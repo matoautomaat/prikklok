@@ -4,7 +4,7 @@ import { DT, emit, cone, disc, lane, yawTo, dist, trace, spot, clamp, turn, cont
 import { heal, hurt, tickStatuses, field } from './rt_hits.js';
 import { AGAIN, COUNTER, forceOf, lifeOf, natureOf } from './rt_nature.js';
 import { GIANTS, LIGHT } from './rt_kits.js';
-import { joints, ended, rammed, curve, pour } from './rt_joints.js'; // GIANT
+import { joints, ended, rammed, curve, pour, MIGHT } from './rt_joints.js'; // GIANT
 import { kitOf, rate, read, choose, take, finish, clash, mend, hush, roam, shown as inView, RUN } from './rt_brain.js';
 
 // The long, heavy moves. Different species share silhouettes, not timings. The quick blows are in rt_kits.js; which
@@ -160,7 +160,7 @@ function begin(F, e, blow) {
   if (!blow) e.queue = null;
   e.shaken = false; e.held = 0;
   const duration = blow?.ticks ? blow.ticks * DT : windup * (e.phase === 3 && !blow ? .9 : 1);
-  const damage = Math.round(power * (1 + .014 * Math.min(60, e.level - 1)) * (e.pack ? PACK[e.pack - 1] : e.index ? ECHO : 1) * (e.boss ? 1 : forceOf(e.level)));
+  const damage = Math.round(power * (1 + .014 * Math.min(60, e.level - 1)) * (e.pack ? PACK[e.pack - 1] : e.index ? ECHO : 1) * (e.boss ? MIGHT[e.boss] || 1 /* GIANT */ : forceOf(e.level)));
   const q = e.cue = { id, move, element, duration, damage, range, size, rest: e.boss ? rest * .68 : rest, t: 0, marks: [], yaw: yawTo(e, F.player),
     own, light, step: light && !e.stationary ? LIGHT[id][4] : 0, lock: more?.lock || (light ? .5 : .37), arc: e.stationary ? 0 : more?.arc || 0, side: more?.arc && F.rand() < .5 ? -1 : 1, open: more?.open || 0 };
   e.move = move;

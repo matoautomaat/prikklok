@@ -9,7 +9,7 @@ import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
 import { CH } from '../echo/beasts/_move.js';
 import { trace } from './rt_space.js';
 
-const { sin, cos, PI, min, max, abs, exp, random, sign, floor: whole } = Math, TAU = PI * 2;
+const { sin, cos, PI, min, max, abs, exp, random, sign, atan2, floor: whole } = Math, TAU = PI * 2;
 const C = Object.fromEntries(CH.map((k, i) => [k, i])), V = () => new T.Vector3();
 const clamp = (x, a = 0, b = 1) => min(b, max(a, x)), smooth = x => { x = clamp(x); return x * x * (3 - 2 * x); }, part = (x, a, b) => clamp((x - a) / (b - a)), out = x => 1 - (1 - clamp(x)) ** 3;
 const SIDED = new Set(['taily', 'hr', 'hy', 'lean', 'roll', 'twist', 'spin'].map(k => C[k]));
@@ -151,8 +151,9 @@ export function createDeaths({ ink, floor, camera, kit }) {
     if (r.still > 0) { s[1] = reduced ? .2 : .55; if (r.style !== 'blade') s[0] = r.S.edge; return s; }
     switch (r.style) {
       case 'blade': s[1] = .5 * exp(-r.t * 22); break;
-      case 'lightning': if (u < .52) { const on = whole(age * 26) % 2; s[0] = on && !reduced ? SPARK : NIGHT; s[1] = reduced ? .3 : on ? .72 : .5; } else { s[0] = NIGHT; s[1] = .42 * exp(-(u - .52) * 2.4); } break;
-      case 'fire': if (u < .4) { s[0] = GLOW; s[1] = .5 * smooth(u / .16) + (reduced ? 0 : .1 * sin(age * 40)); } else { s[0] = CHAR; s[1] = .5 + .32 * smooth((u - .4) / .4); } break;
+      case 'lightning': if (u < .52) { const on = !reduced && (u < .07 || u > .27 && u < .33); s[0] = on ? SPARK : NIGHT; s[1] = reduced ? .4 : on ? .74 : .66; } // two flashes, never a flicker
+         else { s[0] = NIGHT; s[1] = .42 * exp(-(u - .52) * 2.4); } break;
+      case 'fire': if (u < .4) { s[0] = GLOW; s[1] = .5 * smooth(u / .16) + (reduced ? 0 : .1 * sin(age * 40)); } else { s[0] = CHAR; s[1] = .62 + .28 * smooth((u - .4) / .3); } break;
       case 'ice': s[0] = FROST; s[1] = .66 * out(u / .22); break;
       case 'wind': s[0] = 0xd7fff4; s[1] = .16 * smooth(u); break;
       case 'gravity': s[0] = HEAVY; s[1] = .52 * smooth(u / .7); break;
@@ -185,7 +186,7 @@ export function createDeaths({ ink, floor, camera, kit }) {
         break;
       case 'lightning': {
         if (u < .56) { // over its whole outline, from joint to joint, and now and then into the ground
-          for (let i = 0, n = low || reduced ? 2 : 4; i < n; i++) { const s = whole(age * 14) * 7 + i * 13 + r.seed; joint(r, whole(abs(sin(s * 1.7)) * r.bones) % r.bones, a); joint(r, whole(abs(sin(s * 2.9 + 1)) * r.bones) % r.bones, b); b.addScaledVector(v.copy(camera.position).sub(b).normalize(), .1); a.addScaledVector(v, .1); if (i === 3) b.set(d.x + sin(s) * h * .8, d.y, d.z + cos(s) * h * .8); if (a.distanceToSquared(b) > .003) ink.bolt(a.clone(), b.clone(), age + i, 0x3aa8ff, .95 * k, .42); }
+          for (let i = 0, n = low || reduced ? 3 : 7; i < n; i++) { const s = whole(age * 14) * 7 + i * 13 + r.seed; joint(r, whole(abs(sin(s * 1.7)) * r.bones) % r.bones, a); joint(r, whole(abs(sin(s * 2.9 + 1)) * r.bones) % r.bones, b); b.addScaledVector(v.copy(camera.position).sub(b).normalize(), .1); a.addScaledVector(v, .1); if (i === 2) b.set(d.x + sin(s) * h * .8, d.y, d.z + cos(s) * h * .8); if (a.distanceToSquared(b) > .003) ink.bolt(a.clone(), b.clone(), age + i, 0x3aa8ff, k, .5); }
           if (every(r, dt, .05)) burst(r, 'fork', 1, 0x5cc4ff, 0xffffff, .13, 1.7, .6, 1, .16);
         } else if (u < 1.3 && every(r, dt, .09)) { any(r, a); kit.puff(a, b.set(0, .55, 0), 0xaebccb, .09 + .06 * h, .5); }
         if (once(r, 'land', u > .72)) thud(r, 0x9fd8ff, .8);
@@ -224,12 +225,12 @@ export function createDeaths({ ink, floor, camera, kit }) {
         const on = smooth(u / .22) * (1 - part(t, r.end - .22, r.end + .1)), R = h * .95 * smooth(u / .4); // a pool that opens, arms that reach up out of it
         for (let i = 0; i < 18; i++) { const g = i * TAU / 18, g2 = g + TAU / 18, w = q => R * (1 + .1 * sin(q * 3 + age * 3) + .06 * sin(q * 5 - age * 4)); a.set(d.x + sin(g) * w(g), d.y, d.z + cos(g) * w(g)); b.set(d.x + sin(g2) * w(g2), d.y, d.z + cos(g2) * w(g2)); ink.quad(d, d, b, a, 0x120829, .92 * on, .55 * on, 0x2a1456); }
         ink.loop(d, .015, R * 1.06, .1, 0x9a6bf0, .8 * on, age * 2, TAU);
-        const n = low || reduced ? 3 : 6; for (let i = 0; i < n; i++) { const g = i * TAU / n + .6, up = h * (.95 + .2 * sin(i * 5)) * smooth(part(u, .05, .35)) * (1 - part(u, .55, 1.3)); let px = d.x + sin(g) * R * .85, py = d.y, pz = d.z + cos(g) * R * .85; for (let j = 1; j <= 5; j++) { const s = j / 5, w = R * .85 * (1 - .75 * s * s), g2 = g + r.side * s * 1.5 + .2 * sin(age * 5 + i + j); a.set(px, py, pz); b.set(d.x + sin(g2) * w, d.y + up * s, d.z + cos(g2) * w); ink.stroke(a, b, .15 * h * (1.1 - s), j > 3 ? 0x7a4bd0 : 0x2a1456, .9 * on, .8); px = b.x; py = b.y; pz = b.z; } }
+        const n = low || reduced ? 3 : 6; for (let i = 0; i < n; i++) { const g = i * TAU / n + .6, up = h * (.95 + .2 * sin(i * 5)) * smooth(part(u, .05, .35)) * (1 - part(u, .55, 1.3)); let px = d.x + sin(g) * R * .85, py = d.y, pz = d.z + cos(g) * R * .85; for (let j = 1, J = low ? 6 : 10; j <= J; j++) { const s = j / J, w = R * .85 * (1 - .75 * s * s), g2 = g + r.side * s * 1.5 + .2 * sin(age * 5 + i + j); a.set(px, py, pz); b.set(d.x + sin(g2) * w, d.y + up * s, d.z + cos(g2) * w); ink.stroke(a, b, .15 * h * (1.1 - s), s > .65 ? 0x7a4bd0 : 0x2a1456, .9 * on, .8); px = b.x; py = b.y; pz = b.z; } }
         break;
       }
       case 'water': {
         const ride = part(u, .02, .7), on = smooth(u / .1) * (1 - part(u, .62, .95)) * k; // a wave runs under it and carries it
-        if (on > 0) for (let i = 0; i < 3; i++) { c.copy(d).addScaledVector(v.set(sin(r.yaw), 0, cos(r.yaw)), h * (.25 - i * .3)); ink.loop(c, .06 + .3 * h * sin(PI * ride) * (1 - i * .28), h * (.95 - i * .12), .3 * h, i ? 0x49c8ff : 0xeafdff, (.85 - i * .15) * on, r.yaw - 1.35, 2.7, .05); }
+        if (on > 0) for (let i = 0; i < 3; i++) { c.copy(d).addScaledVector(v.set(sin(r.yaw), 0, cos(r.yaw)), h * (.25 - i * .3)); ink.loop(c, .06 + .3 * h * sin(PI * ride) * (1 - i * .28), h * (1.05 - i * .13), .42 * h, i ? 0x35b4f2 : 0xeafdff, (1 - i * .12) * on, r.yaw - 1.35, 2.7, .12 * h); }
         if (u < .7 && every(r, dt, .05)) burst(r, 'water', 1, 0x49c8ff, 0xe6fcff, .09, 1.2, 1.7, 10, .45);
         if (once(r, 'land', u > .82)) { kit.ring(d, 0xbff3ff, .2, h * 1.6, .45, .04); burst(r, 'water', 9, 0x67d6f5, 0xffffff, .08, 1.7, 1.9, 10, .5); }
         if (t > r.gone - .1 && t < r.end && every(r, dt, .05)) { any(r, a); kit.bit('water', a, b.set((random() - .5) * .4, .6 + random() * .5, (random() - .5) * .4), 0xaeeff6, 0xffffff, .05 + random() * .05, .5, -1.2); }
@@ -250,7 +251,7 @@ export function createDeaths({ ink, floor, camera, kit }) {
   }
   const crack = V();
   function cracks(r, k) { // bright lines that run over it, a hand towards the lens
-    for (let i = 0; i < 3; i++) { joint(r, (i * 5 + whole(r.seed)) % r.bones, crack); for (let j = 0; j < 5; j++) { if (j / 5 > k) break; const g = r.seed + i * 2.1 + sin(j * 9 + i * 4) * 1.1, l = r.h * .15; a.copy(crack).addScaledVector(az, r.h * .28); crack.addScaledVector(ax, cos(g) * l).addScaledVector(ay, sin(g) * l); b.copy(crack).addScaledVector(az, r.h * .28); ink.stroke(a, b, .035, 0xffffff, .95, .5); } }
+    for (let i = 0; i < 4; i++) { joint(r, (i * 5 + whole(r.seed)) % r.bones, crack); for (let j = 0; j < 5; j++) { if (j / 5 > k) break; a.copy(crack).addScaledVector(az, r.h * .3); v.copy(d); v.y += r.h * .5; v.sub(crack); const g = atan2(v.dot(ay), v.dot(ax)) + sin(j * 9 + i * 4) * 1.2, l = r.h * .085; crack.addScaledVector(ax, cos(g) * l).addScaledVector(ay, sin(g) * l); b.copy(crack).addScaledVector(az, r.h * .3); ink.stroke(a, b, .03, 0xffffff, .95, .6); } }
   }
 
   // ------------------------------------------------ once a picture
@@ -266,7 +267,7 @@ export function createDeaths({ ink, floor, camera, kit }) {
       p.lerpVectors(r.from, r.to, k); p.y = r.from.y + (r.to.y - r.from.y) * clamp(u / .4) ** 2; B.root.rotation.set(0, r.look, 0);
       const [col, w] = colour(r), f = B.body.mat.eb.ebFlash.value; tint.setHex(col); f.set(tint.r, tint.g, tint.b, w); B.white = w; B.flash = 0; B.gl = r.style === 'lightning' && u < .52 ? .8 : r.style === 'fire' && u < .5 ? .7 : 0;
       const g = part(r.t, r.gone, r.end), E = B.body.mat.eb.ebEnd.value; // the share of the grain comes in with it, so a cut starts as one clean line
-      if (r.style === 'blade' && r.t > .02 && !g) { E.x = .001; E.z = 0; E.w = .035 + .03 * exp(-r.t * 9); } else { E.x = g ? .001 + g * 1.2 : 0; E.z = r.style === 'blade' ? r.S.share * smooth(g * 3) : r.S.share; E.w = r.S.rim; }
+      if (r.style === 'blade' && r.t > .02 && !g) { E.x = 1e-6; E.z = 0; E.w = .035 + .03 * exp(-r.t * 9); } else { E.x = g ? .001 + g * 1.2 : 0; E.z = r.style === 'blade' ? r.S.share * smooth(g * 3) : r.S.share; E.w = r.S.rim; }
       B.fade(r.t >= r.end ? 0 : r.veil);
       if (r.t >= r.end + .12) { list.splice(i, 1); free(r); }
     }

@@ -28,30 +28,30 @@ export function blades(kit) {
 
   // ---- 16
   function twins(F, dt) {
-    const h = F.hero, act = h.action, on = h.prime[16], T = kit.age, steel = 0x6f9ed8;
-    if (act?.skill === 16 && act.t < act.contact) { held(); const u = smooth(act.t / act.contact); a.copy(grip).lerp(tip, u); kit.style(steel, 0xffffff, .95, .4).beam('streak', a, grip, .13, .03); star(a, .26 + .3 * sin(u * PI), 0x8ab8f0, T * 2); kit.light(0x9cc4ff, .5 * u, a); }
+    const h = F.hero, act = h.action, on = h.prime[16], T = kit.age, steel = 0xc08a3c;
+    if (act?.skill === 16 && act.t < act.contact) { held(); const u = smooth(act.t / act.contact); a.copy(grip).lerp(tip, u); kit.style(steel, 0xffffff, .95, .4).beam('streak', a, grip, .13, .03); star(a, .3 + .4 * sin(u * PI), 0xe0a850, T * 2); kit.light(0xffdc9c, .5 * u, a); }
     if (on && kit.hidden <= 0) { held(); const n = on.left, left = on.until - F.t, k = left < 1 ? .4 + .6 * Math.abs(sin(T * 14)) : 1;
       kit.style(steel, 0xffffff, .5 * k, .4).beam('line', grip, tip, .07, .05);
-      for (let i = 0; i < n; i++) { const q = 1 - i * .19, w = .8 + .2 * sin(T * 6 + i * 2); a.copy(grip).lerp(tip, q); star(a, (i ? .17 : .25) * w, 0x8ab8f0, i * .4 + .1 * sin(T * 3), k); } }
+      for (let i = 0; i < n; i++) { const q = 1 - i * .19, w = .8 + .2 * sin(T * 6 + i * 2); a.copy(grip).lerp(tip, q); star(a, (i ? .27 : .36) * w, 0xe0a850, i * .4 + .1 * sin(T * 3), k); } }
     for (let i = cuts.length; i--;) { // a pale copy of the cut: it runs along its arc, then thins out from behind
-      const q = cuts[i]; q.t += dt; const u = q.t / .3; if (u >= 1) { cuts.splice(i, 1); continue; }
-      const run = min(1, .25 + u * 3.2), n = kit.low ? 13 : 21, wide = 2.5, from = -wide / 2; for (let j = 0; j < n; j++) { const s = j / (n - 1) * run, an = from + wide * s, r = q.r * (1 + .05 * sin(an * 2)); const x = sin(an * q.way) * r, z = cos(an) * r, tilt = x * q.tilt; path[j].set(q.x + x * cos(q.yaw) + z * sin(q.yaw), q.y + tilt, q.z - x * sin(q.yaw) + z * cos(q.yaw)); }
-      const f = 1 - smooth((u - .3) / .7); kit.style(0x2c4870, 0x8fb4e4, .7 * f, 0, u * .5).ribbon('b_cut', path, n, s => (.62 + q.n * .04) * sin(min(1, s * 1.08) * PI) ** .5);
-      kit.style(steel, 0xffffff, f, .5, u * .55).ribbon('b_cut', path, n, s => (.42 + q.n * .03) * sin(min(1, s * 1.08) * PI) ** .5);
+      const q = cuts[i]; q.t += dt; const u = q.t / .36; if (u >= 1) { cuts.splice(i, 1); continue; }
+      const run = min(1, .4 + u * 4), n = kit.low ? 13 : 21, wide = 2.1, from = -wide / 2; for (let j = 0; j < n; j++) { const s = j / (n - 1) * run, an = from + wide * s, r = q.r * (1 + .05 * sin(an * 2)); const x = sin(an * q.way) * r, z = cos(an) * r, tilt = x * q.tilt; path[j].set(q.x + x * cos(q.yaw) + z * sin(q.yaw), q.y + tilt, q.z - x * sin(q.yaw) + z * cos(q.yaw)); }
+      const f = 1 - smooth((u - .3) / .7); kit.style(0x7a4a14, 0xd8a050, .75 * f, 0, u * .5).ribbon('b_cut', path, n, s => (.6 + q.n * .05) * sin(min(1, s * 1.08) * PI) ** .5);
+      kit.style(0xe8bc70, 0xffffff, f, .4, u * .55).ribbon('b_cut', path, n, s => (.44 + q.n * .04) * sin(min(1, s * 1.08) * PI) ** .5);
     }
-    for (let i = hits.length; i--;) { const q = hits[i]; q.t += dt; const u = q.t / q.life; if (u >= 1) { hits.splice(i, 1); continue; } if (q.e) kit.chest(a, q.e); else a.copy(q.at); const s = q.size * (.7 + .5 * smooth(u * 3)), f = 1 - smooth((u - .25) / .75); b.copy(kit.right).multiplyScalar(cos(q.turn) * s).addScaledVector(kit.up, sin(q.turn) * s); a.addScaledVector(kit.back, .3); c.copy(a).sub(b); d.copy(a).add(b); kit.style(q.edge, 0xffffff, f, .45, u * .4).beam('line', c, a, .02, .2 * f + .03); kit.beam('line', a, d, .2 * f + .03, .02); if (q.star) star(a, q.star * f, q.edge, q.turn); if (q.e) kit.tint(q.e, q.edge, .4 * (1 - u)); }
+    for (let i = hits.length; i--;) { const q = hits[i]; q.t += dt; const u = q.t / q.life; if (u >= 1) { hits.splice(i, 1); continue; } if (q.e) kit.chest(a, q.e); else a.copy(q.at); const s = q.size * (.7 + .5 * smooth(u * 3)), f = 1 - smooth((u - .25) / .75); b.copy(kit.right).multiplyScalar(cos(q.turn) * s).addScaledVector(kit.up, sin(q.turn) * s); a.addScaledVector(kit.back, .3); c.copy(a).sub(b); d.copy(a).add(b); kit.style(q.edge, 0xffffff, f, .45, u * .4).beam('line', c, a, .02, .2 * f + .03); kit.beam('line', a, d, .2 * f + .03, .02); if (q.star) star(a, q.star * f, q.edge, q.turn); if (q.e) kit.tint(q.e, q.edge, .22 * (1 - u)); }
   }
 
   // ---- 41
   function sword(at, dir, size, k, grown = 1, bright = 0) { // guard at `at`, point along dir
     const L = size * grown; b.copy(at).addScaledVector(dir, L); if (k <= 0) return;
     kit.style(0x58b4e0, 0xd8f4ff, .5 * k, .5).beam('line', at, b, size * .34, size * .12);
-    kit.style(bright ? 0x9ce0ff : 0x3f86b4, 0xffffff, .96 * k, .12 + bright * .4).beam('b_blade', at, b, size * .23, size * .23, 0, 1);
+    kit.style(bright ? 0x5cb4e4 : 0x3f86b4, 0xffffff, .96 * k, .12 + bright * .15).beam('b_blade', at, b, size * .23, size * .23, 0, 1);
     c.copy(at).addScaledVector(dir, -size * .3); d.copy(at).addScaledVector(dir, size * .05); kit.style(0x9a5a06, 0xffdc70, k, .08).beam('b_hilt', c, d, size * .36, size * .36);
   }
   function dance(F, dt) {
     const T = kit.age, act = F.hero.action;
-    if (act?.skill === 41) { const u = smooth(act.t / act.contact) * (1 - smooth((act.t - act.contact) / .3)); kit.palm(a, 'l'); a.y += .1; star(a, .4 * u, 0x7cc8f0, T, u); kit.style(0xe8a820, 0xfff0b0, .7 * u, .5).flat('glow', kit.p.x, kit.p.y, kit.p.z, 1.9); kit.light(0xa8e0ff, .5 * u, a); }
+    if (act?.skill === 41) { const u = smooth(act.t / act.contact) * (1 - smooth((act.t - act.contact) / .3)); kit.palm(a, 'l'); a.y += .1; star(a, .4 * u, 0x7cc8f0, T, u); { const n = [1, 2, 3, 4][(act.rank || 1) - 1]; for (let j = 0; j < n; j++) { const q = j * TAU / n; kit.style(0xd89414, 0xfff4c0, u, .4).flat('b_star', kit.p.x + sin(q) * 1.6, kit.p.y, kit.p.z + cos(q) * 1.6, .5 * u, T); } } kit.light(0xa8e0ff, .5 * u, a); }
     for (const q of F.aids) {
       if (q.kind !== 'blade') continue; let s = swords.get(q.id); if (!s) swords.set(q.id, s = { x: q.x, y: q.y, z: q.z, at: V(), dir: V().set(0, 1, 0), tail: [], hit: 9, side: q.slot % 2 ? 1 : -1 }); s.seen = kit.age; s.x = q.x; s.y = q.y; s.z = q.z;
       const age = F.t - q.born - (q.slot || 0) * 5 / 60; if (age < 0) continue; const up = smooth(age / .25), size = .82 + q.rank * .05, gy = kit.ground(q.x, q.z, q.y); s.hit += dt; s.size = size;
@@ -76,15 +76,15 @@ export function blades(kit) {
   function flock(F, dt) {
     const h = F.hero, act = h.action, on = h.prime[42], T = kit.age, sky = 0x4aa0dc;
     if (act?.skill === 42 && act.t < act.contact) { held(); const u = smooth(act.t / act.contact); a.copy(grip).lerp(tip, u); kit.style(sky, 0xffffff, .9, .4).beam('line', grip, a, .05, .08); star(a, .2, 0x8cd0f4, T); kit.light(0xb8e4ff, .4 * u, a); }
-    if (on && kit.hidden <= 0) { kit.hand(e1, 'l'); kit.bone(d, 'forearm_l'); const n = on.left, left = on.until - F.t, size = .25;
-      for (let i = 0; i < n; i++) { const q = i / max(1, n), hop = Math.abs(sin(T * 2.4 + i * 2.1)) ** 8 * .05; b.copy(e1).lerp(d, .05 + q * .95); b.y += .13 + hop; swallow(b, size, noise(Math.floor(T * 1.4 + i * .37)) > .72 || left < 1 ? T * 40 : -1); } }
-    for (let i = birds.length; i--;) { const q = birds[i]; q.t += dt; if (q.t > .7) { birds.splice(i, 1); continue; } q.at.addScaledVector(q.v, dt); q.v.y += dt * 5; b.copy(q.at); swallow(b, .3, q.t * 46, 1 - smooth((q.t - .4) / .3), .35); }
+    if (on && kit.hidden <= 0) { kit.hand(e1, 'l'); kit.bone(d, 'upperarm_l'); const n = on.left, left = on.until - F.t, size = .36;
+      for (let i = 0; i < n; i++) { const q = i / max(1, n), hop = Math.abs(sin(T * 2.4 + i * 2.1)) ** 8 * .05; b.copy(e1).lerp(d, .1 + q * 1.15); b.y += .2 + hop + (q > .5 ? .05 : 0); swallow(b, size, noise(Math.floor(T * 1.4 + i * .37)) > .72 || left < 1 ? T * 40 : -1); } }
+    for (let i = birds.length; i--;) { const q = birds[i]; q.t += dt; if (q.t > .7) { birds.splice(i, 1); continue; } q.at.addScaledVector(q.v, dt); q.v.y += dt * 5; b.copy(q.at); swallow(b, .44, q.t * 46, 1 - smooth((q.t - .4) / .3), .35); }
     for (const f of F.fields) {
       if (f.kind2 !== 'arrow') continue; let s = arrows.get(f); if (!s) arrows.set(f, s = { tail: [], y: 1.05, t: 0, i: arrows.size }); s.seen = T; s.t += dt; const goal = f.prey && !(f.prey.hp <= 0) ? kit.chest(c, f.prey).y - f.y : 1.05; s.y += (goal - s.y) * (1 - Math.exp(-dt * 7));
       const lift = sin(min(1, s.t / .5) * PI) * .35; a.set(f.x, f.y + s.y + lift, f.z); const prev = s.tail[0]; s.tail.unshift(pool.pop() || V()); s.tail[0].copy(a); while (s.tail.length > 15) pool.push(s.tail.pop());
       if (prev) d.copy(a).sub(s.tail[min(2, s.tail.length - 1)]); if (!prev || d.lengthSq() < 1e-6) d.set(sin(f.yaw), .1, cos(f.yaw)); d.normalize();
-      kit.style(0x2f86c8, 0xe8f8ff, .85, .3).ribbon('streak', s.tail, s.tail.length, u => .2 * (1 - u * .7), u => 1 - u);
-      b.copy(a).addScaledVector(d, -.66); kit.style(0x2c74ac, 0x2c74ac, .8, 0).beam('b_arrow', b, c.copy(a).addScaledVector(d, .16), .32); kit.style(0x9cd8f8, 0xffffff, 1, .15).beam('b_arrow', b, c, .25);
+      kit.style(0x2f86c8, 0xe8f8ff, .85, .3).ribbon('line', s.tail, s.tail.length, u => .26 * (1 - u * .7), u => (1 - u) ** 1.3);
+      b.copy(a).addScaledVector(d, -.85); kit.style(0x2c74ac, 0x2c74ac, .8, 0).beam('b_arrow', b, c.copy(a).addScaledVector(d, .2), .46); kit.style(0x9cd8f8, 0xffffff, 1, .15).beam('b_arrow', b, c, .36);
     }
     for (const [f, s] of arrows) if (s.seen !== T) { for (const v of s.tail) pool.push(v); arrows.delete(f); }
   }
@@ -92,10 +92,10 @@ export function blades(kit) {
   function event(ev, F) {
     const p = F.player;
     if (ev.skill === 16) {
-      if (ev.stage === 'start') { held(); star(tip, .6, 0x8ab8f0); }
+      if (ev.stage === 'start') { held(); hits.push({ e: null, at: tip.clone(), t: 0, life: .22, turn: .8, size: .5, edge: 0xe0a850, star: .8 }); }
       if (ev.stage === 'pulse') { const e = kit.byId(ev.targets[0]) || ev.at, far = hypot(e.x - p.x, e.z - p.z), r = clamp(far, 1.25, 2.1), yaw = Math.atan2(e.x - p.x, e.z - p.z), back = max(0, far - r), n = ev.n, way = n % 2 ? 1 : -1;
-        cuts.push({ x: p.x + sin(yaw) * back, y: p.y + 1 + (n % 2 ? .12 : -.08) * n * .6, z: p.z + cos(yaw) * back, r: r + .12 + n * .05, yaw: yaw + ev.turn, tilt: [.12, -.42, .52, -.78][(n - 1) % 4], way, t: 0, n });
-        hits.push({ e, t: 0, life: .26, turn: [.12, -.42, .52, -.78][(n - 1) % 4] * 1.2, size: .6 + n * .06, edge: 0x7fb0ea, star: .5 }); if (!e.id) { hits.at(-1).e = null; hits.at(-1).at = V().set(e.x, e.y + .8, e.z); } }
+        cuts.push({ x: p.x + sin(yaw) * back, y: (e.id ? kit.chest(a, e).y : p.y + .7) + .1 + .05 * n, z: p.z + cos(yaw) * back, r: r + .12 + n * .05, yaw: yaw + ev.turn, tilt: [.16, -.3, .5, -.12][(n - 1) % 4], way, t: 0, n });
+        hits.push({ e, t: 0, life: .26, turn: [.12, -.42, .52, -.78][(n - 1) % 4] * 1.2, size: .6 + n * .06, edge: 0xe8b860, star: .55 }); if (!e.id) { hits.at(-1).e = null; hits.at(-1).at = V().set(e.x, e.y + .8, e.z); } }
     }
     if (ev.skill === 41) {
       const s = swords.get(ev.aid); if (ev.stage === 'pulse') { const e = kit.byId(ev.targets[0]); if (s) s.hit = 0, s.side = -s.side; if (e) hits.push({ e, t: 0, life: .24, turn: noise(kit.age * 9) * 2.4 - 1.2, size: .52, edge: 0x5cbcec, star: .36 }); }

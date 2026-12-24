@@ -16,6 +16,7 @@ import { hits } from './sound_hits.js';
 import { clipOf, createTells } from './view_tells.js';
 import { createFarewell } from './view_win.js';
 import { SKILLS } from './rt_skills.js';
+import { createGiants } from './view_giant.js'; // GIANT
 import { createSpells, OWN } from './view_spells.js'; // SPELLS-1
 import { createSpellSound, HEARD } from './sound_spells.js'; // SPELLS-1
 
@@ -38,6 +39,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
   }
   const trail = bladeTrail(ink), tells = createTells(ink, music, floor, w.camera), farewell = createFarewell(ink);
   const impact = createImpact({ ink, beast, floor, you, cam, input, camera: w.camera }), knock = hits(audio);
+  const giants = createGiants({ ink, camera: w.camera, cam, floor, beast, audio }); // GIANT: the five of the dark mountain have their own bodies, signs and end
   const spells = createSpells({ scene: w.scene, camera: w.camera, you, beast, floor, ink, cam, input }), voices = createSpellSound(audio); // SPELLS-1
   const flashes = Array.from({ length: 48 }, () => ({ time: 0, event: null }));
   let age = 0, prev = null, next = 0, extra, low, reduced;
@@ -51,6 +53,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
     return (e.lift || 0) + (e.boss ? 1.61 : B?.h && B.tall ? B.h * B.size / B.tall * .81 : .57);
   };
   function torso(v, e) {
+    if (e && giants.is(e)) return giants.spot(v, e, prev.player); // GIANT
     const body = e && e !== prev.player ? beast(e)?.body : null;
     const i = body?.form.rig.by.chest ?? body?.form.rig.by.hips;
     if (i == null || !e.id || e.boss === 'sovereign') return to(v, e, height(e));
@@ -69,6 +72,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
   }
   const QUIET = new Set(['cast', 'arc', 'impact', 'shield', 'heal', 'dodge', 'spell']); // SPELLS-1: of a spell with its own picture (view_spells.js) the general flash is not shown
   function cue(e) {
+    if (giants.cue(e)) { knock.cue(e, prev); if (e.type === 'impact') { spark(e, .22); } return; } // GIANT: it answers this itself
     if (tells.heard(e, prev, beast)) return; // MOVES: a quick blow has its own small sign and sound (view_signs.js)
     // The sound of the blow itself comes from sound_hits.js; until that is ready the simple tones do it.
     const own = e.skill && !e.by && OWN.has(e.skill) && QUIET.has(e.type); // SPELLS-1
@@ -167,6 +171,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
         if (e.shape) {
           const s = e.shape;
           marks.paint(s, age, 3, col, u);
+          if (giants.is(e.from)) break; // GIANT
           if (s.kind === 'lane') {
             to(start, s, .57); end.set(start.x + sin(s.yaw) * s.range, start.y, start.z + cos(s.yaw) * s.range);
             if (s.move === 'beam' || s.move === 'bolt') ink.bolt(start, end, age, col, k, 1.75);
@@ -293,9 +298,12 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
   }
   function creature(F, e, dt) {
     const B = beast(e);
+    if (giants.is(e)) giants.creature(F, e, dt); // GIANT
     if (!B || !e.hp) return;
+    if (!giants.is(e)) {
     express(B, e, F.warnings.find(s => s.source === e), dt, clipOf(B, e));
     tells.show(B, e, low, F, dt); // MOVES
+    }
     if (F.target === e) {
       const color = 0xffef93, r = max(.56, min(2, (B.r || .5) * 1.26));
       for (let i = 0; i < 3; i++) ink.loop(e, .091, r, .113, color, 1, i * TAU / 3 + age * .51, 1.66);
@@ -314,23 +322,24 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
     music.update(F, !dt); costume.show(F, age, options.stats);
     if (prev !== F) {
       for (const f of flashes) f.event = null;
-      trail.reset(); tells.clear(); tells.rest(); ink.clear(); impact.clear(); prev = F; knock.ready(F);
+      trail.reset(); tells.clear(); tells.rest(); ink.clear(); impact.clear(); giants.clear(); prev = F; knock.ready(F);
     }
     marks.start();
     if (F || drop.active || dying) ink.start(low);
     magic.show(F, age, dt, events, low, reduced);
     if (F) {
+      giants.frame(F, dt, { low, reduced }); // GIANT
       for (const e of events) cue(e);
       impact.settle(F, dt);
-      for (const s of F.warnings) if (!tells.small(s)) marks.paint(s, age); // MOVES: big shapes only for heavy and far blows
-      for (const s of F.fields) if (s.range > .35 && !s.kind2) marks.paint(s, age, 2, INK[s.element] || ice);
+      for (const s of F.warnings) if (!tells.small(s) || giants.is(s.source) /* GIANT */) marks.paint(s, age); // MOVES: big shapes only for heavy and far blows
+      for (const s of F.fields) if (s.range > .35 && !s.kind2 && !OWN.has(s.skill)) marks.paint(s, age, 2, INK[s.element] || ice);
       if (options.aim && !(F.hero.action?.kind === 'channel' && F.hero.action.pulses)) marks.paint(options.aim, age, 1, 0x1af1dd);
       courier(F, m, options);
       for (const e of F.enemies) creature(F, e, dt);
       for (const f of flashes) after(f, dt);
       tells.draw(dt);
       impact.draw(F, dt, options);
-      farewell.draw(F, dt, { low, reduced, height, chest: to(end, F.player, .96), leaves: e => impact.deaths.leaving(e) });
+      if (!giants.ending(F.primary)) farewell.draw(F, dt, { low, reduced, height, chest: to(end, F.player, .96), leaves: e => !giants.is(e) && impact.deaths.leaving(e) });
     } else if (dying) impact.linger(dt, options);
     if (F || drop.active || dying) {
       drop.draw(dt || (!F ? 1 / 60 : 0), ink); ink.finish(dt);
@@ -341,7 +350,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
     spells.draw(F, dt, events, { low, reduced, weapon: m || null }); voices.update(F, dt, events, !dt); // SPELLS-1
     if (F?.hero.hidden > 0) you.root.visible = false; // SPELLS-1: 15 is between two places
   }
-  return { pose, frame, impact, warm: knock.warm, waiting: () => ink.waiting(w.look) || spells.waiting(w.look) || marks.waiting(w.look), fading: e => e.hp <= 0 && impact.over(e), drop: drop.show,
+  return { pose, frame, impact, giants, warm: knock.warm, waiting: () => ink.waiting(w.look) || spells.waiting(w.look) || marks.waiting(w.look), fading: e => e.hp <= 0 && !giants.is(e) && impact.over(e), drop: drop.show,
     keep: impact.deaths.keep, get lasting() { return impact.deaths.left; }, // DEATHS: a body that is still dying stays until it is done; seconds still to go
     dispose() {
     if (extra?.body) player.pose(null, extra, 0, {});

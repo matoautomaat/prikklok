@@ -227,7 +227,7 @@ export function createCamera(camera) {
       if (Math.abs(cam.dip) + Math.abs(cam.dipV) < 1e-5) cam.dip = cam.dipV = 0;
     }
     const skyRoom = vista * smooth(clamp((want-3)/3,0,1));
-    take(dt, X, y, Z, yw, pitch, want, fov + (park && camera.aspect >= .85 ? 9 : 0), 0, F.up, F.look + skyRoom * .43, 0, gaze, walls ? indoors : 0);
+    take(dt, X, y, Z, yw, pitch, want, fov + (park && camera.aspect >= .85 ? 9 : 0), 0, F.up, F.look + skyRoom * .43 + (cam.view?.look || 0), /* GIANT: look up along something high (combat/view_giant_cam.js) */ 0, gaze, walls ? indoors : 0);
     const avenue = C?.park && !cam.view
       ? smooth(clamp(Math.min(p.z - 62, 211 - p.z, 14 - Math.abs(p.x)) / 4, 0, 1))
       : 0;

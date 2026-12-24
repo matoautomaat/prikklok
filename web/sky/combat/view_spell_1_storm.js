@@ -3,18 +3,18 @@
 import { noise, smooth, clamp } from './spell_kit.js';
 const { sin, cos, min, max, PI } = Math, BLUE = 0x2f6dff, SKY = 0x7cc4ff, WHITE = 0xffffff;
 export default kit => {
-  const { V } = kit, a = V(), b = V(), c = V(), d = V(), u = V(), v = V(), path = Array.from({ length: 20 }, V), fork = Array.from({ length: 6 }, V), ends = Array.from({ length: 6 }, V);
+  const { V } = kit, a = V(), b = V(), c = V(), d = V(), u = V(), v = V(), path = Array.from({ length: 40 }, V), fork = Array.from({ length: 6 }, V), ends = Array.from({ length: 6 }, V);
   let chain = [], beat = 0, since = 9, live = false, loose = 0, rank = 1;
   // Bends of one thread: big ones in the middle, sharp, the same until the next beat.
   function bends(out, n, A, B, seed, wild) {
     d.copy(B).sub(A); const l = d.length() || 1; u.set(-d.z, 0, d.x).normalize(); if (u.lengthSq() < .1) u.set(1, 0, 0); v.copy(d).cross(u).normalize();
-    const amp = min(.42, l * .1) * wild;
-    for (let i = 0; i < n; i++) { const k = i / (n - 1), e = min(1, min(k, 1 - k) * 5), s = (i % 2 ? 1 : -1) * (.35 + noise(seed + i * 3.1)), w = (noise(seed * 1.7 + i * 5.3) - .5) * 1.7, creep = sin(kit.age * 23 + i * 2.1) * .12;
-      out[i].copy(A).addScaledVector(d, k + (i && i < n - 1 ? (noise(seed + i * 9.1) - .5) * .55 / n : 0)).addScaledVector(u, (s + creep) * amp * e).addScaledVector(v, (w - creep) * amp * e); }
+    const amp = min(.5, .1 + l * .075) * wild, K = max(2, Math.round(l * .85) + 1), at = (i, m) => (noise(seed * 1.3 + i * m) - .5) * 2; // a few large bends, and in them many small ones
+    for (let i = 0; i < n; i++) { const k = i / (n - 1), e = min(1, min(k, 1 - k) * 6), q = k * K, j = Math.floor(q), f = q - j, creep = sin(kit.age * 21 + i * 1.7) * .035, fine = (i % 2 ? 1 : -1) * .1 * (.3 + noise(seed + i * 3.1));
+      const s = (at(j, 7.1) * (1 - f) + at(j + 1, 7.1) * f) * amp + fine * wild + creep, w = (at(j, 4.7) * (1 - f) + at(j + 1, 4.7) * f) * amp + at(i, 2.9) * .07 * wild - creep; out[i].copy(A).addScaledVector(d, k).addScaledVector(u, s * e).addScaledVector(v, w * e); }
   }
   function thread(out, n, w, k) { // from outside to the heart
-    if (!kit.low) kit.style(BLUE, BLUE, .3 * k, .7).ribbon('line', out, n, () => w * 5.2);
-    kit.style(BLUE, SKY, .95 * k, .35).ribbon('line', out, n, x => w * (2.1 - .5 * x)); kit.style(SKY, WHITE, k, .5).ribbon('line', out, n, x => w * (.95 - .25 * x));
+    if (!kit.low) kit.style(BLUE, BLUE, .3 * k, .7).ribbon('line', out, n, () => w * 6);
+    kit.style(BLUE, SKY, .95 * k, .35).ribbon('line', out, n, x => w * (2.6 - .6 * x)); kit.style(SKY, WHITE, k, .5).ribbon('line', out, n, x => w * (1.3 - .35 * x));
   }
   function branch(from, to, seed, w, k) { bends(fork, 5, from, to, seed, 1.5); kit.style(BLUE, SKY, .85 * k, .35).ribbon('line', fork, 5, x => w * 1.7 * (1 - x * .75)); kit.style(WHITE, WHITE, k, .5).ribbon('line', fork, 5, x => w * .62 * (1 - x * .8)); }
   return {
@@ -39,7 +39,7 @@ export default kit => {
       let from = a;
       for (let i = 0; i < chain.length; i++) {
         const e = chain[i], end = ends[i]; if (e.hp > 0 || since < .25) kit.chest(end, e); else continue;
-        const w = (i ? .062 : .1) * size * beatK, l = from.distanceTo(end), n = max(6, min(18, Math.round(l * 1.9) + 4)), wild = i ? 1.25 : 1;
+        const w = (i ? .058 : .085) * size * beatK, l = from.distanceTo(end), n = max(7, min(38, Math.round(l * 3.4) + 5)), wild = i ? 1.25 : 1;
         bends(path, n, from, end, beat * 7.7 + i * 31, wild);
         if (!on) for (let j = 0; j < n; j++) path[j].y += (1 - k) * .25 * sin(j * 1.9); // nothing holds it any more
         thread(path, n, w, k);

@@ -139,7 +139,7 @@ export function createTells(ink, music, floor, camera = null) {
   }
   // The water on its way from the vase to the ground.
   function draw(dt) {
-    age += dt; moves.step(dt); if (camera) { right.setFromMatrixColumn(camera.matrixWorld, 0); up.setFromMatrixColumn(camera.matrixWorld, 1); }
+    age += dt; moves.step(dt); signs.draw(dt); if (camera) { right.setFromMatrixColumn(camera.matrixWorld, 0); up.setFromMatrixColumn(camera.matrixWorld, 1); }
     for (const w of waves) { if (w.left <= 0) continue; const u = 1 - w.left, R = w.r * (.25 + .75 * (1 - w.left * w.left)), t = .16 * w.left + .02; w.left -= dt / .3; let px, py; for (let i = 0; i <= 20; i++) { const s = i * Math.PI / 10, X = Math.cos(s), Y = Math.sin(s); if (i) { const at = (x, y, r, o) => o.copy(w.at).addScaledVector(right, x * r).addScaledVector(up, y * r); ink.quad(at(px, py, R, w1), at(X, Y, R, w2), at(X, Y, R * (1 - t), w3), at(px, py, R * (1 - t), w4), w.col, .9 * (1 - u), .1); } px = X; py = Y; } }
     for (let i = pours.length - 1; i >= 0; i--) {
       const p = pours[i], { e, B } = p; p.t += dt;

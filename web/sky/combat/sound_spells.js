@@ -3,7 +3,8 @@
 // make: only what stands under the spells of your set is worked out, one a picture, before you can use it. cue: every `spell` event of its ids.
 //   S.play(id, name, vol = .5, { lag, rate, pan }) once · S.loop(id, name, vol) -> { vol(v, s), rate(r, s), stop(s) } (null without sound)
 import one from './sound_spell_1.js';
-const SETS = [one];
+import three from './sound_spell_3.js';
+const SETS = [one, three];
 export const HEARD = new Set(SETS.flatMap(s => s.ids));
 
 const { sin, exp, PI, min, max, abs } = Math, TAU = PI * 2;

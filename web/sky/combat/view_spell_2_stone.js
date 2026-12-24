@@ -8,7 +8,7 @@ const { sin, cos, min, max, PI, hypot, atan2, floor } = Math, TAU = PI * 2, RED 
 POSE[8] = (row, a, t, { smooth, mix }) => {
   const c = max(.1, a.contact), down = smooth(t / (c * .42)) * (1 - smooth((t - c * .86) / (c * .34))), hit = smooth((t - c * .3) / (c * .14)) * down;
   const to = (i, v, k = down) => row[i] = mix(row[i], v, k);
-  to(1, -1.5); to(2, .1); to(3, -1.35); to(4, -.5); to(5, .75); to(6, -.42); to(7, .92); to(8, -.05); to(9, .02); to(10, .34); to(11, .1); to(12, .12); to(13, mix(.5, -1.32, hit)); to(14, 1);
+  to(1, -1.5); to(2, .1); to(3, -1.35); to(4, -.5); to(5, .75); to(6, -.42); to(7, .92); to(8, -.05); to(9, .02); to(10, .43); to(11, .08); to(12, .12); to(13, mix(.5, -1.32, hit)); to(14, 1);
 };
 
 export function stone(kit) {
@@ -56,8 +56,8 @@ export function stone(kit) {
       for (let l = 0; l < lanes; l++) {
         const reach = run * (1 - l * .07), side = (l - (lanes - 1) / 2) * .42;
         for (let j = 0; j < pts; j++) { const u = j / (pts - 1) * reach, w = sin(u * PI) * side + (noise(j * 3 + l * 7 + m.seed) - .5) * .34 * sin(min(1, u * 4) * PI / 2) * (j === pts - 1 ? 0 : 1), x = m.x0 + dx * u + dz / max(.1, far) * w, z = m.z0 + dz * u - dx / max(.1, far) * w; path[j].set(x, kit.ground(x, z, m.y) + .05, z); }
-        const wide = l === lanes >> 1 ? .5 : .34;
-        for (let j = 1; j < pts; j++) { const p0 = path[j - 1], p1 = path[j], f = 1 - cool * 1.4; if (p0.distanceToSquared(p1) < 1e-4 || f <= 0) continue; const nx = (p1.z - p0.z), nz = -(p1.x - p0.x), q = wide / 2 / max(.01, hypot(nx, nz)); c.set(nx * q, 0, nz * q); a.copy(p0).sub(c); b.copy(p0).add(c); kit.style(0x260c06, 0x260c06, .65 * f, 0); kit.quad('line', a, b, V2.copy(p1).add(c), V3.copy(p1).sub(c)); kit.style(hot, PALE, f, .4, .08); kit.quad('b_crack', a, b, V2, V3, (j - 1) % 3 / 3, ((j - 1) % 3 + 1) / 3); }
+        const wide = l === lanes >> 1 ? 1.15 : .85;
+        for (let j = 1; j < pts; j++) { const p0 = path[j - 1], p1 = path[j], f = 1 - cool * 1.4; if (p0.distanceToSquared(p1) < 1e-4 || f <= 0) continue; const nx = (p1.z - p0.z), nz = -(p1.x - p0.x), q = wide / 2 / max(.01, hypot(nx, nz)); c.set(nx * q, 0, nz * q); a.copy(p0).sub(c); b.copy(p0).add(c); V2.copy(p1).add(c); V3.copy(p1).sub(c); kit.style(hot, hot, .5 * f, .45); kit.quad('line', a, b, V2, V3); kit.style(0x3a0f06, 0x3a0f06, .75 * f, 0); kit.quad('line', a, b, V2, V3, 0, 1, 1, 1, .3, .7); kit.style(hot, PALE, f, .45, 0); kit.quad('line', V4.copy(p0).addScaledVector(c, -.34), V5.copy(p0).addScaledVector(c, .34), V6.copy(p1).addScaledVector(c, .34), V7.copy(p1).addScaledVector(c, -.34)); kit.style(hot, PALE, f, .4, .05); kit.quad('b_crack', a, b, V2, V3, (j - 1) % 3 / 3, ((j - 1) % 3 + 1) / 3); }
         if (run < 1) { const e = path[pts - 1]; kit.style(FIRE, PALE, .9, .5).stand('flame' + (l ? l + 1 : ''), e, .42, .75 + .2 * sin(m.t * 60)); if (!kit.low || l === 0) kit.fly({ cell: 'b_rock', at: e, v: b.set((noise(m.t * 90) - .5) * 2, 2.4, (noise(m.t * 70) - .5) * 2), life: .4, size: .09, edge: 0x3a1d14, core: 0xb07850, add: 0, g: 11, spin: 9 }); }
       }
       // round them: the ground tears and glows until it bursts; the edge says exactly how far it goes
@@ -72,17 +72,17 @@ export function stone(kit) {
         const R = ring / max(1, m.rank) * m.r * .84, n = ring ? (kit.low ? 3 + ring : 4 + ring * 2) : 1;
         for (let j = 0; j < n; j++) {
           const id = ring * 17 + j, t = m.up - ring * .03 - noise(id) * .03, life = .42 + noise(id + 3) * .12, u = t / life; if (u <= 0 || u >= 1) continue;
-          const an = j / n * TAU + ring + m.seed, x = m.x + sin(an) * R, z = m.z + cos(an) * R, h = (ring ? 1.9 : 3) * (.75 + noise(id + 8) * .5) * (1 + m.rank * .13) * (kit.reduced ? .8 : min(1, .35 + u * 4)), w = (ring ? .8 : 1.35) * (1 + u * .35);
-          a.set(x, kit.ground(x, z, m.y) - .05, z); const name = 'flame' + (id % 3 ? id % 3 + 1 : ''), eat = max(0, u - .2) * .95;
+          const an = j / n * TAU + ring + m.seed, x = m.x + sin(an) * R, z = m.z + cos(an) * R, near = clamp((sin(an) * kit.back.x + cos(an) * kit.back.z) * R / m.r + .15), h = (ring ? 1.9 : 3) * (1 - near * .62) * (.7 + noise(id + 8) * .6) * (1 + m.rank * .13) * (kit.reduced ? .8 : min(1, .35 + u * 4)), w = (ring ? .8 : 1.35) * (1 + u * .35);
+          a.set(x, kit.ground(x, z, m.y) - .12 * h, z); const name = 'flame' + (id % 3 ? id % 3 + 1 : ''), eat = max(0, u - .2) * .95;
           kit.style(RED, FIRE, .95, .12, eat).stand(name, a, w * 1.35, h * 1.12, sin(an) * .3 * u, cos(an) * .3 * u);
           kit.style(0xf4650f, PALE, 1, .42, eat + .06).stand(name, a, w * .85, h * .9, sin(an) * .3 * u, cos(an) * .3 * u);
         }
       }
       const f = 1 - smooth(m.up / .45); kit.light(0xff6a24, 1.1 * f, a.set(m.x, m.y + .8, m.z), .25 * f);
-      kit.style(0xff7a28, PALE, .55 * f, .6).board('glow', a.set(m.x, m.y + .7, m.z), m.r * 2.1);
+      kit.style(0xff6a1c, PALE, .75 * f, .55).flat('glow', m.x, m.y, m.z, m.r * 1.15, 0, .09);
     }
     for (let i = list.length; i--;) { const o = list[i]; o.t += dt; if (o.t > .55) { list.splice(i, 1); continue; } const k = 1 - o.t / .55; kit.tint(o.e, 0xff5a18, .62 * k * k); }
   }
-  const V2 = V(), V3 = V();
+  const V2 = V(), V3 = V(), V4 = V(), V5 = V(), V6 = V(), V7 = V();
   return { event, step, clear() { seal = null; marks.length = list.length = 0; } };
 }

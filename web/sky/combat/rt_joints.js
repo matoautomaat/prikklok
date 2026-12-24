@@ -3,7 +3,8 @@
 //   krakel      three bends in its body: a blow along the ground always leaves the curve of one bend dry, and that bend stays open
 //   diepbek     its lamp: water never closes the last way out
 //   donderwiek  the storm in its chest: bare after it has come down, and while it gets its breath
-//   holle       the clasp of its cloak holds the shield together: struck while it is bare, a good piece falls off
+//   holle       the clasp of its cloak holds the shield together: an ordinary cut does half to that shield, a blow on the bare clasp breaks a good piece off
+// Who stays right in front of it sees every kind of string too: now and then a giant springs back before the next one (event spring).
 // The place is bare (e.weak, seconds) after a whole string that did not touch you, while it is dazed, and by its own rule.
 // Everything here is part of what the service plays again: no clock, no chance of its own.
 //   events: weak { to, place, time } · weakhit { to, place, amount, first } · shut { to, place } · stuck { to, time } · clasp { to, left }
@@ -13,7 +14,9 @@ import { DT, dist, emit, spot, turn, trace } from './rt_space.js';
 export const PLACE = { nian: 'horns', krakel: 'bend', diepbek: 'lure', donderwiek: 'chest', holle: 'clasp' };
 export const BARE = { damage: 1.5, stagger: 1.6 }; // what a blow on the bare place is worth
 export const STUCK = [60, 60, 75], BEND = 66, LANDED = 72; // ticks: in the rock in each part, a bend after a heavy blow, after a great landing
-export const CLASP = .4, DRY = 1.4, CURVE = 1.05; // share of the shield; metres of dry floor; how wide the dry curve is, radians
+export const BACK = { near: 4.2, chance: .45, time: .45 }; // metres, how often, seconds
+export const MIGHT = { holle: .82 }; // the last one has more blows of its own: each a little lighter
+export const CLASP = .4, VEIL = .5, DRY = 1.4, CURVE = 1.05; // share of the shield; what an ordinary cut does to it; metres of dry floor; how wide the dry curve is, radians
 const BENDS = [2.1, -2.1, 0]; // where the bends lie, from the way it looks
 export const giant = e => PLACE[e.boss];
 
@@ -29,6 +32,11 @@ export function joints(F, e) {
   if (e.stuck > 0) e.stuck = Math.max(0, e.stuck - DT);
   if (e.weak > 0 && (e.weak -= DT) < 1e-8) { e.weak = 0; e.struck = false; emit(F, 'shut', e, { place: PLACE[e.boss] }); }
   if (e.broken > 0) bare(F, e, e.broken);
+  // The opening is over and you are still under its nose: sometimes it makes room first, so that its run, its dive or its storm comes.
+  if (e.gap > 0 && !(e.open > 0) && !e.cue && !e.string && !e.stun && !e.stationary && dist(e, F.player) < BACK.near && F.rand() < BACK.chance) {
+    e.leap = BACK.time; e.rest = Math.max(e.rest, BACK.time + .05); emit(F, 'spring', e, { from: e });
+  }
+  e.gap = e.open;
 }
 // A blow is over. whole: the last of its string. seconds: how long it now stands open anyway.
 export function ended(F, e, q, whole) {
@@ -46,7 +54,7 @@ export function rammed(F, e, q, s) {
   return time;
 }
 // How much more a blow is worth now. Not for burning and other small ticks.
-export const worth = (e, secondary) => e.weak > 0 && !secondary && giant(e) ? BARE.damage : 1;
+export const worth = (e, secondary) => !giant(e) ? 1 : e.weak > 0 && !secondary ? BARE.damage : e.boss === 'holle' && e.shield > 0 ? VEIL : 1;
 export const daze = (e, secondary) => e.weak > 0 && !secondary && giant(e) ? BARE.stagger : 1;
 // Called for every blow that reaches it, before the shield takes its part.
 export function touched(F, e, amount, secondary) {

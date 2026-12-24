@@ -64,12 +64,13 @@ const FLIP = new Set(['side', 'spin', 'roll', 'x', 'yaw', 'lean', 'twist', 'tilt
 for (const k of CH) { const m = k.match(/^([fh])([lr])([xyzp])$/) || k.match(/^(a)([lr])([pse])$/); if (m) OTHER[k] = m[1] + (m[2] === 'l' ? 'r' : 'l') + m[3]; } OTHER.earl = 'earr'; OTHER.earr = 'earl';
 export const mirror = p => Object.fromEntries(Object.entries(p).map(([k, v]) => [OTHER[k] || k, FLIP.has(k) ? -v : v]));
 const WHOLE = new Set(['spin', 'tip', 'roll', 'lid', 'open', 'glow', 'wide']);
+const GAIN = { c: 1.32, h: 1.2, f: 1.05, air: 1 }; // small on a phone: what you must read is larger than life
 // Every channel that one part names, the parts after it name too: nothing stays behind in the air.
 function clipOf(B, id, left) {
   const form = B.body.form, key = id + (left ? 'l' : 'r'), known = form.blows ||= {}; if (known[key]) return known[key];
   const word = id === 'back' ? 'claw' : id, base = BASE[word], plan = PLAN[planOf(B)]?.[word], own = KIND[B.id]?.[id] || (id === 'back' ? KIND[B.id]?.claw : null), k = kindOf(B).k, heavy = kindOf(B).w;
   if (!base) return known[key] = null;
-  const part = n => { let p = { ...base[n], ...plan?.[n], ...own?.[n] }; for (const c in p) if (!WHOLE.has(c)) p[c] *= k; return left ? mirror(p) : p; };
+  const part = n => { let p = { ...base[n], ...plan?.[n], ...own?.[n] }; for (const c in p) if (!WHOLE.has(c)) p[c] *= k * GAIN[n]; return left ? mirror(p) : p; };
   const c = part('c'), h = part('h'), f = part('f'), air = base.air && part('air'), names = new Set([...Object.keys(c), ...Object.keys(h), ...Object.keys(f), ...(air ? Object.keys(air) : [])]);
   const full = p => { const o = {}; for (const n of names) o[n] = p[n] ?? 0; return o; }, soft = p => { const o = {}; for (const n in p) o[n] = p[n] * .82; return o; };
   const F = full(f), H = full(h), end = {}; for (const n of names) end[n] = ['spin', 'tip', 'roll'].includes(n) ? 360 * Math.round((F[n] || 0) / 360) : 0;
@@ -117,7 +118,7 @@ export function createMoves() {
   const all = new Map(); let age = 0;
   function meet(B, e) {
     let s = all.get(B); if (s && s.e === e) return s;
-    s = { B, e, on: 0, off: false, x: null, z: 0, vx: 0, vz: 0, turn: 0, tick: 0, feint: 0, next: 1 + Math.random() * 1.6, ph: Math.random() * 9, size: 0, leap: false }; all.set(B, s); hook(s);
+    s = { B, e, on: 0, off: false, x: null, z: 0, vx: 0, vz: 0, turn: 0, tick: 0, feint: 0, lunge: 0, far: 0, ox: 0, oz: 0, next: 1 + Math.random() * 1.6, ph: Math.random() * 9, size: 0, leap: false }; all.set(B, s); hook(s);
     if (e.leads) { s.size = B.size / B.tall; B.scale(s.size * 1.12); } // the strongest of a group is a head taller
     return s;
   }
@@ -125,17 +126,40 @@ export function createMoves() {
   function hook(s) { const now = s.B.touch, was = now?.moves ? now.was : now, f = (M, dt, mood) => { mood = was ? was(M, dt, mood) || mood : mood; if (!s.off && s.f === f) layer(s, M, dt); return mood; }; f.moves = true; f.was = was; s.f = f; s.tick = age; s.B.touch = f; }
   function layer(s, M, dt) {
     s.tick = age; const { B, e } = s, K = kindOf(B), A = M.act, own = B.what === '' || B.what === 'idle' || !B.now;
-    const want = !(e.hp > 0) || e.stun > 0 || e.broken > 0 || e.peaceful ? 0 : own ? 1 : B.what === 'recover' ? 0 : .3; s.on += (want - s.on) * min(1, dt * (want ? 7 : 12)); const w = s.on; if (w < .01) return;
+    const want = !(e.hp > 0) || e.stun > 0 || e.broken > 0 || e.peaceful ? 0 : own ? 1 : B.what === 'recover' ? 0 : .3; s.on += (want - s.on) * min(1, dt * (want ? 7 : 12)); const w = s.on; if (w < .01 && !(s.lunge > .002)) return;
     for (const k in K.guard) A[C[k]] += K.guard[k] * w;
     const [hz, how] = K.sway, q = sin((age + s.ph) * TAU * hz * (e.spur > 0 ? 1.35 : 1)) * w * (own ? 1 : .3); for (const k in how) A[C[k]] += how[k] * (k === 'up' && B.body.form.rig.legs.length ? abs(q) : q);
     if (e.hp < e.max * .3 && own) { const g = sin(age * 8 + s.ph); A[C.open] += (.28 + .22 * g) * w; A[C.np] += (5 + 2 * g) * w; A[C.y] -= .025 * w; } // nearly down: it pants
+    if (s.lunge > .002) { A[C.fwd] += s.lunge; A[C.sq] += .05 * min(1, s.lunge); }
     if (s.feint > 0) { const u = 1 - s.feint / .34, g = sin(PI * clamp(u * 1.15)) * w; A[C.fwd] += .17 * g; A[C.np] += 11 * g; A[C.pitch] += 6 * g; A[C.ear] -= 20 * g; A[C.sq] -= .04 * g; s.feint -= dt; }
+  }
+  // Nobody stands inside you: it lands beside you, and who runs through you brushes past your side. The rules keep their own place (at most 0.9 m away).
+  function apart(s, F, dt) {
+    const { B, e } = s, P = F.player, R = .3 + B.r * (B.size / B.tall) * .85, x = e.x - P.x, z = e.z - P.z, d = hypot(x, z); let ox = 0, oz = 0;
+    if (d < R && abs((e.y || 0) + (e.lift || 0) - (P.y || 0)) < 1.1 && e.side !== 'friend') {
+      const fx = sin(e.yaw), fz = cos(e.yaw);
+      if (e.cue?.started || e.cue && e.cue.t > e.cue.duration) { const a = x * fx + z * fz, l = x * fz - z * fx, w = max(0, Math.sqrt(max(0, R * R - a * a)) - abs(l)) * (s.way ||= l < 0 ? -1 : 1); ox = fz * w; oz = -fx * w; }
+      else if (s.ox || s.oz || d < .05) { const h = hypot(s.ox + x, s.oz + z), nx = h > .05 ? (s.ox + x) / h : -fx, nz = h > .05 ? (s.oz + z) / h : -fz; ox = nx * R - x; oz = nz * R - z; }
+      else { ox = x / d * (R - d); oz = z / d * (R - d); }
+    } else s.way = 0;
+    const k = min(1, dt * 13), h = hypot(ox, oz), c = h > .9 ? .9 / h : 1; s.ox += (ox * c - s.ox) * k; s.oz += (oz * c - s.oz) * k; if (abs(s.ox) + abs(s.oz) < .002) s.ox = s.oz = 0;
+    B.root.position.x += s.ox; B.root.position.z += s.oz;
+  }
+  // The bite and the claw really come to you: the whole body shoots forward to where you are, and is back before the next one.
+  const DART = { nip: 1, claw: .75, back: .75 };
+  function reach(s, F, dt) {
+    const { B, e } = s, q = e.cue, m = q?.light && DART[q.id];
+    if (m && !e.stun) {
+      const u = q.t / q.duration, P = B.root.position, gap = hypot(F.player.x - P.x, F.player.z - P.z) - .25 - B.r * (B.size / B.tall) * .9;
+      s.far = clamp(gap * m, 0, 1.1) / (B.body.form.size * B.size); s.lunge = u > .8 ? s.far * clamp((u - .8) / .17) ** 1.6 : 0;
+    } else s.lunge = max(0, s.lunge - dt * (s.lunge * 9 + .25));
   }
   function stand(B, e, F, dt) {
     if (!B.body || e.dummy) return; const s = meet(B, e), R = B.root, p = R.position, K = kindOf(B); if (age - s.tick > .6) hook(s);
-    if (!(dt > 0)) { if (abs(s.turn) > .002) R.rotation.y += s.turn; return; }
+    if (!(dt > 0)) { p.x += s.ox; p.z += s.oz; if (abs(s.turn) > .002) R.rotation.y += s.turn; return; }
     if (s.x === null || hypot(p.x - s.x, p.z - s.z) > 1.2) { s.x = p.x; s.z = p.z; }
     const k = min(1, dt * 9); s.vx += ((p.x - s.x) / dt - s.vx) * k; s.vz += ((p.z - s.z) / dt - s.vz) * k; s.x = p.x; s.z = p.z;
+    apart(s, F, dt); reach(s, F, dt);
     B.bored = 9; // nobody scratches itself in a fight
     const foe = e.side === 'friend' ? F.enemies.find(q => q !== e && q.hp > 0 && q.side !== 'friend') : F.player, own = !B.now;
     if (foe && !e.stun && !e.broken) B.lookAt(foe.x, (foe.y || 0) + (foe === F.player ? 1.05 : .5), foe.z);
