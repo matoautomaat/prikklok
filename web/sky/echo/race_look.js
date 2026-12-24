@@ -87,7 +87,7 @@ export function createGong(X, { gaze } = {}) { // gaze(s): the land makes the le
     update(dt) {
       R.update(); if (R.phase === 'count') ready(dt); if (word > 0 && (word -= dt) <= 0) marks(); if (card > 0 && (card -= dt) <= 0) { R.close(); marks(); }
       if (R.phase === 'run') { const q = time(R.s); if (q !== shown) num.textContent = shown = q; }
-      struck += dt; const far = hypot(p.x - S.start.x, p.z - S.start.z), see = far < 95 && Math.abs(p.y - S.start.y) < 60; group.visible = see; if (see) { disc.rotation.x = struck < 7 ? 0.42 * sin(struck * 5.2) * exp(-struck * 0.62) : 0; if (group.children[0]) group.children[0].castShadow = far < 40; }
+      struck += dt; const far = hypot(p.x - S.start.x, p.z - S.start.z), see = far < 140 && Math.abs(p.y - S.start.y) < 130; group.visible = see; if (see) { disc.rotation.x = struck < 7 ? 0.42 * sin(struck * 5.2) * exp(-struck * 0.62) : 0; if (group.children[0]) group.children[0].castShadow = far < 40; }
       const d = hypot(p.x - S.start.x, p.z - S.start.z), b = save.best?.(K); near = R.near && p.ground && R.phase !== 'count' && !(R.phase === 'run' && R.s < 6) ? /* just away: no button under your thumb */ { id: 'gong' + (R.phase === 'run' ? 2 : ''), d: max(0.4, d - 1), x: S.start.x, z: S.start.z, at: null, icon: 'flag', label: tell(R.phase === 'run' ? 'race.again' : 'race.go'), name: b && R.phase !== 'run' ? tell('race.best', { s: time(b) }) : undefined, use: () => R.press() } : null;
     },
     where: () => ({ x: S.start.x + sin(S.start.yaw || 0) * 2, y: S.start.y, z: S.start.z + cos(S.start.yaw || 0) * 2, yaw: PI + (S.start.yaw || 0) }), // for the tests: ?at=gong
