@@ -170,7 +170,7 @@ def shares(D, groups, k=2.4):
 def hair(D, r):
     """strands along a lock, from its root to its tip"""
     a, t, i, L = D['lock_a'], D['lock_t'], D['lock_i'], D['lock_r']; x, y = np.cos(a), np.sin(a); s = grain(x * 2.2 + i * 5.3, y * 2.2 + i * 1.7, t * L * .16 + i); q = grain(x * 6.5 + i * 2.1, y * 6.5 + i * 3.7, t * L * .13); f = grain(x * 15 + i * 4.1, y * 15 + i * 7.9, t * L * .10); tone = DICE[(i * 7).astype(int) & 63, 5, 5]
-    k = np.clip(.5 + .55 * s + .5 * q + .42 * f, 0, 1); c = mix(mix(RUST_, MID, W1(sm(-.12, .20, t + .1 * tone))), GOLD_, W1(sm(.14, .62, t + .22 * tone + .12 * q) * .42)); c = mix(c, STRAW, W1(sm(.75, 1.05, t + .2 * tone) * .10)); c = mix(c, mix(RUST_, MID, .7), .35); c = mix(c, MOSS_, W1(sm(.1, .6, tone) * sm(.55, .95, t) * .35)); return c * W1(mix(.64, 1.14, k)), .20 * q + .20 * s + .12 * f
+    k = np.clip(.5 + .55 * s + .5 * q + .42 * f, 0, 1); c = mix(mix(RUST_, MID, W1(sm(-.12, .20, t + .1 * tone))), GOLD_, W1(sm(.14, .62, t + .22 * tone + .12 * q) * .30)); c = mix(c, STRAW, W1(sm(.75, 1.05, t + .2 * tone) * .10)); c = mix(c, mix(RUST_, MID, .7), .35); c = mix(c, MOSS_, W1(sm(.1, .6, tone) * sm(.55, .95, t) * .10)); return c * W1(mix(.64, 1.14, k)), .20 * q + .20 * s + .12 * f
 def fur(P, mid, light, dark):
     """short hair that runs away from a point"""
     q = P - mid; r = np.linalg.norm(q, axis=1); u = q / np.maximum(r, .01)[:, None]; a = grain(u[:, 0] * 38, u[:, 1] * 38, u[:, 2] * 38 + r * .42); b = grain(u[:, 0] * 104 + 9, u[:, 1] * 104, u[:, 2] * 104 + r * .8); k = np.clip(.52 + .26 * a + .62 * b, 0, 1); return mix(dark, light, W1(k)), .035 * b + .035 * a
@@ -185,7 +185,7 @@ def paint(name, P, N, D, O):
         c = mix(c, RUST_, W1(np.exp(-((z - .9 - .18 * (y - 4)) / .42) ** 2) * sm(3.8, 5.5, y) * sm(1, 4, x) * .45)); stripe = np.exp(-((y - 6.6 - .30 * z + .35 * n1) / .30) ** 2) + np.exp(-((y - 8.3 - .24 * z + .35 * n1) / .28) ** 2); c = mix(c, RUST_, W1(stripe * sm(6.2, 4.5, z) * sm(0, 3, x) * .42))                      # marks on the forehead
         c = c * f; m, _ = fur(P, at(18.5, -.8), A(1.05, 1.04, 1.02), A(.88, .85, .80)); m = m * mix(PALE, FAWN, W1(sm(-1.2, 1.2, y + .3 * n1) * .8)); c = c * W1(face) + m * W1(muz); h += hf * (face + muz * .8) * 1.3
         for i in range(3):
-            for j in range(4): w = np.linalg.norm(q * [1, 1, 0] + z[:, None] * [0, 0, 1] - A(17.2 - j * 1.25 - .3 * i, -2.0 - i * .95, 3.1 + j * .58 + .12 * i), axis=1); w = sm(.36, .16, w); c = mix(c, DARK, W1(w * .8)); h -= w * .07
+            for j in range(4): w = np.hypot(x - (16.6 - j * 1.25 - .3 * i), y - (-1.7 - i * .95), dtype=F4); w = sm(.30, .12, w) * muz * sm(1.6, 2.2, z); c = mix(c, DARK, W1(w * .55)); h -= w * .05   # the spots of the whiskers, seen from the side
         hc, hh = hair(D, name); c = c + hc * W1(mane) + mix(hc, PALE * W1(.8 + .25 * n1), .62) * W1(beard); h += hh * (mane + beard * .6)
         a = np.arctan2(P[:, 2], P[:, 1] - np.interp(P[:, 0], [9, 20, 30], [-.5, 4.5, 11])); s, hs = plates(P[:, 0] * .62, a * 5.6, sm(-.3, .6, up)); s = mix(s, PALE * .86, W1(sm(-.1, -.8, up) * .6)); c += s * W1(neck); h += hs * neck
         e = np.linalg.norm((P * [1, 1, 0] + np.abs(P) * [0, 0, 1] - EARS - A(1.2, 2.3, 1.2)) / A(1.5, 2.7, 2.5), axis=1); inner = sm(1.05, .55, e); eh = grain(z * 5, y * .9, x * 5); c += mix(mix(TAN, FAWN, W1(.5 + .5 * n1)) * W1(.85 + .2 * eh), mix(PINK, PALE, W1(np.clip(.30 + .25 * eh, 0, 1))) * .92, W1(inner)) * W1(ear); h += .05 * eh * ear; c = mix(c, RUST_, W1(ear * sm(.25, .9, -N[:, 0]) * .5))
@@ -193,7 +193,7 @@ def paint(name, P, N, D, O):
         c += HORN_ * W1(.9 + .1 * n1) * W1(tooth) + mix(PINK, GUM, W1(.35 + .4 * n1)) * W1(tong)
         lip = (x > 1.5) * sm(.62, .1, np.abs(D['cut'])) * (y < -2.2) * (1 - tooth) * (1 - tong); c = mix(c, GUM * .62, W1(lip * .92)); h *= 1 - lip * .8
         E = (P * [1, 1, 0] + np.abs(P) * [0, 0, 1]) - EYE; r = np.linalg.norm(E / A(1.35, .95, 1.15), axis=1); c = mix(c, DARK, W1(sm(2.35, 1.75, r) * .92)); tear = np.exp(-((z - 4.9 + .42 * (x - 7.6)) / .34) ** 2) * sm(9.0, 9.8, x) * sm(13.6, 11.2, x) * (y < 2.6) * (y > -1.4); c = mix(c, DARK, W1(tear * .62)); w = sm(4.6, 2.6, r) * sm(1.6, 2.2, r); h += w * .10 * np.sin(r * 9 + n1)             # dark round the eye, a line to the nose, wrinkles
-        c = mix(c, MOSS_ * W1(.8 + .3 * n1), W1(sm(.55, .95, up + .35 * n2) * sm(.0, .5, n1 + .2) * (neck * .8 + mane * .4)))
+        c = mix(c, MOSS_ * W1(.8 + .3 * n1), W1(sm(.55, .95, up + .35 * n2) * sm(.0, .5, n1 + .2) * (neck * .8 + mane * .10)))
     elif name == 'limb':
         x = P[:, 0]; arm, paw, toe, claw, bean, tuft = shares(D, [('arm',), ('paw',), ('toe',), ('claw',), ('bean',), ('tuft',)]); s, hs = plates(x * .62, np.arctan2(P[:, 2], P[:, 1]) * 4.6, sm(-.4, .5, up)); s = mix(s, PALE * .84, W1(sm(-.1, -.85, up) * .55)); f, hf = fur(P, A(-2, 2, 0), A(1.08, 1.06, 1.04), A(.80, .75, .69)); f = f * mix(FAWN, PALE, W1(sm(33, 41, x + 1.5 * n1) * .55)); k = sm(19, 28, x + 3.2 * n2 + 1.4 * n1)
         c = (s * W1(1 - k) + f * W1(k)) * W1(arm + paw + toe) + HORN_ * W1(mix(.55, 1.05, sm(43, 39.5, x)) * claw) + mix(NOSE_, PINK, .38) * W1(.9 + .2 * n1) * W1(bean); h = hs * (1 - k) * (arm + paw) + hf * 2.2 * k; hc, hh = hair(D, name); c += hc * W1(tuft); h += hh * tuft * .8; c = mix(c, MOSS_ * W1(.8 + .3 * n1), W1(sm(.5, .95, up + .4 * n2) * sm(-.1, .5, n1) * (1 - k) * .7))
