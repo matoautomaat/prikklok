@@ -620,7 +620,9 @@ export function stepSpells(F) {
   }
   friends(F); helpers(F);
   // Breath comes by itself; not while the line round you is on, slower while time stands nearly still.
-  if (!h.ward) breathe(F, (h.still ? BREATH.still : BREATH.second) * DT);
+  // Who lets the weapon rest for three seconds breathes deeper: casting alone is slower than cutting, but it is a way to play.
+  if (h.action?.combo) h.cutAt = F.t;
+  if (!h.ward) breathe(F, (h.still ? BREATH.still : F.t - (h.cutAt || 0) > BREATH.wait ? BREATH.only : BREATH.second) * DT);
   for (const id of F.stats.skills) {
     const full = canPay(F, id);
     if (full && h.full[id] === false) emit(F, 'ready', F.player, { skill: id, element: SKILLS[id].element });

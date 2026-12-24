@@ -42,7 +42,7 @@ export const isSpell = id => Object.hasOwn(SPELLS, id);
 export const LAST = 46; // the highest number a set, a save or a recording may hold
 
 // Adem: one source for all of them.
-export const BREATH = { most: 100, start: 60, second: 4, still: 2, cut: 2, third: 5, perfect: 12 };
+export const BREATH = { most: 100, start: 60, second: 4, only: 6.5, wait: 3, still: 2, cut: 2, third: 5, perfect: 12 };
 export const priceOf = (id, cdr = 0) => Math.round((SPELLS[id]?.need ?? SPELLS[id]?.price ?? 0) * (1 - Math.min(.4, cdr) / 2) * 10) / 10;
 
 // An older spell plays as its first follower, or as the second when that one is in the set already. Saves keep the old number.
