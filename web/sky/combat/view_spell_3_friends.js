@@ -10,7 +10,7 @@ const VIOLET = 0x6d63ff, DEEP = 0x35309e, MIST = 0xc4d4ff, ROSE = 0xff5f93, SILK
 export function fox(kit) {
   const { V, style } = kit, A = V(), B = V(), C = V(), D = V(), body = createFox(kit.scene), skin = createSkin(kit.scene, 'spell-form'), trail = [0, 1, 2].map(() => []);
   let coming = null, last = null, leaving = null, cuts = [], form = null, burst = null, hurt = 0;
-  const puff = (at, n, k, col = VIOLET) => { for (let i = 0; i < n; i++) { const q = random() * TAU; kit.fly({ cell: 'puff', at: A.set(at.x + sin(q) * .25 * k, at.y + .1 + random() * .5 * k, at.z + cos(q) * .25 * k), v: B.set(sin(q) * 1.1, .5 + random() * .9, cos(q) * 1.1), drag: 2.5, life: .55 + random() * .3, size: .25 * k, to: .85 * k, edge: DEEP, core: MIST, add: .35, alpha: .5, spin: 1 }); } };
+  const puff = (at, n, k, col = VIOLET) => { for (let i = 0; i < n; i++) { const q = random() * TAU; kit.fly({ cell: 'puff', at: A.set(at.x + sin(q) * .25 * k, at.y + .1 + random() * .5 * k, at.z + cos(q) * .25 * k), v: B.set(sin(q) * 1.1, .5 + random() * .9, cos(q) * 1.1), drag: 2.5, life: .32 + random() * .22, size: .22 * k, to: .7 * k, edge: VIOLET, core: MIST, add: .7, alpha: .2, cut: .5, spin: 1 }); } };
   function rings(at, t, rank) { // t: seconds since the press
     const y = kit.ground(at.x, at.z, at.y), u = t / .4, paw = smooth(t / .16) * (1 - smooth((t - .62) / .3)), size = .42 * SIZE[rank]; if (t > 1) return;
     style(VIOLET, 0xffffff, paw, .75); kit.flat('paw', at.x, y, at.z, size * 1.15, kit.H ? at.yaw + PI : 0, .05); style(DEEP, VIOLET, .8 * paw, .6); kit.flat('glow', at.x, y, at.z, size * 3.2, 0, .04);

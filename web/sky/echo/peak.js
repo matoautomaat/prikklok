@@ -189,7 +189,7 @@ export function createPeak(X) {
   function lairs() { // over the threshold: the lift goes from now on, everything falls silent, and the server hears that you are here
     let hushed = 0; for (const g of C.guards) { const r = ROOM_AT[g.id], y = g.y < -44.5 ? -44 : g.y, inn = hypot(me.x - r[0], me.z - r[1]) < (g.id === 'diepbek' ? 8.8 : g.r - 1.5) && abs(me.y - y) < 4; if (inn && !bowed(g.id)) hushed = 1;
       if (inn && !playing && !busy && p.ground && !bowed(g.id) && hypot(me.x - g.x, me.z - g.z) < hypot(g.stand.x - g.x, g.stand.z - g.z) + 1.2 && GI.at(g.id)?.B?.body && drawn(g.id) && (!seen(g.id) || here[g.id] === 1)) { here[g.id] = 2; if (!(when[g.id] > T - 90)) sight(g); }
-      if (inn === !!here[g.id]) continue; here[g.id] = inn ? 1 : 0; if (!inn) continue; store?.do?.('lair', { id: g.id })?.catch?.(() => {}); if (!told('l.' + g.id)) { tell('l.' + g.id); ui.say(t('pk.lift'), { icon: 'rope', ms: 3600 }); lift(g.id); } else if (!bowed(g.id)) ui.say(t('pk.quiet'), { icon: 'night', ms: 2200 }); }
+      if (playing || inn === !!here[g.id]) continue; /* GIANT: not in the middle of a fight */ here[g.id] = inn ? 1 : 0; if (!inn) continue; store?.do?.('lair', { id: g.id })?.catch?.(() => {}); if (!told('l.' + g.id)) { tell('l.' + g.id); ui.say(t('pk.lift'), { icon: 'rope', ms: 3600 }); lift(g.id); } else if (!bowed(g.id)) ui.say(t('pk.quiet'), { icon: 'night', ms: 2200 }); }
     if (hushed !== quiet) { quiet = hushed; if (!playing) X.audio?.music?.(quiet ? 'off' : 'walk'); }
   }
   const lifts = {}; function lift(id) { if (!R || lifts[id]) return; const q = Q.lifts[id], o = R.put('lift', !!C.inside(q.x, q.y + 0.4, q.z)); o.position.set(q.x, q.y, q.z); o.rotation.y = q.yaw; lifts[id] = o; o.room = C.inside(q.x, q.y + 0.4, q.z) || ''; }

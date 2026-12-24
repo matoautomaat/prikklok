@@ -57,6 +57,7 @@ export function createSkin(scene, name) {
   users++;
   const mat = program().clone(); mat.uniforms = start(); mat.forceSinglePass = true;
   const mesh = new T.SkinnedMesh(EMPTY, mat); mesh.name = name; mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.renderOrder = 5; mesh.visible = false; mesh.userData.first = true; // compiled before the scenery
+  mesh.boundingSphere = new T.Sphere(); // only for the order of drawing: three.js must not work it out from every point of a body that is not its own
   mesh.bind(new T.Skeleton([new T.Bone()]), new T.Matrix4()); mesh.castShadow = mesh.receiveShadow = false; mesh.raycast = () => {};
   const first = mesh.skeleton; scene.add(mesh);
   let of = null, range = null;

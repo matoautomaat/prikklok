@@ -192,7 +192,7 @@ export function createKit({ scene, camera, you, beast = () => null, floor = (x, 
   }
   function body() { // the rim figure follows whoever you are
     if (rim && rim.skeleton !== you.skeleton) { rim.removeFromParent(); rim = null; }
-    if (!rim && you.away?.geometry && you.skeleton) { rim = new T.SkinnedMesh(you.away.geometry, rimMat); rim.name = 'spell-body'; rim.bindMode = T.DetachedBindMode; rim.bind(you.skeleton, new T.Matrix4()); rim.frustumCulled = false; rim.renderOrder = 6; rim.userData.first = true; rim.visible = false; scene.add(rim); }
+    if (!rim && you.away?.geometry && you.skeleton) { rim = new T.SkinnedMesh(you.away.geometry, rimMat); rim.name = 'spell-body'; rim.bindMode = T.DetachedBindMode; rim.bind(you.skeleton, new T.Matrix4()); rim.frustumCulled = false; rim.boundingSphere = new T.Sphere(); /* SPELLS-3: else worked out from every point, in the fight */ rim.renderOrder = 6; rim.userData.first = true; rim.visible = false; scene.add(rim); }
     if (!rim) return; if (rim.geometry !== you.away.geometry) rim.geometry = you.away.geometry;
     rim.visible = glowK + shadeK > .01 && kit.hidden <= 0; rimMat.uniforms.power.value = glowK; rimMat.uniforms.shade.value = shadeK;
   }
