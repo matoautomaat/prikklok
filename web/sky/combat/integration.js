@@ -268,9 +268,9 @@ export function createHunt(context) {
     intro += dt;
     if (L.lookX || L.lookY) quiet = 1.2; else quiet = Math.max(0, quiet - dt);
     if (!quiet) {
-      const adjust = steer({ e, d, danger: intro > 1 && danger, me, yaw: cam.yaw, now: cam.now, fov: w.camera.fov, aspect: w.camera.aspect, tight: F.locked || intro < 1 || e.boss && d > 5 });
-      const limit = (e.boss && d > 6 ? 3 : 2.2) * dt;
-      if (d > 1.6) cam.yaw = turn(cam.yaw + Math.max(-limit, Math.min(limit, adjust * dt * 4)));
+      const adjust = steer({ e, danger: intro > 1 && danger, me, yaw: cam.yaw, now: cam.now, fov: w.camera.fov, aspect: w.camera.aspect, tight: F.locked || intro < 1 || e.boss && d > 5 });
+      const limit = (e.boss && d > 6 ? 3 : danger && danger !== e ? 2.8 : 2.2) * dt;
+      if (d > 1.6 || danger && danger !== e) cam.yaw = turn(cam.yaw + Math.max(-limit, Math.min(limit, adjust * dt * 4)));
       cam.pitch += ((F.primary.boss ? .62 : .65) - cam.pitch) * (1 - Math.exp(-4 * dt));
     }
     cam.shake = previousShake && settings.shake;

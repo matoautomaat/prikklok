@@ -59,27 +59,21 @@ export function threat(F, near = 12) {
   }
   return best;
 }
-// How far to turn for it (radians). delta: to the one you chose, other: to the one that strikes, edge and keep: how far beside your line each of them is still in the picture.
-// Just enough to have it in the picture, and never so far that the one you chose leaves it.
-export function glance(delta, other, edge, keep = edge) {
-  const want = Math.sign(other) * Math.max(0, Math.abs(other) - edge);
-  return Math.max(delta - keep, Math.min(delta + keep, want));
-}
 // How far beside your line (radians, seen from you) something at d metres may stand and still be in the picture. The lens is back metres
 // behind you and sees half radians to each side: what is close to you stays in view much longer than what is far.
 export function room(d, back, half) {
   const s = back * Math.sin(half);
   return Math.min(d > back * .55 ? 2.2 : Math.PI, d <= s ? Math.PI : half + Math.asin(s / d));
 }
-// How much the picture has to turn, from yaw. o: { e, d: the one you chose and how far, danger, me, yaw, now: the lens as it is, fov, aspect, tight: keep it right before you }
-export function steer({ e, d, danger, me, yaw, now, fov, aspect, tight }) {
+// How much the picture has to turn, from yaw. o: { e: the one you chose, danger, me, yaw, now: the lens as it is, fov, aspect, tight: keep it right before you }
+export function steer({ e, danger, me, yaw, now, fov, aspect, tight }) {
   const to = q => { const a = Math.atan2(q.x - me.x, q.z - me.z) - yaw; return Math.atan2(Math.sin(a), Math.cos(a)); };
   const delta = to(e); if (tight) return delta;
   // Keep a close boss near our forward line. A wide dead zone can leave the lens behind the temple spire after a charge crosses us.
   let slack = e.boss ? .22 : aspect < .85 ? .4 : .85; if (!danger) return Math.sign(delta) * Math.max(0, Math.abs(delta) - slack);
-  // A blow is on its way: turn just far enough to see who gives it.
-  const half = Math.atan(Math.tan(fov * Math.PI / 360) * aspect) * .8, back = Math.max(2, now.dist * Math.cos(now.pitch)), keep = room(d, back, half);
-  slack = Math.min(slack, keep); if (danger === e) return Math.sign(delta) * Math.max(0, Math.abs(delta) - slack);
-  const o = to(danger), edge = room(Math.hypot(danger.x - me.x, danger.z - me.z), back, half);
-  return Math.abs(o) > edge ? glance(delta, o, edge, keep) : Math.sign(delta) * Math.max(0, Math.abs(delta) - slack);
+  // A blow is on its way: turn just far enough to see who gives it, also when the one you chose goes out of the picture for a moment. Never two at once.
+  const half = Math.atan(Math.tan(fov * Math.PI / 360) * aspect) * .8, back = Math.max(2, now.dist * Math.cos(now.pitch)), far = q => room(Math.hypot(q.x - me.x, q.z - me.z), back, half);
+  const o = to(danger), edge = far(danger); slack = Math.min(slack, far(e));
+  if (danger === e || Math.abs(o) > edge) return Math.sign(o) * Math.max(0, Math.abs(o) - Math.min(edge, danger === e ? slack : edge));
+  const want = Math.sign(delta) * Math.max(0, Math.abs(delta) - slack); return Math.max(o - edge, Math.min(o + edge, want));
 }
