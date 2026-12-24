@@ -9,7 +9,6 @@ import { createHints } from './hints.js';
 import { createNumbers, jolt } from './view_numbers.js';
 import { ready } from './view_ready.js';
 import { createWinCard } from './view_win.js';
-import { createOrders } from './orders.js';
 import { tellOf, createTeacher } from './tell_words.js';
 
 const write = (node, text) => { if (node.textContent !== text) node.textContent = text; };
@@ -19,6 +18,15 @@ export function dodged({ part = 1, left = 0 }, word) {
   if (!left) return word('Perfect ontweken','完美闪避');
   const more = [, '一个', '两个', '三个', '四个', '五个'][left] || left + '个';
   return part > 1 ? word('Weer ontweken, nog ' + left,'又躲开了，还有' + more) : word('Eerste ontweken, nog ' + left,'躲开第一个，还有' + more);
+}
+// The companions help by themselves. With E on a keyboard you ask for it, or keep them waiting: this says what came of it.
+export function orderNote(ev, word) {
+  if (ev.type === 'hold') return ev.on ? word('Je vrienden wachten op je teken','伙伴待命，等你示意') : word('Je vrienden helpen weer vanzelf','伙伴会自动帮忙');
+  if (ev.type !== 'nohelp') return '';
+  if (ev.wait == null) return word('Er loopt niemand mee','没有伙伴同行');
+  if (ev.wait <= 0) return word('Nog te ver weg','离得太远了');
+  const n = Math.ceil(ev.wait);
+  return n === 1 ? word('Je vriend kan over 1 tel weer helpen','伙伴还要 1 秒') : word(`Je vriend kan over ${n} tellen weer helpen`, `伙伴还要 ${n} 秒`);
 }
 export function createHud({ root, t, word, w, store, save, settings, name: user, menu, back }) {
   const box = document.createElement('div');
@@ -32,7 +40,6 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
       <button class="rt-pause" aria-label="${word('Pauze','暂停')}">Ⅱ</button>
       <div class="rt-note" aria-live="polite"></div>
       <div class="rt-actions">
-        <div class="rt-sign" aria-live="polite"></div>
         <div class="rt-drag">${word('Verder slepen om te annuleren','向外拖动取消')}</div>
       </div>
     </div>`;
@@ -54,7 +61,7 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
   observer.observe(root);
   mini.onclick = () => menu('gear'); get('pause').onclick = back;
   let practice = null, timer, wild, above = 0, wide = 105;
-  const teach = createTeacher(), orders = createOrders({ sign: get('sign'), word, zh: t?.lang === 'zh', settings });
+  const teach = createTeacher();
   // The numbers and the pale piece in the bars: view_numbers.js.
   const numbers = createNumbers({ field, camera: w.camera, settings }), hold = (x, y) => note.classList.contains('on') && Math.abs(y - ch * .24 - 17) < 22 && Math.abs(x - cw / 2) < wide;
   const heroTrail = hp.querySelector('u'), enemyTrail = bar.querySelector('u');
@@ -77,7 +84,7 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
     const family = FAMILIES[F.primary.family || BY_ID[F.primary.species]?.family];
     bar.classList.toggle('boss', !!F.primary.boss); practice = n.practice || null; bar.classList.toggle('is-practice', !!practice); bar.classList.remove('is-quiet');
     bar.querySelector('strong').textContent = name(F.primary) + (practice ? '' : '  ·  ' + F.primary.level) + (family && wild ? '   ' + t.of(family.name) : '');
-    root.classList.remove('rt-near'); diamond.size(cw, ch); diamond.begin(F); hints.begin(); orders.begin(F);
+    root.classList.remove('rt-near'); diamond.size(cw, ch); diamond.begin(F); hints.begin();
   }
   // The open field: the weapon is always in your hand. n: the animal it would hit now; calm: something peaceful to do
   // here and no wild animal near, then the weapon makes room for that button.
@@ -102,12 +109,13 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
       numbers.add(ev);
       if (ev.type === 'hit' && ev.to === e) jolt(enemyHP.parentNode, ev, settings); else if (ev.type === 'hurt') jolt(heroHP.parentNode, ev, settings);
       if (ev.type === 'perfect') notice(dodged(ev, word));
+      const said = orderNote(ev, word); if (said) notice(said);
       if (ev.type === 'reaction' && REACTIONS[ev.name]) notice(t.of(REACTIONS[ev.name]));
     }
     const hint = teach(F, events); if (hint && !practice) notice(word(...hint), 2600);
     // Stepped off a ledge: nobody can reach anybody, so say how the hunt goes on.
     if (e.hp > 0 && !F.target && !F.result && e.y - F.player.y > .8) { if (above === 0) above = F.frame; else if (F.frame - above > 90) { above = F.frame + 210; notice(name(e) + (e.y - F.player.y > 5 ? word(' staat ver boven je', '在很高的地方') : word(' staat hoger. Spring omhoog', '在高处，跳上去'))); } } else above = 0;
-    orders.update(F, events, dt); numbers.draw(cw, ch, hold);
+    numbers.draw(cw, ch, hold);
   }
   // The renderer has now updated the camera and resolved this frame's mesh visibility.
   function projectLabel(B) {
@@ -159,5 +167,5 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
       write(el.firstChild, mark + (q.elder || rarity !== 'common' && rarity !== 'uncommon' ? '✦ ' : '') + q.level + (q.wet ? '  ◉' : '') + (q.burn ? '  ♨' : ''));
     }
   }
-  return { name, explore, begin, update, project, notice, pick, won: card.show, end() { spots.length = 0; diamond.end(); hints.end(); for (const el of labels.values()) el.remove(); labels.clear(); numbers.clear(); orders.end(); clearTimeout(timer); note.classList.remove('on'); }, dispose() { root.classList.remove('rt-arms', 'rt-near', 'is-pad'); diamond.dispose(); hints.dispose(); observer.disconnect(); clearTimeout(timer); card.dispose(); box.remove(); } };
+  return { name, explore, begin, update, project, notice, pick, won: card.show, end() { spots.length = 0; diamond.end(); hints.end(); for (const el of labels.values()) el.remove(); labels.clear(); numbers.clear(); clearTimeout(timer); note.classList.remove('on'); }, dispose() { root.classList.remove('rt-arms', 'rt-near', 'is-pad'); diamond.dispose(); hints.dispose(); observer.disconnect(); clearTimeout(timer); card.dispose(); box.remove(); } };
 }
