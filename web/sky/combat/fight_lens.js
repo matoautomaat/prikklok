@@ -77,7 +77,7 @@ export function createFightLens({ C, cam, camera, view }) {
     if (cam.hands > 0) held = cam.pitch;
     const usual = LENS.pitch + (LENS.close - LENS.pitch) * near, blocked = cross(low, cam.yaw), better = blocked - cross(high, cam.yaw);
     up += ((blind ? 1 : better > .12 ? min(1, better * 2) : 0) - up) * (1 - exp(-(blind ? 9 : better > .12 ? 3 : 1.2) * dt));
-    if (rest <= 0) { const p = held ?? usual, wish = max(p, p + (LENS.steep - p) * up); cam.pitch += clamp((wish - cam.pitch) * (blind ? 8 : 3), -.7, blind ? 1.8 : .7) * dt * (reduced ? .6 : 1); }
+    if (rest <= 0) { const p = held ?? usual, wish = max(p, p + (LENS.steep - p) * up); cam.pitch += clamp((wish - cam.pitch) * (blind ? 8 : 3), -.7, blind ? 1.4 : .7) * dt * (reduced ? .6 : 1); }
     o.pitch = max(.1, cam.pitch);
     // ---- where to stand
     if (rest > 0) { goal = cam.yaw; spin = 0; return; }
