@@ -84,7 +84,7 @@ export async function createWorld(canvas, { tier = 'medium', preloadIsles = true
   const many = (n, count, o = {}) => batch(pieces.parts(n), count, { ...o, lo: pieces.has(n + '_lo') ? pieces.parts(n + '_lo') : null });
   const FR = new THREE.Frustum(), PV = new THREE.Matrix4();
   const seen = (x, y, z, r) => { for (let i = 0; i < 6; i++) { const p = FR.planes[i], n = p.normal; if (n.x * x + n.y * y + n.z * z + p.constant < -r) return false; } return true; };
-  const CULL = { e: camera.position, me: now, seen, get T() { if (!hush) return T; for (const n in T) mild[n] = T[n]; mild.tiny = T.tiny * (1 + hush); mild.far = Math.max(T.far, 0.25) * (1 + 1.6 * hush); mild.sees = T.sees * (1 - 0.5 * hush); return mild; }, get open() { return playing; }, every: false, hid: false }; let wide = 0, veil = 0, hush = 0, calls = 0, brawl = 0; const mild = {}; // hush: 0..1, there is so much to draw right here that what is further away takes its light form sooner; wide: how far the hole is open, 0..1; veil: indoors it is shut, there the lens stays in the room (lens.js)
+  const CULL = { e: camera.position, me: now, seen, get T() { if (!hush) return T; for (const n in T) mild[n] = T[n]; mild.tiny = T.tiny * (1 + hush); mild.far = Math.max(T.far, 0.25) * (1 + 1.6 * hush); mild.sees = T.sees * (1 - 0.5 * hush); if (name !== 'high') mild.near = T.near * (1 - .45 * brawl); /* SPEED: in a fight the ground round you keeps its shadows, small things further on do not */ return mild; }, get open() { return playing; }, every: false, hid: false }; let wide = 0, veil = 0, hush = 0, calls = 0, brawl = 0; const mild = {}; // hush: 0..1, there is so much to draw right here that what is further away takes its light form sooner; wide: how far the hole is open, 0..1; veil: indoors it is shut, there the lens stays in the room (lens.js)
   // are you behind this falling water, seen from the lens? Then it opens too: there is something to find back there
   function behind(f, e) {
     if (now.y > f.y - 0.3 || now.y < f.y - f.drop - 2) return false; const dx = Math.sin(f.yaw || 0), dz = Math.cos(f.yaw || 0), a = (now.x - f.x) * dx + (now.z - f.z) * dz - 1, b = (e.x - f.x) * dx + (e.z - f.z) * dz - 1; if (a > 0 || b < 0) return false;
@@ -298,17 +298,20 @@ export async function createWorld(canvas, { tier = 'medium', preloadIsles = true
     camera.updateProjectionMatrix(); haloMat.uniforms.px.value = renderer.getDrawingBufferSize(size).y;
   }
   // In a fight small things further on throw no shadow: a reed, a flag, a pot. Every one of them is a drawing of its own, and you look at the animal.
-  const spared = new Set(); let spareT = 0;
+  // SPEED: and what is only a speck in the picture (a flag at another home) is not drawn at all. By its layer, so whoever owns it may go on showing and hiding it.
+  const spared = new Set(), specks = new Map(); let spareT = 0; const SPECK = .006;
   function plainer(on) {
-    for (const o of spared) o.castShadow = true; spared.clear(); if (!on) return;
-    scene.traverse(o => { if (!o.isMesh || !o.castShadow || o.isSkinnedMesh || o.isInstancedMesh || o.isBatchedMesh || !o.geometry) return; if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
-      const b = o.geometry.boundingSphere; V.copy(b.center).applyMatrix4(o.matrixWorld); if (b.radius * o.matrixWorld.getMaxScaleOnAxis() < 1.5 && Math.hypot(V.x - now.x, V.z - now.z) > 8) { o.castShadow = false; spared.add(o); } });
+    for (const o of spared) o.castShadow = true; spared.clear(); for (const [o, m] of specks) o.layers.mask = m; specks.clear(); if (!on) return;
+    scene.traverse(o => { if (!o.isMesh || !o.geometry || o.isSkinnedMesh || o.isInstancedMesh || o.isBatchedMesh || !o.frustumCulled || !o.geometry.attributes.position) return; if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+      const b = o.geometry.boundingSphere, r = b.radius * o.matrixWorld.getMaxScaleOnAxis(); V.copy(b.center).applyMatrix4(o.matrixWorld); const d = Math.hypot(V.x - now.x, V.z - now.z);
+      if (o.castShadow && (r < 1.5 && d > 8 || name !== 'high' && d - r > 11)) { o.castShadow = false; spared.add(o); }
+      if (name !== 'high' && d > 24 && r < SPECK * d) { specks.set(o, o.layers.mask); o.layers.mask = 0; } });
   }
-  function render(dt) { look.follow(now.x, now.y, now.z); if (brawl > .5 && name !== 'low' && (spareT -= dt) < 0) { spareT = 1; plainer(true); } cull(dt); look.render(dt); }
+  function render(dt) { look.follow(now.x, now.y, now.z); if (brawl > .5 && (spareT -= dt) < 0) { spareT = 1; plainer(true); } cull(dt); look.render(dt); }
 
   resize(true);
   return {
-    renderer, scene, camera, cam, look, nature, pieces, people, fx, missing, build, clear, load, warm, update, rest, shadow, resize, render, dissolve, thin, veiled, lampsOf, get veil() { return veil; }, set veil(v) { veil = v; }, set hush(v) { calls = v; hush = nature.hush = Math.max(calls, brawl); }, set brawl(v) { if (v === brawl) return; brawl = v; hush = nature.hush = Math.max(calls, brawl); if (v < .3 && spared.size) plainer(false); }, /* hush: what the land asks for; brawl: what a fight asks for */ time, press, light: light_,
+    renderer, scene, camera, cam, look, nature, pieces, people, fx, missing, build, clear, load, warm, update, rest, shadow, resize, render, dissolve, thin, veiled, lampsOf, get veil() { return veil; }, set veil(v) { veil = v; }, set hush(v) { calls = v; hush = nature.hush = Math.max(calls, brawl); }, set brawl(v) { if (v === brawl) return; brawl = v; hush = nature.hush = Math.max(calls, brawl); if (v < .3 && (spared.size || specks.size)) plainer(false); }, /* hush: what the land asks for; brawl: what a fight asks for */ time, press, light: light_,
     smash, get course() { return C; }, get parts() { return S; }, get herds() { return H; }, set playing(v) { playing = v; }, set still(v) { still = v; }, set calm(v) { calm = v; }, get playing() { return playing; }, get tier() { return name; },
     setTier(t) { if (!Q[t] || t === name) return false; name = t; T = Q[t]; look.setTier(t); fx.tier?.(t); resize(true); return true; },
     sharpness(v) { if (v === sharp) return; sharp = v; resize(true); },
