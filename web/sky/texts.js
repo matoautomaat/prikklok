@@ -82,6 +82,13 @@ const S = {
   'make.stuff': ['In je tas', '背包里'],
   'make.crystals': ['kristallen', '共鸣晶'],
   'make.crystal.of': ['Van twee kristallen maak je een papieren lantaarn. Ze zweven boven het gras.', '两块共鸣晶可以做一盏纸灯笼。它们飘在草地上。'],
+  // what a lantern is for (echo/light.js)
+  'light.set': ['Neerzetten', '放在这里'],
+  'light.lead': ['Volg het licht', '跟着光走'],
+  'light.take': ['Oppakken', '收起来'],
+  'light.no': ['Hier blijft hij niet staan', '这里放不稳'],
+  'light.back': ['Je oudste lantaarn zit weer in je tas', '最早放的那盏灯笼回到背包里了'],
+  'light.fly': ['Het licht wijst de weg: {n}', '灯光为你带路：{n}'],
   'make.at.reed': ['Groeit aan de waterkant en in het gras.', '长在水边和草地里。'],
   'make.at.quartz': ['Ligt bij de rotsen, op elk eiland.', '在石头旁边，每个岛上都有。'],
   'make.at.jade': ['Ligt waar water stroomt en hoog in de bergen.', '在流水边和高山上。'],
