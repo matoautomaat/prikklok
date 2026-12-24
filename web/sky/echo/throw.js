@@ -16,7 +16,7 @@ import { floorAt } from '../sim.js';
 import { clear } from '../camera.js';
 import { icon } from '../icons.js';
 import { createNav, wrap } from './nav.js';
-import { LANTERNS, catchChance, eyeOf, isUnseen, FULL } from './rules/catch.js';
+import { LANTERNS, catchChance, eyeOf, isUnseen, isFull } from './rules/catch.js';
 import { BY_ID } from './rules/species.js';
 import { nameOf } from './rules/grow.js';
 
@@ -143,7 +143,7 @@ export async function createThrow({ C, w, cam, me, p, X, ui, audio, fx, store, s
     let hit = null, m = 1.15; for (const o of list()) if (open(o)) { const d = hypot(o.b.x - x, o.b.z - z) - o.b.r; if (d < m + (o === aim.hit ? 0.35 : 0) && abs(o.b.y - me.y) < 5) { m = d; hit = o; } } if (hit !== aim.hit && hit) { input?.tick?.(5); say('tap', { vol: 0.2, pitch: 1.5 }); } aim.hit = hit; aim.at.set(hit ? hit.b.x : x, hit ? hit.b.y : f, hit ? hit.b.z : z);
     if ((oddT -= dt) < 0 || odds.id !== (hit?.wild.id ?? null)) { oddT = 0.2; odds.id = hit?.wild.id ?? null; odds.line = hit ? t.of(chance(hit)) : ''; }
   }
-  function chance(o) { const s = store.state, q = o.wild, best = max(1, ...(s.party || []).map(i => s.creatures.find(c => c.id === i)?.level || 1)), r = catchChance({ species: q.species, level: q.level, elder: !!q.elder, best, lantern: kind, unseen: isUnseen(o.seen || 0, o.side ?? 1) && !(s.woke || []).includes(q.id), page: s.pages?.[q.species] === FULL, trust: s.trust?.[q.species] || 0, few: s.creatures.length < 3 }); return r.line; }
+  function chance(o) { const s = store.state, q = o.wild, best = max(1, ...(s.party || []).map(i => s.creatures.find(c => c.id === i)?.level || 1)), r = catchChance({ species: q.species, level: q.level, elder: !!q.elder, best, lantern: kind, unseen: isUnseen(o.seen || 0, o.side ?? 1) && !(s.woke || []).includes(q.id), page: isFull(s.pages?.[q.species]), trust: s.trust?.[q.species] || 0, few: s.creatures.length < 3 }); return r.line; }
   const side = V(), look = V();
   function lens(camera, dt) {
     aim.k += ((aim.on ? 1 : 0) - aim.k) * (1 - exp(-dt * 7)); if (aim.k < 0.004 || !camera?.matrixWorld) return; const k = aim.k * (camera.aspect < 0.85 ? 0.7 : 1), c = camera.position; camera.getWorldDirection(look); side.set(-look.z, 0, look.x).normalize();

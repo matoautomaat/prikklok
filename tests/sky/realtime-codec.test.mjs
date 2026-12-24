@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { canonicalInput, createTape, decodeTape } from '../../web/sky/combat/profile_codec.js';
+import { TAPE, canonicalInput, createTape, decodeTape } from '../../web/sky/combat/profile_codec.js';
 import { MAX_STEPS } from '../../web/sky/combat/rules.js';
 
 const bad = { code: 'bad' };
@@ -35,7 +35,7 @@ test('two minutes of rotating analog movement, aiming and combat fit a single re
     const raw = {
       x: strength * Math.sin(yaw), z: strength * Math.cos(yaw), aim: -yaw * .73,
       attack: i % 7 === 0, dodge: i % 68 === 0, up: i % 130 < 33,
-      skill: i % 80 === 0 ? 37 : 0, held: i % 112 < 45 ? 6 : 0, assist: .5, nonlethal: true,
+      skill: i % 80 === 0 ? 37 : 0, held: i % 112 < 45 ? 6 : 0, assist: .5,
     };
     const a = tape.push(raw);
     assert.ok(Math.hypot(a.x - raw.x, a.z - raw.z) < .005);
@@ -43,7 +43,7 @@ test('two minutes of rotating analog movement, aiming and combat fit a single re
     frames.push(a);
   }
   const text = tape.encode(), body = JSON.stringify({ action: 'huntEnd', args: {
-    hunt: 'x'.repeat(60), attempt: 2, tape: text, taps: [12, -43, 0], lantern: 'gold',
+    hunt: 'x'.repeat(60), tape: text,
   } });
   t.diagnostic('7,200 frames, ' + text.length + ' tape characters, ' + body.length + ' request characters');
   assert.match(text, /^[A-Za-z0-9_-]+$/);
@@ -52,10 +52,10 @@ test('two minutes of rotating analog movement, aiming and combat fit a single re
   assert.equal(record(frames), text);
 });
 
-test('capture retries preserve an unfinished run and partial character byte for byte', () => {
+test('a copy halfway preserves an unfinished run and partial character byte for byte', () => {
   const tape = createTape(), frames = [];
   for (let i = 0; i < 90; i++) {
-    const f = { x: -.8, z: .3, aim: Math.PI - .025, held: 27, nonlethal: true };
+    const f = { x: -.8, z: .3, aim: Math.PI - .025, held: 27 };
     if (i >= 42) { f.x = .25; f.aim = -Math.PI + .03; f.held = 0; }
     if (i >= 71) { f.aim = undefined; f.skill = 35; }
     const a = tape.push(f);
@@ -89,7 +89,7 @@ test('arbitrary turns, all button combinations and every skill round-trip identi
   const frames = Array.from({ length: 4096 }, (_, i) => ({
     x: Math.sin(i ** 2), z: Math.cos(i * 5), aim: i % 4 ? Math.cos(i / 16) * Math.PI : undefined,
     attack: !!(i & 1), dodge: !!(i & 2), lock: !!(i & 4), cycle: !!(i & 8),
-    up: !!(i & 16), down: !!(i & 32), escape: !!(i & 64), nonlethal: !!(i & 128),
+    up: !!(i & 16), down: !!(i & 32), escape: !!(i & 64),
     skill: i % 38, held: (i * 13) % 38, assist: (i % 101) / 100,
   }));
   const text = record(frames);
@@ -103,7 +103,7 @@ test('arbitrary turns, all button combinations and every skill round-trip identi
 // turn an out-of-range value into an innocuous valid input.
 function wire(count, bits) {
   const bin = count.toString(2).padStart(18, '0') + bits;
-  return '1' + bin.match(/.{1,6}/g).map(group =>
+  return TAPE + bin.match(/.{1,6}/g).map(group =>
     'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'[parseInt(group.padEnd(6, '0'), 2)]).join('');
 }
 
@@ -112,7 +112,7 @@ test('rejects invalid counts, runs, angles, abilities, assistance, truncation an
   const valid = record([{ x: .3, skill: 4, aim: .23 }, { aim: Math.PI }, {}, {}]);
   for (let i = 0; i < valid.length; i++) assert.throws(() => unpack(valid.slice(0, i)), bad);
   for (const text of [
-    null, {}, [], 1, '1'.repeat(240001), '2' + valid.slice(1), valid + 'A', valid.slice(0, -1) + '汉',
+    null, {}, [], 1, TAPE.repeat(240001), '1' + valid.slice(1), '3' + valid.slice(1), valid + 'A', valid.slice(0, -1) + '汉',
     wire(0, '00000000'), wire(MAX_STEPS + 1, '00001111' + (MAX_STEPS + 1).toString(2)),
     wire(1, '00000001'), wire(15, '00001111' + '000000000001111'), wire(1, '000000001'),
     wire(1, '0010' + '101'), wire(1, '0100' + '001'), wire(1, '0010' + '011'),
@@ -130,7 +130,7 @@ test('rejects invalid counts, runs, angles, abilities, assistance, truncation an
   assert.equal(tape.encode(), wire(1, '00000000'));
 });
 
-test('a capture prefix has a single encoding for turns, buttons and repeat runs', () => {
+test('a recording has a single encoding for turns, buttons and repeat runs', () => {
   for (const text of [
     wire(2, '00000000' + '00000000'), // two neighbouring runs
     wire(1, '0001' + '0000000'), // unchanged strength
@@ -138,4 +138,13 @@ test('a capture prefix has a single encoding for turns, buttons and repeat runs'
     wire(1, '10001' + '00000001' + '000'), // attack edge as a full button set
     wire(1, '10001' + '00000010' + '001' + '000000'), // unchanged skill
   ]) assert.throws(() => unpack(text), bad);
+});
+
+test('the spare bit is reserved: never written, refused when it is there, and a recording of the older buttons is never read', () => {
+  const plain = record([{ attack: true }, { attack: true }]);
+  assert.equal(record([{ attack: true, nonlethal: true }, { attack: true, nonlethal: true }]), plain);
+  assert.ok(!('nonlethal' in canonicalInput({ nonlethal: true })) && unpack(plain).every(f => !('nonlethal' in f)));
+  for (const buttons of ['10000000', '10000001', '11111111']) assert.throws(() => unpack(wire(1, '1000' + '1' + buttons + '000')), bad, buttons);
+  assert.ok(unpack(wire(1, '1000' + '1' + '00000010' + '000'))[0].dodge); // the same record without the bit is fine
+  assert.equal(TAPE, '2'); assert.throws(() => unpack('1' + plain.slice(1)), bad);
 });

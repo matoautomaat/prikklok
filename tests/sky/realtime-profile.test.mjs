@@ -37,11 +37,6 @@ function attack(duel) {
   }
   assert.equal(F.result, 'win', JSON.stringify([F.result, F.primary.hp, F.hero.hp]));
 }
-// A new friend is made outside a fight, with a lantern (echo/rules/catch.js).
-async function lantern(store, wild) {
-  for (let n = 0; n < 4; n++) { const a = await store.do('catch', { wild, lantern: 'paper' }); if (a.ok) return a; }
-  assert.fail('four lanterns for one of the first friends');
-}
 async function account(simulation = engine) {
   const db = memoryDb(), core = createCore(db, undefined, async () => simulation);
   let t = now, serial = 0;
@@ -203,10 +198,9 @@ test('server constrains the encounter to a real floor and rejects early, stale o
 test('Sovereign quest, all powers, level cap, mastery and secret armour', () => {
   const h = profile(), win = boss => reward(h, { boss, casts: [1, 1], reactions: ['surge'], level: 15 }, () => .25);
   assert.equal(win('raijin').loot, 'thunder'); assert.equal(h.quest, 1);
-  assert.equal(win('sovereign').loot, 'celestial'); assert.equal(h.quest, 2);
+  befriended(h); assert.equal(h.quest, 1, 'a friend is not a victory');
   assert.ok(!unlocked(h, 37) && !h.bag.includes('titan'));
-  win(null); assert.equal(h.quest, 2, 'winning is not making a friend');
-  befriended(h); assert.equal(h.quest, 3);
+  const last = win('sovereign'); assert.equal(last.loot, 'celestial'); assert.ok(last.crown); assert.equal(h.quest, 3);
   assert.ok(unlocked(h, 37) && h.bag.includes('titan'));
   changeHero(h, { form: true }); changeHero(h, { skills: [27, 28, 29, 37] });
   for (let i = 0; i < 20; i++) win(null);
@@ -243,7 +237,7 @@ test('all catalog entries can actually be earned, salvaged pieces can be restore
   }
   for (const n of [.1, .5, .9]) win(null, [.002, n]);
   for (const boss of ['raijin', 'nian', 'krakel', 'diepbek', 'donderwiek', 'holle', 'sovereign']) win(boss);
-  befriended(h); gain(h, 50000);
+  gain(h, 50000);
   assert.deepEqual(h.bag.slice().sort(), Object.keys(ITEMS).sort());
   assert.equal(h.found.length, h.bag.length);
   const dust = h.dust;
@@ -300,11 +294,15 @@ test('a retreat returns the visitor safely and a new phone still sees the same t
     s.close(); s = open(map);
     const saved = await s.do('hello');
     for (const k of ['hero', 'party', 'team', 'creatures', 'bag']) assert.deepEqual(saved[k], was[k]);
-    if (saved.creatures.length < 3) {
+    if (was.creatures.length < 3) {
       const current = target(map, saved.gone);
       const duel = await beginCombat(s, { C: map, land: map === C ? 'isles' : 'castle', player: avatar(current), enemies: [current] });
       attack(duel); assert.ok((await duel.finish()).loot);
-      await lantern(s, target(map, s.state.gone).id);
+      // between two visits somebody moves in with you: straight into the save, this test is about what a new page still knows
+      s.close(); const world = JSON.parse(data.get('echo.world.traveller')), [staff] = Object.keys(world.players), me = world.players[staff], id = 'c' + world.next++;
+      world.creatures[id] = { ...Object.values(world.creatures)[0], id, species: 'bambas', at: time.value, hearts: 0 };
+      for (const l of [me.party, me.team.walk, me.team.fight]) l.push(id);
+      data.set('echo.world.traveller', JSON.stringify(world)); s = open(map); await s.do('hello');
     }
     const ids = s.state.creatures.map(c => c.id);
     for (const team of [s.state.party, s.state.team.walk, s.state.team.fight]) {
@@ -362,13 +360,9 @@ test('all seven bosses on their own maps award the correct equipment and unlock 
       if (land === 'peak') assert.ok(out.giants[g.id].n === 1 && out.first && out.got.thing);
     }
     if (land === 'isles') {
-      assert.equal(s.state.hero.quest, 2); assert.ok(!s.state.hero.sovereign);
-      const e = wildsAt((await s.do('hello')).now, map.homes).find(w => BY_ID[w.species].rarity === 'common');
-      const home = map.homes.find(h => h.id === e.home);
-      const duel = await beginCombat(s, { C, player: avatar(home), enemies: [{ ...home, id: e.id }] });
-      attack(duel); assert.ok(!(await duel.finish()).hero.sovereign);
-      const next = wildsAt((await s.do('hello')).now, map.homes).find(w => BY_ID[w.species].rarity === 'common' && !s.state.gone.includes(w.id)), out = await lantern(s, next.id);
-      assert.ok(out.hero.sovereign && out.hero.bag.includes('titan'));
+      // the last fight is the last step: no animal has to come along for it
+      const h = s.state.hero; assert.equal(h.quest, 3); assert.ok(h.sovereign && !h.form && h.bag.filter(q => q === 'titan').length === 1 && h.bag.includes('celestial'));
+      assert.equal(s.state.creatures.length, 1); assert.equal(h.catches + h.friends, 0);
       await s.do('hero', { form: true }); await s.do('hero', { equip: 'titan' }); await s.do('hero', { skills: [27, 28, 29, 37] });
       assert.deepEqual((await s.do('hello')).hero.skills, [27, 28, 29, 37]);
     }

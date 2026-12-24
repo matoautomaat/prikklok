@@ -80,12 +80,12 @@ export function fight(R, { species, policy = 'press', times = 1, echo = true, le
   if (echo) enemies.push({ id: 'echo', species, level: foe, temper, x: Math.sin(2.26) * 2.7, y: 0, z: distance + Math.cos(2.26) * 2.7, yaw: Math.PI });
   const F = R.createCombat({ player, stats: R.stats(level), seed, floor: flat, enemies, companions: policy === 'pet' ? [{ id: 'p', species: 'porsela', family: 'tide', level: 5 }] : [] });
   const [e, b] = F.enemies, out = { species, policy, times, first: null, warnings: 0, releases: 0, echoReleases: 0, hits: 0, lost: 0, interrupts: 0, told: 0, breaks: 0, perfects: 0, later: 0, cuts: 0, reward: 0 };
-  let cue = null, off = 0, perfectOn = null; const seen = new Set(), dodged = new Set(), later = new Set();
+  let cue = null, perfectOn = null, ended = 0; const cues = new Map(), dodged = new Set(), later = new Set(), gaps = [];
   for (let i = 0; i < limit && !F.result; i++) {
     const t = F.target?.hp ? F.target : F.enemies.find(q => q.hp), s = F.warnings[0], input = {}, d = t ? far(player, t) : 9, look = t ? to(player, t) : 0;
     // A sideways dodge, once for each mark: 0.1 s before its release, or before the shoulder is there.
     const c = s?.source.cue, left = s && c ? (s.at - c.t) * 60 + (policy !== 'timed' && s.move === 'charge' ? Math.max(0, far(player, s.source) - .45) / 23 * 60 : 0) : 99;
-    if (['timed', 'contact', 'flank'].includes(policy) && s && left <= 7 && !dodged.has(s) && !F.hero.dodgeCd && R.contains(s.route || s, player)) { dodged.add(s); Object.assign(input, { dodge: true, move: to(player, s.source) + Math.PI / 2 }); off = 0; }
+    if (['timed', 'contact', 'flank'].includes(policy) && s && left <= 7 && !dodged.has(s) && !F.hero.dodgeCd && R.contains(s.route || s, player)) { dodged.add(s); Object.assign(input, { dodge: true, move: to(player, s.source) + Math.PI / 2 }); }
     // flank: no cutting into a warning, but as soon as it is over, from the side it left open
     const wait = policy === 'flank' && s && !s.started;
     if (policy === 'spell' && !F.hero.cd[1] && d < 9 || F.hero.action?.kind === 'channel') Object.assign(input, { held: 1, ...(F.hero.action ? {} : { skill: 1 }) });
@@ -105,12 +105,14 @@ export function fight(R, { species, policy = 'press', times = 1, echo = true, le
       if (ev.type === 'perfect') { out.perfects++; perfectOn = ev.shape.source.cue; }
       if (ev.type === 'death' && ev.to === e) out.reward++;
     }
-    for (const q of [e, b]) for (const m of q?.cue?.marks || []) if (m.started && !seen.has(m)) { // a series of three is one release
-      if (![...seen].some(o => o.cue === q.cue)) { q === e ? out.releases++ : out.echoReleases++; if (q === e) out.first ??= F.frame; }
-      m.cue = q.cue; seen.add(m);
+    // Every warning, also one that begins and ends between two looks: three circles are one release.
+    for (const q of [e, b]) if (q?.cue && !cues.has(q.cue)) { cues.set(q.cue, { q, out: false }); if (ended) gaps.push(F.frame - ended); ended = 0; }
+    for (const [c, k] of cues) {
+      if (!k.out && c.marks.some(m => m.started)) { k.out = true; k.q === e ? out.releases++ : out.echoReleases++; if (k.q === e) out.first ??= F.frame; }
+      if (k.q.cue !== c) { if (k.out) ended = F.frame; cues.delete(c); }
     }
   }
-  return { ...out, later: later.size, result: F.result || 'open', seconds: +(F.frame / 60).toFixed(3), hero: F.hero.hp, left: e.hp, echo: b?.hp ?? null };
+  return { ...out, later: later.size, gap: gaps.length ? Math.min(...gaps) : null, result: F.result || 'open', seconds: +(F.frame / 60).toFixed(3), hero: F.hero.hp, left: e.hp, echo: b?.hp ?? null };
 }
 export function fights(R, only = R.species, times = [1], policies = POLICIES) {
   return times.flatMap(k => policies.flatMap(policy => only.map(species => fight(R, { species, policy, times: k }))));
@@ -120,7 +122,7 @@ export function summary(rows) {
   for (const r of rows) (by[r.policy + ' x' + r.times] ||= []).push(r);
   return Object.fromEntries(Object.entries(by).map(([k, l]) => [k, { fights: l.length, wins: l.filter(r => r.result === 'win').length, seconds: median(l.map(r => r.seconds)), first: median(l.map(r => r.first)),
     releases: median(l.map(r => r.releases)), hits: median(l.map(r => r.hits)), lost: median(l.map(r => r.lost)), unhurt: l.filter(r => !r.lost).length, interrupts: l.reduce((n, r) => n + r.interrupts, 0),
-    breaks: l.reduce((n, r) => n + r.breaks, 0), later: l.reduce((n, r) => n + r.later, 0), echoLeft: l.filter(r => r.echo > 0).length }]));
+    breaks: l.reduce((n, r) => n + r.breaks, 0), later: l.reduce((n, r) => n + r.later, 0), gap: Math.min(...l.map(r => r.gap ?? Infinity)), echoLeft: l.filter(r => r.echo > 0).length }]));
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

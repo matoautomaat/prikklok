@@ -95,7 +95,7 @@ export function known(x, species) {
 }
 
 export async function endHunt(x, { engine, fresh, giantResult }) {
-  const { p, now, args: { hunt, taps, tape } } = x;
+  const { p, now, args: { hunt, tape } } = x;
   if (!engine) no('locked');
   if (typeof hunt !== 'string' || hunt.length > 60) no('bad');
   const f = await x.t.fight(hunt);
@@ -142,7 +142,7 @@ export async function endHunt(x, { engine, fresh, giantResult }) {
     r = { result: 'win', casts: [], reactions: [] };
     out.unchecked = true;
   } else {
-    if (taps !== undefined) no('bad'); // no catching in a fight
+    if (['taps', 'lantern', 'attempt'].some(k => x.args[k] !== undefined)) no('bad'); // no catching in a fight
     const limit = engine.practice ? Infinity : 60 + Math.floor(((late ? Math.min(now, h.until) : now) - f.at) * .06);
     r = await engine.replay(f, parts.join('') + tape, limit);
   }
