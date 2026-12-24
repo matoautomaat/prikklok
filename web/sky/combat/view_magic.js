@@ -1,5 +1,6 @@
 // Special silhouettes. Bolts, cast fields, snow and the meteor shower share the ink batch.
 // The reflection sphere uses its rim instead of opacity to leave the character readable.
+import { giantOf } from './view_giant.js'; // GIANT
 import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
 import { INK } from './view_ink.js';
 import { disposeMesh } from './view_gear.js';
@@ -144,7 +145,7 @@ export function magicView(scene, you, ink) {
       m.material.opacity = fading * 1.4;
     }
     if (!F) return;
-    for (const s of F.warnings) if (!s.source?.cue?.light || s.move === 'wave' && s.started) drawField(s, t, low); // MOVES: quick blows have their own small signs
+    for (const s of F.warnings) if (!giantOf(s.source) /* GIANT */ && (!s.source?.cue?.light || s.move === 'wave' && s.started)) drawField(s, t, low); // MOVES: quick blows have their own small signs
     for (const s of F.fields) if (!s.kind2) drawField(s, t, low); // SPELLS-1: those have their own picture
     if (h.overcharge) {
       point.set(p.x, p.y + .16, p.z);

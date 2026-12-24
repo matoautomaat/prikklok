@@ -101,7 +101,7 @@ export function createGiants({ ink, camera, cam, floor, beast, audio }) {
     // the place where a blow of yours lands on so big a body: the near side of it, at the height of a blade, or its bare place
     spot(out, e, me, B = beast(e)) { const s = B && states.get(B), G = giantOf(e); if (s?.open > .5 && B.body) { K.bone(out, B, ...G.heart); out.y = min(out.y, e.y + 3.4); return out; } const d = me ? hypot(me.x - e.x, me.z - e.z) || 1 : 1; out.set(e.x + (me ? (me.x - e.x) / d * min(d, 1.3) : 0), e.y + (e.lift || 0) + 1.7, e.z + (me ? (me.z - e.z) / d * min(d, 1.3) : 0)); return out; },
     // how high it reaches now, for the lens
-    top(e) { const B = beast(e), h = giantOf(e).tall; if (!B?.body) return h; K.bone(r, B, 'head'); return max(h * .62, min(h * 1.9, r.y - e.y + h * .1)); },
+    top(e) { const B = beast(e), h = giantOf(e).tall; if (!B?.body) return h; K.bone(r, B, 'head'); return max(h * .62, min(h * 1.12, r.y - e.y + h * .1)); },
     frame(F, dt, o) { now = F; age += dt; ax.setFromMatrixColumn(camera.matrixWorld, 0); ay.setFromMatrixColumn(camera.matrixWorld, 1); low = !!o.low; reduced = !!o.reduced; sound.update(F, KINDS); flakesDraw(dt); },
     ending: e => { const s = states.get(beast(e)); return giantOf(e) && (!s || s.end < giantOf(e).endTime); },
     clear() { states.clear(); for (const f of flakes) f.left = 0; for (const f of puffs) f.left = 0; now = null; },
