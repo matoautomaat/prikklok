@@ -208,7 +208,7 @@ export function createHabitat({ C, w, p, me, beasts, ui, audio, fx, look, store,
       if (far > SEE) { if (o.v) away(o); if (o.art) o.art.group.visible = false; continue; }
       if (!o.art) { o.coming ??= load(o); continue; } if (o.wait > 0 && (o.wait -= dt) <= 0) send(o);
       if (o.v && (far > HERE + 8 || !o.here && !o.leaving && !o.joining)) away(o); else if (!o.v && far < HERE && o.here) come(o);
-      walkInto(o, dt);
+      o.art.group.userData.first = o.d < 45; walkInto(o, dt);
       if (o.v) { const v = o.v;
         if (o.leaving) { const L = o.leaving; L.t += dt; if (L.born?.used) { o.leaving = null; away(o); } else { if (L.t > 1.6) { v.want = 0; v.B.glow?.(1); if (v.fade <= 0.02) { if (nav.born === L.born) nav.born = null; o.leaving = null; away(o); } } if (o.v) { live(nav, v, dt, me); nav.move(v.b, dt, null); pose(v, dt); } } }
         else { if (!o.joining) mind(o, dt); live(nav, v, dt, me); nav.move(v.b, dt, me); pose(v, dt); A_say(o); } }
@@ -218,7 +218,7 @@ export function createHabitat({ C, w, p, me, beasts, ui, audio, fx, look, store,
   }
   function A_say(o) { const s = o.step; if (s?.say && !o.told && hypot(me.x - o.v.b.x, me.z - o.v.b.z) < 6.5) { o.told = true; const k = o.id + o.visit + o.i; if (!o.said[k]) { o.said[k] = true; say(s.say); } } }
   async function load(o) {
-    try { const [m] = await Promise.all([import(`./habitat/${o.row.art ?? o.id}.js`), beasts?.load(o.id)]); if (closed) return; sync(o); const A = o.art = await m.build({ row: o.row, look, U, C, w, fx, low, THREE, ground: (x, z) => ground(x, z, o.y + 1), step: kind => o.row.steps.find(s => s.kind === kind) }); if (closed) { A.dispose?.(); return; } G.add(A.group); o.bodies = (A.bodies ?? []).map(q => C.more({ kind: 'cyl', look: 'none', ...q })); lay(o, true); for (const n of keptOf(o.row, o.h)) { o.kept[n] = 1; A.keep?.[n]?.(1, 0); } }
+    try { const [m] = await Promise.all([import(`./habitat/${o.row.art ?? o.id}.js`), beasts?.load(o.id)]); if (closed) return; sync(o); const A = o.art = await m.build({ row: o.row, look, U, C, w, fx, low, THREE, ground: (x, z) => ground(x, z, o.y + 1), step: kind => o.row.steps.find(s => s.kind === kind) }); if (closed) { A.dispose?.(); return; } A.group.userData.first = o.d < 45; w.scene.add(A.group); /* each home by itself in the scene: look.js shows what hangs under one parent only when all of it is ready, and what is `first` before the rest */ o.bodies = (A.bodies ?? []).map(q => C.more({ kind: 'cyl', look: 'none', ...q })); lay(o, true); for (const n of keptOf(o.row, o.h)) { o.kept[n] = 1; A.keep?.[n]?.(1, 0); } }
     catch (e) { console.warn('sky: without the home of ' + o.id, e?.message); }
   }
   for (const o of homes) sync(o);
@@ -227,6 +227,6 @@ export function createHabitat({ C, w, p, me, beasts, ui, audio, fx, look, store,
     get near() { return near; }, homes, update,
     nearest() { let b = null, d = 1e9; for (const o of homes) { const h = homeOf(store.state.homes, o.id); if (h.n) continue; const e = hypot(o.x - me.x, o.z - me.z); if (e < d) { d = e; b = o; } } return b && { id: b.id, x: b.x, y: b.y, z: b.z, name: t.of(b.row.name) }; },
     visitor: id => homes.find(o => o.id === id)?.v ?? null, REACH,
-    dispose() { closed = true; off(); ask(null); for (const o of homes) { away(o); for (const s of [...o.bodies, ...Object.values(o.solid).flat()]) s.away(); if (o.art) { G.remove(o.art.group); o.art.dispose?.(); } } marks.free(); w.scene.remove(G); },
+    dispose() { closed = true; off(); ask(null); for (const o of homes) { away(o); for (const s of [...o.bodies, ...Object.values(o.solid).flat()]) s.away(); if (o.art) { w.scene.remove(o.art.group); o.art.dispose?.(); } } marks.free(); w.scene.remove(G); },
   };
 }
