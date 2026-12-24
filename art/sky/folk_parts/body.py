@@ -64,7 +64,7 @@ def shoes(p, lo, tone=5, big=1., high=.0, tris=110, sole=6, made='shine', curl=0
     x0 = F0[0]
     def f(P): q = P - A(x0, 0, 0); d = mix(ball(q, (0, .045 * big, .045), (.043 * big, .043 * big, .075 * big)), ball(q, (.002, .040 * big, .100 * big), (.044 * big, .036 * big, .055 * big)), .03); d = mix(d, rod(q, [(0, .06, -.018), (0, .10 + high, -.020)], [.046 * big, .050 * big]), .02); d = mix(d, rod(q, [(0, .045, .13 * big), (0, .055 + curl, .185 * big)], [.028, .008]), .02) if curl else d; return np.maximum(d, .003 - q[:, 1])
     V, F, N = sculpt(f, (x0 - .075 * big, -.01, -.11), (x0 + .075 * big, .17 + high, .21 * big), 22 if lo else tris, 34); y = V[:, 1]; k = step(.115, .07, y); W = lambda q: {'ft' + q: k, 'sh' + q: 1 - k}
-    def side(q, m): X = (V, F, N) if m > 0 else flip(V, F, N); p.add(X[0], X[1], WHITE(len(V)), W(q), tone, made, X[2], ao=np.where(y < .014, .55, 1.))
+    def side(q, m): X = (V, F, N) if m > 0 else flip(V, F, N); p.add(X[0], X[1], WHITE(len(V)) if tone != 7 else UV('steel', .5 + (V[:, 0] - x0) * 2.4, np.clip(.94 - (V[:, 2] + .07) * 3.1, .02, .93)), W(q), tone, made, X[2], ao=np.where(y < .014, .55, 1.)) # iron shoes: plates over the toes
     return p.both(side)
 # ------------------------------------------------------------------ the trunk and what hangs from it. T: rows (height, half width, front, back)
 def trunk(p, T, pic, tone, lo, seg=16, W=None, made='cloth', cap=(False, False), pow_=2.3, flute=None, mist=None, flag=0., fold=1):

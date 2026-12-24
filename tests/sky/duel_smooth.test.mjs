@@ -60,3 +60,11 @@ test('two pictures at the same moment in the middle of a blow: the effects stay'
   for (let turn = 0; turn < 3 && d.on; turn++) { for (let i = 0; i < 400 && d.phase !== 'ask'; i++) await step(1 / 30, 1); if (d.phase !== 'ask') break; d.pick({ move: d.field.me.moves[0].id }); await pause(); seen = 0; for (let i = 0; i < 400 && d.on && d.phase !== 'ask'; i++) { await step(1 / 30, 1); await step(0, 1); if (dots().visible) seen++; } assert.ok(seen > 10, 'no effects in turn ' + (turn + 1)); blows++; }
   assert.ok(blows > 0); assert.ok(Number.isFinite(dots().material.uniforms.time.value)); d.stop(); d.dispose();
 });
+
+test('beside a signpost to the ship: it never stands between the lens and one of the two', async () => {
+  const C = makeCourse({}); let r = 7, bad = 0, n = 0; const R = () => (r = (r * 16807) % 2147483647) / 2147483647; assert.ok(C.harbour.signs.length);
+  for (const q of C.harbour.signs) for (let k = 0; k < 8; k++) { const x = q.x + (R() - 0.5) * 9, z = q.z + (R() - 0.5) * 9, b = R() * 6.28, me = { x: x + Math.sin(b) * 2, y: 1, z: z + Math.cos(b) * 2, vx: 0, vy: 0, vz: 0, yaw: 0 }, w = world(); w.camera.aspect = k % 2 ? 0.5 : 2; const cam = createCamera(w.camera), d = make(w, { C, cam, p: me }); cam.follow(me, 0.02, { snap: true }); d.play({ seed: 3, mine: [mine], theirs: [foe], foe: { x, y: 1, z } });
+    let s = 0; for (let i = 0; i < 200 && d.phase !== 'ask'; i++) { d.update(1 / 30, s += 1 / 30); await new Promise(g => setTimeout(g, 0)); } for (let i = 0; i < 30; i++) d.update(1 / 30, s += 1 / 30); const c = w.camera.position, S = d.site; fine(w); n++;
+    if ([-0.5, 0.5].some(e => { const tx = S.x + S.ux * S.gap * e - c.x, tz = S.z + S.uz * S.gap * e - c.z, u = Math.max(0, Math.min(1, ((q.x - c.x) * tx + (q.z - c.z) * tz) / (tx * tx + tz * tz))); return u < 0.97 && Math.hypot(q.x - c.x - tx * u, q.z - c.z - tz * u) < 0.6; })) bad++; d.stop(); d.dispose(); }
+  assert.equal(bad, 0, `${bad} of ${n} fights behind a signpost`);
+});
