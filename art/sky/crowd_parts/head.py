@@ -65,7 +65,7 @@ def _make(who, lo):
     if p.get('glasses'): HH.glasses(H, p)
     if p.get('gold'): HH.hoops(H, p, 'gold')
     if p.get('silver'): HH.hoops(H, p, 'silver')
-    if p.get('stache') or p.get('old'): HH.moustache(H, p)
+    if p.get('stache') or p.get('old') == 1: HH.moustache(H, p)
     for q in H.q: part(q['V'], q['N'], q['F'], q['U'], q['S'], q['M'], q['B'])
     if not lo: # the moving pieces of the face
         ex, ey = p['eye'][:2]; my = info(who)['mouth'][1]
