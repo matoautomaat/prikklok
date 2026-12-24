@@ -239,7 +239,7 @@ export function createMotion(bones, clips, { who = 'lan', own = null } = {}) {
     if (!chosen && move) m.t += dt;
     make(p, dt, move);
     // the change: remember how far the old pose was from the new one, and how fast it was going; that fades away
-    if (first) { gx.fill(0); gv.fill(0); }
+    if (first) { gx.fill(0); gv.fill(0); S.upL = S.upR = 0; }
     else if (fresh && (m.kind !== kind || m.kind !== 'loco' || taught)) {
       taught = false; S.fade = extra.fade ?? way.fade[m.kind] ?? FADE[m.kind] ?? 0.18; if (kind === 'flip' || kind === 'tumble') S.fade = max(S.fade, 0.12);
       const r = 1 / max(S.dt1, 1 / 120); for (let i = 0; i < N; i++) { gap(was, PA, i, gx, i * 3); gap(was, last, i, gv, i * 3); let s = 0; for (let e = i * 3; e < i * 3 + 3; e++) { gv[e] *= r; s += gv[e] * gv[e]; } if (s > 100) { s = 10 / sqrt(s); for (let e = i * 3; e < i * 3 + 3; e++) gv[e] *= s; } }
@@ -298,9 +298,10 @@ export function createMotion(bones, clips, { who = 'lan', own = null } = {}) {
     if (move) { const k = 1 - exp(-dt * 16); S.down += (low - S.down) * k; S.slope += (sx - S.slope) * k; S.side += (sz - S.side) * k; }
     if (S.flat > 0.02) { // lying down: the whole body follows the slope, and nothing goes through the floor on the way there
       let a = 1; for (let s = 0; s < 2; s++) { ankle(P, s); a = min(a, spot[1]); } const y0 = m.kind === 'slide' ? 0.045 : 0.02; if (flat && a < y0) P[N4 + 1] += y0 - a;
-      if (running) for (let s = 0; s < 2; s++) { ankle(P, s); const u = clamp(0.05 - spot[1], 0, 0.3), was = s ? S.upR : S.upL, k = min(u, was + (move ? 1.5 * dt : 0)); if (s) S.upR = k; else S.upL = k; if (k > 0.002) leg(P, s, k, 0, 0); } else S.upL = S.upR = 0; // OWN MOVES: getting up out of a slide the knee bends, a little more every picture, so that the foot stays out of the floor
       if (abs(S.slope) + abs(S.side) > 0.01) { euler(atan2(S.slope, 1) * S.flat, 0, atan2(S.side, 1) * S.flat); turn(Q[0], Q[1], Q[2], Q[3], P[N4], P[N4 + 1], P[N4 + 2]); P[N4] = V[0]; P[N4 + 1] = V[1]; P[N4 + 2] = V[2]; pre(P, HIPS, Q[0], Q[1], Q[2], Q[3]); }
     }
+    // OWN MOVES: getting up out of a slide the knee bends, a little more every picture, so that the foot stays out of the floor; and it stretches again just as slowly, also when you jump halfway
+    if (S.flat > 0.02 && running || S.upL + S.upR > 0) for (let s = 0; s < 2; s++) { ankle(P, s); const u = S.flat > 0.02 && running ? clamp(0.05 - spot[1], 0, 0.3) : 0, was = s ? S.upR : S.upL, k = move ? clamp(u, max(0, was - 2.4 * dt), was + 1.5 * dt) : was; if (s) S.upR = k; else S.upL = k; if (k > 0.002) leg(P, s, k, 0, 0); }
     const sink = (S.drop + S.step + S.down) * (forced ? 0 : 1);
     if (!forced && S.on > 0.02 && (abs(sink) > 5e-4 || dl || dr)) {
       const h = clamp(sink, -0.36, 0.12); P[N4 + 1] += h * S.on; leg(P, 0, (dl - h) * S.on, S.slope * S.on, S.side * S.on); leg(P, 1, (dr - h) * S.on, S.slope * S.on, S.side * S.on);
