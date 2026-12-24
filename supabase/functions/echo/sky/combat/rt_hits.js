@@ -68,6 +68,13 @@ function react(F, e, name, element, skill) {
 const PUSH = { third: .18, spell: .12, heavy: .45 };
 export const SLIDE = .2; // seconds in which it slides back
 export const DOWN = { small: 2, boss: 1.6 }; // seconds it sits dazed when its bar is full
+export const SPELL = .5; // a spell is a part of the fight, never the end of it
+// Held, frozen or shocked once, an animal stands firm for a moment: nobody keeps it from ever acting.
+export const FIRM = 5;
+export function hold(e, seconds) {
+  if (e.boss || e.firm > 0) return;
+  e.stun = Math.max(e.stun, seconds); if (!e.helper) e.firm = seconds + FIRM;
+}
 export const NERVE = 5; // after an attack that was broken off it holds on for this long
 const BODY = .35; // metres of floor there must be behind it
 const tierOf = (f, skill) => f.secondary ? 'tick' : f.combo === 3 ? 'third' : f.heavy ? 'heavy' : skill || !f.combo ? 'spell' : 'light';
@@ -105,7 +112,7 @@ export function hit(F, e, amount, element = 'physical', skill = 0, flags = {}) {
   const h = F.hero, st = F.stats, { secondary, heavy, combo = 0, from = F.player } = flags;
   const crit = !secondary && F.rand() < st.crit;
   let scale = st.attack * (crit ? st.critDamage : 1) * (e.vulnerable || e.broken ? 1.3 : 1);
-  if (skill) scale *= 1 + .045 * (st.mastery[skill] || 0);
+  if (skill) scale *= (1 + .045 * (st.mastery[skill] || 0)) * (e.boss || e.helper ? 1 : SPELL);
   if (element !== 'physical') scale *= 1 + st.elemental;
   if (element === 'lightning') scale *= (e.wet ? 1.45 : 1) * (h.overcharge ? 1.3 : 1);
   if (!secondary) {
@@ -180,10 +187,10 @@ export function hit(F, e, amount, element = 'physical', skill = 0, flags = {}) {
       if (e === F.primary) F.result = 'win';
     } else if (!e.broken) {
       const force = secondary ? 1 : heavy ? 26 : flags.stagger || 9;
-      e.stagger = Math.min(100, e.stagger + force * (e.boss ? .48 : 1));
+      e.stagger = Math.min(100, e.stagger + force * (e.boss ? .48 : e.helper ? 1 : e.firm > 0 ? .3 : .6));
       if (e.stagger >= 100) {
-        e.stun = e.broken = e.boss ? DOWN.boss : DOWN.small; emit(F, 'stagger', e, { from, element, combo });
-      } else if (!e.boss && flags.stun) e.stun = Math.max(e.stun, flags.stun);
+        e.stun = e.broken = e.boss ? DOWN.boss : DOWN.small; if (!e.boss && !e.helper) e.firm = DOWN.small + FIRM; emit(F, 'stagger', e, { from, element, combo });
+      } else if (flags.stun) hold(e, flags.stun);
     }
   }
   return dmg > 0;
@@ -193,7 +200,7 @@ export function splashFrost(F, shape, seconds) {
   for (const e of F.enemies) {
     if (!e.hp || e.peaceful || !contains(shape, e) || !F.visible(shape, e)) continue;
     e.frost = seconds;
-    if (!e.boss) e.stun = Math.max(e.stun, seconds);
+    hold(e, seconds);
   }
 }
 export function well(F, at, radius, skill, duration = 2.2) {
@@ -264,7 +271,7 @@ export function hurt(F, s) {
   return true;
 }
 
-const timers = ['wet', 'stun', 'broken', 'burn', 'ember', 'flinch', 'vulnerable', 'shock', 'frost', 'slow', 'gravity', 'wind', 'shadow', 'poison', 'nerve'];
+const timers = ['wet', 'stun', 'broken', 'burn', 'ember', 'flinch', 'vulnerable', 'shock', 'frost', 'slow', 'gravity', 'wind', 'shadow', 'poison', 'nerve', 'firm'];
 export function tickStatuses(F, e) {
   const broken = e.broken;
   if (e.liftTime > 0) {

@@ -38,7 +38,7 @@ for (const kept of [true, false]) test(kept ? 'a win with a stone of a home in b
   C.more(body(h.x, h.y - 0.5, h.z + 1.8, 0.5));
   Object.assign(me, { x: h.x, y: floorAt(C, h.x, z, h.y + 1), z });
   const D = await beginCombat(store, { C, W: null, land: 'isles', player: me, enemies: [{ id: wild.id, species: wild.species, x: h.x, y: h.y, z: h.z, yaw: 0 }] });
-  for (let i = 0; i < 3000 && !D.F.result; i++) { const e = D.F.primary, x = e.x - me.x, q = e.z - me.z, d = Math.hypot(x, q) || 1; D.step({ x: d > 1.4 ? x / d : 0, z: d > 1.4 ? q / d : 0, attack: i % 16 === 0 }); }
+  for (let i = 0; i < 3000 && !D.F.result; i++) { const e = D.F.primary, x = e.x - me.x, q = e.z - me.z, d = Math.hypot(x, q) || 1; D.step({ x: d > 1.4 ? x / d : 0, z: d > 1.4 ? q / d : 0, attack: i % 9 === 0 }); }
   assert.equal(D.F.result, 'win'); now += D.F.frame * 17 + 2000;
   if (kept) assert.equal((await D.finish()).won, true); else await assert.rejects(D.finish());
 });

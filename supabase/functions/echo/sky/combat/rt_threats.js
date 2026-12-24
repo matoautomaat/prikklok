@@ -66,13 +66,15 @@ const bosses = {
   raijin: ['thunder sweep horns storm', 'plunge storm live flash', 'flash horns final storm'],
   sovereign: ['lance crush ray', 'void orbit flash', 'thunder orbit crush final'],
 };
+// How much longer a wild animal lasts than its plain number, its companion, and the part of its rest it really takes.
+const LIFE = 5, SECOND = 1.5, REST = .6;
 export function enemy(raw, i) {
   const { level = 1, species } = raw, kind = BY_ID[species], boss = raw.boss === true ? species : raw.boss;
   const life = boss === 'raijin' ? 1350 : boss === 'sovereign' ? 1450 : 1040;
-  const max = raw.max || Math.round((boss ? life + level * 24 : (i ? 60 : 139) + 4 * level) * (raw.elder ? 1.35 : 1));
+  const max = raw.max || Math.round((boss ? life + level * 24 : ((i ? 60 : 139) + 4 * level) * (i ? SECOND : LIFE)) * (raw.elder ? 1.35 : 1));
   const family = raw.family || kind?.family || 'storm';
   return {
-    ...raw, x: raw.x ?? 0, y: raw.y ?? 0, z: raw.z ?? 0, yaw: raw.yaw ?? 0, level, family, boss, max, hp: raw.hp ?? max,
+    ...raw, x: raw.x ?? 0, y: raw.y ?? 0, z: raw.z ?? 0, yaw: raw.yaw ?? 0, level, family, boss, max, hp: raw.hp ?? max, helper: !!raw.max, // called by a boss: its fight stays as it was
     phase: 1, shield: 0, lift: 0, stagger: 0, stun: 0, broken: 0, flinch: 0, windup: 0, wet: raw.wet || 0, burn: 0,
     metal: raw.metal ?? (family === 'stone' || boss === 'sovereign'), reacts: {}, poison: 0, slow: 0,
     capturable: false, // a fight never holds an animal back at its last breath, whatever an older page asks for
@@ -94,7 +96,7 @@ function begin(F, e) {
   const actions = actionsOf(e), own = !e.boss && e.sequence % actions.length === 0, id = actions[e.sequence++ % actions.length];
   const [move, element, windup, power, range, size, rest, more] = patterns[id];
   const duration = windup * (e.phase === 3 ? .9 : 1);
-  const damage = Math.round(power * (1 + .014 * Math.min(60, e.level - 1)) * (e.index ? .7 : 1));
+  const damage = Math.round(power * (1 + .014 * Math.min(60, e.level - 1)) * (e.index ? .7 : 1) * (e.boss ? 1 : Math.min(1, .64 + .04 * e.level))); // the first animals you meet hit softly
   const q = e.cue = { id, move, element, duration, damage, range, size, rest: e.boss ? rest * .68 : rest, t: 0, marks: [], yaw: yawTo(e, F.player),
     own, lock: more?.lock || .37, arc: e.stationary ? 0 : more?.arc || 0, side: more?.arc && F.rand() < .5 ? -1 : 1, open: more?.open || 0 };
   e.move = move;
@@ -138,7 +140,7 @@ function clear(F, e, q) {
     else e.y = floor;
     e.lift = 0;
   }
-  e.cue = e.move = null; e.windup = 0; e.rest = q.rest; if (q.t >= q.duration) e.open = q.open;
+  e.cue = e.move = null; e.windup = 0; e.rest = e.boss ? q.rest : q.t < q.duration ? .35 : q.rest * REST; if (q.t >= q.duration) e.open = q.open; // broken off: it tries again soon
 }
 
 function advance(F, e, q) {

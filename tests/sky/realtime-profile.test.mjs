@@ -380,15 +380,18 @@ test('mismatched and incomplete responses cannot mount an impossible fight', asy
 test('actual movement steps, levitation, dodge and lightning replay into a win in all three inhabited lands', async () => {
   for (const [land, map] of [['isles', C], ['peak', peak()], ['castle', castle()]]) {
     map.late?.();
-    const s = createStore({ id: land, C: map, clock: () => now });
-    await s.do('start', { species: 'porsela' });
+    const db = memoryDb(), core = createCore(db, { HOMES: map.homes }, async () => engine); let t = now, n = 0;
+    const s = createStore({ id: land, C: map, clock: () => now, call: (action, args) => core.run({ staff: 'me', action, args: JSON.parse(JSON.stringify({ rid: `move-${++n}`, ...args })), now: t += action === 'huntEnd' ? 90000 : 100, roll: .3 }) });
+    await s.do('start', { species: 'porsela' }); await s.do('hero', { enter: true });
+    // the animals of the mountain are of level 24: a beginner who never dodges loses there, and should
+    await db.tx('me', async q => { const o = await q.player(); o.hero.level = 25; await q.savePlayer(o); });
     const e = target(map), p = newRunner('me'), W = createRace({ course: map, runners: [p], countdown: 0 });
     Object.assign(p, { x: e.x, y: e.y, z: e.z + 1.6, yaw: Math.PI });
     const I = { x: 0, z: 0, jump: false, slide: false }, hands = { me: I };
     for (let i = 0; i < 30; i++) W.step(hands);
     const d = await beginCombat(s, { C: map, W, land, player: p, enemies: [e] });
     const events = new Set();
-    for (let i = 0; i < 1800 && !d.F.result; i++) {
+    for (let i = 0; i < 5400 && !d.F.result; i++) {
       const current = d.F.primary, a = Math.atan2(current.x - p.x, current.z - p.z);
       const moving = Math.hypot(current.x - p.x, current.z - p.z) > 2;
       const dir = i === 79 ? a + Math.PI / 2 : a;
