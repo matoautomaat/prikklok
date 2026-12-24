@@ -1,6 +1,8 @@
 // Wolkentuin: the traveller's own page. Equipment belongs here, never in the creatures' bag.
 // The browser and the Echo function use these same tables for comparisons and actual combat.
-import { STARTER_SETS, opensAt, ownsSpell, playSet, rankOf, usesOf } from './spells.js';
+import { TWO, HANDS, KINDS, holds, playKit, swapKit, fits } from './arms.js'; // BAG
+import { gifts, judge, rankIn } from './tree.js'; // BAG
+import { STARTER_SETS, opensAt, ownsSpell } from './spells.js';
 export const SLOTS = {
   weapon: ['Wapen', '主手'], offhand: ['Schild', '副手'], helmet: ['Helm', '头盔'], chest: ['Harnas', '胸甲'],
   gloves: ['Handschoenen', '手套'], boots: ['Laarzen', '战靴'], necklace: ['Halsketting', '项链'],
@@ -107,20 +109,23 @@ export function heroOf(state) {
     // catches and raijinCaught: how it went before the wild hunts, kept as they are. friends: who came along by itself since then,
     // also before there was a page like this (habitat.js).
     spec: 0, form: false, sovereign: false, quest: 0, dust: 0, wins: 0, catches: 0, friends: Object.values(state?.homes ?? {}).reduce((n, h) => n + (h?.n | 0), 0), raijinCaught: false, bosses: {}, discoveries: [],
+    // BAG. tree: what you learned (tree.js), kits: the four spells of every kind of weapon you do not hold (arms.js). An older save
+    // has neither: read h.tree || {} and h.kits || {}. v: the service that saved it last knows them.
+    tree: {}, kits: {}, v: 2,
   };
 }
 // skills: what the saved set plays as now, ranks: how well you know each of them.
 export function statsOf(h) {
-  const skills = playSet(h.skills, h.level, h.sovereign);
+  const held = holds(h, ITEMS), skills = playKit(h.skills, h, held); // BAG
   const blade = ITEMS[h.gear.weapon] || ITEMS.sword0;
   const stats = {
     level: h.level, hp: 100 + 3 * (h.level - 1), attack: 1 + 0.015 * (h.level - 1), defence: 0, crit: 0.05, critDamage: 1.5,
     attackSpeed: 1, speed: 1, cdr: 0, elemental: 0, resist: 0, leech: 0, staggerResist: 0,
-    family: blade.family, perk: blade.perk, tint: blade.tint, shield: !!h.gear.offhand, wing: !!h.gear.cloak,
+    family: blade.family, perk: blade.perk, tint: blade.tint, shield: held.shield, hands: HANDS[held.kind], guard: 0, calm: 0, start: 0, bond: 0, wing: !!h.gear.cloak,
     shieldTint: ITEMS[h.gear.offhand]?.tint ?? null, wingTint: ITEMS[h.gear.cloak]?.tint ?? null,
-    form: h.form, mastery: { ...h.mastery }, skills, ranks: Object.fromEntries(skills.map(id => [id, rankOf(usesOf(h, id))])),
+    form: h.form, mastery: { ...h.mastery }, skills, ranks: Object.fromEntries(skills.map(id => [id, rankIn(h, id)])),
   };
-  for (const bonus of [SPECS[h.spec].stats, ...Object.values(h.gear).map(id => ITEMS[id].stats)]) {
+  for (const bonus of [SPECS[h.spec].stats, gifts(h, held), HANDS[held.kind] === 2 ? TWO : {}, ...Object.entries(h.gear).filter(([k]) => k !== 'offhand' || held.shield).map(([, id]) => ITEMS[id].stats)]) {
     for (const [k, v] of Object.entries(bonus)) stats[k] += v;
   }
   for (const [k, cap] of Object.entries({ defence: 0.45, crit: 0.75, cdr: 0.4, speed: 1.25, leech: 0.18, resist: 0.45, staggerResist: 0.6 })) stats[k] = Math.min(cap, stats[k]);
@@ -135,14 +140,20 @@ export function changeHero(h, a) {
   const slot = s => typeof s === 'string' && Object.hasOwn(SLOTS, s);
   const own = id => { if (!h.bag.includes(id)) no('not_yours'); return ITEMS[id]; };
   const set = i => { if (!Number.isInteger(i) || i < 0 || i > 2) no(); return i; };
-  if (a.equip !== undefined) {
+  if (a.tree !== undefined) { // BAG: the whole tree as you want it
+    const why = judge(h, a.tree); if (why) no(why === 'bad' ? undefined : why); h.tree = { ...a.tree };
+  } else if (a.kit !== undefined) {
+    if (!KINDS.includes(a.kit) || !Array.isArray(a.skills) || a.skills.length !== 4 || new Set(a.skills).size !== 4) no();
+    if (!a.skills.every(id => unlocked(h, id) && fits(id, { kind: a.kit, shield: true }))) no('locked');
+    if (ITEMS[h.gear.weapon].family === a.kit) h.skills = a.skills.slice(); else h.kits = { ...h.kits, [a.kit]: a.skills.slice() };
+  } else if (a.equip !== undefined) {
     const item = own(a.equip), k = a.slot ?? item.slot;
     if (!slot(k) || k !== item.slot && !(item.slot === 'ring' && k === 'ring2')) no();
     if (item.slot === 'ring') for (const s of ['ring', 'ring2']) if (h.gear[s] === item.id) delete h.gear[s];
-    h.gear[k] = item.id;
+    const was = ITEMS[h.gear.weapon].family; h.gear[k] = item.id; swapKit(h, was, ITEMS[h.gear.weapon].family); // BAG
   } else if (a.remove !== undefined) {
     if (!slot(a.remove)) no();
-    if (a.remove === 'weapon') h.gear.weapon = 'sword0'; else delete h.gear[a.remove];
+    if (a.remove === 'weapon') { const was = ITEMS[h.gear.weapon].family; h.gear.weapon = 'sword0'; swapKit(h, was, 'sword'); } else delete h.gear[a.remove];
   } else if (a.favorite !== undefined) {
     own(a.favorite);
     h.favorites = h.favorites.includes(a.favorite) ? h.favorites.filter(id => id !== a.favorite) : [...h.favorites, a.favorite];

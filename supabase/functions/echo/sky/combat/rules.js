@@ -24,11 +24,11 @@ const defaults = {
 
 export function createCombat({ player, enemies, companions = [], stats = {}, seed = 1, nonlethal = false,
   visible = () => true, floor = (x, z, y) => y } = {}) {
-  const st = { ...defaults, ...stats }, shield = st.shield ? 9 : 0;
+  const st = { ...defaults, ...stats }, shield = st.shield ? 9 + (st.guard || 0) : 0; // BAG
   const hero = {
     hp: st.hp, max: st.hp, shield, shieldMax: shield, action: null, left: null, combo: 0, comboTime: 0, dodge: 0, dodgeCd: 0,
     protection: 0, hover: 0, flight: null, safe: 0, speed: st.speed, cd: {}, overcharge: 0,
-    breath: BREATH.start, full: {}, prime: {}, ward: false, rage: null, still: null, hidden: 0, gust: 0, // SPELLS
+    breath: BREATH.start + (st.start || 0), full: {}, prime: {}, ward: false, rage: null, still: null, hidden: 0, gust: 0, // SPELLS // BAG
   };
   const pack = enemies.some(e => e.pack); // BRAIN: real neighbours together, not an animal with its Echo
   const hostiles = (pack ? jobs(enemies) : enemies).map(enemy);

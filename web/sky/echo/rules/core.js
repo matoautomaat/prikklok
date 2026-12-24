@@ -123,6 +123,7 @@ export function createCore(db, world = WORLD, realtime = null) {
       if (!realtime) no('locked');
       const h = x.p.hero ??= heroOf(x.p);
       if (x.args.enter !== true) changeHero(h, x.args);
+      h.v = 2; // BAG: tells the page that learning works here
       x.part('hero');
       return {};
     },
