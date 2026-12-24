@@ -230,7 +230,7 @@ export function createHabitat({ C, w, p, me, beasts, ui, audio, fx, look, store,
         else { if (!o.joining) mind(o, dt); live(nav, v, dt, me); nav.move(v.b, dt, me); pose(v, dt); A_say(o); } }
       draw(o, dt);
     }
-    for (let i = rings.length - 1; i >= 0; i--) { const r = rings[i]; r.t += dt; if (r.t > r.life) { rings.splice(i, 1); continue; } marks.put(1, r.x, r.y, r.z, r.size, r.c, r.a, 0, r.t / r.life); } marks.done(); if (look_) press(); cam.home = homes.some(o => o.v && !o.leaving && o.d < o.row.r + 5); /* castle.js: here the lens does not look up at the towers */
+    for (let i = rings.length - 1; i >= 0; i--) { const r = rings[i]; r.t += dt; if (r.t > r.life) { rings.splice(i, 1); continue; } marks.put(1, r.x, r.y, r.z, r.size, r.c, r.a, 0, r.t / r.life); } marks.done(); if (look_) press(); cam.home = homes.some(o => o.d < o.row.r + 5); /* castle.js: here the lens does not look up at the towers */
   }
   function A_say(o) { const s = o.step; if (s?.say && !o.told && hypot(me.x - o.v.b.x, me.z - o.v.b.z) < 6.5) { o.told = true; const k = o.id + o.visit + o.i; if (!o.said[k]) { o.said[k] = true; say(s.say); } } }
   async function load(o) {

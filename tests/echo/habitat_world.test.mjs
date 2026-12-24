@@ -74,9 +74,9 @@ test('the guide and the light point to somebody you do not have yet, before a se
   G.state.creatures = HABITATS.map((h, i) => ({ id: 'x' + i, species: h.id })); assert.equal(G.H.nearest().id, 'bambas', 'you have them all from before: then simply the nearest');
 });
 
-test('at a home the lens of the sky castle looks at the visitor, not up at the towers; away from it, it may again', async () => {
+test('in a home the lens of the sky castle looks at who lives there, not up at the towers, also when it has just said yes; away from it, it may again', async () => {
   const G = await world({ id: 'theepo', land: 'castle', rows: [HABITAT.theepo] }); assert.equal(G.O.id, 'theepo'); await G.wait(1.5, () => !!G.O.art); assert.ok(!G.cam.home, 'far away nothing changes');
-  const [x, z] = HABITAT.theepo.wait; G.at(x + 1.5, z); await G.wait(3, () => G.cam.home); assert.equal(G.cam.home, true, 'with the visitor'); G.at(x + 40, z); await G.wait(0.5); assert.equal(G.cam.home, false);
+  const [x, z] = HABITAT.theepo.wait; G.at(x + 1.5, z); await G.wait(3, () => G.cam.home); assert.equal(G.cam.home, true); G.O.here = false; G.O.leaving = null; await G.wait(1); assert.equal(G.cam.home, true, 'it has just come along: you still look at it'); G.at(x + 40, z); await G.wait(0.5); assert.equal(G.cam.home, false);
   G.at(x + 1.5, z); await G.wait(3, () => G.cam.home); G.H.dispose(); assert.equal(G.cam.home, false, 'and nothing stays behind');
   const s = (await import('node:fs')).readFileSync(new URL('../../web/sky/echo/castle.js', import.meta.url), 'utf8'); assert.match(s, /still_ \* hand \* \(cam\.home \? 0 : 1\)/);
 });
