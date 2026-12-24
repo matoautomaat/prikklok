@@ -2,6 +2,7 @@
 // through the menus, the card says what now, and the longest words of both languages fit on the smallest phone.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { LINES, MOST, createLessons } from '../../web/sky/combat/hints.js';
 import { REPEAT, createHand, next } from '../../web/sky/combat/pad_menu.js';
 import { createParts } from '../../web/sky/combat/reward_parts.js';
@@ -73,4 +74,16 @@ test('what now: how much is missing, or a button to the very thing when it can b
   assert.match(text(p(true).next(g)), new RegExp(`再得 ${g.need - g.have} 星屑`));
   const can = p(false).next({ ...g, have: g.need }); assert.match(can, new RegExp(`data-go="${id}"`)); assert.match(text(can), /Je kunt/);
   assert.match(text(p(false).next(null, { name: 'Kwaki', level: 4 })), /Vlakbij: Kwaki, niveau 4/); assert.equal(p(false).next(null), '');
+});
+
+// ui.js needs a whole page; the piece itself is lifted out of the file, so that the test reads what the game runs.
+test('Turn your phone: once in all, whether you tap it away or really turn it', () => {
+  const src = readFileSync(new URL('../../web/sky/ui.js', import.meta.url), 'utf8'), from = src.indexOf('api.turnOnce = '), body = src.slice(from + 15, src.indexOf('\n  };', from) + 4);
+  const page = wide => { const kept = new Set(), heard = new Set(); let stays = 0; const turn = { offsetWidth: wide }, on = { stay: () => stays++ }, save = { told: k => kept.has(k), tell: k => kept.add(k) };
+    const win = { addEventListener: (_, f) => heard.add(f), removeEventListener: (_, f) => heard.delete(f) }, once = new Function('on', 'win', 'turn', 'return ' + body.replace(/;$/, ''))(on, win, turn);
+    return { kept, turn, on, once: () => once(save), size: () => [...heard].forEach(f => f()), heard, get stays() { return stays; } }; };
+  let q = page(390); q.once(); assert.equal(q.stays, 0, 'the first time it may ask'); assert.ok(q.kept.has('turned')); q.on.stay(); assert.equal(q.stays, 1); assert.equal(q.heard.size, 0);
+  q.once(); assert.equal(q.stays, 2, 'the second time it is not even shown');
+  q = page(390); q.once(); q.turn.offsetWidth = 0; q.size(); assert.equal(q.stays, 1, 'turned: upright later is fine too');
+  q = page(0); q.once(); assert.ok(!q.kept.has('turned'), 'on a wide screen it was never asked'); q.turn.offsetWidth = 390; q.size(); assert.ok(q.kept.has('turned')); assert.equal(q.stays, 0);
 });
