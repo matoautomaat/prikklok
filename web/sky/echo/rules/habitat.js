@@ -12,9 +12,10 @@
 //       follow { marks: [[x, z], ...], r }                      walk along the tracks; there when you are at the last one
 //       turn   { parts: [{ at, n, from, goal }], r }            touch a thing and it turns one notch of n; done when all are right
 //       repeat { spots: [{ at, note }], tune: [0, 1], r }       it shows them in order, you do the same, as slowly as you like
-//       place  { things: [{ at }], holes: [{ at, takes }], r }  pick one up, lay it where it fits (takes: which thing)
+//       place  { things: [{ at }], holes: [{ at, takes }], r }  pick one up, lay it where it fits (takes: which thing; any: true on the step: all fit everywhere)
 //       still  { at, r, s }                                     stand still for s seconds; moving is never punished
-//       light  { spots: [{ at }], order: [2, 0, 1] | null, r }  touch them; with an order: the one it points at
+//       light  { spots: [{ at }], order: [2, 0, 1] | null, r }  touch them; with an order: the one it points at (not every spot has to be in it; look: true: it
+//                                                               stays where it is and only turns its head to the right one)
 //       route  { points: [[x, z], ...], order: true|false, r }  walk past all of them
 //     every step but follow, still and route may have  label: [nl, zh]  for its button;  every step may have  stand: [x, z]  where the visitor waits
 //     every step may have  keeps: 'name'  -> what changes in the world and stays (the picture asks `kept`)
@@ -24,6 +25,8 @@
 //   again     [[step, ...], ...]: what it asks when it visits another time (left out: the same steps with another tune, order or goal)
 import { DAY } from './clock.js';
 import { BY_ID } from './species.js';
+import { HOMES_A } from './homes_a.js';
+import { HOMES_B } from './homes_b.js';
 
 export const KINDS = ['follow', 'turn', 'repeat', 'place', 'still', 'light', 'route'];
 export const REACH = 3; // so far beside the touching distance the server still believes you: a phone and a server never see exactly the same
@@ -48,6 +51,7 @@ export const HABITATS = [
       [{ kind: 'repeat', spots: [{ at: [-19.3, 37.6], note: 0 }, { at: [-22.5, 37.7], note: 4 }], tune: [1, 0, 1], r: 1.7, say: null }],
     ],
   },
+  ...HOMES_A, ...HOMES_B,
 ];
 export const HABITAT = Object.fromEntries(HABITATS.map(h => [h.id, h]));
 
@@ -74,7 +78,7 @@ export function check(step, answer) {
     case 'follow': case 'still': return true; // being there is the answer; the server looks at where you are
     case 'turn': return same(answer, step.parts.map(p => p.goal));
     case 'repeat': return same(answer, step.tune);
-    case 'place': return same(answer, step.holes.map(h => h.takes));
+    case 'place': return step.any ? all(step.holes.length) : same(answer, step.holes.map(h => h.takes));
     case 'light': return step.order ? same(answer, step.order) : all(step.spots.length);
     case 'route': return step.order ? same(answer, step.points.map((_, i) => i)) : all(step.points.length);
   }
@@ -101,7 +105,7 @@ export function createPlay(step) {
       case 'place': // what: 'hole' when you touch a place, else a thing. A thing that does not fit stays in your hands
         if (what !== 'hole') { if (!step.things[i] || p.state.includes(i) || p.held === i) return 'no'; p.held = i; return 'more'; }
         if (!step.holes[i] || p.held === null || p.state[i] !== null) return 'no';
-        if (step.holes[i].takes !== p.held) return miss();
+        if (!step.any && step.holes[i].takes !== p.held) return miss();
         p.state[i] = p.held; p.held = null; return p.state.every(v => v !== null) ? end() : 'more';
       case 'light': case 'route': {
         const n = (step.spots ?? step.points).length, order = step.kind === 'light' ? step.order : step.order ? step.points.map((_, k) => k) : null;

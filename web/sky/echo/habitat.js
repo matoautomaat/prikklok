@@ -16,7 +16,7 @@
 //     solids     { flower: [{ x, y, z, r, h }] }: ground that is there once that change is complete (y = the top)
 //     pin        a small thing it brings you when it asks to come along (one Object3D of about 0.2 m, y up): this file carries it
 //     lit(i, k)  how brightly thing i shines (0..1): it was touched, or shown
-//     update(T, dt, { near, night }), dispose() }
+//     update(T, dt, { near, d, night, step, now, play, me }), dispose() }      step: how far you are at the first visit (later: 99); now: the step itself, play: how far you are in it
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { HABITATS, REACH, createPlay, guestOf, homeOf, isHere, keptOf, stepsOf } from './rules/habitat.js';
 import { BY_ID } from './rules/species.js';
@@ -28,7 +28,7 @@ const { sin, cos, hypot, min, max, PI, abs, atan2 } = Math, MOST = 96, GREET = 7
 const ICON = { turn: 'turn', repeat: 'note', light: 'lantern', place: 'hand', hole: 'put' };
 
 // Everything flat on the ground, of all homes, in one stroke. kind 0: a wet print of two claws, 1: a ring that grows, 2: a soft round, 3: a ring that stands,
-// 4: a paw, 5: a hoof, 6: a leaf, 7: a little light
+// 4: a paw, 5: a hoof, 6: a leaf, 7: a little light, 9: a bird, 10: a square stamp of red ink
 function signs(U) {
   const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 2, 1, 0, 3, 2]);
   const A = [['iP', 4], ['iC', 4], ['iK', 3]].map(([k, n]) => { const b = new THREE.InstancedBufferAttribute(new Float32Array(MOST * n), n).setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, b); return b; }), [P, C, K] = A.map(b => b.array);
@@ -41,6 +41,7 @@ function signs(U) {
           float w = smoothstep(0.55, 1.0, sin(q.x * 5.0 + q.y * 7.0 + t * 1.7 + k.y * 6.0)) * d; col = mix(col, vec3(0.86, 0.97, 1.0), w * 0.85); a = d * (0.62 + 0.3 * w); }
         else if (k.x < 1.5) { float e = 1.0 - k.y, w = mix(0.10, 0.035, k.y); a = 0.0; for (int i = 0; i < 2; i++) { float R = k.y * (1.0 - 0.34 * float(i)); a = max(a, smoothstep(w, 0.0, abs(r - R * 0.92)) * (1.0 - 0.4 * float(i))); } a = a * e * sqrt(e) * 1.2; }
         else if (k.x < 2.5) a = pow(max(0.0, 1.0 - r), 1.8);
+        else if (k.x > 9.5) { vec2 p = abs(q) * 1.45; float b = max(p.x, p.y), e = smoothstep(1.0, 0.93, b) * smoothstep(0.74, 0.80, b), v = q.y * 1.45, i = smoothstep(0.10, 0.05, abs(p.x - 0.28)) * step(abs(v), 0.46) + smoothstep(0.10, 0.05, abs(abs(v) - 0.40)) * step(p.x, 0.36) + smoothstep(0.10, 0.05, abs(v)) * step(p.x, 0.36); a = min(1.0, max(e, i)) * (0.74 + 0.26 * sin(q.x * 23.0 + k.y * 9.0) * sin(q.y * 19.0)); if (a < 0.02) discard; }
         else if (k.x > 8.5) { vec2 p = vec2(abs(q.x), q.y); float d = max(blob(p, vec2(0.0, 0.28), vec2(0.13, 0.62), 0.7), blob(p, vec2(0.0, -0.55), vec2(0.10, 0.30), 0.7)); vec2 e = mat2(0.62, 0.78, -0.78, 0.62) * (p - vec2(0.05, -0.18)); d = max(d, blob(e, vec2(0.0, 0.42), vec2(0.13, 0.52), 0.7)); if (d < 0.02) discard; float w = smoothstep(0.55, 1.0, sin(q.x * 5.0 + q.y * 7.0 + t * 1.7 + k.y * 6.0)); col = mix(col, vec3(1.0, 0.98, 0.90), w * d * 0.5); a = min(1.0, d) * (0.66 + 0.3 * w); }
         else if (k.x > 3.5) { float d, w = smoothstep(0.55, 1.0, sin(q.x * 5.0 + q.y * 7.0 + t * 1.7 + k.y * 6.0)); vec2 p = vec2(abs(q.x), q.y);
           if (k.x < 4.5) { d = max(blob(p, vec2(0.0, -0.22), vec2(0.42, 0.36), 0.78), max(blob(p, vec2(0.18, 0.44), vec2(0.15, 0.22), 0.72), blob(p, vec2(0.50, 0.18), vec2(0.13, 0.20), 0.72))); }
@@ -55,7 +56,7 @@ function signs(U) {
   const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.renderOrder = 4; o.name = 'habitat:signs'; let n = 0;
   return { mesh: o, clear() { n = 0; }, put(kind, x, y, z, s, c, a, yaw = 0, k = 0) { if (n >= MOST || a < 0.01) return; let i = n * 4; P[i] = x; P[i + 1] = y + 0.035; P[i + 2] = z; P[i + 3] = s; C[i] = c.r; C[i + 1] = c.g; C[i + 2] = c.b; C[i + 3] = a; i = n * 3; K[i] = kind; K[i + 1] = yaw; K[i + 2] = k; n++; }, done() { g.instanceCount = n; o.visible = n > 0; if (n) for (const b of A) b.needsUpdate = true; }, free() { g.dispose(); m.dispose(); } };
 }
-const col = h => new THREE.Color(h), WET = col('#2f4f5c'), PRINT = { claw: 0, paw: 4, hoof: 5, leaf: 6, light: 7, bird: 9 }, RING = col('#d9fbff'), NOTE = ['#ffb08c', '#8fd9ff', '#b9f08a', '#ffd879', '#d3b0ff'].map(col), GOLD = col('#ffe2a0');
+const col = h => new THREE.Color(h), WET = col('#2f4f5c'), PRINT = { claw: 0, paw: 4, hoof: 5, leaf: 6, light: 7, bird: 9, stamp: 10 }, RING = col('#d9fbff'), NOTE = ['#ffb08c', '#8fd9ff', '#b9f08a', '#ffd879', '#d3b0ff'].map(col), GOLD = col('#ffe2a0');
 
 export function createHabitat({ C, w, p, me, beasts, ui, audio, fx, look, store, t, land = 'isles', busy = () => false, rows = HABITATS }) {
   const G = new THREE.Group(), U = look.U, nav = createNav(C), marks = signs(U), rings = [], homes = [], low = look.tier === 'low'; G.name = 'habitat'; G.add(marks.mesh); G.userData.first = true; /* one small mesh, and the tracks are the first you must see */ w.scene.add(G);
@@ -115,7 +116,7 @@ export function createHabitat({ C, w, p, me, beasts, ui, audio, fx, look, store,
   function away(o) { const v = o.v; if (!v) return; o.v = null; o.demo = null; nav.leave(v.b); w.scene.remove(v.B.root); delete v.B.root.userData.first; beasts.free(v.B); }
   const stopDemo = o => { if (o.demo) { o.demo = null; if (o.v) drop(o.v); } o.show = 0; };
   // what it can show you first: a tune, an order, a way to hop (route with show: true)
-  const tells = s => s.kind === 'repeat' || s.kind === 'light' && !!s.order || s.kind === 'route' && !!s.show;
+  const tells = s => s.kind === 'repeat' || s.kind === 'light' && !!s.order && !s.look || s.kind === 'route' && !!s.show;
   const back = o => { if (o.perch) { o.perch = false; const [x, , z] = mid(o); plan(o.v, 'leap', x, ground(x, z, o.y + 1), z); } else plan(o.v, 'go', ...mid(o)); }; // from a stone it hops to its own place: a small stone is no ground for walking
   function hops(o, dt) { // it hops from stone to stone; at each one you hear and see how far that was
     const D = o.demo, v = o.v, s = o.step, i = D.list[D.k], q = s.points[i]; D.t += dt; if (!q) return;
@@ -136,7 +137,7 @@ export function createHabitat({ C, w, p, me, beasts, ui, audio, fx, look, store,
     const l = o.step?.kind === 'follow' ? o.trail : null; if (l) { let k = 0, bd = 1e9; l.forEach((q, i) => { const d = hypot(q.x - me.x, q.z - me.z); if (d < bd) { bd = d; k = i; } }); o.wave = { k: max(0, k), t: 0 }; } gaze(v, b.x, b.y, b.z, 0.1);
   }
   function nextOf(o, s) { // where the next thing to do is
-    const P = o.play; if (s.kind === 'still') return s.at; if (s.kind === 'place') { if (P.held === null) return s.things.find((_, i) => !P.state.includes(i))?.at; return s.holes.find(h => h.takes === P.held)?.at; }
+    const P = o.play; if (s.kind === 'still') return s.at; if (s.kind === 'place') { if (P.held === null) return s.things.find((_, i) => !P.state.includes(i))?.at; return (s.any ? s.holes.find((_, i) => P.state[i] === null) : s.holes.find(h => h.takes === P.held))?.at; }
     const l = s.points ?? (s.parts ?? s.spots).map(q => q.at), i = s.kind === 'light' && !s.order || s.kind === 'route' ? l.findIndex((_, k) => !P.state.includes(k)) : P.next; return l[i];
   }
   function mind(o, dt) { // what it does next
@@ -154,7 +155,8 @@ export function createHabitat({ C, w, p, me, beasts, ui, audio, fx, look, store,
     const [sx, , sz] = mid(o); if (hypot(b.x - sx, b.z - sz) > 0.6) { back(o); return; }
     if (!close || v.next > 0) return; v.next = 5 + Math.random() * 3;
     if (tells(s) && !(s.kind === 'route' && o.play.state.length)) { if (!o.play.state.length && (!o.seen || ++o.asked > 2)) { o.asked = 0; o.show = 0.4; return; } plan(v, 'turn', me.x, 0, me.z, 0.7); plan(v, 'do', 'call'); return; }
-    const q = nextOf(o, s); if (!q) return; plan(v, 'turn', q[0], 0, q[1], 1); plan(v, 'look', q[0], o.y + 0.4, q[1], 0.8); plan(v, 'do', 'call'); plan(v, 'turn', me.x, 0, me.z, 0.8); ring(q[0], ground(...q, o.y + 1), q[1], 1.2, GOLD, 1.8, 0.9); // it points: it looks at the thing, then at you
+    const q = nextOf(o, s); if (!q) return; if (s.look) { v.next = 1.2; plan(v, 'turn', q[0], 0, q[1], 0.8); plan(v, 'look', q[0], o.y + 1.2, q[1], 2.2); if (o.slow || ++o.asked > 5) ring(q[0], ground(...q, o.y + 1), q[1], 1.2, GOLD, 1.8, 0.9); return; } // look: you watch its head. Only after a mistake, or a long time, there is a ring as well
+    plan(v, 'turn', q[0], 0, q[1], 1); plan(v, 'look', q[0], o.y + 0.4, q[1], 0.8); plan(v, 'do', 'call'); plan(v, 'turn', me.x, 0, me.z, 0.8); ring(q[0], ground(...q, o.y + 1), q[1], 1.2, GOLD, 1.8, 0.9); // it points: it looks at the thing, then at you
   }
 
   // ------------------------------------------------------------ yes, or not now
@@ -200,7 +202,7 @@ export function createHabitat({ C, w, p, me, beasts, ui, audio, fx, look, store,
     if (s && o.here && store.state.started) {
       if (s.kind === 'follow' && o.trail) { if (o.wave) { o.wave.t += dt; const at = o.wave.k + floor(o.wave.t * 5); if (at !== o.wave.at && at < min(o.trail.length, o.wave.k + 9)) { o.wave.at = at; if ((at - o.wave.k) % 2 === 0) { const q = o.trail[at]; ring(q.x, q.y, q.z, 0.75, RING, 1.3, 0.85); } } } o.trail.forEach((q, i) => { const d = hypot(q.x - me.x, q.z - me.z); if (d < 26) marks.put(PRINT[o.row.print?.kind] ?? 0, q.x, q.y, q.z, o.row.print?.size ?? 0.27, o.ink ??= o.row.print?.color ? col(o.row.print.color) : WET, clamp((26 - d) / 6) * 0.95, q.yaw, (i * 0.37) % 1); }); }
       const spots = s.kind === 'turn' || s.kind === 'light' ? s.parts ?? s.spots : s.kind === 'place' ? o.play.held === null ? s.things : s.holes : s.kind === 'still' ? [s] : s.kind === 'route' ? s.points.map(at => ({ at })) : null;
-      if (spots && o.d < 20) spots.forEach((q, i) => { const done = s.kind === 'turn' ? o.play.state[i] === q.goal : s.kind === 'place' && o.play.held !== null ? o.play.state[i] !== null : s.kind === 'still' ? false : o.play.state.includes(i); if (!done) { const on = near?.x === q.at[0] && near?.z === q.at[1]; marks.put(3, q.at[0], ground(...q.at, o.y + 1), q.at[1], s.kind === 'still' ? (s.r ?? 2) * 0.55 * (1 - 0.35 * clamp(o.still / s.s)) : 0.78 + 0.05 * sin(T * 2 + i), on ? GOLD : RING, on ? 0.95 : 0.4); } });
+      if (spots && o.d < 20) spots.forEach((q, i) => { const done = s.kind === 'turn' ? o.play.state[i] === q.goal : s.kind === 'place' && o.play.held !== null ? o.play.state[i] !== null : s.kind === 'still' ? false : o.play.state.includes(i); if (!done) { const on = near?.x === q.at[0] && near?.z === q.at[1]; marks.put(3, q.at[0], ground(...q.at, o.y + 1), q.at[1], s.kind === 'still' ? (s.r ?? 2) * 0.55 * (1 - 0.35 * clamp(o.still / s.s)) : 0.78 + 0.05 * sin(T * 2 + i), on ? GOLD : RING, on ? 0.95 : s.kind === 'route' && s.order ? i === o.play.state.length ? 0.8 : 0.16 : 0.4); } });
       if (s.kind === 'repeat' && near?.id.startsWith(o.id + '.s')) marks.put(3, near.x, ground(near.x, near.z, o.y + 1), near.z, 0.82, GOLD, 0.9);
     }
     for (const kind in A.things ?? {}) A.things[kind].forEach((m, i) => { const D = m.userData; if (D.to !== undefined) m.rotation.y += (D.to - m.rotation.y) * min(1, dt * 4.5); D.bump = max(0, (D.bump || 0) - dt * 1.6); const b = sin(D.bump * PI * 3) * D.bump * 0.12; m.scale.set(1 - b * 0.6, 1 + b, 1 - b * 0.6);
@@ -209,7 +211,7 @@ export function createHabitat({ C, w, p, me, beasts, ui, audio, fx, look, store,
     for (const n of keptOf(o.row, { n: o.h.n, s: max(o.h.s, o.h.n ? 0 : o.i) })) { const was = o.kept[n]; o.kept[n] = was === undefined ? 1 : min(1, was + dt / (A.time?.[n] ?? 6)); A.keep?.[n]?.(o.kept[n], dt); if (o.kept[n] >= 1 && !o.solid[n]) o.solid[n] = (A.solids?.[n] ?? []).map(q => C.more({ kind: 'cyl', look: 'none', h: 0.4, ...q })); }
     if (A.pin) { const P = A.pin, v = o.v?.b, L = o.leaving, on = v && (!s && o.here || o.joining || L && L.t < 1.1); o.pin = on ? min(1, (o.pin || 0) + dt * 2) : 0; P.visible = o.pin > 0; // it lies before its feet and shines a little; when you say yes it comes to you
       if (on) { const r = v.r + 0.16, k = L ? min(1, L.t / 1.0) : 0, e = k * k * (3 - 2 * k), x = v.x + sin(v.yaw) * r, z = v.z + cos(v.yaw) * r; P.position.set(x + (me.x - x) * e, v.y + 0.1 + 0.03 * sin(T * 2.2) + (me.y + 1.15 - v.y) * e, z + (me.z - z) * e); P.rotation.y = T * 0.9; P.scale.setScalar(max(0.001, o.pin * (1 - 0.75 * e))); if (!L) marks.put(2, x, v.y, z, 0.42 + 0.04 * sin(T * 2.2), GOLD, 0.5 * o.pin); } }
-    A.update?.(T, dt, { near: k, d: o.d, night: U.night.value });
+    A.update?.(T, dt, { near: k, d: o.d, night: U.night.value, step: o.h.n ? 99 : o.i, now: s, play: o.play, me });
   }
   const tmp = new THREE.Vector3(), floor = Math.floor;
 
