@@ -165,6 +165,7 @@ export async function createRestoIn({ w, look, garden = null }) {
 
   // ------------------------------------------------------------ what stands on the tables: one mesh, made again when something changes
   const parts = {}; for (const n in geo) if (/^(plate_|food_|far_|napkin)/.test(n)) { const g = geo[n], p = g.attributes.position, a = g.attributes.normal, u = g.attributes.uv, l = g.attributes.aL, q = parts[n] = { n: p.count, P: new Float32Array(p.count * 3), N: new Float32Array(p.count * 3), U: new Float32Array(p.count * 2), L: new Float32Array(p.count * 4), I: Uint16Array.from(g.index.array) }; for (let i = 0; i < p.count; i++) { q.P.set([p.getX(i) * SMALL, p.getY(i) * SMALL, p.getZ(i) * SMALL], i * 3); q.N.set([a.getX(i), a.getY(i), a.getZ(i)], i * 3); q.U.set([u.getX(i), u.getY(i)], i * 2); q.L.set([l.getX(i), l.getY(i), l.getZ(i), l.getW(i)], i * 4); } }
+  if (parts.plate_soup) { const q = parts.plate_soup, hi = i => q.P[i * 3 + 1] > 0.069, l = []; for (let i = 0; i < q.I.length; i += 3) if (![0, 1, 2].some(k => hi(q.I[i + k]))) l.push(q.I[i], q.I[i + 1], q.I[i + 2]); if (l.length > q.I.length / 2) q.I = Uint16Array.from(l); } // the spoon that stood in the soup is in somebody's hand now
   const spots = new Map(), served = new Map(); // where a plate stands: the middle of the place mat
   function spot(s, day = 1, lamp = 0.35) { const [t] = String(s.table || '').split('.'), T = TABLES.find(q => q[0] === t), K = T && KINDS[T[5]], d = K ? (K.r ? Math.hypot(s.x - T[2], s.z - T[3]) - K.r : 0.72 - K.hz) + 0.195 : 0.5; return { x: s.x + Math.sin(s.yaw) * d, y: s.y + TABLE_H + 0.006, z: s.z + Math.cos(s.yaw) * d, yaw: s.yaw + Math.PI, day, lamp, room: !!T }; }
   SEATS.forEach((s, i) => spots.set(s.id, spot(s, info.seats[i]?.[8], info.seats[i]?.[14])));
@@ -186,6 +187,12 @@ export async function createRestoIn({ w, look, garden = null }) {
     if (was && was[0] === kind && was[1] === k) return; served.set(id, [kind, k]); stale = true;
   }
 
+  function carry(on = group) { // a dish somebody has in his hands: the same as it will stand on the table. o.wear(kind), o.mesh: put it where you want
+    const mesh = new THREE.Mesh(new THREE.BufferGeometry(), dish), had = {}; mesh.name = 'carried'; mesh.visible = false; mesh.frustumCulled = false; on.add(mesh); return { mesh, wear(kind) {
+      if (!had[kind]) { const l = ['plate_' + kind, 'food_' + kind].map(n => parts[n]).filter(Boolean), nv = l.reduce((a, q) => a + q.n, 0), P = new Float32Array(nv * 3), N = new Float32Array(nv * 3), C = new Float32Array(nv * 2), L = new Float32Array(nv * 4), I = []; let v = 0; for (const q of l) { P.set(q.P, v * 3); N.set(q.N, v * 3); C.set(q.U, v * 2); for (let j = 0; j < q.n; j++) L.set([q.L[j * 4], 1, 0.6, q.L[j * 4 + 3]], (v + j) * 4); for (const i of q.I) I.push(i + v); v += q.n; } const g = had[kind] = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.BufferAttribute(C, 2)); g.setAttribute('aL', new THREE.BufferAttribute(L, 4)); g.setIndex(I); own.push(g); }
+      mesh.geometry = had[kind]; } };
+  }
+
   // ------------------------------------------------------------ day and evening
   let on = true, lit = -1, bowT = 0, glowT = 0, swell = 0; const mix = (o, a, b, k) => o.value.set(a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k);
   function update(dt, cam, night = 0) {
@@ -197,7 +204,7 @@ export async function createRestoIn({ w, look, garden = null }) {
   }
   update(0, w?.camera, look.U?.night?.value || 0);
   return {
-    group, update, food, seats: SEATS, solids: SOLIDS, lights: LIGHTS, fades: [...info.fades.map(([x, z, hx, hz, yaw, y0, y1]) => ({ x, z, hx, hz, yaw, y0, y1 })), { x: -4.27, z: -1.51, hx: 0.13, hz: 0.89, yaw: 0, y0: 0.15, y1: 2.9, thin: true }], /* the last: the open glass door of the entrance */ kinds: FOODS, get served() { return served; },
+    group, update, food, carry, seats: SEATS, solids: SOLIDS, lights: LIGHTS, fades: [...info.fades.map(([x, z, hx, hz, yaw, y0, y1]) => ({ x, z, hx, hz, yaw, y0, y1 })), { x: -4.27, z: -1.51, hx: 0.13, hz: 0.89, yaw: 0, y0: 0.15, y1: 2.9, thin: true }], /* the last: the open glass door of the entrance */ kinds: FOODS, get served() { return served; },
     nudge(i, dx, dz, turn = 0) { const s = shift[i]; if (s && (s[0] !== dx || s[1] !== dz || s[2] !== turn)) { s[0] = dx; s[1] = dz; s[2] = turn; shuffle = true; } },
     bow() { if (!bowT) bowT = 3.2; }, glow() { glowT = glowT > 0 ? Math.max(glowT, 58) : 60; },
     show(v) { on = !!v; group.visible = on; if (on) lit = -1; },

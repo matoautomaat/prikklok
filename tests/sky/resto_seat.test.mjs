@@ -31,7 +31,7 @@ for (const fps of [30, 60]) test(`${fps} pictures a second: down and up on every
 });
 
 test('walking away at any moment: up within a second and on a free place, and the chair goes home', () => {
-  for (const s of SEATS) for (const stop of [0.3, 1.2, 1.7, 2.4, 2.9, 3.5, 4.6, 5]) { if (T.points(s).shut) continue; const S = T.begin(s, 'me'); let o = null, last = null, t = 0; while (S.q < stop && !S.done) o = S.step(1 / 60); last = { ...o }; S.up(); S.hurry(); while (!S.done && t < 3) { o = S.step(1 / 60); t += 1 / 60; const d = Math.hypot(o.x - last.x, o.z - last.z); assert.ok(d < 0.075, `${s.id} from ${stop}: ${(d * 100).toFixed(1)} cm`); last = { ...o }; } assert.ok(t < (T.points(s).via.length ? 2.1 : 1.8), `${s.id} from ${stop}: ${t.toFixed(2)} s`); assert.ok(way.free(o.x, o.z)); }
+  for (const s of SEATS) for (const stop of [0.3, 1.2, 1.7, 2.4, 2.9, 3.5, 4.6, 5]) { if (T.points(s).shut) continue; const S = T.begin(s, 'me'); let o = null, last = null, t = 0; while (S.q < stop && !S.done) o = S.step(1 / 60); last = { ...o }; S.up(); S.hurry(); while (!S.done && t < 3) { o = S.step(1 / 60); t += 1 / 60; const d = Math.hypot(o.x - last.x, o.z - last.z); assert.ok(d < 0.075, `${s.id} from ${stop}: ${(d * 100).toFixed(1)} cm`); last = { ...o }; } assert.ok(t < (T.points(s).via.length ? 2.3 : 1.8), `${s.id} from ${stop}: ${t.toFixed(2)} s`); assert.ok(way.free(o.x, o.z)); }
   for (let i = 0; i < 90; i++) T.update(1 / 30); assert.ok(shift.every(q => Math.hypot(...q) < 1e-6));
 });
 

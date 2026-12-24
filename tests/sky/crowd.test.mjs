@@ -36,7 +36,7 @@ test('six minutes of life in the restaurant', async () => {
   globalThis.self ??= globalThis; const THREE = await import('../../web/vendor/three-0.188.0/three-wok.min.js'), { createCrowd } = await import('../../web/sky/echo/crowd.js'), kit = await import('../../web/sky/echo/resto_kitchen.js').catch(() => null);
   const look = { tier: 'medium', toon: () => new THREE.MeshBasicMaterial(), outline: null, glsl: { uniforms: {}, pars: '', end: '' }, shades: new Set(), U: {} }, A = plan.AT, C = await createCrowd({ look, at: { ...A }, seats: plan.SEATS, plan, yard, kitchen: kit && { solids: kit.SOLIDS } });
   const cam = new THREE.PerspectiveCamera(170, 1, 0.1, 200); cam.position.set(A.x - 10, A.y + 9, A.z); cam.lookAt(A.x - 10, A.y, A.z + 0.01); cam.updateMatrixWorld(); const me = { x: 99, y: 0, z: 99 }, all = C.people, still = new Map(); let through = 0, longest = 0, who = ''; C.parties[0].stay = 5; C.parties[5].stay = 90; let gone = 0, back = 0;
-  assert.equal(all.length, 22); for (const p of C.parties) assert.equal(p.state, 'here', p.name + ' sits');
+  assert.equal(all.length, 24); for (const p of C.parties) assert.equal(p.state, 'here', p.name + ' sits');
   for (let f = 0; f < 6 * 3600; f++) {
     C.update(1 / 60, me, cam, 0); if (f % 12) continue; if (C.parties[0].state === 'gone') gone = 1; if (gone && C.parties[0].state === 'here') back = 1;
     for (const P of all) { if (P.on === false) continue; assert.ok([P.x, P.y, P.z, P.yaw, ...P.c].every(Number.isFinite), P.r.id + ': numbers'); const w = still.get(P); if (!P.walks || !w || Math.hypot(w[0] - P.x, w[1] - P.z) > 0.1) still.set(P, [P.x, P.z, f]); else if (f - w[2] > longest) { longest = f - w[2]; who = P.r.id; } }
