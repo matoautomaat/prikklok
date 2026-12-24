@@ -361,7 +361,14 @@ function think(F, e, d, sees) {
   if (e.stationary) return;
   if (!sees && e.rest < .3) around(F, e); else roam(F, e, d);
 }
+// The last digit of a sine is not the same on every phone and on the server. An animal that lands exactly on you would then turn
+// another way there. So where it stands and looks is kept on a fine grid, a hundredth of a millimetre.
+const GRID = 65536, even = v => (Math.round(v * GRID) || 0) / GRID; // || 0: never minus zero, that looks the other way
 export function foes(F) {
+  act(F);
+  for (const e of F.enemies) { e.x = even(e.x); e.z = even(e.z); e.yaw = even(e.yaw); e.lift = even(e.lift); }
+}
+function act(F) {
   const p = F.player;
   read(F);
   for (const e of F.enemies) {
@@ -381,7 +388,7 @@ export function foes(F) {
       }
     }
     if (e.cue) { advance(F, e, e.cue); continue; }
-    const d = dist(p, e);
+    const d = even(dist(p, e));
     if (d > 22) continue;
     // The species' exploration AI controls sleeping and foraging. Here only a committed
     // opponent can move, and even a brave one never chases the player off its island.
