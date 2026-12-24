@@ -21,10 +21,10 @@ export function createEater({ thing, reach }) {
   return {
     get on() { return on; }, get tip() { return tip; }, get lips() { return lips; }, get now() { return now; }, get hand() { return hand; },
     begin(k, at, m) { kind = k; food = at; if (m) mouth = m; on = get(spoon() ? 'spoon' : 'sticks'); t = 9; wait = n = laid = 0; chew = 9; then = []; laying = false; now = roundAt(9); },
-    bite(f) { if (t >= AT.down) { t = 0; took = false; n++; then = [f]; } else { wait = min(2, wait + 1); then.push(f); } },
+    bite(f) { if (t >= AT.down) { t = 0; took = false; n++; then = [f]; } else { wait++; then.push(f); } },
     lay() { laying = true; },
     tick(dt) {
-      clock += dt; if (t < 9) t += dt * (1 + wait * 0.95); if (!took && t > (AT.food + AT.pick) / 2) { took = true; then.shift()?.(); } const was = now; now = roundAt(t, spoon()); if (was.have && !now.have) chew = 0; chew += dt;
+      clock += dt; if (t < 9) t += dt * (1 + min(3, wait) * 0.95); if (!took && t > (AT.food + AT.pick) / 2) { took = true; then.shift()?.(); } const was = now; now = roundAt(t, spoon()); if (was.have && !now.have) chew = 0; chew += dt;
       if (t >= AT.down && t < 9) { if (wait > 0) { wait--; t = 0; took = false; n++; } else t = 9; } laid = clamp(laid + (laying && t >= 9 ? dt : -dt * 3) / 0.7);
       const c = chew < 2.4 && !now.open ? 0.5 - 0.5 * cos(chew / 0.42 * PI) : 0; // chewing: a small beat of the jaw, the mouth shut
       return { lean: 0.10 + 0.13 * now.up + 0.04 * now.dip, nod: 0.24 - 0.20 * now.up + 0.035 * c, face: now.open ? 'hup' : chew < 2.2 ? (c > 0.5 ? 'firm' : 'open') : chew < 4 && laid > 0.5 ? 'happy' : undefined };
