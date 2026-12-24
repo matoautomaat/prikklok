@@ -1,4 +1,5 @@
 import { BY_ID } from '../echo/rules/species.js';
+import { broken, firm, guarded, opened, zap } from './rt_nature.js';
 import { DT, disc, dist, contains, beside, yawTo, tick, emit, trace } from './rt_space.js';
 
 // Player fields have an explicit lifetime and pulse interval. The engine can also use
@@ -154,6 +155,8 @@ export function hit(F, e, amount, element = 'physical', skill = 0, flags = {}) {
     }
   }
   if (e.boss && !e.broken) scale *= .78;
+  const plate = secondary ? 1 : guarded(F, e, from, combo);
+  scale *= plate;
   const total = Math.max(1, Math.round(amount * scale)), blocked = Math.min(e.shield, total);
   if (blocked) {
     e.shield -= blocked;
@@ -166,7 +169,7 @@ export function hit(F, e, amount, element = 'physical', skill = 0, flags = {}) {
     e.flinch = heavy ? .19 : .11;
     // Busy with its own blow: a light cut only makes it shiver, a strong one in the last half of the wind-up breaks it off.
     const tier = tierOf(flags, skill), q = e.cue, busy = !!q && q.t >= q.duration * .5 && q.t < q.duration && !e.stun;
-    const strong = tier === 'third' || tier === 'heavy', broke = busy && strong && !e.boss && e.hp > 0 && !(e.nerve > 0);
+    const strong = tier === 'third' || tier === 'heavy', broke = busy && strong && !e.boss && e.hp > 0 && !(e.nerve > 0) && !firm(e, from, tier === 'heavy');
     emit(F, 'hit', e, { amount: dmg, from, element, skill, combo, crit, heavy: !!heavy, tier, braced: busy && !broke, broke });
     if (broke) {
       e.nerve = NERVE; e.stun = Math.max(e.stun, .55);
@@ -177,12 +180,12 @@ export function hit(F, e, amount, element = 'physical', skill = 0, flags = {}) {
     if (!e.hp) {
       emit(F, 'death', e, { from, element, skill });
       if (st.perk === 'void') well(F, e, 3, 0, 1.3);
-      if (e === F.primary) F.result = 'win';
+      if (e === F.primary) F.result = 'win'; else if (!e.boss && F.primary.hp > 0) F.primary.glance = true;
     } else if (!e.broken) {
-      const force = secondary ? 1 : heavy ? 26 : flags.stagger || 9;
+      const force = (secondary ? 1 : heavy ? 26 : flags.stagger || 9) * plate + opened(F, e, from, strong, combo);
       e.stagger = Math.min(100, e.stagger + force * (e.boss ? .48 : 1));
       if (e.stagger >= 100) {
-        e.stun = e.broken = e.boss ? DOWN.boss : DOWN.small; emit(F, 'stagger', e, { from, element, combo });
+        e.stun = e.broken = e.boss ? DOWN.boss : DOWN.small; emit(F, 'stagger', e, { from, element, combo }); broken(e);
       } else if (!e.boss && flags.stun) e.stun = Math.max(e.stun, flags.stun);
     }
   }
@@ -207,13 +210,13 @@ export function well(F, at, radius, skill, duration = 2.2) {
   field(F, disc(at, radius), 'gravity', skill, duration, s => strikeArea(F, s, 36, 'gravity', skill, { heavy: true }));
 }
 
-export function chain(F, first, skill, power) {
+export function chain(F, first, skill, power, pulse = 1) {
   const used = new Set(), jumps = 2 + (skill === 27 ? 1 : 0) + Math.floor((F.stats.mastery[skill] || 0) / 2);
   let e = first, from = F.player;
   for (let n = 0; e && n <= jumps; n++) {
     used.add(e);
     emit(F, 'arc', e, { from, skill, element: 'lightning' });
-    hit(F, e, power, 'lightning', skill, { from, stun: .28, stagger: 12 });
+    hit(F, e, power, 'lightning', skill, { from, ...zap(e, pulse) });
     from = e; power *= .76; e = null;
     let best = Infinity;
     for (const q of F.enemies) {
@@ -236,7 +239,8 @@ export function hurt(F, s) {
   if (h.protection) {
     if (!h.perfect) {
       h.perfect = true; h.dodgeCd *= .36; h.overcharge = Math.max(h.overcharge, 1.4);
-      emit(F, 'perfect', p, meta);
+      const all = e.cue?.marks || [s];
+      emit(F, 'perfect', p, { ...meta, part: all.indexOf(s) + 1, left: all.filter(m => !m.started).length });
     }
     return true;
   }

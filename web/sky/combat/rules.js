@@ -45,7 +45,7 @@ export function createCombat({ player, enemies, companions = [], stats = {}, see
         return F.result;
       }
       seek(F, input);
-      assist(F);
+      assist(F, input);
       playHero(F, input);
       runFields(F);
       foes(F);
