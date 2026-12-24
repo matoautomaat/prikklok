@@ -102,7 +102,7 @@ function strike(F, a) {
   const copies = h.clones ? 2 : st.perk === 'echo' ? 1 : 0;
   for (let i = 0; i < copies; i++) field(F, shape, 'shadow', 0, .18 * (i + 1), s => {
     emit(F, 'swing', s, { shape: s, combo, element: 'shadow', echo: true });
-    strikeArea(F, s, dmg * (h.double ? .68 : .42), 'shadow', 0, { secondary: true });
+    strikeArea(F, s, dmg * (h.double ? .3 : .2), 'shadow', 0, { secondary: true });
   });
 }
 

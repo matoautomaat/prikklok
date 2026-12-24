@@ -163,7 +163,7 @@ export function createHunt(context) {
       line.renew(); result = { how: 'left' };
       return result;
     } finally {
-      clearTimeout(slowly); line.busy(false);
+      C.apart?.(false); clearTimeout(slowly); line.busy(false);
       // Not awaited: without a line it waits in the queue behind the fight itself, and you walk on.
       if (duel && !result?.won && result?.how !== 'lost') duel.retreat().catch(() => {});
       if (n.B && F) n.B.root.userData.first = previousPriority;

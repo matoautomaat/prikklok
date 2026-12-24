@@ -2,7 +2,7 @@
 // each with a bounded lifetime. Moving marks collide with the same terrain as the avatar.
 import { SKILLS } from './rt_skills.js';
 import { DT, emit, disc, lane, yawTo, spot, dist, contains, trace, clamp, turn } from './rt_space.js';
-import { field, strikeArea, hit, heal, splashFrost, well } from './rt_hits.js';
+import { field, strikeArea, hit, hold, heal, splashFrost, well } from './rt_hits.js';
 
 function dash(F, s, skill, element) {
   const p = F.player, h = F.hero, end = trace(F, p, s.yaw, s.range, h.land ?? p.y);
@@ -98,7 +98,7 @@ function slam(F, s, skill) {
   for (const e of F.enemies) {
     if (!e.hp || e.peaceful || !contains(s, e) || !F.visible(s, e)) continue;
     e.gravity = 4;
-    if (!e.boss) { e.liftTime = .62; e.stun = Math.max(.77, e.stun); }
+    if (!e.boss) { e.liftTime = .62; hold(e, .77); }
   }
   field(F, s, 'gravity', skill, .61, q => {
     emit(F, 'impact', q, { shape: q, element: 'gravity', skill });

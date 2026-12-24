@@ -9,6 +9,7 @@ import { lensAt } from '../lens.js';
 import { solidAt } from '../kit.js';
 import { createGong } from './race_look.js';
 import { createCannon } from './cannon.js';
+import { createRopeGuide } from './castle_guide.js';
 
 const { sin, cos, abs, min, max, PI, hypot, atan2 } = Math, TAU = PI * 2;
 const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x), mix = (a, b, k) => a + (b - a) * k, ease = k => { k = clamp(k); return k * k * (3 - 2 * k); }, calm = (a, b, dt, w) => a + (b - a) * (1 - Math.exp(-w * dt));
@@ -178,7 +179,7 @@ function createStory(X) {
   }
 
   // ------------------------------------------------------------ every picture
-  let call = 6, still = 0, look_ = 0, rung = null; const stone = new Map(); // which stones have already been heard this round
+  let call = 6, still = 0, look_ = 0, rung = null;
   const indoors = () => (inside ? 1 : 0);
   function update(dt, now) {
     real = now; for (let i = naps.length - 1; i >= 0; i--) if ((naps[i][0] -= dt) <= 0) { const [, r] = naps[i]; naps.splice(i, 1); r(); }
@@ -188,9 +189,6 @@ function createStory(X) {
     if (F && !told('seen') && !film && !busy) { if (hypot(at.x, at.z - 60) < 14 && at.y < 3 && p.ground && !document.querySelector?.('.sky-map')) { if ((still += dt) > 1.4) arrive(); } else if (told('task')) tell('seen'); }
 { // the bells along the way ring when you pass; nothing is kept there. The last one is the bridge of the castle
       const b = p.ground && Q.bells.find(b => b.key !== 'rim' && hypot(p.x - b.x, p.z - b.z) < b.r + 1.6 && abs(p.y - b.y) < 1.2); if (b && b !== rung) { play('ding', { pitch: 0.8, at: [b.x, b.y, b.z] }); w.fx.burst?.('petals', b.x, b.y + 1.4, b.z); const k = 'r' + Q.bells.indexOf(b); if (!told(k)) { tell(k); ui.say(t('cs.' + k), { icon: 'bell', ms: 3000 }); } } if (b || p.y < 8) rung = b || null; }
-    for (const q of C.beats) { // stone on stone, soft, just before and when something near you moves
-      const o = q.s; if (hypot(o.cx - at.x, (o.cy - at.y) * 0.8, o.cz - at.z) > 15) continue; const u = (C.beatOf(q.ph) + 0.45) % C.BEAT, half = u < q.on ? 0 : 1; if (stone.get(o) !== half) { if (stone.has(o)) play('stone', { vol: 0.32, pitch: half ? 0.8 : 1, at: [o.cx, o.cy, o.cz] }); stone.set(o, half); }
-    }
     if (F && told('task') && !told('dragon') && !film && !busy && !talks.length && (call -= dt) < 0) { call = 24 + Math.random() * 14; if (at.y < F0 - 2 || at.y > F2 - 1) { A.princess.play('call', { once: true }); say(A.princess, 'cs.help', 2.6, { far: true }); play('horn_far', { pitch: 1.6, vol: 0.5 }); } }
     { const fall = p.ground || inside ? 0 : clamp((-p.vy - 13) / 15); X.sound?.loop?.('cs_wind', (at.y > 14 || fall > 0) && !inside ? 'wind_high' : null, { vol: min(1, clamp((at.y - 14) / 40, 0, 1) * 0.5 + fall * 0.6) }); } // and it blows past your ears when you fall
     X.sound?.loop?.('cs_snore', F && told('dragon') && at.y > F2 - 2 ? 'snore' : null, { at: [D.x, D.y + 1, D.z], reach: 6 });
@@ -226,17 +224,17 @@ function createStory(X) {
   };
 }
 
-// ------------------------------------------------------------ the story above, and beside it the race (race.js, race_look.js) and the cannon on the roof (cannon.js).
+// ------------------------------------------------------------ the story above, and beside it the race (race.js, race_look.js) and the cannon before the gate (cannon.js).
 // Each has its own button; while one of them has your hands the others wait. L.race and L.cannon are for the tests and for Samen spelen.
 export function createCastle(X) {
-  const S = createStory(X), G = createGong(X, S.gaze && { gaze: s => S.gaze(s) }), K = createCannon(X), L = Object.defineProperties({}, Object.getOwnPropertyDescriptors(S)), get = o => { for (const k in o) Object.defineProperty(L, k, { get: o[k], configurable: true, enumerable: true }); };
+  const S = createStory(X), G = createGong(X, S.gaze && { gaze: s => S.gaze(s) }), K = createCannon(X), H = createRopeGuide(X, { say: (k, sec) => X.ui.say(X.t(k), { icon: 'rope', ms: sec * 1000 }) }), L = Object.defineProperties({}, Object.getOwnPropertyDescriptors(S)), get = o => { for (const k in o) Object.defineProperty(L, k, { get: o[k], configurable: true, enumerable: true }); };
   get({
     busy: () => S.busy || K.busy || (G.busy ? 'race' : ''), view: () => K.view || S.view, wish: () => G.wish || S.wish,
     near: () => { if (S.busy || G.busy) return null; if (K.busy) return K.near; let b = null; for (const o of [S.near, G.near, K.near]) if (o && !(b && b.d <= o.d)) b = o; return b; },
   });
   return Object.assign(L, {
-    race: G, cannon: K,
-    update(dt, now) { S.update(dt, now); G.update(dt); K.update(dt); }, pose(at, x) { S.pose(at, x); K.pose(x); }, hands(r) { if (S.busy) S.hands(r); else if (K.busy) K.hands(r); },
-    stop() { S.stop(); K.stop(); }, where: n => (n === 'gong' ? G.where() : n === 'cannon' ? K.where() : S.where(n)), dispose() { G.dispose(); K.dispose(); S.dispose(); },
+    race: G, cannon: K, rope: H,
+    update(dt, now) { S.update(dt, now); G.update(dt); K.update(dt); H.update(dt, X.W?.t ?? now); }, pose(at, x) { S.pose(at, x); K.pose(x); }, hands(r) { if (S.busy) S.hands(r); else if (K.busy) K.hands(r); },
+    stop() { S.stop(); K.stop(); }, where: n => (n === 'gong' ? G.where() : n === 'cannon' ? K.where() : S.where(n)), dispose() { G.dispose(); K.dispose(); H.dispose(); S.dispose(); },
   });
 }

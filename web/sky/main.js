@@ -31,6 +31,7 @@ import { wildsAt } from './echo/rules/wilds.js';
 import { allowed } from './echo/rules/wear.js';
 import { PERSON } from './echo/rules/treasures.js';
 import { KEEPER } from './echo/rules/keepers.js';
+import { sameGround } from './combat/same_ground.js';
 
 const quiet = new Proxy({}, { get: () => () => {} }); // no sound: every call does nothing
 const mix = (a, b, k) => a + (b - a) * k, wrap = a => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; };
@@ -57,7 +58,7 @@ async function begin({ root, lang = 'nl', me = {}, onExit = () => {}, opts = {},
   const forced = opts.tier || (save.settings.quality !== 'auto' ? save.settings.quality : null), tier = forced || deviceTier(input.touch), key = opts.place || (LANDS.includes(save.at?.place) ? save.at.place : 'isles');
   let place, C; try {
     await new Promise(r => win.requestAnimationFrame(() => r()));
-    if (brokeOff()) lostCard(); const world = createWorld(canvas, { tier, preloadIsles: key !== 'park', strict: !life.why, lean: Math.max(life.lean, leanOf()), onProgress: k => loading(0.08 + k * 0.7) }); place = key === 'isles' ? await import('./places/isles.js') : await openPlace(placeOf(key)); C = open(place.makeCourse({ level: 2 })); C.bare = (await import('./echo/habitat/ground.js')).bareOf(key); t.add(C.texts);
+    if (brokeOff()) lostCard(); const world = createWorld(canvas, { tier, preloadIsles: key !== 'park', strict: !life.why, lean: Math.max(life.lean, leanOf()), onProgress: k => loading(0.08 + k * 0.7) }); place = key === 'isles' ? await import('./places/isles.js') : await openPlace(placeOf(key)); C = open(sameGround(place.makeCourse({ level: 2 }))); C.bare = (await import('./echo/habitat/ground.js')).bareOf(key); t.add(C.texts);
     // Start the destination model alongside the garden. w.load joins this
     // same cached promise and still handles failure and fallback.
     if (place.PACK && place.PACK !== 'isles') import('./look.js').then(m => m.loadPack(place.PACK)).catch(() => {});
@@ -117,7 +118,7 @@ async function begin({ root, lang = 'nl', me = {}, onExit = () => {}, opts = {},
     if (G.push > 0.3) { G.run += dt; if (G.run > 1.2) learn('move'); } if (p.glide && W.t - (G.glideAt || W.t) > 0.5) learn('glide'); if (G.looked > 160) learn('look'); if ((G.lookT = (G.lookT || 0) - dt) < 0) { G.lookT = 0.12; G.wall = p.ground && !p.rail ? blocked(1.5) : null; }
     if (p.dead > 0 || p.stun > 0) m = null;
     else if (need('move') && G.run < 1.2) m = 'move';
-    else if (p.vine) { if (need('rope', 2) && (G.rope = (G.rope || 0) + dt) > 0.7 || G.hint === 'rope') m = 'rope'; }
+    else if (p.vine) { if (p.vine.good === false) m = null; else if (p.vine.good || need('rope', 2) && (G.rope = (G.rope || 0) + dt) > 0.7 || G.hint === 'rope') m = 'rope'; }
     else if (air && p.wallT > 0 && need('wall', 2)) m = 'wall';
     else if (air && p.jumps >= 2 && p.vy < 1 && need('glide', 2) && !p.dived && floorAt(C, p.x, p.z, p.y) < p.y - 3) m = 'glide';
     else if (air && p.jumps === 1 && p.vy < 3 && need('jump2', 2) && ahead(2) < p.y - 1.5) m = 'jump2';
@@ -255,7 +256,7 @@ async function begin({ root, lang = 'nl', me = {}, onExit = () => {}, opts = {},
       for (const c of C.stones || []) { const d = Math.hypot(c.x - p.x, c.z - p.z); if (d < 3.4 && Math.abs(c.y - p.y) < 2) put(d, 'stone.' + c.id, { icon: 'duel', label: t('do.duel'), do: () => duel(c) }); }
       const h = guard('home', o => o.near); if (h?.creature) { const c = s.creatures.find(q => q.id === h.creature.id) || h.creature, fresh = real - (G.pets?.[c.id] ?? -99) < 25, k = fresh && s.bag.dumplings > 0 && c.level < 30 ? 'feed' : 'pet'; put(h.d, 'home.' + c.id + k, { at: h.B?.root.position, icon: k === 'feed' ? 'dumpling' : 'hand', label: t('do.' + k), name: nameOf(c, zh), sub: t('level', { k: c.level }), do: () => (k === 'feed' ? feed(c) : pet(c, h.B, 'home')) }); }
       if (s.things.some(k => !Object.values(s.spots).includes(k))) for (const c of C.spots || []) { const d = Math.hypot(c.x - p.x, c.z - p.z); if (d < 2.6 && !s.spots[c.id]) put(d + 0.5, 'spot.' + c.id, { icon: 'put', label: t('do.put'), do: () => openBook('home', c.id) }); }
-      const up = offer ? -9 : 2; /* your friend beside you goes before waving at somebody */ if ((!offer || /^(village\.)?wave/.test(offer.key)) && slow && G.still > 1.2) for (const i of s.team.walk) { const B = guard('pack', o => o.at(i)), c = B && s.creatures.find(q => q.id === i); if (!c || B.busy || real - (G.pets?.[i] ?? -99) < 40) continue; const b = B.root.position, d = Math.hypot(b.x - p.x, b.z - p.z); if (d < 2) put(d + up, 'pet.' + i, { at: b, icon: 'hand', label: t('do.pet'), name: nameOf(c, zh), do: () => pet(c, B, 'pack') }); }
+      const up = offer ? -9 : 2; /* your friend beside you goes before waving at somebody */ if ((!offer || /^(village\.)?wave/.test(offer.key)) && slow && G.still > 1.2 && !guard('habitat', o => o.busy)) for (const i of s.team.walk) { const B = guard('pack', o => o.at(i)), c = B && s.creatures.find(q => q.id === i); if (!c || B.busy || real - (G.pets?.[i] ?? -99) < 40) continue; const b = B.root.position, d = Math.hypot(b.x - p.x, b.z - p.z); if (d < 2) put(d + up, 'pet.' + i, { at: b, icon: 'hand', label: t('do.pet'), name: nameOf(c, zh), do: () => pet(c, B, 'pack') }); }
     }
     ui.act(offer?.key || null, offer);
   }
@@ -385,7 +386,7 @@ async function begin({ root, lang = 'nl', me = {}, onExit = () => {}, opts = {},
       // The park brings its own encounters. Companion care, names,
       // ambient creatures and lighting still run here.
       if (C.park && ['habitat','wild','wonders','home','arena','finds','craft','light'].includes(k)) continue;
-      if (!parts.beasts && ['pack', 'wild', 'habitat', 'home', 'arena', 'rise', 'touch'].includes(k) || C.live && k === 'village' || k === 'temples' && !C.temples || k === 'trials' && !C.trials?.length) continue; await need_(k, `./echo/${k}.js`, make, k === 'wild' ? { help: hush } : k === 'touch' ? TOUCH : k === 'village' ? { resto: () => parts.resto } : k === 'nametag' ? { wilds: () => parts.wild, giants: () => parts.resto?.giants } : k === 'craft' ? { openBook } : k === 'habitat' ? { land: key, busy: () => !!scene || !!parts.duel?.on || !!parts.combat?.on } : k === 'light' ? { land: key, home: () => guard('habitat', o => o.nearest?.()) || null, night: () => parts.night, quiet: () => !!scene || !!parts.duel?.on || !!parts.arena?.on || parts.resto?.inside > 0 } : k === 'night' ? { resto: () => parts.resto, duel: () => parts.duel } : k === 'alive' ? { at: parts.resto?.at || null, resto: () => parts.resto, lens: lent } : k === 'temples' ? { play_: trainerFight, duel_: () => (parts.duel?.on && parts.duel.site) || null } : k === 'finds' ? { lens: lent } : k === 'dragons' ? { quiet: () => !!scene || !!parts.duel?.on || !!parts.arena?.on || parts.resto?.inside > 0, photo: () => state === 'photo' } : null); if (closed) return; sync(true); if (k === 'wild') around(); await nap(30); } if (!await ferry && !closed) await sail(); if (closed) return; await mates();
+      if (!parts.beasts && ['pack', 'wild', 'habitat', 'home', 'arena', 'rise', 'touch'].includes(k) || C.live && k === 'village' || k === 'temples' && !C.temples || k === 'trials' && !C.trials?.length) continue; await need_(k, `./echo/${k}.js`, make, k === 'wild' ? { help: hush } : k === 'touch' ? TOUCH : k === 'village' ? { resto: () => parts.resto } : k === 'nametag' ? { wilds: () => parts.wild, giants: () => parts.resto?.giants } : k === 'craft' ? { openBook } : k === 'habitat' ? { land: key, busy: () => !!scene || !!parts.duel?.on || !!parts.combat?.on } : k === 'light' ? { land: key, home: () => guard('habitat', o => o.nearest?.()) || null, night: () => parts.night, quiet: () => !!scene || !!parts.duel?.on || !!parts.arena?.on || parts.resto?.inside > 0 } : k === 'night' ? { resto: () => parts.resto, duel: () => parts.duel } : k === 'alive' ? { at: parts.resto?.at || null, resto: () => parts.resto, lens: lent } : k === 'temples' ? { play_: trainerFight, duel_: () => (parts.duel?.on && parts.duel.site) || null } : k === 'finds' ? { lens: lent } : null); if (closed) return; sync(true); if (k === 'wild') around(); await nap(30); } if (!await ferry && !closed) await sail(); if (closed) return; await mates();
     // 'wild': for the staff, only roaming animals and only where the server knows the ground
     { const mode = await arms();
       if (mode && opts.training && key === 'isles' && !opts.from && !opts.back) await mode.train(opts.training);

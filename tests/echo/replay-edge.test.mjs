@@ -72,7 +72,7 @@ test('the Edge handler verifies a recorded fight, rejects stale input and grants
     return post(action, args);
   } };
   const duel = await beginCombat(store, { C, player, enemies: [{ id: wild.id, x, y, z, yaw: 0 }] });
-  for (let i = 0; i < 650 && !duel.F.result; i++) {
+  for (let i = 0; i < 3000 && !duel.F.result; i++) {
     duel.step({ x: 0, z: 0, attack: i % 14 === 0, skill: i === 68 ? 1 : 0, held: i >= 68 && i < 132 ? 1 : 0 });
   }
   assert.equal(duel.F.result, 'win');
