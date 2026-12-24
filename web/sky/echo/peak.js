@@ -156,7 +156,7 @@ export function createPeak(X) {
   const offer = (id, x, y, z, r, icon, key, use, name) => { const d = hypot(p.x - x, p.z - z); if (d > r || abs(p.y - y) > 2.4 || near && near.d < d) return; near = { id, d, x, z, icon, label: t(key), name, use }; };
   function offers() {
     near = null; if (busy || film || playing || calling || !p.ground) return; for (const q of LIFT) if (open(q.id)) offer('lift.' + q.id, q.x, q.y, q.z, 1.9, 'rope', 'pk.liftgo', () => choose(q.id));
-    for (const g of C.guards) { if (!GI.at(g.id)?.B?.body && !(figure[g.id]?.on > 12)) continue; /* never a button for a giant that is not there yet */ if (bowed(g.id) && dist(g.x, me.y, g.z) < 10.8) { offer('g.' + g.id, g.x, g.y < -44.5 ? -44 : g.y, g.z, 10.5, 'heart', 'do.pet', () => pat(g), t.of?.(g.name)); continue; } if (!seen(g.id) && when[g.id] === undefined) continue; /* first you see it */ offer('g.' + g.id, g.stand.x, g.stand.y, g.stand.z, 6.5, 'duel', 'do.duel', () => meet(g), t.of?.(g.name)); }
+    for (const g of C.guards) { if (GI.at(g.id)?.B?.body ? !drawn(g.id) : !(figure[g.id]?.on > 12)) continue; /* never a button for a giant that is not there yet */ if (bowed(g.id) && dist(g.x, me.y, g.z) < 10.8) { offer('g.' + g.id, g.x, g.y < -44.5 ? -44 : g.y, g.z, 10.5, 'heart', 'do.pet', () => pat(g), t.of?.(g.name)); continue; } if (!seen(g.id) && when[g.id] === undefined) continue; /* first you see it */ offer('g.' + g.id, g.stand.x, g.stand.y, g.stand.z, 6.5, 'duel', 'do.duel', () => meet(g), t.of?.(g.name)); }
     if (!Q.opened && room === 'heart') { const n = lit(); offer('door', Q.door.x, Q.door.y, Q.door.z + 2.2, 8, 'lantern', n < 4 ? 'pk.door' : 'pk.go', () => (n < 4 ? lights() : opening())); }
   }
   const pat = g => { const B = GI.at(g.id)?.B; if (B) B.do('happy', { then: () => { if (!gone && B.body) B.do('bow'); } }); play('breath', { vol: 0.8, at: [g.x, g.y + 2, g.z], reach: 14 }); w.fx.burst?.('hearts', mix(g.x, me.x, 0.4), me.y + 2.2, mix(g.z, me.z, 0.4)); };
@@ -195,7 +195,7 @@ export function createPeak(X) {
   });
 
   // the name at the top (nametag.js) and the line that says what would be nice to do now
-  const tags = C.guards.map(g => ({ id: 'giant.' + g.id, giant: true, name: g.name, get on() { const o = figure[g.id]?.o; return !!o?.B?.body && o.B.root.visible && o.state !== 'wait' && !playing; }, get have() { return bowed(g.id); }, b: { x: g.x, y: max(g.y, -44), z: g.z, get h() { return GI.at(g.id)?.B?.h || 6; } }, wild: { id: 'giant.' + g.id, species: g.id, level: g.team[0][1], stage: 1 } }));
+  const tags = C.guards.map(g => ({ id: 'giant.' + g.id, giant: true, name: g.name, get on() { const o = figure[g.id]?.o; return !!o?.B?.body && o.B.root.visible && drawn(g.id) && o.state !== 'wait' && !playing; }, get have() { return bowed(g.id); }, b: { x: g.x, y: max(g.y, -44), z: g.z, get h() { return GI.at(g.id)?.B?.h || 6; } }, wild: { id: 'giant.' + g.id, species: g.id, level: g.team[0][1], stage: 1 } }));
   const wish = () => { if (quiet || playing) return null; const n = C.guards.filter(g => bowed(g.id)).length; return n >= 5 ? null : n === 4 ? { key: 'pk.w4', text: ['pk.w4'], icon: 'lantern', soft: true } : { key: 'pk.w' + n, text: ['pk.w', { n, m: 5 }], icon: 'lantern', soft: true }; };
 
   // for the tests: ?at=name
