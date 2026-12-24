@@ -181,6 +181,7 @@ export function createRestoPlay(env) {
 
   // ---- a chair: the same curve as the guests have (resto_seat.js); your own figure follows it (resto_sit.js)
   let seats_ = null; const seating = () => crowd?.seating || (seats_ ||= (() => { const l = [...(inn?.seats || plan.SEATS), ...(garden?.seats || [])], solids = groundOf(plan, yard, inn, garden); return createSeats({ seats: l, plan, inn, solids, way: createWay({ solids, seats: l, plan, box: BOX, start: GATE }) }); })()), ways = () => crowd?.way || null, sitter = createSitter();
+  const tidy = a => { if (!crowd?.service?.tidy?.(a.s.seat.id)) plate(a, 0, true); }; // the waiter takes the empty plate; without him it is simply gone
   const inWay = s => { const p = seating().points(s); return p.shut || p.via.some(o => crowd?.taken?.(o.id)); }; // nobody gets past who sits there already
   const sat = by => { sitter.bend(by); const l = F.lean, n = F.nod; F.lean = 0; bend(by); F.lean = l; F.nod = n; dine.bend(by); }, dine = createEater({ thing, reach });
   function room4(on, c) { // who walks with you gives the chair room, sits down near you and looks; at the end it comes along again
@@ -212,7 +213,7 @@ export function createRestoPlay(env) {
         if (pend) return; a.C?.end(); seating().free(a.s.seat.id, 'me'); const q = ways(), ok = !q || q.free(F.x, F.z), [x, z] = ok ? [F.x, F.z] : a.pts.out; F.vx = F.vz = 0; stand(x, z, F.yaw, null, () => { cam?.glide?.(0.8); done(); }, a.s.seat.y + 0.03);
       },
       leave(a) { // up: from the chair, or halfway
-        if (a.up) return false; a.up = true; a.stick = 0; near = null; noCue(); dine.end(); F.face = undefined; if (!a.C) { a.out_ = true; return false; } a.C.up(); if (a.meal) { a.gone = true; plate(a, 0, true); } if (a.C.q < 5) a.C.hurry(); return false;
+        if (a.up) return false; a.up = true; a.stick = 0; near = null; noCue(); dine.end(); F.face = undefined; if (!a.C) { a.out_ = true; return false; } a.C.up(); if (a.meal) { a.gone = true; tidy(a); } if (a.C.q < 5) a.C.hurry(); return false;
       },
       tick(a, dt) {
         const c = a.s.seat, m = a.meal, push = hypot(H.x, H.z) > 0.6; F.l = F.r = null; F.nod = F.lean = F.knee = 0; F.vx = F.vz = 0; F.anim = null; F.k = 1; if (pend) return; near = a.up ? null : OUT;
@@ -228,9 +229,9 @@ export function createRestoPlay(env) {
         if (!dine.on && !a.done_) dine.begin(m.kind, [0, (c.top ?? plan.TABLE_H) + 0.035 + c.y - F.y, 0.47]); if (dine.on) { const q = dine.tick(dt); F.l = null; F.lean = q.lean; F.nod = q.nod; F.face = q.face; if (!full && u > 2.4) dine.lay(); } // the tool, the arm and the mouth: resto_eat.js
         if (full) { const f = ((m.t / BEAT) % 1 + 1) % 1; if (m.t > 0) plateAt(a, O3 => cue(O3[0], O3[1] + 0.1, O3[2], 0.17, 1 - f)); const n = H.tap ? bite(m) : 0; if (n) { S.play(m.kind === 'soup' || m.kind === 'noodles' ? 'slurp' : 'bite', a.s); buzz(8); if (n > 1) { ringGlow = 1; plateAt(a, q => burst('glow', q[0], q[1] + 0.1, q[2], { scale: 0.3 })); } const k = m.left / PLATE; dine.bite(() => { if (A === a && !a.up) plate(a, k); }); if (m.left <= 0) { noCue(); a.fin = 1.4; } } }
         else if (a.fin > 0 && (a.fin -= dt) <= 0) { word('yum', null, 'heart'); S.play('yum', a.s); hearts(c.x, c.y + 1.5, c.z); if (m.good >= 3) burst('petals', c.x, c.y + 1.7, c.z, { n: 12 }); a.clear = 3; }
-        else if (a.clear > 0 && (a.clear -= dt) <= 0) { a.done_ = true; dine.end(); F.face = undefined; plate(a, 0, true); }
+        else if (a.clear > 0 && (a.clear -= dt) <= 0) { a.done_ = true; dine.end(); F.face = undefined; tidy(a); }
       },
-      end(a) { room4(false); a.C?.end(); seating().free(a.s.seat.id, 'me'); crowd?.done?.(a.s.seat.id); crowd?.hold?.(a.s.seat.id, false); if (a.meal && !a.gone) plate(a, 0, true); F.vx = F.vz = 0; F.fade = undefined; },
+      end(a) { room4(false); a.C?.end(); seating().free(a.s.seat.id, 'me'); crowd?.done?.(a.s.seat.id); crowd?.hold?.(a.s.seat.id, false); if (a.meal && !a.gone) tidy(a); F.vx = F.vz = 0; F.fade = undefined; },
     },
     // ---------------------------------------------------------- up and down
     tramp: {

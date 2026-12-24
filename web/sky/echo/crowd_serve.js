@@ -113,8 +113,12 @@ export function createServe(X) {
     const s = seat.get(id); if (!s) return Promise.resolve(false); if (V?.id !== id) callFor(id); const v = V; v.kind = kind; v.stands = false; return new Promise(ok => { let open = true; v.out = r => { if (open) { open = false; clearTimeout(v.net); ok(r); } }; v.netT = 0; });
   }
   function end(id) { // you go: what is left is cleared, who was on his way does something else
-    const v = V; if (!v || v.id !== id) { if (dishOf.has(id) && !used.has(id)) jobs.unshift({ clear: true, id, age: 0 }); return; } V = null; v.hi(false); v.out?.(false); for (const P of [v.greet, v.run]) if (P?.job?.you && P.job.id === id) { release(P); if (!pot(P)) empty(P); P.rest_ = 0.4; } v.left = 0; spare = v; if (dishOf.has(id)) jobs.unshift({ clear: true, id, age: 0, cup: true, q: 1 });
+    const v = V; if (!v || v.id !== id) { if (dishOf.has(id) && !used.has(id)) jobs.unshift({ clear: true, id, age: 0 }); return; } V = null; v.hi(false); v.out?.(false); for (const P of [v.greet, v.run]) if (P?.job?.you && P.job.id === id) { release(P); if (!pot(P)) empty(P); P.rest_ = 0.4; } v.left = 0; spare = v; if (dishOf.has(id)) tidy(id); else spare = v;
   }
+  function tidy(id) { // you are done: somebody comes for the plate (also while you still sit). After a while it is gone anyway
+    if (!dishOf.has(id)) return false; if (!jobs.some(j => j.id === id) && !servers.some(P => P.job?.id === id && P.job.clear)) jobs.unshift({ clear: true, id, age: 0, cup: true, mine: true, q: 1 }); left_.set(id, 0); return true;
+  }
+  const left_ = new Map();
   let guard = null, gq = null, guardT = 0; function watch(dt) { // and another one stands at the warm dishes nearest to you: he brings it when you order
     if (!about()) { guard = null; return; } if ((guardT -= dt) > 0) return; guardT = 0.6; if (V && !V.stands) return; const d = q => crow({ x: q.at[0], z: q.at[1] }, [me.x, me.z]), q = spots.reduce((a, b) => (d(b) < d(a) - 0.01 ? b : a)); if (!gq || d(q) < d(gq) - 1.5) gq = q;
     if (guard && (tied(guard) || guard === host || load(guard))) guard = null; if (!guard) guard = servers.filter(P => !tied(P) && P !== host && !load(P)).sort((a, b) => crow(a, gq.at) - crow(b, gq.at))[0] || null; const P = guard; if (!P) return; if (hypot(P.x - gq.at[0], P.z - gq.at[1]) < 0.5 || P.job?.guard === gq) { if (P.busy && !P.job?.guard) release(P); return; }
@@ -134,10 +138,11 @@ export function createServe(X) {
     hatchFree(dt); for (let i = hurry.length - 1; i >= 0; i--) if (hurry[i](dt)) hurry.splice(i, 1);
     if (V) { const v = V; v.T += dt; if (!v.greeted && v.T > 9) { v.greeted = true; v.hi('late'); } if (!v.run && !v.stands) fetch_(v); if (v.kind) { if (!v.stands && (v.netT += dt) > NET) { S.late++; const P = v.run; if (P) { empty(P); P.todo = []; P.busy = false; P.job = null; v.run = null; } dish(v.id, v.kind); v.stands = true; v.kind = null; v.out(true); } } if (v.greet && !v.greet.job?.you && !v.greeted && !hurry.length) { v.hi('greeted'); v.greeted = true; } }
     else if (spare && (spare.left += dt) > 25) { station.cup(null); spare = null; } // nobody came for the cup: it is taken along with something else
+    for (const [id, t] of left_) { if (!dishOf.has(id)) left_.delete(id); else if (t > 25 && !servers.some(P => P.job?.id === id)) { dish(id, null); left_.delete(id); } else left_.set(id, t + dt); }
     near(dt); watch(dt); for (const j of jobs) j.age += dt; const away = 0;
     for (const P of servers) {
       if (P.rival) { P.rest_ = 2; continue; } if (P.busy) continue; if ((P.rest_ -= dt) > 0 || P === host || P === guard) { idle(P, dt); continue; }
-      const i = jobs.findIndex(j => j.age > 0 && (j.lead || seat.has(j.id))), others = servers.filter(Q => Q !== P && Q !== host && Q !== guard && !Q.busy).length; if (i >= 0 && (others >= away || jobs[i].lead)) { const [j] = jobs.splice(i, 1), o = used.get(j.id); if (j.lead) lead(P, j.lead); else if (j.bill) bill(P, j.bill); else if (j.clear) { if (j.id !== V?.id) clear(P, j); } else if (o && o.at) bring(P, j); continue; }
+      const i = jobs.findIndex(j => j.age > 0 && (j.lead || seat.has(j.id))), others = servers.filter(Q => Q !== P && Q !== host && Q !== guard && !Q.busy).length; if (i >= 0 && (others >= away || jobs[i].lead)) { const [j] = jobs.splice(i, 1), o = used.get(j.id); if (j.lead) lead(P, j.lead); else if (j.bill) bill(P, j.bill); else if (j.clear) { if (j.mine || j.id !== V?.id) clear(P, j); } else if (o && o.at) bring(P, j); continue; }
       for (const [id, d] of dishOf) if (d[1] <= 0.03 && used.get(id)?.party && !servers.some(o => o.job?.id === id)) { clear(P, { id, clear: true }); break; } if (P.busy) continue;
       if (R() < 0.25 && others > 1) visit(P); else if (hypot(P.x - P.post[0], P.z - P.post[1]) > 0.5) { P.busy = true; P.job = { post: true }; P.todo = [call(() => { if (!pot(P)) empty(P); }), ...toPost(P), freeUp(P, 3, 9)]; } else { idle(P, dt); P.rest_ = rnd(2, 6); }
     }
@@ -146,5 +151,5 @@ export function createServe(X) {
   const plates = []; function show() {
     for (const P of servers) P.form?.('dish', P.real && inn?.carry ? 'dish_none' : 'dish'); if (!inn?.carry) return; let n = 0; for (const P of servers) { if (!P.real || !P.things.dish.at || !P.on) continue; const o = plates[n] ||= inn.carry(group); if (!o) return; const p = B.spout(P, 'dish', 0, 0.004, 0); if (!p || !P.seen) continue; n++; o.wear(P.real); const to = V?.s && P.job?.you ? wrap(V.s.yaw + PI - P.yaw) : 0, d = V?.s ? hypot(p[0] - plateAt(V.s)[0], p[2] - plateAt(V.s)[2]) : 9; o.mesh.visible = true; o.mesh.position.set(...p); o.mesh.rotation.y = P.yaw + to * ease(1.3 - d * 1.6); if (n > 1) break; } for (let i = n; i < plates.length; i++) if (plates[i]) plates[i].mesh.visible = false;
   }
-  return Object.assign(S, { call: callFor, order, done: end, serve: (id, kind) => order(id, kind), work, idle, show, empty, release, rest, spots, waits, PASS, HATCH, SHELF, aside, get busy() { return hurry.length > 0 || !!V && !V.stands; } });
+  return Object.assign(S, { call: callFor, order, done: end, tidy, serve: (id, kind) => order(id, kind), work, idle, show, empty, release, rest, spots, waits, PASS, HATCH, SHELF, aside, get busy() { return hurry.length > 0 || !!V && !V.stands; } });
 }
