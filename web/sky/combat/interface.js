@@ -108,7 +108,7 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
     write(text, Math.ceil(h.hp) + ' / ' + h.max + (h.shield ? '  + ' + Math.round(h.shield) : ''));
     write(enemyText, Math.ceil(e.hp) + ' / ' + e.max + (e.shield ? '  + ' + Math.round(e.shield) : ''));
     // Two things at most: this line is short, the bar of the animal is beside it.
-    write(status, [h.answer > 0 && word('Sla terug!','反击！') /* DODGE */, h.hover > 0 && word('Vlucht','飞行') + ' ' + Math.ceil(h.hover), h.combo && '×' + h.combo, F.hold && F.companions.length > 0 && word('Vrienden wachten','伙伴待命'), h.overcharge && !h.answer && word('Storm','风暴')].filter(Boolean).slice(0, 2).join('  ·  '));
+    write(status, [h.answer > 0 && word('Sla terug!','反击！') /* DODGE */, h.hover > 0 && word('Vlucht','飞行') + ' ' + Math.ceil(h.hover), h.combo > 1 && '×' + h.combo, F.hold && F.companions.length > 0 && word('Vrienden wachten','伙伴待命'), h.overcharge && !h.answer && word('Storm','风暴')].filter(Boolean).slice(0, 2).join('  ·  '));
     const n = practice?.count(); // straw has no life to show: what your blow, your string and a second were worth
     if (practice) { bar.classList.toggle('is-quiet', !n); if (n) write(story, word(`Slag ${n.hit}  ·  reeks ${n.string}  ·  per seconde ${n.second}`, `单次 ${n.hit}  ·  连击 ${n.string}  ·  每秒 ${n.second}`)); }
     else write(story, e.hp <= 0 ? '' : e.stun > 0 ? word('Verdoofd','眩晕') : tellOf(e) ? word(...tellOf(e)) : !wild ? word('Fase ','阶段 ') + e.phase : e.wet > 0 ? word('Nat · gebruik bliksem','潮湿 · 可用雷击') : '');

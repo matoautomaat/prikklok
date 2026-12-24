@@ -17,14 +17,16 @@ export function next(from, spots, [dx, dy]) {
 // What the hand asks, from the raw controller: a direction once, then again while it is held; a button when it is let go,
 // so that A does not also jump and B does not also slide the moment the page is gone.
 export function createHand() {
-  let way = '', n = 0; const down = new Set();
-  return g => {
+  let way = '', n = 0; const down = new Set(), old = new Set(); // old: pressed before this page was there, so letting go says nothing
+  const read = g => {
     const on = i => !!(g?.buttons[i]?.pressed), ax = g?.axes[0] || 0, ay = g?.axes[1] || 0, out = { way: null, up: [] };
     const k = Object.keys(WAYS).find(i => on(+i)) || (Math.max(Math.abs(ax), Math.abs(ay)) < .55 ? '' : Math.abs(ax) > Math.abs(ay) ? ax > 0 ? '15' : '14' : ay > 0 ? '13' : '12');
     if (k !== way) { way = k; n = 0; if (k) out.way = WAYS[k]; } else if (k && ++n >= REPEAT[0] && (n - REPEAT[0]) % REPEAT[1] === 0) out.way = WAYS[k];
-    for (const i of [A, B, VIEW, START]) if (on(i)) down.add(i); else if (down.delete(i)) out.up.push(i);
+    for (const i of [A, B, VIEW, START]) if (on(i)) down.add(i); else { const mine = !old.delete(i); if (down.delete(i) && mine) out.up.push(i); }
     return out;
   };
+  read.fresh = () => { for (const i of down) old.add(i); };
+  return read;
 }
 // open(): your things. free(): in the field, nothing open and no fight.
 export function createPadMenu({ root, open, free }) {
@@ -37,7 +39,7 @@ export function createPadMenu({ root, open, free }) {
   function look() {
     const g = pad(); if (!g) return; const q = read(g), was = page;
     page = PAGES.map(s => root.querySelector(s)).find(e => e?.offsetWidth) || null;
-    if (page !== was) { to(null); if (page) return; }
+    if (page !== was) { to(null); read.fresh(); if (page) return; } // the Start that opened a page does not close it again
     if (!page) { if (q.up.includes(VIEW) && free()) { root.classList.add('is-pad'); const b = root.querySelector('.rt-won.on .rt-won-wear:not(:disabled)'); b ? b.click() : open(); } return; }
     if (q.up.includes(B) || q.up.includes(START)) { (page.querySelector('.rt-close,[data-do=close]') || page.querySelector('[data-do=back],[data-do=exit]'))?.click(); return; }
     const l = list(); if (!l.length) return;

@@ -96,3 +96,5 @@
 .rw-marks { position:absolute; right:6px; top:4px; font:700 12px/1.2 var(--sans); color:var(--line) }
 .rt-grid .is-away .rt-rune { filter:saturate(.5) brightness(.8); border-style:dashed }
 .rt-sheet .active .rw-dust { fill:#6b4710; filter:none }
+/* The name of the animal beside you waits while the card has that place. */
+.sky:has(.rt-won.on) .sky-near { opacity:0; }

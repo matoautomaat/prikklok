@@ -46,6 +46,7 @@ test('a controller: the nearest button in the direction, a held direction repeat
   assert.deepEqual(read(pad(13)).way, [0, 1]); let n = 0; for (let i = 0; i < REPEAT[0] + REPEAT[1]; i++) if (read(pad(13)).way) n++; assert.equal(n, 2);
   assert.deepEqual(read(pad(0)).up, []); assert.deepEqual(read(pad()).up, [0]); assert.deepEqual(read(pad()).up, []);
   assert.deepEqual(read({ ...pad(), axes: [0, -.9] }).way, [0, -1], 'the stick too');
+  read(pad()); read(pad(9)); read.fresh(); read(pad(9)); assert.deepEqual(read(pad()).up, [], 'Start opened this page: letting go of it does not close it'); read(pad(9)); assert.deepEqual(read(pad()).up, [9], 'the next one does');
 });
 
 // Wide enough letters: a Chinese sign is one em, a bold Latin letter .58 on average, a space or thin sign less.
