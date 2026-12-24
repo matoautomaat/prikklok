@@ -15,6 +15,7 @@ const LEAP = 24, AIR = 24, PRESS = 14; // ticks: a second swipe after a dodge, h
 const ORDER = { help: HELP, hold: HOLD };
 const keys = { KeyJ: 'attack', ShiftLeft: 'dodge', ShiftRight: 'dodge', Tab: 'cycle', KeyC: 'down', KeyQ: 'lock', KeyE: 'mate',
   Space: 'jump', Digit1: 'skill0', Digit2: 'skill1', Digit3: 'skill2' };
+const AGAIN = { first: .45, every: .45 }; // seconds, weapon kept pressed
 const channel = id => SPELLS[id] ? SPELLS[id].how === 'hold' : id === 6 || id === 27;
 export function createController({ root, input, cam, settings, skills, fight, available, menu, start, back, paused, pick = () => null }) {
   const win = root.ownerDocument.defaultView, off = [], pressed = new Map(), pending = [], pad = new Set(), glass = new Map();
@@ -80,7 +81,7 @@ export function createController({ root, input, cam, settings, skills, fight, av
       if (cancelled) return;
       if (!tap.mouse && meaning(tap.dx || 0, tap.dy || 0, e.timeStamp - tap.at) === 'dodge') { if (i >= 0) pending.splice(i, 1); swipe(tap.dx, tap.dy); }
       else if (tap.cancel) return;
-      else if (tap.drag && e.timeStamp - tap.at > SWIPE.ms) queue('attack', bearing(tap)); // dragged slowly: the next one goes that way
+      else if (!tap.again && tap.drag && e.timeStamp - tap.at > SWIPE.ms) queue('attack', bearing(tap)); // dragged slowly: the next one goes that way
       return;
     }
     if (cancelled || tap.cancel || !enabled()) {
@@ -191,6 +192,8 @@ export function createController({ root, input, cam, settings, skills, fight, av
       if (t.key === 'jump' || t.key === 'down') out[air && t.key === 'jump' && src === 'pad-jump' && t.elapsed > .25 ? 'down' : t.key] = true;
       if (t.key === 'mate' && !t.sent && !t.cancel && t.elapsed >= LONG) { t.sent = true; input.tick(14); queue('hold'); }
       if (!t.skill && t.key !== 'attack') continue;
+      // Keeping the weapon pressed goes on striking, for whoever taps slowly. Never quicker than calm tapping, and never a queue.
+      if (t.key === 'attack' && !t.cancel && t.elapsed >= (t.next ??= AGAIN.first) && !pending.some(a => a.key === 'attack')) { t.next = t.elapsed + AGAIN.every; t.again = true; queue('attack', bearing(t)); }
       t.aim = t.skill || t.elapsed * 1000 > SWIPE.ms ? bearing(t) : undefined; // the weapon: first know that it is no swipe
       if (t.x != null && (t.cancel && (t.skill || t.aim != null) || t.aim != null || !t.sent && t.elapsed > .14)) aiming = t;
       if (t.cancel) continue;

@@ -9,8 +9,8 @@ const MOON = 0xcfe6f2, STONE = 0x8fa9bd, BLUE = 0x2f95ff, GLASS = 0xe6f7ff;
 
 export function still(kit) {
   const { V, style, camera } = kit, A = V(), B = V(), C = V(), D = V(), X = V(), Y = V(), Z = V();
-  // One sheet before the lens, open round you: 40 x 5 points, the same kind of paint as the ribbons (no program of its own).
-  const N = 40, R = [0, .75, 1.35, 2.3, 9], geo = new T.BufferGeometry(), pos = new Float32Array((N + 1) * R.length * 3), col = new Float32Array((N + 1) * R.length * 4), idx = [];
+  // One sheet before the lens, open round you: 40 x 6 points (the last ring lies past the edge of the widest screen), the same kind of paint as the ribbons (no program of its own).
+  const N = 40, R = [0, .75, 1.35, 2.3, 9, 90], geo = new T.BufferGeometry(), pos = new Float32Array((N + 1) * R.length * 3), col = new Float32Array((N + 1) * R.length * 4), idx = [];
   for (let j = 0; j < R.length - 1; j++) for (let i = 0; i < N; i++) { const a = j * (N + 1) + i, b = a + N + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
   const P = new T.BufferAttribute(pos, 3).setUsage(T.DynamicDrawUsage), K = new T.BufferAttribute(col, 4).setUsage(T.DynamicDrawUsage); geo.setAttribute('position', P); geo.setAttribute('color', K); geo.setIndex(idx);
   const mat = new T.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, depthTest: false, side: T.DoubleSide, toneMapped: false }); mat.forceSinglePass = true;
@@ -22,7 +22,7 @@ export function still(kit) {
   function veil() {
     sheet.visible = amount > .01; if (!sheet.visible) return;
     A.set(kit.p.x, kit.p.y + .92, kit.p.z).sub(camera.position); const deep = max(.5, -A.dot(Z)), mx = A.dot(X) / deep, my = A.dot(Y) / deep, wide = .5 / deep, high = .98 / deep; let n = 0;
-    for (let j = 0; j < R.length; j++) for (let i = 0; i <= N; i++, n++) { const t = i / N * TAU; lens(mx + sin(t) * wide * R[j], my + cos(t) * high * R[j], .4, B); P.setXYZ(n, B.x, B.y, B.z); const k = [.34, .46, .8, 1, 1][j]; c.copy(grey).lerp(night, j === 4 ? 1 : 0); K.setXYZW(n, c.r, c.g, c.b, amount * k * (j === 4 ? .8 : .43)); }
+    for (let j = 0; j < R.length; j++) for (let i = 0; i <= N; i++, n++) { const t = i / N * TAU; lens(mx + sin(t) * wide * R[j], my + cos(t) * high * R[j], .4, B); P.setXYZ(n, B.x, B.y, B.z); const k = [.34, .46, .8, 1, 1, 1][j]; c.copy(grey).lerp(night, j > 3 ? 1 : 0); K.setXYZW(n, c.r, c.g, c.b, amount * k * (j > 3 ? .8 : .43)); }
     P.needsUpdate = K.needsUpdate = true;
   }
   function dial() {

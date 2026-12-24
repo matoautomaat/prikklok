@@ -8,6 +8,7 @@ import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { ROOM } from '../places/peak.js';
 import { createRock } from './peak_rock.js';
 import { createGiants, freeEye } from './giants.js';
+import { inItsPlace } from '../combat/lair.js';
 
 const { sin, cos, abs, min, max, PI, hypot, atan2, exp, random } = Math, clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x), mix = (a, b, k) => a + (b - a) * k, ease = k => { k = clamp(k); return k * k * (3 - 2 * k); }, calm = (a, b, dt, k) => a + (b - a) * (1 - exp(-k * dt));
 const NARROW = { crack: 0.85, gap: 0.3, hall_a: 0.25, hall_b: 0.3, heart: 0, down_a: 0.7, descent: 0.7, stairs: 0.45, holle: 0, maze: 0.8, den: 0.7, krakel: 0, slide_a: 0.45, bowl: 0.4, slide_b: 0.45, lake: 0 }; // how close the lens is behind you
@@ -68,7 +69,7 @@ export function createPeak(X) {
     async won(id, r) {
       const g = C.guards.find(q => q.id === id), o = GI.at(id); if (gone) return; if (!r) return LAIR.back(id); // not counted yet: it stands there again until the service has said so
       if (r.first) { playing = null; o.state = 'idle'; return after(g, r); }
-      tell('b.' + id); for (let k = 1; k > 0 && !gone; k -= 0.12) { o.B?.fade(max(0, k)); await nap(0.04); } LAIR.back(id); if (!gone) ui.say(t('pk.yours', { n: t.of(g.name) }), { icon: 'heart', ms: 3600 });
+      tell('b.' + id); for (let k = 1; k > 0 && !gone; k -= 0.12) { o.B?.fade(max(0, k)); await nap(0.04); } if (!gone && inItsPlace(g, me)) await X.hop?.({ ...g.stand, quick: true }); /* else it came back on top of you, and you saw only the inside of it */ LAIR.back(id); if (!gone) ui.say(t('pk.yours', { n: t.of(g.name) }), { icon: 'heart', ms: 3600 });
     },
   };
   const later = (s, f) => nap(s).then(() => { if (!gone) f(); });

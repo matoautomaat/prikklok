@@ -218,7 +218,7 @@ export function createImpact({ ink, beast, floor, you, cam, camera, input }) {
     if (kind === 'tick' && s.t < .3) return s;
     s.dx = dir.x; s.dz = dir.z; s.amp = w.amp * (.5 + .5 * s.small); s.air = kind === 'third' ? .1 * s.small : w.amp > 1 ? .17 * s.small : 0; s.t = 0; s.kind = kind; s.swing = swing; s.n = 0; s.el = ''; s.how = kind === 'tick' || kind === 'braced' || kind === 'last' || e.boss ? null : answers[e.species]?.[w.amp > .8 ? 'big' : 'light'] || null;
     // Two or three pictures of light, then its own colours again. Spells give the light their colour.
-    s.bright = reduced ? .3 : kind === 'tick' ? .2 : kind === 'braced' ? .22 : kind === 'light' ? .85 : 1.25; s.shine = 0;
+    s.bright = reduced ? .3 : kind === 'tick' ? .2 : kind === 'braced' ? .22 : kind === 'light' ? .85 : 1.25; if (e.boss) s.bright *= .28; s.shine = 0; // a giant fills the picture: at full strength it turned into one flat grey shape at every blow
     const f = B.body?.mat?.eb?.ebFlash?.value; if (f && !B.dark) { light.set(col ?? 0xffffff).lerp(WHITE, col ? .45 : 1); f.x = light.r; f.y = light.g; f.z = light.b; s.tint = true; }
     return s;
   }
