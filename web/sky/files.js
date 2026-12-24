@@ -249,7 +249,7 @@ export const FILES = {
   'ship_wood.webp': 'f7c4fdad13180',
   'ship_wood_s.webp': 'ef06426188ia',
   'temples.pack': '4fe2ce88524su5',
-  'trainers.pack': '821a07cfdc8i3c',
+  'trainers.pack': 'c1936ccd7f8i9e',
   'trainers.webp': '3181eb683e6xme',
   'trainers_s.webp': '24f0effa892y7e',
   'turtle.pack': '665f3437126pmm',
