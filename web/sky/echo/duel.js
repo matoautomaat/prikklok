@@ -96,12 +96,13 @@ export function createDuel(o) {
 
   // ------------------------------------------------------------ who takes part
   // The rules have worked out a whole turn before anybody has seen it: who comes in looks as you last saw it
+  let stock = []; // [{ f, B }]: bodies that stand ready for the next fight
   const shown = new Map(), asShown = a => { const q = shown.get(a.side + ':' + a.f.i); if (q) { a.left = a.seen = q.left; a.status = q.status; a.u.shield = 0; } return a; };
   function actor(f, c, side) { // f: the fighter of the rules, c: the creature of the save
     const s = BY_ID[f.species], own = side ? null : pack()?.at?.(f.id), B = own || made(f), k = f.elder && !own ? ELDER.size : 1, fam = FAM[f.family];
     return { f, c, s, B, giant: GIANT[f.species] || null, open: false, own: !own, side, i: f.i, r: (B.r || 0.4) * k, h: (B.h || 0.7) * k, big: k, fam, color: FAMILIES[f.family].color, u: { shield: f.shield || 0, max: f.max }, x: 0, y: 0, z: 0, hx: 0, hy: 0, hz: 0, yaw: 0, want: 0, up: 0, kx: 0, kz: 0, kvx: 0, kvz: 0, tip: 0, spin: 0, mv: null, left: f.left ?? f.hp / f.max, seen: f.left ?? 1, out: false, status: f.status?.id || null, tick: 0, born: T, q: 0, qv: 0, qt: 0, qe: 0, sTip: 0, sSpin: 0, sUp: 0 };
   }
-  function made(f) { let B = null; try { B = GIANT[f.species] ? show.body(f) : beasts.make(f.species, f.stage ? 1 : 0, { hue: f.hue || 'plain' }); } catch { /* a small light instead */ } B ||= ghost(f); (B.root.userData ||= {}).first = true; scene.add(B.root); return B; }
+  function made(f) { patience = 15; const i = stock.findIndex(q => q.f.species === f.species && !q.f.stage === !f.stage && (q.f.hue || 'plain') === (f.hue || 'plain')); if (i >= 0) return stock.splice(i, 1)[0].B; /* it stood ready, unseen */ let B = null; try { B = GIANT[f.species] ? show.body(f) : beasts.make(f.species, f.stage ? 1 : 0, { hue: f.hue || 'plain' }); } catch { /* a small light instead */ } B ||= ghost(f); (B.root.userData ||= {}).first = true; scene.add(B.root); return B; }
   function ghost(f) { const g = new THREE.Group(), m = new THREE.Mesh(new THREE.SphereGeometry(0.35, 18, 12).translate(0, 0.35, 0), look.toon({ color: FAMILIES[f.family].color, glow: 0.4 })); g.add(m); return { root: g, r: 0.35, h: 0.7, ghost: true, place(x, y, z, a) { g.position.set(x, y, z); g.rotation.y = a; }, walk() {}, do(n, q) { q?.then && later(0.6, q.then); }, mood() {}, lookAt() {}, glow() {}, fade(k) { g.visible = k > 0.02; }, scale(k) { g.scale.setScalar(k); }, dispose() { m.geometry.dispose(); } }; }
   const call = (a, n, ...q) => { try { return a.B[n]?.(...q); } catch (e) { if (!call.told) { call.told = true; console.warn(e); } } }; // a creature that stumbles never stops the fight
   const act = (a, n, q) => call(a, 'do', n, q || {}), size = (a, k) => call(a, 'scale', k * a.big), by = (s, i) => list.find(a => a.side === s && a.i === i) || null, front = s => (F ? by(s, F.front[s]) : null);
@@ -338,6 +339,8 @@ export function createDuel(o) {
 
   // ------------------------------------------------------------ coming together, and the end
   const greet = a => { act(a, 'call'); call(a, 'mood', 'keen'); const m = mid(a, 1.05); P.dot(D.ring, m[0], m[1], m[2], 0, 0, 0, 0.45, 0.05, a.fam.c2); say('call', { vol: 0.5, pan: pan(a), species: a.f.species, stage: a.f.stage }); };
+  // its paint is still being made: you do not choose against somebody you cannot see yet. Never longer than a second and a half for each that comes in
+  let patience = 0; async function everybodySeen() { const my = run; while (on && my === run && list.some(a => look?.isWaiting?.(a.B.root)) && patience-- > 0) await wait(0.1); }
   async function intro(told1, answer1, kit) { // told1: { name, before, after, lost } of a trainer; answer1: what the server says, when it is still on its way; kit: the models, when they are
     phase = 'intro'; o.audio?.music?.('battle'); view?.glide?.(1.35); L0.there = !p;
     for (const a of list) { ahead(a); const far = Math.hypot(a.hx - a.x, a.hz - a.z); if (a.fresh) { call(a, 'fade', 0); tween(0.35, k => call(a, 'fade', k)); P.spray(D.rise, a.x, a.y + 0.1, a.z, 10, 0, 0, { color: a.fam.c2 }); } if (far > 0.25) { const hops = far < 2.2 && !a.giant; move(a, a.hx, a.hz, clamp(far / 4.4, 0.42, 1.15), { run: !hops, arc: hops ? 0.3 + a.h * 0.2 : 0, then: () => { ahead(a); dust(a, 3); press(a, -0.12, 0.09); } }); if (hops) press(a, 0.1, 0.2); } }
@@ -345,7 +348,7 @@ export function createDuel(o) {
     await wait(0.45); if (!on) return; if (front(1)) greet(front(1)); await wait(0.25); if (front(0) && on) greet(front(0)); if (!on) return;
     if (answer1) { const q = await answer1; if (!on) return; if (q.e) { finish(null); return; } known(q.v); } // no: meet() says why
     for (const a of list) hud?.life(a); if (kit) await Promise.race([kit, new Promise(r => setTimeout(r, 5000))]); if (!on) return; hud?.start(F); const b = front(1);
-    if (b?.giant) { roar(b, FAMILIES[b.f.family].color); await wait(1.4); } await wait(Math.max(0.05, (told1?.before ? 1.9 : 1.05) - T)); if (!on) return; phase = 'show';
+    if (b?.giant) { roar(b, FAMILIES[b.f.family].color); await wait(1.4); } await everybodySeen(); if (!on) return; await wait(Math.max(0.05, (told1?.before ? 1.9 : 1.05) - T)); if (!on) return; phase = 'show';
   }
   function known(v) { // the answer of the server: the same creatures nearly always, now with the numbers that count
     Object.assign(Q, v); bag = Q.bag ? { ...Q.bag } : null; F = createField({ seed: Q.seed, mine: Q.mine, theirs: Q.theirs, kind: Q.kind, skill: Q.skill, catching: Q.catching }); remember();
@@ -382,7 +385,7 @@ export function createDuel(o) {
   const show = createGiantShow({ scene, beasts, S, hud: () => hud, t }), fx = createFx({ P, S, signs }), swift = () => (o.save?.settings?.swift ? SWIFT : 1); let Q = {}; // Q: what this fight was asked with
   // real: the server is still thinking about it and the rest is a good guess: a promise of { seed, mine, theirs, kind, skill, catching, bag, odds, settle, again }
   async function play({ foe = null, at = null, says = null, real = null, ...asked }) {
-    if (on) finish(null); /* the one that was going on hears that it is over */ const my = ++run; on = true; phase = 'load'; T = 0; queue = []; tweens = []; still = 0; slow = speed = tempo = 1; fast = false; list = []; site = null; Q = { seed: 1, kind: 'wild', skill: undefined, catching: null, bag: null, odds: null, settle: null, again: null, ...asked }; bag = Q.bag ? { ...Q.bag } : null; bump = bumpV = 0; const end = new Promise(r => { done = r; }), answer1 = real && real.then(v => ({ v }), e => ({ e }));
+    if (on) finish(null); /* the one that was going on hears that it is over */ const my = ++run; on = true; phase = 'load'; patience = 15; T = 0; queue = []; tweens = []; still = 0; slow = speed = tempo = 1; fast = false; list = []; site = null; Q = { seed: 1, kind: 'wild', skill: undefined, catching: null, bag: null, odds: null, settle: null, again: null, ...asked }; bag = Q.bag ? { ...Q.bag } : null; bump = bumpV = 0; const end = new Promise(r => { done = r; }), answer1 = real && real.then(v => ({ v }), e => ({ e }));
     say('gong', { vol: 0.3 }); if (foe?.B && !foe.B.standIn && [foe.x, foe.y, foe.z].every(Number.isFinite)) { try { foe.B.do?.('hop'); if (me) foe.B.lookAt?.(me.x, me.y + 1.2, me.z); } catch { /* it looks up later then */ } P.dot(D.wave, foe.x, foe.y + 0.06, foe.z, 0, 0, 0, 1.6, 0, '#fff3d2'); P.dot(D.pool, foe.x, foe.y + 0.06, foe.z, 0, 0, 0, 1.4, 0, '#ffe39a'); } // the tap is answered in the same picture
     F = createField({ seed: Q.seed, mine: Q.mine, theirs: Q.theirs, kind: Q.kind, skill: Q.skill, catching: Q.catching }); const f = [0, 1].map(s => F.sides[s][F.front[s]]);
     const kit = Promise.all(f.map(q => Promise.resolve(GIANT[q.species] ? show.load(q) : beasts.ready?.(q.species) ? null : beasts.load?.(q.species)).catch(() => {}))); // an animal comes in by itself when it is there; only a giant is waited for
@@ -398,7 +401,7 @@ export function createDuel(o) {
       hud = globalThis.document && root ? createDuelUi({ root, t, faces, camera: w.camera, say, pick, odds: k => Q.odds?.(k, F), save: o.save || null }) : null; ears(true);
       await intro(says, answer1, kit); if (!on || my !== run) return; tempo = [1, 1.6, 2, 2.4][Math.min(3, (F.opening || []).filter(e => e.k === 'move').length)]; /* the other one is first: that goes by quickly, you came to choose */ if (!await tell(F.opening || [])) return; tempo = 1;
       while (!F.done) {
-        phase = 'ask'; speed = 1; fast = false; shot(null); if (F.need === 'change' && front(0) && !front(0).out) tire(front(0)); hud?.ask(F, bag); const c = await new Promise(r => { answer = r; }); if (!on || my !== run) return; phase = 'show'; speed = swift(); const l = F.act(c); if (!l) { hud?.no(); continue; } hud?.rest(); if (!await tell(l)) return;
+        await everybodySeen(); if (!on || my !== run) return; phase = 'ask'; speed = 1; fast = false; shot(null); if (F.need === 'change' && front(0) && !front(0).out) tire(front(0)); hud?.ask(F, bag); const c = await new Promise(r => { answer = r; }); if (!on || my !== run) return; phase = 'show'; speed = swift(); const l = F.act(c); if (!l) { hud?.no(); continue; } hud?.rest(); if (!await tell(l)) return;
       }
       speed = 1; const { settle, again } = Q, told = settle ? Promise.race([Promise.resolve(settle(F.log, F.result)).catch(() => null), new Promise(r => setTimeout(r, 2500))]) : null; await ending(told, says); if (!on || my !== run) return; const heard = await told, got = again && F.result.how === 'beaten' && Object.values(bag || {}).some(n => n > 0) && await told ? await once(again) : false; if (!on || my !== run) return; finish({ choices: F.log, result: got ? { ...F.result, how: 'caught' } : F.result, F, told: heard });
     })().catch(e => { console.error(e); if (on && my === run) finish(null); });
@@ -412,9 +415,13 @@ export function createDuel(o) {
       const theirs = q ? BY_ID[q.species] && q.level ? [{ ...small(q), ...(q.elder ? { elder: true } : {}) }] : null : n?.giant ? giantTeam(n.giant) : n?.guard ? guardTeam(GUARD[n.guard]) : n?.trainer ? trainerTeam(TRAINER[n.trainer]) : null; return theirs && { seed: 1, mine: l.map(small), theirs, kind: q ? 'wild' : n.giant ? 'giant' : 'trainer' };
     } catch { return null; }
   }
-  let warmed = '', spare = null; function warm(n = null) { // once for each one you come near. A thing that stands unseen in the world gets its program in the background (look.js, meet)
+  // Those who are not in the world yet (of a trainer or a guard, or yours when it is not with you) stand there unseen as soon as you come near.
+  // Else they are only asked for at the tap, and then you had to choose against somebody you could not see yet.
+  function stockUp(l, key) { const old = stock; stock = []; for (const q of old) beasts.free?.(q.B); for (const { f, side } of l) Promise.resolve(beasts.ready?.(f.species) ? null : beasts.load?.(f.species)).then(() => { if (on || warmed !== key || !beasts.ready?.(f.species)) return; const B = made(f); B.root.visible = false; stock.push({ f, B }); }).catch(() => {}); }
+  const guardNear = () => { const q = me && C?.guards?.find(g => GUARD[g.id] && Math.hypot(g.x - me.x, g.z - me.z) < 9 && Math.abs(g.y - me.y) < 3 && !(g.once && o.store?.state?.guards?.[g.id])); return q ? { guard: q.id } : null; };
+  let warmed = '', spare = null; function warm(n = null) { n ||= guardNear(); // once for each one you come near. A thing that stands unseen in the world gets its program in the background (look.js, meet)
     if (!on && !spare) { spare = lampOf('paper'); spare.g.name = 'duel_spare'; spare.g.visible = false; signs.ready([]); }
-    const g = !on && guess(n), key = g && g.theirs[0].id + g.mine[0].id; if (!g || key === warmed) return; warmed = key; try { const f = createField(g), l = [0, 1].map(s => f.sides[s][f.front[s]]); signs.ready(l.flatMap(u => u.moves.map(m => m.id))); for (const u of l) if (!GIANT[u.species] && !beasts.ready?.(u.species)) Promise.resolve(beasts.load?.(u.species)).catch(() => {}); } catch { /* then at the tap */ }
+    const g = !on && guess(n), key = g && g.theirs[0].id + g.mine[0].id; if (!g || key === warmed) return; warmed = key; try { const f = createField(g), l = [0, 1].map(s => f.sides[s][f.front[s]]); signs.ready(l.flatMap(u => u.moves.map(m => m.id))); for (const u of l) if (!GIANT[u.species] && !beasts.ready?.(u.species)) Promise.resolve(beasts.load?.(u.species)).catch(() => {}); stockUp(l.map((q, side) => ({ f: q, side })).filter(q => !GIANT[q.f.species] && (q.side ? !n.wild : !pack()?.at?.(q.f.id))), key); } catch { /* then at the tap */ }
   }
   let held = null; // the latest fight that keeps an animal in its place
   async function meet(n) {
@@ -441,11 +448,11 @@ export function createDuel(o) {
     run++; on = false; phase = ''; queue = []; tweens = []; duel.pace = 1; answer = null; signs.end(true); show.drop(); fx.clear(); P.clear(); hud?.close(); hud = null; lamp?.gone(); lamp = null; ears(false); if (X) { X.anim = null; delete X.look; delete X.face; } const nav = pack()?.nav; if (nav) nav.song = null;
     for (const a of list) { a.tip = a.spin = 0; if (a.bent && a.B.size) a.B.root.scale.setScalar(a.B.size); call(a, 'place', a.x, a.y, a.z, a.yaw, 0); if (!a.caught) { call(a, 'fade', 1); size(a, 1); call(a, 'glow', 0); } call(a, 'lookAt', null); if (a.out && !a.own && !(a.giant && !a.B.standIn)) act(a, 'wake'); /* a giant that bowed stays down */ gone(a); } list = []; site = null;
   }
-  function finish(r) { const f = done; done = null; clean(); o.audio?.music?.(null); f?.(r); }
+  function finish(r) { const f = done; done = null; warmed = ''; clean(); o.audio?.music?.(null); f?.(r); }
 
   const duel = {
     play, meet, warm, update, steer, pick, pace: 1, stop() { if (on) finish(null); }, get on() { return on; }, get phase() { return phase; }, get loading() { return on && !site; }, get fx() { return fx; }, get waits() { return phase === 'ask'; }, get field() { return F; }, get actors() { return list; }, get site() { return site; }, get hud() { return hud; }, get fast() { return fast; },
-    dispose() { duel.stop(); spare?.gone(); signs.dispose(); show.dispose(); P.dispose(); },
+    dispose() { duel.stop(); warmed = 'x'; for (const q of stock) beasts.free?.(q.B); stock = []; spare?.gone(); signs.dispose(); show.dispose(); P.dispose(); },
   };
   return duel;
 }

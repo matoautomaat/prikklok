@@ -31,6 +31,17 @@ test('the server says no: the fight goes away again and the one who asked hears 
 
 test('coming near makes it ready, and does not start anything', async () => { const w = world(), S = server(0, {}), d = make(w, { store: S.store }); d.warm(null); d.warm({ wild }); const n = w.scene.children.length; d.warm({ wild }); d.warm({ wild }); assert.equal(w.scene.children.length, n, 'more each time'); assert.equal(d.on, false); d.dispose(); });
 
+test('near a guard its creature stands ready unseen, and the fight takes that very one', async () => {
+  const { GUARD, guardTeam } = await import('../../web/sky/echo/rules/guards.js'), id = Object.keys(GUARD)[0], team = guardTeam(GUARD[id]), w = world(), S = server(0, {}), me = { x: 0, y: 1, z: 0, vx: 0, vz: 0, yaw: 0 }, d = make(w, { store: S.store, p: me, C: { guards: [{ id, x: 4, y: 1, z: 0 }] } }), bodies = () => beasts.live.map(b => b.root).filter(o => o.parent === w.scene);
+  me.x = -40; d.warm(null); await pause(); assert.equal(bodies().length, 0, 'far away there is nothing to do'); me.x = 0; d.warm(null); await pause(); await pause(); const ready = bodies(); assert.equal(ready.length, 2, 'yours and the one of the guard'); assert.ok(ready.every(o => !o.visible), 'you see it standing there already'); for (let i = 0; i < 20; i++) d.warm(null); await pause(); assert.equal(bodies().length, 2, 'more each time');
+  const p = d.play({ seed: 3, kind: 'trainer', mine: [mine], theirs: team, at: { x: 4, y: 1, z: 0 } }); await pause(); assert.equal(bodies().length, 2, 'made once more'); assert.ok(d.actors.every(a => ready.includes(a.B.root) && a.B.root.visible)); d.stop(); await p; assert.equal(bodies().length, 0, 'left behind'); d.warm(null); await pause(); await pause(); assert.equal(bodies().length, 2); d.dispose(); assert.equal(bodies().length, 0, 'left behind in the world');
+});
+
+test('you never choose against somebody whose paint is still being made, and never wait long for it', async () => {
+  const run = async until => { let s = 0; const w = world(); w.look = { ...look, isWaiting: () => s < until }; const d = make(w); d.play({ seed: 4, mine: [mine], theirs: [foe], at: { x: 4, y: 1, z: -3 } }); await pause(); while (d.phase !== 'ask' && s < 12) { s += 1 / 30; d.update(1 / 30, s); await pause(); } d.stop(); d.dispose(); return s; };
+  const a = await run(0), b = await run(1.6), c = await run(99); assert.ok(b >= a + 0.3 && b < a + 0.9, `${a.toFixed(1)} s, then ${b.toFixed(1)} s`); assert.ok(c < a + 1.9, 'it waits too long: ' + c.toFixed(1)); console.log(`to the first choice ${a.toFixed(1)} s; paint late ${b.toFixed(1)} s; paint never ready ${c.toFixed(1)} s`);
+});
+
 test('double speed is about twice as quick, and it can be changed halfway', async () => {
   const long = async swift => { const w = world(), save = { settings: { swift } }, d = make(w, { save }); d.play({ seed: 4, mine: [mine], theirs: [foe], at: { x: 4, y: 1, z: -3 } }); await pause(); let s = 0, at = 0; for (let i = 0; i < 2000; i++) { s += 1 / 30; d.update(1 / 30, s); if (d.phase === 'ask') { if (at) { d.stop(); d.dispose(); return s - at; } at = s; d.pick({ move: d.field.me.moves[0].id }); } else if (!d.on || d.phase === 'end') break; await pause(); await pause(); } d.stop(); d.dispose(); return s - at; };
   const a = await long(false), b = await long(true); assert.ok(b < a * 0.7 && b > a * 0.3, `${a.toFixed(1)} s and ${b.toFixed(1)} s`);
