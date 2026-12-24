@@ -13,7 +13,7 @@ import { threat } from './framing.js';
 const { sin, cos, tan, abs, min, max, sqrt, exp, hypot, atan2, sign, floor, PI } = Math, clamp = (x, a, b) => x < a ? a : x > b ? b : x;
 export const YOU = { wide: .31, tall: 1.62 }, GROWN = 1.35; // your own body; an animal is drawn so much larger than species.js says (beasts.js)
 export const LENS = {
-  pitch: .66, close: .82, steep: 1.02, // how far it looks down: usually; right beside a small animal; when the ground behind you is in the way
+  pitch: .66, close: .78, steep: 1.02, // how far it looks down: usually; right beside a small animal; when the ground behind you is in the way
   speed: .95, haste: 2.3, start: 5, dash: 11, // rad/s and rad/s2: usually; when who strikes is out of the picture
   better: .25, itch: .1, // so much better a place must be, for so long, before the lens leaves where it is
   yours: 1.2, keep: 5, // seconds: you turned it, it waits; so long after that it only comes for somebody you cannot see
