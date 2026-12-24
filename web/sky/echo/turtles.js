@@ -21,7 +21,7 @@ export async function createTurtles({ look, pieces }) {
     scute: look.toon({ kind: 'stone', map: scute, vertexColors: true, rim: 1.1 }),
     paper: look.toon({ kind: 'stone', vertexColors: true, glow: 0.3 }), mist: look.toon({ kind: 'cloth', vertexColors: true, glow: 0.2, transparent: true, opacity: 0.55 }),
   };
-  if (bump) M.scute.normalMap = bump;
+  if (M.scute.sk) M.scute.sk.u.skQ.value.x = 0.22; if (bump) M.scute.normalMap = bump;
   // haze of their own (near, far, and the heights where the clouds begin and end): far ones are seen from every land, and the one you are on keeps its paws and chin above the clouds
   const hazes = new Map(), haze = (m, v) => { const k = m.uuid + v.id; if (!hazes.has(k)) { const c = m.clone(), f = m.onBeforeCompile; if (m.normalMap) c.normalMap = m.normalMap; c.onBeforeCompile = (s, r) => { f.call(c, s, r); s.uniforms.skFogN = v.value; }; const q = m.customProgramCacheKey; c.customProgramCacheKey = () => q.call(m) + 'far' + v.id; hazes.set(k, c); } return hazes.get(k); }, deep = { id: 'near', value: { value: new THREE.Vector4(60, 900, -27, -78) } }, N = {};
   const B = await createBodies({ look, pieces, haze }); if (B.hair) { M.leaf = look.toon({ kind: 'leaf', map: B.hair.map, vertexColors: true, alphaTest: 0.45, side: THREE.DoubleSide }); } else M.leaf = M.skin; for (const k of ['scute', 'leaf']) N[k] = haze(M[k], deep);

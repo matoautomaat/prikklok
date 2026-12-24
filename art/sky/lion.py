@@ -170,10 +170,10 @@ def shares(D, groups, k=2.4):
 def hair(D, r):
     """strands along a lock, from its root to its tip"""
     a, t, i, L = D['lock_a'], D['lock_t'], D['lock_i'], D['lock_r']; x, y = np.cos(a), np.sin(a); s = grain(x * 2.2 + i * 5.3, y * 2.2 + i * 1.7, t * L * .16 + i); q = grain(x * 6.5 + i * 2.1, y * 6.5 + i * 3.7, t * L * .13); f = grain(x * 15 + i * 4.1, y * 15 + i * 7.9, t * L * .10); tone = DICE[(i * 7).astype(int) & 63, 5, 5]
-    k = np.clip(.5 + .55 * s + .5 * q + .42 * f, 0, 1); c = mix(mix(RUST_, MID, W1(sm(.0, .30, t + .1 * tone))), GOLD_, W1(sm(.22, .72, t + .22 * tone + .12 * q))); c = mix(c, STRAW, W1(sm(.70, 1.05, t + .2 * tone) * .7)); c = mix(c, MOSS_, W1(sm(.1, .6, tone) * sm(.55, .95, t) * .55)); return c * W1(mix(.50, 1.20, k)), .34 * q + .30 * s + .16 * f
+    k = np.clip(.5 + .55 * s + .5 * q + .42 * f, 0, 1); c = mix(mix(RUST_, MID, W1(sm(-.12, .20, t + .1 * tone))), GOLD_, W1(sm(.14, .62, t + .22 * tone + .12 * q))); c = mix(c, STRAW, W1(sm(.70, 1.05, t + .2 * tone) * .7)); c = mix(c, MOSS_, W1(sm(.1, .6, tone) * sm(.55, .95, t) * .55)); return c * W1(mix(.64, 1.14, k)), .34 * q + .30 * s + .16 * f
 def fur(P, mid, light, dark):
     """short hair that runs away from a point"""
-    q = P - mid; r = np.linalg.norm(q, axis=1); u = q / np.maximum(r, .01)[:, None]; a = grain(u[:, 0] * 30, u[:, 1] * 30, u[:, 2] * 30 + r * .34); b = grain(u[:, 0] * 66 + 9, u[:, 1] * 66, u[:, 2] * 66 + r * .5); k = np.clip(.5 + .42 * a + .5 * b, 0, 1); return mix(dark, light, W1(k)), .035 * b + .035 * a
+    q = P - mid; r = np.linalg.norm(q, axis=1); u = q / np.maximum(r, .01)[:, None]; a = grain(u[:, 0] * 38, u[:, 1] * 38, u[:, 2] * 38 + r * .42); b = grain(u[:, 0] * 104 + 9, u[:, 1] * 104, u[:, 2] * 104 + r * .8); k = np.clip(.52 + .26 * a + .62 * b, 0, 1); return mix(dark, light, W1(k)), .035 * b + .035 * a
 def plates(u, v, top):
     """the skin of an old turtle: plates with grooves, each a tone of its own"""
     e, tone, m = cells(u, v); e2, t2, _ = cells(u * 2.7 + 5, v * 2.7, 7); k = sm(.02, .26, e); c = mix(mix(HIDE * .92, HIDE2, W1(sm(-.7, .8, tone + .3 * t2))), SCALE_, W1(sm(.35, .0, m) * .55)); return c * W1(mix(.55, 1.06, k) * mix(.90, 1.03, sm(.0, .2, e2))), .17 * k * mix(.6, 1, top) + .035 * sm(0, .22, e2)
@@ -181,9 +181,9 @@ def paint(name, P, N, D, O):
     n1, n2 = grain(P[:, 0] * .55, P[:, 1] * .55, P[:, 2] * .55, 2), grain(P[:, 0] * .14 + 3, P[:, 1] * .14, P[:, 2] * .14, 2); up = N[:, 1]; h = np.zeros(len(P), F4)
     if name == 'head':
         q = P - C; x, y, z = q[:, 0], q[:, 1], np.abs(q[:, 2]); face, muz, mane, neck, ear, nose, tooth, tong, cut, beard = shares(D, [('face', 'bridge', 'brow', 'jaw'), ('muzzle', 'chin'), ('mane',), ('neck',), ('ear',), ('nose',), ('tooth', 'ltooth'), ('tongue',), ('nocut',), ('beard',)])
-        f, hf = fur(P, at(17.5, 1.0), A(1.10, 1.08, 1.05), A(.74, .68, .62)); c = mix(FAWN, TAN, W1(sm(2.0, 8.5, y + 1.2 * n2) * .62)); c = mix(c, PALE, W1(sm(4.6, 2.2, np.hypot(x - 8.4, (y - .1) * 1.25, dtype=F4) + .35 * np.abs(z - 5.0)) * .85)); c = mix(c, PALE, W1(sm(3.0, 1.0, np.abs(D['brow'])) * sm(2.4, .4, z) * 0 + np.exp(-((z - 3.3) / 1.5) ** 2 - ((y - 5.6) / .9) ** 2) * (x > 6) * .55))
+        f, hf = fur(P, at(17.5, 1.0), A(1.08, 1.07, 1.05), A(.82, .77, .71)); c = mix(FAWN, TAN, W1(sm(2.0, 8.5, y + 1.2 * n2) * .62)); c = mix(c, PALE, W1(sm(4.6, 2.2, np.hypot(x - 8.4, (y - .1) * 1.25, dtype=F4) + .35 * np.abs(z - 5.0)) * .85)); c = mix(c, PALE, W1(sm(3.0, 1.0, np.abs(D['brow'])) * sm(2.4, .4, z) * 0 + np.exp(-((z - 3.3) / 1.5) ** 2 - ((y - 5.6) / .9) ** 2) * (x > 6) * .55))
         c = mix(c, RUST_, W1(np.exp(-((z - .9 - .18 * (y - 4)) / .42) ** 2) * sm(3.8, 5.5, y) * sm(1, 4, x) * .45)); stripe = np.exp(-((y - 6.6 - .30 * z + .35 * n1) / .30) ** 2) + np.exp(-((y - 8.3 - .24 * z + .35 * n1) / .28) ** 2); c = mix(c, RUST_, W1(stripe * sm(6.2, 4.5, z) * sm(0, 3, x) * .42))                      # marks on the forehead
-        c = c * f; m, _ = fur(P, at(18.5, -.8), A(1.05, 1.04, 1.02), A(.84, .80, .74)); m = m * mix(PALE, FAWN, W1(sm(-1.2, 1.2, y + .3 * n1) * .8)); c = c * W1(face) + m * W1(muz); h += hf * (face + muz * .8) * 1.3
+        c = c * f; m, _ = fur(P, at(18.5, -.8), A(1.05, 1.04, 1.02), A(.88, .85, .80)); m = m * mix(PALE, FAWN, W1(sm(-1.2, 1.2, y + .3 * n1) * .8)); c = c * W1(face) + m * W1(muz); h += hf * (face + muz * .8) * 1.3
         for i in range(3):
             for j in range(4): w = np.linalg.norm(q * [1, 1, 0] + z[:, None] * [0, 0, 1] - A(17.2 - j * 1.25 - .3 * i, -2.0 - i * .95, 3.1 + j * .58 + .12 * i), axis=1); w = sm(.36, .16, w); c = mix(c, DARK, W1(w * .8)); h -= w * .07
         hc, hh = hair(D, name); c = c + hc * W1(mane) + mix(hc, PALE * W1(.8 + .25 * n1), .62) * W1(beard); h += hh * (mane + beard * .6)
@@ -195,7 +195,7 @@ def paint(name, P, N, D, O):
         E = (P * [1, 1, 0] + np.abs(P) * [0, 0, 1]) - EYE; r = np.linalg.norm(E / A(1.35, .95, 1.15), axis=1); c = mix(c, DARK, W1(sm(2.35, 1.75, r) * .92)); tear = np.exp(-((z - 4.9 + .42 * (x - 7.6)) / .34) ** 2) * sm(9.0, 9.8, x) * sm(13.6, 11.2, x) * (y < 2.6) * (y > -1.4); c = mix(c, DARK, W1(tear * .62)); w = sm(4.6, 2.6, r) * sm(1.6, 2.2, r); h += w * .10 * np.sin(r * 9 + n1)             # dark round the eye, a line to the nose, wrinkles
         c = mix(c, MOSS_ * W1(.8 + .3 * n1), W1(sm(.55, .95, up + .35 * n2) * sm(.0, .5, n1 + .2) * (neck * .8 + mane * .4)))
     elif name == 'limb':
-        x = P[:, 0]; arm, paw, toe, claw, bean, tuft = shares(D, [('arm',), ('paw',), ('toe',), ('claw',), ('bean',), ('tuft',)]); s, hs = plates(x * .62, np.arctan2(P[:, 2], P[:, 1]) * 4.6, sm(-.4, .5, up)); s = mix(s, PALE * .84, W1(sm(-.1, -.85, up) * .55)); f, hf = fur(P, A(-2, 2, 0), A(1.10, 1.08, 1.04), A(.72, .66, .6)); f = f * mix(FAWN, PALE, W1(sm(33, 41, x + 1.5 * n1) * .55)); k = sm(19, 28, x + 3.2 * n2 + 1.4 * n1)
+        x = P[:, 0]; arm, paw, toe, claw, bean, tuft = shares(D, [('arm',), ('paw',), ('toe',), ('claw',), ('bean',), ('tuft',)]); s, hs = plates(x * .62, np.arctan2(P[:, 2], P[:, 1]) * 4.6, sm(-.4, .5, up)); s = mix(s, PALE * .84, W1(sm(-.1, -.85, up) * .55)); f, hf = fur(P, A(-2, 2, 0), A(1.08, 1.06, 1.04), A(.80, .75, .69)); f = f * mix(FAWN, PALE, W1(sm(33, 41, x + 1.5 * n1) * .55)); k = sm(19, 28, x + 3.2 * n2 + 1.4 * n1)
         c = (s * W1(1 - k) + f * W1(k)) * W1(arm + paw + toe) + HORN_ * W1(mix(.55, 1.05, sm(43, 39.5, x)) * claw) + mix(NOSE_, PINK, .38) * W1(.9 + .2 * n1) * W1(bean); h = hs * (1 - k) * (arm + paw) + hf * 2.2 * k; hc, hh = hair(D, name); c += hc * W1(tuft); h += hh * tuft * .8; c = mix(c, MOSS_ * W1(.8 + .3 * n1), W1(sm(.5, .95, up + .4 * n2) * sm(-.1, .5, n1) * (1 - k) * .7))
     elif name == 'tail':
         arm, tuft = shares(D, [('arm',), ('tuft',)]); s, hs = plates(P[:, 0] * .8, np.arctan2(P[:, 2], P[:, 1]) * 3.2, sm(-.4, .5, up)); hc, hh = hair(D, name); c = s * W1(arm) + hc * W1(tuft); h = hs * arm + hh * tuft * .7; c = mix(c, MOSS_, W1(sm(.5, .95, up + .4 * n2) * sm(-.1, .5, n1) * arm * .7))
@@ -272,10 +272,10 @@ def ribbons(P, t, N, W, many, segs, seed=2):
         if len(pick) < many and all(np.linalg.norm(m[i] - m[j]) > gap for j in pick[-400:]): pick.append(i)
     V, NN, U, K, F = [], [], [], [], []
     for i in pick:
-        b_ = b.bits[int(D['lock_i'][i])]; L = b_.line; way = unit(L[-1] - L[0]); n = unit(N[t[i]].sum(0)); way = unit(way - n * (way @ n) * .8 + n * .18); side = unit(np.cross(way, n)); l = np.linalg.norm(L[-1] - L[0]) * r.uniform(.55, .85); wd = r.uniform(1.5, 2.5); col = r.integers(0, 5); s = W[t[i][0], 1]; ph = r.uniform(); k0 = len(V); p = m[i] - n * .35
+        b_ = b.bits[int(D['lock_i'][i])]; L = b_.line; way = unit(L[-1] - L[0]); n = unit(N[t[i]].sum(0)); way = unit(way - n * (way @ n) * .8 + n * .18); side = unit(np.cross(way, n)); l = np.linalg.norm(L[-1] - L[0]) * r.uniform(.55, .98); wd = r.uniform(.75, 1.35); col = r.choice(5, p=[.17, .29, .20, .29, .05]) + r.choice([0, .24, .47]) + .02; curl = r.normal() * .16;  s = W[t[i][0], 1]; ph = r.uniform(); k0 = len(V); p = m[i] - n * .35
         for j in range(segs + 1):
-            u = j / segs; q = p + way * l * u + n * (1.5 * np.sin(u * 2.2) * .8) + A(0, -1, 0) * l * .20 * u * u + side * np.sin(u * 3 + ph * 6) * .5
-            for e in (-1, 1): V.append(q + side * e * wd * (1 - .25 * u) - n * abs(e) * .3); NN.append(unit(n + side * e * .5 + way * .25 * u)); U.append(((col + (.04 if e < 0 else .96)) / 8, .01 + .98 * u)); K.append((ph, s, u ** 1.3))
+            u = j / segs; q = p + way * l * u + n * (1.5 * np.sin(u * 2.2) * .8) + A(0, -1, 0) * l * (.26 + .14 * ph) * u * u + side * (np.sin(u * 3 + ph * 6) * .45 + curl * l * u * u)
+            for e in (-1, 1): V.append(q + side * e * wd * (.9 + .5 * u - 1.05 * u * u) - n * abs(e) * .3); NN.append(unit(n + side * e * .5 + way * .25 * u)); U.append(((col + (.0 if e < 0 else .47)) / 8, .01 + .98 * u)); K.append((ph, s, u ** 1.3))
             if j: a = k0 + 2 * j; F += [(a - 2, a - 1, a), (a - 1, a + 1, a)]
     return np.array(V), np.array(NN), np.array(U), np.array(K), np.array(F)
 def hair_sheet(size=1024):
@@ -284,7 +284,7 @@ def hair_sheet(size=1024):
     for s in range(5):
         base = [RUST_, MID, mix(MID, GOLD_, .5), GOLD_, mix(MID, MOSS_, .3)][s]; tip = [MID, GOLD_, STRAW, STRAW, MOSS_][s]; ro = np.zeros((size, w, 3), F4); ra = np.zeros((size, w), F4)
         for k in range(150):
-            x0 = r.uniform(.10, .90); x1 = .5 + (x0 - .5) * r.uniform(.3, 1.05) + r.normal() * .05; end = r.uniform(.55, 1.0) if k > 40 else r.uniform(.35, .8); x = mix(x0, x1, v ** 1.4) + .02 * np.sin(v * r.uniform(5, 11) + r.uniform(0, 6)); th = r.uniform(.010, .022) * np.clip((end - v) / .30, 0, 1) ** .7 * np.clip(v / .03 + .4, 0, 1); d = np.abs((X[None] + .5) / w - x[:, None]); a = np.clip((th[:, None] - d) * w + .5, 0, 1) * (v < end)[:, None]; tone = r.uniform(.55, 1.22) * mix(.6, 1.0, k / 150); c = mix(base, tip, W1(sm(.15, .85, v + r.normal() * .12))) * tone; c = c[:, None] * (1 - .25 * np.clip(d / np.maximum(th[:, None], 1e-4), 0, 1)[..., None]); ro = mix(ro, c, a[..., None]); ra = np.maximum(ra, a)
+            x0 = r.uniform(.10, .90); x1 = .5 + (x0 - .5) * r.uniform(.3, 1.05) + r.normal() * .05; end = r.uniform(.42, 1.0) if k > 40 else r.uniform(.30, .7); x = mix(x0, x1, v ** 1.4) + .02 * np.sin(v * r.uniform(5, 11) + r.uniform(0, 6)); th = r.uniform(.010, .022) * np.clip((end - v) / .30, 0, 1) ** .7 * np.clip(v / .03 + .4, 0, 1); d = np.abs((X[None] + .5) / w - x[:, None]); a = np.clip((th[:, None] - d) * w + .5, 0, 1) * (v < end)[:, None]; tone = r.uniform(.55, 1.22) * mix(.6, 1.0, k / 150); c = mix(base, tip, W1(sm(.15, .85, v + r.normal() * .12))) * tone; c = c[:, None] * (1 - .25 * np.clip(d / np.maximum(th[:, None], 1e-4), 0, 1)[..., None]); ro = mix(ro, c, a[..., None]); ra = np.maximum(ra, a)
         col[:, s * w:(s + 1) * w] = ro; al[:, s * w:(s + 1) * w] = ra
     for s in range(5, 8):
         ro = np.zeros((size, w, 3), F4); ra = np.zeros((size, w), F4)
@@ -293,10 +293,10 @@ def hair_sheet(size=1024):
         if s == 5:                                                              # roots with moss
             for k in range(26): x0 = r.uniform(.2, .8); end = r.uniform(.3, 1); x = x0 + .05 * np.sin(v * r.uniform(4, 12) + k) + (r.uniform(-.2, .2)) * v; th = .035 * np.clip((end - v) / end, 0, 1) ** .6; d = np.abs((X[None] + .5) / w - x[:, None]); a = np.clip((th[:, None] - d) * w + .5, 0, 1) * (v < end)[:, None]; ro = mix(ro, (mix(hexc('#6B4A33'), hexc('#8FA24E'), r.uniform() ** 1.5) * (r.uniform(.7, 1.1)))[None, None], a[..., None]); ra = np.maximum(ra, a)
         else:
-            for j in range(30 if s == 6 else 44):
-                y = 8 * (.02 + .95 * j / (30 if s == 6 else 44)); g = mix(hexc('#4F7A38'), hexc('#A8C25A'), r.uniform())
+            for j in range(30 if s == 6 else 72):
+                y = 8 * (.02 + .95 * j / (30 if s == 6 else 72)); g = mix(hexc('#4F7A38'), hexc('#A8C25A'), r.uniform())
                 if s == 6: l = .40 * math.sin(PI * min(1, .25 + .8 * (1 - j / 30))); [dab(.5 + e * l * .5, y + l * .25, l * .55, .075, e * .45, g) for e in (-1, 1)]
-                else: dab(.5 + .16 * math.sin(j * .7) + r.uniform(-.22, .22), y, .10, .15, r.uniform(-.8, .8), g)
+                else: dab(.5 + .16 * math.sin(j * .7) + r.uniform(-.24, .24), y, .15, .20, r.uniform(-.8, .8), g)
             x, y = np.meshgrid((X + .5) / w, v); k = np.clip((.014 - np.abs(x - .5 - (.16 * np.sin(y * 44 * .7 / .95) if s == 7 else 0))) * w, 0, 1); ro = mix(ro, hexc('#5B6B34'), (k * (1 - ra))[..., None]); ra = np.maximum(ra, k)
         col[:, s * w:(s + 1) * w] = ro; al[:, s * w:(s + 1) * w] = ra
     from scipy.ndimage import distance_transform_edt as edt
@@ -320,7 +320,7 @@ def main(dst):
     for k, (P, t) in parts.items(): nor[k] = way_out(k, P) if k in BODIES else trunk()[1] if k == 'trunk' else lid(k == 'lid_u')[1]
     used = [np.abs((u[:, 1, 0] - u[:, 0, 0]) * (u[:, 2, 1] - u[:, 0, 1]) - (u[:, 2, 0] - u[:, 0, 0]) * (u[:, 1, 1] - u[:, 0, 1])).sum() / 2 for u in U.values()]; print('sheet used', round(sum(used), 2), dict(zip(U, np.round(used, 3))))
     if '--nopaint' not in sys.argv:
-        col, nm = sheet_of([(k, *parts[k]) for k in parts], [U[k] for k in parts], [nor[k] for k in parts], SIZE); picture(col, dst + '/lion.webp', SIZE, 84); picture(col, dst + '/lion_s.webp', 1024, 80); picture(nm * .5 + .5, dst + '/lion_n.webp', min(SIZE, 2048), 82)
+        col, nm = sheet_of([(k, *parts[k]) for k in parts], [U[k] for k in parts], [nor[k] for k in parts], SIZE); picture(col, dst + '/lion.webp', SIZE, 84); picture(col, dst + '/lion_s.webp', 1024, 54); picture(nm * .5 + .5, dst + '/lion_n.webp', min(SIZE, 2048), 82)
         h = hair_sheet(); picture(h, dst + '/mane.webp', 1024, 82); picture(h, dst + '/mane_s.webp', 512, 80)
     items = []
     for k, (P, t) in parts.items():
@@ -330,7 +330,7 @@ def main(dst):
             if k == 'head':
                 from collections import Counter; e = np.sort(np.r_[f[:, :2], f[:, 1:], f[:, [2, 0]]], 1); q, cn = np.unique(e, axis=0, return_counts=True); p[np.unique(q[cn == 1]), 2] = np.where(np.abs(p[np.unique(q[cn == 1]), 2]) < 1.5, 0, p[np.unique(q[cn == 1]), 2])
             n = way_out(k, p, .16 if lv == 'h' else .5 if lv == 'm' else 1.2) if k in BODIES else nor[k] if len(p) == len(P) else trunk_way(p); w = hang(k, p) ** (1 / 2.2); i = f.reshape(-1); items.append((f'lb_{k}_{lv}', {'skin': (p[i] / 8, n[i], u.reshape(-1, 2), w[i], np.arange(len(i)).reshape(-1, 3))}))
-            if k == 'head' and lv in 'hm': V, NN, UU, K, F = ribbons(p, f, n, hang(k, p), 170 if lv == 'h' else 74, 5 if lv == 'h' else 3); items.append((f'lb_hair_{lv}', {'skin': (V / 8, NN, UU, K ** (1 / 2.2), F)}))
+            if k == 'head' and lv in 'hm': V, NN, UU, K, F = ribbons(p, f, n, hang(k, p), 420 if lv == 'h' else 150, 5 if lv == 'h' else 3); items.append((f'lb_hair_{lv}', {'skin': (V / 8, NN, UU, K ** (1 / 2.2), F)}))
     b = G.glb(items, {}); g = gzip.compress(b, 9, mtime=0); open(dst + '/lionturtle.pack', 'wb').write(g); print('pack', len(g) // 1000, 'kB', {n: len(v['skin'][4]) for n, v in items}, round(time.time() - T0))
 def trunk_way(p): n = unit(np.stack([p[:, 0] / HX ** 2, 0 * p[:, 0], p[:, 2] / HZ ** 2], 1)); k = sm(-16, -23, p[:, 1])[:, None]; return unit(n * (1 - k) + A(0, -1, 0) * k)
 if __name__ == '__main__': main([a for i, a in enumerate(sys.argv[1:], 1) if not a.startswith('--') and sys.argv[i - 1] not in ('--size', '--keep')][0])
