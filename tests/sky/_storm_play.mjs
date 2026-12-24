@@ -1,7 +1,8 @@
 // Plays a crowded stretch on the stand-in island with the test player, in pieces, and can play every piece again.
 import { makeGround, BEACONS, PATHS, WAYS } from './_storm_ground.mjs';
 import { createBot } from './_storm_bot.mjs';
-import { stormPath, again } from '../../web/sky/storm/rules/path.js';
+import { stormPath } from '../../web/sky/storm/rules/path.js';
+import { checkPiece } from '../../web/sky/storm/rules/check.js';
 import { spawn, living, scatter } from '../../web/sky/storm/rules/crowd.js';
 import { addLine, route } from '../../web/sky/storm/rules/lines.js';
 import { cut } from '../../web/sky/storm/rules/cut.js';
@@ -34,4 +35,4 @@ export function play({ seed = 1, minutes = 2, piece = 3600 * 2.5, look = null, l
   }
   return { pieces, info: { frame: F.frame, result: F.result, ...tell } };
 }
-export function replay(one, C = makeGround()) { const P = again({ C, state: one.state, tape: one.tape, hooks: F => rules(F) }); return { end: mark(P.F), P }; }
+export function replay(one, C = makeGround()) { return checkPiece({ C, state: one.state, tape: one.tape, attach: P => { rules(P.F); return { end: null }; } }); }
