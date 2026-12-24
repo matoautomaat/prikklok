@@ -15,6 +15,7 @@ export function createTickets({ store, land, map, me, old = () => {}, clock = ()
   const good = (h, ids, now, max) => h?.ticket && h.ticket.me === me() && age(h.ticket, now) < max && ids.every(id => h.ticket.ids.includes(id)) ? h.ticket : null;
   function want(home, ids, now) {
     let h = homes.get(home);
+    if (h?.ticket && h.ticket.me !== me()) { h.ticket = null; h.next = 0; } // you grew or changed your things: ask again at once
     if (good(h, ids, now, FRESH) || h?.asking || clock() < (h?.next ?? 0) || clock() < failed) return;
     if (!h) homes.set(home, h = {}); else { homes.delete(home); homes.set(home, h); }
     while (homes.size > KEEP) { const k = [...homes.keys()].find(k => !homes.get(k).asking && k !== home); if (k === undefined) break; homes.delete(k); }
