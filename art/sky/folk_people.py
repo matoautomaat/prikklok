@@ -63,15 +63,15 @@ def dye(a, b, s1, s2, up=1.):
     a, b = lin(a), lin(b); s1, s2 = lin(np.array(hexa(s1)) / (255. if max(hexa(s1)) > 1.01 else 1.)), lin(np.array(hexa(s2)) / (255. if max(hexa(s2)) > 1.01 else 1.)); r = (b + 1e-4) / (a + 1e-4); n = (1 - r) * ((1 - r) - s2 + r * s1); d = ((1 - r) - s2 + r * s1) ** 2; k = np.clip(n.sum(-1) / np.maximum(d.sum(-1), 1e-6), 0, 1)
     k = np.where(k < .06, 0, k); t = a / ((1 - k[..., None]) + k[..., None] * s1) * up; return srgb(np.clip(t, 0, 1)), k
 def cells(who):
-    """the picture of this person as tones: 680 x 256 x 4"""
+    """the picture of this person as tones: 1360 x 512 x 4 (a head alone: only the left part)"""
     import out; from PIL import Image; o = []
     for j in (0, 1):
-        faces(SKIN[j], HAIR); f = np.asarray(FP.paint(head_who.WHO[who], 592, 512).convert('RGB').resize((296, 256), Image.LANCZOS)) / 255.; p = np.ones((256, 680, 3)) * .6; p[:, :296] = f
-        if who not in HEADS: new, make = clothes(GREY[j])[who](); s = new(False); make(s); p[:, 296:] = np.asarray(Image.fromarray((np.clip(s.c, 0, 1) * 255 + .5).astype('u1')).resize((384, 256), Image.LANCZOS)) / 255.
+        faces(SKIN[j], HAIR); f = np.asarray(FP.paint(head_who.WHO[who], 592, 512).convert('RGB')) / 255.; p = np.ones((512, 1360, 3)) * .6; p[:, :592] = f
+        if who not in HEADS: new, make = clothes(GREY[j])[who](); s = new(False); make(s); s.relief(); p[:, 592:] = np.asarray(Image.fromarray((np.clip(s.c, 0, 1) * 255 + .5).astype('u1')).resize((768, 512), Image.LANCZOS)) / 255.
         o.append(p)
-    A_, B_ = o; r = np.ones((256, 680, 4)); r[..., :3] = A_; r[..., 3] = 0
+    A_, B_ = o; r = np.ones((512, 1360, 4)); r[..., :3] = A_; r[..., 3] = 0
     def zone(x, y, w_, h_, mode):
-        x, y, w_, h_ = map(int, (x, y, w_, h_)); z = np.s_[y:y + h_, x:x + w_]
+        x, y, w_, h_ = (int(q * 2) for q in (x, y, w_, h_)); z = np.s_[y:y + h_, x:x + w_]
         if mode == 'skin': t, k = dye(A_[z], B_[z], *SKIN)
         elif mode == 'grey': t, k = dye(A_[z], B_[z], *GREY)
         else: t, k = A_[z], np.ones((h_, w_))
@@ -80,10 +80,11 @@ def cells(who):
         if n in ('eye', 'talk', 'smile', 'joy', 'brow', 'nose', 'base', 'light'): zone(*q, 'skin')
         elif n in ('lock', 'back', 'curl', 'curls'): zone(*q, 'hair')
         elif n in ('beard',): zone(*q, 'hair')
-    x, y = FP.SPOT['skin']; r[y - 4:y + 4, x - 3:x + 4] = 1; x, y = FP.SPOT['hair']; r[y - 4:y + 4, x - 3:x + 4, 3] = 1
+    x, y = FP.SPOT['skin']; r[2 * y - 8:2 * y + 8, 2 * x - 6:2 * x + 8] = 1; x, y = FP.SPOT['hair']; r[2 * y - 8:2 * y + 8, 2 * x - 6:2 * x + 8, 3] = 1
     if who not in HEADS:
         zone(296, 0, 384, 256, 'grey')
         for q in (HA, SH): zone(296 + q[0], *q[1:], 'skin')
+    if who in HEADS: r = r[:, :592]
     Image.fromarray((np.clip(r, 0, 1) * 255 + .5).astype('u1')).save(f'{KEEP}/{who}.png')
 def tone_of(who, U): # U: 0..1 in the cell of 680 x 256
     x, y = U[:, 0] * 680, U[:, 1] * 256; t = np.full(len(U), 6); head = x < 296
@@ -106,6 +107,7 @@ def one(who):
             for i, b in enumerate(FB): rest[i] = r[IX[b]] if b in IX else np.array(FR[i]) * (1, ky, 1) if UP[i] < 0 else rest[UP[i]] + (np.array(FR[i]) - np.array(FR[UP[i]])) * (1, ky, 1)
             q['V'] = q['V'] * s; rest = rest * s
         g = q['C'][:, 1:3].mean(1); a = np.clip((-.55 + np.sqrt(.3025 + 1.8 * np.clip(g, 0, 1))) / .9, 0, 1); t = tone_of(who, q['U']); R['~' if lo else ''] = dict(V=q['V'], F=q['F'], N=q['N'], U=q['U'], W=W / np.maximum(W.sum(1, keepdims=True), 1e-9), C=np.stack([a, t / 10., np.zeros(len(a)), q['C'][:, 3]], 1), cell=who)
+        if who in HEADS: R['~' if lo else '']['U'] = q['U'] * np.array([680 / 296, 1])
     if rest is not None: R['rest'] = rest.tolist()
     np.save(f'{KEEP}/{who if who not in HEADS else "head_" + who}.npy', R, allow_pickle=True); return who, len(R['']['F']), len(R['']['V']), len(R['~']['F']), len(R['~']['V'])
 if __name__ == '__main__':

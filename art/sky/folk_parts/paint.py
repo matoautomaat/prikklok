@@ -5,11 +5,12 @@ import math, os, sys, types, numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageChops
 HERE = os.path.dirname(os.path.abspath(__file__)); SHEET = 2048
 # ------------------------------------------------------------------ where everything is: x, y, w, h; faces are 4 x 2 or 2 x 2 pictures
-CELLS = dict(f_princess=(0, 0, 1280, 640), f_knight=(1280, 0, 768, 384), hair=(1280, 384, 256, 256), braid=(1536, 384, 256, 256), fur=(1792, 384, 256, 256),
+CELLS = dict(p_visitor0=(0, 0, 848, 320), p_visitor1=(848, 0, 848, 320), p_visitor2=(0, 320, 848, 320), p_visitor3=(0, 1088, 848, 320), p_keeper=(848, 1088, 848, 320), # p_: whole people and heads of folk_people.py
+             p_princess=(848, 320, 370, 320), p_knight=(1700, 0, 340, 294), p_lady=(256, 1792, 296, 256), p_butler=(552, 1792, 296, 256), hair=(1280, 384, 256, 256), braid=(1536, 384, 256, 256), fur=(1792, 384, 256, 256),
              robe=(0, 640, 1024, 448), jacket=(1024, 640, 512, 448), sleeve=(1536, 640, 512, 448),
-             f_woman=(0, 1088, 320, 320), f_man=(320, 1088, 320, 320), f_child=(640, 1088, 320, 320), f_old=(960, 1088, 320, 320), f_butler=(1280, 1088, 320, 320), f_lady=(1600, 1088, 320, 320), flat=(1920, 1088, 128, 320),
+             flat=(1920, 1088, 128, 320),
              f_lantern=(0, 1408, 384, 384), f_imp=(384, 1408, 320, 384), scales=(704, 1408, 384, 384), plate=(1088, 1408, 512, 384), steel=(1600, 1408, 448, 384),
-             tee=(0, 1792, 256, 256), shirt=(256, 1792, 256, 256), stripe=(512, 1792, 256, 256), flower=(768, 1792, 256, 256), check=(1024, 1792, 256, 256), coat=(1280, 1792, 256, 256), wood=(1536, 1792, 256, 256), mist=(1792, 1792, 256, 256))
+             tee=(0, 1792, 256, 256), flower=(1024, 1792, 256, 256), coat=(1280, 1792, 256, 256), wood=(1536, 1792, 256, 256), mist=(1792, 1792, 256, 256))
 def UV(name, u, v, m=3): x, y, w, h = CELLS[name]; u, v = np.broadcast_arrays(np.asarray(u, float), np.asarray(v, float)); return np.stack([(x + m + np.clip(u, 0, 1) * (w - 2 * m)) / SHEET, (y + m + np.clip(v, 0, 1) * (h - 2 * m)) / SHEET], -1)
 FLAT = dict(white=0, gold=1, dark=2, brass=3, red=4, glow=5, ink=6, silver=7) # squares in the column 'flat': 2 x 5
 FLATC = ['#FFFFFF', '#F6C95E', '#2A2430', '#B98338', '#C8402E', '#FFF6D8', '#17131F', '#CDD7E2', '#8A5A34', '#FFFFFF']

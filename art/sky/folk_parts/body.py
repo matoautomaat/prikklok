@@ -15,6 +15,15 @@ def head(p, t, pic, lo, tris=360, ears=True, tone=0, neck=True, bone='head', mis
     uv = face_uv(pic, V); back = V[:, 2] < .0; uv[back] = face_uv(pic, np.c_[np.sign(V[back, 0]) * .115, V[back, 1:]]); p.add(V, F, uv, only(bone), tone, 'skin', N, flag=1., mist=mist)
     if neck: r = .041 if t in 'fk' else .055; V, F, u, v = loft(around([(1.150, r * 1.5, r * 1.3, -r * 1.3), (1.195, r * 1.04, r * 1.04, -r * 1.04), (1.28, r, r, -r)], 6 if lo else 10, 2, -.010)); p.add(V, F, WHITE(len(V)), lambda V: (lambda k: dict(chest=1 - k, head=k))(step(1.17, 1.25, V[:, 1])), tone, 'skin', mist=mist)
     return p
+# ------------------------------------------------------------------ heads of the village kit (folk_people.py): a painted face with loose eyes and mouth, hair with strands
+import tempfile
+made = lambda who: np.load(os.path.join(tempfile.gettempdir(), 'folk_kit', who + '.npy'), allow_pickle=True).item()
+def cellv(who, U): return UV('p_' + who, U[:, 0], U[:, 1], 0)
+def kithead(p, who, lo, mist=None, keep=None): # keep(V, tone) -> which points stay (what is under a helmet goes)
+    q = made('head_' + who)['~' if lo else '']; V, F, C = q['V'], q['F'], q['C'].copy(); W = q['W']; assert W.shape[1] == len(p.names)
+    if keep is not None: k = keep(V, np.round(C[:, 1] * 10)); F = F[k[F].any(1)]
+    if mist is not None: C[:, 3] = mist
+    p.kit = getattr(p, 'kit', []) + [(p.n, p.n + len(V))]; p.L.append((V, F + p.n, cellv(who, q['U']), W, q['N'], C)); p.n += len(V); return p
 # ------------------------------------------------------------------ hair: a cap that leaves the face free, and locks that flow over it
 def hair(p, t, L, lo, tris=460, up=.017, open_=((0, 1.315, .135), (.090, .112, .110)), low=1.285, tone=1, n=70, lob=(-.21, 1.0, -.27), hib=(.21, 1.72, .20), extra=None, w=None, mist=None, cap=True):
     def f(P):

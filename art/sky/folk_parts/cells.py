@@ -1,5 +1,5 @@
 """WOLKENTUIN - the cloth, the steel, the paper and the scales of the figures of the lands: one picture each (see paint.py, CELLS)."""
-import math, numpy as np
+import math, os, tempfile, numpy as np
 from paint import *
 INK, RED = '#33222E', '#B8372C'
 def cell(n, **o): _, _, w, h = CELLS[n]; return Cell(w, h, **o)
@@ -102,9 +102,11 @@ def spooks(name): # the faces of the paper lantern and of the small one: brush s
         else: q = .20 if k == 'talk' else .14; P = [(.5 + math.cos(t) * (.17 if k == 'happy' else .13), .74 + (math.sin(t) * q if math.sin(t) > 0 else math.sin(t) * (.02 if k == 'happy' else .06))) for t in np.linspace(0, 2 * math.pi, 40)]; c.poly(P, '#7A2A34' if lamp else '#24506A'); c.oval(.5, .74 + q * .74, 14, 8, '#F07C78' if lamp else '#F59AAE'); c.strokes([P + P[:1]], ink, 4, soft=False); c.poly([(.40, .725), (.46, .728), (.432, .79)], '#FFFFFF'); c.poly([(.54, .728), (.60, .725), (.568, .79)], '#FFFFFF')
         o.paste(c.done(), (i % 2 * a, i // 2 * b))
     return o
+def person(n): # painted by folk_people.py, with its own scales
+    return Image.open(os.path.join(tempfile.gettempdir(), 'folk_kit', n[2:] + '.png')).resize(CELLS[n][2:], Image.LANCZOS)
 def sheet(only=None, old=None):
     o = old or Image.new('RGBA', (SHEET, SHEET), (255, 255, 255, 255))
     for n, (x, y, w, h) in CELLS.items():
         if only and n not in only: continue
-        o.paste(flats() if n == 'flat' else spooks(n) if n in ('f_lantern', 'f_imp') else faces(n) if n[:2] == 'f_' else globals()[n](), (x, y))
+        o.paste(flats() if n == 'flat' else person(n) if n[:2] == 'p_' else spooks(n) if n in ('f_lantern', 'f_imp') else faces(n) if n[:2] == 'f_' else globals()[n](), (x, y))
     return o
