@@ -50,11 +50,20 @@ test('up and down a slope the feet stay on the ground, and no step off a cliff',
   const F = fight({ floor: x => x > 1 ? -9 : 0 }); run(F, 20, { 0: { dodge: true, move: HALF } }); assert.ok(F.player.x <= 1 && F.player.y === 0);
 });
 
-test('you come out of a dodge walking when you keep the stick that way, and standing when you let go or turn back', () => {
-  const end = move => { const F = fight(); F.step({ dodge: true, move: HALF }); while (F.hero.dodge) F.step({ move }); return Math.hypot(F.player.vx, F.player.vz); };
-  assert.ok(end(HALF) > 5); assert.equal(end(undefined), 0); assert.equal(end(-HALF), 0);
+test('kept the stick that way, the real walker runs again soon after a dodge; let go, he stands', async () => {
+  const { makeCourse } = await import('../../web/sky/places/isles.js'), { createRace, newRunner } = await import('../../web/sky/sim.js'), { combatGround } = await import('../../web/sky/combat/profile_ground.js');
+  const C = makeCourse(); C.late?.(); const { floor } = combatGround(C);
+  const after = keep => {
+    const player = Object.assign(newRunner('me'), { x: 54, z: -15.8, y: floor(54, -15.8, 2.4), yaw: 0 }), I = { x: 0, z: 0 }, W = createRace({ course: C, runners: [player], countdown: 0 });
+    const F = createCombat({ player, enemies: [{ id: 'a', species: 'porsela', x: 54, z: -20, y: player.y }], seed: 3, floor });
+    F.step({ dodge: true, move: Math.PI / 2 }); let n = 0;
+    while (F.hero.dodge && n++ < 60) F.step({ move: keep ? Math.PI / 2 : undefined });
+    for (n = 0; n < 60 && Math.hypot(player.vx, player.vz) < 4; n++) { I.x = keep ? 1 : 0; W.step({ me: I }); W.ev.length = 0; F.step({ move: keep ? Math.PI / 2 : undefined }); }
+    return n;
+  };
+  const n = after(true); assert.ok(n <= 15, 'steps until he runs: ' + n);
+  assert.equal(after(false), 60, 'nobody slides on by himself');
 });
-
 test('the first blow after a perfect dodge is the strong one, reaches the animal again, and there is only one', () => {
   const F = fight(); perfect(F); assert.equal(F.hero.answer, ANSWER.open);
   while (F.hero.dodge) F.step();

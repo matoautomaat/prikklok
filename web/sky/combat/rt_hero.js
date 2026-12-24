@@ -164,7 +164,6 @@ export function playHero(F, input) {
   if (!h.protection) h.escaped = null;
   if (!h.comboTime) h.combo = 0;
   h.speed = F.stats.speed * (h.overcharge ? 1.18 : 1) * (h.flight === 'glide' ? 1 + .55 * (1 - h.hover / 4) : 1) * paceOf(h);
-  h.way = Number.isFinite(input.move) ? input.move : null;
   flight(F, input);
   const a = h.action;
   if (input.dodge) {
@@ -193,9 +192,6 @@ export function playHero(F, input) {
     // DODGE: back from the animal you hop, with your face to it; any other way you turn into the step.
     const foe = F.target; if (h.dodge > TIMING.dodge - DT * .5) h.hop = !!foe && Math.cos(turn(yawTo(p, foe) - h.direction)) < -.6;
     p.yaw = h.hop ? h.direction + Math.PI : h.direction; p.vx = p.vz = 0;
-    // DODGE: out of it into your run, when you keep walking that way: no dead stop between the two. Not with an edge or a wall ahead.
-    const on = h.dodge < DT && h.way !== null && dist(p, trace(F, p, h.way, 1.1)) > 1 ? 6 * Math.max(0, Math.cos(turn(h.way - h.direction))) : 0;
-    if (on) { p.vx = Math.sin(h.way) * on; p.vz = Math.cos(h.way) * on; }
   }
   const q = h.pending, off = q?.key === 23 && h.ward; // the line round you goes off at once, whatever you do
   if (q && !(q.behind && h.evade >= F.t - 1e-8) && h.dodge <= TIMING.dodgeExit && h.flight !== 'dive' && (off || canFollow(h.action, q.key, input.held))) {
