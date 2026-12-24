@@ -50,6 +50,11 @@ test('the marks: the restaurant always, the goal while there is one, temples onl
   const q = C.temples.find(o => !save.areas.includes(o.area)); assert.ok(!m.pins.has('t' + q.id)); save.visit(q.area); go(20); assert.ok(m.pins.has('t' + q.id)); m.dispose();
 });
 
+test('the travel ship is always on the map: in every land beside your face where you arrive, and on the rim when it is far', async () => {
+  for (const k of LANDS) { const L = k === 'isles' ? C : (await openPlace(placeOf(k))).makeCourse({ level: 2 }), H = L.harbour.ship, D = L.start; for (const [size, face, mark] of [[92, 13, 9.5], [150, 16, 12.5]]) { const s = spot(H.x, H.z, D, size, perMetre(size)); assert.ok(Math.hypot(s.x - size / 2, s.y - size / 2) > (face + mark) * 0.8, `${k} ${size}: under your face`); } }
+  const { m, go, ready, me } = game(); ready(); me.x = 200; go(20); assert.ok(m.pins.get('boat').on && m.pins.get('boat').far); m.dispose();
+});
+
 test('every land can be painted, a little at a time', async () => {
   for (const k of LANDS) { const L = k === 'isles' ? C : (await openPlace(placeOf(k))).makeCourse({ level: 2 }); L.key = k; const M = createMap(L), j = M.art(L.areas.map(a => a.key), 2.5); let n = 0, r; while (!(r = j.next()).done) n++; assert.ok(n > 5, `${k}: ${n} pieces`); assert.ok(r.value.width > 100 && r.value.width * r.value.height * 4 < 4e6, k); }
   const f = new URL('../../web/sky/assets/people/minimap.webp', import.meta.url); assert.ok(existsSync(f) && statSync(f).size < 20e3, 'the five faces');
