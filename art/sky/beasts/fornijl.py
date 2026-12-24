@@ -52,7 +52,7 @@ def lived(b, wok, arch, cracks):
     b.patch(lambda p, n, q: (p[:, 2] > arch[2])*(1-smooth(np.hypot(p[:, 0]/(arch[3]*.9), (p[:, 1]-arch[1])/arch[3])+.5*(noise(p, 13)-.5), .5, 1.15)), '#94705C', on='flesh', much=.5)
     for c in cracks: b.line(c, .0042, '#A88468', both=False, fade=True)
 def skirt(b, low, col='#B0523A'): b.patch(lambda p, n, q: 1-smooth(p[:, 1]+.006*np.sin(p[:, 0]*40+p[:, 2]*31), low-.004, low+.004), col, on='flesh', much=.92); b.patch(lambda p, n, q: 1-smooth(np.abs(p[:, 1]+.006*np.sin(p[:, 0]*40+p[:, 2]*31)-low-.004), .003, .006), '#7A3028', on='flesh', much=.6)
-def head(b, y, z, k, w=1., lid=22):
+def head(b, y, z, k, w=1., lid=38):
     """Eyes on two bumps, ears, nostrils on top of the broad muzzle. (y, z) = the middle of the muzzle."""
     for s in (1,): b.ball((.118*k*w, y+.235*k, z-.150*k), (.080*k, .080*k, .080*k), 'plaster', .05, both=True)
     look(b, (.122*k*w, y+.246*k, z-.108*k), .066*k, (.36, .28, .90), 'plaster', lid, 55, high=-.07, iris='#A9622A', ring='#54270F', lash='#6E4430')
@@ -87,7 +87,7 @@ def grown(b):
     block(b, (0, .345, -.085), (.245, .235, .345), .105, 'plaster', .04, taper=.02); b.ball((0, .205, -.07), (.235, .125, .32), 'plaster', .05)
     for z, x in ((.140, .158), (-.315, .162)): b.limb([(x, .25, z), (x+.006, .12, z), (x+.006, .06, z)], [.118, .106, .100], 'plaster', .05, both=True); b.ball((x+.006, .044, z+.018), (.112, .050, .114), 'plaster', .02, both=True)
     Y, Z = .385, .455; block(b, (0, Y+.09, Z-.17), (.165, .150, .150), .10, 'plaster', .07); block(b, (0, Y, Z), (.215, .165, .150), .090, 'plaster', .05); b.ball((.160, Y-.070, Z-.02), (.080, .110, .11), 'plaster', .05, both=True)
-    head(b, Y+.010, Z-.015, .97, 1.03, 19); sk = lambda x, y: Z+.146-.10*max(0, abs(x)-.12)-.55*max(0, y-Y-.085)
+    head(b, Y+.010, Z-.015, .97, 1.03, 35); sk = lambda x, y: Z+.146-.10*max(0, abs(x)-.12)-.55*max(0, y-Y-.085)
     gate(b, (0, .262, Z+.10), .112, .078, .16); bow(b, (0, .262), .112, .078, 9, .060, .030, sk); b.patch(lambda p, n, q: (np.abs(p[:, 0]) < .125)*(p[:, 1] > .255)*(p[:, 1] < .46)*(p[:, 2] > .36)*(p[:, 2] < Z+.139)*(np.hypot(p[:, 0], np.maximum(p[:, 1]-.340, 0)) < .118), '#8A2A1C', on='flesh', much=1); b.patch(lambda p, n, q: (np.abs(p[:, 0]) < .115)*(p[:, 1] > .255)*(p[:, 1] < .45)*(p[:, 2] > .38)*(1-smooth(p[:, 2], .45, .54))*(np.hypot(p[:, 0], np.maximum(p[:, 1]-.340, 0)) < .118), '#F0702A', on='flesh', much=.65)
     ar = lambda p: (np.where(p[:, 1] > .340, np.hypot(p[:, 0], p[:, 1]-.340), np.abs(p[:, 0])), np.where(p[:, 1] > .340, np.arctan2(p[:, 0], p[:, 1]-.340)*.20, (np.pi/2*.20+.340-p[:, 1])*np.sign(p[:, 0]))/.066+.5)
     F_ = lambda p, n: (p[:, 2] > Z+.02)*(n[:, 2] > .25)*(p[:, 1] > .27); b.patch(lambda p, n, q: F_(p, n)*(ar(p)[0] > .174)*(1-smooth(ar(p)[0], .205, .211)), '#B0523A', on='flesh', much=.85); b.patch(lambda p, n, q: F_(p, n)*(ar(p)[0] > .174)*(ar(p)[0] < .206)*(1-smooth(np.minimum(ar(p)[1] % 1, 1-ar(p)[1] % 1), .05, .11)), '#E6D2AE', on='flesh', much=.9)
