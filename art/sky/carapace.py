@@ -9,11 +9,8 @@ scute.py writes it all to shellnear.pack and scute*.webp; turtle.py takes far(),
 import math, numpy as np
 from scipy.interpolate import PchipInterpolator as PC
 from turtle import A, PI, TAU, unit, sm, mix, hexc, HX, HZ
-L = None
-def lend():
-    global L
-    if L is None: import lion; L = lion
-    return L
+import softbody as L
+from softbody import grain
 W = lambda a: np.asarray(a)[..., None]
 # ------------------------------------------------------------------ the form
 _T = [0, .52, .80, 1.05, 1.57, 2.09, 2.30, 2.62, PI]
@@ -27,7 +24,6 @@ BIG, RIMS = np.array([0, .63, 1.26, 1.88, 2.51, PI]), np.arange(13) * PI / 12
 _u = np.linspace(0, PI, 4001); _l = np.r_[0, np.cumsum(np.linalg.norm(np.diff(edge(_u, .55 * lip(_u)[1]), axis=0), axis=1))]; LONG = _l[-1]     # how long half the shell is, half way down
 along = lambda th: np.interp(th, _u, _l)                                         # metres from the head
 back = lambda m: np.interp(m, _l, _u)
-def grain(*a): return lend().grain(*a)
 def wob(x, k, f): return grain(np.asarray(x, float) * f + 31 * k, k * 3.7 + 0 * np.asarray(x, float), 0.0, 2)
 def seams(th, s):
     """where a point lies in the pattern: metres to the nearest groove, to the nearest standing groove, below the long groove (0..1), the number of its plate, and its place in the plate (-1..1 both ways)"""
@@ -81,7 +77,7 @@ def near():
 # ------------------------------------------------------------------ the paint: for places on the shell their colour, and how high the skin is there (m)
 HORN, PALE, CREAM, SLATE, GROOVE, UMBER, SOIL, SOIL2, MOSS, MOSS2, LIME, LICH = [hexc(s) for s in ('#8E7B62', '#B49E82', '#CFC2A8', '#6C686B', '#443A38', '#75583F', '#4C3B2C', '#7A6248', '#4F5E2C', '#75823A', '#9CA653', '#C9CDB2')]
 def paint(th, s, under=None):
-    L = lend(); th, s = np.asarray(th, float), np.asarray(s, float); q = np.clip(s, 0, 1); P = base(th, q).astype('f4'); d, up, low, plate, x, y, hs = seams(th, q); m = along(th); dn = q * 21.; g = lambda f, o=0, n=1: grain(P[..., 0] * f + o, P[..., 1] * f + o * .7, P[..., 2] * f, n); n0, n1, n2, n3, n4 = g(.045, 4, 2), g(.16, 9, 3), g(.6, 15, 2), g(1.9, 21, 2), g(4.6, 33, 1)
+    th, s = np.asarray(th, float), np.asarray(s, float); q = np.clip(s, 0, 1); P = base(th, q).astype('f4'); d, up, low, plate, x, y, hs = seams(th, q); m = along(th); dn = q * 21.; g = lambda f, o=0, n=1: grain(P[..., 0] * f + o, P[..., 1] * f + o * .7, P[..., 2] * f, n); n0, n1, n2, n3, n4 = g(.045, 4, 2), g(.16, 9, 3), g(.6, 15, 2), g(1.9, 21, 2), g(4.6, 33, 1)
     R = L.DICE; pt = R[plate & 63, 11, 7]; pu = R[plate & 63, 23, 41]; cx = np.where(low, .25 * pt, .26 * pu); cy = np.where(low, .35 + .2 * pu, -.42 + .15 * pt); ex, ey = (x - cx) / np.where(x > cx, 1 - cx, 1 + cx), (y - cy) / np.where(y > cy, 1 - cy, 1 + cy); rho = (np.abs(ex) ** 4.2 + np.abs(ey) ** 4.2) ** (1 / 4.2) + .035 * n1 + .012 * n2
     many = np.where(low, 7.0, 9.0) + pt; rg = many * np.clip(rho, 0, 1.4) ** 1.25; k = np.floor(rg); f = rg - k; rt = R[k.astype(int) & 63, (plate * 5) & 63, 3]; keep = sm(-.75, .05, n1 + .55 * n2 + .5 * rho); step = sm(0, .16, f) * sm(1.0, .80, f); line = (1 - step) * keep * sm(.12, .3, rho)
     c = mix(HORN, PALE, W(np.clip(.34 + .42 * n1 + .26 * rt + .22 * (rho - .5), 0, 1))); c = mix(c, SLATE, W(sm(-.18, .62, n0 + .55 * (.62 - rho) + .3 * n1) * .72)); c = mix(c, UMBER, W(sm(.05, .8, g(.11, 51, 2) + .25 * (q - .5)) * .42)); c = c * W(1 + .10 * n2 + .055 * n3 + .05 * n4 + .07 * pt)
@@ -104,7 +100,7 @@ def paint(th, s, under=None):
     return np.clip(c, 0, 1), h
 def patches(w, h_):
     """at the foot of the sheet, side by side: two kinds of stone, the bark of a root, and mossy earth"""
-    L = lend(); v, u = np.meshgrid((np.arange(h_) + .5) / h_, (np.arange(w) + .5) / w, indexing='ij'); C, H = [], []
+    v, u = np.meshgrid((np.arange(h_) + .5) / h_, (np.arange(w) + .5) / w, indexing='ij'); C, H = [], []
     for k in range(4):
         X, Y = u * 9 + 40 * k, v * 9; n1, n2, n3 = grain(X * .5, Y * .5, 3. + k, 3), grain(X * 1.6, Y * 1.6, 5. + k, 2), grain(X * 5, Y * 5, 9. + k, 2)
         if k < 2: e, t, _ = L.cells(X * .55 + .6 * n1, Y * .55 + .5 * n1, 3 + k); c = mix(hexc('#77706A') if k else hexc('#8D8070'), hexc('#B5A88F'), W(np.clip(.45 + .5 * n1 + .2 * t, 0, 1))) * W(1 + .12 * n2 + .10 * n3); cr = sm(.05, .012, e) * sm(-.1, .4, n1); c = mix(c, GROOVE, W(cr * .7)); li = sm(.35, .5, grain(X * 1.1, Y * 1.1, 20. + k, 2)); c = mix(c, LICH if k else MOSS2, W(li * .5)); h = .2 * n1 + .08 * n2 + .05 * n3 - .15 * cr

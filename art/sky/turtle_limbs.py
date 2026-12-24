@@ -2,7 +2,6 @@
 a round foot with a pale sole and five blunt nails; the tail with its hard point; and the trunk under the shell (loose skin round the legs, the bridge at the
 side, the pale plates of the belly). Shapes and paint only: lion.py asks for them and puts them on the same skin and sheet as the head.
 
-    import turtle_limbs as B; B.use(sys.modules[__name__])        (lion.py lends its soft bodies and its noise)
     B.limb() B.tail()      soft bodies              B.trunk(), B.trunk_way(P)     a net, and the ways out for fewer points
     B.paint(name, P, N, D, O) -> colour, height     for 'limb', 'tail', 'trunk'; None for all else
 Metres; a limb lies along x: shoulder 0, elbow 14, wrist 27, toes 35, y up. Its front and outer side is up and -z: there are the large scales.
@@ -11,10 +10,9 @@ import math, numpy as np
 import turtle as T
 import carapace as K
 from turtle import A, PI, TAU, unit, sm, mix, hexc, HX, HZ
+import softbody as L
 F4 = np.float32
-L = None
-def use(m):
-    global L; L = m
+def use(m): pass                                                                # the kit is softbody.py now
 W1 = lambda a: np.asarray(a, F4)[:, None]
 SKIN, FOLD, WORN, PALE, DUST, MOSS, NAIL, TIP, SOLE, HORN, HORN2, DEEP = [hexc(s) for s in ('#8A7B6B', '#5B4E43', '#B4A692', '#C9BCA4', '#A08B6C', '#69733F', '#40372F', '#A6967A', '#B9A78B', '#C6B491', '#A08D6C', '#4B4038')]
 
@@ -23,7 +21,7 @@ def pebbles(u, v, n, seed=0, jig=.34):
     u, v = np.asarray(u, float), np.asarray(v, float); iu, iv = np.floor(u).astype(int), np.floor(v).astype(int); d1 = np.full(u.shape, 9.); d2 = d1.copy(); tone = np.zeros(u.shape); al = np.zeros(u.shape); R = L.DICE
     for a in (-1, 0, 1):
         for b in (-1, 0, 1):
-            p, q = iu + a, iv + b; w = (q % n) & 63; x = p + .5 + jig * R[(p + seed) & 63, w, 3]; y = q + .5 + (.5 if False else jig) * R[p & 63, (w + seed) & 63, 9]; d = np.hypot(x - u, y - v); near = d < d1
+            p, q = iu + a, iv + b; w = (q % n) & 63; x = p + .5 + jig * R[(p + seed) & 63, w, 3]; y = q + .5 + jig * R[p & 63, (w + seed) & 63, 9]; d = np.hypot(x - u, y - v); near = d < d1
             d2 = np.where(near, d1, np.minimum(d2, d)); tone = np.where(near, R[p & 63, w, 17 + seed % 9], tone); al = np.where(near, u - x, al); d1 = np.where(near, d, d1)
     return d2 - d1, tone, d1, al
 def creases(s, at, w, deep, warp):
