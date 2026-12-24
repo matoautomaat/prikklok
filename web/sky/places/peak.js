@@ -11,6 +11,7 @@
 //   C.plan          everything the picture (art/sky/peak.py) and echo/peak.js need;  C.roads.up / .down  the two ways, for tests/sky/peak.test.mjs
 import { createKit } from '../kit.js';
 import { turtle, lawn } from './turtle.js';
+import { FACE, A as FA, Y as FY, STEP as FSTEP } from './peak_face.js';
 
 export const WORLD = 1, PACK = 'isles', TAU = Math.PI * 2, PI = Math.PI;
 const { sin, cos, min, max, abs, hypot, atan2 } = Math, clamp = (v, a = 0, b = 1) => max(a, min(b, v)), mix = (a, b, k) => a + (b - a) * k;
@@ -25,13 +26,12 @@ const near = (a, b, w) => { const d = ((a - b) - TAU * Math.round((a - b) / TAU)
 export const R = (a, y) => RAD(y) * (1 + 0.035 * sin(3 * a + 1.3 + y * 0.03) + 0.022 * sin(7 * a + y * 0.07)) * (1 - 0.055 * near(a, 0, 0.5)) - 9 * near(a, PI / 2, 0.21) * tall(y, 15, 15) - 6.5 * near(a, PI / 2, 0.42) * tall(y, 86, 11);
 export const P = (a, y, off = 0) => { const r = R(a, y) + off; return [M[0] + r * sin(a), y, M[1] + r * cos(a)]; };
 
-// The rock at two heights at once, for the steps of the mountain below: exactly min(R(a, y1), R(a, y2)), with all that hangs only on the height done once
-function steep(y1, y2) {
-  const at = y => ({ r: RAD(y), a: y * 0.03, b: y * 0.07, s: tall(y, 15, 15), t: tall(y, 86, 11) }), A = at(y1), B = at(y2);
-  return a => {
-    const k = 1 - 0.055 * near(a, 0, 0.5), n = 9 * near(a, PI / 2, 0.21), m = 6.5 * near(a, PI / 2, 0.42), p = 3 * a + 1.3, q = 7 * a;
-    return min(A.r * (1 + 0.035 * sin(p + A.a) + 0.022 * sin(q + A.b)) * k - n * A.s - m * A.t, B.r * (1 + 0.035 * sin(p + B.a) + 0.022 * sin(q + B.b)) * k - n * B.s - m * B.t);
-  };
+// The rock you see, at any height: how far (x, z) is outside it. Between the measured points of peak_face.js it goes over smoothly
+const seen = (i, j) => (FACE.charCodeAt(j * FA + i) - 48) / 10 - 3;
+export function outside(x, z, y = 0) {
+  const dx = x - M[0], dz = z - M[1], d = hypot(dx, dz), h = clamp(y, 0, 124); if (d > 50) return d - 48; if (d < 9) return d - 11; // far from every edge: no need to know it better
+  const a = atan2(dx, dz), u = ((a / TAU) % 1 + 1) % 1 * FA, v = h / FSTEP, i = Math.floor(u) % FA, k = (i + 1) % FA, j = min(Math.floor(v), FY - 2), t = u - Math.floor(u);
+  return d - R(a, h) - mix(mix(seen(i, j), seen(k, j), t), mix(seen(i, j + 1), seen(k, j + 1), t), v - j);
 }
 
 // ------------------------------------------------------------ outlines, in the plan
@@ -92,7 +92,7 @@ export const TEXTS = {
 
 export function makeCourse({ level = 2 } = {}) {
   const K = createKit({ seed: 23 + (0.5 - level) / 7919, level }), { C, decor, lantern } = K; C.seed = WORLD; C.open = true;
-  C.homes = []; C.finds = []; C.stones = []; C.perches = []; C.spots = []; C.wonders = []; C.trails = []; C.guards = []; C.live = ['./echo/peak.js', 'createPeak']; C.texts = TEXTS;
+  C.homes = []; C.finds = []; C.stones = []; C.perches = []; C.spots = []; C.wonders = []; C.trails = []; C.guards = []; C.slip = true; C.live = ['./echo/peak.js', 'createPeak']; C.texts = TEXTS;
   const g = K.land({ x: 0, y: 0, z: 0, blobs: lawn(1).map(([x, z, r]) => [z, x, r]), hills: [[-24, 56, 12, 1.2], [27, 54, 12, 1.6], [44, 20, 9, 1.4], [40, -44, 12, 2], [-42, -34, 12, 2.4]], h: 8, ragged: 0.25 }); g.area = 'camp';
   turtle(C, { x: 0, y: 0, z: 0, size: 1, yaw: PI / 2 });
   { const own = g.sd, most = RAD(0) * 1.06 - 3.5; g.sd = (x, z) => { const a = own(x, z), dx = x - M[0], dz = z - M[1], d = hypot(dx, dz); return d > 52 || most - d < a ? a : max(a, R(atan2(dx, dz), 0) - 3.5 - d); }; } // under the mountain there is no lawn: there are the caves
@@ -152,8 +152,9 @@ export function makeCourse({ level = 2 } = {}) {
     const s = later({ kind: 'land', look: 'none', x: q.x, z: q.z, hx: q.wall + 1, hz: q.wall + 1, y: 60, h: 14.4, wall: true, sd: (x, z) => { const d = hypot(x - q.x, z - q.z); let m = max(d - q.wall, q.r - d); m = max(m, -gate(x, z, -m)); m = max(m, -foot(x, z, -m)); return max(m, -foot0(x, z, -m)); }, top: () => 60 }); plan.ring = s;
     C.roads.nian = [{ walk: [[px, 46.4, pz], ...e.slice(1), [q.x - ux * 9, 46, q.z - uz * 9]] }]; plan.rests.push({ key: 'nian', x: q.x - ux * 12.5, y: 46, z: q.z - uz * 12.5, yaw: atan2(ux, uz) });
     for (let i = 0; i < 11; i++) { const b = i * 0.62 + 0.4, r = 12.8 + 1.4 * sin(i * 3.1); if (hypot(q.x + r * sin(b) - (q.x - ux * 14), q.z + r * cos(b) - (q.z - uz * 14)) < 6) continue; const x = q.x + r * sin(b), z = q.z + r * cos(b); plan.bones.push({ x, y: 46, z, yaw: b * 2.3, s: 0.9 + 0.35 * abs(sin(i * 5)) }); K.cyl(x, 49, z, 0.5, { look: 'none', h: 3 }); } }
-  // the rock itself, in steps of 8 m, a little inside the picture: it keeps the lens out and stops who falls
-  const prism = []; for (let y = 6; y < 124; y += 8) { const y1 = min(126, y + 8), big = max(RAD(y), RAD(y1)) * 1.07, rock = steep(y1, y), mn = (x, z) => { const d = hypot(x - M[0], z - M[1]); if (d > big + 1) return d - big; const a = atan2(x - M[0], z - M[1]); return d - rock(a) + 1.1; }; prism.push(later({ kind: 'land', look: 'none', x: M[0], z: M[1], hx: big + 1, hz: big + 1, y: y1 - 0.1, h: y1 - y - 0.1, sd: mn, top: () => y1 - 0.1 })); }
+  // the rock itself, as far out as the picture has it at every height (peak_face.js): it keeps the lens out, and who falls slides down along it. No tops to
+  // stand on: only what you see (a path, a stone, a ledge) holds you. face: its outline changes with the height, so sd() also wants to know how high (sim.js)
+  const face = later({ kind: 'land', look: 'none', face: true, x: M[0], z: M[1], hx: 47, hz: 47, y: 125.9, h: 119.9, sd: outside, top: () => 125.9 });
 
   // ---------------------------------------------------------- DOWN
   road = down; const way = (k, o = {}) => ribbon(WAYS[k].p, WAYS[k].w + 0.35, { inside: true, h: 2.4, hidden: true, ...o }), go = (...pts) => road.push({ walk: pts }), floor = (k, r = ROOM[k].r + 0.6) => K.cyl(ROOM[k].x, ROOM[k].y, ROOM[k].z, r, { look: 'none', h: 3 }), H = ROOM;
@@ -214,7 +215,7 @@ export function makeCourse({ level = 2 } = {}) {
   C.areas = [{ key: 'camp', x: 0, y: 0, z: 52, r: 16, mood: 'haunted' }, { key: 'peak', x: M[0], y: 60, z: M[1], r: 45, mood: 'storm' }, { key: 'under', x: 0, y: -20, z: -300, r: 1, mood: 'cave' }];
   C.under = 0; C.areaAt = (x, z) => (C.under ? C.areas[2] : z > 36 ? C.areas[0] : C.areas[1]);
   C.checkpoints.length = 0; C.checkpoints.push(...cps.up); K.seal({ finish: { x: 0, y: 1e9, z: -900 }, sea: () => -45, wide: 200, zones: [] }); C.zones = C.areas; C.zoneAt = () => 0; C.cps = cps; C.road = 'up';
-  C.late = () => { if (C.late.done) return; C.late.done = true; for (const q of wait) { const { s, ...o } = q; void s; q.s = C.more(o); if (o.storey) q.s.storey = o.storey; } C.walls = { rock: prism.map(q => q.s), ring: plan.ring.s, A: C.rock.A.s, A2: C.rock.A2.s, B: C.rock.B.s, C: C.rock.C.s, door: C.door.s, maze: C.solids.filter(s => s.wall && s.kind === 'box' && s.y < -10 && s.name !== 'door'), claws: C.solids.filter(s => s.wall && s.kind === 'cyl') }; };
+  C.late = () => { if (C.late.done) return; C.late.done = true; for (const q of wait) { const { s, ...o } = q; void s; q.s = C.more(o); if (o.storey) q.s.storey = o.storey; } C.walls = { rock: [face.s], ring: plan.ring.s, A: C.rock.A.s, A2: C.rock.A2.s, B: C.rock.B.s, C: C.rock.C.s, door: C.door.s, maze: C.solids.filter(s => s.wall && s.kind === 'box' && s.y < -10 && s.name !== 'door'), claws: C.solids.filter(s => s.wall && s.kind === 'cyl') }; };
 
   // ---------------------------------------------------------- no net: from every edge you fall as far as there is air, land on your feet and walk on. Only the black lake and the clouds under the turtle put you back
   C.wet = () => true; C.level = () => LAKE + 3.8; C.windy = 0; C.hints = [{ show: 'wall', x: 0.6, y: 49.8, z: M[1] + R(0, 52) + 2, r: 3.4, times: 2 }];

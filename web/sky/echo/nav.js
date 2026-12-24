@@ -25,15 +25,15 @@ function build(C) {
   const watch = s => { const w = s.kind === 'cyl' ? s.r : Math.min(s.hx, s.hz); if (s.move || s.spin || s.bounce || s.crack || s.crumble || s.blink || s.vis || s.crush || s.push || s.climb || (s.surf && s.surf !== 'normal') || (s.look === 'none' && s.kind !== 'ramp' && s.kind !== 'land' && w < 2)) bad.add(s); };
   C.solids.forEach(watch);
 
-  function probe(s, x, z) { // how far it is to this solid (pen < 0: inside) and how high it is there
+  function probe(s, x, z, y) { // how far it is to this solid (pen < 0: inside) and how high it is there
     const dx = x - s.cx, dz = z - s.cz;
-    if (s.kind === 'land') { if (dx > s.hx + 1 || dx < -s.hx - 1 || dz > s.hz + 1 || dz < -s.hz - 1) { q.d = q.pen = 9; q.top = s.y; return; } q.pen = s.sd(x, z); q.d = q.pen > 0 ? q.pen : 0; q.top = s.top(x, z); return; }
+    if (s.kind === 'land') { if (dx > s.hx + 1 || dx < -s.hx - 1 || dz > s.hz + 1 || dz < -s.hz - 1) { q.d = q.pen = 9; q.top = s.y; return; } q.pen = s.sd(x, z, y); q.d = q.pen > 0 ? q.pen : 0; q.top = s.top(x, z); return; }
     if (s.kind === 'cyl') { q.pen = Math.sqrt(dx * dx + dz * dz) - s.r; q.d = q.pen > 0 ? q.pen : 0; q.top = s.cy; return; }
     const ex = Math.abs(dx) - s.hx, ez = Math.abs(dz) - s.hz;
     if (ex < 0 && ez < 0) { q.d = 0; q.pen = ex > ez ? ex : ez; } else { const a = ex > 0 ? ex : 0, b = ez > 0 ? ez : 0; q.d = q.pen = Math.sqrt(a * a + b * b); }
     q.top = s.kind === 'ramp' ? s.y0 + (s.y1 - s.y0) * clamp((dx * s.ux + dz * s.uz) / (2 * s.lhz) + 0.5) : s.cy;
   }
-  function floor(x, z, y) { let top = -Infinity; const l = C.near(x, z); for (let i = 0; i < l.length; i++) { const s = l[i]; if (s.gone) continue; probe(s, x, z); if (q.pen <= 0 && q.top <= y + STEP && q.top > top) top = q.top; } return top; }
+  function floor(x, z, y) { let top = -Infinity; const l = C.near(x, z); for (let i = 0; i < l.length; i++) { const s = l[i]; if (s.gone) continue; probe(s, x, z, y); if (q.pen <= 0 && q.top <= y + STEP && q.top > top) top = q.top; } return top; }
   // how deep the water is there (0: dry)
   function deep(x, z, y) {
     const l = C.water; if (l) for (let i = 0; i < l.length; i++) { const w = l[i]; if (w.y < y - 0.05 || w.y > y + 2) continue; for (let j = 0; j < w.blobs.length; j++) { const b = w.blobs[j], dx = x - w.x - b[0], dz = z - w.z - b[1]; if (dx * dx + dz * dz < b[2] * b[2]) return w.y - y; } }
@@ -42,10 +42,10 @@ function build(C) {
   // F becomes the height of the ground. b: { wing, wet, h } what this body can do
   function free(x, y, z, r, b = null) {
     const l = C.near(x, z), wing = !!b && b.wing, h = b ? b.h * 1.2 : 0.8; let top = -Infinity, on = null, pen = 0;
-    for (let i = 0; i < l.length; i++) { const s = l[i]; if (s.gone) continue; probe(s, x, z); if (q.pen <= 0 && q.top <= y + STEP && q.top > top) { top = q.top; on = s; pen = q.pen; } }
+    for (let i = 0; i < l.length; i++) { const s = l[i]; if (s.gone) continue; probe(s, x, z, y); if (q.pen <= 0 && q.top <= y + STEP && q.top > top) { top = q.top; on = s; pen = q.pen; } }
     F = top; if (!on && !wing) return false; if (on && bad.has(on) && !(wing && y > top + 0.3)) return false;
     const foot = wing ? Math.max(y, on ? top : y) : top;
-    for (let i = 0; i < l.length; i++) { const s = l[i]; if (s === on || s.gone) continue; probe(s, x, z); if (q.d < r && q.top > foot + (bad.has(s) ? 0.1 : STEP) && q.top - s.h < foot + h) return false; }
+    for (let i = 0; i < l.length; i++) { const s = l[i]; if (s === on || s.gone) continue; probe(s, x, z, y); if (q.d < r && q.top > foot + (bad.has(s) ? 0.1 : STEP) && q.top - s.h < foot + h) return false; }
     if (!wing && !(b && b.wet) && deep(x, z, top) > 0.14) return false;
     if (wing) return true;
     if (pen > -(r + 0.18)) for (let k = 0; k < 8; k++) if (!(floor(x + RIM[k * 2] * (r + 0.12), z + RIM[k * 2 + 1] * (r + 0.12), top) > top - DOWN)) return false; // the ground goes on all round it
@@ -85,7 +85,7 @@ function build(C) {
   function turn(b, x, z) { b.face = true; b.fx = x; b.fz = z; }
   function leap(b, x, y, z, h = 0, T = 0) { const J = b.J, d = Math.hypot(x - b.x, z - b.z); J.on = true; J.t = 0; J.x0 = b.x; J.y0 = b.y; J.z0 = b.z; J.x1 = x; J.y1 = y; J.z1 = z; J.h = h || 0.35 + d * 0.16; J.T = T || 0.34 + d * 0.085 + Math.max(0, y - b.y) * 0.05; b.going = false; b.face = false; }
   // is the way through the air open?
-  function open(b, x, y, z, h) { for (let i = 1; i < 8; i++) { const u = i / 8, a = b.x + (x - b.x) * u, c = b.z + (z - b.z) * u, e = b.y + (y - b.y) * u + 4 * h * u * (1 - u) + 0.15, l = C.near(a, c); for (let j = 0; j < l.length; j++) { const s = l[j]; if (s.gone) continue; probe(s, a, c); if (q.d < b.r * 0.8 && q.top > e && q.top - s.h < e + b.h) return false; } } return true; }
+  function open(b, x, y, z, h) { for (let i = 1; i < 8; i++) { const u = i / 8, a = b.x + (x - b.x) * u, c = b.z + (z - b.z) * u, e = b.y + (y - b.y) * u + 4 * h * u * (1 - u) + 0.15, l = C.near(a, c); for (let j = 0; j < l.length; j++) { const s = l[j]; if (s.gone) continue; probe(s, a, c, e); if (q.d < b.r * 0.8 && q.top > e && q.top - s.h < e + b.h) return false; } } return true; }
 
   const fly = b => b.wing && b.up > 0.05;
   function fits(b, x, z) { // the next place of its feet

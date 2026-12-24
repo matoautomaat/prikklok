@@ -6,11 +6,12 @@
 // Coming round a corner a straight look back would jump from far to near. So it asks in a fan of directions: what is still a bit aside
 // already brings it closer, the sooner the nearer it is (SLOPE metres for every radian), and the way it goes has no steps in it.
 export const MARGIN = 0.25;
-const SLOPE = 2.6, STEP = 0.05, FAN = 26, NEAREST = 1.3, hypot = Math.hypot;
+const SLOPE = 2.6, STEP = 0.05, FAN = 26, NEAREST = 1.3, ROUGH = 0.35, hypot = Math.hypot;
 
 // How far from (x, z) in the direction (dx, dz) until you are m from this solid: 0..far. What you already stand too close to only stops the way in.
-export function hit(s, x, z, dx, dz, far, m = MARGIN) {
+export function hit(s, x, z, dx, dz, far, m = MARGIN, y = 0, y2 = y) {
   if (s.kind === 'cyl') { const ox = x - s.cx, oz = z - s.cz, d = hypot(ox, oz), r = Math.min(s.r + m, d - 0.01); if (r <= 0) return far; const b = ox * dx + oz * dz, c = d * d - r * r, q = b * b - c; if (b >= 0 || q < 0) return far; return Math.min(far, Math.max(0, -b - Math.sqrt(q))); }
+  if (s.face) { m += ROUGH; const at = (a, b) => Math.min(s.sd(a, b, y), s.sd(a, b, y2)), a = at(x, z), k = Math.min(m, a - 0.01); if (a <= 0) return far; for (let t = 0, i = 0; i < 48; i++) { const d = at(x + dx * t, z + dz * t) - k; if (d < 0.02) return t; t += d * 0.7; if (t >= far) return far; } return far; } // the mountain itself: another outline at every height (y: your head, y2: the lens), and the picture is a bit rougher than that
   if (s.kind === 'land') { const a = s.sd(x, z), k = Math.min(m, a - 0.01); if (a <= 0) return far; for (let t = 0, i = 0; i < 40; i++) { const d = s.sd(x + dx * t, z + dz * t) - k; if (d < 0.012) return t; t += d; if (t >= far) return far; } return far; } // rock with an outline of its own (places/peak.js): step by step, never further than it is free
   const ox = x - s.cx, oz = z - s.cz, gap = hypot(Math.max(0, Math.abs(ox) - s.hx), Math.max(0, Math.abs(oz) - s.hz)); if (gap <= 0) return far; const e = Math.min(m, Math.max(Math.abs(ox) - s.hx, Math.abs(oz) - s.hz) - 0.01), hx = s.hx + Math.max(0, e), hz = s.hz + Math.max(0, e);
   let a = 0, b = far; // between the two pairs of sides
@@ -28,7 +29,7 @@ export function lensAt(walls, x, y, z, yaw, rise, back, out = {}) {
     else if (s.cy > y + 0.12 && s.cy - s.h < top) close.push(s); // what is lower than your head it looks over
   }
   // the fan: straight behind you counts as it is, further aside less and less
-  const free = a => { const dx = -Math.sin(yaw + a), dz = -Math.cos(yaw + a); let d = back; for (const s of close) d = Math.min(d, hit(s, x, z, dx, dz, d)); return d; };
+  const free = a => { const dx = -Math.sin(yaw + a), dz = -Math.cos(yaw + a); let d = back; for (const s of close) d = Math.min(d, hit(s, x, z, dx, dz, d, MARGIN, y, y + rise)); return d; };
   const hard = free(0); let d = hard, left = back, right = back; for (let i = 1; i <= FAN; i++) { const a = i * STEP, q = SLOPE * a; if (q >= d && i > 8) break; const l = free(-a), r = free(a); if (i <= 8) { left = Math.min(left, l); right = Math.min(right, r); } d = Math.min(d, l + q, r + q); }
   // right behind you there is no room: then it goes up, and looks down over your shoulder
   let cap = 99; const up = Math.max(rise, Math.sqrt(Math.max(0, NEAREST * NEAREST - d * d))); const bx = x - Math.sin(yaw) * d, bz = z - Math.cos(yaw) * d;
@@ -37,4 +38,4 @@ export function lensAt(walls, x, y, z, yaw, rise, back, out = {}) {
 }
 
 // Is this point far enough from everything (for the tests)?
-export function clearOf(walls, x, y, z, m = MARGIN) { let d = 9; for (const s of walls) { if (s.gone && !s.lens) continue; const h = s.kind === 'land' ? Math.max(0, s.sd(x, z)) : s.kind === 'cyl' ? Math.max(0, hypot(x - s.cx, z - s.cz) - s.r) : hypot(Math.max(0, Math.abs(x - s.cx) - s.hx), Math.max(0, Math.abs(z - s.cz) - s.hz)), v = Math.max(0, y - s.cy, s.cy - s.h - y); d = Math.min(d, hypot(h, v)); } return d - m; }
+export function clearOf(walls, x, y, z, m = MARGIN) { let d = 9; for (const s of walls) { if (s.gone && !s.lens) continue; const h = s.kind === 'land' ? Math.max(0, s.sd(x, z, y)) : s.kind === 'cyl' ? Math.max(0, hypot(x - s.cx, z - s.cz) - s.r) : hypot(Math.max(0, Math.abs(x - s.cx) - s.hx), Math.max(0, Math.abs(z - s.cz) - s.hz)), v = Math.max(0, y - s.cy, s.cy - s.h - y); d = Math.min(d, hypot(h, v)); } return d - m; }

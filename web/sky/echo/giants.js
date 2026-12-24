@@ -4,6 +4,7 @@
 //   G.show(id, on)                 its figure stands at its lair, or goes away (a giant you never met waits in its own way: under water, bent over like a statue ..)
 //   await G.first(id)              the whole scene, 10 to 14 s; true when it was played. G.hush (0..1): how silent the land has to be meanwhile
 //   await G.again(id)              you come back: a look, a growl and it is ready for you, 2.4 s      G.skip()  a tap: whatever is being played ends at once
+//   G.call(id)                     you challenge it: it looks up and growls at once, without a camera of its own
 //   await G.bow(id)                it lies down for you, and stays so. Lies it already (after a fight), then only the dust settles
 //   G.at(id) -> { B, x, y, z, yaw, state }     G.update(dt, t)     G.dispose()
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
@@ -93,15 +94,18 @@ export function createGiants(X) {
   async function again(id) { // it knows you: it lifts its head, and growls
     const o = show(id); if (!o?.B?.body || o.busy || bowed(id)) return false; const q = site(id); q.h = o.B.h; o.busy = (async () => { o.B.lookAt(me.x, me.y + 1.3, me.z); film(q, 2.6, 0.55, 3.2); await nap(0.5); if (!act(o.B, 'roar')) act(o.B, 'call'); o.B.glow(0.5); await nap(0.6); play('growl', 0.8, q.out(1, q.h * 0.7)); shake(0.6); await nap(1.5); o.B.glow(0); return true; })(); try { return await o.busy; } finally { o.busy = null; fast = false; }
   }
+  function call(id) { // you challenge it: it hears you at once, also while the fight itself is still on its way
+    const o = O[id], B = o?.B; if (!B?.body || o.busy) return false; B.lookAt(me.x, me.y + 1.3, me.z); if (!act(B, 'call')) act(B, 'roar'); B.glow(0.5); const q = site(id); play('growl', 0.8, q.out(1, B.h * 0.7)); shake(0.35); return true;
+  }
   async function bow(id) { // it comes down slowly; its light grows soft, and dust settles
     const o = show(id); if (!o?.B) return; await o.busy; const q = site(id), B = o.B, lies = B.what === 'bow'; q.h = B.h; film(q, 3.6, 0.3, 2.4); home(o); B.fade(1).lookAt(null); o.state = 'bow'; o.busy = Promise.resolve(); play('breath', 0.8, q.out(1, 2)); if (!lies && !act(B, 'bow')) act(B, 'sleep'); over(3, k => B.glow(-0.12 * soft(k))); await nap(lies ? 0.6 : 1.9); dust(q, 9, 2.4, undefined, 0.22); shake(0.25); await nap(1.2); o.busy = null; fast = false;
   }
 
   function update(dt, t) {
     if (gone || !(dt > 0)) return; T = t ?? T + dt; for (let i = naps.length - 1; i >= 0; i--) if ((naps[i][0] -= dt) <= 0) naps.splice(i, 1)[0][1](); for (const r of [...runs]) { r.t += dt; r.f(min(1, r.t / r.sec)); if (r.t >= r.sec) { runs.delete(r); r.r(); } }
-    for (const id in O) { const o = O[id]; if (!o.B || o.state !== 'idle') continue; const d = hypot(me.x - o.x, me.y - o.y, me.z - o.z); if (d < 30) o.B.lookAt(me.x, me.y + 1.2, me.z); else o.B.lookAt(null); if (d < 24 && (o.breath -= dt) < 0) { o.breath = 7 + random() * 5; play('breath', 0.5, [o.x, o.y + 2, o.z]); } }
+    for (const id in O) { const o = O[id]; if (o.B?.body && o.posed !== o.B) { o.posed = o.B; if (!o.busy && o.state !== 'away') settle(o); } /* its pack comes later than its place: only now it can lie down, or sit there like a statue */ if (!o.B || o.state !== 'idle') continue; const d = hypot(me.x - o.x, me.y - o.y, me.z - o.z); if (d < 30) o.B.lookAt(me.x, me.y + 1.2, me.z); else o.B.lookAt(null); if (d < 24 && (o.breath -= dt) < 0) { o.breath = 7 + random() * 5; play('breath', 0.5, [o.x, o.y + 2, o.z]); } }
     M.update(dt);
   }
-  return { ready: Promise.resolve(), show, first, again, skip, bow, settle: (id, lies) => { const o = O[id]; if (o?.B && !o.busy && !lies) settle(o); }, update, at: id => O[id] || null, get hush() { for (const id in O) if (O[id].busy) return 1; return 0; }, get busy() { return this.hush > 0; },
+  return { ready: Promise.resolve(), show, first, again, skip, bow, call, settle: (id, lies) => { const o = O[id]; if (o?.B && !o.busy && !lies) settle(o); }, update, at: id => O[id] || null, get hush() { for (const id in O) if (O[id].busy) return 1; return 0; }, get busy() { return this.hush > 0; },
     dispose() { gone = true; for (const [, r] of naps.splice(0)) r(); for (const r of runs) r.r(); runs.clear(); for (const id in O) if (O[id].B) crowd()?.free?.(O[id].B); M.dispose(); } };
 }

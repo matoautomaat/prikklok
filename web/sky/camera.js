@@ -34,7 +34,7 @@ const PAD = 0.32; // so far the lens stays away from a wall
 const big = s => s.kind === 'land' || s.lens || (s.kind === 'cyl' ? s.r > 1.1 : Math.max(s.hx, s.hz) > 1.3) && (s.h > 0.7 || !!s.through || !!s.turns); // posts and thin things fade instead (world.js)
 export function inside(s, x, y, z) { // is this point in something, or right at it?
   let top, d;
-  if (s.kind === 'land') { if (x < s.x0 || x > s.x1 || z < s.z0 || z > s.z1) return false; top = s.top(x, z); if (y >= top + PAD || y <= top - s.h - PAD) return false; d = s.sd(x, z); } // the height first: the edge of a big land is the slow question
+  if (s.kind === 'land') { if (x < s.x0 || x > s.x1 || z < s.z0 || z > s.z1) return false; top = s.top(x, z); if (y >= top + PAD || y <= top - s.h - PAD) return false; d = s.sd(x, z, y); } // the height first: the edge of a big land is the slow question
   else if (s.kind === 'cyl') { d = Math.hypot(x - s.cx, z - s.cz) - s.r; top = s.cy; }
   else {
     let dx = x - s.cx, dz = z - s.cz;
@@ -59,7 +59,7 @@ export function clear(C, ax, ay, az, bx, by, bz) {
   return 1;
 }
 // the ground right under a point, only where you could stand: how high the lens must stay
-function groundUnder(C, x, z, y) { let t = -1e9; for (const s of C.near(x, z)) if (!s.gone && s.kind === 'land' && s.sd(x, z) < 0.4) { const h = s.top(x, z); if (h > t && y > h - s.h * 0.5) t = h; } return t; }
+function groundUnder(C, x, z, y) { let t = -1e9; for (const s of C.near(x, z)) if (!s.gone && s.kind === 'land' && !s.face && s.sd(x, z) < 0.4) { const h = s.top(x, z); if (h > t && y > h - s.h * 0.5) t = h; } return t; }
 
 // ------------------------------------------------------------ where the way goes
 // From the main line of the garden (its nodes): the turn and the slope towards a point some metres further on.
@@ -177,7 +177,7 @@ export function createCamera(camera) {
       const k = smooth(clamp(1 - edge / 13, 0, 1));
       pitch += k * (0.62 - (pitch - F.pitch) * 0.4);
     }
-    if (walls) { let dx = X - p.x, dz = Z - p.z, l = Math.hypot(dx, dz), m = mix(l, Math.min(l, 0.14), indoors); if (l > 0.01) { dx /= l; dz /= l; for (const s of walls) if (s.cy > p.y + 0.8 && s.cy - s.h < p.y + 1) m = Math.min(m, hit(s, p.x, p.z, dx, dz, m)); X = p.x + dx * m; Z = p.z + dz * m; } } // what it looks at never runs ahead of you into a wall
+    if (walls) { let dx = X - p.x, dz = Z - p.z, l = Math.hypot(dx, dz), m = mix(l, Math.min(l, 0.14), indoors); if (l > 0.01) { dx /= l; dz /= l; for (const s of walls) if (s.cy > p.y + 0.8 && s.cy - s.h < p.y + 1) m = Math.min(m, hit(s, p.x, p.z, dx, dz, m, undefined, p.y + 0.9)); X = p.x + dx * m; Z = p.z + dz * m; } } // what it looks at never runs ahead of you into a wall
     // ---- never in the ground, never through a wall
     if (C) {
       const fx = Math.sin(yw), fz = Math.cos(yw), e = Math.max(0.03, pitch), hy = y + F.up, cx = X - fx * Math.cos(e) * want, cz = Z - fz * Math.cos(e) * want, cy = hy + Math.sin(e) * want;
@@ -198,7 +198,7 @@ export function createCamera(camera) {
     // ---- between the walls (lens.js): how far back, and how high
     if (walls) {
       const e = Math.max(0.03, pitch), hy = y + F.up, r0 = Math.sin(e) * want, rise = mix(r0, clamp(r0, LOW, HIGH), indoors), back = Math.cos(e) * want; lensAt(walls, X, hy, Z, yw, rise, back, O);
-      if (speed > 0.5 && !snap) { const t = Math.min(0.22, 0.9 / speed), dx = p.vx / speed, dz = p.vz / speed; let m = speed * t; for (const s of walls) if (s.cy > p.y + 0.8 && s.cy - s.h < p.y + 1) m = Math.min(m, hit(s, X, Z, dx, dz, m)); lensAt(walls, X + dx * m, hy, Z + dz * m, yw + turn(cam.yaw - S.yaw.x), rise, back, O2); O.back = Math.min(O.back, O2.back); O.rise = Math.min(O.cap, Math.max(O.rise, O2.rise)); } // where you will be in a moment: a spring comes late, and at a door there is no time for that
+      if (speed > 0.5 && !snap) { const t = Math.min(0.22, 0.9 / speed), dx = p.vx / speed, dz = p.vz / speed; let m = speed * t; for (const s of walls) if (s.cy > p.y + 0.8 && s.cy - s.h < p.y + 1) m = Math.min(m, hit(s, X, Z, dx, dz, m, undefined, p.y + 0.9)); lensAt(walls, X + dx * m, hy, Z + dz * m, yw + turn(cam.yaw - S.yaw.x), rise, back, O2); O.back = Math.min(O.back, O2.back); O.rise = Math.min(O.cap, Math.max(O.rise, O2.rise)); } // where you will be in a moment: a spring comes late, and at a door there is no time for that
       const dr = O.rise - rise; if (snap || !S.on) { put(S.db, snap ? O.back : back); put(S.dr, snap ? dr : 0); S.on = true; } if (!snap) { follow1(S.db, O.back, O.back < S.db.x ? 14 + 4 * clamp((indoors - 0.96) * 25, 0, 1) : 4, dt); follow1(S.dr, dr, 9, dt); }
       const b = Math.max(0.02, Math.min(S.db.x, O.hard)), up = Math.min(rise + S.dr.x, O.cap); want = Math.hypot(b, up); pitch = Math.atan2(up, b); gaze = Math.atan2(up + 0.16, b + 1) + clamp(pi - Math.asin(clamp(rise / Math.max(back, 0.1), -1, 1)), -0.55, 0.3) * indoors;
       if (!still && speed > 1.2 && !(cam.hands > 0) && O.back < back * 0.85) cam.yaw = turn(cam.yaw + clamp(O.lean * 0.5, -0.9, 0.9) * dt * indoors); // on the side with more room you see more
