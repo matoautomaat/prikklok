@@ -105,6 +105,7 @@ export function hit(F, e, amount, element = 'physical', skill = 0, flags = {}) {
   const h = F.hero, st = F.stats, { secondary, heavy, combo = 0, from = F.player } = flags;
   const crit = !secondary && F.rand() < st.crit;
   let scale = st.attack * (crit ? st.critDamage : 1) * (e.vulnerable || e.broken ? 1.3 : 1);
+  if (e.ward > 0 && !e.broken) scale *= 1 - e.ward; // a guard, only on Stormbreak Isle (storm/rules/lines.js)
   if (skill) scale *= 1 + .045 * (st.mastery[skill] || 0);
   if (element !== 'physical') scale *= 1 + st.elemental;
   if (element === 'lightning') scale *= (e.wet ? 1.45 : 1) * (h.overcharge ? 1.3 : 1);
@@ -154,7 +155,6 @@ export function hit(F, e, amount, element = 'physical', skill = 0, flags = {}) {
     }
   }
   if (e.boss && !e.broken) scale *= .78;
-  if (e.guard > 0 && !e.broken) scale *= 1 - e.guard; // only on Stormbreak Isle (storm/rules/lines.js)
   const total = Math.max(1, Math.round(amount * scale)), blocked = Math.min(e.shield, total);
   if (blocked) {
     e.shield -= blocked;
