@@ -271,10 +271,10 @@ export function createCombatView({ w, you, audio, beast = () => null, floor = (x
     if (e.stun) ink.loop(e, height(e) * 1.83, .4, .116, sun, .89, age * 5, 4.61, .082);
   }
   function frame(F, dt, events = [], options = {}) {
-    if (!dt && F === prev && !events.length && !drop.active) return;
+    if (!dt && F === prev && !events.length && !drop.active) { music.update(F, true); return; }
     age += dt; low = !!options.low; reduced = !!options.reduced;
     const m = you.bones && gear.update(F, options, age);
-    music.update(F); costume.show(F, age, options.stats);
+    music.update(F, !dt); costume.show(F, age, options.stats);
     if (prev !== F) {
       for (const f of flashes) f.event = null;
       trail.reset(); ink.clear(); prev = F;

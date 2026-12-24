@@ -29,54 +29,64 @@ export const LIE = {
   ember: { quartz: 4, amber: 2, jade: 1 },
   crags: { quartz: 4, jade: 3, star: 1 },
   moon: { reed: 2, jade: 2, star: 2 },
-  crown: { amber: 2, jade: 2, star: 2 },
+  crown: { amber: 2, jade: 2, star: 2 },            // the crown is the top of the dark peak
 };
-export const LODES = Object.entries(LIE).flatMap(([area, l]) => Object.entries(l).flatMap(([kind, n]) => Array.from({ length: n }, (_, i) => ({ id: `s_${area}_${kind}${i + 1}`, area, kind }))));
+// The other lands. Apart from LIE, because an animal there comes from one of the zones above (`leaves` in hunt.js).
+export const LIE_LANDS = {
+  castle: { reed: 3, quartz: 3, jade: 2, amber: 2 },
+  peak: { reed: 3, quartz: 4, jade: 1 },
+};
+export const LODES = Object.entries({ ...LIE, ...LIE_LANDS }).flatMap(([area, l]) => Object.entries(l).flatMap(([kind, n]) => Array.from({ length: n }, (_, i) => ({ id: `s_${area}_${kind}${i + 1}`, area, kind }))));
 
 // ------------------------------------------------------------------------------------------------ lanterns
 // k: how much better the chance gets. of: what goes into one; every better one is built round the one before it.
+// or: a second way to make it, for who has none of that. `make` first uses the first way.
 export const LANTERNS = {
-  paper: { name: ['Papieren lantaarn', '纸灯笼'], color: '#f4e3c0', k: 1, of: { stones: { reed: 2, quartz: 1 } }, note: ['Riet voor het papier, kwarts voor het licht.', '芦苇做纸，石英发光。'] },
+  paper: { name: ['Papieren lantaarn', '纸灯笼'], color: '#f4e3c0', k: 1, of: { stones: { reed: 2, quartz: 1 } }, or: { crystals: 2 }, note: ['Riet voor het papier, kwarts voor het licht.', '芦苇做纸，石英发光。'] },
   jade: { name: ['Jade lantaarn', '玉灯笼'], color: '#6fc79b', k: 1.6, of: { lanterns: { paper: 1 }, stones: { jade: 2 } }, note: ['Jade blijft koel en geeft rustig licht.', '玉摸起来凉凉的，光也很安静。'] },
   gold: { name: ['Gouden lantaarn', '金灯笼'], color: '#f0b23c', k: 2.5, of: { lanterns: { jade: 1 }, stones: { amber: 2 } }, note: ['Licht door barnsteen heeft de kleur van goud.', '光透过琥珀，就成了金色。'] },
   sky: { name: ['Hemellantaarn', '天灯'], color: '#9aa6ff', k: 4.5, of: { lanterns: { gold: 1 }, stones: { star: 2 } }, note: ['Een sterrensteen kent de weg in het donker.', '星石在黑暗中也认得路。'] },
 };
-const each = (of, f) => { for (const bag in of) for (const k in of[bag]) f(bag, k, of[bag][k]); };
-export function canMake(kind, bag) { // how many of these you can make now
-  let n = Infinity;
-  each(LANTERNS[kind].of, (b, k, need) => { n = Math.min(n, Math.floor((bag[b]?.[k] | 0) / need)); });
-  return n;
-}
+const each = (of, f) => { for (const bag in of) if (typeof of[bag] === 'number') f(null, bag, of[bag]); else for (const k in of[bag]) f(bag, k, of[bag][k]); }; // (null, 'crystals', 2) or ('stones', 'reed', 2)
+const times = (of, bag) => { let n = of ? Infinity : 0; each(of, (b, k, need) => { n = Math.min(n, Math.floor(((b ? bag[b]?.[k] : bag[k]) | 0) / need)); }); return n; };
+export const canMake = (kind, bag) => times(LANTERNS[kind].of, bag) + times(LANTERNS[kind].or, bag); // how many of these you can make now
 export function make(kind, bag, n = 1) { // -> the bag after it (a new one)
-  const out = { ...bag, stones: { ...bag.stones }, lanterns: { ...bag.lanterns } };
-  each(LANTERNS[kind].of, (b, k, need) => { out[b][k] = (out[b][k] | 0) - need * n; });
+  const { of, or } = LANTERNS[kind], out = { ...bag, stones: { ...bag.stones }, lanterns: { ...bag.lanterns } }, first = or ? Math.min(n, times(of, bag)) : n;
+  const take = (way, n) => { if (n) each(way, (b, k, need) => { const o = b ? out[b] : out; o[k] = (o[k] | 0) - need * n; }); };
+  take(of, first); take(or, n - first);
   out.lanterns[kind] = (out.lanterns[kind] | 0) + n;
+  return out;
+}
+// what goes into the next one, for the screen: [{ bag: 'stones' | 'lanterns' | 'crystals', kind, need, have }]. The second way
+// only when that is the one that can be made now.
+export function needs(kind, bag) {
+  const { of, or } = LANTERNS[kind], out = []; each(or && !times(of, bag) && times(or, bag) ? or : of, (b, k, need) => out.push({ bag: b ?? k, kind: k, need, have: (b ? bag[b]?.[k] : bag[k]) | 0 }));
   return out;
 }
 
 // ------------------------------------------------------------------------------------------------ catching
 export const BASE = { common: 0.7, uncommon: 0.45, rare: 0.22, mythic: 0.08 }; // the same level, awake and well, a paper lantern
 export const MOST = 0.95;
-const MORE = { tenth: 0.06, status: 0.2, unseen: 0.35, beaten: 0.5, page: 0.2, trust: 0.6, lower: 0.03 }; // each a part of BASE, so a rare one stays rare
+const MORE = { tenth: 0.06, status: 0.2, unseen: 0.35, page: 0.2, trust: 0.6, lower: 0.03 }; // each a part of BASE, so a rare one stays rare
 const LESS = { level: 0.08, least: 0.12, elder: 0.5 };
 export const ODDS = [[0.72, ['heel goede kans', '机会很大']], [0.48, ['goede kans', '机会不错']], [0.27, ['redelijke kans', '有些机会']], [0.1, ['kleine kans', '机会较小']], [0, ['heel kleine kans', '机会很小']]];
 const WHY = {
   far: ['hij is veel sterker dan jouw team', '它比你的队伍强得多'], above: ['hij is sterker dan jouw team', '它比你的队伍强一些'],
   mythic: ['bijna niemand heeft er ooit een gezien', '几乎没有人见过它'], rare: ['deze soort is zeldzaam', '这个种类很稀有'], uncommon: ['deze soort is kieskeurig', '这个种类有点挑剔'],
-  elder: ['een oude kiest zelf met wie hij meegaat', '长老只跟自己选中的人走'], fit: ['hij is nog helemaal fit', '它还很有精神'],
+  elder: ['een oude kiest zelf met wie hij meegaat', '长老只跟自己选中的人走'], seen: ['hij let goed op', '它很警觉'],
   below: ['jouw team is sterker', '你的队伍更强'], hurt: ['hij is moe', '它累了'], status: ['hij is even van slag', '它现在有点不对劲'], unseen: ['hij heeft je niet gezien', '它没有发现你'],
-  beaten: ['jullie hebben eerlijk gespeeld', '你们公平地比过了'], page: ['je kent deze soort goed', '你很了解这个种类'], trust: ['hij kent je al een beetje', '它已经有点认识你了'], lantern: ['zo een lantaarn ziet hij niet vaak', '这样的灯笼它不常见到'], calm: ['hij is nieuwsgierig', '它很好奇'],
+  page: ['je kent deze soort goed', '你很了解这个种类'], trust: ['hij kent je al een beetje', '它已经有点认识你了'], lantern: ['zo een lantaarn ziet hij niet vaak', '这样的灯笼它不常见到'], calm: ['hij is nieuwsgierig', '它很好奇'], near: ['het scheelde maar weinig', '就差一点点'],
 };
 // o: { species or rarity, level, best (the highest level of your party), left 0..1 (its health), status, elder, lantern,
-//      unseen (from behind), beaten (just now), page (its study page is full), trust 0..1 (it got away before), few (your first friends) }
-// -> { chance, word, why, line }: 0..0.95; and for the screen [nl, zh]: "kleine kans: hij is veel sterker dan jouw team"
+//      unseen (from behind), page (its study page is full), trust 0..1 (it got away before, or you won a fight), few (your first friends) }
+// -> { chance, word, why, line, good, bad }: 0..0.95; and for the screen [nl, zh]: "kleine kans: hij is veel sterker dan jouw team";
+// good and bad: what helped most and what stood in the way most, for after the throw
 export function catchChance(o) {
   const rarity = o.rarity ?? BY_ID[o.species].rarity, up = (o.level | 0) - (o.best ?? o.level | 0), left = clamp(o.left ?? 1, 0, 1), k = LANTERNS[o.lantern ?? 'paper'].k, good = [], bad = [];
   if (up < 0) good.push([Math.min(10, -up) * MORE.lower, 'below']);
   if (left < 0.95) good.push([Math.round((1 - left) * 10) * MORE.tenth, 'hurt']);
   if (o.status) good.push([MORE.status, 'status']);
   if (o.unseen) good.push([MORE.unseen, 'unseen']);
-  if (o.beaten) good.push([MORE.beaten, 'beaten']);
   if (o.page) good.push([MORE.page, 'page']);
   if (o.trust > 0) good.push([Math.min(1, o.trust) * MORE.trust, 'trust']);
   const high = up > 0 ? Math.max(LESS.least, 1 - up * LESS.level) : 1;
@@ -88,12 +98,12 @@ export function catchChance(o) {
   if (up > 0) bad.push([high, up > 3 ? 'far' : 'above']);
   if (rarity !== 'common') bad.push([BASE[rarity] / BASE.common, rarity]);
   if (o.elder) bad.push([LESS.elder, 'elder']);
-  if (left >= 0.95 && !o.unseen) bad.push([0.68, 'fit']);
+  if (left >= 0.95 && !o.unseen) bad.push([0.68, 'seen']);
   good.sort((a, b) => b[0] - a[0]); bad.sort((a, b) => a[0] - b[0]);
-  const fine = chance >= ODDS[1][0], word = ODDS.find(w => chance >= w[0])[1], why = WHY[fine ? good[0]?.[1] ?? 'calm' : bad[0]?.[1] ?? 'fit'];
-  return { chance, word, why, line: [`${word[0]}: ${why[0]}`, `${word[1]}：${why[1]}`] };
+  const fine = chance >= ODDS[1][0], word = ODDS.find(w => chance >= w[0])[1], why = WHY[fine ? good[0]?.[1] ?? 'calm' : bad[0]?.[1] ?? 'near'];
+  return { chance, word, why, line: [`${word[0]}: ${why[0]}`, `${word[1]}：${why[1]}`], good: WHY[good[0]?.[1] ?? 'calm'], bad: WHY[o.few && chance === MOST ? 'near' : bad[0]?.[1] ?? 'near'] };
 }
-// for createField and playField: luck comes with the answer of `fight` ({ page, trust, few, full }), so phone and server
+// for createField and playField, only for a fight that was begun before catching left the fights: luck comes with the answer of `fight` ({ page, trust, few, full }), so phone and server
 // count with the same. Your basket is full: nothing to throw.
 export const catchingOf = (luck = {}) => (luck?.full ? null : info => catchChance(oddsIn(luck, info)).chance);
 export const oddsIn = (luck, { foe, best, lantern }) => ({ ...luck, rarity: foe.rarity, species: foe.species, level: foe.level, left: foe.left, status: !!foe.status, elder: !!foe.elder, best, lantern }); // the same for the words on the screen: catchChance(oddsIn(luck, info)).line

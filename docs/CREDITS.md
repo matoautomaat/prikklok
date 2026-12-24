@@ -1,0 +1,6 @@
+# Credits
+
+- **Arc Lightning** (`web/sky/assets/arc/`): recordings supplied by the owner. They contain storm audio of the U.S. National Park Service, Natural Sounds
+  and Night Skies Division (<https://www.nps.gov/subjects/sound/sounds-thunder.htm>), filtered, retimed and layered with synthesized electrical sounds.
+  A work of the U.S. federal government, public domain in the United States; credit as they ask. Made small by `art/sky/arc_sound.sh`.
+- All other sound in Wolkentuin is made in the browser by our own code (`web/sky/audio.js`, `web/sky/combat/view_sound.js`).

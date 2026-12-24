@@ -225,7 +225,7 @@ T('the web address: index.ts itself, with the errors the app understands', async
     // Exercise both public actions on the entry point itself, using real
     // request parsing, identity, PostgreSQL and the bundled course.
     const C = makeCourse(), [w] = wildsAt(Date.now(), HOMES), h = C.homes.find(v => v.id === w.home), foe = { id: w.id, x: h.x, y: h.y, z: h.z, yaw: 0 };
-    const hunt = async (enemies, player) => (await post({ token: 'el', action: 'hunt', args: { land: 'isles', version: HUNT_VERSION, map: C.seed, nonlethal: true, player, enemies } }));
+    const hunt = async (enemies, player) => (await post({ token: 'el', action: 'hunt', args: { land: 'isles', version: HUNT_VERSION, map: C.seed, player, enemies } }));
     // the bosses are not open in real time yet (server.js: verifiedHunts)
     const boss = await hunt([{ id: 'raijin', boss: 'raijin', x: 54, y: 2.4, z: -20, yaw: 0 }], { x: 54, y: 2.4, z: -13.6, yaw: Math.PI });
     assert.deepEqual([boss.status, boss.body.code], [400, 'locked']);
@@ -242,7 +242,7 @@ T('the web address: index.ts itself, with the errors the app understands', async
   assert.equal(log.length, 1);
 });
 
-T('real-time ledger: concurrent capture or defeat claims, cross-player ownership and reconnect', async () => {
+T('real-time ledger: concurrent claims for one won fight, cross-player ownership and reconnect', async () => {
   const { beginCombat } = await import('../../web/sky/combat/profile_record.js');
   const { BY_ID } = await import('../../web/sky/echo/rules/species.js');
   const C = makeCourse();
@@ -253,7 +253,7 @@ T('real-time ledger: concurrent capture or defeat claims, cross-player ownership
   const disabled = makeEcho({ sql, realtime: null });
   await assert.rejects(disabled({ token: 'hunter', action: 'hunt' }), code('locked'));
   await assert.rejects(echo({ token: 'hunter', action: 'hunt' }), code('bad'));
-  for (const capture of [true, false]) {
+  for (const round of [1, 2]) {
     const { now, gone, bag, creatures } = await G.do('hello');
     const wild = wildsAt(now, C.homes).find(w => w.area === 'meadow' && BY_ID[w.species].rarity === 'common' && !gone.includes(w.id));
     const { x, y, z } = C.homes.find(h => h.id === wild.home);
@@ -264,23 +264,24 @@ T('real-time ledger: concurrent capture or defeat claims, cross-player ownership
       if (action === 'huntEnd') { request = JSON.parse(JSON.stringify(args)); return Promise.resolve({ ok: true }); }
       return G.do(action, args);
     } };
-    const duel = await beginCombat(transport, { C, player, enemies, nonlethal: capture });
-    for (let i = 0; i < 500 && !duel.F.result && !(capture && duel.F.primary.canCapture); i++) {
+    const duel = await beginCombat(transport, { C, player, enemies });
+    for (let i = 0; i < 1500 && !duel.F.result; i++) {
       duel.step({ attack: i % 14 === 0, skill: i === 68 ? 1 : 0, held: i >= 68 && i < 132 ? 1 : 0 });
     }
-    await duel.finish(capture ? [0, 0, 0] : undefined);
+    assert.equal(duel.F.result, 'win'); await duel.finish();
     assert.equal(typeof request.tape, 'string');
     assert.ok(JSON.stringify({ token: 'hunter', action: 'huntEnd', args: request }).length <= MAX_BODY);
     // The test loop advances instantly. Move only this fixture's start time to match.
-    await sql`update public.echo_fights set at = at - interval '10 seconds' where id = ${duel.hunt}`;
+    await sql`update public.echo_fights set at = at - interval '30 seconds' where id = ${duel.hunt}`;
     await assert.rejects(game({ token: 'an', action: 'huntEnd', args: request }), code('gone'));
+    await assert.rejects(G.do('huntEnd', { ...request, taps: [0, 0, 0] }), code('bad')); // no catching in a fight
     const answers = await Promise.all(Array.from({ length: 5 }, (_, i) => G.do('huntEnd', { ...request, rid: duel.hunt + '-' + i })));
     assert.equal(answers.filter(a => !a.again).length, 1);
     const result = answers.find(a => !a.again), hello = await G.do('hello');
-    assert.equal(hello.bag.crystals, bag.crystals - Number(capture));
-    assert.equal(hello.creatures.length, creatures.length + Number(capture));
-    assert.equal(hello.hero.catches, 1); assert.equal(hello.hero.wins, Number(!capture));
-    assert.ok(answers.every(a => capture ? !a.loot && a.creature.id === result.creature.id : !a.creature && a.loot === result.loot));
+    assert.equal(hello.bag.crystals, bag.crystals); assert.equal(hello.creatures.length, creatures.length);
+    assert.equal(hello.hero.catches, 0); assert.equal(hello.hero.wins, round);
+    assert.ok(answers.every(a => !a.creature && a.loot === result.loot)); assert.deepEqual(hello.bag, result.bag);
+    assert.ok(Object.values(result.got.stones).reduce((a, b) => a + b) <= 2);
     assert.deepEqual(result.hero, hello.hero);
     assert.ok(hello.gone.includes(wild.id));
   }

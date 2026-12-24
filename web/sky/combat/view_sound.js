@@ -1,5 +1,7 @@
 // Short, pre-enveloped notes on the game's own buses. No context or timer survives a visit.
 // The storm cadence, metal ostinato and motifs for the other guardians use the same pentatonic scale.
+import { createArc } from './view_arc.js';
+
 const motifs = {
   raijin: [0, 7, 12, 14, 7, 3, 5, 7, 0, 7, 12, 17, 15, 14, 12, 7],
   sovereign: [0, 12, 0, 3, 7, 3, 7, 12, -5, 7, -5, 0, 5, 7, 5, 3],
@@ -22,7 +24,8 @@ const chimes = {
 };
 export function sound(audio) {
   let motif, beat = 0, next = 0, noise, busy = 0, start = 0;
-  let playing = false, stroke = null;
+  let playing = false, stroke = null, fight = null;
+  const arc = createArc(audio);
   function play(from, to, dur, vol, wave = 'sine', lag = 0, music = false) {
     const bus = audio?.tap;
     if (!bus?.ctx || !(music ? bus.music : bus.loud)) return;
@@ -47,7 +50,9 @@ export function sound(audio) {
     }
     voice.start(t); voice.stop(t + dur);
   }
-  function update(f) {
+  // still: the fight stands behind an open page.
+  function update(f, still = false) {
+    fight = f; arc.update(f, still); if (still) return;
     // A soft rush begins with the arm. It never schedules a hit in advance,
     // so a dodge feint or a miss cannot sound like a successful connection.
     const action = f?.hero?.action;
@@ -74,6 +79,7 @@ export function sound(audio) {
   }
   let warning = false;
   function cue(e) {
+    if (arc.cue(e, fight?.player)) return;
     const pitch = tone[e.element] || 358;
     switch (e.type) {
       case 'drop':

@@ -71,7 +71,7 @@ test('the Edge handler verifies a recorded fight, rejects stale input and grants
     }
     return post(action, args);
   } };
-  const duel = await beginCombat(store, { C, player, enemies: [{ id: wild.id, x, y, z, yaw: 0 }], nonlethal: false });
+  const duel = await beginCombat(store, { C, player, enemies: [{ id: wild.id, x, y, z, yaw: 0 }] });
   for (let i = 0; i < 650 && !duel.F.result; i++) {
     duel.step({ x: 0, z: 0, attack: i % 14 === 0, skill: i === 68 ? 1 : 0, held: i >= 68 && i < 132 ? 1 : 0 });
   }
@@ -80,7 +80,7 @@ test('the Edge handler verifies a recorded fight, rejects stale input and grants
   assert.equal((await post('huntEnd', recording, 400, 'bob')).code, 'gone');
   await post('huntEnd', { ...recording, tape: [[1, x, y, z, 0, 0, 0, 0, 1, 0, 0, null, null, 1]], won: true }, 400);
   const win = await post('huntEnd', recording);
-  assert.ok(win.won && win.loot);
+  assert.ok(win.won && win.loot && win.got.stones && !win.creature);
   const again = await post('huntEnd', recording);
   assert.equal(again.again, true);
   assert.equal(again.loot, win.loot);
