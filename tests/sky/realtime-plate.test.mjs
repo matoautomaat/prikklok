@@ -25,3 +25,8 @@ test('upright, a line of news stands beside the button of what you can do here (
   const css = readFileSync(new URL('../../web/sky/combat/diamond.css', import.meta.url), 'utf8'), m = css.match(/\.has-act \.sky-say \{ left:(\d+)%; max-width:(\d+)%/);
   for (const w of [360, 390]) assert.ok(w * (+m[1] + m[2] / 2) / 100 + 16 < w - 12 - 107, `${w} px: the widest line ends before the button of 107 px`);
 });
+
+test('one line of help at a time: while you aim a spell, the hint makes room', () => {
+  const css = readFileSync(new URL('../../web/sky/combat/diamond.css', import.meta.url), 'utf8');
+  assert.ok(css.indexOf('.rt-aiming .rt-hint { opacity:0 }') > css.indexOf('.rt-hint.on { opacity:1 }')); // the later one wins, both weigh the same
+});
