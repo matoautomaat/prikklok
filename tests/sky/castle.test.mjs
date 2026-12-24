@@ -60,3 +60,12 @@ test('the castle: in the rooms the lens is never in a wall', async () => {
     const near = walls.filter(s => Math.abs(s.cx - x) < (s.r || s.hx) + 5 && Math.abs(s.cz - z) < (s.r || s.hz) + 5), yaw = a * Math.PI / 6, o = lensAt(near, x, y + 1.32, z, yaw, 0.57, 3.35); n++; if (clearOf(near, x - Math.sin(yaw) * o.back, y + 1.32 + o.rise, z - Math.cos(yaw) * o.back) < -0.12) bad++; }
   assert.ok(n > 1500 && bad / n < 0.01, bad + ' of ' + n);
 });
+
+test('no short cut at the end: from none of the whales before the last two you glide to the castle', () => {
+  const l = C.whales.slice(3, -2); let tries = 0; assert.ok(l.length >= 4);
+  for (const s of l) for (const ph of [0, 3, 6, 9]) for (let a = Math.PI / 2; a < Math.PI * 1.5; a += 0.2) for (const j2 of [0.4, 0.7]) { // to the north half: there is the castle
+    W.t = 120 + ph; step(); place(s.cx, s.cy + 0.2, s.cz); const dx = Math.sin(a), dz = Math.cos(a), c = Math.cos(s.cyaw), i = Math.sin(s.cyaw); let up = 0; tries++;
+    for (let t = 0; t < 14; t += DT) { run(dx, dz); if (!up) { const x = p.x + dx * 0.35 - s.cx, z = p.z + dz * 0.35 - s.cz; I.jump = Math.abs(x * c - z * i) > s.hx || Math.abs(x * i + z * c) > s.hz; if (I.jump) up = DT; } else { up += DT; I.jump = up < 0.3 || up > j2; } step(); if (up > 0.3 && p.ground || p.y < 60) break; }
+    assert.ok(!(p.ground && p.y > F0 - 1 && p.z < -38 && !C.whales.includes(p.ground)), `from ${[s.x, s.y, s.z]} to ${[p.x, p.y, p.z].map(v => v.toFixed(0))}`);
+  } if (SHOW) console.log('no short cut in', tries, 'glides');
+});

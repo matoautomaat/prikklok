@@ -25,7 +25,7 @@ export function createRopeGuide(X, { say = null } = {}) {
   try {
     ring = new THREE.Mesh(shape(new THREE.TorusGeometry(0.95, 0.1, 6, 40)), paint({ color: '#ffb800', opacity: 0.9 }));
     spot = new THREE.Mesh(shape(new THREE.RingGeometry(0.8, 1, 40).rotateX(-PI / 2)), paint({ color: '#ffd24d', opacity: 0.85 }));
-    dots = new THREE.InstancedMesh(shape(new THREE.OctahedronGeometry(1, 1)), paint({ color: '#ffffff', opacity: 0.95, depthTest: false }), DOTS); // over the rope and over you: from behind they are all in one line
+    dots = new THREE.InstancedMesh(shape(new THREE.OctahedronGeometry(1, 2)), paint({ color: '#ffffff', opacity: 0.95, depthTest: false }), DOTS); // over the rope and over you: from behind they are all in one line
     const a = new THREE.Shape(); a.moveTo(0, 0.62); a.lineTo(0.72, -0.1); a.lineTo(0.72, -0.52); a.lineTo(0, 0.2); a.lineTo(-0.72, -0.52); a.lineTo(-0.72, -0.1); a.closePath(); // an arrow that lies on the roof and points along +z
     rows = new THREE.InstancedMesh(shape(new THREE.ShapeGeometry(a).rotateX(PI / 2)), paint({ color: '#ffffff', opacity: 0.95 }), ROWS);
     const b = new THREE.Shape(); b.moveTo(0, -1); b.lineTo(0.95, 0.05); b.lineTo(0.38, 0.05); b.lineTo(0.38, 1); b.lineTo(-0.38, 1); b.lineTo(-0.38, 0.05); b.lineTo(-0.95, 0.05); b.closePath(); // an arrow that points down, over the stone
