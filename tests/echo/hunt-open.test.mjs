@@ -142,3 +142,12 @@ test('off the edge after one of two has fallen: that one is paid, the other stay
   assert.equal(F.result, null); for (let i = 0; i < 40; i++) d.step({ x: 1 }); G.now += F.frame * 17 + 300; const out = await d.broken(); C.apart?.(false);
   assert.equal(out.how, 'escape'); assert.equal(out.fallen.length, 1); assert.equal(G.me().hero.wins, 10); assert.equal(G.me().gone.length, 1); s.close();
 });
+
+test('the end of the last fight is stuck on a bad line: the next ticket does not wait behind it, and both are paid in the end', async () => {
+  const G = await world(), s = G.phone(), [one, two] = spots(G.now), a = await ask(s, one), d = begin(G, s, a, one); fight(G, d); C.apart?.(false);
+  let open = null; const held = new Promise(r => { open = r; }); s.line.before = async action => { if (action === 'huntEnd') await held; };
+  const first = d.finish(); await nap(5); assert.equal(s.unsettled, 1);
+  const b = await Promise.race([ask(s, two), nap(400)]); assert.ok(b?.ready, 'the ticket came while the end was waiting');
+  const e = begin(G, s, b, two); fight(G, e); C.apart?.(false); const second = e.finish(); open(); s.line.before = null;
+  assert.equal((await first).how, 'win'); assert.equal((await second).how, 'win'); assert.equal(G.me().hero.wins, 11); assert.equal(s.unsettled, 0); s.close();
+});

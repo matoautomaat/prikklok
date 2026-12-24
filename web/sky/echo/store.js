@@ -102,6 +102,7 @@ export function createStore({ call = null, id = 'me', store: box = globalThis.lo
       if (!LATER[action] && action !== 'hello' && offline) { sleep(0).then(probe); return Promise.reject(Object.assign(new Error('network'), { code: 'network' })); } // it needs an answer now, and there is nobody
       const last = queue[queue.length - 1], a = action === 'hello' ? args : { ...args, rid: args.rid || rid() };
       if (last && last.action === action && (action === 'team' || action === 'share') && queue.length > 1) { last.args = { ...last.args, ...args, ...(last.args.moves && args.moves ? { moves: { ...last.args.moves, ...args.moves } } : {}) }; think({ action, guess: true }); save(); return last.p; } // only the last wish counts
+      if (action === 'hunt' && args.ready && call && queue.length + aside.length) { if (aside.length) { queue.push(...aside.splice(0)); work(); } return inTime(action, send(action, a)); } // OPEN: a ticket changes nothing, so it does not wait behind the end of the last fight
       const q = item(action, a); if (action === 'hunt' && aside.length) queue.push(...aside.splice(0)); queue.push(q); if (isFight(q) && call) keepFight(q); if (LATER[action]) { think({ action, args, guess: true }); save(); } work(); return q.p;
     },
     giants: () => Object.fromEntries(Object.entries(state.giants ?? {}).map(([id, g]) => [id, { met: true, bowed: g.n > 0, lost: g.lost }])), // who of the five you have met, and who is on your side
