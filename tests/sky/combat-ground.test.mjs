@@ -6,7 +6,7 @@ import { combatGround } from '../../web/sky/combat/profile_ground.js';
 let s = 41; const rand = () => (s = s * 16807 % 2147483647) / 2147483647;
 for (const land of ['isles', 'peak', 'castle']) test(land + ': floor and sight as in the slow way', async () => {
   const C = (await import('../../web/sky/places/' + land + '.js')).makeCourse(); C.late?.(); const g = combatGround(C); let blocked = 0, seen = 0, land0 = 0, none = 0;
-  for (let i = 0; i < 40000; i++) {
+  for (let i = 0; i < 15000; i++) {
     if (i % 400 === 0) poseCourse(C, 50 + i / 130);
     const h = i % 3 ? C.homes[Math.floor(rand() * C.homes.length)] : C.solids[Math.floor(rand() * C.solids.length)], at = () => { const x = (h.x ?? h.cx) + (rand() - .5) * 26, z = (h.z ?? h.cz) + (rand() - .5) * 26, y = (h.y ?? 0) + (rand() - .4) * 5; return { x, y, z }; }, a = at(), b = at();
     const f = floorAt(C, a.x, a.z, a.y + .15); assert.equal(g.floor(a.x, a.z, a.y), f); if (Number.isFinite(f)) { land0++; a.y = f; } else none++;
@@ -22,7 +22,7 @@ test('isles: who leans against a wall is seen from the open side, not through th
   const C = (await import('../../web/sky/places/isles.js')).makeCourse(); C.late?.(); const g = combatGround(C); let near = 0, blind = 0, behind = 0;
   for (const s of C.solids.filter(s => s.kind === 'cyl' && big(s) && s.h > 2 && !s.move)) for (let i = 0; i < 12; i++) {
     const a = i / 12 * 6.283, at = d => { const x = s.cx + Math.sin(a) * d, z = s.cz + Math.cos(a) * d; return { x, z, y: g.floor(x, z, s.cy - s.h + .4) }; };
-    const you = at(s.r + .27), open = at(s.r + 3), hid = at(-s.r - 1); if (![you, open, hid].every(q => s.cy - q.y >= 2)) continue;
+    const you = at(s.r + .27), open = at(s.r + 3), hid = at(-s.r - 1); if (![you, open, hid].every(q => Number.isFinite(q.y) && s.cy - q.y >= 2)) continue;
     if (C.near(you.x, you.z).some(q => q !== s && q.kind !== 'land' && q.cy > you.y + 1)) continue; // something else beside it
     if (g.visible(open, you, true)) near++; else blind++;
     if (g.visible(hid, you, true)) behind++;

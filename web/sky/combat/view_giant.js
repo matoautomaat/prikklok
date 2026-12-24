@@ -22,7 +22,7 @@ export function createGiants({ ink, camera, cam, floor, beast, audio }) {
   // ---- tools for the files of the giants
   const K = {
     ink, sound, p, q, r, u: V(), v: V(), view, smooth, clamp,
-    get age() { return age; }, get low() { return low; }, get reduced() { return reduced; }, get fight() { return now; },
+    get age() { return age; }, get eye() { return camera.position; }, get low() { return low; }, get reduced() { return reduced; }, get fight() { return now; },
     bone(out, B, name, x = 0, y = 0, z = 0) { // a place on the body; x y z in metres along the way it looks
       const b = B.body, i = b?.form.rig.by[name]; if (i === undefined) return out.set(B.root.position.x, B.root.position.y + 4, B.root.position.z);
       b.mesh.localToWorld(out.fromArray(b.move.gp, i * 3)); const a = B.root.rotation.y; out.x += x * cos(a) + z * sin(a); out.z += z * cos(a) - x * sin(a); out.y += y; return out;
