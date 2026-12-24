@@ -43,11 +43,11 @@ test('park registration, existing profile, repeatable passport and safe jetty',a
       const a=landing(g,done);put(a.x,a.z);assert(p.ground&&p.y===0,g.id+' exit');
     }
   }
-  put(0,317);assert(go(0,322));assert(go(0,30));assert(p.ground);
+  put(C.start.x,C.start.z);assert(go(C.jetty.x,C.jetty.z));assert(go(0,30));assert(p.ground);
   assert.equal(floorAt(C,0,350,2),-Infinity);
 });
 test('jump to the right, turn, stop and repeat without sinking or drift',()=>{
-  const {put,step,p}=setup();put(0,317);
+  const {put,step,p}=setup();put(0,211);
   for(let n=0;n<10;n++){
     const s=n%2?-1:1,from=p.x;
     let height=0;
@@ -63,7 +63,7 @@ test('jump to the right, turn, stop and repeat without sinking or drift',()=>{
 const lens=()=>createCamera({aspect:16/9,position:{set(x,y,z){Object.assign(this,{x,y,z});}},lookAt(){},updateProjectionMatrix(){}});
 test('a held side run stays straight across the screen through a jump and a reversal',()=>{
   const {C,p,put,step}=setup(),cam=lens(),dir={};
-  put(0,310);cam.follow(p,DT,{C,snap:true});
+  put(0,208);cam.follow(p,DT,{C,snap:true});
   let high=0;
   for(let i=0;i<235;i++){
     const yaw=p.yaw;
@@ -71,7 +71,7 @@ test('a held side run stays straight across the screen through a jump and a reve
     step(dir.x,dir.z,i>=22&&i<54);cam.follow(p,DT,{C});
     high=Math.max(high,p.y);
     assert(Math.abs(turn(p.yaw-yaw))<0.29);
-    assert(Math.abs(p.z-310)<0.01);
+    assert(Math.abs(p.z-208)<0.01);
     assert(Math.abs(cam.now.y)<0.01);
     if(i===104)assert(p.x>11);
   }
@@ -81,7 +81,7 @@ test('a held side run stays straight across the screen through a jump and a reve
   assert(Math.abs(turn(cam.yaw-Math.PI))>.2);
 });
 test('a tapped jump releases gradually, lands early and can immediately jump again',()=>{
-  const {p,put,step}=setup();put(0,295);step(0,0,true);
+  const {p,put,step}=setup();put(0,194);step(0,0,true);
   let high=p.y;
   for(let i=0;i<36;i++){
     const v=p.vy;step();
@@ -90,7 +90,7 @@ test('a tapped jump releases gradually, lands early and can immediately jump aga
   assert(p.ground&&high>.5&&high<1);step(0,0,true);assert(p.vy>9);
 });
 test('hard landings have the same camera dip on fast and slow frames',()=>{
-  const {p,put}=setup();put(0,295);
+  const {p,put}=setup();put(0,194);
   function dip(n){
     const c=lens();c.follow(p,DT,{snap:true});c.kick(24);
     for(let i=0;i<n;i++)c.follow(p,.1/n);
@@ -145,12 +145,12 @@ test('a running jump to either shop keeps the lens outside the awning',()=>{
   for(const sign of [-1,1]){
     const camera={aspect:16/9,position:{set(x,y,z){Object.assign(this,{x,y,z});}},lookAt(){},updateProjectionMatrix(){}};
     const cam=createCamera(camera);
-    put(0,295);cam.follow(p,DT,{C,snap:true});
+    put(0,194);cam.follow(p,DT,{C,snap:true});
     for(let i=0;i<145;i++){
       step(i<105?sign:0,0,i>=22&&i<35);cam.follow(p,DT,{C});
       assert(Math.abs(camera.position.x)<6.16);
     }
-    assert(Math.abs(p.x)>9);assert.equal(p.z,295);
+    assert(Math.abs(p.x)>9);assert.equal(p.z,194);
   }
 });
 
@@ -195,4 +195,19 @@ test('a turning beam blocks the camera along its current axis only',()=>{
   const C={near:()=>[beam]};
   assert(clear(C,-3,2.8,5,3,2.8,5)<1);
   assert.equal(clear(C,5,2.8,-3,5,2.8,3),1);
+});
+
+test('the compact main avenue is at most 185 metres and each vehicle misses every building',()=>{
+  const {C}=setup();
+  assert(dist(C.start,C.areas[5])<=185);
+  for(const g of rides){
+    for(let i=0;i<500;i++){
+      const a=seat(g,i/500*g.seconds);
+      for(const {x,z,w,b,h,style} of C.park.walls){
+        if(a.y>h+.2)continue;
+        const gap=Math.hypot(Math.max(0,Math.abs(a.x-x)-w/2),Math.max(0,Math.abs(a.z-z)-b/2));
+        assert(gap>=2,g.id+' meets '+style+' at '+[x,z]);
+      }
+    }
+  }
 });

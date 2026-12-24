@@ -1,20 +1,17 @@
+import {visitors} from './visitors.js';
 import {createFolk} from '../folk.js';
-import {byId,districts,dist,TAU,stations,walk,ramps} from '../../places/park.js';
+import {byId,districts,dist,TAU,stations,walk,ramps,arches} from '../../places/park.js';
 import {ease} from '../../places/park_rides.js';
 import {cream,navy,gold,teal,wood,red,pink,glow,PI,sin,cos,hypot,sides} from './kit.js';
 
 // Music and effects stay on the game's own mixer. No network samples.
 export function festival(X,K){
-  const {box,shape,post,model,beam}=K,actors=[],drops=[],targets=[],guests=[],voices=new Set();
-  let folk,gone=false,beat=-1,phase=X.sky().phase,started=-100,quiet=false,cycle=0;
-  const ready=createFolk({w:X.w,look:X.look,kinds:['visitor']}).then(f=>{
+  const {box,shape,post,model,beam}=K,drops=[],targets=[],voices=new Set();
+  let folk,gone=false,beat=-1,phase=X.sky().phase,started=-100,quiet=false,cast;
+  const ready=createFolk({w:X.w,look:X.look,kinds:['visitor0','visitor1','visitor3','keeper','princess','dragon']}).then(f=>{
     if(gone){f.dispose();return;}
     folk=f;
-    for(let i=0;i<32;i++){
-      const a=f.make('visitor',{variant:i%12,size:.92+i%4*.04});
-      const [,,x,z]=districts[i%6];
-      guests.push({a,x:i<10?(i%2?3:-3):x,z:i<10?296-i*17:z,street:i<10});
-    }
+    cast=visitors(X,f,K);
   }).catch(()=>{if(!gone)console.warn('Park visitors unavailable');});
   function note(n,vol=.16,song=false){
     const tap=X.audio?.tap;if(!tap||quiet)return;
@@ -26,34 +23,205 @@ export function festival(X,K){
     o.onended=()=>{voices.delete(o);gain.disconnect();o.disconnect();};
     o.start();o.stop(now+1.2);
   }
-  for(const id of ['paper','cove','parade','guardian']){
-    const {x,z,d}=byId[id];
-    if(id!=='parade'){
-      post(wood,x,.35,z-6,5,.7);post(gold,x,.72,z-6,5.1,.12);
-      if(id!=='guardian'){
-        box(navy,x,3.8,z-9,11,7,.6);
-        for(const s of sides)post(districts[d][4],x+4.85*s,3.5,z-8,1,7);
-        shape('roof',districts[d][4],x,7.8,z-7,8,2,6);
-      }
+  // Theatre props share the street kit's per-cell batches. Only moving
+  // lanterns, cranes and floats need their own merged meshes.
+  const decks=[],birds=[],floats=[],lanterns=[],mallets=[],rim=0xbb732d,ink=0x203052;
+  function platform(x,z,w,b,c){
+    box(wood,x,.37,z,w,.74,b);
+    box(c,x,.56,z,w+.02,.27,b+.02);
+    box(gold,x,.69,z,w+.09,.07,b+.09);
+    box(0xc87c49,x,.76,z,w+.16,.08,b+.16);
+    decks.push(X.C.more({kind:'box',name:'stage',x,z,hx:w*.5+.08,hz:b*.5+.08,y:.8,h:.8,look:'none'}));
+  }
+  function light(x,y,z,s,c){
+    shape('ball',c,x,y,z,.42*s,.52*s,.42*s);
+    for(const k of sides){
+      post(gold,x,y+.46*k*s,z,.26*s,.08*s);
+      post(wood,x,y+.53*k*s,z,.18*s,.06*s);
     }
-    for(let i=-2;i<=2;i++){
-      if(id==='guardian'&&i)continue;
-      const a=model(()=>{
-        const c=[teal,red,gold,teal,pink][i+2];
-        shape('roof',c,0,.7,0,.73,1.42,.73);
-        shape(id==='paper'?'gem':'ball',cream,0,1.66,0,.71,.67,.67);
-        for(const s of sides){
-          shape('spike',c,.46*s,2.24,0,.26,.88,.25);
-          shape('ball',navy,.25*s,1.73,.6,.077);
-          shape('gem',gold,.78*s,.81,0,.39,.2,.26);
+    post(gold,x,y-.72*s,z,.037*s,.4*s);
+    shape('roof',red,x,y-.96*s,z,.11*s,.3*s,.11*s);
+  }
+  function flower(x,y,z,s,c){
+    for(let i=0;i<7;i++){
+      const a=i*TAU/7;
+      shape('ball',c,x+.39*s*sin(a),y+.16*s,z+.39*s*cos(a),.21*s,.14*s,.39*s,a,.42);
+    }
+    shape('ball',glow,x,y+.27*s,z,.29*s,.26*s,.29*s);
+  }
+  for(const g of [byId.paper,byId.cove]){
+    const {x,z}=g,paper=g===byId.paper,c=paper?0xb73438:teal,back=z-8.91;
+    platform(x,z-6.46,11.1,5.1,c);
+    // A fan of paving continues the path from the ticket mark to the stage.
+    post(0xdcaf7e,x,.012,z-3.72,5.64,.073);
+    post(cream,x,.047,z-3.72,5.27,.017);
+    post(0xe4c199,x,.058,z-3.72,5.13,.014);
+    for(let i=-6;i<=6;i++){
+      const a=i*.19;
+      shape('gem',i%2?c:rim,x+sin(a)*4.67,.074,z-3.72+cos(a)*4.67,.128,.012,.27,a);
+    }
+    box(ink,x,3.54,back-.08,11.3,6.56,.21);
+    // Inlaid moon and screen, shaped cloud banks and a gilded rising sun.
+    const moon=paper?0xef7447:0xffe6aa;
+    shape('ball',moon,x,3.44,back+.04,1.74,1.74,.07);
+    shape('hoop',gold,x,3.44,back+.07,1.85,1.85,.54);
+    for(let i=0;i<24;i++){
+      const a=i*TAU/24;
+      shape('gem',i%3?rim:gold,x+2.23*sin(a),3.44+2.23*cos(a),back+.06,.066,i%3?.18:.34,.051,0,0,-a);
+    }
+    for(const s of sides){
+      for(let j=0;j<7;j++){
+        const u=.42+.61*j,h=.42+.4*(.5+.5*cos(j*2.7));
+        const y=1.36+u*.44+.48*sin(j*1.68+s);
+        shape('ball',paper?0x9c4343:0x28738b,x+s*u,y,back+.21,.91,h,.08);
+        shape('hoop',gold,x+s*u,y,back+.29,.9,h,.35);
+        shape('ball',paper?0x602946:0x10425d,x+s*u,y-.59,back+.39,.95,.94,.06);
+      }
+      const col=x+s*5.12;
+      post(c,col,3.74,z-6.82,.31,6.08);
+      decks.push(X.C.more({kind:'cyl',name:'post',x:col,z:z-6.82,y:6.78,h:6,r:.31,look:'none'}));
+      for(const h of [1,1.36,5.81,6.16]){
+        post(gold,col,h,z-6.82,.38,.09);
+        post(wood,col,h-.12,z-6.82,.36,.15);
+      }
+      for(let i=0;i<3;i++){
+        const u=x+s*(4.32-i*.75),h=1.5-i*.43;
+        post(gold,u,6.24-h/2,z-6.05,.021,h);
+        light(u,5.91-h,z-6.05,.84,i===0?red:glow);
+      }
+      for(let i=0;i<5;i++){
+        const u=x+s*(4.83-i*.31);
+        box(c,u,5.24+i*.16,back+.53,.34,2.4-i*.32,.23);
+        box(gold,u,4.04+i*.32,back+.54,.35,.07,.29);
+      }
+      shape('spike',c,x+s*5.51,7.23,z-6.64,.75,2,.75);
+      shape('ball',gold,x+s*5.51,8.24,z-6.64,.16);
+    }
+    for(const h of [6.32,6.77])box(gold,x,h,z-6.5,12,.1,6.48);
+    box(c,x,6.54,z-6.5,11.86,.42,6.24);
+    for(let j=-9;j<=9;j++){
+      const y=7.95-.112*Math.abs(j)+.015*j*j;
+      const u=x+j*.68;
+      box(c,u,(6.8+y)/2,z-6.5,.69,y-6.8,5.92);
+      box(paper?0x1d5266:0x304276,u,y,z-6.5,.73,.32,6.66);
+      beam(gold,[u,y-.18,z-3.15],[u,y-.18,z-9.85],.053);
+    }
+    if(paper){
+      for(let i=-2;i<=2;i++){
+        const u=x+i*1.62,v=z-5.57-.14*Math.abs(i);
+        decks.push(X.C.more({kind:'cyl',name:'drum',x:u,z:v,y:1.75,h:.95,r:.47,look:'none'}));
+        for(const s of sides)beam(wood,[u+s*.29,.8,v],[u-s*.27,1.32,v],.056);
+        shape('ball',i%2?teal:red,u,1.46,v,.5,.32,.5);
+        for(const s of sides)post(rim,u,1.46+s*.186,v,.47,.074);
+        post(cream,u,1.71,v,.423,.064);
+        for(let l=-3;l<=3;l++){
+          const a=l*.49;
+          shape('ball',gold,u+.493*sin(a),1.47,v+.493*cos(a),.043);
         }
-        shape('gem',glow,0,1.54,.7,.14,.12,.17);
-        if(id==='parade'){post(red,0,3.2,0,.99,1.5);shape('ball',glow,0,3.2,0,1.05);post(wood,0,.3,0,1.21,.49);}
-      },x+i*1.79,1,z-6);
-      actors.push({a,id,i,x,z});
+      }
+      for(const i of [0,1,3,4])for(const hand of [0,1]){
+        const a=model(()=>{
+          beam(wood,[0,0,-.071],[0,0,.427],.021);
+          shape('ball',gold,0,0,.413,.062);
+        });
+        mallets.push({a,i,hand});
+      }
+      for(let i=0;i<5;i++)birds.push(model(()=>{
+        // A folded paper crane. White wings above, a coloured fold below.
+        for(const s of sides)shape('gem',cream,s*.32,.17,0,.49,.044,.21,0,0,s*.49);
+        shape('gem',gold,0,0,0,.155,.14,.53,0,-.17);
+        beam(cream,[0,0,.25],[0,.3,.44],.054);
+        shape('gem',red,0,.28,.52,.06,.044,.17);
+      }));
+    }else{
+      box(0x29839a,x,.812,z-4.5,10.95,.016,1);
+      for(let i=-4;i<=4;i++)flower(x+i*1.19,.84,z-4.56,i%2?.52:.64,i%2?pink:cream);
+      for(const i of [-2,-1,1,2])lanterns.push(model(()=>{
+        const c=Math.abs(i)===1?pink:teal;
+        light(0,.06,0,.97,glow);
+        for(let j=0;j<6;j++){
+          const a=j*PI/3;
+          shape('hoop',c,0,.06,0,.411,.52,.52,a);
+          shape('ball',c,.34*sin(a),-.25,.34*cos(a),.12,.08,.28,a,-.53);
+        }
+        shape('gem',gold,0,.69,0,.11,.21,.11);
+      },x+i*1.52,2,z-6.38));
     }
   }
-  const ceiling=sides.map(s=>model(()=>box(navy,0,0,0,7.9,.45,14.4),201+s*3.94,6,128));
+  {
+    const {x,z}=byId.guardian;
+    platform(x,z-8.15,8.4,6.1,teal);
+    post(wood,x,1.25,z-8.1,2.77,.91);
+    post(gold,x,1.68,z-8.1,2.84,.09);
+    post(teal,x,1.8,z-8.1,2.93,.16);
+    decks.push(X.C.more({kind:'cyl',name:'plinth',x,z:z-8.1,y:1.88,h:1.08,r:2.93,look:'none'}));
+    for(const s of sides){
+      for(let i=0;i<3;i++){
+        const u=x+s*(3.46-.31*i),v=z-7.9-i;
+        shape('fruit',i%2?0x396573:0x547584,u,1.06,v,.89,1.74+i*.62,1.1);
+        flower(u,1.06,v+1.38,.68,pink);
+      }
+      post(gold,x+s*3.1,1.32,z-5.9,.096,1.41);
+      light(x+s*3.1,2.38,z-5.9,.81,glow);
+    }
+    shape('hoop',gold,x,3.14,z-10.69,2.82,2.82,1);
+    shape('hoop',teal,x,3.14,z-10.71,3.01,3.01,1);
+  }
+  // An illuminated carp procession with lotus blossoms and gilded rails.
+  for(let i=-1;i<=1;i++)floats.push(model(()=>{
+    const c=i===0?red:i<0?teal:0xb54b79;
+    for(const [h,r,k] of [[.33,.89,wood],[.57,1.02,c],[.77,1.06,gold],[.87,1.08,cream]]){
+      shape('post',k,0,h,0,1.18*r,h<.7?.27:.1,r*1.62);
+    }
+    post(gold,0,1.52,0,.093,1.4);
+    for(const s of sides){
+      const u=s*.96;
+      for(let j=-1;j<=1;j++){
+        post(rim,u,1.13,j*.9,.05,.52);
+        shape('ball',gold,u,1.42,j*.9,.086);
+        flower(u*.72,.91,j*.81,.38,j?pink:glow);
+      }
+      beam(gold,[u,1.36,-.92],[u,1.36,.92],.06);
+      light(u,1.98,-.95,.72,glow);
+      shape('ball',c,s*.67,2.39,-.07,.59,.16,.47,0,.21,s*.48);
+      shape('ball',c,0,2.7+s*.4,-1.69,.13,.36,.74,0,s*.54);
+    }
+    flower(0,.96,1.08,.72,pink);
+    shape('ball',c,0,2.71,0,.93,.91,1.56);
+    shape('ball',cream,0,2.42,.19,.88,.68,1.41);
+    for(let j=-2;j<=2;j++){
+      const r=.93-.071*j*j;
+      shape('hoop',gold,0,2.7,.48*j,r,r,.95);
+    }
+    for(const s of sides){
+      shape('ball',gold,s*.415,2.89,1.26,.196);
+      shape('ball',ink,s*.44,2.90,1.31,.155);
+      shape('ball',cream,s*.455,2.951,1.446,.046);
+    }
+    shape('ball',c,0,2.53,1.54,.18,.046,.054);
+    for(let j=-2;j<=2;j++)shape('ball',c,0,3.54,.34*j,.068,.41-.037*j*j,.24,0,-.42);
+  }));
+  // The park kit merges each float to one draw. Keep the lantern paper
+  // luminous and let the shared night-light map illuminate faces and drums.
+  const silk=X.w.look.toon({kind:'cloth',vertexColors:true,glow:.34});
+  for(const a of [...floats,...lanterns,...birds])a.children[0].material=silk;
+  const footlights=[];
+  for(const {x,z} of [byId.paper,byId.cove,byId.guardian]){
+    for(const i of [-1,0,1])footlights.push({x:x+i*3.23,y:3.58,z:z-4.42,power:1.55,r:7.4});
+  }
+  for(const s of sides)for(let i=-1;i<=1;i++)footlights.push({x:4*s,y:3.1,z:byId.parade.z-5+i*10,power:1.18});
+  // The park stays open at night. Use the same light map as the shows so
+  // lamps can fall off naturally across the gate, paving and palace doors.
+  for(const s of sides){
+    for(const z of arches)footlights.push({x:s*5.7,y:4.7,z:z+2.35,power:1.55,r:9});
+    for(const [x,z] of [[5,12],[13,10],[19,1],[9,32],[9,46]])
+      footlights.push({x:s*x,y:3.85,z,power:1.46,r:10});
+  }
+  for(const [,,x,z] of districts)for(const s of sides)
+    footlights.push({x:x+s*10,y:3.15,z:z+9,power:1.18,r:8});
+  X.w.lampsOf(footlights);
+  const sky=byId.sky;
+  const ceiling=sides.map(s=>model(()=>box(navy,0,0,0,7.9,.45,14.4),sky.x+s*3.94,6,sky.z-7));
   const constellation=model(()=>{
     const stars=[[-4,-1],[-2,1.3],[0,-.7],[2,1.5],[4,.3],[1.7,-2.1],[-.7,-2.8]];
     stars.forEach(([u,v],i)=>{
@@ -64,7 +232,7 @@ export function festival(X,K){
     shape('hoop',cream,0,0,0,5.1,5.1,5.1,0,PI/2);
     shape('ball',teal,0,.28,0,.85);
     shape('hoop',gold,0,.28,0,1.5,1.5,1.5,0,1.24);
-  },201,12.4,129);
+  },sky.x,12.4,sky.z-6);
   const parcels=[],{x,z}=byId.parcel;
   for(let i=0;i<7;i++){
     box(cream,x,3.6,z-i*11,7,7.2,10.65);box(i%2?teal:red,x,7.3,z-i*11,7.33,.4,11);
@@ -154,14 +322,33 @@ export function festival(X,K){
       o.position.y=2+Math.abs(sin(time*1.8+i*.36))*(5+time*.87);
       if(i%5===0&&Math.floor(time*5)!==Math.floor((time-dt)*5)&&!quiet)X.fx?.burst('sparkle',o.position.x,o.position.y,o.position.z,{n:5});
     });
-    for(const {a,id:k,i,x,z} of actors){
-      const on=k===id,parade=k==='parade',d=hypot(X.me.x-x,X.me.z-z);
-      a.visible=d<86&&(!parade||on);if(!a.visible)continue;
-      const q=on?r.elapsed:t*.18;
-      a.position.y=(parade?0:.86)+Math.abs(sin(q*3+i))*(on?.82:.05);a.rotation.z=.19*sin(q*3+i);
-      if(parade){a.position.x=x-5+2.7*sin(q*.41+i);a.position.z=z-5+i*4-12*sin(q*.23);}
-      if(k==='guardian'){a.scale.setScalar(2.4);a.rotation.x+=((on&&score.solved?.1:-.87)-a.rotation.x)*(1-Math.exp(-dt*5));}
-      if(k==='cove')a.rotation.y=1.2*sin(q*1.3+i);
+    const parade=id==='parade';
+    for(let j=0;j<floats.length;j++){
+      const a=floats[j],i=j-1;
+      a.visible=parade;
+      if(parade){
+        const u=r.elapsed;
+        a.position.set(-i*2.75,.13+.09*sin(u*1.9+i),byId.parade.z-5-12*sin(u*.23)+i*3.12);
+        a.rotation.set(.052*sin(u*2+i),.47+.16*sin(.7*u+i),.073*sin(u*1.63+i));
+      }
+    }
+    for(let i=0;i<birds.length;i++){
+      const a=birds[i],u=id==='paper'?r.elapsed:t*.25;
+      a.visible=id==='paper'||dist(byId.paper,X.me)<46;
+      if(a.visible){
+        a.position.set(byId.paper.x+(i-2)*1.46+.47*sin(u*1.4+i),3.41+.38*sin(u*2+i),byId.paper.z-5.6+.43*cos(u*1.4+i));
+        a.rotation.set(.09*sin(u*3+i),.46*cos(u*1.4+i),.21*sin(u*2+i));
+      }
+    }
+    for(let i=0;i<lanterns.length;i++){
+      const a=lanterns[i],on=id==='cove',u=on?r.elapsed:t*.37;
+      a.visible=on||dist(byId.cove,X.me)<46;
+      if(a.visible){
+        const s=i<2?-1:1,outer=i===0||i===3,phase=u*1.25+i*1.56;
+        a.position.set(byId.cove.x+s*(outer?3.14:1.73)+.25*sin(phase),2.27+(outer?.54:0)+.62*cos(phase),
+          byId.cove.z-6.42+.44*cos(phase*.7));
+        a.rotation.set(.07*sin(phase),phase*.61,.17*cos(phase));
+      }
     }
     constellation.visible=id==='sky';
     if(constellation.visible){
@@ -173,7 +360,7 @@ export function festival(X,K){
       o.visible=id==='parcel'?!(r.collected&(1<<j)):dist(byId.parcel,X.me)<105;
       if(o.visible){o.position.y=8.5+.12*sin(t*3+j);o.rotation.y=t*1.3+j;}
     });
-    ceiling.forEach((o,i)=>o.position.x=201+(i?1:-1)*(3.94+(id==='sky'?ease(r.elapsed/6)*8:0)));
+    ceiling.forEach((o,i)=>o.position.x=sky.x+(i?1:-1)*(3.94+(id==='sky'?ease(r.elapsed/6)*8:0)));
     for(const {a,id:k,j} of targets){
       a.visible=dist(byId[k],X.me)<50;
       if(a.visible){
@@ -192,19 +379,22 @@ export function festival(X,K){
         a.scale.setScalar(a.scale.x+(level+pulse*.18-a.scale.x)*(1-Math.exp(-dt*14)));
       }
     }
-    for(let i=0;i<guests.length;i++){
-      const {x,z,a,street}=guests[i],u=t*.17+i*2.7;
-      const px=x+(street?.4:12)*sin(u),pz=z+(street?13:10)*cos(u);
-      const near=hypot(px-X.me.x,pz-X.me.z)<58;
-      a.show(near);if(!near)continue;
-      if(i%5===4){a.set(x,0,z,PI/2);if(cycle%150===0)a.play('wave',{once:true});}
-      else a.set(px,0,pz,Math.atan2((street?.4:12)*cos(u),-(street?13:10)*sin(u)));
+    cast?.(dt,t,r,score);
+    // Keep each stick in the animated palm. The two hands alternate
+    // eighth notes, with the last measure left clear for a bow.
+    for(const {a,i,hand} of mallets){
+      a.visible=!!cast&&id==='paper'&&r.elapsed<20;
+      if(!a.visible)continue;
+      const guest=cast.band[i],[x,y,z]=guest.hands[hand],scale=guest.size;
+      a.position.set(guest.x+scale*(guest.co*x+guest.si*z),guest.y+scale*y,guest.z+scale*(-guest.si*x+guest.co*z));
+      const beat=cos(PI*r.elapsed/.48+i*PI*.5+hand*PI);
+      const down=Math.asin(Math.max(-.7,Math.min(.7,(a.position.y-1.784)/.413)));
+      a.rotation.set(down-.54*(1-beat),guest.yaw+(hand?.16:-.16),0,'YXZ');
     }
-    cycle++;folk?.update(dt);
     pin.visible=pinned&&X.you.root.visible;
     if(pin.visible){
       const y=X.you.root.position;pin.position.set(y.x,y.y+2.12+.05*sin(3*t),y.z);pin.rotation.y=t;
     }
   }
-  return {ready,note,update,wake,get active(){return quiet;},dispose(){gone=true;folk?.dispose();for(const o of voices)o.stop();}};
+  return {ready,note,update,wake,get active(){return quiet;},dispose(){gone=true;X.w.lampsOf();folk?.dispose();for(const d of decks)d.away();for(const o of voices)o.stop();}};
 }

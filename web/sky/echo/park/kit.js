@@ -1,5 +1,6 @@
 // Fixed scenery shares an instance buffer per shape, material and distance band.
 // Phones also skip cells outside the camera view, including on seated rides.
+import {craft} from './craft.js';
 import * as T from '../../../vendor/three-0.188.0/three-wok.min.js';
 export const cream=0xffe6b8, navy=0x20345a, teal=0x087b84, red=0xdc4940, gold=0xf5b443, wood=0x703e37, glow=0xffeb93, pink=0xf38591;
 export const {PI,sin,cos,hypot}=Math;
@@ -7,7 +8,7 @@ export const sides=[-1,1];
 export function kit(X){
   const mobile=X.w.tier==='low';
   const root=new T.Group(), {w}=X, geo={
-    box:new T.BoxGeometry(), post:new T.CylinderGeometry(1,1,1,9), pole:new T.CylinderGeometry(1,1,1,6),
+    box:new T.BoxGeometry(), post:new T.CylinderGeometry(1,1,1,9), pole:new T.CylinderGeometry(1,1,1,mobile?5:6,1,true),
     roof:new T.CylinderGeometry(.42,1,1,12), spike:new T.CylinderGeometry(.04,1,1,12),
     fruit:new T.IcosahedronGeometry(1,0), ball:new T.SphereGeometry(1,mobile?8:10,mobile?5:6),
     hoop:new T.TorusGeometry(1,.044,mobile?4:5,mobile?26:36), gem:new T.OctahedronGeometry(1)
@@ -15,7 +16,8 @@ export function kit(X){
   root.name='Disney Park';w.scene.add(root);
   const marker=new T.Object3D(),up=new T.Vector3(0,1,0),dir=new T.Vector3(), buckets=new Map(), labels=[], materials=new Set(), textures=new Set();
   const base=w.look.toon({kind:'stone',gloss:.18}), lit=w.look.toon({kind:'plain',glow:.63}), leaf=w.look.toon({kind:'cloth',sway:.046});
-  let range=w.tier==='low'?124:196,local=null;
+  const paint=craft(geo,w,textures);
+  let range=mobile?104:148,local=null;
   const mobileGeometry=[];
   // Fold each moving prop into one vertex-coloured draw. Static kit pieces
   // continue sharing their small base geometries through instancing.
@@ -41,12 +43,12 @@ export function kit(X){
     marker.position.set(x,y,z);marker.scale.set(a,b,d);
     if(yaw?.isQuaternion)marker.quaternion.copy(yaw);else marker.rotation.set(rx,yaw,rz,'YXZ');
     marker.updateMatrix();
-    const m=c===glow||c===0x73fff0?lit:type==='fruit'?leaf:base;
+    const m=paint[type]||(c===glow||c===0x73fff0||c===0xff7937?lit:type==='fruit'?leaf:base);
     if(local){
       const o=new T.Mesh(geo[type],w.look.toon({kind:'stone',color:c,glow:m===lit?.7:0}));
       o.applyMatrix4(marker.matrix);local.add(o);return o;
     }
-    const reach=(y>12||b>9||Math.max(a,d)>22||hypot(x,z)<29||y>8.9&&hypot(x,z)>211)?0:range;
+    const reach=range>80&&(y>12||b>9||Math.max(a,d)>22||hypot(x,z)<29&&Math.max(a,b,d)>4)?0:range;
     const key=type+'/'+reach+'/'+m.id;
     if(!buckets.has(key))buckets.set(key,{type,range:reach,m,cells:new Map(),size:0});
     const bucket=buckets.get(key),cellId=Math.floor(x/32)*1024+Math.floor(z/32);
@@ -61,7 +63,7 @@ export function kit(X){
     cell.box.union(bounds.copy(geometry.boundingBox).applyMatrix4(marker.matrix));
     cell.items.push({mat:marker.matrix.clone(),color:new T.Color(c)});bucket.size++;
   }
-  const box=(...a)=>shape('box',...a),post=(c,x,y,z,r,h)=>shape('post',c,x,y,z,r,h,r);
+  const box=(...a)=>shape('box',...a),post=(c,x,y,z,r,h)=>shape(r<.13?'pole':'post',c,x,y,z,r,h,r);
   function beam(c,a,b,r=.1,width=0){
     dir.set(b[0]-a[0],b[1]-a[1],b[2]-a[2]);const len=dir.length();
     const q=marker.quaternion.setFromUnitVectors(up,dir.normalize());
@@ -73,32 +75,62 @@ export function kit(X){
   function band(r,f){const was=range;range=r;f();range=was;}
   function sign(title,x,y,z,width,angle=0,sub='',color=navy){
     const canvas=document.createElement('canvas');canvas.width=512;canvas.height=128;
-    const c=canvas.getContext('2d');c.fillStyle='#'+color.toString(16).padStart(6,'0');c.fillRect(0,0,512,128);
-    c.strokeStyle='#ffcb74';c.lineWidth=5;c.strokeRect(5,5,502,118);c.lineWidth=1.5;c.strokeRect(12,12,488,104);
+    const c=canvas.getContext('2d');c.fillStyle='#'+color.toString(16).padStart(6,'0');
+    c.beginPath();c.roundRect(4,4,504,120,[54,20]);c.fill();
+    c.strokeStyle='#ffcb74';c.lineWidth=6;c.stroke();
+    c.beginPath();c.roundRect(12,12,488,104,[47,14]);c.lineWidth=1.5;c.stroke();
+    c.fillStyle='#ffdb81';
+    for(const x of [32,480]){c.beginPath();c.moveTo(x,43);c.lineTo(x+9,64);c.lineTo(x,85);c.lineTo(x-9,64);c.fill();}
     c.fillStyle='#fff0c5';c.textAlign='center';c.textBaseline='middle';
-    c.font='bold 54px Georgia, serif';c.fillText(title,256,sub?46:65,446);
-    if(sub){c.font='bold 28px sans-serif';c.fillStyle='#ffcb74';c.fillText(sub,256,91,460);}
+    c.font='bold 54px Georgia, serif';c.fillText(title,256,sub?46:65,412);
+    if(sub){c.font='bold 28px sans-serif';c.fillStyle='#ffcb74';c.fillText(sub,256,91,406);}
     const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;textures.add(map);
-    const mat=new T.MeshBasicMaterial({map});materials.add(mat);
-    const o=new T.Mesh(geo.box,mat);o.position.set(x,y,z);o.scale.set(width,width/4,.14);o.rotation.y=angle;root.add(o);labels.push(o);
+    const mat=new T.MeshBasicMaterial({map,alphaTest:.47});materials.add(mat);
+    for(const a of [angle,angle+PI]){
+      const o=new T.Mesh(geo.crest,mat);o.position.set(x+.04*sin(a),y,z+.04*cos(a));
+      o.scale.set(width,width/4,1);o.rotation.y=a;root.add(o);labels.push(o);
+    }
   }
   function lamp(x,z,h=3.2){
+    shape('shade',0xffffff,x,.078,z,1.8,1,1.8);
     post(navy,x,h/2,z,.085,h);post(wood,x,.24,z,.19,.48);
-    post(gold,x,h-.47,z,.26,.12);shape('ball',glow,x,h,z,.34,.47,.34);shape('spike',teal,x,h+.53,z,.48,.46,.48);
-    shape('gem',gold,x,h+.83,z,.13,.24,.13);
+    for(const y of [h-.42,h+.42])post(gold,x,y,z,.29,.12);
+    shape('ball',glow,x,h,z,.33,.46,.33);shape('bell',0x2d6369,x,h+.4,z,.47,.54,.47);
+    shape('gem',gold,x,h+1,z,.1,.22,.1);
   }
   function tree(x,z,s=1,col=0x469769){
-    shape('roof',wood,x,1.8*s,z,.34*s,3.6*s,.34*s);
-    for(let i=0;i<4;i++)shape('fruit',i===3?col+0x101000:col,x+sin(2.1*i)*s,(3.4+i*.44)*s,z+cos(2.1*i)*s,1.9*s,1.85*s,1.7*s,i);
-    band(68,()=>{for(let i=0;i<8;i++)shape('fruit',i%2?0x609334:0x8dbb41,x+sin(i*2)*s,.42*s,z+cos(i*2)*s,.74*s,.62*s,.81*s);});
+    shape('shade',0xffffff,x,.063,z,6*s,1,5*s);
+    shape('roof',wood,x,1.62*s,z,.32*s,3.24*s,.32*s);
+    for(let i=0;i<6;i++){
+      const u=x+sin(2.4*i)*s*(1.9-i*.28),v=z+cos(2.4*i)*s*(1.9-i*.28),y=(3.1+i*.51)*s;
+      if(i<3)beam(wood,[x,1.7*s,z],[u,y,v],s*.135);
+      const high=new T.Color(col).lerp(new T.Color(0xffdf82),.22);
+      shape('ball',i%3?col:high,u,y,v,1.49*s,.88*s,1.14*s,i);
+      band(56,()=>{for(const t of sides){
+        shape('canopy',t>0?col:high,u,y+.21*s,v,4.41*s,3.55*s,s,2.4*i+t*.85,t*.31);
+      }});
+
+    }
   }
   function tower(x,z,s,c){
-    post(cream,x,4*s,z,2*s,8*s);
-    for(const y of [.4,5.7,8])post(gold,x,y*s,z,2.24*s,.3*s);
-    for(let i=0;i<8;i++){const a=i*PI/4;box(i%2?teal:navy,x+sin(a)*1.97*s,6.98*s,z+cos(a)*1.97*s,.85*s,1.58*s,.14*s,a);}
-    shape('roof',c,x,9.3*s,z,2.8*s,2.4*s,2.8*s);
-    shape('spike',c,x,12*s,z,1.28*s,3.5*s,1.28*s);
-    post(gold,x,10.48*s,z,1.3*s,.18*s);shape('gem',glow,x,13.85*s,z,.32*s,.64*s,.32*s);
+    const drum=(r,y,h,t)=>post(t,x,y*s,z,r*s,h*s);
+    shape('turret',0xffe6c6,x,0,z,2*s,8*s,2*s);
+    drum(2.16,.46,.92,0xb68768);drum(2.21,.96,.15,cream);
+    drum(2.06,5.51,.52,0xa64333);drum(2.16,7.99,.43,wood);
+    for(const y of [5.26,5.84,8.2])drum(2.08,y,.14,gold);
+    band(78,()=>{for(let i=0;i<8;i++){
+      const a=i*PI/4, p=(r,y)=>[x+sin(a)*r*s,y*s,z+cos(a)*r*s];
+      shape('window',0xffffff,...p(1.95,6.83),1.14*s,1.82*s,s,a);
+      if(!(i%2)){
+        shape('window',0xffffff,...p(1.88,3.24),1.41*s,2.77*s,s,a);
+        box(cream,...p(1.89,1.86),1.61*s,.21*s,.44*s,a);
+      }
+    }});
+    shape('bell',c,x,8.2*s,z,2.97*s,5.5*s,2.97*s);
+    drum(2.96,8.36,.15,gold);drum(1.21,10.65,.18,0xe89c4c);
+    drum(.31,13.43,.5,gold);drum(.095,14.04,1.34,gold);
+    shape('ball',glow,x,13.94*s,z,.34*s);shape('gem',gold,x,14.77*s,z,.13*s,.52*s,.13*s);
+    shape('shade',0xffffff,x,.065,z,7*s,1,7*s);
   }
   // Classify small groups of nearby scenery against the final camera. Keep
   // one draw per material/shape and upload only batches whose members changed.
@@ -106,7 +138,7 @@ export function kit(X){
   const lastEye=new T.Vector3(),lastAngle=new T.Quaternion();
   let cx=Infinity,cz=Infinity,prevFov=0,prevAspect=0;
   function refresh(x,z,camera){
-    const c=w.tier==='low'?camera:null;
+    const c=camera;
     if((cx-x)**2+(cz-z)**2<4 && (!c?!prevFov:
       prevFov===c.fov&&prevAspect===c.aspect&&lastEye.distanceToSquared(c.position)<1&&
       Math.abs(c.quaternion.dot(lastAngle))>.99996))return;
@@ -121,7 +153,7 @@ export function kit(X){
       let dirty=!b.mesh;
       if(!b.mesh){
         b.mesh=new T.InstancedMesh(geo[b.type],b.m,b.size);
-        b.mesh.receiveShadow=true;b.mesh.castShadow=b.range>0&&b.range<130&&w.tier!=='low';
+        b.mesh.receiveShadow=true;b.mesh.castShadow=b.type!=='shade'&&b.range>0&&b.range<160&&w.tier!=='low';
         root.add(b.mesh);b.mesh.frustumCulled=false;
       }
       for(const cell of b.cells.values()){
@@ -142,10 +174,28 @@ export function kit(X){
     for(const o of labels)o.visible=(o.position.x-x)**2+(o.position.z-z)**2<95*95&&
       (!camera||o.position.distanceToSquared(camera.position)>12);
   }
+  // One reusable draw for all the guests' soft shadows, including phones
+  // where the live shadow map is disabled.
+  let shadows;
+  function feet(limit){
+    if(!paint.shade)return;
+    shadows=new T.InstancedMesh(geo.shade,paint.shade,limit);
+    shadows.frustumCulled=false;shadows.count=0;root.add(shadows);
+    return {
+      begin(){shadows.count=0;},
+      add(x,z,size){
+        marker.rotation.set(0,0,0);marker.scale.set(1.37*size,1,.97*size);
+        marker.position.set(x,.127,z);marker.updateMatrix();
+        shadows.setMatrixAt(shadows.count++,marker.matrix);
+      },
+      end(){shadows.visible=shadows.count>0;shadows.instanceMatrix.needsUpdate=true;}
+    };
+  }
   function dispose(){
+    shadows?.dispose();
     root.removeFromParent();for(const b of buckets.values())b.mesh?.dispose();
     for(const o of [...Object.values(geo),...textures,...materials,...mobileGeometry])o.dispose();
     buckets.clear();labels.length=0;
   }
-  return {root,box,post,shape,model,band,beam,sign,lamp,tree,tower,refresh,dispose};
+  return {root,box,post,shape,model,band,beam,sign,lamp,tree,tower,refresh,feet,dispose};
 }

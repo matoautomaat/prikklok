@@ -17,7 +17,7 @@ One owner per part. Need a change in somebody else's part? A few lines are fine;
 | part | state on 23-12-2026 |
 |---|---|
 | Six worlds, boat between them, 43 kinds of creatures, turn fights, temples, giants, book, wear, race, playing together | **live** |
-| Disney Park | **live** (6c3354d up to a4a6819). Its rides keep progress on the phone only; no seats shared between players |
+| Disney Park | Compact garden park with six districts, new palace, animated visitors, 30 attractions, eight rail stops and a direct travel map. Returning players start at the quay once. Stamps remain local and seats are individual. The boulevard framing change in camera.js is park-only. |
 | Codex, island playability | Fair cameras and track clearance, Peak waypoints and lifts, Castle jump guide, mansion dinner, Home camp and garden controls. Overlapping model downloads and less shoreline work on startup. Checked all eight rides, six stalls and all six worlds in Chromium with local-only saves. Real phones and the staff network still need testing. Combat untouched. |
 | Codex, two-player playtest | Nearby friends and names load first. Smoother starts and stops after standing still. Cleared the Home trails at Camp, Ember, Grove and Crags, the restaurant aisles, the Fair tower approach and the mansion doors and pond. Checked two local players on all six islands with the test page. |
 | Real-time combat | **playable on the test page only** (`astra/realtime-combat`, e5d60e6): wild ones, giants and two own bosses, touch buttons, equipment page, catching song. **Not for staff yet**, see 5 |
