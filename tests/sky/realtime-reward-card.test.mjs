@@ -51,7 +51,7 @@ test('the next fight began at once: the reward waits and comes after it, togethe
   const { card, el } = stage(); card.show({ ...readReward({ won: true, hunt: 'a', heroXP: 20, dust: 1, gained: [{ id: 'bow2', dust: 0 }] }), names: 'Mosso' });
   card.hold(true); assert.equal(el.hidden, true);
   card.show({ ...readReward({ won: true, hunt: 'b', heroXP: 30, dust: 4, gained: [{ id: 'bow3', dust: 3 }] }), names: 'Kwaki' }); assert.equal(el.hidden, true);
-  card.hold(false); assert.equal(el.hidden, false); const s = text(el.html); for (const k of [/\+50/, /Mosso \+ Kwaki/, /Boog · Jade/, /Had je al/]) assert.match(s, k);
+  card.hold(false); assert.equal(el.hidden, false); const s = text(el.html); for (const k of [/\+50/, /Mosso \+ Kwaki/, /Boog · Jade/, /had je al \+3/]) assert.match(s, k);
   card.hold(true); assert.equal(card.fail('x'), false); card.hold(false);
 });
 

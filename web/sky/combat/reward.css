@@ -13,6 +13,7 @@
 .rw-goal b { white-space:nowrap; font-variant-numeric:tabular-nums }
 .rw-goal u { position:absolute; left:0; right:0; bottom:0; height:4px; border-radius:3px; background:linear-gradient(90deg,#ffe08a,#f5bd62) 0/calc(var(--k)*100%) 100% no-repeat #071820b0 }
 .rw-goal.is-done { color:#ffe9ad }
+.rw-skill,.rw-goal>span { text-wrap:pretty }
 .rw-skill { display:flex; align-items:center; gap:7px } .rw-skill .rt-art { width:24px; height:24px; flex:none } .rw-skill.is-up { color:#ffe9ad }
 .rw-level { display:flex; align-items:center; gap:7px; flex:1 1 90px; min-width:86px; white-space:nowrap }
 .rw-level u { position:relative; flex:1; height:5px; border-radius:3px; background:#071820b0; overflow:hidden }
@@ -58,7 +59,7 @@
   .rt-won strong { font-size:16px } .rt-won-xp { margin-top:0 } .rt-won-list { gap:5px } .rt-won-list:not(:empty) { margin-top:4px }
   .rt-won-item { padding:4px 7px; gap:2px 8px } .rt-won-item .rw-gem { width:36px; height:36px } .rt-won-text b { font-size:14px } .rt-won-info { -webkit-line-clamp:1 } .rw-skill.is-extra:not(.is-up) { display:none } .rt-won.is-full .rw-goal { display:none }
 }
-@media (max-height:460px) { .sky .rt-won { width:min(340px,42vw) } }
+@media (max-height:460px) { .sky .rt-won { width:min(340px,42vw); top:calc(var(--t) + 6px) } }
 @media (max-width:350px) { .sky .rt-won { width:calc(100% - var(--l) - var(--r) - 50px) } .rt-won-stuff+.rt-won-stuff small { display:none } .rt-won-text>small:first-child { font-size:11px } }
 
 /* The same pieces in the journal. */
