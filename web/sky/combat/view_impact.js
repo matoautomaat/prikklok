@@ -41,6 +41,10 @@ export const MATTER = {
   trommo: ['fur', 0xa85f2c, 0xf2cf8e], oeli: ['feather', 0x8f86c9, 0xe9e4ff], lampio: ['water', 0x7ed5e6, 0xffd98a],
   nian: ['fur', 0xd64b3c, 0xffcf6b], krakel: ['stone', 0x8e8a9b, 0xc7b8ea], diepbek: ['water', 0x3d8fb0, 0xc7f4ff], donderwiek: ['feather', 0x6c7fc4, 0xf6e68d], holle: ['stone', 0x6f6a6a, 0xd9c6a0],
 };
+// The one small thing each kind leaves when it is beaten (closing, below), and its colour.
+export const LEAVES = { vonkel: ['ember', 0xffb03a], snippo: ['inward', 0xff8a3a], lumi: ['light', 0xdfe6ff], tingel: ['bells', 0xffe08a], trommo: ['ripple', 0xf2cf8e], mosso: ['spores', 0xb9d77a], dakko: ['plates', 0x8d9ba6],
+  geodor: ['ripple', 0xb795ff], zegella: ['plates', 0xe0b9a6], bambas: ['leaf', 0x7dbb3e], theepo: ['steam', 0xffffff], oeli: ['feather', 0xb0a7ea], vliero: ['feather', 0xf7dd8a], porsela: ['ripple', 0x8fb7ee], kwaki: ['bubble', 0xaeeff6],
+  zijdra: ['ripple', 0x9fe3f2], inkra: ['light', 0x6f9bff], lampio: ['pool', 0xffd98a], lotil: ['leaf', 0xf39ab8], nian: ['inward', 0xffb13d], krakel: ['plates', 0xb3a7d6], diepbek: ['bubble', 0x9fdcf2], donderwiek: ['feather', 0x8fa2e8], holle: ['plates', 0x9a9088] };
 const WHITE = new T.Color(0xffffff), light = new T.Color();
 const NONE = ['fur', 0xe6d3b0, 0xffffff], INKY = 0x202b3d, DUST = 0xe9d6b4, GOLD = 0xffcf4a, STAR = 0xffe98a;
 export const matterOf = e => MATTER[e?.species] || NONE;
@@ -262,9 +266,6 @@ export function createImpact({ ink, beast, floor, you, cam, camera, input }) {
   }
 
   // ---- the one small thing each kind leaves: from .34 to 1.18 seconds after the last blow, calm, near the ground
-  const LEAVES = { vonkel: ['ember', 0xffb03a], snippo: ['inward', 0xff8a3a], lumi: ['light', 0xdfe6ff], tingel: ['bells', 0xffe08a], trommo: ['ripple', 0xf2cf8e], mosso: ['spores', 0xb9d77a], dakko: ['plates', 0x8d9ba6],
-    geodor: ['ripple', 0xb795ff], zegella: ['plates', 0xe0b9a6], bambas: ['leaf', 0x7dbb3e], theepo: ['steam', 0xffffff], oeli: ['feather', 0xb0a7ea], vliero: ['feather', 0xf7dd8a], porsela: ['ripple', 0x8fb7ee], kwaki: ['bubble', 0xaeeff6],
-    zijdra: ['ripple', 0x9fe3f2], inkra: ['light', 0x6f9bff], lampio: ['pool', 0xffd98a], lotil: ['leaf', 0xf39ab8], nian: ['inward', 0xffb13d], krakel: ['plates', 0xb3a7d6], diepbek: ['bubble', 0x9fdcf2], donderwiek: ['feather', 0x8fa2e8], holle: ['plates', 0x9a9088] };
   function closing(q) {
     const E = q.E, [kind, col] = LEAVES[E.species] || ['ripple', 0xffe9c0], u = clamp((q.t - .34) / .84); if (u <= 0 || u >= 1) return;
     const h = q.h, on = smooth(u / .12) * smooth((1 - u) / .3), dot = (x, y, z, r, c, o) => { p3.set(x, y, z); for (let i = 0; i < 10; i++) { const g = i * TAU / 10; face(p3, cos(g) * r, sin(g) * r, p1); face(p3, cos(g + TAU / 10) * r, sin(g + TAU / 10) * r, p2); ink.quad(p3, p3, p2, p1, c, o, o * .1); } };
