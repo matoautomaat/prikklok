@@ -116,7 +116,7 @@ export function makeCourse({ level = 2 } = {}) {
   part = '8 cloud whales'; C.whales = []; const whale = (x, y, z, yaw, k, sec, move, o = {}) => {
     const s = put('sk_whale', x, y, z, { hx: 2.8 * k, hz: 1.35 * (o.wide || k), h: 2.2 * k, yaw, turns: true, move }), w = o.wide || k, q = { x: 0, y: 0, z: 0 }, at = (t, u, v, n) => { q.x = x; q.y = y; q.z = z; move(t, q); const c = Math.cos(yaw), i = Math.sin(yaw); return [q.x + u * c + n * i, q.y + v, q.z - u * i + n * c]; }, ph = x * 0.13;
     const limb = (name, u, v, n, m, axis, amp, slow, rx = 0) => { const d = decor(name, x, y, z, yaw, k, { rx, sz: m, swing: { axis, ang: t => { [d.x, d.y, d.z] = at(t, u, v, n); return amp * Math.sin((t / slow + ph) * TAU); } } }); };
-    limb('sk_fluke', -3.45 * k, -0.62 * k, 0, w, 'z', 0.2, sec / 4); limb('sk_fin', 1.5 * k, -1.15 * k, 1.12 * w, k, 'x', 0.22, sec / 3); limb('sk_fin', 1.5 * k, -1.15 * k, -1.12 * w, k, 'x', -0.22, sec / 3, PI); C.whales.push(s); go(s, o); return s; };
+    limb('sk_fluke', -4.5 * k, -0.74 * k, 0, w, 'z', 0.2, sec / 4); limb('sk_fin', 1.5 * k, -1.35 * k, 1.5 * w, k, 'x', 0.22, sec / 3); limb('sk_fin', 1.5 * k, -1.35 * k, -1.5 * w, k, 'x', -0.22, sec / 3, PI); C.whales.push(s); go(s, o); return s; };
   whale(3.6, 71.8, -29.4, -0.5, 1, 12, (t, o) => { o.x += 0.9 * wave(t, 12); o.z -= 0.5 * wave(t, 12); }); rest('whales', 3.6, 71.8, -29.4, 2);
   whale(11, 72.4, -20.6, 0.35, 1.05, 12, (t, o) => { o.y += 0.7 * wave(t, 12, 0.2); });
   whale(21, 73, -16.4, -0.3, 1, 15, (t, o) => { o.z += 1.5 * wave(t, 15, 0.5); });
@@ -170,7 +170,7 @@ export function makeCourse({ level = 2 } = {}) {
   decor_('ck_ptower', PT.x, F3, PT.z, 0, 1); decor_('ci_top', PT.x, F3, PT.z, 0, 1); body_(PT.x, F3 + 17, PT.z, 2.6, 12); 
   // the great tower beside it. The festive cannon (C.cannon, echo/cannon.js) stands on the grass before the gate: you walk to it
   const T = { x: 28, z: LAKE[1] + 11, r: 4.6, y: F3 + 1 }; decor_('ck_great', T.x, T.y - 19.6, T.z, 0, 1); decor_('ck_open', T.x, T.y, T.z, 0, 1); body_(T.x, T.y, T.z, T.r, 40, { wall: true }); body_(T.x, T.y + 0.02, T.z, 5, 0.5);
-  C.cannon = { x: 7.4, y: F0, z: DZ - 8.6, yaw: 0 };
+  C.cannon = { x: 7.4, y: F0, z: DZ - 10.4, yaw: 0 };
   // furniture you cannot walk through: [x0, z0, x1, z1, floor, high]
   for (const [a, b, c, d, y, h] of [[-0.85, -43.2, 0.85, -33.8, F0, 0.9], [-1.7, -42.9, -1.2, -34.1, F0, 0.48], [1.2, -42.9, 1.7, -34.1, F0, 0.48], [-1.9, -47, 1.9, -45.6, F0, 5], [-12.7, -47, -8.9, -45.3, F0, 5], [-11.6, -42.1, -10, -37.9, F0, 0.9], [14, -46.4, 14.4, -33.6, F0, 2.4], [7.5, -46.2, 8.5, -44.6, F0, 1],
     [-6.5, -26, -2.3, -25.2, F1, 4.6], [2.3, -26, 6.5, -25.2, F1, 4.6], [-6.8, -17.8, 6.8, -17, F1, 4.6], [-6.8, -24.9, -6.2, -18.1, F1, 4.6], [6.2, -20.3, 6.8, -17.7, F1, 4.6], [0.3, -20.2, 2.9, -19, F1, 0.85], [-3.5, -46.7, 3.5, -42.6, F1, 0.15], [-2.8, -46.8, 2.8, -43.2, F1, 0.3], [-2.1, -46.8, 2.1, -43.8, F1, 0.45], [-0.75, -46.3, 0.75, -45, F1, 3]]) block_(a, b, c, d, y + h, h, h > 2 ? { wall: true } : {});

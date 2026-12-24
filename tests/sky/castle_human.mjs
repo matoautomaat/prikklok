@@ -19,10 +19,11 @@ function plan(goal, S) {
 export function climb(seed, fresh = false, WAY = C.way) {
   const R = rng(seed), parts = {}, slip = () => { const a = R() * Math.PI * 2, r = OFF * Math.sqrt(R()); return { late: 0.02 + R() * (LATE - 0.02), ax: r * Math.sin(a), az: r * Math.cos(a) }; };
   W.t = 1 + R() * 600; place(0, 0, 63); for (let i = 0; i < 60 * 14 && p.z > 9; i++) { run(0 - p.x, 6 - p.z); step(); }
-  const legs = [];
+  const legs = [], from = []; let slipped = 0;
   for (let n = 0; n < WAY.length; n++) {
-    const goal = WAY[n]; if (!p.vine && !p.lift && p.ground) for (let i = 0; i < THINK / DT; i++) { const g = p.ground, c = g.turns || g.kind === 'land' ? null : [g.cx - p.x, g.cz - p.z]; if (c && Math.hypot(...c) > 0.5) run(c[0], c[1], 0.4); else I.x = I.z = 0; I.jump = false; step(); }
-    const S = keep(), t0 = W.t, play = q => { back(S); return goal.along ? along(goal, q) : goal.walls ? shaft(goal, q) : S.p.vine || S.p.lift ? fly(goal, q) : leap(goal, q); };
+    const goal = WAY[n]; if (!p.vine && !p.lift && p.ground) for (let i = 0; i < THINK / DT; i++) { const g = p.ground; if (!g) break; const c = g.turns || g.kind === 'land' ? null : [g.cx - p.x, g.cz - p.z]; if (c && Math.hypot(...c) > 0.5) run(c[0], c[1], 0.4); else I.x = I.z = 0; I.jump = false; step(); }
+    if (!p.vine && !p.lift && !p.ground && n && slipped++ < 30) { back(from[n - 1]); (parts[partOf(n - 1)] ||= { t: 0, falls: 0 }).falls++; legs.at(-1).falls++; legs.at(-1).again = true; n -= 2; continue; } // it went away under him while he stood there
+    const S = from[n] = keep(), t0 = W.t, play = q => { back(S); return goal.along ? along(goal, q) : goal.walls ? shaft(goal, q) : S.p.vine || S.p.lift ? fly(goal, q) : leap(goal, q); };
     let best = null, seen = 0; const hits = []; for (const q of plan(goal, S)) { if (!play(q)) continue; if (fresh && !goal.along && !goal.walls) { hits.push(q); if (hits.length > 9) break; continue; } let ok = 0; if (!goal.along && !goal.walls) for (const v of [{ late: 0.15 }, { late: 0.08, ax: 0.3 }, { late: 0.08, ax: -0.3 }, { late: 0.08, az: 0.3 }, { late: 0.08, az: -0.3 }]) if (play({ ...q, ...v })) ok++; if (!best || ok > best.ok) best = { q, ok }; if (ok === 5 || goal.along || goal.walls || ++seen > 7) break; }
     if (hits.length) best = { q: hits[Math.floor(R() * hits.length)] };
     const part = partOf(n), row = parts[part] ||= { t: 0, falls: 0 }, leg = { n, part, falls: 0, t: 0 }; legs.push(leg); if (!best) { leg.stuck = true; row.falls++; return { parts, legs, stuck: n }; }
