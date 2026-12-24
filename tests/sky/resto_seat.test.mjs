@@ -7,13 +7,16 @@ import * as yard from '../../web/sky/places/resto_yard.js';
 import { createSeats, poseAt } from '../../web/sky/echo/resto_seat.js';
 import { createWay, groundOf, GATE, BOX } from '../../web/sky/echo/crowd_way.js';
 import { createRestoPlay } from '../../web/sky/echo/resto_play.js';
+import * as room from '../../web/sky/echo/resto_in.js';
+import * as kitchen from '../../web/sky/echo/resto_kitchen.js';
+import { SOLIDS as SERVICE } from '../../web/sky/echo/resto_station.js';
 import * as garden from '../../web/sky/echo/resto_garden.js';
 
-const OUT = garden.SEATS || [], SEATS = [...plan.SEATS, ...OUT].map(s => ({ ...s })), solids = groundOf(plan, yard, null, garden.SOLIDS ? { solids: garden.SOLIDS } : null), way = createWay({ solids, seats: SEATS, plan, box: BOX, start: GATE });
+const OUT = garden.SEATS || [], SEATS = [...plan.SEATS, ...OUT].map(s => ({ ...s })), solids = [...groundOf(plan, yard, { solids: room.SOLIDS }, { solids: garden.SOLIDS }, { solids: kitchen.SOLIDS }), ...SERVICE] /* the same as in the game (crowd.js) */, way = createWay({ solids, seats: SEATS, plan, box: BOX, start: GATE });
 const shift = plan.SEATS.map(() => [0, 0, 0]), T = createSeats({ seats: SEATS, plan, way, solids, inn: { seats: plan.SEATS, nudge(i, x, z, a = 0) { shift[i] = [x, z, a]; } } }), turn = a => Math.atan2(Math.sin(a), Math.cos(a));
 const inside = (s, x, z, m = 0) => { const c = Math.cos(s.yaw || 0), n = Math.sin(s.yaw || 0), dx = x - s.x, dz = z - s.z; return s.kind === 'cyl' ? Math.hypot(dx, dz) < s.r + m : Math.abs(dx * c - dz * n) < s.hx + m && Math.abs(dx * n + dz * c) < s.hz + m; };
 const chairAt = (s, o, x, z, m = 0) => { const y = s.yaw + (o?.turn || 0), [cx, cz] = [s.x + (o ? (o.side * Math.cos(s.yaw) - o.back * Math.sin(s.yaw)) : 0), s.z + (o ? (-o.side * Math.sin(s.yaw) - o.back * Math.cos(s.yaw)) : 0)], dx = x - cx, dz = z - cz, a = dx * Math.cos(y) - dz * Math.sin(y), b = dx * Math.sin(y) + dz * Math.cos(y); return Math.abs(a) < 0.218 + m && b > -0.25 - m && b < 0.23 + m; };
-const high = solids.filter(s => s.kind !== 'ramp' && s.y >= 0.42 && s.y - (s.h ?? 1) < 0.9 && !(s.kind === 'cyl' && SEATS.some(q => Math.hypot(q.x - s.x, q.z - s.z) < 0.05)));
+const high = solids.filter(s => s.kind !== 'ramp' && s.y >= 0.42 && s.y - (s.h ?? 1) < 0.9 && !(s.kind === 'cyl' && SEATS.some(q => Math.hypot(q.x - s.x, q.z - s.z) < 0.08)));
 
 test('every seat can be reached, but for the one behind the partition', () => { assert.deepEqual(SEATS.filter(s => T.points(s).shut).map(s => s.id), ['b6.3']); assert.ok(OUT.length >= 30, 'the garden is in it'); });
 

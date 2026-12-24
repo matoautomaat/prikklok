@@ -17,7 +17,8 @@ const mine = new WeakMap(), ZERO = { back: 0, turn: 0, side: 0 };
 export function createSeats({ seats, plan, way = null, solids = [], inn = null }) {
   const index = new Map((inn?.seats || plan.SEATS).map((s, i) => [s.id, i])), P = seats.map(s => s), byId = new Map(P.map(s => [s.id, s]));
   const inside = (o, x, z, m = 0) => { const c = cos(o.yaw || 0), n = sin(o.yaw || 0), dx = x - o.x, dz = z - o.z; return o.kind === 'cyl' ? hypot(dx, dz) < o.r + m : abs(dx * c - dz * n) < o.hx + m && abs(dx * n + dz * c) < o.hz + m; };
-  const high = solids.filter(o => o.kind !== 'ramp' && o.y >= 1 && o.y - (o.h ?? 1) < 1.2), stuff = solids.filter(o => o.kind !== 'ramp' && o.y >= 0.42 && o.y - (o.h ?? 1) < 0.9 && !(o.kind === 'cyl' && P.some(s => hypot(s.x - o.x, s.z - o.z) < 0.05)));
+  const chairs_ = o => o.kind === 'cyl' && (/^seat /.test(o.name || '') || P.some(s => hypot(s.x - o.x, s.z - o.z) < 0.08)), things = solids.filter(o => o.kind !== 'ramp' && !chairs_(o)); // what stands fast; the chairs themselves are counted by their own shape
+  const high = things.filter(o => o.y >= 1 && o.y - (o.h ?? 1) < 1.2), stuff = things.filter(o => o.y >= 0.42 && o.y - (o.h ?? 1) < 0.9);
   const wall = (x, z, u, v) => { const n = Math.ceil(hypot(u - x, v - z) / 0.04); for (let k = 0; k <= n; k++) { const a = x + (u - x) * k / n, b = z + (v - z) * k / n; if (high.some(o => inside(o, a, b, 0.02))) return true; } return false; };
   const free = (x, z) => !way || way.free(x, z), same = (s, x, z) => plan.inRoom(x, z) === plan.inRoom(s.x, s.z);
   const loc = (s, x, z) => { const dx = x - s.x, dz = z - s.z, a = sin(s.yaw), b = cos(s.yaw); return [dx * b - dz * a, dx * a + dz * b]; }, at = (s, a, b) => [s.x + a * cos(s.yaw) + b * sin(s.yaw), s.z - a * sin(s.yaw) + b * cos(s.yaw)]; // a: to the left of who sits, b: to the table
