@@ -101,7 +101,7 @@ export function createHabitat({ C, w, p, me, beasts, ui, audio, fx, look, store,
   // ------------------------------------------------------------ the visitor
   function come(o) {
     if (o.v || !beasts || !o.here || !o.art || o.joining) return; const B = beasts.make(o.row.id, o.guest.stage, { hue: o.guest.hue, elder: o.guest.elder }); if (!B) return;
-    const [x, z] = o.row.wait ?? o.row.at, y = ground(x, z, o.y + 1), f = bodyOf(o.row.id, o.guest.stage), yaw = o.row.face ?? atan2(me.x - x, me.z - z), v = o.v = actor({ B, id: 'visitor.' + o.id, visitor: true }); v.b = nav.join({ ...f, tag: 'visitor', x, y, z, yaw }); v.b.o = v; nav.put(v.b, x, y, z, yaw); v.fade = 0; v.want = 1; w.scene.add(B.root); B.root.visible = false; B.root.name = v.id; feel(v, 'calm'); v.next = 1;
+    const [x, z] = o.row.wait ?? o.row.at, y = ground(x, z, o.y + 1), f = bodyOf(o.row.id, o.guest.stage), yaw = o.row.face ?? atan2(me.x - x, me.z - z), v = o.v = actor({ B, id: 'visitor.' + o.id, visitor: true }); f.r = B.r || f.r; f.h = B.h || f.h; v.b = nav.join({ ...f, tag: 'visitor', x, y, z, yaw }); v.b.o = v; nav.put(v.b, x, y, z, yaw); v.fade = 0; v.want = 1; w.scene.add(B.root); B.root.visible = false; B.root.name = v.id; feel(v, 'calm'); v.next = 1;
   }
   function away(o) { const v = o.v; if (!v) return; o.v = null; o.demo = null; nav.leave(v.b); w.scene.remove(v.B.root); beasts.free(v.B); }
   const stopDemo = o => { if (o.demo) { o.demo = null; if (o.v) drop(o.v); } o.show = 0; };
