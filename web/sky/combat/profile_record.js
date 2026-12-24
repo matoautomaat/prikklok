@@ -5,7 +5,8 @@ import { fightPath, HUNT_VERSION, bad } from './profile_path.js';
 
 function spot(p) { return { id: p.id, x: p.x, y: p.y, z: p.z, yaw: p.yaw || 0, boss: p.boss || undefined }; }
 export async function beginCombat(store, { C, W, land = 'isles', enemies, player }) {
-  const request = { land, version: HUNT_VERSION, map: C.seed, enemies: enemies.map(spot), player: spot(player) };
+  const request = { land, version: HUNT_VERSION, map: C.seed, enemies: enemies.map(spot), player: spot(player),
+    ...(C.door?.s?.gone ? { open: true } : {}) }; // the great door of the mountain: the service cannot know that you opened it
   const { hunt, setup } = await store.do('hunt', request) ?? {};
   if (!hunt || setup?.version !== HUNT_VERSION || setup.map !== C.seed || !setup.start ||
       !Array.isArray(setup.enemies) || !setup.enemies.length || !setup.stats) {

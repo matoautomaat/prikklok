@@ -15,6 +15,7 @@ import { serverEngine } from '../../web/sky/combat/profile_server.js';
 import { createCore } from '../../web/sky/echo/rules/core.js';
 import { memoryDb } from '../../web/sky/echo/rules/memory.js';
 import { wildsAt } from '../../web/sky/echo/rules/wilds.js';
+import { createNav } from '../../web/sky/echo/nav.js';
 
 const body = (x, y, z, r = 0.9) => ({ kind: 'cyl', look: 'none', x, y: y + 1.5, z, r, h: 1.6 });
 
@@ -56,4 +57,30 @@ test('the quay and the great ship are there in a fight too: the service puts dow
     assert.deepEqual(at(phone, floorAt), at(service, floorAt)); assert.ok(Math.abs(floorAt(phone, phone.harbour.x, phone.harbour.z, 4) - phone.harbour.y) < 0.01, 'you stand on the quay');
   }
   for (const here of LANDS) { const H = makeCourse().harbour, l = plates(H, here); assert.deepEqual(l.map(({ key, ...q }) => q), spots(H), 'a sign for every other land, and a pole for every sign'); }
+});
+
+test('what came into the world by another way than C.more is a guest too: your furniture, a singing stone, the creature in the sky', () => {
+  const C = sameGround(makeCourse({ level: 2 })), like = q => ({ ...body(q[0], q[1], q[2]), cx: q[0], cy: q[1] + 1.5, cz: q[2], gone: false }), p = C.spots[4], chair = like([p.x, p.y, p.z]), away = like([p.x + 1, p.y, p.z]); away.gone = true;
+  createNav(C).solid(chair); createNav(C).solid(away);                                       // echo/home.js
+  const c = C.wonders.find(q => q.kind === 'choir').stones[0], stone = like(c); C.near(c[0], c[2]).push(stone); // echo/wonders.js, stay
+  const bird = like([0, 90, 0]); C.movers.push(bird);                                        // echo/wonders.js, the giant
+  const own = C.solids.map(s => !!s.gone), high = floorAt(C, p.x, p.z, p.y + 1.5);
+  C.apart(true); assert.deepEqual([chair, stone, bird, away].map(s => s.gone), [true, true, true, true]); assert.deepEqual(C.solids.map(s => !!s.gone), own, 'the course itself stays as it is');
+  assert.ok(floorAt(C, p.x, p.z, p.y + 1.5) < high, 'your feet no longer stand on the chair');
+  C.apart(false); assert.deepEqual([chair, stone, bird, away].map(s => s.gone), [false, false, false, true]);
+});
+
+test('the great door of the mountain: when you opened it, it is open for the service too, and only there', async () => {
+  const db = memoryDb(), core = createCore(db, undefined, async () => serverEngine); let now = 1760000000000, n = 0, asked;
+  const store = { async do(action, args) { now += 300; if (action === 'hunt') asked = args; return core.run({ staff: 'me', action, args: JSON.parse(JSON.stringify({ rid: 'door-' + ++n, ...args })), now, roll: .3 }); } };
+  await store.do('start', { species: 'porsela' }); await store.do('hero', { enter: true });
+  for (const open of [false, true]) {
+    const C = sameGround(peak({ level: 2 })); C.known(() => moor(C)); C.late(); if (open) C.door.s.gone = true; // echo/peak.js
+    const h = C.homes.find(q => q.id === 'pk_moon11'), D = C.door.s, wild = (() => { for (;; now += 60000) { const q = wildsAt(now + 300, C.homes).find(o => o.home === h.id); if (q) return q; } })();
+    const me = newRunner('me'), at = (x, z) => ({ x, y: floorAt(C, x, z, h.y + 1), z }), foe = at(D.x + 1, D.z + 4); Object.assign(me, at(D.x + 1, D.z + (open ? -2.5 : 7)));
+    const fight = await beginCombat(store, { C, W: null, land: 'peak', player: me, enemies: [{ id: wild.id, species: wild.species, ...foe, yaw: 0 }] }); // with the door shut nobody sees the other: 'far'
+    assert.equal(asked.open, open || undefined); assert.equal(fight.F.frame, 0);
+    for (let i = 0; i < 90; i++) fight.step({ x: 0, z: open ? (i < 45 ? 1 : -1) : 0 });
+    if (open) assert.ok(Math.abs(me.z - D.z) < 4); await fight.retreat(); C.apart(false); now += 7 * 60000;
+  }
 });
