@@ -38,6 +38,8 @@ def _limb(P):
     s = np.where(x > 32, 32 + 7.6 * np.arctan2(x - 32, np.hypot(y + 1.4, z) + .4), x)                                                       # along the skin, also over the front of the foot
     e, t, m, al = pebbles(s / 2.75 + .10 * n2, a / TAU * 15 + .10 * n1, 15, 4); s1 = sm(.02, .20, e) * (.62 + .30 * sm(.62, .05, m) + .20 * al)                                       # the large ones: a dome, higher at its far end like a roof tile
     f, u, q, _ = pebbles(s / 1.35 + .30 * n2, a / TAU * 32 + .5 * n1 + .25 * n2, 32, 11, .44); s2 = sm(.02, .24, f) * (.55 + .45 * sm(.6, .1, q))
+    fr = x > 35.6 + .5 * n2                                                        # the front of the foot is looked at straight on: scales by height and width there, not round the leg
+    if fr.any(): f_, u_, q_, _ = pebbles(z / 1.75 + 20 + .2 * n2, y / 1.55 + 220 + .2 * n1, 1000, 41, .36); f, u, q = np.where(fr, f_, f), np.where(fr, u_, u), np.where(fr, q_, q); s2 = np.where(fr, sm(.02, .24, f_) * (.75 + .6 * sm(.6, .1, q_)), s2); big = big * np.where(fr, .0, 1.)
     c1, k1 = creases(x + .10 * y, 13.6, 2.5, 1.25, warp); c2, k2 = creases(x, 27.2, 1.9, .72, warp * .8); c0 = sm(6, -3, x) * .8 * (np.abs(np.sin(x / 3.1 * PI + 1.6 * warp)) ** .6 - .7); inner = mix(1, .38, big)
     return dict(big=big, e=e, t=t, m=m, f=f, u=u, folds=(c1 + c2) * inner + c0, crease=np.clip(k1 + k2, 0, 1), n1=n1, n2=n2, front=front, out=mix(.20 * s2, .74 * s1, big) + (c1 + c2) * inner + c0 + .22 * n1)
 TOES = (-6.0, -3.2, 0, 3.2, 6.0)
@@ -98,6 +100,9 @@ def _spread(n, lo, hi, thick):
     """n places from lo to hi, closer together where thick(x) is large"""
     x = np.linspace(lo, hi, 800); c = np.r_[0, np.cumsum((thick(x[1:]) + thick(x[:-1])) / 2)]; return np.interp(np.linspace(0, c[-1], n), c, x)
 WIDE = dict(limb=43., tail=22.)
+def piece(name, u):
+    """which triangles are leg (0) and which are nail (1): two places on the picture"""
+    return (u[:, :, 1].min(1) > WIDE[name] + .5).astype(int)
 def rings(name):
     """{'h', 'm', 'f': P, N, t, uv (m, per corner)}"""
     R = {}

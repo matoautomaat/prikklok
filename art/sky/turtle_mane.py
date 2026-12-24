@@ -39,8 +39,10 @@ def tresses(b, many, segs, seed=5, whiskers=True, wide=1.0):
     order = np.argsort(p[:, 0])
     for i in order: a, c = (.02, .98) if fl[i] else (.98, .02); h.ribbon([q[i] for q in path], ways[:, i], W[i], strip[i] if strip[i] else 0, a if strip[i] else min(a, .84), c if strip[i] else min(c, .84), 0, mix(.12, .62, sm(.1, .7, dk[i])) * (1 - .5 * front[i]))
     # the chin: short pale hair that hangs from the jaw; it goes with it
-    few = 40 if segs > 3 else 14; G = lambda v: HINGE + (v - HINGE) @ spin(-OPEN)
-    for i in range(few): t = (i + .5) / few; x_ = 16.0 - 5.2 * ((i * .618) % 1); z_ = .2 + 3.7 * t; y_ = -10.6 + .055 * z_ * z_ + .10 * max(0, 14.5 - x_); l = r.uniform(1.6, 4.2) * (1.1 - .3 * t); w = A(.55, -.45, .5 * t + .05); w = unit(w); L_ = [G(C + A(x_, y_, z_) + A(-.25 * u, -1, .12 * t) * l * u + w * .12 * math.sin(u * 3)) for u in np.linspace(0, 1, 3)]; h.ribbon(L_, [w] * 3, .55, 0, .02, .84, 1, .10)
+    few = 60 if segs > 3 else 14; G = lambda v: HINGE + (v - HINGE) @ spin(-OPEN)
+    t = (np.arange(few) + .5) / few; o = np.stack([16.6 - 6.0 * ((np.arange(few) * .618) % 1), -10.9 + 1.5 * r.random(few) * sm(12, 16, 16.6 - 6.0 * ((np.arange(few) * .618) % 1)), .1 + 3.9 * ((np.arange(few) * .382 + .2) % 1)], 1); o = np.array([G(C + v) for v in o])
+    for _ in range(3): d, w = step_out(b, o); o = o - w * (d + .18)[:, None]                                          # on the skin of the chin itself, not in one row under it
+    for i in np.argsort(o[:, 0]): l = r.uniform(1.8, 3.6) * mix(.75, 1.1, sm(15, 11, o[i, 0] - C[0])); d = unit(A(-.42, -1, .10 * r.normal() + .08 * o[i, 2] / 4)); d = unit(d - w[i] * (d @ w[i]) * .75) if d @ w[i] < 0 else unit(d - w[i] * (d @ w[i]) * .5); L_ = [o[i] + d * l * u + w[i] * .34 * math.sin(min(1, u * 1.6) * PI / 2) + A(0, -.5, 0) * u * u for u in np.linspace(0, 1, 3)]; h.ribbon(L_, [w[i]] * 3, .80, 0, .02, .84, 1, .10)
     if whiskers:
         for i, (y0, n_) in enumerate(((-3.45, 2), (-4.3, 2), (-5.15, 2))):
             for j in range(n_): o = A(15.4 - j * 1.6, y0, 5.3 + .1 * j); l = r.uniform(5.5, 8); d = unit(A(-.55 - .15 * j, -.08 - .16 * i, .85)); L_ = [C + o + d * l * u + A(-.10, -.22, 0) * l * u * u for u in np.linspace(0, 1, 4)]; h.ribbon(L_, [unit(A(.5, .7, .3))] * 4, .085, 0, .91, .97, 0, .05)
