@@ -27,7 +27,7 @@ export function createMinimap({ C, me, ui, root, save, store, w, you, goal, frie
   function marks() {
     for (const q of pins.values()) q.keep = false; const seen = save.areas, put = (q, o) => { q.x = o.x; q.z = o.z; };
     for (const q of C.temples || []) if (seen.includes(q.area)) { const p = pin('t' + q.id, 'is-temple', ui.icon('home'), false); put(p, q); p.i.classList.toggle('is-lit', !!store.state.temples?.[q.id + '.hard']); }
-    const r = C.areas.find(a => a.key === 'resto'); if (r) put(pin('resto', 'is-resto', ui.icon('bowl'), true), DOOR); const b = boat?.(); if (b) put(pin('boat', 'is-boat', BOAT, false), b);
+    const r = C.areas.find(a => a.key === 'resto'); if (r) put(pin('resto', 'is-resto', ui.icon('bowl'), true), DOOR); const b = boat?.(); if (b) put(pin('boat', 'is-boat', BOAT, true), b); // the travel ship: always to be found, on the rim when it is far
     for (const [id, F] of friends?.() || []) if (F.x != null) put(pin('f' + id, 'is-friend', '', true), F);
     const g = goal?.(); if (g && g.x != null) put(pin('goal', 'is-goal', '', true), g);
     for (const [k, q] of pins) if (!q.keep) { q.i.remove(); pins.delete(k); }
