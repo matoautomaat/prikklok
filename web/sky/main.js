@@ -1,6 +1,6 @@
 // CLOUD GARDEN: the game. Loads the isles, lets you walk in them with one touch, and
 // brings the parts together: who lives there (echo/wild, pack, home), what you do with
-// them (echo/befriend, arena, rise), the wonders, the guide, the book and the photos.
+// them (echo/arena, rise), the wonders, the guide, the book and the photos.
 // start() is called by the app and by play.html; it knows nothing about work.
 //
 // The first picture is the world and you; everything that lives comes in while you walk.

@@ -404,7 +404,7 @@ const S = {
   'key.look': ['muis', '鼠标'],
   'key.do': ['E', 'E'],
 
-  // befriending, battles and growing up (written by the parts that show them)
+  // battles and growing up (written by the parts that show them)
   'tap.now': ['Tik als de ringen elkaar raken', '圆环相遇时点一下'],
   special: ['Speciaal', '绝招'],
   // trials: rocks to push, roads of jumps (echo/trials.js)
