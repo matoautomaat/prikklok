@@ -9,6 +9,11 @@ export const pop = u => u < .07 ? .35 + 1.05 * (u / .07) : u < .19 ? 1.4 - .4 * 
 
 export function createNumbers({ field, camera, settings, clock = () => performance.now() }) {
   const at = camera.position.clone(), list = []; let turn = 0;
+  // Away from the one who strikes when he stands beside it in the picture; otherwise left and right in turn.
+  function aside(e) {
+    const f = e.from; if (f) { const x = at.set(e.x, e.y + .6, e.z).project(camera).x - at.set(f.x, f.y + .6, f.z).project(camera).x; if (Math.abs(x) > .1) return x > 0 ? 1 : -1; }
+    return turn++ % 2 ? 1 : -1;
+  }
   function add(e) {
     if (!e.amount || !['hit', 'hurt', 'heal', 'shield'].includes(e.type)) return;
     const now = clock(), kind = classOf(e), id = e.type === 'hit' ? e.to?.id : e.type;
@@ -17,7 +22,7 @@ export function createNumbers({ field, camera, settings, clock = () => performan
     if (same) { same.sum += e.amount; same.el.textContent = Math.ceil(same.sum); return; }
     let m = list.length < SLOTS ? null : list.reduce((a, b) => a.start < b.start ? a : b);
     if (!m) { const el = document.createElement('span'); field.append(el); list.push(m = { el }); }
-    const s = e.to && BY_ID[e.to.species]?.stages[e.to.stage ? 1 : 0], side = e.type === 'hit' ? list.find(o => o !== m && o.id === id && now - o.start < 420)?.side || (turn++ % 2 ? 1 : -1) : 1;
+    const s = e.to && BY_ID[e.to.species]?.stages[e.to.stage ? 1 : 0], side = e.type === 'hit' ? list.find(o => o !== m && o.id === id && now - o.start < 420)?.side || aside(e) : 1;
     for (const o of list) if (o !== m && o.id === id && o.side === side && now - o.start < LIFE) o.up += KEEP + (kind === 'crit' ? 7 : 0);
     m.el.className = 'rt-number ' + e.type + (kind ? ' ' + kind : '');
     m.el.textContent = (e.type === 'heal' ? '+' : e.type === 'shield' ? '◇' : '') + Math.ceil(e.amount);

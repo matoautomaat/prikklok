@@ -34,7 +34,7 @@ export function weigh(kind, crit) {
 
 // What each kind is made of, and the two colours of what comes off. No blood: hair, down, shards, leaves, drops.
 export const MATTER = {
-  vonkel: ['fur', 0xee7420, 0xffcf7a], theepo: ['shell', 0xe8f1ee, 0x4f86a8], porsela: ['shell', 0xf4f7fa, 0x3f74bd], zijdra: ['water', 0x9fe3f2, 0xe9fdff],
+  vonkel: ['fur', 0xee7420, 0xffcf7a], theepo: ['shell', 0xe8f1ee, 0x86b6cc], porsela: ['shell', 0xf4f7fa, 0x7fa6df], zijdra: ['water', 0x9fe3f2, 0xe9fdff],
   bambas: ['plant', 0x6aac34, 0xd6e86a], mosso: ['plant', 0x4f8a2c, 0xb4dc55], vliero: ['feather', 0xf7e3a1, 0xb9a3ea], tingel: ['fur', 0xe0a23c, 0xffeeb0],
   dakko: ['stone', 0x7f8d99, 0xc9b28d], geodor: ['stone', 0x8f6fd0, 0xe0c8ff], lumi: ['fur', 0xaab2f0, 0xffffff], inkra: ['water', 0x2b3c63, 0x8fa4e6],
   kwaki: ['water', 0x67c9d8, 0xd6fbff], zegella: ['stone', 0xb8776c, 0xf0d1bd], lotil: ['plant', 0xf0a6bd, 0x8fc777], snippo: ['fur', 0xcf5f2e, 0xffd9b0],
@@ -204,7 +204,7 @@ export function createImpact({ ink, beast, floor, you, cam, camera, input }) {
     const strong = kind === 'third' || kind === 'heavy' || kind === 'interrupt';
     mark(at, c, size, col, { life: strong || e.crit ? .15 : .115, star: own * (e.crit ? .56 : strong ? .42 : e.combo ? .2 : .34), gold: !!e.crit, ring: e.combo ? 0 : .5 * own });
     shed(E, at, dir, w.bits, strong ? 1.15 : .85);
-    if (e.combo) splash(at, dir, strong ? 7 : 4, strong ? .085 : .06);
+    if (e.combo) splash(at, dir, strong ? 7 : 4, strong ? .06 : .046);
     if (strong || e.crit) dust(E, dir, strong ? 4 : 2);
     if (kind === 'heavy' || kind === 'interrupt' || kind === 'third' && e.heavy) ring(E, col, .3, 1.55, .3);
     return w;
@@ -230,7 +230,7 @@ export function createImpact({ ink, beast, floor, you, cam, camera, input }) {
     if (s) { s.last = .001; s.off.copy(s.shown).sub(p1.set(E.x, E.y, E.z)); s.hop = tallOf(B); s.air = 0; closings.unshift({ e, E, t: 0, h: tallOf(B), y: ground(E.x, E.y || 0, E.z) }); closings.length = min(2, closings.length); }
     if (first) { slow = .5; nudge(dir, w); input?.tick?.(w.buzz); }
     mark(skin(p0, B, chest, dir), c.set(dir.z * -.7, -.8, dir.x * .7), 2.2, col, { life: .22, star: .74, gold: true, ring: 1.3 });
-    shed(E, chest, dir, w.bits, 1.45, true); splash(chest, dir, 9, .11); dust(E, dir, 6, .3); ring(E, matterOf(E)[2], .3, 2.6, .55);
+    shed(E, chest, dir, w.bits, 1.45, true); splash(chest, dir, 9, .075); dust(E, dir, 6, .3); ring(E, matterOf(E)[2], .3, 2.6, .55);
   }
   function hurt(e) { // you: clear, but you keep walking (the tap of the phone: integration.js)
     const from = e.from, dir = from ? away(e, from).clone() : n.set(0, 0, 0).clone();
@@ -300,7 +300,10 @@ export function createImpact({ ink, beast, floor, you, cam, camera, input }) {
       case 'fur': // one soft lock: thick at the root, bent, running out in a point
         at(-.95, -.3, p0); at(-.62, .12, p1); at(.02, .3, p2); at(-.1, -.14, p3); ink.quad(p0, p1, p2, p3, m.col, o, o, m.col);
         at(-.1, -.14, p0); at(.02, .3, p1); at(1, -.42, p2); at(.5, -.2, p3); ink.quad(p0, p1, p2, p3, m.col, o, o, m.edge); break;
-      case 'stone': case 'shell': at(-.7, -.4, p0); at(.35, -.75, p1); at(.8, .25, p2); at(-.2, .8, p3); ink.quad(p0, p1, p2, p3, m.col, o, o, m.edge); break;
+      case 'stone': // a chip with a light and a dark side
+        at(-.8, -.15, p0); at(-.1, .68, p1); at(.85, .12, p2); at(.12, .02, p3); ink.quad(p0, p1, p2, p3, m.edge, o);
+        at(.1, -.62, p1); ink.quad(p0, p3, p2, p1, m.col, o); break;
+      case 'shell': { const g = m.spin > 0 ? 1 : -1; at(-1, -.3 * g, p0); at(.15, -.62 * g, p1); at(1.05, .34 * g, p2); at(-.05, .2 * g, p3); ink.quad(p0, p1, p2, p3, m.col, o, o, m.edge); break; } // a curved shard, no two the same way round
       case 'ringbit': at(-1, 0, p0); at(-.2, .28, p1); at(1, 0, p2); at(-.2, -.1, p3); ink.quad(p0, p1, p2, p3, m.col, o, o, m.edge); break;
       default: { // a drop, long in the direction it flies
         const l = hypot(m.v.x, m.v.y, m.v.z) || 1, f = m.kind === 'ink' ? .8 : .9; d.copy(m.v).multiplyScalar(s * 1.7 / l); c.crossVectors(d, az).setLength(s * .55);
