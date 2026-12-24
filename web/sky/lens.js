@@ -11,8 +11,8 @@ const SLOPE = 2.6, STEP = 0.05, FAN = 26, NEAREST = 1.3, ROUGH = 0.35, hypot = M
 // How far from (x, z) in the direction (dx, dz) until you are m from this solid: 0..far. What you already stand too close to only stops the way in.
 export function hit(s, x, z, dx, dz, far, m = MARGIN, y = 0, y2 = y) {
   if (s.kind === 'cyl') { const ox = x - s.cx, oz = z - s.cz, d = hypot(ox, oz), r = Math.min(s.r + m, d - 0.01); if (r <= 0) return far; const b = ox * dx + oz * dz, c = d * d - r * r, q = b * b - c; if (b >= 0 || q < 0) return far; return Math.min(far, Math.max(0, -b - Math.sqrt(q))); }
-  if (s.face) { m += ROUGH; const at = (a, b) => Math.min(s.sd(a, b, y), s.sd(a, b, y2)), a = at(x, z), k = Math.min(m, a - 0.01); if (a <= 0) return far; for (let t = 0, i = 0; i < 48; i++) { const d = at(x + dx * t, z + dz * t) - k; if (d < 0.02) return t; t += d * 0.7; if (t >= far) return far; } return far; } // the mountain itself: another outline at every height (y: your head, y2: the lens), and the picture is a bit rougher than that
-  if (s.kind === 'land') { const a = s.sd(x, z), k = Math.min(m, a - 0.01); if (a <= 0) return far; for (let t = 0, i = 0; i < 40; i++) { const d = s.sd(x + dx * t, z + dz * t) - k; if (d < 0.012) return t; t += d; if (t >= far) return far; } return far; } // rock with an outline of its own (places/peak.js): step by step, never further than it is free
+  if (s.face) { m += ROUGH; const at = (a, b) => Math.min(s.sd(a, b, y), s.sd(a, b, y2)), a = at(x, z), k = Math.min(m, a - 0.05); /* under a brow of rock a < 0: then only further in is closed */ for (let t = 0, i = 0; i < 48; i++) { const d = at(x + dx * t, z + dz * t) - k; if (d < 0.02) return t; t += d * 0.7; if (t >= far) return far; } return far; } // the mountain itself: another outline at every height (y: your head, y2: the lens), and the picture is a bit rougher than that
+  if (s.kind === 'land') { const a = s.sd(x, z), k = Math.min(m, a - 0.03); if (a <= 0) return far; for (let t = 0, i = 0; i < 40; i++) { const d = s.sd(x + dx * t, z + dz * t) - k; if (d < 0.012) return t; t += d; if (t >= far) return far; } return far; } // rock with an outline of its own (places/peak.js): step by step, never further than it is free
   const ox = x - s.cx, oz = z - s.cz, gap = hypot(Math.max(0, Math.abs(ox) - s.hx), Math.max(0, Math.abs(oz) - s.hz)); if (gap <= 0) return far; const e = Math.min(m, Math.max(Math.abs(ox) - s.hx, Math.abs(oz) - s.hz) - 0.01), hx = s.hx + Math.max(0, e), hz = s.hz + Math.max(0, e);
   let a = 0, b = far; // between the two pairs of sides
   if (Math.abs(dx) < 1e-9) { if (Math.abs(ox) >= hx) return far; } else { const u = (-hx - ox) / dx, v = (hx - ox) / dx; a = Math.max(a, Math.min(u, v)); b = Math.min(b, Math.max(u, v)); }
@@ -25,7 +25,7 @@ export function lensAt(walls, x, y, z, yaw, rise, back, out = {}) {
   close.length = over.length = 0; const top = y + Math.max(rise, NEAREST) + MARGIN;
   for (const s of walls) {
     if (s.gone && !s.lens) continue; const r = s.kind === 'cyl' ? s.r : 0, ex = Math.abs(x - s.cx) - (r || s.hx), ez = Math.abs(z - s.cz) - (r || s.hz); if (ex > back + MARGIN || ez > back + MARGIN) continue;
-    if (s.cy - s.h > y + 0.35) over.push(s); // a ceiling, the beam over a door: it stays under that
+    if (s.cy - s.h > y + 0.35 && !s.face) over.push(s); // a ceiling, the beam over a door: it stays under that
     else if (s.cy > y + 0.12 && s.cy - s.h < top) close.push(s); // what is lower than your head it looks over
   }
   // the fan: straight behind you counts as it is, further aside less and less
