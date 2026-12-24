@@ -135,15 +135,16 @@ export function createImpact({ ink, beast, floor, you, cam, camera, input }) {
   function puff(at, v, col, size, life) { const m = puffs[np++ % puffs.length]; m.at.copy(at); m.v.copy(v); Object.assign(m, { col, size, left: life, life, turn: random() * TAU }); }
   function ring(e, col, from, to, life, y = .06) { const m = rings[nr++ % rings.length]; m.at.set(e.x, ground(e.x, e.y || 0, e.z) + y, e.z); Object.assign(m, { col, from, to, left: life, life }); }
 
-  const SIZE = { fur: .15, feather: .17, shell: .09, stone: .1, water: .085, plant: .125 }, FALL = { fur: 3.2, feather: 2.2, shell: 11, stone: 12, water: 10, plant: 3 };
+  const SIZE = { fur: .115, feather: .17, shell: .09, stone: .1, water: .085, plant: .125 }, FALL = { fur: 3.2, feather: 2.2, shell: 11, stone: 12, water: 10, plant: 3 };
   function shed(e, at, dir, amount, force = 1, round = false) {
     const [kind, col, edge] = matterOf(e), B = beast(e), big = clamp((B?.h || .6) * (B ? B.size / B.tall : 1), .5, 1.6);
     const count = max(1, Math.round(amount * (reduced ? .4 : low ? .6 : 1)));
     for (let i = 0; i < count; i++) {
       const h = (round ? random() * TAU : atan2(dir.x, dir.z) + (random() - .5) * 2.3), r = (1 + random() * 2.1) * force * (kind === 'fur' || kind === 'plant' || kind === 'feather' ? .8 : 1);
       a.set(sin(h) * r, (1.1 + random() * 1.9) * force, cos(h) * r);
-      const s = SIZE[kind] * (.7 + random() * .6) * (.75 + big * .4), light = i % 3 === 0;
-      bit(kind, at, a, light ? edge : col, light ? col : edge, s, .42 + random() * .4 + (FALL[kind] < 4 ? .25 : 0), FALL[kind]);
+      const s = SIZE[kind] * (.7 + random() * .6) * (.75 + big * .4), light = i % 3 === 0, wide = .16 * big; // from all over the spot, not out of one point
+      b.set(at.x + (random() - .5) * wide * 2 + sin(h) * wide, at.y + (random() - .4) * wide * 2, at.z + (random() - .5) * wide * 2 + cos(h) * wide);
+      bit(kind, b, a, light ? edge : col, light ? col : edge, s, .42 + random() * .4 + (FALL[kind] < 4 ? .25 : 0), FALL[kind]);
     }
   }
   function dust(e, dir, count, size = .2) {
@@ -295,13 +296,16 @@ export function createImpact({ ink, beast, floor, you, cam, camera, input }) {
     switch (m.kind) {
       case 'plant': at(0, 1.1, p0); at(.42, 0, p1); at(0, -1.1, p2); at(-.42, 0, p3); ink.quad(p0, p1, p2, p3, m.col, o, o, m.edge); break;
       case 'feather': at(.1, 1.25, p0); at(.3, .1, p1); at(0, -1.2, p2); at(-.3, .2, p3); ink.quad(p0, p1, p2, p3, m.col, o, o, m.edge); break;
-      case 'fur': // a little lock: two hairs with a bend
-        for (let i = -1; i <= 1; i += 2) { at(i * .1, -.8, p0); at(i * .34, .1, p1); at(i * .75, .95, p2); at(i * .12, .2, p3); ink.quad(p0, p1, p2, p3, m.col, o, o, m.edge); } break;
+      case 'fur': // one soft lock: thick at the root, bent, running out in a point
+        at(-.95, -.3, p0); at(-.62, .12, p1); at(.02, .3, p2); at(-.1, -.14, p3); ink.quad(p0, p1, p2, p3, m.col, o, o, m.col);
+        at(-.1, -.14, p0); at(.02, .3, p1); at(1, -.42, p2); at(.5, -.2, p3); ink.quad(p0, p1, p2, p3, m.col, o, o, m.edge); break;
       case 'stone': case 'shell': at(-.7, -.4, p0); at(.35, -.75, p1); at(.8, .25, p2); at(-.2, .8, p3); ink.quad(p0, p1, p2, p3, m.col, o, o, m.edge); break;
       case 'ringbit': at(-1, 0, p0); at(-.2, .28, p1); at(1, 0, p2); at(-.2, -.1, p3); ink.quad(p0, p1, p2, p3, m.col, o, o, m.edge); break;
       default: { // a drop, long in the direction it flies
         const l = hypot(m.v.x, m.v.y, m.v.z) || 1, f = m.kind === 'ink' ? .8 : .9; d.copy(m.v).multiplyScalar(s * 1.7 / l); c.crossVectors(d, az).setLength(s * .55);
-        p0.copy(m.at).add(d); p1.copy(m.at).add(c); p2.copy(m.at).addScaledVector(d, -.7); p3.copy(m.at).sub(c); ink.quad(p0, p1, p2, p3, m.col, o * f, o * f, m.edge);
+        // Round at the front, a point behind.
+        p0.copy(m.at).addScaledVector(d, .62); p2.copy(m.at).addScaledVector(d, -1);
+        for (let i = -1; i <= 1; i += 2) { p1.copy(m.at).addScaledVector(d, .42).addScaledVector(c, i * .66); p3.copy(m.at).addScaledVector(d, -.05).addScaledVector(c, i * .9); ink.quad(p0, p1, p3, p2, m.col, o * f, o * f, m.edge); }
       }
     }
   }
