@@ -5,7 +5,7 @@
 //
 //   createHabitat({ C, w, p, me, beasts, ui, audio, fx, look, store, t, land, busy }) -> { near, nearest(), homes, update(dt), dispose() }
 //     near       { id, d, x, y, z, icon, label, name, use } or null, like the others (main.js: look)
-//     nearest()  { id, x, z, name } of the nearest home here whose visitor has not come along yet, or null: for the light and the small map
+//     nearest()  { id, x, y, z, name } of the nearest home here whose visitor has not come along yet, or null: for the light and the small map
 //
 // habitat/<id>.js:  export function build({ row, look, U, C, w, fx, low, THREE, ground(x, z), step(kind) }) -> {
 //     group      everything it draws (one Group; it is hidden when you are far away)
@@ -211,7 +211,7 @@ export function createHabitat({ C, w, p, me, beasts, ui, audio, fx, look, store,
   const off = store.on(() => { if (!closed) for (const o of homes) { const n = o.visit; sync(o); if (o.visit !== n) o.trail = trailOf(o); } });
   return {
     get near() { return near; }, homes, update,
-    nearest() { let b = null, d = 1e9; for (const o of homes) { const h = homeOf(store.state.homes, o.id); if (h.n) continue; const e = hypot(o.x - me.x, o.z - me.z); if (e < d) { d = e; b = o; } } return b && { id: b.id, x: b.x, z: b.z, name: t.of(b.row.name) }; },
+    nearest() { let b = null, d = 1e9; for (const o of homes) { const h = homeOf(store.state.homes, o.id); if (h.n) continue; const e = hypot(o.x - me.x, o.z - me.z); if (e < d) { d = e; b = o; } } return b && { id: b.id, x: b.x, y: b.y, z: b.z, name: t.of(b.row.name) }; },
     visitor: id => homes.find(o => o.id === id)?.v ?? null, REACH,
     dispose() { closed = true; off(); ask(null); for (const o of homes) { away(o); for (const s of [...o.bodies, ...Object.values(o.solid).flat()]) s.away(); if (o.art) { G.remove(o.art.group); o.art.dispose?.(); } } marks.free(); w.scene.remove(G); },
   };
