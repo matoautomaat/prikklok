@@ -98,7 +98,7 @@ class Vol(K.Hair):
             D[sl] = smin(D[sl], d.reshape(sh).astype('f4'), l['k'])
         return D, lo, h
     def skin(s):
-        D, o, h = KEEP.get(s.p.get('id')) or s.field(); KEEP.clear(); KEEP[s.p.get('id')] = D, o, h; from scipy.ndimage import map_coordinates, gaussian_filter
+        D, o, h = (None if s.far and s.p.get('style') == 'waves' else KEEP.get(s.p.get('id'))) or s.field(); KEEP.clear(); KEEP[s.p.get('id')] = D, o, h; from scipy.ndimage import map_coordinates, gaussian_filter
         if s.far: D = gaussian_filter(D, 1.2)[::2, ::2, ::2] - .0060; h = h * 2 # who stands far away: the big shape only
         V, F = skin_of(D, o, h); g = np.gradient(D, h); s.grad = lambda P: unit(np.stack([map_coordinates(q, ((P - o) / h).T, order=1, mode='nearest') for q in g], 1)); from scipy.spatial import cKDTree
         A, N, f = head_mesh(s.p, False); w = np.random.default_rng(1).dirichlet((1, 1, 1), 24); Q = np.concatenate([(A[f] * c[None, :, None]).sum(1) for c in w]); M = np.concatenate([(N[f] * c[None, :, None]).sum(1) for c in w]); d, i = cKDTree(Q).query(V, distance_upper_bound=.2); i = np.minimum(i, len(Q) - 1); inside = ((V - Q[i]) * M[i]).sum(1) < (-.017 if s.far else -.010)
