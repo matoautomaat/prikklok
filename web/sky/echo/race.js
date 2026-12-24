@@ -4,6 +4,7 @@
 //   const R = createRace({ start, finish, me, clock, common, free, best, keep, on })
 //     start { x, y, z }, finish { x, y, z, r }     me: { x, y, z, ground } as it is now     clock(): ms of this phone     common(): ms that are the same for everybody (store.now)
 //     free(): may you be asked along now     best(): your best time or null     keep(s): remember it     on: { beat(3..1), go(), done(R), stop(why), mate(m) }
+//     wait: s. No update() for longer than this (your book is open, the phone is in your pocket) and nobody runs along: the clock stood still as well. 0: never
 //   R.press()  strike the gong      R.stop()  the little cross      R.close()  the card at the top away      R.update()  every picture
 //   R.phase    'idle' | 'count' | 'run' | 'done'      R.s  seconds      R.list()  who stood there first: [{ me, name, s, out }]      R.place
 //
@@ -19,8 +20,8 @@ export const newId = (random = Math.random) => Array.from({ length: 8 }, () => '
 // 83.47 -> 1:23,4 (Dutch) or 1:23.4 (Chinese)
 export const words = (s, zh = false) => { const n = Math.round(low(s) * 10), m = Math.floor(n / 600), r = n - m * 600; return `${m}:${String(Math.floor(r / 10)).padStart(2, '0')}${zh ? '.' : ','}${r % 10}`; };
 
-export function createRace({ start, finish, me, clock = Date.now, common = clock, free = () => true, best = () => null, keep = () => {}, on = {}, random = Math.random }) {
-  let phase = 'idle', id = null, at = 0, go = 0, beat = 0, s = 0, last = null, had = null, better = false, M = null, off = null, again = []; const mates = new Map(), tell = (k, ...a) => on[k]?.(...a);
+export function createRace({ start, finish, me, clock = Date.now, common = clock, free = () => true, best = () => null, keep = () => {}, on = {}, random = Math.random, wait = 0 }) {
+  let seen = null, phase = 'idle', id = null, at = 0, go = 0, beat = 0, s = 0, last = null, had = null, better = false, M = null, off = null, again = []; const mates = new Map(), tell = (k, ...a) => on[k]?.(...a);
   const send = m => { try { M?.send(m); } catch (e) { console.warn('sky: race', e?.message); } }, near = (q, r) => Math.hypot(me.x - q.x, me.z - q.z) < r && Math.abs(me.y - q.y) < 3;
   function begin(i, when, left) { mates.clear(); again = []; phase = 'count'; id = i; at = when; go = clock() + left * 1000; beat = 0; s = 0; last = null; better = false; had = best(); }
   const add = from => { let q = mates.get(from.id); if (!q) { if (mates.size >= MOST) return null; mates.set(from.id, q = { id: from.id, name: '', s: null, out: false }); } q.name = from.name; return q; };
@@ -46,7 +47,8 @@ export function createRace({ start, finish, me, clock = Date.now, common = clock
     get place() { return phase === 'done' ? 1 + [...mates.values()].filter(q => q.s != null && q.s < s).length : 0; },
     join(m) { off?.(); off = null; M = m || null; if (M) off = M.hear(hear) || null; return () => { if (M === m) R.join(null); }; },
     update() {
-      const t = clock(); while (again.length && again[0].t <= t) send(again.shift().m);
+      const t = clock(), gap = seen == null ? 0 : t - seen; seen = t; if (wait && gap > wait * 1000 && !mates.size && (phase === 'run' || phase === 'count')) go += gap;
+      while (again.length && again[0].t <= t) send(again.shift().m);
       if (phase === 'count') { const n = Math.min(3, Math.ceil((go - t) / 1000 / BEAT)); if (n > 0) { if (n !== beat) tell('beat', beat = n); return; } phase = 'run'; last = null; tell('go'); }
       if (phase !== 'run') return; s = Math.max(s, (t - go) / 1000);
       const y = me.y; if (last != null && y - last > 6) return stop('carried'); last = y; // something took you up in one go: that is no climbing

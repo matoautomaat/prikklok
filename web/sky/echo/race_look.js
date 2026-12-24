@@ -51,7 +51,7 @@ export function createGong(X, { gaze } = {}) { // gaze(s): the land makes the le
   const pop = (text, isWord) => { count.textContent = text; count.className = 'rc-count is-on' + (isWord ? ' is-word' : ''); void count.offsetWidth; count.classList.add('is-in'); };
 
   const R = createRace({
-    start: S.start, finish: S.finish, me: p, common: () => X.store?.now?.() ?? Date.now(), free: () => X.play?.() !== false, best: () => save.best?.(K) ?? null, keep: s => save.beat?.(K, s),
+    start: S.start, finish: S.finish, me: p, wait: 0.5, common: () => X.store?.now?.() ?? Date.now(), free: () => X.play?.() !== false, best: () => save.best?.(K) ?? null, keep: s => save.beat?.(K, s),
     on: {
       beat(n) { if (n === 3) { struck = 0; card = 0; word = 0; gaze?.(COUNT - 0.8); play('gong', { at: [S.start.x, S.start.y + 1.2, S.start.z], or: 'check' }); X.input?.tick?.(16); num.textContent = time(0); had.textContent = R.had == null ? '' : tell('race.best', { s: time(R.had) }); had.style.display = R.had == null ? 'none' : ''; people(); } else { play('beat'); X.input?.tick?.(8); } pop(String(n)); marks(); },
       go() { play('beat', { pitch: 1.5 }); X.input?.tick?.(20); pop(tell('race.climb'), true); word = 0.8; people(); marks(); },

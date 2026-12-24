@@ -23,7 +23,7 @@ export function newRunner(id, opt = {}) {
     x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: Math.PI, ground: null, air: 0, jumps: 0, buffer: 0, held: false, sprung: null,
     stun: 0, safe: 0, slide: 0, slideCd: 0, climb: 0, dead: 0,
     power: null, chili: 0, shield: 0, spring: 0, sticky: 0, whirl: 0, slip: 0,
-    dive: 0, dived: false, belly: 0, long: false, wall: null, wallT: 0, wnx: 0, wnz: 0, wasWall: -1, sinking: false, kick: 0, mantle: 0, act: 0, rail: false, vine: null, vineT: 0, roll: 0, glide: false, silk: P.GLIDE, sink: 0, down: 0,
+    dive: 0, dived: false, belly: 0, long: false, wall: null, wallT: 0, wnx: 0, wnz: 0, wasWall: -1, sinking: false, slid: 0, kick: 0, mantle: 0, act: 0, rail: false, vine: null, vineT: 0, roll: 0, glide: false, silk: P.GLIDE, sink: 0, down: 0,
     cp: 0, falls: 0, fallsHere: 0, lights: 0, gems: 0, coins: 0, done: 0, place: 0, node: 0, stuck: 0, best: 0, emote: null, emoteT: 0, hits: 0,
   };
 }
@@ -350,8 +350,8 @@ export function createRace({ seed = 1, level = 1, runners = [], only = null, cou
       // a wall to jump from: you sink slowly while you do not push yourself away from it
       if (!p.ground && p.stun <= 0 && p.climb <= 0 && s.h >= 1.5 && !s.crush && !s.push && !s.climb && t - p.y > 0.9 && bottom < p.y + 0.4) { if (p.wallT <= 0 && p.vy < 6) emit('touch', p, { nx, nz }); p.wallT = 0.13; p.wall = s.id; p.wnx = nx; p.wnz = nz; }
     }
-    p.sinking = false;
-    if (p.wallT > 0 && !p.ground && p.vy < 0 && !p.dive && p.climb <= 0 && p.kick < 0.3 && mx * p.wnx + mz * p.wnz < 0.3) { p.sinking = p.vy < -0.5; if (p.vy < -P.SINK) p.vy = Math.min(-P.SINK, p.vy + 60 * dt); p.vx -= p.wnx * 0.6; p.vz -= p.wnz * 0.6; p.yaw += wrap(Math.atan2(p.wnx, p.wnz) - p.yaw) * Math.min(1, dt * 18); }
+    p.sinking = false; if (p.ground || p.wallT <= 0) p.slid = 0;
+    if (p.wallT > 0 && !p.ground && p.vy < 0 && !p.dive && p.climb <= 0 && p.kick < 0.3 && mx * p.wnx + mz * p.wnz < 0.3) { p.sinking = p.vy < -0.5; const grip = P.SINK + (C.fall ? Math.max(0, (p.slid += dt) - 1.2) * 14 : 0); /* the great towers of the sky castle: after a moment your hands let go, or you would hang there for eight seconds */ if (p.vy < -grip) p.vy = Math.min(-grip, p.vy + 60 * dt); p.vx -= p.wnx * 0.6; p.vz -= p.wnz * 0.6; p.yaw += wrap(Math.atan2(p.wnx, p.wnz) - p.yaw) * Math.min(1, dt * 18); }
     // ropes: whoever touches one in the air holds on
     if (!p.ground && p.stun <= 0 && p.vineT <= 0 && !p.bot) for (const v of C.vines) if (Math.abs(p.z - v.z) < v.L && Math.abs(p.x - v.x) < 0.95 * (v.grab || 1)) { // grab: a rope that is kinder than the others
       const a = v.ang(W.t), k = v.grab || 1, u = (v.y - p.y - 1) / Math.cos(a); if (u < v.L - 2.4 * k || u > v.L + 0.5 * k) continue;

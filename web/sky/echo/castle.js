@@ -171,11 +171,11 @@ function createStory(X) {
     // middle of the motion, sometimes over two metres from the platform.
     if (a?.move) a = solidAt(a, (X.W?.t ?? real) + 0.4, landing);
     const d = a && rested > 0.12 ? wrap(atan2(a.x - p.x, a.z - p.z) - cam.yaw) : 0; let to = clamp(d * 3.2, -2.4, 2.4);
-    if (!still && g && !busy && !film && !inside && !mine) for (const T of [Q.A, Q.B]) { // you move close along a great tower: the lens swings to its outside, not against the stones
+    if ((!still && g || p.sinking) && !busy && !film && !inside && !mine) for (const T of [Q.A, Q.B]) { // you move close along a great tower: the lens swings to its outside, not against the stones
       const x = T.x - p.x, z = T.z - p.z, l = hypot(x, z); if (l > T.r + 7 || l < T.r || p.y > T.y - 1.5 || p.y < 3) continue; const e = wrap(cam.yaw + PI - atan2(x, z)), k = clamp((1.75 - abs(e)) / 0.5) * clamp((T.r + 7 - l) / 2); to = (e < 0 ? -1 : 1) * 1.9 * k;
     }
     // Let the player keep their take-off heading through the jump.
-    turning = g ? calm(turning, to, dt, 9) : 0; if (abs(turning) > 0.004 && !mine && !busy && !film && !inside) cam.yaw = wrap(cam.yaw + turning * dt);
+    turning = g || p.sinking ? calm(turning, to, dt, 9) : 0; // sliding down a tower is no jump: there the lens may turn if (abs(turning) > 0.004 && !mine && !busy && !film && !inside) cam.yaw = wrap(cam.yaw + turning * dt);
   }
 
   // ------------------------------------------------------------ every picture
