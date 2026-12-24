@@ -22,7 +22,7 @@ const skills = [
     ['1 extra slag', '多 1 击'], ['2 extra slagen', '多 2 击'], ['3 extra slagen', '多 3 击'], ['4 extra slagen', '多 4 击']],
   [40, 'physical', 0, 'Tijgermoed', '虎胆', 'Je slaat een tijd harder, maar je voelt ook meer.', '一段时间内攻击更强，但受伤也更多。',
     ['8 s, een vijfde harder', '8 秒，强五分之一'], ['8,5 s, iets harder', '8.5 秒，略强'], ['9 s, nog harder', '9 秒，更强'], ['10 s, een derde harder', '10 秒，强三分之一']],
-  [41, 'physical', 9, 'Bladendans', '飞叶剑', 'Zwevende klingen vechten mee en vangen soms een klap op.', '悬浮的叶剑并肩作战，偶尔替你挡下一击。',
+  [41, 'physical', 9, 'Bladendans', '飞叶剑', 'Zwevende klingen vechten mee en houden soms een klap tegen.', '悬浮的叶剑并肩作战，偶尔替你挡下一击。',
     ['1 kling', '1 把'], ['2 klingen', '2 把'], ['3 klingen', '3 把'], ['4 klingen', '4 把']],
   [25, 'water', 4, 'Heilbron', '治愈圣域', 'Eén warme golf geneest jou en je vrienden dichtbij.', '一圈暖光治愈你和身边的伙伴。',
     ['14% leven, 3,5 m', '14% 生命，3.5 米'], ['17%, 4,5 m', '17%，4.5 米'], ['20%, 5,5 m', '20%，5.5 米'], ['24%, 7 m', '24%，7 米']],
