@@ -2,6 +2,7 @@
 
     python castle_tex.py ../../web/sky/assets                          the painted sheet
     python castle.py ../../web/sky/assets/castle.pack [--only name,name] [--fast]     the models (python with bpy)
+    python castle.py out.pack --only name,name --into ../../web/sky/assets/castle.pack     only these are made again, all the others stay as they are in that pack
 Shapes: garden_kit.py. Sizes and origins are the contract in places/castle.js: x east, y up, z south; a room has its origin in the middle of its floor of the castle.
 """
 import sys, os, math, gzip, numpy as np
@@ -587,6 +588,21 @@ def build(name, lo, rays):
     f, o, _ = PIECES[name]; p = K.Piece(name, lo, **o); f(p); d = p.bake(rays); big = max(np.ptp(v[0], 0).max() for v in d.values()) > 3.5; bad = [k for k in d if k not in ('stone', 'wood', 'roof', 'metal', 'cloth', 'glow')]; assert not bad, bad
     for k, v in d.items(): v = d[k] = list(v); g = 128 if big else 256; v[0] = np.round(v[0] * g) / g; v[1] = np.round(unit(v[1]) * 8) / 8 * (128 / 127); v[3] = np.round(np.clip(v[3], 0, 1) * 12) / 12; v[2] = np.round(v[2] * [1024, 1024]) / [1024, 1024]
     return d
+def unpack(path):
+    """a pack back into the pieces glb() was given: [(name, {material: [places, normals, picture places, colours, triangles]})]"""
+    import json, struct
+    b = gzip.decompress(open(path, 'rb').read()); n = struct.unpack('<I', b[12:16])[0]; j = json.loads(b[20:20 + n]); B = b[28 + n:]; S = [np.frombuffer(B, 'u1', v['byteLength'], v['byteOffset']) for v in j['bufferViews']]; at = [0] * 5; out = []
+    def cut(i, m): at[i] += m; return S[i][at[i] - m:at[i]]
+    def two(i, m, k): a = cut(i, 2 * m * k).reshape(-1, m).T.copy().reshape(m, k, 2).view('<u2')[..., 0].astype(int); return np.cumsum((a >> 1) ^ -(a & 1), axis=0)
+    for name, parts in j['nodes'][0]['extras']['pieces'].items():
+        d = {}
+        for k, m, t in parts:
+            P = two(0, m, 3) / 1024; N = np.cumsum(cut(1, m * 3).reshape(3, m).T.astype('i1').astype(int), axis=0).astype('i1') / 127; U = two(2, m, 2) / [2048, 4096]; C = cut(3, m * 3).reshape(m, 3) / 48; q = cut(4, t * 2).reshape(2, t).T.copy().view('<u2')[:, 0].astype(int)
+            idx, hi = np.zeros(t, int), 0
+            for i, v in enumerate(q): idx[i] = hi - v; hi += v == 0
+            d[k] = [P, N, U, C, idx.reshape(-1, 3)]
+        out.append((name, d))
+    return out
 if __name__ == '__main__':
     A = sys.argv[1:]; opt = lambda n: A[A.index(n) + 1] if n in A else None; only = opt('--only').split(',') if opt('--only') else None; rays = 14 if '--fast' in A else 32; items, tot = [], [0, 0]
     for name, (f, o, lo) in PIECES.items():
@@ -598,4 +614,5 @@ if __name__ == '__main__':
             assert far(d) < 31.9, name + ': a step of 32 m or more, the pack cannot hold that'
             n.append(t); items.append((name + ('_lo' if l else ''), d)); tot[l] += t
         q = items[-1 if len(n) == 1 else -2][1]; a, b = np.min([v[0].min(0) for v in q.values()], 0), np.max([v[0].max(0) for v in q.values()], 0); print(f'{name:12s} tris {n} {" ".join(sorted(q))}  x {a[0]:.1f} {b[0]:.1f} y {a[1]:.1f} {b[1]:.1f} z {a[2]:.1f} {b[2]:.1f}', flush=True)
+    if opt('--into'): new = {n for n, _ in items}; items = [q for q in unpack(opt('--into')) if q[0] not in new] + items
     G.unit = lambda a: a; d = gzip.compress(G.glb(items, {}), 9, mtime=0); open(A[0], 'wb').write(d); print('total', tot, 'packed', len(d))
