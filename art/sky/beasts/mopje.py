@@ -32,7 +32,9 @@ def face(b, y, z, k, old=0):
     # the nose: black, wet, with a clear light on it. Without it the face of a pug is one dark stain. And two folds as soft lines over the forehead.
     at = lambda p, c, e: np.linalg.norm((p-np.array(P(*c)))/(np.array(e)*k), axis=1)
     b.patch(lambda p, n, q: 1-smooth(at(p, (0, -.026, .205), (.040, .029, .036)), .92, 1.06), '#1A1016', on='flesh', much=.96); b.patch(lambda p, n, q: 1-smooth(at(p, (-.010, -.008, .222), (.016, .0065, .02)), .6, 1.1), '#B9A6B4', on='flesh', much=.85)
-    for y_, w_, d_ in ((.104, .078, .017), (.137, .058, .012)): b.line(lay(b, [P(-w_, y_-.012, .15), P(-w_*.5, y_+d_*.7, .165), P(0, y_-d_*.5, .17), P(w_*.5, y_+d_*.7, .165), P(w_, y_-.012, .15)]), .0085*k, '#A06C45')
+    for y_, w_, d_, m_ in ((.112, .088, .016, .62), (.146, .066, .012, .45)):      # soft folds: a line of shade with light under it
+        def crease(p, o=0): x, yy = p[:, 0]/k, (p[:, 1]-y)/k-y_-o; return (1-smooth(np.abs(yy-d_*(np.abs(x)/w_*2.2-1.2*(x/w_)**2-.5)), .0022, .0085))*(1-smooth(np.abs(x), w_*.6, w_))*(p[:, 2] > z+.04*k)
+        b.patch(lambda p, n, q, f=crease: f(p, -.010), '#FFEBC4', on='flesh', much=m_*.7); b.patch(lambda p, n, q, f=crease: f(p), '#A87448', on='flesh', much=m_)
 def fold(b, c, n, r, span, skin='fur', sink=.45):
     """A roll of skin that lies ON the neck, from one side over the top to the other: every point is looked up, so it never spans a hole."""
     c, n = np.array(c, float), unit(np.array(n, float)); e = np.cross([1, 0, 0], n); e = e if e[1] > 0 else -e; P = []; T = np.radians(np.linspace(-span, span, 11))
