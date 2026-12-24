@@ -81,7 +81,7 @@ def grown(b):
     for i, (x, y, r, col, tu) in enumerate(((0, .850, .182, 'red', 20), (.300, .735, .145, 'green', 5), (-.300, .735, .145, 'yellow', 50))):
         b.lathe('pole', [(0, -.024), (.024, -.022), (.026, 0), (.024, .022), (0, .024)], 'wood', (x, y, -.378), (0, 0, -1), n=10, more=1); b.lathe('pole', [(0, 0), (.012, 0), (.012, .055), (0, .055)], 'wood', (x, y, -.378), (0, 0, -1), n=7, more=1, fine=True); wheel(b, f'wheel{i}', (x, y, -.422), r, (col,), turn=tu)
 if __name__ == '__main__':
-    raw('mopje_a', young); raw('mopje_b', grown); K = dict(eye=(0, 0, 0), lift=0, light=1, vivid=1); S = lambda f, *w: part('mopje_'+f, *w)
+    raw('mopje_a', young, face=1.8); raw('mopje_b', grown, face=2.1); K = dict(eye=(0, 0, 0), lift=0, light=1, vivid=1); S = lambda f, *w: part('mopje_'+f, *w)
     make('mopje', a=dict(tall=.55, lid='#8E6A56', mid=-.05, near=6000, stiff={'x_wheel': S('a', 'wheel'), 'tail2': S('a', 'axle'), 'ear_l': S('a', 'ear_l'), 'ear_r': S('a', 'ear_r')}, fat={'head': 1.3}, **K, bones="""
         hips  -      0 .33 -.19
         spine hips   0 .33 -.05

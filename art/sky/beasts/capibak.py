@@ -1,6 +1,15 @@
 """ECHO ISLES - Capibak, the capybara who is as square and as calm as a brick, and Capibarricade, a piece of old garden wall that walks:
 teeth along both sides, a path between them, moss, a pot with a plant and a worn place to sit. Made here from nothing (_raw.py)."""
 from _raw import make, np, part, path, raw, smooth, turned, unit, noise
+import _raw; from scipy import sparse as _sp
+def _loose(flat):
+    """Pieces that only touch (the folds of an ear, a sail, a ring) were packed as ONE island in one huge, mostly empty box: half of the sheet was lost.
+    Here every loose piece is an island of its own, so the same small picture holds almost twice the dots."""
+    def f(P, FW, V, F, own, scale, face_at, face, isl, k, fi):
+        n = len(F); E = np.sort(np.r_[F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]], 1); key = E[:, 0].astype(np.int64)*len(V)+E[:, 1]; o = np.argsort(key, kind='stable'); m = key[o][1:] == key[o][:-1]; a, b = fi[o][1:][m], fi[o][:-1][m]; j = isl[a] == isl[b]
+        k, isl = _sp.csgraph.connected_components(_sp.coo_matrix((np.ones(j.sum()), (a[j], b[j])), (n, n)), False); return flat(P, FW, V, F, own, scale, face_at, face, isl, k, fi)
+    return f
+if not hasattr(_raw, 'loose'): _raw.flat, _raw.loose = _loose(_raw.flat), True
 def block(b, at, half, r, skin, melt=.03, turn=(0, 0, 0), both=False, cut=False, taper=0):
     """A soft box: half sizes, r = how round the corners; taper > 0: narrower towards the top."""
     at, h = np.array(at, float), np.array(half, float); M = turned(turn); r = min(r, h.min()*.98); big = np.abs(M) @ (h*(1+abs(taper)))
@@ -143,7 +152,7 @@ def grown(b):
             t0 = np.radians(a+d); o = np.array([np.sin(t0), 0, np.cos(t0)]); t = np.array([o[2], 0, -o[0]]); c = np.array([x, y, z]); k = l*(1 if d == 6 else .8)
             b.sheet('fern', lambda u, v, o=o, t=t, c=c, k=k: c+o*k*v*.95+np.array([0, 1, 0])*k*(1.05*v-1.05*v*v)+t*(u-.5)*2*k*.23*np.sin(np.pi*min(1, .10+.9*v)**.7)*(1-.28*(np.sin(v*22) > 0)), 2, 9, .006, 'fern', fine=d != 6)
 if __name__ == '__main__':
-    raw('capibak_a', young); raw('capibak_b', grown, flesh=12500); K = dict(eye=(0, 0, 0), lift=0, light=1, vivid=1); S = lambda f, *w: part('capibak_'+f, *w)
+    raw('capibak_a', young, face=1.7); raw('capibak_b', grown, flesh=12500, face=1.9); K = dict(eye=(0, 0, 0), lift=0, light=1, vivid=1); S = lambda f, *w: part('capibak_'+f, *w)
     make('capibak', a=dict(tall=.42, mid=-.13, near=4600, lid='#A9764B', stiff={**{f'x_t{i}': S('a', f'bed{i}', f'brick{i}', *(['pebble'] if i == 1 else [])) for i in range(3)}, 'x_leaf': S('a', 'sprout')}, **K, bones="""
         hips  -      0 .33 -.32
         spine hips   0 .34 -.14
