@@ -16,8 +16,8 @@ export function giantLens(camera, cam) {
       back_ ||= dist; back_ += (dist - back_) * (1 - exp(-3.2 * dt));
       const now = cam.now || { dist: back_, pitch: L.pitch }, P = max(.03, now.pitch), D = now.dist || back_; rise = sin(P) * D; back = cos(P) * D; feet = atan2(1.45 + rise, back); head = atan2(high * 1.03 - 1.35 - rise, back + d); // as the lens stands this moment, also when a rock keeps it close
       const middle = max(feet - half * L.feet, min(feet - half * .3, half * L.head - head)); // your own feet are never given up: then its crest may touch the edge
-      const look = rise + tan(P) * 3 - tan(middle) * (back + 3) - .7; aim_ = aim_ === null ? look : aim_ + (look - aim_) * (1 - exp(-7 * dt)); on = min(1, on + dt * 1.6);
-      view.dist = back_ * zoom; view.look = on * on * (3 - 2 * on) * aim_; return view;
+      const look = rise + tan(min(P, 1.3)) * 3 - tan(middle) * (back + 3) - .7; aim_ = aim_ === null ? look : aim_ + (look - aim_) * (1 - exp(-7 * dt)); on = min(1, on + dt * 1.6);
+      view.dist = back_ * zoom; view.look = on * on * (3 - 2 * on) * aim_ * max(0, min(1, (1.35 - P) / .3)); /* CAMERA: right over your head, with a rock beside you, it only looks at you; looking up from there turned the whole picture over */ return view;
     },
     reset() { high = on = back_ = 0; aim_ = null; },
   };

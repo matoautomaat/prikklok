@@ -61,7 +61,7 @@ test('320 px wide: every line of help fits in two rows beside the weapon, in bot
 });
 
 test('320 px wide: the name and level of every animal fit above its bar', () => {
-  for (const q of SPECIES) for (const form of q.forms || [q.name]) for (const i of [0, 1]) { const n = Array.isArray(form) ? form[i] : form?.name?.[i] ?? q.name?.[i]; if (n) assert.ok(wide(n + '  ·  60', 13) <= .6 * 320 - 24, n); }
+  for (const q of SPECIES) for (const form of q.stages) for (const i of [0, 1]) assert.ok(wide(form.name[i] + '  ·  60', 13) <= .6 * 320 - 24, form.name[i]);
 });
 
 test('what now: how much is missing, or a button to the very thing when it can be done; who is near', () => {

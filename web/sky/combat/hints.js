@@ -15,13 +15,13 @@ export const MOST = 3; // different lines in one fight; what was shown once is o
 // memory: { told(key), tell(key) }
 export function createLessons(memory = { told: () => false, tell() {} }) {
   let now = null, left = 0, quiet = 0, hits = 0, shown = 0, dodged = false, first = false;
-  const said = new Set(); // the lines of this fight
+  const said = new Map(); // the lines of this fight, and how often each came
   const knows = k => memory.told(KEY + k), learn = k => { if (!knows(k)) memory.tell(KEY + k); if (now?.k === k) { now = null; quiet = REST; } };
-  const show = (k, i = 0) => { if (!now && quiet <= 0 && !knows(k) && (k === 'tap' || said.has(k) || said.size < MOST)) { if (k !== 'tap') said.add(k); now = { k, i }; left = STAY; return true; } return false; };
+  const show = (k, i = 0) => { if (!now && quiet <= 0 && !knows(k) && (k === 'tap' || (said.get(k) || 0) < 2 && (said.has(k) || said.size < MOST))) { if (k !== 'tap') said.set(k, (said.get(k) || 0) + 1); now = { k, i }; left = STAY; return true; } return false; };
   return {
     get now() { return now; }, learn,
     get first() { return first; }, // this is the fight in which you learn to dodge: nobody else gives advice in it (interface.js)
-    end() { for (const k of said) learn(k); said.clear(); now = null; first = false; }, // read or not, it does not come back
+    end() { for (const k of said.keys()) learn(k); said.clear(); now = null; first = false; }, // read or not, it does not come back
     // near: an animal your weapon would reach, no fight yet
     open(near, dt) {
       quiet -= dt;
@@ -29,7 +29,7 @@ export function createLessons(memory = { told: () => false, tell() {} }) {
       if (near) show('tap');
       return now;
     },
-    begin() { this.end(); learn('tap'); first = !knows('swipe'); now = null; quiet = .4; hits = 0; shown = 0; dodged = false; },
+    begin() { this.end(); learn('tap'); first = !knows('swipe'); now = null; quiet = .62; hits = 0; shown = 0; dodged = false; },
     fight(F, events, dt) {
       quiet -= dt;
       const ids = F.stats.skills.slice(0, 3), a = F.hero.action;

@@ -52,7 +52,7 @@ test('Porsela: the tide moves within .12 s; nobody walks its feet along before a
 test('the giants: every blow has a pose, large early, still, and no two alike', () => {
   for (const id of GREAT) { const B = beasts.make(id, 1), G = id === 'donderwiek' ? wing : four[id]; G.build?.(B.body.form.acts); const list = [...new Set(GIANTS[id].flatMap(g => g.strings).flatMap(s => s.steps).map(s => s.id))], seen = [];
     for (const m of list) { const c = G.clips[m] || G.clips[G.like?.[m]]; assert.ok(c, `${id} ${m}`); const top = at(c, .6); assert.ok(apart(top, zero) > 1, `${id} ${m} is small`);
-      if (id === 'donderwiek') continue; assert.ok(apart(at(c, .11), zero) > .4, `${id} ${m} starts late`); if (!JUMP.has(m)) assert.ok(apart(top, at(c, .86)) < .05, `${id} ${m} moves in the hold`);
+      if (id === 'donderwiek' && m === 'gale') continue; assert.ok(apart(at(c, .11), zero) > .4, `${id} ${m} starts late`); if (!JUMP.has(m)) assert.ok(apart(top, at(c, .86)) < .05, `${id} ${m} moves in the hold`);
       for (const [n, o] of seen) if (!(JUMP.has(n) && JUMP.has(m))) assert.ok(apart(o, top) > .5, `${id}: ${m} looks like ${n}`); seen.push([m, top]); assert.ok(apart(at(c, .86), at(c, 1)) > .8, `${id} ${m} does not land`); }
     beasts.free(B); }
 });
