@@ -76,9 +76,9 @@ export function grid(R, only = R.species) {
 export const POLICIES = ['press', 'timed', 'contact', 'flank', 'spell', 'pet'];
 export function fight(R, { species, policy = 'press', times = 1, echo = true, level = 8, foe = 8, seed = 17, distance = 4.8, limit = LIMIT, log = null, temper = 'calm' }) {
   const player = hero(), enemies = [{ id: 'one', species, level: foe, temper, x: 0, y: 0, z: distance, yaw: Math.PI }];
-  const max = Math.round((139 + 4 * foe) * times); if (times !== 1) enemies[0].max = max;
   if (echo) enemies.push({ id: 'echo', species, level: foe, temper, x: Math.sin(2.26) * 2.7, y: 0, z: distance + Math.cos(2.26) * 2.7, yaw: Math.PI });
   const F = R.createCombat({ player, stats: R.stats(level), seed, floor: flat, enemies, companions: policy === 'pet' ? [{ id: 'p', species: 'porsela', family: 'tide', level: 5 }] : [] });
+  if (times !== 1) F.primary.hp = F.primary.max = Math.round(F.primary.max * times);
   const [e, b] = F.enemies, out = { species, policy, times, first: null, warnings: 0, releases: 0, echoReleases: 0, hits: 0, lost: 0, interrupts: 0, told: 0, breaks: 0, perfects: 0, later: 0, cuts: 0, reward: 0 };
   let cue = null, perfectOn = null, ended = 0; const cues = new Map(), dodged = new Set(), later = new Set(), gaps = [];
   for (let i = 0; i < limit && !F.result; i++) {
