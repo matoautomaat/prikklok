@@ -299,15 +299,29 @@ export async function createWorld(canvas, { tier = 'medium', preloadIsles = true
   }
   // In a fight small things further on throw no shadow: a reed, a flag, a pot. Every one of them is a drawing of its own, and you look at the animal.
   // SPEED: and what is only a speck in the picture (a flag at another home) is not drawn at all. By its layer, so whoever owns it may go on showing and hiding it.
-  const spared = new Set(), specks = new Map(); let spareT = 0; const SPECK = .006;
+  const spared = new Set(), specks = new Map(), packs = []; let spareT = 0; const SPECK = .006;
   function plainer(on) {
-    for (const o of spared) o.castShadow = true; spared.clear(); for (const [o, m] of specks) o.layers.mask = m; specks.clear(); if (!on) return;
-    scene.traverse(o => { if (!o.isMesh || !o.geometry || o.isSkinnedMesh || o.isInstancedMesh || o.isBatchedMesh || !o.frustumCulled || !o.geometry.attributes.position) return; if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+    for (const o of spared) o.castShadow = true; spared.clear(); for (const [o, m] of specks) o.layers.mask = m; specks.clear(); packs.length = 0; if (!on) return;
+    scene.traverse(o => {
+      if (o.isInstancedMesh && name !== 'high' && !o.frustumCulled && o.instanceMatrix.count <= 64 && !o.material.isShaderMaterial && !Array.isArray(o.material) && o.layers.mask) { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); specks.set(o, o.layers.mask); packs.push(o); }
+      if (o.isInstancedMesh && o.castShadow && name !== 'high' && o.count && o.count <= 400 && !o.morphTexture) { // many of one thing: only when all of them are far off
+        if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); const a = o.instanceMatrix.array, m = o.matrixWorld.elements, R = o.geometry.boundingSphere.radius + 11;
+        for (let i = 0; i < o.count; i++) { const k = i * 16, x = a[k + 12], y = a[k + 13], z = a[k + 14]; if (Math.hypot(m[0] * x + m[4] * y + m[8] * z + m[12] - now.x, m[2] * x + m[6] * y + m[10] * z + m[14] - now.z) < R * Math.max(1, Math.hypot(a[k], a[k + 1], a[k + 2]))) return; }
+        o.castShadow = false; spared.add(o); return;
+      }
+      if (!o.isMesh || !o.geometry || o.isSkinnedMesh || o.isInstancedMesh || o.isBatchedMesh || !o.frustumCulled || !o.geometry.attributes.position) return; if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
       const b = o.geometry.boundingSphere, r = b.radius * o.matrixWorld.getMaxScaleOnAxis(); V.copy(b.center).applyMatrix4(o.matrixWorld); const d = Math.hypot(V.x - now.x, V.z - now.z);
       if (o.castShadow && (r < 1.5 && d > 8 || name !== 'high' && d - r > 11)) { o.castShadow = false; spared.add(o); }
-      if (name !== 'high' && d > 24 && r < SPECK * d) { specks.set(o, o.layers.mask); o.layers.mask = 0; } });
+      if (name !== 'high' && d > 24 && r < SPECK * d && o.layers.mask) { specks.set(o, o.layers.mask); o.layers.mask = 0; } });
   }
-  function render(dt) { look.follow(now.x, now.y, now.z); if (brawl > .5 && (spareT -= dt) < 0) { spareT = 1; plainer(true); } cull(dt); look.render(dt); }
+  // A chest in eleven drawings is drawn wherever you look, for three.js does not know where it is: in a fight only when it is in the picture.
+  function unpack() {
+    for (const o of packs) { let on = o.castShadow || !o.geometry.boundingSphere;
+      if (!on && o.visible) { const a = o.instanceMatrix.array, m = o.matrixWorld.elements, R = o.geometry.boundingSphere, far = (R.radius + R.center.length()) * 1.2 + .3;
+        for (let i = 0; i < o.count && !on; i++) { const k = i * 16, x = a[k + 12], y = a[k + 13], z = a[k + 14]; on = seen(m[0] * x + m[4] * y + m[8] * z + m[12], m[1] * x + m[5] * y + m[9] * z + m[13], m[2] * x + m[6] * y + m[10] * z + m[14], far * Math.max(Math.hypot(a[k], a[k + 1], a[k + 2]), Math.hypot(a[k + 4], a[k + 5], a[k + 6]))); } }
+      o.layers.mask = on ? specks.get(o) : 0; }
+  }
+  function render(dt) { look.follow(now.x, now.y, now.z); if (brawl > .5 && (spareT -= dt) < 0) { spareT = 1; plainer(true); } cull(dt); if (packs.length) unpack(); look.render(dt); }
 
   resize(true);
   return {

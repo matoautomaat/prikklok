@@ -10,7 +10,7 @@ const talon = s => { const a = s > 0 ? 'hl' : 'hr', o = {}; const f = (y, z, p) 
   return clip(1.75, [.3, { y: -.03, lean: s * -9, twist: s * 14, wf: -.75, w: 20, np: 6, ...f(.1, -.04, 20) }, 'io'], [.8, { y: .02, lean: s * -13, twist: s * 24, wf: -1, w: 30, np: 12, hp: -6, open: .5, ...f(.27, .12, -46) }, 'out'], [1, { y: -.05, lean: s * 6, twist: s * -22, w: 6, pitch: 14, np: 16, hp: -8, open: 1, ...f(.03, .3, 14) }, 'in'], [1.16, { y: -.07, ...f(0, .24, 0), twist: s * -16 }, 'out'], [1.75, { ...f(0, 0, 0) }, 'io']); };
 
 export default {
-  tall: 10.4, heart: ['chest', 0, -.15, 1.6], endTime: 3.7,
+  tall: 10.4, room: 4, heart: ['chest', 0, -.15, 1.6], endTime: 3.7,
   clips: {
     pounce: air(.42, 1.8), 'swoop': air(.62, 1.9), 'plunge': air(1.05, 2.1),
     claw: talon(-1), back: talon(1),
