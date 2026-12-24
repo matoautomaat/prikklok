@@ -270,7 +270,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
       for (const f of flashes) after(f, dt);
       tells.draw(dt);
       impact.draw(F, dt, options);
-      farewell.draw(F, dt, { low, reduced, height, chest: to(end, F.player, .96) });
+      farewell.draw(F, dt, { low, reduced, height, chest: to(end, F.player, .96), leaves: e => (beast(e)?.veil ?? 0) < 1 });
     }
     if (F || drop.active) {
       drop.draw(dt || (!F ? 1 / 60 : 0), ink); ink.finish(dt);

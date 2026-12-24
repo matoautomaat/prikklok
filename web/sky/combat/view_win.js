@@ -1,4 +1,5 @@
-// The good ending. In the world: the animal goes off in a soft puff and its strength comes over to you as small lights.
+// The good ending. In the world: the animal's strength comes over to you as small lights. The one you met sits there for a
+// moment and hops home (view_impact.js, wild.scare); the others go off in a soft puff.
 // On the screen: one small card with what you got. No button to close it, nothing to choose, it goes by itself.
 import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
 import { glyph } from './glyph.js';
@@ -9,20 +10,20 @@ export const PUFF = .42, LIGHTS = 10, SHOW = 4200; // seconds after the last blo
 export function createFarewell(ink) {
   const a = new T.Vector3(), b = new T.Vector3(), v = new T.Vector3(), gone = new Map(); let fight = null, t = 0;
   const reset = F => { fight = F; t = 0; gone.clear(); };
-  function draw(F, dt, { low, reduced, height, chest }) {
+  function draw(F, dt, { low, reduced, height, chest, leaves = () => true }) {
     if (F !== fight) reset(F);
     if (F?.result !== 'win') return;
     t += dt; const u = t - PUFF;
     if (u < 0) return;
     for (const e of F.enemies) {
-      if (e.hp > 0) continue;
+      if (e.hp > 0 || !gone.has(e) && !leaves(e)) continue;
       const h = height(e) * .7;
       if (!gone.has(e)) {
-        gone.set(e, true); a.set(e.x, e.y + h, e.z);
+        gone.set(e, u); a.set(e.x, e.y + h, e.z);
         if (!reduced) for (let i = 0; i < (low ? 7 : 15); i++) { const q = i * 2.4; ink.speck(a, v.set(sin(q) * 1.3, .5 + (i % 4) * .35, cos(q) * 1.3), i % 3 ? cream : gold, .5 + (i % 5) * .07, .07 + (i % 3) * .03, -.6); }
       }
       // Rounds of cloud that open and thin out.
-      const k = min(1, u / .55), thin = 1 - k;
+      const k = min(1, (u - gone.get(e)) / .55), thin = 1 - k;
       if (thin > 0) for (let i = 0; i < (reduced ? 1 : 3); i++) ink.loop(e, h * (.35 + i * .55) + k * .35, .22 + (.75 - i * .16) * (1 - thin * thin), (.3 - i * .05) * thin + .01, i === 1 ? cream : 0xffffff, .62 * thin, i * 2 + u * 1.5);
     }
     if (reduced) return;

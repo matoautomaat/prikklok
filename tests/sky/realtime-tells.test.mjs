@@ -52,6 +52,7 @@ test('a win: a puff where the animal stood, lights to the hero, nothing before i
   for (let n = 0; n < 60; n++) W.draw(F, 1 / 60, o); assert.equal(i.log.length, 0);
   F.result = 'win'; let seen = 0, near = 9; for (let t = 0; t < 1.2; t += 1 / 60) { const was = i.log.length; W.draw(F, 1 / 60, o); if (t < PUFF - .03) assert.equal(i.log.length, was); for (const l of i.log.slice(was)) if (l[0] === 'stroke') { seen++; near = Math.min(near, l[2].distanceTo(o.chest)); } }
   assert.ok(seen > LIGHTS * 10); assert.ok(near < .35, String(near)); const all = i.log.length; for (let n = 0; n < 30; n++) W.draw(F, 1 / 60, o); assert.equal(i.log.length, all);
+  const stay = ink(), S = createFarewell(stay); for (let n = 0; n < 90; n++) S.draw(F, 1 / 60, { ...o, leaves: () => false }); assert.ok(stay.log.length && stay.log.every(l => l[0] === 'stroke')); // it hops home itself
   const calm = ink(), C = createFarewell(calm); for (let n = 0; n < 80; n++) C.draw(F, 1 / 60, { ...o, reduced: true }); assert.ok(calm.log.length && calm.log.every(l => l[0] === 'loop'));
 });
 
