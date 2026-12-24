@@ -3,7 +3,7 @@
 import * as THREE from '../../../vendor/three-0.188.0/three-wok.min.js';
 import { bench, maker, hex, blend, rock, branch, motes, clamp } from './shapes_a.js';
 import { sheet, stone, leaf } from './shells.js';
-const { sin, cos, PI, max } = Math, SLOPE = 0.52, HUE = [['#3f8f86', '#a7e0cd'], ['#cf5b3c', '#ffc49a'], ['#4d6aa8', '#b9d0f5']]; // the colours of the scales 0, 1, 2
+const { sin, cos, PI, max } = Math, SLOPE = 0.52, HUE = [['#dba02c', '#fff0a8'], ['#c9443c', '#ffb09a'], ['#3f6fc4', '#b4d6ff']]; // the colours of the scales 0, 1, 2
 
 export function build({ row, look, U, low, ground, step }) {
   const B = bench({ row, look, ground }), m = maker(), bark = hex('#5d4636'), wood = hex('#ab8058'), clay = hex('#8c6a56'), dust = hex('#bfa58a'), straw = hex('#e3c98d'), P = step('place'), H = P.holes, S = step('light').spots.map(s => s.at), y0 = ground(17.9, -20.6), EAVE = H[0].up, Z = H[0].at[1];
