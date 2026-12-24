@@ -36,14 +36,14 @@ async function rig({ level = 40, bowed = [] } = {}) {
   const tick = () => { W.step({ me: { x: 0, z: 0 } }); W.step({ me: { x: 0, z: 0 } }); W.ev.length = 0; clock += DT * 2; L.update(DT * 2, clock); G.duel?.update(DT * 2, clock, { lookX: 0, lookY: 0 }); frames.forEach(f => f(DT * 2)); beasts.update(DT * 2, clock, camera); };
   const until = async (sec, f) => { for (let i = 0; i < sec * 30; i++) { tick(); await new Promise(r => setImmediate(r)); if (f?.()) return i / 30 || 0.01; } return 0; };
   const go = id => { const g = C.guards.find(q => q.id === id), s = g.stand; at({ ...s, yaw: Math.atan2(g.x - s.x, g.z - s.z) }); return g; };
-  return { C, L, G, at, go, until, told, scene, state, p, dispose() { G.duel?.dispose(); L.dispose(); beasts.dispose?.(); } };
+  return { C, L, G, beasts, at, go, until, told, scene, state, p, dispose() { G.duel?.dispose(); L.dispose(); beasts.dispose?.(); } };
 }
 const bodies = (r, id) => r.scene.children.filter(o => o.name === 'beast-' + id && o.visible && o.children.length);
 
 test('the giant is there before its button, and the button starts the fight', async () => {
   for (const id of FOUR) { const r = await rig(); try {
-    r.told['pk.f.' + id] = 1; held.add('/' + id + '.pack'); r.go(id); await r.until(2); assert.equal(r.L.near?.id, undefined, id + ': a button in an empty lair'); held.clear();
-    assert.ok(await r.until(20, () => r.L.near?.id === 'g.' + id), id + ': no button'); assert.ok(r.L.GI.at(id).B.body); assert.equal(r.L.near.label, 'do.duel');
+    r.told['pk.f.' + id] = 1; held.add('/' + id + '.pack'); r.go(id); await r.until(2); assert.equal(r.L.near?.id, undefined, id + ': a button in an empty lair'); held.clear(); while (!r.beasts.ready(id)) await new Promise(q => setTimeout(q, 5));
+    assert.ok(await r.until(8, () => r.L.near?.id === 'g.' + id), id + ': no button'); assert.ok(r.L.GI.at(id).B.body); assert.equal(r.L.near.label, 'do.duel');
     const before = r.G.asked.filter(a => a === 'lair').length; assert.equal(before, 1); r.L.near.use(); r.L.near?.use(); assert.ok(await r.until(30, () => r.G.duel?.phase === 'ask'), id + ': no fight');
     assert.equal(r.G.asked.filter(a => a === 'lair').length, 1, 'the server knew already that you were here'); assert.equal(r.G.asked.filter(a => a === 'fight').length, 1, 'pressed twice is one fight'); assert.equal(bodies(r, id).length, 1);
     assert.ok(r.G.duel.pick({ leave: true })); assert.ok(await r.until(10, () => !r.G.duel.on && r.L.near?.id === 'g.' + id), id + ': after leaving there is no way back in'); } finally { held.clear(); r.dispose(); } }
