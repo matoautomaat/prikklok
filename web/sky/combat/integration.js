@@ -44,7 +44,7 @@ export function createHunt(context) {
   const settings = loadPrefs(), saveSettings = () => savePrefs(settings); // HANDS: preferences.js
   const floor = (x, z, y) => floorAt(C, x, z, y + .15);
   const visible = (a, b) => clear(C, a.x, a.y + 1, a.z, b.x, b.y + 1, b.z) === 1;
-  const models = new Map(), prev = new Map(), events = [], owned = new Set();
+  const models = new Map(), high = new Map(), prev = new Map(), events = [], owned = new Set();
   const view = createCombatView({ ...context, floor, beast: e => models.get(e.id) || parts.pack?.at(e.id) || undefined }); // who walks with you helps with its own body
   let preparing = false, began = 0, brawl = 0, spin = 0, previousPriority;
   let F = null, duel, encounter, active = false, disposed = false, ending = false, resolve, checkpoint, lastPitch, previousShake;
@@ -100,7 +100,7 @@ export function createHunt(context) {
     const boss = challenge(); if (boss) return { boss };
     let pick, best = Infinity;
     for (const o of parts.wild?.list.values() || []) {
-      if (!free(o) || Math.abs(o.b.y - p.y) > 2.5) continue;
+      if (!free(o) || Math.abs(foot(o) - p.y) > 2.5) continue;
       const d = distance(p, o.b), a = Math.abs(turn(locate(p, o.b) - cam.yaw));
       if (d > 8 || a > 1.24 && d > 2.5 || !visible(p, o.b)) continue;
       const score = d + a * 2 - (training === o.wild.id ? 8 : 0) - (d <= reach(o) ? 9 : 0); // who stands within your blow goes before who you look at further on
@@ -118,7 +118,7 @@ export function createHunt(context) {
   const moods = createMoods({ root, w, word, name: q => hud.name(q) });
   // GIANT: the five of the dark mountain, in their own lair (lair.js)
   const lair = land === 'peak' ? createLair({ C, p, land: () => parts.resto?.lair, tickets, hero, sees: visible, reach: () => DRAW[options.stats.family] || WEAPON, clock: () => store.now() }) : null;
-  let power = strength(), open = null, loose = null, waitFor = 0, lastEnd = 0, was = { x: p.x, z: p.z }, looked = 0;
+  let power = strength(), open = null, loose = null, waitFor = 0, told = false, lastEnd = 0, was = { x: p.x, z: p.z }, looked = 0;
   // Nobody may attack you now: you do something else, or your hands are not on the game.
   const mayAttack = () => !blocked() && p.ground && !p.rail && !p.vine && !(p.dead > 0) && !document.hidden && idle() < AWAY && !peace() && settled();
   // Who fights along: real neighbours of the same home, awake, near it and in its sight. How many depends on how strong you are.
@@ -126,12 +126,14 @@ export function createHunt(context) {
     const most = groupOf(options.stats.level, first.wild.area, land), l = [first];
     if (most > 1) for (const o of parts.wild.list.values()) {
       if (l.length >= most) break;
-      if (o === first || o.home !== first.home || !free(o) || o.pose === 'sleep' || o.wild.temper === 'shy' || distance(o.b, first.b) > 9 || Math.abs(o.b.y - first.b.y) > 1.5 || !visible(first.b, o.b)) continue;
+      if (o === first || o.home !== first.home || !free(o) || o.pose === 'sleep' || o.wild.temper === 'shy' || distance(o.b, first.b) > 9 || Math.abs(foot(o) - foot(first)) > 1.5 || !visible(first.b, o.b)) continue;
       l.push(o);
     }
     return l;
   }
-  const spotOf = o => ({ id: o.wild.id, x: o.b.x, y: o.b.base ?? o.b.y, z: o.b.z, yaw: o.b.yaw, species: o.wild.species });
+  // Where it stands; a bird that flies a round is counted from the ground under it (it was out of reach of every blow before).
+  const foot = o => o.b.base ?? o.b.y;
+  const spotOf = o => ({ id: o.wild.id, x: o.b.x, y: foot(o), z: o.b.z, yaw: o.b.yaw, species: o.wild.species });
   // The clock of the world runs on without a jump: the same moment, said in the time of the service.
   function moment(ticket) {
     const now = Math.floor(store.now()), w0 = Math.round(context.W.t * 1000) % 1440000, at = Math.round((now - w0) / 1440000) * 1440000 + w0, from = Math.max(ticket.at, lastEnd);
@@ -159,7 +161,7 @@ export function createHunt(context) {
     active = true; ending = false; F = duel.F; next = null; intro = spin = 0; framing.clear(); quiet = mine ? 1 : 0; waitFor = 0;
     lastPitch = cam.pitch; previousShake = cam.shake; cam.near = null;
     open = { list: l, first, home: first.home.id, told: 0 }; encounter = { wild: first.wild, B: first.B };
-    for (const o of l) { parts.wild.hold(o.wild.id); o.anger = null; o.inCombat = true; models.set(o.wild.id, o.B); o.B.lookAt(null).walk(0); o.b.off = true; }
+    for (const o of l) { high.set(o.wild.id, Math.max(0, o.b.y - foot(o))); parts.wild.hold(o.wild.id); o.anger = null; o.inCombat = true; models.set(o.wild.id, o.B); o.B.lookAt(null).walk(0); o.b.off = true; }
     for (const o of parts.wild.list.values()) if (o.home === first.home && !o.inCombat && o.B && o.pose !== 'sleep' && distance(o.b, p) < 9) { o.anger = null; o.held = false; parts.wild.flee?.(o.wild.id, 9); } // who does not fight makes room
     const echo = F.enemies.find(e => e.id === 'echo'); if (echo) createBody(echo);
     for (const e of F.enemies) models.get(e.id).root.visible = true;
@@ -231,7 +233,7 @@ export function createHunt(context) {
     // DEATHS: who is still dying finishes that by itself, also while you already fight the next one.
     if (loose.fallen) for (const id of loose.fallen) if (!view.keep(models.get(id), () => parts.wild?.fell(id))) parts.wild?.fell(id);
     for (const B of owned) if (!view.keep(B, () => beasts.free(B))) beasts.free(B);
-    owned.clear(); models.clear(); prev.clear(); F = loose = null;
+    owned.clear(); models.clear(); prev.clear(); high.clear(); F = loose = null;
   }
   // Out of the fight at once: you run on in the same step.
   function leave(how) {
@@ -290,16 +292,19 @@ export function createHunt(context) {
     const big = lair?.hand(); if (big && settled()) { if (!rouse(big, true)) { air(); if (!lair.ticket(big.g) && store.offline) ui.say(word('Even geen verbinding', '暂时没有网络'), { icon: 'offline' }); } return; } // GIANT
     const n = nearby();
     if (n?.boss) { hunt({ boss: n.boss }); return; }
-    if (!n?.wild || distance(p, n.b) > reach(n) || !settled()) { air(); return; }
-    if (engage(n, true)) return;
+    if (!n?.wild || distance(p, n.b) > reach(n)) { air(); return; }
+    if (settled() && engage(n, true)) return;
     air(); surprise(n);
   }
   // The blow has landed, but the ticket is still on its way: it jumps up, and when the ticket comes in time the fight begins with that same blow.
   function surprise(o) {
     if (waitFor) return;
     o.B.do?.('hop'); cry(o, 'notice'); parts.wild.hold(o.wild.id); const mine = waitFor = performance.now(), ids = [o.wild.id];
+    // Just after loading the last pictures still come in: the blow is kept and begins the fight as soon as they are there, and a line says why it waits.
+    const early = !settled(); if (early && !told) { told = true; ui.say(word('De wereld komt net binnen. Je gevecht begint zo', '世界正在载入，战斗马上开始'), { icon: 'paw', ms: 2600 }); }
+    const full = async () => { while (!settled() && !disposed && waitFor === mine && performance.now() - mine < 9000) await wait(80); };
     if (!store.offline) tickets.want(o.home.id, [o.wild.id], store.now());
-    (store.offline ? Promise.resolve(null) : tickets.soon(ids, 1200)).then(got => {
+    (store.offline ? Promise.resolve(null) : full().then(() => tickets.soon(ids, 1200))).then(got => {
       if (disposed || waitFor !== mine) return; waitFor = 0;
       if (got && !blocked() && p.ground && free({ ...o, held: false }) && distance(p, o.b) < reach(o) + 4) { o.held = false; if (engage(o, true)) return; }
       if (o.B && !o.inCombat) { o.held = false; parts.wild.flee?.(o.wild.id, 6); }
@@ -308,14 +313,14 @@ export function createHunt(context) {
   }
   // Ten times a second: who lives near, and is there a ticket for them? Then the pictures and the sounds of a fight are made ready too.
   function ahead() {
-    if (blocked() || !settled() || store.offline || !store.state.started) return;
+    if (blocked() || store.offline || !store.state.started) return;
     let first = null, best = 16;
-    for (const o of parts.wild?.list.values() || []) { if (!o.B || o.bye || o.inCombat || o.out || o.gift || !o.here || Math.abs(o.b.y - p.y) > 5) continue; const d = distance(o.b, p); if (d < best) { best = d; first = o; } }
+    for (const o of parts.wild?.list.values() || []) { if (!o.B || o.bye || o.inCombat || o.out || o.gift || !o.here || Math.abs(foot(o) - p.y) > 5) continue; const d = distance(o.b, p); if (d < best) { best = d; first = o; } }
     if (!first) return;
     power = strength();
     const l = [first]; for (const o of parts.wild.list.values()) if (o !== first && o.home === first.home && o.here && !o.bye && !o.inCombat && l.length < 4) l.push(o);
     tickets.want(first.home.id, l.map(o => o.wild.id), store.now());
-    warm(first);
+    if (settled()) warm(first); // the ticket is only a few words; the pictures wait until the world is there
   }
   const warmed = new Set(); let spare = null;
   function warm(o) {
@@ -537,7 +542,8 @@ export function createHunt(context) {
       for (const e of F.enemies) {
         if (e.dummy) continue;
         const B = models.get(e.id) || createBody(e), b = prev.get(e.id) || e;
-        B.place(mix(b.x, e.x, a), mix(b.y + (b.lift || 0), e.y + (e.lift || 0), a), mix(b.z, e.z, a), b.yaw + turn(e.yaw - b.yaw) * a);
+        const up = high.get(e.id) || 0; if (up) high.set(e.id, up > .02 ? up * Math.exp(-7 * dt) : 0); // who flew comes down to you, not in one jump
+        B.place(mix(b.x, e.x, a), mix(b.y + (b.lift || 0), e.y + (e.lift || 0), a) + up, mix(b.z, e.z, a), b.yaw + turn(e.yaw - b.yaw) * a);
         // The last blow ends it: it lies still for a moment and is gone in the puff.
         B.fade(e.hp > 0 ? e.id === 'echo' ? .74 : 1 : view.fading(e) ? Math.max(0, B.veil - dt * 3) : B.veil);
       }

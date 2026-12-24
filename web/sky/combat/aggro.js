@@ -39,7 +39,7 @@ export function createAggro({ C, p, wilds, hero, sees, say = () => {} }) {
       if (!fit(o)) { if (o.anger && !o.inCombat) { o.anger = null; o.held = false; } continue; }
       const b = o.b, d = flat(b, p), a = o.anger;
       if (!a) {
-        const on = may && d < noticeOf(o) && mood(o) === 'red' && Math.abs(b.y - p.y) < 2.5 && sees(p, b);
+        const on = may && d < noticeOf(o) && mood(o) === 'red' && Math.abs((b.base ?? b.y) - p.y) < 2.5 && sees(p, b);
         o.eye = on ? (o.eye || 0) + dt : 0;
         if (o.eye >= SEE) notice(o);
         continue;
@@ -55,7 +55,7 @@ export function createAggro({ C, p, wilds, hero, sees, say = () => {} }) {
         if (!armed(o)) { if (a.t > 8) back(o); continue; } // no line: it looks at you and stays where it is
         a.k = 'come'; a.t = 0; drop(o); threat(o.B); say(o, 'call'); // MOVES
       }
-      const level = Math.abs(b.y - p.y) < 1.4;
+      const level = Math.abs((b.base ?? b.y) - p.y) < 1.4; // from the ground under it, for who flies
       if (d < BEGIN && level && p.ground && sees(p, b)) { if (d < near) { near = d; ready = o; } W.nav.stop(b); continue; }
       if (d > LOST.you || flat(b, o.home) > LOST.home || a.t > LOST.time || b.stuck > 1.2) { back(o); quiet.set(o.home.id, clock + 6); continue; }
       W.nav.go(b, p.x, p.z, paceOf(b));

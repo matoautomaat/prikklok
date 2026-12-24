@@ -236,7 +236,7 @@ async function begin({ root, lang = 'nl', me = {}, onExit = () => {}, opts = {},
   // The one quiet button. It looks round ten times a second and offers the nearest thing.
   let offer = null; const O = { d: 0 };
   const put = (d, key, o) => { if (!offer || d < O.d) { O.d = d; offer = o; offer.key = key; } };
-  const settled = () => G.full ? (w.look.waiting || 0) < 3 || real - (G.fullAt ??= real) > 6 : real > 60; // a battle while the world is still being built was too much for a phone: the button waits those seconds
+  const settled = () => G.full ? (w.look.waiting || 0) < 3 || performance.now() - (G.fullAt ??= performance.now()) > 4500 : real > 60; // a battle while the world is still being built was too much for a phone: the button waits those seconds
   function look() {
     offer = null; const s = store.state; if (!play() || p.dead > 0 || G.leaving || parts.trials?.run) return ui.act(null); /* trials: no button in the way of a run */ const slow = Math.hypot(p.vx, p.vz) < 2.5, R = guard('resto', o => o.near), thing = (n, k) => ({ icon: n.icon || 'hand', label: n.label || t('do.wonder'), name: n.name, do: () => { if (!parts.resto?.busy && n.at !== null) face(n.at || n); n.use(); } });
     if (parts.resto?.busy) { if (R) put(0, 'resto.' + R.id, thing(R)); return ui.act(offer?.key || null, offer); }
