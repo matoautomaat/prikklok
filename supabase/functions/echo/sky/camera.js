@@ -163,6 +163,10 @@ export function createCamera(camera) {
     const pi = follow1(S.pitch, cam.pitch, 22, dt), ti = follow1(S.tilt, tilt, 3.2, dt), fov = follow1(S.fov, F.fov + fast * 4, 2.6, dt); let want = follow1(S.dist, cam.view?.dist ?? F.dist * cam.zoom + fast * (1.1 - cam.indoors) - (friend ? 2 - cam.indoors * 1.4 : open ? 0.5 : 0) * Math.min(1, cam.zoom), friend ? 1.9 : 2.6, dt);
     let pitch = pi - (cam.sky || S.sky.x ? follow1(S.sky, cam.sky || 0, 2.4, dt) : 0) + ti * (1 - clamp((pi - 0.5) / 0.4, 0, 1)); const ahead = C?.fall ? clamp((S.free.x - 1.8) / 4, 0, 1) : 1; let X = x + lx * ahead, Z = z + lz * ahead, gaze = 0; /* the sky castle: with a tower close behind the lens it does not look ahead of you, or you would be out of the picture */ const park = !cam.view && C?.park;
     const walls = cam.walls || park?.lens, indoors = cam.indoors;
+    // Looking along the boulevard, leave room for the arch and the palace.
+    // Fade back to the usual framing on side streets and near a wall.
+    const vista = park ? smooth(clamp(Math.min((20-Math.abs(x))/10,(z-25)/27,(-Math.cos(yw)-.25)/.66),0,1)) : 0;
+    pitch -= vista * .124;
     if (park?.maze) {
       // Rise gradually to see the next turn over the hedges. Dragging
       // the camera still changes both axes throughout the maze.
@@ -203,9 +207,10 @@ export function createCamera(camera) {
       cam.dipV = e * (cam.dipV * c - (13 * cam.dipV + 260 * d) * s);
       if (Math.abs(cam.dip) + Math.abs(cam.dipV) < 1e-5) cam.dip = cam.dipV = 0;
     }
-    take(dt, X, y, Z, yw, pitch, want, fov, 0, F.up, F.look, 0, gaze, walls ? indoors : 0);
+    const skyRoom = vista * smooth(clamp((want-3)/3,0,1));
+    take(dt, X, y, Z, yw, pitch, want, fov + (park && camera.aspect >= .85 ? 9 : 0), 0, F.up, F.look + skyRoom * .43, 0, gaze, walls ? indoors : 0);
     const avenue = C?.park && !cam.view
-      ? smooth(clamp(Math.min(p.z - 93, 311 - p.z, 14 - Math.abs(p.x)) / 4, 0, 1))
+      ? smooth(clamp(Math.min(p.z - 62, 211 - p.z, 14 - Math.abs(p.x)) / 4, 0, 1))
       : 0;
     shoot(avenue);
   }

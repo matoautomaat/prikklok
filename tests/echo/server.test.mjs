@@ -224,13 +224,13 @@ T('the web address: index.ts itself, with the errors the app understands', async
     assert.equal((await post('{ not json')).status, 400); assert.equal((await post('null')).status, 401); assert.equal((await post('"' + 'x'.repeat(MAX_BODY) + '"')).status, 413);
     // Exercise both public actions on the entry point itself, using real
     // request parsing, identity, PostgreSQL and the bundled course.
-    const [w] = wildsAt(Date.now()), foe = { id: w.id, x: w.x, y: w.y, z: w.z, yaw: 0 };
-    const hunt = async (enemies, player) => (await post({ token: 'el', action: 'hunt', args: { land: 'isles', version: HUNT_VERSION, map: makeCourse().seed, nonlethal: true, player, enemies } }));
+    const C = makeCourse(), [w] = wildsAt(Date.now(), HOMES), h = C.homes.find(v => v.id === w.home), foe = { id: w.id, x: h.x, y: h.y, z: h.z, yaw: 0 };
+    const hunt = async (enemies, player) => (await post({ token: 'el', action: 'hunt', args: { land: 'isles', version: HUNT_VERSION, map: C.seed, nonlethal: true, player, enemies } }));
     // the bosses are not open in real time yet (server.js: verifiedHunts)
     const boss = await hunt([{ id: 'raijin', boss: 'raijin', x: 54, y: 2.4, z: -20, yaw: 0 }], { x: 54, y: 2.4, z: -13.6, yaw: Math.PI });
     assert.deepEqual([boss.status, boss.body.code], [400, 'locked']);
     // a roaming animal is: the bundled ground answers, and walking away costs nothing
-    const open = await hunt([foe], { x: w.x + 2, y: w.y, z: w.z, yaw: 0 });
+    const open = await hunt([foe], { x: h.x + 1, y: h.y, z: h.z, yaw: 0 });
     assert.equal(open.status, 200, JSON.stringify(open.body));
     const left = await post({ token: 'el', action: 'huntEnd', args: { hunt: open.body.hunt, retreat: true } });
     assert.deepEqual([left.status, left.body.how, left.body.won], [200, 'left', false]);

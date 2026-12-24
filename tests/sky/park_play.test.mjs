@@ -18,10 +18,15 @@ const hooks=registerHooks({resolve:(s,c,next)=>omitted[s]?{url:'data:text/javasc
 const {createPark}=await import('../../web/sky/echo/park.js');
 hooks.deregister();
 const C=makeCourse();
-function visit(calm=false){
+function visit(calm=false,resume){
   globalThis.matchMedia=()=>({matches:calm});
   const camera=new T.PerspectiveCamera(57,390/844,.08,1400),W={t:0},me={...C.start},cam={yaw:1,pitch:.16};
   const mem=new Map(),storage={getItem:k=>mem.get(k),setItem:(k,v)=>mem.set(k,v)},save=createProfile('visitor',storage);
+  if(resume){
+    save.tell('park.glow');
+    if(resume.migrated)save.tell('park.layout2');
+    Object.assign(me,resume);save.stand('park',me,1250);
+  }
   let frame,quiet=false,friend;
   const root={visible:true},pack={at:()=>({place:(...a)=>friend=a}),calm:b=>quiet=b,greet(){}};
   const R=createPark({w:{camera},C,me,cam,W,save,pack:()=>pack,you:{root},X:{},store:{state:{team:{walk:['buddy']}}},
@@ -34,6 +39,14 @@ function visit(calm=false){
   }
   return {R,board,tick,cam,camera,me,save,storage,root,get quiet(){return quiet;},get friend(){return friend;},get detached(){return !frame;}};
 }
+test('an old park save moves to the new quay once and keeps its stamps',()=>{
+  const first=visit(false,{x:14,z:194});
+  assert.equal(first.me.x,C.start.x);assert.equal(first.me.z,C.start.z);
+  assert(first.save.told('park.glow'));assert(first.save.told('park.layout2'));
+  assert.equal(first.save.at.z,C.start.z);first.R.dispose();
+  const next=visit(false,{x:0,z:93,migrated:true});
+  assert.equal(next.me.z,93);next.R.dispose();
+});
 test('all gates, every rail platform and the finale finish and award a local stamp only when enabled',()=>{
   const {R,board,tick,me,save}=visit();
   board(byId.glow);R.seek(55);tick();assert(!save.told('park.glow'));save.tell('park.passport');

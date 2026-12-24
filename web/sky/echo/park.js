@@ -12,9 +12,18 @@ const {sin,cos,hypot,atan2,PI}=Math,wrap=a=>atan2(sin(a),cos(a));
 const mix=(a,b,k)=>a+(b-a)*k;
 export function createPark(X){
   const {C,me,w,cam,you,ui,save}=X, c=w.camera, K=kit(X);
+  // The compact park has a different shoreline and building footprints.
+  // Resume an earlier park visit safely at the quay once. Keep all stamps.
+  if(!save.told('park.layout2')){
+    if(save.at?.place==='park'){
+      X.hop({...C.start,quick:true});
+      save.stand('park',C.start,save.at.t);
+    }
+    save.tell('park.layout2');
+  }
   const orbit=town(X,K),rides=machines(X,K),party=festival(X,K);
   let current=null,near=null,t=X.W.t,held=false,closed=false,view=0,cool=0,course=null;
-  const actions={enter,turn,leave,hit,jump,steer,calm:matchMedia('(prefers-reduced-motion: reduce)').matches,pinned:save.told('park.pin')};
+  const actions={arrive(){course=near=null;cool=0;},enter,turn,leave,hit,jump,steer,calm:matchMedia('(prefers-reduced-motion: reduce)').matches,pinned:save.told('park.pin')};
   const book=guide(X,actions),{t:word,name}=book;
   const msg=(s,icon='sit')=>ui.say(s,{icon,ms:2400});
   const get=key=>byId[key]||(key==='chime'?finale:null);
@@ -244,7 +253,12 @@ export function createPark(X){
           target.copy(eye).addScaledVector(forward,wide?1.65:1.15);
           eye.addScaledVector(forward,wide?-back:dash?-4.15:-2.8);
           eye.y+=wide?(id==='wing'?.64:covered?2.45:tower?1.2:1.93):dash?1.72:covered?.46:1.12;
-          if(covered&&wide){eye.x+=cos(a)*3.65;eye.z-=sin(a)*3.65;}
+          if(covered&&wide){
+            // The carriage loops around the centre of Lantern Quay. Look
+            // from the median so shop eaves and trees stay behind the lens.
+            const offset=id==='bell'?-3.65:3.65;
+            eye.x+=cos(a)*offset;eye.z-=sin(a)*offset;
+          }
           if(tower)eye.z+=.52;
           eye.y=Math.max(.68,eye.y);
         }
