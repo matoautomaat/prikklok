@@ -99,8 +99,8 @@ function action(F, input) {
 function buffer(F, input) {
   const h = F.hero, a = h.action, key = order(input.skill) ? 0 : input.skill || 0;
   if (h.pending && h.pending.until < F.t - 1e-8) h.pending = null;
-  const behind = h.evade >= F.t - 1e-8; // DODGE: the dodge that waits goes first; what you press after it comes out of it, it is not lost
-  if (!input.attack && !key) return;
+  const behind = h.evade >= F.t - 1e-8; // the dodge that waits goes first
+  if (!input.attack && !key || behind && !key) return; // DODGE: a spell you chose after it comes out of it; a blow you were still tapping does not
   if (key && (!F.stats.skills.includes(key) || !isSpell(key))) return;
   // It cannot come: you hear that at once, and a blow that waits for its turn is not thrown away for it.
   const why = key ? refused(F, key, input.aim == null ? F.aim : input.aim) : '';
@@ -191,8 +191,8 @@ export function playHero(F, input) {
       if (p.ground) p.y = q.y;
     }
     p.yaw = h.direction; p.vx = p.vz = 0;
-    // DODGE: out of it into your run, when you keep walking that way: no dead stop between the two.
-    const on = h.dodge < DT && h.way !== null ? 6 * Math.max(0, Math.cos(turn(h.way - h.direction))) : 0;
+    // DODGE: out of it into your run, when you keep walking that way: no dead stop between the two. Not with an edge or a wall ahead.
+    const on = h.dodge < DT && h.way !== null && dist(p, trace(F, p, h.way, 1.1)) > 1 ? 6 * Math.max(0, Math.cos(turn(h.way - h.direction))) : 0;
     if (on) { p.vx = Math.sin(h.way) * on; p.vz = Math.cos(h.way) * on; }
   }
   const q = h.pending, off = q?.key === 23 && h.ward; // the line round you goes off at once, whatever you do
