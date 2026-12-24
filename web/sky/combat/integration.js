@@ -266,10 +266,10 @@ export function createHunt(context) {
   function ahead() {
     if (blocked() || !settled() || store.offline || !store.state.started) return;
     let first = null, best = 16;
-    for (const o of parts.wild?.list.values() || []) { if (!o.B || o.bye || o.out || o.gift || !o.here || Math.abs(o.b.y - p.y) > 5) continue; const d = distance(o.b, p); if (d < best) { best = d; first = o; } }
+    for (const o of parts.wild?.list.values() || []) { if (!o.B || o.bye || o.inCombat || o.out || o.gift || !o.here || Math.abs(o.b.y - p.y) > 5) continue; const d = distance(o.b, p); if (d < best) { best = d; first = o; } }
     if (!first) return;
     power = strength();
-    const l = [first]; for (const o of parts.wild.list.values()) if (o !== first && o.home === first.home && o.here && !o.bye && l.length < 4) l.push(o);
+    const l = [first]; for (const o of parts.wild.list.values()) if (o !== first && o.home === first.home && o.here && !o.bye && !o.inCombat && l.length < 4) l.push(o);
     tickets.want(first.home.id, l.map(o => o.wild.id), store.now());
     warm(first);
   }
