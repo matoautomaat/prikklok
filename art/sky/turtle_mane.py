@@ -7,7 +7,7 @@ from turtle_head import C, flow, deep, ramp, mane_, jawed, spin, HINGE, OPEN, IN
 def step_out(b, p, e=.35):
     """how far from the skin, and which way is out"""
     K = A((1, -1, -1), (-1, -1, 1), (-1, 1, -1), (1, 1, 1)).reshape(4, 3); return b.ask(p), unit(sum(b.ask(p + k * e)[:, None] * k for k in K))
-ENDS, STEP = [(.0, .0), (.03, .24), (.32, .50), (.60, .79), (.86, .99)], [-9, .27, .54, .76]   # where on the ramp of the mane each strip of hair begins and ends, and from how dark a place on it grows
+ENDS, STEP = [(.0, .0), (.03, .24), (.32, .50), (.60, .79), (.86, .99)], [-9, .30, .60, .84]   # where on the ramp of the mane each strip of hair begins and ends, and from how dark a place on it grows
 class Hair:
     def __init__(s): s.V, s.N, s.U, s.K, s.F = [], [], [], [], []
     def ribbon(s, L, M, wide, strip, u0, u1, jaw, wind, stiff=.8, bend=.18):
@@ -29,22 +29,29 @@ def tresses(b, many, segs, seed=5, whiskers=True, wide=1.0):
         if len(pick) < clumps and all(np.linalg.norm(X[i, :3] - X[j, :3]) > (own[i] + own[j]) * .95 for j in near): pick.append(i); grid.setdefault(c, []).append(i)
     n = len(pick); each = many // n; Q = X[pick][:, :3]; ask = np.repeat(Q, each, 0); rank = np.tile(np.arange(each), n); who = np.repeat(np.arange(n), each); m = len(ask)
     nn = X[pick][:, 3:6][who]; d0 = flow(ask); side = unit(np.cross(d0, nn)); off = ((rank + .5) / each - .5)[:, None] * side * (own[pick][who] * 2.0)[:, None] + r.normal(size=(m, 1)) * d0 * 1.1 + side * r.normal(size=(m, 1)) * .3; p = ask + off
-    dk = deep(p); x = p[:, 0]; al = np.arctan2(p[:, 2], p[:, 1] + 1); front = sm(-1.5, 3.8, x); L = mix(mix(9.0, 13.5, sm(.35, .9, dk)), 4.2, front * sm(2.4, 1.9, al)) * (1 - .32 * sm(.8, .3, al)) * mix(1, .80, sm(2.0, 2.8, al)); one = r.uniform(.80, 1.22, n)[who]; L = L * one * r.uniform(.86, 1.12, m); curl = r.normal(size=n)[who] * .16; ph = r.uniform(0, TAU, n)[who]; lift = r.uniform(.2, .75, m) * mix(1, .45, front) + .9 * sm(.8, .25, al) * r.random(m)
+    dk = deep(p); x = p[:, 0]; al = np.arctan2(p[:, 2], p[:, 1] + 1); front = sm(-1.5, 3.8, x); L = mix(mix(9.0, 13.5, sm(.35, .9, dk)), 4.2, front * sm(2.4, 1.9, al)) * (1 - .15 * sm(.8, .3, al)) * mix(1, .80, sm(2.0, 2.8, al)); one = r.uniform(.80, 1.22, n)[who]; L = L * one * r.uniform(.86, 1.12, m); curl = r.normal(size=n)[who] * .16; ph = r.uniform(0, TAU, n)[who]; lift = r.uniform(.2, .75, m) * mix(1, .45, front) + .9 * sm(.8, .25, al) * r.random(m)
     path, ways = [], []; p = p + C
     for j in range(segs + 1):
         u = j / segs; hgt = -.75 + (lift + .80) * math.sin(min(1, u * 1.5) * PI / 2) - .35 * u * u; d, w = step_out(b, p); k = np.where(d < 1.6, .85, np.where(d < 4, .30, 0)); p = p + w * ((hgt - d) * k)[:, None]; path.append(p.copy()); ways.append(w); q = p - C; f = flow(q); f = f - w * (f * w).sum(1, keepdims=True) * np.where(d < 2.5, .85, .2)[:, None]; s_ = np.cross(f, w); f = unit(f + s_ * (curl * 1.2 * np.cos(u * 4 + ph))[:, None] + A(0, -.14, 0) * u - off * (.10 * u))
         p = p + f * (L / segs)[:, None]; p[:, 2] = np.maximum(p[:, 2], .05)
     for _ in range(2): path = [path[0]] + [.25 * path[j - 1] + .5 * path[j] + .25 * path[j + 1] for j in range(1, segs)] + [path[-1] * .7 + .3 * (2 * path[-2] - path[-3])]    # no kinks
-    dk = .72 * dk + .28 * deep(path[segs // 2 + 1] - C); h = Hair(); dk = dk + r.normal(size=n)[who] * .05 + r.normal(size=m) * .03; strip = np.searchsorted(STEP, dk); W = wide * r.uniform(.80, 1.35, m) * mix(.80, 1.18, sm(.28, .72, dk)) * (1 - .30 * front); fl = r.random(m) < .5; ways = np.array([H.soft(q, w, .85) for q, w in zip(path, ways)]); ways = unit(ways + np.array([ways.mean(0)]) * .6)
+    dk = .72 * dk + .28 * deep(path[segs // 2 + 1] - C); h = Hair(); dk = dk + r.normal(size=n)[who] * .05 + r.normal(size=m) * .03; dk = np.minimum(dk, deep(ask + off) + .07); strip = np.searchsorted(STEP, dk); W = wide * r.uniform(.80, 1.35, m) * mix(.80, 1.18, sm(.28, .72, dk)) * (1 - .30 * front); fl = r.random(m) < .5; ways = np.array([H.soft(q, w, .85) for q, w in zip(path, ways)]); ways = unit(ways + np.array([ways.mean(0)]) * .6)
     order = np.argsort(p[:, 0])
     for i in order: a, c = (.02, .98) if fl[i] else (.98, .02); h.ribbon([q[i] for q in path], ways[:, i], W[i], strip[i] if strip[i] else 0, a if strip[i] else min(a, .84), c if strip[i] else min(c, .84), 0, mix(.12, .62, sm(.1, .7, dk[i])) * (1 - .5 * front[i]))
+    # the seam between face and mane: short hair that starts on the face and lies back over it
+    k = 150 if segs > 3 else 26; al = np.linspace(.12, 2.25, k) + r.normal(size=k) * .03; xs = H.START(np.clip(np.cos(al) * 11, -14, 14)) + r.uniform(-.6, 2.0, k); q, w = H.face_.on(xs, al); pq = C + q
+    for _ in range(3): d, w = step_out(b, pq); pq = pq - w * (d + .12)[:, None]
+    lk, mk = [pq.copy()], [w]; l = r.uniform(3.2, 5.6, k)
+    for j in range(1, 4):
+        f = flow(pq - C); f = unit(f - w * (f * w).sum(1, keepdims=True) * .9 + r.normal(size=(k, 3)) * .07); pq = pq + f * (l / 3)[:, None]; d, w = step_out(b, pq); pq = pq + w * (np.array([.0, .28, .42, .35])[j] - d)[:, None] * .8; lk.append(pq.copy()); mk.append(w)
+    for i in range(k): a, c = ((.02, .50), (.48, .98))[i % 2]; h.ribbon([v[i] for v in lk], H.soft(np.array([v[i] for v in lk]), np.array([v[i] for v in mk]), .5), (.55 if segs > 3 else 1.1) * r.uniform(.8, 1.3), 1, a, c, 0, .08)
     # the chin: short pale hair that hangs from the jaw; it goes with it
     few = 110 if segs > 3 else 18; G = lambda v: HINGE + (v - HINGE) @ spin(-OPEN)
     o = np.stack([16.6 - 6.0 * ((np.arange(few) * .618) % 1), -10.9 + 1.5 * r.random(few) * sm(12, 16, 16.6 - 6.0 * ((np.arange(few) * .618) % 1)), .1 + 3.9 * ((np.arange(few) * .382 + .2) % 1)], 1); o = np.array([G(C + v) for v in o])
     for _ in range(3): d, w = step_out(b, o); o = o - w * (d + .18)[:, None]                                          # on the skin of the chin itself, not in one row under it
-    for i in np.argsort(o[:, 0]): l = r.uniform(1.5, 3.0) * mix(.75, 1.1, sm(15, 11, o[i, 0] - C[0])); d = unit(A(-.42, -1, .10 * r.normal() + .08 * o[i, 2] / 4)); d = unit(d - w[i] * (d @ w[i]) * .75) if d @ w[i] < 0 else unit(d - w[i] * (d @ w[i]) * .5); L_ = [o[i] + d * l * u + w[i] * .34 * math.sin(min(1, u * 1.6) * PI / 2) + A(0, -.5, 0) * u * u for u in np.linspace(0, 1, 3)]; h.ribbon(L_, [w[i]] * 3, .50 if segs > 3 else .95, 0, *((.02, .44) if i % 2 else (.42, .84)), 1, .10)
+    for i in np.argsort(o[:, 0]): l = r.uniform(1.1, 2.2) * mix(.75, 1.1, sm(15, 11, o[i, 0] - C[0])); d = unit(A(-.42, -1, .10 * r.normal() + .08 * o[i, 2] / 4)); d = unit(d - w[i] * (d @ w[i]) * .75) if d @ w[i] < 0 else unit(d - w[i] * (d @ w[i]) * .5); L_ = [o[i] + d * l * u + w[i] * .34 * math.sin(min(1, u * 1.6) * PI / 2) + A(0, -.5, 0) * u * u for u in np.linspace(0, 1, 3)]; h.ribbon(L_, [w[i]] * 3, .50 if segs > 3 else .95, 0, *((.02, .44) if i % 2 else (.42, .84)), 1, .10)
     # long pale hair out of the bowl of the ear, over its lower edge
-    for i in range(16 if segs > 3 else 5): t = r.uniform(-1.0, 1.0); o = C + A(-2.2, 6.0, 12.6) + A(-.5, 0, .75) * t * 1.7 + A(0, abs(t) * 1.4, 0) + r.normal(size=3) * .25; l = r.uniform(3.2, 5.2); d = unit(A(.62, .02, .62) + r.normal(size=3) * .16); L_ = [o + d * l * u + A(-.35, -.95, .1) * l * .62 * u * u for u in np.linspace(0, 1, 4)]; m = unit(A(.7, .35, .62)); h.ribbon(L_, [m] * 4, .62 if segs > 3 else 1.1, i % 2, .04, .82, 0, .10)
+    for i in range(16 if segs > 3 else 5): t = r.uniform(-1.0, 1.0); o = C + A(-2.2, 6.0, 12.6) + A(-.5, 0, .75) * t * 1.7 + A(0, abs(t) * 1.4, 0) + r.normal(size=3) * .25; l = r.uniform(3.2, 5.2); d = unit(A(.62, .02, .62) + r.normal(size=3) * .16); L_ = [o + d * l * u + A(-.35, -.95, .1) * l * .62 * u * u for u in np.linspace(0, 1, 4)]; m = unit(A(.7, .35, .62)); h.ribbon(L_, [m] * 4, .62 if segs > 3 else 1.1, 1, .04, .82, 0, .10)
     if whiskers:
         for i, (y0, n_) in enumerate(((-3.45, 2), (-4.3, 2), (-5.15, 2))):
             for j in range(n_): o = A(15.4 - j * 1.6, y0, 5.3 + .1 * j); l = r.uniform(5.5, 8); d = unit(A(-.55 - .15 * j, -.08 - .16 * i, .85)); L_ = [C + o + d * l * u + A(-.10, -.22, 0) * l * u * u for u in np.linspace(0, 1, 4)]; h.ribbon(L_, [unit(A(.5, .7, .3))] * 4, .085, 0, .91, .97, 0, .05)

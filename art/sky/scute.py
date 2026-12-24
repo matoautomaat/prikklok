@@ -49,7 +49,9 @@ def growth():
         for j in range(k):
             u = j / (k - 1); p, n, _ = on(a, s, .30 * w * (1 - .5 * u) - (.55 if j == k - 1 else .6 * w * (j == 0))); Q.append(p); nn.append(n); R.append(w * mix(1, .22, u ** .8) * (1 + .12 * r.normal())); s += l / 21 / (k - 1) * r.uniform(.8, 1.2); a += (math.sin(ph + j * 1.5) * .008 + side * .009 + r.normal() * .003)
             if fork and j in (2, 3) and r.random() < .6: root(a, s, l * r.uniform(.30, .5), w * .55, (1 if r.random() < .5 else -1) * 1.4, False)
-        tube(Q, R, nn, r.uniform(.8, 1.))
+        Q = np.array(Q)
+        for _ in range(2): Q[1:-1] = Q[1:-1] * .5 + (Q[:-2] + Q[2:]) * .25                              # it bends, it does not break
+        Q[:, 1] = np.minimum(Q[:, 1], .30); tube(Q, R, nn, r.uniform(.8, 1.))
     seams = [q for t in K.BIG[1:-1] for q in (t, -t)]
     for th in seams:                                                            # in every groove between the large plates some roots go down, next to each other
         for i in range(2): root(th + r.normal() * .012, r.uniform(.0, .03), r.uniform(5, 10), r.uniform(.24, .42), r.normal() * .3)

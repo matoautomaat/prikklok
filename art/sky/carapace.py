@@ -41,10 +41,10 @@ def out_of(th, s, e=.004):
     a = base(th + e, s) - base(th - e, s); b = base(th, np.clip(s + e, 0, 1)) - base(th, np.clip(s - e, 0, 1)); n = unit(np.cross(a, b)); return n * np.sign((n * [1, 1.2, 1] * (edge(th, 1.) - edge(th, 0.) + A(0, .4, 0))).sum(-1, keepdims=True))
 def swell(th, s, fine=False):
     """how far the plates stand out (m): a soft bulge over the whole height, each plate a little round, the grooves, the earth on top"""
-    d, up, low, plate, x, y, hs = seams(th, s); m = along(th); o = 1.2 * np.sin(PI * np.clip(s, 0, 1)) ** .8 + .95 * sm(0, 7.5, d) - .46 * np.exp(-(d / .42) ** 2) + .35 * wob(m, 41, .06) * np.sin(PI * np.clip(s, 0, 1)); o = o + low * .60 * (1 - x * x) * sm(.6, 1, s) - low * .42 * sm(.86, 1, np.abs(x)) * sm(.85, 1, s)
+    d, up, low, plate, x, y, hs = seams(th, s); m = along(th); o = 1.2 * np.sin(PI * np.clip(s, 0, 1)) ** .8 + .95 * sm(0, 7.5, d) - .46 * np.exp(-(d / .42) ** 2) + .35 * wob(m, 41, .06) * np.sin(PI * np.clip(s, 0, 1)); o = o + low * .45 * (1 - x * x) * sm(.6, .8, s) * sm(1.0, .86, s)
     ea = earth(th, s, up); return o + .62 * sm(-.05, 1.1, ea) + (.10 * grain(m * .8, np.asarray(s) * 17, 3., 2) * sm(0, .6, ea) if fine else 0)
 def face(th, s, fine=False):
-    P = base(th, s) + out_of(th, s) * W(swell(th, s, fine) * sm(-.001, .10, np.asarray(s, float) + 0 * np.asarray(th))); chip = np.clip(wob(along(th), 51, .55) - .42, 0, 1) * 1.6 + np.clip(wob(along(th), 53, .16) - .55, 0, 1) * 2.4; return P + (edge(th, 0.) - edge(th, 1.)) * W(chip * sm(.90, 1, s)) + A(0, 1, 0) * W(chip * .4 * sm(.90, 1, s))
+    P = base(th, s) + out_of(th, s) * W(swell(th, s, fine) * sm(-.001, .10, np.asarray(s, float) + 0 * np.asarray(th))); chip = np.clip(wob(along(th), 51, .55) - .42, 0, 1) * 1.6 + np.clip(wob(along(th), 53, .16) - .55, 0, 1) * 2.4; x = seams(th, .9 + 0 * np.asarray(s, float))[4]; chip = chip + 1.5 * np.abs(x) ** 5; return P + (edge(th, 0.) - edge(th, 1.)) * W(chip * sm(.90, 1, s)) + A(0, 1, 0) * W(chip * .55 * sm(.86, 1, s))
 TURN = .90                                                                      # what of the height of its strip in the picture is the plate; the rest is the lip and what is under it
 def ring_row(th, k):
     """the lip and what lies under it: k 0 the lower edge of the lip, 1 and 2 under it, on the way in"""
