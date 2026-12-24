@@ -137,13 +137,13 @@ export function createPractice({ C, w, floor, settings }) {
   return {
     spots, list, group, body: id => list[spots.findIndex(q => q.id === id)],
     // the figure your weapon would reach now
-    near(p, reach) { let best = null, d = reach; if (!group.visible || w.look?.isWaiting?.(list[0].root)) return null; // never before you can see them
+    near(p, reach) { let best = null, d = reach; if (!group.visible || w.look?.isWaiting?.(group)) return null; // never before you can see them
       spots.forEach((q, i) => { const l = Math.hypot(q.x - p.x, q.z - p.z) - list[i].r; if (l < d && Math.abs(q.y - p.y) < 1.6) { d = l; best = q; } }); return best; },
     stand: () => { const q = spots[0], a = q.yaw; return { x: q.x + Math.sin(a) * 2.4, y: q.y, z: q.z + Math.cos(a) * 2.4, yaw: a + Math.PI }; },
     begin: o => beginPractice({ C, spots, ...o }),
     // every picture: they swing, and you never stand inside one
     frame(dt, events, p) {
-      const near = p && Math.hypot(p.x - spots[0].x, p.z - spots[0].z) < 60; group.visible = !!near; if (!near) return;
+      const near = p && Math.hypot(p.x - spots[0].x, p.z - spots[0].z) < 60; group.visible = !!near; group.userData.first = !!near && Math.hypot(p.x - spots[0].x, p.z - spots[0].z) < 14; if (!near) return;
       for (const ev of events) if (ev.type === 'hit' && ev.to?.dummy) { const i = spots.findIndex(q => q.id === ev.to.id); if (i >= 0) list[i].hit(ev, i > 0); }
       for (const B of list) B.update(dt, settings?.reduced);
     },
