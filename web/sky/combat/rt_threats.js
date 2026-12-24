@@ -1,10 +1,12 @@
 import { BY_ID } from '../echo/rules/species.js';
 import { DT, emit, cone, disc, lane, yawTo, dist, trace, spot, clamp, turn, contains } from './rt_space.js';
-import { hurt, tickStatuses, field } from './rt_hits.js';
+import { heal, hurt, tickStatuses, field } from './rt_hits.js';
 import { AGAIN, COUNTER, forceOf, lifeOf, natureOf } from './rt_nature.js';
+import { GIANTS, LIGHT } from './rt_kits.js';
+import { kitOf, rate, read, choose, take, finish, clash, mend, hush, roam, shown as inView } from './rt_brain.js';
 
-// Different species share silhouettes, not timings. Sequences repeat so an attentive
-// player can recognise a recovery opening. A second attacker waits for a clear beat.
+// The long, heavy moves. Different species share silhouettes, not timings. The quick blows are in rt_kits.js; which
+// comes when is decided in rt_brain.js. Only the masked king and his helpers still go through a fixed list.
 const patterns = {
   // move, element, wind-up, strength, length/radius, width/angle, recovery
   rush: ['charge', 'physical', .96, 17, 7.5, 1.65, 1.25],
@@ -96,12 +98,27 @@ const bosses = {
   raijin: ['thunder sweep horns storm', 'plunge storm live flash', 'flash horns final storm'],
   sovereign: ['lance crush ray', 'void orbit flash', 'thunder orbit crush final'],
 };
-// How much longer a wild animal lasts than its plain number, its companion, and the part of its rest it really takes.
-const REST = .6;
+const REST = .6; // the part of its rest that is really taken, outside a string
+// Life. EXTRA: the first animal. LONGER: from level 8 on, half as much again. GREAT: the five giants. SHARE: each of a group of 1 to 4.
+const EXTRA = 1.2, LONGER = .5, GREAT = 2.8, SHARE = [1, .66, .5, .42], LEADER = 1.3;
+// Damage. LIGHTLY: a quick blow. PACK: each of a group. ECHO: the second one of a pair.
+const LIGHTLY = .75, PACK = [1, .8, .74, .68], ECHO = .7;
+const FAMILY = { ember: 'fire', tide: 'water', storm: 'lightning', dusk: 'shadow' };
+const BODILY = new Set(['nip', 'claw', 'back', 'shove', 'dash', 'pounce']);
+function rowOf(e, id) {
+  if (patterns[id]) return patterns[id];
+  const [move, power, reach, size] = LIGHT[id];
+  return [move, BODILY.has(id) ? 'physical' : FAMILY[e.family] || 'physical', .42, power * LIGHTLY, reach, size, .3];
+}
+const ticksOf = (e, b) => b.ticks || rowOf(e, b.id)[2] * 60;
+function lifeAt(raw, i, boss, level, species) {
+  if (boss) return ((boss === 'raijin' ? 1350 : boss === 'sovereign' ? 1450 : 1040) + level * 24) * (GIANTS[boss] ? GREAT : 1);
+  const second = i && !raw.pack, plain = ((second ? 60 : 139) + 4 * level) * lifeOf(species, second);
+  return plain * (second ? 1 : EXTRA) * (1 + LONGER * Math.min(1, level / 8)) * (raw.pack ? SHARE[raw.pack - 1] * (raw.leads ? LEADER : 1) : 1);
+}
 export function enemy(raw, i) {
   const { level = 1, species } = raw, kind = BY_ID[species], boss = raw.boss === true ? species : raw.boss;
-  const life = boss === 'raijin' ? 1350 : boss === 'sovereign' ? 1450 : 1040;
-  const max = raw.max || Math.round((boss ? life + level * 24 : ((i ? 60 : 139) + 4 * level) * lifeOf(species, i) * (i ? 1 : 1.2)) * (raw.elder ? 1.35 : 1));
+  const max = raw.max || Math.round(lifeAt(raw, i, boss, level, species) * (raw.elder ? 1.35 : 1));
   const family = raw.family || kind?.family || 'storm';
   return {
     ...raw, x: raw.x ?? 0, y: raw.y ?? 0, z: raw.z ?? 0, yaw: raw.yaw ?? 0, level, family, boss, max, hp: raw.hp ?? max, helper: !!raw.max, // called by a boss: its fight stays as it was
@@ -109,7 +126,7 @@ export function enemy(raw, i) {
     metal: raw.metal ?? (family === 'stone' || boss === 'sovereign'), reacts: {}, poison: 0, slow: 0,
     capturable: false, // a fight never holds an animal back at its last breath, whatever an older page asks for
     home: { x: raw.x ?? 0, y: raw.y ?? 0, z: raw.z ?? 0 },
-    rest: i ? 1.85 + .32 * i : boss ? 1 : .53, open: 0, sequence: 0, cue: null, index: i,
+    rest: raw.pack ? .5 + .45 * i + (raw.startled ? .4 : 0) : i ? 1.85 + .32 * i : boss ? 1 : raw.startled ? .9 : .53, open: 0, sequence: 0, cue: null, index: i,
   };
 }
 
@@ -122,19 +139,23 @@ function reaches(e, d) {
   const [move, , , , range] = patterns[actionsOf(e)[0]];
   return ['meteor', 'pool', 'dive'].includes(move) || d <= range * .85;
 }
-function begin(F, e) {
-  const actions = actionsOf(e), own = !e.boss && !e.queue && e.sequence % actions.length === 0, id = e.queue || actions[e.sequence++ % actions.length];
-  const [move, element, windup, power, reach, size, rest, more] = patterns[id];
-  if (e.queue === actions[e.sequence % actions.length]) e.sequence++;
-  const range = own && e.limp ? reach * .7 : reach;
+// blow: one of a string ({ id, heavy, ticks }). Without it: the next of the fixed list.
+function begin(F, e, blow) {
+  const actions = actionsOf(e), id = blow ? blow.id : e.queue || actions[e.sequence % actions.length];
+  const own = !e.boss && (blow ? id === actions[0] : !e.queue && e.sequence % actions.length === 0), light = !!blow && !blow.heavy;
+  if (blow || !e.queue) e.sequence++;
+  else if (e.queue === actions[e.sequence % actions.length]) e.sequence++;
+  const [move, element, windup, power, reach, size, rest, more] = rowOf(e, id);
+  const range = own && e.limp ? reach * .7 : light && e.boss ? reach * 1.6 : reach;
   if (own) { e.limp = false; e.rattle = 0; }
-  e.queue = null; e.shaken = false; e.held = 0;
-  const duration = windup * (e.phase === 3 ? .9 : 1);
-  const damage = Math.round(power * (1 + .014 * Math.min(60, e.level - 1)) * (e.index ? .7 : 1) * (e.boss ? 1 : forceOf(e.level)));
+  if (!blow) e.queue = null;
+  e.shaken = false; e.held = 0;
+  const duration = blow?.ticks ? blow.ticks * DT : windup * (e.phase === 3 && !blow ? .9 : 1);
+  const damage = Math.round(power * (1 + .014 * Math.min(60, e.level - 1)) * (e.pack ? PACK[e.pack - 1] : e.index ? ECHO : 1) * (e.boss ? 1 : forceOf(e.level)));
   const q = e.cue = { id, move, element, duration, damage, range, size, rest: e.boss ? rest * .68 : rest, t: 0, marks: [], yaw: yawTo(e, F.player),
-    own, lock: more?.lock || .37, arc: e.stationary ? 0 : more?.arc || 0, side: more?.arc && F.rand() < .5 ? -1 : 1, open: more?.open || 0 };
+    own, light, step: light && !e.stationary ? LIGHT[id][4] : 0, lock: more?.lock || (light ? .5 : .37), arc: e.stationary ? 0 : more?.arc || 0, side: more?.arc && F.rand() < .5 ? -1 : 1, open: more?.open || 0 };
   e.move = move;
-  const count = move === 'meteor' ? 3 : 1;
+  const count = move === 'meteor' && !light ? 3 : 1;
   for (let i = 0; i < count; i++) {
     const s = { source: e, element, move, damage, progress: 0, locked: false, at: duration + i * (more?.gap || .24),
       projectile: move === 'bolt' || move === 'meteor', low: ['tail', 'wave', 'slam', 'pool'].includes(move) };
@@ -175,7 +196,8 @@ function clear(F, e, q) {
     e.lift = 0;
   }
   e.cue = e.move = null; e.windup = 0; e.rest = e.queue ? Math.max(.6, q.open) : e.boss ? q.rest : q.rest * REST;
-  if (q.t < q.duration) {
+  if (q.t + 1e-6 < q.duration) {
+    if (e.string) finish(F, e);
     // Broken off. What makes this kind itself it tries once more, until you have seen it.
     if (e.boss || e.hp <= 0) return;
     e.rest = Math.min(e.rest, AGAIN);
@@ -183,20 +205,33 @@ function clear(F, e, q) {
     return;
   }
   if (q.own) e.met = true;
-  e.open = q.stopped || q.open; e.soft = !q.landed; e.rest = Math.max(e.rest, e.open);
-  F.quiet = F.t + COUNTER;
+  if (q.landed) e.landed = true;
+  if (e.string) {
+    const next = e.string.steps[++e.beat];
+    if (next) { e.rest = next.gap * DT; return; }
+    e.open = q.stopped || finish(F, e).open * DT; e.string = null; e.soft = !e.landed; // the opening: only after the whole string
+    F.quiet = F.t + .3;
+  } else {
+    e.open = q.stopped || q.open; e.soft = !q.landed; e.rest = Math.max(e.rest, e.open);
+    F.quiet = F.t + COUNTER;
+  }
   if (e.glance) { e.open += .5; e.rest += .5; e.glance = false; emit(F, 'glance', e); }
   if (q.own && natureOf(e).skid && !q.stopped) e.skid = { yaw: q.yaw, left: natureOf(e).skid };
 }
 
 function advance(F, e, q) {
-  q.t += DT;
+  const dt = rate(e);
+  q.t += dt;
   const { duration, move, element } = q, active = q.t - duration;
   e.windup = clamp(q.t / duration, 0, 1);
   const lock = q.t >= duration * q.lock;
   if (!lock) {
     // It circles you a little; where the paw is put down the line stops turning with you.
-    if (q.arc) Object.assign(e, trace(F, e, yawTo(e, F.player) + q.side * 1.5708, q.arc * DT / (duration * q.lock)));
+    if (q.step) { // a quick blow steps in, until the line stands still
+      const d = dist(e, F.player) - 1.35;
+      if (d > 0) Object.assign(e, trace(F, e, yawTo(e, F.player), Math.min(d, q.step * dt / (duration * q.lock))));
+    }
+    if (q.arc) Object.assign(e, trace(F, e, yawTo(e, F.player) + q.side * 1.5708, q.arc * dt / (duration * q.lock)));
     track(F, e, q);
   }
   if (move === 'dive' && lock && active < 0) {
@@ -237,7 +272,7 @@ function advance(F, e, q) {
     if (move === 'charge') {
       // The line was fixed; only the shoulder hurts. What is dangerous is the strip between the last two places of the
       // body, so nobody is hit before it is there and the way behind it is safe. route: what is still to come.
-      const left = s.route.range, delta = Math.min(left, DASH * DT);
+      const left = s.route.range, delta = Math.min(left, DASH * dt);
       const next = trace(F, e, s.yaw, delta), gone = dist(e, next);
       live = left > delta && gone >= delta - 1e-6;
       // The way was shorter than it wanted: it runs its head into what stands there.
@@ -264,7 +299,7 @@ function advance(F, e, q) {
 
 function changePhase(F, e, phase) {
   if (e.cue) clear(F, e, e.cue);
-  e.phase = phase; e.sequence = 0; e.rest = .48; e.stagger = 0;
+  e.string = e.last = null; e.phase = phase; e.sequence = 0; e.rest = .48; e.stagger = 0;
   if (e.boss === 'sovereign' || e.boss === 'holle') e.shield = Math.round(e.max * .08);
   if (e.boss === 'raijin' && phase === 2) {
     for (const sign of [-1, 1]) {
@@ -274,13 +309,14 @@ function changePhase(F, e, phase) {
       F.enemies.push(enemy({ ...q, id: 'spark-' + i, yaw: e.yaw, species: 'inkra', level: e.level, family: 'storm', max: 53, wet: 6 }, i));
     }
   }
+  if (GIANTS[e.boss]) heal(F, F.hero.max * .2); // a breath between two parts
   emit(F, 'phase', e, { from: e, phase, element: e.metal ? 'gravity' : 'lightning' });
 }
 
 // A rock or a wall between you: it comes round it, or the two of you would stand there for ever.
 const TURNS = [0, .8, 1.5, 2.2, -.8, -1.5, -2.2];
 function around(F, e) {
-  const step = DT * (e.slow ? .9 : 2.6), way = yawTo(e, F.player);
+  const step = rate(e) * (e.slow ? .9 : 2.6), way = yawTo(e, F.player);
   const r = e.round ||= { side: F.rand() < .5 ? -1 : 1, time: 0, yaw: way };
   r.time -= DT;
   if (r.time <= 0) { // choose a way that is open for a good metre, then keep to it for a moment
@@ -302,18 +338,35 @@ function beside(F, e, d) {
   return true;
 }
 const shown = (F, e) => !pairOf(F, e) || e.rest < -2.5 || Math.abs(turn(yawTo(F.player, e) - yawTo(F.player, F.primary))) < 1.4;
+function think(F, e, d, sees) {
+  if (mend(F, e)) return;
+  if (e.string) { // the next blow of its string
+    const b = e.string.steps[e.beat];
+    if (e.rest <= 0) { if (e.rest < -.5 || !clash(F, e, ticksOf(e, b))) begin(F, e, b); }
+    else if (d > 1.8 && !e.stationary) Object.assign(e, trace(F, e, e.yaw, 2.2 * rate(e)));
+    return;
+  }
+  if (e.rest <= 0 && !(F.quiet > F.t) && sees && inView(F, e)) {
+    const s = choose(F, e, d, actionsOf(e)[0]);
+    if (s && !clash(F, e, ticksOf(e, s.steps[0]))) { take(F, e, s); begin(F, e, s.steps[0]); return; }
+  }
+  if (e.stationary) return;
+  if (!sees && e.rest < .3) around(F, e); else roam(F, e, d);
+}
 export function foes(F) {
   const p = F.player;
+  read(F);
   for (const e of F.enemies) {
     if (e.hp) tickStatuses(F, e);
-    if (!e.hp || e.peaceful || e.stun || F.result) {
-      if (e.cue) clear(F, e, e.cue);
+    if (!e.hp || e.peaceful || e.stun || F.result || e.dummy || e.side === 'friend') {
+      if (e.cue) clear(F, e, e.cue); else if (e.string) finish(F, e);
+      if (e.stun) hush(F, e);
       continue;
     }
     if (e.boss) {
       const phase = e.hp > .7 * e.max ? 1 : e.hp > .35 * e.max ? 2 : 3;
       // Finish the committed attack before changing phase, even on a big combo.
-      if (e.phase !== phase && !e.cue) changePhase(F, e, phase);
+      if (e.phase !== phase && !e.cue && !e.string) changePhase(F, e, phase);
       if (e.boss === 'raijin' && e.move !== 'dive') {
         const height = phase === 2 ? .82 + .16 * Math.sin(F.t * 3) : 0;
         e.lift += clamp(height - e.lift, -.04, .04);
@@ -327,15 +380,18 @@ export function foes(F) {
     if (d < 1.6 && e.temper === 'shy' && e.rest > .34) {
       Object.assign(e, trace(F, e, e.yaw + Math.PI, 1.65 * DT));
     }
-    e.rest -= DT;
+    e.rest -= rate(e);
     if (e.open > 0) { // carried past you: the flank is free
-      e.open = Math.max(0, e.open - DT);
+      e.open = Math.max(0, e.open - rate(e));
       if (e.skid) { const n = Math.min(e.skid.left, e.skid.left * 9 * DT + .004); Object.assign(e, trace(F, e, e.skid.yaw, n)); e.skid.left -= n; if (e.skid.left < .01) e.skid = null; }
       continue;
     }
     e.yaw += clamp(turn(yawTo(e, p) - e.yaw), -.12, .12);
-    const sees = F.visible(e, p);
+    // Looking is dear on the mountain: one in four ticks, each animal on its own.
+    if (e.sees === undefined || (F.frame + e.index) % 4 === 0) e.sees = F.visible(e, p);
+    const sees = e.sees;
     if (sees) e.round = null;
+    if (kitOf(e)) { think(F, e, d, sees); continue; }
     if (beside(F, e, d)) continue;
     if (e.rest <= 0 && !F.warnings.length && !(F.quiet > F.t) && sees && reaches(e, d) && shown(F, e)) begin(F, e);
     else if (!sees && e.rest < .3 && !e.stationary) around(F, e);

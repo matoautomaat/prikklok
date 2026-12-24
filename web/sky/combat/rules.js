@@ -3,9 +3,10 @@
 // step and deliver F.events before advancing again. The same calls replay on the server.
 // A fight ends by winning, losing or walking away. Making friends is no part of it.
 import { rng } from '../echo/rules/rand.js';
-import { DT, dist, seek } from './rt_space.js';
+import { DT, seek } from './rt_space.js';
 import { assist, companion } from './rt_assist.js';
 import { enemy, foes } from './rt_threats.js';
+import { away, jobs } from './rt_brain.js'; // BRAIN
 import { runFields } from './rt_hits.js';
 import { STARTER } from './rt_skills.js';
 import { preview, playHero } from './rt_hero.js';
@@ -27,19 +28,20 @@ export function createCombat({ player, enemies, companions = [], stats = {}, see
     hp: st.hp, max: st.hp, shield, shieldMax: shield, action: null, left: null, combo: 0, comboTime: 0, dodge: 0, dodgeCd: 0,
     protection: 0, hover: 0, flight: null, fire: 0, safe: 0, speed: st.speed, cd: {}, counter: 0, reflect: 0, clones: 0, overcharge: 0,
   };
-  const hostiles = enemies.map(enemy);
+  const pack = enemies.some(e => e.pack); // BRAIN: real neighbours together, not an animal with its Echo
+  const hostiles = (pack ? jobs(enemies) : enemies).map(enemy);
   if (!hostiles.length || hostiles[0].peaceful) throw new Error('A confirmed opponent is required');
   const F = {
     player, hero, enemies: hostiles, primary: hostiles[0], target: hostiles[0], aim: player.yaw || 0, locked: false,
     companions: companions.slice(0, 3).map(companion),
-    stats: st, seed, rand: rng(seed), floor, visible, nonlethal, result: null,
+    stats: st, pack, seed, rand: rng(seed), floor, visible, nonlethal, result: null,
     t: 0, frame: 0, quiet: 0, hold: false, warnings: [], fields: [], events: [],
     preview: (id, aim) => preview(F, id, aim),
     step(input = {}) {
       F.events.length = 0;
       if (F.result) return F.result;
       F.t = ++F.frame * DT;
-      if (input.escape || F.frame >= MAX_STEPS || dist(player, F.primary) > 24) {
+      if (input.escape || F.frame >= MAX_STEPS || away(F)) {
         F.warnings.length = F.fields.length = 0;
         F.result = 'escape';
         return F.result;

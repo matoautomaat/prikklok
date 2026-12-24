@@ -9,7 +9,7 @@ export const AGAIN = .45; // broken off, or on its feet after a daze: so soon it
 export const HELP = 62, HOLD = 63; // two entries of the skill list that belong to the companion
 export const order = id => id === HELP || id === HOLD;
 // strong: what a third or heavy cut does while it is open, once each time.
-//   longer: .35 s more · skip: its next move falls out
+//   longer: .35 s more · skip: it needs .8 s longer before its next string
 export const NATURE = {
   vonkel: { strong: 'longer' }, theepo: { cut: [.3, .62] }, porsela: { guard: .5, strong: 'longer' }, zijdra: { strong: 'longer' },
   bambas: { strong: 'longer' }, mosso: { strong: 'longer' }, vliero: { strong: 'skip' }, tingel: { cut: [.5, .75] },
@@ -67,7 +67,7 @@ export function opened(F, e, from, strong, combo) {
   }
   if (!n.strong) return 0;
   e.shaken = true;
-  if (n.strong === 'longer') { e.open += .35; e.rest += .35; } else e.sequence++;
+  if (n.strong === 'longer') { e.open += .35; e.rest += .35; } else { e.sequence++; e.rest += .8; }
   emit(F, 'shaken', e, { from, how: n.strong });
   return 0;
 }

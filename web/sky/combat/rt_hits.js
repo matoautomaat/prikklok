@@ -1,5 +1,6 @@
 import { BY_ID } from '../echo/rules/species.js';
 import { broken, firm, guarded, opened, zap } from './rt_nature.js';
+import { smart, fell, last } from './rt_brain.js'; // BRAIN
 import { DT, disc, dist, contains, beside, yawTo, tick, emit, trace } from './rt_space.js';
 
 // Player fields have an explicit lifetime and pulse interval. The engine can also use
@@ -176,18 +177,20 @@ export function hit(F, e, amount, element = 'physical', skill = 0, flags = {}) {
     e.flinch = heavy ? .19 : .11;
     // Busy with its own blow: a light cut only makes it shiver, a strong one in the last half of the wind-up breaks it off.
     const tier = tierOf(flags, skill), q = e.cue, busy = !!q && q.t >= q.duration * .5 && q.t < q.duration && !e.stun;
-    const strong = tier === 'third' || tier === 'heavy', broke = busy && strong && !e.boss && e.hp > 0 && !(e.nerve > 0) && !firm(e, from, tier === 'heavy');
+    const strong = tier === 'third' || tier === 'heavy', broke = busy && strong && !q.light && !e.boss && e.hp > 0 && !(e.nerve > 0) && !firm(e, from, tier === 'heavy');
     emit(F, 'hit', e, { amount: dmg, from, element, skill, combo, crit, heavy: !!heavy, tier, braced: busy && !broke, broke });
     if (broke) {
       e.nerve = NERVE; e.stun = Math.max(e.stun, .55);
       emit(F, 'interrupt', e, { from, element, skill, combo });
     }
+    smart(F, e, dmg, strong); // BRAIN
     shove(F, e, from, tier, crit, broke);
     if (st.leech) heal(F, dmg * st.leech);
     if (!e.hp) {
-      emit(F, 'death', e, { from, element, skill });
+      // BRAIN. How it was felled: yaw = the way of the blow, force 0..1, leads = the strongest of its group, last = the hunt is over.
+      emit(F, 'death', e, { from, element, skill, combo, heavy: !!heavy, yaw: dist(from, e) > .05 ? yawTo(from, e) : e.yaw + Math.PI, force: Math.min(1, total / (e.max * .2)), leads: !!e.leads, last: last(F, e) });
       if (st.perk === 'void') well(F, e, 3, 0, 1.3);
-      if (e === F.primary) F.result = 'win'; else if (!e.boss && F.primary.hp > 0) F.primary.glance = true;
+      fell(F, e); // BRAIN
     } else if (!e.broken) {
       const force = (secondary ? 1 : heavy ? 26 : flags.stagger || 9) * plate + opened(F, e, from, strong, combo);
       e.stagger = Math.min(100, e.stagger + force * (e.boss ? .48 : e.helper ? 1 : e.firm > 0 ? .3 : .6));
