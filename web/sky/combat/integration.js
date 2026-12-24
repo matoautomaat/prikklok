@@ -15,6 +15,7 @@ import { createJournal } from './journal.js';
 import { createWaiting } from './waiting.js';
 import { createCombat, MAX_STEPS } from './rules.js';
 import { createTickets } from './tickets.js';
+import { createArmed } from './armed.js';
 import { createAggro, REST } from './aggro.js';
 import { createMoods } from './moods.js';
 import { groupOf, shareOf } from '../echo/rules/mood.js';
@@ -118,6 +119,8 @@ export function createHunt(context) {
   const moods = createMoods({ root, w, word, name: q => hud.name(q) });
   // GIANT: the five of the dark mountain, in their own lair (lair.js)
   const lair = land === 'peak' ? createLair({ C, p, land: () => parts.resto?.lair, tickets, hero, sees: visible, reach: () => DRAW[options.stats.family] || WEAPON, clock: () => store.now() }) : null;
+  // The weapon button is only there with something to fight around you (armed.js).
+  const armed = createArmed({ p, list: () => parts.wild?.list.values() || [], free, straw: d => yard?.near(p, d), giant: () => lair?.near() });
   let power = strength(), open = null, loose = null, waitFor = 0, told = false, lastEnd = 0, was = { x: p.x, z: p.z }, looked = 0;
   // Nobody may attack you now: you do something else, or your hands are not on the game.
   const mayAttack = () => !blocked() && p.ground && !p.rail && !p.vine && !(p.dead > 0) && !document.hidden && idle() < AWAY && !peace() && settled();
@@ -533,9 +536,9 @@ export function createHunt(context) {
     if (brawl !== wish) w.brawl = brawl = wish > brawl ? Math.min(wish, brawl + dt) : Math.max(wish, brawl - dt * .5);
     look(dt); moods.update(!active && !blocked(), parts.wild?.list.values() || [], aggro.mood, p);
     if (!active) {
-      if ((slow -= dt) <= 0) { slow = .12; cursor = nearby(); if (owed && !store.unsettled) owed = false; if (!active) line.saved(owed); }
+      if ((slow -= dt) <= 0) { slow = .12; cursor = nearby(); armed.look(); if (owed && !store.unsettled) owed = false; if (!active) line.saved(owed); }
       if (cursor && !cursor.boss && !cursor.B) cursor = null; // it was put away since the last look
-      const near = yard?.near(p, DRAW[options.stats.family] || WEAPON) || lair?.hand() || /* GIANT */ cursor && (cursor.boss || distance(p, cursor.b) < reach(cursor)); hud.explore(!blocked(), near ? cursor || near : null, !cursor && !near && root.classList.contains('has-act')); controller.idle();
+      const near = yard?.near(p, DRAW[options.stats.family] || WEAPON) || lair?.hand() || /* GIANT */ cursor && (cursor.boss || distance(p, cursor.b) < reach(cursor)); hud.explore(!blocked(), near ? cursor || near : null, !(armed.on || cursor || near) || !cursor && !near && root.classList.contains('has-act')); controller.idle();
       if (showLoot && !blocked()) { menu('gear', showLoot); showLoot = null; }
     }
     if (F) {
