@@ -73,3 +73,24 @@ test('who warns from behind is heard on that side first; without a panner everyt
     for (const [type, f] of Object.entries(EVENT_NOTES)) for (const e of [{ type, amount: 1, how: 'longer' }, { type, amount: 2, how: 'skip' }]) { const k = made.length; assert.ok(f(e).length); s.cue(e); assert.ok(made.length >= k); }
   }
 });
+
+// What the hint tells you to do, as somebody who starts a quarter of a second after the line stands still and walks, never dodges.
+const S = Math.PI / 2, DO = { wick: [S, -S], spout: [S, -S], snap: [S * 1.5, -S * 1.5], ribbon: [S, -S, 2 * S], hops: [S, -S, 2 * S], caps: [2 * S], bank: ['low'], chime: [S, -S], tile: [S, -S], ram: [S, -S], pause: [S, -S, 2 * S],
+  whisker: [S, -S], throat: ['low'], bells: ['jump'], bloom: ['jump'], stamps: ['back'], offbeat: [2 * S], eyes: [S, -S], tassel: [S * 1.5, -S * 1.5] };
+test('whoever does what the hint says, on foot and a little late, is not hit; whoever stands still is', () => {
+  const bad = [];
+  for (const [species, id] of Object.entries(KINDS)) for (const far of [2, 2.6]) for (const how of ['stand', ...DO[id]]) for (const seed of [3, 17]) {
+    const p = { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, ground: true }, F = createCombat({ player: p, floor: () => 0, seed, stats: { skills: [], hp: 90000 }, enemies: [{ species, id: 'a', x: 0, y: 0, z: far, yaw: Math.PI, max: 90000 }] }), e = F.primary; e.rest = 0; let q = null, n = 0, air = -1, hurt = 0;
+    for (let i = 0; i < 400; i++) {
+      F.step({}); if (!q) { if (e.cue) q = e.cue; continue; } hurt += F.events.filter(v => v.type === 'hurt').length; if (e.cue !== q) break;
+      const s = q.marks[0]; if (s.locked) n++; if (how === 'stand') continue;
+      if (how === 'jump') { if (air < 0 && s.started) air = 0; if (air >= 0) { air++; const t = air / 60; p.y = Math.max(0, 10.3 * t - 13.5 * t * t); p.ground = !p.y; } continue; }
+      if (n < 15) continue; const go = a => { p.x += Math.sin(a) * 7 / 60; p.z += Math.cos(a) * 7 / 60; };
+      if (how === 'low') { const a = e.yaw + S * Math.sign(q.side || 1); if (Math.abs(p.x) < 2.6) go(a); }
+      else if (how === 'back') { if (!s.done) { if (Math.hypot(p.x - s.x, p.z - s.z) < 2) go(S); } else if (Math.hypot(p.x - s.x, p.z - s.z) > .2) go(Math.atan2(s.x - p.x, s.z - p.z)); }
+      else if (Math.hypot(p.x, p.z) < 3.4) go(how);
+    }
+    if (how === 'stand' ? !hurt : hurt) bad.push([id, far, typeof how === 'number' ? Math.round(how * 57.3) : how, seed, hurt].join(' '));
+  }
+  assert.deepEqual(bad, []);
+});

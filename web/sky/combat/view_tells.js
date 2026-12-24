@@ -24,8 +24,8 @@ function scrape(foot, lock) {
   }
   keys.push([lock - .035, { [x]: 0, [y]: .14, [z]: .12, [p]: 14, tail: 30, taily: 0, pitch: 6, y: 0, sq: .05, glow: .7 }, 'out']);
   // Down. From here on nothing moves any more: that is the moment to go.
-  keys.push([lock, { [y]: 0, [z]: .06, [p]: 0, tail: -44, y: -.13, sq: -.14, pitch: 21, np: 20, hp: -24, ear: -34, glow: 1.15, wide: .3, fwd: -.07 }, 'snap']);
-  keys.push([.97, { tail: -48, y: -.15, sq: -.16, fwd: -.13, glow: 1.4 }, 'io']);
+  keys.push([lock, { [y]: 0, [z]: .06, [p]: 0, tail: -20, tailc: 4, y: -.13, sq: -.14, pitch: 21, np: 20, hp: -24, ear: -34, glow: 1.15, wide: .3, fwd: -.07 }, 'snap']);
+  keys.push([.97, { tail: -20, tailc: 4, y: -.15, sq: -.16, fwd: -.13, glow: 1.4 }, 'io']);
   keys.push([1.05, { fwd: .05, y: -.05, sq: .1, pitch: 15, np: 10, hp: -14, tail: -26, [z]: 0, glow: 1.5, open: .6 }, 'snap']);
   keys.push([1.24, { fwd: 0, y: -.1, sq: -.07, pitch: 4, np: 4, hp: 4, lean: 10, tail: 26, taily: 24, open: .3, glow: .4 }, 'out']);
   keys.push([1.5, { lean: -5, hr: 14, hp: 13, y: -.06, ear: 12, taily: -14, glow: 0, open: .35 }, 'io']);

@@ -6,6 +6,7 @@ import { readiness, signOf } from '../../web/sky/combat/orders.js';
 import { dodged } from '../../web/sky/combat/interface.js';
 import { createCombat } from '../../web/sky/combat/rules.js';
 import { HELP, HOLD } from '../../web/sky/combat/rt_nature.js';
+import { readFileSync } from 'node:fs';
 import { createTape } from '../../web/sky/combat/profile_codec.js';
 
 const nl = a => a, zh = (a, b) => b;
@@ -87,4 +88,21 @@ test('what the small sign says, in both languages', () => {
   assert.equal(signOf({ type: 'nohelp', wait: null }, nl), 'Er loopt niemand mee'); assert.equal(signOf({ type: 'hit' }, nl), '');
   assert.equal(dodged({ part: 1, left: 2 }, nl), 'Eerste ontweken, nog 2'); assert.equal(dodged({ part: 1, left: 2 }, zh), '躲开第一个，还有两个');
   assert.equal(dodged({ part: 3, left: 0 }, nl), 'Perfect ontweken'); assert.equal(dodged({}, zh), '完美闪避'); assert.equal(dodged({ part: 2, left: 1 }, nl), 'Weer ontweken, nog 1');
+});
+
+test('there is no button for it on the glass', () => {
+  assert.doesNotMatch(readFileSync(new URL('../../web/sky/combat/interface.js', import.meta.url), 'utf8') + readFileSync(new URL('../../web/sky/combat/diamond.js', import.meta.url), 'utf8'), /data-rt-key="?mate|buttons\('mate'/);
+});
+
+test('fallen far below the animal: after six seconds down there you walk on, a jump or a ledge does not count', async () => {
+  const { apart, APART } = await import('../../web/sky/combat/integration.js');
+  const F = { primary: { hp: 10, y: 9 }, player: { y: 0, ground: {} }, target: null }, run = (n, was = 0) => { for (let i = 0; i < n; i++) was = apart(F, was); return was; };
+  assert.equal(APART, 360); assert.equal(run(360), 360);
+  F.player.y = 5; assert.equal(run(360), 0); F.player.y = 0; F.target = F.primary; assert.equal(run(360), 0);
+  F.target = null; F.player.ground = null; assert.equal(apart(F, 100), 0); F.player.ground = {}; F.primary.hp = 0; assert.equal(run(360), 0);
+});
+
+test('taps while the fight is still being made ready: only the last one counts', () => {
+  const s = setup(); for (const k of ['KeyJ', 'KeyJ', 'KeyJ', 'ShiftLeft']) { s.key(k); s.key(k, false); }
+  s.c.latest(); const a = s.c.read(), b = s.c.read(); assert.ok(a.dodge); assert.ok(!a.attack && !b.attack);
 });

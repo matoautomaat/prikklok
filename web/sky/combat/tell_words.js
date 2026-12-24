@@ -3,7 +3,7 @@
 export const TELLS = {
   wick: [['Lont plat', '火芯伏倒'], ['Valt zijn lont plat, stap dan opzij.', '火芯一倒，就往旁边走。']],
   spout: [['Rammelend deksel', '壶盖轻响'], ['Rammelt het deksel twee keer, loop dan om de tuit heen.', '壶盖响两下后，绕开壶嘴。']],
-  snap: [['Schaar omhoog', '举起蟹钳'], ['Loop naar de poot die stil blijft staan.', '往它站稳的那条腿走。']],
+  snap: [['Schaar omhoog', '举起蟹钳'], ['Klikt de schaar twee keer, stap schuin naar achteren.', '蟹钳响两下，就往斜后方退。']],
   ribbon: [['Krullend lint', '卷起飘带'], ['Ga weg van de schaduw, dan langs het lint.', '离开影子，再沿着飘带靠近。']],
   hops: [['Twee hupjes', '两下小跳'], ['Tel de oren. Staan ze allebei, stap dan weg.', '数耳朵，两只都竖起就走开。']],
   caps: [['Twee hoedjes', '两顶菌帽'], ['Klapt het tweede hoedje dicht, stap dan achteruit.', '第二顶菌帽合上时，往后退。']],
@@ -19,7 +19,7 @@ export const TELLS = {
   stamps: [['Gevouwen manen', '折起鬃毛'], ['Drie stempels. Loop naar de plek die al is geweest.', '三个脚印，走向已经踩过的那个。']],
   offbeat: [['Twee tikken', '两下轻敲'], ['Twee tikken doen niets. De derde wel.', '前两下没事，第三下才危险。']],
   eyes: [['Ogen dicht', '闭上眼睛'], ['Gaan zijn ogen dicht, stap dan opzij.', '它一闭眼，就往旁边走。']],
-  tassel: [['Zwaaiend lampje', '摇晃的灯穗'], ['Loop naar de donkere kant.', '往不亮的那边走。']],
+  tassel: [['Zwaaiend lampje', '摇晃的灯穗'], ['Zwaait het lampje, stap dan schuin naar achteren.', '灯穗一摆，就往斜后方退。']],
 };
 // The name of the first move that is being made right now, or nothing.
 export const tellOf = e => e?.cue?.own && TELLS[e.cue.id]?.[0] || null;
@@ -33,7 +33,7 @@ export function createTeacher() {
     const e = F.primary, q = e.cue; if (e.boss || F.result) return null;
     for (const v of events) if (v.type === 'hurt' && v.from === e && open) hurt = true;
     if (q?.own && TELLS[q.id]) { open = q; return null; }
-    if (!open || q) return null;
+    if (!open || q || F.enemies?.some(o => o.cue)) return null; // also not while its Echo is winding up
     const id = open.id, done = open.t >= open.duration; open = null;
     if (!done) return null;
     if (!(!said && !known.has(e.species) || hurt && !told)) { hurt = false; return null; }

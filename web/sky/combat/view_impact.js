@@ -141,7 +141,7 @@ export function createImpact({ ink, beast, floor, you, cam, camera, input }) {
     } else if (e.stun > 0) { // its own attack was broken off: where did that come from?
       const w = clamp(e.stun / .3); A[C.wide] += .9 * w; A[C.hy] += 17 * sin(age * 19) * w; A[C.ear] -= 34 * w; A[C.y] -= .07 * w; A[C.pitch] -= 9 * w; mood = 'worried';
     }
-    const l = looks.get(e); if (l) { const w = smooth(l.t / .2) * smooth((.75 - l.t) / .1), to = clamp((((atan2(l.at.x - e.x, l.at.z - e.z) - yaw) % TAU + TAU + PI) % TAU - PI) / .9, -1, 1); A[C.hy] += 46 * to * w; A[C.ny] += 22 * to * w; A[C.ear] += 24 * w; A[C.wide] += .7 * w; A[C.hp] += 8 * w; }
+    const l = looks.get(e); if (l) { const w = smooth(l.t / .2) * smooth((LOOK - l.t) / .1), at = clamp((((atan2(l.at.x - e.x, l.at.z - e.z) - yaw) % TAU + TAU + PI) % TAU - PI) / .9, -1, 1), to = (at < 0 ? -1 : 1) * max(abs(at), .75); /* clearly aside, also when its Echo stood behind you */ A[C.hy] += 52 * to * w; A[C.ny] += 24 * to * w; A[C.yaw] += 26 * to * w; A[C.twist] += 12 * to * w; A[C.ear] += 24 * w; A[C.wide] += .7 * w; A[C.hp] += 8 * w; }
     A[C.open] = clamp(A[C.open], 0, 1.1); A[C.lid] = clamp(A[C.lid]);
     return mood;
   }
@@ -407,7 +407,12 @@ export function createImpact({ ink, beast, floor, you, cam, camera, input }) {
     deaths.draw(dt, o);
     for (const m of cuts) if (m.left > 0) drawCut(m, dt);
     for (const q of closings) if (q.t < 1.5) { closing(q); q.t += dt; }
-    for (const [e, l] of looks) if ((l.t -= dt) <= 0) looks.delete(e);
+    for (const [e, l] of looks) { // startled: three short strokes over its head, only as it turns away from you
+      if ((l.t -= dt) <= 0) { looks.delete(e); continue; }
+      const u = (LOOK - l.t) / .5; if (u >= 1 || e.hp <= 0) continue;
+      const B = beast(e), h = B ? tallOf(B) : 1, r = clamp(h * .4, .3, .6), near = r * (.7 + .5 * smooth(u * 2)), far = near + r * (1 - u * .7); c.set(e.x, e.y + (e.lift || 0) + h * .95, e.z);
+      for (let i = -1; i < 2; i++) { const q = PI / 2 + i * .62; face(c, cos(q) * near, sin(q) * near, p0); face(c, cos(q) * far, sin(q) * far, p1); ink.stroke(p0, p1, r * .3 * (1 - u * .5), 0xfff6e2, 1 - u * u * u, .3); }
+    }
     if (F) for (const e of F.enemies) { // little stars round a dizzy head
       const dazed = dizzy.get(e) || 0; if (dazed > 0) dizzy.set(e, dazed - dt);
       if (!(e.broken > 0 || dazed > 0) || e.hp <= 0) continue;
@@ -423,10 +428,10 @@ export function createImpact({ ink, beast, floor, you, cam, camera, input }) {
   const over = e => { const r = deaths.of(e); return !r || r.t >= r.end; };
   // No fight any more, but somebody is still falling (view.js).
   function linger(dt, o) { slow = 0; deaths.settle(dt); draw(null, dt, o); }
-  return { hit, over, deaths, linger, daze(e, t) { dizzy.set(e, t); }, glance(e, at) { looks.set(e, { t: .75, at }); }, interrupt, stagger, death, hurt, settle, draw, look,
+  return { hit, over, deaths, linger, daze(e, t) { dizzy.set(e, t); }, glance(e, at) { looks.set(e, { t: LOOK, at }); }, interrupt, stagger, death, hurt, settle, draw, look,
     get slow() { return slow > 0 ? .45 : 1; },
     get busy() { return cuts.some(m => m.left > 0) || bits.some(m => m.left > 0) || puffs.some(m => m.left > 0) || rings.some(m => m.left > 0) || bodies.size > 0; },
     stateOf: B => bodies.get(B),
     clear(all) { deaths.clear(all); for (const s of bodies.values()) let_go(s); bodies.clear(); if (!deaths.active) closings.length = 0; dizzy.clear(); looks.clear(); if (!deaths.active) for (const l of [cuts, bits, puffs, rings]) for (const m of l) m.left = 0; lens.t = 1; slow = 0; player = null; } };
 }
-const UP = new T.Vector3(0, 1, 0);
+const UP = new T.Vector3(0, 1, 0), LOOK = .95;

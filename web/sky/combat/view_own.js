@@ -12,6 +12,7 @@ const { sin, cos, PI, min, max } = Math, TAU = PI * 2;
 const clamp = (x, a = 0, b = 1) => min(b, max(a, x)), smooth = x => { x = clamp(x); return x * x * (3 - 2 * x); };
 const V = () => new T.Vector3(), a = V(), b = V(), c = V(), d = V(), g = V(), h = V();
 const GOLD = 0xffd764, PAPER = 0xfff6e2, DUST = 0xe9c69a, PLATE = 0xc9d6de, BELL = 0xffe08a, SPORE = 0xc6de8a, PETAL = 0xf39ab8, LAMP = 0xffd98a;
+const TURF = .32; // above the grass: what lies on the ground itself is hidden by the blades in the real world
 const both = (o, four, arms) => o.four ? four : arms; // front paws that stand, or arms
 const clip = (keys, dur = 1.9, mood = 'keen') => compile({ dur, at: 1, mood, keys });
 
@@ -41,9 +42,9 @@ export const OWN = {
   // Vliero: one wing dips to the side it slips to; both wings shut; low over the ground; it brakes with all its feathers.
   bank: {
     clip: o => { const m = -o.side; return clip([
-      [.1, { roll: 14 * m, w: 12, hr: 7 * m, up: .06, wide: .4 }, 'out'], [o.lock - .06, { roll: 40 * m, w: 24, wt: -9, hr: -16 * m, up: .1, tail: 10, glow: .4 }, 'io'],
-      [o.lock, { roll: 20 * m, w: -78, wt: 6, sq: -.1, np: 4, hp: 7, up: 0, tail: -14, ear: -22, glow: .9, wide: 0 }, 'snap'], [.92, { roll: 17 * m, w: -84, wt: 6, sq: -.14, fwd: -.2, pitch: 10, up: -.12, glow: 1.2 }, 'io'],
-      [1, { roll: 6 * m, w: 6, wt: 24, sq: .1, fwd: .1, pitch: 17, up: -.34, open: .6, tail: 0 }, 'snap'], [1.18, { w: -12, up: -.3, fwd: 0, pitch: 8, roll: 0 }, 'io'],
+      [.1, { roll: 14 * m, w: 12, hr: 7 * m, up: .06, wide: .4 }, 'out'], [o.lock - .1, { roll: 40 * m, w: 24, wt: -9, hr: -16 * m, up: .1, tail: 10, glow: .4 }, 'io'],
+      [o.lock, { roll: 20 * m, w: -78, wt: 6, sq: -.1, np: 4, hp: 7, up: 0, tail: -14, ear: -22, glow: .9, wide: 0 }, 'io'], [.9, { roll: 17 * m, w: -84, wt: 6, sq: -.14, fwd: -.2, pitch: 10, up: -.12, glow: 1.2 }, 'io'],
+      [1, { roll: 6 * m, w: 6, wt: 24, sq: .1, fwd: .1, pitch: 17, up: -.34, open: .6, tail: 0 }, 'io'], [1.18, { w: -12, up: -.3, fwd: 0, pitch: 8, roll: 0 }, 'io'],
       [1.34, { w: 58, wt: -24, pitch: -26, up: -.1, tail: 30, sq: .05, hr: 0, open: .3, glow: 0 }, 'out'], [1.6, { w: 34, wt: -14, pitch: -15, up: -.24 }, 'io'], [1.8, { w: 50, up: -.2 }], [2.3, {}, 'io'] ], 2.3); },
     beats: o => [[.03, 'dip'], [o.lock, 'fold', ({ e, k, n, ink, B, q }) => { tip(k, B, q.side, a); ink.burst(a, 0xf7dd8a, 5 * n, .45, 3); }], [1, 'pass'], [1.3, 'spread', ({ B, k, ink, n }) => { k.bone(a, B, 'chest', 'hips'); for (let i = 0; i < 6 * n; i++) { b.set(sin(i * 2.4) * 1.4, 1 + i % 3 * .4, cos(i * 2.4) * 1.4); ink.speck(a, b, i % 2 ? 0xf7e3a1 : 0xb9a3ea, .6, .09, 2.2); } }]],
     see({ B, e, q, t, k, ink }) {
@@ -51,8 +52,8 @@ export const OWN = {
       if (s < 0) { // the low wing draws where it goes
         b.copy(a); side(b, a, e.yaw, -q.side * .7 * smooth(t / q.lock)); b.y += .22; ink.stroke(a, b, .1, 0xfff3c4, .8 * smooth(t * 5), .05); dot(ink, k, a, .1, 0xffffff, .9 * smooth(t * 5));
       } else if (t < 1) { // and shut: an arrow on the ground, on the low side
-        b.copy(k.foot(e)); b.y += .06; const p = .62 + .07 * sin(s * 34), on = smooth(s * 12);
-        for (let i = 0; i < 2; i++) { side(c, b, e.yaw, q.side * (p + .26 + i * .26)); for (const w of [-1, 1]) { side(a, b, e.yaw, q.side * (p + i * .26)); a.x += sin(e.yaw) * w * .24; a.z += cos(e.yaw) * w * .24; a.y = c.y = b.y; flat(ink, a, c, .17, 0x4a3a22, .6 * on); a.y = c.y = b.y + .02; flat(ink, a, c, .1, 0xfff3c4, on); } }
+        b.copy(k.foot(e)); b.y += TURF; const p = .74 + .07 * sin(s * 34), on = smooth(s * 12);
+        for (let i = 0; i < 2; i++) for (const [w, col, o] of [[.23, 0x4a3a22, .45], [.14, 0xfff3c4, 1]]) for (const m of [-1, 1]) { side(c, b, e.yaw, q.side * (p + .42 + i * .42)); side(a, b, e.yaw, q.side * (p + i * .42)); a.x += sin(e.yaw) * m * .46; a.z += cos(e.yaw) * m * .46; flat(ink, a, c, w, col, o * on); }
       }
       if (t > 1) for (const m of [-1, 1]) { tip(k, B, m, a); b.set(a.x - sin(q.yaw) * 1.1, a.y + .05, a.z - cos(q.yaw) * 1.1); ink.stroke(b, a, .012, 0xe7fff9, .6, 4); }
     },
@@ -124,7 +125,7 @@ export const OWN = {
       [o.lock, { ear: -58, earo: -8, hrz: -.12, y: -.15, sq: -.15, pitch: 11, np: 12, lid: .3, tail: 30, glow: .9 }, 'snap'], [.5, { fwd: -.38, y: -.17, sq: -.17, glow: 1.2 }], [.6, { fwd: -.1, y: 0, sq: .1, hrz: 0, pitch: -12, lid: 0, ear: 20, as: 20 }, 'out'], [.88, { fwd: 0, pitch: 12, hfy: .1, hlp: -20 }, 'io'],
       [1, { hfy: 0, hlp: 0, y: -.12, sq: -.12, pitch: 9, ear: -8, tail: -18, glow: .3, ap: 30, open: .4 }, 'snap'], [1.25, { as: 48, y: -.13, tail: -28, np: 9, sq: -.05, glow: 0 }, 'out'], [1.65, { as: 42 }], [2.1, {}, 'io'] ], 2.1),
     beats: o => [[.09, 'hop', pat, 0], [.21, 'hop', pat, 1], [o.lock, 'hush'], [1, 'land', pat]],
-    see({ B, t, q, k, ink, age }) { if (t > q.lock && t < .58) { k.bone(a, B, 'x_glim', 'x_glim3', 'tail4', 'tail3'); const p = .13 + .06 * sin(age * 15); dot(ink, k, a, p, 0xdfe6ff, .7); k.bone(b, B, 'hr3'); k.ground(b); ink.loop(b, .05, .2, .05, 0xdfe6ff, .8); } },
+    see({ B, t, q, k, ink, age }) { if (t > q.lock && t < .58) { k.bone(a, B, 'x_glim', 'x_glim3', 'tail4', 'tail3'); const p = .13 + .06 * sin(age * 15); dot(ink, k, a, p, 0xdfe6ff, .7); k.bone(b, B, 'hr3'); k.ground(b); ink.loop(b, TURF, .24, .08, 0xdfe6ff, .85); } },
   },
   // Inkra: both whiskers pull tight on one line. That is where the ink goes; stay on the side you went to.
   whisker: {
@@ -178,7 +179,7 @@ export const OWN = {
       ...[.24, .56].flatMap((t, i) => { const f = i ? 'l' : 'r'; return [[t - .1, lift(o, f, .8), 'out'], [t, { ...lift(o, f, 0), y: -.04, sq: -.05, hr: i ? -7 : 7 }, 'in'], [t + .05, { y: 0, sq: 0 }, 'out']]; }), [.64, { ...lift(o, 'r', 1.25), pitch: -9, hr: 0, wide: .5, glow: 1 }, 'out'], [.94, { ...lift(o, 'r', 1.4), pitch: -12 }],
       [1, { ...lift(o, 'r', 0), ...lift(o, 'l', 0), pitch: 8, y: -.1, sq: -.14, wide: 0, open: .7 }, 'in'], [1.12, { sq: .09, y: .02, up: .06, glow: 0 }, 'out'], [1.26, { sq: -.04, up: 0, y: -.05, np: 9, open: .2 }], [1.6, { np: 12, hr: 6 }], [2, {}, 'io'] ], 2),
     beats: () => [[.24, 'drum', drumAt, 0], [.56, 'drum', drumAt, 1], [.64, 'held'], [1, 'drum', drumAt, 2]],
-    see({ B, t, k, ink, e }) { for (const at of [.24, .56]) { const u = (t - at) / .16; if (u > 0 && u < 1) ink.loop(k.foot(e), .1, .3 + .4 * u, .05, 0xf2cf8e, .7 * (1 - u)); } if (t > .62 && t < 1) { k.bone(a, B, 'pr3', 'pr2', 'fr3'); window_(k, B, ink, t, .62, .85, ['pr3', 'pr2', 'fr3'], .22, .02); dot(ink, k, a, .07, 0xffffff, .9); } },
+    see({ B, t, k, ink, e }) { for (const at of [.24, .56]) { const u = (t - at) / .16; if (u > 0 && u < 1) ink.loop(k.foot(e), TURF, .3 + .45 * u, .08, 0xf2cf8e, .8 * (1 - u)); } if (t > .62 && t < 1) { k.bone(a, B, 'pr3', 'pr2', 'fr3'); window_(k, B, ink, t, .62, .85, ['pr3', 'pr2', 'fr3'], .22, .02); dot(ink, k, a, .07, 0xffffff, .9); } },
   },
   // Oeli: big eyes follow you. They shut: from then on it no longer looks where you are.
   eyes: {
@@ -199,7 +200,7 @@ export const OWN = {
     see({ B, e, q, t, k, ink, age, o }) {
       if (t >= 1) return; const m = o.side, u = t < .3 ? sin(t / .3 * PI) : -smooth((t - .3) / (q.lock - .3)), x = u * m * .55; k.bone(a, B, 'x_tas', 'x_wh', 'head'); side(b, a, e.yaw, x); b.y -= .28 - .1 * u * u; b.x += sin(e.yaw) * .1; b.z += cos(e.yaw) * .1;
       ink.stroke(a, b, .04, LAMP, .9, .8); dot(ink, k, b, .12 + .02 * sin(age * 17), LAMP, .85); dot(ink, k, b, .055, 0xffffff, 1);
-      if (t > q.lock) { const on = .5 * smooth((t - q.lock) * 6); for (let i = 0; i < 5; i++) { const y = q.yaw - m * (.12 + i * .16); g.set(e.x + sin(y) * q.range * .9, e.y + .09, e.z + cos(y) * q.range * .9); h.set(e.x + sin(y) * .6, e.y + .09, e.z + cos(y) * .6); flat(ink, h, g, .5, LAMP, on * .15, on * .8); } window_(k, B, ink, t, .66, .86, ['x_tas', 'x_wh', 'head'], .26, 0); }
+      if (t > q.lock) window_(k, B, ink, t, .66, .86, ['x_tas', 'x_wh', 'head'], .26, 0);
     },
   },
 };
@@ -237,9 +238,11 @@ function window_(k, B, ink, t, from, to, names, r, up) {
   if (t < from || t > to) return; const u = (t - from) / (to - from); k.bone(V3, B, ...names); V3.y += up * B.h; const x = k.right(), y = k.up(), R = r * (1.5 - .6 * u); let px, py;
   for (let i = 0; i <= 18; i++) { const s = i / 18 * TAU, X = cos(s), Y = sin(s); if (i) { V1.copy(V3).addScaledVector(x, px * R).addScaledVector(y, py * R); V2.copy(V3).addScaledVector(x, X * R).addScaledVector(y, Y * R); g.copy(V3).addScaledVector(x, X * R * .82).addScaledVector(y, Y * R * .82); h.copy(V3).addScaledVector(x, px * R * .82).addScaledVector(y, py * R * .82); ink.quad(V1, V2, g, h, GOLD, .95, .5); } px = X; py = Y; }
 }
-function cap(k, ink, B, e, i, open, o, nod) { // a mushroom on its shoulder: hat wide, or folded
-  k.bone(c, B, 'chest', 'spine'); side(a, c, e.yaw, (i ? -1 : 1) * B.r * .5); a.y += B.h * .42; const r = B.h * .19, w = r * (.35 + .95 * open), x = k.right(), tall = r * (1.25 - .5 * open); b.copy(a); b.y += r * .9; b.addScaledVector(x, nod * r); ink.stroke(a, b, r * .42, 0xf3ead2, o, .8);
-  for (const [f, col] of [[1.16, 0x7a4a2a], [1, i ? 0xe6954a : 0xd8683c]]) { V1.copy(b).addScaledVector(x, -w * f); V2.copy(b).addScaledVector(x, w * f); V3.copy(b).addScaledVector(x, w * .45 * f + nod * r * .4); V3.y += tall * f; V4.copy(b).addScaledVector(x, -w * .45 * f + nod * r * .4); V4.y += tall * f; ink.quad(V1, V2, V3, V4, col, o, o, f > 1 ? col : 0xffc98a); }
+function cap(k, ink, B, e, i, open, o, nod) { // a mushroom on its back: hat wide, or folded round its stem
+  k.bone(c, B, 'chest', 'spine'); side(a, c, e.yaw, (i ? -1 : 1) * B.r * .42); a.x -= sin(e.yaw) * B.r * (i ? .5 : .1); a.z -= cos(e.yaw) * B.r * (i ? .5 : .1); a.y += B.h * .3;
+  const r = B.h * .2, w = r * (.42 + .85 * open), x = k.right(), tall = r * (1.35 - .5 * open), n = 7; b.copy(a); b.y += r * .95; b.addScaledVector(x, nod * r); ink.stroke(a, b, r * .55, 0xf3ead2, o, .85);
+  for (const [f, col, top] of [[1.14, 0x7a4a2a, 0x7a4a2a], [1, i ? 0xe6954a : 0xd8683c, 0xffc98a]]) for (let j = 0; j < n; j++) { const s = j / n * PI, s2 = (j + 1) / n * PI, at = (out, q, z) => { out.copy(b).addScaledVector(x, cos(q) * w * f * z + sin(q) * nod * r * .4); out.y += sin(q) * tall * f * z; return out; }; ink.quad(at(V1, s, 1), at(V2, s2, 1), at(V3, s2, 0), at(V4, s, 0), col, o, o, top); }
+  for (const m of [-1, 1]) dot(ink, k, V4.copy(b).addScaledVector(x, m * w * .42).setY(b.y + tall * (m > 0 ? .5 : .34)), r * .13, 0xfff3dc, o);
 }
 function lotus(k, ink, B, e, open, o, bend) { // petals round one point, from a bud to a flower
   if (o <= 0) return; k.bone(c, B, 'x_lotus', 'x_bud', 'spine'); c.y += B.h * .12; const x = k.right(), y = k.up(), l = B.h * (.26 + .12 * open);

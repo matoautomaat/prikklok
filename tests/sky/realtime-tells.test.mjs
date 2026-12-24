@@ -20,7 +20,7 @@ const fight = species => createCombat({ player: { x: 0, y: 0, z: 0, yaw: 0, vx: 
 test('the wick folds flat exactly when the line stops turning, and stays flat until the dash', () => {
   const F = fight('vonkel'), B = young(); while (!F.primary.cue) F.step({}); const q = F.primary.cue; assert.equal(q.id, 'wick');
   const clip = clipOf(B, F.primary), before = at(clip, q.lock - .04), lock = at(clip, q.lock + .001);
-  assert.ok(before.tail > 15 && lock.tail < -35, `${before.tail} ${lock.tail}`); for (let t = q.lock + .01; t < 1; t += .05) assert.ok(at(clip, t).tail < -35);
+  assert.ok(before.tail > 15 && lock.tail < -15 && lock.tail > -30, `${before.tail} ${lock.tail}`); for (let t = q.lock + .01; t < 1; t += .05) assert.ok(at(clip, t).tail < -15 && at(clip, t).tail > -30); // lower, and it sinks into the grass
   assert.equal(clipOf(B, F.primary), clip); assert.notEqual(clipOf(old(), F.primary), clip); // on four legs the front paw scrapes
   assert.ok(Math.max(...[.1, .2, .3, .4].map(t => at(clip, t).hry)) > .05); assert.ok(Math.max(...[.1, .2, .3, .4].map(t => at(clipOf(old(), F.primary), t).fry)) > .05);
 });
