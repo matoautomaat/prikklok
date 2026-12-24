@@ -31,6 +31,7 @@ function tell(F, id, stage, to, more = {}) {
 // ---- Adem ----
 const saving = F => 1 - Math.min(.4, F.stats.cdr) / 2;
 function pay(F, n) { F.hero.breath = Math.max(0, F.hero.breath - n * saving(F)); }
+const even = v => (Math.round(v * 65536) || 0) / 65536;
 export function breathe(F, n) { const h = F.hero; h.breath = clamp(h.breath + n, 0, BREATH.most); }
 const canPay = (F, id) => F.hero.breath + 1e-6 >= priceOf(id, F.stats.cdr);
 
@@ -619,6 +620,8 @@ export function stepSpells(F) {
     tick(e, ['down', 'drained']); flying(F, e);
   }
   friends(F); helpers(F);
+  // The last bits of a sine differ between phone and server: whatever travels is put on the same grid as the animals.
+  for (const q of [...F.aids, ...F.fields.filter(q => q.kind2)]) { q.x = even(q.x); q.z = even(q.z); q.yaw = even(q.yaw); }
   // Breath comes by itself; not while the line round you is on, slower while time stands nearly still.
   // Who lets the weapon rest for three seconds breathes deeper: casting alone is slower than cutting, but it is a way to play.
   if (h.action?.combo) h.cutAt = F.t;

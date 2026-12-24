@@ -49,7 +49,7 @@ test('a press in the moment of standing still is never lost: the rules do not kn
 test('a strong blow pushes, a small one does not, a big animal less; never over an edge or through a wall', () => {
   const far = (tierFlags, o) => { const F = make(o); F.primary.rest = 99; const z = F.primary.z; hit(F, F.primary, 10, 'physical', 0, tierFlags); for (let i = 0; i < 30; i++) { F.step({}); } return F.primary.z - z; };
   const big = { enemies: [{ id: 'one', species: 'mosso', stage: 1, x: 0, y: 0, z: 1.9, max: 4000, drill: true }] };
-  assert.ok(Math.abs(far({ combo: 1 })) < 1e-6);
+  assert.ok(Math.abs(far({ combo: 1 })) < 2e-5); // the fine grid animals stand on
   const third = far({ combo: 3, heavy: true }), heavy = far({ heavy: true }), large = far({ heavy: true }, big);
   assert.ok(third > .1 && heavy > third && heavy <= .5 && large > .1 && large < heavy * .6, [third, heavy, large].join());
   // The ground ends half a metre behind it, or there is a wall.

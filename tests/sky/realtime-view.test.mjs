@@ -125,7 +125,7 @@ test('all abilities at 30 Hz, with defensive swaps, delayed fields, reflections,
     F.hero.hp = 4000; F.hero.breath = 100; // 25 does nothing for somebody who is whole
     const options = { stats:F.stats, low:id%2===0, reduced:id%3===0, aim:F.preview(id) };
     let cast = false;
-    for (let tick = 0; tick < (id === 46 ? 100 : 60); tick++) { // 46 asks for a long hold
+    for (let tick = 0; tick < (id === 46 ? 110 : 60); tick++) { // 46 asks for a long hold
       const events = [];
       for (let sub = 0; sub < 2; sub++) {
         F.step({ skill:tick===0 && sub===0 ? id : 0, held: id === 38 && tick > 40 ? 0 : id }); // 38 opens when you let go

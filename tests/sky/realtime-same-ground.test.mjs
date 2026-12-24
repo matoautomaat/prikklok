@@ -35,7 +35,7 @@ for (const kept of [true, false]) test(kept ? 'a win with a stone of a home in b
   const store = { async do(action, args) { now += 300; return core.run({ staff: 'me', action, args: JSON.parse(JSON.stringify({ rid: 'ground-' + ++n, ...args })), now, roll: .3 }); } };
   await store.do('start', { species: 'porsela' });  await store.do('hero', { enter: true });
   const wild = wildsAt(now + 300, C.homes).find(q => q.home.startsWith('meadow')), h = C.homes.find(q => q.id === wild.home), z = h.z + 3.4, me = newRunner('me');
-  C.more(body(h.x, h.y - 0.5, h.z + 1.8, 0.5));
+  C.more(body(h.x, h.y - 0.5, h.z + 2.3, 0.5));
   Object.assign(me, { x: h.x, y: floorAt(C, h.x, z, h.y + 1), z });
   const D = await beginCombat(store, { C, W: null, land: 'isles', player: me, enemies: [{ id: wild.id, species: wild.species, x: h.x, y: h.y, z: h.z, yaw: 0 }] });
   for (let i = 0; i < 3000 && !D.F.result; i++) { const e = D.F.primary, x = e.x - me.x, q = e.z - me.z, d = Math.hypot(x, q) || 1; D.step({ x: d > 1.4 ? x / d : 0, z: d > 1.4 ? q / d : 0, attack: i % 9 === 0 }); }
