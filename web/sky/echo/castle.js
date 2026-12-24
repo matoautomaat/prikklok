@@ -178,7 +178,7 @@ function createStory(X) {
   }
 
   // ------------------------------------------------------------ every picture
-  let call = 6, still = 0, look_ = 0, rung = null; const stone = new Map(); // which stones have already been heard this round
+  let call = 6, still = 0, look_ = 0, rung = null;
   const indoors = () => (inside ? 1 : 0);
   function update(dt, now) {
     real = now; for (let i = naps.length - 1; i >= 0; i--) if ((naps[i][0] -= dt) <= 0) { const [, r] = naps[i]; naps.splice(i, 1); r(); }
@@ -188,9 +188,6 @@ function createStory(X) {
     if (F && !told('seen') && !film && !busy) { if (hypot(at.x, at.z - 60) < 14 && at.y < 3 && p.ground && !document.querySelector?.('.sky-map')) { if ((still += dt) > 1.4) arrive(); } else if (told('task')) tell('seen'); }
 { // the bells along the way ring when you pass; nothing is kept there. The last one is the bridge of the castle
       const b = p.ground && Q.bells.find(b => b.key !== 'rim' && hypot(p.x - b.x, p.z - b.z) < b.r + 1.6 && abs(p.y - b.y) < 1.2); if (b && b !== rung) { play('ding', { pitch: 0.8, at: [b.x, b.y, b.z] }); w.fx.burst?.('petals', b.x, b.y + 1.4, b.z); const k = 'r' + Q.bells.indexOf(b); if (!told(k)) { tell(k); ui.say(t('cs.' + k), { icon: 'bell', ms: 3000 }); } } if (b || p.y < 8) rung = b || null; }
-    for (const q of C.beats) { // stone on stone, soft, just before and when something near you moves
-      const o = q.s; if (hypot(o.cx - at.x, (o.cy - at.y) * 0.8, o.cz - at.z) > 15) continue; const u = (C.beatOf(q.ph) + 0.45) % C.BEAT, half = u < q.on ? 0 : 1; if (stone.get(o) !== half) { if (stone.has(o)) play('stone', { vol: 0.32, pitch: half ? 0.8 : 1, at: [o.cx, o.cy, o.cz] }); stone.set(o, half); }
-    }
     if (F && told('task') && !told('dragon') && !film && !busy && !talks.length && (call -= dt) < 0) { call = 24 + Math.random() * 14; if (at.y < F0 - 2 || at.y > F2 - 1) { A.princess.play('call', { once: true }); say(A.princess, 'cs.help', 2.6, { far: true }); play('horn_far', { pitch: 1.6, vol: 0.5 }); } }
     { const fall = p.ground || inside ? 0 : clamp((-p.vy - 13) / 15); X.sound?.loop?.('cs_wind', (at.y > 14 || fall > 0) && !inside ? 'wind_high' : null, { vol: min(1, clamp((at.y - 14) / 40, 0, 1) * 0.5 + fall * 0.6) }); } // and it blows past your ears when you fall
     X.sound?.loop?.('cs_snore', F && told('dragon') && at.y > F2 - 2 ? 'snore' : null, { at: [D.x, D.y + 1, D.z], reach: 6 });
