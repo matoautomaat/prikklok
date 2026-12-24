@@ -21,7 +21,7 @@ export const M = [0, -12], GIANTS = ['nian', 'krakel', 'diepbek', 'donderwiek', 
 // ------------------------------------------------------------ the shape of the mountain
 const PROFILE = [[-14, 48], [0, 44], [12, 39.6], [24, 35], [38, 30.4], [50, 27], [62, 23.4], [76, 19.6], [90, 16.4], [104, 13.6], [111, 13.2], [117, 14.2], [122, 16.2], [126, 18.2], [140, 19]];
 export const RAD = y => { let i = 1; while (i < PROFILE.length - 1 && PROFILE[i][0] < y) i++; const [a, b] = PROFILE[i - 1], [c, d] = PROFILE[i]; return mix(b, d, clamp((y - a) / (c - a))); };
-const near = (a, b, w) => { const d = ((a - b) - TAU * Math.round((a - b) / TAU)) / w; return d > 5.3 || d < -5.3 ? 0 : Math.exp(-(d * d * d * d)); }, tall = (y, b, w) => Math.exp(-(((y - b) / w) ** 4));
+const near = (a, b, w) => { const d = ((a - b) - TAU * Math.round((a - b) / TAU)) / w; return d > 5.3 || d < -5.3 ? 0 : Math.exp(-(d * d * d * d)); }, tall = (y, b, w) => { const d = (y - b) / w; return Math.exp(-(d * d * d * d)); };
 // two ravines, where the bridges hang; the rest is a slow wobble
 export const R = (a, y) => RAD(y) * (1 + 0.035 * sin(3 * a + 1.3 + y * 0.03) + 0.022 * sin(7 * a + y * 0.07)) * (1 - 0.055 * near(a, 0, 0.5)) - 9 * near(a, PI / 2, 0.21) * tall(y, 15, 15) - 6.5 * near(a, PI / 2, 0.42) * tall(y, 86, 11);
 export const P = (a, y, off = 0) => { const r = R(a, y) + off; return [M[0] + r * sin(a), y, M[1] + r * cos(a)]; };

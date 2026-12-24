@@ -1,4 +1,4 @@
-// What the staff get first: real time against roaming animals, the big ones still turn by turn.
+// What the staff get: real time against roaming animals and the five giants in their own lair; Raijin and the Iron King wait.
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
@@ -7,12 +7,12 @@ import { memoryDb } from '../../web/sky/echo/rules/memory.js';
 import { rng } from '../../supabase/functions/echo/rules/rand.js';
 import { verifiedHunts } from '../../supabase/functions/echo/server.js';
 
-test('the service opens no real-time fight against a giant or a boss, and nothing changes', async () => {
+test('the service opens no real-time fight against Raijin or the Iron King, nor against a giant outside its lair, and nothing changes', async () => {
   const db = memoryDb(), core = createCore(db, undefined, verifiedHunts), run = (action, args) => core.run({ staff: 'guest', action, args, now: 1760000000000, roll: rng(3) });
   await run('start', { species: 'porsela' });
   const before = JSON.stringify(db.dump().fights);
-  for (const boss of ['raijin', 'sovereign', 'nian']) {
-    await assert.rejects(run('hunt', { land: 'isles', enemies: [{ id: boss, boss, x: 54, y: 2, z: -20, yaw: 0 }], player: { x: 54, y: 2, z: -16, yaw: 0 }, version: 'x', map: 1 }), { code: 'locked' });
+  for (const [boss, code] of [['raijin', 'locked'], ['sovereign', 'locked'], ['nian', 'far']]) {
+    await assert.rejects(run('hunt', { land: 'isles', enemies: [{ id: boss, boss, x: 54, y: 2, z: -20, yaw: 0 }], player: { x: 54, y: 2, z: -16, yaw: 0 }, version: 'x', map: 1 }), { code });
   }
   assert.equal(JSON.stringify(db.dump().fights), before);
 });
