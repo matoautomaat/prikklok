@@ -74,7 +74,7 @@ def grown(b):
     b.ball((0, .912, .335), (.088, .082, .105), 'down', .04); b.ball((.036, .885, .365), (.056, .050, .070), 'down', .03, both=True)
     b.ball((0, .962, .424), (.041, .044, .042), 'beak', .012)
     for x, h, l in ((0, .13, .06), (.055, .09, .05), (-.055, .09, .05)): b.limb([(x*.6, .43, -.36), (x, .485, -.45), (x*1.5, .47+h, -.50-l*.3)], [.055, .042, .012], 'down', .02)
-    b.eye((.055, .933, .390), .041, (.42, .01, .95), iris='#62AEE2', ring='#3C7CB4', pupil='#141420', size=.90, dot=.58, lash='#4A4C6A', open=(48, 47))
+    b.eye((.055, .933, .390), .041, (.42, .01, .95), iris='#62AEE2', ring='#3C7CB4', pupil='#141420', size=.90, dot=.58, lash='#5C6488', open=(48, 47))
     bill(b, 'beak', [(.905, .410, .050, .048, .018), (.896, .460, .050, .036, .014), (.880, .515, .052, .022, .012), (.868, .560, .046, .014, .010), (.862, .582, .022, .008, .006)], 'beak')
     bill(b, 'under', [(.884, .410, .042, .010, .018), (.874, .475, .042, .008, .016), (.860, .530, .040, .006, .012), (.854, .558, .024, .004, .006)], 'beak'); b.patch(lambda p, n, q: smooth(n[:, 1], .5, .8), '#8E2F2C', on='under', much=.9)
     b.patch(lambda p, n, q: (1-smooth(np.linalg.norm((half(p)-[.022, .912, .478])/[.012, .014, .020], axis=1), .7, 1.1)), '#8A3A16', on='beak'); blush(b, (.085, .885, .355), (.03, .024, .04), '#F2B08A', .5)
@@ -94,7 +94,7 @@ _raw.sky = sky
 _levels = kit.levels
 def levels(sh, targets):
     """Where the eye goes first (the face)) more triangles stay: its bends count for more."""
-    N, k = sh.N, 1+1.6*smooth(sh.P[:, 1], .70, .78)*(sh.P[:, 2] > 0)
+    N, k = sh.N, 1+1.6*smooth(sh.P[:, 1], .70, .78)*(sh.P[:, 2] > 0)+.6*(part(sh.name, 'hull', 'rim')(sh.P, None) > 0)
     sh.N = N*k[:, None]
     try: return _levels(sh, targets)
     finally: sh.N = N

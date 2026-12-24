@@ -50,6 +50,14 @@ def tea(b, B, X, H, dark, milk):
     Z = np.cross([1, 0, 0], X); h = lambda p: ((p-B) @ X)/H; ang = lambda p: np.arctan2(p[:, 0], (p-B) @ Z)
     b.patch(lambda p, n, q: (1-smooth(h(p), .02, .42)), dark, on='cup', much=.75); b.patch(lambda p, n, q: smooth(h(p)+.10*np.sin(ang(p)*3+h(p)*7)+.05*np.sin(ang(p)*7-h(p)*9), .66, .76), milk, on='cup', much=.8)
     b.patch(lambda p, n, q: (1-smooth(np.abs(h(p)+.09*np.sin(ang(p)*3+h(p)*7+.9)-.56), .012, .035)), milk, on='cup', much=.55); b.patch(lambda p, n, q: (1-smooth(np.abs(np.abs(ang(p))-1.05), .05, .10))*smooth(h(p), .30, .40)*(1-smooth(h(p), .80, .90)), '#FFF9EA', on='cup', much=.7)
+def whip(b, pts, rad, turns, back):
+    """Cream from the piping bag: four ropes that go round each other along a line, a little caramel in the folds."""
+    C, W, T_ = path(pts, rad, 5, calm=True); S_, U_, _ = frames(C); b.limb(C[::3], W[::3]*.72, 'foam', .03, n=2)
+    for k in range(4): a = k*np.pi/2+T_*2*np.pi*turns; b.limb((C+(S_*np.cos(a)[:, None]+U_*np.sin(a)[:, None])*(W*.52)[:, None])[1:], np.maximum(W[1:]*.50, .010), 'foam', .010, n=1)
+    def valley(p):                                                         # how deep between two ropes
+        g = np.linspace(0, len(C)-1, 600); k = np.arange(len(C)); C2, S2, U2 = [np.stack([np.interp(g, k, V[:, j]) for j in range(3)], 1) for V in (C, S_, U_)]; T2 = np.interp(g, k, T_)
+        i = np.concatenate([np.argmin(((q[:, None]-C2[None])**2).sum(2), 1) for q in np.array_split(p, max(1, len(p)//4000))]); d = p-C2[i]; t = T2[i]; w = np.arctan2((d*U2[i]).sum(1), (d*S2[i]).sum(1))-t*2*np.pi*turns; return smooth(-np.cos(4*w), .55, 1.)*smooth(t, .06, .16)*(1-smooth(t, .90, .99))
+    b.patch(lambda p, n, q: valley(p)*(p[:, 2] < back)*(np.abs(p[:, 0]) < .24), '#E2BC8C', on='flesh', much=.7)
 # ---------------------------------------------------------------- young: a round cup that sniffs
 def young(b):
     colours(b, '#C99463', '#7C4C30', '#F6D3A4', '#E6C296', '#9C6A44', '#38A39B'); B, X, H = np.array([0, .165, .010]), unit(np.array([0, .99, -.150])), .47; rad = lambda h: np.interp(h, [0, .05, H], [.205, .232, .290])
@@ -63,12 +71,7 @@ def young(b):
     straw(b, [(0, .385, .530), (0, .315, .620), (0, .215, .725), (0, .105, .835)], .052, 3.1, steps=6, n=12); b.lathe('collar', [(.044, -.034), (.070, -.028), (.078, 0), (.070, .026), (.046, .032)], 'lid', (0, .348, .582), unit(np.array([0, -.60, .80])), n=18, more=1)
     for z, x in ((.150, .150), (-.150, .160)): b.limb([(x, .27, z*.85), (x+.012, .15, z), (x+.014, .060, z+.012)], [.096, .068, .060], 'fur', .03, both=True); b.ball((x+.014, .048, z+.030), (.080, .050, .088), 'fur', .03, both=True)
     claws(b, (.160, .036, .222), (.140, .014, .292), .027); b.toes((.174, .030, -.070), (.176, .022, -.030), .026, 'claw', n=3, fan=34, tip=.8, flat=.9)
-    C, W, T_ = path([(0, .28, -.20), (0, .335, -.340), (0, .47, -.440), (0, .64, -.470), (0, .80, -.440), (0, .905, -.350), (0, .915, -.262), (0, .965, -.215)], [.060, .100, .142, .138, .112, .076, .044, .012], 5, calm=True); S_, U_, _ = frames(C); b.limb(C[::3], W[::3]*.72, 'foam', .03, n=2)
-    for k in range(4): a = k*np.pi/2+T_*2*np.pi*1.5; b.limb((C+(S_*np.cos(a)[:, None]+U_*np.sin(a)[:, None])*(W*.52)[:, None])[1:], np.maximum(W[1:]*.50, .010), 'foam', .010, n=1)      # cream from the piping bag: four ropes that go round each other
-    def valley(p):                                                         # how deep between two ropes
-        g = np.linspace(0, len(C)-1, 600); k = np.arange(len(C)); C2, S2, U2 = [np.stack([np.interp(g, k, V[:, j]) for j in range(3)], 1) for V in (C, S_, U_)]; T2 = np.interp(g, k, T_)
-        i = np.concatenate([np.argmin(((q[:, None]-C2[None])**2).sum(2), 1) for q in np.array_split(p, max(1, len(p)//4000))]); d = p-C2[i]; t = T2[i]; w = np.arctan2((d*U2[i]).sum(1), (d*S2[i]).sum(1))-t*3*np.pi; return smooth(-np.cos(4*w), .55, 1.)*smooth(t, .06, .16)*(1-smooth(t, .90, .99))
-    b.patch(lambda p, n, q: valley(p)*(p[:, 2] < -.20)*(np.abs(p[:, 0]) < .2), '#E2BC8C', on='flesh', much=.7)
+    whip(b, [(0, .28, -.20), (0, .335, -.340), (0, .47, -.440), (0, .64, -.470), (0, .80, -.440), (0, .905, -.350), (0, .915, -.262), (0, .965, -.215)], [.060, .100, .142, .138, .112, .076, .044, .012], 1.5, -.20)
 # ---------------------------------------------------------------- grown
 R, YAW, CY = .160, np.radians(24), .902   # the loop runs from nose to tail: a full ring from the side, narrow from the front, so that the face stays free
 LOOP = [(0, .547, .455), (.003, .541, .530), (.010, .590, .598), (.018, .665, .650)]+[(R*np.sin(t)*np.sin(YAW)+d, CY-R*np.cos(t), .655+R*np.sin(t)*np.cos(YAW)) for t, d in zip(np.radians(np.linspace(28, 345, 14)), np.linspace(.004, -.012, 14))]+[(-.030, .722, .690), (-.034, .672, .762), (-.040, .580, .812), (-.052, .470, .846), (-.066, .350, .876), (-.078, .240, .908)]
@@ -86,12 +89,7 @@ def grown(b):
     for z, x, k in ((.120, .125, 1.0), (-.150, .130, 1.06)): b.limb([(x, .37, z*.85), (x+.012, .22, z+(.012 if z > 0 else -.022)), (x+.012, .065, z+.006)], [.092*k, .064*k, .052], 'fur', .035, both=True); b.ball((x+.012, .050, z+.020), (.070, .052, .078), 'fur', .03, both=True)
     b.patch(lambda p, n, q: (1-smooth(np.abs(p[:, 1]-.135), .018, .032))*(p[:, 1] < .25)*(np.abs(p[:, 0]) > .05)*(p[:, 2] > -.27), '#7C4C30', on='flesh', much=.7)
     claws(b, (.134, .042, .185), (.108, .016, .262), .027); b.toes((.142, .030, -.080), (.144, .022, -.045), .022, 'claw', n=3, fan=34, tip=.8, flat=.9)
-    puff = [(0, .565, -.265, .088), (0, .610, -.375, .112), (0, .610, -.500, .126), (0, .555, -.625, .122), (0, .460, -.725, .104), (0, .355, -.785, .078)]
-    for i, (x, y, z, r) in enumerate(puff):                               # the tail: six puffs of foam, each of four balls that keep their own round edge
-        e = .10*(-1)**i; b.ball((x, y, z), (r*.92, r*.88, r*.80), 'foam', .030)
-        for a in (-62, 4, 66): b.ball((x+r*.62*np.sin(np.radians(a)+e), y+r*.52*np.cos(np.radians(a)+e), z+r*.10*(-1)**i), r*(.62 if a != 4 else .66), 'foam', .010)
-    for x, y, z, l, r in ((.085, .54, -.385, .130, .030), (-.095, .53, -.455, .180, .034), (.095, .49, -.545, .215, .036), (-.085, .44, -.625, .170, .032), (.060, .37, -.715, .190, .032), (-.030, .30, -.785, .165, .034), (0, .49, -.330, .110, .026)): b.limb([(x, y, z), (x*1.03, y-l*.6, z), (x*1.03, y-l, z)], [r*1.25, r*.66, r], 'foam', .022)
-    b.patch(lambda p, n, q: (p[:, 2] < -.30)*smooth(-n[:, 1], .1, .8)*(p[:, 1] > .2), '#E6C294', on='flesh', much=.4)
+    whip(b, [(0, .47, -.215), (0, .600, -.310), (0, .665, -.440), (0, .620, -.590), (0, .490, -.700), (0, .345, -.765), (0, .225, -.825), (0, .190, -.900), (0, .240, -.950)], [.070, .112, .150, .164, .154, .126, .088, .048, .012], 1.75, -.275)      # the tail: the same cream as when it was small, now a heavy plume
 _fewer = _raw.fewer
 def fewer(V, F, n):
     """Two triangles back to back on the same three points (a crumb without an inside) go: Blender would drop one of them."""
@@ -100,7 +98,7 @@ _raw.fewer = fewer
 _levels = kit.levels
 def levels(sh, targets):
     """Where the eye goes first (the face, the straw)) more triangles stay: its bends count for more."""
-    N, k = sh.N, 1+1.2*smooth(sh.P[:, 2], .30, .36)*(sh.P[:, 1] > .30)+1.6*smooth(sh.P[:, 2], .48, .52)*(sh.P[:, 1] > .20)
+    N, k = sh.N, 1+1.2*smooth(sh.P[:, 2], .30, .36)*(sh.P[:, 1] > .30)+1.2*smooth(sh.P[:, 2], .48, .52)*(sh.P[:, 1] > .20)+1.6*(part(sh.name, 'pearls', 'claw_l', 'claw_r')(sh.P, None) > 0)
     sh.N = N*k[:, None]
     try: return _levels(sh, targets)
     finally: sh.N = N
@@ -131,10 +129,10 @@ make('parelsnuit',
     x_straw1 head -.040 .580 .812
     x_straw2 x_straw1 -.055 .440 .853 > -.078 .240 .908
     ear_l head   .084 .656 .30 > .120 .71 .285
-    tail1 hips   0 .56 -.25
-    tail2 tail1  0 .61 -.42
-    tail3 tail2  0 .57 -.58
-    tail4 tail3  0 .46 -.71    > 0 .34 -.80
+    tail1 hips   0 .54 -.25
+    tail2 tail1  0 .64 -.42
+    tail3 tail2  0 .59 -.61
+    tail4 tail3  0 .40 -.735   > 0 .20 -.86
     fl1 chest .126 .36 .10
     fl2 fl1   .137 .22 .128
     fl3 fl2   .137 .055 .126   > .125 .02 .23
