@@ -1,7 +1,7 @@
 // WOLKENTUIN: talking with colleagues in your land. No robot: people type or tap something, and it stands in a small balloon above who says it, as with the characters of the game.
 // It belongs to "Samen spelen" (echo/friends.js makes it and brings the words over the line: together.js). Nothing is kept: the last lines are in the memory of this page and gone when you leave the land.
 //   const H = createChat({ w, me, X, ui, audio, t, root, quiet, menu, input, figs, send, up })
-//      figs: Map id -> { P: { id, name }, x, y, z }, who is here     send({ q } | { m }) -> 0 said, more: ms to wait, less: nobody there     up(): the line is there     quiet(): a fight or a film     menu(): a list of a part lies over the picture     input: the hands (input.js), let go when you begin to type
+//      figs: Map id -> { P: { id, mark, name }, x, y, z }, who is here     send({ q } | { m }) -> 0 said, more: ms to wait, less: nobody there     up(): the line is there     quiet(): a fight or a film     menu(): a list of a part lies over the picture     input: the hands (input.js), let go when you begin to type
 //   H.heard(P, { q } | { m })     H.gone(P)     H.speaker -> { id, x, y, z } who speaks now, to look at     H.face(id) -> a face while he speaks     H.over(id): his balloon has his name, the tag can go     H.clear()     H.dispose()
 //
 // On the glass: a round button under the small map, only there while a colleague is here. It opens one low line: faces, ready phrases and a field to type in. The game goes on.
@@ -13,10 +13,10 @@ export const QUICK = ['hello', 'here', 'follow', 'race', 'help', 'well', 'thanks
 export const FACES = ['😄', '😂', '😍', '😮', '😢', '👍', '❤️', '🎉', '🥟'];
 export const KEPT = 12, SPEAK = 2.6, HEAR = 30; // lines to read back, seconds somebody is looked at at most, metres you turn your head for
 export const reads = s => Math.min(8, Math.max(5, 4 + [...s].reduce((n, c) => n + (/\p{Script=Han}/u.test(c) ? 0.12 : 0.055), 0))); // seconds a balloon stays
-// Who you do not want to hear: only their made-up `i`, never a name, so a namesake is still heard. On this phone, for this day (tomorrow everybody has another one)
-const muted = new Set(), QUIET = 'sky.quiet', day = () => Math.floor(Date.now() / 864e5), told = new WeakSet();
-function recall(win) { try { const o = JSON.parse(win.localStorage.getItem(QUIET)); if (o?.d === day()) { for (const i of o.i.slice(-40)) if (/^[a-z0-9]{8,12}$/.test(i)) muted.add(i); } else if (o) win.localStorage.removeItem(QUIET); } catch { /* closed, or never */ } }
-function retain(win) { try { if (muted.size) win.localStorage.setItem(QUIET, JSON.stringify({ d: day(), i: [...muted].slice(-40) })); else win.localStorage.removeItem(QUIET); } catch { /* closed */ } }
+// Who you do not want to hear: only the mark of that person (together.js), never a name, so a namesake is still heard. It stays on this phone until you tap the name again
+const muted = new Set(), QUIET = 'sky.quiet', told = new WeakSet(), sign = P => P.mark || P.id;
+function recall(win) { try { const o = JSON.parse(win.localStorage.getItem(QUIET)); for (const i of o?.i?.slice(-40) || []) if (/^[a-z0-9]{8,12}$/.test(i)) muted.add(i); } catch { /* closed, or never */ } }
+function retain(win) { try { if (muted.size) win.localStorage.setItem(QUIET, JSON.stringify({ i: [...muted].slice(-40) })); else win.localStorage.removeItem(QUIET); } catch { /* closed */ } }
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), svg = d => `<svg class="sky-i" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const TALK = svg('<path d="M6 8.500h20a2 2 0 0 1 2 2v9.500a2 2 0 0 1-2 2H15l-5.500 5V22H6a2 2 0 0 1-2-2v-9.500a2 2 0 0 1 2-2Z"/><path d="M10.500 15.200h.01M16 15.200h.01M21.500 15.200h.01" stroke-width="3"/>'), SEND = svg('<path d="M16 25V8M9 14.500 16 7.500l7 7"/>'), SHUT = svg('<path d="M8 12.500l8 8 8-8"/>');
 
@@ -41,15 +41,15 @@ export function room(L, S) { // all balloons on the free glass, the newest first
 
 export function createChat({ w, me, X = {}, ui, audio, t, root, quiet = () => false, menu = () => false, input = null, figs, send, up = () => true }) {
   const doc = root.ownerDocument, win = doc.defaultView, V = new THREE.Vector3(), mk = (tag, cls, text) => { const e = doc.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
-  const layer = ui.layer('ch-layer'), sky = mk('div', 'ch-sky'), btn = mk('button', 'sky-round ch-btn'), box = mk('div', 'ch'), log = mk('div', 'ch-log'), quick = mk('div', 'ch-q'), phrases = mk('div', 'ch-w'), smiles = mk('div', 'ch-f'), line = mk('div', 'ch-line'), field = mk('input', 'ch-in'), go = mk('button', 'ch-go'), honest = mk('p', 'ch-all', t('chat.all'));
+  const layer = ui.layer('ch-layer'), sky = mk('div', 'ch-sky'), btn = mk('button', 'sky-round ch-btn'), box = mk('div', 'ch'), log = mk('div', 'ch-log'), quick = mk('div', 'ch-q'), phrases = mk('div', 'ch-w'), smiles = mk('div', 'ch-f'), line = mk('div', 'ch-line'), field = mk('input', 'ch-in'), go = mk('button', 'ch-go'), honest = mk('p', 'ch-all', t('chat.all')), hush = mk('p', 'ch-still');
   for (const b of [btn, go]) b.type = 'button'; btn.innerHTML = TALK; btn.setAttribute('aria-label', t('chat')); btn.title = t('chat.key'); go.innerHTML = SEND; go.setAttribute('aria-label', t('chat.send')); log.setAttribute('role', 'log');
   Object.assign(field, { type: 'text', placeholder: t('chat.say'), autocomplete: 'off', spellcheck: false, enterKeyHint: 'send' }); field.setAttribute('aria-label', t('chat.say')); field.setAttribute('autocapitalize', 'sentences'); field.name = 'wolk'; // a name no phone knows an address for
   const chip = (cls, text, v) => { const b = mk('button', cls, text); b.type = 'button'; b.onclick = () => { if (tell(v) && doc.activeElement !== field) fold(); }; return b; };
   for (const q of QUICK) if (t.has('chat.q.' + q)) phrases.append(chip('ch-p', t('chat.q.' + q), { q })); for (const f of FACES) smiles.append(chip('ch-s', f, { m: f }));
-  quick.append(smiles, phrases); line.append(field, go); honest.hidden = true; box.append(honest, log, quick, line); layer.append(sky, btn, box);
+  quick.append(smiles, phrases); line.append(field, go); honest.hidden = hush.hidden = true; box.append(honest, hush, log, quick, line); layer.append(sky, btn, box);
 
   let open = false, seen = false, hid = false, news = 0, count = 0, lookT = 0, speaker = null, mine = false, note = '', noteT = null, waitT = null, dead = false; const lines = [], talks = new Map(), map = { x: 0, y: 0, on: false }, S = { W: 0, H: 0, top: 0, low: 0, map: null };
-  recall(win); const still = P => muted.has(P.id), hidden = () => quiet() || menu() || root.classList.contains('is-quiet') || (root.dataset.view || 'play') !== 'play', words = v => (v.q ? t.has('chat.q.' + v.q) ? t('chat.q.' + v.q) : '' : v.m);
+  recall(win); const still = P => muted.has(sign(P)), hidden = () => quiet() || menu() || root.classList.contains('is-quiet') || (root.dataset.view || 'play') !== 'play', words = v => (v.q ? t.has('chat.q.' + v.q) ? t('chat.q.' + v.q) : '' : v.m);
 
   // ---------------------------------------------------------------- saying and hearing
   function tell(v) {
@@ -58,17 +58,17 @@ export function createChat({ w, me, X = {}, ui, audio, t, root, quiet = () => fa
     audio.play?.('tap', { vol: 0.5 }); add('me', null, text); balloon('me', '', text); return true;
   }
   function heard(P, v) {
-    const text = words(v); if (dead || !text || still(P)) return; add(P.id, P.name, text); if (hidden()) { news++; return; } // a fight, a photo, the book: it waits
+    const text = words(v); if (dead || !text || still(P)) return; add(P.id, P.name, text, sign(P)); if (hidden()) { news++; return; } // a fight, a photo, the book: it waits
     balloon(P.id, P.name, text); audio.play?.('pick', { vol: 0.32 });
   }
-  function add(id, name, text) { lines.push({ id, name, text }); if (lines.length > KEPT) lines.shift(); if (open) write(); }
+  function add(id, name, text, mark = '') { lines.push({ id, mark, name, text }); if (lines.length > KEPT) lines.shift(); if (open) write(); }
   function hint(text) { note = text; clearTimeout(noteT); noteT = setTimeout(() => { note = ''; if (open) write(); }, 3500); if (open) write(); }
   function copy() { lines.push({ id: null, name: '', text: t('chat.copy'), warn: true }); if (lines.length > KEPT) lines.shift(); if (open) write(); else { news++; if (!hidden()) mark(); } } // somebody writes under your name
-  function mute(id, name) { muted.add(id); retain(win); pop(id); if (speaker?.id === id) speaker = null; hint(t('chat.muted', { n: name })); }
-  function unmute(id) { muted.delete(id); retain(win); write(); }
-  function write() { // the last lines, and who you do not hear now
-    const L = [], Q = [...figs.values()].map(F => F.P).filter(still); if (Q.length) { const r = mk('p', 'ch-still'); r.append(mk('span', '', t('chat.still'))); for (const P of Q) { const b = mk('button', 'ch-n is-still', P.name); b.type = 'button'; b.setAttribute('aria-label', t('chat.unmute', { n: P.name })); b.onclick = () => unmute(P.id); r.append(b); } L.push(r); }
-    for (const l of lines) { if (l.warn) { L.push(mk('p', 'ch-note', l.text)); continue; } if (l.name && still(l)) continue; const r = mk('p', 'ch-r'), b = mk(l.name ? 'button' : 'b', 'ch-n', l.name || t('chat.me')); if (l.name) { b.type = 'button'; b.title = t('chat.mute', { n: l.name }); b.setAttribute('aria-label', b.title); b.onclick = () => mute(l.id, l.name); } r.append(b, mk('span', '', l.text)); L.push(r); }
+  function mute(P) { muted.add(sign(P)); retain(win); for (const { P: q } of [...figs.values(), { P }]) if (still(q)) { pop(q.id); if (speaker?.id === q.id) speaker = null; } hint(t('chat.muted', { n: P.name })); } // the person: also on his other phone
+  function unmute(P) { muted.delete(sign(P)); retain(win); write(); }
+  function write() { // who you do not hear now (above the list, so it never scrolls away), and the last lines
+    const L = [], Q = [...figs.values()].map(F => F.P).filter((P, i, A) => still(P) && A.findIndex(q => sign(q) === sign(P)) === i); hush.hidden = !Q.length; hush.replaceChildren(mk('span', '', t('chat.still'))); for (const P of Q) { const b = mk('button', 'ch-n is-still', P.name); b.type = 'button'; b.setAttribute('aria-label', t('chat.unmute', { n: P.name })); b.onclick = () => unmute(P); hush.append(b); }
+    for (const l of lines) { if (l.warn) { L.push(mk('p', 'ch-note', l.text)); continue; } if (l.name && still(l)) continue; const r = mk('p', 'ch-r'), b = mk(l.name ? 'button' : 'b', 'ch-n', l.name || t('chat.me')); if (l.name) { b.type = 'button'; b.title = t('chat.mute', { n: l.name }); b.setAttribute('aria-label', b.title); b.onclick = () => mute(l); } r.append(b, mk('span', '', l.text)); L.push(r); }
     if (note) L.push(mk('p', 'ch-note', note)); log.replaceChildren(...L); log.hidden = !L.length; log.scrollTop = log.scrollHeight; tall();
   }
 
@@ -99,8 +99,13 @@ export function createChat({ w, me, X = {}, ui, audio, t, root, quiet = () => fa
   function unfold() { if (open || !seen || dead) return; open = true; news = 0; mark(); honest.hidden = told.has(win); told.add(win); /* the first time in every visit: who can read along, and how not to hear somebody */ write(); root.classList.add('is-chat'); place(); box.classList.add('is-on'); btn.innerHTML = SHUT; btn.setAttribute('aria-expanded', 'true'); tall(); log.scrollTop = log.scrollHeight; if (!coarse()) field.focus({ preventScroll: true }); }
   function fold() { if (!open) return; open = false; field.blur(); root.classList.remove('is-chat'); box.classList.remove('is-on'); btn.innerHTML = TALK; btn.setAttribute('aria-expanded', 'false'); tall(); }
   const mark = () => btn.classList.toggle('has-news', news > 0);
-  let mix = null, sure = false; const clip = () => { const L = [...field.value]; if (L.length > LONG) { field.value = L.slice(0, LONG).join(''); hint(t('chat.long')); } }, raw = () => mix != null && !sure && /^[a-z' ]+$/i.test(mix) && (t.lang === 'zh' || /[ ']/.test(mix)); // letters that are still to become characters. (Many phones also `compose` a plain word: that goes as it is)
-  function say() { if (raw()) { sure = true; return hint(t('chat.choose')); } const m = cleanText(field.value); if (!m) { if (!coarse()) fold(); return; } if (tell({ m })) { field.value = ''; go.classList.remove('is-on'); } }
+  const long = () => { const n = [...field.value.normalize('NFC').trim()].length - LONG; if (n > 0) hint(t('chat.long', { n })); return n > 0; }; // nothing is cut off: you make it shorter yourself
+  // Letters that are still to become Chinese characters are never sent. A space ends them: the first choice, or on a keyboard with plain letters the word itself.
+  // Only an Android phone set to Dutch also `composes` a plain word; there it must look like Chinese (two syllables, or characters came out of this keyboard before).
+  let mix = null, han = false, ended = 0, down = 0; const nav = win.navigator || {}, dutch = /Android/i.test(nav.userAgent || '') && t.lang !== 'zh' && !(nav.languages || []).some(l => /^zh/i.test(l));
+  const half = s => /[a-z\u3105-\u312f\u31a0-\u31ef]/i.test(s || '') && (!dutch || han || /\s|'[a-z]{2}|[\u3105-\u312f\u31a0-\u31ef]|\p{Script=Han}/iu.test(s));
+  function send_() { const at = down || Date.now(); down = 0; if (half(mix) || ended > at - 80) { ended = 0; return hint(t('chat.choose')); } say(); } // the button. Some computers turn the letters loose the moment you press it: that is not a choice either
+  function say() { if (long()) return; const m = cleanText(field.value); if (!m) { if (!coarse()) fold(); return; } if (tell({ m })) { field.value = ''; go.classList.remove('is-on'); } }
 
   // The keyboard of a phone lies over the page. We ask for the field without scrolling and put the line above the keyboard ourselves, before it is there, so the phone has no reason to move the page;
   // the game keeps its own size (some phones make the page lower), and when the keyboard goes everything is where it was.
@@ -116,10 +121,10 @@ export function createChat({ w, me, X = {}, ui, audio, t, root, quiet = () => fa
 
   // ---------------------------------------------------------------- hands and keys
   const off = [], on = (o, n, f, q) => { o?.addEventListener?.(n, f, q); off.push(() => o?.removeEventListener?.(n, f, q)); };
-  btn.onclick = () => (open ? fold() : unfold()); go.onclick = say; on(field, 'focus', () => { input?.reset?.(); /* a key that was still down stops walking: from here on you type */ typing(); }); on(field, 'blur', typed);
+  btn.onclick = () => (open ? fold() : unfold()); go.onclick = send_; on(go, 'pointerdown', () => { down = Date.now(); }); on(field, 'focus', () => { input?.reset?.(); /* a key that was still down stops walking: from here on you type */ typing(); }); on(field, 'blur', typed);
   on(field, 'touchend', e => { if (doc.activeElement === field) return; e.preventDefault(); typing(); field.focus({ preventScroll: true }); }, { passive: false });
-  on(field, 'input', e => { go.classList.toggle('is-on', !!field.value.trim()); if (!e.isComposing) clip(); });
-  on(field, 'compositionstart', () => { mix = ''; sure = false; }); on(field, 'compositionupdate', e => { mix = e.data || ''; }); on(field, 'compositionend', () => { mix = null; clip(); });
+  on(field, 'input', e => { go.classList.toggle('is-on', !!field.value.trim()); if (!e.isComposing) long(); });
+  on(field, 'compositionstart', () => { mix = ''; }); on(field, 'compositionupdate', e => { mix = e.data || ''; }); on(field, 'compositionend', e => { mix = null; ended = half(e.data) ? Date.now() : 0; han ||= /\p{Script=Han}/u.test(e.data || ''); long(); });
   on(box, 'mousedown', e => { if (e.target !== field) e.preventDefault(); }); // a tap on a phrase does not take the keyboard away
   on(btn, 'mousedown', e => e.preventDefault());
   on(box, 'keydown', e => { e.stopPropagation(); if (e.isComposing || e.keyCode === 229) return; /* the Chinese keyboard is still choosing */ if (e.key === 'Escape') { e.preventDefault(); fold(); } else if (e.key === 'Enter' && e.target === field) { e.preventDefault(); if (!e.repeat) say(); } });

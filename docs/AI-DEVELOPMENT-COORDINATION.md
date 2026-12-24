@@ -90,7 +90,7 @@ It returns an object with `update(dt, …)` and `dispose()`. Called through `gua
 
 **Travelling.** `echo/travel.js`: `go(key)` takes a world down and builds the next; nothing of the old one stays in memory. No second way of travelling, no extra loading screen.
 
-**Playing together.** No game server: phones tell each other their place over one Supabase channel per world (`echo/together.js`), at most 12 people, about 4 messages a second each.
+**Playing together.** No game server: phones tell each other their place over one Supabase channel per world (`echo/together.js`), at most 12 people, about 4 messages a second each. Colleagues can also chat (`echo/chat.js`): nothing is kept, everybody in the game can read along, names are not signed (whoever knows the channel can write any name). Muting goes by a mark of the person that `echo` makes (`who` in the answer to `together`), never by first name.
 Off until a person switches it on. Only first name, look and place are sent; everything that comes in is checked (`cleanName`, `cleanLook`, `unpack`, `raceWord`).
 It is fine for seeing each other and racing. **It is not proof**: no reward, damage or ranking may depend on what another phone says.
 

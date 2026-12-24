@@ -110,6 +110,7 @@ test('a line that is refused is tried less and less often', async () => {
 test('the server: a name nobody can work out, the same all day for everybody, another one tomorrow, and only a first name', async () => {
   const now = 20000 * day + 5000, q = o => togetherToday({ secret: 'a-secret', name: 'An Janssens', now, ...o }), a = await q(), b = await q({ name: 'Bo', now: now + day - 6000 }); assert.equal(a.room, b.room); assert.match(a.room, /^sky-[0-9a-f]{32}$/); assert.equal(a.name, 'An'); assert.equal(a.until, 20001 * day);
   assert.notEqual((await q({ now: now + day })).room, a.room); assert.notEqual((await q({ secret: 'other' })).room, a.room); assert.equal((await q({ secret: '' })).room, null); assert.ok(topicOf(a.room, 'isles')); assert.doesNotMatch(JSON.stringify(a), /secret|Janssens/);
+  const id = '6f1c2f2e-1111-4222-8333-444455556666', w = await q({ staff: id }); assert.match(w.who, /^[0-9a-f]{12}$/); assert.equal((await q({ staff: id, now: now + 40 * day, name: 'Anna' })).who, w.who, 'the same person on every day'); assert.notEqual((await q({ staff: id + '7' })).who, w.who); assert.notEqual((await q({ staff: id, secret: 'other' })).who, w.who); assert.equal(w.room, a.room); assert.equal('who' in a, false); assert.doesNotMatch(JSON.stringify(w), /6f1c2f2e/);
 });
 
 test('after a pause the first step arrives as quickly as in continuous motion', () => {

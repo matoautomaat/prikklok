@@ -6,11 +6,12 @@
 //   Talking to each other (the balloons, the button and the line to type in) is chat.js; it is made here.
 //   F.set(on)      F.update(dt, real)      F.near  somebody to wave to, for the button      F.dots  for the map      F.names, F.state  for the book
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
-import { createTogether, createLine } from './together.js';
+import { createTogether, createLine, createLimit, SAYS } from './together.js';
 import { createChat, HEAR } from './chat.js';
 import { floorAt } from '../sim.js';
 
 const FAR = 85, BODIES = 5, LIGHT = 3.5, HELLO = 7, RACE = 40, BACK = 9000, NAMES = ['#fff3d6', '#dcefe2', '#f7dfd6', '#dfe6f5', '#f1e0f0']; // metres you see somebody at, figures at once, metres from where the light figure is enough, metres for a wave, metres to run along with somebody who just began, ms you can wave back
+const SAID = [], says = createLimit(SAYS, SAID), pace = () => says(Date.now()); // when you said something: one count for this page, whatever land you are in and however often you leave
 const hash = s => { let h = 7; for (const c of s) h = Math.imul(h, 31) + c.charCodeAt(0) | 0; return h >>> 0; };
 
 export function createFriends({ w, C, me, X, ui, audio, save, t, call = null, here = 'isles', line = null, trials = () => null, climb = () => null, quiet = () => false, root = null, menu, input }) {
@@ -18,7 +19,7 @@ export function createFriends({ w, C, me, X, ui, audio, save, t, call = null, he
   const OUT = {}, nearby = [];
   let T = null, on = false, waving = 0, near = null, built = -9, real = 0, road = null, lastRun = null, said = null, gong = null, leave = null; const ears = new Set(), door = { send: m => T?.race(m), hear: f => { ears.add(f); return () => ears.delete(f); } }; /* race.js: join(mates) */ group.name = 'friends'; group.userData.first = true; w.scene.add(group);
   // Who you are for the others is a made-up `i`. It stays the same when you load the page again, in this tab and on this day only, so that who does not want to hear you does not have to say so again. It is taken out while in use: a copy of the tab is somebody else.
-  const ME = 'sky.mate', day = () => Math.floor(Date.now() / 864e5), take = () => { try { const o = JSON.parse(win.sessionStorage.getItem(ME)); win.sessionStorage.removeItem(ME); return o?.d === day() ? o : null; } catch { return null; } }, keep = o => { try { if (o?.id) win.sessionStorage.setItem(ME, JSON.stringify({ id: o.id, name: o.name, d: day() })); } catch { /* closed */ } }; let was = null;
+  const ME = 'sky.mate', day = () => Math.floor(Date.now() / 864e5), take = () => { try { const o = JSON.parse(win.sessionStorage.getItem(ME)); win.sessionStorage.removeItem(ME); return o?.d === day() ? o : null; } catch { return null; } }, keep = o => { try { if (o?.id) win.sessionStorage.setItem(ME, JSON.stringify({ id: o.id, name: o.name, d: day(), s: SAID })); } catch { /* closed */ } }; let was = null;
   const chat = can && root && ui.layer ? createChat({ w, me, X, ui, audio, t, root, quiet, menu, input, figs, send: v => T?.say(v) ?? -1, up: () => T?.state === 'on' }) : null;
 
   // ---------------------------------------------------------------- the name above somebody: small near by, and from afar still to be read, with a little point under it
@@ -37,7 +38,7 @@ export function createFriends({ w, C, me, X, ui, audio, save, t, call = null, he
   const roadOf = () => { const q = trials(); return q ? { now: q.now ?? q.run ?? null, last: q.last ?? null, start: q.start } : null; }; // echo/trials.js: the run you are on, the last one you finished, and how to begin one
   const run = (P, id, s) => { const F = figs.get(P.id); if (!F) return; if (s > 0) { F.run = null; if (road?.id === id || lastRun?.id === id || F.d < 40) ui.say(t('together.time', { n: P.name, s: s.toFixed(1).replace('.', t.lang === 'zh' ? '.' : ',') }), { icon: 'flag', ms: 4200 }); } else { F.run = id; F.runT = 14; } };
   const wave = P => { const F = figs.get(P.id); if (!F) return; F.wave = 1.9; if (F.d < 30) audio.play?.('pick', { vol: 0.6 }); };
-  const start = () => { if (T || !on || !can || doc.hidden) return; was = take(); T = createTogether({ before: was, ask: () => call('together'), line: talk, me: () => ({ look: save.look }), here, on: { come, go, wave, run, word: (P, v) => chat?.heard(P, v), copy: () => chat?.copy(), race: (P, m) => { for (const f of ears) f({ id: P.id, name: P.name }, m); }, look: P => { const F = figs.get(P.id); if (!F) return; if (F.c) w.people.dress(F.c, look(P)); } } }); }, unjoin = () => { leave?.(); leave = gong = null; }, stop = () => { unjoin(); if (T) { keep(T.name === '?' ? was : T); T.close(); } T = null; nearby.length = 0; built = -9; waving = 0; if (X.anim === 'wave') X.anim = null; for (const F of [...figs.values()]) go(F.P); near = null; };
+  const start = () => { if (T || !on || !can || doc.hidden) return; was = take(); if (Array.isArray(was?.s) && !SAID.length) SAID.push(...was.s.filter(Number.isFinite).slice(-6)); T = createTogether({ before: was, pace, ask: () => call('together'), line: talk, me: () => ({ look: save.look }), here, on: { come, go, wave, run, word: (P, v) => chat?.heard(P, v), copy: () => chat?.copy(), race: (P, m) => { for (const f of ears) f({ id: P.id, name: P.name }, m); }, look: P => { const F = figs.get(P.id); if (!F) return; if (F.c) w.people.dress(F.c, look(P)); } } }); }, unjoin = () => { leave?.(); leave = gong = null; }, stop = () => { unjoin(); if (T) { keep(T.name === '?' ? was : T); T.close(); } T = null; nearby.length = 0; built = -9; waving = 0; if (X.anim === 'wave') X.anim = null; for (const F of [...figs.values()]) go(F.P); near = null; };
   const seen = () => { if (doc.hidden) stop(); else start(); }, away = () => stop(); doc.addEventListener('visibilitychange', seen); win.addEventListener('pagehide', away); win.addEventListener('pageshow', seen);
 
   function body(F, dt) {
