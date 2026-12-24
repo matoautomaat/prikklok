@@ -6,6 +6,7 @@
 // ONE ROW PER KIND (how to add one: read HABITATS below, then echo/habitat.js):
 //   id        the species            land   'isles' or the key of a land (lands.js)       area   the zone, for where it says it comes from
 //   at, r     [x, z] the middle of the home and how far it reaches: outside of it the server believes nothing
+//   wait      [x, z] where the visitor sits when it is at home (a step may have  stand: [x, z]  of its own)
 //   name, line, find   [nl, zh]: the name of the place, the one line in the book afterwards, where to look before
 //   steps     in order, each { kind, ... , say: [nl, zh] | null (one short line, once) }
 //       follow { marks: [[x, z], ...], r }                      walk along the tracks; there when you are at the last one
@@ -28,19 +29,19 @@ const TEMPER = ['calm', 'playful', 'brave'], YOUNG = 3;
 
 export const HABITATS = [
   {
-    id: 'porsela', land: 'isles', area: 'meadow', at: [-19.6, 39.6], r: 10,
+    id: 'porsela', land: 'isles', area: 'meadow', at: [-19.6, 39.6], r: 10, wait: [-20.9, 38.2],
     name: ['De schelpenkamer', '贝壳育室'],
     find: ['Natte pootafdrukken lopen van het kamp naar de stille kust in het zuidwesten.', '营地旁有一串湿湿的脚印，通向西南边安静的海岸。'],
     line: ['Je liet de beek weer door haar schelpenkamer lopen. Daarna ging ze met je mee.', '你让溪水重新流进贝壳育室，后来它就跟你走了。'],
     steps: [
       { kind: 'follow', marks: [[-4, 16.5], [-9.6, 20.6], [-15.8, 25.4], [-16.8, 30.2], [-20.2, 34.8]], r: 2.6, say: null },
-      { kind: 'turn', parts: [{ at: [-16.5, 42.2], n: 4, from: 0, goal: 2 }], r: 2.1, keeps: 'water', say: ['De schelpenkamer staat droog. De beek loopt er vlak langs.', '育室干了，溪水就从旁边流过。'] },
-      { kind: 'repeat', spots: [{ at: [-18.3, 37.9], note: 0 }, { at: [-23.2, 38.1], note: 4 }], tune: [0, 1], r: 1.7, keeps: 'flower', say: ['Ze tikt op twee schelpen. Doe haar maar na.', '它敲了敲两枚贝壳，跟着敲敲看。'] },
+      { kind: 'turn', parts: [{ at: [-16.5, 42.2], n: 4, from: 0, goal: 2 }], r: 2.1, stand: [-18.7, 40], keeps: 'water', say: ['De schelpenkamer staat droog. De beek loopt er vlak langs.', '育室干了，溪水就从旁边流过。'] },
+      { kind: 'repeat', spots: [{ at: [-19.3, 37.6], note: 0 }, { at: [-22.5, 37.7], note: 4 }], tune: [0, 1], r: 1.7, keeps: 'flower', say: ['Ze tikt op twee schelpen. Doe haar maar na.', '它敲了敲两枚贝壳，跟着敲敲看。'] },
     ],
     again: [
-      [{ kind: 'repeat', spots: [{ at: [-18.3, 37.9], note: 0 }, { at: [-23.2, 38.1], note: 4 }], tune: [1, 0, 0], r: 1.7, say: null }],
-      [{ kind: 'repeat', spots: [{ at: [-18.3, 37.9], note: 0 }, { at: [-23.2, 38.1], note: 4 }], tune: [0, 1, 1], r: 1.7, say: null }],
-      [{ kind: 'repeat', spots: [{ at: [-18.3, 37.9], note: 0 }, { at: [-23.2, 38.1], note: 4 }], tune: [1, 0, 1], r: 1.7, say: null }],
+      [{ kind: 'repeat', spots: [{ at: [-19.3, 37.6], note: 0 }, { at: [-22.5, 37.7], note: 4 }], tune: [1, 0, 0], r: 1.7, say: null }],
+      [{ kind: 'repeat', spots: [{ at: [-19.3, 37.6], note: 0 }, { at: [-22.5, 37.7], note: 4 }], tune: [0, 1, 1], r: 1.7, say: null }],
+      [{ kind: 'repeat', spots: [{ at: [-19.3, 37.6], note: 0 }, { at: [-22.5, 37.7], note: 4 }], tune: [1, 0, 1], r: 1.7, say: null }],
     ],
   },
 ];
