@@ -51,11 +51,22 @@ def tidy(P, t):
         o = bad[np.argsort(area[w[bad]])]; _, k = np.unique(i[o], return_index=True); on[w[o[k]]] = False
 def fewer(P, t, U, many):
     """thinner, and its picture places go along"""
+    if len(U) != len(t): U = np.zeros((len(t), 3, 2))
     if len(t) <= many: return P, t, U
     if many < 1000: k = tidy(P, t); t, U = t[k], U[k]
     import bpy
     me = bpy.data.meshes.new('q'); me.from_pydata(P.tolist(), [], t.tolist()); l = me.uv_layers.new(); l.data.foreach_set('uv', U.astype(F4).ravel()); ob = bpy.data.objects.new('q', me); bpy.context.scene.collection.objects.link(ob); m = ob.modifiers.new('d', 'DECIMATE'); m.ratio = many / len(t); m.use_collapse_triangulate = True
     e = ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh(); e.calc_loop_triangles(); V = np.array([v.co[:] for v in e.vertices]); F = np.array([x.vertices[:] for x in e.loop_triangles]); L = np.array([x.loops[:] for x in e.loop_triangles]); q = np.empty(len(e.loops) * 2, 'f4'); e.uv_layers[0].data.foreach_get('uv', q); bpy.data.objects.remove(ob); return V, F, q.reshape(-1, 2)[L]
+
+def far_off(name, P, t, U, many):
+    """for far away a net of its own, round and closed, laid over the fine one: every corner looks up its place in the picture there"""
+    from scipy.spatial import cKDTree
+    lo, hi, h = dict(limb=((-19, -16, -17), (54, 14, 17), 1.5), tail=((-64, -16, -16), (18, 16, 16), 1.1))[name]; V, F, _ = fewer(*clean(*net(BODIES[name], lo, hi, h)), np.zeros((9, 3, 2)), many); a, b, c = P[t[:, 0]], P[t[:, 1]], P[t[:, 2]]; tree = cKDTree((a + b + c) / 3); m = V[F].mean(1); u = np.zeros((len(F), 3, 2)); todo = np.ones(len(F), bool)
+    dens = np.median(np.linalg.norm(U[:, 1] - U[:, 0], axis=1) / np.maximum(np.linalg.norm(b - a, axis=1), 1e-6)); size = np.linalg.norm(V[F] - m[:, None], axis=2).max(1)
+    for s in (1, .8, .6, .4, .2, .05):                                          # over a seam the corners come closer to the middle, until all three lie on one piece
+        k = np.nonzero(todo)[0]; q = (m[k, None] + (V[F[k]] - m[k, None]) * s).reshape(-1, 3); j = tree.query(q)[1]; e1, e2, d = b[j] - a[j], c[j] - a[j], q - a[j]; aa, bb, ab, da, db = [(x * y).sum(1) for x, y in ((e1, e1), (e2, e2), (e1, e2), (d, e1), (d, e2))]; det = np.maximum(aa * bb - ab * ab, 1e-9); v, w = np.clip((da * bb - db * ab) / det, 0, 1), np.clip((db * aa - da * ab) / det, 0, 1); o = np.maximum(v + w, 1); v, w = v / o, w / o
+        x = (U[j, 0] * (1 - v - w)[:, None] + U[j, 1] * v[:, None] + U[j, 2] * w[:, None]).reshape(-1, 3, 2); ok = np.linalg.norm(x - x.mean(1, keepdims=True), axis=2).max(1) < size[k] * s * dens * 1.7 + 1e-4; u[k] = np.where(ok[:, None, None] | (s == .05), x if s > .05 else x[:, :1].repeat(3, 1), u[k]); todo[k[ok]] = False
+    return V, F, u
 
 def way_out(name, P, e=.16):
     f = BODIES[name]; q = f.half; K = A((1, -1, -1), (-1, -1, 1), (-1, 1, -1), (1, 1, 1)).reshape(4, 3); return unit(sum(np.concatenate([f.ask(P[i:i + 3000] + k * e) for i in range(0, len(P), 3000)])[:, None] * k for k in K))
@@ -108,7 +119,7 @@ def main(dst):
     for k, (P, t) in parts.items():
         for lv, many in zip('hmf', MANY[k][1:]):
             if not many: continue
-            p, f, u = fewer(P, t, U[k], many) if lv != 'h' else (P, t, U[k])
+            p, f, u = (P, t, U[k]) if lv == 'h' else far_off(k, P, t, U[k], many) if lv == 'f' and k in ('limb', 'tail') else fewer(P, t, U[k], many)
             if k == 'head':
                 from collections import Counter; e = np.sort(np.r_[f[:, :2], f[:, 1:], f[:, [2, 0]]], 1); q, cn = np.unique(e, axis=0, return_counts=True); p[np.unique(q[cn == 1]), 2] = np.where(np.abs(p[np.unique(q[cn == 1]), 2]) < 1.5, 0, p[np.unique(q[cn == 1]), 2])
             n = way_out(k, p, .16 if lv == 'h' else .5 if lv == 'm' else 1.2) if k in BODIES else nor[k] if len(p) == len(P) else B.trunk_way(p); w = hang(k, p) ** (1 / 2.2); i = f.reshape(-1); items.append((f'lb_{k}_{lv}', {'skin': (p[i] / 8, n[i], u.reshape(-1, 2), w[i], np.arange(len(i)).reshape(-1, 3))}))
