@@ -31,6 +31,7 @@ import { wildsAt } from './echo/rules/wilds.js';
 import { allowed } from './echo/rules/wear.js';
 import { PERSON } from './echo/rules/treasures.js';
 import { KEEPER } from './echo/rules/keepers.js';
+import { sameGround } from './combat/same_ground.js';
 
 const quiet = new Proxy({}, { get: () => () => {} }); // no sound: every call does nothing
 const mix = (a, b, k) => a + (b - a) * k, wrap = a => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; };
@@ -57,7 +58,7 @@ async function begin({ root, lang = 'nl', me = {}, onExit = () => {}, opts = {},
   const forced = opts.tier || (save.settings.quality !== 'auto' ? save.settings.quality : null), tier = forced || deviceTier(input.touch), key = opts.place || (LANDS.includes(save.at?.place) ? save.at.place : 'isles');
   let place, C; try {
     await new Promise(r => win.requestAnimationFrame(() => r()));
-    if (brokeOff()) lostCard(); const world = createWorld(canvas, { tier, preloadIsles: key !== 'park', strict: !life.why, lean: Math.max(life.lean, leanOf()), onProgress: k => loading(0.08 + k * 0.7) }); place = key === 'isles' ? await import('./places/isles.js') : await openPlace(placeOf(key)); C = open(place.makeCourse({ level: 2 })); C.bare = (await import('./echo/habitat/ground.js')).bareOf(key); t.add(C.texts);
+    if (brokeOff()) lostCard(); const world = createWorld(canvas, { tier, preloadIsles: key !== 'park', strict: !life.why, lean: Math.max(life.lean, leanOf()), onProgress: k => loading(0.08 + k * 0.7) }); place = key === 'isles' ? await import('./places/isles.js') : await openPlace(placeOf(key)); C = open(sameGround(place.makeCourse({ level: 2 }))); C.bare = (await import('./echo/habitat/ground.js')).bareOf(key); t.add(C.texts);
     // Start the destination model alongside the garden. w.load joins this
     // same cached promise and still handles failure and fallback.
     if (place.PACK && place.PACK !== 'isles') import('./look.js').then(m => m.loadPack(place.PACK)).catch(() => {});
