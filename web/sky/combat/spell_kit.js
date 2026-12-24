@@ -187,7 +187,8 @@ export function createKit({ scene, camera, you, beast = () => null, floor = (x, 
   function shine() { // after the bodies had their own flash
     for (const [e, o] of tints) {
       const B = beast(e), u = B?.body?.mat?.eb?.ebFlash?.value; if (!o.k) { B?.ink?.(); tints.delete(e); continue; }
-      if (u && !B.dark && o.k > u.w) { col.set(o.color); u.set(col.r, col.g, col.b, min(.9, o.k)); } o.k = 0;
+      const k = o.k * (e.boss ? .3 : 1); // a giant fills the picture: at full strength it became one flat pale shape
+      if (u && !B.dark && k > u.w) { col.set(o.color); u.set(col.r, col.g, col.b, min(.9, k)); } o.k = 0;
     }
   }
   function body() { // the rim figure follows whoever you are
