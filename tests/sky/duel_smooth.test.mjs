@@ -45,3 +45,12 @@ test('beside the sleeping stone creature: its head is never between you and the 
     const c = w.camera.position, S = d.site; fine(w); if ([-0.5, 0, 0.5].some(e => { const tx = S.x + S.ux * S.gap * e - c.x, tz = S.z + S.uz * S.gap * e - c.z, u = Math.max(0, Math.min(1, ((h[0] - c.x) * tx + (h[1] - c.z) * tz) / (tx * tx + tz * tz))); return Math.hypot(h[0] - c.x - tx * u, h[1] - c.z - tz * u) < 1.5; })) bad++; d.stop(); d.dispose(); }
   assert.equal(bad, 0, bad + ' of 24 fights behind its head');
 });
+
+test('a fight that starts during another one: the first ends quietly, the downloads of the browser go on, and the animal stays in its place', async () => {
+  const had = globalThis.stop; let broke = 0; globalThis.stop = () => { broke++; }; /* what a browser has: it breaks off everything that is still coming in */
+  try {
+    const w = world(), S = server(0, { fight: 'f', seed: 8, kind: 'wild', mine: [mine], theirs: [foe], luck: {} }), held = [], d = make(w, { store: S.store, wild: () => ({ at: () => null, hold(id, v) { held.push(v); }, take() {}, list: new Map() }) }); S.go(); let s = 0; const go = async n => { for (let i = 0; i < n; i++) { d.update(1 / 30, s += 1 / 30); await pause(); } };
+    let one = 'busy'; d.meet({ wild }).then(v => { one = v; }); await go(20); assert.ok(d.on); const two = d.meet({ wild }); await go(3); assert.equal(one, null, 'the first one never ends'); assert.ok(d.on, 'the second one is gone too'); assert.equal(held.at(-1), true, 'the animal may walk away in the middle of the second fight');
+    for (let i = 0; i < 300 && d.phase !== 'ask'; i++) await go(1); assert.equal(d.phase, 'ask'); assert.equal(d.actors.length, 2); d.stop(); assert.equal(await two, null); assert.equal(held.at(-1), false); assert.equal(broke, 0, 'window.stop() was called'); d.dispose();
+  } finally { if (had) globalThis.stop = had; else delete globalThis.stop; }
+});
