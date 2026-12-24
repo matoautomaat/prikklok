@@ -25,7 +25,7 @@ export function placeFor(h, id) {
   return ITEMS[h.gear.ring2].rarity < ITEMS[h.gear.ring].rarity ? 'ring2' : 'ring';
 }
 // Against what you wear in that place, with everything else you wear counted in, as the fight itself counts it.
-// verdict: worn · empty (nothing there yet) · up (nowhere less) · down (nowhere more) · same · mixed (some more, some less: your choice)
+// verdict: worn · empty (nothing there yet) · up (nowhere less) · down (nowhere more) · more, fewer (the one outweighs the other) · same · mixed (your choice)
 export function compare(h, id, slot = placeFor(h, id)) {
   const item = ITEMS[id]; if (!item || !slot) return null;
   const was = h.gear[slot] || null;
@@ -35,7 +35,9 @@ export function compare(h, id, slot = placeFor(h, id)) {
   const more = diffs.some(q => q.d > 0), less = diffs.some(q => q.d < 0), kind = item.slot === 'weapon' && !!was && ITEMS[was].family !== item.family;
   // Another kind of weapon, or one with a power of its own, fights differently: numbers alone do not say that it is better.
   const own = kind || !!item.perk !== !!ITEMS[was]?.perk || !!item.perk && item.perk !== ITEMS[was]?.perk;
-  return { slot, was, diffs, kind, verdict: more && less || own ? 'mixed' : more ? was ? 'up' : 'empty' : less ? 'down' : 'same' };
+  // Same kind, some more and some less: weighed against each other; about even stays your choice.
+  const all = diffs.reduce((n, q) => n + Math.abs(q.d) / UNIT[q.k], 0), net = diffs.reduce((n, q) => n + q.d / UNIT[q.k], 0) / (all || 1);
+  return { slot, was, diffs, kind, verdict: more && less && !own && Math.abs(net) > .3 ? net > 0 ? 'more' : 'fewer' : more && less || own ? 'mixed' : more ? was ? 'up' : 'empty' : less ? 'down' : 'same' };
 }
 
 // The answer of the service -> what may be shown.

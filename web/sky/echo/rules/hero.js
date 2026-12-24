@@ -261,7 +261,7 @@ export function reward(h, { boss, level, casts, reactions, plain, share = 1, mor
   let dust = 0; // all of this win together
   if (!plain) {
     const wish = h.goal, thing = give(h, loot(h, boss, roll));
-    h.dust += dust = winDust(level, boss, more);
+    h.dust += dust = boss && !h.bosses[boss] ? 0 : winDust(level, boss, more); // the first time a giant gives its own thing, that is the gift
     out.gained = [...(out.gained || []), thing];
     // loot is what a page from before shows as a new thing. A double is no new thing, so that page hears nothing of it.
     if (!thing.dust) out.loot = thing.id;

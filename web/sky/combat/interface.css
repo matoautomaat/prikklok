@@ -1,5 +1,6 @@
 @import url("./diamond.css");
 @import url("./skillpage.css");
+@import url("./reward.css");
 /* Ink, celadon and gold. Keep the centre clear even in portrait orientation. */
 .sky .rt [hidden], .sky .rt-journal[hidden] { display:none !important }
 .rt, .rt-journal { position:absolute; inset:0; pointer-events:none; color:var(--ivory); text-shadow:0 1px 3px #16252a; --night:#132635ed; --line:#f6daa1; --green:#77efc8; --edge:rgba(251,218,156,.7); }
@@ -120,23 +121,6 @@
 .sky .rt-sheet select option { color:#f5efdc; background:#173341 }
 .sky .rt-sheet .rt-grid button { display:block }
 .sky .rt-catalog button { justify-content:flex-start }
-/* view_win.js: what you got, for a few seconds. It never covers your character or the buttons. */
-.sky .rt-won { position:absolute; z-index:5; top:max(17%,calc(var(--t) + 62px)); left:50%; transform:translate(-50%,-14px) scale(.96); opacity:0; transition:opacity .34s ease,transform .42s cubic-bezier(.2,1.5,.4,1); text-align:center; max-width:min(92%,560px); padding:14px 54px 22px; background:radial-gradient(closest-side,#10303ce0,#10303cb0 62%,transparent) }
-.sky .rt-won.on { opacity:1; transform:translate(-50%,0) }
-.rt-won strong { display:block; font:600 25px/1.2 var(--serif); letter-spacing:.05em; color:#ffe9b4; text-shadow:0 1px 3px #0b1f28,0 0 18px #f7c96a8c }
-.rt-won strong::after { content:''; display:block; width:120px; height:1px; margin:5px auto 9px; background:linear-gradient(90deg,transparent,var(--line),transparent) }
-.rt-won div { display:flex; flex-wrap:wrap; justify-content:center; gap:7px 16px }
-.sky .rt-won div>* { display:flex; align-items:center; gap:6px; font:600 15px/1.2 var(--serif); opacity:0; transform:translateY(8px); transition:opacity .3s calc(.16s + var(--i)*.13s),transform .34s calc(.16s + var(--i)*.13s) }
-.sky .rt-won.on div>* { opacity:1; transform:none }
-.rt-won small { font:600 13px var(--sans); color:#d9ece6 }
-.rt-won-xp b { font:700 19px var(--sans); color:#ffe08a; font-variant-numeric:tabular-nums }
-.rt-won-stuff i { width:32px; height:32px; filter:drop-shadow(0 0 5px color-mix(in srgb,var(--jewel) 55%,transparent)) }
-.sky .rt-won-stuff i svg { width:100%; height:100%; display:block }
-.sky .rt .rt-won-item { min-height:44px; padding:3px 14px 3px 6px; border-radius:22px; box-shadow:inset 0 0 0 1.5px var(--jewel),0 0 12px color-mix(in srgb,var(--jewel) 40%,transparent) }
-.rt-won-item i { width:34px; height:34px; display:grid; place-items:center }
-.sky .rt-won.calm,.sky .rt-won.calm div>* { transition:opacity .2s; transform:none }
-.sky .rt-won.calm { transform:translateX(-50%) }
-.sky:not([data-view=play]) .rt-won { display:none }
 /* waiting.js: a finished fight that waits for a line, or a page older than the service */
 .sky .rt-wait { position:absolute; z-index:6; top:calc(var(--t) + 48px); left:50%; transform:translateX(-50%); display:flex; text-wrap:balance; align-items:center; gap:10px; max-width:min(78%,520px); padding:5px 14px; border-radius:18px; background:#142c34b8; color:var(--ivory); font:500 14px/1.3 var(--serif); text-align:center; text-shadow:0 1px 3px #16252a; pointer-events:none }
 .sky .rt-wait[hidden], .sky .rt-wait button[hidden], .sky.rt-live .rt-wait, .sky:not([data-view=play]) .rt-wait { display:none }

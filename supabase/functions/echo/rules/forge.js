@@ -2,7 +2,7 @@
 // (hero.js), make a thing you never had, or make a thing you own better. Nothing here runs out, waits or gets lost.
 export const STEPS = 3;
 // The first step also wakes the effect below, so it is cheap: with your first boots after two won fights.
-export const improvePrice = (rarity, step) => (rarity + 2) * step;
+export const improvePrice = (rarity, step) => (rarity + 2) * [0, 1, 3, 6][step];
 const MAKE = [3, 6, 10, 16, 24, 34, 46];
 export const makePrice = (rarity, perk) => MAKE[rarity] + (perk ? 16 : 0);
 // What every won fight gives besides the thing itself: stronger animals a little more, and one for each other that fell with it.

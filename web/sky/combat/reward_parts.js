@@ -1,7 +1,8 @@
 // Loose pieces of a page about what you own: a thing with its rarity, what gets better or worse, dust, your goal, a spell that grew.
 // Strings of html, so the card after a fight (view_win.js), the journal and the bag can all use the same ones. Looks: reward.css.
-import { ITEMS, SLOTS, JEWEL, LABELS, amount, signed, canImprove, plusOf, nearestSkill } from './reward_words.js';
+import { ITEMS, SLOTS, JEWEL, LABELS, amount, signed, plusOf, nearestSkill, trickOf } from './reward_words.js';
 import { RARITY } from '../echo/rules/hero.js';
+import { GIANT } from '../echo/rules/giants.js';
 import { SKILLS } from './rt_skills.js';
 import { glyph, skillArt } from './glyph.js';
 
@@ -12,6 +13,7 @@ export function createParts({ word, t }) {
   const zh = t.lang === 'zh', nameOf = id => safe(t.of(ITEMS[id].name)), plus = (h, id) => { const n = h ? plusOf(h, id) : 0; return n ? ` <span class="rw-plus">+${n}</span>` : ''; };
   const VERDICT = {
     up: ['Beter dan wat je draagt', '比现在的更好'], down: ['Minder dan wat je draagt', '不如现在的'], same: ['Even sterk als wat je draagt', '与现在的相同'],
+    more: ['Al met al sterker', '总体更强'], fewer: ['Al met al zwakker', '总体稍弱'],
     mixed: ['Anders dan wat je draagt', '与现在的各有长处'], empty: ['Hier droeg je nog niets', '这个位置还空着'], worn: ['Dit draag je nu', '正在使用'],
   };
   const parts = {
@@ -22,15 +24,17 @@ export function createParts({ word, t }) {
     diffs: (c, most = 9) => !c?.diffs.length ? '' : `<span class="rw-diffs">${c.diffs.slice(0, most).map(q => `<span class="${q.d > 0 ? 'is-more' : 'is-less'}">${q.d > 0 ? '▲' : '▼'} ${safe(t.of(LABELS[q.k]))} ${signed(q.k, q.d, zh)}</span>`).join('')}</span>`,
     verdict: c => !c ? '' : `<span class="rw-verdict is-${c.verdict}">${word(...(c.kind ? ['Ander soort wapen', '不同类型的武器'] : VERDICT[c.verdict]))}</span>`,
     effects: o => Object.entries(o).filter(([, v]) => v).map(([k, v]) => safe(t.of(LABELS[k])) + ' ' + signed(k, v, zh)).join(' · '),
-    dustUse: () => canImprove() ? word('Met stof maak je spullen beter of herstel je ze', '星屑可以强化或重铸装备') : word('Met stof herstel je ontmantelde spullen', '星屑可以重铸已分解的装备'),
+    dustUse: () => word('Met stof maak je spullen beter, of maak je iets nieuws', '星屑可以强化装备，也可以打造新装备'),
+    trick: (id, awake) => { const q = trickOf(id); return q ? `<p class="rw-trick ${awake ? 'is-on' : ''}"><b>${safe(t.of(q.name))}</b> ${safe(t.of(q.text))}${awake ? '' : ` <small>${word('Vanaf stap 1', '强化一次后生效')}</small>`}</p>` : ''; },
     dust: n => `<span class="rw-has">${dustArt}<b>${n | 0}</b> ${word('stof', '星屑')}</span>`,
-    // How far your goal is. g: { id, kind, have, need }
-    goal(g, h) {
+    // How far your goal is. g: goalOf(hero)
+    goal(g) {
       if (!g) return '';
-      const counted = g.need > 0, have = Math.min(g.have | 0, g.need | 0), done = counted && have >= g.need, n = nameOf(g.id);
-      const what = done ? g.kind === 'restore' ? word(`Klaar om te herstellen: ${n}`, `可以重铸：${n}`) : word(`Klaar om te verbeteren: ${n}`, `可以强化：${n}`)
-        : g.kind === 'find' ? word(`Doel: ${n} vinden`, `目标：找到${n}`) : g.kind === 'restore' ? word(`Doel: ${n} herstellen`, `目标：重铸${n}`) : word(`Doel: ${n} beter maken`, `目标：强化${n}`);
-      return `<span class="rw-goal ${done ? 'is-done' : ''}" style="--k:${counted ? have / g.need : 0}"><span>${what}</span>${counted ? `<b>${have} / ${g.need} ${g.kind === 'find' && g.of !== 'dust' ? '' : dustArt}</b><u></u>` : ''}</span>`;
+      const n = nameOf(g.id), done = g.kind !== 'win' && g.have >= g.need;
+      const what = g.kind === 'win' ? word(`Doel: ${n}. Versla ${safe(t.of(GIANT[g.boss]?.name || ['', '']))}`, `目标：${n}，需击败${safe(t.of(GIANT[g.boss]?.name || ['', '']))}`)
+        : done ? { restore: word(`Je kunt ${n} herstellen`, `可以重铸${n}了`), make: word(`Je kunt ${n} maken`, `可以打造${n}了`), improve: word(`Je kunt ${n} beter maken`, `可以强化${n}了`) }[g.kind]
+        : { restore: word(`Doel: ${n} herstellen`, `目标：重铸${n}`), make: word(`Doel: ${n} maken`, `目标：打造${n}`), improve: word(`Doel: ${n} beter maken`, `目标：强化${n}`) }[g.kind];
+      return `<span class="rw-goal ${done ? 'is-done' : ''}" style="--k:${g.kind === 'win' ? 0 : (g.have / g.need).toFixed(3)}"><span>${what}</span>${g.kind === 'win' ? '' : `<b>${g.have} / ${g.need} ${dustArt}</b><u></u>`}</span>`;
     },
     skill(list) {
       const q = nearestSkill(list); if (!q) return '';

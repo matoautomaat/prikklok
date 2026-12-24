@@ -28,7 +28,7 @@ export function createCombat({ player, enemies, companions = [], stats = {}, see
   const st = { ...defaults, ...stats }, shield = st.shield ? 9 : 0;
   const hero = {
     hp: st.hp, max: st.hp, shield, shieldMax: shield, action: null, left: null, combo: 0, comboTime: 0, dodge: 0, dodgeCd: 0,
-    protection: 0, hover: 0, flight: null, safe: 0, speed: st.speed, cd: {}, overcharge: 0,
+    protection: 0, hover: 0, flight: null, safe: 0, speed: st.speed, cd: {}, overcharge: 0, answer: 0, // DODGE
     breath: BREATH.start, full: {}, prime: {}, ward: false, rage: null, still: null, hidden: 0, gust: 0, // SPELLS
   };
   const pack = enemies.some(e => e.pack); // BRAIN: real neighbours together, not an animal with its Echo

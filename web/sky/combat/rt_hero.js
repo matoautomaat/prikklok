@@ -1,6 +1,6 @@
 import { Math } from './rt_exact.js'; // SPEED: the same last digit on every phone
 import { DT, clamp, disc, cone, lane, yawTo, turn, dist, trace, emit, tick, contains } from './rt_space.js';
-import { field, strikeArea, hit, heal, chain } from './rt_hits.js';
+import { ANSWER, field, strikeArea, hit, heal, chain } from './rt_hits.js';
 import { isSpell, nearly, sum, refused, openSpell, castSpell, stopSpell, paceOf, followed } from './rt_spells.js';
 import { flight } from './rt_magic.js';
 import { order } from './rt_nature.js';
@@ -10,10 +10,11 @@ export const TIMING = {
   buffer: .1, early: .25, protection: .16, dodge: .275, dodgeCd: .82, combo: .88,
   follow: .16, heavyCommit: .045, dodgeExit: .1,
 };
-const timers = ['dodgeCd', 'dodge', 'protection', 'safe', 'overcharge', 'flinch', 'comboTime'];
+const timers = ['dodgeCd', 'dodge', 'protection', 'safe', 'overcharge', 'flinch', 'comboTime', 'answer'];
 const melee = { sword: 2.75, greatsword: 3.1, dual: 2.5, katana: 3, spear: 3.8, hammer: 2.75, gauntlets: 2.4 };
 const ranged = { bow: 10, staff: 8, book: 7 };
 const AROUND = [25, 29, 37, 39]; // a circle with you in the middle
+const BODY = .35; // DODGE: metres of floor there must be in front of you while you dodge
 const HOPE = .2; // so long a press with too little Adem waits for the rest of it
 
 const nextCombo = h => h.comboTime ? h.combo % 3 + 1 : 1;
@@ -34,12 +35,13 @@ function strike(F, a) {
   const st = F.stats, h = F.hero, p = F.player, combo = a.combo, power = combo === 3 ? 27 : combo === 2 ? 18 : 15;
   const heavy = combo === 3, shape = preview(F, 0, a.yaw, combo), lit = st.perk === 'infernal';
   const element = lit ? 'fire' : st.family === 'book' ? 'shadow' : st.family === 'staff' ? 'lightning' : 'physical';
-  emit(F, 'swing', p, { shape, combo, element, heavy });
+  emit(F, 'swing', p, { shape, combo, element, heavy, ...(a.answer && { answer: true }) });
   const targets = F.enemies.filter(e => e.hp && !e.peaceful && contains(shape, e) && F.visible(p, e));
-  const dmg = power * (lit ? 1.22 : 1) * (a.air || a.sprint ? 1.16 : 1);
+  const dmg = power * (lit ? 1.22 : 1) * (a.air || a.sprint ? 1.16 : 1) * (a.answer ? ANSWER.k : 1);
+  if (a.answer) h.answer = 0; // DODGE: one blow only, and only when it is really struck
   for (const e of targets) {
     if (ranged[st.family]) emit(F, 'arc', e, { element, combo });
-    hit(F, e, dmg, element, 0, { heavy, combo });
+    hit(F, e, dmg, element, 0, { heavy, combo, ...(a.answer && { answer: true, stagger: ANSWER.stagger }) });
   }
   followed(F, a, targets);
   if (targets.length && heavy) {
@@ -68,8 +70,9 @@ function start(F, key, aim) {
   if (h.action?.skill) stopSpell(F);
   if (key) { openSpell(F, key, aim); return; }
   const chain = nextCombo(h), speed = st.attackSpeed * (h.overcharge ? 1.3 : 1);
-  const contact = [0, .083, .1, .166][chain] / speed, duration = [0, .32, .34, .48][chain] / speed;
-  h.action = { kind: 'swing', skill: 0, t: 0, duration, contact, yaw: aim,
+  // DODGE: the blow after a perfect dodge. It takes its time to come out, so that you see it, and reaches further.
+  const answer = h.answer > 0, contact = Math.max(answer ? ANSWER.contact : 0, [0, .083, .1, .166][chain] / speed), duration = Math.max(answer ? ANSWER.time : 0, [0, .32, .34, .48][chain] / speed);
+  h.action = { kind: 'swing', skill: 0, t: 0, duration, contact, yaw: aim, answer,
     combo: chain, next: contact, pulses: 0, air: !!(h.hover || p.ground === false || p.ground === null), sprint: Math.hypot(p.vx, p.vz) > 5 };
   h.combo = chain; h.comboTime = duration + TIMING.combo;
 }
@@ -83,8 +86,8 @@ function action(F, input) {
     // A soft step brings the blade just into reach. Do not follow a retreating target
     // over a ledge or turn a missed swing into a teleport.
     const d = dist(p, F.target), reach = preview(F, 0, a.yaw).range;
-    if (d > reach - .38 && d < reach + .82 && Math.abs(turn(yawTo(p, F.target) - a.yaw)) < .5) {
-      Object.assign(p, trace(F, p, a.yaw, Math.min(.13, d - reach + .38)));
+    if (d > reach - .38 && d < reach + (a.answer ? ANSWER.lunge : .82) && Math.abs(turn(yawTo(p, F.target) - a.yaw)) < .5) {
+      Object.assign(p, trace(F, p, a.yaw, Math.min(a.answer ? ANSWER.step : .13, d - reach + .38)));
     }
   }
   if (a.t + 1e-8 >= a.next) { a.next = Infinity; a.pulses++; strike(F, a); }
@@ -96,7 +99,7 @@ function action(F, input) {
 function buffer(F, input) {
   const h = F.hero, a = h.action, key = order(input.skill) ? 0 : input.skill || 0;
   if (h.pending && h.pending.until < F.t - 1e-8) h.pending = null;
-  if (h.evade >= F.t - 1e-8) return; // the dodge that waits goes first
+  const behind = h.evade >= F.t - 1e-8; // DODGE: the dodge that waits goes first; what you press after it comes out of it, it is not lost
   if (!input.attack && !key) return;
   if (key && (!F.stats.skills.includes(key) || !isSpell(key))) return;
   // It cannot come: you hear that at once, and a blow that waits for its turn is not thrown away for it.
@@ -111,7 +114,7 @@ function buffer(F, input) {
     if (key && a.combo === 3) window = Math.max(window, a.contact + TIMING.heavyCommit - a.t + DT);
   } else if (a?.kind === 'cast') window = clamp(a.duration - a.t + DT, TIMING.follow, .35);
   if (key) window = Math.max(window, HOPE);
-  h.pending = { key, aim: input.aim == null ? null : F.aim, until: F.t + Math.max(TIMING.buffer, window) };
+  h.pending = { key, aim: input.aim == null ? null : F.aim, behind, until: behind ? h.evade + DT : F.t + Math.max(TIMING.buffer, window) };
 }
 
 function canFollow(a, key, held) {
@@ -129,12 +132,30 @@ function evade(F) {
     h.combo--; if (!h.combo) h.comboTime = 0;
   }
   stopSpell(F); // before it works it costs nothing
-  h.action = h.pending = null; h.evade = 0; h.dodge = TIMING.dodge; h.dodgeCd = TIMING.dodgeCd;
+  h.action = null; h.evade = 0;
+  if (h.pending?.behind) Object.assign(h.pending, { behind: false, until: F.t + TIMING.dodge - TIMING.dodgeExit + TIMING.buffer }); else h.pending = null;
+   h.dodge = TIMING.dodge; h.dodgeCd = TIMING.dodgeCd;
   h.protection = TIMING.protection; h.perfect = false;
   h.escaped = F.warnings.filter(s => s.locked && (s.route ? !s.tagged && contains(s.route, p) : !s.started && contains(s, p)));
   h.direction = h.evadeYaw; h.left = { x: p.x, y: h.land ?? p.y, z: p.z, yaw: h.direction };
   emit(F, 'dodge', p, { yaw: h.direction, element: 'wind' });
   if (F.stats.perk === 'storm') field(F, disc(p, 3), 'lightning', 0, .12, s => strikeArea(F, s, 7, 'lightning', 0), 2, .38);
+}
+
+// DODGE: where a dodge brings you in one step. A wall or an edge stops you a shoulder's width before it, and you glide
+// along it instead of standing still against it.
+function glide(F, p, yaw, length, ground) {
+  const room = (at, l) => Math.min(l, dist(p, trace(F, p, at, l + BODY, ground)) - BODY);
+  let far = room(yaw, length), way = yaw;
+  if (far < length * .6) for (const k of [.6, -.6, 1.2, -1.2]) {
+    const l = room(yaw + k, length * Math.cos(k)); if (l > far + 1e-6) { far = l; way = yaw + k; }
+  }
+  return far > 1e-6 ? trace(F, p, way, far, ground) : { x: p.x, y: ground, z: p.z };
+}
+// Nothing pointed at: to your right, unless there is more room on the left.
+function aside(F) {
+  const p = F.player, room = yaw => dist(p, trace(F, p, yaw, 3)), right = F.aim + Math.PI / 2, left = F.aim - Math.PI / 2;
+  return room(left) > room(right) + .3 ? left : right;
 }
 
 export function playHero(F, input) {
@@ -152,7 +173,8 @@ export function playHero(F, input) {
     const commit = a?.combo === 3 ? a.contact + TIMING.heavyCommit - a.t + DT : 0;
     h.evade = h.dodgeCd > TIMING.early ? 0 : F.t + Math.max(TIMING.buffer, commit, h.dodgeCd + DT);
     if (h.evade) h.pending = null;
-    h.evadeYaw = Number.isFinite(input.move) ? input.move : F.aim + Math.PI / 2;
+    h.evadeYaw = Number.isFinite(input.move) ? input.move : aside(F); // DODGE
+    if (!h.evade && !h.dodge) emit(F, 'spent', p, { left: h.dodgeCd }); // DODGE: too soon after the last one: say so, a button is never deaf
   }
   // Light swings can be abandoned immediately. Commit a heavy blow from the
   // downswing until just after contact, retaining an early dodge and its direction.
@@ -164,14 +186,17 @@ export function playHero(F, input) {
     const travel = DT * (5.8 + 10 * h.dodge / TIMING.dodge);
     const ground = h.land ?? F.floor(p.x, p.z, p.y);
     if (Number.isFinite(ground) && Math.abs(ground - p.y) < 4) {
-      const q = trace(F, p, h.direction, travel, ground);
+      const q = glide(F, p, h.direction, travel, ground); // DODGE
       p.x = q.x; p.z = q.z;
       if (p.ground) p.y = q.y;
     }
     p.yaw = h.direction; p.vx = p.vz = 0;
+    // DODGE: out of it into your run, when you keep walking that way: no dead stop between the two.
+    const on = h.dodge < DT && h.way !== null ? 6 * Math.max(0, Math.cos(turn(h.way - h.direction))) : 0;
+    if (on) { p.vx = Math.sin(h.way) * on; p.vz = Math.cos(h.way) * on; }
   }
   const q = h.pending, off = q?.key === 23 && h.ward; // the line round you goes off at once, whatever you do
-  if (q && h.dodge <= TIMING.dodgeExit && h.flight !== 'dive' && (off || canFollow(h.action, q.key, input.held))) {
+  if (q && !(q.behind && h.evade >= F.t - 1e-8) && h.dodge <= TIMING.dodgeExit && h.flight !== 'dive' && (off || canFollow(h.action, q.key, input.held))) {
     const aim = q.aim ?? F.aim, why = q.key ? refused(F, q.key, aim) : '';
     if (off) openSpell(F, 23, aim);
     else if (!why) start(F, q.key, aim);

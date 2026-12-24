@@ -22,6 +22,7 @@ import { loadPrefs, savePrefs } from './preferences.js';
 import { createPractice } from './practice.js'; // HANDS
 import { createLair } from './lair.js'; // GIANT
 import { giantLens } from './view_giant_cam.js'; // GIANT
+import { readReward } from './reward_words.js'; // REWARD
 
 const mix = (a, b, t) => a + (b - a) * t;
 const wait = t => new Promise(ok => setTimeout(ok, t));
@@ -48,24 +49,29 @@ export function createHunt(context) {
   const view = createCombatView({ ...context, floor, beast: e => models.get(e.id) || parts.pack?.at(e.id) || undefined }); // who walks with you helps with its own body
   let preparing = false, began = 0, brawl = 0, spin = 0, previousPriority;
   let F = null, duel, encounter, active = false, disposed = false, ending = false, resolve, checkpoint, lastPitch, previousShake;
-  let next, cursor = null, options, slow = 0, cooldown = 0, intro = 0, showLoot, training, quiet = 0, lone = 0;
+  let next, cursor = null, options, slow = 0, cooldown = 0, intro = 0, training, quiet = 0, lone = 0;
   const refresh = () => { options = { stats: statsOf(hero()), low: false, reduced: settings.reduced, aim: null }; };
   refresh();
-  const off = store.on((s, what) => { if (!F && !what.guess) refresh(); if (what.answer || what.refused) older(); });
+  const off = store.on((s, what) => { if ((!F || loose) && !what.guess) refresh(); /* REWARD: also what you put on right after a win */ if (what.answer || what.refused) older(); });
   // The service decides, also when its answer comes much later: after the lift, or after the page was closed.
   const line = createWaiting({ root, word });
   let owed = store.unsettled > 0;
   function tell({ answer: a, code }) {
     if (code) {
-      if (code !== 'network' && code !== 'kept') ui.say(code === 'old' ? word('Het spel is vernieuwd. Je laatste gevecht telt niet meer mee', '游戏已更新，上一场战斗无法计入') : word('Je laatste gevecht kon niet meer meetellen', '上一场战斗已失效，无法计入'), { icon: 'paw', ms: 4200 });
+      if (code !== 'network' && code !== 'kept') unpaid(code === 'old' ? word('Het spel is vernieuwd. Je laatste gevecht telt niet meer mee', '游戏已更新，上一场战斗无法计入') : word('Je laatste gevecht kon niet meer meetellen', '上一场战斗已失效，无法计入')); // REWARD
     } else if (a.creature) { // caught in a fight, before that became something else
       if (parts.wild?.list.has(a.wild)) parts.wild.take(a.wild);
       ui.say(t('say.friend', { n: hud.name(a.creature) }), { icon: 'heart', ms: 4200 });
-    } else if (a.won || a.fallen?.length) ui.say([word('Je gevecht telt mee', '战斗已计入'), spoils(a)].filter(Boolean).join('  ·  '), { icon: 'grow', ms: 4200 });
+    } else reward(a, { late: true }); // REWARD
   }
   // What an animal leaves behind: for making lanterns, never the animal itself.
   const materials = a => Object.entries(a?.got?.stones || {}).filter(([k, n]) => MATERIALS[k] && n > 0).map(([id, n]) => ({ id, n, name: t.of(MATERIALS[id].name), color: MATERIALS[id].color }));
-  const spoils = a => [a.heroXP && '+' + a.heroXP + ' XP', ITEMS[a.loot] && t.of(ITEMS[a.loot].name), ...materials(a).map(m => '+' + m.n + ' ' + (zh ? m.name : m.name.toLowerCase()))].filter(Boolean).join('  ·  ');
+  // REWARD: everything a win was worth goes to one small card (view_win.js), from the answer of the service alone. -> was there anything?
+  function reward(a, more = {}, before = null) {
+    const r = readReward(a, before); if (r) hud.card.show({ ...r, ...more, materials: materials(a) });
+    return !!r;
+  }
+  function unpaid(text) { if (!hud.card.fail(text)) ui.say(text, { icon: 'paw', ms: 4200 }); } // in the middle of the next fight: one line
   function older() { for (const o of store.late?.() || []) if (!disposed) tell(o); }
   // You walk on; what the service says comes when it comes.
   function settleLater(answer) {
@@ -258,15 +264,15 @@ export function createHunt(context) {
   }
   // What it was worth, without a picture to close: a line at once, and a second one when the service has said what lay there.
   function pay(answer, names, before) {
-    let slowly = setTimeout(() => { slowly = 0; owed = true; }, 2500);
+    let slowly = setTimeout(() => { slowly = 0; owed = true; hud.card.quiet(); }, 2500); hud.card.wait(names); // REWARD
     answer.then(a => {
-      clearTimeout(slowly); if (disposed) return;
+      clearTimeout(slowly); if (disposed) return; hud.card.quiet();
       if (a.how === 'old') { line.renew(); return; }
       const up = (a.hero?.level ?? 0) > before;
       if (up) audio.play('finish'); // a new level is worth a sound and a word, not a card over the field
-      if (a.heroXP) ui.say([up && word('Nu niveau ', '升到 ') + a.hero.level + word('', ' 级'), names, spoils(a)].filter(Boolean).join('  ·  '), { icon: 'grow', ms: up ? 4600 : 3600 });
+      reward(a, { names }, before); // REWARD
     }, e => {
-      clearTimeout(slowly); if (disposed) return;
+      clearTimeout(slowly); if (disposed) return; hud.card.quiet();
       if (e?.code === 'kept') { owed = true; return; }
       if (e?.code === 'old') line.renew(); tell({ code: e?.code || 'refused' });
     });
@@ -441,7 +447,7 @@ export function createHunt(context) {
       if (F.frame >= MAX_STEPS) ui.say(word('Het dier gaat rustig verder. Probeer het straks nog eens', '它悠闲地走开了，待会儿再试试吧'), { icon: 'paw' });
       return resolve({ how: 'left' });
     }
-    const lost = result === 'lose', battle = F;
+    const lost = result === 'lose', battle = F, mine = hero().level;
     try {
       const answer = duel.finish(), a = await Promise.race([answer, wait(lost ? 1500 : 5000).then(() => null)]);
       if (disposed || battle !== F) return;
@@ -457,9 +463,7 @@ export function createHunt(context) {
         restore(); ui.cloud(false, true); ui.say(t('lost'), { icon: 'heart' });
       } else {
         audio.play('finish');
-        // The small win card is part of the picture (interface.js). Without it: one line, and the new equipment opens.
-        if (a && hud.won) hud.won({ xp: a.heroXP || 0, item: item || null, materials: materials(a) });
-        else if (a) { if (item && encounter.wild) showLoot = item.id; ui.say(spoils(a), { icon: 'grow', ms: 4200 }); }
+        if (a) reward(a, { names: hud.name(F.primary) }, mine); // REWARD
       }
       resolve({ ...a, won: !lost, how: lost ? 'lost' : 'won' });
     } catch (e) {
@@ -536,7 +540,6 @@ export function createHunt(context) {
       if ((slow -= dt) <= 0) { slow = .12; cursor = nearby(); if (owed && !store.unsettled) owed = false; if (!active) line.saved(owed); }
       if (cursor && !cursor.boss && !cursor.B) cursor = null; // it was put away since the last look
       const near = yard?.near(p, DRAW[options.stats.family] || WEAPON) || lair?.hand() || /* GIANT */ cursor && (cursor.boss || distance(p, cursor.b) < reach(cursor)); hud.explore(!blocked(), near ? cursor || near : null, !cursor && !near && root.classList.contains('has-act')); controller.idle();
-      if (showLoot && !blocked()) { menu('gear', showLoot); showLoot = null; }
     }
     if (F) {
       for (const e of F.enemies) {
@@ -570,7 +573,7 @@ export function createHunt(context) {
   }
   older();
   return { meet, move, step, frame, presented, train, challenge, back, bosses, get on() { return active; }, get live() { return active || !!loose; }, get paused() { return preparing || journal.open || ending; },
-    get fight() { return fighting(); }, get open() { return !!open; }, mood: o => o?.giant ? lair?.mood(o.id.replace('giant.', '')) ?? null : aggro.mood(o), lair, aggro, tickets, get settings() { return settings; },
+    get fight() { return fighting(); }, get open() { return !!open; }, mood: o => o?.giant ? lair?.mood(o.id.replace('giant.', '')) ?? null : aggro.mood(o), lair, aggro, tickets, get settings() { return settings; }, card: hud.card,
     pose(X, dt, alpha) {
       options.alpha = alpha;
       view.pose(F, X, dt, options);

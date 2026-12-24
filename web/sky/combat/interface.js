@@ -44,7 +44,7 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
       </div>
     </div>`;
   root.append(box); root.classList.add('rt-arms'); // from now on the weapon has its place on the glass
-  const card = createWinCard({ box, t, word, settings, open: id => menu('gear', id) });
+  const card = createWinCard({ box, t, word, settings, open: id => menu('gear', id), hero: () => heroOf(store.state), wear: (equip, slot) => store.do('hero', { equip, slot }) }); // REWARD
   const get = k => box.querySelector('.rt-' + k);
   const hp = get('player'), bar = get('enemy'), heroHP = hp.querySelector('i'), enemyHP = bar.querySelector('i');
   const text = hp.querySelector('span'), status = hp.querySelector('small'), enemyText = bar.querySelector('span'), stagger = get('stun').firstChild;
@@ -83,7 +83,7 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
     bar.querySelector('strong').textContent = name(e) + (practice ? '' : '  ·  ' + e.level) + (family && wild ? '   ' + t.of(family.name) : '');
   }
   function begin(F, n) {
-    card.hide();
+    card.hold(true); // REWARD: what was not read yet comes back after this fight
     journey.hidden = true; wild = !!n.wild;
     const h = heroOf(store.state); hp.querySelector('strong').textContent = user || t('who.' + save.look.who);
     hp.querySelector('b').textContent = h.level;
@@ -171,5 +171,5 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
       write(el.firstChild, mark + (q.elder || rarity !== 'common' && rarity !== 'uncommon' ? '✦ ' : '') + q.level + (q.wet ? '  ◉' : '') + (q.burn ? '  ♨' : ''));
     }
   }
-  return { name, explore, begin, update, project, notice, pick, won: card.show, end() { spots.length = 0; diamond.end(); hints.end(); for (const el of labels.values()) el.remove(); labels.clear(); numbers.clear(); clearTimeout(timer); note.classList.remove('on'); }, dispose() { root.classList.remove('rt-arms', 'rt-near', 'is-pad'); diamond.dispose(); hints.dispose(); observer.disconnect(); clearTimeout(timer); card.dispose(); box.remove(); } };
+  return { name, explore, begin, update, project, notice, pick, won: card.show, card, end() { card.hold(false); spots.length = 0; diamond.end(); hints.end(); for (const el of labels.values()) el.remove(); labels.clear(); numbers.clear(); clearTimeout(timer); note.classList.remove('on'); }, dispose() { root.classList.remove('rt-arms', 'rt-near', 'is-pad'); diamond.dispose(); hints.dispose(); observer.disconnect(); clearTimeout(timer); card.dispose(); box.remove(); } };
 }
