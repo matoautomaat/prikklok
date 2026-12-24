@@ -76,14 +76,18 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
     if (GIANT[e.boss]) return t.of(GIANT[e.boss].name);
     return BY_ID[e.species] ? nameOf({ ...e, stage: e.stage || 0 }, t.lang === 'zh') : '';
   }
+  // Whose life the bar at the top shows. In a group the next one takes the place of the fallen one, with its own name.
+  let shown = null;
+  function plate(e) {
+    const family = FAMILIES[e.family || BY_ID[e.species]?.family]; shown = e; bar.classList.toggle('boss', !!e.boss);
+    bar.querySelector('strong').textContent = name(e) + (practice ? '' : '  ·  ' + e.level) + (family && wild ? '   ' + t.of(family.name) : '');
+  }
   function begin(F, n) {
     card.hide();
     journey.hidden = true; wild = !!n.wild;
     const h = heroOf(store.state); hp.querySelector('strong').textContent = user || t('who.' + save.look.who);
     hp.querySelector('b').textContent = h.level;
-    const family = FAMILIES[F.primary.family || BY_ID[F.primary.species]?.family];
-    bar.classList.toggle('boss', !!F.primary.boss); practice = n.practice || null; bar.classList.toggle('is-practice', !!practice); bar.classList.remove('is-quiet');
-    bar.querySelector('strong').textContent = name(F.primary) + (practice ? '' : '  ·  ' + F.primary.level) + (family && wild ? '   ' + t.of(family.name) : '');
+    practice = n.practice || null; bar.classList.toggle('is-practice', !!practice); bar.classList.remove('is-quiet'); plate(F.primary);
     root.classList.remove('rt-near'); diamond.size(cw, ch); diamond.begin(F); hints.begin();
   }
   // The open field: the weapon is always in your hand. n: the animal it would hit now; calm: something peaceful to do
@@ -96,7 +100,7 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
     hints.open(on && !!n, dt);
   }
   function update(F, events, dt = 1 / 60) {
-    const h = F.hero, e = F.primary;
+    const h = F.hero, e = F.primary; if (e !== shown) plate(e);
     fill(heroHP, h.hp, h.max); fill(enemyHP, e.hp, e.max); fill(stagger, e.stagger, 100); fill(heroTrail, h.hp, h.max); fill(enemyTrail, e.hp, e.max); bar.classList.toggle('dazed', e.broken > 0);
     write(text, Math.ceil(h.hp) + ' / ' + h.max + (h.shield ? '  + ' + Math.round(h.shield) : ''));
     write(enemyText, Math.ceil(e.hp) + ' / ' + e.max + (e.shield ? '  + ' + Math.round(e.shield) : ''));

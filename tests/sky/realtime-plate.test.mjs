@@ -1,0 +1,21 @@
+// The bar at the top of a fight: name and life always belong to the same animal, also when the first of a group has fallen.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as T from '../../web/vendor/three-0.188.0/three-wok.min.js';
+import { createHud } from '../../web/sky/combat/interface.js';
+import { createCombat } from '../../web/sky/combat/rules.js';
+
+test('the next animal takes the place of the fallen one with its own name and level', t => {
+  const plates = new Map(), node = () => { const kids = new Map(); return { style: { setProperty() {}, removeProperty() {} }, dataset: {}, firstChild: { style: {} }, lastChild: { style: {}, firstChild: { style: {} }, lastChild: { style: {} } }, children: [{ style: {} }, { style: {} }], textContent: '',
+    classList: { toggle() {}, remove() {}, add() {}, contains: () => false }, querySelector(s) { if (!kids.has(s)) kids.set(s, node()); if (/rt-enemy/.test(s)) plates.set(s, kids.get(s)); return kids.get(s); }, querySelectorAll: () => [],
+    setAttribute() {}, getAttribute: () => '', addEventListener() {}, removeEventListener() {}, insertAdjacentHTML() {}, append() {}, remove() {}, getContext: () => null, getBoundingClientRect: () => ({ left: 0, top: 0 }) }; };
+  const doc = globalThis.document, resize = globalThis.ResizeObserver; t.after(() => { globalThis.document = doc; globalThis.ResizeObserver = resize; });
+  globalThis.document = { createElement: node, createElementNS: node }; globalThis.ResizeObserver = class { observe() {} disconnect() {} };
+  const root = Object.assign(node(), { clientWidth: 390, clientHeight: 844 }), tr = Object.assign(k => k, { lang: 'nl', of: n => n?.nl ?? n?.[0] ?? '' });
+  const hud = createHud({ root, w: { camera: new T.PerspectiveCamera() }, word: nl => nl, t: tr, name: 'Lan', store: { state: {} }, save: { look: {} }, settings: {} });
+  const F = createCombat({ player: { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, ground: true }, companions: [], stats: { skills: [1, 7, 6, 8] }, floor: () => 0,
+    enemies: [{ id: 'a', species: 'porsela', level: 2, x: 0, y: 0, z: 2, max: 500 }, { id: 'b', species: 'mosso', level: 3, x: 1, y: 0, z: 3, max: 500 }] });
+  hud.begin(F, { wild: true }); const title = () => [...plates.values()][0].querySelector('strong').textContent;
+  assert.match(title(), /Porsela.*2/); hud.update(F, []); assert.match(title(), /Porsela.*2/);
+  F.primary = F.enemies[1]; hud.update(F, []); assert.match(title(), /Mosso.*3/); hud.dispose();
+});
