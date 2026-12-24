@@ -48,7 +48,9 @@ export function createLight({ w, C, me, p, fx, audio, ui, t, store, land = 'isle
     const L = list.filter(o => !o.bye), key = L.map(o => o.id + o.kind + o.x + o.z).join(); if (key === shone) return; const N = night(); if (!N?.extra) return; shone = key;
     N.extra(L.map(o => ({ x: o.x, y: o.y + 1.1, z: o.z, r: LANTERNS[o.kind].wide, power: 0.95, color: tone(o.kind), lit: true })));
   }
+  const have = kind => (store.state.bag?.lanterns?.[kind] | 0) > 0;
   function set(kind) {
+    if (!have(kind)) return false;
     const g = p.ground, still = g && !(p.dead > 0) && !(g.cx != null && hypot(g.cx - (g.px ?? g.cx), (g.cz ?? 0) - (g.pz ?? g.cz ?? 0)) > 1e-4), at = still && !quiet() ? spotOf(C, p, p.yaw, (store.state.lamps || []).filter(l => l.land === land)) : null;
     if (!at) { ui.say?.(t('light.no'), { icon: 'lantern' }); return false; }
     const full = (store.state.lamps || []).length >= LAMPS;
@@ -62,7 +64,7 @@ export function createLight({ w, C, me, p, fx, audio, ui, t, store, land = 'isle
   // ------------------------------------------------------------ the one that shows the way
   const way = () => (closed ? null : home() || null);
   function lead(kind) {
-    const h = way(); if (!h) return false; const far = LANTERNS[kind].lead ?? 1e9, a = aheadOf(me, h, 1.2);
+    const h = way(); if (!h || !have(kind)) return false; const far = LANTERNS[kind].lead ?? 1e9, a = aheadOf(me, h, 1.2);
     store.do('light', { lantern: kind, use: 'lead' }).catch(() => { if (fly?.kind === kind) fly.end ||= 0.001; });
     fly = { kind, x: a.x, y: me.y + 1.1, z: a.z, vx: 0, vz: 0, k: 0, end: 0, there: 0, best: a.d, left: far, to: h, tail: [] };
     audio.play?.('note', { n: 7, on: 'bl', vol: 0.55 }); audio.play?.('note', { n: 11, on: 'bl', vol: 0.35 }); ui.say?.(t('light.fly', { n: h.name || '' }), { icon: 'lantern' }); return true;
