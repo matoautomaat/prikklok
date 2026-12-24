@@ -47,9 +47,9 @@ const SONG = {
   hurt: [[[0, .95], [.18, 1.5], [.55, 1.22], [1, .74]], [[0, 1.42], [.3, 1.14], [.45, 1.34], [1, .78]], [[0, 1.1], [.14, 1.62], [1, .82]]],
   wow: [[[0, .86], [.3, 1.02], [.8, 1.72], [1, 1.6]]],
   dizzy: [[[0, 1.22], [.2, 1.36], [.42, .98], [.6, 1.1], [.8, .76], [1, .66]]],
-  bye: [[[0, 1.16], [.3, .92], [.46, .8], [.56, .84], [.8, 1.12], [1, 1.2]]],
+  bye: [[[0, 1.12], [.22, 1.02], [.5, .84], [.8, .68], [1, .6]]], // a sigh that runs out
 };
-const LONG = { hit: .17, hurt: .3, wow: .29, dizzy: .66, bye: .74 };
+const LONG = { hit: .17, hurt: .3, wow: .29, dizzy: .66, bye: .5 };
 function height(song, t) { let i = 1; while (i < song.length - 1 && song[i][0] < t) i++; const [a, x] = song[i - 1], [b, y] = song[i], k = clamp((t - a) / (b - a), 0, 1); return mix(x, y, k * k * (3 - 2 * k)); }
 
 function level(o, peak, rms) { // as loud as the others on a small speaker: judged by what it carries above 300 Hz
@@ -67,7 +67,7 @@ export function cry(species, stage = 0, call = 'hit', n = 0) {
     const bent = 1 + (height(song, u) - 1) * (.55 + v.bend), f = f0 * bent * (1 + wobble * sin(TAU * rate * t));
     ph += f / RATE; const p = TAU * (ph % 1000000);
     // In at once, a small dip where the mouth closes, out softly.
-    let env = min(1, t / .009) * pow(1 - u, call === 'hit' ? 1.1 : .8); if (call === 'bye') env *= .55 + .45 * abs(cos(PI * (u - .02) * 1.9));
+    let env = min(1, t / .009) * pow(1 - u, call === 'hit' ? 1.1 : .8); if (call === 'bye') env *= 1 - .5 * u;
     let s = 0;
     switch (v.way) {
       case 'throat': {
@@ -98,8 +98,10 @@ export function cry(species, stage = 0, call = 'hit', n = 0) {
     case 'steam': { let q = 0; add(D, t => { const z = r(); q += (z - q) * .4; return .16 * (z - q) * min(1, t / .02) * max(0, 1 - t / D); }); break; }
     case 'leaf': { let q = 0; add(.12, t => { const z = r(); q += (z - q) * .3; return .3 * (z - q) * exp(-t * 34) * (sin(t * 700) > 0 ? 1 : .2); }); break; }
   }
-  return level(o, .86, .2);
+  return level(round(o), .86, .2);
 }
+// A croak is all peaks and would stay softer than the others: its peaks are rounded off a little first.
+function round(o) { let m = 0; for (const v of o) m = max(m, abs(v)); for (let i = 0; i < o.length; i++) o[i] = Math.tanh(o[i] / m * 1.7); return o; }
 
 // ---- the body, by what it is made of
 const tones = (list, t) => { let s = 0; for (const [f, g, k] of list) s += g * exp(-t * k) * sin(TAU * f * t); return s; };
@@ -134,6 +136,23 @@ export const ping = () => layer(.42, t => tones([[2093, .5, 9], [3136, .34, 11],
 export function snap() { const r = grain(5); return layer(.3, (t, st) => 1.5 * hiss(st, r, .7, .12) * (exp(-t * 70) + .55 * exp(-abs(t - .045) * 130) + .4 * exp(-abs(t - .08) * 150)) + tones([[1370, .3, 26], [2210, .26, 24], [3470, .2, 22]], max(0, t - .02)) * (t > .02), .82, .2); }
 export const stars = () => layer(.95, t => { let s = 0; for (let i = 0; i < 6; i++) { const q = t - .12 - i * .1, f = [1568, 2093, 1760, 2349, 1976, 2637][i]; if (q > 0) s += (.5 - i * .05) * exp(-q * 12) * (sin(TAU * f * q) + .25 * sin(TAU * f * 2.01 * q)); } return s; }, .4, .09);
 export const home = () => layer(1.05, t => { let s = 0; for (const [i, f] of [392, 587.3, 784, 1174.7].entries()) { const q = t - .06 - i * .055; if (q > 0) s += .4 * exp(-q * 3.4) * min(1, q / .012) * (sin(TAU * f * q) + .3 * sin(TAU * f * 2 * q) + .12 * sin(TAU * f * 3 * q)); } return s; }, .5, .13);
+// The last small sound of each kind, when it lies still: a lid that settles, plates that click down one by one, bells from high to low.
+const row = (list, each) => t => { let s = 0; for (const [i, f] of list.entries()) { const q = t - i * each; if (q > 0) s += f(q); } return s; }, bell = f => q => exp(-q * 8) * min(1, q / .003) * (.5 * sin(TAU * f * q) + .2 * sin(TAU * f * 2.76 * q)), click = (f, g = 1) => q => g * (sin(TAU * f * q) * exp(-q * 62) + .5 * sin(TAU * f * 1.83 * q) * exp(-q * 90));
+const breath = (seed, d, up) => { const r = grain(seed); return layer(d, (t, st) => 1.5 * hiss(st, r, up, up * .4) * sin(PI * min(1, t / d)) ** 1.4, .4, .1); };
+const CLOSE = {
+  ember: () => { const r = grain(31); return layer(.5, (t, st) => 1.2 * hiss(st, r, .5 * exp(-t * 8) + .06, .1) * min(1, t / .01) * exp(-t * 9) + .3 * sin(TAU * (900 * t - 700 * t * t)) * exp(-t * 11), .45, .1); },
+  whistle: () => { const r = grain(32); return layer(.62, (t, st) => .42 * sin(TAU * (1750 * t - 900 * t * t)) * min(1, t / .03) * exp(-t * 4.4) + .16 * hiss(st, r, .5, .2) * exp(-t * 5) + (t > .5 ? .8 * click(1240)(t - .5) : 0), .5, .12); },
+  knock: () => layer(.4, t => .9 * drop(520, 330, 20, t) * exp(-t * 15) + .4 * sin(TAU * 905 * t) * exp(-t * 26), .6, .15),
+  plates: () => layer(.56, row([click(1500, .5), click(1340, .55), click(1190, .6), click(1050, .65), q => .9 * drop(420, 190, 30, q) * exp(-q * 22)], .085), .6, .13),
+  bells: () => layer(.95, row([2349, 1976, 1568, 1175].map(bell), .13), .45, .11),
+  horn: () => layer(.9, t => { const f = 164 - 18 * t, e = min(1, t / .09) * exp(-t * 3); return e * (.4 * sin(TAU * f * t) + .5 * sin(TAU * f * 2 * t) + .36 * sin(TAU * f * 3 * t) + .22 * sin(TAU * f * 4 * t)); }, .55, .16),
+  tap: () => layer(.3, t => .5 * drop(430, 310, 24, t) * exp(-t * 17) + .5 * sin(TAU * 640 * t) * exp(-t * 24) + .3 * sin(TAU * 1180 * t) * exp(-t * 40), .55, .14),
+  pop: () => layer(.34, t => { const q = t - .2; return q > 0 ? .7 * sin(TAU * (520 * q + 5200 * q * q)) * exp(-q * 30) * min(1, q / .003) : .1 * sin(TAU * (300 + 500 * t) * t) * (t / .2); }, .5, .11),
+  soft: () => breath(33, .6, .22), silk: () => breath(34, .5, .5), moss: () => breath(35, .6, .12),
+  glint: () => layer(.7, row([1568, 1319, 988].map(bell), .11), .32, .07),
+};
+export const CLOSING = { vonkel: 'ember', theepo: 'whistle', porsela: 'knock', zijdra: 'silk', bambas: 'soft', mosso: 'moss', vliero: 'silk', tingel: 'bells', dakko: 'plates', geodor: 'horn', lumi: 'glint', inkra: 'glint', kwaki: 'pop', zegella: 'bells', lotil: 'soft', snippo: 'ember', trommo: 'tap', oeli: 'silk', lampio: 'glint', nian: 'horn', krakel: 'plates', diepbek: 'pop', donderwiek: 'silk', holle: 'plates' };
+export const closing = species => (CLOSE[CLOSING[species]] || CLOSE.soft)();
 export const ELEMENTS = {
   fire: () => { const r = grain(11); return layer(.36, (t, st) => 1.6 * hiss(st, r, .16 + .25 * exp(-t * 14), .03) * min(1, t / .012) * exp(-t * 9) + (r() > .9965 ? .9 : 0) * exp(-t * 6), .7, .15); },
   water: () => { const r = grain(12); return layer(.34, (t, st) => 1.1 * hiss(st, r, .5 * exp(-t * 7) + .08, .06) * exp(-t * 11) + .4 * sin(TAU * (520 * t + 1500 * t * t)) * exp(-t * 14) + .3 * sin(TAU * (760 * t + 2600 * t * t)) * exp(-abs(t - .09) * 40), .7, .16); },
@@ -170,7 +189,7 @@ export function hits(audio) {
     return bus;
   }
   const recipes = {
-    body: (m, s, n) => ['b' + m + s + n, () => thump(m, s, n)], ring: n => ['r' + n, () => ring(n)], low: () => ['low', low], tock: () => ['tock', tock], ping: () => ['ping', ping], snap: () => ['snap', snap], stars: () => ['stars', stars], home: () => ['home', home],
+    body: (m, s, n) => ['b' + m + s + n, () => thump(m, s, n)], ring: n => ['r' + n, () => ring(n)], low: () => ['low', low], tock: () => ['tock', tock], ping: () => ['ping', ping], snap: () => ['snap', snap], stars: () => ['stars', stars], home: () => ['home', home], close: id => ['z' + (CLOSING[id] || 'soft'), () => closing(id)],
     element: k => ['e' + k, ELEMENTS[k]], cry: (id, st, call, n) => ['v' + id + st + call + n, () => cry(id, st, call, n)],
   };
   // Everything this fight can need, before it begins: the simplest first.
@@ -180,6 +199,7 @@ export function hits(audio) {
     const kinds = new Map(F.enemies.map(e => [e.species + (e.stage ? 1 : 0), e]));
     for (const e of kinds.values()) { const m = (MATTER[e.species] || ['fur'])[0]; for (let n = 0; n < 2; n++) list.push(recipes.body(m, false, n), recipes.body(m, true, n)); }
     for (const e of kinds.values()) for (const call in CALLS) for (let n = 0; n < CALLS[call]; n++) list.push(recipes.cry(e.species, e.stage ? 1 : 0, call, n));
+    for (const e of kinds.values()) list.push(recipes.close(e.species));
     list.push(recipes.ping(), recipes.snap(), recipes.stars(), recipes.home()); for (const k in ELEMENTS) list.push(recipes.element(k));
     queue.push(...list);
   }
@@ -211,7 +231,7 @@ export function hits(audio) {
     const m = (MATTER[e.to.species] || ['fur'])[0];
     if (e.type === 'interrupt') { sound(recipes.snap(), .62); said.delete(e.to.id); speak(e, 'wow', .7, .05, .4); return true; }
     if (e.type === 'stagger') { sound(recipes.snap(), .4); sound(recipes.low(), .75); sound(recipes.stars(), .42); said.delete(e.to.id); speak(e, 'dizzy', .72, .09, .8); return true; }
-    if (e.type === 'death') { sound(recipes.body(m, true, 0), .62); sound(recipes.low(), .85); sound(recipes.home(), .5, .08); said.delete(e.to.id); speak(e, 'bye', .74, .13, 2); return true; }
+    if (e.type === 'death') { sound(recipes.body(m, true, 0), .62); sound(recipes.low(), .85); said.delete(e.to.id); speak(e, 'bye', .6, .1, 2); sound(recipes.body(m, true, 0), .5, .41); sound(recipes.low(), .4, .41); sound(recipes.close(e.to.species), .8, .48); sound(recipes.home(), .3, .6); return true; }
     const kind = kindOf(e), w = MIX[kind], arc = e.element === 'lightning' && e.skill === 1;
     // The held lightning has the owner's own four sounds: here only the animal answers.
     if (arc) { speak(e, 'hit', .3, .02, .62); return false; }

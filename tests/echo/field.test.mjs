@@ -91,7 +91,7 @@ test('a preview changes nothing and tells the truth: the row, the damage, the la
 test('the events are the whole story: who follows them knows everybody\'s health', () => {
   const R = rng(4), kinds = new Set();
   for (let n = 0; n < 200; n++) {
-    const lv = 3 + n % 25, o = { seed: seedOf(R), mine: team(R, 3, lv), theirs: team(R, 2, lv), kind: 'wild', skill: 'hard', catching: () => 0.03 }, F = createField(o), hp = F.sides.map(l => l.map(u => u.max)); let front = [0, 0], end = 0;
+    const lv = 3 + n % 25, o = { seed: seedOf(R), mine: team(R, 3, lv), theirs: team(R, 2, lv), kind: 'wild', skill: 'hard' }, F = createField(o), hp = F.sides.map(l => l.map(u => u.max)); let front = [0, 0], end = 0;
     const follow = e => { for (const v of e) {
       kinds.add(v.k);
       if (v.k === 'hit') { hp[v.s][v.i] -= v.n - v.blocked; if (hp[v.s][v.i] < 0) hp[v.s][v.i] = 0; } else if (v.k === 'hurt') hp[v.s][v.i] = Math.max(0, hp[v.s][v.i] - v.n); else if (v.k === 'heal') hp[v.s][v.i] += v.n;
@@ -99,10 +99,10 @@ test('the events are the whole story: who follows them knows everybody\'s health
       if ('left' in v) assert.ok(v.left >= 0 && v.left <= 1); if (['turn', 'move'].includes(v.k)) assert.equal(v.i, front[v.s]);
     } };
     follow(F.opening);
-    while (!F.done) { const c = n % 5 === 0 && R() < 0.3 && F.need === 'choice' ? { lantern: 'paper' } : anything(F, R); follow(F.act(c)); assert.deepEqual(hp, F.sides.map(l => l.map(u => u.hp))); assert.deepEqual(front, F.front); }
+    while (!F.done) { const c = anything(F, R); follow(F.act(c)); assert.deepEqual(hp, F.sides.map(l => l.map(u => u.hp))); assert.deepEqual(front, F.front); }
     assert.equal(end, 1); assert.equal(F.act({ leave: true }), null); assert.deepEqual(F.choices(), []); assert.equal(F.need, null);
   }
-  for (const k of ['start', 'turn', 'move', 'hit', 'miss', 'heal', 'shield', 'guard', 'dodge', 'lift', 'push', 'breath', 'status', 'hurt', 'skip', 'free', 'tired', 'change', 'lantern', 'row', 'late', 'end']) assert.ok(kinds.has(k), `never seen: ${k}`);
+  for (const k of ['start', 'turn', 'move', 'hit', 'miss', 'heal', 'shield', 'guard', 'dodge', 'lift', 'push', 'breath', 'status', 'hurt', 'skip', 'free', 'tired', 'change', 'row', 'late', 'end']) assert.ok(kinds.has(k), `never seen: ${k}`);
 });
 
 // ------------------------------------------------------------------------------------------------ the rules one by one
@@ -142,10 +142,8 @@ test('changing costs a turn, except when somebody is tired; a tired one stays ou
   });
   assert.ok(forced > 40 && held > 5);
 });
-test('a lantern: only for a wild one, costs a turn, and its chance is what it says', () => {
-  const R = rng(7), o = () => ({ seed: seedOf(R), mine: team(R, 2, 9), theirs: [mk(R, 'vliero', 7)], kind: 'wild' }); assert.equal(createField(o()).act({ lantern: 'paper' }), null); assert.equal(createField({ ...o(), kind: 'trainer', catching: () => 1 }).act({ lantern: 'paper' }), null);
-  let got = 0; for (let n = 0; n < 2000; n++) { let i = null; const F = createField({ ...o(), catching: x => { i = x; return 0.3; } }), e = F.act({ lantern: 'jade' }), l = e.find(v => v.k === 'lantern'); assert.equal(i.lantern, 'jade'); assert.equal(i.foe, F.foe); assert.equal(i.best, 9); assert.ok(l.sways >= 1 && l.sways <= 3); got += l.caught; assert.equal(F.done, l.caught); if (l.caught) { assert.deepEqual([F.result.won, F.result.how, F.result.caught], [true, 'caught', 0]); assert.equal(e.at(-1).k, 'end'); } }
-  assert.ok(Math.abs(got / 2000 - 0.3) < 0.04, String(got / 2000));
+test('nothing can be thrown in a fight: a lantern is no choice, whatever is asked for', () => {
+  const R = rng(7); for (const kind of ['wild', 'trainer', 'guard']) for (let n = 0; n < 20; n++) { const F = createField({ seed: seedOf(R), mine: team(R, 2, 9), theirs: [mk(R, 'vliero', 7)], kind, catching: () => 1 }), at = JSON.stringify(F.sides); for (const lantern of ['paper', 'jade', 'gold', 'sky', null, 5]) assert.equal(F.act({ lantern }), null); assert.equal(JSON.stringify(F.sides), at); assert.equal(F.log.length, 0); assert.ok(F.choices().every(c => !('lantern' in c))); while (!F.done) F.act(F.advice()); assert.notEqual(F.result.how, 'caught'); assert.ok(!('caught' in F.result)); }
 });
 test('leaving always works and losing takes nothing away; the whole party learns, who fought most learns most', () => {
   const R = rng(8);

@@ -1,8 +1,9 @@
 // ECHO ISLES: the shapes of what a lantern is made of, the four lanterns and the workbench. One geometry each, with painted points:
 // nothing to load. For a material of look.toon({ vertexColors: true }).
 //   stoneShape(kind)    reed, quartz, jade, amber, star: stands on y = 0
-//   lanternShape(kind)  paper, jade, gold, sky: 0.5 high, its middle at y = 0.25, the ring to hold it by on top. Also the one you throw
+//   lanternShape(kind)  paper, jade, gold, sky: 0.5 high, its middle at y = 0.25, the ring to hold it by on top
 //   lanternLight        the colour of its light
+//   poleShape()         a bamboo stick with a hook to hang one on; HOOK: how high and how far out it hangs
 //   benchShape()        a low table with paper, a pot of brushes and a lantern that is not finished; its front looks to +z
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { maker } from './finds_shapes.js';
@@ -95,6 +96,14 @@ const LAMP = {
 };
 const kept = new Map(), once = (k, f) => { if (!kept.has(k)) { const m = maker(); f(m); const g = m.done(); g.name = k; g.userData.keep = true; kept.set(k, g); } return kept.get(k); }; // made once, shared by everybody who shows it: do not dispose
 export const stoneShape = kind => once('stone_' + kind, STONE[kind] || STONE.quartz), lanternShape = kind => once('lamp_' + kind, LAMP[kind] || LAMP.paper);
+
+export const HOOK = [1.24, 0.3];
+export const poleShape = () => once('pole', m => {
+  const low = C('#6f7f3f'), high = C('#c3b56a'), ring = C('#8a7a3c'), stone = C('#8f959c'), pale = C('#c4c8c6'), [Y, Z] = HOOK, c = new THREE.CatmullRomCurve3([V(0, -0.05, 0), V(0.01, 0.55, -0.015), V(0, 1.12, 0), V(0, 1.36, 0.09), V(0, 1.4, 0.21), V(0, Y + 0.07, Z), V(0, Y, Z - 0.015)]);
+  m.add(new THREE.TubeGeometry(c, 16, 0.017, 6), (x, y) => mix(low, high, y / 1.2)); for (const y of [0.24, 0.52, 0.8, 1.06]) m.add(hoop(0.0185, 0.006, 4, 8), ring.getStyle(), { at: [0.008 * sin(y * 2.6), y, -0.012 * sin(y * 2.7)], turn: [PI / 2, 0, 0] });
+  for (let i = 0; i < 5; i++) { const a = i * TAU / 5 + 0.3; m.add(ball(7, 5), (x, y) => mix(stone, pale, y * 11), { at: [sin(a) * 0.075, 0.018, cos(a) * 0.075], size: [0.052 + (i % 2) * 0.014, 0.04 + (i % 3) * 0.008, 0.046], turn: [0, a, 0] }); }
+  m.add(rod(0.02, 0.026, 0.05, 6), '#c4402f', { at: [0, 1.16, 0.003] });
+});
 
 export function benchShape() {
   return once('bench', m => {

@@ -18,6 +18,20 @@ export const FLY = 0.62; // s: from the ground to your bag
 // who brings one more: one of those that walk along with you, of the family that knows this material
 export const helper = (kind, s) => s.team.walk.find(id => BY_ID[s.creatures.find(c => c.id === id)?.species]?.family === MATERIALS[kind].hand);
 
+// soft round lights, all in one stroke: start(), dot(x, y, z, colour, how strong, how wide in metres) as often as you like, end()
+export function createDots({ w, n = 110, name = 'light' }) {
+  const { U } = w.look, N = n, pos = new Float32Array(N * 3), col = new Float32Array(N * 3), siz = new Float32Array(N), gg = new THREE.BufferGeometry(), px = { value: 500 }, size = new THREE.Vector2(); let nd = 0;
+  for (const [k, a, n] of [['position', pos, 3], ['col', col, 3], ['siz', siz, 1]]) gg.setAttribute(k, new THREE.BufferAttribute(a, n).setUsage(THREE.DynamicDrawUsage));
+  const halo = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcColorFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, uniforms: { px, fogNear: U.fogNear, fogFar: U.fogFar },
+    vertexShader: 'attribute vec3 col; attribute float siz; uniform float px, fogNear, fogFar; varying vec3 c; void main() { vec4 m = modelViewMatrix * vec4(position, 1.0); c = col * (1.0 - 0.7 * smoothstep(fogNear, fogFar, -m.z)) * smoothstep(0.4, 1.8, -m.z); gl_Position = projectionMatrix * m; gl_PointSize = siz * px / max(0.5, -m.z); }',
+    fragmentShader: 'varying vec3 c; void main() { vec2 q = (gl_PointCoord - 0.5) * 2.0; float r = length(q); if (r > 1.0) discard; float ray = max(0.0, 1.0 - abs(q.x) * abs(q.y) * 60.0) * pow(1.0 - r, 3.0) * 0.5; gl_FragColor = vec4(min(c * (pow(1.0 - r, 2.2) * 0.5 + ray + pow(max(0.0, 1.0 - r * 3.0), 2.0)), vec3(0.85)), 1.0);\n#include <colorspace_fragment>\n}' });
+  const dots = new THREE.Points(gg, halo); dots.frustumCulled = false; dots.renderOrder = 6; dots.name = name; dots.visible = false;
+  return {
+    points: dots, start() { nd = 0; }, dot(x, y, z, c, a, s) { if (nd >= N || a < 0.01) return; pos[nd * 3] = x; pos[nd * 3 + 1] = y; pos[nd * 3 + 2] = z; col[nd * 3] = c.r * a; col[nd * 3 + 1] = c.g * a; col[nd * 3 + 2] = c.b * a; siz[nd++] = s; },
+    end() { dots.visible = nd > 0; if (nd) { px.value = w.renderer.getDrawingBufferSize(size).y; gg.setDrawRange(0, nd); for (const k of ['position', 'col', 'siz']) gg.attributes[k].needsUpdate = true; } }, dispose() { gg.dispose(); halo.dispose(); },
+  };
+}
+
 export function createCraft({ w, C, me, p, fx, audio, ui, t, store, pack = null, openBook = () => {} }) {
   const group = new THREE.Group(), look = w.look, U = look.U, own = []; group.name = 'craft'; w.scene.add(group);
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), V = new THREE.Vector3(), S = new THREE.Vector3(), F = new THREE.Vector3(); let T = 0, near = null, tick = 0, closed = false, first = true;
@@ -34,13 +48,8 @@ export function createCraft({ w, C, me, p, fx, audio, ui, t, store, pack = null,
   }
 
   // ------------------------------------------------------------ light: soft round everything that lies there, and now and then a glint
-  const N = 110, pos = new Float32Array(N * 3), col = new Float32Array(N * 3), siz = new Float32Array(N), gg = new THREE.BufferGeometry(), px = { value: 500 }, size = new THREE.Vector2(); own.push(gg); let nd = 0;
-  for (const [k, a, n] of [['position', pos, 3], ['col', col, 3], ['siz', siz, 1]]) gg.setAttribute(k, new THREE.BufferAttribute(a, n).setUsage(THREE.DynamicDrawUsage));
-  const halo = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcColorFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, uniforms: { px, fogNear: U.fogNear, fogFar: U.fogFar },
-    vertexShader: 'attribute vec3 col; attribute float siz; uniform float px, fogNear, fogFar; varying vec3 c; void main() { vec4 m = modelViewMatrix * vec4(position, 1.0); c = col * (1.0 - 0.7 * smoothstep(fogNear, fogFar, -m.z)) * smoothstep(0.4, 1.8, -m.z); gl_Position = projectionMatrix * m; gl_PointSize = siz * px / max(0.5, -m.z); }',
-    fragmentShader: 'varying vec3 c; void main() { vec2 q = (gl_PointCoord - 0.5) * 2.0; float r = length(q); if (r > 1.0) discard; float ray = max(0.0, 1.0 - abs(q.x) * abs(q.y) * 60.0) * pow(1.0 - r, 3.0) * 0.5; gl_FragColor = vec4(min(c * (pow(1.0 - r, 2.2) * 0.5 + ray + pow(max(0.0, 1.0 - r * 3.0), 2.0)), vec3(0.85)), 1.0);\n#include <colorspace_fragment>\n}' });
-  own.push(halo); const dots = new THREE.Points(gg, halo); dots.frustumCulled = false; dots.renderOrder = 6; dots.name = 'craft light'; dots.visible = false; group.add(dots);
-  const LIGHT = Object.fromEntries(kinds.map(k => [k, new THREE.Color(stoneLight[k])])), WARM = new THREE.Color('#ffce86'), dot = (x, y, z, c, a, s) => { if (nd >= N || a < 0.01) return; pos[nd * 3] = x; pos[nd * 3 + 1] = y; pos[nd * 3 + 2] = z; col[nd * 3] = c.r * a; col[nd * 3 + 1] = c.g * a; col[nd * 3 + 2] = c.b * a; siz[nd++] = s; };
+  const D = createDots({ w, n: 110, name: 'craft light' }), dot = D.dot; group.add(D.points); own.push(D);
+  const LIGHT = Object.fromEntries(kinds.map(k => [k, new THREE.Color(stoneLight[k])])), WARM = new THREE.Color('#ffce86');
 
   // ------------------------------------------------------------ what you just picked up, small under what you carry
   const chips = document.createElement('div'); chips.className = 'cr-got'; chips.setAttribute('aria-live', 'polite'); chips.onclick = e => { if (e.target.closest('span')) { audio.play?.('tap'); openBook('make'); } }; ui.root.append(chips); const chip = {};
@@ -70,7 +79,7 @@ export function createCraft({ w, C, me, p, fx, audio, ui, t, store, pack = null,
   }
 
   function update(dt) {
-    T += dt; near = null; nd = 0; const night = U.night?.value || 0, cam = w.camera, X = me.x, Y = me.y, Z = me.z; if ((tick -= dt) < 0) { tick = 0.4; for (const l of lodes) { l.d0 = hypot(l.x - X, l.z - Z); l.there = !l.took && there(l); } if (!hand.length) enough(); }
+    T += dt; near = null; D.start(); const night = U.night?.value || 0, cam = w.camera, X = me.x, Y = me.y, Z = me.z; if ((tick -= dt) < 0) { tick = 0.4; for (const l of lodes) { l.d0 = hypot(l.x - X, l.z - Z); l.there = !l.took && there(l); } if (!hand.length) enough(); }
     const n = {}; for (const k in crowd) n[k] = 0; cam.getWorldDirection(F); const free = store.state.started && !(p?.dead > 0) && !(p?.stun > 0);
     for (const l of lodes) {
       if (l.d0 > SEE + 8 && !l.took) { l.k = l.there ? 1 : 0; continue; } const dx = l.x - X, dz = l.z - Z, d = hypot(dx, dz), dy = Math.abs(l.y - Y);
@@ -89,7 +98,7 @@ export function createCraft({ w, C, me, p, fx, audio, ui, t, store, pack = null,
       for (let i = 0; i < 3; i++) { const q = (i - 1) * 0.42, a = 0.2 + 0.4 * night + 0.05 * sin(T * 1.7 + i); dot(b.x + q * b.c - 0.33 * b.s, b.y + 1.6, b.z - q * b.s - 0.33 * b.c, WARM, a, 1.1); }
       if (free && d < 2.6 && Math.abs(b.y - Y) < 1.5 && p?.ground && !near) near = { id: 'bench.' + b.id, kind: 'bench', what: 'bench', d, x: b.x, y: b.y + 1.2, z: b.z, icon: 'lantern', label: t('do.make'), name: '', use: () => openBook('make') };
     }
-    dots.visible = nd > 0; if (nd) { px.value = w.renderer.getDrawingBufferSize(size).y; gg.setDrawRange(0, nd); for (const k of ['position', 'col', 'siz']) gg.attributes[k].needsUpdate = true; }
+    D.end();
   }
   return {
     get near() { return near; }, lodes, benches, update, take(id) { const l = lodes.find(q => q.id === id); if (l) take(l); },

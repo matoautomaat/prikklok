@@ -56,7 +56,7 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
   });
   observer.observe(root);
   mini.onclick = () => menu('gear'); enter.onclick = start; get('pause').onclick = back;
-  let timer, wild, prev;
+  let timer, wild, prev, above = 0;
   const down = key('down');
   // The numbers and the pale piece in the bars: view_numbers.js.
   const numbers = createNumbers({ field, camera: w.camera, settings }), hold = (x, y) => note.classList.contains('on') && Math.abs(y - ch * .24 - 17) < 22 && Math.abs(x - cw / 2) < 105;
@@ -100,7 +100,7 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
     write(text, Math.ceil(h.hp) + ' / ' + h.max + (h.shield ? '  + ' + Math.round(h.shield) : ''));
     write(enemyText, Math.ceil(e.hp) + ' / ' + e.max + (e.shield ? '  + ' + Math.round(e.shield) : ''));
     write(status, [h.fire > 0 && word('Vuur','烈焰'), h.hover > 0 && word('Vlucht','飞行') + ' ' + Math.ceil(h.hover), h.combo && '×' + h.combo, h.overcharge && word('Storm','风暴')].filter(Boolean).join('   ·   '));
-    write(story, e.stun > 0 ? word('Verdoofd','眩晕') : !wild ? word('Fase ','阶段 ') + e.phase : e.wet > 0 ? word('Nat · gebruik bliksem','潮湿 · 可用雷击') : '');
+    write(story, e.hp <= 0 ? '' : e.stun > 0 ? word('Verdoofd','眩晕') : !wild ? word('Fase ','阶段 ') + e.phase : e.wet > 0 ? word('Nat · gebruik bliksem','潮湿 · 可用雷击') : '');
     cooling(dodge, h.dodgeCd, .82);
     skills.forEach((b, i) => { const id = F.stats.skills[i]; cooling(b, h.cd[id] || 0, SKILLS[id].cd * (1 - F.stats.cdr)); });
     for (const ev of events) {
@@ -109,6 +109,8 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
       if (ev.type === 'perfect') notice(word('Perfect ontweken','完美闪避'));
       if (ev.type === 'reaction' && REACTIONS[ev.name]) notice(t.of(REACTIONS[ev.name]));
     }
+    // Stepped off a ledge: nobody can reach anybody, so say how the hunt goes on.
+    if (e.hp > 0 && !F.target && !F.result && e.y - F.player.y > .8) { if (above === 0) above = F.frame; else if (F.frame - above > 90) { above = F.frame + 210; notice(name(e) + word(' staat hoger. Spring omhoog', '在高处，跳上去')); } } else above = 0;
     numbers.draw(cw, ch, hold);
   }
   // The renderer has now updated the camera and resolved this frame's mesh visibility.

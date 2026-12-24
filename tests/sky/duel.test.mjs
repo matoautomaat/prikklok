@@ -49,12 +49,9 @@ test('a party of three against a trainer: changing by choice and because the fir
   assert.ok(r.result); assert.ok(who.size > 1, 'nobody came in'); assert.deepEqual(playField({ seed: 5, mine, theirs, kind: 'trainer', skill: 'hard', choices: r.choices }).result, r.result); d.dispose(); empty(w, was);
 });
 
-test('the lantern: springs open, or keeps the animal; and walking away always works', async () => {
-  for (const chance of [0, 1]) {
-    const w = world(), d = make(w), bag = { paper: 2 }, catching = () => chance; let lamps = 0;
-    const { r } = await run(d, w, d.play({ seed: 2, mine: [cr('lumi', 0)], theirs: [cr('bambas', 9)], at: AT, catching, bag }), F => { if (lamps < 2) { lamps++; return { lantern: 'paper' }; } return { leave: true }; });
-    assert.equal(r.result.how, chance ? 'caught' : 'left'); assert.equal(lamps, chance ? 1 : 2); assert.equal(bag.paper, 2, 'the bag of the save is not mine to change'); d.dispose(); empty(w, 0);
-  }
+test('walking away always works, and a lantern is no choice in a fight', async () => {
+  const w = world(), d = make(w); let asked = 0; const { r } = await run(d, w, d.play({ seed: 2, mine: [cr('lumi', 0)], theirs: [cr('bambas', 9)], at: AT }), F => { asked++; assert.ok(F.choices().every(c => !('lantern' in c))); assert.equal(F.act({ lantern: 'paper' }), null); return asked > 2 ? { leave: true } : F.advice(); });
+  assert.equal(r.result.how, 'left'); assert.equal(asked, 3); assert.ok(!r.choices.some(c => 'lantern' in c)); d.dispose(); empty(w, 0);
 });
 
 test('the bodies that stand in the field already take part and stay whole; stopping halfway leaves nothing', async () => {

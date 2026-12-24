@@ -22,6 +22,7 @@ import { wildsAt } from '../../web/sky/echo/rules/wilds.js';
 import { rng } from '../../web/sky/echo/rules/rand.js';
 import { HOMES, FINDS, SPOTS } from '../../web/sky/echo/rules/homes.js';
 import { createField } from '../../web/sky/echo/rules/field.js';
+import { joinIn } from './friends.mjs';
 
 const LIB = '/usr/lib/postgresql', BIN = process.env.POSTGRES_BIN || (existsSync(LIB) ? join(LIB, readdirSync(LIB).sort((a, b) => b - a)[0], 'bin') : '');
 const js = process.env.POSTGRES_JS ? pathToFileURL(process.env.POSTGRES_JS).href : 'postgres', postgres = (await import(js).catch(() => null))?.default;
@@ -71,7 +72,7 @@ const T = (name, fn) => test(name, { skip }, fn);
 // one player with the rules on a db; time and dice are ours, so it can be played again somewhere else
 function player(db, staff, { seed = 7, at = 1.76e12 } = {}) {
   const core = createCore(db), R = rng(seed);
-  const P = { now: at, state: emptyState(), n: 0, async do(action, args = {}, wait = 4000) {
+  const P = { db, staff, now: at, state: emptyState(), n: 0, async do(action, args = {}, wait = 4000) {
     P.now += wait;
     const a = await core.run({ staff, action, args: { rid: `rid-${seed}-${P.n++}`, ...args }, now: P.now, roll: R });
     P.state = applyAnswer(P.state, a);
@@ -84,7 +85,8 @@ const common = w => ['vonkel', 'porsela', 'bambas', 'mosso', 'vliero'].includes(
 async function visit(P) { // a whole visit, every action in it; -> the answers
   const out = [], go = async (...x) => { const a = await P.do(...x); out.push(a); return a; };
   await go('hello'); await go('start', { species: 'vonkel' });
-  for (let n = 0; n < 3; n++) await go('befriend', { wild: wilds(P, common)[0].id, taps: [40, -60, 90] });
+  for (const k of ['mosso', 'porsela', 'bambas']) await joinIn(P.db, P.staff, ++P.now, k); await go('hello');
+  await assert.rejects(P.do('befriend', { wild: wilds(P, common)[0].id, taps: [40, -60, 90] }), code('gone')); // the old song, from an old page
   await go('gather', { ids: FINDS.slice(0, 14).map(f => f.id) });
   const ids = P.state.creatures.map(c => c.id);
   await go('team', { fight: ids.slice(0, 3), walk: ids.slice(1, 3) });
@@ -143,8 +145,8 @@ async function outing(P) {
   const out = [], go = async (...x) => { const a = await P.do(...x); out.push(a); return a; };
   const fight = async (args, plan = () => null) => { const a = await go('fight', args, 30000), F = createField({ seed: a.seed, mine: a.mine, theirs: a.theirs, kind: a.kind, skill: a.skill }); assert.ok(!a.luck, 'no lantern in a fight'); while (!F.done) F.act(plan(F) ?? F.advice()); const e = await go('fightEnd', { fight: a.fight, choices: F.log }, 40000); assert.equal(e.how, F.result.how); return { a, F, e }; };
   await go('hello'); await go('start', { species: 'bambas' });
-  while (P.state.creatures.length < 3 && P.state.bag.lanterns.paper) await go('catch', { wild: wilds(P, common)[0].id, lantern: 'paper' });
-  await go('gather', { ids: ['s_meadow_reed1', 's_meadow_reed2', 's_meadow_quartz1', 's_meadow_quartz2'], by: P.state.creatures[0].id }); await go('craft', { make: 'paper', n: 2 });
+  for (const k of ['vonkel', 'mosso']) await joinIn(P.db, P.staff, ++P.now, k); await go('hello'); { const n = P.state.bag.lanterns.paper; await assert.rejects(P.do('catch', { wild: wilds(P, common)[0].id, lantern: 'paper', unseen: true }), code('gone')); await go('hello'); assert.equal(P.state.bag.lanterns.paper, n, 'nothing is taken'); assert.equal(P.state.creatures.length, 3); }
+  await go('gather', { ids: ['s_meadow_reed1', 's_meadow_reed2', 's_meadow_quartz1', 's_meadow_quartz2'], by: P.state.creatures[0].id }); await go('craft', { make: 'paper', n: 2 }); await go('light', { lantern: 'paper', use: 'set', land: 'isles', at: [4.5, 0, -3] }); await go('light', { lantern: 'paper', use: 'lead' }); await go('light', { lantern: 'paper', use: 'set', land: 'castle', at: [1, 2, 3] }); await go('light', { take: 'l1' }); await go('hello'); assert.deepEqual(P.state.lamps, [{ id: 'l2', kind: 'paper', land: 'castle', at: [1, 2, 3] }]);
   for (let n = 0; n < 3; n++) { const w = wilds(P, w => common(w) && w.level < 5)[0]; await fight({ wild: w.id }); await go('rest'); }
   const c = P.state.creatures[0]; await go('team', { party: P.state.party.slice().reverse(), moves: { [c.id]: ['leafbrush', 'bamboostorm'] } }); await go('scan', { id: c.id }); await fight({ trainer: 'meadow.easy' }); await go('trial', { id: 'run_meadow', ms: 30500 }); await go('feed', { id: c.id }); await go('hello');
   return out;
@@ -177,7 +179,7 @@ T('the same call again, or many at the same moment, never counts twice', async (
   assert.equal(same.at(-1).bag.dumplings, P.state.bag.dumplings - 2); assert.equal(Math.max(...same.map(a => a.bag.crystals)), before + 1);
   const eat = await Promise.allSettled(Array.from({ length: 6 }, (_, i) => core.run({ staff: S.bo, action: 'feed', args: { id: P.state.creatures[0].id, n: 1, rid: 'eat-' + i }, now: at() })));
   assert.equal(eat.filter(r => r.status === 'fulfilled').length, 2); assert.ok(eat.filter(r => r.status === 'rejected').every(r => r.reason.code === 'no_dumplings'));
-  for (let n = 0; n < 2; n++) await P.do('befriend', { wild: wilds(P, common)[0].id, taps: [0, 0, 0] });
+  for (const k of ['mosso', 'vonkel']) await joinIn(P.db, P.staff, ++P.now, k); await P.do('hello');
   const d = await P.do('duel', { vs: 'meadow1' }), xp = async () => (await sql`select sum(level * 1000 + xp)::int as n from public.echo_creatures where staff_id = ${S.bo}`)[0].n;
   const ends = await Promise.all(Array.from({ length: 5 }, (_, i) => core.run({ staff: S.bo, action: 'duelEnd', args: { duel: d.duel, acts: [], rid: 'end-' + i }, now: at() })));
   assert.equal(ends.filter(a => !a.again).length, 1); assert.equal(new Set(ends.map(a => a.won)).size, 1);
@@ -188,7 +190,7 @@ T('when it goes wrong halfway nothing has happened', async () => {
   const P = player(makeDb(sql), S.cy, { seed: 5 }); await P.do('start', { species: 'porsela' });
   const all = async () => JSON.stringify([await sql`select data, rev from public.echo_players where staff_id = ${S.cy}`, await sql`select * from public.echo_creatures where staff_id = ${S.cy}`]), was = await all();
   const real = makeDb(sql), broken = { tx: (staff, fn) => real.tx(staff, t => fn({ ...t, savePlayer: async () => { throw Error('cable pulled out'); } })) };
-  await assert.rejects(player(broken, S.cy, { seed: 6, at: P.now }).do('befriend', { wild: wilds(P, common)[0].id, taps: [] }), /cable/);
+  await assert.rejects(player(broken, S.cy, { seed: 6, at: P.now }).do('gather', { ids: [FINDS[0].id] }), /cable/);
   await assert.rejects(P.do('feed', { id: P.state.creatures[0].id, n: 40 }), code('no_dumplings'));
   assert.equal(await all(), was);
 });
@@ -196,7 +198,7 @@ T('when it goes wrong halfway nothing has happened', async () => {
 T('colleagues: only who said yes, a first name and a team, and nobody touches what is somebody else\'s', async () => {
   const C = player(makeDb(sql), S.cy, { seed: 21, at: 1.7601e12 }), D = player(makeDb(sql), S.di, { seed: 22, at: 1.7601e12 });
   await D.do('start', { species: 'bambas' });
-  for (const P of [C, D]) { await P.do('hello'); for (let n = 0; P.state.creatures.length < 3 && n < 6; n++) await P.do('befriend', { wild: wilds(P, common)[0].id, taps: [0, 0, 0] }); assert.equal(P.state.creatures.length, 3); }
+  for (const P of [C, D]) { await P.do('hello'); for (const k of ['mosso', 'porsela', 'vonkel'].slice(0, 3 - P.state.creatures.length)) await joinIn(P.db, P.staff, ++P.now, k); await P.do('hello'); assert.equal(P.state.creatures.length, 3); }
   const seen = async () => (await D.do('rivals')).rivals;
   assert.ok(!(await seen()).some(r => r.name === 'Cy')); await assert.rejects(D.do('duel', { vs: 'r:' + S.cy }), code('gone')); // off until she says yes
   await C.do('share', { on: true });

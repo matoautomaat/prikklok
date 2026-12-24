@@ -13,7 +13,7 @@ export function createInk(scene, camera) {
   const mat = new T.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: T.DoubleSide, toneMapped: false });
   mat.forceSinglePass = true;
   const mesh = new T.Mesh(geo, mat);
-  mesh.name = 'combat-ribbons'; mesh.renderOrder = 6; mesh.frustumCulled = false; scene.add(mesh);
+  mesh.name = 'combat-ribbons'; mesh.userData.first = true; mesh.renderOrder = 6; mesh.frustumCulled = false; scene.add(mesh);
   const fx = Array.from({ length: 164 }, () => ({ at: V(), v: V(), left: 0 }));
   let index = 0, count = 0, density = 1;
   function vertex(v, color, alpha) {
@@ -124,7 +124,7 @@ export function createInk(scene, camera) {
       }
     }
   }
-  return { start, finish, quad, stroke, loop, bolt, speck, burst,
+  return { waiting: look => !!look?.isWaiting?.(mesh), start, finish, quad, stroke, loop, bolt, speck, burst,
     clear() { for (const f of fx) f.left = 0; mesh.visible = false; },
     dispose() { mesh.removeFromParent(); geo.dispose(); mat.dispose(); } };
 }

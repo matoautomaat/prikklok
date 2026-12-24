@@ -9,7 +9,7 @@
 //
 // An answer: { rev, now, ... what happened ..., and the parts of the state that changed }. applyAnswer(state, answer)
 // puts them in the state. A refusal is an Error with a `code`: see REFUSALS.
-import { BY_ID, FAMILIES, RARITY, MAX_LEVEL } from './species.js';
+import { BY_ID, FAMILIES, MAX_LEVEL } from './species.js';
 import { addXp, canGrow, grown, levelled } from './grow.js';
 import { MIN, DAY, skyAt, starAt, tuneOf } from './clock.js';
 import { wildById, wildThen, wildsAt, GRACE, WINDOW } from './wilds.js';
@@ -18,7 +18,7 @@ import { KEEPER, teamOf } from './keepers.js';
 import { hash, rng, shuffle } from './rand.js';
 import { playField } from './field.js';
 import { learnsOf, learnt } from './moves.js';
-import { MATERIALS, LODES, LANTERNS, isFull, fullByNow, PAGE_GIFT, STARS, canMake, make, catchChance, elderById, hasStar, starsOf, withStars, meetingStars } from './catch.js';
+import { MATERIALS, LODES, LANTERNS, isFull, fullByNow, setLamp, takeLamp, leadLamp, PAGE_GIFT, STARS, canMake, make, elderById, hasStar, starsOf, withStars, meetingStars } from './catch.js';
 import { EASE, TEMPLE, TRAINER, givesAgain, roadsOf, trainerAt, trainerTeam } from './temples.js';
 import { TRIALS, pushSolved } from './trials.js';
 import { AGAIN, AGAIN_AFTER, ALL_FIVE, FIRST_FOUR, GIANT, GIANTS, HINT_AFTER, HINT_ORDER, NEAR, giantTeam } from './giants.js';
@@ -30,8 +30,8 @@ import { beginHunt, endHunt, leaves, shelve, tidyHunts } from './hunt.js';
 import { helpHome } from './habitat.js';
 import * as WORLD from './homes.js';
 
-export const REFUSALS = ['bad', 'slow', 'not_started', 'started', 'gone', 'no_crystals', 'no_dumplings', 'full', 'need_three', 'not_ready', 'locked', 'not_yours', 'last_three', 'not_now', 'tune', 'old'];
-export const REFUSALS_2 = ['no_lantern', 'no_stones', 'tired']; // those that came with the lanterns and the fights in the field
+export const REFUSALS = ['bad', 'slow', 'not_started', 'started', 'gone', 'no_dumplings', 'need_three', 'not_ready', 'locked', 'not_yours', 'last_three', 'not_now', 'tune', 'old'];
+export const REFUSALS_2 = ['no_lantern', 'no_stones', 'full', 'tired']; // those that came with the lanterns and the fights in the field
 export const REFUSALS_3 = ['far', 'asleep']; // those that came with the giants: you are not in its lair; it only wakes when the other four have bowed
 export const ALL_REFUSALS = [...REFUSALS, ...REFUSALS_2, ...REFUSALS_3];
 export const STARTERS = ['bambas', 'vonkel', 'porsela'];
@@ -42,7 +42,6 @@ export const DUMPLING_XP = 26;
 export const THINGS = ['swing', 'fountain', 'lanterntree', 'mill', 'teatable', 'drum', 'crystallamp', 'tent', 'pinwheels', 'koi', 'moonlamp', 'kite']; // `t_` + name is the piece
 export const WONDER_GIFTS = { giant: 'pinwheels', sleeper: 'drum', upfall: 'fountain', under: 'crystallamp', star: 'moonlamp', choir: 'tent', trail: 'moonlamp' }; // no gift left: a crystal
 const LIMIT = { crystals: 99, dumplings: 299, shards: 199, stones: 299, lanterns: 99 };
-const TRY = { common: 0.4, uncommon: 0.3, rare: 0.25, mythic: 0.22 }; // how much more a kind trusts you after it hopped away
 const RESPECT = 0.5; // ... and after you won a sparring match with it
 export const PARTY = 6; // so many go with you
 const AWAY = 10 * MIN; // away for so long, and everybody has slept
@@ -63,7 +62,7 @@ export const newPlayer = now => ({
   bag: { crystals: 0, dumplings: 0, shards: Object.fromEntries(Object.keys(FAMILIES).map(f => [f, 0])), stones: Object.fromEntries(Object.keys(MATERIALS).map(k => [k, 0])), lanterns: { paper: 5, jade: 0, gold: 0, sky: 0 } },
   team: { fight: [], walk: [] }, trust: {}, spar: {}, book: {}, got: {}, gone: [], hold: null,
   keepers: {}, guards: {}, lost: {}, things: [], spots: {}, wonders: {}, share: false, met: {},
-  v: 2, party: [], pages: {}, temples: {}, roads: ['meadow'], trials: {}, beat: null, woke: [], fight: null, fought: 0, giants: {}, lair: null, // giants: { nian: { met, n: times it bowed, at, lost } }; lair: the one you stand in
+  v: 2, party: [], pages: {}, temples: {}, roads: ['meadow'], trials: {}, beat: null, woke: [], fight: null, fought: 0, giants: {}, lair: null, lamps: [], // lamps: lanterns you put down somewhere (`light`). giants: { nian: { met, n: times it bowed, at, lost } }; lair: the one you stand in
   // fight: the one that is going on; only that one counts. fought: when the last one ended
   cats: [], treasures: [], owned: { wear: [], people: [] }, // found once, kept for ever (treasures.js)
   homes: {}, // who you helped at home, and how far you are (habitat.js)
@@ -96,7 +95,7 @@ const PARTS = {
   bag: p => p.bag, team: p => p.team, trust: p => p.trust, spar: p => p.spar, book: p => p.book, gone: p => p.gone, hold: p => p.hold,
   back: (p, W) => Object.fromEntries(Object.entries(p.got).map(([id, at]) => [id, at + W.backOf(id)])), // a find's id -> when it is there again
   keepers: p => p.keepers, things: p => p.things, spots: p => p.spots, wonders: p => p.wonders, share: p => p.share, started: p => p.started,
-  party: p => p.party, pages: p => p.pages, temples: p => p.temples, guards: p => p.guards ?? {}, roads: p => p.roads, trials: p => p.trials, giants: p => p.giants ?? {}, woke: p => p.woke, cats: p => p.cats, treasures: p => p.treasures, owned: p => p.owned, homes: p => p.homes ?? {}, beat: p => p.beat && { id: p.beat.id, until: p.beat.until },
+  party: p => p.party, pages: p => p.pages, temples: p => p.temples, guards: p => p.guards ?? {}, roads: p => p.roads, trials: p => p.trials, giants: p => p.giants ?? {}, woke: p => p.woke, lamps: p => p.lamps ?? [], cats: p => p.cats, treasures: p => p.treasures, owned: p => p.owned, homes: p => p.homes ?? {}, beat: p => p.beat && { id: p.beat.id, until: p.beat.until },
 };
 export const emptyState = () => ({ rev: 0, creatures: [], ...Object.fromEntries(Object.keys(PARTS).map(k => [k, PARTS[k](newPlayer(0), { backOf: () => 0 })])) });
 // puts an answer in the state (a new state; the old one is not touched). `creatures` holds only who changed, `left` who went.
@@ -112,16 +111,6 @@ export function applyAnswer(state, a) {
     s.creatures = [...by.values()];
   }
   return s;
-}
-
-// How well three taps were: each a number of ms beside the right moment (null = not tapped). 0..1 each.
-export const tapQuality = ms => { const e = Math.abs(ms); return !(e <= 400) ? 0.15 : e <= 90 ? 1 : e <= 180 ? 0.7 : e <= 300 ? 0.4 : 0.2; };
-export function chanceOf({ rarity, trust = 0, taps = [], friends = 9 }) {
-  const r = RARITY[rarity];
-  if (friends < 3 && (rarity === 'common' || rarity === 'uncommon')) return 1; // the first two always say yes
-  let c = r.trust + trust;
-  for (let i = 0; i < 3; i++) if (typeof taps[i] === 'number') c += r.note * tapQuality(taps[i]);
-  return Math.min(1, c);
 }
 
 export function createCore(db, world = WORLD, realtime = null) {
@@ -150,28 +139,7 @@ export function createCore(db, world = WORLD, realtime = null) {
       return { creature: c };
     },
     habitat(x) { return helpHome(x, no, MAX_CREATURES); }, // somebody at home, somewhere in the world: help, and it asks to come along
-    async befriend(x) {
-      const { p, now } = x, taps = x.args.taps ?? [];
-      if (!isId(x.args.wild) || !Array.isArray(taps) || taps.length > 3 || taps.some(v => v !== null && !(typeof v === 'number' && Number.isFinite(v)))) no('bad');
-      const w = wildFor(p, x.args.wild, now);
-      if (!w || p.gone.includes(w.id)) no('gone');
-      const s = BY_ID[w.species];
-      if (x.list.length >= MAX_CREATURES) no('full');
-      if (p.bag.crystals < 1) no('no_crystals');
-      p.bag.crystals--;
-      const chance = chanceOf({ rarity: s.rarity, trust: p.trust[s.id] ?? 0, taps, friends: x.list.length }), r = x.roll(), ok = r < chance;
-      p.gone = fresh([...p.gone, w.id], now);
-      if (p.hold?.id === w.id) p.hold = null;
-      x.part('bag', 'gone', 'hold');
-      if (!ok) {
-        p.trust[s.id] = round(Math.min(1, (p.trust[s.id] ?? 0) + TRY[s.rarity]));
-        x.part('trust');
-        return { ok, wild: w.id, species: s.id, chance: round(chance), turns: r > (1 + chance) / 2 ? 1 : 2 }; // how often the crystal turns before it hops away
-      }
-      const c = await x.add({ species: s.id, level: w.level, temper: w.temper, hue: w.hue, from: w.area, hearts: 0 });
-      x.star(s.id, 'seen', 'caught', ...meetingStars(now));
-      return { ok, wild: w.id, species: s.id, chance: round(chance), turns: 3, creature: c, xp: x.xp(p.team.walk.filter(id => id !== c.id), 14) };
-    },
+    befriend() { no('gone'); }, // the old song with a crystal, from a page that was still open. Nobody comes along like that any more: habitat.js
     gather(x) {
       const { p, now } = x, ids = x.args.ids, sent = x.args.by === undefined ? null : x.mine(x.args.by), by = sent && BY_ID[sent.species].family; // by: the companion you sent
       if (!Array.isArray(ids) || !ids.length || ids.length > 30 || !ids.every(isId)) no('bad');
@@ -385,7 +353,7 @@ export function createCore(db, world = WORLD, realtime = null) {
         p.hold = { id: w.id, until: Math.max(w.until, now + 10 * MIN) };
         x.part('hold');
         x.star(w.species, 'seen', ...meetingStars(now));
-        f = { kind: 'wild', vs: w.id, skill: w.elder ? 'hard' : 'easy', theirs: [{ id: w.id, ...small(w), area: w.area, ...(w.elder ? { elder: true } : {}) }], luck: null }; // no lantern in a fight: that is `catch`
+        f = { kind: 'wild', vs: w.id, skill: w.elder ? 'hard' : 'easy', theirs: [{ id: w.id, ...small(w), area: w.area, ...(w.elder ? { elder: true } : {}) }], luck: null };
       }
       let mine = x.party();
       if (mine.every(c => c.left === 0)) { if (now - (p.fought ?? 0) < NAP) no('tired'); x.well(x.list); mine = x.party(); } // all tired: the camp helps at once, a while on its own too, so nobody is ever stuck
@@ -453,31 +421,7 @@ export function createCore(db, world = WORLD, realtime = null) {
       await x.t.endFight(f.id, out, now);
       return out;
     },
-    async catch(x) { // never in a fight: { wild, lantern, unseen } at one that walks about. unseen comes from the phone, so it is only a small help, seldom, and never at one that knows you are there
-      const { p, now } = x, { wild, lantern, unseen } = x.args;
-      if (!isId(wild) || !isId(lantern) || !own(LANTERNS, lantern)) no('bad');
-      const w = wildFor(p, wild, now);
-      if (!w || p.gone.includes(wild)) no('gone');
-      if (x.list.length >= MAX_CREATURES) no('full');
-      if ((p.bag.lanterns[lantern] | 0) < 1) no('no_lantern');
-      if (p.pace.t < 1) no('slow'); // nobody throws so often
-      p.pace.t--; p.bag.lanterns[lantern]--;
-      const quiet = unseen === true && !p.woke.includes(wild) && p.pace.u >= 1, best = Math.max(...x.party().map(c => c.level));
-      if (quiet) p.pace.u--;
-      const { chance, good, bad } = catchChance({ ...x.luck(w.species), species: w.species, level: w.level, elder: !!w.elder, unseen: quiet, best, lantern });
-      const r = x.roll(), ok = r < chance, out = { ok, wild, species: w.species, lantern, chance, why: ok ? good : bad, sways: ok ? 3 : clamp(1 + Math.floor(3 * chance / Math.max(r, 0.01)), 1, 3) };
-      x.part('bag', 'gone', 'woke');
-      if (ok) {
-        out.creature = await x.bring(w);
-        if (p.hold?.id === w.id) { p.hold = null; x.part('hold'); }
-        x.learn(out, p.party.filter(id => id !== out.creature.id).map(id => ({ id, n: 8 + w.level * 2 })));
-        return out;
-      }
-      x.knows(w.species);
-      out.stays = true; // awake now: it has seen you, but you may try again
-      if (!p.woke.includes(wild)) p.woke = fresh([...p.woke, wild], now);
-      return out;
-    },
+    catch() { no('gone'); }, // a lantern thrown at an animal: that is over, for everybody and everywhere. Nothing is looked at and nothing is taken
     craft(x) { // { make: 'jade', n } at the camp fire or a workbench
       const { p } = x, { make: kind, n = 1 } = x.args;
       if (!isId(kind) || !own(LANTERNS, kind) || !Number.isInteger(n) || n < 1 || n > 20) no('bad');
@@ -486,6 +430,15 @@ export function createCore(db, world = WORLD, realtime = null) {
       p.bag = make(kind, p.bag, n);
       x.part('bag');
       return { made: kind, n };
+    },
+    light(x) { // a lantern is a light: { lantern, use: 'set', land, at: [x, y, z] } puts it down, { take: id } picks it up again, { lantern, use: 'lead' } lets its light fly before you
+      const { p } = x, { lantern, use, land, at, take } = x.args, o = { bag: p.bag, lamps: p.lamps };
+      if (take === undefined && (!isId(lantern) || !['set', 'lead'].includes(use) || use === 'set' && land !== 'isles' && !own(LANDS, isId(land) ? land : ''))) no('bad');
+      const r = take !== undefined ? takeLamp(o, take) : use === 'set' ? setLamp(o, { lantern, land, at }) : leadLamp(o, lantern);
+      if (typeof r === 'string') no(r);
+      p.bag = r.bag; x.part('bag');
+      if (r.lamps) { p.lamps = r.lamps; x.part('lamps'); }
+      return { ...(use === 'lead' && take === undefined ? { lit: lantern } : { id: r.id }), ...(r.back ? { back: r.back } : {}) };
     },
     scan(x) { // { wild } or { id } (one of your own): a look at it, for its study page
       const { p, now } = x;
@@ -597,21 +550,11 @@ export function createCore(db, world = WORLD, realtime = null) {
         x.part('book', 'team', 'party');
         return n;
       };
-      x.bring = async w => { // one that came along in a lantern
-        const c = await x.add({ species: w.species, stage: w.stage ? 1 : 0, level: w.level, temper: w.temper, hue: w.hue, from: w.area, hearts: 0, ...(w.elder ? { elder: true } : {}) });
-        p.gone = fresh([...p.gone, w.id], now);
-        x.part('gone');
-        x.star(w.species, 'caught');
-        if (p.hero) { befriended(p.hero); x.part('hero'); }
-        return c;
-      };
       x.friend = species => { // somebody whose home you helped comes along. Never `spar` or `beaten`: that is another story
         x.star(species, 'caught', 'helped');
         if (p.hero) { befriended(p.hero); x.part('hero'); }
       };
       x.party = () => p.party.map(id => list.find(c => c.id === id)).filter(Boolean).map(c => ({ id: c.id, ...small(c), ...(c.moves ? { moves: c.moves } : {}), ...(c.left !== undefined ? { left: c.left } : {}), ...(c.used ? { used: c.used } : {}) }));
-      x.luck = species => ({ page: isFull(p.pages[species]), trust: p.trust[species] ?? 0, few: list.length < 4, full: list.length >= MAX_CREATURES }); // what counts when you throw a lantern, beside the animal itself
-      x.knows = species => { p.trust[species] = round(Math.min(1, (p.trust[species] ?? 0) + TRY[BY_ID[species].rarity])); x.part('trust'); }; // it got away, and next time its kind knows you a little
       x.well = l => { const ids = []; for (const c of l) if (isWorn(c)) { x.changed(worn(list.find(o => o.id === c.id))); ids.push(c.id); } return ids; };
       x.star = (species, ...stars) => { // stars on the study page of a kind; what is new goes with the answer
         const was = p.pages[species] | 0, is = withStars(was, stars);
@@ -695,7 +638,6 @@ export function createCore(db, world = WORLD, realtime = null) {
   function pace(p, now, action) { // so much at once, and so much a second: a person never notices
     const q = p.pace, s = clamp((now - q.at) / 1000, 0, 3600);
     q.at = Math.max(q.at, now); q.n = Math.min(60, q.n + s * 1.5); q.d = Math.min(12, q.d + s / 20); q.g = Math.min(30, q.g + s / 3);
-    q.t = Math.min(10, (q.t ?? 10) + s / 6); q.u = Math.min(4, (q.u ?? 4) + s / 20); // lanterns thrown, and those from behind
     if (q.n < 1) return false;
     q.n--;
     return true;

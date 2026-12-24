@@ -3,7 +3,7 @@
 This repository holds **Prikklok**, the staff app of a real restaurant (accounts, clocking in and out, schedules, payroll), with a game in it:
 **Wolkentuin / 云上花园** ("Echo Isles" in code and notes). Several AI developers work on the game at the same time.
 
-**Push to `main` = live for all staff within a minute.** Netlify publishes `web/` as it is; there is no build step.
+**Push to `main` = live for all staff within a minute.** Vercel (<https://chensgardenplan.vercel.app>) publishes `web/` as it is; there is no build step. Headers live in `web/vercel.json`. The old Netlify address is frozen since 24-12-2026: it keeps its last version and gets no updates.
 **This repository is public.** No names of staff, no keys, no photos of people or of the restaurant, no saved games, no private notes.
 
 Then read [`docs/AI-DEVELOPMENT-COORDINATION.md`](docs/AI-DEVELOPMENT-COORDINATION.md): who owns what, the shared interfaces, what is really finished.
