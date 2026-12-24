@@ -99,11 +99,13 @@ const steps = (F, n, I = () => ({})) => { const out = []; for (let i = 0; i < n 
 const press = i => ({ attack: i % 3 === 0 });
 const warn = F => { const p = F.player, e = F.enemies[0]; F.hero.protection = .16; F.events.length = 0; return { p, e }; };
 test('without a step nothing of the effects runs', () => { const F = make(null); const l = steps(F, 200, press); assert.ok(l.some(v => v.type === 'hit') && !l.some(v => v.type === 'trick')); assert.equal(F.tricks, undefined); });
-test('three cuts: one after a real last-moment dodge lands a third harder, and only one', async () => {
+test('three cuts: one after a real last-moment dodge lands harder with the boots, up to the ceiling, and only one', async () => {
   const { hurt } = await import('../../web/sky/combat/rt_hits.js'), { tricks } = await import('../../web/sky/combat/rt_tricks.js'), { disc } = await import('../../web/sky/combat/rt_space.js');
   const run = names => { const F = make(names); F.step({}); const { p, e } = warn(F); assert.ok(hurt(F, { ...disc(p, 2), source: e, element: 'physical', damage: 10 })); assert.ok(F.events.some(v => v.type === 'perfect')); tricks(F); const seen = steps(F, 70, press); return { F, cuts: seen.filter(v => v.type === 'hit' && v.combo).map(v => v.amount), tricks: seen.filter(v => v.type === 'trick').map(v => v.trick), fast: F.tricks?.tail }; };
   const plain = run(null), a = run(['spring']), b = run(['tailwind']);
-  assert.ok(Math.abs(a.cuts[0] / plain.cuts[0] - TRICKS.boots.power) < .07, a.cuts + ' ' + plain.cuts); assert.equal(a.cuts[1], plain.cuts[1]); assert.deepEqual(a.tricks, ['spring']);
+  // BEAT 24-12-2026: the answer itself is now twice as hard for everybody; together with the boots at most 2.2 times (DESIGN.md part 2). Was: a third on top.
+  const { ANSWERED } = await import('../../web/sky/combat/rt_beat.js'), more = Math.min(ANSWERED.power * TRICKS.boots.power, ANSWERED.most) / ANSWERED.power;
+  assert.ok(more > 1.09 && a.cuts[0] > plain.cuts[0]); assert.ok(Math.abs(a.cuts[0] / plain.cuts[0] - more) < .07, a.cuts + ' ' + plain.cuts); assert.equal(a.cuts[1], plain.cuts[1]); assert.deepEqual(a.tricks, ['spring']);
   assert.deepEqual(b.cuts, plain.cuts); assert.deepEqual(b.tricks, ['tailwind']); assert.ok(b.fast > 0);
 });
 test('a friend’s hit, a reaction and a dazed animal each do their one thing', () => {

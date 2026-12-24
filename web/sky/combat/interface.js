@@ -156,6 +156,7 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
       projection.setFromMatrixPosition(B.root.matrixWorld).project(w.camera);
       spots.push({ id: q.id, x, y, r: Math.max(34, Math.hypot((projection.x + 1) * cw / 2 - x, (1 - projection.y) * ch / 2 - y) * 1.5) });
     }
+    const after = F.player && F.target && F.enemies.length > 1 ? nextOf(F) : null; // once a picture, not once a label; nobody walks in the demo
     for (let i = 0; i < F.enemies.length; i++) {
       const q = F.enemies[i], selected = q === F.target;
       let el = labels.get(q.id);
@@ -171,7 +172,7 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
       el.style.transform = 'translate(-50%,-100%) translate(' + Math.round((projection.x + 1) * cw / 2) + 'px,' + Math.round((1 - projection.y) * ch / 2) + 'px)';
       el.classList.toggle('picked', selected);
       fill(el.lastChild.firstChild, q.hp, q.max); fill(el.lastChild.lastChild, q.hp, q.max);
-      const mark = selected ? F.locked ? '◎ ' : '▾ ' : F.target && nextOf(F) === q ? '▹ ' : ''; // CAMERA: the open one is the next if you choose another
+      const mark = selected ? F.locked ? '◎ ' : '▾ ' : q === after ? '▹ ' : ''; // CAMERA: the open one is the next if you choose another
       const rarity = BY_ID[q.species]?.rarity;
       write(el.firstChild, mark + (q.elder || rarity !== 'common' && rarity !== 'uncommon' ? '✦ ' : '') + q.level + (q.wet ? '  ◉' : '') + (q.burn ? '  ♨' : ''));
     }
