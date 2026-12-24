@@ -82,7 +82,7 @@ export function createJournal({ root, store, word, t, bosses = true, settings, s
       <p>${h.xp} / ${h.next} XP ${next ? ' · '+word('Volgende kracht','下一技能')+' · '+skillName(next)+' ('+unlockAt(next.id)+')' : ''}</p>
       <p>${word('Kies je specialisatie. Je vier krachten blijven hetzelfde.','选择专精，不会影响技能配置。')}</p>
       <div class="rt-catalog">${SPECS.map((s,i) => btn('spec-'+i,'<span><b>'+tpl(s.name)+'</b>'+effects(s.stats)+'</span>',h.spec===i?'chosen':'')).join('')}</div>
-      ${bosses ? '<p>'+[word('Versla Raijin ten noordwesten van de kristaltempel.','击败水晶神殿西北的雷神。'),word('Daag de IJzeren Vorst uit op dezelfde plek.','在同一地点挑战钢铁君主。'),word('Vang een dier met een lantaarn.','用灯笼结交一只灵兽。'),word('De IJzeren Vorst sluit zich bij je aan.','钢铁君主加入了你的队伍。')][h.quest]+'</p>' : ''}
+      ${bosses ? '<p>'+[word('Versla Raijin ten noordwesten van de kristaltempel.','击败水晶神殿西北的雷神。'),word('Daag de IJzeren Vorst uit op dezelfde plek.','在同一地点挑战钢铁君主。'),word('Zorg dat een dier uit zichzelf met je meegaat.','让一只灵兽自愿与你同行。'),word('De IJzeren Vorst sluit zich bij je aan.','钢铁君主加入了你的队伍。')][h.quest]+'</p>' : ''}
       ${h.sovereign ? btn('form',h.form ? word('Terug naar reiziger','变回旅者') : word('Word de IJzeren Vorst','化身钢铁君主'),'active') : ''}
       <p>${word('Reacties','元素反应')} · ${h.discoveries.length}/${Object.keys(REACTIONS).length} · ${h.discoveries.map(k=>tpl(REACTIONS[k])).join(' · ')}</p>`;
     },
