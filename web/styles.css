@@ -820,6 +820,15 @@ a.btn.primary { background: var(--accent); border-color: var(--accent); color: v
 .remind-row > button, .remind-row > .pill { min-width: 84px; justify-content: center; }
 .remind-tip { margin-top: 10px; }
 
+/* the old address: a bar on top that leads to the new one */
+#moved {
+  display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px 14px; width: 100%; min-height: 44px;
+  padding: calc(8px + env(safe-area-inset-top, 0px)) 16px 8px; border: 0; border-radius: 0; background: var(--warn-soft); color: var(--ink); font-size: .92rem;
+}
+#moved strong { text-decoration: underline; text-underline-offset: 3px; }
+#moved { position: sticky; top: 0; z-index: 21; }
+#moved ~ #app .topbar { padding-top: 0; top: calc(44px + env(safe-area-inset-top, 0px)); }
+
 /* putting the app on your phone: the guide and its buttons */
 .install-wide { color: var(--accent); }
 .install-link { background: transparent; border-color: transparent; color: var(--accent); gap: 8px; }
