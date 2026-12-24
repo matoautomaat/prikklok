@@ -4,7 +4,7 @@ import { turn, yawTo, emit } from './rt_space.js';
 
 export const COUNTER = .55; // after a blow has fallen nobody warns again for this long: room for one safe cut
 export const FRONT = 1.92; // 110 degrees: where closed plates and braced feet are
-export const SEAM = { from: 1.4, force: 60 }; // the raised scale: everything further than 80 degrees from its nose
+export const SEAM = { from: 1.4, force: 85 }; // the raised scale: everything further than 80 degrees from its nose
 export const AGAIN = .45; // broken off, or on its feet after a daze: so soon it tries again
 export const HELP = 62, HOLD = 63; // two entries of the skill list that belong to the companion
 export const order = id => id === HELP || id === HOLD;

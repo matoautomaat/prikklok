@@ -34,6 +34,8 @@ function pay(F, n) { F.hero.breath = Math.max(0, F.hero.breath - n * saving(F));
 export function breathe(F, n) { const h = F.hero; h.breath = clamp(h.breath + n, 0, BREATH.most); }
 const canPay = (F, id) => F.hero.breath + 1e-6 >= priceOf(id, F.stats.cdr);
 
+export const nearly = (F, id) => F.hero.breath + 3 >= priceOf(id, F.stats.cdr); // a cut away from it
+
 // Who stands in this shape, nearest first, the one you look at before all. Never through a wall.
 function within(F, s, n = Infinity, first = F.target) {
   const wide = { ...s, range: s.range + BIG };

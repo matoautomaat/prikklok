@@ -1,6 +1,6 @@
 import { DT, clamp, disc, cone, lane, yawTo, turn, dist, trace, emit, tick, contains } from './rt_space.js';
 import { field, strikeArea, hit, heal, chain } from './rt_hits.js';
-import { isSpell, sum, refused, openSpell, castSpell, stopSpell, paceOf, followed } from './rt_spells.js';
+import { isSpell, nearly, sum, refused, openSpell, castSpell, stopSpell, paceOf, followed } from './rt_spells.js';
 import { flight } from './rt_magic.js';
 import { order } from './rt_nature.js';
 
@@ -98,6 +98,9 @@ function buffer(F, input) {
   if (h.evade >= F.t - 1e-8) return; // the dodge that waits goes first
   if (!input.attack && !key) return;
   if (key && (!F.stats.skills.includes(key) || !isSpell(key))) return;
+  // It cannot come: you hear that at once, and a blow that waits for its turn is not thrown away for it.
+  const why = key ? refused(F, key, input.aim == null ? F.aim : input.aim) : '';
+  if (why && !(why === 'short' && nearly(F, key)) && !(why === 'far' && (a || h.dodge > 0))) { emit(F, 'short', F.player, { skill: key, why }); return; }
   if (!key && h.pending?.key) return;
   let window = TIMING.buffer;
   if (h.dodge > 0) window = Math.max(window, h.dodge - TIMING.dodgeExit + DT);

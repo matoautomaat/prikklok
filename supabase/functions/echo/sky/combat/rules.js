@@ -43,7 +43,7 @@ export function createCombat({ player, enemies, companions = [], stats = {}, see
       F.events.length = 0;
       if (F.result) return F.result;
       F.t = ++F.frame * DT;
-      if (input.escape || F.frame >= MAX_STEPS || away(F)) {
+      if (input.escape || F.frame >= MAX_STEPS && !F.practice || !F.practice && away(F)) { // HANDS: the practice figure (practice.js) has no end of its own
         F.warnings.length = F.fields.length = 0;
         F.result = 'escape';
         return F.result;

@@ -3,14 +3,14 @@ import assert from 'node:assert/strict';
 import { createCombat } from '../../web/sky/combat/rules.js';
 
 // Press times are zero-based, so contact on the press step has zero extra ticks.
-function replay(buttons, stats = {}, cooldowns = {}) {
+function replay(buttons, stats = {}, breath = 100) {
   const F = createCombat({
     player: { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, ground: true },
     enemies: [{ id: 'target', species: 'vonkel', x: 0, y: 0, z: 2, max: 1000 }],
-    stats: { skills: [1, 6, 7, 23], ...stats }, floor: () => 0,
+    stats: { skills: [1, 16, 38, 23], ...stats }, floor: () => 0,
   });
   F.primary.rest = 10;
-  Object.assign(F.hero.cd, cooldowns);
+  F.hero.breath = breath;
   const events = {};
   for (let step = 0; step < 100; step++) {
     F.step(buttons[step]);
@@ -42,21 +42,23 @@ test('a light feint dodges immediately, a heavy retains its commitment then hono
   assert.ok(great.dodge[0] > great.hit[2]);
 });
 
-test('guard, lightning and post-evade skill taps survive recovery, including simultaneous inputs', () => {
+test('the line round you, lightning and post-evade spell taps survive recovery, including simultaneous inputs', () => {
+  // A spell is seen at the press; its price is paid (cast) when it works.
   const zap = replay({ 0: tap, 6: { skill: 1 } });
-  assert.deepEqual(zap.cast, [6]);
-  assert.deepEqual(zap.arc, [12]);
+  assert.equal(zap.spell[0], 6);
+  assert.deepEqual(zap.cast, [12]); assert.deepEqual(zap.arc, [12]);
   const guard = replay({ 0: tap, 8: { skill: 23 } });
-  assert.deepEqual(guard.shield, [8]);
+  assert.deepEqual(guard.cast, [14]); assert.ok(guard.F.hero.ward);
   const early = replay({ 0: evade, 2: { skill: 1 } });
-  assert.deepEqual(early.cast, [11]); assert.deepEqual(early.arc, [17]);
-  assert.deepEqual(replay({ 0: { ...evade, skill: 1 } }).cast, [11]);
-  assert.deepEqual(replay({ 0: { skill: 7 }, 9: tap }).swing, [14]);
+  assert.equal(early.spell[0], 11); assert.deepEqual(early.arc, [17]);
+  assert.equal(replay({ 0: { ...evade, skill: 1 } }).spell[0], 11);
+  const next = replay({ 0: { skill: 16 }, 2: tap });
+  assert.deepEqual(next.cast, [8]); assert.equal(next.swing.length, 1); assert.ok(next.swing[0] <= 13);
 });
 
-test('an unavailable skill cannot erase an accepted combo or bypass its cooldown', () => {
-  const q = replay({ 0: tap, 15: tap, 16: { skill: 7 } }, {}, { 7: 3 });
-  assert.deepEqual(q.hit, [4, 25]); assert.ok(!q.cast);
-  const ready = replay({ 0: { skill: 7 }, 1: tap }, {}, { 7: .09 });
-  assert.deepEqual(ready.cast, [5]);
+test('a spell without the Adem for it cannot erase an accepted combo, and a press just too early still counts', () => {
+  const q = replay({ 0: tap, 15: tap, 16: { skill: 38 } }, {}, 0);
+  assert.deepEqual(q.hit, [4, 25]); assert.ok(!q.cast && q.short);
+  const ready = replay({ 0: { skill: 16 }, 1: tap }, {}, 19.7);
+  assert.equal(ready.cast.length, 1); assert.ok(ready.spell[0] > 0 && ready.spell[0] <= 6);
 });

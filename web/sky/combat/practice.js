@@ -8,6 +8,7 @@ import { BREATH } from '../echo/rules/spells.js';
 export const SPOTS = [{ id: 'straw-1', x: 5.6, z: 7, k: 1 }, { id: 'straw-2', x: 7.5, z: 6.1, k: .72 }, { id: 'straw-3', x: 7, z: 8.8, k: .72 }];
 export const LIFE = 5000, QUICK = 50; // breath per second on top of what the rules give
 const DT = 1 / 60, WALK = 7.5, STAY = .8; // so far away, so long: you are done
+const FRIEND = 3; // seconds that a figure stays on your side, then you can try again
 const GAP = 1.2, SPAN = 5, SHOW = 3.4; // seconds: a string ends, what counts for "per second", how long the numbers stay
 
 // What a blow, a string and a second were worth. Pure, so that it can be checked.
@@ -38,18 +39,21 @@ export function beginPractice({ C, W, player, stats, spots, at }) {
       start: { x: p.x, y: p.y, z: p.z, yaw: p.yaw || 0, vx: (p.vx || 0) * v, vz: (p.vz || 0) * v },
       enemies: near.map(q => ({ id: q.id, species: 'strawman', family: 'straw', dummy: true, level: stats.level || 1, x: q.x, y: q.y, z: q.z, yaw: q.yaw || 0 })) }, p, W);
   } catch (e) { C.apart?.(false); throw e; }
-  const { F } = path, count = createCount(), home = new Map(near.map(q => [q.id, q])); let staged = null, far = 0, blow = -1;
+  const { F } = path, count = createCount(), home = new Map(near.map(q => [q.id, q])), calm = new Map(); let staged = null, far = 0, blow = -1, whole = 9;
+  const heals = F.stats.skills.includes(25); // a healing spell needs something to heal: a little tired here, every time again
   F.practice = true; // it has no end of its own (rules.js)
   for (const e of F.enemies) { e.max = e.hp = LIFE; e.helper = false; }
   function before(input) {
     const d = Math.min(...near.map(q => Math.hypot(q.x - p.x, q.z - p.z)));
     far = d > WALK ? far + DT : 0;
     F.hero.breath = Math.min(BREATH.most, F.hero.breath + QUICK * DT); F.hero.dodgeCd = Math.max(0, F.hero.dodgeCd - DT);
+    whole = F.hero.hp < F.hero.max ? 0 : whole + DT; if (heals && whole > 2.5) F.hero.hp = Math.round(F.hero.max * .7);
     return far > STAY ? { ...input, escape: true } : input;
   }
   function after() {
     for (const ev of F.events) if (ev.type === 'hit' && ev.to?.dummy && ev.amount > 0) { if (blow === F.frame) count.more(ev.amount); else { blow = F.frame; count.add(F.t, ev.amount); } }
-    for (const e of F.enemies) { const q = home.get(e.id); if (!q) continue; e.hp = e.max; e.x = q.x; e.y = q.y; e.z = q.z; }
+    for (const e of F.enemies) { const q = home.get(e.id); if (!q) continue; if (e.side === 'friend') { const k = (calm.get(e.id) || 0) + DT; calm.set(e.id, k); if (k > FRIEND) { e.sideUntil = 0; calm.delete(e.id); } } else if (e.again) e.again = 0;
+      e.hp = e.max; e.x = q.x; e.y = q.y; e.z = q.z; }
     return F.result;
   }
   return { F, open: { at: 0 }, count: () => count.read(F.t),

@@ -187,7 +187,7 @@ export const OWN = {
       [1, { w: 62, hz: 0, hfy: 0, pitch: -5, y: -.09, sq: -.09, lid: 0, wide: .6, open: .4, glow: 0 }, 'snap'], [1.2, { w: 44, y: -.07 }, 'out'], [1.4, { lid: 1, w: 12, wide: 0 }], [1.52, { lid: 0 }], [1.66, { lid: .9 }], [1.76, { lid: 0, w: 0 }], [2.1, {}, 'io'] ], 2.1),
     beats: o => [[.05, 'hoot', null, 0], [o.lock, 'hoot', null, 1], [1, 'wings', ({ e, k, n }) => k.kick(k.foot(e), e.yaw + PI, 6 * n, 1.6, DUST)]],
     see({ B, e, q, t, k, ink }) { // the look itself: two threads to you, that break at the lock
-      const s = (t - q.lock) * q.duration; if (s > .16) return; k.bone(a, B, 'head'); for (const m of [-1, 1]) { side(b, a, e.yaw, m * B.h * .13); b.x += sin(e.yaw) * B.r * .7; b.z += cos(e.yaw) * B.r * .7; if (s < 0) { dot(ink, k, b, .045, 0xfff6c8, .9 * smooth(t * 8)); c.set(q.marks?.[0]?.x ?? b.x, e.y + .1, q.marks?.[0]?.z ?? b.z); c.lerp(b, .72); ink.stroke(b, c, .03, 0xe9e4ff, .75 * smooth(t * 8), .2); }; else { side(c, b, e.yaw, .1); side(d, b, e.yaw, -.1); ink.stroke(c, d, .035, 0xe9e4ff, 1 - s / .16, 1); } }
+      const s = (t - q.lock) * q.duration; if (s > .16) return; k.bone(a, B, 'head'); for (const m of [-1, 1]) { side(b, a, e.yaw, m * B.h * .13); b.x += sin(e.yaw) * B.r * .7; b.z += cos(e.yaw) * B.r * .7; if (s < 0) { dot(ink, k, b, .045, 0xfff6c8, .9 * smooth(t * 8)); c.set(q.marks?.[0]?.x ?? b.x, e.y + .1, q.marks?.[0]?.z ?? b.z); c.lerp(b, .72); ink.stroke(b, c, .03, 0xe9e4ff, .75 * smooth(t * 8), .2); } else { side(c, b, e.yaw, .1); side(d, b, e.yaw, -.1); ink.stroke(c, d, .035, 0xe9e4ff, 1 - s / .16, 1); } }
     },
   },
   // Lampio: the lamp swings to one side, swings back and stays there. That side is where it lashes.

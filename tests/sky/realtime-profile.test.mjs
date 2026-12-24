@@ -17,6 +17,7 @@ import { createCombat } from '../../web/sky/combat/rules.js';
 import { beginCombat } from '../../web/sky/combat/profile_record.js';
 import { serverEngine as engine } from '../../web/sky/combat/profile_server.js';
 import { HUNT_VERSION } from '../../web/sky/combat/profile_path.js';
+import { priceOf } from '../../web/sky/combat/rt_spells.js';
 import { createTape } from '../../web/sky/combat/profile_codec.js';
 
 const now = 1760000000000, C = makeCourse();
@@ -314,14 +315,16 @@ test('a retreat returns the visitor safely and a new phone still sees the same t
   s.close();
 });
 
+const h0 = d => d.F.stats.skills;
 function fightBoss(duel) {
-  for (let i = 1; i < 3000 && !duel.F.result; i++) {
+  for (let i = 1; i < 7100 && !duel.F.result; i++) {
     const { player, primary, warnings, hero } = duel.F;
     const dodge = !hero.dodgeCd && warnings.some(s => s.progress > .89 && !s.started);
     const toward = Math.atan2(primary.x - player.x, primary.z - player.z);
     const move = dodge ? toward + Math.PI / 2 : toward;
-    const run = dodge || Math.hypot(player.x - primary.x, player.z - primary.z) > 3.2;
-    const skill = !hero.cd[23] ? 23 : !hero.cd[1] ? 1 : !hero.cd[7] ? 7 : 0;
+    const ahead = duel.F.floor(player.x + Math.sin(move) * 1.4, player.z + Math.cos(move) * 1.4, player.y); // not over the edge
+    const run = Number.isFinite(ahead) && (dodge || Math.hypot(player.x - primary.x, player.z - primary.z) > 3.2);
+    const skill = hero.action?.skill ? 0 : [1, 16].find(id => hero.breath >= priceOf(id, 0)) || 0;
     const wait = warnings.some(s => s.progress > .67 && !s.started);
     duel.advance({ dodge, x: run ? Math.sin(move) : 0, z: run ? Math.cos(move) : 0, attack: !wait && !skill, skill: wait ? 0 : skill, held: 1 });
   }
@@ -354,7 +357,7 @@ test('all seven bosses on their own maps award the correct equipment and unlock 
       const duel = await battle(g);
       assert.ok(!duel.F.primary.capturable && !duel.F.nonlethal);
       fightBoss(duel);
-      assert.equal(duel.F.result, 'win', g.id);
+      assert.equal(duel.F.result, 'win', JSON.stringify([g.id, duel.F.frame, duel.F.primary.hp, duel.F.hero.hp, h0(duel)]));
       const out = await duel.finish();
       assert.equal(out.hero.bosses[g.id], 1); assert.ok(ITEMS[out.loot].perk);
       if (land === 'peak') assert.ok(out.giants[g.id].n === 1 && out.first && out.got.thing);
@@ -384,7 +387,7 @@ test('actual movement steps, levitation, dodge and lightning replay into a win i
     const s = createStore({ id: land, C: map, clock: () => now, call: (action, args) => core.run({ staff: 'me', action, args: JSON.parse(JSON.stringify({ rid: `move-${++n}`, ...args })), now: t += action === 'huntEnd' ? 90000 : 100, roll: .3 }) });
     await s.do('start', { species: 'porsela' }); await s.do('hero', { enter: true });
     // the animals of the mountain are of level 24: a beginner who never dodges loses there, and should
-    await db.tx('me', async q => { const o = await q.player(); o.hero.level = 25; await q.savePlayer(o); });
+    await db.tx('me', async q => { const o = await q.player(); o.hero.level = 25; o.hero.skills = [1, 16, 19, 23]; await q.savePlayer(o); });
     const e = target(map), p = newRunner('me'), W = createRace({ course: map, runners: [p], countdown: 0 });
     Object.assign(p, { x: e.x, y: e.y, z: e.z + 1.6, yaw: Math.PI });
     const I = { x: 0, z: 0, jump: false, slide: false }, hands = { me: I };

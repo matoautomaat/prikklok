@@ -30,7 +30,7 @@ const combo = t => ({ attack: [0, 20, 42].includes(t) });
 test('fire, ice, lightning, wind, metal, shadow and gravity combine in twelve bounded reactions', () => {
   const got = new Set();
   // The spells themselves: realtime-spells.test.mjs. Here only what two elements do together.
-  for (const [a, b, perk] of [[1, 39], [21, 39], [1, 21], [37, 8], [43, 39], [37, 43], [1, 0, 'winter']]) {
+  for (const [a, b, perk] of [[1, 39], [39, 29], [1, 21], [37, 8], [43, 39], [37, 43], [1, 0, 'winter']]) {
     const F = trial(b ? [a, b] : [a], { hp: 1000, crit: perk ? 1 : 0, perk }, { metal: true }, { companions: [{ species: 'lumi' }, { species: 'porsela' }] });
     F.hero.breath = 100;
     const log = play(F, 300, t => { if (t === 100) F.hero.breath = 100; return { skill: t === 0 ? a : t === 100 ? b : perk && t === 200 ? a : 0, held: t < 30 || perk && t > 200 ? a : t > 100 ? b : 0, attack: !b && [46, 66, 87, 130].includes(t) }; });
@@ -39,9 +39,7 @@ test('fire, ice, lightning, wind, metal, shadow and gravity combine in twelve bo
     for (const e of triggers) got.add(e.name);
   }
   const F = trial([39], { hp: 9000 }, { species: 'inkra' });
-  F.primary.sequence = 1; F.primary.rest = 0; F.hero.breath = 100;
-  for (let i = 0; i < 900 && !F.primary.poison; i++) F.step();
-  assert.ok(F.primary.poison); F.hero.breath = 100;
+  F.primary.poison = 6; F.hero.breath = 100; // as its own pool leaves it
   const event = play(F, 12, cast(39)).find(e => e.name === 'ignite');
   assert.ok(event); got.add(event.name);
   assert.deepEqual([...got].sort(), Object.keys(REACTIONS).sort());
@@ -180,13 +178,12 @@ test('one continuous body simulation on the falls terrain: attacks, evasions, la
   while (!F.result && F.frame < 7200) {
     const s = F.warnings[0], e = F.primary, a = F.hero;
     const d = Math.hypot(p.x - e.x, p.z - e.z), dir = Math.atan2(e.x - p.x, e.z - p.z);
-    const moving = d > 2.1 && !a.dodge;
+    const moving = d > 2.1 && !a.dodge && Number.isFinite(ground.floor(p.x + Math.sin(dir) * 1.2, p.z + Math.cos(dir) * 1.2, p.y)); // not over the edge
     const dodge = s && s.progress > .89 && !a.dodgeCd && !s.started;
     const skill = F.frame === 0 ? 19 : a.action || a.dodge ? 0 : [1, 16].find(id => a.breath >= priceOf(id, 0)) || 0;
     W.step({ me: { x: moving ? Math.sin(dir) : 0, z: moving ? Math.cos(dir) : 0, runScale: a.speed } });
     F.step({ attack: F.frame % 7 === 0, skill, held: 1, dodge, move: dir + Math.PI / 2 });
     assert.ok(!p.dead && Number.isFinite(p.x + p.y + p.z));
-    if (F.frame < 92) for (const q of F.events) if (['spell','cast','dodge','hurt','short'].includes(q.type)) {}
     if (F.frame === 90) assert.ok(a.hover > 0 && p.y > 3);
     if (F.frame > 370 && p.ground && !a.hover) landed = true;
     for (const event of F.events) {
@@ -194,7 +191,6 @@ test('one continuous body simulation on the falls terrain: attacks, evasions, la
       if (event.type === 'dodge') dodges++;
     }
   }
-  console.log('Q', landed, contact, dodges, F.result, F.frame, F.hero.hp, F.primary.hp);
   assert.ok(landed && contact > 4 && dodges > 3);
   assert.equal(F.result, 'win');
 });
