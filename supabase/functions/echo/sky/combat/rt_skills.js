@@ -33,7 +33,7 @@ const skills = [
   [43, 'shadow', 7, 'Maanader', '月脉', 'Houd vast en trek leven uit een dier naar je toe.', '长按，将敌人的生命吸向自己。',
     ['7 m ver', '距离 7 米'], ['8 m ver', '距离 8 米'], ['9 m ver, 2 dieren', '9 米，2 只'], ['10 m ver, 3 dieren', '10 米，3 只']],
   [29, 'wind', 4, 'Krachtveld', '力场', 'Duw alles om je heen ver weg.', '把周围的一切推向远处。',
-    ['4 m ver', '推开 4 米'], ['5 m ver', '推开 5 米'], ['6 m ver', '推开 6 米'], ['7,5 m ver', '推开 7.5 米']],
+    ['3,5 m ver', '推开 3.5 米'], ['4,2 m ver', '推开 4.2 米'], ['5 m ver', '推开 5 米'], ['6 m ver', '推开 6 米']],
   [44, 'ice', 0, 'Stiltevijver', '凝时池', 'De tijd wordt traag voor je vijanden, niet voor jou.', '敌人的时间变慢，你却不受影响。',
     ['3 s, half zo snel', '3 秒，一半速度'], ['3,7 s, trager', '3.7 秒，更慢'], ['4,3 s, nog trager', '4.3 秒，再慢些'], ['5 s, een derde zo snel', '5 秒，三分之一速度']],
   [45, 'shadow', 10, 'Mistvos', '雾狐', 'Een vos van mist springt uit de grond en vecht mee.', '雾气化作的狐狸跃出地面，与你并肩作战。',

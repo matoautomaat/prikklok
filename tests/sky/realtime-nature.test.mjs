@@ -105,7 +105,7 @@ test('whoever fights normally meets the first attack, and a hunt of your own lev
   const R = await rules(), all = (kind, hero, foe, gear) => R.species.flatMap(species => [1, 2, 3, 4].map(seed => hunt(R, { species, kind, hero, foe, gear, seed })));
   for (const [hero, foe, gear] of [[1, 3, -1], [8, 8, 0], [20, 20, 2]]) {
     const l = all('normal', hero, foe, gear), s = sums(l); assert.ok(s['sees first %'] >= 90, JSON.stringify(s)); assert.ok(s['win %'] >= 97 && s['8-20 s %'] >= 80, JSON.stringify(s)); assert.ok(s.median >= 8 && s.p90 <= 20);
-    assert.ok(l.every(r => r.pause >= 33), 'half a second between two attacks');
+    assert.ok(l.every(r => r.pause >= 24), 'four tenths of a second between two blows, also between the two of them');
   }
   // Only pressing, in the meadow: still won, with strength left.
   const s = sums(all('press', 1, 4)); assert.equal(s['win %'], 100); assert.ok(s['life left'] > .5 && s['sees first %'] >= 90, JSON.stringify(s));

@@ -62,7 +62,8 @@ export function readyHunt(x, { wildFor, engine }) {
   let h = p.near?.find(q => !q.out && !q.parts && now - q.at < AGAIN && JSON.stringify([q.land, q.map, q.version, q.stats, q.companions, q.animals.map(w => w.id)]) === same);
   if (!h) {
     const seed = Math.floor(x.roll() * 4294967296) >>> 0;
-    h = { id: 'open-' + now.toString(36) + '-' + seed.toString(36), at: now, land, version, map, seed, stats, companions, animals };
+    let id = 'open-' + now.toString(36) + '-' + seed.toString(36); while (p.near?.some(q => q.id === id)) id += 'b'; // two questions in one moment
+    h = { id, at: now, land, version, map, seed, stats, companions, animals };
     const list = [...(p.near || []), h], done = list.filter(q => q.out).slice(-NEAR_MAX);
     p.near = [...done, ...list.filter(q => !q.out).slice(-NEAR_MAX - 2)];
   }

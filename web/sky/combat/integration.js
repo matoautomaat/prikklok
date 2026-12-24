@@ -77,7 +77,7 @@ export function createHunt(context) {
   const journal = createJournal({ ...context, settings, saveSettings, word, back, fighting: () => active && !!F,
     leave: () => { back(); controller.escape(); } });
   const hud = createHud({ ...context, settings, word, menu, back, start });
-  const controller = createController({ root, input, cam, settings, skills: () => options.stats.skills, fight: fighting, available, menu, start, back, paused: () => journal.open });
+  const controller = createController({ root, input, cam, settings, skills: () => options.stats.skills, fight: fighting, available, menu, start, back, pick: (x, y) => hud.pick(x, y), paused: () => journal.open });
   const challenge = () => {
     if (!bosses || land !== 'isles' || blocked() || !p.ground || cooldown > 0) return null;
     const x = 54, z = -20, y = floor(x, z, 2.4);

@@ -78,7 +78,7 @@ test('a net of places round a running body: only the strip it runs through hurts
   let places = 0, struck = 0;
   for (const wall of [null, 1]) for (const [species, slot] of [['vonkel', 0], ['vliero', 0], ['dakko', 0], ['geodor', 0], ['mosso', 1]]) for (const d of [2, 4, 7]) for (let k = 0; k < 20; k += 3) for (const al of [-1.2, -.45, .1, .44, .8, 2]) for (const la of [-1.2, -.6, 0, .6, 1.2]) {
     const p = { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, ground: true }; let shut = false;
-    const F = createCombat({ player: p, floor: () => 0, seed: 17, stats: { ...statsOf(heroOf({})), hp: 9000 }, visible: (a, b) => wall === null || !shut || (a.z - wall) * (b.z - wall) > 0, enemies: [{ id: 'one', species, level: 8, temper: 'calm', x: 0, y: 0, z: d, yaw: Math.PI }] });
+    const F = createCombat({ player: p, floor: () => 0, seed: 17, stats: { ...statsOf(heroOf({})), hp: 9000 }, visible: (a, b) => wall === null || !shut || (a.z - wall) * (b.z - wall) > 0, enemies: [{ id: 'one', species, level: 8, temper: 'calm', x: 0, y: 0, z: d, yaw: Math.PI, drill: true }] });
     const e = F.primary; e.rest = 0; e.sequence = 12 + slot; let q = null, run = 0;
     for (let i = 0; i < 200 && run < k; i++) { F.step({}); q ||= e.cue; if (q && !e.cue) break; if (q && q.t >= q.duration * .4) shut = true; if (q && q.t >= q.duration - DT * 1.5) p.x = 6; if (q && q.t >= q.duration) run++; }
     if (!q || e.cue !== q || q.move !== 'charge') continue;

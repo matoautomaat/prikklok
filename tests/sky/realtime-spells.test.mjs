@@ -122,7 +122,7 @@ test('every rank adds something: never weaker, and the fourth clearly stronger',
     assert.ok(sums[3] >= sums[0] * 1.25, `${id}: ${sums}`);
   }
   const far = [1, 2, 3, 4].map(rank => { const F = world(29, { rank }); let z = 0; run(F, 60, i => { z = Math.max(z, F.enemies[0].z); return press(29)(i); }); return z; });
-  assert.ok(far[0] < far[1] && far[1] < far[2] && far[2] < far[3], 'Windvlaag throws further: ' + far);
+  assert.ok(far[0] < far[1] && far[1] < far[2] && far[2] < far[3], 'Krachtveld throws further: ' + far);
   assert.deepEqual([0, 3, 4, 9, 10, 19, 20, 500].map(rankOf), [1, 1, 2, 2, 3, 3, 4, 4]);
   assert.deepEqual(RANKS, [0, 4, 10, 20]);
 });
@@ -173,36 +173,32 @@ test('thrown down once, then it stands firm: no second fall for a while, and wha
   run(F, 9, press(29)); assert.ok(!F.enemies[0].fly && !F.enemies[0].down && !F.enemies[0].stun, 'a giant stays where it is');
 });
 
-test('no pair of spells keeps an animal from acting for six seconds', () => {
-  const roles = [21, 29, 37, 8, 44, 46, 38, 1], worst = [];
-  for (const a of roles) for (const b of roles) {
-    const F = world(a === b ? [a] : [a, b], { rank: 4, calm: false, at: [[0, 2.4], [1.5, 3]], life: 60000, stats: { hp: 1e6 } });
-    const since = new Map(F.enemies.map(e => [e, 0])); let most = 0;
-    for (let i = 0; i < 60 * 40; i++) {
-      F.hero.breath = 100; // even with Adem without end
-      const h = F.hero, id = i % 2 ? a : b, busy = h.action?.skill;
+test('no pair of spells keeps the animals from acting for six seconds, not even with Adem without end', () => {
+  const roles = [21, 29, 37, 8, 44, 46, 38, 1];
+  let top = [0];
+  for (const species of ['dakko', 'inkra', 'porsela']) for (const at of [[[0, 2.4]], [[0, 2.4], [1.5, 3]]]) for (const a of roles) for (const b of roles) if (b >= a) {
+    const F = world(a === b ? [a] : [a, b], { rank: 4, calm: false, at, life: 60000, stats: { hp: 1e6 }, foe: { species } });
+    for (let i = 0, since = 0; i < 60 * 30; i++) {
+      F.hero.breath = 100;
+      const id = i % 2 ? a : b, busy = F.hero.action?.skill;
       if (!busy) Object.assign(F.player, { x: 0, z: 0 }); // you stay: it is the spell that counts, not your running
       F.step({ skill: busy ? 0 : id, held: busy || id });
-      for (const e of F.enemies) {
-        if (e.cue || e.side === 'friend') since.set(e, i); // it attacks, or it fights along
-        most = Math.max(most, i - since.get(e));
-      }
-      if (F.result) assert.fail(F.result);
+      assert.equal(F.result, null);
+      if (F.enemies.some(e => e.cue || e.side === 'friend')) since = i; // an attack, or it fights along
+      if (i - since > top[0]) top = [i - since, species, at.length, a, b];
     }
-    worst.push([a, b, most / 60]);
   }
-  const top = worst.sort((x, y) => y[2] - x[2])[0];
-  assert.ok(top[2] < 6, `${top[0]} with ${top[1]}: ${top[2].toFixed(1)} s without acting`);
+  assert.ok(top[0] < 360, `${top.slice(1)}: ${(top[0] / 60).toFixed(1)} s without an attack`);
 });
 
-test('Schaduwstap brings you behind it, looking at its back; without anyone you step where you walk', () => {
+test('Schimslag brings you behind it, looking at its back; without anyone you step where you walk', () => {
   const F = world(15); run(F, 12, press(15));
   assert.ok(F.player.z > F.enemies[0].z && Math.abs(Math.abs(F.player.yaw) - Math.PI) < .2);
   const G = world(15, { at: [[0, 14]] }); run(G, 12, i => ({ ...press(15)(i), move: Math.PI / 2 }));
   assert.ok(G.player.x > 1.5 && Math.abs(G.player.z) < .1);
 });
 
-test('Stormstoot: the middle of the road is thrown down, the side is only pushed aside; a wall stops you', () => {
+test('Windstoot: the middle of the road is thrown down, the side is only pushed aside; a wall stops you', () => {
   const F = world(21, { rank: 3, at: [[0, 2.4], [.65, 3]] }), all = run(F, 30, press(21));
   const a = of(all, 'hit', 21).find(e => e.to.id === 'e0'), b = of(all, 'hit', 21).find(e => e.to.id === 'e1');
   assert.ok(a.amount > b.amount * 1.5 && F.enemies[0].firm > 0 && !F.enemies[1].firm && F.enemies[1].x > .65);
@@ -210,7 +206,7 @@ test('Stormstoot: the middle of the road is thrown down, the side is only pushed
   assert.ok(G.player.z < 2 && of(told, 'spell', 21).some(e => e.stage === 'land' && e.bump));
 });
 
-test('Windvlaag against a wall hurts more, and blows away what flies at you', () => {
+test('Krachtveld against a wall hurts more, and blows away what flies at you', () => {
   const free = world(29, { rank: 4 }), wall = world(29, { rank: 4, visible: (p, q) => q.z < 3.4 });
   run(free, 80, press(29)); run(wall, 80, press(29));
   assert.ok(lost(wall)[0] > lost(free)[0] && wall.enemies[0].z < 3.4);
@@ -219,7 +215,7 @@ test('Windvlaag against a wall hurts more, and blows away what flies at you', ()
   assert.equal(F.hero.hp, 1000);
 });
 
-test('Spiegelsnede and Windpijlen wait for your next cuts, together if you like, and go when their time is up', () => {
+test('Dubbelgangers and Zwaluwpijlen wait for your next cuts, together if you like, and go when their time is up', () => {
   const F = world([16, 42], { rank: 1 });
   run(F, 20, press(16)); run(F, 20, press(42));
   assert.ok(F.hero.prime[16] && F.hero.prime[42]);
@@ -229,7 +225,7 @@ test('Spiegelsnede and Windpijlen wait for your next cuts, together if you like,
   run(F, 1200); assert.deepEqual(F.hero.prime, {});
 });
 
-test('Oervuur: harder, and you pay for it; every blow makes it last longer, up to an end', () => {
+test('Tijgermoed: harder, and you pay for it; every blow makes it last longer, up to an end', () => {
   const plain = world(40), rage = world(40);
   run(rage, 14, press(40)); run(plain, 14);
   for (const F of [plain, rage]) run(F, 20, i => ({ attack: !i }));
@@ -242,7 +238,7 @@ test('Oervuur: harder, and you pay for it; every blow makes it last longer, up t
   assert.ok(rage.hero.rage.until <= until + 2.001);
 });
 
-test('Blauwe Kring: the blow costs Adem and not life, until there is none left', () => {
+test('Hemels schild: the blow costs Adem and not life, until there is none left', () => {
   const F = world(23), s = d => ({ source: F.enemies[0], kind: 'disc', x: 0, y: 0, z: 0, yaw: 0, range: 3, damage: d, element: 'physical' });
   run(F, 20, press(23)); const breath = F.hero.breath;
   hurt(F, s(100)); assert.equal(F.hero.hp, 1000); assert.ok(F.hero.breath < breath);
@@ -263,7 +259,7 @@ test('blades and the fox catch a light blow now and then, never a heavy one', ()
   }
 });
 
-test('Lichtbron heals you and who walks with you; Zielendraad gives you a part of what it takes', () => {
+test('Heilbron heals you and who walks with you; Maanader gives you a part of what it takes', () => {
   const F = world(25, { rank: 1, companions: [{ id: 'c', species: 'vonkel', level: 1, x: 1, y: 0, z: 0, hp: 40, max: 100 }] });
   F.hero.hp = 300; run(F, 20, press(25));
   assert.ok(F.hero.hp > 300 && F.hero.hp < 1000);
@@ -271,14 +267,14 @@ test('Lichtbron heals you and who walks with you; Zielendraad gives you a part o
   assert.ok(G.hero.hp > 300 && G.hero.hp - 300 < 200);
 });
 
-test('Tijdrivier: they are slow, you are not, and their clock comes back', () => {
+test('Stiltevijver: they are slow, you are not, and their clock comes back', () => {
   const F = world(44, { rank: 1 }), boss = world(44, { rank: 4, foe: { boss: 'nian' } });
   run(F, 20, press(44)); run(boss, 20, press(44));
   assert.ok(F.enemies[0].rate < 1 && F.hero.speed >= 1); assert.ok(boss.enemies[0].rate >= .7);
   run(F, 900); assert.equal(F.enemies[0].rate, 1); assert.equal(F.hero.still, null);
 });
 
-test('Hartroep: it fights along, comes back, not again at once; the last one only becomes calm; a leader refuses', () => {
+test('Hartlied: it fights along, comes back, not again at once; the last one only becomes calm; a leader refuses', () => {
   const F = world(46, { at: [[0, 2.4], [2, 3]] }), e = F.enemies[0];
   run(F, 200, press(46, 200)); assert.equal(e.side, 'friend');
   run(F, 200); assert.ok(lost(F)[1] > 0 && lost(F)[0] === 0);

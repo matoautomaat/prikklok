@@ -156,7 +156,7 @@ export const last = (F, dead) => F.pack ? !F.enemies.some(q => q.hp && !q.helper
 // You walked away. A giant lets you go when it is 24 m behind you.
 export function away(F) {
   if (F.primary.boss) return dist(F.player, F.primary) > 24;
-  let near = 99; for (const e of F.enemies) if (e.hp && !e.helper) near = Math.min(near, dist(F.player, e));
+  let near = 99; for (const e of F.enemies) if (e.hp) near = Math.min(near, dist(F.player, e));
   F.gone = near > 16 ? (F.gone || 0) + DT : 0;
   return near > 22 || F.gone > 1.5;
 }

@@ -1,4 +1,5 @@
 @import url("./diamond.css");
+@import url("./skillpage.css");
 /* Ink, celadon and gold. Keep the centre clear even in portrait orientation. */
 .sky .rt [hidden], .sky .rt-journal[hidden] { display:none !important }
 .rt, .rt-journal { position:absolute; inset:0; pointer-events:none; color:var(--ivory); text-shadow:0 1px 3px #16252a; --night:#132635ed; --line:#f6daa1; --green:#77efc8; --edge:rgba(251,218,156,.7); }
@@ -102,23 +103,16 @@
 .rt-sheet header .rt-rune { width:68px; height:68px; margin:0; flex:none }
 .rt-sheet header div { flex:1 }
 .sky .rt-sheet .rt-star { font-size:20px; color:var(--line); line-height:1 }
-.rt-catalog,.rt-slots,.rt-prefs { display:grid; gap:8px; grid-template-columns:repeat(2,minmax(0,1fr)); margin-top:14px }
-.rt-slots { grid-template-columns:repeat(4,minmax(0,1fr)); margin-top:10px }
-.sky .rt-slots button,.sky .rt-catalog button { display:flex; align-items:center; gap:8px; padding:10px; text-align:left; font-size:13px }
-.sky .rt-catalog button { font-weight:400 }
-.rt-slots svg,.rt-catalog svg { width:38px; height:38px; flex:none }
-.rt-catalog small,.rt-catalog b { display:block }
-.rt-catalog small { margin:2px 0 4px }
+.rt-catalog,.rt-prefs { display:grid; gap:8px; grid-template-columns:repeat(2,minmax(0,1fr)); margin-top:14px }
+.sky .rt-catalog button { display:flex; align-items:center; gap:8px; padding:10px; text-align:left; font-size:13px; font-weight:400 }
+.rt-catalog b { display:block }
 .rt-prefs label { display:flex; flex-direction:column; gap:5px }
 @media(max-width:640px) {
   .rt-columns,.rt-catalog { grid-template-columns:1fr; gap:8px }
-  .rt-slots { grid-template-columns:repeat(2,minmax(0,1fr)) }
   .rt-sheet nav { gap:3px; padding:9px }
   .sky .rt-sheet nav button { font-size:12px; padding:5px; border-color:transparent }
   .rt-sheet main { padding:10px 14px }
   .rt-sheet .rt-grid { max-height:24vh }
-  .sky .rt-slots button { font-size:12px; padding:4px }
-  .rt-slots svg { width:26px }
   .sky .rt-sheet .rt-close { width:31px; min-height:31px }
   .sky .rt-sheet .rt-card { padding:12px }
 }

@@ -2,6 +2,7 @@
 // and the companions help while the last blow stays yours.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+// drill: its long moves in a fixed order; what it chooses by itself is in realtime-brain.test.mjs
 import { createCombat, contains, TIMING } from '../../web/sky/combat/rules.js';
 import { SHOULDER } from '../../web/sky/combat/rt_threats.js';
 import { POUR } from '../../web/sky/combat/rt_assist.js';
@@ -9,7 +10,7 @@ import { SPECIES } from '../../web/sky/echo/rules/species.js';
 
 const make = ({ z = 4.8, x = 0, enemy, ...q } = {}) => createCombat({
   player: { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, ground: true },
-  enemies: [{ species: 'vonkel', id: 'one', x, y: 0, z, ...enemy }], floor: () => 0, stats: { skills: [1, 6, 7, 23] }, ...q,
+  enemies: [{ species: 'vonkel', id: 'one', x, y: 0, z, drill: true, ...enemy }], floor: () => 0, stats: { skills: [1, 6, 7, 23] }, ...q,
 });
 const gap = F => Math.hypot(F.primary.x - F.player.x, F.primary.z - F.player.z);
 const side = F => Math.atan2(F.primary.x - F.player.x, F.primary.z - F.player.z) + Math.PI / 2;

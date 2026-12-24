@@ -1,28 +1,37 @@
 import { heroOf, statsOf, ITEMS, SLOTS, RARITY, SPECS, unlockAt, unlocked, titleOf } from './profile.js';
 import { SKILLS, REACTIONS } from './rt_skills.js';
-import { glyph, skillArt } from './glyph.js';
+import { glyph } from './glyph.js';
 import { PAD } from './controller.js';
+import { createSkillPage } from './skillpage.js';
 
 const colors = ['#fffefa', '#94ef83', '#79bfff', '#d2a7ff', '#ffd776', '#ff526e', '#97ffff', '#eed4ff'];
 const labels = {
   hp: ['Leven','生命'], attack: ['Aanval','攻击'], defence: ['Verdediging','防御'], crit: ['Trefkans kritiek','暴击率'], critDamage: ['Kritieke schade','暴击伤害'],
-  attackSpeed: ['Aanvalssnelheid','攻击速度'], speed: ['Loopsnelheid','移动速度'], cdr: ['Kortere wachttijd','冷却缩减'], elemental: ['Elementschade','元素伤害'],
+  attackSpeed: ['Aanvalssnelheid','攻击速度'], speed: ['Loopsnelheid','移动速度'], cdr: ['Goedkopere spreuken','技能消耗降低'], elemental: ['Elementschade','元素伤害'],
   resist: ['Elementweerstand','元素抗性'], leech: ['Levensroof','吸血'], staggerResist: ['Standvastigheid','韧性'],
 };
-const padNames = ['A','B','X','Y','LB','RB','LT','RT','View','Start','L3','R3'];
+const padNames = ['A','B','X','Y','LB','RB','LT','RT','View','Start','L3','R3','↑','↓','←','→'];
 const number = (k, n) => k === 'hp' ? n : (Math.round(n * 1000) / 10) + '%';
 const list = (o, fn) => Object.entries(o).map(([k, v]) => fn(k, v)).join('');
 const btn = (key, text, state = '', disabled = false) => `<button type="button" data-rt="${key}" class="${state}" ${disabled ? 'disabled' : ''}>${text}</button>`;
 const option = (k, label, active) => `<option value="${k}" ${active ? 'selected' : ''}>${label}</option>`;
 const rune = i => `<span class="rt-rune r${i.rarity}" style="--jewel:${colors[i.rarity]}">${glyph(i.family,i.tint)}</span>`;
 
-export function createJournal({ root, store, word, t, bosses = true, settings, saveSettings, back, fighting, leave, refused }) {
+export function createJournal({ root, store, word, t, bosses = true, settings, saveSettings, back, fighting, leave, refused, save, practice }) {
   const box = document.createElement('div'), tpl = t.of;
   box.className = 'rt-journal'; box.hidden = true; root.append(box);
   const title = { gear: word('Uitrusting','装备'), skills: word('Krachten','技能'), path: word('Mijn pad','修行'), settings: word('Bediening','控制') };
-  let tab, chosen, slot = 0, page = 0, filter = '', confirm = false, waiting = false, fresh = false;
+  let tab, chosen, filter = '', confirm = false, waiting = false, fresh = false;
   const skillName = s => t.lang === 'zh' ? s.zh : s.name;
   const effects = o => Object.entries(o).map(([k,v]) => (v > 0 ? '+' : '') + number(k, v) + ' ' + tpl(labels[k])).join(' · ');
+  const skills = createSkillPage({ word, t, box, save, practice: () => !!practice && !fighting(), change: send });
+  skills.bind(() => heroOf(store.state));
+  async function send(args) {
+    waiting = true;
+    try { await store.do('hero', args); } catch (e) { refused(e); }
+    finally { waiting = false; }
+    if (!box.hidden) { const y = box.querySelector('main').scrollTop; draw(); box.querySelector('main').scrollTop = y; }
+  }
   function draw() {
     const h = heroOf(store.state);
     box.innerHTML = `<section class="rt-sheet" role="dialog" aria-modal="true" aria-label="${title[tab]}">
@@ -63,24 +72,12 @@ export function createJournal({ root, store, word, t, bosses = true, settings, s
           + btn('favorite-'+chosen,fav ? '★' : '☆','rt-star')}${canBreak ? btn('salvage-'+chosen,confirm ? word('Zeker weten?','确认分解？') : word('Ontmantel','分解') + ' +'+(1+i.rarity)+' ✧',confirm ? 'danger' : '') : ''}</div>
         ${compare(h,i,equipped)}</article>`}</div>`;
     },
-    skills(h) {
-      const sorted = Object.values(SKILLS).sort((a,b) => unlockAt(a.id) - unlockAt(b.id));
-      return `<div class="rt-row rt-sets"><select data-field="set" aria-label="Set">${h.sets.map((s,i)=>option(i,word('Set ','配置 ')+(i+1),i===page)).join('')}</select>
-        ${btn('save-'+page,word('Bewaar','保存'))}${btn('load-'+page,word('Laad','载入'))}</div>
-        <div class="rt-slots">${h.skills.map((id,i)=>btn('slot-'+i,skillArt(SKILLS[id]) + (i+1)+' · '+skillName(SKILLS[id]),slot===i?'chosen':'')).join('')}</div>
-        <p>${word('Kies een plek en dan een kracht.','先选择技能栏，再选择技能。')}</p>
-        <div class="rt-catalog">${sorted.filter(s => bosses || s.id <= 26 || unlocked(h,s.id)).map(s => {
-          const ok = unlocked(h,s.id), current = h.skills[slot] === s.id;
-          const detail = ok ? s.cd + ' s · ' + (s.range ? s.range + ' m · ' : '') + '✦ ' + (h.mastery[s.id] || 0) + '/5'
-            : s.id > 26 ? word('IJzeren Vorst','钢铁君主') : word('Niveau ','等级 ') + unlockAt(s.id);
-          return btn('skill-'+s.id,skillArt(s)+'<span><b>'+skillName(s)+'</b><small>'+detail+'</small>'+ (t.lang === 'zh' ? s.info : s.text)+'</span>',current?'chosen':'',!ok);
-        }).join('')}</div>`;
-    },
+    skills: h => skills.html(h),
     path(h) {
-      const next = Object.values(SKILLS).filter(s => unlockAt(s.id) > h.level && s.id <= 26).sort((a,b)=>unlockAt(a.id)-unlockAt(b.id))[0];
+      const next = Object.values(SKILLS).filter(s => unlockAt(s.id) > h.level && unlockAt(s.id) <= 60).sort((a,b)=>unlockAt(a.id)-unlockAt(b.id))[0];
       return `<h2>${tpl(titleOf(h))} · ${word('Niveau','等级')} ${h.level} / 60</h2>
       <p>${h.xp} / ${h.next} XP ${next ? ' · '+word('Volgende kracht','下一技能')+' · '+skillName(next)+' ('+unlockAt(next.id)+')' : ''}</p>
-      <p>${word('Kies je specialisatie. Je vier krachten blijven hetzelfde.','选择专精，不会影响技能配置。')}</p>
+      <p>${word('Kies je specialisatie. Je spreuken blijven hetzelfde.','选择专精，不会影响技能配置。')}</p>
       <div class="rt-catalog">${SPECS.map((s,i) => btn('spec-'+i,'<span><b>'+tpl(s.name)+'</b>'+effects(s.stats)+'</span>',h.spec===i?'chosen':'')).join('')}</div>
       ${bosses ? '<p>'+[word('Versla Raijin ten noordwesten van de kristaltempel.','击败水晶神殿西北的雷神。'),word('Daag de IJzeren Vorst uit op dezelfde plek.','在同一地点挑战钢铁君主。'),'',word('Je hebt de IJzeren Vorst verslagen. Zijn krachten zijn nu ook van jou.','你战胜了钢铁君主，他的力量也属于你了。')][h.quest]+'</p>' : ''}
       ${h.sovereign ? btn('form',h.form ? word('Terug naar reiziger','变回旅者') : word('Word de IJzeren Vorst','化身钢铁君主'),'active') : ''}
@@ -90,27 +87,29 @@ export function createJournal({ root, store, word, t, bosses = true, settings, s
       const setting = (k,n,l,pad=false) => `<label>${n}<select data-${pad ? 'pad' : 'field'}="${k}">${list(l,(key,v)=>option(key,v,key===String((pad ? settings.pad : settings)[k])))}</select></label>`;
       const yes = { true: word('Aan','开'), false: word('Uit','关') };
       const buttons = Object.fromEntries(padNames.map((s,i)=>[i,s]).filter(([i])=>i !== 8 && i !== 9));
-      const actions = { attack:word('Slag','攻击'), dodge:word('Ontwijken','闪避'), jump:word('Springen','跳跃'), lock:word('Doel volgen','锁定'), cycle:word('Wissel','切换'), mate:word('Vriend helpt','伙伴帮忙') };
+      const actions = { attack:word('Slag','攻击'), skill0:word('Spreuk links','左侧技能'), skill1:word('Spreuk boven','上方技能'), skill2:word('Spreuk rechts','右侧技能'), dodge:word('Ontwijken','闪避'), dodge2:word('Ontwijken (ook)','闪避（备用）'),
+        jump:word('Hoog springen','高跳'), lock:word('Doel vasthouden','锁定'), cycle:word('Ander doel','切换目标'), mate:word('Vriend helpt','伙伴帮忙') };
       return `<div class="rt-row">${btn('close',word('Verder','继续'),'active')}${fighting() ? btn('leave',word('Gevecht verlaten','离开战斗'),'danger') : ''}</div>
-        <p>${word('WASD lopen · rechts slepen draait de camera · links of J slaat · Shift ontwijkt · Spatie springt · Tab wisselt doel · Q vergrendelt · E laat je vriend helpen, vasthouden is wachten.','WASD 移动 · 按住右键旋转视角 · 左键或 J 攻击 · Shift 闪避 · 空格跳跃 · Tab 切换目标 · Q 锁定 · E 请伙伴帮忙，长按待命。')}</p>
-        <p>${word('1–4 voor krachten. Houd bliksem of adem vast. Sleep om te richten, verder om te annuleren. In de lucht stijg je met springen en daal je met C.','1–4 施放技能。长按雷击或龙息持续施放。拖动瞄准，向外拖动取消。飞行中按跳跃上升，按 C 下降。')}</p>
+        ${root.classList.contains('is-touch') ? `<p>${word('Tik op je wapen om te slaan. Veeg snel over het glas om te ontwijken; veeg meteen daarna omhoog voor een hoge sprong. Langzaam slepen draait de camera. Tik op een dier om dat te kiezen.','点武器攻击。快速滑动闪避，紧接着向上滑则高跳。慢慢拖动旋转视角。点动物可选为目标。')}</p>
+        <p>${word('Een spreuk licht op als je adem genoeg hebt. Tik erop, of sleep om te richten en verder om te annuleren.','灵息足够时技能会亮起。点击施放，拖动瞄准，拖得更远则取消。')}</p>`
+        : `<p>${word('WASD lopen · links of J slaat · 1 2 3 spreuken · Shift met een richting, of kort rechts klikken, ontwijkt · rechts slepen draait de camera · spatie springt hoog, C daalt.','WASD 移动 · 左键或 J 攻击 · 1 2 3 技能 · Shift 加方向或单击右键闪避 · 按住右键拖动旋转视角 · 空格高跳，C 下降。')}</p>
+        <p>${word('Tab kiest een ander doel · Q houdt het vast · E vraagt je vriend om hulp, vasthouden is wachten · K opent de spreuken.','Tab 切换目标 · Q 锁定 · E 请伙伴帮忙，长按待命 · K 打开技能。')}</p>`}
         <div class="rt-prefs">${setting('assist',word('Richthulp','瞄准辅助'),{0:yes.false,0.5:word('Licht','轻'),1:yes.true})}
         ${setting('particles',word('Deeltjes','粒子'),{auto:'Auto',low:word('Weinig','少'),high:word('Veel','多')})}
         ${setting('reduced',word('Minder flitsen','减少闪光'),yes)}${setting('shake',word('Cameratrilling','镜头震动'),yes)}</div>
-        <details><summary>Gamepad</summary><div class="rt-prefs">${list(PAD,k=>setting(k,actions[k] || word('Kracht ','技能 ')+(+k.slice(-1)+1),buttons,true))}</div></details>`;
+        <details><summary>Gamepad</summary><div class="rt-prefs">${list(PAD,k=>setting(k,actions[k],buttons,true))}</div></details>`;
     },
   };
   box.onchange = e => {
     const { field:k, pad } = e.target.dataset, v = e.target.value;
     if (k === 'filter') filter = v;
-    else if (k === 'set') page = +v;
     else if (pad) {
       const other = Object.keys(PAD).find(s=>settings.pad[s]===+v);
       if (other) settings.pad[other] = settings.pad[pad];
       settings.pad[pad] = +v;
     } else settings[k] = k === 'assist' ? +v : v === 'true' ? true : v === 'false' ? false : v;
     saveSettings(); confirm = false;
-    if (pad) { draw(); box.querySelector('details').open = true; } else if (k === 'filter' || k === 'set') draw();
+    if (pad) { draw(); box.querySelector('details').open = true; } else if (k === 'filter') draw();
   };
   box.onclick = async e => {
     if (e.target === box && !waiting) return back();
@@ -123,29 +122,22 @@ export function createJournal({ root, store, word, t, bosses = true, settings, s
     let args; fresh = false;
     if (Object.hasOwn(title,k)) { tab = k; filter = ''; }
     else if (k === 'item') chosen = v;
-    else if (k === 'slot') slot = +v;
-    else if (k === 'skill') {
-      const skills = h.skills.slice(), prev = skills.indexOf(+v);
-      if (prev >= 0) skills[prev] = skills[slot];
-      skills[slot] = +v; args = { skills };
+    else if (k === 'practice') { back(); practice?.(); return; }
+    else if (k === 'slot' || k === 'skill' || k === 'set') { args = skills.click(k, +v, h);
     } else if (k === 'form') args = { form: !h.form };
     else if (k === 'ring') args = { equip:v, slot:'ring2' };
     else if (k === 'salvage' && !confirm) { confirm = true; draw(); return; }
     else if (k === 'salvage') args = { salvage:v, confirm:true };
-    else args = { [k]: ['load','save','spec'].includes(k) ? +v : v };
+    else args = { [k]: ['save','spec'].includes(k) ? +v : v };
     confirm = false;
-    if (args) {
-      waiting = true;
-      try { await store.do('hero',args); } catch (e) { refused(e); }
-      finally { waiting = false; }
-    }
+    if (args) return send(args);
     if (box.hidden) return;
     draw();
     if (!Object.hasOwn(title,k)) box.querySelector('main').scrollTop = scroll;
   };
   return {
-    show(k, id) { tab = k; chosen = id; fresh = !!id; filter = ''; confirm = false; box.hidden = false; draw(); },
+    show(k, id) { skills.open(); tab = k; chosen = id; fresh = !!id; filter = ''; confirm = false; box.hidden = false; draw(); },
     get open() { return !box.hidden; },
-    hide() { box.hidden = true; box.replaceChildren(); }, dispose() { box.remove(); },
+    hide() { box.hidden = true; box.replaceChildren(); }, dispose() { skills.dispose(); box.remove(); },
   };
 }

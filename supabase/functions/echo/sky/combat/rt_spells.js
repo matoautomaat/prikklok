@@ -10,6 +10,7 @@ export * from '../echo/rules/spells.js';
 
 const BODY = .35, BIG = .95; // floor there must be behind a body; how much wider a boss is
 const GIANT = new Set(['nian', 'krakel', 'diepbek', 'donderwiek', 'holle']);
+const PATIENCE = 2.6; // so many seconds without a blow of its own, and no spell stops an animal any more
 const STEP = 9 * Math.PI / 180;
 export const rankIn = (F, id) => F.stats.ranks?.[id] || 1;
 const at = (v, r) => Array.isArray(v) ? v[r - 1] : v;
@@ -49,13 +50,13 @@ function blow(F, e, id, power, flags = {}) {
 
 // ---- falling, flying ----
 // A body goes some way over the ground, step by step: never over an edge, never through a wall. An animal that was held a
-// moment ago stands firm: it goes less far and does not fall. Whoever has chosen its line already is not moved out of it.
+// moment ago stands firm: it goes less far and does not fall; so does one that has waited too long for its turn. Whoever has chosen its line already is not moved out of it.
 function send(F, e, id, yaw, far, { down = 0, high = 0, wall = 0 } = {}) {
   if (!alive(e)) return false;
-  const fell = down > 0 && hold(e, down), chosen = e.cue && e.cue.t >= e.cue.duration * e.cue.lock;
+  const wild = e.idle > PATIENCE, fell = down > 0 && !wild && hold(e, down), chosen = e.cue && e.cue.t >= e.cue.duration * e.cue.lock;
   let way = far;
-  if (e.stationary || e.dummy || GIANT.has(e.boss) || !fell && chosen) way = 0;
-  else if (down && !fell) way = Math.min(way * .4, .6); // or a gale after a gale would keep it away for good
+  if (e.stationary || e.dummy || GIANT.has(e.boss) || wild || !fell && chosen) way = 0;
+  else if (down && !fell) way = 0; // or a gale after a gale would keep it away for good
   else if (e.boss || e.leads) way *= .4;
   if (fell) { e.down = down; e.shove = null; }
   if (way > 0 || fell && high) {
@@ -92,7 +93,7 @@ export function refused(F, id, aim) {
   const h = F.hero, s = sum(F, id), e = F.target;
   if (id === 23 && h.ward) return '';
   if (id === 25 && h.hp >= h.max && !F.companions.some(c => c.max && c.hp < c.max)) return 'full';
-  if (id === 44 && h.still) return 'again';
+  if (id === 44 && (h.still || h.stilled > F.t)) return 'again'; // time does not stand still twice in a row
   if ([1, 43, 46].includes(id) && (!reachable(F, e, s.reach) || Math.abs(turn(aim - yawTo(F.player, e))) > .9)) return 'far';
   if (id === 46 && e.again > F.t) return 'again';
   if (id === 20 || id === 19 || id === 28 || id === 9) { if (h.hover) return 'again'; }
@@ -607,11 +608,14 @@ export function stepSpells(F) {
   if (q) {
     const left = q.until - F.t, twelfth = Math.max(0, Math.ceil(left / q.total * 12 - 1e-6));
     if (twelfth < q.left && left > 0) { q.left = twelfth; tell(F, 44, 'pulse', F.player, { left: twelfth }); }
-    if (left <= -12 * DT) { h.still = null; tell(F, 44, 'end', F.player); }
+    if (left <= -12 * DT) { h.still = null; h.stilled = F.t + SPELLS[44].again * DT; tell(F, 44, 'end', F.player); }
     const ease = left > 0 ? 0 : clamp(-left / (12 * DT), 0, 1);
-    for (const e of F.enemies) { const k = e.boss ? Math.max(q.boss, q.rate) : q.rate; e.rate = h.still ? k + (1 - k) * ease : 1; }
+    for (const e of F.enemies) { const k = e.boss ? Math.max(q.boss, q.rate) : q.rate; e.rate = h.still && !(e.idle > PATIENCE) ? k + (1 - k) * ease : 1; }
   }
-  for (const e of F.enemies) { tick(e, ['down', 'drained']); flying(F, e); }
+  for (const e of F.enemies) {
+    e.idle = e.cue || e.side === 'friend' || !e.hp ? 0 : (e.idle || 0) + DT;
+    tick(e, ['down', 'drained']); flying(F, e);
+  }
   friends(F); helpers(F);
   // Breath comes by itself; not while the line round you is on, slower while time stands nearly still.
   if (!h.ward) breathe(F, (h.still ? BREATH.still : BREATH.second) * DT);
