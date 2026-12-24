@@ -23,7 +23,7 @@ def pebbles(u, v, n, seed=0, jig=.34):
     u, v = np.asarray(u, float), np.asarray(v, float); iu, iv = np.floor(u).astype(int), np.floor(v).astype(int); d1 = np.full(u.shape, 9.); d2 = d1.copy(); tone = np.zeros(u.shape); al = np.zeros(u.shape); R = L.DICE
     for a in (-1, 0, 1):
         for b in (-1, 0, 1):
-            p, q = iu + a, iv + b; w = q % n; x = p + .5 + jig * R[(p + seed) & 63, w, 3]; y = q + .5 + (.5 if False else jig) * R[p & 63, (w + seed) & 63, 9]; d = np.hypot(x - u, y - v); near = d < d1
+            p, q = iu + a, iv + b; w = (q % n) & 63; x = p + .5 + jig * R[(p + seed) & 63, w, 3]; y = q + .5 + (.5 if False else jig) * R[p & 63, (w + seed) & 63, 9]; d = np.hypot(x - u, y - v); near = d < d1
             d2 = np.where(near, d1, np.minimum(d2, d)); tone = np.where(near, R[p & 63, w, 17 + seed % 9], tone); al = np.where(near, u - x, al); d1 = np.where(near, d, d1)
     return d2 - d1, tone, d1, al
 def creases(s, at, w, deep, warp):
