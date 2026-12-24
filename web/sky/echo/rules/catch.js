@@ -146,28 +146,28 @@ export function eldersAt(ms, homes) { // like wildsAt, with elder: true
 export const elderById = (id, ms, homes) => (typeof id === 'string' && id.startsWith('elder.') && (eldersAt(ms, homes).find(e => e.id === id) ?? eldersAt(ms - GRACE, homes).find(e => e.id === id))) || null;
 
 // ------------------------------------------------------------------------------------------------ study pages
-// Ten small stars for every kind, in any order and with no hurry. A page is one number: a bit for each star.
-// Two of them asked for a fight. Each has a peaceful way with a bit of its own (INSTEAD), so a page can be full without one fight.
-// `beaten` is no longer given: whoever has it from before keeps the star.
+// Nine small stars for every kind, in any order and with no hurry. A page is one number: a bit for each star. Each star keeps its
+// place in it for ever, also the ones that are no longer asked for (16: a fight you won).
 export const STARS = [
   ['seen', ['Van dichtbij bekeken', '近距离看过']],
   ['day', ['Overdag ontmoet', '白天遇见过']],
   ['night', ["In de schemer of 's nachts ontmoet", '傍晚或夜里遇见过']],
   ['weather', ['Bij regen, mist of storm ontmoet', '在雨、雾或暴风中遇见过']],
-  ['beaten', ['Zijn thuis geholpen', '帮过它的家']],
-  ['strong', ['Gezien wat hij goed kan', '见过它的拿手本领']],
+  ['strong', ['Een krachtige zet gezien', '看过它沉稳地出招']],
   ['caught', ['Een vriend van je geworden', '成为你的伙伴']],
   ['fed', ['Een dumpling gegeven', '喂过它饺子']],
   ['friend', ['Vijf hartjes', '有五颗心']],
   ['grown', ['Bij jou groot geworden', '在你身边长大了']],
 ];
-const INSTEAD = { beaten: 'helped', strong: 'shown' }; // helped: its home (habitat.js). shown: a friend of this kind who fetched a stone of his own sort, or ate and is strong enough by now
-const BIT = Object.fromEntries([...STARS.map(s => s[0]), ...Object.values(INSTEAD)].map((k, i) => [k, 1 << i]));
-export const FULL = (1 << STARS.length) - 1;
-export const PAGE_GIFT = { lanterns: { gold: 1 } }; // a full page, once; and from then on `page` in catchChance for this kind
+const INSTEAD = { strong: 'shown' }; // the same star without a fight. shown: a friend of this kind who fetched a stone of his own sort, or ate and is strong enough by now
+const BIT = Object.fromEntries(['seen', 'day', 'night', 'weather', 'beaten', 'strong', 'caught', 'fed', 'friend', 'grown', 'helped', 'shown'].map((k, i) => [k, 1 << i]));
+export const PAGE_GIFT = { lanterns: { gold: 1 } }; // a full page, once
 export const hasStar = (page, star) => !!((page | 0) & (BIT[star] | BIT[INSTEAD[star]])); // either way
 export const isFull = page => STARS.every(([k]) => hasStar(page, k));
 export const starsOf = page => STARS.filter(([k]) => hasStar(page, k)).length;
+// Until 24-12-2026 a page asked for a won fight as well (ten stars). Pages where only that one was missing are full since then: their present
+// is still to come, once (core.js, renew).
+export const fullByNow = pages => Object.values(pages ?? {}).filter(q => isFull(q) && !(q & (BIT.beaten | BIT.helped))).length;
 export const withStars = (page, stars) => stars.reduce((n, k) => n | (BIT[k] ?? 0), page | 0);
 export function meetingStars(ms) { // which stars you get for meeting one at this moment
   const s = skyAt(ms);

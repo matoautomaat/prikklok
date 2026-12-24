@@ -120,10 +120,19 @@ test('friends who came along by themselves count for the title, never for the st
 });
 
 // ------------------------------------------------------------------------------------------------ the study page
-test('a study page can be full without one fight, and what somebody won stays', () => {
-  const calm = STARS.map(s => s[0]).filter(k => !['beaten', 'strong'].includes(k)); let page = withStars(0, calm); assert.ok(!isFull(page));
+test('a study page asks for no fight, and the bits of old saves mean what they meant', () => {
+  const calm = STARS.map(s => s[0]).filter(k => k !== 'strong'); assert.ok(!STARS.some(s => s[0] === 'beaten')); let page = withStars(0, calm); assert.ok(!isFull(page));
   page = withStars(page, ['helped', 'shown']); assert.ok(isFull(page)); assert.equal(starsOf(page), STARS.length);
-  const won = withStars(0, STARS.map(s => s[0])); assert.equal(won, 1023, 'the bits of old saves mean what they meant'); assert.ok(isFull(won)); assert.ok(isFull(withStars(won, ['helped'])));
+  const TEN = ['seen', 'day', 'night', 'weather', 'beaten', 'strong', 'caught', 'fed', 'friend', 'grown']; TEN.forEach((k, i) => assert.equal(withStars(0, [k]), 1 << i, k)); assert.ok(isFull(1023)); assert.ok(hasStar(16, 'beaten'), 'who once won keeps it written down');
+});
+test('a page where only the won fight was missing is full now: its present comes once, and nobody else gets one', async () => {
+  const G = await world(), p = G.me(), gold = p.bag.lanterns.gold | 0; delete p.nine; p.pages = { mosso: 1023 & ~16, lumi: 1023 & ~16, bambas: 1023, vonkel: 1023 & ~16 & ~4, porsela: 16 }; const was = clone(p.pages);
+  const a = await G.do('hello'); assert.equal(a.bag.lanterns.gold, gold + 2); assert.deepEqual(a.present, { lanterns: { gold: 2 } }); assert.deepEqual(G.me().pages, was); const b = await G.do('hello'); assert.equal(b.bag.lanterns.gold, gold + 2); assert.ok(!b.present);
+  // the first call after the release may be something else, and may be refused
+  const H = await world(); delete H.me().nine; H.me().pages = { mosso: 1023 & ~16 }; await assert.rejects(H.do('feed', { id: 'nobody' })); await H.do('scan', { id: H.me().party[0] }); assert.equal(H.me().bag.lanterns.gold, 1); await H.do('hello'); assert.equal(H.state.bag.lanterns.gold, 1);
+  // from before there were pages and lanterns; and a new player
+  const O = await world(), o = O.me(); for (const k of ['nine', 'v', 'pages']) delete o[k]; delete o.bag.lanterns; await O.do('hello'); assert.equal(O.me().bag.lanterns.gold, 0); assert.ok(O.me().nine);
+  assert.ok((await world()).me().nine);
 });
 test('... and the last star gives its present once', async () => {
   const G = await world(), c = Object.values(G.db.S.creatures).find(q => q.staff === 'me'), k = c.species, p = G.me();

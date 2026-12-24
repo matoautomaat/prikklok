@@ -18,7 +18,7 @@ import { KEEPER, teamOf } from './keepers.js';
 import { hash, rng, shuffle } from './rand.js';
 import { playField } from './field.js';
 import { learnsOf, learnt } from './moves.js';
-import { MATERIALS, LODES, LANTERNS, isFull, PAGE_GIFT, STARS, canMake, make, catchChance, elderById, hasStar, starsOf, withStars, meetingStars } from './catch.js';
+import { MATERIALS, LODES, LANTERNS, isFull, fullByNow, PAGE_GIFT, STARS, canMake, make, catchChance, elderById, hasStar, starsOf, withStars, meetingStars } from './catch.js';
 import { EASE, TEMPLE, TRAINER, givesAgain, roadsOf, trainerAt, trainerTeam } from './temples.js';
 import { TRIALS, pushSolved } from './trials.js';
 import { AGAIN, AGAIN_AFTER, ALL_FIVE, FIRST_FOUR, GIANT, GIANTS, HINT_AFTER, HINT_ORDER, NEAR, giantTeam } from './giants.js';
@@ -67,13 +67,18 @@ export const newPlayer = now => ({
   // fight: the one that is going on; only that one counts. fought: when the last one ended
   cats: [], treasures: [], owned: { wear: [], people: [] }, // found once, kept for ever (treasures.js)
   homes: {}, // who you helped at home, and how far you are (habitat.js)
-  helped: 0, pace: { n: 60, d: 12, g: 30, t: 10, u: 4, at: now }, done: [],
+  helped: 0, nine: true, pace: { n: 60, d: 12, g: 30, t: 10, u: 4, at: now }, done: [],
 });
 // A save from before the lanterns and the temples: what it had stays as it was, the new things come beside it.
 function renew(p, list) {
   Object.assign(p, found(p)); // from before the lucky cats
   p.homes ??= {}; // from before the visitors
   p.guards ??= {}; // from before the lands on the other turtles
+  if (!p.nine) { // from when a study page had ten stars, one of them for a won fight
+    p.nine = true;
+    const n = fullByNow(p.pages) * PAGE_GIFT.lanterns.gold;
+    if (n) { p.bag.lanterns.gold = Math.min(LIMIT.lanterns, (p.bag.lanterns.gold | 0) + n); p.present = { lanterns: { gold: n } }; }
+  }
   const mended = mendHero(p.hero); // before the line below: this one is for every save, also one that is up to date. true: tell the phone
   if (p.v >= 2) return mended;
   const n = newPlayer(p.at);

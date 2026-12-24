@@ -73,8 +73,9 @@ test('elders: seldom, one place per zone, the same for everybody, large and stro
   assert.ok(n / N / areas > 0.08 && n / N / areas < 0.24, `${(n / N / areas * 100).toFixed(0)}% of the time in a zone`); assert.ok(most <= 4);
   for (const id of ['elder.x.1', '', null, 'elder']) assert.equal(C.elderById(id, T0, HOMES), null);
 });
-test('a study page: ten stars, one number', () => {
-  assert.equal(C.STARS.length, 10); for (const [k, t] of C.STARS) both(t, k); let p = 0; for (const [i, [k]] of C.STARS.entries()) { assert.ok(!C.hasStar(p, k)); p = C.withStars(p, [k, k, 'nonsense']); assert.equal(C.starsOf(p), i + 1); } assert.equal(p, C.FULL);
+test('a study page: nine stars, one number', () => {
+  assert.equal(C.STARS.length, 9); assert.ok(!C.STARS.some(([k]) => k === 'beaten'), 'a won fight is no part of getting to know somebody'); for (const [k, t] of C.STARS) both(t, k); let p = 0; for (const [i, [k]] of C.STARS.entries()) { assert.ok(!C.hasStar(p, k)); assert.equal(C.isFull(p), false); p = C.withStars(p, [k, k, 'nonsense']); assert.equal(C.starsOf(p), i + 1); } assert.equal(C.isFull(p), true);
+  assert.equal(C.starsOf(16), 0, 'the old star of a won fight counts for nothing'); assert.equal(C.isFull(1023 & ~4), false); assert.ok(C.isFull(1023), 'who had all ten keeps a full page'); // the bits of the others have not moved
   const l = new Set(); for (let k = 0; k < 40; k++) C.meetingStars(T0 + k * 6 * MIN).forEach(s => l.add(s)); assert.deepEqual([...l].sort(), ['day', 'night', 'weather']);
 });
 
@@ -240,8 +241,8 @@ test('an elder can be fought, and another day, with luck, one comes along', asyn
   await P.do('scan', { wild: e.id }); assert.ok(C.starsOf(P.state.pages[e.species]) >= 2); const r = await P.play({ wild: e.id }); assert.equal(r.a.theirs[0].elder, true); assert.ok(r.F.foe.max > 1.6 * createField({ seed: 1, mine: r.a.mine, theirs: [{ ...r.a.theirs[0], elder: false }] }).foe.max); assert.equal(r.e.how, 'beaten'); assert.equal(r.e.got.stones.star, 1);
   await P.no('gone', 'catch', { wild: e.id, lantern: 'paper' }); next(); P.set(p => { p.bag.lanterns.gold = 1; }); P.roll = 0; const c = await P.do('catch', { wild: e.id, lantern: 'gold' }); assert.equal(c.creature.elder, true); assert.equal(c.creature.stage, 1); await P.do('team', { party: [c.creature.id] }); assert.equal((await P.do('fight', { wild: P.wild().id }, 30000)).mine[0].elder, undefined, 'large, but not too strong for his new friends');
 });
-test('study pages: ten stars, a present once, and then a better chance with that kind', async () => {
-  const P = await player({ seed: 15 }).begin(3, 9), c = P.state.creatures[0], k = c.species; P.set((p, l) => { p.pages[k] = C.FULL & ~(1 << 7); p.bag.dumplings = 3; }); const f = await P.do('feed', { id: c.id }); assert.deepEqual(f.stars, [{ species: k, fresh: ['fed'], n: 10, full: true, got: { lanterns: { gold: 1 } } }]); assert.equal(P.state.bag.lanterns.gold, 1); assert.equal((await P.do('feed', { id: c.id })).stars, undefined);
+test('study pages: nine stars, a present once, and then a better chance with that kind', async () => {
+  const P = await player({ seed: 15 }).begin(3, 9), c = P.state.creatures[0], k = c.species; P.set((p, l) => { p.pages[k] = C.withStars(0, C.STARS.map(q => q[0]).filter(q => q !== 'fed')); p.bag.dumplings = 3; }); const f = await P.do('feed', { id: c.id }); assert.deepEqual(f.stars, [{ species: k, fresh: ['fed'], n: 9, full: true, got: { lanterns: { gold: 1 } } }]); assert.equal(P.state.bag.lanterns.gold, 1); assert.equal((await P.do('feed', { id: c.id })).stars, undefined);
   let w; while (!(w = P.wild(x => x.species === k))) P.now += MIN; { P.roll = 0.9999; const at = page => C.catchChance({ species: k, level: w.level, best: 9, page }).chance; assert.equal((await P.do('catch', { wild: w.id, lantern: 'paper' })).chance, at(true)); assert.ok(at(true) > at(false)); P.roll = null; } await P.no('bad', 'scan', {}); await P.no('gone', 'scan', { wild: 'x' }); await P.no('not_yours', 'scan', { id: 'x' });
   P.set((p, l) => { l[1].hearts = 5; l[1].stage = 1; p.pages = {}; }); const o = P.state.creatures[1]; await P.do('scan', { id: o.id }); assert.deepEqual(C.STARS.map(s => s[0]).filter(s => C.hasStar(P.state.pages[o.species], s)), ['seen', 'caught', 'friend', 'grown']);
 });

@@ -123,6 +123,10 @@ export function createHabitat({ C, w, p, me, beasts, ui, audio, fx, look, store,
     const v = o.v, b = v.b; act(v, o.row.tap ?? 'attack'); o.knock = 0.4;
     const l = o.step?.kind === 'follow' ? o.trail : null; if (l) { let k = 0, bd = 1e9; l.forEach((q, i) => { const d = hypot(q.x - me.x, q.z - me.z); if (d < bd) { bd = d; k = i; } }); o.wave = { k: max(0, k), t: 0 }; } gaze(v, b.x, b.y, b.z, 0.1);
   }
+  function nextOf(o, s) { // where the next thing to do is
+    const P = o.play; if (s.kind === 'still') return s.at; if (s.kind === 'place') { if (P.held === null) return s.things.find((_, i) => !P.state.includes(i))?.at; return s.holes.find(h => h.takes === P.held)?.at; }
+    const l = s.points ?? (s.parts ?? s.spots).map(q => q.at), i = s.kind === 'light' && !s.order || s.kind === 'route' ? l.findIndex((_, k) => !P.state.includes(k)) : P.next; return l[i];
+  }
   function mind(o, dt) { // what it does next
     const v = o.v, b = v.b, s = o.step, dm = hypot(me.x - b.x, me.z - b.z), close = dm < GREET && abs(me.y - b.y) < 2.5; v.next -= dt; if (o.glad > 0) o.glad -= dt;
     if (o.knock > 0 && (o.knock -= dt) <= 0) { ring(b.x + sin(b.yaw) * 0.4, b.y, b.z + cos(b.yaw) * 0.4, 1.5, RING, 1.8, 1); const c = o.row.call; sound(c?.name ?? 'note', { n: -3, on: 'gz', vol: 0.7, ...c }, b.x, b.z); if (!c) sound('tap', { vol: 0.6, pitch: 0.62 }, b.x, b.z); }
@@ -138,7 +142,7 @@ export function createHabitat({ C, w, p, me, beasts, ui, audio, fx, look, store,
     const [sx, , sz] = mid(o); if (hypot(b.x - sx, b.z - sz) > 0.6) { plan(v, 'go', ...mid(o)); return; }
     if (!close || v.next > 0) return; v.next = 5 + Math.random() * 3;
     if (s.spots && (s.kind === 'repeat' || s.order)) { if (!o.seen && !o.play.state.length) { o.show = 0.4; return; } plan(v, 'turn', me.x, 0, me.z, 0.7); plan(v, 'do', 'call'); return; }
-    const k = max(0, o.play.next), q = spot(s, min(k, (s.parts ?? s.spots ?? s.holes ?? [s]).length - 1))?.at ?? s.points?.[k] ?? s.at; plan(v, 'turn', q[0], 0, q[1], 1); plan(v, 'look', q[0], o.y + 0.4, q[1], 0.8); plan(v, 'do', 'call'); plan(v, 'turn', me.x, 0, me.z, 0.8); ring(q[0], ground(...q, o.y + 1), q[1], 1.2, GOLD, 1.8, 0.9); // it points: it looks at the thing, then at you
+    const q = nextOf(o, s); if (!q) return; plan(v, 'turn', q[0], 0, q[1], 1); plan(v, 'look', q[0], o.y + 0.4, q[1], 0.8); plan(v, 'do', 'call'); plan(v, 'turn', me.x, 0, me.z, 0.8); ring(q[0], ground(...q, o.y + 1), q[1], 1.2, GOLD, 1.8, 0.9); // it points: it looks at the thing, then at you
   }
 
   // ------------------------------------------------------------ yes, or not now
