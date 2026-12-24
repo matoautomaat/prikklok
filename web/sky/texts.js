@@ -405,7 +405,6 @@ const S = {
   'key.do': ['E', 'E'],
 
   // battles and growing up (written by the parts that show them)
-  'tap.now': ['Tik als de ringen elkaar raken', '圆环相遇时点一下'],
   special: ['Speciaal', '绝招'],
   // trials: rocks to push, roads of jumps (echo/trials.js)
   'trial.push': ['Schuiven', '推石头'], 'trial.run': ['Rennen', '开跑'], 'trial.how': ['Veeg om te lopen. Duw elke steen op een gouden ring.', '滑动来走路，把每块石头推到金环上。'],

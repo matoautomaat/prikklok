@@ -98,8 +98,10 @@ export function cry(species, stage = 0, call = 'hit', n = 0) {
     case 'steam': { let q = 0; add(D, t => { const z = r(); q += (z - q) * .4; return .16 * (z - q) * min(1, t / .02) * max(0, 1 - t / D); }); break; }
     case 'leaf': { let q = 0; add(.12, t => { const z = r(); q += (z - q) * .3; return .3 * (z - q) * exp(-t * 34) * (sin(t * 700) > 0 ? 1 : .2); }); break; }
   }
-  return level(o, .86, .2);
+  return level(round(o), .86, .2);
 }
+// A croak is all peaks and would stay softer than the others: its peaks are rounded off a little first.
+function round(o) { let m = 0; for (const v of o) m = max(m, abs(v)); for (let i = 0; i < o.length; i++) o[i] = Math.tanh(o[i] / m * 1.7); return o; }
 
 // ---- the body, by what it is made of
 const tones = (list, t) => { let s = 0; for (const [f, g, k] of list) s += g * exp(-t * k) * sin(TAU * f * t); return s; };
@@ -144,7 +146,7 @@ const CLOSE = {
   plates: () => layer(.56, row([click(1500, .5), click(1340, .55), click(1190, .6), click(1050, .65), q => .9 * drop(420, 190, 30, q) * exp(-q * 22)], .085), .6, .13),
   bells: () => layer(.95, row([2349, 1976, 1568, 1175].map(bell), .13), .45, .11),
   horn: () => layer(.9, t => { const f = 164 - 18 * t, e = min(1, t / .09) * exp(-t * 3); return e * (.4 * sin(TAU * f * t) + .5 * sin(TAU * f * 2 * t) + .36 * sin(TAU * f * 3 * t) + .22 * sin(TAU * f * 4 * t)); }, .55, .16),
-  tap: () => layer(.3, t => .7 * drop(330, 190, 24, t) * exp(-t * 17) + .3 * sin(TAU * 610 * t) * exp(-t * 34), .5, .13),
+  tap: () => layer(.3, t => .5 * drop(430, 310, 24, t) * exp(-t * 17) + .5 * sin(TAU * 640 * t) * exp(-t * 24) + .3 * sin(TAU * 1180 * t) * exp(-t * 40), .55, .14),
   pop: () => layer(.34, t => { const q = t - .2; return q > 0 ? .7 * sin(TAU * (520 * q + 5200 * q * q)) * exp(-q * 30) * min(1, q / .003) : .1 * sin(TAU * (300 + 500 * t) * t) * (t / .2); }, .5, .11),
   soft: () => breath(33, .6, .22), silk: () => breath(34, .5, .5), moss: () => breath(35, .6, .12),
   glint: () => layer(.7, row([1568, 1319, 988].map(bell), .11), .32, .07),

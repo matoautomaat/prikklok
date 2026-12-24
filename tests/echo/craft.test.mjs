@@ -1,4 +1,4 @@
-// ECHO ISLES: what a lantern is made of. Where it lies, how far you walk for it, how many throws an animal takes, and the page to make them.
+// ECHO ISLES: what a lantern is made of. Where it lies, how far you walk for it, the page to make them, and what one is for: a light that stands, and a light that shows the way.
 //   node --test tests/echo/craft.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -13,7 +13,9 @@ import { MIN } from '../../web/sky/echo/rules/clock.js';
 import { HOMES, FINDS } from '../../web/sky/echo/rules/homes.js';
 import { orderOf, mayMake, createMake, KINDS } from '../../web/sky/echo/book_make.js';
 import { helper } from '../../web/sky/echo/craft.js';
-import { stoneShape, lanternShape, benchShape } from '../../web/sky/echo/craft_shapes.js';
+import { spotOf, aheadOf, createLight } from '../../web/sky/echo/light.js';
+import { readFileSync, readdirSync } from 'node:fs';
+import { stoneShape, lanternShape, benchShape, poleShape, HOOK } from '../../web/sky/echo/craft_shapes.js';
 import { lampArt, stoneArt } from '../../web/sky/echo/craft_art.js';
 import { texts } from '../../web/sky/texts.js';
 
@@ -94,6 +96,42 @@ test('who walks along may bring one more, when he knows the material', () => {
   const of = f => SPECIES.find(s => s.family === f).id, s = { team: { walk: ['a', 'b'] }, creatures: [{ id: 'a', species: of('ember') }, { id: 'b', species: of('bloom') }, { id: 'c', species: of('stone') }] }; assert.equal(helper('reed', s), 'b'); assert.equal(helper('amber', s), 'a'); assert.equal(helper('quartz', s), undefined, 'he is at home'); assert.equal(helper('reed', { team: { walk: ['x'] }, creatures: [] }), undefined);
 });
 test('the shapes: whole, light enough for a small phone, a lantern is half a metre', () => {
-  for (const [name, g, most] of [...Object.keys(MATERIALS).map(k => [k, stoneShape(k), 1500]), ...KINDS.map(k => [k, lanternShape(k), 1200]), ['bench', benchShape(), 2500]]) { for (const a of ['position', 'normal', 'color']) for (const v of g.attributes[a].array) if (!Number.isFinite(v)) assert.fail(`${name}: ${a}`); assert.ok(g.index.count / 3 <= most, `${name}: ${g.index.count / 3}`); g.computeBoundingBox(); const b = g.boundingBox; if (KINDS.includes(name) && g.name.startsWith('lamp')) assert.ok(b.max.y > 0.47 && b.max.y < 0.53 && b.min.y > -0.05, `${name} ${b.min.y}..${b.max.y}`); }
+  for (const [name, g, most] of [...Object.keys(MATERIALS).map(k => [k, stoneShape(k), 1500]), ...KINDS.map(k => [k, lanternShape(k), 1200]), ['bench', benchShape(), 2500], ['pole', poleShape(), 900]]) { for (const a of ['position', 'normal', 'color']) for (const v of g.attributes[a].array) if (!Number.isFinite(v)) assert.fail(`${name}: ${a}`); assert.ok(g.index.count / 3 <= most, `${name}: ${g.index.count / 3}`); g.computeBoundingBox(); const b = g.boundingBox; if (KINDS.includes(name) && g.name.startsWith('lamp')) assert.ok(b.max.y > 0.47 && b.max.y < 0.53 && b.min.y > -0.05, `${name} ${b.min.y}..${b.max.y}`); }
   assert.equal(stoneShape('reed'), stoneShape('reed'), 'made once'); for (const k of KINDS) assert.match(lampArt(k), /^<svg[^]*<\/svg>$/); for (const k of [...Object.keys(MATERIALS), 'crystal']) assert.match(stoneArt(k), /^<svg[^]*<\/svg>$/); assert.doesNotMatch(KINDS.map(lampArt).join('') + Object.keys(MATERIALS).map(stoneArt).join(''), /NaN|undefined|https?:|id="/); assert.equal(needs('jade', bagWith()).length, 2);
+});
+
+// ------------------------------------------------------------------------------------------------ what one is for
+const still = (x, y, z, yaw = 0) => ({ x, y, z, yaw, vy: 0, dead: 0, ground: { cy: y } });
+test('a lantern stands before you on firm ground, in every land, and never on top of another one', () => {
+  let n = 0, no = 0; for (const [k, C] of Object.entries(LANDS)) for (const l of lodesOf(C)) for (const yaw of [0, 2, 4]) {
+    const y = floorAt(C, l.x + 0.9, l.z, l.y + 0.35); if (!(Math.abs(y - l.y) < 0.42)) continue; const p = still(l.x + 0.9, y, l.z, yaw), a = spotOf(C, p, yaw); n++; if (!a) { no++; continue; }
+    const d = hyp(a[0] - p.x, a[2] - p.z); assert.ok(d > 0.9 && d < 1.7, `${k} ${l.id}: ${d}`); assert.ok(Math.abs(a[1] - y) < 0.6); assert.ok(Math.abs(floorAt(C, a[0], a[2], a[1] + 0.3) - a[1]) < 0.01); const b = spotOf(C, p, yaw, [{ at: a }]); if (b) assert.ok(hyp(a[0] - b[0], a[2] - b[2]) >= 0.8);
+  } console.log(`a place to put one down: ${n - no} of ${n}`); assert.ok(no / n < 0.03); assert.equal(spotOf(LANDS.isles, still(0, 400, 0), 0), null, 'not in the air');
+});
+test('the light that shows the way goes before you and never past the home', () => {
+  const me = { x: 2, y: 0, z: 3 }; for (let i = 0; i < 50; i++) { const to = { x: 2 + Math.sin(i) * (i + 0.1), z: 3 + Math.cos(i) * (i + 0.1) }, a = aheadOf(me, to), d = hyp(a.x - me.x, a.z - me.z); assert.ok(d <= 4.6 + 1e-9); assert.ok(d <= Math.max(0, a.d - 0.9) + 1e-9); assert.ok(hyp(to.x - a.x, to.z - a.z) <= a.d + 1e-9); } assert.ok(Number.isFinite(aheadOf(me, me).x));
+});
+// the whole thing without a picture: put down, picked up, followed home
+async function lamps(o = {}) {
+  const THREE = await import('../../web/vendor/three-0.188.0/three-wok.min.js'), C = LANDS.isles, scene = new THREE.Scene(), l = lodesOf(C)[0], p = still(l.x + 0.9, floorAt(C, l.x + 0.9, l.z, l.y + 0.35), l.z), said = [], sent = [], t = texts('nl'), W = { scene, renderer: { getDrawingBufferSize: v => v.set(390, 844) }, camera: new THREE.PerspectiveCamera(), look: { U: { night: { value: 1 } }, toon: () => new THREE.MeshBasicMaterial() } }; W.camera.position.set(p.x, p.y + 3, p.z - 5); W.camera.lookAt(p.x, p.y, p.z);
+  const run = { bag: bagWith({ lanterns: { paper: 3, jade: 1, sky: 1 } }), lamps: [] }, rules = await import('../../web/sky/echo/rules/catch.js'), store = { state: run, async do(a, x) { sent.push([a, x]); const r = x.take !== undefined ? rules.takeLamp(store.state, x.take) : x.use === 'set' ? rules.setLamp(store.state, x) : rules.leadLamp(store.state, x.lantern); if (typeof r === 'string') throw Object.assign(new Error(r), { code: r }); store.state = { ...store.state, bag: r.bag, lamps: r.lamps ?? store.state.lamps }; return {}; } }, lit = [], S = { to: null };
+  const L = createLight({ w: W, C, me: p, p, t: Object.assign((k, q) => t(k, q), { of: a => a[0] }), store, audio: {}, ui: { say: x => said.push(x) }, home: () => S.to, night: () => ({ extra: a => { lit.push(a); } }), ...o }); return { L, p, said, sent, store, scene, S, lit, go: (sec, f) => { for (let i = 0; i < sec * 30; i++) { f?.(i / 30); L.update(1 / 30); } } };
+}
+test('put down, it lights the ground and you can take it back; and everything is tidied up', async () => {
+  const G = await lamps(), was = G.scene.children.length; assert.equal(G.L.near, null); assert.equal(G.L.set('jade'), true); G.go(1); assert.equal(G.L.list.length, 1); assert.equal(G.lit.at(-1).length, 1); assert.equal(G.lit.at(-1)[0].r, LANTERNS.jade.wide); assert.equal(G.L.near.name, LANTERNS.jade.name[0]); assert.equal(G.store.state.bag.lanterns.jade, 0);
+  G.L.near.use(); G.go(2); assert.equal(G.store.state.bag.lanterns.jade, 1); assert.equal(G.L.list.length, 0); assert.equal(G.L.near, null); assert.deepEqual(G.lit.at(-1), []); G.p.ground = null; assert.equal(G.L.set('jade'), false, 'not in the air'); assert.equal(G.sent.length, 2, 'and nothing is asked of the server'); assert.equal(G.said.length, 1);
+  G.L.dispose(); assert.equal(G.scene.children.length, was - 1); const I = await lamps({ quiet: () => true }); assert.equal(I.L.set('paper'), false); I.L.dispose();
+});
+test('followed: it stays a few metres before you, brings you to the door, and is gone; without a home nothing is spent', async () => {
+  const G = await lamps(); assert.equal(G.L.way(), null); assert.equal(G.L.lead('sky'), false); assert.equal(G.sent.length, 0); G.S.to = { id: 'nest', x: G.p.x + 40, y: G.p.y, z: G.p.z, name: 'het nest' }; assert.equal(G.L.lead('sky'), true); assert.match(G.said[0], /het nest/); let most = 0, least = 99;
+  G.go(9, s => { G.p.x += 5 / 30 * (hyp(G.p.x - G.S.to.x, 0) > 2 ? 1 : 0); if (s > 1.5 && s < 6 && G.L.fly) { const d = G.L.fly.x - G.p.x; most = Math.max(most, d); least = Math.min(least, d); } }); console.log(`the light goes ${least.toFixed(1)} to ${most.toFixed(1)} m before somebody who runs`); assert.ok(least > 0.8 && most < 6); G.go(6); assert.equal(G.L.fly, null, 'you are there'); assert.equal(G.store.state.bag.lanterns.sky, 0); assert.equal(G.store.state.lamps.length, 0);
+  G.p.x = G.S.to.x - 2000; assert.equal(G.L.lead('paper'), true); let far = 0; for (let i = 0; i < 3000 && G.L.fly && !G.L.fly.end; i++) { G.p.x += 0.4; far += 0.4; G.L.update(1 / 30); } assert.ok(Math.abs(far - LANTERNS.paper.lead) < 6, 'a simple one goes ' + far.toFixed(0) + ' m'); G.go(1); G.S.to = null; G.go(4); assert.equal(G.L.fly, null); G.L.dispose();
+});
+test('the page says what one is for, and shows the way only when there is one', () => {
+  for (const lang of ['nl', 'zh']) { const t = texts(lang), did = []; let to = null; const store = { state: { bag: bagWith({ lanterns: { paper: 2, gold: 1 } }) }, do: () => Promise.resolve({}) }, m = createMake({ store, audio: {}, t: Object.assign((k, o) => t(k, o), { of: a => a[lang === 'nl' ? 0 : 1] }), icon: () => '', again() {}, light: () => ({ way: () => to, use: (h, k) => did.push([h, k]) }) });
+    let h = m.html(); assert.ok(h.includes(t('light.set'))); assert.ok(!h.includes(t('light.lead'))); to = { x: 0, z: 0 }; h = m.html(); assert.ok(h.includes(t('light.lead'))); m.tap({ lamp: 'set' }); m.tap({ lamp: 'lead' }); assert.deepEqual(did.map(q => q[0]), ['set', 'lead']); assert.ok(did.every(q => store.state.bag.lanterns[q[1]] > 0)); store.state = { bag: bagWith() }; assert.doesNotMatch(m.html(), /data-lamp/); m.leave(); }
+});
+test('nobody speaks of catching any more: not in a text, not in a hint, not in the book, the guide or a picture', () => {
+  const dir = new URL('../../web/sky/', import.meta.url), files = readdirSync(dir, { recursive: true }).filter(f => /\.js$/.test(f) && !f.includes('vendor')), bad = [], FINE = /Vang de pakjes|Ik vang nooit iets/; for (const f of files) { const s = readFileSync(new URL(f, dir), 'utf8').replace(/\/\*[^]*?\*\/|(^|[\s;])\/\/.*$/gm, ''); for (const m of s.matchAll(/(['"`])((?:(?!\1)[^\\\n]|\\.)*)\1/g)) if (!FINE.test(m[2]) && /\b(gevangen|vangen|vang)\b|gooi [^'"]*(lantaarn|lamp)|lantaarn[^'"]*gooi|sluip|收服|捕捉|捕获|扔灯|抛灯|灯笼结交|水晶结交/i.test(m[2])) bad.push(f + ': ' + m[2].slice(0, 80)); } assert.deepEqual(bad, []);
+  for (const f of files) assert.doesNotMatch(readFileSync(new URL(f, dir), 'utf8'), /\.do\('(catch|befriend)'/, f + ' asks for it');
 });

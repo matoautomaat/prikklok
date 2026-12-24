@@ -72,7 +72,7 @@ export function createLight({ w, C, me, p, fx, audio, ui, t, store, land = 'isle
     if (!f.end) {
       const h = way(); if (!h) f.end = 0.001; // he has come along, or the house is gone: it goes up
       else { if (h.id !== f.to.id) { f.best = hypot(h.x - me.x, h.z - me.z); f.there = 0; } f.to = h; const a = aheadOf(me, h); if (a.d < f.best) { f.left -= f.best - a.d; f.best = a.d; } if (a.d < THERE) f.there += dt; if (f.left <= 0 || f.there > 2.6) f.end = 0.001;
-        const dx = a.x - f.x, dz = a.z - f.z, d = hypot(dx, dz) || 1, v = min(d * 1.9, 11); f.vx += (dx / d * v - f.vx) * min(1, dt * 3); f.vz += (dz / d * v - f.vz) * min(1, dt * 3); f.x += f.vx * dt; f.z += f.vz * dt;
+        const dx = a.x - f.x, dz = a.z - f.z, d = hypot(dx, dz) || 1, v = min(d * 3.2, 14); f.vx += (dx / d * v - f.vx) * min(1, dt * 5); f.vz += (dz / d * v - f.vz) * min(1, dt * 5); f.x += f.vx * dt; f.z += f.vz * dt;
         const g = floorAt(C, f.x, f.z, me.y + 2.2), y = (g > me.y - 3 ? max(g, me.y - 1) : me.y) + 1.5 + 0.12 * sin(T * 1.9); f.y += (y - f.y) * min(1, dt * 3); }
     } else { f.end += dt; f.y += dt * (0.5 + f.end * 1.6); f.x += dt * sin(T) * 0.2; if (f.end > 2.4) { fly = null; return null; } } // up into the sky, smaller and smaller
     if (!f.tail.length || hypot(f.x - f.tail[0][0], f.y - f.tail[0][1], f.z - f.tail[0][2]) > 0.28) { f.tail.unshift([f.x, f.y, f.z, T]); if (f.tail.length > 9) f.tail.pop(); }

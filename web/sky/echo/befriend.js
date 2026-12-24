@@ -2,8 +2,7 @@
 // (The song with the crystal that stood here is gone: nobody is caught any more. A friend comes along at its own home.)
 //   charms(w, nav) -> the same one for everybody in this world: { join(), heart(), hearts(), flit(), update(dt, id), dispose() }
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
-import { TAU, clamp, createNav, ease } from './nav.js';
-import { BY_ID, FAMILIES } from './rules/species.js';
+import { TAU, clamp } from './nav.js';
 
 // ------------------------------------------------------------------ small things that everybody uses
 const made = new WeakMap(), none = { update() {}, join: () => 0, flit: () => -1, hearts() {}, heart() {}, dispose() {} };
