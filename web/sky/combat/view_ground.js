@@ -28,7 +28,7 @@ export function groundOf(s, version = VERSION, own = false) {
   if (!q) return null;
   const t = q.t, left = s.at - t, stands = q.duration * q.lock, since = t - stands, b = version === 'b', grown = clamp(t / stands);
   // The edge comes when the line stands still, within a tenth of a second, and is brightest just before the blow.
-  const edge = clamp(since / .1) * (.62 + .38 * clamp(1 - left / LAST));
+  const edge = clamp(since / .1) * (.55 + .45 * clamp(1.6 - left / LAST));
   switch (move) {
     case 'dive': case 'meteor': return own ? null : { look: 'shadow', power: quick ? .85 : 1, edge: quick ? edge * .55 : b ? edge : edge * .6 };
     case 'pool': return s.started ? { look: 'water', power: 1, edge: 1, grown: 1 } : { look: 'water', power: .45 + .4 * grown, edge: b ? edge : edge * .6, grown: .3 + .7 * grown };

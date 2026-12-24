@@ -19,6 +19,7 @@ uniform int shape, signet, side, look;
 uniform vec4 how;       // strength, edge, how far it has grown, from where a lane fades (0: never)
 uniform vec2 gap;       // the slice that stays free: middle, width
 float hash(float n){ return fract(sin(n*12.9898)*43758.5453); }
+float zig(float x){ return abs(fract(x)-.5)*4.-1.; }
 float band(float v,float w,float aa){ return 1.-smoothstep(w,w+aa,abs(v)); }
 // How far to the nearest crack: long ones from the middle, each with one side branch, and short pieces across.
 float cracks(float d,float t,float r,float grown,out float deep){
@@ -26,7 +27,7 @@ float cracks(float d,float t,float r,float grown,out float deep){
   for(int i=-1;i<2;i++){
     float c=floor(t/6.2831853*n)+float(i), k=mod(c+n,n), h=hash(k+3.);
     float at=(c+.5+(h-.5)*.7)*6.2831853/n, len=r*grown*(.72+.28*hash(k+9.));
-    float bend=(.16*sin(d*2.3+h*20.)+.09*sin(d*6.1+h*47.))*min(1.,d*.7);
+    float bend=(.2*zig(d*.62+h*7.)+.1*zig(d*1.7+h*13.))/max(1.,d*.62)*min(1.,d); // broken, not grown: straight pieces with corners
     float off=atan(sin(t-at-bend),cos(t-at-bend));
     float thin=(1.-smoothstep(len*.2,len,d));
     float away=abs(off)*d-.055*thin;
@@ -37,7 +38,7 @@ float cracks(float d,float t,float r,float grown,out float deep){
   return best;
 }
 vec4 believable(float d,float edge,float u,float aa){
-  float t=atan(point.x,point.y), r=measure.x, thin=.022+aa*.5, line=0., soft=0.; vec3 c=vec3(1.); float a=0.;
+  float t=atan(point.x,point.y), r=measure.x, thin=.014+aa*.42, line=0., soft=0.; vec3 c=vec3(1.); float a=0.;
   // The edge: a light line with a dark one inside it, so it reads on grass, on snow, at night and without colour.
   float bright=band(edge-thin,thin,aa), dark=band(edge-thin*3.2,thin*1.25,aa);
   if(look==1){
@@ -46,6 +47,7 @@ vec4 believable(float d,float edge,float u,float aa){
     c=mix(vec3(.05,.03,.05),mix(ink,vec3(1.),.62),bright); a=max(bright*.95,dark*.55)*how.x*far; return vec4(c,a);
   }
   if(look==2){
+    float nick=.35+.65*step(.3,hash(floor(t*max(6.,r*5.)))); bright*=nick; dark*=nick; // the edge crumbles, but stands exactly where it ends
     float deep, k=cracks(d,t,r,how.z,deep), open=1.-smoothstep(0.,.012+aa*.8,k), glow=exp(-max(0.,k)*7.)*fill*(.35+.65*deep)*step(k,8.);
     float dusty=smoothstep(r*how.z,r*how.z*.35,d);
     c=mix(vec3(.13,.09,.07),ink,clamp(signet==5?glow*1.4:0.,0.,1.)); a=.13*dusty+.86*open+(signet==5?.6*glow*(1.-open):0.);

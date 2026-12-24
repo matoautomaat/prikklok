@@ -184,7 +184,7 @@ export function createPose() {
   let action = null, still = 0, after = 0, stoop = 0, push = 1, tilt = 0, weight = 1;
   function body(c, dt) {
     const B = c.bones, H = fight.hero, p = fight.player, a = action;
-    const swinging = a?.kind === 'swing', heavy = a?.combo === 3;
+    const swinging = a?.kind === 'swing';
     const family = options.stats?.family, bow = family === 'bow', book = family === 'book', staff = family === 'staff';
     const dual = family === 'dual' || family === 'gauntlets', shield = options.stats?.shield;
     const sliding = !a && H.dodge > 0, state = a || (sliding ? 'slide' : null);

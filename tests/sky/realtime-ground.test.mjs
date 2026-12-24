@@ -32,14 +32,14 @@ test('the way of a run is never filled: a waits until just before it goes, b unt
 });
 
 test('no edge says "here" while the place can still change, and every large blow has a clear edge before it comes', () => {
-  const first = new Map();
+  const first = new Map(), all = new Set();
   each((w, q) => {
     if (q?.light || w.started || !['slam', 'blast', 'pool', 'dive', 'meteor', 'breath', 'tail', 'beam', 'bolt'].includes(w.move)) return;
     const o = groundOf(w, 'b'), edge = o ? o.look === 'edge' ? o.power : o.edge : 0;
     if (edge > 0) assert.ok(w.locked, q.id);
-    if (edge > .5 && !first.has(w)) first.set(w, { id: q.id, left: w.at - q.t }); else if (!first.has(w)) first.set(w, null) && first.delete(w);
+    all.add(w); if (edge > .5 && !first.has(w)) first.set(w, { id: q.id, left: w.at - q.t });
   });
-  assert.ok(first.size > 60); for (const { id, left } of first.values()) assert.ok(left > .3, `${id} only ${left.toFixed(2)} s before`);
+  assert.ok(first.size > 60); assert.equal(first.size, all.size); for (const { id, left } of first.values()) assert.ok(left > .3, `${id} only ${left.toFixed(2)} s before`);
 });
 
 test('what stays dangerous keeps its clear edge until it is over', () => {

@@ -75,8 +75,8 @@ for (const [key, [nl, zh, base]] of Object.entries(BASES)) {
     const id = key + rarity, stats = {};
     if (slot !== 'cloak') {
       for (const [k, v] of Object.entries(base)) stats[k] = v < 0 ? v : Math.round(1000 * v * (1 + rarity * 0.1)) / 1000;
-      stats[stat] = (stats[stat] || 0) + val;
     }
+    stats[stat] = (stats[stat] || 0) + val; // a cloak too: until 24-12-2026 the gift of every tenth level did nothing at all, whatever its text said
     ITEMS[id] = { id, slot, family, name: [nl + ' · ' + forge, cn + zh], rarity, stats, tint, perk: null, info: HANDLING[key] };
   });
 }
@@ -115,7 +115,7 @@ const GROWS = .2; // every step makes what is good about a thing a fifth better;
 export const dustOf = id => ITEMS[id].rarity + 1; // what a double becomes, what taking apart gives and what bringing back costs
 export const plusOf = (h, id) => Math.min(STEPS, h.plus?.[id] | 0);
 export const statsOfItem = (h, id, plus = plusOf(h, id)) => Object.fromEntries(Object.entries(ITEMS[id].stats).map(([k, v]) =>
-  [k, v > 0 && plus ? k === 'hp' ? Math.round(v * (1 + GROWS * plus)) : Math.round(1000 * v * (1 + GROWS * plus)) / 1000 : v]));
+  [k, v > 0 && plus ? k === 'hp' ? Math.max(v + plus, Math.round(v * (1 + GROWS * plus))) : Math.round(1000 * v * (1 + GROWS * plus)) / 1000 : v]));
 export const improveCost = (h, id) => !h.bag.includes(id) || plusOf(h, id) >= STEPS ? null : improvePrice(ITEMS[id].rarity, plusOf(h, id) + 1);
 // What a thing you never had costs. null: it is only won (a giant's own thing), or you had it already.
 export const makeCost = (h, id) => h.found.includes(id) || SPOIL_OF[id] || id === 'titan' || ITEMS[id].slot === 'cloak' ? null : makePrice(ITEMS[id].rarity, !!ITEMS[id].perk);
