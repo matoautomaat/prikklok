@@ -134,7 +134,7 @@ if __name__ == '__main__':
         pl3 pl2   .262 .53 .19     > .252 .51 .26
         hl1 hips  .115 .13 .04
         hl2 hl1   .12 .06 .10      > .12 .035 .25'''),
-      b=dict(tall=1.20, near=6500, far=1040, quality=76, shine=lambda p, c: .75*part('pofje_b', 'nut', 'treat')(p, c)+.12*part('pofje_b', 'bag', 'cone')(p, c), stiff={'hips': part('pofje_b', 'bag', 'band', 'nut'), 'x_bow': part('pofje_b', 'bow'), 'pl3': part('pofje_b', 'cone', 'treat')}, eye=(0, 0, 0), fat={'head': 1.2, 'hips': 1.3}, lift=0, light=1, vivid=1, bones='''
+      b=dict(tall=1.20, near=6500, far=985, quality=76, shine=lambda p, c: .75*part('pofje_b', 'nut', 'treat')(p, c)+.12*part('pofje_b', 'bag', 'cone')(p, c), stiff={'hips': part('pofje_b', 'bag', 'band', 'nut'), 'x_bow': part('pofje_b', 'bow'), 'pl3': part('pofje_b', 'cone', 'treat')}, eye=(0, 0, 0), fat={'head': 1.2, 'hips': 1.3}, lift=0, light=1, vivid=1, bones='''
         hips  -      0 .27 -.01
         chest hips   0 .47 -.01
         neck  chest  0 .625 -.005

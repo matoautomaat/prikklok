@@ -19,7 +19,7 @@ export default {
     do: { call: honk(1), happy: clap, attack: ram(22), special: sail(20), faint: aground(-0.115, 20),
       sit: { dur: 0.7, hold: true, blend: 0.25, keys: [[0.7, { y: -0.13, hx: 0.05, np: -3, sq: -0.01 }, 'back']] },
       sleep: { dur: 1.8, hold: true, blend: 0.4, mood: 'closed', slow: 0.5, keys: [[0.6, { y: -0.08, hx: 0.04, np: -6, jaw: 14 }], [1.0, { jaw: 0 }], [1.8, { y: -0.14, hx: 0.07, np: 14, hp: 18, hr: 10, sq: -0.04, lean: 3 }]] } } },
-  grown: { gait: { stride: 0.95, bob: 1.5, lean: 0.3 }, stance: { lid: 0.16 }, flicker: 0.4, face: { gaze: 0.07, line: 0.08, dark: '#4E4A60' }, loose: { tail1: { stiff: 3, drag: 0.18, g: 0.01, wind: 0.1, max: 16 } }, idles: { steer },
+  grown: { gait: { stride: 0.95, bob: 1.5, lean: 0.3 }, flicker: 0.4, face: { gaze: 0.07, line: 0.08, dark: '#4E4A60' }, loose: { tail1: { stiff: 3, drag: 0.18, g: 0.01, wind: 0.1, max: 16 } }, idles: { steer },
     do: { call: honk(1.6), happy: clap, attack: ram(58), special: sail(50), faint: aground(-0.16, 46),
       sit: { dur: 0.8, hold: true, blend: 0.25, keys: [[0.8, { y: -0.18, hx: 0.05, np: -3 }, 'back']] },
       sleep: { dur: 2.2, hold: true, blend: 0.5, mood: 'closed', slow: 0.45, keys: [[0.7, { y: -0.12, hx: 0.04, np: 6, hp: 6, jaw: 12 }], [1.1, { jaw: 0 }], [2.2, { y: -0.2, hx: 0.08, np: -24, hp: 64, hr: 5, lean: 2 }]] } } },
