@@ -236,7 +236,7 @@ export function hits(audio) {
     if (!['hit', 'hurt', 'interrupt', 'stagger', 'death'].includes(e.type)) return false;
     const tap = open(); if (!tap) return false; line(tap); if (!store.has('low')) return false;
     const wild = e.to && e.to !== (F || fight)?.player;
-    if (e.type === 'hurt') { if (e.amount > 0) { sound(recipes.body('fur', true, 0), .5); sound(recipes.low(), .42); } return false; }
+    if (e.type === 'hurt') { if (e.amount > 0) { sound(recipes.body('fur', true, 0), .85); sound(recipes.low(), .5); sound(recipes.tock(), .4); } return false; }
     if (!wild) return false;
     const m = (MATTER[e.to.species] || ['fur'])[0];
     if (e.type === 'interrupt') { sound(recipes.snap(), .62); said.delete(e.to.id); speak(e, 'wow', .7, .05, .4); return true; }

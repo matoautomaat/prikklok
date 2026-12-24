@@ -20,7 +20,7 @@ export const LONGEST = .11, PUSH = .06, ONE = .25; // ONE: two heavy blows so cl
 export const WEIGH = {
   tick:      { still: 0,    amp: .14, cut: 0,    push: 0,   zoom: 0,    bits: 1,  buzz: 0 },
   braced:    { still: .03,  amp: .18, cut: .6,   push: 0,   zoom: 0,    bits: 0,  buzz: 6 },
-  light:     { still: .045, amp: .62, cut: 1.15, push: 0,   zoom: 0,    bits: 3,  buzz: 8 },
+  light:     { still: .045, amp: .62, cut: 1.15, push: 0,   zoom: 0,    bits: 2,  buzz: 8 },
   spell:     { still: .055, amp: .72, cut: 0,    push: .02, zoom: 0,    bits: 5,  buzz: 10 },
   third:     { still: .07,  amp: .92, cut: 1.6,  push: .03, zoom: 0,    bits: 8,  buzz: 14 },
   heavy:     { still: .095, amp: 1.2, cut: 2.1,   push: .06, zoom: .012, bits: 11, buzz: 22 },

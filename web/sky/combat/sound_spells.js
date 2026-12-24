@@ -34,7 +34,7 @@ export function createSpellSound(audio) {
   function node(id, name, vol, { lag = 0, rate = 1, pan = 0 } = {}, loop = false) {
     if (!open() || !store.has(id + name)) return null; const b = store.get(id + name); if (!b) return null; // never worked out in the middle of a spell
     const s = home.createBufferSource(), g = home.createGain(); s.buffer = b; s.loop = loop; if (s.playbackRate) s.playbackRate.value = rate; g.gain.value = loop ? 0 : vol; s.connect(g);
-    if (pan && home.createStereoPanner) { const q = home.createStereoPanner(); q.pan.value = max(-1, min(1, pan)); g.connect(q); q.connect(bus); } else g.connect(bus); s.start(home.currentTime + lag); return { s, g };
+    if (pan && home.createStereoPanner) { const q = home.createStereoPanner(); q.pan.value = max(-1, min(1, pan)); g.connect(q); q.connect(bus); } else g.connect(bus); if (!loop && !desk(audio.tap).claim('small', vol, s, g, home.currentTime + lag, home.currentTime + lag + (b.duration || 1) / rate)) return null; /* HIT */ s.start(home.currentTime + lag); return { s, g };
   }
   const S = {
     play(id, name, vol = .5, o) { return !!node(id, name, vol, o); },

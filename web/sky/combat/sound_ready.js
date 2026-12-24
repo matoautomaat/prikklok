@@ -76,7 +76,7 @@ export function createReady(audio, where) {
   const side = E => { const at = where?.(E); return at ? [at.x * (at.back ? .9 : .6), at.back] : [0, false]; };
   function drop(E) { const h = live.get(E); if (!h) return; live.delete(E); if (h.now && !h.done) fade(home, h.now.s, h.now.g); }
   // true: this animal's coming blow is being heard here
-  const speaks = E => live.get(E)?.q === E?.cue && !!live.get(E)?.now;
+  const speaks = E => { const n = live.get(E); return !!n && n.q === E?.cue && (!!n.now || !n.mute && !n.done); };
   function update(F, still) {
     if (!open()) return; if (F !== fight) { for (const E of [...live.keys()]) drop(E); begin(F); } if (!F?.enemies) return;
     if (still) { for (const E of [...live.keys()]) if (!live.get(E).done) drop(E); return; }

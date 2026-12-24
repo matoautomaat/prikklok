@@ -2,7 +2,7 @@
 // Each has its own shape, so you know with your eyes elsewhere: a step is only air; a clear one a small breath after it; a perfect one
 // two bright notes that rise and ring; an answer the same two notes struck together, with weight under them.
 export const DODGE = {
-  dodge: [[1100, 2400, .13, .34, 'wind'], [900, 420, .15, .2, 'wind', .11]],
+  dodge: [[1100, 2400, .13, .6, 'wind'], [900, 420, .15, .34, 'wind', .11]],
   spent: [[352, 256, .07, .07, 'triangle'], [900, 500, .05, .07, 'wind']],
   clear: [[2000, 1300, .13, .14, 'wind'], [784, 784, .12, .034, 'sine', .02]],
   perfect: [[4200, 1200, .075, .1, 'wind'], [1175, 1175, .16, .055, 'triangle', .05], [1760, 1760, .5, .05, 'sine', .105], [587, 587, .3, .03, 'triangle', .105]],
