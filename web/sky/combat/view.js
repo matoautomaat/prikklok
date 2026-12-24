@@ -301,7 +301,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
       ink.loop(a, .04, .173, .073, col, 1, age * 10, 4.5, .091);
     }
   }
-  let after = null; // who comes next if you choose another
+  let upNext = null; // SCREEN: who comes next if you choose another
   function creature(F, e, dt) {
     const B = beast(e);
     if (giants.is(e)) giants.creature(F, e, dt); // GIANT
@@ -315,7 +315,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
       const at = { x: B.root.position.x, y: e.y || 0, z: B.root.position.z }; // MOVES: under the body as you see it
       for (let i = 0; i < 3; i++) ink.loop(at, .091, r, signs === 'strong' ? .113 : .06, color, signs === 'strong' ? 1 : .6, i * TAU / 3 + age * .51, 1.66); // MARKS: quieter
     }
-    else if (after === e) ink.loop({ x: B.root.position.x, y: e.y || 0, z: B.root.position.z }, .07, max(.5, (B.r || .5) * 1.1), .045, 0xdfe8ff, .42, -age * .4, 2.5); // CAMERA: who comes next if you choose another
+    else if (upNext === e) ink.loop({ x: B.root.position.x, y: e.y || 0, z: B.root.position.z }, .07, max(.5, (B.r || .5) * 1.1), .045, 0xdfe8ff, .42, -age * .4, 2.5); // CAMERA: who comes next if you choose another
     if (e.wet || e.burn || e.shock) {
       const u = age * 5 + e.x;
       a.set(e.x + sin(u) * .34, e.y + height(e), e.z + cos(u) * .34);
@@ -346,7 +346,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
       if (options.aim && !(F.hero.action?.kind === 'channel' && F.hero.action.pulses)) marks.paint(options.aim, age, 1, 0x1af1dd);
       courier(F, m, options);
       steps.draw(F, dt, { low, reduced, weapon: m, height: F.player.y + .7 }); // DODGE
-      after = F.target && F.enemies.length > 1 ? nextOf(F) : null; // SCREEN: once a picture, not once an animal
+      upNext = F.target && F.enemies.length > 1 ? nextOf(F) : null; // SCREEN: once a picture, not once an animal
       for (const e of F.enemies) creature(F, e, dt);
       for (const f of flashes) after(f, dt);
       tells.draw(dt); tricks.draw(F, dt, { low, reduced }); // HIT
