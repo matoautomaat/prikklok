@@ -5,7 +5,7 @@ import { createCore, applyAnswer, emptyState } from '../../web/sky/echo/rules/co
 import { memoryDb } from '../../web/sky/echo/rules/memory.js';
 import { wildsAt } from '../../web/sky/echo/rules/wilds.js';
 import { BY_ID } from '../../web/sky/echo/rules/species.js';
-import { LIE, MATERIALS } from '../../web/sky/echo/rules/catch.js';
+import { LIE, MATERIALS, hasStar } from '../../web/sky/echo/rules/catch.js';
 import { leaves } from '../../web/sky/echo/rules/hunt.js';
 import { rng } from '../../web/sky/echo/rules/rand.js';
 import { ITEMS, SPECS, SLOTS, heroOf, statsOf, unlocked, changeHero, reward, gain, befriended } from '../../web/sky/echo/rules/hero.js';
@@ -131,7 +131,7 @@ test('a fight is only a fight: no song, no spared animal, no crystal, but someth
   const got = Object.entries(a.got.stones), n = got.reduce((s, [, k]) => s + k, 0);
   assert.ok(n >= 1 && n <= 2 && got.every(([k, v]) => MATERIALS[k] && LIE[wild.area][k] && store.state.bag.stones[k] === (bag.stones[k] | 0) + v), JSON.stringify(a.got));
   assert.equal(store.state.bag.crystals, bag.crystals); assert.deepEqual(store.state.bag.lanterns, bag.lanterns);
-  assert.ok(store.state.trust[wild.species] > (trust[wild.species] ?? 0), 'its kind knows you a little: that helps a lantern later');
+  assert.deepEqual(store.state.trust, trust, 'nothing of a won fight helps to make a friend'); assert.ok(!hasStar(store.state.pages[wild.species], 'beaten'));
   assert.ok(!store.state.beat, 'and nothing to catch right after it');
   await assert.rejects(store.do('catch', { wild: e.id, lantern: 'paper' }), code('gone'));
   const again = await store.do('huntEnd', { ...body, rid: 'duplicate' });

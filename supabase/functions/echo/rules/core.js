@@ -26,7 +26,7 @@ import { found, settle, takeCat, openChest, meetSomebody, isCat, isChest, strong
 import { GUARD, guardAgain, guardTeam } from './guards.js';
 import { LANDS } from './lands.js';
 import { heroOf, changeHero, gain, befriended } from './hero.js';
-import { beginHunt, endHunt, known, leaves, shelve, tidyHunts } from './hunt.js';
+import { beginHunt, endHunt, leaves, shelve, tidyHunts } from './hunt.js';
 import * as WORLD from './homes.js';
 
 export const REFUSALS = ['bad', 'slow', 'not_started', 'started', 'gone', 'no_crystals', 'no_dumplings', 'spar_first', 'full', 'need_three', 'not_ready', 'locked', 'not_yours', 'last_three', 'not_now', 'tune', 'old'];
@@ -424,11 +424,9 @@ export function createCore(db, world = WORLD, realtime = null) {
         } else if (how === 'lost') p.lost[t.id] = (p.lost[t.id] ?? 0) + 1;
       } else {
         if (how === 'caught') { out.creature = await x.bring(w); if (p.hold?.id === w.id) p.hold = null; }
-        else if (how === 'beaten') { // it goes home; what you learnt of its kind helps a later lantern a little
-          x.star(w.species, 'beaten');
+        else if (how === 'beaten') {
           p.gone = fresh([...p.gone, w.id], now);
           out.got = x.give({ shards: { [wants(x)]: w.elder ? 4 : 1 }, stones: { ...leaves(x, w), ...(w.elder ? { star: 1 } : {}) } });
-          known(x, w.species);
           x.part('gone');
         }
         if (how !== 'caught' && Object.keys(thrown).length) x.knows(w.species);
