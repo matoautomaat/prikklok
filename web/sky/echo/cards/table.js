@@ -47,15 +47,15 @@ export function createTable({ X, stage, leave = () => {} }) {
 
   // ------------------------------------------------------------ one card
   // now: what the rules say it would do at this moment (its numbers can be higher than on the paper)
-  function signs(id, plus, now) {
+  function signs(id, plus, now, full) { // full: the big card also reads the plain rule under it, so a changed number says that it is for now
     return R.cardSigns(id, plus).map(({ s, n, times, grow }) => {
       let v = n, up = ''; const hit = now?.ok && !grow && (s === 'hit' || s === 'pal') ? now.hits?.find(h => (h.from === 'pal') === (s === 'pal')) : null; if (hit) { v = hit.n; up = v > n ? 'is-up' : v < n ? 'is-down' : ''; } else if (now?.ok && s === 'armour' && now.armour > n) { v = now.armour; up = 'is-up'; }
-      return `<i class="cc-sg is-${s} ${up}">${SIGN[s] || ''}${v == null || s === 'mirror' ? '' : `<em>${v}${times > 1 ? `<s>×${times}</s>` : ''}</em>`}</i>`;
+      return `<i class="cc-sg is-${s} ${up}">${full && up ? `<small>${esc(t('cc.now'))}</small>` : ''}${SIGN[s] || ''}${v == null || s === 'mirror' ? '' : `<em>${v}${times > 1 ? `<s>×${times}</s>` : ''}</em>`}</i>`;
     }).join('');
   }
   function card(q, { full = false, now = null, extra = '', cls = '', tag = 'button', cost = null } = {}) { // q: { id, plus, uid }
     const c = R.cardOf(q.id); if (!c) return '';
-    return `<${tag} ${tag === 'button' ? 'type="button"' : ''} class="cc-card is-${c.type} ${full ? 'is-full' : ''} ${q.plus ? 'is-plus' : ''} ${cls}" ${q.uid ? `data-uid="${esc(q.uid)}"` : ''} data-id="${c.id}" ${extra} ${full || tag !== 'button' ? '' : `aria-label="${esc(`${tx(R.cardName(q.id, q.plus))}. ${tx(R.cardText(q.id, q.plus))}`)}"`}>${edge(c.type)}<span class="cc-pw">${pic(hasPic(c.id) ? c.id : c.type)}</span><i class="cc-cost">${cost ?? c.cost}</i>${q.plus ? `<i class="cc-plus" aria-hidden="true">${COUNT(q.plus)}</i>` : ''}<b class="cc-nm">${esc(SOFT(tx(c.name)))}</b><span class="cc-sgs">${signs(q.id, q.plus, now)}</span>${full ? `<span class="cc-tx">${esc(tx(R.cardText(q.id, q.plus)))}</span>` : ''}</${tag}>`;
+    return `<${tag} ${tag === 'button' ? 'type="button"' : ''} class="cc-card is-${c.type} ${full ? 'is-full' : ''} ${q.plus ? 'is-plus' : ''} ${cls}" ${q.uid ? `data-uid="${esc(q.uid)}"` : ''} data-id="${c.id}" ${extra} ${full || tag !== 'button' ? '' : `aria-label="${esc(`${tx(R.cardName(q.id, q.plus))}. ${tx(R.cardText(q.id, q.plus))}`)}"`}>${edge(c.type)}<span class="cc-pw">${pic(hasPic(c.id) ? c.id : c.type)}</span><i class="cc-cost">${cost ?? c.cost}</i>${q.plus ? `<i class="cc-plus" aria-hidden="true">${COUNT(q.plus)}</i>` : ''}<b class="cc-nm">${esc(SOFT(tx(c.name)))}</b><span class="cc-sgs">${signs(q.id, q.plus, now, full)}</span>${full ? `<span class="cc-tx">${esc(tx(R.cardText(q.id, q.plus)))}</span>` : ''}</${tag}>`;
   }
 
   // ------------------------------------------------------------ the fight: what is on the glass follows `shown`, that runs behind the rules by one event
