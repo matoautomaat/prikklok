@@ -30,7 +30,7 @@ clip('flip', .5, flip, fps=60)
 # ------------------------------------------------------------------ sliding: at the side, both knees closed and bent the same way, one hand trails, the other arm in a bow
 def slide(t):
     f = t/.6; w, v = s1(f), s1(f+.25); return dict(hip=(0, -.70, -.06), hrot=(-20+1*w, 48, 12), torso=(6+1.5*v, -26, -13), head=(0, -4, 5), aR=arm(-40, 44, 0, 14), iR=(.40, .065, -.20, 1), pR=(0, -1, 0, .9, 0, -.35, 1), cR=(-2, -8), e=(.3, .2, -.8), aL=arm(140+4*w, 38+3*v, 10, 54), hL=(-14+7*w, 0, 0), cL=(8, -2), w=0.,
-                                              lL=(88+1.5*w, -8, 78+2*v, 0), lR=(84+1.5*w, 4, 70+2*v, 0), fL=(52, 0, 0), fR=(52, 0, 0), sL=(12, 0), sR=(6, -6))
+                                              lL=(84+1*w, 24, 112+2*v, 82), lR=(80+1*w, -14, 108+2*v, -80), fL=(58, 0, 0), fR=(58, 0, 0), sL=(12, 0), sR=(6, -6))
 clip('slide', .6, slide, True, 20, floor=True)
 def belly(t):                                                                       # arms closed ahead, her legs together and low
     w = s1(t/.21)*(1-t/.42); ah = lambda x, y, z, q, r: np.r_[unit(A(x, y, z)), unit(A(-.12, q, r))]
