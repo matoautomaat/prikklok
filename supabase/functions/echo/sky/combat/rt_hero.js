@@ -164,6 +164,7 @@ export function playHero(F, input) {
   if (!h.protection) h.escaped = null;
   if (!h.comboTime) h.combo = 0;
   h.speed = F.stats.speed * (h.overcharge ? 1.18 : 1) * (h.flight === 'glide' ? 1 + .55 * (1 - h.hover / 4) : 1) * paceOf(h);
+  h.way = Number.isFinite(input.move) ? input.move : null;
   flight(F, input);
   const a = h.action;
   if (input.dodge) {
