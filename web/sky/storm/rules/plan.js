@@ -32,9 +32,9 @@ export const GROW = { life: .025 };
 
 // Three roles. Each asks something else of your feet. dance: rows of `patterns` in rt_threats.js, the first is the one you learn it by.
 export const ROLES = {
-  runner:  { life: 75, pace: 4.4, hold: 0, points: 1, dance: 'tackle rush', species: ['vonkel', 'bambas', 'vliero', 'snippo'] },
-  thrower: { life: 65, pace: 3.4, hold: 7, points: 1, dance: 'dart comet', species: ['theepo', 'tingel', 'lumi', 'kwaki'] },
-  bearer:  { life: 150, pace: 3, hold: 0, points: 2, dance: 'sweep quake', shell: .5, r: .6, species: ['dakko', 'mosso', 'geodor', 'zegella'] }, // a guard: half of every blow, until a line or a full daze bar breaks it
+  runner:  { life: 90, pace: 4.4, hold: 0, points: 1, dance: 'tackle rush', species: ['vonkel', 'bambas', 'vliero', 'snippo'] },
+  thrower: { life: 80, pace: 3.4, hold: 7, points: 1, dance: 'dart comet', species: ['theepo', 'tingel', 'lumi', 'kwaki'] },
+  bearer:  { life: 200, pace: 3, hold: 0, points: 2, dance: 'sweep quake', shell: .5, r: .6, species: ['dakko', 'mosso', 'geodor', 'zegella'] }, // a guard: half of every blow, until a line or a full daze bar breaks it
 };
 export const GUARD = { small: 2.5 }; // seconds a bearer lies open after a line (elite and boss: LINE.open)
 // Pack kinds: [runners, throwers, bearers]. Each beacon draws two that it repeats in turn; never the same pair twice in a run, the first beacon only from the first two.
@@ -43,7 +43,7 @@ export const PACKS = { chase: [4, 0, 0], mixed: [3, 1, 0], wall: [2, 0, 1], rain
 export const BEACON = {
   near: 16, // metres: a kill counts for the nearest dark beacon within this
   wake: 26, // from here its first pack comes down the path
-  points: [9, 14, 16], // to fill the meter: first, second, third beacon of the run
+  points: [12, 18, 20], // to fill the meter: first, second, third beacon of the run
   lit: .45, // part of your life you get back when it lights
   rest: { r: 4, per: .05, most: .7, calm: 3 }, // beside a lit beacon, nobody after you for `calm` s: so much life a second, up to `most`
 };
@@ -56,7 +56,7 @@ export const SPAWN = {
   escort: 3, // small ones that may still be there when the elite comes; the rest runs off
 };
 // The elite: a grown one with one trait. The beacon draws the animal, the run draws five traits without putting back.
-export const ELITE = { life: [430, 560, 640], pace: 4, r: .95, species: { vonkel: 'rush flare burst', vliero: 'swoop rush gale', tingel: 'flash pulse hail', dakko: 'tackle quake sweep', geodor: 'ram tremor quake' } };
+export const ELITE = { life: [800, 1000, 1200], pace: 4, r: .95, species: { vonkel: 'rush flare burst', vliero: 'swoop rush gale', tingel: 'flash pulse hail', dakko: 'tackle quake sweep', geodor: 'ram tremor quake' } };
 export const TRAITS = {
   guard: { shell: .6 }, // never at the first beacon: there is no line yet
   swift: { pace: 5.6, rest: .65 }, // recovers in .65 of the time
@@ -70,7 +70,7 @@ export const LINE = { width: .75, base: 8, per: .1, open: 4.5, small: 26, again:
 export const SHOW = { pack: [3, 0, 0], far: 9 }; // right after the first line: three runners from its other side, so you see what it does
 
 export const BOSS = {
-  species: 'donderwiek', scale: .55, life: 1700, shell: .55, pace: 4.6, r: 1.5, down: 10, wake: 3.2, // scale of the picture; down: metres from you where it lands; wake: seconds it takes
+  species: 'donderwiek', scale: .55, life: 3200, shell: .55, pace: 4.6, r: 1.5, down: 10, wake: 3.2, // scale of the picture; down: metres from you where it lands; wake: seconds it takes
   pack: { every: 32, first: 14, small: 4, kinds: ['chase', 'chase', 'mixed'] }, // while it lives, so the lines have something to eat too
 };
 
