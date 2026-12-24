@@ -53,11 +53,9 @@ class Body:
         return (d.reshape(sh), {k: v.reshape(sh) for k, v in N.items()}) if names else d.reshape(sh)
     def __call__(s, P):
         P = np.asarray(P, float)
-        if P.ndim > 2 and P[..., 0].size > 4096:                                                # a block of the grid: in small cubes
-            o = np.empty(P.shape[:-1]); n = 12
-            for i in range(0, P.shape[0], n):
-                for j in range(0, P.shape[1], n):
-                    for k in range(0, P.shape[2], n): q = (slice(i, i + n), slice(j, j + n), slice(k, k + n)); o[q] = s.ask(P[q])
+        if P.ndim > 2 and P[..., 0].size > 4096:                                                # a block of the grid: in small cubes, and only those the skin can go through
+            o = np.empty(P.shape[:-1]); n = 8; J = [(slice(i, i + n), slice(j, j + n), slice(k, k + n)) for i in range(0, P.shape[0], n) for j in range(0, P.shape[1], n) for k in range(0, P.shape[2], n)]; B_ = np.array([(P[q].reshape(-1, 3).min(0), P[q].reshape(-1, 3).max(0)) for q in J]); mid = B_.mean(1); R = np.linalg.norm(B_[:, 1] - mid, axis=1); d = np.concatenate([s.ask(mid[i:i + 64]) for i in range(0, len(mid), 64)])
+            for q, v, r in zip(J, d, R): o[q] = s.ask(P[q]) if abs(v) < r * 1.5 + 2.5 else v
             return o
         return s.ask(P)
 def _work(a):
