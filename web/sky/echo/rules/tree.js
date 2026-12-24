@@ -27,7 +27,7 @@ export const GIFTS = {
   string: { after: 'eye', name: ['Strakke pees', '紧弦'], add: { attackSpeed: .015, crit: .005 }, kinds: ['bow'] },
   calm: { after: 'gap', name: ['Koel hoofd', '冷静'], add: { calm: 2 } },
   feet: { name: ['Lichte voeten', '轻足'], add: { speed: .01 } },
-  start: { after: 'feet', name: ['Volle borst', '满息'], add: { start: 3 } },
+  start: { after: 'feet', name: ['Volle borst', '满息'], add: { start: 2 } },
   skin: { name: ['Zachte kracht', '柔劲'], add: { defence: .01 } },
   drink: { after: 'skin', name: ['Levensdauw', '甘露'], add: { leech: .005 } },
   long: { after: 'skin', name: ['Lange adem', '长息'], add: { cdr: .01 } },

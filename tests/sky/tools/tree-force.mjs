@@ -1,6 +1,6 @@
 // What points, ranks, weapon kinds and the shield do to the strength of a traveller: whole fights with the real rules on a flat floor,
 // played by the simple players of hunt-brain.mjs. Programs, not people: numbers to compare, never a promise.
-//   node tests/sky/tools/tree-force.mjs begin|owner|kinds|high|branches|giants [fights for each kind of animal] [--only <word>] [--rules <folder>]
+//   node tests/sky/tools/tree-force.mjs begin|owner|kinds|ranks|high|branches|giants [fights for each kind of animal] [--only <word>] [--rules <folder>]
 //   high also takes --level 30 (or 60, 23, ...). With --rules on an older version points do nothing: the same traveller as he is there.
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import { HERE } from './hunt-grid.mjs';
@@ -38,6 +38,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const kind = w.slice(0, -1), four = kind === 'sword' ? [9, 16, 1, 8] : kind === 'staff' ? [39, 44, 1, 16] : [42, 8, 1, 16]; run(`9 ${w} ${say}`, { level: 9, weapon: w, four, uses, tree: t ? force(kind, four) : null }, { foe: 8 }); }
   if (what === 'kinds' || what === 'high') { const L = what === 'high' ? level : 11, g = what === 'high' ? Math.min(6, Math.floor(L / 10)) : 1;
     for (const k in FOUR) for (const t of old ? [null] : [null, force(k, FOUR[k])]) run(`${L} ${k}${t ? ', points' : ''}`, { level: L, weapon: k + g, shield: 'offhand' + g, set: what === 'high' ? g : -1, four: FOUR[k], uses: what === 'high' ? 20 : 4, tree: t }); }
+  if (what === 'ranks') for (const k in FOUR) for (const [i, uses] of [0, 4, 10, 20].entries()) run(`15 ${k} rank ${i + 1}`, { level: 15, weapon: k + 1, shield: 'offhand1', set: 1, four: FOUR[k], uses });
   if (what === 'branches') for (const k of ['sword', 'staff']) for (const b of [null, ...old ? [] : BRANCHES]) run(`${level} ${k} branch ${b?.id || 'none'}`, { level, weapon: k + 2, shield: 'offhand2', set: 2, four: FOUR[k], uses: 10, tree: b && [...b.gifts, ...b.spells.map(String)] });
   if (what === 'giants') for (const k of ['sword', 'staff', 'bow', 'hammer']) for (const t of old ? [null] : [null, 1]) for (const id in GIANTS) { const L = Math.min(30, GIANTS[id] + 2);
     run(`${id} ${k}${t ? ', points' : ''}`, { level: L, weapon: k + 2, shield: 'offhand2', set: 2, four: FOUR[k], uses: 10, tree: t && force(k, FOUR[k]) }, { boss: id, foe: GIANTS[id], dodge: .5 }); }

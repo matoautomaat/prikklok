@@ -14,7 +14,7 @@ export const AT = { greatsword: .055, katana: .06, hammer: .06, staff: .24, spea
 export const both = family => family in AT;
 // How large in the hand: a sword as long as a leg, a spear as tall as who carries it. And where a shaft begins and ends.
 export const HAND = { sword: .9, katana: .9, dual: .92, greatsword: .95, spear: .92, staff: .92, hammer: .92, bow: .92, gauntlets: .8 };
-const ENDS = { greatsword: [-.24, 1.19], katana: [-.18, 1.02], hammer: [-.32, .86], staff: [-.6, 1.2], spear: [-.6, 1.29] };
+const ENDS = { greatsword: [-.24, 1.19], katana: [-.18, 1.02], hammer: [-.26, .86], staff: [-.6, 1.2], spear: [-.6, 1.29] };
 
 const fist = { r: FIST, l: V(-FIST.x, FIST.y, FIST.z) }, shaft = { r: GRIP, l: V(-GRIP.x, GRIP.y, GRIP.z) };
 const up = V(), dir = V(), ray = V(), pole = V(), bend = V(), at = V(), aim = V(), left = V(), wrist = V(), sl = V(), sr = V(), d = V(), n = V();
@@ -42,6 +42,22 @@ function reach(B, side, p, along) {
   }
 }
 
+// ---------- the body in the way: a few round bars from bone to bone, and the shaft keeps clear of them and of the ground
+const BARS = [['hips', 'chest', .17], ['hips', null, .175], ['chest', 'neck', .15], ['thigh_l', 'shin_l', .1], ['thigh_r', 'shin_r', .1], ['shin_l', 'foot_l', .075], ['shin_r', 'foot_r', .075], ['head', null, .19]];
+const bars = BARS.map(b => ({ a: V(), ab: V(), l: 1, r: b[2] })), s = V(), c = V();
+function shape(B) { BARS.forEach(([a, b], i) => { const o = bars[i]; spot(o.a, B[a]); if (b) spot(o.ab, B[b]).sub(o.a); else { o.a.y += a === 'head' ? .14 : -.2; o.ab.set(0, a === 'head' ? .02 : .2, 0); } o.l = o.ab.lengthSq() || 1; }); }
+function free(lo, hi, floor) {
+  for (let j = 0; j <= 13; j++) {
+    const l = lo + (hi - lo) * j / 13;
+    for (const o of bars) {
+      s.copy(at).addScaledVector(dir, l); const u = max(0, min(1, c.copy(s).sub(o.a).dot(o.ab) / o.l)); c.copy(o.a).addScaledVector(o.ab, u); s.sub(c);
+      const e = s.length(), in_ = o.r - e; if (in_ <= 0) continue; s.multiplyScalar(in_ / max(e, .01));
+      if (Math.abs(l) < .3) at.addScaledVector(s, .8); else dir.addScaledVector(s, .8 / l).normalize(); // near the hands it moves aside, further off it turns away
+    }
+  }
+  if (floor != null) for (const l of [lo, hi]) { const y = at.y + dir.y * l - floor; if (y < .025) { const side = sqrt(max(1e-4, 1 - dir.y * dir.y)); dir.y = max(-.98, min(.98, dir.y + (.025 - y) / l)); const k = sqrt(1 - dir.y * dir.y) / side; dir.x *= k; dir.z *= k; } }
+}
+
 export function createHold() {
   let two = 0;
   return {
@@ -55,14 +71,12 @@ export function createHold() {
       spot(sr, B.upperarm_r); spot(sl, B.upperarm_l);
       if (own) { dir.set(sin(row[1]) * cp, sin(row[2]), cos(row[1]) * cp); at.set(row[17], row[18], row[19]).add(up.copy(sr).add(sl).multiplyScalar(.5)); }
       else { turned(R, B.hand_r); dir.copy(GRIP).applyQuaternion(R); spot(at, B.hand_r, FIST); }
-      if (floor != null) for (const end of [tip, tail]) { // a point goes to the ground, never through it
-        const l = (end - AT[kind]) * size, y = at.y + dir.y * l - floor; if (y < .02) { dir.y += (.02 - y) / l; dir.normalize(); }
-      }
+      const lo = (tail - AT[kind]) * size, hi = (tip - AT[kind]) * size; shape(B); free(lo, hi, floor); free(lo, hi, floor);
       // Both arms are short. Solve them whole, and bring the weapon nearer by what the left hand is still short of
       save(B, 0); save(B, 3);
-      for (let i = 0; i < 5; i++) {
+      for (let i = 0; i < 8; i++) {
         reach(B, 'r', at, dir); spot(at, B.hand_r, FIST); reach(B, 'l', left.copy(at).addScaledVector(dir, row[20]), dir);
-        if (left.sub(spot(aim, B.hand_l, fist.l)).lengthSq() < 4e-6) break; at.addScaledVector(left, -1.05);
+        if (left.sub(spot(aim, B.hand_l, fist.l)).lengthSq() < 4e-6) break; at.addScaledVector(left, -1.05); free(lo, hi, floor);
       }
       if (k < 1) { // on its way there or back: the right one goes halfway, the left one to where the weapon then is
         back(B, 'r', 0, k); turned(R, B.hand_r); dir.copy(GRIP).applyQuaternion(R).normalize(); spot(at, B.hand_r, FIST);

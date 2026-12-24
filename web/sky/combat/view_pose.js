@@ -193,6 +193,7 @@ export function createPose() {
       }
       if (!swinging) {
         if (POSE[a.skill]) POSE[a.skill](current, a, t, tools); else casting(current, a, t); // SPELLS-1
+        if (staff || family === 'spear') if (a.skill !== 21 && a.skill !== 40) { current[1] = mix(current[1], -.5, .5); current[2] = 1.28 + .06 * sin(t * 5); } // ARMS: a long shaft stands beside you in the hand that does not cast
         blend(current, from, smooth(t / min(.075, max(.046, a.contact * .68))));
       } else if (bow || book) {
         pull = ranged(current, family, a, t);
@@ -268,10 +269,10 @@ export function createPose() {
       align(B.forearm_l, B.hand_l.position, hand.set(-.65, .49, .81), draw);
     }
     if (a && !swinging && BONES[a.skill]) BONES[a.skill](B, a, elapsed, w, tools); // SPELLS-1
-    // ARMS: last of all both fists close round the shaft. A hand that casts, a dash, a glide or a fall to the knees lets go.
+    // ARMS: last of all both fists close round the shaft. A hand that casts, a glide or a fall to the knees lets go.
     if (both(family)) {
       const blow = !a || swinging, whole = a && (a.skill === 21 || a.skill === 40);
-      grasp.apply(B, current, dt, family, { on: (blow || whole) && !sliding && !beaten && gliding < .3 && dive < .3 && !(c.hand > .25), own: blow, weight: w, fast: swinging, floor: p.ground ? 0 : null });
+      grasp.apply(B, current, dt, family, { on: (blow || whole) && !beaten && gliding < .3 && dive < .3 && !(c.hand > .25), own: blow, weight: w, fast: swinging, floor: p.ground ? 0 : null });
     } else grasp.reset();
   }
 

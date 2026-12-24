@@ -4,7 +4,7 @@ import { ownsSpell, playSet } from './spells.js';
 
 export const KINDS = ['sword', 'greatsword', 'dual', 'katana', 'spear', 'staff', 'bow', 'hammer', 'gauntlets', 'book'];
 export const HANDS = { sword: 1, greatsword: 2, dual: 2, katana: 2, spear: 2, staff: 2, bow: 2, hammer: 2, gauntlets: 2, book: 2 };
-export const TWO = { attack: .04, defence: .02 }; // both hands on the weapon: what you get for the shield you leave at home
+export const TWO = { defence: .05 }; // both hands on the weapon: what you get for the shield you leave at home
 // What a skill asks for. Not in this list: goes with every weapon.
 export const NEEDS = { 37: 'magic', 39: 'magic', 44: 'magic', 15: 'blade', 41: 'blade', 21: 'melee', 40: 'melee', 29: 'shield', 42: 'bow' };
 export const GROUP = {
