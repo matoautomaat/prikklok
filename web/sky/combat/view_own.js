@@ -52,7 +52,7 @@ export const OWN = {
         b.copy(a); side(b, a, e.yaw, -q.side * .7 * smooth(t / q.lock)); b.y += .22; ink.stroke(a, b, .1, 0xfff3c4, .8 * smooth(t * 5), .05); dot(ink, k, a, .1, 0xffffff, .9 * smooth(t * 5));
       } else if (t < 1) { // and shut: an arrow on the ground, on the low side
         b.copy(k.foot(e)); b.y += .06; const p = .62 + .07 * sin(s * 34), on = smooth(s * 12);
-        for (let i = 0; i < 2; i++) { side(c, b, e.yaw, q.side * (p + .26 + i * .26)); for (const w of [-1, 1]) { side(a, b, e.yaw, q.side * (p + i * .26)); a.x += sin(e.yaw) * w * .24; a.z += cos(e.yaw) * w * .24; ink.stroke(a, c, .15, 0x4a3a22, .55 * on, 1); ink.stroke(a, c, .09, 0xfff3c4, on, 1); } }
+        for (let i = 0; i < 2; i++) { side(c, b, e.yaw, q.side * (p + .26 + i * .26)); for (const w of [-1, 1]) { side(a, b, e.yaw, q.side * (p + i * .26)); a.x += sin(e.yaw) * w * .24; a.z += cos(e.yaw) * w * .24; a.y = c.y = b.y; flat(ink, a, c, .17, 0x4a3a22, .6 * on); a.y = c.y = b.y + .02; flat(ink, a, c, .1, 0xfff3c4, on); } }
       }
       if (t > 1) for (const m of [-1, 1]) { tip(k, B, m, a); b.set(a.x - sin(q.yaw) * 1.1, a.y + .05, a.z - cos(q.yaw) * 1.1); ink.stroke(b, a, .012, 0xe7fff9, .6, 4); }
     },
@@ -98,11 +98,14 @@ export const OWN = {
   // Bambas: hop, one ear down. Hop, the other. Both ears up: now it jumps.
   hops: {
     clip: o => clip([
-      [.03, { y: -.05, sq: -.06 }, 'out'], [.07, { up: .2, sq: .05, y: 0, earl: 62, earr: -6 }, 'out'], [.13, { up: 0, sq: -.07, y: -.04 }, 'in'], [.18, { y: -.05 }], [.225, { up: .2, sq: .05, y: 0, earl: 0, earr: 62 }, 'out'], [o.lock - .02, { up: 0, sq: -.08, y: -.05 }, 'in'],
-      [o.lock, { earl: -22, earr: -22, y: -.15, sq: -.15, pitch: 8, np: -10, wide: .5, glow: .6 }, 'snap'], [.42, { y: -.16, sq: -.16 }], [.52, { y: 0, sq: .1, pitch: -14, hy: 0, fy: .1, hfy: .06, earl: 14, earr: 14 }, 'out'], [.9, { pitch: 14, fz: .1, hz: .06 }, 'io'],
+      [.03, { y: -.05, sq: -.06 }, 'out'], [.07, { up: .2, sq: .05, y: 0, earl: 100, earr: 18 }, 'out'], [.13, { up: 0, sq: -.07, y: -.04 }, 'in'], [.18, { y: -.05 }], [.225, { up: .2, sq: .05, y: 0, earl: 18, earr: 100 }, 'out'], [o.lock - .02, { up: 0, sq: -.08, y: -.05 }, 'in'],
+      [o.lock, { earl: 24, earr: 24, y: -.13, sq: -.13, pitch: 4, np: -14, wide: .5, glow: .6 }, 'snap'], [.42, { y: -.15, sq: -.15, earl: 24, earr: 24 }], [.52, { y: 0, sq: .1, pitch: -14, hy: 0, fy: .1, hfy: .06, earl: 14, earr: 14 }, 'out'], [.9, { pitch: 14, fz: .1, hz: .06 }, 'io'],
       [1, { y: -.13, sq: -.14, pitch: 9, fy: 0, hfy: 0, fz: 0, hz: 0, earl: 34, earr: 34, open: .5, glow: 0, wide: 0 }, 'snap'], [1.25, { y: -.09, earl: 66, earr: 20, np: 10, sq: -.05 }, 'out'], [1.5, { earr: 60, open: .2 }], [2, {}, 'io'] ], 2),
     beats: o => [[.063, 'hop', pat, 0], [.22, 'hop', pat, 1], [o.lock, 'ears'], [1, 'land', pat]],
-    see({ B, t, q, k, ink }) { const s = (t - q.lock) * q.duration; if (s > 0 && s < .3) for (const [i, name] of [['ear_l2', 'ear_l'], ['ear_r2', 'ear_r']].entries()) { k.bone(a, B, ...name); b.copy(a); b.y += .12 + s; ink.stroke(b, a, .06, 0xd6e86a, 1 - s / .3, .4); } },
+    see({ B, t, q, k, ink }) { // a light on the ear that stands; both lit: go
+      const s = (t - q.lock) * q.duration, one = t < .15 ? 1 : 0; if (t > .55) return; const o = clamp((.55 - t) * 9);
+      for (const [i, name] of [['ear_l2', 'ear_l'], ['ear_r2', 'ear_r']].entries()) { const up = s > 0 || i === one && t > .03; if (!up) continue; k.bone(a, B, ...name); a.y += B.h * .22; dot(ink, k, a, B.h * (s > 0 ? .17 : .12), 0xf4ff9a, .9 * o); dot(ink, k, a, B.h * .07, 0xffffff, o); if (s > 0 && s < .2) flash(ink, a, .35, s / .2, 0xf4ff9a); }
+    },
   },
   // Mosso: two mushroom caps on its back. The second one shuts: both paws come down.
   caps: {
@@ -141,7 +144,7 @@ export const OWN = {
       [.12, { sq: .05, np: -8, y: .02, wide: .3 }, 'out'], [o.lock - .05, { sq: .1, np: -14, hp: -4, y: .03 }, 'io'], [o.lock, { lean: 15, x: .05, [o.four ? 'fry' : 'hry']: .16, [o.four ? 'frz' : 'hrz']: .05, sq: -.03, np: -5, glow: .6 }, 'snap'], [.47, { lean: 17, y: -.05 }],
       [.6, { lean: 0, x: 0, fry: 0, frz: 0, hry: 0, hrz: 0, y: 0, pitch: -15, sq: .1, hz: -.06, as: 26 }, 'out'], [.88, { pitch: 10, hz: 0 }, 'io'], [1, { sq: -.17, y: -.11, pitch: 5, as: 48, open: .6, glow: 0 }, 'snap'], [1.2, { sq: .04, y: -.05 }, 'out'], [1.4, { lean: -7, sq: 0, open: .1, as: 20 }], [1.62, { lean: 5 }], [2.05, {}, 'io'] ], 2.05),
     beats: o => [[.05, 'gulp', null, 0], [o.lock, 'gulp', null, 1], [1, 'plop', ({ e, ink, n }) => ink.burst(g.set(e.x, e.y + .1, e.z), INK.water, 12 * n, .9, 9)]],
-    see({ B, e, q, t, k, ink }) { if (t < .6) { k.bone(a, B, 'neck', 'head'); const r = B.h * (.12 + .2 * smooth(t / q.lock)); a.x += sin(e.yaw) * r * .9; a.z += cos(e.yaw) * r * .9; a.y -= B.h * .06; bubble(ink, k, a, r, 0xd6fbff, t < q.lock ? .85 : .85 * (1 - (t - q.lock) / (.6 - q.lock))); if (t > q.lock) { k.bone(b, B, o4(B) ? 'fr3' : 'hr3'); const p = sin(t * 60) * .04; b.y += .16 + p; dot(ink, k, b, .08, 0xffffff, .9); } } },
+    see({ B, e, q, t, k, ink }) { if (t < .6) { k.bone(a, B, 'neck', 'head'); const r = B.h * (.12 + .2 * smooth(t / q.lock)); a.x += sin(e.yaw) * (B.r * .62 + r * .5); a.z += cos(e.yaw) * (B.r * .62 + r * .5); a.y -= B.h * .05; dot(ink, k, a, r, 0xe4f3a8, t < q.lock ? .6 : .6 * (1 - (t - q.lock) / (.6 - q.lock))); bubble(ink, k, a, r, 0xf7ffd8, t < q.lock ? .85 : .85 * (1 - (t - q.lock) / (.6 - q.lock))); if (t > q.lock) { k.bone(b, B, o4(B) ? 'fr3' : 'hr3'); const p = sin(t * 60) * .04; b.y += .16 + p; dot(ink, k, b, .08, 0xffffff, .9); } } },
   },
   // Zegella: one, two, three bells. The shell drops, the ring runs out, the tower leans.
   bells: {
@@ -149,7 +152,7 @@ export const OWN = {
       [.12, { y: -.02 }], [.185, { y: .05, sq: .04, np: -8, hr: 6 }, 'snap'], [.38, { y: .035 }], [.44, { y: .09, sq: .08, np: -13, hr: -6 }, 'snap'], [.64, { y: .075 }], [.70, { y: .14, sq: .13, np: -19, hr: 0, glow: .9, wide: .4 }, 'snap'], [.92, { y: .16, sq: .15 }],
       [1, { y: -.09, sq: -.18, np: 14, hp: 10, open: .4, wide: 0 }, 'in'], [1.15, { sq: .03, y: -.03, glow: 0 }, 'out'], [1.4, { lean: 13, np: 8, hr: -8, sq: 0, open: 0 }, 'io'], [1.75, { lean: 10 }], [2.2, {}, 'io'] ], 2.2),
     beats: () => [[.185, 'chime', towerAt(0), 0], [.44, 'chime', towerAt(1), 1], [.70, 'chime', towerAt(2), 2], [1, 'thud', ({ e, k, n }) => { for (let i = 0; i < 4; i++) k.kick(k.foot(e), i * PI / 2, 3 * n, 2, DUST); }]],
-    see({ B, e, t, k, ink }) { if (t < 1) for (const [i, at] of [.185, .44, .70].entries()) { tower(k, B, e, i, a); const on = t >= at; dot(ink, k, a, on ? .1 : .05, on ? BELL : PAPER, on ? .95 : .4); } },
+    see({ B, e, t, k, ink }) { if (t < 1) for (const [i, at] of [.185, .44, .70].entries()) { tower(k, B, e, i, a); const on = t >= at; dot(ink, k, a, on ? .15 : .06, on ? BELL : PAPER, on ? .95 : .5); if (on) dot(ink, k, a, .06, 0xffffff, 1); } },
   },
   // Lotil: the lotus on its back opens. Open wide: the water comes. Wait for it, and jump.
   bloom: {
@@ -180,11 +183,11 @@ export const OWN = {
   // Oeli: big eyes follow you. They shut: from then on it no longer looks where you are.
   eyes: {
     clip: o => clip([
-      [.1, { wide: 1, sq: .05, np: -6, up: .02 }, 'out'], [o.lock - .03, { wide: 1.1, hr: 9 }, 'io'], [o.lock, { wide: 0, lid: 1, hr: 0, sq: -.1, y: -.06, w: -10, np: 9, glow: .4 }, 'snap'], [.45, { y: -.08, sq: -.12 }], [.56, { y: 0, sq: .08, w: 48, pitch: -10 }, 'out'], [.88, { w: -8, pitch: 12, hz: .12, hfy: .06 }, 'io'],
+      [.1, { wide: 1, sq: .05, np: -6, up: .02 }, 'out'], [o.lock - .03, { wide: 1.1, hr: 9 }, 'io'], [o.lock, { wide: 0, lid: 1, hr: 0, sq: -.1, y: -.06, w: -10, np: 9, glow: .4 }, 'snap'], [.45, { y: -.08, sq: -.12 }], [.56, { y: 0, sq: .08, w: 48, pitch: -10 }, 'out'], [.88, { w: -8, pitch: 12, hz: .12, hfy: .06, lid: 1 }, 'io'],
       [1, { w: 62, hz: 0, hfy: 0, pitch: -5, y: -.09, sq: -.09, lid: 0, wide: .6, open: .4, glow: 0 }, 'snap'], [1.2, { w: 44, y: -.07 }, 'out'], [1.4, { lid: 1, w: 12, wide: 0 }], [1.52, { lid: 0 }], [1.66, { lid: .9 }], [1.76, { lid: 0, w: 0 }], [2.1, {}, 'io'] ], 2.1),
     beats: o => [[.05, 'hoot', null, 0], [o.lock, 'hoot', null, 1], [1, 'wings', ({ e, k, n }) => k.kick(k.foot(e), e.yaw + PI, 6 * n, 1.6, DUST)]],
     see({ B, e, q, t, k, ink }) { // the look itself: two threads to you, that break at the lock
-      const s = (t - q.lock) * q.duration; if (s > .16) return; k.bone(a, B, 'head'); for (const m of [-1, 1]) { side(b, a, e.yaw, m * B.h * .13); b.x += sin(e.yaw) * B.r * .7; b.z += cos(e.yaw) * B.r * .7; if (s < 0) dot(ink, k, b, .08 + .02 * sin(t * 40), 0xe9e4ff, .85 * smooth(t * 8)); else { side(c, b, e.yaw, .1); side(d, b, e.yaw, -.1); ink.stroke(c, d, .035, 0xe9e4ff, 1 - s / .16, 1); } }
+      const s = (t - q.lock) * q.duration; if (s > .16) return; k.bone(a, B, 'head'); for (const m of [-1, 1]) { side(b, a, e.yaw, m * B.h * .13); b.x += sin(e.yaw) * B.r * .7; b.z += cos(e.yaw) * B.r * .7; if (s < 0) { dot(ink, k, b, .045, 0xfff6c8, .9 * smooth(t * 8)); c.set(q.marks?.[0]?.x ?? b.x, e.y + .1, q.marks?.[0]?.z ?? b.z); c.lerp(b, .72); ink.stroke(b, c, .03, 0xe9e4ff, .75 * smooth(t * 8), .2); }; else { side(c, b, e.yaw, .1); side(d, b, e.yaw, -.1); ink.stroke(c, d, .035, 0xe9e4ff, 1 - s / .16, 1); } }
     },
   },
   // Lampio: the lamp swings to one side, swings back and stays there. That side is where it lashes.
@@ -196,7 +199,7 @@ export const OWN = {
     see({ B, e, q, t, k, ink, age, o }) {
       if (t >= 1) return; const m = o.side, u = t < .3 ? sin(t / .3 * PI) : -smooth((t - .3) / (q.lock - .3)), x = u * m * .55; k.bone(a, B, 'x_tas', 'x_wh', 'head'); side(b, a, e.yaw, x); b.y -= .28 - .1 * u * u; b.x += sin(e.yaw) * .1; b.z += cos(e.yaw) * .1;
       ink.stroke(a, b, .04, LAMP, .9, .8); dot(ink, k, b, .12 + .02 * sin(age * 17), LAMP, .85); dot(ink, k, b, .055, 0xffffff, 1);
-      if (t > q.lock) { const on = .5 * smooth((t - q.lock) * 6); for (let i = 0; i < 5; i++) { const y = q.yaw - m * (.12 + i * .16); g.set(e.x + sin(y) * q.range * .9, e.y + .09, e.z + cos(y) * q.range * .9); h.set(e.x + sin(y) * .6, e.y + .09, e.z + cos(y) * .6); ink.stroke(h, g, .16, LAMP, on * .5, 2.6); } window_(k, B, ink, t, .66, .86, ['x_tas', 'x_wh', 'head'], .26, 0); }
+      if (t > q.lock) { const on = .5 * smooth((t - q.lock) * 6); for (let i = 0; i < 5; i++) { const y = q.yaw - m * (.12 + i * .16); g.set(e.x + sin(y) * q.range * .9, e.y + .09, e.z + cos(y) * q.range * .9); h.set(e.x + sin(y) * .6, e.y + .09, e.z + cos(y) * .6); flat(ink, h, g, .5, LAMP, on * .15, on * .8); } window_(k, B, ink, t, .66, .86, ['x_tas', 'x_wh', 'head'], .26, 0); }
     },
   },
 };
@@ -210,7 +213,7 @@ function antler(k, B, m, out) { if (m) return k.bone(out, B, ...(m > 0 ? ['x_bel
 function lid(k, B, out) { k.bone(out, B, 'x_lid', 'head'); out.y += B.h * .16; return out; }
 function tower(k, B, e, i, out) { k.bone(out, B, 'x_shell', 'hips'); out.y += B.h * (.16 + i * .2); return side(out, d.copy(out), e.yaw, (i % 2 ? -1 : 1) * B.r * .55); }
 const ringAt = m => ({ B, k, ink, n }) => { antler(k, B, m, a); ink.burst(a, BELL, 5 * n, .4, 2); k.wave(a, m === 0 ? .6 : .46, BELL); };
-const towerAt = i => ({ B, e, k, ink, n }) => { tower(k, B, e, i, a); ink.burst(a, BELL, 4 * n, .35, 2); k.wave(a, .3 + i * .06, BELL); };
+const towerAt = i => ({ B, e, k, ink, n }) => { tower(k, B, e, i, a); ink.burst(a, BELL, 4 * n, .35, 2); k.wave(a, .42 + i * .08, BELL); };
 const lidAt = ({ B, k, ink, n }) => { lid(k, B, a); ink.burst(a, 0xffffff, 4 * n, .35, 3); };
 const pat = ({ e, k, n }) => k.kick(k.foot(e), e.yaw + PI, 5 * n, 1.2, DUST);
 const drumAt = ({ e, k, n }) => k.kick(k.foot(e), e.yaw, 4 * n, 1, DUST);
@@ -221,6 +224,8 @@ function dot(ink, k, p, r, col, o) { if (r <= 0 || o <= 0) return; const x = k.r
 function flash(ink, p, r, u, col) { ink.loop(p, 0, .1 + r * u, .06 * (1 - u) + .01, col, 1 - u); }
 function bubble(ink, k, p, r, col, o) { if (o <= 0) return; const x = k.right(), y = k.up(), q = [V1, V2, V3, V4]; for (let i = 0; i < 14; i++) { const s = i * TAU / 14, s2 = s + TAU / 14; for (const [j, [w, z]] of [[s, r], [s2, r], [s2, r * .8], [s, r * .8]].entries()) q[j].copy(p).addScaledVector(x, cos(w) * z).addScaledVector(y, sin(w) * z); ink.quad(...q, col, o, o * .2); } dot(ink, k, V1.copy(p).addScaledVector(x, -r * .35).addScaledVector(y, r * .38), r * .16, 0xffffff, o); }
 const V1 = V(), V2 = V(), V3 = V(), V4 = V();
+// A line that lies on the ground.
+function flat(ink, A, B, w, col, o, end = o) { const x = B.z - A.z, z = A.x - B.x, l = Math.hypot(x, z) || 1, m = w / 2 / l; V1.set(A.x + x * m, A.y, A.z + z * m); V3.set(B.x - x * m, B.y, B.z - z * m); V4.set(B.x + x * m, B.y, B.z + z * m); g.set(A.x - x * m, A.y, A.z - z * m); ink.quad(V1, V4, V3, g, col, o, end); }
 // The edge of one scale: a hoop of light over the back, from side to side. lift: how far it stands off.
 function hoop(ink, p, yaw, r, w, col, o, lift = 0) {
   for (let i = 0; i <= 14; i++) { const t = (i / 7 - 1) * 1.25, x = sin(t) * r, y = (cos(t) - .45) * r + lift * cos(t * 1.2); V1.set(p.x + cos(yaw) * x, p.y + y, p.z - sin(yaw) * x); if (i) ink.stroke(V2, V1, w * (1 - .55 * Math.abs(t) / 1.25), col, o, 1); V2.copy(V1); }
@@ -233,7 +238,7 @@ function window_(k, B, ink, t, from, to, names, r, up) {
   for (let i = 0; i <= 18; i++) { const s = i / 18 * TAU, X = cos(s), Y = sin(s); if (i) { V1.copy(V3).addScaledVector(x, px * R).addScaledVector(y, py * R); V2.copy(V3).addScaledVector(x, X * R).addScaledVector(y, Y * R); g.copy(V3).addScaledVector(x, X * R * .82).addScaledVector(y, Y * R * .82); h.copy(V3).addScaledVector(x, px * R * .82).addScaledVector(y, py * R * .82); ink.quad(V1, V2, g, h, GOLD, .95, .5); } px = X; py = Y; }
 }
 function cap(k, ink, B, e, i, open, o, nod) { // a mushroom on its shoulder: hat wide, or folded
-  k.bone(c, B, 'chest', 'spine'); side(a, c, e.yaw, (i ? -1 : 1) * B.r * .5); a.y += B.h * .42; const r = B.h * .15, w = r * (.35 + .95 * open), x = k.right(), tall = r * (1.25 - .5 * open); b.copy(a); b.y += r * .9; b.addScaledVector(x, nod * r); ink.stroke(a, b, r * .42, 0xf3ead2, o, .8);
+  k.bone(c, B, 'chest', 'spine'); side(a, c, e.yaw, (i ? -1 : 1) * B.r * .5); a.y += B.h * .42; const r = B.h * .19, w = r * (.35 + .95 * open), x = k.right(), tall = r * (1.25 - .5 * open); b.copy(a); b.y += r * .9; b.addScaledVector(x, nod * r); ink.stroke(a, b, r * .42, 0xf3ead2, o, .8);
   for (const [f, col] of [[1.16, 0x7a4a2a], [1, i ? 0xe6954a : 0xd8683c]]) { V1.copy(b).addScaledVector(x, -w * f); V2.copy(b).addScaledVector(x, w * f); V3.copy(b).addScaledVector(x, w * .45 * f + nod * r * .4); V3.y += tall * f; V4.copy(b).addScaledVector(x, -w * .45 * f + nod * r * .4); V4.y += tall * f; ink.quad(V1, V2, V3, V4, col, o, o, f > 1 ? col : 0xffc98a); }
 }
 function lotus(k, ink, B, e, open, o, bend) { // petals round one point, from a bud to a flower
@@ -242,8 +247,8 @@ function lotus(k, ink, B, e, open, o, bend) { // petals round one point, from a 
   dot(ink, k, c, l * .16, GOLD, open * o);
 }
 function stampOf(ink, s, i, o) { // on the ground, in the middle of its own circle
-  const r = s.range * .42, y = s.y + .1, n = [18, 4, 10][i]; let first = null;
-  for (let j = 0; j <= n; j++) { const w = j / n * TAU + (i === 1 ? PI / 4 : 0), q = i === 2 && j % 2 ? r * .45 : i === 1 ? r * 1.15 : r; V1.set(s.x + sin(w) * q, y, s.z + cos(w) * q); if (first) ink.stroke(V2, V1, .1, PAPER, .95 * o, 1); V2.copy(V1); first = true; }
+  const r = s.range * .42, y = s.y + .1, n = [28, 4, 10][i]; let first = null;
+  for (let j = 0; j <= n; j++) { const w = j / n * TAU + (i === 1 ? PI / 4 : 0), q = i === 2 && j % 2 ? r * .45 : i === 1 ? r * 1.15 : r; V1.set(s.x + sin(w) * q, y, s.z + cos(w) * q); if (first) flat(ink, d, c.copy(V1), .13, PAPER, .95 * o); d.copy(first ? c : V1); first = true; }
 }
 
 // ---- how each kind answers a cut: on top of the blow (view_impact.js), in the way of its own body. light: every cut that is

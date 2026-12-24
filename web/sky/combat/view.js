@@ -164,7 +164,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
             if (s.move === 'beam' || s.move === 'bolt') ink.bolt(start, end, age, col, k, 1.75);
             else if (s.range > 1.4) { start.y = end.y = (s.y || 0) + .15; ink.stroke(start, end, .16 * k, col, k, .05); } // the draught it leaves, low over the ground
           }
-          if (s.kind === 'cone') breathe(s, col, k);
+          if (s.kind === 'cone') { if (e.element === 'fire' || s.move === 'breath') breathe(s, col, k, e.element === 'fire'); else sweep(s, col, k, u); }
         }
         break;
       case 'help': { // a light runs from the companion to the animal
@@ -191,7 +191,15 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
     const x = c, y = d, rim = (t, q, out) => out.copy(at).addScaledVector(x, cos(t) * q).addScaledVector(y, sin(t) * q);
     for (let i = 0; i < 10; i++) { const t = i * PI / 5, t2 = t + PI / 5; ink.quad(rim(t, r * 1.3, p1), rim(t2, r * 1.3, p2), rim(t2, r * (full ? 0 : .72), p3), rim(t, r * (full ? 0 : .72), p4), full ? ice : 0xffffff, o, o); }
   }
-  function breathe(s, col, k) {
+  // A claw or a tail: three curved lines that run through its slice of the ground, from one side to the other.
+  function sweep(s, col, k, u) {
+    for (let i = 0; i < 3; i++) for (let j = 0, n = low ? 5 : 9; j < n; j++) {
+      const r = s.range * (.45 + i * .2), at = q => s.yaw + s.angle * (min(1, u * 1.9 + .12) * q - .5), t = j / n, t2 = (j + 1) / n;
+      a.set(s.x + r * sin(at(t)), s.y + .42 + i * .08, s.z + r * cos(at(t))); b.set(s.x + r * sin(at(t2)), s.y + .42 + i * .08, s.z + r * cos(at(t2)));
+      ink.stroke(a, b, .15 * t * k, i === 2 ? 0xffffff : col, .85 * k, (j + 1) / max(.5, j));
+    }
+  }
+  function breathe(s, col, k, sparks = true) {
     const count = low ? 5 : 10;
     for (let i = 0; i < count; i++) {
       const t = (age * 3.2 + i * .618) % 1;
@@ -199,7 +207,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
       a.set(s.x + r * sin(theta), s.y + .97 + sin(t * PI) * .19, s.z + r * cos(theta));
       b.set(s.x + .55 * r * sin(theta), s.y + .88, s.z + .55 * r * cos(theta));
       ink.stroke(b, a, .14 + t * .37, col, .76 * (1 - t) * k, .24);
-      if (i % 3 === 0) ink.speck(a, d.set(sin(theta), 2.4, cos(theta)), 0xffb028, .31, .12);
+      if (sparks && i % 3 === 0) ink.speck(a, d.set(sin(theta), 2.4, cos(theta)), 0xffb028, .31, .12);
     }
   }
   function ranged(F, m, family) {
