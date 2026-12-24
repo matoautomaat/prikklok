@@ -10,6 +10,24 @@ const no = code => { throw Object.assign(new Error(code), { code }); };
 // Leave room for the auth token, action, hunt UUID, request ID and song.
 export const HUNT_PART = 21000;
 const MAX_TAPE = 240000;
+// So long the service waits for the last answer of a fight: the phone keeps the recording (store.js) until it has a line again.
+export const HUNT_KEEP = 3 * 864e5;
+const HALF_SENT = 18e5; // a part of a recording that never got its end
+// You begin something else, on this phone or on another device. The fight that was open may still come in afterwards, but only
+// with what fits in the time before `until`: two fights at the same moment never count both.
+export function shelve(p, now) {
+  if (p.hunt && p.hunt.id === p.fight) {
+    const { parts: _, ...h } = p.hunt;
+    p.hunts = [...(p.hunts || []), { ...h, until: now }].slice(-3);
+  }
+  p.hunt = null;
+}
+export function tidyHunts(p, now) {
+  if (p.hunt && (p.hunt.id !== p.fight || now - (p.hunt.at ?? now) > HUNT_KEEP)) p.hunt = null;
+  if (p.hunt?.parts && !(now - p.hunt.at < HALF_SENT)) delete p.hunt.parts;
+  if (p.hunts) p.hunts = p.hunts.filter(h => now - h.until < HUNT_KEEP);
+  if (!p.hunts?.length) delete p.hunts;
+}
 const VERSUS = {
   raijin: { species: 'inkra', family: 'storm', level: 12, hue: 'moon', area: 'crags' },
   sovereign: { species: 'inkra', family: 'stone', level: 25 },
@@ -50,13 +68,14 @@ export async function beginHunt(x, { wildFor, engine }) {
   const seed = Math.floor(x.roll() * 4294967296) >>> 0;
   const companions = p.team.walk.map(i => x.mine(i)).map(c => ({ id: c.id, species: c.species, family: BY_ID[c.species].family, level: c.level }));
   const setup = { version, map, clock, start, seed, enemies: foes, stats: statsOf(hero), companions, nonlethal: !boss && nonlethal };
+  shelve(p, now);
   p.fight = await x.t.addFight({ kind: boss ? 'trainer' : 'wild', vs: id, seed, at: now, realtime: true, setup, land, start });
-  p.hunt = { id: p.fight, failed: [] };
+  p.hunt = { id: p.fight, at: now, failed: [] };
   x.part('hero');
   return { hunt: p.fight, setup };
 }
 
-async function song(x, w, r, out, chanceOf) {
+async function song(x, w, r, out, chanceOf, h) {
   const { p, args: { taps, lantern } } = x;
   if (!Array.isArray(taps) || taps.length !== 3 || !taps.every(v => v === null || Number.isFinite(v) && Math.abs(v) <= 650)) no('bad');
   const luck = x.luck(w.species);
@@ -83,7 +102,7 @@ async function song(x, w, r, out, chanceOf) {
       hue: w.hue, from: w.area, hearts: 0, elder: true });
     x.star(w.species, 'seen', ...meetingStars(x.now), 'caught');
   } else if (ok) out.creature = await x.bring(w);
-  else { p.hunt.failed.push(r.tick); p.hunt.prefix = r.prefix; x.knows(w.species); }
+  else { h.failed.push(r.tick); h.prefix = r.prefix; x.knows(w.species); }
 }
 
 export async function endHunt(x, { engine, chanceOf, fresh, giantResult }) {
@@ -93,19 +112,24 @@ export async function endHunt(x, { engine, chanceOf, fresh, giantResult }) {
   const f = await x.t.fight(hunt);
   if (!f?.realtime || f.staff !== x.staff) no('gone');
   if (f.result) return { ...f.result, again: true }; // the full state accompanies a retry on another device
-  if (p.fight !== hunt || p.hunt?.id !== hunt || p.gone.includes(f.vs)) no('gone');
+  const late = p.fight !== hunt || p.hunt?.id !== hunt, h = late ? p.hunts?.find(q => q.id === hunt) : p.hunt;
+  if (!h || p.gone.includes(f.vs)) no('gone');
   async function close(out) {
-    if (p.hold?.id === f.vs) { p.hold = null; x.part('hold'); }
-    p.fight = null; p.hunt = null;
+    if (late) p.hunts = p.hunts.filter(q => q !== h);
+    else {
+      if (p.hold?.id === f.vs) { p.hold = null; x.part('hold'); }
+      p.fight = null; p.hunt = null;
+    }
     await x.t.endFight(hunt, out, now);
     return out;
   }
   if (x.args.retreat === true) return close({ hunt, won: false, how: 'left' });
   if (!f.start || !f.setup?.enemies?.length || !f.setup.stats) no('old');
-  if (now < f.at || now - f.at > 1800000 || attempt !== p.hunt.failed.length) no('old');
+  if (now - f.at > HUNT_KEEP) no('gone');
+  if (now < f.at || attempt !== h.failed.length) no('old');
   const capture = taps !== undefined;
   const { part = 0, more = false } = x.args;
-  const parts = p.hunt.parts || [];
+  const parts = part === 0 ? [] : h.parts || []; // the first part always begins the list anew
   if (!Number.isSafeInteger(part) || part < 0 || part > parts.length || typeof more !== 'boolean' ||
       typeof tape !== 'string' || !tape.length || tape.length > HUNT_PART ||
       part * HUNT_PART + tape.length > MAX_TAPE || !/^[A-Za-z0-9_-]+$/.test(tape)) no('bad');
@@ -113,20 +137,20 @@ export async function endHunt(x, { engine, chanceOf, fresh, giantResult }) {
     if (capture || tape.length !== HUNT_PART || (part + 1) * HUNT_PART >= MAX_TAPE) no('bad');
     if (part === parts.length) parts.push(tape);
     else if (parts[part] !== tape) no('old');
-    p.hunt.parts = parts;
+    h.parts = parts;
     return { hunt, received: part + 1 };
   }
   if (part !== parts.length) no('old');
   const w = f.setup.enemies[0], boss = w.boss;
   if (capture && boss && (boss !== 'raijin' || !w.capturable || p.hero.raijinCaught)) no('bad');
-  const limit = engine.practice ? Infinity : 60 + Math.floor((now - f.at) * .06);
-  const r = await engine.replay(f, parts.join('') + tape, p.hunt.failed, limit, p.hunt.prefix);
-  delete p.hunt.parts;
+  const limit = engine.practice ? Infinity : 60 + Math.floor(((late ? Math.min(now, h.until) : now) - f.at) * .06);
+  const r = await engine.replay(f, parts.join('') + tape, h.failed, limit, h.prefix);
+  delete h.parts;
   const out = { hunt, wild: w.id, species: w.species, won: r.result === 'win', how: r.result };
   if (capture) {
     if (r.result || !r.canCapture || boss && (r.phase !== 3 || !(r.left > 0 && r.left <= .3))) no('not_ready');
     // Elder odds apply to the song only. The boss already has its own health scaling.
-    await song(x, boss ? { ...w, elder: true } : w, r, out, chanceOf);
+    await song(x, boss ? { ...w, elder: true } : w, r, out, chanceOf, h);
     if (!out.ok) return out;
     out.won = true; out.how = 'caught';
   } else if (r.result !== 'win' && r.result !== 'lose' && r.result !== 'escape') no('bad');

@@ -26,7 +26,7 @@ import { found, settle, takeCat, openChest, meetSomebody, isCat, isChest, strong
 import { GUARD, guardAgain, guardTeam } from './guards.js';
 import { LANDS } from './lands.js';
 import { heroOf, changeHero, gain } from './hero.js';
-import { beginHunt, endHunt } from './hunt.js';
+import { beginHunt, endHunt, shelve, tidyHunts } from './hunt.js';
 import * as WORLD from './homes.js';
 
 export const REFUSALS = ['bad', 'slow', 'not_started', 'started', 'gone', 'no_crystals', 'no_dumplings', 'spar_first', 'full', 'need_three', 'not_ready', 'locked', 'not_yours', 'last_three', 'not_now', 'tune', 'old'];
@@ -381,6 +381,7 @@ export function createCore(db, world = WORLD, realtime = null) {
       if (p.pace.d < 1) no('slow');
       p.pace.d--;
       f = { ...f, seed: Math.floor(x.roll() * 4294967296) >>> 0, mine };
+      shelve(p, now); // a real-time fight that still has to come in
       p.fight = await x.t.addFight({ ...f, at: now });
       return { fight: p.fight, ...f };
     },
@@ -677,6 +678,7 @@ export function createCore(db, world = WORLD, realtime = null) {
     p.woke = fresh(p.woke, now);
     if (p.beat && now > p.beat.until + GRACE) p.beat = null;
     for (const k in p.spots) if (!spots.has(k)) delete p.spots[k];
+    tidyHunts(p, now);
   }
   return { run, skyAt };
 }

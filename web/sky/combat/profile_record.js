@@ -2,7 +2,6 @@
 // Record the exact controls played, never the runner positions or combat outcome.
 import { createTape } from './profile_codec.js';
 import { fightPath, HUNT_VERSION, bad } from './profile_path.js';
-import { HUNT_PART } from '../echo/rules/hunt.js';
 
 function spot(p) { return { id: p.id, x: p.x, y: p.y, z: p.z, yaw: p.yaw || 0, boss: p.boss || undefined }; }
 export async function beginCombat(store, { C, W, land = 'isles', enemies, player, nonlethal = true }) {
@@ -29,18 +28,9 @@ export async function beginCombat(store, { C, W, land = 'isles', enemies, player
     const a = staged; staged = null;
     return path.contact(a);
   }
-  async function submit(capture, taps, lantern) {
-    const tape = recording.encode();
-    // Fast-changing analog controls over a long hunt can exceed one envelope.
-    // Send full, numbered parts only then. Only the last request may settle.
-    let part = 0;
-    for (; (part + 1) * HUNT_PART < tape.length; part++) {
-      const out = await store.do('huntEnd', { hunt, attempt, part, more: true,
-        tape: tape.slice(part * HUNT_PART, (part + 1) * HUNT_PART) });
-      if (out.again) return out;
-      if (out.received !== part + 1) bad('old');
-    }
-    return store.do('huntEnd', { hunt, attempt, part, tape: tape.slice(part * HUNT_PART), ...(capture ? { taps, lantern } : {}) });
+  // The store keeps the whole recording on the phone until the service has answered, and cuts a long one in parts.
+  function submit(capture, taps, lantern) {
+    return store.do('huntEnd', { hunt, attempt, tape: recording.encode(), ...(capture ? { taps, lantern } : {}) });
   }
   function finish(taps, lantern) {
     if (pending) return pending;
@@ -52,8 +42,8 @@ export async function beginCombat(store, { C, W, land = 'isles', enemies, player
     return pending;
   }
   async function retreat() {
-    if (pending) await pending;
+    if (pending) await pending.catch(() => {});
     if (!pending) return store.do('huntEnd', { hunt, retreat: true });
   }
-  return { F, prepare, step, advance: step, finish, retreat, hunt };
+  return { F, prepare, step, advance: step, finish, retreat, hunt, get waiting() { return !!pending; } };
 }

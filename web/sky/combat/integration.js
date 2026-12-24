@@ -11,12 +11,15 @@ import { ready } from './view_ready.js';
 import { combatFraming } from './framing.js';
 import { createHud } from './interface.js';
 import { createJournal } from './journal.js';
+import { createWaiting } from './waiting.js';
+import { MAX_STEPS } from './rules.js';
 
 const mix = (a, b, t) => a + (b - a) * t;
 const wait = t => new Promise(ok => setTimeout(ok, t));
 const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const valid = y => Number.isFinite(y) && y > -1e5;
 const locate = (a, b) => Math.atan2(b.x - a.x, b.z - a.z);
+const LAST = 20 * 60; // the last twenty seconds are announced
 const optionsKey = 'sky.combat.preferences';
 
 export function createHunt(context) {
@@ -35,7 +38,26 @@ export function createHunt(context) {
   let next, cursor = null, options, slow = 0, cooldown = 0, intro = 0, showLoot, training, quiet = 0;
   const refresh = () => { options = { stats: statsOf(hero()), low: false, reduced: settings.reduced, aim: null }; };
   refresh();
-  const off = store.on((s, what) => { if (!F && !what.guess) refresh(); });
+  const off = store.on((s, what) => { if (!F && !what.guess) refresh(); if (what.answer || what.refused) older(); });
+  // The service decides, also when its answer comes much later: after the lift, or after the page was closed.
+  const line = createWaiting({ root, word });
+  let owed = store.unsettled > 0;
+  function tell({ answer: a, code }) {
+    if (code) {
+      if (code !== 'network' && code !== 'kept') ui.say(code === 'old' ? word('Het spel is vernieuwd. Je laatste gevecht telt niet meer mee', '游戏已更新，上一场战斗无法计入') : word('Je laatste gevecht kon niet meer meetellen', '上一场战斗已失效，无法计入'), { icon: 'paw', ms: 4200 });
+    } else if (a.creature) {
+      if (parts.wild?.list.has(a.wild)) parts.wild.take(a.wild);
+      ui.say(t('say.friend', { n: hud.name(a.creature) }), { icon: 'heart', ms: 4200 });
+    } else if (a.won) ui.say(word('Je gevecht telt mee', '战斗已计入') + spoils(a), { icon: 'grow', ms: 4200 });
+    else if (a.ok === false) ui.say(word('Het dier is ontsnapt', '它挣脱了'), { icon: 'paw' });
+  }
+  const spoils = a => (a.heroXP ? '  ·  +' + a.heroXP + ' XP' : '') + (ITEMS[a.loot] ? '  ·  ' + t.of(ITEMS[a.loot].name) : '');
+  function older() { for (const o of store.late?.() || []) if (!disposed) tell(o); }
+  // You walk on; what the service says comes when it comes.
+  function follow(answer) {
+    owed = true;
+    answer.then(a => { if (!disposed) tell({ answer: a }); }, e => { if (disposed || e?.code === 'kept') return; if (e?.code === 'old') line.renew(); tell({ code: e?.code || 'refused' }); });
+  }
   const blocked = () => journal.open || !available() || active;
   const menu = (tab, id) => {
     if (active && tab !== 'settings' || !active && !available()) return;
@@ -118,12 +140,14 @@ export function createHunt(context) {
     if (extra) enemies.push(extra);
     const cp = p.last || (land === 'peak' ? C.checkpoints[p.cp] : p);
     checkpoint = { x: cp.x, y: cp.y, z: cp.z, yaw: cp.yaw ?? p.yaw };
-    let result;
+    let result, slowly;
     try {
       if (!n.B) await beasts.load(primary.species);
       if (disposed) return;
+      slowly = setTimeout(() => line.busy(true), 1200);
       duel = await beginCombat(store, { W: context.W, player: p, enemies, nonlethal: settings.spare, land, C });
-      if (disposed) return;
+      clearTimeout(slowly); line.busy(false);
+      if (disposed) { duel.retreat().catch(() => {}); return; }
       // A downloaded model can still be masked while its shader compiles.
       // Queue taps but hold the fight clock until both actors have appeared.
       preparing = true; previousPriority = n.B?.root.userData.first;
@@ -135,8 +159,15 @@ export function createHunt(context) {
       p.slide = p.act = p.stun = p.buffer = 0;
       result = await new Promise(ok => { resolve = ok; });
       return result;
+    } catch (e) {
+      // The page is older than the service: say so, with a way out. The animal stays unharmed.
+      if (disposed || e?.code !== 'old') throw e;
+      line.renew(); result = { how: 'left' };
+      return result;
     } finally {
-      if (!disposed && duel && !result?.won && result?.how !== 'caught' && result?.how !== 'lost') await duel.retreat().catch(() => {});
+      clearTimeout(slowly); line.busy(false);
+      // Not awaited: without a line it waits in the queue behind the fight itself, and you walk on.
+      if (duel && !result?.won && result?.how !== 'caught' && result?.how !== 'lost') duel.retreat().catch(() => {});
       if (n.B && F) n.B.root.userData.first = previousPriority;
       preparing = false;
       if (visitor) {
@@ -167,8 +198,9 @@ export function createHunt(context) {
     const battle = F, subject = models.get(F.primary.id);
     if (!subject || !parts.befriend) return;
     cam.view = null; F.capturing = true; controller.reset(); input.reset(); root.classList.add('rt-casting');
+    let song = null;
     try {
-      const ans = await parts.befriend.play(encounter.wild || F.primary, subject, { taps: taps => duel.finish(taps, store.state.bag.lanterns?.[settings.lantern] ? settings.lantern : undefined) });
+      const ans = await parts.befriend.play(encounter.wild || F.primary, subject, { taps: taps => (song = duel.finish(taps, store.state.bag.lanterns?.[settings.lantern] ? settings.lantern : undefined)) });
       if (disposed || F !== battle) return;
       if (ans?.ok) {
         F.capture(true);
@@ -177,7 +209,14 @@ export function createHunt(context) {
       }
       if (!ans?.stopped && ans?.ok === false) F.capture(false);
       hud.notice(word('Ontsnapt · probeer opnieuw', '挣脱了，再试一次'));
-    } catch (e) { refused(e); }
+    } catch (e) {
+      if (disposed || F !== battle) return;
+      // No answer to the song: it is kept and sent again. A fight cannot go on before the service has said how it ended.
+      if (song && (duel.waiting || e?.code === 'kept')) { ending = true; follow(song); resolve({ how: 'waiting' }); }
+      else if (song && e?.code === 'old') { ending = true; line.renew(); resolve({ how: 'left' }); }
+      else if (song && e?.code === 'gone') { ending = true; tell(e); resolve({ how: 'left' }); }
+      else refused(e);
+    }
     finally {
       if (battle === F && !disposed) {
         F.capturing = false;
@@ -193,11 +232,15 @@ export function createHunt(context) {
   }
   async function finish(result) {
     ending = true; controller.reset(); input.reset();
-    if (result === 'escape') return resolve({ how: 'left' });
+    if (result === 'escape') {
+      if (F.frame >= MAX_STEPS) ui.say(word('Het dier gaat rustig verder. Probeer het straks nog eens', '它悠闲地走开了，待会儿再试试吧'), { icon: 'paw' });
+      return resolve({ how: 'left' });
+    }
     const lost = result === 'lose', battle = F;
     try {
-      const a = await duel.finish();
+      const answer = duel.finish(), a = await Promise.race([answer, wait(lost ? 1500 : 5000).then(() => null)]);
       if (disposed || battle !== F) return;
+      if (!a) follow(answer);
       const item = ITEMS[a?.loot];
       if (item?.rarity >= 4) view.drop?.(F.primary.x, F.primary.y, F.primary.z, item);
       await wait(lost ? 650 : item?.rarity >= 4 ? 1600 : 860);
@@ -208,10 +251,17 @@ export function createHunt(context) {
         restore(); ui.cloud(false, true); ui.say(t('lost'), { icon: 'heart' });
       } else {
         if (item && encounter.wild) showLoot = item.id;
-        audio.play('finish'); ui.say('+' + (a?.heroXP || 0) + ' XP' + (item ? '  ·  ' + t.of(item.name) : ''), { icon: 'grow' });
+        audio.play('finish'); if (a) ui.say('+' + (a.heroXP || 0) + ' XP' + (item ? '  ·  ' + t.of(item.name) : ''), { icon: 'grow' });
       }
       resolve({ ...a, won: !lost, how: lost ? 'lost' : 'won' });
-    } catch (e) { if (battle === F && !disposed) { if (lost) restore(); refused(e); resolve({ how: 'left' }); } }
+    } catch (e) {
+      if (battle !== F || disposed) return;
+      if (lost) restore();
+      else if (e?.code === 'kept') { owed = true; return resolve({ won: true, how: 'won' }); } // the service stumbled over it: kept, tried again later
+      else if (e?.code === 'old') line.renew();
+      else tell(e);
+      resolve({ how: 'left' });
+    }
   }
   const direction = {};
   function move(r, I) {
@@ -237,6 +287,7 @@ export function createHunt(context) {
       if (event.type === 'perfect' || event.type === 'hurt') input.tick(18);
       if (event.type === 'splash' || event.type === 'heal' || event.type === 'reaction') parts.pack?.greet?.();
     }
+    if (F.frame === MAX_STEPS - LAST && !F.result) hud.notice(word('Nog twintig tellen, dan gaat het dier verder', '还有二十秒，它就要走了'));
     if (F.result) finish(F.result);
   }
   const framing = combatFraming(), follow = { C, still: true, lookX: 0, lookY: 0 };
@@ -264,7 +315,7 @@ export function createHunt(context) {
   function frame(dt, a, L) {
     cooldown = Math.max(0, cooldown - dt);
     if (!F) {
-      if ((slow -= dt) <= 0) { slow = .12; cursor = nearby(); }
+      if ((slow -= dt) <= 0) { slow = .12; cursor = nearby(); if (owed && !store.unsettled) owed = false; if (!active) line.saved(owed); }
       hud.explore(!blocked(), cursor);
       if (showLoot && !blocked()) { menu('gear', showLoot); showLoot = null; }
     } else if (!F.capturing) {
@@ -291,6 +342,7 @@ export function createHunt(context) {
     }
     preparing = false;
   }
+  older();
   return { meet, move, step, frame, presented, train, challenge, back, bosses, get on() { return active; }, get paused() { return preparing || journal.open || !!F?.capturing || ending; },
     get fight() { return F; }, get settings() { return settings; },
     pose(X, dt, alpha) {
@@ -298,6 +350,6 @@ export function createHunt(context) {
       view.pose(F?.capturing ? null : F, X, dt, options);
     },
     stop() { if (F?.capturing) parts.befriend?.stop(); resolve?.({ how: 'left' }); },
-    dispose() { disposed = true; this.stop(); off(); controller.dispose(); journal.dispose(); hud.dispose(); view.dispose(); },
+    dispose() { disposed = true; this.stop(); off(); controller.dispose(); journal.dispose(); hud.dispose(); view.dispose(); line.dispose(); },
   };
 }
