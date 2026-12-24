@@ -157,7 +157,7 @@ export function createHunt(context) {
       preparing = true; began = performance.now(); previousPriority = n.B?.root.userData.first;
       F = duel.F; next = null; intro = 0; ending = false; quiet = lone = spin = 0; framing.clear();
       for (const e of F.enemies) {
-        const B = models.get(e.id) || createBody(e); B.root.userData.first = true; B.root.visible = true; B.lookAt(null).walk(0).fade(1); B.do('idle');
+        const B = models.get(e.id) || createBody(e); B.root.userData.first = 2; B.root.visible = true; B.lookAt(null).walk(0).fade(1); B.do('idle');
       }
       input.reset(); controller.reset(); hud.begin(F, n); root.classList.add('rt-live');
       p.slide = p.act = p.stun = p.buffer = 0;
