@@ -1,4 +1,4 @@
-// The one button for who walks with you: a tap is help now, held down it is wait (or go on again). With the real rules behind it.
+// The order to who walks with you (E, or a controller; no button on the glass): a tap is help now, held down it is wait (or go on again). With the real rules behind it.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createController, PAD, LONG } from '../../web/sky/combat/controller.js';
@@ -14,10 +14,10 @@ function setup(companions = [{ id: 'a', species: 'vonkel' }, { id: 'b', species:
   root.ownerDocument = { defaultView: win }; root.classList = { toggle() {}, remove() {} };
   win.navigator = { getGamepads: () => pads };
   const fight = createCombat({ player: { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, ground: true }, companions,
-    enemies: [{ id: 'target', species: 'vonkel', x: 0, y: 0, z: 2, max: 5000 }], stats: { skills: [1, 7, 6, 8] }, floor: () => 0 });
+    enemies: [{ id: 'target', species: 'vonkel', x: 0, y: 0, z: 2, max: 5000 }], stats: { skills: [1, 21, 8, 23] }, floor: () => 0 });
   fight.primary.rest = 60;
   const settings = { assist: .5, pad: { ...PAD } };
-  const c = createController({ root, settings, cam: { yaw: 0 }, skills: () => [1, 7, 6, 8], input: { tick() {} }, fight: () => fight,
+  const c = createController({ root, settings, cam: { yaw: 0 }, skills: () => [1, 21, 8, 23], input: { tick() {} }, fight: () => fight,
     available: () => false, paused: () => state.paused, start() {}, menu() {}, back() {} });
   const fire = (on, type, more) => on.dispatchEvent(Object.assign(new Event(type, { cancelable: true }), more));
   const key = (code, down = true) => fire(win, down ? 'keydown' : 'keyup', { code });
@@ -68,7 +68,7 @@ test('a finger that slides off the button, a pause or another app asks for nothi
 test('an order goes along with a strike and never takes the place of a skill', () => {
   const s = setup(); s.key('KeyE'); s.c.read(); s.key('KeyE', false); s.key('KeyJ'); s.key('KeyJ', false); s.key('Digit2'); s.key('Digit2', false);
   const a = s.c.read(), b = s.c.read(), c = s.c.read();
-  assert.equal(a.skill, HELP); assert.ok(a.attack); assert.equal([b, c].filter(i => i.skill === 7).length, 1);
+  assert.equal(a.skill, HELP); assert.ok(a.attack); assert.equal([b, c].filter(i => i.skill === 21).length, 1);
   const tape = createTape(); for (const i of [a, b, c]) assert.equal(tape.push({ ...i, x: 0, z: 0 }).skill || 0, i.skill || 0);
 });
 

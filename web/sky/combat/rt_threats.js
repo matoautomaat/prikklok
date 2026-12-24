@@ -146,7 +146,7 @@ function begin(F, e, blow) {
   if (blow || !e.queue) e.sequence++;
   else if (e.queue === actions[e.sequence % actions.length]) e.sequence++;
   const [move, element, windup, power, reach, size, rest, more] = rowOf(e, id);
-  const range = own && e.limp ? reach * .7 : light && e.boss ? reach * 1.6 : reach;
+  const range = own && e.limp ? reach * .7 : light && e.boss ? reach * 1.6 : light && move === 'charge' && F.read.off > 1 ? reach * 1.5 : reach;
   if (own) { e.limp = false; e.rattle = 0; }
   if (!blow) e.queue = null;
   e.shaken = false; e.held = 0;

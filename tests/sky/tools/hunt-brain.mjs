@@ -16,9 +16,13 @@ export const HABITS = {
   owner: {}, 'owner, first set': { skills: SETS.first }, 'owner, dodges half': { dodge: .5 }, 'owner alone': { team: false }, 'owner v 4 lower': { foe: 4 },
   'only rolls and cuts': { cast: false, team: false, rolls: true }, 'only spells': { blade: false, team: false }, 'one spell only': { blade: false, team: false, skills: [8, 8, 8, 8] },
   'far away, spells': { blade: false, keep: 8 }, 'sword, dodges half': { cast: false, team: false, dodge: .5 },
+  'only spells, 3 v 3': { blade: false, team: false, hero: 3, foe: 3, skills: [1, 16, 38, 23] }, 'only spells, 9 v 4, team': { blade: false, foe: 4 },
   'only presses, 3 v 3': { cast: false, team: false, hero: 3, foe: 3, beat: .45 }, 'only presses, 1 v 2': { cast: false, team: false, hero: 1, foe: 2, beat: .45, echo: false },
 };
 export const GROUPS = { 2: [['vonkel', 'porsela'], ['bambas', 'lotil'], ['kwaki', 'theepo'], ['geodor', 'vliero']], 3: [['bambas', 'kwaki', 'lotil'], ['mosso', 'zegella', 'oeli'], ['dakko', 'snippo', 'theepo'], ['geodor', 'vliero', 'tingel']], 4: [['geodor', 'trommo', 'vliero', 'tingel'], ['mosso', 'inkra', 'lumi', 'oeli']] };
+
+// The price list of the spells, when these rules have one.
+export async function rulesOf(from = HERE) { const R = await rules(from); try { R.priceOf = (await import(new URL('echo/rules/spells.js', from).href)).priceOf; } catch { /* older rules: a waiting time for each */ } return R; }
 
 export function play(R, kinds, seed, o = {}) {
   const { team = true, cast = true, blade = true, hero = 9, foe = 8, skills = SETS.last, beat = .25, dodge = 0, keep = 0, rolls = false, group = false, boss = null } = o;
@@ -26,7 +30,8 @@ export function play(R, kinds, seed, o = {}) {
   const F = R.createCombat({ player: p, stats: { ...R.stats(hero, skills), crit: .05 }, seed: seed * 31 + 7, floor: () => 0, companions: team ? structuredClone(TEAM) : [],
     enemies: kinds.map((species, i) => ({ id: i && !group ? 'echo' : 'w' + i, species, boss: boss || undefined, level: foe, temper: 'calm', x: PLACES[i][0], y: 0, z: PLACES[i][1], yaw: Math.PI, ...(group ? { pack: kinds.length } : {}) })) });
   const first = F.primary, fresh = first.max, out = { hurts: 0, lost: 0, blows: 0, light: 0, strings: new Set(), kinds: {}, most: 0, near: Infinity, idle: 0, calm: 0, top: 0, falls: [], calls: 0, tape: 0 };
-  const done = new Set(), marks = new Map(), one = {}; let next = 0, held = 0, quiet = 0, lastBlow = -9;
+  const own = F.stats.skills, ready = k => R.priceOf ? F.hero.breath >= R.priceOf(k, F.stats.cdr) && !F.hero.prime[k] && !(k === 23 && F.hero.ward) && !(k === 40 && F.hero.rage) && !(k === 44 && F.hero.still) : !F.hero.cd[k];
+  const done = new Set(), marks = new Map(), one = {}; let next = 0, held = 0, holds = 0, quiet = 0, lastBlow = -9;
   while (!F.result && F.frame < 7200) {
     const e = F.target?.hp ? F.target : F.enemies.find(q => q.hp), d = far(p, e), I = {}; p.yaw = to(p, e);
     const way = keep ? d < keep ? p.yaw + Math.PI : d > keep + 1.5 ? p.yaw : null : d > (e.boss ? 2.8 : 2.1) ? p.yaw : null;
@@ -37,10 +42,10 @@ export function play(R, kinds, seed, o = {}) {
     }
     if (rolls && !F.hero.dodgeCd) { I.dodge = true; I.move = p.yaw + (rand() < .5 ? 1.57 : -1.57); }
     if (F.t >= next) {
-      next = F.t + beat * (.7 + .7 * rand()); const ready = cast && skills.find(k => !F.hero.cd[k]);
-      if (ready && d < (keep ? 11 : 6)) { I.skill = ready; held = F.t + 1; } else if (blade && d < (e.boss ? 3.7 : 3.6)) I.attack = true;
+      next = F.t + beat * (.7 + .7 * rand()); const k = cast && !F.hero.action && own.find(ready);
+      if (k && d < (keep ? 11 : 6)) { I.skill = holds = k; held = F.t + 1.6; } else if (blade && d < (e.boss ? 3.7 : 3.6)) I.attack = true;
     }
-    if (F.t < held) I.held = F.hero.action?.skill || 1;
+    if (F.t < held) I.held = holds;
     const cues = new Map(F.enemies.map(q => [q, q.cue])); F.step(I);
     for (const v of F.events) {
       const s = v.shape?.source, c = s?.max && (v.type === 'impact' || v.type === 'dash') ? cues.get(s) || s.cue : null;
@@ -62,7 +67,7 @@ export const line = (name, l) => `${name.padEnd(26)} ${mid(l.map(r => r.t)).toFi
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2), i = args.indexOf('--rules'), from = i < 0 ? HERE : pathToFileURL(args.splice(i, 2)[1] + '/').href;
-  const R = await rules(from), [what = 'habits', n = 3, only] = args, seeds = Array.from({ length: +n }, (_, k) => k + 1);
+  const R = await rulesOf(from), [what = 'habits', n = 3, only] = args, seeds = Array.from({ length: +n }, (_, k) => k + 1);
   if (what === 'habits') for (const [name, o] of Object.entries(HABITS)) { if (only && !name.includes(only)) continue; console.log(line(name, R.species.flatMap(s => seeds.map(k => play(R, o.echo === false ? [s] : [s, s], k, o))))); }
   if (what === 'kinds') for (const s of R.species) console.log(line(s, seeds.map(k => play(R, [s, s], k, HABITS[only] || {}))));
   if (what === 'groups') for (const g of [2, 3, 4]) for (const [name, o] of [['owner', {}], ['owner, dodges half', { dodge: .5 }], ['owner alone', { team: false }], ['only rolls and cuts', HABITS['only rolls and cuts']], ['only spells', HABITS['only spells']], ['far away', HABITS['far away, spells']], ['only presses, 3 v 3', HABITS['only presses, 3 v 3']], ['only presses, 5 v 3', { ...HABITS['only presses, 3 v 3'], hero: 5 }]]) {
