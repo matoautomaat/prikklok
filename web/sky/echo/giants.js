@@ -17,6 +17,12 @@ export function freeEye(C, head, eye, m = 0.3) {
   if (!C.near) return eye; let last = null; for (let k = 0.15; k < 1.001; k += 0.05) { const q = head.map((v, i) => mix(v, eye[i], k)); if (clearOf(C.near(q[0], q[2]), q[0], q[1], q[2], m) < 0) { if (last) return last; continue; } last = q; } return last || (m > 0.1 ? freeEye(C, head, eye, 0.1) : [head[0], head[1] + 0.4, head[2]]);
 }
 
+// How well you see a giant that lets you come close: 1, and thin when the lens is inside its body or right behind it (you stand beside it and turn round), so you always see yourself.
+export function thinFor(g, me, eye) {
+  const ex = eye.x - g.x, ez = eye.z - g.z, dx = me.x - eye.x, dz = me.z - eye.z, k = min(1, max(0, -(ex * dx + ez * dz) / (dx * dx + dz * dz || 1)));
+  return 0.14 + 0.86 * soft((min(hypot(ex, ez), hypot(ex + dx * k, ez + dz * k) + 2.4) - 5.4) / 2); // no part of one that stands is further than 7.7 m from its middle
+}
+
 // ------------------------------------------------------------ smoke, dust, water, feathers and small lights: one drawing for all of them
 function motes(scene) {
   const g = new THREE.BufferGeometry(), P = new Float32Array(MANY * 3), Q = new Float32Array(MANY * 4), S = new Float32Array(MANY), list = []; for (const [n, a, k] of [['position', P, 3], ['tint', Q, 4], ['size', S, 1]]) g.setAttribute(n, new THREE.BufferAttribute(a, k).setUsage(THREE.DynamicDrawUsage));
@@ -109,7 +115,8 @@ export function createGiants(X) {
 
   function update(dt, t) {
     if (gone || !(dt > 0)) return; T = t ?? T + dt; for (let i = naps.length - 1; i >= 0; i--) if ((naps[i][0] -= dt) <= 0) naps.splice(i, 1)[0][1](); for (const r of [...runs]) { r.t += dt; r.f(min(1, r.t / r.sec)); if (r.t >= r.sec) { runs.delete(r); r.r(); } }
-    for (const id in O) { const o = O[id]; if (o.B?.body && o.posed !== o.B) { o.posed = o.B; if (!o.busy && o.state !== 'away') settle(o); } /* its pack comes later than its place: only now it can lie down, or sit there like a statue */ if (!o.B || o.state !== 'idle') continue; const d = hypot(me.x - o.x, me.y - o.y, me.z - o.z); if (d < 30) o.B.lookAt(me.x, me.y + 1.2, me.z); else o.B.lookAt(null); if (d < 24 && (o.breath -= dt) < 0) { o.breath = 7 + random() * 5; play('breath', 0.5, [o.x, o.y + 2, o.z]); } }
+    for (const id in O) { const o = O[id]; if (o.B?.body && o.posed !== o.B) { o.posed = o.B; if (!o.busy && o.state !== 'away') settle(o); } /* its pack comes later than its place: only now it can lie down, or sit there like a statue */ const B = o.B; if (B?.body && w.camera && !o.busy && (o.state === 'idle' || o.state === 'bow')) { const to = hypot(me.x - o.x, me.z - o.z) < 16 && Math.abs(me.y - o.y) < 12 ? thinFor(o, me, w.camera.position) : 1, v = B.veil + (to - B.veil) * (1 - Math.exp(-(to < B.veil ? 16 : 6) * dt)); if (B.veil !== to) B.fade(Math.abs(v - to) < 0.01 ? to : v); }
+      if (!o.B || o.state !== 'idle') continue; const d = hypot(me.x - o.x, me.y - o.y, me.z - o.z); if (d < 30) o.B.lookAt(me.x, me.y + 1.2, me.z); else o.B.lookAt(null); if (d < 24 && (o.breath -= dt) < 0) { o.breath = 7 + random() * 5; play('breath', 0.5, [o.x, o.y + 2, o.z]); } }
     M.update(dt);
   }
   return { ready: Promise.resolve(), show, first, again, skip, bow, call, settle: (id, lies) => { const o = O[id]; if (o?.B && !o.busy && !lies) settle(o); }, update, at: id => O[id] || null, get hush() { for (const id in O) if (O[id].busy) return 1; return 0; }, get busy() { return this.hush > 0; },

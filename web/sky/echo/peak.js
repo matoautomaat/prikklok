@@ -24,7 +24,7 @@ export function createPeak(X) {
   const state = () => store?.state?.giants || {}, bowed = id => (state()[id]?.n > 0) || told('b.' + id), lit = () => FOUR.filter(bowed).length;
   // the giants themselves (giants.js): a figure only near its lair, so its pack is fetched only then. seen: the first sight has been played
   const seen = id => bowed(id) || told('f.' + id), GI = createGiants({ C, w, me, get sound() { return X.sound; }, crowd, bowed, met: seen, film: (sec, e, l) => shot(sec, freeEye(C, [me.x, me.y + 1.3, me.z], e), l), shake: k => { shake = max(shake, k); }, from: g => (hypot(me.x - g.x, me.z - g.z) > 9 ? { x: me.x, y: me.y, z: me.z } : null) }), LAIR_OF = { krakel: 'krakel', diepbek: 'lake', holle: 'holle' }, HALL = { krakel: 'den', holle: 'stairs' };
-  const figure = {}, when = {}; let playing = null, calling = null, alone = null, heard = null; // playing: the giant that has the picture now
+  const figure = {}, when = {}; let playing = null, calling = null, alone = null, heard = null, peace = 0; // playing: the giant that has the picture now
   function giants(dt) {
     for (const g of C.guards) {
       const d = dist(g.x, g.y, g.z), own = LAIR_OF[g.id], on = own ? room === own || room === HALL[g.id] && (g.id !== 'holle' || Q.opened) : !room && d < 52, f = figure[g.id] ||= { off: 0 };
@@ -42,7 +42,7 @@ export function createPeak(X) {
   async function meet(g) {
     const id = g.id, at = GI.at(id); if (calling || playing) return; if (store?.state?.creatures && !store.state.creatures.length) return ui.say(t('wish.choose'), { icon: 'paw' });
     calling = id; GI.call(id); try { if (heard?.id !== id || Date.now() - heard.at > 18e5) await store?.do?.('lair', { id }); /* else it knows already that you are here: no second question before the fight */ } catch (e) { calling = null; GI.settle(id); return ui.say(t(e?.code === 'network' ? 'say.offline' : e?.code === 'not_started' ? 'wish.choose' : 'say.later'), { icon: e?.code === 'network' ? 'offline' : 'paw' }); }
-    calling = null; if (gone || playing) return; playing = id; const B = at?.B?.body ? at.B : null; if (at) at.state = 'away'; if (!B) alone = at; let r = null; try { r = X.giant ? await X.giant(id, { x: g.x, y: g.y, z: g.z, yaw: g.yaw + (TURN[id] || 0), stands: true, B }) : null; } finally { playing = alone = null; if (!r) heard = null; if (at) { at.state = 'idle'; GI.settle(id, !!r?.won); } }
+    calling = null; if (gone || playing) return; playing = id; const B = at?.B?.body ? at.B : null; if (at) at.state = 'away'; if (!B) alone = at; let r = null; try { r = X.giant ? await X.giant(id, { x: g.x, y: g.y, z: g.z, yaw: g.yaw + (TURN[id] || 0), stands: true, B }) : null; } finally { playing = alone = null; peace = T + 8; /* after a fight turn by turn it does not come for you at once */ if (!r) heard = null; if (at) { at.state = 'idle'; GI.settle(id, !!r?.won); } }
     return after(g, r);
   }
   async function after(g, r) { // GIANT: what came of a fight, turn by turn or in real time
@@ -54,8 +54,8 @@ export function createPeak(X) {
   // GIANT: the fight in real time (combat/lair.js, combat/integration.js) borrows the body that stands here. realtime: filled in by it, says for which giant.
   const calls = {}, LAIR = {
     realtime: null, bowed,
-    body: id => { const o = GI.at(id); return o?.B?.body && !o.busy && !film && !busy && (!playing || playing === id) ? o.B : null; },
-    awake: id => seen(id) && !playing && !busy && !film && !GI.at(id)?.busy,
+    body: id => { const o = GI.at(id); return o?.B?.body && !o.busy && !film && !busy && !calling && (!playing || playing === id) ? o.B : null; },
+    awake: id => seen(id) && !playing && !calling && T > peace && !busy && !film && !GI.at(id)?.busy,
     fresh: id => T - (when[id] ?? -9) < 2, // you have just seen it come: it goes on at once
     heard(id) { // the service knows that you are here; told again after half an hour
       const q = calls[id] ||= { at: -1e9, ok: false }; if (q.ok && real - q.at < 1500 || q.on || real - q.at < 4) return q.ok; q.at = real; q.on = true;
@@ -168,7 +168,7 @@ export function createPeak(X) {
       }
     } else {
       for (const s of B.rock) if (s.cy > wy - 2 && s.cy - s.h < wy + 9) W_.push(s);
-      if (dist(ROOM.quarry.x, 46, ROOM.quarry.z) < 34) W_.push(B.ring, B.arch);
+      if (dist(ROOM.quarry.x, 46, ROOM.quarry.z) < 34) W_.push(B.ring);
       if (wy > 122) for (const s of B.claws) W_.push(s);
     }
     cam.walls = W_;

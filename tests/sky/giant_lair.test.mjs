@@ -65,3 +65,13 @@ test('the lens of a first sight stops before the rock behind you', () => {
   for (const deg of [70, 80, 90, 100, 260, 270, 280, 290, 0]) { const a = deg / 180 * Math.PI, dx = Math.sin(a), dz = Math.cos(a), x = g.x + dx * L, z = g.z + dz * L, y = floorAt(C, x, z, g.y + 1.2); if (Math.abs(y - g.y) > 1 || clearOf(C.near(x, z), x, y + 1, z, 0.35) < 0) continue; const e = freeEye(C, [x, y + 1.3, z], [x + dx * 3.6 - dz * 0.75, y + 1.15, z + dz * 3.6 + dx * 0.75]); assert.ok(clearOf(C.near(e[0], e[2]), ...e, 0) > 0.1, deg + ' degrees'); checked++; }
   assert.ok(checked > 4);
 });
+
+test('a giant becomes thin when the lens is inside it, and only then', async () => {
+  const { thinFor } = await import('../../web/sky/echo/giants.js'), g = { x: 3, z: -4 }, at = (d, a) => ({ x: g.x + Math.sin(a) * d, z: g.z + Math.cos(a) * d });
+  for (const d of [5.2, 8, 12.5]) { // you before it, the lens behind you
+    assert.equal(thinFor(g, at(d, 0), at(d + 6, 0)), 1, `seen whole from ${d} m`);
+  }
+  for (const back of [2, 4, 6.7]) assert.ok(thinFor(g, at(5.2, 0), at(5.2 - back, 0)) < 0.2, `turned round, ${back} m behind you`);
+  assert.ok(thinFor(g, at(8.6, 0), at(9, Math.PI)) < 0.2, 'the giant between you and the lens');
+  assert.equal(thinFor(g, at(12, 0), at(20, 2)), 1);
+});
