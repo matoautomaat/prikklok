@@ -293,7 +293,7 @@ export async function createPeople(scene, look) {
     c.bones.chest.worldToLocal(a.copy(HEAD).applyMatrix4(c.bones.head.matrixWorld)); const w = c.aside ? SIDE[c.who].stick : STICKS[c.who], k = c.fresh ? 1 : Math.min(1, dt * 16);
     for (let i = 0; i < w.length; i++) { const s = w[i], u = b.copy(s.end).sub(a).dot(s.dir), v = u * u - b.lengthSq() + s.r * s.r, t = v > 0 ? clamp(Math.sqrt(v) - u, 0, s.far) : 0; c.slip[i] += (t - c.slip[i]) * k; }
   }
-  const LONG = 0.76; // from where the hand would hold the folded umbrella to its lower end
+  const LONG = 0.72; // from where the hand would hold the folded umbrella to its lower end
   function umbrella(c, up, dt, flat) {
     const h = Math.min(dt, 1 / 30), want = up ? 1 : 0;
     if (up && c.hand < 0.35) c.openV = 0; else { c.openV += ((want - c.open) * (up ? 330 : 420) - c.openV * (up ? 17 : 34)) * h; c.open = clamp(c.open + c.openV * h, 0, 1.12); } // it pops open once it is in the hand
