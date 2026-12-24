@@ -9,7 +9,7 @@ import { beginCombat } from './profile_record.js';
 import { createCombatView } from './view.js';
 import { createController, PAD } from './controller.js';
 import { ready } from './view_ready.js';
-import { combatFraming, threat, glance } from './framing.js';
+import { combatFraming, threat, steer } from './framing.js';
 import { createHud } from './interface.js';
 import { createJournal } from './journal.js';
 import { createWaiting } from './waiting.js';
@@ -268,14 +268,7 @@ export function createHunt(context) {
     intro += dt;
     if (L.lookX || L.lookY) quiet = 1.2; else quiet = Math.max(0, quiet - dt);
     if (!quiet) {
-      const delta = turn(locate(me, e) - cam.yaw), target = F.locked || intro < 1 || e.boss && d > 5;
-      // Keep a close boss near our forward line. A wide dead zone can
-      // leave the lens behind the temple spire after a charge crosses us.
-      const slack = e.boss ? .22 : w.camera.aspect < .85 ? .4 : .85;
-      let adjust = target ? delta : Math.sign(delta) * Math.max(0, Math.abs(delta) - slack);
-      // Another one strikes from outside the picture: turn just far enough to see it.
-      const edge = Math.max(.42, Math.atan(Math.tan(w.camera.fov * Math.PI / 360) * w.camera.aspect) * .86);
-      if (danger && danger !== e && intro > 1) { const o = turn(locate(me, danger) - cam.yaw); if (Math.abs(o) > edge) adjust = glance(delta, o, edge); }
+      const adjust = steer({ e, d, danger: intro > 1 && danger, me, yaw: cam.yaw, now: cam.now, fov: w.camera.fov, aspect: w.camera.aspect, tight: F.locked || intro < 1 || e.boss && d > 5 });
       const limit = (e.boss && d > 6 ? 3 : 2.2) * dt;
       if (d > 1.6) cam.yaw = turn(cam.yaw + Math.max(-limit, Math.min(limit, adjust * dt * 4)));
       cam.pitch += ((F.primary.boss ? .62 : .65) - cam.pitch) * (1 - Math.exp(-4 * dt));
