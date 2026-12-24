@@ -1,6 +1,7 @@
 // Wolkentuin · real-time field encounters. No renderer, wall clock or network state.
 // sim.js owns ordinary movement. Call F.step(input) once immediately after each race
 // step and deliver F.events before advancing again. The same calls replay on the server.
+// A fight ends by winning, losing or walking away. Making friends is no part of it (echo/rules/catch.js).
 import { rng } from '../echo/rules/rand.js';
 import { DT, dist, seek } from './rt_space.js';
 import { assist, companion } from './rt_assist.js';
@@ -19,7 +20,7 @@ const defaults = {
   resist: 0, leech: 0, staggerResist: 0, family: 'sword', perk: null, shield: false, mastery: {}, skills: STARTER,
 };
 
-export function createCombat({ player, enemies, companions = [], stats = {}, seed = 1, nonlethal = true,
+export function createCombat({ player, enemies, companions = [], stats = {}, seed = 1, nonlethal = false,
   visible = () => true, floor = (x, z, y) => y } = {}) {
   const st = { ...defaults, ...stats }, shield = st.shield ? 9 : 0;
   const hero = {
@@ -31,19 +32,12 @@ export function createCombat({ player, enemies, companions = [], stats = {}, see
   const F = {
     player, hero, enemies: hostiles, primary: hostiles[0], target: hostiles[0], aim: player.yaw || 0, locked: false,
     companions: companions.slice(0, 3).map(companion),
-    stats: st, seed, rand: rng(seed), floor, visible, nonlethal, capturing: false, result: null,
+    stats: st, seed, rand: rng(seed), floor, visible, nonlethal, result: null,
     t: 0, frame: 0, warnings: [], fields: [], events: [],
     preview: (id, aim) => preview(F, id, aim),
-    capture(ok) {
-      F.capturing = false;
-      if (F.result || !F.primary.canCapture) return false;
-      if (ok) { F.result = 'capture'; F.warnings.length = F.fields.length = 0; }
-      else { hero.safe = 1; hero.action = hero.pending = null; }
-      return true;
-    },
     step(input = {}) {
       F.events.length = 0;
-      if (F.result || F.capturing) return F.result;
+      if (F.result) return F.result;
       F.t = ++F.frame * DT;
       if (input.escape || F.frame >= MAX_STEPS || dist(player, F.primary) > 24) {
         F.warnings.length = F.fields.length = 0;
@@ -55,9 +49,6 @@ export function createCombat({ player, enemies, companions = [], stats = {}, see
       playHero(F, input);
       runFields(F);
       foes(F);
-      const e = F.primary;
-      const ready = e.boss ? e.phase === 3 && e.hp <= .3 * e.max : e.hp <= .3 * e.max || e.broken;
-      e.canCapture = !!(e.capturable && !F.result && ready && dist(player, e) <= 10 && visible(player, e));
       if (F.result) F.warnings.length = F.fields.length = 0;
       return F.result;
     },

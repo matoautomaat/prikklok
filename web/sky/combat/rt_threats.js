@@ -75,7 +75,7 @@ export function enemy(raw, i) {
     ...raw, x: raw.x ?? 0, y: raw.y ?? 0, z: raw.z ?? 0, yaw: raw.yaw ?? 0, level, family, boss, max, hp: raw.hp ?? max,
     phase: 1, shield: 0, lift: 0, stagger: 0, stun: 0, broken: 0, flinch: 0, windup: 0, wet: raw.wet || 0, burn: 0,
     metal: raw.metal ?? (family === 'stone' || boss === 'sovereign'), reacts: {}, poison: 0, slow: 0,
-    capturable: !i && (raw.capturable ?? !boss), canCapture: false, home: { x: raw.x ?? 0, y: raw.y ?? 0, z: raw.z ?? 0 },
+    home: { x: raw.x ?? 0, y: raw.y ?? 0, z: raw.z ?? 0 },
     rest: i ? 1.85 + .32 * i : boss ? 1 : .53, open: 0, sequence: 0, cue: null, index: i,
   };
 }
@@ -227,12 +227,10 @@ function changePhase(F, e, phase) {
 }
 
 export function foes(F) {
-  const p = F.player, q = F.primary;
-  // Worn out and to be taken alive: nobody bites any more, there is all the time to make friends.
-  const spent = F.nonlethal && !q.boss && q.capturable && q.hp === 1;
+  const p = F.player;
   for (const e of F.enemies) {
     if (e.hp) tickStatuses(F, e);
-    if (!e.hp || e.peaceful || e.stun || spent || F.result) {
+    if (!e.hp || e.peaceful || e.stun || F.result) {
       if (e.cue) clear(F, e, e.cue);
       continue;
     }

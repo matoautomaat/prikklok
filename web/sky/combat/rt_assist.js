@@ -1,8 +1,7 @@
 // What the companions do by themselves while you fight. No renderer, no clock: the same calls replay on the server.
-// The first one that walks with you answers what YOU do; the others help on their own beat. Nobody helps any more
-// once the animal can be caught: the last word is yours, and no blow may still be on its way.
+// The first one that walks with you answers what YOU do; the others help on their own beat.
 import { BY_ID } from '../echo/rules/species.js';
-import { DT, disc, dist, emit, yawTo, turn, contains } from './rt_space.js';
+import { disc, dist, emit, yawTo, turn, contains } from './rt_space.js';
 import { field, hit, heal } from './rt_hits.js';
 
 // Porsela as the first companion: dodge sideways across a close attack and she tips her vase over the place you left.
@@ -47,11 +46,7 @@ function pour(F, c, left, e) {
 
 export function assist(F) {
   const h = F.hero, target = F.target, left = h.left; h.left = null;
-  if (F.capturing || F.result) return;
-  if (F.primary.canCapture) { // they step back; their beat waits with them
-    for (const c of F.companions) { c.next += DT; c.ready += DT; }
-    return;
-  }
+  if (F.result) return;
   const lead = F.companions[0];
   if (left && lead && leads(lead, 0) && lead.ready <= F.t) {
     const e = crossing(F, left); if (e) pour(F, lead, left, e);
