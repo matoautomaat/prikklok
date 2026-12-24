@@ -78,7 +78,7 @@ export function stone(kit) {
         for (let j = 0; j < n; j++) {
           const id = ring * 17 + j, t = m.up - ring * .03 - noise(id) * .03, life = .42 + noise(id + 3) * .12, u = t / life; if (u <= 0 || u >= 1) continue;
           const an = j / n * TAU + ring + m.seed, x = m.x + sin(an) * R, z = m.z + cos(an) * R, near = clamp((sin(an) * kit.back.x + cos(an) * kit.back.z) * R / m.r + .15), h = (ring ? 1.9 : 3) * (1 - near * .62) * (.7 + noise(id + 8) * .6) * (1 + m.rank * .13) * (kit.reduced ? .8 : min(1, .35 + u * 4)), w = (ring ? .8 : 1.35) * (1 - near * .35) * (1 + u * .35);
-          a.set(x, kit.ground(x, z, m.y) - .03, z); kit.style(0xff5a14, 0xffc060, .8 * (1 - eat), .5).flat('glow', x, a.y, z, w * .95); const name = 'flame' + (id % 3 ? id % 3 + 1 : ''), eat = max(0, u - .2) * .95;
+          a.set(x, kit.ground(x, z, m.y) - .03, z); const name = 'flame' + (id % 3 ? id % 3 + 1 : ''), eat = max(0, u - .2) * .95; kit.style(0xff5a14, 0xffc060, .8 * (1 - eat), .5).flat('glow', x, a.y, z, w * .95);
           kit.style(RED, FIRE, .95, .12, eat); foot(name, a, w * 1.35, h * 1.12, sin(an) * .3 * u, cos(an) * .3 * u);
           kit.style(0xf4650f, PALE, 1, .42, eat + .06); foot(name, a, w * .85, h * .9, sin(an) * .3 * u, cos(an) * .3 * u);
         }
