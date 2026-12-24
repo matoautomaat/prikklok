@@ -93,10 +93,10 @@ const STYLE = {
 // k c: how stiff and how slow the knees come back, fade: how fast somebody flows into a movement (else FADE), dust and pitch: how much a foot stirs up and how high it sounds (fx.js and audio.js ask wayOf)
 const PLAIN = { lean: 1, brake: 1, dip: 1, k: 340, c: 27, fade: {}, dust: 1, pitch: 1, loud: 1 };
 export const WAYS = {
-  lan: { ...PLAIN, lean: 1.1, brake: 0.85, dip: 0.7, k: 430, c: 27, dust: 0.7, pitch: 1.14, loud: 0.85 }, // light: hardly down and up again
+  lan: { ...PLAIN, lean: 1.1, brake: 0.85, dip: 0.7, k: 430, c: 27, fade: { slide: 0.17, roll: 0.11 }, dust: 0.7, pitch: 1.14, loud: 0.85 }, // light: hardly down and up again
   bo: { ...PLAIN, fade: { loco: 0.2, skid: 0.15 }, lean: 0.9, brake: 1.7, dip: 1.4, k: 260, c: 25, dust: 1.45, pitch: 0.86, loud: 1.12 }, // heavy: deep, and slowly up
   xin: { ...PLAIN, fade: { roll: 0.11 }, lean: 0.75, brake: 0.35, dip: 0.8, k: 340, c: 34, dust: 0.85, pitch: 0.97, loud: 0.9 }, // calm: no swinging after
-  asami: { ...PLAIN, lean: 1.25, brake: 0.8, dip: 0.85, k: 300, c: 31, dust: 0.75, pitch: 1.07, loud: 0.85 }, // she goes over in a bend like a dancer
+  asami: { ...PLAIN, lean: 1.25, brake: 0.8, dip: 0.85, k: 300, c: 31, fade: { slide: 0.17, long: 0.11, land_soft: 0.08, roll: 0.11 }, dust: 0.75, pitch: 1.07, loud: 0.85 }, // she goes over in a bend like a dancer
   masker: { ...PLAIN, fade: { loco: 0.22, skid: 0.14 }, lean: 0.8, brake: 1.0, dip: 1.15, k: 250, c: 30, dust: 1.2, pitch: 0.9, loud: 1.05 }, // the weight of a cloak
 };
 export const wayOf = who => WAYS[who] || PLAIN;
