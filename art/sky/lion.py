@@ -267,7 +267,7 @@ def picture(a, dst, size, q):
 # ------------------------------------------------------------------ hair: ribbons on the mane, and their picture
 def ribbons(P, t, N, W, many, segs, seed=2):
     """loose hair of one side: ribbons that start on the mane and go with it"""
-    r = np.random.default_rng(seed); b = BODIES['head']; m = P[t].mean(1); w = W[t].mean(1); area_ = np.linalg.norm(np.cross(P[t[:, 1]] - P[t[:, 0]], P[t[:, 2]] - P[t[:, 0]]), axis=1); D = _work(('head', m, m))[2]; mane, = shares(D, [('mane',), ('face', 'neck', 'ear', 'jaw')])[:1]; p = area_ * (mane > .45) * (D['lock_t'] < .62) * (.35 + (D['lock_t'] < .25)); pick = []; order = r.choice(len(t), min(len(t), many * 8), False, p / p.sum()); gap = 1.9 * (170 / many) ** .5
+    r = np.random.default_rng(seed); b = BODIES['head']; m = P[t].mean(1); w = W[t].mean(1); area_ = np.linalg.norm(np.cross(P[t[:, 1]] - P[t[:, 0]], P[t[:, 2]] - P[t[:, 0]]), axis=1); D = _work(('head', m, m))[2]; mane, = shares(D, [('mane',), ('face', 'neck', 'ear', 'jaw')])[:1]; p = area_ * (mane > .45) * (D['lock_t'] < .62) * (.35 + (D['lock_t'] < .25)); pick = []; order = r.choice(len(t), min(int((p > 0).sum()), many * 8), False, p / p.sum()); gap = 1.9 * (170 / many) ** .5
     for i in order:
         if len(pick) < many and all(np.linalg.norm(m[i] - m[j]) > gap for j in pick[-400:]): pick.append(i)
     V, NN, U, K, F = [], [], [], [], []
