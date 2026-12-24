@@ -41,6 +41,6 @@ test('leaving gives everything back, ten times, also in the middle of a blow', a
 });
 test('the button at the door: there from three metres, and for the door again right after you come out', async () => {
   const { createDoor } = await import(A + 'echo/cards/door.js'), p = { x: 0, y: 78, z: 0, ground: {}, yaw: 0 }, Q = { w: { look, scene }, t: k => k, p, me: p, C: { solids: [{ top: () => 0 }] }, show: async f => { await f(); } };
-  const n0 = scene.children.length, D = createDoor(Q, { F0: 78, DZ: -42 }), a = D.AT[0]; p.x = a.x + 6; p.z = a.z + 0.8; D.update(0.1, 0); assert.equal(D.near, null); p.x = a.x; p.z = a.z + 3; D.update(0.1, 0); const d = D.near.d; assert.ok(d >= 0);
+  const n0 = scene.children.length, D = createDoor(Q, { F0: 78, DZ: -42 }), a = D.AT[0]; p.x = a.x + 6; p.z = a.z + 0.8; D.update(0.1, 0); assert.equal(D.near, null); p.x = a.x; p.z = a.z + 3; D.update(0.1, 0); const d = D.near.d; assert.ok(d >= 0); p.x = a.x + 2.1; p.z = a.z - 1.1; D.update(0.1, 0); assert.equal(D.near, null, 'behind the wall, in the great hall, the button is for the guard'); p.x = a.x; p.z = a.z + 3; D.update(0.1, 0);
   const run = D.go(); await null; assert.ok(D.busy); D.leave(); await run; assert.ok(!D.busy); D.update(0.1, 0); assert.ok(D.near.d < -2, 'a creature that comes to look does not take the button'); D.update(40, 0); assert.equal(D.near.d, d); D.dispose(); assert.equal(scene.children.length, n0);
 });
