@@ -365,53 +365,50 @@ function think(F, e, d, sees) {
 // another way there. So where it stands and looks is kept on a fine grid, a hundredth of a millimetre.
 const GRID = 65536, even = v => (Math.round(v * GRID) || 0) / GRID; // || 0: never minus zero, that looks the other way
 export function foes(F) {
-  act(F);
-  for (const e of F.enemies) { e.x = even(e.x); e.z = even(e.z); e.yaw = even(e.yaw); e.lift = even(e.lift); }
-}
-function act(F) {
-  const p = F.player;
   read(F);
-  for (const e of F.enemies) {
-    if (e.hp) tickStatuses(F, e);
-    if (!e.hp || e.peaceful || e.stun || F.result || e.dummy || e.side === 'friend') {
-      if (e.cue) clear(F, e, e.cue); else if (e.string) finish(F, e);
-      if (e.stun) hush(F, e);
-      continue;
+  for (const e of F.enemies) { act(F, e); e.x = even(e.x); e.z = even(e.z); e.yaw = even(e.yaw); e.lift = even(e.lift); }
+}
+function act(F, e) {
+  const p = F.player;
+  if (e.hp) tickStatuses(F, e);
+  if (!e.hp || e.peaceful || e.stun || F.result || e.dummy || e.side === 'friend') {
+    if (e.cue) clear(F, e, e.cue); else if (e.string) finish(F, e);
+    if (e.stun) hush(F, e);
+    return;
+  }
+  if (e.boss) {
+    const phase = e.hp > .7 * e.max ? 1 : e.hp > .35 * e.max ? 2 : 3;
+    // Finish the committed attack before changing phase, even on a big combo.
+    if (e.phase !== phase && !e.cue && !e.string) changePhase(F, e, phase);
+    if (e.boss === 'raijin' && e.move !== 'dive') {
+      const height = phase === 2 ? .82 + .16 * Math.sin(F.t * 3) : 0;
+      e.lift += clamp(height - e.lift, -.04, .04);
     }
-    if (e.boss) {
-      const phase = e.hp > .7 * e.max ? 1 : e.hp > .35 * e.max ? 2 : 3;
-      // Finish the committed attack before changing phase, even on a big combo.
-      if (e.phase !== phase && !e.cue && !e.string) changePhase(F, e, phase);
-      if (e.boss === 'raijin' && e.move !== 'dive') {
-        const height = phase === 2 ? .82 + .16 * Math.sin(F.t * 3) : 0;
-        e.lift += clamp(height - e.lift, -.04, .04);
-      }
-    }
-    if (e.cue) { advance(F, e, e.cue); continue; }
-    const d = even(dist(p, e));
-    if (d > 22) continue;
-    // The species' exploration AI controls sleeping and foraging. Here only a committed
-    // opponent can move, and even a brave one never chases the player off its island.
-    if (d < 1.6 && e.temper === 'shy' && e.rest > .34) {
-      Object.assign(e, trace(F, e, e.yaw + Math.PI, 1.65 * DT));
-    }
-    e.rest -= rate(e);
-    if (e.open > 0) { // carried past you: the flank is free
-      e.open = Math.max(0, e.open - rate(e));
-      if (e.skid) { const n = Math.min(e.skid.left, e.skid.left * 9 * DT + .004); Object.assign(e, trace(F, e, e.skid.yaw, n)); e.skid.left -= n; if (e.skid.left < .01) e.skid = null; }
-      continue;
-    }
-    e.yaw += clamp(turn(yawTo(e, p) - e.yaw), -.12, .12);
-    // Looking is dear on the mountain: one in four ticks, each animal on its own.
-    if (e.sees === undefined || (F.frame + e.index) % 4 === 0) e.sees = F.visible(e, p);
-    const sees = e.sees;
-    if (sees) e.round = null;
-    if (kitOf(e)) { think(F, e, d, sees); continue; }
-    if (beside(F, e, d)) continue;
-    if (e.rest <= 0 && !F.warnings.length && !(F.quiet > F.t) && sees && reaches(e, d) && shown(F, e)) begin(F, e);
-    else if (!sees && e.rest < .3 && !e.stationary) around(F, e);
-    else if (e.rest < .62 && d > (e.boss ? 3.6 : 2.15) && !e.stationary) {
-      Object.assign(e, trace(F, e, e.yaw, DT * (e.slow ? .9 : e.temper === 'brave' ? 3.3 : 2.45)));
-    }
+  }
+  if (e.cue) { advance(F, e, e.cue); return; }
+  const d = even(dist(p, e));
+  if (d > 22) return;
+  // The species' exploration AI controls sleeping and foraging. Here only a committed
+  // opponent can move, and even a brave one never chases the player off its island.
+  if (d < 1.6 && e.temper === 'shy' && e.rest > .34) {
+    Object.assign(e, trace(F, e, e.yaw + Math.PI, 1.65 * DT));
+  }
+  e.rest -= rate(e);
+  if (e.open > 0) { // carried past you: the flank is free
+    e.open = Math.max(0, e.open - rate(e));
+    if (e.skid) { const n = Math.min(e.skid.left, e.skid.left * 9 * DT + .004); Object.assign(e, trace(F, e, e.skid.yaw, n)); e.skid.left -= n; if (e.skid.left < .01) e.skid = null; }
+    return;
+  }
+  e.yaw += clamp(turn(yawTo(e, p) - e.yaw), -.12, .12);
+  // Looking is dear on the mountain: one in four ticks, each animal on its own.
+  if (e.sees === undefined || (F.frame + e.index) % 4 === 0) e.sees = F.visible(e, p);
+  const sees = e.sees;
+  if (sees) e.round = null;
+  if (kitOf(e)) { think(F, e, d, sees); return; }
+  if (beside(F, e, d)) return;
+  if (e.rest <= 0 && !F.warnings.length && !(F.quiet > F.t) && sees && reaches(e, d) && shown(F, e)) begin(F, e);
+  else if (!sees && e.rest < .3 && !e.stationary) around(F, e);
+  else if (e.rest < .62 && d > (e.boss ? 3.6 : 2.15) && !e.stationary) {
+    Object.assign(e, trace(F, e, e.yaw, DT * (e.slow ? .9 : e.temper === 'brave' ? 3.3 : 2.45)));
   }
 }

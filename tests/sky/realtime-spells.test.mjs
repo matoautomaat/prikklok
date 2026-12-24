@@ -324,3 +324,10 @@ test('the same presses give the same fight in the browser and on the server', ()
     assert.equal(end[0], end[1], a + ' with ' + b);
   }
 });
+
+test('who lets the weapon rest breathes deeper after three seconds, and one cut ends that', () => {
+  const F = world(1, { at: [[0, 2.4]] }); F.enemies[0].rest = 99; F.hero.breath = 0;
+  run(F, 175); const slow = F.hero.breath; assert.ok(Math.abs(slow - 175 / 60 * 4) < .2, slow);
+  run(F, 60); const a = F.hero.breath; run(F, 60); assert.ok(Math.abs(F.hero.breath - a - 6.5) < .1);
+  run(F, 1, () => ({ attack: true })); run(F, 40); const b = F.hero.breath; run(F, 60); assert.ok(Math.abs(F.hero.breath - b - 4) < .1);
+});

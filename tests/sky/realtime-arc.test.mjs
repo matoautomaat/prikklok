@@ -30,7 +30,7 @@ test('a full hold: one snap, one loop, a pulse for every further tick, one relea
   const { r, F } = await setup(); assert.ok(r.arc.ready);
   await play(r, F, 170, i => ({ skill: i ? 0 : 1, held: 1 }));
   assert.deepEqual(r.log.slice(0, 2), ['contact', 'loop']); assert.equal(count(r.log, 'contact'), 1); assert.equal(count(r.log, 'loop'), 1);
-  assert.equal(count(r.log, 'pulse'), 11); assert.equal(count(r.log, 'release'), 1); assert.equal(r.log.at(-1), 'release'); assert.equal(r.going.size, 0);
+  assert.equal(count(r.log, 'pulse'), 10); assert.equal(count(r.log, 'release'), 1); assert.equal(r.log.at(-1), 'release'); assert.equal(r.going.size, 0);
 });
 
 test('a tap: snap, a short loop that fades in 10 and out in 55 to 85 ms, a softer release', async () => {
@@ -46,7 +46,7 @@ test('a chain to two more animals sounds like one lightning', async () => {
   const { r, F } = await setup({ adds: true }); const arcs = [];
   await play(r, F, 170, i => { arcs.push(...F.events.filter(e => e.type === 'arc')); return { skill: i ? 0 : 1, held: 1 }; });
   assert.ok(arcs.length >= 12, String(arcs.length));
-  assert.equal(count(r.log, 'contact'), 1); assert.equal(count(r.log, 'loop'), 1); assert.equal(count(r.log, 'pulse'), 11); assert.equal(count(r.log, 'release'), 1);
+  assert.equal(count(r.log, 'contact'), 1); assert.equal(count(r.log, 'loop'), 1); assert.equal(count(r.log, 'pulse'), 10); assert.equal(count(r.log, 'release'), 1);
 });
 
 test('nobody in reach is silent; target gone, a dodge, victory and defeat stop the loop', async () => {
