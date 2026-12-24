@@ -137,6 +137,8 @@ test('walking away ends it: 16 metres for a second and a half, or 22 at once; a 
   const after = (d, boss) => { const F = fight([{ species: boss || 'vonkel', boss }]); let n = 0; for (; n < 200 && !F.result; n++) { F.player.z = F.primary.z - d; F.step({}); } return [F.result, n]; };
   assert.deepEqual(after(15), [null, 200]); const [how, n] = after(17); assert.equal(how, 'escape'); assert.ok(n >= 88 && n <= 93, String(n)); assert.deepEqual(after(23), ['escape', 1]);
   assert.deepEqual(after(23, 'nian'), [null, 200]); assert.deepEqual(after(25, 'nian'), ['escape', 1]);
+  // a wall without an end between you: nobody runs along it for two minutes
+  const F = fight([{ species: 'vonkel', z: 5 }], { visible: (a, b) => (a.z - 2) * (b.z - 2) > 0 }); let n2 = 0; for (; n2 < 1200 && !F.result; n2++) F.step({}); assert.equal(F.result, 'escape'); assert.ok(n2 > 700 && n2 < 760, String(n2));
 });
 
 test('who was hit first without looking needs a moment; a practice figure never moves; one on your side is left alone', () => {
