@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import { createCombat } from '../../web/sky/combat/rules.js';
 import { KITS } from '../../web/sky/combat/rt_kits.js';
 import { DT } from '../../web/sky/combat/rt_space.js';
-import { groundOf, signsOf } from '../../web/sky/combat/view_ground.js';
+import { PerspectiveCamera } from '../../web/vendor/three-0.188.0/three-wok.min.js';
+import { createGround, groundOf, signsOf } from '../../web/sky/combat/view_ground.js';
 import { loadPrefs, savePrefs } from '../../web/sky/combat/preferences.js';
 
 // Every string of every kind once, against somebody who stands still.
@@ -50,4 +51,17 @@ test('clear signs are only there for who chose them, and are kept', () => {
   const box = {}, store = { getItem: k => box[k] ?? null, setItem: (k, v) => { box[k] = v; } }, s = loadPrefs(store);
   assert.equal(s.signs, 'calm'); assert.match(signsOf(s, ''), /^[ab]$/); assert.equal(signsOf(s, '?signs=a'), 'a'); s.signs = 'strong'; savePrefs(s, store); assert.equal(signsOf(loadPrefs(store), '?signs=a'), 'strong');
   each((w, q) => { if (!q?.light && w.source.cue) assert.ok(groundOf(w, 'strong').big); });
+});
+
+test('who strikes from outside the picture gets a small sign at that side, whole in the picture, also on a phone', () => {
+  for (const aspect of [390 / 844, 1280 / 720]) {
+    const camera = new PerspectiveCamera(aspect < 1 ? 62 : 50, aspect, .05, 400), seen = []; camera.position.set(0, 2.9, -6); camera.lookAt(0, .6, 0); camera.updateMatrixWorld(); camera.updateProjectionMatrix();
+    const ground = createGround({ marks: { paint() {} }, ink: { quad: (...v) => { for (const p of v.slice(0, 4)) seen.push(p.clone().project(camera)); } }, camera, floor: () => 0 });
+    const at = (x, z) => { seen.length = 0; const e = { x, y: 0, z, hp: 9, cue: { t: .3, duration: .6, light: true, lock: .5 } }; ground.show({ warnings: [{ source: e, move: 'tail', at: .6, x, y: 0, z, yaw: 0, element: 'physical' }] }, 0, 1 / 60, 'b'); return seen; };
+    assert.equal(at(0, 3).length, 0, 'you see it: no sign');
+    for (const [x, z] of [[9, 0], [-9, 0], [3, -9], [-3, -9], [0, -10]]) {
+      const l = at(x, z); assert.ok(l.length > 0, `${x} ${z}`); for (const v of l) assert.ok(Math.abs(v.x) < 1 && Math.abs(v.y) < 1, `cut off at ${x} ${z}: ${v.x.toFixed(2)} ${v.y.toFixed(2)}`);
+      const mid = l.reduce((a, v) => a + v.x, 0) / l.length; if (Math.abs(x) > 5) assert.equal(Math.sign(mid), -Math.sign(x)); // looking along +z the right hand is -x
+    }
+  }
 });
