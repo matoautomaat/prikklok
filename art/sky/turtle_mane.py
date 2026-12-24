@@ -7,7 +7,7 @@ from turtle_head import C, flow, deep, ramp, mane_, jawed, spin, HINGE, OPEN, IN
 def step_out(b, p, e=.35):
     """how far from the skin, and which way is out"""
     K = A((1, -1, -1), (-1, -1, 1), (-1, 1, -1), (1, 1, 1)).reshape(4, 3); return b.ask(p), unit(sum(b.ask(p + k * e)[:, None] * k for k in K))
-ENDS, STEP = [(.02, .17), (.19, .36), (.40, .58), (.63, .80), (.86, .99)], [.12, .31, .52, .75]   # where on the ramp of the mane each strip of hair begins and ends, and from how dark a place on it grows
+ENDS, STEP = [(.0, .0), (.03, .24), (.32, .50), (.60, .79), (.86, .99)], [-9, .27, .54, .76]   # where on the ramp of the mane each strip of hair begins and ends, and from how dark a place on it grows
 class Hair:
     def __init__(s): s.V, s.N, s.U, s.K, s.F = [], [], [], [], []
     def ribbon(s, L, M, wide, strip, u0, u1, jaw, wind, stiff=.8, bend=.18):
@@ -35,14 +35,16 @@ def tresses(b, many, segs, seed=5, whiskers=True, wide=1.0):
         u = j / segs; hgt = -.75 + (lift + .80) * math.sin(min(1, u * 1.5) * PI / 2) - .35 * u * u; d, w = step_out(b, p); k = np.where(d < 1.6, .85, np.where(d < 4, .30, 0)); p = p + w * ((hgt - d) * k)[:, None]; path.append(p.copy()); ways.append(w); q = p - C; f = flow(q); f = f - w * (f * w).sum(1, keepdims=True) * np.where(d < 2.5, .85, .2)[:, None]; s_ = np.cross(f, w); f = unit(f + s_ * (curl * 1.2 * np.cos(u * 4 + ph))[:, None] + A(0, -.14, 0) * u - off * (.10 * u))
         p = p + f * (L / segs)[:, None]; p[:, 2] = np.maximum(p[:, 2], .05)
     for _ in range(2): path = [path[0]] + [.25 * path[j - 1] + .5 * path[j] + .25 * path[j + 1] for j in range(1, segs)] + [path[-1] * .7 + .3 * (2 * path[-2] - path[-3])]    # no kinks
-    dk = .72 * dk + .28 * deep(path[segs // 2 + 1] - C); h = Hair(); dk = dk + r.normal(size=n)[who] * .05 + r.normal(size=m) * .03; strip = np.searchsorted(STEP, dk); W = wide * r.uniform(.80, 1.35, m) * mix(.80, 1.18, sm(.28, .72, dk)) * (1 - .30 * front); fl = r.random(m) < .5; ways = np.array(ways); ways = unit(ways + np.array([ways.mean(0)]) * .6)
+    dk = .72 * dk + .28 * deep(path[segs // 2 + 1] - C); h = Hair(); dk = dk + r.normal(size=n)[who] * .05 + r.normal(size=m) * .03; strip = np.searchsorted(STEP, dk); W = wide * r.uniform(.80, 1.35, m) * mix(.80, 1.18, sm(.28, .72, dk)) * (1 - .30 * front); fl = r.random(m) < .5; ways = np.array([H.soft(q, w, .85) for q, w in zip(path, ways)]); ways = unit(ways + np.array([ways.mean(0)]) * .6)
     order = np.argsort(p[:, 0])
     for i in order: a, c = (.02, .98) if fl[i] else (.98, .02); h.ribbon([q[i] for q in path], ways[:, i], W[i], strip[i] if strip[i] else 0, a if strip[i] else min(a, .84), c if strip[i] else min(c, .84), 0, mix(.12, .62, sm(.1, .7, dk[i])) * (1 - .5 * front[i]))
     # the chin: short pale hair that hangs from the jaw; it goes with it
-    few = 60 if segs > 3 else 14; G = lambda v: HINGE + (v - HINGE) @ spin(-OPEN)
+    few = 110 if segs > 3 else 18; G = lambda v: HINGE + (v - HINGE) @ spin(-OPEN)
     o = np.stack([16.6 - 6.0 * ((np.arange(few) * .618) % 1), -10.9 + 1.5 * r.random(few) * sm(12, 16, 16.6 - 6.0 * ((np.arange(few) * .618) % 1)), .1 + 3.9 * ((np.arange(few) * .382 + .2) % 1)], 1); o = np.array([G(C + v) for v in o])
     for _ in range(3): d, w = step_out(b, o); o = o - w * (d + .18)[:, None]                                          # on the skin of the chin itself, not in one row under it
-    for i in np.argsort(o[:, 0]): l = r.uniform(1.8, 3.6) * mix(.75, 1.1, sm(15, 11, o[i, 0] - C[0])); d = unit(A(-.42, -1, .10 * r.normal() + .08 * o[i, 2] / 4)); d = unit(d - w[i] * (d @ w[i]) * .75) if d @ w[i] < 0 else unit(d - w[i] * (d @ w[i]) * .5); L_ = [o[i] + d * l * u + w[i] * .34 * math.sin(min(1, u * 1.6) * PI / 2) + A(0, -.5, 0) * u * u for u in np.linspace(0, 1, 3)]; h.ribbon(L_, [w[i]] * 3, .80, 0, .02, .84, 1, .10)
+    for i in np.argsort(o[:, 0]): l = r.uniform(1.5, 3.0) * mix(.75, 1.1, sm(15, 11, o[i, 0] - C[0])); d = unit(A(-.42, -1, .10 * r.normal() + .08 * o[i, 2] / 4)); d = unit(d - w[i] * (d @ w[i]) * .75) if d @ w[i] < 0 else unit(d - w[i] * (d @ w[i]) * .5); L_ = [o[i] + d * l * u + w[i] * .34 * math.sin(min(1, u * 1.6) * PI / 2) + A(0, -.5, 0) * u * u for u in np.linspace(0, 1, 3)]; h.ribbon(L_, [w[i]] * 3, .50 if segs > 3 else .95, 0, *((.02, .44) if i % 2 else (.42, .84)), 1, .10)
+    # long pale hair out of the bowl of the ear, over its lower edge
+    for i in range(16 if segs > 3 else 5): t = r.uniform(-1.0, 1.0); o = C + A(-2.2, 6.0, 12.6) + A(-.5, 0, .75) * t * 1.7 + A(0, abs(t) * 1.4, 0) + r.normal(size=3) * .25; l = r.uniform(3.2, 5.2); d = unit(A(.62, .02, .62) + r.normal(size=3) * .16); L_ = [o + d * l * u + A(-.35, -.95, .1) * l * .62 * u * u for u in np.linspace(0, 1, 4)]; m = unit(A(.7, .35, .62)); h.ribbon(L_, [m] * 4, .62 if segs > 3 else 1.1, i % 2, .04, .82, 0, .10)
     if whiskers:
         for i, (y0, n_) in enumerate(((-3.45, 2), (-4.3, 2), (-5.15, 2))):
             for j in range(n_): o = A(15.4 - j * 1.6, y0, 5.3 + .1 * j); l = r.uniform(5.5, 8); d = unit(A(-.55 - .15 * j, -.08 - .16 * i, .85)); L_ = [C + o + d * l * u + A(-.10, -.22, 0) * l * u * u for u in np.linspace(0, 1, 4)]; h.ribbon(L_, [unit(A(.5, .7, .3))] * 4, .085, 0, .91, .97, 0, .05)
@@ -51,7 +53,7 @@ def picture_of_hair(size=1024):
     """eight strips: five of hair (root above, tips below), a hanging root, a fern and a vine"""
     r = np.random.default_rng(6); w = size // 8; col = np.zeros((size, size, 3), F4); al = np.zeros((size, size), F4); v = (np.arange(size) + .5) / size; X = np.arange(w); one = lambda c: np.array(c)
     for s in range(5):
-        a_, b_ = [ramp(np.array([e]))[0] for e in ENDS[s]]; a_, b_ = (mix(a_, hexc('#EFE6D0'), .12), mix(b_, hexc('#EFE6D0'), .16)) if s == 0 else (a_, b_); ro = np.zeros((size, w, 3), F4); ra = np.zeros((size, w), F4); full = .86 if s == 0 else 1.0
+        a_, b_ = [ramp(np.array([e]))[0] for e in ENDS[s]]; a_, b_ = (hexc('#D9CDB4'), hexc('#F1ECDF')) if s == 0 else (a_, b_); ro = np.zeros((size, w, 3), F4); ra = np.zeros((size, w), F4); full = .86 if s == 0 else 1.0
         many = 170; two = s in (2, 4)
         for k in range(many):
             x0 = r.uniform(.05, .95); lob = (.28 if x0 < .5 else .72) if two else .5; x1 = lob + (x0 - lob) * r.uniform(.05, .72) + r.normal() * .04; on = r.uniform(0, .16) ** 1.0; end = (r.uniform(.50, 1.0) if k > many * .35 else r.uniform(.40, .72)); x = mix(x0, x1, v ** 1.5) + (.045 * np.sin(v * 5.2 + 1.3 * s) + .030 * np.sin(v * r.uniform(3, 6) + r.uniform(0, 6)) + .012 * np.sin(v * r.uniform(9, 16) + k)) * v; th = r.uniform(.008, .017) * np.clip((end - v) / .34, 0, 1) ** .6 * np.clip((v - on) / .10, 0, 1) ** .7; d = np.abs((X[None] + .5) / w - x[:, None]); a = np.clip((th[:, None] - d) * w + .5, 0, 1) * (v < end)[:, None]; tone = r.uniform(.80, 1.22) * mix(.80, 1.08, k / many); c = mix(a_, b_, W1(sm(.05, .95, v + r.normal() * .14)))

@@ -14,7 +14,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import softbody
 from softbody import *
 import turtle_head as H, turtle_mane as M, turtle_limbs as B, turtle_sheet as S
-B.use(softbody); C, EYE = H.C, H.EYE
+B.use(softbody); C, EYE, head = H.C, H.EYE, H
 FAST = '--fast' in sys.argv
 def opt(n, d): return type(d)(sys.argv[sys.argv.index(n) + 1]) if n in sys.argv else d
 SIZE = opt('--size', 2048)
@@ -79,7 +79,7 @@ def sheet_of(parts, U, N, high, size):
         X, Y, I, B = np.concatenate(X), np.concatenate(Y), np.concatenate(I), np.concatenate(B)[..., None]
         o = np.argsort((up[I] * B[..., 0]).sum(1), kind='stable'); X, Y, I, B = X[o], Y[o], I[o], B[o]                                             # where a lock lies over another in the sheet, the topmost wins
         p = (P[t[I]] * B).sum(1); m = unit((n[t[I]] * B).sum(1)); e1, e2 = P[t[:, 1]] - P[t[:, 0]], P[t[:, 2]] - P[t[:, 0]]; d1, d2 = u[:, 1] - u[:, 0], u[:, 2] - u[:, 0]; dt = d1[:, 0] * d2[:, 1] - d2[:, 0] * d1[:, 1]; dt = np.where(np.abs(dt) < 1e-12, 1e-12, dt)[:, None]; Tu, Tv = (e1 * d2[:, 1:] - e2 * d1[:, 1:]) / dt, (e2 * d1[:, :1] - e1 * d2[:, :1]) / dt
-        if name in BODIES: g, d, D, O = look_at(name, p, m); p = p - g * np.clip(d, -.5, .5)[:, None]
+        if name in BODIES: g, d, D, O = look_at(name, p, m); p = p - g * np.clip(d, -.5, .5)[:, None]; g = head.soft(p, g).astype(F4) if name == 'head' else g
         else: g, D, O = m.astype(F4), {}, np.ones(len(p), F4)
         c, h = paint(name, p, g, D, O); tu, tv = Tu[I], Tv[I]; px[Y, X] = np.sqrt(np.linalg.norm(tu, axis=1) * np.linalg.norm(tv, axis=1)) / size; tu, tv = unit(tu - m * (tu * m).sum(1, keepdims=True)), unit(tv - m * (tv * m).sum(1, keepdims=True)); col[Y, X] = c; H[Y, X] = h; on[Y, X] = True; fr[Y, X] = np.stack([(g * tu).sum(1), (g * tv).sum(1), (g * m).sum(1)] + [0 * h] * 6, 1); print(name, len(p), 'dots', round(time.time() - T0), flush=True)
     from scipy.ndimage import distance_transform_edt as edt
@@ -107,7 +107,7 @@ def main(dst):
         U, high = S.lay(L); print('flat', round(time.time() - T0), flush=True)
         if keep: np.savez(keep, parts=np.array(parts, dtype=object), U=np.array(U, dtype=object), high=np.array(high, dtype=object))
     nor = {}
-    for k, (P, t) in parts.items(): nor[k] = RING[k]['h'][1] if k in RING else way_out(k, P) if k in BODIES else B.trunk()[1] if k == 'trunk' else H.lid(k == 'lid_u')[1]
+    for k, (P, t) in parts.items(): nor[k] = RING[k]['h'][1] if k in RING else H.soft(P, way_out(k, P)) if k == 'head' else way_out(k, P) if k in BODIES else B.trunk()[1] if k == 'trunk' else H.lid(k == 'lid_u')[1]
     used = [np.abs((u[:, 1, 0] - u[:, 0, 0]) * (u[:, 2, 1] - u[:, 0, 1]) - (u[:, 2, 0] - u[:, 0, 0]) * (u[:, 1, 1] - u[:, 0, 1])).sum() / 2 for u in U.values()]; print('sheet used', round(sum(used), 2), dict(zip(U, np.round(used, 3))))
     if '--nopaint' not in sys.argv:
         col, nm = sheet_of([(k, *parts[k]) for k in parts], [U[k] for k in parts], [nor[k] for k in parts], [high[k] for k in parts], SIZE); picture(col, dst + '/lion.webp', SIZE, 74); picture(col, dst + '/lion_s.webp', 1024, 54); picture(nm * .5 + .5, dst + '/lion_n.webp', min(SIZE, 2048), 70)
@@ -119,8 +119,8 @@ def main(dst):
             p, f, u = (P, t, U[k]) if lv == 'h' else on_ring(RING[k], k, lv, U[k]) if k in RING else fewer(P, t, U[k], many)
             if k == 'head':
                 from collections import Counter; e = np.sort(np.r_[f[:, :2], f[:, 1:], f[:, [2, 0]]], 1); q, cn = np.unique(e, axis=0, return_counts=True); p[np.unique(q[cn == 1]), 2] = np.where(np.abs(p[np.unique(q[cn == 1]), 2]) < 1.5, 0, p[np.unique(q[cn == 1]), 2])
-            n = RING[k][lv][1] if k in RING else way_out(k, p, .16 if lv == 'h' else .5 if lv == 'm' else 1.2) if k in BODIES else nor[k] if len(p) == len(P) else B.trunk_way(p); w = hang(k, p)
-            if k == 'head' and lv == 'm': m = p[f].mean(1) - C; g = ~((np.ptp(w[f][:, :, 0], axis=1) > .40) & (m[:, 0] > 9.5) & (m[:, 1] > -11.5)); print('corner of the mouth, phone: without', int((~g).sum()), 'triangles'); f, u = f[g], u[g]    # large triangles from lip to lip would hang there like strings
+            n = RING[k][lv][1] if k in RING else way_out(k, p, .16 if lv == 'h' else .5 if lv == 'm' else 1.2) if k in BODIES else nor[k] if len(p) == len(P) else B.trunk_way(p); n = H.soft(p, n) if k == 'head' and lv != 'h' else H.soft(p, way_out(k, p)) if k == 'head' else n; w = hang(k, p)
+            if k == 'head' and lv == 'm': m = p[f].mean(1) - C; g = ~((np.ptp(w[f][:, :, 0], axis=1) > .40) & (m[:, 0] > 12.8) & (m[:, 1] > -11.5)); print('corner of the mouth, phone: without', int((~g).sum()), 'triangles'); f, u = f[g], u[g]    # large triangles from lip to lip would hang there like strings
             w = w ** (1 / 2.2); i = f.reshape(-1); items.append((f'lb_{k}_{lv}', {'skin': (p[i] / 8, n[i], u.reshape(-1, 2), w[i], np.arange(len(i)).reshape(-1, 3))}))
             if k == 'head' and lv in HAIR: V, NN, UU, K, F = M.tresses(BODIES['head'], *HAIR[lv][:2], wide=HAIR[lv][2], whiskers=lv == 'h'); items.append((f'lb_hair_{lv}', {'skin': (V / 8, NN, UU, np.clip(K, 0, 1) ** (1 / 2.2), F)}))
     b = G.glb(items, {}); g = gzip.compress(b, 9, mtime=0); open(dst + '/lionturtle.pack', 'wb').write(g); print('pack', len(g) // 1000, 'kB', {n: len(v['skin'][4]) for n, v in items}, round(time.time() - T0))
