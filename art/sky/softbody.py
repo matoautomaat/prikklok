@@ -37,7 +37,7 @@ def spin(a):
     """about z: + lifts the front"""
     c, s = math.cos(a), math.sin(a); return np.array([[c, s, 0], [-s, c, 0], [0, 0, 1]])
 def smin(a, b, k): h = np.clip(.5 + .5 * (b - a) / k, 0, 1); return b * (1 - h) + a * h - k * h * (1 - h)
-FAR = 40.0
+FAR, CUTS = 40.0, ('cut', 'earcut', 'hole')                                       # far away; names that take away instead of add
 class Body:
     def __init__(s, disp=None, half=False): s.bits, s.disp, s.half = [], disp, half
     def add(s, *l): s.bits += l; return s
@@ -46,7 +46,7 @@ class Body:
         for b in s.bits:
             if np.linalg.norm(b.c - c) - b.r - R > 9: continue
             v = b.f(P)
-            if b.name == 'cut': d = -smin(-d, v, b.k)
+            if b.name in CUTS: d = -smin(-d, v, b.k)
             else: d = smin(d, v, b.k)
             if names: N[b.name] = np.minimum(N[b.name], v) if b.name in N else v
         if s.disp is not None: d = d - s.disp(P, d)
