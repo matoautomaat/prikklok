@@ -23,6 +23,10 @@ const locate = (a, b) => Math.atan2(b.x - a.x, b.z - a.z);
 const LAST = 20 * 60; // the last twenty seconds are announced
 const optionsKey = 'sky.combat.preferences';
 
+// Fallen so far down that no jump brings you back: how long that is so, in steps. After APART the animal goes its way and you go on.
+export const APART = 6 * 60;
+export const apart = (F, was = 0) => F.primary.hp > 0 && !F.target && F.player.ground && Math.abs(F.primary.y - F.player.y) > 5 ? was + 1 : 0;
+
 export function createHunt(context) {
   const { root, C, w, p, me, parts, input, store, beasts, cam, ui, hunt, land, bosses = true, available, set, refused, t, audio } = context;
   const zh = t.lang === 'zh', word = (nl, cn) => zh ? cn : nl;
@@ -36,7 +40,7 @@ export function createHunt(context) {
   const view = createCombatView({ ...context, floor, beast: e => models.get(e.id) || parts.pack?.at(e.id) || undefined }); // who walks with you helps with its own body
   let preparing = false, previousPriority;
   let F = null, duel, encounter, active = false, disposed = false, ending = false, resolve, checkpoint, lastPitch, previousShake;
-  let next, cursor = null, options, slow = 0, cooldown = 0, intro = 0, showLoot, training, quiet = 0;
+  let next, cursor = null, options, slow = 0, cooldown = 0, intro = 0, showLoot, training, quiet = 0, lone = 0;
   const refresh = () => { options = { stats: statsOf(hero()), low: false, reduced: settings.reduced, aim: null }; };
   refresh();
   const off = store.on((s, what) => { if (!F && !what.guess) refresh(); if (what.answer || what.refused) older(); });
@@ -149,7 +153,7 @@ export function createHunt(context) {
       // A downloaded model can still be masked while its shader compiles.
       // Queue taps but hold the fight clock until both actors have appeared.
       preparing = true; previousPriority = n.B?.root.userData.first;
-      F = duel.F; next = null; intro = 0; ending = false; quiet = 0; framing.clear();
+      F = duel.F; next = null; intro = 0; ending = false; quiet = lone = 0; framing.clear();
       for (const e of F.enemies) {
         const B = models.get(e.id) || createBody(e); B.root.userData.first = true; B.root.visible = true; B.lookAt(null).walk(0).fade(1); B.do('idle');
       }
@@ -254,7 +258,8 @@ export function createHunt(context) {
       if (event.type === 'splash' || event.type === 'heal' || event.type === 'reaction') parts.pack?.greet?.();
     }
     if (F.frame === MAX_STEPS - LAST && !F.result) hud.notice(word('Nog twintig tellen, dan gaat het dier verder', '还有二十秒，它就要走了'));
-    if (F.result) finish(F.result);
+    if (F.result) { finish(F.result); return; }
+    if ((lone = apart(F, lone)) >= APART) { ui.say(word('Je viel te ver naar beneden. Het dier is er nog', '你掉得太远了，它还在原地'), { icon: 'paw' }); resolve({ how: 'left' }); }
   }
   const framing = combatFraming(), follow = { C, still: true, lookX: 0, lookY: 0 };
   function camera(dt, L) {
