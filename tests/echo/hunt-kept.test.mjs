@@ -151,7 +151,17 @@ test('a half-sent recording is cleaned up, and sending starts again from the fir
   await G.run('huntEnd', { hunt: d.hunt, attempt: 0, part: 0, more: true, tape: part }); await G.run('huntEnd', { hunt: d.hunt, attempt: 0, part: 1, more: true, tape: text.slice(21000, 42000) });
   assert.equal(G.me().hunt.parts.length, 2); await s.do('hello'); assert.equal(G.me().hunt.parts.length, 2, 'it may still come');
   await G.run('huntEnd', { hunt: d.hunt, attempt: 0, part: 0, more: true, tape: part }); assert.equal(G.me().hunt.parts.length, 1);
-  G.now += 31 * 6e4; await s.do('hello'); assert.equal(G.me().hunt.parts, undefined); assert.equal(G.me().hunt.id, d.hunt);
+  G.now += 31 * 6e4; await s.do('hello'); assert.equal(G.me().hunt.parts, undefined); assert.equal(G.me().hunt.sent, undefined); assert.equal(G.me().hunt.id, d.hunt);
   const old = G.db.dump(); assert.ok(JSON.stringify(old.players.me).length < 6000);
   G.now += 4 * DAY; await s.do('hello'); assert.equal(G.me().hunt, null); await assert.rejects(d.retreat(), code('gone')); s.close();
+});
+
+test('a long recording of yesterday, in parts, with another device in between', async () => {
+  const G = await world({ ...serverEngine, replay: async (f, tape) => { G.tape = tape; return { result: 'win', tick: 7000, casts: 1, reactions: 0, left: 0 }; } });
+  const s = G.phone(); await s.do('hello'); const d = await meet(G, s), tape = createTape(); G.now += 120000;
+  for (let i = 0; i < 7190; i++) tape.push({ x: Math.sin(i ** 2), z: Math.cos(i * 5), aim: Math.cos(i / 16) * 3, attack: !!(i & 1), dodge: !!(i & 2), up: !!(i & 16), assist: (i % 101) / 100 });
+  const text = tape.encode(); s.line.before = network; s.do('huntEnd', { hunt: d.hunt, attempt: 0, tape: text }).catch(() => {}); await until(() => s.offline); s.close();
+  G.now += DAY; const again = G.phone(s.storage); let stole = false;
+  again.line.after = async (action, args) => { if (args.part === 1 && !stole) { stole = true; await G.run('huntEnd', { hunt: d.hunt, attempt: 0, part: 0, more: true, tape: text.slice(0, 21000) }); } };
+  await again.open(); await until(() => !again.unsettled); assert.ok(stole); assert.ok(G.tape === text); assert.ok(again.late()[0].answer.won); assert.equal(G.me().hero.wins, 1); again.close();
 });

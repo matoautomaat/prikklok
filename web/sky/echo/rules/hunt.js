@@ -24,9 +24,9 @@ export function shelve(p, now) {
 }
 export function tidyHunts(p, now) {
   if (p.hunt && (p.hunt.id !== p.fight || now - (p.hunt.at ?? now) > HUNT_KEEP)) p.hunt = null;
-  if (p.hunt?.parts && !(now - p.hunt.at < HALF_SENT)) delete p.hunt.parts;
   if (p.hunts) p.hunts = p.hunts.filter(h => now - h.until < HUNT_KEEP);
   if (!p.hunts?.length) delete p.hunts;
+  for (const h of [p.hunt, ...p.hunts || []]) if (h?.parts && !(now - h.sent < HALF_SENT)) { delete h.parts; delete h.sent; }
 }
 const VERSUS = {
   raijin: { species: 'inkra', family: 'storm', level: 12, hue: 'moon', area: 'crags' },
@@ -130,14 +130,15 @@ export async function endHunt(x, { engine, chanceOf, fresh, giantResult }) {
   const capture = taps !== undefined;
   const { part = 0, more = false } = x.args;
   const parts = part === 0 ? [] : h.parts || []; // the first part always begins the list anew
-  if (!Number.isSafeInteger(part) || part < 0 || part > parts.length || typeof more !== 'boolean' ||
+  if (!Number.isSafeInteger(part) || part < 0 || typeof more !== 'boolean' ||
       typeof tape !== 'string' || !tape.length || tape.length > HUNT_PART ||
       part * HUNT_PART + tape.length > MAX_TAPE || !/^[A-Za-z0-9_-]+$/.test(tape)) no('bad');
+  if (part > parts.length) no('old'); // an earlier part is missing: the phone begins again
   if (more) {
     if (capture || tape.length !== HUNT_PART || (part + 1) * HUNT_PART >= MAX_TAPE) no('bad');
     if (part === parts.length) parts.push(tape);
     else if (parts[part] !== tape) no('old');
-    h.parts = parts;
+    h.parts = parts; h.sent = now;
     return { hunt, received: part + 1 };
   }
   if (part !== parts.length) no('old');
@@ -145,7 +146,7 @@ export async function endHunt(x, { engine, chanceOf, fresh, giantResult }) {
   if (capture && boss && (boss !== 'raijin' || !w.capturable || p.hero.raijinCaught)) no('bad');
   const limit = engine.practice ? Infinity : 60 + Math.floor(((late ? Math.min(now, h.until) : now) - f.at) * .06);
   const r = await engine.replay(f, parts.join('') + tape, h.failed, limit, h.prefix);
-  delete h.parts;
+  delete h.parts; delete h.sent;
   const out = { hunt, wild: w.id, species: w.species, won: r.result === 'win', how: r.result };
   if (capture) {
     if (r.result || !r.canCapture || boss && (r.phase !== 3 || !(r.left > 0 && r.left <= .3))) no('not_ready');
