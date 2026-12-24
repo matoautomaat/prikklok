@@ -16,7 +16,8 @@ export function stormPath({ C, W: live = null, player = newRunner('me'), start =
     // Both begin with the same runner: nothing of a slide, a jump or a power from before. You keep your place and your speed.
     W.t = clock; W.R = rng(hash(seed, 0, 7)); W.puddles.length = 0; poseCourse(C, clock);
     const clean = newRunner(player.id, player); for (const k of COUNT) clean[k] = player[k] || 0;
-    Object.assign(player, clean, { last: null, back: 0, calm: 0, trail: 0, nudge: 0, lift: null, vx: 0, vy: 0, vz: 0, ground: null }, start);
+    for (const k of Object.keys(player)) if (!(k in clean) && k !== 'remote') delete player[k]; // sim.js adds some while you walk
+    Object.assign(player, clean, { vx: 0, vy: 0, vz: 0, ground: null }, start);
   }
   const F = createField({ player, stats: state?.stats || stats, seed: state?.seed ?? seed, companions: state?.companions || companions, ...combatGround(C) });
   if (state) { resume(F, W, state); poseCourse(C, W.t); }
@@ -28,10 +29,12 @@ export function stormPath({ C, W: live = null, player = newRunner('me'), start =
     I.jump = input.up && !h.hover; I.slide = I.use = false; I.runScale = h.speed || 1;
     I.x = h.dodge ? 0 : input.x; I.z = h.dodge ? 0 : input.z;
   }
-  let staged = null;
-  function prepare(input, I) { staged = tape.push(input); steer(staged, I); }
+  let staged = null, count = 0;
+  function prepare(input, I) { staged = tape.push(input); count++; steer(staged, I); }
   function contact() { const a = staged; staged = null; return a ? F.step(a) : F.result; }
   function advance(input) { prepare(input, stick); W.step(hands); W.ev.length = 0; return contact(); }
-  function piece() { const text = tape.encode(); tape = createTape(PIECE); return text; } // call right after cut()
-  return { F, W, prepare, contact, advance, piece };
+  function piece() { const text = tape.encode(); tape = createTape(PIECE); count = 0; return text; } // together with cut(), between two steps
+  return { F, W, prepare, contact, advance, piece, get steps() { return count; },
+    // A long stretch without a choice: time to cut in between. As soon as no blow is coming, so nobody sees it; at the end in any case.
+    get due() { return count >= PIECE - 1 || count >= PIECE * .8 && !F.warnings.length && !F.fields.length && !F.hero.dodge && !F.hero.action; } };
 }

@@ -85,13 +85,25 @@ test('every piece played again gives the same run, to the last digit', () => {
     for (const [i, one] of pieces.entries()) {
       const r = replay(JSON.parse(JSON.stringify(one)), makeGround()); assert.equal(r.steps, one.steps);
       if (pieces[i + 1]) assert.deepEqual(JSON.parse(JSON.stringify(r.state)), JSON.parse(JSON.stringify(pieces[i + 1].state)), `piece ${i} of seed ${seed}`);
-      assert.ok(one.tape.length < 21000, 'fits in one request: ' + one.tape.length);
+      assert.ok(one.tape.length < 126000, 'six parts at most: ' + one.tape.length);
     }
   }
 });
 
 test('the server refuses a piece that is too long for the clock, too big, or claims an end', () => {
   const P = make(); const state = cut(P.F, P.W); for (let i = 0; i < 900; i++) P.advance({ x: 0, z: 1 }); const tape = P.piece(), bad = e => e.code === 'bad', fresh = () => ({ C: makeGround(), state: JSON.parse(JSON.stringify(state)), tape });
-  assert.equal(checkPiece({ ...fresh(), seconds: 16 }).steps, 900);
-  assert.throws(() => checkPiece({ ...fresh(), seconds: 5 }), bad); assert.throws(() => checkPiece({ ...fresh(), ended: true }), bad); assert.throws(() => checkPiece({ ...fresh(), tape: 'A'.repeat(21001) }), bad);
+  assert.equal(checkPiece({ ...fresh(), seconds: 16 }).steps, 900); assert.equal(P.steps, 0);
+  assert.throws(() => checkPiece({ ...fresh(), seconds: 5 }), bad); assert.throws(() => checkPiece({ ...fresh(), ended: true }), bad); assert.throws(() => checkPiece({ ...fresh(), tape: 'A'.repeat(126001) }), bad);
+});
+
+test('a run may be cut in a quiet moment and must be after five minutes', () => {
+  const P = make(), F = P.F; for (let i = 0; i < 14399; i++) P.advance({}); assert.equal(P.due, false); P.advance({}); assert.equal(P.due, true); F.warnings.push({}); assert.equal(P.due, false); F.warnings.length = 0;
+  P.piece(); cut(F, P.W); assert.equal(P.due, false);
+});
+
+test('you walk in from a jump on a moving world: the phone and the server begin with the same runner', () => {
+  const start = { ...at(-30, 4), yaw: 1, vx: 4, vz: 2 }, walk = (P, n) => { for (let i = 0; i < n; i++) P.advance({ x: 1, z: .3, dodge: i === 40 }); return JSON.stringify(cut(P.F, P.W)); };
+  const live = make(); run(live, 300, { x: -1, z: 0, up: true }); const old = Object.assign(live.F.player, { cp: 0, fallsHere: 2, glide: true, vineT: .3, lights: 4, last: { x: 1, y: 2, z: 3 } });
+  const a = stormPath({ C, W: live.W, player: old, start, clock: 80, seed: 9, stats }), b = stormPath({ C: makeGround(), start, clock: 80, seed: 9, stats });
+  assert.equal(walk(a, 200).replace('"lights":4', '"lights":0'), walk(b, 200));
 });
