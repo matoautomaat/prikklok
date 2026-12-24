@@ -47,7 +47,7 @@ export const LEAVES = { vonkel: ['ember', 0xffb03a], snippo: ['inward', 0xff8a3a
   zijdra: ['ripple', 0x9fe3f2], inkra: ['light', 0x6f9bff], lampio: ['pool', 0xffd98a], lotil: ['leaf', 0xf39ab8], nian: ['inward', 0xffb13d], krakel: ['plates', 0xb3a7d6], diepbek: ['bubble', 0x9fdcf2], donderwiek: ['feather', 0x8fa2e8], holle: ['plates', 0x9a9088] };
 // What an element itself throws off: [shape, colour, its light, size, up or down (m/s2), speed, how long]
 export const SPILL = { fire: ['plant', 0xff6a1c, 0xffd65a, .13, -5, .9, .5], ice: ['shell', 0xc9f4ff, 0xffffff, .12, 9, 2.6, .5], lightning: ['fork', 0x5cc4ff, 0xffffff, .2, 0, 2.4, .2], water: ['water', 0x49c8ff, 0xe6fcff, .1, 10, 2.6, .6],
-  wind: ['fur', 0x8af5dc, 0xffffff, .24, .4, 3.4, .42], shadow: ['water', 0x7a4bd0, 0xd3a8ff, .12, -2.4, .8, .6], gravity: ['stone', 0xb84fc0, 0xffb8f4, .1, 15, 1.5, .5], poison: ['water', 0x8fd84a, 0xeaffb0, .1, -1.6, .8, .6] };
+  wind: ['fur', 0x8af5dc, 0xffffff, .24, .4, 3.4, .42], shadow: ['water', 0x7a4bd0, 0xd3a8ff, .085, -2.4, .9, .6], gravity: ['stone', 0xb84fc0, 0xffb8f4, .075, 15, 1.7, .5], poison: ['water', 0x8fd84a, 0xeaffb0, .1, -1.6, .8, .6] };
 const WHITE = new T.Color(0xffffff), light = new T.Color();
 const NONE = ['fur', 0xe6d3b0, 0xffffff], INKY = 0x202b3d, DUST = 0xe9d6b4, GOLD = 0xffcf4a, STAR = 0xffe98a;
 export const matterOf = e => MATTER[e?.species] || NONE;
@@ -170,7 +170,8 @@ export function createImpact({ ink, beast, floor, you, cam, camera, input }) {
     const k = SPILL[element]; if (!k) return; const [kind, col, edge, size, g, speed, life] = k; if (reduced) count = min(2, count); else if (low) count = Math.ceil(count * .6);
     for (let i = 0; i < count; i++) {
       const h = element === 'wind' ? atan2(dir.x, dir.z) + (random() - .5) * .9 : i / count * TAU + random(), v = speed * (.6 + random() * .7);
-      b.set(at.x + sin(h) * .14, at.y + (random() - .5) * .34, at.z + cos(h) * .14);
+      const wide = speed < 2 ? .22 + random() * .22 : .14; // slow bits start around the body, never as a lump before the face
+      b.set(at.x + sin(h) * wide, at.y + (random() - .5) * (speed < 2 ? .6 : .34), at.z + cos(h) * wide);
       bit(kind, b, a.set(sin(h) * v, g > 8 ? 1 + random() * 1.6 : g < 0 ? .5 + random() * .5 : (random() - .4) * v, cos(h) * v), col, edge, size * (.7 + random() * .6), life * (.75 + random() * .5), g);
     }
   }
