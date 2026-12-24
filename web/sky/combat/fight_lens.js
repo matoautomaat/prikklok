@@ -39,14 +39,14 @@ const over = (v, a, b) => clamp((abs(v) - a) / (b - a), 0, 1);
 
 export function createFightLens({ C, cam, camera, view }) {
   const low = new Float32Array(SIDES), high = new Float32Array(SIDES), eye = {}, at = {}, o = { yaw: 0, pitch: 0, dist: 0, up: 1.35, look: .7, fov: 50, aspect: 1 };
-  let goal = 0, itch = 0, spin = 0, rest = 0, own = 0, held = null, next = 0, up = 0, far = 0, begun = false, first = 0;
+  let goal = 0, itch = 0, spin = 0, rest = 0, own = 0, held = null, next = 0, up = 0, far = 0, begun = false, first = 0, full = 7, shut = 0;
   const cross = (table, yaw) => { const s = ((yaw / WAY) % SIDES + SIDES) % SIDES, i = floor(s), k = s - i; return table[i % SIDES] * (1 - k) + table[(i + 1) % SIDES] * k; };
   const place = (me, yaw, pitch, dist) => { eye.x = me.x - sin(yaw) * cos(pitch) * dist; eye.y = me.y + o.up + sin(pitch) * dist; eye.z = me.z - cos(yaw) * cos(pitch) * dist; return eye; };
   // Is there ground or a wall between you and the lens there? 0: free, 1: it would have to stand on your neck. What goes thin by itself (trees, stones) does not count.
   function room(me, i, pitch, e, h) {
-    const q = place(me, i * WAY, pitch, o.dist); clear.firm = true; const u = clear(C, me.x, me.y + o.up, me.z, q.x, q.y, q.z);
+    const q = place(me, i * WAY, pitch, full); clear.firm = clear.tight = true; const u = clear(C, me.x, me.y + o.up, me.z, q.x, q.y, q.z);
     let v = clamp((.9 - u) / .5, 0, 1); if (v < 1 && e) { const k = u - .02; if (clear(C, e.x, e.y + h, e.z, me.x + (q.x - me.x) * k, me.y + o.up + (q.y - me.y - o.up) * k, me.z + (q.z - me.z) * k) < 1) v = max(v, .45); }
-    clear.firm = false; return v;
+    clear.firm = clear.tight = false; return v;
   }
   function feel(me, i, e) { const h = e ? size(e).h : 0; low[i] = room(me, i, LENS.pitch, e, h); high[i] = low[i] ? room(me, i, LENS.steep, e, h) : 0; }
   // What a place costs. e: the one you look at, danger: whose blow is on its way
@@ -62,25 +62,28 @@ export function createFightLens({ C, cam, camera, view }) {
   function begin(wait = 0) { begun = false; first = wait; view.steep = LENS.steep; }
   function step(dt, s) {
     const { me, F, turned, reduced } = s, e = F.target || F.primary, danger = threat(F), d = hypot(e.x - me.x, e.z - me.z), tall = camera.aspect < .85;
-    if (!begun) { begun = true; goal = cam.yaw; itch = spin = own = up = 0; rest = first; held = null; far = view.dist = cam.now?.dist || 7; for (let i = 0; i < SIDES; i++) low[i] = high[i] = 0; next = 0; }
+    if (!begun) { begun = true; goal = cam.yaw; itch = spin = own = up = shut = 0; rest = first; held = null; far = view.dist = cam.now?.dist || 7; for (let i = 0; i < SIDES; i++) low[i] = high[i] = 0; next = 0; }
     o.fov = camera.fov; o.aspect = camera.aspect; o.up = tall ? 1.3 : 1.35; o.look = tall ? .75 : .7;
     // ---- how far away, how far down
     let many = 0; for (const q of F.enemies) if (q !== e && q.hp > 0 && !q.dummy && hypot(q.x - me.x, q.z - me.z) < 7) many = tall ? 1.6 : .8; // a group: a step further back
     const zoom = clamp(cam.zoom || 1, .8, 1.35), near = clamp((3 - d) / 1.2, 0, 1), want = ((e.boss ? 12 : 6.2) + min(d, e.boss ? 12 : 7) * .46 + (tall ? 2 : 0) + many + clamp((me.y - e.y - 1.5) * .7, 0, 4)) * zoom; // and when you jump high above it
-    far += (want - far) * (1 - exp(-2.2 * dt)); view.dist = far; o.dist = min(want, (cam.now?.dist || want) + .8);
+    far += (want - far) * (1 - exp(-2.2 * dt)); view.dist = far; full = want; o.dist = min(want, (cam.now?.dist || want) + .8);
     // ---- the ground: every picture one place round you and the one you look from
-    const here = floor(cam.yaw / WAY + .5); feel(me, ((here + (next & 1 ? (next >> 1) % SIDES : (next >> 1) % 3 - 1)) % SIDES + SIDES) % SIDES, e); next++;
-    if (turned) { rest = LENS.yours; own = LENS.keep; spin = 0; goal = cam.yaw; held = cam.pitch; } else if (rest > 0) rest -= dt; else own = max(0, own - dt);
+    // and whether you yourself are behind it at this moment. Then it does not wait: who sees nothing but grass cannot play.
+    const here = floor(cam.yaw / WAY + .5), n = camera.position; clear.firm = clear.tight = true; shut = clear(C, me.x, me.y + 1.1, me.z, n.x, n.y, n.z) < .97 ? shut + dt : max(0, shut - 2 * dt); clear.firm = clear.tight = false;
+    const blind = shut > .08; if (shut > .4) shut = .4;
+    for (let k = blind ? 4 : 1; k--; next++) feel(me, ((here + (next & 1 ? (next >> 1) % SIDES : (next >> 1) % 3 - 1)) % SIDES + SIDES) % SIDES, e);
+    if (turned) { rest = LENS.yours; own = LENS.keep; spin = 0; goal = cam.yaw; held = cam.pitch; } else if (rest > 0) { rest -= dt; if (blind && rest < LENS.yours - .3) rest = 0; } else own = max(0, own - dt);
     if (cam.hands > 0) held = cam.pitch;
     const usual = LENS.pitch + (LENS.close - LENS.pitch) * near, blocked = cross(low, cam.yaw), better = blocked - cross(high, cam.yaw);
-    up += ((better > .12 ? min(1, better * 2) : 0) - up) * (1 - exp(-(better > .12 ? 3 : 1.2) * dt));
-    if (rest <= 0) { const p = held ?? usual, wish = max(p, p + (LENS.steep - p) * up); cam.pitch += clamp((wish - cam.pitch) * 3, -.7, .7) * dt * (reduced ? .6 : 1); }
+    up += ((blind ? 1 : better > .12 ? min(1, better * 2) : 0) - up) * (1 - exp(-(blind ? 9 : better > .12 ? 3 : 1.2) * dt));
+    if (rest <= 0) { const p = held ?? usual, wish = max(p, p + (LENS.steep - p) * up); cam.pitch += clamp((wish - cam.pitch) * (blind ? 8 : 3), -.7, blind ? 1.8 : .7) * dt * (reduced ? .6 : 1); }
     o.pitch = max(.1, cam.pitch);
     // ---- where to stand
     if (rest > 0) { goal = cam.yaw; spin = 0; return; }
     const calm = reduced || own > 0, now = price(cam.yaw, s, e, danger, calm), lost = price.lost, old = goal === cam.yaw ? now : price(goal, s, e, danger, calm) + .3 * abs(turn(goal - cam.yaw)); let best = now, to = cam.yaw;
     for (let i = 1; i <= 26; i++) for (const k of [-1, 1]) { const a = k * i * .12, c = price(cam.yaw + a, s, e, danger, calm) + .3 * abs(a); if (c < best - .001) { best = c; to = cam.yaw + a; } }
-    const hurry = lost > .35; itch = best + LENS.better < old ? itch + dt : 0;
+    const hurry = lost > .35 || blind; itch = best + LENS.better < old ? itch + dt : 0;
     if (itch > (hurry ? .03 : LENS.itch)) { goal = turn(to); itch = 0; }
     // ---- and going there: it sets off softly, and slows down in time
     const left = turn(goal - cam.yaw), A = hurry ? LENS.dash : LENS.start, top = (hurry ? LENS.haste : LENS.speed) * (reduced ? .7 : 1), v = sign(left) * min(top, sqrt(2 * A * .5 * abs(left)), abs(left) * 6);
