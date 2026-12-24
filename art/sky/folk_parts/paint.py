@@ -43,8 +43,10 @@ class Cell:
         L = [curl(0, -.36, .46, math.pi * 1.02, 1.35, 1), curl(-.62, .02, .36, math.pi * .55, 1.25, 1), curl(.64, .04, .34, math.pi * .45, 1.25, -1)]
         q = lambda *p: [(x + flip * a * r * s.k / s.w, y + b * r * s.k / s.h) for a, b in p]
         L += [q((-.66, .40), (-.2, .30), (.2, .42), (.62, .40)), q((.62, .40), (1.0 + .3 * tail, .36), (1.3 + .5 * tail, .18), (1.5 + .7 * tail, .30))]; s.strokes(L, col, w, **o)
-    def folds(s, n, col='#C9C2DA', w=9, k=.5, y0=.0, y1=1., lean=.03, tint=True, blur=4):
-        for i in range(n): x = (i + .5 + s.rng.uniform(-.3, .3)) / n; a, b = s.rng.uniform(y0, y0 + (y1 - y0) * .35), s.rng.uniform(y0 + (y1 - y0) * .6, y1); s.strokes([[(x, a), (x + s.rng.uniform(-lean, lean) * .5, (a + b) / 2), (x + s.rng.uniform(-lean, lean), b)]], col, w * s.rng.uniform(.6, 1.4), tint=tint, blur=blur, k=k)
+    def folds(s, n, col='#C9C2DA', w=9, k=.5, y0=.0, y1=1., lean=.03, tint=True, blur=4, crisp=.55): # a soft shade, and in it a clear line with a light beside it, as on the clothes of the village
+        for i in range(n):
+            x = (i + .5 + s.rng.uniform(-.3, .3)) / n; a, b = s.rng.uniform(y0, y0 + (y1 - y0) * .35), s.rng.uniform(y0 + (y1 - y0) * .6, y1); L = [(x, a), (x + s.rng.uniform(-lean, lean) * .5, (a + b) / 2), (x + s.rng.uniform(-lean, lean), b)]; z = w * s.rng.uniform(.6, 1.4); s.strokes([L], col, z, tint=tint, blur=blur, k=k)
+            if crisp and blur >= 3 and sum(hexc(col)) < 720: o = z * s.k / s.w * .30; d = tuple(int(v * .80) for v in hexc(col)); s.strokes([L], d, z * .34, tint=tint, blur=.5, k=k * crisp * 1.5); s.strokes([[(q + o, r) for q, r in L]], '#FFFFFF', z * .24, tint=tint, blur=.6, k=k * crisp * 1.4)
     def grade(s, top, low, y0=0., y1=1.): # colour over the whole picture from top to low, times what is there
         y = np.clip((np.arange(s.h) / s.h - y0) / (y1 - y0), 0, 1)[:, None, None]; a = np.asarray(s.im, float); c = np.array(hexc(top)) * (1 - y) + np.array(hexc(low)) * y; s.im = Image.fromarray((a * c / 255).clip(0, 255).astype('u1'))
     def done(s): q = Image.merge('RGBA', (*s.im.split(), s.a)); w, h = s.w // s.k, s.h // s.k; return Image.merge('RGBA', [c.resize((w, h), Image.LANCZOS) for c in q.split()])

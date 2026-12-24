@@ -57,7 +57,7 @@ def clothes(a):
         keeper=lambda: dress('keeper', .156, (1.07, 1.10, 1.04, .024), top=dict(col=M, hem=.78, room=.020, sleeve=.60, sr=(.065, .062, .055), neck='stand', trim=M3), legs_=dict(kind='long', col=M2, w=(.071, .061, .055), stack=.35), shoe=('clog', '#7A5232', '#2E2018'), extra=d(apron_), sz=1.05))
 # which tone a place of the cell takes (0 skin, 1 hair, 2 main, 3 trim, 4 second, 5 shoes, 6 as painted). first what is small
 BASE = [((144, 202, 58, 54), 6), ((0, 222, 58, 34), 3), ((120, 222, 16, 10), 6), (BE, 3), (SO, 6), ((144, 136, 60, 20), 3), ((144, 156, 60, 44), 4), ((60, 136, 84, 62), 3), ((0, 136, 60, 84), 6), (HA, 0), (SH, 0), (Q, 5), (L, 4), (S, 2), (T, 2)]
-TONES = dict(visitor0=[(L, 2), ((144, 202, 58, 54), 6), ((60, 136, 84, 62), 6)] + BASE, visitor1=BASE, visitor2=[((144, 202, 58, 54), 4)] + BASE, visitor3=[(S, 6), ((60, 136, 84, 62), 6)] + BASE, keeper=[((0, 136, 58, 84), 4), ((144, 202, 58, 54), 4)] + BASE)
+TONES = dict(visitor0=[(L, 2), ((144, 202, 58, 54), 6), ((60, 136, 84, 62), 6)] + BASE, visitor1=BASE, visitor2=[((144, 202, 58, 54), 4)] + BASE, visitor3=[(L, 5), ((144, 156, 60, 44), 5), (S, 6), ((60, 136, 84, 62), 6)] + BASE, keeper=[(L, 5), ((144, 156, 60, 44), 5), ((0, 136, 58, 84), 4), ((144, 202, 58, 54), 4)] + BASE)
 lin = lambda x: np.where(x <= .04045, x / 12.92, ((x + .055) / 1.055) ** 2.4); srgb = lambda x: np.where(x <= .0031308, x * 12.92, 1.055 * np.clip(x, 0, 1) ** (1 / 2.4) - .055)
 def dye(a, b, s1, s2, up=1.):
     """two pictures -> the white-with-shades picture and how much of the dye every dot takes"""
