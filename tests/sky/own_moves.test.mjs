@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import * as THREE from '../../web/vendor/three-0.188.0/three-wok.min.js';
-import { readOwn, WAYS, wayOf, treadOf } from '../../web/sky/moves.js';
+import { readOwn, WAYS, wayOf, treadOf, BONES, SHAFT } from '../../web/sky/moves.js';
 import { first } from '../../web/sky/early.js';
 
 const WHO = ['lan', 'bo', 'xin', 'asami', 'masker'], A = new URL('../../web/sky/assets/', import.meta.url), file = w => new URL(`people/${w}_own.pack`, A), real = globalThis.fetch;
@@ -58,4 +58,23 @@ test('whoever is Xin does not fetch the moves of Lan, who only holds his place w
 test('the rules do not know who you are, and the sound and the dust differ only a little', () => {
   const s = fs.readFileSync(new URL('../../web/sky/sim.js', import.meta.url), 'utf8'); assert.ok(!/moves\.js|people\.js|look\.who/.test(s));
   for (const w of WHO) { const x = WAYS[w]; assert.ok(x.pitch > 0.8 && x.pitch < 1.2 && x.loud > 0.8 && x.loud < 1.2 && x.dust > 0.6 && x.dust < 1.5, w); assert.equal(treadOf({ type: 'jump' }, w).pitch, x.pitch); assert.equal(treadOf({ type: 'coin' }, w).pitch, undefined); } assert.equal(wayOf('nobody').dust, 1);
+});
+// --- the other movements of Bo, Xin and De Maskerkoning, straight out of the file
+const OFF = {}; await loadPack('assets/moves.pack').then(g => g.scene.traverse(o => { OFF[o.name] = o.position.clone(); }));
+const UP = { spine: 'hips', chest: 'spine', shoulder: 'chest', thigh: 'hips', upperarm: 'shoulder_', forearm: 'upperarm_', hand: 'forearm_', shin: 'thigh_', foot: 'shin_', toe: 'foot_' }; // _ : of the same side
+function where(c, i, bone) { // where a bone is and how it is turned, in the axes of the body
+  const [n, s] = bone.split('_'), up = UP[n], q = new THREE.Quaternion().fromArray(c.q, i * 100 + BONES.indexOf(bone) * 4); if (!up) return { q, x: new THREE.Vector3().fromArray(c.h, i * 3) };
+  const p = where(c, i, up.endsWith('_') ? up + s : up); return { q: p.q.clone().multiply(q), x: OFF[bone].clone().applyQuaternion(p.q).add(p.x) };
+}
+const THREE_ = ['bo', 'xin', 'masker'], ALL = ['jump_l', 'rise', 'apex', 'fall', 'fall_fast', 'flip', 'long', 'spring', 'dive', 'belly', 'slide', 'roll', 'land_soft', 'land_hard', 'glide_open', 'glide', 'skid'];
+test('Bo, Xin and De Maskerkoning have every movement of their own, and no two of those look alike', () => {
+  for (const w of THREE_) assert.deepEqual(ALL.filter(k => !own[w][k]), [], w);
+  const at = (c, f, j) => { const i = Math.round(f * (c.n - 1)) * 100 + j * 4; return new THREE.Quaternion().fromArray(c.q, i).normalize(); }, big = BONES.map((n, i) => [n, i]).filter(([n]) => !/finger|thumb|toe|hand/.test(n)).map(e => e[1]);
+  for (const k of ALL) { const l = [...THREE_.map(w => [w, own[w][k]]), ['general', general[k]]]; for (let a = 0; a < l.length; a++) for (let b = a + 1; b < l.length; b++) { let s = 0, n = 0; for (let f = 0; f <= 10; f++) for (const j of big) { s += turn(at(l[a][1], f / 10, j), at(l[b][1], f / 10, j)); n++; } assert.ok(s / n > 6, `${k}: ${l[a][0]} and ${l[b][0]} ${(s / n).toFixed(1)}`); } }
+});
+test('their feet stand on the floor and not in it, and under the umbrella the fist is where it always is, with the stick upright', () => {
+  for (const w of THREE_) {
+    for (const k of ['land_soft', 'land_hard', 'skid', 'slide', 'roll']) { const c = own[w][k]; for (let i = 0; i < c.n; i++) { const l = Math.min(...['l', 'r'].flatMap(s => [where(c, i, 'toe_' + s).x.y - 0.02, where(c, i, 'foot_' + s).x.y - 0.03])); assert.ok(l > -0.025, `${w} ${k} ${i}: ${l.toFixed(3)}`); if (k.startsWith('land') || k === 'slide') assert.ok(l < 0.06, `${w} ${k} ${i} hangs above the floor: ${l.toFixed(3)}`); } }
+    const c = own[w].glide, g = general.glide; for (let i = 0; i < c.n; i++) { const a = where(c, i, 'hand_r'), b = where(g, 0, 'hand_r'); assert.ok(a.x.distanceTo(b.x) < 0.09, `${w} ${a.x.distanceTo(b.x)}`); const up = new THREE.Vector3(...SHAFT.dir).applyQuaternion(a.q).normalize().y; assert.ok(up > 0.97, `${w} ${i} the stick: ${up.toFixed(3)}`); }
+  }
 });
