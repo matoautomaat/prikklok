@@ -229,7 +229,7 @@ export function hits(audio) {
     const m = (MATTER[e.to.species] || ['fur'])[0];
     if (e.type === 'interrupt') { sound(recipes.snap(), .62); said.delete(e.to.id); speak(e, 'wow', .7, .05, .4); return true; }
     if (e.type === 'stagger') { sound(recipes.snap(), .4); sound(recipes.low(), .75); sound(recipes.stars(), .42); said.delete(e.to.id); speak(e, 'dizzy', .72, .09, .8); return true; }
-    if (e.type === 'death') { sound(recipes.body(m, true, 0), .62); sound(recipes.low(), .85); said.delete(e.to.id); speak(e, 'bye', .6, .1, 2); sound(recipes.body(m, true, 0), .5, .41); sound(recipes.low(), .4, .41); sound(recipes.close(e.to.species), .8, .52); sound(recipes.home(), .3, .66); return true; }
+    if (e.type === 'death') { sound(recipes.body(m, true, 0), .62); sound(recipes.low(), .85); said.delete(e.to.id); speak(e, 'bye', .6, .1, 2); sound(recipes.body(m, true, 0), .5, .41); sound(recipes.low(), .4, .41); sound(recipes.close(e.to.species), .8, .48); sound(recipes.home(), .3, .6); return true; }
     const kind = kindOf(e), w = MIX[kind], arc = e.element === 'lightning' && e.skill === 1;
     // The held lightning has the owner's own four sounds: here only the animal answers.
     if (arc) { speak(e, 'hit', .3, .02, .62); return false; }

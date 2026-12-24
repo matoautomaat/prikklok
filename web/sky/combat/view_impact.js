@@ -260,12 +260,12 @@ export function createImpact({ ink, beast, floor, you, cam, camera, input }) {
     if (lens.zoom && player) camera.position.lerp(c.set(player.x, player.y + 1, player.z), lens.zoom * z);
   }
 
-  // ---- the one small thing each kind leaves: from .4 to 1.4 seconds after the last blow, calm, near the ground
+  // ---- the one small thing each kind leaves: from .34 to 1.18 seconds after the last blow, calm, near the ground
   const LEAVES = { vonkel: ['ember', 0xffb03a], snippo: ['inward', 0xff8a3a], lumi: ['light', 0xdfe6ff], tingel: ['bells', 0xffe08a], trommo: ['ripple', 0xf2cf8e], mosso: ['spores', 0xb9d77a], dakko: ['plates', 0x8d9ba6],
     geodor: ['ripple', 0xb795ff], zegella: ['plates', 0xe0b9a6], bambas: ['leaf', 0x7dbb3e], theepo: ['steam', 0xffffff], oeli: ['feather', 0xb0a7ea], vliero: ['feather', 0xf7dd8a], porsela: ['ripple', 0x8fb7ee], kwaki: ['bubble', 0xaeeff6],
     zijdra: ['ripple', 0x9fe3f2], inkra: ['light', 0x6f9bff], lampio: ['pool', 0xffd98a], lotil: ['leaf', 0xf39ab8], nian: ['inward', 0xffb13d], krakel: ['plates', 0xb3a7d6], diepbek: ['bubble', 0x9fdcf2], donderwiek: ['feather', 0x8fa2e8], holle: ['plates', 0x9a9088] };
   function closing(q) {
-    const E = q.E, [kind, col] = LEAVES[E.species] || ['ripple', 0xffe9c0], u = clamp((q.t - .4) / 1.05); if (u <= 0 || u >= 1) return;
+    const E = q.E, [kind, col] = LEAVES[E.species] || ['ripple', 0xffe9c0], u = clamp((q.t - .34) / .84); if (u <= 0 || u >= 1) return;
     const h = q.h, on = smooth(u / .12) * smooth((1 - u) / .3), dot = (x, y, z, r, c, o) => { p3.set(x, y, z); for (let i = 0; i < 10; i++) { const g = i * TAU / 10; face(p3, cos(g) * r, sin(g) * r, p1); face(p3, cos(g + TAU / 10) * r, sin(g + TAU / 10) * r, p2); ink.quad(p3, p3, p2, p1, c, o, o * .1); } };
     const flat = (r, w, o) => { p0.set(E.x, q.y, E.z); ink.loop(p0, .05, r, w, col, o); };
     switch (kind) {
@@ -362,7 +362,7 @@ export function createImpact({ ink, beast, floor, you, cam, camera, input }) {
     }
   }
   // Down, still for a moment, and then it goes, with a soft puff (view_win.js).
-  const over = e => { const s = bodies.get(beast(e)); return !s || s.last > .66; };
+  const over = e => { const s = bodies.get(beast(e)); return !s || s.last > .54; };
   return { hit, over, interrupt, stagger, death, hurt, settle, draw, look,
     get slow() { return slow > 0 ? .45 : 1; },
     get busy() { return cuts.some(m => m.left > 0) || bits.some(m => m.left > 0) || puffs.some(m => m.left > 0) || rings.some(m => m.left > 0) || bodies.size > 0; },
