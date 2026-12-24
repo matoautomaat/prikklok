@@ -1,11 +1,14 @@
 // Arc Lightning, skill 1: four recordings in place of the made tones (art/sky/arc_sound.sh, docs/CREDITS.md).
 // contact: once, at the first confirmed arc from the hero's own hand. loop: as long as the channel holds a target.
-// pulse: every further direct tick. release: once, under the fading loop. Jumps to a second animal stay silent, or the
+// pulse: every further direct tick, each a little different (STRIKE), so holding on is a story and not a hammer.
+// release: once, under the fading loop; the fifth strike breaks off by itself and brings it along. Jumps to a second animal stay silent, or the
 // thunder would start again for everyone nearby. Without the files, or before they are here, the made sound plays as before.
 import { bytes } from '../fetch.js';
 
 export const NAMES = ['contact', 'loop', 'pulse', 'release'];
-const LEVEL = { contact: .82, loop: .56, pulse: .66, release: .95 }; // pulse: .8 of the contact
+const LEVEL = { contact: .82, loop: .56, pulse: .82, release: .95 }; // pulse: as loud as the contact, STRIKE turns it down
+// Strike 2 to 5: [how loud against the crack, how fast it runs, seconds later]. The first is the crack itself.
+export const STRIKE = [[.45, 1.06, 0], [.6, .94, .04], [.4, 1.1, 0], [.7, 1, 0]];
 const LOOP = 1.15, MARGIN = .1; // the file holds more than one turn: any 1.15 s of it is a clean loop
 const IN = .01, OUT = .07, DUCK = .5;
 const load = name => bytes(new URL('../assets/arc/' + name + '.mp3', import.meta.url).href);
@@ -17,9 +20,9 @@ function onset(buffer) {
   return 0;
 }
 
-export function createArc(audio, { get = load, random = Math.random } = {}) {
+export function createArc(audio, { get = load } = {}) {
   const clips = {}; let state = '', home = null, raw = null;
-  let held = null, fresh = false, live = false, running = false, began = 0, beat = -1;
+  let held = null, strike = 0, fresh = false, live = false, running = false, began = 0, beat = -1;
   // The files come when a fight with this spell starts; they are unpacked as soon as sound is allowed.
   function prepare() {
     const ctx = audio?.tap?.ctx;
@@ -33,11 +36,11 @@ export function createArc(audio, { get = load, random = Math.random } = {}) {
     }, () => { state = 'none'; });
   }
   const open = () => { const t = state === 'ready' ? audio?.tap : null; return t?.ctx === home && t.loud ? t : null; };
-  function shot(name, vol = 1, rate = 1) {
+  function shot(name, vol = 1, rate = 1, lag = 0) {
     const t = open(); if (!t) return;
     const s = t.ctx.createBufferSource(), g = t.ctx.createGain(), c = clips[name];
     s.buffer = c.buffer; s.playbackRate.value = rate; g.gain.value = LEVEL[name] * vol;
-    s.connect(g); g.connect(t.sfx); s.start(t.ctx.currentTime, c.at);
+    s.connect(g); g.connect(t.sfx); s.start(t.ctx.currentTime + lag, c.at);
   }
   function hold() {
     const t = open(); if (!t || held) return;
@@ -68,8 +71,8 @@ export function createArc(audio, { get = load, random = Math.random } = {}) {
     if (!open()) return false;
     if (!own) return true;
     const now = home.currentTime;
-    if (first || !live && running) { live = true; began = beat = now; shot(first ? 'contact' : 'pulse'); hold(); }
-    else if (now - beat > .05) { beat = now; shot('pulse', 1, .97 + .06 * random()); }
+    if (first || !live && running) { live = true; began = beat = now; strike = 1; shot(first ? 'contact' : 'pulse', first ? 1 : .6); hold(); }
+    else if (now - beat > .05) { beat = now; const k = STRIKE[strike++ - 1] || STRIKE[2]; shot('pulse', ...k); if (strike === 5) end(); }
     return true;
   }
   // Every picture. A closed eye, an open menu or the end of the fight: no current without somebody who holds it.

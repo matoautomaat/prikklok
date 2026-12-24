@@ -21,6 +21,7 @@ const { sin, cos, PI, min, max, random } = Math, TAU = PI * 2;
 const V = () => new T.Vector3(), a = V(), b = V(), c = V(), d = V(), end = V(), start = V();
 const to = (out, p, y = 0) => out.set(p.x, (p.y || 0) + y, p.z);
 const heat = 0xff5415, ice = 0xa2e7ff, sun = 0xfff8ba;
+const STRIKES = [1, .62, .78, .56, .86]; // held lightning: the crack, then every strike its own size
 export function createCombatView({ w, you, audio, cam, input, beast = () => null, floor = (x, z, y) => y }) {
   const ink = createInk(w.scene, w.camera), marks = createMarks(w.scene, floor);
   const player = createPose(), gear = armory(you), music = sound(audio, side), costume = regalia(w, you, beast);
@@ -60,7 +61,8 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
   function spark(e, life) {
     const f = flashes[next++ % flashes.length];
     f.event = e; f.time = f.duration = life;
-    if (e.type === 'hit' && e.from) f.yaw = Math.atan2(e.x - e.from.x, e.z - e.from.z);
+    f.strike = 1; if (e.type === 'hit' && e.from) f.yaw = Math.atan2(e.x - e.from.x, e.z - e.from.z);
+    return f;
   }
   function cue(e) {
     // The sound of the blow itself comes from sound_hits.js; until that is ready the simple tones do it.
@@ -98,7 +100,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
           ink.burst(a, 0xcbf9ff, 11, 1.14, 2);
           if (!e.combo && e.from === prev.player && you.bones) ink.burst(you.bones.hand_l.getWorldPosition(a), ice, 6, .59, 2);
         }
-        spark(e, e.combo ? .136 : .213);
+        spark(e, e.combo ? .136 : .213).strike = e.skill === 1 && !e.combo && prev.hero.action?.skill === 1 ? min(5, prev.hero.action.pulses || 1) : 1;
         break;
       case 'impact':
         ink.burst(to(a, e, .09), col, 12);
@@ -135,11 +137,16 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
           ink.stroke(a, end, .149, col, k, .02);
           break;
         }
-        ink.bolt(start, end, age, col, .81 + .19 * k, reduced ? .98 : 1.29);
-        if (e.element === 'lightning') {
-          if (e.from === prev.player) corona(start, k, reduced ? .31 : .66);
-          corona(end, k, reduced ? .47 : 1.08);
-        }
+        { const S = STRIKES[f.strike - 1];
+          if (f.strike === 5) { // the last one breaks: half of it jumps to the ground beside the animal
+            b.copy(end); d.copy(start).lerp(end, .72); ink.bolt(start, d, age, col, .81 + .19 * k, reduced ? .9 : 1.2);
+            for (const m of [-1, 1]) { c.copy(b).sub(start).setY(0).normalize(); a.set(d.x - c.z * m * .9 + c.x * .5, (e.y || 0) + .08, d.z + c.x * m * .9 + c.z * .5); ink.bolt(d, a, age + m, col, k, .55); }
+            ink.bolt(d, b, age + 3, col, k * k, .75);
+          } else ink.bolt(start, end, age, col, .81 + .19 * k, (reduced ? .98 : 1.29) * S);
+          if (e.element === 'lightning') {
+            if (e.from === prev.player) corona(start, k, (reduced ? .31 : .66) * S);
+            corona(end, k, (reduced ? .47 : 1.08) * S);
+          } }
         break;
       case 'hit': // what the blow itself looks like: view_impact.js. A strike out of the sky keeps its bolt.
         if (e.element === 'lightning' && [3, 5, 36, 37].includes(e.skill)) { to(c, e, height(e.to)); ink.bolt(a.copy(c).addScaledVector(UP, 7), c, age, col, k); }
