@@ -80,3 +80,15 @@ test('who stays under its nose is given room now and then, and it keeps to its l
 test('the same seed is the same fight', () => {
   for (const id of Object.keys(PLACE)) { const run = () => { const F = fight(id, { at: 3 }).go(1800); const e = F.primary; return [e.x, e.z, e.yaw, F.hero.hp, F.said.length]; }; assert.deepEqual(run(), run()); }
 });
+
+test('nobody stands inside a giant: you step out, it stays where it is, and the sword still reaches', async () => {
+  const { createCombat } = await import('../../web/sky/combat/rules.js');
+  const { ROOM } = await import('../../web/sky/combat/rt_joints.js');
+  for (const boss of ['nian', 'krakel', 'diepbek', 'donderwiek', 'holle']) {
+    const F = createCombat({ player: { x: 0, y: 0, z: 0, yaw: 0, ground: true }, enemies: [{ id: boss, boss, species: boss, level: 20, x: 0, y: 0, z: .3, stationary: true }], seed: 5 });
+    const e = F.primary; for (let i = 0; i < 40; i++) { F.hero.hp = F.hero.max; F.step({}); }
+    assert.ok(Math.hypot(F.player.x - e.x, F.player.z - e.z) > ROOM - .05, boss);
+    const had = e.hp + (e.shield || 0); for (let i = 0; i < 40; i++) { F.hero.hp = F.hero.max; F.step({ attack: i === 0 }); }
+    assert.ok(e.hp + (e.shield || 0) < had, boss);
+  }
+});

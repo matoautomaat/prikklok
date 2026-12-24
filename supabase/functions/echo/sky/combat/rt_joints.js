@@ -16,6 +16,7 @@ export const BARE = { damage: 1.5, stagger: 1.6 }; // what a blow on the bare pl
 export const STUCK = [60, 60, 75], BEND = 66, LANDED = 72; // ticks: in the rock in each part, a bend after a heavy blow, after a great landing
 export const BACK = { near: 4.2, chance: .45, time: .5 }; // metres, how often, seconds
 export const MIGHT = { holle: .68 }; // the last one has more blows of its own: each a little lighter
+export const ROOM = 2.4, STEP = 5; // metres between you and the middle of a giant; how fast you step out, m/s
 export const RUSH = 16; // metres
 export const CLASP = .5, VEIL = .55, DRY = 1.4, CURVE = 1.05; // share of a whole shield; what an ordinary cut does to it; metres of dry floor; how wide the dry curve is, radians
 const BENDS = [2.1, -2.1, 0]; // where the bends lie, from the way it looks
@@ -38,7 +39,14 @@ export function joints(F, e) {
   if (e.gap > 0 && !(e.open > 0) && !e.cue && !e.string && !e.stun && !e.stationary && dist(e, F.player) < BACK.near && F.rand() < BACK.chance) {
     e.leap = BACK.time; e.back = room(e, F.player); e.sprang = true; e.rest = Math.max(e.rest, BACK.time); emit(F, 'spring', e, { from: e });
   }
-  e.gap = e.open;
+  e.gap = e.open; aside(F, e);
+}
+// Nobody stands inside a giant: you step out, it does not move for you. Rolling and leaping through stays free.
+function aside(F, e) {
+  const p = F.player, h = F.hero, d = dist(e, p);
+  if (d >= ROOM || !h.hp || h.dodge || h.flight || h.hidden || h.hover || !p.ground || Math.abs(p.y - e.y) > 2) return;
+  const q = trace(F, p, d < .05 ? e.yaw : yawTo(e, p), Math.min(ROOM - d, STEP * DT));
+  p.x = q.x; p.z = q.z; p.y = q.y;
 }
 // Away from you, and as near to the middle of its lair as that goes.
 function room(e, p) {
