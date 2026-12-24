@@ -6,6 +6,7 @@ import * as THREE from '../vendor/three-0.188.0/three-wok.min.js';
 import { Field, chop, boxOf } from './herd.js';
 import { loadPack } from './look.js';
 import { picture as fetchPicture, once, sheet, squeeze } from './fetch.js';
+import { QUAY } from './places/wharf.js';
 
 export const NATURE = ['tree_round', 'tree_gold', 'tree_maple', 'bamboo', 'bush', 'rock_a', 'rock_b', 'rock_c', 'reeds', 'flowers', 'lotus_small', 'islet_far'];
 const HERE = new URL('./assets/nature/', import.meta.url).href, TAU = Math.PI * 2;
@@ -346,6 +347,7 @@ float sp = texture2D(nNoise, p * 2.7 + vec2(t * 0.05, -t * 0.03)).a * texture2D(
     for (const p of C.paths) for (let k = 0; k < p.pts.length - 1; k++) { const [ax, az] = p.pts[k], [bx, bz] = p.pts[k + 1], dx = bx - ax, dz = bz - az, L = dx * dx + dz * dz || 1, m = p.w / 2 + 2; each(Math.min(ax, bx) - m, Math.max(ax, bx) + m, Math.min(az, bz) - m, Math.max(az, bz) + m, (i, x, z) => { const u = clamp(((x - ax) * dx + (z - az) * dz) / L, 0, 1), d = Math.hypot(x - ax - dx * u, z - az - dz * u) - p.w / 2; if (d < path[i]) path[i] = d; }); }
     const road = C.bare?.length ? path.slice() : path; for (const b of C.bare || []) each(b.x - b.r - 1, b.x + b.r + 1, b.z - b.r - 1, b.z + b.r + 1, (i, x, z) => { const d = Math.max(-0.15, Math.hypot(x - b.x, z - b.z) - b.r); if (d < path[i]) path[i] = d; }); // trodden earth (echo/habitat/ground.js): no grass, and no paving
     const stand = (x, z, yaw, hx, hz, r) => { const R = (r || Math.hypot(hx, hz)) + 2, c = Math.cos(yaw), n = Math.sin(yaw); each(x - R, x + R, z - R, z + R, (i, px, pz) => { const a = px - x, b = pz - z; let d; if (r) d = Math.hypot(a, b) - r; else { const u = Math.abs(a * c - b * n) - hx, v = Math.abs(a * n + b * c) - hz; d = Math.hypot(Math.max(u, 0), Math.max(v, 0)) + Math.min(Math.max(u, v), 0); } if (d < thing[i]) thing[i] = d; }); };
+    if (C.harbour) { const H = C.harbour, [a, b, c, d] = QUAY, u = (a + b) / 2, v = (c + d) / 2, k = Math.cos(H.yaw), n = Math.sin(H.yaw); stand(H.x + u * k + v * n, H.z + v * k - u * n, H.yaw, (b - a) / 2, (d - c) / 2); } // the quay is put down later (places/wharf.js): no grass and no stones through its planks
     for (const s of C.solids) { if (s.kind === 'land' || s.move || s.rail) continue; let l = null, t = 0; const c = Math.cos(s.yaw || 0), q = Math.sin(s.yaw || 0); // its middle may hang over the edge while an end rests on the grass
       for (const [a, b] of [[0, 0], [-0.8, 0], [0.8, 0], [0, -0.8], [0, 0.8]]) { const u = a * (s.r || s.hx), v = b * (s.r || s.hz), x = s.x + u * c + v * q, z = s.z - u * q + v * c; if ((l = landAt(x, z, s.y - s.h / 2))) { t = l.top(x, z); break; } }
       if (!l) continue; const low = (s.kind === 'ramp' ? Math.min(s.y0, s.y1) : s.y) - s.h; if (low < t + 0.45 && s.y > t - 0.3) stand(s.x, s.z, s.yaw || 0, s.hx, s.hz, s.kind === 'cyl' ? s.r : 0); }

@@ -79,7 +79,7 @@ export function createHaunt(X) {
       case 'face': return z === 'attic' && me.z > -15.5 && abs(me.x) < 5 && cos(eye.yaw) > 0.5 ? { in: true } : z === 'out' && me.z > -2 && me.z < 21 && abs(me.x) < 9 && cos(eye.yaw) < -0.75 ? { in: false } : null;
     } return null; };
   let G_lock = 0, dtNow = 0.016, breath = 0;
-  function caught() { if (breath > 0 || busy) return; breath = 1.6; cold.classList.add('is-on'); play('breath', { vol: 0.8 }); H.puff(me.x, me.y + 0.9, me.z, 7); X.input?.tick?.(24); const out = !inside(); ui.say(t('haunt.cold'), { ms: 3000 }); G_lock = 4; setTimeout(() => { if (!gone) X.hop?.(out ? { x: 0, y: 0, z: 13, yaw: PI } : { x: 0, y: G, z: -9.8, yaw: PI }); }, 650); }
+  function caught() { if (breath > 0 || busy) return; breath = 1.6; cold.classList.add('is-on'); play('chill', { vol: 0.8 }); H.puff(me.x, me.y + 0.9, me.z, 7); X.input?.tick?.(24); const out = !inside(); ui.say(t('haunt.cold'), { ms: 3000 }); G_lock = 4; setTimeout(() => { if (!gone) X.hop?.(out ? { x: 0, y: 0, z: 13, yaw: PI } : { x: 0, y: G, z: -9.8, yaw: PI }); }, 650); }
   const drift = (a, x, y, z, yaw) => { a.set(x, y + 0.06 * sin(T * 2.1), z, yaw); return a; };
   const acts = {
     *wall(p) { // out of the wall: she looks at you, and then she comes, straight through the room. Step aside and she misses you
