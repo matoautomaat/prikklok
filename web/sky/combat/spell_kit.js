@@ -16,6 +16,7 @@ const SHEET = 1024, GAP = 6, cells = new Map(); let sheet = null, users = 0;
 // the end of a mark (the tip of a flame), the bottom is where it starts.
 export function cell(name, w, h, draw) { if (cells.has(name)) throw new Error('mark twice: ' + name); cells.set(name, { w, h, draw, u0: 0, v0: 0, u1: 1, v1: 1 }); }
 function makeSheet() {
+  if (typeof document === 'undefined') { const t = new T.DataTexture(new Uint8Array(1), 1, 1, T.RedFormat); t.needsUpdate = true; return t; } // the tests have no paper
   const data = new Uint8Array(SHEET * SHEET), list = [...cells.values()].sort((a, b) => b.h - a.h); let x = GAP, y = GAP, row = 0;
   const canvas = document.createElement('canvas'); canvas.width = canvas.height = 256; const g = canvas.getContext('2d', { willReadFrequently: true });
   for (const c of list) {

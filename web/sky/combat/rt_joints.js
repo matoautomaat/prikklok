@@ -15,9 +15,9 @@ export const PLACE = { nian: 'horns', krakel: 'bend', diepbek: 'lure', donderwie
 export const BARE = { damage: 1.5, stagger: 1.6 }; // what a blow on the bare place is worth
 export const STUCK = [60, 60, 75], BEND = 66, LANDED = 72; // ticks: in the rock in each part, a bend after a heavy blow, after a great landing
 export const BACK = { near: 4.2, chance: .45, time: .5 }; // metres, how often, seconds
-export const MIGHT = { holle: .82 }; // the last one has more blows of its own: each a little lighter
+export const MIGHT = { holle: .68 }; // the last one has more blows of its own: each a little lighter
 export const RUSH = 16; // metres
-export const CLASP = .5, VEIL = .4, DRY = 1.4, CURVE = 1.05; // share of a whole shield; what an ordinary cut does to it; metres of dry floor; how wide the dry curve is, radians
+export const CLASP = .5, VEIL = .55, DRY = 1.4, CURVE = 1.05; // share of a whole shield; what an ordinary cut does to it; metres of dry floor; how wide the dry curve is, radians
 const BENDS = [2.1, -2.1, 0]; // where the bends lie, from the way it looks
 export const giant = e => PLACE[e.boss];
 

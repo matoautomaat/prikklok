@@ -77,7 +77,7 @@ export function createSigns(ink, music, k) {
         if (t < 1) { a.lerpVectors(a, b, max(0, 1 - .75 / max(.1, l * t))); ink.stroke(b, a, .17 * R, h.color, .8, .03); ink.stroke(b, a, .07 * R, 0xffffff, .95, .03); star(b, .22 * R, h.color, 1, age * 9); }
         else { const w = (u - .52) / .48; for (let i = 0; i < 5; i++) { const f = i * PI * .4 + .3, r0 = .1 + .3 * w; c.copy(b).addScaledVector(k.right(), sin(f) * r0 * R).addScaledVector(k.up(), cos(f) * r0 * R); d.copy(b).addScaledVector(k.right(), sin(f) * (r0 + .2) * R).addScaledVector(k.up(), cos(f) * (r0 + .2) * R); ink.stroke(c, d, .08 * R * (1 - w), h.color, o, .1); } } break; }
       // Bent waves of air, one after the other, that get wider and thinner.
-      case 'puff': { p.set(h.bx, h.y, h.bz); for (let i = 0, n = low ? 3 : 5; i < n; i++) { const t = u * 1.35 - i * .1; if (t <= 0 || t >= 1) continue; const r = .35 + ((h.range || 3) - .35) * t, arc = 1.15 - .25 * (i % 2); ink.loop(p, .4 + .17 * (i % 3) * R, r, .2 * (1 - t) + .04, i % 2 ? PALE : h.color, .8 * (1 - t * t), h.yaw - arc / 2, arc, .05); } break; }
+      case 'puff': { p.set(h.bx, h.y, h.bz); for (let i = 0, n = low ? 3 : 5; i < n; i++) { const t = u * 1.35 - i * .1; if (t <= 0 || t >= 1) continue; const r = .35 + ((h.range || 3) - .35) * t, arc = 1.15 - .25 * (i % 2); ink.loop(p, .4 + .17 * (i % 3) * R, r, .5 * (1 - t) + .08, i % 2 ? PALE : h.color, .8 * (1 - t * t), h.yaw - arc / 2, arc, .05); } break; }
     }
   }
   // The strongest of a group wears three small points of gold above its head.

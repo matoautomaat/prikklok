@@ -22,7 +22,7 @@ export function still(kit) {
   function veil() {
     sheet.visible = amount > .01; if (!sheet.visible) return;
     A.set(kit.p.x, kit.p.y + .92, kit.p.z).sub(camera.position); const deep = max(.5, -A.dot(Z)), mx = A.dot(X) / deep, my = A.dot(Y) / deep, wide = .5 / deep, high = .98 / deep; let n = 0;
-    for (let j = 0; j < R.length; j++) for (let i = 0; i <= N; i++, n++) { const t = i / N * TAU; lens(mx + sin(t) * wide * R[j], my + cos(t) * high * R[j], .4, B); P.setXYZ(n, B.x, B.y, B.z); const k = [0, .25, .8, 1, 1][j]; c.copy(grey).lerp(night, j === 4 ? 1 : 0); K.setXYZW(n, c.r, c.g, c.b, amount * k * (j === 4 ? .8 : .43)); }
+    for (let j = 0; j < R.length; j++) for (let i = 0; i <= N; i++, n++) { const t = i / N * TAU; lens(mx + sin(t) * wide * R[j], my + cos(t) * high * R[j], .4, B); P.setXYZ(n, B.x, B.y, B.z); const k = [.34, .46, .8, 1, 1][j]; c.copy(grey).lerp(night, j === 4 ? 1 : 0); K.setXYZW(n, c.r, c.g, c.b, amount * k * (j === 4 ? .8 : .43)); }
     P.needsUpdate = K.needsUpdate = true;
   }
   function dial() {
