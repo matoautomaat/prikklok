@@ -1,4 +1,4 @@
-import { DT, disc, dist, contains, yawTo, tick, emit, trace } from './rt_space.js';
+import { DT, disc, dist, contains, beside, yawTo, tick, emit, trace } from './rt_space.js';
 
 // Player fields have an explicit lifetime and pulse interval. The engine can also use
 // these for delayed cuts, echoes and travelling attacks. No timers survive an encounter.
@@ -187,7 +187,8 @@ export function hurt(F, s) {
   if (F.result || !e.hp || h.safe || !F.visible(e, p)) return false;
   // A sideways escape from the locked lane is still perfect if the invulnerable
   // window overlaps contact. Running clear before the dodge earns no bonus.
-  if (!contains(s, p) && !(h.protection && h.escaped?.includes(s))) return false;
+  // Contact of a charge is the moment the shoulder comes past you, not its start.
+  if (!contains(s, p) && !(h.protection && h.escaped?.includes(s) && (!s.route || beside(s, p)))) return false;
   if (s.low && p.y - F.floor(p.x, p.z, p.y) > .65) return false;
   const meta = { from: e, element: s.element, shape: s };
   if (h.protection) {

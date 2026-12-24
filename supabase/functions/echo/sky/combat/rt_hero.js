@@ -5,7 +5,7 @@ import { magic } from './rt_magic.js';
 
 // All times are seconds. The clock advances in steps of DT, independently of drawing.
 export const TIMING = {
-  buffer: .1, protection: .16, dodge: .275, dodgeCd: .82, combo: .88,
+  buffer: .1, early: .25, protection: .16, dodge: .275, dodgeCd: .82, combo: .88,
   follow: .16, heavyCommit: .045, dodgeExit: .1,
 };
 const groundRange = { 3: 3.4, 5: 2, 8: 3.5, 9: 2.8, 13: 1.2, 14: 3, 15: 1.3, 17: 4, 25: 3, 30: 3, 36: 3, 37: 4 };
@@ -166,15 +166,17 @@ function action(F, input) {
 function buffer(F, input) {
   const h = F.hero, a = h.action, key = input.skill || 0;
   if (h.pending && h.pending.until < F.t - 1e-8) h.pending = null;
+  if (h.evade >= F.t - 1e-8) return; // the dodge that waits goes first
   if (!input.attack && !key) return;
   if (key && (!F.stats.skills.includes(key) || !SKILLS[key] || h.cd[key] > TIMING.buffer + 1e-8)) return;
   if (!key && h.pending?.key) return;
   let window = TIMING.buffer;
   if (h.dodge > 0) window = Math.max(window, h.dodge - TIMING.dodgeExit + DT);
   if (a?.kind === 'swing') {
-    window = !key && a.combo < 3 ? a.duration - a.t + DT : TIMING.follow;
+    const rest = a.duration - a.t + DT;
+    window = !key && (a.combo < 3 || rest <= TIMING.early) ? rest : TIMING.follow;
     if (key && a.combo === 3) window = Math.max(window, a.contact + TIMING.heavyCommit - a.t + DT);
-  } else if (a?.kind === 'cast') window = TIMING.follow;
+  } else if (a?.kind === 'cast') window = Math.max(TIMING.follow, a.duration - a.t + DT);
   h.pending = { key, aim: input.aim == null ? null : F.aim, until: F.t + Math.max(TIMING.buffer, window) };
 }
 
@@ -200,8 +202,8 @@ function evade(F) {
   }
   h.action = h.pending = null; h.evade = 0; h.dodge = TIMING.dodge; h.dodgeCd = TIMING.dodgeCd;
   h.protection = TIMING.protection; h.perfect = false;
-  h.escaped = F.warnings.filter(s => s.locked && !s.started && contains(s, p));
-  h.direction = h.evadeYaw;
+  h.escaped = F.warnings.filter(s => s.locked && (s.route ? !s.tagged && contains(s.route, p) : !s.started && contains(s, p)));
+  h.direction = h.evadeYaw; h.left = { x: p.x, y: h.land ?? p.y, z: p.z, yaw: h.direction };
   emit(F, 'dodge', p, { yaw: h.direction, element: 'wind' });
   if (F.stats.perk === 'storm') field(F, disc(p, 3), 'lightning', 0, .12, s => strikeArea(F, s, 7, 'lightning', 0), 2, .38);
 }
@@ -220,8 +222,11 @@ export function playHero(F, input) {
   flight(F, input);
   const a = h.action;
   if (input.dodge) {
-    const heavyWait = a?.combo === 3 ? a.contact + TIMING.heavyCommit - a.t + DT : 0;
-    h.evade = F.t + Math.max(TIMING.buffer, heavyWait);
+    // Pressed a bit early, during the blow or in the last quarter second of the pause: keep this one press, and only
+    // this one. Much too early is no press at all, so a dodge never comes when you no longer expect it.
+    const commit = a?.combo === 3 ? a.contact + TIMING.heavyCommit - a.t + DT : a?.kind === 'cast' && !a.pulses ? a.contact - a.t + DT : 0;
+    h.evade = h.dodgeCd > TIMING.early ? 0 : F.t + Math.max(TIMING.buffer, commit, h.dodgeCd + DT);
+    if (h.evade) h.pending = null;
     h.evadeYaw = Number.isFinite(input.move) ? input.move : F.aim + Math.PI / 2;
   }
   // Light swings can be abandoned immediately. Commit a heavy blow from the

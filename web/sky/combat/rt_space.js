@@ -21,6 +21,12 @@ export function contains(s, p) {
   return s.kind !== 'ring' || d2 >= s.inner * s.inner;
 }
 
+// Level with this strip, however far to the side.
+export function beside(s, p) {
+  const along = (p.x - s.x) * Math.sin(s.yaw) + (p.z - s.z) * Math.cos(s.yaw);
+  return along >= 0 && along <= s.range;
+}
+
 export function tick(o, keys) {
   for (const k of keys) if (o[k] > 0) o[k] = o[k] - DT < 1e-8 ? 0 : o[k] - DT;
 }

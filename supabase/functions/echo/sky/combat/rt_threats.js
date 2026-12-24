@@ -41,12 +41,20 @@ const patterns = {
   tide: ['wave', 'water', 1.12, 16, 8, .85, 1.35],
   tremor: ['wave', 'physical', .89, 15, 7, .82, 1.24],
   final: ['wave', 'lightning', 1.5, 30, 12, 1.17, 1.84],
+  // Openings of one kind only. lock: the part of the wind-up after which the line stands still. arc: metres it walks
+  // around you before that. open: seconds afterwards in which it looks the wrong way.
+  wick: ['charge', 'physical', .9, 15, 5, 1.42, 1.32, { lock: .5556, arc: 1.5, open: .7 }],
+  spout: ['breath', 'water', .85, 13, 5, 1.05, 1.3],
+  snap: ['tail', 'physical', .8, 13, 3.1, 1.57, 1.3],
+  ram: ['charge', 'physical', 1.05, 19, 8, 1.7, 1.5, { open: .75 }],
 };
+export const SHOULDER = .45, DASH = 23; // how far the shoulder is before the middle of the body; metres a second of a charge
+// The first one is always the animal's own: whoever knows its tell knows the animal.
 const dance = {
-  vonkel: 'rush flare burst flames', theepo: 'steam comet burst', porsela: 'rush steam tide flood', zijdra: 'swoop dart tide',
-  bambas: 'rush leap sweep quake', mosso: 'rush quake blight tremor', vliero: 'rush swoop gale tackle', tingel: 'flash pulse hail',
-  dakko: 'tackle quake sweep', geodor: 'rush tremor quake', lumi: 'leap ray void', inkra: 'ray poison scythe',
-  kwaki: 'leap flood steam', zegella: 'tremor dart burst', lotil: 'tide lashes flood', snippo: 'rush flames flare',
+  vonkel: 'wick flare burst flames', theepo: 'spout comet burst', porsela: 'snap steam tide flood', zijdra: 'swoop dart tide',
+  bambas: 'leap rush sweep quake', mosso: 'quake rush blight tremor', vliero: 'swoop rush gale tackle', tingel: 'flash pulse hail',
+  dakko: 'tackle quake sweep', geodor: 'ram tremor quake', lumi: 'leap ray void', inkra: 'ray poison scythe',
+  kwaki: 'flood leap steam', zegella: 'tremor dart burst', lotil: 'tide lashes flood', snippo: 'flames rush flare',
   trommo: 'pulse tremor flash', oeli: 'swoop void ray', lampio: 'lashes tide dart',
 };
 const bosses = {
@@ -68,17 +76,26 @@ export function enemy(raw, i) {
     phase: 1, shield: 0, lift: 0, stagger: 0, stun: 0, broken: 0, flinch: 0, windup: 0, wet: raw.wet || 0, burn: 0,
     metal: raw.metal ?? (family === 'stone' || boss === 'sovereign'), reacts: {}, poison: 0, slow: 0,
     capturable: !i && (raw.capturable ?? !boss), canCapture: false, home: { x: raw.x ?? 0, y: raw.y ?? 0, z: raw.z ?? 0 },
-    rest: i ? 1.85 + .32 * i : boss ? 1 : .53, sequence: 0, cue: null, index: i,
+    rest: i ? 1.85 + .32 * i : boss ? 1 : .53, open: 0, sequence: 0, cue: null, index: i,
   };
 }
 
+const lines = {};
+const steps = line => lines[line] ||= line.split(' ');
+const actionsOf = e => steps(bosses[e.boss]?.[e.phase - 1] || (e.id?.startsWith?.('spark-') ? 'flash swoop pulse' : dance[e.species]) || dance.vonkel);
+// The opening blow is made from where it can reach you, or nobody ever sees what it means.
+function reaches(e, d) {
+  if (e.boss || e.sequence || e.stationary || e.rest < -1.5) return true;
+  const [move, , , , range] = patterns[actionsOf(e)[0]];
+  return ['meteor', 'pool', 'dive'].includes(move) || d <= range * .85;
+}
 function begin(F, e) {
-  const line = bosses[e.boss]?.[e.phase - 1] || (e.id?.startsWith?.('spark-') ? 'flash swoop pulse' : dance[e.species]) || dance.vonkel;
-  const actions = line.split(' '), id = actions[e.sequence++ % actions.length];
-  const [move, element, windup, power, range, size, rest] = patterns[id];
+  const actions = actionsOf(e), own = !e.boss && e.sequence % actions.length === 0, id = actions[e.sequence++ % actions.length];
+  const [move, element, windup, power, range, size, rest, more] = patterns[id];
   const duration = windup * (e.phase === 3 ? .9 : 1);
   const damage = Math.round(power * (1 + .014 * Math.min(60, e.level - 1)) * (e.index ? .7 : 1));
-  const q = e.cue = { id, move, element, duration, damage, range, size, rest: e.boss ? rest * .68 : rest, t: 0, marks: [], yaw: yawTo(e, F.player) };
+  const q = e.cue = { id, move, element, duration, damage, range, size, rest: e.boss ? rest * .68 : rest, t: 0, marks: [], yaw: yawTo(e, F.player),
+    own, lock: more?.lock || .37, arc: e.stationary ? 0 : more?.arc || 0, side: more?.arc && F.rand() < .5 ? -1 : 1, open: more?.open || 0 };
   e.move = move;
   const count = move === 'meteor' ? 3 : 1;
   for (let i = 0; i < count; i++) {
@@ -120,15 +137,19 @@ function clear(F, e, q) {
     else e.y = floor;
     e.lift = 0;
   }
-  e.cue = e.move = null; e.windup = 0; e.rest = q.rest;
+  e.cue = e.move = null; e.windup = 0; e.rest = q.rest; if (q.t >= q.duration) e.open = q.open;
 }
 
 function advance(F, e, q) {
   q.t += DT;
   const { duration, move, element } = q, active = q.t - duration;
   e.windup = clamp(q.t / duration, 0, 1);
-  const lock = q.t >= duration * .37;
-  if (!lock) track(F, e, q);
+  const lock = q.t >= duration * q.lock;
+  if (!lock) {
+    // It circles you a little; where the paw is put down the line stops turning with you.
+    if (q.arc) Object.assign(e, trace(F, e, yawTo(e, F.player) + q.side * 1.5708, q.arc * DT / (duration * q.lock)));
+    track(F, e, q);
+  }
   if (move === 'dive' && lock && active < 0) {
     // Lift after the destination is committed, then accelerate into the shadow.
     const dest = q.marks[0], k = clamp((e.windup - .37) / .63, 0, 1);
@@ -146,7 +167,9 @@ function advance(F, e, q) {
     if (q.t + 1e-8 < s.at) { live = true; continue; }
     if (!s.started) {
       s.started = true;
-      emit(F, 'impact', s, { shape: { ...s }, element, from: e });
+      // A charge has only set off: it lands where and when the shoulder arrives.
+      emit(F, move === 'charge' ? 'dash' : 'impact', s, { shape: { ...s }, element, from: e });
+      if (move === 'charge') s.route = lane(e, s.yaw, s.range, s.width);
       if (move === 'dive') { Object.assign(e, { x: s.x, y: s.y, z: s.z }); e.lift = 0; }
       if (move === 'pool' && element === 'poison') e.poison = 6;
       if (q.id === 'storm' && e.boss === 'raijin' && e.phase === 2 && s === q.marks[0]) {
@@ -163,16 +186,23 @@ function advance(F, e, q) {
     }
     if (move === 'pool') live = active < 2;
     if (move === 'charge') {
-      // A charge commits the lane on release. Once the shoulder passes, re-entering
-      // the trailing wake is safe. Shrink the danger mark to match.
-      if (s.next) Object.assign(s, s.next);
-      const distLeft = s.range, delta = Math.min(distLeft, 23 * DT);
-      const next = trace(F, e, s.yaw, delta);
-      live = distLeft > delta && dist(e, next) >= delta - 1e-6;
+      // The line was fixed; only the shoulder hurts. What is dangerous is the strip between the last two places of the
+      // body, so nobody is hit before it is there and the way behind it is safe. route: what is still to come.
+      const left = s.route.range, delta = Math.min(left, DASH * DT);
+      const next = trace(F, e, s.yaw, delta), gone = dist(e, next);
+      live = left > delta && gone >= delta - 1e-6;
+      Object.assign(s, { x: e.x, y: e.y, z: e.z, range: Math.min(left, gone + SHOULDER) });
       Object.assign(e, next);
-      s.next = lane(e, s.yaw, Math.max(0, distLeft - delta), s.width);
+      Object.assign(s.route, { x: e.x, y: e.y, z: e.z, range: Math.max(0, left - delta) });
     }
-    if ((!s.tagged || move === 'pool' && q.t > s.tagged + .66) && hurt(F, s)) s.tagged = q.t;
+    const n = F.events.length;
+    if ((!s.tagged || move === 'pool' && q.t > s.tagged + .66) && hurt(F, s)) {
+      s.tagged = q.t;
+      if (move === 'charge') { // the blow itself, before what it did to you
+        emit(F, 'impact', F.player, { shape: { ...s }, element, from: e });
+        F.events.splice(n, 0, F.events.pop());
+      }
+    }
     if (move === 'meteor' || !live) {
       s.done = true;
       F.warnings.splice(F.warnings.indexOf(s), 1);
@@ -224,8 +254,9 @@ export function foes(F) {
       Object.assign(e, trace(F, e, e.yaw + Math.PI, 1.65 * DT));
     }
     e.rest -= DT;
+    if (e.open > 0) { e.open = Math.max(0, e.open - DT); continue; } // carried past you: the flank is free
     e.yaw += clamp(turn(yawTo(e, p) - e.yaw), -.12, .12);
-    if (e.rest <= 0 && !F.warnings.length && F.visible(e, p)) begin(F, e);
+    if (e.rest <= 0 && !F.warnings.length && F.visible(e, p) && reaches(e, d)) begin(F, e);
     else if (e.rest < .62 && d > (e.boss ? 3.6 : 2.15) && !e.stationary) {
       Object.assign(e, trace(F, e, e.yaw, DT * (e.slow ? .9 : e.temper === 'brave' ? 3.3 : 2.45)));
     }

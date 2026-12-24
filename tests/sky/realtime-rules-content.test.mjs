@@ -70,7 +70,7 @@ test('release, stagger and loss of line of sight interrupt channels and a timed 
     F.hero.hp = 50; F.step();
     const s = F.warnings[0]; assert.ok(s);
     const press = Math.ceil(s.at * 60) - 6;
-    const log = play(F, press + 9, i => ({ skill: i === press ? id : 0, held: id }));
+    const log = play(F, press + 14, i => ({ skill: i === press ? id : 0, held: id }));
     if (id === 6) { assert.ok(F.hero.hp < 50); assert.equal(F.hero.action, null); }
     if (id === 23) { assert.equal(F.hero.hp, 50); assert.ok(F.hero.shield < 35); }
     if (id === 24 || id === 26) { assert.equal(F.hero.hp, 50); assert.ok(hits(log).some(e => e.skill === id)); }
@@ -81,7 +81,7 @@ test('release, stagger and loss of line of sight interrupt channels and a timed 
 test('fire, ice, lightning, wind, metal, shadow and gravity combine in twelve bounded reactions', () => {
   const got = new Set();
   for (const [a, b] of [[1, 6], [11, 1], [6, 21], [1, 21], [17, 8], [15, 6], [17, 18], [13, 0]]) {
-    const F = trial([a, b], {}, { metal: true }, { companions: [{ species: 'porsela' }] });
+    const F = trial([a, b], {}, { metal: true }, { companions: [{ species: 'lumi' }, { species: 'porsela' }] });
     const log = play(F, 185, t => ({ skill: t === 0 ? a : t === 26 ? b : 0, attack: !b && [26, 46, 67].includes(t) }));
     const triggers = log.filter(e => e.type === 'reaction');
     assert.ok(triggers.length < 20, 'recursive fields');
@@ -156,7 +156,7 @@ test('all species and seven boss rotations warn before impact, staggered marks n
       if (boss === 'raijin' && phase === 2) assert.equal(F.enemies.length, 3);
     }
   }
-  assert.equal(patterns.size, 35);
+  assert.equal(patterns.size, 39);
 });
 
 test('a level-one defensive kit can defeat all seven bosses, while attacking in place is risky', async () => {

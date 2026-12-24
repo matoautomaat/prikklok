@@ -42,15 +42,15 @@ test('a charge locks early, misses just outside, rewards a last-instant dodge an
   for (const what of ['stand', 'move', 'dodge', 'wall']) {
     let wall = false;
     const F = make({ visible: () => !wall });
-    steps(F, 84);
+    steps(F, 85);
     const s = F.warnings[0];
     assert.ok(s.locked && contains(s, F.player));
     const yaw = s.yaw;
-    if (what === 'move') F.player.x = s.width / 2 + .01;
+    if (what === 'move') { F.player.x = Math.cos(yaw) * (s.width / 2 + .01); F.player.z = -Math.sin(yaw) * (s.width / 2 + .01); }
     if (what === 'wall') wall = true;
     const events = steps(F, 27, i => ({ dodge: !i && what === 'dodge', move: Math.PI / 2 }));
     assert.equal(s.yaw, yaw);
-    assert.equal(F.hero.hp === F.hero.max, what !== 'stand');
+    assert.equal(F.hero.hp === F.hero.max, what !== 'stand', what);
     assert.equal(events.some(e => e.type === 'perfect'), what === 'dodge');
   }
 });
@@ -67,7 +67,7 @@ test('levitation has a finite landing and cannot bridge a gap', () => {
 
 test('an ally wets a group, every chain prefers wet targets, no repeats, line of sight breaks the channel', () => {
   let clear = true;
-  const F = make({ visible: () => clear, companions: [{ species: 'porsela' }],
+  const F = make({ visible: () => clear, companions: [{ species: 'lumi' }, { species: 'porsela' }],
     enemies: [2, 9.5, 3, 5].map((z, i) => ({ id: i, species: 'vonkel', x: 0, y: 0, z, max: 1000 })) });
   const a = steps(F, 12, i => ({ skill: i ? 0 : 1, held: 1 }));
   assert.equal(a.filter(e => e.type === 'splash').length, 3);
@@ -118,7 +118,7 @@ test('30, 60 and 120 Hz draws agree on input, lock, contact, defeat and restart 
     return log;
   }
   const baseline = trace(60);
-  assert.deepEqual(baseline.slice(0, 5), [[32, 'warn'], [54, 'lock'], [85, 'dodge'], [90, 'impact'], [90, 'perfect']]);
+  assert.deepEqual(baseline.slice(0, 5), [[32, 'warn'], [63, 'lock'], [85, 'dodge'], [86, 'dash'], [90, 'impact']]);
   assert.ok(baseline.some(([tick, type]) => tick === 117 && type === 'arc'));
   for (const hz of [30, 60, 120]) assert.deepEqual(trace(hz), baseline);
 });
