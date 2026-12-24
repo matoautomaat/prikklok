@@ -35,8 +35,8 @@ test('past the rim of the turtle a warm wind puts you back on the grass', () => 
 });
 test('nothing in the climb disappears, pushes or gives way', () => {
   const all = C.way.flatMap(q => [].concat(q.s || [], q.walls || [])).filter(Boolean); assert.ok(all.length > 35);
-  for (const s of new Set([...all, ...C.solids.filter(s => /^sk_/.test(s.look || ''))])) for (const k of ['blink', 'crumble', 'crack', 'vis', 'push', 'crush']) assert.ok(!s[k], `${s.look} at ${[s.x, s.y, s.z].map(v => v.toFixed(0))}: ${k}`);
-  const o = {}; for (const s of all) if (s.move) for (let t = 0; t < 60; t += 0.1) { const a = { x: s.x, y: s.y, z: s.z, yaw: 0 }, b = { ...a }; s.move(t, a); s.move(t + 0.1, b); assert.ok(Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) < 0.16, `${s.look} drifts too fast`); assert.ok(Math.hypot(a.x - s.x, a.y - s.y, a.z - s.z) < 3, `${s.look} drifts too far`); }
+  for (const s of new Set([...all, ...C.solids.filter(s => /^sk_/.test(s.look || ''))])) for (const k of ['blink', 'crumble', 'crack', 'vis', 'push', 'crush']) assert.ok(!s[k], `${s.look} at ${[s.cx, s.cz].map(v => Math.round(v))}: ${k}`);
+  for (const s of all) if (s.move) for (let t = 0; t < 60; t += 0.1) { const a = { x: s.x, y: s.y, z: s.z, yaw: 0 }, b = { ...a }; s.move(t, a); s.move(t + 0.1, b); assert.ok(Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) < 0.16, `${s.look} drifts too fast`); assert.ok(Math.hypot(a.x - s.x, a.y - s.y, a.z - s.z) < 3, `${s.look} drifts too far`); }
 });
 test('the cannon stands on the ground floor: you walk from the green isle to it, no wind and no stairs', () => {
   const K = C.cannon; assert.equal(K.y, F0); assert.equal(C.updraft, undefined); const isle = [].concat(C.way.at(-1).s)[0]; place(isle.x, isle.y, isle.z); let t = 0, top = -1e9, i = 0; const way = [[0, DZ - 4], [K.x, K.z + 2.6], [K.x, K.z + 2.2]];
