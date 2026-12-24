@@ -7,9 +7,10 @@ import { compile } from '../echo/beasts/_move.js';
 import { DT } from './rt_space.js';
 import { giantSound } from './sound_giant.js';
 import wing from './view_giant_wing.js';
+import four from './view_giant_four.js';
 
 const { sin, cos, PI, min, max, random, hypot } = Math, TAU = PI * 2, V = () => new T.Vector3();
-const KINDS = { donderwiek: wing }, OWN = new Set(['phase', 'death', 'impact', 'weak', 'weakhit', 'shut', 'stuck', 'clasp', 'bonk', 'guard', 'seam', 'shaken']);
+const KINDS = { donderwiek: wing, ...four }, OWN = new Set(['phase', 'death', 'impact', 'weak', 'weakhit', 'shut', 'stuck', 'clasp', 'bonk', 'guard', 'seam', 'shaken']);
 export const giantOf = e => KINDS[e?.boss];
 const clamp = x => min(1, max(0, x)), smooth = x => { x = clamp(x); return x * x * (3 - 2 * x); };
 
@@ -50,10 +51,10 @@ export function createGiants({ ink, camera, cam, floor, beast, audio }) {
   }
   function play(B, s, clip, name) { if (s.clip === clip && B.now === clip) return; const hit = B.what === 'hit' && !B.time; B.stop(); B.start(clip, name); s.clip = clip; if (hit) B.do('hit'); }
   // A clip never reaches its own end by itself, so a blow can still make the body flinch on top of it.
-  const stay = (B, dt) => { if (B.now && B.time + dt >= B.now.dur - .02) B.time = B.now.dur - .02 - dt; };
+  const stay = (B, dt) => { if (B.now && !B.now.loop && B.time + dt >= B.now.dur - .02) B.time = B.now.dur - .02 - dt; };
 
   function creature(F, e, dt) {
-    const G = giantOf(e), B = beast(e); if (!B?.body) return; const s = state(B, e);
+    const G = giantOf(e), B = beast(e); if (!B?.body) return; if (G.build && !G.built) { G.build(B.body.form.acts); G.built = true; } const s = state(B, e);
     if (e.hp <= 0) return dying(G, s, B, e, dt);
     const c = e.cue, wind = c ? c.t / c.duration : 0, clip = c && act(G, c.id);
     if (s.roar > 0) s.roar -= dt;
@@ -69,7 +70,7 @@ export function createGiants({ ink, camera, cam, floor, beast, audio }) {
     const bare = e.weak > 0 || e.broken > 0 ? 1 : 0; s.open += (bare - s.open) * (1 - Math.exp(-(bare ? 9 : 5) * dt)); s.jolt = max(0, s.jolt - dt * 3);
     B.glow(max(c && wind < 1 ? wind * .7 : 0, s.open * .8, s.jolt));
     // its own weight: every few steps the ground answers
-    const gone = hypot(e.x - s.x, e.z - s.z); s.x = e.x; s.z = e.z; if (gone < 2 && !(e.lift > .1) && (s.walk += gone) > 1.9) { s.walk = 0; s.side = -s.side; K.bone(p, B, s.side > 0 ? 'hl3' : 'hr3'); K.dust(p, 5, .55, 1.1); K.quake(.1); sound.play('step', .34); }
+    const gone = hypot(e.x - s.x, e.z - s.z); s.x = e.x; s.z = e.z; if (G.steps !== false && gone < 2 && !(e.lift > .1) && (s.walk += gone) > 1.9) { s.walk = 0; s.side = -s.side; K.bone(p, B, s.side > 0 ? 'hl3' : 'hr3'); K.dust(p, 5, .55, 1.1); K.quake(.1); sound.play('step', .34); }
     G.see(K, B, e, s, dt, wind);
     draw(G, B, e, s, dt);
   }
