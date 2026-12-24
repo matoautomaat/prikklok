@@ -10,7 +10,7 @@ import { readOwn, WAYS, wayOf, treadOf } from '../../web/sky/moves.js';
 import { first } from '../../web/sky/early.js';
 
 const WHO = ['lan', 'bo', 'xin', 'asami', 'masker'], A = new URL('../../web/sky/assets/', import.meta.url), file = w => new URL(`people/${w}_own.pack`, A), real = globalThis.fetch;
-let closed = false; globalThis.fetch = async u => { const s = String(u); if (closed && s.includes('_own')) return new Response('', { status: 404 }); return s.startsWith('file:') ? new Response(fs.readFileSync(fileURLToPath(s.split('?')[0]))) : real(u); };
+let closed = false; const asked = []; globalThis.fetch = async u => { const s = String(u); asked.push(s); if (closed && s.includes('_own')) return new Response('', { status: 404 }); return s.startsWith('file:') ? new Response(fs.readFileSync(fileURLToPath(s.split('?')[0]))) : real(u); };
 globalThis.createImageBitmap = async () => ({ width: 4, height: 4, close() {} }); globalThis.self ??= globalThis;
 const { createPeople } = await import('../../web/sky/people.js'), { loadPack } = await import('../../web/sky/look.js'), { loadMoves } = await import('../../web/sky/moves.js');
 const general = await loadMoves(loadPack), own = Object.fromEntries(WHO.map(w => [w, readOwn(new Uint8Array(gunzipSync(fs.readFileSync(file(w)))))]));
@@ -50,6 +50,10 @@ test('when the file does not come everybody jumps the general way, and when it c
   closed = true; const warn = console.warn; console.warn = () => {}; const Q = await world(), l = jump(), before = play(Q, 'bo', l); assert.equal(await Q.own('bo'), null); assert.ok(before.f.motion.name); console.warn = warn; closed = false;
   const f = Q.make('late', { who: 'bo', palette: 0, umbrella: 0 }, {}), pose = k => { Q.pose(f, l[k], 0, l[k].y, 0, 0, 1 / 60, 1 + k / 60, {}); return Object.fromEntries(Object.entries(f.bones).map(([n, b]) => [n, b.quaternion.clone()])); }; for (let k = 0; k < 50; k++) pose(k);
   let was = pose(50); assert.ok(await Q.own('bo')); let most = 0; for (let k = 51; k < 60; k++) { const now = pose(k); for (const j in now) most = Math.max(most, turn(now[j], was[j])); was = now; } assert.ok(most < 20, `${most}`);
+});
+test('whoever is Xin does not fetch the moves of Lan, who only holds his place while he loads', async () => {
+  const Q = await world(); asked.length = 0; const f = Q.make('x', { who: 'xin', palette: 0, umbrella: 0 }, {}); for (let k = 0; k < 4; k++) { await Promise.all(f.pics.map(p => p.ready)); await new Promise(r => setTimeout(r, 5)); }
+  assert.equal(f.who, 'xin'); assert.deepEqual(asked.filter(u => u.includes('_own')).map(u => u.split('/').pop().split('?')[0]), ['xin_own.pack']);
 });
 test('the rules do not know who you are, and the sound and the dust differ only a little', () => {
   const s = fs.readFileSync(new URL('../../web/sky/sim.js', import.meta.url), 'utf8'); assert.ok(!/moves\.js|people\.js|look\.who/.test(s));
