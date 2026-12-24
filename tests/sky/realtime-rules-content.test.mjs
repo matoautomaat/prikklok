@@ -90,7 +90,7 @@ test('all species and seven boss rotations warn before impact, staggered marks n
       F.primary.rest = 0;
       const announced = new Set();
       for (let i = 0; i < 1600; i++) {
-        F.step();
+        const was = { ...F.player }; F.step(); // a giant moves you out of its middle right after the blow, so where you stood counts too
         for (const s of F.warnings) {
           announced.add(s);
           if (s.source === F.primary) patterns.add(F.primary.cue.id);
@@ -98,7 +98,7 @@ test('all species and seven boss rotations warn before impact, staggered marks n
         }
         for (const e of F.events.filter(e => e.type === 'hurt')) {
           assert.ok(announced.has(e.shape), id);
-          assert.ok(e.shape.locked && contains(e.shape, F.player), id);
+          assert.ok(e.shape.locked && (contains(e.shape, F.player) || contains(e.shape, was)), id);
         }
         for (const e of F.enemies) assert.ok(Number.isFinite(e.x + e.y + e.z + e.yaw), id);
       }
