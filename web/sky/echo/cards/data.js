@@ -106,7 +106,7 @@ export const FOES = [
   { id: 'drake', name: ['Gouden draakje', '小金龙'], look: 'drake', hp: 48, way: [hit(13), hit(9)] },
   { id: 'cook', name: ['Keukengeest', '厨房小鬼'], look: 'cook', hp: 48, way: [hit(10), wall(10), hit(13)] },
   { id: 'squire', name: ['Zwijgende schildknaap', '沉默的侍从'], look: 'squire', elite: true, hp: 112, way: [hit(19), wall(14), hit(11, 2)] },
-  { id: 'commander', name: ['Lege bevelhebber', '空甲统帅'], look: 'commander', boss: true, hp: 184, way: [hit(18), wall(14), hit(23)], rise: 0.4, then: [hit(11, 2), hit(24)] },
+  { id: 'commander', name: ['Bevelhebber', '空甲统帅'], look: 'commander', boss: true, hp: 184, way: [hit(18), wall(14), hit(23)], rise: 0.4, then: [hit(11, 2), hit(24)] },
 ];
 export const FOE = Object.fromEntries(FOES.map(f => [f.id, f]));
 export const FIGHTS = [['armour'], ['banner'], ['shade', 'sprite'], ['sprite', 'sprite']];
@@ -121,7 +121,7 @@ export const KINDS = {
   smith: { name: ['Smid', '铁匠'], text: ['Maak één kaart sterker, gratis.', '免费强化一张牌。'] },
   shop: { name: ['Handelaar', '商人'], text: ['Koop een kaart of een voorwerp met je goud.', '用金币买牌或宝物。'] },
   elite: { name: ['Sterke wachter', '强敌'], text: ['Een zwaar gevecht. Je wint er een voorwerp.', '一场硬仗，获胜可得宝物。'] },
-  boss: { name: ['Lege bevelhebber', '空甲统帅'], text: ['Het laatste gevecht. Hij staat één keer weer op.', '最后一战，他会再站起来一次。'] },
+  boss: { name: ['Bevelhebber', '空甲统帅'], text: ['Het laatste gevecht. Hij staat één keer weer op.', '最后一战，他会再站起来一次。'] },
 };
 export const ROADS = [null, { name: ['De rustige weg', '安静的路'], text: ['Uitrusten en ontdekken.', '休息与探索。'] }, { name: ['De dappere weg', '勇敢的路'], text: ['Meer gevechten, meer goud.', '战斗更多，金币更多。'] }];
 
