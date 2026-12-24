@@ -184,7 +184,7 @@ export function createHunt(context) {
       F = duel = encounter = resolve = null; ending = active = false; cooldown = .9; training = null;
       if (!disposed) {
         cam.view = null; cam.pitch = lastPitch; cam.shake = previousShake; cam.glide(.55);
-        root.classList.remove('rt-live'); hud.end(); if (journal.open) back(); input.reset(); controller.reset(); refresh();
+        root.classList.remove('rt-live', 'rt-gone'); hud.end(); if (journal.open) back(); input.reset(); controller.reset(); refresh();
       }
     }
   }
@@ -209,7 +209,7 @@ export function createHunt(context) {
       await wait(lost ? 650 : item?.rarity >= 4 ? 1600 : 1200);
       if (disposed || battle !== F) return;
       if (lost) {
-        ui.cloud(true, true); await wait(240);
+        ui.cloud(true, true); root.classList.add('rt-gone'); await wait(240); // no bars and buttons on the white
         if (disposed || battle !== F) return;
         restore(); ui.cloud(false, true); ui.say(t('lost'), { icon: 'heart' });
       } else {

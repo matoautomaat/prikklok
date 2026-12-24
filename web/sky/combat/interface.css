@@ -6,6 +6,7 @@
 .rt-art { width:68%; height:68%; filter:drop-shadow(0 1px 3px #06141c75) }
 .rt-field, .rt-live .rt-journey, .sky.rt-live.rt-casting .rt-field, .sky:not([data-view=play]) .rt { display:none }
 .sky.rt-live .rt-field { display:block }
+.sky.rt-gone .rt-field { opacity:0; transition:opacity .18s }
 .sky.rt-live .sky-turn { display:none }
 @media (orientation:portrait) and (max-width:620px) {
   .sky.is-touch:not(.is-upright):not(.rt-live) .rt { display:none }
