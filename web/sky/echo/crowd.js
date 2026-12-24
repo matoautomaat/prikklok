@@ -114,7 +114,7 @@ export async function createCrowd({ look, at, seats = [], food = () => {}, plan,
   }; };
 
   // ---------------------------------------------------------------- at the table: crowd_eat.js
-  const { wipe, start, act, home, holds, smile, nodding, eat, drink, tell, wave, laugh, toast, pour, dine, soon } = createTable({ B, me, dishOf, food, local, eyesAt, eyesOn, eyesMe, calm, carry, arms, lay, TABLE_H });
+  const { wipe, start, act, home, holds, smile, nodding, eat, drink, tell, wave, laugh, toast, pour, dine, soon } = createTable({ B, me, dishOf, food, local, eyesAt, eyesOn, eyesMe, calm, carry, arms, lay, TABLE_H, staff: () => servers });
 
   // ---------------------------------------------------------------- the parties
   const parties = PARTIES.map(p => { const q = { ...p, who: all.slice(i0, i0 += p.who.length), talker: null, T: rnd(0.5, 3), stay: rnd(150, 420), state: 'here', next: 0, tea: rnd(8, 40), cheer: rnd(12, 60), fun: rnd(6, 20) }; q.who.forEach((P, i) => { P.party = q; P.nr = i; P.todo = []; }); return q; });

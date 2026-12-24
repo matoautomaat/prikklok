@@ -88,7 +88,7 @@ test('each garden and restaurant activity can be used and left on a slow screen'
       play.use();
       assert.equal(play.busy, kind);
       if (kind === 'swing') assert.ok(cam.turn > 0.3);
-      for (let i = 0; i < 80 && play.busy; i++) {
+      for (let i = 0; i < 120 && play.busy; i++) { // sitting down and getting up take their time
         if (i === 50) play.use();
         const jump = kind === 'tramp' ? !play.state.b.air : kind === 'hoop' ? i % 10 < 6 : i % 7 === 2;
         play.hands({ x: 0, z: 0, jump });

@@ -182,7 +182,7 @@ export async function createRestoIn({ w, look, garden = null }) {
   }
   function food(seat, kind = null, left = 1) {
     const id = seat?.id ?? seat; if (!spots.has(id)) { const s = seat?.id ? seat : garden?.seats?.find?.(q => q.id === id); if (!s) return; spots.set(id, spot(s)); } // a chair of the terrace
-    const was = served.get(id), k = Math.round(Math.max(0, Math.min(1, left)) * 8) / 8; if (!kind || !parts['plate_' + kind]) { if (was) { served.delete(id); stale = true; } return; }
+    const was = served.get(id), k = Math.round(Math.max(0, Math.min(1, left)) * 16) / 16; if (!kind || !parts['plate_' + kind]) { if (was) { served.delete(id); stale = true; } return; }
     if (was && was[0] === kind && was[1] === k) return; served.set(id, [kind, k]); stale = true;
   }
 
