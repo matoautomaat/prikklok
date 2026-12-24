@@ -26,7 +26,7 @@ export function beginOpen(store, { C, W, player, ticket, animals, startled, at }
 }
 function record(store, path, hunt, open) {
   const { F } = path, recording = createTape();
-  let pending = null, staged = null;
+  let pending = null, staged = null, cut = null; // cut: the recording up to the last animal that fell, for when the fight breaks off halfway
   // main.js already drives W.step. Stage canonical axes before it, then use
   // the same buttons for combat. Headless callers advance both clocks at once.
   function prepare(input, I) {
@@ -36,18 +36,23 @@ function record(store, path, hunt, open) {
   }
   function step(input = {}) {
     if (pending || F.result) return;
-    if (!staged) return path.advance(recording.push(input));
-    const a = staged; staged = null;
-    return path.contact(a);
+    if (!staged) path.advance(recording.push(input));
+    else { const a = staged; staged = null; path.contact(a); }
+    if (open && !F.result && F.events.some(e => e.type === 'death' && e.to && e.to.id !== 'echo')) cut = recording.encode();
   }
   // The store keeps the whole recording on the phone until the service has answered, and cuts a long one in parts.
   function finish() {
     return pending ??= store.do('huntEnd', { hunt, ...(open ? { open } : {}), tape: recording.encode() }).catch(error => { pending = null; throw error; });
+  }
+  // You fell off the edge or closed the page after one of them had fallen: that one still counts.
+  function broken() {
+    if (!open || pending || !cut) return null;
+    return pending = store.do('huntEnd', { hunt, open, tape: cut });
   }
   async function retreat() {
     if (open) return; // a ticket nobody used simply gets old
     if (pending) await pending.catch(() => {});
     if (!pending) return store.do('huntEnd', { hunt, retreat: true });
   }
-  return { F, prepare, step, advance: step, finish, retreat, hunt, open, get waiting() { return !!pending; } };
+  return { F, prepare, step, advance: step, finish, broken, retreat, hunt, open, get waiting() { return !!pending; } };
 }

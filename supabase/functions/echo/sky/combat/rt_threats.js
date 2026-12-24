@@ -3,7 +3,7 @@ import { DT, emit, cone, disc, lane, yawTo, dist, trace, spot, clamp, turn, cont
 import { heal, hurt, tickStatuses, field } from './rt_hits.js';
 import { AGAIN, COUNTER, forceOf, lifeOf, natureOf } from './rt_nature.js';
 import { GIANTS, LIGHT } from './rt_kits.js';
-import { kitOf, rate, read, choose, take, finish, clash, mend, hush, roam, shown as inView } from './rt_brain.js';
+import { kitOf, rate, read, choose, take, finish, clash, mend, hush, roam, shown as inView, RUN } from './rt_brain.js';
 
 // The long, heavy moves. Different species share silhouettes, not timings. The quick blows are in rt_kits.js; which
 // comes when is decided in rt_brain.js. Only the masked king and his helpers still go through a fixed list.
@@ -66,7 +66,7 @@ const patterns = {
   tassel: ['tail','water',0.9,12,3.6,1.7,1.2,{open: 0.7,lock: 0.4}],
   ram: ['charge', 'physical', 1.05, 19, 8, 1.7, 1.5, { open: .75 }],
 };
-export const SHOULDER = .45, DASH = 23; // how far the shoulder is before the middle of the body; metres a second of a charge
+export const SHOULDER = .45, DASH = RUN; // how far the shoulder is before the middle of the body; metres a second of a charge
 // The first one is always the animal's own: whoever knows its tell knows the animal.
 const dance = {
   vonkel: 'wick flare burst flames',
@@ -111,7 +111,13 @@ function rowOf(e, id) {
   const [move, power, reach, size] = LIGHT[id];
   return [move, BODILY.has(id) ? 'physical' : FAMILY[e.family] || 'physical', .42, power * LIGHTLY, reach, size, .3];
 }
-const ticksOf = (e, b) => b.ticks || rowOf(e, b.id)[2] * 60;
+const DROPS = 3, LATER = .24; // stones of one heavy shower, seconds between them
+// When it hurts, in seconds from now: every stone of a shower; a run sets off and then arrives.
+function hurtsAt(F, e, b) {
+  const [move, , windup, , reach, , , more] = rowOf(e, b.id), at = b.ticks ? b.ticks * DT : windup;
+  if (move === 'meteor' && b.heavy) return Array.from({ length: DROPS }, (_, i) => at + i * (more?.gap || LATER));
+  return move === 'charge' ? [at, at + Math.min(reach, dist(e, F.player)) / DASH] : [at];
+}
 function lifeAt(raw, i, boss, level, species) {
   if (boss) return ((boss === 'raijin' ? 1350 : boss === 'sovereign' ? 1450 : 1040) + level * 24) * (GIANTS[boss] ? GREAT : 1);
   const second = i && !raw.pack, plain = ((second ? 60 : 139) + 4 * level) * lifeOf(species, second);
@@ -156,9 +162,9 @@ function begin(F, e, blow) {
   const q = e.cue = { id, move, element, duration, damage, range, size, rest: e.boss ? rest * .68 : rest, t: 0, marks: [], yaw: yawTo(e, F.player),
     own, light, step: light && !e.stationary ? LIGHT[id][4] : 0, lock: more?.lock || (light ? .5 : .37), arc: e.stationary ? 0 : more?.arc || 0, side: more?.arc && F.rand() < .5 ? -1 : 1, open: more?.open || 0 };
   e.move = move;
-  const count = move === 'meteor' && !light ? 3 : 1;
+  const count = move === 'meteor' && !light ? DROPS : 1;
   for (let i = 0; i < count; i++) {
-    const s = { source: e, element, move, damage, progress: 0, locked: false, at: duration + i * (more?.gap || .24),
+    const s = { source: e, element, move, damage, progress: 0, locked: false, at: duration + i * (more?.gap || LATER),
       projectile: move === 'bolt' || move === 'meteor', low: ['tail', 'wave', 'slam', 'pool'].includes(move) };
     q.marks.push(s); F.warnings.push(s);
   }
@@ -273,6 +279,7 @@ function advance(F, e, q) {
     if (move === 'charge') {
       // The line was fixed; only the shoulder hurts. What is dangerous is the strip between the last two places of the
       // body, so nobody is hit before it is there and the way behind it is safe. route: what is still to come.
+      F.blow.t = F.t;
       const left = s.route.range, delta = Math.min(left, DASH * dt);
       const next = trace(F, e, s.yaw, delta), gone = dist(e, next);
       live = left > delta && gone >= delta - 1e-6;
@@ -343,13 +350,13 @@ function think(F, e, d, sees) {
   if (mend(F, e)) return;
   if (e.string) { // the next blow of its string
     const b = e.string.steps[e.beat];
-    if (e.rest <= 0) { if (!clash(F, e, ticksOf(e, b))) begin(F, e, b); else if (e.rest < -.9) finish(F, e); }
+    if (e.rest <= 0) { if (!clash(F, e, hurtsAt(F, e, b))) begin(F, e, b); else if (e.rest < -.9) finish(F, e); }
     else if (d > 1.8 && !e.stationary) Object.assign(e, trace(F, e, e.yaw, 2.2 * rate(e)));
     return;
   }
   if (e.rest <= 0 && !(F.quiet > F.t) && sees && inView(F, e)) {
     const s = choose(F, e, d, actionsOf(e)[0]);
-    if (s && !clash(F, e, ticksOf(e, s.steps[0]))) { take(F, e, s); begin(F, e, s.steps[0]); return; }
+    if (s && !clash(F, e, hurtsAt(F, e, s.steps[0]))) { take(F, e, s); begin(F, e, s.steps[0]); return; }
   }
   if (e.stationary) return;
   if (!sees && e.rest < .3) around(F, e); else roam(F, e, d);

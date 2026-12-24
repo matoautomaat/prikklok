@@ -54,7 +54,7 @@ export function createHunt(context) {
     } else if (a.creature) { // caught in a fight, before that became something else
       if (parts.wild?.list.has(a.wild)) parts.wild.take(a.wild);
       ui.say(t('say.friend', { n: hud.name(a.creature) }), { icon: 'heart', ms: 4200 });
-    } else if (a.won) ui.say([word('Je gevecht telt mee', '战斗已计入'), spoils(a)].filter(Boolean).join('  ·  '), { icon: 'grow', ms: 4200 });
+    } else if (a.won || a.fallen?.length) ui.say([word('Je gevecht telt mee', '战斗已计入'), spoils(a)].filter(Boolean).join('  ·  '), { icon: 'grow', ms: 4200 });
   }
   // What an animal leaves behind: for making lanterns, never the animal itself.
   const materials = a => Object.entries(a?.got?.stones || {}).filter(([k, n]) => MATERIALS[k] && n > 0).map(([id, n]) => ({ id, n, name: t.of(MATERIALS[id].name), color: MATERIALS[id].color }));
@@ -234,6 +234,11 @@ export function createHunt(context) {
     ending = true; controller.reset(); await wait(650); if (disposed || duel !== mine) return;
     ui.cloud(true, true); root.classList.add('rt-gone'); await wait(240); if (disposed || duel !== mine) return;
     leave('lose'); settle(true); restore(); input.reset(); ui.cloud(false, true); ui.say(t('lost'), { icon: 'heart' });
+  }
+  // Broken off halfway (you fell off the edge, the page closes): who had fallen already still counts.
+  function halfway() {
+    const sent = duel.broken(); if (sent) settleLater(sent);
+    leave('escape'); settle(true);
   }
   const reach = o => (DRAW[options.stats.family] || WEAPON) + (o.b.r || .4) + .9;
   function start() {
@@ -431,7 +436,7 @@ export function createHunt(context) {
   function step() {
     if (loose && F) { drift(); return; }
     if (!F || ending || !next) return;
-    if (p.dead > 0 && open) { ui.say(word('Je viel van de rand. Het dier is er nog', '你掉下去了，它还在原地'), { icon: 'paw' }); leave('escape'); settle(true); return; }
+    if (p.dead > 0 && open) { ui.say(word('Je viel van de rand. Het dier is er nog', '你掉下去了，它还在原地'), { icon: 'paw' }); halfway(); return; }
     if (p.dead > 0) { ui.say(word('Je viel van de rand. Het dier is er nog', '你掉下去了，它还在原地'), { icon: 'paw' }); resolve({ how: 'left' }); return; }
     for (const e of F.enemies) {
       let a = prev.get(e.id); if (!a) prev.set(e.id, a = {});
@@ -514,7 +519,7 @@ export function createHunt(context) {
       options.alpha = alpha;
       view.pose(F, X, dt, options);
     },
-    stop() { if (open) { leave('escape'); settle(true); } resolve?.({ how: 'left' }); },
+    stop() { if (open) halfway(); resolve?.({ how: 'left' }); },
     dispose() { disposed = true; this.stop(); if (spare) beasts.free(spare.B); off(); controller.dispose(); journal.dispose(); moods.dispose(); hud.dispose(); yard?.dispose(); view.dispose(); line.dispose(); },
   };
 }

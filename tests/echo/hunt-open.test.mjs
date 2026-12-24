@@ -129,3 +129,16 @@ test('red and yellow: nobody red near the start or for somebody new, and most of
   const start = C.start, hero = { level: 12, wins: 20 }; let red = 0, all = 0, first = 0; for (let i = 0; i < 60; i++) for (const w of wildsAt(T0 + i * 361000, C.homes)) { const h = C.homes.find(q => q.id === w.home), m = moodOf(w, h, hero, start); all++; if (m === 'red') { red++; if (Math.hypot(h.x - start.x, h.z - start.z) < 40) first++; } assert.equal(moodOf(w, h, { level: 2, wins: 9 }, start), 'yellow'); assert.equal(moodOf(w, h, { level: 30, wins: 1 }, start), 'yellow'); if (w.temper === 'shy' || w.temper === 'calm') assert.equal(m, 'yellow'); }
   console.log('red', red, 'of', all); assert.equal(first, 0); assert.ok(red / all > .1 && red / all < .5); assert.deepEqual([1, 4, 8, 12].map(l => groupOf(l, 'moon', 'isles')), [1, 2, 3, 4]); assert.equal(groupOf(60, 'meadow', 'isles'), 2); assert.equal(groupOf(60, 'crags', 'peak'), 3);
 });
+
+test('the start of a fight fits in one picture, alone and with four', async () => {
+  const G = await world(), s = G.phone(), ms = [];
+  for (const n of [1, 2, 3, 4]) { const spot = spots(G.now, n).find(q => !['meadow', 'camp'].includes(C.homes.find(h => h.id === q.home).area)); if (!spot) continue; G.now += 61000; const a = await ask(s, { ...spot, wild: spot.wild.slice(0, n) }), t = performance.now(), d = begin(G, s, a, spot); d.step({ attack: true }); ms.push([n, +(performance.now() - t).toFixed(1)]); d.F.result = 'escape'; C.apart?.(false); }
+  console.log('start in ms (animals, ms):', JSON.stringify(ms)); assert.ok(ms.length >= 2 && ms.every(q => q[1] < 50), JSON.stringify(ms)); s.close();
+});
+
+test('off the edge after one of two has fallen: that one is paid, the other stays; and a cut recording without a fallen one is refused', async () => {
+  const G = await world(), s = G.phone(), spot = spots(G.now, 2)[0], a = await ask(s, spot), d = begin(G, s, a, spot); assert.equal(d.broken(), null);
+  const { F } = d; for (let i = 0; i < 5000 && F.enemies.every(e => e.hp > 0); i++) { const e = F.enemies.reduce((x, y) => Math.hypot(x.x - F.player.x, x.z - F.player.z) < Math.hypot(y.x - F.player.x, y.z - F.player.z) ? x : y), h = Math.atan2(e.x - F.player.x, e.z - F.player.z), far = Math.hypot(e.x - F.player.x, e.z - F.player.z) > 2; d.step({ x: far ? Math.sin(h) : 0, z: far ? Math.cos(h) : 0, attack: i % 8 === 0 }); }
+  assert.equal(F.result, null); for (let i = 0; i < 40; i++) d.step({ x: 1 }); G.now += F.frame * 17 + 300; const out = await d.broken(); C.apart?.(false);
+  assert.equal(out.how, 'escape'); assert.equal(out.fallen.length, 1); assert.equal(G.me().hero.wins, 10); assert.equal(G.me().gone.length, 1); s.close();
+});

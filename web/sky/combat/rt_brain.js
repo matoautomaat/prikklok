@@ -9,7 +9,7 @@ export const rate = e => DT * (e.rate ?? 1); // its own clock: a spell may slow 
 const WAIT = [48, 84]; // ticks between two strings, in which it walks
 export const SPACE = 24 / 60; // seconds between two blows of different animals
 export const AWAY = 1.45; // further than this from where you look nobody starts
-const RUN = 23; // metres a second of a charge (DASH in rt_threats.js)
+export const RUN = 23; // metres a second of a charge
 const CALL = { every: 8, ticks: 48, reach: 8, spur: 4, gain: .06 }; // who helps or calls
 
 // What you have been doing. Once a step.

@@ -80,6 +80,7 @@ test('never more than two of them attack at once, one of them close; two blows o
       assert.ok(busy.length <= 2, name); assert.ok(new Set(F.warnings.map(w => w.source)).size <= 2, name);
       assert.ok(busy.filter(e => e.string && e.string.tag !== 'S' && e.string.from < 3.5).length <= 1, name + ' two close');
       for (const e of busy) if (!had.has(e) && F.target?.hp && e !== F.target) assert.ok(Math.abs(turn(to(F.player, e) - to(F.player, F.target))) < AWAY + .35, name + ' from behind');
+      // four tenths of a second between two blows; a run that has to follow you may arrive up to a fifth of a second later than thought
       for (const e of falls(F)) if (last?.e !== e || F.frame - last.at > 20) {
         blows++; if (last && last.e !== e) assert.ok(F.frame - last.at >= (last.run || F.events.some(v => v.shape?.source === e && v.shape.move === 'charge') ? 12 : SPACE * 60 - 1), `${name}: ${F.frame - last.at} ticks between two`); last = { e, at: F.frame, run: F.events.some(v => v.shape?.source === e && v.shape.move === 'charge') };
       }

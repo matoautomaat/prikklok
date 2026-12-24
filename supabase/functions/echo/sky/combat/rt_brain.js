@@ -9,6 +9,7 @@ export const rate = e => DT * (e.rate ?? 1); // its own clock: a spell may slow 
 const WAIT = [48, 84]; // ticks between two strings, in which it walks
 export const SPACE = 24 / 60; // seconds between two blows of different animals
 export const AWAY = 1.45; // further than this from where you look nobody starts
+export const RUN = 23; // metres a second of a charge
 const CALL = { every: 8, ticks: 48, reach: 8, spur: 4, gain: .06 }; // who helps or calls
 
 // What you have been doing. Once a step.
@@ -32,11 +33,17 @@ function free(F, e, s) {
   for (const q of F.enemies) if (q !== e && q.hp && busy(q)) { n++; if (!far(q.string || s)) near++; if (q.string && heavy(q.string)) great++; }
   return n < 2 && (n === 0 || (far(s) || !near) && !(great && heavy(s)));
 }
-// Would this blow fall together with one of somebody else, or right after it?
-export function clash(F, e, ticks) {
-  const at = ticks * DT;
-  if (F.blow && F.blow.e !== e && F.blow.e.hp && F.t + at - F.blow.t < SPACE) return true;
-  for (const w of F.warnings) if (w.source !== e && !w.started && Math.abs(w.at - w.source.cue.t - at) < SPACE) return true;
+// Would this blow fall together with one of somebody else, or right after it? list: the seconds from now at which it hurts.
+export function clash(F, e, list) {
+  const was = F.blow && F.blow.e !== e && F.blow.e.hp ? F.blow.t - F.t : -9;
+  for (const at of list) {
+    if (Math.abs(at - was) < SPACE) return true;
+    for (const w of F.warnings) {
+      if (w.source === e) continue;
+      const left = w.at - w.source.cue.t, run = w.route ? w.route.range : w.move === 'charge' ? Math.min(w.range, dist(w.source, F.player)) : 0;
+      if (!w.started && Math.abs(left - at) < SPACE || run && Math.abs(Math.max(0, left) + run / RUN - at) < SPACE) return true;
+    }
+  }
   return false;
 }
 export const shown = (F, e) => { const t = F.target?.hp ? F.target : null; return !t || t === e || Math.abs(turn(yawTo(F.player, e) - yawTo(F.player, t))) < AWAY; };

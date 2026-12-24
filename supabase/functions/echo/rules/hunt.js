@@ -109,6 +109,7 @@ async function endOpen(x, h, { wildFor, engine, fresh }) {
   } else {
     if (['taps', 'lantern', 'attempt'].some(k => x.args[k] !== undefined)) no('bad');
     r = await engine.open(h, open, tape, engine.practice ? Infinity : 60 + Math.floor((now - open.at) * .06));
+    if (r.result === null && r.fallen.length) r.result = 'escape'; // it broke off after one had fallen (profile_record.js: broken)
     if (!['win', 'lose', 'escape'].includes(r.result)) no('bad');
     if (busyAt(p, open.at, open.at + r.tick * 1000 / 60)) no('gone');
   }
