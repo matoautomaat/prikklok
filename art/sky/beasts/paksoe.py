@@ -137,7 +137,7 @@ def ground(id, **forms):
     make(id, **forms)
 if __name__ == '__main__':
     ground('paksoe',
-      a=dict(tall=.58, mid=-.05, near=6300, far=1080, quality=76, shine=lambda p, c: .32*part('paksoe_a', 'flesh')(p, c)+.25*part('paksoe_a', *fins('fin_l', 'fin_r', 'tail_l', 'tail_r'), *NEW)(p, c), stiff={'x_new': part('paksoe_a', *NEW)}, eye=(0, 0, 0), lid='#E3EBBC', fat={'head': 1.5, 'chest': 1.2}, lift=0, light=1, vivid=1, bones='''
+      a=dict(tall=.58, mid=-.05, near=6300, far=1080, quality=74, shine=lambda p, c: .32*part('paksoe_a', 'flesh')(p, c)+.25*part('paksoe_a', *fins('fin_l', 'fin_r', 'tail_l', 'tail_r'), *NEW)(p, c), stiff={'x_new': part('paksoe_a', *NEW)}, eye=(0, 0, 0), lid='#E3EBBC', fat={'head': 1.5, 'chest': 1.2}, lift=0, light=1, vivid=1, bones='''
         hips  -      0 .43 -.08
         chest hips   0 .44 .05
         head  chest  0 .46 .14     > 0 .47 .46
@@ -149,7 +149,7 @@ if __name__ == '__main__':
         x_tl2_l x_tl_l .20 .625 -.80 > .42 .76 -.865
         wl1 chest    .235 .32 .09
         wl2 wl1      .43 .255 .01  > .69 .29 -.13'''),
-      b=dict(tall=.92, mid=-.10, near=6700, far=1030, quality=76, shine=lambda p, c: .30*part('paksoe_b', 'flesh')(p, c)+.22*part('paksoe_b', *fins('fin_l', 'fin_r', 'tail_l', 'tail_r'), *BLOW, *[f'in{i}' for i in range(4)], *[f'out{i}' for i in range(3)])(p, c)+.95*part('paksoe_b', 'dew')(p, c), stiff={'x_new': part('paksoe_b', *BLOW)}, eye=(0, 0, 0), lid='#E3EBBC', fat={'head': 1.5, 'chest': 1.2}, lift=0, light=1, vivid=1, bones='''
+      b=dict(tall=.92, mid=-.10, near=6700, far=1030, quality=73, shine=lambda p, c: .30*part('paksoe_b', 'flesh')(p, c)+.22*part('paksoe_b', *fins('fin_l', 'fin_r', 'tail_l', 'tail_r'), *BLOW, *[f'in{i}' for i in range(4)], *[f'out{i}' for i in range(3)])(p, c)+.95*part('paksoe_b', 'dew')(p, c), stiff={'x_new': part('paksoe_b', *BLOW)}, eye=(0, 0, 0), lid='#E3EBBC', fat={'head': 1.5, 'chest': 1.2}, lift=0, light=1, vivid=1, bones='''
         hips  -      0 .51 -.15
         chest hips   0 .52 .02
         head  chest  0 .53 .20     > 0 .54 .68
