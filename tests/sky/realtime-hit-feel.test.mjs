@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from '../../web/vendor/three-0.188.0/three-wok.min.js';
 import { WEIGH, LONGEST, PUSH, MATTER, createImpact, kindOf, weigh } from '../../web/sky/combat/view_impact.js';
-import { MIX, RATE as FULL, boom, cry, low, reply, ring, thump } from '../../web/sky/combat/sound_hits.js';
+import { MIX, RATE as FULL, boom, cry, hits, low, reply, ring, thump } from '../../web/sky/combat/sound_hits.js';
 import { MOST, desk } from '../../web/sky/combat/sound_level.js';
 import { LONG, RATE, SHORT, WAYS, createReady, habit, prepare, tick, wayOf } from '../../web/sky/combat/sound_ready.js';
 import { TRICKS, trick } from '../../web/sky/combat/sound_tricks.js';
@@ -97,4 +97,12 @@ test('the five small effects are drawn and heard, short, and gone again', () => 
 
 test('numbers: the answer and the last blow have their own look, a blocked answer has not', () => {
   const to = { hp: 5 }; assert.equal(classOf({ type: 'hit', answer: true, to, tier: 'heavy' }), 'answer'); assert.equal(classOf({ type: 'hit', combo: 1, answer: true, to: { hp: 0 } }), 'last'); assert.equal(classOf({ type: 'hit', combo: 1, tier: 'light', to }), ''); assert.equal(classOf({ type: 'hit', combo: 1, tier: 'light', to: { id: 'echo', hp: 0 } }), '', 'its double is not the last blow'); assert.notEqual(classOf({ type: 'hit', answer: true, braced: true, to }), 'answer');
+});
+
+test('half way it calls once, in its own voice: wild, tired and sly do not sound alike', () => {
+  const S = speakers(), K = hits(S.audio), E = { id: 'a', species: 'vonkel', hp: 40, max: 90 }, F = { enemies: [E], player: {} }, heard = [];
+  K.ready(F); for (let i = 0; i < 400; i++) K.update(F, false); K.cue({ type: 'hit', to: E, tier: 'light', combo: 1, element: 'physical' }, F);
+  for (const mood of ['wild', 'tired', 'sly']) { S.ctx.currentTime += 3; const n = S.played.length; assert.equal(K.cue({ type: 'mood', from: E, to: E, mood }, F), true); assert.equal(S.played.length, n + 1, mood); heard.push(S.played.at(-1)); }
+  assert.notEqual(heard[0].b, heard[1].b); assert.ok(heard[2].rate > heard[0].rate * 1.1 && heard[1].rate < heard[0].rate);
+  const n = S.played.length; K.cue({ type: 'mood', to: E, mood: 'unknown' }, F); assert.equal(S.played.length, n);
 });

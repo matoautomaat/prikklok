@@ -228,16 +228,19 @@ export function hits(audio) {
     live.push({ s, g, vol, end: now + lag + buf.duration / rate }); return true;
   }
   const pick = (key, n) => { let k = floor(random() * n); if (n > 1 && k === last.get(key)) k = (k + 1 + floor(random() * (n - 1))) % n; last.set(key, k); return k; };
-  function speak(e, call, vol, lag, wait) {
+  function speak(e, call, vol, lag, wait, tune = 1) {
     const E = e.to, now = home0.currentTime; if (!E?.species || !VOICE[E.species] || !(vol > 0) || (said.get(E.id) || 0) > now) return;
-    said.set(E.id, now + wait); const n = pick(E.id + call, CALLS[call]); sound(recipes.cry(E.species, E.stage ? 1 : 0, call, n), vol, lag, .97 + random() * .06);
+    said.set(E.id, now + wait); const n = pick(E.id + call, CALLS[call]); sound(recipes.cry(E.species, E.stage ? 1 : 0, call, n), vol, lag, tune * (.97 + random() * .06));
   }
+  // Half way (rt_beat.js MOOD): one call, once. wild: up and loud · tired: it sinks away · sly: short, high and soft.
+  const TURN = { wild: ['wow', .95, 1.06], tired: ['dizzy', .8, .9], sly: ['wow', .6, 1.3] };
   function cue(e, F) {
-    if (!['hit', 'hurt', 'interrupt', 'stagger', 'death'].includes(e.type)) return false;
+    if (!['hit', 'hurt', 'interrupt', 'stagger', 'death', 'mood'].includes(e.type)) return false;
     const tap = open(); if (!tap) return false; line(tap); if (!store.has('low')) return false;
     const wild = e.to && e.to !== (F || fight)?.player;
     if (e.type === 'hurt') { if (e.amount > 0) { sound(recipes.body('fur', true, 0), .85); sound(recipes.low(), .5); sound(recipes.tock(), .4); } return false; }
     if (!wild) return false;
+    if (e.type === 'mood') { const c = TURN[e.mood]; if (c) { said.delete(e.to.id); speak(e, c[0], c[1], .04, .5, c[2]); } return true; }
     const m = (MATTER[e.to.species] || ['fur'])[0];
     if (e.type === 'interrupt') { sound(recipes.snap(), .62); said.delete(e.to.id); speak(e, 'wow', .7, .05, .4); return true; }
     if (e.type === 'stagger') { sound(recipes.snap(), .4); sound(recipes.low(), .75); sound(recipes.stars(), .42); said.delete(e.to.id); speak(e, 'dizzy', .72, .09, .8); return true; }
