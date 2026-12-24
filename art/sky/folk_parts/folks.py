@@ -38,10 +38,12 @@ def princess(lo):
     arm(p, [(-.028, .034, 0), (.0, .050, 0), (.06, .056, .002), (.15, .053, .010), (.24, .055, .040), (.32, .062, .120), (.40, .070, .215)], 'sleeve', 2, lo, 10, .26); hands(p, lo); 0 if lo else shoes(p, lo, 3, .9, tris=36, curl=.02)
     return finish(p, dict(leg=1.10, th=(1, 1.10, 1), sh=(1, 1.10, 1), hips=(1, 1.0, 1), sk=(1, 1.10, 1), spine=(.97, 1.04, .97), chest=(.96, 1.03, .96), head=(.93, .93, .93), ua=(.97,) * 3, fa=(1.0,) * 3))
 
-def knight(lo):
-    p = Figure(); kithead(p, 'knight', lo, keep=lambda V, t: ~((t == 1) & (V[:, 1] > 1.36)))
+def knight1(lo): return knight(lo, 1)
+def knight2(lo): return knight(lo, 2)
+def knight(lo, v=0): # 0 the round one with the moustache, 1 tall and old, with a white beard, 2 a woman with long hair
+    p = Figure(); kithead(p, ('knight', 'knight1', 'knight2')[v], lo, keep=lambda V, t: ~((t == 1) & (V[:, 1] > 1.36)))
     st = np.linspace(0, 1, 6) # his moustache, broad and proud
-    lump(p, lambda P: rod(sidey(P), curve([(.002, 1.287, .116), (.030, 1.283, .113), (.058, 1.286, .096), (.078, 1.306, .080)], 7), [.0115, .0135, .0095, .0025]), (-.10, 1.25, .04), (.10, 1.33, .14), T8(lo, 64, 20), only('head'), 1, 'shine', 56, lambda V: UV('hair', np.abs(V[:, 0]) * 6, .5))
+    if v == 0: lump(p, lambda P: rod(sidey(P), curve([(.002, 1.287, .116), (.030, 1.283, .113), (.058, 1.286, .096), (.078, 1.306, .080)], 7), [.0115, .0135, .0095, .0025]), (-.10, 1.25, .04), (.10, 1.33, .14), T8(lo, 64, 20), only('head'), 1, 'shine', 56, lambda V: UV('hair', np.abs(V[:, 0]) * 6, .5))
     def helm(P): s = sidey(P); d = skull(P, 'r', False, .024); d = np.maximum(d, -ball(s, (0, 1.325, .150), (.094, .094, .110))); d = np.maximum(d, 1.225 - P[:, 1]); d = mix(d, rod(s, curve([(0, 1.435, .150), (.060, 1.425, .135), (.112, 1.36, .085), (.118, 1.275, .062), (.085, 1.222, .085)], 9), .0135), .008); d = mix(d, rod(s, curve([(.10, 1.255, -.06), (.150, 1.235, -.075), (.0, 1.215, -.185)], 7), .012), .03); d = mix(d, ball(s, (0, 1.578, -.02), (.030, .024, .030)), .012); return mix(d, rod(s, [(0, 1.59, -.02), (0, 1.625, -.02)], [.014, .020]), .008)
     lump(p, helm, (-.19, 1.19, -.24), (.19, 1.67, .20), T8(lo, 420, 90), only('head'), 7, 'shine', T8(lo, 80, 36), lambda V: UV('plate', np.arctan2(V[:, 0], V[:, 2]) / TAU + .5, np.clip(.02 + (1.6 - V[:, 1]) * .2, 0, .26)))
     if not lo: lump(p, lambda P: (lambda s: mix(mix(ball(s, (0, 1.468, .150), (.024, .026, .012)), ball(s, (.026, 1.452, .144), (.018, .018, .010)), .006), ball(s, (.048, 1.444, .134), (.011, .011, .009)), .005))(sidey(P)), (-.07, 1.42, .11), (.07, 1.51, .18), 54, only('head'), 6, 'shine', 44, flat('gold'))
@@ -54,9 +56,11 @@ def knight(lo):
     for i in range(1 if lo else 2): trunk(p, [(.700 + i * .055, .180 - i * .010, .164 - i * .012, -.158 + i * .012), (.775 + i * .055, .158, .142, -.136)], 'steel', 7, lo, 18, w_skirt(.88, .06), made='shine')
     lion(p, lo, (0, .872, .150), .066, (-.09, .78, .09), (.09, .97, .23), 420, 'hips', 'gold')
     Q = rig_turn(50, 0); lion(p, lo, (.176, 1.158, .012), .088, (.06, 1.03, -.12), (.31, 1.30, .14), 300, lambda q: {'ua' + q: .6 * np.ones(1), 'chest': .4 * np.ones(1)}, 'gold', Q)
-    arm(p, [(.0, .058, 0), (.08, .066, .004), (.17, .060, .006), (.235, .052, 0)], 'flower', 3, lo, 8, cap=False); arm(p, [(.215, .046, 0), (.235, .062, 0), (.32, .056, 0), (.40, .050, 0), (.425, .060, 0)] if not lo else [(.215, .056, 0), (.425, .056, 0)], 'steel', 7, lo, 8, made='shine', cap=not lo); hands(p, lo, 5, 90, 1.24, 'cloth')
+    arm(p, [(.0, .058, 0), (.08, .066, .004), (.17, .060, .006), (.235, .052, 0)], 'flower', 3, lo, 8, cap=False); arm(p, [(.215, .046, 0), (.235, .062, 0), (.32, .056, 0), (.40, .050, 0), (.430, .062, 0), (.456, .054, 0)] if not lo else [(.215, .056, 0), (.450, .056, 0)], 'steel', 7, lo, 8, made='shine', cap=not lo); hands(p, lo, 7, 90, (1.20, 1.14, 1.04)[v], 'shine')
     legs(p, [(.24, .070, .072, -.074), (.34, .084, .088, -.086), (.50, .090, .094, -.088), (.66, .098, .102, -.096), (.80, .092, .096, -.096)], 'tee', 4, lo, 8); legs(p, [(.09, .056, .060, -.062), (.16, .060, .064, -.064), (.28, .070, .080, -.070), (.42, .072, .094, -.066), (.45, .064, .080, -.05)] if not lo else [(.09, .058, .062, -.062), (.45, .070, .084, -.062)], 'steel', 7, lo, 8, 'shine'); shoes(p, lo, 7, 1.22, curl=.02, tris=230)
     halberd(p, lo)
+    if v == 1: return finish(p, dict(leg=1.0, th=(1.06, 1.0, 1.06), sh=(1.06, 1.0, 1.06), ft=(1.04, 1, 1.04), hips=(1.20, 1.0, 1.20), sk=(1.20, 1.0, 1.22), spine=(1.20, 1.10, 1.18), chest=(1.28, 1.10, 1.20), ua=(1.10,) * 3, fa=(1.08,) * 3, head=(1.03,) * 3))
+    if v == 2: return finish(p, dict(leg=1.0, th=(.94, 1.0, .94), sh=(.94, 1.0, .94), ft=(.92, 1, .92), hips=(1.02, 1.0, 1.02), sk=(1.06, 1.0, 1.06), spine=(.98, 1.06, .98), chest=(1.04, 1.04, 1.0), ua=(.96,) * 3, fa=(.96,) * 3, head=(.98,) * 3))
     return finish(p, dict(leg=.80, th=(1.12, .80, 1.12), sh=(1.10, .80, 1.10), ft=(1.08, 1, 1.08), hips=(1.42, 1.0, 1.44), sk=(1.42, .80, 1.44), spine=(1.42, 1.05, 1.42), chest=(1.42, 1.02, 1.36), ua=(1.15,) * 3, fa=(1.12,) * 3, head=(1.10,) * 3))
 def lion(p, lo, c, r, a, b, tris, W, col, turn=None): # a lion's head of metal; from far away only a boss
     f = (lambda P: ball(P, c, (r * .95, r * .95, r * .55))) if lo else (lambda P: lionhead(P, c, r, turn)); lump(p, f, a, b, T8(lo, tris, 16), W if callable(W) else only(W), 6, 'shine', T8(lo, 56, 16), flat(col), sides=callable(W))
@@ -106,5 +110,9 @@ def sword(p, lo):
 # ------------------------------------------------------------------ those of the stalls and those who stroll: whole people from the wardrobe of the village (folk_people.py)
 def visitor(lo, who): return ready('visitor%d' % who, lo)
 def keeper(lo): return ready('keeper', lo)
+def keeper1(lo): return ready('keeper1', lo)
+def keeper2(lo): return ready('keeper2', lo)
 def ready(who, lo):
-    r = made('whole_' + who); q = r['~' if lo else '']; P = {k: q[k] for k in 'VFUWNC'}; P['U'] = cellv(who, P['U']); return P, [A(*b) for b in r['rest']]
+    r = made('whole_' + who); q = r['~' if lo else '']; P = {k: q[k] for k in 'VFUWNC'}; U = P['U']; P['U'] = cellv(q['cell'], U)
+    if q.get('face'): h = U[:, 0] * 680 < 296; P['U'][h] = cellv(q['face'], U[h])
+    return P, [A(*b) for b in r['rest']]

@@ -11,8 +11,8 @@ sys.dont_write_bytecode = True
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE + '/folk_parts', HERE]; DST = os.environ.get('FOLK_OUT', os.path.join(HERE, '..', '..', 'web', 'sky', 'assets')); KEEP = os.path.join(tempfile.gettempdir(), 'folk_kit'); os.makedirs(KEEP, exist_ok=True)
 import numpy as np
 from concurrent.futures import ProcessPoolExecutor
-WHO = ['princess', 'knight', 'armour', 'keeper', 'visitor0', 'visitor1', 'visitor2', 'visitor3', 'butler', 'lantern', 'lady', 'imp', 'follower', 'dragon', 'plait']
-KIT = ('princess', 'knight', 'visitor0', 'visitor1', 'visitor2', 'visitor3', 'keeper', 'butler', 'lady') # their heads, or all of them, come out of the kit of the village: folk_people.py, a program of its own
+WHO = ['princess', 'knight', 'knight1', 'knight2', 'armour', 'keeper', 'keeper1', 'keeper2', 'visitor0', 'visitor1', 'visitor2', 'visitor3', 'butler', 'lantern', 'lady', 'imp', 'follower', 'dragon', 'plait']
+KIT = ('princess', 'knight', 'knight1', 'knight2', 'keeper1', 'keeper2', 'visitor0', 'visitor1', 'visitor2', 'visitor3', 'keeper', 'butler', 'lady') # their heads, or all of them, come out of the kit of the village: folk_people.py, a program of its own
 def one(who):
     import folks, spooks; f = (lambda lo: folks.visitor(lo, int(who[-1]))) if who.startswith('visitor') else getattr(folks, who, None) or getattr(spooks, who); r = {}
     for lo in (False, True): P, rest = f(lo)[:2]; r['~' if lo else ''] = P; r['rest'] = [np.asarray(q).tolist() for q in rest] if rest is not None else None

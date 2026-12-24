@@ -23,7 +23,7 @@ def kithead(p, who, lo, mist=None, keep=None): # keep(V, tone) -> which points s
     q = made('head_' + who)['~' if lo else '']; V, F, C = q['V'], q['F'], q['C'].copy(); W = q['W']; assert W.shape[1] == len(p.names)
     if keep is not None: k = keep(V, np.round(C[:, 1] * 10)); F = F[k[F].any(1)]
     if mist is not None: C[:, 3] = mist
-    p.kit = getattr(p, 'kit', []) + [(p.n, p.n + len(V))]; p.L.append((V, F + p.n, cellv(who, q['U']), W, q['N'], C)); p.n += len(V); return p
+    p.kit = getattr(p, 'kit', []) + [(p.n, p.n + len(V))]; p.L.append((V, F + p.n, cellv(q.get('face') or who, q['U']), W, q['N'], C)); p.n += len(V); return p
 # ------------------------------------------------------------------ hair: a cap that leaves the face free, and locks that flow over it
 def hair(p, t, L, lo, tris=460, up=.017, open_=((0, 1.315, .135), (.090, .112, .110)), low=1.285, tone=1, n=70, lob=(-.21, 1.0, -.27), hib=(.21, 1.72, .20), extra=None, w=None, mist=None, cap=True):
     def f(P):

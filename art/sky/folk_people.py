@@ -15,8 +15,10 @@ KEEP = os.path.join(tempfile.gettempdir(), 'folk_kit'); os.makedirs(KEEP, exist_
 SKIN, GREY = ('#FBDCC2', '#E8B892'), ('#D6D6D6', '#8C8C8C') # the two sets
 _L = dict( # height in cm, build, half the neck.   the last five only lend their head
     visitor0=(166, 'f', .037), visitor1=(178, 'm', .047), visitor2=(116, 'k', .036), visitor3=(165, 'm', .045), keeper=(172, 'm', .050),
-    princess=(172, 'f', .036), knight=(170, 'm', .052), butler=(182, 'm', .046), lady=(178, 'f', .036))
-HEADS = ('princess', 'knight', 'butler', 'lady')
+    princess=(172, 'f', .036), knight=(170, 'm', .052), butler=(182, 'm', .046), lady=(178, 'f', .036),
+    keeper1=(163, 'f', .038), keeper2=(169, 'm', .046), knight1=(176, 'm', .050), knight2=(170, 'f', .040))
+HEADS = ('princess', 'knight', 'butler', 'lady', 'knight1', 'knight2')
+LIKE = dict(keeper1='visitor0', keeper2='visitor3', knight1='visitor3', knight2='visitor0') # more kinds of people without more picture: they use the face and hair that somebody else has on the sheet (other hair shape, other colours), and the stall keepers the clothes of the first one
 HAIR = tones('#A6A6A6', '#FFFFFF', .30)
 FACE = dict(
     visitor0=w(style='waves', part=.5, browt=3.2, iris=HAZEL, eye=(.0472, 1.3450, .0274, .0196), lips=('#D0685E', .6), wing=.8, laugh=1),
@@ -28,6 +30,8 @@ FACE = dict(
     knight=m(style='short', browc='#8A5228', browt=6.2, iris=BLUE, wide=1.05, jaw=1.12, point=.3, cheek=.006, eye=(.0466, 1.3482, .0262, .0166), blushk=.6, stache=1, beard=HAIR, laugh=1),
     butler=m(style='silver', browc='#38406E', browt=4.4, iris=['#24386E', '#4A7AB8', '#C8E8FF'], eye=(.0464, 1.3485, .0256, .0144), stache=1, beard=HAIR, wide=.96, long=.006),
     lady=w(style='straight', browc='#5A5A98', browt=2.8, iris=['#3A3A78', '#7A8AC8', '#D8E8FF'], eye=(.0472, 1.3450, .0278, .0190), lips=('#8A6AA8', .6), blush='#B0A0D8', tilt=.06))
+for k, (a, st) in dict(keeper1=('visitor0', 'bun'), keeper2=('visitor3', 'messy'), knight1=('visitor3', 'silver'), knight2=('visitor0', 'straight')).items(): FACE[k] = dict(FACE[a], style=st)
+FACE['knight1'].pop('glasses')
 def faces(skin, hair):
     body_list.WHO.clear(); body_list.WHO.update({k: dict(cm=a, build=b, skin=skin, neck=n, size=round(a / 162, 4), head=round((a / 162) ** -.45, 4)) for k, (a, b, n) in _L.items()}); body_list.IDS[:] = list(_L); head_who.WHO.clear()
     for i, (k, p) in enumerate(FACE.items()): # as in village.py
@@ -54,10 +58,13 @@ def clothes(a):
         visitor1=lambda: dress('visitor1', .150, (1.02, .95, .96), top=dict(col='#F7F1E4', pat=('stripe', M3, 9, .034), hem=.79, sr=(.061, .058, .042), neck='rib', trim=M3), over=dict(col=M, arms=1, gap=(.34, .40, .50, .78), hem=.775, room=.026), legs_=dict(kind='jeans', col=M2, w=(.067, .055, .049), stack=.35), shoe=('sneaker', M, '#F7F3EA', dict(line='#F7F1E4')), sz=1.06),
         visitor2=lambda: dress('visitor2', .112, top=dict(col=M, pat=('stripe', '#FFF8E8', 6, .07), hem=.80, sr=(.053, .050, .036), neck='rib', room=.014), legs_=dict(kind='long', col=M2, w=(.066, .058, .052), stack=.35), shoe=('kid', M, '#FBF7EE', dict(toe='#FBF7EE')), extra=straps(M2), sz=1.03, arm=.96),
         visitor3=lambda: dress('visitor3', .147, (1.0, 1.10, 1.03, .028), top=dict(col='#F6F0E2', pat=('up', '#C8BEB0', 28, .008), hem=.80, sr=(.059, .055, .042), neck='collar'), over=dict(col=M, pat=('check', (('#FFF8E8', .35, 2.4, .6), ('#6A6A6A', .55, 1.4, .5)), 8), gap=(.22, .22, .32, .72), hem=.785, room=.020), legs_=dict(kind='long', col=M2, w=(.069, .060, .053), stack=.4), shoe=('loafer', M, '#2E2018'), sz=1.02),
-        keeper=lambda: dress('keeper', .156, (1.07, 1.10, 1.04, .024), top=dict(col=M, hem=.78, room=.020, sleeve=.60, sr=(.065, .062, .055), neck='stand', trim=M3), legs_=dict(kind='long', col=M2, w=(.071, .061, .055), stack=.35), shoe=('clog', '#7A5232', '#2E2018'), extra=d(apron_), sz=1.05))
+        keeper=lambda: dress('keeper', .156, (1.07, 1.10, 1.04, .024), top=dict(col=M, hem=.78, room=.020, sleeve=.60, sr=(.065, .062, .055), neck='stand', trim=M3), legs_=dict(kind='long', col=M2, w=(.071, .061, .055), stack=.35), shoe=('clog', '#7A5232', '#2E2018'), extra=d(apron_), sz=1.05),
+        keeper1=lambda: dress('keeper1', .130, (1.02, 1.0, 1.02), top=dict(col=M, hem=.80, room=.016, sleeve=.60, sr=(.057, .055, .050), neck='stand', trim=M3), legs_=dict(kind='long', col=M2, w=(.066, .057, .052), stack=.35), shoe=('clog', '#7A5232', '#2E2018'), extra=d(apron_), sz=.97),
+        keeper2=lambda: dress('keeper2', .146, (.98, .98, .98), top=dict(col=M, hem=.78, room=.018, sleeve=.80, sr=(.060, .057, .050), neck='stand', trim=M3), legs_=dict(kind='long', col=M2, w=(.067, .058, .053), stack=.35), shoe=('clog', '#7A5232', '#2E2018'), extra=d(apron_), sz=1.02))
 # which tone a place of the cell takes (0 skin, 1 hair, 2 main, 3 trim, 4 second, 5 shoes, 6 as painted). first what is small
 BASE = [((144, 202, 58, 54), 6), ((0, 222, 58, 34), 3), ((120, 222, 16, 10), 6), (BE, 3), (SO, 6), ((144, 136, 60, 20), 3), ((144, 156, 60, 44), 4), ((60, 136, 84, 62), 3), ((0, 136, 60, 84), 6), (HA, 0), (SH, 0), (Q, 5), (L, 4), (S, 2), (T, 2)]
 TONES = dict(visitor0=[(L, 2), ((144, 202, 58, 54), 6), ((60, 136, 84, 62), 6)] + BASE, visitor1=BASE, visitor2=[((144, 202, 58, 54), 4)] + BASE, visitor3=[(L, 5), ((144, 156, 60, 44), 5), (S, 6), ((60, 136, 84, 62), 6)] + BASE, keeper=[(L, 5), ((144, 156, 60, 44), 5), ((0, 136, 58, 84), 4), ((144, 202, 58, 54), 4)] + BASE)
+TONES['keeper1'] = TONES['keeper2'] = TONES['keeper']
 lin = lambda x: np.where(x <= .04045, x / 12.92, ((x + .055) / 1.055) ** 2.4); srgb = lambda x: np.where(x <= .0031308, x * 12.92, 1.055 * np.clip(x, 0, 1) ** (1 / 2.4) - .055)
 def dye(a, b, s1, s2, up=1.):
     """two pictures -> the white-with-shades picture and how much of the dye every dot takes"""
@@ -98,7 +105,7 @@ def tone_of(who, U): # U: 0..1 in the cell of 680 x 256
 OLD = dict(pr='prr', pl='prl', gl='prr', tail='h1', bag='hips', dish='hips')
 def one(who):
     sys.path[:0] = [HERE + '/crowd_parts', HERE + '/people_parts']; crowd.kit(); import out, head as heads; from body_kit import NAMES as KB, IX; from folk_bones import NAMES as FB, REST as FR, UP
-    faces(SKIN[0], HAIR); cells(who); faces(SKIN[0], HAIR); cloth_who.ALL.clear(); cloth_who.ALL.update(clothes(GREY[0])); R = {}
+    faces(SKIN[0], HAIR); who in LIKE or cells(who); faces(SKIN[0], HAIR); cloth_who.ALL.clear(); cloth_who.ALL.update(clothes(GREY[0])); R = {}
     for lo in (False, True):
         if who in HEADS: h = heads.head(who, lo); n = len(h['V']); W = np.zeros((n, len(FB))); [W.__setitem__((slice(None), FB.index(OLD.get(b, b))), W[:, FB.index(OLD.get(b, b))] + k) for b, k in h['W'].items()]; q = dict(V=h['V'], F=h['F'], N=h['N'], U=h['U'] * np.array([296 / 680, 1]), C=h['C']); rest = None
         else:
@@ -108,7 +115,8 @@ def one(who):
             for i, b in enumerate(FB): rest[i] = r[IX[b]] if b in IX else np.array(FR[i]) * (1, ky, 1) if UP[i] < 0 else rest[UP[i]] + (np.array(FR[i]) - np.array(FR[UP[i]])) * (1, ky, 1)
             q['V'] = q['V'] * s; rest = rest * s
         g = q['C'][:, 1:3].mean(1); a = np.clip((-.55 + np.sqrt(.3025 + 1.8 * np.clip(g, 0, 1))) / .9, 0, 1); t = tone_of(who, q['U']); R['~' if lo else ''] = dict(V=q['V'], F=q['F'], N=q['N'], U=q['U'], W=W / np.maximum(W.sum(1, keepdims=True), 1e-9), C=np.stack([a, t / 10., np.zeros(len(a)), q['C'][:, 3]], 1), cell=who)
-        if who in HEADS: R['~' if lo else '']['U'] = q['U'] * np.array([680 / 296, 1])
+        if who in HEADS and who not in LIKE: R['~' if lo else '']['U'] = q['U'] * np.array([680 / 296, 1])
+        if who in LIKE: R['~' if lo else ''].update(cell='keeper', face=LIKE[who]) # what lies left of 296 of the 680 is head
     if rest is not None: R['rest'] = rest.tolist()
     np.save(f'{KEEP}/{("head_" if who in HEADS else "whole_") + who}.npy', R, allow_pickle=True); return who, len(R['']['F']), len(R['']['V']), len(R['~']['F']), len(R['~']['V'])
 if __name__ == '__main__':
