@@ -19,6 +19,7 @@ import { createAggro, REST } from './aggro.js';
 import { createMoods } from './moods.js';
 import { groupOf, shareOf } from '../echo/rules/mood.js';
 import { loadPrefs, savePrefs } from './preferences.js';
+import { signsOf } from './view_ground.js'; // MARKS
 import { createPractice } from './practice.js'; // HANDS
 import { createLair } from './lair.js'; // GIANT
 import { giantLens } from './view_giant_cam.js'; // GIANT
@@ -554,7 +555,7 @@ export function createHunt(context) {
     }
     yard?.push(p); yard?.frame(journal.open ? 0 : dt, events, p); // HANDS
     options.low = settings.particles === 'low' || settings.particles === 'auto' && w.tier === 'low';
-    options.reduced = settings.reduced; options.aim = active && F ? controller.preview : null;
+    options.reduced = settings.reduced; options.signs = signsOf(settings) /* MARKS */; options.aim = active && F ? controller.preview : null;
     view.frame(F, journal.open ? 0 : dt, events, options);
     events.length = 0;
   }

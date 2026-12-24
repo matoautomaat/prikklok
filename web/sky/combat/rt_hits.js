@@ -4,7 +4,7 @@ import { broken, firm, guarded, opened, zap } from './rt_nature.js';
 import { smart, fell, last } from './rt_brain.js'; // BRAIN
 import { caught, jolted, raged, warded, breathe, BREATH } from './rt_spells.js'; // SPELLS
 import { worth, daze, touched } from './rt_joints.js'; // GIANT
-import { sprung, primed } from './rt_tricks.js'; // REWARD
+import { boost, weight } from './rt_tricks.js'; // REWARD
 import { DT, disc, dist, contains, beside, yawTo, tick, emit, trace } from './rt_space.js';
 
 // Player fields have an explicit lifetime and pulse interval. The engine can also use
@@ -112,9 +112,9 @@ function slide(F, e) {
   if (s.time < 1e-8) e.shove = null;
 }
 
-// DODGE: the one blow after a perfect dodge. k: how much harder · stagger: how much of the bar · lunge: metres beyond its reach from where
-// it still comes · step: metres a tick · contact, time: seconds until it lands and in all · open: seconds in which you may give it.
-export const ANSWER = { k: 1.35, stagger: 20, lunge: 2, step: .3, contact: .1, time: .36, open: 1.4 };
+// DODGE: the one blow after a perfect dodge (rt_hero.js). lunge: metres beyond its reach from where it still comes ·
+// step: metres a tick · contact: it never lands sooner than this, so you see it come · open: seconds in which you may give it.
+export const ANSWER = { lunge: 2, step: .3, contact: .1, open: 1.4 };
 const MOST = .5; // no single blow takes more than half the life of a wild animal: nobody falls at once, whatever you wear (its Echo did, by 8 and 37)
 // All damage to enemies goes through this function, including finishing ticks, chain
 // jumps, companions and reflected attacks.
@@ -173,7 +173,7 @@ export function hit(F, e, amount, element = 'physical', skill = 0, flags = {}) {
   }
   if (e.boss && !e.broken) scale *= .78;
   scale *= worth(e, secondary); // GIANT: its weak place
-  scale *= sprung(F, from === F.player ? combo : 0, secondary); // REWARD
+  scale *= boost(F, e, from === F.player ? combo : 0, secondary); // REWARD
   const plate = secondary ? 1 : guarded(F, e, from, combo);
   scale *= plate;
   const total = Math.max(1, Math.round(Math.min(amount * scale, e.boss || e.dummy || e.helper ? Infinity : e.max * MOST))); touched(F, e, total, secondary); /* GIANT */
@@ -206,7 +206,7 @@ export function hit(F, e, amount, element = 'physical', skill = 0, flags = {}) {
       fell(F, e); // BRAIN
     } else if (!e.broken) {
       const force = (secondary ? 1 : heavy ? 26 : flags.stagger || 9) * plate, soft = opened(F, e, from, strong, combo); // BRAIN: the soft side counts in full
-      e.stagger = Math.min(100, e.stagger + force * (e.boss ? .48 * daze(e, secondary) : e.helper ? 1 : e.firm > 0 ? .3 : .6) + soft + primed(F, e, combo, secondary)); // REWARD: primed
+      e.stagger = Math.min(100, e.stagger + force * (e.boss ? .48 * daze(e, secondary) : e.helper ? 1 : e.firm > 0 ? .3 : .6) + soft + weight(F, e)); // REWARD: weight
       if (e.stagger >= 100) {
         e.stun = e.broken = e.boss ? DOWN.boss : DOWN.small; if (!e.boss && !e.helper) e.firm = DOWN.small + FIRM; emit(F, 'stagger', e, { from, element, combo }); broken(e);
       } else if (flags.stun) hold(e, flags.stun);

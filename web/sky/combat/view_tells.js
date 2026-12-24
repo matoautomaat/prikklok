@@ -9,6 +9,7 @@ import { INK } from './view_ink.js';
 import { OWN, ownClip, shapeOf, sideOf } from './view_own.js';
 import { createMoves, leapOf } from './view_moves.js';
 import { createSigns } from './view_signs.js';
+import { createOmens } from './view_omens.js';
 
 const dust = 0xe9c69a, flame = 0xffb13d, water = INK.water;
 const SCRAPE = [.12, .27, .42]; // the paw goes back over the ground
@@ -73,7 +74,7 @@ export function createTells(ink, music, floor, camera = null) {
   }
   const k = { bone, ground, kick, right: () => right, up: () => up, foot: e => { const y = floor(e.x, e.z, e.y || 0); return v2.set(e.x, (Number.isFinite(y) && Math.abs(y - (e.y || 0)) < 1 ? y : e.y || 0) + .05, e.z); },
     wave(at, r, col) { const w = waves[wave++ % waves.length]; w.at.copy(at); w.r = r; w.col = col; w.left = 1; } };
-  const moves = createMoves(), signs = createSigns(ink, music, k);
+  const moves = createMoves(), signs = createSigns(ink, music, k), omens = createOmens(ink, k);
   // What the rules tell about the others: it springs back, it calls, it mends. true: this was one of the quick blows.
   function heard(e, F, beast) {
     if (e.type === 'warn') return signs.warn(e); if (e.type === 'impact') return signs.impact(e, F);
@@ -94,8 +95,8 @@ export function createTells(ink, music, floor, camera = null) {
   }
   // The rules forget the move once it is over; its last part, in which you may come closer, still has to be seen.
   function ending(e) { const s = seen.get(e), q = s?.q; if (!q || q.t < q.duration - .02 || e.stun) return null; s.end ??= age; return e.open > 0 || age - s.end < .7 ? q : null; }
-  function show(B, e, low, F = null, dt = 0) {
-    if (F) { moves.stand(B, e, F, dt); signs.show(B, e, low); if (e.cue?.light) return; }
+  function show(B, e, low, F = null, dt = 0, { strong = false, reduced = false } = {}) {
+    if (F) { moves.stand(B, e, F, dt); signs.show(B, e, low, strong); if (e.cue?.light) return; if (B.body && e.cue && !OWN[e.cue.id] && e.cue.id !== 'wick') omens.show(B, e, low, reduced, dt); }
     const q = e.cue || ending(e); if (!B.body || !e.hp) return;
     if (!q) return;
     const n = low ? .5 : 1, own = OWN[q.id];

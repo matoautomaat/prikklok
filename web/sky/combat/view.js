@@ -9,6 +9,7 @@ import { regalia } from './view_regalia.js';
 import { armory } from './view_carry.js';
 import { createInk, INK } from './view_ink.js';
 import { createMarks } from './view_marks.js';
+import { createGround, signsOf } from './view_ground.js'; // MARKS
 import { sound } from './view_sound.js';
 import { express } from './view_beast.js';
 import { createImpact } from './view_impact.js';
@@ -37,12 +38,12 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
     const p = prev?.player, off = p ? Math.abs(Math.atan2(sin(Math.atan2(e.x - p.x, e.z - p.z) - p.yaw), cos(Math.atan2(e.x - p.x, e.z - p.z) - p.yaw))) : 0;
     return { x: max(-1, min(1, x * 1.6)), back: far < .35 || off > 1.75 && Math.abs(x) > .3 };
   }
-  const trail = bladeTrail(ink), tells = createTells(ink, music, floor, w.camera), farewell = createFarewell(ink);
+  const trail = bladeTrail(ink), tells = createTells(ink, music, floor, w.camera), ground = createGround({ marks, ink, camera: w.camera, floor }) /* MARKS */, farewell = createFarewell(ink);
   const impact = createImpact({ ink, beast, floor, you, cam, input, camera: w.camera }), knock = hits(audio);
   const giants = createGiants({ ink, camera: w.camera, cam, floor, beast, audio }); // GIANT: the five of the dark mountain have their own bodies, signs and end
   const spells = createSpells({ scene: w.scene, camera: w.camera, you, beast, floor, ink, cam, input }), voices = createSpellSound(audio); // SPELLS-1
   const flashes = Array.from({ length: 48 }, () => ({ time: 0, event: null }));
-  let age = 0, prev = null, next = 0, extra, low, reduced;
+  let age = 0, prev = null, next = 0, extra, low, reduced, signs = 'b';
   function pose(fight, X, dt, options = {}) {
     extra = X;
     player.pose(fight, X, dt, options);
@@ -91,7 +92,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
       }
       case 'interrupt': impact.interrupt(e, a); break;
       case 'guard': case 'seam': case 'shaken': case 'bonk': if (enemy?.body) tells.answer(e, enemy, a); if (e.type === 'bonk') impact.daze(e.to, 1.45); break;
-      case 'warn': { const who = e.shape?.source || e.to || e.from; if (who && who !== prev.player && side(who)?.back) spark(e, .9).who = who; break; } // from behind: a crescent at your feet on that side
+      case 'warn': { const who = e.shape?.source || e.to || e.from; if (signs === 'strong' && who && who !== prev.player && side(who)?.back) /* MARKS: else the small bow at the edge of the picture, view_ground.js */ spark(e, .9).who = who; break; } // from behind: a crescent at your feet on that side
       case 'glance': impact.glance(e.to, prev.enemies.find(q => q.index === 1) || prev.player); break; // its Echo is gone: it looks there, and forgets you for half a second
       case 'help': { const B = helper(e.by, prev.player); if (B) { if (!B.busy) B.do('call'); spark(e, .5); } break; } // whom you asked, and for which animal
       case 'hold': spark(e, .45); break;
@@ -120,7 +121,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
         spark(e, e.combo ? .136 : .213).strike = e.skill === 1 && !e.combo && prev.hero.action?.skill === 1 ? min(5, prev.hero.action.pulses || 1) : 1;
         break;
       case 'impact':
-        ink.burst(to(a, e, .09), col, 12);
+        ink.burst(to(a, e, .09), col, 12); if (signs !== 'strong' && e.from?.max) ground.land(e); // MARKS
         spark(e, .22);
         break;
     }
@@ -168,7 +169,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
       case 'impact':
         if (e.shape) {
           const s = e.shape;
-          marks.paint(s, age, 3, col, u);
+          if (signs === 'strong' || !e.from?.max) marks.paint(s, age, 3, col, u); // MARKS
           if (giants.is(e.from)) break; // GIANT
           if (s.kind === 'lane') {
             to(start, s, .57); end.set(start.x + sin(s.yaw) * s.range, start.y, start.z + cos(s.yaw) * s.range);
@@ -296,12 +297,12 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
     if (!B || !e.hp) return;
     if (!giants.is(e)) {
     express(B, e, F.warnings.find(s => s.source === e), dt, clipOf(B, e));
-    tells.show(B, e, low, F, dt); // MOVES
+    tells.show(B, e, low, F, dt, { strong: signs === 'strong', reduced }); // MOVES
     }
     if (F.target === e) {
       const color = 0xffef93, r = max(.56, min(2, (B.r || .5) * 1.26));
       const at = { x: B.root.position.x, y: e.y || 0, z: B.root.position.z }; // MOVES: under the body as you see it
-      for (let i = 0; i < 3; i++) ink.loop(at, .091, r, .113, color, 1, i * TAU / 3 + age * .51, 1.66);
+      for (let i = 0; i < 3; i++) ink.loop(at, .091, r, signs === 'strong' ? .113 : .06, color, signs === 'strong' ? 1 : .6, i * TAU / 3 + age * .51, 1.66); // MARKS: quieter
     }
     if (e.wet || e.burn || e.shock) {
       const u = age * 5 + e.x;
@@ -312,12 +313,12 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
   function frame(F, dt, events = [], options = {}) {
     const dying = impact.deaths.active; // DEATHS: they finish their fall, also when nobody fights any more
     if (!dt && F === prev && !events.length && !drop.active) { music.update(F, true); return; }
-    age += dt; low = !!options.low; reduced = !!options.reduced;
+    age += dt; low = !!options.low; reduced = !!options.reduced; signs = options.signs || 'b';
     const m = you.bones && gear.update(F, options, age);
     music.update(F, !dt); costume.show(F, age, options.stats);
     if (prev !== F) {
       for (const f of flashes) f.event = null;
-      trail.reset(); tells.clear(); tells.rest(); ink.clear(); impact.clear(); giants.clear(); prev = F; knock.ready(F);
+      trail.reset(); ground.clear(); tells.clear(); tells.rest(); ink.clear(); impact.clear(); giants.clear(); prev = F; knock.ready(F);
     }
     marks.start();
     if (F || drop.active || dying) ink.start(low);
@@ -326,8 +327,8 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
       giants.frame(F, dt, { low, reduced }); // GIANT
       for (const e of events) cue(e);
       impact.settle(F, dt);
-      for (const s of F.warnings) if (!tells.small(s) || giants.is(s.source) /* GIANT */) marks.paint(s, age); // MOVES: big shapes only for heavy and far blows
-      for (const s of F.fields) if (s.range > .35 && !s.kind2 && !OWN.has(s.skill)) marks.paint(s, age, 2, INK[s.element] || ice);
+      ground.show(F, age, dt, signs, giants.is); // MARKS: what a blow shows on the ground
+      for (const s of F.fields) if (s.range > .35 && !s.kind2 && !OWN.has(s.skill)) marks.paint(s, age, 2, INK[s.element] || ice, undefined, s.move === 'pool' && signs !== 'strong' ? { look: 'water' } : null); // MARKS
       if (options.aim && !(F.hero.action?.kind === 'channel' && F.hero.action.pulses)) marks.paint(options.aim, age, 1, 0x1af1dd);
       courier(F, m, options);
       for (const e of F.enemies) creature(F, e, dt);

@@ -246,14 +246,15 @@ function loot(h, boss, roll) {
 // plain: a fight from before an update that nobody can recompute: experience, no equipment.
 export function reward(h, { boss, level, casts, reactions, plain, share = 1, more = 0 }, roll) {
   const out = { heroXP: Math.round(((boss ? 115 : 35) + level * (boss ? 4 : 2)) * share) }; // OPEN: share, one of several beaten together
+  const was = h.level; // before this win
   Object.assign(out, gain(h, out.heroXP));
   const mastery = [];
   for (const skill of new Set(casts)) {
-    const was = usesOf(h, skill);
+    const knew = usesOf(h, skill);
     h.uses[skill] = Math.min(20, (h.uses[skill] || 0) + 1);
     h.mastery[skill] = Math.min(5, Math.floor(h.uses[skill] / 2));
     const uses = usesOf(h, skill), rank = rankOf(uses);
-    if (uses > was) mastery.push({ id: skill, uses, rank, ...(rank > rankOf(was) && { up: true }) });
+    if (uses > knew) mastery.push({ id: skill, uses, rank, ...(rank > rankOf(knew) && { up: true }) });
   }
   for (const name of reactions) if (!h.discoveries.includes(name)) h.discoveries.push(name);
   h.wins++;
@@ -261,7 +262,7 @@ export function reward(h, { boss, level, casts, reactions, plain, share = 1, mor
   let dust = 0; // all of this win together
   if (!plain) {
     const wish = h.goal, thing = give(h, loot(h, boss, roll));
-    h.dust += dust = boss && !h.bosses[boss] ? 0 : winDust(level, boss, more); // the first time a giant gives its own thing, that is the gift
+    h.dust += dust = boss && !h.bosses[boss] ? 0 : winDust(level, was, boss, more); // the first time a giant gives its own thing, that is the gift
     out.gained = [...(out.gained || []), thing];
     // loot is what a page from before shows as a new thing. A double is no new thing, so that page hears nothing of it.
     if (!thing.dust) out.loot = thing.id;

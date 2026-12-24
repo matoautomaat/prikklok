@@ -6,26 +6,22 @@ import { breathe } from './rt_spells.js';
 import { TRICK } from '../echo/rules/forge.js';
 
 const { spring, burst, inhale, opening, tailwind } = TRICK;
-const memory = F => F.tricks ||= { spring: 0, used: -1, perfect: -9, tail: 0, inhale: 0, dazed: new Set(), marked: new Map() };
+const memory = F => F.tricks ||= { spring: 0, used: -1, perfect: -9, tail: 0, inhale: 0, heavy: -1, on: null, dazed: new Set(), marked: new Map() };
 const has = (F, id) => !!F.stats.tricks?.includes(id);
 const say = (F, trick, to, more) => emit(F, 'trick', to, { trick, ...more });
 
-// Asked by hit() for every blow: your first cut after a dodge at the last moment. Everybody that same cut reaches feels it.
-export function sprung(F, combo, secondary) {
-  if (!combo || secondary || !has(F, 'spring')) return 1;
-  const m = memory(F);
-  if (m.used === F.t) return spring.power;
-  if (m.spring <= F.t) return 1;
-  m.spring = 0; m.used = F.t; say(F, 'spring', F.player);
-  return spring.power;
+// Asked by hit() for every cut: how much harder it lands. The first one after a dodge at the last moment (everybody that same cut
+// reaches feels it), and a third cut on an animal your friend has just hit.
+export function boost(F, e, combo, secondary) {
+  if (!combo || secondary || !F.stats.tricks?.length) return 1;
+  const m = memory(F); let k = 1;
+  if (m.used === F.t) k = spring.power;
+  else if (m.spring > F.t && has(F, 'spring')) { m.spring = 0; m.used = F.t; k = spring.power; say(F, 'spring', F.player); }
+  if (combo === 3 && m.marked.get(e) > F.t && has(F, 'opening')) { m.marked.delete(e); m.heavy = F.t; m.on = e; k *= opening.power; say(F, 'opening', e); }
+  return k;
 }
-// Asked by hit() when it fills the bar: extra weight of a third cut on an animal your friend has just hit.
-export function primed(F, e, combo, secondary) {
-  if (combo !== 3 || secondary || !has(F, 'opening')) return 0;
-  const m = memory(F); if (!(m.marked.get(e) > F.t)) return 0;
-  m.marked.delete(e); say(F, 'opening', e);
-  return opening.force * (e.boss ? .48 : e.firm > 0 ? .3 : 1); // nobody is kept from ever acting
-}
+// The same cut fills the bar more. Less for a giant and for who stands firm: nobody is kept from ever acting.
+export const weight = (F, e) => F.tricks?.on === e && F.tricks.heavy === F.t ? (F.tricks.on = null, opening.force * (e.boss ? .48 : e.firm > 0 ? .3 : 1)) : 0;
 // Once at the end of a step.
 export function tricks(F) {
   if (!F.stats.tricks?.length || F.result) return;

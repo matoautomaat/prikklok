@@ -37,11 +37,11 @@ function strike(F, a) {
   const element = lit ? 'fire' : st.family === 'book' ? 'shadow' : st.family === 'staff' ? 'lightning' : 'physical';
   emit(F, 'swing', p, { shape, combo, element, heavy, ...(a.answer && { answer: true }) });
   const targets = F.enemies.filter(e => e.hp && !e.peaceful && contains(shape, e) && F.visible(p, e));
-  const dmg = power * (lit ? 1.22 : 1) * (a.air || a.sprint ? 1.16 : 1) * (a.answer ? ANSWER.k : 1);
+  const dmg = power * (lit ? 1.22 : 1) * (a.air || a.sprint ? 1.16 : 1);
   if (a.answer) h.answer = 0; // DODGE: one blow only, and only when it is really struck
   for (const e of targets) {
     if (ranged[st.family]) emit(F, 'arc', e, { element, combo });
-    hit(F, e, dmg, element, 0, { heavy, combo, ...(a.answer && { answer: true, stagger: ANSWER.stagger }) });
+    hit(F, e, dmg, element, 0, { heavy, combo, ...(a.answer && { answer: true }) });
   }
   followed(F, a, targets);
   if (targets.length && heavy) {
@@ -69,10 +69,10 @@ function start(F, key, aim) {
   const h = F.hero, p = F.player, st = F.stats;
   if (h.action?.skill) stopSpell(F);
   if (key) { openSpell(F, key, aim); return; }
-  const chain = nextCombo(h), speed = st.attackSpeed * (h.overcharge ? 1.3 : 1);
-  // DODGE: the blow after a perfect dodge. It takes its time to come out, so that you see it, and reaches further.
-  const answer = h.answer > 0, contact = Math.max(answer ? ANSWER.contact : 0, [0, .083, .1, .166][chain] / speed), duration = Math.max(answer ? ANSWER.time : 0, [0, .32, .34, .48][chain] / speed);
-  h.action = { kind: 'swing', skill: 0, t: 0, duration, contact, yaw: aim, answer,
+  // DODGE: the first blow after a perfect dodge is at once the strong third one, with a longer step to the animal.
+  const answer = h.answer > 0, chain = answer ? 3 : nextCombo(h), speed = st.attackSpeed * (h.overcharge ? 1.3 : 1);
+  const contact = Math.max(answer ? ANSWER.contact : 0, [0, .083, .1, .166][chain] / speed), duration = [0, .32, .34, .48][chain] / speed, was = answer ? h.combo : chain - 1;
+  h.action = { kind: 'swing', skill: 0, t: 0, duration, contact, yaw: aim, answer, was,
     combo: chain, next: contact, pulses: 0, air: !!(h.hover || p.ground === false || p.ground === null), sprint: Math.hypot(p.vx, p.vz) > 5 };
   h.combo = chain; h.comboTime = duration + TIMING.combo;
 }
@@ -129,12 +129,12 @@ function evade(F) {
   const h = F.hero, p = F.player;
   // Cancelling a light wind-up must not grant a free combo stage.
   if (h.action?.kind === 'swing' && !h.action.pulses) {
-    h.combo--; if (!h.combo) h.comboTime = 0;
+    h.combo = h.action.was; if (!h.combo) h.comboTime = 0;
   }
   stopSpell(F); // before it works it costs nothing
   h.action = null; h.evade = 0;
   if (h.pending?.behind) Object.assign(h.pending, { behind: false, until: F.t + TIMING.dodge - TIMING.dodgeExit + TIMING.buffer }); else h.pending = null;
-   h.dodge = TIMING.dodge; h.dodgeCd = TIMING.dodgeCd;
+  h.dodge = TIMING.dodge; h.dodgeCd = TIMING.dodgeCd;
   h.protection = TIMING.protection; h.perfect = false;
   h.escaped = F.warnings.filter(s => s.locked && (s.route ? !s.tagged && contains(s.route, p) : !s.started && contains(s, p)));
   h.direction = h.evadeYaw; h.left = { x: p.x, y: h.land ?? p.y, z: p.z, yaw: h.direction };
