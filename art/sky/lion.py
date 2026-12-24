@@ -318,7 +318,7 @@ def main(dst):
         if keep: np.savez(keep, parts=np.array(parts, dtype=object), U=np.array(U, dtype=object))
     nor = {}
     for k, (P, t) in parts.items(): nor[k] = way_out(k, P) if k in BODIES else trunk()[1] if k == 'trunk' else lid(k == 'lid_u')[1]
-    used = [np.abs(np.cross(u[:, 1] - u[:, 0], u[:, 2] - u[:, 0])).sum() / 2 for u in U.values()]; print('sheet used', round(sum(used), 2), dict(zip(U, np.round(used, 3))))
+    used = [np.abs((u[:, 1, 0] - u[:, 0, 0]) * (u[:, 2, 1] - u[:, 0, 1]) - (u[:, 2, 0] - u[:, 0, 0]) * (u[:, 1, 1] - u[:, 0, 1])).sum() / 2 for u in U.values()]; print('sheet used', round(sum(used), 2), dict(zip(U, np.round(used, 3))))
     if '--nopaint' not in sys.argv:
         col, nm = sheet_of([(k, *parts[k]) for k in parts], [U[k] for k in parts], [nor[k] for k in parts], SIZE); picture(col, dst + '/lion.webp', SIZE, 84); picture(col, dst + '/lion_s.webp', 1024, 80); picture(nm * .5 + .5, dst + '/lion_n.webp', min(SIZE, 2048), 82)
         h = hair_sheet(); picture(h, dst + '/mane.webp', 1024, 82); picture(h, dst + '/mane_s.webp', 512, 80)
