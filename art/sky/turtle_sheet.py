@@ -2,7 +2,7 @@
 divided by the smooth shape UNDER it into a few large pieces, so the picture is spent on the fur of the face and not on seams. The face is one piece, rolled out from
 the tip of the nose like a skin. What lies under a lock shares the place of what lies on top of it; the topmost is painted last (`high`).
 
-    head(P, t) limb(P, t) tail(P, t)  -> [(triangles, uv in metres, how high each corner lies, weight)]      lay(parts, margin) -> {name: uv}, {name: high}
+    head(P, t) limb(P, t) tail(P, t)  -> [(triangles, uv in metres, how high each corner lies, weight)]      lay(parts) -> {name: uv}, {name: high}
 """
 from softbody import *
 from softbody import _work
@@ -62,40 +62,51 @@ def head(P, t):
     face = (x > 4.4) & (y > -9.8) & (g('mane') > g('face', 'muzzle', 'brow', 'cheek', 'nose', 'chin', 'jaw') - 1.2) | (x > 9.5) & (y > -9)
     kind = np.where(within, 1, np.where(chin, 2, np.where(face, 0, np.where(ear, 3, np.where(neck, 4, 5))))); kind = np.where(kind == 1, 1, kind)
     kind_ = whole(P, t, kind, area, 4.0); kind = np.array([np.bincount(kind[kind_ == i]).argmax() for i in range(kind_.max() + 1)])[kind_]; out = []
-    for k, rounds, least, w in ((0, 0, 0, 1.75), (1, 2, 5, .7), (2, 5, 12, 1.3), (3, 6, 12, 1.15), (4, 25, 60, .75), (5, 30, 60, 1.0)):
+    for k, rounds, least, w in ((0, 0, 0, 1.9), (1, 2, 5, .7), (2, 5, 12, 1.3), (3, 6, 12, 1.15), (4, 25, 60, .75), (5, 30, 60, 1.0)):
         f = np.nonzero(kind == k)[0]
         if not len(f): continue
         if k == 0: uv, h = rolled((P[t[f]] - C).reshape(-1, 3)); out.append((f, uv.reshape(-1, 3, 2), h.reshape(-1, 3), w)); continue
         for g_, uv, h, _ in box(P, t[f], rounds, least): out.append((f[g_], uv, h, w))
     return out
+BASE, FACE_ = .5, .39
 def thinner(P, t, many):
     """fewer triangles, but the face keeps more of them: it is what you look at"""
     import bpy
-    q = P - C; x, y, z = q.T; care = np.clip(.25 + .75 * sm(3.5, 6.0, x) * sm(-13, -10.5, y) + .35 * sm(12, 15, x) + .5 * sm(3.0, 1.6, np.linalg.norm(q - A(9.7, 2.9, 4.45), axis=1)), 0, 1) * mix(.5, 1, sm(-30, -20, x)); care = np.where(np.linalg.norm(q - A(-2.9, 7.2, 12.0), axis=1) < 4, .6, care)
+    q = P - C; x, y, z = q.T; care = np.clip(BASE + FACE_ * sm(3.5, 6.0, x) * sm(-13, -10.5, y) + .12 * sm(12, 15, x) + .2 * sm(3.0, 1.6, np.linalg.norm(q - A(9.7, 2.9, 4.45), axis=1)), 0, 1) * mix(.25, 1, sm(-26, -14, x + .5 * np.clip(-y, 0, 9))); care = np.where(np.linalg.norm(q - A(-2.9, 7.2, 12.0), axis=1) < 4, .6, care)
     me = bpy.data.meshes.new('q'); me.from_pydata(P.tolist(), [], t.tolist()); ob = bpy.data.objects.new('q', me); bpy.context.scene.collection.objects.link(ob); g = ob.vertex_groups.new(name='care')
     for v in range(21): i = np.nonzero(np.round(care * 20) == v)[0]; g.add(i.tolist(), v / 20, 'REPLACE') if len(i) else None
     m = ob.modifiers.new('d', 'DECIMATE'); m.ratio = many / len(t); m.use_collapse_triangulate = True; m.vertex_group = 'care'; m.invert_vertex_group = True; m.vertex_group_factor = 1.0
     e = ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh(); e.calc_loop_triangles(); V = np.array([v.co[:] for v in e.vertices]); F = np.array([a.vertices[:] for a in e.loop_triangles]); bpy.data.objects.remove(ob); return V, F
-def lay(parts, margin):
-    """parts: [(name, P, t, pieces)]. All pieces on one sheet as large as they fit (Blender turns and pushes them together)"""
-    import bpy
-    V, UV = [], []; shift = x0 = 0
-    for name, P, t, L in parts:
-        for f, uv, h, w in L: uv = (uv.reshape(-1, 2) - uv.reshape(-1, 2).min(0)) * w; V.append(P[t[f]].reshape(-1, 3) + A(shift, 0, 0)); UV.append(uv + [x0, 0]); shift += 300; x0 += uv[:, 0].max() + 2    # apart from each other: what overlaps stays together
-    # every piece is one island: its triangles hang together at the corners they share
-    pts, fc, uvs, n = [], [], [], 0
-    for v, u in zip(V, UV): q, i = np.unique(np.c_[v, u].round(5), axis=0, return_inverse=True); pts.append(q[:, :3]); fc.append(i.reshape(-1, 3) + n); uvs.append(u); n += len(q)
-    me = bpy.data.meshes.new('a'); me.from_pydata(np.concatenate(pts).tolist(), [], np.concatenate(fc).tolist()); l = me.uv_layers.new(); big = np.concatenate(uvs) / x0; l.data.foreach_set('uv', big.astype('f4').ravel()); ob = bpy.data.objects.new('a', me); bpy.context.scene.collection.objects.link(ob); bpy.context.view_layer.objects.active = ob; ob.select_set(True)
-    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.pack_islands(margin_method='FRACTION', margin=margin, shape_method='CONCAVE', rotate=True, scale=True, merge_overlap=True); bpy.ops.object.mode_set(mode='OBJECT')
-    U = np.empty(len(me.loops) * 2, 'f4'); me.uv_layers.active.data.foreach_get('uv', U); U = U.reshape(-1, 3, 2); assert len(U) == sum(len(f) for f in fc); bpy.data.objects.remove(ob); out, high, a = {}, {}, 0
-    for name, P, t, L in parts:
+def patch(uv, h, turn, n):
+    """the shadow of a piece on squared paper of n squares to the side, with one square of room round it; h: how large a metre is"""
+    from PIL import Image, ImageDraw; from scipy.ndimage import binary_dilation
+    c, s = math.cos(turn), math.sin(turn); q = uv.reshape(-1, 2) @ np.array([[c, s], [-s, c]]); lo = q.min(0); q = (q - lo) * h * n; w, g = (np.ceil(q.max(0)).astype(int) + 5); im = Image.new('1', (int(w), int(g))); d = ImageDraw.Draw(im)
+    for a in q.reshape(-1, 3, 2) + 2: d.polygon([tuple(p) for p in a], fill=1, outline=1)
+    return binary_dilation(np.asarray(im), np.ones((3, 3))), lo
+def fit(L, h, n):
+    """the pieces from large to small, each in the place where the whole stays smallest. None when they do not fit"""
+    from scipy.fft import rfft2, irfft2
+    full = np.zeros((n, n), np.float32); out = {}
+    for i in sorted(range(len(L)), key=lambda i: -np.ptp(L[i].reshape(-1, 2), axis=0).prod()):
+        best = None; F = rfft2(full); x, y = np.meshgrid(np.arange(n), np.arange(n))
+        for turn in (0, PI / 2, PI, -PI / 2, PI / 4, -PI / 4) if L[i].size > 600 else (0, PI / 2):
+            m, lo = patch(L[i], h, turn, n); g, w = m.shape
+            if g > n or w > n: continue
+            free = irfft2(F * np.conj(rfft2(m.astype(np.float32), (n, n))), (n, n))[:n - g + 1, :n - w + 1] < .5
+            if free.any(): cost = np.where(free, np.maximum(x[:n - g + 1, :n - w + 1] + w, y[:n - g + 1, :n - w + 1] + g) + .1 * (x + y)[:n - g + 1, :n - w + 1], 1e9); j = np.unravel_index(cost.argmin(), cost.shape); best = min(best or (1e9,), (cost[j], turn, j[1], j[0]))
+        if best is None: return None
+        _, turn, x0, y0 = best; m, lo = patch(L[i], h, turn, n); full[y0:y0 + m.shape[0], x0:x0 + m.shape[1]] += m; out[i] = (turn, lo, x0, y0)
+    return out
+def lay(parts, n=512):
+    """parts: [(name, P, t, pieces)]. All pieces on one sheet, as large as they fit"""
+    L = [uv * w for _, _, _, q in parts for _, uv, _, w in q]; ar = lambda q: np.abs((q[:, 1, 0] - q[:, 0, 0]) * (q[:, 2, 1] - q[:, 0, 1]) - (q[:, 2, 0] - q[:, 0, 0]) * (q[:, 1, 1] - q[:, 0, 1])).sum() / 2; h = math.sqrt(.92 / sum(ar(q) for q in L)); got = None
+    while got is None: h *= .965; got = fit(L, h, n)
+    out, high, i = {}, {}, 0
+    for name, P, t, Q in parts:
         q, g = np.zeros((len(t), 3, 2), F4), np.zeros((len(t), 3), F4)
-        for f, uv, h, w in L: q[f] = U[a:a + len(f)]; g[f] = h; a += len(f)
+        for f, uv, up, w in Q: turn, lo, x0, y0 = got[i]; c, s = math.cos(turn), math.sin(turn); q[f] = ((L[i].reshape(-1, 2) @ np.array([[c, s], [-s, c]]) - lo) * h * n + 2 + [x0, y0]).reshape(-1, 3, 2) / n; g[f] = up; i += 1
         out[name], high[name] = q, g
     return out, high
-def smart(P, t):
-    """for smooth nets: Blender finds the pieces itself; here in metres"""
-    import bpy
-    me = bpy.data.meshes.new('a'); me.from_pydata(P.tolist(), [], t.tolist()); ob = bpy.data.objects.new('a', me); bpy.context.scene.collection.objects.link(ob); bpy.context.view_layer.objects.active = ob; ob.select_set(True)
-    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=math.radians(62), island_margin=.002, area_weight=.4, correct_aspect=True, scale_to_bounds=False); bpy.ops.object.mode_set(mode='OBJECT'); U = np.empty(len(me.loops) * 2, 'f4'); me.uv_layers.active.data.foreach_get('uv', U); U = U.reshape(-1, 3, 2); bpy.data.objects.remove(ob)
-    ar = lambda q: np.abs((q[:, 1, 0] - q[:, 0, 0]) * (q[:, 2, 1] - q[:, 0, 1]) - (q[:, 2, 0] - q[:, 0, 0]) * (q[:, 1, 1] - q[:, 0, 1])).sum() / 2; k = math.sqrt(np.linalg.norm(np.cross(P[t[:, 1]] - P[t[:, 0]], P[t[:, 2]] - P[t[:, 0]]), axis=1).sum() / 2 / ar(U)); return U * k
+def trunk(P, t): return box(P, t, 4, 90)
+def eyelid(P, t):
+    r = np.linalg.norm(P, axis=1); uv = np.stack([np.arcsin(np.clip(P[:, 2] / r, -1, 1)) * r, np.arctan2(np.abs(P[:, 1]), P[:, 0]) * r], 1); return [(np.arange(len(t)), uv[t], r[t], 1.3)]

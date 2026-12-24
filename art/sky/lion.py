@@ -100,11 +100,11 @@ def main(dst):
     if keep and os.path.exists(keep) and '--again' not in sys.argv: z = np.load(keep, allow_pickle=True); parts, U, high = [z[k].item() for k in ('parts', 'U', 'high')]
     else:
         parts = {}
-        P, t = half_net(BODIES['head'], (-20, -38, 0), (64, 40, 38), MANY['head'][0] * fine); print('net', len(t), round(time.time() - T0), flush=True); np.savez(dst + '/net.npz', P=P, t=t); parts['head'] = S.thinner(P, t, MANY['head'][1])
+        P, t = half_net(BODIES['head'], (-20, -38, 0), (64, 40, 38), MANY['head'][0] * fine); print('net', len(t), round(time.time() - T0), flush=True); keep and np.savez(keep + '.net', P=P, t=t); parts['head'] = S.thinner(P, t, MANY['head'][1])
         parts = {k: clean(*v) for k, v in parts.items()}; parts.update({k: (RING[k]['h'][0], RING[k]['h'][2]) for k in RING})
         P, N, t = B.trunk(); parts['trunk'] = (P, t); parts['lid_u'] = H.lid(True)[::2]; parts['lid_d'] = H.lid(False)[::2]; print('thin', {k: len(v[1]) for k, v in parts.items()}, round(time.time() - T0), flush=True)
-        L = [(k, P, t, S.head(P, t) if k == 'head' else [(np.nonzero(g == i)[0], u[g == i], np.zeros(((g == i).sum(), 3)), dict(limb=.62, tail=.5)[k]) for u, g in [(RING[k]['h'][3], B.piece(k, RING[k]['h'][3]))] for i in np.unique(g)] if k in RING else [(np.arange(len(t)), S.smart(P, t), np.zeros((len(t), 3)), .32 if k == 'trunk' else 1.3)]) for k, (P, t) in parts.items()]
-        U, high = S.lay(L, .002); print('flat', round(time.time() - T0), flush=True)
+        L = [(k, P, t, S.head(P, t) if k == 'head' else [(np.nonzero(g == i)[0], u[g == i], np.zeros(((g == i).sum(), 3)), dict(limb=.62, tail=.5)[k]) for u, g in [(RING[k]['h'][3], B.piece(k, RING[k]['h'][3]))] for i in np.unique(g)] if k in RING else [(f, u, h, w * .34) for f, u, h, w in S.trunk(P, t)] if k == 'trunk' else S.eyelid(P, t)) for k, (P, t) in parts.items()]
+        U, high = S.lay(L); print('flat', round(time.time() - T0), flush=True)
         if keep: np.savez(keep, parts=np.array(parts, dtype=object), U=np.array(U, dtype=object), high=np.array(high, dtype=object))
     nor = {}
     for k, (P, t) in parts.items(): nor[k] = RING[k]['h'][1] if k in RING else way_out(k, P) if k in BODIES else B.trunk()[1] if k == 'trunk' else H.lid(k == 'lid_u')[1]
