@@ -86,7 +86,7 @@ export function roam(F, e, d) {
     if (left > .3) { go(F, e, yawTo(e, q), Math.min(v * 1.15, left / DT)); return; }
   }
   const off = d - keep;
-  if (off > 1.2) go(F, e, yaw, v * 1.25);
+  if (off > 1.2) go(F, e, yaw, v * (F.read.off > 1 ? 1.7 : 1.25)); // you keep away: it hurries
   else if (off < -1.2) go(F, e, yaw + Math.PI + e.wheel * .5, v);
   else {
     const was = { x: e.x, z: e.z };

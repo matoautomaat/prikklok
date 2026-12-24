@@ -195,8 +195,8 @@ function loot(h, boss, roll) {
 }
 // Called once, only after the outcome and casts have been recomputed from the fight.
 // plain: a fight from before an update that nobody can recompute: experience, no equipment.
-export function reward(h, { boss, level, casts, reactions, plain }, roll) {
-  const out = { heroXP: (boss ? 115 : 35) + level * (boss ? 4 : 2) };
+export function reward(h, { boss, level, casts, reactions, plain, share = 1 }, roll) {
+  const out = { heroXP: Math.round(((boss ? 115 : 35) + level * (boss ? 4 : 2)) * share) }; // OPEN: share, one of several beaten together
   gain(h, out.heroXP);
   for (const skill of new Set(casts)) {
     h.uses[skill] = Math.min(20, (h.uses[skill] || 0) + 1);

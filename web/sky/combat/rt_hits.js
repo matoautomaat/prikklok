@@ -1,6 +1,7 @@
 import { BY_ID } from '../echo/rules/species.js';
 import { broken, firm, guarded, opened, zap } from './rt_nature.js';
 import { smart, fell, last } from './rt_brain.js'; // BRAIN
+import { caught, jolted, raged, warded, breathe, isSpell, BREATH } from './rt_spells.js'; // SPELLS
 import { DT, disc, dist, contains, beside, yawTo, tick, emit, trace } from './rt_space.js';
 
 // Player fields have an explicit lifetime and pulse interval. The engine can also use
@@ -70,12 +71,13 @@ function react(F, e, name, element, skill) {
 const PUSH = { third: .18, spell: .12, heavy: .45 };
 export const SLIDE = .2; // seconds in which it slides back
 export const DOWN = { small: 2, boss: 1.6 }; // seconds it sits dazed when its bar is full
-export const SPELL = .5; // a spell is a part of the fight, never the end of it
 // Held, frozen or shocked once, an animal stands firm for a moment: nobody keeps it from ever acting.
 export const FIRM = 5;
+// -> whether it took.
 export function hold(e, seconds) {
-  if (e.boss || e.firm > 0) return;
+  if (e.boss || e.firm > 0) return false;
   e.stun = Math.max(e.stun, seconds); if (!e.helper) e.firm = seconds + FIRM;
+  return true;
 }
 export const NERVE = 5; // after an attack that was broken off it holds on for this long
 const BODY = .35; // metres of floor there must be behind it
@@ -114,7 +116,7 @@ export function hit(F, e, amount, element = 'physical', skill = 0, flags = {}) {
   const h = F.hero, st = F.stats, { secondary, heavy, combo = 0, from = F.player } = flags;
   const crit = !secondary && F.rand() < st.crit;
   let scale = st.attack * (crit ? st.critDamage : 1) * (e.vulnerable || e.broken ? 1.3 : 1);
-  if (skill) scale *= (1 + .045 * (st.mastery[skill] || 0)) * (e.boss || e.helper ? 1 : SPELL);
+  if (h.rage && (skill || from === F.player)) scale *= h.rage.k; // SPELLS: how strong a spell is stands in its table, echo/rules/spells.js
   if (element !== 'physical') scale *= 1 + st.elemental;
   if (element === 'lightning') scale *= (e.wet ? 1.45 : 1) * (h.overcharge ? 1.3 : 1);
   if (!secondary) {
@@ -141,7 +143,7 @@ export function hit(F, e, amount, element = 'physical', skill = 0, flags = {}) {
       if (e.poison) trigger('ignite');
       if (e.shadow) trigger('dark');
       if (e.wet) trigger('steam');
-      if (e.gravity && skill === 8) { trigger('orbit'); scale *= 1.5; }
+      if (e.gravity && skill === 8) { trigger('orbit'); scale *= 1.2; }
       if (!e.burn) e.ember = .55;
       e.burn = 3; e.burnSkill = skill;
     }

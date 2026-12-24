@@ -1,0 +1,27 @@
+// Red or yellow: does this animal attack first? Nothing here is saved or sent: the phone works it out again every time from who the
+// animal is, where it lives and how far you are. The first line that fits decides. Everything is yellow round the place where
+// somebody new begins, for somebody who has hardly fought, and for whoever is far stronger than the animal.
+//   moodOf(wild, home, hero, start) -> 'red' | 'yellow'     hero: { level, wins }
+//   groupOf(level, area, land) -> how many real neighbours may fight at once (jobs() of the fight says what each of them does)
+//   shareOf(n) -> what each of n beaten animals is worth in experience
+export const PEACE = 40, NEW = { level: 3, wins: 2 }, ABOVE = 8;
+const soft = area => area === 'meadow' || area === 'camp';
+export function moodOf(wild, home, hero, start) {
+  if (!wild || !home) return 'yellow';
+  if (start && Math.hypot(home.x - start.x, home.z - start.z) < PEACE) return 'yellow';
+  if (!(hero?.level >= NEW.level) || !(hero.wins >= NEW.wins)) return 'yellow';
+  if (hero.level - wild.level >= ABOVE) return 'yellow';
+  const t = wild.temper;
+  if (t === 'shy') return 'yellow';
+  if (wild.elder) return soft(wild.area) ? 'yellow' : 'red';
+  if (t === 'brave') return 'red';
+  if (t === 'proud') return soft(wild.area) ? 'yellow' : 'red';
+  if (t === 'playful') return wild.area === 'moon' || wild.area === 'crown' ? 'red' : 'yellow';
+  return 'yellow';
+}
+export function groupOf(level, area, land) {
+  const n = level >= 12 ? 4 : level >= 8 ? 3 : level >= 4 ? 2 : 1;
+  return Math.min(n, soft(area) ? 2 : land === 'peak' ? 3 : 4);
+}
+const SHARE = [1, .7, .55, .45];
+export const shareOf = n => SHARE[Math.max(1, Math.min(4, n)) - 1];
