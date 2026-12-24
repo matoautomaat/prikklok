@@ -11,6 +11,7 @@ import { createWild } from '../../web/sky/echo/wild.js';
 import { wildsAt } from '../../web/sky/echo/rules/wilds.js';
 import { createCore } from '../../web/sky/echo/rules/core.js';
 import { memoryDb } from '../../web/sky/echo/rules/memory.js';
+import { createInput } from '../../web/sky/input.js';
 import { texts } from '../../web/sky/texts.js';
 import { arc, drift, touches, choose, open, createThrow, KINDS, NEAR, BACK, SWING } from '../../web/sky/echo/throw.js';
 
@@ -99,4 +100,18 @@ test('sneaking: from behind and slowly you come close unseen, from the front at 
 
 test('every kind of lantern has a shape and words in two languages; old texts about crystals and songs are gone', () => {
   assert.deepEqual(KINDS, ['paper', 'jade', 'gold', 'sky']); assert.ok(NEAR === 16 && SWING < 0.7); for (const l of ['nl', 'zh']) { const t = texts(l); for (const k of ['say.newFriend', 'catch.why', 'catch.saw', 'catch.near', 'catch.full', 'catch.none', 'how.pick', 'how.make', 'how.throw', 'how.throw.key', 'do.make', 'wish.stuff', 'wish.make']) assert.ok(t.has(k), k); for (const k of ['do.befriend', 'do.none', 'do.spar', 'wish.crystal', 'say.away']) assert.ok(!t.has(k), k); }
+});
+
+// ------------------------------------------------------------ the hands: a small page of our own
+function page() {
+  const win = {}, mk = () => { const l = {}, kids = [], cls = new Set(), n = { dataset: {}, style: {}, append(...k) { for (const q of k) { q.up = n; kids.push(q); } }, remove() {}, setPointerCapture() {}, get firstChild() { return (n.first ||= mk()); }, contains: q => { for (let u = q; u; u = u.up) if (u === n) return true; return false; }, closest: () => { for (let u = n; u; u = u.up) if (u.dataset.b) return u; return null; }, getBoundingClientRect: () => ({ left: 0, top: 0, width: 390, height: 844 }),
+    classList: { add: c => cls.add(c), remove: c => cls.delete(c), contains: c => cls.has(c), toggle: (c, v = !cls.has(c)) => (v ? cls.add(c) : cls.delete(c)) }, addEventListener(k, f) { (l[k] ||= []).push(f); }, removeEventListener() {}, fire(k, o = {}) { const e = { type: k, target: n, preventDefault() {}, pointerId: 1, pointerType: 'touch', button: 0, buttons: 1, clientX: 0, clientY: 0, ...o }; for (let u = n; u; u = u.up) for (const f of u.all?.[k] || []) f(e); } }; n.all = l; return n; };
+  const doc = Object.assign(mk(), { defaultView: win, createElement: mk, hidden: false }); Object.assign(win, mk(), { navigator: {}, performance }); win.all = {}; win.addEventListener = (k, f) => (win.all[k] ||= []).push(f); win.fire = (k, o) => { for (const f of win.all[k] || []) f({ type: k, target: {}, preventDefault() {}, ...o }); }; const root = mk(); root.ownerDocument = doc; return { win, doc, root };
+}
+test('the hands: a finger, a flick, F, the right mouse button, 1 to 4 and Escape; a lost finger never throws', () => {
+  const { win, root } = page(), I = createInput(root, () => ({})), did = [], T = { can: true, aiming: false, down: () => did.push('down'), up: () => { did.push('up'); T.aiming = false; }, off: () => { did.push('off'); T.aiming = false; }, flick: dx => (Math.abs(dx) > 24 ? (did.push('flick'), true) : false), kind: n => did.push('kind' + n) }, say = () => did.splice(0).join(' '); I.toss(T); I.attach(); const b = I.where('throw'), L = {};
+  b.fire('pointerdown'); b.fire('pointerup'); assert.equal(say(), 'down up'); b.fire('pointerdown'); b.fire('pointermove', { clientX: -30 }); b.fire('pointerup'); assert.equal(say(), 'down flick off'); b.fire('pointerdown'); b.fire('pointercancel'); assert.equal(say(), 'down off');
+  b.fire('pointerdown'); T.aiming = true; b.fire('pointermove', { clientX: 20, clientY: -10 }); I.look(L); assert.deepEqual([L.lookX, L.lookY], [20, -10]); I.reset(); b.fire('pointerup'); assert.equal(say(), 'down off');
+  win.fire('keydown', { code: 'KeyF' }); win.fire('keydown', { code: 'KeyF', repeat: true }); T.aiming = true; win.fire('pointermove', { pointerType: 'mouse', pointerId: 9, movementX: 7, movementY: 3 }); I.look(L); assert.equal(L.lookX, 7); win.fire('keydown', { code: 'Digit2' }); win.fire('keyup', { code: 'KeyF' }); assert.equal(say(), 'down kind1 up');
+  win.fire('keydown', { code: 'KeyF' }); win.fire('keydown', { code: 'Escape' }); win.fire('keyup', { code: 'KeyF' }); assert.equal(say(), 'down off'); win.fire('keydown', { code: 'KeyF' }); win.fire('blur'); win.fire('keyup', { code: 'KeyF' }); assert.equal(say(), 'down off'); T.can = false; b.fire('pointerdown'); b.fire('pointerup'); win.fire('keydown', { code: 'KeyF' }); win.fire('keyup', { code: 'KeyF' }); assert.equal(say(), '', 'in a fight there is nothing to hold');
 });
