@@ -440,7 +440,7 @@ export function createDuel(o) {
   const ears = v => { const n = v ? 'addEventListener' : 'removeEventListener'; root?.[n]?.('pointerdown', down, true); root?.[n]?.('pointerup', up, true); };
   // In the open land there is much to draw. While you fight, what is further away takes its light form sooner (world.js, hush), and softly
   // back afterwards. The other lands decide that for themselves. A strong computer draws everything.
-  let calm = 0; const quieter = dt => { const to = on && w.look?.tier !== 'high' && (C?.key || 'isles') === 'isles' ? 1.2 : 0; if (calm === to) return; calm = to > calm ? Math.min(to, calm + dt * 1.2) : Math.max(to, calm - dt * 1.2); w.hush = calm; };
+  let calm = 0; const quieter = dt => { const to = on && w.look?.tier !== 'high' && (C?.key || 'isles') === 'isles' ? 1.2 : 0; if (calm === to) return; calm = to > calm ? Math.min(to, calm + dt * 1.2) : Math.max(to, calm - dt * 1.2); w.calm = calm; };
   function update(dt, t0, L) {
     quieter(dt); if (!on) return; if (phase === 'load' || !site) { P.update(Math.min(0.1, dt)); return; } dt = Math.min(0.25, dt); if (phase === 'show' && !fast) speed = swift() * tempo; /* the small button works at once */ let d = dt * speed * slow; if (still > 0 && dt > 0) { const s = Math.min(still, dt); still -= s; d *= 1 - 0.95 * s / dt; } /* two pictures at the same moment: 0 / 0 would stop the paint for good */ duel.pace = dt > 0 ? d / dt : 1;
     const n = Math.max(1, Math.ceil(d / 0.05)); for (let i = 0; i < n && on; i++) { const q = d / n; T += q; clock(); if (!on) return; poseAll(q, dt / n); signs.update(T, q); fx.update(q); }
@@ -455,7 +455,7 @@ export function createDuel(o) {
 
   const duel = {
     play, meet, warm, update, steer, pick, pace: 1, stop() { if (on) finish(null); }, get on() { return on; }, get phase() { return phase; }, get loading() { return on && !site; }, get fx() { return fx; }, get waits() { return phase === 'ask'; }, get field() { return F; }, get actors() { return list; }, get site() { return site; }, get hud() { return hud; }, get fast() { return fast; },
-    dispose() { duel.stop(); warmed = 'x'; for (const q of stock) beasts.free?.(q.B); stock = []; spare?.gone(); signs.dispose(); show.dispose(); P.dispose(); if (calm) w.hush = calm = 0; },
+    dispose() { duel.stop(); warmed = 'x'; for (const q of stock) beasts.free?.(q.B); stock = []; spare?.gone(); signs.dispose(); show.dispose(); P.dispose(); if (calm) w.calm = calm = 0; },
   };
   return duel;
 }

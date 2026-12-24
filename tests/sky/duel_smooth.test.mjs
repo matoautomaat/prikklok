@@ -82,8 +82,13 @@ test('beside a signpost to the ship: it never stands between the lens and one of
 
 test('on a phone the far land is drawn lighter while you fight, softly, and as it was afterwards', async () => {
   for (const [tier, most] of [['medium', 1.2], ['high', 0]]) {
-    const w = { ...world(), look: { ...look, tier } }, seen = []; Object.defineProperty(w, 'hush', { set(v) { seen.push(v); }, get() { return seen.at(-1) ?? 0; } });
+    const w = { ...world(), look: { ...look, tier } }, seen = []; Object.defineProperty(w, 'calm', { set(v) { seen.push(v); }, get() { return seen.at(-1) ?? 0; } });
     const d = make(w), end = d.play({ seed: 3, mine: [mine], theirs: [foe], at: { x: 2, y: 1, z: 0 } }); await pause(); for (let i = 0; i < 60; i++) { d.update(1 / 30, i / 30); await pause(); }
-    assert.equal(w.hush, most); d.stop(); await end; for (let i = 0; i < 60; i++) d.update(1 / 30, 9 + i / 30); assert.equal(w.hush, 0); for (let i = 1; i < seen.length; i++) assert.ok(Math.abs(seen[i] - seen[i - 1]) < 0.05, 'the land jumps'); d.dispose();
+    assert.equal(w.calm, most); d.stop(); await end; for (let i = 0; i < 60; i++) d.update(1 / 30, 9 + i / 30); assert.equal(w.calm, 0); for (let i = 1; i < seen.length; i++) assert.ok(Math.abs(seen[i] - seen[i - 1]) < 0.05, 'the land jumps'); d.dispose();
   }
+});
+
+test('a fight never uses the value the land writes every picture (near the restaurant that undid it)', async () => {
+  const { readFile } = await import('node:fs/promises'), src = f => readFile(new URL('../../web/sky/' + f, import.meta.url), 'utf8');
+  for (const f of ['echo/duel.js', 'echo/arena.js']) assert.ok(!/w\.hush\s*=/.test(await src(f)), f); assert.match(await src('world.js'), /set calm\(v\) \{ fight = v; hush = nature\.hush = Math\.max\(land, fight\)/);
 });
