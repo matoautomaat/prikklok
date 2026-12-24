@@ -55,6 +55,7 @@ export function createPeak(X) {
     realtime: null, bowed,
     body: id => { const o = GI.at(id); return o?.B?.body && !o.busy && !film && !busy && (!playing || playing === id) ? o.B : null; },
     awake: id => seen(id) && !playing && !busy && !film && !GI.at(id)?.busy,
+    fresh: id => T - (when[id] ?? -9) < 2, // you have just seen it come: it goes on at once
     heard(id) { // the service knows that you are here; told again after half an hour
       const q = calls[id] ||= { at: -1e9, ok: false }; if (q.ok && real - q.at < 1500 || q.on || real - q.at < 4) return q.ok; q.at = real; q.on = true;
       Promise.resolve(store?.do?.('lair', { id })).then(() => { q.ok = true; }, () => { q.ok = false; }).finally(() => { q.on = false; }); return q.ok;

@@ -6,7 +6,7 @@
 //   L.mood(id) -> 'red' | 'yellow' | null (not in real time)     L.rest(seconds)     L.turns(id) -> true: this one still fights turn by turn
 import { lairSpot } from './profile_open.js';
 
-export const NOTICE = 10.5, SIGN = .9, KEEPS = 13, ASK = 24, BODY = 2.2; // metres it sees you; seconds of its sign; you are out of it again; a ticket is asked; half of its body
+export const NOTICE = 10.5, SIGN = .9, KEEPS = 15, ASK = 24, BODY = 2.2; // metres it sees you; seconds of its sign; you are out of it again; a ticket is asked; half of its body
 export const FAR_TOO_STRONG = 10; // so many levels above you it leaves the first blow to you
 export function createLair({ C, p, land, tickets, hero, sees, reach, clock }) {
   const all = (C.guards || []).filter(g => g.giant).map(g => ({ ...g, at: lairSpot(g) }));
@@ -30,7 +30,7 @@ export function createLair({ C, p, land, tickets, hero, sees, reach, clock }) {
     if ((asked -= dt) <= 0) { asked = .25; if (L.heard(n.g.id)) tickets.want(n.g.id, [n.g.id], clock()); }
     if (eye && (eye.g !== n.g || !may || n.d > KEEPS)) { L.calm(eye.g.id); eye = null; } // you walked back out in time
     if (!may || still || !ticket(n.g) || !sees(p, n.g.at)) return null;
-    if (!eye) { if (n.d < NOTICE && L.awake(n.g.id) && mood(n.g.id) === 'red') { eye = { g: n.g, t: 0 }; L.notice(n.g.id); } return null; }
+    if (!eye) { if (n.d < (L.fresh?.(n.g.id) ? KEEPS : NOTICE) && L.awake(n.g.id) && mood(n.g.id) === 'red') { eye = { g: n.g, t: 0 }; L.notice(n.g.id); } return null; }
     return (eye.t += dt) >= SIGN ? n : null;
   }
   return { near, hand, update, mood, turns, ticket, rest(s) { still = Math.max(still, s); eye = null; }, begun() { eye = null; }, get eye() { return eye?.g.id || null; }, all };

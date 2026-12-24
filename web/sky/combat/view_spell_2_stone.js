@@ -62,7 +62,7 @@ export function stone(kit) {
         const f = 1 - cool * 1.4; if (f <= 0 || reach < .02) continue;
         for (let j = 0; j < pts; j++) { const p0 = path[max(0, j - 1)], p1 = path[min(pts - 1, j + 1)], nx = p1.z - p0.z, nz = p0.x - p1.x, q = 1 / max(.01, hypot(nx, nz)); across[j].set(nx * q, 0, nz * q); }
         const band = (name, w, u0, u1, v) => { for (let j = 1; j < pts; j++) kit.quad(name, a.copy(path[j - 1]).addScaledVector(across[j - 1], -w), b.copy(path[j - 1]).addScaledVector(across[j - 1], w), V2.copy(path[j]).addScaledVector(across[j], w), V3.copy(path[j]).addScaledVector(across[j], -w), v ? (j - 1) % 3 / 3 : 0, v ? ((j - 1) % 3 + 1) / 3 : 1, 1, 1, u0, u1); };
-        kit.style(hot, hot, .6 * f, .45); band('line', wide * .62, 0, 1); kit.style(0x3a0f06, 0x3a0f06, .8 * f, 0); band('line', wide * .27, 0, 1); kit.style(hot, PALE, f, .4, .04); band('b_crack', wide * .55, 0, 1, true); kit.style(hot, PALE, f, .45); band('line', wide * .1, 0, 1);
+        kit.style(hot, hot, .6 * f, .45); band('line', wide * .62, 0, 1); kit.style(0x3a0f06, 0x3a0f06, .5 * f, 0); band('line', wide * .22, 0, 1); kit.style(hot, PALE, f, .4, .04); band('b_crack', wide * .55, 0, 1, true); kit.style(hot, PALE, f, .45); band('line', wide * .1, 0, 1);
         if (run < 1) { const e = path[pts - 1]; kit.style(FIRE, PALE, .9, .5).stand('flame' + (l ? l + 1 : ''), e, .42, .75 + .2 * sin(m.t * 60)); if (!kit.low || l === 0) kit.fly({ cell: 'b_rock', at: e, v: b.set((noise(m.t * 90) - .5) * 2, 2.4, (noise(m.t * 70) - .5) * 2), life: .4, size: .09, edge: 0x3a1d14, core: 0xb07850, add: 0, g: 11, spin: 9 }); }
       }
       // round them: the ground tears and glows until it bursts; the edge says exactly how far it goes

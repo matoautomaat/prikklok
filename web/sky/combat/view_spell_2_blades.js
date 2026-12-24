@@ -39,7 +39,7 @@ export function blades(kit) {
       const f = 1 - smooth((u - .3) / .7); kit.style(0x8a6a3c, 0xe0c890, .6 * f, 0, u * .5).ribbon('b_cut', path, n, s => (.6 + q.n * .05) * sin(min(1, s * 1.08) * PI) ** .5);
       kit.style(0xf6dca4, 0xffffff, f, .4, u * .55).ribbon('b_cut', path, n, s => (.44 + q.n * .04) * sin(min(1, s * 1.08) * PI) ** .5);
     }
-    for (let i = hits.length; i--;) { const q = hits[i]; q.t += dt; const u = q.t / q.life; if (u >= 1) { hits.splice(i, 1); continue; } if (q.e) kit.chest(a, q.e); else { if (q.tip) { held(); q.at.copy(tip); } a.copy(q.at); } const s = q.size * (.7 + .5 * smooth(u * 3)), f = 1 - smooth((u - .25) / .75); b.copy(kit.right).multiplyScalar(cos(q.turn) * s).addScaledVector(kit.up, sin(q.turn) * s); a.addScaledVector(kit.back, .3); c.copy(a).sub(b); d.copy(a).add(b); kit.style(q.edge, 0xffffff, f, .45, u * .4).beam('line', c, a, .02, .2 * f + .03); kit.beam('line', a, d, .2 * f + .03, .02); if (q.star) star(a, q.star * f, q.edge, q.turn); if (q.e) kit.tint(q.e, q.edge, .22 * (1 - u)); }
+    for (let i = hits.length; i--;) { const q = hits[i]; q.t += dt; const u = q.t / q.life; if (u >= 1) { hits.splice(i, 1); continue; } if (q.e) kit.chest(a, q.e); else { if (q.tip) { held(); q.at.copy(tip); } a.copy(q.at); } const s = q.size * (.7 + .5 * smooth(u * 3)), f = 1 - smooth((u - .25) / .75); b.copy(kit.right).multiplyScalar(cos(q.turn) * s).addScaledVector(kit.up, sin(q.turn) * s); a.addScaledVector(kit.back, .3); c.copy(a).sub(b); d.copy(a).add(b); kit.style(q.edge, 0xffffff, f, .45, u * .4).beam('line', c, a, .02, .2 * f + .03); kit.beam('line', a, d, .2 * f + .03, .02); if (q.star) star(a, q.star * f, q.edge, q.turn); if (q.e) kit.tint(q.e, q.edge, .13 * (1 - u)); }
   }
 
   // ---- 41

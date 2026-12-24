@@ -105,7 +105,7 @@ test('it sees you when you come near and gives a clear sign first; one that bowe
   const go = d => Object.assign(p, at(g, d)), run = s => { let r = null; for (let i = 0; i < s * 60 && !r; i++) r = lair.update(1 / 60, true); return r; };
   go(NOTICE + 1); assert.equal(run(3), null); assert.deepEqual(said, []);
   go(NOTICE - 1); assert.equal(run(SIGN - .1), null); assert.deepEqual(said, ['notice']); assert.equal(run(.3).g.id, 'donderwiek');
-  lair.rest(0); go(9); run(.2); go(14); assert.equal(run(2), null); assert.equal(said.at(-1), 'calm'); // walked away in time
+  lair.rest(0); go(9); run(.2); go(16); assert.equal(run(2), null); assert.equal(said.at(-1), 'calm'); // walked away in time
   lair.rest(3); go(8); assert.equal(run(2.8), null); assert.ok(run(3)); lair.rest(0); // after losing you get a breath
   bows = true; assert.equal(run(3), null); assert.equal(lair.mood('donderwiek'), 'yellow'); assert.ok(lair.hand()); bows = false;
   level = 5; assert.equal(run(3), null); assert.equal(lair.hand(), null); go(4); assert.ok(lair.hand()); level = 25; go(8);
