@@ -154,6 +154,7 @@ export function hit(F, e, amount, element = 'physical', skill = 0, flags = {}) {
     }
   }
   if (e.boss && !e.broken) scale *= .78;
+  if (e.guard > 0 && !e.broken) scale *= 1 - e.guard; // only on Stormbreak Isle (storm/rules/lines.js)
   const total = Math.max(1, Math.round(amount * scale)), blocked = Math.min(e.shield, total);
   if (blocked) {
     e.shield -= blocked;

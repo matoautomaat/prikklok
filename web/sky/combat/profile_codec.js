@@ -71,7 +71,7 @@ function writer(data = '', bits = 0, word = 0) {
 // A zero mask repeats the preceding input, initially neutral. Predict one more
 // step of the same turn. Smooth rotation needs only three bits per changed angle,
 // even on a fast camera turn across the -pi/pi seam.
-export function createTape() {
+export function createTape(most = MAX_STEPS) {
   let last = pack({}), before = last, count = 0, repeats = 0;
   const stream = writer(), { write } = stream;
   function run(put) {
@@ -88,7 +88,7 @@ export function createTape() {
     else { write(7, 3); write(to, 10); }
   }
   function push(input = {}) {
-    if (count >= MAX_STEPS) bad();
+    if (count >= most) bad();
     const a = pack(input), extra = extras(a, last), mask = changed(a, last, extra);
     count++;
     if (!mask) repeats++;
@@ -126,7 +126,7 @@ export function createTape() {
   return { push, encode };
 }
 
-export function* decodeTape(tape, maxSteps = MAX_STEPS) {
+export function* decodeTape(tape, maxSteps = MAX_STEPS, most = MAX_STEPS) {
   if (typeof tape !== 'string' || tape.length > 240000 || tape[0] !== '1' ||
       maxSteps !== Infinity && !Number.isSafeInteger(maxSteps)) bad();
   let i = 1, word = 0, bits = 0;
@@ -155,7 +155,7 @@ export function* decodeTape(tape, maxSteps = MAX_STEPS) {
     return (from + d) & 1023;
   }
   let remaining = read(18);
-  if (!remaining || remaining > Math.min(maxSteps, MAX_STEPS)) bad();
+  if (!remaining || remaining > Math.min(maxSteps, most)) bad();
   // The verifier can re-encode a prefix after a failed capture. Require one
   // spelling for every sequence, including the shortest angle and button forms.
   let last = pack({}), before = last, repeated = false;
