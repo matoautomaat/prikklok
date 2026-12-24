@@ -41,9 +41,9 @@ export const OWN = {
   // Vliero: one wing dips to the side it slips to; both wings shut; low over the ground; it brakes with all its feathers.
   bank: {
     clip: o => { const m = -o.side; return clip([
-      [.1, { roll: 14 * m, w: 12, hr: 7 * m, up: .06, wide: .4 }, 'out'], [o.lock - .06, { roll: 40 * m, w: 24, wt: -9, hr: -16 * m, up: .1, tail: 10, glow: .4 }, 'io'],
-      [o.lock, { roll: 20 * m, w: -78, wt: 6, sq: -.1, np: 4, hp: 7, up: 0, tail: -14, ear: -22, glow: .9, wide: 0 }, 'snap'], [.92, { roll: 17 * m, w: -84, wt: 6, sq: -.14, fwd: -.2, pitch: 10, up: -.12, glow: 1.2 }, 'io'],
-      [1, { roll: 6 * m, w: 6, wt: 24, sq: .1, fwd: .1, pitch: 17, up: -.34, open: .6, tail: 0 }, 'snap'], [1.18, { w: -12, up: -.3, fwd: 0, pitch: 8, roll: 0 }, 'io'],
+      [.1, { roll: 14 * m, w: 12, hr: 7 * m, up: .06, wide: .4 }, 'out'], [o.lock - .1, { roll: 40 * m, w: 24, wt: -9, hr: -16 * m, up: .1, tail: 10, glow: .4 }, 'io'],
+      [o.lock, { roll: 20 * m, w: -78, wt: 6, sq: -.1, np: 4, hp: 7, up: 0, tail: -14, ear: -22, glow: .9, wide: 0 }, 'io'], [.9, { roll: 17 * m, w: -84, wt: 6, sq: -.14, fwd: -.2, pitch: 10, up: -.12, glow: 1.2 }, 'io'],
+      [1, { roll: 6 * m, w: 6, wt: 24, sq: .1, fwd: .1, pitch: 17, up: -.34, open: .6, tail: 0 }, 'io'], [1.18, { w: -12, up: -.3, fwd: 0, pitch: 8, roll: 0 }, 'io'],
       [1.34, { w: 58, wt: -24, pitch: -26, up: -.1, tail: 30, sq: .05, hr: 0, open: .3, glow: 0 }, 'out'], [1.6, { w: 34, wt: -14, pitch: -15, up: -.24 }, 'io'], [1.8, { w: 50, up: -.2 }], [2.3, {}, 'io'] ], 2.3); },
     beats: o => [[.03, 'dip'], [o.lock, 'fold', ({ e, k, n, ink, B, q }) => { tip(k, B, q.side, a); ink.burst(a, 0xf7dd8a, 5 * n, .45, 3); }], [1, 'pass'], [1.3, 'spread', ({ B, k, ink, n }) => { k.bone(a, B, 'chest', 'hips'); for (let i = 0; i < 6 * n; i++) { b.set(sin(i * 2.4) * 1.4, 1 + i % 3 * .4, cos(i * 2.4) * 1.4); ink.speck(a, b, i % 2 ? 0xf7e3a1 : 0xb9a3ea, .6, .09, 2.2); } }]],
     see({ B, e, q, t, k, ink }) {
@@ -199,7 +199,7 @@ export const OWN = {
     see({ B, e, q, t, k, ink, age, o }) {
       if (t >= 1) return; const m = o.side, u = t < .3 ? sin(t / .3 * PI) : -smooth((t - .3) / (q.lock - .3)), x = u * m * .55; k.bone(a, B, 'x_tas', 'x_wh', 'head'); side(b, a, e.yaw, x); b.y -= .28 - .1 * u * u; b.x += sin(e.yaw) * .1; b.z += cos(e.yaw) * .1;
       ink.stroke(a, b, .04, LAMP, .9, .8); dot(ink, k, b, .12 + .02 * sin(age * 17), LAMP, .85); dot(ink, k, b, .055, 0xffffff, 1);
-      if (t > q.lock) { const on = .5 * smooth((t - q.lock) * 6); for (let i = 0; i < 5; i++) { const y = q.yaw - m * (.12 + i * .16); g.set(e.x + sin(y) * q.range * .9, e.y + .09, e.z + cos(y) * q.range * .9); h.set(e.x + sin(y) * .6, e.y + .09, e.z + cos(y) * .6); flat(ink, h, g, .5, LAMP, on * .15, on * .8); } window_(k, B, ink, t, .66, .86, ['x_tas', 'x_wh', 'head'], .26, 0); }
+      if (t > q.lock) window_(k, B, ink, t, .66, .86, ['x_tas', 'x_wh', 'head'], .26, 0);
     },
   },
 };
