@@ -57,13 +57,14 @@ export function createWinCard({ box, t, word, settings, open, hero = () => null,
     if (g.dust) return `<div class="rt-won-item is-double">${parts.gem(item, 'is-dull')}<span class="rt-won-text"><small>${word('Had je al', '已拥有')}</small><b>${safe(t.of(item.name))}</b><small class="rt-won-dust">${word(`Werd ${g.dust} stof`, `化为 ${g.dust} 星屑`)} ${dustArt}</small></span></div>`;
     const c = !stub && h?.gear ? compare(h, g.id) : null, own = !stub && h?.bag?.includes(g.id), head = g.back ? word('Terug', '失而复得') : g.sure ? word('Nieuw', '新获得') : '';
     return `<div class="rt-won-item" style="--jewel:${JEWEL[item.rarity] || JEWEL[0]}"><button type="button" class="rt-won-look">${parts.gem(item)}<span class="rt-won-text"><small>${head ? `<em>${head}</em> · ` : ''}${parts.rarity(item)}${stub ? '' : ' · ' + parts.slot(g.id)}</small><b>${safe(t.of(item.name))}</b>${item.info ? `<small class="rt-won-info">${safe(t.of(item.info))}</small>` : ''}</span></button>
-      ${c ? `<div class="rt-won-worth">${parts.verdict(c)}${parts.diffs(c, 3)}</div>` : ''}${c && own && wear && c.verdict !== 'worn' ? `<button type="button" class="rt-won-wear" data-wear="${g.id}" data-slot="${c.slot}">${word('Aandoen', '装备')}</button>` : ''}</div>`;
+      ${c ? `${parts.verdict(c)}` : ''}${c && own && wear && c.verdict !== 'worn' ? `<button type="button" class="rt-won-wear" data-wear="${g.id}" data-slot="${c.slot}">${word('Aandoen', '装备')}</button>` : ''}${c ? parts.diffs(c, 3) : ''}</div>`;
   }
-  const line = g => `<div class="rt-won-item is-small ${g.dust ? 'is-double' : ''}">${parts.gem(ITEMS[g.id] || g.item, g.dust ? 'is-dull' : '')}<span class="rt-won-text"><b>${safe(t.of((ITEMS[g.id] || g.item).name))}</b><small>${g.dust ? `${word('Had je al', '已拥有')} · +${g.dust} ${dustArt}` : g.back ? word('Terug in je tas', '失而复得，已放入背包') : word('Ook in je tas', '已放入背包')}</small></span></div>`; // one thing speaks, the others are named
+  // One thing speaks, the others are only named: this stays a small card.
+  const others = (list, more) => `<p class="rt-won-others">${list.map(g => `<span>${parts.gem(ITEMS[g.id] || g.item, g.dust ? 'is-dull' : '')}${safe(t.of((ITEMS[g.id] || g.item).name))}${g.dust ? ` <small>${word('had je al', '已拥有')} +${g.dust} ${dustArt}</small>` : ''}</span>`).join('')}${more ? `<span>${word(`en nog ${more}`, `还有 ${more} 件`)}</span>` : ''}</p>`;
   function draw() {
     const d = now, h = hero() || d.hero, list = inOrder(d.gained), shown = list.slice(0, 3), more = list.length - shown.length;
-    const rows = shown.map((g, i) => i ? line(g) : thing(g, h));
-    if (more > 0) rows.push(`<p class="rt-won-line">${word(`En nog ${more} in je tas`, `背包里还有 ${more} 件`)}</p>`);
+    const rows = shown.length ? [thing(shown[0], h)] : [];
+    if (shown.length > 1) rows.push(others(shown.slice(1), more));
     const loose = d.dust - shown.reduce((n, g) => n + g.dust, 0); // what is not said yet by a double above
     const stuff = [loose > 0 && `<span class="rt-won-stuff">${dustArt}<b>+${loose}</b><small>${word('stof', '星屑')}</small></span>`,
       ...(d.materials || []).slice(0, 2).map(m => `<span class="rt-won-stuff" style="--jewel:${safe(m.color)}"><i>${stoneArt(m.id)}</i><b>+${m.n | 0}</b><small>${safe(m.name)}</small></span>`)].filter(Boolean).join('');
@@ -74,6 +75,7 @@ export function createWinCard({ box, t, word, settings, open, hero = () => null,
     const goal = h?.gear ? goalOf(h) : null;
     if (d.reached) rows.push(`<p class="rt-won-line is-good">${word('Je doel is bereikt', '目标达成')}</p>`);
     else if (goal) rows.push(parts.goal(goal)); else if (d.dust > 0) rows.push(`<p class="rt-won-line">${parts.dustUse()}</p>`);
+    el.classList.toggle('is-full', shown.length > 1 || d.levels > 0);
     el.innerHTML = `<strong role="status">${d.late ? word('Je gevecht telt mee', '战斗已计入') : word('Gewonnen', '胜利')}${d.names ? ` <small>${safe(d.names)}</small>` : ''}</strong><div class="rt-won-xp">${d.xp > 0 ? `<b>+${Math.round(d.xp)}</b><small>${word('ervaring', '经验')}</small>` : ''}${d.levels > 0 && h ? `<em>${word('Nu niveau ', '升到 ')}${h.level}${word('', ' 级')}</em>` : ''}${d.levels > 0 ? '' : parts.level(h, d.xp)}</div><div class="rt-won-list">${rows.join('')}</div>`;
     [...el.lastChild.children].forEach((r, i) => r.style.setProperty('--i', i));
     const look = el.querySelector('button'), id = shown.find(g => !g.dust)?.id; if (look && id) look.onclick = () => { hide(); open(id); };

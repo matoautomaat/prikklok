@@ -62,7 +62,8 @@ export function createGround({ marks, ink, camera, floor }) {
     if (far > .1 && Math.abs(X) < far * wide * .97 && Math.abs(Y) < far * tall * .97) return false;
     // Behind the lens: it stands below you in the picture, as it does on the ground.
     let h = far > .1 ? X / far : X, v = far > .1 ? Y / far : -hypot(far, .4 * Math.abs(X)); const l = hypot(h / wide, v / tall) || 1; h /= l; v /= l;
-    const D = 1.1, cx = h / 1 * .84 * D, cy = v / 1 * .7 * D, n = hypot(h, v) || 1, ux = h / n, uy = v / n, R = .034 * (tall / .466) * D;
+    const D = 1.1, big = .034 * min(tall, wide * 1.6), n = hypot(h, v) || 1, ux = h / n, uy = v / n, R = big / .466 * D; // smaller on a narrow screen, and never cut off by its side
+    const cx = h * min(.84, 1 - 2.6 * R / D / wide) * D, cy = v * .7 * D;
     const at = (out, along, side) => out.copy(camera.position).addScaledVector(z, -D).addScaledVector(x, cx + ux * along * R - uy * side * R).addScaledVector(y, cy + uy * along * R + ux * side * R);
     const now = clamp((t - .5) * 2.2), a = min(1, o * 5);
     for (const [grow, color, alpha] of [[.3, 0x1c0d14, .7], [0, now > .9 ? 0xffffff : 0xffb13d, .97]]) {
