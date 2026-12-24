@@ -46,8 +46,8 @@ export const HABITS = {
   dakko: H('roll', { when: 'press', to: 4 }, [[P('curl', 12), P('ball', 52, 'still', { guard: { let: .25 }, count: 3 }), P('belly', 58, 'still', { open: true })], S(0, 5, '', 'shove25 20 claw22', 44)]),
   // It walks backwards for its run and scrapes twice. Stand aside, best before a rock.
   geodor: H('runup', { to: 5 }, [[P('back', 40, 'back', { v: 4.6 }), P('scrape', 15, 'still', { n: 2 })], S(0, 9, 'H', 'ram!', 66)]),
-  // The lamp goes out, it hops left, right, left. Light again: now it comes.
-  lumi: H('zigzag', { from: 2, to: 9 }, [[P('dark', 9), P('hop', 14, 'zig', { n: 3, v: 6 }), P('light', 12)], S(0, 6, '', 'puff24 14 puff20', 42)]),
+  // The lamp goes out and it jumps away, it hops left, right, left. Light again: now it comes.
+  lumi: H('zigzag', { to: 9 }, [[P('dark', 24, 'back', { v: 7.5, lift: .45 }), P('hop', 14, 'zig', { n: 3, v: 6 }), P('light', 12)], S(0, 6, '', 'puff24 14 puff20', 42)]),
   // A stroke with a dry brush: no drop, no light, nothing comes. The second one is real.
   inkra: H('sham', { to: 5 }, [[P('sham', 26, 'still'), P('still', 16)], S(0, 6, '', 'back24 16 nip18', 46)]),
   // It hops away to drink from its own bowl and gets a little back. Two cuts spill it.
@@ -56,8 +56,8 @@ export const HABITS = {
   zegella: H('house', { when: 'press', to: 4 }, [[P('shut', 12), P('house', 84, 'still', { guard: { let: .35, front: true }, breaks: 'side', slow: .022 })], S(0, 4.5, '', 'shove27 20 nip20', 42)]),
   // It counts: a leaf goes up for every cut, and after the third it strikes. Two cuts, one step back.
   lotil: H('third', { when: 'third' }, [[P('leaf', 10)], S(0, 5, 'R', 'back24 18 claw20', 46)]),
-  // It storms at you and stops short, shaking its head. Only after that it bites.
-  snippo: H('mock', { from: 2.6, to: 9 }, [[P('rush', 30, 'to', { v: 8, r: 1.9 }), P('stop', 18)], S(0, 4, '', 'nip24 12 nip16 12 nip16', 46)]),
+  // It jumps back, storms at you and stops short, shaking its head. Only after that it bites.
+  snippo: H('mock', { to: 9 }, [[P('off', 24, 'back', { v: 7, lift: .3 }), P('rush', 30, 'to', { v: 8, r: 1.9 }), P('stop', 18)], S(0, 4, '', 'nip24 12 nip16 12 nip16', 46)]),
   // Three taps give the beat; four blows fall on it. Then its arms are tired.
   trommo: H('roll4', { every: 3, to: 5 }, [[P('tap', 14, 'still', { n: 3 })], S(0, 5.5, '', 'thump26 18 thump26 18 thump26 18 thump26', 88, 'tired')]),
   // It fans its feathers and stares. Strike and it answers; wait and it blinks.
@@ -92,7 +92,7 @@ export const habitOf = e => e.helper || e.dummy || e.drill ? null : e.boss ? PHA
 // How each kind answers somebody who strikes without stopping. Who is not here has its own habit for it.
 export const HAMMER = { zijdra: 'back', theepo: 'back', bambas: 'back', vliero: 'back', tingel: 'back', lumi: 'back', oeli: 'back', lampio: 'back',
   vonkel: 'through', mosso: 'through', geodor: 'through', inkra: 'through', kwaki: 'through', snippo: 'through', trommo: 'through' };
-const CUT = H('cut', {}, [[P('sink', 14), P('dash', 48, 'ahead', { v: 14.5, free: true }), P('block', 18)], null]);
+const CUT = H('cut', {}, [[P('sink', 14), P('dash', 58, 'ahead', { v: 19, free: true }), P('block', 18)], null]);
 const THROUGH = H('through', {}, [[P('brace', 12)], null]);
 export const FAST = 2.7; // who walks slower than this never cuts you off
 
@@ -191,14 +191,14 @@ export function spent(F, e, s) {
 // Between two strings, when it may begin: is it time for its habit?
 export function due(F, e, d) {
   const h = habitOf(e); if (!h || h.when === 'third' || e.next || d < h.from || d > h.to) return null;
-  if (!(e.count > 0) || e.count - (e.hab || 0) < (e.hab ? h.every : 1)) return null;
-  e.hab = e.count; // its turn: it takes it, or lets it go by this once
+  if (!e.whole || !(e.count > 0) || e.count - (e.hab || 0) < (e.hab ? h.every : 1)) return null;
+  e.hab = e.count; e.whole = false; // its turn: it takes it, or lets it go by this once
   return !e.shown || F.rand() < .8 ? (e.shown = true, h) : null;
 }
 // What you do is noticed. -> true when it answers now
 export function answer(F, e, d, gait) {
   const r = F.read, h = habitOf(e); if (!h || e.stationary) return false;
-  if (r.hot >= REACT && d < 3.6 && !(e.angry > F.t) && !e.boss) {
+  if (r.hot >= REACT && e.whole && d < 3.6 && !(e.angry > F.t) && !e.boss) {
     const how = h.when === 'press' ? 'guard' : HAMMER[e.species]; if (!how) return false;
     e.angry = F.t + ANGRY;
     if (how === 'guard') { e.hab = e.count || 0; e.shown = true; begin(F, e, h); }
