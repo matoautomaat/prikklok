@@ -1,6 +1,7 @@
 // The bar at the top of a fight: name and life always belong to the same animal, also when the first of a group has fallen.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import * as T from '../../web/vendor/three-0.188.0/three-wok.min.js';
 import { createHud } from '../../web/sky/combat/interface.js';
 import { createCombat } from '../../web/sky/combat/rules.js';
@@ -18,4 +19,9 @@ test('the next animal takes the place of the fallen one with its own name and le
   hud.begin(F, { wild: true }); const title = () => [...plates.values()][0].querySelector('strong').textContent;
   assert.match(title(), /Porsela.*2/); hud.update(F, []); assert.match(title(), /Porsela.*2/);
   F.primary = F.enemies[1]; hud.update(F, []); assert.match(title(), /Mosso.*3/); hud.dispose();
+});
+
+test('upright, a line of news stands beside the button of what you can do here (measured at 360 and 390 px wide)', () => {
+  const css = readFileSync(new URL('../../web/sky/combat/diamond.css', import.meta.url), 'utf8'), m = css.match(/\.has-act \.sky-say \{ left:(\d+)%; max-width:(\d+)%/);
+  for (const w of [360, 390]) assert.ok(w * (+m[1] + m[2] / 2) / 100 + 16 < w - 12 - 107, `${w} px: the widest line ends before the button of 107 px`);
 });

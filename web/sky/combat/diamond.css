@@ -46,6 +46,7 @@
 .sky.rt-arms .sky-hint[data-at=act] { right:calc(var(--rx) + var(--rs) + 12px); bottom:calc(var(--rl) + var(--rs) + 12px) }
 .sky:has(.sky-hint[data-at=keys].is-on) .sky-say { bottom:calc(var(--b) + 66px) } /* what you won stands above the line about the keys */
 @media (orientation: portrait) { .sky.is-touch:has(.sky-hint.is-on) .sky-say { bottom:calc(var(--b) + 178px) } } /* and above a word beside the stick or a button */
+@media (orientation: portrait) { .sky.is-touch.rt-arms.has-act .sky-say { left:33%; max-width:50% } } /* beside the button of what you can do here, not under it */
 /* One line of help beside the button it is about (hints.js); the finger draws the swipe. */
 .rt-hint { position:absolute; pointer-events:none; opacity:0; transition:opacity .2s; font:600 15px/1.3 var(--serif); padding:5px 12px; border-radius:14px; background:#102a36d9; color:var(--ivory); max-width:min(46vw,230px); text-align:center; z-index:4 }
 .rt-hint.on { opacity:1 }
