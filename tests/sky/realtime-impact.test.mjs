@@ -126,3 +126,14 @@ test('numbers never print over each other, also right under the top bar', () => 
     assert.equal(y.length, 3); assert.ok(y[0] >= 84 && y[1] - y[0] >= 18 && y[2] - y[1] >= 18, 'below each other: ' + y);
   } finally { globalThis.document = was; }
 });
+
+test('a giant that is struck glints, it does not turn into one flat shape', async () => {
+  const beasts = await createBeasts({ toon, tier: 'high' }), scene = new T.Scene(), camera = new T.PerspectiveCamera(54, 1, .05, 700), you = { root: new T.Object3D(), bones: null }; scene.add(you.root); await beasts.load('geodor');
+  const most = boss => {
+    const F = make({ enemies: [{ id: 'one', species: 'geodor', x: 0, y: 0, z: 1.8, max: 4000, ...(boss ? { boss: true } : {}) }] }), B = beasts.make('geodor', 0); scene.add(B.root);
+    const view = createCombatView({ w: { scene, camera }, you, cam: { shake: true }, input: { tick() {} }, floor: () => 0, beast: () => B }); let top = 0, time = 0, hits = 0;
+    for (let i = 0; i < 240; i++) { F.hero.hp = F.hero.max; F.step({ attack: i % 16 === 0 }); hits += F.events.filter(e => e.type === 'hit' && e.to === F.primary).length; view.frame(F, DT, F.events.slice(), { stats: F.stats }); beasts.update(DT, time += DT, camera); top = Math.max(top, B.body.mat.eb.ebFlash.value.w); }
+    view.dispose(); beasts.free(B); assert.ok(hits > 2, 'it was struck'); return top;
+  };
+  const small = most(false), giant = most(true); assert.ok(small > .3, 'an ordinary animal lights up: ' + small); assert.ok(giant > .03 && giant < .25, 'a giant only glints: ' + giant);
+});
