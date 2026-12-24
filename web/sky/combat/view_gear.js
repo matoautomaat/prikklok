@@ -74,7 +74,7 @@ export function weapon(kind, tint) {
     }
     gem(0, .09, .12, .042, .125, tint); top = .23;
   } else {
-    const bottom = long ? -.51 : -.15;
+    const bottom = { staff: -.6, spear: -.6, greatsword: -.24, katana: -.18, hammer: -.32 }[kind] ?? -.15; // room for both hands (view_hold.js)
     loft([[bottom, 0], [bottom + .02, .024], [.14, .02]], ink);
     gem(0, bottom, 0, .034, .05, gold);
     for (const y of [-.11, -.08, -.04, 0, .04, .1]) loft([[y, .024], [y + .012, .024]], y < -.1 ? glint : gold);

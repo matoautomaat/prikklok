@@ -14,11 +14,11 @@ export const AT = { greatsword: .055, katana: .06, hammer: .06, staff: .24, spea
 export const both = family => family in AT;
 // How large in the hand: a sword as long as a leg, a spear as tall as who carries it. And where a shaft begins and ends.
 export const HAND = { sword: .9, katana: .9, dual: .92, greatsword: .95, spear: .92, staff: .92, hammer: .92, bow: .92, gauntlets: .8 };
-const ENDS = { greatsword: [-.35, 1.19], katana: [-.24, 1.02], hammer: [-.44, .86], staff: [-.6, 1.2], spear: [-.6, 1.29] };
+const ENDS = { greatsword: [-.24, 1.19], katana: [-.18, 1.02], hammer: [-.32, .86], staff: [-.6, 1.2], spear: [-.6, 1.29] };
 
 const fist = { r: FIST, l: V(-FIST.x, FIST.y, FIST.z) }, shaft = { r: GRIP, l: V(-GRIP.x, GRIP.y, GRIP.z) };
 const up = V(), dir = V(), ray = V(), pole = V(), bend = V(), at = V(), aim = V(), left = V(), wrist = V(), sl = V(), sr = V(), d = V(), n = V();
-const R = Q(), base = Q(), goal = Q(), keep = [Q(), Q(), Q()], parts = ['upperarm_', 'forearm_', 'hand_'], X = V(1, 0, 0), Z = V(0, 0, 1);
+const R = Q(), base = Q(), goal = Q(), keep = [Q(), Q(), Q(), Q(), Q(), Q()], parts = ['upperarm_', 'forearm_', 'hand_'], X = V(1, 0, 0), Z = V(0, 0, 1);
 
 // where a point of a bone is, and how the bone is turned, in the axes of the body
 function spot(out, bone, p) { p ? out.copy(p) : out.set(0, 0, 0); for (let b = bone; b?.isBone; b = b.parent) out.multiply(b.scale).applyQuaternion(b.quaternion).add(b.position); return out; }
@@ -26,9 +26,11 @@ function turned(out, bone) { out.identity(); for (let b = bone; b?.isBone; b = b
 function point(bone, local, want) { turned(base, bone.parent); d.copy(want).normalize().applyQuaternion(base.invert()); bone.quaternion.setFromUnitVectors(n.copy(local).normalize(), d); }
 
 // one arm: the hollow of the fist on `p`, the shaft through it along `along`, the elbow down and out
-function reach(B, side, p, along, k) {
+function save(B, i) { for (const q of parts) { keep[i].copy(B[q + (i < 3 ? 'r' : 'l')].quaternion); i++; } }
+function back(B, side, i, k) { for (const q of parts) { const b = B[q + side].quaternion; goal.copy(b); b.slerpQuaternions(keep[i++], goal, k); } }
+function reach(B, side, p, along) {
   const U = B['upperarm_' + side], F = B['forearm_' + side], H = B['hand_' + side], sign = side === 'r' ? -1 : 1, l1 = F.position.length(), l2 = H.position.length();
-  const from = spot(side === 'r' ? sr : sl, U); parts.forEach((q, i) => keep[i].copy(B[q + side].quaternion));
+  const from = spot(side === 'r' ? sr : sl, U);
   turned(R, H);
   for (let i = 0; i < 5; i++) { // where the wrist must be depends on how the hand is turned, and that on the arm
     wrist.copy(fist[side]).applyQuaternion(R).negate().add(p); ray.copy(wrist).sub(from);
@@ -38,9 +40,7 @@ function reach(B, side, p, along, k) {
     bend.copy(ray).multiplyScalar(a).addScaledVector(pole, sqrt(max(0, l1 * l1 - a * a)));
     point(U, F.position, bend); point(F, H.position, ray.multiplyScalar(len).sub(bend)); point(H, shaft[side], along); turned(R, H);
   }
-  if (k < 1) parts.forEach((q, i) => { const b = B[q + side]; goal.copy(b.quaternion); b.quaternion.slerpQuaternions(keep[i], goal, k); });
 }
-const LONG = .222 + .204 + .058; // how far a fist can be from its shoulder with a little bend left in the elbow
 
 export function createHold() {
   let two = 0;
@@ -58,15 +58,16 @@ export function createHold() {
       if (floor != null) for (const end of [tip, tail]) { // a point goes to the ground, never through it
         const l = (end - AT[kind]) * size, y = at.y + dir.y * l - floor; if (y < .02) { dir.y += (.02 - y) / l; dir.normalize(); }
       }
-      // both arms are short: bring the weapon as near as the farthest one asks
-      for (let i = 0; i < 9; i++) {
-        left.copy(at).addScaledVector(dir, row[20]).sub(sl); let e = left.length() - LONG, moved = 0; if (e > 0) { at.addScaledVector(left.normalize(), -e); moved = e; }
-        aim.copy(at).sub(sr); e = aim.length() - LONG; if (e > 0) { at.addScaledVector(aim.normalize(), -e); moved += e; } if (moved < 2e-4) break;
+      // Both arms are short. Solve them whole, and bring the weapon nearer by what the left hand is still short of
+      save(B, 0); save(B, 3);
+      for (let i = 0; i < 5; i++) {
+        reach(B, 'r', at, dir); spot(at, B.hand_r, FIST); reach(B, 'l', left.copy(at).addScaledVector(dir, row[20]), dir);
+        if (left.sub(spot(aim, B.hand_l, fist.l)).lengthSq() < 4e-6) break; at.addScaledVector(left, -1.05);
       }
-      reach(B, 'r', at, dir, k);
-      // and the left one closes round what the right one really holds
-      turned(R, B.hand_r); dir.copy(GRIP).applyQuaternion(R).normalize(); spot(at, B.hand_r, FIST);
-      reach(B, 'l', left.copy(at).addScaledVector(dir, row[20]), dir, k);
+      if (k < 1) { // on its way there or back: the right one goes halfway, the left one to where the weapon then is
+        back(B, 'r', 0, k); turned(R, B.hand_r); dir.copy(GRIP).applyQuaternion(R).normalize(); spot(at, B.hand_r, FIST);
+        reach(B, 'l', left.copy(at).addScaledVector(dir, row[20]), dir); back(B, 'l', 3, k);
+      }
       B.fingers_l.quaternion.premultiply(goal.setFromAxisAngle(Z, -1.21 * k)); B.thumb_l.quaternion.premultiply(goal.setFromAxisAngle(X, .45 * k));
       return k;
     },
