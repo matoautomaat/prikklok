@@ -10,8 +10,8 @@ import { DT, emit } from './rt_space.js';
 
 export const ANSWERED = { power: 2, force: 30, most: 2.2 }; // most: together with what your boots add (rt_tricks.js)
 export const OPENING = { power: 1.5, force: 1.8 };
-export const ARMOUR = { power: .6, force: .4 };
-export const PLAIN = .8; // how much of the old weight an ordinary cut still has on the bar
+export const ARMOUR = { power: .5, force: .3 };
+export const PLAIN = .6; // how much of the old weight an ordinary cut still has on the bar
 export const TORN = 24; // on the bar for breaking off a heavy blow
 export const HASTE = 1.3; // seconds: a dodge so soon after one that dodged nothing is a dodge without looking. It saves you, its answer is an ordinary blow
 

@@ -31,7 +31,7 @@ const chimes = {
 // where(animal) -> { x: -1 left .. 1 right of the picture, back: behind the lens or behind your back }
 const SIDE = new Set(['quick', 'call', 'mend', 'spring', 'own', 'warn', 'scrape', 'plant', 'click', 'dash', 'guard', 'seam', 'shaken', 'bonk', 'glance', 'habit']);
 // What the animals say goes over its own slider, so you hear it through your own blows. A blow that lands has the slider of the blows; the rest is yours.
-const BLOWS = new Set(['hit', 'hurt', 'impact', 'stagger', 'phase', 'death', 'arc', 'reaction', 'cast', 'splash', 'pour', 'drop']);
+const BLOWS = new Set(['hit', 'hurt', 'impact', 'stagger', 'phase', 'death', 'arc']);
 export function sound(audio, where = null) {
   let pan = 0, cuts = 0;
   let motif, beat = 0, next = 0, noise, busy = 0, start = 0;
@@ -74,7 +74,7 @@ export function sound(audio, where = null) {
       if (action?.kind === 'swing' && !action.pulses) {
         if (action.answer) notes(DODGE.draw); // DODGE
         const rise = action.combo === 2;
-        play(rise ? 780 : 530, rise ? 5200 : 3200, Math.max(.055, action.contact - action.t + .04), .142, 'wind');
+        play(rise ? 780 : 530, rise ? 3900 : 3200, Math.max(.055, action.contact - action.t + .04), .09, 'wind');
       }
     }
     const boss = f?.primary?.boss;
@@ -110,9 +110,9 @@ export function sound(audio, where = null) {
         }
         break;
       case 'swing':
-        if (e.combo === 3) play(1970, 146, .31, .26, 'wind');
-        else if (e.combo === 2) play(4620, 590, .136, .208, 'wind');
-        else play(3120, 290, .174, .215, 'wind');
+        if (e.combo === 3) play(1700, 146, .31, .24, 'wind');
+        else if (e.combo === 2) play(3000, 590, .136, .15, 'wind');
+        else play(2300, 290, .174, .15, 'wind');
         break;
       case 'dodge': case 'spent': case 'clear': case 'counter': notes(DODGE[e.type]); break; // DODGE
       case 'hit': case 'hurt': case 'impact':
@@ -162,9 +162,9 @@ export function sound(audio, where = null) {
       case 'answer': if (ANSWER[e.species] && cuts++ % 2 === 0) notes(ANSWER[e.species](cuts >> 1)); break;
       // The small sounds of one kind of animal (view_tells.js): dry and close, no tune.
       case 'scrape': play(900 + e.step * 260, 380, .13, .2 + e.step * .03, 'wind'); break;
-      case 'plant': play(148, 62, .16, .2); play(2300, 420, .07, .24, 'wind'); play(520, 300, .09, .06, 'triangle'); break;
-      case 'click': play(1480 + e.step * 420, 980 + e.step * 260, .05, .13, 'triangle'); play(5200, 2600, .035, .2, 'wind'); break;
-      case 'dash': play(420, 1900, .2, .26, 'wind'); play(170, 88, .16, .1); break;
+      case 'plant': play(148, 62, .16, .08); play(1900, 420, .07, .16, 'wind'); play(420, 240, .1, .1, 'triangle'); break;
+      case 'click': play(1480 + e.step * 420, 980 + e.step * 260, .05, .13, 'triangle'); play(4200, 2400, .035, .12, 'wind'); break;
+      case 'dash': play(420, 1900, .2, .2, 'wind'); play(340, 180, .16, .08, 'triangle'); break;
       case 'pour':
         for (let i = 0; i < 2; i++) { play(1250 + i * 240, 830, .05, .12, 'triangle', i * .06); play(3900, 2100, .03, .12, 'wind', i * .06); }
         play(2100, 520, .42, .17, 'wind', .16); play(640, 300, .2, .05, 'sine', .22); break;
@@ -172,7 +172,7 @@ export function sound(audio, where = null) {
       // A dodge at the last moment: one bright, short stroke, so you know without looking.
       case 'perfect': notes(DODGE.perfect); break; // DODGE
       case 'shield': case 'ready': case 'heal': case 'protected':
-        for (let i = 0; i < 3; i++) { const n = 586 * [1, 1.5, 2][i]; play(n, n, .34, e.type === 'ready' ? .016 : .048, 'sine', .049 * i); }
+        for (let i = 0; i < 3; i++) { const n = 586 * [1, 1.5, 2][i]; play(n, n, .34, e.type === 'ready' ? .012 : .03, 'sine', .049 * i); }
         break;
       case 'stagger': case 'phase': case 'death': play(490, 73, .72, .12, 'triangle'); play(820, 73, .55, .28, 'wind'); break;
     }

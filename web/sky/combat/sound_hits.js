@@ -175,7 +175,7 @@ export const ELEMENTS = {
 // ---- how loud every layer is in the whole. Measured together: see tests/sky/realtime-hit-sound.test.mjs.
 export const MIX = {
   tick: { cry: 0, body: .16 }, braced: { tock: .95, body: .3 }, light: { body: .46, ring: .22, cry: .3 }, spell: { body: .42, element: .5, cry: .5 },
-  third: { body: .56, ring: .44, low: .46, cry: .56 }, heavy: { body: .6, ring: .46, low: .72, cry: .62 }, interrupt: { body: .5, low: .6, snap: .6, cry: .66 },
+  third: { body: .5, ring: .3, low: .32, cry: .4 }, heavy: { body: .6, ring: .36, low: .62, cry: .5 }, interrupt: { body: .5, low: .6, snap: .6, cry: .66 },
   answer: { body: .62, ring: .3, low: .7, reply: .95, cry: .6 },
 };
 // Which calls belong to a blow: a small one, or the longer one when it really hurts.
@@ -243,7 +243,7 @@ export function hits(audio) {
     if (e.type === 'stagger') { sound(recipes.snap(), .4); sound(recipes.low(), .75); sound(recipes.stars(), .42); said.delete(e.to.id); speak(e, 'dizzy', .72, .09, .8); return true; }
     if (e.type === 'death') { // DEATHS: the blow, then what this element does to it, its sigh, and the small thing its kind leaves. The last of all gets the warm chord.
       const how = styleOf(e), blade = how === 'blade', land = { blade: .42, lightning: .5, wind: .62, water: .72 }[how] * (e.leads ? 1.4 : 1);
-      sound(recipes.body(m, true, 0), blade ? .62 : .45); sound(recipes.low(), e.last ? .7 : .6); if (e.last) sound(recipes.boom(), 1.1); if (e.combo) sound(recipes.ring(3), .4);
+      sound(recipes.body(m, true, 0), blade ? .62 : .45); sound(recipes.low(), e.last ? .7 : .6); if (e.last) sound(recipes.boom(), 1.5); if (e.combo) sound(recipes.ring(3), .4);
       sound(recipes.falls(how), blade ? .5 : .8, .03, e.leads ? .84 : 1); said.delete(e.to.id); speak(e, 'bye', .55, .1, 2);
       if (land) { sound(recipes.body(m, true, 0), .42, land); sound(recipes.low(), .32, land); } sound(recipes.close(e.to.species), .7, .75);
       if (e.last) { sound(recipes.triumph(), .5, .16); sound(recipes.home(), .3, .62); } return true;

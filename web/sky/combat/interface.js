@@ -29,7 +29,7 @@ export function orderNote(ev, word) {
   const n = Math.ceil(ev.wait);
   return n === 1 ? word('Je vriend kan over 1 tel weer helpen','伙伴还要 1 秒') : word(`Je vriend kan over ${n} tellen weer helpen`, `伙伴还要 ${n} 秒`);
 }
-export function createHud({ root, t, word, w, store, save, settings, name: user, menu, back }) {
+export function createHud({ root, t, word, w, store, save, settings, name: user, menu, back, near }) {
   const box = document.createElement('div');
   box.className = 'rt';
   box.innerHTML = `<div class="rt-journey" hidden>
@@ -45,7 +45,7 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
       </div>
     </div>`;
   root.append(box); root.classList.add('rt-arms'); // from now on the weapon has its place on the glass
-  const card = createWinCard({ box, t, word, settings, open: id => menu('gear', id), hero: () => heroOf(store.state), wear: (equip, slot) => store.do('hero', { equip, slot }) }); // REWARD
+  const card = createWinCard({ box, t, word, settings, open: id => menu('gear', id), near, hero: () => heroOf(store.state), wear: (equip, slot) => store.do('hero', { equip, slot }) }); // REWARD
   const get = k => box.querySelector('.rt-' + k);
   const hp = get('player'), bar = get('enemy'), heroHP = hp.querySelector('i'), enemyHP = bar.querySelector('i');
   const text = hp.querySelector('span'), status = hp.querySelector('small'), enemyText = bar.querySelector('span'), stagger = get('stun').firstChild;
@@ -106,7 +106,8 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
     fill(heroHP, h.hp, h.max); fill(enemyHP, e.hp, e.max); fill(stagger, e.stagger, 100); fill(heroTrail, h.hp, h.max); fill(enemyTrail, e.hp, e.max); bar.classList.toggle('dazed', e.broken > 0);
     write(text, Math.ceil(h.hp) + ' / ' + h.max + (h.shield ? '  + ' + Math.round(h.shield) : ''));
     write(enemyText, Math.ceil(e.hp) + ' / ' + e.max + (e.shield ? '  + ' + Math.round(e.shield) : ''));
-    write(status, [h.hover > 0 && word('Vlucht','飞行') + ' ' + Math.ceil(h.hover), h.combo && '×' + h.combo, h.answer > 0 ? word('Sla terug!','反击！') : h.overcharge && word('Storm','风暴') /* DODGE */, F.hold && F.companions.length > 0 && word('Vrienden wachten','伙伴待命')].filter(Boolean).join('   ·   '));
+    // Two things at most: this line is short, the bar of the animal is beside it.
+    write(status, [h.answer > 0 && word('Sla terug!','反击！') /* DODGE */, h.hover > 0 && word('Vlucht','飞行') + ' ' + Math.ceil(h.hover), h.combo && '×' + h.combo, F.hold && F.companions.length > 0 && word('Vrienden wachten','伙伴待命'), h.overcharge && !h.answer && word('Storm','风暴')].filter(Boolean).slice(0, 2).join('  ·  '));
     const n = practice?.count(); // straw has no life to show: what your blow, your string and a second were worth
     if (practice) { bar.classList.toggle('is-quiet', !n); if (n) write(story, word(`Slag ${n.hit}  ·  reeks ${n.string}  ·  per seconde ${n.second}`, `单次 ${n.hit}  ·  连击 ${n.string}  ·  每秒 ${n.second}`)); }
     else write(story, e.hp <= 0 ? '' : e.stun > 0 ? word('Verdoofd','眩晕') : tellOf(e) ? word(...tellOf(e)) : !wild ? word('Fase ','阶段 ') + e.phase : e.wet > 0 ? word('Nat · gebruik bliksem','潮湿 · 可用雷击') : '');
@@ -119,7 +120,7 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
       if (ev.type === 'reaction' && REACTIONS[ev.name]) notice(t.of(REACTIONS[ev.name]));
     }
     const how = judge.word(judge.read(F, events, dt)); if (how && !practice) notice(word(...how)); // DODGE
-    const hint = teach(F, events); if (hint && !practice) notice(word(...hint), 2600);
+    const hint = !hints.first && teach(F, events); if (hint && !practice) notice(word(...hint), 2600);
     // Stepped off a ledge: nobody can reach anybody, so say how the hunt goes on.
     if (e.hp > 0 && !F.target && !F.result && e.y - F.player.y > .8) { if (above === 0) above = F.frame; else if (F.frame - above > 90) { above = F.frame + 210; notice(name(e) + (e.y - F.player.y > 5 ? word(' staat ver boven je', '在很高的地方') : word(' staat hoger. Spring omhoog', '在高处，跳上去'))); } } else above = 0;
     numbers.draw(cw, ch, hold);

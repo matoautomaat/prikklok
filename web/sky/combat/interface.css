@@ -35,7 +35,7 @@
 .rt-stun { height:5px; width:82%; margin:2px auto; border:0 }
 .rt-stun i { background:var(--line) }
 .rt-enemy small { position:relative; left:auto }
-.rt-note { position:absolute; z-index:2; top:24%; left:50%; transform:translate(-50%,8px); opacity:0; transition:.2s; font:600 18px var(--serif); background:linear-gradient(90deg,transparent,#0c212dbb 15% 85%,transparent); padding:6px 26px; white-space:nowrap }
+.rt-note { position:absolute; z-index:2; top:24%; left:50%; transform:translate(-50%,8px); opacity:0; transition:.2s; font:600 18px var(--serif); background:linear-gradient(90deg,transparent,#0c212dbb 15% 85%,transparent); padding:6px 26px; width:max-content; max-width:calc(100% - 16px); box-sizing:border-box; white-space:nowrap }
 .rt-note.on { opacity:1; transform:translate(-50%,0) }
 .rt-label { position:absolute; top:0; left:0; text-align:center; font:bold 12px/18px var(--sans); text-shadow:0 1px 3px #061a28,0 0 5px #061a28 }
 .rt-label div { position:relative; width:45px; height:5px; background:#001627c4; border-radius:6px; overflow:hidden }
@@ -70,7 +70,7 @@
 }
 @media(max-width:440px) {
   .rt-enemy { left:50%; top:calc(var(--t) + 102px); transform:translateX(-50%); width:60vw }
-  .rt-note { top:max(26%,calc(var(--t) + 168px)); max-width:100%; white-space:normal; text-align:center; font-size:15px }
+  .rt-note { top:max(26%,calc(var(--t) + 168px)); white-space:normal; text-wrap:balance; text-align:center; font-size:15px }
 }
 /* A field journal over the paused island. */
 .sky .rt-journal { z-index:12; display:grid; place-items:center; background:#0b1c2a80; pointer-events:auto; padding:var(--t) var(--r) var(--b) var(--l); touch-action:pan-y; font-size:14px; text-shadow:none }

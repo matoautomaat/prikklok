@@ -59,6 +59,7 @@ export function createGiants({ ink, camera, cam, floor, beast, audio }) {
     const to = F.player, off = e.hp <= 0 ? s.shift || 0 : e.cue?.move === 'charge' && e.cue.t > e.cue.duration ? 0 : max(0, G.room - hypot(e.x - to.x, e.z - to.z)); s.shift = (s.shift || 0) + (off - (s.shift || 0)) * (1 - Math.exp(-7 * dt)); const ry = B.root.rotation.y; B.root.position.x -= sin(ry) * s.shift; B.root.position.z -= cos(ry) * s.shift;
     if (e.hp <= 0) return dying(G, s, B, e, dt);
     const c = e.cue, wind = c ? c.t / c.duration : 0, clip = c && act(G, c.id);
+    const M = B.body.move; if (!B.body.form.rig.legs.length && M) { if (c && wind < 1) { s.flap ??= M.flap; s.flap += ((s.flap > .5 ? 1 : 0) - s.flap) * min(1, dt * 14); M.flap = s.flap % 1; } else s.flap = null; } // what floats hangs still while a blow is coming
     if (s.roar > 0) s.roar -= dt;
     if (e.broken > 0 || e.stun > .3 || e.stuck > 0) { play(B, s, act(G, 'daze'), 'g-daze'); stay(B, dt); s.cue = null; B.mood('worried'); }
     else if (c && clip) {

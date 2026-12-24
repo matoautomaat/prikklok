@@ -55,24 +55,30 @@ const GRIP = { // z = weight back above feet that stay where they are
     pounce: { y: -.18, pitch: -20, as: 70, open: .6, tail: 40, sq: -.12 },
   },
   holle: {
-    claw: { twist: 36, yaw: -22, pitch: -14, alp: 156, als: 60, ale: 16, arp: 10, ars: 34, hp: 8 },
-    scythe: { twist: 54, yaw: 34, lean: 18, pitch: -16, arp: 96, ars: 96, are: 4, alp: 70, als: -10, ale: 30, tail: -18, hy: -30 },
-    line: { alp: 180, als: 6, ale: 2, arp: -26, ars: 24, pitch: -10, hp: 12, twist: 14, y: .06 },
-    ray: { ap: 96, as: 6, ae: 2, pitch: -26, np: 18, z: -.12, wf: .7, hp: 10, glow: 1.4 },
-    shove: { ap: 84, as: 4, ae: 118, pitch: -22, z: -.16, hp: 16 },
-    quake: { ap: 178, as: 20, ae: 8, pitch: -28, y: .17, hp: 26, sq: .1 },
-    spit: { ap: 60, as: 26, ae: 124, pitch: 26, bend: 14, hp: 24, y: -.1 },
-    lance: { twist: -38, yaw: 26, arp: 150, ars: 70, are: 80, alp: 96, als: 14, ale: 2, pitch: -16, z: -.1, hy: -20 },
-    void: { as: 100, ap: 0, ae: 4, wf: 1.2, pitch: -8, hp: -20, y: .1, open: 1.4, glow: 1.8 },
-    crush: { ap: 160, as: 84, ae: 24, pitch: -20, y: .12, lean: 16, wf: .3, hp: 20, hr: -14 },
-    dash: { pitch: 40, ap: -64, as: 24, ae: 4, z: -.16, hp: -34, y: -.06, tail: 24 },
-    lob: { arp: 176, ars: 50, are: 60, alp: 26, als: 50, ale: 10, pitch: -26, hp: -24, twist: 22 },
-    orbit: { alp: 172, als: 24, ale: 6, arp: -30, ars: 86, are: 4, twist: -28, hp: -18, y: .08, wf: .4 },
-    thump: { ap: 146, as: 4, ae: 84, pitch: -18, hp: 18, y: .06 },
+    claw: { sq: .17, up: .06, twist: 36, yaw: -22, pitch: -20, alp: 156, als: 60, ale: 16, arp: 10, ars: 34, hp: 8 },
+    scythe: { sq: .17, up: .06, twist: 54, yaw: 34, lean: 18, pitch: -23, arp: 96, ars: 96, are: 4, alp: 70, als: -10, ale: 30, tail: -18, hy: -30 },
+    line: { sq: .17, up: .06, alp: 180, als: 6, ale: 2, arp: -26, ars: 24, pitch: -14, hp: 12, twist: 14, y: .06 },
+    ray: { sq: .17, up: .06, ap: 96, as: 6, ae: 2, pitch: -38, np: 18, z: -.12, wf: .7, hp: 10, glow: 1.4 },
+    shove: { sq: -.2, ap: 84, as: 4, ae: 118, pitch: -32, z: -.16, hp: 16 },
+    quake: { sq: .17, up: .06, ap: 178, as: 20, ae: 8, pitch: -41, y: .17, hp: 26,  },
+    spit: { sq: -.2, ap: 60, as: 26, ae: 124, pitch: 38, bend: 14, hp: 24, y: -.1 },
+    lance: { sq: .17, up: .06, twist: -38, yaw: 26, arp: 150, ars: 70, are: 80, alp: 96, als: 14, ale: 2, pitch: -23, z: -.1, hy: -20 },
+    void: { sq: .17, up: .06, as: 100, ap: 0, ae: 4, wf: 1.2, pitch: -12, hp: -20, y: .1, open: 1.4, glow: 1.8 },
+    crush: { sq: .17, up: .06, ap: 160, as: 84, ae: 24, pitch: -29, y: .12, lean: 16, wf: .3, hp: 20, hr: -14 },
+    dash: { sq: -.2, pitch: 58, ap: -64, as: 24, ae: 4, z: -.16, hp: -34, y: -.06, tail: 24 },
+    lob: { sq: .17, up: .06, arp: 176, ars: 50, are: 60, alp: 26, als: 50, ale: 10, pitch: -38, hp: -24, twist: 22 },
+    orbit: { sq: .17, up: .06, alp: 172, als: 24, ale: 6, arp: -30, ars: 86, are: 4, twist: -28, hp: -18, y: .08, wf: .4 },
+    thump: { sq: .17, up: .06, ap: 146, as: 4, ae: 84, pitch: -26, hp: 18, y: .06 },
   },
 };
 for (const id in GRIP) { const G = GRIP[id]; if (G.claw) G.back = flip(G.claw); }
 GRIP.krakel.scythe = flip(GRIP.krakel.sweep); GRIP.nian.scythe = flip(GRIP.nian.sweep); GRIP.nian.plunge = GRIP.nian.pounce; GRIP.nian.shove = GRIP.nian.dash; GRIP.diepbek.plunge = GRIP.diepbek.pounce;
+// Where the old great move has no word for the moment of the blow itself.
+const LANDS = {
+  nian: { lob: { pitch: 12, np: 26, hp: 8, open: 1.6, z: .1, y: -.05, tail: 20 }, furnace: { wf: 1, open: 1.7, sq: -.06, np: -18, hp: -14, y: -.05, glow: 2.4 }, flames: { pitch: 8, fy: 0, np: 10, open: 1.8, wf: 1, y: -.08 }, puff: { pitch: 4, np: 4, hp: -12, open: 1.6, z: .1, sq: -.05 } },
+  krakel: { lob: { bend: 22, np: 20, hp: -14, open: 1.5, pitch: 8 } },
+  holle: { lob: { arp: 70, ars: 4, are: 4, pitch: 16, twist: -20, hp: -6, open: 1 }, spit: { ap: 92, as: 20, ae: 4, pitch: 10, open: 1.6, z: .1 }, line: { alp: 66, als: 0, ale: 2, pitch: 24, twist: -16, open: 1 }, lance: { arp: 92, ars: -6, are: 2, twist: 30, yaw: -10, pitch: 20, open: 1 } },
+};
 const START = { nian: { y: -.05, np: -8, sq: .02 }, krakel: { np: -10, earo: -16 }, diepbek: { open: .3, y: .03 }, holle: { hp: 10, as: 12 } };
 
 export function staged(id, clips) {
@@ -80,9 +86,10 @@ export function staged(id, clips) {
   for (const move in clips) {
     const clip = clips[move], load = G[move]; if (!load) { out[move] = clip; continue; }
     const after = clip.keys.filter(k => k[0] >= .999).map(([t, p, e]) => [t, { ...p }, e]), before = clip.keys.filter(k => k[0] < .999), high = Math.max(0, ...before.map(k => k[1].up || 0)), air = move === 'pounce' || move === 'plunge';
-    const pose = (k, more = {}) => ({ ...Object.fromEntries(Object.entries(load).map(([n, v]) => [n, v * k])), ...more }), hit = after[0][1], last = {}; // what stood still in the old sign and was not named at the blow keeps its value there
-    for (const [, p] of before) for (const n in p) if (!(n in load)) last[n] = p[n];
-    for (const n in last) if (!(n in hit)) hit[n] = n === 'up' ? 0 : last[n];
+    const pose = (k, more = {}) => ({ ...Object.fromEntries(Object.entries(load).map(([n, v]) => [n, v * k])), ...more }), last = {}; for (const [, p] of before) Object.assign(last, p);
+    if (after[0][0] > 1.001) after.unshift([1, { ...last }]); // its largest moment came a little early: now it falls together with the blow
+    const hit = Object.assign(after[0][1], LANDS[id]?.[move]);
+    for (const n in last) if (!(n in load) && !(n in hit)) hit[n] = n === 'up' ? 0 : last[n];
     for (const n in load) if (!(n in hit)) hit[n] = 0;
     if (!('glow' in load)) load.glow = .8; hit.glow ??= 1.2;
     const keys = [[.05, START[id], 'out'], [.2, pose(.82), 'out'], [.52, pose(1), 'out']];

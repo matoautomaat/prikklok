@@ -2,7 +2,7 @@
 // own slider, so a warning is never drowned by your own sword; one limiter behind them keeps the whole under the ceiling; and no more
 // than MOST voices sound at once: the least important one gives way, softly (a sound cut off at once clicks).
 // Measured with K-weighting over a tenth of a second (LUFS), see tests/sky/realtime-hit-feel.test.mjs for the order they must keep.
-export const LEVEL = { hit: .62, warn: 3.4, you: 3, small: .8 };
+export const LEVEL = { hit: .62, warn: 2.8, you: 2.2, small: .8 };
 export const MOST = 20;
 export const RANK = { small: 0, you: 1, hit: 2, warn: 3 };
 const desks = new WeakMap();

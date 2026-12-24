@@ -413,7 +413,7 @@ function act(F, e) {
   if (!e.hp || e.peaceful || e.stun || F.result || e.dummy || e.side === 'friend') {
     if (e.cue) clear(F, e, e.cue); else if (e.string) finish(F, e);
     if (e.habit) stop(F, e, e.hp && e.stun ? 'broken' : 'end');
-    if (e.stun) hush(F, e);
+    if (e.stun) { hush(F, e); e.whole = false; } // on its feet again: first a string, then a habit
     return;
   }
   if (e.boss) {
