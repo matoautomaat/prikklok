@@ -151,6 +151,7 @@ export async function createTravel(o) {
   const hazed = { id: 1, value: { value: new THREE.Vector4(40, 2600, -400, -900) } }, seat = new THREE.Vector3();
   const aim = (f, a = f.slot.a) => { const q = J.yaw + a, { d, h, i } = f.slot; f.off = [Math.sin(q) * d, h, Math.cos(q) * d]; f.group.rotation.y = q + (i % 2 ? 0.45 : -0.35) + (i % 3 === 2 ? Math.PI : 0); }; // turned a little, so you see its side and its face
   FAN(here).forEach((o, i) => { const f = T.far(HERD[o.key]?.far || o.key, hazed); f.key = o.key; if (o.key === 'park') clean.push(skyline(f.body)); f.slot = { ...o, i, a: turnOf(o, J, C.start) }; aim(f); scene.add(f.group); far.push(f); });
+  look.part?.(far.map(f => f.group)); clean.push(() => look.part?.([])); // the clouds stay under them
   const mist = here === 'haunt' ? 2000 : 3400;
 
   // ---------------------------------------------------------- the map
