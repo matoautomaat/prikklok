@@ -105,7 +105,7 @@ export function makeCourse({ level = 2 } = {}) {
   const bal = K.box(bx - 5, FL + 7.6, bz - 0.2, 2.5, 2.3, { look: 'sk_deck', h: 0.6 }); go(bal, { walls: [w2, w1] }); const roofB = C.solids.find(s => s.x === B.x && s.r === 5 && s.z === B.z); go(roofB); rest('high', B.x, B.y, B.z, 2.6); find('c', B.x, B.y, B.z);
 
   // 6  a rope over the deep. It swings slowly, and whoever comes near it in the air has it (grab: how much wider than usual). echo/castle_guide.js shows how: arrows, a ring, an arc
-  part = '6 rope'; decor('sk_rock', -25.4, 76 + 2.6, -36, 1, 1.05); const V6 = K.vine(-25.4, 76, -36, 10.4, { amp: 0.5, w: TAU / 6, ph: 0, look: 'rope' }); V6.grab = 1.9; go(V6, { vine: true, to: 1 });
+  part = '6 rope'; decor('sk_rock', -25.4, 76 + 2.6, -36, 1, 1.05); const V6 = K.vine(-25.4, 76, -36, 10.4, { amp: 0.5, w: TAU / 6, ph: 0, look: 'rope' }); V6.grab = 1.9; V6.wide = 1.9; go(V6, { vine: true, to: 1 });
   const n1 = go(put('sk_rock', -21, 64.6, -47.6, { r: 3.1, h: 4 }), { off: true }); const rope6 = { v: V6, from: roofB, to: n1, sec: 6, good: [0.7, 1.6] }; // good: from when till when in every swing one press brings you to the stone
 
   // 7  three stones that drift: they are always there, but wait till they come to you
