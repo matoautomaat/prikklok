@@ -104,8 +104,9 @@ export function heroOf(state) {
   return {
     level: 1, xp: 0, next: nextXP(1), gear: { weapon: 'sword0' }, bag, found: bag.slice(), favorites: [],
     skills: [1, 7, 6, 19], sets: [[1, 7, 6, 19], [1, 7, 6, 23], [23, 1, 19, 6]], mastery: {}, uses: {},
-    // catches and raijinCaught: how it went before the wild hunts, kept as they are. friends: who came along by itself since then.
-    spec: 0, form: false, sovereign: false, quest: 0, dust: 0, wins: 0, catches: 0, friends: 0, raijinCaught: false, bosses: {}, discoveries: [],
+    // catches and raijinCaught: how it went before the wild hunts, kept as they are. friends: who came along by itself since then,
+    // also before there was a page like this (habitat.js).
+    spec: 0, form: false, sovereign: false, quest: 0, dust: 0, wins: 0, catches: 0, friends: Object.values(state?.homes ?? {}).reduce((n, h) => n + (h?.n | 0), 0), raijinCaught: false, bosses: {}, discoveries: [],
   };
 }
 export function statsOf(h) {

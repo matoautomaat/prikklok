@@ -36,8 +36,8 @@ function old(quest, titan, extra = {}) {
   if (quest > 1) { h.bag.push('celestial'); h.found.push('celestial'); }
   if (quest > 2) h.sovereign = true;
   if (titan === 'bag') { h.bag.push('titan'); h.found.push('titan'); }
-  if (titan === 'worn') { h.bag.push('titan'); h.found.push('titan'); h.gear.body = 'titan'; }
-  if (titan === 'worn, not in the bag') { h.found.push('titan'); h.gear.body = 'titan'; }
+  if (titan === 'worn') { h.bag.push('titan'); h.found.push('titan'); h.gear.chest = 'titan'; }
+  if (titan === 'worn, not in the bag') { h.found.push('titan'); h.gear.chest = 'titan'; }
   if (titan === 'spent') h.found.push('titan');
   return Object.assign(h, extra);
 }
@@ -91,7 +91,7 @@ test('any action mends, also one that is only repeated; and an armour that was u
   const a = await G.do('hero', { skills: [1, 7, 6, 19] }); assert.ok(a.crown); assert.equal(a.hero.quest, 3); assert.equal(G.me().hero.quest, 3);
   G.me().bag.dumplings = 3; await G.do('feed', { id: G.me().party[0], n: 1 }); G.me().hero = old(2, 'never'); const f = await G.do('feed', { id: G.me().party[0], n: 1 }); assert.ok(f.crown && f.hero.quest === 3, 'the phone gets the new page with any answer');
   await G.do('hero', { skills: [1, 7, 6, 19] }); G.me().hero = old(2, 'spent'); const b = await G.raw('hero', { rid: 'saves-' + G.n, skills: [1, 7, 6, 19] }); // the answer got lost, the phone asks again
-  assert.equal(b.hero.quest, 3); assert.equal(G.me().hero.quest, 3, 'stored as well');
+  assert.equal(b.hero.quest, 3); assert.ok(b.crown, 'and told'); assert.equal(G.me().hero.quest, 3, 'stored as well');
   const h = G.me().hero; h.dust = 5000; assert.ok(!h.bag.includes('titan')); changeHero(h, { restore: 'titan' }); assert.equal(count(h.bag, 'titan'), 1); assert.ok(h.dust < 5000);
   // a refused action changes nothing at all, and the next one mends
   G.me().hero = old(2, 'never'); await assert.rejects(G.do('hero', { equip: 'nothing' })); assert.equal(G.me().hero.quest, 2); await G.do('hello'); assert.equal(G.me().hero.quest, 3);
@@ -115,6 +115,7 @@ test('a Raijin that was once caught is no victory: he is there again, and winnin
 test('friends who came along by themselves count for the title, never for the story', () => {
   const h = heroOf({}); assert.equal(titleOf(h)[0], 'Reiziger'); h.catches = 2; delete h.friends; assert.equal(titleOf(h)[0], 'Reiziger'); befriended(h);
   assert.equal(titleOf(h)[0], 'Dierenvriend'); assert.equal(h.catches, 2); assert.equal(h.friends, 1); assert.equal(h.quest, 0);
+  assert.equal(titleOf(heroOf({ homes: { porsela: { n: 2 }, mosso: { n: 1 }, tingel: { s: 1 }, dakko: null } }))[0], 'Dierenvriend', 'also when they came before the first fight');
   const o = heroOf({}); delete o.friends; o.catches = 3; assert.equal(titleOf(o)[0], 'Dierenvriend', 'who has the title keeps it');
 });
 
