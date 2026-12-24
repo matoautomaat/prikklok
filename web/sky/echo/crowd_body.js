@@ -239,7 +239,7 @@ export async function createBodies(look, recipes) {
   });
 
   // ---------------------------------------------------------------- once a picture: who is seen, who is near, and only then the sums
-  const NEAR = look.tier === 'high' ? 9 : look.tier === 'low' ? 3.5 : 6.5, MOST = look.tier === 'low' ? 2 : 4, DARK = look.tier === 'high' ? 6 : look.tier === 'low' ? 3 : 5, CAP = look.tier === 'high' ? 60000 : 24000, order = [...all]; // DARK: so many of the nearest throw a shadow; CAP: triangles for all guests together, the nearest first, their outline last
+  const NEAR = look.tier === 'high' ? 9 : look.tier === 'low' ? 3.5 : 6.5, MOST = look.tier === 'low' ? 2 : 4, DARK = look.tier === 'high' ? 6 : look.tier === 'low' ? 3 : 5, CAP = look.tier === 'high' ? 60000 : 20000, order = [...all]; // DARK: so many of the nearest throw a shadow; CAP: triangles for all guests together, the nearest first, their outline last
   function update(dt, eye, seen, cast = true) {
     let ns = 0; const D = spots.d.array;
     for (const P of all) {
