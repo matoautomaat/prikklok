@@ -1,6 +1,18 @@
 """ECHO ISLES - Capibak, the capybara who is as square and as calm as a brick, and Capibarricade, a piece of old garden wall that walks:
 teeth along both sides, a path between them, moss, a pot with a plant and a worn place to sit. Made here from nothing (_raw.py)."""
 from _raw import make, np, part, path, raw, smooth, turned, unit, noise
+import _raw; from scipy import sparse as _sp
+def _loose(flat):
+    """Pieces that only touch (the folds of an ear, a sail, a ring) were packed as ONE island in one huge, mostly empty box: half of the sheet was lost.
+    Here every loose piece is an island of its own, so the same small picture holds almost twice the dots."""
+    def f(P, FW, V, F, own, scale, face_at, face, isl, k, fi):
+        n = len(F); E = np.sort(np.r_[F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]], 1); key = E[:, 0].astype(np.int64)*len(V)+E[:, 1]; o = np.argsort(key, kind='stable'); m = key[o][1:] == key[o][:-1]; a, b = fi[o][1:][m], fi[o][:-1][m]
+        # a piece that is closed all round has no edge to open it by: Blender gives up and drops it as single triangles. It is cut in a front and a back.
+        cc = lambda isl: _sp.csgraph.connected_components(_sp.coo_matrix((np.ones((j := isl[a] == isl[b]).sum()), (a[j], b[j])), (n, n)), False); k, isl = cc(isl); j = isl[a] == isl[b]; whole = np.bincount(isl[a[j]], minlength=k)*2 >= np.bincount(isl, minlength=k)*3; c = np.cross(P[FW[:, 1]]-P[FW[:, 0]], P[FW[:, 2]]-P[FW[:, 0]])
+        for i in np.nonzero(whole)[0]: m = isl == i; v = np.linalg.eigh((c[m].T/np.maximum(np.linalg.norm(c[m], axis=1), 1e-12)) @ c[m])[1][:, -1]; isl[np.nonzero(m)[0][c[m] @ v > 0]] = k; k += 1
+        k, isl = cc(isl); return flat(P, FW, V, F, own, scale, face_at, face, isl, k, fi)
+    return f
+if not hasattr(_raw, 'loose'): _raw.flat, _raw.loose = _loose(_raw.flat), True
 def block(b, at, half, r, skin, melt=.03, turn=(0, 0, 0), both=False, cut=False, taper=0):
     """A soft box: half sizes, r = how round the corners; taper > 0: narrower towards the top."""
     at, h = np.array(at, float), np.array(half, float); M = turned(turn); r = min(r, h.min()*.98); big = np.abs(M) @ (h*(1+abs(taper)))
@@ -64,7 +76,7 @@ def young(b):
     block(b, (0, .365, -.135), (.215, .222, .315), .080, 'fur', .03, taper=.03); b.ball((0, .235, -.13), (.18, .115, .27), 'pale', .05); b.ball((0, .34, .10), (.17, .17, .14), 'fur', .06); b.ball((0, .265, .150), (.085, .105, .105), 'pale', .045)
     block(b, (0, .515, .235), (.158, .152, .195), .085, 'fur', .05); block(b, (0, .470, .398), (.132, .124, .124), .066, 'pale', .035); b.ball((.092, .405, .285), (.082, .070, .115), 'pale', .035, both=True)
     block(b, (0, .572, .462), (.074, .036, .060), .030, 'dark', .016)
-    look(b, (.132, .612, .335), .060, (.68, .10, .73), 'fur', 26, 55, iris='#9C5A2A')
+    look(b, (.132, .612, .335), .060, (.66, .27, .71), 'fur', 37, 55, iris='#9C5A2A', high=-.06)
     b.ball((.122, .678, .150), (.050, .054, .030), 'fur', .015, (0, 25, -14), both=True); b.ball((.128, .679, .175), (.030, .033, .014), 'dark', .005, (0, 25, -14), both=True)
     for z, x in ((.085, .135), (-.365, .140)): b.limb([(x, .27, z), (x+.008, .15, z), (x+.008, .06, z+.01)], [.088, .076, .066], 'fur', .04, both=True); b.ball((x+.008, .040, z+.040), (.070, .042, .078), 'dark', .02, both=True); b.toes((x+.008, .036, z+.065), (x+.012, .024, z+.135), .021, 'dark', 3, 30)
     b.line([(.034, .592, .53), (.044, .572, .535)], .0100, '#1E0F0E', both=True, fade=False); b.line([(0, .535, .53), (0, .432, .53)], .0065, '#7A4630', fade=False); b.line(lay(b, [(-.112, .462, .49), (-.080, .424, .51), (-.035, .413, .53), (0, .434, .53), (.035, .413, .53), (.080, .424, .51), (.112, .462, .49)]), .0085, '#6A3826')
@@ -73,7 +85,7 @@ def young(b):
     # the wall on his sides and behind
     def wall(p, n):
         # whole bricks or none: the wall ends in teeth, like where plaster fell off, never in a smear
-        side = np.abs(n[:, 0]) > np.abs(n[:, 2])*1.05; u = np.where(side, p[:, 2]+.445, p[:, 0]+.09); j, k = joints(u, p[:, 1]-.032, .172, .092, .0085, wob=p); uu, v = u+.006*(noise(p, 9)-.5), p[:, 1]-.032+.008*(noise(p+3, 7)-.5); row = np.floor(v/.092); c = (np.floor(uu/.172+.5*(row % 2))+.5-.5*(row % 2))*.172
+        side = np.abs(n[:, 0]) > np.abs(n[:, 2])*1.05; u = np.where(side, p[:, 2]+.445, p[:, 0]+.09); j, k = joints(u, p[:, 1]-.032, .172, .092, .0085, wob=p); j = np.maximum(j, ~side*(p[:, 2] > 0)*(np.abs(n[:, 0]) > np.abs(n[:, 2])*.85)*1.); uu, v = u+.006*(noise(p, 9)-.5), p[:, 1]-.032+.008*(noise(p+3, 7)-.5); row = np.floor(v/.092); c = (np.floor(uu/.172+.5*(row % 2))+.5-.5*(row % 2))*.172
         far = np.where(side, c-.445 < np.where(row >= 4, .01, .17-.055*(row % 2)), np.where(p[:, 2] > 0, (np.abs(c-.09) > .115)*(row < 3), True))*(p[:, 2] < .25); low = np.where(row >= 3, 1, np.where(row == 2, tint(k*1.7+side) > .42, 0)); return j, k, far*low*(n[:, 1] > -.55)*1.
     b.patch(lambda p, n, q: wall(p, n)[2]*(1-smooth(p[:, 1], .605, .62)), '#B0593B', on='flesh', much=.92); b.patch(lambda p, n, q: (lambda w: w[2]*(tint(w[1]) > .66)*(p[:, 1] < .61))(wall(p, n)), '#C97048', on='flesh', much=.7); b.patch(lambda p, n, q: (lambda w: w[2]*(tint(w[1]) < .28)*(p[:, 1] < .61))(wall(p, n)), '#8E4436', on='flesh', much=.55)
     b.patch(lambda p, n, q: (lambda w: w[0]*w[2]*(p[:, 1] < .612))(wall(p, n)), '#EBDDC2', on='flesh', much=.95)
@@ -94,10 +106,10 @@ def grown(b):
     block(b, (0, .270, -.215), (.225, .135, .385), .115, 'fur', .03); b.ball((0, .175, -.20), (.18, .085, .32), 'pale', .05); b.ball((0, .285, .165), (.185, .165, .150), 'fur', .07); b.ball((0, .215, .235), (.115, .105, .085), 'pale', .05)
     b.limb([(0, .33, .20), (0, .385, .34)], [.150, .130], 'fur', .06); block(b, (0, .415, .395), (.132, .120, .165), .078, 'fur', .05); block(b, (0, .378, .528), (.110, .106, .108), .058, 'pale', .035); b.ball((.090, .312, .420), (.068, .070, .105), 'pale', .035, both=True); b.ball((0, .275, .45), (.07, .04, .09), 'pale', .04)
     block(b, (0, .464, .584), (.062, .030, .052), .026, 'dark', .015); b.line([(.028, .482, .65), (.037, .464, .655)], .009, '#1E0F0E', both=True, fade=False)
-    look(b, (.108, .490, .468), .058, (.62, .07, .78), 'fur', 24, 54, iris='#9C5A2A')
+    look(b, (.108, .490, .468), .058, (.60, .25, .76), 'fur', 40, 55, iris='#9C5A2A', high=-.06)
     b.ball((.108, .550, .320), (.040, .045, .026), 'fur', .012, (0, 25, -18), both=True); b.ball((.113, .551, .341), (.024, .028, .011), 'dark', .005, (0, 25, -18), both=True)
     for z, x in ((.115, .155), (-.480, .160)): b.limb([(x, .26, z), (x+.012, .15, z), (x+.012, .06, z+.01)], [.112, .094, .082], 'fur', .05, both=True); b.ball((x+.012, .043, z+.045), (.086, .046, .088), 'pale', .025, both=True); b.toes((x+.012, .038, z+.07), (x+.018, .027, z+.150), .025, 'pale>dark', 4, 34)
-    b.line([(0, .430, .65), (0, .338, .65)], .0055, '#6E4230', fade=False); b.line(lay(b, [(-.098, .362, .58), (-.072, .332, .605), (-.032, .325, .622), (0, .343, .622), (.032, .325, .622), (.072, .332, .605), (.098, .362, .58)]), .0085, '#5E3426'); b.spots('pale', 12, .005, '#A56C46', 4, lambda p, n: (p[:, 2] > .55) & (np.abs(p[:, 0]) > .045) & (p[:, 1] > .33), much=.7)
+    b.line([(0, .430, .65), (0, .338, .65)], .0055, '#6E4230', fade=False); b.line(lay(b, [(-.084, .345, .592), (-.064, .330, .608), (-.032, .325, .622), (0, .343, .622), (.032, .325, .622), (.064, .330, .608), (.084, .345, .592)]), .0065, '#5E3426', fade=False); b.spots('pale', 12, .005, '#A56C46', 4, lambda p, n: (p[:, 2] > .55) & (np.abs(p[:, 0]) > .045) & (p[:, 1] > .368), much=.7)
     # the wall: a core of old mortar in three pieces that slide into each other, and every brick of it on top
     SEG = ((-.590, -.345, .000), (-.375, -.085, -.006), (-.115, .145, .000)); H = .0680; Y = .335; top = Y+5*H; W = ['wall0', 'wall1', 'wall2']; seg = lambda z: 0 if z < -.355 else 1 if z < -.105 else 2; wide = lambda y: .212-.050*(y-Y)
     for i, (z0, z1, w) in enumerate(SEG):
@@ -143,7 +155,7 @@ def grown(b):
             t0 = np.radians(a+d); o = np.array([np.sin(t0), 0, np.cos(t0)]); t = np.array([o[2], 0, -o[0]]); c = np.array([x, y, z]); k = l*(1 if d == 6 else .8)
             b.sheet('fern', lambda u, v, o=o, t=t, c=c, k=k: c+o*k*v*.95+np.array([0, 1, 0])*k*(1.05*v-1.05*v*v)+t*(u-.5)*2*k*.23*np.sin(np.pi*min(1, .10+.9*v)**.7)*(1-.28*(np.sin(v*22) > 0)), 2, 9, .006, 'fern', fine=d != 6)
 if __name__ == '__main__':
-    raw('capibak_a', young); raw('capibak_b', grown, flesh=12500); K = dict(eye=(0, 0, 0), lift=0, light=1, vivid=1); S = lambda f, *w: part('capibak_'+f, *w)
+    raw('capibak_a', young, face=1.7); raw('capibak_b', grown, flesh=12500, face=1.9); K = dict(eye=(0, 0, 0), lift=0, light=1, vivid=1); S = lambda f, *w: part('capibak_'+f, *w)
     make('capibak', a=dict(tall=.42, mid=-.13, near=4600, lid='#A9764B', stiff={**{f'x_t{i}': S('a', f'bed{i}', f'brick{i}', *(['pebble'] if i == 1 else [])) for i in range(3)}, 'x_leaf': S('a', 'sprout')}, **K, bones="""
         hips  -      0 .33 -.32
         spine hips   0 .34 -.14

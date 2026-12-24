@@ -25,6 +25,6 @@ export default {
   do: { hop, call: slurp, special: rush }, idles: { plop, sniff: null, shake: null, scratch: null },
   young: { gait: { stride: 0.85, bob: 1.8, lean: 0.3 }, face: { gaze: 0.09, line: 0.08, dark: '#7A4A2C' }, loose: { tail1: swing(2.4, 10), tail2: swing(2.0, 14), tail3: swing(1.8, 18), tail4: swing(1.6, 22), ear_l: swing(3, 14), ear_r: swing(3, 14) },
     idles: { snuffle: snuffle(9), paw }, do: { happy: shaker(1), attack: shoot(-2), eat: eat(8), sit: sit(-0.07), faint: faint(-0.11, 2), sleep: sleep(-0.11, 10, 20, -2) } },
-  grown: { gait: { stride: 0.9, bob: 1.3, lean: 0.3 }, stance: { lid: 0.14 }, flicker: 0.4, face: { gaze: 0.07, line: 0.08, dark: '#7A4A2C' }, loose: { tail1: swing(2.0, 10), tail2: swing(1.6, 14), tail3: swing(1.4, 18), tail4: swing(1.2, 24), x_straw1: swing(3.2, 7, 0.05), x_straw2: swing(2.8, 10, 0.05), ear_l: swing(3, 14), ear_r: swing(3, 14) },
+  grown: { gait: { stride: 0.9, bob: 1.3, lean: 0.3 }, flicker: 0.4, face: { gaze: 0.07, line: 0.08, dark: '#7A4A2C' }, loose: { tail1: swing(2.0, 10), tail2: swing(1.6, 14), tail3: swing(1.4, 18), tail4: swing(1.2, 24), x_straw1: swing(3.2, 7, 0.05), x_straw2: swing(2.8, 10, 0.05), ear_l: swing(3, 14), ear_r: swing(3, 14) },
     idles: { snuffle: snuffle(6), seek }, do: { happy: shaker(0.8), attack: shoot(-5), eat: eat(5), sit: sit(-0.09), faint: faint(-0.2, -4), sleep: sleep(-0.2, 26, 46, -4) } },
 };

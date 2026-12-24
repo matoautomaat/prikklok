@@ -1,8 +1,20 @@
 """ECHO ISLES - Waggelboot, a gosling in his own small river boat, and Admigans, the long white goose with three black awnings and an
 oar for a tail. The boats with black roofs (wupeng) of the canals round Shaoxing. Made here from nothing, like kwaki.py: see _raw.py and kit.py.
 The two halves of the (middle) awning are the wings: they hinge at the ridge and clap."""
-import _raw
+import _raw, kit
 from _raw import make, noise, np, part, raw, smooth, unit, path
+from scipy import sparse as _sp
+def _loose(flat):
+    """Pieces that only touch (the folds of an ear, a sail, a ring) were packed as ONE island in one huge, mostly empty box: half of the sheet was lost.
+    Here every loose piece is an island of its own, so the same small picture holds almost twice the dots."""
+    def f(P, FW, V, F, own, scale, face_at, face, isl, k, fi):
+        n = len(F); E = np.sort(np.r_[F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]], 1); key = E[:, 0].astype(np.int64)*len(V)+E[:, 1]; o = np.argsort(key, kind='stable'); m = key[o][1:] == key[o][:-1]; a, b = fi[o][1:][m], fi[o][:-1][m]
+        # a piece that is closed all round has no edge to open it by: Blender gives up and drops it as single triangles. It is cut in a front and a back.
+        cc = lambda isl: _sp.csgraph.connected_components(_sp.coo_matrix((np.ones((j := isl[a] == isl[b]).sum()), (a[j], b[j])), (n, n)), False); k, isl = cc(isl); j = isl[a] == isl[b]; whole = np.bincount(isl[a[j]], minlength=k)*2 >= np.bincount(isl, minlength=k)*3; c = np.cross(P[FW[:, 1]]-P[FW[:, 0]], P[FW[:, 2]]-P[FW[:, 0]])
+        for i in np.nonzero(whole)[0]: m = isl == i; v = np.linalg.eigh((c[m].T/np.maximum(np.linalg.norm(c[m], axis=1), 1e-12)) @ c[m])[1][:, -1]; isl[np.nonzero(m)[0][c[m] @ v > 0]] = k; k += 1
+        k, isl = cc(isl); return flat(P, FW, V, F, own, scale, face_at, face, isl, k, fi)
+    return f
+if not hasattr(_raw, 'loose'): _raw.flat, _raw.loose = _loose(_raw.flat), True
 half = lambda p: np.c_[np.abs(p[:, 0]), p[:, 1:]]   # the same on both sides, never on the back
 def colours(b, down, deep, light):
     b.skin('down', down, deep=deep, light=light, brush=.10, grain=30, shade=.6, edge=.8); b.skin('beak', '#F08A2C', deep='#B4501E', light='#FFD07A', brush=.05, grain=18, shade=.6, edge=.8); b.skin('mouth', '#A8402E', deep='#5E1C20')
@@ -57,7 +69,7 @@ def young(b):
     b.patch(lambda p, n, q: np.maximum(smooth(p[:, 1]+.42*(.20-p[:, 2])-.9*np.maximum(np.abs(p[:, 0])-.05, 0), .915, .955), smooth(.125-p[:, 2]-.55*np.abs(p[:, 0]), -.012, .03)*smooth(p[:, 1], .55, .66))*(p[:, 1] > .5), '#8E8A5C', on='flesh', much=.95)
     b.patch(lambda p, n, q: (1-smooth(np.abs(p[:, 1]-.80-.45*(.26-p[:, 2])), .010, .026))*smooth(p[:, 2], .24, .30)*smooth(np.abs(p[:, 0]), .03, .06)*(p[:, 1] > .7)*(p[:, 1] < .87), '#8E8A5C', on='flesh', much=.0)
     for x in (0, .062, -.062): b.limb([(x*.8, .455, -.19), (x, .515, -.265), (x*1.35, .600-abs(x)*.6, -.300)], [.060, .046, .014], 'down', .02)
-    b.eye((.096, .889, .284), .068, (.27, .02, 1), iris='#A5662A', ring='#5A341A', pupil='#24120E', size=.94, dot=.70, lash='#6E4A26', open=(46, 48))
+    b.eye((.096, .889, .284), .068, (.27, .02, 1), iris='#C07A2E', ring='#8A5222', pupil='#24120E', size=.90, dot=.64, lash='#54361E', open=(46, 48))
     bill(b, 'beak', [(.850, .300, .068, .088, .028), (.843, .345, .077, .074, .025), (.833, .385, .086, .058, .021), (.826, .418, .086, .045, .018), (.822, .442, .070, .033, .014), (.820, .457, .038, .018, .010)], 'bill')
     bill(b, 'under', [(.820, .300, .058, .010, .028), (.810, .350, .066, .009, .028), (.802, .395, .067, .008, .022), (.799, .428, .044, .005, .011)], 'bill'); b.patch(lambda p, n, q: smooth(n[:, 1], .5, .8), '#B4584C', on='under', much=.9)
     b.patch(lambda p, n, q: smooth(p[:, 2], .416, .432), '#E8D6B4', on='beak', much=.95); b.patch(lambda p, n, q: (1-smooth(np.linalg.norm((half(p)-[.036, .872, .366])/[.012, .018, .020], axis=1), .7, 1.1)), '#1C1C22', on='beak'); blush(b, (.128, .826, .275), (.040, .028, .05), '#EE9A5E', .5)
@@ -74,7 +86,7 @@ def grown(b):
     b.ball((0, .912, .335), (.088, .082, .105), 'down', .04); b.ball((.036, .885, .365), (.056, .050, .070), 'down', .03, both=True)
     b.ball((0, .962, .424), (.041, .044, .042), 'beak', .012)
     for x, h, l in ((0, .13, .06), (.055, .09, .05), (-.055, .09, .05)): b.limb([(x*.6, .43, -.36), (x, .485, -.45), (x*1.5, .47+h, -.50-l*.3)], [.055, .042, .012], 'down', .02)
-    b.eye((.055, .933, .390), .041, (.42, .01, .95), iris='#4C8CC0', ring='#2F4E78', pupil='#141420', size=.95, dot=.62, lash='#6E6A80', high=.03, open=(48, 47))
+    b.eye((.055, .933, .390), .041, (.42, .01, .95), iris='#62AEE2', ring='#3C7CB4', pupil='#141420', size=.90, dot=.58, lash='#5C6488', open=(48, 47))
     bill(b, 'beak', [(.905, .410, .050, .048, .018), (.896, .460, .050, .036, .014), (.880, .515, .052, .022, .012), (.868, .560, .046, .014, .010), (.862, .582, .022, .008, .006)], 'beak')
     bill(b, 'under', [(.884, .410, .042, .010, .018), (.874, .475, .042, .008, .016), (.860, .530, .040, .006, .012), (.854, .558, .024, .004, .006)], 'beak'); b.patch(lambda p, n, q: smooth(n[:, 1], .5, .8), '#8E2F2C', on='under', much=.9)
     b.patch(lambda p, n, q: (1-smooth(np.linalg.norm((half(p)-[.022, .912, .478])/[.012, .014, .020], axis=1), .7, 1.1)), '#8A3A16', on='beak'); blush(b, (.085, .885, .355), (.03, .024, .04), '#F2B08A', .5)
@@ -91,10 +103,18 @@ def sky(P, *a, **k):
     """What lies under the roof comes to light when it claps open: so nothing there is thrown away as never seen."""
     light, seen = _sky(P, *a, **k); seen[(P[:, 1] > .37) & (P[:, 1] < .66) & (np.abs(P[:, 0]) < .23) & (P[:, 2] > -.40) & (P[:, 2] < .10)] = 1; return light, seen
 _raw.sky = sky
+_levels = kit.levels
+def levels(sh, targets):
+    """Where the eye goes first (the face) more triangles stay: its bends count for more."""
+    N, k = sh.N, 1+1.6*smooth(sh.P[:, 1], .70, .78)*(sh.P[:, 2] > 0)+.6*(part(sh.name, 'hull', 'rim')(sh.P, None) > 0)
+    sh.N = N*k[:, None]
+    try: return _levels(sh, targets)
+    finally: sh.N = N
+kit.levels = levels
 raw('waggelboot_a', young); raw('waggelboot_b', grown); P = lambda f, *w: part('waggelboot_'+f, *w); K = dict(eye=(0, 0, 0), lift=0, light=1, vivid=1)
 shine = lambda f: lambda p, c: .40*P(f, 'roof_l', 'roof_r', *(('front_l', 'front_r', 'back_l', 'back_r') if f == 'b' else ()))(p, c)+.5*P(f, 'beak', 'under')(p, c)+.22*P(f, 'hull', 'rim')(p, c)
 make('waggelboot',
-  a=dict(tall=.62, mid=.0, near=5600, shine=shine('a'), stiff={'chest': P('a', 'hull', 'stern', 'rim', 'cushion', 'ridge'), 'wl1': P('a', 'roof_l'), 'wr1': P('a', 'roof_r'), 'head': P('a', 'beak'), 'jaw': P('a', 'under'), 'hl3': P('a', 'foot_l'), 'hr3': P('a', 'foot_r')}, fat={'head': 1.3, 'chest': 1.3}, **K, bones='''
+  a=dict(tall=.62, mid=.0, near=6700, shine=shine('a'), stiff={'chest': P('a', 'hull', 'stern', 'rim', 'cushion', 'ridge'), 'wl1': P('a', 'roof_l'), 'wr1': P('a', 'roof_r'), 'head': P('a', 'beak'), 'jaw': P('a', 'under'), 'hl3': P('a', 'foot_l'), 'hr3': P('a', 'foot_r')}, fat={'head': 1.3, 'chest': 1.3}, **K, bones='''
     hips  -      0 .27 -.02
     chest hips   0 .38 -.02
     neck  chest  0 .57 .155

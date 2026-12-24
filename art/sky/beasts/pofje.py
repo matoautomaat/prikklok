@@ -34,7 +34,7 @@ def crease(b, k, z, y0, y1, on, fold):
 def face(b, c, k, eye, look, brow=0):
     """The face of a red panda: white brows, white cheeks, a dark-red stripe from the eye to the mouth, lips that blow. c = middle of the head, k = its size."""
     c = np.array(c, float); P = lambda x, y, z: tuple(c+np.array([x, y, z])*k)
-    b.ball(P(.46, -.24, .50), (.34*k, .27*k, .32*k), 'white', .06*k, both=True); b.ball(P(0, -.24, .74), (.32*k, .25*k, .34*k), 'white', .07*k); b.eye(P(.425, .07, .555), eye, look, iris='#9C5822', white='#4A2218', size=.96, dot=.66, ring='#4A2418', lash='#4A2218')
+    b.ball(P(.46, -.24, .50), (.34*k, .27*k, .32*k), 'white', .06*k, both=True); b.ball(P(0, -.24, .74), (.32*k, .25*k, .34*k), 'white', .07*k); b.eye(P(.425, .07, .555), eye, look, iris='#6B381C', white='#4A2218', size=.96, dot=.76, ring='#4A2418', lash='#4A2218')
     b.patch(lambda p, n, q: (lambda d: (1-smooth(np.linalg.norm(d/[.17, .085, .5], axis=1), .7, 1.1)))((side(p)-c)/k @ np.array([[.94, .34, 0], [-.34, .94, 0], [0, 0, 1]])-np.array([.40*.94-.50*.34, .40*.34+.50*.94+brow, .62])), '#FFF4E2', on='flesh', much=.95)
     a, e = np.array([.50, -.12]), np.array([.36, -.60]); 
     def tear(p, n, q): d = (side(p)-c)/k; t = np.clip(((d[:, :2]-a) @ (e-a))/((e-a) @ (e-a)), 0, 1); return (1-smooth(np.linalg.norm(d[:, :2]-a-t[:, None]*(e-a), axis=1), .030+.035*(1-t), .11))*(d[:, 2] > .2)*(d[:, 1] < -.05)
@@ -93,8 +93,8 @@ def bow(b, name, at, k):
         def loop(u, v, m=m): t = v*TAU; r = np.sin(t/2)**.8; return at+np.array([m*(.020+.150*np.sin(t/2)**1.1), .028+.050*np.sin(t)*1.15+.030*np.sin(t/2), -.012-.020*np.sin(t/2)])*k+np.array([0, 0, 1])*(u-.5)*.070*k*(.55+.45*r)*-1+np.array([0, .25, 0])*(u-.5)*.07*k
         b.sheet(name, loop, 3, 18, .014, 'cloth', fine=True)
         def end(u, v, m=m): return at+np.array([m*(.012+.105*v+.02*np.sin(v*5)), -.02-.185*v, -.022-.050*v+.014*np.sin(v*6+m)])*k+np.array([.92, m*.35, 0])*(u-.5)*(.040+.052*v)*k*m
-        b.sheet(name, end, 3, 8, .014, 'cloth')
-    b.lathe(name, [(0, -.030*k), (.026*k, -.026*k), (.037*k, 0), (.026*k, .026*k), (0, .030*k)], 'cloth', at+[0, 0, -.022*k], (0, .2, 1), n=12, more=2)
+        b.sheet(name, end, 3, 8, .014, 'cloth', fine=True)
+    b.lathe(name, [(0, -.030*k), (.026*k, -.026*k), (.037*k, 0), (.026*k, .026*k), (0, .030*k)], 'cloth', at+[0, 0, -.022*k], (0, .2, 1), n=12, more=2, fine=True)
     b.patch(lambda p, n, q: ((q[:, 0] > .66) & (q[:, 0] < .90))*1., '#C7423A', on=name, much=.95)
 def grown(b):
     clothes(b); c, k = (.0, .775, .015), .205
@@ -134,7 +134,7 @@ if __name__ == '__main__':
         pl3 pl2   .262 .53 .19     > .252 .51 .26
         hl1 hips  .115 .13 .04
         hl2 hl1   .12 .06 .10      > .12 .035 .25'''),
-      b=dict(tall=1.20, near=6500, far=1040, quality=76, shine=lambda p, c: .75*part('pofje_b', 'nut', 'treat')(p, c)+.12*part('pofje_b', 'bag', 'cone')(p, c), stiff={'hips': part('pofje_b', 'bag', 'band', 'nut'), 'x_bow': part('pofje_b', 'bow'), 'pl3': part('pofje_b', 'cone', 'treat')}, eye=(0, 0, 0), fat={'head': 1.2, 'hips': 1.3}, lift=0, light=1, vivid=1, bones='''
+      b=dict(tall=1.20, near=6500, far=985, quality=76, shine=lambda p, c: .75*part('pofje_b', 'nut', 'treat')(p, c)+.12*part('pofje_b', 'bag', 'cone')(p, c), stiff={'hips': part('pofje_b', 'bag', 'band', 'nut'), 'x_bow': part('pofje_b', 'bow'), 'pl3': part('pofje_b', 'cone', 'treat')}, eye=(0, 0, 0), fat={'head': 1.2, 'hips': 1.3}, lift=0, light=1, vivid=1, bones='''
         hips  -      0 .27 -.01
         chest hips   0 .47 -.01
         neck  chest  0 .625 -.005
