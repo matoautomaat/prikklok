@@ -154,7 +154,7 @@ test('an open fight with an animal from an older version: a full basket or not, 
   const a = await G.do('huntEnd', { hunt, tape: tape(), taps: [0, 0, 0], lantern: 'paper' }); assert.equal(a.how, 'old'); assert.equal(a.hold, null); assert.deepEqual(poor(G), was); assert.equal(Object.keys(G.db.S.creatures).length, n);
   // one of which only the version is older still counts, once, without its recording being read (hunt-kept.test.mjs)
   const f = await begin(G, animal(G)); G.fight(f.hunt).setup.version = 'older'; const b = await G.do('huntEnd', { hunt: f.hunt, tape: '1BBBBBBBBB', taps: [0, 0, 0], lantern: 'paper' });
-  assert.ok(b.won && b.unchecked && !b.loot && !b.creature); assert.equal(Object.keys(G.db.S.creatures).length, n);
+  assert.ok(b.won && b.unchecked && !b.loot && !b.creature); assert.deepEqual(G.me().trust, {}, 'nothing of a won fight helps to make a friend'); assert.ok(Object.values(G.me().pages).every(q => !hasStar(q, 'beaten'))); assert.equal(Object.keys(G.db.S.creatures).length, n);
   const now = poor(G); assert.ok((await G.do('huntEnd', { hunt: f.hunt, tape: tape() })).again); assert.deepEqual(poor(G), now);
 });
 
