@@ -123,7 +123,8 @@ def head():
 def loose(P):
     """how it hangs, for the colours of the points: r jaw, g where along the neck it is fixed, b wind"""
     o = np.argsort(P[:, 0]); D = {}; N = np.zeros_like(P) + [0, 1, 0]; R = [_work(('head', P[o[i:i + 1500]], N[o[i:i + 1500]]))[2] for i in range(0, len(P), 1500)]; D = {k: np.concatenate([r.get(k, np.full(len(r['lock_t']), FAR, F4)) for r in R])[np.argsort(o)] for k in {k for r in R for k in r}}
-    j, m, _ = shares(D, [('jaw', 'chin', 'tongue', 'ltooth'), ('mane',), ('face', 'neck', 'muzzle', 'tooth', 'ear', 'nose', 'brow', 'cheek')], 1.6); hair_ = m / np.maximum(m + _, 1e-6); base = np.array([getattr(q, 'line', [[0, 0, 0]])[0][0] for q in BODIES['head'].bits])[D['lock_i'].astype(int)]
+    G_ = [('jaw', 'chin', 'tongue', 'ltooth'), ('mane',), ('face', 'neck', 'muzzle', 'tooth', 'ear', 'nose', 'brow', 'cheek')]; j, m, _ = shares(D, G_, 1.6); j = mix(j, shares(D, G_, 6.)[0], sm(8, 12, P[:, 0] - C[0]))       # soft at the corner of the mouth, clear cut before it
+    hair_ = m / np.maximum(m + _, 1e-6); base = np.array([getattr(q, 'line', [[0, 0, 0]])[0][0] for q in BODIES['head'].bits])[D['lock_i'].astype(int)]
     x = mix(P[:, 0], base, np.clip(hair_ * sm(.02, .2, D['lock_t']) * (D['mane'] < .8), 0, 1)); j = sm(.12, .88, j * sm(1.0, 4.0, P[:, 0] - HINGE[0])); return np.stack([j, np.clip((x - N0[0]) / (HJ[0] - N0[0]), 0, 1), np.clip(m * (.10 + .55 * D['lock_t'] ** 1.6 * (D['mane'] < .5)), 0, 1)], 1)
 # ------------------------------------------------------------------ the paint
 SAND, BROWP, CHEEK, UNDER, MUZ, CHIN_, NOSEK, STRIPE, EARB, INK = [hexc(c) for c in ('#B59A6F', '#D8C19A', '#AD987A', '#D3C2A0', '#CDBF9A', '#CFC5AC', '#3A302B', '#7A5D35', '#3A2A1E', '#241A14')]

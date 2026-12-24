@@ -76,7 +76,7 @@ def picture(a, dst, size, q):
 
 # ------------------------------------------------------------------ all of it
 #            fine net, high, phone, far          (head and trunk: one half)
-MANY = dict(head=(.33, 13000, 3600, 900), limb=(.42, 4600, 1200, 220), tail=(.42, 2200, 700, 110), trunk=(0, 1000, 700, 120), lid_u=(0, 999, 999, 0), lid_d=(0, 999, 999, 0))
+MANY = dict(head=(.33, 13000, 3600, 900), limb=(.42, 4600, 1200, 130), tail=(.42, 2200, 700, 110), trunk=(0, 1000, 700, 120), lid_u=(0, 999, 999, 0), lid_d=(0, 999, 999, 0))
 HAIR = dict(h=(760, 5, 1.0), m=(300, 3, 1.45))                                  # how many ribbons on one side, in how many pieces, how wide
 def main(dst):
     global T0; T0 = time.time(); keep = opt('--keep', '') or None; import garden as G, gzip
