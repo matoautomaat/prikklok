@@ -75,7 +75,7 @@ def near():
         tone = 1 + .05 * wob(M[i], 61 if s > 0 else 67, .05) * 1.4; C = np.repeat((np.clip(deep * tone * .97, 0, 1))[:, None], 3, 1); f = np.arange(len(i)).reshape(-1, 3); out.append((X[i] * [1, 1, s], NN[i] * [1, 1, s], U, C, f if s > 0 else f[:, ::-1]))
     o = len(i); return [np.concatenate([out[0][j], out[1][j]]) for j in range(4)] + [np.r_[out[0][4], out[1][4] + o]]
 # ------------------------------------------------------------------ the paint: for places on the shell their colour, and how high the skin is there (m)
-HORN, PALE, CREAM, SLATE, GROOVE, UMBER, SOIL, SOIL2, MOSS, MOSS2, LIME, LICH = [hexc(s) for s in ('#8E7B62', '#B49E82', '#CFC2A8', '#6C686B', '#443A38', '#75583F', '#4C3B2C', '#7A6248', '#4F5E2C', '#75823A', '#9CA653', '#C9CDB2')]
+HORN, PALE, CREAM, SLATE, GROOVE, UMBER, SOIL, SOIL2, MOSS, MOSS2, LIME, LICH = [hexc(s) for s in ('#8E7B62', '#B49E82', '#CFC2A8', '#6C686B', '#443A38', '#75583F', '#4C3B2C', '#7A6248', '#4C5A2B', '#6C7838', '#8F9A50', '#C9CDB2')]
 def paint(th, s, under=None):
     th, s = np.asarray(th, float), np.asarray(s, float); q = np.clip(s, 0, 1); P = base(th, q).astype('f4'); d, up, low, plate, x, y, hs = seams(th, q); m = along(th); dn = q * 21.; g = lambda f, o=0, n=1: grain(P[..., 0] * f + o, P[..., 1] * f + o * .7, P[..., 2] * f, n); n0, n1, n2, n3, n4 = g(.045, 4, 2), g(.16, 9, 3), g(.6, 15, 2), g(1.9, 21, 2), g(4.6, 33, 1)
     R = L.DICE; pt = R[plate & 63, 11, 7]; pu = R[plate & 63, 23, 41]; cx = np.where(low, .25 * pt, .26 * pu); cy = np.where(low, .35 + .2 * pu, -.42 + .15 * pt); ex, ey = (x - cx) / np.where(x > cx, 1 - cx, 1 + cx), (y - cy) / np.where(y > cy, 1 - cy, 1 + cy); rho = (np.abs(ex) ** 4.2 + np.abs(ey) ** 4.2) ** (1 / 4.2) + .035 * n1 + .012 * n2

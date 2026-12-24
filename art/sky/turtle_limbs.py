@@ -35,30 +35,31 @@ def _limb(P):
     n1, n2 = g(.13, 3, 2), g(.45, 9); front = (np.cos(a) * .62 - np.sin(a) * .80); big = sm(-.42, .10, front + .30 * n1 + .35 * sm(26, 33, x)) * sm(1.5, 7.5, x + 2.5 * n1)
     joint = np.exp(-((x - 13.6) / 3.2) ** 2) + np.exp(-((x - 27) / 2.3) ** 2); big = big * (1 - .75 * np.clip(joint, 0, 1) * sm(.75, .1, front))
     warp = .9 * L.grain(x * .06, y * .16, z * .16) + .35 * L.grain(x * .2, y * .5, z * .5)
-    e, t, m, al = pebbles(x / 2.75 + .10 * n2, a / TAU * 15 + .10 * n1, 15, 4); s1 = sm(.02, .20, e) * (.62 + .30 * sm(.62, .05, m) + .20 * al)                                       # the large ones: a dome, higher at its far end like a roof tile
-    f, u, q, _ = pebbles(x / 1.28 + .15 * n2, a / TAU * 34, 34, 11); s2 = sm(.02, .24, f) * (.55 + .45 * sm(.6, .1, q))
+    s = np.where(x > 32, 32 + 7.6 * np.arctan2(x - 32, np.hypot(y + 1.4, z) + .4), x)                                                       # along the skin, also over the front of the foot
+    e, t, m, al = pebbles(s / 2.75 + .10 * n2, a / TAU * 15 + .10 * n1, 15, 4); s1 = sm(.02, .20, e) * (.62 + .30 * sm(.62, .05, m) + .20 * al)                                       # the large ones: a dome, higher at its far end like a roof tile
+    f, u, q, _ = pebbles(s / 1.35 + .30 * n2, a / TAU * 32 + .5 * n1 + .25 * n2, 32, 11, .44); s2 = sm(.02, .24, f) * (.55 + .45 * sm(.6, .1, q))
     c1, k1 = creases(x + .10 * y, 13.6, 2.5, 1.25, warp); c2, k2 = creases(x, 27.2, 1.9, .72, warp * .8); c0 = sm(6, -3, x) * .8 * (np.abs(np.sin(x / 3.1 * PI + 1.6 * warp)) ** .6 - .7); inner = mix(1, .38, big)
     return dict(big=big, e=e, t=t, m=m, f=f, u=u, folds=(c1 + c2) * inner + c0, crease=np.clip(k1 + k2, 0, 1), n1=n1, n2=n2, front=front, out=mix(.20 * s2, .74 * s1, big) + (c1 + c2) * inner + c0 + .22 * n1)
 def limb():
     b = L.Body()
     def disp(P, d):
         o = np.zeros(len(P)); k = np.abs(d) < 3
-        if k.any(): Q = P[k]; o[k] = _limb(Q)['out'] * sm(3, 1.5, np.abs(d[k])) * sm(37.6, 35.2, Q[:, 0] - .55 * Q[:, 1])
+        if k.any(): Q = P[k]; o[k] = _limb(Q)['out'] * sm(3, 1.5, np.abs(d[k])) * sm(39.0, 36.6, Q[:, 0] - .25 * Q[:, 1] + .05 * Q[:, 2] ** 2)
         return o
     b.disp = disp; cone, ell = L.cone, L.ell
-    b.add(cone((-10, 1.2, 0), (3, .8, 0), 9.6, 9.3, 1, 'arm'), cone((3, .8, 0), (14, .1, .4), 9.0, 6.9, 3, 'arm'), cone((14, .1, .4), (26, -.8, 0), 6.7, 5.5, 3, 'arm'))
-    b.add(ell((7.5, 1.2, 2.2), (8.5, 7.8, 8.4), 3, 'arm'), ell((19.5, .3, -1.1), (7.8, 6.1, 7.4), 3, 'arm'), ell((13.2, -1.0, 5.6), (3.6, 3.6, 3.0), 2.2, 'arm'))                  # upper arm, forearm, the point of the elbow
-    b.add(cone((26, -.8, 0), (32, -1.2, 0), 5.7, 6.3, 2.2, 'arm'), ell((34.2, -1.3, 0), (6.6, 6.0, 7.7), 2.4, 'foot'))
+    b.add(cone((-10, 1.2, 0), (3, .8, 0), 9.6, 9.3, 1, 'arm'), cone((3, .8, 0), (14, .1, .4), 9.0, 6.9, 3, 'arm'), cone((14, .1, .4), (26, -.8, 0), 6.5, 5.0, 3, 'arm'))
+    b.add(ell((7.5, 1.2, 2.2), (8.5, 7.8, 8.4), 3, 'arm'), ell((18.8, .4, -1.2), (7.6, 6.2, 7.6), 3, 'arm'), ell((13.2, -1.0, 5.6), (3.6, 3.6, 3.0), 2.2, 'arm'))                  # upper arm, forearm, the point of the elbow
+    b.add(cone((26, -.8, 0), (31, -1.2, 0), 5.1, 6.0, 2.2, 'arm'), ell((33.4, -1.5, 0), (6.6, 6.3, 7.9), 2.2, 'foot'))
     n = unit(A(.62, -.785, 0)); c = A(37.2, -4.9, 0); b.add(L.Bit(lambda P: -((P - c) @ n), c, 16, 1.3, 'cut'))                                                                 # the sole: flat, on the ground when it walks
-    for i, z in enumerate((-6.0, -3.15, 0, 3.15, 6.0)):
-        o = abs(z); q = A(37.7 - .055 * o * o, .5 - .07 * o * o * .6, z); d = unit(A(1, -.42, z * .055)); s = 1 - .035 * o
-        b.add(ell(q + A(-1.3, .1, 0), (2.7, 2.1, 1.75), .9, 'toe'), cone(q + A(-.6, .1, 0), q + d * 2.6 * s, 1.36 * s, 1.16 * s, .22, 'nail'), cone(q + d * 2.6 * s, q + d * 4.3 * s + A(0, -.75, 0), 1.16 * s, .55, .5, 'nail'))
+    for i, z in enumerate((-6.5, -3.5, 0, 3.5, 6.5)):
+        o = abs(z); q = A(38.6 - .075 * o * o, -1.0 - .015 * o * o, z); d = unit(A(1, -.50, z * .06)); s = 1 - .03 * o; e = q + d * 5.2 * s
+        b.add(ell(q + A(-1.6, .5, 0), (3.0, 2.7, 2.1), .8, 'toe'), cone(q + A(-1.0, .2, 0), q + d * 3.2 * s, 1.75 * s, 1.5 * s, .2, 'nail'), cone(q + d * 3.0 * s, e, 1.5 * s, .95 * s, .5, 'nail'))
     return b
 
 # ------------------------------------------------------------------ the tail: rings of scales, larger on the back, and a horn point
 def _tail(P):
     P = np.asarray(P, float); x, y, z = P[..., 0], P[..., 1], P[..., 2]; a = np.arctan2(z, y); n1 = L.grain(x * .2, y * .2, z * .2, 2); w = 1.35 + .045 * np.clip(x + 30, 0, 40); s = np.interp(x, np.linspace(-34, 10, 45), np.r_[0, np.cumsum(1 / (1.35 + .045 * np.clip(np.linspace(-34, 10, 45)[1:] + 30, 0, 40)))])
-    e, t, m, al = pebbles(s + .12 * n1, a / TAU * 12, 12, 23, .26); up = sm(-.5, .4, np.cos(a) + .2 * n1); f = np.abs(np.sin(x / 2.6 * PI + 1.4 * L.grain(x * .1, y * .2, z * .2))) ** .6 - .7
+    e, t, m, al = pebbles(s + .12 * n1, a / TAU * 12, 12, 23, .33); up = sm(-.5, .4, np.cos(a) + .2 * n1); f = np.abs(np.sin(x / 2.6 * PI + 1.4 * L.grain(x * .1, y * .2, z * .2))) ** .6 - .7
     return dict(e=e, t=t, m=m, up=up, n1=n1, out=(sm(.02, .22, e) * (.30 + .22 * sm(.6, .1, m) - .16 * al) * mix(.5, 1, up) + .22 * sm(.35, 0, np.abs(a)) * up) * sm(-32, -26, x) * mix(.6, 1, sm(-30, -8, x)) + .35 * f * sm(-6, 4, x))
 def tail():
     b = L.Body(); b.disp = lambda P, d: np.where(np.abs(d) < 2, _tail(P)['out'] * sm(2, 1, np.abs(d)), 0); cone, ell = L.cone, L.ell
@@ -71,9 +72,9 @@ def side_of(th):
 def trunk():
     n = 51; th = np.r_[np.linspace(0, 1.0, 17)[:-1], np.linspace(1.0, 2.15, 18)[:-1], np.linspace(2.15, PI, 18)]; k = side_of(th); y1, d1 = K.lip(th); P = []; e = lambda d: K.edge(th, d)
     #        pocket: d, y (shares of the way from the rim to the belly)      bridge
-    rows = (((.55, -.25), (.60, -.10)), ((.42, .00), (.84, .005)), ((.24, .16), (.80, .16)), ((.10, .34), (.70, .34)), ((.00, .52), (.52, .54)), ((-.10, .70), (.25, .74)), ((-.42, .86), (-.18, .88)))
+    rows = (((.55, 0), (.60, 0)), ((.42, .00), (.84, .005)), ((.24, .16), (.80, .16)), ((.10, .34), (.70, .34)), ((.00, .52), (.52, .54)), ((-.10, .70), (.25, .74)), ((-.42, .86), (-.18, .88)))
     for i, ((a, u), (c, v)) in enumerate(rows):
-        d = mix(a * d1, c * d1, k); y = mix(mix(y1, -36.2, u), mix(y1, -36.2, v), k); fold = (1 - k) * (i in (1, 2, 3, 4)); d = d + fold * .9 * np.sin(th * 31 + i * 1.1) + fold * .5 * np.sin(th * 53 - i); P.append(e(d) + np.stack([0 * th, y, 0 * th], 1))
+        d = mix(a * d1, c * d1, k); y = mix(mix(y1, -36.2, u), mix(y1, -36.2, v), k); y = y + 1.5 * (i == 0); fold = (1 - k) * (i in (1, 2, 3, 4)); d = d + fold * .9 * np.sin(th * 31 + i * 1.1) + fold * .5 * np.sin(th * 53 - i); P.append(e(d) + np.stack([0 * th, y, 0 * th], 1))
     q = P[-1] * [1, 0, 1]
     for s, y in ((.72, -36.6), (.36, -37.2), (0, -37.3)): P.append(q * s + A(0, y, 0))
     P = np.array(P); P[:, 0, 2] = P[:, -1, 2] = 0; m = len(P); a = np.gradient(P, axis=0); b = np.gradient(P, axis=1); N = np.cross(a, b); N[-1] = (0, -1, 0); N = unit(N); N = N * np.sign((N[2] * P[2] * [1, 0, 1]).sum()); N[-1] = (0, -1, 0); N[:, [0, -1], 2] = 0; N = unit(N); I = np.arange(m * n).reshape(m, n); t = np.concatenate([np.stack([I[:-1, :-1], I[1:, :-1], I[1:, 1:]], -1).reshape(-1, 3), np.stack([I[:-1, :-1], I[1:, 1:], I[:-1, 1:]], -1).reshape(-1, 3)]); P = P.reshape(-1, 3); N = N.reshape(-1, 3)
@@ -92,12 +93,12 @@ def paint(name, P, N, D, O):
         k = _limb(P); arm, foot, toe, nail = L.shares(D, [('arm',), ('foot',), ('toe',), ('nail',)], 5.); c = hide(k['big'], k['e'], k['t'], k['m'], k['f'], k['u'], n2, n1, up, k['crease']); x = P[:, 0]
         so = sm(.45, .72, N @ unit(A(.62, -.785, 0))) * sm(33, 35, x) * (1 - nail); crk = np.abs(L.grain(P[:, 0] * .8, P[:, 1] * .8, P[:, 2] * .8, 2)); sole = mix(SOLE * .55, SOLE, W1(sm(.0, .16, crk))) * W1(1 + .12 * n1); c = mix(c, sole, W1(so))
         c = mix(c, c * hexc('#D8D6DE') * 1.0, W1(sm(.0, -.8, up) * .5)); c = mix(c, MOSS * W1(.85 + .35 * n1), W1(sm(.55, .95, up + .35 * n2) * sm(-.05, .5, n1 + .2) * sm(20, 6, x) * .50)); mud = sm(29, 36, x + 2 * n1); c = mix(c, c * hexc('#C2B4A0'), W1(mud * .5))
-        d = np.clip((x - 37.5) / 5, 0, 1); line = .5 + .5 * np.sin(P[:, 0] * 5.5 + 1.2 * n1); nc = mix(NAIL, TIP, W1(sm(.35, 1.0, d + .16 * n1))) * W1(.86 + .16 * line + .10 * fine); c = mix(c, nc, W1(sm(.35, .7, nail))); h = .05 * fine * (1 - nail) + .035 * line * nail - .10 * so * sm(.16, .0, crk)
+        d = np.clip((x - 38.4 + .075 * P[:, 2] ** 2) / 5.4, 0, 1); line = .5 + .5 * np.sin(P[:, 0] * 5.5 + 1.2 * n1); nc = mix(NAIL, TIP, W1(sm(.35, 1.0, d + .16 * n1))) * W1(.86 + .16 * line + .10 * fine); c = mix(c, nc, W1(sm(.35, .7, nail))); h = .05 * fine * (1 - nail) + .035 * line * nail - .10 * so * sm(.16, .0, crk)
     elif name == 'tail':
         k = _tail(P); nail, arm = L.shares(D, [('nail',), ('arm',)], 6.); c = hide(np.ones(len(P)), k['e'], k['t'], k['m'], k['e'], k['t'], n2, n1, up, 0 * up); c = mix(c, PALE * .80, W1(sm(-.2, -.9, up) * .5)); c = mix(c, MOSS * W1(.85 + .35 * n1), W1(sm(.55, .95, up + .35 * n2) * sm(0, .5, n1) * sm(-14, 0, P[:, 0]) * .5)); c = mix(c, mix(NAIL, TIP, W1(sm(-30, -34, P[:, 0]))), W1(sm(.35, .7, nail))); h = .045 * fine
     elif name == 'trunk':
         r = np.hypot(P[:, 0] / HX, P[:, 2] / HZ); th = np.arctan2(np.abs(P[:, 2]) / HZ, P[:, 0] / HX); k = side_of(th); y = P[:, 1]; run = th * 66; s = (y + 37) / 20
-        f, u, q, _ = pebbles(run / 1.7 + .3 * n1, y / 1.7 + 200, 1000, 31); wr = np.abs(np.sin((run + 2.2 * n2 * 3 + .16 * y) / 3.3 * PI)) ** .55; skin = mix(SKIN * .80, SKIN * 1.02, W1(.5 + .5 * u)); skin = mix(FOLD * .74, skin, W1(sm(0, .22, f))) * W1(mix(.50, 1.04, wr)); hs = .16 * sm(0, .24, f) + .75 * wr   # loose skin in folds that run down
+        f, u, q, _ = pebbles(run / 1.7 + .3 * n1, y / 1.7 + 200, 1000, 31); wr = np.abs(np.sin((run + 2.2 * n2 * 3 + .16 * y) / 3.3 * PI)) ** .55; skin = mix(SKIN * .90, SKIN * 1.10, W1(.5 + .5 * u)); skin = mix(FOLD * .74, skin, W1(sm(0, .22, f))) * W1(mix(.66, 1.12, wr)); hs = .16 * sm(0, .24, f) + .75 * wr   # loose skin in folds that run down
         px = P[:, 0] + 1.6 * n2 + .02 * P[:, 2] ** 2 / 10 * np.sign(P[:, 0]); cut = np.array([-74, -50, -27, 1, 27, 50, 74.]); gx = np.min(np.abs(px[:, None] - cut[None]), 1); gz = np.abs(P[:, 2] + .7 * n1); g = np.minimum(gx, gz); i = np.searchsorted(cut, px); mid = (np.r_[-86, cut] + np.r_[cut, 86]) / 2; hw = (np.r_[cut, 86] - np.r_[-86, cut]) / 2
         q2 = np.maximum(np.abs(px - mid[i]) / hw[i], np.abs(np.abs(P[:, 2]) - 20) / 34); ring = q2 * 9 + .5 * n2; ring = ring - np.floor(ring); bel = mix(HORN, HORN2, W1(np.clip(.45 + .45 * n2 + .20 * L.DICE[(i * 5) & 63, 3, 8], 0, 1))) * W1(.90 + .10 * n1); bel = bel * W1(mix(.84, 1.03, sm(.0, .22, ring))); bel = mix(bel, DEEP, W1(sm(.55, .10, g) * .80)); bel = mix(bel, DUST * .8, W1(sm(.1, .8, L.grain(P[:, 0] * .35, y * .08, P[:, 2] * .35, 2)) * .45)); hb = .10 * sm(0, .2, ring) + .5 * sm(.1, .8, g)
         plate = np.clip(np.maximum(sm(-32.0, -34.0, y + .8 * n1), k), 0, 1); c = mix(skin, bel, W1(plate)); h = mix(hs, hb, plate); y1, _ = K.lip(th); O = mix(.42, 1.0, sm(-1.0, -9.0, y - y1 * 1.0))

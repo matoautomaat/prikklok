@@ -68,13 +68,14 @@ def flow(q):
     f = unit(q * [1, 1, 0] + z[:, None] * [0, 0, 1] - A(21.5, -1.8, 0)) + A(0, -1, 0) * W(.50 * sm(0, -7, y) + .15 * sm(6, 9, z)); k = sm(-1.2, 1.2, START(np.clip(y, -14, 14)) - x); d = unit(unit(f) * W(1 - k) + unit(m) * W(k)); d[:, 2] *= np.where(q[:, 2] < 0, -1, 1); return d
 def along(q, N, reach, w, n=9, seed=0, stretch=1.0):
     """soft noise drawn out along the hair: streaks w wide and about 2 x reach long. -1..1"""
-    s = np.zeros(len(q), F4); T_ = 0.0
+    s = np.zeros(len(q), F4); T_ = 0.0; m = max(n // 2, math.ceil(reach / (w * 1.25))); q = np.asarray(q, F4); N = np.asarray(N, F4); lay = lambda p: (lambda d: unit(d - N * (d * N).sum(1, keepdims=True) * .9).astype(F4))(flow(p).astype(F4)); d0 = lay(q)
     for way in (1, -1):
-        p = q.copy(); h = way * reach / (n // 2)
-        for i in range(n // 2 + (way > 0)):
-            if i or way > 0: g = 1 - (i / (n // 2 + 1)) ** 2; s += g * grain(p[:, 0] / w + seed, np.abs(p[:, 1] + 50) / w, p[:, 2] / w + seed * 1.7); T_ += g
-            d = flow(p); d = unit(d - N * (d * N).sum(1, keepdims=True) * .9); p = p + d * h
-    return np.clip(s / T_ * 1.9, -1.4, 1.4)
+        p = q.copy(); h = way * reach / m; d = d0
+        for i in range(m + (way > 0)):                                          # steps shorter than a streak is wide, or it becomes a row of dots
+            if i or way > 0: g = 1 - (i / (m + 1)) ** 2; s += g * grain(p[:, 0] / w + seed, np.abs(p[:, 1] + 50) / w, p[:, 2] / w + seed * 1.7); T_ += g * g
+            if i and i % 3 == 0: d = lay(p)
+            p = p + d * h
+    return np.clip(s / math.sqrt(T_) * 1.15, -1.4, 1.4)
 
 LAYER = lambda q, a: np.where(q[:, 0] > 0, 0, np.where(q[:, 0] > -9, 1, 2))
 def tufts(r):
@@ -125,11 +126,11 @@ def loose(P):
     j, m, _ = shares(D, [('jaw', 'chin', 'tongue', 'ltooth'), ('mane',), ('face', 'neck', 'muzzle', 'tooth', 'ear', 'nose', 'brow', 'cheek')], 1.6); hair_ = m / np.maximum(m + _, 1e-6); base = np.array([getattr(q, 'line', [[0, 0, 0]])[0][0] for q in BODIES['head'].bits])[D['lock_i'].astype(int)]
     x = mix(P[:, 0], base, np.clip(hair_ * sm(.02, .2, D['lock_t']) * (D['mane'] < .8), 0, 1)); j = sm(.12, .88, j * sm(1.0, 4.0, P[:, 0] - HINGE[0])); return np.stack([j, np.clip((x - N0[0]) / (HJ[0] - N0[0]), 0, 1), np.clip(m * (.10 + .55 * D['lock_t'] ** 1.6 * (D['mane'] < .5)), 0, 1)], 1)
 # ------------------------------------------------------------------ the paint
-SAND, BROWP, CHEEK, UNDER, MUZ, CHIN_, NOSEK, STRIPE, EARB, INK = [hexc(c) for c in ('#BE9A62', '#E2C492', '#B59A6E', '#DEC898', '#D2C5A2', '#DEDACA', '#3A302B', '#7A5D35', '#3A2A1E', '#241A14')]
+SAND, BROWP, CHEEK, UNDER, MUZ, CHIN_, NOSEK, STRIPE, EARB, INK = [hexc(c) for c in ('#BE9A62', '#E2C492', '#B59A6E', '#DEC898', '#CDBF9A', '#CFC5AC', '#3A302B', '#7A5D35', '#3A2A1E', '#241A14')]
 RAMP = np.array([hexc(c) for c in ('#D6B98A', '#C39C60', '#9A7043', '#6F4E32', '#453225', '#241A15')]); GREY_ = hexc('#8C8474')
 SKIN, FOLD, WORN = hexc('#918273'), hexc('#5E5144'), hexc('#B5A797')
 _o = lambda pts: (lambda a, r: CubicSpline(np.r_[a - TAU, a, a + TAU], np.r_[r, r, r]))(*(lambda q: (lambda a, r: (a[np.argsort(a)], r[np.argsort(a)]))(np.arctan2(q[:, 1] + 2, q[:, 0] + 3), np.hypot(q[:, 0] + 3, q[:, 1] + 2)))(np.array(pts, float)))
-LIGHT = _o([(5.1, 10.3), (1.5, 13.5), (-5, 14.5), (-11, 11), (-14, 3), (-14, -7), (-10, -16), (-3, -19.5), (4, -17), (7.5, -12), (5, -6), (4.6, 1)])
+LIGHT = _o([(5.1, 10.3), (1.5, 13.5), (-5, 14.5), (-11, 11), (-14, 3), (-14, -7), (-10, -16), (-3, -19.5), (4, -17), (9, -14), (11, -6), (9, 1)])
 def deep(q):
     """0 beside the face (pale), .3 gold, .6 brown, 1 the nearly black outer edge"""
     x, y, z = q[:, 0], q[:, 1], np.abs(q[:, 2]); rho = np.sqrt((np.hypot(x + 3, y + 2) / LIGHT(np.arctan2(y + 2, x + 3))) ** 2 + (z / 19.5) ** 2); return sm(.62, 1.62, rho) * .95 + .16 * sm(3.6, .6, z) * sm(6, 12, y) - .10 * sm(4, -2, START(np.clip(y, -14, 14)) - x)
@@ -153,8 +154,8 @@ def paint(P, N, D, O):
         for j in range(n): w = np.hypot(x - (17.0 - j * 1.02 - .22 * (i % 2)), y - (y0 - .07 * j)); c = mix(c, INK, W1(sm(.17, .05, w) * sm(1.2, 2.0, z) * np.clip(muz * 1.5, 0, 1) * .62)); h -= .05 * sm(.26, .08, w) * muz
         c = mix(c, STRIPE, W1(bell(y - y0 + .07 * (17 - x), .11) * sm(17.4, 16, x) * sm(12, 13.4, x) * sm(1.2, 2, z) * muz * .28))
     # an old face: scars, small dark nicks, a grey muzzle
-    for a, b_, w in (((13.6, 3.6, .1), (12.0, 4.6, 1.6), .13), ((15.4, 2.0, 1.1), (14.2, 2.4, 2.2), .11), ((9.6, 7.4, 1.0), (8.0, 8.4, 2.6), .14), ((8.6, 1.2, 7.4), (6.6, -.8, 8.2), .15), ((11.6, -1.4, 5.8), (9.8, -2.6, 6.9), .12)): k = line(qa, a, b_, w); c = mix(c, hexc('#D8B79A'), W1(k * .62)); c = mix(c, STRIPE * .7, W1(line(qa, A(*a) + [0, -.16, 0], A(*b_) + [0, -.16, 0], w * .7) * .22)); h -= .07 * k
-    s_ = grain(x * 1.1 + 40, y * 1.1, z * 1.1); c = mix(c, INK, W1(sm(.86, 1.0, s_) * sm(3, 6, x) * (1 - np.clip(muz + chin, 0, 1)) * .55))
+    for a, b_, w in (((13.6, 3.6, .1), (12.0, 4.6, 1.6), .13), ((15.4, 2.0, 1.1), (14.2, 2.4, 2.2), .11), ((9.6, 7.4, 1.0), (8.0, 8.4, 2.6), .14), ((8.6, 1.2, 7.4), (6.6, -.8, 8.2), .15), ((11.6, -1.4, 5.8), (9.8, -2.6, 6.9), .12)): k = line(qa, a, b_, w); c = mix(c, hexc('#D8B79A'), W1(k * .34)); c = mix(c, STRIPE * .7, W1(line(qa, A(*a) + [0, -.16, 0], A(*b_) + [0, -.16, 0], w * .7) * .10)); h -= .07 * k
+    s_ = grain(x * 1.1 + 40, y * 1.1, z * 1.1); c = mix(c, INK, W1(sm(.95, 1.15, s_) * sm(3, 6, x) * (1 - np.clip(muz + chin, 0, 1)) * .30))
     # the eye: black rims, a dark line from the inner corner to the nose, a dark tip outward
     e = qa - (EYE - C); r = np.linalg.norm(e / A(1.5, 1.08 + .1 * (0), 1.38), axis=1); c = mix(c, INK, W1(sm(1.34, 1.10, r))); c = mix(c, INK, W1(np.clip(line(qa, (11.3, 2.3, 3.5), (13.0, .7, 3.35), .42) * .85 + line(qa, (8.6, 3.5, 6.0), (7.2, 3.3, 7.3), .30) * .6, 0, .9))); w = sm(3.4, 1.9, r) * sm(1.25, 1.7, r); h += w * .09 * np.sin(r * 11 + n1); c = c * W1(1 - .10 * w * (.5 + .5 * np.sin(r * 11 + n1)))
     # lips and nose
