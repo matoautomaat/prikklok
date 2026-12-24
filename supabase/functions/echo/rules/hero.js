@@ -104,7 +104,8 @@ export function heroOf(state) {
   return {
     level: 1, xp: 0, next: nextXP(1), gear: { weapon: 'sword0' }, bag, found: bag.slice(), favorites: [],
     skills: [1, 7, 6, 19], sets: [[1, 7, 6, 19], [1, 7, 6, 23], [23, 1, 19, 6]], mastery: {}, uses: {},
-    spec: 0, form: false, sovereign: false, quest: 0, dust: 0, wins: 0, catches: 0, raijinCaught: false, bosses: {}, discoveries: [],
+    // catches and raijinCaught: how it went before the wild hunts, kept as they are. friends: who came along by itself since then.
+    spec: 0, form: false, sovereign: false, quest: 0, dust: 0, wins: 0, catches: 0, friends: 0, raijinCaught: false, bosses: {}, discoveries: [],
   };
 }
 export function statsOf(h) {
@@ -124,7 +125,7 @@ export function statsOf(h) {
   return stats;
 }
 export function titleOf(h) {
-  return h.sovereign ? ['IJzeren Vorst', '钢铁君主'] : h.level === 60 ? ['Hemelmeester', '天界大师'] : h.quest ? ['Stormtemmer', '驭雷者'] : h.catches >= 3 ? ['Dierenvriend', '灵兽之友'] : h.wins >= 5 ? ['Zwaardmeester', '剑术师'] : ['Reiziger', '旅者'];
+  return h.sovereign ? ['IJzeren Vorst', '钢铁君主'] : h.level === 60 ? ['Hemelmeester', '天界大师'] : h.quest ? ['Stormtemmer', '驭雷者'] : h.catches + (h.friends || 0) >= 3 ? ['Dierenvriend', '灵兽之友'] : h.wins >= 5 ? ['Zwaardmeester', '剑术师'] : ['Reiziger', '旅者'];
 }
 const no = (code = 'bad') => { throw Object.assign(new Error(code), { code }); };
 export function changeHero(h, a) {
@@ -205,11 +206,23 @@ export function reward(h, { boss, level, casts, reactions, plain }, roll) {
   if (!plain) out.loot = give(h, loot(h, boss, roll));
   if (boss) h.bosses[boss] = (h.bosses[boss] || 0) + 1;
   if (boss === 'raijin' && !h.quest) h.quest = 1;
-  if (boss === 'sovereign' && h.quest === 1) h.quest = 2;
+  if (boss === 'sovereign' && h.quest > 0 && h.quest < 3) { crown(h); out.crown = true; }
   return out;
 }
-// A new friend, made with a lantern outside a fight: the last step of the hero's story.
-export function befriended(h) {
-  h.catches++;
-  if (h.quest === 2) { h.quest = 3; h.sovereign = true; give(h, 'titan'); }
+// The end of the hero's story: the shape of the Iron Sovereign, his armour and skills 27 to 37. Whoever has or had the
+// armour gets no second one and no dust for it.
+function crown(h) {
+  h.quest = 3; h.sovereign = true;
+  // Worn is owned. Found but nowhere to be seen: used up, and it stays so (`restore` brings it back).
+  if (!h.bag.includes('titan') && (!h.found.includes('titan') || Object.values(h.gear).includes('titan'))) h.bag.push('titan');
+  if (!h.found.includes('titan')) h.found.push('titan');
 }
+// Until 24-12-2026 the last step (stage 2 to 3) asked for a caught animal. Whoever stood there has beaten the Sovereign already.
+// A Raijin caught in those days is no victory: stage 0 stays stage 0. -> true when something changed
+export function mendHero(h) {
+  if (!h || h.quest >= 3 || !(h.quest === 2 || h.quest === 1 && h.bosses?.sovereign > 0)) return false;
+  crown(h);
+  return true;
+}
+// Somebody came along by itself. It has nothing to do with the hero's story.
+export function befriended(h) { h.friends = (h.friends || 0) + 1; }

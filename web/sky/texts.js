@@ -74,6 +74,8 @@ const S = {
   // a quiet line that goes away by itself
   'star.turtle': ['Sterrenbeeld gevonden: de schildpad', '找到星座：海龟'], 'star.wok': ['Sterrenbeeld gevonden: de wok', '找到星座：炒锅'], 'star.dragon': ['Sterrenbeeld gevonden: de draak', '找到星座：龙'],
   'say.friend': ['{n} gaat met je mee', '{n}跟你走了'],
+  'say.crown': ['Je kunt nu de IJzeren Vorst worden, met al zijn krachten', '你现在可以化身钢铁君主，使出他的全部招式'],
+  'say.old': ['Het spel is vernieuwd. Je laatste gevecht telt niet mee, en je bent niets kwijt', '游戏已更新，上一场战斗不计入，你什么都没少'],
   'say.newFriend': ['Nieuwe vriend: {n}', '新朋友：{n}'],
   'say.shy': ['Verlegen. Sta even stil, dan komt hij', '它有点害羞。站着别动，它会过来'],
   // the lantern you throw out in the world (echo/throw.js)

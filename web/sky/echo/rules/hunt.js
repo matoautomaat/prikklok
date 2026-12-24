@@ -23,7 +23,12 @@ export function shelve(p, now) {
   p.hunt = null;
 }
 export function tidyHunts(p, now) {
-  if (p.hunt && (p.hunt.id !== p.fight || now - (p.hunt.at ?? now) > HUNT_KEEP)) p.hunt = null;
+  if (p.hunt) {
+    p.hunt.at ??= now; // from the first weeks, when it had no date
+    delete p.hunt.failed; delete p.hunt.prefix; // songs that did not work out: there are none any more
+    if (p.hunt.id !== p.fight) p.hunt = null;
+    else if (now - p.hunt.at > HUNT_KEEP) p.hunt = p.fight = null;
+  }
   if (p.hunts) p.hunts = p.hunts.filter(h => now - h.until < HUNT_KEEP);
   if (!p.hunts?.length) delete p.hunts;
   for (const h of [p.hunt, ...p.hunts || []]) if (h?.parts && !(now - h.sent < HALF_SENT)) { delete h.parts; delete h.sent; }
@@ -108,8 +113,11 @@ export async function endHunt(x, { engine, fresh, giantResult }) {
     return out;
   }
   if (x.args.retreat === true) return close({ hunt, won: false, how: 'left' });
-  if (!f.start || !f.setup?.enemies?.length || !f.setup.stats) no('old');
+  // `old`: begun by a version whose fights nobody can play again. Closed, for good: nothing paid, nothing given, only its own
+  // hold and parts go. The phone says that the game was renewed.
+  const old = { hunt, won: false, how: 'old' };
   if (now - f.at > HUNT_KEEP) no('gone');
+  if (!f.start || !f.setup?.enemies?.length || !f.setup.stats) return close(old);
   if (now < f.at) no('old');
   const { part = 0, more = false } = x.args;
   const parts = part === 0 ? [] : h.parts || []; // the first part always begins the list anew
@@ -127,9 +135,10 @@ export async function endHunt(x, { engine, fresh, giantResult }) {
   if (part !== parts.length) no('old');
   const w = f.setup.enemies[0], boss = w.boss, out = { hunt, wild: w.id, species: w.species };
   let r;
-  if (engine.version !== undefined && !boss && f.setup.version !== engine.version) {
+  if (engine.version !== undefined && f.setup.version !== engine.version) {
+    if (boss) return close(old); // it opens doors (hero.js, giants.js), so it has to be seen. He stands there again at once
     // Begun before an update: nobody can play it again exactly, and that is not the fault of who played. It counts, without
-    // equipment. No new fight can get here: a page with older rules cannot begin one.
+    // equipment. Its recording is never read: the buttons may mean something else now. No new fight can get here: a page with older rules cannot begin one.
     r = { result: 'win', casts: [], reactions: [] };
     out.unchecked = true;
   } else {

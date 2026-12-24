@@ -147,22 +147,26 @@ export const elderById = (id, ms, homes) => (typeof id === 'string' && id.starts
 
 // ------------------------------------------------------------------------------------------------ study pages
 // Ten small stars for every kind, in any order and with no hurry. A page is one number: a bit for each star.
+// Two of them asked for a fight. Each has a peaceful way beside it with a bit of its own (INSTEAD), so a page can be full without one
+// fight and what somebody once won stays as it was.
 export const STARS = [
   ['seen', ['Van dichtbij bekeken', '近距离看过']],
   ['day', ['Overdag ontmoet', '白天遇见过']],
   ['night', ["In de schemer of 's nachts ontmoet", '傍晚或夜里遇见过']],
   ['weather', ['Bij regen, mist of storm ontmoet', '在雨、雾或暴风中遇见过']],
-  ['beaten', ['Een gevecht van gewonnen', '赢过它一次']],
-  ['strong', ['Een krachtige zet gezien', '看过它沉稳地出招']],
+  ['beaten', ['Zijn thuis geholpen, of een gevecht gewonnen', '帮过它的家，或赢过它一次']],
+  ['strong', ['Gezien wat hij goed kan', '见过它的拿手本领']],
   ['caught', ['Een vriend van je geworden', '成为你的伙伴']],
   ['fed', ['Een dumpling gegeven', '喂过它饺子']],
   ['friend', ['Vijf hartjes', '有五颗心']],
   ['grown', ['Bij jou groot geworden', '在你身边长大了']],
 ];
-const BIT = Object.fromEntries(STARS.map(([k], i) => [k, 1 << i]));
+const INSTEAD = { beaten: 'helped', strong: 'shown' }; // helped: its home (habitat.js). shown: a friend of this kind who fetched a stone of his own sort, or ate and is strong enough by now
+const BIT = Object.fromEntries([...STARS.map(s => s[0]), ...Object.values(INSTEAD)].map((k, i) => [k, 1 << i]));
 export const FULL = (1 << STARS.length) - 1;
 export const PAGE_GIFT = { lanterns: { gold: 1 } }; // a full page, once; and from then on `page` in catchChance for this kind
-export const hasStar = (page, star) => !!((page | 0) & BIT[star]);
+export const hasStar = (page, star) => !!((page | 0) & (BIT[star] | BIT[INSTEAD[star]])); // either way
+export const isFull = page => STARS.every(([k]) => hasStar(page, k));
 export const starsOf = page => STARS.filter(([k]) => hasStar(page, k)).length;
 export const withStars = (page, stars) => stars.reduce((n, k) => n | (BIT[k] ?? 0), page | 0);
 export function meetingStars(ms) { // which stars you get for meeting one at this moment
