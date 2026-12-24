@@ -149,7 +149,7 @@ export function createPeak(X) {
     const inn = !!room; kIn = clamp(kIn + (inn ? 1 : -1) * dt / 0.6); w.veil = kIn > 0.5 ? 1 : 0; w.hush = inn ? 1 : 0; cam.indoors = calm(cam.indoors, inn ? NARROW[room] ?? 0.5 : 0, dt, 2.2); if (cam.indoors < 0.003) cam.indoors = 0;
     const N = look.U?.fogN?.value; if (N) { N.z = inn ? -200 : -9; N.w = inn ? -300 : -33; }
     walls(); view = inn ? { dist: { heart: 7.4, holle: 7.4, krakel: 7, lake: 8, hall_a: 5.2, hall_b: 5.2 }[room] ?? (cam.indoors > 0.6 ? 3.6 : 4.6), up: 1.4 } : null;
-    const far = me.y > 8 ? 0.5 : 0.35; lan.power = calm(lan.power, film ? 0.5 : inn ? 1 : far, dt, 1.6); const a = (cam.now?.yaw ?? me.yaw), tx = me.x + sin(a - 0.9) * 0.55 + sin(me.yaw) * 0.25, tz = me.z + cos(a - 0.9) * 0.55 + cos(me.yaw) * 0.25; const k = dist(lan.x, lan.y, lan.z) > 6 ? 1 : 1 - exp(-12 * dt); lan.x = mix(lan.x, tx, k); lan.z = mix(lan.z, tz, k); lan.y = mix(lan.y, me.y + 1.02 + 0.03 * sin(T * 3.1), k); lan.power *= 1;
+    const far = me.y > 8 ? 0.5 : 0.35; lan.power = calm(lan.power, film ? 0.5 : inn ? 1 : far, dt, 1.6); const a = (cam.now?.yaw ?? me.yaw), tx = me.x + sin(a - 0.9) * 0.55 + sin(me.yaw) * 0.25, tz = me.z + cos(a - 0.9) * 0.55 + cos(me.yaw) * 0.25; const k = dist(lan.x, lan.y, lan.z) < 6 ? 1 - exp(-12 * dt) : 1; lan.x = mix(lan.x, tx, k); lan.z = mix(lan.z, tz, k); lan.y = mix(lan.y, me.y + 1.02 + 0.03 * sin(T * 3.1), k); lan.power *= 1;
   }
   // A lift can cross several storeys in a single frame. Rebuild the nearby
   // wall list on arrival, including on slow phones, before the next view.
