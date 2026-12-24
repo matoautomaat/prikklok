@@ -57,7 +57,7 @@ function signs(U) {
 const col = h => new THREE.Color(h), WET = col('#2f4f5c'), PRINT = { claw: 0, paw: 4, hoof: 5, leaf: 6, light: 7 }, RING = col('#d9fbff'), NOTE = ['#ffb08c', '#8fd9ff', '#b9f08a', '#ffd879', '#d3b0ff'].map(col), GOLD = col('#ffe2a0');
 
 export function createHabitat({ C, w, p, me, beasts, ui, audio, fx, look, store, t, land = 'isles', busy = () => false, rows = HABITATS }) {
-  const G = new THREE.Group(), U = look.U, nav = createNav(C), marks = signs(U), rings = [], homes = [], low = look.tier === 'low'; G.name = 'habitat'; G.add(marks.mesh); w.scene.add(G);
+  const G = new THREE.Group(), U = look.U, nav = createNav(C), marks = signs(U), rings = [], homes = [], low = look.tier === 'low'; G.name = 'habitat'; G.add(marks.mesh); G.userData.first = true; /* one small mesh, and the tracks are the first you must see */ w.scene.add(G);
   let T = 0, near = null, closed = false, tick = 0, stay = null, again = 0;
   const ground = (x, z, y = 3) => { const f = nav.floor(x, z, y); return f > -50 ? f : 0; }, now = () => store.now(), species = o => t.of(BY_ID[o.row.id].stages[o.guest.stage].name), say = (k, v, icon) => ui.say(typeof k === 'string' ? t(k, v) : t.of(k), { icon, ms: 4600 });
   const sound = (name, o, x, z) => { const d = hypot(x - me.x, z - me.z); if (d > 46) return; audio.play?.(name, { ...o, vol: (o.vol ?? 0.6) * clamp(1.12 - d / 46) }); };
@@ -108,10 +108,10 @@ export function createHabitat({ C, w, p, me, beasts, ui, audio, fx, look, store,
 
   // ------------------------------------------------------------ the visitor
   function come(o) {
-    if (o.v || !beasts || !o.here || !o.art || o.joining) return; const B = beasts.make(o.row.id, o.guest.stage, { hue: o.guest.hue, elder: o.guest.elder }); if (!B) return;
+    if (o.v || !beasts || !o.here || !o.art || o.joining) return; const B = beasts.make(o.row.id, o.guest.stage, { hue: o.guest.hue, elder: o.guest.elder }); if (!B) return; B.root.userData.first = true; // it was the last in look.js its row: a home with nobody in it
     const [x, z] = o.row.wait ?? o.row.at, y = ground(x, z, o.y + 1), f = bodyOf(o.row.id, o.guest.stage), yaw = o.row.face ?? atan2(me.x - x, me.z - z), v = o.v = actor({ B, id: 'visitor.' + o.id, visitor: true }); f.r = B.r || f.r; f.h = B.h || f.h; v.b = nav.join({ ...f, tag: 'visitor', x, y, z, yaw }); v.b.o = v; nav.put(v.b, x, y, z, yaw); v.fade = 0; v.want = 1; w.scene.add(B.root); B.root.visible = false; B.root.name = v.id; feel(v, 'calm'); v.next = 1;
   }
-  function away(o) { const v = o.v; if (!v) return; o.v = null; o.demo = null; nav.leave(v.b); w.scene.remove(v.B.root); beasts.free(v.B); }
+  function away(o) { const v = o.v; if (!v) return; o.v = null; o.demo = null; nav.leave(v.b); w.scene.remove(v.B.root); delete v.B.root.userData.first; beasts.free(v.B); }
   const stopDemo = o => { if (o.demo) { o.demo = null; if (o.v) drop(o.v); } o.show = 0; };
   // it goes to the first thing, taps, goes to the next: no hurry, and slower after a mistake. You may begin whenever you like
   function demo(o, dt) {
