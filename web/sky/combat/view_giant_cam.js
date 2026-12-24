@@ -2,7 +2,7 @@
 // its head are both in the picture. It only leans on the view of the player: whoever turns it himself is left alone (integration.js, quiet).
 const { atan2, tan, sin, cos, min, max, exp, PI } = Math;
 // near .. far: how far it may go back; feet, head: where these two may come, from the middle (0) to the edge (1) of the picture
-export const LENS = { wide: { near: 10, far: 14, pitch: .27, feet: .8, head: .7 }, tall: { near: 11, far: 16, pitch: .33, feet: .62, head: .74 } };
+export const LENS = { wide: { near: 10, far: 14, pitch: .27, feet: .8, head: .66 }, tall: { near: 11, far: 16, pitch: .33, feet: .62, head: .74 } };
 export function giantLens(camera, cam) {
   let high = 0, on = 0, back_ = 0, aim_ = null;
   return {
