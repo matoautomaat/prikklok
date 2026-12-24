@@ -86,7 +86,7 @@ export function makeCourse({ level = 2 } = {}) {
   // 3  the door of a temple that lies there as a bridge, and a beam that turns slowly
   part = '3 door and beam'; const door = { x: 12.4, y: 33.5, z: -17.6, L: 7.6 }; decor('sk_door', door.x, door.y, door.z, 0, 1); go(block(door.x, door.z - 1.35, door.x + door.L, door.z + 1.35, door.y, 0.45));
   const p1 = go(put('sk_rock', 10.2, 33.9, -17.6, { r: 2.5, h: 3.6 })); find('c', p1.x, p1.y, p1.z);
-  const H = { x: -3.6, y: 35, z: -14, L: 7 }; K.cyl(H.x, H.y - 0.02, H.z, 1.2, { look: 'none', h: 2 }); const beam = K.box(H.x, H.y, H.z, H.L, 0.7, { look: 'sk_beam', h: 0.5, spin: TAU / (BEAT * 6), turns: true }); decor('sk_rock', H.x, H.y - 0.45, H.z, 1, 0.8);
+  const H = { x: -3.6, y: 35, z: -14, L: 7.8 }; K.cyl(H.x, H.y - 0.02, H.z, 1.2, { look: 'none', h: 2 }); const beam = K.box(H.x, H.y, H.z, H.L, 1, { look: 'sk_beam', h: 0.5, spin: TAU / 36, turns: true }); decor('sk_rock', H.x, H.y - 0.45, H.z, 1, 0.8);
   go(beam, { ride: true });
 
   // 4  floating stones: one goes round, some go up and down, some from side to side. Never far, never fast
@@ -99,7 +99,7 @@ export function makeCourse({ level = 2 } = {}) {
 
   // 5  the second tower: the steps are smaller and higher here; then up between two walls
   part = '5 second tower'; { const [x, z] = ring(B, -20, B.r + 1.1), s = K.cyl(x, 46.2, z, 1.35, { look: 'sk_ledge', h: 0.4, yaw: rad(-20) }); go(s); find('s', x, 46.2, z); rest('second', x, 46.2, z, 1.2); }
-  [-84, -148, -212, -274].forEach((a, i) => go(step(B, a, 48.2 + 1.95 * i, 1.3)));
+  [-84, -148, -212, -274].forEach((a, i) => go(step(B, a, 48.2 + 1.95 * i, 1.55)));
   const bx = B.x + 3.1, bz = B.z + 6.7, FL = 55.4, floor5 = go(K.box(bx + 0.9, FL, bz + 1.3, 3.3, 3.4, { look: 'sk_deck', h: 0.5 }), { aim: [bx + 3.5, bz + 0.4] }); go(floor5, { stroll: true, aim: [bx, bz + 3.6] }); find('d', bx, FL, bz + 3.4);
   const w1 = put('sk_butt', bx + 2.05, FL + 10.6, bz, { h: 11.5, wall: true }), w2 = put('sk_butt', bx - 2.05, FL + 7.6, bz, { h: 8.5, wall: true }); block(bx - 2.5, bz - 2.3, bx + 2.5, bz - 1.9, FL + 10.6, 11, { wall: true }); decor('ck_shaft', B.x, FL + 3.2, B.z, 0, 1);
   const bal = K.box(bx - 5, FL + 7.6, bz - 0.2, 2.5, 2.3, { look: 'sk_deck', h: 0.6 }); go(bal, { walls: [w2, w1] }); const roofB = C.solids.find(s => s.x === B.x && s.r === 5 && s.z === B.z); go(roofB); rest('high', B.x, B.y, B.z, 2.6); find('c', B.x, B.y, B.z);
