@@ -70,7 +70,7 @@ export function createHabitat({ C, w, p, me, beasts, ui, audio, fx, look, store,
     const s = max(h.s, o.out.length ? o.out.at(-1).step + 1 : 0); if (s !== o.i || !o.play) { o.i = s; begin(o); } o.here = !!store.state.started && isHere(store.state.homes, o.id, now());
   }
   function begin(o) { // a step starts, or starts again after a reload: from how the world is now
-    const s = o.step = o.steps[o.i] ?? null; o.play = createPlay(s ?? { kind: 'still', at: o.row.at }); o.demo = null; o.still = 0; o.slow = 0; o.lit = []; o.told = false; o.trail = trailOf(o); o.wave = null; if (o.v) drop(o.v);
+    const s = o.step = o.steps[o.i] ?? null; o.play = createPlay(s ?? { kind: 'still', at: o.row.at }); o.demo = null; o.still = 0; o.slow = 0; o.seen = false; o.asked = 0; o.lit = []; o.told = false; o.trail = trailOf(o); o.wave = null; if (o.v) drop(o.v);
     if (o.art) lay(o, true);
   }
   const shownStep = (o, kind) => { const k = o.steps.findIndex(s => s.kind === kind), j = k < 0 ? o.row.steps.findIndex(s => s.kind === kind) : k; return j < 0 ? null : k >= 0 ? [o.steps[k], k < o.i, k === o.i] : [o.row.steps[j], true, false]; };
@@ -141,7 +141,7 @@ export function createHabitat({ C, w, p, me, beasts, ui, audio, fx, look, store,
     if (s.kind === 'follow') { if (v.next < 0) { v.next = 3.6; if (close) plan(v, 'turn', me.x, 0, me.z, 0.5); knock(o); } return; }
     const [sx, , sz] = mid(o); if (hypot(b.x - sx, b.z - sz) > 0.6) { plan(v, 'go', ...mid(o)); return; }
     if (!close || v.next > 0) return; v.next = 5 + Math.random() * 3;
-    if (s.spots && (s.kind === 'repeat' || s.order)) { if (!o.seen && !o.play.state.length) { o.show = 0.4; return; } plan(v, 'turn', me.x, 0, me.z, 0.7); plan(v, 'do', 'call'); return; }
+    if (s.spots && (s.kind === 'repeat' || s.order)) { if (!o.play.state.length && (!o.seen || ++o.asked > 2)) { o.asked = 0; o.show = 0.4; return; } plan(v, 'turn', me.x, 0, me.z, 0.7); plan(v, 'do', 'call'); return; }
     const q = nextOf(o, s); if (!q) return; plan(v, 'turn', q[0], 0, q[1], 1); plan(v, 'look', q[0], o.y + 0.4, q[1], 0.8); plan(v, 'do', 'call'); plan(v, 'turn', me.x, 0, me.z, 0.8); ring(q[0], ground(...q, o.y + 1), q[1], 1.2, GOLD, 1.8, 0.9); // it points: it looks at the thing, then at you
   }
 
