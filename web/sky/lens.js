@@ -38,4 +38,4 @@ export function lensAt(walls, x, y, z, yaw, rise, back, out = {}) {
 }
 
 // Is this point far enough from everything (for the tests)?
-export function clearOf(walls, x, y, z, m = MARGIN) { let d = 9; for (const s of walls) { if (s.gone && !s.lens) continue; const h = s.kind === 'land' ? Math.max(0, s.sd(x, z, y)) : s.kind === 'cyl' ? Math.max(0, hypot(x - s.cx, z - s.cz) - s.r) : hypot(Math.max(0, Math.abs(x - s.cx) - s.hx), Math.max(0, Math.abs(z - s.cz) - s.hz)), v = Math.max(0, y - s.cy, s.cy - s.h - y); d = Math.min(d, hypot(h, v)); } return d - m; }
+export function clearOf(walls, x, y, z, m = MARGIN) { let d = 9; for (const s of walls) { if (s.gone && !s.lens) continue; const h = s.kind === 'land' ? Math.max(0, s.face ? s.sd(x, z, y) : s.sd(x, z)) : s.kind === 'cyl' ? Math.max(0, hypot(x - s.cx, z - s.cz) - s.r) : hypot(Math.max(0, Math.abs(x - s.cx) - s.hx), Math.max(0, Math.abs(z - s.cz) - s.hz)), v = Math.max(0, y - s.cy, s.cy - s.h - y); d = Math.min(d, hypot(h, v)); } return d - m; }

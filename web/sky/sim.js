@@ -43,7 +43,7 @@ const q = { d: 0, nx: 0, nz: 0, top: 0, inside: false };
 function probe(s, x, z, y) { // y: how high you are, for rock whose outline changes with the height (s.face: places/peak.js)
   let dx = x - s.cx, dz = z - s.cz;
   if (s.kind === 'land') { // an island: any outline, with hills on it
-    const d = s.sd(x, z, y); q.inside = d < 0; q.d = Math.max(0, d); q.pen = d; q.top = s.top(x, z); q.nx = 1; q.nz = 0;
+    if (!s.face) y = undefined; const d = s.sd(x, z, y); q.inside = d < 0; q.d = Math.max(0, d); q.pen = d; q.top = s.top(x, z); q.nx = 1; q.nz = 0;
     if (d > -1.2 && d < 1.2) { const a = s.sd(x + 0.05, z, y) - s.sd(x - 0.05, z, y), b = s.sd(x, z + 0.05, y) - s.sd(x, z - 0.05, y), l = Math.hypot(a, b) || 1; q.nx = a / l; q.nz = b / l; }
     return q;
   }

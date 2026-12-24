@@ -27,7 +27,7 @@ function build(C) {
 
   function probe(s, x, z, y) { // how far it is to this solid (pen < 0: inside) and how high it is there
     const dx = x - s.cx, dz = z - s.cz;
-    if (s.kind === 'land') { if (dx > s.hx + 1 || dx < -s.hx - 1 || dz > s.hz + 1 || dz < -s.hz - 1) { q.d = q.pen = 9; q.top = s.y; return; } q.pen = s.sd(x, z, y); q.d = q.pen > 0 ? q.pen : 0; q.top = s.top(x, z); return; }
+    if (s.kind === 'land') { if (dx > s.hx + 1 || dx < -s.hx - 1 || dz > s.hz + 1 || dz < -s.hz - 1) { q.d = q.pen = 9; q.top = s.y; return; } q.pen = s.face ? s.sd(x, z, y) : s.sd(x, z); q.d = q.pen > 0 ? q.pen : 0; q.top = s.top(x, z); return; }
     if (s.kind === 'cyl') { q.pen = Math.sqrt(dx * dx + dz * dz) - s.r; q.d = q.pen > 0 ? q.pen : 0; q.top = s.cy; return; }
     const ex = Math.abs(dx) - s.hx, ez = Math.abs(dz) - s.hz;
     if (ex < 0 && ez < 0) { q.d = 0; q.pen = ex > ez ? ex : ez; } else { const a = ex > 0 ? ex : 0, b = ez > 0 ? ez : 0; q.d = q.pen = Math.sqrt(a * a + b * b); }

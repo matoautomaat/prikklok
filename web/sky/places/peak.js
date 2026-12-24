@@ -154,7 +154,7 @@ export function makeCourse({ level = 2 } = {}) {
     for (let i = 0; i < 11; i++) { const b = i * 0.62 + 0.4, r = 12.8 + 1.4 * sin(i * 3.1); if (hypot(q.x + r * sin(b) - (q.x - ux * 14), q.z + r * cos(b) - (q.z - uz * 14)) < 6) continue; const x = q.x + r * sin(b), z = q.z + r * cos(b); plan.bones.push({ x, y: 46, z, yaw: b * 2.3, s: 0.9 + 0.35 * abs(sin(i * 5)) }); K.cyl(x, 49, z, 0.5, { look: 'none', h: 3 }); } }
   // the rock itself, as far out as the picture has it at every height (peak_face.js): it keeps the lens out, and who falls slides down along it. No tops to
   // stand on: only what you see (a path, a stone, a ledge) holds you. face: its outline changes with the height, so sd() also wants to know how high (sim.js)
-  const face = later({ kind: 'land', look: 'none', face: true, x: M[0], z: M[1], hx: 47, hz: 47, y: 125.9, h: 119.9, sd: rockAt, top: () => 125.9 });
+  const face = later({ kind: 'land', look: 'none', face: true, x: M[0], z: M[1], hx: 47, hz: 47, y: 125.9, h: 124.7, sd: (x, z, y) => { let d = rockAt(x, z, y); if (d > 1) return d; if (y < 7) return max(d, -split(x, z)); if (z > M[1] + 8) for (const q of plan.climbs) if (abs(x - q.x) < q.w + 0.9 && y > q.y0 - 1 && y < q.y1 + 2) d = max(d, z - q.z + 0.6); return d; }, top: () => 125.9 }), split = line(WAYS.crack.p, WAYS.crack.w); // open: the crack to the caves; and where you climb, the climbing wall is the front
 
   // ---------------------------------------------------------- DOWN
   road = down; const way = (k, o = {}) => ribbon(WAYS[k].p, WAYS[k].w + 0.35, { inside: true, h: 2.4, hidden: true, ...o }), go = (...pts) => road.push({ walk: pts }), floor = (k, r = ROOM[k].r + 0.6) => K.cyl(ROOM[k].x, ROOM[k].y, ROOM[k].z, r, { look: 'none', h: 3 }), H = ROOM;
