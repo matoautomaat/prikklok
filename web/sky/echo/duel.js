@@ -67,6 +67,7 @@ export function createDuel(o) {
   for (const d of C?.decor || []) { const n = d.name || '', b = BULK[n] ?? BULK[n.split('_')[0]]; if (b) bulky.push([d.x, d.z, b * (d.s || 1)]); }
   for (const q of C?.lanterns || []) bulky.push([q.x, q.z, 0.5]); // the lamp posts along the way
   for (const q of C?.harbour?.signs || []) bulky.push([q.x, q.z, 0.7]); if (C?.harbour?.gate) bulky.push([C.harbour.gate.x, C.harbour.gate.z, 2.4]); // the signposts to the ship and its gate
+  for (const s of C?.solids || []) if (s.bounce) bulky.push([s.x, s.z, (s.r || 1) * 0.9]); // the big drums, mushrooms and leaves you jump on: the lens would go down into them
   for (const q of C?.temples || []) bulky.push([q.x, q.z, 2.7]); // the temples, with their roofs
   for (const q of C?.wonders || []) { // the sleeping giant, the singing stones, the bells along the way: not in the picture either
     if (q.kind === 'sleeper') { bulky.push([q.x, q.z, q.r]); const s = Math.sin(q.yaw), c = Math.cos(q.yaw), at = (x, z, r) => bulky.push([q.x + x * c + z * s, q.z - x * s + z * c, r]); at(0, 7, 1.9); /* its head: the lens stood right behind it */ for (let i = -2; i < 3; i++) at(Math.sin(i * 0.42) * 4.3, 6.6 + Math.cos(i * 0.42) * 4.3, 0.6); /* and its bells */ } for (const c of q.stones || []) bulky.push([c[0], c[2], 1]); for (const l of q.routes || []) for (let i = 1; i < l.length; i++) { const [a, b] = [l[i - 1], l[i]], n = Math.ceil(Math.hypot(b[0] - a[0], b[2] - a[2]) / 1.4); for (let j = 0; j <= n; j++) bulky.push([mix(a[0], b[0], j / n), mix(a[2], b[2], j / n), 0.35]); }
