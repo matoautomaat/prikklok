@@ -90,5 +90,5 @@ test('on a phone the far land is drawn lighter while you fight, softly, and as i
 
 test('a fight never uses the value the land writes every picture (near the restaurant that undid it)', async () => {
   const { readFile } = await import('node:fs/promises'), src = f => readFile(new URL('../../web/sky/' + f, import.meta.url), 'utf8');
-  for (const f of ['echo/duel.js', 'echo/arena.js']) assert.ok(!/w\.hush\s*=/.test(await src(f)), f); assert.match(await src('world.js'), /set duelHush\(v\) \{ fight = v; hush = nature\.hush = Math\.max\(land, fight\)/);
+  for (const f of ['echo/duel.js', 'echo/arena.js']) assert.ok(!/w\.hush\s*=/.test(await src(f)), f); assert.match(await src('world.js'), /set duelHush\(v\) \{ duel = v; calls = Math\.max\(land, duel\); hush = nature\.hush = Math\.max\(calls, brawl\)/);
 });
