@@ -6,7 +6,7 @@ import { magicView } from './view_magic.js';
 import { bladeTrail } from './view_blade.js';
 import { createPose } from './view_pose.js';
 import { regalia } from './view_regalia.js';
-import { armory } from './view_gear.js';
+import { armory } from './view_carry.js';
 import { createInk, INK } from './view_ink.js';
 import { createMarks } from './view_marks.js';
 import { sound } from './view_sound.js';
