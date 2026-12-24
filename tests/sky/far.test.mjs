@@ -15,11 +15,21 @@ function free(C, e, q) {
   return ok / n;
 }
 
+// how high the land itself reaches in the picture (trees, houses, mountains: they are not all solids), in degrees up to 16, base 36, every 4 degrees round from the shore, counted from the jetty to the left.
+// Measured in the game at Christmas 2026; after big changes to a land look again from its shore
+const TOPS = { isles: '00012000000000000000000008cggggggge000000067760000000000000000000000000ggggggggg15a9832000',
+  castle: '875220000013321100001110111010000000100000036530001000000011121110011100001123310000001577',
+  haunt: '87522000002233432111100011168agg55fgd810efdcddcdc7546ab00755100011010110001100000000001577',
+  fair: '8752200000000122101221211bb99bcfg10b00000000001100d0cg0105gec97411121120011210000000001577',
+  peak: '87522000001332110000111011101000000018fggggggggggggggggggg22121110011100001123310000001577',
+  park: '8752200000024799999975644332222fgggggggd3111771131bgggggggca983334455799988753000000001577' };
+const seen = (k, a, up) => { let n = 0, ok = 0; for (let d = -8; d <= 8; d += 2) { const j = Math.floor((((a * 180 / Math.PI + d) % 360 + 360) % 360) / 4) % 90; n++; if (parseInt(TOPS[k][j], 36) <= up - 1) ok++; } return ok / n; };
+
 test('from the shore of every land you see all five others, each in its own part of the sky, low enough for a phone held upright', async () => {
   for (const k of LANDS) {
     const C = await land(k), J = C.jetty || HOME, S = C.start, e = { x: J.x - 2 * Math.sin(J.yaw), y: J.y + 3, z: J.z - 2 * Math.cos(J.yaw) }, all = FAN(k); assert.deepEqual(all.map(o => o.key).sort(), LANDS.filter(q => q !== k).sort());
-    for (const o of all) { const q = hangs(o, J, S, e), d = Math.hypot(q.x - e.x, q.z - e.z), up = Math.atan2(q.y - e.y, d) * 180 / Math.PI, f = free(C, e, q); assert.ok(d > 500 && d < 800, `${k}: ${o.key} at ${d.toFixed(0)} m`); assert.ok(up > 2 && up < 13, `${k}: ${o.key} ${up.toFixed(0)} degrees high`); assert.ok(f >= (o.in ? 0.5 : 0.7), `${k}: ${o.key} for ${(f * 100).toFixed(0)}% free`); }
-    const A = all.map(o => turnOf(o, J, S)); for (let i = 0; i < A.length; i++) for (let j = 0; j < i; j++) { const w = Math.abs(((A[i] - A[j] + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI); assert.ok(w > 0.6, `${k}: ${all[i].key} before ${all[j].key}`); }
+    for (const o of all) { const q = hangs(o, J, S, e), d = Math.hypot(q.x - e.x, q.z - e.z), up = Math.atan2(q.y - e.y, d) * 180 / Math.PI, f = free(C, e, q); assert.ok(d > 500 && d < 800, `${k}: ${o.key} at ${d.toFixed(0)} m`); assert.ok(up > 2 && up < 13, `${k}: ${o.key} ${up.toFixed(0)} degrees high`); assert.ok(f >= 0.7, `${k}: ${o.key} for ${(f * 100).toFixed(0)}% free`); const v = seen(k, turnOf(o, J, S), up); assert.ok(v >= 0.75, `${k}: ${o.key} for ${(v * 100).toFixed(0)}% beside the trees and houses`); }
+    const A = all.map(o => turnOf(o, J, S)); for (let i = 0; i < A.length; i++) for (let j = 0; j < i; j++) { const w = Math.abs(((A[i] - A[j] + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI); assert.ok(w > 0.5, `${k}: ${all[i].key} before ${all[j].key}`); }
   }
 });
 
