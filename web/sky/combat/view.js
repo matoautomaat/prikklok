@@ -80,6 +80,9 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
       }
       case 'interrupt': impact.interrupt(e, a); break;
       case 'guard': case 'seam': case 'shaken': case 'bonk': if (enemy?.body) tells.answer(e, enemy, a); if (e.type === 'bonk') impact.daze(e.to, 1.45); break;
+      case 'glance': impact.glance(e.to, prev.enemies.find(q => q.index === 1) || prev.player); break; // its Echo is gone: it looks there, and forgets you for half a second
+      case 'help': { const B = helper(e.by, prev.player); if (B) { if (!B.busy) B.do('call'); spark(e, .5); } break; } // whom you asked, and for which animal
+      case 'hold': spark(e, .45); break;
       case 'hurt': player.hurt(e); impact.hurt(e); ink.burst(a, 0xff613a, reduced ? 4 : 12); break;
       case 'swing': if (e.echo) spark(e, .213); break;
       case 'splash':
@@ -93,7 +96,8 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
         if (enemy) { fall(enemy); impact.death(e, a, e.to === prev.primary); }
         ink.burst(a, col, reduced ? 5 : 16, 1.32, 4); break;
       case 'cast': case 'reaction': case 'phase': ink.burst(a, col, 13, .77, 2); spark(e, .33); break;
-      case 'shield': case 'heal': case 'perfect': case 'protected': ink.burst(a, ice, 16, .94, 1); spark(e, .41); break;
+      case 'perfect': ink.burst(a, ice, reduced ? 5 : 16, .94, 1); spark(e, e.left > 0 ? .7 : .41); break;
+      case 'shield': case 'heal': case 'protected': ink.burst(a, ice, 16, .94, 1); spark(e, .41); break;
       case 'arc':
         { const B = helper(e.by, prev.player); if (B && !B.busy) B.do('call'); } // you see who it was
         if (e.element === 'lightning') {
@@ -163,6 +167,17 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
           if (s.kind === 'cone') breathe(s, col, k);
         }
         break;
+      case 'help': { // a light runs from the companion to the animal
+        const s = min(1, u * 1.7); a.set(e.from.x, (e.from.y || 0) + .45, e.from.z); torso(b, e.to); b.lerp(a, 1 - s); a.lerp(b, max(0, s - .45)); ink.stroke(a, b, .1, sun, .85 * min(1, k * 2.5), .05);
+        ink.loop(e.from, .08, .3 + .5 * u, .1 * k + .02, sun, .9 * k); break; }
+      case 'hold': for (const q of prev.companions || []) if (Number.isFinite(q.x)) ink.loop(q, .08, e.on ? .75 - .35 * u : .4 + .35 * u, .07, e.on ? ice : sun, .85 * k); break;
+      case 'perfect':
+        ink.loop(e, .16 + u * .35, .39 + min(1, u * 1.6) * 1.48, .055 + .23 * u, col, .96 * max(0, 1 - u * 1.6));
+        if (e.left > 0) for (let i = 0, n = min(5, e.part + e.left); i < n; i++) { // above your head: the ones behind you full, what still comes open
+          const p = prev.player, x = (i - (n - 1) / 2) * .3, done = i < e.part, r = done ? .1 : .085; a.set(p.x, p.y + 2.15, p.z).addScaledVector(c.setFromMatrixColumn(w.camera.matrixWorld, 0), x); d.setFromMatrixColumn(w.camera.matrixWorld, 1);
+          pip(a, r, done, min(1, k * 4));
+        }
+        break;
       default:
         ink.loop(e, e.type === 'shield' ? .92 : .16 + u * .35, .39 + u * 1.48, .055 + .23 * u, col, .96 * k);
         break;
@@ -170,6 +185,12 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
     if ((f.time -= dt) <= 0) f.event = null;
   }
 
+  // A small round light towards the lens: full, or only its edge.
+  const p1 = V(), p2 = V(), p3 = V(), p4 = V();
+  function pip(at, r, full, o) {
+    const x = c, y = d, rim = (t, q, out) => out.copy(at).addScaledVector(x, cos(t) * q).addScaledVector(y, sin(t) * q);
+    for (let i = 0; i < 10; i++) { const t = i * PI / 5, t2 = t + PI / 5; ink.quad(rim(t, r * 1.3, p1), rim(t2, r * 1.3, p2), rim(t2, r * (full ? 0 : .72), p3), rim(t, r * (full ? 0 : .72), p4), full ? ice : 0xffffff, o, o); }
+  }
   function breathe(s, col, k) {
     const count = low ? 5 : 10;
     for (let i = 0; i < count; i++) {

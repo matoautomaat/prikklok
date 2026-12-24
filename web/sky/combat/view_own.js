@@ -255,6 +255,12 @@ export const REACT = {
   kwaki: { light: { hr: 12, lean: 7 }, big: { lean: 22, hr: 16 } }, zegella: { light: { sq: .05, lean: 6 }, big: { lean: 17, np: 22 } }, lotil: { light: { hr: 6, np: 9 }, big: { np: 24, y: -.06 } },
   snippo: { light: { hr: 14, ear: 18 }, big: { np: 30, hp: 16 } }, trommo: { light: { sq: -.06, y: -.02 }, big: { ap: 70, y: -.05 } }, oeli: { light: { roll: 9, w: 18 }, big: { w: 70, sq: .06 } }, lampio: { light: { lean: 14, taily: 26 }, big: { roll: 34, taily: 60 } },
 };
+// How each kind lies when it is over: on top of going down on its side, once it has landed. Always eyes shut, never hurt.
+export const REST = {
+  vonkel: { tail: -26, tailc: 34, hp: 12 }, theepo: { hp: 8, sq: -.05 }, porsela: { lean: 12, as: -26, ap: 24, ae: 30 }, zijdra: { w: -62, wf: .8, tail: -12 }, bambas: { hz: .16, hfy: .05, ear: -44, tailc: 20 }, mosso: { sq: -.12, y: -.05, hp: 12 },
+  vliero: { w: -48, wf: .9, spin: 40, tail: -22 }, tingel: { np: 18, hp: 16, ear: -20 }, dakko: { sq: -.1, tail: -18, hp: 12 }, geodor: { np: 20, hp: 18, y: -.08 }, lumi: { tailc: 40, tail: -20, hp: 14, ear: -24 }, inkra: { np: 14, tailc: 24, taily: 20, w: -30 },
+  kwaki: { lean: 9, sq: -.08 }, zegella: { sq: -.12, y: -.05, np: 12 }, lotil: { np: 16, hp: 14, sq: -.06 }, snippo: { np: 14, tailc: 30, ear: -26 }, trommo: { ap: 26, hp: 12 }, oeli: { w: 34, wt: -20, hp: 12 }, lampio: { lean: 14, w: -34, taily: 26 },
+};
 export const shapeOf = B => { const by = B.body?.form.rig.by || {}; return { four: by.fr1 !== undefined, arms: by.pr1 !== undefined, wings: by.wl1 !== undefined }; };
 const made = {};
 export function ownClip(B, e) {

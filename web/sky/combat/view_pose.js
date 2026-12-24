@@ -95,7 +95,7 @@ function arm(B, side, w, theta, elevation, reach, blade, pitch, fist, punch) {
 // weight between the feet. Solve the knee in the avatar's local forward plane.
 // Running, sliding on the belly, jumping and climbing keep the original footwork.
 const oldHip = V(), oldRot = Q(), ankle = V(), ray = V(), knee = V(), pole = V(), sole = Q();
-function plant(B, side, w, slide) {
+function plant(B, side, w, slide, kneel = 0) {
   const thigh = B['thigh_' + side], shin = B['shin_' + side], foot = B['foot_' + side];
   const sign = side === 'r' ? -1 : 1;
   ankle.copy(oldHip).add(ray.copy(thigh.position).applyQuaternion(oldRot));
@@ -107,6 +107,8 @@ function plant(B, side, w, slide) {
   ankle.x += sign * (.073 + .033 * slide) * w;
   ankle.z -= sign * (.118 + .152 * slide) * w;
   if (sign > 0) ankle.y += .051 * slide * w;
+  if (kneel > 0) { ankle.z += (sign > 0 ? .2 : -.24) * kneel * w; if (sign < 0) ankle.y += .07 * kneel * w; } // left foot in front, right knee to the ground
+  if (kneel > 0 && sign < 0) sole.multiply(q.setFromAxisAngle(X, .95 * kneel * w));
   sole.premultiply(q.setFromAxisAngle(Y, sign * (sign > 0 ? .43 : .15) * w));
   ray.copy(ankle).sub(B.hips.position).sub(pole.copy(thigh.position).applyQuaternion(B.hips.quaternion));
   const l1 = shin.position.length(), l2 = foot.position.length();
@@ -248,14 +250,15 @@ export function createPose() {
     const hurt = sin(PI * smooth(kick / .22)) * (options.reduced ? .55 : 1);
     const bump = sin(PI * clamp(recoil / .124)) * weight;
     const low = hover * .59 + gliding * .46;
-    const beaten = fight?.result === 'lose' ? smooth(after / .5) : 0; // out of strength: through the knees, head down
-    const lean = (fold - .11 * hover + .58 * dive - .36 * hurt * push - .072 * bump + .42 * beaten) * w;
+    // Out of strength: down on one knee, the blade in the ground as a stick, head low. Read in half a second, from behind too.
+    const beaten = fight?.result === 'lose' ? smooth(after / .3) : 0, sag = beaten + .06 * beaten * sin(time * 2.6);
+    const lean = (fold - .11 * hover + .58 * dive - .36 * hurt * push - .072 * bump + .62 * sag) * w;
     const twist = (spin - (.15 + .3 * tilt) * hurt) * w;
     const roll = (bank - .29 * drift * rush + .059 * hover * sin(time * 3.2) + .34 * tilt * hurt) * w;
     oldHip.copy(B.hips.position); oldRot.copy(B.hips.quaternion);
     const anchor = planted * w;
     B.hips.position.x += (shift + .037 * drift * rush) * anchor;
-    B.hips.position.y += .041 * hover * sin(time * 4.7) - (drop + .041 * hurt + .2 * beaten) * anchor;
+    B.hips.position.y += .041 * hover * sin(time * 4.7) - (drop + .041 * hurt + .43 * beaten) * anchor;
     B.hips.position.z += step * anchor;
     const pelvis = twist * .32 * anchor;
     turn(B.hips, Y, pelvis);
@@ -263,11 +266,11 @@ export function createPose() {
     turn(B.spine, Y, (twist - pelvis) * .46); turn(B.chest, Y, (twist - pelvis) * .54);
     turn(B.spine, Z, roll * .43); turn(B.chest, Z, roll * .57);
     turn(B.neck, Y, -twist * .65); turn(B.neck, X, -lean * .66 * (1 - beaten));
-    turn(B.head, Z, .19 * hurt - .45 * roll); turn(B.head, X, -.11 * hurt + .055 * bump + .3 * beaten);
+    turn(B.head, Z, .19 * hurt - .45 * roll); turn(B.head, X, -.11 * hurt + .055 * bump + .42 * sag);
     if (hurt > .45 || beaten > .3) c.motion.face = 'squeeze';
     else if (a || rush > .2) c.motion.face = 'firm';
     for (const side of sides) {
-      if (anchor > .001) plant(B, side, anchor, rush);
+      if (anchor > .001) plant(B, side, anchor, rush, beaten);
       const knee = hover * (side === 'l' ? .48 : .22);
       turn(B['thigh_' + side], X, -knee);
       turn(B['shin_' + side], X, knee * 1.92);
@@ -276,13 +279,13 @@ export function createPose() {
     const trail = low * (swinging ? 0 : .9);
     turn(B.shoulder_r, Y, .19 * reach * w);
     turn(B.shoulder_l, Y, -.22 * guardReach * w);
-    arm(B, 'r', w, theta - trail, elev + .099 * hurt - .5 * beaten,
-      reach, blade - trail, pitch + .089 * bump, !book, family === 'gauntlets');
-    arm(B, 'l', w, free + .68 * low, raise + .45 * low,
-      guardReach, .59 - .52 * spin, .32, dual || shield || bow && draw > .01, family === 'gauntlets');
+    arm(B, 'r', w, mix(theta - trail, -.42, beaten), mix(elev + .099 * hurt, -.62, beaten),
+      mix(reach, .7, beaten), mix(blade - trail, -.1, beaten), mix(pitch + .089 * bump, -1.35, beaten), !book, family === 'gauntlets');
+    arm(B, 'l', w, mix(free + .68 * low, .3, beaten), mix(raise + .45 * low, -.95, beaten),
+      mix(guardReach, .8, beaten), .59 - .52 * spin, .32, dual || shield || bow && draw > .01, family === 'gauntlets');
     // The shield arm: elbow forward, forearm across the body, so what is strapped to it covers the chest. A stroke
     // opens it a little; only a spell or a drawn bow needs the whole arm.
-    cover = mix(cover, !shield || a && !swinging || bow && a ? 0 : swinging ? .8 : 1, 1 - exp(-dt * 19));
+    cover = mix(cover, !shield || beaten || a && !swinging || bow && a ? 0 : swinging ? .8 : 1, 1 - exp(-dt * 19));
     if (cover > .001) {
       const k = cover * w * (1 - .7 * low);
       align(B.upperarm_l, B.forearm_l.position, hand.set(.13, -.76, .60), k);

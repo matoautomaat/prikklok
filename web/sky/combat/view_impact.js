@@ -6,7 +6,7 @@ import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
 import { CH, compile } from '../echo/beasts/_move.js';
 import { DOWN, SLIDE } from './rt_hits.js';
 import { INK } from './view_ink.js';
-import { REACT } from './view_own.js';
+import { REACT, REST } from './view_own.js';
 
 const { sin, cos, PI, min, max, abs, exp, random, hypot, atan2 } = Math, TAU = PI * 2;
 const C = Object.fromEntries(CH.map((k, i) => [k, i])), V = () => new T.Vector3();
@@ -43,9 +43,9 @@ export const MATTER = {
   nian: ['fur', 0xd64b3c, 0xffcf6b], krakel: ['stone', 0x8e8a9b, 0xc7b8ea], diepbek: ['water', 0x3d8fb0, 0xc7f4ff], donderwiek: ['feather', 0x6c7fc4, 0xf6e68d], holle: ['stone', 0x6f6a6a, 0xd9c6a0],
 };
 // The one small thing each kind leaves when it is beaten (closing, below), and its colour.
-export const LEAVES = { vonkel: ['ember', 0xffb03a], snippo: ['inward', 0xff8a3a], lumi: ['light', 0xdfe6ff], tingel: ['bells', 0xffe08a], trommo: ['ripple', 0xf2cf8e], mosso: ['spores', 0xb9d77a], dakko: ['plates', 0x8d9ba6],
+export const LEAVES = { vonkel: ['ember', 0xffb03a], snippo: ['inward', 0xff8a3a], lumi: ['dim', 0xdfe6ff], tingel: ['bells', 0xffe08a], trommo: ['ripple', 0xf2cf8e], mosso: ['spores', 0xb9d77a], dakko: ['plates', 0x8d9ba6],
   geodor: ['ripple', 0xb795ff], zegella: ['plates', 0xe0b9a6], bambas: ['leaf', 0x7dbb3e], theepo: ['steam', 0xffffff], oeli: ['feather', 0xb0a7ea], vliero: ['feather', 0xf7dd8a], porsela: ['ripple', 0x8fb7ee], kwaki: ['bubble', 0xaeeff6],
-  zijdra: ['ripple', 0x9fe3f2], inkra: ['light', 0x6f9bff], lampio: ['pool', 0xffd98a], lotil: ['leaf', 0xf39ab8], nian: ['inward', 0xffb13d], krakel: ['plates', 0xb3a7d6], diepbek: ['bubble', 0x9fdcf2], donderwiek: ['feather', 0x8fa2e8], holle: ['plates', 0x9a9088] };
+  zijdra: ['ripple', 0x9fe3f2], inkra: ['along', 0x6f9bff], lampio: ['pool', 0xffd98a], lotil: ['petal', 0xf39ab8], nian: ['inward', 0xffb13d], krakel: ['plates', 0xb3a7d6], diepbek: ['bubble', 0x9fdcf2], donderwiek: ['feather', 0x8fa2e8], holle: ['plates', 0x9a9088] };
 // What an element itself throws off: [shape, colour, its light, size, up or down (m/s2), speed, how long]
 export const SPILL = { fire: ['plant', 0xff6a1c, 0xffd65a, .13, -5, .9, .5], ice: ['shell', 0xc9f4ff, 0xffffff, .12, 9, 2.6, .5], lightning: ['fork', 0x5cc4ff, 0xffffff, .2, 0, 2.4, .2], water: ['water', 0x49c8ff, 0xe6fcff, .1, 10, 2.6, .6],
   wind: ['fur', 0x8af5dc, 0xffffff, .24, .4, 3.4, .42], shadow: ['water', 0x7a4bd0, 0xd3a8ff, .085, -2.4, .9, .6], gravity: ['stone', 0xb84fc0, 0xffb8f4, .075, 15, 1.7, .5], poison: ['water', 0x8fd84a, 0xeaffb0, .1, -1.6, .8, .6] };
@@ -59,13 +59,15 @@ function give(t, peak, first) {
   const u = t - peak; return exp(-u * 9.5) * cos(u * 15) * (peak ? 1.12 : 1);
 }
 
-const answers = Object.fromEntries(Object.entries(REACT).map(([id, r]) => [id, Object.fromEntries(Object.entries(r).map(([k, v]) => [k, compile({ dur: 1, hold: true, keys: [[1, v]] }).tracks.map(q => [q.i, q.v[1]])]))]));
+const flatten = v => compile({ dur: 1, hold: true, keys: [[1, v]] }).tracks.map(q => [q.i, q.v[1]]), rests = Object.fromEntries(Object.entries(REST).map(([id, v]) => [id, flatten(v)]));
+const answers = Object.fromEntries(Object.entries(REACT).map(([id, r]) => [id, Object.fromEntries(Object.entries(r).map(([k, v]) => [k, flatten(v)]))]));
 const SIDED = new Set(['taily', 'hr', 'hy', 'lean', 'roll', 'twist'].map(k => C[k]));
 
 export function createImpact({ ink, beast, floor, you, cam, camera, input }) {
   const a = V(), b = V(), c = V(), d = V(), n = V(), ax = V(), ay = V(), az = V(), p0 = V(), p1 = V(), p2 = V(), p3 = V();
   const bodies = new Map(); // beast -> how it stands after the last blow
   const dizzy = new Map(); // ran its head into something: the stars without the full bar
+  const looks = new Map(); // looks aside for a moment
   const closings = []; // what a kind leaves behind, at most two at a time
   const cuts = Array.from({ length: 10 }, () => ({ left: 0, at: V(), dir: V() }));
   const bits = Array.from({ length: 84 }, () => ({ left: 0, at: V(), v: V() }));
@@ -78,7 +80,7 @@ export function createImpact({ ink, beast, floor, you, cam, camera, input }) {
   const tallOf = B => (B.h || .6) * B.size / B.tall;
   function own(B, e) {
     let s = bodies.get(B); if (s) { s.e = e; return s; }
-    s = { B, e, still: 0, rate: 1, t: 9, amp: 0, dx: 0, dz: 0, swing: 0, kind: '', hold: V(), shown: V(), off: V(), n: 0, quiet: 0, was: B.touch, seen: false, last: 0, hop: 0, unit: 1, small: 1, air: 0, bright: 0, shine: 9, tint: null, el: '', how: null };
+    s = { B, e, still: 0, rate: 1, t: 9, amp: 0, dx: 0, dz: 0, swing: 0, kind: '', hold: V(), shown: V(), off: V(), n: 0, quiet: 0, was: B.touch, seen: false, last: 0, hop: 0, unit: 1, small: 1, air: 0, bright: 0, shine: 9, tint: null, el: '', how: null, rest: null };
     s.unit = max(.2, (B.body?.form?.size || 1) * B.size); s.small = clamp(.75 / tallOf(B), .4, 1) * (e.boss ? .4 : 1);
     const tick = B.tick;
     // The clock of this one body. Never quite zero: its hair and gait divide by it.
@@ -125,6 +127,7 @@ export function createImpact({ ink, beast, floor, you, cam, camera, input }) {
       const u = clamp((s.last - .11) / .3), w = u * u, land = s.last > .41 ? exp(-(s.last - .41) * 13) * sin((s.last - .41) * 34) : 0, to = s.swing || (s.dx * cos(yaw) - s.dz * sin(yaw) > 0 ? 1 : -1);
       A[C.roll] += to * (78 * s.small - 22) * w * calm; A[C.sq] -= .16 * land; A[C.lean] += to * 9 * land; A[C.hr] -= to * 10 * w; A[C.ear] -= 16 * w; A[C.tail] -= 14 * w; A[C.lid] = max(A[C.lid], w);
       if (w < .5) A[C.wide] = 0;
+      if (s.rest) { const r = smooth((s.last - .34) / .42); for (const [i, v] of s.rest) A[i] += v * r * (SIDED.has(i) ? to : 1); } // and lies in its own way
     } else if (e.broken > 0) {
       // Knocked off its feet, then it sits there with its head going round; just before the end it shakes itself awake.
       const full = e.boss ? DOWN.boss : DOWN.small, gone = full - e.broken, left = e.broken, w = smooth((gone - .2) / .4) * smooth(left / .3);
@@ -139,6 +142,7 @@ export function createImpact({ ink, beast, floor, you, cam, camera, input }) {
     } else if (e.stun > 0) { // its own attack was broken off: where did that come from?
       const w = clamp(e.stun / .3); A[C.wide] += .9 * w; A[C.hy] += 17 * sin(age * 19) * w; A[C.ear] -= 34 * w; A[C.y] -= .07 * w; A[C.pitch] -= 9 * w; mood = 'worried';
     }
+    const l = looks.get(e); if (l) { const w = smooth(l.t / .2) * smooth((.75 - l.t) / .1), to = clamp((((atan2(l.at.x - e.x, l.at.z - e.z) - yaw) % TAU + TAU + PI) % TAU - PI) / .9, -1, 1); A[C.hy] += 46 * to * w; A[C.ny] += 22 * to * w; A[C.ear] += 24 * w; A[C.wide] += .7 * w; A[C.hp] += 8 * w; }
     A[C.open] = clamp(A[C.open], 0, 1.1); A[C.lid] = clamp(A[C.lid]);
     return mood;
   }
@@ -260,7 +264,7 @@ export function createImpact({ ink, beast, floor, you, cam, camera, input }) {
   // The last one: half a second in slow time, its whole family flies up; it goes down, leaves one small thing of its own and is gone.
   function death(e, chest, first) {
     const E = e.to, dir = away(E, e.from).clone(), w = WEIGH.last, B = beast(E), col = INK[e.element] || INK.physical, s = body(E, dir, w, 'last', 0);
-    if (s) { s.last = .001; s.off.copy(s.shown).sub(p1.set(E.x, E.y, E.z)); s.hop = tallOf(B); s.air = 0; closings.unshift({ e, E, t: 0, h: tallOf(B), y: ground(E.x, E.y || 0, E.z) }); closings.length = min(2, closings.length); }
+    if (s) { s.last = .001; s.rest = rests[E.species] || null; s.off.copy(s.shown).sub(p1.set(E.x, E.y, E.z)); s.hop = tallOf(B); s.air = 0; closings.unshift({ e, E, t: 0, h: tallOf(B), y: ground(E.x, E.y || 0, E.z) }); closings.length = min(2, closings.length); }
     if (first) { slow = .5; nudge(dir, w); input?.tick?.(w.buzz); }
     mark(skin(p0, B, chest, dir), c.set(dir.z * -.7, -.8, dir.x * .7), 2.2, col, { life: .22, star: .74, gold: true, ring: 1.3 });
     shed(E, chest, dir, w.bits, 1.45, true); splash(chest, dir, 9, .075); dust(E, dir, 6, .3); ring(E, matterOf(E)[2], .3, 2.6, .55);
@@ -307,6 +311,8 @@ export function createImpact({ ink, beast, floor, you, cam, camera, input }) {
       case 'ember': case 'light': { // one light: an ember that settles, or the last glow running along the back
         const y = q.y + (kind === 'ember' ? h * .9 * (1 - smooth(u * 1.25)) + .07 : h * .4), x = kind === 'ember' ? sin(u * 9) * .1 : (u - .5) * h * .8;
         c.set(E.x, 0, E.z).addScaledVector(ax, x); dot(c.x, y, c.z, .24, col, .4 * on); dot(c.x, y, c.z, .085, 0xfffbe6, on); break; }
+      case 'along': { const v = E.yaw || 0, x = (.5 - u) * h * 1.7; for (let i = 0; i < 4; i++) { const z = x + i * h * .16; dot(E.x + sin(v) * z, q.y + h * .34, E.z + cos(v) * z, .2 - i * .035, col, (.5 - i * .11) * on); } dot(E.x + sin(v) * x, q.y + h * .34, E.z + cos(v) * x, .07, 0xffffff, on); break; } // brow to tail
+      case 'dim': { const v = E.yaw || 0, g = 1 - smooth((u - .35) / .65), z = -h * .6; dot(E.x + sin(v) * z, q.y + h * .3, E.z + cos(v) * z, .1 + .26 * g, col, .6 * g * on); dot(E.x + sin(v) * z, q.y + h * .3, E.z + cos(v) * z, .08, 0xffffff, g); break; } // the tail is the last to go out
       case 'inward': flat(.95 * (1 - smooth(u * 1.4)) + .1, .16 * (1 - u) + .03, .85 * on); if (u > .5) dot(E.x, q.y + .1, E.z, .16, col, .7 * on); break;
       case 'pool': flat(.75 * smooth(u * 2), .6 * smooth(u * 2), .6 * on); if (u > .55) dot(E.x, q.y + .12, E.z, .12, 0xffe27a, on); break;
       case 'ripple': for (let i = 0; i < 2; i++) { const g = clamp(u * 1.5 - i * .32); if (g > 0 && g < 1) flat(.25 + g * .95, .11 * (1 - g) + .02, .8 * (1 - g)); } break;
@@ -314,8 +320,8 @@ export function createImpact({ ink, beast, floor, you, cam, camera, input }) {
       case 'plates': for (let i = 0; i < 5; i++) { // one after the other they lie down
         const g = clamp(u * 3.4 - i * .32), y = q.y + .05 + (1 - g * g) * .42; if (g <= 0) continue; c.set(E.x, y, E.z).addScaledVector(ax, (i - 2) * .2); const r = i === 4 ? .13 : .095, a1 = (1 - g) * 1.4;
         face(c, -r, sin(a1) * r * .5, p0); face(c, 0, r * .55, p1); face(c, r, -sin(a1) * r * .5, p2); face(c, 0, -r * .35, p3); ink.quad(p0, p1, p2, p3, col, on, on, 0xf4ece2); } break;
-      case 'leaf': case 'feather': { // comes down slowly, from side to side
-        const y = q.y + .06 + (h * 1.15 + .25) * (1 - smooth(u * 1.15)), w = sin(u * 13) * .24 * (1 - u), t = .5 + sin(u * 13 + 1) * .7, l = kind === 'feather' ? .2 : .14, b1 = kind === 'feather' ? .055 : .075; c.set(E.x, y, E.z).addScaledVector(ax, w);
+      case 'leaf': case 'feather': case 'petal': { // comes down slowly, from side to side; a petal drifts to you, where the reward lands
+        const y = q.y + .06 + (h * 1.15 + .25) * (1 - smooth(u * 1.15)), w = sin(u * 13) * .24 * (1 - u), t = .5 + sin(u * 13 + 1) * .7, l = kind === 'feather' ? .2 : .14, b1 = kind === 'feather' ? .055 : .075; c.set(E.x, y, E.z).addScaledVector(ax, w); if (kind === 'petal' && player) { a.set(player.x - E.x, 0, player.z - E.z).setLength(.95 * smooth(u)); c.add(a); }
         const at = (x, y1, out) => face(c, x * cos(t) - y1 * sin(t), x * sin(t) + y1 * cos(t), out); at(0, l, p0); at(b1, .02, p1); at(0, -l, p2); at(-b1, .02, p3); ink.quad(p0, p1, p2, p3, col, on, on, 0xfff6e0); break; }
       case 'steam': for (let i = 0; i < 3; i++) { const g = clamp(u * 1.4 - i * .16); if (g > 0 && g < 1) { c.set(E.x, 0, E.z).addScaledVector(ax, sin(g * 5 + i) * .09); dot(c.x, q.y + h * .4 + g * .55, c.z, .08 + .16 * g, col, .6 * (1 - g)); } } break;
       case 'spores': for (let i = 0; i < 6; i++) { const g = i * TAU / 6 + 1, r = .3 + .55 * smooth(u * 1.3); dot(E.x + sin(g) * r, q.y + .13 + .05 * sin(i * 3), E.z + cos(g) * r, .16 + .12 * u, col, .5 * on); } break;
@@ -392,6 +398,7 @@ export function createImpact({ ink, beast, floor, you, cam, camera, input }) {
     }
     for (const m of cuts) if (m.left > 0) drawCut(m, dt);
     for (const q of closings) if (q.t < 1.5) { closing(q); q.t += dt; }
+    for (const [e, l] of looks) if ((l.t -= dt) <= 0) looks.delete(e);
     if (F) for (const e of F.enemies) { // little stars round a dizzy head
       const dazed = dizzy.get(e) || 0; if (dazed > 0) dizzy.set(e, dazed - dt);
       if (!(e.broken > 0 || dazed > 0) || e.hp <= 0) continue;
@@ -406,10 +413,10 @@ export function createImpact({ ink, beast, floor, you, cam, camera, input }) {
   }
   // Down, still for a moment, and then it goes, with a soft puff (view_win.js).
   const over = e => { const s = bodies.get(beast(e)); return !s || s.last > .54; };
-  return { hit, over, daze(e, t) { dizzy.set(e, t); }, interrupt, stagger, death, hurt, settle, draw, look,
+  return { hit, over, daze(e, t) { dizzy.set(e, t); }, glance(e, at) { looks.set(e, { t: .75, at }); }, interrupt, stagger, death, hurt, settle, draw, look,
     get slow() { return slow > 0 ? .45 : 1; },
     get busy() { return cuts.some(m => m.left > 0) || bits.some(m => m.left > 0) || puffs.some(m => m.left > 0) || rings.some(m => m.left > 0) || bodies.size > 0; },
     stateOf: B => bodies.get(B),
-    clear() { for (const s of bodies.values()) let_go(s); bodies.clear(); closings.length = 0; dizzy.clear(); for (const l of [cuts, bits, puffs, rings]) for (const m of l) m.left = 0; lens.t = 1; slow = 0; player = null; } };
+    clear() { for (const s of bodies.values()) let_go(s); bodies.clear(); closings.length = 0; dizzy.clear(); looks.clear(); for (const l of [cuts, bits, puffs, rings]) for (const m of l) m.left = 0; lens.t = 1; slow = 0; player = null; } };
 }
 const UP = new T.Vector3(0, 1, 0);
