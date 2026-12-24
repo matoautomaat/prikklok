@@ -29,11 +29,13 @@ WHO = dict(
     g17=w(style='waves', hair=tones('#35271F', '#86644C'), gold=1, part=.6, eye=(.0474, 1.3450, .0278, .0200), cheek=.004, lips=('#D9746A', .6), blushk=.5),
     g18=m(style='messy', hair=tones('#37291F', '#80604A'), iris=HAZEL, eye=(.0462, 1.3495, .0262, .0128), mole=(66., 1314.), browt=4.6, jaw=1.02, point=.85, wide=.95, long=.009, open=.95),
     g19=m(style='bucket', hair=tones('#33261F', '#6E503C'), iris=HAZEL, eye=(.0462, 1.3495, .0262, .0130), mole=(66., 1314.), browt=5.2, silver=1, jaw=1.06, point=.8, wide=.965, hatc='#3A3635'),
-    s1=w(style='bun', hair=tones('#2B2120', '#75605A'), browt=3.4),
+    s1=w(style='bun', hair=tones('#33241F', '#8A6A5A'), browt=3.3, eye=(.0466, 1.3450, .0274, .0182), lips=('#CF6F62', .6), tilt=.13, cheek=.005),
     s2=m(style='short', hair=tones('#2A2222', '#6C5A54'), browt=5.2),
     s3=m(style='chef', hair=tones('#3A2A22', '#6E5140'), wide=1.07, jaw=1.16, point=.2, cheek=.007, beard=tones('#3A2A22', '#6E5140'), stache=1, browt=6.2, eye=(.0466, 1.3480, .0250, .0140), blushk=.45, hatc='#F6F3EC'),
     s4=m(style='cap', hair=tones('#3B2A20', '#7C5C46'), hatc='#35302F', browt=4.8, eye=(.0464, 1.3490, .0262, .0158), jaw=1.02, point=.8),
-    s5=w(style='shortbob', hair=tones('#4A2E26', '#A06A50'), browt=3.4, lips=('#C4554C', .7)))
+    s5=w(style='shortbob', hair=tones('#4A2E26', '#A06A50'), browt=3.4, lips=('#C4554C', .7)),
+    s6=w(style='shortbob', hair=tones('#5A4A46', '#B7A79C', .30), glasses='thin', frame='#5A3A30', old=.6, browt=3.6, iris=HAZEL, eye=(.0462, 1.3450, .0262, .0158), wing=.4, lips=('#C06A5E', .55), blushk=.32, jaw=1.03),
+    s7=m(style='bun', hair=tones('#4A3122', '#94684A'), browt=4.8, jaw=1.04, point=.8, wide=.965, eye=(.0464, 1.3492, .0262, .0152)))
 for i, (k, p) in enumerate(WHO.items()):
     e = p['eye']; p['eye'] = (e[0], e[1], e[2] * 1.03, e[3] * 1.08)
     b = BODY[k]; p['id'] = k; p['skin'] = b['skin']; p['neck'] = b['neck'] / b['head'] if b['head'] else .04; p['seed'] = 11 + i * 7; p['mouth_y'] = (p['my'] - p['long'] * .55) * 1000; s = hexa(b['skin']); dark = sum(s) < 420

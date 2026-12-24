@@ -299,8 +299,42 @@ def staff(who, sh, b, top, apr, trou, sleeve_, arm=1., shoe='loafer', shoe_col='
         if apr: s.fill(AP, apr, .06, .12); [s.stroke(AP, q, 9, .30) for q in ([(.12, .02), (.20, .30), (.16, .98)], [(.30, .05), (.33, .5), (.30, 1.)], [(.70, .05), (.67, .5), (.70, 1.)], [(.90, .02), (.82, .35), (.85, .98)], [(.05, .10), (.25, .20), (.45, .22)], [(.95, .10), (.75, .20), (.55, .22)])]; s.ink(AP, [(0, .975), (1, .975)], 1., .5); s.ink(AP, [(.34, .30), (.66, .30), (.66, .52), (.34, .52), (.34, .30)], 1., .42); s.ink(AP, [(.5, .30), (.5, .52)], .8, .35); s.fill(BI, apr, .08, .04); s.ink(BI, [(0, .05), (1, .05)], 1.4, .5); s.fill(TI, hexc(apr) * .84, .05, .1); [s.ink(TI, [(0, v), (1, v)], 1., .5) for v in (.06, .94)]; s.fill((146, 202, 20, 40), hexc(apr) * .88, .05, .1); s.fill((168, 202, 8, 40), hexc(apr) * .92, .05, .05)
         s.area((176, 204, 6, 6))[:] = hexc('#3A3640' if cook else '#C9A24E')
     return s, make
-def s1(): return staff('s1', .129, ('f', .97, .88, .98), ('#2B2830', .40), '#7E2730', ('#26242B', (.060, .049, .044)), (.052, .049, .040), .98)
-def s2(): return staff('s2', .150, ('m', 1.03, .90, .95), ('#2B2830', .40), '#7E2730', ('#26242B', (.066, .054, .049)), (.058, .053, .042), 1.0)
+def waiter(who, sh, b, trou, sleeve_, arm=1., shoe='loafer', shoe_col='#1F1B20', fold=.17):
+    """who serves in the room: a white shirt with a collar, sleeves rolled up twice, a dark waistcoat with four buttons, and a long wine-red apron in two
+    halves OVER the trousers (each half goes with its own leg), a clean napkin in the band"""
+    man = b[0] == 'm'; WINE, DARK, SHIRT = '#7A2430', '#2A2731', '#F6F2EA'
+    SH, AP, TI, NA, CO, RO = (204, 178, 84, 36), (0, 136, 100, 84), (0, 222, 100, 10), (102, 164, 40, 36), (102, 136, 42, 14), (102, 152, 42, 10)
+    s = lambda lo: Body(who, lo, sh=sh, arm=arm, hip=.083 if man else .080)
+    def make(s):
+        P = build(*b); J = loose(P, [(.80, .006, .008, .008), (.95, .008, .010, .009), (1.10, .010, .012, .012), (1.178, .008, .010, .010), (1.202, .006, .006, .006)]); V_ = loose(P, [(.90, .016, .018, .018), (.95, .017, .020, .019), (1.10, .020, .023, .026), (1.145, .020, .021, .026), (1.18, .019, .019, .023), (1.202, .014, .014, .016)])
+        torso(s, SH, J, .90, 1.196); collar(s, CO, r=.053 if man else .046, h=.024, wide=.028, gap=.22, point=.036); sleeves(s, S, sleeve(sleeve_[0], .60, *sleeve_[1:], puff=.05)); cuffs(s, RO, .520, .600, sleeve_[1] * .93); s.lo or cuffs(s, RO, .555, .628, sleeve_[1] * .985); skin(s, .23, 1.03 if man else .96); pelvis(s, PE, P); legs(s, L, leg(*trou[1], .080)); shoes(s, shoe, Q, 1.04 if man else .98)
+        torso(s, T, V_, .912, 1.186, gap=openup((.90, .012), (1.02, .012), (1.09, .20), (1.176, .60), (1.186, .70)), under=J); s.lo or [button(s, .034, y, .0068, (178, 206), V_, .004) for y in (1.068, 1.034, 1.000, .966)]
+        q = 1.0 if man else .965; e = V_(np.array([.945]))[0]; TA = [(.345, .176 * q, .148, .150), (.45, .171 * q, .145, .15), (.56, .166 * q, .140, .15), (.68, .160 * q, .134, .14), (.78, .154 * q, .127, .133), (.87, .148 * q, .121, .128), (.952, e[0] + .007, e[1] + .007, e[2] + .007)]; PA = curve([(*r, 0) for r in TA]); ys = np.array([r[0] for r in TA] if not s.lo else [.345, .56, .78, .952])
+        def goes(side):
+            def f(V): y = V[:, 1]; h = step(.74, .90, y); k = step(.50, .36, y) * .5; own = .80; o = 'r' if side == 'l' else 'l'; return {'hips': h, 'th' + side: (1 - h) * (1 - k) * own, 'th' + o: (1 - h) * (1 - k) * (1 - own), 'sh' + side: (1 - h) * k * own, 'sh' + o: (1 - h) * k * (1 - own)}
+            return f
+        for m, side in ((1, 'l'), (-1, 'r')): # the half on top is the left one; the slit is in the middle
+            a = m * np.linspace(-.10, 1.58, 7 if not s.lo else 4); G, U = [], []
+            for y in ys: w, f, bk, c = PA(y); x, z = oval(a, w, f, bk, 2.2); G.append(np.stack([x, np.full(len(a), y), z + c - (.005 if m < 0 else 0)], -1)); U.append(np.stack([AP[0] + .5 + (a / 1.58 * .5 + .5) * (AP[2] - 1), np.full(len(a), AP[1] + .5 + (ys[-1] - y) / (ys[-1] - ys[0]) * (AP[3] - 1))], -1))
+            s.grid(np.stack(G), np.stack(U), goes(side), out=A(0, .7, -.3)); s.lo or both(s, lambda V: V[:, 1] < .66)
+        belt(s, TI, V_, .926, .962, .011); bow(s, s.on(math.pi, .944, .016, V_), (146, 202, 20, 40), (150, 206), .9, None, True)
+        if not s.lo: # the napkin
+            a = np.linspace(.66, 1.12, 4); G, U = [], []
+            for i, y in enumerate((.972, .938, .86, .775)): w, f, bk, c = PA(min(y, .952)); d = (.016, .021, .013, .012)[i]; x, z = oval(a + (.0, .0, .03, .05)[i] * (a - .89) * 4, w + d, f + d, bk + d, 2.2); G.append(np.stack([x, y - (a - .66) * (.03 if i == 3 else 0), z], -1)); U.append(np.stack([NA[0] + .5 + np.linspace(0, 1, 4) * (NA[2] - 1), np.full(4, NA[1] + .5 + (.972 - y) / .197 * (NA[3] - 1))], -1))
+            s.grid(np.stack(G), np.stack(U), goes('l'), out=A(0, .8, 0))
+        if s.lo: return
+        cloth(s, SH, SHIRT, None); f_torso(s, SH, fold * .8); s.ink(SH, [(.485, 0), (.485, 1)], .9, .35); s.ink(SH, [(.515, 0), (.515, 1)], .9, .25); [s.dot(SH, .5, v, 1.3, '#E4DCCF', ring='#A79C90') for v in (.12, .32, .52)]
+        cloth(s, S, SHIRT); f_sleeve(s, S, fold, elbow=.8); s.fill(CO, SHIRT, .10, .03); [s.ink(CO, [(0, v), (1, v)], 1., .3) for v in (.35, .93)]; s.fill(RO, SHIRT, .08, .06); [s.ink(RO, [(0, v), (1, v)], 1.1, .42) for v in (.08, .92)]; s.ink(RO, [(0, .5), (1, .44)], .8, .25)
+        cloth(s, T, DARK, None); f_torso(s, T, .20, loose=.2); [s.ink(T, [(.5 + m * u, y) for u, y in ((.012, .60), (.034, .40), (.115, .04))], 1.6, .6, '#5C5668') for m in (1, -1)]; [s.ink(T, [(.5 + m * .115, 1.), (.5 + m * .105, .66), (.5 + m * .125, .34)], 1.1, .6, '#141218') for m in (1, -1)]; [s.ink(T, [(.5 + m * .070, .80), (.5 + m * .145, .775)], 2.6, .85, '#121015') for m in (1, -1)]; [s.ink(T, [(.5 + m * .070, .785), (.5 + m * .145, .760)], .9, .6, '#5C5668') for m in (1, -1)]; s.ink(T, [(.503, .60), (.503, 1.)], 1.2, .7, '#121015'); [s.ink(T, [(u, .02), (u, 1.)], 1., .5, '#141218') for u in (.012, .988)]
+        slacks(s, L, PE, trou[0], True, .34); leather(s, Q, shoe_col, '#120F12')
+        s.fill(AP, WINE, .07, .13); [s.stroke(AP, q_, 8, .30) for q_ in ([(.10, .02), (.17, .35), (.13, .98)], [(.26, .04), (.30, .5), (.27, 1.)], [(.40, .10), (.42, .55), (.40, 1.)], [(.60, .10), (.58, .55), (.61, 1.)], [(.74, .04), (.70, .5), (.73, 1.)], [(.90, .02), (.83, .4), (.87, .98)])]; s.ink(AP, [(0, .972), (1, .972)], 1., .5); [s.ink(AP, [(u, 0), (u, 1)], 1.1, .45) for u in (.482, .55)]; [s.ink(AP, p_, .9, .4) for p_ in ([(.62, .14), (.80, .14), (.80, .34), (.62, .34), (.62, .14)],)]
+        s.fill(TI, hexc(WINE) * .84, .05, .1); [s.ink(TI, [(0, v), (1, v)], 1., .5) for v in (.06, .94)]; s.fill((146, 202, 20, 40), hexc(WINE) * .88, .05, .1); s.area((176, 204, 6, 6))[:] = hexc('#8C8496')
+        s.fill(NA, '#FBF8F2', .05, .05); [s.stroke(NA, [(u, .14), (u + .03, .55), (u + d_, 1.)], 5, .22) for u, d_ in ((.24, -.05), (.52, .02), (.78, .06))]; s.ink(NA, [(.02, .94), (.98, .94)], .8, .3); s.ink(NA, [(0, .17), (1, .17)], 1., .35)
+    return s, make
+def s1(): return waiter('s1', .129, ('f', .97, .88, .98), ('#26242B', (.060, .049, .044)), (.052, .050, .040), .98)
+def s2(): return waiter('s2', .150, ('m', 1.03, .90, .95), ('#26242B', (.066, .054, .049)), (.060, .055, .044), 1.0)
+def s6(): return waiter('s6', .131, ('f', 1.0, .95, 1.03), ('#2B2930', (.063, .051, .046)), (.054, .051, .041), .98)
+def s7(): return waiter('s7', .147, ('m', .99, .86, .92), ('#26242B', (.063, .051, .046)), (.057, .052, .042), 1.0)
 def s3(): return staff('s3', .156, ('m', 1.06, 1.10, 1.06, .050), ('#F4F0E8', .09), '#E9E2D4', ('#35333D', (.072, .062, .055)), (.064, .060, .052), 1.0, 'clog', bib=False, cook=True, roll=True)
 def checked(s, L, PE):
     for r, n in ((L, 9), (PE, 11)):

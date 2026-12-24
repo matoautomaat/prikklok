@@ -1,4 +1,4 @@
-"""WOLKENTUIN - everybody in CHEN'S GARDEN: 17 guests and 5 who work there, as figures of the game. Made in code only.
+"""WOLKENTUIN - everybody in CHEN'S GARDEN: 17 guests and 7 who work there, as figures of the game. Made in code only.
   python art/sky/crowd.py [who ...]    writes web/sky/assets/crowd.pack (shapes) and crowd.webp, crowd_s.webp (pictures; the small one for phones)
 crowd_parts/: body_list (how tall, which skin), body_kit (rings and brush), cloth (what clothes are made of), cloth_who (who wears what),
 head*, hair*, face_paint (heads), out (puts them together). How it fits together for the game: bones and rest places in the extras of the pack:
@@ -29,7 +29,7 @@ def main(only):
         x, y = slot(IDS.index(who)); sheet[y:y + SLOT[1], x:x + SLOT[0]] = R[who][2]
         for e, q in zip(('', '~'), R[who]):
             W = q['W']; i = np.argsort(-W, 1)[:, :4]; w = np.take_along_axis(W, i, 1); w[w < .02] = 0; o = np.lexsort((np.arange(len(W)),)); parts.append(dict(name=who + e, V=q['V'], N=q['N'], U=(q['U'] * SLOT + (x, y)) / SHEET, F=q['F'], J=i * (w > 0), W=w, C=np.clip(q['C'], 0, 1)))
-        q = R[who][0]; I = WHO[who]; people[who] = dict(size=I['size'], cm=I['cm'], rest=np.round(q['rest'], 4).tolist(), eye=np.round(q['eye'], 4).tolist(), mouth=np.round(q['mouth'], 4).tolist(), lap=round(float(q['rest'][10][1]), 4), sit=.10, **({'skirt': True} if who in ('g02', 'g05', 'g08', 'g14', 'g15', 'g17', 's1') else {}))
+        q = R[who][0]; I = WHO[who]; people[who] = dict(size=I['size'], cm=I['cm'], rest=np.round(q['rest'], 4).tolist(), eye=np.round(q['eye'], 4).tolist(), mouth=np.round(q['mouth'], 4).tolist(), lap=round(float(q['rest'][10][1]), 4), sit=.10, **({'skirt': True} if who in ('g02', 'g05', 'g08', 'g14', 'g15', 'g17') else {}))
     sheet[WHITE[1] - 6:, WHITE[0] - 6:] = 1; extras = dict(bones=[[n, p, *np.round(q, 4).tolist()] for n, p, q in bones()], people=people, white=[WHITE[0] / SHEET, WHITE[1] / SHEET]); write(parts, extras, f'{DST}/crowd.pack')
     if os.environ.get('CROWD_GLB'): from pack3d import pack; pack(parts, extras, os.environ['CROWD_GLB']) # the same as a plain GLB, to look at in another program
     im = Image.fromarray((np.clip(sheet, 0, 1) * 255 + .5).astype('u1'))

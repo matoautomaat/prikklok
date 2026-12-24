@@ -175,7 +175,7 @@ export function createRestoPlay(env) {
   function exit(k = DO[A.kind].exit || 'stop') { if (DO[A.kind].quick) { near = null; return; } if (k !== outKey) { outKey = k; OUT.id = 'out.' + k; OUT.label = t('resto.' + k); } near = OUT; }
   function leave() { if (!A || A.out) return; if (DO[A.kind].leave?.(A) === false) return; out(); }
   function out() { if (!A || A.out) return; A.out = true; A.k = min(A.k, 1); noCue(); F.face = undefined; }
-  function done() { pend = null; const a = A; A = null; outKey = ''; noCue(); DO[a.kind].end?.(a); dine.end(); for (const k of ['bat', 'bat2', 'pong', 'hoop', 'box']) hide(k); X.anim = null; X.bend = null; X.fade = undefined; X.face = undefined; near = null; lookT = 0; }
+  function done() { pend = null; const a = A; A = null; outKey = ''; noCue(); DO[a.kind].end?.(a); dine.end(); for (const k of ['bat', 'bat2', 'pong', 'hoop', 'box']) hide(k); X.anim = null; X.bend = null; X.fade = X.stepx = X.stepz = undefined; X.face = undefined; near = null; lookT = 0; }
   let pend = null; const stand = (x, z, yaw, v, then, y) => { pend = { x, z, yaw, v, then, y }; }; // your runner goes on from there: set within a step of the rules, so nothing flickers
   function land() { const { x, z, yaw, v, then, y } = pend; pend = null; world(x, v ? v.y : y ?? 0.03, z, O); p.x = O.x; p.y = O.y; p.z = O.z; p.yaw = wrap(yaw + at.yaw); p.vx = p.vy = p.vz = 0; p.ground = null; if (v) { p.vx = sin(p.yaw) * v.f; p.vz = cos(p.yaw) * v.f; p.vy = v.up; p.jumps = 1; p.kick = 0.9; } then(); }
 
@@ -183,6 +183,9 @@ export function createRestoPlay(env) {
   let seats_ = null; const seating = () => crowd?.seating || (seats_ ||= (() => { const l = [...(inn?.seats || plan.SEATS), ...(garden?.seats || [])], solids = groundOf(plan, yard, inn, garden); return createSeats({ seats: l, plan, inn, solids, way: createWay({ solids, seats: l, plan, box: BOX, start: GATE }) }); })()), ways = () => crowd?.way || null, sitter = createSitter();
   const inWay = s => { const p = seating().points(s); return p.shut || p.via.some(o => crowd?.taken?.(o.id)); }; // nobody gets past who sits there already
   const sat = by => { sitter.bend(by); const l = F.lean, n = F.nod; F.lean = 0; bend(by); F.lean = l; F.nod = n; dine.bend(by); }, dine = createEater({ thing, reach });
+  function room4(on, c) { // who walks with you gives the chair room, sits down near you and looks; at the end it comes along again
+    const N = typeof pack === 'function' ? pack() : pack, nav = N?.nav; if (!nav || !N.calm) return; if (on) { if (nav.song) return; const q = world(c.x, c.y, c.z, {}); nav.song = room4.mine = { x: q.x, y: q.y, z: q.z, good: (x, z) => hypot(x - q.x, z - q.z) > 1.25 }; N.calm(true); } else if (room4.mine) { if (nav.song === room4.mine) { nav.song = null; N.calm(false); } room4.mine = null; }
+  }
   function look2(c) { // one slow turn of the camera, from where it is to the nearest side from which you see the table and who sits there
     if (!cam) return; const rel = wrap(cam.yaw - at.yaw - c.yaw), m = rel < 0 ? -1 : 1, yaw = clamp(abs(rel), 0.72, 2.6) * m, turn = abs(yaw - rel), pitch = clamp(cam.pitch ?? 0.3, 0.26, 0.42); cam.glide?.(clamp(turn * 3.2, 1.4, 2.6)); cam.yaw = wrap(yaw + c.yaw + at.yaw); cam.pitch = pitch; cam.hands = 0.6;
   }
@@ -194,7 +197,7 @@ export function createRestoPlay(env) {
       go(a, s) {
         const c = s.seat, T = seating(), pts = T.points(c); crowd?.hold?.(c.id, true); T.hold(c.id, 'me'); a.meal = null; a.wait = 0.25; if (c.table && !c.soft) { a.dish = FOOD.filter(k => k !== lastDish)[Math.floor(R() * (FOOD.length - 1))]; lastDish = a.dish; }
         here(); a.pts = pts; a.T = 0; a.step = 'walk'; a.v = min(1.4, hypot(p.vx, p.vz)); a.y = c.y; const w = ways(), q = [site.x, site.z], l = w?.way?.(q[0], q[1], ...pts.out); a.path = l?.length ? [...l] : [...q, ...pts.out]; if (hypot(a.path[0] - q[0], a.path[1] - q[1]) < 0.35) a.path.splice(0, 2); a.path.push(...pts.out);
-        Object.assign(F, { x: q[0], z: q[1], y: site.y, yaw: wrap(p.yaw - at.yaw), k: 1 }); sitter.start();
+        Object.assign(F, { x: q[0], z: q[1], y: site.y, yaw: wrap(p.yaw - at.yaw), k: 1 }); sitter.start(); room4(true, c);
       },
       walk(a, dt) { // to beside the chair, slowly at the end, and turn to it
         const [tx, tz] = a.path, l = a.path, n = l.length, dx = tx - F.x, dz = tz - F.z, d = hypot(dx, dz), last = n <= 2; let far = d; for (let i = 2; i < n; i += 2) far += hypot(l[i] - l[i - 2], l[i + 1] - l[i - 1]);
@@ -227,7 +230,7 @@ export function createRestoPlay(env) {
         else if (a.fin > 0 && (a.fin -= dt) <= 0) { word('yum', null, 'heart'); S.play('yum', a.s); hearts(c.x, c.y + 1.5, c.z); if (m.good >= 3) burst('petals', c.x, c.y + 1.7, c.z, { n: 12 }); a.clear = 3; }
         else if (a.clear > 0 && (a.clear -= dt) <= 0) { a.done_ = true; dine.end(); F.face = undefined; plate(a, 0, true); }
       },
-      end(a) { a.C?.end(); seating().free(a.s.seat.id, 'me'); crowd?.done?.(a.s.seat.id); crowd?.hold?.(a.s.seat.id, false); if (a.meal && !a.gone) plate(a, 0, true); F.vx = F.vz = 0; F.fade = undefined; },
+      end(a) { room4(false); a.C?.end(); seating().free(a.s.seat.id, 'me'); crowd?.done?.(a.s.seat.id); crowd?.hold?.(a.s.seat.id, false); if (a.meal && !a.gone) plate(a, 0, true); F.vx = F.vz = 0; F.fade = undefined; },
     },
     // ---------------------------------------------------------- up and down
     tramp: {
@@ -369,7 +372,7 @@ export function createRestoPlay(env) {
     },
     pose(o, x) { // between where your runner stands and where you play
       if (!A) return false; const k = F.k, y = F.yaw + at.yaw; world(F.x, F.y, F.z, O); const hop = A.kind === 'tramp' || A.kind === 'swing' ? 0.35 * sin(k * PI) : 0; o.x = mix(o.x, O.x, k); o.y = mix(o.y, O.y, k) + (k < 1 ? hop : 0); o.z = mix(o.z, O.z, k); o.yaw = wrap(o.yaw + wrap(y - o.yaw) * k); o.vx = o.vz = o.vy = 0; o.moving = false;
-      x.x = o.x; x.y = o.y; x.z = o.z; x.yaw = o.yaw; x.anim = k > 0.3 ? F.anim : null; x.face = F.face; x.bend = A.kind === 'sit' ? sat : bend; x.fade = A.kind === 'sit' ? F.fade : undefined; if (A.kind === 'sit' && (F.vx || F.vz)) { const s = sin(at.yaw), c = cos(at.yaw); x.gx = -(F.vx * c + F.vz * s); x.gz = -(-F.vx * s + F.vz * c); } const m = you.motion; if (m && !m.bent) { const f = m.update; m.update = (q, dt, tt, e) => { f(q, dt, tt, e); e?.bend?.(you.bones); }; m.bent = true; } return true; // bend: after the clip, before the clothes swing
+      x.x = o.x; x.y = o.y; x.z = o.z; x.yaw = o.yaw; x.anim = k > 0.3 ? F.anim : null; x.face = F.face; x.bend = A.kind === 'sit' ? sat : bend; x.fade = A.kind === 'sit' ? F.fade : undefined; if (A.kind === 'sit' && (F.vx || F.vz)) { const s = sin(at.yaw), c = cos(at.yaw); x.gx = -(F.vx * c + F.vz * s); x.gz = -(-F.vx * s + F.vz * c); } x.stepx = A.kind === 'sit' ? -(x.gx || 0) : undefined; x.stepz = A.kind === 'sit' ? -(x.gz || 0) : undefined; // stepx, stepz: friends.js sends them, so a colleague sees you walk to the chair const m = you.motion; if (m && !m.bent) { const f = m.update; m.update = (q, dt, tt, e) => { f(q, dt, tt, e); e?.bend?.(you.bones); }; m.bent = true; } return true; // bend: after the clip, before the clothes swing
     },
     use() { if (A) leave(); else near?.use(); }, stop() { pend = null; if (A) done(); }, again: build, tap() { H.tap = true; },
     dispose() { api.stop(); dine.dispose(); S.dispose?.(); for (const k in made) made[k].removeFromParent(); rings.removeFromParent(); for (const o of own) o.dispose(); },

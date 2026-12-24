@@ -45,7 +45,7 @@ export function createFriends({ w, C, me, X, ui, audio, save, t, call = null, he
     const { o, p, c } = F, floor = floorAt(C, o.x, o.z, o.y + 0.7); let { x, y, z } = o; if (floor > -1e8 && (o.ground && Math.abs(floor - y) < 0.6 || y < floor)) y = floor; // on the ground he follows it, whatever we heard
     const dx = x - me.x, dz = z - me.z, d = Math.hypot(dx, dz); if (d < 0.75 && Math.abs(y - me.y) < 1.4) { const a = d > 0.05 ? Math.atan2(dx, dz) : hash(F.P.id) % 628 / 100, k = 0.75; F.out = a; x = me.x + Math.sin(a) * k; z = me.z + Math.cos(a) * k; } // nobody stands inside you
     for (const k of ['vx', 'vy', 'vz', 'glide', 'rail', 'sinking', 'lift']) p[k] = o[k]; p.x = x; p.y = y; p.z = z; p.yaw = o.yaw; p.ground = o.ground ? GROUND : null; p.air = o.ground ? 0 : (p.air || 0) + dt; p.slide = o.slide ? 0.3 : 0; p.dive = o.dive ? 1 : 0; p.climb = o.climb ? 0.3 : 0; p.flip = o.flip ? 0.3 : 0; p.vine = o.vine ? VINE : null;
-    const V = F.X; V.x = x; V.y = y; V.z = z; V.yaw = o.yaw; V.still = true; F.wave = Math.max(0, F.wave - dt); V.anim = F.wave > 0 && Math.hypot(o.vx, o.vz) < 1.5 ? 'wave' : o.anim; V.face = F.wave > 0 ? 'happy' : undefined; if (F.wave > 0 || d < 4) V.look = [me.x, me.y + 1.35, me.z]; else V.look = undefined; const S = F.wave > 0 ? null : chat?.speaker; if (S && S.id !== F.P.id && Math.hypot(S.x - x, S.z - z) < HEAR) V.look = [S.x, S.y, S.z]; /* everybody looks at who speaks */ const lips = chat?.face(F.P.id); if (lips) V.face = lips;
+    const V = F.X; V.x = x; V.y = y; V.z = z; V.yaw = o.yaw; V.still = true; F.wave = Math.max(0, F.wave - dt); V.anim = F.wave > 0 && Math.hypot(o.vx, o.vz) < 1.5 ? 'wave' : o.anim; if (V.anim === 'sit' || F.sat) V.fade = 0.7; else V.fade = undefined; /* down on a chair and up again: slowly */ F.sat = V.anim === 'sit' ? 1 : Math.max(0, (F.sat || 0) - dt); V.face = F.wave > 0 ? 'happy' : undefined; if (F.wave > 0 || d < 4) V.look = [me.x, me.y + 1.35, me.z]; else V.look = undefined; const S = F.wave > 0 ? null : chat?.speaker; if (S && S.id !== F.P.id && Math.hypot(S.x - x, S.z - z) < HEAR) V.look = [S.x, S.y, S.z]; /* everybody looks at who speaks */ const lips = chat?.face(F.P.id); if (lips) V.face = lips;
     const e = w.camera.position; w.people.pose(c, p, x, y, z, o.yaw, dt, real, V); if (Math.hypot(e.x - x, e.y - y - 1, e.z - z) < 0.9) c.root.visible = false; F.y = y; F.x = x; F.z = z;
   }
   const GROUND = { look: 'grass' }, VINE = {};
@@ -59,7 +59,7 @@ export function createFriends({ w, C, me, X, ui, audio, save, t, call = null, he
       // Copy just the transmitted pose. The runner also owns course, input
       // and animation state that other players never need.
       OUT.x = X.x ?? me.x; OUT.y = X.y ?? me.y; OUT.z = X.z ?? me.z; OUT.yaw = X.yaw ?? me.yaw;
-      OUT.vx = me.vx; OUT.vy = me.vy; OUT.vz = me.vz; OUT.anim = X.anim;
+      OUT.vx = X.stepx ?? me.vx; OUT.vy = me.vy; OUT.vz = X.stepz ?? me.vz; /* stepx: you walk to a chair (resto_play.js) */ OUT.anim = X.anim;
       OUT.ground = !!me.ground; OUT.glide = me.glide; OUT.slide = me.slide > 0; OUT.vine = !!me.vine;
       OUT.rail = me.rail; OUT.dive = me.dive > 0; OUT.climb = me.climb > 0; OUT.sinking = me.sinking; OUT.flip = me.flip > 0; OUT.lift = me.lift;
       T.update(OUT);
