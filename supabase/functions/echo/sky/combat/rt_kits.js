@@ -18,7 +18,7 @@ export const LIGHT = {
 // job: close (stands in front), far (shoots), ring (walks round you), help (calls, mends). keep: metres it likes. gait: m/s.
 // strings: [from m, to m, tag, line, opening ticks]. tags: C comes closer, R makes room, L holds a blow back, S from afar, H heavy ends it.
 const k = (job, keep, gait, ...s) => ({ job, keep, gait, strings: s.map(([from, to, tag, line, open]) => ({ from, to, tag, line, open, steps: parse(line) })) });
-function parse(line) {
+export function parse(line) {
   const out = []; let gap = 0;
   for (const w of line.split(' ')) {
     if (/^\d+$/.test(w)) { gap = +w; continue; }
@@ -71,3 +71,13 @@ export const GIANTS = {
     [[3, 14, 'S', 'spit30 24 lance!', 60], [0, 6, 'L', 'claw30 24 void!88', 74], [0, 6, 'H', 'back30 24 crush!', 66], [3, 12, 'C', 'dash32 24 claw30', 56]],
     [[3, 14, 'S', 'line30 24 line28 28 ray!', 60], [0, 6.5, 'H', 'claw28 20 back28 28 scythe!', 70], [3, 14, 'L', 'lob30 26 orbit!', 66], [0, 6, '', 'shove30 26 void!', 74]]),
 };
+// Each part of a giant's fight is another fight: how far it stays, how fast it walks, how long it waits (ticks) between two strings.
+// What it does in between stands in rt_habits.js (PHASES).
+const STYLE = {
+  nian: [{ keep: 5, gait: 2.4, wait: [56, 88] }, { keep: 6.4, gait: 2.7 }, { keep: 3.2, gait: 3.3, wait: [24, 44] }],
+  krakel: [{ keep: 3.8, gait: 2.6 }, { keep: 5, gait: .5, wait: [40, 70] }, { keep: 3.2, gait: 3.2, wait: [36, 60] }],
+  diepbek: [{ keep: 4.8, gait: 1.2, wait: [60, 92] }, { keep: 7, gait: 2.6 }, { keep: 5.6, gait: 2.8, wait: [36, 60] }],
+  donderwiek: [{ keep: 6.6, gait: 3.8 }, { keep: 6, gait: 1, wait: [40, 70] }, { keep: 4.4, gait: 3.6, wait: [36, 56] }],
+  holle: [{ keep: 3.4, gait: 1.8, wait: [56, 88] }, { keep: 5.4, gait: 2.8 }, { keep: 3.4, gait: 2.2, wait: [40, 66] }],
+};
+for (const [id, l] of Object.entries(STYLE)) l.forEach((s, i) => Object.assign(GIANTS[id][i], s));

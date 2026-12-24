@@ -2,11 +2,13 @@
 // every choice comes from F.rand, so the server plays the same fight.
 import { Math } from './rt_exact.js'; // SPEED: the same last digit on every phone
 import { GIANTS, KITS } from './rt_kits.js';
-import { DT, clamp, dist, spot, trace, turn, yawTo, emit } from './rt_space.js';
+import { DT, clamp, dist, spot, turn, yawTo, emit } from './rt_space.js';
+import { go, rate, walk } from './rt_walk.js';
+import { notice, struck, stop } from './rt_habits.js';
+export { rate };
 
 // drill: goes through its long moves in a fixed order (tests and measuring), as the helpers of a boss do.
 export const kitOf = e => e.helper || e.dummy || e.drill ? null : e.boss ? GIANTS[e.boss]?.[e.phase - 1] : KITS[e.species];
-export const rate = e => DT * (e.rate ?? 1); // its own clock: a spell may slow it, never the clock of the fight
 const WAIT = [48, 84]; // ticks between two strings, in which it walks
 export const SPACE = 24 / 60; // seconds between two blows of different animals
 export const AWAY = 1.45; // further than this from where you look nobody starts
@@ -19,18 +21,19 @@ export function read(F) {
   const h = F.hero, r = F.read ||= { roll: 0, press: 0, off: 0, cast: 0, was: 0, act: null };
   if (h.dodge && !r.was) r.roll = Math.min(3, r.roll + 1);
   r.was = h.dodge;
-  if (h.action && h.action !== r.act) { if (h.action.kind === 'swing') r.press = Math.min(5, r.press + 1); else r.cast = 1; }
+  if (h.action && h.action !== r.act) { r.swung = F.t; if (h.action.kind === 'swing') r.press = Math.min(5, r.press + 1); else r.cast = 1; }
   r.act = h.action;
   r.roll = Math.max(0, r.roll - DT / 1.4); r.press = Math.max(0, r.press - DT / .55); r.cast = Math.max(0, r.cast - DT / .8);
   let near = 99; for (const e of F.enemies) if (e.hp) near = Math.min(near, dist(F.player, e));
   r.off = near > 6 ? Math.min(2, r.off + DT) : Math.max(0, r.off - 3 * DT);
+  notice(F, r);
 }
 
 const busy = e => e.cue || e.string;
 const far = s => s.tag === 'S' || s.from >= 3.5;
 const heavy = s => s.steps.some(b => b.heavy);
 // Two at a time: one close, one from afar. Never two heavy ones.
-function free(F, e, s) {
+export function free(F, e, s) {
   let n = 0, near = 0, great = 0;
   for (const q of F.enemies) if (q !== e && q.hp && busy(q)) { n++; if (!far(q.string || s)) near++; if (q.string && heavy(q.string)) great++; }
   return n < 2 && (n === 0 || (far(s) || !near) && !(great && heavy(s)));
@@ -83,12 +86,12 @@ export function take(F, e, s) {
 }
 export function finish(F, e) {
   const s = e.string; e.string = null; e.beat = 0;
-  e.rest = (WAIT[0] + F.rand() * (WAIT[1] - WAIT[0])) * DT * (e.lost ? 1.3 : 1);
+  const [a, b] = kitOf(e)?.wait || WAIT;
+  e.rest = (a + F.rand() * (b - a)) * DT * (e.lost ? 1.3 : 1);
   e.wheel = F.rand() < .3 ? -(e.wheel || 1) : e.wheel || 1;
   return s;
 }
 
-const go = (F, e, yaw, v) => Object.assign(e, trace(F, e, yaw, v * rate(e) * (e.slow ? .5 : 1) * (e.spur > 0 ? 1.15 : 1)));
 // Never standing still: to the distance it likes, and round you.
 export function roam(F, e, d) {
   const kit = kitOf(e), p = F.player, job = e.job || kit.job;
@@ -97,19 +100,21 @@ export function roam(F, e, d) {
   if (e.leap > 0) { e.leap -= DT; go(F, e, e.boss ? e.back : yawTo(p, e), e.boss ? 12 : 7); return; }          // springs back
   const lead = e !== F.target && F.target?.hp ? F.target : null;
   const yaw = yawTo(e, p), v = kit.gait;
-  if (e.boss && dist(e, e.home) > LEASH) { go(F, e, yawTo(e, e.home), v * 1.6); return; } // GIANT: it keeps to its lair
+  if (e.boss && dist(e, e.home) > LEASH) { walk(F, e, yawTo(e, e.home), v * 1.6); return; } // GIANT: it keeps to its lair
   if (lead) { // on the other side of you than its friend, in view
     const way = yawTo(p, lead), now = turn(yawTo(p, e) - way), side = now < 0 ? -1 : 1;
     const q = spot(p, way + side * (job === 'close' ? 1 : 1.25), keep), left = dist(e, q);
-    if (left > .3) { go(F, e, yawTo(e, q), Math.min(v * 1.15, left / DT)); return; }
+    if (left > .3) { walk(F, e, yawTo(e, q), Math.min(v * 1.15, left * 4)); return; }
   }
   const off = d - keep;
-  if (off > 1.2) go(F, e, yaw, v * (F.read.off > 1 ? 1.7 : 1.25)); // you keep away: it hurries
-  else if (off < -1.2) go(F, e, yaw + Math.PI + e.wheel * .5, v);
+  if (off > 1.2) { // you keep away: it hurries, and to where you will be if you run
+    const r = F.read, k = r.fled > .25 ? Math.min(1, d / 7) : 0;
+    walk(F, e, k ? yawTo(e, { x: p.x + r.vx * k, z: p.z + r.vz * k }) : yaw, v * (r.off > 1 || k ? 1.7 : 1.25));
+  } else if (off < -1.2) walk(F, e, yaw + Math.PI + e.wheel * .5, v); // with a wall behind it: along the wall
   else {
     const was = { x: e.x, z: e.z };
-    go(F, e, yaw + e.wheel * (1.57 - clamp(off, -.8, .8)), v * (job === 'close' ? .55 : .75));
-    if (dist(e, was) < rate(e) * .2) e.wheel *= -1; // an edge or a wall: the other way round
+    walk(F, e, yaw + e.wheel * (1.57 - clamp(off, -.8, .8)), v * (job === 'close' ? .55 : .75));
+    if (e.pace > .5 && dist(e, was) < rate(e) * .2) { e.wheel *= -1; e.pace = e.detour = 0; } // an edge or a wall: the other way round
   }
 }
 // Who helps: a clear sign of 48 ticks in which it stands still, then its friends get a little back and move faster.
@@ -129,7 +134,7 @@ export function mend(F, e) {
   }
   const call = e.leads && !e.called && e.hp < e.max / 2;
   const help = (e.job || kitOf(e).job) === 'help' && F.t > (e.mendAt ??= 5) && F.enemies.some(q => q !== e && q.hp && q.hp < .6 * q.max && dist(q, e) < CALL.reach);
-  if (e.string || e.rest > 0 || !call && !help) return false;
+  if (e.string || e.habit || e.rest > 0 || !call && !help) return false;
   e.calling = !!call; if (call) e.called = true;
   e.mend = CALL.ticks * DT; emit(F, 'call', e, { from: e, call: e.calling });
   return true;
@@ -142,8 +147,9 @@ export function hush(F, e) {
 export function smart(F, e, amount, strong) {
   if (e.dummy || e.helper) return;
   if (strong) hush(F, e);
+  struck(F, e, F.events.findLast(v => v.type === 'hit' && v.to === e));
   e.pain = (e.pain || 0) + amount;
-  if (e.hp > 0 && e.pain > .17 * e.max && !(e.wary > F.t) && !e.boss && !e.stun && !e.stationary && !busy(e)) {
+  if (e.hp > 0 && e.pain > .17 * e.max && !(e.wary > F.t) && !e.boss && !e.stun && !e.stationary && !busy(e) && !e.habit && !(e.open > 0)) {
     e.pain = 0; e.wary = F.t + 4;
     if (F.rand() < .5) { e.leap = .3; emit(F, 'spring', e, { from: e }); }
   }
@@ -159,7 +165,7 @@ export function fell(F, dead) {
   if (gain > 0 && h.hp) { h.hp += gain; emit(F, 'heal', F.player, { amount: gain, element: 'water', gift: dead }); }
   for (const e of F.enemies) if (e.hp && !e.boss) { // the others jump back a moment (their leader does not), then come again
     e.rest = Math.max(e.rest, e.leads ? .3 : .9);
-    if (!e.leads && !e.cue) { e.string = null; e.leap = .35; }
+    if (!e.leads && !e.cue) { e.string = null; stop(F, e, 'end'); e.leap = .35; }
     if (dead.leads) e.lost = true;
   }
 }

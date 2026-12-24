@@ -2,6 +2,7 @@
 // Pure data and small tests. No clock, no picture: the same calls replay on the server.
 import { Math } from './rt_exact.js'; // SPEED: the same last digit on every phone
 import { turn, yawTo, emit } from './rt_space.js';
+import { shell } from './rt_habits.js'; // MIND
 
 export const COUNTER = .55; // after a blow has fallen nobody warns again for this long: room for one safe cut
 export const FRONT = 1.92; // 110 degrees: where closed plates and braced feet are
@@ -39,6 +40,7 @@ export const offNose = (e, from) => Math.abs(turn(yawTo(e, from) - e.yaw));
 
 // A cut on closed plates: half, and the second one makes it angry.
 export function guarded(F, e, from, combo) {
+  if (e.habit) return shell(F, e, from, combo); // MIND: a shut shell between two strings
   const q = e.cue, n = natureOf(e);
   if (!combo || !q?.own || !n.guard || e.stun || q.t >= q.duration || offNose(e, from) > FRONT / 2) return 1;
   e.rattle = (e.rattle || 0) + 1;

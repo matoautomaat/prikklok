@@ -1,0 +1,238 @@
+// The one habit of every kind: what it does between its strings, and what you can learn from it. A habit never hurts by itself;
+// what comes after it is an ordinary string with its ordinary signs. No clock, no picture; chance only from F.rand.
+//
+// It also notices what you do, from what everybody can see (your blows, your running, your rolls), never sooner than a quarter of a second:
+//   you strike without stopping   it springs back, shuts its shell or braces itself and strikes through (HAMMER)
+//   you only run away             a quick one runs in front of you and stops (cut)
+//   you have just rolled          a new string waits until you can roll again (patient)
+//
+// State for the picture: e.habit = { id, k, n, t, time, side }.  Events: habit { to, from, id, k, n, time, side }; the last one is 'end' or 'broken'.
+import { Math } from './rt_exact.js';
+import { DT, clamp, dist, emit, spot, turn, yawTo } from './rt_space.js';
+import { KITS, parse } from './rt_kits.js';
+import { go, rate, walk } from './rt_walk.js';
+
+export const REACT = .25; // seconds before anybody answers what it saw
+const HOT = 2.5, ANGRY = 6, CHASE = 7; // so much striking; seconds between two answers to it; seconds between two times that it cuts you off
+const WAIT = 1.2; // so long it holds on to the string that belongs to its habit, when it is not its turn yet
+const BROKEN = 56; // ticks it stands open when you break its habit
+
+// A string: from m, to m, tag, line, opening ticks, and what you then see it do (after).
+const S = (from, to, tag, line, open, after) => ({ from, to, tag, line, open, after, steps: parse(line) });
+// A part: name, ticks, how it moves, options. Options: v m/s · r metres from you · n so many times in a row · open: it stands open in it ·
+// guard: { let, front } what a cut still does to its shell · breaks: 'strong' | 'side' | 'two' what breaks the habit · bait: it waits for your blow · slow: how fast it turns
+const P = (k, ticks, move = 'still', o = {}) => ({ k, ticks, move, ...o });
+// from, to: metres · every: after so many strings · when: 'press' also at once when you hammer · 'third' only after your third cut · ways: one of these, by chance
+const H = (id, o, ...ways) => ({ id, from: 0, to: 9, every: 2, ...o, ways: ways.map(([parts, then, ...more]) => ({ parts: parts.flatMap(p => Array.from({ length: p.n || 1 }, (_, i) => ({ ...p, n: i + 1 }))), then: then || null, else: more[0] || null })) });
+
+export const HABITS = {
+  // It dips to one side, runs round you and comes from there. Turn with it: when it plants its feet it stands still for a moment.
+  vonkel: H('round', { to: 6 }, [[P('dip', 9), P('run', 40, 'arc', { v: 6.6, r: 2.5 }), P('plant', 16)], S(0, 4.5, '', 'nip24 14 claw18', 44)]),
+  // The lid whistles: three stones come. After that the kettle is empty.
+  theepo: H('boil', { every: 3, to: 11 }, [[P('whistle', 38)], S(0, 12, 'S', 'lob27 16 lob20 16 lob20', 96, 'empty')]),
+  // Two clicks and the shell is shut. A third cut opens it, or walking away.
+  porsela: H('shut', { when: 'press', to: 4 }, [[P('click', 12), P('shut', 46, 'still', { guard: { let: .4 }, breaks: 'strong' })], S(0, 4, '', 'nip24 18 nip20', 40)]),
+  // Come close and it floats over your head. It shoots from the other side.
+  zijdra: H('over', { to: 3.4 }, [[P('rise', 10), P('over', 34, 'past', { v: 11, r: 5, lift: 1.7, free: true })], S(0, 9, 'S', 'spit26 16 spit20', 40)]),
+  // Hop, hop, and the third one is the jump.
+  bambas: H('hops', { from: 1.6, to: 8 }, [[P('hop', 17, 'hop', { n: 2, v: 2.6 })], S(0, 9, 'C', 'pounce24 14 claw18', 42)]),
+  // It falls asleep. Two cuts are free, the third one wakes it.
+  mosso: H('doze', { to: 7 }, [[P('yawn', 24), P('sleep', 104, 'still', { open: true })], S(0, 6, '', 'thump26 22 shove24', 46)]),
+  // It strikes and is gone: out of reach, half round, and down again. Wait for it.
+  vliero: H('off', { every: 1, to: 6 }, [[P('off', 28, 'back', { v: 8.5, lift: .7 }), P('wheel', 34, 'arc', { v: 6.4, r: 6.2, lift: .7 })], S(3, 10, 'C', 'pounce26 16 nip18', 42)]),
+  // As many bells, so many beams.
+  tingel: H('count', { to: 11 }, ...[1, 2, 3].map(n => [[P('ring', 15, 'still', { n })], S(0, 12, 'S', ['line27', 'line22', 'line22'].slice(0, n).join(' 18 '), 28 + 12 * n)])),
+  // It rolls up. Leave the ball alone and the belly comes free; hammer on it and it unrolls into you.
+  dakko: H('roll', { when: 'press', to: 4 }, [[P('curl', 12), P('ball', 52, 'still', { guard: { let: .25 }, count: 3 }), P('belly', 58, 'still', { open: true })], S(0, 5, '', 'shove25 20 claw22', 44)]),
+  // It walks backwards for its run and scrapes twice. Stand aside, best before a rock.
+  geodor: H('runup', { to: 5 }, [[P('back', 40, 'back', { v: 4.6 }), P('scrape', 15, 'still', { n: 2 })], S(0, 9, 'H', 'ram!', 66)]),
+  // The lamp goes out, it hops left, right, left. Light again: now it comes.
+  lumi: H('zigzag', { from: 2, to: 9 }, [[P('dark', 9), P('hop', 14, 'zig', { n: 3, v: 6 }), P('light', 12)], S(0, 6, '', 'puff24 14 puff20', 42)]),
+  // A stroke with a dry brush: no drop, no light, nothing comes. The second one is real.
+  inkra: H('sham', { to: 5 }, [[P('sham', 26, 'still'), P('still', 16)], S(0, 6, '', 'back24 16 nip18', 46)]),
+  // It hops away to drink from its own bowl and gets a little back. Two cuts spill it.
+  kwaki: H('sip', { to: 6 }, [[P('off', 22, 'back', { v: 6.5, lift: .5 }), P('sip', 62, 'still', { breaks: 'two', sip: .05 }), P('full', 14)], null]),
+  // Its house towards you, and it turns slowly. Walk round it.
+  zegella: H('house', { when: 'press', to: 4 }, [[P('shut', 12), P('house', 84, 'still', { guard: { let: .35, front: true }, breaks: 'side', slow: .022 })], S(0, 4.5, '', 'shove27 20 nip20', 42)]),
+  // It counts: a leaf goes up for every cut, and after the third it strikes. Two cuts, one step back.
+  lotil: H('third', { when: 'third' }, [[P('leaf', 10)], S(0, 5, 'R', 'back24 18 claw20', 46)]),
+  // It storms at you and stops short, shaking its head. Only after that it bites.
+  snippo: H('mock', { from: 2.6, to: 9 }, [[P('rush', 30, 'to', { v: 8, r: 1.9 }), P('stop', 18)], S(0, 4, '', 'nip24 12 nip16 12 nip16', 46)]),
+  // Three taps give the beat; four blows fall on it. Then its arms are tired.
+  trommo: H('roll4', { every: 3, to: 5 }, [[P('tap', 14, 'still', { n: 3 })], S(0, 5.5, '', 'thump26 18 thump26 18 thump26 18 thump26', 88, 'tired')]),
+  // It fans its feathers and stares. Strike and it answers; wait and it blinks.
+  oeli: H('stare', { to: 7 }, [[P('fan', 12), P('stare', 74, 'still', { bait: 3.8 }), P('blink', 62, 'still', { open: true })], S(0, 9, 'R', 'puff24 18 claw20', 40)]),
+  // Its light goes round you, closer every time. When the tail turns, it strikes.
+  lampio: H('spiral', { to: 8 }, [[P('light', 12), P('spiral', 62, 'spiral', { v: 6.4, r: 2.2 }), P('tail', 12)], S(0, 5, '', 'back24 16 claw20', 44)]),
+};
+// The giants: one for each part of the fight, so that each part is another fight.
+export const PHASES = {
+  nian: [ // stalks you · burns at a distance · rages and is worn out
+    H('stalk', { to: 14 }, [[P('stalk', 64, 'arc', { v: 4.2, r: 5.8 })], S(0, 14, 'C', 'dash32 26 horns!', 62)]),
+    H('burn', { to: 14 }, [[P('burn', 40)], S(0, 14, 'H', 'puff30 24 furnace!', 88)]),
+    H('rage', { to: 14 }, [[P('rage', 30)], S(0, 14, '', 'dash30 22 back28 24 claw28 30 quake!', 112, 'tired')])],
+  krakel: [ // winds itself round you · lies still and lets it rain · hunts
+    H('coil', { to: 12 }, [[P('coil', 62, 'spiral', { v: 5.6, r: 3.4 })], S(0, 14, 'H', 'nip30 24 sweep!', 66)]),
+    H('root', { to: 14 }, [[P('root', 36)], S(0, 14, 'S', 'lob30 24 lob28 24 lob28 28 hail!', 80)]),
+    H('hunt', { from: 3, to: 14 }, [[P('hunt', 44, 'to', { v: 6.4, r: 3.4 })], S(0, 14, 'H', 'back28 24 scythe!', 72)])],
+  diepbek: [ // waits with its lamp · pulls back behind its water · comes from below
+    H('lure', { to: 14 }, [[P('lure', 84, 'still', { bait: 5 }), P('blink', 60, 'still', { open: true })], S(0, 14, 'H', 'nip30 24 lashes!', 62)]),
+    H('flood', { to: 14 }, [[P('flood', 40, 'back', { v: 4.6 })], S(0, 14, 'L', 'spit30 26 flood!', 66)]),
+    H('under', { to: 14 }, [[P('under', 34)], S(0, 14, 'C', 'pounce32 28 pounce30 30 plunge!', 76)])],
+  donderwiek: [ // draws wide circles · sits and calls the storm · falls out of the sky until it is worn out
+    H('wheel', { to: 14 }, [[P('wheel', 60, 'arc', { v: 8, r: 7.5, lift: 1.1 })], S(0, 14, 'C', 'pounce32 24 swoop!', 62)]),
+    H('perch', { to: 14 }, [[P('perch', 42)], S(0, 14, 'S', 'line30 22 line28 22 line28 28 flash!', 76)]),
+    H('fall', { to: 14 }, [[P('fall', 30)], S(0, 14, 'C', 'pounce30 26 pounce30 26 pounce30 32 plunge!', 110, 'tired')])],
+  holle: [ // walks straight at you · passes to your other side · answers your blows
+    H('stride', { from: 3.4, to: 14 }, [[P('stride', 70, 'to', { v: 3.4, r: 3.4 })], S(0, 14, 'H', 'claw30 24 scythe!', 66)]),
+    H('shift', { to: 14 }, [[P('shift', 40, 'past', { v: 13, r: 5.5, free: true })], S(0, 14, 'H', 'line30 26 crush!', 68)]),
+    H('reply', { when: 'third' }, [[P('reply', 14)], S(0, 14, 'R', 'shove30 26 void!', 76)])],
+};
+export const habitOf = e => e.helper || e.dummy || e.drill ? null : e.boss ? PHASES[e.boss]?.[e.phase - 1] : HABITS[e.species];
+// How each kind answers somebody who strikes without stopping. Who is not here has its own habit for it.
+export const HAMMER = { zijdra: 'back', theepo: 'back', bambas: 'back', vliero: 'back', tingel: 'back', lumi: 'back', oeli: 'back', lampio: 'back',
+  vonkel: 'through', mosso: 'through', geodor: 'through', inkra: 'through', kwaki: 'through', snippo: 'through', trommo: 'through' };
+const CUT = H('cut', {}, [[P('sink', 14), P('dash', 48, 'ahead', { v: 14.5, free: true }), P('block', 18)], null]);
+const THROUGH = H('through', {}, [[P('brace', 12)], null]);
+export const FAST = 2.7; // who walks slower than this never cuts you off
+
+// What you have been doing: rolls, blows, spells, standing far off, running away. Once a step (rt_brain.js read()).
+export function notice(F, r) {
+  const p = F.player;
+  if (r.x !== undefined) { r.vx += ((p.x - r.x) / DT - r.vx) * .2; r.vz += ((p.z - r.z) / DT - r.vz) * .2; } else { r.vx = r.vz = r.fled = r.hot = 0; r.swung = -9; }
+  r.x = p.x; r.z = p.z;
+  r.hot = r.press > HOT ? r.hot + DT : 0; // so long it can see that you do not stop
+  let e = null, d = 99; for (const q of F.enemies) if (q.hp > 0 && dist(p, q) < d) { e = q; d = dist(p, q); }
+  const away = e && d > .1 ? (r.vx * (p.x - e.x) + r.vz * (p.z - e.z)) / d : 0;
+  r.fled = away > 3 && d > 2.6 && !F.hero.dodge ? Math.min(3, r.fled + DT) : Math.max(0, r.fled - 2 * DT);
+}
+// You have just rolled. Nobody begins something that falls before you can roll again; it looks at you and waits.
+export const patient = (F, at) => F.hero.dodgeCd > at - .06;
+
+function say(F, e) { const q = e.habit; emit(F, 'habit', e, { from: e, id: q.id, k: q.k, n: q.n, time: q.time, side: q.side }); }
+function part(F, e, i) {
+  const q = e.habit, p = q.way.parts[i];
+  q.i = i; q.k = p.k; q.n = p.n; q.t = 0; q.time = p.ticks * DT; q.part = p; q.free = !!p.free; q.hits = 0; q.face = undefined; e.pace = 0; q.base = e.lift;
+  if (p.open) { e.open = q.time; e.soft = true; e.shaken = false; e.held = 0; e.rest = Math.max(e.rest, q.time); }
+  say(F, e);
+}
+export function begin(F, e, h) {
+  const way = h.ways.length > 1 ? h.ways[Math.floor(F.rand() * h.ways.length)] : h.ways[0];
+  e.habit = { id: h.id, k: '', n: 1, t: 0, time: 0, side: F.rand() < .5 ? -1 : 1, i: 0, part: null, way, free: false, hits: 0, face: undefined, base: 0, dist: dist(e, F.player), sway: yawTo(F.player, e) };
+  part(F, e, 0);
+}
+export function stop(F, e, how) {
+  const q = e.habit; if (!q) return;
+  e.habit = null; e.lift = 0; e.pace = 0; // the ground under it is where its feet already are
+  emit(F, 'habit', e, { from: e, id: q.id, k: how, n: q.n, time: 0, side: q.side });
+}
+function done(F, e) { // on to the string that belongs to it
+  const s = e.habit.id === 'through' ? KITS[e.species].strings.find(s => !s.from && s.tag !== 'H' && s.tag !== 'L') : e.habit.way.then; stop(F, e, 'end');
+  if (s) { e.next = s; e.nextTill = F.t + WAIT; }
+  e.rest = Math.min(e.rest, 0);
+}
+function crack(F, e) { // you found the way in
+  stop(F, e, 'broken'); e.next = null; e.open = Math.max(e.open, BROKEN * DT); e.soft = true; e.shaken = false; e.held = 0; e.rest = Math.max(e.rest, e.open);
+}
+// One tick of what it is doing. -> true as long as it is busy with it
+export function act(F, e, d) {
+  const q = e.habit, p = F.player, m = q.part, dt = rate(e);
+  if (e.boss && q.id !== PHASES[e.boss][e.phase - 1].id) { stop(F, e, 'end'); return false; }
+  q.t += dt;
+  const u = clamp(q.t / q.time, 0, 1), from = yawTo(p, e);
+  if (m.lift) e.lift = m.lift * Math.sin(Math.min(1, q.k === 'wheel' && !e.boss ? .5 + u / 2 : q.k === 'off' && q.id === 'off' ? u / 2 : u) * Math.PI);
+  let went = 1; const v = m.v || 0;
+  switch (m.move) {
+    case 'arc': case 'spiral': { // round you, to the side it dipped to
+      const r = m.move === 'arc' ? m.r : q.dist + (m.r - q.dist) * u, pull = clamp((d - r) * .9, -1, 1);
+      const yaw = yawTo(e, p) + q.side * (Math.PI / 2 - pull * .9); went = go(F, e, yaw, v * Math.min(1, u * 6 + .2)); q.face = yaw;
+      if (went < v * dt * .2) q.side *= -1;
+      break;
+    }
+    case 'back': went = go(F, e, from, v * (1 - .5 * u)); break;
+    case 'past': { // to the other side of you
+      const goal = spot(p, q.sway + Math.PI, m.r), left = dist(e, goal); if (left > .15) went = go(F, e, yawTo(e, goal), Math.min(v, left / dt)); q.face = u < .8 ? yawTo(e, goal) : undefined;
+      break;
+    }
+    case 'hop': go(F, e, yawTo(e, p) + (q.n % 2 ? 1 : -1) * q.side * 1.57, v); e.lift = .34 * Math.sin(u * Math.PI); break;
+    case 'zig': if (d > 2) go(F, e, yawTo(e, p) + (q.n % 2 ? 1 : -1) * q.side * .95, v); e.lift = .3 * Math.sin(u * Math.PI); break;
+    case 'to': if (d > m.r) went = go(F, e, yawTo(e, p), Math.min(v * Math.min(1, u * 5 + .25), (d - m.r) / dt)); else q.t = q.time; break;
+    case 'ahead': { // in front of where you run, past you on one side
+      const s = Math.hypot(F.read.vx, F.read.vz), yaw = s > 1.5 ? Math.atan2(F.read.vx, F.read.vz) : from + Math.PI, along = (e.x - p.x) * Math.sin(yaw) + (e.z - p.z) * Math.cos(yaw);
+      const at = spot(p, yaw, along < 1.2 ? along + 3 : 4.2), goal = along < 1.2 ? spot(at, yaw + q.side * 1.57, 1.7) : at, left = dist(e, goal);
+      went = go(F, e, yawTo(e, goal), Math.min(v, left / dt)); q.face = yawTo(e, goal);
+      if (along > 3.2 && d > 2.2) q.t = q.time;
+      break;
+    }
+  }
+  if (m.move === 'to' || m.move === 'ahead' || m.move === 'back') if (went < v * dt * .1) q.t = Math.max(q.t, q.time * .999); // a wall: that was it
+  if (m.bait && q.t > REACT && F.read.swung > F.t - 1 && F.t - F.read.swung >= REACT && F.read.swung > F.t - q.t && d < m.bait) { done(F, e); return true; }
+  if (q.t + 1e-6 < q.time) return true;
+  if (!q.way.parts[q.i + 1]?.lift) e.lift = 0;
+  if (m.sip && !e.sips) e.sips = 0;
+  if (m.sip && e.sips < 3) { e.sips++; e.hp = Math.min(e.max, e.hp + Math.round(e.max * m.sip)); }
+  if (m.count && q.hits >= m.count) { done(F, e); return true; } // you hammered on it: no opening
+  if (q.i + 1 < q.way.parts.length) { part(F, e, q.i + 1); return true; }
+  done(F, e); return true;
+}
+// While it stands open: the habit lasts as long as the opening.
+export function open(F, e) {
+  const q = e.habit; if (!q) return;
+  if (!q.part.open) { stop(F, e, 'end'); return; }
+  q.t = Math.min(q.time, q.t + rate(e)); if (!(e.open > 0)) stop(F, e, 'end');
+}
+// After a string that has worn it out: only for the picture, as long as the opening lasts.
+export function spent(F, e, s) {
+  if (!s?.after || !(e.open > 0)) return;
+  e.habit = { id: s.after, k: s.after, n: 1, t: 0, time: e.open, side: 1, i: 0, part: { k: s.after, open: true }, way: { parts: [], then: null }, free: false, hits: 0, face: undefined, base: 0, dist: 0, sway: 0 };
+  say(F, e);
+}
+
+// Between two strings, when it may begin: is it time for its habit?
+export function due(F, e, d) {
+  const h = habitOf(e); if (!h || h.when === 'third' || e.next || d < h.from || d > h.to) return null;
+  if (!(e.count > 0) || e.count - (e.hab || 0) < (e.hab ? h.every : 1)) return null;
+  e.hab = e.count; // its turn: it takes it, or lets it go by this once
+  return !e.shown || F.rand() < .8 ? (e.shown = true, h) : null;
+}
+// What you do is noticed. -> true when it answers now
+export function answer(F, e, d, gait) {
+  const r = F.read, h = habitOf(e); if (!h || e.stationary) return false;
+  if (r.hot >= REACT && d < 3.6 && !(e.angry > F.t) && !e.boss) {
+    const how = h.when === 'press' ? 'guard' : HAMMER[e.species]; if (!how) return false;
+    e.angry = F.t + ANGRY;
+    if (how === 'guard') { e.hab = e.count || 0; e.shown = true; begin(F, e, h); }
+    else if (how === 'back') { e.leap = .35; e.sprang = true; e.rest = Math.max(e.rest, .35); emit(F, 'spring', e, { from: e }); }
+    else begin(F, e, THROUGH);
+    return true;
+  }
+  if (r.fled >= .6 && gait >= FAST && !e.boss && d > 2.6 && d < 8 && !(e.chase > F.t) && !F.enemies.some(q => q !== e && q.hp > 0 && (q.habit?.id === 'cut' || q.cue))) {
+    e.chase = F.t + CHASE; e.leap = 0; begin(F, e, CUT); e.habit.side = r.vx * (e.z - F.player.z) - r.vz * (e.x - F.player.x) > 0 ? -1 : 1; return true;
+  }
+  return false;
+}
+// Its shell. How much of this cut comes through: 1 = everything. Magic always comes through.
+export function shell(F, e, from, combo) {
+  const g = e.habit?.part.guard; if (!g || !combo || e.stun > 0) return 1;
+  if (g.front && Math.abs(turn(yawTo(e, from) - e.yaw)) > 1.2) return 1;
+  emit(F, 'guard', e, { from, combo, amount: e.habit.hits + 1 }); return g.let;
+}
+// Called for every blow that reached it. hit: the event of that blow.
+export function struck(F, e, hit) {
+  if (!hit || hit.tier === 'tick' || !(e.hp > 0)) return;
+  const q = e.habit, h = habitOf(e), cut = hit.combo > 0 && hit.from === F.player;
+  if (q) {
+    const m = q.part; q.hits++;
+    if (m.breaks === 'strong' && (hit.tier === 'third' || hit.tier === 'heavy') || m.breaks === 'two' && q.hits >= 2 || m.breaks === 'side' && cut && Math.abs(turn(yawTo(e, hit.from) - e.yaw)) > 1.2) crack(F, e);
+    else if (q.k === 'sleep' && q.hits >= 3) { const s = q.way.then; e.open = 0; stop(F, e, 'end'); emit(F, 'habit', e, { from: e, id: 'doze', k: 'wake', n: 1, time: .2, side: 1 }); e.next = s; e.nextTill = F.t + WAIT; e.rest = .2; }
+    return;
+  }
+  if (h?.when !== 'third' || !cut) return;
+  if (!(e.countTill > F.t)) e.leaves = 0;
+  e.countTill = F.t + 1.6; e.leaves++;
+  if (e.leaves < 3) emit(F, 'habit', e, { from: e, id: h.id, k: e.boss ? 'reply' : 'leaf', n: e.leaves, time: .3, side: 1 });
+  else if (!e.cue && !e.string && !(e.open > 0) && !(e.angry > F.t) && !(e.leap > 0)) { e.leaves = 0; e.angry = F.t + 3.2; begin(F, e, h); e.habit.n = 3; }
+}
+// Every string that belongs to a habit, for the tests: [who, string, part of a giant's fight]
+export const STRINGS = [...Object.entries(HABITS).flatMap(([id, h]) => h.ways.filter(w => w.then).map(w => [id, w.then, 0])),
+  ...Object.entries(PHASES).flatMap(([id, l]) => l.flatMap((h, i) => h.ways.filter(w => w.then).map(w => [id, w.then, i + 1])))];
