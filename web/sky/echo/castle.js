@@ -175,7 +175,7 @@ function createStory(X) {
       const x = T.x - p.x, z = T.z - p.z, l = hypot(x, z); if (l > T.r + 7 || l < T.r || p.y > T.y - 1.5 || p.y < 3) continue; const e = wrap(cam.yaw + PI - atan2(x, z)), k = clamp((1.75 - abs(e)) / 0.5) * clamp((T.r + 7 - l) / 2); to = (e < 0 ? -1 : 1) * 1.9 * k;
     }
     // Let the player keep their take-off heading through the jump.
-    turning = g || p.sinking ? calm(turning, to, dt, 9) : 0; // sliding down a tower is no jump: there the lens may turn if (abs(turning) > 0.004 && !mine && !busy && !film && !inside) cam.yaw = wrap(cam.yaw + turning * dt);
+    turning = g || p.sinking ? calm(turning, to, dt, 9) : 0; /* sliding down a tower is no jump: there the lens may turn */ if (abs(turning) > 0.004 && !mine && !busy && !film && !inside) cam.yaw = wrap(cam.yaw + turning * dt);
   }
 
   // ------------------------------------------------------------ every picture
