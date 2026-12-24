@@ -64,13 +64,11 @@ test('the bodies that stand in the field already take part and stay whole; stopp
   d.stop(); await pause(); assert.equal(r, null); assert.equal(d.on, false); assert.ok(A.root.parent && B.root.parent && B.veil === 1); assert.equal(pack.nav.song, null); d.dispose(); beasts.free(A); beasts.free(B);
 });
 
-test('meet asks the server, plays, tells it, and a beaten one may still come along', async () => {
-  for (const [last, ok, how] of [[{ leave: true }, false, 'beaten'], [{ lantern: 'paper' }, true, 'caught'], [{ lantern: 'paper' }, false, 'beaten']]) {
-    const w = world(), was = w.scene.children.length, told = [], wild = { id: 'w1', species: 'theepo', level: 3, x: 3, y: 1, z: 0 }, held = [], taken = [], a = { fight: 'f1', seed: 8, kind: 'wild', mine: [cr('dakko', 0, { level: 9 })], theirs: [cr('theepo', 9, { level: 3 })], luck: {}, vs: 'w1' }, bag = { paper: 1 };
-    const store = { state: { bag: { lanterns: bag } }, do: async (n, q) => { told.push([n, q]); return n === 'fight' ? a : n === 'catch' ? { ok, sways: ok ? 3 : 2 } : { won: true, xp: [{ id: 'c0', n: 9, ups: 1, level: 10 }], learned: [] }; } }, d = make(w, { store, wild: () => ({ at: () => null, hold: (id, v) => held.push(v), take: id => taken.push(id), list: new Map() }) });
-    const { r } = await run(d, w, d.meet({ wild }), F => (F.done ? last : F.advice())); assert.equal(r.how, how); assert.deepEqual(told.map(q => q[0]), last.lantern ? ['fight', 'fightEnd', 'catch'] : ['fight', 'fightEnd']); if (last.lantern) assert.deepEqual(told[2][1], { wild: 'w1', lantern: 'paper' });
-    assert.equal(told[1][1].fight, 'f1'); assert.ok(told[1][1].choices.length); assert.deepEqual(held, [true, false]); assert.deepEqual(taken, ok ? ['w1'] : []); assert.equal(bag.paper, 1, 'the bag of the store is not ours to change'); d.dispose(); empty(w, was);
-  }
+test('meet asks the server, plays, tells it; nothing about catching is offered, and the beaten one goes home', async () => {
+  const w = world(), was = w.scene.children.length, told = [], wild = { id: 'w1', species: 'theepo', level: 3, x: 3, y: 1, z: 0 }, held = [], taken = [], a = { fight: 'f1', seed: 8, kind: 'wild', mine: [cr('dakko', 0, { level: 9 })], theirs: [cr('theepo', 9, { level: 3 })], luck: {}, vs: 'w1' }, bag = { paper: 1 };
+  const store = { state: { bag: { lanterns: bag } }, do: async (n, q) => { told.push([n, q]); return n === 'fight' ? a : { won: true, xp: [{ id: 'c0', n: 9, ups: 1, level: 10 }], learned: [] }; } }, d = make(w, { store, wild: () => ({ at: () => null, hold: (id, v) => held.push(v), take: id => taken.push(id), list: new Map() }) });
+  const { r } = await run(d, w, d.meet({ wild }), F => { assert.equal(F.done, null, 'asked again after the fight'); return F.advice(); }); assert.equal(r.how, 'beaten'); assert.deepEqual(told.map(q => q[0]), ['fight', 'fightEnd']);
+  assert.equal(told[1][1].fight, 'f1'); assert.ok(told[1][1].choices.length); assert.deepEqual(held, [true, false]); assert.deepEqual(taken, []); assert.equal(bag.paper, 1); d.dispose(); empty(w, was);
 });
 
 test('meet as the button in the game does it: { wild, B, d } from wild.near, and a lens that is always somewhere', async () => {

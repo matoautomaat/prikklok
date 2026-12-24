@@ -31,7 +31,7 @@ import { lensAt } from '../lens.js';
 import { BY_ID, FAMILIES } from './rules/species.js';
 import { createField, STATUSES } from './rules/field.js';
 import { MOVES } from './rules/moves.js';
-import { ELDER, LANTERNS, catchChance, catchingOf, oddsIn } from './rules/catch.js';
+import { ELDER, LANTERNS } from './rules/catch.js';
 import { LOST, TRAINER, trainerTeam } from './rules/temples.js';
 import { GIANT, giantTeam } from './rules/giants.js';
 import { GUARD, GUARD_LOST, guardTeam } from './rules/guards.js';
@@ -426,7 +426,7 @@ export function createDuel(o) {
   let held = null; // the latest fight that keeps an animal in its place
   async function meet(n) {
     const { store } = o, q = n.wild, all = o.wild?.(), asked = store.do('fight', q ? { wild: q.id } : n.giant ? { giant: n.giant } : n.guard ? { guard: n.guard } : { trainer: n.trainer }), B = q ? all?.at?.(q.id) : null, z = B?.root.position; let a = null; asked.catch(() => {});
-    const full = f => { const luck = q ? f.luck || {} : null, lamps = q && !luck.full ? store.state.bag.lanterns : null; return { ...f, catching: lamps ? catchingOf(luck) : null, bag: lamps, odds: (k, F) => catchChance({ ...oddsIn(luck, { foe: F.done ? { ...F.foe, left: 0 } : F.foe, best: Math.max(...F.sides[0].map(u => u.level)), lantern: k }), ...(F.done ? { beaten: true } : {}) }), again: lamps ? lantern => store.do('catch', { wild: q.id, lantern }) : null, settle: choices => store.do('fightEnd', { fight: f.fight, choices }) }; };
+    const full = f => ({ ...f, settle: choices => store.do('fightEnd', { fight: f.fight, choices }) }); // catching is out of the game (the owner, 24 Dec): no lantern button, and nobody is asked after the fight
     const mine = {}; if (q) { held = { mine, id: q.id }; all?.hold?.(q.id, true); }
     try {
       const T = GUARD[n.guard] || TRAINER[n.trainer], g = GIANT[n.giant], G = guess(n), how = { says: T ? { name: t.of(T.name), before: t.of(T.before), after: t.of(T.after), lost: t.of(n.guard ? GUARD_LOST : LOST) } : g ? { name: t.of(g.name), after: t.of(g.note), lost: t('duel.carried') } : null, foe: n.giant && n.B ? { id: n.giant, B: n.B, x: n.x, y: n.y, z: n.z } : q ? { /* a wild one: wild.near also gives its body B, but not where it stands */ id: q.id, B, x: z?.x ?? q.x, y: z?.y ?? q.y, z: z?.z ?? q.z } : null, at: q ? null : n.ring || { x: n.x, y: n.y, z: n.z, yaw: n.yaw, stands: n.stands } };
