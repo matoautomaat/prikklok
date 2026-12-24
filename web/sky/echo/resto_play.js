@@ -210,7 +210,7 @@ export function createRestoPlay(env) {
         const q = crowd?.order ? crowd.order(id, a.dish) : crowd?.serve?.(id, a.dish); if (q?.then) q.then(there, () => (a.late = 0)); else a.late = 0.5; a.there = there;
       },
       free(a) { // on your own feet beside the chair: walk on at once, the chair goes home by itself
-        if (pend) return; a.C?.end(); seating().free(a.s.seat.id, 'me'); const q = ways(), ok = !q || q.free(F.x, F.z), [x, z] = ok ? [F.x, F.z] : a.pts.out; F.vx = F.vz = 0; stand(x, z, F.yaw, null, () => { cam?.glide?.(0.8); done(); }, a.s.seat.y + 0.03);
+        if (pend) return; a.C?.end(); seating().free(a.s.seat.id, 'me'); const q = ways(), ok = !q || q.free(F.x, F.z) || seating().clear(F.x, F.z), [x, z] = ok ? [F.x, F.z] : a.pts.out; F.vx = F.vz = 0; stand(x, z, F.yaw, null, () => { cam?.glide?.(0.8); done(); }, a.s.seat.y + 0.03);
       },
       leave(a) { // up: from the chair, or halfway
         if (a.up) return false; a.up = true; a.stick = 0; near = null; noCue(); dine.end(); F.face = undefined; if (!a.C) { a.out_ = true; return false; } a.C.up(); if (a.meal) { a.gone = true; tidy(a); } if (a.C.q < 5) a.C.hurry(); return false;

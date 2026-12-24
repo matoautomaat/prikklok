@@ -20,6 +20,7 @@ export function createSeats({ seats, plan, way = null, solids = [], inn = null }
   const chairs_ = o => o.kind === 'cyl' && (/^seat /.test(o.name || '') || P.some(s => hypot(s.x - o.x, s.z - o.z) < 0.08)), things = solids.filter(o => o.kind !== 'ramp' && !chairs_(o)); // what stands fast; the chairs themselves are counted by their own shape
   const high = things.filter(o => o.y >= 1 && o.y - (o.h ?? 1) < 1.2), stuff = things.filter(o => o.y >= 0.42 && o.y - (o.h ?? 1) < 0.9);
   const wall = (x, z, u, v) => { const n = Math.ceil(hypot(u - x, v - z) / 0.04); for (let k = 0; k <= n; k++) { const a = x + (u - x) * k / n, b = z + (v - z) * k / n; if (high.some(o => inside(o, a, b, 0.02))) return true; } return false; };
+  const clear = (x, z) => !solids.some(o => o.kind !== 'ramp' && o.y >= 0.42 && o.y - (o.h ?? 1) < 1.6 && inside(o, x, z, 0.235)); // room for a body, exactly (way.free counts in squares of 20 cm: too coarse this close to a chair)
   const free = (x, z) => !way || way.free(x, z), same = (s, x, z) => plan.inRoom(x, z) === plan.inRoom(s.x, s.z);
   const loc = (s, x, z) => { const dx = x - s.x, dz = z - s.z, a = sin(s.yaw), b = cos(s.yaw); return [dx * b - dz * a, dx * a + dz * b]; }, at = (s, a, b) => [s.x + a * cos(s.yaw) + b * sin(s.yaw), s.z - a * sin(s.yaw) + b * cos(s.yaw)]; // a: to the left of who sits, b: to the table
   const row = s => P.filter(o => o !== s && o.table && o.table === s.table && abs(wrap(o.yaw - s.yaw)) < 0.1 && abs(loc(s, o.x, o.z)[1]) < 0.1).map(o => ({ o, a: loc(s, o.x, o.z)[0] }));
@@ -34,9 +35,11 @@ export function createSeats({ seats, plan, way = null, solids = [], inn = null }
     let p = mine.get(s); if (p?.of === P) return p; const pull = room(s), l = row(s); let b = easy(s), via = [];
     if (!b) { // no room beside it: along the row, before the chairs, from the nearest end where you can stand
       const l2 = l.map(o => ({ ...o, b: easy(o.o) })).filter(o => o.b).sort((x, y) => abs(x.a) - abs(y.a)); for (const o of l2) if (!b) { const n = l.filter(q => q.a * o.a > 0 && abs(q.a) <= abs(o.a) + 0.01); if (!wall(...o.b, ...at(s, 0, 0.1))) { b = o.b; via = n; } } }
+    if (b && !s.soft && !via.length && abs(loc(s, ...b)[0]) < 0.30) { // you would come from right behind it, where the chair goes: rather beside its back, if a body fits there
+      let c = 9; const [u, v] = loc(s, ...b); for (const m of [1, -1]) for (const y of [-0.45, -0.55, -0.30, -0.65, -0.15]) for (const x of [0.46, 0.52, 0.42]) { const q = at(s, m * x, y), k = hypot(m * x - u, y - v); if (k < c && clear(...q) && same(s, ...q) && !wall(s.x, s.z, ...q)) { c = k; b = q; } } }
     const shut = !b; if (!b) b = way?.beside(s) || at(s, 0.52, -0.1);
     const [ba, bb] = loc(s, ...b), sd = ba >= 0 ? 1 : -1, near = l.some(o => o.a * sd > 0 && abs(o.a) < 0.75), tight = pull < 0.2, off = min(0.2, pull * 0.6), over = s.soft || !tight || arms(s) ? 0 : sd * 0.33, front = s.soft ? edgeOf(s) : over && !via.length ? 0.08 : tight ? 0.28 - pull / 2 : 0.42 - pull; // over: hardly room before the chair: you sit down from its side, as on a bench
-    let h = [ba, bb]; if (!via.length) for (const k of [1, 0.6, 0.3]) { const q = at(s, ba * 1.02, bb - off * k); if (free(...q) && same(s, ...q)) { h = [ba * 1.02, bb - off * k]; break; } }
+    let h = [ba, bb]; if (!via.length) for (const k of [1, 0.6, 0.3]) { const q = at(s, ba * 1.02, bb - off * k); if ((free(...q) || clear(...q)) && same(s, ...q)) { h = [ba * 1.02, bb - off * k]; break; } }
     const side = near ? 0.31 : max(0.40, min(abs(ba), 0.46)), walk = via.length ? [h, [ba, front], [over, front]] : s.soft ? [h, [0, front]] : over ? [h, [sd * max(side, 0.33), max(h[1], -0.20)], [over, front]] : [h, [sd * side, max(h[1], -0.20)], [sd * side * 0.92, front], [0, front]];
     // round the corners
     const line = [walk[0]]; for (let i = 1; i < walk.length; i++) { const u = walk[i - 1], v = walk[i], w = walk[i + 1], l1 = hypot(v[0] - u[0], v[1] - u[1]); if (!w || l1 < 0.02) { line.push(v); continue; } const r = min(0.13, l1 / 2, hypot(w[0] - v[0], w[1] - v[1]) / 2), l2 = hypot(w[0] - v[0], w[1] - v[1]) || 1, A = [v[0] + (u[0] - v[0]) / l1 * r, v[1] + (u[1] - v[1]) / l1 * r], B = [v[0] + (w[0] - v[0]) / l2 * r, v[1] + (w[1] - v[1]) / l2 * r]; for (let k = 0; k <= 6; k++) { const t = k / 6, e = 1 - t; line.push([e * e * A[0] + 2 * e * t * v[0] + t * t * B[0], e * e * A[1] + 2 * e * t * v[1] + t * t * B[1]]); } }
@@ -68,7 +71,7 @@ export function createSeats({ seats, plan, way = null, solids = [], inn = null }
     S.up = () => { S.dir = -1; S.done = ''; }; S.down = () => { S.dir = 1; S.done = ''; }; S.left = () => { let t = 0; for (let i = 0; i < 5; i++) t += p.T[i] * (S.dir > 0 ? clamp(i + 1 - S.q) : clamp(S.q - i)); return t; };
     S.hurry = (most = 0.9) => { S.rate = clamp(S.left() / most, 2, 3); }; S.end = loose; poseAt(p, q, false, O); return S;
   }
-  return { points, hold, free: let_go, move, soft, update, chair, held: i => { const s = (inn?.seats || plan.SEATS)[i]; return !!s && (by.has(s.id) || live.has(s.id)); }, begin, by: id => byId.get(id), clear() { by.clear(); for (const [, o] of live) { o.back = o.turn = o.side = 0; draw(o.s, o); } live.clear(); } };
+  return { points, clear, hold, free: let_go, move, soft, update, chair, held: i => { const s = (inn?.seats || plan.SEATS)[i]; return !!s && (by.has(s.id) || live.has(s.id)); }, begin, by: id => byId.get(id), clear() { by.clear(); for (const [, o] of live) { o.back = o.turn = o.side = 0; draw(o.s, o); } live.clear(); } };
 }
 
 const hand = (o, p, a, b, y, k, grip) => { const [x, z] = p.at(a, b); o.x = x; o.y = y; o.z = z; o.k = k; o.grip = grip; return o; };
