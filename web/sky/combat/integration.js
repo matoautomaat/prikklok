@@ -96,7 +96,7 @@ export function createHunt(context) {
       if (!free(o) || Math.abs(o.b.y - p.y) > 2.5) continue;
       const d = distance(p, o.b), a = Math.abs(turn(locate(p, o.b) - cam.yaw));
       if (d > 8 || a > 1.24 && d > 2.5 || !visible(p, o.b)) continue;
-      const score = d + a * 2 - (training === o.wild.id ? 8 : 0);
+      const score = d + a * 2 - (training === o.wild.id ? 8 : 0) - (d <= reach(o) ? 9 : 0); // who stands within your blow goes before who you look at further on
       if (score < best) { best = score; pick = o; }
     }
     return pick;
