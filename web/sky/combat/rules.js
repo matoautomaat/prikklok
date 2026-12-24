@@ -12,7 +12,7 @@ export { TIMING } from './rt_hero.js';
 export { contains } from './rt_space.js';
 export { STARTER, SKILLS, REACTIONS } from './rt_skills.js';
 
-export const MAX_STEPS = 5 * 60 * 60; // Five active minutes, matching the recording limit.
+export const MAX_STEPS = 2 * 60 * 60; // Two active minutes: what the service can check quickly, also on the mountain.
 
 const defaults = {
   hp: 100, level: 1, attack: 1, defence: 0, crit: .05, critDamage: 1.5, attackSpeed: 1, speed: 1, cdr: 0, elemental: 0,

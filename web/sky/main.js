@@ -160,9 +160,21 @@ async function begin({ root, lang = 'nl', me = {}, onExit = () => {}, opts = {},
       if (d < 9) o.B.lookAt?.(at.x, at.y + 1.2, at.z); if ((o.t -= dt) < 0 && !o.B.busy) { o.t = 3.4 + Math.random() * 3; o.B.do(d < 3 ? 'happy' : Math.random() < 0.6 ? 'hop' : 'call'); } }
     if (starters.some(o => o.dead)) starters = starters.filter(o => !o.dead);
   }
+  // Real-time fights. First the traveller has to exist on the server, then the part comes: without him (an old server, no line) you keep the
+  // fights turn by turn. Tried again as soon as there is a line, and when you have chosen your first friend.
+  async function arms() {
+    if (parts.combat || closed || !parts.beasts || !opts.combat || call && opts.combat !== 'wild' || !(opts.combat === 'wild' ? HUNTING : LANDS).includes(key) || !store.state.started) return parts.combat;
+    if (!store.state.hero) { const hero = store.do('hero', { enter: true }); try { await within(hero, 8000); } catch (e) { console.warn('sky: fights turn by turn', e?.code); if (e?.code === 'slow') hero.then(arms, () => {}); return null; } }
+    if (closed || !store.state.hero) return null;
+    return need_('combat', './combat/integration.js', 'createHunt', {
+      parts, land: key, bosses: opts.combat !== 'wild', set, hunt, name: me.name, refused,
+      available: () => play() && store.state.started && !G.leaving && !parts.resto?.menuOpen && !parts.travel?.menuOpen && !parts.resto?.busy && !parts.village?.busy && !parts.trials?.run && !(p.dead > 0),
+      interact: () => ui.on.act(),
+    });
+  }
   async function choose(o) {
     if (G.leaving) return; G.leaving = true; ui.act(null); face(o); o.B.do('happy'); audio.play?.('check'); buzz(18); w.fx.burst?.('sparkle', o.x, o.y + 0.5, o.z);
-    try { await store.do('start', { species: o.species }); if (parts.combat && !store.state.hero) store.do('hero', { enter: true }).catch(refused); } catch (e) { G.leaving = false; return refused(e); } around();
+    try { await store.do('start', { species: o.species }); arms(); } catch (e) { G.leaving = false; return refused(e); } around();
     for (const q of starters) if (q !== o) { q.off = 0; q.B.do('hop'); } ui.say(t('say.friend', { n: nameOf({ species: o.species, stage: 0 }, zh) }), { icon: 'heart' }); await nap(1100); o.take = true; w.scene.remove(o.B.root); parts.beasts.free(o.B); o.dead = true; G.leaving = false; sync(true); guard('pack', k => k.greet?.()); around();
   }
 
@@ -345,7 +357,7 @@ async function begin({ root, lang = 'nl', me = {}, onExit = () => {}, opts = {},
   const rebuild = () => { clearTimeout(G.wait); if (!G.lost || closed) return; if (doc.hidden) { G.wait = setTimeout(rebuild, 500); return; } if (life.tired) { G.lost = false; win.cancelAnimationFrame(raf); go('wrong'); } else life.again('lost'); };
   listen(canvas, 'webglcontextlost', e => { e.preventDefault(); if (closed) return; G.lost = true; lostCard(); stand(true); ui.again('lost'); ui.loading(0); ui.show('load'); clearTimeout(G.wait); G.wait = setTimeout(rebuild, 2500); }); listen(canvas, 'webglcontextrestored', () => { clearTimeout(G.wait); G.wait = setTimeout(rebuild, 60); }); clean.push(() => clearTimeout(G.wait));
   let lock = null; const awake = async () => { try { lock = await win.navigator.wakeLock?.request('screen'); } catch { /* fine */ } }; clean.push(() => lock?.release?.().catch(() => {}));
-  clean.push(store.on((s, what) => { if ('offline' in what) { ui.offline(what.offline); ui.say(t(what.offline ? 'say.offline' : 'say.online'), { icon: what.offline ? 'offline' : 'check' }); return; } if (state === 'load') return; lights.set(there(s)); bag(); sync(); parts.book?.changed?.(what); const g = what.answer?.got; if (g?.thing) setTimeout(() => ui.say(t('say.thing', { n: t('t_' + g.thing) }), { icon: 'home', ms: 4200 }), 1400); }));
+  clean.push(store.on((s, what) => { if ('offline' in what) { if (!what.offline && G.full) arms(); ui.offline(what.offline); ui.say(t(what.offline ? 'say.offline' : 'say.online'), { icon: what.offline ? 'offline' : 'check' }); return; } if (state === 'load') return; lights.set(there(s)); bag(); sync(); parts.book?.changed?.(what); const g = what.answer?.got; if (g?.thing) setTimeout(() => ui.say(t('say.thing', { n: t('t_' + g.thing) }), { icon: 'home', ms: 4200 }), 1400); }));
   const there = s => { const o = {}, n = store.now(); for (const k in s.back) if (s.back[k] > n) o[k] = 1; return o; };
 
   // ------------------------------------------------------------ ready: first you and the world, then everybody who lives there
@@ -375,13 +387,7 @@ async function begin({ root, lang = 'nl', me = {}, onExit = () => {}, opts = {},
       if (C.park && ['wild','wonders','home','befriend','arena','finds'].includes(k)) continue;
       if (!parts.beasts && ['pack', 'wild', 'home', 'befriend', 'arena', 'rise', 'touch'].includes(k) || C.live && k === 'village' || k === 'temples' && !C.temples || k === 'trials' && !C.trials?.length) continue; await need_(k, `./echo/${k}.js`, make, k === 'wild' ? { help: hush } : k === 'touch' ? TOUCH : k === 'village' ? { resto: () => parts.resto } : k === 'nametag' ? { wilds: () => parts.wild, giants: () => parts.resto?.giants } : k === 'night' ? { resto: () => parts.resto, duel: () => parts.duel } : k === 'alive' ? { at: parts.resto?.at || null, resto: () => parts.resto, lens: lent } : k === 'temples' ? { play_: trainerFight, duel_: () => (parts.duel?.on && parts.duel.site) || null } : k === 'finds' ? { lens: lent } : k === 'dragons' ? { quiet: () => !!scene || !!parts.duel?.on || !!parts.arena?.on || parts.resto?.inside > 0, photo: () => state === 'photo' } : null); if (closed) return; sync(true); if (k === 'wild') around(); await nap(30); } if (!await ferry && !closed) await sail(); if (closed) return; await mates();
     // 'wild': for the staff, only roaming animals and only where the server knows the ground
-    if (opts.combat && (!call || opts.combat === 'wild') && parts.beasts && (opts.combat === 'wild' ? HUNTING : LANDS).includes(key)) {
-      const mode = await need_('combat', './combat/integration.js', 'createHunt', {
-        parts, land: key, bosses: opts.combat !== 'wild', set, hunt, name: me.name, refused,
-        available: () => play() && store.state.started && !G.leaving && !parts.resto?.menuOpen && !parts.travel?.menuOpen && !parts.resto?.busy && !parts.village?.busy && !parts.trials?.run && !(p.dead > 0),
-        interact: () => ui.on.act(),
-      });
-      if (mode && store.state.started && !store.state.hero) await store.do('hero', { enter: true });
+    { const mode = await arms();
       if (mode && opts.training && key === 'isles' && !opts.from && !opts.back) await mode.train(opts.training);
     }
     G.full = true;

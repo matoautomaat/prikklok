@@ -79,12 +79,12 @@ export function createStore({ call = null, id = 'me', store: box = globalThis.lo
       const q = queue[0]; let a = null, bad = null;
       for (let n = 0; ; n++) {
         try { a = await deliver(q.action, q.args); bad = null; line(false); break; } catch (e) {
-          bad = e; const slow = e?.code === 'slow' || e?.message === 'slow'; if (closed) return; const again = call && isFight(q) && !SURE.has(e?.code) && !SURE.has(e?.message) && e?.code !== 'auth' && n + 1 < TRIES && !slow; if (!lost(e) && !(slow && LATER[q.action]) && !again) break;
+          bad = e; const slow = e?.code === 'slow' || e?.message === 'slow'; if (closed) return; const again = call && isFight(q) && !SURE.has(e?.code) && !SURE.has(e?.message) && e?.code !== 'auth' && n + 1 < (q.once ? 1 : TRIES) && !slow; if (!lost(e) && !(slow && LATER[q.action]) && !again) break;
           if (lost(e)) line(true); if (!LATER[q.action] && n >= 2) break; await sleep(patience[Math.min(n, patience.length - 1)], win); if (closed) return;
         }
       }
       queue.splice(queue.indexOf(q), 1);
-      if (isFight(q) && !closed) { if (bad && !SURE.has(bad.code ||= code(bad))) { bad.code = 'kept'; q.before = true; aside.push(q); } else { dropFight(q); if (q.before) late.push(bad ? { args: q.args, code: bad.code } : { args: q.args, answer: a }); } }
+      if (isFight(q) && !closed) { if (bad && !SURE.has(bad.code ||= code(bad))) { bad.code = 'kept'; q.before = q.once = true; aside.push(q); } else { dropFight(q); if (q.before) late.push(bad ? { args: q.args, code: bad.code } : { args: q.args, answer: a }); } }
       if (!bad) { if (Number.isFinite(a?.now)) shift = a.now - clock(); if (Math.abs(shift) < 1500) shift = 0; base = applyAnswer(base, a); known = true; think({ action: q.action, args: q.args, answer: a }); save(); q.ok(a); }
       else { bad.code ||= code(bad); think({ refused: q.action, code: bad.code, args: q.args }); save(); q.no(bad); if (LATER[q.action] && bad.code !== 'auth' && !['duelEnd', 'fightEnd', 'huntEnd'].includes(q.action)) queue.unshift(...(queue.some(o => o.action === 'hello') ? [] : [item('hello', {})])); } // our picture was wrong: ask how it is
     }

@@ -68,7 +68,7 @@ test('capture retries preserve an unfinished run and partial character byte for 
   }
 });
 
-test('five minutes of repeated directions fit, with strict elapsed and absolute frame caps', t => {
+test('two minutes of repeated directions fit, with strict elapsed and absolute frame caps', t => {
   const tape = createTape();
   for (let i = 0; i < MAX_STEPS; i++) {
     tape.push({ x: i % 480 < 240 ? 1 : -1, attack: i % 14 === 0, dodge: i % 160 === 0,

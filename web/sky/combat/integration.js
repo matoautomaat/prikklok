@@ -201,7 +201,7 @@ export function createHunt(context) {
     let song = null;
     try {
       const ans = await parts.befriend.play(encounter.wild || F.primary, subject, { taps: taps => (song = duel.finish(taps, store.state.bag.lanterns?.[settings.lantern] ? settings.lantern : undefined)) });
-      if (disposed || F !== battle) return;
+      if (disposed || F !== battle) { if (song && !disposed) follow(song); return; }
       if (ans?.ok) {
         F.capture(true);
         audio.play('finish'); ui.say(t('say.friend', { n: hud.name(F.primary) }), { icon: 'heart' });
@@ -240,7 +240,7 @@ export function createHunt(context) {
     try {
       const answer = duel.finish(), a = await Promise.race([answer, wait(lost ? 1500 : 5000).then(() => null)]);
       if (disposed || battle !== F) return;
-      if (!a) follow(answer);
+      if (!a && !lost) follow(answer); // a lost fight has nothing to wait for
       const item = ITEMS[a?.loot];
       if (item?.rarity >= 4) view.drop?.(F.primary.x, F.primary.y, F.primary.z, item);
       await wait(lost ? 650 : item?.rarity >= 4 ? 1600 : 860);

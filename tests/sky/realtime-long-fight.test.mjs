@@ -11,9 +11,10 @@ import { makeCourse } from '../../web/sky/places/isles.js';
 import { createRace, newRunner } from '../../web/sky/sim.js';
 import { combatGround } from '../../web/sky/combat/profile_ground.js';
 import { beginCombat } from '../../web/sky/combat/profile_record.js';
+import { MAX_STEPS } from '../../web/sky/combat/rules.js';
 import { serverEngine } from '../../supabase/functions/echo/sky/combat/profile_server.js';
 
-const ticks = 120 * 60;
+const ticks = MAX_STEPS - 1; // the last moment you can still sing
 function pilot(F) {
   // Circle the platform with an analog stick. Vary radius and pace, reverse
   // direction, and dodge inward as a hostile attack approaches its active frame.
@@ -86,7 +87,12 @@ async function run(t, noisy) {
         const again = args => core.run({ staff:'guest', action:wire.action, args, now, roll });
         const resend = { ...wire.args, rid: 'resend-' + wire.args.part };
         assert.equal((await again(resend)).received, answer.received);
-        await assert.rejects(again({ ...resend, rid:'conflict', tape:'Z' + resend.tape.slice(1) }), { code:'old' });
+        // the first part begins the list anew; a later one may not change
+        if (resend.part) await assert.rejects(again({ ...resend, rid:'conflict' + resend.part, tape:'Z' + resend.tape.slice(1) }), { code:'old' });
+        else {
+          assert.equal((await again({ ...resend, rid:'anew-id', tape:'Z' + resend.tape.slice(1) })).received, 1);
+          assert.equal((await again({ ...resend, rid:'right-id' })).received, 1);
+        }
         await assert.rejects(again({ ...resend, rid:'gap-id', part:resend.part + 2 }), { code:'bad' });
       }
       return Response.json(answer).json();
@@ -129,7 +135,7 @@ async function run(t, noisy) {
       if (event.type === 'reaction') reactions.add(event.name);
     }
   }
-  assert.equal(F.t, 120);
+  assert.ok(F.t > 119.9 && F.t < 120);
   assert.equal(F.player.dead, 0);
   assert.ok(moving >= 6900 && distance > 500, 'continuous movement on the island');
   assert.ok(counts.swing > 35 && counts.dodge > 25 && counts.cast > 12);

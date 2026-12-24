@@ -155,7 +155,8 @@ test('server ignores forged stats, rejects fabricated results, movements, casts 
   assert.equal(a.setup.enemies[0].hp, undefined);
   const row = [1, p.x, p.y, p.z, p.yaw, 0, 0, 0, 1, 0, 0, null, null, 1];
   const finish = (tape, args) => store.do('huntEnd', { hunt: a.hunt, attempt: 0, tape, ...args });
-  await assert.rejects(finish([row], { hunt: first.hunt }), code('gone'));
+  await assert.rejects(finish([row], { hunt: first.hunt }), code('bad'));
+  await assert.rejects(finish([row], { hunt: 'nothing' }), code('gone'));
   const tape = createTape(); tape.push({});
   await assert.rejects(finish(tape.encode(), { taps: [0, 0, 0] }), code('not_ready'));
   await assert.rejects(finish(tape.encode(), { result: 'win', loot: 'echo' }), code('bad'));

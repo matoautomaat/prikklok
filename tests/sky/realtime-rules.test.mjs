@@ -165,10 +165,10 @@ test('no ledge pull from a sprint, no crossing a hole via blink or a wall via da
   }
 });
 
-test('five active minutes bound the recording without truncating a paused song', async () => {
+test('two active minutes bound the recording without truncating a paused song', async () => {
   const { MAX_STEPS } = await import('../../web/sky/combat/rules.js');
   const F = make({ stats: { hp: 100000 } });
-  assert.equal(MAX_STEPS, 18000);
+  assert.equal(MAX_STEPS, 7200);
   for (let i = 0; i < MAX_STEPS - 1; i++) F.step();
   assert.equal(F.result, null);
   F.capturing = true; F.step(); F.capturing = false;
