@@ -14,7 +14,7 @@ export function build({ row, look, U, low, ground, step }) {
   const cream = hex('#fff3df'), sand = hex('#e8d3ac'), coral = hex('#ff9c84'), rose = hex('#ffcdbd'), sky = hex('#6fb7e8'), deep = hex('#3f78bd'), pearl = hex('#f4f0ff'), grey = hex('#a9a797'), dark = hex('#77796f'), moss = hex('#8fae63'), wood = hex('#b58a62'), bark = hex('#7d5b41'), jade = hex('#48b08a'), gold = hex('#f3c667');
 
   // ------------------------------------------------------------ what always stands there, in one piece
-  const m = maker(), rock = (x, z, s, seed, up = 0, flat = 0.6) => m.add(stone(seed, flat), (a, b, c, raw) => blend(blend(dark, grey, 0.5 + raw.y * 0.8 + 0.2 * sin(seed * 5)), moss, (raw.y - 0.35) * 1.4 * (seed % 3 === 0 ? 1 : 0.2)), { at: [x, ground(x, z) + up, z], size: [s, s, s * (0.8 + 0.3 * sin(seed))], turn: [0, seed * 1.9, 0] });
+  const m = maker(), rock = (x, z, s, seed, up = 0, flat = 0.6) => m.add(stone(seed, flat, s < 0.36 ? 1 : 2), (a, b, c, raw) => blend(blend(dark, grey, 0.5 + raw.y * 0.8 + 0.2 * sin(seed * 5)), moss, (raw.y - 0.35) * 1.4 * (seed % 3 === 0 ? 1 : 0.2)), { at: [x, ground(x, z) + up, z], size: [s, s, s * (0.8 + 0.3 * sin(seed))], turn: [0, seed * 1.9, 0] });
   for (let i = 0; i < 21; i++) { const a = i / 21 * PI * 2 + 0.1 * sin(i * 7), x = POOL[0] + cos(a) * 2.72, z = POOL[1] + sin(a) * 2.66; if (x > -18.8 && z > 40.7 && z < 42.5 || z < 39.3 && x > -21.9 && x < -19.5) continue; rock(x + 0.12 * sin(i * 3), z, 0.2 + 0.14 * Math.abs(sin(i * 2.3)), i + 1, 0.03); } // the rim of the pool, open to the stream and to you
   for (const [x, z, s, k] of [[-18.5, 42.75, 0.2, 31], [-17.7, 42.7, 0.17, 32], [-18.5, 40.85, 0.18, 33], [-17.75, 40.9, 0.21, 36], [-17.35, 43.3, 0.26, 35], [-23.9, 43.3, 0.42, 39], [-24.3, 41.9, 0.3, 37], [-15.2, 42.1, 0.3, 42]]) rock(x, z, s, k, 0.02);
   // the stone with the leaf: so high the water has to come
@@ -45,6 +45,8 @@ export function build({ row, look, U, low, ground, step }) {
   low1.position.set(S1[0], y1, S1[1]); low1.rotation.y = PI + 0.5; low1.name = 'low shell';
   const high1 = mesh(maker().add(spiral({ turns: 5.6, fat: 0.4, nu: low ? 64 : 96 }), (a, b, c, raw) => blend(blend(deep, sky, raw.y * 1.3), cream, clamp(sin(atan2(raw.z, raw.x) + raw.y * 26) * 1.6) * 0.75), { at: [0, 0.03, 0], size: [0.86, 1.22, 0.86], turn: [0.1, 0, 0.06] }).add(stone(4, 0.4), (a, b, c, raw) => blend(sand, grey, 0.4 + raw.y), { at: [0, 0.02, 0], size: [0.38, 0.3, 0.36] }).done(), shine);
   high1.position.set(S2[0], y2, S2[1]); high1.name = 'high shell';
+
+  const pin = mesh(maker().add(fan({ ribs: 7, deep: 0.36, nv: 6, nu: 21 }), fanInk(cream, rose, coral, 7), { at: [0, -0.1, 0], size: [0.24, 0.24, 0.24] }).add(new THREE.TorusGeometry(0.05, 0.011, 6, 14), gold.getStyle(), { at: [0, -0.105, 0.02] }).add(new THREE.SphereGeometry(0.03, 8, 6), pearl.getStyle(), { at: [0, -0.06, 0.075] }).done(), shine, false); pin.visible = false; pin.name = 'shell pin'; // what it brings to your boot
 
   // ------------------------------------------------------------ the water in the pool: one sheet that knows how deep the ground lies under it
   const F = low ? 0.34 : 0.22, X0 = -24, X1 = -16.7, Z0 = 38, Z1 = 44.9, nx = Math.ceil((X1 - X0) / F), nz = Math.ceil((Z1 - Z0) / F), at = new Map(), pos = [], aG = [], idx = [];
@@ -79,7 +81,7 @@ export function build({ row, look, U, low, ground, step }) {
   dress(); float();
   const tone = [low1, high1];
   return {
-    group: G, things: { turn: [turnShell], repeat: tone },
+    group: G, pin, things: { turn: [turnShell], repeat: tone },
     bodies: [{ x: T1[0], y: turnShell.position.y + 0.55, z: T1[1], r: 0.42, h: 0.7 }, { x: S1[0], y: y1 + 0.7, z: S1[1], r: 0.36, h: 0.75 }, { x: S2[0], y: y2 + 1.05, z: S2[1], r: 0.36, h: 1.1 }, ...gate.map(([x, z]) => ({ x, y: ground(x, z) + 2, z, r: 0.16, h: 2.1 }))],
     time: { water: 11, flower: 6 },
     solids: { flower: LEAVES.map(([x, z], i) => ({ x, z, y: top(i), r: R - 0.02, h: 0.3 })) },

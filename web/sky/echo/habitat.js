@@ -14,6 +14,7 @@
 //     bodies     [{ x, y, z, r, h }]: what you do not walk through                       (may be left out, like all below)
 //     keep       { water(k, dt), flower(k, dt) }: k 0..1, how far a change that stays has come. At 1 from the start when it was done before
 //     solids     { flower: [{ x, y, z, r, h }] }: ground that is there once that change is complete (y = the top)
+//     pin        a small thing it brings you when it asks to come along (one Object3D of about 0.2 m, y up): this file carries it
 //     lit(i, k)  how brightly thing i shines (0..1): it was touched, or shown
 //     update(T, dt, { near, night }), dispose() }
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
@@ -194,6 +195,8 @@ export function createHabitat({ C, w, p, me, beasts, ui, audio, fx, look, store,
       if (kind === 'place' && s?.kind === 'place') { if (o.play.held === i) { const yaw = p?.yaw ?? 0; m.position.lerp(tmp.set(me.x + sin(yaw) * 0.42, me.y + 1.02, me.z + cos(yaw) * 0.42), min(1, dt * 12)); } else if (D.goal) m.position.lerp(D.goal, min(1, dt * 7)); }
       if (s && s.kind === kind && A.lit) { o.lit[i] = max(s.kind === 'light' && o.play.state.includes(i) ? 0.8 : 0, (o.lit[i] || 0) - dt * 0.9); A.lit(i, o.lit[i], kind); } else A.lit?.(i, kind === 'light' && (o.i > o.steps.indexOf(shownStep(o, kind)?.[0]) || o.h.n > 0) ? 0.8 : 0, kind); });
     for (const n of keptOf(o.row, { n: o.h.n, s: max(o.h.s, o.h.n ? 0 : o.i) })) { const was = o.kept[n]; o.kept[n] = was === undefined ? 1 : min(1, was + dt / (A.time?.[n] ?? 6)); A.keep?.[n]?.(o.kept[n], dt); if (o.kept[n] >= 1 && !o.solid[n]) o.solid[n] = (A.solids?.[n] ?? []).map(q => C.more({ kind: 'cyl', look: 'none', h: 0.4, ...q })); }
+    if (A.pin) { const P = A.pin, v = o.v?.b, L = o.leaving, on = v && (!s && o.here || o.joining || L && L.t < 1.1); o.pin = on ? min(1, (o.pin || 0) + dt * 2) : 0; P.visible = o.pin > 0; // it lies before its feet and shines a little; when you say yes it comes to you
+      if (on) { const r = v.r + 0.16, k = L ? min(1, L.t / 1.0) : 0, e = k * k * (3 - 2 * k), x = v.x + sin(v.yaw) * r, z = v.z + cos(v.yaw) * r; P.position.set(x + (me.x - x) * e, v.y + 0.1 + 0.03 * sin(T * 2.2) + (me.y + 1.15 - v.y) * e, z + (me.z - z) * e); P.rotation.y = T * 0.9; P.scale.setScalar(max(0.001, o.pin * (1 - 0.75 * e))); if (!L) marks.put(2, x, v.y, z, 0.42 + 0.04 * sin(T * 2.2), GOLD, 0.5 * o.pin); } }
     A.update?.(T, dt, { near: k, d: o.d, night: U.night.value });
   }
   const tmp = new THREE.Vector3(), floor = Math.floor;
