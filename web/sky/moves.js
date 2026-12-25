@@ -4,7 +4,8 @@
 // only numbers into bones, so it runs in a test too. Nothing is made per frame.
 //
 // loadMoves(loadPack) -> clips { name: { T, loop, n, q, h, v, st } }
-// createMotion(bones, clips, { who }) -> m
+// readOwn(bytes) -> the same kind of clips out of assets/people/<who>_own.pack (art/sky/ways.py): how one person jumps, slides, lands and glides
+// createMotion(bones, clips, { who, own }) -> m      own: those clips. m.learn(own): when they come later; what somebody has not of their own goes the general way
 //   bones: the 25 bones of rig.py by name (an object, a Map, an array or a Skeleton)
 //   m.update(p, dt, t, extra)  p: a runner. extra, all of it optional: anim (this clip and nothing else), face, still (no feet on slopes: far away),
 //      gx gz (speed of what you stand on), x y z yaw (where p is drawn), look [x, y, z] (a point to look at), umbrella 0..1 (hold it up whatever you do), fade (s, how long the change to a new clip takes)
@@ -30,6 +31,19 @@ export async function loadMoves(loadPack) {
       if (what === 'quaternion') for (let f = 0; f < c.n; f++) for (let e = 0; e < 4; e++) c.q[f * N4 + i * 4 + e] = k.values[f * 4 + e];
       else if (what === 'position') c.h.set(k.values);
     }
+  }
+  return out;
+}
+
+// --- OWN MOVES (claude/own-moves): the small file of one person, unpacked. u32 how long the list is, the list as JSON { at: how fine a turn is kept, hat: a place, clips: [[name, T, loop, n]] },
+// then for every clip, every bone and every number of its turn: the first value and what is added from pose to pose, twice over, in signed pieces of seven bits; the hips the same way
+export function readOwn(u8) {
+  const v = new DataView(u8.buffer, u8.byteOffset, u8.byteLength), len = v.getUint32(0, true), J = JSON.parse(new TextDecoder().decode(u8.subarray(4, 4 + len))), out = {}; let o = 4 + len;
+  const next = () => { let x = 0, s = 1, b; do { b = u8[o++]; if (b === undefined) throw new Error('own moves: too short'); x += (b & 127) * s; s *= 128; } while (b > 127); return x % 2 ? -(x + 1) / 2 : x / 2; };
+  const line = (n, put, k) => { let x = 0, d = 0; for (let f = 0; f < n; f++) { const e = next(); if (f < 2) { x += e; d = f ? e : 0; } else { d += e; x += d; } put(f, x / k); } };
+  for (const [name, T, loop, n] of J.clips) {
+    const c = out[name] = { name, T, loop: !!loop, v: 0, st: 0, n, q: new Float32Array(n * N4), h: new Float32Array(n * 3) };
+    for (let j = 0; j < N4; j++) line(n, (f, x) => { c.q[f * N4 + j] = x; }, J.at); for (let j = 0; j < 3; j++) line(n, (f, x) => { c.h[f * 3 + j] = x; }, J.hat);
   }
   return out;
 }
@@ -75,7 +89,20 @@ const STYLE = {
   bo: [['upperarm_l', 0, 0, 0.09], ['upperarm_r', 0, 0, -0.09], ['forearm_l', -0.05, 0, 0], ['forearm_r', -0.05, 0, 0], ['thigh_l', 0, 0.03, 0.03], ['thigh_r', 0, -0.03, -0.03], ['fingers_l', 0, 0, -0.12], ['fingers_r', 0, 0, 0.12]],
   lan: [['upperarm_l', 0, 0, -0.03], ['upperarm_r', 0, 0, 0.03], ['thigh_l', 0, 0, -0.018], ['thigh_r', 0, 0, 0.018]],
 };
-export function createMotion(bones, clips, { who = 'lan' } = {}) {
+// --- OWN MOVES: what belongs to a person and is no clip. lean: into a bend, brake: how much the body answers to starting and stopping, dip: how deep a landing goes through the knees while running,
+// nose: how far forward a dive tips at most (radians); k c: how stiff and how slow the knees come back, fade: how fast somebody flows into a movement (else FADE), dust and pitch: how much a foot stirs up and how high it sounds (fx.js and audio.js ask wayOf)
+const PLAIN = { nose: 0.5, lean: 1, brake: 1, dip: 1, k: 340, c: 27, fade: {}, dust: 1, pitch: 1, loud: 1 };
+export const WAYS = {
+  lan: { ...PLAIN, lean: 1.1, brake: 0.85, dip: 0.7, k: 430, c: 27, fade: { slide: 0.17, roll: 0.11 }, dust: 0.7, pitch: 1.14, loud: 0.85 }, // light: hardly down and up again
+  bo: { ...PLAIN, fade: { loco: 0.2, skid: 0.15 }, lean: 0.9, brake: 1.7, dip: 1.4, k: 260, c: 25, dust: 1.45, pitch: 0.86, loud: 1.12 }, // heavy: deep, and slowly up
+  xin: { ...PLAIN, fade: { roll: 0.11 }, lean: 0.75, brake: 0.35, dip: 0.8, k: 340, c: 34, dust: 0.85, pitch: 0.97, loud: 0.9 }, // calm: no swinging after
+  asami: { ...PLAIN, nose: 0.06, lean: 1.25, brake: 0.8, dip: 0.85, k: 300, c: 31, fade: { slide: 0.17, long: 0.11, land_soft: 0.08, roll: 0.11 }, dust: 0.75, pitch: 1.07, loud: 0.85 }, // she goes over in a bend like a dancer
+  masker: { ...PLAIN, fade: { loco: 0.22, skid: 0.14 }, lean: 0.8, brake: 1.0, dip: 1.15, k: 250, c: 30, dust: 1.2, pitch: 0.9, loud: 1.05 }, // the weight of a cloak
+};
+export const wayOf = who => WAYS[who] || PLAIN;
+const TREAD = new Set(['jump', 'jump2', 'land', 'slide', 'dive']), SILENT = {};
+export const treadOf = (e, who) => { const w = TREAD.has(e?.type) && WAYS[who]; return w ? { pitch: w.pitch, vol: w.loud } : SILENT; }; // how the feet of this person sound (main.js gives it to audio.on)
+export function createMotion(bones, clips, { who = 'lan', own = null } = {}) {
   const src = bones?.bones || bones, node = BONES.map(n => (src?.get ? src.get(n) : Array.isArray(src) ? src.find(b => b?.name === n) : src?.[n]) || null);
   const off = new Float32Array(N3); node.forEach((b, i) => { if (b) { off[i * 3] = b.position.x; off[i * 3 + 1] = b.position.y; off[i * 3 + 2] = b.position.z; } });
   const style = STYLE[who] || [], tune = style.map(([b, x, y, z]) => { euler(x, y, z); return [IX[b], Q[0], Q[1], Q[2], Q[3]]; });
@@ -83,21 +110,25 @@ export function createMotion(bones, clips, { who = 'lan' } = {}) {
   const m = { name: 'idle', kind: 'idle', face: null, step: 0, t: 0, who, phase: 0, mirror: false };
   let first = true, look = 7 + (who === 'bo' ? 2 : 0), ground = false, g0 = null, kind0 = '';
   const S = { lean: 0, pitch: 0, hy: 0, hp: 0, drop: 0, dropV: 0, step: 0, slope: 0, side: 0, down: 0, on: 0, flat: 0, turn: 0,
-    sp: 0.5, foot: 0.5, x0: NaN, y0: NaN, z0: NaN, yaw0: NaN, v0: 0.5, vy0: 0.5, airT: 0.5, air0: 0.5, dt1: 1 / 60, rest: 0.5, kick0: 0.5, climb0: 0.5, belly0: 0.5, hitAt: 9.5, fade: 0.2, reach: 0.5, hold: 0.5 }; // in here, and not as loose names: a number in an object is changed in place, so nothing is left over for the cleaner
-  for (const k of ['sp', 'foot', 'v0', 'vy0', 'airT', 'air0', 'rest', 'kick0', 'climb0', 'belly0', 'reach', 'hold']) S[k] = 0;
+    sp: 0.5, foot: 0.5, x0: NaN, y0: NaN, z0: NaN, yaw0: NaN, v0: 0.5, vy0: 0.5, airT: 0.5, air0: 0.5, dt1: 1 / 60, rest: 0.5, kick0: 0.5, climb0: 0.5, belly0: 0.5, hitAt: 9.5, fade: 0.2, reach: 0.5, hold: 0.5, upL: 0.5, upR: 0.5 }; // in here, and not as loose names: a number in an object is changed in place, so nothing is left over for the cleaner
+  for (const k of ['sp', 'foot', 'v0', 'vy0', 'airT', 'air0', 'rest', 'kick0', 'climb0', 'belly0', 'reach', 'hold', 'upL', 'upR']) S[k] = 0;
   const has = k => !!clips?.[k], mine = {}; for (const k in clips || {}) if (k.endsWith('_' + who)) mine[k.slice(0, -who.length - 1)] = clips[k]; // idle_bo is how Bo does idle
   for (const k in clips || {}) if (k.endsWith('_lan') && !mine[k.slice(0, -4)] && !has(k.slice(0, -4))) mine[k.slice(0, -4)] = clips[k]; // and who has nothing of their own does it like Lan
+  // --- OWN MOVES: what this person has goes first. Only one take-off is kept; off the other foot it is the same in the mirror
+  const way = wayOf(who), clip = k => mine[k] || clips[k]; let other = false, taught = false;
+  const learn = l => { for (const k in l || {}) mine[k] = l[k]; if (l?.jump_l && !l.jump_r) { mine.jump_r = l.jump_l; other = true; } }; learn(own);
+  m.learn = l => { if (l) { learn(l); taught = !first; } }; // in the middle of a movement: it flows over like any other change
 
   // ---------- which movement: sets m.kind, and m.t to its beginning when it is a new one
   function start(kind, o = 0) { if (m.kind !== kind || o === 2) { m.kind = kind; m.t = 0; return true; } return false; }
   function choose(p, dt, extra, g, v1) {
-    const v = p.vy || 0, landed = g && !ground, off_ = !g && ground, T = clips[m.kind]?.T || 0;
+    const v = p.vy || 0, landed = g && !ground, off_ = !g && ground, T = clip(m.kind)?.T || 0;
     const fin = m.t >= T;
     if (extra.anim) { let k = EMOTE[extra.anim] || extra.anim; return start(has(k) || mine[k] ? k : 'idle'); }
     if (p.stun > 0) {
       if (S.hitAt > 5) { S.hitAt = 0; return start('hit', 2); } S.hitAt += dt;
       if (!g) return m.kind === 'hit' && !fin ? false : start('tumble');
-      const T2 = clips.getup.T; const s = start('getup'); m.t = max(0, T2 - p.stun - dt); return s; // up again just in time
+      const T2 = clip('getup').T; const s = start('getup'); m.t = max(0, T2 - p.stun - dt); return s; // up again just in time
     }
     S.hitAt = 9; if (g) kind0 = m.kind;
     if (p.vine) return start('hang');
@@ -110,7 +141,7 @@ export function createMotion(bones, clips, { who = 'lan' } = {}) {
       if (p.slide > 0) return start(p.belly === undefined && (m.kind === 'dive' || m.kind === 'belly') ? 'belly' : 'slide');
       if (p.roll > 0) return start('roll');
       if (m.kind === 'roll' && !fin && S.sp > 1) return false;
-      if (landed && (S.air0 > 0.2 || S.vy0 < -5)) { S.dropV -= clamp(-S.vy0, 0, 24) * 0.3; if (S.sp < 1.6) return start(S.vy0 < -16.5 ? 'land_hard' : 'land_soft', 2); m.phase = m.mirror ? 0.97 : 0.47; }
+      if (landed && (S.air0 > 0.2 || S.vy0 < -5)) { S.dropV -= clamp(-S.vy0, 0, 24) * 0.3 * way.dip; if (S.sp < 1.6) return start(S.vy0 < -16.5 ? 'land_hard' : 'land_soft', 2); m.phase = m.mirror ? 0.97 : 0.47; }
       if ((m.kind === 'land_soft' || m.kind === 'land_hard') && !fin && S.sp < 1.6) return false;
       if (p.emoteT > 0 && p.emote) { const k = EMOTE[p.emote] || p.emote; if (has(k)) return start(k); }
       if (m.kind === 'loco' && S.foot > 5.2 && v1 < 4.6 && S.v0 - v1 > 30 * dt) { m.mirror = m.phase > 0.2 && m.phase < 0.7; return start('skid', 2); } // braking hard out of a run, on the S.foot that comes down next
@@ -147,7 +178,7 @@ export function createMotion(bones, clips, { who = 'lan' } = {}) {
 
   // ---------- the pose of that movement at this moment
   function gaits(dt, move) {
-    const s = max(S.sp, 0.5), W = clips.walk, J = clips.jog, R = clips.run, X = clips.sprint; let a, b, w;
+    const s = max(S.sp, 0.5), W = clip('walk'), J = clip('jog'), R = clip('run'), X = clip('sprint'); let a, b, w;
     if (s < J.v) { a = W; b = J; w = sm(W.v, J.v, s); } else if (s < R.v) { a = J; b = R; w = (s - J.v) / (R.v - J.v); } else { a = R; b = X; w = sm(7.3, 9.4, s); }
     const stride = a.v * a.T + (b.v * b.T - a.v * a.T) * w, before = m.phase;
     if (move) { m.phase = (m.phase + s * dt / stride) % 1; m.step = m.phase < before ? 1 : before < 0.5 && m.phase >= 0.5 ? 2 : 0; }
@@ -157,11 +188,11 @@ export function createMotion(bones, clips, { who = 'lan' } = {}) {
   function air(p) { // by how fast you go up or down, so it always fits the height of the jump
     const v = p.lift ? -7 : p.vy || 0, t = m.t; let a, b, w;
     if (v > 0.5) { a = 'apex'; b = 'rise'; w = sm(0.5, 6, v); } else if (v > -8) { a = 'apex'; b = 'fall'; w = sm(0.5, -7, v); } else { a = 'fall'; b = 'fall_fast'; w = sm(-13, -21, v); }
-    m.name = w > 0.5 ? b : a; sample(clips[a], t, PA, m.mirror); if (w > 0.001) { sample(clips[b], t, PB, m.mirror); blend(PA, PB, w); }
+    m.name = w > 0.5 ? b : a; sample(clip(a), t, PA, m.mirror); if (w > 0.001) { sample(clip(b), t, PB, m.mirror); blend(PA, PB, w); }
   }
   function make(p, dt, move) {
     const k = m.kind; m.step = 0;
-    if (k === 'loco') gaits(dt, move); else if (k === 'air') air(p); else { const c = mine[k] || clips[k] || clips.idle; m.name = k; sample(c, m.t, PA, k === 'skid' && m.mirror); }
+    if (k === 'loco') gaits(dt, move); else if (k === 'air') air(p); else { const c = clip(k) || clip('idle'); m.name = k; sample(c, m.t, PA, k === 'skid' && m.mirror || other && k === 'jump_r'); }
   }
 
   // ---------- a leg: move its S.foot by (0, dy, 0) and turn it with the slope
@@ -204,13 +235,14 @@ export function createMotion(bones, clips, { who = 'lan' } = {}) {
     const g = p.ground || null, vx = (p.vx || 0) - (extra.gx || 0), vz = (p.vz || 0) - (extra.gz || 0), yaw = extra.yaw ?? p.yaw ?? 0;
     const v = hypot(vx, vz); S.foot = max(v, S.foot - dt * 26); S.sp += (v - S.sp) * (first ? 1 : 1 - exp(-dt * 26));
     const cut = first; S.air0 = S.airT; S.airT = g ? 0 : S.airT + dt; // how long the flight was
-    const kind = m.kind, fresh = choose(p, dt, extra, !!g, v);
-    if (!fresh && move) m.t += dt;
+    const kind = m.kind, chosen = choose(p, dt, extra, !!g, v), fresh = chosen || taught;
+    if (!chosen && move) m.t += dt;
     make(p, dt, move);
     // the change: remember how far the old pose was from the new one, and how fast it was going; that fades away
-    if (first) { gx.fill(0); gv.fill(0); }
-    else if (fresh && (m.kind !== kind || m.kind !== 'loco')) {
-      S.fade = extra.fade ?? FADE[m.kind] ?? 0.18; if (kind === 'flip' || kind === 'tumble') S.fade = max(S.fade, 0.12);
+    if (first) { gx.fill(0); gv.fill(0); S.upL = S.upR = 0; }
+    else if (fresh && (m.kind !== kind || m.kind !== 'loco' || taught)) {
+      taught = false; S.fade = extra.fade ?? way.fade[m.kind] ?? FADE[m.kind] ?? 0.18; if (kind === 'flip' || kind === 'tumble') S.fade = max(S.fade, 0.12);
+      if (S.reach > 0.01 && (m.kind === 'dive' || m.kind === 'wall_kick') && has('reach')) { sample(clips.reach, t, PC); for (const a of ARM) { blend(was, PC, S.reach, a, a + 6); blend(last, PC, S.reach, a, a + 6); } S.reach = 0; } // OWN MOVES: hands that were at a wall flow along with the change; two pulls at one arm made it snap over
       const r = 1 / max(S.dt1, 1 / 120); for (let i = 0; i < N; i++) { gap(was, PA, i, gx, i * 3); gap(was, last, i, gv, i * 3); let s = 0; for (let e = i * 3; e < i * 3 + 3; e++) { gv[e] *= r; s += gv[e] * gv[e]; } if (s > 100) { s = 10 / sqrt(s); for (let e = i * 3; e < i * 3 + 3; e++) gv[e] *= s; } }
       for (let e = 0; e < 3; e++) { gx[N3 + e] = was[N4 + e] - PA[N4 + e]; gv[N3 + e] = clamp((was[N4 + e] - last[N4 + e]) * r, -2, 2); }
     }
@@ -227,16 +259,16 @@ export function createMotion(bones, clips, { who = 'lan' } = {}) {
     if (abs(S.turn) > 0.004) { const a = sin(S.turn / 2), b = cos(S.turn / 2); turn(0, a, 0, b, P[N4], P[N4 + 1], P[N4 + 2]); P[N4] = V[0]; P[N4 + 2] = V[2]; pre(P, HIPS, 0, a, 0, b); }
     const acc = move ? clamp((v - S.v0) / dt, -60, 60) : 0; S.v0 = v;
     // arms that reach for a wall while you still go up along it
-    if (move) { S.reach += ((!forced && !g && p.wallT > 0 && !p.sinking && m.kind !== 'wall_kick' && p.vy > -1 ? 1 : 0) - S.reach) * e14; S.hold += ((forced ? 0 : extra.umbrella || 0) - S.hold) * e14; }
+    if (move) { S.reach += ((!forced && !g && p.wallT > 0 && !p.dive && !p.sinking && m.kind !== 'wall_kick' && p.vy > -1 ? 1 : 0) - S.reach) * e14; S.hold += ((forced ? 0 : extra.umbrella || 0) - S.hold) * e14; }
     if (S.reach > 0.01 && has('reach')) { sample(clips.reach, t, PC); for (const a of ARM) blend(P, PC, S.reach, a, a + 6); }
-    if (S.hold > 0.01 && m.kind !== 'glide' && m.kind !== 'glide_open') { sample(clips.glide, t, PC); blend(P, PC, S.hold, ARM[1], ARM[1] + 6); }
+    if (S.hold > 0.01 && m.kind !== 'glide' && m.kind !== 'glide_open') { sample(clip('glide'), t, PC); blend(P, PC, S.hold, ARM[1], ARM[1] + 6); }
     // lean into the bend and into the speed
     if (move) {
-      S.lean += ((running ? clamp(-om * v * 0.0065, -0.34, 0.34) : m.kind === 'glide' ? clamp(-om * 0.10, -0.4, 0.4) : 0) - S.lean) * e8;
-      S.pitch += ((running ? clamp(acc * 0.006, -0.16, 0.2) : 0) - S.pitch) * e8;
+      S.lean += ((running ? clamp(-om * v * 0.0065 * way.lean, -0.36, 0.36) : m.kind === 'glide' ? clamp(-om * 0.10, -0.4, 0.4) : 0) - S.lean) * e8;
+      S.pitch += ((running ? clamp(acc * 0.006 * way.brake, -0.2, 0.24) : 0) - S.pitch) * e8;
     }
     let up = S.pitch, over = S.lean;
-    if (m.kind === 'dive') up += clamp(-(p.vy || 0) * 0.045, -0.42, 0.5) * sm(0.05, 0.25, m.t); // the body follows its path through the air
+    if (m.kind === 'dive') up += clamp(-(p.vy || 0) * 0.045, -0.42, way.nose) * sm(0.05, 0.25, m.t); // the body follows its path through the air
     if (up || over) {
       euler(up, 0, over); const c = m.kind === 'dive' ? 0.46 : m.kind === 'glide' ? 1.7 : 0; turn(Q[0], Q[1], Q[2], Q[3], P[N4], P[N4 + 1] - c, P[N4 + 2]); P[N4] = V[0]; P[N4 + 1] = V[1] + c; P[N4 + 2] = V[2]; pre(P, HIPS, Q[0], Q[1], Q[2], Q[3]);
       if (m.kind !== 'dive') { euler(-up * 0.5, 0, -over * 0.6); mul(P, NECK, Q[0], Q[1], Q[2], Q[3]); }
@@ -256,7 +288,7 @@ export function createMotion(bones, clips, { who = 'lan' } = {}) {
     if (move) {
       const hard = g && (g.kind === 'box' || g.kind === 'cyl' || g !== g0) && ground && S.y0 === S.y0, d = hard ? y - S.y0 - ((g.cy || 0) - (g.py || 0)) : 0;
       if (abs(d) > 0.05 && abs(d) < 0.7) S.step = clamp(S.step - d, -0.34, 0.34); S.step *= exp(-dt * (g ? 11 : 30));
-      const k = 340, c = 27; for (let i = 0, h = dt / 2; i < 2; i++) { S.dropV += (-k * S.drop - c * S.dropV) * h; S.drop += S.dropV * h; } S.drop = clamp(S.drop, -0.3, 0.05); S.x0 = X; S.y0 = y; S.z0 = Z; g0 = g; // a spring that swings back a little
+      const k = way.k, c = way.c; for (let i = 0, h = dt / 2; i < 2; i++) { S.dropV += (-k * S.drop - c * S.dropV) * h; S.drop += S.dropV * h; } S.drop = clamp(S.drop, -0.3, 0.05); S.x0 = X; S.y0 = y; S.z0 = Z; g0 = g; // a spring that swings back a little
       S.on += ((legs ? 1 : 0) - S.on) * (1 - exp(-dt * 18)); S.flat += ((flat ? 1 : 0) - S.flat) * (1 - exp(-dt * 16));
     }
     let dl = 0, dr = 0, low = 0, sx = 0, sz = 0;
@@ -266,9 +298,11 @@ export function createMotion(bones, clips, { who = 'lan' } = {}) {
     } else if (legs && !extra.still) { ankle(P, 0); dl = max(0, -0.004 - spot[1]); ankle(P, 1); dr = max(0, -0.004 - spot[1]); } // halfway between two movements a foot can come under the floor: not here
     if (move) { const k = 1 - exp(-dt * 16); S.down += (low - S.down) * k; S.slope += (sx - S.slope) * k; S.side += (sz - S.side) * k; }
     if (S.flat > 0.02) { // lying down: the whole body follows the slope, and nothing goes through the floor on the way there
-      let a = 1; for (let s = 0; s < 2; s++) { ankle(P, s); a = min(a, spot[1]); } if (flat && a < 0.02) P[N4 + 1] += 0.02 - a;
+      let a = 1; for (let s = 0; s < 2; s++) { ankle(P, s); a = min(a, spot[1]); } const y0 = m.kind === 'slide' ? 0.045 : 0.02; if (flat && a < y0) P[N4 + 1] += y0 - a;
       if (abs(S.slope) + abs(S.side) > 0.01) { euler(atan2(S.slope, 1) * S.flat, 0, atan2(S.side, 1) * S.flat); turn(Q[0], Q[1], Q[2], Q[3], P[N4], P[N4 + 1], P[N4 + 2]); P[N4] = V[0]; P[N4 + 1] = V[1]; P[N4 + 2] = V[2]; pre(P, HIPS, Q[0], Q[1], Q[2], Q[3]); }
     }
+    // OWN MOVES: getting up out of a slide the knee bends, a little more every picture, so that the foot stays out of the floor; and it stretches again just as slowly, also when you jump halfway
+    if (S.flat > 0.02 && running || S.upL + S.upR > 0) for (let s = 0; s < 2; s++) { ankle(P, s); const u = S.flat > 0.02 && running ? clamp(0.05 - spot[1], 0, 0.3) : 0, was = s ? S.upR : S.upL, k = move ? clamp(u, max(0, was - 2.4 * dt), was + 1.5 * dt) : was; if (s) S.upR = k; else S.upL = k; if (k > 0.002) leg(P, s, k, 0, 0); }
     const sink = (S.drop + S.step + S.down) * (forced ? 0 : 1);
     if (!forced && S.on > 0.02 && (abs(sink) > 5e-4 || dl || dr)) {
       const h = clamp(sink, -0.36, 0.12); P[N4 + 1] += h * S.on; leg(P, 0, (dl - h) * S.on, S.slope * S.on, S.side * S.on); leg(P, 1, (dr - h) * S.on, S.slope * S.on, S.side * S.on);

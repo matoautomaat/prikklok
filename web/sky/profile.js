@@ -9,7 +9,7 @@ const obj = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 const one = (v, l) => (l.includes(v) ? v : l[0]);
 const names = v => (Array.isArray(v) ? [...new Set(v.filter(s => typeof s === 'string' && s.length < 40))].slice(0, 200) : []);
 const RARE = /^rare\./, toldOf = v => { const l = Array.isArray(v) ? [...new Set(v.filter(s => typeof s === 'string' && s.length < 60))] : [], old = new Set(l.filter(s => RARE.test(s)).slice(0, -40)); return l.filter(s => !old.has(s)).slice(0, 600); }; // rare animals pass by without end: only the last forty are kept, never at the cost of a story
-const marks = v => { const o = obj(v); return o.kinds ? { kinds: Object.fromEntries(Object.entries(obj(o.kinds)).filter(([k, n]) => k.length < 40 && (n === 1 || n === 2)).slice(0, 300)), families: names(o.families), all: Math.round(num(o.all, 0, 999, 0)) } : null; };
+const marks = v => { const o = obj(v); return o.kinds ? { kinds: Object.fromEntries(Object.entries(obj(o.kinds)).filter(([k, n]) => k.length < 40 && (n === 1 || n === 2)).slice(0, 300)), families: names(o.families), all: Math.round(num(o.all, 0, 999, 0)), ...(o.forms === true ? { forms: true } : {}) } : null; };
 export const MOVES = ['move', 'look', 'jump', 'jump2', 'glide', 'slide', 'dive', 'smash', 'wall', 'rope', 'long']; // what the small pictures teach
 
 function clean(raw) {
@@ -17,7 +17,7 @@ function clean(raw) {
   return {
     v: 2,
     look: { who: one(l.who, ['lan', 'bo', 'xin', 'asami', 'masker']), palette: Math.round(num(l.palette, 0, 7, 0)), umbrella: Math.round(num(l.umbrella, 0, 11, 0)), ...Object.fromEntries(SLOTS.map(k => [k, WEAR_ID[l[k]]?.slot === k ? l[k] : ''])) },
-    settings: { quality: one(s.quality, ['auto', 'high', 'medium', 'low']), sfx: num(s.sfx, 0, 1, 0.8), music: num(s.music, 0, 1, 0.6), haptics: bool(s.haptics, true), saver: bool(s.saver, false), shake: bool(s.shake, true), together: bool(s.together, false), sens: num(s.sens, 0.4, 2, 1) },
+    settings: { quality: one(s.quality, ['auto', 'high', 'medium', 'low']), sfx: num(s.sfx, 0, 1, 0.8), music: num(s.music, 0, 1, 0.6), haptics: bool(s.haptics, true), saver: bool(s.saver, false), shake: bool(s.shake, true), swift: bool(s.swift, false), together: bool(s.together, false), minimap: bool(s.minimap, true), sens: num(s.sens, 0.4, 2, 1) },
     known: Object.fromEntries(MOVES.map(m => [m, Math.round(num(k[m], 0, 9, 0))])),
     areas: names(r.areas), told: toldOf(r.told), // places you have been, things the guide already said
     best: Object.fromEntries(Object.entries(obj(r.best)).filter(([k, s]) => /^[a-z_]{1,24}$/.test(k) && Number.isFinite(s) && s >= 1 && s < 36000).slice(0, 20)), // your best time of a race, in seconds (echo/race.js)

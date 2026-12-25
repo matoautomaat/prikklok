@@ -42,6 +42,12 @@ test('the wild ones: only a few at once, on their feet; a curious one comes when
   const born = wild.take(o.wild.id); assert.equal(born.species, o.wild.species); S.run(3); assert.equal(wild.at(o.wild.id), null); wild.dispose(); assert.equal(nav.bodies.length, 0);
 });
 
+test('the one you fight with never vanishes: not when its time is over, not when it was just leaving to make room', () => {
+  const S = stage(), { C, me } = S, wild = createWild({ ...S, sky: () => ({ phase: 'morning', weather: 'clear' }) }); S.parts.push(wild); const l = wildsAt(1.8e12, C.homes); wild.set(l); S.run(20);
+  for (const how of ['time', 'room', 'going']) { const o = [...wild.list.values()].find(q => q.B && !q.bye && !q.out); assert.ok(o); const B = o.B, id = o.wild.id; me.x = o.b.x + 2; me.z = o.b.z; me.y = o.b.y; if (how === 'room') o.out = true; if (how === 'going') wild.set(l.filter(q => q.id !== id)); wild.hold(id, true); if (how === 'time') wild.set(l.filter(q => q.id !== id)); S.run(45); assert.equal(wild.at(id), B, how + ': gone in the middle of the fight'); wild.hold(id, false); wild.set(l); }
+  wild.dispose();
+});
+
 test('a shy one: a run makes it go and says how to do it better, standing still brings it to you', () => {
   const S = stage(), told = [], { C, me } = S, wild = createWild({ ...S, sky: () => ({ phase: 'morning', weather: 'clear' }), help: k => told.push(k) }); S.parts.push(wild); const l = wildsAt(1.8e12, C.homes).map(q => ({ ...q, temper: 'shy' })); wild.set(l); S.run(10);
   const o = [...wild.list.values()].find(q => q.B && q.pose !== 'sleep' && !q.b.wing); assert.ok(o); const { x, z } = o.b; me.x = x + 10; me.z = z; me.y = o.b.y; S.run(1); S.walk(o.b.x + 4, o.b.z, 6); assert.ok(told.includes('say.shy'));
@@ -53,7 +59,7 @@ test('companions keep up over every road, each in its own place, and never stand
   let sum = 0, n = 0, inside = 0, lost = 0; const was = new Map();
   for (const T of C.trails) { [me.x, me.y, me.z] = T.pts[0]; S.run(2); for (const q of T.pts.slice(1)) S.walk(q[0], q[2], 6, () => { for (const o of pack.list) { const d = far(o, me); sum += d; n++; if (d < o.b.r + 0.1 && Math.abs(o.b.y - me.y) < 0.8) inside++; if (o.puff && !was.get(o)) lost++; was.set(o, o.puff); } }); }
   assert.ok(sum / n < 6, 'they stay near: ' + (sum / n).toFixed(1) + ' m'); assert.ok(inside / n < 0.004, `inside you ${inside} of ${n}`); assert.ok(lost < 12, 'puffs of light: ' + lost);
-  S.run(9); for (const o of pack.list) assert.ok(far(o, me) < 4, 'they come to you when you stand still'); pack.dispose(); assert.equal(S.nav.bodies.length, 0);
+  S.run(9); const came = new Set(); S.run(10, () => { for (const o of pack.list) if (far(o, me) < 4) came.add(o); }); assert.equal(came.size, 3, 'they come to you when you stand still, the dawdler in its own time'); pack.dispose(); assert.equal(S.nav.bodies.length, 0);
 });
 
 test('hopelessly far away it comes back in a puff of light', () => {

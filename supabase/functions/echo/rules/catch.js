@@ -123,7 +123,7 @@ export const STARS = [
   ['grown', ['Bij jou groot geworden', '在你身边长大了']],
 ];
 const INSTEAD = { strong: 'shown' }; // the same star without a fight. shown: a friend of this kind who fetched a stone of his own sort, or ate and is strong enough by now
-const BIT = Object.fromEntries(['seen', 'day', 'night', 'weather', 'beaten', 'strong', 'caught', 'fed', 'friend', 'grown', 'helped', 'shown'].map((k, i) => [k, 1 << i]));
+const BIT = Object.fromEntries(['seen', 'day', 'night', 'weather', 'beaten', 'strong', 'caught', 'fed', 'friend', 'grown', 'helped', 'shown'].map((k, i) => [k, 1 << i])); BIT.big = 1 << 20; // big: no star, but the book knows that a grown one stood before you
 export const PAGE_GIFT = { lanterns: { gold: 1 } }; // a full page, once
 export const hasStar = (page, star) => !!((page | 0) & (BIT[star] | BIT[INSTEAD[star]])); // either way
 export const isFull = page => STARS.every(([k]) => hasStar(page, k));

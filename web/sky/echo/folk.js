@@ -8,7 +8,7 @@
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { createDrawing, NB, ROW, DATA } from './folk_draw.js';
 import { createDragons } from './folk_dragon.js';
-import { MOVES, LOOKS, FACES, G, NG, FIRM, GRIPS, LONG } from './folk_moves.js';
+import { MOVES, LOOKS, FACES, MOODS, G, NG, FIRM, GRIPS, LONG } from './folk_moves.js';
 
 const { sin, cos, sqrt, min, max, abs, PI, exp, hypot, floor, atan2 } = Math, TAU = PI * 2, clamp = (x, a, b) => (x < a ? a : x > b ? b : x), near = a => ((a + PI) % TAU + TAU) % TAU - PI, ease = t => t * t * (3 - 2 * t);
 export const KINDS = Object.keys(LOOKS);
@@ -19,6 +19,7 @@ const turn = (o, y, x, z) => { const a = cos(y), b = sin(y), c = cos(x), d = sin
 const frame = (o, ax, ay, az, nx, ny, nz) => { let l = hypot(ax, ay, az) || 1; ax /= l; ay /= l; az /= l; const k = ax * nx + ay * ny + az * nz; nx -= ax * k; ny -= ay * k; nz -= az * k; l = hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l; o[0] = ax; o[1] = ay; o[2] = az; o[3] = nx; o[4] = ny; o[5] = nz; o[6] = ay * nz - az * ny; o[7] = az * nx - ax * nz; o[8] = ax * ny - ay * nx; return o; };
 const back = (o, a) => { o[0] = a[0]; o[1] = a[3]; o[2] = a[6]; o[3] = a[1]; o[4] = a[4]; o[5] = a[7]; o[6] = a[2]; o[7] = a[5]; o[8] = a[8]; return o; };
 const T1 = mat(), T2 = mat(), T3 = mat();
+const keyOf = (kind, v) => (kind === 'visitor' ? 'visitor' + v % 4 : LOOKS[kind]?.more && v % LOOKS[kind].each.length ? kind + v % LOOKS[kind].each.length : kind); // knights and stall keepers come in three bodies: knight, knight1, knight2
 const LAP = [-1.25, 0.12, -0.55, 0.82, 0.82, 0.82]; // how a skirt lies when somebody sits: the turn of its front, back and sides, and how much of its length is left
 const STD = { x: 0.132, y: 1.16, z: -0.01, arm: 0.426, leg: 0.759, hip: 0.865 }; // the body for which the moves are written
 
@@ -26,13 +27,13 @@ export async function createFolk(o) { // without them there is no story in a lan
   for (let i = 0; ; i++) try { return await folk_(o); } catch (e) { if (i > 4) throw e; await new Promise(r => setTimeout(r, 1500 * (i + 1))); }
 }
 async function folk_({ w, look = w.look, kinds = KINDS }) {
-  const keys = [...new Set(kinds.flatMap(k => (k === 'visitor' ? [0, 1, 2, 3].map(i => 'visitor' + i) : [k])))], D = await createDrawing({ w, look, kinds: keys }), group = D.group, all = []; w.scene.add(group);
+  const keys = [...new Set(kinds.flatMap(k => (k === 'visitor' || LOOKS[k]?.more ? LOOKS[k].each.map((_, i) => keyOf(k, i)) : [k])))], D = await createDrawing({ w, look, kinds: keys }), group = D.group, all = []; w.scene.add(group);
   const NAMES = D.extras.bones.human.map(b => b[0]), UP = D.extras.bones.human.map(b => b[1]), I = Object.fromEntries(NAMES.map((n, i) => [n, i])), c3 = new THREE.Color();
   // what is measured once for every kind
   const bodies = new Map();
   function body(key) {
     let K = bodies.get(key); if (K) return K; const REST = D.extras.folk[key].rest, dist = (a, b) => hypot(...[0, 1, 2].map(i => REST[I[b]][i] - REST[I[a]][i])), sub = (a, b) => [0, 1, 2].map(i => REST[I[a]][i] - REST[I[b]][i]), cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-    K = { REST, L1: dist('ual', 'fal'), L2: dist('fal', 'hal'), K1: dist('thl', 'shl'), K2: dist('shl', 'ftl'), LIMB: {}, LEG: {}, hip: REST[0][1], ankle: REST[I.ftl][1], wide: REST[I.ftl][0] }; K.arm = (K.L1 + K.L2) / STD.arm; K.leg = (K.K1 + K.K2) / 0.761; K.up = REST[I.head][1] / 1.225;
+    K = { REST, parts: !!D.extras.folk[key].face, L1: dist('ual', 'fal'), L2: dist('fal', 'hal'), K1: dist('thl', 'shl'), K2: dist('shl', 'ftl'), LIMB: {}, LEG: {}, hip: REST[0][1], ankle: REST[I.ftl][1], wide: REST[I.ftl][0] }; K.arm = (K.L1 + K.L2) / STD.arm; K.leg = (K.K1 + K.K2) / 0.761; K.up = REST[I.head][1] / 1.225;
     for (const [s, m] of [['l', 1], ['r', -1]]) { const d = sub('fa' + s, 'ua' + s), e = sub('ha' + s, 'fa' + s); K.LIMB[s] = [back(mat(), frame(mat(), ...d, ...cross(d, [0, 0, 1]))), back(mat(), frame(mat(), ...e, ...cross(e, [0, 0, 1]))), back(mat(), frame(mat(), ...e, -0.766 * m, -0.643, 0))]; K.LEG[s] = [['shl', 'thl'], ['ftl', 'shl']].map(([a, b]) => { const q = sub(a.slice(0, 2) + s, b.slice(0, 2) + s); return back(mat(), frame(mat(), ...q, ...cross([0, 0, 1], q))); }); }
     bodies.set(key, K); return K;
   }
@@ -63,6 +64,16 @@ async function folk_({ w, look = w.look, kinds = KINDS }) {
   }
   const plant = P => { for (let i = 0; i < 2; i++) { const m = i ? -1 : 1, q = P.K.wide * P.size; Object.assign(P.F[i], { x: P.x + P.co * m * q, z: P.z - P.si * m * q, y: P.y, yaw: P.yaw, t: -1 }); } };
 
+  // a face of loose pieces: what it wants (MOODS), softly; a blink is quick
+  const FB = ['eyes', 'joy', 'smile', 'talk', 'brow'];
+  function mimic(P, face, dt, big, sq) {
+    const to = MOODS[face] || MOODS.open, f = P.mien ||= Float64Array.from(MOODS.open), u = min(1, dt * 13); for (let i = 0; i < 7; i++) f[i] += (to[i] - f[i]) * (i === 0 || i === 5 ? min(1, dt * 24) : u);
+    const arch = f[1] > 0.5, open = f[5] > 0.14, lid = P.blink < 0.11 ? 0.05 : clamp(f[0], 0.05, 1.2), h = I.head, r = R[h], a = REST[h], s = X[h], kx = big * (1 + sq * 0.10), ky = big * (1 - sq * 0.16);
+    for (const n of FB) {
+      const b = I[n], q = REST[b], dx = (q[0] - a[0]) * kx, dy = (q[1] - a[1]) * ky + (n === 'brow' ? f[6] * 0.007 : 0), dz = (q[2] - a[2]) * kx, o = X[b]; o[0] = s[0] + r[0] * dx + r[3] * dy + r[6] * dz; o[1] = s[1] + r[1] * dx + r[4] * dy + r[7] * dz; o[2] = s[2] + r[2] * dx + r[5] * dy + r[8] * dz; R[b].set(r);
+      const [x, y] = n === 'eyes' ? (arch ? [0, 0] : [1, lid]) : n === 'joy' ? (arch ? [1, clamp(f[1], 0.6, 1)] : [0, 0]) : n === 'smile' ? (open ? [0, 0] : [f[2], f[3]]) : n === 'talk' ? (open ? [f[4], f[5]] : [0, 0]) : [1, 1]; write(P, b, kx * x, ky * y, kx * (y ? 1 : 0));
+    }
+  }
   // ---------------------------------------------------------------- one figure, one moment
   const swing = (a, i, to, firm, dt, soft = 0.55) => { a.v[i] += ((to - a.p[i]) * firm - a.v[i] * 2 * soft * sqrt(firm)) * dt; a.p[i] += a.v[i] * dt; return a.p[i]; };
   function hand(g, side, x, y, z, grip, bend) { const o = side ? G.L : G.R, m = side ? -1 : 1, q = GRIPS[grip] || GRIPS.hang; g[o] = x * m; g[o + 1] = y; g[o + 2] = z; for (let j = 0; j < 6; j++) g[o + 3 + j] = q[j] * (j % 3 ? 1 : m); g[side ? G.fL : G.fR] = bend ?? q[6]; } // x: to the middle is plus, for both
@@ -103,7 +114,7 @@ async function folk_({ w, look = w.look, kinds = KINDS }) {
     for (let i = 0; i < 2; i++) {
       const o = i ? G.L : G.R, q = i ? 'l' : 'r', m = i ? 1 : -1, U = I['ua' + q], E = I['fa' + q], H = I['ha' + q], ru = REST[U], sw = k[G.swing] * gait * (i ? -za + zb : za - zb) * -0.42; child(U);
       const px = ru[0] + (k[o] - STD.x * m) * K.arm - rc[0], py = ru[1] + (k[o + 1] - STD.y + abs(sw) * 0.10) * K.arm - rc[1], pz = ru[2] + (k[o + 2] - STD.z + sw * 0.8) * K.arm - rc[2], bx = C[0] * px + C[3] * py + C[6] * pz, by = C[1] * px + C[4] * py + C[7] * pz, bz = C[2] * px + C[5] * py + C[8] * pz;
-      const high = clamp((k[o + 1] - 1.1) * 3, 0, 1); reach(U, E, H, K.LIMB[q][0], K.LIMB[q][1], K.L1, K.L2, cx[0] + bx + (px - bx) * frees, cx[1] + by + (py - by) * frees, cx[2] + bz + (pz - bz) * frees, m * (0.55 - 0.25 * gait + 0.35 * high), -0.85 + 0.55 * high, -0.55 + 0.1 * high);
+      const high = clamp((k[o + 1] - 1.1) * 3, 0, 1); reach(U, E, H, K.LIMB[q][0], K.LIMB[q][1], K.L1, K.L2, cx[0] + bx + (px - bx) * frees, cx[1] + by + (py - by) * frees, cx[2] + bz + (pz - bz) * frees, m * ((L.elbow ?? 0.55) * (1 - 0.45 * gait) + (0.90 - (L.elbow ?? 0.55)) * high), -0.85 + 0.55 * high, -0.55 + 0.1 * high);
       mul(T3, frame(T1, k[o + 3], k[o + 4], k[o + 5], k[o + 6], k[o + 7], k[o + 8]), K.LIMB[q][2]); if (frees < 0.5) mul(R[H], C, T3); else R[H].set(T3); child(I['fi' + q]); mul(R[I['fi' + q]], R[H], turn(T2, 0, 0, -m * k[i ? G.fL : G.fR])); for (const b of [U, E]) write(P, b); write(P, H, L.hand || 1); X[I['fi' + q]][0] += 0; write(P, I['fi' + q], L.hand || 1);
       const pr = I['pr' + q]; child(pr, H); R[pr].set(R[H]); write(P, pr, P.held[i] ? 1 : 0); P.hands[i][0] = X[H][0]; P.hands[i][1] = X[H][1]; P.hands[i][2] = X[H][2];
       // wide sleeves hang straight down and lag behind
@@ -119,17 +130,17 @@ async function folk_({ w, look = w.look, kinds = KINDS }) {
     { let a0 = 0, z0 = 0; for (let j = 0; j < 3; j++) { const q = I['t' + (j + 1)], l = 1 + j * 0.8, a = swing(Q, 16 + j * 2, drag * 1.5 * l + sin(w0 * (L.bob || 1.6) * 0.9 - j * 0.9) * 0.05 * l, 30 - j * 6, h, 0.35), z = swing(Q, 17 + j * 2, (-dside * 1.5 - tw * 0.8) * l + sin(w0 * 1.2 - j * 1.1 + 2) * 0.05 * l, 28 - j * 6, h, 0.35); child(q); turn(R[q], 0, a, z); if (sq > 0) X[q][1] += sq * 0.06; write(P, q); } }
     child(I.x1); R[I.x1].set(R[I.chest]); write(P, I.x1); child(I.x2); R[I.x2].set(R[I.chest]); write(P, I.x2);
     // 9 the face
-    P.blink -= dt; if (P.blink < 0) P.blink = 1.8 + ((P.slot * 7 + floor(P.life * 13)) % 17) * 0.24; let face = P.face || P.look_ || 'open'; if (P.says) face = sin(P.life * 19 + sin(P.life * 7) * 2) > -0.15 ? 'talk' : (face === 'talk' ? 'open' : face); const FC = FACES[L.face]; if (FC) { if (P.blink < 0.11 && !['shut', 'happy'].includes(face)) face = 'shut'; const i = FC.cells[face] ?? 0; M[at0 + DATA + 11] = (i % FC.n) * FC.w; M[at0 + DATA + 15] = floor(i / FC.n) * FC.h; }
+    P.blink -= dt; if (P.blink < 0) P.blink = 1.8 + ((P.slot * 7 + floor(P.life * 13)) % 17) * 0.24; let face = P.face || P.look_ || 'open'; if (P.says) face = sin(P.life * 19 + sin(P.life * 7) * 2) > -0.15 ? 'talk' : (face === 'talk' ? 'open' : face); if (K.parts) mimic(P, face, dt, big, sq); const FC = FACES[L.face]; if (FC) { if (P.blink < 0.11 && !['shut', 'happy'].includes(face)) face = 'shut'; const i = FC.cells[face] ?? 0; M[at0 + DATA + 11] = (i % FC.n) * FC.w; M[at0 + DATA + 15] = floor(i / FC.n) * FC.h; }
     M[at0 + DATA + 7] = P.glow_ * (L.floats ? 1 : 1) * (P.flick ?? 1);
   }
 
   // ---------------------------------------------------------------- somebody new
   function make(kind, { variant = 0, size = 1 } = {}) {
     if (kind === 'dragon') { const d = dragons.make({ variant, size }); d.list = all; all.push(d); return d; }
-    if (!LOOKS[kind]) kind = 'visitor'; const kindKey = kind === 'visitor' ? 'visitor' + variant % 4 : kind; D.lot(kindKey); const L = { ...LOOKS[kind], ...(LOOKS[kind].each?.[variant % 4] || {}) }, K = body(kindKey), set = L.sets[(kind === 'visitor' ? floor(variant / 4) : variant) % L.sets.length], own = kind === 'visitor' ? L.skin[variant % 4] : null;
+    if (!LOOKS[kind]) kind = 'visitor'; const each = LOOKS[kind].each, kindKey = keyOf(kind, variant); D.lot(kindKey); const L = { ...LOOKS[kind], ...(each?.[variant % each.length] || {}) }, K = body(kindKey), set = L.sets[(kind === 'visitor' ? floor(variant / 4) : variant) % L.sets.length], own = kind === 'visitor' ? L.skin[variant % 4] : null;
     const P = { kind, kindKey, variant, L, K, size, slot: D.slot(), x: 0, y: 0, z: 0, yaw: 0, co: 1, si: 0, px: 0, py: 0, pz: 0, vx: 0, vz: 0, fw: 0, on: true, seen: false, d: 0, shown: 1, glow_: L.glow ?? 0.85, g: new Float64Array(NG), c: new Float64Array(NG), v: new Float64Array(NG), quick: 1, move: 'idle', was: 'idle', t: 0, end: 0, then: null, speed: 1, life: D.stat.near + all.length * 2.7, beat: 0, seat: 0.46, knees: 0, tuck: 0, dangle: kindKey === 'visitor2', F: [{ t: -1 }, { t: -1 }], FT: [[0, 0, 0], [0, 0, 0]], hands: [[0, 0, 0], [0, 0, 0]], held: [!!L.right, !!L.left], sleeve: { p: new Float64Array(4), v: new Float64Array(4), x: [0, 0], z: [0, 0], h: [0, 0] }, hang: { p: new Float64Array(24), v: new Float64Array(24) }, lastYaw: 0, blink: 1 + all.length * 0.37 % 3, eye: null, look_: 'open', says: false, fresh: true, born: true, age: 0, reach: (L.tall || 1.7) / 1.7 };
     P.height = (L.tall || 1.7) * size; const rows = D.rows, o = P.slot * ROW * 4; rows.fill(0, o, o + ROW * 4);
-    const tones = own ? [own[0], set[3 + (variant % 4 === 3 ? 0 : 0)] || own[1], set[0], set[1], set[2], own[2], '#ffffff', '#E2A93F'] : set; if (own) tones[1] = own[1][floor(variant / 4) % own[1].length]; tones.slice(0, 8).forEach((h, i) => { c3.set(h); rows[o + DATA + i * 4] = c3.r; rows[o + DATA + i * 4 + 1] = c3.g; rows[o + DATA + i * 4 + 2] = c3.b; }); { const q = L.soul?.[variant % L.soul.length] || ['#ffffff', 1]; c3.set(q[0]); rows.set([c3.r, c3.g, c3.b, q[1]], o + DATA + 36); }
+    const tones = own ? [own[0], set[3 + (variant % 4 === 3 ? 0 : 0)] || own[1], set[0], set[1], set[2], own[2], '#ffffff', '#E2A93F'] : [...set]; if (L.hair) tones[1] = L.hair; if (own) tones[1] = own[1][floor(variant / 4) % own[1].length]; tones.slice(0, 8).forEach((h, i) => { c3.set(h); rows[o + DATA + i * 4] = c3.r; rows[o + DATA + i * 4 + 1] = c3.g; rows[o + DATA + i * 4 + 2] = c3.b; }); { const q = L.soul?.[variant % L.soul.length] || ['#ffffff', 1]; c3.set(q[0]); rows.set([c3.r, c3.g, c3.b, q[1]], o + DATA + 36); }
     Object.assign(P, {
       stay(on = true) { P.seated = !!on; return P; },
       set(x, y, z, yaw) { if (P.born || hypot(x - P.x, z - P.z) > 1.6 || abs(y - P.y) > 1.6) { P.px = x; P.pz = z; P.vx = P.vz = 0; P.born = false; P.x = x; P.y = y; P.z = z; if (yaw !== undefined) { P.yaw = P.lastYaw = yaw; } P.co = cos(P.yaw); P.si = sin(P.yaw); plant(P); P.hang.v.fill(0); } P.x = x; P.y = y; P.z = z; if (yaw !== undefined) P.yaw = yaw; return P; },

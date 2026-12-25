@@ -14,9 +14,9 @@
   .sky.is-touch:not(.is-upright):not(.rt-live) .rt { display:none }
 }
 .sky.rt-live:not(.rt-casting) .sky-pad { opacity:1; pointer-events:auto !important; visibility:visible }
-.rt-mini, .rt-pause { position:absolute; right:var(--r); top:calc(var(--t) + 46px); width:40px; height:40px }
-.sky .rt .rt-mini { opacity:.82; background:#18303bb0 }
-.sky .rt .rt-pause { top:var(--t); font:bold 17px var(--serif) }
+.rt-mini, .rt-pause { position:absolute; right:var(--r); top:var(--t); width:40px; height:40px }
+.sky .rt .rt-mini { right:calc(var(--r) + 48px); /* beside the book: under it lies the small map */ opacity:.82; background:#18303bb0 }
+.sky .rt .rt-pause { font:bold 17px var(--serif) }
 .rt-player { position:absolute; top:var(--t); left:var(--l); display:flex; align-items:center; min-width:155px }
 .rt-face { background:radial-gradient(#477669,#132735); border:2px solid var(--line); width:52px; height:52px; border-radius:50%; display:grid; place-items:center; z-index:1; position:relative }
 .rt-face b { position:absolute; bottom:-8px; background:var(--night); min-width:24px; padding:1px 4px; text-align:center; font:600 12px var(--sans); border:1px solid var(--line); border-radius:15px; color:var(--line) }

@@ -1,7 +1,7 @@
-// WOLKENTUIN, the lands: the flying lion turtles and the boat with the paper fan, as things on the stage (assets/turtle.pack, art/sky/turtle.py).
+// WOLKENTUIN, the lands: the flying lion turtles, as things on the stage (the ship: ship.js) (assets/turtle.pack, art/sky/turtle.py).
 //   const T = await createTurtles({ look, pieces })
 //   T.near({ x, y, z, size, yaw }, jetty, key)   the one you are on: an old shell with what grows on it, and the living animal in it (turtle_body.js)
-//   T.far('castle')                  a light one with its land on its back, that swims too; T.boat(), T.jetty()
+//   T.far('castle')                  a light one with its land on its back, that swims too
 // Each gives { group, update(dt, t, eye), dispose }. The pack holds a turtle at 1/8 of its size.
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { picture, once, sheet } from '../fetch.js';
@@ -33,10 +33,10 @@ export async function createTurtles({ look, pieces }) {
   function calls(dt) { const o = all.find(q => q.open); if (!o) return; if ((next -= dt) < 0) { next = between(CALL.every); answer = between(CALL.answer); o.open(CALL.long); voice?.call({ size: o.size || 1 }); } if (answer > 0 && (answer -= dt) <= 0) { const l = all.filter(q => q.live && q.group.visible); if (l.length) { l[Math.floor(Math.random() * l.length)].live.open(CALL.long * 0.9); voice?.call({ far: true }); } } }
   const add = o => { all.push(o); const d = o.dispose; o.dispose = () => { d?.(); o.group.removeFromParent(); const i = all.indexOf(o); if (i >= 0) all.splice(i, 1); }; return o; };
 
-  // a harbour in the rim: where the jetty is, the old shell is worn down, so the boat lies free. at: [x, z, which way out] in metres of the shell
-  function notch(g, [jx, jz, a]) {
+  // a harbour in the rim: where the quay is, the old shell is worn down, so the ship lies free. at: [x, z, which way out, how wide to each side] in metres of the shell
+  function notch(g, [jx, jz, a, wide = 6.4]) {
     const c = g.clone(), P = c.attributes.position, N = c.attributes.normal, sx = Math.sin(a), sz = Math.cos(a);
-    for (let i = 0; i < P.count; i++) { const x = P.getX(i) * S - jx, y = P.getY(i) * S, z = P.getZ(i) * S - jz, d = x * sx + z * sz, q = (x * sz - z * sx) / 6.4, w = Math.exp(-(q ** 4)); if (d < -14 || y < -12.4 || w < 0.02) continue; const low = Math.min(y, -1.5 - 0.42 * Math.max(0, d)); P.setY(i, mix(y, low, w) / S); if (y > low) N.setXYZ(i, mix(N.getX(i), sx * 0.3, w * 0.8), mix(N.getY(i), 0.95, w * 0.8), mix(N.getZ(i), sz * 0.3, w * 0.8)); }
+    for (let i = 0; i < P.count; i++) { const x = P.getX(i) * S - jx, y = P.getY(i) * S, z = P.getZ(i) * S - jz, d = x * sx + z * sz, q = (x * sz - z * sx) / wide, w = Math.exp(-(q ** 4)); if (d < -14 || y < -12.4 || w < 0.02) continue; const low = Math.min(y, -1.5 - 0.42 * Math.max(0, d)); P.setY(i, mix(y, low, w) / S); if (y > low) N.setXYZ(i, mix(N.getX(i), sx * 0.3, w * 0.8), mix(N.getY(i), 0.95, w * 0.8), mix(N.getZ(i), sz * 0.3, w * 0.8)); }
     return c;
   }
   // what has grown on the rim: rocks, small trees, roots. Not where the boat lies, and on the fair not on the side of the rides
@@ -44,10 +44,10 @@ export async function createTurtles({ look, pieces }) {
     const P = g.attributes.position, I = g.index.array, l = [], sx = cut ? Math.sin(cut[2]) : 0, sz = cut ? Math.cos(cut[2]) : 0; const free = i => { const x = P.getX(i) * S, z = P.getZ(i) * S; if (clear && z > 14) return false; if (!cut) return true; const dx = x - cut[0], dz = z - cut[1]; return Math.abs(dx * sz - dz * sx) > 17 || dx * sx + dz * sz < -20; };
     for (let i = 0; i < I.length; i += 3) if (free(I[i]) && free(I[i + 1]) && free(I[i + 2])) l.push(I[i], I[i + 1], I[i + 2]); const c = g.clone(); c.setIndex(l); return c;
   }
-  // dock: the jetty. key: which land it carries (for what may grow where)
+  // dock: the berth of the ship ({ x, z, yaw, wide }). key: which land it carries (for what may grow where)
   function near({ x = 0, y = 0, z = 0, size = 1, yaw = 0 } = {}, dock = null, key = '') {
     key ||= '';
-    const group = new THREE.Group(); group.name = 'turtle'; group.position.set(x, y, z); group.rotation.y = yaw; group.scale.setScalar(size); const back = make('lt_shell', S), cut = dock && (() => { const dx = (dock.x - x) / size, dz = (dock.z - z) / size, c = Math.cos(yaw), q = Math.sin(yaw); return [dx * c - dz * q, dx * q + dz * c, dock.yaw - yaw]; })(), own = []; if (cut) for (const m of back.children) own.push(m.geometry = notch(m.geometry, cut)); group.add(back);
+    const group = new THREE.Group(); group.name = 'turtle'; group.position.set(x, y, z); group.rotation.y = yaw; group.scale.setScalar(size); const back = make('lt_shell', S), cut = dock && (() => { const dx = (dock.x - x) / size, dz = (dock.z - z) / size, c = Math.cos(yaw), q = Math.sin(yaw); return [dx * c - dz * q, dx * q + dz * c, dock.yaw - yaw, dock.wide]; })(), own = []; if (cut) for (const m of back.children) own.push(m.geometry = notch(m.geometry, cut)); group.add(back);
     const moss = tier === 'low' ? null : make('lt_growth', S); if (moss) { for (const m of moss.children) own.push(m.geometry = grown(m.geometry, cut, key === 'fair')); group.add(moss); }
     const body = B.make({ level: B.level, veil: deep, puffs: true, seed: key.length || 3 }), rest = body.meshes.slice(1); group.add(body.group);
     return add({ group, body, head: body.head, legs: body.legs, dispose() { body.dispose(); for (const g of own) g.dispose(); }, look: body.look, get gaze() { return body.gaze; }, close: body.close, open: body.open, get calling() { return body.calling; },
@@ -57,10 +57,5 @@ export async function createTurtles({ look, pieces }) {
     const group = new THREE.Group(), rock = new THREE.Group(), body = make(pieces.parts('lt_far_' + key)?.length ? 'lt_far_' + key : 'lt_far_isles', S); group.name = 'far_' + key; group.add(rock); rock.add(body); if (v) for (const m of body.children) m.material = haze(m.material, v); body.children.forEach(m => { m.frustumCulled = true; }); const ph = key.length * 1.7, live = B.make({ level: tier === 'high' ? 'm' : 'f', veil: v, seed: ph, hairy: false }); rock.add(live.group);
     return add({ group, key, body, live, dispose() { live.dispose(); }, update(dt, t) { if (!group.visible) return; rock.position.y = 1.6 * Math.sin(t * 0.3 + ph); rock.rotation.z = 0.02 * Math.sin(t * 0.23 + ph); rock.rotation.x = 0.025 * Math.sin(t * 0.19 + ph * 2); live.update(dt, t, null); } });
   }
-  function boat() {
-    const group = new THREE.Group(), hull = make('lt_boat', 1, { line: 1, shadow: true }), wings = [1, -1].map(s => { const w = make('lt_wing', 1, { shadow: true }); w.position.set(s * 0.98, 0.5, -0.2); w.scale.x = s; w.rotation.order = 'YXZ'; hull.add(w); return w; }); group.name = 'boat'; group.add(hull); let beat = 0.4, still = 0; // calm: 1 while somebody stands in it, then the floor stays under your feet
-    return add({ group, hull, wings, set beat(v) { beat = v; }, set calm(v) { still = v; }, update(dt, t) { const f = 1 - still; hull.position.y = 0.09 * f * Math.sin(t * 1.3); hull.rotation.z = 0.035 * f * Math.sin(t * 0.9); hull.rotation.x = 0.03 * f * Math.sin(t * 1.1 + 1); const a = Math.sin(t * (1.6 + beat * 3)); wings.forEach((w, i) => { w.rotation.z = (i ? -1 : 1) * (0.25 + (0.12 + beat * 0.4) * a); }); } });
-  }
-  const jetty = () => add({ group: make('lt_jetty', 1, { line: 1, shadow: true }), update() {} });
-  return { near, far, boat, jetty, add, haze, M, B, set voice(v) { voice = v; }, call() { next = 0; }, update(dt, t, me) { calls(dt); B.wind(t, 0.75 + 0.25 * Math.sin(t * 0.17) + 0.15 * Math.sin(t * 0.61)); const f = look.U?.fogN?.value; if (f) { deep.value.value.x = f.x; deep.value.value.y = f.y; } for (const o of all) o.update(dt, t, me); }, dispose() { for (const o of [...all]) o.dispose(); B.dispose(); shell.dispose(); skin.dispose(); scute.dispose(); bump?.dispose(); for (const m of hazes.values()) m.dispose(); } };
+  return { near, far, add, haze, M, B, set voice(v) { voice = v; }, call() { next = 0; }, update(dt, t, me) { calls(dt); B.wind(t, 0.75 + 0.25 * Math.sin(t * 0.17) + 0.15 * Math.sin(t * 0.61)); const f = look.U?.fogN?.value; if (f) { deep.value.value.x = f.x; deep.value.value.y = f.y; } for (const o of all) o.update(dt, t, me); }, dispose() { for (const o of [...all]) o.dispose(); B.dispose(); shell.dispose(); skin.dispose(); scute.dispose(); bump?.dispose(); for (const m of hazes.values()) m.dispose(); } };
 }

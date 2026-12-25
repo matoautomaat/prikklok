@@ -4089,8 +4089,8 @@ async function openSky() {
     if (location.hash === '#sky') location.replace('#' + back);
   };
   try {
-    await skyStyles();
-    const mod = await import('./sky/main.js');
+    import('./sky/early.js').then(m => m.early({ id: S.me.id })).catch(() => {}); // everything the game needs is asked for at once
+    const [mod] = await Promise.all([import('./sky/main.js'), skyStyles()]);
     game = await mod.start({ root, lang: ui(), me: { id: S.me.id }, onExit: quit, call: echoCall, opts: { combat: 'wild' } });
     if (!root.isConnected) game.close(); // went back while it was loading
   } catch (e) {

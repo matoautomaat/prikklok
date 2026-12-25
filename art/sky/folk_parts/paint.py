@@ -5,11 +5,12 @@ import math, os, sys, types, numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageChops
 HERE = os.path.dirname(os.path.abspath(__file__)); SHEET = 2048
 # ------------------------------------------------------------------ where everything is: x, y, w, h; faces are 4 x 2 or 2 x 2 pictures
-CELLS = dict(f_princess=(0, 0, 1280, 640), f_knight=(1280, 0, 768, 384), hair=(1280, 384, 256, 256), braid=(1536, 384, 256, 256), fur=(1792, 384, 256, 256),
+CELLS = dict(p_visitor0=(0, 0, 848, 320), p_visitor1=(848, 0, 848, 320), p_visitor2=(0, 320, 848, 320), p_visitor3=(0, 1088, 848, 320), p_keeper=(848, 1088, 848, 320), # p_: whole people and heads of folk_people.py
+             p_princess=(848, 320, 370, 320), p_knight=(1700, 0, 340, 294), p_lady=(256, 1792, 296, 256), p_butler=(552, 1792, 296, 256), hair=(1280, 384, 256, 256), braid=(1536, 384, 256, 256), fur=(1792, 384, 256, 256),
              robe=(0, 640, 1024, 448), jacket=(1024, 640, 512, 448), sleeve=(1536, 640, 512, 448),
-             f_woman=(0, 1088, 320, 320), f_man=(320, 1088, 320, 320), f_child=(640, 1088, 320, 320), f_old=(960, 1088, 320, 320), f_butler=(1280, 1088, 320, 320), f_lady=(1600, 1088, 320, 320), flat=(1920, 1088, 128, 320),
+             flat=(1920, 1088, 128, 320),
              f_lantern=(0, 1408, 384, 384), f_imp=(384, 1408, 320, 384), scales=(704, 1408, 384, 384), plate=(1088, 1408, 512, 384), steel=(1600, 1408, 448, 384),
-             tee=(0, 1792, 256, 256), shirt=(256, 1792, 256, 256), stripe=(512, 1792, 256, 256), flower=(768, 1792, 256, 256), check=(1024, 1792, 256, 256), coat=(1280, 1792, 256, 256), wood=(1536, 1792, 256, 256), mist=(1792, 1792, 256, 256))
+             tee=(0, 1792, 256, 256), flower=(1024, 1792, 256, 256), coat=(1280, 1792, 256, 256), wood=(1536, 1792, 256, 256), mist=(1792, 1792, 256, 256))
 def UV(name, u, v, m=3): x, y, w, h = CELLS[name]; u, v = np.broadcast_arrays(np.asarray(u, float), np.asarray(v, float)); return np.stack([(x + m + np.clip(u, 0, 1) * (w - 2 * m)) / SHEET, (y + m + np.clip(v, 0, 1) * (h - 2 * m)) / SHEET], -1)
 FLAT = dict(white=0, gold=1, dark=2, brass=3, red=4, glow=5, ink=6, silver=7) # squares in the column 'flat': 2 x 5
 FLATC = ['#FFFFFF', '#F6C95E', '#2A2430', '#B98338', '#C8402E', '#FFF6D8', '#17131F', '#CDD7E2', '#8A5A34', '#FFFFFF']
@@ -42,8 +43,10 @@ class Cell:
         L = [curl(0, -.36, .46, math.pi * 1.02, 1.35, 1), curl(-.62, .02, .36, math.pi * .55, 1.25, 1), curl(.64, .04, .34, math.pi * .45, 1.25, -1)]
         q = lambda *p: [(x + flip * a * r * s.k / s.w, y + b * r * s.k / s.h) for a, b in p]
         L += [q((-.66, .40), (-.2, .30), (.2, .42), (.62, .40)), q((.62, .40), (1.0 + .3 * tail, .36), (1.3 + .5 * tail, .18), (1.5 + .7 * tail, .30))]; s.strokes(L, col, w, **o)
-    def folds(s, n, col='#C9C2DA', w=9, k=.5, y0=.0, y1=1., lean=.03, tint=True, blur=4):
-        for i in range(n): x = (i + .5 + s.rng.uniform(-.3, .3)) / n; a, b = s.rng.uniform(y0, y0 + (y1 - y0) * .35), s.rng.uniform(y0 + (y1 - y0) * .6, y1); s.strokes([[(x, a), (x + s.rng.uniform(-lean, lean) * .5, (a + b) / 2), (x + s.rng.uniform(-lean, lean), b)]], col, w * s.rng.uniform(.6, 1.4), tint=tint, blur=blur, k=k)
+    def folds(s, n, col='#C9C2DA', w=9, k=.5, y0=.0, y1=1., lean=.03, tint=True, blur=4, crisp=.55): # a soft shade, and in it a clear line with a light beside it, as on the clothes of the village
+        for i in range(n):
+            x = (i + .5 + s.rng.uniform(-.3, .3)) / n; a, b = s.rng.uniform(y0, y0 + (y1 - y0) * .35), s.rng.uniform(y0 + (y1 - y0) * .6, y1); L = [(x, a), (x + s.rng.uniform(-lean, lean) * .5, (a + b) / 2), (x + s.rng.uniform(-lean, lean), b)]; z = w * s.rng.uniform(.6, 1.4); s.strokes([L], col, z, tint=tint, blur=blur, k=k)
+            if crisp and blur >= 3 and sum(hexc(col)) < 720: o = z * s.k / s.w * .30; d = tuple(int(v * .80) for v in hexc(col)); s.strokes([L], d, z * .34, tint=tint, blur=.5, k=k * crisp * 1.5); s.strokes([[(q + o, r) for q, r in L]], '#FFFFFF', z * .24, tint=tint, blur=.6, k=k * crisp * 1.4)
     def grade(s, top, low, y0=0., y1=1.): # colour over the whole picture from top to low, times what is there
         y = np.clip((np.arange(s.h) / s.h - y0) / (y1 - y0), 0, 1)[:, None, None]; a = np.asarray(s.im, float); c = np.array(hexc(top)) * (1 - y) + np.array(hexc(low)) * y; s.im = Image.fromarray((a * c / 255).clip(0, 255).astype('u1'))
     def done(s): q = Image.merge('RGBA', (*s.im.split(), s.a)); w, h = s.w // s.k, s.h // s.k; return Image.merge('RGBA', [c.resize((w, h), Image.LANCZOS) for c in q.split()])

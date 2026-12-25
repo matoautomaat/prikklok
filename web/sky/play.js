@@ -4,13 +4,14 @@
 // ?place=lotus|clockwork|roofs|sky|tree one of the older gardens (only to walk in).
 // To try things out: ?at=resto|front|bar|south|veranda|terrace|lawn|... begin at the restaurant (HERE in echo/resto.js), &yaw=1.57 where you look, &who=xin,
 // &hour=0.4 (0..1) and &weather=clear an hour and a weather that stay.
-import { start } from './main.js';
-import { texts } from './texts.js';
+import { early } from './early.js';
 
-const q = new URLSearchParams(location.search), lang = q.get('lang') || (navigator.language || 'nl').slice(0, 2), t = texts(lang), combat = q.get('combat') ?? '1', demo = ['demo', 'raijin'].includes(combat), id = q.get('me') || (demo && 'training-' + combat) || (q.get('at') ? 'resto' : 'me'), num = k => (q.has(k) && isFinite(+q.get(k)) ? +q.get(k) : null);
-document.documentElement.lang = t.lang; document.title = t('name');
+const q = new URLSearchParams(location.search), combat = q.get('combat') ?? '1', demo = ['demo', 'raijin'].includes(combat), id = q.get('me') || (demo && 'training-' + combat) || (q.get('at') ? 'resto' : 'me'), num = k => (q.has(k) && isFinite(+q.get(k)) ? +q.get(k) : null);
 if (q.get('fresh')) for (const k of ['echo.world.', 'echo.state.', 'sky.save.']) try { localStorage.removeItem(k + id); } catch { /* private window */ }
+const opts = { place: q.get('place') || (demo ? 'isles' : null), tier: ['low', 'medium', 'high'].includes(q.get('tier')) ? q.get('tier') : null, who: q.get('who') }; early({ id, opts });
+const [{ start }, { texts }] = await Promise.all([import('./main.js'), import('./texts.js')]), t = texts(q.get('lang') || (navigator.language || 'nl').slice(0, 2));
+document.documentElement.lang = t.lang; document.title = t('name');
 const back = () => { if (history.length > 1) history.back(); else location.href = '../'; };
 // &friends=1 playing together without a server: two tabs of one browser see each other (each its own &me=an, &name=An). No other computer hears it
 const pretend = !q.get('friends') ? null : { call: async () => ({ room: 'sky-only-in-this-browser', name: q.get('name') || id, now: Date.now(), until: Date.now() + 864e5 }), line({ topic, msg, up }) { const c = new BroadcastChannel(topic); let on = false; c.onmessage = e => msg(e.data[0], e.data[1]); setTimeout(() => { on = true; up(true); }, 50); return { get up() { return on; }, send: (k, o) => { if (on) c.postMessage([k, o]); return on; }, close() { on = false; c.close(); } }; } };
-start({ root: document.body, lang: t.lang, me: { id, name: q.get('name') || '' }, onExit: back, opts: { combat: combat !== '0', training: demo ? combat : null, place: q.get('place') || (demo ? 'isles' : null), tier: ['low', 'medium', 'high'].includes(q.get('tier')) ? q.get('tier') : null, at: q.get('at'), yaw: num('yaw'), who: q.get('who'), hour: num('hour'), weather: q.get('weather'), talk: pretend } }).then(g => Object.defineProperty(window, '__sky', { configurable: true, get: () => g.debug })); // for the tests
+start({ root: document.body, lang: t.lang, me: { id, name: q.get('name') || '' }, onExit: back, opts: { ...opts, combat: combat !== '0', training: demo ? combat : null, at: q.get('at'), yaw: num('yaw'), hour: num('hour'), weather: q.get('weather'), talk: pretend } }).then(g => Object.defineProperty(window, '__sky', { configurable: true, get: () => g.debug })); // for the tests

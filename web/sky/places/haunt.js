@@ -4,6 +4,7 @@
 // x east, z south (the gate), y up. The front door looks to +z.
 import { createKit } from '../kit.js';
 import { turtle, lawn } from './turtle.js';
+import { harbour } from './harbour.js'; // ship
 
 export const WORLD = 1, PACK = null, PIECES = {}; // the house has a pack of its own, assets/haunt.pack: echo/haunt.js loads it when you come
 
@@ -107,7 +108,7 @@ export function makeCourse({ level = 2 } = {}) {
   const g = K.land({ x: 0, y: 0, z: 0, blobs: LAND, hills: [[POND.x, POND.z, POND.r + 2.6, -0.95], [-30, 14, 13, 1.7], [33, -20, 14, 1.9], [-28, -26, 12, 1.4], [28, 24, 10, 1.1]], h: 7, ragged: 0.6 }); g.area = 'haunt';
   { const sd = g.sd, box = (x, z, x0, x1, z0, z1) => Math.max(x0 - x, x - x1, z0 - z, z - z1); g.sd = (x, z) => Math.max(sd(x, z), -box(x, z, -15.2, 15.2, -26.2, -7.9), -box(x, z, -10.15, -7.85, -9, -0.55)); }
   K.water(POND.x, POND.y, POND.z, [[0, 0, POND.r], [-3.2, 2.2, 3.6], [3, -2.4, 3.4]]);
-  K.path(3, [0, 45], [0.4, 34], [0, 23], [-0.9, 15], [0.8, 7], [0, -3.2]); K.path(1.8, [0.6, 8], [6, 8.6], [10.4, 7]); K.path(1.6, [-0.5, 3], [-5.5, 3.4], [-9, 0.4]);
+  K.path(3, [0, 52], [0, 45], [0.4, 34], [0, 23], [-0.9, 15], [0.8, 7], [0, -3.2]); K.path(1.8, [0.6, 8], [6, 8.6], [10.4, 7]); K.path(1.6, [-0.5, 3], [-5.5, 3.4], [-9, 0.4]);
   // ---- the house: floors, walls with their holes, ceilings
   const T = 0.3, half = 0.15, inner = new Set(); for (const d of DOORS) if (d.a !== 'garden' && d.b !== 'garden') { inner.add(d.a); inner.add(d.b); }
   const slab = (x0, x1, z0, z1, y, h = 0.36) => wall(x0, x1, z0, z1, y - h, y, { look: 'none', floor: undefined });
@@ -155,7 +156,7 @@ export function makeCourse({ level = 2 } = {}) {
   for (const q of [[2.3, G, -7.0, 0.3], [...low(-3.4, 24.2), 0.4], [-13.9, G, -16.2, 0.8], [13.6, G, -16.2, -0.8], [5.9, G, -18.0, 0.9], [14.2, F, -9.2, -2.2], [-12.9, B, -24.4, 0.6], [-14.2, A, -12.0, 1.9], [1.2, 3.95, GATE.z, 2.8], [...low(24.5, 6.2), -1.9]]) hide(C.cats, 'k', ...q);
   hide(C.treasures, 't', -2.6, 4.9, -5.2, 0); hide(C.treasures, 't', -14.0, A, -17.6, 1.571);
   C.start = { x: 0, y: 0, z: 40, yaw: Math.PI }; K.checkpoint({ x: 0, y: 0, z: 40, hx: 3, hz: 3 }); K.checkpoint({ x: 0, y: G, z: -9.6, hx: 2, hz: 1 });
-  C.jetty = { x: 0, y: 0, z: 50, yaw: 0 }; turtle(C, { x: 0, y: 0, z: 0, size: 1, yaw: 0 });
+  C.jetty = { x: 0, y: 0, z: 50, yaw: 0 }; harbour(C, 'haunt'); turtle(C, { x: 0, y: 0, z: 0, size: 1, yaw: 0 });
   C.areas = [{ key: 'haunt', x: 0, y: 0, z: 0, r: 60, mood: 'haunted', name: 'area_haunt' }]; C.areaAt = () => C.areas[0];
   C.guards.push({ id: 'haunt_butler', x: -7.0, y: G, z: -19.6, yaw: 0.6, kind: 'butler', name: ['Meneer Zilver', '银管家'], ring: { x: -7.7, y: G, z: -18.7, a: 1.37 } }); // his team: echo/rules/guards.js
   K.seal({ finish: { x: 0, y: 1e9, z: -500 }, sea: () => -45, wide: 200, zones: [{ key: 'haunt', z1: 200, z0: -200 }] });

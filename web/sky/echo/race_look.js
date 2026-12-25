@@ -23,6 +23,7 @@ const CSS = `.rc{color:var(--ivory);text-shadow:0 1px 2px rgba(18,44,52,.6)}.rc>
 .sky .rc-end button{pointer-events:auto;position:absolute;right:0;top:0;width:44px;height:44px;display:grid;place-items:center;opacity:.8}.rc-end svg{width:14px;height:14px;stroke:currentColor;stroke-width:2;stroke-linecap:round;fill:none}
 .is-racing .sky-wish,.is-racing .sky-near,.is-racing .sky-mark{opacity:0!important}
 @media (orientation:landscape){.rc-count{top:20%;font-size:76px}.rc-end{display:grid;grid-template-columns:auto auto;column-gap:18px;align-items:center;max-width:min(64vw,460px);padding:9px 44px 10px 22px;text-align:left}.rc-end>b{grid-column:2;grid-row:1/3;font-size:30px}.rc-end ol{grid-column:1/3;margin-top:6px;padding-top:6px;font-size:14px}}
+@media (orientation:portrait) and (max-width:620px){.rc>.rc-end{left:var(--l,12px);transform:none;max-width:calc(100vw - 134px)}}
 @media (prefers-reduced-motion:reduce){.rc-count.is-in{animation:none}}`;
 const CROSS = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13"/></svg>';
 

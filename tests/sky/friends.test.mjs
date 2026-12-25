@@ -9,7 +9,7 @@ import { createProfile } from '../../web/sky/profile.js';
 import { texts } from '../../web/sky/texts.js';
 
 const ROOM = 'sky-0123456789abcdef', nap = ms => new Promise(r => setTimeout(r, ms));
-function setup(t_) {
+function setup(t_, make = createFriends) {
   const made = [];
   const all = new Set(), log = [], line = ({ topic, msg, up }) => { const q = { topic, msg }; all.add(q); setTimeout(() => all.has(q) && up(true), 1); return { get up() { return all.has(q); }, send(k, o) { if (!all.has(q)) return false; const text = JSON.stringify(o); log.push(k); for (const e of all) if (e !== q && e.topic === topic) setTimeout(() => e.msg(k, JSON.parse(text)), 1); return true; }, close() { all.delete(q); } }; };
   const on = { doc: {}, win: {} }, listen = k => ({ addEventListener: (n, f) => { (on[k][n] ||= new Set()).add(f); }, removeEventListener: (n, f) => on[k][n]?.delete(f) }), fire = (k, n) => on[k][n]?.forEach(f => f());
@@ -17,12 +17,12 @@ function setup(t_) {
   const doc = { hidden: false, ...listen('doc'), createElement: () => ({ getContext: () => g }) }, win = { performance, ...listen('win') }; doc.defaultView = win;
   const people = { list: new Map(), posed: [], make(id, look) { const c = { id, look, root: new THREE.Group(), model: { visible: true } }; this.list.set(id, c); return c; }, dress(c, l) { c.look = l; }, remove(id) { this.list.delete(id); }, pose(c, p, x, y, z, yaw, dt, t, X) { this.posed.push({ id: c.id, x, y, z, anim: X.anim }); c.root.position.set(x, y, z); c.root.visible = true; } };
   const camera = new THREE.PerspectiveCamera(); camera.position.set(0, 4, 8); const w = { renderer: { domElement: { ownerDocument: doc } }, scene: new THREE.Scene(), camera, people, look: {} }, said = [], asked = [], P = { calm: false, trials: null, started: [] }, me = { x: 0, y: 1, z: 0, yaw: 0, vx: 0, vy: 0, vz: 0, ground: {} }, X = { anim: null };
-  const F = createFriends({ w, C: { near: () => [] }, me, X, ui: { say: s => said.push(s) }, audio: {}, save: { look: { who: 'lan' } }, t: texts('nl'), call: async a => { asked.push(a); return { room: ROOM, name: 'An', now: 0, until: 864e5 }; }, here: 'isles', line, trials: () => P.trials, climb: () => P.climb || null, quiet: () => P.calm });
-  const mate = (n, at) => { const o = { at, heard: [] }; o.T = createTogether({ ask: async () => ({ room: ROOM, name: n, now: 0, until: 864e5 }), line, me: () => ({ look: { who: 'bo' } }), here: 'isles', on: { wave: q => o.heard.push('wave ' + q.name), run: (q, id, s) => o.heard.push(`${q.name} ${id} ${s}`), race: (q, m) => o.ear?.({ id: q.id, name: q.name }, m) } }); made.push(o); return o; };
+  const F = make({ w, C: { near: () => [] }, me, X, ui: { say: s => said.push(s) }, audio: {}, save: { look: { who: 'lan' } }, t: texts('nl'), call: async a => { asked.push(a); return { room: ROOM, name: 'An', now: 0, until: 864e5 }; }, here: 'isles', line, trials: () => P.trials, climb: () => P.climb || null, quiet: () => P.calm, fight: () => P.own || null });
+  const mate = (n, at) => { const o = { at, heard: [] }; o.T = createTogether({ ask: async () => ({ room: ROOM, name: n, now: 0, until: 864e5 }), line, me: () => ({ look: { who: 'bo' } }), here: 'isles', on: { wave: q => o.heard.push('wave ' + q.name), run: (q, id, s) => o.heard.push(`${q.name} ${id} ${s}`), race: (q, m) => o.ear?.({ id: q.id, name: q.name }, m) } }); made.push(R.last = o); return o; }, R = {};
   let tm = 0; const go = async (n, ...mates) => { for (let i = 0; i < n; i++) { F.update(0.05, tm += 0.05); for (const m of mates) m.T.update({ vx: 0, vy: 0, vz: 0, yaw: 0, ground: true, ...m.at }); await nap(5); } };
   const till = async (f, ...mates) => { for (let i = 0; i < 1500 && !f(); i++) await go(1, ...mates); assert.ok(f(), String(f)); }; // a real clock: it takes as long as it takes, also on a busy machine
   t_?.after(() => { F.dispose(); for (const m of made) m.T.close(); });
-  return { till, F, w, people, all, log, said, asked, P, me, X, doc, on, fire, mate, go };
+  return { get last() { return R.last; }, till, F, w, people, all, log, said, asked, P, me, X, doc, on, fire, mate, go };
 }
 
 test('off until you turn it on, and off again at once', async t => {
@@ -35,6 +35,18 @@ test('off until you turn it on, and off again at once', async t => {
 test('out of view is gone, in view is back; and nothing stays behind at the end', async t => {
   const s = setup(t); s.F.set(true); const b = s.mate('Bo', { x: 2, y: 1, z: -3 }); await s.till(() => s.F.figs.size === 1 && b.T.people.size, b); s.doc.hidden = true; s.fire('doc', 'visibilitychange'); assert.equal(s.F.figs.size, 0); assert.equal(s.all.size, 1); for (let i = 0; i < 200 && b.T.people.size; i++) await nap(5); assert.equal(b.T.people.size, 0); s.F.set(true); assert.equal(s.all.size, 1, 'not while it is hidden');
   s.doc.hidden = false; s.fire('doc', 'visibilitychange'); await s.till(() => s.F.figs.size === 1, b); s.F.dispose(); b.T.close(); assert.equal(s.all.size, 0); assert.equal(s.w.scene.children.length, 0); assert.ok(Object.values(s.on).every(o => Object.values(o).every(q => q.size === 0)));
+});
+
+test('the page loaded again, or another land: you are the same made-up sign for the others, only in this tab and on this day', async t => {
+  const M = new Map(), box = { getItem: k => M.get(k) ?? null, setItem: (k, v) => M.set(k, v), removeItem: k => M.delete(k) }, s = setup(t); s.doc.defaultView.sessionStorage = box; s.F.set(true); await s.till(() => s.F.state === 'on'); const id = s.F.talk.id; assert.equal(M.size, 0, 'taken out while in use: a copy of the tab is somebody else');
+  s.doc.hidden = true; s.fire('doc', 'visibilitychange'); const o = JSON.parse(M.get('sky.mate')); assert.deepEqual([o.id, o.name], [id, 'An']); s.doc.hidden = false; s.fire('doc', 'visibilitychange'); await s.till(() => s.F.state === 'on'); assert.equal(s.F.talk.id, id); assert.equal(M.size, 0); s.F.dispose(); assert.equal(M.size, 1);
+  const n = setup(t); n.doc.defaultView.sessionStorage = box; n.F.set(true); await n.till(() => n.F.state === 'on'); assert.equal(n.F.talk.id, id, 'the page again'); n.F.dispose(); M.set('sky.mate', JSON.stringify({ ...o, d: 3 })); const z = setup(t); z.doc.defaultView.sessionStorage = box; z.F.set(true); await z.till(() => z.F.state === 'on'); assert.notEqual(z.F.talk.id, id, 'another day'); z.F.dispose();
+});
+
+test('how often you may speak goes on counting when you leave and come back, in another land and when you load the page again', async t => {
+  const M = new Map(), box = { getItem: k => M.get(k) ?? null, setItem: (k, v) => M.set(k, v), removeItem: k => M.delete(k) }, again = async mod => { const { createFriends: make } = await import('../../web/sky/echo/friends.js' + mod), s = setup(t, make); s.doc.defaultView.sessionStorage = box; const b = s.mate('Bo', { x: 2, y: 1, z: -3 }); s.F.set(true); await s.till(() => [...s.F.talk?.people.values() || []].some(P => P.hears), b); return s; };
+  const s = await again(''); assert.equal(s.F.talk.say({ m: 'een' }), 0); assert.ok(s.F.talk.say({ m: 'twee' }) > 0); s.F.set(false); s.F.set(true); await s.till(() => s.F.talk.people.size, s.last); const wait = s.F.talk.say({ m: 'drie' }); assert.ok(wait > 0 && wait <= 1500, `off and on: ${wait}`); s.F.dispose(); s.last.T.close(); assert.equal(JSON.parse(M.get('sky.mate')).s.length, 1);
+  const real = Date.now, o = JSON.parse(M.get('sky.mate')), now = real(); o.s = [5, 4, 3, 2.5, 2.2, 2].map(q => now - q * 1000); M.set('sky.mate', JSON.stringify(o)); const n = await again('?again'); const left = n.F.talk.say({ m: 'vier' }); assert.ok(left > 5000 && left <= 15000, `six just now, before the page was loaded again: ${left}`); n.F.dispose();
 });
 
 test('you wave, and you can wave back', async t => {
@@ -82,4 +94,10 @@ test('a nearby player loads ahead of scenery and only offers a wave with a visib
   s.F.set(false);
   assert.equal(s.X.anim, null);
   assert.equal(s.F.near, null);
+});
+
+test('while you fight yourself a friend stays in the picture, a step aside, with a softer name and no question to wave', async t => {
+  const s = setup(t); s.F.set(true); const b = s.mate('Bo', { x: 0.3, y: 1, z: -3 }); await s.till(() => s.F.near && s.F.show, b); const f = [...s.F.figs.values()][0]; assert.ok(f.c.root.visible); const was = f.tag.material.opacity;
+  s.P.own = { x: 0, z: -6 }; await s.go(40, b); assert.ok(f.c.root.visible && f.tag.visible, 'still there'); assert.ok(Math.abs(f.x) > 1.2, 'not between you and your animal: ' + f.x); assert.ok(f.tag.material.opacity < was); assert.equal(s.F.near, null);
+  s.P.own = null; await s.go(40, b); assert.ok(Math.abs(f.x - 0.3) < 0.1, 'and back where he is: ' + f.x); assert.ok(s.F.near);
 });

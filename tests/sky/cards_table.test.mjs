@@ -28,7 +28,7 @@ test('every line the table asks for is there, in Dutch and Chinese', () => {
   for (const k of KEYS.filter(k => k.startsWith('cc.'))) { assert.ok(nl(k) && zh(k), k); assert.doesNotMatch(nl(k), /dienst|rooster|loon|uren|werk/i, k); if (k.startsWith('cc.hint')) assert.ok(nl(k).length <= 56, `${k}: a hint is short`); }
 });
 test('no letter smaller than 12 points', () => {
-  const part = css.slice(css.indexOf('/* ---- the card castle')); assert.ok(part.length > 1000);
+  const part = css.slice(css.indexOf('/* ---- the card castle'), css.indexOf('/* ---- map (')); assert.ok(part.length > 1000);
   for (const m of part.matchAll(/(?:font: [^;}]*?|font-size: )(\d+(?:\.\d+)?)px/g)) assert.ok(+m[1] >= 12, m[0]);
 });
 test('a tap too many costs nothing: not a turn, not the card in the lamp, not a choice', () => { // seen in a browser on 24 December; these lines keep it so

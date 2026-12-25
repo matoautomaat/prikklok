@@ -55,9 +55,11 @@ export function createKit({ seed = 1, level = 1 } = {}) {
   // hills: [dx, dz, r, h] round hills, or hollows when h < 0; ragged: how uneven
   // the edge is, in metres. sd() and top() are also what the picture is made from.
   const land = ({ x, y, z, blobs, hills = [], h = 6, k: melt = 3, ragged = 0.45, look = 'grass', ...o }) => {
+    // asked a million times while the world is built: the lists lie flat in rows of four, and are laid out again when something was added
+    const flat = l => { const a = new Float64Array(l.length * 4); l.forEach((q, i) => { a[i * 4] = q[0]; a[i * 4 + 1] = q[1]; a[i * 4 + 2] = q[2]; a[i * 4 + 3] = q[3]; }); return a; }; let B = flat(blobs), H = flat(hills);
     const ph = R() * 50, sd = (px, pz) => {
-      let d = 1e9; const ax = px - x, az = pz - z;
-      for (let i = 0; i < blobs.length; i++) { const b = blobs[i], e = Math.hypot(ax - b[0], az - b[1]) - b[2], u = Math.max(melt - Math.abs(d - e), 0) / melt; d = Math.min(d, e) - u * u * melt / 4; }
+      let d = 1e9; const ax = px - x, az = pz - z, n = blobs.length * 4; if (B.length !== n) B = flat(blobs);
+      for (let i = 0; i < n; i += 4) { const bx = B[i], bz = B[i + 1], r = B[i + 2], e = Math.sqrt((ax - bx) * (ax - bx) + (az - bz) * (az - bz)) - r, u = melt - Math.abs(d - e); if (e < d) d = e; if (u > 0) d -= u * u / melt / 4; }
       return d > 6 || !ragged ? d : d + ragged * (Math.sin(px * 0.9 + ph) * Math.cos(pz * 0.7 - ph) + 0.5 * Math.sin(px * 2.1 - pz * 1.7 + ph * 2));
     };
     // asked at every step of a fight, also by the server: a hill that is too far away costs next to nothing (a course may still add one later)
