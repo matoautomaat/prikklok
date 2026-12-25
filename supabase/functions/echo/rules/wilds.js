@@ -11,7 +11,7 @@ import { MIN, skyAt } from './clock.js';
 
 export const WINDOW = 6 * MIN;
 export const GRACE = 90000; // so long after it left you can still finish befriending one
-export const LEVELS = { camp: [2, 3], meadow: [3, 7], grove: [7, 13], falls: [10, 16], ember: [17, 23], crags: [24, 30], moon: [28, 37], crown: [34, 45] }; // every zone a little stronger than the one before, in step with its temple (temples.js)
+export const LEVELS = { camp: [2, 3], meadow: [3, 7], grove: [7, 13], falls: [10, 16], ember: [17, 23], crags: [24, 30], moon: [28, 37], crown: [34, 45], rime: [24, 28] }; // every zone a little stronger than the one before, in step with its temple (temples.js)
 const NEAR = 4; // so many homes round the camp are always taken, by common ones (on dry land, where they all like it)
 const GROUP = 10; // every tenth window starts afresh, so no phone has to look back further than an hour
 const FIT = { // which body feels at home in which sort of place (missing = 1)
@@ -24,7 +24,7 @@ const FIT = { // which body feels at home in which sort of place (missing = 1)
 export const fit = (kind, rig) => FIT[kind]?.[rig] ?? 1;
 const cap = s => (s.rarity === 'rare' || s.rarity === 'mythic' ? 1 : 2);
 const living = area => (area === 'camp' ? 'meadow' : area);
-export const likes = (sp, area) => sp.homes[living(area)] ?? (area === 'crown' ? 0.6 : 0); // how gladly it lives there; on the crown, high on the shell, everybody comes to look now and then
+export const likes = (sp, area) => sp.homes[living(area)] ?? (area === 'crown' && !sp.wild ? 0.6 : 0); // how gladly it lives there; on the crown, high on the shell, everybody comes to look now and then (not who has one place of its own)
 const tempers = Object.keys(TEMPERS), hues = Object.keys(HUES);
 
 const known = new WeakMap(); // list of homes -> its areas, worked out once
@@ -110,7 +110,7 @@ export function wildsAt(ms, homes) {
     if (!sp) return;
     const seed = hash('wild', s.home.id, s.k, n), R = rng(seed), [lo, hi] = s.near ? LEVELS.camp : LEVELS[A.key] ?? LEVELS.meadow, night = skyAt(n * WINDOW + s.off + WINDOW / 2).phase === 'night';
     out.push({
-      id: `${s.home.id}.${s.k}.${n}`, home: s.home.id, slot: s.k, area: A.key, species: sp.id, stage: 0, level: lo + Math.floor(R() * (hi - lo + 1)),
+      id: `${s.home.id}.${s.k}.${n}`, home: s.home.id, slot: s.k, area: A.key, species: sp.id, stage: sp.wild || 0, level: lo + Math.floor(R() * (hi - lo + 1)),
       temper: tempers[Math.floor(R() * tempers.length)], hue: pick(R, hues, h => HUES[h].weight * (h === 'moon' ? (night ? 3 : 0) : 1)), seed, since: n * WINDOW + s.off, until: (n + 1) * WINDOW + s.off,
     });
   });

@@ -5,7 +5,7 @@ import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
 export const isBo = F => F?.stats?.who === 'bo';
 // One wok: the bowl opens forward, two loops as handles. One geometry, one draw call.
 export function wok() {
-  const at = [], tone = [], index = [], iron = [.13, .14, .17], rim = [.62, .5, .3], round = 20, rings = [[0, -.15], [.13, -.135], [.25, -.085], [.34, 0], [.365, .012]];
+  const at = [], tone = [], index = [], iron = [.035, .038, .05], rim = [.3, .2, .09], round = 20, rings = [[0, -.15], [.13, -.135], [.25, -.085], [.34, 0], [.365, .012]];
   const point = (x, y, z, c) => { at.push(x, y, z); tone.push(...c); return at.length / 3 - 1; };
   rings.forEach(([r, z], k) => { for (let i = 0; i <= round; i++) { const a = i / round * Math.PI * 2; point(Math.cos(a) * r, Math.sin(a) * r, z, k > 2 ? rim : iron.map(v => v * (1 + k * .25))); } });
   for (let k = 0; k < rings.length - 1; k++) for (let i = 0; i < round; i++) { const a = k * (round + 1) + i, b = a + round + 1; index.push(a, a + 1, b, a + 1, b + 1, b); }
@@ -17,7 +17,7 @@ export function wok() {
 }
 // Kitchen knives: a broad blade with a straight back and a round corner, a hole near the back, a wooden handle. All of them are one draw call.
 export function knives(scene) {
-  const at = [], tone = [], index = [], steel = [.74, .8, .84], edge = [.98, 1, 1], wood = [.42, .22, .1];
+  const at = [], tone = [], index = [], steel = [.5, .57, .62], edge = [.98, 1, 1], wood = [.42, .22, .1];
   const flat = (l, z, c) => { const f = at.length / 3; for (const [x, y, k] of l) { at.push(x, y, z); tone.push(...(k ? edge : c)); } for (let i = 1; i < l.length - 1; i++) index.push(f, f + i, f + i + 1); };
   const blade = [[-.13, 0], [-.13, .74], [-.06, .78], [.1, .76, 1], [.17, .66, 1], [.19, .1, 1], [.13, 0]], grip = [[-.045, -.34], [-.055, .02], [.05, .02], [.05, -.34]];
   flat(blade, 0, steel); flat(grip, .022, wood); flat(grip, -.022, wood);

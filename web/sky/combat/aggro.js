@@ -9,7 +9,7 @@ import { act, drop, gaze, plan, live } from '../echo/nav.js';
 import { notice as startle, threat } from './view_moves.js'; // MOVES
 
 export const REST = { lost: 60, won: 6, enter: 10, fled: 20 }; // seconds without red ones
-const NOTICE = { grove: 7, falls: 7, meadow: 7, camp: 7, ember: 8, crags: 8, moon: 9, crown: 9 };
+const NOTICE = { grove: 7, falls: 7, meadow: 7, camp: 7, ember: 8, crags: 8, moon: 9, crown: 9, rime: 9 };
 export const SEE = .4, SIGN = .6, BEGIN = 5, LOST = { you: 14, home: 18, time: 6 };
 export const noticeOf = o => o.pose === 'sleep' ? 3 : NOTICE[o.wild.area] ?? 7;
 export const paceOf = b => Math.max(2.6, Math.min(4.6, (b.run || 4) * .8));
