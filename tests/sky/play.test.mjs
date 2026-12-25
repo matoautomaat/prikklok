@@ -164,6 +164,17 @@ test('portraits asked for before the creatures are there are made when they come
   F.fill(root); assert.equal(F.busy, true); assert.equal(asked, 0); crowd = { ready: () => false, load: async () => {} }; F.pump(false); assert.ok(asked > 0); assert.equal(F.busy, true, 'he waits until the creature is loaded'); root.on = false; F.pump(false); assert.equal(F.busy, false, 'scrolled away before he was painted: nobody is loaded for it');
 });
 
+test('a portrait leaves the camera of the game where it was: behind the card after a battle you still see the field', async () => {
+  const THREE = await import('../../web/vendor/three-0.188.0/three-wok.min.js'), had = globalThis.document; let shades = 0, seen = null;
+  const pen = { drawImage() {}, getImageData: () => ({ data: new Uint8ClampedArray(9000).map(() => (shades += 37)) }) }; globalThis.document = { createElement: () => ({ getContext: () => pen }) };
+  try {
+    const cam = new THREE.PerspectiveCamera(38, 2, 0.1, 500), look = { post: true, follow() {}, render() { seen = cam.position.y; } }; cam.position.set(-0.4, 4.1, 13.1); cam.lookAt(-7, 2, 13); cam.setViewOffset(800, 400, 10, 0, 800, 400);
+    const was = [cam.position.toArray(), cam.quaternion.toArray(), cam.fov, { ...cam.view }], scene = new THREE.Scene(), F = createFaces({ w: { camera: cam, scene, look, renderer: { domElement: { width: 800, height: 400 } }, pieces: { has: () => true, make: () => new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1)) } }, C: ISLES, crowd: () => null, sky: () => null });
+    const e = { dataset: { face: 'a_box' }, hidden: true, getContext: () => pen }, root = { isConnected: true, querySelectorAll: () => [e], querySelector: () => e };
+    F.fill(root); assert.equal(F.pump(false), true); assert.equal(e.hidden, false, 'the portrait is there'); assert.ok(seen > 100, 'it was painted high in the air'); assert.deepEqual([cam.position.toArray(), cam.quaternion.toArray(), cam.fov, { ...cam.view }], was); F.dispose();
+  } finally { if (had === undefined) delete globalThis.document; else globalThis.document = had; }
+});
+
 test('the keepers of a stone: one after the other', () => {
   for (const a of ['meadow', 'grove', 'falls']) { const L = foesAt(a, {}); assert.equal(L.length, 3, a); assert.deepEqual(L.map(q => q.open), [true, false, false], a); assert.deepEqual(foesAt(a, { [L[0].k.id]: 1 }).map(q => q.open), [true, true, false], a); }
   assert.ok(foesAt('camp', {}).every(q => q.open)); assert.ok(foesAt('camp', {}).length > 0);
