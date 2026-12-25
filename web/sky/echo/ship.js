@@ -23,10 +23,10 @@ export async function createShip({ look, pieces, tier = 'medium', far = 78 }) {
     const a = sin(t * (1.1 + beat * 2.1)), k = open * open * (3 - 2 * open); wings.forEach((w, i) => { const s = i ? -1 : 1, out = Math.min(1, open * 7); w.visible = out > 0.02; w.scale.set(s * out, 1, out); w.rotation.y = s * mix(-1.36, -0.12, k); w.rotation.z = s * (mix(0, 0.30 + (0.10 + beat * 0.34) * a, k)); w.rotation.x = mix(1.0, 0, k); }); wheel.rotation.z = turn;
   };
   // a mast right before the lens would fill the picture: then its triangles are folded up in the index (nothing extra to draw)
-  const folds = MASTS.map(() => []); let hid = -1; for (const g of new Set(body.children.map(m => m.geometry))) { const X = g.index, P = g.attributes.position; if (!X) continue; for (let i = 0; i < X.count; i += 3) { const k = [0, 1, 2].map(j => X.getX(i + j)), n = MASTS.findIndex(([z, r]) => k.every(v => hypot(P.getX(v), P.getZ(v) - z) < r + 0.16 && P.getY(v) > -0.05)); if (n >= 0) folds[n].push([X, i, k]); } }
+  const folds = MASTS.map(() => []); let hid = 0; for (const g of new Set(body.children.map(m => m.geometry))) { const X = g.index, P = g.attributes.position; if (!X) continue; for (let i = 0; i < X.count; i += 3) { const k = [0, 1, 2].map(j => X.getX(i + j)), n = MASTS.findIndex(([z, r]) => k.every(v => hypot(P.getX(v), P.getZ(v) - z) < r + 0.16 && P.getY(v) > -0.05)); if (n >= 0) folds[n].push([X, i, k]); } }
   const fold = (n, v) => { for (const [X, i, k] of folds[n] || []) { X.setX(i + 1, v ? k[0] : k[1]); X.setX(i + 2, v ? k[0] : k[2]); X.needsUpdate = true; } };
   pose(0); return {
-    set mast(n) { if (n === hid) return; fold(hid, false); fold(hid = n, true); }, get mast() { return hid; }, // which mast is away, -1: none
+    set mast(m) { if (m !== hid) folds.forEach((q, n) => { if ((m ^ hid) >> n & 1) fold(n, m >> n & 1); }); hid = m; }, get mast() { return hid; }, // which masts are away, one bit each: from far behind there can be two in a row
     group, near, body, sails, wheel, wings, make, M, rock, parts: n => pieces.parts(n), get turn() { return turn; }, get far() { return low.visible; },
     set calm(v) { still = v; }, set beat(v) { beat = v; }, set open(v) { open = v; }, get open() { return open; }, set steer(v) { want = v; }, set night(v) { if (abs(v - light) > 0.01) { light = v; M.glow.glow = 0.62 + 0.75 * v; } }, set reach(v) { off = v; },
     at([x, y, z]) { near.updateWorldMatrix(true, false); return near.localToWorld(seat.set(x, y, z)); }, // a place on board, in the world

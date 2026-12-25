@@ -148,7 +148,7 @@ export function createTogether({ ask, line, me, here, on = {}, T = web, before =
     let e = ears.get(who); if (e) ears.delete(who); else { e = createLimit(HEARS); if (ears.size >= 60) ears.delete(ears.keys().next().value); } ears.set(who, e); return !e(now) && !hall(now); };
   const greet = (back = false) => { if (!at) return; greeted = T.now(); const l = cleanLook(me().look); if (L?.send('hi', { i: id, ...(mark ? { p: mark } : {}), n: name, l, t: 1 /* this version hears what is said */, a: back ? 0 : 1, s: pack(at, clock()), ...say?.hi() })) { dress = JSON.stringify(l) + (say?.dress || ''); say?.renew(); } }; // who hears this knows you from now on: what was said before it he let go, so the fight is told again
   function hear(k, m) {
-    if (shut) return; const who = idOf(m.i); if (!who) return; const now = T.now(); if (who === id) { if (k === 't' && wordOf(m) && now - warned > 60000) { warned = now; tell('copy'); } return; } /* the line never brings back your own: somebody else writes under your name */ let P = people.get(who);
+    if (shut || !isObj(m)) return; const who = idOf(m.i); if (!who) return; const now = T.now(); if (who === id) { if (k === 't' && wordOf(m) && now - warned > 60000) { warned = now; tell('copy'); } return; } /* the line never brings back your own: somebody else writes under your name */ let P = people.get(who);
     if (k === 'b') { if (P) drop(P); return; }
     if (k === 'hi') {
       const s = unpack(m.s); if (!s) return; if (!P && people.size >= MOST) return; const fresh = !P; P ||= { id: who, mark: idOf(m.p) || who, name: '', look: null, track: createTrack(), heard: 0, waved: -1e9, run: null, hears: false, at(o) { return this.track.at(T.now(), o); } };
