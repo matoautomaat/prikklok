@@ -56,8 +56,8 @@ const BARS = [['hips', 'chest', .18], ['hips', .2, [0, -.2, 0], [0, 0, 0]], ['ch
   ['x_m0', .09, [0, .16, .01], [-.02, -.16, -.01]], ['x_m1', .09, [0, .16, .03], [-.01, -.16, .03]], ['x_m5', .09, [.01, .16, 0], [.03, -.16, -.02]],
   ['x_gourd', .115, [-.025, -.03, .01], [-.025, -.12, .01]], ['x_cr1', .1, [.03, -.04, 0], [.03, -.25, 0]]];
 const bars = BARS.map(b => ({ a: V(), ab: V(), l: 1, r: 0 })), s = V(), c = V();
-function shape(B, broad) { BARS.forEach(([a, b, r, to], i) => {
-  const o = bars[i], own = typeof b === 'number'; o.r = !B[a] ? 0 : (own ? b : r) + (!B.x_m0 ? 0 : a[2] === 'k' ? .05 : a[0] === 't' ? .025 : 0) + (broad && (a === 'x_cr1' || a === 'hips' || a === 'chest' && !own) ? .06 : 0); if (!o.r) return;
+function shape(B, broad, wide) { BARS.forEach(([a, b, r, to], i) => {
+  const o = bars[i], own = typeof b === 'number'; o.r = !B[a] ? 0 : (own ? b : r) + (!B.x_m0 ? 0 : a[2] === 'k' ? .05 : a[0] === 't' ? .025 : 0) + (broad && (a === 'x_cr1' || a === 'hips' || a === 'chest' && !own) ? .06 : 0); if (!o.r) return; if (wide && a === 'head') o.r = .29;
   spot(o.a, B[a], own ? c.set(...r) : null); if (own) { c.set(...to); if (B.x_m0 && a[2] === 'k') c.y = -.38; spot(o.ab, B[a], c); } // a long skirt reaches to the knee
   else spot(o.ab, B[b]); o.ab.sub(o.a); o.l = o.ab.lengthSq() || 1;
 }); }
@@ -85,9 +85,9 @@ export function createHold() {
       two += ((on ? 1 : 0) - two) * (1 - exp(-dt * (fast ? 40 : 22))); if (two < .004) { if (!on) two = 0; return 0; }
       const k = two * weight, cp = cos(row[2]), size = HAND[kind], [tail, tip] = ENDS[kind];
       spot(sr, B.upperarm_r); spot(sl, B.upperarm_l);
-      if (own) { dir.set(sin(row[1]) * cp, sin(row[2]), cos(row[1]) * cp); at.set(row[17] - (B.x_cr1 && kind === 'spear' ? .06 : 0), row[18], row[19]).add(up.copy(sr).add(sl).multiplyScalar(.5)); }
+      if (own) { dir.set(sin(row[1]) * cp, sin(row[2]), cos(row[1]) * cp); at.set(row[17] - (B.x_cr1 && kind === 'spear' ? .08 : 0), row[18], row[19]).add(up.copy(sr).add(sl).multiplyScalar(.5)); }
       else { turned(R, B.hand_r); dir.copy(GRIP).applyQuaternion(R); spot(at, B.hand_r, FIST); }
-      const lo = (tail - AT[kind]) * size, hi = (tip - AT[kind]) * size; shape(B, B.x_cr1 && kind === 'staff'); for (let i = 0; i < 4; i++) free(lo, hi, floor);
+      const lo = (tail - AT[kind]) * size, hi = (tip - AT[kind]) * size; shape(B, B.x_cr1 && kind === 'staff', kind === 'greatsword'); for (let i = 0; i < 4; i++) free(lo, hi, floor);
       // Both arms are short. Solve them whole, and bring the weapon nearer by what the left hand is still short of
       save(B, 0); save(B, 3);
       for (let i = 0; i < 14; i++) {
