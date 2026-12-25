@@ -7,6 +7,7 @@ import { SKILLS } from './rt_skills.js';
 import { DT, clamp, contains, disc, dist, emit, lane, spot, tick, trace, turn, yawTo } from './rt_space.js';
 import { field, heal, hit, hold } from './rt_hits.js';
 import { blink, takeOff } from './rt_magic.js';
+import { DOES } from './rt_more.js';
 export * from '../echo/rules/spells.js';
 
 const BODY = .35, BIG = .95; // floor there must be behind a body; how much wider a boss is
@@ -20,7 +21,7 @@ export const sum = (F, id) => { // the numbers of one spell at the rank you have
   for (const [k, v] of Object.entries(SPELLS[id])) out[k] = at(v, r);
   return out;
 };
-const alive = e => e && e.hp > 0 && !e.peaceful;
+export const alive = e => e && e.hp > 0 && !e.peaceful;
 const ids = l => l.map(e => e.id);
 const foesOf = F => F.enemies.filter(alive);
 
@@ -417,6 +418,10 @@ const STEPS = {
     if (blink(F, a.yaw, s.reach)) works(F, a); else stopSpell(F);
   },
 };
+// Spells from their own files get everything they need handed to them: they import nothing from here.
+const T = { DT, works, done, stop: stopSpell, tell, blow, send, within, reachable, ring, field, heal, hit, hold, emit, sum, foesOf, alive, disc, lane, spot, trace, dist, yawTo, turn, clamp, even: v => even(v) };
+const always = DOES.filter(d => d.always);
+for (const d of DOES) { if (STEPS[d.id]) throw new Error('spell twice: ' + d.id); STEPS[d.id] = (F, a, n, s) => d.step(F, a, n, s, T); if (d.stays) STAYS.push(d.id); }
 function move(F, a, n, s) {
   if (n !== s.wind) return;
   if (takeOff(F, a.skill, place(F, a))) works(F, a); else stopSpell(F);
@@ -620,7 +625,7 @@ export function stepSpells(F) {
     e.idle = e.cue || e.side === 'friend' || !e.hp ? 0 : (e.idle || 0) + DT;
     if (e.down > 0 || e.drained > 0) tick(e, ['down', 'drained']); if (e.fly) flying(F, e); // SPEED
   }
-  friends(F); helpers(F);
+  friends(F); helpers(F); for (const d of always) d.always(F, T);
   // The last bits of a sine differ between phone and server: whatever travels is put on the same grid as the animals.
   for (const q of [...F.aids, ...F.fields.filter(q => q.kind2)]) { q.x = even(q.x); q.z = even(q.z); q.yaw = even(q.yaw); }
   // Breath comes by itself; not while the line round you is on, slower while time stands nearly still.

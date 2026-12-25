@@ -1,5 +1,6 @@
 // One catalogue for the set, the aiming mark, the book and the replay. Numbers: echo/rules/spells.js, what happens: rt_spells.js.
 import { BECOMES, STARTER_SETS } from '../echo/rules/spells.js';
+import { MORE } from '../echo/rules/spells_more.js';
 
 export const STARTER = STARTER_SETS[0];
 const skills = [
@@ -48,6 +49,8 @@ const skills = [
 ];
 export const SKILLS = Object.fromEntries(skills.map(([id, element, range, name, zh, text, info, ...ranks]) =>
   [id, { id, element, range, name, zh, text, info, ranks }]));
+for (const m of MORE) SKILLS[m.id] = { id: m.id, element: m.element, range: [m.numbers?.reach || 0].flat()[0], name: m.name[0], zh: m.name[1],
+  text: m.text[0], info: m.text[1], ranks: m.ranks };
 // An older number still names something: its follower. It is not listed in the book.
 for (const [old, [to]] of Object.entries(BECOMES)) Object.defineProperty(SKILLS, old, { value: SKILLS[to] });
 
