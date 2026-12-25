@@ -1,0 +1,28 @@
+// WOLKENTUIN: Coral Beach on Ebbstone Coast. The sand and the sea are there as soon as you are in this land; the things, the people, the music and the games come when you walk up to it.
+//   const B = createBeach(X)     X: what every living part gets (main.js)     B.near B.busy B.view B.word as in echo/resto.js     B.update(dt, fighting) B.pose(at, X) B.hands(r) B.stop() B.mate(F, V, dt)
+// The plan: places/skerry_beach.js. Files: echo/beach/ sea, build (things), people, rally (the game over the net), play (what you do), party (music, balls to kick, crabs).
+import { createSea } from './beach/sea.js';
+import { BOX } from '../places/skerry_beach.js';
+const NEAR = 62, FAR = 95; // metres from the middle of the beach: from here everything comes, from there it is no longer drawn
+
+export function createBeach(X) {
+  const { C, w, me } = X, S = createSea({ C, w }), cx = (BOX.x0 + BOX.x1) / 2, cz = 54; S.land = C.solids.find(s => s.kind === 'land');
+  let L = null, crowd = null, Y = null, Z = null, busy = false, dead = false, wait = 0;
+  async function come() {
+    busy = true; try {
+      const [b, y, z] = await Promise.all([import('./beach/build.js'), import('./beach/play.js'), import('./beach/party.js')]); if (dead) return; L = b.createThings({ C, w }); Y = y.createPlay({ X, L, S, crowd: () => crowd }); Z = z.createParty({ X, L, S, crowd: () => crowd });
+      const q = await import('./beach/people.js'); if (dead) return; const n = await q.createPeople({ C, w, L, now: () => X.same?.now?.() ?? Date.now() }); if (dead) return n.dispose(); crowd = n; Z.join(n);
+    } catch (e) { console.warn('sky: the beach stays empty', e?.message); wait = 20; } busy = false;
+  }
+  return {
+    S, get L() { return L; }, get crowd() { return crowd; }, get play() { return Y; }, get party() { return Z; },
+    get near() { return Y?.near || null; }, get busy() { return Y?.busy || ''; }, get view() { return Y?.view || null; }, get word() { return Y?.word || ''; },
+    update(dt, fighting = false) {
+      S.rim(); S.update(dt); const d = Math.hypot(me.x - cx, me.z - cz); if (wait > 0) wait -= dt; if (!L && !busy && d < NEAR && !(wait > 0)) come(); if (!L) return;
+      const on = d < FAR; L.root.visible = on; crowd?.show(on); if (!on) return Z?.rest(); const night = w.look.U.night.value; L.update(dt, S.t, night, S.level()); Y?.update(dt, S.level()); Z?.update(dt, night);
+      crowd?.update(dt, S.t, { me, night, sea: S.level(), dance: X.dance?.()?.dance && Math.hypot(me.x + 78, me.z - 51) < 14 ? X.dance().dance : '', mates: [...(X.friends?.()?.figs?.values() || [])].filter(F => F.o?.x != null).map(F => ({ x: F.o.x, z: F.o.z, F })) });
+    },
+    pose(at, x) { Y?.pose(at, x); Y?.late(); }, hands(r) { Y?.hands(r); }, stop() { Y?.stop(); }, mate(F, V, dt) { Y?.mate(F, V, dt); },
+    dispose() { dead = true; Z?.dispose(); Y?.dispose(); crowd?.dispose(); L?.dispose(); S.dispose(); },
+  };
+}
