@@ -18,6 +18,7 @@ import { GIFTS } from '../echo/rules/spells.js';
 import { fits, HANDS } from '../echo/rules/spells.js';
 import { SPELLS } from '../echo/rules/spells.js';
 import { DAY } from '../echo/faces.js';
+import { weightOf } from './rt_beat.js';
 
 const DT = 1 / 60, LIFE = 5000, ROUNDS = 3, TURNS = 4, REST = .5, LOUD = .6, RUN = 9;
 const { sin, cos, tan, min, max, PI, hypot, atan2, exp, abs, round } = Math, tenth = n => round(n * 10) / 10;
@@ -137,7 +138,7 @@ export function createStage({ w, you, at, audio, settings, beasts = null, zh = f
     if (s.crit === 1) F.stats.crit = h.combo === 2 && h.action?.pulses || h.combo === 3 ? 1 : 0; // the third blow finds the weak spot
     if (s.dodge && !show.did.has('dodge')) { const c = F.enemies[0].cue; if (c && c.duration - c.t < .1 && c.t > .1) { show.did.add('dodge'); input.dodge = true; input.move = PI / 2; } }
     if (s.loose) for (const e of F.enemies) e.stun = max(e.stun, .1); // straw thinks of nothing, but it can be thrown
-    if (s.push) for (const m of F.enemies[0].cue?.marks || []) if (!m.started) { m.damage = show.blow; m.element = 'physical'; }
+    if (s.push) for (const m of F.enemies[0].cue?.marks || []) if (!m.started) { m.damage = show.blow / weightOf(F, F.enemies[0]); m.element = 'physical'; }
     F.step(input);
     for (const ev of F.events) {
       events.push({ ...ev, to: ev.to, from: ev.from });

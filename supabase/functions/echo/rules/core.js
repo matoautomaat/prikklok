@@ -91,7 +91,7 @@ function renew(p, list) {
 }
 // what a phone gets to see of it
 const PARTS = {
-  hero: p => p.hero ?? null,
+  hero: p => (p.hero ? { ...p.hero, v: 2 } : null), // BAG: v says that learning works here, also to a save of before
   bag: p => p.bag, team: p => p.team, trust: p => p.trust, spar: p => p.spar, book: p => p.book, gone: p => p.gone, hold: p => p.hold,
   back: (p, W) => Object.fromEntries(Object.entries(p.got).map(([id, at]) => [id, at + W.backOf(id)])), // a find's id -> when it is there again
   keepers: p => p.keepers, things: p => p.things, spots: p => p.spots, wonders: p => p.wonders, share: p => p.share, started: p => p.started,
@@ -123,7 +123,7 @@ export function createCore(db, world = WORLD, realtime = null) {
       if (!realtime) no('locked');
       const h = x.p.hero ??= heroOf(x.p);
       if (x.args.enter !== true) changeHero(h, x.args);
-      h.v = 2; // BAG: tells the page that learning works here
+      h.v = 2; // BAG
       x.part('hero');
       return {};
     },

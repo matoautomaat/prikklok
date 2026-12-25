@@ -81,7 +81,7 @@ export function createWinCard({ box, t, word, settings, open, learn = null, hero
     [...el.lastChild.children].forEach((r, i) => r.style.setProperty('--i', i));
     const look = el.querySelector('button'), id = shown.find(g => !g.dust)?.id; if (look && id) look.onclick = () => { hide(); open(id); };
     for (const b of el.querySelectorAll?.('[data-wear]') || []) b.onclick = () => put(b);
-    const up = el.querySelector('[data-learn]'); if (up) up.onclick = () => { hide(); learn(d.opened[0]); }; // BAG
+    const up = el.querySelector('[data-learn]'); if (up && learn) up.onclick = () => { hide(); learn(d.opened[0]); }; // BAG
     const go = el.querySelector('.rt-won-go'); if (go?.dataset?.go) go.onclick = () => { hide(); open(go.dataset.go); };
   }
   async function put(b) {

@@ -37,7 +37,7 @@ test('in a fight it says how it works on who stands there', () => {
 
 test('the book: a chip for every ability, and all of every kind can be opened', () => {
   for (const s of SPECIES) { const h = chipsOf(learnsOf(s.id).map(q => ({ id: q.move, level: q.level > 1 ? q.level : 0 })), T.nl); assert.equal(h.match(/data-info=/g).length, learnsOf(s.id).length, s.id); }
-  for (const f of ['book.js', 'book_dex.js']) assert.match(readFileSync(new URL('../../web/sky/echo/' + f, import.meta.url), 'utf8'), /chipsOf\(/);
+  for (const f of ['book_dex.js']) /* friends do not fight any more: their own page has no moves (owner, 25-12-2026) */ assert.match(readFileSync(new URL('../../web/sky/echo/' + f, import.meta.url), 'utf8'), /chipsOf\(/);
 });
 
 test('double speed is remembered, and an old save has it off', () => {

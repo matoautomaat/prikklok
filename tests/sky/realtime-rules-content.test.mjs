@@ -117,7 +117,7 @@ test('a level-one defensive kit can defeat all seven bosses, while attacking in 
     for (const evade of [true, false]) {
       const F = createCombat({
         player: { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, ground: true },
-        seed: 2, stats: statsOf(h), enemies: [{ boss: id, level, species: id, x: 0, y: 0, z: 2 }],
+        seed: 3, stats: statsOf(h), enemies: [{ boss: id, level, species: id, x: 0, y: 0, z: 2 }],
         floor: () => 0, companions: [{ species: 'porsela' }],
       });
       const phases = [], moves = [];

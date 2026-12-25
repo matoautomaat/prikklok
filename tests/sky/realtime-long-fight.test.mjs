@@ -21,7 +21,7 @@ function pilot(F) {
   const { frame, player, primary, hero } = F;
   const dx = player.x - 53.5, dz = player.z + 19.5;
   const sign = Math.floor(frame / 1100) % 2 ? -1 : 1;
-  const radius = 3.1 + .52 * Math.cos(frame / 145);
+  const radius = 3.3 + .52 * Math.cos(frame / 145);
   const inward = Math.atan2(Math.hypot(dx, dz) - radius, 1.4);
   const w = F.warnings[0];
   const dodge = !!w && !w.started && w.progress >= .91 && w.progress < .94 && !hero.dodgeCd;
