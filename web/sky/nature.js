@@ -29,12 +29,16 @@ function clouds() {
 
 // ---------------------------------------------------------------- what every shader here knows
 // The wind walks over the garden in long waves; the meadow has large soft patches of colour.
-const COMMON = `uniform sampler2D nNoise, nMap; uniform float nT; uniform vec3 nMe; uniform vec4 nBox; uniform vec4 nBody[6]; uniform sampler2D nTone; uniform float nRain, nOpen; uniform vec2 nFar; uniform vec3 nWind; uniform float nLod;
+const COMMON = `uniform sampler2D nNoise, nMap; uniform float nT; uniform vec3 nMe; uniform vec4 nBox; uniform vec4 nBody[6]; uniform sampler2D nTone; uniform float nRain, nOpen; uniform vec2 nFar; uniform vec3 nWind; uniform float nLod; uniform sampler2D nPaint;
   #define NW normalize(nWind.xy + vec2(0.0001))
   float nGust(vec2 p) { vec2 w = NW, q = vec2(dot(p, w), dot(p, vec2(-w.y, w.x))); float a = texture2D(nNoise, vec2(q.x * 0.040 - nT * 0.115, q.y * 0.013 + nT * 0.004)).r, b = texture2D(nNoise, vec2(q.x * 0.110 - nT * 0.230, q.y * 0.045)).g; return smoothstep(0.34, 0.80, a * 0.74 + b * 0.30); }
+  #ifdef NPAINTED // a weak phone reads it from one small picture: paint()
+  vec3 nMeadow(vec2 p) { vec3 c = texture2D(nPaint, (p - nBox.xy) * nBox.zw).rgb; return c * c; }
+  #else
   vec3 nMeadow(vec2 p) { vec4 a = texture2D(nNoise, p * 0.0137), b = texture2D(nNoise, p * 0.049 + 0.31);
     vec3 c = mix(${lin('#829A3C')}, ${lin('#9FAE46')}, smoothstep(0.32, 0.62, a.g)); c = mix(c, ${lin('#C6C460')}, smoothstep(0.48, 0.74, b.b) * 0.75); c = mix(c, ${lin('#6FA84E')}, smoothstep(0.54, 0.76, b.r) * 0.55);
     vec4 o = texture2D(nTone, (p - nBox.xy) * nBox.zw); return mix(c, o.rgb * o.rgb * (0.62 + 1.05 * dot(c, vec3(0.34, 0.56, 0.1))) * mix(vec3(1.0), vec3(1.16, 1.0, 0.84), (b.g - 0.5) * 1.6), o.a); } // every area has its own grass (nTone)
+  #endif
   // where a blade is pushed: by you, and by whoever else walks here. xy: which way, z: how much
   vec3 nPush(vec3 at, vec2 tip) { vec2 m = tip - nMe.xz; float n = length(m), k = (1.0 - smoothstep(0.20, 0.95, n)) * step(abs(nMe.y - at.y - 0.3), 1.2); vec3 r = vec3(m / (n + 0.05), k);
     if (nOpen > 0.5) for (int i = 0; i < 6; i++) { vec4 b = nBody[i]; if (abs(b.y - at.y - 0.3) > 1.4) continue; m = tip - b.xz; n = length(m); k = 1.0 - smoothstep(b.w * 0.45, b.w * 1.35 + 0.25, n); if (k > r.z) r = vec3(m / (n + 0.05), k); } return r; }
@@ -67,8 +71,15 @@ export async function createNature(look) {
   const model = {}; gltf.scene.traverse(o => { if (o.isMesh) model[o.name] = o.geometry; });
   const flat = new THREE.DataTexture(new Uint8Array([255, 255, 255, 0]), 1, 1); flat.needsUpdate = true; const flat0 = new THREE.DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1); flat0.needsUpdate = true;
   const N = { nNoise: { value: noise }, nMap: { value: flat }, nT: { value: 0 }, nMe: { value: new THREE.Vector3(0, -99, 0) }, nBox: { value: new THREE.Vector4(0, 0, 1, 1) }, nFar: { value: new THREE.Vector2(12, 32) }, nLod: { value: 1 }, nGrass: { value: grassTex }, nRock: { value: rockTex }, nCliff: { value: cliffTex }, nSun: U.sunDir, nSunCol: U.sunCol, nHole: { value: new THREE.Vector4(0, 0, 0.01, 0) }, nWide: { value: new THREE.Vector2(1, 0.75) }, nSkyLow: U.skyLow, nSkyTop: U.skyTop, nWind: U.wind,
-    nTone: { value: flat0 }, nOpen: { value: 0 }, nMoss: { value: 1 }, nBody: U.bodies || { value: Array.from({ length: 6 }, () => new THREE.Vector4(0, -999, 0, 0)) }, nRain: U.rain || { value: 0 }, nNight: U.night || { value: 0 }, nMoon: U.moon || { value: 0 }, nStars: U.stars || { value: 0 }, nMoonAt: U.moonAt || { value: new THREE.Vector3(0, 1, 0) }, nWay: U.way || { value: new THREE.Vector3(0, 0, -1) }, nAir: { value: new Float32Array(8) } };
+    nTone: { value: flat0 }, nPaint: { value: flat0 }, nOpen: { value: 0 }, nMoss: { value: 1 }, nBody: U.bodies || { value: Array.from({ length: 6 }, () => new THREE.Vector4(0, -999, 0, 0)) }, nRain: U.rain || { value: 0 }, nNight: U.night || { value: 0 }, nMoon: U.moon || { value: 0 }, nStars: U.stars || { value: 0 }, nMoonAt: U.moonAt || { value: new THREE.Vector3(0, 1, 0) }, nWay: U.way || { value: new THREE.Vector3(0, 0, -1) }, nAir: { value: new Float32Array(8) } };
   const trash = [], own = x => { trash.push(x); return x; }; // trash: what belongs to the world that is standing now
+
+  // The colour of the meadow does not change, but every bit of ground, grass, rock and paving asks for it in every picture, and that is three looks
+  // and a lot of mixing. On a low quality it is painted once for the whole land (half a metre a dot, 1 MB at most) and after that it is one look.
+  const painted = () => !!look.paint && tierName() === 'low'; let done = false;
+  function paint() {
+    if (done || !painted() || !group) return; done = true; const { z, w } = N.nBox.value, k = 512 * Math.min(z, w), t = look.paint(`varying vec2 vUv; ${COMMON} void main() { gl_FragColor = vec4(sqrt(nMeadow(nBox.xy + vUv / nBox.zw)), 1.0); }`, N, Math.ceil(k / z), Math.ceil(k / w)); trash.push(t); N.nPaint.value = t.texture;
+  }
 
   // ---------------------------------------------------------------- materials
   // LOOK decides how light falls; here we only put in our own movement and paint.
@@ -79,16 +90,16 @@ export async function createNature(look) {
     if (p.shade && m.sk) { m.sk.u.skTint.value.set(...p.shade); m.sk.u.skQ.value.w = 0.04; }
     if (p.clear) { m.transparent = true; m.depthWrite = false; m.forceSinglePass = true; /* falling water once, not its back and its front apart */ } if (p.set) Object.assign(m, p.set); if (p.see && look.veiled) m.alphaToCoverage = true;
     m.onBeforeCompile = (s, r) => {
-      Object.assign(s.uniforms, N); const v = s.vertexShader, f = s.fragmentShader;
-      s.vertexShader = v.replace('#include <batching_vertex>', '#ifdef USE_BATCHING\n mat4 batchingMatrix = mat4(1.0); // a field lies where it was made\n#endif').replace('#include <common>', `#include <common>\n${COMMON} varying vec3 nV, nM; varying vec3 nP, nN;\n${p.head || ''}`)
+      Object.assign(s.uniforms, N); const v = s.vertexShader, f = s.fragmentShader, know = painted() ? '#define NPAINTED\n' + COMMON : COMMON;
+      s.vertexShader = v.replace('#include <batching_vertex>', '#ifdef USE_BATCHING\n mat4 batchingMatrix = mat4(1.0); // a field lies where it was made\n#endif').replace('#include <common>', `#include <common>\n${know} varying vec3 nV, nM; varying vec3 nP, nN;\n${p.head || ''}`)
         .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n' + (p.normal || '')).replace('#include <begin_vertex>', `#include <begin_vertex>\n${p.vertex || ''}\n${PLACE}`);
-      s.fragmentShader = f.replace('#include <common>', `#include <common>\n${COMMON}${p.see && look.veiled ? '#define NVEIL\n' : ''}${FRAGS}${p.fragHead || ''}`)
+      s.fragmentShader = f.replace('#include <common>', `#include <common>\n${know}${p.see && look.veiled ? '#define NVEIL\n' : ''}${FRAGS}${p.fragHead || ''}`)
         .replace('#include <color_fragment>', `#include <color_fragment>\n${p.see ? 'nClear();' : ''}\n${p.colour || ''}`)
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${p.set?.side === 2 || o.side === THREE.DoubleSide ? 'normal = normalize(vNormal); // a thin thing has the same light on both sides' : ''}\n${!p.glow ? '' : p.keep ? p.glow : `{ vec3 e0 = totalEmissiveRadiance; ${p.glow} totalEmissiveRadiance = e0 + ( totalEmissiveRadiance - e0 ) * ( 1.0 - 0.94 * skNight ); }`}`); // at night the light of the day that is painted in goes too
       if (p.see && look.veiled) { const i = s.fragmentShader.lastIndexOf('}'); s.fragmentShader = s.fragmentShader.slice(0, i) + ' gl_FragColor.a *= nKeep;\n' + s.fragmentShader.slice(i); }
       first?.call(m, s, r);
     };
-    m.customProgramCacheKey = () => k0.call(m) + '|nature|' + key; m.name = 'nature:' + key; made.set(as, m); return m;
+    m.customProgramCacheKey = () => k0.call(m) + '|nature|' + key + (painted() ? '|painted' : ''); m.name = 'nature:' + key; made.set(as, m); return m;
   }
   // The meadow, and the bare earth at the edges, beside the path and by the water. nMap: [path, things that stand here, edge of the land, water]
   const GREEN = [1.02, 1.10, 0.66]; // the shade in the meadow and under a tree is deep moss green, not blue
@@ -601,20 +612,20 @@ float sp = texture2D(nNoise, p * 2.7 + vec2(t * 0.05, -t * 0.03)).a * texture2D(
   function fill(mesh, items) { let n = 0; const M = mesh.instanceMatrix.array, K = mesh.instanceColor.array; for (let i = 0; i < items.length; i++) { const o = items[i]; if (!o.at) continue; for (let j = 0; j < 16; j++) M[n * 16 + j] = o.m[j]; K[n * 3] = o.c[0]; K[n * 3 + 1] = o.c[1]; K[n * 3 + 2] = o.c[2]; n++; } mesh.instanceMatrix.needsUpdate = mesh.instanceColor.needsUpdate = true; }
 
   // ---------------------------------------------------------------- the outside
-  function clear() { look.shades?.clear(); group?.removeFromParent(); group = null; isles = []; fields = []; sown = new Map(); parts = []; cells = []; herds = []; bundles = []; s2b.clear(); rough.clear(); bow = air = null; for (const x of trash) x.dispose(); trash.length = 0; }
+  function clear() { look.shades?.clear(); group?.removeFromParent(); group = null; isles = []; fields = []; sown = new Map(); parts = []; cells = []; herds = []; bundles = []; s2b.clear(); rough.clear(); bow = air = null; for (const x of trash) x.dispose(); trash.length = 0; done = false; N.nPaint.value = flat0; }
     return {
     build(...a) { for (const _ of this.making(...a)); },
     // the same in pieces: after every yield (0..1: how much of it stands) something else may have its turn, so it can be made while the rest is still on its way (world.js)
     *making(C, into, { sizes = {} } = {}) {
       clear(); T = TIER[tierName()]; group = new THREE.Group(); group.name = 'nature'; group.userData.nature = true; into.add(group); live = ''; N.nFar.value.set(T.far * 0.3, T.far);
-      const lands = C.solids.filter(s => s.kind === 'land'), loops = new Map(); N.nOpen.value = C.open ? 1 : 0; N.nMoss.value = C.moss ?? 1; /* a dark mountain says moss: 0 */ N.nTone.value = flat0; bundles = gather(lands, C.open); for (const s of lands) { loops.set(s, island(s, lands)); yield 0.45 * loops.size / lands.length; } const map = chart(C, lands, sizes); yield 0.6; paving(C, lands, map); yield 0.62; sow(C, lands, map); yield 0.82; pools(C); falls(C, lands); yield 0.85; flock(C, wild(C, lands, loops, map)); litter(C, map); yield 0.9; if (C.open) { bundles = split(bundles[0]); tones(C); yield 0.94; } for (const b of bundles) lay(b, C.open); if (C.open) { rising(C); aloft(C); } settle(); breeze(); wings(C, lands, map);
+      const lands = C.solids.filter(s => s.kind === 'land'), loops = new Map(); N.nOpen.value = C.open ? 1 : 0; N.nMoss.value = C.moss ?? 1; /* a dark mountain says moss: 0 */ N.nTone.value = flat0; bundles = gather(lands, C.open); for (const s of lands) { loops.set(s, island(s, lands)); yield 0.45 * loops.size / lands.length; } const map = chart(C, lands, sizes); yield 0.6; paving(C, lands, map); yield 0.62; sow(C, lands, map); yield 0.82; pools(C); falls(C, lands); yield 0.85; flock(C, wild(C, lands, loops, map)); litter(C, map); yield 0.9; if (C.open) { bundles = split(bundles[0]); tones(C); yield 0.94; } for (const b of bundles) lay(b, C.open); if (C.open) { rising(C); aloft(C); } settle(); paint(); breeze(); wings(C, lands, map);
       // the camera tells itself who it is: the leaves on the wind are always drawn, they pass it on
       group.children.find(o => o.name === 'drift').onBeforeRender = (r, sc, c) => { if (c.isPerspectiveCamera) cam = c; };
     },
     update(t, dt, me) {
       N.nT.value = t; if (me) N.nMe.value.set(me.x, me.y, me.z); const c = look.camera || cam; if (!c) return; cam = c; eye.setFromMatrixPosition(c.matrixWorld);
       // the picture quality may change while you play: less grass and nearer, without building again
-      const name = tierName(); if (name !== live) { live = name; const L = TIER[name]; far = L.far; lod = L.lod; share = Math.min(1, L.grass / T.grass); fine = T.blades && L.blades; N.nFar.value.set(far * 0.3, far); N.nLod.value = Math.min(1, lod / T.lod); for (const h of herds) { h.dark = h.cast && L.shade > 0; h.near.castShadow = h.dark && !(h.shade && look.shades); h.sum = -1; if (h.lod < 1e8) h.lod = Math.min(T.lod, lod) * h.k; } }
+      const name = tierName(); if (name !== live) { live = name; paint(); const L = TIER[name]; far = L.far; lod = L.lod; share = Math.min(1, L.grass / T.grass); fine = T.blades && L.blades; N.nFar.value.set(far * 0.3, far); N.nLod.value = Math.min(1, lod / T.lod); for (const h of herds) { h.dark = h.cast && L.shade > 0; h.near.castShadow = h.dark && !(h.shade && look.shades); h.sum = -1; if (h.lod < 1e8) h.lod = Math.min(T.lod, lod) * h.k; } }
       const fn = far * 0.3, dozen = far * 0.36; for (const q of cells) { const dx = Math.max(q.x0 - eye.x, 0, eye.x - q.x1), dz = Math.max(q.z0 - eye.z, 0, eye.z - q.z1), d = Math.hypot(dx, dz, Math.max(q.y0 - eye.y, 0, eye.y - q.y1)) /* also far below you, as the blades themselves do */, k = clamp((far - d) / (far - fn), 0, 1) * (hush > 1 ? 0.75 : 1.16), up = eye.y - q.y; q.mesh.visible = k > (q.grass ? 0 : 0.75); q.g.instanceCount = Math.max(1, Math.min(q.n, Math.ceil(q.n * k * share)));
         { const light = fine && hush <= 1 && d * d + up * up < 7 ? 0 : d > (q.grass ? dozen : dozen / 2) ? 2 : 1; if (light !== q.light) { q.light = light; q.g.setDrawRange(q.cuts[light * 2], q.cuts[light * 2 + 1]); } } }
       for (const b of bundles) { const d = Math.hypot(Math.max(b.x0 - eye.x, 0, eye.x - b.x1), Math.max(b.z0 - eye.z, 0, eye.z - b.z1)) / (lod * (TIER[live].soon || 1) * (1 - 0.45 * hush)); for (const s of b.show) s.q.on = d >= s.from && d < s.to; }

@@ -53,3 +53,11 @@ export function trophy(p, giant, roll) {
   if (!(roll() < q.odds) && wins < q.sure) return null;
   o.wear.push(q.id); return q.id;
 }
+
+// Your own hero, made in the mirror (own/record.js has the words and colours): a record beside the look there was. Free for everybody and only a look.
+// Here is how many choices each part has, so that everybody who reads a save or hears a friend keeps known values and nothing else.
+export const OWN_V = 1, OWN = { skin: 10, hair: 16, tone: 12, brow: 4, eye: 4, iris: 8, nose: 3, jaw: 3, mouth: 3, dots: 3, scar: 4, beard: 5, build: 4 };
+export function cleanOwn(v) { // whatever came in -> a whole record, or null
+  if (!v || typeof v !== 'object' || Array.isArray(v) || v.v !== OWN_V) return null; const o = { v: OWN_V };
+  for (const k in OWN) { const n = Object.hasOwn(v, k) ? v[k] : 0; o[k] = Number.isInteger(n) && n >= 0 && n < OWN[k] ? n : 0; } return o;
+}
