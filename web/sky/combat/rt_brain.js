@@ -6,6 +6,7 @@ import { DT, clamp, dist, spot, turn, yawTo, emit } from './rt_space.js';
 import { go, rate, walk } from './rt_walk.js';
 import { notice, struck, stop } from './rt_habits.js';
 import { hart, strayed } from './rt_bellhart.js'; // BELLHART
+import { sker } from './rt_skerrok.js'; // SKERROK
 export { rate };
 
 // drill: goes through its long moves in a fixed order (tests and measuring), as the helpers of a boss do.
@@ -178,7 +179,7 @@ const LOST = 9, APART = 7;
 export function away(F) {
   F.blind = F.enemies.some(e => e.hp && e.sees !== false) ? 0 : (F.blind || 0) + DT;
   if (F.blind > LOST) return true;
-  if (hart(F.primary)) return strayed(F); // BELLHART: four seconds outside its ground
+  if (hart(F.primary) || sker(F.primary)) return strayed(F); // BELLHART, SKERROK: four seconds outside its ground
   if (F.primary.boss) return dist(F.player, F.primary) > 24;
   let near = 99, level = false; for (const e of F.enemies) if (e.hp) { near = Math.min(near, dist(F.player, e)); if (Math.abs(e.y - F.player.y) < 3) level = true; }
   F.apart = level ? 0 : (F.apart || 0) + DT; if (F.apart > APART) return true; // SPEED: you stand on a cliff and they below it, or the other way round
