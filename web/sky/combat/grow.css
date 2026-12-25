@@ -1,5 +1,5 @@
 /* The thin bar with your level (rt-grow), the same bar on your plate in a fight (rt-xp), and a new level (rt-up). grow_bar.js */
-.sky .rt-grow { position:absolute; z-index:5; left:var(--l); top:calc(var(--t) - 2px); width:min(262px,calc(100% - var(--l) - var(--r) - 104px)); box-sizing:border-box; pointer-events:none; color:var(--ivory); text-shadow:0 1px 2px #0b1f28,0 0 6px #0b1f28; padding:3px 11px 7px; border-radius:12px; background:#142f3ac9 }
+.sky .rt-grow { position:absolute; z-index:5; left:calc(var(--l) + var(--mini,0px) + 4px); top:calc(var(--t) - 2px); width:min(262px,calc(100% - var(--l) - var(--r) - var(--mini,0px) - 108px)); box-sizing:border-box; pointer-events:none; color:var(--ivory); text-shadow:0 1px 2px #0b1f28,0 0 6px #0b1f28; padding:3px 11px 7px; border-radius:12px; background:#142f3ac9 }
 .sky .rt-grow[hidden],.sky .rt-up[hidden],.sky:not([data-view=play]) .rt-grow,.sky:not([data-view=play]) .rt-up { display:none }
 .rt-grow p { margin:0; display:flex; align-items:baseline; gap:8px; white-space:nowrap; font:600 12px/1.6 var(--sans); font-variant-numeric:tabular-nums }
 .rt-grow p b { font:600 14px/1.5 var(--serif); min-width:0; overflow:hidden; text-overflow:ellipsis; color:#ffe9b4 } .rt-grow p span { margin-left:auto }
@@ -15,4 +15,5 @@
 .rt-up p { margin:7px 0 0; display:flex; flex-wrap:wrap; justify-content:center; gap:4px 12px; max-width:min(330px,86vw) } .rt-up em { font:600 13px var(--sans); display:flex; align-items:center; gap:5px } .rt-up em .rt-art { width:22px; height:22px }
 .rt-up.is-calm b,.rt-up.is-calm i { animation:none }
 @keyframes rt-up-in { from { transform:scale(.6); opacity:0 } } @keyframes rt-up-line { from { transform:scaleX(0) } }
-@media (max-height:460px) { .sky .rt-grow { left:calc(var(--l) + min(340px,42vw) + 8px); width:min(236px,26vw); top:calc(var(--t) + 6px) } .rt-up b { font-size:64px } .sky .rt-up { top:36% } }
+@media (max-height:460px) { .sky .rt-grow { left:calc(var(--l) + var(--mini,0px) + min(340px,42vw) + 10px); width:min(200px,22vw); top:calc(var(--t) + 6px) } .rt-up b { font-size:64px } .sky .rt-up { top:36% } }
+@media (orientation:portrait) and (max-width:620px) { .sky .rt-grow { top:calc(var(--t) + 50px); width:calc(100% - var(--l) - var(--r) - var(--mini,0px) - 54px) } .sky:has(.rt-grow:not([hidden])) .sky-wish { visibility:hidden } }
