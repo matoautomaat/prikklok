@@ -134,14 +134,21 @@ export function weapon(kind, tint) {
     for (let i = 0; i < 4; i++) gem((i - 1.5) * .032, .07, .050, .016, .028, gold);
     gem(0, -.075, .078, .03, .045, tint); top = .13;
   } else if (kind === 'book') {
+    // an open book: two leather covers with golden corners, a round back, and on them two soft hills of pages
+    const quad = (a, b, c, d, col, l) => { tri(a, b, c, col, l); tri(a, c, d, col, l); }, at = (d, u, y, z = 0) => [d * u * .25, y, -.052 + .115 * u + z];
     for (const d of [-1, 1]) {
-      for (const [h, col] of [[.225, ink], [.20, glint], [.18, white]]) {
-        const z = .17 - h, a = [0, h, z], b = [0, -h, z], c = [d * h * 1.13, h * .91, z + .114], e = [c[0], -c[1], c[2]];
-        tri(a, b, c, col); tri(b, c, e, col);
-      }
-      for (let i = -2; i <= 2; i++) tri([d * .04, .053 * i, .027], [d * .17, .053 * i, .095], [d * .17, .053 * i + .009, .095], dark);
+      const h = .215, C = [[0, -h], [1, -h], [1, h], [0, h]], q = (z, k = 1) => C.map(([u, y]) => at(d, u, y * k, z));
+      const back = q(-.014), front = q(0); quad(...back, dark, 1); quad(...front, dark, .7); for (let i = 0; i < 4; i++) quad(back[i], back[(i + 1) % 4], front[(i + 1) % 4], front[i], gold, .9);
+      for (const y of [-1, 1]) for (const [z, l] of [[-.0165, .95], [.0025, 1]]) tri(at(d, 1, y * h, z), at(d, .74, y * h, z), at(d, 1, y * (h - .062), z), gold, l);
+      quad(at(d, .30, -.12, -.0165), at(d, .72, -.12, -.0165), at(d, .72, .12, -.0165), at(d, .30, .12, -.0165), gold, .85); quad(at(d, .34, -.108, -.018), at(d, .68, -.108, -.018), at(d, .68, .108, -.018), at(d, .34, .108, -.018), dark, 1); gem(d * .25 * .51, 0, -.052 + .115 * .51 - .018, .034, .062, tint);
+      const hill = u => .006 + .038 * sin(PI * Math.min(1, u * 1.06)) ** .6, n = 7, y = .196;
+      for (let i = 0; i < n; i++) { const u = i / n * .94, v = (i + 1) / n * .94, a = hill(u), b = hill(v), l = .9 + .1 * (d > 0 ? 1 - u : u); quad(at(d, u, -y, a), at(d, v, -y, b), at(d, v, y, b), at(d, u, y, a), 0xf5ead0, l);
+        for (const e of [-y, y]) quad(at(d, u, e, 0), at(d, v, e, 0), at(d, v, e, b), at(d, u, e, a), 0xd8c49a, i % 2 ? .95 : .82); }
+      quad(at(d, .94, -y, 0), at(d, .94, y, 0), at(d, .94, y, hill(.94)), at(d, .94, -y, hill(.94)), 0xd8c49a, .9);
+      for (let i = -3; i <= 3; i++) { const e = i * .046, o = i % 2 ? .78 : .84; for (const [u, v] of [[.2, .5], [.5, o]]) quad(at(d, u, e - .005, hill(u) + .004), at(d, v, e - .005, hill(v) + .004), at(d, v, e + .005, hill(v) + .004), at(d, u, e + .005, hill(u) + .004), 0x6a7c98, 1); }
     }
-    gem(0, .09, .12, .042, .125, tint); top = .23;
+    bar([[-.218, .02, .02, 0, -.060], [-.19, .024, .022, 0, -.060], [.19, .024, .022, 0, -.060], [.218, .02, .02, 0, -.060]], [gold, dark, gold], 8);
+    gem(0, .0, .09, .034, .085, tint); gem(0, 0, .118, .014, .045, white); top = .23;
   } else if (kind === 'bow') {
     grip(-.075, .085, .026);
     for (const s of [-1, 1]) {
