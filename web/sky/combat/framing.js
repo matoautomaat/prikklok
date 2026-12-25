@@ -20,7 +20,7 @@ export function combatFraming() {
     const focal = .5 * size.y * camera.projectionMatrix.elements[5];
     const depth = hole.w + .7;
     const px = focal / Math.max(1, depth);
-    const guard = px * 2.45;
+    const guard = px * 2.9; // PLAY: 2.45, and leaves stood before the second animal
     hole.z = guard;
     if (!view.focus) return null;
     other.copy(view.focus);

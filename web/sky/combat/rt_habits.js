@@ -33,7 +33,7 @@ export const HABITS = {
   // The lid whistles: three stones come. After that the kettle is empty.
   theepo: H('boil', { every: 3, to: 11 }, [[P('whistle', 38)], S(0, 12, 'S', 'lob27 16 lob20 16 lob20', 96, 'empty')]),
   // Two clicks and the shell is shut. A third cut opens it, or walking away.
-  porsela: H('shut', { when: 'press', to: 4 }, [[P('click', 12), P('shut', 46, 'still', { guard: { let: .4 }, breaks: 'strong' })], S(0, 4, '', 'nip24 18 nip20', 40)]),
+  porsela: H('shut', { when: 'press', to: 4 }, [[P('click', 12), P('shut', 46, 'still', { guard: { let: .4 }, breaks: 'strong' })], S(0, 4, '', 'shove24 18 back20', 40)]),
   // Come close and it floats over your head. It shoots from the other side.
   zijdra: H('over', { to: 3.4 }, [[P('rise', 10), P('over', 34, 'past', { v: 11, r: 5, lift: 1.7, free: true })], S(0, 9, 'S', 'spit26 16 spit20', 40)]),
   // Hop, hop, and the third one is the jump.

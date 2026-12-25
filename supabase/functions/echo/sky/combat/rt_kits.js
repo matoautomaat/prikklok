@@ -30,7 +30,7 @@ export function parse(line, more = 4) {
 export const KITS = {
   vonkel: k('close', 2.2, 3.1, [0, 3.4, '', 'nip24 16 claw20', 34], [0, 3.8, 'H', 'nip24 16 back20 22 wick!', 48], [3, 8, 'C', 'dash26 16 claw20', 36], [0, 5, 'L', 'nip24 14 flare!66', 50]),
   theepo: k('far', 6.5, 2.7, [3.5, 10, 'S', 'spit27 20 spit22 14 spit22', 34], [3, 6, 'H', 'spit26 18 spout!', 46], [0, 3.6, 'R', 'puff24 18 burst!', 44], [4, 10, 'L', 'lob27 26 comet!62', 46]),
-  porsela: k('close', 2.3, 2.3, [0, 3.2, '', 'nip24 18 nip20 26 nip20', 38], [0, 3.6, 'H', 'nip24 18 snap!', 48], [3, 7, 'C', 'dash27 18 puff22', 40], [2.5, 8, 'H', 'spit26 20 tide!', 50]),
+  porsela: k('close', 2.3, 2.3, [0, 3.2, '', 'nip24 18 back20 26 shove20', 38], [0, 3.6, 'H', 'back24 18 snap!', 48], [3, 7, 'C', 'dash27 18 puff22', 40], [2.5, 8, 'H', 'spit26 20 tide!', 50]),
   zijdra: k('far', 5.5, 3.2, [4, 10, 'S', 'spit26 16 spit20', 32], [2, 7, 'H', 'spit26 18 ribbon!', 44], [0, 4, 'R', 'puff24 14 puff20', 34], [3, 9, 'L', 'lob27 18 dart!58', 42]),
   bambas: k('close', 2.6, 3.4, [2, 7, 'C', 'pounce27 14 claw18', 34], [0, 3.4, '', 'claw22 14 back18 14 claw18', 38], [0, 5, 'H', 'claw22 18 hops!', 48], [0, 4, 'L', 'claw22 14 quake!80', 52]),
   mosso: k('close', 2.4, 2, [0, 3.2, '', 'shove27 24 thump24', 44], [0, 4, 'H', 'shove27 22 caps!', 58], [3, 8, 'C', 'dash28 24 blight!', 52], [2, 7, 'L', 'ripple27 22 tremor!68', 52]),
@@ -43,7 +43,7 @@ export const KITS = {
   kwaki: k('close', 2.4, 3, [2, 7, 'C', 'pounce27 18 puff22', 36], [0, 3.4, '', 'nip24 14 nip18 20 thump22', 38], [2, 7, 'H', 'spit26 18 throat!', 48], [2, 8, 'L', 'ripple27 20 flood!66', 48]),
   zegella: k('close', 2.4, 2, [0, 3.2, '', 'nip25 20 shove24', 42], [0, 5, 'H', 'nip25 18 bells!', 56], [3, 8, 'C', 'dash28 22 nip22', 42], [2.5, 8, 'L', 'spit26 20 dart!60', 46]),
   lotil: k('help', 5.2, 2.2, [0, 3.8, '', 'claw25 18 back20', 38], [0, 5, 'H', 'claw25 20 bloom!', 48], [3, 9, 'S', 'lob27 22 lob22', 36], [0, 4.5, 'L', 'back24 18 lashes!62', 46]),
-  snippo: k('ring', 3.8, 3.5, [0, 3.6, '', 'nip24 12 nip16 12 nip16', 36], [2.5, 7, 'C', 'dash25 16 back20', 36], [3, 9, 'H', 'spit26 18 stamps!', 50], [0, 6, 'L', 'nip24 16 flare!68', 48]),
+  snippo: k('ring', 3.8, 3.5, [0, 3.6, '', 'nip24 12 nip16 12 back16', 36], [2.5, 7, 'C', 'dash25 16 back20', 36], [3, 9, 'H', 'spit26 18 stamps!', 50], [0, 6, 'L', 'nip24 16 flare!68', 48]),
   trommo: k('close', 2.4, 2.3, [0, 3.2, '', 'thump26 16 thump18 28 thump18', 42], [0, 3.8, 'H', 'thump26 20 offbeat!', 50], [3, 8, 'C', 'dash28 20 thump22', 42], [2, 7, 'L', 'ripple27 18 tremor!66', 50]),
   oeli: k('help', 6, 3, [4, 10, 'S', 'spit27 18 spit22', 34], [2.5, 8, 'H', 'line27 18 eyes!', 46], [0, 3.8, 'R', 'puff25 18 claw20', 38], [3, 10, 'L', 'line26 20 ray!72', 46]),
   lampio: k('help', 5, 2.8, [0, 3.8, '', 'back24 16 claw20', 36], [0, 4, 'H', 'back24 18 tassel!', 48], [4, 10, 'S', 'spit27 20 spit22', 34], [2.5, 8, 'L', 'spit26 22 tide!78', 48]),
