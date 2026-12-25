@@ -308,7 +308,9 @@ export function createHunt(context) {
     const full = async () => { while (!settled() && !disposed && waitFor === mine && performance.now() - mine < 9000) await wait(80); };
     if (!store.offline) tickets.want(o.home.id, [o.wild.id], store.now());
     (store.offline ? Promise.resolve(null) : full().then(() => tickets.soon(ids, 1200))).then(got => {
-      if (disposed || waitFor !== mine) return; waitFor = 0;
+      if (disposed) return;
+      if (waitFor !== mine) { if (!o.inCombat && !o.anger) o.held = false; return; } // another fight began meanwhile: this one is let go, or it stood still for ever and no blow counted
+      waitFor = 0;
       if (got && !blocked() && p.ground && free({ ...o, held: false }) && distance(p, o.b) < reach(o) + 4) { o.held = false; if (engage(o, true)) return; }
       if (o.B && !o.inCombat) { o.held = false; parts.wild.flee?.(o.wild.id, 6); }
       if (!got && tickets.why(o.home.id) === 'old') line.renew(); // there is a line, but this page is too old for it: say that, with the way out
