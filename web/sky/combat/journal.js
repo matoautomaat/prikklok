@@ -1,4 +1,4 @@
-import { heroOf, statsOf, ITEMS, SLOTS, RARITY, SPECS, unlockAt, unlocked, titleOf } from './profile.js';
+import { heroOf, statsOf, ITEMS, SLOTS, RARITY, SPECS, mayUse, unlockAt, unlocked, titleOf } from './profile.js';
 import { SKILLS, REACTIONS } from './rt_skills.js';
 import { glyph } from './glyph.js';
 import { recentFinds } from './recent.js'; // FINDS
@@ -89,7 +89,7 @@ export function createJournal({ root, store, word, t, bosses = true, settings, s
     },
     skills: h => skills.html(h),
     path(h) {
-      const next = Object.values(SKILLS).filter(s => unlockAt(s.id) > h.level && unlockAt(s.id) <= 60).sort((a,b)=>unlockAt(a.id)-unlockAt(b.id))[0];
+      const next = Object.values(SKILLS).filter(s => unlockAt(s.id) > h.level && unlockAt(s.id) <= 60 && mayUse(h.who, s.id)).sort((a,b)=>unlockAt(a.id)-unlockAt(b.id))[0];
       return `<h2>${tpl(titleOf(h))} · ${word('Level','等级')} ${h.level} / 60</h2>
       <p>${h.xp} / ${h.next} XP ${next ? ' · '+word('Next spell','下一技能')+' · '+skillName(next)+' ('+unlockAt(next.id)+')' : ''}</p>
       <p>${word('Choose your specialty. Your spells stay the same.','选择专精，不会影响技能配置。')}</p>

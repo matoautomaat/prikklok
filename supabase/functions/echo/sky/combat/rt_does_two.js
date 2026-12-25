@@ -1,18 +1,18 @@
 // What the eight newer spells do in a fight (47 to 54). Numbers: echo/rules/spells.js. The same rules as rt_spells.js: no picture, no
 // clock, every beat one event `spell`, and the service plays exactly this again. rt_spells.js hands over its tools (T).
-//   47 the lift · 48 the sea dragon · 49 nine cold lines · 50 the thrown shield · 51 the whirl · 52 the long blue sword · 53 the beam · 54 the twin star
+//   47 the lift · 48 the sea dragon · 49 nine cold lines · 50 the thrown shield · 51 the whirl · 52 the long blue sword · 53 the river · 54 the twin star
 import { Math } from './rt_exact.js';
 import { DT, clamp, disc, dist, lane, spot, trace, turn, yawTo } from './rt_space.js';
 import { field, FIRM } from './rt_hits.js';
 
-const BIG = .95; // how much wider a boss is
+const BIG = .95, BODY = .35; // how much wider a boss is; floor there must be behind a body
 export const CLOSE = new Set(['sword', 'greatsword', 'dual', 'katana', 'spear', 'hammer', 'gauntlets']); // what you hit with yourself
 const ease = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
 // gear: it asks for another weapon · far: nobody there to do it for · air: with both feet on the ground only · again: it is still on
 export function refusedTwo(F, id, s, within) {
   if (id < 47) return '';
   const h = F.hero, p = F.player;
-  if (s.gear === 'shield' && !F.stats.shield || s.gear === 'close' && !CLOSE.has(F.stats.family)) return 'gear';
+  if (s.gear === 'shield' && !F.stats.shield && F.stats.who !== 'bo' /* he throws his wok */ || s.gear === 'close' && !CLOSE.has(F.stats.family)) return 'gear';
   if (id === 50 && h.thrown || id === 52 && h.edge) return 'again';
   if (s.whole && (h.hover || p.ground === false || p.ground === null)) return 'air';
   if (s.whole && !within(F, disc(p, s.reach), 1).length) return 'far';
@@ -34,7 +34,7 @@ function stepsTwo({ tell, works, within, foesOf, reachable, blow, send, done, al
   // Paid at once; from then on nothing hurts you, and you look the way you chose.
   function scene(F, a, n, s) {
     const h = F.hero, p = F.player;
-    if (n === s.wind) { works(F, a); tell(F, a.skill, 'start', p, { time: (s.grab || s.slash || s.rush) * DT }); }
+    if (n === s.wind) { works(F, a); tell(F, a.skill, 'start', p, { time: (s.grab || s.slash || s.rush || s.open) * DT }); }
     if (a.paid && n < s.free) h.safe = Math.max(h.safe, 2 * DT);
     if (n < s.free) { p.vx = p.vz = 0; a.pace = 0; } else { a.pace = .6; if (h.pending) return done(F, a); }
   }
@@ -162,22 +162,38 @@ function stepsTwo({ tell, works, within, foesOf, reachable, blow, send, done, al
     52(F, a, n, s) {
       a.pace = .8; if (n !== s.wind) return;
       works(F, a); const h = F.hero, time = s.lasts * DT; let k = 0;
-      h.edge = { until: F.t + time, most: time, longer: s.longer, wider: s.wider, harder: s.harder };
+      h.edge = { until: F.t + time, most: time, longer: s.longer, wider: s.wider, others: s.others, harder: s.harder * (F.stats.affinity?.of.includes('water') ? 1 + F.stats.affinity.more : 1) }; // your element: it works through the blows of the blade
       tell(F, 52, 'start', F.player, { time });
       field(F, disc(F.player, .1), 'water', 52, DT, q => { if (++k < s.lasts) return; h.edge = null; q.remaining = 0; tell(F, 52, 'end', F.player); }, (s.lasts + 2) * DT, DT).kind2 = 'edge';
     },
 
-    // Gathered at the hip while you aim; then both hands forward and it stands in the air for a while.
+    // One line drawn in the air opens and a river of light runs out of it: straight on, through everybody on its road, and it takes
+    // along whoever is not too heavy. A giant stands in it like a rock. Until it opens you turn with the one you mean.
     53(F, a, n, s) {
-      const p = F.player; a.pace = n < s.wind ? .35 : 0;
-      if (n === s.wind) { works(F, a); tell(F, 53, 'start', p, { yaw: a.yaw, reach: s.reach, width: s.width, time: s.every * s.beats * DT }); }
-      if (n < s.wind || n >= s.wind + s.every * s.beats) return;
-      a.yaw += clamp(turn(F.aim - a.yaw), -.02, .02);
-      if ((n - s.wind) % s.every !== 2) return;
-      const road = lane(p, a.yaw, s.reach, s.width), i = Math.floor((n - s.wind) / s.every) + 1, wide = { ...road, width: s.width + BIG };
-      const list = [...new Set([...within(F, road, s.targets), ...within(F, wide, 9).filter(e => e.boss)])].slice(0, s.targets);
-      tell(F, 53, 'pulse', p, { yaw: a.yaw, n: i, targets: ids(list) });
-      list.forEach((e, j) => { if (i === s.beats) send(F, e, 53, a.yaw, .9); blow(F, e, 53, s.power * (j ? s.others : 1), { heavy: i === s.beats, from: { x: p.x, y: p.y, z: p.z } }); });
+      const p = F.player;
+      if (n === s.wind) { // never a river past everybody
+        a.foe = !a.aimed && reachable(F, F.target, s.reach) ? F.target : within(F, lane(p, a.yaw, s.reach, s.width), 1)[0] || within(F, disc(p, s.reach), 1)[0] || null;
+      }
+      scene(F, a, n, s); if (F.hero.action !== a) return;
+      if (n >= s.wind && n < s.open && alive(a.foe)) a.yaw += clamp(turn(yawTo(p, a.foe) - a.yaw), -.12, .12);
+      if (n < s.open) return;
+      if (n === s.open) { a.up = []; tell(F, 53, 'peak', p, { yaw: a.yaw, reach: s.reach, width: s.width, time: (s.shut - s.open) * DT }); }
+      const k = n - s.open - 5;
+      if (k >= 0 && k % s.every === 0 && k / s.every < s.beats) {
+        const i = k / s.every + 1, road = lane(p, a.yaw, s.reach, s.width), wide = { ...road, width: s.width + BIG };
+        const list = [...new Set([...within(F, road, s.targets), ...within(F, wide, 9).filter(e => e.boss)])].slice(0, s.targets);
+        for (const e of list) if (!a.up.some(q => q.e === e) && still(F, e, (s.shut - n) * DT + s.down)) a.up.push({ e, from: e.lift || 0, at: n, far: e.dummy || e.stationary ? 0 : Math.max(s.carry, 5 - dist(p, e)), done: 0 }); // out of the gate first, so you see it
+        tell(F, 53, 'pulse', p, { yaw: a.yaw, n: i, targets: ids(list) });
+        for (const e of list) blow(F, e, 53, i === s.beats ? s.last : s.power, { heavy: i === s.beats, from: { x: p.x, y: p.y, z: p.z } });
+      }
+      if (n <= s.shut) for (const q of a.up) {
+        const e = q.e; if (!alive(e)) { e.lift = 0; continue; }
+        const up = ease((n - q.at) / 12), off = 1 - ease((n - s.shut + 12) / 12); e.lift = n === s.shut ? 0 : (q.from * (1 - up) + .6 * up) * off;
+        const v = clamp((n - q.at) / (s.shut - q.at || 1), 0, 1), step = q.far * v * (2 - v) - q.done; if (!(step > 0)) continue; q.done += step; // quick at first
+        const room = trace(F, e, a.yaw, step + BODY); if (dist(e, room) > step + BODY - 1e-6) Object.assign(e, trace(F, e, a.yaw, step)); // never over an edge or through a wall
+      }
+      if (n !== s.shut) return;
+      for (const q of a.up) if (alive(q.e)) { q.e.down = s.down; q.e.stun = Math.max(q.e.stun, s.down); tell(F, 53, 'land', q.e, { targets: [q.e.id] }); }
     },
 
     // You and a you of light carry one turning star between you, run with it and press it on the one you chose.
