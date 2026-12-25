@@ -154,7 +154,7 @@ export function createTale() {
     },
     at(when, now) {
       for (;;) {
-        const D = L[0]; if (!D) return null; if (!D.z && now - D.heard > D.silent) D.z = { t: Math.min(when, D.hero.at(-1)?.t ?? when), how: 'gone' }; if (when < D.out.since) return null; // it has not begun yet, as far as you can see
+        const D = L[0]; if (!D) return null; if (!D.z && now - D.heard > D.silent) D.z = { t: when, how: 'gone' }; if (when < D.out.since) return null; // it has not begun yet, as far as you can see
         if (D.z && when >= D.z.t && (when - D.z.t > 2500 || L[1] && when >= L[1].out.since)) { L.shift(); continue; }
         const O = step(D, when); O.over = D.z && when >= D.z.t ? D.z.how : null; return O;
       }
