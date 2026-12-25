@@ -111,3 +111,10 @@ test('somebody who says that he wins a thousand fights, or fights animals that h
   assert.ok(n > 290 && seen > 100, 'they are heard: ' + seen); assert.ok(most[0] <= REST, 'not without end: ' + most[0]); const lent = [...R.wild.list.values()].filter(o => o.lent).length; assert.ok(lent <= REST, `${lent} of ${ids.length} are away`); R.go(12); assert.ok(R.scene.children.length <= kids + 3, 'nothing is left lying about'); R.M.leave(R.P); R.go(3); assert.equal([...R.wild.list.values()].filter(o => o.lent || o.held).length, 0, 'he goes: all are back');
   R.o.x = R.me.x + 300; for (let i = 0; i < 6 * 30; i++) { R.step(); if (i % 8 === 0) { const t = R.t * 1000, L = [...R.wild.list.values()].filter(o => o.B).slice(0, 6); hear(R.P, { f: [{ n: 5000, k: 0, b: [t, L.map(o => [o.wild.id, o.wild.species, 0, 5, 0])], e: L.map((o, j) => [t, j, o.b.x, o.b.y, o.b.z, 0, 0, 100, 0]) }] }, t, 250); } } assert.equal([...R.M.all.values()][0].L.length, 6); assert.equal([...R.wild.list.values()].filter(o => o.lent).length, 0, 'he stands 300 m away'); assert.equal(R.M.near(R.me, 5), null, 'and he does not keep you from your own fight'); R.M.dispose();
 });
+
+test('he beats it, fights the same one again while you are far away or before its picture is there, and goes: it always comes back to you', async () => {
+  for (const how of ['far', 'crowded', 'at once']) {
+    const R = await rig(); R.go(20); const o = R.near(), f = foeOf(o); R.fight([f]); assert.notEqual(R.go(60, f => f?.over === 'win'), null); R.F = null; R.go(5); assert.ok(o.lent && R.M.away.has(o.wild.id), how);
+    const x = R.me.x, make = R.beasts.make; if (how === 'far') R.me.x += FAR + 20; if (how === 'crowded') R.beasts.ready = () => false; const again = R.wild.list.get(o.wild.id); R.fight([f], 'wild', slow); R.go(how === 'at once' ? 0.6 : 4); R.F = null; R.go(6); assert.equal(R.M.away.size, 0, how); R.me.x = x; R.beasts.make = make; assert.ok(!again.lent && !again.held, how + ': not kept away for ever'); R.M.dispose();
+  }
+});
