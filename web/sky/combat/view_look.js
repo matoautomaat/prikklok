@@ -11,6 +11,10 @@
 //   L.release(at, dir, el, size)              the one bright picture in which a spell leaves the hand
 //   L.burst(el, at, { n, r, up, dir })        what the element throws: tongues, drops, facets, leaves, petals, ink, stones, dust
 //   L.ground(kind, at, r, el, life)           'crack' 'frost' 'scorch' 'ripple' 'shock' 'glow': lies down and fades
+//   L.floor(at, r, el, life)                  the thin drawing of the element on the floor: draws itself in .15 s, stays, fades (a burst spell; 1 to 4 s)
+//   L.column(at, r, h, el, life)              tall soft sheets of light in a ring: the flash of a burst spell. Short (.2 to .35 s): the enemy stands in it
+//   L.fog(at, r, el, life)                    a ring of mist that opens low over the ground
+//   L.glitter(at, r, el, { n, life })         slow small lights that rise afterwards
 //   L.dim(power, at, life)                    the world darker round a great spell; the middle stays free
 //   L.lines(power, life)                      speed lines at the edge of the picture, only for great spells
 //   L.hold(seconds)                           the cut stands still with the two who touch
@@ -21,7 +25,7 @@
 // enough to see through, the dark edge makes it readable on grass and on snow. Additive light only in the hot core.
 import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
 
-const { sin, cos, PI, min, max, abs, exp, random, hypot, atan2 } = Math, TAU = PI * 2, V = () => new T.Vector3();
+const { sin, cos, PI, min, max, abs, exp, random, hypot, atan2, sqrt } = Math, TAU = PI * 2, V = () => new T.Vector3();
 const clamp = (x, a = 0, b = 1) => min(b, max(a, x)), smooth = x => { x = clamp(x); return x * x * (3 - 2 * x); };
 
 export const EL = ['physical', 'fire', 'water', 'ice', 'lightning', 'wind', 'light', 'shadow', 'gravity', 'poison'];
@@ -46,7 +50,7 @@ export const WAYS = {
 };
 WAYS.katana = [null, cut(.2, -2, 1.5, 2.4, .27, .06, .16), cut(.8, 1.95, -1.6, 2.5, .3, .064, .17), cut(.62, -2.5, 1.55, 3.3, .36, .084, .27, { big: true })];
 
-const K = { slash: 0, star: 1, streak: 2, ring: 3, flame: 4, drop: 5, shard: 6, leaf: 7, ink: 8, glow: 9, mist: 10, crack: 11, frost: 12, scorch: 13, ripple: 14, stone: 15, line: 16, shade: 17 };
+const K = { slash: 0, star: 1, streak: 2, ring: 3, flame: 4, drop: 5, shard: 6, leaf: 7, ink: 8, glow: 9, mist: 10, crack: 11, frost: 12, scorch: 13, ripple: 14, stone: 15, line: 16, shade: 17, floor: 18, sheet: 19 };
 const vertexShader = `
 attribute vec4 kind;  // which shape, which element, how far in its life (0..1), its own number
 attribute vec2 more;  // how strong, and one free number
@@ -56,7 +60,7 @@ flat varying vec3 c0; flat varying vec3 c1; flat varying vec3 c2; flat varying v
 void main(){
   p=uv; vKind=kind.x; vEl=kind.y; u=kind.z; seed=kind.w; power=more.x; extra=more.y;
   int i=int(kind.y+.5)*4; c0=paint[i]; c1=paint[i+1]; c2=paint[i+2]; c3=paint[i+3];
-  gl_Position = kind.x>15.5 ? vec4(position,1.) : projectionMatrix*viewMatrix*vec4(position,1.);
+  gl_Position = abs(kind.x-16.5)<.6 ? vec4(position,1.) : projectionMatrix*viewMatrix*vec4(position,1.);
 }`;
 const fragmentShader = `
 varying vec2 p; flat varying float vKind; flat varying float vEl; flat varying float u; flat varying float seed; flat varying float power; flat varying float extra; // flat: one shape, one number, or every point gets its own noise
@@ -129,6 +133,19 @@ void main(){
     float d=min(1.-abs(p.x*.92+p.y*.3),1.-abs(p.y*.95-p.x*.35)); a=smoothstep(0.,.06,d); c=mix(c3,c2,step(.0,p.y-p.x*.6)); c=mix(c,c1,smoothstep(.14,.04,d)*step(0.,p.y)); a*=1.-smoothstep(.8,1.,u);
   } else if(k==16){
     float w=smoothstep(0.,1.,p.x), d=abs(p.y)/max(w,.01); a=(1.-smoothstep(.5,1.,d))*.55*(1.-u); c=c0;
+  } else if(k==18){
+    // The drawing of an element: two thin curves and a rim, each element its own figure. It runs round once while it draws itself.
+    float t=atan(p.y,p.x), fire=is(1.), water=is(2.), ice=is(3.), bolt=is(4.), wind=is(5.), light=is(6.), dark=is(7.), pull=is(8.);
+    float n=3.+fire*2.+water*2.+ice*3.+bolt*1.+wind*0.+light*5.+dark*2.+pull*1., s=t*n+u*.35, tri=abs(fract(s/6.2832)-.5)*4.-1., wave=sin(s), lobe=abs(sin(s*.5))*2.-1.;
+    float f=mix(wave,tri,clamp(ice+bolt+pull,0.,1.)); f=mix(f,lobe,clamp(fire+light,0.,1.)); if(bolt>.5) f+=.45*(abs(fract(s*3./6.2832)-.5)*4.-1.); if(wind>.5) f=fract((t+r*5.)/6.2832*n)*2.-1.;
+    float w=fwidth(r)*.45+.004, one=abs(r-(.66+.17*f)), two=abs(r-(.4-.12*f)), rim=abs(r-.94), line=1.-smoothstep(w,w*2.2,min(one,min(two,rim+.004)));
+    if(wind>.5) line=1.-smoothstep(w,w*2.6,min(abs(f)*.75*r+step(.9,r)+step(r,.16),rim));
+    float come=fract(t/6.2832+.25), drawn=smoothstep(come-.02,come+.02,min(1.1,extra*1.1)), glow=(1.-smoothstep(.0,.1,min(one,min(two,rim))))*.3, inner=(1.-smoothstep(.0,.95,r))*.12;
+    a=(line*.95+glow+inner)*drawn*(1.-smoothstep(.55,1.,u))*step(r,1.); c=mix(c2,mix(c1,c0,.2),line); add=line*.25;
+  } else if(k==19){
+    // A sheet of light, white below, the element at its edges, gone at the top.
+    float y=p.y*.5+.5, n=noise(vec2(p.x*3.,y*1.1-u*2.)+seed), x=abs(p.x+(n-.5)*.25), up=1.-smoothstep(.15+.6*(1.-u),1.,y+(n-.5)*.35), side=1.-smoothstep(.45,1.,x);
+    a=side*up*smoothstep(0.,.04,y)*(1.-u*u)*.62; float h=(1.-smoothstep(.0,.6,x))*(1.-smoothstep(.0,.55,y)); c=mix(c2,c1,smoothstep(.75,.2,x+y*.35)); c=mix(c,c0,h); add=.45;
   } else {
     float d=length((p-vec2(extra,-.05))*vec2(1.2,1.)); a=smoothstep(.35,1.25,d); c=c3*.2;
   }
@@ -171,7 +188,7 @@ export function createLook({ scene, camera, floor = (x, z, y) => y }) {
   const flat = low_.clone(); flat.uniforms = mat.uniforms; flat.depthTest = false; flat.forceSinglePass = true;
   const under = batch(scene, low_, 'look-ground', 3.6), over = batch(scene, mat, 'look-air', 6.4), glass = batch(scene, flat, 'look-glass', 3.4);
   const cuts = Array.from({ length: CUTS }, () => ({ on: false, at: V(), front: V(), side: V() })), loose = Array.from({ length: LOOSE }, () => ({ left: 0, at: V(), v: V() }));
-  const right = V(), up = V(), back = V(), a = V(), b = V(), c = V(), d = V(), ax = V(), ay = V();
+  const right = V(), up = V(), back = V(), UP = new T.Vector3(0, 1, 0), a = V(), b = V(), c = V(), d = V(), ax = V(), ay = V();
   let nc = 0, nl = 0, struck = 0, low = false, reduced = false, step = 0, still = 0, dark = null, lined = null, age = 0;
   const id = el => max(0, EL.indexOf(elementOf(el)));
 
@@ -179,9 +196,10 @@ export function createLook({ scene, camera, floor = (x, z, y) => y }) {
     const l = along ? 0 : -1, q = (s, t) => to.v(x.x + ex.x * w * s + ey.x * h * t, x.y + ex.y * w * s + ey.y * h * t, x.z + ex.z * w * s + ey.z * h * t, s, t, k, el, u, seed, power, e);
     q(l, -1); q(1, -1); q(1, 1); q(l, -1); q(1, 1); q(l, 1);
   }
-  function put(kind, at, { el = 'physical', w = .2, h = w, turn = 0, u = 0, a: power = 1, seed = 0, flat: lies = false, along = null } = {}) {
+  function put(kind, at, { el = 'physical', w = .2, h = w, turn = 0, u = 0, a: power = 1, seed = 0, flat: lies = false, along = null, stand = null, e = 0 } = {}) {
     const k = K[kind], i = typeof el === 'number' ? el : id(el);
-    if (lies) { ax.set(cos(turn), 0, sin(turn)); ay.set(-sin(turn), 0, cos(turn)); quad(under, at, ax, ay, w, h, k, i, u, seed, power); return; }
+    if (lies) { ax.set(cos(turn), 0, sin(turn)); ay.set(-sin(turn), 0, cos(turn)); quad(under, at, ax, ay, w, h, k, i, u, seed, power, e); return; }
+    if (stand !== null) { ax.set(cos(stand), 0, sin(stand)); quad(over, at, ax, UP, w, h, k, i, u, seed, power); return; } // upright, whatever way you look
     if (along) { // a spark: its long side goes where it flies, its flat side looks at you
       ax.copy(along).normalize(); ay.crossVectors(ax, back); if (ay.lengthSq() < 1e-4) ay.copy(up); ay.normalize(); quad(over, at, ax, ay, w, h, k, i, u, seed, power, 0, true); return;
     }
@@ -189,7 +207,7 @@ export function createLook({ scene, camera, floor = (x, z, y) => y }) {
   }
   function throw_(kind, at, v, el, w, h, life, o = {}) { // one loose shape
     const m = loose[nl++ % LOOSE]; m.at.copy(at); if (v) m.v.copy(v); else m.v.set(0, 0, 0);
-    m.kind = kind; m.el = id(el); m.w = w; m.h = h; m.left = m.life = life; m.g = o.g || 0; m.drag = o.drag || 0; m.turn = o.turn ?? random() * TAU; m.spin = o.spin || 0; m.grow = o.grow || 0; m.power = o.power ?? 1; m.flat = !!o.flat; m.along = !!o.along; m.wait = o.wait || 0; m.seed = random() * 40; m.sway = o.sway || 0;
+    m.kind = kind; m.el = id(el); m.w = w; m.h = h; m.left = m.life = life; m.g = o.g || 0; m.drag = o.drag || 0; m.turn = o.turn ?? random() * TAU; m.spin = o.spin || 0; m.grow = o.grow || 0; m.power = o.power ?? 1; m.flat = !!o.flat; m.along = !!o.along; m.wait = o.wait || 0; m.seed = random() * 40; m.sway = o.sway || 0; m.stand = o.stand ?? null;
     return m;
   }
   const few = n => reduced ? Math.ceil(n * .35) : low ? Math.ceil(n * .62) : n;
@@ -248,6 +266,15 @@ export function createLook({ scene, camera, floor = (x, z, y) => y }) {
     const y = floor(at.x, at.z, at.y); c.set(at.x, (Number.isFinite(y) && abs(y - at.y) < 1.5 ? y : at.y) + .045, at.z); const shock = kind === 'shock';
     throw_(shock ? 'ring' : kind, c, null, el, r * (shock ? .35 : 1), r * (shock ? .35 : 1), life, { flat: true, grow: shock ? 1.9 : 0, power: kind === 'glow' ? .55 : 1 });
   }
+  // ---- what a burst spell needs: a drawing on the floor, light that stands up in it, mist that opens, glitter that stays
+  const lie = (at, up_) => { const y = floor(at.x, at.z, at.y); return c.set(at.x, (Number.isFinite(y) && abs(y - at.y) < 1.5 ? y : at.y) + up_, at.z); };
+  const drawing = (at, r, el = 'light', life = 2.5) => throw_('floor', lie(at, .05), null, el, r, r, life, { flat: true, turn: 0 });
+  function column(at, r, h, el = 'light', life = .3) {
+    const n = low || reduced ? 5 : 8, o = lie(at, h * .5).clone(); for (let i = 0; i < n; i++) { const g = (i + random() * .5) / n * TAU, k = .75 + random() * .5; b.set(o.x + cos(g) * r * .72, o.y - h * .5 * (1 - k), o.z + sin(g) * r * .72); throw_('sheet', b, null, el, r * 2.3 / n * 1.5, h * .5 * k, life * (.8 + random() * .4), { stand: g + PI / 2, grow: .12, power: reduced ? .5 : .9, wait: random() * .03 }); }
+    throw_('glow', o, null, el, r * 1.5, r * 1.5, life, { power: reduced ? .3 : .7 });
+  }
+  function fog(at, r, el = 'physical', life = .5) { const o = lie(at, .16).clone(), n = few(9); for (let i = 0; i < n; i++) { const g = i / n * TAU + random() * .4; b.set(o.x + cos(g) * r * .35, o.y, o.z + sin(g) * r * .35); throw_('mist', b, a.set(cos(g), .12, sin(g)).multiplyScalar(r * 2.6), el, r * .26, r * .17, life * (.8 + random() * .4), { drag: 3.6, grow: .9, turn: 0 }); } }
+  function glitter(at, r, el = 'light', { n = 10, life = 1.1 } = {}) { for (let i = 0, m = few(n); i < m; i++) { const g = random() * TAU, q = sqrt(random()) * r; b.set(at.x + cos(g) * q, at.y + .1 + random() * .5, at.z + sin(g) * q); throw_('star', b, a.set(0, .35 + random() * .5, 0), el, .1, .1, life * (.6 + random() * .6), { wait: random() * .35, turn: 0, sway: .4 }); } }
   function gather(at, el, k) { // comes to the hand from all sides and is brightest at the end
     const i = id(el), n = low ? 5 : 8, on = smooth(k * 3); put('glow', at, { el: i, w: .24 + .26 * k, a: .5 * on * k });
     for (let j = 0; j < n; j++) { const f = (age * 2.6 + j / n) % 1, h = j * 2.4 + age * 1.3, l = (1 - f) * (.75 - .2 * k) + .05; a.set(cos(h) * cos(j), sin(h), sin(h * 1.3 + j)).normalize(); b.copy(at).addScaledVector(a, l); a.negate(); put('streak', b, { el: i, w: .24 * (1 - f * .5), h: .022, a: on * f, along: a }); }
@@ -268,7 +295,7 @@ export function createLook({ scene, camera, floor = (x, z, y) => y }) {
       if (m.left <= 0) continue; if (m.wait > 0) { m.wait -= step; continue; }
       const u = 1 - m.left / m.life, s = 1 + m.grow * (1 - (1 - u) * (1 - u));
       if (m.along) put(m.kind, m.at, { el: m.el, w: m.w * (1 - .55 * u), h: m.h * (1 - .5 * u), u, a: m.power, seed: m.seed, along: d.copy(m.v).lengthSq() > 1e-6 ? d : up });
-      else put(m.kind, m.at, { el: m.el, w: m.w * s, h: m.h * s, turn: m.turn, u, a: m.power, seed: m.seed, flat: m.flat });
+      else put(m.kind, m.at, { el: m.el, w: m.w * s, h: m.h * s, turn: m.turn, u, a: m.power, seed: m.seed, flat: m.flat, stand: m.stand, e: (m.life - m.left) / .15 });
       m.left -= step; m.at.addScaledVector(m.v, step); m.v.y -= m.g * step; if (m.drag) m.v.multiplyScalar(exp(-m.drag * step)); m.turn += m.spin * step; if (m.sway) m.at.addScaledVector(right, sin(age * 9 + m.seed) * .6 * step);
     }
     const full = (k, power, e = 0) => { for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) glass.v(x, y, .5, x, y, k, 7, 0, 0, power, e); };
@@ -276,7 +303,7 @@ export function createLook({ scene, camera, floor = (x, z, y) => y }) {
     if (lined) { const u = lined.t / lined.life, n = low ? 18 : 30; for (let i = 0; i < n; i++) { const h = i / n * TAU + (Math.floor(age * 24) * 1.7 + i * 7.1) % .2, x = cos(h), y = sin(h), i0 = .62 + .24 * ((i * 37 % 11) / 11), w = .018, q = (l, s, t) => glass.v(x * l - y * w * s, y * l + x * w * s, .5, t, s, K.line, 6, u, i, lined.power, 0); q(i0, -1, 0); q(1.6, -1, 1); q(1.6, 1, 1); q(i0, -1, 0); q(1.6, 1, 1); q(i0, 1, 0); } if ((lined.t += step) >= lined.life) lined = null; }
     under.finish(); over.finish(); glass.finish();
   }
-  return { slash, hit, burst, ground, gather, release, put, throw: throw_, start, finish, hold(s) { still = max(still, s); },
+  return { tint: null, /* the element of the cut that is on its way: its star and sparks take the same colour */ slash, hit, burst, ground, floor: drawing, column, fog, glitter, gather, release, put, throw: throw_, start, finish, hold(s) { still = max(still, s); },
     dim(power, at, life = .8) { dark = { power, at: at.clone(), life, t: 0 }; }, lines(power = 1, life = .35) { if (!reduced) lined = { power, life, t: 0 }; },
     get busy() { return cuts.some(s => s.on) || loose.some(m => m.left > 0) || !!dark || !!lined; }, get size() { return over.count + under.count + glass.count; },
     waiting: look => [under, over, glass].some(q => look?.isWaiting?.(q.mesh)),

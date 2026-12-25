@@ -244,7 +244,7 @@ export function createImpact({ ink, art = null, beast, floor, you, cam, camera, 
     if (e.combo) c.set(rx * (e.combo === 1 ? -1 : e.combo === 2 ? 1 : .18), e.combo === 1 ? -.52 : e.combo === 2 ? .5 : -1.1, rz * (e.combo === 1 ? -1 : e.combo === 2 ? 1 : .18)); else c.set(rx * .6, .9, rz * .6);
     const best = kind === 'answer', strong = best || kind === 'third' || kind === 'heavy' || kind === 'interrupt';
     if (art && e.combo) { // LOOK: star, sparks and ring of the kit; how they lie follows the blade: down across, back up, from above
-      const grade = best || kind === 'heavy' || kind === 'third' ? 2 : strong || e.crit ? 1 : 0, el = best ? 'light' : e.element;
+      const grade = best || kind === 'heavy' || kind === 'third' ? 2 : strong || e.crit ? 1 : 0, el = best ? 'light' : e.element === 'physical' ? art.tint || 'physical' : e.element;
       art.hit(at, dir, grade, el, { roll: e.combo === 1 ? .42 : e.combo === 2 ? -.6 : 1.15, scale: clamp(own, .8, 1.15), across: e.combo === 1 ? .8 : e.combo === 2 ? -.8 : 0 });
       if (grade > 1 && hero) { art.ground('crack', E, best ? 1.5 : 1.15, el, .9); art.ground('shock', E, best ? 1.9 : 1.4, el, .28); art.burst('physical', a.set(E.x, (E.y || 0) + .12, E.z).clone(), { n: 7, r: .8, size: 1.5 }); }
     } else mark(at, c, size, col, { life: strong || e.crit ? .15 : .115, star: own * (best ? .66 : e.crit ? .56 : kind === 'third' ? .32 : strong ? .52 : e.combo ? .26 : .38), gold: best || !!e.crit, ring: best ? .95 * own : e.combo ? 0 : .5 * own });

@@ -25,9 +25,9 @@ test('a cut never stands on its side to the lens, from wherever you look; the la
 test('everything ends by itself, there is a limit to it, and with less movement or on a slow phone there is less', () => {
   const most = {}; for (const kind of ['high', 'low', 'reduced']) {
     const { L, scene } = setup(), o = { low: kind === 'low', reduced: kind === 'reduced' }, meshes = scene.children.length; let top = 0;
-    top = Math.max(top, step(L, { ...o, ask() { for (let c = 1; c < 4; c++) L.slash({ at: V(), yaw: .3, way: WAYS.sword[c], el: 'fire' }); for (const e of EL) { L.hit(V(0, 1, 1), V(0, 0, 1), 2, e); L.release(V(0, 1, 0), V(0, 0, 1), e); L.gather(V(0, 1, 0), e, .7); } for (const g of ['crack', 'frost', 'scorch', 'ripple', 'shock', 'glow']) L.ground(g, V(), 1, 'ice'); L.dim(.7, V()); L.lines(); } }));
+    top = Math.max(top, step(L, { ...o, ask() { for (let c = 1; c < 4; c++) L.slash({ at: V(), yaw: .3, way: WAYS.sword[c], el: 'fire' }); for (const e of EL) { L.hit(V(0, 1, 1), V(0, 0, 1), 2, e); L.release(V(0, 1, 0), V(0, 0, 1), e); L.gather(V(0, 1, 0), e, .7); } for (const g of ['crack', 'frost', 'scorch', 'ripple', 'shock', 'glow']) L.ground(g, V(), 1, 'ice'); L.dim(.7, V()); L.lines(); L.floor(V(), 3, 'ice', 1); L.column(V(), 2, 3, 'light'); L.fog(V(), 2, 'water'); L.glitter(V(), 2, 'fire'); } }));
     let n = 0; while (L.busy && n++ < 200) top = Math.max(top, step(L, o));
-    assert.ok(n < 80, kind + ' is over after ' + n); assert.equal(step(L, o), 0); assert.ok(scene.children.every(m => !m.visible), 'nothing left to draw'); assert.equal(scene.children.length, meshes, 'no new object'); assert.ok(meshes <= 3); assert.ok(top <= 3 * 6144); most[kind] = top; L.dispose(); assert.equal(scene.children.length, 0);
+    assert.ok(n < 130, kind + ' is over after ' + n); assert.equal(step(L, o), 0); assert.ok(scene.children.every(m => !m.visible), 'nothing left to draw'); assert.equal(scene.children.length, meshes, 'no new object'); assert.ok(meshes <= 3); assert.ok(top <= 3 * 6144); most[kind] = top; L.dispose(); assert.equal(scene.children.length, 0);
   }
   assert.ok(most.low < most.high && most.reduced < most.high, JSON.stringify(most));
 });

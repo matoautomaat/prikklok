@@ -267,7 +267,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
   const tinted = (F, fire) => F.hero.action?.answer ? 'light' : fire ? 'fire' : charged && charged.until > age ? charged.el : 'physical';
   function cutting_(F, stats) {
     const A = F.hero.action, way = A?.kind === 'swing' && !F.hero.rage && WAYS[stats?.family]?.[A.combo]; if (!way) return !!WAYS[stats?.family] && !F.hero.rage;
-    if (cutting !== A && A.t >= A.contact - way.lead) { cutting = A; look.slash({ at: you.root.position, yaw: A.yaw, way, el: tinted(F, stats.perk === 'infernal'), age: min(way.lead, A.t - A.contact + way.lead) }); }
+    if (cutting !== A && A.t >= A.contact - way.lead) { cutting = A; look.tint = tinted(F, stats.perk === 'infernal'); look.slash({ at: you.root.position, yaw: A.yaw, way, el: look.tint, age: min(way.lead, A.t - A.contact + way.lead) }); }
     return true;
   }
   function sword(F, m, stats) {
@@ -333,7 +333,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
     if (prev !== F) {
       for (const f of flashes) f.event = null;
       steps.reset(); judge.reset(); // DODGE
-      trail.reset(); ground.clear(); tells.clear(); tells.rest(); ink.clear(); look.clear(); cutting = charged = null; impact.clear(); giants.clear(); tricks.clear(); prev = F; knock.ready(F);
+      trail.reset(); ground.clear(); tells.clear(); tells.rest(); ink.clear(); look.clear(); cutting = charged = look.tint = null; impact.clear(); giants.clear(); tricks.clear(); prev = F; knock.ready(F);
     }
     marks.start();
     if (F || drop.active || dying) { ink.start(low); look.start(dt, { low, reduced }); }
