@@ -110,7 +110,7 @@ class Straw { // what the fight picture asks of a body (echo/beasts.js), for som
     this.h = 1.7 * q.k; this.size = this.tall = this.veil = 1; this.r = .42 * q.k; this.body = null; this.busy = false; this.material = material; this.what = '';
     this.x = this.z = this.vx = this.vz = this.t = this.sq = this.vs = 0; this.el = ''; this.age = 9; this.tint = new T.Color(1, 1, 1); this.on = false;
   }
-  place() { return this; } walk() { return this; } lookAt() { return this; } glow() { return this; } fade() { return this; } mood() { return this; } scale() { return this; } do() { return this; } tick() {} ink() {}
+  rise(h) { this.mesh.position.y = h / this.root.scale.y; } place() { return this; } walk() { return this; } lookAt() { return this; } glow() { return this; } fade() { return this; } mood() { return this; } scale() { return this; } do() { return this; } tick() {} ink() {}
   hit(ev, small) {
     const f = ev.from || {}, dx = this.root.position.x - (f.x ?? this.root.position.x), dz = this.root.position.z - (f.z ?? this.root.position.z - 1), l = Math.hypot(dx, dz) || 1, a = this.root.rotation.y;
     const k = (ev.tier === 'tick' ? .5 : ev.heavy || ev.tier === 'heavy' ? 7.5 : ev.combo === 3 ? 6 : 3.8) * (small ? 1.25 : 1), x = dx / l, z = dz / l;
