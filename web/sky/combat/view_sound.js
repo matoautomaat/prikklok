@@ -82,7 +82,6 @@ export function sound(audio, where = null) {
     }
     const boss = f?.primary?.boss;
     if (playing !== !!f || boss !== motif) {
-      if (f && !playing) audio?.speak?.say('go'); // VOICE: a word when a fight begins
       playing = !!f; motif = boss; beat = next = 0;
       audio?.music?.(!f ? 'walk' : boss ? 'off' : 'battle');
     }
@@ -95,16 +94,13 @@ export function sound(audio, where = null) {
     if (!(beat % 2)) play(1600, 300, .185, .091, 'wind', lag, true);
     next = now + lag + .269 - .015 * (f.primary.phase || 1); beat++;
   }
-  // VOICE (echo/say.js): a shout with every blow, the great spell by its name, a cry when it hurts, a word when it is won. A friend's fight has no voice here.
+  // VOICE (echo/say.js): only a great spell is spoken, by its name. No shout or grunt with a blow, another spell, a hit or a win: the owner's wish, it hurt the ears.
   function speak(a) {
-    if (a?.kind === 'swing' && !a.pulses) audio?.speak?.say(a.combo === 3 || a.answer ? 'heavy' : 'blow');
-    else if (a?.skill && !a.paid) audio?.speak?.say(classOf(a.skill) === 'ultimate' ? a.skill : 'heavy');
+    if (a?.skill && !a.paid && classOf(a.skill) === 'ultimate') audio?.speak?.say(a.skill);
   }
   function heard(e) {
     const V = audio?.speak, me = fight?.player; if (!V || !me) return;
     if (e.type === 'swing' && !e.echo && !['bow', 'staff', 'book'].includes(fight.stats?.family)) V.blade(e.combo === 3 || e.heavy);
-    else if (e.type === 'hurt' && e.to === me && e.amount > 0) V.say('hurt');
-    else if (e.type === 'death' && e.to !== me && e.last) V.say('win');
   }
   let warning = false;
   const notes = list => { for (const n of list) play(...n); };

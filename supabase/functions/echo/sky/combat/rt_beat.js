@@ -40,11 +40,16 @@ export function dodged(F) {
 }
 
 // How hard a wild animal hits you, on top of what stands in rt_threats.js. Soft for who begins; harder when it is of a higher level than you.
-const FULL = [4, 8], MORE = 1.08, ABOVE = .09, TOP = 5;
+const FULL = [4, 8], MORE = 1.08, ABOVE = .09, TOP = 8;
+// HARDER (the owner, 25-12: "way too easy"): from level 8 to 32 a wild animal comes to hit so much harder, and the giants too. Lantern Deep has its own measure (depths.js).
+export const HARDER = { from: 8, to: 32, wild: .9, pack: .5, giant: { nian: 1.45, krakel: 1.5, diepbek: 1.4, donderwiek: 1.6, holle: 1.1, bellhart: 1.3 } };
 export function weightOf(F, e) {
+  const deep = e.life !== undefined; // a room of Lantern Deep
+  if (e.boss && !deep) return HARDER.giant[e.boss] || 1;
   if (!wild(e)) return 1;
   const l = Math.max(0, Math.min(1, (e.level - FULL[0]) / (FULL[1] - FULL[0])));
-  return (1 + (MORE - 1) * l) * (1 + ABOVE * l * Math.max(0, Math.min(TOP, e.level - F.stats.level)));
+  const far = deep ? 0 : HARDER.wild * (e.pack ? HARDER.pack : 1) * Math.max(0, Math.min(1, (e.level - HARDER.from) / (HARDER.to - HARDER.from)));
+  return (1 + (MORE - 1) * l + far) * (1 + ABOVE * l * Math.max(0, Math.min(TOP, e.level - F.stats.level)));
 }
 
 // A heavy blow that reaches you breaks your row of cuts: the strong third one starts again from the first. Quick blows do not.

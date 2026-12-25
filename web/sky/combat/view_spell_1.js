@@ -53,12 +53,16 @@ POSE[15] = (row, a, t) => {
   if (t < 8 * T) return set(row, [-2.4, -.1, -1.5, -.7, .3, -.7, .66, .1, .02, .34, .1, -.3, -.5, .3], smooth(t / (3 * T)));
   set(row, [-.2, .55, -.35, -.2, .5, -.3, .22, .05, .02, .2, .02, .9, -.35, .5], 1); const k = smooth((t - 9 * T) / (6 * T)); set(row, [0, .5, .3, -.5, .3, -.2, .15, .02, .012, .08, 0, .4, -.4, .26], k);
 };
+// The dash itself is slower than it was drawn: the same pictures over more time.
+const dash = t => t < 2 * T ? t : 2 * T + (t - 2 * T) * 9 / 16;
 POSE[21] = (row, a, t) => {
+  t = dash(t);
   set(row, [-2.8, .1, -2.2, -.55, .42, .35, .3, 0, -.01, .22, -.12, .2, -.5, .2], smooth(t / (2 * T)));
   set(row, [-2.9, .12, -2.5, -.35, .62, -.95, .72, .12, .02, .27, .22, -.55, -.35, .12], smooth((t - 1.5 * T) / (2.5 * T)));
   if (t > 11 * T) { set(row, [-1.1, .5, -.9, -.2, .55, -.35, -.22, -.05, -.02, .24, -.1, 1.1, -.1, .6], smooth((t - 11 * T) / (2.4 * T))); set(row, [-.6, .2, -.6, -.3, .4, .2, -.3, 0, -.01, .2, -.14, .7, .2, .8], smooth((t - 13 * T) / (2 * T))); set(row, [0, .55, .3, -.5, .25, -.2, .15, .02, .012, .07, 0, .4, -.4, .26], smooth((t - 20 * T) / (4 * T))); }
 };
 BONES[21] = (B, a, t, w, q) => { // one long stride: a leg far behind, a knee in front
+  t = dash(t);
   const k = w * smooth((t - 1.5 * T) / (2 * T)) * (1 - smooth((t - 11 * T) / (4 * T))); if (k < .01) return;
   q.turn(B.thigh_l, q.X, -.85 * k); q.turn(B.shin_l, q.X, .7 * k); q.turn(B.thigh_r, q.X, .8 * k); q.turn(B.shin_r, q.X, .35 * k); q.turn(B.foot_r, q.X, .5 * k); q.turn(B.head, q.X, -.3 * k);
 };

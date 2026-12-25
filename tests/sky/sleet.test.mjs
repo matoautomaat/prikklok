@@ -15,7 +15,7 @@ test('it lives on the Rime Flats and nowhere else, always grown, always difficul
   assert.equal(rime.length, 2); let seen = 0; const N = 400;
   for (let n = 0; n < N; n++) {
     const l = wildsAt(T0 + n * WINDOW / 2, LANDS.skerry.HOMES), here = l.filter(w => w.area === 'rime'); seen += here.length > 0; assert.ok(here.length <= 2);
-    for (const w of here) { assert.equal(w.species, 'sleet'); assert.equal(w.stage, 1); assert.ok(isHard(w), 'level ' + w.level); assert.ok(w.level >= 17 && w.level <= 19); }
+    for (const w of here) { assert.equal(w.species, 'sleet'); assert.equal(w.stage, 1); assert.ok(isHard(w), 'level ' + w.level); assert.ok(w.level >= 24 && w.level <= 28); }
     for (const w of l) if (w.area !== 'rime') { assert.notEqual(w.species, 'sleet'); assert.equal(w.stage, 0); }
   }
   assert.ok(seen / N > .85, seen + ' of ' + N);
