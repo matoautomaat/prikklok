@@ -13,30 +13,32 @@ export const BRANCHES = [
 ];
 // what one rank adds. kinds: only with these weapons. shield: only with a shield on your arm
 export const GIFTS = {
-  hand: { name: ['Vaste hand', '稳手'], add: { attack: .01 }, kinds: ['sword', 'greatsword', 'dual', 'katana', 'spear', 'hammer', 'gauntlets'] },
-  wrist: { after: 'hand', name: ['Losse pols', '灵腕'], add: { attackSpeed: .012 }, kinds: ['sword', 'dual', 'gauntlets'] },
-  swing: { after: 'hand', name: ['Volle zwaai', '满势'], add: { critDamage: .03, staggerResist: .03 }, kinds: ['greatsword', 'katana', 'spear', 'hammer'] },
-  spark: { name: ['Vonk', '星火'], add: { elemental: .01 } },
-  staff: { after: 'spark', name: ['Oude staf', '法杖心得'], add: { elemental: .01, charge: .02 }, kinds: ['staff', 'book'] },
+  hand: { name: ['Vaste hand', '稳手'], add: { attack: .015 }, kinds: ['sword', 'greatsword', 'dual', 'katana', 'spear', 'hammer', 'gauntlets'] },
+  wrist: { after: 'hand', name: ['Losse pols', '灵腕'], add: { attackSpeed: .02 }, kinds: ['sword', 'dual', 'gauntlets'] },
+  swing: { after: 'hand', name: ['Volle zwaai', '满势'], add: { critDamage: .05, staggerResist: .04 }, kinds: ['greatsword', 'katana', 'spear', 'hammer'] },
+  spark: { name: ['Vonk', '星火'], add: { elemental: .02 } },
+  staff: { after: 'spark', name: ['Oude staf', '法杖心得'], add: { elemental: .015, charge: .03 }, kinds: ['staff', 'book'] },
   tough: { name: ['Taai', '坚韧'], add: { hp: 6 } },
   arm: { after: 'tough', name: ['Schildarm', '盾臂'], add: { guard: 3, defence: .01 }, shield: true },
-  stand: { after: 'tough', name: ['Stevig staan', '站稳'], add: { staggerResist: .05 } },
+  stand: { after: 'tough', name: ['Stevig staan', '站稳'], add: { staggerResist: .08 } },
   thick: { after: 'stand', name: ['Dikke huid', '厚皮'], add: { resist: .03 } },
   eye: { name: ['Scherp oog', '锐眼'], add: { crit: .01 } },
-  gap: { after: 'eye', name: ['Zwakke plek', '破绽'], add: { critDamage: .03 } },
-  string: { after: 'eye', name: ['Strakke pees', '紧弦'], add: { attackSpeed: .015, crit: .005 }, kinds: ['bow'] },
-  calm: { after: 'gap', name: ['Koel hoofd', '冷静'], add: { calm: 2 } },
-  feet: { name: ['Lichte voeten', '轻足'], add: { speed: .01 } },
-  start: { after: 'feet', name: ['Volle borst', '满息'], add: { start: 2 } },
-  skin: { name: ['Zachte kracht', '柔劲'], add: { defence: .01 } },
+  gap: { after: 'eye', name: ['Zwakke plek', '破绽'], add: { critDamage: .05 } },
+  string: { after: 'eye', name: ['Strakke pees', '紧弦'], add: { attackSpeed: .02, crit: .005 }, kinds: ['bow'] },
+  calm: { after: 'gap', name: ['Koel hoofd', '冷静'], add: { calm: 4 } },
+  feet: { name: ['Lichte voeten', '轻足'], add: { speed: .02 } },
+  start: { after: 'feet', name: ['Volle borst', '满息'], add: { start: 5 } },
+  skin: { name: ['Zachte kracht', '柔劲'], add: { defence: .015 } },
   drink: { after: 'skin', name: ['Levensdauw', '甘露'], add: { leech: .005 } },
-  long: { after: 'skin', name: ['Lange adem', '长息'], add: { charge: .04 } },
-  bond: { after: 'long', name: ['Vriendenband', '伙伴情'], add: { bond: 1 } },
+  long: { after: 'skin', name: ['Lange adem', '长息'], add: { charge: .05 } },
+  bond: { after: 'long', name: ['Vriendenband', '伙伴情'], add: { bond: 2 } },
 };
 // The class of a spell (`class` in SPELLS). '' = not decided: the page shows nothing.
 export const CLASSES = { basic: ['Basis', '基础'], medium: ['Middel', '进阶'], ultimate: ['Meesterkracht', '绝技'] };
 export const classOf = id => SPELLS[id]?.class || '';
 export const TOP = { spell: 4, gift: 3 };
+// How far a spell can be learned. One that only carries you has no ranks: no point can be lost on it.
+export const topOf = id => SPELLS[id]?.how === 'move' ? 1 : TOP.spell;
 export const branchOf = key => BRANCHES.find(b => b.gifts.includes(key) || b.spells.includes(+key));
 const before = key => GIFTS[key]?.after || null; // a gift for one kind of weapon never stands in the way of another
 export const pointsOf = h => h.level;
@@ -51,7 +53,7 @@ export function judge(h, tree) {
   if (!tree || typeof tree !== 'object' || Array.isArray(tree) || Object.keys(tree).length > 60) return 'bad';
   for (const [k, r] of Object.entries(tree)) {
     const gift = Object.hasOwn(GIFTS, k), spell = !gift && Object.hasOwn(SPELLS, k);
-    if (!gift && !spell || !Number.isInteger(r) || r < (gift ? 1 : 2) || r > (gift ? TOP.gift : TOP.spell)) return 'bad';
+    if (!gift && !spell || !Number.isInteger(r) || r < (gift ? 1 : 2) || r > (gift ? TOP.gift : topOf(k))) return 'bad';
     if (spell && !ownsSpell(h, +k)) return 'locked';
     if (gift && before(k) && !tree[before(k)]) return 'locked';
   }

@@ -15,7 +15,7 @@ export const WEAR = [
   { id: 'fox', slot: 'face', name: ['Vossenmasker', '狐狸面具'] },
   { id: 'basket', slot: 'back', name: ['Dumplingmand', '蒸笼背篓'] },
   { id: 'lamp', slot: 'back', name: ['Lampion', '小灯笼'] },
-  { id: 'wings', slot: 'back', name: ['Papieren vleugels', '纸翅膀'] },
+  { id: 'wings', slot: 'back', name: ['Reisrol', '画轴'] },
   { id: 'drum', slot: 'back', name: ['Trommeltje', '小鼓'] },
   { id: 'kitten', slot: 'back', name: ['Slapend katje', '睡猫背包'] },
   { id: 'u_koi', slot: 'umbrella', n: 6, name: ['Koi-parasol', '锦鲤伞'] },

@@ -81,7 +81,7 @@ test('two thousand walks of learning and taking back: never more than there is, 
 
 test('invented trees and sets are refused and change nothing', () => {
   const proto = JSON.parse('{"__proto__": 1}'), h = older();
-  for (const t of [null, [], 5, 'hand', true, { hand: 0 }, { hand: -1 }, { hand: 4 }, { hand: 1.5 }, { hand: '1' }, { hand: null }, { hand: NaN }, { nope: 1 }, { constructor: 1 }, { toString: 2 }, proto, { 1: 1 }, { 1: 5 }, { '01': 2 }, { 2: 2 }, { 99: 2 }, Object.fromEntries(Array.from({ length: 61 }, (_, i) => ['k' + i, 1]))]) refuse(h, { tree: t }, 'bad');
+  for (const t of [null, [], 5, 'hand', true, { hand: 0 }, { hand: -1 }, { hand: 4 }, { hand: 1.5 }, { hand: '1' }, { hand: null }, { hand: NaN }, { nope: 1 }, { constructor: 1 }, { toString: 2 }, proto, { 1: 1 }, { 1: 5 }, { '01': 2 }, { 2: 2 }, { 99: 2 }, { 19: 2 }, { 9: 3 }, Object.fromEntries(Array.from({ length: 61 }, (_, i) => ['k' + i, 1]))]) refuse(h, { tree: t }, 'bad');
   refuse(h, { tree: { 37: 2 } }, 'locked'); refuse(h, { tree: { wrist: 1 } }, 'locked'); refuse(h, { tree: { hand: 1, 1: 2 } }, 'not_ready'); refuse(h, { tree: { hand: 2 } }, 'not_ready');
   for (const a of [{ kit: 'offhand', skills: [1, 16, 38, 23] }, { kit: '__proto__', skills: [1, 16, 38, 23] }, { kit: 3, skills: [1, 16, 38, 23] }, { kit: 'staff' }, { kit: 'staff', skills: [1, 16] }, { skills: [1, 16] }, { skills: [1, 16, 38, 23, 19] }, { skills: [1, 1, 16] }, { skills: null }, { skills: 'abc' }, { kit: 'staff', skills: [1, 1, 16, 38] }, { kit: 'staff', skills: 'abcd' }, {}]) refuse(h, a, 'bad');
   for (const skills of [[1, 16, 38, 37], [1, 16, 21], [1, 16, 38, '23'], [1, 16, 0], [1, 16, null], [1, 16, 1.5], [1, 16, -1], [1, 16, 47]]) refuse(h, { kit: 'staff', skills }, 'locked');

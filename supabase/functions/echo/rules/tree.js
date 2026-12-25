@@ -37,6 +37,8 @@ export const GIFTS = {
 export const CLASSES = { basic: ['Basis', '基础'], medium: ['Middel', '进阶'], ultimate: ['Meesterkracht', '绝技'] };
 export const classOf = id => SPELLS[id]?.class || '';
 export const TOP = { spell: 4, gift: 3 };
+// How far a spell can be learned. One that only carries you has no ranks: no point can be lost on it.
+export const topOf = id => SPELLS[id]?.how === 'move' ? 1 : TOP.spell;
 export const branchOf = key => BRANCHES.find(b => b.gifts.includes(key) || b.spells.includes(+key));
 const before = key => GIFTS[key]?.after || null; // a gift for one kind of weapon never stands in the way of another
 export const pointsOf = h => h.level;
@@ -51,7 +53,7 @@ export function judge(h, tree) {
   if (!tree || typeof tree !== 'object' || Array.isArray(tree) || Object.keys(tree).length > 60) return 'bad';
   for (const [k, r] of Object.entries(tree)) {
     const gift = Object.hasOwn(GIFTS, k), spell = !gift && Object.hasOwn(SPELLS, k);
-    if (!gift && !spell || !Number.isInteger(r) || r < (gift ? 1 : 2) || r > (gift ? TOP.gift : TOP.spell)) return 'bad';
+    if (!gift && !spell || !Number.isInteger(r) || r < (gift ? 1 : 2) || r > (gift ? TOP.gift : topOf(k))) return 'bad';
     if (spell && !ownsSpell(h, +k)) return 'locked';
     if (gift && before(k) && !tree[before(k)]) return 'locked';
   }

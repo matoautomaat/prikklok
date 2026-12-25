@@ -46,7 +46,7 @@ export function createPadMenu({ root, open, free }) {
     if (q.up.includes(B) || q.up.includes(START)) { (page.querySelector('.rt-close,[data-do=close]') || page.querySelector('[data-do=back],[data-do=exit],[data-p=back]'))?.click(); return; }
     const l = list(); if (!l.length) return;
     if (at && !at.isConnected) { const e = root.ownerDocument.activeElement; to(same(at, l) || (page.contains(e) && e !== page ? e : null)); } // BAG: the book keeps the place itself
-    if (q.way) { root.classList.add('is-pad'); if (!at) to(l.find(e => e.matches('.active,.is-main')) || l[0]); else { const i = next(middle(at), l.map(middle), q.way); if (i >= 0) to(l[i]); else page.querySelector('main,.sky-roll')?.scrollBy?.({ top: q.way[1] * 120 }); } }
+    if (q.way) { root.classList.add('is-pad'); if (!at) to(l.find(e => e.matches('.active,.is-main')) || l.find(e => e.closest('.sky-paper')) || l[0]); else { const i = next(middle(at), l.map(middle), q.way); if (i >= 0) to(l[i]); else page.querySelector('main,.sky-roll')?.scrollBy?.({ top: q.way[1] * 120 }); } }
     if (q.up.includes(A) && at) { const e = at; if (e.tagName === 'SELECT') { e.selectedIndex = (e.selectedIndex + 1) % e.options.length; e.dispatchEvent(new win.Event('change', { bubbles: true })); } else e.click(); }
   }
   const start = () => { if (!timer) timer = win.setInterval(look, EVERY); }, stop = () => { if (!pad()) { win.clearInterval(timer); timer = 0; to(null); } };
