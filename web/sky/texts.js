@@ -14,9 +14,7 @@ const S = {
   errTitle: ['It does not work right now', '现在打不开'],
   errText: ['This device cannot draw the islands right now. Close other apps and try again.', '这台设备现在画不出群岛。请关掉其他应用再试一次。'],
   back: ['Back', '返回'],
-  turnTitle: ['Turn your phone', '把手机横过来'],
-  turnText: ['Then you see much more of the islands.', '这样能看到更多风景。'],
-  turnStay: ['Play like this anyway', '就这样玩'],
+  turnText: ['Turn it sideways to see more.', '横屏能看到更多风景。'],
 
   // what you carry
   crystals: ['Crystals', '共鸣晶'],
@@ -81,6 +79,7 @@ const S = {
   'hab.stay': ['{n} would rather stay home. You can always ask again.', '{n}留在家里。你随时可以再来邀请它。'],
   'hab.full': ['Your basket is full. {n} will wait for you here.', '你的伙伴已经满了，{n}会在这里慢慢等你。'],
   'hab.line': ['No connection. {n} waits for you here.', '暂时没有网络，{n}会在这里等你。'],
+  'hab.prints': ['Look where the prints stop.', '看看脚印停在哪里。'],
   'hab.turn': ['Turn', '转一转'],
   'hab.repeat': ['Tap it', '敲一敲'],
   'hab.light': ['Light it', '点亮'],

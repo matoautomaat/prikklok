@@ -77,13 +77,11 @@ test('what now: how much is missing, or a button to the very thing when it can b
 });
 
 // ui.js needs a whole page; the piece itself is lifted out of the file, so that the test reads what the game runs.
-test('Turn your phone: once in all, whether you tap it away or really turn it', () => {
-  const src = readFileSync(new URL('../../web/sky/ui.js', import.meta.url), 'utf8'), from = src.indexOf('api.turnOnce = '), body = src.slice(from + 15, src.indexOf('\n  };', from) + 4);
-  const page = wide => { const kept = new Set(), heard = new Set(); let stays = 0; const turn = { offsetWidth: wide }, on = { stay: () => stays++ }, save = { told: k => kept.has(k), tell: k => kept.add(k) };
-    const win = { addEventListener: (_, f) => heard.add(f), removeEventListener: (_, f) => heard.delete(f) }, once = new Function('on', 'win', 'turn', 'return ' + body.replace(/;$/, ''))(on, win, turn);
-    return { kept, turn, on, once: () => once(save), size: () => [...heard].forEach(f => f()), heard, get stays() { return stays; } }; };
-  let q = page(390); q.once(); assert.equal(q.stays, 0, 'the first time it may ask'); assert.ok(q.kept.has('turned')); q.on.stay(); assert.equal(q.stays, 1); assert.equal(q.heard.size, 0);
-  q.once(); assert.equal(q.stays, 2, 'the second time it is not even shown');
-  q = page(390); q.once(); q.turn.offsetWidth = 0; q.size(); assert.equal(q.stays, 1, 'turned: upright later is fine too');
-  q = page(0); q.once(); assert.ok(!q.kept.has('turned'), 'on a wide screen it was never asked'); q.turn.offsetWidth = 390; q.size(); assert.ok(q.kept.has('turned')); assert.equal(q.stays, 0);
+test('Turn your phone: a small word, once on this device, and it never stops you', () => {
+  const src = readFileSync(new URL('../../web/sky/ui.js', import.meta.url), 'utf8'), from = src.indexOf('let turned = false; function tip()'), body = src.slice(from, src.indexOf('\n  }', from) + 4);
+  assert.ok(from > 0); assert.match(src, /root\.classList\.add\('is-upright'\)/, 'upright is a way to play');
+  const kept = new Map(), page = upright => { const seen = [], win = { localStorage: { getItem: k => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v) }, matchMedia: () => ({ matches: upright }) };
+    const turn = { classList: { add: () => seen.push('on'), remove: () => seen.push('off') } }, root = { classList: { contains: k => k === 'is-touch' } };
+    new Function('win', 'turn', 'root', 'soon', 'at', body + '; tip();')(win, turn, root, (_, ms, f) => f(), null); return seen; };
+  assert.deepEqual(page(false), [], 'a phone lying down is never told'); assert.deepEqual(page(true), ['on', 'off'], 'it goes away by itself'); assert.deepEqual(page(true), [], 'and it does not come back');
 });

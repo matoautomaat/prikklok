@@ -123,3 +123,22 @@ test('all seven kinds of steps can be played in the world, and the server follow
   HABITAT.mosso_ = HABITAT.mosso; HABITAT.mosso = row;
   try { const G = await world({ id: 'mosso', rows: [row] }); G.at(...row.steps[0].marks[0]); assert.ok(await G.wait(4, () => !!G.O.art)); await whole(G, row); assert.equal(G.O.kept.a, 1); G.H.dispose(); } finally { if (HABITAT.mosso_) HABITAT.mosso = HABITAT.mosso_; else delete HABITAT.mosso; delete HABITAT.mosso_; }
 });
+
+test('whoever comes to the middle of a home, not along the tracks, has arrived or is shown where they end; the light stands where it counts', async () => {
+  for (const h of HABITATS.filter(q => q.steps[0].kind === 'follow')) {
+    const G = await world({ id: h.id, land: h.land, rows: [h] }), end = h.steps[0].marks.at(-1), hint = () => G.said.some(q => q[0].startsWith('hab.prints')), l = G.H.nearest(); if (l) assert.deepEqual([l.x, l.z], end, h.id + ': the light');
+    G.at(...h.at); assert.ok(await G.wait(4, () => !!G.O.art && !!G.O.v), h.id); assert.equal(G.O.i, 0, h.id); await G.wait(2.5);
+    if (G.O.i === 0) { assert.ok(hint(), h.id + ': it tells you'); G.at(...end); await G.wait(1); }
+    assert.equal(G.O.i, 1, h.id + ': arrived'); await G.wait(1); assert.equal(G.db.S.players.me.homes[h.id].s, 1, h.id + ': the server says so too'); G.H.dispose();
+  }
+});
+
+test('running past the middle is not arriving', async () => {
+  const G = await world({ rows: [row] }), [x, z] = row.wait; G.at(x + 9, z); await G.wait(4, () => !!G.O.art && !!G.O.v); await G.go(x - 9, z, 14); assert.equal(G.O.i, 0);
+});
+
+test('the line of a step comes back when you stand close, and does not nag', async () => {
+  const G = await world({ rows: [row] }); await G.wait(1.5, () => !!G.O.art); await toShells(G); const line = row.steps[1].say[0], n = () => G.said.filter(q => q[0] === line).length, v = () => G.O.v.b; await G.wait(1);
+  const b = v(); G.at(b.x, b.z + 5.5); await G.wait(6); assert.equal(n(), 1, 'said from afar'); G.at(v().x + 1.5, v().z); await G.wait(2); assert.equal(n(), 2, 'and once more when you are close'); await G.wait(25); assert.equal(n(), 2, 'no more while you stay');
+  G.at(b.x, b.z - 14); await G.wait(6); G.at(v().x + 1.5, v().z); await G.wait(1); assert.equal(n(), 3, 'you were away: it tells you again');
+});

@@ -37,7 +37,9 @@ A test that only fails on a busy machine: run that one again alone before you ca
 
 ## The owner's standing wishes
 - Smooth and sharp on a phone first. Easy, relaxing, fun. Small controls, few pop-ups, no extra loading screens, no new films, never take the camera away without need.
-- On the screen only English and Chinese (Chinese for whoever has the app in Chinese, English for everybody else; the staff app around the game keeps its own languages). Joined work that still has Dutch? Run `node art/sky/english.mjs`. The park is called **Disney Park**: the owner decided, do not rename it or ask.
+- In the game only English and Chinese (the owner, 25-12): Chinese for whoever has the app in Chinese, English for everybody else. The staff app keeps its own languages. Joined work that still has Dutch? Run `node art/sky/english.mjs`.
+- Only the player fights (the owner, 25-12): pets never battle anything. No pet attacks, pet health bars, pet buttons or pet-against-pet battles. Pets are peaceful company.
+- The park is called **Disney Park**: the owner decided, do not rename it or ask.
 - Creatures, people, places, music and names are original. No figures, maps, logos or models from existing games or films.
 - Characters are adults, decently and fully dressed. No loot boxes, no payments, no daily duty, no streaks, nothing lost by staying away.
 - No paid generation services without the owner's explicit yes. Models are made by the Python scripts in `art/sky/`.
