@@ -2,10 +2,10 @@
 // pushes the older ones up. Its own clock: the last number of a fight also gets to fly.
 import { BY_ID } from '../echo/rules/species.js';
 
-const LIFE = 820, SLOTS = 10, KEEP = 21, JOIN = 520; // ms; how many at once; pixels between two of a stack; light cuts so close together count on in one number
+const LIFE = 820, SLOTS = 10, KEEP = 25, JOIN = 520; // ms; how many at once; pixels between two of a stack; light cuts so close together count on in one number
 export const classOf = e => e.type !== 'hit' ? '' : e.to?.hp <= 0 && e.combo && e.to.id !== 'echo' ? 'last' : e.answer && !e.braced ? 'answer' : e.crit ? 'crit' : e.broke || e.tier === 'heavy' ? 'heavy' : e.tier === 'third' ? 'third' : e.tier === 'tick' ? 'tick' : e.braced ? 'braced' : '';
 // How big at this moment (0..1 of its life): out in one jump, a little too far, then it stands.
-export const pop = u => u < .07 ? .35 + 1.05 * (u / .07) : u < .19 ? 1.4 - .4 * (u - .07) / .12 : 1;
+export const pop = u => u < .06 ? .4 + 1.2 * (u / .06) : u < .19 ? 1.6 - .6 * (u - .06) / .13 : 1;
 
 export function createNumbers({ field, camera, settings, clock = () => performance.now() }) {
   const at = camera.position.clone(), list = []; let turn = 0;
@@ -37,7 +37,7 @@ export function createNumbers({ field, camera, settings, clock = () => performan
       m.el.hidden = at.z > 1 || at.z < -1; if (m.el.hidden) continue;
       m.lift += (m.up - m.lift) * .3;
       const beside = Math.min(cw * .2, m.r * P * ch / 2 / far) + 20, ease = 1 - (1 - Math.min(1, u * 1.7)) ** 3;
-      const x = Math.min(cw - 24, Math.max(24, (1 + at.x) * cw / 2 + m.side * (beside + (settings.reduced ? 0 : 10 * ease))));
+      const edge = m.kind && m.kind !== 'tick' ? 36 : 28, x = Math.min(cw - edge, Math.max(edge, (1 + at.x) * cw / 2 + m.side * (beside + (settings.reduced ? 0 : 10 * ease))));
       // Under the top bar an older one cannot go higher: then the newer ones wait below it instead of on top of it.
       let above = 0; for (const o of list) if (o !== m && o.id === m.id && o.side === m.side && o.start < m.start && now - o.start < LIFE) above += KEEP + 3;
       m.under += (above - m.under) * (above > m.under ? 1 : .2);
