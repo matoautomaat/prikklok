@@ -206,9 +206,9 @@ export function createStage({ w, you, at, audio, settings, beasts = null, zh = f
     if (mode === 'show' && show) {
       const s = show.s, v = range(s.lens, show.top) || {}, wide = v.wide || 5.4, tall = v.tall || 2.5; f = v.fov || 30; yaw = (v.turn ?? 20) * PI / 180; up = v.up ?? .12;
       d = max(wide * H / bw, tall * H / bh) / (2 * tan(f * PI / 360)); mx = at.x + (v.x || 0); my = at.y + (v.y ?? .95); mz = at.z + (v.mid ?? 1.6);
-      const dx = -cos(yaw), dz = sin(yaw), half = tan(f * PI / 360) * bw / H, cu = cos(up), l = range(s.at, show.top) || [];
-      if (l.length) for (let i = 0; i < 3; i++) { // you and everybody that is hit stay in the free part of the picture, on every screen
-        let lo = 9, hi = -9; for (const [x, z, k = 1] of [[0, 0, 1.2], ...l]) { const qx = at.x + x - mx, qz = at.z + z - mz, deep = max(1, d - (qx * dx + qz * dz) * cu), side = qx * dz - qz * dx; lo = min(lo, (side - .55 * k) / deep / half); hi = max(hi, (side + .55 * k) / deep / half); }
+      const dx = -cos(yaw), dz = sin(yaw), half = tan(f * PI / 360) * bw / H, cu = cos(up), l = range(s.at, show.top) || [], ends = range(s.ends, show.top) || [];
+      if (l.length || ends.length) for (let i = 0; i < 3; i++) { // you and everybody that is hit stay in the free part of the picture, on every screen
+        let lo = 9, hi = -9; for (const [x, z, k = 1] of [[0, 0, 1.2], ...l, ...ends]) { const qx = at.x + x - mx, qz = at.z + z - mz, deep = max(1, d - (qx * dx + qz * dz) * cu), side = qx * dz - qz * dx; lo = min(lo, (side - .55 * k) / deep / half); hi = max(hi, (side + .55 * k) / deep / half); }
         const move = (lo + hi) / 2 * d * half, more = (hi - lo) / 2 / .94; mx += dz * move; mz -= dx * move; if (more > 1) d *= more;
       }
       camera.position.set(mx + dx * d * cos(up), my + d * sin(up), mz + dz * d * cos(up));
@@ -244,8 +244,12 @@ export function createStage({ w, you, at, audio, settings, beasts = null, zh = f
     const text = v == null ? '' : say(v), was = s.two && late && show.before != null && show.before !== v ? say(show.before) : ''; if (!text && !chip) { sign.mesh.visible = false; return; }
     sign.write({ icon: s.says === 'left' ? 'life' : s.says || '', text, was, chip, gold: late });
     const e = s.says === 'life' || s.says === 'left' || s.says === 'breath' || s.says === 'shield' || s.says === 'far' || !F.enemies[0] || F.enemies[0].id === 'stage-far' ? null : F.enemies[0];
-    sign.at.set(e ? e.x : p.x, (e ? e.y + 2.05 : p.y + 2.0), e ? e.z : p.z); sign.mesh.position.lerp(sign.at, sign.mesh.visible ? 1 - exp(-dt * 14) : 1); sign.mesh.visible = true;
+    sign.at.set(e ? e.x : p.x, (e ? e.y + 2.05 : p.y + 2.0), e ? e.z : p.z); sign.pos.lerp(sign.at, sign.mesh.visible ? 1 - exp(-dt * 14) : 1); sign.mesh.position.copy(sign.pos); sign.mesh.visible = true;
     const d = camera.position.distanceTo(sign.mesh.position), px = 2 * d * tan(camera.fov * PI / 360) / (w.renderer.domElement.clientHeight || 1); sign.size(px); sign.mesh.quaternion.copy(camera.quaternion);
+    // it never hangs over the edge of the free part of the screen, nor behind the paper
+    const W = w.renderer.domElement.clientWidth || 1, H = w.renderer.domElement.clientHeight || 1, q = sign.see.copy(sign.pos).project(camera), x = (q.x + 1) / 2 * W, y = (1 - q.y) / 2 * H, half = sign.half() + 6, in_ = (v, a, b) => (a > b ? (a + b) / 2 : max(a, min(b, v)));
+    const gx = in_(x, rect.left + half, rect.left + rect.width - half) - x, gy = in_(y, rect.top + 24, rect.top + rect.height - 24) - y;
+    if (gx || gy) sign.mesh.position.add(sign.see.set(gx * px, -gy * px, 0).applyQuaternion(camera.quaternion));
   }
   function frame(dt, t, r, { low = false, reduced = false } = {}) {
     if (!on || !view) return; rect = r || rect || { left: 0, top: 0, width: 300, height: 300 }; age += dt; if (((age * 60) | 0) % 20 === 0) sweep();
@@ -289,20 +293,20 @@ const empty = () => ({ ready: false, on: false, playing: null, shown: null, rank
 
 // ------------------------------------------------------------ the number: one small paper label that always looks at you
 const MARK = { // small pictures of our own, 24 x 24
-  hit: 'M5 19 16 5 20 4 19 8 8 19Z M4 15 9 20 M6 18 3 21', life: 'M12 20C2 13 4 5 9 5Q11 5 12 8Q13 5 15 5C20 5 22 13 12 20Z', shield: 'M12 3Q16 6 20 6Q20 16 12 21Q4 16 4 6Q8 6 12 3Z',
+  hit: 'M5 19 16 5 20 4 19 8 8 19Z M4 15 9 20 M6 18 3 21', heal: 'M11 19C2 13 4 5 9 5Q11 5 12 8Q13 5 15 5C18 5 20 8 19 11 M18 14V22 M14 18H22', life: 'M12 20C2 13 4 5 9 5Q11 5 12 8Q13 5 15 5C20 5 22 13 12 20Z', shield: 'M12 3Q16 6 20 6Q20 16 12 21Q4 16 4 6Q8 6 12 3Z',
   breath: 'M3 9Q10 11 13 7Q14 3 10 4 M3 13H17Q21 13 20 9Q18 6 16 9 M3 17H12Q16 17 15 20Q13 22 12 20', far: 'M3 12H21M16 7 21 12 16 17M3 7V17', time: 'M12 3A9 9 0 1 1 11.9 3Z M12 7V12L16 14',
 };
 function createSign() {
-  const e = document.createElement('canvas'), W = 512, H = 128, g = e.getContext('2d'); e.width = W; e.height = H; const map = new T.CanvasTexture(e); map.colorSpace = T.SRGBColorSpace; map.generateMipmaps = false; map.minFilter = T.LinearFilter;
-  const mat = new T.MeshBasicMaterial({ map, transparent: true, depthTest: false, depthWrite: false, toneMapped: false }), mesh = new T.Mesh(new T.PlaneGeometry(1, H / W), mat); mesh.name = 'stage-sign'; mesh.renderOrder = 12; mesh.frustumCulled = false; mesh.userData.first = true; let key = '';
+  const WIDE = 176, e = document.createElement('canvas'), W = 512, H = 128, g = e.getContext('2d'); e.width = W; e.height = H; const map = new T.CanvasTexture(e); map.colorSpace = T.SRGBColorSpace; map.generateMipmaps = false; map.minFilter = T.LinearFilter;
+  const mat = new T.MeshBasicMaterial({ map, transparent: true, depthTest: false, depthWrite: false, toneMapped: false }), mesh = new T.Mesh(new T.PlaneGeometry(1, H / W), mat); mesh.name = 'stage-sign'; mesh.renderOrder = 12; mesh.frustumCulled = false; mesh.userData.first = true; let key = '', wide = 0;
   return {
-    mesh, at: new T.Vector3(), size(px) { mesh.scale.setScalar(px * 176); }, // so wide on the screen, in points
+    mesh, at: new T.Vector3(), pos: new T.Vector3(), see: new T.Vector3(), half: () => wide / 2 * WIDE / W, size(px) { mesh.scale.setScalar(px * WIDE); }, // so wide on the screen, in points
     write(o) {
       const k = JSON.stringify(o); if (k === key) return; key = k; g.clearRect(0, 0, W, H); g.textBaseline = 'middle'; g.lineJoin = g.lineCap = 'round';
       const font = (n, b = 600) => { g.font = `${b} ${n}px system-ui, "PingFang SC", sans-serif`; }, parts = []; let x = 0;
       const text = (s, n, color) => { font(n); const l = g.measureText(s).width; parts.push([s, n, color, x]); x += l + 14; };
       if (o.icon && (o.text || o.was)) x += 58; if (o.was) { text(o.was, 44, '#5f7370'); text('→', 40, '#5f7370'); } if (o.text) text(o.text, 58, o.gold ? '#9a6c14' : '#24383b'); const chip = x; if (o.chip) { x += 8; text(o.chip, 42, '#fffaea'); x += 8; }
-      const all = x - 14, s0 = min(1, (W - 60) / all), left = (W - all * s0) / 2; g.save(); g.translate(left, H / 2); g.scale(s0, s0);
+      const all = x - 14, s0 = min(1, (W - 60) / all), left = (W - all * s0) / 2; wide = (all + 44) * s0; g.save(); g.translate(left, H / 2); g.scale(s0, s0);
       g.fillStyle = 'rgba(251,245,230,.95)'; g.strokeStyle = '#c7a35a'; g.lineWidth = 3; g.beginPath(); g.roundRect(-22, -44, all + 44, 88, 44); g.fill(); g.stroke();
       if (o.icon && MARK[o.icon] && (o.text || o.was)) { g.save(); g.translate(-4, -24); g.scale(2, 2); g.lineWidth = 1.9; g.strokeStyle = o.gold ? '#9a6c14' : '#2c6e66'; g.stroke(new Path2D(MARK[o.icon])); g.restore(); }
       if (o.chip) { font(42); const l = g.measureText(o.chip).width; g.fillStyle = '#2c6e66'; g.beginPath(); g.roundRect(chip - 6, -31, l + 28, 62, 31); g.fill(); }

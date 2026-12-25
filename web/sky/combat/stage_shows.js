@@ -4,6 +4,7 @@
 //   foe: a real animal instead of straw. friend: who helps you. loose: straw that can be thrown. breath, hp: how you begin. crit: true every blow, 1 the third.
 //   push: the blows of the animal are just hard enough to break a held spell. until: the time counts until this blow.
 //   level: of the animal. two: play it twice, first without and then with it, half the time each. says: which number stands above it .
+//   ends: where somebody ends up, so that it stays in the picture [x, z, size].
 //   lens: { wide, tall } metres in the picture, turn (20: from the side and a little in front, -50: from behind), mid: what is in the middle, floor: radius of the stone.
 // at, secs, lens and the end of hold may depend on the rank, so that you SEE what the next rank adds.
 const ONE = [[0, 3.2, 1]], CLOSE = [[0, 2.1, 1]];
@@ -12,12 +13,12 @@ const FOUR = [[0, 3.2, .9], [-1.35, 4.1, .72], [1.35, 4.1, .72], [0, 5.3, .72]];
 const RING = [[0, 2.3, .85], [-1.9, 1.2, .72], [1.9, 1.2, .72], [-2.6, 2.7, .72], [2.7, 3.1, .72], [0, 4.7, .72]]; // each a little further out
 const HILL = [[0, 4, .85], [-1.3, 4.7, .72], [1.3, 4.6, .72], [-1.2, 2.6, .72], [1.9, 2.4, .72], [.4, 6.5, .72]];
 const COURT = [[0, 2.8, .85], [-2, 2, .72], [2, 2, .72], [0, 5, .72], [-2.4, 4.2, .72], [2.4, 4.2, .72], [-1.4, 6, .72], [1.5, 6, .72]];
-const BESIDE = { wide: 4.7, mid: 1.35, floor: 1.9 }, DEEP = { wide: 5.6, tall: 3, turn: -42, mid: 2.9, floor: 3.6, up: .24 }, AIR = { wide: 4.4, tall: 3.5, y: 1.5, mid: 0, floor: 1.4 };
+const BESIDE = { wide: 4.7, mid: 1.35, floor: 1.9 }, DEEP = { wide: 5.6, tall: 3, turn: -42, mid: 2.9, floor: 3.6, up: .24 }, AIR = { wide: 4.4, tall: 3.8, y: 1.6, mid: 0, floor: 1.4 };
 const hurt = { two: true, foe: 'theepo', level: 60, at: [[0, 2.2, 1]], do: [], lens: { wide: 4.2, mid: 1.05, floor: 1.9 } };
 export const SHOWS = {
   1: { secs: 2.8, at: FOUR, do: [[.3, { skill: 1 }]], hold: [.3, 2.2], lens: DEEP },
-  15: { secs: 2.4, kind: 'sword', at: r => [[0, 5.6 + r, 1]], do: [[.5, { skill: 15 }], [1.3, { attack: true }]], lens: r => ({ wide: 5.2 + r * .5, tall: 3, turn: -48, mid: 3.4 + r * .5, floor: 4.6 + r * .4, up: .22 }) },
-  21: { secs: 2.6, kind: 'sword', loose: true, at: r => r > 2 ? [[0, 3, .9], [.35, 4.6, .8], [-.35, 6.2, .8]] : [[0, 3, .9], [.35, 4.6, .8]], do: [[.4, { skill: 21 }]], lens: r => ({ wide: 5.6 + r * .4, tall: 3, turn: -40, mid: 3.4 + r * .3, floor: 4.6 + r * .4, up: .22 }) },
+  15: { secs: 2.4, kind: 'sword', at: r => [[0, 5.6 + r, 1]], ends: r => [[0, 7.1 + r, 1]], do: [[.5, { skill: 15 }], [1.3, { attack: true }]], lens: r => ({ wide: 5.2 + r * .5, tall: 3, turn: -48, mid: 3.4 + r * .5, floor: 4.6 + r * .4, up: .22 }) },
+  21: { secs: 2.6, kind: 'sword', loose: true, ends: r => [[0, [6, 7, 8, 9.5][r - 1] + .3, 1]], at: r => r > 2 ? [[0, 3, .9], [.35, 4.6, .8], [-.35, 6.2, .8]] : [[0, 3, .9], [.35, 4.6, .8]], do: [[.4, { skill: 21 }]], lens: r => ({ wide: 5.6 + r * .4, tall: 3, turn: -40, mid: 3.4 + r * .3, floor: 4.6 + r * .4, up: .22 }) },
   38: { secs: 3, at: [[0, 3.6, .9], [-1.2, 4, .72], [1.5, 4.5, .72], [-1.6, 5.9, .72]], do: [[.3, { skill: 38 }]], hold: [.3, 1.5], lens: DEEP },
   39: { secs: 2.6, kind: 'staff', at: RING, do: [[.4, { skill: 39 }]], lens: { wide: 6.6, tall: 3.2, turn: -38, mid: 1.6, floor: 5.2, up: .34 } },
   37: { secs: 3.6, kind: 'staff', at: COURT, do: [[.4, { skill: 37 }]], lens: { wide: 7.2, tall: 3.9, turn: -40, mid: 2.8, floor: 5.2, up: .32, y: 1.2 } },
@@ -29,24 +30,24 @@ export const SHOWS = {
   42: { secs: 3.6, kind: 'bow', at: FOUR, says: 'hit', do: r => [[.3, { skill: 42 }], ...cuts(.9, r, .55)], lens: DEEP },
   23: { secs: 5.6, two: true, foe: 'theepo', at: [[0, 2.2, 1]], says: 'life', do: [[.2, { skill: 23 }]], lens: { wide: 4.2, mid: 1.05, floor: 1.9 } },
   43: { secs: 3.4, at: [[0, 3.2, .9], [-1.3, 4, .72], [1.3, 4, .72]], hp: .5, says: 'life', do: [[.4, { skill: 43 }]], hold: [.4, 3], lens: DEEP },
-  29: { secs: 2.8, kind: 'sword', shield: true, need: 'sword', loose: true, at: [[0, 2, .9], [-1.7, .9, .72], [1.7, .9, .72], [0, -1.8, .72]], do: [[.5, { skill: 29 }]], lens: { wide: 8, tall: 3.4, turn: -30, mid: 1.4, floor: 7, up: .34 } },
+  29: { secs: 2.8, kind: 'sword', shield: true, need: 'sword', loose: true, at: [[0, 1.8, .9], [-1.2, 1.5, .72], [1.2, 1.5, .72]], ends: r => [[0, 5 + r * .6, .9]], do: [[.5, { skill: 29 }]], lens: { wide: 5.6, tall: 3.2, turn: -38, mid: 2.6, floor: 5.4, up: .28 } },
   44: { secs: 5, kind: 'staff', foe: 'theepo', at: [[0, 3, 1]], do: [[.7, { skill: 44 }]], lens: { wide: 4.8, mid: 1.5, floor: 2.3 } },
-  45: { secs: 4.6, at: ONE, says: 'hit', do: [[.3, { skill: 45 }]], lens: { wide: 5, mid: 1.7, floor: 2.4 } },
+  45: { secs: 4.6, at: ONE, do: [[.3, { skill: 45 }]], lens: { wide: 5, mid: 1.7, floor: 2.4 } },
   46: { secs: 6.5, foe: 'theepo', at: [[0, 2.6, 1], [1.9, 4.4, 1]], do: [[.3, { skill: 46 }]], hold: [.3, 4.4], lens: { ...DEEP, wide: 5, mid: 2.2 } },
-  9: { secs: 2.8, at: [[0, 4.6, 1], [-1.4, 5.2, .72], [1.4, 5.2, .72]], do: [[.4, { skill: 9 }]], lens: { wide: 6, tall: 3.9, turn: -42, mid: 2.7, floor: 4.4, up: .2, y: 1.4 } },
-  19: { secs: 3, at: [], do: [[.4, { skill: 19 }]], lens: AIR }, 20: { secs: 3, at: [], do: [[.4, { skill: 20 }]], walk: [.6, 2.4, 0, 2.6], lens: { wide: 6.8, tall: 3.5, y: 1.4, mid: 2.6, turn: 5, floor: 4 } },
-  28: { secs: 3, at: [], says: 'shield', do: [[.4, { skill: 28 }]], lens: AIR }, 33: { secs: 2.2, at: [], do: [[.5, { skill: 33 }]], lens: { wide: 6, tall: 3, turn: -30, mid: 3, floor: 4.2, up: .2 } },
+  9: { secs: 2.8, at: [[0, 4.6, 1], [-1.4, 5.2, .72], [1.4, 5.2, .72]], do: [[.4, { skill: 9 }]], lens: { wide: 6, tall: 5.2, turn: -42, mid: 2.7, floor: 4.4, up: .2, y: 1.95 } },
+  19: { secs: 3, at: [], do: [[.4, { skill: 19 }]], lens: AIR }, 20: { secs: 3, at: [], do: [[.4, { skill: 20 }]], walk: [.6, 2.4, 0, 2.6], ends: [[0, 4.8, 1]], lens: { wide: 6.8, tall: 3.5, y: 1.4, mid: 2.6, turn: 5, floor: 4 } },
+  28: { secs: 3, at: [], says: 'shield', do: [[.4, { skill: 28 }]], lens: AIR }, 33: { secs: 2.2, at: [], ends: [[0, 6, 1]], do: [[.5, { skill: 33 }]], lens: { wide: 6, tall: 3, turn: -30, mid: 3, floor: 4.2, up: .2 } },
   hand: { secs: 4.4, two: true, says: 'hit', at: CLOSE, do: cuts(.2), lens: BESIDE }, wrist: { secs: 6.4, two: true, says: 'time', until: 9, kind: 'dual', at: CLOSE, do: cuts(.2, 40, .06), lens: BESIDE },
-  swing: { secs: 4.4, two: true, says: 'hit', kind: 'greatsword', at: CLOSE, do: cuts(.2), crit: true, lens: BESIDE }, spark: { secs: 4.4, two: true, says: 'hit', at: ONE, do: [[.2, { skill: 38 }]], hold: [.2, 1.2], lens: { wide: 5.2, mid: 1.7, floor: 2.4 } },
-  staff: { secs: 4.4, two: true, says: 'hit', kind: 'staff', at: ONE, do: [[.2, { skill: 1 }]], hold: [.2, 1.8], lens: { wide: 5.2, mid: 1.7, floor: 2.4 } }, tough: { ...hurt, secs: 5, says: 'left' },
+  swing: { secs: 4.4, two: true, says: 'hit', kind: 'greatsword', at: CLOSE, do: cuts(.2), crit: true, lens: BESIDE }, spark: { secs: 4.4, two: true, says: 'hit', at: ONE, ends: [[0, 4.2, 1.3]], do: [[.2, { skill: 38 }]], hold: [.2, 1.2], lens: { wide: 5.2, mid: 1.7, floor: 2.4 } },
+  staff: { secs: 4.4, two: true, says: 'hit', kind: 'staff', at: ONE, ends: [[0, 3.7, 1.2]], do: [[.2, { skill: 1 }]], hold: [.2, 1.8], lens: { wide: 5.2, mid: 1.7, floor: 2.4 } }, tough: { ...hurt, secs: 5, says: 'left' },
   arm: { ...hurt, secs: 5, says: 'life', kind: 'sword', shield: true, need: 'sword' }, stand: { ...hurt, secs: 5, says: 'hit', push: true, do: [[.2, { skill: 1 }]], hold: [.2, 2.5] },
   thick: { ...hurt, secs: 5, says: 'life' }, eye: { secs: 3, says: 'hit', at: CLOSE, do: cuts(.3), crit: 1, lens: BESIDE },
   gap: { secs: 4.4, two: true, says: 'hit', at: CLOSE, do: cuts(.2), crit: true, lens: BESIDE }, string: { secs: 6, two: true, says: 'time', until: 8, kind: 'bow', at: ONE, do: cuts(.2, 40, .06), lens: { wide: 5.2, mid: 1.7, floor: 2.4 } },
-  calm: { ...hurt, two: false, secs: 3.4, says: 'breath', breath: 20, dodge: true, lens: { wide: 5.4, tall: 3, turn: -35, mid: 1.1, floor: 3.4, up: .24 } }, feet: { secs: 4, two: true, says: 'far', at: [], walk: [.2, 1.2, 0, 6], do: [], lens: { wide: 7.6, tall: 2.6, turn: 0, mid: 3, floor: 4.2 } },
+  calm: { ...hurt, two: false, secs: 3.4, says: 'breath', breath: 20, dodge: true, ends: [[-2.6, 0, 1], [2.6, 0, 1]], lens: { wide: 5.4, tall: 3, turn: -35, mid: 1.1, floor: 3.4, up: .24 } }, feet: { secs: 4, two: true, says: 'far', at: [], walk: [.2, 1.2, 0, 6], do: [], lens: { wide: 7.6, tall: 2.6, turn: 0, mid: 3, floor: 4.2 } },
   start: { secs: 4, two: true, says: 'breath', at: [], do: [], lens: { wide: 3, tall: 2.6, mid: 0, floor: 1.2, turn: 50 } }, skin: { ...hurt, secs: 5, says: 'life' },
   drink: { secs: 5, two: true, says: 'heal', at: CLOSE, hp: .5, do: cuts(.2, 5, .4), lens: BESIDE }, long: { secs: 5.6, two: true, says: 'breath', breath: 10, at: CLOSE, do: cuts(.2, 6, .4), lens: BESIDE },
   // the six lessons
-  'root.dance': { secs: 6.4, two: true, says: 'time', until: 7, at: CLOSE, do: cuts(.2, 40, .06), lens: BESIDE }, 'root.storm': { secs: 4.4, two: true, says: 'hit', at: ONE, do: [[.2, { skill: 38 }]], hold: [.2, 1.2], lens: { wide: 5.2, mid: 1.7, floor: 2.4 } },
+  'root.dance': { secs: 6.4, two: true, says: 'time', until: 7, at: CLOSE, do: cuts(.2, 40, .06), lens: BESIDE }, 'root.storm': { secs: 4.4, two: true, says: 'hit', at: ONE, ends: [[0, 4.2, 1.3]], do: [[.2, { skill: 38 }]], hold: [.2, 1.2], lens: { wide: 5.2, mid: 1.7, floor: 2.4 } },
   'root.guard': { ...hurt, secs: 5, says: 'left' }, 'root.shade': { secs: 3, says: 'hit', at: CLOSE, do: cuts(.3), crit: 1, lens: BESIDE },
   'root.wind': { secs: 4, two: true, says: 'far', at: [], walk: [.2, 1.2, 0, 6], do: [], lens: { wide: 7.6, tall: 2.6, turn: 0, mid: 3, floor: 4.2 } }, 'root.life': { secs: 5, two: true, says: 'heal', at: CLOSE, hp: .5, do: cuts(.2, 5, .4), lens: BESIDE },
   bond: { secs: 4, two: true, says: 'hit', friend: 'vliero', at: ONE, do: [], lens: { wide: 5.2, tall: 2.6, turn: -30, mid: 1.6, floor: 2.6 } },
