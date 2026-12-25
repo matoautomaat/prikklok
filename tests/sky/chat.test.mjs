@@ -39,7 +39,7 @@ test('a version that does not know the word leaves it alone, and the other way r
 test('every ready phrase is there in both languages, short enough, and its word gets over the line', () => {
   const nl = texts('nl'), zh = texts('zh'); assert.equal(new Set(QUICK).size, QUICK.length); for (const q of QUICK) { const k = 'chat.q.' + q; assert.ok(nl.has(k), k); assert.deepEqual(wordOf({ q }), { q }); assert.notEqual(nl(k), zh(k)); assert.match(zh(k), /\p{Script=Han}/u); assert.doesNotMatch(nl(k), /\p{Script=Han}/u); for (const t of [nl, zh]) assert.equal(cleanText(t(k)), t(k)); }
   for (const f of FACES) assert.equal(cleanText(f), f); for (const t of [nl, zh]) for (const k of ['chat', 'chat.say', 'chat.send', 'chat.me', 'chat.slow', 'chat.nobody', 'chat.mute', 'chat.unmute', 'chat.muted', 'chat.still', 'chat.key']) assert.ok(t(k)); assert.match(nl('together.what'), /chatten.*niets bewaard/); assert.match(zh('together.what'), /聊天.*不会保存/);
-  for (const s of ['👍', 'Hallo!', 'x'.repeat(100), '饺'.repeat(100)]) assert.ok(reads(s) >= 5 && reads(s) <= 8);
+  for (const s of ['👍', 'Hello!', 'x'.repeat(100), '饺'.repeat(100)]) assert.ok(reads(s) >= 5 && reads(s) <= 8);
 });
 
 test('a balloon stays on the glass, beside the small map, and two do not lie over each other', () => {
@@ -78,7 +78,7 @@ test('the button is only there while a colleague is; what he says is a balloon a
 });
 
 test('too quick: what you typed stays, and a phrase does not fold the line', () => {
-  const s = setup(); s.mate('aaaaaaaaaa', 'Mila'); s.tick(); s.btn.onclick(); s.field.value = 'nog iets'; s.P.answer = 900; s.go.onclick(); assert.equal(s.field.value, 'nog iets'); assert.equal(s.log().length, 0); assert.ok(s.go.classList.contains('is-wait')); s.P.answer = 9000; s.go.onclick(); assert.equal(s.find('ch-note')[0].textContent, 'Even rustig aan'); s.P.answer = -1; s.go.onclick(); assert.match(s.find('ch-note')[0].textContent, /niemand/); s.H.dispose();
+  const s = setup(); s.mate('aaaaaaaaaa', 'Mila'); s.tick(); s.btn.onclick(); s.field.value = 'nog iets'; s.P.answer = 900; s.go.onclick(); assert.equal(s.field.value, 'nog iets'); assert.equal(s.log().length, 0); assert.ok(s.go.classList.contains('is-wait')); s.P.answer = 9000; s.go.onclick(); assert.equal(s.find('ch-note')[0].textContent, 'Slow down a little'); s.P.answer = -1; s.go.onclick(); assert.match(s.find('ch-note')[0].textContent, /niemand/); s.H.dispose();
 });
 
 test('a name you tap: that person is not heard any more, a namesake is; also in the next land and when you load the page again, until you tap it again', async () => {
@@ -140,7 +140,7 @@ test('Send never sends Chinese that is half typed, however often you tap; a plai
 });
 
 test('a page of before does not count as somebody who hears you', async () => {
-  const T = clock(), H = hall(T), a = phone(T, H, 'Mila'); await run(T, [a], 1); const S = pack({ x: 0, y: 1, z: 0 }, 0); a.line.me.msg('hi', { i: 'oldoldold1', n: 'Oud', s: S }); assert.equal(a.T.people.size, 1); assert.equal(a.T.say({ m: 'hoor je mij' }), -1); a.line.me.msg('hi', { i: 'newnewnew1', n: 'Nieuw', t: 1, s: S }); assert.equal(a.T.say({ m: 'en nu' }), 0); a.T.close();
+  const T = clock(), H = hall(T), a = phone(T, H, 'Mila'); await run(T, [a], 1); const S = pack({ x: 0, y: 1, z: 0 }, 0); a.line.me.msg('hi', { i: 'oldoldold1', n: 'Oud', s: S }); assert.equal(a.T.people.size, 1); assert.equal(a.T.say({ m: 'hoor je mij' }), -1); a.line.me.msg('hi', { i: 'newnewnew1', n: 'New', t: 1, s: S }); assert.equal(a.T.say({ m: 'en nu' }), 0); a.T.close();
 });
 
 test('a fight, a photo or the book: no button, no balloon, no line; what is said waits as a small dot', () => {

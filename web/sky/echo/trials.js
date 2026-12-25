@@ -15,7 +15,7 @@ import { boardShape, lanternShape, rockShape, TINT } from './trials_shapes.js';
 
 const SEE = 70, NEAR = 42, BODY = 40, STEP = 1 / 60, WALK = 0.27, PUSH = 0.46, LEAN = 0.13, GATE = 2.5, DROP = 6.5, LOST = 26, WAY = { u: [0, -1], d: [0, 1], l: [-1, 0], r: [1, 0] };
 const { hypot, sin, cos, min, max, abs, atan2, PI } = Math, clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x), ease = k => k * k * (3 - 2 * k), wrap = a => { while (a > PI) a -= PI * 2; while (a < -PI) a += PI * 2; return a; };
-export const clock = (s, zh = false) => { const n = Math.round(s * 10) / 10, m = Math.floor(n / 60), r = (n - m * 60).toFixed(1).replace('.', zh ? '.' : ','); return m ? `${m}:${r.padStart(4, '0')}` : r; };
+export const clock = (s, zh = false) => { const n = Math.round(s * 10) / 10, m = Math.floor(n / 60), r = (n - m * 60).toFixed(1); return m ? `${m}:${r.padStart(4, '0')}` : r; };
 
 export function createTrials({ w, C, cam, me, p, X = {}, fx, audio, ui, t, store, feel = null, show, hop = null, root = null }) {
   const group = new THREE.Group(), own = [], look = w.look, U = look.U, zh = t.lang === 'zh'; group.name = 'trials'; w.scene.add(group); const sound = () => audio;

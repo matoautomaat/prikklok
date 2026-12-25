@@ -50,13 +50,13 @@ test('how often you may speak goes on counting when you leave and come back, in 
 });
 
 test('you wave, and you can wave back', async t => {
-  const s = setup(t); s.F.set(true); const b = s.mate('Bo', { x: 2, y: 1, z: -3 }); await s.till(() => s.F.near && b.T.people.size, b); assert.match(s.F.near.id, /^wave\./); assert.equal(s.F.near.label, 'Zwaaien'); assert.equal(s.F.near.name, 'Bo'); s.F.near.use(); assert.equal(s.X.anim, 'wave'); await s.go(1, b); assert.equal(s.F.near, null, 'not twice at once'); for (let i = 0; i < 200 && !b.heard.length; i++) await nap(5); assert.deepEqual(b.heard, ['wave An']); await s.go(40, b); assert.equal(s.X.anim, null);
-  b.T.wave(); await s.till(() => /^back\./.test(s.F.near?.id), b); assert.equal(s.F.near.label, 'Terugzwaaien'); assert.equal(s.people.posed.at(-1).anim, 'wave'); s.F.near.use(); s.me.vx = 5; await s.go(2, b); assert.equal(s.X.anim, null, 'walking on stops it'); s.F.dispose(); b.T.close();
+  const s = setup(t); s.F.set(true); const b = s.mate('Bo', { x: 2, y: 1, z: -3 }); await s.till(() => s.F.near && b.T.people.size, b); assert.match(s.F.near.id, /^wave\./); assert.equal(s.F.near.label, 'Wave'); assert.equal(s.F.near.name, 'Bo'); s.F.near.use(); assert.equal(s.X.anim, 'wave'); await s.go(1, b); assert.equal(s.F.near, null, 'not twice at once'); for (let i = 0; i < 200 && !b.heard.length; i++) await nap(5); assert.deepEqual(b.heard, ['wave An']); await s.go(40, b); assert.equal(s.X.anim, null);
+  b.T.wave(); await s.till(() => /^back\./.test(s.F.near?.id), b); assert.equal(s.F.near.label, 'Wave back'); assert.equal(s.people.posed.at(-1).anim, 'wave'); s.F.near.use(); s.me.vx = 5; await s.go(2, b); assert.equal(s.X.anim, null, 'walking on stops it'); s.F.dispose(); b.T.close();
 });
 
 test('run along with who just began, and hear each other’s time', async t => {
   const s = setup(t); s.P.trials = { now: null, last: { id: 'run_grove', s: 50 }, start: id => { s.P.started.push(id); return true; } }; s.F.set(true); const b = s.mate('Bo', { x: 2, y: 1, z: -12 }); await s.till(() => s.F.figs.size && b.T.people.size, b); await s.go(5, b); assert.equal(s.F.near, null, 'too far to wave'); assert.deepEqual(b.heard, [], 'an old time is not told');
-  b.T.run('run_meadow', 0); await s.till(() => s.F.near, b); assert.equal(s.F.near.label, 'Loop mee'); s.F.near.use(); assert.deepEqual(s.P.started, ['run_meadow']); s.P.trials.now = { id: 'run_meadow', t: 0 }; await s.till(() => b.heard.length, b); assert.equal(s.F.near, null); assert.deepEqual(b.heard, ['An run_meadow 0']);
+  b.T.run('run_meadow', 0); await s.till(() => s.F.near, b); assert.equal(s.F.near.label, 'Walk along'); s.F.near.use(); assert.deepEqual(s.P.started, ['run_meadow']); s.P.trials.now = { id: 'run_meadow', t: 0 }; await s.till(() => b.heard.length, b); assert.equal(s.F.near, null); assert.deepEqual(b.heard, ['An run_meadow 0']);
   b.T.run('run_meadow', 41.27); await s.till(() => s.said.length > 1, b); assert.equal(s.said.at(-1), 'Bo: 41,3 s'); s.P.trials.now = null; s.P.trials.last = { id: 'run_meadow', s: 44.5 }; await s.till(() => b.heard.length > 1, b); assert.equal(b.heard.at(-1), 'An run_meadow 44.5'); s.F.dispose(); b.T.close();
 });
 

@@ -23,7 +23,7 @@ test('a real double from the rules: "you had this already", the exact dust, no "
   const h = hero({ bag: Object.keys(ITEMS), found: Object.keys(ITEMS) }), was = h.dust, a = { won: true, hunt: 'q1', ...reward(h, { level: 4, casts: [], reactions: [] }, () => .4), hero: h };
   const r = readReward(a, 1), { card, el } = stage({ h }); card.show(r);
   const double = r.gained.find(g => g.dust), s = text(el.html);
-  assert.ok(double); assert.equal(h.dust - was, r.dust); assert.match(s, /Had je al/); assert.match(s, new RegExp(`Werd ${double.dust} stof`)); assert.doesNotMatch(s, /Nieuw ·|Aandoen/); assert.doesNotMatch(el.html, /data-wear/);
+  assert.ok(double); assert.equal(h.dust - was, r.dust); assert.match(s, /Had je al/); assert.match(s, new RegExp(`Became ${double.dust} dust`)); assert.doesNotMatch(s, /Nieuw ·|Aandoen/); assert.doesNotMatch(el.html, /data-wear/);
   if (r.dust > double.dust) assert.match(s, new RegExp(`\\+${r.dust - double.dust} stof`)); // together exactly what came in
 });
 
@@ -34,7 +34,7 @@ test('a new thing: rarity, what it does, better or not, and one tap puts it on; 
   card.show(readReward({ won: true, heroXP: 40, gained: [{ id: 'boots2', dust: 0 }], hero: h }));
   const s = text(el.html); for (const k of [/Nieuw/, /Zeldzaam/, /Laarzen · Jade/, /Hier droeg je nog niets/, /▲ Loopsnelheid \+/]) assert.match(s, k);
   const b = el.wear[0]; await b.onclick(); assert.deepEqual(asked, [['boots2', 'boots']]); assert.match(b.textContent, /Aan/);
-  ok = false; card.show(readReward({ won: true, gained: [{ id: 'boots2', dust: 0 }], hero: h })); const c = el.wear[0]; await c.onclick(); assert.equal(c.textContent, 'Lukte niet'); assert.equal(c.disabled, false);
+  ok = false; card.show(readReward({ won: true, gained: [{ id: 'boots2', dust: 0 }], hero: h })); const c = el.wear[0]; await c.onclick(); assert.equal(c.textContent, 'That did not work'); assert.equal(c.disabled, false);
 });
 
 test('nothing is invented: a lost fight, an older answer, a retry', t => {

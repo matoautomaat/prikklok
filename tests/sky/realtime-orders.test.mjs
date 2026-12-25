@@ -67,11 +67,11 @@ test('an order goes along with a strike and never takes the place of a skill', (
 });
 
 test('what the line says, in both languages', () => {
-  assert.equal(orderNote({ type: 'nohelp', wait: 2.2 }, nl), 'Je vriend kan over 3 tellen weer helpen'); assert.equal(orderNote({ type: 'nohelp', wait: .4 }, nl), 'Je vriend kan over 1 tel weer helpen');
-  assert.equal(orderNote({ type: 'nohelp', wait: 2.2 }, zh), '伙伴还要 3 秒'); assert.equal(orderNote({ type: 'nohelp', wait: 0 }, nl), 'Nog te ver weg');
-  assert.equal(orderNote({ type: 'nohelp', wait: null }, nl), 'Er loopt niemand mee'); assert.equal(orderNote({ type: 'hit' }, nl), '');
+  assert.equal(orderNote({ type: 'nohelp', wait: 2.2 }, nl), 'Je vriend kan over 3 tellen weer helpen'); assert.equal(orderNote({ type: 'nohelp', wait: .4 }, nl), 'Your friend can help again in 1 second');
+  assert.equal(orderNote({ type: 'nohelp', wait: 2.2 }, zh), '伙伴还要 3 秒'); assert.equal(orderNote({ type: 'nohelp', wait: 0 }, nl), 'Still too far away');
+  assert.equal(orderNote({ type: 'nohelp', wait: null }, nl), 'Nobody is walking with you'); assert.equal(orderNote({ type: 'hit' }, nl), '');
   assert.equal(dodged({ part: 1, left: 2 }, nl), 'Eerste ontweken, nog 2'); assert.equal(dodged({ part: 1, left: 2 }, zh), '躲开第一个，还有两个');
-  assert.equal(dodged({ part: 3, left: 0 }, nl), 'Perfect ontweken'); assert.equal(dodged({}, zh), '完美闪避'); assert.equal(dodged({ part: 2, left: 1 }, nl), 'Weer ontweken, nog 1');
+  assert.equal(dodged({ part: 3, left: 0 }, nl), 'Perfect dodge'); assert.equal(dodged({}, zh), '完美闪避'); assert.equal(dodged({ part: 2, left: 1 }, nl), 'Weer ontweken, nog 1');
 });
 
 test('fallen far below the animal: after six seconds down there you walk on, a jump or a ledge does not count', async () => {

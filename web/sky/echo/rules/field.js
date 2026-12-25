@@ -12,18 +12,18 @@ import { ANGER, EMBERS, GIANT, HEAVY, HIDE, LONG, OPEN, answerTo, floorOf, giant
 
 // The way you do a move: everything in it gets weaker or stronger, and your next turn comes sooner or later.
 export const STYLES = {
-  normal: { name: ['Gewoon', '普通'], text: ['Zoals het is.', '照常。'], power: 1, wait: 1, breath: 1 },
-  quick: { name: ['Snel', '轻快'], text: ['Zwakker, maar je bent eerder weer aan de beurt.', '威力较小，但更快再次轮到你。'], power: 0.7, wait: 0.64, breath: 2 },
-  strong: { name: ['Krachtig', '沉稳'], text: ['Sterker, maar je wacht langer.', '威力更大，但要等更久。'], power: 1.4, wait: 1.42, breath: 2 },
+  normal: { name: ['Normal', '普通'], text: ['Just as it is.', '照常。'], power: 1, wait: 1, breath: 1 },
+  quick: { name: ['Fast', '轻快'], text: ['Weaker, but your next turn comes sooner.', '威力较小，但更快再次轮到你。'], power: 0.7, wait: 0.64, breath: 2 },
+  strong: { name: ['Powerful', '沉稳'], text: ['Stronger, but you wait longer.', '威力更大，但要等更久。'], power: 1.4, wait: 1.42, breath: 2 },
 };
 // One at a time, and it goes by itself after so many turns of the one who has it. A family cannot get its own.
 export const STATUSES = {
-  burn: { name: ['Brandt', '灼热'], text: ['Verliest na elke beurt een beetje gezondheid.', '每次行动后失去一点体力。'], turns: 3, of: 'ember' },
-  soak: { name: ['Nat', '湿透'], text: ['Klappen komen harder aan.', '受到的攻击更重。'], turns: 3, of: 'tide' },
-  root: { name: ['Vast', '缠绕'], text: ['Wacht langer en kan niet wisselen.', '行动变慢，也不能换下。'], turns: 3, of: 'bloom' },
-  dazzle: { name: ['Verblind', '眼花'], text: ['Mist een op de drie keer.', '三次里会有一次打不中。'], turns: 3, of: 'storm' },
-  stone: { name: ['Stijf', '僵硬'], text: ['Slaat zachter.', '攻击变轻。'], turns: 3, of: 'stone' },
-  sleepy: { name: ['Slaperig', '困倦'], text: ['Slaat één beurt over.', '跳过一回合。'], turns: 1, of: 'dusk' },
+  burn: { name: ['Burning', '灼热'], text: ['Loses a little health after every turn.', '每次行动后失去一点体力。'], turns: 3, of: 'ember' },
+  soak: { name: ['Wet', '湿透'], text: ['Blows hit harder.', '受到的攻击更重。'], turns: 3, of: 'tide' },
+  root: { name: ['Rooted', '缠绕'], text: ['Waits longer and cannot switch.', '行动变慢，也不能换下。'], turns: 3, of: 'bloom' },
+  dazzle: { name: ['Blinded', '眼花'], text: ['Misses one time in three.', '三次里会有一次打不中。'], turns: 3, of: 'storm' },
+  stone: { name: ['Stiff', '僵硬'], text: ['Hits softer.', '攻击变轻。'], turns: 3, of: 'stone' },
+  sleepy: { name: ['Sleepy', '困倦'], text: ['Skips one turn.', '跳过一回合。'], turns: 1, of: 'dusk' },
 };
 export const ROW = 6;                       // so many turns ahead are shown
 const HARD = 0.92;                          // how hard blows are, compared with health

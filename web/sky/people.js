@@ -14,7 +14,7 @@ export const PEOPLE = {
   bo: { name: 'Bo', palettes: 6, colors: [['#3C5B78', '#CA3828'], ['#843432', '#ECB24A'], ['#36705E', '#E27834'], ['#5C4680', '#409E96'], ['#424450', '#CE3E2A'], ['#CEBEA0', '#3A6098']] },
   xin: { name: 'Xin', palettes: 6, colors: [['#2B2A2E', '#3A393F'], ['#7C2E3C', '#A9C4DC'], ['#2F5D50', '#F1EBDC'], ['#34466E', '#F4F1EA'], ['#B98A4A', '#3C3A44'], ['#6A5A86', '#D9D3E6']] },
   asami: { name: 'Asami', palettes: 6, colors: [['#C41A2C', '#DEA646'], ['#18705C', '#DEA646'], ['#2C4286', '#DEA646'], ['#DEB05C', '#7A4A34'], ['#7E3A80', '#DEA646'], ['#F0E2D4', '#B08C7E']] },
-  masker: { name: 'De Maskerkoning', palettes: 6, colors: [['#4E224E', '#86141E'], ['#223062', '#925C1E'], ['#7A1820', '#2C2834'], ['#2C2A32', '#84161E'], ['#C4BAB0', '#582454'], ['#BA7A28', '#6E1422']] },
+  masker: { name: 'The Mask King', palettes: 6, colors: [['#4E224E', '#86141E'], ['#223062', '#925C1E'], ['#7A1820', '#2C2834'], ['#2C2A32', '#84161E'], ['#C4BAB0', '#582454'], ['#BA7A28', '#6E1422']] },
 };
 // who you can be and who also walks about in the restaurant and the village: the same person is never there twice
 export const TWINS = { asami: 'g02' }, twin = { away: '' }; // away: who stays away now, because it is you
