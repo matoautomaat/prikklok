@@ -174,9 +174,9 @@ export const ELEMENTS = {
 
 // ---- how loud every layer is in the whole. Measured together: see tests/sky/realtime-hit-sound.test.mjs.
 export const MIX = {
-  tick: { cry: 0, body: .16 }, braced: { tock: .95, body: .3 }, light: { body: .46, ring: .22, cry: .3 }, spell: { body: .42, element: .5, cry: .5 },
-  third: { body: .5, ring: .3, low: .32, cry: .4 }, heavy: { body: .6, ring: .36, low: .62, cry: .5 }, interrupt: { body: .5, low: .6, snap: .6, cry: .66 },
-  answer: { body: .62, ring: .3, low: .7, reply: .95, cry: .6 },
+  tick: { cry: 0, body: .16 }, braced: { tock: .95, body: .3 }, light: { body: .6, ring: .27, cry: .3 }, spell: { body: .54, element: .5, cry: .5 },
+  third: { body: .64, ring: .34, low: .42, cry: .4 }, heavy: { body: .74, ring: .38, low: .72, cry: .5 }, interrupt: { body: .5, low: .6, snap: .6, cry: .66 },
+  answer: { body: .76, ring: .3, low: .8, reply: .95, cry: .6 },
 };
 // Which calls belong to a blow: a small one, or the longer one when it really hurts.
 export const callOf = (e, kind) => kind === 'interrupt' ? 'wow' : kind === 'heavy' || kind === 'answer' || e.crit || e.to && e.to.hp < e.to.max * .25 ? 'hurt' : 'hit';

@@ -51,6 +51,10 @@ test('a thumb that swipes too slowly for a dodge never leaves you with the sky o
     S.step(0, 60 * (LENS.keep + 3)); assert.ok(S.cam.pitch >= LENS.thumb[0] - .01 && S.cam.pitch <= LENS.thumb[1] + .01, 'and later you read the animal again: ' + S.cam.pitch.toFixed(2)); assert.ok(inside(S.at())); }
   const P = scene(SCREENS.pc); P.step(0, 60); P.step(0, 20, 14); assert.ok(P.cam.pitch > 1, 'who holds a mouse looks where they want');
 });
+test('a phone held upright: near enough to read the animal, and both of you in the picture, also when it stands beside you', () => {
+  for (const [x, z] of [[0, 1.8], [0, 4], [2.5, 1.5], [-3, 0], [1, -2.5]]) { const S = scene(SCREENS.phone, { at: { x, z }, touch: true }); S.step(0, 260); const far = S.camera.position.distanceTo(new Vector3(S.me.x, .9, S.me.z));
+    assert.ok(far < 8.6, x + ',' + z + ': ' + far.toFixed(1) + ' m'); assert.ok(inside(S.at()) && inside(S.at(S.me, .9)) && inside(S.at(S.me, 1.7)), x + ',' + z); assert.ok(S.hidden() < .3); }
+});
 test('less movement: it turns less and slower, but nobody is lost', () => {
   const A = scene(SCREENS.lying), B = scene(SCREENS.lying, { reduced: true }); A.step(0, 200); B.step(0, 200);
   assert.ok(Math.abs(B.cam.yaw) < Math.abs(A.cam.yaw)); assert.ok(B.most <= A.most);

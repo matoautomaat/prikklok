@@ -15,6 +15,7 @@ export const YOU = { wide: .31, tall: 1.62 }, GROWN = 1.35; // your own body; an
 export const LENS = {
   pitch: .52, close: .66, steep: .9, // how far it looks down: usually; right beside a small animal; when the ground behind you is in the way
   speed: .95, haste: 2.3, start: 5, dash: 11, // rad/s and rad/s2: usually; when who strikes is out of the picture
+  tall: 6.2, // PHONE: the same for a phone held upright (it was 8.2: the animal was a stamp in a field of grass)
   near: 5, reach: .42, // PLAY: metres back on a wide screen, and so much more for every metre between you two
   better: .25, itch: .1, // so much better a place must be, for so long, before the lens leaves where it is
   flat: .3, thumb: [.42, .7], // PHONE: a swipe a hair too slow for a dodge tips the view as well: never further than flat .. steep, and after a while it is back where you can read the animal
@@ -72,9 +73,9 @@ export function createFightLens({ C, cam, camera, view }) {
     if (!begun) { begun = true; goal = cam.yaw; itch = spin = own = up = shut = 0; rest = first; held = null; far = view.dist = cam.now?.dist || 7; for (let i = 0; i < SIDES; i++) low[i] = high[i] = 0; next = 0; }
     o.fov = camera.fov; o.aspect = camera.aspect; o.up = tall ? 1.3 : 1.35; o.look = tall ? .75 : .7;
     // ---- how far away, how far down
-    let many = 0; for (const q of F.enemies) if (q !== e && q.hp > 0 && !q.dummy && hypot(q.x - me.x, q.z - me.z) < 7) many = tall ? 1.6 : .8; // a group: a step further back
+    let many = 0; for (const q of F.enemies) if (q !== e && q.hp > 0 && !q.dummy && hypot(q.x - me.x, q.z - me.z) < 7) many = tall ? 1.1 : .8; // a group: a step further back
     const big = tall || e.boss ? 0 : clamp(size(e).h - 1.2, 0, 1.6) * 1.1; // PLAY: a big animal needs the room, a small one was 7 % of the picture on a pc
-    const zoom = clamp(cam.zoom || 1, .8, 1.35), near = clamp((3 - d) / 1.2, 0, 1), want = ((e.boss ? 12 : tall ? 8.2 : LENS.near + big) + min(d, e.boss ? 12 : 7) * (e.boss || tall ? .46 : LENS.reach) + many + clamp((me.y - e.y - 1.5) * .7, 0, 4)) * zoom; // and when you jump high above it
+    const zoom = clamp(cam.zoom || 1, .8, 1.35), near = clamp((3 - d) / 1.2, 0, 1), want = ((e.boss ? 12 : tall ? LENS.tall : LENS.near + big) + min(d, e.boss ? 12 : 7) * (e.boss ? .46 : LENS.reach) + many + clamp((me.y - e.y - 1.5) * .7, 0, 4)) * zoom; // and when you jump high above it
     far += (want - far) * (1 - exp(-2.2 * dt)); view.dist = far; full = want; o.dist = min(want, (cam.now?.dist || want) + .8);
     // ---- the ground: every picture one place round you and the one you look from
     // and whether you yourself are behind it at this moment. Then it does not wait: who sees nothing but grass cannot play.
