@@ -6,7 +6,7 @@ import { esc, ring } from '../ui.js';
 import { PEOPLE, UMBRELLA_COLOURS } from '../people.js';
 import { PERSON, found } from './rules/treasures.js';
 import { MEET, CHEST, bustOf, shapeOf } from './finds_hints.js';
-import { wearList, peopleList } from './book_finds.js';
+import { trophyNote, wearList, peopleList } from './book_finds.js';
 import { WEAR, WEAR_ID, FREE, LEFT_OUT } from './rules/wear.js';
 import { ITEMS, SLOTS, RARITY, statsOf, titleOf, changeHero, nextXP, goalFor, goalOf, improveCost, makeCost, plusOf, statsOfItem } from './rules/hero.js';
 import { STEPS, TRICKS } from './rules/forge.js';
@@ -106,7 +106,7 @@ export function createYou(ctx) {
   // ------------------------------------------------------------ your clothes: a row for the head, the face, the back, the umbrella and the colour. One tap and it is on, again and it is off
   const heardOf = k => !PERSON[k].secret || peopleList(S()).some(q => q.id === k && (q.got || q.told)), mayBe = k => !PERSON[k] || found(S()).owned.people.includes(k); // the last secret: not a word before the first giant has bowed. Somebody you have not found yet is a dark shape
   const has = id => found(S()).owned.wear.includes(id), wears = q => (q.slot === 'cloth' ? save.look.palette === q.n : q.slot === 'umbrella' ? save.look.umbrella === q.n : save.look[q.slot] === q.id);
-  const where = id => { const q = wearList(S()).find(o => o.id === id); return !q ? t('wear.later') : q.cats ? t('find.at', { n: q.cats }) : q.who ? t('find.of', { name: of(PERSON[q.who].name) }) : CHEST[q.chest] ? of(CHEST[q.chest]) : t('find.in', { area: t('area.' + q.area) }); };
+  const where = id => { const q = wearList(S()).find(o => o.id === id); return !q ? t('wear.later') : q.trophy ? trophyNote(t, q) : q.cats ? t('find.at', { n: q.cats }) : q.who ? t('find.of', { name: of(PERSON[q.who].name) }) : CHEST[q.chest] ? of(CHEST[q.chest]) : t('find.in', { area: t('area.' + q.area) }); };
   function wardrobe() {
     const l = save.look, dots = (L, k, cls) => L.slice(0, FREE).map(([a, b], i) => `<button type="button" role="radio" class="sky-dot ${cls}" data-look="${k}" data-v="${i}" aria-checked="${l[k] === i}" aria-label="${esc(t(k === 'palette' ? 'colour' : 'umbrella'))} ${i + 1}" style="--a:${a};--b:${b}"><i></i></button>`).join('');
     return [['head', 'wear.head'], ['face', 'wear.face'], ['back', 'wear.back'], ['umbrella', 'umbrella', () => dots(UMBRELLA_COLOURS, 'umbrella', 'is-silk')], ['cloth', 'colour', () => dots(PEOPLE[l.who].colors, 'palette', '')]].filter(([slot]) => !LEFT_OUT[l.who]?.includes(slot)).map(([slot, name, free]) => {
@@ -160,7 +160,7 @@ export function createYou(ctx) {
       if (d.do) { act(d.do).then(ok => { if (ok) { stand(); ctx.again(); } }); return false; }
       if (d.shut) { shut = shut === d.shut ? '' : d.shut; audio.play?.('tap'); return true; }
       if (d.wear) { putOn(d.wear); audio.play?.('tap'); return true; }
-      if (d.look) { hooks.look({ [d.look]: d.look === 'who' ? d.v : +d.v }); if (d.look === 'who') ctx.come(d.v); near(d.look === 'umbrella' ? 'umbrella' : null); audio.play?.('tap'); return true; }
+      if (d.look) { hooks.look({ [d.look]: d.look === 'who' ? d.v : +d.v }); if (d.look === 'who') { ctx.come(d.v); if (save.look.who === d.v) audio.speak?.pick(d.v); } near(d.look === 'umbrella' ? 'umbrella' : null); audio.play?.('tap'); return true; }
       return false;
     },
     // Esc or B: first from the tiles to the start, then the book closes

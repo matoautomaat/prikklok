@@ -6,7 +6,7 @@ import wear, wear_see, wear_cloth as wc
 from wear_see import f4, ptr, pic
 IDS = re.findall(r"id: '(\w+)'", open(wear.A_ + '../echo/rules/wear.js').read()); S = 96; N = S * 4
 got, _ = wear.build(); got['fox'] = got['fox_lan']; sheet = pic(wear.tex.sheet()); lib = wear_see.lib(); A = Image.new('RGBA', (S * 6, S * 4))
-YAW = dict(straw=(24, 14), panda=(18, 6), draco=(26, 6), cook=(15, 4), flowers=(10, 30), winter=(24, 4), crown=(12, 14), shades=(16, 0), fox=(14, 0), basket=(200, 12), lamp=(180, 0), wings=(200, 8), drum=(196, 6), kitten=(192, 10))
+YAW = dict(straw=(24, 14), panda=(18, 6), draco=(26, 6), cook=(15, 4), flowers=(10, 30), winter=(24, 4), crown=(12, 14), shades=(16, 0), fox=(14, 0), basket=(200, 12), lamp=(180, 0), wings=(200, 8), drum=(196, 6), sundown=(180, 0), kitten=(192, 10))
 def paint(o, yaw, tip):
     a, b = np.radians(yaw), np.radians(tip); R = np.array([[1, 0, 0], [0, np.cos(b), -np.sin(b)], [0, np.sin(b), np.cos(b)]]) @ np.array([[np.cos(a), 0, -np.sin(a)], [0, 1, 0], [np.sin(a), 0, np.cos(a)]]); q = o['V'] @ R.T; lo, hi = q[o['F'].ravel()].min(0), q[o['F'].ravel()].max(0); k = max(hi[0] - lo[0], hi[1] - lo[1]) * 1.12; m = (lo + hi) / 2
     P = f4(np.c_[((q[:, 0] - m[0]) / k + .5) * N, (.5 - (q[:, 1] - m[1]) / k) * N, q[:, 2]]); buf = np.zeros((N, N, 3), '<f4'); Z = np.full((N, N), -99., '<f4'); F = np.ascontiguousarray(o['F'], '<i4'); lib.tris(len(F), ptr(F), ptr(P), ptr(f4(o['N'] @ R.T)), ptr(f4(o['U'])), ptr(f4(o['C'])), ptr(sheet), sheet.shape[1], sheet.shape[0], 1, N, N, ptr(Z), ptr(buf))

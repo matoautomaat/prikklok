@@ -350,11 +350,11 @@ export async function createPeople(scene, look) {
     if (c.X && !extra.anim) { extra = Object.assign(c.X, extra); extra.anim = c.clip; }
     c.motion.update(p, dt, t, extra); extra?.body?.(c, dt); mood(c, extra, dt); // body: who bends down to an animal (echo/touch.js)
     const h = Math.min(dt, 1 / 30); c.squashV += (-c.squash * 260 - c.squashV * 18) * h; c.squash = clamp(c.squash + c.squashV * h, -1, 1); const q = 1 + c.squash * 0.3; c.tilt.scale.set(1 / Math.sqrt(q), q, 1 / Math.sqrt(q)); // a jelly wobble for landing and jumping
-    c.root.updateWorldMatrix(false, false); c.tilt.updateWorldMatrix(false, false); c.model.updateWorldMatrix(false, false);
+    c.tilt.position.y = c.hover || 0; c.root.updateWorldMatrix(false, false); c.tilt.updateWorldMatrix(false, false); c.model.updateWorldMatrix(false, false);
     if (c.lid) c.bones.x_lid.position.copy(c.lid).addScaledVector(STICKS.bo[1].dir, c.slip[1]);
     c.bones.hips.updateMatrixWorld(true); duck(c, dt);
     if (c.gather.length) gather(c, dt);
-    if (!c.isFar) swing(c, Math.min(dt, 1 / 24), t); umbrella(c, p.glide || extra.umbrella > 0.5, dt, !!p.ground); worn.move(c, dt, t, p);
+    if (!c.isFar) swing(c, Math.min(dt, 1 / 24), t); umbrella(c, p.glide || extra.umbrella > 0.5, dt, !!p.ground); worn.move(c, dt, t, p, !!extra.anim || !!extra.body);
   }
   function nameTag(text) {
     const k = document.createElement('canvas'), g = k.getContext('2d'); k.width = 256; k.height = 64;

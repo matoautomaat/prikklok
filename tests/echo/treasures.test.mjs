@@ -3,6 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from '../../web/sky/echo/rules/treasures.js';
+import { TROPHIES } from '../../web/sky/echo/rules/wear.js';
 import { WEAR, WEAR_ID } from '../../web/sky/echo/rules/wear.js';
 import { createCore, applyAnswer, emptyState, newPlayer } from '../../web/sky/echo/rules/core.js';
 import { memoryDb } from '../../web/sky/echo/rules/memory.js';
@@ -13,7 +14,7 @@ const T0 = 1.76e12, S = '00000000-0000-4000-8000-000000000001';
 async function world() { let now = T0, st = emptyState(); const db = memoryDb(), core = createCore(db), go = async (action, args = {}, rid) => { now += 4000; const a = await core.run({ staff: S, action, args: rid ? { ...args, rid } : args, now, roll: () => 0.4 }); st = applyAnswer(st, a); return a; }; await go('hello'); await go('start', { species: 'bambas' }); return { go, db, get s() { return st; } }; }
 
 test('the lists: every id once, everything has a place, every thing to wear is somewhere exactly once', () => {
-  const all = T.LANDS.flatMap(l => l.chests), gives = [...all.map(c => c.gives), ...T.MILESTONES.map(m => m.gives), ...T.PEOPLE_FOUND.map(p => p.gives)].filter(Boolean);
+  const all = T.LANDS.flatMap(l => l.chests), gives = [...all.map(c => c.gives), ...T.MILESTONES.map(m => m.gives), ...T.PEOPLE_FOUND.map(p => p.gives), ...TROPHIES.map(q => q.id)].filter(Boolean);
   assert.equal(new Set(all.map(c => c.id)).size, all.length); assert.equal(new Set(T.CATS.map(c => c.id)).size, T.CATS.length);
   for (const g of gives) assert.ok(WEAR_ID[g], g); assert.equal(new Set(gives).size, gives.length, 'a thing twice'); assert.deepEqual(WEAR.map(w => w.id).filter(id => !gives.includes(id)), [], 'to be found nowhere');
   for (const c of all) if (c.people) assert.ok(T.PERSON[c.people].by === 'chest'); for (const p of T.PEOPLE_FOUND) { assert.match(p.name[1], /[\u4e00-\u9fff]/); if (p.by === 'chest') assert.equal(all.filter(c => c.people === p.id).length, 1, p.id); }

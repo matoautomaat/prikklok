@@ -16,7 +16,8 @@ export const SILENT = 12, KNEE = 1.6, LOOSE = .12, FRONT = 1.15; // seconds; sec
 export const TOLL = { l: 1.3, r: 1.9, range: 4.3, power: 17 }; // seconds after the stomp, metres, strength
 export const RAISED = { yaw: 1.12, angle: 1.05 }; // the safe side of a sweep
 export const GROUND = 20, GONE = 4; // metres from its place, seconds
-export const PARTS = [.65, .3];
+export const PARTS = [.65, .3], LIFE = 1.15; // its life against that of the other giants: measured with a slow and forgetful player (tests/sky/bellhart_people.mjs)
+export const TOWER = { x: 8, z: 11.5 }; // the split tower stands behind its place: it stops before it, or it would stand in the wall and see nothing
 export const hart = e => e?.boss === ID;
 export const silent = (e, side) => (e.mute?.[side] || 0) > 0;
 
@@ -39,6 +40,7 @@ export function hush(F, e, side) { if (e.tolls?.length) e.tolls = e.tolls.filter
 // Once a step, after everything else of it.
 export function bells(F, e) {
   if (!e.hp || F.result) { hush(F, e); return; }
+  if (Math.abs(e.x - e.home.x) < TOWER.x && e.z < e.home.z - TOWER.z) e.z = e.home.z - TOWER.z;
   for (const side of ['l', 'r']) if (silent(e, side) && (e.mute[side] -= DT) < 1e-8) { e.mute[side] = 0; emit(F, 'regrow', e, { from: e, side }); }
   if (e.knee > 0) e.knee = Math.max(0, e.knee - DT);
   if (!e.tolls?.length) return;

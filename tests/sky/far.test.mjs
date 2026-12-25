@@ -24,7 +24,8 @@ const TOPS = { isles: '00012000000000000000000008cggggggge0000000677600000000000
   fair: '8752200000000122101221211bb99bcfg10b00000000001100d0cg0105gec97411121120011210000000001577',
   peak: '87522000001332110000111011101000000018fggggggggggggggggggg22121110011100001123310000001577',
   park: '8752200000024799999975644332222fgggggggd3111771131bgggggggca983334455799988753000000001577',
-  bellwater: '0000000000000022000110001167664101466ggggggg999gggeda7430000000001ggggg0000000000000000000' };
+  bellwater: '0000000000000022000110001167664101466ggggggg999gggeda7430000000001ggggg0000000000000000000',
+  skerry: '11111111111111111111111111aggggggg12215511444114555144ggggggg77111111111111111111111111111' }; // Ebbstone Coast: worked out from its plan (columns, trees, the giant)
 const seen = (k, a, up) => { let n = 0, ok = 0; for (let d = -8; d <= 8; d += 2) { const j = Math.floor((((a * 180 / Math.PI + d) % 360 + 360) % 360) / 4) % 90; n++; if (parseInt(TOPS[k][j], 36) <= up - 1) ok++; } return ok / n; };
 
 test('from the shore of every land you see all five others, each in its own part of the sky, low enough for a phone held upright', async () => {
