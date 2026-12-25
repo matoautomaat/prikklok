@@ -9,6 +9,7 @@ import * as THREE from '../vendor/three-0.188.0/three-wok.min.js';
 import { loadPack, smoothNormals } from './look.js';
 import { once, bytes } from './fetch.js';
 import { WEAR_ID, SLOTS, LEFT_OUT } from './echo/rules/wear.js';
+const OWN_FIT = 'xin'; // the head an own hero has (own/record.js)
 
 const { Vector3, Quaternion, Matrix4, Euler } = THREE, Q = 1 / 8192, V = (x = 0, y = 0, z = 0) => new Vector3(x, y, z), url = p => new URL(p, import.meta.url).href;
 const STRAP = { basket: [0.23, 0.10, 0.045], lamp: [0.23, 0.10, 0.045], wings: [0.42, 0.045, 0.035], drum: [0.42, 0.045, 0.035], kitten: [0.045, 0.10, 0.20] }; // the bands over the shoulders, a little colour each
@@ -40,17 +41,17 @@ export function createWear(look, { info, geo }) {
   }
 
   // ---------------------------------------------------------------- one thing in the place where this person wears it
-  const fitOf = who => S.fits[who] || S.fits.lan, own = (k, who) => S.by[`${k}_${who}`] || S.by[`${k}_lan`];
-  function placed(id, who, bare) { // -> [{ g, tint, put(v), turn(n), bones(i, set) }]
-    const k = WEAR_ID[id], f = fitOf(who), all = info[who].bones, no = b => all.findIndex(x => x[0] === b), chest = no('chest'), head = no('head'), id_ = x => x, out = [];
+  const mixed = {}, fitOf = (who, mine) => (mine ? mixed[who] ||= { ...S.fits[OWN_FIT], back: (S.fits[who] || S.fits.lan).back } : S.fits[who] || S.fits.lan), own = (k, who) => S.by[`${k}_${who}`] || S.by[`${k}_lan`];
+  function placed(id, who, bare, mine) { // -> [{ g, tint, put(v), turn(n), bones(i, set) }]
+    const k = WEAR_ID[id], f = fitOf(who, mine), all = info[who].bones, no = b => all.findIndex(x => x[0] === b), chest = no('chest'), head = no('head'), id_ = x => x, out = [];
     if (k.slot === 'head') { const c = id === 'crown', [x, y, z, sx, sy = sx, sz = sx] = c ? f.crown : f.hat; q.setFromEuler(E.set(f.tilt, 0, 0)); const r = q.clone(); out.push({ g: S.by[id], bone: head, brim: !bare && BRIM[id], put: p => bare ? p : p.set(p.x * sx, p.y * sy, p.z * sz).applyQuaternion(r).add(v.set(x, y, z)), turn: p => bare ? p : p.set(p.x / sx, p.y / sy, p.z / sz).applyQuaternion(r).normalize() }); }
-    else if (id === 'fox') out.push({ g: own('fox', who), bone: head, put: p => bare ? p : p.setY(p.y + f.face[1]), turn: id_ });
+    else if (id === 'fox') out.push({ g: own('fox', mine ? OWN_FIT : who), bone: head, put: p => bare ? p : p.setY(p.y + f.face[1]), turn: id_ });
     else if (k.slot === 'face') out.push({ g: S.by[id], bone: head, put: p => bare ? p : p.add(v.set(...f.face)), turn: id_ });
     else { out.push({ g: S.by[id], bone: chest, loose: true, put: p => bare ? p : p.add(v.set(...f.back)), turn: id_ }); if (!bare) out.push({ g: own('straps', who), tint: STRAP[id], put: id_, turn: id_ }); }
     return out;
   }
-  function build(who, ids, bare = false) { // everything he wears, in one shape
-    const L = ids.flatMap(id => placed(id, who, bare)), nv = L.reduce((s, l) => s + l.g.attributes.position.count, 0), ni = L.reduce((s, l) => s + l.g.index.count, 0), nb = info[who].bones.length, g = new THREE.BufferGeometry(), P = new Float32Array(nv * 3), N = new Int8Array(nv * 4), U = new Uint16Array(nv * 2), C = new Uint8Array(nv * 4).fill(255), J = new Uint8Array(nv * 4), W = new Uint8Array(nv * 4), I = new Uint16Array(ni); let o = 0, e = 0;
+  function build(who, ids, bare = false, mine = false) { // everything he wears, in one shape
+    const L = ids.flatMap(id => placed(id, who, bare, mine)), nv = L.reduce((s, l) => s + l.g.attributes.position.count, 0), ni = L.reduce((s, l) => s + l.g.index.count, 0), nb = info[who].bones.length, g = new THREE.BufferGeometry(), P = new Float32Array(nv * 3), N = new Int8Array(nv * 4), U = new Uint16Array(nv * 2), C = new Uint8Array(nv * 4).fill(255), J = new Uint8Array(nv * 4), W = new Uint8Array(nv * 4), I = new Uint16Array(ni); let o = 0, e = 0;
     for (const l of L) {
       const { position: p, normal: m, uv, color: c, skinIndex: sj, skinWeight: sw } = l.g.attributes, x = l.g.index;
       for (let i = 0; i < p.count; i++) {
@@ -66,9 +67,9 @@ export function createWear(look, { info, geo }) {
 
   // ---------------------------------------------------------------- hair that has to go under it
   // The same sum as `press` in wear.py: inside the hat it is no wider than the hat, below the rim it slowly gets its own shape back.
-  function pressed(who, ids, light) {
-    const from = geo[`${who}_${light ? 'far' : 'hair'}`], hat = ids.find(k => S.hats[k]), mask = ids.includes('fox') && !light; if (!hat && !mask) return from; const name = `${who}|${light}|${hat || ''}|${mask}`; let g = flat.get(name); if (g) return g;
-    const f = fitOf(who), all = info[who].bones, head = all.findIndex(b => b[0] === 'head'), ours = new Set(all.map((b, i) => { let k = i; while (k >= 0 && k !== head) k = all[k][1]; return k === head ? i : -1; })); // the head and what hangs on it
+  function pressed(who, ids, light, own_) { // own: the hair of somebody's own hero (own/figure.js)
+    const from = own_ || geo[`${who}_${light ? 'far' : 'hair'}`], hat = ids.find(k => S.hats[k]), mask = ids.includes('fox') && !light; if (!hat && !mask) return from; const name = `${own_ ? own_.uuid : who}|${light}|${hat || ''}|${mask}`; let g = flat.get(name); if (g) return g;
+    const f = fitOf(who, own_), all = info[who].bones, head = all.findIndex(b => b[0] === 'head'), ours = new Set(all.map((b, i) => { let k = i; while (k >= 0 && k !== head) k = all[k][1]; return k === head ? i : -1; })); // the head and what hangs on it
     const p = from.attributes.position, sj = from.attributes.skinIndex, sw = from.attributes.skinWeight, P = new Float32Array(p.array), J = new Uint8Array(p.count * 4), W = new Float32Array(p.count * 4); for (let i = 0; i < p.count; i++) for (let j = 0; j < 4; j++) { J[i * 4 + j] = sj.getComponent(i, j); W[i * 4 + j] = sw.getComponent(i, j); }
     const hold = (i, k) => { if (k <= 0) return; let to = 0, least = 9; for (let j = 0; j < 4; j++) { if (J[i * 4 + j] === head) { to = j; least = -1; break; } if (W[i * 4 + j] < least) { least = W[i * 4 + j]; to = j; } } if (least >= 0 && least < 9) { J[i * 4 + to] = head; W[i * 4 + to] = 0; } let s = 0; for (let j = 0; j < 4; j++) { if (j !== to) W[i * 4 + j] *= 1 - k; s += j === to ? 0 : W[i * 4 + j]; } W[i * 4 + to] = 1 - s; }; // what is under a hat does not swing
     const mine = i => { let s = 0; for (let j = 0; j < 4; j++) if (ours.has(J[i * 4 + j])) s += W[i * 4 + j]; return s > 0.6; };
@@ -81,24 +82,26 @@ export function createWear(look, { info, geo }) {
       }
     }
     if (mask) { // behind the mask, and a little round it
-      const a = own('fox', who).attributes.position, L = []; for (let i = 0; i < a.count; i++) L.push(a.getX(i) * Q, a.getY(i) * Q + f.face[1], a.getZ(i) * Q);
+      const a = own('fox', own_ ? OWN_FIT : who).attributes.position, L = []; for (let i = 0; i < a.count; i++) L.push(a.getX(i) * Q, a.getY(i) * Q + f.face[1], a.getZ(i) * Q);
       for (let i = 0; i < p.count; i++) { const X = P[i * 3], Y = P[i * 3 + 1], Z = P[i * 3 + 2]; if (Z < 0.03 || Math.abs(X) > 0.17 || Y < f.face[1] - 0.10 || Y > f.face[1] + 0.2 || !mine(i)) continue; let b = 1e9, z = 0; for (let j = 0; j < L.length; j += 3) { const d = (L[j] - X) ** 2 + (L[j + 1] - Y) ** 2; if (d < b) { b = d; z = L[j + 2]; } } b = Math.sqrt(b); const to = z - 0.007 + Math.max(0, b - 0.008) * 1.6; if (Z > to) { P[i * 3 + 2] = to; hold(i, Math.max(0, 1 - b / 0.05)); } }
     }
-    g = new THREE.BufferGeometry(); for (const k in from.attributes) g.setAttribute(k, from.attributes[k]); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('skinIndex', new THREE.BufferAttribute(J, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(W, 4)); g.setIndex(from.index); g.boundingSphere = from.boundingSphere; flat.set(name, g); return g;
+    g = new THREE.BufferGeometry(); for (const k in from.attributes) g.setAttribute(k, from.attributes[k]); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('skinIndex', new THREE.BufferAttribute(J, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(W, 4)); g.setIndex(from.index); g.boundingSphere = from.boundingSphere; flat.set(name, g); if (own_) { const gone = () => { from.removeEventListener('dispose', gone); flat.delete(name); g.dispose(); }; from.addEventListener('dispose', gone); } return g;
   }
   const hairTo = (c, near, far) => { c.hair.geometry = near; if (c.hair.userData.edge) c.hair.userData.edge.geometry = near; c.away.geometry = far; c.away.traverse(o => { if (o !== c.away && o.isSkinnedMesh) o.geometry = far; }); };
+
+  const free = c => (c.own ? hairTo(c, c.ownHair, c.ownFar) : hairTo(c, geo[`${c.who}_hair`], geo[`${c.who}_far`])), under = (c, ids) => (c.own ? hairTo(c, pressed(c.who, ids, false, c.ownHair), c.ownFar) : hairTo(c, pressed(c.who, ids, false), pressed(c.who, ids, true)));
 
   // users of a shape: who takes something off gives it back; a few stay for when it goes on again
   function off(c) { const k = kept.get(c.wearKey); if (c.wear) c.wear.visible = false; if (k && --k.users < 1 && kept.size > 6) { k.g.dispose(); kept.delete(c.wearKey); } c.wearKey = ''; }
   const idsOf = c => (c.mist ? [] : SLOTS.map(s => c.look[s]).filter((k, i) => WEAR_ID[k]?.slot === SLOTS[i] && !LEFT_OUT[c.who]?.includes(SLOTS[i])));
   function dress(c) {
-    const ids = idsOf(c), key = ids.length ? `${c.who}|${ids.join()}` : ''; c.aside = ids.some(k => WEAR_ID[k].slot === 'back'); if (c.bones.x_lid) c.bones.x_lid.scale.setScalar(c.aside ? 0.0001 : 1); // two things on one back do not fit
-    if (key === (c.wearKey || '') && (!key || c.wear?.parent === c.model)) { c.wearing = null; return; } if (!key) { off(c); hairTo(c, geo[`${c.who}_hair`], geo[`${c.who}_far`]); c.wearing = null; return; }
+    const ids = idsOf(c), sign = l => `${c.who}${c.own ? '+' : ''}|${l.join()}`, key = ids.length ? sign(ids) : ''; c.aside = ids.some(k => WEAR_ID[k].slot === 'back'); if (c.bones.x_lid) c.bones.x_lid.scale.setScalar(c.aside ? 0.0001 : 1); // two things on one back do not fit
+    if (key === (c.wearKey || '') && (!key || c.wear?.parent === c.model)) { if (key && c.own) under(c, ids); c.wearing = null; return; } if (!key) { off(c); free(c); c.wearing = null; return; }
     c.wearing = get().then(() => {
-      if (c.gone || `${c.who}|${idsOf(c).join()}` !== key) return; off(c); let k = kept.get(key); if (!k) kept.set(key, k = { g: build(c.who, ids), users: 0 }); k.users++; c.wearKey = key;
-      const back = ids.find(i => WEAR_ID[i].slot === 'back'), h = S.hinge[back] || [], all = info[c.who].bones, ch = all.find(b => b[0] === 'chest'), f = fitOf(c.who).back; const hd = all.find(b => b[0] === 'head'), H = fitOf(c.who).hat; c.brim = BRIM[ids[0]] || null; c.fold = [0, 0]; LOOSE.forEach((b, i) => { const o = h[i] || [0, 0, 0], q = c.bones[b], up = i > 1, to = up ? hd : ch, x = up ? H[0] + (i === 2 ? 1 : -1) * BRIM.straw[0] * H[3] : f[0] + o[0], y = up ? H[1] : f[1] + o[1], z = up ? H[2] : f[2] + o[2]; q.position.set(x - to[2], y - to[3], z - to[4]); q.quaternion.identity(); q.scale.setScalar(1); c.skeleton.boneInverses[all.length + i].makeTranslation(-x, -y, -z); });
+      if (c.gone || !idsOf(c).length || sign(idsOf(c)) !== key) return; off(c); let k = kept.get(key); if (!k) kept.set(key, k = { g: build(c.who, ids, false, !!c.own), users: 0 }); k.users++; c.wearKey = key;
+      const back = ids.find(i => WEAR_ID[i].slot === 'back'), h = S.hinge[back] || [], all = info[c.who].bones, ch = all.find(b => b[0] === 'chest'), f = fitOf(c.who, c.own).back; const hd = all.find(b => b[0] === 'head'), H = fitOf(c.who, c.own).hat; c.brim = BRIM[ids[0]] || null; c.fold = [0, 0]; LOOSE.forEach((b, i) => { const o = h[i] || [0, 0, 0], q = c.bones[b], up = i > 1, to = up ? hd : ch, x = up ? H[0] + (i === 2 ? 1 : -1) * BRIM.straw[0] * H[3] : f[0] + o[0], y = up ? H[1] : f[1] + o[1], z = up ? H[2] : f[2] + o[2]; q.position.set(x - to[2], y - to[3], z - to[4]); q.quaternion.identity(); q.scale.setScalar(1); c.skeleton.boneInverses[all.length + i].makeTranslation(-x, -y, -z); });
       if (c.wear?.parent !== c.model) { const m = c.wear = new THREE.SkinnedMesh(k.g, S.mat); m.name = 'wear'; m.bind(c.skeleton, new Matrix4()); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; c.model.add(m); const l = look.outline?.(m, 0.85); if (l) m.userData.edge = l; } // one mesh a person, for ever: only its shape changes
-      c.wear.geometry = k.g; if (c.wear.userData.edge) c.wear.userData.edge.geometry = k.g; c.wear.visible = true; far(c); hairTo(c, pressed(c.who, ids, false), pressed(c.who, ids, true)); c.sway = { x: 0, z: 0, vx: 0, vz: 0 };
+      c.wear.geometry = k.g; if (c.wear.userData.edge) c.wear.userData.edge.geometry = k.g; c.wear.visible = true; far(c); under(c, ids); c.sway = { x: 0, z: 0, vx: 0, vz: 0 };
     }).catch(e => { console.warn('sky: without clothes', e?.message || e); });
   }
   const far = c => { const l = c.wear?.userData.edge; if (l) l.visible = !c.isFar && look.tier !== 'low'; };
@@ -108,7 +111,7 @@ export function createWear(look, { info, geo }) {
     else if (back === 'kitten') { const k = 1 + 0.018 * Math.sin(t * 1.6); a.scale.set(1 + (k - 1) * 0.6, k, k); }
   }
   function fold(c, dt) { // where does the arm go through the height of the brim, and how far out: so much of the brim bends up
-    const f = fitOf(c.who).hat, all = info[c.who].bones, hd = all.find(b => b[0] === 'head'), y = f[1] - hd[3] - 0.01, r = c.brim[0] * f[3], out = c.brim[1] * f[3];
+    const f = fitOf(c.who, c.own).hat, all = info[c.who].bones, hd = all.find(b => b[0] === 'head'), y = f[1] - hd[3] - 0.01, r = c.brim[0] * f[3], out = c.brim[1] * f[3];
     for (let i = 0; i < 2; i++) { const s = i ? 'r' : 'l'; let want = 0; [['forearm_' + s, 'hand_' + s], ['hand_' + s, 'fingers_' + s]].forEach(([a, b]) => {
       c.bones.head.worldToLocal(v2.setFromMatrixPosition(c.bones[a].matrixWorld)); c.bones.head.worldToLocal(n.setFromMatrixPosition(c.bones[b].matrixWorld)); const lo = Math.min(v2.y, n.y), hi = Math.max(v2.y, n.y) + 0.09, k = Math.max(0, Math.min(1, (y - v2.y) / ((n.y - v2.y) || 1e-3))), x = Math.abs(v2.x + (n.x - v2.x) * k), z = v2.z + (n.z - v2.z) * k, near = Math.max(0, Math.min(1, (hi - y + 0.06) / 0.08)) * (lo < y + 0.12 ? 1 : 0);
       if (Math.hypot(x, z) < out + 0.07) want = Math.max(want, near * Math.acos(Math.max(0.05, Math.min(1, (x - 0.045 - r) / (out - r))))); }); c.fold[i] += (want - c.fold[i]) * (c.fresh ? 1 : Math.min(1, dt * 14)); const o = c.bones[LOOSE[2 + i]]; o.rotation.set(0, 0, (i ? -1 : 1) * c.fold[i]); o.updateMatrixWorld(true); }

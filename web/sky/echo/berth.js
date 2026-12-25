@@ -19,7 +19,7 @@ export function createBerth({ C, w, me, look, pieces, root, lang, here, from, wo
   const put = q => { if (q) B = q; if (ship) { ship.group.position.set(B.x, B.y, B.z); ship.group.rotation.set(B.tilt || 0, B.yaw, B.bank || 0, 'YXZ'); } };
   async function build() {
     wait = 1e9; try {
-      const s = await createShip({ look, pieces, tier, far }); if (gone) return s.dispose(); ship = s; put(); port = createHarbour({ C, here, lang, ship: s, look }); s.group.userData.first = port.group.userData.first = true; scene.add(s.group, port.group); look.meet?.();
+      const s = await createShip({ look, pieces, tier, far }); if (gone) return s.dispose(); ship = s; put(); port = createHarbour({ C, here, lang, ship: s, look }); w.opens?.(port.group, port.signs); /* CLEAR: signs and posts */ s.group.userData.first = port.group.userData.first = true; scene.add(s.group, port.group); look.meet?.();
       const m = await import('./captain.js'); if (gone) return; const k = await m.createCaptain({ look, ship: s, root, camera, lang, me }); if (gone) k.dispose(); else captain = k;
     } catch (e) { console.warn('sky: the ship', e?.message); if (!ship && ++tries < 4) wait = 6 * tries; }
   }
