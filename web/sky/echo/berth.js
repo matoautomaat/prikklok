@@ -39,7 +39,7 @@ export function createBerth({ C, w, me, look, pieces, root, lang, here, from, wo
     update(dt, t, sailing) {
       if ((wait -= dt) < 0) build(); if (!ship) return; seen ||= (whole = port && drawn(ship.group) && drawn(port.group) ? whole + dt : 0) > 0.5; on += ((!sailing && aboard() ? 1 : 0) - on) * (1 - exp(-dt * 5)); ship.calm = sailing ? still : on; if (!sailing) ship.steer = 0.35 * sin(t * 0.33) + 0.12 * sin(t * 0.9); ship.night = look.U?.night?.value || 0; ship.update(dt, t, camera.position); captain?.update(dt, t, sailing);
       const c = camera.position, [x, z] = onShip(B, c.x, c.z), y = c.y - B.y; ship.sails.visible = sailing || on < 0.3 || !SAILS.some(([m, wide, long, y0, y1]) => abs(z - m) < long && abs(x) < wide && y > y0 && y < y1); // the lens hangs in a sail: then you see yourself, not the cloth
-      { const [a, b] = onShip(B, me.x, me.z), dx = a - x, dz = b - z, l = dx * dx + dz * dz || 1; ship.mast = sailing ? -1 : MASTS.findIndex(([m, r]) => { const u = (-x * dx + (m - z) * dz) / l; return u > -0.1 && u < 0.97 && hypot(x, z - m) < 14 && hypot(x + dx * u, z + dz * u - m) < r + 0.4; }); } // and a mast between you and the lens steps aside
+      { const [a, b] = onShip(B, me.x, me.z), dx = a - x, dz = b - z, l = dx * dx + dz * dz || 1; ship.mast = sailing ? 0 : MASTS.reduce((s, [m, r], i) => { const u = (-x * dx + (m - z) * dz) / l; return u > -0.1 && u < 0.97 && hypot(x, z - m) < 14 && hypot(x + dx * u, z + dz * u - m) < r + 0.4 ? s | 1 << i : s; }, 0); } // and a mast between you and the lens steps aside
     },
     dispose() { gone = true; wood.forEach(q => q?.away?.()); captain?.dispose(); port?.dispose(); ship?.dispose(); import('../look.js').then(m => m.forgetPacks?.(/^(?!.*\/ship\.pack)/)).catch(() => {}); },
   };
