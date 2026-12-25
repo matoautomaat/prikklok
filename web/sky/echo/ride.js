@@ -1,7 +1,7 @@
 // WOLKENTUIN: riding. A grown, big animal that walks with you carries you: faster than your own feet, and only to look around. Nobody fights from
 // its back. One tap and you sit, one tap and you stand beside it again; a door, a game, a bench or a fight sets you down by itself.
 // Nothing here is kept or rewarded: the server knows nothing of it. Who can carry you: rideOf in rules/grow.js.
-//   const ride = createRide({ store, p, X, pack, audio, fx, free })     free(): you may ride now
+//   const ride = createRide({ root, store, p, X, pack, audio, fx, free })     free(): you may ride now
 //   ride.can -> the animal beside you that could carry you, or null · ride.on · ride.speed · ride.toggle() · ride.stop() · ride.pose(at, dt)
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { rideOf } from './rules/grow.js';
@@ -9,7 +9,7 @@ import { rideOf } from './rules/grow.js';
 const HIP = 0.42, SOFT = 0.1; // HIP: how high you sit in the pose 'sit' above your own feet; SOFT: so deep the fur gives way
 // how the legs go round a back: [apart, down, shins in], radians
 const LEGS = [0.5, 0.7, 0.1];
-export function createRide({ store, p, X, pack = () => null, audio = null, fx = null, free = () => true }) {
+export function createRide({ root = null, store, p, X, pack = () => null, audio = null, fx = null, free = () => true }) {
   let B = null, id = null, was = 0, up = 0, seat = null; const v = new THREE.Vector3(), o = new THREE.Vector3(), m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
   const mine = () => store.state.creatures?.find(c => c.id === store.state.team.walk[0]) || null;
   const can = () => { const c = mine(); return c && rideOf(c) ? c : null; };
@@ -28,10 +28,10 @@ export function createRide({ store, p, X, pack = () => null, audio = null, fx = 
   const legs = c => { const [out, down, shin] = LEGS, b = c.bones; for (const [s, k] of [['l', 1], ['r', -1]]) { turn(b[`thigh_${s}`], down, 0, 0); turn(b[`thigh_${s}`], 0, 0, out * k); turn(b[`calf_${s}`] || b[`shin_${s}`], shin, 0, 0); } };
   function start() {
     const c = can(), b = c && pack()?.at(c.id); if (!b?.body || B || !free()) return false; seat = saddle(b); if (!seat || !pack().ride(c.id)) return false;
-    B = b; id = c.id; up = 0; was = p.yaw; b.stop?.(); b.mood('happy'); audio?.play?.('cloth'); fx?.burst?.('puff', p.x, p.y + 0.1, p.z, { n: 4 }); return true;
+    root?.classList.add('is-mount'); B = b; id = c.id; up = 0; was = p.yaw; b.stop?.(); b.mood('happy'); audio?.play?.('bounce'); fx?.burst?.('puff', p.x, p.y + 0.1, p.z, { n: 4 }); return true;
   }
   function stop() {
-    if (!B) return; const b = B; B = null; X.anim = null; X.body = null; X.face = undefined; b.walk(0); pack()?.ride(null); audio?.play?.('tap'); fx?.burst?.('puff', p.x, p.y + 0.1, p.z, { n: 4 }); id = null;
+    if (!B) return; const b = B; root?.classList.remove('is-mount'); B = null; X.anim = null; X.body = null; X.face = undefined; b.walk(0); pack()?.ride(null); audio?.play?.('tap'); fx?.burst?.('puff', p.x, p.y + 0.1, p.z, { n: 4 }); id = null;
   }
   return {
     get on() { return !!B; }, get id() { return id; }, get can() { return can(); }, get speed() { return B ? rideOf(mine())?.speed ?? 1 : 1; }, get back() { return B; },
