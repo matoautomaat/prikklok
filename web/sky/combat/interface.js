@@ -89,7 +89,7 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
   }
   // The open field. n: the animal your weapon would hit now; calm: no weapon button, because there is nothing to fight
   // around you (armed.js) or because something peaceful to do here needs the room.
-  let asked = 0;
+  let asked = 0, glass = 0, glassFor = 0;
   function explore(on, n, calm = !n && root.classList.contains('has-act'), pause = 0) {
     journey.hidden = !on; diamond.size(cw, ch); diamond.rest(on, calm, pause);
     root.classList.toggle('rt-near', !!(on && n));
@@ -99,6 +99,8 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
   function update(F, events, dt = 1 / 60) {
     const h = F.hero, e = F.primary; if (e !== shown) plate(e);
     const all = shared?.(e) || null, big = all || e; // TOGETHER: everybody's part added up (echo/mates_pack.js)
+    for (const v of events) if (v.type === 'hit' && v.mirror && v.to === e) { glass = (glassFor > 0 ? glass : 0) + v.amount; glassFor = .75; } // MIRROR: what your reflection did is the silver part of what falls away
+    if (glassFor > 0) { glassFor -= dt; const q = (big.hp + glass) / big.max * 100; enemyTrail.style.background = glassFor > 0 ? `linear-gradient(90deg,#9fdcff ${q}%,#ffeec4 ${q}%)` : ''; }
     fill(heroHP, h.hp, h.max); fill(enemyHP, big.hp, big.max); fill(stagger, e.stagger, 100); fill(heroTrail, h.hp, h.max); fill(enemyTrail, big.hp, big.max); bar.classList.toggle('dazed', e.broken > 0);
     write(text, Math.ceil(h.hp) + ' / ' + h.max + (h.shield ? '  + ' + Math.round(h.shield) : ''));
     write(enemyText, Math.ceil(big.hp) + ' / ' + big.max + (e.shield ? '  + ' + Math.round(e.shield) : ''));

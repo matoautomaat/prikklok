@@ -1,6 +1,7 @@
 // 55 Mirror Self: for some seconds one copy of you fights beside you. Numbers: echo/rules/spells_more.js. No picture, no clock; the service plays it again.
 //   It has no life, nothing can hit it and no animal looks at it: it stands in no list of the fight, only in F.hero.mirror.
 //   It strikes by itself, a part of your own blow, and every basic or medium spell of yours that works it does again a moment later from its own place, at half.
+//   Do you strike, then it strikes with you: the same blow, a few ticks later. Only when you do something else it keeps its own rhythm.
 //   To do that it borrows the fight for a moment (as): your place, your state, what flies and your numbers are then its own, and afterwards everything is yours
 //   again. So a copied spell is the very same spell, and nothing of it reaches you: no charge, no life, no shield, no move. Only the animals are shared.
 //   What it tells goes out as `mirror` ({ what, ev }), so nobody takes its spells for yours; what happens to an animal (hit, death ...) stays as it is, with mirror: true.
@@ -15,6 +16,7 @@ export const HALF = .5, LATE = 14, WAITS = 3; // how strong a copied spell is ·
 const ONLY_YOU = new Set([23, 25, 46]); // a shield, a globe of life, making friends: there is nothing to strike, it only makes the gesture
 const FAR = { bow: 5.5, staff: 5, book: 4.5 }, CUT = [0, 14, 16.5, 25], TIME = [0, .32, .34, .48], AT = [0, .1, .11, .17]; // the rhythm of your own three cuts
 const TO_ANIMAL = new Set(['hit', 'death', 'reaction', 'stagger', 'interrupt', 'spring', 'mend', 'call', 'phase', 'guard', 'seam', 'shaken', 'bonk', 'trick', 'glance', 'protected']);
+const CLOSE = 4, ALONE = .8; // ticks after you that it winds up with you · seconds without a blow of yours before it strikes by itself
 const SPEED = 6.4, STUCK = 36, WIDE = 1.9, GIANT = .75;
 const even = v => (Math.round(v * 65536) || 0) / 65536;
 const alive = e => !!e && e.hp > 0 && !e.peaceful;
@@ -80,7 +82,7 @@ const reach = (F, m, e) => dist(m.p, e) < (FAR[F.stats.family] ? 9 : 2.5) + (e.b
 function strike(F, m, T) {
   const a = m.h.action, e = m.foe, s = m.s, fam = F.stats.family, element = fam === 'book' ? 'shadow' : fam === 'staff' ? 'lightning' : 'physical';
   a.pulses = 1; const edge = m.h.edge?.harder || 1;
-  tell55(F, m, 'pulse', { targets: alive(e) && reach(F, m, e) ? [e.id] : [], n: a.combo });
+  tell55(F, m, 'pulse', { targets: alive(e) && reach(F, m, e) ? [e.id] : [], n: a.combo, both: !!a.both });
   if (!alive(e) || !reach(F, m, e)) return;
   as(F, m, () => {
     hit(F, e, CUT[a.combo] * s.share / HALF * edge, element, 55, { secondary: true, from: m.p }); // a tick: it breaks nothing off and makes nothing fall
@@ -95,6 +97,11 @@ function listen(F, m, T) {
     if (ev.type === 'dodge' && !ev.skill && m.h.cloud) m.burst = true; // 19: where you leave a cloud, it leaves one at its own place
   }
   if (m.burst) { m.burst = false; as(F, m, () => T.clouded(F, { x: m.p.x, y: m.p.y, z: m.p.z })); }
+}
+// your own blow of this moment: it winds up with you
+function follow(F, m) {
+  const a = F.hero.action; if (a?.kind !== 'swing') return; m.last = F.t;
+  if (a !== m.saw) { m.saw = a; m.cue = { at: F.t + CLOSE * DT, combo: a.combo, contact: a.contact, duration: a.duration }; }
 }
 function begin(F, m, T) {
   const w = m.wait[0], a = m.h.action; if (!w || w.at > F.t + 1e-6 || m.h.hover) return;
@@ -114,7 +121,7 @@ function always(F, T) {
   if (!m.gone) {
     // whom you look at; else whoever is close
     m.foe = alive(F.target) && dist(F.target, F.player) < 16 ? F.target : F.enemies.filter(e => alive(e) && dist(p, e) < 12).sort((x, y) => dist(p, x) - dist(p, y))[0] || null;
-    listen(F, m, T); begin(F, m, T);
+    listen(F, m, T); follow(F, m); begin(F, m, T);
     const a = h.action;
     if (h.hover) as(F, m, () => flight(F, { attack: h.flight === 'glide' && h.hover < 3.5 && !!m.foe && dist(p, m.foe) < 2.6 })); // it rises and dives by itself
     if (a?.skill && !a.only) as(F, m, () => T.cast(F, {}));
@@ -122,8 +129,11 @@ function always(F, T) {
     else if (!h.hover) {
       walk(F, m);
       if (m.foe && F.t >= m.next && F.t < m.until && dist(p, m.goal || p) < .5 && reach(F, m, m.foe)) {
-        h.combo = h.combo % 3 + 1; p.yaw = yawTo(p, m.foe); p.vx = p.vz = 0; m.next = F.t + m.s.every * DT;
-        h.action = { kind: 'swing', skill: 0, combo: h.combo, t: 0, contact: AT[h.combo], duration: TIME[h.combo], yaw: p.yaw, pulses: 0, next: Infinity };
+        const cue = m.cue && F.t >= m.cue.at - 1e-6 && F.t < m.cue.at + .1 ? m.cue : null;
+        if (cue || F.t >= m.last + ALONE) {
+        m.cue = null; h.combo = cue ? cue.combo : h.combo % 3 + 1; p.yaw = yawTo(p, m.foe); p.vx = p.vz = 0; m.next = F.t + m.s.every * DT;
+        h.action = { kind: 'swing', skill: 0, combo: h.combo, t: 0, contact: cue ? cue.contact : AT[h.combo], duration: cue ? cue.duration : TIME[h.combo], both: !!cue, yaw: p.yaw, pulses: 0, next: Infinity };
+        }
       }
     }
     if (h.hover && h.flight === 'hover' && h.hover > 1.6) h.hover = 1.6; // it has nothing to flee from
@@ -144,7 +154,7 @@ export default { id: 55, stays: true, always, step(F, a, n, s, T) {
   const h = F.hero, at = door(F, a.yaw);
   T.works(F, a);
   const time = s.lasts * DT, stats = Object.create(F.stats, { attack: { value: F.stats.attack * HALF }, leech: { value: 0 }, perk: { value: null }, shield: { value: F.stats.shield } });
-  h.mirror = { rank: a.rank, s, stats, side: at.side, until: F.t + time, most: time, next: F.t + .5, stuck: 0, goal: null, foe: null, wait: [], dealt: new Map(), fields: [], aids: [], events: [], gone: false, spent: false,
+  h.mirror = { rank: a.rank, s, stats, side: at.side, until: F.t + time, most: time, next: F.t + .5, stuck: 0, goal: null, foe: null, wait: [], dealt: new Map(), saw: null, cue: null, last: -9, fields: [], aids: [], events: [], gone: false, spent: false,
     p: { x: even(at.x), y: at.y, z: even(at.z), yaw: a.yaw, vx: 0, vz: 0, ground: true },
     h: { hp: h.max, max: h.max, shield: 0, shieldMax: 0, action: null, combo: 0, comboTime: 0, dodge: 0, dodgeCd: 0, protection: 0, hover: 0, flight: null, safe: 0, speed: 1, cd: {}, overcharge: 0, answer: 0, charge: {}, full: {}, prime: {}, ward: null, rage: null, still: null, storm: null, cloud: null, hidden: 0, gust: 0 } };
   tell55(F, h.mirror, 'start', { time });
