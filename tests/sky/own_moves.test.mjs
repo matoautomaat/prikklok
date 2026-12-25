@@ -95,11 +95,11 @@ test('out of a slide and straight into a jump: no leg snaps, and the umbrella on
   }
 });
 test('hands at a wall and then a dive or a kick: no arm snaps over to the other side', async () => {
-  const { createKit } = await import('../../web/sky/kit.js'), { createRace, newRunner, DT } = await import('../../web/sky/sim.js'), seen = new Set();
+  const { createKit } = await import('../../web/sky/kit.js'), { createRace, newRunner } = await import('../../web/sky/sim.js'), seen = new Set();
   for (let wait = 3; wait <= 21; wait += 3) for (const then of ['dive', 'kick']) { // with the real rules: up to a high wall, a jump along it, and then away
     const K = createKit({ seed: 1, level: 1 }), g = K.box(0, 0, 0, 40, 90, { look: 'start', h: 1 }); K.checkpoint(g, 40); K.box(0, 9, 20, 30, 4, { h: 9 }); const e = K.box(0, 0, -400, 5, 5, {}); K.checkpoint(e);
     const C = K.seal({ finish: { x: 0, y: 0, z: -399 }, sea: () => -40, zones: [{ key: 'a', z1: 200, z0: -500 }] }), me = newRunner('me'), W = createRace({ course: C, runners: [me], countdown: 0 }), l = []; W.online = true; Object.assign(me, { x: 0, y: 0, z: 26, safe: 9, vx: 0, vy: 0, vz: 0, ground: null });
-    let up = -1; for (let i = 0; i < 90; i++) { if (up < 0 && me.wallT > 0) up = i; const a = up < 0 ? -1 : i - up, off = i > 14 && i < 30; W.step({ me: { z: a >= wait && then === 'dive' ? 1 : -1, jump: off && a < wait || a >= wait + 2 && then === 'kick', slide: a >= wait && then === 'dive' } }); W.ev = []; l.push({ ...me }); if (me.dive) seen.add('dive'); if (me.kick > 0.2) seen.add('kick'); }
+    let up = -1; for (let i = 0; i < 90; i++) { if (up < 0 && me.wallT > 0) up = i; const a = up < 0 ? -1 : i - up, off = i > 14 && i < 30; W.step({ me: { x: 0, z: a >= wait && then === 'dive' ? 1 : -1, jump: off && a < wait || a >= wait + 2 && then === 'kick', slide: a >= wait && then === 'dive' } }); W.ev = []; l.push({ ...me }); if (me.dive) seen.add('dive'); if (me.kick > 0.2) seen.add('kick'); }
     for (const w of WHO) { const { out } = play(P, w, l); let most = 0, at = ''; for (let k = 1; k < out.length; k++) for (const j of ['upperarm_l', 'upperarm_r']) { const d = turn(out[k][j], out[k - 1][j]); if (d > most) { most = d; at = `${j} ${k}`; } } assert.ok(most < 70, `${w} ${then} ${wait}: ${most.toFixed(0)} degrees, ${at}`); }
   }
   assert.equal(seen.size, 2, 'there was a dive and a kick: ' + [...seen]);
