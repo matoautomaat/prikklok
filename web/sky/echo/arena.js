@@ -24,14 +24,14 @@ const TAU = Math.PI * 2, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)
 const smooth = k => k * k * (3 - 2 * k), out = k => 1 - (1 - k) ** 3, into = k => k * k * k, back = k => 1 + 2.2 * (k - 1) ** 3 + 1.2 * (k - 1) ** 2;
 const EASE = { smooth, out, into, back, line: k => k }, RATE = 0.75, CASTRATE = 0.62, REST = 1.75, CASTREST = 1.05, HUSH = 1; // battle seconds in a second of show: until a blow lands, until an ability lands, what comes after them, and while your ring closes
 const WORDS = { // until texts.js has them
-  nl: { ea_win: 'Gewonnen', ea_lose: 'Mooi geprobeerd', ea_tap: 'Tik als de ring het portret raakt', ea_fast: 'Sneller', ea_skip: 'Overslaan', ea_late: 'De steen gonst harder' },
+  en: { ea_win: 'You won', ea_lose: 'Nice try', ea_tap: 'Tap when the ring touches the portrait', ea_fast: 'Faster', ea_skip: 'Skip', ea_late: 'The stone hums louder' },
   zh: { ea_win: '赢了', ea_lose: '打得不错', ea_tap: '光圈碰到头像时点一下', ea_fast: '加速', ea_skip: '跳过', ea_late: '回声石越来越响' },
 };
 
 export function createArena({ w, C = null, beasts, fx = null, ui = null, audio = null, cam = null, battle = rules, t: words = ui?.t }) {
   const scene = w.scene, look = w.look, doc = globalThis.document, P = paintOf(scene, look), D = P.dots, K = P.strokes, signs = createSigns({ w, P });
   const view = cam || w.cam || null, say = (n, o) => audio?.play?.(n, o);
-  let on = false, phase = '', B = null, done = null, T = 0, acts = [], list = [], queue = [], tweens = [], speed = 1, still = 0, slow = 1, frac = 0, rate = RATE, rest = REST, landed = 0, quick = 1, auto = false, seen = -1, ticker = 0, tick0 = 0, lang = 'nl', run = 0, hud = null, site = null, shown = false;
+  let on = false, phase = '', B = null, done = null, T = 0, acts = [], list = [], queue = [], tweens = [], speed = 1, still = 0, slow = 1, frac = 0, rate = RATE, rest = REST, landed = 0, quick = 1, auto = false, seen = -1, ticker = 0, tick0 = 0, lang = 'en', run = 0, hud = null, site = null, shown = false;
   const now = () => globalThis.performance?.now() ?? 0;
 
   // ------------------------------------------------------------ time: everything hangs on one clock, so it can stop, slow down and go faster
@@ -310,7 +310,7 @@ export function createArena({ w, C = null, beasts, fx = null, ui = null, audio =
   const S = { P, D, K, later, tween, move, home, front, face, mid, team, ground, act, call, push, nod, say, pan, get T() { return T; }, get site() { return site; }, get list() { return list; }, freeze: s => { still = Math.max(still, s); } };
   async function play({ stone, a, b, seed = 1, vs = null, auto: self = false, bodies = null }) {
     if (on) stop(); const mine = ++run; on = true; phase = 'load'; auto = !!self; T = 0; acts = []; queue.length = tweens.length = 0; speed = arena.fast ? 2 : 1; still = 0; slow = 1; frac = 0; rate = RATE; rest = REST; landed = 0; quick = 1; fightT = 0; cast = null; bump = bumpV = 0;
-    const promise = new Promise(r => { done = r; }); a = a.slice(0, 3); b = b.slice(0, 3); B = battle({ seed, a, b }); acts = B.acts || acts; lang = w.renderer?.domElement?.parentElement?.lang === 'zh' ? 'zh' : 'nl';
+    const promise = new Promise(r => { done = r; }); a = a.slice(0, 3); b = b.slice(0, 3); B = battle({ seed, a, b }); acts = B.acts || acts; lang = w.renderer?.domElement?.parentElement?.lang === 'zh' ? 'zh' : 'en';
     const kinds = [...new Set([...a, ...b].map(c => c.species))]; let slowly = null; // wait for the creatures, but not for ever
     try { await Promise.race([Promise.all(kinds.map(k => (beasts.ready?.(k) ? null : Promise.resolve(beasts.load?.(k)).catch(() => {})))), new Promise(r => { slowly = setTimeout(r, 7000); })]); } finally { clearTimeout(slowly); }
     if (!on || mine !== run) return promise;

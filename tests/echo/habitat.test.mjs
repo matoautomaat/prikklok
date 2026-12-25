@@ -27,7 +27,7 @@ test('every row is a whole home: known kind, sound steps, everything near, both 
   assert.equal(new Set(H.HABITATS.map(h => h.id)).size, H.HABITATS.length);
   for (const h of H.HABITATS) {
     assert.ok(BY_ID[h.id], h.id); for (const k of ['name', 'line', 'find']) assert.ok(pair(h[k]), h.id + ' ' + k);
-    assert.doesNotMatch(h.name.join() + h.line.join() + h.find.join(), /[—!]|vang|versla|lantaarn gooi|捕|抓/);
+    assert.doesNotMatch(h.name.join() + h.line.join() + h.find.join(), /[—!]|\bcatch|defeat|throw|捕|抓/);
     for (let n = 0; n < 9; n++) for (const [i, s] of H.stepsOf(h, n).entries()) {
       const where = `${h.id} visit ${n} step ${i}`; assert.ok(H.KINDS.includes(s.kind), where); assert.ok(!s.say || pair(s.say), where);
       for (const p of s.kind === 'follow' ? [s.marks.at(-1)] : [...H.spotsOf(s), ...(s.things?.map(t => t.at) ?? [])]) { assert.ok(p.every(Number.isFinite), where); assert.ok(Math.hypot(p[0] - h.at[0], p[1] - h.at[1]) <= h.r, where + ' lies outside of the home'); }

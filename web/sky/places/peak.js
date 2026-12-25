@@ -90,11 +90,11 @@ function labyrinth() { // always the same one: a tree of ways, and four walls th
 
 export const PIECES = {};
 export const TEXTS = {
-  'area.camp': ['Laatste vuur', '最后的营火'], 'area.peak': ['Reuzenberg', '巨兽山'], 'area.under': ['Onder de berg', '山腹深处'],
-  'pk.camp': ['De berg slaapt niet', '山，没有睡着'], 'pk.up': ['Omhoog, naar de wolken', '往上，穿过云层'], 'pk.down': ['Het is hier donker. Je lantaarn gaat aan', '好暗，灯笼亮了'], 'pk.again': ['Terug naar je rustplek', '回到休息的地方'], 'pk.rest': ['Hier rust je even', '在这里歇一歇'], 'pk.crack': ['Een spleet in de rots', '岩石上有一道裂缝'],
-  'pk.none': ['Nog nergens een touwlift', '还没找到别的绳梯'], 'pk.door': ['Dichte deur', '紧闭的门'], 'pk.door2': ['Nog {n} lichten', '还差 {n} 盏光'], 'pk.open': ['De vier lichten branden. De deur gaat open', '四盏光都亮了，大门开了'], 'pk.lift': ['Een touwlift: je komt hier nu snel terug', '绳梯好了，以后很快就能回来'], 'pk.liftgo': ['Touwlift', '绳梯'], 'pk.where': ['Waarheen?', '去哪里？'],
-  'pk.to.camp': ['Laatste vuur', '最后的营火'], 'pk.to.high': ['Je hoogste rustplek', '你到过的最高处'], 'pk.to.nian': ['Oude groeve', '老采石场'], 'pk.to.krakel': ['Onder de tempel', '残庙深处'], 'pk.to.diepbek': ['Zwart meer', '黑湖'], 'pk.to.donderwiek': ['Het nest', '雷巢'], 'pk.to.holle': ['De grote deur', '大门'], 'pk.quiet': ['Het is opeens heel stil', '忽然，一片寂静'], 'pk.go': ['Kom dichterbij', '走近它'],
-  'pk.yours': ['{n} buigt voor je', '{n}向你低头了'], 'pk.five': ['Alle vijf buigen. Iemand met een masker heeft het gezien', '五只巨兽都低头了，有个戴面具的人看见了'], 'pk.w': ['Vijf reuzen, hoog en diep · {n}/{m}', '五只巨兽，在高处，在深处 · {n}/{m}'], 'pk.w4': ['Achter de grote deur wacht de laatste', '大门后面，等着最后一只'],
+  'area.camp': ['Last Campfire', '最后的营火'], 'area.peak': ['Giants\' Mountain', '巨兽山'], 'area.under': ['Under the Mountain', '山腹深处'],
+  'pk.camp': ['The mountain is not asleep', '山，没有睡着'], 'pk.up': ['Up, to the clouds', '往上，穿过云层'], 'pk.down': ['It is dark here. Your lantern lights up', '好暗，灯笼亮了'], 'pk.again': ['Back to your resting place', '回到休息的地方'], 'pk.rest': ['You can rest here', '在这里歇一歇'], 'pk.crack': ['A crack in the rock', '岩石上有一道裂缝'],
+  'pk.none': ['No rope lift anywhere yet', '还没找到别的绳梯'], 'pk.door': ['Closed door', '紧闭的门'], 'pk.door2': ['{n} more lights', '还差 {n} 盏光'], 'pk.open': ['The four lights are lit. The door opens', '四盏光都亮了，大门开了'], 'pk.lift': ['A rope lift: now you get back here fast', '绳梯好了，以后很快就能回来'], 'pk.liftgo': ['Rope lift', '绳梯'], 'pk.where': ['Where to?', '去哪里？'],
+  'pk.to.camp': ['Last Campfire', '最后的营火'], 'pk.to.high': ['Your highest resting place', '你到过的最高处'], 'pk.to.nian': ['Old Quarry', '老采石场'], 'pk.to.krakel': ['Below the Temple', '残庙深处'], 'pk.to.diepbek': ['Black Lake', '黑湖'], 'pk.to.donderwiek': ['The Nest', '雷巢'], 'pk.to.holle': ['The Great Door', '大门'], 'pk.quiet': ['Suddenly it is very quiet', '忽然，一片寂静'], 'pk.go': ['Come closer', '走近它'],
+  'pk.yours': ['{n} bows to you', '{n}向你低头了'], 'pk.five': ['All five bow. Someone with a mask saw it', '五只巨兽都低头了，有个戴面具的人看见了'], 'pk.w': ['Five giants, high and deep · {n}/{m}', '五只巨兽，在高处，在深处 · {n}/{m}'], 'pk.w4': ['The last one waits behind the great door', '大门后面，等着最后一只'],
 };
 
 export function makeCourse({ level = 2 } = {}) {
@@ -221,11 +221,11 @@ export function makeCourse({ level = 2 } = {}) {
   // ---------------------------------------------------------- the giants: x, y, z = where it stands; stand = where you stand; r = the round. See gi/SHARED.md
   const lair = (id, lv, x, y, z, yaw, stand, r, name, first) => C.guards.push({ id, giant: true, x, y, z, yaw, stand, r, name, team: [[id, lv]], first });
   { const q = ROOM.quarry, ux = (q.x - P(5.45, 46)[0]) / 21.6, uz = (q.z - P(5.45, 46)[2]) / 21.6, l = hypot(ux, uz), X = ux / l, Z = uz / l;
-    lair('nian', 20, q.x + X * 5, 46, q.z + Z * 5, atan2(-X, -Z), { x: q.x - X * 7, y: 46, z: q.z - Z * 7, yaw: atan2(X, Z) }, q.r, ['De Oude Nian', '老年兽'], { from: 'smoke', light: 'ember' });
+    lair('nian', 20, q.x + X * 5, 46, q.z + Z * 5, atan2(-X, -Z), { x: q.x - X * 7, y: 46, z: q.z - Z * 7, yaw: atan2(X, Z) }, q.r, ['The Old Nian', '老年兽'], { from: 'smoke', light: 'ember' });
     lair('krakel', 23, H.krakel.x, H.krakel.y, H.krakel.z - 5, 0, { x: H.krakel.x, y: H.krakel.y, z: H.krakel.z + 7.5, yaw: PI }, H.krakel.r, ['Krakel', '瓦蜈蚣'], { from: 'ceiling', light: 'cold' });
     lair('diepbek', 26, 37, -44.6, 8, -PI / 2, { x: 21, y: -44, z: 8, yaw: PI / 2 }, 16, ['Diepbek', '渊灯兽'], { from: 'water', light: 'lure' });
     lair('donderwiek', 28, M[0], 126, M[1] - 6, 0, { x: M[0], y: 126, z: M[1] + 6.5, yaw: PI }, H.nest.r, ['Donderwiek', '雷鹏'], { from: 'sky', light: 'storm' });
-    lair('holle', 30, H.holle.x, H.holle.y, H.holle.z - 6, 0, { x: H.holle.x, y: H.holle.y, z: H.holle.z + 7, yaw: PI }, H.holle.r, ['De Holle Keizer', '空甲龙'], { from: 'still', light: 'moon' }); }
+    lair('holle', 30, H.holle.x, H.holle.y, H.holle.z - 6, 0, { x: H.holle.x, y: H.holle.y, z: H.holle.z + 7, yaw: PI }, H.holle.r, ['The Hollow Emperor', '空甲龙'], { from: 'still', light: 'moon' }); }
   // ---------------------------------------------------------- off the road: springs that throw you up to a shelf, ten small cats, two chests. Only the places; echo/finds.js makes what stands there
   plan.pads = []; plan.shelves = []; C.cats = []; C.treasures = []; C.roads.pads = []; const nq = C.guards[0], qx = ROOM.quarry.x, qz = ROOM.quarry.z, vx = sin(nq.stand.yaw), vz = cos(nq.stand.yaw);
   const spring = (x, y, z, sx, sy, sz, v, inn, r = 1.5) => { const s = K.cyl(x, y + 0.55, z, 1.05, { look: 'none', h: 0.7, bounce: v }), q = K.cyl(sx, sy, sz, r, { look: 'none', h: sy - y + 0.4 }); plan.pads.push({ x, y: y + 0.55, z, r: 1.05, inn }); plan.shelves.push({ x: sx, y: sy, z: sz, r, h: sy - y + 0.4, inn }); C.roads.pads.push({ from: [x, y + 0.55, z], to: [sx, sy, sz], s, q }); };

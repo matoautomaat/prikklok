@@ -9,9 +9,9 @@ import { maker } from './finds_shapes.js';
 
 const { sin, cos, exp, hypot, atan2, max, PI } = Math, wrap = a => a - PI * 2 * Math.round(a / (PI * 2)), calm = (a, b, dt, w) => a + (b - a) * (1 - exp(-w * dt));
 const TEXTS = {
-  'race.go': ['Race', '比赛'], 'race.again': ['Opnieuw', '重新开始'], 'race.stop': ['Stoppen', '停止'], 'race.climb': ['Klim', '出发'], 'race.goal': ['Naar de poort', '到城堡门口'],
-  'race.best': ['Beste {s}', '最好 {s}'], 'race.new': ['Je beste tijd', '你的最好成绩'], 'race.top': ['Boven', '到顶了'], 'race.first': ['Als eerste boven', '第一个到顶'], 'race.place': ['Als {n}e boven', '第{n}个到顶'],
-  'race.you': ['Jij', '你'], 'race.up': ['klimt nog', '还在爬'], 'race.out': ['gestopt', '停下了'], 'race.mate': ['{n} is boven: {s}', '{n}到顶了：{s}'],
+  'race.go': ['Race', '比赛'], 'race.again': ['Again', '重新开始'], 'race.stop': ['Stop', '停止'], 'race.climb': ['Climb', '出发'], 'race.goal': ['To the gate', '到城堡门口'],
+  'race.best': ['Best {s}', '最好 {s}'], 'race.new': ['Your best time', '你的最好成绩'], 'race.top': ['At the top', '到顶了'], 'race.first': ['First to the top', '第一个到顶'], 'race.place': ['Number {n} to the top', '第{n}个到顶'],
+  'race.you': ['You', '你'], 'race.up': ['still climbing', '还在爬'], 'race.out': ['stopped', '停下了'], 'race.mate': ['{n} reached the top: {s}', '{n}到顶了：{s}'],
 };
 const CSS = `.rc{color:var(--ivory);text-shadow:0 1px 2px rgba(18,44,52,.6)}.rc>*{position:absolute;left:50%;transform:translateX(-50%);opacity:0;visibility:hidden;transition:opacity .3s ease,visibility 0s .3s}.rc>.is-on{opacity:1;visibility:visible;transition-delay:0s}.is-quiet .rc,.sky:not([data-view=play]) .rc{visibility:hidden}.is-quiet .rc>*,.sky:not([data-view=play]) .rc>*{visibility:hidden}
 .rc-clock{top:calc(var(--t) - 2px);display:flex;align-items:center;height:40px;padding-left:16px;border-radius:20px;background:rgba(20,44,50,.5);box-shadow:inset 0 0 0 1px rgba(255,246,220,.28)}.rc-clock b{font:600 20px/1 var(--sans);font-variant-numeric:tabular-nums;min-width:62px;text-align:center}.rc-clock small{font:500 12px/1 var(--sans);opacity:.82;margin-left:10px;white-space:nowrap;font-variant-numeric:tabular-nums}

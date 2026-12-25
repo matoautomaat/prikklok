@@ -4,6 +4,7 @@ import { createRace, newRunner } from '../sim.js';
 import { poseCourse } from '../kit.js';
 import { createCombat } from './rules.js';
 import { combatGround } from './profile_ground.js';
+import { brink } from './rt_brink.js';
 
 import { HUNT_VERSION } from './profile_version.js';
 export { HUNT_VERSION };
@@ -20,13 +21,14 @@ export function fightPath(C, setup, player = newRunner('me'), live = null) {
   for (const key of ['cp','falls','fallsHere','lights','gems','coins','hits']) runner[key] = player[key] || 0;
   Object.assign(player, runner, setup.start, { back: 0, calm: 0, trail: 0, nudge: 0, lift: null });
   const F = createCombat({ ...setup, player, ...combatGround(C) });
-  const stick = {}, hands = { [player.id]: stick };
+  const way = {}, stick = {}, hands = { [player.id]: stick };
   function steer(input, I) {
     I.jump = input.up && !F.hero.hover;
     I.slide = I.use = false;
     I.runScale = F.hero.speed || 1;
     I.x = F.hero.dodge ? 0 : input.x;
     I.z = F.hero.dodge ? 0 : input.z;
+    if (!I.jump && !F.hero.hover) { brink(F.floor, player, I.x || 0, I.z || 0, way); I.x = way.x; I.z = way.z; } // PLAY: not off the island
   }
   function contact(input) {
     if (player.dead > 0 || !Number.isFinite(player.x + player.y + player.z)) bad('far');
