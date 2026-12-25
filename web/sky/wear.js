@@ -23,6 +23,13 @@ function whole(g) {
   const x = g.index, o = new Uint16Array(x.count); for (let i = 0, s = 0; i < x.count; i++) o[i] = s = (s + x.getX(i)) & 65535; g.setIndex(new THREE.BufferAttribute(o, 1)); return g;
 }
 
+// Is there room above and beside somebody for open wings? C: the land; x, y, z: his feet
+export function roomAt(C, x, y, z) {
+  for (const s of C?.near?.(x, z) || []) { if (s.gone) continue; const top = s.cy, foot = top - (s.h || 0); if (!(top > y + .7) || foot > y + 3.1) continue;
+    if (s.kind === 'land') { if (foot > y + .7 && s.sd(x, z) < 0) return false; continue; } // an island low over you; a hill beside you is no wall
+    const dx = Math.abs(x - s.cx), dz = Math.abs(z - s.cz), wide = foot < y + 1.9 ? .5 : .3; if (s.kind === 'cyl' ? Math.hypot(dx, dz) < s.r + wide : dx < s.hx + wide && dz < s.hz + wide) return false; }
+  return true;
+}
 export function createWear(look, { info, geo }) {
   let coming = null, S = null; const kept = new Map(), flat = new Map(), v = V(), n = V(), q = new Quaternion(), M = new Matrix4(), E = new Euler();
   const get = () => coming ||= Promise.all([loadPack(url('./assets/wear.pack')), picture('wear')]).then(([p, map]) => {
@@ -110,11 +117,14 @@ export function createWear(look, { info, geo }) {
     if (back === 'kitten') { const k = 1 + 0.018 * Math.sin(t * 1.6); a.scale.set(1 + (k - 1) * 0.6, k, k); }
   }
   // TROPHY: who stands still for a moment is lifted a hand above the ground; the wings open once and breathe. Only the picture: nobody jumps, walks or falls differently
+  let land = null;
   const HOVER = { wait: 1.5, rise: .45, high: .24 }, still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   function hover(c, dt, a, b, t, w, p, busy) {
-    const rest = !busy && !!p.ground && w.speed < .15 && !w.glide && !p.sit && !still; c.idle = rest ? (c.idle || 0) + dt : 0; const up = c.idle > HOVER.wait ? 1 : 0;
+    const calm = !busy && !!p.ground && w.speed < .15 && !w.glide && !p.sit; if (!calm) c.asked = 0; else if ((c.asked = (c.asked || 0) - dt) <= 0) { const q = c.root.position; c.asked = .5; c.room = roomAt(land, q.x, q.y, q.z); } // twice a second, only while you stand
+    const rest = calm && c.room; c.idle = rest ? (c.idle || 0) + dt : 0; const up = c.idle > HOVER.wait ? 1 : 0;
+    if (still) { c.up = up; c.hover = 0; a.rotation.set(0, up ? -.3 : -.62, -.34); b.rotation.set(0, up ? .3 : .62, .34); return; } // less movement asked for: folded, or half open while you stand; nothing lifts, spreads or breathes
     c.up = Math.max(0, Math.min(1, (c.up || 0) + (up ? dt / HOVER.rise : -dt / .16))); const k = c.up * c.up * (3 - 2 * c.up), since = c.idle - HOVER.wait, once = up ? Math.sin(Math.min(1, since / .9) * Math.PI) : 0;
-    c.hover = k * (HOVER.high + .02 * Math.sin(t * 1.9)); const y = still ? .3 : .62 * (1 - k) + k * (.06 * Math.sin(t * 1.9)) - .28 * once - (w.glide ? .4 : 0), z = -.34 * (1 - k) + .10 * once;
+    c.hover = k * (HOVER.high + .02 * Math.sin(t * 1.9)); const y = .62 * (1 - k) + k * (.06 * Math.sin(t * 1.9)) - .28 * once - (w.glide ? .4 : 0), z = -.34 * (1 - k) + .10 * once;
     a.rotation.set(0, -y, z); b.rotation.set(0, y, -z);
   }
   function fold(c, dt) { // where does the arm go through the height of the brim, and how far out: so much of the brim bends up
@@ -142,5 +152,5 @@ export function createWear(look, { info, geo }) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals(); const m = new THREE.Mesh(g, look.toon({ kind: 'cloth', map, side: THREE.DoubleSide })), rod = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.48, 12).rotateZ(Math.PI / 2), look.toon({ kind: 'wood', color: '#9a6a3c' })), group = new THREE.Group(), turn = new THREE.Group(); rod.position.y = 0.36; turn.rotation.y = Math.PI; m.castShadow = rod.castShadow = true; turn.add(m, rod); group.add(turn); look.outline?.(rod, 0.8);
     return { group, h: 0.45, r: 0.25, update() {}, dispose() { group.removeFromParent(); g.dispose(); rod.geometry.dispose(); map.dispose(); } };
   }
-  return { dress, move, far, show, off, get, get sheet() { return S; }, dispose() { for (const k of kept.values()) k.g.dispose(); for (const g of flat.values()) g.dispose(); S?.mat.dispose(); S?.map.dispose(); } };
+  return { dress, move, set land(C) { land = C; }, far, show, off, get, get sheet() { return S; }, dispose() { for (const k of kept.values()) k.g.dispose(); for (const g of flat.values()) g.dispose(); S?.mat.dispose(); S?.map.dispose(); } };
 }

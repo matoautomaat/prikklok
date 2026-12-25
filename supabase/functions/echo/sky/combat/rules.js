@@ -9,6 +9,8 @@ import { enemy, foes } from './rt_threats.js';
 import { away, jobs } from './rt_brain.js'; // BRAIN
 import { runFields } from './rt_hits.js';
 import { stepSpells, chargeStart } from './rt_spells.js'; // SPELLS
+import { needOf, storeOf } from '../echo/rules/spells.js'; // BAG
+import { carryIn } from './rt_carry.js'; // CARRY
 import { tricks } from './rt_tricks.js'; // REWARD
 import { rhythm } from './rt_beat.js'; // BEAT
 import { STARTER } from './rt_skills.js';
@@ -24,7 +26,7 @@ const defaults = {
   resist: 0, leech: 0, staggerResist: 0, family: 'sword', perk: null, shield: false, mastery: {}, ranks: {}, skills: STARTER,
 };
 
-export function createCombat({ player, enemies, companions = [], stats = {}, seed = 1, nonlethal = false,
+export function createCombat({ player, enemies, companions = [], stats = {}, seed = 1, nonlethal = false, charge = null,
   visible = () => true, floor = (x, z, y) => y } = {}) {
   const st = { ...defaults, ...stats }, shield = st.shield ? 9 + (st.guard || 0) : 0; // BAG
   const hero = {
@@ -32,6 +34,7 @@ export function createCombat({ player, enemies, companions = [], stats = {}, see
     protection: 0, hover: 0, flight: null, safe: 0, speed: st.speed, cd: {}, overcharge: 0, answer: 0, // DODGE
     charge: chargeStart(st.skills, st.cdr, st.start) /* BAG */, full: {}, prime: {}, ward: null, rage: null, still: null, storm: null, cloud: null, hidden: 0, gust: 0, // SPELLS
   };
+  { const had = carryIn(st, charge); for (const id in had) had[id] = Math.min(needOf(+id, st.cdr, st.up?.[id]) * storeOf(+id, st.up?.[id]), had[id] + (st.start || 0)); Object.assign(hero.charge, had); } // CARRY: what you still had; BAG: and your head start
   const pack = enemies.some(e => e.pack); // BRAIN: real neighbours together, not an animal with its Echo
   const hostiles = (pack ? jobs(enemies) : enemies).map(enemy);
   if (!hostiles.length || hostiles[0].peaceful) throw new Error('A confirmed opponent is required');

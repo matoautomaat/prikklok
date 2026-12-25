@@ -11,13 +11,13 @@ import { MORE } from './spells_more.js';
 // basic: fast, up to three uses wait for you · medium: slower, one use · ultimate: long, one use, with a scene of its own
 export const CLASSES = ['basic', 'medium', 'ultimate'];
 const CLASS = {
-  basic: [1, 15, 21, 38, 16, 42, 25, 33], medium: [39, 23, 41, 45, 43, 46, 29, 9, 19, 20, 28], ultimate: [37, 8, 40, 44],
+  basic: [1, 15, 21, 38, 16, 42, 25, 33], medium: [39, 23, 41, 45, 43, 46, 29, 9, 19, 20, 28], ultimate: [37, 8, 40],
 };
 export const SPELLS = {
   1: { how: 'press', wind: 6, busy: 12, every: 16, beats: [8, 9, 10, 11], breaks: 0, reach: 11, jump: 5,
     power: [6.4, 6, 5.7, 5.5], targets: [1, 2, 3, 4], others: .6 },
   15: { how: 'press', wind: 3, busy: 12, breaks: 0, reach: [7, 8, 9, 10], far: [4, 5, 6, 7], power: [40, 43, 46, 50] },
-  21: { how: 'press', wind: 2, busy: 24, breaks: 0, reach: [6, 7, 8, 9.5], width: 1.5,
+  21: { how: 'press', wind: 2, out: 16, back: 22, busy: 38, breaks: 0, reach: [6, 7, 8, 9.5], width: 1.5,
     power: [46, 49, 52, 55], targets: [2, 2, 3, 3], others: .5, down: .9 },
   38: { how: 'press', wind: 16, busy: 24, breaks: 0, reach: 16, speed: 22,
     power: [50, 53, 56, 60], targets: [1, 2, 3, 4], others: .5, blast: [1.4, 1.9, 2.8, 3.5], down: .9 },
@@ -36,8 +36,6 @@ export const SPELLS = {
   43: { how: 'press', wind: 6, busy: 160, every: 15, beats: 10, breaks: 0, reach: [7, 8, 9, 10], slack: 2,
     power: [8.4, 8.8, 9.2, 9.6], targets: [1, 1, 2, 3], others: .6, back: .6, most: .012 },
   29: { how: 'press', wind: 24, busy: 34, breaks: 0, reach: [4.5, 5, 5.5, 6], power: [44, 47, 50, 54], targets: 8, others: 1, throws: [3.5, 4.2, 5, 6], wall: 14, down: .9 },
-  // The pond remembers every blow you give while it lies there, and gives them all once more when it closes.
-  44: { how: 'press', wind: 8, busy: 14, breaks: 0, lasts: [300, 330, 360, 420], again: [.8, .9, 1, 1.1], power: [70, 74, 78, 84], reach: 14 },
   45: { how: 'press', wind: 24, busy: 26, breaks: 0, lasts: [720, 840, 1080, 1320], every: 78, lives: 4, reach: 10, power: [10, 9, 7.8, 7] },
   46: { how: 'press', wind: 0, busy: 240, breaks: .08, reach: 9, turns: [60, 80, 110], stays: [360, 480, 600, 780], again: 1200 },
   // For so long every dodge is ready at once, and the place you leave becomes a small cloud that bursts.
@@ -63,17 +61,18 @@ export const classOf = id => SPELLS[id]?.class || 'medium';
 export const POINTS = { cut: 1, third: 1.5, more: .5, extra: 2, perfect: 3 };
 // need: points for one use · store: uses that wait for you · start: uses you begin a fight with
 export const CHARGE = { basic: { need: 7, store: 3, start: 1 }, medium: { need: 16, store: 1, start: 0 }, ultimate: { need: 40, store: 1, start: 0 } };
-export const needOf = (id, cdr = 0) => Math.round((SPELLS[id]?.need ?? CHARGE[classOf(id)].need) * (1 - Math.min(.4, cdr) / 2) * 10) / 10;
-export const storeOf = id => CHARGE[classOf(id)].store;
+// up: what you improved about this one spell, { need: times (.8 fills faster), store: uses that can wait }. It stands in stats.up[id]; without it: as above
+export const needOf = (id, cdr = 0, up = null) => Math.round((SPELLS[id]?.need ?? CHARGE[classOf(id)].need) * (up?.need ?? 1) * (1 - Math.min(.4, cdr) / 2) * 10) / 10;
+export const storeOf = (id, up = null) => up?.store ?? CHARGE[classOf(id)].store;
 
 // An older spell plays as its first follower, or as the second when that one is in the set already. Saves keep the old number.
 export const BECOMES = {
-  2: [21, 29], 3: [1, 39], 4: [40, 16], 5: [37, 8], 6: [38, 39], 7: [16, 40], 10: [8, 39], 11: [29, 44], 12: [42, 38], 13: [44, 46], 14: [44, 8],
-  17: [29, 8], 18: [43, 15], 22: [37, 29], 24: [23, 40], 26: [23, 29], 27: [1, 43], 30: [8, 37], 31: [42, 1], 32: [41, 45], 34: [41, 16], 35: [43, 23], 36: [37, 8],
+  2: [21, 29], 3: [1, 39], 4: [40, 16], 5: [37, 8], 6: [38, 39], 7: [16, 40], 10: [8, 39], 11: [29, 16], 12: [42, 38], 13: [8, 46], 14: [8, 37],
+  17: [29, 8], 18: [43, 15], 22: [37, 29], 24: [23, 40], 26: [23, 29], 27: [1, 43], 30: [8, 37], 31: [42, 1], 32: [41, 45], 34: [41, 16], 35: [43, 23], 36: [37, 8], 44: [8, 37],
 };
 const ELSE = [1, 16, 38, 23, 19];
 // The level at which each one opens. Nowhere later than an older spell that it follows did, so nobody can lose one.
-const OPENS = { 1: 1, 16: 1, 38: 1, 23: 1, 19: 1, 21: 2, 29: 2, 42: 2, 15: 3, 9: 4, 44: 4, 25: 5, 39: 5, 20: 6, 8: 8, 40: 9, 37: 10, 41: 11, 43: 11, 45: 13, 46: 14 };
+const OPENS = { 1: 1, 16: 1, 38: 1, 23: 1, 19: 1, 21: 2, 29: 2, 42: 2, 15: 3, 9: 4, 8: 4, 25: 5, 39: 5, 20: 6, 40: 9, 37: 10, 41: 11, 43: 11, 45: 13, 46: 14 };
 for (const m of MORE) OPENS[m.id] = m.opens;
 export const opensAt = id => OPENS[BECOMES[id]?.[0] ?? id] ?? 61; // 61: only after the Iron Sovereign
 export const ownsSpell = (h, id) => Number.isInteger(id) && id > 0 && (isSpell(id) || Object.hasOwn(BECOMES, id)) && (!!h.sovereign || h.level >= opensAt(id));
@@ -109,7 +108,7 @@ export const TWO = { defence: .05 }; // both hands on the weapon: what you get f
 // with everything you can learn for it, still gives a real fight. Measured with tests/sky/tools/tree-force.mjs, never guessed.
 export const HEAVY = { staff: .09, hammer: .02, greatsword: .03, gauntlets: .08, book: .04, bow: .03 };
 // What a skill asks for. Not in this list: goes with every weapon.
-export const NEEDS = { 37: 'magic', 39: 'magic', 44: 'magic', 15: 'blade', 41: 'blade', 21: 'melee', 40: 'melee', 29: 'shield', 42: 'bow', 50: 'shield', 51: 'melee', 52: 'melee' };
+export const NEEDS = { 37: 'magic', 39: 'magic', 15: 'blade', 41: 'blade', 21: 'melee', 40: 'melee', 29: 'shield', 42: 'bow', 50: 'shield', 51: 'melee', 52: 'melee' };
 export const GROUP = {
   magic: ['staff', 'book'], blade: ['sword', 'katana', 'dual'], bow: ['bow'], shield: ['sword'],
   melee: ['sword', 'greatsword', 'dual', 'katana', 'spear', 'hammer', 'gauntlets'],
@@ -146,7 +145,7 @@ export function swapKit(h, was, now) {
 export const BRANCHES = [
   { id: 'dance', spec: 0, spells: [21, 15, 40, 41, 51, 52, 49], gifts: ['hand', 'wrist', 'swing'] },
   { id: 'storm', spec: 1, spells: [1, 38, 39, 8, 37, 48], gifts: ['spark', 'staff'] },
-  { id: 'guard', spec: 2, spells: [23, 29, 44, 50], gifts: ['tough', 'stand', 'arm', 'thick'] },
+  { id: 'guard', spec: 2, spells: [23, 29, 50], gifts: ['tough', 'stand', 'arm', 'thick'] },
   { id: 'shade', spec: 3, spells: [16, 42, 45, 54], gifts: ['eye', 'gap', 'string', 'calm'] },
   { id: 'wind', spec: 4, spells: [19, 9, 20, 28, 33, 47], gifts: ['feet', 'start'] },
   { id: 'life', spec: 5, spells: [25, 43, 46, 53], gifts: ['skin', 'long', 'drink'] },
@@ -182,14 +181,37 @@ const before = key => GIFTS[key]?.after || null; // a gift for one kind of weapo
 export const pointsOf = h => h.level;
 export const earned = (h, id) => rankOf(usesOf(h, +id)); // +: the keys of a tree are text
 export const rankIn = (h, id) => Math.max(earned(h, id), h.tree?.[id] || 1);
-export const costOf = (h, tree = h.tree || {}) => Object.entries(tree).reduce((n, [k, r]) => n + (GIFTS[k] ? r : Math.max(0, r - earned(h, k))), 0);
+export const costOf = (h, tree = h.tree || {}) => Object.entries(tree).reduce((n, [k, r]) => n + (GIFTS[k] ? r : UP.test(k) ? k.endsWith('e') ? 1 : r : Math.max(0, r - earned(h, k))), 0);
 export const freeOf = h => pointsOf(h) - costOf(h);
 export const wants = before;
 
+// ---------- what you improve about one spell, with the same points. Beside its rank (stronger) three more lines, in the same tree:
+//   '38c': 1   uses that can wait, on top of what everybody has, four at the most     '38f': 2   so many steps faster
+//   '38e': 1   one element added to it, 1 fire or 2 lightning; choosing the other one costs nothing
+// In a fight it stands in stats.up[id] = { need, store, added }.
+export const UP = /^([1-9][0-9]?)([cfe])$/, FAST = [1, .9, .8, .7], MOST_USES = { basic: 4, medium: 4, ultimate: 4 }, ELEMENTS = ['fire', 'lightning'];
+// The spells that can carry one: what strikes under its own number, and the shield of light. A spell that has that element itself has only the other.
+const CARRIES = { fire: [23, 1, 15, 21, 42, 43, 29, 19, 37, 47, 48, 49, 50, 51, 53, 54], lightning: [23, 38, 39, 8, 15, 21, 42, 43, 29, 19, 37, 47, 48, 49, 50, 51, 53, 54] };
+export const elementsOf = id => ELEMENTS.filter(k => CARRIES[k].includes(+id));
+export const topUp = (id, line) => (line === 'c' ? MOST_USES[classOf(id)] - storeOf(id) : line === 'f' ? FAST.length - 1 : elementsOf(id).length ? 1 : 0); // steps you can buy
+export function upsOf(h, ids) {
+  const out = {};
+  for (const id of ids) {
+    const c = h.tree?.[id + 'c'], f = h.tree?.[id + 'f'], e = h.tree?.[id + 'e']; if (!c && !f && !e) continue;
+    out[id] = { ...(f && { need: FAST[f] }), ...(c && { store: storeOf(id) + c }), ...(e && { added: ELEMENTS[e - 1] }) };
+  }
+  return out;
+}
+
 // Is this whole tree allowed? '' or the refusal. One answer for learning, taking back one and taking back all.
 export function judge(h, tree) {
-  if (!tree || typeof tree !== 'object' || Array.isArray(tree) || Object.keys(tree).length > 60) return 'bad';
+  if (!tree || typeof tree !== 'object' || Array.isArray(tree) || Object.keys(tree).length > 160) return 'bad';
   for (const [k, r] of Object.entries(tree)) {
+    const up = UP.exec(k);
+    if (up) {
+      const id = +up[1]; if (!isSpell(id) || !Number.isInteger(r) || r < 1 || (up[2] === 'e' ? !elementsOf(id).includes(ELEMENTS[r - 1]) : r > topUp(id, up[2]))) return 'bad';
+      if (!ownsSpell(h, id)) return 'locked'; continue;
+    }
     const gift = Object.hasOwn(GIFTS, k), spell = !gift && Object.hasOwn(SPELLS, k);
     if (!gift && !spell || !Number.isInteger(r) || r < (gift ? 1 : 2) || r > (gift ? TOP.gift : topOf(k))) return 'bad';
     if (spell && !ownsSpell(h, +k)) return 'locked';
@@ -198,9 +220,10 @@ export function judge(h, tree) {
   return costOf(h, tree) > pointsOf(h) ? 'not_ready' : '';
 }
 // one rank more, or one less with everything that hung on it. Gives a new tree, for judge() or for the page
-export function more(h, key) { const t = { ...h.tree }; t[key] = GIFTS[key] ? (t[key] || 0) + 1 : rankIn(h, key) + 1; return t; }
+export function more(h, key) { const t = { ...h.tree }; t[key] = GIFTS[key] || UP.test(key) ? (t[key] || 0) + 1 : rankIn(h, key) + 1; return t; }
 export function less(h, key) {
   const t = { ...h.tree };
+  if (UP.test(key)) { if (t[key] > 1 && !key.endsWith('e')) t[key]--; else delete t[key]; return t; }
   if (!GIFTS[key]) { if (t[key] > Math.max(2, earned(h, key) + 1)) t[key]--; else delete t[key]; return t; }
   if (t[key] > 1) { t[key]--; return t; }
   const off = k => { delete t[k]; for (const q in GIFTS) if (GIFTS[q].after === k && t[q]) off(q); }; off(key); return t;

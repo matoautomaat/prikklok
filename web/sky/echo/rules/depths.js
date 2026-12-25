@@ -8,7 +8,7 @@
 import { heroOf, statsOf, gain } from './hero.js';
 import { BY_ID } from './species.js';
 import { hash, rng, shuffle } from './rand.js';
-import { newDepths } from './hunt.js';
+import { carry, newDepths } from './hunt.js';
 export { isRoom, newDepths, showDepths } from './hunt.js';
 
 const no = code => { throw Object.assign(new Error(code), { code }); };
@@ -37,7 +37,7 @@ const round = (v, n = 1000) => Math.round(v * n) / n;
 
 export const levelOf = (floor, base) => Math.min(60, Math.max(1, Math.round(base * .5 + floor * 1.5)));
 export const toughness = floor => { const n = floor - 1; return round(Math.min(7, .72 + .055 * n + .0035 * n * n)); }; // how much life they have, next to one of the same level outside
-export const fierceness = floor => { const n = floor - 1; return round(1 + .07 * n + .026 * n * n); }; // and how much harder they hit (steeper since blows charge the spells: who never dodges ends about floor 9). It has no end, so in the end it is too much for everybody
+export const fierceness = floor => { const n = floor - 1; return round(1 + .07 * n + .038 * n * n); }; // and how much harder they hit (steeper since blows charge the spells and the charges go along from room to room: who never dodges ends about floor 9). It has no end, so in the end it is too much for everybody
 // Which room this is: always the same for the same seed. -> { floor, room, rooms, boss, mix, layout, seed, level, foes }
 export function roomAt({ seed, base, floor, room }) {
   const s = hash(`${seed}.${floor}.${room}`), R = rng(s), rooms = roomsOf(floor), last = floor % EVERY === 0 && room === rooms - 1, level = levelOf(floor, base), life = toughness(floor);
@@ -123,8 +123,8 @@ export async function goDeep(x, engine) {
   if (run.pick) no('bad');
   if (x.args.version !== engine.version || !Number.isSafeInteger(x.args.map)) no('old');
   const r = roomAt(run), stats = strengthOf(statsOf(hero), run.boons, run.floor), hp = Math.max(1, Math.min(run.hp, stats.hp));
-  const same = JSON.stringify([engine.version, x.args.map, stats, run.boons]);
-  if (!run.fight || run.fight.same !== same) run.fight = { id: `deep-${run.id}-${run.floor}-${run.room}-${now.toString(36)}`, at: now, same, version: engine.version, map: x.args.map, stats, hp };
+  const same = JSON.stringify([engine.version, x.args.map, stats, run.boons, p.charge?.id || '']);
+  if (!run.fight || run.fight.same !== same) run.fight = { id: `deep-${run.id}-${run.floor}-${run.room}-${now.toString(36)}`, at: now, same, version: engine.version, map: x.args.map, stats, hp, from: p.charge?.id || '', charge: p.charge?.v || {} };
   return { hunt: run.fight.id, setup: engine.room(ticketOf(run)) };
 }
 const lifeOf = (hero, run) => strengthOf(statsOf(hero), run.boons).hp;
@@ -132,7 +132,7 @@ function begin(x, hero) {
   const seed = Math.floor(x.roll() * 4294967296) >>> 0, run = { id: seed.toString(36), seed, base: hero.level, floor: 1, room: 0, boons: [], pick: null, got: { dust: 0, crystals: 0, rooms: 0 }, at: x.now, fight: null };
   run.hp = lifeOf(hero, run); return run;
 }
-const ticketOf = run => ({ version: run.fight.version, map: run.fight.map, stats: run.fight.stats, hp: run.fight.hp, boons: run.boons, room: roomAt(run) });
+const ticketOf = run => ({ version: run.fight.version, map: run.fight.map, stats: run.fight.stats, hp: run.fight.hp, charge: run.fight.charge, boons: run.boons, room: roomAt(run) });
 
 // The end of a room: played again from the recording, then paid.
 export async function endRoom(x, engine, { gather }) {
@@ -145,7 +145,7 @@ export async function endRoom(x, engine, { gather }) {
   if (now - f.at > KEEP) no('gone');
   const tape = gather(f, x.args, now); if (typeof tape !== 'string') return { hunt, ...tape };
   const r = roomAt(run), was = await engine.endRoom(ticketOf(run), tape, engine.practice ? Infinity : 60 + Math.floor((now - f.at) * .06));
-  delete f.parts; delete f.sent;
+  delete f.parts; delete f.sent; if (was.result) carry(x, hunt, f.from ?? '', was.charge); // the charges go along to the next room, and out of the door
   if (was.result === 'escape' || !was.result) return { hunt, won: false, how: 'left' };
   const out = { hunt, won: was.result === 'win', how: was.result, floor: run.floor, room: run.room };
   if (!out.won) { out.end = { ...run.got, floor: run.floor, best: d.best }; d.run = null; return out; }

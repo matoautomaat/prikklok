@@ -354,7 +354,7 @@ export async function createPeople(scene, look) {
     if (c.lid) c.bones.x_lid.position.copy(c.lid).addScaledVector(STICKS.bo[1].dir, c.slip[1]);
     c.bones.hips.updateMatrixWorld(true); duck(c, dt);
     if (c.gather.length) gather(c, dt);
-    if (!c.isFar) swing(c, Math.min(dt, 1 / 24), t); umbrella(c, p.glide || extra.umbrella > 0.5, dt, !!p.ground); worn.move(c, dt, t, p, !!extra.anim || !!extra.body);
+    if (!c.isFar) swing(c, Math.min(dt, 1 / 24), t); umbrella(c, p.glide || extra.umbrella > 0.5, dt, !!p.ground); worn.move(c, dt, t, p, !!extra.anim || !!extra.body || !!c.busy);
   }
   function nameTag(text) {
     const k = document.createElement('canvas'), g = k.getContext('2d'); k.width = 256; k.height = 64;
@@ -374,5 +374,5 @@ export async function createPeople(scene, look) {
     const p = picture(`silk_${k.n}`); p.users++; await p.ready; const m = new THREE.Mesh(geo.umbrella, silk(k.n, p.t)), group = new THREE.Group(), g = geo.umbrella, q = g.morphAttributes.position[0], b = { x: 0, lo: 9, hi: -9 }; for (let i = 0; i < q.count; i++) { b.x = Math.max(b.x, Math.abs(g.attributes.position.getX(i) + q.getX(i))); const y = g.attributes.position.getY(i) + q.getY(i); b.lo = Math.min(b.lo, y); b.hi = Math.max(b.hi, y); }
     m.morphTargetInfluences[0] = 1; m.castShadow = true; m.position.y = -b.lo; group.add(m); look.outline?.(m, 0.8); return { group, h: b.hi - b.lo, r: b.x, update(t) { m.rotation.y = t * 0.3; }, dispose() { group.removeFromParent(); release(p); } };
   }
-  return { list, own, make, dress, play, pose, detail, remove, wear: show, clear() { [...list.keys()].forEach(remove); } };
+  return { list, own, make, dress, play, pose, detail, remove, wear: show, set land(C) { worn.land = C; }, clear() { [...list.keys()].forEach(remove); } };
 }

@@ -65,3 +65,12 @@ test('a skill says how many hits fill it and how many uses wait, a gift says not
   const { P } = make({ level: 60 }); P.open({ skill: 1 }); assert.match(P.html(), /Every 7 hits · up to 3/); assert.match(P.html(), /sk-class is-basic/); P.open({ skill: 37 }); assert.match(P.html(), /Every 40 hits/); assert.match(P.html(), /sk-class is-ultimate/);
   P.open({ skill: 'hand' }); assert.doesNotMatch(P.html(), /sk-class|Every \d/);
 });
+test('one spell, four rows: charges, stronger, faster and an added element, each for a point and back again', async () => {
+  const { P, h, sent, shown } = make({ level: 12 }), free = freeOf(h); P.open({ skill: 38 }); assert.match(P.html(), /data-do="raise"/); P.tap({ do: 'raise' });
+  const s = P.html(); assert.equal((s.match(/class="sk-up"/g) || []).length, 4); assert.match(s, /3 at once/); assert.doesNotMatch(s, /undefined|NaN/);
+  P.tap({ up: '38c' }); await soon(); assert.deepEqual(sent.at(-1), { tree: { '38c': 1 } }); assert.match(P.html(), /4 at once/); assert.doesNotMatch(P.html(), /data-up="38c"/, 'four at the most');
+  P.tap({ up: '38f' }); await soon(); P.tap({ up: '38' }); await soon(); P.tap({ el: '2' }); await soon(); assert.deepEqual(h.tree, { 38: 2, '38c': 1, '38f': 1, '38e': 2 }); assert.equal(freeOf(h), free - 4); assert.match(P.html(), /jumps to a second/);
+  assert.doesNotMatch(P.html(), /data-el="1"/, 'fire has fire already'); assert.deepEqual(statsOf(h).up[38], { need: .9, store: 4, added: 'lightning' }); assert.equal(shown.at(-1)[1].stats.up[38]?.added, 'lightning');
+  P.tap({ el: '2' }); await soon(); P.tap({ down: '38f' }); await soon(); assert.deepEqual(h.tree, { 38: 2, '38c': 1 }); assert.equal(freeOf(h), free - 2); assert.equal(P.back(), true); assert.match(P.html(), /Every 7 hits · up to 4/); assert.equal(P.branch, 'storm');
+});
+test('no page of a spell to improve has a hole in it', () => { for (const zh of [false, true]) { const { P, h } = make({ level: 60, zh }); h.sovereign = true; for (const b of BRANCHES) for (const id of b.spells) { P.open({ skill: id }); P.tap({ do: 'raise' }); assert.doesNotMatch(P.html(), /undefined|NaN|\[object|null/, id); assert.match(P.html(), /sk-ups/); } } });

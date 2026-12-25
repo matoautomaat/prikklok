@@ -30,7 +30,7 @@ test('choosing a spell: always four different ones, and the fourth is never lost
   assert.deepEqual(put([1, 21, 8, 23], 0, 38), [38, 21, 8, 23]);
   assert.deepEqual(put([1, 21, 8, 23], 0, 8), [8, 21, 1, 23], 'two places change');
   assert.deepEqual(put([1, 21, 8, 23], 2, 23), [1, 21, 23, 8], 'the unseen fourth takes the one that leaves');
-  for (let i = 0; i < 3; i++) for (const id of [1, 21, 8, 23, 44]) assert.equal(new Set(put([1, 21, 8, 23], i, id)).size, 4);
+  for (let i = 0; i < 3; i++) for (const id of [1, 21, 8, 23, 37]) assert.equal(new Set(put([1, 21, 8, 23], i, id)).size, 4);
 });
 
 test('the lines for a new player come one at a time, and never again once learned', () => {

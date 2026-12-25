@@ -11,6 +11,7 @@ import { moor } from '../places/wharf.js';
 import { MAX_STEPS } from './rules.js';
 import { order } from './rt_nature.js';
 import { openSetup } from './profile_open.js';
+import { carryOut } from './rt_carry.js';
 export { MAX_STEPS };
 
 const maps = {
@@ -113,6 +114,6 @@ async function again(land, setup, tape, maxSteps, local, open) { // open: the gr
     }
   }
   if (!F.frame) bad();
-  return { tick: F.frame, result: F.result, phase: F.primary.phase, left: F.primary.hp / F.primary.max, casts: [...casts], reactions: [...reactions],
+  return { tick: F.frame, result: F.result, phase: F.primary.phase, left: F.primary.hp / F.primary.max, casts: [...casts], reactions: [...reactions], charge: carryOut(F),
     fallen: F.enemies.filter(e => e.hp <= 0 && !e.helper && e.id !== 'echo').map(e => e.id) };
 }

@@ -89,6 +89,10 @@
   .sk-tree { margin-top: 10px; } .sk-two { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); } .sky .sk-info, .sky .sk-line { font-size: 15px; } .sky .sk-again { bottom: 11%; }
 }
 @media (orientation: landscape) and (max-height: 560px) { .sky .is-five .sk-node:not(.is-root) { width: 44px; height: 48px; margin-left: -22px; } .is-five .sk-node:not(.is-root) > i { width: 35px; height: 35px; padding: 6px; } .is-five .sk-node.is-gift > i { width: 28px; height: 28px; padding: 0; } .is-five .sk-node.is-gift > i > svg { width: 23px; height: 23px; } .is-five .sk-node > .sk-need { width: 17px; height: 17px; padding: 2px; right: -1px; } .is-five .sk-dots i { width: 6px; height: 6px; } }
+.sk-ups { flex: 1; min-height: 0; display: grid; align-content: start; } .sk-up { display: flex; align-items: center; gap: 8px; min-height: 64px; padding: 7px 0; border-bottom: 1px solid #e3d5b4; } .sk-up > div { flex: 1; min-width: 0; } .sk-up b { display: flex; align-items: center; gap: 9px; font: 600 17px/1.2 var(--serif); color: var(--ink); } .sk-up .sk-dots i { width: 9px; height: 9px; } .sk-up p { margin: 3px 0 0; font: 500 13.5px/1.3 var(--sans); color: var(--ink2); } .sk-up u { text-decoration: none; color: #8a5a12; font-weight: 600; }
+.sky .sk-up .you-sq { flex: none; width: 46px; height: 46px; } .sky .sk-up .sk-plus { background: var(--jade); color: var(--ivory); } .sky .sk-up button[disabled] { opacity: .35; } .sk-done { flex: none; width: 46px; display: grid; place-items: center; color: var(--jade); }
+.sky .sk-el.is-fire { color: #c4511f; } .sky .sk-el.is-lightning { color: #2f79b8; } .sky .sk-el[aria-pressed=true] { background: #fff8dd; box-shadow: inset 0 0 0 2.5px var(--gold); }
+@media (orientation: landscape) and (max-height: 560px) { .sk-up { min-height: 58px; padding: 5px 0; } .sk-up b { font-size: 16px; } }
 @media (prefers-reduced-motion: reduce) { .sk-dots .is-new, .sk-node.is-new > i, .sk-tree > svg path.is-new, .sk-where .sk-three button, .sk-points.is-back { animation: none; } }
 
 /* ---- after a fight: one small line, no window. It goes by itself */

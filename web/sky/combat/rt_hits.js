@@ -2,11 +2,12 @@ import { Math } from './rt_exact.js'; // SPEED: the same last digit on every pho
 import { BY_ID } from '../echo/rules/species.js';
 import { broken, firm, guarded, opened, zap } from './rt_nature.js';
 import { smart, fell, last } from './rt_brain.js'; // BRAIN
-import { caught, jolted, raged, warded, charge, remembered, POINTS } from './rt_spells.js'; // SPELLS
+import { caught, jolted, raged, warded, charge, POINTS } from './rt_spells.js'; // SPELLS
 import { worth, daze, touched, partsOf } from './rt_joints.js'; // GIANT
 import { boost, weight } from './rt_tricks.js'; // REWARD
 import { worthNow, weightOf, shaken, answered, TORN } from './rt_beat.js'; // BEAT
 import { DT, disc, dist, contains, beside, yawTo, tick, emit, trace } from './rt_space.js';
+import { also } from './rt_added.js'; // BAG
 
 // Player fields have an explicit lifetime and pulse interval. The engine can also use
 // these for delayed cuts, echoes and travelling attacks. No timers survive an encounter.
@@ -190,14 +191,15 @@ export function hit(F, e, amount, element = 'physical', skill = 0, flags = {}) {
   }
   const barrier = e.boss && e.phase < 3 ? Math.floor(e.max * partsOf(e)[e.phase - 1]) : 0;
   const dmg = Math.min(Math.max(0, e.hp - barrier), total - blocked);
+  const added = flags.added || !secondary && skill && st.up?.[skill]?.added; // BAG
   if (dmg > 0) {
-    e.hp -= dmg; remembered(F, e, dmg);
+    e.hp -= dmg;
     e.flinch = heavy ? .19 : .11;
     // Busy with its own blow: a light cut only makes it shiver, a strong one in the last half of the wind-up breaks it off.
     const tier = tierOf(flags, skill), q = e.cue, busy = !!q && q.t >= q.duration * .5 && q.t < q.duration && !e.stun;
     const strong = tier === 'third' || tier === 'heavy', tears = !!q?.light && (flags.tear || h.rage && combo > 0) && q.t < q.duration && !e.stun, // SPELLS: 1 and 40 stop a light blow
       broke = (tears || busy && strong && !q.light && !firm(e, from, tier === 'heavy')) && !e.boss && e.hp > 0 && !(e.nerve > 0);
-    emit(F, 'hit', e, { amount: dmg, from, element, skill, combo, crit, heavy: !!heavy, tier, braced: (busy || now.kind === 'armour') && !broke, broke, ...(flags.answer && { answer: true }), ...(now.kind && now.kind !== 'answer' && { [now.kind]: true }) });
+    emit(F, 'hit', e, { amount: dmg, from, element, skill, combo, crit, heavy: !!heavy, tier, braced: (busy || now.kind === 'armour') && !broke, broke, ...(added && { added }), ...(flags.answer && { answer: true }), ...(now.kind && now.kind !== 'answer' && { [now.kind]: true }) });
     if (broke) {
       e.nerve = NERVE; e.stun = Math.max(e.stun, tears ? .3 : .55);
       emit(F, 'interrupt', e, { from, element, skill, combo });
@@ -206,6 +208,7 @@ export function hit(F, e, amount, element = 'physical', skill = 0, flags = {}) {
     smart(F, e, dmg, strong); // BRAIN
     shove(F, e, from, tier, crit, broke);
     if (st.leech) heal(F, dmg * st.leech);
+    if (added && !secondary) also(F, e, skill, added); // BAG
     if (!e.hp) {
       // BRAIN. How it was felled: yaw = the way of the blow, force 0..1, leads = the strongest of its group, last = the hunt is over.
       emit(F, 'death', e, { from, element, skill, combo, heavy: !!heavy, yaw: dist(from, e) > .05 ? yawTo(from, e) : e.yaw + Math.PI, force: Math.min(1, total / (e.max * .2)), leads: !!e.leads, last: last(F, e) });

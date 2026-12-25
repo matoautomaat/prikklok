@@ -32,7 +32,6 @@ export const SHOWS = {
   23: { secs: 5.6, two: true, foe: 'theepo', at: [[0, 2.2, 1]], says: 'life', do: [[.2, { skill: 23 }]], lens: { wide: 4.2, mid: 1.05, floor: 1.9 } },
   43: { secs: 3.4, at: [[0, 3.2, .9], [-1.3, 4, .72], [1.3, 4, .72]], hp: .5, says: 'life', do: [[.4, { skill: 43 }]], lens: DEEP },
   29: { secs: 2.8, kind: 'sword', shield: true, need: 'sword', loose: true, at: [[0, 1.8, .9], [-1.2, 1.5, .72], [1.2, 1.5, .72]], ends: r => [[0, 5 + r * .6, .9]], do: [[.5, { skill: 29 }]], lens: { wide: 5.6, tall: 3.2, turn: -38, mid: 2.6, floor: 5.4, up: .28 } },
-  44: { secs: r => [6, 6.5, 7, 8][r - 1], kind: 'staff', at: ONE, says: 'hit', do: [[.3, { skill: 44 }], ...cuts(.9, 7, .6)], lens: { wide: 4.8, mid: 1.5, floor: 2.3 } },
   45: { secs: 4.6, at: ONE, says: 'lasts', do: [[.3, { skill: 45 }]], lens: { wide: 5, mid: 1.7, floor: 2.4 } },
   46: { secs: 7, foe: 'theepo', rest: 9, still: true, says: 'lasts', at: [[0, 2.7, 1], [1.5, 3.4, 1]], do: [[.3, { skill: 46 }]], lens: { ...DEEP, wide: 5, mid: 2.2 } },
   9: { secs: 2.8, at: [[0, 4.6, 1], [-1.4, 5.2, .72], [1.4, 5.2, .72]], do: [[.4, { skill: 9 }]], lens: { wide: 6, tall: 5.2, turn: -42, mid: 2.7, floor: 4.4, up: .2, y: 1.95 } },

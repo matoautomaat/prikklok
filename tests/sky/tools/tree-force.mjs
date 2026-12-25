@@ -8,7 +8,7 @@ import { rulesOf, play, mid, mean, GIANTS } from './hunt-brain.mjs';
 import { BRANCHES, more, judge } from '../../../web/sky/echo/rules/spells.js';
 
 const PARTS = ['helmet', 'chest', 'gloves', 'boots', 'necklace', 'ring', 'artifact'];
-export const FOUR = { sword: [41, 40, 1, 16], dual: [41, 40, 1, 16], katana: [41, 40, 1, 16], greatsword: [40, 21, 1, 16], spear: [40, 21, 1, 16], hammer: [40, 21, 1, 16], gauntlets: [40, 21, 1, 16], staff: [39, 44, 1, 16], book: [39, 44, 1, 16], bow: [42, 8, 1, 16] };
+export const FOUR = { sword: [41, 40, 1, 16], dual: [41, 40, 1, 16], katana: [41, 40, 1, 16], greatsword: [40, 38, 1, 16], spear: [40, 38, 1, 16], hammer: [40, 38, 1, 16], gauntlets: [40, 38, 1, 16], staff: [39, 38, 1, 16], book: [39, 38, 1, 16], bow: [42, 8, 1, 16] };
 const OWN = { sword: ['wrist'], dual: ['wrist'], gauntlets: ['wrist'], greatsword: ['swing'], katana: ['wrist'], spear: ['swing'], hammer: ['swing'], staff: ['staff'], book: ['staff'], bow: ['string'] };
 // Everything on force: first the gifts of this weapon, then the ranks of the four, then what else makes a blow harder or a spell cheaper.
 export const force = (kind, four) => [...['staff', 'book'].includes(kind) ? ['spark'] : kind === 'bow' ? ['eye'] : ['hand'], ...OWN[kind], ...four.map(String), 'eye', 'gap', 'spark', 'skin', 'long', 'feet', 'start', 'tough', 'calm', 'stand', 'drink'];
@@ -35,7 +35,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (what === 'begin') for (const w of ['sword0', 'staff0', 'bow0']) for (const t of old ? [null] : [null, force(w.slice(0, -1), [1, 16, 38, 23])])
     run(`1 ${w} only presses${t ? ', one point' : ''}`, { level: 1, weapon: w, four: [1, 16, 38, 23], tree: t }, { cast: false, team: false, foe: 2, beat: .45, echo: false });
   if (what === 'owner') for (const w of ['sword0', 'staff0', 'bow0']) for (const [say, uses, t] of [['new', 0, 0], ['won 20x', 20, 0], ['points', 0, 1], ['won 20x, points', 20, 1]]) { if (old && t) continue;
-    const kind = w.slice(0, -1), four = kind === 'sword' ? [9, 16, 1, 8] : kind === 'staff' ? [39, 44, 1, 16] : [42, 8, 1, 16]; run(`9 ${w} ${say}`, { level: 9, weapon: w, four, uses, tree: t ? force(kind, four) : null }, { foe: 8 }); }
+    const kind = w.slice(0, -1), four = kind === 'sword' ? [9, 16, 1, 8] : kind === 'staff' ? [39, 38, 1, 16] : [42, 8, 1, 16]; run(`9 ${w} ${say}`, { level: 9, weapon: w, four, uses, tree: t ? force(kind, four) : null }, { foe: 8 }); }
   if (what === 'kinds' || what === 'high') { const L = what === 'high' ? level : 11, g = what === 'high' ? Math.min(6, Math.floor(L / 10)) : 1;
     for (const k in FOUR) for (const t of old ? [null] : [null, force(k, FOUR[k])]) run(`${L} ${k}${t ? ', points' : ''}`, { level: L, weapon: k + g, shield: 'offhand' + g, set: what === 'high' ? g : -1, four: FOUR[k], uses: what === 'high' ? 20 : 4, tree: t }); }
   if (what === 'ranks') for (const k in FOUR) for (const [i, uses] of [0, 4, 10, 20].entries()) run(`15 ${k} rank ${i + 1}`, { level: 15, weapon: k + 1, shield: 'offhand1', set: 1, four: FOUR[k], uses });

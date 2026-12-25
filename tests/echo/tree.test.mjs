@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createCore, applyAnswer, emptyState } from '../../supabase/functions/echo/rules/core.js';
 import { memoryDb } from '../../web/sky/echo/rules/memory.js';
-import { ITEMS, SLOTS, SPECS, heroOf, statsOf, changeHero, gain, reward } from '../../supabase/functions/echo/rules/hero.js';
+import { ITEMS, SLOTS, SPECS, heroOf, statsOf, changeHero, gain, reward, nextXP } from '../../supabase/functions/echo/rules/hero.js';
 import { BRANCHES, CHARGE, CLASSES, CLASS_NAMES, GIFTS, needOf, storeOf, TOP, branchOf, classOf, costOf, earned, freeOf, judge, less, more, rankIn } from '../../supabase/functions/echo/rules/spells.js';
 import { KINDS, HANDS, NEEDS, GROUP, canShield, fits, holds, keep, playKit } from '../../supabase/functions/echo/rules/spells.js';
 import { SPELLS, STARTER_SETS, ownsSpell, playSet } from '../../supabase/functions/echo/rules/spells.js';
@@ -86,7 +86,7 @@ test('invented trees and sets are refused and change nothing', () => {
   refuse(h, { tree: { 37: 2 } }, 'locked'); refuse(h, { tree: { wrist: 1 } }, 'locked'); refuse(h, { tree: { hand: 1, 1: 2 } }, 'not_ready'); refuse(h, { tree: { hand: 2 } }, 'not_ready');
   for (const a of [{ kit: 'offhand', skills: [1, 16, 38, 23] }, { kit: '__proto__', skills: [1, 16, 38, 23] }, { kit: 3, skills: [1, 16, 38, 23] }, { kit: 'staff' }, { kit: 'staff', skills: [1, 16] }, { skills: [1, 16] }, { skills: [1, 16, 38, 23, 19] }, { skills: [1, 1, 16] }, { skills: null }, { skills: 'abc' }, { kit: 'staff', skills: [1, 1, 16, 38] }, { kit: 'staff', skills: 'abcd' }, {}]) refuse(h, a, 'bad');
   for (const skills of [[1, 16, 38, 37], [1, 16, 21], [1, 16, 38, '23'], [1, 16, 0], [1, 16, null], [1, 16, 1.5], [1, 16, -1], [1, 16, 47]]) refuse(h, { kit: 'staff', skills }, 'locked');
-  h.level = 60; for (const [kit, id] of [['staff', 21], ['staff', 42], ['staff', 29], ['bow', 39], ['sword', 44], ['greatsword', 29], ['hammer', 41], ['book', 40]]) for (const skills of [[1, 16, id], [id, 1, 16, 38]]) refuse(h, { kit, skills }, 'locked');
+  h.level = 60; for (const [kit, id] of [['staff', 21], ['staff', 42], ['staff', 29], ['bow', 39], ['sword', 39], ['greatsword', 29], ['hammer', 41], ['book', 40]]) for (const skills of [[1, 16, id], [id, 1, 16, 38]]) refuse(h, { kit, skills }, 'locked');
   refuse(h, { equip: 'greatsword6' }, 'not_yours');
 });
 
@@ -106,17 +106,17 @@ test('the shield: only with a sword, waits by itself and comes back by itself, a
 test('own spells for every kind of weapon: the first time you keep yours, after that each kind has its own', () => {
   const h = all(older({ level: 12, skills: [40, 1, 41, 16] })), saved = clone(h.sets);
   changeHero(h, { equip: 'staff1' }); assert.deepEqual(h.skills, [40, 1, 41, 16], 'nothing is written over'); assert.deepEqual(statsOf(h).skills, [16, 1, 38], 'your fourth fills in first, then a free one');
-  changeHero(h, { kit: 'staff', skills: [39, 44, 1, 8] }); assert.deepEqual(h.skills, [39, 44, 1, 8]); changeHero(h, { kit: 'bow', skills: [42, 8, 1, 16] }); assert.deepEqual(h.skills, [39, 44, 1, 8]);
-  changeHero(h, { equip: 'staff2' }); assert.deepEqual(h.skills, [39, 44, 1, 8], 'the same kind: nothing moves');
+  changeHero(h, { kit: 'staff', skills: [39, 38, 1, 8] }); assert.deepEqual(h.skills, [39, 38, 1, 8]); changeHero(h, { kit: 'bow', skills: [42, 8, 1, 16] }); assert.deepEqual(h.skills, [39, 38, 1, 8]);
+  changeHero(h, { equip: 'staff2' }); assert.deepEqual(h.skills, [39, 38, 1, 8], 'the same kind: nothing moves');
   changeHero(h, { equip: 'bow1' }); assert.deepEqual(h.skills, [42, 8, 1, 16]); changeHero(h, { remove: 'weapon' }); assert.equal(h.gear.weapon, 'sword0'); assert.deepEqual(h.skills, [40, 1, 41, 16]);
-  changeHero(h, { equip: 'staff1' }); assert.deepEqual(h.skills, [39, 44, 1, 8]); assert.ok(!('staff' in h.kits), 'only of kinds you do not hold'); assert.deepEqual(h.sets, saved);
+  changeHero(h, { equip: 'staff1' }); assert.deepEqual(h.skills, [39, 38, 1, 8]); assert.ok(!('staff' in h.kits), 'only of kinds you do not hold'); assert.deepEqual(h.sets, saved);
   changeHero(h, { skills: [29, 37, 1, 16] }); assert.deepEqual(h.skills, [29, 37, 1, 16], 'an old page may still save anything you own'); assert.deepEqual(statsOf(h).skills, [16, 37, 1]);
 });
 
 test('three places: a page of now saves three, an older one four, and a save always reads as four to whoever knows no better', () => {
   const h = all(older({ level: 12, skills: [9, 16, 1, 8] })); assert.deepEqual(statsOf(h).skills, [9, 16, 1], 'the first three play');
   changeHero(h, { skills: [38, 16, 1] }); assert.deepEqual(h.skills, [38, 16, 1, 8], 'the fourth stays'); changeHero(h, { skills: [38, 8, 1] }); assert.deepEqual(h.skills, [38, 8, 1, 16]); changeHero(h, { skills: [9, 16, 1, 8] }); assert.deepEqual(h.skills, [9, 16, 1, 8]);
-  changeHero(h, { kit: 'staff', skills: [39, 44, 1] }); assert.equal(h.kits.staff.length, 4); changeHero(h, { kit: 'staff', skills: [39, 44, 8] }); assert.deepEqual(h.kits.staff.slice(0, 3), [39, 44, 8]); assert.equal(new Set(h.kits.staff).size, 4);
+  changeHero(h, { kit: 'staff', skills: [39, 38, 1] }); assert.equal(h.kits.staff.length, 4); changeHero(h, { kit: 'staff', skills: [39, 38, 8] }); assert.deepEqual(h.kits.staff.slice(0, 3), [39, 38, 8]); assert.equal(new Set(h.kits.staff).size, 4);
   for (let i = 0; i < 2000; i++) { // what the helper makes goes to an old service too: four different ones that you own
     const h = random(), own = ids.filter(id => ownsSpell(h, id)), three = own.map(id => [r(), id]).sort((a, b) => a[0] - b[0]).slice(0, 3).map(q => q[1]), four = keep(three, h.skills);
     assert.deepEqual(four.slice(0, 3), three); assert.equal(new Set(four).size, 4); assert.ok(four.every(id => ownsSpell(h, id))); changeHero(h, { skills: three }); assert.deepEqual(h.skills, four); changeHero(h, { save: 0 }); assert.equal(h.sets[0].length, 4);
@@ -169,8 +169,8 @@ test('twenty kinds of old saves come through the service whole, and coming in on
     'worn but not in the bag': older({ level: 40, gear: { weapon: 'greatsword5', offhand: 'offhand2', cloak: 'cloak4' } }), 'story done': older({ level: 60, next: 0, quest: 3, sovereign: true, form: true, skills: [37, 33, 29, 42] }), empty: older({ gear: { weapon: 'sword0' }, bag: ['sword0'], found: ['sword0'], uses: {} }) };
   while (Object.keys(shapes).length < 20) shapes['made up ' + Object.keys(shapes).length] = random();
   for (const [name, h] of Object.entries(shapes)) {
-    const G = await world(); G.me().hero = clone(h); const a = await G.do('hero', { enter: true }); assert.deepEqual(clone(G.me().hero), clone({ ...h, v: 2 }), name); assert.equal(a.hero.v, 2);
-    const t = more(G.me().hero, 'tough'); await G.do('hero', { tree: t }); assert.deepEqual(G.state.hero.tree, { tough: 1 }); await G.do('hero', { tree: {} }); assert.deepEqual(clone(G.me().hero), clone({ ...h, v: 2, tree: {} }), name);
+    const G = await world(); G.me().hero = clone(h); const a = await G.do('hero', { enter: true }); assert.deepEqual(clone(G.me().hero), clone({ ...h, next: nextXP(h.level), v: 2 }), name); assert.equal(a.hero.v, 2);
+    const t = more(G.me().hero, 'tough'); await G.do('hero', { tree: t }); assert.deepEqual(G.state.hero.tree, { tough: 1 }); await G.do('hero', { tree: {} }); assert.deepEqual(clone(G.me().hero), clone({ ...h, next: nextXP(h.level), v: 2, tree: {} }), name);
   }
 });
 
@@ -191,15 +191,15 @@ test('two phones at once: the whole tree of one of them, never both added up', a
 });
 
 test('an old page on the new service: everything it knows works, and what it does not know stays', async () => {
-  const G = await world(); G.me().hero = older({ level: 12 }); await G.do('hero', { enter: true }); await G.do('hero', { tree: { hand: 3, 16: 3 } }); await G.do('hero', { kit: 'staff', skills: [39, 44, 1, 16] });
+  const G = await world(); G.me().hero = older({ level: 12 }); await G.do('hero', { enter: true }); await G.do('hero', { tree: { hand: 3, 16: 3 } }); await G.do('hero', { kit: 'staff', skills: [39, 38, 1, 16] });
   await G.do('hero', { equip: 'bow0' }); await G.do('hero', { skills: [42, 1, 16, 38] }); await G.do('hero', { save: 1 }); await G.do('hero', { load: 0 }); await G.do('hero', { spec: 2 }); await G.do('hero', { favorite: 'staff0' }); await G.do('hero', { equip: 'staff0' });
-  const h = G.me().hero; assert.deepEqual(h.tree, { hand: 3, 16: 3 }); assert.deepEqual(h.skills, [39, 44, 1, 16]); assert.deepEqual(h.sets[1], [42, 1, 16, 38]); assert.equal(h.spec, 2);
+  const h = G.me().hero; assert.deepEqual(h.tree, { hand: 3, 16: 3 }); assert.deepEqual(h.skills, [39, 38, 1, 16]); assert.deepEqual(h.sets[1], [42, 1, 16, 38]); assert.equal(h.spec, 2);
   await assert.rejects(G.do('hunt', { land: 'isles', version: 'an-older-one', map: C.seed, player: newRunner('me'), enemies: [animal(G)] }), code('old'));
 });
 
 test('ranks, gifts and the staff count in the fight, the same on the phone and on the service', async () => {
   const G = await world(); G.me().hero = all(older({ level: 14 })); const tree = { spark: 3, staff: 3, eye: 1, feet: 1, start: 3, 39: 3 };
-  await G.do('hero', { equip: 'staff2' }); await G.do('hero', { equip: 'offhand2' }); await G.do('hero', { kit: 'staff', skills: [39, 44, 1, 16] }); await G.do('hero', { tree });
+  await G.do('hero', { equip: 'staff2' }); await G.do('hero', { equip: 'offhand2' }); await G.do('hero', { kit: 'staff', skills: [39, 38, 1, 16] }); await G.do('hero', { tree });
   const e = animal(G), player = Object.assign(newRunner('me'), { x: e.x, y: e.y, z: e.z + 1.8, yaw: Math.PI, ground: true });
   const store = { now: () => G.now, do: (a, b) => G.do(a, b) }, fight = await beginCombat(store, { C, enemies: [e], player, W: undefined });
   assert.equal(fight.F.stats.ranks[39], 3); { const k = fight.F.stats.skills[1], c = fight.F.hero.charge; assert.equal(c[k], Math.min(needOf(k, fight.F.stats.cdr) * storeOf(k), needOf(k, fight.F.stats.cdr) * CHARGE[classOf(k)].start + 3 * GIFTS.start.add.start)); } assert.ok(!fight.F.stats.shield && fight.F.hero.shield === 0);

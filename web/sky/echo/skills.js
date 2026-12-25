@@ -12,11 +12,11 @@ import { itemArt, paintItems } from './item_art.js';
 import { ITEMS, SPECS, statsOf } from './rules/hero.js';
 import { KINDS, NEEDS, GROUP, PLACES, canShield, holds, fits, keep, playKit } from './rules/spells.js';
 import { BRANCHES, GIFTS, TOP, CLASS_NAMES, branchOf, classOf, costOf, earned, freeOf, judge, less, more, rankIn } from './rules/spells.js';
-import { RANKS, SPELLS, opensAt, ownsSpell, playSet, needOf as chargeOf, storeOf, usesOf } from './rules/spells.js';
+import { RANKS, SPELLS, opensAt, ownsSpell, playSet, needOf as chargeOf, storeOf, usesOf, ELEMENTS, FAST, elementsOf, topUp, upsOf } from './rules/spells.js';
 
 // Where everything hangs: two rows of four under the root.
 export const GRID = {
-  dance: [[21, 40, 51, 49, 'hand'], [15, 41, 52, 'wrist', 'swing']], storm: [[1, 39, 8, 'spark'], [38, 48, 37, 'staff']], guard: [[23, 44, 'tough', 'stand'], [29, 50, 'arm', 'thick']],
+  dance: [[21, 40, 51, 49, 'hand'], [15, 41, 52, 'wrist', 'swing']], storm: [[1, 39, 8, 'spark'], [38, 48, 37, 'staff']], guard: [[23, 50, 'tough', 'stand'], [29, null, 'arm', 'thick']],
   shade: [[16, 45, 'eye', 'gap'], [42, 54, 'string', 'calm']], wind: [[19, 9, 28, 'feet'], [20, 47, 33, 'start']], life: [[25, 46, 'skin', 'long'], [43, 53, 'drink', null]],
 };
 const X = { 4: [13, 38, 63, 88], 5: [8, 29, 50, 71, 92] }, Y = [53, 87], ROOT = [50, 17], HUE = { dance: '#d9822e', storm: '#3f8fd0', guard: '#c39a2c', shade: '#8a66c4', wind: '#2f9f7c', life: '#d0605c' };
@@ -37,7 +37,7 @@ export function put(set, place, id) { const out = set.slice(), was = out.indexOf
 export function createSkills(ctx) {
   const { t, zh, icon, audio, say } = ctx, H = ctx.hero, of = q => t.of(q), nl = s => s, stage = () => ctx.stage;
   const nameOf = key => (key === 'root' ? of(SPECS[spec()].name) : GIFTS[key] ? of(GIFTS[key].name) : zh ? SKILLS[key].zh : SKILLS[key].name), kind = k => say('kind.' + k);
-  let branch = null, node = null, look = null, slot = null, putting = false, sure = false, busy = false, asked = false, fresh = null, news = '', shining = null, moved = false;
+  let branch = null, node = null, look = null, slot = null, putting = false, raise = false, sure = false, busy = false, asked = false, fresh = null, news = '', shining = null, moved = false;
   const spec = () => BRANCHES.find(b => b.id === branch)?.spec ?? 0, B = () => BRANCHES.find(b => b.id === branch), can = h => h.v >= 2, held = h => ITEMS[h.gear.weapon]?.family || 'sword';
   const seen = h => { if (!look || !kindsOf(h).includes(look)) look = held(h); return look; }, handsFor = (h, k) => ({ kind: k, shield: canShield(k) && !!h.gear.offhand });
   const set = (h, k = seen(h)) => playSet(setOf(h, k), h.level, h.sovereign).slice(0, PLACES), plays = (h, k = seen(h)) => playKit(setOf(h, k), h, handsFor(h, k));
@@ -93,6 +93,19 @@ export function createSkills(ctx) {
     const sign = c => { const s = state(h, c.key), off = !suits(c.key, hands), n = nameOf(c.key), r = rank(h, c.key); return `<button type="button" class="sk-node is-${s}${GIFTS[c.key] ? ' is-gift' : ''}${off ? ' is-off' : ''}${upable(h, c.key) ? ' is-up' : ''}${fresh === c.key ? ' is-new' : ''}" data-node="${c.key}" aria-pressed="${String(c.key) === String(node)}" style="left:${c.x}%;top:${c.y}%" aria-label="${esc([n, s === 'shut' ? shutWord(c.key) : say('sk.rank', { n: r }), needOf(c.key) && say('need.' + needOf(c.key))].filter(Boolean).join(', '))}"><i>${art(c.key)}</i>${badge(c.key)}${s === 'shut' ? `<small>${opensAt(c.key) > 60 ? '♛' : esc(say('sk.at', { n: opensAt(c.key) }))}</small>` : dots(h, c.key)}<b>${esc(n)}</b></button>`; };
     return `<div class="sk-tree${L.some(c => c.i === 4) ? ' is-five' : ''}" style="--c:${HUE[branch]}"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${lines}</svg><button type="button" class="sk-node is-root${h.spec === spec() ? ' is-mine' : ''}" data-node="root" aria-pressed="${node === 'root'}" style="left:${ROOT[0]}%;top:${ROOT[1]}%" aria-label="${esc(nameOf('root'))}"><i>${rootArt(branch)}</i></button>${L.map(sign).join('')}</div>`;
   }
+  // ------------------------------------------------------------ one spell, four things to improve: big rows, the same points
+  const upOf = (h, id) => upsOf(h, [id])[id], may = (h, k, tree = more(h, k)) => can(h) && !judge(h, tree), figure_ = n => String(Math.round(n * 10) / 10);
+  const pips = (n, r, won = 0) => `<span class="sk-dots" aria-hidden="true">${Array.from({ length: n }, (_, i) => `<i class="${i < won ? 'is-won' : i < r ? 'is-got' : ''}"></i>`).join('')}</span>`;
+  function rows(h) {
+    const id = +node, cdr = statsOf(h).cdr, u = upOf(h, id), r = rank(h, node), top = topOf(node), c = h.tree?.[id + 'c'] || 0, f = h.tree?.[id + 'f'] || 0, e = h.tree?.[id + 'e'] || 0, has = storeOf(id, u), base = storeOf(id), fast = n => figure_(chargeOf(id, cdr, { need: FAST[n] }));
+    const row = (k, name, dots, now, next, on, off, less_) => `<div class="sk-up"><div><b>${esc(name)}${dots}</b><p>${esc(now)}${next ? ` <u>→ ${esc(next)}</u>` : ''}</p></div>${less_ ? `<button type="button" class="you-sq" data-down="${k}" aria-label="${esc(name + ': ' + say('sk.less'))}"><span aria-hidden="true">−</span></button>` : ''}${next ? `<button type="button" class="you-sq sk-plus" data-up="${k}" aria-label="${esc(name + ': ' + say('sk.learn'))}" ${on ? '' : 'disabled'}><span aria-hidden="true">+</span></button>` : `<i class="sk-done" aria-hidden="true">${icon('check')}</i>`}</div>`;
+    const els = elementsOf(id), out = [
+      row(id + 'c', say('up.c'), pips(4, has, base), say('up.c.now', { n: has }), c < topUp(id, 'c') ? String(has + 1) : '', may(h, id + 'c'), 0, c),
+      top > 1 ? row(node, say('up.r'), pips(top, r, earned(h, node)), what(node, r), r < top ? what(node, r + 1) : '', may(h, node), 0, h.tree?.[node]) : '',
+      row(id + 'f', say('up.f'), pips(FAST.length - 1, f), say('up.f.now', { n: fast(f) }), f < topUp(id, 'f') ? fast(f + 1) : '', may(h, id + 'f'), 0, f),
+      els.length ? `<div class="sk-up"><div><b>${esc(say('up.e'))}</b><p>${esc(say(e ? 'up.e.' + (id === 23 ? 'ward.' : '') + ELEMENTS[e - 1] : els.length > 1 ? 'up.e.none' : 'up.e.one.' + els[0]))}</p></div>${els.map(k => { const n = ELEMENTS.indexOf(k) + 1, on = e === n; return `<button type="button" class="you-sq sk-el is-${k}" data-el="${n}" aria-pressed="${on}" aria-label="${esc(say('up.' + k))}" ${on || may(h, id + 'e', { ...h.tree, [id + 'e']: n }) ? '' : 'disabled'}>${skillArt({ id: 0, element: k })}</button>`; }).join('')}</div>` : ''].join('');
+    return `<div class="sk-head"><button type="button" class="you-back" data-do="back" aria-label="${esc(t('back'))}">${icon('back')}</button><h1>${esc(nameOf(node))}</h1>${points(h, true)}</div><div class="sk-ups sky-roll">${out}${freeOf(h) < 1 ? `<p class="you-small">${esc(say('sk.short'))}</p>` : ''}${news ? `<p class="sk-news" role="status">${esc(news)}</p>` : ''}</div>`;
+  }
   const units = { hp: 0, guard: 0, calm: 0, start: 0 };
   const worth = (add, r) => Object.entries(add).map(([k, v]) => { const n = v * r, a = k in units ? String(Math.round(n * 10) / 10) : String(Math.round(n * 1000) / 10) + '%'; return `${say('stat.' + k)} ${k === 'cdr' ? '' : '+'}${nl(a)}`; }).join(zh ? '，' : ', ');
   const what = (key, r) => (GIFTS[key] ? worth(GIFTS[key].add, r) : of(SKILLS[key].ranks[r - 1]));
@@ -104,13 +117,13 @@ export function createSkills(ctx) {
     const after = g?.after && s === 'need' ? g.after : null;
     const rows = top < 2 ? '' : `${r ? `<p class="sk-line is-now" data-rank="${r}"><small>${esc(r >= top ? say('sk.rank', { n: r }) : say('sk.now'))}</small><b>${esc(what(key, r))}</b></p>` : ''}${r < top ? `<p class="sk-line is-next" data-rank="${r + 1}"><small>${esc(say('sk.rank', { n: r + 1 }))}</small><b>${esc(what(key, r + 1))}</b></p>` : ''}`;
     const main = s === 'shut' ? `<button type="button" class="sky-bar" disabled><span>${esc(shutWord(key))}</span></button>` : after ? `<button type="button" class="sky-bar" data-node="${after}"><span>${esc(say('sk.first', { w: nameOf(after) }))}</span></button>`
-      : r >= top ? (top < 2 ? '' : `<button type="button" class="sky-bar" disabled><span>${esc(say('sk.full'))}</span></button>`) : !can(h) ? `<button type="button" class="sky-bar" disabled><span>${esc(say('sk.wait'))}</span></button>` : freeOf(h) < 1 ? `<button type="button" class="sky-bar" disabled><span>${esc(say('sk.short'))}</span></button>` : `<button type="button" class="sky-bar is-main" data-do="learn"><span>${esc(say('sk.learn'))}</span></button>`;
+      : !g ? (can(h) ? `<button type="button" class="sky-bar is-main" data-do="raise"><span>${esc(say('up.go'))}</span></button>` : `<button type="button" class="sky-bar" disabled><span>${esc(say('sk.wait'))}</span></button>`) : r >= top ? (top < 2 ? '' : `<button type="button" class="sky-bar" disabled><span>${esc(say('sk.full'))}</span></button>`) : !can(h) ? `<button type="button" class="sky-bar" disabled><span>${esc(say('sk.wait'))}</span></button>` : freeOf(h) < 1 ? `<button type="button" class="sky-bar" disabled><span>${esc(say('sk.short'))}</span></button>` : `<button type="button" class="sky-bar is-main" data-do="learn"><span>${esc(say('sk.learn'))}</span></button>`;
     const where = `<div class="sk-where"><p>${esc(say('sk.with', { w: kind(k) }))}</p><div class="sk-row">${three(h, false)}<button type="button" class="you-sq" data-do="noput" aria-label="${esc(t('back'))}">${icon('back')}</button></div></div>`;
-    return `<div class="sk-card"><h1>${esc(nameOf(key))}${tag(key)}${dots(h, key)}</h1><div class="sk-text sky-roll">${need || !g ? `<p class="sk-how">${need ? badge(key) : ''}<span>${esc([need && say('need.' + need), !g && say(storeOf(+key) > 1 ? 'sk.hits3' : 'sk.hits', { n: Math.ceil(chargeOf(+key, statsOf(h).cdr)), m: storeOf(+key) })].filter(Boolean).join(' · '))}</span>${get ? `<button type="button" data-do="hold" data-hold="${get}">${esc(say('sk.hold', { w: kind(get) }))}</button>` : ''}</p>` : ''}
+    return `<div class="sk-card"><h1>${esc(nameOf(key))}${tag(key)}${dots(h, key)}</h1><div class="sk-text sky-roll">${need || !g ? `<p class="sk-how">${need ? badge(key) : ''}<span>${esc([need && say('need.' + need), !g && say(storeOf(+key, upOf(h, +key)) > 1 ? 'sk.hits3' : 'sk.hits', { n: figure_(chargeOf(+key, statsOf(h).cdr, upOf(h, +key))), m: storeOf(+key, upOf(h, +key)) })].filter(Boolean).join(' · '))}</span>${get ? `<button type="button" data-do="hold" data-hold="${get}">${esc(say('sk.hold', { w: kind(get) }))}</button>` : ''}</p>` : ''}
       <p class="sk-info">${esc(g ? say('gift.' + key) : textOf(key))}</p>${rows}${left > 0 ? `<p class="you-small">${esc(say(left === 1 ? 'sk.win1' : 'sk.win', { n: left }))}</p>` : ''}${!g && s === 'on' && ctx.hooks?.practice && ctx.hooks.fight?.()?.practice ? `<button type="button" class="sk-try" data-do="try">${esc(say('sk.try'))}</button>` : ''}${news ? `<p class="sk-news" role="status">${esc(news)}</p>` : ''}</div>
-      ${putting ? where : `<div class="sk-do">${main}${bought && can(h) ? `<button type="button" class="you-sq" data-do="less" aria-label="${esc(say('sk.less'))}"><span aria-hidden="true">−</span></button>` : ''}${!g && s === 'on' && !off ? `<button type="button" class="you-sq${now.includes(+key) ? ' is-set' : ''}" data-do="put" aria-label="${esc(say('sk.put'))}">${icon(now.includes(+key) ? 'check' : 'put')}</button>` : ''}</div>`}</div>`;
+      ${putting ? where : `<div class="sk-do">${main}${g && bought && can(h) ? `<button type="button" class="you-sq" data-do="less" aria-label="${esc(say('sk.less'))}"><span aria-hidden="true">−</span></button>` : ''}${!g && s === 'on' && !off ? `<button type="button" class="you-sq${now.includes(+key) ? ' is-set' : ''}" data-do="put" aria-label="${esc(say('sk.put'))}">${icon(now.includes(+key) ? 'check' : 'put')}</button>` : ''}</div>`}</div>`;
   }
-  const page = h => `<div class="sk-two"><div class="sk-side"><div class="sk-head"><button type="button" class="you-back" data-do="back" aria-label="${esc(t('back'))}">${icon('back')}</button><h1>${esc(of(SPECS[spec()].name))}</h1>${points(h, true)}</div>${tree(h)}</div>${card(h)}</div>`;
+  const page = h => raise && SPELLS[node] && state(h, node) === 'on' ? rows(h) : `<div class="sk-two"><div class="sk-side"><div class="sk-head"><button type="button" class="you-back" data-do="back" aria-label="${esc(t('back'))}">${icon('back')}</button><h1>${esc(of(SPECS[spec()].name))}</h1>${points(h, true)}</div>${tree(h)}</div>${card(h)}</div>`;
 
   // ------------------------------------------------------------ the example on the stage
   const without = (h, key) => { const tree = { ...h.tree }; delete tree[key]; return { ...h, tree }; };
@@ -131,10 +144,11 @@ export function createSkills(ctx) {
     fresh = key; shining = 'more'; audio.play?.('gem'); setTimeout(() => audio.play?.('check'), 130); stage()?.shine?.(HUE[branch]); example(key, { was: was || 1, sound: false });
   });
   const take = tree => act(async () => { // what hung on it goes along, and the page says so
-    const h = H(), gone = Object.keys(h.tree || {}).filter(q => !(q in tree) && String(q) !== String(node)); if (!await ctx.send({ tree })) return;
+    const h = H(), gone = Object.keys(h.tree || {}).filter(q => !(q in tree) && String(q) !== String(node) && (GIFTS[q] || SKILLS[q])); if (!await ctx.send({ tree })) return;
     shining = 'less'; audio.play?.('fold'); if (branch && gone.length) news = say('sk.also', { w: gone.map(nameOf).join(zh ? '、' : ', ') }); if (branch) example(node, { sound: false });
   });
   const store = (k, three) => { const h = H(), all = keep(three, playSet(setOf(h, k), h.level, h.sovereign)); return ctx.send(can(h) ? { kit: k, skills: all } : { skills: all }); };
+  const improve = (key, tree, up) => act(async () => { const h = H(); if (!can(h) || judge(h, tree) || !await ctx.send({ tree })) return; shining = up ? 'more' : 'less'; audio.play?.(up ? 'gem' : 'fold'); if (up) stage()?.shine?.(HUE[branch]); example(node, { sound: up && key.endsWith('e') }); });
   const place = (i, id) => act(async () => { const h = H(), k = seen(h); if (!can(h) && k !== held(h) || plays(h)[i] === id) return; if (await store(k, put(plays(h), i, id))) audio.play?.('check'); });
   function goTo(key) { const b = key && branchOf(key); if (!b) return; branch = b.id; node = GIFTS[key] ? key : String(key); slot = null; }
 
@@ -144,6 +158,9 @@ export function createSkills(ctx) {
     after(sheet, root) { sheet.classList.toggle('is-branch', !!branch); paintItems(root || sheet); shining = fresh = null; if (moved) { moved = false; sheet.querySelector('.sk-node[aria-pressed=true]')?.focus({ preventScroll: true }); } if (H().v == null && !asked) { asked = true; ctx.send({ enter: true })?.then?.(ok => { if (ok) ctx.again(); }); } },
     tap(d) {
       const h = H(), was = sure; sure = false; if (d.do !== 'less') news = '';
+      if (d.up) { improve(d.up, more(h, d.up), true); return false; }
+      if (d.down) { improve(d.down, less(h, d.down), false); return false; }
+      if (d.el) { const k = node + 'e', n = +d.el, off = h.tree?.[k] === n; improve(k, off ? less(h, k) : { ...h.tree, [k]: n }, !off); return false; }
       if (d.kind) { look = d.kind; audio.play?.('tap'); if (slot != null) node = null; stand(); return true; }
       if (d.branch) { branch = d.branch; const L = cells(branch).map(c => String(c.key)); node = L.find(q => state(h, q) === 'on') || L[0]; putting = false; audio.play?.('tap'); example(node); return true; }
       if (d.node) { node = d.node; putting = false; audio.play?.('tap'); example(node); return true; }
@@ -154,6 +171,7 @@ export function createSkills(ctx) {
       switch (d.do) {
         case 'back': this.back(); audio.play?.('tap'); return true;
         case 'again': stage()?.again?.(); return false;
+        case 'raise': raise = true; audio.play?.('tap'); return true;
         case 'learn': learn(); return false;
         case 'less': take(less(h, node)); return false;
         case 'all': if (was) { take({}); return false; } sure = true; audio.play?.('tap'); return true;
@@ -165,9 +183,9 @@ export function createSkills(ctx) {
       }
       return false;
     },
-    back() { if (putting) { putting = false; return true; } if (branch) { branch = node = null; stand(); return true; } if (slot != null) { slot = node = null; stand(); return true; } return false; },
-    open(f) { branch = node = slot = null; putting = sure = false; news = ''; look = f?.kind || null; stage()?.warm?.(); const key = f?.skill || f?.gift; if (key && (SKILLS[key] || GIFTS[key])) { goTo(key); example(node, { sound: false }); } else if (GRID[f?.branch]) this.tap({ branch: f.branch }); else stand(); },
-    leave() { stage()?.stop?.(); branch = node = slot = null; putting = sure = false; news = ''; },
+    back() { if (raise) { raise = false; return true; } if (putting) { putting = false; return true; } if (branch) { branch = node = null; stand(); return true; } if (slot != null) { slot = node = null; stand(); return true; } return false; },
+    open(f) { branch = node = slot = null; putting = sure = raise = false; news = ''; look = f?.kind || null; stage()?.warm?.(); const key = f?.skill || f?.gift; if (key && (SKILLS[key] || GIFTS[key])) { goTo(key); example(node, { sound: false }); } else if (GRID[f?.branch]) this.tap({ branch: f.branch }); else stand(); },
+    leave() { stage()?.stop?.(); branch = node = slot = null; putting = sure = raise = false; news = ''; },
     changed() { if (!branch && slot == null) stand(); },
     // the rank that plays at this moment lights up on the card
     frame(dt, sheet, root) {
@@ -176,10 +194,10 @@ export function createSkills(ctx) {
     },
     // arrows and the cross of a controller walk over the signs of the tree. false: the book finds the next button itself
     move(x, y) {
-      if (!branch || putting) return false; const L = [{ key: 'root', x: ROOT[0], y: ROOT[1] }, ...cells(branch)], a = L.find(c => String(c.key) === String(node)); if (!a) return false;
+      if (!branch || putting || raise) return false; const L = [{ key: 'root', x: ROOT[0], y: ROOT[1] }, ...cells(branch)], a = L.find(c => String(c.key) === String(node)); if (!a) return false;
       const far = c => { const dx = c.x - a.x, dy = (c.y - a.y) * .8, on = dx * x + dy * y; return on > 6 ? on + Math.abs(dx * y - dy * x) * 2.2 : Infinity; }, b = L.reduce((m, c) => (far(c) < far(m) ? c : m), a); if (b === a) return false; node = String(b.key); moved = true; putting = false; news = ''; audio.play?.('tap'); example(node); return true;
     },
-    wide: () => (branch ? 'two' : ''), dot: () => { const h = H(); return can(h) && freeOf(h) > 0 && BRANCHES.some(b => [...b.spells, ...b.gifts].some(k => upable(h, k))); }, warm() { stage()?.warm?.(); },
+    wide: () => (branch && !raise ? 'two' : ''), dot: () => { const h = H(); return can(h) && freeOf(h) > 0 && BRANCHES.some(b => b.gifts.some(k => upable(h, k)) || b.spells.some(k => upable(h, k) || state(h, k) === 'on' && (may(h, k + 'c') || may(h, k + 'f')))); }, warm() { stage()?.warm?.(); },
     get branch() { return branch; }, get node() { return node; }, get slot() { return slot; }, get kind() { return look; }, get busy() { return busy; },
   };
 }
