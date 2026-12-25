@@ -6,6 +6,7 @@ import { POSE, BONES, LASTING } from './spell_pose.js';
 import { SPELLS } from '../echo/rules/spells.js';
 import { createDoubles } from './spell_doubles.js';
 import { weapon, disposeMesh } from './view_gear.js';
+import { isBo, wok } from './view_own_bo.js';
 const { sin, cos, PI, min, max, exp, ceil } = Math, TAU = PI * 2, K = 1 / 60;
 const set = (row, l, k = 1) => { for (let i = 0; i < 14; i++) row[i + 1] = mix(row[i + 1], l[i], k); }, span = (t, a, b) => smooth((t / K - a) / (b - a));
 //            blade        right arm      chest          weight          left arm
@@ -82,7 +83,8 @@ export default { ids: [50, 51, 52, 53, 54], make(kit) {
   function shield(F, dt) {
     thrown = F.fields.find(f => f.kind2 === 'shield') || null; if (caught > 0) { caught -= dt; kit.hand(a, 'l'); kit.style(0xffc860, 0xffffff, caught * 5, .6).board('star', a, .9 * (1.2 - caught)); }
     if (!thrown) { if (plate) plate.visible = false; empty(tips); return; }
-    if (!plate) { plate = weapon('shield', F.stats.shieldTint); plate.name = 'spell-shield'; plate.scale.setScalar(1.45); kit.scene.add(plate); plate.userData.first = true; }
+    if (plate && plate.userData.bo !== isBo(F)) { plate.removeFromParent(); disposeMesh(plate); plate = null; }
+    if (!plate) { plate = isBo(F) ? wok() : weapon('shield', F.stats.shieldTint); plate.userData.bo = isBo(F); if (!isBo(F)) plate.name = 'spell-shield'; plate.scale.setScalar(isBo(F) ? 1.6 : 1.45); kit.scene.add(plate); plate.userData.first = true; }
     spin += dt * 26; const y = thrown.y + .95; plate.visible = true; a.set(thrown.x, y, thrown.z); if (tips.length) a.lerp(tips[0], .25);
     plate.position.copy(a); plate.rotation.set(-PI / 2 + .55, 0, spin); put(tips, a, 12); // tipped a little, so its face is seen from behind you too
     kit.style(0xff9a20, 0xfff0c0, .3, .6).board('glow', a, 1.7);

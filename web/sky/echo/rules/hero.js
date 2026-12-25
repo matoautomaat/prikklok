@@ -1,6 +1,6 @@
 // Wolkentuin: the traveller's own page. Equipment belongs here, never in the creatures' bag.
 // The browser and the Echo function use these same tables for comparisons and actual combat.
-import { SPELLS, STARTER_SETS, opensAt, ownsSpell, playSet, rankOf, usesOf } from './spells.js';
+import { CLASSES, SPELLS, STARTER_SETS, classOf, opensAt, ownsSpell, playSet, rankOf, usesOf } from './spells.js';
 import { TRICKS, STEPS, improvePrice, makePrice, winDust } from './forge.js';
 export const SLOTS = {
   weapon: ['Weapon', '主手'], offhand: ['Shield', '副手'], helmet: ['Helmet', '头盔'], chest: ['Armor', '胸甲'],
@@ -104,7 +104,7 @@ special('echo', 'sword', ['Echo Blade', '回响剑'], ['A phantom repeats your s
 special('titan', 'chest', ['Armor of the Sovereign', '君主战甲'], ['Forged from the ring of the Iron Sovereign.', '以钢铁君主的光环铸成。'], '#984eff', 7, { defence: 0.08, staggerResist: 0.12 });
 
 export const unlockAt = opensAt;
-export const unlocked = ownsSpell;
+export const unlocked = (h, id) => ownsSpell(h, id) && mayUse(h.who, id); // yours to choose: open, and not somebody else's own
 export const nextXP = level => level >= 60 ? 0 : Math.round(40 + 15 * level + 1.25 * level * level); // the owner, 25-12: levelling went far too fast. About 2 wins of your own level at the start, 6 at level 10, 11 at 20, 20 at 35
 export function heroOf(state) {
   if (state?.hero) return state.hero;
@@ -139,9 +139,45 @@ export function goalFor(h, id) {
 export const goalOf = h => goalFor(h, h.goal);
 // Which small effects are awake: on what you wear, from the first step on.
 export const tricksOf = h => Object.values(h.gear).filter(id => plusOf(h, id) > 0 && TRICKS[ITEMS[id].slot]).map(id => TRICKS[ITEMS[id].slot].id).sort();
+// ---- OWN SPELLS. Each of the drawn travellers has an element and three spells nobody else can choose or cast: basic, medium, ultimate.
+// What is not in here is for everybody. A traveller you made yourself ('own') has no element and no spells of its own.
+// Who you play stands in the save (h.who). A save from before has none: until the phone has said who it is, everything stays as it was.
+export const PERSONS = {
+  lan: { of: ['wind'], spells: [42, 20, 47], name: ['Wind', '风'] },
+  asami: { of: ['water', 'ice'], spells: [25, 52, 48], name: ['Water', '水'] },
+  xin: { of: ['fire'], spells: [38, 39, 8], name: ['Fire', '火'] },
+  bo: { of: ['physical', 'gravity'], spells: [50, 41, 40], name: ['Earth', '土'] },
+  masker: { of: ['shadow'], spells: [15, 43, 37], name: ['Shadow', '影'] },
+};
+export const AFFINITY = .15; // so much more a spell of your own element does
+const OWNER = Object.fromEntries(Object.entries(PERSONS).flatMap(([who, q]) => q.spells.map(id => [id, who])));
+export const ownerOf = id => OWNER[id] ?? null; // null: for everybody
+export const mayUse = (who, id) => !who || !OWNER[id] || OWNER[id] === who;
+// For everybody, the best first. The last list is open at level 1, so there are always four.
+const BEST = { basic: [21, 1, 16], medium: [54, 53, 29, 23, 19], ultimate: [49, 53] }, REST = [1, 16, 23, 19];
+// A saved set -> the four this person plays: another person's spell becomes your own of that class, else the best free one of that class.
+export function setFor(h, set = h.skills) {
+  const all = playSet(set, h.level, h.sovereign); if (!h.who) return all;
+  const used = new Set(all.filter(id => mayUse(h.who, id)));
+  return all.map(id => {
+    if (mayUse(h.who, id)) return id;
+    const c = classOf(id), same = BEST[c].filter(k => classOf(k) === c), mine = PERSONS[h.who]?.spells[CLASSES.indexOf(c)];
+    const k = [mine, ...same, ...REST].find(k => k && !used.has(k) && ownsSpell(h, k)); used.add(k); return k;
+  });
+}
+// Everybody keeps the spells he had (h.per), so going back gives your old bar back. The first time he takes over yours.
+// How well you know a spell stays with you, whoever you are.
+function become(h, who) {
+  if (h.who === who) return;
+  const mine = h.per?.[who], per = { ...h.per }; delete per[who];
+  if (h.who) per[h.who] = { skills: h.skills, sets: h.sets };
+  h.per = per; h.who = who;
+  const next = mine || { skills: setFor(h), sets: h.sets.map(s => setFor(h, s)) };
+  h.skills = next.skills.slice(); h.sets = next.sets.map(s => s.slice());
+}
 // skills: what the saved set plays as now, ranks: how well you know each of them.
 export function statsOf(h) {
-  const skills = playSet(h.skills, h.level, h.sovereign);
+  const skills = setFor(h);
   const blade = ITEMS[h.gear.weapon] || ITEMS.sword0;
   const stats = {
     level: h.level, hp: 100 + 3 * (h.level - 1), attack: 1 + 0.015 * (h.level - 1), defence: 0, crit: 0.05, critDamage: 1.5,
@@ -150,6 +186,8 @@ export function statsOf(h) {
     shieldTint: ITEMS[h.gear.offhand]?.tint ?? null, wingTint: ITEMS[h.gear.cloak]?.tint ?? null,
     form: h.form, mastery: { ...h.mastery }, skills, ranks: Object.fromEntries(skills.map(id => [id, rankOf(usesOf(h, id))])),
   };
+  if (h.who) stats.who = h.who;
+  if (PERSONS[h.who]) stats.affinity = { of: PERSONS[h.who].of, more: AFFINITY }; // combat/rt_hits.js
   const tricks = tricksOf(h); if (tricks.length) stats.tricks = tricks;
   for (const bonus of [SPECS[h.spec].stats, ...Object.values(h.gear).map(id => statsOfItem(h, id))]) {
     for (const [k, v] of Object.entries(bonus)) stats[k] += v;
@@ -166,7 +204,10 @@ export function changeHero(h, a) {
   const slot = s => typeof s === 'string' && Object.hasOwn(SLOTS, s);
   const own = id => { if (!h.bag.includes(id)) no('not_yours'); return ITEMS[id]; };
   const set = i => { if (!Number.isInteger(i) || i < 0 || i > 2) no(); return i; };
-  if (a.equip !== undefined) {
+  if (a.who !== undefined) { // whether he came along already is asked in core.js
+    if (a.who !== 'own' && !(typeof a.who === 'string' && Object.hasOwn(PERSONS, a.who))) no();
+    become(h, a.who);
+  } else if (a.equip !== undefined) {
     const item = own(a.equip), k = a.slot ?? item.slot;
     if (!slot(k) || k !== item.slot && !(item.slot === 'ring' && k === 'ring2')) no();
     if (item.slot === 'ring') for (const s of ['ring', 'ring2']) if (h.gear[s] === item.id) delete h.gear[s];
@@ -230,7 +271,7 @@ export function gain(h, n) {
     if (h.level % 10 === 0) gained.push({ ...give(h, 'cloak' + h.level / 10), level: h.level });
   }
   if (!h.next) h.xp = 0;
-  const opened = Object.keys(SPELLS).map(Number).filter(id => opensAt(id) > was && opensAt(id) <= h.level && !h.sovereign);
+  const opened = Object.keys(SPELLS).map(Number).filter(id => opensAt(id) > was && opensAt(id) <= h.level && !h.sovereign && mayUse(h.who, id));
   if (h.level > was) out.levels = h.level - was;
   if (gained.length) out.gained = gained;
   if (opened.length) out.opened = opened;

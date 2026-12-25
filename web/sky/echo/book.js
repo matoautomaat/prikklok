@@ -8,6 +8,9 @@ import { esc, ring, hearts } from '../ui.js';
 import { PEOPLE, UMBRELLA_COLOURS } from '../people.js';
 import { PERSON, found } from './rules/treasures.js';
 import { MEET, CHEST, bustOf, shapeOf } from './finds_hints.js';
+import { personCard, dress } from './own_spells.js';
+import { skillArt } from '../combat/glyph.js';
+import { SKILLS } from '../combat/rt_skills.js';
 import { trophyNote, wearList, peopleList } from './book_finds.js';
 import { WEAR, WEAR_ID, FREE, LEFT_OUT } from './rules/wear.js';
 import { BY_ID, FAMILIES, TEMPERS, HUES, MAX_LEVEL } from './rules/species.js';
@@ -69,9 +72,9 @@ export function createBook({ w, C, me, p, you, beasts, ui, audio, store, save, t
         <div class="sky-things sky-roll">${s.things.map(k => `<button type="button" data-thing="${k}" aria-pressed="${s.spots[spot] === k}">${thingOf(k)}${esc(t('t_' + k))}</button>`).join('')}</div>`;
     },
     me() {
-      if (mirror.on) return mirror.html(); const l = save.look, s = save.settings;
+      dress(); if (mirror.on) return mirror.html(); const l = save.look, s = save.settings;
       const slide = (k, a, b, v) => `<label class="sky-line"><span>${esc(t(k === 'sfx' ? 'sound' : k))}</span><input type="range" data-set="${k}" min="${a}" max="${b}" step="0.05" value="${v}" style="--v:${(v - a) / (b - a) * 100}%"></label>`, flip = (k, v) => `<label class="sky-line"><span>${esc(t(k))}</span><input type="checkbox" role="switch" data-set="${k}" ${v ? 'checked' : ''}><i class="sky-switch"></i></label>`;
-      return `<div class="sky-roll">${mirror.row()}<div class="sky-two" role="radiogroup">${Object.keys(PEOPLE).filter(k => !PERSON[k] || (PERSON[k].live && heardOf(k))).map(k => mayBe(k) ? `<button type="button" role="radio" data-look="who" data-v="${k}" class="${now.who === k ? 'is-coming' : ''}" aria-checked="${l.who === k}">${esc(t('who.' + k))}</button>` : `<button type="button" class="is-shut" data-shut="${k}" aria-expanded="${shut === k}" aria-label="?">${PERSON[k].secret ? '<b>???</b>' : bustOf(k)}</button>`).join('')}</div>${shut && !mayBe(shut) && MEET[shut] ? `<p class="sky-hid">${esc(t.of ? t.of(MEET[shut]) : MEET[shut][t.lang === 'zh' ? 1 : 0])}</p>` : ''}${wardrobe()}
+      return `<div class="sky-roll">${mirror.row()}<div class="sky-two" role="radiogroup">${Object.keys(PEOPLE).filter(k => !PERSON[k] || (PERSON[k].live && heardOf(k))).map(k => mayBe(k) ? `<button type="button" role="radio" data-look="who" data-v="${k}" class="${now.who === k ? 'is-coming' : ''}" aria-checked="${l.who === k}">${esc(t('who.' + k))}</button>` : `<button type="button" class="is-shut" data-shut="${k}" aria-expanded="${shut === k}" aria-label="?">${PERSON[k].secret ? '<b>???</b>' : bustOf(k)}</button>`).join('')}</div>${shut && !mayBe(shut) && MEET[shut] ? `<p class="sky-hid">${esc(t.of ? t.of(MEET[shut]) : MEET[shut][t.lang === 'zh' ? 1 : 0])}</p>` : ''}${personCard(l, { zh: t.lang === 'zh', level: S().hero?.level, sovereign: S().hero?.sovereign, art: id => skillArt(SKILLS[id]), name: id => t.lang === 'zh' ? SKILLS[id].zh : SKILLS[id].name })}${wardrobe()}
         ${hooks.together ? `${flip('together', s.together)}<p class="sky-line sky-mates" data-mates>${esc(mates())}</p>` : ''}${slide('sfx', 0, 1, s.sfx)}${slide('music', 0, 1, s.music)}<div class="sky-line"><span>${esc(t('picture'))}</span><div class="sky-two sky-seg" role="radiogroup" style="grid-template-columns:repeat(4,1fr)">${['auto', 'low', 'medium', 'high'].map(q => `<button type="button" role="radio" data-quality="${q}" aria-checked="${s.quality === q}">${esc(t('picture.' + q))}</button>`).join('')}</div></div>${slide('sens', 0.4, 2, s.sens)}${flip('minimap', s.minimap !== false)}${flip('saver', s.saver)}${flip('shake', s.shake)}${flip('haptics', s.haptics)}<p class="sky-line sky-runs"><span>${esc(t('runs'))}</span><b>${esc(hooks.runs?.() || '')}</b></p>
         <button type="button" class="sky-link sky-leave" data-leave>${esc(t('leave'))}</button></div>`;
     },

@@ -21,6 +21,7 @@ POSE[42] = (row, a, t, { smooth, mix }) => {
   to(1, .1); to(2, 1.05); to(3, -.45); to(4, -.2); to(5, .4); to(6, -.1); to(7, .02); to(12, mix(-.3, .5, up)); to(13, mix(.1, .42, up)); to(14, mix(.35, .62, up));
 };
 
+import { isBo, knife } from './view_own_bo.js';
 export function blades(kit) {
   const V = kit.V, a = V(), b = V(), c = V(), d = V(), e1 = V(), grip = V(), tip = V(), path = Array.from({ length: 25 }, V), cuts = [], hits = [], swords = new Map(), arrows = new Map(), pool = [], birds = [];
   const held = () => { if (kit.blade(grip, tip)) return true; kit.palm(grip, 'r'); tip.copy(grip); tip.y += .12; return false; };
@@ -65,7 +66,7 @@ export function blades(kit) {
       if (age < .4) { const r = 1 - age / .4; kit.style(0xf0b028, 0xfff4c0, r, .55).beam('streak', a.set(q.x, gy + .02, q.z), b.set(q.x, gy + 1.9 * up, q.z), .3, .05); kit.style(0xf0b028, 0xffffff, r, .5).flat('b_star', q.x, gy, q.z, .55); }
       a.copy(s.at).addScaledVector(s.dir, size * .95); s.tail.unshift(pool.pop() || V()); s.tail[0].copy(a); while (s.tail.length > 14) pool.push(s.tail.pop());
       if (s.hit < .34 && s.tail.length > 2) { const f = 1 - smooth((s.hit - .16) / .18); kit.style(0x3f8cc0, 0xf4fdff, .95 * f, .3, .3 * (1 - f)).ribbon('b_cut', s.tail, s.tail.length, u => .42 * sin(min(1, u * .92 + .08) * PI) ** .6, u => 1 - u * .8); }
-      kit.style(0x5cc0ec, 0xc8f0ff, .4 * k, .45).flat('glow', q.x, gy, q.z, .42); sword(s.at, s.dir, size, k, up, s.hit < .2 || g ? 1 : 0);
+      kit.style(0x5cc0ec, 0xc8f0ff, .4 * k, .45).flat('glow', q.x, gy, q.z, .42); if (isBo(F)) knife(kit, s.at, s.dir, size, k, up, s.hit < .2 || g ? 1 : 0, c, b); else sword(s.at, s.dir, size, k, up, s.hit < .2 || g ? 1 : 0);
       if (q.rank > 2 && !kit.low) { const n = q.rank - 2; for (let j = 0; j < n; j++) { const v = (T * .55 + j / n + q.slot * .3) % 1; a.copy(s.at).addScaledVector(s.dir, v * size); kit.style(0xe8a820, 0xfff2b8, sin(v * PI) * k, .4).board('b_star', a, .15, undefined, v * 3); } }
     }
     for (const [id, s] of swords) if (s.seen !== kit.age && kit.age - s.seen > .5) { for (const v of s.tail) pool.push(v); swords.delete(id); }

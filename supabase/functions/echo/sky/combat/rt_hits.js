@@ -126,6 +126,7 @@ export function hit(F, e, amount, element = 'physical', skill = 0, flags = {}) {
   let scale = st.attack * (crit ? st.critDamage : 1) * (e.vulnerable || e.broken ? 1.3 : 1);
   if (h.rage && (skill || from === F.player)) scale *= h.rage.k; // SPELLS: how strong a spell is stands in its table, echo/rules/spells.js
   if (element !== 'physical') scale *= 1 + st.elemental * (skill ? 1 : .35); // SPEED: things that make an element stronger are for spells; a cut of a staff, a book or fire gets a third of it
+  if (skill && st.affinity?.of.includes(element)) scale *= 1 + st.affinity.more; // your own element
   if (element === 'lightning') scale *= (e.wet ? skill ? 1.45 : 1.1 : 1) * /* SPEED: a cut gets little of it: with a water friend a staff was done in half the time of every other weapon */ (h.overcharge ? 1.3 : 1);
   if (!secondary) {
     const trigger = name => react(F, e, name, element, skill);
