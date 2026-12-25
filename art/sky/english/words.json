@@ -2252,6 +2252,7 @@
     "Vuur|发射": "Fire!"
   },
   "plain": {
+    "web/sky/combat/skillpage.js": {"gevecht":"fight","gevechten":"fights"},
     "web/sky/combat/interface.js": {"Weer ontweken, nog ":"Dodged again, more to go: ","Eerste ontweken, nog ":"First one dodged, more to go: "},
     "web/sky/echo/arena.js": {"Gewonnen":"You won","Mooi geprobeerd":"Nice try","Tik als de ring het portret raakt":"Tap when the ring touches the portrait","Sneller":"Faster","Overslaan":"Skip","De steen gonst harder":"The stone hums louder"},
     "web/sky/echo/crowd.js": {"Zwaai":"Wave"},

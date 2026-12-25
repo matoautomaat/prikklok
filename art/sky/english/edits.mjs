@@ -26,6 +26,7 @@ export const EDITS = [
   ['web/sky/echo/chat.js', 'Only an Android phone set to Dutch also', 'Only an Android phone without Chinese also'],
   ['web/sky/echo/chat.js', ', dutch = /Android/i', ', plain = /Android/i'],
   ['web/sky/echo/chat.js', '(!dutch || han ||', '(!plain || han ||'],
+  ['web/sky/echo/photo.js', "'wolkentuin.jpg'", "'echo-isles.jpg'"],
   // the one place where the staff app names the game
   ['web/app.js', "T('Wolkentuin', '云上花园', 'Felhőkert', 'Jardin des nuages')", "T('Echo Isles', '云上花园', 'Echo Isles', 'Echo Isles')"],
   ['web/app.js', "T('Ontdek zwevende eilanden en word vrienden met wie er woont.', '探索空中群岛，和岛上的生灵做朋友。', 'Fedezd fel a lebegő szigeteket, és barátkozz össze a lakóikkal.', 'Explore des îles flottantes et deviens ami avec leurs créatures.')", "T('Explore floating islands and make friends with those who live there.', '探索空中群岛，和岛上的生灵做朋友。', 'Explore floating islands and make friends with those who live there.', 'Explore floating islands and make friends with those who live there.')"],

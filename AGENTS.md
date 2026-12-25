@@ -29,7 +29,7 @@ The game knows a staff member's first name and id, nothing else. It never reads 
 ## Run and test
 ```sh
 python3 -m http.server 8080 -d web            # then open http://localhost:8080/sky/play.html (no account, nothing goes to a server)
-#   ?place=castle|haunt|fair|peak|park  &tier=low|medium|high  &hour=0..1  &weather=clear|breeze|rain|mist|storm  &lang=nl|zh  &fresh=1  &friends=1&me=a
+#   ?place=castle|haunt|fair|peak|park  &tier=low|medium|high  &hour=0..1  &weather=clear|breeze|rain|mist|storm  &lang=en|zh  &fresh=1  &friends=1&me=a
 for f in tests/sky/*.test.mjs tests/echo/*.test.mjs; do node --test "$f" || echo "FAILED $f"; done
 ```
 The browser tests need Playwright (`NODE_PATH=$(npm root -g)`). In the page `window.__sky` shows the state (`state`, `set(x, y, z, yaw)`, `parts`, `store`, `w`, `cam`).
@@ -37,7 +37,7 @@ A test that only fails on a busy machine: run that one again alone before you ca
 
 ## The owner's standing wishes
 - Smooth and sharp on a phone first. Easy, relaxing, fun. Small controls, few pop-ups, no extra loading screens, no new films, never take the camera away without need.
-- On the screen only Dutch and Chinese. The park is called **Disney Park**: the owner decided, do not rename it or ask.
+- On the screen only English and Chinese (Chinese for whoever has the app in Chinese, English for everybody else; the staff app around the game keeps its own languages). Joined work that still has Dutch? Run `node art/sky/english.mjs`. The park is called **Disney Park**: the owner decided, do not rename it or ask.
 - Creatures, people, places, music and names are original. No figures, maps, logos or models from existing games or films.
 - Characters are adults, decently and fully dressed. No loot boxes, no payments, no daily duty, no streaks, nothing lost by staying away.
 - No paid generation services without the owner's explicit yes. Models are made by the Python scripts in `art/sky/`.
