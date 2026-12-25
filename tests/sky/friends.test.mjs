@@ -17,7 +17,7 @@ function setup(t_) {
   const doc = { hidden: false, ...listen('doc'), createElement: () => ({ getContext: () => g }) }, win = { performance, ...listen('win') }; doc.defaultView = win;
   const people = { list: new Map(), posed: [], make(id, look) { const c = { id, look, root: new THREE.Group(), model: { visible: true } }; this.list.set(id, c); return c; }, dress(c, l) { c.look = l; }, remove(id) { this.list.delete(id); }, pose(c, p, x, y, z, yaw, dt, t, X) { this.posed.push({ id: c.id, x, y, z, anim: X.anim }); c.root.position.set(x, y, z); c.root.visible = true; } };
   const camera = new THREE.PerspectiveCamera(); camera.position.set(0, 4, 8); const w = { renderer: { domElement: { ownerDocument: doc } }, scene: new THREE.Scene(), camera, people, look: {} }, said = [], asked = [], P = { calm: false, trials: null, started: [] }, me = { x: 0, y: 1, z: 0, yaw: 0, vx: 0, vy: 0, vz: 0, ground: {} }, X = { anim: null };
-  const F = createFriends({ w, C: { near: () => [] }, me, X, ui: { say: s => said.push(s) }, audio: {}, save: { look: { who: 'lan' } }, t: texts('nl'), call: async a => { asked.push(a); return { room: ROOM, name: 'An', now: 0, until: 864e5 }; }, here: 'isles', line, trials: () => P.trials, climb: () => P.climb || null, quiet: () => P.calm });
+  const F = createFriends({ w, C: { near: () => [] }, me, X, ui: { say: s => said.push(s) }, audio: {}, save: { look: { who: 'lan' } }, t: texts('nl'), call: async a => { asked.push(a); return { room: ROOM, name: 'An', now: 0, until: 864e5 }; }, here: 'isles', line, trials: () => P.trials, climb: () => P.climb || null, quiet: () => P.calm, fight: () => P.own || null });
   const mate = (n, at) => { const o = { at, heard: [] }; o.T = createTogether({ ask: async () => ({ room: ROOM, name: n, now: 0, until: 864e5 }), line, me: () => ({ look: { who: 'bo' } }), here: 'isles', on: { wave: q => o.heard.push('wave ' + q.name), run: (q, id, s) => o.heard.push(`${q.name} ${id} ${s}`), race: (q, m) => o.ear?.({ id: q.id, name: q.name }, m) } }); made.push(o); return o; };
   let tm = 0; const go = async (n, ...mates) => { for (let i = 0; i < n; i++) { F.update(0.05, tm += 0.05); for (const m of mates) m.T.update({ vx: 0, vy: 0, vz: 0, yaw: 0, ground: true, ...m.at }); await nap(5); } };
   const till = async (f, ...mates) => { for (let i = 0; i < 1500 && !f(); i++) await go(1, ...mates); assert.ok(f(), String(f)); }; // a real clock: it takes as long as it takes, also on a busy machine
@@ -82,4 +82,10 @@ test('a nearby player loads ahead of scenery and only offers a wave with a visib
   s.F.set(false);
   assert.equal(s.X.anim, null);
   assert.equal(s.F.near, null);
+});
+
+test('while you fight yourself a friend stays in the picture, a step aside, with a softer name and no question to wave', async t => {
+  const s = setup(t); s.F.set(true); const b = s.mate('Bo', { x: 0.3, y: 1, z: -3 }); await s.till(() => s.F.near && s.F.show, b); const f = [...s.F.figs.values()][0]; assert.ok(f.c.root.visible); const was = f.tag.material.opacity;
+  s.P.own = { x: 0, z: -6 }; await s.go(40, b); assert.ok(f.c.root.visible && f.tag.visible, 'still there'); assert.ok(Math.abs(f.x) > 1.2, 'not between you and your animal: ' + f.x); assert.ok(f.tag.material.opacity < was); assert.equal(s.F.near, null);
+  s.P.own = null; await s.go(40, b); assert.ok(Math.abs(f.x - 0.3) < 0.1, 'and back where he is: ' + f.x); assert.ok(s.F.near);
 });

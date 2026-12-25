@@ -39,5 +39,12 @@ export function createMagic(ink) {
     if (h.dodge || h.hover) { ink.loop(at, 0.16, 0.68, 0.18, INK.wind, 0.6 * k, t * 6, 4.77, 0.05); if (!o.low) ink.loop(at, 0.29, 0.72, 0.07, 0xe7fff9, 0.7 * k, -t * 4, 3.72, 0.17); }
     if (h.ward) ink.loop(at, 0.95, 0.72, 0.09, TINT.light, 0.7 * k, t * 1.4, 5.2); if (h.still) ink.loop(at, 0.05, 2.2, 0.12, INK.ice, 0.5 * k, -t * 0.5, 5.6); if (h.rage) ink.loop(at, 0.1, 0.6 + 0.05 * sin(t * PI * 2), 0.14, INK.fire, 0.6 * k, t * 2, 5);
   }
-  return { event, draw };
+  // A bow has no string of its own in a fight (view_carry.js): it is drawn here, back to the fingers with a stroke. A staff and a book gather light instead, and what they send runs to the animal.
+  function ranged(m, family, A, hand, foe, k, low) {
+    m.updateWorldMatrix(true, false); const shoot = A?.kind === 'swing', near = shoot ? min(1, A.t / A.contact) : 0, gone = shoot ? A.t - A.contact : 9;
+    if (family === 'bow') { c.set(0, 0, -0.19).applyMatrix4(m.matrixWorld); if (shoot && hand) c.lerp(hand, min(1, near * 1.5) * max(0, 1 - max(0, gone) / 0.037)); for (const s of [-1, 1]) { a.set(0, 0.71 * s, -0.19).applyMatrix4(m.matrixWorld); ink.stroke(a, c, 0.014, 0xffecb5, 1); } b.set(0, 0, 0).applyMatrix4(m.matrixWorld); if (shoot && gone < 0) { up.copy(b).lerp(c, -0.4); ink.stroke(c, up, 0.033, 0xfff5ac, 1, 0.3); } }
+    else { b.set(0, family === 'staff' ? 1.02 : 0, 0).applyMatrix4(m.matrixWorld); if (shoot && gone < 0.1) { const t = A.t * 10; ink.loop(b, 0.02, 0.12 + 0.13 * near, 0.09, family === 'staff' ? INK.ice : INK.shadow, k, t, 4.85, 0.09); if (!low) ink.loop(b, 0.02, 0.3, 0.05, WHITE, 0.7 * k, -t, 3.61, -0.08); } }
+    if (shoot && foe && gone >= 0 && gone < 0.16) { const u = gone / 0.16; c.set(foe.x, foe.y + 0.6 + (foe.lift || 0), foe.z); if (b.distanceTo(c) < 20) { a.lerpVectors(b, c, max(0, u - 0.3)); up.lerpVectors(b, c, min(1, u + 0.15)); ink.stroke(a, up, 0.09, family === 'bow' ? 0xffd9a0 : family === 'staff' ? INK.lightning : INK.shadow, k, 0.4); ink.stroke(a, up, 0.03, WHITE, k, 0.4); } }
+  }
+  return { event, draw, ranged };
 }
