@@ -6,6 +6,7 @@ import { SHAFT } from '../moves.js';
 import { DT } from './rt_space.js';
 import { TIMING } from './rt_hero.js';
 import { BY_ID } from '../echo/rules/species.js';
+import { manner, mannerOf } from './view_manner.js'; // DODGE
 import { POSE, BONES, LASTING } from './spell_pose.js'; // SPELLS-1
 
 const { sin, cos, exp, min, max, abs, sqrt, hypot, atan2, PI } = Math;
@@ -179,11 +180,12 @@ export function createPose() {
   const current = new Float64Array(guard), from = new Float64Array(guard);
   const look = [0,0,0];
   let fight, options, time = 0, yaw, drift, elapsed, mode, age;
+  const stood = { x: 0, z: 0 }; let moved = 0; // DODGE: how fast the rules really move you, also in a blow
   let amount, planted, hover, rush, draw, kick, stop, recoil, gliding, dive, cover;
   let action = null, still = 0, after = 0, stoop = 0, push = 1, tilt = 0, weight = 1;
   function body(c, dt) {
     const B = c.bones, H = fight.hero, p = fight.player, a = action;
-    const swinging = a?.kind === 'swing', heavy = a?.combo === 3;
+    const swinging = a?.kind === 'swing';
     const family = options.stats?.family, bow = family === 'bow', book = family === 'book', staff = family === 'staff';
     const dual = family === 'dual' || family === 'gauntlets', shield = options.stats?.shield;
     const sliding = !a && H.dodge > 0, state = a || (sliding ? 'slide' : null);
@@ -194,7 +196,7 @@ export function createPose() {
     hover = mix(hover, H.hover > 0 ? 1 : 0, blendIn);
     gliding = mix(gliding, H.flight === 'glide' ? 1 : 0, blendIn);
     dive = mix(dive, H.flight === 'dive' ? 1 : 0, blendIn);
-    rush = mix(rush, sliding ? 1 : 0, blendIn);
+    rush = mix(rush, sliding || swinging && moved > 3 ? 1 : 0, blendIn); // DODGE: a long step into the blow is a lunge, not two standing feet that glide
     const w = amount;
     if (mode !== state) {
       mode = state; age = 0; stop = -1;
@@ -229,17 +231,14 @@ export function createPose() {
         blend(current, from, smooth(t / (a.contact * .81)));
       } else {
         const phase = t < a.contact ? t / a.contact : 1 + 2.6 * (t - a.contact) / (a.duration - a.contact);
-        sample(current, from, cuts[a.combo] || cuts[1], phase);
-        if (family === 'spear' && !heavy) {
-          current[1] *= .34; current[2] *= .39;
-          current[3] *= .51; current[4] *= .67;
-        }
+        sample(current, from, manner(family, a.combo, cuts[a.combo] || cuts[1]), phase); // DODGE: each weapon in its own way
         // Most animals come up to your knee. Go down to it, so the edge passes through what it hits.
         const reach = stoop * smooth((phase - .35) / .5) * (1 - .8 * smooth((phase - 1.25) / 1.1));
         current[2] -= .4 * reach; current[4] -= .34 * reach; current[7] += .2 * reach; current[10] += .07 * reach;
       }
     } else if (sliding) {
       sample(current, from, slide, elapsed / TIMING.dodge);
+      if (H.hop) { current[7] *= .3; current[11] *= -.8; current[1] = guard[1] + (current[1] - guard[1]) * .3; current[3] = guard[3] + (current[3] - guard[3]) * .35; current[6] *= .4; } // DODGE: back from it: upright, blade between you
     } else {
       blend(current, from, smooth(age / .193));
     }
@@ -285,7 +284,7 @@ export function createPose() {
     arm(B, 'r', w, mix(theta - trail, -.42, beaten), mix(elev + .099 * hurt, -.62, beaten),
       mix(reach, .7, beaten), mix(blade - trail, -.1, beaten), mix(pitch + .089 * bump, -1.35, beaten), !book, family === 'gauntlets');
     arm(B, 'l', w, mix(free + .68 * low, .3, beaten), mix(raise + .45 * low, -.95, beaten),
-      mix(guardReach, .8, beaten), .59 - .52 * spin, .32, (dual || shield) && !(a && POSE[a.skill]) || bow && draw > .01, family === 'gauntlets');
+      mix(guardReach, .8, beaten), swinging && dual ? .1 - .8 * blade : .59 - .52 * spin, swinging && dual ? pitch * .8 : .32, /* DODGE: the left blade goes along */ (dual || shield || swinging && mannerOf(family).two) && !(a && POSE[a.skill]) || bow && draw > .01, family === 'gauntlets');
     // The shield arm: elbow forward, forearm across the body, so what is strapped to it covers the chest. A stroke
     // opens it a little; only a spell or a drawn bow needs the whole arm.
     cover = mix(cover, !shield || beaten || a && !swinging || bow && a ? 0 : swinging ? .8 : 1, 1 - exp(-dt * 19));
@@ -316,13 +315,14 @@ export function createPose() {
     action = f.result && H.action && H.action.t + after >= H.action.duration ? null : H.action;
     const a = action;
     const offset = f.result ? -after : (1 - clamp(o.alpha ?? 1)) * DT;
-    const target = a?.yaw ?? (H.dodge ? H.direction : extra.yaw) ?? p.yaw ?? 0;
+    const target = a?.yaw ?? (H.dodge ? H.hop ? H.direction + PI : H.direction : extra.yaw) ?? p.yaw ?? 0;
     if (f !== fight) {
       yaw = extra.yaw ?? p.yaw ?? target;
       amount = planted = hover = rush = draw = cover = gliding = dive = age = drift = 0;
       kick = recoil = 1; mode = null; stop = -1;
       current.set(guard); from.set(guard);
     }
+    moved = f === fight && dt > 0 ? hypot(p.x - stood.x, p.z - stood.z) / dt : 0; stood.x = p.x; stood.z = p.z; // DODGE
     fight = f; options = o; time += dt;
     const foe = f.target?.hp ? f.target : f.primary, tall = foe?.boss ? 1.6 : BY_ID[foe?.species]?.stages[foe.stage ? 1 : 0].size ?? 1;
     stoop = foe ? clamp((1.15 - tall * .6 - ((foe.y || 0) + (foe.lift || 0) - p.y)) / .85) : 0;

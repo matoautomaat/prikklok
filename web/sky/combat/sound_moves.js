@@ -14,7 +14,9 @@ const LAND = {
   thump: [[118, 48, .2, .22, s], [700, 240, .12, .17, w]], lob: [[190, 80, .15, .16, s], [2100, 500, .14, .17, w]], ripple: [[104, 60, .2, .2, s], [500, 1600, .2, .15, w]],
 };
 // a giant: the same, an octave lower and longer
-export const quick = e => (e.land ? LAND : GATHER)[e.name]?.map(([a, b, l, v, k, d = 0]) => e.giant ? [a * .55, b * .55, l * 1.5, v * 1.15, k, d] : [a, b, l, v, k, d]) || [];
+// A deep thud alone is silent on a phone: it gets a tone above it, and is softer itself.
+const body = l => l.flatMap(n => n[4] !== w && n[0] < 210 ? [[n[0], n[1], n[2], n[3] * .6, n[4], n[5] || 0], [n[0] * 2.6, n[1] * 2.6, n[2] * .8, n[3] * .6, t, n[5] || 0]] : [n]);
+export const quick = e => body((e.land ? LAND : GATHER)[e.name] || []).map(([a, b, l, v, k, d = 0]) => e.giant ? [a * .55, b * .55, l * 1.5, v * 1.15, k, d] : [a, b, l, v, k, d]);
 export const call = e => e.call ? [[294, 392, .2, .15, t], [392, 587, .3, .14, t, .19], [196, 294, .42, .08, s, .04]] : [[659, 784, .2, .07, s], [784, 988, .24, .07, s, .18], [988, 1175, .3, .06, s, .38]];
 export const mend = e => e.call ? [[587, 294, .3, .15, t], [1400, 400, .25, .16, w]] : [[1175, 1175, .3, .06, s], [1568, 1568, .4, .05, s, .08], [2349, 2349, .4, .025, s, .14]];
 export const spring = () => [[300, 520, .1, .09, t], [700, 2100, .14, .15, w], [140, 80, .1, .1, s, .26]];

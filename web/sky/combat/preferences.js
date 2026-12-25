@@ -21,7 +21,7 @@ export function padOf(v) {
   return pad;
 }
 export function loadPrefs(store = globalThis.localStorage) {
-  const settings = { assist: 1, reduced: !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches, particles: 'auto', shake: true };
+  const settings = { assist: 1, reduced: !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches, particles: 'auto', shake: true, signs: 'calm' }; // MARKS: signs 'strong' = the big coloured shapes; never on by itself
   let v = null; try { v = JSON.parse(store.getItem(KEY)); } catch { /* private window */ }
   if (v && typeof v === 'object') for (const k in settings) if (typeof v[k] === typeof settings[k]) settings[k] = v[k];
   settings.pad = padOf(v);

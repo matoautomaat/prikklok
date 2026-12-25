@@ -22,7 +22,7 @@ export function createSpells(o) {
       for (const s of sets) safe(() => s.it.step?.(F, dt, F.hero));
       kit.finish(dt);
     },
-    waiting: look => kit.waiting(look),
+    warm: () => kit.warm(), /* SCREEN */ waiting: look => kit.waiting(look),
     dispose() { for (const s of sets) safe(() => s.it.dispose?.()); kit.dispose(); },
   };
 }

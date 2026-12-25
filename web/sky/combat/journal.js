@@ -3,15 +3,10 @@ import { SKILLS, REACTIONS } from './rt_skills.js';
 import { glyph } from './glyph.js';
 import { PAD } from './controller.js';
 import { createSkillPage } from './skillpage.js';
+import { createParts, dustArt } from './reward_parts.js';
+import { JEWEL as colors, LABELS as labels, STEPS, amount, compare as against, goalFor, goalOf, improveCost, makeCost, plusOf, signed, statsOfItem, trickOf } from './reward_words.js';
 
-const colors = ['#fffefa', '#94ef83', '#79bfff', '#d2a7ff', '#ffd776', '#ff526e', '#97ffff', '#eed4ff'];
-const labels = {
-  hp: ['Health','生命'], attack: ['Attack','攻击'], defence: ['Defense','防御'], crit: ['Critical chance','暴击率'], critDamage: ['Critical damage','暴击伤害'],
-  attackSpeed: ['Attack speed','攻击速度'], speed: ['Walking speed','移动速度'], cdr: ['Cheaper spells','技能消耗降低'], elemental: ['Element damage','元素伤害'],
-  resist: ['Element resistance','元素抗性'], leech: ['Life steal','吸血'], staggerResist: ['Steadiness','韧性'],
-};
 const padNames = ['A','B','X','Y','LB','RB','LT','RT','View','Start','L3','R3','↑','↓','←','→'];
-const number = (k, n) => k === 'hp' ? n : (Math.round(n * 1000) / 10) + '%';
 const list = (o, fn) => Object.entries(o).map(([k, v]) => fn(k, v)).join('');
 const btn = (key, text, state = '', disabled = false) => `<button type="button" data-rt="${key}" class="${state}" ${disabled ? 'disabled' : ''}>${text}</button>`;
 const option = (k, label, active) => `<option value="${k}" ${active ? 'selected' : ''}>${label}</option>`;
@@ -21,9 +16,10 @@ export function createJournal({ root, store, word, t, bosses = true, settings, s
   const box = document.createElement('div'), tpl = t.of;
   box.className = 'rt-journal'; box.hidden = true; root.append(box);
   const title = { gear: word('Gear','装备'), skills: word('Spells','技能'), path: word('My path','修行'), settings: word('Controls','控制') };
-  let tab, chosen, filter = '', confirm = false, waiting = false, fresh = false;
+  let tab, chosen, filter = '', confirm = false, waiting = false;
+  const parts = createParts({ word, t }), number = (k, n) => amount(k, n, t.lang === 'zh');
   const skillName = s => t.lang === 'zh' ? s.zh : s.name;
-  const effects = o => Object.entries(o).map(([k,v]) => (v > 0 ? '+' : '') + number(k, v) + ' ' + tpl(labels[k])).join(' · ');
+  const effects = o => Object.entries(o).map(([k,v]) => signed(k, v, t.lang === 'zh') + ' ' + tpl(labels[k])).join(' · ');
   const skills = createSkillPage({ word, t, box, save, practice: () => !!practice && !fighting(), change: send });
   skills.bind(() => heroOf(store.state));
   async function send(args) {
@@ -40,37 +36,49 @@ export function createJournal({ root, store, word, t, bosses = true, settings, s
   }
   function compare(h, item, equipped) {
     const before = statsOf(h), gear = { ...h.gear };
-    if (!equipped) gear[item.slot] = item.id;
+    if (!equipped) gear[against(h, item.id).slot] = item.id;
     const after = statsOf({ ...h, gear });
     return `<details><summary>${word('All values','全部属性')}</summary>${list(labels,(k,n) => {
       const d = after[k] - before[k];
       return `<p>${tpl(n)} <b>${number(k,before[k])} ${d ? ' → ' + number(k,after[k]) : ''}</b></p>`;
     })}</details>`;
   }
+  // One thing: what it is, what it does for you, and what you can do with it. A loose piece, also for the coming bag.
+  function thing(h, id) {
+    const i = ITEMS[id], worn = Object.values(h.gear), equipped = worn.includes(id), fav = h.favorites.includes(id), own = h.bag.includes(id), had = h.found.includes(id);
+    const wornSlot = Object.keys(h.gear).find(s => h.gear[s] === id), c = against(h, id), plus = plusOf(h, id), aim = goalFor(h, id), mine = h.goal === id;
+    const canBreak = own && !fav && !equipped && id !== 'sword0' && i.rarity !== 7;
+    const better = own ? improveCost(h, id) : null, make = own || had ? null : makeCost(h, id), price = own ? better : had ? i.rarity + 1 : make, short = price > h.dust ? price - h.dust : 0;
+    const now = statsOfItem(h, id, plus), then = better ? statsOfItem(h, id, plus + 1) : null, grows = then ? Object.keys(then).filter(k => then[k] !== now[k]).map(k => `${tpl(labels[k])} ${number(k, now[k])} → ${number(k, then[k])}`).join(' · ') : '';
+    const spend = (key, text) => btn(key, `${text} ${price} ${dustArt}`, short ? '' : 'active', !!short);
+    return `<article class="rt-card">
+      <header>${rune(i)}<div><small style="color:${colors[i.rarity]}">${tpl(RARITY[i.rarity])} · ${tpl(SLOTS[wornSlot || i.slot])}</small><h2>${parts.name(id, h)}</h2></div></header>
+      <p>${tpl(i.info) || word('Set up your gear for the next fight.','为下场战斗调整装备。')}</p>
+      <p class="rt-boost">${effects(now)}</p>
+      ${own && !equipped ? `<div class="rw-against">${parts.verdict(c)}${c.was ? `<small>${word('Now','当前')} · ${parts.name(c.was, h)}</small>` : ''}${parts.diffs(c)}</div>` : ''}
+      ${trickOf(id) ? parts.trick(id, plus > 0) : ''}
+      <div class="rt-row">${!own ? had ? spend('restore-'+id, word('Restore','重铸')) : make ? spend('make-'+id, word('Make','打造')) : ''
+        : equipped ? btn('remove-'+wornSlot,word('Take off','卸下'),'',id === 'sword0') : btn('equip-'+id,word('Put on','装备'),'active')}
+        ${own && i.slot === 'ring' && wornSlot !== 'ring2' ? btn('ring-'+id,word('As second ring','戴作戒指二')) : ''}${aim || mine ? btn(mine ? 'goal-' : 'goal-'+id, '◎ ' + (mine ? word('Is your goal','当前目标') : word('Goal','设为目标')), mine ? 'chosen' : '') : ''}${own ? btn('favorite-'+id,fav ? '★' : '☆','rt-star') : ''}</div>
+      ${own ? `<div class="rw-better"><span class="rw-steps" aria-label="${word('Step ','强化 ')}${plus} / ${STEPS}">${'●'.repeat(plus)}${'○'.repeat(STEPS - plus)}</span>${better ? `${spend('improve-'+id, word('Improve','强化'))}<small>${grows}</small>` : `<small>${word('Already at its best','已强化到最高')}</small>`}</div>` : ''}
+      ${short ? `<p class="rw-short">${word(`${short} more dust needed. Every win gives dust.`,`还差 ${short} 星屑，每次胜利都会获得星屑。`)}</p>` : ''}
+      ${aim?.kind === 'win' ? parts.goal(aim) : ''}
+      ${own ? compare(h,i,equipped) : ''}
+      ${canBreak ? btn('salvage-'+id,confirm ? word('Are you sure?','确认分解？') : `${word('Take apart','分解')} +${1+i.rarity} ${dustArt}`,'rw-break' + (confirm ? ' danger' : '')) : ''}</article>`;
+  }
   const pages = {
     gear(h) {
-      const inventory = filter === 'all' ? h.found : filter === 'fav' ? h.favorites : h.bag;
+      const inventory = filter === 'all' ? h.found : filter === 'fav' ? h.favorites : filter === 'make' ? Object.keys(ITEMS).filter(id => !h.found.includes(id) && goalFor(h, id)) : h.bag;
       const ids = inventory.filter(id => !SLOTS[filter] || ITEMS[id].slot === filter);
       if (!ids.includes(chosen)) chosen = ids[0];
-      const i = ITEMS[chosen], worn = Object.values(h.gear), equipped = worn.includes(chosen), fav = h.favorites.includes(chosen);
-      const wornSlot = Object.keys(h.gear).find(s => h.gear[s] === chosen), own = h.bag.includes(chosen);
-      const canBreak = own && !fav && !equipped && i.id !== 'sword0' && i.rarity !== 7;
-      const compareWith = i && ITEMS[h.gear[i.slot]];
-      return `<div class="rt-columns"><article>
-        <div class="rt-row"><select aria-label="${title.gear}" data-field="filter">${list({ '': [ 'Bag','背包' ], fav:['Favorites','收藏'], all:['Found','图鉴'], ...SLOTS },(k,v) => k === 'ring2' ? '' : option(k,tpl(v),filter === k))}</select>
-        <small>${ids.length} · ✧ ${h.dust}</small></div>
-        <div class="rt-grid">${ids.map(id => btn('item-'+id,rune(ITEMS[id])+'<span>'+tpl(ITEMS[id].name)+'</span>' + (worn.includes(id) ? '✓' : h.favorites.includes(id) ? '★' : ''),chosen === id ? 'chosen' : '')).join('')}</div>
-        </article>${!i ? '<article>'+word('Nothing found yet','暂无物品')+'</article>' : `<article class="rt-card">
-        <header>${rune(i)}<div><small style="color:${colors[i.rarity]}">${fresh ? word('New · ','新获得 · ') : ''}${tpl(RARITY[i.rarity])} · ${tpl(SLOTS[wornSlot || i.slot])}</small>
-        <h2>${tpl(i.name)}</h2></div></header>
-        <p>${tpl(i.info) || word('Set up your gear for the next fight.','为下场战斗调整装备。')}</p>
-        <p class="rt-boost">${effects(i.stats)}</p>
-        ${!equipped && compareWith ? '<p>'+word('Now','当前')+' · '+tpl(compareWith.name)+'<br>'+effects(compareWith.stats)+'</p>' : ''}
-        <div class="rt-row">${!own ? btn('restore-'+chosen,word('Restore','重铸')+' ✧ '+(i.rarity+1),'active',h.dust < i.rarity+1) :
-          (equipped ? btn('remove-'+wornSlot,word('Take off','卸下'),'',chosen === 'sword0') : btn('equip-'+chosen,word('Equip','装备'),'active'))
-          + (i.slot === 'ring' ? btn('ring-'+chosen,tpl(SLOTS.ring2),'',wornSlot === 'ring2') : '')
-          + btn('favorite-'+chosen,fav ? '★' : '☆','rt-star')}${canBreak ? btn('salvage-'+chosen,confirm ? word('Are you sure?','确认分解？') : word('Take apart','分解') + ' +'+(1+i.rarity)+' ✧',confirm ? 'danger' : '') : ''}</div>
-        ${compare(h,i,equipped)}</article>`}</div>`;
+      const worn = Object.values(h.gear), aim = goalOf(h);
+      const mark = id => worn.includes(id) ? '✓' : ['up', 'more', 'empty'].includes(h.bag.includes(id) && against(h, id)?.verdict) ? '▲' : '';
+      return `<div class="rw-top">${aim ? btn('aim-' + aim.id, parts.goal(aim), 'rw-aim') : `<p>${word('Choose something and tap Goal. After every win you see how close you are.','选一件装备设为目标，每次胜利后都能看到进度。')}</p>`}${parts.dust(h.dust)}<small>${parts.dustUse()}</small></div>
+      <div class="rt-columns"><article>
+        <div class="rt-row"><select aria-label="${title.gear}" data-field="filter">${list({ '': [ 'Bag','背包' ], fav:['Favorites','收藏'], all:['Found','图鉴'], make:['Still to make','尚未拥有'], ...SLOTS },(k,v) => k === 'ring2' ? '' : option(k,tpl(v),filter === k))}</select>
+        <small>${ids.length}</small></div>
+        <div class="rt-grid">${ids.map(id => btn('item-'+id,rune(ITEMS[id])+'<span>'+parts.name(id, h)+'</span><i class="rw-marks">' + [mark(id), h.favorites.includes(id) && '★', h.goal === id && '◎'].filter(Boolean).join(' ') + '</i>',(chosen === id ? 'chosen' : '') + (h.bag.includes(id) ? '' : ' is-away'))).join('')}</div>
+        </article>${!chosen ? '<article>'+word('Nothing here yet','暂无物品')+'</article>' : thing(h, chosen)}</div>`;
     },
     skills: h => skills.html(h),
     path(h) {
@@ -95,6 +103,7 @@ export function createJournal({ root, store, word, t, bosses = true, settings, s
         : `<p>${word('WASD walks · left click or J strikes · 1 2 3 spells · Shift with a direction, or a short right click, dodges · right drag turns the camera · space jumps high, C goes down.','WASD 移动 · 左键或 J 攻击 · 1 2 3 技能 · Shift 加方向或单击右键闪避 · 按住右键拖动旋转视角 · 空格高跳，C 下降。')}</p>
         <p>${word('Tab picks another target · Q locks it · E asks your friend for help, hold to wait · K opens the spells.','Tab 切换目标 · Q 锁定 · E 请伙伴帮忙，长按待命 · K 打开技能。')}</p>`}
         <div class="rt-prefs">${setting('assist',word('Aim help','瞄准辅助'),{0:yes.false,0.5:word('Light','轻'),1:yes.true})}
+        ${setting('signs',word('Signs on the ground','地面提示'),{calm:word('Calm','自然'),strong:word('Extra clear','醒目')}) /* MARKS */}
         ${setting('particles',word('Particles','粒子'),{auto:word('Automatic','自动'),low:word('Few','少'),high:word('Many','多')})}
         ${setting('reduced',word('Fewer flashes','减少闪光'),yes)}${setting('shake',word('Camera shake','镜头震动'),yes)}</div>
         <details><summary>${word('Controller','手柄')}</summary><div class="rt-prefs">${list(PAD,k=>setting(k,actions[k],buttons,true))}</div></details>`;
@@ -119,9 +128,13 @@ export function createJournal({ root, store, word, t, bosses = true, settings, s
     if (k === 'close') return back();
     if (k === 'leave') return leave();
     const scroll = box.querySelector('main').scrollTop;
-    let args; fresh = false;
+    let args;
     if (Object.hasOwn(title,k)) { tab = k; filter = ''; }
     else if (k === 'item') chosen = v;
+    else if (k === 'aim') { chosen = v; filter = h.bag.includes(v) ? '' : h.found.includes(v) ? 'all' : 'make'; }
+    else if (k === 'goal') args = { goal: v || null };
+    else if (k === 'improve') args = { improve: v, step: plusOf(h, v) + 1 };
+    else if (k === 'make') { filter = ''; args = { make: v }; }
     else if (k === 'practice') { back(); practice?.(); return; }
     else if (k === 'slot' || k === 'skill' || k === 'set') { args = skills.click(k, +v, h);
     } else if (k === 'form') args = { form: !h.form };
@@ -136,7 +149,7 @@ export function createJournal({ root, store, word, t, bosses = true, settings, s
     if (!Object.hasOwn(title,k)) box.querySelector('main').scrollTop = scroll;
   };
   return {
-    show(k, id) { skills.open(); tab = k; chosen = id; fresh = !!id; filter = ''; confirm = false; box.hidden = false; draw(); },
+    show(k, id) { skills.open(); tab = k; chosen = id; filter = ''; confirm = false; box.hidden = false; draw(); },
     get open() { return !box.hidden; },
     hide() { box.hidden = true; box.replaceChildren(); }, dispose() { skills.dispose(); box.remove(); },
   };

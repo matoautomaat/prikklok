@@ -2,6 +2,7 @@
 // Pure data and small tests. No clock, no picture: the same calls replay on the server.
 import { Math } from './rt_exact.js'; // SPEED: the same last digit on every phone
 import { turn, yawTo, emit } from './rt_space.js';
+import { shell } from './rt_habits.js'; // MIND
 
 export const COUNTER = .55; // after a blow has fallen nobody warns again for this long: room for one safe cut
 export const FRONT = 1.92; // 110 degrees: where closed plates and braced feet are
@@ -22,7 +23,7 @@ export const NATURE = {
 // moves; a hunt of your own level is over in about ten to fifteen seconds. Its Echo is only there to make you look twice.
 const LIFE = {
   zijdra: 3.6, bambas: 3.6, lumi: 3.6, oeli: 3.6, theepo: 3.6, tingel: 3.6, inkra: 3.6, vliero: 3.7, snippo: 3.7, vonkel: 3.9, lampio: 3.9,
-  kwaki: 3.9, lotil: 3.9, porsela: 3.7, dakko: 3.8, zegella: 4, mosso: 4.4, trommo: 4.3, geodor: 4.6,
+  kwaki: 3.9, lotil: 3.9, porsela: 3.7, dakko: 3.8, zegella: 4, mosso: 4.3, trommo: 4.1, geodor: 3.8, // BEAT: the last three a little less: their armour makes them last longer by itself
 };
 export const lifeOf = (species, second) => second ? 1.5 : LIFE[species] || 3.7;
 // The first animals you meet hit softly: full force from level 9 on.
@@ -39,6 +40,7 @@ export const offNose = (e, from) => Math.abs(turn(yawTo(e, from) - e.yaw));
 
 // A cut on closed plates: half, and the second one makes it angry.
 export function guarded(F, e, from, combo) {
+  if (e.habit) return shell(F, e, from, combo); // MIND: a shut shell between two strings
   const q = e.cue, n = natureOf(e);
   if (!combo || !q?.own || !n.guard || e.stun || q.t >= q.duration || offNose(e, from) > FRONT / 2) return 1;
   e.rattle = (e.rattle || 0) + 1;

@@ -1,6 +1,7 @@
 // Wolkentuin: the traveller's own page. Equipment belongs here, never in the creatures' bag.
 // The browser and the Echo function use these same tables for comparisons and actual combat.
-import { STARTER_SETS, opensAt, ownsSpell, playSet, rankOf, usesOf } from './spells.js';
+import { SPELLS, STARTER_SETS, opensAt, ownsSpell, playSet, rankOf, usesOf } from './spells.js';
+import { TRICKS, STEPS, improvePrice, makePrice, winDust } from './forge.js';
 export const SLOTS = {
   weapon: ['Weapon', '主手'], offhand: ['Shield', '副手'], helmet: ['Helmet', '头盔'], chest: ['Armor', '胸甲'],
   gloves: ['Gloves', '手套'], boots: ['Boots', '战靴'], necklace: ['Necklace', '项链'],
@@ -67,6 +68,10 @@ const HANDLING = {
   artifact: ['After a blow you find your balance sooner.', '受击后更快恢复平衡。'],
   cloak: ['Makes you stronger. You do not see it on your back.', '提升属性，背上不会显示。'],
 };
+// BEAT: the three highest grades give something every fighter feels, not only who casts spells: a blade cuts harder, everything else gives life.
+// Not for the weapons that already win fastest (staff, book, bow and most weapons with a power of their own). Nothing became weaker.
+const EDGE = [0, 0, 0, 0, .14, .21, .3], BODY = [0, 0, 0, 0, 2, 3, 5], QUICK = ['staff', 'book', 'bow'], KEEN = ['void', 'phoenix', 'blood', 'celestial'];
+const plus3 = (a, b) => Math.round(1000 * ((a || 0) + b)) / 1000;
 export const ITEMS = {};
 for (const [key, [nl, zh, base]] of Object.entries(BASES)) {
   const slot = SLOTS[key] ? key : 'weapon', family = key === 'offhand' ? 'shield' : key;
@@ -74,14 +79,17 @@ for (const [key, [nl, zh, base]] of Object.entries(BASES)) {
     const id = key + rarity, stats = {};
     if (slot !== 'cloak') {
       for (const [k, v] of Object.entries(base)) stats[k] = v < 0 ? v : Math.round(1000 * v * (1 + rarity * 0.1)) / 1000;
-      stats[stat] = (stats[stat] || 0) + val;
     }
+    stats[stat] = (stats[stat] || 0) + val; // a cloak too: until 24-12-2026 the gift of every tenth level did nothing at all, whatever its text said
+    if (slot !== 'weapon') { if (BODY[rarity]) stats.hp = (stats.hp || 0) + BODY[rarity]; } else if (EDGE[rarity] && !QUICK.includes(key)) stats.attack = plus3(stats.attack, EDGE[rarity]);
     ITEMS[id] = { id, slot, family, name: [nl + ' · ' + forge, cn + zh], rarity, stats, tint, perk: null, info: HANDLING[key] };
   });
 }
 function special(id, family, name, info, tint, rarity = 4, extra = {}) {
   const base = ITEMS[family + 4];
-  ITEMS[id] = { ...base, id, name, info, tint, rarity, stats: { ...base.stats, ...extra }, perk: base.slot === 'weapon' ? id : null };
+  const stats = { ...base.stats, ...extra };
+  if (base.slot === 'weapon') { stats.attack = plus3(stats.attack, (KEEN.includes(id) ? EDGE[rarity] : 0) - EDGE[4]); if (!stats.attack) delete stats.attack; }
+  ITEMS[id] = { ...base, id, name, info, tint, rarity, stats, perk: base.slot === 'weapon' ? id : null };
 }
 special('infernal', 'greatsword', ['Flame Fang', '狱炎牙'], ['Always on fire. A heavy strike sends a sea of fire forward.', '剑刃常燃，重击掀起火浪。'], '#ff7b32');
 special('thunder', 'sword', ['Thunder God', '雷神之刃'], ['Every third hit makes the lightning jump over.', '每第三击触发连锁闪电。'], '#63dbff');
@@ -106,9 +114,31 @@ export function heroOf(state) {
     skills: STARTER_SETS[0].slice(), sets: STARTER_SETS.map(s => s.slice()), mastery: {}, uses: {},
     // catches and raijinCaught: how it went before the wild hunts, kept as they are. friends: who came along by itself since then,
     // also before there was a page like this (habitat.js).
-    spec: 0, form: false, sovereign: false, quest: 0, dust: 0, wins: 0, catches: 0, friends: Object.values(state?.homes ?? {}).reduce((n, h) => n + (h?.n | 0), 0), raijinCaught: false, bosses: {}, discoveries: [],
+    spec: 0, form: false, sovereign: false, quest: 0, dust: 0, wins: 0, catches: 0, friends: Object.values(state?.homes ?? {}).reduce((n, h) => n + (h?.n | 0), 0), raijinCaught: false, bosses: {}, discoveries: [], goal: null, plus: {},
   };
 }
+const GROWS = .2; // every step makes what is good about a thing a fifth better; what is slow about it stays as it was
+// ---- dust: what it is for (prices: forge.js). A save from before has no `plus` and no `goal`: that reads as nothing done, nothing chosen.
+export const dustOf = id => ITEMS[id].rarity + 1; // what a double becomes, what taking apart gives and what bringing back costs
+export const plusOf = (h, id) => Math.min(STEPS, h.plus?.[id] | 0);
+export const statsOfItem = (h, id, plus = plusOf(h, id)) => Object.fromEntries(Object.entries(ITEMS[id].stats).map(([k, v]) =>
+  [k, v > 0 && plus ? k === 'hp' ? Math.max(v + plus, Math.round(v * (1 + GROWS * plus))) : Math.round(1000 * v * (1 + GROWS * plus)) / 1000 : v]));
+export const improveCost = (h, id) => !h.bag.includes(id) || plusOf(h, id) >= STEPS ? null : improvePrice(ITEMS[id].rarity, plusOf(h, id) + 1);
+// What a thing you never had costs. null: it is only won (a giant's own thing), or you had it already.
+export const makeCost = (h, id) => h.found.includes(id) || SPOIL_OF[id] || id === 'titan' || ITEMS[id].slot === 'cloak' ? null : makePrice(ITEMS[id].rarity, !!ITEMS[id].perk);
+// The one thing you work towards. have and need are dust; for `win` need is one victory over `boss`.
+// The two of the last hunts (thunder, celestial) are not open to everybody, so nobody is sent after them.
+export function goalFor(h, id) {
+  if (typeof id !== 'string' || !Object.hasOwn(ITEMS, id)) return null;
+  const goal = (kind, need) => ({ id, kind, have: Math.min(h.dust, need), need });
+  if (h.bag.includes(id)) { const need = improveCost(h, id); return need ? { ...goal('improve', need), step: plusOf(h, id) + 1 } : null; }
+  if (h.found.includes(id)) return goal('restore', dustOf(id));
+  const boss = SPOIL_OF[id]; if (boss) return ['raijin', 'sovereign'].includes(boss) ? null : { id, kind: 'win', have: 0, need: 1, boss };
+  const need = makeCost(h, id); return need ? goal('make', need) : null;
+}
+export const goalOf = h => goalFor(h, h.goal);
+// Which small effects are awake: on what you wear, from the first step on.
+export const tricksOf = h => Object.values(h.gear).filter(id => plusOf(h, id) > 0 && TRICKS[ITEMS[id].slot]).map(id => TRICKS[ITEMS[id].slot].id).sort();
 // skills: what the saved set plays as now, ranks: how well you know each of them.
 export function statsOf(h) {
   const skills = playSet(h.skills, h.level, h.sovereign);
@@ -120,7 +150,8 @@ export function statsOf(h) {
     shieldTint: ITEMS[h.gear.offhand]?.tint ?? null, wingTint: ITEMS[h.gear.cloak]?.tint ?? null,
     form: h.form, mastery: { ...h.mastery }, skills, ranks: Object.fromEntries(skills.map(id => [id, rankOf(usesOf(h, id))])),
   };
-  for (const bonus of [SPECS[h.spec].stats, ...Object.values(h.gear).map(id => ITEMS[id].stats)]) {
+  const tricks = tricksOf(h); if (tricks.length) stats.tricks = tricks;
+  for (const bonus of [SPECS[h.spec].stats, ...Object.values(h.gear).map(id => statsOfItem(h, id))]) {
     for (const [k, v] of Object.entries(bonus)) stats[k] += v;
   }
   for (const [k, cap] of Object.entries({ defence: 0.45, crit: 0.75, cdr: 0.4, speed: 1.25, leech: 0.18, resist: 0.45, staggerResist: 0.6 })) stats[k] = Math.min(cap, stats[k]);
@@ -150,7 +181,7 @@ export function changeHero(h, a) {
     const item = own(a.salvage);
     if (item.rarity >= 2 && a.confirm !== true || item.rarity === 7 || item.id === 'sword0' || h.favorites.includes(item.id) || Object.values(h.gear).includes(item.id)) no('locked');
     h.bag = h.bag.filter(id => id !== item.id);
-    h.dust += 1 + item.rarity;
+    h.dust += dustOf(item.id);
   } else if (a.skills !== undefined) {
     if (!Array.isArray(a.skills) || a.skills.length !== 4 || new Set(a.skills).size !== 4) no();
     if (!a.skills.every(id => unlocked(h, id))) no('locked');
@@ -165,48 +196,88 @@ export function changeHero(h, a) {
     h.form = a.form;
   } else if (a.restore !== undefined) {
     if (!h.found.includes(a.restore) || h.bag.includes(a.restore)) no('not_yours');
-    const cost = ITEMS[a.restore].rarity + 1;
-    if (h.dust < cost) no('not_ready');
-    h.dust -= cost; h.bag.push(a.restore);
+    spend(h, dustOf(a.restore)); h.bag.push(a.restore);
+  } else if (a.make !== undefined) { // a thing you never had, without waiting for luck
+    if (typeof a.make !== 'string' || !Object.hasOwn(ITEMS, a.make)) no();
+    const cost = makeCost(h, a.make); if (!cost || h.bag.includes(a.make)) no('locked');
+    spend(h, cost); h.bag.push(a.make); h.found.push(a.make);
+    if (h.goal === a.make) h.goal = null;
+  } else if (a.improve !== undefined) { // step: the one you saw, so a second tap or a late copy never pays twice
+    const item = own(a.improve), cost = improveCost(h, item.id);
+    if (!cost || a.step !== undefined && a.step !== plusOf(h, item.id) + 1) no('locked');
+    spend(h, cost); h.plus = { ...h.plus, [item.id]: plusOf(h, item.id) + 1 };
+    if (h.goal === item.id && plusOf(h, item.id) >= STEPS) h.goal = null;
+  } else if (a.goal !== undefined) {
+    if (a.goal !== null && !goalFor(h, a.goal)) no('locked');
+    h.goal = a.goal;
   } else no();
 }
+const spend = (h, cost) => { if (h.dust < cost) no('not_ready'); h.dust -= cost; };
+// -> what really happened. dust 0: it is in your bag now (back: you had it once before). More: you had it, and it became that much dust.
 function give(h, id) {
-  if (!h.found.includes(id)) h.found.push(id);
-  if (!h.bag.includes(id)) h.bag.push(id);
-  else h.dust += ITEMS[id].rarity + 1;
-  return id;
+  if (h.bag.includes(id)) { const dust = dustOf(id); h.dust += dust; return { id, dust }; }
+  const back = h.found.includes(id);
+  h.bag.push(id); if (!back) h.found.push(id);
+  if (h.goal === id) h.goal = null; // it came by itself
+  return { id, dust: 0, ...(back && { back }) };
 }
+// -> what the new levels brought: { levels, gained, opened }, only what there is.
 export function gain(h, n) {
+  const was = h.level, gained = [], out = {};
   h.xp += n;
   while (h.next && h.xp >= h.next) {
     h.xp -= h.next; h.next = nextXP(++h.level);
-    if (h.level % 10 === 0) give(h, 'cloak' + h.level / 10);
+    if (h.level % 10 === 0) gained.push({ ...give(h, 'cloak' + h.level / 10), level: h.level });
   }
   if (!h.next) h.xp = 0;
+  const opened = Object.keys(SPELLS).map(Number).filter(id => opensAt(id) > was && opensAt(id) <= h.level && !h.sovereign);
+  if (h.level > was) out.levels = h.level - was;
+  if (gained.length) out.gained = gained;
+  if (opened.length) out.opened = opened;
+  return out;
 }
 const SPOILS = { raijin: 'thunder', nian: 'infernal', krakel: 'moon', diepbek: 'winter', donderwiek: 'storm', holle: 'void', sovereign: 'celestial' };
+const SPOIL_OF = Object.fromEntries(Object.entries(SPOILS).map(([boss, id]) => [id, boss]));
 const RARE = ['echo', 'blood', 'phoenix'];
 const pools = TIERS.map((_, i) => Object.keys(ITEMS).filter(id => ITEMS[id].rarity === i && !ITEMS[id].perk && ITEMS[id].slot !== 'cloak'));
 function loot(h, boss, roll) {
   const pick = list => list[Math.floor(roll() * list.length)];
   if (boss && !h.bosses[boss]) return SPOILS[boss];
-  if (roll() < (boss ? 0.35 : 0.045)) return pick(RARE);
+  const fresh = list => { const l = list.filter(id => !h.bag.includes(id)); return l.length ? l : list; };
+  const wish = list => list.includes(h.goal) && !h.bag.includes(h.goal) ? (roll(), h.goal) : null; // what you work towards goes first in its own kind
+  if (roll() < (boss ? 0.35 : 0.045)) return wish(RARE) ?? pick(fresh(RARE)); // a rare one you miss before one you have, as with all others
   const r = roll(), grade = r < 0.01 ? 6 : r < 0.03 ? 5 : r < 0.1 ? 4 : r < 0.26 ? 3 : r < 0.52 ? 2 : r < 0.82 ? 1 : 0;
-  const pool = pools[Math.max(grade, boss ? 4 : 0)], missing = pool.filter(id => !h.bag.includes(id));
-  return pick(missing.length ? missing : pool);
+  const pool = pools[Math.max(grade, boss ? 4 : 0)];
+  return wish(pool) ?? pick(fresh(pool));
 }
 // Called once, only after the outcome and casts have been recomputed from the fight.
 // plain: a fight from before an update that nobody can recompute: experience, no equipment.
-export function reward(h, { boss, level, casts, reactions, plain, share = 1 }, roll) {
+export function reward(h, { boss, level, casts, reactions, plain, share = 1, more = 0 }, roll) {
   const out = { heroXP: Math.round(((boss ? 115 : 35) + level * (boss ? 4 : 2)) * share) }; // OPEN: share, one of several beaten together
-  gain(h, out.heroXP);
+  const was = h.level; // before this win
+  Object.assign(out, gain(h, out.heroXP));
+  const mastery = [];
   for (const skill of new Set(casts)) {
+    const knew = usesOf(h, skill);
     h.uses[skill] = Math.min(20, (h.uses[skill] || 0) + 1);
     h.mastery[skill] = Math.min(5, Math.floor(h.uses[skill] / 2));
+    const uses = usesOf(h, skill), rank = rankOf(uses);
+    if (uses > knew) mastery.push({ id: skill, uses, rank, ...(rank > rankOf(knew) && { up: true }) });
   }
   for (const name of reactions) if (!h.discoveries.includes(name)) h.discoveries.push(name);
   h.wins++;
-  if (!plain) out.loot = give(h, loot(h, boss, roll));
+  if (mastery.length) out.mastery = mastery;
+  let dust = 0; // all of this win together
+  if (!plain) {
+    const wish = h.goal, thing = give(h, loot(h, boss, roll));
+    h.dust += dust = boss && !h.bosses[boss] ? 0 : winDust(level, was, boss, more); // the first time a giant gives its own thing, that is the gift
+    out.gained = [...(out.gained || []), thing];
+    // loot is what a page from before shows as a new thing. A double is no new thing, so that page hears nothing of it.
+    if (!thing.dust) out.loot = thing.id;
+    if (wish === thing.id) out.reached = wish;
+  }
+  for (const g of out.gained || []) dust += g.dust;
+  if (dust) out.dust = dust;
   if (boss) h.bosses[boss] = (h.bosses[boss] || 0) + 1;
   if (boss === 'raijin' && !h.quest) h.quest = 1;
   if (boss === 'sovereign' && h.quest > 0 && h.quest < 3) { crown(h); out.crown = true; }

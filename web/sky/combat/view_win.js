@@ -2,8 +2,10 @@
 // small lights.
 // On the screen: one small card with what you got. No button to close it, nothing to choose, it goes by itself.
 import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
-import { glyph } from './glyph.js';
 import { stoneArt } from '../echo/craft_art.js'; // the same small pictures as on the page where you make lanterns
+import { createParts, dustArt, safe } from './reward_parts.js';
+import { ITEMS, JEWEL, compare, goalOf, inOrder, together } from './reward_words.js';
+import { SKILLS } from './rt_skills.js';
 
 const { sin, cos, PI, min, max } = Math, cream = 0xfff3d6, gold = 0xffd873;
 export const PUFF = .55, LIGHTS = 10, SHOW = 4200; // seconds after the last blow; how many lights; how long the card stays
@@ -39,25 +41,80 @@ export function createFarewell(ink) {
   return { draw, reset };
 }
 
-const RANK = ['#fffefa', '#94ef83', '#79bfff', '#d2a7ff', '#ffd776', '#ff526e', '#97ffff', '#eed4ff'];
-const text = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-export function createWinCard({ box, t, word, settings, open }) {
+const LONG = 9000, LEAST = 1600; // with a choice in it it stays longer; seen shorter than LEAST because the next fight began: shown again after it
+// The small card after a win: what the service has said and nothing else (reward_words.js). No button to close it, you walk on under it.
+//   wait(names)   the fight is over, the answer is on its way        show(data)   the answer: reward_words.js readReward() with names, materials
+//   fail(text)    no reward, said honestly                           hold(on)     a fight is going on: keep it for after
+// hero(): how you are now. wear(id, slot): puts it on -> a promise. open(id): the page of that thing.
+export function createWinCard({ box, t, word, settings, open, hero = () => null, wear = null, near = () => null }) {
   const el = document.createElement('div'); el.className = 'rt-won'; el.hidden = true; box.append(el);
-  let timer = 0;
-  const hide = () => { clearTimeout(timer); el.hidden = true; el.classList.remove('on'); };
-  // xp: number. item: an entry of ITEMS or null. materials: [{ id, n, name, color }], names in the right language.
-  function show({ xp = 0, item = null, materials = [] }) {
-    hide();
-    const rows = [];
-    if (xp > 0) rows.push(`<span class="rt-won-xp"><b>+${Math.round(xp)}</b><small>${word('experience', '经验')}</small></span>`);
-    if (item) rows.push(`<button type="button" class="rt-won-item" style="--jewel:${RANK[item.rarity] || RANK[0]}"><i>${glyph(item.family, item.tint)}</i><b>${text(t.of(item.name))}</b></button>`);
-    for (const m of materials.slice(0, 2)) rows.push(`<span class="rt-won-stuff" style="--jewel:${text(m.color)}"><i>${stoneArt(m.id)}</i><b>${text(m.name)}</b><small>×${m.n | 0}</small></span>`);
-    el.innerHTML = `<strong role="status">${word('You won', '胜利')}</strong><div>${rows.join('')}</div>`;
-    el.classList.toggle('calm', !!settings.reduced);
-    [...el.lastChild.children].forEach((r, i) => r.style.setProperty('--i', i));
-    const b = el.querySelector('button'); if (b) b.onclick = () => { hide(); open(item.id); };
-    el.hidden = false; void el.offsetWidth; el.classList.add('on');
-    timer = setTimeout(() => { el.classList.remove('on'); timer = setTimeout(hide, 420); }, item ? SHOW + 1200 : SHOW);
+  const parts = createParts({ word, t }), told = new Set();
+  let timer = 0, now = null, since = 0, held = false, kept = null, asked = null;
+  const hide = () => { clearTimeout(timer); el.hidden = true; el.classList.remove('on', 'is-still'); now = null; };
+  const later = ms => { clearTimeout(timer); timer = setTimeout(() => { if (el.matches?.(':hover') && !settings.touch) return later(900); el.classList.remove('on'); timer = setTimeout(hide, 420); }, ms); };
+  function thing(g, h) {
+    const item = ITEMS[g.id] || g.item, stub = !ITEMS[g.id];
+    if (g.dust) return `<div class="rt-won-item is-double">${parts.gem(item, 'is-dull')}<span class="rt-won-text"><small>${word('You had it already', '已拥有')}</small><b>${safe(t.of(item.name))}</b><small class="rt-won-dust">${word(`Became ${g.dust} dust`, `化为 ${g.dust} 星屑`)} ${dustArt}</small></span></div>`;
+    const c = !stub && h?.gear ? compare(h, g.id) : null, own = !stub && h?.bag?.includes(g.id), head = g.back ? word('Back', '失而复得') : g.sure ? word('New', '新获得') : '';
+    return `<div class="rt-won-item" style="--jewel:${JEWEL[item.rarity] || JEWEL[0]}"><button type="button" class="rt-won-look">${parts.gem(item)}<span class="rt-won-text"><small>${head ? `<em>${head}</em> · ` : ''}${parts.rarity(item)}${stub ? '' : ' · ' + parts.slot(g.id)}</small><b>${safe(t.of(item.name))}</b>${item.info ? `<small class="rt-won-info">${safe(t.of(item.info))}</small>` : ''}</span></button>
+      ${c ? `${parts.verdict(c)}` : ''}${c && own && wear && c.verdict !== 'worn' ? `<button type="button" class="rt-won-wear" data-wear="${g.id}" data-slot="${c.slot}">${word('Put on', '装备')}</button>` : ''}${c ? parts.diffs(c, 3) : ''}</div>`;
   }
-  return { show, hide, dispose() { hide(); el.remove(); } };
+  // One thing speaks, the others are only named: this stays a small card.
+  const others = (list, more) => `<p class="rt-won-others">${list.map(g => `<span>${parts.gem(ITEMS[g.id] || g.item, g.dust ? 'is-dull' : '')}<q>${safe(t.of((ITEMS[g.id] || g.item).name))}</q>${g.dust ? ` <small><s>${word('you had it already', '已拥有')}</s> +${g.dust} ${dustArt}</small>` : ''}</span>`).join('')}${more ? `<span>${word(`and ${more} more`, `还有 ${more} 件`)}</span>` : ''}</p>`;
+  function draw() {
+    const d = now, h = hero() || d.hero, list = inOrder(d.gained), shown = list.slice(0, 3), more = list.length - shown.length;
+    const rows = shown.length ? [thing(shown[0], h)] : [];
+    if (shown.length > 1) rows.push(others(shown.slice(1), more));
+    const loose = d.dust - shown.reduce((n, g) => n + g.dust, 0); // what is not said yet by a double above
+    const stuff = [loose > 0 && `<span class="rt-won-stuff">${dustArt}<b>+${loose}</b><small>${word('dust', '星屑')}</small></span>`,
+      ...(d.materials || []).slice(0, 2).map(m => `<span class="rt-won-stuff" style="--jewel:${safe(m.color)}"><i>${stoneArt(m.id)}</i><b>+${m.n | 0}</b><small>${safe(m.name)}</small></span>`)].filter(Boolean).join('');
+    const open_ = d.opened.map(id => t.lang === 'zh' ? SKILLS[id].zh : SKILLS[id].name);
+    if (open_.length) rows.push(`<p class="rt-won-line is-good">${open_.length > 1 ? word('New spells: ', '新技能：') : word('New spell: ', '新技能：')}${safe(open_.join(word(', ', '、')))}</p>`);
+    const spell = parts.skill(d.mastery); if (spell) rows.push(spell.replace('rw-skill', list.some(g => !g.dust) ? 'rw-skill is-extra' : 'rw-skill'));
+    const goal = h?.gear ? goalOf(h) : null;
+    if (d.reached) rows.push(`<p class="rt-won-line is-good">${word('You reached your goal', '目标达成')}</p>`);
+    // What now: how far your goal is, or who is close by.
+    const q = parts.next(goal, near?.()); if (q) rows.push(q); else if (d.dust > 0 && !d.reached) rows.push(`<p class="rt-won-line">${parts.dustUse()}</p>`);
+    el.classList.toggle('is-full', shown.length > 1 || d.levels > 0);
+    el.innerHTML = `<strong role="status">${d.late ? word('Your fight counts', '战斗已计入') : word('You won', '胜利')}${d.names ? ` <small>${safe(d.names)}</small>` : ''}</strong><div class="rt-won-xp">${d.xp > 0 ? `<b>+${Math.round(d.xp)}</b><small>${word('experience', '经验')}</small>` : ''}${d.levels > 0 && h ? `<em>${word('Now level ', '升到 ')}${h.level}${word('', ' 级')}</em>` : ''}${stuff}${d.levels > 0 ? '' : parts.level(h, d.xp)}</div><div class="rt-won-list">${rows.join('')}</div>`;
+    [...el.lastChild.children].forEach((r, i) => r.style.setProperty('--i', i));
+    const look = el.querySelector('button'), id = shown.find(g => !g.dust)?.id; if (look && id) look.onclick = () => { hide(); open(id); };
+    for (const b of el.querySelectorAll?.('[data-wear]') || []) b.onclick = () => put(b);
+    const go = el.querySelector('.rt-won-go'); if (go?.dataset?.go) go.onclick = () => { hide(); open(go.dataset.go); };
+  }
+  async function put(b) {
+    b.blur(); if (b.disabled) return; b.disabled = true; later(LONG); // the space bar stays the jump
+    const { wear: id, slot } = b.dataset, mine = now;
+    const ok = await wear(id, slot).then(() => true, () => false);
+    if (now !== mine) return;
+    b.textContent = ok ? word('On ✓', '已装备 ✓') : word('That did not work', '没有成功'); b.classList.add(ok ? 'is-on' : 'is-off');
+    if (!ok) b.disabled = false; later(ok ? 2600 : 5000);
+  }
+  function appear(ms) {
+    el.classList.toggle('calm', !!settings.reduced); el.hidden = false; void el.offsetWidth; el.classList.add('on'); since = performance.now(); later(ms);
+  }
+  function quiet() { asked = null; if (!now) hide(); } // the line about a missing connection takes over (waiting.js)
+  function wait(names = '') {
+    if (held) { asked = names; return; } hide();
+    el.innerHTML = `<strong role="status">${word('You won', '胜利')}${names ? ` <small>${safe(names)}</small>` : ''}</strong><div class="rt-won-xp is-wait"><i></i><i></i><i></i></div>`;
+    appear(3000);
+  }
+  function show({ xp = 0, item = null, dust = 0, gained = item ? [{ id: item.id, item, dust: 0 }] : [], materials = [], mastery = [], levels = 0, opened = [], hunt = null, ...d }) {
+    asked = null;
+    if (hunt) { if (told.has(hunt)) return; told.add(hunt); } // the same answer twice (a retry) is one reward
+    const next = { ...d, xp, dust, gained, materials, mastery, levels, opened };
+    if (held) { kept = together(kept, next); return; }
+    const fresh = el.hidden || !now; now = next; draw(); if (!fresh) el.classList.remove('is-still');
+    appear(gained.some(g => !g.dust) ? LONG : SHOW + 900 * Math.min(2, mastery.length + (levels ? 1 : 0)));
+  }
+  function fail(text) {
+    asked = null; if (held) return false;
+    hide(); el.innerHTML = `<strong role="status" class="is-plain">${safe(text)}</strong>`; appear(5200); return true;
+  }
+  function hold(on) {
+    if (on === held) return; held = on;
+    if (on) { if (now && performance.now() - since < LEAST) kept = together(kept, now); hide(); } else if (kept) { const k = kept; kept = null; show(k); } else if (asked !== null) wait(asked);
+    asked = null;
+  }
+  return { show, wait, quiet, fail, hold, hide, get open() { return !el.hidden; }, dispose() { hide(); el.remove(); } };
 }
