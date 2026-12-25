@@ -4,6 +4,7 @@ import { Math } from './rt_exact.js'; // SPEED: the same last digit on every pho
 import { createTape } from './profile_codec.js';
 import { fightPath, HUNT_VERSION, bad } from './profile_path.js';
 import { openSetup } from './profile_open.js';
+import { ahead, carryOut, sent } from './rt_carry.js';
 
 function spot(p) { return { id: p.id, x: p.x, y: p.y, z: p.z, yaw: p.yaw || 0, boss: p.boss || undefined }; }
 export async function beginCombat(store, { C, W, land = 'isles', enemies, player }) {
@@ -16,19 +17,19 @@ export async function beginCombat(store, { C, W, land = 'isles', enemies, player
     bad('old');
   }
   C.apart?.(true); // from here on the ground of the service: same_ground.js. Whoever began the fight puts it back
-  return record(store, fightPath(C, setup, player, W), hunt);
+  return record(store, fightPath(C, setup, player, W), hunt, null, { id: setup.from, v: setup.charge || {} });
 }
 // In the open world: the ticket is here already (tickets.js), so the fight begins in this very step. Nothing is sent until an animal fell.
 // Throws when somebody stands where the service would not have it; then nothing has begun.
 export function beginOpen(store, { C, W, player, ticket, animals, startled, at }) {
   const p = player, v = Math.min(1, 7.9 / Math.max(.001, Math.hypot(p.vx, p.vz)));
-  const open = { at, ...(startled ? { startled: true } : {}), ...(C.door?.s?.gone ? { door: true } : {}), start: { x: p.x, y: p.y, z: p.z, yaw: p.yaw || 0, vx: p.vx * v || 0, vz: p.vz * v || 0 }, animals: animals.map(({ id, x, y, z, yaw }) => ({ id, x, y, z, yaw: yaw || 0 })) };
+  const had = ahead(store, ticket.charge), open = { at, from: had.id, ...(startled ? { startled: true } : {}), ...(C.door?.s?.gone ? { door: true } : {}), start: { x: p.x, y: p.y, z: p.z, yaw: p.yaw || 0, vx: p.vx * v || 0, vz: p.vz * v || 0 }, animals: animals.map(({ id, x, y, z, yaw }) => ({ id, x, y, z, yaw: yaw || 0 })) };
   C.apart?.(true);
-  try { return record(store, fightPath(C, openSetup(C, ticket.setup, open), player, W), ticket.hunt, open); } catch (e) { C.apart?.(false); throw e; }
+  try { return record(store, fightPath(C, openSetup(C, { ...ticket.setup, charge: had.v }, open), player, W), ticket.hunt, open, had); } catch (e) { C.apart?.(false); throw e; }
 }
-function record(store, path, hunt, open) {
-  const { F } = path, recording = createTape();
-  let pending = null, staged = null, cut = null; // cut: the recording up to the last animal that fell, for when the fight breaks off halfway
+function record(store, path, hunt, open, had) {
+  const { F } = path, recording = createTape(), first = JSON.stringify(carryOut(F));
+  let pending = null, staged = null, cut = null, left = null; // left: the charges at the end; cut: the recording up to the last animal that fell, for when the fight breaks off halfway
   // main.js already drives W.step. Stage canonical axes before it, then use
   // the same buttons for combat. Headless callers advance both clocks at once.
   function prepare(input, I) {
@@ -40,12 +41,18 @@ function record(store, path, hunt, open) {
     if (pending || F.result) return;
     if (!staged) path.advance(recording.push(input));
     else { const a = staged; staged = null; path.contact(a); }
+    if (F.result) left ??= carryOut(F);
     if (open && !F.result && F.events.some(e => e.type === 'death' && e.to && e.to.id !== 'echo')) cut = recording.encode();
   }
   // The store keeps the whole recording on the phone until the service has answered, and cuts a long one in parts.
   function finish() {
-    return pending ??= store.do('huntEnd', { hunt, ...(open ? { open } : {}), tape: recording.encode() }).catch(error => { pending = null; throw error; });
+    if (pending) return pending;
+    pending = store.do('huntEnd', { hunt, ...(open ? { open } : {}), tape: recording.encode() }).catch(error => { pending = null; throw error; });
+    if (F.result) sent(store, pending, hunt, had, left); // CARRY
+    return pending;
   }
+  // Nobody fell, so there is nothing to pay. But your spells filled, or you used one: that counts for the next fight (CARRY).
+  function keep() { if (open && F.result && !pending && JSON.stringify(left) !== first) finish().catch(() => {}); }
   // You fell off the edge or closed the page after one of them had fallen: that one still counts.
   function broken() {
     if (!open || pending || !cut) return null;
@@ -56,5 +63,5 @@ function record(store, path, hunt, open) {
     if (pending) await pending.catch(() => {});
     if (!pending) return store.do('huntEnd', { hunt, retreat: true });
   }
-  return { F, prepare, step, advance: step, finish, broken, retreat, hunt, open, get waiting() { return !!pending; } };
+  return { F, prepare, step, advance: step, finish, keep, broken, retreat, hunt, open, get waiting() { return !!pending; } };
 }

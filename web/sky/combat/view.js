@@ -279,15 +279,6 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
     const family = options.stats?.family;
     if (m && (family === 'staff' || family === 'book' || family === 'bow')) ranged(F, m, family);
     else if (m) sword(F, m, options.stats);
-    if (h.hover) { // DODGE: a dodge and the time after it have their own picture (view_dodge.js); rings are for flying
-      const col = INK.wind;
-      ink.loop(p, .16, .68, .18, col, .78, age * 6, 4.77, .05);
-      ink.loop(p, .29, .72, .071, 0xe7fff9, .88, -age * 4, 3.72, .17);
-      if (h.hover) {
-        const ground = floor(p.x, p.z, p.y);
-        if (Number.isFinite(ground)) ink.loop(p, ground - p.y + .11, .65, .25, INK.wind, .98);
-      }
-    }
     if (h.dodge) {
       for (let j = 0; j < 5; j++) {
         const u = (age * 8 + j * .236) % 1;
@@ -361,7 +352,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
     marks.finish(); knock.update(F, !dt);
     if (F) impact.look();
     spells.draw(F, dt, events, { low, reduced, weapon: m || null }); voices.update(F, dt, events, !dt); // SPELLS-1
-    if (F?.hero.hidden > 0 || F?.hero.rage) you.root.visible = false; // SPELLS-1: 15 is between two places
+    if (F?.hero.rage) you.root.visible = false; // the bear stands in your place. With 15 you are seen all the way: a body that is gone for a moment looks like a fault
   }
   return { pose, frame, impact, giants, warm: k => { spells.warm(); return knock.warm(k); }, /* SCREEN */ waiting: () => ink.waiting(w.look) || spells.waiting(w.look) || marks.waiting(w.look), fading: e => e.hp <= 0 && !giants.is(e) && impact.over(e), drop: drop.show, sound: e => music.cue(e), // GROW
    

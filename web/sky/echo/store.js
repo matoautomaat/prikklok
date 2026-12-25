@@ -86,6 +86,7 @@ export function createStore({ call = null, id = 'me', store: box = globalThis.lo
     while (queue.length && !closed) {
       const q = queue[0]; let a = null, bad = null;
       for (let n = 0; ; n++) {
+        const wait = q.args.open?.from; if (wait && aside.some(o => o.args.hunt === wait)) { bad = Object.assign(new Error('kept'), { code: 'kept' }); break; } // CARRY: it began with the charges of a fight that is not settled yet, so it waits behind that one
         try { a = await deliver(q.action, q.args); bad = null; line(false); break; } catch (e) {
           bad = e; const slow = e?.code === 'slow' || e?.message === 'slow'; if (closed) return; const again = call && isFight(q) && !SURE.has(e?.code) && !SURE.has(e?.message) && e?.code !== 'auth' && n + 1 < (q.once ? 1 : TRIES) && !slow; if (!lost(e) && !(slow && LATER[q.action]) && !again) break;
           if (lost(e)) line(true); if (!LATER[q.action] && n >= 2) break; await sleep(patience[Math.min(n, patience.length - 1)], win); if (closed) return;

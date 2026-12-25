@@ -17,7 +17,7 @@ export function way(e, yaw, range, keeps = KEEPS) {
   return Math.min(n, range);
 }
 export const plough = {
-  place: 'flank', parts: [.5, .22], life: .85, might: .84, ground: 20, keeps: KEEPS,
+  place: 'flank', parts: [.5, .22], life: .85, might: 1.2, ground: 20, keeps: KEEPS,
   begin() {}, step() {}, hush() {},
   ended: () => false,
   way,

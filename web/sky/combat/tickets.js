@@ -22,7 +22,7 @@ export function createTickets({ store, land, map, me, old = () => {}, clock = ()
     h.next = clock() + EACH; const mine = me();
     h.asking = store.do('hunt', { ready: true, land, version: HUNT_VERSION, map, ids: ids.slice(0, 4) }).then(a => {
       if (!a?.ready || a.setup?.version !== HUNT_VERSION || a.setup.map !== map) throw Object.assign(new Error('old'), { code: 'old' });
-      h.ticket = { hunt: a.hunt, at: a.at, setup: a.setup, me: mine, ids: a.setup.animals.map(w => w.id) };
+      h.ticket = { hunt: a.hunt, at: a.at, setup: a.setup, charge: a.charge, me: mine, ids: a.setup.animals.map(w => w.id) };
       h.no = ''; outdated = false;
     }).catch(e => { h.no = e?.code || 'network'; /* GIANT: why not */ if (e?.code === 'old') { outdated = true; failed = clock() + 60000; old(); } else if (e?.code === 'locked') failed = clock() + 60000; })
       .finally(() => { h.asking = null; for (const f of [...waiting]) f(); });

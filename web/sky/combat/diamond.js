@@ -22,8 +22,8 @@ const ring01 = v => Math.max(0, Math.min(1, v));
 // The pause after a dodge, 1 to 0.
 export const pauseOf = F => ring01(F.hero.dodgeCd / (F.hero.cloud ? F.hero.cloud.s.ready : TIMING.dodgeCd));
 export function stateOf(F, id) {
-  const h = F.hero, sp = SPELLS[id] || {}, out = { full: 1, uses: 1, store: storeOf(id), shut: !!h.rage && id !== 40, ring: -1, held: false, on: false, dots: 0, most: 0 };
-  const need = needOf(id, F.stats.cdr), a = h.action, left = o => Math.max(0, Math.min(1, (o.until - F.t) / (o.most || 1)));
+  const h = F.hero, sp = SPELLS[id] || {}, out = { full: 1, uses: 1, store: storeOf(id, F.stats.up?.[id]), shut: !!h.rage && id !== 40, ring: -1, held: false, on: false, dots: 0, most: 0 };
+  const need = needOf(id, F.stats.cdr, F.stats.up?.[id]), a = h.action, left = o => Math.max(0, Math.min(1, (o.until - F.t) / (o.most || 1)));
   if (h.charge) { const n = (h.charge[id] || 0) / need; out.uses = Math.min(out.store, Math.floor(n + 1e-6)); out.full = Math.max(0, Math.min(1, n)); if (out.uses) out.full = 1; }
   if (a?.kind === 'channel' && a.skill === id) {
     out.held = true;

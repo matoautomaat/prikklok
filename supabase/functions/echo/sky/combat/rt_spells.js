@@ -34,14 +34,14 @@ function tell(F, id, stage, to, more = {}) {
 // ---- charging ----
 // h.charge[id]: points. Only a blow of your weapon and a perfect dodge fill it (POINTS), whichever spells you carry: each fills by itself.
 const even = v => (Math.round(v * 65536) || 0) / 65536;
-export const usesNow = (F, id) => Math.floor((F.hero.charge[id] || 0) / needOf(id, F.stats.cdr) + 1e-6);
+export const usesNow = (F, id) => Math.floor((F.hero.charge[id] || 0) / needOf(id, F.stats.cdr, F.stats.up?.[id]) + 1e-6);
 export function charge(F, points) {
   const h = F.hero;
-  for (const id of F.stats.skills) if (SPELLS[id]) h.charge[id] = Math.min(needOf(id, F.stats.cdr) * storeOf(id), (h.charge[id] || 0) + points);
+  for (const id of F.stats.skills) if (SPELLS[id]) h.charge[id] = Math.min(needOf(id, F.stats.cdr, F.stats.up?.[id]) * storeOf(id, F.stats.up?.[id]), (h.charge[id] || 0) + points);
 }
 export const chargeStart = (skills, cdr = 0) => Object.fromEntries(skills.filter(id => SPELLS[id]).map(id => [id, needOf(id, cdr) * CHARGE[SPELLS[id].class].start]));
-const spend = (F, id) => { F.hero.charge[id] = Math.max(0, (F.hero.charge[id] || 0) - needOf(id, F.stats.cdr)); };
-export const nearly = (F, id) => !F.hero.rage && (F.hero.charge[id] || 0) + POINTS.third >= needOf(id, F.stats.cdr); // a cut away from it
+const spend = (F, id) => { F.hero.charge[id] = Math.max(0, (F.hero.charge[id] || 0) - needOf(id, F.stats.cdr, F.stats.up?.[id])); };
+export const nearly = (F, id) => !F.hero.rage && (F.hero.charge[id] || 0) + POINTS.third >= needOf(id, F.stats.cdr, F.stats.up?.[id]); // a cut away from it
 
 // Who stands in this shape, nearest first, the one you look at before all. Never through a wall.
 function within(F, s, n = Infinity, first = F.target) {
@@ -104,7 +104,7 @@ export function refused(F, id, aim) {
   if (!usesNow(F, id)) return 'short';
   const two = refusedTwo(F, id, s, within); if (two) return two; // SPELLS-TWO
   if ([1, 43, 46].includes(id) && !reachable(F, e, s.reach)) return 'far';
-  if (id === 46 && e.again > F.t || id === 44 && h.still || id === 19 && h.cloud || id === 1 && h.storm) return 'again';
+  if (id === 46 && e.again > F.t || id === 19 && h.cloud || id === 1 && h.storm) return 'again';
   if ((id === 20 || id === 28 || id === 9) && h.hover) return 'again';
   return '';
 }
@@ -216,7 +216,7 @@ const STEPS = {
       if (far < .3) return stopSpell(F);
       works(F, a);
       a.from = { x: p.x, y: h.land ?? p.y, z: p.z }; a.far = far; a.bump = far < s.reach - .05 && Number.isFinite(F.floor(q.x, q.z, end.y));
-      h.safe = Math.max(.32, h.safe);
+      h.safe = Math.max(s.busy * DT - .1, h.safe);
       const road = lane(a.from, a.yaw, far + .6, s.width);
       a.list = foesOf(F).filter(e => contains(e.boss ? { ...road, range: far + BIG, width: s.width + BIG } : road, e) && F.visible(a.from, e))
         .sort((x, y) => dist(a.from, x) - dist(a.from, y)).slice(0, s.targets);
@@ -224,13 +224,14 @@ const STEPS = {
       tell(F, 21, 'start', p, { reach: far, yaw: a.yaw });
       emit(F, 'dodge', p, { element: 'wind', skill: 21, yaw: a.yaw });
     }
-    if (n > 13 && a.from) { // and back to where you stood
-      const left = dist(p, a.from); if (n === 14) tell(F, 21, 'pulse', p, { targets: [], back: true, yaw: yawTo(p, a.from) });
-      if (left > .02) { const q = trace(F, p, yawTo(p, a.from), Math.min(left, Math.max(.2, left * .42)), h.land ?? p.y); p.x = q.x; p.z = q.z; if (p.ground) p.y = q.y; }
+    const T1 = s.wind + s.out;
+    if (n >= s.back && a.from) { // and back to where you stood
+      const left = dist(p, a.from); if (n === s.back) tell(F, 21, 'pulse', p, { targets: [], back: true, yaw: yawTo(p, a.from) });
+      if (left > .02) { const q = trace(F, p, yawTo(p, a.from), Math.min(left, Math.max(.16, left * .27)), h.land ?? p.y); p.x = q.x; p.z = q.z; if (p.ground) p.y = q.y; }
       p.vx = p.vz = 0;
     }
-    if (n <= s.wind || n > 11) return;
-    const k = (n - s.wind) / 9, dest = spot(a.from, a.yaw, a.far * (1 - (1 - k) * (1 - k)));
+    if (n <= s.wind || n > T1) return;
+    const k = (n - s.wind) / s.out, dest = spot(a.from, a.yaw, a.far * (1 - (1 - k) * (1 - k)));
     const q = trace(F, p, yawTo(p, dest), Math.min(1.6, dist(p, dest)), h.land ?? p.y);
     p.x = q.x; p.z = q.z; p.vx = p.vz = 0; if (p.ground) p.y = q.y;
     const gone = dist(a.from, p);
@@ -243,7 +244,7 @@ const STEPS = {
       if (middle) send(F, e, 21, a.yaw, 1, { down: s.down, high: .25 }); else send(F, e, 21, a.yaw + Math.sign(off) * Math.PI / 2, 1);
       blow(F, e, 21, power, { heavy: middle, from: a.from });
     }
-    if (n === 11) tell(F, 21, 'land', p, { bump: a.bump, yaw: a.yaw });
+    if (n === T1) tell(F, 21, 'land', p, { bump: a.bump, yaw: a.yaw });
   },
 
   38(F, a, n, s) { // it grows in your hand, then it goes
@@ -367,15 +368,6 @@ const STEPS = {
       send(F, e, 29, yawTo(from, e), s.throws, { down: s.down, high: .7, wall: s.wall });
       blow(F, e, 29, s.power, { from });
     }, { reach: s.throws });
-  },
-
-  44(F, a, n, s) {
-    if (n !== s.wind) return;
-    works(F, a);
-    const total = s.lasts * DT;
-    for (const e of F.enemies) e.echo = 0;
-    F.hero.still = { until: F.t + total, most: total, total, left: 12, s };
-    tell(F, 44, 'start', F.player, { time: total });
   },
 
   45(F, a, n, s) {
@@ -585,8 +577,6 @@ export function warded(F, amount, from) {
   h.ward = null; tell(F, 23, 'break', F.player, { yaw, amount: amount - rest });
   return rest;
 }
-// Every blow of yours while the pond lies there (rt_hits.js).
-export function remembered(F, e, amount) { if (F.hero.still) e.echo = (e.echo || 0) + amount; }
 // The place where a dodge began (rt_hero.js): a cloud that bursts a moment later.
 export function clouded(F, from) {
   const c = F.hero.cloud; if (!c) return;
@@ -616,22 +606,6 @@ function storming(F) {
     from = e; e = next;
   }
   if (used.length) tell(F, 1, 'pulse', F.player, { targets: ids(used), n: q.n });
-}
-// The pond closes: everything it saw comes once more, at once.
-function closing(F) {
-  const h = F.hero, q = h.still; if (!q) return;
-  const left = q.until - F.t, twelfth = Math.max(0, Math.ceil(left / q.total * 12 - 1e-6));
-  if (twelfth < q.left && left > 0) { q.left = twelfth; tell(F, 44, 'pulse', F.player, { left: twelfth }); }
-  if (left > 1e-6) return;
-  h.still = null; const p = F.player, s = q.s, list = within(F, disc(p, s.reach), Infinity);
-  tell(F, 44, 'peak', p, { targets: ids(list), reach: s.reach });
-  for (const e of list) {
-    blow(F, e, 44, s.power, { heavy: true });
-    const back = Math.min((e.echo || 0) * s.again, e.boss || e.dummy ? e.max * .12 : e.max * .5);
-    if (alive(e) && back >= 1) hit(F, e, back / F.stats.attack, 'physical', 44, { secondary: true });
-    e.echo = 0;
-  }
-  tell(F, 44, 'end', p);
 }
 export function raged(F) { // a blow makes it last longer
   const r = F.hero.rage; if (!r || r.add >= 120 * DT - 1e-6) return;
@@ -666,7 +640,7 @@ export function stepSpells(F) {
   if (h.rage && h.rage.until <= F.t) { h.rage = null; tell(F, 40, 'end', F.player); }
   if (h.ward && h.ward.until <= F.t) { h.ward = null; tell(F, 23, 'end', F.player); }
   if (h.cloud && (h.cloud.until <= F.t || !h.cloud.left)) { h.cloud = null; tell(F, 19, 'end', F.player); }
-  storming(F); closing(F);
+  storming(F);
   for (const e of F.enemies) {
     e.idle = e.cue || e.side === 'friend' || !e.hp ? 0 : (e.idle || 0) + DT;
     if (e.down > 0 || e.drained > 0) tick(e, ['down', 'drained']); if (e.fly) flying(F, e); // SPEED
