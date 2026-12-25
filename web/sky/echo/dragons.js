@@ -137,8 +137,8 @@ function sing({ ctx, sfx, wet }, loud = 1) {
 // ------------------------------------------------------------ all of them
 const SOON = 80; // s before one comes its body is fetched
 export async function createDragons(o) {
-  const { w, look = w.look, store = null, photo = () => false } = o, U = look.U, F = soft(U, U.skyLow, w.scene), found = [], list = [], line = [], pool = new Map(), hue = GLOW.map(h => new THREE.Color(h)), frame = new THREE.Frustum(), PV = new THREE.Matrix4(), ball = new THREE.Sphere(), q = { x: 0, y: 0, z: 0 }, q2 = { x: 0, y: 0, z: 0 }, look_ = new THREE.Vector3();
-  let T = 0, B = null, D = null, asked = 0, gone = false; const api = { list, acts: found, ahead: 0, update, dispose, get now() { return T; }, get ready() { return !!B; } }, clock = () => (store?.now?.() ?? Date.now()) / 1000;
+  const { w, look = w.look, store = null, same = null, photo = () => false } = o, U = look.U, F = soft(U, U.skyLow, w.scene), found = [], list = [], line = [], pool = new Map(), hue = GLOW.map(h => new THREE.Color(h)), frame = new THREE.Frustum(), PV = new THREE.Matrix4(), ball = new THREE.Sphere(), q = { x: 0, y: 0, z: 0 }, q2 = { x: 0, y: 0, z: 0 }, look_ = new THREE.Vector3();
+  let T = 0, B = null, D = null, asked = 0, gone = false; const api = { list, acts: found, ahead: 0, update, dispose, get now() { return T; }, get ready() { return !!B; } }, clock = () => (same?.on ? same.now() : store?.now?.() ?? Date.now()) / 1000;
   T = clock();
   function fetch_() { // once, long before you see it. It does not come: the next one tries again
     asked = 1; shapes(look).then(S => { if (gone) { S.body.dispose(); S.map.dispose(); return; } B = bodies(S, look, w.scene); D = B.line.image.data; look.meet?.(); }, e => { asked = -1; console.warn('sky: no dragon', e?.message || e); });

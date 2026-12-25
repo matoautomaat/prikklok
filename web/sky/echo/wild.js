@@ -16,6 +16,7 @@ import { createNav, actor, plan, drop, idle, gaze, feel, act, live, show, dice, 
 import { charms } from './befriend.js';
 import { BY_ID, TEMPERS } from './rules/species.js';
 import { skyAt } from './rules/clock.js';
+import { turnOf, diceFor, napOf, nearest, LONG } from './same_wild.js';
 
 const SOON = 86, COME = 60, GONE = 74, FAR = 30, MOST = { high: 10, medium: 8, low: 6 }; // metres: get the model, appear, disappear; how many at once
 const NIGHT = { lampio: 1, oeli: 1, trommo: 0.5, lumi: 1, inkra: 1, vonkel: 0.5, dakko: 0.5 }, WETTISH = { lampio: 0.5, lotil: 1, zegella: 1, kwaki: 1, porsela: 1, zijdra: 1, inkra: 1, dakko: 1 }; // who likes the night, who likes rain
@@ -28,8 +29,9 @@ export function sight(w) {
   const c = w?.camera; return (x, y, z, r = 1.5) => { const e = c?.matrixWorld?.elements; if (!e) return false; const dx = x - e[12], dy = y - e[13], dz = z - e[14], f = -(dx * e[8] + dy * e[9] + dz * e[10]); if (f < -r) return false; const s = Math.abs(dx * e[0] + dy * e[1] + dz * e[2]), u = Math.abs(dx * e[4] + dy * e[5] + dz * e[6]), k = Math.tan((c.fov || 50) * Math.PI / 360); return s < f * k * (c.aspect || 1) * 1.1 + r && u < f * k * 1.1 + r; };
 }
 
-export function createWild({ W, C, w, beasts, me, sky = null, say = null, help = null }) {
+export function createWild({ W, C, w, beasts, me, sky = null, say = null, help = null, same = null }) {
   const nav = createNav(C), list = new Map(), homes = new Map((C.homes || []).map(h => [h.id, h])), tell = voice(W, say), now = heaven(sky), seen = sight(w), charm = charms(w, nav), cid = charm.join(), Y = { wild: null, B: null, d: 0 }; // Y: the answer of `near`
+  let who = me, whoStill = 0, whoPace = 0; // the person an animal looks at: you, or a friend who is nearer (same_wild.js)
   let close = null, still = 0, pace = 0, turn = 0, T = 0, alive = 0;
   const sound = (o, kind, vol = 1) => tell(kind, { species: o.wild.species, stage: o.wild.stage || 0, x: o.b.x, y: o.b.y, z: o.b.z, vol });
 
@@ -43,7 +45,7 @@ export function createWild({ W, C, w, beasts, me, sky = null, say = null, help =
     const h = o.home, q = o.wild, B = beasts.make(q.species, q.stage || 0, { hue: q.hue || 'plain' }); if (!B) return; const f = bodyOf(q.species, q.stage); f.r = B.r || f.r; f.h = B.h || f.h;
     const b = nav.join({ ...f, tag: 'wild', x: h.x, y: h.y, z: h.z, yaw: o.R() * TAU }), a = (q.slot || 0) * 2.3 + o.R(), P = nav.find(h.x + Math.sin(a) * h.r * 0.5, h.y, h.z + Math.cos(a) * h.r * 0.5, b.r, 0, h.r, o.R, b, 24) || nav.find(h.x, h.y, h.z, b.r, 0, h.r * 2.4, o.R, b, 40);
     if (!P) { nav.leave(b); beasts.free(B); o.wait = 5; return; }
-    nav.put(b, P.x, P.y, P.z); o.b = b; o.B = B; b.o = o; o.fade = 0; o.want = 1; o.shown = -1; o.pose = ''; o.mood = ''; w.scene?.add(B.root); alive++; if (B.root) B.root.visible = false; drop(o); o.next = 0; o.mode = '';
+    let at = P; if (same?.with) { at = { ...P }; o.b = b; at = spot(o, true) || at; o.turn = null; } nav.put(b, at.x, at.y, at.z); o.b = b; o.B = B; b.o = o; o.fade = 0; o.want = 1; o.shown = -1; o.pose = ''; o.mood = ''; w.scene?.add(B.root); alive++; if (B.root) B.root.visible = false; drop(o); o.next = 0; o.mode = '';
     if (h.kind === 'air' && b.wing) { b.up = 1.2; b.lift = 1.2; }
   }
   function vanish(o) { if (!o.B) return; if (o.bug >= 0) { charm.flit(o.bug, false); o.bug = -1; } nav.leave(o.b); w.scene?.remove(o.B.root); beasts.free(o.B); o.B = o.b = null; alive--; if (o.mate) { o.mate.mate = null; o.mate = null; } if (close === o) close = null; }
@@ -63,13 +65,21 @@ export function createWild({ W, C, w, beasts, me, sky = null, say = null, help =
     swim: { p: o => (o.b.wet && o.home.kind === 'water' ? 3 : 0), go(o) { wander(o, 0.7, 0.8); wander(o, 0.7, 0.8); plan(o, 'do', 'happy', 0); plan(o, 'run', q => splash(q)); } },
     joy: { p: (o, s) => (WETTISH[o.wild.species] && (s.weather === 'rain' || s.weather === 'storm') ? 3 : 0.4), go(o) { plan(o, 'do', 'happy', 0); plan(o, 'run', q => sound(q, 'happy', 0.6)); wander(o, 0.6, 1.3); } },
   };
-  const NAMES = Object.keys(DOES), weigh = new Float64Array(NAMES.length);
+  const APART = new Set(['nap', 'bug', 'tag']), /* together: a sleep has its own turns, and the two games hang on how near you are */ NAMES = Object.keys(DOES), weigh = new Float64Array(NAMES.length);
   const splash = o => { if (nav.deep(o.b.x, o.b.z, nav.floor(o.b.x, o.b.z, o.b.y + 0.3)) > 0.05) { w.fx?.burst('water', o.b.x, o.b.y + 0.05, o.b.z, { scale: 0.45 }); sound(o, 'splash', 0.5); } };
   function mateOf(o) { for (const q of list.values()) if (q !== o && q.B && q.home === o.home && !q.mode && !q.mate && q.aware < 0.3 && q.pose !== 'sleep' && q.want === 1) return q; return null; }
   function choose(o, s) {
     const wet = s.weather === 'rain' || s.weather === 'storm';
     if (wet && !WETTISH[o.wild.species] && !o.b.wet) { shelter(o); return; }
-    let sum = 0; for (let i = 0; i < NAMES.length; i++) sum += weigh[i] = Math.max(0, DOES[NAMES[i]].p(o, s)) * (o.last === i ? 0.35 : 1); let r = o.R() * sum, i = 0; while (i < NAMES.length - 1 && (r -= weigh[i]) > 0) i++; o.last = i; DOES[NAMES[i]].go(o);
+    let sum = 0; for (let i = 0; i < NAMES.length; i++) sum += weigh[i] = (same?.with && APART.has(NAMES[i]) ? 0 : Math.max(0, DOES[NAMES[i]].p(o, s)) * (o.last === i ? 0.35 : 1)); let r = o.R() * sum, i = 0; while (i < NAMES.length - 1 && (r -= weigh[i]) > 0) i++; o.last = i; DOES[NAMES[i]].go(o);
+  }
+  // while you play together: the place of this turn, the same on every phone, and then off to it. A sleep is under its tree and lasts a few turns
+  const napping = (o, k) => { const s = now(T), n = DOES.nap.p(o, s) * 1.6; return !(s.weather === 'rain' || s.weather === 'storm') && napOf(o.wild.seed, k, n / (n + 6)); };
+  function spot(o, only = false) {
+    const k = turnOf(o.wild.seed, same.now()), nap = napping(o, k), h = o.home; o.R = diceFor(o.wild.seed, nap ? Math.floor(k / LONG) : k); const c = nap && nav.cover(h.x, h.z, h.r * 2 + 4), a = c ? Math.atan2(h.x - c.x, h.z - c.z) + (o.R() - 0.5) : 0;
+    const P = c && nav.find(c.x + Math.sin(a) * 1.7, h.y, c.z + Math.cos(a) * 1.7, o.b.r, 0, 1, o.R, o.b) || nav.find(h.x, h.y, h.z, o.b.r, 0, roam(o), o.R, o.b, 24); if (only || !P) return P && { x: P.x, y: P.y, z: P.z };
+    const x = P.x, z = P.z, d = Math.hypot(x - o.b.x, z - o.b.z); if (nap && o.pose === 'sleep' && d < 1.5) return null; if (o.mode) quit(o); else drop(o); o.last = -1; o.next = 0;
+    if (d > 0.4) plan(o, 'go', x, d > 7 ? o.b.run * 0.6 : o.b.walk, z); if (nap) { plan(o, 'do', 'sit', 1.6); plan(o, 'do', 'sleep', 70); } return null;
   }
   function shelter(o) {
     const b = o.b, h = o.home, c = nav.cover(h.x, h.z, h.r * 2 + 9); if (c && Math.hypot(c.x - b.x, c.z - b.z) > 2.6) { const P = nav.find(c.x, h.y, c.z, b.r, 0.7, 2.3, o.R, b, 20); if (P && nav.straight(b, P.x, P.z, 22)) { plan(o, 'go', P.x, b.run * 0.6, P.z); plan(o, 'do', 'happy', 0); plan(o, 'do', 'sit', 8 + o.R() * 8); return; } }
@@ -98,38 +108,38 @@ export function createWild({ W, C, w, beasts, me, sky = null, say = null, help =
 
   // ---------------------------------------------------------- and with you
   function meet(o, dt, d) {
-    const b = o.b, e = o.temper, near = e.near, dx = b.x - me.x, dz = b.z - me.z, quick = pace > 3.4, sleeping = o.pose === 'sleep';
+    const b = o.b, e = o.temper, near = e.near, dx = b.x - who.x, dz = b.z - who.z, quick = whoPace > 3.4, sleeping = o.pose === 'sleep';
     // asleep it hears you late; awake it feels you coming
     const reach = sleeping ? (quick ? near * 0.7 : 2) : near * (quick ? 1.25 : 1); o.aware = clamp(o.aware + (d < reach ? dt * (0.9 + (1 - d / reach) * 2.2) : -dt * 0.35)); o.met = o.aware > 0.02 && (o.met || o.aware >= 0.5); if (!o.met) return false;
-    const eye = me.y + 1.1;
+    const eye = who.y + 1.1;
     if (!o.told) { // the moment it sees you: ears up, still for a second
-      o.told = 1; quit(o); if (sleeping) { plan(o, 'do', 'wake', 1.1); } plan(o, 'look', me.x, eye, me.z, 0.9); plan(o, 'do', 'look', 0.8); sound(o, 'notice', 0.8); feel(o, e.bold < 0 ? 'worried' : e.bold > 0.5 ? 'keen' : 'calm'); o.next = 1.5; return true;
+      o.told = 1; quit(o); if (sleeping) { plan(o, 'do', 'wake', 1.1); } plan(o, 'look', who.x, eye, who.z, 0.9); plan(o, 'do', 'look', 0.8); sound(o, 'notice', 0.8); feel(o, e.bold < 0 ? 'worried' : e.bold > 0.5 ? 'keen' : 'calm'); o.next = 1.5; return true;
     }
-    if (d < near * 1.6 && !sleeping) gaze(o, me.x, eye, me.z);
+    if (d < near * 1.6 && !sleeping) gaze(o, who.x, eye, who.z);
     if (e.bold < 0) { // shy: slow and still make it trust you, a run makes it go
-      if (quick && d < near * 0.9) { o.trust = Math.max(0, o.trust - dt * (o.glad ? 0.22 : 1.5)); if (!o.glad && o.run <= 0 && d < near * 0.75) { flee(o, near + 3); help?.('say.shy'); } } // once it likes you, a few quick steps are fine
-      else if (d < near * 1.2) o.trust = clamp(o.trust + dt * (pace < 0.5 ? 0.3 : 0.17)); o.run -= dt;
+      if (quick && d < near * 0.9) { o.trust = Math.max(0, o.trust - dt * (o.glad ? 0.22 : 1.5)); if (!o.glad && o.run <= 0 && d < near * 0.75) { flee(o, near + 3); if (who === me) help?.('say.shy'); } } // once it likes you, a few quick steps are fine
+      else if (d < near * 1.2) o.trust = clamp(o.trust + dt * (whoPace < 0.5 ? 0.3 : 0.17)); o.run -= dt;
       const room = near * (0.95 - 0.8 * o.trust);
-      if (o.trust > 0.85 && !o.glad) { o.glad = true; drop(o); feel(o, 'happy'); plan(o, 'turn', me.x, 0, me.z, 0.9); plan(o, 'do', 'happy', 0); sound(o, 'happy', 0.7); o.next = 1.2; }
-      if (o.glad && still > 0.7 && d > 2.2 && idle(o) && (o.next -= dt) <= 0 && leash(o, me.x, me.z)) { const go = d > 4.5 ? d * 0.45 : d - 1.7; plan(o, 'go', b.x - dx / d * go, b.walk * 1.2, b.z - dz / d * go); plan(o, 'do', 'look', 0.7); o.next = 0.4 + o.R() * 0.6; } // you stood still: now it comes to you
+      if (o.trust > 0.85 && !o.glad) { o.glad = true; drop(o); feel(o, 'happy'); plan(o, 'turn', who.x, 0, who.z, 0.9); plan(o, 'do', 'happy', 0); sound(o, 'happy', 0.7); o.next = 1.2; }
+      if (o.glad && whoStill > 0.7 && d > 2.2 && idle(o) && (o.next -= dt) <= 0 && leash(o, who.x, who.z)) { const go = d > 4.5 ? d * 0.45 : d - 1.7; plan(o, 'go', b.x - dx / d * go, b.walk * 1.2, b.z - dz / d * go); plan(o, 'do', 'look', 0.7); o.next = 0.4 + o.R() * 0.6; } // you stood still: now it comes to you
       if (o.trust < 0.4) { if (o.glad) feel(o, 'worried'); o.glad = false; }
-      if (d < room - 0.5 && !b.going && o.run <= 0) { const a = Math.atan2(dx, dz) + (o.R() - 0.5) * 0.9, l = 1.6 + o.R(), x = b.x + Math.sin(a) * l, z = b.z + Math.cos(a) * l; drop(o); if (leash(o, x, z) && nav.straight(b, x, z)) { plan(o, 'go', x, b.walk * 1.15, z); plan(o, 'turn', me.x, 0, me.z, 0.7); } else flee(o, near); }
+      if (d < room - 0.5 && !b.going && o.run <= 0) { const a = Math.atan2(dx, dz) + (o.R() - 0.5) * 0.9, l = 1.6 + o.R(), x = b.x + Math.sin(a) * l, z = b.z + Math.cos(a) * l; drop(o); if (leash(o, x, z) && nav.straight(b, x, z)) { plan(o, 'go', x, b.walk * 1.15, z); plan(o, 'turn', who.x, 0, who.z, 0.7); } else flee(o, near); }
     } else if (e.bold > 0.3) { // curious: stands, looks, comes closer in two goes, sniffs
-      if (quick && d < 2.6 && o.run <= 0) { o.run = 1.4; const a = Math.atan2(dx, dz), x = b.x + Math.sin(a) * 1.8, z = b.z + Math.cos(a) * 1.8; if (nav.straight(b, x, z)) { drop(o); plan(o, 'go', x, b.run * 0.6, z); plan(o, 'turn', me.x, 0, me.z, 0.6); } } o.run -= dt;
+      if (quick && d < 2.6 && o.run <= 0) { o.run = 1.4; const a = Math.atan2(dx, dz), x = b.x + Math.sin(a) * 1.8, z = b.z + Math.cos(a) * 1.8; if (nav.straight(b, x, z)) { drop(o); plan(o, 'go', x, b.run * 0.6, z); plan(o, 'turn', who.x, 0, who.z, 0.6); } } o.run -= dt;
       if (idle(o) && (o.next -= dt) <= 0) {
-        if (still > 0.7 && d > 2.3 && leash(o, me.x, me.z)) { const go = d > 4.2 ? d * 0.5 : d - 1.75, x = b.x - dx / d * go, z = b.z - dz / d * go; plan(o, 'go', x, b.walk * (e.bold > 0.8 ? 1.7 : 1.2), z); plan(o, 'do', 'look', 0.8); o.next = 0.3 + o.R() * 0.6; }
-        else if (d < 2.6 && still > 0.7) { plan(o, 'turn', me.x, 0, me.z, 0.7); if (e.bold > 0.8 && o.R() < 0.45) { const a = Math.atan2(dx, dz) + (o.R() < 0.5 ? 1 : -1) * 1.5, x = me.x + Math.sin(a) * 2.1, z = me.z + Math.cos(a) * 2.1; plan(o, 'go', x, b.run * 0.45, z); plan(o, 'turn', me.x, 0, me.z, 0.7); plan(o, 'do', 'play', 0); } else plan(o, 'do', o.R() < 0.6 ? 'happy' : 'sit', o.R() < 0.6 ? 0 : 3); if (o.R() < 0.6) sound(o, 'happy', 0.6); feel(o, 'happy'); o.next = 1 + o.R() * 1.6; }
-        else { plan(o, 'turn', me.x, 0, me.z, 0.8); o.next = 0.8 + o.R(); }
+        if (whoStill > 0.7 && d > 2.3 && leash(o, who.x, who.z)) { const go = d > 4.2 ? d * 0.5 : d - 1.75, x = b.x - dx / d * go, z = b.z - dz / d * go; plan(o, 'go', x, b.walk * (e.bold > 0.8 ? 1.7 : 1.2), z); plan(o, 'do', 'look', 0.8); o.next = 0.3 + o.R() * 0.6; }
+        else if (d < 2.6 && whoStill > 0.7) { plan(o, 'turn', who.x, 0, who.z, 0.7); if (e.bold > 0.8 && o.R() < 0.45) { const a = Math.atan2(dx, dz) + (o.R() < 0.5 ? 1 : -1) * 1.5, x = who.x + Math.sin(a) * 2.1, z = who.z + Math.cos(a) * 2.1; plan(o, 'go', x, b.run * 0.45, z); plan(o, 'turn', who.x, 0, who.z, 0.7); plan(o, 'do', 'play', 0); } else plan(o, 'do', o.R() < 0.6 ? 'happy' : 'sit', o.R() < 0.6 ? 0 : 3); if (o.R() < 0.6) sound(o, 'happy', 0.6); feel(o, 'happy'); o.next = 1 + o.R() * 1.6; }
+        else { plan(o, 'turn', who.x, 0, who.z, 0.8); o.next = 0.8 + o.R(); }
       }
     } else if (o.wild.temper === 'proud') { // does not give way, and lets you know it
-      if (idle(o) && (o.next -= dt) <= 0) { plan(o, 'turn', me.x, 0, me.z, 1); if (d < 3.6 && o.R() < 0.6) { plan(o, 'do', 'call', 0); sound(o, 'call', 0.8); feel(o, 'keen'); } else plan(o, 'do', 'idle', 0.8); o.next = 1.6 + o.R() * 2; }
-    } else if (idle(o) && (o.next -= dt) <= 0) { if (d < 2.4) { plan(o, 'turn', me.x, 0, me.z, 0.9); plan(o, 'do', o.R() < 0.5 ? 'happy' : 'sit', 2); feel(o, 'happy'); o.next = 2 + o.R() * 2; } else { DOES[o.R() < 0.7 ? 'graze' : 'gaze'].go(o); o.next = 0.5; } } // calm: goes on with its meal
+      if (idle(o) && (o.next -= dt) <= 0) { plan(o, 'turn', who.x, 0, who.z, 1); if (d < 3.6 && o.R() < 0.6) { plan(o, 'do', 'call', 0); sound(o, 'call', 0.8); feel(o, 'keen'); } else plan(o, 'do', 'idle', 0.8); o.next = 1.6 + o.R() * 2; }
+    } else if (idle(o) && (o.next -= dt) <= 0) { if (d < 2.4) { plan(o, 'turn', who.x, 0, who.z, 0.9); plan(o, 'do', o.R() < 0.5 ? 'happy' : 'sit', 2); feel(o, 'happy'); o.next = 2 + o.R() * 2; } else { DOES[o.R() < 0.7 ? 'graze' : 'gaze'].go(o); o.next = 0.5; } } // calm: goes on with its meal
     return true;
   }
   const leash = (o, x, z) => Math.hypot(x - o.home.x, z - o.home.z) < o.home.r * 2 + 7;
   function flee(o, far) { // to the place round its home that is best away from you
-    const b = o.b, h = o.home; let best = null, m = -9; for (let i = 0; i < 9; i++) { const P = nav.find(h.x, h.y, h.z, b.r, h.r * 0.5, h.r * 2 + 4, o.R, b, 3); if (!P) continue; const l = Math.hypot(P.x - me.x, P.z - me.z), v = Math.min(l, far + 3) - (Math.abs(wrap(Math.atan2(P.x - b.x, P.z - b.z) - Math.atan2(b.x - me.x, b.z - me.z))) > 1.8 ? 5 : 0); if (v > m) { m = v; best = { x: P.x, z: P.z }; } }
-    o.run = 1.8; quit(o); if (!best) return; plan(o, 'go', best.x, b.run * 0.9, best.z); plan(o, 'turn', me.x, 0, me.z, 0.7); plan(o, 'do', 'look', 0.8); sound(o, 'notice', 0.7); feel(o, 'worried'); w.fx?.burst('puff', b.x, b.y + 0.1, b.z, { n: 3, scale: 0.6 });
+    const b = o.b, h = o.home; let best = null, m = -9; for (let i = 0; i < 9; i++) { const P = nav.find(h.x, h.y, h.z, b.r, h.r * 0.5, h.r * 2 + 4, o.R, b, 3); if (!P) continue; const l = Math.hypot(P.x - who.x, P.z - who.z), v = Math.min(l, far + 3) - (Math.abs(wrap(Math.atan2(P.x - b.x, P.z - b.z) - Math.atan2(b.x - who.x, b.z - who.z))) > 1.8 ? 5 : 0); if (v > m) { m = v; best = { x: P.x, z: P.z }; } }
+    o.run = 1.8; quit(o); if (!best) return; plan(o, 'go', best.x, b.run * 0.9, best.z); plan(o, 'turn', who.x, 0, who.z, 0.7); plan(o, 'do', 'look', 0.8); sound(o, 'notice', 0.7); feel(o, 'worried'); w.fx?.burst('puff', b.x, b.y + 0.1, b.z, { n: 3, scale: 0.6 });
   }
   function leave(o) { // its time is over: a last look, and off it goes
     o.bye = true; o.byeT = 0; quit(o); if (o.near2 < 12) { plan(o, 'look', me.x, me.y + 1.1, me.z, 0.8); plan(o, 'do', 'call', 0); } away(o);
@@ -151,7 +161,8 @@ export function createWild({ W, C, w, beasts, me, sky = null, say = null, help =
       else if (d > GONE) { o.want = 0; if (o.fade <= 0 || !seen(b.x, b.y, b.z)) { vanish(o); continue; } }
       else {
         if (nav.song?.r && !o.held && !o.out && Math.hypot(b.x - nav.song.x, b.z - nav.song.z) < nav.song.r) { quit(o); o.out = true; away(o); } // two are playing here: it trots off and leaves them the room
-        if (o.out && o.fade <= 0) { vanish(o); o.out = false; o.wait = 6; continue; } o.want = o.out ? 0 : 1; const busy = o.held || meet(o, st, d); if (o.held) { live(nav, o, st, me); } else if (!busy) { if (o.told) { o.told = 0; o.glad = false; feel(o, 'calm'); } if (o.mode) playing(o, st); else { live(nav, o, st, me); if (idle(o) && (o.next -= st) <= 0) { o.next = 0.4 + o.R() * 1.4; choose(o, s); } } } else live(nav, o, st, me);
+        if (o.out && o.fade <= 0) { vanish(o); o.out = false; o.wait = 6; continue; } o.want = o.out || o.lent ? 0 : 1; if (o.lent) o.held = true;
+        who = same?.with ? nearest(me, same.folk, b) : me; whoPace = who === me ? pace : who.pace || 0; whoStill = who === me ? still : who.still || 0; const busy = o.held || meet(o, st, who === me ? d : Math.hypot(who.x - b.x, who.y - b.y, who.z - b.z)); if (o.held) { live(nav, o, st, me); } else if (!busy) { if (o.told) { o.told = 0; o.glad = false; feel(o, 'calm'); o.turn = null; } if (same?.with) { const k = turnOf(o.wild.seed, same.now()); if (o.turn !== k) { o.turn = k; spot(o); } } if (o.mode) playing(o, st); else { live(nav, o, st, me); if (idle(o) && (o.next -= st) <= 0) { o.next = 0.4 + o.R() * 1.4; choose(o, s); } } } else live(nav, o, st, me);
         const level = Math.abs(dy) < 2.6, l = Math.sqrt(dx * dx + dz * dz) - b.r; if (level && l < bd && !(o.run > 0.3 && o.temper.bold < 0) && !o.held) { bd = l; best = o; }
       }
       nav.move(b, st, me); if (b.landed) w.fx?.burst('puff', b.x, b.y + 0.05, b.z, { n: 3, scale: 0.5 }); show(o, st);
@@ -170,6 +181,7 @@ export function createWild({ W, C, w, beasts, me, sky = null, say = null, help =
     // Practice arrives beside an actual visitor. Bring it into view even if the camera is already on it.
     async greet(id) { const o = list.get(id); if (!o) return; await beasts.load(o.wild.species); if (list.get(id) !== o) return; if (!o.B) appear(o); return o; },
     get near() { return close ? Y : null; },
+    lend(id, on = true) { const o = list.get(id); if (!o) return false; if (!!o.lent !== on) { o.lent = on; if (!o.inCombat) { o.held = on; if (o.B && on) quit(o); o.turn = null; } } return true; }, // a friend fights this one: his is the one you see, yours is out of the picture until he is done
     hold(id, on = true) { const o = list.get(id); if (o?.B) { o.held = on; if (on) { quit(o); o.bye = o.out = false; o.want = 1; } } }, // while you sing to it nobody else moves it
     at(id) { return list.get(id)?.B || null; }, get list() { return list; }, nav,
     dispose() { for (const o of list.values()) vanish(o); list.clear(); charm.dispose(); },

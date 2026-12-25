@@ -429,6 +429,7 @@ const S = {
   'together.wait': ['Even kijken wie er is', '正在看看有谁在'],
   'together.none': ['Dat lukt nu even niet', '现在暂时不行'],
   'together.here': ['{n} is er ook', '{n}也在这里'],
+  'together.fights': ['{n} vecht hier', '{n}正在这里战斗'],
   'together.time': ['{n}: {s} s', '{n}：{s} 秒'],
   // ---- chat (echo/chat.js): talking with colleagues. The phrases travel as their word (chat.q.<word>); a word that is in use never changes its meaning
   chat: ['Chatten', '聊天'], 'chat.key': ['Chatten (T)', '聊天（T）'], 'chat.say': ['Zeg iets', '说点什么'], 'chat.send': ['Versturen', '发送'], 'chat.me': ['Jij', '你'],
