@@ -4,7 +4,7 @@
 //   createDex({ store, save, t, icon, faces, hooks, audio, C, again }) -> { html(), after(sheet), tap(data, event), shown(), open(id), leave() }
 //   again(): draw the sheet once more (a part that came in later)
 import { esc } from '../ui.js';
-import { SPECIES, BY_ID, FAMILIES, ROLES, RARITY } from './rules/species.js';
+import { SPECIES, BY_ID, FAMILIES, RARITY } from './rules/species.js';
 import { nameOf } from './rules/grow.js';
 import { HABITAT } from './rules/habitat.js';
 import { skillOf, SKILL_NOTE } from './rules/grow.js';
@@ -49,7 +49,7 @@ export function createDex({ store, save, t, icon, faces, hooks, audio, again = (
     const stand = `<p class="dx-is s${state}">${icon(LAMP[state])}${esc(g ? t(state === CAUGHT ? 'dex.bowed' : 'dex.is.1') : state === MET ? t('dex.is.1') : own.length ? t('dex.is.2', { k: own.length }) : t('dex.was'))}</p>`;
     if (g) return `${head}<div class="sky-roll dx-page"><h1>${dot(f)}${esc(t.of(g.name))}</h1><p class="sky-sub">${esc([t.of(FAMILIES[f].name), t('dex.giant'), g.level && t('level', { k: g.level })].filter(Boolean).join(' · '))}</p>${stand}${g.note ? `<p>${esc(t.of(g.note))}</p>` : ''}</div>`;
     const l = livesOf(k), out = hooks.wilds().find(q => q.species === id), stars = starList(s.pages?.[id]), n = starsOf(s.pages?.[id]), is = [0, 1].map(i => formOf(s, id, i)), young = t.of(k.stages[0].name), face = i => `<button type="button" data-dex="form" data-v="${i}" aria-pressed="${on === i}" aria-label="${esc(is[i] ? t.of(k.stages[i].name) : t('unknown'))}">${faceAt(id, i, is[i])}<span><small>${noOf(id, i, SPECIES, giants.length)}</small>${is[i] ? esc(t.of(k.stages[i].name)) : '?'}</span></button>`;
-    return `${head}<div class="sky-roll dx-page"><h1>${dot(f)}${esc(is[on] ? t.of(k.stages[on].name) : t('unknown'))}</h1><p class="sky-sub">${esc([t.of(FAMILIES[f].name), t.of(ROLES[k.role].name), t.of(RARITY[k.rarity].name)].join(' · '))}</p>${is[on] ? `${stand}<p>${esc(t.of(k.note))}</p>` : `<p>${esc(t('dex.grown', { n: young }))}</p>`}${home}
+    return `${head}<div class="sky-roll dx-page"><h1>${dot(f)}${esc(is[on] ? t.of(k.stages[on].name) : t('unknown'))}</h1><p class="sky-sub">${esc([t.of(FAMILIES[f].name), t.of(RARITY[k.rarity].name)].join(' · '))}</p>${is[on] ? `${stand}<p>${esc(t.of(k.note))}</p>` : `<p>${esc(t('dex.grown', { n: young }))}</p>`}${home}
       <div class="sky-chips">${out ? chip('paw', t('now') + ' · ' + been(out.area), true) : l.areas.map(a => chip('map', been(a))).join('')}${[...new Set(l.times.map(q => (q === 'morning' ? 'noon' : q)))].map(q => chip(q, t('time.' + q), sky.phase === q || q === 'noon' && sky.phase === 'morning')).join('')}${l.weather.map(q => chip(q, t('weather.' + q), sky.weather === q)).join('')}</div>
       <div class="dx-forms">${face(0)}${icon('next')}${face(1)}</div>
       <h2 class="dx-h">${esc(t.of(skillOf(id).name))}</h2><p>${esc(t.of(SKILL_NOTE[skillOf(id).kind]))}</p>

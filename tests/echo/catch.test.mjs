@@ -41,7 +41,7 @@ test('put down, picked up, or followed: the bag and the places always add up', (
   for (const at of [undefined, 'x', [1, 2], [1, 2, NaN], [1, '2', 3], [1e9, 0, 0]]) assert.equal(C.setLamp(p, { lantern: 'paper', land: 'isles', at }), 'bad'); assert.equal(C.setLamp(p, { lantern: 'toString', land: 'isles', at: [0, 0, 0] }), 'bad'); assert.equal(C.leadLamp(p, '__proto__'), 'bad');
 });
 test('there is no way to catch anybody left in these rules', () => {
-  for (const k of ['catchChance', 'catchingOf', 'oddsIn', 'noticeOf', 'noticing', 'eyeOf', 'isUnseen', 'ODDS', 'BASE']) assert.ok(!(k in C), k); for (const k in C.LANTERNS) { assert.ok(!('k' in C.LANTERNS[k])); assert.doesNotMatch(C.LANTERNS[k].note.join(), /kans|gooi|vang|机会|扔|收服/i, k); }
+  for (const k of ['catchChance', 'catchingOf', 'oddsIn', 'noticeOf', 'noticing', 'eyeOf', 'isUnseen', 'ODDS', 'BASE']) assert.ok(!(k in C), k); for (const k in C.LANTERNS) { assert.ok(!('k' in C.LANTERNS[k])); assert.doesNotMatch(C.LANTERNS[k].note.join(), /chance|throw|\bcatch|机会|扔|收服/i, k); }
 });
 
 // ------------------------------------------------------------------------------------------------ elders

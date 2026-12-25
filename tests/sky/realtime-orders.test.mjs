@@ -39,8 +39,8 @@ test('a pause or another window while E is down asks for nothing', () => {
 });
 
 test('what the line says, in both languages', () => {
-  assert.equal(dodged({ part: 1, left: 2 }, nl), 'Eerste ontweken, nog 2'); assert.equal(dodged({ part: 1, left: 2 }, zh), '躲开第一个，还有两个');
-  assert.equal(dodged({ part: 3, left: 0 }, nl), 'Perfect ontweken'); assert.equal(dodged({}, zh), '完美闪避'); assert.equal(dodged({ part: 2, left: 1 }, nl), 'Weer ontweken, nog 1');
+  assert.equal(dodged({ part: 1, left: 2 }, nl), 'First one dodged, more to go: 2'); assert.equal(dodged({ part: 1, left: 2 }, zh), '躲开第一个，还有两个');
+  assert.equal(dodged({ part: 3, left: 0 }, nl), 'Perfect dodge'); assert.equal(dodged({}, zh), '完美闪避'); assert.equal(dodged({ part: 2, left: 1 }, nl), 'Dodged again, more to go: 1');
 });
 
 test('fallen far below the animal: after six seconds down there you walk on, a jump or a ledge does not count', async () => {

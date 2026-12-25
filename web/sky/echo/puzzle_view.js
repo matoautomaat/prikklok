@@ -31,7 +31,7 @@ export function openPuzzle({ root, t, game: g, name, won = ['Solved!', '解开�
       + `<div class="pz-pick ${riddle ? 'is-words' : ''}">${q.options.map((o, i) => `<button type="button" data-i="${i}">${riddle ? esc(t.of(o)) : sign(o.sign, o.tone)}</button>`).join('')}</div>`;
   }
   function pick(i, b) {
-    if (open) return; if (i !== g.rounds[round].right) { b.disabled = true; round = 0; answer = []; open = true; miss(['Not that one. Begin again.', '不对，从头再来。']); return later(1100, () => { open = null; say(); rounds(); }); }
+    if (open) return; if (i !== g.rounds[round].right) { b.disabled = true; round = 0; answer = []; open = true; miss(['Not that one. Start again.', '不对，从头再来。']); return later(1100, () => { open = null; say(); rounds(); }); }
     answer.push(i); b.classList.add('ok'); sound('note', { n: round * 2, vol: .6 }); open = true; if (end()) return; later(420, () => { open = null; round++; say(); rounds(); });
   }
   function stones() { const got = new Set(answer.flat()); box.innerHTML = `<div class="pz-grid is-${g.stones.length}">${g.stones.map((s, i) => `<button type="button" data-i="${i}" class="pz-stone ${got.has(i) ? 'up ok' : ''}">${sign(s)}</button>`).join('')}</div>`; }
@@ -40,7 +40,7 @@ export function openPuzzle({ root, t, game: g, name, won = ['Solved!', '解开�
     const a = open; if (g.stones[a.i] === g.stones[i]) { answer.push([a.i, i]); a.b.classList.add('ok'); b.classList.add('ok'); open = null; sound('note', { n: answer.length, vol: .6 }); end(); return; }
     open = { wait: true }; later(750, () => { a.b.classList.remove('up'); b.classList.remove('up'); open = null; });
   }
-  function field() { box.innerHTML = `<div class="pz-field" style="--w:${g.w}">${Array.from({ length: g.w * g.h }, (_, c) => (g.stones.includes(c) ? `<button type="button" data-i="${c}">${c === g.start ? sign(5) : ''}</button>` : '<span></span>')).join('')}</div><button type="button" class="pz-again">${esc(t.of(['Begin again', '重新开始']))}</button>`; answer = [g.start]; walked(); }
+  function field() { box.innerHTML = `<div class="pz-field" style="--w:${g.w}">${Array.from({ length: g.w * g.h }, (_, c) => (g.stones.includes(c) ? `<button type="button" data-i="${c}">${c === g.start ? sign(5) : ''}</button>` : '<span></span>')).join('')}</div><button type="button" class="pz-again">${esc(t.of(['Start again', '重新开始']))}</button>`; answer = [g.start]; walked(); }
   function walked() { const last = answer[answer.length - 1]; for (const b of box.querySelectorAll('[data-i]')) { const c = +b.dataset.i, k = answer.indexOf(c); b.classList.toggle('ok', k >= 0); b.classList.toggle('at', c === last); b.classList.toggle('may', k < 0 && beside(last, g.w, g.h).includes(c)); } }
   function step(c) {
     const k = answer.indexOf(c), last = answer[answer.length - 1]; if (c === last || open) return;

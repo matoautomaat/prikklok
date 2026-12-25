@@ -39,6 +39,11 @@ test('no screen of the game opens a battle of animals any more', () => {
   for (const f of ['echo/castle.js', 'echo/haunt.js', 'echo/temples.js', 'echo/book.js', 'echo/book_dex.js', 'echo/pals.js', 'echo/wild.js', 'echo/friends.js']) assert.doesNotMatch(read(f), /X\.duel|do\.duel'|slots\('fight'|chipsOf|bar\.power/, f);
 });
 
+test('the card game of the castle: you strike, no animal of yours stands on the stage or is said to fight', () => {
+  assert.doesNotMatch(read('echo/cards/table.js'), /stage\.friend/); assert.match(read('echo/cards/table.js'), /w === 'pal' \? 'me'/);
+  assert.doesNotMatch(read('echo/cards/data.js'), /[Yy]our friend|伙伴/);
+});
+
 test('a ticket for a fight never carries an animal of yours, and an old one is opened without', async () => {
   assert.match(read('echo/rules/hunt.js'), /companions = NOBODY/); assert.doesNotMatch(read('echo/rules/hunt.js'), /palsFor/);
   assert.match(read('combat/profile_open.js'), /companions: \[\]/);
