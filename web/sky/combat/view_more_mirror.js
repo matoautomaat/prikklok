@@ -1,0 +1,148 @@
+// The picture of 55 Mirror Self. A tall round mirror of light opens beside you, your reflection steps out while the glass breaks, and it fights on
+// beside you as a figure of polished glass. When its time is over it falls apart in light. The rules: rt_does_mirror.js; it lives in F.hero.mirror.
+// The figure is you: the same person, clothes and weapon (people.js), moved by the same hands (view_pose.js) on a small pretend fight. What it casts is
+// drawn by a second set of the spell pictures that has its hands instead of yours, in silver. Both are made while you still walk.
+import { SkinnedMesh, ShaderMaterial, Matrix4, Sphere, DetachedBindMode, CustomBlending, OneFactor, OneMinusSrcAlphaFactor } from '../../vendor/three-0.188.0/three-wok.min.js';
+import { cell, clamp, smooth, mix, noise } from './spell_kit.js';
+import { createPose } from './view_pose.js';
+import { armory } from './view_carry.js';
+import { regalia } from './view_regalia.js';
+import { bladeTrail } from './view_blade.js';
+import { POSE } from './spell_pose.js';
+import { door } from './rt_does_mirror.js';
+const { sin, cos, exp, min, max, PI, hypot, atan2 } = Math, TAU = PI * 2;
+const EDGE = 0x7fb2dc, SILVER = 0xdcecfa, WHITE = 0xffffff, DEEP = 0x4d78b5, TALL = 1.12, WIDE = .66, SHARDS = 22, THIN = .8;
+cell('mirror', 16, 16, (g, w, h) => { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); });
+const set = (row, l, k) => { for (let i = 0; i < 14; i++) if (l[i] !== null) row[i + 1] = mix(row[i + 1], l[i], k); };
+//            blade        right arm        chest          weight           left arm
+const DRAW = [null, null, -.5, -.1, .4, -.35, .05, 0, 0, .02, null, -.4, .25, .35], TOUCH = [null, null, -.7, -.35, .5, .5, -.04, 0, 0, null, null, 1.35, .3, 1];
+POSE[55] = (row, a, t) => { const u = clamp(t / max(.01, a.contact)); set(row, DRAW, smooth(u / .16) * (1 - smooth((u - .16) / .12))); set(row, TOUCH, smooth((u - .16) / .12) * (1 - smooth((t - a.contact) / .22))); }; // the open left hand strikes the air beside you, and stays there until it steps out
+
+const shell = `#include <common>
+#include <skinning_pars_vertex>
+varying vec3 vN; varying vec3 vP; varying float vH; uniform float foot;
+void main(){
+  #include <skinbase_vertex>
+  #include <beginnormal_vertex>
+  #include <skinnormal_vertex>
+  #include <begin_vertex>
+  transformed += normalize(objectNormal) * .012;
+  #include <skinning_vertex>
+  vec4 w = modelMatrix * vec4(transformed, 1.); vP = w.xyz; vH = w.y - foot; vN = normalize(mat3(modelMatrix) * objectNormal); gl_Position = projectionMatrix * viewMatrix * w; }`;
+const polish = `uniform float k, t, burst; varying vec3 vN; varying vec3 vP; varying float vH;
+void main(){
+  vec3 n = normalize(vN), v = normalize(cameraPosition - vP); float d = clamp(dot(n, v), 0., 1.), rim = pow(1. - d, 2.1);
+  float band = sin(vH * 5.2 + n.x * 2.6 + n.z * 1.7 - t * 1.7), shine = smoothstep(.86, 1., band);
+  float sweep = smoothstep(.09, 0., abs(vH - mod(t * .8, 3.4) + n.y * .12));
+  vec3 cool = mix(vec3(.34, .56, .82), vec3(.93, .98, 1.), clamp(rim * 1.3 + shine, 0., 1.));
+  gl_FragColor = vec4(cool, 1.);
+  #include <colorspace_fragment>
+  float a = clamp(rim * .85 + shine * .26 + sweep * .4 + .13 + burst, 0., 1.) * k;
+  gl_FragColor = vec4(gl_FragColor.rgb * a, a * .62);
+}`;
+
+export default { ids: [55], make(kit) {
+  const { V, style } = kit, people = kit.w?.people, a = V(), b = V(), c = V(), d = V(), X = V(), at = V(), rows = Array.from({ length: 26 }, V);
+  const GROUND = { look: 'grass' }, body = { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vy: 0, vz: 0, ground: GROUND, dead: 0 };
+  let me = null, cast = null, coat = null, pose = null, gear = null, suit = null, trail = null, extra = {}, puppet = null, of = null, clock = 0, sum = '', glass = [], left = 0, told = [], hit = 0, mirror = null, held = null, held0 = '';
+
+  // ---- the figure
+  function drop() { cast?.dispose(); gear?.dispose(); suit?.dispose(); if (coat) { coat.removeFromParent(); coat.material.dispose(); } if (me) people.remove(me.id); for (const q of thin.values()) q.paint.dispose(); thin.clear(); me = cast = coat = pose = gear = suit = trail = null; sum = held0 = ''; }
+  function ready() { // same person and clothes as you are now
+    const L = kit.you?.look; if (!people?.make || !L) return false; const now = JSON.stringify([kit.you.who, L]);
+    if (me && sum === now) return true;
+    if (me) { people.dress(me, L); sum = now; return true; }
+    sum = now; me = people.make('mirror', L); me.root.visible = false; me.lightAt = kit.low ? 7 : 12; me.busy = true;
+    pose = createPose(); gear = armory(me); trail = bladeTrail(kit.ink);
+    cast = kit.again({ you: me, cam: null, input: null, pale: true }); cast.warm();
+    return true;
+  }
+  function polishOn() {
+    if (coat && coat.skeleton !== me.skeleton) { coat.removeFromParent(); coat.material.dispose(); coat = null; }
+    if (!coat && me.away?.geometry && me.skeleton) { coat = new SkinnedMesh(me.away.geometry, new ShaderMaterial({ uniforms: { k: { value: 0 }, t: { value: 0 }, burst: { value: 0 }, foot: { value: 0 } }, vertexShader: shell, fragmentShader: polish, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1, blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor, toneMapped: false })); coat.name = 'mirror-glass'; coat.bindMode = DetachedBindMode; coat.bind(me.skeleton, new Matrix4()); coat.frustumCulled = false; coat.boundingSphere = new Sphere(); coat.renderOrder = 6; coat.userData.first = true; coat.visible = false; kit.scene.add(coat); }
+    if (coat && coat.geometry !== me.away.geometry) coat.geometry = me.away.geometry;
+  }
+  function show(F, dt, x, y, z, yaw, P, k, burst, full = 1) { // draws it once: P is the pretend fight it moves by
+    me.root.visible = true; Object.assign(extra, { x, y, z, yaw, still: true }); pose.pose(P, extra, dt, { stats: kit.stats || {}, alpha: 1, reduced: kit.reduced });
+    people.pose(me, body, x, y, z, yaw, dt, clock, extra); const seen = me.root.visible = me.model?.visible !== false && hypot(kit.camera.position.x - x, kit.camera.position.y - y - 1, kit.camera.position.z - z) > .8;
+    const m = gear.update(P, { stats: kit.stats || {} }, clock); if (kit.stats?.form) (suit ||= regalia({ scene: kit.scene }, me, () => null)).show(null, clock, kit.stats); else if (suit) { suit.dispose(); suit = null; }
+    for (const q of thin.values()) q.paint.opacity = THIN * full;
+    if (coat) { coat.visible = seen && k > .01; const u = coat.material.uniforms; u.k.value = k; u.t.value = clock; u.burst.value = burst; u.foot.value = y; }
+    return m;
+  }
+  // You look a little through it: every mesh of the figure gets its own thin copy of the paint it wears. The lines round a figure would show through, so they stay away.
+  const thin = new Map(), clear = m => { const g = m.clone(); g.onBeforeCompile = m.onBeforeCompile; g.customProgramCacheKey = m.customProgramCacheKey; g.transparent = true; g.opacity = THIN; g.depthWrite = true; g.name = 'mirror'; return g; };
+  function glassy() {
+    me.model?.traverse(o => { if (!o.isMesh || !o.material || Array.isArray(o.material)) return; if (o.userData.edge) o.userData.edge.visible = false; if (o.material.side === 1 || o.material.name === 'mirror' && (!o.userData.mine || thin.get(o)?.from === o.userData.mine)) return;
+      const from = o.material.name === 'mirror' ? o.userData.mine : o.material; thin.get(o)?.paint.dispose(); const paint = clear(from); thin.set(o, { from, paint }); o.material = paint; });
+  }
+  function hide() { if (me) me.root.visible = false; if (coat) coat.visible = false; }
+
+  // ---- the glass
+  // A tall oval that looks at the lens' side of you: (at) its middle, X its width. u: how far it is open.
+  function pane(u, cracks, k) {
+    const w = WIDE * smooth(u * 1.5), h = TALL * smooth(u * 1.15), n = kit.low ? 18 : 25, on = (t, q, out) => out.copy(at).addScaledVector(X, cos(t) * w * q).setY(at.y + sin(t) * h * q);
+    style(DEEP, SILVER, .62 * k, .3); for (let i = 0; i < n; i += 2) kit.quad('mirror', at, on(i / n * TAU, .98, a), on((i + 1) / n * TAU, .98, b), on((i + 2) / n * TAU, .98, c), .5, .5, 1, 1, .5, .5);
+    for (let i = 0; i <= n; i++) on(i / n * TAU, 1, rows[i]);
+    style(EDGE, WHITE, k, .55).ribbon('line', rows, n + 1, () => .13); style(SILVER, WHITE, .5 * k, .8); for (let i = 0; i <= n; i++) on(i / n * TAU, 1.07, rows[i]); kit.ribbon('line', rows, n + 1, () => .05);
+    for (let i = 0; i < 3; i++) { const q = (clock * .5 + i * .37) % 1.6 - .3; if (q < 0 || q > 1) continue; const s = sqrtOf(1 - (2 * q - 1) ** 2); a.copy(at).addScaledVector(X, (2 * q - 1) * w - .1 * s); a.y -= h * s * .8; b.copy(at).addScaledVector(X, (2 * q - 1) * w + .16 * s); b.y += h * s * .8; style(SILVER, WHITE, .6 * k * s, .8).beam('streak', a, b, .1 + .06 * i); } // light that runs over it
+    if (cracks > 0) for (let i = 0; i < 9; i++) { const t = i / 9 * TAU + noise(i) * .5; b.copy(at); for (let j = 1; j < 4; j++) { on(t + (noise(i * 7 + j) - .5) * .5, min(1, cracks * 1.1) * j / 3, a); style(EDGE, WHITE, k, .9).beam('line', b, a, .035); b.copy(a); } }
+  }
+  const sqrtOf = v => Math.sqrt(max(0, v));
+  function shatter(x, y, z, n, wide, strong) { // pieces fall, turning, and lie still a moment before they are gone
+    for (let i = 0; i < n; i++) { const t = noise(i * 3 + clock) * TAU, q = sqrtOf(noise(i * 5 + 1)), r = .14 + .22 * noise(i + 9); a.set(x, y, z).addScaledVector(X, cos(t) * q * wide); a.y += sin(t) * q * TALL * .9;
+      b.copy(X).multiplyScalar(cos(t) * 1.5 * strong).add(c.set(kit.back.x, 0, kit.back.z).multiplyScalar(.4 + 1.4 * noise(i + 4))); b.y = .6 + 1.6 * noise(i + 2); glass.push({ p: a.clone(), v: b.clone(), r, t: noise(i) * TAU, s: (noise(i + 6) - .5) * 13, f: 2 + 5 * noise(i + 8), left: .85 + .5 * noise(i + 3), floor: kit.ground(x, z, y - 1) + .04 }); }
+    if (glass.length > 60) glass.splice(0, glass.length - 60);
+  }
+  function pieces(dt) {
+    for (const g of glass) {
+      g.left -= dt; g.v.y -= 7.5 * dt; g.p.addScaledVector(g.v, dt); if (g.p.y < g.floor) { g.p.y = g.floor; g.v.multiplyScalar(.3); g.v.y = 0; g.s *= .5; } g.t += g.s * dt;
+      const k = min(1, g.left * 2.6), flat = Math.abs(cos(clock * g.f + g.t)), l = g.r * (.25 + .75 * flat); if (k <= 0) continue;
+      a.copy(kit.right).multiplyScalar(cos(g.t) * g.r).addScaledVector(kit.up, sin(g.t) * g.r); b.copy(kit.right).multiplyScalar(-sin(g.t) * l * .6).addScaledVector(kit.up, cos(g.t) * l * .6);
+      style(EDGE, SILVER, (.45 + .5 * flat) * k, .35 + .5 * flat); kit.quad('mirror', c.copy(g.p).add(a), d.copy(g.p).add(b), rows[0].copy(g.p).sub(a), rows[1].copy(g.p).addScaledVector(b, -.7), .5, .5, 1, 1, .5, .5);
+      style(WHITE, WHITE, k * flat, .9).beam('line', c, d, .02);
+    }
+    glass = glass.filter(g => g.left > 0);
+  }
+  const across = () => X.set(kit.right.x, 0, kit.right.z).normalize(); // the glass always looks at you, the player
+
+  return {
+    event(ev, F) {
+      const s = ev.stage, m = F.hero.mirror;
+      if (s === 'start') { across(); const g = kit.ground(ev.at.x, ev.at.z, ev.at.y); shatter(ev.at.x, g + TALL + .05, ev.at.z, kit.low ? 14 : SHARDS, WIDE, 1); hit = 1; body.x = ev.at.x; body.y = ev.at.y; body.z = ev.at.z; body.yaw = ev.yaw; if (m) of = null; }
+      if (s === 'end') { across(); left = .28; shatter(body.x, body.y + .95, body.z, kit.low ? 12 : 18, .35, .7); }
+      if (s === 'land' && ev.from) { across(); shatter(ev.from.x, ev.from.y + .95, ev.from.z, 6, .3, .5); hit = .8; body.x = ev.at.x; body.y = ev.at.y; body.z = ev.at.z; }
+      if (s === 'peak') hit = max(hit, .45);
+    },
+    step(F, dt, H) {
+      clock += dt; const mine = F.stats.skills?.includes(55); if (!mine && !H.mirror && !glass.length && left <= 0) { if (me) drop(); return; }
+      if (mine && ready()) { polishOn(); const arms = [kit.stats?.family, kit.stats?.tint, kit.stats?.shield, kit.stats?.shieldTint].join(); if (arms !== held0 && me.bones) { held0 = arms; gear.update(blank(F, null), { stats: kit.stats || {} }, clock); } glassy(); } // what it holds is made before you see it left = max(0, left - dt); hit = max(0, hit - dt * 2.6);
+      const A = H.action, m = H.mirror, opening = A?.skill === 55 && !A.paid;
+      if (opening) { // before it steps out: seen in the glass, coming nearer
+        const u = clamp(A.t / A.contact), q = mirror?.a === A ? mirror : (mirror = { a: A, ...door(F, A.yaw) }), g = kit.ground(q.x, q.z, q.y), o = smooth((u - .2) / .25); across(); at.set(q.x, g + TALL + .06, q.z);
+        if (u > .2) pane((u - .2) / .28, clamp((u - .84) / .16), 1); style(EDGE, WHITE, .5 * o, .5).flat('glow', q.x, g, q.z, .9);
+        if (u > .16 && u < .42) { const k = 1 - Math.abs(u - .28) / .14; kit.hand(a); style(SILVER, WHITE, k, .9).board('star', a, .7 * k); style(EDGE, WHITE, .8 * k, .6).board('ring', a, .3 + (u - .16) * 4); }
+        const come = smooth((u - .42) / .42); if (me && come > 0) { Object.assign(body, { x: q.x, y: g, z: q.z, vx: 0, vz: 0 }); puppet = blank(F, A); show(F, dt, q.x - kit.back.x * .28 * (1 - come), g, q.z - kit.back.z * .28 * (1 - come), A.yaw, puppet, .55 + .45 * (1 - come), .5 * (1 - come), .15 + .85 * come); } else hide();
+        kit.light(0xbfe0ff, .5 * o, at); pieces(dt); return;
+      }
+      if (m && !m.gone && me) {
+        const p = m.p, k = 1 - exp(-28 * dt), far = hypot(p.x - body.x, p.z - body.z) > 2.2; if (far) { body.x = p.x; body.z = p.z; body.y = p.y; }
+        const ox = body.x, oz = body.z; body.x = mix(body.x, p.x, k); body.y = mix(body.y, p.y, k); body.z = mix(body.z, p.z, k); const turn = atan2(sin(p.yaw - body.yaw), cos(p.yaw - body.yaw)); body.yaw += turn * (1 - exp(-18 * dt));
+        if (dt > 0) { body.vx = mix(body.vx, m.h.action ? 0 : (body.x - ox) / dt, .3); body.vz = mix(body.vz, m.h.action ? 0 : (body.z - oz) / dt, .3); } body.vy = 0; body.ground = p.ground && !m.h.hover ? GROUND : null;
+        if (of !== m) { of = m; trail.reset(); puppet = blank(F, null); } Object.assign(puppet, { hero: m.h, player: m.p, target: m.foe, primary: m.foe || F.primary, fields: m.fields, aids: m.aids, t: F.t, frame: F.frame, result: null });
+        const soon = m.until - F.t, w = held = show(F, dt, body.x, body.y, body.z, body.yaw, puppet, soon < 1.2 ? .75 + .25 * sin(clock * 22) : 1, hit * .6);
+        if (w && !m.h.rage && !['bow', 'staff', 'book'].includes(kit.stats?.family)) { w.updateWorldMatrix(true, false); a.set(0, .13, 0).applyMatrix4(w.matrixWorld); b.set(0, w.userData.length || 1, 0).applyMatrix4(w.matrixWorld); trail.draw(a, b, me.root.position, m.h, clock, false, true, null); }
+        shots(m, w, F); style(EDGE, WHITE, .3, .5).flat('ring', body.x, kit.ground(body.x, body.z, body.y), body.z, .55, clock * .4);
+      } else if (left > 0 && me) show(F, dt, body.x, body.y, body.z, body.yaw, blank(F, null), left / .28, 1 - left / .28, left / .28); else hide();
+      if (cast) { told.length = 0; for (const e of kit.events) if (e.type === 'mirror' && e.what === 'spell') told.push(e.ev); cast.draw(m && puppet ? puppet : null, dt, told, { low: kit.low, reduced: true, weapon: m ? held : null, stats: kit.stats }); }
+      pieces(dt);
+    },
+    clear() { glass = []; left = hit = 0; of = mirror = null; hide(); cast?.draw(null, 0, [], {}); },
+    dispose() { drop(); },
+  };
+  function blank(F, act) { return { hero: { action: act, dodge: 0, hover: 0, hidden: 0, prime: {}, hp: 1, max: 1 }, player: body, target: F.target, primary: F.primary, enemies: F.enemies, companions: [], fields: [], aids: [], warnings: [], events: [], stats: F.stats, floor: F.floor, visible: F.visible, result: null, t: F.t, frame: F.frame }; }
+  function shots(m, w, F) { // a bow, a staff and a book send a line of light
+    const A = m.h.action, fam = kit.stats?.family; if (!w || A?.kind !== 'swing' || !['bow', 'staff', 'book'].includes(fam) || !m.foe) return; const u = (A.t - A.contact) / .14; if (u < 0 || u > 1) return;
+    w.updateWorldMatrix(true, false); a.set(0, fam === 'staff' ? 1 : 0, 0).applyMatrix4(w.matrixWorld); kit.chest(b, m.foe); c.lerpVectors(a, b, min(1, u + .2)); a.lerpVectors(a, b, max(0, u - .25)); style(EDGE, WHITE, 1 - u * .5, .7).beam('streak', c, a, .12);
+  }
+} };
