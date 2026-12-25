@@ -10,10 +10,11 @@ const smooth = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x
 export const worth = ev => ev.type === 'spell' && ev.stage === 'wind' && classOf(ev.skill) === 'ultimate';
 
 // bodies(): the figures that could stand between you and the lens; they step aside for this moment.
+// giant(): you fight one. It never steps aside (it looked as if it vanished): the lens stands beside you, a little further off, and you see both.
 // memory: { told(key), tell(key) } · free(from, to): 0..1 of the way that nothing stands in
-export function createScene({ root, zh = false, memory = null, camera, free = () => 1, bodies = () => [] }) {
+export function createScene({ root, zh = false, memory = null, camera, free = () => 1, bodies = () => [], giant = () => false }) {
   const doc = root.ownerDocument, box = doc.createElement('div'); box.className = 'rt-scene'; box.innerHTML = '<span></span><b></b>'; root.append(box);
-  let now = null, aside = []; const from = camera?.position.clone(), eye = from?.clone(), spot = from?.clone(), turn = camera?.quaternion.clone();
+  let now = null, aside = [], side = 0; const from = camera?.position.clone(), eye = from?.clone(), spot = from?.clone(), turn = camera?.quaternion.clone();
   const known = id => !!memory?.told?.('rt.scene.' + id);
   function end() { if (!now) return; for (const o of aside) o.visible = true; aside = []; if (!known(now.id)) memory?.tell?.('rt.scene.' + now.id); now = null; root.classList.remove('rt-casting'); box.classList.remove('on'); }
   function skip(e) { // -> whether this press was for the scene
@@ -26,13 +27,13 @@ export function createScene({ root, zh = false, memory = null, camera, free = ()
     get on() { return !!now; }, get part() { return now ? smooth(now.t / (now.long * .72)) : 0; }, skip, end,
     begin(id) {
       const s = SKILLS[id]; if (!s || !camera) return; const k = known(id); now = { id, t: 0, long: k ? AGAIN : LONG, known: k };
-      box.dataset.element = s.element; box.firstChild.innerHTML = skillArt(s); box.lastChild.textContent = zh ? s.zh : s.name; aside = bodies().filter(o => o?.visible); for (const o of aside) o.visible = false; root.classList.add('rt-casting'); box.classList.add('on');
+      box.dataset.element = s.element; box.firstChild.innerHTML = skillArt(s); box.lastChild.textContent = zh ? s.zh : s.name; aside = giant() ? [] : bodies().filter(o => o?.visible); side = giant() ? 1.45 : 0; for (const o of aside) o.visible = false; root.classList.add('rt-casting'); box.classList.add('on');
     },
     step(dt) { if (now && (now.t += dt) >= now.long) end(); },
     // After the lens of the fight has its place: in front of you, a little below your eyes, slowly coming nearer.
     lens(me) {
-      if (!now) return; const k = Math.min(smooth(now.t / IN), smooth((now.long - now.t) / OUT)), u = now.t / now.long, tall = camera.aspect < .8, yaw = (me.yaw || 0) + .42 - .3 * u;
-      spot.set(me.x, me.y + 1.12, me.z); let d = (tall ? 4.3 : 3.1) - .55 * u; eye.set(me.x + Math.sin(yaw) * d, me.y + .85, me.z + Math.cos(yaw) * d);
+      if (!now) return; const k = Math.min(smooth(now.t / IN), smooth((now.long - now.t) / OUT)), u = now.t / now.long, tall = camera.aspect < .8, yaw = (me.yaw || 0) + .42 - .3 * u + side;
+      spot.set(me.x, me.y + 1.12, me.z); let d = (tall ? 4.3 : 3.1) + (side ? 1.5 : 0) - .55 * u; eye.set(me.x + Math.sin(yaw) * d, me.y + .85, me.z + Math.cos(yaw) * d);
       const open = Math.max(.35, free(spot, eye)); eye.lerpVectors(spot, eye, open < 1 ? open * .92 : 1);
       from.copy(camera.position); turn.copy(camera.quaternion); camera.position.copy(eye); camera.lookAt(spot); // straight there and back: no flight through your own head
       if (k < .5) { camera.position.copy(from); camera.quaternion.copy(turn); } camera.updateMatrixWorld();
