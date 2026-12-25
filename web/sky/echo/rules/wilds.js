@@ -16,7 +16,7 @@ import { MIN, skyAt } from './clock.js';
 export const WINDOW = 6 * MIN;
 export const LIVES = 4, LIFE = WINDOW / LIVES; // BUSY
 export const GRACE = 90000; // so long after it left you can still finish befriending one
-export const LEVELS = { camp: [2, 3], meadow: [3, 7], grove: [7, 13], falls: [10, 16], ember: [17, 23], crags: [24, 30], moon: [28, 37], crown: [34, 45], haunt: [11, 17] }; // every zone a little stronger than the one before, in step with its temple (temples.js)
+export const LEVELS = { camp: [2, 3], meadow: [3, 7], grove: [7, 13], falls: [10, 16], ember: [17, 23], crags: [24, 30], moon: [28, 37], crown: [34, 45], haunt: [11, 17], rime: [24, 28] }; // every zone a little stronger than the one before, in step with its temple (temples.js)
 const NEAR = 4; // so many homes round the camp are always taken, by common ones (on dry land, where they all like it)
 const GROUP = 10; // every tenth window starts afresh, so no phone has to look back further than an hour
 const FIT = { // which body feels at home in which sort of place (missing = 1)
@@ -30,7 +30,7 @@ export const fit = (kind, rig) => FIT[kind]?.[rig] ?? 1;
 const cap = (s, A) => { const rare = s.rarity === 'rare' || s.rarity === 'mythic'; return !A?.busy ? (rare ? 1 : 2) : s.rarity === 'mythic' ? 1 : Math.max(rare ? 1 : 2, Math.ceil(A.slots.length / (rare ? 7 : 4))); };
 const OLD_HOUSE = { oeli: 14, lumi: 14, lampio: 10, inkra: 5, tingel: 1.4, trommo: 1.2, zegella: 1.2, dakko: 1, vonkel: 0.6, vliero: 0.2 }; // BUSY: who likes an old house where it is always dusk
 const living = area => (area === 'camp' ? 'meadow' : area);
-export const likes = (sp, area) => area === 'haunt' ? OLD_HOUSE[sp.id] ?? 0 : sp.homes[living(area)] ?? (area === 'crown' ? 0.6 : 0); // how gladly it lives there; on the crown, high on the shell, everybody comes to look now and then
+export const likes = (sp, area) => area === 'haunt' ? OLD_HOUSE[sp.id] ?? 0 : sp.homes[living(area)] ?? (area === 'crown' && !sp.wild ? 0.6 : 0); // how gladly it lives there; on the crown, high on the shell, everybody comes to look now and then (not who has one place of its own)
 const tempers = Object.keys(TEMPERS), hues = Object.keys(HUES);
 
 const known = new WeakMap(); // list of homes -> its areas, worked out once
@@ -118,7 +118,7 @@ export function wildsAt(ms, homes) {
     const seed = hash('wild', s.home.id, s.k, n), R = rng(seed), [lo, hi] = s.home.lv ? [s.home.lv, s.home.lv + 2] : s.near ? LEVELS.camp : LEVELS[A.key] ?? LEVELS.meadow, night = skyAt(n * WINDOW + s.off + WINDOW / 2).phase === 'night';
     const from = n * WINDOW + s.off, life = s.home.busy ? Math.floor((ms - from) / LIFE) : -1;
     out.push({
-      id: life < 0 ? `${s.home.id}.${s.k}.${n}` : `${s.home.id}.${s.k}.${life}.${n}`, home: s.home.id, slot: s.k, area: A.key, species: sp.id, stage: 0, level: lo + Math.floor(R() * (hi - lo + 1)),
+      id: life < 0 ? `${s.home.id}.${s.k}.${n}` : `${s.home.id}.${s.k}.${life}.${n}`, home: s.home.id, slot: s.k, area: A.key, species: sp.id, stage: sp.wild || 0, level: lo + Math.floor(R() * (hi - lo + 1)),
       temper: tempers[Math.floor(R() * tempers.length)], hue: pick(R, hues, h => HUES[h].weight * (h === 'moon' ? (night ? 3 : 0) : 1)), seed, ...(life < 0 ? { since: from, until: from + WINDOW } : { life, since: from + life * LIFE, until: from + (life + 1) * LIFE }),
     });
   });

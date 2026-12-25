@@ -162,7 +162,7 @@ export const LANDS = {
   bellwater: { HOMES: [
     { id: 'bw_bend', area: 'meadow', x: -26, y: 0, z: 31, r: 2.6, slots: 2, kind: 'grass', busy: 1 },
     { id: 'bw_reeds', area: 'falls', x: -51, y: 0, z: -3, r: 2.6, slots: 2, kind: 'grass', busy: 1 },
-    { id: 'bw_maple', area: 'grove', x: 45, y: 0, z: 14, r: 3, slots: 2, kind: 'wood', busy: 1 },
+    { id: 'bw_maple', area: 'grove', x: 60, y: 0, z: 9, r: 2.8, slots: 2, kind: 'wood', busy: 1 },
     { id: 'bw_mist', area: 'crags', x: 33, y: 11, z: -35, r: 2.6, slots: 2, kind: 'grass', busy: 1 },
     { id: 'bw_by', area: 'meadow', x: 2, y: 0, z: 24, r: 2.6, slots: 2, kind: 'grass', busy: 1 },
     { id: 'bw_dune', area: 'meadow', x: -29, y: 0.93, z: 46, r: 2.6, slots: 2, kind: 'grass', busy: 1 },
@@ -171,7 +171,7 @@ export const LANDS = {
     { id: 'bw_marsh', area: 'falls', x: -42, y: 0, z: 19, r: 2.4, slots: 2, kind: 'grass', busy: 1 },
     { id: 'bw_edge', area: 'falls', x: -70, y: 0, z: -11, r: 2.6, slots: 2, kind: 'grass', busy: 1 },
     { id: 'bw_ford', area: 'falls', x: 17, y: 0, z: -6, r: 2.6, slots: 3, kind: 'grass', busy: 1 },
-    { id: 'bw_leaves', area: 'grove', x: 36, y: 0, z: 1, r: 2.6, slots: 2, kind: 'wood', busy: 1 },
+    { id: 'bw_leaves', area: 'grove', x: 44, y: 0, z: 28, r: 2.6, slots: 2, kind: 'wood', busy: 1 },
     { id: 'bw_row', area: 'grove', x: 60, y: 1.3, z: 28, r: 2.6, slots: 3, kind: 'wood', busy: 1 },
     { id: 'bw_foot', area: 'ember', x: 44, y: 0, z: -22, r: 2.6, slots: 2, kind: 'grass', busy: 1 },
     { id: 'bw_far', area: 'ember', x: 68, y: 0, z: -18, r: 2.6, slots: 2, kind: 'grass', busy: 1 },
@@ -195,6 +195,8 @@ export const LANDS = {
     { id: 'sk_hill', area: 'falls', x: 50, y: 1.12, z: 17, r: 2.6, slots: 2, kind: 'grass', busy: 1 },
     { id: 'sk_east', area: 'falls', x: 46, y: 0.66, z: 8, r: 2.6, slots: 2, kind: 'grass', busy: 1 },
     { id: 'sk_wharf', area: 'meadow', x: -20, y: 0, z: 40, r: 2.6, slots: 1, kind: 'grass', busy: 1 },
+    { id: 'sk_rime1', area: 'rime', x: -53, y: 0, z: -21, r: 3, slots: 1, kind: 'grass', busy: 1 },
+    { id: 'sk_rime2', area: 'rime', x: -38, y: 0, z: -31, r: 3, slots: 1, kind: 'grass', busy: 1 },
   ], FINDS: [
     { id: 'sk_f1', area: 'camp', kind: 'dumpling', x: 11, y: 0.16, z: 37 },
     { id: 'sk_f2', area: 'camp', kind: 'shard', x: 28, y: -0.03, z: 15.4 },

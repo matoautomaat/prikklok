@@ -1,6 +1,6 @@
 // Wolkentuin: the traveller's own page. Equipment belongs here, never in the creatures' bag.
 // The browser and the Echo function use these same tables for comparisons and actual combat.
-import { SPELLS, STARTER_SETS, opensAt, ownsSpell, playSet, rankOf, usesOf } from './spells.js';
+import { SPELLS, STARTER_SETS, mayCarry, opensAt, ownsSpell, playSet, rankOf, usesOf } from './spells.js';
 import { TRICKS, STEPS, improvePrice, makePrice, winDust } from './forge.js';
 export const SLOTS = {
   weapon: ['Weapon', '主手'], offhand: ['Shield', '副手'], helmet: ['Helmet', '头盔'], chest: ['Armor', '胸甲'],
@@ -185,6 +185,7 @@ export function changeHero(h, a) {
   } else if (a.skills !== undefined) {
     if (!Array.isArray(a.skills) || a.skills.length !== 4 || new Set(a.skills).size !== 4) no();
     if (!a.skills.every(id => unlocked(h, id))) no('locked');
+    if (!mayCarry(a.skills)) no();
     h.skills = a.skills.slice();
   } else if (a.save !== undefined) h.sets[set(a.save)] = h.skills.slice();
   else if (a.load !== undefined) h.skills = h.sets[set(a.load)].slice();

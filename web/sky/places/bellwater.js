@@ -16,6 +16,7 @@ export const OUTER = [[17, 4], [25, -5], [38, -9], [49, -5.5], [55.4, -2.6]]; //
 export const POOL = { x: -42, z: 4, r: 7.5, y: -.42 }, GROVE = { x: 45, z: 14, r: 11 }, TOWER = { x: -21, z: -43, y: BELLS, h: 21, gap: 1.5 };
 export const STAG = { x: -22, y: BELLS, z: -27, r: 19, home: 20 }, STAND = { x: -9.5, y: BELLS, z: -26.5 };
 export const TOAD = { x: -37, z: 1.5 };
+export const BOAR = { x: 43.5, z: 8.6 }, ROOTS = [[37.4, 10.6, 1.2], [50, 9.4, 1.2], [46.8, 1.4, 1.25], [38.6, 1.8, 1.15], [46.4, 20.4, 1.25], [36.4, 19.4, 1.15]]; // x, z, half as wide as they are: what it runs its tusks into; .52 high: more than a step (.42) stops a run, more than .57 is no floor any more for combat/profile_ground.js, and it hides nobody
 export const BASIN = { x: -22, z: -31.7, r: 2.1 };
 export const RIVER = [[13, -17], [8.5, -10], [5, -2], [4, 6], [7, 13], [13, 19], [21, 25], [30, 31], [38, 38]];
 export const BRIDGE = { x: 4, z: 5, hx: 10, w: 2.1, y: 1.3 };
@@ -24,7 +25,7 @@ export const TOP = TOWER.y + TOWER.h; // the floor under the bells of the tower
 export const RAIL = { x: -42, z0: 9, z1: -46, y0: 1.7, y1: TOP - 1.2 }; // 55 m, at 11 m a second
 export const ROOFS = [[-8, -46, 24.6], [4.4, -39.5, 21.8], [10.5, -26.5, 18.8], [13.4, -12.4, 15.8], [19.5, .6, 12.8], [16.2, 14.6, 9.6], [8, 27, 6.4]]; // the way home over the roofs: never more than 11 m of air between two edges
 export const ROOF = 2.7; // half of one roof
-export const LAMPS = [[2.6, 36], [-5, 27.4], [-31, 22.8], [-49, 17], [-58, -2], [-34, -9.6], [-11, 8], [17, 8], [33, 15.6], [57, 13.4], [62.4, -5], [47.6, -26.4], [24, -38.6], [-5.6, -35.4], [-6.4, -17.4]];
+export const LAMPS = [[2.6, 36], [-5, 27.4], [-31, 22.8], [-49, 17], [-58, -2], [-27, -8.6], [-11, 8], [17, 8], [33, 15.6], [57, 13.4], [62.4, -5], [47.6, -26.4], [24, -38.6], [-5.6, -35.4], [-6.4, -17.4]];
 export const TRACKS = [[-9, 27.5], [-11, 26.2], [-13.4, 25.6], [-15.6, 24.2], [-18, 24.6]]; // the first hoofprints: in the first bend, as long as your arm
 export const FURROWS = [[36, 8, 50, 20], [34, 14, 48, 25], [41, 5, 55, 16]];
 const TREES = [ // name, x, z, size, turn
@@ -70,6 +71,7 @@ export function makeCourse({ level = 2 } = {}) {
   for (const [n, x, z, s, a] of [['rock_a', -57, 13, 1, 0], ['rock_b', 63, 23, 1.2, 1], ['rock_c', 22, -8, 1.1, 2], ['rock_a', -30, -14, 1.2, 3], ['rock_b', 12, 24, .9, 4]]) { K.decor(n, x, at(x, z) - .1, z, a, s); post(x, z, .9 * s, .9, 'rock'); }
   for (const [x, z] of [[-17, 30], [-24, 22], [-6, 33], [6, 33], [21, 9], [-14, -1], [31, 26], [55, -1]]) K.decor('flowers', x, at(x, z), z, x, 1);
   for (const [x, z, hx, hz, h] of [[-7.5, 44.5, 1.1, 1.1, 1.2], [-9.6, 42.6, .8, .8, .9], [8.6, 45, 1.6, .8, .8]]) K.box(x, h, z, hx, hz, { ...none, h: h + .3, name: 'crate' });
+  for (const [x, z, r] of ROOTS) post(x, z, r, .52, 'root');
   K.cyl(-6.6, 9, 48.5, .3, { ...none, h: 9.3, name: 'mast' });
   { const [x, z] = LIFT.chime; K.cyl(x, BELLS + 2, z, .3, { ...none, h: 2.2, name: 'chime' }); }
 
@@ -82,9 +84,9 @@ export function makeCourse({ level = 2 } = {}) {
 
   // ---- four small hunts beside the road, and a few things that lie there
   const home = (n, area, x, z, r, slots, kind) => C.homes.push({ id: 'bw_' + n, area, x, y: at(x, z), z, r, slots, kind });
-  home('bend', 'meadow', -26, 31, 2.6, 2, 'grass'); home('reeds', 'falls', -51, -3, 2.6, 2, 'grass'); home('maple', 'grove', GROVE.x, GROVE.z, 3, 2, 'wood'); home('mist', 'crags', 33, -35, 2.6, 2, 'grass');
+  home('bend', 'meadow', -26, 31, 2.6, 2, 'grass'); home('reeds', 'falls', -51, -3, 2.6, 2, 'grass'); home('maple', 'grove', 60, 9, 2.8, 2, 'wood'); home('mist', 'crags', 33, -35, 2.6, 2, 'grass');
   // MONSTERS: more of them beside the road, in the grove, on the banks and on the shelf; none on the ground of the stag
-  [['by', 'meadow', 2, 24, 2.6, 2, 'grass'], ['dune', 'meadow', -29, 46, 2.6, 2, 'grass'], ['weir', 'meadow', -22, 9, 2.8, 3, 'grass'], ['bank', 'meadow', 23, 30, 2.4, 2, 'grass'], ['marsh', 'falls', -42, 19, 2.4, 2, 'grass'], ['edge', 'falls', -70, -11, 2.6, 2, 'grass'], ['ford', 'falls', 17, -6, 2.6, 3, 'grass'], ['leaves', 'grove', 36, 1, 2.6, 2, 'wood'],
+  [['by', 'meadow', 2, 24, 2.6, 2, 'grass'], ['dune', 'meadow', -29, 46, 2.6, 2, 'grass'], ['weir', 'meadow', -22, 9, 2.8, 3, 'grass'], ['bank', 'meadow', 23, 30, 2.4, 2, 'grass'], ['marsh', 'falls', -42, 19, 2.4, 2, 'grass'], ['edge', 'falls', -70, -11, 2.6, 2, 'grass'], ['ford', 'falls', 17, -6, 2.6, 3, 'grass'], ['leaves', 'grove', 44, 28, 2.6, 2, 'wood'],
     ['row', 'grove', 60, 28, 2.6, 3, 'wood'], ['foot', 'ember', 44, -22, 2.6, 2, 'grass'], ['far', 'ember', 68, -18, 2.6, 2, 'grass'], ['under', 'ember', 31, -14, 2.6, 2, 'grass'], ['shelf', 'crags', 48, -27, 2.2, 2, 'grass'], ['north', 'crags', 2, -43, 2.6, 2, 'grass'], ['bush', 'grove', 44, 42, 2.6, 2, 'grass']].forEach(q => home(...q));
   for (const h of C.homes) h.busy = 1; // never empty, and always back (echo/rules/wilds.js)
   [['dumpling', 10, 37], ['shard', -42, 3], ['crystal', -14, -4], ['dumpling', 52, 19], ['crystal', 47, -36], ['shard', -33, -38]].forEach(([kind, x, z], i) => C.finds.push({ id: 'bw_f' + (i + 1), area: 'camp', kind, x, y: at(x, z) + .05, z }));
@@ -93,6 +95,8 @@ export function makeCourse({ level = 2 } = {}) {
   C.guards.push({ id: 'bellhart', giant: true, x: STAG.x, y: STAG.y, z: STAG.z, yaw: PI, stand: { ...STAND, yaw: atan2(STAG.x - STAND.x, STAG.z - STAND.z) }, r: STAG.r, name: ['Bellhart', '钟鹿'], team: [['bellhart', 25]], notice: 14, begins: 8 });
   // ---- Pearl Croaker, at the east side of its pool: clear of the rail. The road goes round it: it only comes when you wade in
   { const { x, z } = TOAD, sx = x - 3, sz = z + 8.6; C.guards.push({ id: 'croaker', giant: true, x, y: at(x, z), z, yaw: 0, stand: { x: sx, y: at(sx, sz), z: sz, yaw: atan2(x - sx, z - sz) }, r: 15, name: ['Pearl Croaker', '珠蟾'], team: [['croaker', 9]], notice: 11, begins: 7 }); }
+  // ---- Maple Plough, north of the road through the grove: who keeps to the road is left alone, and past the grove goes the outer road
+  { const { x, z } = BOAR, sx = x - 4.6, sz = z + 6.6; C.guards.push({ id: 'plough', giant: true, x, y: at(x, z), z, yaw: 0, stand: { x: sx, y: at(sx, sz), z: sz, yaw: atan2(x - sx, z - sz) }, r: 15, name: ['Maple Plough', '枫犁'], team: [['plough', 12]], notice: 9, begins: 4.8 }); }
   K.seal({ finish: { x: 0, y: 1e9, z: -500 }, sea: () => -45, wide: 200, zones: [{ key: 'bellwater', z1: 200, z0: -200 }] });
   return C;
 }
@@ -103,6 +107,7 @@ export const TEXTS = {
   'bw.tracks': ['Hoofprints. Very big ones.', '蹄印，好大的蹄印。'], 'bw.bell': ['A bell rings behind the cliffs', '崖后传来钟声'], 'bw.grove': ['The broken branches point this way', '折断的树枝指向这边'],
   'bw.ring': ['Ring', '敲钟'], 'bw.chime': ['Wind chime', '风铃'], 'bw.lift': ['The lift is open. You can always take it back up.', '升风打开了，以后可以直接上来。'], 'bw.crew': ['Heave! The sail goes up before dusk.', '用力！天黑前把帆升起来。'], 'bw.crew2': ['The bells sounded by themselves, all night.', '昨晚钟自己响了。'], 'bw.talk': ['Talk', '聊聊'], 'bw.crewname': ['Repair crew', '修船工'],
   'bw.won': ['The bells are quiet now. Bell core: +{n} dust', '钟声安静了。钟心：+{n} 星尘'], 'bw.back': ['Bellhart went back to its water', '钟鹿回到水边了'], 'bw.home': ['The draught by the tower takes you to the rail and the roofs home', '塔边的上升风带你去滑轨和屋顶，从那里回家'],
+  'bw.wonboar': ['The grove is quiet. Lacquer tusk: +{n} dust', '枫林安静了。漆牙：+{n} 星尘'],
   'bw.pool': ['Something big breathes between the lilies', '睡莲之间有个大家伙在呼吸'], 'bw.wonfrog': ['The pool is quiet. Wet pearl: +{n} dust', '水潭安静了。湿珍珠：+{n} 星尘'],
   'bw.later': ['Not counted yet. It is waiting for the connection.', '还没有记录，正在等待网络。'],
 };

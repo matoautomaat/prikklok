@@ -1,7 +1,7 @@
 // Bellwater Reach, everything that stands there: a few rounded shapes, put together into one drawing for each part of the land (seven strokes in all,
 // and the parts behind you are left out). All numbers come from the plan in places/bellwater.js, so you always stand on what you see.
 import * as T from '../../../vendor/three-0.188.0/three-wok.min.js';
-import { BASIN, BELLS, BRIDGE, FURROWS, GROVE, LIFT, HOIST, POOL, RAIL, RIVER, ROOF, ROOFS, SHELF, TOP, TOWER, TRACKS } from '../../places/bellwater.js';
+import { BASIN, BELLS, BRIDGE, FURROWS, GROVE, LIFT, HOIST, POOL, RAIL, RIVER, ROOF, ROOFS, ROOTS, SHELF, TOP, TOWER, TRACKS } from '../../places/bellwater.js';
 const { PI, sin, cos, abs, max, min, hypot, atan2, sqrt } = Math, TAU = PI * 2;
 export const COL = { wood: 0x9a6242, dark: 0x6b4130, plank: 0xc08a5a, red: 0xc4513d, tile: 0x3f7f86, tile2: 0x4f949a, ridge: 0xe8b95a, cream: 0xf4e2bf, stone: 0xcfc3a8, stone2: 0xb3a68c, bronze: 0xd9a13f, glow: 0xffe3a0, rope: 0xd8b98a, earth: 0x8a6444, jade: 0x7fbf9a };
 const rand = s => () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
@@ -73,6 +73,8 @@ export function build({ C, w }) {
     for (const [x0, z0, x1, z1] of FURROWS) for (const o of [0, .9]) M.put(flat(Array.from({ length: 13 }, (_, i) => { const k = i / 12, x = x0 + (x1 - x0) * k + sin(k * 5 + o) * .4 + o * .5, z = z0 + (z1 - z0) * k - o * .7; return [x, g(x, z) + .05, z]; }), .34), COL.earth, 0, 0, 0);
     for (let i = 0; i < 46; i++) { const a = R() * TAU, r = sqrt(R()) * 13, x = GROVE.x + sin(a) * r, z = GROVE.z + cos(a) * r; M.put(new T.CircleGeometry(.13 + R() * .1, 5).rotateX(-PI / 2), [0xe2742c, 0xf2a93b, 0xc24a26][i % 3], x, g(x, z) + .06, z, { yaw: a }); }
   });
+  // ---- the old roots round it: three thick arms that come out of the ground and go back in. Only the middle is solid (places/bellwater.js)
+  part('roots', M => { for (const [x, z, r] of ROOTS) for (let k = 0; k < 4; k++) { const a = x + k * PI / 2 + .3 * sin(k * 3 + z), n = 5, at = i => { const u = i / n * 2 - 1, d = u * r * 1.5; return [x + sin(a) * d + cos(a) * .22 * (k - 1.5), g(x, z) - .12 + (.62 + .14 * (k % 2)) * (1 - u * u), z + cos(a) * d - sin(a) * .22 * (k - 1.5)]; }; for (let i = 0; i < n; i++) M.beam(k % 2 ? COL.wood : COL.dark, at(i), at(i + 1), .2 - .02 * k); } });
   // ---- the stairs to the shelf and down to the bells
   part('stairs', M => { stair(M, C.slopes.shelf); stair(M, C.slopes.bells); });
   // ---- the split tower: two halves that lean apart, a bell in each, the floor under them, the way along the back and the rail
@@ -82,9 +84,15 @@ export function build({ C, w }) {
       for (let i = 0; i < 5; i++) M.slab(i % 2 ? COL.stone2 : COL.cream, t.x + s * (1.3 + R() * .4), y0 + 3 + i * 3.6, t.z + 1.4 - R() * 2.6, .9, .8, 1.2, { r: .2, yaw: R() }); } // the torn edge
     M.slab(COL.plank, t.x, TOP, t.z, 12.8, .4, 6.8, { r: .3 }); M.slab(COL.plank, -34.6, TOP - .2, -46, 15.6, .26, 2.2, { r: .1 }); M.slab(COL.plank, RAIL.x, TOP - .2, -47.4, 3, .3, 3, { r: .3 }); for (const x of [-30, -36, -41.2]) M.beam(COL.wood, [x, TOP - .4, -46.4], [x, -6, -47], .2);
     for (const x of [-28, -32, -36, -40]) for (const z of [-44.95, -47.05]) M.beam(COL.red, [x, TOP - .2, z], [x, TOP + .7, z], .06); for (const z of [-44.95, -47.05]) M.beam(COL.red, [-28, TOP + .6, z], [-40, TOP + .6, z], .045);
-    const y = z => RAIL.y0 + (RAIL.y1 - RAIL.y0) * (RAIL.z0 - z) / (RAIL.z0 - RAIL.z1), P = Array.from({ length: 12 }, (_, i) => RAIL.z1 + 5 * i); P.forEach((z, i) => { if (i) M.beam(COL.bronze, [RAIL.x, y(P[i - 1]) - .06, P[i - 1]], [RAIL.x, y(z) - .06, z], .1); if (i % 2) { const f = g(RAIL.x + 1.4, z); M.beam(COL.red, [RAIL.x, y(z) - .1, z], [RAIL.x + 1.4, y(z) - 1.3, z], .09); M.beam(COL.red, [RAIL.x + 1.4, y(z) - 1.2, z], [RAIL.x + 1.4, max(-3, Number.isFinite(f) ? f : -3) - .2, z], .13); M.lamp(RAIL.x + 1.4, y(z) - .8, z, .7); } });
     for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; M.slab(COL.stone, HOIST.x + sin(a) * 1.8, BELLS + .3, HOIST.z + cos(a) * 1.8, .8, .5, .5, { yaw: a, r: .16 }); }
   });
+  // ---- the rail, a drawing of its own: it runs over the pool of the frog, so near the lens it goes thin like a tree (world.js opens) and no post stands within 14 m of the frog, but a low one at its end
+  const rail = part('rail', M => {
+    const y = z => RAIL.y0 + (RAIL.y1 - RAIL.y0) * (RAIL.z0 - z) / (RAIL.z0 - RAIL.z1), P = Array.from({ length: 12 }, (_, i) => RAIL.z1 + 5 * i), frog = C.guards.find(q => q.id === 'croaker');
+    P.forEach((z, i) => { if (i) M.beam(COL.bronze, [RAIL.x, y(P[i - 1]) - .06, P[i - 1]], [RAIL.x, y(z) - .06, z], .1); if (!(i % 2) || hypot(RAIL.x + 1.4 - frog.x, z - frog.z) < 14) return;
+      const f = g(RAIL.x + 1.4, z); M.beam(COL.red, [RAIL.x, y(z) - .1, z], [RAIL.x + 1.4, y(z) - 1.3, z], .09); M.beam(COL.red, [RAIL.x + 1.4, y(z) - 1.2, z], [RAIL.x + 1.4, max(-3, Number.isFinite(f) ? f : -3) - .2, z], .13); M.lamp(RAIL.x + 1.4, y(z) - .8, z, .7); });
+    M.beam(COL.red, [RAIL.x, y(RAIL.z0) - .1, RAIL.z0], [RAIL.x, g(RAIL.x, RAIL.z0) - .3, RAIL.z0], .12);
+  }); w.opens?.(rail);
   // ---- the roofs on their poles, the way home
   part('roofs', M => { for (const [x, y, z] of ROOFS) { const f = max(-1.2, g(x, z)); M.beam(COL.wood, [x, f - .3, z], [x, y - .5, z], .3); for (const s of [-1, 1]) { M.beam(COL.red, [x, y - 2.6, z], [x + s * 1.9, y - .5, z], .12); M.beam(COL.red, [x, y - 2.6, z], [x, y - .5, z + s * 1.9], .12); } M.slab(COL.red, x, y - .12, z, ROOF * 1.7, .3, ROOF * 1.7, { r: .4 }); M.roof(x, y - .75, z, ROOF * 1.16, ROOF * 1.16, .72, { up: .42, top: .62, rows: 4 }); M.slab(COL.plank, x, y + .02, z, ROOF * 1.45, .14, ROOF * 1.45, { r: .5 }); M.lamp(x + 1.5, y - 1.35, z, .9); } });
   // ---- the ground of the stag: its basin, a chime, stones of the fallen half, and on the shelf a small lookout
