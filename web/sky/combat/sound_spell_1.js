@@ -36,7 +36,7 @@ export default {
     switch (ev.skill) {
       case 15: if (s === 'start') S.play(15, 'flap', .5); if (s === 'land') S.play(15, 'clap', .5, { rate: 1 + .02 * r }); break;
       case 21: if (s === 'start') { S.play(21, 'rush', .5, { rate: 1.06 - .05 * r }); }
-        if (s === 'pulse') { const n = count(F); S.play(21, 'thump', [.8, .55, .4][min(2, n)] * (ev.middle ? 1 : .6), { rate: 1 + n * .07 }); }
+        if (s === 'pulse' && ev.back) S.play(21, 'rush', .34, { rate: 1.3 }); else if (s === 'pulse') { const n = count(F); S.play(21, 'thump', [.8, .55, .4][min(2, n)] * (ev.middle ? 1 : .6), { rate: 1 + n * .07 }); }
         if (s === 'land') S.play(21, ev.bump ? 'wall' : 'brake', ev.bump ? .6 : .4); break;
       case 38: if (s === 'wind') { hiss?.stop(.04); hiss = S.loop(38, 'hiss', .02); } if (s === 'pulse') S.play(38, 'full', .4);
         if (s === 'start' || s === 'break' || s === 'end') { hiss?.stop(.04); hiss = null; } if (s === 'start') S.play(38, 'fup', .6, { rate: 1.15 - .2 * (ev.charge || 0) });

@@ -108,7 +108,7 @@ export function createInput(root, settings = () => ({})) {
     if (!g) { if (gp.was) { gp.was = false; for (const k in B) set(k, 'g', false); } return; } gp.was = true;
     const b = i => !!(g.buttons[i] && (g.buttons[i].pressed || g.buttons[i].value > 0.4));
     const field = root.classList.contains('rt-live'), cross = i => (!field && b(i) ? 1 : 0); // HANDS: in a fight the cross asks a companion and does not walk; X strikes when an animal is within reach (rt-near), else it slides
-    gp.x = curve(g.axes[0]) + cross(15) - cross(14); gp.z = curve(g.axes[1]) + cross(13) - cross(12); set('jump', 'g', !field && b(0)); set('act', 'g', !field && (b(1) || b(2) && !root.classList.contains('rt-near') || b(7)));
+    gp.x = curve(g.axes[0]) + cross(15) - cross(14); gp.z = curve(g.axes[1]) + cross(13) - cross(12); const foe = root.classList.contains('rt-foe'); set('jump', 'g', !field && !foe && b(0)); set('act', 'g', !field && !foe && (b(1) || b(2) && !root.classList.contains('rt-near') || b(7)));
     const now = win.performance.now(), dt = Math.min(0.05, (now - gp.t) / 1000); gp.t = now; const lx = curve(g.axes[2] || 0), ly = curve(g.axes[3] || 0); gp.busy = !!(gp.x || gp.z || lx || ly || g.buttons.some(q => q?.pressed)); if (lx || ly) look(lx * 520 * dt, ly * 330 * dt);
     if (gp.x || gp.z || b(0)) mode(false); const start = b(9); if (start && !gp.start) pauseCb(); gp.start = start;
   }

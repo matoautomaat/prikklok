@@ -14,7 +14,7 @@ export const winDust = (level, hero, boss, more = 0) => boss ? 4 : 1 + (level >=
 export const TRICKS = {
   boots: { id: 'spring', name: ['Veerkracht', '借力'], text: ['Ontwijk op het laatste moment en je volgende slag raakt nog harder.', '极限闪避后，下一次攻击威力更强。'], lasts: 2, power: 1.33 },
   gloves: { id: 'burst', name: ['Naschok', '余震'], text: ['Je zware slag op een duizelig dier geeft een schok van het element dat er al op zit.', '重击失衡的对手，会引爆它身上已有的元素。'], range: 2.4, power: 16 },
-  necklace: { id: 'inhale', name: ['Diepe adem', '吐纳'], text: ['Laat twee elementen samenkomen en je krijgt wat adem terug.', '触发元素反应时，恢复少量灵息。'], breath: 8, again: 1.5 },
+  necklace: { id: 'inhale', name: ['Deep breath', '吐纳'], text: ['Let two elements meet and your spells charge a little.', '触发元素反应时，技能获得少量充能。'], points: 2, again: 1.5 },
   artifact: { id: 'opening', name: ['Samenspel', '默契'], text: ['Raakt je vriend een dier, dan komt je volgende zware slag harder aan en raakt het sneller uit balans.', '伙伴命中后，你的下一次重击更强，也更容易让对手失衡。'], lasts: 3, force: 26, power: 1.25 },
   cloak: { id: 'tailwind', name: ['Wind mee', '顺风'], text: ['Sla terug vlak na een ontwijking op het laatste moment en je loopt even sneller.', '极限闪避后立即反击，短暂提升移速。'], within: 1.2, lasts: 1.6, speed: 1.2 },
 };

@@ -1,7 +1,7 @@
 import { Math } from './rt_exact.js'; // SPEED: the same last digit on every phone
 import { DT, clamp, disc, cone, lane, yawTo, turn, dist, trace, emit, tick, contains } from './rt_space.js';
 import { ANSWER, field, strikeArea, hit, heal, chain } from './rt_hits.js';
-import { isSpell, nearly, sum, refused, openSpell, castSpell, stopSpell, paceOf, followed } from './rt_spells.js';
+import { isSpell, nearly, sum, refused, openSpell, castSpell, stopSpell, paceOf, followed, clouded } from './rt_spells.js';
 import { flight } from './rt_magic.js';
 import { order } from './rt_nature.js';
 import { dodged } from './rt_beat.js'; // BEAT
@@ -16,13 +16,13 @@ const melee = { sword: 2.75, greatsword: 3.1, dual: 2.5, katana: 3, spear: 3.8, 
 const ranged = { bow: 10, staff: 8, book: 7 };
 const AROUND = [25, 29, 37, 39]; // a circle with you in the middle
 const BODY = .35; // DODGE: metres of floor there must be in front of you while you dodge
-const HOPE = .2; // so long a press with too little Adem waits for the rest of it
+const HOPE = .2; // so long a press waits for the last bit of its charge
 
 const nextCombo = h => h.comboTime ? h.combo % 3 + 1 : 1;
 // The outline of what a blow or a spell would reach from here: the mark on the ground and the test are one shape.
 export function preview(F, id, yaw = F.aim, combo = nextCombo(F.hero)) {
   const p = F.player, e = F.target, k = F.stats.family;
-  if (!id || !isSpell(id)) return ranged[k] ? lane(p, yaw, ranged[k], 1.3) : cone(p, yaw, (melee[k] || 2.75) + (e?.boss ? .95 : 0), combo === 3 ? 3.5 : 2.55);
+  if (!id || !isSpell(id)) return F.hero.rage ? cone(p, yaw, F.hero.rage.claws + (e?.boss ? .95 : 0), combo === 3 ? 4 : 3.2) : ranged[k] ? lane(p, yaw, ranged[k], 1.3) : cone(p, yaw, (melee[k] || 2.75) + (e?.boss ? .95 : 0), combo === 3 ? 3.5 : 2.55);
   const s = sum(F, id);
   if (id === 8 || id === 9) {
     const d = e && Math.abs(turn(yaw - yawTo(p, e))) < .6 ? Math.min(s.reach, dist(p, e)) : s.reach * .7;
@@ -32,16 +32,18 @@ export function preview(F, id, yaw = F.aim, combo = nextCombo(F.hero)) {
   return s.reach ? lane(p, yaw, s.reach, s.width || (id === 38 || id === 42 ? .8 : 1.5)) : disc(p, 1);
 }
 
+// A blow of your weapon is the small, quick thing; it charges the spells, and those are clearly stronger.
+export const WEAPON = [0, 11, 13, 20];
 function strike(F, a) {
-  const st = F.stats, h = F.hero, p = F.player, combo = a.combo, power = combo === 3 ? 27 : combo === 2 ? 18 : 15;
+  const st = F.stats, h = F.hero, p = F.player, combo = a.combo, power = WEAPON[combo];
   const heavy = combo === 3, shape = preview(F, 0, a.yaw, combo), lit = st.perk === 'infernal';
-  const element = lit ? 'fire' : st.family === 'book' ? 'shadow' : st.family === 'staff' ? 'lightning' : 'physical';
+  const element = h.rage ? 'physical' : lit ? 'fire' : st.family === 'book' ? 'shadow' : st.family === 'staff' ? 'lightning' : 'physical';
   emit(F, 'swing', p, { shape, combo, element, heavy, ...(a.answer && { answer: true }) });
   const targets = F.enemies.filter(e => e.hp && !e.peaceful && contains(shape, e) && F.visible(p, e));
   const dmg = power * (lit ? 1.22 : 1) * (a.air || a.sprint ? 1.16 : 1);
   if (a.answer) h.answer = 0; // DODGE: one blow only, and only when it is really struck
   for (const e of targets) {
-    if (ranged[st.family]) emit(F, 'arc', e, { element, combo });
+    if (ranged[st.family] && !h.rage) emit(F, 'arc', e, { element, combo });
     hit(F, e, dmg, element, 0, { heavy, combo, ...(a.answer && { answer: true }) });
   }
   followed(F, a, targets);
@@ -118,10 +120,10 @@ function buffer(F, input) {
   h.pending = { key, aim: input.aim == null ? null : F.aim, behind, until: behind ? h.evade + DT : F.t + Math.max(TIMING.buffer, window) };
 }
 
-function canFollow(a, key, held) {
+function canFollow(a, key) {
   if (!a) return true;
-  // One spell at a time: a held one ends when you let go, another one when it is done.
-  if (a.skill) return a.kind === 'channel' && a.paid && a.thrown === undefined && held !== a.skill && a.skill !== 38;
+  // One spell at a time. The one that goes on for long makes room for the next.
+  if (a.skill) return !!key && a.kind === 'channel' && a.paid;
   // Preserve the rhythm of attack chains. Once the blade lands, a spell can replace recovery.
   return !!key && a.pulses > 0 && a.t >= a.contact + (a.combo === 3 ? TIMING.heavyCommit : .016);
 }
@@ -140,6 +142,7 @@ function evade(F) {
   h.escaped = F.warnings.filter(s => s.locked && (s.route ? !s.tagged && contains(s.route, p) : !s.started && contains(s, p)));
   h.direction = h.evadeYaw; h.left = { x: p.x, y: h.land ?? p.y, z: p.z, yaw: h.direction };
   emit(F, 'dodge', p, { yaw: h.direction, element: 'wind' });
+  clouded(F, h.left); // SPELLS: 19
   if (F.stats.perk === 'storm') field(F, disc(p, 3), 'lightning', 0, .12, s => strikeArea(F, s, 7, 'lightning', 0), 2, .38);
 }
 
@@ -195,11 +198,10 @@ export function playHero(F, input) {
     const foe = F.target; if (h.dodge > TIMING.dodge - DT * .5) h.hop = !!foe && Math.cos(turn(yawTo(p, foe) - h.direction)) < -.6;
     p.yaw = h.hop ? h.direction + Math.PI : h.direction; p.vx = p.vz = 0;
   }
-  const q = h.pending, off = q?.key === 23 && h.ward; // the line round you goes off at once, whatever you do
-  if (q && !(q.behind && h.evade >= F.t - 1e-8) && h.dodge <= TIMING.dodgeExit && h.flight !== 'dive' && (off || canFollow(h.action, q.key, input.held))) {
+  const q = h.pending;
+  if (q && !(q.behind && h.evade >= F.t - 1e-8) && h.dodge <= TIMING.dodgeExit && h.flight !== 'dive' && canFollow(h.action, q.key)) {
     const aim = q.aim ?? F.aim, why = q.key ? refused(F, q.key, aim) : '';
-    if (off) openSpell(F, 23, aim);
-    else if (!why) start(F, q.key, aim);
+    if (!why) start(F, q.key, aim);
     else if (!q.said) { q.said = true; emit(F, 'short', p, { skill: q.key, why }); }
     if (why !== 'short') h.pending = null;
   }

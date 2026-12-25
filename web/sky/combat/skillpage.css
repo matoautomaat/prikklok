@@ -26,3 +26,7 @@
 .rt-ghost { position:fixed; left:0; top:0; width:64px; height:64px; border-radius:50%; background:#132032e6; box-shadow:0 0 0 2px var(--line),0 6px 18px #0009; display:grid; place-items:center; pointer-events:none; z-index:20 } .rt-ghost svg { width:62%; height:62% }
 @media(max-width:640px) { .rt-choose { grid-template-columns:1fr; gap:10px } .rt-four { --s:78px } .rt-spells { grid-template-columns:repeat(auto-fill,minmax(74px,1fr)) } }
 @media(max-height:430px) and (orientation:landscape) { .rt-four { --s:70px } }
+.sky .rt-class { margin:16px 0 0; font:600 17px/1.2 var(--serif); color:var(--ivory) } .sky .rt-class small { font:500 12.5px/1.2 var(--sans); opacity:.8; margin-left:6px }
+.rt-class::before { content:''; display:inline-block; width:10px; height:10px; margin-right:8px; border-radius:50%; background:#8fd0a8 } .rt-class[data-class=medium]::before { background:#8cc4ff } .rt-class[data-class=ultimate]::before { background:#ffd36a; box-shadow:0 0 9px #ffd36a }
+.rt-price[data-class=basic] { --line:#8fd0a8 } .rt-price[data-class=medium] { --line:#8cc4ff } .rt-price[data-class=ultimate] { --line:#ffd36a }
+.sky .rt-blows { font-size:13px; opacity:.85; margin:4px 0 }
