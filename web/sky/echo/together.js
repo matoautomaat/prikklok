@@ -138,7 +138,7 @@ export function createTogether({ ask, line, me, here, on = {}, T = web, say = nu
   const forget = () => { for (const P of [...people.values()]) drop(P); }, drop = P => { if (people.delete(P.id)) tell('go', P); };
   const greet = (back = false) => { if (!at) return; greeted = T.now(); const l = cleanLook(me().look); if (L?.send('hi', { i: id, n: name, l, a: back ? 0 : 1, s: pack(at, clock()), ...say?.hi() })) { dress = JSON.stringify(l) + (say?.dress || ''); say?.renew(); } }; // who hears this knows you from now on: what was said before it he let go, so the fight is told again
   function hear(k, m) {
-    if (shut) return; const who = idOf(m.i); if (!who || who === id) return; let P = people.get(who); const now = T.now();
+    if (shut || !isObj(m)) return; const who = idOf(m.i); if (!who || who === id) return; let P = people.get(who); const now = T.now();
     if (k === 'b') { if (P) drop(P); return; }
     if (k === 'hi') {
       const s = unpack(m.s); if (!s) return; if (!P && people.size >= MOST) return; const fresh = !P; P ||= { id: who, name: '', look: null, track: createTrack(), heard: 0, waved: -1e9, run: null, at(o) { return this.track.at(T.now(), o); } };
