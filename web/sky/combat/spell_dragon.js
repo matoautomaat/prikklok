@@ -3,7 +3,7 @@
 import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
 import { clamp, smooth, mix } from './spell_kit.js';
 const { sin, cos, PI, min, max, exp, abs } = Math, TAU = PI * 2, V = (...a) => new T.Vector3(...a);
-const RINGS = 40, SIDES = 9, LONG = 8.6, STEP = .14;
+const RINGS = 40, SIDES = 9, LONG = 9.4, STEP = .14;
 const vertexShader = `
 attribute float along; varying vec3 vN; varying vec3 vP; varying vec2 vU;
 void main(){ vec4 w = modelMatrix * vec4(position, 1.); vP = w.xyz; vN = normalize(mat3(modelMatrix) * normal); vU = vec2(along, uv.y); gl_Position = projectionMatrix * viewMatrix * w; }`;
@@ -14,13 +14,13 @@ void main(){
   float row = vU.x * 46., s = fract(row), c = abs(fract(vU.y * 5. + .5 * floor(row)) - .5) * 2.;   // scales: arcs, every other row half a scale on
   float scale = vU.x < 0. ? 0. : smoothstep(.16, .0, abs(s - (.25 + .6 * (1. - c * c)))) * .75;
   float run = pow(.5 + .5 * sin(vU.x * 21. + time * 9.), 6.);
-  vec3 deep = vec3(.02, .20, .42), sea = vec3(.10, .62, .86), foam = vec3(.82, 1., 1.);
-  vec3 col = mix(deep, sea, clamp(rim * 1.2 + run * .5, 0., 1.)); col = mix(col, foam, clamp(rim * rim * .85 + scale * .5 + run * .25, 0., 1.));
+  vec3 deep = vec3(.0, .10, .34), sea = vec3(.02, .42, .78), foam = vec3(.82, 1., 1.);
+  vec3 col = mix(deep, sea, clamp(rim * 1.2 + run * .5, 0., 1.)); col = mix(col, foam, clamp(rim * rim * .7 + scale * .42 + run * .2, 0., 1.));
   float tail = vU.x < 0. ? 1. : smoothstep(1., .72, vU.x);
-  float a = k * tail * clamp(.42 + .5 * rim + scale * .3, 0., 1.);
+  float a = k * tail * clamp(.68 + .3 * rim + scale * .3, 0., 1.);
   gl_FragColor = vec4(col, 1.);
   #include <colorspace_fragment>
-  gl_FragColor = vec4(gl_FragColor.rgb * a, a * .72);
+  gl_FragColor = vec4(gl_FragColor.rgb * a, a * .9);
 }`;
 // a closed form through rings [z, y, half width, half height]
 function loft(rings, n, put) {
@@ -57,7 +57,7 @@ export function createDragon(kit) {
   function clear() { on = false; k = 0; body.visible = face.visible = false; while (way.length) pool.push(way.pop()); }
   return {
     get on() { return on; }, at, clear,
-    begin(from, rank) { clear(); on = true; born = age = 0; gone = 0; size = .86 + rank * .06; at.copy(from); way.push(V().copy(from)); dir.set(0, 1, 0); },
+    begin(from, rank) { clear(); on = true; born = age = 0; gone = 0; size = 1.12 + rank * .07; at.copy(from); way.push(V().copy(from)); dir.set(0, 1, 0); },
     leave() { if (on && !gone) gone = .001; },
     // f: the field of the rules (where its head is), or null when that is over and it only swims on and fades
     step(dt, f, low) {

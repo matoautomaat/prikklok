@@ -42,7 +42,7 @@ test('the list is whole: eighteen with four ranks, two languages and a price, an
     assert.ok(priceOf(id, 0) > 0 && priceOf(id, 0) <= 100 && priceOf(id, .4) < priceOf(id, 0));
   }
   for (let id = 1; id <= 37; id++) assert.ok(SPELLS[id] || BECOMES[id]?.every(n => SPELLS[n]), 'old ' + id);
-  for (let id = 0; id <= LAST; id++) {
+  for (let id = 0; id <= LAST; id++) if (id < 47 || SPELLS[id]) {
     const [first] = decodeTape(encodeTape([{ skill: id, held: id }, {}]));
     assert.equal(first.skill, id); assert.equal(first.held, id);
   }

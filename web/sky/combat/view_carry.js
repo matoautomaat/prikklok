@@ -161,7 +161,7 @@ export function armory(you) {
     if (type === 'sword' || type === 'katana' || type === 'dual') { hip(holder, null, 1, fit, rest); if (twin) hip(twin, null, -1, fit, rest); }
     else if (holder) { if (holder.parent !== main) main.add(holder); holder.visible = !used; }
     if (closed) { hang(closed, b.hips, used ? 0 : rest); const [X, Yy] = fit.hip; closed.position.set(X + .005, Yy - .11, .03); axes(closed, side.set(fit.lean * -.6, 1, clamp(sway.a, -.3, .4) * .5), old.set(1, 0, 0)); }
-    if (off === 'shield') { if (used) strap(other, 'forearm', .14, fit.fore, .8, .2, .06, .97); else strap(other, 'upperarm', .11, fit.upper, .5 * s, 1, .12, .1); }
+    if (off === 'shield') { other.visible = !fight?.hero?.thrown; /* SPELLS-TWO: it is on its way */ if (used) strap(other, 'forearm', .14, fit.fore, .8, .2, .06, .97); else strap(other, 'upperarm', .11, fit.upper, .5 * s, 1, .12, .1); }
     // The final three-sided loft of the bow is its resting string. In combat a ribbon pulls back to the fingers.
     if (type === 'bow') main.geometry.setDrawRange(0, main.geometry.attributes.position.count - (used ? 18 : 0));
     fresh = false; main.updateWorldMatrix(true, false);

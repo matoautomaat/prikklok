@@ -106,7 +106,7 @@ export async function createWorld(canvas, { tier = 'medium', preloadIsles = true
     if (veil > 0.9 && !CULL.every) { camera.getWorldDirection(V); FR.planes[4].normal.copy(V).negate(); FR.planes[4].constant = V.dot(e) + 58; } // through a window you see the garden and the sky, not the isles far behind the hedge
     H?.cull(CULL); nature.cull?.(FR.planes, CULL.every); if (playing && !CULL.hid && C) for (const f of C.falls) if (behind(f, e)) { CULL.hid = true; break; }
     for (const c of people.list.values()) { const p = c.root.position, d = Math.hypot(p.x - e.x, p.y - e.y, p.z - e.z); people.detail(c, d > (c.lightAt || (name === 'high' ? 30 : 16)));
-      if (c.aside || brawl > .5) { const b = c.root.visible || c.aside ? stands(p, e, now, c.aside) || CULL.other && stands(p, e, CULL.other, c.aside) : false; if (b) c.root.visible = false; else if (c.aside) c.root.visible = true; c.aside = !!b; } } // PLAY: a villager between the lens and your fight steps out of the picture
+      if (!c.me && (c.aside || brawl > .5)) { /* never yourself */ const b = c.root.visible || c.aside ? stands(p, e, now, c.aside) || CULL.other && stands(p, e, CULL.other, c.aside) : false; if (b) c.root.visible = false; else if (c.aside) c.root.visible = true; c.aside = !!b; } } // PLAY: a villager between the lens and your fight steps out of the picture
   }
   const size = new THREE.Vector2();
 

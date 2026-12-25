@@ -564,7 +564,7 @@ export function createHunt(context) {
     }
     if (F) {
       for (const e of F.enemies) {
-        if (e.dummy) continue;
+        if (e.dummy) { models.get(e.id)?.rise?.(e.lift || 0); continue; } // SPELLS-TWO: a straw figure in the air
         const B = models.get(e.id) || createBody(e), b = prev.get(e.id) || e;
         const up = high.get(e.id) || 0; if (up) high.set(e.id, up > .02 ? up * Math.exp(-7 * dt) : 0); // who flew comes down to you, not in one jump
         B.place(mix(b.x, e.x, a), mix(b.y + (b.lift || 0), e.y + (e.lift || 0), a) + up, mix(b.z, e.z, a), b.yaw + turn(e.yaw - b.yaw) * a);

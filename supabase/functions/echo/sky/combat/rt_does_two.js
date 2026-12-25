@@ -1,5 +1,5 @@
 // What the eight newer spells do in a fight (47 to 54). Numbers: echo/rules/spells.js. The same rules as rt_spells.js: no picture, no
-// clock, every beat one event `spell`, and the service plays exactly this again. rt_spells.js gives its own tools (k) to stepsTwo().
+// clock, every beat one event `spell`, and the service plays exactly this again. rt_spells.js hands over its tools (T).
 //   47 the lift · 48 the sea dragon · 49 nine cold lines · 50 the thrown shield · 51 the whirl · 52 the long blue sword · 53 the beam · 54 the twin star
 import { Math } from './rt_exact.js';
 import { DT, clamp, disc, dist, lane, spot, trace, turn, yawTo } from './rt_space.js';
@@ -19,13 +19,18 @@ export function refusedTwo(F, id, s, within) {
   return '';
 }
 // Held for the length of the scene, whoever it is: such a spell is rare, and after it an animal stands firm for a long time.
-function still(e, seconds) {
-  if (e.boss || e.stationary) return false;
+function still(F, e, seconds) {
+  if (e.boss || e.stationary && !F.practice) return false; // the straw figures may fly, only on your own phone
   e.stun = Math.max(e.stun, seconds); e.fly = null; e.shove = null; if (!e.helper) e.firm = Math.max(e.firm || 0, seconds + FIRM);
   return true;
 }
 
-export function stepsTwo({ tell, works, within, foesOf, reachable, blow, send, done, pass, alive, ids }) {
+const ids = l => l.map(e => e.id);
+function pass(a, b, p) { // how near you come to p on the way from a to b
+  const x = b.x - a.x, z = b.z - a.z, l = x * x + z * z, k = l ? clamp(((p.x - a.x) * x + (p.z - a.z) * z) / l, 0, 1) : 0;
+  return Math.hypot(a.x + x * k - p.x, a.z + z * k - p.z);
+}
+function stepsTwo({ tell, works, within, foesOf, reachable, blow, send, done, alive }) {
   // Paid at once; from then on nothing hurts you, and you look the way you chose.
   function scene(F, a, n, s) {
     const h = F.hero, p = F.player;
@@ -40,7 +45,7 @@ export function stepsTwo({ tell, works, within, foesOf, reachable, blow, send, d
       const p = F.player; scene(F, a, n, s); if (F.hero.action !== a) return;
       if (n === s.grab) {
         a.list = within(F, disc(p, s.reach), s.targets); a.up = [];
-        for (const e of a.list) if (still(e, (s.land - s.grab) * DT + s.down)) a.up.push({ e, from: e.lift || 0, late: a.up.length % 4 * 3 });
+        for (const e of a.list) if (still(F, e, (s.land - s.grab) * DT + s.down)) a.up.push({ e, from: e.lift || 0, late: a.up.length % 4 * 3 });
         tell(F, 47, 'pulse', p, { targets: ids(a.list), reach: s.reach });
       }
       if (n > s.grab && n <= s.land) for (const q of a.up) {
@@ -61,7 +66,7 @@ export function stepsTwo({ tell, works, within, foesOf, reachable, blow, send, d
     48(F, a, n, s) {
       const p = F.player; scene(F, a, n, s); if (F.hero.action !== a || n !== s.slash) return;
       const list = within(F, disc(p, s.reach), s.targets), wait = new Set(list), yaw = a.yaw; let k = 0, last = 0;
-      for (const e of list) still(e, (s.coil + 20) * DT);
+      for (const e of list) still(F, e, (s.coil + 20) * DT);
       tell(F, 48, 'pulse', p, { targets: ids(list), yaw });
       const f = field(F, { ...disc(p, .1), yaw }, 'water', 48, DT, q => {
         k++; q.beat = k;
@@ -89,7 +94,7 @@ export function stepsTwo({ tell, works, within, foesOf, reachable, blow, send, d
       const over = s.rush + s.strokes * s.each, burst = over + s.still;
       if (n === s.rush) {
         a.list = within(F, disc(p, s.reach), s.targets); a.met = new Set(); a.side = 1;
-        for (const e of a.list) still(e, (burst - n) * DT + .5);
+        for (const e of a.list) still(F, e, (burst - n) * DT + .5);
       }
       if (n >= s.rush && n < over) {
         const i = Math.floor((n - s.rush) / s.each), k = (n - s.rush) % s.each;
@@ -193,3 +198,5 @@ export function stepsTwo({ tell, works, within, foesOf, reachable, blow, send, d
     },
   };
 }
+let steps = null;
+export const DOES_TWO = [47, 48, 49, 50, 51, 52, 53, 54].map(id => ({ id, stays: [48, 50, 52].includes(id), step: (F, a, n, s, T) => (steps ||= stepsTwo(T))[id](F, a, n, s) }));

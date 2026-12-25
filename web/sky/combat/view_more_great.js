@@ -1,9 +1,9 @@
-// The three greatest spells in the picture: 47 Sky Hand · 48 Tide Dragon · 49 Cold Lines. When and where: rt_spells_two.js; tools and marks: spell_kit.js;
-// the lens: spell_scene.js; the dragon: view_spell_4_dragon.js; see-through doubles: spell_doubles.js.
+// The three greatest spells in the picture: 47 Sky Hand · 48 Tide Dragon · 49 Cold Lines. When and where: rt_does_two.js; tools and marks: spell_kit.js;
+// the lens: spell_scene.js; the dragon: spell_dragon.js; see-through doubles: spell_doubles.js.
 import { clamp, smooth, mix, noise } from './spell_kit.js';
 import { POSE, BONES } from './spell_pose.js';
 import { SPELLS } from '../echo/rules/spells.js';
-import { createDragon } from './view_spell_4_dragon.js';
+import { createDragon } from './spell_dragon.js';
 import { createDoubles } from './spell_doubles.js';
 const { sin, cos, PI, min, max, exp, abs } = Math, TAU = PI * 2, K = 1 / 60;
 const set = (row, l, k = 1) => { for (let i = 0; i < 14; i++) row[i + 1] = mix(row[i + 1], l[i], k); }, span = (t, a, b) => smooth((t / K - a) / (b - a)), bump = (t, a, b) => { const u = clamp((t / K - a) / (b - a)); return sin(u * PI); };

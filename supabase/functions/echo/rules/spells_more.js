@@ -1,0 +1,39 @@
+// The numbers and words of the spells that came later, all in this one file: it comes with the first picture, so keep it small.
+// How: docs/spells/NEW-SPELL.md.
+// gear: 'shield' (only with a shield) or 'close' (only with a weapon you hit with yourself) · around: a circle with you in the middle ·
+// whole: once paid nothing breaks it off and nothing hurts you, up to tick `free` (combat/spell_scene.js).
+export const MORE = [
+  // 47 to 54: combat/rt_does_two.js
+  { id: 47, class: 'ultimate', opens: 8, element: 'gravity', name: ['Sky Hand', '擎天落'],
+    text: ['Ultimate. You rise, lift everyone around you with one hand and throw them down.', '终极：你升上天空，一手托起周围的敌人，再重重摔下。'],
+    ranks: [['9 m around, 5 animals', '9 米，5 只'], ['10 m, 6 animals', '10 米，6 只'], ['11 m, 8 animals', '11 米，8 只'], ['12 m, 10 animals', '12 米，10 只']],
+    numbers: { wind: 8, busy: 168, free: 146, breaks: 0, whole: true, around: true, reach: [9, 10, 11, 12], grab: 60, slam: 112, land: 120, power: [165, 175, 186, 198], targets: [5, 6, 8, 10], down: 1 } },
+  { id: 48, class: 'ultimate', opens: 10, element: 'water', name: ['Tide Dragon', '沧海游龙'],
+    text: ['Ultimate. A dragon of sea light leaves your weapon, coils around you once and flies through them all.', '终极：海光之龙自你手中跃出，绕身一周，贯穿所有敌人。'],
+    ranks: [['10 m, 4 animals', '10 米，4 只'], ['11 m, 5 animals', '11 米，5 只'], ['12 m, 7 animals', '12 米，7 只'], ['13 m, 9 animals', '13 米，9 只']],
+    numbers: { wind: 8, busy: 104, free: 90, breaks: 0, whole: true, around: true, reach: [10, 11, 12, 13], slash: 58, coil: 36, speed: 15, power: [165, 175, 186, 198], targets: [4, 5, 7, 9], down: 1 } },
+  { id: 49, class: 'ultimate', opens: 12, element: 'ice', name: ['Cold Lines', '寒光折影'],
+    text: ['Ultimate. Eight strokes in a blink, a moment of silence, then every line opens.', '终极：一瞬八斩，片刻寂静，所有寒光同时绽开。'],
+    ranks: [['8 m, 4 animals', '8 米，4 只'], ['9 m, 5 animals', '9 米，5 只'], ['10 m, 6 animals', '10 米，6 只'], ['11 m, 8 animals', '11 米，8 只']],
+    numbers: { wind: 8, busy: 234, free: 172, breaks: 0, whole: true, around: true, reach: [8, 9, 10, 11], rush: 50, strokes: 8, each: 8, still: 14, power: [15.5, 16.2, 17, 18], last: [44, 48, 52, 58], targets: [4, 5, 6, 8] } },
+  { id: 50, class: 'basic', opens: 4, element: 'physical', name: ['Returning Shield', '回旋盾'],
+    text: ['Only with a shield. Throw it flat; it comes back to your hand.', '需要盾牌：平掷而出，再飞回你手中。'],
+    ranks: [['hits 1 animal', '击中 1 只'], ['bounces to a second', '弹向第 2 只'], ['bounces to a third', '弹向第 3 只'], ['bounces to a fourth', '弹向第 4 只']],
+    numbers: { gear: 'shield', wind: 14, busy: 26, breaks: 0, reach: 10, speed: 17, jump: 5, power: [42, 42, 43, 44], targets: [1, 2, 3, 4], others: .8 } },
+  { id: 51, class: 'basic', opens: 4, element: 'wind', name: ['Whirl', '旋身斩'],
+    text: ['Only with a close weapon. Spin while you walk and end with a low cut.', '需要近战武器：边走边旋转，以低斩收尾。'],
+    ranks: [['2.6 m around, 4 animals', '2.6 米，4 只'], ['2.8 m, 5 animals', '2.8 米，5 只'], ['3 m, 6 animals', '3 米，6 只'], ['3.3 m, 8 animals', '3.3 米，8 只']],
+    numbers: { gear: 'close', wind: 8, busy: 104, breaks: 0, around: true, reach: [2.6, 2.8, 3, 3.3], every: 18, turns: 4, power: [7.6, 8, 8.4, 9], last: [14, 15, 16, 18], targets: [4, 5, 6, 8] } },
+  { id: 52, class: 'medium', opens: 6, element: 'water', name: ['Long Blue Blade', '苍蓝长刃'],
+    text: ['Only with a close weapon. A great blade of light grows from your grip: wider and stronger blows.', '需要近战武器：光之巨刃自手中生长，攻击更广更强。'],
+    ranks: [['7 s, 30% stronger', '7 秒，强 30%'], ['7.7 s, 34%', '7.7 秒，强 34%'], ['8.3 s, 38%', '8.3 秒，强 38%'], ['9.3 s, 44%', '9.3 秒，强 44%']],
+    numbers: { gear: 'close', wind: 18, busy: 30, breaks: 0, lasts: [420, 460, 500, 560], longer: 1.5, wider: 3.6, harder: [1.3, 1.34, 1.38, 1.44] } },
+  { id: 53, class: 'medium', opens: 5, element: 'light', name: ['Blue River', '沧澜光'],
+    text: ['Gather light at your hip, aim, and push it out with both hands.', '在腰间聚光、瞄准，双手推出光之长河。'],
+    ranks: [['11 m far, 3 animals', '11 米，3 只'], ['12 m, 4 animals', '12 米，4 只'], ['13 m, 5 animals', '13 米，5 只'], ['14 m, 6 animals', '14 米，6 只']],
+    numbers: { wind: 46, busy: 100, breaks: .1, reach: [11, 12, 13, 14], width: [1.5, 1.6, 1.8, 2], every: 8, beats: 5, power: [17, 17.6, 18.4, 19.4], targets: [3, 4, 5, 6], others: .8 } },
+  { id: 54, class: 'medium', opens: 7, element: 'light', name: ['Twin Star', '双影星'],
+    text: ['You and your double of light carry a turning star to your target. It bursts wide.', '你与光之分身托着旋转的星冲向目标，星光炸开。'],
+    ranks: [['2.6 m wide, 3 animals', '2.6 米，3 只'], ['2.9 m, 4 animals', '2.9 米，4 只'], ['3.2 m, 5 animals', '3.2 米，5 只'], ['3.6 m, 6 animals', '3.6 米，6 只']],
+    numbers: { wind: 30, busy: 70, breaks: .1, reach: [8, 9, 10, 11], run: 26, blast: [2.6, 2.9, 3.2, 3.6], power: [70, 73, 76, 80], targets: [3, 4, 5, 6], others: .75, down: .9 } },
+];

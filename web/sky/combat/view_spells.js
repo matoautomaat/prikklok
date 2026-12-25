@@ -5,8 +5,8 @@ import { createKit } from './spell_kit.js';
 import one from './view_spell_1.js';
 import two from './view_spell_2.js';
 import three from './view_spell_3.js';
-import four from './view_spell_4.js'; // SPELLS-TWO
-const SETS = [one, two, three, four];
+import { PICTURES } from './view_spells_more.js';
+const SETS = [one, two, three, ...PICTURES];
 export const OWN = new Set(SETS.flatMap(s => s.ids)); // these no longer use the older, shared pictures
 
 export function createSpells(o) {

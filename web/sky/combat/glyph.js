@@ -1,4 +1,6 @@
-import { SPELL_ART } from './glyph_spells.js';
+import { SPELL_ART as OLD_ART } from './glyph_spells.js';
+import { MORE_ART } from './glyph_spells_more.js';
+const SPELL_ART = { ...OLD_ART, ...MORE_ART };
 // Painted in two inks so the silhouette survives a small button or a dark cooldown.
 const art = {
   blade: ['M15 29 34 8 42 6 40 14 19 33Z', 'M16 32 40 8M9 25 23 39M13 35 6 42M8 40l2 2'],

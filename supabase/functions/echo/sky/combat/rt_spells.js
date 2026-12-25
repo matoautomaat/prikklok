@@ -7,7 +7,8 @@ import { SKILLS } from './rt_skills.js';
 import { DT, clamp, contains, disc, dist, emit, lane, spot, tick, trace, turn, yawTo } from './rt_space.js';
 import { field, heal, hit, hold } from './rt_hits.js';
 import { blink, takeOff } from './rt_magic.js';
-import { stepsTwo, refusedTwo } from './rt_spells_two.js'; // SPELLS-TWO
+import { DOES } from './rt_more.js';
+import { refusedTwo } from './rt_does_two.js'; // SPELLS-TWO
 export * from '../echo/rules/spells.js';
 
 const BODY = .35, BIG = .95; // floor there must be behind a body; how much wider a boss is
@@ -21,7 +22,7 @@ export const sum = (F, id) => { // the numbers of one spell at the rank you have
   for (const [k, v] of Object.entries(SPELLS[id])) out[k] = at(v, r);
   return out;
 };
-const alive = e => e && e.hp > 0 && !e.peaceful;
+export const alive = e => e && e.hp > 0 && !e.peaceful;
 const ids = l => l.map(e => e.id);
 const foesOf = F => F.enemies.filter(alive);
 
@@ -134,13 +135,13 @@ export function stopSpell(F) {
   if (a.ghost) land15(F, a);
   h.hidden = 0;
   if (!a.paid || a.kind === 'channel') tell(F, a.skill, 'break', F.player, { free: !a.paid });
-  else if (!STAYS.includes(a.skill) && !a.s.stays) tell(F, a.skill, 'end', F.player);
+  else if (!STAYS.includes(a.skill)) tell(F, a.skill, 'end', F.player);
   h.action = null;
 }
 // Of these something stays when your body is free again: they say `end` themselves when that is over.
 const STAYS = [8, 16, 23, 40, 41, 42, 44, 45, 46];
 function done(F, a) {
-  if (!STAYS.includes(a.skill) && !a.s.stays) tell(F, a.skill, 'end', F.player);
+  if (!STAYS.includes(a.skill)) tell(F, a.skill, 'end', F.player);
   F.hero.action = null; F.hero.hidden = 0;
 }
 export function jolted(F, amount) {
@@ -152,7 +153,7 @@ export function jolted(F, amount) {
 export function paceOf(h) {
   const a = h.action; if (!a?.skill) return 1;
   if (a.skill === 38) return .5;
-  if (a.skill > 46) return a.pace ?? .02; // SPELLS-TWO: its own step says so
+  if (a.skill > 46) return a.pace ?? 1; // SPELLS-TWO: its own step may say how fast you walk meanwhile
   if (a.skill === 37 && !a.paid || a.skill === 8 && !a.paid || a.skill === 15 && a.n < 8 || a.skill === 21 && a.n < 12) return .02;
   return 1;
 }
@@ -419,8 +420,11 @@ const STEPS = {
     if (n !== s.wind) return;
     if (blink(F, a.yaw, s.reach)) works(F, a); else stopSpell(F);
   },
-  ...stepsTwo({ tell, works, within, foesOf, reachable, blow, send, done, stopSpell, pass, alive, ids }), // SPELLS-TWO
 };
+// Spells from their own files get everything they need handed to them: they import nothing from here.
+const T = { DT, works, done, stop: stopSpell, tell, blow, send, within, reachable, ring, field, heal, hit, hold, emit, sum, foesOf, alive, disc, lane, spot, trace, dist, yawTo, turn, clamp, even: v => even(v) };
+const always = DOES.filter(d => d.always);
+for (const d of DOES) { if (STEPS[d.id]) throw new Error('spell twice: ' + d.id); STEPS[d.id] = (F, a, n, s) => d.step(F, a, n, s, T); if (d.stays) STAYS.push(d.id); }
 function move(F, a, n, s) {
   if (n !== s.wind) return;
   if (takeOff(F, a.skill, place(F, a))) works(F, a); else stopSpell(F);
@@ -624,7 +628,7 @@ export function stepSpells(F) {
     e.idle = e.cue || e.side === 'friend' || !e.hp ? 0 : (e.idle || 0) + DT;
     if (e.down > 0 || e.drained > 0) tick(e, ['down', 'drained']); if (e.fly) flying(F, e); // SPEED
   }
-  friends(F); helpers(F);
+  friends(F); helpers(F); for (const d of always) d.always(F, T);
   // The last bits of a sine differ between phone and server: whatever travels is put on the same grid as the animals.
   for (const q of [...F.aids, ...F.fields.filter(q => q.kind2)]) { q.x = even(q.x); q.z = even(q.z); q.yaw = even(q.yaw); }
   // Breath comes by itself; not while the line round you is on, slower while time stands nearly still.
