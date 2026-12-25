@@ -1,9 +1,9 @@
-// The eighteen spells: price, ranks, walls, edges, one blow per body, breaking off, and never an animal that cannot act.
+// The eighteen spells: charging, ranks, walls, edges, one blow per body, breaking off, and never an animal that cannot act.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createCombat, SKILLS } from '../../web/sky/combat/rules.js';
 import * as server from '../../supabase/functions/echo/sky/combat/rules.js';
-import { SPELLS, BREATH, BECOMES, LAST, RANKS, opensAt, ownsSpell, playSet, priceOf, rankOf, usesOf } from '../../web/sky/combat/rt_spells.js';
+import { SPELLS, POINTS, CHARGE, BECOMES, LAST, RANKS, opensAt, ownsSpell, playSet, needOf, storeOf, usesNow, rankOf, usesOf } from '../../web/sky/combat/rt_spells.js';
 import { hold, hurt } from '../../web/sky/combat/rt_hits.js';
 import { changeHero, heroOf, statsOf } from '../../web/sky/echo/rules/hero.js';
 import { createTape, decodeTape } from '../../web/sky/combat/profile_codec.js';
@@ -23,9 +23,9 @@ function world(skills, { rank = 1, at = [[0, 2.4]], calm = true, life = 5000, ma
     stats: { hp: 1000, crit: 0, skills: ids, ranks: Object.fromEntries(ids.map(id => [id, rank])), ...stats },
   });
   for (const e of F.enemies) { if (life) e.hp = e.max = life; if (calm) e.rest = 999; }
-  F.hero.breath = 100;
-  return F;
+  fill(F); return F;
 }
+function fill(F, points = 999) { for (const id of F.stats.skills) if (SPELLS[id]) F.hero.charge[id] = Math.min(points, needOf(id, F.stats.cdr) * storeOf(id)); }
 function run(F, n, input = {}) {
   const all = [];
   for (let i = 0; i < n; i++) { F.step(typeof input === 'function' ? input(i) : input); all.push(...F.events.map(e => ({ ...e, tick: i }))); }
@@ -34,12 +34,12 @@ function run(F, n, input = {}) {
 const press = (id, held = 400) => i => ({ skill: i ? 0 : id, held: i < held ? id : 0 });
 const lost = F => F.enemies.map(e => e.max - e.hp);
 
-test('the list is whole: eighteen with four ranks, two languages and a price, and every old number has a follower', () => {
+test('the list is whole: eighteen with four ranks, two languages and a charge, and every old number has a follower', () => {
   assert.equal(EIGHTEEN.length, 18);
   for (const id of EIGHTEEN) {
     const s = SKILLS[id], d = SPELLS[id];
     assert.ok(d && s.name && s.zh && s.text && s.info && s.ranks.length === 4 && s.ranks.flat().every(Boolean), 'words of ' + id);
-    assert.ok(priceOf(id, 0) > 0 && priceOf(id, 0) <= 100 && priceOf(id, .4) < priceOf(id, 0));
+    assert.ok(needOf(id, 0) > 0 && needOf(id, .4) < needOf(id, 0) && storeOf(id) === (d.class === 'basic' ? 3 : 1));
   }
   for (let id = 1; id <= 37; id++) assert.ok(SPELLS[id] || BECOMES[id]?.every(n => SPELLS[n]), 'old ' + id);
   for (let id = 0; id <= LAST; id++) if (id < 47 || SPELLS[id]) {
@@ -60,25 +60,36 @@ for (const id of Object.keys(SPELLS).map(Number)) test(`${id} ${SKILLS[id].name}
   assert.ok(told.some(e => ['end', 'break'].includes(e.stage)) || id === 23);
   assert.ok(!F.hero.action && !F.hero.hidden);
   assert.ok(F.enemies.every(e => !e.fly && !e.down && (e.rate ?? 1) === 1 && !(e.lift > 0)), 'nothing stays behind');
-  if (id === 23) { run(F, 2, press(id)); assert.equal(F.hero.ward, false); }
+  assert.ok(!F.hero.ward && !F.hero.storm && !F.hero.cloud && !F.hero.rage && !F.hero.still);
 });
 
-test('too little Adem: nothing happens, you hear it, and a press just too early still counts', () => {
-  const F = world(37); F.hero.breath = 10;
+test('not charged: nothing happens, you hear it, and a press just too early still counts', () => {
+  const F = world(37); F.hero.charge[37] = 10;
   const all = run(F, 60, press(37));
-  assert.equal(count(of(all, 'short', 37)), 1); assert.equal(count(of(all, 'spell')), 0);
-  const G = world(39); G.hero.breath = priceOf(39, 0) - .3;
-  assert.equal(count(of(run(G, 20, press(39)), 'cast', 39)), 1);
-  assert.ok(G.hero.breath >= 0);
+  assert.equal(count(of(all, 'short', 37)), 1); assert.equal(count(of(all, 'spell')), 0); assert.equal(F.hero.charge[37], 10);
+  const G = world(39); G.hero.charge[39] = needOf(39, 0) - .5; // the cut that is on its way fills it
+  assert.equal(count(of(run(G, 40, i => ({ attack: !i, skill: i === 3 ? 39 : 0 })), 'cast', 39)), 1);
+  assert.ok(G.hero.charge[39] >= 0);
 });
 
-test('Adem comes from standing your ground: with time, with every cut that lands, and most for a perfect dodge', () => {
-  const F = world(39); F.hero.breath = 0;
-  run(F, 60); assert.ok(Math.abs(F.hero.breath - BREATH.second) < .01);
-  const before = F.hero.breath; run(F, 20, i => ({ attack: !i }));
-  assert.ok(F.hero.breath >= before + BREATH.cut);
-  const G = world(39, { at: [[0, 9]] }); G.hero.breath = 0;
-  run(G, 20, i => ({ attack: !i })); assert.ok(G.hero.breath < 2, 'a cut in the air gives nothing');
+test('only your own weapon charges: not time, not a spell, not a cut in the air; a perfect dodge gives most', () => {
+  const F = world([39, 1, 37]); fill(F, 0); run(F, 240); assert.deepEqual(F.hero.charge, { 39: 0, 1: 0, 37: 0 });
+  run(F, 20, i => ({ attack: !i })); assert.deepEqual(F.hero.charge, { 39: POINTS.cut, 1: POINTS.cut, 37: POINTS.cut }, 'every spell for itself');
+  const G = world(39, { at: [[0, 9]] }); fill(G, 0); run(G, 20, i => ({ attack: !i })); assert.equal(G.hero.charge[39], 0);
+  const H = world([1, 39]); H.hero.charge[39] = 0; run(H, 200, press(1)); assert.ok(lost(H)[0] > 0); assert.equal(H.hero.charge[39], 0, 'a spell charges no spell');
+  const K = world(39); fill(K, 0); K.hero.protection = .1; K.hero.dodge = .1; hurt(K, { source: K.enemies[0], kind: 'disc', x: 0, y: 0, z: 0, yaw: 0, range: 3, damage: 20, element: 'physical' }); assert.equal(K.hero.charge[39], POINTS.perfect);
+});
+test('three uses of a basic spell wait, one of the others; each use takes its own part, and a fight begins the same for everybody', () => {
+  const F = world([16, 39, 37]); assert.deepEqual([16, 39, 37].map(id => usesNow(F, id)), [3, 1, 1]);
+  run(F, 20, press(16)); assert.equal(usesNow(F, 16), 2);
+  const G = createCombat({ player: { x: 0, y: 0, z: 0, yaw: 0 }, floor: () => 0, enemies: [{ species: 'dakko', id: 'a', level: 1, x: 0, y: 0, z: 3 }], stats: { skills: [16, 39, 37] } });
+  assert.deepEqual([16, 39, 37].map(id => usesNow(G, id)), [CHARGE.basic.start, 0, 0]);
+  const H = world(37); run(H, 90, press(37)); const again = run(H, 90, press(37)); assert.equal(count(of(again, 'cast')), 0, 'no spamming');
+});
+test('a cut is the small thing: one use of any striking spell is worth clearly more than one cut, and an ultimate more than all others', () => {
+  const cutOf = F => { run(F, 20, i => ({ attack: !i })); return lost(F)[0]; }, one = cutOf(world(1));
+  const worth = id => { const F = world(id); run(F, 400, press(id)); return lost(F)[0]; }, basic = [1, 15, 21, 38].map(worth), medium = [39, 43].map(worth), big = [37, 8].map(worth);
+  assert.ok(Math.min(...basic) > one * 2, `${one}: ${basic}`); assert.ok(Math.min(...medium) > one * 3.5, `${one}: ${medium}`); assert.ok(Math.min(...big) > Math.max(...basic, ...medium) * 1.5, `${big}`);
 });
 
 test('a wall between you: no spell reaches through it', () => {
@@ -135,28 +146,22 @@ test('a dodge breaks off every wind-up: it costs nothing and nothing comes of it
     if (id !== 15 || wind > 2) {
       assert.equal(count(of(all, 'cast', id)), 0, 'cast ' + id);
       assert.equal(of(all, 'spell', id).at(-1).stage, 'break'); assert.equal(of(all, 'spell', id).at(-1).free, true);
-      assert.equal(F.hero.breath, 100); assert.deepEqual(lost(F), [0]);
+      assert.equal(usesNow(F, id), storeOf(id)); assert.deepEqual(lost(F), [0]);
     }
   }
 });
 
-test('letting go ends a held spell at once; a tap on Vuurbloem costs nothing', () => {
-  for (const id of [1, 43]) {
-    const F = world(id, { rank: 2 }), all = run(F, 200, press(id, 40)), told = of(all, 'spell', id);
-    assert.ok(told.at(-1).tick <= 41); assert.ok(['end', 'break'].includes(told.at(-1).stage));
-    assert.ok(F.hero.breath > 60);
-  }
-  const small = world(38), full = world(38);
-  run(small, 120, press(38, 26)); run(full, 180, press(38, 70));
-  assert.ok(lost(small)[0] > 0 && lost(small)[0] < lost(full)[0] * .75);
+test('nothing is held: a short tap gives the whole spell, and you walk, cut and dodge while the bolts go on', () => {
+  for (const id of [1, 38, 43]) { const a = world(id), b = world(id); run(a, 260, press(id, 1)); run(b, 260, press(id, 200)); assert.ok(lost(a)[0] > 0); assert.deepEqual(lost(a), lost(b)); }
+  const F = world(1), all = run(F, 170, i => ({ skill: i ? 0 : 1, attack: i === 40, dodge: i === 70, move: 0 }));
+  assert.equal(of(all, 'spell', 1).filter(e => e.stage === 'pulse').length, SPELLS[1].beats[0]); assert.ok(of(all, 'dodge').length && all.some(e => e.type === 'hit' && e.combo));
 });
 
-test('a hard blow breaks what needs your calm, a light one does not', () => {
-  for (const id of [1, 43, 37, 46, 38, 8]) for (const [damage, breaks] of [[10, false], [300, true]]) {
+test('a hard blow breaks only the song, which needs your calm', () => {
+  for (const id of [43, 37, 46, 38, 8]) for (const damage of [10, 300]) {
     const F = world(id); run(F, 5, press(id));
-    const e = F.enemies[0];
-    hurt(F, { source: e, kind: 'disc', x: 0, y: 0, z: 0, yaw: 0, range: 3, damage, element: 'physical' });
-    assert.equal(!F.hero.action, breaks, `${id} after ${damage}`);
+    hurt(F, { source: F.enemies[0], kind: 'disc', x: 0, y: 0, z: 0, yaw: 0, range: 3, damage, element: 'physical' });
+    assert.equal(!F.hero.action, id === 46 && damage === 300, `${id} after ${damage}`);
   }
 });
 
@@ -164,7 +169,7 @@ test('thrown down once, then it stands firm: no second fall for a while, and wha
   for (const id of [21, 29, 37, 8, 38]) {
     const F = world(id, { rank: 4 }), e = F.enemies[0];
     run(F, 110, press(id, 68)); assert.ok(e.firm > 0, id + ' did not take');
-    const stun = []; F.hero.breath = 100; Object.assign(e, { x: F.player.x, z: F.player.z + 2.2, stun: 0, down: 0 });
+    const stun = []; fill(F); Object.assign(e, { x: F.player.x, z: F.player.z + 2.2, stun: 0, down: 0 });
     F.target = e;
     run(F, 110, i => { stun.push(e.down || 0); return { ...press(id, 68)(i), aim: 0 }; });
     assert.ok(stun.slice(3).every(v => !v), id + ' fell twice');
@@ -173,13 +178,13 @@ test('thrown down once, then it stands firm: no second fall for a while, and wha
   run(F, 9, press(29)); assert.ok(!F.enemies[0].fly && !F.enemies[0].down && !F.enemies[0].stun, 'a giant stays where it is');
 });
 
-test('no pair of spells keeps the animals from acting for six seconds, not even with Adem without end', () => {
+test('no pair of spells keeps the animals from acting for six seconds, not even when they are always charged', () => {
   const roles = [21, 29, 37, 8, 44, 46, 38, 1];
   let top = [0];
   for (const species of ['dakko', 'inkra', 'porsela']) for (const at of [[[0, 2.4]], [[0, 2.4], [1.5, 3]]]) for (const a of roles) for (const b of roles) if (b >= a) {
     const F = world(a === b ? [a] : [a, b], { rank: 4, calm: false, at, life: 60000, stats: { hp: 1e6 }, foe: { species } });
     for (let i = 0, since = 0; i < 60 * 30; i++) {
-      F.hero.breath = 100;
+      fill(F);
       const id = i % 2 ? a : b, busy = F.hero.action?.skill;
       if (!busy) Object.assign(F.player, { x: 0, z: 0 }); // you stay: it is the spell that counts, not your running
       F.step({ skill: busy ? 0 : id, held: busy || id });
@@ -198,19 +203,20 @@ test('Schimslag brings you behind it, looking at its back; without anyone you st
   assert.ok(G.player.x > 1.5 && Math.abs(G.player.z) < .1);
 });
 
-test('Windstoot: the middle of the road is thrown down, the side is only pushed aside; a wall stops you', () => {
+test('Gust dash: the middle of the road is thrown down, the side is only pushed aside; a wall stops you; and you are back where you stood', () => {
   const F = world(21, { rank: 3, at: [[0, 2.4], [.65, 3]] }), all = run(F, 30, press(21));
   const a = of(all, 'hit', 21).find(e => e.to.id === 'e0'), b = of(all, 'hit', 21).find(e => e.to.id === 'e1');
   assert.ok(a.amount > b.amount * 1.5 && F.enemies[0].firm > 0 && !F.enemies[1].firm && F.enemies[1].x > .65);
-  const G = world(21, { at: [[0, 9]], visible: (p, q) => q.z < 2 }), told = run(G, 30, press(21));
-  assert.ok(G.player.z < 2 && of(told, 'spell', 21).some(e => e.stage === 'land' && e.bump));
+  assert.ok(Math.hypot(F.player.x, F.player.z) < .05, 'back'); const H = world(21); let far = 0; run(H, 30, i => { far = Math.max(far, H.player.z); return press(21)(i); }); assert.ok(far > 4, 'it went right through');
+  const G = world(21, { at: [[0, 9]], visible: (p, q) => q.z < 2 }); let most = 0; const told = run(G, 30, i => { most = Math.max(most, G.player.z); return press(21)(i); });
+  assert.ok(most < 2 && of(told, 'spell', 21).some(e => e.stage === 'land' && e.bump));
 });
 
 test('Krachtveld against a wall hurts more, and blows away what flies at you', () => {
   const free = world(29, { rank: 4 }), wall = world(29, { rank: 4, visible: (p, q) => q.z < 3.4 });
   run(free, 80, press(29)); run(wall, 80, press(29));
   assert.ok(lost(wall)[0] > lost(free)[0] && wall.enemies[0].z < 3.4);
-  const F = world(29); run(F, 8, press(29));
+  const F = world(29); run(F, SPELLS[29].wind + 3, press(29));
   hurt(F, { source: F.enemies[0], kind: 'disc', x: 0, y: 0, z: 0, yaw: 0, range: 3, damage: 90, element: 'fire', projectile: true });
   assert.equal(F.hero.hp, 1000);
 });
@@ -225,12 +231,13 @@ test('Dubbelgangers and Zwaluwpijlen wait for your next cuts, together if you li
   run(F, 1200); assert.deepEqual(F.hero.prime, {});
 });
 
-test('Tijgermoed: harder, and you pay for it; every blow makes it last longer, up to an end', () => {
+test('Bear heart: claws reach wide and hit harder, and you pay for it; every blow makes it last longer, up to an end', () => {
   const plain = world(40), rage = world(40);
   run(rage, 14, press(40)); run(plain, 14);
   for (const F of [plain, rage]) run(F, 20, i => ({ attack: !i }));
   assert.ok(lost(rage)[0] > lost(plain)[0]);
   const s = F => ({ source: F.enemies[0], kind: 'disc', x: 0, y: 0, z: 0, yaw: 0, range: 3, damage: 100, element: 'physical' });
+  const wide = world(40, { at: [[0, 2.4], [2.2, 1.6], [-2.2, 1.6]] }); run(wide, 24, press(40)); assert.equal(run(wide, 1, { skill: 40 }).filter(e => e.type === 'cast').length, 0); run(wide, 30, i => ({ attack: !i })); assert.ok(lost(wide).every(v => v > 0), 'one blow for all three');
   const until = rage.hero.rage.until;
   for (const F of [plain, rage]) hurt(F, s(F));
   assert.ok(rage.hero.hp < plain.hero.hp && rage.hero.rage.until > until);
@@ -238,13 +245,11 @@ test('Tijgermoed: harder, and you pay for it; every blow makes it last longer, u
   assert.ok(rage.hero.rage.until <= until + 2.001);
 });
 
-test('Hemels schild: the blow costs Adem and not life, until there is none left', () => {
+test('Sky shield: it takes the blows until it is full, the rest is for you; and it ends by itself', () => {
   const F = world(23), s = d => ({ source: F.enemies[0], kind: 'disc', x: 0, y: 0, z: 0, yaw: 0, range: 3, damage: d, element: 'physical' });
-  run(F, 20, press(23)); const breath = F.hero.breath;
-  hurt(F, s(100)); assert.equal(F.hero.hp, 1000); assert.ok(F.hero.breath < breath);
-  run(F, 60); assert.ok(F.hero.breath < breath, 'no Adem by itself while it is on');
-  F.hero.safe = 0; hurt(F, s(900));
-  assert.ok(F.hero.hp > 100 && F.hero.hp < 1000 && !F.hero.ward && F.hero.breath < .1);
+  run(F, 20, press(23)); hurt(F, s(100)); assert.equal(F.hero.hp, 1000); assert.ok(F.hero.ward.left < F.hero.ward.most);
+  F.hero.safe = 0; hurt(F, s(400)); assert.ok(F.hero.hp > 600 && F.hero.hp < 1000 && !F.hero.ward);
+  const G = world(23); run(G, 20, press(23)); assert.ok(G.hero.ward); run(G, SPELLS[23].lasts[0]); assert.equal(G.hero.ward, null);
 });
 
 test('blades and the fox catch a light blow now and then, never a heavy one', () => {
@@ -259,19 +264,26 @@ test('blades and the fox catch a light blow now and then, never a heavy one', ()
   }
 });
 
-test('Heilbron heals you and who walks with you; Maanader gives you a part of what it takes', () => {
-  const F = world(25, { rank: 1, companions: [{ id: 'c', species: 'vonkel', level: 1, x: 1, y: 0, z: 0, hp: 40, max: 100 }] });
-  F.hero.hp = 300; run(F, 20, press(25));
-  assert.ok(F.hero.hp > 300 && F.hero.hp < 1000);
+test('Healing globe: it lies on the ground until somebody who needs it walks over it; a tenth of your life', () => {
+  const F = world(25), globes = () => F.fields.filter(q => q.kind2 === 'globe').length; F.hero.hp = 300;
+  run(F, 40, press(25)); assert.equal(globes(), 1); assert.equal(F.hero.hp, 300, 'not by itself');
+  const g = F.fields.find(q => q.kind2 === 'globe'); Object.assign(F.player, { x: g.x, z: g.z }); const all = run(F, 5);
+  assert.equal(F.hero.hp, 400); assert.equal(globes(), 0); assert.ok(of(all, 'spell', 25).some(e => e.stage === 'peak' && e.by === 'you'));
+  const H = world(25); run(H, 20, press(25)); const q = H.fields.find(q => q.kind2 === 'globe'); Object.assign(H.player, { x: q.x, z: q.z }); run(H, 60); assert.ok(H.fields.includes(q), 'whole and well: it stays for later'); run(H, SPELLS[25].lasts[0]); assert.equal(H.fields.length, 0);
   const G = world(43); G.hero.hp = 300; run(G, 90, press(43));
   assert.ok(G.hero.hp > 300 && G.hero.hp - 300 < 200);
 });
+test('Cloud walk: dodge after dodge, and every place you leave bursts', () => {
+  const F = world(19, { at: [[0, 1.2]] }), all = run(F, 200, i => ({ skill: i ? 0 : 19, dodge: i > 15 && i % 25 === 0, move: i % 50 ? Math.PI / 2 : -Math.PI / 2 }));
+  const n = SPELLS[19].clouds[0]; assert.ok(of(all, 'dodge').length > n); assert.equal(of(all, 'spell', 19).filter(e => e.stage === 'land').length, n); assert.ok(lost(F)[0] > 0);
+  const G = world(1); assert.ok(of(run(G, 185, i => ({ dodge: i > 15 && i % 25 === 0, move: 0 })), 'dodge').length < of(all, 'dodge').length, 'without it you wait');
+});
 
-test('Stiltevijver: they are slow, you are not, and their clock comes back', () => {
-  const F = world(44, { rank: 1 }), boss = world(44, { rank: 4, foe: { boss: 'nian' } });
-  run(F, 20, press(44)); run(boss, 20, press(44));
-  assert.ok(F.enemies[0].rate < 1 && F.hero.speed >= 1); assert.ok(boss.enemies[0].rate >= .7);
-  run(F, 900); assert.equal(F.enemies[0].rate, 1); assert.equal(F.hero.still, null);
+test('Pond of echoes: every blow while it lies there comes once more at the end; nobody is slowed; a giant loses a tenth at most', () => {
+  const F = world(44), P = world(44); for (const e of P.enemies) e.max = e.hp = 5000; run(F, 20, press(44)); assert.equal(F.enemies[0].rate ?? 1, 1);
+  run(P, 20, press(44)); run(F, 60, i => ({ attack: i % 20 === 0 })); const before = lost(F)[0]; assert.ok(before > 0);
+  run(F, 400); run(P, 460); const alone = lost(P)[0]; assert.ok(alone > 0); assert.ok(Math.abs(lost(F)[0] - before - alone - before * SPELLS[44].again[0]) <= before * .1 + 3, `${lost(F)[0]} ${before} ${alone}`); assert.equal(F.hero.still, null);
+  const B = world(44, { rank: 4, foe: { boss: 'nian' }, life: 3000 }); run(B, 20, press(44)); B.enemies[0].echo = 1e6; run(B, 500); assert.ok(lost(B)[0] < 3000 * .2, lost(B));
 });
 
 test('Hartlied: it fights along, comes back, not again at once; the last one only becomes calm; a leader refuses', () => {
@@ -319,15 +331,8 @@ test('the same presses give the same fight in the browser and on the server', ()
     const end = [createCombat, server.createCombat].map(make => {
       const F = world([a, b], { make, rank: 4, calm: false, at: [[0, 2.4], [2, 3], [-2, 4]], life: 900, seed: 77 });
       run(F, 900, i => ({ skill: i % 90 === 0 ? a : i % 90 === 45 ? b : 0, held: i % 90 < 40 ? a : b, attack: i % 20 === 9, dodge: i % 130 === 100, move: i / 50 }));
-      return JSON.stringify([F.hero.hp, F.hero.breath, F.player, F.t, F.result, F.enemies.map(e => [e.hp, e.x, e.z, e.side, e.rate])]);
+      return JSON.stringify([F.hero.hp, F.hero.charge, F.player, F.t, F.result, F.enemies.map(e => [e.hp, e.x, e.z, e.side, e.rate])]);
     });
     assert.equal(end[0], end[1], a + ' with ' + b);
   }
-});
-
-test('who lets the weapon rest breathes deeper after three seconds, and one cut ends that', () => {
-  const F = world(1, { at: [[0, 2.4]] }); F.enemies[0].rest = 99; F.hero.breath = 0;
-  run(F, 175); const slow = F.hero.breath; assert.ok(Math.abs(slow - 175 / 60 * 4) < .2, slow);
-  run(F, 60); const a = F.hero.breath; run(F, 60); assert.ok(Math.abs(F.hero.breath - a - 6.5) < .1);
-  run(F, 1, () => ({ attack: true })); run(F, 40); const b = F.hero.breath; run(F, 60); assert.ok(Math.abs(F.hero.breath - b - 4) < .1);
 });
