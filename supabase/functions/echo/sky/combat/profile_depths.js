@@ -10,9 +10,9 @@ import { fightPath, HUNT_VERSION, bad } from './profile_path.js';
 import { decodeTape } from './profile_codec.js';
 import { MAX_STEPS } from './rules.js';
 import { field, heal, hit, hold, strikeArea } from './rt_hits.js';
-import { breathe } from './rt_spells.js';
+import { charge, needOf, storeOf, classOf } from './rt_spells.js';
+import { carryOut } from './rt_carry.js';
 import { disc, dist } from './rt_space.js';
-import { BREATH } from '../echo/rules/spells.js';
 
 export const AT = { x: 0, y: 78, z: 420 }; // where the rooms stand: far from everything, as high as the castle
 export const DOOR = 1.35; // half as wide as a door
@@ -45,21 +45,21 @@ export function courseOf(layout) {
   C.start = { x, y, z: z + h - START, yaw: Math.PI };
   return C;
 }
-export function setupOf({ version, map, stats, room, boons, hp }) {
+export function setupOf({ version, map, stats, room, boons, hp, charge: had }) {
   if (version !== HUNT_VERSION || map !== mapOf(room.layout)) bad('old');
   const { x, y, z } = AT, many = room.foes.length, C = LAYOUTS[room.layout];
-  return { version, map, seed: room.seed, clock: 0, nonlethal: false, stats, companions: [], start: { x, y, z: z + C.half - START, yaw: Math.PI, vx: 0, vz: 0 }, boons, hp,
+  return { version, map, seed: room.seed, clock: 0, nonlethal: false, stats, charge: had, companions: [], start: { x, y, z: z + C.half - START, yaw: Math.PI, vx: 0, vz: 0 }, boons, hp,
     enemies: room.foes.map(({ x: a, z: b, ...e }) => ({ ...e, x: x + a, y, z: z + b, yaw: 0, capturable: false, ...(many > 1 ? { pack: many } : {}) })) };
 }
 
-const EMBER = { every: .4, lasts: 1.6, power: 7, r: 1.5 }, SPARK = 16, CRACK = 26, COLD = 1.1, AGAIN = 1; // AGAIN: seconds between two second steps
+const EMBER = { every: .4, lasts: 1.6, power: 7, r: 1.5 }, SPARK = 16, FALLEN = 4 /* points of charge, about four cuts */, CRACK = 26, COLD = 1.1, AGAIN = 1; // AGAIN: seconds between two second steps
 export function bless(F, { boons, hp }) {
   if (F.blessed) return F; F.blessed = true;
   const n = id => { let k = 0; for (const b of boons) if (b === id) k++; return k; }, h = F.hero, p = F.player, own = F.step;
   const twice = n('twice'), ember = n('ember'), thread = n('thread'), spark = n('spark'), frost = n('frost'), burst = n('burst'), gulp = n('gulp'), last = n('last'), base = F.stats.attack;
   h.hp = Math.max(1, Math.min(h.max, hp));
   if (n('paper')) { h.shield += 15 * n('paper'); h.shieldMax = Math.max(h.shieldMax, h.shield); }
-  if (n('lungs')) h.breath = BREATH.most;
+  if (n('lungs')) for (const id in h.charge) h.charge[id] = Math.max(h.charge[id], needOf(+id, F.stats.cdr, F.stats.up?.[id]) * (classOf(+id) === 'ultimate' ? .5 : storeOf(+id, F.stats.up?.[id]))); // an ultimate stays an event: half
   for (const e of F.enemies) if (e.life) e.max = e.hp = Math.max(1, Math.round(e.max * e.life));
   let ready = 0; // from when a second step may come
   F.step = input => {
@@ -76,7 +76,7 @@ export function bless(F, { boons, hp }) {
       else if (ev.type === 'hit' && spark && ev.combo === 3 && ev.from === p && !ev.skill && ev.to.hp > 0 && ev.tier !== 'tick') strikeArea(F, disc(ev.to, 1.8), SPARK * spark, 'lightning', 0, { secondary: true });
       else if (ev.type === 'hurt' && frost && ev.from && ev.from !== p && ev.from.hp > 0) { ev.from.frost = 2; hold(ev.from, COLD); }
       else if (ev.type === 'death' && ev.to !== p) {
-        if (gulp) breathe(F, 14 * gulp);
+        if (gulp) charge(F, FALLEN * gulp);
         if (burst && !F.result) for (const e of F.enemies) if (e.hp > 0 && dist(e, ev.to) < 4) hit(F, e, CRACK * burst, 'fire', 0, { secondary: true, from: ev.to });
       }
     }
@@ -94,6 +94,6 @@ export function endRoom(ticket, tape, maxSteps, local = false) {
     if (input.skill && !F.stats.skills.includes(input.skill) && input.skill < 60) bad();
     advance(input);
   }
-  return { result: F.result, hp: F.hero.hp, tick: F.frame };
+  return { result: F.result, hp: F.hero.hp, tick: F.frame, charge: carryOut(F) };
 }
 export { HUNT_VERSION };

@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createCore, applyAnswer, emptyState } from '../../supabase/functions/echo/rules/core.js';
 import { memoryDb } from '../../web/sky/echo/rules/memory.js';
-import { heroOf, reward, mendHero, befriended, titleOf, changeHero, unlocked } from '../../supabase/functions/echo/rules/hero.js';
+import { heroOf, nextXP, reward, mendHero, befriended, titleOf, changeHero, unlocked } from '../../supabase/functions/echo/rules/hero.js';
 import { STARS, hasStar, isFull, starsOf, withStars } from '../../supabase/functions/echo/rules/catch.js';
 import { serverEngine } from '../../supabase/functions/echo/sky/combat/profile_server.js';
 import { HUNT_VERSION } from '../../web/sky/combat/profile_version.js';
@@ -21,7 +21,7 @@ const tape = () => { const t = createTape(); t.push({}); return t.encode(); };
 
 async function world(engine = serverEngine) {
   const G = { now: NOW, db: memoryDb(), roll: .1, state: emptyState(), n: 0 };
-  const core = createCore(G.db, undefined, async () => engine);
+  const core = createCore(G.db, undefined, async () => engine, { turns: true });
   G.raw = (action, args = {}, staff = 'me') => { G.now += 200; return core.run({ staff, action, args: clone(args), now: G.now, roll: G.roll }); };
   G.do = async (action, args = {}, staff = 'me') => { const a = await G.raw(action, { rid: 'saves-' + ++G.n, ...args }, staff); if (staff === 'me') G.state = applyAnswer(G.state, a); return a; };
   G.me = () => G.db.S.players.me; // the save itself: a test may put an old one in its place
@@ -73,7 +73,7 @@ for (const v of [undefined, 2]) test(`old saves, version ${v}: stage 2 is mended
     G.me().hero = clone(h); if (v) G.me().v = v; else delete G.me().v;
     Object.assign(G.me(), { trust: { mosso: .7 }, spar: { mosso: 5 }, pages: { mosso: 37 }, book: { ...G.me().book, mosso: 3 }, things: ['t_lamp'] }); G.me().bag.stones.jade = 11;
     const was = clone(G.me()), animals = clone(G.db.S.creatures), a = await G.do('hello'), now = G.me().hero;
-    if (quest !== 2) { assert.deepEqual(now, h, where); assert.ok(!a.crown, where); }
+    if (quest !== 2) { assert.deepEqual(now, { ...h, next: nextXP(h.level) }, where); /* a level asks more since 25-12-2026; the level itself and every point stay */ assert.ok(!a.crown, where); }
     else {
       assert.equal(now.quest, 3, where); assert.ok(now.sovereign && !now.form && a.crown, where); assert.deepEqual(a.hero, now, where);
       assert.equal(count(now.bag, 'titan'), titan === 'spent' ? 0 : 1, where); assert.equal(count(now.found, 'titan'), 1, where);

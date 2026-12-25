@@ -43,6 +43,15 @@ test('no edge says "here" while the place can still change, and every large blow
   assert.ok(first.size > 60); assert.equal(first.size, all.size); for (const { id, left } of first.values()) assert.ok(left > .3, `${id} only ${left.toFixed(2)} s before`);
 });
 
+test('a giant shows the whole place of everything it does, from the first moment, and it only gets clearer', () => {
+  const kinds = ['tail', 'breath', 'charge', 'slam', 'blast', 'dive', 'meteor', 'pool', 'wave', 'beam', 'bolt'];
+  for (const move of kinds) for (const light of [false, true]) for (const v of ['a', 'b']) {
+    const w = { move, at: .9, progress: 0, locked: false, source: { boss: 'nian', cue: { id: 'x', t: 0, duration: .9, lock: .5, light } } }; let was = 0;
+    for (let i = 0; i <= 20; i++) { w.source.cue.t = .9 * i / 20; w.locked = i > 10; const o = groundOf(w, v, true); assert.equal(o?.look, 'zone', move); assert.ok(o.power >= .7 && o.edge >= .6 && o.grown >= was && o.grown <= 1); was = o.grown; }
+    assert.equal(was, 1); w.started = true; assert.equal(groundOf(w, v, true)?.look, { pool: 'zone', wave: 'front' }[move], move + ' is over'); // water stays, a front runs on
+  }
+});
+
 test('what stays dangerous keeps its clear edge until it is over', () => {
   let n = 0; each((w, q) => { if (w.move === 'pool' && w.started) { const o = groundOf(w, 'a'); n++; assert.ok(o.edge === 1 && o.power === 1 && o.grown === 1); } }); assert.ok(n > 1.5 / DT);
 });

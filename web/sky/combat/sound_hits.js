@@ -174,9 +174,9 @@ export const ELEMENTS = {
 
 // ---- how loud every layer is in the whole. Measured together: see tests/sky/realtime-hit-sound.test.mjs.
 export const MIX = {
-  tick: { cry: 0, body: .16 }, braced: { tock: .95, body: .3 }, light: { body: .46, ring: .22, cry: .3 }, spell: { body: .42, element: .5, cry: .5 },
-  third: { body: .5, ring: .3, low: .32, cry: .4 }, heavy: { body: .6, ring: .36, low: .62, cry: .5 }, interrupt: { body: .5, low: .6, snap: .6, cry: .66 },
-  answer: { body: .62, ring: .3, low: .7, reply: .95, cry: .6 },
+  tick: { cry: 0, body: .16 }, braced: { tock: .95, body: .3 }, light: { body: .6, ring: .27, cry: .3 }, spell: { body: .54, element: .5, cry: .5 },
+  third: { body: .64, ring: .34, low: .42, cry: .4 }, heavy: { body: .74, ring: .38, low: .72, cry: .5 }, interrupt: { body: .5, low: .6, snap: .6, cry: .66 },
+  answer: { body: .76, ring: .3, low: .8, reply: .95, cry: .6 },
 };
 // Which calls belong to a blow: a small one, or the longer one when it really hurts.
 export const callOf = (e, kind) => kind === 'interrupt' ? 'wow' : kind === 'heavy' || kind === 'answer' || e.crit || e.to && e.to.hp < e.to.max * .25 ? 'hurt' : 'hit';
@@ -253,7 +253,7 @@ export function hits(audio) {
     }
     const kind = kindOf(e), w = MIX[kind], arc = e.element === 'lightning' && e.skill === 1;
     // The held lightning has the owner's own four sounds: here only the animal answers.
-    if (arc) { speak(e, 'hit', .3, .02, .62); return false; }
+    if (arc) return false;
     if (e.to.hp <= 0) return true; // the last blow has its own sound, right behind this
     const hard = kind !== 'light' && kind !== 'braced' && kind !== 'tick' && kind !== 'spell';
     sound(recipes.body(m, hard, pick(m + hard, hard ? 2 : 4)), w.body, 0, (.92 + random() * .16) * (moveOf({ id: e.to.species }).w >= .8 || e.to.boss ? .88 : 1)); // heavy ones sound lower
@@ -262,7 +262,7 @@ export function hits(audio) {
     if (w.low) sound(recipes.low(), w.low); if (w.tock) sound(recipes.tock(), w.tock); if (w.snap && kind !== 'interrupt') sound(recipes.snap(), w.snap);
     if (ELEMENTS[e.element] && kind !== 'tick') sound(recipes.element(e.element), w.element || .36, .008);
     if (e.crit) sound(recipes.ping(), .4, .012);
-    if (kind !== 'interrupt') speak(e, callOf(e, kind), w.cry, .028, kind === 'light' || kind === 'spell' ? .2 : .1);
+    // An animal no longer cries out with every blow (it hurt the ears): only when you break its move, when it falls down, and at its end.
     return true;
   }
   function stop() { queue.length = 0; said.clear(); }

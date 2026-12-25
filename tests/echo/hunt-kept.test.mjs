@@ -21,7 +21,7 @@ const box = () => { const m = new Map(); return { getItem: k => m.get(k) ?? null
 // one player on a server; every phone() is a page of his with its own storage and line
 async function world(engine = serverEngine) {
   const G = { now: 1760000000000, roll: .1, db: memoryDb(), core: null };
-  G.core = createCore(G.db, undefined, async () => engine);
+  G.core = createCore(G.db, undefined, async () => engine, { turns: true });
   G.run = (action, args = {}) => { G.now += 150; return G.core.run({ staff: 'me', action, args: JSON.parse(JSON.stringify(args)), now: G.now, roll: G.roll }); };
   G.me = () => G.db.dump().players.me;
   G.creatures = async () => (await G.run('hello')).creatures.length;

@@ -81,4 +81,28 @@ export const LANDS = {
     { id: 'pk_f_peak15', area: 'camp', kind: 'crystal', x: -26.01, y: 46.05, z: 19.55 },
   ] },
   park: { HOMES: [], FINDS: [] },
+  bellwater: { HOMES: [
+    { id: 'bw_bend', area: 'meadow', x: -26, y: 0, z: 31, r: 2.6, slots: 2, kind: 'grass' },
+    { id: 'bw_reeds', area: 'falls', x: -51, y: 0, z: -3, r: 2.6, slots: 2, kind: 'grass' },
+    { id: 'bw_maple', area: 'grove', x: 45, y: 0, z: 14, r: 3, slots: 2, kind: 'wood' },
+    { id: 'bw_mist', area: 'crags', x: 33, y: 11, z: -35, r: 2.6, slots: 2, kind: 'grass' },
+  ], FINDS: [
+    { id: 'bw_f1', area: 'camp', kind: 'dumpling', x: 10, y: 0.05, z: 37 },
+    { id: 'bw_f2', area: 'camp', kind: 'shard', x: -42, y: -0.9, z: 3 },
+    { id: 'bw_f3', area: 'camp', kind: 'crystal', x: -14, y: 0.05, z: -4 },
+    { id: 'bw_f4', area: 'camp', kind: 'dumpling', x: 52, y: 0.1, z: 19 },
+    { id: 'bw_f5', area: 'camp', kind: 'crystal', x: 47, y: 11.05, z: -36 },
+    { id: 'bw_f6', area: 'camp', kind: 'shard', x: -33, y: 6.05, z: -38 },
+  ] },
+  skerry: { HOMES: [
+    { id: 'sk_dune', area: 'meadow', x: -34, y: 0, z: 28, r: 2.6, slots: 2, kind: 'grass' },
+    { id: 'sk_pools', area: 'falls', x: 35, y: 0, z: 28, r: 2.6, slots: 2, kind: 'grass' },
+    { id: 'sk_stones', area: 'crags', x: -44, y: 0, z: 9, r: 2.6, slots: 2, kind: 'grass' },
+  ], FINDS: [
+    { id: 'sk_f1', area: 'camp', kind: 'dumpling', x: 11, y: 0.16, z: 37 },
+    { id: 'sk_f2', area: 'camp', kind: 'shard', x: 28, y: -0.03, z: 15.4 },
+    { id: 'sk_f3', area: 'camp', kind: 'crystal', x: -35, y: 0.05, z: -7 },
+    { id: 'sk_f4', area: 'camp', kind: 'dumpling', x: -47, y: 1.06, z: 0 },
+    { id: 'sk_f5', area: 'camp', kind: 'crystal', x: 40, y: 0.05, z: -11 },
+  ] },
 };

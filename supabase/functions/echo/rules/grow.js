@@ -36,3 +36,59 @@ export const grown = c => ({ ...c, stage: 1 });
 
 // the same creature at another level, for a friendly battle: everybody equal, how it looks stays
 export const levelled = (c, level) => ({ ...c, level, xp: 0, even: true });
+
+// ---- PAL: the one that goes with you. One animal at a time follows you, and it never fights: when you fight it steps aside. It has one friendly
+// help of its own, for outside a fight; up to five you keep at hand to change quickly. echo/pals.js shows it. (Here and not in a file of its
+// own: the first picture may not ask for more scripts, tests/sky/files.test.mjs.)
+export const FAVOURITES = 5;
+// kind: find  shows the way to something close by · light  a warm light round you · lift  helps you up, higher than a jump · dig, warm  brings something
+const K = (kind, en, zh) => ({ kind, name: [en, zh] });
+export const PAL_SKILLS = {
+  vonkel: K('light', 'Little Flame', '小火苗'), theepo: K('warm', 'Warm Tea', '暖茶'), porsela: K('find', 'Water Mirror', '水镜'), zijdra: K('lift', 'Silk Ribbon', '绸带托'),
+  bambas: K('dig', 'Bamboo Paws', '刨笋爪'), mosso: K('dig', 'Moss Paws', '苔爪'), vliero: K('lift', 'Kite Wind', '鸢风'), tingel: K('find', 'Chime Call', '风铃指路'),
+  dakko: K('warm', 'Warm Roof', '暖瓦'), geodor: K('dig', 'Crystal Horn', '晶角掘'), lumi: K('light', 'Lantern Light', '灯火'), inkra: K('find', 'Ink Trail', '墨迹寻踪'),
+  kwaki: K('warm', 'Hot Soup', '热汤'), zegella: K('dig', 'Jade Shovel', '玉铲'), lotil: K('lift', 'Lily Leaf', '荷叶托'), snippo: K('find', 'Paper Nose', '纸鼻子'),
+  trommo: K('lift', 'Drum Bounce', '鼓面弹'), oeli: K('lift', 'Fan Wind', '扇风'), lampio: K('light', 'Carp Lamp', '鲤鱼灯'),
+};
+const NONE = K('find', 'Good Nose', '好鼻子');
+export const skillOf = species => PAL_SKILLS[species] || NONE;
+export const SKILL_NOTE = { find: ['Shows you something close by.', '带你找到附近的东西。'], light: ['Lights the dark for you.', '为你照亮黑暗。'], lift: ['Lifts you up high.', '把你高高托起。'], dig: ['Digs up a stone or a shard.', '帮你挖出石头或碎片。'], warm: ['Makes you something warm to eat.', '为你做一份热点心。'] };
+export const HELP_REST = 15 * 60000; // dig and warm: so long until it brings something again
+// { } -> the one that walks with you digs or cooks. The others (find, light, lift) are only to see, on the phone itself
+export function palHelp(x, no) {
+  const { p, now } = x, c = x.list.find(o => o.id === p.team.walk[0]); if (!c) no('bad');
+  const { kind } = skillOf(c.species); if (kind !== 'dig' && kind !== 'warm') no('bad');
+  if (now < (p.helped ?? 0) + HELP_REST) no('not_now');
+  p.helped = now; x.part('helped'); x.star(c.species, 'shown'); // the star for its talent
+  return { id: c.id, kind, got: x.give(kind === 'warm' ? { dumplings: 1 } : x.roll() < 0.5 ? { shards: { [BY_ID[c.species].family]: 1 } } : { stones: { quartz: 1 } }) };
+}
+
+// ---- RIDING: a grown one with a broad back carries you, only to look around (echo/ride.js). speed: times your own run; at: where you sit, in
+// heights of the animal before (+) or behind (-) the middle of its body
+const R = (speed, at = 0) => ({ speed, at });
+export const RIDES = { tingel: R(1.5, -0.24), geodor: R(1.4), snippo: R(1.4, -0.22), mosso: R(1.35, -0.22), dakko: R(1.3) };
+export const rideOf = c => (c?.stage && Object.prototype.hasOwnProperty.call(RIDES, c.species) ? RIDES[c.species] : null);
+
+// An old save had three that walked along. The first one stays with you, all of them are at hand; nobody goes away.
+export function onePal(p, list) {
+  const has = id => list.some(c => c.id === id);
+  p.favs = (p.favs ?? p.team.walk).filter(has).slice(0, FAVOURITES);
+  if (p.team.walk.length > 1) p.team = { ...p.team, walk: p.team.walk.slice(0, 1) };
+}
+// { id } follows you now (null: nobody) · { id, fav: true | false } it is at hand, or no more
+export function follow(x, no) {
+  const { p, args: { id, fav } } = x;
+  if (id === null) { p.team = { ...p.team, walk: [] }; x.part('team'); return {}; }
+  const c = x.mine(id);
+  if (fav !== undefined) {
+    const l = p.favs.filter(i => i !== c.id);
+    if (fav && l.length >= FAVOURITES) no('full');
+    p.favs = fav ? [...l, c.id] : l; x.part('favs'); return {};
+  }
+  p.team = { ...p.team, walk: [c.id] }; x.part('team');
+  return { id: c.id };
+}
+// what the phone shows before the server has answered
+export const followGuess = (s, a) => a.id === null ? { ...s, team: { ...s.team, walk: [] } }
+  : a.fav === undefined ? { ...s, team: { ...s.team, walk: [a.id] } }
+  : { ...s, favs: a.fav ? [...(s.favs || []).filter(i => i !== a.id), a.id].slice(0, FAVOURITES) : (s.favs || []).filter(i => i !== a.id) };

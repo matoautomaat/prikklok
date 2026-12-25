@@ -1,7 +1,7 @@
 // What a won fight gives and what dust is for: new, back, double, a level's gift, a goal you pick, things made better, five small effects.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ITEMS, SLOTS, heroOf, statsOf, reward, gain, changeHero, goalOf, goalFor, improveCost, makeCost, statsOfItem, dustOf, plusOf, tricksOf } from '../../web/sky/echo/rules/hero.js';
+import { ITEMS, SLOTS, heroOf, statsOf, reward, gain, changeHero, goalOf, goalFor, improveCost, makeCost, statsOfItem, dustOf, plusOf, tricksOf, DROP, isHard } from '../../web/sky/echo/rules/hero.js';
 import { STEPS, TRICKS, winDust } from '../../web/sky/echo/rules/forge.js';
 import { createCore } from '../../supabase/functions/echo/rules/core.js';
 import { serverEngine } from '../../supabase/functions/echo/sky/combat/profile_server.js';
@@ -44,11 +44,18 @@ test('a rare thing you had, one you wear, and the cloak of a level: the sum on t
 });
 
 test('the rare ones: first those you miss, a double only when you have all three', () => {
-  const h = heroOf({}); h.bag = [...h.bag, 'echo', 'blood']; assert.equal(win(h, queue(0, 0)).loot, 'phoenix'); assert.equal(win(h, queue(0, 0)).gained[0].dust, dustOf('echo'));
+  const h = heroOf({}); h.bag = [...h.bag, 'echo', 'blood']; assert.equal(win(h, queue(0, 0), { hard: true }).loot, 'phoenix'); assert.equal(win(h, queue(0, 0, 0), { hard: true }).gained[0].dust, dustOf('echo'));
+});
+test('an ordinary animal gives now and then something green and never better, a difficult one more often and from blue up, a giant always', () => {
+  const many = (o, seed) => { const h = heroOf({}), r = dice(seed), kinds = new Set(); win(h, r); let n = 0; for (let i = 0; i < 3000; i++) { const bag = h.bag.slice(); h.bag = bag.filter(id => !ITEMS[id].rarity); const a = win(h, r, o), g = a.gained?.find(q => !q.level); assert.ok(a.heroXP > 0 && (o.boss || a.dust > 0)); if (g) { n++; kinds.add(ITEMS[g.id].rarity); } else assert.ok(!a.loot && !a.reached); } return [n / 3000, [...kinds].sort()]; };
+  const [n, green] = many({}, 4711); assert.ok(Math.abs(n - DROP.normal) < .03, n); assert.deepEqual(green, [1]);
+  const [m, high] = many({ hard: true }, 4712); assert.ok(Math.abs(m - DROP.hard) < .03, m); assert.ok(high.every(k => k >= 2) && high.length >= 4, high.join());
+  const [all_, best] = many({ boss: 'nian', level: 20 }, 4713); assert.equal(all_, 1); assert.ok(best.every(k => k >= 4), best.join());
+  const h = heroOf({}); assert.equal(ITEMS[win(h, dice(5)).gained[0].id].rarity, 1, 'the first win'); assert.ok(isHard({ level: 17 }) && isHard({ level: 3, elder: true }) && !isHard({ level: 16 }));
 });
 test('spells that went up and spells that opened are in the answer; without news there is nothing of it', () => {
-  const h = heroOf({}), a = win(h, dice(3), { casts: [1, 1, 16] });
-  assert.deepEqual(a.mastery, [{ id: 1, uses: 1, rank: 1 }, { id: 16, uses: 1, rank: 1 }]); h.uses[1] = 3;
+  const h = heroOf({}); h.xp = h.next - 1; const a = win(h, dice(3), { casts: [1, 1, 16] }); // one point before the next level: how much a level asks is not what is tested here
+  assert.deepEqual(a.mastery, [{ id: 1, uses: 1, rank: 1 }, { id: 16, uses: 1, rank: 1 }]); h.uses[1] = 3; h.xp = h.next - 1;
   const b = win(h, dice(4), { casts: [1] }); assert.deepEqual(b.mastery, [{ id: 1, uses: 4, rank: 2, up: true }]);
   assert.equal(a.levels, 1); assert.deepEqual(a.opened.sort((x, y) => x - y), [21, 29, 42]); assert.deepEqual(b.opened, [15]);
   h.uses[1] = 20; const c = win(h, dice(5), { casts: [1] }); assert.ok(!c.mastery); h.level = 60; h.next = 0; const d = win(h, dice(6)); assert.ok(!d.levels && !d.opened);
@@ -114,8 +121,8 @@ test('a friend’s hit, a reaction and a dazed animal each do their one thing', 
   const friend = names => { const F = createCombat({ player: { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, ground: true }, floor: () => 0, seed: 5, stats: { ...statsOf(heroOf({})), crit: 0, ...(names && { tricks: names }) }, enemies: [{ id: 'one', species: 'bambas', level: 20, x: 0, y: 0, z: 2, yaw: Math.PI }], companions: [{ id: 'c', species: 'vonkel', family: 'ember', level: 5 }] }); F.enemies[0].rest = 999; return steps(F, 260, press); };
   const on = friend(['opening']), off = friend(null), third = l => l.filter(v => v.type === 'hit' && v.combo === 3).map(v => v.amount); assert.ok(on.some(v => v.trick === 'opening')); assert.ok(Math.max(...third(on)) > Math.max(...third(off)));
   // the reaction: wet and struck by a staff
-  const wet = names => { const F = make(names, { family: 'staff' }), e = F.enemies[0]; F.hero.breath = 10; e.wet = 5; const l = steps(F, 30, press); return [F.hero.breath, l.filter(v => v.type === 'reaction').length, l.filter(v => v.trick === 'inhale').length]; };
-  const [more, r, n] = wet(['inhale']), [less] = wet(null); assert.ok(r >= 1 && n === 1); assert.ok(Math.abs(more - less - TRICKS.necklace.breath) < 1e-6, more + ' ' + less);
+  const wet = names => { const F = make(names, { family: 'staff' }), e = F.enemies[0]; const id = F.stats.skills[0]; F.hero.charge[id] = 0; e.wet = 5; const l = steps(F, 30, press); return [F.hero.charge[id], l.filter(v => v.type === 'reaction').length, l.filter(v => v.trick === 'inhale').length]; };
+  const [more, r, n] = wet(['inhale']), [less] = wet(null); assert.ok(r >= 1 && n === 1); assert.ok(Math.abs(more - less - TRICKS.necklace.points) < 1e-6, more + ' ' + less);
   // dazed: the third cut sets off what was on it, once
   const { F, e } = heavy(['burst']); e.max = e.hp = 5000; e.stagger = 99; const l = steps(F, 170, press), t = l.filter(v => v.trick === 'burst'); assert.ok(l.some(v => v.type === 'stagger')); assert.equal(t.length, 1); assert.ok(l.filter(v => v.type === 'hit' && v.frame === t[0].frame).length === 2);
 });

@@ -10,7 +10,8 @@
 //
 // What is said: hi (first name, character, where), s (steps of where you are), w (a wave), r (a road of the trials), c (the climb to the sky castle), t (something somebody says), b (gone). A phone that does not know a word leaves it alone. Nobody's number or account is in it:
 // `i` is made up, for one tab and one day (friends.js; so that somebody you do not want to hear stays quiet when they load the page again). `p` is the mark of the person (server.js: `who`), the same on every day and every device: only to not hear somebody. They prove nothing: whoever knows the channel can write any `i`, `p` and name. As long as nobody answers the first hi, nothing at all is said. Everything that comes in is checked or dropped.
-import { WEAR_ID, SLOTS } from './rules/wear.js';
+import { gameWord } from './games/word.js'; // games
+import { WEAR_ID, SLOTS, cleanOwn } from './rules/wear.js'; // cleanOwn: somebody's own hero, numbers out of known lists and nothing else
 import { meet, hear as listen } from './mates_say.js'; // what you hold, who walks along, your fight: that file says what is in it
 
 export const STEP = 250, KEEP = 5000, LOST = 14000, MOST = 12, BUDGET = 50; // ms between two places, ms between two signs of life when you stand still, ms without a sign and somebody is gone, people at once, messages a second for everybody together
@@ -19,7 +20,7 @@ const MARKS = ['ground', 'glide', 'slide', 'vine', 'rail', 'dive', 'climb', 'sin
 const num = (v, a, b) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : null), isObj = o => !!o && typeof o === 'object' && !Array.isArray(o), wrap = a => a - Math.PI * 2 * Math.round(a / (Math.PI * 2));
 const idOf = v => (typeof v === 'string' && /^[a-z0-9]{8,12}$/.test(v) ? v : null);
 export const cleanName = v => [...String(typeof v === 'string' ? v : '').slice(0, 80).normalize('NFC').replace(/[^\p{L}\p{M}\p{N} .'’-]/gu, '').replace(/(\p{M}{2})\p{M}+/gu, '$1').trim().split(/\s+/)[0]].slice(0, 14).join('') || '?'; // a first name, never more
-export const cleanLook = v => { const l = isObj(v) ? v : {}, o = { who: WHO.includes(l.who) ? l.who : 'lan', palette: Math.round(num(l.palette, 0, 7) ?? 0), umbrella: Math.round(num(l.umbrella, 0, 11) ?? 0) }; for (const k of SLOTS) if (typeof l[k] === 'string' && Object.hasOwn(WEAR_ID, l[k]) && WEAR_ID[l[k]].slot === k) o[k] = l[k]; return o; };
+export const cleanLook = v => { const l = isObj(v) ? v : {}, o = { who: WHO.includes(l.who) ? l.who : 'lan', palette: Math.round(num(l.palette, 0, 7) ?? 0), umbrella: Math.round(num(l.umbrella, 0, 11) ?? 0) }; for (const k of SLOTS) if (typeof l[k] === 'string' && Object.hasOwn(WEAR_ID, l[k]) && WEAR_ID[l[k]].slot === k) o[k] = l[k]; const own = cleanOwn(l.own); if (own) o.own = own; return o; };
 const WORDS = ['start', 'in', 'done', 'stop']; // of the race to the sky castle: one word, which race, and when it begins or how long it took. Nothing else gets through
 export const raceWord = v => { if (!isObj(v) || typeof v.id !== 'string' || !/^[a-z]{8}$/.test(v.id)) return null; const k = WORDS.filter(q => v[q]); if (k.length !== 1) return null; const o = { [k[0]]: 1, id: v.id }; if (v.start && (o.at = num(v.at, 0, 1e14)) == null || v.done && (o.s = num(v.s, 0, 36000)) == null) return null; return o; };
 // chat: what somebody says. Plain text and never more than that: no control or unseen marks, no letters that turn the line round, no towers of marks; every language and the small faces stay (the joiner between two parts of one face too). No look-behind here: an older iPhone cannot read it.
@@ -158,7 +159,7 @@ export function createTogether({ ask, line, me, here, on = {}, T = web, before =
     if (!P) { if (people.size < MOST && !hello) hello = 1; return; } P.heard = now; // somebody we do not know yet: say hi again
     if (k === 's') { const l = Array.isArray(m.s) ? m.s.slice(0, 24).map(unpack) : [null]; if (!l.includes(null)) { P.track.add(l, now, pace(people.size + 1)); listen(P, m, now, pace(people.size + 1)); } } else if (k === 'w') { if (now - P.waved > 900) { P.waved = now; tell('wave', P); } }
     else if (k === 'r') { const q = typeof m.r === 'string' && /^[a-z_]{3,24}$/.test(m.r) ? m.r : null, s = num(m.t, 0, 3600); if (q && s != null) tell('run', P, q, s); }
-    else if (k === 'c') { const q = raceWord(m.c); if (q) tell('race', P, q); }
+    else if (k === 'c') { const q = raceWord(m.c); if (q) tell('race', P, q); } else if (k === 'g') { const q = gameWord(m.g); if (q) tell('game', P, q); } // games
     else if (k === 't') { const q = wordOf(m); if (q && ear(P.mark, now)) tell('word', P, q); }
   }
   const same = (a, b) => a && a[5] === b[5] && a[6] === b[6] && a[7] === b[7] && a[8] === b[8] && a[9] === b[9] && Math.hypot(a[1] - b[1], a[2] - b[2], a[3] - b[3]) < 0.04 && Math.abs(wrap(a[4] - b[4])) < 0.12;
@@ -200,7 +201,7 @@ export function createTogether({ ask, line, me, here, on = {}, T = web, before =
       // Flush it even if the player is still standing there next time.
       if ((out.length || say?.waits) && now - said >= period - 8) flush();
     },
-    wave() { return !!people.size && !!L?.send('w', { i: id }); }, run(r, t) { return !!people.size && !!L?.send('r', { i: id, r, t: Math.round(t * 100) / 100 }); }, race(m) { const c = raceWord(m); return !!c && !!people.size && !!L?.send('c', { i: id, c }); },
+    wave() { return !!people.size && !!L?.send('w', { i: id }); }, run(r, t) { return !!people.size && !!L?.send('r', { i: id, r, t: Math.round(t * 100) / 100 }); }, game(m) { const g = gameWord(m); /* games */ return !!g && !!people.size && !!L?.send('g', { i: id, g }); }, race(m) { const c = raceWord(m); return !!c && !!people.size && !!L?.send('c', { i: id, c }); },
     say(v) { const q = wordOf(v); if (shut || !q || !L?.up || ![...people.values()].some(P => P.hears)) return -1; /* a page of before this version hears nothing */ const wait = says(); return wait || (L.send('t', { i: id, ...q }) ? 0 : -1); },
     close() { if (shut) return; L?.send('b', { i: id }); shut = true; T.clearTimeout(timer); L?.close(); L = null; forget(); },
   };

@@ -5,21 +5,25 @@ import { createKit } from './spell_kit.js';
 import one from './view_spell_1.js';
 import two from './view_spell_2.js';
 import three from './view_spell_3.js';
-const SETS = [one, two, three];
+import four from './view_spell_4.js';
+import { PICTURES } from './view_spells_more.js';
+import { createAdded } from './added.js';
+const SETS = [one, two, three, four, ...PICTURES];
 export const OWN = new Set(SETS.flatMap(s => s.ids)); // these no longer use the older, shared pictures
 
 export function createSpells(o) {
-  const kit = createKit(o), sets = SETS.map(s => ({ ids: new Set(s.ids), it: s.make(kit) })); let fight = null, asleep = true;
+  const kit = createKit(o); kit.look = o.look; const sets = SETS.map(s => ({ ids: new Set(s.ids), it: s.make(kit) })), added = createAdded(kit); let fight = null, asleep = true;
   const safe = f => { try { f(); } catch (e) { console.error('spell picture', e); } }; // a picture that fails never stops a fight
   return {
-    kit,
+    kit, added,
     draw(F, dt, events, { low, reduced, weapon }) {
-      if (F !== fight) { kit.clear(); for (const s of sets) safe(() => s.it.clear?.()); fight = F; }
-      if (!F) { if (!asleep) { kit.start(); kit.finish(0); asleep = true; } return; } asleep = false;
+      if (F !== fight) { kit.clear(); added.clear(); for (const s of sets) safe(() => s.it.clear?.()); fight = F; }
+      if (!F) { if (!asleep) { kit.start(); for (const s of sets) safe(() => s.it.clear?.()); kit.finish(0); asleep = true; } return; } asleep = false;
       kit.F = F; kit.H = F.hero; kit.p = F.player; kit.dt = dt; kit.age += dt; kit.low = low; kit.reduced = reduced; kit.weapon = weapon; kit.hidden = F.hero.hidden || 0;
       kit.start();
       for (const ev of events) if (ev.type === 'spell') for (const s of sets) if (s.ids.has(ev.skill)) safe(() => s.it.event?.(ev, F));
       for (const s of sets) safe(() => s.it.step?.(F, dt, F.hero));
+      safe(() => { added.see(events); added.draw(dt); });
       kit.finish(dt);
     },
     warm: () => kit.warm(), /* SCREEN */ waiting: look => kit.waiting(look),

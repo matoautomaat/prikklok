@@ -1,0 +1,6 @@
+// The sounds of the spells from their own files: { ids, make: { 47: { hit: () => wave(...) } }, cue(ev, F, S) }, see sound_spells.js.
+// How: docs/spells/NEW-SPELL.md.
+import great from './sound_more_great.js';
+import five from './sound_more_five.js';
+import air from './sound_more_air.js';
+export const SOUNDS = [great, five, air];

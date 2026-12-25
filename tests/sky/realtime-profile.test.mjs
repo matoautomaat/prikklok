@@ -16,8 +16,9 @@ import { newRunner, createRace } from '../../web/sky/sim.js';
 import { createCombat } from '../../web/sky/combat/rules.js';
 import { beginCombat } from '../../web/sky/combat/profile_record.js';
 import { serverEngine as engine } from '../../web/sky/combat/profile_server.js';
+import { aloneStats } from '../../web/sky/echo/rules/hunt.js';
 import { HUNT_VERSION } from '../../web/sky/combat/profile_path.js';
-import { priceOf } from '../../web/sky/combat/rt_spells.js';
+import { usesNow } from '../../web/sky/combat/rt_spells.js';
 import { createTape } from '../../web/sky/combat/profile_codec.js';
 
 const now = 1760000000000, C = makeCourse();
@@ -39,7 +40,7 @@ function attack(duel) {
   assert.equal(F.result, 'win', JSON.stringify([F.result, F.primary.hp, F.hero.hp]));
 }
 async function account(simulation = engine) {
-  const db = memoryDb(), core = createCore(db, undefined, async () => simulation);
+  const db = memoryDb(), core = createCore(db, undefined, async () => simulation, { turns: true });
   let t = now, serial = 0;
   const store = {
     state: emptyState(), roll: .1, db,
@@ -154,7 +155,7 @@ test('server ignores forged stats, rejects fabricated results, movements, casts 
   await assert.rejects(store.do('hunt', envelope), code('old'));
   await assert.rejects(store.do('hunt', { ...envelope, map: C.seed + 1, version: HUNT_VERSION }), code('old'));
   const a = await store.do('hunt', { land: 'isles', version: HUNT_VERSION, map: C.seed, player: p, enemies: [{ ...e, hp: 1, level: 60 }], nonlethal: true, stats: { attack: 200 } });
-  assert.equal(a.setup.stats.attack, statsOf(store.state.hero).attack);
+  assert.equal(a.setup.stats.attack, aloneStats(statsOf(store.state.hero)).attack);
   assert.equal(a.setup.enemies[0].hp, undefined);
   const row = [1, p.x, p.y, p.z, p.yaw, 0, 0, 0, 1, 0, 0, null, null, 1];
   const finish = (tape, args) => store.do('huntEnd', { hunt: a.hunt, tape, ...args });
@@ -231,14 +232,16 @@ test('actual map homes and lairs resolve on the same maps as the client', async 
 
 test('all catalog entries can actually be earned, salvaged pieces can be restored and all six disciplines affect play', () => {
   const h = profile();
-  const win = (boss, dice = []) => reward(h, { boss, casts: [], reactions: [], level: 1 }, () => dice.shift() ?? .1);
+  const win = (boss, dice = [], hard = true) => reward(h, { boss, hard, casts: [], reactions: [], level: 1 }, () => dice.shift() ?? .1);
+  h.wins = 5; // after your first win the first throw says whether there is a thing at all: 0 = yes
   // One of each grade at every forge, with no duplicates until a pool is exhausted.
-  for (const gradeRoll of [.99, .7, .45, .2, .08, .02, .005]) {
-    for (let i = 0; i < 18; i++) win(null, [.99, gradeRoll, .5]);
+  for (let i = 0; i < 36; i++) win(null, [0, .5], false); // the green ones, then the plain ones: from ordinary animals
+  for (const gradeRoll of [.99, .2, .08, .02, .005]) {
+    for (let i = 0; i < 18; i++) win(null, [0, .99, gradeRoll, .5]);
   }
-  for (const n of [.1, .5, .9]) win(null, [.002, n]);
+  for (const n of [.1, .5, .9]) win(null, [0, .002, n]);
   for (const boss of ['raijin', 'nian', 'krakel', 'diepbek', 'donderwiek', 'holle', 'sovereign']) win(boss);
-  gain(h, 50000);
+  gain(h, 500000); // to the top: a level asks more since 25-12-2026
   assert.deepEqual(h.bag.slice().sort(), Object.keys(ITEMS).sort());
   assert.equal(h.found.length, h.bag.length);
   const dust = h.dust;
@@ -298,7 +301,7 @@ test('a retreat returns the visitor safely and a new phone still sees the same t
     if (saved.creatures.length < 3) {
       const current = target(map, saved.gone);
       const duel = await beginCombat(s, { C: map, land: map === C ? 'isles' : 'castle', player: avatar(current), enemies: [current] });
-      attack(duel); assert.ok((await duel.finish()).loot);
+      attack(duel); const won = await duel.finish(); assert.ok(won.won && won.heroXP > 0);
       // between two visits somebody moves in with you: straight into the save, this test is about what a new page still knows
       s.close(); const world = JSON.parse(data.get('echo.world.traveller')), [staff] = Object.keys(world.players), me = world.players[staff], id = 'c' + world.next++;
       world.creatures[id] = { ...Object.values(world.creatures)[0], id, species: 'bambas', at: time.value, hearts: 0 };
@@ -306,7 +309,8 @@ test('a retreat returns the visitor safely and a new phone still sees the same t
       data.set('echo.world.traveller', JSON.stringify(world)); s = open(map); await s.do('hello');
     }
     const ids = s.state.creatures.map(c => c.id);
-    for (const team of [s.state.party, s.state.team.walk, s.state.team.fight]) {
+    assert.deepEqual(s.state.team.walk, [ids[0]]); assert.ok(s.state.favs.includes(ids[0])); // one goes with you
+    for (const team of [s.state.party, s.state.team.fight]) {
       assert.equal(team.length, ids.length); assert.equal(new Set(team).size, team.length); assert.ok(team.every(id => ids.includes(id)));
     }
   }
@@ -323,7 +327,7 @@ function fightBoss(duel) {
     const move = dodge ? toward + Math.PI / 2 : toward;
     const ahead = duel.F.floor(player.x + Math.sin(move) * 1.4, player.z + Math.cos(move) * 1.4, player.y); // not over the edge
     const run = Number.isFinite(ahead) && (dodge || Math.hypot(player.x - primary.x, player.z - primary.z) > 3.2);
-    const skill = hero.action?.skill ? 0 : [1, 16].find(id => hero.breath >= priceOf(id, 0)) || 0;
+    const skill = hero.action?.skill ? 0 : [1, 16].find(id => usesNow(duel.F, id) > 0) || 0;
     const wait = warnings.some(s => s.progress > .67 && !s.started);
     duel.advance({ dodge, x: run ? Math.sin(move) : 0, z: run ? Math.cos(move) : 0, attack: !wait && !skill, skill: wait ? 0 : skill, held: 1 });
   }
@@ -379,7 +383,7 @@ test('mismatched and incomplete responses cannot mount an impossible fight', asy
   await assert.rejects(beginCombat({ do: async () => undefined }, { C, player: avatar(e), enemies: [e] }), code('old'));
 });
 
-test('actual movement steps, levitation, dodge and lightning replay into a win in all three inhabited lands', async () => {
+test('actual movement steps, cloud walk, dodge and lightning replay into a win in all three inhabited lands', async () => {
   for (const [land, map] of [['isles', C], ['peak', peak()], ['castle', castle()]]) {
     map.late?.();
     const db = memoryDb(), core = createCore(db, { HOMES: map.homes }, async () => engine); let t = now, n = 0;
@@ -398,7 +402,7 @@ test('actual movement steps, levitation, dodge and lightning replay into a win i
       const moving = Math.hypot(current.x - p.x, current.z - p.z) > 2;
       const dir = i === 79 ? a + Math.PI / 2 : a;
       d.prepare({ x: moving || i === 79 ? Math.sin(dir) : 0, z: moving || i === 79 ? Math.cos(dir) : 0,
-        attack: i > 100 && i % 8 === 0, skill: i === 34 ? 19 : i === 98 ? 1 : 0,
+        attack: i > 100 && i % 8 === 0, skill: i > 100 && i % 40 === 30 ? 19 : i === 98 ? 1 : 0,
         held: i > 98 && i < 168 ? 1 : 0, dodge: i === 79 }, I);
       W.step(hands);
       d.step();

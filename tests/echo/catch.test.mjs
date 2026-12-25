@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { SPECIES, BY_ID, TEMPERS, RARITY, MAX_LEVEL } from '../../web/sky/echo/rules/species.js';
 import { MIN, DAY, skyAt } from '../../web/sky/echo/rules/clock.js';
-import { wildsAt, GRACE } from '../../web/sky/echo/rules/wilds.js';
+import { wildsAt, GRACE, LEVELS } from '../../web/sky/echo/rules/wilds.js';
 import { rng } from '../../web/sky/echo/rules/rand.js';
 import { HOMES, FINDS } from '../../web/sky/echo/rules/homes.js';
 import { createField } from '../../web/sky/echo/rules/field.js';
@@ -47,7 +47,7 @@ test('there is no way to catch anybody left in these rules', () => {
 // ------------------------------------------------------------------------------------------------ elders
 test('elders: seldom, one place per zone, the same for everybody, large and strong', () => {
   const at = {}, N = 3000; let n = 0, most = 0;
-  for (let k = 0; k < N; k++) { const ms = T0 + k * 5 * MIN, l = C.eldersAt(ms, HOMES); most = Math.max(most, l.length); n += l.length; for (const e of l) { (at[e.area] ??= new Set()).add(e.home); assert.ok(e.elder && e.stage === 1 && BY_ID[e.species].homes[e.area] > 0 && e.level <= MAX_LEVEL && ms >= e.since && ms < e.until); assert.equal(C.elderById(e.id, e.until + GRACE - 1, HOMES).id, e.id); assert.equal(C.elderById(e.id, e.until + GRACE + 1, HOMES), null); } }
+  for (let k = 0; k < N; k++) { const ms = T0 + k * 5 * MIN, l = C.eldersAt(ms, HOMES); most = Math.max(most, l.length); n += l.length; for (const e of l) { (at[e.area] ??= new Set()).add(e.home); assert.ok(e.elder && e.stage === 1 && BY_ID[e.species].homes[e.area] > 0 && e.level <= LEVELS.crown[1] + C.ELDER.above && ms >= e.since && ms < e.until); assert.equal(C.elderById(e.id, e.until + GRACE - 1, HOMES).id, e.id); assert.equal(C.elderById(e.id, e.until + GRACE + 1, HOMES), null); } }
   for (const a in at) assert.equal(at[a].size, 1, a); const areas = Object.keys(at).length; assert.ok(areas >= 6 && !at.camp, Object.keys(at).join());
   assert.ok(n / N / areas > 0.08 && n / N / areas < 0.24, `${(n / N / areas * 100).toFixed(0)}% of the time in a zone`); assert.ok(most <= 4);
   for (const id of ['elder.x.1', '', null, 'elder']) assert.equal(C.elderById(id, T0, HOMES), null);
@@ -93,7 +93,7 @@ test('trials: the rocks only count when they really lie on their marks', () => {
 // ------------------------------------------------------------------------------------------------ the server
 const codes = new Set();
 function player({ staff = 'me', db = memoryDb(), seed = 3, at = T0 } = {}) {
-  const core = createCore(db), R = rng(seed); let n = 0;
+  const core = createCore(db, undefined, null, { turns: true }), R = rng(seed); let n = 0;
   const P = { db, staff, now: at, state: emptyState(), roll: null, core,
     async do(action, args = {}, wait = 4000) { P.now += wait; const a = await core.run({ staff, action, args: { rid: `${staff}-${seed}-${n++}`, ...args }, now: P.now, roll: () => P.roll ?? R() }); P.state = applyAnswer(P.state, a); return a; },
     async no(code, action, args, wait) { const was = JSON.stringify([db.S.players[staff], db.S.creatures, db.S.fights]); await assert.rejects(P.do(action, args, wait), e => { assert.equal(e.code, code, `${action} ${JSON.stringify(args)}: ${e.stack}`); return true; }); codes.add(code); assert.equal(JSON.stringify([db.S.players[staff], db.S.creatures, db.S.fights]), was, `${action} was refused and changed something`); },
@@ -205,8 +205,8 @@ test('what the phone says is not believed', async () => {
   const b = await P.do('fight', { wild: P.wild().id }); await P.no('old', 'fightEnd', { fight: b.fight, choices: [{ leave: true }] }, 3 * HOUR + 1000);
   P.set(p => { p.bag.crystals = 1; }); const many = await Promise.all(Array.from({ length: 5 }, async (_, i) => P.core.run({ staff: 'me', action: 'craft', args: { make: 'paper', rid: 'same-craft' }, now: P.now + i }).catch(e => e.code))); assert.ok(many.every(x => x === 'no_stones'));
 });
-test('the party: six at most, the first three walk along, and moves are chosen from what somebody knows', async () => {
-  const P = await player({ seed: 12 }).begin(7, 12), ids = P.state.creatures.map(c => c.id); assert.equal(P.state.party.length, 6); const party = [ids[6], ids[2], ids[0], ids[1]]; await P.do('team', { party }); assert.deepEqual(P.state.party, party); assert.deepEqual(P.state.team, { fight: party.slice(0, 3), walk: party.slice(0, 3) });
+test('the party: six at most, the first one walks along, and moves are chosen from what somebody knows', async () => {
+  const P = await player({ seed: 12 }).begin(7, 12), ids = P.state.creatures.map(c => c.id); assert.equal(P.state.party.length, 6); const party = [ids[6], ids[2], ids[0], ids[1]]; await P.do('team', { party }); assert.deepEqual(P.state.party, party); assert.deepEqual(P.state.team, { fight: party.slice(0, 3), walk: party.slice(0, 1) });
   await P.do('team', { fight: [ids[4], ids[0], ids[5]] }); assert.deepEqual(P.state.party, [ids[4], ids[0], ids[5], ids[6], ids[2], ids[1]], 'an old phone changes its three: they come to the front'); for (const p of [[], ids, [ids[0], ids[0]], 'x', ['c999'], [null], 5]) await P.no('bad', 'team', { party: p });
   const c = P.state.creatures[0], may = learnt(c), four = may.slice(-3); await P.do('team', { moves: { [c.id]: four } }); assert.deepEqual(P.state.creatures.find(o => o.id === c.id).moves, four); await P.do('team', { party: [c.id] }); const a = await P.do('fight', { wild: P.wild().id }, 30000); assert.deepEqual(P.field(a).me.moves.slice(0, 3).map(m => m.id), four);
   for (const m of [{ [c.id]: ['nothing'] }, { [c.id]: [] }, { [c.id]: [may[0], may[0]] }, { [c.id]: [...may, 'x'] }, { [c.id]: 'x' }, 'x', [1], null]) await P.no('bad', 'team', { moves: m }); await P.no('not_yours', 'team', { moves: { c999: ['leafbrush'] } }); await P.do('release', { id: c.id }); assert.ok(P.state.party.length > 0 && !P.state.party.includes(c.id));

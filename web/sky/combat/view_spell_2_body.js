@@ -41,6 +41,7 @@ export function body(kit) {
     kit.style(0x3a0806, 0x3a0806, .4 * k, 0).flat('glow', p.x, gy, p.z, .95 + rank * .1); kit.style(0xc8340a, 0xff9a3c, .6 * k, .5).flat('glow', p.x, gy, p.z, 1.05 + rank * .14);
     kit.style(0x7a0806, 0xff8a2c, .9 * k, .3, .1 + .14 * sin(T * 4)); claws(p, gy, .5 + rank * .13, 1); claws(p, gy, .5 + rank * .13, -1);
     kit.light(0xff3a14, .95 * k, a.set(p.x + kit.back.x * .6, gy + .1, p.z + kit.back.z * .6), .12 * k);
+    if (r) return; // the bear itself: view_bear.js
     // the fur of light: forearms, then upper arms and shoulders, then the back, then a striped mane
     const e = V0, w = V1, s = V2; let i = 0;
     for (const side of ['l', 'r']) {
@@ -99,7 +100,7 @@ export function body(kit) {
       if (ev.stage === 'pulse' && roar) roar.t = max(0, min(roar.t, .16)); // every blow that lengthens it wakes the teeth again
     }
     if (ev.skill === 25 && ev.stage === 'peak') {
-      const p = F.player; waves.push({ x: p.x, y: p.y, z: p.z, t: 0, reach: ev.reach, rank: ev.rank }); lifted.push({ e: null, t: 0, rank: ev.rank });
+      const p = ev.at; waves.push({ x: p.x, y: p.y, z: p.z, t: 0, reach: ev.reach, rank: ev.rank }); if (ev.by === 'you') lifted.push({ e: null, t: 0, rank: ev.rank });
       for (const id of ev.targets) { const e = kit.byId(id); if (e && Number.isFinite(e.x)) lifted.push({ e, t: -.08 * Math.hypot(e.x - p.x, e.z - p.z), rank: min(2, ev.rank) }); }
       const n = kit.low ? 7 + ev.rank * 2 : 10 + ev.rank * 7; for (let i = 0; i < n; i++) { const q = i * 2.399, r = ev.reach * Math.sqrt(noise(i + 2)) * .85, leaf = i % 3 === 0; kit.fly({ cell: leaf ? 'b_leaf' : 'dot', at: a.set(p.x + sin(q) * r, p.y + .15, p.z + cos(q) * r), v: b.set(cos(q) * .7, .9 + noise(i) * 1.1, -sin(q) * .7), life: .8 + noise(i + 6) * .6, size: leaf ? .16 : .075, to: leaf ? .1 : 0, edge: leaf ? LEAVES[i % 9 / 3] : 0xe89a10, core: 0xfff0a8, add: leaf ? .1 : .6, spin: leaf ? 4 : 0, swirl: 1.2, wait: .04 + r * .05 }); }
     }

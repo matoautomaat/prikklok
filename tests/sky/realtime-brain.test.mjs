@@ -89,12 +89,12 @@ test('never more than two of them attack at once, one of them close; two blows o
   assert.ok(blows > 3000 && both > 2000, `${blows} ${both}`);
 });
 
-test('no spell, no pair of spells and no weapon keeps an animal from acting: never seven seconds without a blow, with Adem that never ends', () => {
+test('no spell, no pair of spells and no weapon keeps an animal from acting: never seven seconds without a blow, with spells that are always ready', () => {
   const spells = [1, 8, 15, 16, 21, 23, 25, 29, 37, 38, 39, 40, 41, 42, 43, 45]; let worst = 0, by = '';
   for (const species of ['vonkel', 'inkra', 'bambas', 'tingel', 'geodor', 'oeli']) for (let a = 0; a < spells.length; a++) for (const b of [spells[a], ...spells.slice(a + 1)]) {
     const F = fight([{ species, z: 2 }], { seed: a + 1, stats: { skills: [a, b].map(k => spells[k] ?? k).concat([1, 8]) } }), e = F.primary, set = [spells[a], b]; e.hp = e.max = 9e6; let rest = 0, n = 0;
     for (let i = 0; i < 1200 && !F.result; i++) {
-      F.hero.breath = 100; F.player.yaw = to(F.player, e); if (far(F.player, e) > 2) { F.player.x += Math.sin(F.player.yaw) * 6 * DT; F.player.z += Math.cos(F.player.yaw) * 6 * DT; }
+      for (const id of F.stats.skills) F.hero.charge[id] = 99; F.player.yaw = to(F.player, e); if (far(F.player, e) > 2) { F.player.x += Math.sin(F.player.yaw) * 6 * DT; F.player.z += Math.cos(F.player.yaw) * 6 * DT; }
       const k = i % 24 === 0 && !F.hero.action ? set[n++ % 2] : 0;
       F.step(k ? { skill: k, held: k } : { attack: i % 9 === 0, held: F.hero.action?.skill || 0 });
       rest++; if (falls(F).has(e)) rest = 0;
@@ -158,8 +158,8 @@ test('whole fights: the same start gives the same end; at least five blows; two 
 
 test('the copy on the server plays the same fight: random buttons against pairs, groups and giants, every step compared', async () => {
   const server = await import('../../supabase/functions/echo/sky/combat/rules.js');
-  let s = 77, steps = 0; const rand = () => (s = s * 16807 % 2147483647) / 2147483647, ids = [1, 8, 15, 16, 21, 23, 25, 29, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46];
-  const state = F => JSON.stringify([F.result, F.hero.hp, F.hero.breath, F.warnings.length, F.fields.length, F.events.map(v => v.type), F.enemies.map(e => [e.x, e.y, e.z, e.yaw, e.hp, e.rest, e.stun, e.cue?.id, e.cue?.t, e.beat, e.job])]);
+  let s = 77, steps = 0; const rand = () => (s = s * 16807 % 2147483647) / 2147483647, ids = [1, 8, 15, 16, 21, 23, 25, 29, 37, 38, 39, 40, 41, 42, 43, 45, 46];
+  const state = F => JSON.stringify([F.result, F.hero.hp, F.hero.charge, F.warnings.length, F.fields.length, F.events.map(v => v.type), F.enemies.map(e => [e.x, e.y, e.z, e.yaw, e.hp, e.rest, e.stun, e.cue?.id, e.cue?.t, e.beat, e.job])]);
   for (let n = 0; n < 45; n++) {
     const boss = n % 5 === 4 ? Object.keys(GIANTS)[Math.floor(rand() * 5)] : null, count = boss ? 1 : 1 + Math.floor(rand() * 4), real = count > 2 || rand() < .5, level = 1 + Math.floor(rand() * 28);
     const list = Array.from({ length: count }, (_, i) => ({ id: 'w' + i, species: boss || SPECIES[Math.floor(rand() * SPECIES.length)].id, boss: boss || undefined, level, temper: ['calm', 'brave', 'shy'][n % 3], x: [0, 2, -2.2, 1][i], y: 0, z: [4, 6, 5.6, 8][i], yaw: Math.PI, ...(real && !boss ? { pack: count, startled: n % 7 === 0 } : {}) }));

@@ -6,7 +6,7 @@ import { padOf } from '../../web/sky/combat/preferences.js';
 import { put } from '../../web/sky/combat/skillpage.js';
 import { createLessons } from '../../web/sky/combat/hints.js';
 import { SPOTS, LIFE, beginPractice, createCount } from '../../web/sky/combat/practice.js';
-import { SPELLS } from '../../web/sky/echo/rules/spells.js';
+import { SPELLS, storeOf, usesNow } from '../../web/sky/combat/rt_spells.js';
 import { heroOf, statsOf } from '../../web/sky/combat/profile.js';
 import { makeCourse } from '../../web/sky/places/isles.js';
 import { createRace, newRunner, floorAt } from '../../web/sky/sim.js';
@@ -30,17 +30,17 @@ test('choosing a spell: always four different ones, and the fourth is never lost
   assert.deepEqual(put([1, 21, 8, 23], 0, 38), [38, 21, 8, 23]);
   assert.deepEqual(put([1, 21, 8, 23], 0, 8), [8, 21, 1, 23], 'two places change');
   assert.deepEqual(put([1, 21, 8, 23], 2, 23), [1, 21, 23, 8], 'the unseen fourth takes the one that leaves');
-  for (let i = 0; i < 3; i++) for (const id of [1, 21, 8, 23, 44]) assert.equal(new Set(put([1, 21, 8, 23], i, id)).size, 4);
+  for (let i = 0; i < 3; i++) for (const id of [1, 21, 8, 23, 37]) assert.equal(new Set(put([1, 21, 8, 23], i, id)).size, 4);
 });
 
 test('the lines for a new player come one at a time, and never again once learned', () => {
   const kept = new Set(), l = createLessons({ told: k => kept.has(k), tell: k => kept.add(k) }), key = () => l.now?.k || null;
   l.open(true, .1); assert.equal(key(), 'tap'); l.open(false, .1); assert.equal(key(), null, 'gone when you walk on');
   l.begin(); assert.ok(kept.has('rt.tap'));
-  const foe = { hp: 10, cue: null }, F = { stats: { skills: [38, 21, 8] }, hero: { breath: 100, action: null }, enemies: [foe], result: null }, run = (n, ev = []) => { for (let i = 0; i < n; i++) l.fight(F, i ? [] : ev, 1 / 60); };
-  run(40); assert.equal(key(), 'full', 'a spell can be paid'); foe.cue = {}; run(1); assert.equal(key(), 'swipe', 'a blow is coming: that goes first');
+  const foe = { hp: 10, cue: null }, F = { stats: { skills: [38, 21, 8] }, hero: { charge: { 21: 99 }, action: null }, enemies: [foe], result: null }, run = (n, ev = []) => { for (let i = 0; i < n; i++) l.fight(F, i ? [] : ev, 1 / 60); };
+  run(40); assert.equal(key(), 'full', 'a spell is ready'); foe.cue = {}; run(1); assert.equal(key(), 'swipe', 'a blow is coming: that goes first');
   run(1, [{ type: 'dodge' }]); assert.equal(key(), null); assert.ok(kept.has('rt.swipe')); foe.cue = null; run(90); assert.equal(key(), 'full');
-  run(1, [{ type: 'cast', skill: 21 }]); run(90); assert.equal(key(), 'hold', 'then the one you keep down'); run(1, [{ type: 'cast', skill: 38 }]); run(400); assert.equal(key(), null);
+  run(1, [{ type: 'cast', skill: 21 }]); run(90); assert.equal(key(), 'charge', 'then where the next use comes from'); run(900); assert.equal(key(), null);
   l.begin(); run(400); foe.cue = {}; run(300); assert.equal(key(), null, 'all known: nothing any more');
 });
 
@@ -60,13 +60,13 @@ function stand(level = 60) {
   return { p, W, h, begin: stats => beginPractice({ C, W, player: p, spots, stats: { ...statsOf(h), ...stats } }) };
 }
 
-test('the straw figure: every spell and the weapon work, breath comes fast, it never falls and nothing hurts you', () => {
+test('the straw figure: every spell and the weapon work, all charge by themselves, it never falls and nothing hurts you', () => {
   const { begin, h } = stand(); const seen = {};
   for (const id of Object.keys(SPELLS).map(Number)) {
-    const all = Object.keys(SPELLS).map(Number).filter(i => i !== id).slice(0, 3), d = begin({ skills: [id, ...all] }), F = d.F; let n = 0, cast = 0;
+    const all = Object.keys(SPELLS).map(Number).filter(i => i !== id).slice(0, 3), d = begin({ skills: [id, ...all], ...(SPELLS[id].gear === 'shield' && { shield: true }) }), F = d.F; let n = 0, cast = 0;
     for (let i = 0; i < 700 && !F.result; i++) {
-      const down = SPELLS[id].how === 'hold' && i % 320 < 230 || i % 200 === 170;
-      d.step({ x: 0, z: 0, ...(down ? { skill: id, held: SPELLS[id].how === 'hold' ? id : 0 } : i % 24 === 0 ? { attack: true } : {}) });
+      const down = i % 200 === 170;
+      d.step({ x: 0, z: 0, ...(down ? { skill: id, held: 0 } : i % 24 === 0 ? { attack: true } : {}) });
       for (const e of F.events) { if (e.type === 'hit') n += e.amount; if (e.type === 'cast' && e.skill === id) cast++; if (e.type === 'spell' && e.skill === id && e.stage === 'peak' && id === 46) cast++; }
     }
     assert.equal(F.result, null, `spell ${id}`); assert.ok(F.hero.hp >= F.hero.max * .69); assert.ok(F.enemies.every(e => e.hp === LIFE));
@@ -78,7 +78,7 @@ test('the straw figure: every spell and the weapon work, breath comes fast, it n
 test('three minutes at the figure is no problem, walking away ends it by itself', () => {
   const { begin, p } = stand(5), d = begin(), F = d.F;
   for (let i = 0; i < 180 * 60; i++) d.step({ x: 0, z: 0, attack: i % 30 === 0 });
-  assert.equal(F.result, null); assert.ok(d.count().second > 0); assert.ok(F.hero.breath > 95);
+  assert.equal(F.result, null); assert.ok(d.count().second > 0); assert.ok(F.stats.skills.every(id => usesNow(F, id) === storeOf(id)));
   for (let i = 0; i < 600 && !F.result; i++) d.step({ x: -1, z: .2 });
   assert.equal(F.result, 'escape'); assert.ok(p.x < 0);
 });

@@ -31,9 +31,11 @@
 .is-pad .rt-won-wear:not(.is-on):not(.is-off)::after { content:'View'; font:600 11px/16px var(--sans); padding:0 5px; margin-left:6px; border-radius:5px; background:#142539; color:var(--ivory) } .sky .rt .rt-won-wear { display:flex; align-items:center; justify-content:center }
 
 /* The card: at the left under what you carry, away from the four buttons, the menu and the side of the small map. You see your own character beside it. */
-.sky .rt-won { position:absolute; z-index:5; left:var(--l); top:calc(var(--t) + 40px); width:min(312px,calc(100% - var(--l) - var(--r) - 56px)); box-sizing:border-box; padding:9px 13px 11px; border-radius:15px; text-align:left; font:500 13px/1.35 var(--sans); color:#e6f0ea; text-shadow:0 1px 2px #0b1f28;
+.sky .rt-won { position:absolute; z-index:5; left:calc(var(--l) + var(--mini,0px) + 4px); top:calc(var(--t) + 40px); width:min(312px,calc(100% - var(--l) - var(--r) - 56px)); box-sizing:border-box; padding:9px 13px 11px; border-radius:15px; text-align:left; font:500 13px/1.35 var(--sans); color:#e6f0ea; text-shadow:0 1px 2px #0b1f28;
   background:linear-gradient(100deg,#12303bea,#12303bd0 70%,#12303b9c); box-shadow:inset 0 0 0 1px #f6daa14d,0 3px 14px #06142250; opacity:0; transform:translateX(-14px); transition:opacity .26s ease,transform .34s cubic-bezier(.2,1.2,.4,1) }
 .sky .rt-won.on { opacity:1; transform:none }
+/* PHONE: held upright the card needs the width: it stands under the small map, and the round buttons there wait. */
+@media (orientation:portrait) and (max-width:620px) { .sky .rt-won { left:var(--l); top:calc(var(--t) + max(var(--mini,0px),40px) + 8px) } .sky:has(.rt-won.on) .pl.pl { opacity:0; pointer-events:none } }
 .rt-won strong { display:block; font:600 19px/1.2 var(--serif); color:#ffe9b4 }
 .rt-won strong small { font:500 13px var(--sans); color:#cfe2dc } .rt-won strong.is-plain { font-size:15px; font-weight:500; color:var(--ivory) }
 .rt-won p { margin:0 } .rt-won small { font-size:12px }
@@ -85,6 +87,19 @@
   .rt-won.is-full .rt-won-stuff,.rt-won.is-full .rw-diffs { display:none }
   .rt-won-item .rw-diffs { grid-column:1/-1 } .rt-won-wear { grid-row:2 } .sky .rt .rt-won-wear { min-height:36px; min-width:76px; padding:0 10px; font-size:13px } .rt-won-item .rw-verdict { font-size:12px; line-height:1.2 }
 }
+
+/* SMALL (the owner, 25-12: "way too big"): one line with what you got; a thing gets one line more. What it is exactly you read when you tap it. On every screen. */
+.sky .rt-won.rt-won { width:max-content; max-width:min(256px,calc(100% - var(--l) - var(--r) - 56px)); padding:5px 10px 6px; border-radius:12px; font-size:12px; line-height:1.3; background:linear-gradient(100deg,#12303bd9,#12303b9c) }
+.sky .rt-won.rt-won strong:not(.is-plain) { float:left; font-size:14px; line-height:20px; margin-right:9px; max-width:150px } .sky .rt-won.rt-won strong small { display:inline !important; font-size:11.5px }
+.sky .rt-won.rt-won .rt-won-xp { min-height:20px; margin:0; gap:0 7px; flex-wrap:wrap } .rt-won.rt-won .rt-won-xp>b { font-size:13px } .rt-won.rt-won .rt-won-xp>small,.rt-won.rt-won .rt-won-stuff small { display:none !important }
+.rt-won.rt-won .rt-won-stuff { gap:2px; font-size:12px; display:flex !important } .rt-won.rt-won .rt-won-stuff .rw-dust,.rt-won.rt-won .rt-won-stuff i { width:15px; height:15px } .rt-won.rt-won .rt-won-xp em { font-size:11.5px; padding:0 7px }
+.rt-won.rt-won .rt-won-list { clear:left; gap:4px } .rt-won.rt-won .rt-won-list:not(:empty) { margin-top:4px }
+.rt-won.rt-won .rt-won-item { padding:3px 5px; margin:0 -5px; gap:0 8px; border-radius:9px } .rt-won.rt-won .rt-won-item .rw-gem { width:26px; height:26px; border-radius:8px } .rt-won.rt-won .rt-won-item .rw-gem .rt-art { width:18px; height:18px }
+.sky .rt .rt-won.rt-won .rt-won-look { grid-column:1; grid-row:1/span 2; min-height:30px; gap:7px; position:relative } .rt-won.rt-won .rt-won-look::after,.rt-won.rt-won .rt-won-wear::before { content:''; position:absolute; inset:-7px -2px }
+.rt-won.rt-won .rt-won-text b { font-size:13px; color:var(--jewel) } .rt-won.rt-won .rt-won-text>small:not(.rt-won-dust),.rt-won.rt-won .rw-diffs,.rt-won.rt-won .rw-verdict { display:none !important }
+.sky .rt .rt-won.rt-won .rt-won-wear { position:relative; grid-column:2; grid-row:1/span 2; min-height:28px; min-width:58px; padding:0 11px; font-size:12px }
+.rt-won.rt-won .rt-won-others .rw-gem { width:20px; height:20px } .rt-won.rt-won .rt-won-others q,.rt-won.rt-won .rt-won-others s { display:none !important }
+.rt-won.rt-won .rw-next { padding-top:4px } .sky .rt .rt-won.rt-won .rt-won-go { min-height:28px; font-size:12px }
 
 /* The same pieces in the journal. */
 .rw-top { display:flex; flex-wrap:wrap; align-items:center; gap:4px 14px; margin-bottom:12px; font:600 14px/1.35 var(--sans) } .sky .rt-sheet .rw-top p { flex:1 1 230px; margin:0 } .rw-top small { flex-basis:100% }

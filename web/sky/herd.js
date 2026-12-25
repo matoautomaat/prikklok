@@ -100,7 +100,7 @@ export function createHerds(group, { dress, holed }) {
         const q = i * 4, x = sph[q], y = sph[q + 1], z = sph[q + 2], r = sph[q + 3]; if (every) { if (i) break; for (const l of [near, far]) if (l) for (const p of l) { p.b.near.lit.put(at, p); p.b.near.dark.put(at, p); p.b.veil.lit.put(at, p); } break; }
         const d = len(x - e.x, y - e.y, z - e.z); if (r < 0.002 || r < T.tiny * d || r < 9 && d > T.sees) continue;
         if (dark && len(x - me.x, 0, z - me.z) < T.near + r) for (const p of far || near) p.b.near.dark.put(at + i, p);
-        if (!seen(x, y, z, r)) continue; const hid = open && !P.solid ? between(P, i, e, me) || (o.other && between(P, i, e, o.other)) : 0, veil = hid > 0 || open && !P.solid && d - r < 1.4; if (hid === 2) o.hid = true;
+        if (!seen(x, y, z, r)) continue; const hid = open && !P.solid ? between(P, i, e, me) || (o.other && between(P, i, e, o.other)) : 0, veil = hid > 0 || open && !P.solid && d - r < (r < 2.5 ? 3.6 : 1.4); /* CLEAR: a lamp or a post right before the lens goes thin, also beside the line to you */ if (hid === 2) o.hid = true;
         for (const p of !veil && far && r < lod * d && (!T.keep || d - r > T.keep || r < T.base * P.heavy * d) ? far : near) (veil ? p.b.veil : p.b.near).lit.put(at + i, p);
       }
     }

@@ -6,6 +6,7 @@ import { loadPack } from './look.js';
 import { bytes } from './fetch.js';
 import { hasOwn, loadMoves, readOwn, createMotion, SHAFT } from './moves.js';
 import { createWear, LOOSE, HOLD } from './wear.js';
+import { cleanOwn } from './echo/rules/wear.js'; // your own hero: own/figure.js, which only comes when somebody has one
 import { WEAR_ID } from './echo/rules/wear.js';
 
 // the six colours of everybody: [the main cloth, what goes with it], for the dots in the menu
@@ -187,11 +188,11 @@ export async function createPeople(scene, look) {
 
   // everybody has their own window on the sheet of faces; it is one picture for the graphics chip
   function faceOf(who) { const t = free[who].pop() || base[who].clone(); t.repeat.set(0.25, 0.5); t.offset.set(0, 0); t.needsUpdate = t.version === 0; return t; }
-  const worn = createWear(look, { info, geo });
-  const sight = who => ({ skEyes: { value: new THREE.Vector4(...EYES[who]) }, skMouth: { value: EYES[who][4] }, skCell: { value: new THREE.Vector4(0, 0, 0, 0) }, skLook: { value: new THREE.Vector2() } });
+  const worn = createWear(look, { info, geo }); let mine = null, making = null; const need = L => (!L.own || mine?.ready() ? null : (making ||= import('./own/figure.js').then(m => { mine ||= m.createOwn(look, { info, geo, unpack }); }).catch(e => { making = null; console.warn('sky: no hero of your own', e?.message || e); })).then(() => mine?.need(L)));
+  const sight = who => ({ skEye: { value: EYE[who] }, skEyes: { value: new THREE.Vector4(...EYES[who]) }, skMouth: { value: EYES[who][4] }, skCell: { value: new THREE.Vector4(0, 0, 0, 0) }, skLook: { value: new THREE.Vector2() } });
   const setFace = (c, k, m = k) => { if (c.cell === k && c.lips === m) return; c.cell = k; c.lips = m; c.face.offset.set((k & 3) * 0.25, k > 3 ? 0.5 : 0); c.sight.skCell.value.set(k & 3, k >> 2, ((m & 3) - (k & 3)) * 0.25, ((m >> 2) - (k >> 2)) * 0.5); };
 
-  const strip = c => { worn.off(c); c.wear = null; c.skeleton.dispose(); c.head.userData.mine.dispose(); free[c.who].push(c.face); }; // what only this figure had
+  const strip = c => { mine?.off(c); worn.off(c); c.wear = null; c.skeleton.dispose(); c.head.userData.mine.dispose(); free[c.who].push(c.face); }; // what only this figure had
   const past = c => { const b = c.before; if (!b) return; c.before = null; c.umb.visible = true; b.model.removeFromParent(); b.skeleton.dispose(); b.head.userData.mine.dispose(); free[b.who].push(b.face); };
   function build(c, who, unseen = false) { // unseen: only a body to hold the place, its own moves are not asked for
     if (c.model && c.me && c.model.visible && c.who !== who && look.isWaiting) { past(c); worn.off(c); c.wear = null; c.before = { model: c.model, skeleton: c.skeleton, head: c.head, face: c.face, who: c.who, n: 0 }; } // you: who you were stays until the paint of who you become is made (look.js), so you are never gone
@@ -218,19 +219,22 @@ export async function createPeople(scene, look) {
   function drawLines(c) { if (c.lined || !look.outline) return; c.lined = true; for (const m of [c.body, c.hair, c.head, c.umb]) { const k = look.outline(m, m === c.head ? 0.7 : m === c.umb ? 0.8 : 1); if (k) m.userData.edge = k; } }
 
   // ---------------------------------------------------------------- clothes
+  function paint(c) { // everything he wears in its colours, and over it what is his own
+    const L = c.look, [p, f, u] = c.pics.filter(q => q.t), own = mine?.ready() ? L.own : null, cloth = t => { const m = skin(kindOf(L.who, 'worn'), t); return own ? mine.skinned(m, own, L.who) : m; };
+    put(c.body, cloth(p.t)); if (!own) put(c.hair, skin(kindOf(L.who, 'hair'), p.t)); put(c.away, cloth(f.t)); put(c.umb, silk(L.umbrella, u.t)); mine?.dress(c, L, { skin, put, big: c.me && look.tier !== 'low' ? 512 : 320 });
+  }
   function dress(c, l = {}) {
-    const L = { who: 'lan', palette: 0, umbrella: 0, ...l }; if (!PEOPLE[L.who]) L.who = 'lan'; L.palette = clamp(L.palette | 0, 0, PALETTES - 1); L.umbrella = clamp(L.umbrella | 0, 0, UMBRELLAS - 1);
+    const L = { who: 'lan', palette: 0, umbrella: 0, ...l }; if (!PEOPLE[L.who]) L.who = 'lan'; L.palette = clamp(L.palette | 0, 0, PALETTES - 1); L.umbrella = clamp(L.umbrella | 0, 0, UMBRELLAS - 1); L.own = L.who !== 'masker' && !c.mist ? cleanOwn(L.own) : null;
     if (c.me) twin.away = TWINS[L.who] || '';
     c.want = L; if (!here(L.who)) { // the old clothes stay on, somebody new is not seen yet, until he is there. If he does not come, it is Lan
       if (!c.model) { build(c, 'lan', true); c.model.visible = false; }
       const old = c.pics; c.pics = [...(old || []), { users: 1, ready: fetchPerson(L.who).then(() => L, () => ({ ...L, who: 'lan' })).then(l2 => { if (c.gone || c.want !== L) return; c.pics = old; dress(c, l2); return Promise.all(c.pics.map(p => p.ready)); }) }]; return;
     }
-    if (c.look && c.look.who === L.who && c.look.palette === L.palette && c.look.umbrella === L.umbrella) { c.look = L; if (c.model) dressMore(c); return; }
+    const head = need(L); if (head) { if (!c.model) { build(c, 'lan', true); c.model.visible = false; } const old = c.pics; c.pics = [...(old || []), { users: 1, ready: head.then(() => { if (c.gone || c.want !== L) return; c.pics = old; dress(c, mine?.ready() ? L : { ...L, own: null }); return Promise.all((c.pics || []).map(p => p.ready)); }) }]; return; } // the head of your own hero is still under way
+    if (c.look && c.look.who === L.who && c.look.palette === L.palette && c.look.umbrella === L.umbrella) { c.look = L; if (c.model) { if (c.pics?.every(p => !p.t || p.on)) paint(c); dressMore(c); } return; }
     const first = c.look?.who !== L.who; if (first) { build(c, L.who); c.lined = false; } c.look = L;
     const big = c.me && look.tier !== 'low' ? '' : 's', pics = [picture(`${L.who}_${L.palette}${big}`), picture(`${L.who}_${L.palette}f`), picture(`silk_${L.umbrella}`)], old = c.pics; pics.forEach(p => { p.users++; }); c.pics = pics;
-    const on = () => {
-      const [p, f, u] = pics; put(c.body, skin(kindOf(L.who, 'worn'), p.t)); put(c.hair, skin(kindOf(L.who, 'hair'), p.t)); put(c.away, skin(kindOf(L.who, 'worn'), f.t)); put(c.umb, silk(L.umbrella, u.t));
-    };
+    const on = () => paint(c);
     const done = () => { old?.forEach(release); };
     if (pics.every(p => p.on)) { on(); done(); c.model.visible = true; }
     else { if (first) { on(); c.model.visible = false; } Promise.all(pics.map(p => p.ready)).then(() => { if (c.pics === pics && !c.gone) { on(); c.model.visible = true; } done(); }, () => { if (c.pics === pics) c.model.visible = true; }); } // the old clothes stay on until the new ones are there
@@ -326,7 +330,7 @@ export async function createPeople(scene, look) {
     if (at && Number.isFinite(at.x + at.y + at.z)) { c.bones.head.worldToLocal(at); at.y -= 0.09; at.z -= 0.07; const a = Math.atan2(at.x, at.z); if (Math.abs(a) < 1.9) { x = clamp(a / 0.62, -1, 1); y = clamp(-Math.atan2(at.y, Math.hypot(at.x, at.z)) / 0.55, -1, 1); } }
     else { if ((E.t -= dt) < 0) { const off = dice(c) < 0.45; E.t = off ? 0.5 + dice(c) * 1.1 : 1.2 + dice(c) * 2.6; E.wx = off ? dice(c) * 1.3 - 0.65 : 0; E.wy = off ? dice(c) * 0.5 - 0.2 : 0; } x = E.wx; y = E.wy; }
     if (Math.abs(x - E.x) > 0.75 && c.blink > 0.3 && k === 0 && dice(c) < 0.05) c.blink = 0.16;
-    const q = c.fresh ? 1 : 1 - Math.exp(-dt * 22); E.x += (x - E.x) * q; E.y += (y - E.y) * q; const on = CLOSED[c.who] >> k & 1 ? 0 : 1; c.sight.skLook.value.set(E.x * 0.23 * on / 4, E.y * 0.2 * on / 2); // shares of an eye, then of the whole sheet
+    const q = c.fresh ? 1 : 1 - Math.exp(-dt * 22); E.x += (x - E.x) * q; E.y += (y - E.y) * q; const on = (c.closed ?? CLOSED[c.who]) >> k & 1 ? 0 : 1; c.sight.skLook.value.set(E.x * 0.23 * on / 4, E.y * 0.2 * on / 2); // shares of an eye, then of the whole sheet
   }
 
   // ---------------------------------------------------------------- the contract
@@ -346,11 +350,11 @@ export async function createPeople(scene, look) {
     if (c.X && !extra.anim) { extra = Object.assign(c.X, extra); extra.anim = c.clip; }
     c.motion.update(p, dt, t, extra); extra?.body?.(c, dt); mood(c, extra, dt); // body: who bends down to an animal (echo/touch.js)
     const h = Math.min(dt, 1 / 30); c.squashV += (-c.squash * 260 - c.squashV * 18) * h; c.squash = clamp(c.squash + c.squashV * h, -1, 1); const q = 1 + c.squash * 0.3; c.tilt.scale.set(1 / Math.sqrt(q), q, 1 / Math.sqrt(q)); // a jelly wobble for landing and jumping
-    c.root.updateWorldMatrix(false, false); c.tilt.updateWorldMatrix(false, false); c.model.updateWorldMatrix(false, false);
+    c.tilt.position.y = c.hover || 0; c.root.updateWorldMatrix(false, false); c.tilt.updateWorldMatrix(false, false); c.model.updateWorldMatrix(false, false);
     if (c.lid) c.bones.x_lid.position.copy(c.lid).addScaledVector(STICKS.bo[1].dir, c.slip[1]);
     c.bones.hips.updateMatrixWorld(true); duck(c, dt);
     if (c.gather.length) gather(c, dt);
-    if (!c.isFar) swing(c, Math.min(dt, 1 / 24), t); umbrella(c, p.glide || extra.umbrella > 0.5, dt, !!p.ground); worn.move(c, dt, t, p);
+    if (!c.isFar) swing(c, Math.min(dt, 1 / 24), t); umbrella(c, p.glide || extra.umbrella > 0.5, dt, !!p.ground); worn.move(c, dt, t, p, !!extra.anim || !!extra.body || !!c.busy);
   }
   function nameTag(text) {
     const k = document.createElement('canvas'), g = k.getContext('2d'); k.width = 256; k.height = 64;
@@ -370,5 +374,5 @@ export async function createPeople(scene, look) {
     const p = picture(`silk_${k.n}`); p.users++; await p.ready; const m = new THREE.Mesh(geo.umbrella, silk(k.n, p.t)), group = new THREE.Group(), g = geo.umbrella, q = g.morphAttributes.position[0], b = { x: 0, lo: 9, hi: -9 }; for (let i = 0; i < q.count; i++) { b.x = Math.max(b.x, Math.abs(g.attributes.position.getX(i) + q.getX(i))); const y = g.attributes.position.getY(i) + q.getY(i); b.lo = Math.min(b.lo, y); b.hi = Math.max(b.hi, y); }
     m.morphTargetInfluences[0] = 1; m.castShadow = true; m.position.y = -b.lo; group.add(m); look.outline?.(m, 0.8); return { group, h: b.hi - b.lo, r: b.x, update(t) { m.rotation.y = t * 0.3; }, dispose() { group.removeFromParent(); release(p); } };
   }
-  return { list, own, make, dress, play, pose, detail, remove, wear: show, clear() { [...list.keys()].forEach(remove); } };
+  return { list, own, make, dress, play, pose, detail, remove, wear: show, set land(C) { worn.land = C; }, clear() { [...list.keys()].forEach(remove); } };
 }

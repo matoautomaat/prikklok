@@ -197,7 +197,7 @@ export function makeCourse({ level = 2 } = {}) {
 
   // ---------------------------------------------------------- who lives there
   home('grass', 'meadow', -22, 26, top(-22, 26), 3, 3); home('grass', 'meadow', 24, 40, top(24, 40), 3, 2); home('grass', 'meadow', -30, -2, top(-30, -2), 3, 2); home('grass', 'falls', 27, 2, top(27, 2), 3, 2); home('water', 'falls', 0, -30, -0.4, 4, 2);
-// every floor has its own, a little stronger than the one below: ground floor 8-10, first floor 11-13, terrace 14-16 (rules/wilds.js LEVELS)
+// every floor has its own, a little stronger than the one below: ground floor 10-16, first floor 17-23, terrace 24-30 (rules/wilds.js LEVELS)
   for (const [kind, area, x, z, y, r, n] of [['wood', 'falls', 4, -40, F0, 1.8, 2], ['wood', 'falls', -8.7, -42.5, F0, 1.2, 1], ['wood', 'falls', 11, -43, F0, 2, 2], ['wood', 'falls', -4, -21.5, F0, 1.4, 1], ['wood', 'ember', -3.4, -20, F1, 1.8, 2], ['wood', 'ember', 4.5, -40, F1, 2.2, 2], ['wood', 'ember', -12.4, -29.6, F1, 1.2, 1], ['ledge', 'crags', 10, -40, F2, 2.6, 2], ['ledge', 'crags', -11.4, -40, F2, 2.4, 2]]) home(kind, area, x, z + DZ, y, r, n);
   C.guards = [
     // who it is and with whom: echo/rules/guards.js. ring: the middle of the round and the direction you look in, so the eye stays in the room. once: he guards a door
@@ -255,11 +255,11 @@ const TEXTS = {
   'cs.k4': ['Take your time. The stones will not walk away.', '慢慢来，石头不会跑掉的。'], 'cs.go': ['Climb to the castle', '爬到城堡去'],
   'cs.r1': ['The first tower', '第一座塔'], 'cs.r2': ['The floating stones', '会飞的石头'], 'cs.r3': ['The second tower', '第二座塔'], 'cs.r4': ['The cloud whales', '云鲸'], 'cs.rope1': ['Jump to the rope. You grab it by yourself.', '跳向绳子，会自动抓住。'], 'cs.rope2': ['Wait until the arrow turns yellow. Then jump!', '等箭头变黄，再按跳跃！'], 'cs.r5': ['The castle!', '城堡到了！'],
   'cs.half': ['Almost! Do not look down.', '快到了！别往下看。'], 'cs.v1': ['The princess has been calling all week.', '公主已经喊了一个星期了。'], 'cs.v2': ['You jump really high on that red cushion!', '踩上那个红垫子，能跳得好高！'], 'cs.v3': ['Tag! You are it!', '抓到啦！轮到你了！'], 'cs.v4': ['I like to watch the waterfall from here.', '我喜欢在这里看瀑布。'], 'cs.v5': ['Fresh bread! For when you go climbing.', '新鲜面包！爬之前吃一点吧。'],
-  'cs.boo': ['Boo!', '哇！'], 'cs.lost': ['Good fight. One more time?', '打得不错，再来一次？'], 'cs.g1b': ['Well done! The stairs are open.', '厉害！楼梯开了。'], 'cs.g2b': ['Go on. Watch out for the dragon.', '去吧，小心那条龙。'],
+  'cs.boo': ['Boo!', '哇！'], 'cs.g1b': ['Well done! The stairs are open.', '厉害！楼梯开了。'], 'cs.g2b': ['Go on. Watch out for the dragon.', '去吧，小心那条龙。'],
   'cs.d1': ['Grrr. Who is waking me up?', '呼……谁把我吵醒了？'], 'cs.d2': ['All right then. You are nice.', '好吧，你人不错。'],
   'cs.p1': ['You made it! Here, grab my hair!', '你来啦！抓住我的头发！'], 'cs.climb': ['Climb up', '往上爬'],
   'cs.p2': ['Hooray! Someone is really coming!', '太好了！真的有人来了！'], 'cs.p3': ['Locked up? Me? Oh no. The door is open.', '被关着？没有呀，门开着呢。'], 'cs.p4': ['I was bored. Nobody came for "come and play".', '我好无聊。喊“来玩吧”，没人来。'], 'cs.p5': ['For "save me", you did!', '喊“救命”，你就来了！'], 'cs.p6': ['Can I come to your camp some time?', '我可以去你的营地玩吗？'],
-  'cs.w1': ['Talk to the knight', '去找城门口的骑士'], 'cs.w2': ['Beat Sir Bram', '打败骑士布拉姆'], 'cs.w3': ['Find Dame Roos', '去楼上找骑士萝丝'], 'cs.w4': ['Go to the dragon', '去屋顶找那条龙'], 'cs.w5': ['Climb the braid', '顺着辫子爬上去'],
+  'cs.w1': ['Talk to the knight', '去找城门口的骑士'], 'cs.w2': ['Solve the puzzle of Sir Bram', '解开骑士布拉姆的谜题'], 'cs.w3': ['Find Dame Roos', '去楼上找骑士萝丝'], 'cs.w4': ['Go to the dragon', '去屋顶找那条龙'], 'cs.w5': ['Climb the braid', '顺着辫子爬上去'],
   'cs.friend': ['The princess is your friend', '公主成了你的朋友'],
   'cs.c1': ['The dragon is snoring. Can you hear it?', '龙在打呼噜，听见了吗？'], 'cs.c2': ['From here you see all the turtles.', '从这里能看到所有的大龟。'], 'cs.c3': ['My braid? It is eleven years old.', '我的辫子？留了十一年了。'], 'cs.c4': ['Will you come back soon?', '你很快会再来吗？'],
 };

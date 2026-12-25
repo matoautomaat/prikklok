@@ -53,10 +53,10 @@ export default {
   cue(ev, F, S) {
     const s = ev.stage, r = ev.rank || 1;
     switch (ev.skill) {
-      case 23: if (s === 'start') S.play(23, 'draw', .5); if (s === 'end') S.play(23, 'off', .5); if (s === 'break') S.play(23, 'shatter', .7);
+      case 23: if (s === 'start') S.play(23, 'draw', .8); if (s === 'end') S.play(23, 'off', .5); if (s === 'break') S.play(23, 'shatter', .7);
         if (s === 'pulse') S.play(23, 'ping', .35 + min(.3, (ev.amount || 0) / 60), { rate: .96 + .1 * Math.random() }); break;
       case 43: if (s === 'pulse') { const up = 2 ** (min(9, ev.n - 1) / 12); S.play(43, 'pull', .42, { rate: up }); S.play(43, 'drop', .5, { lag: .26, rate: up }); } if (s === 'break') S.play(43, 'snap', .5); break;
-      case 29: if (s === 'wind') S.play(29, 'gather', .5); if (s === 'start') S.play(29, 'push', .8, { rate: 1.12 - .06 * r }); if (s === 'land') S.play(29, ev.wall ? 'wall' : 'thud', .6, { rate: .94 + .14 * Math.random() }); break;
+      case 29: if (s === 'wind') S.play(29, 'gather', .5); if (s === 'start') S.play(29, 'push', .48, { rate: 1.12 - .06 * r }); if (s === 'land') S.play(29, ev.wall ? 'wall' : 'thud', .38, { rate: .94 + .14 * Math.random() }); break;
       case 44: if (s === 'start') S.play(44, 'bell', .75, { rate: 1.06 - .04 * r }); if (s === 'pulse' && ev.left > 0 && ev.left < 4) S.play(44, 'tock', .5); if (s === 'end') S.play(44, 'drop', .6); break;
       case 45: { const size = 1.22 - .11 * r; if (s === 'wind') S.play(45, 'rings', .55, { rate: .9 + size * .15 }); if (s === 'start') S.play(45, 'bark', .6, { rate: size }); if (s === 'pulse') S.play(45, 'nip', .5, { rate: size }); if (s === 'land') S.play(45, 'bark', .3, { rate: size * 1.15 }); if (s === 'peak') S.play(45, 'rings', .5, { rate: 1.2 }); if (s === 'end') S.play(45, 'far', .55, { rate: size }); break; }
       case 46: if (s === 'wind') song = { next: 0, n: 0 }; if (s === 'break') { song = null; S.play(46, 'loose', .4); } if (s === 'land') S.play(46, 'high', .18, { rate: 1.5 }); if (s === 'end') { song = null; if (!ev.calm) S.play(46, 'twice', .45, { rate: .84 }); }
