@@ -38,6 +38,10 @@ test('you join by standing there: the ball comes to you, a tap in time keeps it 
   run(G, 60, () => { if (G.mine >= 0 && G.left < .3 && G.hit()) mine++; }, me); assert.ok(mine > 8, `${mine} times to you in a minute`); assert.ok(rows.includes(12), rows.join()); assert.equal(saves.length, 0); assert.ok(G.row > 12);
   run(G, 12, () => {}, me); assert.ok(saves.length >= 1 && drops.length === 1); run(G, 3, () => {}, { x: 0, y: 0, z: 0 }); assert.equal(G.inside, false); assert.equal(G.mine, -1);
 });
+test('nobody of the team walks or dives through you or your friend', () => {
+  const G = createRally({ court: COURT, ground: () => 0 }), me = { x: COURT.x - 3, y: 0, z: COURT.z + .4 }, mate = { x: COURT.x + 3.4, y: 0, z: COURT.z - .6 }; let low = 9;
+  for (let t = 0; t < 90; t += 1 / 60) { G.update(1 / 60, me, [mate]); if (G.mine >= 0 && G.left < .3 && t % 20 < 14) G.hit(); for (const p of G.players) for (const q of [me, mate]) low = Math.min(low, Math.hypot(p.x - q.x, p.z - q.z)); } assert.ok(low > .9, `${low}`);
+});
 test('a tap too early does nothing, a little late still counts, and you may walk while the ball is on its way', () => {
   const G = createRally({ court: COURT, ground: () => 0 }), me = { x: COURT.x - 3, y: 0, z: COURT.z }; let got = 0; G.on.touch = k => { if (k === 'me') got++; };
   const until = f => { for (let i = 0; i < 4000 && !f(); i++) G.update(1 / 60, me); }; until(() => G.mine >= 0 && G.left > 1); assert.equal(G.hit(), false); me.z += 1.2; until(() => G.left < -.05); assert.equal(G.hit(), true); G.update(1 / 60, me); assert.equal(got, 1);

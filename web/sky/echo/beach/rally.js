@@ -3,7 +3,7 @@
 // only how long the ball stays up while you play: "12 in a row!".
 //   const G = createRally({ court, ground })   G.players G.ball G.row    G.update(dt, me, mates)    G.mine 0..1 how near the ball is to you, or -1    G.hit() your tap    G.on = { touch, row, drop, join }
 const { sin, abs, min, max, hypot, atan2, PI } = Math, clamp = (v, a, b) => max(a, min(b, v));
-export const LATE = .24, WINDOW = .5, REACH = 1.9, HEAD = 1.5; // seconds before the ball is there in which a tap counts; metres you may stand off; how high it is hit
+export const ROOM = .95, LATE = .24, WINDOW = .5, REACH = 1.9, HEAD = 1.5; // seconds before the ball is there in which a tap counts; metres you may stand off; how high it is hit
 const dice = s => () => (s = s * 16807 % 2147483647) / 2147483647;
 export function createRally({ court: K, ground = () => 0, seed = 4711 }) {
   const R = dice(seed), home = [[-1, -1], [-1, 1], [1, -1], [1, 1]].map(([a, b]) => [K.x + a * K.hx * .55, K.z + b * K.hz * .5]), players = home.map(([x, z], i) => ({ i, side: i < 2 ? -1 : 1, x, z, yaw: i < 2 ? PI / 2 : -PI / 2, act: '', dive: 0, cheer: 0 }));
@@ -46,6 +46,8 @@ export function createRally({ court: K, ground = () => 0, seed = 4711 }) {
         if (p.dive > 0) { p.dive -= dt; continue; } let [x, z] = home[p.i], v = 2.4; if (f.on && f.to === p.i) { x = f.b[0] - p.side * -.35; z = f.b[2]; v = max(3, hypot(x - p.x, z - p.z) / max(.12, f.T - f.t - .25)); v = min(v, 5.2); } else if (inside && p.side === mySide) { const q = players[p.i ^ 1], d = home[p.i], e = home[q.i], first = hypot(me.x - d[0], me.z - d[1]) < hypot(me.x - e[0], me.z - e[1]); if (first) { x = K.x + p.side * K.hx * .9; z = d[1] < K.z ? K.z - K.hz * .85 : K.z + K.hz * .85; } }
         x = p.side < 0 ? min(x, K.x - .7) : max(x, K.x + .7); const dx = x - p.x, dz = z - p.z, l = hypot(dx, dz), s = min(l, v * dt); if (l > .03) { p.x += dx / l * s; p.z += dz / l * s; } const want = atan2(ball.x - p.x, ball.z - p.z), d = atan2(sin(want - p.yaw), Math.cos(want - p.yaw)); p.yaw += d * min(1, dt * 6); if (p.cheer) { p.cheer = 0; if (f.to !== p.i) p.act = 'cheer'; }
       }
+      // nobody walks or dives through a guest
+      for (const p of players) for (const q of [me, ...guests]) { const dx = p.x - q.x, dz = p.z - q.z, l = hypot(dx, dz); if (l < ROOM) { const u = l > .01 ? dx / l : 0, v = l > .01 ? dz / l : 1; p.x = q.x + u * ROOM; p.z = q.z + v * ROOM; p.x = p.side < 0 ? min(p.x, K.x - .4) : max(p.x, K.x + .4); } }
     },
   };
   return G;

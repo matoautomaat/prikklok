@@ -106,7 +106,7 @@ test('all species and seven boss rotations warn before impact, staggered marks n
       if (boss === 'raijin' && phase === 2) assert.equal(F.enemies.length, 3);
     }
   }
-  assert.equal(patterns.size, 54);
+  assert.equal(patterns.size, 57);
 });
 
 test('a level-one defensive kit can defeat all seven bosses, while attacking in place is risky', async () => {
