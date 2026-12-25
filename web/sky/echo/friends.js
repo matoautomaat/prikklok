@@ -18,7 +18,7 @@ const FAR = 85, BODIES = 5, LIGHT = 3.5, HELLO = 7, RACE = 40, BACK = 9000, NAME
 const SAID = [], says = createLimit(SAYS, SAID), pace = () => says(Date.now()); // when you said something: one count for this page, whatever land you are in and however often you leave
 const hash = s => { let h = 7; for (const c of s) h = Math.imul(h, 31) + c.charCodeAt(0) | 0; return h >>> 0; };
 
-export function createFriends({ w, C, me, X, ui, audio, save, t, call = null, here = 'isles', line = null, trials = () => null, climb = () => null, quiet = () => false, store = null, same = null, busy = () => '', crowd = () => null, wild = () => null, lair = () => null, film = () => false, fight = () => null, arms = () => true, calm = false, root = null, menu, input }) {
+export function createFriends({ w, C, me, X, ui, audio, save, t, call = null, here = 'isles', line = null, trials = () => null, climb = () => null, quiet = () => false, store = null, same = null, busy = () => '', crowd = () => null, wild = () => null, lair = () => null, film = () => false, fight = () => null, arms = () => true, dance = () => null, calm = false, root = null, menu, input }) {
   const group = new THREE.Group(), figs = new Map(), greeted = new Set(), doc = w.renderer.domElement.ownerDocument, win = doc.defaultView, conf = win.STAFF_CONFIG || {}, talk = line || (conf.url && conf.key ? o => createLine({ url: conf.url, key: conf.key, ...o }) : null), can = !!(call && talk);
   const OUT = {}, nearby = [], say = createTeller(), web_ = () => win.performance.now(); const foes = createFoes({ w, C, me, crowd, wild, lair, same, tagged: P => !!figs.get(P.id)?.tag?.visible, reduced: calm }); let checks = 0, check = null, told = null; // say: what you hold, who walks along, your fight (mates_say.js)
   const time = (now, sent, got) => { checks = 0; same?.measure(now, sent, got); recheck(); }, recheck = () => { clearTimeout(check); if (!same || same.about < 350 || checks++ >= 2) return; check = setTimeout(async () => { if (!T) return; const a = web_(), q = await call('together').catch(() => null); if (T && q) same.measure(q.now, a, web_(), false); recheck(); }, 15000); }; // a slow answer says less well what time it is: asked twice more at most
@@ -54,7 +54,7 @@ export function createFriends({ w, C, me, X, ui, audio, save, t, call = null, he
     const dx = x - me.x, dz = z - me.z, d = Math.hypot(dx, dz); if (d < 0.75 && Math.abs(y - me.y) < 1.4) { const a = d > 0.05 ? Math.atan2(dx, dz) : hash(F.P.id) % 628 / 100, k = 0.75; F.out = a; x = me.x + Math.sin(a) * k; z = me.z + Math.cos(a) * k; } // nobody stands inside you
     for (const k of ['vx', 'vy', 'vz', 'glide', 'rail', 'sinking', 'lift']) p[k] = o[k]; p.x = x; p.y = y; p.z = z; p.yaw = o.yaw; p.ground = o.ground ? GROUND : null; p.air = o.ground ? 0 : (p.air || 0) + dt; p.slide = o.slide ? 0.3 : 0; p.dive = o.dive ? 1 : 0; p.climb = o.climb ? 0.3 : 0; p.flip = o.flip ? 0.3 : 0; p.vine = o.vine ? VINE : null;
     const V = F.X; V.x = x; V.y = y; V.z = z; V.yaw = o.yaw; V.still = true; F.wave = Math.max(0, F.wave - dt); V.anim = F.wave > 0 && Math.hypot(o.vx, o.vz) < 1.5 ? 'wave' : o.anim; V.face = F.wave > 0 ? 'happy' : undefined; if (F.wave > 0 || d < 4 && !F.fight) V.look = [me.x, me.y + 1.35, me.z]; else V.look = undefined; const S = F.wave > 0 || F.fight ? null : chat?.speaker; if (S && S.id !== F.P.id && Math.hypot(S.x - x, S.z - z) < HEAR) V.look = [S.x, S.y, S.z]; /* everybody looks at who speaks */ const lips = chat?.face(F.P.id); if (lips) V.face = lips;
-    F.y = y; F.x = x; F.z = z; show?.before(F, dt); const e = w.camera.position; w.people.pose(c, p, x, y, z, V.yaw, dt, real, V); if (Math.hypot(e.x - x, e.y - y - 1, e.z - z) < (own ? 1.8 : 0.9)) c.root.visible = false; show?.after(F, dt);
+    F.y = y; F.x = x; F.z = z; dance()?.mate(F, V); show?.before(F, dt); const e = w.camera.position; w.people.pose(c, p, x, y, z, V.yaw, dt, real, V); if (Math.hypot(e.x - x, e.y - y - 1, e.z - z) < (own ? 1.8 : 0.9)) c.root.visible = false; show?.after(F, dt);
   }
   const GROUND = { look: 'grass' }, VINE = {};
 
@@ -90,7 +90,7 @@ export function createFriends({ w, C, me, X, ui, audio, save, t, call = null, he
             : waving > 0 || Math.hypot(me.vx, me.vz) > 3.5 ? null : { F, id: (back ? 'back.' : 'wave.') + F.P.id, d: back ? Math.max(0.8, F.d - 3) : F.d + 2.5 /* whatever else is near goes first */, x: F.x, y: F.y, z: F.z, icon: 'hand', label: t(back ? 'do.waveBack' : 'do.wave'), name: F.P.name, use() { F.back = win.performance.now(); waving = 1.6; X.anim = 'wave'; T?.wave(); } };
         }
       });
-      if (own) near = null; show?.frame(dt, L, own);
+      if (own) near = null; else for (const F of L) { const q = F.c && F.seen && dance()?.offer(F); if (q) { near = { F, name: F.P.name, x: F.x, y: F.y, z: F.z, ...q }; break; } } show?.frame(dt, L, own);
     },
     watch(tale, fell) { say.watch(tale, fell); }, // after every step of the rules: is there a fight, and what happened in it
     keep() { if (!T || OUT.x == null) return; say.doing('book', ''); T.update(Object.assign(OUT, { vx: 0, vy: 0, vz: 0, anim: null })); }, // a book is open: you stand where you stood, and hear who comes and goes
