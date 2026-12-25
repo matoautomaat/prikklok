@@ -171,7 +171,7 @@ def sweep(V):                                                                   
     V = V.copy(); n = 0
     for r in RIB:
         if not r.get('way'): continue
-        q, w = np.array(r['pts'], float), r['w']+.12; d, h = along(V[:, 0], V[:, 2], r); on = (d < w) & (V[:, 1] > h-.6) & (V[:, 1] < h+4.5); low = on & (V[:, 1] < h+.35); V[low, 1] = np.minimum(V[low, 1], h[low]-.45); high = np.where(on & ~low)[0]; n += len(high)
+        q, w = np.array(r['pts'], float), r['w']+.12; d, h = along(V[:, 0], V[:, 2], r); on = (d < w) & (V[:, 1] > h-.6) & (V[:, 1] < h+4.5); low = on & (V[:, 1] < h+.35); V[low, 1] = np.minimum(V[low, 1], h[low]-.45); side = (d >= w) & (d < w+1) & (V[:, 1] > h-.12) & (V[:, 1] < h+.5); V[side, 1] = h[side]-.12; high = np.where(on & ~low)[0]; n += len(high)
         for i in high:
             x, z = V[i, 0], V[i, 2]; best = (1e9, x, z)
             for a, b in zip(q[:-1], q[1:]): e = b[[0, 2]]-a[[0, 2]]; u = np.clip(((x-a[0])*e[0]+(z-a[2])*e[1])/max(e@e, 1e-9), 0, 1); f = a[[0, 2]]+e*u; k = np.hypot(x-f[0], z-f[1]); best = min(best, (k, f[0], f[1]))
