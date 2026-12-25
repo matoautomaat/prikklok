@@ -129,7 +129,7 @@ export function magicView(scene, you, ink) {
       shell.position.set(p.x, p.y + .89, p.z);
       shell.scale.setScalar(1.07 + wave * .08); wave = max(0, wave - dt * 2);
     }
-    const dash = !!events.find(e => e.type === 'dodge' && e.skill && e.skill !== 15 && e.skill !== 21);
+    const dash = !!events.find(e => e.type === 'dodge' && e.skill && e.skill !== 15 && e.skill !== 21 && e.skill !== 33);
     if (dash) fading = .24;
     fading = F ? max(0, fading - dt) : 0;
     for (let i = 0; i < 2; i++) {
