@@ -39,7 +39,7 @@ export function createPeak(X) {
     GI.update(dt, T);
   }
   const scene = (id, f, sec = 30) => { if (playing) return null; playing = id; const tap = () => GI.skip(), from = performance.now(), down = () => { if (performance.now() - from > 500) tap(); }; X.root?.addEventListener('pointerdown', down, true); // a tap and it is over
-    return Promise.resolve(X.show(async () => { const g = C.guards.find(q => q.id === id), p0 = atan2(g.x - me.x, g.z - me.z); p.yaw = p0; if (X.X) X.X.face = 'wow'; X.audio?.music?.('off'); await f(g); return true; }, sec)).finally(() => { X.root?.removeEventListener('pointerdown', down, true); film = null; playing = null; if (X.X) delete X.X.face; }); };
+    return Promise.resolve(X.show(async () => { const g = C.guards.find(q => q.id === id), p0 = atan2(g.x - me.x, g.z - me.z); p.yaw = p0; if (X.X) X.X.face = 'wow'; X.audio?.music?.('off'); await f(g); return true; }, sec)).finally(() => { X.root?.removeEventListener('pointerdown', down, true); film = null; playing = null; if (X.X) delete X.X.face; const g = C.guards.find(q => q.id === id); if (!gone && cam) cam.yaw = atan2(g.x - me.x, g.z - me.z); /* and then you look at it: upright on a phone it stood next to the picture */ }); };
   const sight = g => { const id = g.id; if (seen(id)) { when[id] = T; return null; } /* the film is for the first time only */ return scene(id, async () => { if (await GI.first(id)) { tell('f.' + id); when[id] = T; } else when[id] = T; }); };
   async function meet(g) {
     const id = g.id, at = GI.at(id); if (calling || playing) return; if (store?.state?.creatures && !store.state.creatures.length) return ui.say(t('wish.choose'), { icon: 'paw' });

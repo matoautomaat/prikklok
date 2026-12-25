@@ -78,7 +78,7 @@ function cloth(doc) {
 .sky-map>div:has([data-k=park]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));padding:37px 6px 12px;max-height:94vh;height:min(94vh,512px);aspect-ratio:auto}
 .sky-map>div:has([data-k=park]) button{position:relative;transform:none;left:auto!important;top:auto!important;width:100%;height:100%;min-height:0;min-width:0;justify-content:center;align-items:center}
 .sky-map>div:has([data-k=park]) button b{width:100%;height:auto;min-height:0;flex:1;aspect-ratio:auto}
-.sky-map>div:has([data-k=park]) button em{font-size:10px;line-height:1.04}
+.sky-map>div:has([data-k=park]) button em{font-size:12px;line-height:1.1}
 .sky-map>div:has([data-k=park]) svg{display:none}
 .sky-map>div:has([data-k=park]) h3{top:9px}
 .sky-map button[data-k=park]:enabled span{background:#ffdf92;color:#493b49}
