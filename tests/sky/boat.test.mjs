@@ -6,7 +6,7 @@ import { createRace, newRunner, DT } from '../../web/sky/sim.js';
 import { LANDS } from '../../web/sky/courses.js';
 import { HERD } from '../../web/sky/places/turtle.js';
 import { berth, onShip, outline, floorOf, MASTS, CAPTAIN, SEAT, UP2, STERN, BOW, width } from '../../web/sky/echo/ship.js';
-import { harbourWood, plates, posts } from '../../web/sky/echo/harbour.js';
+import { harbourWood, plates, posts, arrive } from '../../web/sky/echo/harbour.js';
 
 const world = async key => {
   const { makeCourse } = await import(`../../web/sky/places/${key}.js`), C = makeCourse({ level: 1 }); C.late?.(); const H = C.harbour; assert.ok(H, key); const plain = [...C.solids], D = harbourWood(C, key).map(q => C.more(q)), B = berth(H), s = Math.sin(H.yaw), c = Math.cos(H.yaw);
@@ -19,7 +19,7 @@ const deck = w => { w.put(...((q) => [q[0], w.B.y + 0.05, q[1]])(w.ship(0.9, 3.9
 
 for (const key of LANDS) {
   test(`${key}: through the gate, over the quay and up the gangway, without a jump`, async () => {
-    const w = await world(key), { C, H, p } = w, g = H.gate, x = g.x + Math.sin(g.yaw) * 2.4, z = g.z + Math.cos(g.yaw) * 2.4; w.put(x, 4, z); for (let i = 0; i < 90; i++) w.step(); assert.ok(p.ground, 'you stand when you arrive'); void C;
+    const w = await world(key), { C, H, p } = w, g = H.gate, { x, y, z } = arrive(C); w.put(x, y + 0.5, z); for (let i = 0; i < 90; i++) w.step(); assert.ok(p.ground, 'you stand when you arrive'); assert.ok(Math.hypot(p.x - x, p.z - z) < 0.05 && Math.abs(p.y - y) < 0.1, 'on free ground'); assert.ok((x - g.x) * Math.sin(g.yaw) + (z - g.z) * Math.cos(g.yaw) > 8.2, 'the lens behind you is past the gate too: its board is not across the picture');
     const e = []; for (const [n, q, sec] of [['gate', [g.x, g.z], 3], ['quay', w.quay(0, -0.6), 4], ['foot', w.quay(0, 1.3), 2], ['deck', w.ship(1.7, 3.9), 4]]) { const d = w.go(q, sec); assert.ok(d < 0.45, `${n}: still ${d.toFixed(2)} m, y ${(p.y - H.y).toFixed(2)}`); e.push(p.y - H.y); assert.ok(!(p.dead > 0), n); }
     assert.ok(Math.abs(e[1]) < 0.06, 'on the quay ' + e[1]); assert.ok(Math.abs(e[3] - 0.9) < 0.06, 'on deck ' + e[3]);
     assert.ok(w.go(w.ship(1.6, 4.6), 2) < 0.4); assert.ok(w.go(w.ship(SEAT[0], SEAT[2]), 3) < 0.4, 'beside the captain'); assert.ok(Math.abs(p.y - w.B.y - UP2) < 0.06, 'on the high deck ' + (p.y - w.B.y).toFixed(2));
