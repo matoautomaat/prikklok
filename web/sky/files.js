@@ -13,6 +13,7 @@ export const FILES = {
   'beasts/bambas.pack': '77c523734b47un',
   'beasts/bellhart.pack': 'c693b3c47c3yyz',
   'beasts/capibak.pack': '651038d43c3t5x',
+  'beasts/croaker.pack': '6cb44743fe3l9p',
   'beasts/dakko.pack': '2ea55b9c094952',
   'beasts/diepbek.pack': '2a529dbb2d449x',
   'beasts/donderwiek.pack': '456dd1343a49n9',
