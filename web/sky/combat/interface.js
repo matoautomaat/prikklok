@@ -16,6 +16,8 @@ import { secondFinger } from './second_finger.js'; // PHONE
 
 const write = (node, text) => { if (node.textContent !== text) node.textContent = text; };
 const fill = (el, now, max) => { el.style.transform = 'scaleX(' + Math.max(0, Math.min(1, now / max)) + ')'; };
+// The word for a perfect dodge stands over the animal on a small glass: said once, then not again for so many seconds. The slow moment and the sound still say it every time. PHONE
+export const PRAISE = 6;
 // What you just escaped, and how much of the same attack is still on its way.
 export function dodged({ part = 1, left = 0 }, word) {
   if (!left) return word('Perfect ontweken','完美闪避');
@@ -63,7 +65,7 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
   });
   observer.observe(root);
   mini.onclick = () => menu('gear'); get('pause').onclick = back; const twoThumbs = secondFinger(box); // PHONE
-  let practice = null, timer, wild, above = 0, wide = 105;
+  let praised = -99, practice = null, timer, wild, above = 0, wide = 105;
   const judge = createReader(); // DODGE
   const teach = createTeacher();
   // The numbers and the pale piece in the bars: view_numbers.js.
@@ -114,10 +116,11 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
     if (practice) { bar.classList.toggle('is-quiet', !n); if (n) write(story, word(`Slag ${n.hit}  ·  reeks ${n.string}  ·  per seconde ${n.second}`, `单次 ${n.hit}  ·  连击 ${n.string}  ·  每秒 ${n.second}`)); }
     else write(story, e.hp <= 0 ? '' : e.stun > 0 ? word('Verdoofd','眩晕') : tellOf(e) ? word(...tellOf(e)) : !wild ? word('Fase ','阶段 ') + e.phase : e.wet > 0 ? word('Nat · gebruik bliksem','潮湿 · 可用雷击') : '');
     diamond.size(cw, ch); diamond.update(F, events); hints.fight(F, events, dt);
+    const now = F.t ?? F.frame / 60; if (now < praised) praised = -99;
     for (const ev of events) {
       numbers.add(ev);
       if (ev.type === 'hit' && ev.to === e) jolt(enemyHP.parentNode, ev, settings); else if (ev.type === 'hurt') jolt(heroHP.parentNode, ev, settings);
-      if (ev.type === 'perfect') notice(dodged(ev, word));
+      if (ev.type === 'perfect' && (ev.left || ev.part > 1 || now - praised > PRAISE)) { notice(dodged(ev, word)); praised = now; } // PHONE
       const said = orderNote(ev, word); if (said) notice(said);
       if (ev.type === 'reaction' && REACTIONS[ev.name]) notice(t.of(REACTIONS[ev.name]));
     }
