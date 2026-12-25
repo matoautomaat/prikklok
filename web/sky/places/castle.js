@@ -199,6 +199,9 @@ export function makeCourse({ level = 2 } = {}) {
   home('grass', 'meadow', -22, 26, top(-22, 26), 3, 3); home('grass', 'meadow', 24, 40, top(24, 40), 3, 2); home('grass', 'meadow', -30, -2, top(-30, -2), 3, 2); home('grass', 'falls', 27, 2, top(27, 2), 3, 2); home('water', 'falls', 0, -30, -0.4, 4, 2);
 // every floor has its own, a little stronger than the one below: ground floor 8-10, first floor 11-13, terrace 14-16 (rules/wilds.js LEVELS)
   for (const [kind, area, x, z, y, r, n] of [['wood', 'falls', 4, -40, F0, 1.8, 2], ['wood', 'falls', -8.7, -42.5, F0, 1.2, 1], ['wood', 'falls', 11, -43, F0, 2, 2], ['wood', 'falls', -4, -21.5, F0, 1.4, 1], ['wood', 'ember', -3.4, -20, F1, 1.8, 2], ['wood', 'ember', 4.5, -40, F1, 2.2, 2], ['wood', 'ember', -12.4, -29.6, F1, 1.2, 1], ['ledge', 'crags', 10, -40, F2, 2.6, 2], ['ledge', 'crags', -11.4, -40, F2, 2.4, 2]]) home(kind, area, x, z + DZ, y, r, n);
+  // MONSTERS: more of them in the gardens round the castle; none before the gate, on the quay or at the dragon
+  for (const [area, x, z, n] of [['meadow', -3, 46, 1], ['meadow', 7, 25, 2], ['meadow', -19, 53, 2], ['meadow', 31, 57, 2], ['meadow', -8, 14, 1], ['grove', -38, 33, 2], ['grove', -48, 18, 3], ['grove', 48, 22, 3], ['grove', 43, 42, 2], ['falls', 17.5, -8.5, 2], ['falls', -24, -26, 2], ['falls', 24, -25, 2], ['ember', 25, -44, 2], ['ember', 5, -53, 3], ['ember', -16, -50, 2], ['ember', 42, -20, 2], ['ember', -42, -44, 2]]) home('grass', area, x, z, top(x, z), 2.8, n);
+  for (const h of C.homes) h.busy = 1; // never empty, and always back (echo/rules/wilds.js)
   C.guards = [
     // who it is and with whom: echo/rules/guards.js. ring: the middle of the round and the direction you look in, so the eye stays in the room. once: he guards a door
     { id: 'cs_hall', x: 0, y: F0, z: DZ - 28.6, yaw: 0, name: ['Sir Bram', '骑士布拉姆'], once: true, ring: { x: 0.6, y: F0, z: DZ - 30.9, a: -PI / 2 } },

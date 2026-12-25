@@ -36,7 +36,7 @@ import { createSame } from './echo/same_clock.js';
 
 const quiet = new Proxy({}, { get: () => () => {} }); // no sound: every call does nothing
 const mix = (a, b, k) => a + (b - a) * k, wrap = a => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; };
-const HUNTING = ['isles', 'peak', 'castle', 'bellwater']; // the lands of profile_replay.js where animals live
+const HUNTING = ['isles', 'peak', 'castle', 'bellwater', 'haunt']; // the lands of profile_replay.js where animals live
 const COMMON = ['common', 'uncommon'], shy = w => !COMMON.includes(BY_ID[w.species].rarity);
 
 export const start = lasting(begin); // it gets up again by itself: again.js
@@ -139,7 +139,7 @@ async function begin({ root, lang = 'en', me = {}, onExit = () => {}, opts = {},
     if (parts.duel?.on || parts.combat?.on) return; // the one you just beat is still sitting there: it leaves when the fight is really over
     if (!C.homes?.length || !store.state.started) { wilds = []; return; } const now = store.now(), s = store.state; let l = wildsAt(now, C.homes); for (const q of l) met.set(q.id, q);
     const h = s.hold; if (h && now < h.until && !l.some(q => q.id === h.id) && met.has(h.id)) l.push(met.get(h.id)); // the one that waits for you
-    l = l.filter(q => !s.gone.includes(q.id) && !away.has(q.id)); if (met.size > 400) met.clear(); const k = l.map(q => q.id).join(); if (k === wildsKey && parts.wild === G.toldWild) return; wildsKey = k; G.toldWild = parts.wild;
+    l = l.filter(q => !s.gone.includes(q.id) && !away.has(q.id)); if (met.size > 400) met.clear(); const k = l.map(q => q.id).join(); if (k === wildsKey && parts.wild === G.toldWild && !parts.wild?.late) return; wildsKey = k; G.toldWild = parts.wild;
     for (const q of l) { const o = homes.get(q.home); q.x = o.x; q.y = o.y; q.z = o.z; } wilds = l; guard('wild', o => o.set(l));
   }
   let mine = ''; // your creatures, given to the parts that show them; never in the middle of a scene
@@ -234,7 +234,7 @@ async function begin({ root, lang = 'en', me = {}, onExit = () => {}, opts = {},
     const V = guard('village', o => o.near), by_ = v => put(v.d, 'village.' + v.id, { icon: v.icon, label: v.label, do: () => { if (!parts.village?.busy) face(v); v.use(); } }); if (parts.village?.busy) { if (V) by_(V); return ui.act(offer?.key || null, offer); }
     if (!s.started) { for (const o of starters) { const d = Math.hypot(o.x - p.x, o.z - p.z); if (d < 2.8 && o.off == null) { const sp = BY_ID[o.species]; put(d, 'start.' + o.species, { at: o, icon: 'friend', label: t('do.choose', { n: nameOf({ species: o.species, stage: 0 }, zh) }), color: FAMILIES[sp.family].color, name: t.of(FAMILIES[sp.family].name), do: () => choose(o) }); } }if (C.live) { const T = guard('travel', o => o.near); if (R) put(R.d ?? 1.2, 'resto.' + R.id, thing(R)); if (T) put(T.d ?? 1.2, 'travel.' + T.id, thing(T)); } }
     else {
-      const n = parts.resto?.inside > 0 ? null : guard('wild', o => o.near); if (n?.wild && !away.has(n.wild.id) && settled()) { const q = n.wild, name = nameOf(q, zh), color = FAMILIES[BY_ID[q.species].family].color, sub = t('level', { k: q.level }), still = guard('wild', o => o.list.get(q.id)?.glad), k = parts.combat?.mood?.(guard('wild', o => o.list.get(q.id))) === 'red' ? '' : n.d < 2.6 && G.still > (still ? 0.8 : 2.5) && (still || !shy(q)) && real - (G.pets?.[q.id] ?? -99) > 60 ? 'pet' : ''; if (k) put(n.d - 0.6, 'wild.' + q.id + k, { at: n.B?.root.position, icon: 'hand', label: t('do.pet'), name, sub, color, do: () => pet(q, n.B, 'wild') }); }
+      const n = parts.resto?.inside > 0.5 ? null : guard('wild', o => o.near); if (n?.wild && !away.has(n.wild.id) && settled()) { const q = n.wild, name = nameOf(q, zh), color = FAMILIES[BY_ID[q.species].family].color, sub = t('level', { k: q.level }), still = guard('wild', o => o.list.get(q.id)?.glad), k = parts.combat?.mood?.(guard('wild', o => o.list.get(q.id))) === 'red' ? '' : n.d < 2.6 && G.still > (still ? 0.8 : 2.5) && (still || !shy(q)) && real - (G.pets?.[q.id] ?? -99) > 60 ? 'pet' : ''; if (k) put(n.d - 0.6, 'wild.' + q.id + k, { at: n.B?.root.position, icon: 'hand', label: t('do.pet'), name, sub, color, do: () => pet(q, n.B, 'wild') }); }
       const cr = guard('craft', o => o.near); if (cr) put(cr.d - 0.4, 'craft.' + cr.id, { icon: cr.icon, label: cr.label, name: cr.name, do: () => { if (cr.d > 0.5) face(cr); cr.use(); } }); // something to make a lantern of, or the bench
       const hb = guard('habitat', o => o.near); if (hb) put(hb.d - 0.8, 'habitat.' + hb.id, { at: hb, icon: hb.icon, label: hb.label, name: hb.name, do: () => { face(hb); hb.use(); } }); // the home of a visitor: help, and it asks to come along
       const la = guard('light', o => o.near); if (la) put(la.d + 0.7, 'light.' + la.id, { icon: la.icon, label: la.label, name: la.name, do: () => { face(la); la.use(); } }); // a lantern you put down
@@ -361,7 +361,7 @@ async function begin({ root, lang = 'en', me = {}, onExit = () => {}, opts = {},
   const worn = c => Promise.race([Promise.all((c.pics || []).map(q => q.ready)).then(() => true, () => false), nap(6000)]); // first the clothes, then the curtain
   if (await worn(you) === false && !closed) { w.people.dress(you, { ...save.look, palette: 0, umbrella: 0 }); await worn(you); } // clothes that do not come: the first ones instead, never a black figure
   const living = o => { if (o) for (const [k, f] of Object.entries({ update() {}, stop() {}, hands() {}, pose() {}, dispose() {}, first: async () => {}, where: () => C.start })) if (!o[k]) o[k] = f; return o; }, sail = () => need_('travel', './echo/travel.js', 'createTravel', { cam: lent, here: key, from: opts.from, back: opts.back, set, stay: () => stand(true), go: (to, o) => { stand(true); life.go({ place: to, from: key, back: null, at: null, visit: null, ...o }); }, visit: opts.visit /* HOUSE */ }); // the boat to the other turtles
-  const rides = { go: hop, camp: { x: C.start.x + 6, y: C.start.y, z: C.start.z + 2 } }, inn = () => (C.areas.some(q => q.key === 'resto') ? need_('resto', './echo/resto.js', 'createResto', { hooks: rides, nav: null }) : C.live ? need_('resto', ...C.live, { hooks: rides, lens: lent, nav: null, travel: () => parts.travel, crowd: () => parts.beasts, visit: opts.visit }).then(living) : null); // the restaurant: its parts come when you are near. A land brings a living part of its own, that is called in the same way
+  const rides = { go: hop, camp: { x: C.start.x + 6, y: C.start.y, z: C.start.z + 2 } }, inn = () => (C.areas.some(q => q.key === 'resto') ? need_('resto', './echo/resto.js', 'createResto', { hooks: rides, nav: null }) : C.live ? need_('resto', ...C.live, { hooks: rides, lens: lent, nav: null, war: () => !!parts.combat?.on, travel: () => parts.travel, crowd: () => parts.beasts, visit: opts.visit }).then(living) : null); // the restaurant: its parts come when you are near. A land brings a living part of its own, that is called in the same way
   // Fetch the dock alongside the scenery. Starting at home never has to
   // wait for the boat, even if its models are slow to arrive.
   const ferry = sail();

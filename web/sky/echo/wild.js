@@ -16,6 +16,7 @@ import { createNav, actor, plan, drop, idle, gaze, feel, act, live, show, dice, 
 import { charms } from './befriend.js';
 import { BY_ID, TEMPERS } from './rules/species.js';
 import { skyAt } from './rules/clock.js';
+import { oneOf, LIFE } from './rules/wilds.js';
 import { turnOf, diceFor, napOf, nearest, LONG } from './same_wild.js';
 
 const SOON = 86, COME = 60, GONE = 74, FAR = 30, MOST = { high: 10, medium: 8, low: 6 }; // metres: get the model, appear, disappear; how many at once
@@ -32,20 +33,39 @@ export function sight(w) {
 export function createWild({ W, C, w, beasts, me, sky = null, say = null, help = null, same = null }) {
   const nav = createNav(C), list = new Map(), homes = new Map((C.homes || []).map(h => [h.id, h])), tell = voice(W, say), now = heaven(sky), seen = sight(w), charm = charms(w, nav), cid = charm.join(), Y = { wild: null, B: null, d: 0 }; // Y: the answer of `near`
   let who = me, whoStill = 0, whoPace = 0; // the person an animal looks at: you, or a friend who is nearer (same_wild.js)
+  const fallen = new Map(), REST = 15, SHOW = 14, ROOM = 7, SOFT = 17, LATER = 7, ABOVE = 2; let late = false; // BUSY: when who fell; so many seconds nobody comes back there; after so many more also while you look; never nearer to you than this; from here on it may come softly while you look; who comes first: one of every home before the second of any, and who is on your own floor
   let close = null, still = 0, pace = 0, turn = 0, T = 0, alive = 0;
   const sound = (o, kind, vol = 1) => tell(kind, { species: o.wild.species, stage: o.wild.stage || 0, x: o.b.x, y: o.b.y, z: o.b.z, vol });
 
   function set(l) {
-    for (const o of list.values()) o.here = false;
+    for (const o of list.values()) o.here = false; late = false; const slots = new Map(); for (const o of list.values()) if (o.wild.life != null) slots.set(oneOf(o.wild.id), o);
     for (const q of l) { const o = list.get(q.id); if (o) { o.here = true; o.wild = q; continue; } const home = homes.get(q.home); if (!home || !BY_ID[q.species]) continue;
-      list.set(q.id, actor({ wild: q, home, here: true, B: null, b: null, R: dice(q.seed ^ 0x51ab), aware: 0, trust: 0, calm: 0, next: 0, mode: '', mt: 0, mate: null, bug: -1, run: 0, met: false, dt: 0, tick: 0, wait: 0, bye: false, told: 0, temper: TEMPERS[q.temper] || TEMPERS.calm })); }
+      const old = q.life != null && slots.get(oneOf(q.id)); if (old && follow(old, q)) continue;
+      list.set(q.id, actor({ wild: q, home, here: true, B: null, b: null, R: dice(q.seed ^ 0x51ab), aware: 0, trust: 0, calm: 0, next: 0, back: q.life != null, rest: q.life == null ? 0 : Math.max(0, REST - (T - (fallen.get(oneOf(q.id)) ?? -99))), mode: '', mt: 0, mate: null, bug: -1, run: 0, met: false, dt: 0, tick: 0, wait: 0, bye: false, told: 0, temper: TEMPERS[q.temper] || TEMPERS.calm })); }
     for (const [id, o] of list) if (!o.here && !o.bye && !o.held) { /* never out of a fight or a song: it goes at the next round, when you are done */ if (!o.B) list.delete(id); else leave(o); }
+  }
+  // BUSY: the next life of an animal that nobody beat: it stays where it is and only gets its new id. While it fights, or you are close to it (the ticket
+  // of the service is for the old id, which is good for another 90 seconds), that waits. -> true: nobody new is needed
+  function follow(o, q) {
+    const over = clock() - o.wild.until, near = o.near2 < 16; if (!o.bye && !o.out && (o.inCombat || o.held && !o.lent || o.lent && over < LIFE / 2 || near && o.B && !o.lent && over < LIFE * 0.6)) { o.here = true; late = true; return true; }
+    if (o.lent || o.bye || o.gift || o.inCombat) { if (o.lent) { vanish(o); list.delete(o.wild.id); fallen.set(oneOf(q.id), T); } return false; }
+    list.delete(o.wild.id); o.wild = q; o.here = true; list.set(q.id, o); return true;
+  }
+  const turnFor = (o, d, dy) => o.back ? d + Math.abs(dy) * ABOVE + o.wild.slot * LATER : d; // BUSY
+  const clock = () => (same?.now ? same.now() : Date.now());
+  const find = id => list.get(id) || (typeof id === 'string' && [...list.values()].find(o => o.wild.life != null && oneOf(o.wild.id) === oneOf(id))) || null; // whoever it is, in whatever life
+  // BUSY: you stand on its own place, or nearly. It comes from a few steps off, on your floor, with an open way home, out of the picture when that can be
+  const off = (x, y, z) => Math.hypot(x - me.x, y - me.y, z - me.z), room = o => (o.rest < -SHOW * 2.5 ? ROOM - 3 : o.rest < -SHOW * 1.5 ? ROOM - 2 : ROOM); // a small room has no seven metres
+  function besides(o, b) {
+    const h = o.home, least = room(o); let best = null; for (let i = 0; i < 16; i++) {
+      const P = nav.find(h.x, h.y, h.z, b.r, 3, 12, o.R, b, 3); if (!P || Math.abs(P.y - h.y) > 1.5 || off(P.x, P.y, P.z) < least) continue; const at = { x: P.x, y: P.y, z: P.z }; nav.put(b, at.x, at.y, at.z);
+      if (!nav.straight(b, h.x, h.z)) continue; if (!seen(at.x, at.y + 0.4, at.z)) return at; best = at; } return o.rest < -SHOW ? best : null;
   }
   function appear(o) {
     const h = o.home, q = o.wild, B = beasts.make(q.species, q.stage || 0, { hue: q.hue || 'plain' }); if (!B) return; const f = bodyOf(q.species, q.stage); f.r = B.r || f.r; f.h = B.h || f.h;
-    const b = nav.join({ ...f, tag: 'wild', x: h.x, y: h.y, z: h.z, yaw: o.R() * TAU }), a = (q.slot || 0) * 2.3 + o.R(), P = nav.find(h.x + Math.sin(a) * h.r * 0.5, h.y, h.z + Math.cos(a) * h.r * 0.5, b.r, 0, h.r, o.R, b, 24) || nav.find(h.x, h.y, h.z, b.r, 0, h.r * 2.4, o.R, b, 40);
-    if (!P) { nav.leave(b); beasts.free(B); o.wait = 5; return; }
-    let at = P; if (same?.with) { at = { ...P }; o.b = b; at = spot(o, true) || at; o.turn = null; } nav.put(b, at.x, at.y, at.z); o.b = b; o.B = B; b.o = o; o.fade = 0; o.want = 1; o.shown = -1; o.pose = ''; o.mood = ''; w.scene?.add(B.root); alive++; if (B.root) B.root.visible = false; drop(o); o.next = 0; o.mode = '';
+    const b = nav.join({ ...f, tag: 'wild', x: h.x, y: h.y, z: h.z, yaw: o.R() * TAU }), a = (q.slot || 0) * 2.3 + o.R(); let P = nav.find(h.x + Math.sin(a) * h.r * 0.5, h.y, h.z + Math.cos(a) * h.r * 0.5, b.r, 0, h.r, o.R, b, 24) || nav.find(h.x, h.y, h.z, b.r, 0, h.r * 2.4, o.R, b, 40), near = P && o.back && off(P.x, P.y, P.z) < room(o) + 0.5; if (near) P = besides(o, b);
+    if (!P) { nav.leave(b); beasts.free(B); o.wait = near ? 2 : 5; return; }
+    let at = P; if (same?.with) { at = { ...P }; o.b = b; const q = spot(o, true); if (q && !(o.back && off(q.x, q.y, q.z) < ROOM)) at = q; o.turn = null; } nav.put(b, at.x, at.y, at.z); o.b = b; o.B = B; b.o = o; o.fade = 0; o.want = 1; o.shown = -1; o.pose = ''; o.mood = ''; w.scene?.add(B.root); alive++; if (B.root) B.root.visible = false; drop(o); o.next = 0; o.mode = ''; if (near) plan(o, 'go', h.x, f.walk, h.z);
     if (h.kind === 'air' && b.wing) { b.up = 1.2; b.lift = 1.2; }
   }
   function vanish(o) { if (!o.B) return; if (o.bug >= 0) { charm.flit(o.bug, false); o.bug = -1; } nav.leave(o.b); w.scene?.remove(o.B.root); beasts.free(o.B); o.B = o.b = null; alive--; if (o.mate) { o.mate.mate = null; o.mate = null; } if (close === o) close = null; }
@@ -149,12 +169,12 @@ export function createWild({ W, C, w, beasts, me, sky = null, say = null, help =
   // ---------------------------------------------------------- every picture
   function update(dt, t) {
     T += dt; pace += (Math.hypot(me.vx || 0, me.vz || 0) - pace) * Math.min(1, dt * 9); still = pace < 0.4 ? still + dt : 0; const s = now(t ?? T), max = Math.max(3, (MOST[w.tier] || 7) - Math.max(0, (nav.guests || 0) - 1)); turn++; // near the camp your own creatures come first
-    let best = null, bd = 3.6, wait = null, wd = COME, last = null, ld = 0;
+    let best = null, bd = 3.6, wait = null, wd = COME * 2, last = null, ld = 0;
     for (const [id, o] of list) {
       const b = o.b, dx = (b ? b.x : o.home.x) - me.x, dz = (b ? b.z : o.home.z) - me.z, dy = (b ? b.y : o.home.y) - me.y, d = Math.sqrt(dx * dx + dz * dz + dy * dy); o.near2 = d; o.kind ||= BY_ID[o.wild.species].rig;
-      if (!o.B) { if (o.bye) { list.delete(id); continue; } if (d < SOON && !beasts.ready(o.wild.species)) { if (!o.asked) { o.asked = true; Promise.resolve(beasts.load(o.wild.species)).catch(() => { o.asked = false; }); } } else if (d < wd && (o.wait -= dt) <= 0 && (d > FAR || !seen(o.home.x, o.home.y + 0.4, o.home.z, o.home.r + 1.5))) { wait = o; wd = d; } continue; }
+      if (!o.B) { if (o.bye) { list.delete(id); continue; } if (d < SOON && !beasts.ready(o.wild.species)) { if (!o.asked) { o.asked = true; Promise.resolve(beasts.load(o.wild.species)).catch(() => { o.asked = false; }); } } else if ((!o.back || (o.rest -= dt) <= 0) && d < COME && turnFor(o, d, dy) < wd && (o.wait -= dt) <= 0 && (d > (o.back ? SOFT : FAR) || o.back && o.rest < -SHOW || !seen(o.home.x, o.home.y + 0.4, o.home.z, o.home.r + 1.5))) { wait = o; wd = turnFor(o, d, dy); } continue; }
       if (o.inCombat) continue; // the field encounter owns this rig, including its capture animation
-      if (d > ld) { ld = d; last = o; }
+      if (turnFor(o, d, dy) > ld) { ld = turnFor(o, d, dy); last = o; }
       o.dt += dt; if (d > 34 && (turn + b.id) % (d > 50 ? 3 : 2)) continue; const st = Math.min(0.1, o.dt); o.dt = 0; // far away: fewer steps
       if (o.gift) { gift(o, st); if (!o.B) list.delete(id); continue; }
       if (o.bye) { o.byeT += st; if ((!seen(b.x, b.y + 0.3, b.z, 1) || d > 26 || o.byeT > 30) && o.byeT > 0.4) o.want = 0; else if (idle(o)) away(o); live(nav, o, st, me); if (o.fade <= 0) { vanish(o); list.delete(id); continue; } }
@@ -167,7 +187,7 @@ export function createWild({ W, C, w, beasts, me, sky = null, say = null, help =
       }
       nav.move(b, st, me); if (b.landed) w.fx?.burst('puff', b.x, b.y + 0.05, b.z, { n: 3, scale: 0.5 }); show(o, st);
     }
-    if (wait && alive < max) appear(wait); else if (last && last !== close && !last.bye && !last.gift && !last.held && (wait && ld > wd + 14 || alive > max && ld > 24)) last.out = true; // too many: the one farthest away makes room, softly
+    if (wait && alive < max) appear(wait); else if (last && last !== close && !last.bye && !last.gift && !last.held && (wait && ld > wd + (wait.back ? 9 : 14) || alive > max && ld > 24)) last.out = true; // too many: the one farthest away makes room, softly
     if (best && close && best !== close && close.B && !(close.run > 0.3)) { const l = Math.hypot(close.b.x - me.x, close.b.z - me.z) - close.b.r; if (l < 4 && l < bd + 0.6) { best = close; bd = l; } } close = best; if (best) { Y.wild = best.wild; Y.B = best.B; Y.d = Math.max(0, bd); }
     charm.update(dt, cid);
   }
@@ -175,15 +195,15 @@ export function createWild({ W, C, w, beasts, me, sky = null, say = null, help =
   function take(id) { const o = list.get(id); if (!o || !o.B) { list.delete(id); return null; } quit(o); const b = o.b; nav.born = { species: o.wild.species, hue: o.wild.hue || 'plain', x: b.x, y: b.y, z: b.z, yaw: b.yaw, used: false }; o.gift = nav.born; o.gt = 0; o.want = 1; if (close === o) close = null; return nav.born; }
   function gift(o, dt) { const g = o.gift, b = o.b; o.gt += dt; if (g.used) { vanish(o); return; } if (o.gt < 0.5) { show(o, dt); return; } const u = clamp((o.gt - 0.5) / 1.1); o.B.glow?.(u); o.want = u < 0.5 ? 1 : 0; b.y += dt * u * 2.2; if ((o.sp = (o.sp || 0) - dt) <= 0) { o.sp = 0.08; w.fx?.burst('fireflies', b.x, b.y + b.h * 0.5, b.z, { n: 2 }); } show(o, dt); if (u >= 1 && o.fade <= 0) { if (nav.born === g) nav.born = null; vanish(o); } }
   function scare(id) { const o = list.get(id); if (!o || !o.B) return; o.held = false; o.told = 1; quit(o); const b = o.b, a = Math.atan2(b.x - me.x, b.z - me.z); let P = null; for (let i = 0; i < 7 && !P; i++) { const c = a + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.45, x = b.x + Math.sin(c) * 2, z = b.z + Math.cos(c) * 2; if (nav.free(x, b.y + 0.3, z, b.r, b) && nav.F > b.y - 0.6) P = { x, y: nav.F, z }; } if (P) plan(o, 'leap', P.x, P.y, P.z); plan(o, 'turn', me.x, 0, me.z, 0.9); plan(o, 'do', 'call', 0); feel(o, 'calm'); sound(o, 'call', 0.8); o.bye = true; o.byeT = -2.5; away(o); }
-  function fell(id) { const o = list.get(id); if (!o) return; vanish(o); list.delete(id); }
+  function fell(id) { const o = list.get(id); if (!o) return; if (o.wild.life != null) fallen.set(oneOf(id), T); vanish(o); list.delete(id); }
   return {
     set, update, take, scare, fell, sound, flee(id, far) { const o = list.get(id); if (o?.B && !o.inCombat) { o.held = false; o.told = 1; flee(o, far); } }, // sound, flee: combat/aggro.js
     // Practice arrives beside an actual visitor. Bring it into view even if the camera is already on it.
     async greet(id) { const o = list.get(id); if (!o) return; await beasts.load(o.wild.species); if (list.get(id) !== o) return; if (!o.B) appear(o); return o; },
     get near() { return close ? Y : null; },
-    lend(id, on = true) { const o = list.get(id); if (!o) return false; if (!!o.lent !== on) { o.lent = on; if (!o.inCombat) { o.held = on; if (o.B && on) quit(o); o.turn = null; } } return true; }, // a friend fights this one: his is the one you see, yours is out of the picture until he is done
+    lend(id, on = true) { const o = find(id); if (!o) return false; if (!!o.lent !== on) { o.lent = on; if (!o.inCombat) { o.held = on; if (o.B && on) quit(o); o.turn = null; } } return true; }, // a friend fights this one: his is the one you see, yours is out of the picture until he is done
     hold(id, on = true) { const o = list.get(id); if (o?.B) { o.held = on; if (on) { quit(o); o.bye = o.out = false; o.want = 1; } } }, // while you sing to it nobody else moves it
-    at(id) { return list.get(id)?.B || null; }, get list() { return list; }, nav,
+    at(id) { return list.get(id)?.B || null; }, get list() { return list; }, find, get late() { return late; }, nav,
     dispose() { for (const o of list.values()) vanish(o); list.clear(); charm.dispose(); },
   };
 }
