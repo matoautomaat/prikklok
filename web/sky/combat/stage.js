@@ -71,6 +71,7 @@ export function createStage({ w, you, at, audio, settings, beasts = null, zh = f
       sign = createSign(); sign.mesh.visible = false; scene.add(sign.mesh);
       view = createCombatView({ w, you, audio: quiet, cam: { shake() {}, kick() {} }, input: { rumble() {}, buzz() {} }, beast: e => models.get(e?.id) || null, floor: () => at.y });
     });
+    for (let i = 0; i < 8; i++) dummy(i).root.visible = false; // all of them now: the picture learns them unseen, and your first example is whole
   }
   function dummy(i) { // straw figure i, made once and kept
     if (straw[i]) return straw[i];

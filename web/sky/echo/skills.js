@@ -37,7 +37,7 @@ export function put(set, place, id) { const out = set.slice(), was = out.indexOf
 export function createSkills(ctx) {
   const { t, zh, icon, audio, say } = ctx, H = ctx.hero, of = q => t.of(q), nl = s => (zh ? s : s.replace('.', ',')), stage = () => ctx.stage;
   const nameOf = key => (key === 'root' ? of(SPECS[spec()].name) : GIFTS[key] ? of(GIFTS[key].name) : zh ? SKILLS[key].zh : SKILLS[key].name), kind = k => say('kind.' + k);
-  let branch = null, node = null, look = null, slot = null, putting = false, sure = false, busy = false, asked = false, fresh = null, news = '', shining = null;
+  let branch = null, node = null, look = null, slot = null, putting = false, sure = false, busy = false, asked = false, fresh = null, news = '', shining = null, moved = false;
   const spec = () => BRANCHES.find(b => b.id === branch)?.spec ?? 0, B = () => BRANCHES.find(b => b.id === branch), can = h => h.v >= 2, held = h => ITEMS[h.gear.weapon]?.family || 'sword';
   const seen = h => { if (!look || !kindsOf(h).includes(look)) look = held(h); return look; }, handsFor = (h, k) => ({ kind: k, shield: canShield(k) && !!h.gear.offhand });
   const set = (h, k = seen(h)) => playSet(setOf(h, k), h.level, h.sovereign).slice(0, PLACES), plays = (h, k = seen(h)) => playKit(setOf(h, k), h, handsFor(h, k));
@@ -99,7 +99,7 @@ export function createSkills(ctx) {
     const key = node, k = seen(h), hands = handsFor(h, k);
     if (key === 'root') { const mine = h.spec === spec(); return `<div class="sk-card"><h1>${esc(nameOf('root'))}</h1><div class="sk-text"><p class="sk-info">${esc(say('sk.root'))}</p><p class="sk-line is-now"><small>${esc(say(mine ? 'sk.now' : 'sk.gives'))}</small><b>${esc(worth(SPECS[spec()].stats, 1))}</b></p></div><div class="sk-do"><button type="button" class="sky-bar ${mine ? '' : 'is-main'}" data-do="lesson" ${mine ? 'disabled' : ''}><span>${esc(say(mine ? 'sk.lesson' : 'sk.choose'))}</span></button></div></div>`; }
     const s = state(h, key), g = GIFTS[key], r = rank(h, key), top = topOf(key), off = !suits(key, hands), need = needOf(key), left = !g && s === 'on' && r < top && earned(h, key) === r ? RANKS[r] - usesOf(h, +key) : 0, bought = h.tree?.[key], now = plays(h);
-    const get = off && s !== 'shut' ? kindsFor(key).find(q => q !== held(h) && bestOf(h, q)) || (kindsFor(key).includes(held(h)) ? held(h) : null) : null;
+    const get = s !== 'shut' && !suits(key, holds(h, ITEMS)) ? kindsFor(key).find(q => q !== held(h) && bestOf(h, q)) || (kindsFor(key).includes(held(h)) ? held(h) : null) : null; // what you really hold, not only what you look at
     const after = g?.after && s === 'need' ? g.after : null;
     const rows = top < 2 ? '' : `${r ? `<p class="sk-line is-now" data-rank="${r}"><small>${esc(r >= top ? say('sk.rank', { n: r }) : say('sk.now'))}</small><b>${esc(what(key, r))}</b></p>` : ''}${r < top ? `<p class="sk-line is-next" data-rank="${r + 1}"><small>${esc(say('sk.rank', { n: r + 1 }))}</small><b>${esc(what(key, r + 1))}</b></p>` : ''}`;
     const main = s === 'shut' ? `<button type="button" class="sky-bar" disabled><span>${esc(shutWord(key))}</span></button>` : after ? `<button type="button" class="sky-bar" data-node="${after}"><span>${esc(say('sk.first', { w: nameOf(after) }))}</span></button>`
@@ -140,7 +140,7 @@ export function createSkills(ctx) {
   return {
     html() { const h = H(); return branch ? page(h) : slot != null ? choose(h) : start(h); },
     around: () => `<div class="sk-over"><button type="button" class="sky-round is-plain sk-again" data-do="again" aria-label="${esc(say('sk.again'))}" ${stage()?.playing ? '' : 'hidden'}>${icon('again')}</button></div>`,
-    after(sheet, root) { sheet.classList.toggle('is-branch', !!branch); paintItems(root || sheet); shining = fresh = null; if (H().v == null && !asked) { asked = true; ctx.send({ enter: true })?.then?.(ok => { if (ok) ctx.again(); }); } },
+    after(sheet, root) { sheet.classList.toggle('is-branch', !!branch); paintItems(root || sheet); shining = fresh = null; if (moved) { moved = false; sheet.querySelector('.sk-node[aria-pressed=true]')?.focus({ preventScroll: true }); } if (H().v == null && !asked) { asked = true; ctx.send({ enter: true })?.then?.(ok => { if (ok) ctx.again(); }); } },
     tap(d) {
       const h = H(), was = sure; sure = false; if (d.do !== 'less') news = '';
       if (d.kind) { look = d.kind; audio.play?.('tap'); if (slot != null) node = null; stand(); return true; }
@@ -176,7 +176,7 @@ export function createSkills(ctx) {
     // arrows and the cross of a controller walk over the signs of the tree. false: the book finds the next button itself
     move(x, y) {
       if (!branch || putting) return false; const L = [{ key: 'root', x: ROOT[0], y: ROOT[1] }, ...cells(branch)], a = L.find(c => String(c.key) === String(node)); if (!a) return false;
-      const far = c => { const dx = c.x - a.x, dy = (c.y - a.y) * .8, on = dx * x + dy * y; return on > 6 ? on + Math.abs(dx * y - dy * x) * 2.2 : Infinity; }, b = L.reduce((m, c) => (far(c) < far(m) ? c : m), a); if (b === a) return false; node = String(b.key); putting = false; news = ''; audio.play?.('tap'); example(node); return true;
+      const far = c => { const dx = c.x - a.x, dy = (c.y - a.y) * .8, on = dx * x + dy * y; return on > 6 ? on + Math.abs(dx * y - dy * x) * 2.2 : Infinity; }, b = L.reduce((m, c) => (far(c) < far(m) ? c : m), a); if (b === a) return false; node = String(b.key); moved = true; putting = false; news = ''; audio.play?.('tap'); example(node); return true;
     },
     wide: () => (branch ? 'two' : ''), dot: () => { const h = H(); return can(h) && freeOf(h) > 0 && BRANCHES.some(b => [...b.spells, ...b.gifts].some(k => upable(h, k))); }, warm() { stage()?.warm?.(); },
     get branch() { return branch; }, get node() { return node; }, get slot() { return slot; }, get kind() { return look; }, get busy() { return busy; },
