@@ -11,14 +11,14 @@ import { TUNES, penta } from './music.js';
 
 export const NEAR = 25, HEARD = 16, JOIN = 9; // metres: a friend for whom the button is there, how far you hear his music, how near to dance along by the big button
 const WORDS = { dance: ['Dance', '跳舞'], along: ['Dance along', '一起跳'], stop: ['Stop dancing', '停下'] };
-// one eighth of a dance, as notes. say(what, midi, loud, seconds, { at, off, to }) as in music.js
-export function eighth(say, d, i) {
+// one eighth of a dance, as notes. note(what, midi, loud, seconds, { at, off, to }) as say() in music.js
+export function eighth(note, d, i) {
   const at = (row, n = i) => (row ? row[n % row.length] : '.'), len = 30 / d.bpm, F = o => ({ to: 'hand', off: 0.12, ...o }), n = at(d.lead);
-  if (/[0-9a-e]/.test(n)) { let k = 1; while (k < 8 && at(d.lead, i + k) === '-') k++; let m = d.key + penta(parseInt(n, 16)); if (d.voice === 'fl') while (m < 69) m += 12; say(d.voice, m, d.vol, len * k * (d.voice === 'fl' ? 0.95 : 1.6), F(d.voice === 'fl' ? { up: 0.03 } : null)); }
-  const o = at(d.bass); if (/[0-9]/.test(o)) say('bs', d.key + penta(+o) - 24, 0.42, len * (at(d.bass, i + 1) === '-' ? 6 : 1.7), F()); const c = at(d.chord); if (/[0-9a]/.test(c)) for (const q of [0, 2]) say('gz', d.key + penta(parseInt(c, 16) + q), 0.13, len * 1.2, F());
-  const b = at(d.bell); if (/[0-9a-e]/.test(b)) say('bl', d.key + penta(parseInt(b, 16)) + (d.key < 60 ? 12 : 0), 0.15, 0, F()); for (const k in d.drum) { const v = +at(d.drum[k]); if (v) say(k, 0, (v / 9) ** 1.3 * 0.55, 0, F()); }
+  if (/[0-9a-e]/.test(n)) { let k = 1; while (k < 8 && at(d.lead, i + k) === '-') k++; let m = d.key + penta(parseInt(n, 16)); if (d.voice === 'fl') while (m < 69) m += 12; note(d.voice, m, d.vol, len * k * (d.voice === 'fl' ? 0.95 : 1.6), F(d.voice === 'fl' ? { up: 0.03 } : null)); }
+  const o = at(d.bass); if (/[0-9]/.test(o)) note('bs', d.key + penta(+o) - 24, 0.42, len * (at(d.bass, i + 1) === '-' ? 6 : 1.7), F()); const c = at(d.chord); if (/[0-9a]/.test(c)) for (const q of [0, 2]) note('gz', d.key + penta(parseInt(c, 16) + q), 0.13, len * 1.2, F());
+  const b = at(d.bell); if (/[0-9a-e]/.test(b)) note('bl', d.key + penta(parseInt(b, 16)) + (d.key < 60 ? 12 : 0), 0.15, 0, F()); for (const k in d.drum) { const v = +at(d.drum[k]); if (v) note(k, 0, (v / 9) ** 1.3 * 0.55, 0, F()); }
 }
-TUNES.dance_beat ||= (say, key, o = {}) => { const d = DANCES[o.dance]; if (d) eighth((w, m, v, l, q) => say(w, m, v, l, { ...q, at: (q?.at || 0) + (o.at || 0) }), d, o.i); };
+TUNES.dance_beat ||= (note, key, o = {}) => { const d = DANCES[o.dance]; if (d) eighth((w, m, v, l, q) => note(w, m, v, l, { ...q, at: (q?.at || 0) + (o.at || 0) }), d, o.i); };
 
 export function createDance({ root, ui, t, X, p, w, same, audio, mates = () => null, may = () => true, pals = () => [] }) {
   const doc = root.ownerDocument, zh = t.lang === 'zh' ? 1 : 0, clock = () => same.now(), me = createDancer(clock), layer = ui.layer('da-layer'), btn = doc.createElement('button'); sheet(doc); btn.type = 'button'; btn.className = 'sky-round da-btn'; btn.hidden = true; layer.append(btn);

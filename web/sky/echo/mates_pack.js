@@ -21,10 +21,10 @@ export const giantOf = f => (f?.kind === 'giant' && f.foes[0]?.boss ? f.foes[0] 
 
 export function createPack({ zh = false, tell = () => {} } = {}) {
   const parts = new Map(); let me = null, joined = null; // parts: friend -> { id, name, life, done }; me: your own fight; joined: the giant you had a part in, and with whom
-  const say = (k, o = {}) => WORDS[k][zh ? 1 : 0].replace(/\{(\w)\}/g, (_, c) => o[c] ?? '');
+  const text = (k, o = {}) => WORDS[k][zh ? 1 : 0].replace(/\{(\w)\}/g, (_, c) => o[c] ?? '');
   const with_ = id => [...parts.values()].filter(q => q.id === id), names = l => l.slice(0, 2).map(q => q.name).join(zh ? '、' : ', ') + (l.length > 2 ? ' +' + (l.length - 2) : '');
   return {
-    parts, say, of: with_,
+    parts, text, of: with_,
     // what there is to see of a friend's fight at this moment (fightOf), or null
     hear(key, name, f) {
       const g = giantOf(f), was = parts.get(key);
@@ -39,14 +39,14 @@ export function createPack({ zh = false, tell = () => {} } = {}) {
     // own: { id, hp, max } of the giant that you fight now, or null. Once a picture, after hear()
     update(own) {
       if (own) { me = { id: own.id, hp: own.hp, max: own.max }; const l = with_(own.id); if (l.length) joined = { id: own.id, done: false, names: names(l) }; else if (joined?.id !== own.id) joined = null; }
-      else if (me) { const won = me.hp <= 0, l = with_(me.id).filter(q => !q.done); if (joined && joined.id === me.id) { if (!won) joined = null; else { joined.done = true; if (l.length) tell(say('rest', { n: names(l) })); } } me = null; }
-      for (const id of new Set([...parts.values()].map(q => q.id))) if (me?.id !== id && !with_(id).some(q => !q.done)) { if (joined?.done && joined.id === id) { tell(say('all', { n: joined.names })); joined = null; } for (const [k, q] of parts) if (q.id === id) parts.delete(k); }
+      else if (me) { const won = me.hp <= 0, l = with_(me.id).filter(q => !q.done); if (joined && joined.id === me.id) { if (!won) joined = null; else { joined.done = true; if (l.length) tell(text('rest', { n: names(l) })); } } me = null; }
+      for (const id of new Set([...parts.values()].map(q => q.id))) if (me?.id !== id && !with_(id).some(q => !q.done)) { if (joined?.done && joined.id === id) { tell(text('all', { n: joined.names })); joined = null; } for (const [k, q] of parts) if (q.id === id) parts.delete(k); }
       if (joined?.done && !with_(joined.id).length) joined = null;
     },
     // the bar of everybody together, for your own giant e; null when you are alone with it
     bar(e) {
       const l = e?.boss ? with_(e.id) : []; if (!l.length || !(e.max > 0)) return null; let hp = Math.max(0, e.hp); for (const q of l) hp += q.life * e.max;
-      return { hp, max: e.max * (l.length + 1), people: l.length + 1, line: say('part', { n: names(l), p: Math.ceil(100 * clamp(e.hp / e.max, 0, 1)) }) };
+      return { hp, max: e.max * (l.length + 1), people: l.length + 1, line: text('part', { n: names(l), p: Math.ceil(100 * clamp(e.hp / e.max, 0, 1)) }) };
     },
     clear() { parts.clear(); me = joined = null; },
   };
