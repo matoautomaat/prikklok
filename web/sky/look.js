@@ -391,7 +391,7 @@ function createSky(U, base, tier, lean) {
   const add = (g, o, order) => { const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ depthWrite: false, ...o, uniforms: { ...uni, ...(o.uniforms || {}) } })); m.frustumCulled = false; m.renderOrder = order; m.matrixAutoUpdate = false; group.add(m); return m; };
 
   // the air: colour from the horizon up, thin high clouds, the sun, at dusk the stars. alpha 0 = open sky (for the rays, see below)
-  add(new THREE.SphereGeometry(10, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.5 + 0.09), { side: THREE.BackSide, blending: THREE.NoBlending, uniforms: { wisps: { value: wisps }, stars: U.stars, open: U.open, brush: U.brush, moonPic: { value: moon }, moon: U.moon, moonAt: U.moonAt, moonSun: U.moonSun, sunny: U.sunny, spin: U.spin },
+  add(new THREE.SphereGeometry(10, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.5 + 0.18 /* from high up the edge of the sea lies lower than from the garden */), { side: THREE.BackSide, blending: THREE.NoBlending, uniforms: { wisps: { value: wisps }, stars: U.stars, open: U.open, brush: U.brush, moonPic: { value: moon }, moon: U.moon, moonAt: U.moonAt, moonSun: U.moonSun, sunny: U.sunny, spin: U.spin },
     vertexShader: `varying vec3 d; void main() { d = position; vec3 p = position; ${flat} }`,
     fragmentShader: `uniform vec3 top, mid, low, disc, skGlow, skSunCol, cLit, skFogCol; uniform sampler2D wisps, brush, moonPic; uniform vec3 moonAt, moonSun; uniform float stars, skTime, open, moon, sunny, spin; varying vec3 d;
       float hash( vec3 p ) { p = fract( p * 0.3183 + 0.1 ); p *= 17.0; return fract( p.x * p.y * p.z * ( p.x + p.y + p.z ) ); }${RIVER}

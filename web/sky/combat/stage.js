@@ -251,7 +251,8 @@ export function createStage({ w, you, at, audio, settings, beasts = null, zh = f
     const d = camera.position.distanceTo(sign.mesh.position), px = 2 * d * tan(camera.fov * PI / 360) / (w.renderer.domElement.clientHeight || 1); sign.size(px); sign.mesh.quaternion.copy(camera.quaternion);
     // it never hangs over the edge of the free part of the screen, nor behind the paper
     const W = w.renderer.domElement.clientWidth || 1, H = w.renderer.domElement.clientHeight || 1, q = sign.see.copy(sign.pos).project(camera), x = (q.x + 1) / 2 * W, y = (1 - q.y) / 2 * H, half = sign.half() + 6, in_ = (v, a, b) => (a > b ? (a + b) / 2 : max(a, min(b, v)));
-    const gx = in_(x, rect.left + half, rect.left + rect.width - half) - x, gy = in_(y, rect.top + 24, rect.top + rect.height - 24) - y;
+    const gy = in_(y, rect.top + 24, rect.top + rect.height - 24) - y, shut = y + gy < 74 && rect.left + rect.width > W - 40 ? 58 : 0; // upright the round sign to close lies in that corner
+    const gx = in_(x, rect.left + half, rect.left + rect.width - half - shut) - x;
     if (gx || gy) sign.mesh.position.add(sign.see.set(gx * px, -gy * px, 0).applyQuaternion(camera.quaternion));
   }
   function frame(dt, t, r, { low = false, reduced = false } = {}) {
