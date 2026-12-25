@@ -11,7 +11,9 @@ const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k), rgb = h => { const
 
 // may somebody have them open here? C: the land (near(x, z) gives what stands there). p: his feet
 export function roomAt(C, x, y, z) {
-  for (const s of C?.near?.(x, z) || []) { if (s.gone || s.kind === 'land' || s.cy == null || s.x0 == null) continue; const top = s.cy, foot = top - (s.h || 0), wide = foot < y + 1.9 ? 0.75 : 0.35; if (top < y + 0.7 || foot > y + FREE) continue; if (x > s.x0 - wide && x < s.x1 + wide && z > s.z0 - wide && z < s.z1 + wide) return false; }
+  for (const s of C?.near?.(x, z) || []) { if (s.gone) continue; const top = s.cy, foot = top - (s.h || 0); if (!(top > y + 0.7) || foot > y + FREE) continue;
+    if (s.kind === 'land') { if (foot > y + 0.7 && s.sd(x, z) < 0) return false; continue; } // an island that hangs low over you; the hill beside you is no wall
+    const dx = abs(x - s.cx), dz = abs(z - s.cz), wide = foot < y + 1.9 ? 0.7 : 0.3; if (s.kind === 'cyl' ? hypot(dx, dz) < s.r + wide : dx < s.hx + wide && dz < s.hz + wide) return false; }
   return true;
 }
 // -> { ok, t }: how long it has been good. One of these for each figure
