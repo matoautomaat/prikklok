@@ -1,4 +1,4 @@
-// WOLKENTUIN: the small map at the right (web/sky/echo/minimap.js) and the painting it borrows from the big one (map.js), without a screen:
+// WOLKENTUIN: the small map at the top left (web/sky/echo/minimap.js) and the painting it borrows from the big one (map.js), without a screen:
 // where a mark comes, that the land is painted once and then only moved, that it goes away where it should, and that every land can be painted.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -12,8 +12,8 @@ import { makeCourse as isles } from '../../web/sky/places/isles.js';
 let drawn = 0; // everything that is done to a picture is counted
 const pen = () => new Proxy({ createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) }, { get: (o, k) => o[k] ?? ((...a) => { drawn++; for (const v of a) if (typeof v === 'number') assert.ok(Number.isFinite(v), String(k)); }), set: (o, k, v) => { if (typeof v === 'number') assert.ok(Number.isFinite(v), String(k)); return true; } });
 class El { constructor(tag) { this.tag = tag; this.kids = []; this.style = { setProperty(k, v) { this[k] = v; }, removeProperty(k) { delete this[k]; } }; this.dataset = {}; this.cls = new Set(); this.classList = { toggle: (k, v) => (v ? this.cls.add(k) : this.cls.delete(k)), contains: k => this.cls.has(k) }; if (tag === 'canvas') this.getContext = () => (this.pen ??= pen()); }
-  get firstChild() { return this.kids[0]; } get lastChild() { return this.kids.at(-1); } append(e) { e.up = this; this.kids.push(e); } insertBefore(e, b) { e.up = this; this.kids.splice(this.kids.indexOf(b), 0, e); } remove() { if (this.up) this.up.kids.splice(this.up.kids.indexOf(this), 1); } setAttribute() {} getBoundingClientRect() { return { left: 700, right: 792, top: 58, bottom: 150 }; }
-  set innerHTML(h) { this.kids = []; if (h.includes('sky-mini-in')) { const a = new El('span'), b = new El('i'), c = new El('i'); a.append(new El('i')); b.append(new El('i')); b.append(new El('i')); void c; this.append(a); this.append(b); } } }
+  get children() { return this.kids; } get firstChild() { return this.kids[0]; } get lastChild() { return this.kids.at(-1); } append(e) { e.up = this; this.kids.push(e); } insertBefore(e, b) { e.up = this; this.kids.splice(this.kids.indexOf(b), 0, e); } remove() { if (this.up) this.up.kids.splice(this.up.kids.indexOf(this), 1); } setAttribute() {} getBoundingClientRect() { return { left: 14, right: 124, top: 10, bottom: 120 }; }
+  set innerHTML(h) { this.kids = []; if (h.includes('sky-mini-in')) { const a = new El('span'), b = new El('i'); a.append(new El('i')); b.append(new El('i')); b.append(new El('i')); this.append(a); this.append(b); this.append(new El('i')); } } }
 const win = { innerWidth: 844, innerHeight: 390, performance, listeners: {}, addEventListener(k, f) { this.listeners[k] = f; }, removeEventListener(k) { delete this.listeners[k]; } }, doc = { defaultView: win, createElement: t => new El(t) }; globalThis.document = doc;
 const { createMinimap, sizeFor, perMetre, spot } = await import('../../web/sky/echo/minimap.js');
 
@@ -24,8 +24,8 @@ function game(more = {}) {
   const go = n => { for (let i = 0; i < n; i++) for (const f of frames) f(1 / 60); }, ready = () => { for (let i = 0; i < 5000 && !m.on; i++) go(1); assert.ok(m.on); }; return { m, me, on, save, root, go, ready, frames, hud };
 }
 
-test('the size: 92 on a phone however it is held, 150 on a PC, smaller on the smallest', () => {
-  assert.equal(sizeFor(844, 390), 92); assert.equal(sizeFor(390, 844), 92); assert.equal(sizeFor(1920, 1080), 150); assert.equal(sizeFor(1366, 650), 150); assert.ok(sizeFor(568, 320) < 92); assert.ok(46 / perMetre(92) > 30 && 75 / perMetre(150) > 40);
+test('the size: 110 on a phone however it is held, 164 on a PC, smaller on the smallest', () => {
+  assert.equal(sizeFor(844, 390), 110); assert.equal(sizeFor(390, 844), 110); assert.equal(sizeFor(1920, 1080), 164); assert.equal(sizeFor(1366, 650), 164); assert.ok(sizeFor(568, 320) < 92); assert.ok(55 / perMetre(110) > 30 && 82 / perMetre(164) > 40);
 });
 
 test('a mark: over the land when near, on the rim in the right direction when far, never outside', () => {
@@ -40,9 +40,16 @@ test('the land is painted once and then only moved, smoothly; only finding the m
 });
 
 test('it goes away indoors, on a ride and when you say so in the book, and it comes back; then the room under the book is free', () => {
-  const { m, on, go, ready, save, root } = game(); ready(); assert.equal(root.style['--mini'], '98px'); on.hide = true; go(20); assert.ok(m.el.hidden); assert.equal(root.style['--mini'], '0px'); on.hide = false; go(20); assert.ok(!m.el.hidden);
-  save.set({ minimap: false }); go(20); assert.ok(m.el.hidden); save.set({ minimap: true }); go(20); assert.ok(!m.el.hidden); win.innerWidth = 1920; win.innerHeight = 1080; win.listeners.resize(); assert.equal(m.size, 150); assert.equal(root.style['--mini'], '156px'); win.innerWidth = 844; win.innerHeight = 390; m.dispose(); assert.equal(root.style['--mini'], undefined);
+  const { m, on, go, ready, save, root } = game(); ready(); assert.equal(root.style['--mini'], '116px'); on.hide = true; go(20); assert.ok(m.el.hidden); assert.equal(root.style['--mini'], '0px'); on.hide = false; go(20); assert.ok(!m.el.hidden);
+  save.set({ minimap: false }); go(20); assert.ok(m.el.hidden); save.set({ minimap: true }); go(20); assert.ok(!m.el.hidden); win.innerWidth = 1920; win.innerHeight = 1080; win.listeners.resize(); assert.equal(m.size, 164); assert.equal(root.style['--mini'], '170px'); win.innerWidth = 844; win.innerHeight = 390; m.dispose(); assert.equal(root.style['--mini'], undefined);
   assert.equal(createProfile('new', { getItem: () => null, setItem() {} }).settings.minimap, true); assert.equal(createProfile('old', { getItem: () => '{"settings":{"sfx":0.3}}', setItem() {} }).settings.minimap, true, 'an old save gets it too'); for (const l of ['nl', 'zh']) assert.ok(texts(l).has('minimap'));
+});
+
+test('the arrow turns with you, the beam with where you look; the land is as sharp as a phone shows it', () => {
+  const E = Array(16).fill(0); E[10] = 1; const { m, me, go, ready } = game({ w: { camera: { matrixWorld: { elements: E } } } }); ready(); const [beam, way] = m.el.children[1].children.length === 2 ? m.el.children[1].children : m.el.kids.find(k => k.kids.length === 2 && k.tag === 'i').kids;
+  me.yaw = Math.PI; go(2); assert.equal(way.style.transform, 'rotate(0.000rad)', 'to the north: up'); me.yaw = Math.PI / 2; go(2); assert.equal(way.style.transform, 'rotate(1.571rad)', 'to the east: right');
+  assert.match(beam.style.transform, /^rotate\(-?0\.000rad\)$/, 'the camera looks north'); E[10] = 0; E[8] = -1; go(2); assert.equal(beam.style.transform, 'rotate(1.571rad)', 'the camera looks east');
+  assert.ok(m.land.width / parseFloat(m.land.style.width) >= 2.7, `${m.land.width} for ${m.land.style.width}: dots of the painting per point on the screen`); m.dispose();
 });
 
 test('the marks: the restaurant always, the goal while there is one, temples only on isles you have seen', () => {
@@ -50,8 +57,8 @@ test('the marks: the restaurant always, the goal while there is one, temples onl
   const q = C.temples.find(o => !save.areas.includes(o.area)); assert.ok(!m.pins.has('t' + q.id)); save.visit(q.area); go(20); assert.ok(m.pins.has('t' + q.id)); m.dispose();
 });
 
-test('the travel ship is always on the map: in every land beside your face where you arrive, and on the rim when it is far', async () => {
-  for (const k of LANDS) { const L = k === 'isles' ? C : (await openPlace(placeOf(k))).makeCourse({ level: 2 }), H = L.harbour.ship, D = L.start; for (const [size, face, mark] of [[92, 13, 9.5], [150, 16, 12.5]]) { const s = spot(H.x, H.z, D, size, perMetre(size)); assert.ok(Math.hypot(s.x - size / 2, s.y - size / 2) > (face + mark) * 0.8, `${k} ${size}: under your face`); } }
+test('the travel ship is always on the map: in every land beside your arrow where you arrive, and on the rim when it is far', async () => {
+  for (const k of LANDS) { const L = k === 'isles' ? C : (await openPlace(placeOf(k))).makeCourse({ level: 2 }), H = L.harbour.ship, D = L.start; for (const [size, face, mark] of [[110, 13, 9.5], [164, 17, 12.5]]) { const s = spot(H.x, H.z, D, size, perMetre(size)); assert.ok(Math.hypot(s.x - size / 2, s.y - size / 2) > (face + mark) * 0.8, `${k} ${size}: under your arrow`); } }
   const { m, go, ready, me } = game(); ready(); me.x = 200; go(20); assert.ok(m.pins.get('boat').on && m.pins.get('boat').far); m.dispose();
 });
 
