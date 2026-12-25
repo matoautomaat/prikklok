@@ -12,7 +12,7 @@ import * as H from '../../web/sky/echo/rules/house.js';
 
 const T0 = 1.76e12;
 function world(people = { me: 'An', you: 'Bo' }) {
-  const db = memoryDb({ people }), core = createCore(db); let now = T0, n = 0;
+  const db = memoryDb({ people }), core = createCore(db, undefined, null, { turns: true }); let now = T0, n = 0;
   const who = staff => { const P = { state: emptyState(), async do(action, args = {}, wait = 4000) { now += wait; const a = await core.run({ staff, action, args: { rid: 'house-' + n++, ...args }, now, roll: 0.4 }); P.state = applyAnswer(P.state, a); return a; } }; return P; };
   return { db, who, get now() { return now; } };
 }
