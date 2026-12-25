@@ -11,7 +11,7 @@ import { Math } from './rt_exact.js';
 import { dist, spot, trace, turn, yawTo } from './rt_space.js';
 
 export const EVADE = {
-  plain: 2.97, far: 4.7, // metres: an ordinary dodge, and the longest one, for a way out that is further off
+  plain: 2.97, far: 4.7, near: 2.2, // metres: an ordinary dodge; the longest one, for a way out that is further off; the shortest, when you leave it to the game and are out soon
   body: .4, // clear of the edge by so much
   soon: 1.6, // seconds: what lands later than this is not what you dodge
   giant: .6, // a giant's attack without a way out only goes past you when you press this late
@@ -55,7 +55,7 @@ export function wayOut(F, stick) {
   if (!first) return null;
   const e = first.source, marks = e.cue?.marks.includes(first) ? e.cue.marks.filter(live) : [first];
   const rest = F.warnings.filter(s => live(s) && !marks.includes(s) && until(s, p) < EVADE.soon);
-  const back = dist(e, p) > .05 ? yawTo(e, p) : p.yaw + Math.PI, wish = stick ?? back, pull = stick === undefined ? .25 : 1.2;
+  const back = dist(e, p) > .05 ? yawTo(e, p) : p.yaw + Math.PI, wish = stick ?? back, pull = stick === undefined ? .25 : 1.2, least = stick === undefined ? EVADE.near : EVADE.plain;
   const list = [];
   for (const k of stick === undefined ? WAYS : [0, ...WAYS]) {
     const yaw = wish + k; let out = 0, end = 0;
@@ -63,7 +63,7 @@ export function wayOut(F, stick) {
       const at = spot(p, yaw, l), clear = !marks.some(s => reached(s, at, EVADE.body));
       if (!clear) { out = 0; end = 0; continue; }
       if (!out) out = l;
-      if (l >= EVADE.plain - EVADE.step / 2) { end = l; break; }
+      if (l >= least - EVADE.step / 2) { end = l; break; }
     }
     if (!end) continue;
     const at = spot(p, yaw, end), other = rest.filter(s => reached(s, at, EVADE.body)).length;
@@ -74,7 +74,7 @@ export function wayOut(F, stick) {
   list.sort((a, b) => a.cost - b.cost);
   for (const o of list) { // only now the ground: usually the first one is open
     const to = trace(F, p, o.yaw, o.end + .3), l = dist(p, to);
-    if (l >= o.end || l > 1.2 && !marks.some(s => reached(s, to, EVADE.body))) return { yaw: o.yaw, stride: Math.max(1, Math.min(l, o.end) / EVADE.plain), marks, when };
+    if (l >= o.end || l > 1.2 && !marks.some(s => reached(s, to, EVADE.body))) return { yaw: o.yaw, stride: Math.max(least, Math.min(l, o.end)) / EVADE.plain, marks, when };
   }
   return { yaw: null, stride: 1, marks, when };
 }

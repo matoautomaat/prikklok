@@ -8,7 +8,7 @@ import { BY_ID } from '../../web/sky/echo/rules/species.js';
 import { createNav } from '../../web/sky/echo/nav.js';
 import { moor } from '../../web/sky/places/wharf.js';
 
-const T0 = 1.8e12, KEYS = ['castle', 'haunt', 'peak', 'bellwater'], far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z, (a.y ?? b.y) - b.y);
+const T0 = 1.8e12, KEYS = ['castle', 'haunt', 'peak', 'bellwater', 'skerry'], far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z, (a.y ?? b.y) - b.y);
 const land = {}; for (const k of KEYS) { const { makeCourse } = await import(`../../web/sky/places/${k}.js`); const C = land[k] = makeCourse(); moor(C); C.late?.(); }
 
 test('there is room at every home, and nobody lives where you arrive, rest or meet a giant', () => {
@@ -27,7 +27,7 @@ test('there is room at every home, and nobody lives where you arrive, rest or me
 });
 
 test('no home of these lands is ever empty, with a mix of kinds; the home world and the park are as they were', () => {
-  const least = { castle: 60, haunt: 40, peak: 80, bellwater: 35 };
+  const least = { castle: 60, haunt: 40, peak: 80, bellwater: 35, skerry: 12 };
   for (const k of KEYS) { const H = LANDS[k].HOMES, slots = H.reduce((n, h) => n + h.slots, 0); assert.ok(H.every(h => h.busy)); assert.ok(slots >= least[k], `${k}: ${slots}`);
     for (let i = 0; i < 60; i++) { const l = wildsAt(T0 + i * 171000, H); assert.equal(l.length, slots, k); assert.ok(new Set(l.map(w => w.species)).size >= 6, k); assert.equal(new Set(l.map(w => w.id)).size, l.length); for (const w of l) assert.ok(BY_ID[w.species]); } }
   assert.ok(HOMES.every(h => !h.busy)); assert.deepEqual(LANDS.park.HOMES, []); assert.ok(wildsAt(T0, HOMES).every(w => w.id.split('.').length === 3 && w.until - w.since === WINDOW));

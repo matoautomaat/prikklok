@@ -32,7 +32,7 @@ test('the lift from the marsh to the bells: still until the chime has rung, then
   C.risen = false; assert.ok(up() < 4); C.risen = true; assert.ok(up() > BELLS + 1.5, up()); C.risen = false;
 });
 test('homes, finds and the ground of the stag lie on solid ground; every text is there twice', () => {
-  for (const q of [...C.homes, ...C.finds]) assert.ok(Math.abs(C.ground(q.x, q.z) - q.y) < .3, q.id); assert.equal(C.homes.length, 4);
+  for (const q of [...C.homes, ...C.finds]) assert.ok(Math.abs(C.ground(q.x, q.z) - q.y) < .3, q.id); assert.ok(C.homes.length >= 12, 'more to meet (the owner, 25-12)');
   for (let a = 0; a < 6.28; a += .3) for (const r of [3, 8, 14]) assert.ok(Math.abs(C.ground(STAG.x + Math.sin(a) * r, STAG.z + Math.cos(a) * r) - BELLS) < .3, `${a} ${r}`);
   for (const [k, v] of Object.entries(TEXTS)) assert.ok(v.length === 2 && /[一-鿿]/.test(v[1]), k); assert.ok(SHELF > BELLS);
 });

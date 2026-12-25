@@ -46,8 +46,9 @@ export function makeCourse({ level = 2 } = {}) {
   C.trails.push({ from: 'sk_wharf', to: 'sk_shore', w: 3.4, pts: WEST.map(([x, z]) => [x, at(x, z), z]) });
 
   // ---- three small meetings beside the ways, and a few things the sea left
-  const home = (n, area, x, z, r, slots, kind) => C.homes.push({ id: 'sk_' + n, area, x, y: at(x, z), z, r, slots, kind });
+  const home = (n, area, x, z, r, slots, kind) => C.homes.push({ id: 'sk_' + n, area, x, y: at(x, z), z, r, slots, kind, busy: 1 }); // busy: never empty, and always back (echo/rules/wilds.js)
   home('dune', 'meadow', -34, 28, 2.6, 2, 'grass'); home('pools', 'falls', 35, 28, 2.6, 2, 'grass'); home('stones', 'crags', -44, 9, 2.6, 2, 'grass');
+  home('palms', 'meadow', 21, 34, 2.6, 2, 'grass'); home('hill', 'falls', 50, 17, 2.6, 2, 'grass'); home('east', 'falls', 46, 8, 2.6, 2, 'grass'); home('wharf', 'meadow', -20, 40, 2.6, 1, 'grass');
   [['dumpling', 11, 37], ['shard', 28, 15.4], ['crystal', -35, -7], ['dumpling', -47, 0], ['crystal', 40, -11]].forEach(([kind, x, z], i) => C.finds.push({ id: 'sk_f' + (i + 1), area: 'camp', kind, x, y: at(x, z) + .05, z }));
 
   // ---- Skerrok. notice, begins: metres at which it opens its eyes, and at which it comes (combat/lair.js)

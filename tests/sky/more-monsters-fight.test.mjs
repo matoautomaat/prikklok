@@ -16,7 +16,7 @@ import { createNav } from '../../web/sky/echo/nav.js';
 import { createWild } from '../../web/sky/echo/wild.js';
 import { moor } from '../../web/sky/places/wharf.js';
 
-const T0 = 1.8e12, code = c => e => e.code === c, copy = o => JSON.parse(JSON.stringify(o)), KEYS = ['haunt', 'peak', 'castle', 'bellwater'];
+const T0 = 1.8e12, code = c => e => e.code === c, copy = o => JSON.parse(JSON.stringify(o)), KEYS = ['haunt', 'peak', 'castle', 'bellwater', 'skerry'];
 const course = async k => { const C = (await import(`../../web/sky/places/${k}.js`)).makeCourse(); moor(C); C.late?.(); return C; };
 const box = () => { const m = new Map(); return { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) }; };
 async function world() {
