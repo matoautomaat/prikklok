@@ -3,7 +3,7 @@
 .sky-book[data-tab=skills] .sky-paper { background: #fbf5e6 padding-box; }
 .sk-head { display: flex; align-items: center; gap: 8px; flex: none; margin-bottom: 4px; } .sky .sk-head h1 { flex: 1; min-width: 0; text-align: left; margin: 0; }
 .sk-points { flex: none; padding: 5px 12px; border-radius: 15px; font: 600 14px/1.25 var(--sans); font-variant-numeric: tabular-nums; color: var(--ink2); box-shadow: inset 0 0 0 1.4px #d9c79d; }
-.sk-points.is-on { background: #f6dc97; color: #5b3f06; box-shadow: inset 0 0 0 1.4px #c98f1f; } .sk-points.is-back { animation: sk-pop .5s ease-out; }
+.sk-points > i { font-style: normal; font-size: 12px; margin-right: 6px; } .sk-points.is-on { background: #f6dc97; color: #5b3f06; box-shadow: inset 0 0 0 1.4px #c98f1f; } .sk-points.is-back { animation: sk-pop .5s ease-out; }
 .sk-in { display: flex; flex-direction: column; gap: 10px; } .sk-in > * { flex: none; } .sky .sk-carry .you-small { margin: 6px 0; }
 
 /* ---- which weapon, and the three that go along */
@@ -32,7 +32,7 @@
 .sky .sk-list button[aria-pressed=true] { box-shadow: 0 0 0 2px #fbf5e6, 0 0 0 4.500px var(--gold); } .sky .sk-list .is-set { box-shadow: 0 0 0 3px var(--jade); }
 .sky .sk-list .is-off, .sky .sk-list .is-shut { background: #a7afa3; box-shadow: 0 0 0 1.5px #d6c9a6; } .sk-list .is-off > svg:first-child, .sk-list .is-shut > svg:first-child { opacity: .62; }
 .sk-list small { position: absolute; right: -5px; bottom: -4px; min-width: 20px; padding: 2px 4px; border-radius: 9px; background: #fbf5e6; color: var(--ink2); font: 650 12px/1.2 var(--sans); box-shadow: 0 0 0 1px #d6c9a6; }
-.sk-need { width: 1em; height: 1em; } .sk-list .sk-need, .sk-node > .sk-need { position: absolute; right: -5px; bottom: -4px; width: 21px; height: 21px; padding: 3px; border-radius: 50%; background: #fbf5e6; color: var(--ink2); box-shadow: 0 0 0 1px #d6c9a6; }
+.sk-need { width: 1em; height: 1em; } .sk-node > .sk-need { top: -3px; } .sk-list .sk-need { bottom: -4px; } .sk-list .sk-need, .sk-node > .sk-need { position: absolute; right: -5px; width: 21px; height: 21px; padding: 3px; border-radius: 50%; background: #fbf5e6; color: var(--ink2); box-shadow: 0 0 0 1px #d6c9a6; }
 .sk-say { flex: none; border-top: 1px solid #e3d5b4; padding-top: 7px; margin-top: 4px; } .sky .sk-say h2 { display: flex; align-items: center; flex-wrap: wrap; gap: 3px 10px; margin: 0; font: 500 19px/1.2 var(--serif); color: var(--ink); } .sky .sk-say p { font-size: 14px; line-height: 1.35; color: var(--ink2); min-height: 2.7em; }
 
 /* ---- a branch: the tree on one side, the card on the other. The paper is wider for it and the stage smaller */
@@ -49,7 +49,7 @@
 .sky .sk-node[aria-pressed=true] > i { box-shadow: 0 0 0 2.5px #fbf5e6, 0 0 0 5.5px var(--gold); outline: 0; }
 .sky .sk-node.is-root { width: 58px; height: 58px; margin: -29px 0 0 -29px; } .sk-node.is-root > i { width: 52px; height: 52px; background: color-mix(in srgb, var(--c) 62%, #1c3438); box-shadow: 0 0 0 2px #cdb079; } .sk-node.is-root.is-mine > i { box-shadow: 0 0 0 3.5px var(--c); }
 .sk-node > b { display: none; } .sk-node > small { position: absolute; top: 46px; left: 50%; transform: translateX(-50%); font: 600 12px/1.1 var(--sans); color: var(--ink2); white-space: nowrap; }
-.sk-node .sk-dots { position: absolute; top: 48px; left: 50%; transform: translateX(-50%); } .sk-node.is-gift .sk-dots { top: 51px; }
+.sk-node .sk-dots { padding: 1px 3px; border-radius: 6px; background: #fbf5e6; position: absolute; top: 48px; left: 50%; transform: translateX(-50%); } .sk-node.is-gift .sk-dots { top: 51px; }
 .sk-dots { display: inline-flex; gap: 3px; } .sk-dots i { width: 7px; height: 7px; border-radius: 50%; box-shadow: inset 0 0 0 1.3px #b3a27a; } .sk-dots .is-won { background: var(--jade); box-shadow: none; } .sk-dots .is-got { background: var(--gold); box-shadow: none; border-radius: 2px; }
 .sk-dots .is-new { animation: sk-pop .55s ease-out .12s backwards; } .sk-node.is-new > i { animation: sk-glow .8s ease-out; }
 @keyframes sk-pop { 0% { scale: .3; } 55% { scale: 1.7; } 100% { scale: 1; } } @keyframes sk-glow { 0% { filter: brightness(2.1); box-shadow: 0 0 0 2px #fff3c4, 0 0 26px 12px rgba(255, 216, 115, .9); } 100% { filter: none; } }
@@ -57,23 +57,23 @@
 /* ---- the card of the chosen one */
 .sk-card { display: flex; flex-direction: column; min-height: 0; min-width: 0; border-left: 1px solid #e3d5b4; padding-left: 14px; } .sky .sk-card h1 { display: flex; align-items: center; flex-wrap: wrap; gap: 3px 10px; flex: none; text-align: left; margin: 4px 0 2px; font-size: 21px; line-height: 1.15; }
 .sk-card h1 .sk-dots i { width: 9px; height: 9px; } .sk-text { flex: 1; min-height: 0; } .sk-class { padding: 2px 8px; border-radius: 9px; font: 600 12px/1.3 var(--sans); font-style: normal; color: var(--ink2); box-shadow: inset 0 0 0 1.2px #cdb079; } .sk-class.is-medium { color: #2d6fa8; } .sk-class.is-ultimate { color: #93600a; background: #f6dc97; }
-.sky .sk-how { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 7px; font-size: 13px; line-height: 1.3; color: var(--ink2); } .sk-how .sk-need { width: 19px; height: 19px; flex: none; } .sky .sk-how span { flex: 1 1 60%; } .sky .sk-how button { min-height: 44px; font: 600 14px/1.2 var(--sans); color: var(--jade); text-decoration: underline; text-underline-offset: 3px; }
+.sky .sk-how { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 7px; font-size: 13px; line-height: 1.3; color: var(--ink2); } .sk-how .sk-need { width: 19px; height: 19px; flex: none; } .sky .sk-how span { flex: 1 1 60%; } .sky .sk-how button { min-height: 44px; margin: -6px 0; font: 600 14px/1.2 var(--sans); color: var(--jade); text-decoration: underline; text-underline-offset: 3px; }
 .sky .sk-info { font-size: 14px; line-height: 1.35; margin: 3px 0 6px; }
 .sky .sk-line { display: grid; grid-template-columns: 58px 1fr; align-items: baseline; gap: 6px; padding: 4px 6px; margin: 0 -6px; border-radius: 9px; font-size: 13.5px; line-height: 1.3; transition: background .25s ease; } .sk-line small { font: 500 12.5px/1.3 var(--sans); color: var(--ink2); } .sk-line b { font-weight: 550; } .sk-line.is-next b, .sk-line.is-next small { color: #7b5208; }
 .sk-line.is-playing { background: #f3e4bd; }
 .sk-do { display: flex; gap: 8px; align-items: stretch; flex: none; padding-top: 8px; } .sky .sk-do .sky-bar { flex: 1; min-width: 0; margin: 0 !important; min-height: 46px; padding-inline: 8px; } .sk-do .you-sq.is-set { color: var(--jade) !important; }
-.sk-where { flex: none; padding-top: 6px; } .sky .sk-where p { font-size: 13px; color: var(--ink2); } .sk-where .sk-row { margin-bottom: 0; } .sk-where .sk-three button { animation: sk-call 1.2s ease-in-out infinite alternate; } @keyframes sk-call { to { box-shadow: 0 0 0 4px var(--gold); } }
+.sk-where { flex: none; padding-top: 6px; } .sky .sk-where p { font-size: 13px; color: var(--ink2); } .sk-where .sk-row { margin: 4px 3px 2px; gap: 6px; } .sk-where .sk-three { gap: 9px; } .sky .sk-where .sk-three button { width: 44px; height: 44px; padding: 7px; } .sky .sk-where .you-sq { width: 44px; height: 44px; } .sk-where .sk-three button { animation: sk-call 1.2s ease-in-out infinite alternate; } @keyframes sk-call { to { box-shadow: 0 0 0 4px var(--gold); } }
 .sk-over { position: absolute; inset: 0; } .sky .sk-again { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); pointer-events: auto; } .sky .sk-again[hidden] { display: none; } .sky .sk-again:not(.is-calling) { opacity: .72; }
 
 /* ---- a phone that lies */
 @media (orientation: landscape) and (max-height: 430px) {
-  .sky-book[data-tab=skills].is-broad .sky-sheet { width: min(60vw, 500px); } .sky-book[data-tab=skills].is-broad .sky-stage { right: calc(var(--r) + 50px + min(60vw, 500px)); }
-  .sk-head { margin: -8px 0 0; } .sk-in { gap: 7px; } .sk-tree { min-height: 0; } .sky .sk-card h1 { font-size: 19px; margin-top: 0; } .sky .sk-six button { min-height: 52px; padding-block: 4px; } .sky .sk-do .sky-bar { min-height: 44px; } .sky .sk-row { margin-block: 2px 4px; } .sky .sk-say p { min-height: 0; }
+  .sky-book[data-tab=skills].is-broad .sky-sheet { width: min(56vw, 468px); } .sky-book[data-tab=skills].is-broad .sky-stage { right: calc(var(--r) + 50px + min(56vw, 468px)); }
+  .sk-head:has(.you-back) { margin: -8px 0 0; } .sk-in { gap: 7px; } .sk-tree { min-height: 0; } .sky .sk-card h1 { font-size: 19px; margin-top: 0; } .sky .sk-six button { min-height: 52px; padding-block: 4px; } .sky .sk-do .sky-bar { min-height: 44px; } .sky .sk-row { margin-block: 2px 4px; } .sky .sk-say p { min-height: 0; }
 }
 /* ---- upright: the tree, and the card under it at your thumb */
 @media (orientation: portrait) {
   .sky-book[data-tab=skills].is-broad .sky-stage { right: 0; height: 32%; } .sky-book[data-tab=skills].is-broad .sky-sheet { width: auto; top: 32%; }
-  .sk-two { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(196px, 1.02fr) minmax(0, 1fr); } .sk-head { margin-top: -8px; } .sk-tree { min-height: 0; } .sk-card { border-left: 0; border-top: 1px solid #e3d5b4; padding: 4px 0 0; }
+  .sk-two { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(196px, 1.02fr) minmax(0, 1fr); } .sk-head:has(.you-back) { margin-top: -8px; } .sk-tree { min-height: 0; } .sk-card { border-left: 0; border-top: 1px solid #e3d5b4; padding: 4px 0 0; }
 }
 @media (min-width: 1100px) and (min-height: 640px) {
   .sky-book[data-tab=skills].is-broad .sky-sheet { width: 640px; } .sky-book[data-tab=skills].is-broad .sky-stage { right: calc(9vw + 640px); }

@@ -12,6 +12,7 @@ import { ready } from './view_ready.js';
 import { combatFraming, threat, steer } from './framing.js';
 import { createHud } from './interface.js';
 import { createPause } from '../echo/settings.js'; // BAG
+import { createLevelUp } from '../echo/level_up.js'; // BAG
 import { createPadMenu } from './pad_menu.js'; // SCREEN
 import { createWaiting } from './waiting.js';
 import { createCombat, MAX_STEPS } from './rules.js';
@@ -88,6 +89,7 @@ export function createHunt(context) {
   const yard = land === 'isles' ? createPractice({ C, w, floor, settings }) : null; // HANDS: the straw figures
   const toYard = () => { const q = yard.stand(); set(q.x, q.y, q.z, q.yaw); }; // HANDS: from the page of a spell
   const pause = createPause({ root, t, settings, back, leave: () => { back(); controller.escape(); } }); // BAG
+  const levelUp = createLevelUp({ box: root, zh: t.lang === 'zh', audio, open: f => context.openBook?.('skills', f) }); // BAG
   const padMenu = createPadMenu({ root, open: () => menu('gear'), free: () => !blocked() }); // SCREEN: a controller in the menus
   const hud = createHud({ ...context, settings, word, menu, back, start });
   const controller = createController({ root, input, cam, settings, skills: () => options.stats.skills, fight: fighting, available, menu, start, back, pick: (x, y) => hud.pick(x, y), paused: () => pause.open });
@@ -268,8 +270,8 @@ export function createHunt(context) {
       clearTimeout(slowly); if (disposed) return;
       if (a.how === 'old') { line.renew(); return; }
       const up = (a.hero?.level ?? 0) > before;
-      if (up) audio.play('finish'); // a new level is worth a sound and a word, not a card over the field
-      if (a.heroXP) ui.say([up && word('Nu niveau ', '升到 ') + a.hero.level + word('', ' 级'), names, spoils(a)].filter(Boolean).join('  ·  '), { icon: 'grow', ms: up ? 4600 : 3600 });
+      if (up) { audio.play('finish'); levelUp.show(before, a.hero.level); } // BAG: a new level is worth a sound and one small line, not a card over the field
+      if (a.heroXP) ui.say([names, spoils(a)].filter(Boolean).join('  ·  '), { icon: 'grow', ms: 3600 });
     }, e => {
       clearTimeout(slowly); if (disposed) return;
       if (e?.code === 'kept') { owed = true; return; }
@@ -441,6 +443,7 @@ export function createHunt(context) {
     set(c.x, c.y, c.z, c.yaw ?? Math.PI);
   }
   async function finish(result) {
+    const was = hero().level; // BAG
     ending = true; controller.reset(); input.reset();
     if (result === 'escape') {
       if (F.frame >= MAX_STEPS) ui.say(word('Het dier gaat rustig verder. Probeer het straks nog eens', '它悠闲地走开了，待会儿再试试吧'), { icon: 'paw' });
@@ -465,6 +468,7 @@ export function createHunt(context) {
         // The small win card is part of the picture (interface.js). Without it: one line, and the new equipment opens.
         if (a && hud.won) hud.won({ xp: a.heroXP || 0, item: item || null, materials: materials(a) });
         else if (a) { if (item && encounter.wild) showLoot = item.id; ui.say(spoils(a), { icon: 'grow', ms: 4200 }); }
+        if (a?.hero) levelUp.show(was, a.hero.level); // BAG
       }
       resolve({ ...a, won: !lost, how: lost ? 'lost' : 'won' });
     } catch (e) {
@@ -581,6 +585,6 @@ export function createHunt(context) {
       view.pose(F, X, dt, options);
     },
     stop() { if (open) halfway(); resolve?.({ how: 'left' }); },
-    dispose() { disposed = true; w.brawl = brawl = 0; this.stop(); if (spare) beasts.free(spare.B); off(); controller.dispose(); pause.dispose(); padMenu.dispose(); moods.dispose(); hud.dispose(); yard?.dispose(); view.dispose(); line.dispose(); },
+    dispose() { disposed = true; w.brawl = brawl = 0; this.stop(); if (spare) beasts.free(spare.B); off(); controller.dispose(); pause.dispose(); levelUp.dispose(); padMenu.dispose(); moods.dispose(); hud.dispose(); yard?.dispose(); view.dispose(); line.dispose(); },
   };
 }

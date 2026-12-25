@@ -57,7 +57,7 @@ export function createSkills(ctx) {
   // ------------------------------------------------------------ the pieces
   const art = key => (GIFTS[key] ? giftArt(key) : skillArt(SKILLS[key]));
   const dots = (h, key) => { const n = topOf(key); if (n < 2) return ''; const r = rank(h, key), won = GIFTS[key] || state(h, key) === 'shut' ? 0 : earned(h, key), open = state(h, key) !== 'shut'; return `<span class="sk-dots" aria-hidden="true">${Array.from({ length: n }, (_, i) => `<i class="${open && i < won ? 'is-won' : i < r && open ? 'is-got' : ''}${fresh === key && i === r - 1 ? ' is-new' : ''}"></i>`).join('')}</span>`; };
-  const points = h => `<span class="sk-points${freeOf(h) > 0 ? ' is-on' : ''}${shining === 'less' ? ' is-back' : ''}">${esc(freeOf(h) === 1 ? say('sk.point') : say('sk.points', { n: freeOf(h) }))}</span>`;
+  const points = (h, brief = false) => `<span aria-label="${esc(freeOf(h) === 1 ? say('sk.point') : say('sk.points', { n: freeOf(h) }))}" class="sk-points${freeOf(h) > 0 ? ' is-on' : ''}${shining === 'less' ? ' is-back' : ''}">${brief ? '<i aria-hidden="true">◆</i>' + freeOf(h) : esc(freeOf(h) === 1 ? say('sk.point') : say('sk.points', { n: freeOf(h) }))}</span>`;
   const three = (h, choose = true) => { const all = set(h), now = plays(h); return `<div class="sk-three" role="group">${now.map((id, i) => { const waits = all[i] !== id && SKILLS[all[i]] ? all[i] : 0; return `<button type="button" data-four="${i}" aria-pressed="${choose && slot === i}" aria-label="${esc(nameOf(id))}${waits ? ', ' + esc(nameOf(waits) + ' ' + say('sk.waits')) : ''}">${skillArt(SKILLS[id])}${waits ? `<u>${skillArt(SKILLS[waits])}</u>` : ''}</button>`; }).join('')}</div>`; };
   const weapons = h => { const k = seen(h), L = kindsOf(h); return `<div class="sk-kinds" role="radiogroup" aria-label="${esc(say('sk.kinds'))}">${L.map(q => `<button type="button" role="radio" data-kind="${q}" aria-checked="${q === k}" aria-label="${esc(kind(q))}">${itemArt(bestOf(h, q) || q + 0)}</button>`).join('')}</div>`; };
   function little(h, id) { // the whole branch, very small: what is yours is full
@@ -70,8 +70,8 @@ export function createSkills(ctx) {
   function start(h) {
     const k = seen(h), up = nextUp(h.level), spent = costOf(h);
     return `<div class="sk-head"><h1>${esc(say('tab.skills'))}</h1>${points(h)}</div><div class="sk-in sky-roll">
-      <div class="sk-carry">${weapons(h)}<p class="you-small">${esc(say('you.four', { w: kind(k) }))}</p>${three(h)}</div>
-      <div class="sk-six">${BRANCHES.map(b => `<button type="button" data-branch="${b.id}" style="--c:${HUE[b.id]}" class="${h.spec === b.spec ? 'is-mine' : ''}"><span class="sk-root">${rootArt(b.id)}</span><b>${esc(of(SPECS[b.spec].name))}</b>${little(h, b.id)}${[...b.spells, ...b.gifts].some(q => upable(h, q)) ? '<u class="you-dot"></u>' : ''}</button>`).join('')}</div>
+      <div class="sk-carry">${weapons(h)}<p class="you-small">${esc(say('sk.with', { w: kind(k) }))}</p>${three(h)}</div>
+      <div class="sk-six">${BRANCHES.map(b => `<button type="button" data-branch="${b.id}" style="--c:${HUE[b.id]}" class="${h.spec === b.spec ? 'is-mine' : ''}"><span class="sk-root">${rootArt(b.id)}</span><b>${esc(of(SPECS[b.spec].name))}</b>${little(h, b.id)}</button>`).join('')}</div>
       <div class="sk-foot">${up ? `<p class="you-small sk-next">${esc(say('sk.at', { n: up.level }))}${up.spells.map(id => `<button type="button" data-skill="${id}" aria-label="${esc(nameOf(id))}">${skillArt(SKILLS[id])}</button>`).join('')}</p>` : '<i></i>'}${spent > 0 && can(h) ? `<button type="button" class="sk-all${sure ? ' is-sure' : ''}" data-do="all">${esc(say(sure ? 'sk.sure' : 'sk.all'))}</button>` : ''}</div>${news ? `<p class="sk-news" role="status">${esc(news)}</p>` : ''}</div>`;
   }
   // ------------------------------------------------------------ choosing one of the three
@@ -109,7 +109,7 @@ export function createSkills(ctx) {
       <p class="sk-info">${esc(g ? say('gift.' + key) : zh ? SKILLS[key].info : SKILLS[key].text)}</p>${rows}${left > 0 ? `<p class="you-small">${esc(say(left === 1 ? 'sk.win1' : 'sk.win', { n: left }))}</p>` : ''}${news ? `<p class="sk-news" role="status">${esc(news)}</p>` : ''}</div>
       ${putting ? where : `<div class="sk-do">${main}${bought && can(h) ? `<button type="button" class="you-sq" data-do="less" aria-label="${esc(say('sk.less'))}"><span aria-hidden="true">−</span></button>` : ''}${!g && s === 'on' && !off ? `<button type="button" class="you-sq${now.includes(+key) ? ' is-set' : ''}" data-do="put" aria-label="${esc(say('sk.put'))}">${icon(now.includes(+key) ? 'check' : 'put')}</button>` : ''}</div>`}</div>`;
   }
-  const page = h => `<div class="sk-two"><div class="sk-side"><div class="sk-head"><button type="button" class="you-back" data-do="back" aria-label="${esc(t('back'))}">${icon('back')}</button><h1>${esc(of(SPECS[spec()].name))}</h1>${points(h)}</div>${tree(h)}</div>${card(h)}</div>`;
+  const page = h => `<div class="sk-two"><div class="sk-side"><div class="sk-head"><button type="button" class="you-back" data-do="back" aria-label="${esc(t('back'))}">${icon('back')}</button><h1>${esc(of(SPECS[spec()].name))}</h1>${points(h, true)}</div>${tree(h)}</div>${card(h)}</div>`;
 
   // ------------------------------------------------------------ the example on the stage
   const without = (h, key) => { const tree = { ...h.tree }; delete tree[key]; return { ...h, tree }; };

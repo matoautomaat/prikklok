@@ -16,7 +16,7 @@ import { faceOf, sizeOf, DAY } from './faces.js';
 import { createDex } from './book_dex.js';
 import { createYou } from './you.js';
 import { createBag } from './bag.js';
-import { createSettings } from './settings.js';
+import { createSettings, styles } from './settings.js';
 import { say as words } from './words_you.js';
 import { stateOf } from './dex.js';
 import { createMap } from './map.js';
@@ -24,10 +24,9 @@ import { createMap } from './map.js';
 const RAIL = [['you', 'person'], ['skills', 'spark'], ['bag', 'bag'], ['friends', 'friend'], ['twelve', 'twelve'], ['map', 'map'], ['set', 'gear']], TABS = RAIL.map(q => q[0]), LIVE = ['you', 'skills'], FULL = { power: 190, defense: 200, speed: 130 };
 const OLD = { me: f => ['you', f || 'wear'], gear: f => ['you', f], path: f => ['skills', f], make: f => ['bag', { shelf: 'use', kind: f }], home: f => ['bag', f ? { shelf: 'dear', spot: f } : { shelf: 'dear' }] }; // the names of before keep working
 const NEAR = { head: [0.66, 1.38], face: [0.66, 1.38], back: [1.0, 1.12], umbrella: [2.1, 1.14, 0.42] }; // how much of you is in the picture: height, middle, seen from how high
-const sheets = Promise.all(['you.css', 'skills.css'].map(n => new Promise(ok => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('./' + n, import.meta.url).href; l.onload = l.onerror = ok; document.head.append(l); setTimeout(ok, 2500); })));
 
 export async function createBook({ w, C, me, p, you, beasts, ui, audio, store, save, t, faces, hooks }) {
-  await sheets;
+  await styles;
   const icon = ui.icon, zh = t.lang === 'zh', say = (k, o) => words(zh, k, o), S = () => store.state, label = k => (['you', 'skills', 'bag', 'set'].includes(k) ? say('tab.' + k) : t('tab.' + k)), sign = ([k, ic]) => `<button type="button" role="tab" data-tab="${k}" aria-label="${esc(label(k))}" title="${esc(label(k))}">${icon(ic)}</button>`;
   const el = ui.view('book', 'sky-book', `<div class="sky-stage"><div class="you-around"></div><div class="bk-art"></div><div class="sky-strip"></div></div>
     <nav class="sky-rail" role="tablist">${RAIL.slice(0, 6).map(sign).join('')}<hr><button type="button" data-photo aria-label="${esc(t('photo'))}" title="${esc(t('photo'))}">${icon('camera')}</button>${sign(RAIL[6])}</nav>

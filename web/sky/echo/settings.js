@@ -8,6 +8,9 @@ import { PAD } from '../combat/controller.js';
 import { loadPrefs, savePrefs } from '../combat/preferences.js';
 import { say as words } from './words_you.js';
 
+// How the book looks. A fight needs it as well (the small sheet, the line after a new level), so it comes with whichever is first
+export const styles = typeof document === 'undefined' || !document.head ? null : Promise.all(['you.css', 'skills.css'].map(n => new Promise(ok => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('./' + n, import.meta.url).href; l.onload = l.onerror = ok; document.head.append(l); setTimeout(ok, 2500); })));
+
 const NAMES = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'View', 'Start', 'L3', 'R3', '↑', '↓', '←', '→'], CHOICE = { assist: [[0, 'set.off'], [0.5, 'set.half'], [1, 'set.on']], particles: [['auto', 'set.auto'], ['low', 'set.few'], ['high', 'set.many']] };
 
 // The rows about fighting, for both places. P: the choices of this device (combat/preferences.js)
