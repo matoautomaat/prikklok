@@ -31,7 +31,7 @@ export function createPeak(X) {
     for (const g of C.guards) {
       const d = dist(g.x, g.y, g.z), own = LAIR_OF[g.id], on = own ? room === own || room === HALL[g.id] && (g.id !== 'holle' || Q.opened) : !room && d < 52, f = figure[g.id] ||= { off: 0 };
       if (on) { f.off = 0; f.o = GI.show(g.id); f.on = f.o?.B?.body ? 0 : (f.on || 0) + dt; } else if (f.o?.B && playing !== g.id && ((f.off += dt) > 6 || d > 90)) { GI.show(g.id, false); f.o = null; }
-      if (f.o?.B) f.o.B.root.visible = (on || playing === g.id) && f.o !== alone && !lent.has(g.id); // never two of them in one lair
+      if (f.o?.B) f.o.B.root.visible = (on || playing === g.id) && f.o !== alone && (!lent.has(g.id) || !!film /* the friend's is not drawn then */); // never two of them in one lair
     }
     for (const g of C.guards) { // nobody walks through a giant; when it has bowed its head lies further out
       if (playing || busy || !figure[g.id]?.o?.B?.root.visible || abs(p.y - max(g.y, -44)) > 4) continue; const dx = p.x - g.x, dz = p.z - g.z, d = hypot(dx, dz) || 1, r = bowed(g.id) ? 8.6 : 5.2; if (d >= r) continue; const v = (p.vx * dx + p.vz * dz) / d, k = min(r - d, 6 * dt); p.x += dx / d * k; p.z += dz / d * k; if (v < 0) { p.vx -= dx / d * v; p.vz -= dz / d * v; }
@@ -188,7 +188,7 @@ export function createPeak(X) {
   function offers() {
     near = null; if (busy || film || playing || calling || !p.ground) return; for (const q of LIFT) if (open(q.id)) offer('lift.' + q.id, q.x, q.y, q.z, 1.9, 'rope', 'pk.liftgo', () => choose(q.id));
     if (again) offer('again', p.x + 1.2, p.y, p.z, 1.5, 'rope', 'pk.again', () => ride({ x: again.x, y: again.y, z: again.z, yaw: again.yaw })); // further away than anything you stand at, so every other button goes first
-    for (const g of C.guards) { if (lent.has(g.id)) continue; if (GI.at(g.id)?.B?.body ? !drawn(g.id) : !(figure[g.id]?.on > 12)) continue; /* never a button for a giant that is not there yet */ if (bowed(g.id) && dist(g.x, me.y, g.z) < 10.8) { offer('g.' + g.id, g.x, g.y < -44.5 ? -44 : g.y, g.z, 10.5, 'heart', 'do.pet', () => pat(g), t.of?.(g.name)); continue; } if (!seen(g.id) && when[g.id] === undefined) continue; /* first you see it */ if (LAIR.realtime?.(g.id)) continue; /* GIANT: no button, you strike or it sees you */ offer('g.' + g.id, g.stand.x, g.stand.y, g.stand.z, 6.5, 'duel', 'do.duel', () => meet(g), t.of?.(g.name)); }
+    for (const g of C.guards) { if (lent.has(g.id)) continue; if (GI.at(g.id)?.B?.body ? !drawn(g.id) : !(figure[g.id]?.on > 12)) continue; /* never a button for a giant that is not there yet */ if (bowed(g.id) && dist(g.x, me.y, g.z) < 10.8) { offer('g.' + g.id, g.x, g.y < -44.5 ? -44 : g.y, g.z, 10.5, 'heart', 'do.pet', () => pat(g), t.of?.(g.name)); continue; } if (!seen(g.id) && when[g.id] === undefined) continue; /* first you see it */ if (LAIR.realtime?.(g.id) || X.giant?.can && !X.giant.can()) continue; /* GIANT: no button, you strike or it sees you */ offer('g.' + g.id, g.stand.x, g.stand.y, g.stand.z, 6.5, 'duel', 'do.duel', () => meet(g), t.of?.(g.name)); }
     if (!Q.opened && room === 'heart') { const n = lit(); offer('door', Q.door.x, Q.door.y, Q.door.z + 2.2, 8, 'lantern', n < 4 ? 'pk.door' : 'pk.go', () => (n < 4 ? lights() : opening())); }
   }
   const pat = g => { const B = GI.at(g.id)?.B; if (B) B.do('happy', { then: () => { if (!gone && B.body) B.do('bow'); } }); play('breath', { vol: 0.8, at: [g.x, g.y + 2, g.z], reach: 14 }); w.fx.burst?.('hearts', mix(g.x, me.x, 0.4), me.y + 2.2, mix(g.z, me.z, 0.4)); };

@@ -116,7 +116,7 @@ export const STARS = [
   ['day', ['Met by day', '白天遇见过']],
   ['night', ["Met at dusk or at night", '傍晚或夜里遇见过']],
   ['weather', ['Met in rain, mist or storm', '在雨、雾或暴风中遇见过']],
-  ['strong', ['Saw a powerful move', '看过它沉稳地出招']],
+  ['strong', ['Saw its own talent', '见过它的本领']],
   ['caught', ['Became your friend', '成为你的伙伴']],
   ['fed', ['Gave a dumpling', '喂过它饺子']],
   ['friend', ['Five hearts', '有五颗心']],
