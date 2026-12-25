@@ -1,5 +1,4 @@
 @import url("./diamond.css");
-@import url("./skillpage.css");
 /* Ink, celadon and gold. Keep the centre clear even in portrait orientation. */
 .sky .rt [hidden] { display:none !important }
 .rt { position:absolute; inset:0; pointer-events:none; color:var(--ivory); text-shadow:0 1px 3px #16252a; --night:#132635ed; --line:#f6daa1; --green:#77efc8; --edge:rgba(251,218,156,.7); }

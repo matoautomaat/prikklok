@@ -1,9 +1,9 @@
-// The four buttons (diamond.js), the page where you choose (skillpage.js), old settings (preferences.js) and the straw figure (practice.js).
+// The four buttons (diamond.js), choosing a skill (echo/skills.js), old settings (preferences.js) and the straw figure (practice.js).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { sizes } from '../../web/sky/combat/diamond.js';
 import { padOf } from '../../web/sky/combat/preferences.js';
-import { put } from '../../web/sky/combat/skillpage.js';
+import { put } from '../../web/sky/echo/skills.js';
 import { createLessons } from '../../web/sky/combat/hints.js';
 import { SPOTS, LIFE, beginPractice, createCount } from '../../web/sky/combat/practice.js';
 import { SPELLS } from '../../web/sky/echo/rules/spells.js';
