@@ -19,7 +19,7 @@ import { statsFor } from './mates_say.js';
 import { createMateSound } from './mates_sound.js';
 import { createWalk } from './mates_walk.js';
 
-export const HELD = 45, FULL = 30, KNEEL = 0.65, LIE = 2.9, WALKS = { low: [1, 0], medium: [2, 1], high: [3, 2] }; // metres you still see a weapon, metres you see spells and strokes; s on one knee, s until he stands again; companions of the nearest friend and of the next
+export const HELD = 45, FULL = 30, KNEEL = 0.65, LIE = 2.9, WALKS = { low: [1, 0], medium: [2, 1], high: [3, 2] }; SHARP = { low: [5, 0], medium: [10, 0], high: [14, 9] }, SOFT = 3.5; // metres you still see a weapon, metres you see spells and strokes; s on one knee, s until he stands again; companions of the nearest friend and of the next; metres from the lens to where the nearest and the next keep their fine figure (13,500 triangles, the light one 2,300), and everybody else
 export const most = tier => (tier === 'low' ? 1 : 2); // friends with everything; the others have weapon, blows and dodge, without ribbons, spells, companions and sound
 
 // Out of the way of your own fight: beside the line from the lens to you, and beside the line from you to your animal. -> [dx, dz], at most 1.7 m
@@ -74,7 +74,7 @@ export function createShow({ w, C, me, audio, beasts = () => null, arms = () => 
     frame(dt, L, fight = null) { guard(() => {
       time += dt; own = !!fight; list.length = 0; const tier = w.look?.tier || 'medium', low = tier === 'low', n = most(tier), W = WALKS[tier] || WALKS.medium; let i = 0; if (ink) ink.start(low);
       for (const F of L) {
-        const S = all.get(F); if (!S) continue; const seen = !!F.c?.root.visible; S.rank = seen ? i++ : 9; S.full = seen && S.rank < n && F.d < FULL; if (F.c && S.rank < 2 && F.d < FULL + 6 && W[S.rank] && F.P.mates?.length) list.push({ F, n: W[S.rank] });
+        const S = all.get(F); if (!S) continue; const seen = !!F.c?.root.visible; S.rank = seen ? i++ : 9; S.full = seen && S.rank < n && F.d < FULL; if (F.c) F.c.lightAt = Math.max(SOFT, own ? 0 : (SHARP[tier] || SHARP.medium)[S.rank] || 0); if (F.c && S.rank < 2 && F.d < FULL + 6 && W[S.rank] && F.P.mates?.length) list.push({ F, n: W[S.rank] });
         if (S.full) ears.place(F.P.id, F, me, own); else ears.drop(F.P.id); if (!ink || !S.full || !real(F)) { S.spells.length = 0; S.trail?.reset(); continue; }
         const h = S.f.hero, A = h.action, m = S.gear && S.blade, fam = S.stats?.family, now = when(F), thin = own ? 0.4 : 0.85; F.c.bones.hand_l.getWorldPosition(hand);
         if (m && S.busy && fam !== 'bow' && fam !== 'book' && fam !== 'staff') { m.updateWorldMatrix(true, false); a.set(0, 0.13, 0).applyMatrix4(m.matrixWorld); b.set(0, m.userData.length || 1, 0).applyMatrix4(m.matrixWorld); (S.trail ||= bladeTrail(ink)).draw(a, b, F.c.root.position, h, now / 1000, S.stats.perk === 'infernal', low || calm || own); }

@@ -73,7 +73,7 @@ test('his companions walk behind him, stand beside the fight, and are gone with 
 });
 
 test('a phone: at most two in full, the others light; a low one only one', async () => {
-  assert.deepEqual(['low', 'medium', 'high'].map(most), [1, 2, 2]); for (const [tier, n, walk] of [['low', 1, 1], ['medium', 2, 3]]) { const R = await rig({ tier, friends: 4 }); R.L.forEach(q => R.fight(q)); R.go(3); const all = R.L.map(q => R.V.all.get(q.F)); assert.equal(all.filter(S => S.full).length, n, tier); assert.equal(R.V.walk.all.size, walk); assert.equal(R.named('katana').length, 4, 'everybody has his weapon'); assert.ok(all.slice(n).every(S => !S.spells.length)); let ribbons = 0; R.w.scene.traverse(o => { if (o.name === 'combat-ribbons') ribbons++; }); assert.equal(ribbons, 1, 'one batch for all'); R.V.dispose(); }
+  assert.deepEqual(['low', 'medium', 'high'].map(most), [1, 2, 2]); for (const [tier, n, walk] of [['low', 1, 1], ['medium', 2, 3]]) { const R = await rig({ tier, friends: 4 }); R.L.forEach(q => R.fight(q)); R.go(3); const all = R.L.map(q => R.V.all.get(q.F)); assert.equal(all.filter(S => S.full).length, n, tier); assert.equal(R.V.walk.all.size, walk); assert.equal(R.named('katana').length, 4, 'everybody has his weapon'); assert.ok(all.slice(n).every(S => !S.spells.length)); assert.equal(R.L.filter(q => q.F.c.lightAt > 3.5).length, 1, 'one fine figure at most'); let ribbons = 0; R.w.scene.traverse(o => { if (o.name === 'combat-ribbons') ribbons++; }); assert.equal(ribbons, 1, 'one batch for all'); R.V.dispose(); }
 });
 
 test('while you fight yourself he stands aside, is thinner and softer', async () => {
