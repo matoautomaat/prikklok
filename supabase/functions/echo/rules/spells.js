@@ -11,13 +11,13 @@ import { MORE } from './spells_more.js';
 // basic: fast, up to three uses wait for you · medium: slower, one use · ultimate: long, one use, with a scene of its own
 export const CLASSES = ['basic', 'medium', 'ultimate'];
 const CLASS = {
-  basic: [1, 15, 21, 38, 16, 42, 25, 33], medium: [39, 23, 41, 45, 43, 46, 29, 9, 19, 20, 28], ultimate: [37, 8, 40, 44],
+  basic: [1, 15, 21, 38, 16, 42, 25, 33], medium: [39, 23, 41, 45, 43, 46, 29, 9, 19, 20, 28], ultimate: [37, 8, 40],
 };
 export const SPELLS = {
   1: { how: 'press', wind: 6, busy: 12, every: 16, beats: [8, 9, 10, 11], breaks: 0, reach: 11, jump: 5,
     power: [6.4, 6, 5.7, 5.5], targets: [1, 2, 3, 4], others: .6 },
   15: { how: 'press', wind: 3, busy: 12, breaks: 0, reach: [7, 8, 9, 10], far: [4, 5, 6, 7], power: [40, 43, 46, 50] },
-  21: { how: 'press', wind: 2, busy: 24, breaks: 0, reach: [6, 7, 8, 9.5], width: 1.5,
+  21: { how: 'press', wind: 2, out: 16, back: 22, busy: 38, breaks: 0, reach: [6, 7, 8, 9.5], width: 1.5,
     power: [46, 49, 52, 55], targets: [2, 2, 3, 3], others: .5, down: .9 },
   38: { how: 'press', wind: 16, busy: 24, breaks: 0, reach: 16, speed: 22,
     power: [50, 53, 56, 60], targets: [1, 2, 3, 4], others: .5, blast: [1.4, 1.9, 2.8, 3.5], down: .9 },
@@ -36,8 +36,6 @@ export const SPELLS = {
   43: { how: 'press', wind: 6, busy: 160, every: 15, beats: 10, breaks: 0, reach: [7, 8, 9, 10], slack: 2,
     power: [8.4, 8.8, 9.2, 9.6], targets: [1, 1, 2, 3], others: .6, back: .6, most: .012 },
   29: { how: 'press', wind: 24, busy: 34, breaks: 0, reach: [4.5, 5, 5.5, 6], power: [44, 47, 50, 54], targets: 8, others: 1, throws: [3.5, 4.2, 5, 6], wall: 14, down: .9 },
-  // The pond remembers every blow you give while it lies there, and gives them all once more when it closes.
-  44: { how: 'press', wind: 8, busy: 14, breaks: 0, lasts: [300, 330, 360, 420], again: [.8, .9, 1, 1.1], power: [70, 74, 78, 84], reach: 14 },
   45: { how: 'press', wind: 24, busy: 26, breaks: 0, lasts: [720, 840, 1080, 1320], every: 78, lives: 4, reach: 10, power: [10, 9, 7.8, 7] },
   46: { how: 'press', wind: 0, busy: 240, breaks: .08, reach: 9, turns: [60, 80, 110], stays: [360, 480, 600, 780], again: 1200 },
   // For so long every dodge is ready at once, and the place you leave becomes a small cloud that bursts.
@@ -69,12 +67,12 @@ export const storeOf = (id, up = null) => up?.store ?? CHARGE[classOf(id)].store
 
 // An older spell plays as its first follower, or as the second when that one is in the set already. Saves keep the old number.
 export const BECOMES = {
-  2: [21, 29], 3: [1, 39], 4: [40, 16], 5: [37, 8], 6: [38, 39], 7: [16, 40], 10: [8, 39], 11: [29, 44], 12: [42, 38], 13: [44, 46], 14: [44, 8],
-  17: [29, 8], 18: [43, 15], 22: [37, 29], 24: [23, 40], 26: [23, 29], 27: [1, 43], 30: [8, 37], 31: [42, 1], 32: [41, 45], 34: [41, 16], 35: [43, 23], 36: [37, 8],
+  2: [21, 29], 3: [1, 39], 4: [40, 16], 5: [37, 8], 6: [38, 39], 7: [16, 40], 10: [8, 39], 11: [29, 16], 12: [42, 38], 13: [8, 46], 14: [8, 37],
+  17: [29, 8], 18: [43, 15], 22: [37, 29], 24: [23, 40], 26: [23, 29], 27: [1, 43], 30: [8, 37], 31: [42, 1], 32: [41, 45], 34: [41, 16], 35: [43, 23], 36: [37, 8], 44: [8, 37],
 };
 const ELSE = [1, 16, 38, 23, 19];
 // The level at which each one opens. Nowhere later than an older spell that it follows did, so nobody can lose one.
-const OPENS = { 1: 1, 16: 1, 38: 1, 23: 1, 19: 1, 21: 2, 29: 2, 42: 2, 15: 3, 9: 4, 44: 4, 25: 5, 39: 5, 20: 6, 8: 8, 40: 9, 37: 10, 41: 11, 43: 11, 45: 13, 46: 14 };
+const OPENS = { 1: 1, 16: 1, 38: 1, 23: 1, 19: 1, 21: 2, 29: 2, 42: 2, 15: 3, 9: 4, 8: 4, 25: 5, 39: 5, 20: 6, 40: 9, 37: 10, 41: 11, 43: 11, 45: 13, 46: 14 };
 for (const m of MORE) OPENS[m.id] = m.opens;
 export const opensAt = id => OPENS[BECOMES[id]?.[0] ?? id] ?? 61; // 61: only after the Iron Sovereign
 export const ownsSpell = (h, id) => Number.isInteger(id) && id > 0 && (isSpell(id) || Object.hasOwn(BECOMES, id)) && (!!h.sovereign || h.level >= opensAt(id));

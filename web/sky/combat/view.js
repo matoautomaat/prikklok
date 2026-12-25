@@ -279,15 +279,6 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
     const family = options.stats?.family;
     if (m && (family === 'staff' || family === 'book' || family === 'bow')) ranged(F, m, family);
     else if (m) sword(F, m, options.stats);
-    if (h.hover) { // DODGE: a dodge and the time after it have their own picture (view_dodge.js); rings are for flying
-      const col = INK.wind;
-      ink.loop(p, .16, .68, .18, col, .78, age * 6, 4.77, .05);
-      ink.loop(p, .29, .72, .071, 0xe7fff9, .88, -age * 4, 3.72, .17);
-      if (h.hover) {
-        const ground = floor(p.x, p.z, p.y);
-        if (Number.isFinite(ground)) ink.loop(p, ground - p.y + .11, .65, .25, INK.wind, .98);
-      }
-    }
     if (h.dodge) {
       for (let j = 0; j < 5; j++) {
         const u = (age * 8 + j * .236) % 1;

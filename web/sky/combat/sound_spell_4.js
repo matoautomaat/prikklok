@@ -8,7 +8,8 @@ export default {
   ids: [19, 25, 40, 44],
   make: {
     19: {
-      puff: () => { const r = grain(191); return wave(.4, (t, s) => air(s, r, .22, .05) * on(t, .03) * exp(-t * 9) + .25 * sin(TAU * (330 * t + 260 * t * t)) * exp(-t * 12), .4); },
+      puff: () => wave(.46, t => { const p = (q, f) => q > 0 && q < .2 ? sin(PI * q / .2) ** .7 * (1 - q * 2.5) * (.8 * sin(TAU * (f * q + 420 * q * q)) + .12 * sin(TAU * 2 * f * q)) : 0; return p(t, 262) + .85 * p(t - .15, 392); }, .5), // two soft steps up, round as a cloud
+      step: () => wave(.2, t => sin(PI * min(1, t / .19)) * (1 - t * 3) * sin(TAU * (392 * t + 420 * t * t)), .35),
       burst: () => { const r = grain(192); return wave(.42, (t, s) => .8 * fall(210, 70, 20, t) * exp(-t * 14) + 1.1 * air(s, r, .3 + .3 * exp(-t * 20), .04) * exp(-t * 13), .75); },
     },
     25: {
@@ -24,7 +25,7 @@ export default {
   },
   cue(ev, F, S) {
     const s = ev.stage;
-    if (ev.skill === 19) { if (s === 'start') S.play(19, 'puff', .5); if (s === 'pulse') S.play(19, 'puff', .3, { rate: 1.2 }); if (s === 'land') S.play(19, 'burst', .55); }
+    if (ev.skill === 19) { if (s === 'start') S.play(19, 'puff', .5); if (s === 'pulse') S.play(19, 'step', .32); if (s === 'land') S.play(19, 'burst', .55); }
     if (ev.skill === 25) { if (s === 'start') S.play(25, 'lay', .45); if (s === 'peak') S.play(25, 'take', .55); }
     if (ev.skill === 44 && s === 'peak') S.play(44, 'back', .7);
   },

@@ -15,6 +15,7 @@ export const ROAD = [[0, 40], [-2, 31], [-14, 24], [-28, 26], [-41, 21], [-46, 1
 export const OUTER = [[17, 4], [25, -5], [38, -9], [49, -5.5], [55.4, -2.6]]; // past the grove, for who wants no trouble there
 export const POOL = { x: -42, z: 4, r: 7.5, y: -.42 }, GROVE = { x: 45, z: 14, r: 11 }, TOWER = { x: -21, z: -43, y: BELLS, h: 21, gap: 1.5 };
 export const STAG = { x: -22, y: BELLS, z: -27, r: 19, home: 20 }, STAND = { x: -9.5, y: BELLS, z: -26.5 };
+export const TOAD = { x: -37, z: 1.5 };
 export const BASIN = { x: -22, z: -31.7, r: 2.1 };
 export const RIVER = [[13, -17], [8.5, -10], [5, -2], [4, 6], [7, 13], [13, 19], [21, 25], [30, 31], [38, 38]];
 export const BRIDGE = { x: 4, z: 5, hx: 10, w: 2.1, y: 1.3 };
@@ -90,6 +91,8 @@ export function makeCourse({ level = 2 } = {}) {
 
   // ---- Bellhart. notice, begins: metres at which it lifts its head, and at which it comes (combat/lair.js)
   C.guards.push({ id: 'bellhart', giant: true, x: STAG.x, y: STAG.y, z: STAG.z, yaw: PI, stand: { ...STAND, yaw: atan2(STAG.x - STAND.x, STAG.z - STAND.z) }, r: STAG.r, name: ['Bellhart', '钟鹿'], team: [['bellhart', 25]], notice: 14, begins: 8 });
+  // ---- Pearl Croaker, at the east side of its pool: clear of the rail. The road goes round it: it only comes when you wade in
+  { const { x, z } = TOAD, sx = x - 3, sz = z + 8.6; C.guards.push({ id: 'croaker', giant: true, x, y: at(x, z), z, yaw: 0, stand: { x: sx, y: at(sx, sz), z: sz, yaw: atan2(x - sx, z - sz) }, r: 15, name: ['Pearl Croaker', '珠蟾'], team: [['croaker', 9]], notice: 11, begins: 7 }); }
   K.seal({ finish: { x: 0, y: 1e9, z: -500 }, sea: () => -45, wide: 200, zones: [{ key: 'bellwater', z1: 200, z0: -200 }] });
   return C;
 }
@@ -100,5 +103,6 @@ export const TEXTS = {
   'bw.tracks': ['Hoofprints. Very big ones.', '蹄印，好大的蹄印。'], 'bw.bell': ['A bell rings behind the cliffs', '崖后传来钟声'], 'bw.grove': ['The broken branches point this way', '折断的树枝指向这边'],
   'bw.ring': ['Ring', '敲钟'], 'bw.chime': ['Wind chime', '风铃'], 'bw.lift': ['The lift is open. You can always take it back up.', '升风打开了，以后可以直接上来。'], 'bw.crew': ['Heave! The sail goes up before dusk.', '用力！天黑前把帆升起来。'], 'bw.crew2': ['The bells sounded by themselves, all night.', '昨晚钟自己响了。'], 'bw.talk': ['Talk', '聊聊'], 'bw.crewname': ['Repair crew', '修船工'],
   'bw.won': ['The bells are quiet now. Bell core: +{n} dust', '钟声安静了。钟心：+{n} 星尘'], 'bw.back': ['Bellhart went back to its water', '钟鹿回到水边了'], 'bw.home': ['The draught by the tower takes you to the rail and the roofs home', '塔边的上升风带你去滑轨和屋顶，从那里回家'],
+  'bw.pool': ['Something big breathes between the lilies', '睡莲之间有个大家伙在呼吸'], 'bw.wonfrog': ['The pool is quiet. Wet pearl: +{n} dust', '水潭安静了。湿珍珠：+{n} 星尘'],
   'bw.later': ['Not counted yet. It is waiting for the connection.', '还没有记录，正在等待网络。'],
 };

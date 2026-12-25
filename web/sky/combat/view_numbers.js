@@ -36,8 +36,9 @@ export function createNumbers({ field, camera, settings, clock = () => performan
       const far = Math.max(.5, at.set(m.x, m.y, m.z).distanceTo(camera.position)); at.project(camera);
       m.el.hidden = at.z > 1 || at.z < -1; if (m.el.hidden) continue;
       m.lift += (m.up - m.lift) * .3;
-      const beside = Math.min(cw * .2, m.r * P * ch / 2 / far) + 20, ease = 1 - (1 - Math.min(1, u * 1.7)) ** 3;
-      const edge = m.kind && m.kind !== 'tick' ? 36 : 28, x = Math.min(cw - edge, Math.max(edge, (1 + at.x) * cw / 2 + m.side * (beside + (settings.reduced ? 0 : 10 * ease))));
+      const wide = m.r * P * ch / 2 / far, beside = Math.min(cw * .2, wide) + 20, ease = 1 - (1 - Math.min(1, u * 1.7)) ** 3;
+      m.el.hidden = Math.abs(at.x) * cw / 2 > cw / 2 + wide; if (m.el.hidden) continue; // nothing of that body is in the picture: no number stuck to the edge
+      const big = m.kind && m.kind !== 'tick', edge = Math.max(big ? 36 : 28, m.el.textContent.length * (big ? 13 : 9)), x = Math.min(cw - edge, Math.max(edge, (1 + at.x) * cw / 2 + m.side * (beside + (settings.reduced ? 0 : 10 * ease))));
       // Under the top bar an older one cannot go higher: then the newer ones wait below it instead of on top of it.
       let above = 0; for (const o of list) if (o !== m && o.id === m.id && o.side === m.side && o.start < m.start && now - o.start < LIFE) above += KEEP + 3;
       m.under += (above - m.under) * (above > m.under ? 1 : .2);

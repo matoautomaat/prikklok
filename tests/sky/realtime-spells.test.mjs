@@ -10,7 +10,7 @@ import { createTape, decodeTape } from '../../web/sky/combat/profile_codec.js';
 
 const encodeTape = l => { const t = createTape(); l.forEach(t.push); return t.encode(); };
 const freshHero = () => heroOf({});
-const EIGHTEEN = [1, 38, 39, 37, 8, 15, 21, 16, 40, 41, 25, 42, 23, 43, 29, 44, 45, 46];
+const EIGHTEEN = [1, 38, 39, 37, 8, 15, 21, 16, 40, 41, 25, 42, 23, 43, 29, 45, 46]; // 44, the pond, was taken out: the owner's wish
 const BLOWS = [1, 38, 39, 37, 8, 21, 43, 29]; // these touch somebody by themselves
 const STAGES = ['wind', 'start', 'pulse', 'peak', 'land', 'break', 'end'];
 const count = l => l.length, of = (l, type, id) => l.filter(e => e.type === type && (id === undefined || e.skill === id));
@@ -35,7 +35,7 @@ const press = (id, held = 400) => i => ({ skill: i ? 0 : id, held: i < held ? id
 const lost = F => F.enemies.map(e => e.max - e.hp);
 
 test('the list is whole: eighteen with four ranks, two languages and a charge, and every old number has a follower', () => {
-  assert.equal(EIGHTEEN.length, 18);
+  assert.equal(EIGHTEEN.length, 17);
   for (const id of EIGHTEEN) {
     const s = SKILLS[id], d = SPELLS[id];
     assert.ok(d && s.name && s.zh && s.text && s.info && s.ranks.length === 4 && s.ranks.flat().every(Boolean), 'words of ' + id);
@@ -179,7 +179,7 @@ test('thrown down once, then it stands firm: no second fall for a while, and wha
 });
 
 test('no pair of spells keeps the animals from acting for six seconds, not even when they are always charged', () => {
-  const roles = [21, 29, 37, 8, 44, 46, 38, 1];
+  const roles = [21, 29, 37, 8, 46, 38, 1];
   let top = [0];
   for (const species of ['dakko', 'inkra', 'porsela']) for (const at of [[[0, 2.4]], [[0, 2.4], [1.5, 3]]]) for (const a of roles) for (const b of roles) if (b >= a) {
     const F = world(a === b ? [a] : [a, b], { rank: 4, calm: false, at, life: 60000, stats: { hp: 1e6 }, foe: { species } });
@@ -204,10 +204,10 @@ test('Schimslag brings you behind it, looking at its back; without anyone you st
 });
 
 test('Gust dash: the middle of the road is thrown down, the side is only pushed aside; a wall stops you; and you are back where you stood', () => {
-  const F = world(21, { rank: 3, at: [[0, 2.4], [.65, 3]] }), all = run(F, 30, press(21));
+  const F = world(21, { rank: 3, at: [[0, 2.4], [.65, 3]] }), all = run(F, 44, press(21));
   const a = of(all, 'hit', 21).find(e => e.to.id === 'e0'), b = of(all, 'hit', 21).find(e => e.to.id === 'e1');
   assert.ok(a.amount > b.amount * 1.5 && F.enemies[0].firm > 0 && !F.enemies[1].firm && F.enemies[1].x > .65);
-  assert.ok(Math.hypot(F.player.x, F.player.z) < .05, 'back'); const H = world(21); let far = 0; run(H, 30, i => { far = Math.max(far, H.player.z); return press(21)(i); }); assert.ok(far > 4, 'it went right through');
+  assert.ok(Math.hypot(F.player.x, F.player.z) < .05, 'back'); const H = world(21); let far = 0; run(H, 44, i => { far = Math.max(far, H.player.z); return press(21)(i); }); assert.ok(far > 4, 'it went right through');
   const G = world(21, { at: [[0, 9]], visible: (p, q) => q.z < 2 }); let most = 0; const told = run(G, 30, i => { most = Math.max(most, G.player.z); return press(21)(i); });
   assert.ok(most < 2 && of(told, 'spell', 21).some(e => e.stage === 'land' && e.bump));
 });
@@ -279,11 +279,9 @@ test('Cloud walk: dodge after dodge, and every place you leave bursts', () => {
   const G = world(1); assert.ok(of(run(G, 185, i => ({ dodge: i > 15 && i % 25 === 0, move: 0 })), 'dodge').length < of(all, 'dodge').length, 'without it you wait');
 });
 
-test('Pond of echoes: every blow while it lies there comes once more at the end; nobody is slowed; a giant loses a tenth at most', () => {
-  const F = world(44), P = world(44); for (const e of P.enemies) e.max = e.hp = 5000; run(F, 20, press(44)); assert.equal(F.enemies[0].rate ?? 1, 1);
-  run(P, 20, press(44)); run(F, 60, i => ({ attack: i % 20 === 0 })); const before = lost(F)[0]; assert.ok(before > 0);
-  run(F, 400); run(P, 460); const alone = lost(P)[0]; assert.ok(alone > 0); assert.ok(Math.abs(lost(F)[0] - before - alone - before * SPELLS[44].again[0]) <= before * .1 + 3, `${lost(F)[0]} ${before} ${alone}`); assert.equal(F.hero.still, null);
-  const B = world(44, { rank: 4, foe: { boss: 'nian' }, life: 3000 }); run(B, 20, press(44)); B.enemies[0].echo = 1e6; run(B, 500); assert.ok(lost(B)[0] < 3000 * .2, lost(B));
+test('the pond is gone: who had it plays Meteor Rain, or the Verdict when that one is in the set already; nobody has less', () => {
+  assert.ok(!SPELLS[44]); assert.deepEqual(playSet([44, 38, 23, 16], 4), [8, 38, 23, 16]); assert.deepEqual(playSet([44, 8, 23, 16], 12), [37, 8, 23, 16]);
+  assert.equal(new Set(playSet([44, 8, 23, 16], 4)).size, 4); assert.ok(ownsSpell({ level: 4 }, 44));
 });
 
 test('Hartlied: it fights along, comes back, not again at once; the last one only becomes calm; a leader refuses', () => {
@@ -327,7 +325,7 @@ test('a new traveller has four that open at once, and every place accepts what y
 });
 
 test('the same presses give the same fight in the browser and on the server', () => {
-  for (const [a, b] of [[1, 38], [39, 37], [8, 15], [21, 16], [40, 41], [25, 42], [23, 43], [29, 44], [45, 46]]) {
+  for (const [a, b] of [[1, 38], [39, 37], [8, 15], [21, 16], [40, 41], [25, 42], [23, 43], [29, 45], [45, 46]]) {
     const end = [createCombat, server.createCombat].map(make => {
       const F = world([a, b], { make, rank: 4, calm: false, at: [[0, 2.4], [2, 3], [-2, 4]], life: 900, seed: 77 });
       run(F, 900, i => ({ skill: i % 90 === 0 ? a : i % 90 === 45 ? b : 0, held: i % 90 < 40 ? a : b, attack: i % 20 === 9, dodge: i % 130 === 100, move: i / 50 }));
