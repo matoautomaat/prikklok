@@ -12,7 +12,7 @@ import { WEAR_ID, SLOTS, LEFT_OUT } from './echo/rules/wear.js';
 const OWN_FIT = 'xin'; // the head an own hero has (own/record.js)
 
 const { Vector3, Quaternion, Matrix4, Euler } = THREE, Q = 1 / 8192, V = (x = 0, y = 0, z = 0) => new Vector3(x, y, z), url = p => new URL(p, import.meta.url).href;
-const STRAP = { basket: [0.23, 0.10, 0.045], lamp: [0.23, 0.10, 0.045], wings: [0.42, 0.045, 0.035], drum: [0.42, 0.045, 0.035], kitten: [0.045, 0.10, 0.20] }; // the bands over the shoulders, a little colour each
+const STRAP = { basket: [0.23, 0.10, 0.045], lamp: [0.23, 0.10, 0.045], wings: [0.42, 0.045, 0.035], drum: [0.42, 0.045, 0.035], sundown: [0.42, 0.16, 0.03], kitten: [0.045, 0.10, 0.20] }; // the bands over the shoulders, a little colour each
 export const HOLD = { w_1: 'chest', w_2: 'chest', w_3: 'head', w_4: 'head' }, LOOSE = Object.keys(HOLD); // four bones everybody has, for what moves by itself: two on the back, two in the brim of a hat (left, right)
 const BRIM = { straw: [0.155, 0.27] }; // a wide soft brim: where it bends, how far it reaches. It folds up beside a raised arm
 const at = (l, x) => { let i = 1; while (i < l.length - 1 && l[i][0] < x) i++; const a = l[i - 1], b = l[i]; return a[1] + (b[1] - a[1]) * Math.max(0, Math.min(1, (x - a[0]) / (b[0] - a[0]))); };
@@ -110,18 +110,26 @@ export function createWear(look, { info, geo }) {
     if (back === 'wings') { const k = w.glide ? 0.20 + 0.16 * Math.sin(t * 5) : 0.10 * Math.sin(t * 1.7) + Math.min(0.3, w.speed * 0.035) * Math.sin(t * 11) - Math.min(0.25, w.speed * 0.03), l = Math.max(-0.2, Math.min(0.5, -w.fall * 0.05)); a.rotation.set(0, k, l); b.rotation.set(0, -k, -l); }
     else if (back === 'kitten') { const k = 1 + 0.018 * Math.sin(t * 1.6); a.scale.set(1 + (k - 1) * 0.6, k, k); }
   }
+  // TROPHY: who stands still for a moment is lifted a hand above the ground; the wings open once and breathe. Only the picture: nobody jumps, walks or falls differently
+  const HOVER = { wait: 1.5, rise: .45, high: .24 }, still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function hover(c, dt, a, b, t, w, p, busy) {
+    const rest = !busy && !!p.ground && w.speed < .15 && !w.glide && !p.sit && !still; c.idle = rest ? (c.idle || 0) + dt : 0; const up = c.idle > HOVER.wait ? 1 : 0;
+    c.up = Math.max(0, Math.min(1, (c.up || 0) + (up ? dt / HOVER.rise : -dt / .16))); const k = c.up * c.up * (3 - 2 * c.up), since = c.idle - HOVER.wait, once = up ? Math.sin(Math.min(1, since / .9) * Math.PI) : 0;
+    c.hover = k * (HOVER.high + .02 * Math.sin(t * 1.9)); const y = still ? .3 : .62 * (1 - k) + k * (.06 * Math.sin(t * 1.9)) - .28 * once - (w.glide ? .4 : 0), z = -.34 * (1 - k) + .10 * once;
+    a.rotation.set(0, -y, z); b.rotation.set(0, y, -z);
+  }
   function fold(c, dt) { // where does the arm go through the height of the brim, and how far out: so much of the brim bends up
     const f = fitOf(c.who, c.own).hat, all = info[c.who].bones, hd = all.find(b => b[0] === 'head'), y = f[1] - hd[3] - 0.01, r = c.brim[0] * f[3], out = c.brim[1] * f[3];
     for (let i = 0; i < 2; i++) { const s = i ? 'r' : 'l'; let want = 0; [['forearm_' + s, 'hand_' + s], ['hand_' + s, 'fingers_' + s]].forEach(([a, b]) => {
       c.bones.head.worldToLocal(v2.setFromMatrixPosition(c.bones[a].matrixWorld)); c.bones.head.worldToLocal(n.setFromMatrixPosition(c.bones[b].matrixWorld)); const lo = Math.min(v2.y, n.y), hi = Math.max(v2.y, n.y) + 0.09, k = Math.max(0, Math.min(1, (y - v2.y) / ((n.y - v2.y) || 1e-3))), x = Math.abs(v2.x + (n.x - v2.x) * k), z = v2.z + (n.z - v2.z) * k, near = Math.max(0, Math.min(1, (hi - y + 0.06) / 0.08)) * (lo < y + 0.12 ? 1 : 0);
       if (Math.hypot(x, z) < out + 0.07) want = Math.max(want, near * Math.acos(Math.max(0.05, Math.min(1, (x - 0.045 - r) / (out - r))))); }); c.fold[i] += (want - c.fold[i]) * (c.fresh ? 1 : Math.min(1, dt * 14)); const o = c.bones[LOOSE[2 + i]]; o.rotation.set(0, 0, (i ? -1 : 1) * c.fold[i]); o.updateMatrixWorld(true); }
   }
-  function move(c, dt, t, p) {
-    if (!c.wearKey) return; if (c.brim) fold(c, dt); const back = c.look.back, a = c.bones.w_1, b = c.bones.w_2, w = { speed: Math.hypot(p.vx || 0, p.vz || 0), fall: p.vy || 0, glide: !!p.glide };
+  function move(c, dt, t, p, busy = false) {
+    if (c.look.back !== 'sundown' || !c.wearKey) c.hover = c.up = c.idle = 0; if (!c.wearKey) return; if (c.brim) fold(c, dt); const back = c.look.back, a = c.bones.w_1, b = c.bones.w_2, w = { speed: Math.hypot(p.vx || 0, p.vz || 0), fall: p.vy || 0, glide: !!p.glide };
     if (back === 'lamp') { // hangs straight down whatever he does, a little late
       const s = c.sway, h = Math.min(dt, 1 / 30); c.bones.chest.getWorldQuaternion(q); n.copy(c.vel || v.set(0, 0, 0)); if (!s) return; const gx = -(n.x - (s.px ?? n.x)) / Math.max(dt, 1e-3) * 0.05 - n.x * 0.03, gz = -(n.z - (s.pz ?? n.z)) / Math.max(dt, 1e-3) * 0.05 - n.z * 0.03; s.px = n.x; s.pz = n.z; const lim = x => Math.max(-0.7, Math.min(0.7, x));
       s.vx += ((lim(gx) + 0.03 * Math.sin(t * 1.3) - s.x) * 60 - s.vx * 5) * h; s.vz += ((lim(gz) + 0.03 * Math.cos(t * 1.7) - s.z) * 60 - s.vz * 5) * h; s.x += s.vx * h; s.z += s.vz * h; v2.set(-s.x, 1, -s.z).normalize().applyQuaternion(q.invert()); a.quaternion.setFromUnitVectors(v.set(0, 1, 0), v2);
-    } else flutter(back, a, b, t, w); a.updateMatrixWorld(true); b.updateMatrixWorld(true);
+    } else if (back === 'sundown') hover(c, dt, a, b, t, w, p, busy); else flutter(back, a, b, t, w); a.updateMatrixWorld(true); b.updateMatrixWorld(true);
   }
   // ---------------------------------------------------------------- by itself, turning in the light of a chest
   async function show(id) {

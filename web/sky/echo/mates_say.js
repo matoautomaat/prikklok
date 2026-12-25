@@ -12,6 +12,7 @@
 import { ITEMS } from './rules/hero.js';
 import { BY_ID, HUES } from './rules/species.js';
 import { isSpell, LAST } from './rules/spells.js';
+import { rideOf } from './rules/grow.js';
 
 const isObj = o => !!o && typeof o === 'object' && !Array.isArray(o), num = (v, a, b) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : null), whole = (v, a, b) => (Number.isInteger(v) && v >= a && v <= b ? v : null);
 const r = (v, k) => Math.round((Number.isFinite(v) ? v : 0) * k) / k || 0, TAU = Math.PI * 2, wrap = a => a - TAU * Math.round(a / TAU), has = (o, k) => typeof k === 'string' && Object.hasOwn(o, k);
@@ -169,6 +170,10 @@ export const fightOf = (P, now) => P?.tale?.at(P.track.when, now) || null;
 // What somebody does besides walking and fighting. It is heard a little before you see him do it
 const does = (P, d) => { if (P.doing && d.since === P.doing.since && d.what === P.doing.what && d.anim === P.doing.anim) return; P.did = P.doing || null; P.doing = d; };
 export function doingOf(P) { const when = P.track.when, d = P.doing && P.doing.since > when && P.did ? P.did : P.doing; return d ? { ...d, for: Math.max(0, when - d.since) } : { what: '', anim: '', since: 0, for: 0 }; }
+
+// Riding is said as what you do: 'ride.<species>'. It has to be the one that walks with him, grown and with a back to sit on; else he goes on foot
+export const RIDE = 'ride.';
+export const rides = P => { const m = P.mates?.[0]; return !!rideOf(m) && P.tale && P.track ? doingOf(P).what === RIDE + m.species : false; };
 
 // ------------------------------------------------------------ for together.js: what came in with a greeting or with the steps
 export function meet(P, m) { const was = JSON.stringify([P.gear, P.mates]); P.tale ||= createTale(); P.gear = cleanGear(m.e); P.mates = cleanMates(m.m); const d = cleanDoing(m.d); if (d) does(P, d); else P.doing ||= { what: '', anim: '', since: 0 }; return JSON.stringify([P.gear, P.mates]) !== was; } // true: something else on, or somebody else along
