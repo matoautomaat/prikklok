@@ -1,7 +1,6 @@
 // The real-time branch uses the same player row, per-player lock and fight ledger as field.js.
 // Fighting is only fighting: a hunt ends in one reward and nothing in it helps to make a friend. A beaten animal is gone
 // and leaves one or two things for making lanterns. Inputs never carry stats, damage or loot.
-import { palsFor } from './grow.js';
 import { BY_ID } from './species.js';
 import { GIANT, GIANTS, FIRST_FOUR, NEAR } from './giants.js';
 import { LIE, meetingStars } from './catch.js';
@@ -47,6 +46,10 @@ const fought = (p, from, tick) => { p.hunted = [...(p.hunted || []), [from, from
 // the seed and how strong you are. Nothing has begun and nothing is held. When a blow falls the phone begins at once
 // (combat/profile_open.js puts everybody down), and only a fight in which an animal fell comes back, with the recording and where everybody stood.
 // A ticket is for one fight, and good for three minutes. It lives in your own row (p.near), not in the ledger.
+// No animal of yours stands in a fight: only you do. What three of them used to do for you is in your own arm and health now, so it is not harder.
+const NOBODY = [];
+export const ALONE = { attack: 1.14, hp: 1.3 };
+export const aloneStats = s => ({ ...s, attack: Math.round(s.attack * ALONE.attack * 1000) / 1000, hp: Math.round(s.hp * ALONE.hp) });
 export const TICKET = 180000, NEAR_MAX = 4;
 const AGAIN = 60000, EARLY = 300; // so long the same question gets the same ticket; the clock of a phone may be a little behind
 export function readyHunt(x, { wildFor, engine }) {
@@ -59,8 +62,7 @@ export function readyHunt(x, { wildFor, engine }) {
   const animals = big ? [big] : ids.map(id => wildFor(p, id, now)).filter(w => w && !p.gone.includes(w.id)).map(w => ({ ...w, family: BY_ID[w.species].family, capturable: false }));
   if (!animals.length) no('gone');
   if (animals.some(w => w.home !== animals[0].home)) no('bad');
-  const hero = p.hero ??= heroOf(p), stats = statsOf(hero);
-  const companions = palsFor(x);
+  const hero = p.hero ??= heroOf(p), stats = aloneStats(statsOf(hero)), companions = NOBODY;
   const same = JSON.stringify([land, map, version, stats, companions, animals.map(w => w.id)]);
   let h = p.near?.find(q => !q.out && !q.parts && now - q.at < AGAIN && JSON.stringify([q.land, q.map, q.version, q.stats, q.companions, q.animals.map(w => w.id)]) === same);
   if (!h) {
@@ -133,7 +135,7 @@ async function endOpen(x, h, { wildFor, engine, fresh, giantResult }) {
       out.fallen.push({ id: w.id, species: w.species });
       Object.assign(out, reward(p.hero ??= heroOf(p), { boss: big, level: w.level, casts: r.casts, reactions: r.reactions }, x.roll));
       x.part('hero');
-      x.learn(out, h.companions.map(c => ({ id: c.id, n: 8 + w.level * 2 })));
+      x.learn(out, x.p.team.walk.map(id => ({ id, n: 8 + w.level * 2 })));
     }
     giantResult(x, big, out, out.won, r.result === 'lose', r.phase - 1);
     return close(out);
@@ -157,7 +159,7 @@ async function endOpen(x, h, { wildFor, engine, fresh, giantResult }) {
     for (const q of p.near) if (q !== h && !q.out) q.dead = [...(q.dead || []), ...down.map(w => w.id)].slice(-12); // another ticket for the same animal stays without a reward, also much later
     x.part('gone', 'spar', 'hero');
     out.got = x.give(got);
-    x.learn(out, h.companions.map(c => ({ id: c.id, n: Math.round(learn) })));
+    x.learn(out, x.p.team.walk.map(id => ({ id, n: Math.round(learn) }))); // it waited for you, and learns from it
   }
   return close(out);
 }
@@ -211,8 +213,8 @@ export async function beginHunt(x, { wildFor, engine }) {
   const { start, enemies: foes, version, map, clock, open } = await engine.spawn(x.args, target, now) ?? {};
   if (!start || !Array.isArray(foes) || !foes.length) no('old');
   const seed = Math.floor(x.roll() * 4294967296) >>> 0;
-  const companions = palsFor(x);
-  const setup = { version, map, clock, start, seed, enemies: foes, stats: statsOf(hero), companions, nonlethal: false, ...(open ? { open } : {}) };
+  const companions = NOBODY;
+  const setup = { version, map, clock, start, seed, enemies: foes, stats: aloneStats(statsOf(hero)), companions, nonlethal: false, ...(open ? { open } : {}) };
   shelve(p, now);
   p.fight = await x.t.addFight({ kind: boss ? 'trainer' : 'wild', vs: id, seed, at: now, realtime: true, setup, land, start });
   p.hunt = { id: p.fight, at: now };
@@ -283,7 +285,7 @@ export async function endHunt(x, { wildFor, engine, fresh, giantResult }) {
       x.part('gone', 'spar');
       out.got = x.give({ shards: { [w.family]: w.elder ? 4 : 1 }, stones: leaves(x, w) });
     } else if (Object.hasOwn(VERSUS, boss)) out.got = x.give({ stones: leaves(x, { ...w, area: 'crags' }) });
-    x.learn(out, f.setup.companions.map(c => ({ id: c.id, n: 8 + w.level * 2 })));
+    x.learn(out, x.p.team.walk.map(id => ({ id, n: 8 + w.level * 2 })));
   }
   if (boss && Object.hasOwn(GIANT, boss)) giantResult(x, boss, out, out.won, r.result === 'lose', r.phase - 1);
   return close(out);

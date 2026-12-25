@@ -37,33 +37,31 @@ export const grown = c => ({ ...c, stage: 1 });
 // the same creature at another level, for a friendly battle: everybody equal, how it looks stays
 export const levelled = (c, level) => ({ ...c, level, xp: 0, even: true });
 
-// ---- PAL: the one that goes with you. One animal at a time follows you, with one skill of its own; up to five you keep at hand to change
-// quickly. What it can take and how hard it hits follow from what it is and its level; combat/rt_pal.js plays it. (Here and not in a file of
-// its own: the first picture may not ask for more scripts, tests/sky/files.test.mjs.)
+// ---- PAL: the one that goes with you. One animal at a time follows you, and it never fights: when you fight it steps aside. It has one friendly
+// help of its own, for outside a fight; up to five you keep at hand to change quickly. echo/pals.js shows it. (Here and not in a file of its
+// own: the first picture may not ask for more scripts, tests/sky/files.test.mjs.)
 export const FAVOURITES = 5;
-// kind: strike  one hard blow · wave  everybody close to what it aims at · guard  a shield for you both · mend  you both get well · soak  a splash: wet, and a blow
-// k: in parts of an ordinary bite. every: seconds between two times. Words: [English, Chinese]
-const K = (kind, en, zh, k, every, element) => ({ kind, name: [en, zh], k, every, element });
+// kind: find  shows the way to something close by · light  a warm light round you · lift  helps you up, higher than a jump · dig, warm  brings something
+const K = (kind, en, zh) => ({ kind, name: [en, zh] });
 export const PAL_SKILLS = {
-  vonkel: K('strike', 'Flame Dash', '焰冲', 3, 7, 'fire'), theepo: K('mend', 'Warm Tea', '暖茶', 1.2, 10, 'fire'), porsela: K('soak', 'Vase Splash', '瓷瓶泼水', 1.8, 8, 'water'),
-  zijdra: K('mend', 'Silk Rain', '绸雨', 1.2, 10, 'water'), bambas: K('strike', 'Bamboo Kick', '竹影踢', 2.9, 7, 'physical'), mosso: K('guard', 'Moss Wall', '苔墙', 1.4, 10, 'physical'),
-  vliero: K('strike', 'Kite Dive', '鸢坠', 2.9, 6.5, 'wind'), tingel: K('wave', 'Chime Ring', '风铃环', 1.7, 8, 'wind'), dakko: K('guard', 'Roof Tiles', '玉瓦阵', 1.4, 10, 'physical'),
-  geodor: K('strike', 'Crystal Ram', '晶角撞', 3.4, 8, 'physical'), lumi: K('mend', 'Lantern Light', '灯火', 1.2, 10, 'shadow'), inkra: K('wave', 'Ink Stroke', '墨痕', 2.1, 8, 'shadow'),
-  kwaki: K('soak', 'Soup Splash', '汤水泼', 1.8, 8, 'water'), zegella: K('guard', 'Jade Seal', '玉印', 1.4, 10, 'physical'), lotil: K('guard', 'Lily Pond', '荷塘盾', 1.4, 10, 'water'),
-  snippo: K('strike', 'Paper Pounce', '纸狮扑', 3, 7, 'fire'), trommo: K('wave', 'Sky Drum', '天鼓', 1.9, 8, 'lightning'), oeli: K('wave', 'Fan Gust', '扇风', 1.7, 8, 'wind'),
-  lampio: K('soak', 'Carp Leap', '鲤跃', 1.8, 8, 'water'),
+  vonkel: K('light', 'Little Flame', '小火苗'), theepo: K('warm', 'Warm Tea', '暖茶'), porsela: K('find', 'Water Mirror', '水镜'), zijdra: K('lift', 'Silk Ribbon', '绸带托'),
+  bambas: K('dig', 'Bamboo Paws', '刨笋爪'), mosso: K('dig', 'Moss Paws', '苔爪'), vliero: K('lift', 'Kite Wind', '鸢风'), tingel: K('find', 'Chime Call', '风铃指路'),
+  dakko: K('warm', 'Warm Roof', '暖瓦'), geodor: K('dig', 'Crystal Horn', '晶角掘'), lumi: K('light', 'Lantern Light', '灯火'), inkra: K('find', 'Ink Trail', '墨迹寻踪'),
+  kwaki: K('warm', 'Hot Soup', '热汤'), zegella: K('dig', 'Jade Shovel', '玉铲'), lotil: K('lift', 'Lily Leaf', '荷叶托'), snippo: K('find', 'Paper Nose', '纸鼻子'),
+  trommo: K('lift', 'Drum Bounce', '鼓面弹'), oeli: K('lift', 'Fan Wind', '扇风'), lampio: K('light', 'Carp Lamp', '鲤鱼灯'),
 };
-const NONE = K('strike', 'Big Bite', '重咬', 2.6, 7, 'physical');
+const NONE = K('find', 'Good Nose', '好鼻子');
 export const skillOf = species => PAL_SKILLS[species] || NONE;
-export const SKILL_NOTE = { strike: ['One hard blow.', '重重一击。'], wave: ['Hits everyone close by.', '击中附近所有对手。'], guard: ['A shield for you both.', '给你们俩一层护盾。'], mend: ['Heals you both.', '治疗你们俩。'], soak: ['Splashes: wet and hurt.', '泼湿并伤害对手。'] };
-const BODY = { guardian: 1.45, support: 1.1, attacker: 1 }, BITE = { guardian: .8, support: .8, attacker: 1 };
-// { hp, power } of a creature that goes with you: whole numbers and hundredths, the same on every phone
-export function palOf(c) {
-  const s = BY_ID[c.species], l = Math.max(1, c.level | 0), big = c.stage ? 1 : 0;
-  return { hp: Math.round((58 + 5 * l) * (BODY[s.role] || 1) * (big ? 1.4 : 1)), power: Math.round((10 + .95 * l) * (BITE[s.role] || 1) * (big ? 1.35 : 1) * 100) / 100 };
+export const SKILL_NOTE = { find: ['Shows you something close by.', '带你找到附近的东西。'], light: ['Lights the dark for you.', '为你照亮黑暗。'], lift: ['Lifts you up high.', '把你高高托起。'], dig: ['Digs up a stone or a shard.', '帮你挖出石头或碎片。'], warm: ['Makes you something warm to eat.', '为你做一份热点心。'] };
+export const HELP_REST = 15 * 60000; // dig and warm: so long until it brings something again
+// { } -> the one that walks with you digs or cooks. The others (find, light, lift) are only to see, on the phone itself
+export function palHelp(x, no) {
+  const { p, now } = x, c = x.list.find(o => o.id === p.team.walk[0]); if (!c) no('bad');
+  const { kind } = skillOf(c.species); if (kind !== 'dig' && kind !== 'warm') no('bad');
+  if (now < (p.helped ?? 0) + HELP_REST) no('not_now');
+  p.helped = now; x.part('helped'); x.star(c.species, 'shown'); // the star for its talent
+  return { id: c.id, kind, got: x.give(kind === 'warm' ? { dumplings: 1 } : x.roll() < 0.5 ? { shards: { [BY_ID[c.species].family]: 1 } } : { stones: { quartz: 1 } }) };
 }
-// how it stands on a ticket for a fight (hunt.js): who goes with you, and nobody else
-export const palsFor = x => x.p.team.walk.slice(0, 1).map(i => x.mine(i)).map(c => ({ id: c.id, species: c.species, family: BY_ID[c.species].family, level: c.level, stage: c.stage ? 1 : 0, pal: palOf(c) }));
 
 // An old save had three that walked along. The first one stays with you, all of them are at hand; nobody goes away.
 export function onePal(p, list) {

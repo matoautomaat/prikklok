@@ -5,14 +5,13 @@ import { BY_ID } from '../echo/rules/species.js';
 import { disc, dist, emit, yawTo, turn, contains } from './rt_space.js';
 import { field, hit, heal } from './rt_hits.js';
 import { HELP, HOLD } from './rt_nature.js';
-import { readyPal, stepPal } from './rt_pal.js'; // PAL: the one that goes with you has a body and a life of its own
 
 // Porsela as the first companion: dodge sideways across a close attack and she tips her vase over the place you left.
 export const POUR = { cd: 6, reach: 5, delay: .05, life: 2, range: 1, wet: 3 };
 const familyOf = c => c.family || BY_ID[c.species]?.family;
 const leads = (c, i) => !i && c.species === 'porsela';
 
-export const companion = (c, i) => c.pal ? { ...readyPal(c, i), ready: 0 } : ({ ...c, ready: 0, next: leads(c, i) ? POUR.cd : familyOf(c) === 'tide' ? .05 : 2 + i });
+export const companion = (c, i) => ({ ...c, ready: 0, next: leads(c, i) ? POUR.cd : familyOf(c) === 'tide' ? .05 : 2 + i });
 
 // Is somebody close busy with a blow at the place you just left, and did you go across it?
 function crossing(F, left) {
@@ -61,10 +60,9 @@ export function assist(F, input = {}) {
   if (only) emit(F, 'help', target, { from: Number.isFinite(only.x + only.y + only.z) ? only : F.player, by: only });
   // wait: seconds until somebody is ready. 0: somebody is, but there is nobody near enough. null: nobody walks with you.
   else if (asked) emit(F, 'nohelp', F.player, { wait: F.companions.length ? Math.max(0, Math.min(...F.companions.map(c => c.next - F.t))) : null });
-  for (const c of F.companions) if (c.pal) stepPal(F, c, asked); // PAL
   if (!able) return;
   for (const c of F.companions) {
-    if (c.pal || c.next > F.t || (only ? c !== only : F.hold)) continue;
+    if (c.next > F.t || (only ? c !== only : F.hold)) continue;
     const type = BY_ID[c.species], family = familyOf(c);
     c.next = F.t + (family === 'tide' ? 5 : 6.2);
     const from = Number.isFinite(c.x + c.y + c.z) ? c : F.player;

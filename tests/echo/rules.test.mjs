@@ -169,7 +169,7 @@ test('levels count, but not too much; and the keepers are a stair, not a wall', 
 // ------------------------------------------------------------------------------------------------ the actions
 const codes = new Set(); // every refusal the tests have met
 function player({ staff = 'me', db = memoryDb({ demo: true }), seed = 3, at = T0, roll = null } = {}) {
-  const core = createCore(db), R = rng(seed); let n = 0;
+  const core = createCore(db, undefined, null, { turns: true }), R = rng(seed); let n = 0;
   const P = { db, staff, now: at, state: emptyState(), roll,
     async do(action, args = {}, wait = 4000) { P.now += wait; const a = await core.run({ staff, action, args: { rid: `${staff}-${seed}-${n++}`, ...args }, now: P.now, roll: () => (P.roll ?? R()) }); P.state = applyAnswer(P.state, a); return a; },
     async no(code, action, args, wait) { const was = JSON.stringify([db.S.players[staff], Object.values(db.S.creatures), Object.keys(db.S.duels)]); await assert.rejects(P.do(action, args, wait), e => { assert.equal(e.code, code, `${action} ${JSON.stringify(args)}: ${e.stack}`); return true; }); codes.add(code); assert.equal(JSON.stringify([db.S.players[staff], Object.values(db.S.creatures), Object.keys(db.S.duels)]), was, `${action} was refused and changed something`); },
@@ -269,13 +269,13 @@ test('the sanctuary and the wonders', async () => {
 });
 test('the same call again gives the same answer and nothing twice; too many calls are slowed down, not lost', async () => {
   const P = await player({ seed: 13 }).begin(), id = P.state.creatures[0].id, one = await P.do('feed', { id, n: 1, rid: 'same-one' }), two = await P.do('feed', { id, n: 1, rid: 'same-one' }); assert.deepEqual(two.xp, one.xp); assert.equal(two.bag.dumplings, one.bag.dumplings); assert.equal(two.rev, one.rev); assert.equal(two.all, true);
-  for (const rid of ['abc', 'x'.repeat(41), 5, {}]) await P.no('bad', 'pet', { id, rid }); for (const a of ['nope', 'constructor', '__proto__', '', 5, undefined]) await P.no('bad', a, {}); for (const args of ['x', [1], 7]) await assert.rejects(createCore(P.db).run({ staff: 'me', action: 'hello', args, now: P.now }), e => e.code === 'bad');
+  for (const rid of ['abc', 'x'.repeat(41), 5, {}]) await P.no('bad', 'pet', { id, rid }); for (const a of ['nope', 'constructor', '__proto__', '', 5, undefined]) await P.no('bad', a, {}); for (const args of ['x', [1], 7]) await assert.rejects(createCore(P.db, undefined, null, { turns: true }).run({ staff: 'me', action: 'hello', args, now: P.now }), e => e.code === 'bad');
   let slow = 0; P.now += 10 * MIN; for (let n = 0; n < 100; n++) await P.do('pet', { id }, 10).catch(e => { assert.equal(e.code, 'slow'); slow++; }); codes.add('slow'); assert.ok(slow > 30 && slow < 45, `${slow} of 100 in a second`); await P.do('pet', { id }, 2000);
   let duels = 0; P.now += 10 * MIN; for (let n = 0; n < 20; n++) await P.do('duel', { vs: 'meadow1' }, 700).then(() => duels++, e => assert.equal(e.code, 'slow')); assert.ok(duels >= 12 && duels <= 13, `${duels} battles in 14 seconds`);
   assert.ok(JSON.stringify(P.db.S.players.me).length < 20000);
 });
 test('two calls of one person at the same moment do not run through each other', async () => {
-  const P = await player({ seed: 14 }).begin(), core = createCore(P.db), g = await Promise.all(Array.from({ length: 9 }, () => core.run({ staff: 'me', action: 'gather', args: { ids: [crystal.id] }, now: P.now + 1000 }))); assert.equal(g.reduce((n, a) => n + a.found.length, 0), 1);
+  const P = await player({ seed: 14 }).begin(), core = createCore(P.db, undefined, null, { turns: true }), g = await Promise.all(Array.from({ length: 9 }, () => core.run({ staff: 'me', action: 'gather', args: { ids: [crystal.id] }, now: P.now + 1000 }))); assert.equal(g.reduce((n, a) => n + a.found.length, 0), 1);
 });
 
 // A made-up player who never stops: about the fastest anybody can go.

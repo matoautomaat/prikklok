@@ -93,7 +93,7 @@ test('trials: the rocks only count when they really lie on their marks', () => {
 // ------------------------------------------------------------------------------------------------ the server
 const codes = new Set();
 function player({ staff = 'me', db = memoryDb(), seed = 3, at = T0 } = {}) {
-  const core = createCore(db), R = rng(seed); let n = 0;
+  const core = createCore(db, undefined, null, { turns: true }), R = rng(seed); let n = 0;
   const P = { db, staff, now: at, state: emptyState(), roll: null, core,
     async do(action, args = {}, wait = 4000) { P.now += wait; const a = await core.run({ staff, action, args: { rid: `${staff}-${seed}-${n++}`, ...args }, now: P.now, roll: () => P.roll ?? R() }); P.state = applyAnswer(P.state, a); return a; },
     async no(code, action, args, wait) { const was = JSON.stringify([db.S.players[staff], db.S.creatures, db.S.fights]); await assert.rejects(P.do(action, args, wait), e => { assert.equal(e.code, code, `${action} ${JSON.stringify(args)}: ${e.stack}`); return true; }); codes.add(code); assert.equal(JSON.stringify([db.S.players[staff], db.S.creatures, db.S.fights]), was, `${action} was refused and changed something`); },

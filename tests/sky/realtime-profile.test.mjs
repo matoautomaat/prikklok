@@ -16,6 +16,7 @@ import { newRunner, createRace } from '../../web/sky/sim.js';
 import { createCombat } from '../../web/sky/combat/rules.js';
 import { beginCombat } from '../../web/sky/combat/profile_record.js';
 import { serverEngine as engine } from '../../web/sky/combat/profile_server.js';
+import { aloneStats } from '../../web/sky/echo/rules/hunt.js';
 import { HUNT_VERSION } from '../../web/sky/combat/profile_path.js';
 import { priceOf } from '../../web/sky/combat/rt_spells.js';
 import { createTape } from '../../web/sky/combat/profile_codec.js';
@@ -39,7 +40,7 @@ function attack(duel) {
   assert.equal(F.result, 'win', JSON.stringify([F.result, F.primary.hp, F.hero.hp]));
 }
 async function account(simulation = engine) {
-  const db = memoryDb(), core = createCore(db, undefined, async () => simulation);
+  const db = memoryDb(), core = createCore(db, undefined, async () => simulation, { turns: true });
   let t = now, serial = 0;
   const store = {
     state: emptyState(), roll: .1, db,
@@ -154,7 +155,7 @@ test('server ignores forged stats, rejects fabricated results, movements, casts 
   await assert.rejects(store.do('hunt', envelope), code('old'));
   await assert.rejects(store.do('hunt', { ...envelope, map: C.seed + 1, version: HUNT_VERSION }), code('old'));
   const a = await store.do('hunt', { land: 'isles', version: HUNT_VERSION, map: C.seed, player: p, enemies: [{ ...e, hp: 1, level: 60 }], nonlethal: true, stats: { attack: 200 } });
-  assert.equal(a.setup.stats.attack, statsOf(store.state.hero).attack);
+  assert.equal(a.setup.stats.attack, aloneStats(statsOf(store.state.hero)).attack);
   assert.equal(a.setup.enemies[0].hp, undefined);
   const row = [1, p.x, p.y, p.z, p.yaw, 0, 0, 0, 1, 0, 0, null, null, 1];
   const finish = (tape, args) => store.do('huntEnd', { hunt: a.hunt, tape, ...args });

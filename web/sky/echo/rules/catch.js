@@ -116,7 +116,7 @@ export const STARS = [
   ['day', ['Overdag ontmoet', '白天遇见过']],
   ['night', ["In de schemer of 's nachts ontmoet", '傍晚或夜里遇见过']],
   ['weather', ['Bij regen, mist of storm ontmoet', '在雨、雾或暴风中遇见过']],
-  ['strong', ['Een krachtige zet gezien', '看过它沉稳地出招']],
+  ['strong', ['Its own talent seen', '见过它的本领']],
   ['caught', ['Een vriend van je geworden', '成为你的伙伴']],
   ['fed', ['Een dumpling gegeven', '喂过它饺子']],
   ['friend', ['Vijf hartjes', '有五颗心']],

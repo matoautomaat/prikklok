@@ -35,7 +35,7 @@ export function createFinds({ store, t, icon, save }) {
   const say = x => { const T = TRAINER[x.id], n = t.of(T.name); return n + ': ' + (x.is.there ? t('temple.now') : x.is.why === 'hour' ? t('time.' + T.hour) : x.is.why === 'rest' ? t('temple.later') : whyNot(t, x.id, x.is)); };
   function temple(q) {
     const see = q.id !== 'moon' || !save?.areas || save.areas.includes(q.id) || q.n > 0, key = 'm.' + q.id;
-    return `<button type="button" class="fd-row fd-tm ${q.n === 3 ? 'is-full' : ''}" data-fd="${key}" aria-expanded="${sel === key}"><b>${esc(see ? of(q.name) : t('hidden'))}</b><em>${q.n}/3</em><span class="fd-ch"><i class="${q.lit ? 'is-on' : ''}">${icon('lantern')}</i></span></button>${sel === key && see ? q.who.map(x => `<p class="fd-note">${icon(x.beaten ? 'check' : 'duel')}<span>${esc(say(x))}</span></p>`).join('') : ''}`;
+    return `<button type="button" class="fd-row fd-tm ${q.n === 3 ? 'is-full' : ''}" data-fd="${key}" aria-expanded="${sel === key}"><b>${esc(see ? of(q.name) : t('hidden'))}</b><em>${q.n}/3</em><span class="fd-ch"><i class="${q.lit ? 'is-on' : ''}">${icon('lantern')}</i></span></button>${sel === key && see ? q.who.map(x => `<p class="fd-note">${icon(x.beaten ? 'check' : 'ask')}<span>${esc(say(x))}</span></p>`).join('') : ''}`;
   }
   const time = ms => (ms / 1000).toFixed(1).replace('.', t.lang === 'zh' ? '.' : ',');
   function trial(q) { // the hand is the board, the flag the road

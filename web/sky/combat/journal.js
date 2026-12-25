@@ -96,7 +96,7 @@ export function createJournal({ root, store, word, t, bosses = true, settings, s
       const yes = { true: word('Aan','开'), false: word('Uit','关') };
       const buttons = Object.fromEntries(padNames.map((s,i)=>[i,s]).filter(([i])=>i !== 8 && i !== 9));
       const actions = { attack:word('Slag','攻击'), skill0:word('Spreuk links','左侧技能'), skill1:word('Spreuk boven','上方技能'), skill2:word('Spreuk rechts','右侧技能'), dodge:word('Ontwijken','闪避'), dodge2:word('Ontwijken (ook)','闪避（备用）'),
-        jump:word('Hoog springen','高跳'), lock:word('Doel vasthouden','锁定'), cycle:word('Ander doel','切换目标'), mate:word('Vriend helpt','伙伴帮忙') };
+        jump:word('Hoog springen','高跳'), lock:word('Doel vasthouden','锁定'), cycle:word('Ander doel','切换目标') };
       return `<div class="rt-row">${btn('close',word('Verder','继续'),'active')}${fighting() ? btn('leave',word('Gevecht verlaten','离开战斗'),'danger') : ''}</div>
         ${root.classList.contains('is-touch') ? `<p>${word('Tik op je wapen om te slaan. Veeg snel over het glas om te ontwijken; veeg meteen daarna omhoog voor een hoge sprong. Langzaam slepen draait de camera. Tik op een dier om dat te kiezen.','点武器攻击。快速滑动闪避，紧接着向上滑则高跳。慢慢拖动旋转视角。点动物可选为目标。')}</p>
         <p>${word('Een spreuk licht op als je adem genoeg hebt. Tik erop, of sleep om te richten en verder om te annuleren.','灵息足够时技能会亮起。点击施放，拖动瞄准，拖得更远则取消。')}</p>`

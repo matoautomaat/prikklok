@@ -1,4 +1,3 @@
-import { palHurt } from './rt_pal.js'; // PAL
 import { Math } from './rt_exact.js'; // SPEED: the same last digit on every phone
 import { BY_ID } from '../echo/rules/species.js';
 import { DT, emit, cone, disc, lane, yawTo, dist, trace, spot, clamp, turn, contains } from './rt_space.js';
@@ -317,7 +316,6 @@ function advance(F, e, q) {
         F.events.splice(n, 0, F.events.pop());
       }
     }
-    palHurt(F, s); // PAL
     if (move === 'meteor' || !live) {
       s.done = true;
       F.warnings.splice(F.warnings.indexOf(s), 1);

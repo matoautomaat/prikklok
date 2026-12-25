@@ -255,11 +255,11 @@ const TEXTS = {
   'cs.k4': ['Neem de tijd. De stenen lopen niet weg.', '慢慢来，石头不会跑掉的。'], 'cs.go': ['Klim naar het kasteel', '爬到城堡去'],
   'cs.r1': ['De eerste toren', '第一座塔'], 'cs.r2': ['De zwevende stenen', '会飞的石头'], 'cs.r3': ['De tweede toren', '第二座塔'], 'cs.r4': ['De wolkenwalvissen', '云鲸'], 'cs.rope1': ['Spring naar het touw. Je pakt het vanzelf.', '跳向绳子，会自动抓住。'], 'cs.rope2': ['Wacht tot de pijl geel wordt. Spring dan!', '等箭头变黄，再按跳跃！'], 'cs.r5': ['Het kasteel!', '城堡到了！'],
   'cs.half': ['Bijna! Niet naar beneden kijken.', '快到了！别往下看。'], 'cs.v1': ['De prinses roept al de hele week.', '公主已经喊了一个星期了。'], 'cs.v2': ['Op dat rode kussen spring je heel hoog!', '踩上那个红垫子，能跳得好高！'], 'cs.v3': ['Tikkie! Jij bent hem!', '抓到啦！轮到你了！'], 'cs.v4': ['Hier kijk ik graag naar de waterval.', '我喜欢在这里看瀑布。'], 'cs.v5': ['Vers brood! Voor als je gaat klimmen.', '新鲜面包！爬之前吃一点吧。'],
-  'cs.boo': ['Boe!', '哇！'], 'cs.lost': ['Goed gevecht. Nog een keer?', '打得不错，再来一次？'], 'cs.g1b': ['Knap! De trap is open.', '厉害！楼梯开了。'], 'cs.g2b': ['Ga maar. Pas op voor de draak.', '去吧，小心那条龙。'],
+  'cs.boo': ['Boe!', '哇！'], 'cs.g1b': ['Knap! De trap is open.', '厉害！楼梯开了。'], 'cs.g2b': ['Ga maar. Pas op voor de draak.', '去吧，小心那条龙。'],
   'cs.d1': ['Grrr. Wie maakt mij wakker?', '呼……谁把我吵醒了？'], 'cs.d2': ['Goed dan. Jij bent aardig.', '好吧，你人不错。'],
   'cs.p1': ['Je bent er! Hier, pak mijn haar!', '你来啦！抓住我的头发！'], 'cs.climb': ['Klim omhoog', '往上爬'],
   'cs.p2': ['Hoera! Er komt echt iemand!', '太好了！真的有人来了！'], 'cs.p3': ['Opgesloten? Ik? Nee hoor. De deur is open.', '被关着？没有呀，门开着呢。'], 'cs.p4': ['Ik verveelde me. Bij "kom spelen" kwam niemand.', '我好无聊。喊“来玩吧”，没人来。'], 'cs.p5': ['Bij "red mij" kwam jij wel!', '喊“救命”，你就来了！'], 'cs.p6': ['Mag ik een keer mee naar jouw kamp?', '我可以去你的营地玩吗？'],
-  'cs.w1': ['Praat met de ridder', '去找城门口的骑士'], 'cs.w2': ['Versla ridder Bram', '打败骑士布拉姆'], 'cs.w3': ['Zoek ridder Roos', '去楼上找骑士萝丝'], 'cs.w4': ['Ga naar de draak', '去屋顶找那条龙'], 'cs.w5': ['Klim langs de vlecht', '顺着辫子爬上去'],
+  'cs.w1': ['Praat met de ridder', '去找城门口的骑士'], 'cs.w2': ['Solve the puzzle of Sir Bram', '解开骑士布拉姆的谜题'], 'cs.w3': ['Zoek ridder Roos', '去楼上找骑士萝丝'], 'cs.w4': ['Ga naar de draak', '去屋顶找那条龙'], 'cs.w5': ['Klim langs de vlecht', '顺着辫子爬上去'],
   'cs.friend': ['De prinses is je vriendin', '公主成了你的朋友'],
   'cs.c1': ['De draak snurkt. Hoor je het?', '龙在打呼噜，听见了吗？'], 'cs.c2': ['Van hier zie je alle schildpadden.', '从这里能看到所有的大龟。'], 'cs.c3': ['Mijn vlecht? Die is elf jaar oud.', '我的辫子？留了十一年了。'], 'cs.c4': ['Kom je snel weer?', '你很快会再来吗？'],
 };
