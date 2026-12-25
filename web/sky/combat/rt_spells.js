@@ -8,6 +8,7 @@ import { DT, clamp, contains, disc, dist, emit, lane, spot, tick, trace, turn, y
 import { field, heal, hit, hold } from './rt_hits.js';
 import { blink, takeOff } from './rt_magic.js';
 import { DOES } from './rt_more.js';
+import { refusedTwo } from './rt_does_two.js'; // SPELLS-TWO
 export * from '../echo/rules/spells.js';
 
 const BODY = .35, BIG = .95; // floor there must be behind a body; how much wider a boss is
@@ -101,6 +102,7 @@ export function refused(F, id, aim) {
   const h = F.hero, s = sum(F, id), e = F.target;
   if (h.rage) return 'again'; // a bear knows only its claws
   if (!usesNow(F, id)) return 'short';
+  const two = refusedTwo(F, id, s, within); if (two) return two; // SPELLS-TWO
   if ([1, 43, 46].includes(id) && !reachable(F, e, s.reach)) return 'far';
   if (id === 46 && e.again > F.t || id === 44 && h.still || id === 19 && h.cloud || id === 1 && h.storm) return 'again';
   if ((id === 20 || id === 28 || id === 9) && h.hover) return 'again';
@@ -151,6 +153,7 @@ export function jolted(F, amount) {
 export function paceOf(h) {
   const a = h.action; if (!a?.skill) return 1;
   if (a.skill === 38 || a.skill === 29 && !a.paid) return .6;
+  if (a.skill > 46) return a.pace ?? 1; // SPELLS-TWO: its own step may say how fast you walk meanwhile
   if (a.skill === 37 && !a.paid || a.skill === 8 && !a.paid || a.skill === 15 && a.n < 8 || a.skill === 21) return .02;
   return 1;
 }

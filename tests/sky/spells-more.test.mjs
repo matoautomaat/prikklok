@@ -11,7 +11,7 @@ import { PICTURES } from '../../web/sky/combat/view_spells_more.js';
 const world = (id, rank, make = createCombat) => {
   const F = make({ player: { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, ground: true }, floor: () => 0,
     enemies: [[0, 2.4], [1.4, 3], [-1.6, 3.4]].map(([x, z], i) => ({ species: 'dakko', id: 'e' + i, level: 1, x, y: 0, z, yaw: Math.PI })),
-    stats: { hp: 1000, crit: 0, skills: [id], ranks: { [id]: rank } } });
+    stats: { hp: 1000, crit: 0, shield: SPELLS[id].gear === 'shield', skills: [id], ranks: { [id]: rank } } });
   for (const e of F.enemies) { e.hp = e.max = 5000; e.rest = 999; }
   F.hero.hp = 600; for (const id of F.stats.skills) F.hero.charge[id] = 99; return F;
 };

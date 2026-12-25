@@ -96,7 +96,7 @@ export const ROOM = { wide: { dist: 3.0, pitch: 0.2, fov: 58, up: 1.3, look: 0.3
 export const ZOOM = [0.42, 2]; // the wheel: from close behind your shoulder to twice as far as usual
 const LOW = 0.34, HIGH = 1.15; // indoors: so much above your head at least and at most (over the tables, under the beam of a door)
 export function createCamera(camera) {
-  const S = { x: spring(0), y: spring(0), z: spring(0), ax: spring(0), az: spring(0), yaw: spring(AHEAD), pitch: spring(0.25), dist: spring(7), fov: spring(50), tilt: spring(0), lift: spring(0), sink: spring(0), side: spring(0), free: spring(9), up: spring(0), sky: spring(0), db: spring(0), dr: spring(0) };
+  const S = { x: spring(0), y: spring(0), z: spring(0), ax: spring(0), az: spring(0), yaw: spring(AHEAD), pitch: spring(0.25), dist: spring(7), fov: spring(50), tilt: spring(0), lift: spring(0), sink: spring(0), side: spring(0), slide: spring(0), free: spring(9), up: spring(0), sky: spring(0), db: spring(0), dr: spring(0) };
   const O = { back: 0, hard: 0, rise: 0, cap: 0, lean: 0 }, now = { x: 0, y: 0, z: 0, yaw: AHEAD, pitch: 0.25, dist: 7, fov: 50, side: 0, up: 1.4, gaze: 0.2, room: 0 }, O2 = { ...O }, from = { ...now }; let part = 1, takes = 1, lead = 0; // lead: how far ahead of you it looks between rocks (past a corner that grows, it does not leap). part: gliding over from another view
   const cam = { yaw: AHEAD, pitch: 0.25, zoom: 1, indoors: 0, walls: null, near: null, round: false, base: 0, stood: 0, hands: 0, hold: 0, wait: 0, aside: 0, swing: 0, dip: 0, dipV: 0, shake: true, now, asked: O }; // yaw, pitch: how the player holds it
   const put = (s, v) => { s.x = v; s.v = 0; }, both = {}, shape = () => { const k = camera.aspect < 0.85 ? 'tall' : 'wide', a = SHAPE[k], b = ROOM[k], i = cam.indoors; if (!i) return a; for (const q in a) both[q] = mix(a[q], b[q], i); return both; };
@@ -170,7 +170,7 @@ export function createCamera(camera) {
     if (air && C) { const k = speed > 1 ? 1 / speed : 0; let g = -1e9; for (let i = 0; i < 4; i++) g = Math.max(g, floorAt(C, p.x + (p.vx || 0) * k * i * 2.6, p.z + (p.vz || 0) * k * i * 2.6, p.y)); drop = g < -1e8 ? 3 : p.y - g; if (g < -1e8 && p.y < cam.stood - 5 && !C.fall) cam.base = Math.max(cam.base, cam.stood - 5); }
     const tilt = clamp((drop - 2.4) * 0.05, 0, 0.36), fast = clamp((speed - 7) / 5, 0, 1), W = 1 - Math.exp(-dt * 60);
     if (snap) {
-      put(S.x, p.x); put(S.y, p.y); put(S.z, p.z); put(S.ax, 0); put(S.az, 0); put(S.yaw, cam.yaw); put(S.pitch, cam.pitch); put(S.dist, F.dist * cam.zoom); put(S.fov, F.fov); put(S.tilt, 0); put(S.sky, cam.sky || 0); put(S.lift, 0); put(S.sink, 0); put(S.free, F.dist * cam.zoom + 0.6); put(S.side, 0); put(S.db, 0); put(S.dr, 0); cam.dip = cam.dipV = 0; if (snap !== 'soft') part = 1; // soft: at once, but still gliding over from the view before
+      put(S.x, p.x); put(S.y, p.y); put(S.z, p.z); put(S.ax, 0); put(S.az, 0); put(S.yaw, cam.yaw); put(S.pitch, cam.pitch); put(S.dist, F.dist * cam.zoom); put(S.fov, F.fov); put(S.tilt, 0); put(S.sky, cam.sky || 0); put(S.lift, 0); put(S.sink, 0); put(S.free, F.dist * cam.zoom + 0.6); put(S.side, 0); put(S.slide, 0); put(S.db, 0); put(S.dr, 0); cam.dip = cam.dipV = 0; if (snap !== 'soft') part = 1; // soft: at once, but still gliding over from the view before
     }
     // ---- the springs. A spring is always 2/w seconds behind: what you run is added, so you stay in the middle
     const lx = follow1(S.ax, (p.vx || 0) * 0.17, 3.2, dt), lz = follow1(S.az, (p.vz || 0) * 0.1, 3.2, dt), w = 13, lag = snap ? 0 : 2 / w * 0.75;
@@ -231,7 +231,7 @@ export function createCamera(camera) {
       if (Math.abs(cam.dip) + Math.abs(cam.dipV) < 1e-5) cam.dip = cam.dipV = 0;
     }
     const skyRoom = vista * smooth(clamp((want-3)/3,0,1));
-    take(dt, X, y, Z, yw, pitch, want, fov + (park && camera.aspect >= .85 ? 9 : 0), 0, F.up, F.look + skyRoom * .43 + (cam.view?.look || 0), /* GIANT: look up along something high (combat/view_giant_cam.js) */ 0, gaze, walls ? indoors : 0);
+    take(dt, X, y, Z, yw, pitch, want, fov + (park && camera.aspect >= .85 ? 9 : 0), follow1(S.slide, cam.view?.slide || 0, 8, dt), /* a group: a little aside (combat/fight_lens.js); softly back when you walk away */ F.up, F.look + skyRoom * .43 + (cam.view?.look || 0), /* GIANT: look up along something high (combat/view_giant_cam.js) */ 0, gaze, walls ? indoors : 0);
     const avenue = C?.park && !cam.view
       ? smooth(clamp(Math.min(p.z - 62, 211 - p.z, 14 - Math.abs(p.x)) / 4, 0, 1))
       : 0;
