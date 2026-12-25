@@ -27,7 +27,7 @@ export const MORE = [
   { id: 52, class: 'medium', opens: 6, element: 'water', name: ['Long Blue Blade', '苍蓝长刃'],
     text: ['Only with a close weapon. A great blade of light grows from your grip: wider and stronger blows.', '需要近战武器：光之巨刃自手中生长，攻击更广更强。'],
     ranks: [['7 s, 30% stronger', '7 秒，强 30%'], ['7.7 s, 34%', '7.7 秒，强 34%'], ['8.3 s, 38%', '8.3 秒，强 38%'], ['9.3 s, 44%', '9.3 秒，强 44%']],
-    numbers: { gear: 'close', wind: 18, busy: 30, breaks: 0, lasts: [420, 460, 500, 560], longer: 1.5, wider: 3.6, harder: [1.3, 1.34, 1.38, 1.44] } },
+    numbers: { gear: 'close', wind: 18, busy: 30, breaks: 0, lasts: [420, 460, 500, 560], longer: 1.5, wider: 3.6, others: .2, harder: [1.3, 1.34, 1.38, 1.44] } },
   { id: 53, class: 'medium', opens: 5, element: 'light', name: ['Blue River', '沧澜光'],
     text: ['Gather light at your hip, aim, and push it out with both hands.', '在腰间聚光、瞄准，双手推出光之长河。'],
     ranks: [['11 m far, 3 animals', '11 米，3 只'], ['12 m, 4 animals', '12 米，4 只'], ['13 m, 5 animals', '13 米，5 只'], ['14 m, 6 animals', '14 米，6 只']],

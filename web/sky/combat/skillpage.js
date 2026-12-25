@@ -1,6 +1,6 @@
 // The page where you choose your three spells: the same diamond as in a fight, large, and every spell as a picture.
 // Tap a place, then a spell; or drag one there. Pointing at a spell (or keeping it down) shows its card.
-import { BECOMES, CLASSES, RANKS, SPELLS, classOf, needOf, rankOf, storeOf, usesOf } from '../echo/rules/spells.js';
+import { BECOMES, CLASSES, RANKS, SPELLS, classOf, isUltimate, needOf, rankOf, storeOf, usesOf } from '../echo/rules/spells.js';
 import { mayUse, setFor, statsOf, unlockAt, unlocked } from './profile.js';
 import { dress, ownerOf, signOf, wordOf } from '../echo/own_spells.js';
 import { SKILLS } from './rt_skills.js';
@@ -18,6 +18,7 @@ const PLACES = ['left', 'up', 'right'];
 export function put(set, place, id) {
   const out = set.slice(), was = out.indexOf(id);
   if (was >= 0) out[was] = out[place];
+  else if (isUltimate(id)) { const old = out.findIndex(isUltimate); if (old >= 0) out[old] = out[place]; } // one ultimate at a time: the old one goes, what stood here takes its place
   out[place] = id;
   return out;
 }
@@ -62,7 +63,7 @@ export function createSkillPage({ word, t, box, save, change, practice = null })
         ${sets[page] ? '' : `<button type="button" data-rt="save-${page}">${word('Save here', '保存到此')}</button>`}</div>
         <div class="rt-four">${PLACES.map((p, i) => `<button type="button" data-rt="slot-${i}" data-spell="${set[i]}" data-element="${SKILLS[set[i]].element}" class="is-${p} ${i === place ? 'chosen' : ''}" aria-label="${nameOf(SKILLS[set[i]])}">${skillArt(SKILLS[set[i]])}<b>${nameOf(SKILLS[set[i]])}</b></button>`).join('')}<span class="is-down">${glyph('blade')}</span></div>
       </div><article class="rt-card rt-spellcard">${card(h, shown)}</article></div>
-      <p>${word('Tap a place, then a spell. Dragging works too. An ultimate is not a must.', '先点位置，再点技能，也可以拖动。不带终极技能也可以。')}</p>
+      <p>${word('Tap a place, then a spell. Dragging works too. One ultimate at most: a new one replaces it.', '先点位置，再点技能，也可以拖动。终极技能最多带一个，新的会替换旧的。')}</p>
       ${CLASSES.map(c => `<h3 class="rt-class" data-class="${c}">${CLASS[c][0]} <small>${CLASS[c][1]}</small></h3><div class="rt-spells">${all.filter(id => classOf(id) === c).map(id => {
         const s = SKILLS[id], ok = unlocked(h, id), at = set.indexOf(id), row = rowOf(h, id);
         return `<button type="button" data-rt="skill-${id}" data-spell="${id}" data-element="${s.element}" class="${id === shown ? 'chosen' : ''} ${ok ? '' : 'is-shut'} ${at >= 0 && at < 3 ? 'is-set' : ''} ${row ? row > 1 ? 'is-other' : '' : 'is-mine'}">${skillArt(s)}${row !== 1 ? signOf(id, zh) : ''}<b>${nameOf(s)}</b>${row > 1 ? `<i>${wordOf(id, zh)}</i>` : ok ? `<i>${'●'.repeat(s.ranks?.length ? rankOf(usesOf(h, id)) : 0)}</i>` : `<i>${unlockAt(id) > 60 ? '♛' : unlockAt(id)}</i>`}</button>`;
@@ -73,7 +74,7 @@ export function createSkillPage({ word, t, box, save, change, practice = null })
     if (waited) { waited = false; return null; } // it was held to read, not to choose
     if (k === 'slot') { place = v; shown = played(h)[v]; return null; }
     if (k === 'set') { page = v; shown = 0; return { load: v }; }
-    shown = v;
+    shown = v; const old = isUltimate(v) ? played(h).findIndex(isUltimate) : -1; if (old >= 0 && old < 3 && played(h)[old] !== v && unlocked(h, v)) place = old; // it comes where the other one was
     return unlocked(h, v) && played(h)[place] !== v ? { skills: put(played(h), place, v) } : null;
   }
   // ------------------------------------------------------------ pointing, holding and dragging

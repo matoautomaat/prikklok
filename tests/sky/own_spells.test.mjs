@@ -6,6 +6,7 @@ import { BECOMES, CLASSES, SPELLS, STARTER_SETS, classOf } from '../../web/sky/e
 import { SKILLS } from '../../web/sky/combat/rt_skills.js';
 import { createCombat } from '../../web/sky/combat/rules.js';
 import { hit } from '../../web/sky/combat/rt_hits.js';
+import { force } from './tools/own-force.mjs';
 import { mayUse as pageMay, signOf, wordOf, whoOf, personCard } from '../../web/sky/echo/own_spells.js';
 
 const ALL = Object.keys(SPELLS).map(Number), WHO = [...Object.keys(PERSONS), 'own'], at = (level, who, extra) => ({ ...heroOf({}), level, ...(who && { who }), ...extra });
@@ -45,8 +46,19 @@ test('somebody else\'s spell is refused, and a level only tells what is for you'
 test('your own element hits 15 % harder as a spell, a blow of the weapon does not', () => {
   const dealt = (who, element, skill) => { const F = createCombat({ player: { x: 0, y: 0, z: 0 }, enemies: [{ id: 'a', x: 1, y: 0, z: 0, hp: 9e6, maxHp: 9e6 }], stats: { ...statsOf(at(30, who)), crit: 0 }, seed: 3 }), e = F.enemies[0], was = e.hp; hit(F, e, 100, element, skill, { secondary: true }); return was - e.hp; };
   for (const [who, q] of Object.entries(PERSONS)) for (const el of ['fire', 'wind', 'water', 'ice', 'physical', 'gravity', 'shadow', 'light', 'lightning']) {
-    assert.ok(Math.abs(dealt(who, el, 16) / dealt('own', el, 16) - (q.of.includes(el) ? 1 + AFFINITY : 1)) < .012, who + ' ' + el); assert.equal(dealt(who, el, 0), dealt('own', el, 0));
+    assert.ok(Math.abs(dealt(who, el, 16) / dealt('own', el, 16) - (q.of.includes(el) || q.spells.includes(16) ? 1 + AFFINITY : 1)) < .012, who + ' ' + el); assert.equal(dealt(who, el, 0), dealt('own', el, 0));
   }
+});
+test('nobody is much stronger than somebody else: a simple player, one giant and three animals together', () => {
+  for (const level of [1, 5, 8, 12, 20]) {
+    const all = Object.keys(PERSONS).map(who => { let s = 0; for (const many of [false, true]) for (let i = 1; i <= 6; i++) s += force(who, level, many, i * 7919).sum; return s; }), mean = all.reduce((a, b) => a + b) / 5;
+    all.forEach((s, i) => assert.ok(Math.abs(s / mean - 1) < .1, `${Object.keys(PERSONS)[i]} at ${level}: ${(100 * s / mean).toFixed(0)}`));
+  }
+});
+test('your own three count as yours, whatever they are made of; the wok needs no shield', () => {
+  const lan = statsOf(at(30, 'lan')); assert.ok(lan.affinity.own[47] >= 1); assert.equal(statsOf(at(30, 'own')).affinity, undefined); assert.equal(statsOf(at(30)).who, undefined);
+  const cast = who => { const F = createCombat({ player: { x: 0, y: 0, z: 0, yaw: 0, ground: true }, enemies: [{ id: 'a', species: 'inkra', x: 0, y: 0, z: 4, level: 5 }], stats: { ...statsOf(at(30)), who, shield: false, skills: [50, 1, 16, 23] }, seed: 3 }); F.hero.charge[50] = 999; let ok = false; for (let i = 0; i < 40; i++) { F.step(i === 2 ? { skill: 50 } : {}); ok ||= F.fields.some(f => f.kind2 === 'shield'); } return ok; };
+  assert.equal(cast('bo'), true); assert.equal(cast('lan'), false);
 });
 test('what the pages ask', () => {
   assert.equal(whoOf({ who: 'lan', own: {} }), 'own'); assert.equal(whoOf({ who: 'masker', own: {} }), 'masker');

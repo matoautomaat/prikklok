@@ -1,6 +1,6 @@
 // Wolkentuin: the traveller's own page. Equipment belongs here, never in the creatures' bag.
 // The browser and the Echo function use these same tables for comparisons and actual combat.
-import { CLASSES, SPELLS, STARTER_SETS, classOf, opensAt, ownsSpell, playSet, rankOf, usesOf } from './spells.js';
+import { CLASSES, SPELLS, STARTER_SETS, classOf, mayCarry, opensAt, ownsSpell, playSet, rankOf, usesOf } from './spells.js';
 import { TRICKS, STEPS, improvePrice, makePrice, winDust } from './forge.js';
 export const SLOTS = {
   weapon: ['Weapon', '主手'], offhand: ['Shield', '副手'], helmet: ['Helmet', '头盔'], chest: ['Armor', '胸甲'],
@@ -143,13 +143,14 @@ export const tricksOf = h => Object.values(h.gear).filter(id => plusOf(h, id) > 
 // What is not in here is for everybody. A traveller you made yourself ('own') has no element and no spells of its own.
 // Who you play stands in the save (h.who). A save from before has none: until the phone has said who it is, everything stays as it was.
 export const PERSONS = {
-  lan: { of: ['wind'], spells: [42, 20, 47], name: ['Wind', '风'] },
-  asami: { of: ['water', 'ice'], spells: [25, 52, 48], name: ['Water', '水'] },
+  lan: { of: ['wind'], spells: [42, 20, 47], force: { 47: 1.3, 42: 1.1 }, name: ['Wind', '风'] },
+  asami: { of: ['water', 'ice'], spells: [25, 52, 48], force: { 48: .7 }, name: ['Water', '水'] },
   xin: { of: ['fire'], spells: [38, 39, 8], name: ['Fire', '火'] },
-  bo: { of: ['physical', 'gravity'], spells: [50, 41, 40], name: ['Earth', '土'] },
-  masker: { of: ['shadow'], spells: [15, 43, 37], name: ['Shadow', '影'] },
+  bo: { of: ['physical', 'gravity'], spells: [50, 41, 40], force: { 50: 1.4, 41: 1.8 }, name: ['Earth', '土'] },
+  masker: { of: ['shadow'], spells: [15, 43, 37], force: { 15: 1.1, 43: 1.4, 37: 1.2 }, name: ['Shadow', '影'] },
 };
-export const AFFINITY = .15; // so much more a spell of your own element does
+// force: what a spell of his does more or less, so that nobody is much stronger than somebody else (tests/sky/tools/own-force.mjs measures it).
+export const AFFINITY = .15; // so much more a spell of your own element does; your own three always count as yours
 const OWNER = Object.fromEntries(Object.entries(PERSONS).flatMap(([who, q]) => q.spells.map(id => [id, who])));
 export const ownerOf = id => OWNER[id] ?? null; // null: for everybody
 export const mayUse = (who, id) => !who || !OWNER[id] || OWNER[id] === who;
@@ -187,7 +188,7 @@ export function statsOf(h) {
     form: h.form, mastery: { ...h.mastery }, skills, ranks: Object.fromEntries(skills.map(id => [id, rankOf(usesOf(h, id))])),
   };
   if (h.who) stats.who = h.who;
-  if (PERSONS[h.who]) stats.affinity = { of: PERSONS[h.who].of, more: AFFINITY }; // combat/rt_hits.js
+  if (PERSONS[h.who]) stats.affinity = { of: PERSONS[h.who].of, more: AFFINITY, own: Object.fromEntries(PERSONS[h.who].spells.map(id => [id, PERSONS[h.who].force?.[id] ?? 1])) }; // combat/rt_hits.js
   const tricks = tricksOf(h); if (tricks.length) stats.tricks = tricks;
   for (const bonus of [SPECS[h.spec].stats, ...Object.values(h.gear).map(id => statsOfItem(h, id))]) {
     for (const [k, v] of Object.entries(bonus)) stats[k] += v;
@@ -226,6 +227,7 @@ export function changeHero(h, a) {
   } else if (a.skills !== undefined) {
     if (!Array.isArray(a.skills) || a.skills.length !== 4 || new Set(a.skills).size !== 4) no();
     if (!a.skills.every(id => unlocked(h, id))) no('locked');
+    if (!mayCarry(a.skills)) no();
     h.skills = a.skills.slice();
   } else if (a.save !== undefined) h.sets[set(a.save)] = h.skills.slice();
   else if (a.load !== undefined) h.skills = h.sets[set(a.load)].slice();

@@ -27,7 +27,7 @@ export const mayUse = (look, id) => may(whoOf(look), id);
 export const nameOf = (who, zh) => (NAMES[who] ? pick(NAMES[who], zh) : '');
 export const elementSign = who => (SIGN[who] ? `<svg class="os-el" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="${SIGN[who][0]}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${SIGN[who][1]}"/></svg>` : '');
 // '' for a spell that is for everybody
-export const signOf = (id, zh) => { const who = ownerOf(id); return who ? `<span class="os-face" title="${esc(wordOf(id, zh))}">${bustOf(who)}</span>` : ''; };
+export const signOf = (id, zh) => { const who = ownerOf(id); return who ? `<span class="os-face" style="color:${SIGN[who][0]}" title="${esc(wordOf(id, zh))}">${bustOf(who)}</span>` : ''; };
 export const wordOf = (id, zh) => { const who = ownerOf(id); return who ? (zh ? '只有' : 'Only ') + nameOf(who, zh) : ''; };
 
 // Under the people you can be: your element in words and your three spells. art(id): the picture of a spell, name(id): what it is called

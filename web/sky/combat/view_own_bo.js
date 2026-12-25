@@ -15,10 +15,20 @@ export function wok() {
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(at, 3)); g.setAttribute('color', new T.Float32BufferAttribute(tone, 3)); g.setIndex(index); g.computeVertexNormals();
   const mesh = new T.Mesh(g, new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })); mesh.name = 'spell-wok'; mesh.castShadow = false; return mesh;
 }
-// A kitchen knife from the handle at `at` along `dir`: a broad blade with one straight back, a wooden handle. a, b: room to work in
-export function knife(kit, at, dir, size, k, grown, bright, a, b) {
-  const L = size * .82 * grown; if (k <= 0) return;
-  b.copy(at).addScaledVector(dir, L); kit.style(0xb8c4cc, 0xffffff, .4 * k, .4).beam('line', at, b, size * .46, size * .3);
-  kit.style(bright ? 0xdfeaf0 : 0x8b979f, 0xffffff, k, .08 + bright * .2).beam('b_blade', at, b, size * .44, size * .4, 0, 1);
-  a.copy(at).addScaledVector(dir, -size * .34); b.copy(at).addScaledVector(dir, size * .03); kit.style(0x4a2712, 0xa8683a, k, .05).beam('line', a, b, size * .17, size * .15);
+// Kitchen knives: a broad blade with a straight back and a round corner, a hole near the back, a wooden handle. All of them are one draw call.
+export function knives(scene) {
+  const at = [], tone = [], index = [], steel = [.74, .8, .84], edge = [.98, 1, 1], wood = [.42, .22, .1];
+  const flat = (l, z, c) => { const f = at.length / 3; for (const [x, y, k] of l) { at.push(x, y, z); tone.push(...(k ? edge : c)); } for (let i = 1; i < l.length - 1; i++) index.push(f, f + i, f + i + 1); };
+  const blade = [[-.13, 0], [-.13, .74], [-.06, .78], [.1, .76, 1], [.17, .66, 1], [.19, .1, 1], [.13, 0]], grip = [[-.045, -.34], [-.055, .02], [.05, .02], [.05, -.34]];
+  flat(blade, 0, steel); flat(grip, .022, wood); flat(grip, -.022, wood);
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(at, 3)); g.setAttribute('color', new T.Float32BufferAttribute(tone, 3)); g.setIndex(index);
+  const mesh = new T.InstancedMesh(g, new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide }), 12); mesh.name = 'spell-knives'; mesh.frustumCulled = false; mesh.count = 0; mesh.visible = false; mesh.userData.first = true; scene.add(mesh);
+  const m = new T.Matrix4(), x = new T.Vector3(), y = new T.Vector3(), z = new T.Vector3(); let n = 0;
+  return {
+    start() { n = 0; },
+    // from the handle at `at` along dir; back: towards the eye, so you always see the broad side
+    put(at, dir, size, back) { if (n >= 12 || size <= 0) return; y.copy(dir).normalize(); x.crossVectors(y, back); if (x.lengthSq() < 1e-4) x.set(1, 0, 0); x.normalize(); z.crossVectors(x, y); m.makeBasis(x.multiplyScalar(size), y.multiplyScalar(size), z.multiplyScalar(size)).setPosition(at); mesh.setMatrixAt(n++, m); },
+    done() { mesh.count = n; mesh.visible = n > 0; if (n) mesh.instanceMatrix.needsUpdate = true; },
+    dispose() { mesh.removeFromParent(); g.dispose(); mesh.material.dispose(); mesh.dispose(); },
+  };
 }

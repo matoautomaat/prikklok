@@ -162,7 +162,7 @@ function stepsTwo({ tell, works, within, foesOf, reachable, blow, send, done, al
     52(F, a, n, s) {
       a.pace = .8; if (n !== s.wind) return;
       works(F, a); const h = F.hero, time = s.lasts * DT; let k = 0;
-      h.edge = { until: F.t + time, most: time, longer: s.longer, wider: s.wider, harder: s.harder };
+      h.edge = { until: F.t + time, most: time, longer: s.longer, wider: s.wider, others: s.others, harder: s.harder * (F.stats.affinity?.of.includes('water') ? 1 + F.stats.affinity.more : 1) }; // your element: it works through the blows of the blade
       tell(F, 52, 'start', F.player, { time });
       field(F, disc(F.player, .1), 'water', 52, DT, q => { if (++k < s.lasts) return; h.edge = null; q.remaining = 0; tell(F, 52, 'end', F.player); }, (s.lasts + 2) * DT, DT).kind2 = 'edge';
     },
