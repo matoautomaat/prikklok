@@ -55,10 +55,10 @@ export function createKit(ink, camera, ground) {
 const WIDE = 256, HIGH = 76, FONT = '600 34px system-ui, "PingFang SC", "Noto Sans SC", sans-serif';
 function createBar(doc, name) {
   const k = doc.createElement('canvas'), g = k.getContext('2d'); k.width = WIDE; k.height = HIGH; const map = new THREE.CanvasTexture(k); map.colorSpace = THREE.SRGBColorSpace;
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false, depthTest: false, fog: false, toneMapped: false })); s.renderOrder = 7; s.visible = false; s.name = 'mate-bar'; let was = -1;
-  return { s, get life() { return was; },
-    set(life) { // painted again only when a step of it has gone
-      const n = life <= 0 ? 0 : Math.max(1, Math.ceil(life * 40)); if (n === was) return; was = n; g.clearRect(0, 0, WIDE, HIGH); g.font = FONT; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 7; g.lineJoin = 'round'; g.strokeStyle = 'rgba(30,42,46,.85)'; g.strokeText(name, WIDE / 2, 22, WIDE - 20); g.fillStyle = '#fff3d6'; g.fillText(name, WIDE / 2, 22, WIDE - 20);
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false, depthTest: false, fog: false, toneMapped: false })); s.renderOrder = 7; s.visible = false; s.name = 'mate-bar'; let was = -1, said = null;
+  return { s, get life() { return was; }, get named() { return !!said; },
+    set(life, named = true) { // painted again only when a step of it has gone
+      const n = life <= 0 ? 0 : Math.max(1, Math.ceil(life * 40)); if (n === was && named === said) return; was = n; said = named; g.clearRect(0, 0, WIDE, HIGH); g.font = FONT; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 7; g.lineJoin = 'round'; g.strokeStyle = 'rgba(30,42,46,.85)'; g.fillStyle = '#fff3d6'; if (named) { g.strokeText(name, WIDE / 2, 22, WIDE - 20); g.fillText(name, WIDE / 2, 22, WIDE - 20); }
       g.fillStyle = 'rgba(30,42,46,.82)'; g.beginPath(); g.roundRect(18, 46, WIDE - 36, 22, 11); g.fill(); if (n) { g.fillStyle = n > 12 ? '#e8b04a' : '#dd6b4d'; g.beginPath(); g.roundRect(22, 50, max(14, (WIDE - 44) * n / 40), 14, 7); g.fill(); } map.needsUpdate = true;
     },
     dispose() { s.removeFromParent(); map.dispose(); s.material.dispose(); } };
@@ -143,7 +143,7 @@ export function createFoes({ w, C, me, crowd = () => null, wild = () => null, la
       const t = clock(); if (tick % 30 === 0) for (const [id, v] of away) { if (t && t > v.until) { away.delete(id); if (!taken(id)) wild()?.lend?.(id, false); } else { const o = mine(id); if (o && !o.lent && !o.inCombat) wild().lend(id, true); } } // also when it was put away and came again
       if (show !== shown) { shown = show; for (const S of all.values()) for (const q of S.L) { if (q.B) q.B.root.visible = show; q.bar.s.visible = false; } }
       deaths?.settle(dt); let top = 0; const cam = camera.position, dot = 2 * Math.tan((camera.fov || 50) * PI / 360) / (w.renderer.domElement.clientHeight || 800);
-      for (const S of all.values()) for (const q of S.L) {
+      for (const S of all.values()) { const first = S.L.find(q => q.B?.body && !q.dead) /* of a group only one carries the name, or it stands there three times */; for (const q of S.L) {
         const E = q.E; if (!q.seen) continue; q.d = hypot(E.x - me.x, E.y - me.y, E.z - me.z); const far = q.giant ? FARGIANT : FAR;
         if (!q.B) { const own = !q.giant && mine(q.id)?.inCombat; if (!q.dead && !q.over && q.d < far && !own) body(q); if (!q.B) continue; } // the one that you are fighting yourself is not drawn twice
         const B = q.B; if (!q.dead && (q.d > far + 8 || !q.giant && mine(q.id)?.inCombat)) { if (q.lent) { q.lent = false; back(q); } strip(q); q.bar.s.visible = false; continue; } if (!B.body) continue;
@@ -155,8 +155,8 @@ export function createFoes({ w, C, me, crowd = () => null, wild = () => null, la
           if (q.giant) { if (q.dead) q.gone = (q.gone || 0) + dt; const G = great(); G.creature({ player: S.o || me }, E, dt); if (q.fade < 1) B.fade(min(B.veil, q.fade)); }
           else { if (B.veil !== q.fade) B.fade(q.fade); if (E.stun || E.broken || !S.o) B.lookAt(null); else B.lookAt(S.o.x, S.o.y + 1.05, S.o.z); if (q.over) { E.cue = null; E.windup = E.open = 0; } express(B, E, null, dt, clipOf(B, E)); if (q.f.echo) B.glow(max(B.gl, 0.35)); }
         }
-        const s = q.bar.s, h = high(q), at = E.y + E.lift + (q.giant ? giantOf(E)?.tall || h : h), k = hypot(cam.x - E.x, cam.y - at, cam.z - E.z) * dot * (q.d < 14 ? 38 : 32); top = q.dead ? 0 : E.hp / 100; s.visible = show && !q.dead && !q.over && q.fade > 0.5 && (S.L.length < 4 || q.f.leads || q.d < 25) && q.d < far; if (s.visible) { q.bar.set(top); s.position.set(E.x, at + 0.15 + k * 0.5, E.z); s.scale.set(k * WIDE / HIGH, k, 1); s.material.opacity = q.d > 25 ? 0.8 : 1; }
-      }
+        const s = q.bar.s, h = high(q), at = E.y + E.lift + (q.giant ? giantOf(E)?.tall || h : h), k = hypot(cam.x - E.x, cam.y - at, cam.z - E.z) * dot * (q.d < 14 ? 30 : 26); top = q.dead ? 0 : E.hp / 100; s.visible = show && !q.dead && !q.over && q.fade > 0.5 && (S.L.length < 4 || q.f.leads || q.d < 25) && q.d < far; if (s.visible) { q.bar.set(top, q === first); s.position.set(E.x, at + 0.15 + k * 0.5, E.z); s.scale.set(k * WIDE / HIGH, k, 1); s.material.opacity = q.d > 25 ? 0.8 : 1; }
+      } }
       for (const [k, S] of all) if (k.startsWith('end.')) { S.L = S.L.filter(q => lies(q) || drop(q)); if (!S.L.length) all.delete(k); }
       const active = kit?.busy || deaths?.active || all.size > 0; if (ink && (active || still)) { ink.start(low()); if (show) { giants?.frame({ enemies: [] }, dt, { low: low(), reduced }); deaths.draw(dt, { low: low(), reduced }); kit.draw(dt); } ink.finish(show ? dt : 0); still = !!(deaths.active || kit.busy); }
     },

@@ -67,7 +67,7 @@ test('he loses, walks away or falls silent: it goes on living where his stood', 
 
 test('what you have beaten yourself, a group and its strongest: the friend shows them anyway', async () => {
   const R = await rig(); R.go(20); const L = [...R.wild.list.values()].filter(o => o.B), o = L[0], f = foeOf(o); R.wild.take?.(o.wild.id); R.wild.set(wildsAt(NOW, R.C.homes).filter(q => q.id !== o.wild.id)); R.go(3); assert.ok(!R.wild.list.get(o.wild.id)?.B);
-  R.fight([{ ...f, pack: 3 }, { ...f, id: 'x.1.7', species: 'mosso', x: f.x + 1.5, pack: 3 }, { ...f, id: 'echo', species: 'geodor', x: f.x + 3, pack: 3 }], 'wild', slow); R.go(4); const S = [...R.M.all.values()][0]; assert.equal(S.L.length, 3); assert.ok(S.L.every(q => q.B?.body)); assert.equal(S.L[0].B.hue, o.wild.hue, 'in its own colour'); assert.ok(S.L[2].B.size < S.L[2].B.tall, 'the Echo is smaller'); assert.ok(S.L.every(q => q.bar.s.visible)); R.M.dispose();
+  R.fight([{ ...f, pack: 3 }, { ...f, id: 'x.1.7', species: 'mosso', x: f.x + 1.5, pack: 3 }, { ...f, id: 'echo', species: 'geodor', x: f.x + 3, pack: 3 }], 'wild', slow); R.go(4); const S = [...R.M.all.values()][0]; assert.equal(S.L.length, 3); assert.ok(S.L.every(q => q.B?.body)); assert.equal(S.L[0].B.hue, o.wild.hue, 'in its own colour'); assert.ok(S.L[2].B.size < S.L[2].B.tall, 'the Echo is smaller'); assert.ok(S.L.every(q => q.bar.s.visible)); assert.deepEqual(S.L.map(q => q.bar.named), [true, false, false], 'the name stands there once'); R.M.dispose();
 });
 
 test('you can not hit it and it can not hit you: only a name, and the word in both languages', async () => {
