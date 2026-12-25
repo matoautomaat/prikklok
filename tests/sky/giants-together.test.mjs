@@ -39,6 +39,7 @@ test('a friend is put around your giant as he stands around his, never further t
   const F = { o: { x: 12, z: 0 }, fight: fight(1) }, at = { x: 14, z: 3 }; for (let i = 0; i < 200; i++) { F.o = { x: 12, z: 0 }; F.fight = fight(1); gather(F, at, 1 / 30); }
   assert.ok(Math.hypot(F.o.x - at.x - 2, F.o.z - at.z) < .05); assert.ok(Math.hypot(F.fight.foes[0].x - at.x, F.fight.foes[0].z - at.z) < .05);
   for (let i = 0; i < 200; i++) { F.o = { x: 12, z: 0 }; F.fight = fight(1); gather(F, { x: 90, z: 90 }, 1 / 30); } assert.ok(Math.hypot(F.o.x - 12, F.o.z) <= SHIFT + .01);
+  for (let i = 0; i < 200; i++) { F.o = { x: 12, z: 0, ground: true }; F.fight = fight(1); gather(F, { x: 90, z: 0 }, 1 / 30, x => x < 15); } assert.ok(F.o.x < 15 && F.o.x > 12, 'not over an edge');
   for (let i = 0; i < 300; i++) { F.o = { x: 12, z: 0 }; F.fight = null; gather(F, null, 1 / 30); } assert.deepEqual(F.o, { x: 12, z: 0 });
 });
 test('a friend\'s giant never begins with you by itself; a blow or the button does', () => {

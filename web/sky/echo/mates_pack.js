@@ -11,7 +11,7 @@
 //   his (at most SHIFT metres moved), so that his blows and his spells land on the giant that you see. Each hit of his is a ring on it.
 // - Your part done = your giant bows and your reward comes, also when a friend is still busy. The bar was then never empty: we say so.
 // Joining is a choice (a button or a blow), walking past a friend's fight never starts one for you.
-export const NEAR = 15, SHIFT = 9, MOST = 7; // metres from the giant to join; metres a friend is moved at most; friends that count
+export const NEAR = 15, SHIFT = 16, MOST = 7; // metres from the giant to join; metres a friend is moved at most; friends that count
 export const WORDS = {
   join: ['Join in', '一起打'], part: ['With {n} · your part {p}%', '和{n}一起 · 你的部分 {p}%'],
   rest: ['Your part is done! {n} is still fighting', '你的部分完成了！{n}还在打'], all: ['Down together! {n} and you', '一起打倒了！{n}和你'],
@@ -52,10 +52,11 @@ export function createPack({ zh = false, tell = () => {} } = {}) {
   };
 }
 
-// Puts a friend, and what he aims at, around your giant as he stands around his. at: { x, z } of yours or null; F keeps how far, so that nobody jumps
-export function gather(F, at, dt) {
+// Puts a friend, and what he aims at, around your giant as he stands around his. at: { x, z } of yours or null; F keeps how far, so that nobody jumps. stands(x, z, y): there is ground for him
+export function gather(F, at, dt, stands = () => true) {
   const g = at && giantOf(F.fight); let x = 0, z = 0;
-  if (g?.seen && !F.fight.over) { x = at.x - g.x; z = at.z - g.z; const d = Math.hypot(x, z); if (d > SHIFT) { x *= SHIFT / d; z *= SHIFT / d; } }
+  if (g?.seen && !F.fight.over) { x = at.x - g.x; z = at.z - g.z; const d = Math.hypot(x, z); if (d > SHIFT) { x *= SHIFT / d; z *= SHIFT / d; }
+    if (F.o.ground) for (let i = 0; i < 4 && !stands(F.o.x + x, F.o.z + z, F.o.y); i++) { const q = i < 3 ? 0.5 : 0; x *= q; z *= q; } } // never over an edge
   const k = Math.min(1, dt * 5); F.gx = (F.gx || 0) + (x - (F.gx || 0)) * k; F.gz = (F.gz || 0) + (z - (F.gz || 0)) * k; if (Math.abs(F.gx) + Math.abs(F.gz) < 0.01) { F.gx = F.gz = 0; return; }
   F.o.x += F.gx; F.o.z += F.gz; if (!F.fight) return; for (const f of F.fight.foes) if (f.seen) { f.x += F.gx; f.z += F.gz; } for (const e of F.fight.events) if (Number.isFinite(e.x)) { e.x += F.gx; e.z += F.gz; }
 }

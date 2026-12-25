@@ -344,7 +344,7 @@ export function createHunt(context) {
     if (settled()) warm(first); // the ticket is only a few words; the pictures wait until the world is there
   }
   // TOGETHER: a friend fights this giant, and you may join (echo/mates_pack.js): your own ticket, your own part.
-  const joining = () => { if (active || disposed || !lair || !p.ground || !mayAttack() || !settled()) return null; const n = lair.near(true); return n && n.d < 15 && !lair.turns(n.g.id) && !parts.resto?.lair?.body(n.g.id) && lair.ticket(n.g) ? n : null; };
+  const joining = () => { if (active || disposed || !lair || !p.ground || blocked() || !settled()) return null; const n = lair.near(true); return n && n.d < 15 && !lair.turns(n.g.id) && !parts.resto?.lair?.body(n.g.id) && lair.ticket(n.g) ? n : null; };
   const join = () => { const n = !blocked() && joining(); return n ? rouse(n, false) : false; };
   const warmed = new Set(); let spare = null;
   function warm(o) {
