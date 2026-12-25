@@ -1,7 +1,10 @@
-import { SPELL_ART } from './glyph_spells.js';
+import { SPELL_ART as OLD_ART } from './glyph_spells.js';
+import { MORE_ART } from './glyph_spells_more.js';
+const SPELL_ART = { ...OLD_ART, ...MORE_ART };
 // Painted in two inks so the silhouette survives a small button or a dark cooldown.
 const art = {
   blade: ['M15 29 34 8 42 6 40 14 19 33Z', 'M16 32 40 8M9 25 23 39M13 35 6 42M8 40l2 2'],
+  dodge: ['M27 7a5 5 0 1 0 .01 0Z M23 19 34 23 31 32 24 30Z','M24 19 16 25M31 21 40 27M27 31 33 37 32 44M24 30 18 37 9 37M5 14H16M3 21H12M5 28H11'],
   fire: ['M23 4C26 16 11 16 16 28L10 22C4 48 40 50 39 25L33 13C33 21 29 22 29 22Q29 9 23 4Z','M21 39Q16 34 24 24Q34 34 27 39'],
   lightning: ['M26 4 11 26 22 25 16 44 38 18 26 20 34 4Z','M15 9 6 22 12 20M34 28 41 25 30 39'],
   wind: ['M7 16Q25 23 33 8Q28 22 17 26L22 28Q29 26 37 19Q30 34 10 34L15 28Q8 25 7 16Z', 'M15 41Q35 41 41 21M20 10 27 5'],
