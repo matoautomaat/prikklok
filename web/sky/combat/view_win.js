@@ -6,7 +6,6 @@ import { stoneArt } from '../echo/craft_art.js'; // the same small pictures as o
 import { createParts, dustArt, safe } from './reward_parts.js';
 import { ITEMS, JEWEL, compare, goalOf, inOrder, together } from './reward_words.js';
 import { SKILLS } from './rt_skills.js';
-import { wingsLine } from '../own/wings.js';
 
 const { sin, cos, PI, min, max } = Math, cream = 0xfff3d6, gold = 0xffd873;
 export const PUFF = .55, LIGHTS = 10, SHOW = 4200; // seconds after the last blow; how many lights; how long the card stays
@@ -74,7 +73,6 @@ export function createWinCard({ box, t, word, settings, open, hero = () => null,
     const open_ = d.opened.map(id => t.lang === 'zh' ? SKILLS[id].zh : SKILLS[id].name);
     if (open_.length) rows.push(`<p class="rt-won-line is-good">${open_.length > 1 ? word('New spells: ', '新技能：') : word('New spell: ', '新技能：')}${safe(open_.join(word(', ', '、')))}</p>`);
     const spell = parts.skill(d.mastery); if (spell) rows.push(spell.replace('rw-skill', list.some(g => !g.dust) ? 'rw-skill is-extra' : 'rw-skill'));
-    if (d.trophy) rows.push(wingsLine(d.trophy, word)); // the trophy wings: a chance is never a secret
     const goal = h?.gear ? goalOf(h) : null;
     if (d.reached) rows.push(`<p class="rt-won-line is-good">${word('You reached your goal', '目标达成')}</p>`);
     // What now: how far your goal is, or who is close by.

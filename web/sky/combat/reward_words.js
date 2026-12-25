@@ -55,7 +55,7 @@ export function together(a, b) {
   if (!a) return b; if (!b) return a;
   const spells = new Map(); for (const q of [...a.mastery, ...b.mastery]) spells.set(q.id, { ...q, up: q.up || !!spells.get(q.id)?.up });
   const stuff = new Map(); for (const m of [...a.materials || [], ...b.materials || []]) stuff.set(m.id, { ...m, n: m.n + (stuff.get(m.id)?.n || 0) });
-  return { ...b, trophy: b.trophy || a.trophy || null, xp: a.xp + b.xp, dust: a.dust + b.dust, reached: b.reached || a.reached, gained: [...a.gained, ...b.gained], levels: a.levels + b.levels, opened: [...a.opened, ...b.opened], mastery: [...spells.values()], materials: [...stuff.values()], hero: b.hero || a.hero,
+  return { ...b, xp: a.xp + b.xp, dust: a.dust + b.dust, reached: b.reached || a.reached, gained: [...a.gained, ...b.gained], levels: a.levels + b.levels, opened: [...a.opened, ...b.opened], mastery: [...spells.values()], materials: [...stuff.values()], hero: b.hero || a.hero,
     names: [a.names, b.names].filter(Boolean).join(' + '), late: a.late && b.late, lost: a.lost && b.lost };
 }
 // The one spell worth a line: a new rank first, else the one that is nearest to its next rank.

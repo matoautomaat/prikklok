@@ -45,22 +45,3 @@ export function cleanOwn(v) { // whatever came in -> a whole record, or null
   if (!v || typeof v !== 'object' || Array.isArray(v) || v.v !== OWN_V) return null; const o = { v: OWN_V };
   for (const k in OWN) { const n = Object.hasOwn(v, k) ? v[k] : 0; o[k] = Number.isInteger(n) && n >= 0 && n < OWN[k] ? n : 0; } return o;
 }
-
-// ------------------------------------------------------------ the two trophy wings, and when you get one (own/wings.js draws them)
-// Only something to look at: no speed, no height, no strength. They are won, never sold, and nobody needs them for anything.
-// One more hard hunt that may give one: a line in WINGS_OF (the id of who you beat -> which wings) and, when it is no giant (giants go through giantResult in core.js), one call of trophy() after its win.
-//   A win over one of these is one check, CHANCE of a hundred, one time for each player and each fight. The SURE-th win gives it for certain. What you have is not checked again.
-export const CHANCE = 0.03, SURE = 40;
-export const WINGS = {
-  sail: { name: ['Teal sail', '青帆之翼'], from: ['Donderwiek or the Hollow Emperor', '雷鹏或空甲龙'] },
-  fan: { name: ['Amber fan', '琥珀扇翼'], from: ['Bellhart', '钟鹿'] },
-};
-export const WINGS_OF = { donderwiek: 'sail', holle: 'sail', bellhart: 'fan' };
-export const wingsOf = (p, id) => { const q = p?.wings?.[id]; return { n: q?.n | 0, got: !!q?.got }; };
-export const cleanWings = v => (typeof v === 'string' && Object.hasOwn(WINGS, v) ? v : ''); // a look: known ones only
-
-// after a win that counts. p: the player, roll(): 0..1, asked once -> { id, n, got } for the answer, or null: nothing to win here (any more)
-export function trophy(p, foe, roll, now) {
-  const id = Object.hasOwn(WINGS_OF, foe) ? WINGS_OF[foe] : null; if (!id) return null; p.wings ??= {}; const q = p.wings[id] ??= { n: 0 }; if (q.got) return null;
-  q.n++; if (roll() < CHANCE || q.n >= SURE) q.got = now || 1; return { id, n: q.n, got: !!q.got };
-}

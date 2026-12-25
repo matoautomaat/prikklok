@@ -26,7 +26,6 @@ import { found, settle, takeCat, openChest, meetSomebody, isCat, isChest, strong
 import { GUARD, guardAgain, guardTeam } from './guards.js';
 import { LANDS } from './lands.js';
 import { heroOf, changeHero, gain, befriended, mendHero } from './hero.js';
-import { trophy } from './wear.js';
 import { beginHunt, endHunt, gather, isRoom, leaves, shelve, showDepths, tidyHunts } from './hunt.js';
 import { askerOf, helpHome, puzzleBy, solved, solvedBy } from './habitat.js';
 import { FIRST, PURSE, newHouse, deco, buy, shown, tally, earned, roomOf } from './house.js'; // HOUSE
@@ -99,7 +98,6 @@ const PARTS = {
   coins: p => p.coins | 0, house: p => p.house ?? null, // HOUSE
   depths: showDepths,
   hero: p => p.hero ?? null,
-  wings: p => p.wings ?? {}, // the trophy wings (wear.js)
   bag: p => p.bag, team: p => p.team, trust: p => p.trust, spar: p => p.spar, book: p => p.book, gone: p => p.gone, hold: p => p.hold,
   back: (p, W) => Object.fromEntries(Object.entries(p.got).map(([id, at]) => [id, at + W.backOf(id)])), // a find's id -> when it is there again
   keepers: p => p.keepers, things: p => p.things, spots: p => p.spots, wonders: p => p.wonders, share: p => p.share, started: p => p.started,
@@ -560,7 +558,6 @@ export function createCore(db, world = WORLD, realtime = null, { turns = false }
       out.got = x.give(out.first ? g.gives : now - q.at > AGAIN_AFTER ? AGAIN : {});
       if (out.first || now - q.at > AGAIN_AFTER) q.at = now;
       q.n++; q.lost = 0;
-      const w = trophy(p, g.id, x.roll, now); if (w) { out.trophy = w; x.part('wings'); } // one check for this fight: a fight that is asked for again gives its old answer
       if (GIANTS.every(o => p.giants[o.id]?.n)) { p.owned ??= { wear: [], people: [] }; if (!p.owned.people.includes(ALL_FIVE.people)) { p.owned.people.push(ALL_FIVE.people); out.people = ALL_FIVE.people; x.part('owned'); } } // all five
     } else {
       if (lost && ++q.lost >= HINT_AFTER) out.hint = (q.lost - HINT_AFTER) % 2 ? HINT_ORDER : g.hints[part];
