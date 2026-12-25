@@ -8,10 +8,11 @@ import { DT } from './rt_space.js';
 import { giantSound } from './sound_giant.js';
 import wing from './view_giant_wing.js';
 import four from './view_giant_four.js';
+import hart from './view_giant_hart.js'; // BELLHART
 import { createHabits } from './view_habits.js'; // what it does between its strings
 
 const { sin, cos, PI, min, max, abs, random, hypot } = Math, TAU = PI * 2, V = () => new T.Vector3();
-const KINDS = { donderwiek: wing, ...four }, OWN = new Set(['phase', 'death', 'impact', 'weak', 'weakhit', 'shut', 'stuck', 'clasp', 'bonk', 'guard', 'seam', 'shaken']);
+const KINDS = { donderwiek: wing, ...four, ...hart }, OWN = new Set(['phase', 'death', 'impact', 'weak', 'weakhit', 'shut', 'stuck', 'clasp', 'bonk', 'guard', 'seam', 'shaken', 'bell', 'knee', 'toll', 'regrow']);
 export const giantOf = e => KINDS[e?.boss];
 const clamp = x => min(1, max(0, x)), smooth = x => { x = clamp(x); return x * x * (3 - 2 * x); };
 
@@ -59,7 +60,7 @@ export function createGiants({ ink, camera, cam, floor, beast, audio }) {
     // so big a body needs room: it is drawn a little further back when it stands on top of you, so you always see yourself (the rules know nothing of it)
     const to = F.player, off = e.hp <= 0 ? s.shift || 0 : e.cue?.move === 'charge' && e.cue.t > e.cue.duration ? 0 : max(0, G.room - hypot(e.x - to.x, e.z - to.z)); s.shift = (s.shift || 0) + (off - (s.shift || 0)) * (1 - Math.exp(-7 * dt)); const ry = B.root.rotation.y; B.root.position.x -= sin(ry) * s.shift; B.root.position.z -= cos(ry) * s.shift;
     if (e.hp <= 0) return dying(G, s, B, e, dt);
-    const c = e.cue, wind = c ? c.t / c.duration : 0, clip = c && act(G, c.id);
+    const c = e.cue, wind = c ? c.t / c.duration : 0, clip = c && act(G, G.pick?.(c) || c.id);
     habits.hook(B, e); const M = B.body.move; if (!B.body.form.rig.legs.length && M) { if (c && wind < 1) { s.flap ??= M.flap; s.flap += ((s.flap > .5 ? 1 : 0) - s.flap) * min(1, dt * 14); M.flap = s.flap % 1; } else s.flap = null; } // what floats hangs still while a blow is coming
     if (s.roar > 0) s.roar -= dt;
     if (e.broken > 0 || e.stun > .3 || e.stuck > 0) { play(B, s, act(G, 'daze'), 'g-daze'); stay(B, dt); s.cue = null; B.mood('worried'); }

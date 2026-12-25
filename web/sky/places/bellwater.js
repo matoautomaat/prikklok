@@ -11,8 +11,8 @@ const { PI, hypot, atan2, sqrt } = Math;
 export const WORLD = 1, PACK = false, PIECES = {}; // no pack of its own: echo/bellwater/build.js makes its few shapes, the trees are the ones everybody has
 export const SHELF = 11, BELLS = 6; // how high the shelf lies, and the ground of the stag
 // The road as you walk it: [x, z]. The heights come from what lies under it.
-export const ROAD = [[0, 40], [-2, 31], [-14, 24], [-28, 26], [-41, 21], [-46, 13], [-55, 6], [-54, -5], [-43, -9], [-30, -6], [-19, 2], [-8, 5], [4, 5], [16, 5], [29, 11], [42, 16], [54, 11], [60, 1], [58.5, -7], [54.3, -28.5], [45, -30], [38, -38], [28, -36], [18, -33], [-2.5, -30], [-12, -29]];
-export const OUTER = [[17, 4], [25, -5], [38, -9], [50, -6], [58, -6]]; // past the grove, for who wants no trouble there
+export const ROAD = [[0, 40], [-2, 31], [-14, 24], [-28, 26], [-41, 21], [-46, 13], [-55, 6], [-54, -5], [-43, -9], [-30, -6], [-19, 2], [-8, 5], [4, 5], [16, 5], [29, 11], [42, 16], [54, 11], [59, 2], [55.6, -4], [55.4, -28.6], [46, -31], [38, -38], [28, -36], [19, -31.2], [-3.5, -31], [-12, -29]];
+export const OUTER = [[17, 4], [25, -5], [38, -9], [49, -5.5], [55.4, -2.6]]; // past the grove, for who wants no trouble there
 export const POOL = { x: -42, z: 4, r: 7.5, y: -.42 }, GROVE = { x: 45, z: 14, r: 11 }, TOWER = { x: -21, z: -43, y: BELLS, h: 21, gap: 1.5 };
 export const STAG = { x: -22, y: BELLS, z: -27, r: 19, home: 20 }, STAND = { x: -9.5, y: BELLS, z: -26.5 };
 export const BASIN = { x: -22, z: -31.7, r: 2.1 };
@@ -23,7 +23,7 @@ export const TOP = TOWER.y + TOWER.h; // the floor under the bells of the tower
 export const RAIL = { x: -42, z0: 9, z1: -46, y0: 1.7, y1: TOP - 1.2 }; // 55 m, at 11 m a second
 export const ROOFS = [[-8, -46, 24.6], [4.4, -39.5, 21.8], [10.5, -26.5, 18.8], [13.4, -12.4, 15.8], [19.5, .6, 12.8], [16.2, 14.6, 9.6], [8, 27, 6.4]]; // the way home over the roofs: never more than 11 m of air between two edges
 export const ROOF = 2.7; // half of one roof
-export const LAMPS = [[2.6, 36], [-5, 27.4], [-31, 22.8], [-49, 17], [-58, -2], [-34, -9.6], [-11, 8], [17, 8], [33, 15.6], [57, 13.4], [62.4, -5], [47.6, -26.4], [24, -38.6], [-5.6, -33.4], [-5.6, -22]];
+export const LAMPS = [[2.6, 36], [-5, 27.4], [-31, 22.8], [-49, 17], [-58, -2], [-34, -9.6], [-11, 8], [17, 8], [33, 15.6], [57, 13.4], [62.4, -5], [47.6, -26.4], [24, -38.6], [-5.6, -35.4], [-6.4, -17.4]];
 export const TRACKS = [[-9, 27.5], [-11, 26.2], [-13.4, 25.6], [-15.6, 24.2], [-18, 24.6]]; // the first hoofprints: in the first bend, as long as your arm
 export const FURROWS = [[36, 8, 50, 20], [34, 14, 48, 25], [41, 5, 55, 16]];
 const TREES = [ // name, x, z, size, turn
@@ -49,7 +49,7 @@ export function makeCourse({ level = 2 } = {}) {
   K.path(2.8, ...ROAD.slice(0, 12)); K.path(2.8, ...ROAD.slice(13, 19)); K.path(1.7, ...OUTER); K.path(1.5, [-46, 13], [-42, 5], [-38, -2], [-31, -6]);
   // a slope from one place to another, whichever way it goes: a: [x, z, y] its foot, b: its head
   const slope = (a, b, w, o = {}) => { const dx = b[0] - a[0], dz = b[1] - a[1], l = hypot(dx, dz), s = K.ramp((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (Math.abs(dx) * .5 + Math.abs(dz / l) * w), (Math.abs(dz) * .5 + Math.abs(dx / l) * w), a[2], b[2], { ...none, h: .5, name: 'slope', ...o }); s.lhx = w; s.lhz = l / 2; s.ux = dx / l; s.uz = dz / l; return s; };
-  C.slopes = { shelf: slope([58.6, -5.2, 0], [55, -26.8, SHELF], 2.3), bells: slope([-4.5, -29.7, BELLS], [17.1, -32.9, SHELF], 2.3) };
+  C.slopes = { shelf: slope([55.5, -5.2, 0], [55.5, -27, SHELF], 2.3), bells: slope([-4.5, -31, BELLS], [17, -31, SHELF], 2.3) };
   // ---- the bridge: up, level, down
   { const B = BRIDGE; slope([B.x - B.hx, B.z, 0], [B.x - 5, B.z, B.y], B.w); K.box(B.x, B.y, B.z, 5.05, B.w, { ...none, h: .4, name: 'bridge' }); slope([B.x + B.hx, B.z, 0], [B.x + 5, B.z, B.y], B.w);
     for (const s of [-1, 1]) K.box(B.x, B.y + .85, B.z + s * (B.w + .1), 5, .1, { ...none, h: .9, name: 'rail' }); }
