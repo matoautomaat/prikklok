@@ -241,7 +241,7 @@ export function makeCourse({ level = 2 } = {}) {
   // the strong ones live round the back; on the open ground in front, where everybody arrives, small ones to learn on (area 'meadow': level 2 to 4, almost all of them only fight back)
   for (const [x, z] of [[-29, -56], [16, -62], [46, -20], [-46, -30], [30, -50]]) home('grass', 'moon', x, top(x, z), z, 3, 2);
   for (const [x, z, n] of [[-11, 55, 2], [12, 56, 1], [-25, 54, 2], [26, 48, 2], [37, 35, 2], [-34, 34, 1], [42, 21, 2]]) home('grass', 'meadow', x, top(x, z), z, 3, n);
-  C.homes.find(h => h.id === 'pk_meadow6').fierce = true; // this one does come at you, once you have learned to fight (rules/mood.js)
+  C.homes.find(h => h.id === 'pk_meadow6').fierce = true; C.homes.find(h => h.id === 'pk_meadow5').fierce = false; // the first does come at you, once you have learned to fight; at the second nobody does (rules/mood.js): so one or two red ones at a time
   for (const [a, y] of [[2.68, 25.8], [3.78, 36], [L2 + 3.11, 86.4]]) { const q = onWay(a); home('ledge', y > 60 ? 'crown' : 'moon', q[0], q[1], q[2], 1, 1); }
   for (const [k, x, z, n] of [['hall_a', 9, -10, 2], ['hall_a', 6, 3, 1], ['hall_b', -22, -12, 2], ['heart', 8, -40, 1]]) home('ledge', 'moon', x, ROOM[k].y, z, 2.4, n);
   for (const [i, j] of [[0, 0], [1, 5], [1, 2], [3, 3]]) { const [x, z] = cell(i, j); home('ledge', 'crown', x, -19, z, 1.6, 1); } home('ledge', 'crown', -43, -33, 11, 1.4, 1);
