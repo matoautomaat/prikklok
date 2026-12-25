@@ -749,6 +749,11 @@ export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0 
   }
   // every program for this quality, before the first picture; use it instead of renderer.compileAsync (high draws into its own picture and needs other programs)
   async function compile() { if (post) renderer.setRenderTarget(post.full); let p; try { p = renderer.compileAsync(scene, camera); } finally { renderer.setRenderTarget(null); } await p; }
+  // One small picture made by the graphics card, once: what every dot of a land would else work out again and again (nature.js)
+  function paint(fragmentShader, uniforms, w, h) {
+    const t = new THREE.WebGLRenderTarget(w, h, { depthBuffer: false, generateMipmaps: false }), m = new THREE.ShaderMaterial({ uniforms, fragmentShader, vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', depthTest: false, depthWrite: false });
+    const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m), s = new THREE.Scene(), was = renderer.getRenderTarget(); q.frustumCulled = false; s.add(q); renderer.setRenderTarget(t); renderer.render(s, camera); renderer.setRenderTarget(was); q.geometry.dispose(); m.dispose(); return t;
+  }
   function dispose() {
     post?.dispose();
     for (const m of [...mats.values(), ...lines.values()]) m.dispose(); mats.clear(); lines.clear(); U.brush.value.dispose(); U.glows.value.dispose(); stars.dispose();
@@ -756,5 +761,5 @@ export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0 
   }
   shadows(); mood(0, 1, true);
   const glsl = { pars: PARS, uniforms: shared.u, end: '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n' };
-  return { U, toon, outline, sky, sun, hemi, places, time, tint, press, air, share, get hour() { return hour; }, get weather() { return wet; }, get open() { return !!open; }, mood, daylight, sink, part: S.part, follow, setTier, resize, render, compile, isWaiting: root => waits.some(q => q.root === root), dispose, glsl, lamps, glows, torch, stars, get dusk() { return open ? day.dark ?? 0 : 0; }, rays: S.rays, ready: S.ready, shades, set figures(v) { figures = v; }, meet, get waiting() { return waits.length; }, get tier() { return T.name; }, get post() { return !!post; }, lean, get Q() { return T; } };
+  return { U, toon, outline, sky, sun, hemi, places, time, tint, press, air, share, get hour() { return hour; }, get weather() { return wet; }, get open() { return !!open; }, mood, daylight, sink, part: S.part, follow, setTier, resize, render, compile, isWaiting: root => waits.some(q => q.root === root), dispose, glsl, lamps, glows, torch, stars, get dusk() { return open ? day.dark ?? 0 : 0; }, rays: S.rays, ready: S.ready, shades, set figures(v) { figures = v; }, meet, paint, get waiting() { return waits.length; }, get tier() { return T.name; }, get post() { return !!post; }, lean, get Q() { return T; } };
 }
