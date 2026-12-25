@@ -54,12 +54,12 @@ export function readyHunt(x, { wildFor, engine }) {
   if (version !== engine.version || !Number.isSafeInteger(map)) no('old');
   if (typeof land !== 'string' || land.length > 20 || !Array.isArray(ids) || !ids.length || ids.length > NEAR_MAX || new Set(ids).size !== ids.length || ids.some(i => typeof i !== 'string' || i.length > 60)) no('bad');
   const big = Object.hasOwn(GIANT, ids[0]) ? giantFor(p, ids[0], now, engine) : null; // GIANT: in its lair, alone
-  if (big && (ids.length > 1 || land !== 'peak')) no('bad');
+  if (big && (ids.length > 1 || land !== (GIANT[big.id].land || 'peak'))) no('bad'); // BELLHART: it lives somewhere else
   const animals = big ? [big] : ids.map(id => wildFor(p, id, now)).filter(w => w && !p.gone.includes(w.id)).map(w => ({ ...w, family: BY_ID[w.species].family, capturable: false }));
   if (!animals.length) no('gone');
   if (animals.some(w => w.home !== animals[0].home)) no('bad');
   const hero = p.hero ??= heroOf(p), stats = statsOf(hero);
-  const companions = p.team.walk.map(i => x.mine(i)).map(c => ({ id: c.id, species: c.species, family: BY_ID[c.species].family, level: c.level }));
+  const companions = big && GIANT[big.id].realtime ? [] /* BELLHART: only you fight */ : p.team.walk.map(i => x.mine(i)).map(c => ({ id: c.id, species: c.species, family: BY_ID[c.species].family, level: c.level }));
   const same = JSON.stringify([land, map, version, stats, companions, animals.map(w => w.id)]);
   let h = p.near?.find(q => !q.out && !q.parts && now - q.at < AGAIN && JSON.stringify([q.land, q.map, q.version, q.stats, q.companions, q.animals.map(w => w.id)]) === same);
   if (!h) {
@@ -131,6 +131,7 @@ async function endOpen(x, h, { wildFor, engine, fresh, giantResult }) {
     if (out.won) {
       out.fallen.push({ id: w.id, species: w.species });
       Object.assign(out, reward(p.hero ??= heroOf(p), { boss: big, level: w.level, casts: r.casts, reactions: r.reactions }, x.roll));
+      const core = GIANT[big].core; if (core) { p.hero.dust += core; out.dust = (out.dust || 0) + core; out.core = core; } // BELLHART: the core of its bell, always
       x.part('hero');
       x.learn(out, h.companions.map(c => ({ id: c.id, n: 8 + w.level * 2 })));
     }
@@ -185,7 +186,7 @@ export async function beginHunt(x, { wildFor, engine }) {
   let target;
   if (boss !== undefined) {
     if (engine.bosses === false || Array.isArray(engine.bosses) && !engine.bosses.includes(boss)) no('locked'); // GIANT: a list
-    if (boss !== id || enemies.length > 1) no('bad');
+    if (boss !== id || enemies.length > 1 || Object.hasOwn(GIANT, boss) && GIANT[boss].realtime) no('bad');
     if (Object.hasOwn(GIANT, boss)) {
       if (p.lair?.id !== id || now - p.lair.at > NEAR) no('far');
       if (id === GIANTS[4].id && FIRST_FOUR.some(k => !p.giants[k]?.n)) no('asleep');

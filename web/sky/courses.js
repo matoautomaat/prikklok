@@ -15,6 +15,7 @@ export const PLACES = [
   { key: 'fair', land: true, load: () => import('./places/fair.js') },
   { key: 'peak', land: true, load: () => import('./places/peak.js') },
   { key: 'park', land: true, load: () => import('./places/park.js') },
+  { key: 'bellwater', land: true, load: () => import('./places/bellwater.js') },
 ];
 export const LANDS = ['isles', ...PLACES.filter(p => p.land).map(p => p.key)]; // the turtles you can fly to: a line above with land: true, and its words and spot on the map in HERD (places/turtle.js), is all another one needs
 export const placeOf = key => Math.max(0, PLACES.findIndex(p => p.key === key));

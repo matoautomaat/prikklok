@@ -38,7 +38,7 @@ import { createSame } from './echo/same_clock.js';
 
 const quiet = new Proxy({}, { get: () => () => {} }); // no sound: every call does nothing
 const mix = (a, b, k) => a + (b - a) * k, wrap = a => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; };
-const HUNTING = ['isles', 'peak', 'castle']; // the lands of profile_replay.js where animals live
+const HUNTING = ['isles', 'peak', 'castle', 'bellwater']; // the lands of profile_replay.js where animals live
 const COMMON = ['common', 'uncommon'], shy = w => !COMMON.includes(BY_ID[w.species].rarity);
 
 export const start = lasting(begin); // it gets up again by itself: again.js

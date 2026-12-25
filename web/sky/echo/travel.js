@@ -24,7 +24,7 @@ const url = p => new URL(p, import.meta.url).href;
 const LAND_WAIT = 2 * LIMIT / 1000 + 4;
 const TRIP = 1.5; // how long at least you see it fly
 // who hangs where in the sky, seen from the jetty (turn, height, how far): from every land the same round, so each has its own fixed neighbours
-const SLOTS = [{ a: 0.36, h: 66, d: 620 }, { a: 0.17, h: 132, d: 700, in: true }, { a: -0.42, h: 48, d: 680 }, { a: -1.15, h: 86, d: 660 }, { a: 1.12, h: 76, d: 690 }]; // four round the horizon when you look out over the rim, so from the shore each land you can visit is really to be seen, and one high above the land in the very first view (in: counted from where you look when you start)
+const SLOTS = [{ a: 0.36, h: 66, d: 620 }, { a: 0.17, h: 132, d: 700, in: true }, { a: -0.42, h: 48, d: 680 }, { a: -1.15, h: 86, d: 660 }, { a: 1.12, h: 76, d: 690 }, { a: -1.98, h: 92, d: 670 }]; // four round the horizon when you look out over the rim, so from the shore each land you can visit is really to be seen, and one high above the land in the very first view (in: counted from where you look when you start)
 export const ALONG = 0.8; // so much of your way the far ones go along with you
 // where a tree, a house or the mountain of the land itself stands before one of them, it has another spot (measured all round from the shore: tests/sky/far.test.mjs)
 const OWN = { isles: { 2: { a: -0.16, h: 106 }, 3: { a: -1.75 } }, haunt: { 1: { a: 1.1, h: 110 } }, fair: { 1: { a: 1.42, h: 104, in: false }, 4: { a: 0.88 } }, peak: { 1: { a: 0.98, h: 110 } }, park: { 1: { a: 0.87, h: 112, in: false }, 3: { a: -1.68 }, 4: { a: 1.75 } } };

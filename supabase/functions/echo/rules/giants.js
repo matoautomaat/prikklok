@@ -12,6 +12,7 @@
 //     heavy  slow and huge:        stop it: a push, stiff or sleepy
 //   it does the same dance every time, and there is no luck in what it does. Who has seen it knows it.
 //   nobody waits for ever: after `LONG` turns everything hits harder and harder.
+import { BELLHART } from './giant_bellhart.js';
 export const HIDE = 0.3, OPEN = 2.6;         // what is left of a blow on its hide; and on the weak place
 export const HEAVY = 0.45;                  // a push moves somebody so big less
 const UNDER = 0.03, OVER = 0.02;            // levels. Too young: every level counts double. Stronger than it: then it gives more too, so it stays a giant
@@ -129,7 +130,7 @@ export const GIANTS = [
     hints: [['Een harnas slijt. Schuur het, of schijn erdoorheen.', '盔甲会磨损。磨它，或用光穿过去。'], ['Binnenin is het stil. Zing.', '里面很安静。唱歌吧。'], ['Alleen het goede antwoord opent hem nu.', '现在只有正确的应对能打开他。']],
     gives: { thing: 'moonhelm', stones: { star: 8 } } }),
 ];
-export const GIANT = Object.fromEntries(GIANTS.map(g => [g.id, g]));
+export const GIANT = Object.fromEntries([...GIANTS, BELLHART].map(g => [g.id, g])); // BELLHART: to be looked up here, but none of the five
 export const GIANT_THINGS = GIANTS.map(g => g.gives.thing); // for the camp, besides THINGS in core.js
 export const AGAIN = { stones: { amber: 2, jade: 2 } }, AGAIN_AFTER = 20 * 36e5; // it may be played again as often as you like; that brings something once in so long
 export const ALL_FIVE = { people: 'masker' }; // when the last of the five has bowed: who comes to you then (core.js puts it in `owned.people`)
@@ -138,7 +139,7 @@ export const HINT_ORDER = ['Zet eens een andere vriend vooraan. Dat verandert al
 export const NEAR = 60 * 6e4; // so long after you stepped into its lair you may begin
 export const FIRST_FOUR = GIANTS.slice(0, 4).map(g => g.id); // these have to bow before the last one wakes
 // as species.js wants it. Not in SPECIES: they live in no meadow and stand in no book
-export const GIANT_KINDS = GIANTS.map(g => ({ id: g.id, family: g.family, role: 'attacker', rarity: 'mythic', rig: g.rig, ability: null, grows: { level: 99, shards: 999 }, times: {}, weather: {}, homes: {}, giant: true, hint: g.hint, note: g.note, stages: [0, 1].map(() => ({ name: g.name, base: g.base, size: g.size, r: g.r })) }));
+export const GIANT_KINDS = [...GIANTS, BELLHART].map(g => ({ id: g.id, family: g.family, role: 'attacker', rarity: 'mythic', rig: g.rig, ability: null, grows: { level: 99, shards: 999 }, times: {}, weather: {}, homes: {}, giant: true, hint: g.hint, note: g.note, stages: [0, 1].map(() => ({ name: g.name, base: g.base, size: g.size, r: g.r })) }));
 export const giantTeam = id => { const g = GIANT[id]; return [{ id: `giant.${id}`, species: id, stage: 1, level: g.level, temper: g.temper, hue: 'plain' }]; }; // `theirs` for createField
 
 // ------------------------------------------------------------------------------------------------ the rules of it (used by field.js)
