@@ -7,7 +7,7 @@ import { createList } from './mates_list.js';
 import { createLine } from './together.js';
 import { floorAt } from '../sim.js';
 
-export const LAND = { isles: ['Cloud Isles', '云上群岛'], castle: ['Sky Castle', '天空城堡'], haunt: ['Haunted House', '幽灵古宅'], fair: ['Cloud Fair', '云上游乐园'], peak: ['Giant Mountain', '巨兽山'], park: ['Disney Park', '迪士尼乐园'], bellwater: ['Bellwater Reach', '钟水湾'] };
+export const LAND = { isles: ['Cloud Isles', '云上群岛'], castle: ['Sky Castle', '天空城堡'], haunt: ['Haunted House', '幽灵古宅'], fair: ['Cloud Fair', '云上游乐园'], peak: ['Giant Mountain', '巨兽山'], park: ['Disney Park', '迪士尼乐园'], bellwater: ['Bellwater Reach', '钟水湾'], skerry: ['Ebbstone Coast', '退潮石岸'] };
 const WORDS = { title: ['Friends online', '在线好友'], none: ['Nobody else is playing right now', '现在没有别人在玩'], wait: ['Looking who is here…', '正在看谁在线…'], here: ['here with you', '和你在一起'], go: ['Go there', '去那里'], off: ['Play together is off. Turn it on to see friends and be seen: your first name and where you walk.', '一起玩还没打开。打开后你能看到朋友，朋友也能看到你：名字和位置。'], on: ['Turn on', '打开'], busy: ['Not right now', '现在不行'], count: ['{n} friends online', '{n} 位好友在线'] };
 const FACES = ['lan', 'bo', 'xin', 'asami', 'masker'], CSS = `
 .sky .on-btn,.sky .da-btn{position:absolute;width:40px;height:40px;font-size:22px !important;right:var(--r);pointer-events:auto;transition:opacity .25s ease}
