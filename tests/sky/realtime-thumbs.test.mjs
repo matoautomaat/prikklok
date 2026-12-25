@@ -7,6 +7,10 @@ import { PerspectiveCamera, Vector3 } from '../../web/vendor/three-0.188.0/three
 import { createCamera } from '../../web/sky/camera.js';
 import { combatFraming } from '../../web/sky/combat/framing.js';
 import { giantLens, STEEP } from '../../web/sky/combat/view_giant_cam.js';
+import * as T from '../../web/vendor/three-0.188.0/three-wok.min.js';
+import { PRAISE, createHud } from '../../web/sky/combat/interface.js';
+import { createCombat } from '../../web/sky/combat/rules.js';
+import { GIANT_LIGHT } from '../../web/sky/combat/view_impact.js';
 import { FAR, TWICE, secondFinger } from '../../web/sky/combat/second_finger.js';
 
 // ---- the second finger
@@ -58,4 +62,20 @@ test('a rock behind you: the lens does not climb over your head, and with a few 
 test('aiming too far says what happens, in both languages', () => {
   const css = readFileSync(new URL('../../web/sky/combat/interface.css', import.meta.url), 'utf8'), js = readFileSync(new URL('../../web/sky/combat/interface.js', import.meta.url), 'utf8');
   assert.match(js, /Laat los: geen spreuk','松手即取消'/); assert.match(css, /\.rt-cancel \.rt-drag span:first-child \{ display:none \}/); assert.match(css, /\.rt-cancel \.rt-drag span \+ span \{ display:inline \}/);
+});
+test('a blow does not turn a giant that fills the glass into a grey shape', () => {
+  const skin = .55, light = 1.25 * GIANT_LIGHT * skin, glass = v => v <= .0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - .055; // beasts.js, the heaviest blow, and how a screen shows it
+  assert.ok(glass(light) < .25, 'a black skin comes out at ' + glass(light).toFixed(2)); assert.ok(glass(light) > .1, 'but you see it light up');
+});
+test('the word for a perfect dodge does not stand before the animal all the time; how many blows still come is always said', t => {
+  const plates = new Map(), node = () => { const kids = new Map(); return { style: { setProperty() {}, removeProperty() {} }, dataset: {}, firstChild: { style: {} }, lastChild: { style: {}, firstChild: { style: {} }, lastChild: { style: {} } }, children: [{ style: {} }, { style: {} }], textContent: '',
+    classList: { toggle() {}, remove() {}, add() {}, contains: () => false }, querySelector(s) { if (!kids.has(s)) kids.set(s, node()); if (/rt-note/.test(s)) plates.set(s, kids.get(s)); return kids.get(s); }, querySelectorAll: () => [],
+    setAttribute() {}, getAttribute: () => '', addEventListener() {}, removeEventListener() {}, insertAdjacentHTML() {}, append() {}, remove() {}, getContext: () => null, getBoundingClientRect: () => ({ left: 0, top: 0 }) }; };
+  const doc = globalThis.document, resize = globalThis.ResizeObserver; t.after(() => { globalThis.document = doc; globalThis.ResizeObserver = resize; });
+  globalThis.document = { createElement: node, createElementNS: node }; globalThis.ResizeObserver = class { observe() {} disconnect() {} };
+  const root = Object.assign(node(), { clientWidth: 390, clientHeight: 844 }), tr = Object.assign(k => k, { lang: 'nl', of: n => n?.nl ?? n?.[0] ?? '' });
+  const hud = createHud({ root, w: { camera: new T.PerspectiveCamera() }, word: nl => nl, t: tr, name: 'Lan', store: { state: {} }, save: { look: {} }, settings: {} });
+  hud.begin(F, { wild: true }); const note = plates.get('.rt-note'), say = (sec, ev) => { F.t = sec; note.textContent = ''; hud.update(F, [{ type: 'perfect', part: 1, left: 0, ...ev }]); return note.textContent; };
+  assert.equal(say(1), 'Perfect ontweken'); assert.equal(say(2.5), ''); assert.match(say(3, { left: 2 }), /nog 2/); assert.match(say(3.5, { part: 2, left: 1 }), /nog 1/);
+  assert.equal(say(3.5 + PRAISE + .1), 'Perfect ontweken'); assert.equal(say(.5), 'Perfect ontweken', 'a new fight begins again'); hud.dispose();
 });
