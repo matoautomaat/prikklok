@@ -34,7 +34,7 @@ function shore(b, P) { // long and low from one side to the other, the arms are 
 }
 function pals(b, P) { // two pats on the knees for your animal, then you both hop
   const q = b % 4; if (q < 2) { const p = abs(cos(PI * b)); P.y = -0.26 + 0.05 * abs(sin(PI * b)); P.tip = 0.30; P.z = -0.10; P.chest[0] = 0.34; P.head[0] = -0.42; put(P.L, 0.17, 0.70 + 0.13 * (1 - p), 0.30); put(P.R, -0.17, 0.70 + 0.13 * (1 - p), 0.30); P.l[0] = 0.17; P.r[0] = -0.17; P.head[2] = 0.14 * sin(PI * b / 2); }
-  else { const u = abs(sin(PI * b)), s = q < 3 ? 1 : -1; P.y = -0.12 + 0.30 * u; P.l[1] += 0.19 * u; P.r[1] += 0.19 * u; P.l[3] = P.r[3] = 0.55 * u; put(P.L, 0.17, 1.30 + 0.12 * u, 0.24); put(P.R, -0.17, 1.30 + 0.12 * u, 0.24); P.turn = 0.35 * s * u; P.lean = 0.10 * s * u; P.head[2] = -0.16 * s * u; }
+  else { const u = abs(sin(PI * b)), s = q < 3 ? 1 : -1; P.y = -0.12 + 0.30 * u; P.l[1] += 0.19 * u; P.r[1] += 0.19 * u; P.l[3] = P.r[3] = 0.55 * u; put(P.L, 0.15, 1.17 + 0.07 * u, 0.31); put(P.R, -0.15, 1.17 + 0.07 * u, 0.31); P.turn = 0.35 * s * u; P.lean = 0.10 * s * u; P.head[2] = -0.16 * s * u; }
 }
 function bell(b, P) { // skipping on the spot, a little bell high in one hand
   const h = b % 2 < 1, u = abs(sin(PI * b)), s = to(S, b / 4, [[1], [-1]], 0.15)[0]; P.y = -0.05 + 0.13 * u; const A = h ? P.l : P.r, B = h ? P.r : P.l; step(A, h ? 0.10 : -0.10, 0.15 * u, 0.30 * u, 0.35 * u); B[1] += 0.07 * u; B[3] = 0.4 * u;

@@ -64,7 +64,7 @@ function createBar(doc, name) {
     dispose() { s.removeFromParent(); map.dispose(); s.material.dispose(); } };
 }
 
-export function createFoes({ w, C, me, crowd = () => null, wild = () => null, lair = () => null, same = null, tagged = () => false, low = () => w.tier === 'low', reduced = false }) {
+export function createFoes({ w, C, me, crowd = () => null, wild = () => null, lair = () => null, same = null, ours = () => null, tagged = () => false, low = () => w.tier === 'low', reduced = false }) {
   const scene = w.scene, camera = w.camera, doc = w.renderer.domElement.ownerDocument, all = new Map(), away = new Map(), bodies = new Map(), a = V(), b = V(), last = V(); // all: P.id -> { P, n, L: [one], o }; away: what a friend has beaten: id -> { P, until }; bodies: E -> B, for the giants
   let ink = null, kit = null, deaths = null, giants = null, tick = 0, shown = true, still = false; const bars = [], ux = V(), uy = V(), uz = V();
   const ground = (x, y, z) => { const g = floorAt(C, x, z, y + 0.7); return g > -1e8 && Math.abs(g - y) < 1.2 ? g : y; }, floor = (x, z, y) => ground(x, y, z), LAND = { floor, visible: () => true };
@@ -112,7 +112,7 @@ export function createFoes({ w, C, me, crowd = () => null, wild = () => null, la
   function happen(q, e) {
     const E = q.E, B = q.B;
     if (e.type === 'warn') { E.sequence++; E.move = e.move; }
-    if (!B?.body) { if (e.type === 'death') { q.dead = true; E.hp = 0; } return; }
+    if (!B?.body) { const G = e.type === 'hit' && q.giant && ours(q.id); if (G?.at) { brush(); kit.ring(G.at, INK[e.element] || INK.physical, 0.5, e.tier === 'heavy' || e.crit ? 3 : 2.1, 0.3, 1.5); } /* TOGETHER: his blow on the giant that you see */ if (e.type === 'death') { q.dead = true; E.hp = 0; } return; }
     if (e.type === 'hit') { q.hit = e; if (!q.giant || !E.cue) B.do('hit'); if (q.giant) B.flash = 0.28; /* it fills the picture: at full strength it is one flat grey shape at every blow, see view_impact.js */ spill(q, e.element, e.tier === 'heavy' || e.crit ? 7 : 4, e.tier === 'heavy' || e.crit); }
     else if (e.type === 'break' || e.type === 'down') kit.ring(E, 0xffe98a, 0.2, high(q) * 1.4, 0.35, 0.08);
     else if (e.type === 'react') kit.ring(E, 0xffffff, 0.2, high(q) * 1.7, 0.4, high(q) * 0.4);
@@ -155,8 +155,8 @@ export function createFoes({ w, C, me, crowd = () => null, wild = () => null, la
       deaths?.settle(dt); let top = 0; const cam = camera.position, dot = 2 * Math.tan((camera.fov || 50) * PI / 360) / (w.renderer.domElement.clientHeight || 800);
       for (const S of all.values()) { const first = S.L.find(q => q.B?.body && !q.dead) /* of a group only one carries the name, or it stands there three times */; for (const q of S.L) {
         const E = q.E; if (!q.seen) continue; q.d = hypot(E.x - me.x, E.y - me.y, E.z - me.z); const far = q.giant ? FARGIANT : FAR;
-        if (!q.B) { const own = q.giant ? down(q) : mine(q.id)?.inCombat; if (!q.dead && !q.over && q.d < far && !own) body(q); if (!q.B) continue; } // the one that you are fighting yourself is not drawn twice
-        const B = q.B; if (!q.dead && (q.d > far + 8 || !q.giant && mine(q.id)?.inCombat)) { if (q.lent) { q.lent = false; back(q); } strip(q); q.bar.s.visible = false; continue; } if (!B.body) continue;
+        if (!q.B) { const own = q.giant ? down(q) || !!ours(q.id) : mine(q.id)?.inCombat; if (!q.dead && !q.over && q.d < far && !own) body(q); if (!q.B) continue; } // the one that you are fighting yourself is not drawn twice
+        const B = q.B; if (q.giant && ours(q.id) || !q.dead && (q.d > far + 8 || !q.giant && mine(q.id)?.inCombat)) { if (q.lent) { q.lent = false; back(q); } strip(q); q.bar.s.visible = false; continue; } if (!B.body) continue;
         if (!q.lent && !away.has(q.id)) { const from = lend(q); q.lent = true; if (from && hypot(from.x - E.x, from.z - E.z) < 4) { q.off = { x: from.x - E.x, y: from.y - E.y - E.lift, z: from.z - E.z, yaw: wrap(from.yaw - E.yaw) }; q.fade = 1; } } // it steps out of its own life, from where it stood for you
         else if (q.lent && !q.over && tick % 15 === 0) lend(q); // yours was put away because you were far, and has come again
         const dying = q.dead && !q.giant; if (!dying) {

@@ -45,7 +45,7 @@ export function createDance({ root, ui, t, X, p, w, same, audio, mates = () => n
   });
   return {
     start, stop, btn, pop, get word() { return dance ? WORD + dance : ''; }, get dance() { return dance; }, get me() { return me; }, get tune() { return tune; },
-    mate(F, V) { const k = F.fight || F.wave > 0 || Math.hypot(F.o.vx, F.o.vz) > 1.5 ? '' : who(F); F.dance = k; const D = F.dancer ||= k ? createDancer(clock) : null; if (!D) return; D.set(k); if (!k && !D.on) { V.body = undefined; return; } V.anim = 'idle'; V.body = D.body; V.face = D.face ?? V.face; V.look = undefined; },
+    mate(F, V) { const k = F.fight || F.wave > 0 || Math.hypot(F.o.vx, F.o.vz) > 1.5 ? '' : who(F); F.dance = k; const D = F.dancer ||= k ? createDancer(clock) : null; if (!D) return; D.set(k); if (!k && !D.on) { if (V.body === D.body) V.body = undefined; return; } V.anim = 'idle'; V.body = D.body; V.face = D.face ?? V.face; V.look = undefined; },
     offer(F) { return F.dance && F.dance !== dance && F.d < JOIN && free() ? { id: 'dance.' + F.P.id + F.dance, d: 0.9, icon: 'hand', label: WORDS.along[zh], use: () => start(F.dance) } : null; },
     dispose() { if (dead) return; stop(); music('', 0); dead = true; end(); if (X.body === body) X.body = null; pop.dispose(); layer.remove(); },
   };
