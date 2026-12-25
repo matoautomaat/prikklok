@@ -31,7 +31,7 @@ export function createPeak(X) {
     for (const g of C.guards) {
       const d = dist(g.x, g.y, g.z), own = LAIR_OF[g.id], on = own ? room === own || room === HALL[g.id] && (g.id !== 'holle' || Q.opened) : !room && d < 52, f = figure[g.id] ||= { off: 0 };
       if (on) { f.off = 0; f.o = GI.show(g.id); f.on = f.o?.B?.body ? 0 : (f.on || 0) + dt; } else if (f.o?.B && playing !== g.id && ((f.off += dt) > 6 || d > 90)) { GI.show(g.id, false); f.o = null; }
-      if (f.o?.B) f.o.B.root.visible = (on || playing === g.id) && f.o !== alone && !lent.has(g.id); // never two of them in one lair
+      if (f.o?.B) f.o.B.root.visible = (on || playing === g.id) && f.o !== alone && (!lent.has(g.id) || !!film /* the friend's is not drawn then */); // never two of them in one lair
     }
     for (const g of C.guards) { // nobody walks through a giant; when it has bowed its head lies further out
       if (playing || busy || !figure[g.id]?.o?.B?.root.visible || abs(p.y - max(g.y, -44)) > 4) continue; const dx = p.x - g.x, dz = p.z - g.z, d = hypot(dx, dz) || 1, r = bowed(g.id) ? 8.6 : 5.2; if (d >= r) continue; const v = (p.vx * dx + p.vz * dz) / d, k = min(r - d, 6 * dt); p.x += dx / d * k; p.z += dz / d * k; if (v < 0) { p.vx -= dx / d * v; p.vz -= dz / d * v; }
@@ -39,7 +39,7 @@ export function createPeak(X) {
     GI.update(dt, T);
   }
   const scene = (id, f, sec = 30) => { if (playing) return null; playing = id; const tap = () => GI.skip(), from = performance.now(), down = () => { if (performance.now() - from > 500) tap(); }; X.root?.addEventListener('pointerdown', down, true); // a tap and it is over
-    return Promise.resolve(X.show(async () => { const g = C.guards.find(q => q.id === id), p0 = atan2(g.x - me.x, g.z - me.z); p.yaw = p0; if (X.X) X.X.face = 'wow'; X.audio?.music?.('off'); await f(g); return true; }, sec)).finally(() => { X.root?.removeEventListener('pointerdown', down, true); film = null; playing = null; if (X.X) delete X.X.face; }); };
+    return Promise.resolve(X.show(async () => { const g = C.guards.find(q => q.id === id), p0 = atan2(g.x - me.x, g.z - me.z); p.yaw = p0; if (X.X) X.X.face = 'wow'; X.audio?.music?.('off'); await f(g); return true; }, sec)).finally(() => { X.root?.removeEventListener('pointerdown', down, true); film = null; playing = null; if (X.X) delete X.X.face; const g = C.guards.find(q => q.id === id); if (!gone && cam) cam.yaw = atan2(g.x - me.x, g.z - me.z); /* and then you look at it: upright on a phone it stood next to the picture */ }); };
   const sight = g => { const id = g.id; if (seen(id)) { when[id] = T; return null; } /* the film is for the first time only */ return scene(id, async () => { if (await GI.first(id)) { tell('f.' + id); when[id] = T; } else when[id] = T; }); };
   async function meet(g) {
     const id = g.id, at = GI.at(id); if (calling || playing) return; if (store?.state?.creatures && !store.state.creatures.length) return ui.say(t('wish.choose'), { icon: 'paw' });
@@ -56,6 +56,7 @@ export function createPeak(X) {
   // GIANT: the fight in real time (combat/lair.js, combat/integration.js) borrows the body that stands here. realtime: filled in by it, says for which giant.
   const calls = {}, LAIR = {
     lend(id, on) { if (on) lent.add(id); else lent.delete(id); }, // a friend fights this one: you see his (mates_foes.js), yours waits out of the picture
+    lent: id => (lent.has(id) && GI.at(id)?.B?.body && !GI.at(id).busy && !film && !busy && !calling && !playing ? GI.at(id).B : null), // TOGETHER: the one that a friend fights: yours, to join in with
     realtime: null, bowed,
     body: id => { const o = GI.at(id); return o?.B?.body && !lent.has(id) && !o.busy && !film && !busy && !calling && (!playing || playing === id) ? o.B : null; },
     awake: id => seen(id) && !playing && !calling && T > peace && !busy && !film && !GI.at(id)?.busy && !!GI.at(id)?.B?.body && drawn(id), // never one that you cannot see yet
@@ -66,7 +67,7 @@ export function createPeak(X) {
     },
     notice(id) { const o = GI.at(id), B = o?.B; if (!B) return; B.lookAt(me.x, me.y + 1.3, me.z); B.do('roar'); B.glow(0.5); play('growl', { vol: 0.9, at: [o.x, o.y + 3, o.z], reach: 20 }); shake = max(shake, 0.35); },
     calm(id) { if (playing !== id) GI.settle(id); },
-    take(id) { const o = GI.at(id); playing = id; near = null; o.state = 'away'; return o.B; },
+    take(id) { const o = GI.at(id); lent.delete(id); playing = id; near = null; o.state = 'away'; return o.B; },
     back(id) { if (playing === id) playing = null; const o = GI.at(id); if (o && !gone) { o.state = 'idle'; GI.settle(id); } },
     async won(id, r) {
       const g = C.guards.find(q => q.id === id), o = GI.at(id); if (gone) return; if (!r) return LAIR.back(id); // not counted yet: it stands there again until the service has said so
@@ -187,7 +188,7 @@ export function createPeak(X) {
   function offers() {
     near = null; if (busy || film || playing || calling || !p.ground) return; for (const q of LIFT) if (open(q.id)) offer('lift.' + q.id, q.x, q.y, q.z, 1.9, 'rope', 'pk.liftgo', () => choose(q.id));
     if (again) offer('again', p.x + 1.2, p.y, p.z, 1.5, 'rope', 'pk.again', () => ride({ x: again.x, y: again.y, z: again.z, yaw: again.yaw })); // further away than anything you stand at, so every other button goes first
-    for (const g of C.guards) { if (lent.has(g.id)) continue; if (GI.at(g.id)?.B?.body ? !drawn(g.id) : !(figure[g.id]?.on > 12)) continue; /* never a button for a giant that is not there yet */ if (bowed(g.id) && dist(g.x, me.y, g.z) < 10.8) { offer('g.' + g.id, g.x, g.y < -44.5 ? -44 : g.y, g.z, 10.5, 'heart', 'do.pet', () => pat(g), t.of?.(g.name)); continue; } if (!seen(g.id) && when[g.id] === undefined) continue; /* first you see it */ if (LAIR.realtime?.(g.id)) continue; /* GIANT: no button, you strike or it sees you */ offer('g.' + g.id, g.stand.x, g.stand.y, g.stand.z, 6.5, 'duel', 'do.duel', () => meet(g), t.of?.(g.name)); }
+    for (const g of C.guards) { if (lent.has(g.id)) continue; if (GI.at(g.id)?.B?.body ? !drawn(g.id) : !(figure[g.id]?.on > 12)) continue; /* never a button for a giant that is not there yet */ if (bowed(g.id) && dist(g.x, me.y, g.z) < 10.8) { offer('g.' + g.id, g.x, g.y < -44.5 ? -44 : g.y, g.z, 10.5, 'heart', 'do.pet', () => pat(g), t.of?.(g.name)); continue; } if (!seen(g.id) && when[g.id] === undefined) continue; /* first you see it */ if (LAIR.realtime?.(g.id) || X.giant?.can && !X.giant.can()) continue; /* GIANT: no button, you strike or it sees you */ offer('g.' + g.id, g.stand.x, g.stand.y, g.stand.z, 6.5, 'duel', 'do.duel', () => meet(g), t.of?.(g.name)); }
     if (!Q.opened && room === 'heart') { const n = lit(); offer('door', Q.door.x, Q.door.y, Q.door.z + 2.2, 8, 'lantern', n < 4 ? 'pk.door' : 'pk.go', () => (n < 4 ? lights() : opening())); }
   }
   const pat = g => { const B = GI.at(g.id)?.B; if (B) B.do('happy', { then: () => { if (!gone && B.body) B.do('bow'); } }); play('breath', { vol: 0.8, at: [g.x, g.y + 2, g.z], reach: 14 }); w.fx.burst?.('hearts', mix(g.x, me.x, 0.4), me.y + 2.2, mix(g.z, me.z, 0.4)); };

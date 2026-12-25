@@ -2,6 +2,7 @@
 // Walkers use two lanes with curved ends instead of turning on the spot.
 import {byId,districts,TAU} from '../../places/park.js';
 import {PI,sin,cos,hypot,sides} from './kit.js';
+import {reach,strolls} from '../games/calm.js';
 const variants=[4,9,16,3,21,0,13,20,7,5,8,17,12,1,15];
 const clamp=v=>Math.max(0,Math.min(1,v));
 const moves=['talk','idle','laugh','idle','point','idle'];
@@ -21,7 +22,7 @@ export function visitors(X,F,K){
   function guest(path,at,keeper=false){
     const i=n++,variant=variants[i%variants.length];
     const a=actor(keeper?'keeper':'visitor',keeper?i%3:variant,.975+(i*7%11)*.006);
-    paths.push({a,path,at,delay:i*1.73%7,turn:i,offset:0,greeted:false});
+    paths.push({a,path,at,delay:i*1.73%7,turn:i,turn0:i,offset:0,greeted:false});
     return a;
   }
   // Opposite promenades, with a free centre lane for the player.
@@ -46,6 +47,7 @@ export function visitors(X,F,K){
     for(let j=0;j<3;j++)guest(p,(i*.13+j*.33)*TAU*p.r);
   }
   const feet=K?.feet(paths.length);
+  let far=55,lively=false;
   function position(o,t,blend){
     const {path:p,a}=o;
     let {x,z,yaw}=p;
@@ -59,7 +61,7 @@ export function visitors(X,F,K){
       }
     }
     const distance=hypot(x-me.x,z-me.z);
-    if(distance>55){a.show(false);o.greeted=false;return;}
+    if(distance>far||p.speed&&!strolls(o.turn0,lively)){a.show(false);o.greeted=false;return;}
     // Give way on the side the guest was already approaching from. Ease
     // back to the route only once past, avoiding a left/right oscillation.
     const dx=x-me.x,dz=z-me.z,side=dx*cos(yaw)-dz*sin(yaw);
@@ -69,7 +71,7 @@ export function visitors(X,F,K){
     x+=cos(yaw)*o.offset;z-=sin(yaw)*o.offset;
     if(p.len)x=Math.max(-2.78,Math.min(2.78,x));
     const d=hypot(x-me.x,z-me.z);
-    const alpha=Math.min(clamp((55-distance)/8),me.y<1.9?clamp((d-.59)/.34):1);
+    const alpha=Math.min(clamp((far-distance)/8),me.y<1.9?clamp((d-.59)/.34):1);
     a.show(alpha>0).fade(alpha).set(x,.075,z,yaw);
     if(alpha>0)feet?.add(x,z,alpha);
     if(d>6)o.greeted=false;
@@ -97,6 +99,7 @@ export function visitors(X,F,K){
   const dance=['wave','touched','throw','call','clap','cheer','bow'];
   function update(dt,t,r,score){
     const id=r?.g.id,blend=1-Math.exp(-dt*9);
+    lively=id==='chime';far=lively?55:reach(); // calm: games/calm.js
     feet?.begin();
     for(const o of paths){
       if(id==='parade'&&o.path.len)o.a.show(false);

@@ -35,9 +35,9 @@ test('in a fight it says how it works on who stands there', () => {
   const me = 'snippo'; for (const [foe, k] of [['bambas', 'good'], ['zijdra', 'bad'], ['lumi', 'even']]) { const o = at(me, foe, 'wicktap'); assert.equal(o.now[0].k, k, foe); assert.match(o.now[0].s, /Hits for \d+ to \d+/); assert.match(o.cost, /, 3 of \d+ left/); }
 });
 
-test('the book: a chip for every ability, and all of every kind can be opened', () => {
+test('a chip for every ability, and all of every kind can be opened; the book shows no battle moves any more', () => {
   for (const s of SPECIES) { const h = chipsOf(learnsOf(s.id).map(q => ({ id: q.move, level: q.level > 1 ? q.level : 0 })), T.nl); assert.equal(h.match(/data-info=/g).length, learnsOf(s.id).length, s.id); }
-  for (const f of ['book.js', 'book_dex.js']) assert.match(readFileSync(new URL('../../web/sky/echo/' + f, import.meta.url), 'utf8'), /chipsOf\(/);
+  for (const f of ['book.js', 'book_dex.js']) assert.doesNotMatch(readFileSync(new URL('../../web/sky/echo/' + f, import.meta.url), 'utf8').replace(/\/\/.*$/gm, ''), /chipsOf\(|movesOf\(|learnsOf\(/);
 });
 
 test('double speed is remembered, and an old save has it off', () => {

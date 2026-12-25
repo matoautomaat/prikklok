@@ -21,7 +21,7 @@ const tape = () => { const t = createTape(); t.push({}); return t.encode(); };
 
 async function world(engine = serverEngine) {
   const G = { now: NOW, db: memoryDb(), roll: .1, state: emptyState(), n: 0 };
-  const core = createCore(G.db, undefined, async () => engine);
+  const core = createCore(G.db, undefined, async () => engine, { turns: true });
   G.raw = (action, args = {}, staff = 'me') => { G.now += 200; return core.run({ staff, action, args: clone(args), now: G.now, roll: G.roll }); };
   G.do = async (action, args = {}, staff = 'me') => { const a = await G.raw(action, { rid: 'saves-' + ++G.n, ...args }, staff); if (staff === 'me') G.state = applyAnswer(G.state, a); return a; };
   G.me = () => G.db.S.players.me; // the save itself: a test may put an old one in its place

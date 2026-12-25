@@ -30,6 +30,10 @@ import { DAY } from './clock.js';
 import { BY_ID } from './species.js';
 import { HOMES_A } from './homes_a.js';
 import { HOMES_B } from './homes_b.js';
+import { rng, hash, shuffle } from './rand.js';
+import { TRAINER, TRAINERS } from './temples.js';
+import { GUARD, GUARDS } from './guards.js';
+import { KEEPER, KEEPERS } from './keepers.js';
 
 export const KINDS = ['follow', 'turn', 'repeat', 'place', 'still', 'light', 'route'];
 export const REACH = 3; // so far beside the touching distance the server still believes you: a phone and a server never see exactly the same
@@ -171,3 +175,59 @@ export async function helpHome(x, no, max) {
   x.friend(row.id);
   return { home: row.id, creature: c, joined: true };
 }
+
+// ------------------------------------------------------------------------------------------------ the puzzles
+// Small puzzles for a clever head: people who used to let their animals battle ask you one instead (the picture: echo/puzzle_view.js).
+//   riddle  three little questions, four answers each              answer [which, which, which]
+//   match   stones that lie face down, two of each                 answer [[a, b], ...] every pair once
+//   next    three rows that go on: which stone comes now?          answer [which, which, which]
+//   path    step on every stone once, side by side, from the paw   answer [cell, cell, ...]
+// The puzzle follows from who asks and how often you solved his alone: the same on every phone and on the server.
+export const ASKS = { // one short line: English, Chinese
+  riddle: ['Answer three riddles.', '答对三个谜语。'], match: ['Find the stones that belong together.', '找出成对的石头。'],
+  next: ['Which stone comes next?', '下一块是哪块石头？'], path: ['Step on every stone once.', '每块石头只踩一次，走完全部。'],
+};
+const Q = (en, zh, ...a) => ({ ask: [en, zh], options: a }); // the first answer is the right one; the puzzle shuffles them
+export const RIDDLES = [
+  Q('I grow when it rains and hide when it is dry. I cover old stones.', '下雨我就长，天干我就躲，老石头上都是我。', ['Moss', '青苔'], ['Sand', '沙子'], ['Smoke', '烟'], ['Glass', '玻璃']),
+  Q('The more you take away, the bigger I get.', '越拿走，我越大。', ['A hole', '洞'], ['A hill', '小山'], ['A cloud', '云'], ['A tree', '树']),
+  Q('I follow you all day, but in the dark I am gone.', '白天一直跟着你，天黑我就不见了。', ['Your shadow', '影子'], ['The wind', '风'], ['A river', '小河'], ['A star', '星星']),
+  Q('I have a bed but never sleep, and a mouth but never eat.', '有床不睡觉，有口不吃饭。', ['A river', '河'], ['A bear', '熊'], ['A house', '房子'], ['A flower', '花']),
+  Q('I come out at night without being called, and leave without being taken.', '晚上不叫自己来，白天没拿就不见。', ['The stars', '星星'], ['The birds', '小鸟'], ['The bees', '蜜蜂'], ['The rain', '雨']),
+  Q('You can hear me, but never see or hold me.', '听得见，看不见，也抓不住。', ['An echo', '回声'], ['A bell', '铃铛'], ['A drum', '鼓'], ['A frog', '青蛙']),
+  Q('I get wetter the more I dry.', '越擦干别人，自己越湿。', ['A towel', '毛巾'], ['The sun', '太阳'], ['A fish', '鱼'], ['A leaf', '叶子']),
+  Q('I have many teeth but I never bite.', '牙齿很多，从来不咬人。', ['A comb', '梳子'], ['A cat', '猫'], ['A shark', '鲨鱼'], ['A shoe', '鞋子']),
+  Q('I am light as a feather, yet nobody can hold me for long.', '轻得像羽毛，谁都憋不了很久。', ['Your breath', '呼吸'], ['A stone', '石头'], ['A lamp', '灯'], ['A boat', '船']),
+];
+export const SHAPES = 8; // so many different signs a stone can have (the picture draws them)
+export function puzzleOf(kind, id, n = 0, size = 0) { // size 0, 1, 2: a little bigger
+  const R = rng(hash('puzzle', id, n)), more = Math.min(2, size), die = k => Math.floor(R() * k);
+  if (kind === 'riddle') return { kind, rounds: shuffle(R, RIDDLES).slice(0, 3).map(q => { const order = shuffle(R, [0, 1, 2, 3]); return { ask: q.ask, options: order.map(i => q.options[i]), right: order.indexOf(0) }; }) };
+  if (kind === 'match') { const pairs = 6 + more, signs = shuffle(R, Array.from({ length: SHAPES }, (_, i) => i)).slice(0, pairs); return { kind, stones: shuffle(R, [...signs, ...signs]) }; }
+  if (kind === 'next') return { kind, rounds: [0, 1, 2].map(k => { // a row that repeats (a b b a b b ..), then one with two things that change at their own pace
+    const s = shuffle(R, Array.from({ length: SHAPES }, (_, i) => i)), P = [[0, 1, 1], [0, 1, 2, 1], [0, 0, 1, 2]][(k + die(3)) % 3], len = 8 + k + more, turn = k + more > 1 ? 3 : 1;
+    const at = i => ({ sign: s[P[i % P.length]], tone: turn > 1 ? i % turn : 0 }), right = at(len), wrong = []; for (const c of shuffle(R, [0, 1, 2].flatMap(q => (turn > 1 ? [0, 1, 2] : [0]).map(tone => ({ sign: s[q], tone }))).concat({ sign: s[3], tone: right.tone }))) if (wrong.length < 3 && (c.sign !== right.sign || c.tone !== right.tone)) wrong.push(c);
+    const options = shuffle(R, [right, ...wrong]); return { row: Array.from({ length: len }, (_, i) => at(i)), options, right: options.indexOf(right) };
+  }) };
+  const w = 5, h = 5, want = 14 + 3 * more; let best = []; // a walk over the field: the stones are where it went, so there always is a way
+  for (let t = 0; t < 400 && best.length < want; t++) { const l = [die(w * h)]; for (;;) { const o = beside(l[l.length - 1], w, h).filter(c => !l.includes(c)); if (!o.length || l.length === want) break; l.push(o[die(o.length)]); } if (l.length > best.length) best = l; }
+  return { kind, w, h, start: best[0], stones: best.slice().sort((a, b) => a - b), way: best };
+}
+export function beside(c, w, h) { const x = c % w, y = (c - x) / w, o = []; if (y) o.push(c - w); if (x < w - 1) o.push(c + 1); if (y < h - 1) o.push(c + w); if (x) o.push(c - 1); return o; }
+export function solved(g, a) { // every good answer counts, not only the one we thought of
+  if (!g || !list(a) || a.length > 64) return false;
+  if (g.rounds) return a.length === g.rounds.length && a.every((v, i) => v === g.rounds[i].right);
+  if (g.kind === 'match') { const seen = new Set(); return a.length * 2 === g.stones.length && a.every(p => list(p) && p.length === 2 && p.every(i => int(i, g.stones.length) && !seen.has(i) && seen.add(i)) && g.stones[p[0]] === g.stones[p[1]]); }
+  return a.length === g.stones.length && a[0] === g.start && new Set(a).size === a.length && a.every((c, i) => g.stones.includes(c) && (!i || beside(a[i - 1], g.w, g.h).includes(c)));
+}
+// Who asks one: everybody at a temple, the guards of the castle and the haunted house, the keepers at the stones. -> { kind, id, size } or null
+const TURNS = ['next', 'match', 'path', 'riddle'], RANK = { easy: 0, hard: 1, rare: 2 };
+export function askerOf(id) {
+  const own = (o, k) => (typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k) ? o[k] : null), t = own(TRAINER, id), g = own(GUARD, id), k = own(KEEPER, id);
+  if (t) return { who: 'temple', kind: TURNS[TRAINERS.indexOf(t) % 4], size: RANK[t.rank] };
+  if (g) return { who: 'guard', kind: TURNS[GUARDS.indexOf(g) % 4], size: 0 };
+  if (k) return { who: 'keeper', kind: TURNS[(KEEPERS.indexOf(k) + 1) % 4], size: k.n - 1 };
+  return null;
+}
+export const solvedBy = (s, id) => { const a = askerOf(id); return a?.who === 'temple' ? s.temples?.[id]?.n | 0 : a?.who === 'guard' ? s.guards?.[id]?.n | 0 : s.keepers?.[id] | 0; }; // how often already
+export const puzzleBy = (id, n) => { const a = askerOf(id); return a && puzzleOf(a.kind, id, n, a.size); };
