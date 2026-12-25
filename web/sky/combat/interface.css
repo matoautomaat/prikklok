@@ -26,7 +26,7 @@
 .rt-info strong, .rt-enemy strong { display:block; font:600 16px/1.35 var(--serif); overflow:hidden; padding:1px 12px; white-space:nowrap; text-overflow:ellipsis; background:linear-gradient(90deg,#0d2635cc,transparent) }
 .rt-life,.rt-stun { position:relative; height:16px; border:1px solid var(--line); border-radius:2px 12px 12px 2px; overflow:hidden; background:#1b222feb; box-shadow:0 1px 6px #02182663; text-align:center }
 .rt-life i,.rt-stun i,.rt-label i { display:block; position:absolute; inset:0; transform-origin:left; background:linear-gradient(#89efd4,#3aa690 45%,#237673); transition:transform .12s ease-out }
-.rt-life span { position:relative; display:block; font:700 11px/14px var(--sans); font-variant-numeric:tabular-nums }
+.rt-life span { position:relative; display:block; font:700 13px/14px var(--sans); font-variant-numeric:tabular-nums }
 .rt-info small,.rt-enemy small { position:absolute; left:10px; white-space:nowrap; font:700 12px/1.45 var(--sans); text-shadow:0 1px 2px #081421,0 1px 5px #081421 }
 .rt-enemy { position:absolute; width:clamp(190px,29vw,420px); left:50%; top:var(--t); transform:translateX(-50%); text-align:center }
 .rt-enemy strong { background:linear-gradient(90deg,transparent,#0b1c2cda 25% 75%,transparent); letter-spacing:.03em }
@@ -42,15 +42,15 @@
 .rt-label div { position:relative; width:45px; height:5px; background:#001627c4; border-radius:6px; overflow:hidden }
 .rt-label.picked div { width:66px; box-shadow:0 0 0 1px var(--line) }
 .rt-label.picked { color:#fff9b8 }
-.rt-number { position:absolute; top:0; left:0; font:800 19px/1 var(--sans); color:#fffbdf; text-shadow:0 1px 3px #311622,0 0 6px #122639; font-variant-numeric:tabular-nums; will-change:transform }
-.rt-number.tick { font-size:14px; opacity:.9; color:#ffd9b0 }
+.rt-number { position:absolute; top:0; left:0; font:800 24px/1 var(--sans); color:#fffbdf; text-shadow:0 2px 0 #2a1a20,0 0 5px #122639,0 0 9px #122639; font-variant-numeric:tabular-nums; will-change:transform }
+.rt-number.tick { font-size:15px; opacity:.9; color:#ffd9b0 }
 .rt-number.braced { font-size:15px; color:#cbd5d8 }
-.rt-number.third { font-size:23px; color:#fff1bd }
-.rt-number.heavy { font-size:27px; color:#ffe37b }
-.rt-number.crit { font-size:32px; color:#ffd23f; -webkit-text-stroke:1.2px #6b2a10; text-shadow:0 2px 0 #7a3414,0 0 10px #ffb52ecc,0 2px 6px #1b0c06 }
+.rt-number.third { font-size:28px; color:#fff1bd }
+.rt-number.heavy { font-size:33px; color:#ffe37b }
+.rt-number.crit { font-size:37px; color:#ffd23f; -webkit-text-stroke:1.2px #6b2a10; text-shadow:0 2px 0 #7a3414,0 0 10px #ffb52ecc,0 2px 6px #1b0c06 }
 /* HIT: the two best moments, the answer and the last blow */
-.rt-number.answer { font-size:33px; color:#fff6d0; -webkit-text-stroke:1.2px #7a4a08; text-shadow:0 2px 0 #8a5a12,0 0 12px #ffcf4acc,0 2px 6px #1b0c06 }
-.rt-number.last { font-size:38px; color:#fff; -webkit-text-stroke:1.4px #6b2a10; text-shadow:0 2px 0 #7a3414,0 0 14px #ffd76acc,0 2px 7px #1b0c06 }
+.rt-number.answer { font-size:39px; color:#fff6d0; -webkit-text-stroke:1.2px #7a4a08; text-shadow:0 2px 0 #8a5a12,0 0 12px #ffcf4acc,0 2px 6px #1b0c06 }
+.rt-number.last { font-size:44px; color:#fff; -webkit-text-stroke:1.4px #6b2a10; text-shadow:0 2px 0 #7a3414,0 0 14px #ffd76acc,0 2px 7px #1b0c06 }
 /* what one blow took: stays a moment, then runs after the bar */
 .rt-life u,.rt-label u { position:absolute; inset:0; display:block; transform-origin:left; background:#ffeec4; transition:transform .42s cubic-bezier(.5,0,.4,1) .26s }
 .rt-enemy.dazed .rt-stun i { background:#ffcf4a; box-shadow:0 0 6px #ffcf4a }

@@ -7,13 +7,13 @@ import { SKILLS } from './rt_skills.js';
 
 export const JEWEL = ['#fffefa', '#94ef83', '#79bfff', '#d2a7ff', '#ffd776', '#ff526e', '#97ffff', '#eed4ff'];
 export const LABELS = {
-  hp: ['Leven', '生命'], attack: ['Aanval', '攻击'], defence: ['Verdediging', '防御'], crit: ['Trefkans kritiek', '暴击率'], critDamage: ['Kritieke schade', '暴击伤害'],
-  attackSpeed: ['Aanvalssnelheid', '攻击速度'], speed: ['Loopsnelheid', '移动速度'], cdr: ['Goedkopere spreuken', '技能消耗降低'], elemental: ['Elementschade', '元素伤害'],
-  resist: ['Elementweerstand', '元素抗性'], leech: ['Levensroof', '吸血'], staggerResist: ['Standvastigheid', '韧性'],
+  hp: ['Health', '生命'], attack: ['Attack', '攻击'], defence: ['Defense', '防御'], crit: ['Critical chance', '暴击率'], critDamage: ['Critical damage', '暴击伤害'],
+  attackSpeed: ['Attack speed', '攻击速度'], speed: ['Walking speed', '移动速度'], cdr: ['Cheaper spells', '技能消耗降低'], elemental: ['Element damage', '元素伤害'],
+  resist: ['Element resistance', '元素抗性'], leech: ['Life steal', '吸血'], staggerResist: ['Steadiness', '韧性'],
 };
 // How much of each is worth about the same: only to put the biggest difference first.
 const UNIT = { hp: 5, attack: .03, defence: .03, crit: .04, critDamage: .1, attackSpeed: .04, speed: .03, cdr: .04, elemental: .05, resist: .04, leech: .015, staggerResist: .05 };
-export const amount = (k, n, zh = false) => { const v = k === 'hp' ? Math.round(n) : Math.round(n * 1000) / 10; return (zh ? String(v) : String(v).replace('.', ',')) + (k === 'hp' ? '' : '%'); };
+export const amount = (k, n, zh = false) => { const v = k === 'hp' ? Math.round(n) : Math.round(n * 1000) / 10; return String(v) + (k === 'hp' ? '' : '%'); };
 export const signed = (k, n, zh) => (n > 0 ? '+' : '−') + amount(k, Math.abs(n), zh);
 
 // Where it would go. A second ring goes to the free hand, or takes the place of the plainer one.
@@ -56,7 +56,7 @@ export function together(a, b) {
   const spells = new Map(); for (const q of [...a.mastery, ...b.mastery]) spells.set(q.id, { ...q, up: q.up || !!spells.get(q.id)?.up });
   const stuff = new Map(); for (const m of [...a.materials || [], ...b.materials || []]) stuff.set(m.id, { ...m, n: m.n + (stuff.get(m.id)?.n || 0) });
   return { ...b, xp: a.xp + b.xp, dust: a.dust + b.dust, reached: b.reached || a.reached, gained: [...a.gained, ...b.gained], levels: a.levels + b.levels, opened: [...a.opened, ...b.opened], mastery: [...spells.values()], materials: [...stuff.values()], hero: b.hero || a.hero,
-    names: [a.names, b.names].filter(Boolean).join(' + '), late: a.late && b.late };
+    names: [a.names, b.names].filter(Boolean).join(' + '), late: a.late && b.late, lost: a.lost && b.lost };
 }
 // The one spell worth a line: a new rank first, else the one that is nearest to its next rank.
 export function nearestSkill(list) {

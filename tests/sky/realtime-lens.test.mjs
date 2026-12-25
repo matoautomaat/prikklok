@@ -11,7 +11,7 @@ import { createCombat } from '../../web/sky/combat/rules.js';
 
 const DT = 1 / 60, SCREENS = { phone: 390 / 844, lying: 844 / 390, pc: 16 / 9 }, W = .5, H = .9;
 // ground: a flat field; bank: how high the ground is at a place
-function scene(aspect, { at = { x: 0, z: 1.6 }, species = 'vonkel', bank = null, reduced = false, yaw = 0, wait = 0 } = {}) {
+function scene(aspect, { at = { x: 0, z: 1.6 }, species = 'vonkel', bank = null, reduced = false, yaw = 0, wait = 0, touch = false } = {}) {
 
   const C = { near: () => [], ground: (x, z) => bank ? bank(x, z) : 0 };
   const camera = new PerspectiveCamera(50, aspect, .2, 900), cam = createCamera(camera), view = combatFraming(), lens = createFightLens({ C, cam, camera, view });
@@ -20,7 +20,7 @@ function scene(aspect, { at = { x: 0, z: 1.6 }, species = 'vonkel', bank = null,
   cam.yaw = yaw; cam.pitch = .25; cam.follow(me, DT, { C, snap: true, still: true }); cam.yaw = yaw; for (let i = 0; i < 90; i++) cam.follow(me, DT, { C, still: true });
   lens.begin(wait);
   const dir = new Vector3(), was = new Vector3(); camera.getWorldDirection(was);
-  const S = { camera, cam, me, e, F, view, lens, most: 0, step(look = 0, n = 1) { for (let i = 0; i < n; i++) { lens.step(DT, { me, F, turned: !!look, reduced }); cam.view = view; cam.follow(me, DT, { C, still: true, lookX: look }); camera.updateMatrixWorld(true); camera.getWorldDirection(dir); S.most = Math.max(S.most, dir.angleTo(was)); was.copy(dir); } return S; },
+  const S = { camera, cam, me, e, F, view, lens, most: 0, step(look = 0, n = 1, tip = 0) { for (let i = 0; i < n; i++) { lens.step(DT, { me, F, turned: !!(look || tip), reduced, touch }); cam.view = view; cam.follow(me, DT, { C, still: true, lookX: look, lookY: tip }); camera.updateMatrixWorld(true); camera.getWorldDirection(dir); S.most = Math.max(S.most, dir.angleTo(was)); was.copy(dir); } return S; },
     hidden: (q = e) => covered(camera.position, me, q, W, H), at(q = e, y = .5) { return new Vector3(q.x, q.y + y, q.z).project(camera); } };
   return S;
 }
@@ -45,6 +45,22 @@ test('whoever turns the view keeps it; after that it only comes for an animal yo
   const S = scene(SCREENS.pc); S.step(0, 60); S.step(-12, 20); S.step(); const mine = S.cam.yaw; S.step(0, 60);
   assert.equal(S.cam.yaw, mine); S.step(0, 120); if (inside(S.at())) assert.equal(S.cam.yaw, mine);
   const B = scene(SCREENS.phone, { at: { x: 0, z: 5 } }); B.step(0, 30); B.step(-25, 40); assert.ok(!inside(B.at())); B.step(0, 260); assert.ok(inside(B.at()), 'and brings back who went out of the picture');
+});
+test('a thumb that swipes too slowly for a dodge never leaves you with the sky or the ground alone', () => {
+  for (const tip of [-14, 14]) { const S = scene(SCREENS.phone, { touch: true }); S.step(0, 60); for (let i = 0; i < 5; i++) { S.step(0, 12, tip); S.step(0, 20); assert.ok(S.cam.pitch > LENS.flat - .06 && S.cam.pitch < LENS.steep + .06, tip + ': ' + S.cam.pitch.toFixed(2)); } // it was .08 and 1.25
+    S.step(0, 60 * (LENS.keep + 3)); assert.ok(S.cam.pitch >= LENS.thumb[0] - .01 && S.cam.pitch <= LENS.thumb[1] + .01, 'and later you read the animal again: ' + S.cam.pitch.toFixed(2)); assert.ok(inside(S.at())); }
+  const P = scene(SCREENS.pc); P.step(0, 60); P.step(0, 20, 14); assert.ok(P.cam.pitch > 1, 'who holds a mouse looks where they want');
+});
+test('a phone held upright: near enough to read the animal, and both of you in the picture, also when it stands beside you', () => {
+  for (const [x, z] of [[0, 1.8], [0, 4], [2.5, 1.5], [-3, 0], [1, -2.5]]) { const S = scene(SCREENS.phone, { at: { x, z }, touch: true }); S.step(0, 260); const far = S.camera.position.distanceTo(new Vector3(S.me.x, .9, S.me.z));
+    assert.ok(far < 8.6, x + ',' + z + ': ' + far.toFixed(1) + ' m'); assert.ok(inside(S.at()) && inside(S.at(S.me, .9)) && inside(S.at(S.me, 1.7)), x + ',' + z); assert.ok(S.hidden() < .3); }
+});
+test('you begin with your back to the animal: the lens does not wait, it brings it into the picture', () => {
+  for (const [name, aspect] of Object.entries(SCREENS)) for (const [x, z] of [[0, -3], [1.5, -4], [-3, -1.5]]) {
+    const S = scene(aspect, { at: { x, z }, wait: 1, touch: name !== 'pc' }); let n = 0; while (!inside(S.at()) && n < 300) { S.step(); n++; }
+    assert.ok(n * DT < .95, `${name} ${x},${z}: after ${(n * DT).toFixed(2)} s`); assert.ok(S.most < 4.2 * DT, `${(S.most / DT).toFixed(1)} rad/s`); // it was 1.4 to 2.0 s
+  }
+  const A = scene(SCREENS.phone, { at: { x: 0, z: 3 }, wait: 1, touch: true }), yaw = A.cam.yaw; A.step(0, 50); assert.equal(A.cam.yaw, yaw, 'whom you see already: your view stays as you had it');
 });
 test('less movement: it turns less and slower, but nobody is lost', () => {
   const A = scene(SCREENS.lying), B = scene(SCREENS.lying, { reduced: true }); A.step(0, 200); B.step(0, 200);

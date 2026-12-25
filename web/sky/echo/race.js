@@ -17,8 +17,8 @@ export const BEAT = 0.8, COUNT = BEAT * 3, REACH = 3.2, ALONG = 14, MOST = 12, L
 
 const isId = v => typeof v === 'string' && /^[a-z]{8}$/.test(v), low = s => Math.floor(s * 10 + 1e-6) / 10;
 export const newId = (random = Math.random) => Array.from({ length: 8 }, () => 'abcdefghijklmnopqrstuvwxyz'[Math.floor(random() * 26)]).join('');
-// 83.47 -> 1:23,4 (Dutch) or 1:23.4 (Chinese)
-export const words = (s, zh = false) => { const n = Math.round(low(s) * 10), m = Math.floor(n / 600), r = n - m * 600; return `${m}:${String(Math.floor(r / 10)).padStart(2, '0')}${zh ? '.' : ','}${r % 10}`; };
+// 83.47 -> 1:23.4
+export const words = (s, zh = false) => { const n = Math.round(low(s) * 10), m = Math.floor(n / 600), r = n - m * 600; return `${m}:${String(Math.floor(r / 10)).padStart(2, '0')}.${r % 10}`; };
 
 export function createRace({ start, finish, me, clock = Date.now, common = clock, free = () => true, best = () => null, keep = () => {}, on = {}, random = Math.random, wait = 0 }) {
   let seen = null, phase = 'idle', id = null, at = 0, go = 0, beat = 0, s = 0, last = null, had = null, better = false, M = null, off = null, again = []; const mates = new Map(), tell = (k, ...a) => on[k]?.(...a);

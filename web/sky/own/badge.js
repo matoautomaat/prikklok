@@ -1,4 +1,4 @@
-// ECHO ISLES, your own hero: the small round portrait, drawn from the record alone (no 3D, no files): for the map and for the eight to begin with.
+// ECHO ISLES, your own hero: the small round portrait, drawn from the record alone (no 3D, no files): for the eight to begin with.
 //   badge(o) -> svg text, 64 x 64          badgeUrl(o) -> the same as an address for a background
 import { SKIN, TONE, IRIS, HAIR } from './record.js';
 const shade = (h, k) => '#' + [1, 3, 5].map(i => Math.max(0, Math.min(255, Math.round(parseInt(h.slice(i, i + 2), 16) * k))).toString(16).padStart(2, '0')).join('');

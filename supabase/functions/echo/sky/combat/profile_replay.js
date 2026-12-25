@@ -1,6 +1,7 @@
 // No browser coordinates, health totals, clocks or claimed outcomes in the tape.
 // The verifier recreates movement on a private course. A course contains mutable
 // platforms and hazards, so concurrent fights never share their simulation state.
+import { setupOf, endRoom } from './profile_depths.js'; // the endless rooms
 import { Math } from './rt_exact.js'; // SPEED: the same last digit on every phone
 import { combatGround } from './profile_ground.js';
 import { fightPath, HUNT_VERSION, bad } from './profile_path.js';
@@ -15,7 +16,7 @@ export { MAX_STEPS };
 const maps = {
   isles: () => import('../places/isles.js'),
   peak: () => import('../places/peak.js'),
-  castle: () => import('../places/castle.js'),
+  castle: () => import('../places/castle.js'), bellwater: () => import('../places/bellwater.js'),
 };
 async function terrain(land, local, open) {
   if (typeof land !== 'string' || !Object.hasOwn(maps, land)) bad();
@@ -34,6 +35,7 @@ export function localEngine(C) {
     spawn: (args, target, now) => spawn(args, target, now, C),
     replay: (f, tape, max) => replay(f, tape, max, true),
     open: (ticket, begin, tape, max) => replayOpen(ticket, begin, tape, max, true),
+    room: setupOf, endRoom: (ticket, tape, max) => endRoom(ticket, tape, max),
   };
 }
 const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);

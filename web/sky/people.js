@@ -4,7 +4,7 @@
 import * as THREE from '../vendor/three-0.188.0/three-wok.min.js';
 import { loadPack } from './look.js';
 import { bytes } from './fetch.js';
-import { loadMoves, readOwn, createMotion, SHAFT } from './moves.js';
+import { hasOwn, loadMoves, readOwn, createMotion, SHAFT } from './moves.js';
 import { createWear, LOOSE, HOLD } from './wear.js';
 import { cleanOwn } from './echo/rules/wear.js'; // your own hero: own/figure.js, which only comes when somebody has one
 import { WEAR_ID } from './echo/rules/wear.js';
@@ -15,7 +15,7 @@ export const PEOPLE = {
   bo: { name: 'Bo', palettes: 6, colors: [['#3C5B78', '#CA3828'], ['#843432', '#ECB24A'], ['#36705E', '#E27834'], ['#5C4680', '#409E96'], ['#424450', '#CE3E2A'], ['#CEBEA0', '#3A6098']] },
   xin: { name: 'Xin', palettes: 6, colors: [['#2B2A2E', '#3A393F'], ['#7C2E3C', '#A9C4DC'], ['#2F5D50', '#F1EBDC'], ['#34466E', '#F4F1EA'], ['#B98A4A', '#3C3A44'], ['#6A5A86', '#D9D3E6']] },
   asami: { name: 'Asami', palettes: 6, colors: [['#C41A2C', '#DEA646'], ['#18705C', '#DEA646'], ['#2C4286', '#DEA646'], ['#DEB05C', '#7A4A34'], ['#7E3A80', '#DEA646'], ['#F0E2D4', '#B08C7E']] },
-  masker: { name: 'De Maskerkoning', palettes: 6, colors: [['#4E224E', '#86141E'], ['#223062', '#925C1E'], ['#7A1820', '#2C2834'], ['#2C2A32', '#84161E'], ['#C4BAB0', '#582454'], ['#BA7A28', '#6E1422']] },
+  masker: { name: 'The Mask King', palettes: 6, colors: [['#4E224E', '#86141E'], ['#223062', '#925C1E'], ['#7A1820', '#2C2834'], ['#2C2A32', '#84161E'], ['#C4BAB0', '#582454'], ['#BA7A28', '#6E1422']] },
 };
 // who you can be and who also walks about in the restaurant and the village: the same person is never there twice
 export const TWINS = { asami: 'g02' }, twin = { away: '' }; // away: who stays away now, because it is you
@@ -182,7 +182,7 @@ export async function createPeople(scene, look) {
 
   // --- OWN MOVES (claude/own-moves): how this person jumps, slides, lands and glides. A small file of its own, asked for when somebody wears them; nobody waits for it, until it is there they do it the general way
   const ways = {}, asked = {}, unzip = async b => { const u = new Uint8Array(b); return u[0] !== 0x1f || u[1] !== 0x8b ? u : typeof DecompressionStream === 'function' ? new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()) : THREE.gunzipSync(u); };
-  const own = who => asked[who] ||= bytes(url(`./assets/people/${who}_own.pack`)).then(unzip).then(u => { const l = ways[who] = readOwn(u); for (const c of list.values()) if (c.who === who) c.motion?.learn(l); return l; }).catch(e => { asked[who] = null; console.warn('sky: no own moves of', who, e?.message); return null; });
+  const own = who => asked[who] ||= !hasOwn(who) ? Promise.resolve(null) : bytes(url(`./assets/people/${who}_own.pack`)).then(unzip).then(u => { const l = ways[who] = readOwn(u); for (const c of list.values()) if (c.who === who) c.motion?.learn(l); return l; }).catch(e => { asked[who] = null; console.warn('sky: no own moves of', who, e?.message); return null; });
 
   const veil = new THREE.MeshBasicMaterial({ colorWrite: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2 });
 

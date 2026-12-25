@@ -41,7 +41,7 @@ test('put down, picked up, or followed: the bag and the places always add up', (
   for (const at of [undefined, 'x', [1, 2], [1, 2, NaN], [1, '2', 3], [1e9, 0, 0]]) assert.equal(C.setLamp(p, { lantern: 'paper', land: 'isles', at }), 'bad'); assert.equal(C.setLamp(p, { lantern: 'toString', land: 'isles', at: [0, 0, 0] }), 'bad'); assert.equal(C.leadLamp(p, '__proto__'), 'bad');
 });
 test('there is no way to catch anybody left in these rules', () => {
-  for (const k of ['catchChance', 'catchingOf', 'oddsIn', 'noticeOf', 'noticing', 'eyeOf', 'isUnseen', 'ODDS', 'BASE']) assert.ok(!(k in C), k); for (const k in C.LANTERNS) { assert.ok(!('k' in C.LANTERNS[k])); assert.doesNotMatch(C.LANTERNS[k].note.join(), /kans|gooi|vang|机会|扔|收服/i, k); }
+  for (const k of ['catchChance', 'catchingOf', 'oddsIn', 'noticeOf', 'noticing', 'eyeOf', 'isUnseen', 'ODDS', 'BASE']) assert.ok(!(k in C), k); for (const k in C.LANTERNS) { assert.ok(!('k' in C.LANTERNS[k])); assert.doesNotMatch(C.LANTERNS[k].note.join(), /chance|throw|\bcatch|机会|扔|收服/i, k); }
 });
 
 // ------------------------------------------------------------------------------------------------ elders
@@ -93,7 +93,7 @@ test('trials: the rocks only count when they really lie on their marks', () => {
 // ------------------------------------------------------------------------------------------------ the server
 const codes = new Set();
 function player({ staff = 'me', db = memoryDb(), seed = 3, at = T0 } = {}) {
-  const core = createCore(db), R = rng(seed); let n = 0;
+  const core = createCore(db, undefined, null, { turns: true }), R = rng(seed); let n = 0;
   const P = { db, staff, now: at, state: emptyState(), roll: null, core,
     async do(action, args = {}, wait = 4000) { P.now += wait; const a = await core.run({ staff, action, args: { rid: `${staff}-${seed}-${n++}`, ...args }, now: P.now, roll: () => P.roll ?? R() }); P.state = applyAnswer(P.state, a); return a; },
     async no(code, action, args, wait) { const was = JSON.stringify([db.S.players[staff], db.S.creatures, db.S.fights]); await assert.rejects(P.do(action, args, wait), e => { assert.equal(e.code, code, `${action} ${JSON.stringify(args)}: ${e.stack}`); return true; }); codes.add(code); assert.equal(JSON.stringify([db.S.players[staff], db.S.creatures, db.S.fights]), was, `${action} was refused and changed something`); },
@@ -205,8 +205,8 @@ test('what the phone says is not believed', async () => {
   const b = await P.do('fight', { wild: P.wild().id }); await P.no('old', 'fightEnd', { fight: b.fight, choices: [{ leave: true }] }, 3 * HOUR + 1000);
   P.set(p => { p.bag.crystals = 1; }); const many = await Promise.all(Array.from({ length: 5 }, async (_, i) => P.core.run({ staff: 'me', action: 'craft', args: { make: 'paper', rid: 'same-craft' }, now: P.now + i }).catch(e => e.code))); assert.ok(many.every(x => x === 'no_stones'));
 });
-test('the party: six at most, the first three walk along, and moves are chosen from what somebody knows', async () => {
-  const P = await player({ seed: 12 }).begin(7, 12), ids = P.state.creatures.map(c => c.id); assert.equal(P.state.party.length, 6); const party = [ids[6], ids[2], ids[0], ids[1]]; await P.do('team', { party }); assert.deepEqual(P.state.party, party); assert.deepEqual(P.state.team, { fight: party.slice(0, 3), walk: party.slice(0, 3) });
+test('the party: six at most, the first one walks along, and moves are chosen from what somebody knows', async () => {
+  const P = await player({ seed: 12 }).begin(7, 12), ids = P.state.creatures.map(c => c.id); assert.equal(P.state.party.length, 6); const party = [ids[6], ids[2], ids[0], ids[1]]; await P.do('team', { party }); assert.deepEqual(P.state.party, party); assert.deepEqual(P.state.team, { fight: party.slice(0, 3), walk: party.slice(0, 1) });
   await P.do('team', { fight: [ids[4], ids[0], ids[5]] }); assert.deepEqual(P.state.party, [ids[4], ids[0], ids[5], ids[6], ids[2], ids[1]], 'an old phone changes its three: they come to the front'); for (const p of [[], ids, [ids[0], ids[0]], 'x', ['c999'], [null], 5]) await P.no('bad', 'team', { party: p });
   const c = P.state.creatures[0], may = learnt(c), four = may.slice(-3); await P.do('team', { moves: { [c.id]: four } }); assert.deepEqual(P.state.creatures.find(o => o.id === c.id).moves, four); await P.do('team', { party: [c.id] }); const a = await P.do('fight', { wild: P.wild().id }, 30000); assert.deepEqual(P.field(a).me.moves.slice(0, 3).map(m => m.id), four);
   for (const m of [{ [c.id]: ['nothing'] }, { [c.id]: [] }, { [c.id]: [may[0], may[0]] }, { [c.id]: [...may, 'x'] }, { [c.id]: 'x' }, 'x', [1], null]) await P.no('bad', 'team', { moves: m }); await P.no('not_yours', 'team', { moves: { c999: ['leafbrush'] } }); await P.do('release', { id: c.id }); assert.ok(P.state.party.length > 0 && !P.state.party.includes(c.id));

@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createCore } from '../../web/sky/echo/rules/core.js';
 import { memoryDb } from '../../web/sky/echo/rules/memory.js';
-import { HABITAT, HABITATS, spotsOf, stepsOf } from '../../web/sky/echo/rules/habitat.js';
+import { HABITAT, HABITATS, spotsOf, stepsOf, PUZZLES } from '../../web/sky/echo/rules/habitat.js';
 import { DAY } from '../../web/sky/echo/rules/clock.js';
 import { makeCourse } from '../../web/sky/places/isles.js';
 import { floorAt } from '../../web/sky/sim.js';
@@ -105,7 +105,10 @@ async function whole(G, row, n = 0) {
   const stand = beside(row.wait, 2.4); await G.go(...stand); await G.wait(1); if (H.near?.id !== row.id + '.join') await G.go(...beside([O.v.b.x, O.v.b.z], 2)); assert.ok(await G.wait(10, () => H.near?.id === row.id + '.join'), row.id + ' asks you'); H.near.use(); await G.wait(4);
   assert.equal(Object.values(G.db.S.creatures).filter(c => c.species === row.id).length, (row.id === 'bambas' ? 1 : 0) + n + 1, row.id + ' comes along'); assert.equal(O.v, null);
 }
+// Eight homes ask a puzzle first (puzzles.test.mjs). Whoever was halfway the old way still finishes it: so the old way of all homes is walked here, with the puzzle put away.
+const PUZZLE = { ...PUZZLES }, old = id => { delete PUZZLES[id]; };
 for (const h of HABITATS) test(`${h.id}: the whole home on foot, and three later visits`, async () => {
+  old(h.id);
   const G = await world({ id: h.id, land: h.land }); G.at(...h.at); assert.ok(await G.wait(4, () => !!G.O.art && !!G.O.v), 'it is built and somebody is there'); const s0 = h.steps[0]; if (s0.kind === 'follow') G.at(...s0.marks[0]);
   for (let n = 0; n < 4; n++) { await whole(G, h, n); G.clock.t += DAY; await G.fresh(); await G.go(...h.at); await G.wait(4, () => !!G.O.v); } G.H.dispose(); assert.equal(G.live.size, 0);
 });
@@ -120,6 +123,32 @@ test('all seven kinds of steps can be played in the world, and the server follow
     { kind: 'route', points: [[x - 2, z - 3], [x, z - 4], [x + 1, z - 2]], order: true, r: 0.9, say: null },
     { kind: 'repeat', spots: [{ at: [x + 2, z - 1.2], note: 0 }, { at: [x - 0.6, z - 4.4], note: 3 }, { at: [x - 3.4, z - 2.6], note: 5 }], tune: [0, 2, 1], r: 1.5, say: null },
     { kind: 'turn', parts: [{ at: [x + 1.8, z - 3], n: 4, from: 0, goal: 3 }, { at: [x - 1, z - 2.6], n: 3, from: 1, goal: 0 }], r: 1.4, keeps: 'b', say: null }] };
-  HABITAT.mosso_ = HABITAT.mosso; HABITAT.mosso = row;
+  HABITAT.mosso_ = HABITAT.mosso; HABITAT.mosso = row; old('mosso');
   try { const G = await world({ id: 'mosso', rows: [row] }); G.at(...row.steps[0].marks[0]); assert.ok(await G.wait(4, () => !!G.O.art)); await whole(G, row); assert.equal(G.O.kept.a, 1); G.H.dispose(); } finally { if (HABITAT.mosso_) HABITAT.mosso = HABITAT.mosso_; else delete HABITAT.mosso; delete HABITAT.mosso_; }
+});
+
+test('whoever comes to the middle of a home, not along the tracks, has arrived or is shown where they end; the light stands where it counts', async () => {
+  for (const h of HABITATS.filter(q => q.steps[0].kind === 'follow')) {
+    const G = await world({ id: h.id, land: h.land, rows: [h] }), end = h.steps[0].marks.at(-1), hint = () => G.said.some(q => q[0].startsWith('hab.prints')), l = G.H.nearest(); if (l) assert.deepEqual([l.x, l.z], end, h.id + ': the light');
+    G.at(...h.at); assert.ok(await G.wait(4, () => !!G.O.art && !!G.O.v), h.id); assert.equal(G.O.i, 0, h.id); await G.wait(2.5);
+    if (G.O.i === 0) { assert.ok(hint(), h.id + ': it tells you'); G.at(...end); await G.wait(1); }
+    assert.equal(G.O.i, 1, h.id + ': arrived'); await G.wait(1); assert.equal(G.db.S.players.me.homes[h.id].s, 1, h.id + ': the server says so too'); G.H.dispose();
+  }
+});
+
+test('running past the middle is not arriving', async () => {
+  const G = await world({ rows: [row] }), [x, z] = row.wait; G.at(x + 9, z); await G.wait(4, () => !!G.O.art && !!G.O.v); await G.go(x - 9, z, 14); assert.equal(G.O.i, 0);
+});
+
+test('the line of a step comes back when you stand close, and does not nag', async () => {
+  const G = await world({ rows: [row] }); await G.wait(1.5, () => !!G.O.art); await toShells(G); const line = row.steps[1].say[0], n = () => G.said.filter(q => q[0] === line).length, v = () => G.O.v.b; await G.wait(1);
+  const b = v(); G.at(b.x, b.z + 5.5); await G.wait(6); assert.equal(n(), 1, 'said from afar'); G.at(v().x + 1.5, v().z); await G.wait(2); assert.equal(n(), 2, 'and once more when you are close'); await G.wait(25); assert.equal(n(), 2, 'no more while you stay');
+  G.at(b.x, b.z - 14); await G.wait(6); G.at(v().x + 1.5, v().z); await G.wait(1); assert.equal(n(), 3, 'you were away: it tells you again');
+});
+test('a home with a puzzle: one button beside the animal, solved is the whole visit, and the next one waits for another day', async () => {
+  Object.assign(PUZZLES, PUZZLE); for (const id in PUZZLE) {
+    const row = HABITAT[id], G = await world({ id, land: row.land }); G.at(...row.at); assert.ok(await G.wait(4, () => !!G.O.art && !!G.O.v), id); assert.equal(G.O.step.kind, 'think'); assert.equal(G.O.steps.length, 1);
+    await G.go(row.wait[0] + (row.at[0] - row.wait[0]) * .4, row.wait[1] + (row.at[1] - row.wait[1]) * .4); assert.ok(await G.wait(2, () => G.H.near?.id === id + '.think'), id + ' offers its puzzle');
+    G.H.dispose();
+  }
 });

@@ -30,6 +30,10 @@ import { DAY } from './clock.js';
 import { BY_ID } from './species.js';
 import { HOMES_A } from './homes_a.js';
 import { HOMES_B } from './homes_b.js';
+import { rng, hash, shuffle } from './rand.js';
+import { TRAINER, TRAINERS } from './temples.js';
+import { GUARD, GUARDS } from './guards.js';
+import { KEEPER, KEEPERS } from './keepers.js';
 
 export const KINDS = ['follow', 'turn', 'repeat', 'place', 'still', 'light', 'route'];
 export const REACH = 3; // so far beside the touching distance the server still believes you: a phone and a server never see exactly the same
@@ -40,13 +44,13 @@ const TEMPER = ['calm', 'playful', 'brave'], YOUNG = 3;
 export const HABITATS = [
   {
     id: 'porsela', land: 'isles', area: 'meadow', at: [-19.6, 39.6], r: 10, wait: [-20.9, 38.2],
-    name: ['De schelpenkamer', '贝壳育室'],
-    find: ['Natte pootafdrukken lopen van het kamp naar de stille kust in het zuidwesten.', '营地旁有一串湿湿的脚印，通向西南边安静的海岸。'],
-    line: ['Je liet de beek weer door haar schelpenkamer lopen. Daarna ging ze met je mee.', '你让溪水重新流进贝壳育室，后来它就跟你走了。'],
+    name: ['The Shell Room', '贝壳育室'],
+    find: ['Wet paw prints lead from the camp to the quiet shore in the southwest.', '营地旁有一串湿湿的脚印，通向西南边安静的海岸。'],
+    line: ['You let the stream run through her shell room again. After that she came with you.', '你让溪水重新流进贝壳育室，后来它就跟你走了。'],
     steps: [
       { kind: 'follow', marks: [[-4, 16.5], [-9.6, 20.6], [-15.8, 25.4], [-16.8, 30.2], [-20.2, 34.8]], r: 2.6, say: null },
-      { kind: 'turn', parts: [{ at: [-16.5, 42.2], n: 4, from: 0, goal: 2 }], r: 2.1, stand: [-18.7, 40], keeps: 'water', say: ['De schelpenkamer staat droog. De beek loopt er vlak langs.', '育室干了，溪水就从旁边流过。'] },
-      { kind: 'repeat', spots: [{ at: [-19.3, 37.6], note: 0 }, { at: [-22.5, 37.7], note: 4 }], tune: [0, 1], r: 1.7, keeps: 'flower', say: ['Ze tikt op twee schelpen. Doe haar maar na.', '它敲了敲两枚贝壳，跟着敲敲看。'] },
+      { kind: 'turn', parts: [{ at: [-16.5, 42.2], n: 4, from: 0, goal: 2 }], r: 2.1, stand: [-18.7, 40], keeps: 'water', say: ['The shell room is dry. The stream runs right past it.', '育室干了，溪水就从旁边流过。'] },
+      { kind: 'repeat', spots: [{ at: [-19.3, 37.6], note: 0 }, { at: [-22.5, 37.7], note: 4 }], tune: [0, 1], r: 1.7, keeps: 'flower', say: ['She taps two shells. Do what she does.', '它敲了敲两枚贝壳，跟着敲敲看。'] },
     ],
     again: [
       [{ kind: 'repeat', spots: [{ at: [-19.3, 37.6], note: 0 }, { at: [-22.5, 37.7], note: 4 }], tune: [1, 0, 0], r: 1.7, say: null }],
@@ -70,7 +74,8 @@ function vary(s, n) {
   if (s.kind === 'light' && s.order) { const k = n % s.order.length; return { ...s, order: [...s.order.slice(k), ...s.order.slice(0, k)] }; }
   return s;
 }
-export function stepsOf(row, n = 0) {
+export function stepsOf(row, n = 0, h = null) { // h: what is in the save. With it a kind that has a puzzle asks its puzzle; who was halfway the old way, goes on the old way
+  if (h && PUZZLES[row.id] && (!h.s || h.q)) return [puzzleStep(row, n)];
   if (!n) return row.steps;
   return row.again?.length ? row.again[(n - 1) % row.again.length] : row.steps.map(s => vary(s, n));
 }
@@ -78,6 +83,7 @@ export function stepsOf(row, n = 0) {
 export function check(step, answer) {
   const same = (a, b) => list(a) && a.length === b.length && a.every((v, i) => v === b[i]), all = n => list(answer) && answer.length === n && answer.every(v => int(v, n)) && new Set(answer).size === n;
   switch (step.kind) {
+    case 'think': return solved(step.game, answer);
     case 'follow': case 'still': return true; // being there is the answer; the server looks at where you are
     case 'turn': return same(answer, step.parts.map(p => p.goal));
     case 'repeat': return same(answer, step.tune);
@@ -103,6 +109,7 @@ export function createPlay(step) {
   p.touch = (i, what) => {
     if (p.over) return 'no';
     switch (step.kind) {
+      case 'think': if (!check(step, i)) return miss(); p.state = i; return end(); // i: the whole answer (puzzle_view.js)
       case 'turn': { const o = step.parts[i]; if (!o || p.state[i] === o.goal && step.parts.length > 1 && !step.free) return 'no'; p.state[i] = (p.state[i] + 1) % o.n; return check(step, p.state) ? end() : 'more'; }
       case 'repeat': if (!step.spots[i]) return 'no'; if (step.tune[p.state.length] !== i) { p.state = []; return miss(); } p.state.push(i); return p.state.length === step.tune.length ? end() : 'more';
       case 'place': // what: 'hole' when you touch a place, else a thing. A thing that does not fit stays in your hands
@@ -127,12 +134,12 @@ export function createPlay(step) {
 
 // ------------------------------------------------------------------------------------------------ what is in a save
 // p.homes = { porsela: { n: how many came along from here, s: steps done in this visit, c: the last one's id, at: when } }; nothing there: never been
-export const homeOf = (homes, id) => { const h = homes?.[id]; return { n: h?.n | 0, s: h?.s | 0, c: h?.c ?? null, at: h?.at ?? 0 }; };
+export const homeOf = (homes, id) => { const h = homes?.[id]; return { n: h?.n | 0, s: h?.s | 0, c: h?.c ?? null, at: h?.at ?? 0, q: h?.q ? 1 : 0 }; }; // q: this visit goes by its puzzle
 export const visitorId = (id, n) => `visitor.${id}.${n}`;
 // Somebody is here at the first visit, and after that from the next day of the isles on (24 minutes). Whoever stays away misses nothing.
 export const isHere = (homes, id, now) => { const h = homeOf(homes, id); return !h.n || h.s > 0 || Math.floor(now / DAY) > Math.floor(h.at / DAY); };
 // What has changed for good: every `keeps` of a step that was done once. -> ['water', 'flower']
-export const keptOf = (row, h) => row.steps.filter((s, i) => s.keeps && (h.n > 0 || i < h.s)).map(s => s.keeps);
+export const keptOf = (row, h) => row.steps.filter((s, i) => s.keeps && (h.n > 0 || h.q && h.s > 0 || i < h.s)).map(s => s.keeps);
 export function guestOf(row, n) { // who visits: healthy, friendly, and always the same for the same visit
   const k = BY_ID[row.id], g = (row.guests ?? GUESTS)[n < GUESTS.length ? n : 1 + (n - 1) % (GUESTS.length - 1)], level = row.level ?? YOUNG;
   return { id: visitorId(row.id, n), species: row.id, stage: g.stage ?? 0, hue: g.hue ?? 'plain', temper: TEMPER[n % 3], level: g.stage ? Math.max(level, k.grows.level) + (g.elder ? 2 : 0) : level, ...(g.elder ? { elder: true } : {}) };
@@ -150,7 +157,7 @@ export async function helpHome(x, no, max) {
     x.part('homes'); return { again: true, home: row.id };
   }
   if (!isHere(p.homes, row.id, now)) no('gone');
-  const steps = stepsOf(row, h.n);
+  const steps = stepsOf(row, h.n, h), q = steps[0].kind === 'think' ? { q: 1 } : {};
   if (args.do === 'step') {
     const i = args.step;
     if (!int(i, steps.length)) no('bad');
@@ -158,7 +165,7 @@ export async function helpHome(x, no, max) {
     if (i > h.s) no('not_ready');
     if (!nearStep(steps[i], args.at)) no('far');
     if (!check(steps[i], args.answer)) no('tune');
-    (p.homes ??= {})[row.id] = { n: h.n, s: i + 1, c: h.c, at: h.at };
+    (p.homes ??= {})[row.id] = { n: h.n, s: i + 1, c: h.c, at: h.at, ...q };
     x.part('homes');
     return { home: row.id, step: i + 1, ...(steps[i].keeps && !h.n ? { keeps: steps[i].keeps } : {}) };
   }
@@ -166,8 +173,69 @@ export async function helpHome(x, no, max) {
   if (!list(args.at) || args.at.length !== 2 || !args.at.every(Number.isFinite) || flat(row.at, args.at) > row.r + REACH) no('far');
   if (x.list.length >= max) no('full');
   const { id: _, ...g } = guestOf(row, h.n), c = await x.add({ ...g, from: row.area, hearts: 1 });
-  (p.homes ??= {})[row.id] = { n: h.n + 1, s: 0, c: c.id, at: now };
+  (p.homes ??= {})[row.id] = { n: h.n + 1, s: 0, c: c.id, at: now, ...q };
   x.part('homes');
   x.friend(row.id);
   return { home: row.id, creature: c, joined: true };
 }
+
+// ------------------------------------------------------------------------------------------------ the puzzles
+// Small puzzles for a clever head: people who used to let their animals battle ask you one instead (the picture: echo/puzzle_view.js).
+//   riddle  three little questions, four answers each              answer [which, which, which]
+//   match   stones that lie face down, two of each                 answer [[a, b], ...] every pair once
+//   next    three rows that go on: which stone comes now?          answer [which, which, which]
+//   path    step on every stone once, side by side, from the paw   answer [cell, cell, ...]
+// The puzzle follows from who asks and how often you solved his alone: the same on every phone and on the server.
+export const ASKS = { // one short line: English, Chinese
+  riddle: ['Answer three riddles.', '答对三个谜语。'], match: ['Find the stones that belong together.', '找出成对的石头。'],
+  next: ['Which stone comes next?', '下一块是哪块石头？'], path: ['Step on every stone once.', '每块石头只踩一次，走完全部。'],
+};
+const Q = (en, zh, ...a) => ({ ask: [en, zh], options: a }); // the first answer is the right one; the puzzle shuffles them
+export const RIDDLES = [
+  Q('I grow when it rains and hide when it is dry. I cover old stones.', '下雨我就长，天干我就躲，老石头上都是我。', ['Moss', '青苔'], ['Sand', '沙子'], ['Smoke', '烟'], ['Glass', '玻璃']),
+  Q('The more you take away, the bigger I get.', '越拿走，我越大。', ['A hole', '洞'], ['A hill', '小山'], ['A cloud', '云'], ['A tree', '树']),
+  Q('I follow you all day, but in the dark I am gone.', '白天一直跟着你，天黑我就不见了。', ['Your shadow', '影子'], ['The wind', '风'], ['A river', '小河'], ['A star', '星星']),
+  Q('I have a bed but never sleep, and a mouth but never eat.', '有床不睡觉，有口不吃饭。', ['A river', '河'], ['A bear', '熊'], ['A house', '房子'], ['A flower', '花']),
+  Q('I come out at night without being called, and leave without being taken.', '晚上不叫自己来，白天没拿就不见。', ['The stars', '星星'], ['The birds', '小鸟'], ['The bees', '蜜蜂'], ['The rain', '雨']),
+  Q('You can hear me, but never see or hold me.', '听得见，看不见，也抓不住。', ['An echo', '回声'], ['A bell', '铃铛'], ['A drum', '鼓'], ['A frog', '青蛙']),
+  Q('I get wetter the more I dry.', '越擦干别人，自己越湿。', ['A towel', '毛巾'], ['The sun', '太阳'], ['A fish', '鱼'], ['A leaf', '叶子']),
+  Q('I have many teeth but I never bite.', '牙齿很多，从来不咬人。', ['A comb', '梳子'], ['A cat', '猫'], ['A shark', '鲨鱼'], ['A shoe', '鞋子']),
+  Q('I am light as a feather, yet nobody can hold me for long.', '轻得像羽毛，谁都憋不了很久。', ['Your breath', '呼吸'], ['A stone', '石头'], ['A lamp', '灯'], ['A boat', '船']),
+];
+export const SHAPES = 8; // so many different signs a stone can have (the picture draws them)
+export function puzzleOf(kind, id, n = 0, size = 0) { // size 0, 1, 2: a little bigger
+  const R = rng(hash('puzzle', id, n)), more = Math.min(2, size), die = k => Math.floor(R() * k);
+  if (kind === 'riddle') return { kind, rounds: shuffle(R, RIDDLES).slice(0, 3).map(q => { const order = shuffle(R, [0, 1, 2, 3]); return { ask: q.ask, options: order.map(i => q.options[i]), right: order.indexOf(0) }; }) };
+  if (kind === 'match') { const pairs = 6 + more, signs = shuffle(R, Array.from({ length: SHAPES }, (_, i) => i)).slice(0, pairs); return { kind, stones: shuffle(R, [...signs, ...signs]) }; }
+  if (kind === 'next') return { kind, rounds: [0, 1, 2].map(k => { // a row that repeats (a b b a b b ..), then one with two things that change at their own pace
+    const s = shuffle(R, Array.from({ length: SHAPES }, (_, i) => i)), P = [[0, 1, 1], [0, 1, 2, 1], [0, 0, 1, 2]][(k + die(3)) % 3], len = 8 + k + more, turn = k + more > 1 ? 3 : 1;
+    const at = i => ({ sign: s[P[i % P.length]], tone: turn > 1 ? i % turn : 0 }), right = at(len), wrong = []; for (const c of shuffle(R, [0, 1, 2].flatMap(q => (turn > 1 ? [0, 1, 2] : [0]).map(tone => ({ sign: s[q], tone }))).concat({ sign: s[3], tone: right.tone }))) if (wrong.length < 3 && (c.sign !== right.sign || c.tone !== right.tone)) wrong.push(c);
+    const options = shuffle(R, [right, ...wrong]); return { row: Array.from({ length: len }, (_, i) => at(i)), options, right: options.indexOf(right) };
+  }) };
+  const w = 5, h = 5, want = 14 + 3 * more; let best = []; // a walk over the field: the stones are where it went, so there always is a way
+  for (let t = 0; t < 400 && best.length < want; t++) { const l = [die(w * h)]; for (;;) { const o = beside(l[l.length - 1], w, h).filter(c => !l.includes(c)); if (!o.length || l.length === want) break; l.push(o[die(o.length)]); } if (l.length > best.length) best = l; }
+  return { kind, w, h, start: best[0], stones: best.slice().sort((a, b) => a - b), way: best };
+}
+export function beside(c, w, h) { const x = c % w, y = (c - x) / w, o = []; if (y) o.push(c - w); if (x < w - 1) o.push(c + 1); if (y < h - 1) o.push(c + w); if (x) o.push(c - 1); return o; }
+export function solved(g, a) { // every good answer counts, not only the one we thought of
+  if (!g || !list(a) || a.length > 64) return false;
+  if (g.rounds) return a.length === g.rounds.length && a.every((v, i) => v === g.rounds[i].right);
+  if (g.kind === 'match') { const seen = new Set(); return a.length * 2 === g.stones.length && a.every(p => list(p) && p.length === 2 && p.every(i => int(i, g.stones.length) && !seen.has(i) && seen.add(i)) && g.stones[p[0]] === g.stones[p[1]]); }
+  return a.length === g.stones.length && a[0] === g.start && new Set(a).size === a.length && a.every((c, i) => g.stones.includes(c) && (!i || beside(a[i - 1], g.w, g.h).includes(c)));
+}
+// Who asks one: everybody at a temple, the guards of the castle and the haunted house, the keepers at the stones. -> { kind, id, size } or null
+const TURNS = ['next', 'match', 'path', 'riddle'], RANK = { easy: 0, hard: 1, rare: 2 };
+export function askerOf(id) {
+  const own = (o, k) => (typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k) ? o[k] : null), t = own(TRAINER, id), g = own(GUARD, id), k = own(KEEPER, id);
+  if (t) return { who: 'temple', kind: TURNS[TRAINERS.indexOf(t) % 4], size: RANK[t.rank] };
+  if (g) return { who: 'guard', kind: TURNS[GUARDS.indexOf(g) % 4], size: 0 };
+  if (k) return { who: 'keeper', kind: TURNS[(KEEPERS.indexOf(k) + 1) % 4], size: k.n - 1 };
+  return null;
+}
+export const solvedBy = (s, id) => { const a = askerOf(id); return a?.who === 'temple' ? s.temples?.[id]?.n | 0 : a?.who === 'guard' ? s.guards?.[id]?.n | 0 : s.keepers?.[id] | 0; }; // how often already
+export const puzzleBy = (id, n) => { const a = askerOf(id); return a && puzzleOf(a.kind, id, n, a.size); };
+// Eight kinds do not ask for work but for a clever head: one puzzle at their home (step kind 'think'), a little bigger at every visit. The other homes ask what they always asked.
+export const PUZZLES = { mosso: 'riddle', lumi: 'riddle', geodor: 'match', zijdra: 'match', dakko: 'next', inkra: 'next', tingel: 'path', lotil: 'path' };
+export const puzzleFor = (id, n = 0) => (Object.prototype.hasOwnProperty.call(PUZZLES, id) ? puzzleOf(PUZZLES[id], id, n, n) : null);
+const puzzleStep = (row, n) => ({ kind: 'think', at: row.wait, r: 3, say: null, game: puzzleFor(row.id, n) });
+export const AFTER = ['You solved its puzzle. Then it came with you.', '你解开了它的谜题，后来它就跟你走了。']; // the line in the book

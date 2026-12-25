@@ -31,9 +31,11 @@
 .is-pad .rt-won-wear:not(.is-on):not(.is-off)::after { content:'View'; font:600 11px/16px var(--sans); padding:0 5px; margin-left:6px; border-radius:5px; background:#142539; color:var(--ivory) } .sky .rt .rt-won-wear { display:flex; align-items:center; justify-content:center }
 
 /* The card: at the left under what you carry, away from the four buttons, the menu and the side of the small map. You see your own character beside it. */
-.sky .rt-won { position:absolute; z-index:5; left:var(--l); top:calc(var(--t) + 40px); width:min(312px,calc(100% - var(--l) - var(--r) - 56px)); box-sizing:border-box; padding:9px 13px 11px; border-radius:15px; text-align:left; font:500 13px/1.35 var(--sans); color:#e6f0ea; text-shadow:0 1px 2px #0b1f28;
+.sky .rt-won { position:absolute; z-index:5; left:calc(var(--l) + var(--mini,0px) + 4px); top:calc(var(--t) + 40px); width:min(312px,calc(100% - var(--l) - var(--r) - 56px)); box-sizing:border-box; padding:9px 13px 11px; border-radius:15px; text-align:left; font:500 13px/1.35 var(--sans); color:#e6f0ea; text-shadow:0 1px 2px #0b1f28;
   background:linear-gradient(100deg,#12303bea,#12303bd0 70%,#12303b9c); box-shadow:inset 0 0 0 1px #f6daa14d,0 3px 14px #06142250; opacity:0; transform:translateX(-14px); transition:opacity .26s ease,transform .34s cubic-bezier(.2,1.2,.4,1) }
 .sky .rt-won.on { opacity:1; transform:none }
+/* PHONE: held upright the card needs the width: it stands under the small map, and the round buttons there wait. */
+@media (orientation:portrait) and (max-width:620px) { .sky .rt-won { left:var(--l); top:calc(var(--t) + max(var(--mini,0px),40px) + 8px) } .sky:has(.rt-won.on) .pl.pl { opacity:0; pointer-events:none } }
 .rt-won strong { display:block; font:600 19px/1.2 var(--serif); color:#ffe9b4 }
 .rt-won strong small { font:500 13px var(--sans); color:#cfe2dc } .rt-won strong.is-plain { font-size:15px; font-weight:500; color:var(--ivory) }
 .rt-won p { margin:0 } .rt-won small { font-size:12px }
@@ -42,7 +44,7 @@
 .rt-won-xp em { text-shadow:none; font:700 13px var(--sans); color:#203036; background:#ffe08a; border-radius:9px; padding:1px 9px }
 .rt-won-list { display:flex; flex-direction:column; gap:7px }
 .rt-won-list:not(:empty) { margin-top:8px }
-.sky .rt-won-list>* { opacity:0; transform:translateY(5px); transition:opacity .24s calc(.08s + var(--i)*.09s),transform .28s calc(.08s + var(--i)*.09s) }
+.sky .rt-won-list>* { opacity:0; transform:translateY(5px); transition:opacity .2s calc(var(--i)*.07s),transform .26s calc(var(--i)*.07s) }
 .sky .rt-won.on .rt-won-list>* { opacity:1; transform:none }
 .rt-won-item { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:5px 8px; align-items:center; padding:7px 8px; margin:0 -5px; border-radius:12px; background:#0a1d2780 }
 .sky .rt .rt-won-look { grid-column:1/-1; display:flex; align-items:center; gap:9px; min-height:44px; width:100%; padding:0; text-align:left; background:none; box-shadow:none; border-radius:10px; color:inherit; font:inherit }
@@ -72,6 +74,7 @@
   .rt-won-list { gap:5px } .rt-won-list:not(:empty) { margin-top:5px }
   .rt-won-item { padding:3px 7px 5px; gap:1px 8px } .rt-won-item .rw-gem { width:36px; height:36px; border-radius:11px } .rt-won-item .rw-gem .rt-art { width:25px; height:25px } .rt-won-text b { font-size:14.5px }
   .sky .rt .rt-won-look { min-height:40px } .rt-won-info,.rt-won-stuff small,.rt-won-others q,.rt-won-others s,.rw-skill.is-extra:not(.is-up),.rt-won .rw-diffs span:nth-child(n+3),.rw-next>span+.rw-near { display:none !important }
+  .rt-won-others>span:only-child q { display:inline !important } /* one thing beside the best: its name fits */
   .rt-won .rw-skill .rt-art { width:20px; height:20px } .rt-won-others { gap:3px 10px } .rw-next { padding-top:5px }
 }
 @media (max-height:460px) { .sky .rt-won { width:min(340px,42vw); top:calc(var(--t) + 6px) } }

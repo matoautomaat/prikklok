@@ -12,10 +12,10 @@ export const winDust = (level, hero, boss, more = 0) => boss ? 4 : 1 + (level >=
 // Five small effects, one for each of these places on the body. They wake with the first step and are decided in the fight itself
 // (combat/rt_tricks.js reads its numbers here). They hang on something you do well, never on luck.
 export const TRICKS = {
-  boots: { id: 'spring', name: ['Veerkracht', '借力'], text: ['Ontwijk op het laatste moment en je volgende slag raakt nog harder.', '极限闪避后，下一次攻击威力更强。'], lasts: 2, power: 1.33 },
-  gloves: { id: 'burst', name: ['Naschok', '余震'], text: ['Je zware slag op een duizelig dier geeft een schok van het element dat er al op zit.', '重击失衡的对手，会引爆它身上已有的元素。'], range: 2.4, power: 16 },
-  necklace: { id: 'inhale', name: ['Diepe adem', '吐纳'], text: ['Laat twee elementen samenkomen en je krijgt wat adem terug.', '触发元素反应时，恢复少量灵息。'], breath: 8, again: 1.5 },
-  artifact: { id: 'opening', name: ['Samenspel', '默契'], text: ['Raakt je vriend een dier, dan komt je volgende zware slag harder aan en raakt het sneller uit balans.', '伙伴命中后，你的下一次重击更强，也更容易让对手失衡。'], lasts: 3, force: 26, power: 1.25 },
-  cloak: { id: 'tailwind', name: ['Wind mee', '顺风'], text: ['Sla terug vlak na een ontwijking op het laatste moment en je loopt even sneller.', '极限闪避后立即反击，短暂提升移速。'], within: 1.2, lasts: 1.6, speed: 1.2 },
+  boots: { id: 'spring', name: ['Bounce Back', '借力'], text: ['Dodge at the last moment and your next strike hits even harder.', '极限闪避后，下一次攻击威力更强。'], lasts: 2, power: 1.33 },
+  gloves: { id: 'burst', name: ['Aftershock', '余震'], text: ['Your heavy strike on a dizzy creature sends out a shock of the element already on it.', '重击失衡的对手，会引爆它身上已有的元素。'], range: 2.4, power: 16 },
+  necklace: { id: 'inhale', name: ['Deep Breath', '吐纳'], text: ['Bring two elements together and you get some breath back.', '触发元素反应时，恢复少量灵息。'], breath: 8, again: 1.5 },
+  artifact: { id: 'opening', name: ['Teamwork', '默契'], text: ['When your friend hits a creature, your next heavy strike lands harder and throws it off balance faster.', '伙伴命中后，你的下一次重击更强，也更容易让对手失衡。'], lasts: 3, force: 26, power: 1.25 },
+  cloak: { id: 'tailwind', name: ['Tailwind', '顺风'], text: ['Strike back right after a last-moment dodge and you walk faster for a while.', '极限闪避后立即反击，短暂提升移速。'], within: 1.2, lasts: 1.6, speed: 1.2 },
 };
 export const TRICK = Object.fromEntries(Object.values(TRICKS).map(q => [q.id, q]));

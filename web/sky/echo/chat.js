@@ -25,7 +25,8 @@ export function spot(b, S, o = {}) {
   const hw = b.w / 2 + 8, out = b.behind || b.x < 0 || b.x > S.W || b.y < -20 || b.y > S.H + 40; let x = b.x, y = b.y; o.side = '';
   if (out) { if (b.behind || x < 0 || x > S.W) { o.side = (b.behind ? b.side : x - S.W / 2) < 0 ? 'l' : 'r'; x = o.side === 'l' ? 0 : S.W; } if (b.behind) y = S.H * 0.42; }
   x = clamp(x, hw, Math.max(hw, S.W - hw)); const top = Math.min(S.top, Math.max(6, S.low - b.h)) + b.h; y = clamp(y, top, Math.max(top, S.low));
-  if (S.map && x + b.w / 2 > S.map.x - 6 && y - b.h < S.map.y + 6) { if ((out || S.map.x - 6 < b.w + 16) && S.map.y + 8 + b.h <= S.low) y = S.map.y + 8 + b.h; else x = S.map.x - 6 - b.w / 2; } // never over the small map or the buttons
+  if (S.map && x + b.w / 2 > S.map.x - 6 && y - b.h < S.map.y + 6) { if ((out || S.map.x - 6 < b.w + 16) && S.map.y + 8 + b.h <= S.low) y = S.map.y + 8 + b.h; else x = S.map.x - 6 - b.w / 2; } // never over the buttons at the right
+  const l = S.map?.left; if (l && x - b.w / 2 < l.x + 6 && y - b.h < l.y + 6) { if (l.y + 8 + b.h <= S.low) y = l.y + 8 + b.h; else x = Math.max(x, l.x + 6 + b.w / 2); } // nor over the small map at the left
   o.x = x; o.y = y; o.out = out; return o;
 }
 const cross = (a, b) => Math.abs(a.x - b.x) < (a.w + b.w) / 2 + 4 && a.y > b.y - b.h - 9 && a.y - a.h < b.y + 9, corner = (b, S) => !!S.map && b.x + b.w / 2 > S.map.x - 5 && b.y - b.h < S.map.y + 5;
@@ -101,9 +102,9 @@ export function createChat({ w, me, X = {}, ui, audio, t, root, quiet = () => fa
   const mark = () => btn.classList.toggle('has-news', news > 0);
   const long = () => { const n = [...field.value.normalize('NFC').trim()].length - LONG; if (n > 0) hint(t('chat.long', { n })); return n > 0; }; // nothing is cut off: you make it shorter yourself
   // Letters that are still to become Chinese characters are never sent. A space ends them: the first choice, or on a keyboard with plain letters the word itself.
-  // Only an Android phone set to Dutch also `composes` a plain word; there it must look like Chinese (two syllables, or characters came out of this keyboard before).
-  let mix = null, han = false, ended = 0, down = 0; const nav = win.navigator || {}, dutch = /Android/i.test(nav.userAgent || '') && t.lang !== 'zh' && !(nav.languages || []).some(l => /^zh/i.test(l));
-  const half = s => /[a-z\u3105-\u312f\u31a0-\u31ef]/i.test(s || '') && (!dutch || han || /\s|'[a-z]{2}|[\u3105-\u312f\u31a0-\u31ef]|\p{Script=Han}/iu.test(s));
+  // Only an Android phone without Chinese also `composes` a plain word; there it must look like Chinese (two syllables, or characters came out of this keyboard before).
+  let mix = null, han = false, ended = 0, down = 0; const nav = win.navigator || {}, plain = /Android/i.test(nav.userAgent || '') && t.lang !== 'zh' && !(nav.languages || []).some(l => /^zh/i.test(l));
+  const half = s => /[a-z\u3105-\u312f\u31a0-\u31ef]/i.test(s || '') && (!plain || han || /\s|'(?!(?:ll|re|ve)$)[a-z]{2}|[\u3105-\u312f\u31a0-\u31ef]|\p{Script=Han}/iu.test(s));
   function send_() { const at = down || Date.now(); down = 0; if (half(mix) || ended > at - 80) { ended = 0; return hint(t('chat.choose')); } say(); } // the button. Some computers turn the letters loose the moment you press it: that is not a choice either
   function say() { if (long()) return; const m = cleanText(field.value); if (!m) { if (!coarse()) fold(); return; } if (tell({ m })) { field.value = ''; go.classList.remove('is-on'); } }
 
@@ -132,11 +133,11 @@ export function createChat({ w, me, X = {}, ui, audio, t, root, quiet = () => fa
   on(root, 'pointerdown', e => { if (open && !box.contains(e.target) && !btn.contains(e.target)) fold(); }, true); // the world again: what you typed stays
   on(vv, 'resize', keyboard); on(vv, 'scroll', keyboard);
 
-  function place() { // straight under the small map, or under the book when there is no map; on a low glass beside the map, so the thumb keeps its buttons
-    const R = root.getBoundingClientRect(), m = root.querySelector('[data-minimap], .sky-mini, .sky-minimap, .mm'), b = root.querySelector('.sky-tools [data-do=book]')?.getBoundingClientRect(), q = m?.getBoundingClientRect(), has = q && q.width > 20 && q.height > 20; if (!R.width) return;
-    const under = has ? q.bottom - R.top + 8 : b?.width ? b.bottom - R.top + 12 : 60, low = R.height - under - 40 < 165, wide = has ? q.left - R.left - 10 : null, y = low && has ? q.top - R.top + 34 : under, x = low && has ? R.right - q.left + 10 : has ? R.right - q.right : R.width - (b ? b.right - R.left : R.width - 14);
-    const cut = has && R.height <= 480 && R.width > R.height ? Math.max(0, Math.round((R.width + (box.offsetWidth || 0) + (box.cut || 0)) / 2 - (q.left - R.left - 8))) : 0; if (cut !== (box.cut || 0)) { box.cut = cut; box.style.setProperty('--cut', cut + 'px'); } // a phone lying down: the line ends beside the small map, or the button to send is under it
-    if (x !== btn.X || y !== btn.Y) { btn.X = x; btn.Y = y; btn.style.right = Math.max(0, x) + 'px'; btn.style.top = y + 'px'; } map.on = true; map.x = (low && has ? wide - 40 : has ? Math.min(q.left - R.left, R.width - x - 40) : R.width - x - 40); map.y = low && has ? q.bottom - R.top : y + 40;
+  function place() { // at the right in one line under the book and the button with your friends; the small map is at the left
+    const R = root.getBoundingClientRect(); if (!R.width) return; const rect = q => { const r = root.querySelector(q)?.getBoundingClientRect(); return r && r.width > 20 && r.height > 20 ? r : null; }, m = rect('[data-minimap], .sky-mini'), b = rect('.sky-tools [data-do=book]'), f = rect('.on-btn');
+    const y = f ? f.bottom - R.top + 6 : b ? b.bottom - R.top + 12 : 60, x = b ? R.right - b.right : 14;
+    const cut = m && R.height <= 480 && R.width > R.height ? Math.max(0, Math.round(m.right - R.left + 8 - (R.width - (box.offsetWidth || 0) - (box.cut || 0)) / 2)) : 0; if (cut !== (box.cut || 0)) { box.cut = cut; box.style.setProperty('--cut', cut + 'px'); } // a phone lying down: the line begins beside the small map
+    if (x !== btn.X || y !== btn.Y) { btn.X = x; btn.Y = y; btn.style.right = Math.max(0, x) + 'px'; btn.style.top = y + 'px'; } map.on = true; map.x = R.width - x - 40; map.y = y + 40; map.left = m && { x: m.right - R.left, y: m.bottom - R.top };
   }
   function update(dt) {
     if (dead) return; const h = hidden(); if (h !== hid) { hid = h; layer.classList.toggle('is-off', h); if (h) { fold(); for (const id of [...talks.keys()]) pop(id); speaker = null; } else mark(); }

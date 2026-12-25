@@ -17,14 +17,14 @@ export function createWaiting({ root, word, reload = () => location.reload(), me
     // the fight is over and safe on this phone, the service has not answered yet
     saved(on) {
       if (!on) return hide('saved');
-      if (!shown || shown === 'busy') put('saved', word('Gevecht bewaard. Het telt mee zodra er weer verbinding is', '战斗已保存，联网后就会计入'));
+      if (!shown || shown === 'busy') put('saved', word('Fight saved. It counts as soon as you are connected again', '战斗已保存，联网后就会计入'));
     },
-    busy(on) { if (!on) return hide('busy'); if (!shown || shown === 'saved') put('busy', word('Even verbinden…', '正在连接…')); },
+    busy(on) { if (!on) return hide('busy'); if (!shown || shown === 'saved') put('busy', word('Connecting…', '正在连接…')); },
     // The service has newer rules than this page. Loading it again is enough; when that did not help a moment ago, the update is still on its way.
     renew() {
       let tried = false; try { tried = memory.getItem(KEY) === HUNT_VERSION; } catch { /* private window */ }
-      if (tried) return put('renew', word('Het spel wordt net vernieuwd. Probeer het over een paar minuten weer', '游戏正在更新，请过几分钟再试'), null, 9000);
-      put('renew', word('Er is een nieuwe versie van het spel', '游戏有新版本了'), { name: word('Vernieuwen', '更新'), go() {
+      if (tried) return put('renew', word('The game is being updated right now. Try again in a few minutes', '游戏正在更新，请过几分钟再试'), null, 9000);
+      put('renew', word('There is a new version of the game', '游戏有新版本了'), { name: word('Refresh', '更新'), go() {
         try { memory.setItem(KEY, HUNT_VERSION); } catch { /* then it simply asks again */ } reload();
       } });
     },
