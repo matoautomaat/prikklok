@@ -158,7 +158,7 @@ test('whole fights: the same start gives the same end; at least five blows; two 
 
 test('the copy on the server plays the same fight: random buttons against pairs, groups and giants, every step compared', async () => {
   const server = await import('../../supabase/functions/echo/sky/combat/rules.js');
-  let s = 77, steps = 0; const rand = () => (s = s * 16807 % 2147483647) / 2147483647, ids = [1, 8, 15, 16, 21, 23, 25, 29, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46];
+  let s = 77, steps = 0; const rand = () => (s = s * 16807 % 2147483647) / 2147483647, ids = [1, 8, 15, 16, 21, 23, 25, 29, 37, 38, 39, 40, 41, 42, 43, 45, 46];
   const state = F => JSON.stringify([F.result, F.hero.hp, F.hero.charge, F.warnings.length, F.fields.length, F.events.map(v => v.type), F.enemies.map(e => [e.x, e.y, e.z, e.yaw, e.hp, e.rest, e.stun, e.cue?.id, e.cue?.t, e.beat, e.job])]);
   for (let n = 0; n < 45; n++) {
     const boss = n % 5 === 4 ? Object.keys(GIANTS)[Math.floor(rand() * 5)] : null, count = boss ? 1 : 1 + Math.floor(rand() * 4), real = count > 2 || rand() < .5, level = 1 + Math.floor(rand() * 28);

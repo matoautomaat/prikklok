@@ -35,8 +35,6 @@ const skills = [
     ['7 m far', '距离 7 米'], ['8 m far', '距离 8 米'], ['9 m far, 2 targets', '9 米，2 只'], ['10 m far, 3 targets', '10 米，3 只']],
   [29, 'wind', 4, 'Air bubble', '气泡力场', 'Gather the air with both hands. The bubble pushes everything far away.', '双手聚气，气泡把周围的一切推向远处。',
     ['pushes 3.5 m', '推开 3.5 米'], ['4.2 m', '推开 4.2 米'], ['5 m', '推开 5 米'], ['6 m', '推开 6 米']],
-  [44, 'ice', 14, 'Pond of echoes', '回声池', 'The water remembers every blow you give, and gives them all again at once.', '池水记住你的每一击，最后一次全部奉还。',
-    ['5 s, four fifths again', '5 秒，奉还八成'], ['5.5 s, more', '5.5 秒，更多'], ['6 s, all of it', '6 秒，全部奉还'], ['7 s, and a little extra', '7 秒，还多一点']],
   [45, 'shadow', 10, 'Mist Fox', '雾狐', 'A fox of mist leaps out of the ground and fights beside you.', '雾气化作的狐狸跃出地面，与你并肩作战。',
     ['a cub, 12 s', '幼狐，12 秒'], ['a fox, 14 s', '狐狸，14 秒'], ['a big fox, 18 s', '大狐，18 秒'], ['a mighty fox, 22 s', '巨狐，22 秒']],
   [46, 'light', 9, 'Heartsong', '同心曲', 'When the ring is round, the animal fights on your side for a while. Leaders do not listen.', '光环合拢后，动物会暂时为你而战。首领不受影响。',
