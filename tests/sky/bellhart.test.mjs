@@ -52,3 +52,54 @@ test('a win: the service sees the same fight, the core of the bell comes with ev
   const a = await d.finish(), sent = s.last; assert.ok(a.won && a.first && a.loot, JSON.stringify(a)); assert.equal(a.core, GIANT[id].core); assert.ok(a.dust >= a.core); assert.equal(s.state.giants[id].n, 1); assert.ok((s.state.hero.dust || 0) >= before + a.core);
   const dust = s.state.hero.dust, again = await s.do('huntEnd', { ...sent, rid: 'once-more' }); assert.ok(again.again); assert.equal(s.state.hero.dust, dust); assert.equal(s.state.giants[id].n, 1);
 });
+test('its blows: under the raised side you are safe, the line of the rush stands still before it goes, the bell rings where the hoof came down', async () => {
+  const s = await account(), d = await begin(s), T = { gap: 0, still: [], tolls: [], early: 0, last: null, quiet: { l: -99, r: -99 }, broke: 0, after: [], ids: [] }; let yaw = null, since = 0, cue = null, max = 0;
+  play(d, { every: 26, see(F) {
+    const e = F.primary, c = e.cue;
+    if (c && c !== cue) { cue = c; yaw = null; since = 0; if (!c.light) T.ids.push([e.phase, c.id]); }
+    if (c?.id === 'antlers') { const m = c.marks[0], a = m.gap?.yaw; if (m.gap && !m.started) { const q = r => ({ x: e.x + Math.sin(a) * r, y: e.y, z: e.z + Math.cos(a) * r }); assert.ok(!contains(m, q(3))); assert.ok(contains(m, { x: e.x + Math.sin(2 * m.yaw - a) * 3, y: e.y, z: e.z + Math.cos(2 * m.yaw - a) * 3 })); T.gap++; assert.ok(Math.abs(c.duration - .8) < .1, 'sweep ' + c.duration); } }
+    if (c?.id === 'gore' && c.t < c.duration) { const y = c.marks[0].yaw; if (y !== yaw) { yaw = y; since = c.t; } max = c.duration; T.still[T.ids.length] = c.duration - since; }
+    if (c?.id === 'stomp') T.last = { x: c.marks[0].x, z: c.marks[0].z };
+    for (const v of F.events) {
+      if (v.type === 'toll') { assert.ok(e.phase >= 2, 'no ring in the first part'); T.tolls.push(v.side); if (v.side === 'l') assert.ok(Math.hypot(v.shape.x - T.last.x, v.shape.z - T.last.z) < .01); assert.ok(F.t - T.quiet[v.side] > SILENT - .1, 'a broken bell says nothing'); v.shape.born = F.t; }
+      if (v.type === 'impact' && v.shape.toll) T.after.push([v.shape.toll, v.shape.at]);
+      if (v.type === 'bell') { T.quiet[v.side] = F.t; T.broke++; assert.ok(e.stun >= KNEE - .05); }
+    }
+  } });
+  assert.ok(T.gap > 5 && T.broke > 1 && T.tolls.includes('l'), JSON.stringify(T.tolls)); assert.ok(max > .95 && max <= 1.11, 'rush ' + max);
+  const still = T.still.filter(Boolean); assert.ok(still.length && still.every(v => v > .27), JSON.stringify(still)); for (const [side, at] of T.after) assert.equal(at, TOLL[side]);
+  const third = T.ids.filter(q => q[0] === 3).map(q => q[1]); third.forEach((k, i) => { if (k === 'gore' && third[i + 1]) assert.equal(third[i + 1], 'stomp', JSON.stringify(third)); });
+});
+
+test('outside its ground for four seconds: it goes back, nothing won and nothing lost', async () => {
+  const s = await account(), d = await begin(s, 9), bag = JSON.stringify([s.state.bag, s.state.hero.dust]); let left = 0;
+  for (let i = 0; i < 1500 && !d.F.result; i++) { const p = d.F.player, q = { x: 1, z: -30.2 }, a = Math.atan2(q.x - p.x, q.z - p.z), far = Math.hypot(p.x - STAG.x, p.z - STAG.z) > 20.5; if (far) left++; d.advance({ x: far ? 0 : Math.sin(a), z: far ? 0 : Math.cos(a) }); d.F.hero.hp = d.F.hero.max; }
+  assert.equal(d.F.result, 'escape'); assert.ok(Math.abs(left / 60 - GONE) < .3, left / 60 + ' s'); assert.equal(JSON.stringify([s.state.bag, s.state.hero.dust]), bag); assert.ok(!s.state.giants?.[id]?.n);
+});
+
+test('losing takes nothing and gives a hint; a made-up win is refused', async () => {
+  const s = await account({ level: 1 }), bag = JSON.stringify(s.state.bag); let hint;
+  for (let i = 0; i < 3; i++) { const d = await begin(s, 5); play(d, { fight: false }); assert.equal(d.F.result, 'lose'); const a = await d.finish(); assert.ok(!a.won && !a.loot && !a.core); hint = a.hint; }
+  assert.ok(hint); assert.equal(JSON.stringify(s.state.bag), bag);
+  const d = await begin(await account()); for (let i = 0; i < 200; i++) d.advance({ attack: true }); await assert.rejects(d.finish(), code('bad'));
+});
+
+test('it lifts its head within 14 m and only comes within 8 m; a blow of yours begins it as well', () => {
+  const p = at(), said = [], L = { body: () => ({}), bowed: () => true, heard: () => true, awake: () => true, notice: () => said.push('notice'), calm: () => said.push('calm') };
+  const lair = createLair({ C, p, land: () => L, tickets: { why: () => '', get: () => ({}), want() {} }, hero: () => ({ level: 3 }), sees: () => true, reach: () => 2.75, clock: () => 0 });
+  const go = r => Object.assign(p, at(r)), run = t => { let r = null; for (let i = 0; i < t * 60 && !r; i++) r = lair.update(1 / 60, true); return r; };
+  go(15); assert.equal(run(2), null); assert.deepEqual(said, []); go(13); assert.equal(run(4), null); assert.deepEqual(said, ['notice']); go(7.5); assert.equal(run(1).g.id, id);
+  lair.rest(0); go(13); run(1); go(18); run(.2); assert.equal(said.at(-1), 'calm'); go(5); assert.ok(lair.hand());
+});
+
+test('the longest fight there can be costs the service less than a second', async () => {
+  const s = await account(); await s.do('lair', { id }); const a = await ask(s), setup = { ...a.setup, stats: { ...a.setup.stats, maxHP: 1e7, max: 1e7, health: 1e7, hp: 1e7, attack: .02 }, animals: [{ ...a.setup.animals[0], max: 4000, hp: 1190 }] }; let sent;
+  const e = beginOpen({ do: async (_, q) => { sent = q.tape; return {}; } }, { C, player: at(7), ticket: { hunt: a.hunt, at: a.at, setup }, animals: [{ id, ...lairSpot(g) }], at: a.at });
+  play(e, { fight: false, max: 7199 }); await e.finish(); let least = 1e9, r; for (let k = 0; k < 3; k++) { const c = process.cpuUsage(); r = await engine.open({ ...setup, land: 'bellwater' }, e.open, sent, 7200); const u = process.cpuUsage(c); least = Math.min(least, (u.user + u.system) / 1000); }
+  assert.ok(r.tick >= 7199, JSON.stringify(r.tick)); assert.ok(least < 1000, least + ' ms');
+});
+
+if (process.env.HART_LOOK) for (const [level, o] of [[20, {}], [25, {}], [25, { every: 20 }], [25, { every: 26, careful: .7 }], [25, { every: 40 }], [30, {}]]) test('look ' + level, async () => {
+  const s = await account({ level }), d = await begin(s), n = {}; let hits = 0; const F = play(d, { ...o, see(F) { for (const e of F.events) { n[e.type] = (n[e.type] || 0) + 1; if (e.type === 'hurt') hits += e.amount; } } });
+  console.log(level, JSON.stringify(o), F.result, (F.frame / 60).toFixed(0) + 's', 'phase', F.primary.phase, 'hp', F.primary.hp + '/' + F.primary.max, 'me', F.hero.hp + '/' + F.hero.max, 'lost', hits, JSON.stringify(Object.fromEntries(['bell', 'knee', 'toll', 'hurt', 'perfect', 'impact', 'weak'].map(k => [k, n[k] || 0]))), JSON.stringify([F.stats.attack, F.stats.crit]));
+});

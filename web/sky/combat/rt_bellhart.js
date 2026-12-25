@@ -12,7 +12,7 @@ import { DT, contains, disc, dist, emit, turn, yawTo } from './rt_space.js';
 import { hurt } from './rt_hits.js';
 
 export const ID = 'bellhart';
-export const SILENT = 12, KNEE = 1.6, LOOSE = .075, FRONT = 1.15; // seconds; seconds; share of its life in blows on the neck; how far beside its nose still counts as the neck, radians
+export const SILENT = 12, KNEE = 1.6, LOOSE = .12, FRONT = 1.15; // seconds; seconds; share of its life in blows on the neck; how far beside its nose still counts as the neck, radians
 export const TOLL = { l: 1.3, r: 1.9, range: 4.3, power: 17 }; // seconds after the stomp, metres, strength
 export const RAISED = { yaw: 1.12, angle: 1.05 }; // the safe side of a sweep
 export const GROUND = 20, GONE = 4; // metres from its place, seconds

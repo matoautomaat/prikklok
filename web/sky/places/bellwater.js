@@ -49,7 +49,7 @@ export function makeCourse({ level = 2 } = {}) {
   K.path(2.8, ...ROAD.slice(0, 12)); K.path(2.8, ...ROAD.slice(13, 19)); K.path(1.7, ...OUTER); K.path(1.5, [-46, 13], [-42, 5], [-38, -2], [-31, -6]);
   // a slope from one place to another, whichever way it goes: a: [x, z, y] its foot, b: its head
   const slope = (a, b, w, o = {}) => { const dx = b[0] - a[0], dz = b[1] - a[1], l = hypot(dx, dz), s = K.ramp((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (Math.abs(dx) * .5 + Math.abs(dz / l) * w), (Math.abs(dz) * .5 + Math.abs(dx / l) * w), a[2], b[2], { ...none, h: .5, name: 'slope', ...o }); s.lhx = w; s.lhz = l / 2; s.ux = dx / l; s.uz = dz / l; return s; };
-  C.slopes = { shelf: slope([58.6, -6.5, 0], [54, -29.5, SHELF], 2.3), bells: slope([-4.5, -29.7, BELLS], [19, -33.2, SHELF], 2.3) };
+  C.slopes = { shelf: slope([58.6, -5.2, 0], [55, -26.8, SHELF], 2.3), bells: slope([-4.5, -29.7, BELLS], [17.1, -32.9, SHELF], 2.3) };
   // ---- the bridge: up, level, down
   { const B = BRIDGE; slope([B.x - B.hx, B.z, 0], [B.x - 5, B.z, B.y], B.w); K.box(B.x, B.y, B.z, 5.05, B.w, { ...none, h: .4, name: 'bridge' }); slope([B.x + B.hx, B.z, 0], [B.x + 5, B.z, B.y], B.w);
     for (const s of [-1, 1]) K.box(B.x, B.y + .85, B.z + s * (B.w + .1), 5, .1, { ...none, h: .9, name: 'rail' }); }
