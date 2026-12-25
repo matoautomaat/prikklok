@@ -1,6 +1,6 @@
 // Coral Beach: everything that stands there. A few shapes put together into two drawings (wood and cloth), so the whole beach costs next to nothing. All places come
 // from places/skerry_beach.js. Nothing here is taken from a film: no names, no signs but our own.
-//   const L = createThings({ C, w })     L.update(dt, t, night, me)     L.make: small things to hold (cone, skewer, coconut ...)
+//   const L = createThings({ C, w, plate })     L.update(dt, t, night, me)     L.make: small things to hold (cone, skewer, coconut ...)
 import * as THREE from '../../../vendor/three-0.188.0/three-wok.min.js';
 import { maker } from '../skerry/build.js';
 import { BEDS, CART, CASTLE, COURT, FIRE, FLOOR, GRILL, HAMMOCK, PALMS, RACK, STAGE, TOWELS, TOWER, shoreOf } from '../../places/skerry_beach.js';
@@ -26,7 +26,7 @@ function palm(M, x, y, z, h, lean, yaw, seed) {
     for (let j = 0; j <= S; j++) { const k = j / S, X = l * k * (1 - .12 * k), Y = up * k * 1.5 - 1.75 * k * k, W = .46 * sin(PI * min(1, k * .92 + .10)) ** .7; v.push(-W, Y - W * .38, X, 0, Y, X, W, Y - W * .38, X); if (j) { const o = j * 3; I.push(o - 3, o, o - 2, o - 2, o, o + 1, o - 2, o + 1, o - 1, o - 1, o + 1, o + 2); } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setIndex(I); g.computeVertexNormals(); both(g); M.put(g, i % 3 ? COL.leaf : COL.leaf2, tx, ty, tz, { yaw: w }); }
 }
-export function createThings({ C, w }) {
+export function createThings({ C, w, plate }) {
   const look = w.look, root = new THREE.Group(), g = C.ground, own = [], low = w.tier === 'low'; root.name = 'beach-things';
   const wood = look.toon({ kind: 'wood', vertexColors: true, gloss: .2 }), plain = look.toon({ kind: 'plain', vertexColors: true });
   const part = (name, f, m, shade = true) => { const M = maker(); f(M); const o = new THREE.Mesh(M.done(), m); o.name = 'beach-' + name; o.castShadow = shade; o.receiveShadow = true; o.matrixAutoUpdate = false; root.add(o); own.push(o.geometry); return o; };
@@ -37,7 +37,7 @@ export function createThings({ C, w }) {
     // the lifeguard's tower: four legs, crosses, a floor, a rail, a roof, the stair
     { const y0 = g(TOWER.x, TOWER.z), T = spot(M, TOWER.x, y0, TOWER.z, 0), H = TOWER.y; for (const a of [-1, 1]) for (const d of [-1, 1]) { T.beam(COL.white, [a * 1.45, -.4, d * 1.45], [a * 1.15, H, d * 1.15], .10); T.beam(COL.white, [a * 1.15, H, d * 1.15], [a * 1.15, H + 2.25, d * 1.15], .06); }
       for (const a of [-1, 1]) { T.beam(COL.pale, [a * 1.42, .3, -1.42], [a * 1.17, H - .2, 1.17], .05); T.beam(COL.pale, [a * 1.42, .3, 1.42], [a * 1.17, H - .2, -1.17], .05); T.beam(COL.red, [a * 1.25, H + .85, -1.25], [a * 1.25, H + .85, 1.25], .05); T.beam(COL.white, [a * 1.25, H + .45, -1.25], [a * 1.25, H + .45, 1.25], .035); }
-      T.beam(COL.red, [-1.25, H + .85, 1.25], [1.25, H + .85, 1.25], .05); T.beam(COL.white, [-1.25, H + .45, 1.25], [1.25, H + .45, 1.25], .035); for (let i = 0; i < 6; i++) T.box(i % 2 ? COL.plank : COL.pale, -1.15 + i * .46, H - .06, 0, .43, .12, 2.75); for (const s of [-1, 1]) for (let i = 0; i < 6; i++) T.box(i % 2 ? COL.red : COL.white, -1.3 + i * .52, H + 2.55 - .25, s * .78, .52, .07, 1.75, { rx: s * .3 });
+      T.beam(COL.red, [-1.25, H + .85, 1.25], [1.25, H + .85, 1.25], .05); T.beam(COL.white, [-1.25, H + .45, 1.25], [1.25, H + .45, 1.25], .035); for (let i = 0; i < 6; i++) T.box(i % 2 ? COL.plank : COL.pale, -1.15 + i * .46, H - .06, 0, .452, .12, 2.75); for (const s of [-1, 1]) for (let i = 0; i < 6; i++) T.box(i % 2 ? COL.red : COL.white, -1.3 + i * .52, H + 2.55 - .25, s * .78, .52, .07, 1.75, { rx: s * .3 });
       const zs = -1.35, L = 4.8; for (const a of [-.66, .66]) T.beam(COL.white, [a, H - .05, zs], [a, .0, zs - L], .07); for (let i = 0; i < 11; i++) { const k = (i + .5) / 11; T.box(COL.plank, 0, H * (1 - k), zs - L * k, 1.3, .07, .34); } T.beam(COL.red, [-.7, H + .85, zs], [-.7, .9, zs - L], .04); T.beam(COL.red, [-.7, .9, zs - L], [-.7, 0, zs - L], .04); }
     // the net, its posts, the lines of the court
     for (const s of [-1, 1]) M.beam(COL.wood, [COURT.x, g(COURT.x, COURT.z) - .3, COURT.z + s * (COURT.hz + .5)], [COURT.x, g(COURT.x, COURT.z) + 2.45, COURT.z + s * (COURT.hz + .5)], .075);
@@ -76,8 +76,10 @@ export function createThings({ C, w }) {
   const lamps = new THREE.InstancedMesh(lampG, lampM, strings.length); lamps.name = 'beach-lamps'; strings.forEach(([x, y, z], i) => { mat.makeTranslation(x, y, z); lamps.setMatrixAt(i, mat); lamps.setColorAt(i, new THREE.Color([0xffd27a, 0xff9a8a, 0x9fe8d8, 0xffe9b8][i % 4])); }); lamps.frustumCulled = false; root.add(lamps);
   // the fire, and the smoke of the grill: soft balls that rise
   const puffG = new THREE.IcosahedronGeometry(1, 1), fireM = new THREE.MeshBasicMaterial({ color: 0xffa23c, transparent: true, opacity: .9, depthWrite: false }), smokeM = new THREE.MeshBasicMaterial({ color: 0xf2efe9, transparent: true, opacity: .26, depthWrite: false }), nf = 9, ns = low ? 7 : 12, fire = new THREE.InstancedMesh(puffG, fireM, nf), smoke = new THREE.InstancedMesh(puffG, smokeM, ns); own.push(puffG, fireM, smokeM); fire.name = 'beach-fire'; smoke.name = 'beach-smoke'; for (const m of [fire, smoke]) { m.frustumCulled = false; root.add(m); } for (let i = 0; i < nf; i++) fire.setColorAt(i, new THREE.Color(i % 3 ? 0xffb648 : 0xfff0a0));
+  // what the fire and the strings of lamps do to the sand in the evening
+  const pool = (r, n = 24) => { const g0 = new THREE.CircleGeometry(r, n).rotateX(-PI / 2), k = new Float32Array((n + 2) * 3); k.fill(0); k[0] = k[1] = k[2] = 1; g0.setAttribute('color', new THREE.BufferAttribute(k, 3)); own.push(g0); return g0; }, glowM = new THREE.MeshBasicMaterial({ color: 0xff9a3c, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }), glow = [[FIRE, 5.2], [FLOOR, 6.5]].map(([q, r]) => { const o2 = new THREE.Mesh(pool(r), glowM); o2.position.set(q.x, g(q.x, q.z) + .13, q.z); o2.name = 'beach-glow'; o2.visible = false; root.add(o2); return o2; }); own.push(glowM);
   // the name of the beach, painted on the planks at the end of the way
-  const cv = document.createElement('canvas'); cv.width = 512; cv.height = 128; const q = cv.getContext('2d'); q.fillStyle = '#7a3b22'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.font = '700 62px Georgia,serif'; q.fillText('Coral Beach', 256, 44); q.font = '600 44px "Noto Serif SC","Songti SC",serif'; q.fillText('珊瑚海滩', 256, 98); const st = new THREE.CanvasTexture(cv); st.colorSpace = THREE.SRGBColorSpace; st.anisotropy = 4; const sm = look.toon({ kind: 'plain', map: st, transparent: true }), sg = new THREE.PlaneGeometry(3.1, .78), name = new THREE.Mesh(sg, sm); own.push(st, sg); name.name = 'beach-name'; { const y = g(-41, 41.6), a = -.95; name.position.set(-40.2 + sin(a) * -.06, y + 2.59, 41.3 + cos(a) * -.06); name.rotation.y = a + PI; } root.add(name); const name2 = name.clone(); { const a = -.95; name2.position.set(-40.2 + sin(a) * .06, name.position.y, 41.3 + cos(a) * .06); name2.rotation.y = a; } root.add(name2);
+  const name = plate.mesh(); { const y = g(-41, 41.6), a = -.95; name.position.set(-40.2 + sin(a) * -.06, y + 2.59, 41.3 + cos(a) * -.06); name.rotation.y = a + PI; } root.add(name); const name2 = name.clone(); { const a = -.95; name2.position.set(-40.2 + sin(a) * .06, name.position.y, 41.3 + cos(a) * .06); name2.rotation.y = a; } root.add(name2);
   w.scene.add(root);
 
   // small things for a hand: [geometry], one material for all
@@ -92,6 +94,7 @@ export function createThings({ C, w }) {
     update(dt, t, night, sea) {
       for (let i = 0; i < nb; i++) { const x = -88 + i * 6.6, z = shoreOf(x) + 17.6; o.position.set(x, sea + .10 * sin(t * 1.1 + i * 1.3), z); o.rotation.set(.12 * sin(t * .9 + i), 0, .12 * cos(t * 1.2 + i * 2)); o.scale.setScalar(1); o.updateMatrix(); buoys.setMatrixAt(i, o.matrix); } buoys.instanceMatrix.needsUpdate = true;
       const on = min(1, max(0, night * 2.2)); lampM.color.setRGB(.55 + .75 * on, .52 + .68 * on, .46 + .5 * on);
+      for (const q of glow) q.visible = on > .05; glowM.opacity = on * (.34 + .04 * sin(t * 9) + .03 * sin(t * 13.7));
       { const y = g(FIRE.x, FIRE.z); fire.visible = on > .05; if (fire.visible) { for (let i = 0; i < nf; i++) { const k = (t * .9 + i / nf) % 1, a = i * 2.4 + t; o.position.set(FIRE.x + sin(a) * .16 * (1 - k), y + .12 + k * .95, FIRE.z + cos(a) * .16 * (1 - k)); o.rotation.set(0, a, 0); o.scale.set(.24 * (1 - k) * on, .36 * (1 - k * .8) * on, .24 * (1 - k) * on); o.updateMatrix(); fire.setMatrixAt(i, o.matrix); } fire.instanceMatrix.needsUpdate = true; } }
       { const y = g(GRILL.x, GRILL.z); for (let i = 0; i < ns; i++) { const k = (t * .16 + i / ns) % 1, r = .07 + .32 * k; o.position.set(GRILL.x - .5 + (i * .37 % 1) + k * .9 + .15 * sin(t + i), y + 1.05 + k * 2.3, GRILL.z + .12 * cos(t * .7 + i)); o.rotation.set(i, i, 0); o.scale.setScalar(r * min(1, k * 8) * (k > .7 ? (1 - k) / .3 : 1)); o.updateMatrix(); smoke.setMatrixAt(i, o.matrix); } smoke.instanceMatrix.needsUpdate = true; smokeM.color.setScalar(1 - .6 * min(1, night)); }
     },

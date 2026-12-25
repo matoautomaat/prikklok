@@ -13,7 +13,7 @@ export function createSea({ C, w }) {
   // ---- the sand: white, with ripples of the wind, darker where the water has been
   const M = maker(), c = new THREE.Color(), a = new THREE.Color(), dry = new THREE.Color(0xfbeccb), warm = new THREE.Color(0xf1dcae), wet = new THREE.Color(0xcfb283), under = new THREE.Color(0x9fd8c4);
   M.sheet(low ? 46 : 70, low ? 24 : 36, (u, v) => {
-    const x = mix(BOX.x1 + 5, BOX.x0 - 3, u), far = lineOf(x) + 16, wave = sin(x * .55) * .5 + sin(x * .23 + 1) * .8, near = 44.2 + wave + 3 * soft(-86, -96, x) + 5 * soft(-39, -31, x), z = mix(near, far, v), d = z - lineOf(x);
+    const x = mix(BOX.x1 + 5, BOX.x0 - 3, u) + 1.7 * sin(v * 9 + 1) * soft(.16, 0, u), far = lineOf(x) + 16, wave = sin(x * .55) * .5 + sin(x * .23 + 1) * .8, near = 44.2 + wave + 3 * soft(-86, -96, x) + 9 * soft(-41, -29, x), z = mix(near, far, v), d = z - lineOf(x);
     const r = .5 + .5 * sin(d * 1.9 + sin(x * .5) * 1.6), spots = .5 + .5 * sin(x * .37 + z * .21) * sin(z * .33 - x * .11); a.copy(dry).lerp(warm, .30 * r + .35 * spots); a.lerp(wet, soft(-3.6, -.8, d) * .85); a.lerp(under, soft(.5, 6, d) * .6);
     return [x, z, a, v < .01 || land.sd(x, z) > -.6 ? -.25 : .055];
   }, C.ground);
