@@ -6,6 +6,8 @@
 //     goal() { x, z } | null     friends() Map of { x, y, z } | null     boat() { x, z } | null     night() 0..1     hide() true: indoors, on a ride, in a film
 //     tap: ui.on.map() (main.js opens the big map)     root gets --mini: how much room it takes under the book, 0px when it is away (the chat button stands there)
 import { createMap } from './map.js';
+import { badgeUrl } from '../own/badge.js'; // your own hero
+import { keyOf } from '../own/record.js';
 
 const DOTS = 2.5, EDGE = 7, FACES = ['lan', 'bo', 'xin', 'asami', 'masker']; // dots of the painting per metre; how far a mark stays from the rim; the order in people/minimap.webp
 const BOAT = '<svg class="sky-i" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21h22c-1.500 4-4 6-7 6h-8c-3 0-5.500-2-7-6ZM16 21V5c5 2 8 6 8.500 11H16"/></svg>';
@@ -49,7 +51,7 @@ export function createMinimap({ C, me, ui, root, save, store, w, you, goal, frie
     if (closed) return; const quick = (tick -= dt) <= 0;
     if (quick) { tick = 0.25; show(!!land && save.settings.minimap !== false && !hide()); }
     if (save.settings.minimap !== false) paint(); if (!on) return;
-    if (quick) { marks(); lay(); dark.style.opacity = (Math.min(1, night?.() || 0) * 0.42).toFixed(2); const v = you.who || save.look.who; if (v !== who) { who = v; face.style.backgroundPositionX = Math.max(0, FACES.indexOf(v)) / (FACES.length - 1) * 100 + '%'; } const n = under(); if (n !== thin) { thin = n; e.classList.toggle('is-thin', n); } }
+    if (quick) { marks(); lay(); dark.style.opacity = (Math.min(1, night?.() || 0) * 0.42).toFixed(2); const o = save.look.who !== 'masker' && save.look.own, v = o ? keyOf(o) : you.who || save.look.who; if (v !== who) { who = v; face.style.backgroundImage = o ? badgeUrl(o) : ''; face.style.backgroundSize = o ? '100% 100%' : ''; face.style.backgroundPositionX = o ? '0' : Math.max(0, FACES.indexOf(v)) / (FACES.length - 1) * 100 + '%'; } const n = under(); if (n !== thin) { thin = n; e.classList.toggle('is-thin', n); } }
     if (Math.abs(me.x - lx) + Math.abs(me.z - lz) > 0.06) { lx = me.x; lz = me.z; land.style.transform = `translate3d(${(size / 2 - (lx - X0) * m).toFixed(2)}px,${(size / 2 - (lz - Z0) * m).toFixed(2)}px,0)`; if (!quick) lay(); }
     if (Math.abs(me.yaw - turn) > 0.02) { turn = me.yaw; way.style.transform = `rotate(${(Math.PI - turn).toFixed(3)}rad)`; }
   });

@@ -1,0 +1,14 @@
+/* ECHO ISLES, your own hero: the mirror in the book (mirror.js) */
+.oh-row { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; } .oh-row .sky-two { flex: 1; margin: 0; } .oh-row .sky-two button { font-size: 16px !important; }
+.oh-pen { height: 44px; padding: 0 12px !important; font: 600 15px/1 var(--sans) !important; color: var(--jade) !important; }
+.oh { display: flex; flex-direction: column; min-height: 0; flex: 1; gap: 6px; }
+.oh-views, .oh-end { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; flex: none; }
+.oh-views button, .oh-end button, .oh-chip { min-height: 44px; border-radius: 10px; padding: 0 6px !important; font: 600 14px/1.1 var(--sans) !important; color: var(--ink) !important; background: #fffdf5; box-shadow: inset 0 0 0 1.2px #d8c79f; }
+.oh-views button { min-height: 40px; font-size: 13.5px !important; } .oh-views button[aria-pressed=true], .oh-chip[aria-checked=true] { background: #e7f0ea; box-shadow: inset 0 0 0 2px var(--jade); }
+.oh-end button[disabled] { opacity: .42; } .oh-end .is-main { background: var(--jade); color: var(--ivory) !important; box-shadow: inset 0 0 0 1.5px var(--gold2); }
+.oh-tabs { display: flex; gap: 0; overflow-x: auto; scrollbar-width: none; flex: none; touch-action: pan-x; } .oh-tabs::-webkit-scrollbar { display: none; }
+.oh-tabs button { flex: 1 0 auto; min-width: 40px; height: 44px; padding: 0 3px !important; font: 600 14px/1 var(--sans) !important; color: var(--ink2) !important; border-bottom: 2px solid transparent !important; } .oh-tabs button[aria-selected=true] { color: var(--ink) !important; border-bottom-color: var(--gold) !important; }
+.oh-page h2 { margin: 6px 0 4px; } .oh-chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; } .oh-page .sky-dots { grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); }
+.oh-starts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; } .oh-starts button { padding: 6px 2px !important; border-radius: 12px; display: grid; justify-items: center; gap: 5px; box-shadow: inset 0 0 0 1.2px #e3d5b4; } .oh-starts button[aria-checked=true] { box-shadow: inset 0 0 0 2px var(--jade); background: #e7f0ea; }
+.oh-starts svg { width: 46px; height: 46px; border-radius: 50%; } .oh-starts span { font: 500 12px/1.15 var(--sans); color: var(--ink2); text-align: center; }
+@media (orientation: landscape) and (max-height: 560px) { .oh { gap: 4px; } .oh-views button { min-height: 36px; } .oh-end button { min-height: 40px; } .oh-tabs button { height: 40px; } .oh-starts svg { width: 38px; height: 38px; } }
