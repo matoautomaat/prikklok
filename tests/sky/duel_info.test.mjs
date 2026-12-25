@@ -32,7 +32,7 @@ test('strong ones have more drops than taps, and a style counts', () => {
 
 test('in a fight it says how it works on who stands there', () => {
   const c = (species, level = 10) => ({ id: species, species, stage: 0, level, temper: 'calm', hue: 'plain' }), at = (mine, foe, id) => { const F = createField({ seed: 5, mine: [{ ...c(mine), moves: learnsOf(mine).slice(0, 4).map(q => q.move) }], theirs: [{ ...c(foe), moves: learnsOf(foe).slice(0, 4).map(q => q.move) }] }); return infoOf(id, T.nl, { p: F.preview(id), left: 3 }); };
-  const me = 'snippo'; for (const [foe, k] of [['bambas', 'good'], ['zijdra', 'bad'], ['lumi', 'even']]) { const o = at(me, foe, 'wicktap'); assert.equal(o.now[0].k, k, foe); assert.match(o.now[0].s, /Raakt voor \d+ tot \d+/); assert.match(o.cost, /nog 3 van/); }
+  const me = 'snippo'; for (const [foe, k] of [['bambas', 'good'], ['zijdra', 'bad'], ['lumi', 'even']]) { const o = at(me, foe, 'wicktap'); assert.equal(o.now[0].k, k, foe); assert.match(o.now[0].s, /Hits for \d+ to \d+/); assert.match(o.cost, /, 3 of \d+ left/); }
 });
 
 test('the book: a chip for every ability, and all of every kind can be opened', () => {

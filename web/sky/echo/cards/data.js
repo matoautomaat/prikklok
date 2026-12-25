@@ -19,7 +19,7 @@ export const CARDS = [
   // the swordsman
   card('moon', ['Moon Crescent', '月牙斩'], 1, 'attack', 'uncommon', ['{n} damage. With an Echo: {m} extra.', '造成{n}点伤害。有回响时，再加{m}点。'], { n: 7, m: 5 }, { n: 2, m: 1 }, (b, v) => b.hit(v.n + (b.echoed() ? v.m : 0)), of('ronin')),
   card('counter', ['Counter', '见招拆招'], 1, 'skill', 'uncommon', ['{n} armor and {k} strength.', '获得{n}点护甲和{k}点力量。'], { n: 7, k: 1 }, { n: 2, k: 1 }, (b, v) => { b.armour(v.n); b.power(v.k); }, { ...of('ronin'), ...me }),
-  card('petals', ['Thousand Blossoms', '千瓣斩'], 1, 'attack', 'uncommon', ['{n} damage, 3 times.', '攻击3次，每次造成{n}点伤害。'], { n: 3 }, { n: 1 }, (b, v) => b.hit(v.n, { times: 3 }), of('ronin')),
+  card('petals', ['Thousand Petals', '千瓣斩'], 1, 'attack', 'uncommon', ['{n} damage, 3 times.', '攻击3次，每次造成{n}点伤害。'], { n: 3 }, { n: 1 }, (b, v) => b.hit(v.n, { times: 3 }), of('ronin')),
   card('dance', ['Sword Dance', '剑舞'], 2, 'attack', 'rare', ['{n} damage, 4 times.', '攻击4次，每次造成{n}点伤害。'], { n: 5 }, { n: 1 }, (b, v) => b.hit(v.n, { times: 4 }), of('ronin')),
   card('silent', ['Silent Strike', '静斩'], 2, 'attack', 'rare', ['{n} damage, straight through armor.', '造成{n}点伤害，无视护甲。'], { n: 18 }, { n: 5 }, (b, v) => b.hit(v.n, { through: true }), of('ronin')),
   // the fire mage
@@ -39,7 +39,7 @@ export const CARDS = [
   card('fang', ['Strong Together', '并肩作战'], 1, 'attack', 'uncommon', ['You deal {n} damage, your friend {m}.', '你造成{n}点伤害，伙伴造成{m}点。'], { n: 6, m: 4 }, { n: 2, m: 1 }, (b, v) => { b.hit(v.n); b.pal(v.m); }, of('beast')),
   card('evolve', ['Growth Spurt', '茁壮成长'], 1, 'skill', 'rare', ['Every blow of your friend deals {k} more damage this fight.', '本场战斗中，伙伴每次攻击多造成{k}点伤害。'], { k: 3 }, { k: 1 }, (b, v) => b.grow(v.k), { ...of('beast'), ...me, echo: false }),
   // only from an event
-  card('future', ['Tomorrow\'s Strike', '明日之斩'], 1, 'attack', 'rare', DMG, { n: 14 }, { n: 4 }, (b, v) => b.hit(v.n), { found: true }),
+  card('future', ['Future Strike', '明日之斩'], 1, 'attack', 'rare', DMG, { n: 14 }, { n: 4 }, (b, v) => b.hit(v.n), { found: true }),
   card('dumpling', ['Dumpling Shield', '饺子盾'], 1, 'skill', 'common', WALL, { n: 13 }, { n: 4 }, (b, v) => b.armour(v.n), { ...me, found: true }),
 ];
 export const CARD = Object.fromEntries(CARDS.map(c => [c.id, c])), MOST = 2; // how often one card can be tempered
@@ -51,7 +51,7 @@ export const TERMS = {
   burn: { name: ['Burn', '灼烧'], text: ['Costs as much health each turn as the number, even through armor. Then 1 less.', '每回合失去与层数相同的生命，护甲挡不住，然后减少1层。'] },
   power: { name: ['Strength', '力量'], text: ['Every blow of yours deals this much more damage, all fight long.', '本场战斗中，你的每次攻击多造成这么多伤害。'] },
   echo: { name: ['Echo', '回响'], text: ['Pay for a card now and keep it. Later you play it for free, whenever you like.', '现在付费把一张牌存起来，之后随时可以免费打出。'] },
-  once: { name: ['One time', '一次'], text: ['You can play this card one time per fight.', '这张牌每场战斗只能用一次。'] },
+  once: { name: ['Once', '一次'], text: ['You can play this card once per fight.', '这张牌每场战斗只能用一次。'] },
 };
 
 // Things you find. One of each, for the whole adventure
@@ -59,7 +59,7 @@ export const RELIC_V = { tenth: 10, times: 5, stand: 15, keep: 2, banner: 3, cro
 export const RELICS = [
   { id: 'heart', name: ['Dragon Heart', '龙心'], text: ['Every 10th blow of yours deals 5 times the damage.', '你的每第10次攻击造成5倍伤害。'] },
   { id: 'phoenix', name: ['Phoenix Feather', '凤凰羽'], text: ['When your health is gone, you stand up once more with 15 health.', '生命耗尽时，能带着15点生命再站起来一次。'] },
-  { id: 'hourglass', name: ['Old Hourglass', '旧沙漏'], text: ['One time per fight you play your last card again, for free.', '每场战斗一次，免费重复你打出的上一张牌。'] },
+  { id: 'hourglass', name: ['Old Hourglass', '旧沙漏'], text: ['Once per fight you play your last card again, for free.', '每场战斗一次，免费重复你打出的上一张牌。'] },
   { id: 'pouch', name: ['Little Pouch', '小布袋'], text: ['Energy you have left is kept for the next turn: 2 at most.', '没用完的能量留到下一回合，最多2点。'] },
   { id: 'banner', name: ['King\'s Flag', '王旗'], text: ['At the start of your turn your friend deals 3 damage.', '你的回合开始时，伙伴造成3点伤害。'] },
   { id: 'crown', name: ['Glass Crown', '琉璃冠'], text: ['Your blows deal double damage, but you have a quarter less health.', '你的攻击伤害翻倍，但生命上限减少四分之一。'] },
@@ -90,7 +90,7 @@ export const TALENTS = {
   drum: { name: ['Drum', '战鼓'], v: { n: 8, k: 3 }, text: ['Every {k} turns your friend deals {n} damage.', '每第{k}回合，伙伴造成{n}点伤害。'] },
   horn: { name: ['Horns', '犄角'], v: { n: 4 }, text: ['Your first blow of every turn deals {n} more damage.', '每回合你的第一次攻击多造成{n}点伤害。'] },
   wall: { name: ['Stone Skin', '石肤'], v: { n: 16 }, text: ['You start every fight with {n} armor.', '每场战斗开始时有{n}点护甲。'] },
-  moss: { name: ['Soft Moss', '软苔'], v: { n: 14 }, text: ['Start a turn with less than half your health and you get {n} back. One time per fight.', '回合开始时生命不到一半，就恢复{n}点。每场战斗一次。'] },
+  moss: { name: ['Soft Moss', '软苔'], v: { n: 14 }, text: ['Start a turn with less than half your health and you get {n} back. Once per fight.', '回合开始时生命不到一半，就恢复{n}点。每场战斗一次。'] },
 };
 const OWN = { lampio: 'glow', lotil: 'leaf', kwaki: 'tea', inkra: 'ink', mosso: 'moss' };
 const BY = { ember: { attacker: 'glow', guardian: 'wall', support: 'tea' }, bloom: { attacker: 'horn', guardian: 'leaf', support: 'moss' }, stone: { attacker: 'horn', guardian: 'wall', support: 'leaf' }, storm: { attacker: 'drum', guardian: 'wind', support: 'wind' }, tide: { attacker: 'drum', guardian: 'leaf', support: 'tea' }, dusk: { attacker: 'ink', guardian: 'wall', support: 'ink' } };
@@ -143,7 +143,7 @@ export const EVENTS = {
     { id: 'dare', title: ['Challenge the kitchen ghost', '挑战厨房小鬼'], text: [`A fight for ${P.fight} gold and a card.`, `打一场，赢得${P.fight}金币和一张牌。`] },
     { id: 'leave', title: ['Look under the table', '看看桌子底下'], text: [`There are ${P.find} gold coins there.`, `那里有${P.find}枚金币。`] }] },
   portrait: { title: ['Portrait of yourself', '自己的画像'], text: ['It is you in the painting, but older. Your older self holds out a card to you.', '画里是年老的你，正把一张牌递给你。'], choices: [
-    { id: 'take', title: ['Take the card', '接过这张牌'], text: [`You get Tomorrow's Strike, but your maximum health goes down by ${P.frame}.`, `得到“明日之斩”，但生命上限减少${P.frame}点。`] },
+    { id: 'take', title: ['Take the card', '接过这张牌'], text: [`You get Future Strike, but your maximum health goes down by ${P.frame}.`, `得到“明日之斩”，但生命上限减少${P.frame}点。`] },
     { id: 'leave', title: ['Nod and walk on', '点点头，继续走'], text: ['Nothing happens.', '什么也不会发生。'] }] },
   door: { title: ['Door with a riddle', '谜语之门'], text: ['The door says: "Whoever brings a friend of water or dusk may come in."', '门上写着：“带着水系或暮系伙伴的人，可以进来。”'], choices: [
     { id: 'try', title: ['Knock', '敲门'], text: ['The door knows you. An item is waiting for you.', '门认得你，里面有一件宝物等着你。'], no: [`The door stays shut, but there is ${P.mat} gold under the mat.`, `门没有开，但垫子下面有${P.mat}金币。`] },

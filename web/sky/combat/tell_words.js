@@ -16,7 +16,7 @@ export const TELLS = {
   throat: [['Round throat', '鼓起喉咙'], ['Walk to the side where its paw goes up.', '往它抬脚的那一边走。']],
   bells: [['Little bells up', '檐铃升起'], ['Jump over the ring when the little house falls.', '壳一落，就跳过圆环。']],
   bloom: [['Lotus opens', '莲花绽放'], ['When the flower is open, wait for the water and jump.', '花全开后，等水来了再跳。']],
-  stamps: [['Folded mane', '折起鬃毛'], ['Three stamps. Walk to the spot that has already been hit.', '三个脚印，走向已经踩过的那个。']],
+  stamps: [['Folded mane', '折起鬃毛'], ['Three stamps. Walk to the spot that was hit already.', '三个脚印，走向已经踩过的那个。']],
   offbeat: [['Two taps', '两下轻敲'], ['Two taps do nothing. The third one does.', '前两下没事，第三下才危险。']],
   eyes: [['Eyes closed', '闭上眼睛'], ['When its eyes close, step aside.', '它一闭眼，就往旁边走。']],
   tassel: [['Swinging lamp', '摇晃的灯穗'], ['When the lamp swings, step back at an angle.', '灯穗一摆，就往斜后方退。']],

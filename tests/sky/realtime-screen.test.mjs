@@ -70,10 +70,10 @@ test('what now: how much is missing, or a button to the very thing when it can b
   const p = zh => createParts({ word: (a, b) => zh ? b : a, t: { lang: zh ? 'zh' : 'nl', of: q => q[zh ? 1 : 0] } }), text = s => s.replace(/<svg.*?<\/svg>/gs, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
   const h = { ...structuredClone(heroOf({})), dust: 1 }, id = Object.keys(ITEMS).find(i => { const q = structuredClone(h); try { changeHero(q, { goal: i }); } catch { return false; } const g = goalOf(q); return g && g.kind !== 'win' && g.need > 1; });
   changeHero(h, { goal: id }); const g = goalOf(h);
-  assert.match(text(p(false).next(g)), new RegExp(`Nog ${g.need - g.have} stof voor`)); assert.doesNotMatch(p(false).next(g), /button/);
+  assert.match(text(p(false).next(g)), new RegExp(`${g.need - g.have} more dust for`)); assert.doesNotMatch(p(false).next(g), /button/);
   assert.match(text(p(true).next(g)), new RegExp(`再得 ${g.need - g.have} 星屑`));
-  const can = p(false).next({ ...g, have: g.need }); assert.match(can, new RegExp(`data-go="${id}"`)); assert.match(text(can), /Je kunt/);
-  assert.match(text(p(false).next(null, { name: 'Kwaki', level: 4 })), /Vlakbij: Kwaki, niveau 4/); assert.equal(p(false).next(null), '');
+  const can = p(false).next({ ...g, have: g.need }); assert.match(can, new RegExp(`data-go="${id}"`)); assert.match(text(can), /You can/);
+  assert.match(text(p(false).next(null, { name: 'Kwaki', level: 4 })), /Nearby: Kwaki, level 4/); assert.equal(p(false).next(null), '');
 });
 
 // ui.js needs a whole page; the piece itself is lifted out of the file, so that the test reads what the game runs.

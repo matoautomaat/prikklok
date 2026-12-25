@@ -61,7 +61,7 @@ test('a rock behind you: the lens does not climb over your head, and with a few 
 // ---- words on a small glass
 test('aiming too far says what happens, in both languages', () => {
   const css = readFileSync(new URL('../../web/sky/combat/interface.css', import.meta.url), 'utf8'), js = readFileSync(new URL('../../web/sky/combat/interface.js', import.meta.url), 'utf8');
-  assert.match(js, /Laat los: geen spreuk','松手即取消'/); assert.match(css, /\.rt-cancel \.rt-drag span:first-child \{ display:none \}/); assert.match(css, /\.rt-cancel \.rt-drag span \+ span \{ display:inline \}/);
+  assert.match(js, /Let go: no spell','松手即取消'/); assert.match(css, /\.rt-cancel \.rt-drag span:first-child \{ display:none \}/); assert.match(css, /\.rt-cancel \.rt-drag span \+ span \{ display:inline \}/);
 });
 test('a blow does not turn a giant that fills the glass into a grey shape', () => {
   const skin = .55, light = 1.25 * GIANT_LIGHT * skin, glass = v => v <= .0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - .055; // beasts.js, the heaviest blow, and how a screen shows it
@@ -78,6 +78,6 @@ test('the word for a perfect dodge does not stand before the animal all the time
   const F = createCombat({ player: { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, ground: true }, companions: [], stats: { skills: [1, 7, 6, 8] }, floor: () => 0,
     enemies: [{ id: 'a', species: 'porsela', level: 2, x: 0, y: 0, z: 2, max: 500 }, { id: 'b', species: 'mosso', level: 3, x: 1, y: 0, z: 3, max: 500 }] });
   hud.begin(F, { wild: true }); const note = plates.get('.rt-note'), say = (sec, ev) => { F.t = sec; note.textContent = ''; hud.update(F, [{ type: 'perfect', part: 1, left: 0, ...ev }]); return note.textContent; };
-  assert.equal(say(1), 'Perfect dodge'); assert.equal(say(2.5), ''); assert.match(say(3, { left: 2 }), /nog 2/); assert.match(say(3.5, { part: 2, left: 1 }), /nog 1/);
+  assert.equal(say(1), 'Perfect dodge'); assert.equal(say(2.5), ''); assert.match(say(3, { left: 2 }), /to go: 2/); assert.match(say(3.5, { part: 2, left: 1 }), /to go: 1/);
   assert.equal(say(3.5 + PRAISE + .1), 'Perfect dodge'); assert.equal(say(.5), 'Perfect dodge', 'a new fight begins again'); hud.dispose();
 });

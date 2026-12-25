@@ -28,7 +28,7 @@ function setup(t_, make = createFriends) {
 test('off until you turn it on, and off again at once', async t => {
   assert.equal(createProfile('x', { getItem: () => null, setItem() {} }).settings.together, false); assert.equal(createProfile('x', { getItem: () => JSON.stringify({ settings: { together: 'yes' } }), setItem() {} }).settings.together, false);
   const s = setup(t); await s.go(5); assert.deepEqual([s.asked.length, s.all.size, s.log.length, s.F.state], [0, 0, 0, 'off']); s.F.set(true); await s.till(() => s.F.state === 'on'); assert.deepEqual(s.asked, ['together']); assert.equal(s.all.size, 1); assert.equal(s.F.state, 'on');
-  const b = s.mate('Bo Peeters', { x: 2, y: 1, z: -3 }); await s.till(() => s.people.list.size && b.T.people.size, b); assert.deepEqual(s.F.names, ['Bo']); assert.deepEqual(s.said, ['Bo is er ook']); assert.equal(s.people.list.size, 1); assert.equal(s.F.dots.length, 1);
+  const b = s.mate('Bo Peeters', { x: 2, y: 1, z: -3 }); await s.till(() => s.people.list.size && b.T.people.size, b); assert.deepEqual(s.F.names, ['Bo']); assert.deepEqual(s.said, ['Bo is here too']); assert.equal(s.people.list.size, 1); assert.equal(s.F.dots.length, 1);
   s.F.set(false); assert.equal(s.all.size, 1, 'only the other one is still there'); assert.equal(s.people.list.size, 0); assert.equal(s.F.near, null); assert.equal(s.log.at(-1), 'b'); for (let i = 0; i < 200 && b.T.people.size; i++) await nap(5); assert.equal(b.T.people.size, 0, 'and he sees you no more'); const n = s.log.length; await s.go(10); assert.equal(s.log.length, n); b.T.close(); s.F.dispose();
 });
 
@@ -57,7 +57,7 @@ test('you wave, and you can wave back', async t => {
 test('run along with who just began, and hear each other’s time', async t => {
   const s = setup(t); s.P.trials = { now: null, last: { id: 'run_grove', s: 50 }, start: id => { s.P.started.push(id); return true; } }; s.F.set(true); const b = s.mate('Bo', { x: 2, y: 1, z: -12 }); await s.till(() => s.F.figs.size && b.T.people.size, b); await s.go(5, b); assert.equal(s.F.near, null, 'too far to wave'); assert.deepEqual(b.heard, [], 'an old time is not told');
   b.T.run('run_meadow', 0); await s.till(() => s.F.near, b); assert.equal(s.F.near.label, 'Walk along'); s.F.near.use(); assert.deepEqual(s.P.started, ['run_meadow']); s.P.trials.now = { id: 'run_meadow', t: 0 }; await s.till(() => b.heard.length, b); assert.equal(s.F.near, null); assert.deepEqual(b.heard, ['An run_meadow 0']);
-  b.T.run('run_meadow', 41.27); await s.till(() => s.said.length > 1, b); assert.equal(s.said.at(-1), 'Bo: 41,3 s'); s.P.trials.now = null; s.P.trials.last = { id: 'run_meadow', s: 44.5 }; await s.till(() => b.heard.length > 1, b); assert.equal(b.heard.at(-1), 'An run_meadow 44.5'); s.F.dispose(); b.T.close();
+  b.T.run('run_meadow', 41.27); await s.till(() => s.said.length > 1, b); assert.equal(s.said.at(-1), 'Bo: 41.3 s'); s.P.trials.now = null; s.P.trials.last = { id: 'run_meadow', s: 44.5 }; await s.till(() => b.heard.length > 1, b); assert.equal(b.heard.at(-1), 'An run_meadow 44.5'); s.F.dispose(); b.T.close();
 });
 
 test('the race to the sky castle: strike the gong and who stands near it runs along, with both times; and off is off', async t => {

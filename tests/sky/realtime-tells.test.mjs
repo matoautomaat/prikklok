@@ -65,7 +65,7 @@ test('the card: experience, equipment you can open, at most two materials; safe 
     const opened = []; const card = createWinCard({ box: { append() {} }, t: { of: p => p[0] }, word: a => a, settings: {}, open: id => opened.push(id) });
     const m = n => ({ id: n, n: 2, name: n, color: '#c9b46a' });
     card.show({ xp: 48, item: { id: 'sword1', name: ['<b>Zwaard', '剑'], rarity: 2, family: 'blade' }, materials: [m('Reed'), m('Was'), m('Glas')] });
-    assert.equal(el.hidden, false); assert.match(el.html, /Gewonnen/); assert.match(el.html, /\+48/); assert.match(el.html, /Riet/); assert.match(el.html, /Was/); assert.doesNotMatch(el.html, /Glas/); assert.doesNotMatch(el.html, /<b><b>/); assert.doesNotMatch(el.html, /vang|kristal/i);
+    assert.equal(el.hidden, false); assert.match(el.html, /You won/); assert.match(el.html, /\+48/); assert.match(el.html, /Reed/); assert.match(el.html, /Was/); assert.doesNotMatch(el.html, /Glas/); assert.doesNotMatch(el.html, /<b><b>/); assert.doesNotMatch(el.html, /catch|crystal/i);
     button.onclick(); assert.deepEqual(opened, ['sword1']); assert.equal(el.hidden, true);
     card.show({ xp: 5 }); assert.doesNotMatch(el.html, /button/); t.mock.timers.tick(4300); t.mock.timers.tick(500); assert.equal(el.hidden, true);
   } finally { globalThis.document = had; }
