@@ -103,12 +103,12 @@ export function createJournal({ root, store, word, t, bosses = true, settings, s
       const yes = { true: word('On','开'), false: word('Off','关') };
       const buttons = Object.fromEntries(padNames.map((s,i)=>[i,s]).filter(([i])=>i !== 8 && i !== 9));
       const actions = { attack:word('Strike','攻击'), skill0:word('Left spell','左侧技能'), skill1:word('Top spell','上方技能'), skill2:word('Right spell','右侧技能'), dodge:word('Dodge','闪避'), dodge2:word('Dodge (also)','闪避（备用）'),
-        jump:word('High jump','高跳'), lock:word('Lock target','锁定'), cycle:word('Other target','切换目标'), mate:word('Friend helps','伙伴帮忙') };
+        jump:word('High jump','高跳'), lock:word('Lock target','锁定'), cycle:word('Other target','切换目标') };
       return `<div class="rt-row">${btn('close',word('Continue','继续'),'active')}${fighting() ? btn('leave',word('Leave the fight','离开战斗'),'danger') : ''}</div>
         ${root.classList.contains('is-touch') ? `<p>${word('Tap your weapon to strike. Swipe fast across the screen to dodge; swipe up right after for a high jump. Drag slowly to turn the camera. Tap a creature to choose it.','点武器攻击。快速滑动闪避，紧接着向上滑则高跳。慢慢拖动旋转视角。点动物可选为目标。')}</p>
         <p>${word('A spell lights up when you have enough breath. Tap it, or drag to aim and further to cancel.','灵息足够时技能会亮起。点击施放，拖动瞄准，拖得更远则取消。')}</p>`
         : `<p>${word('WASD walks · left click or J strikes · 1 2 3 spells · Shift with a direction, or a short right click, dodges · right drag turns the camera · space jumps high, C goes down.','WASD 移动 · 左键或 J 攻击 · 1 2 3 技能 · Shift 加方向或单击右键闪避 · 按住右键拖动旋转视角 · 空格高跳，C 下降。')}</p>
-        <p>${word('Tab picks another target · Q locks it · E asks your friend for help, hold to wait · K opens the spells.','Tab 切换目标 · Q 锁定 · E 请伙伴帮忙，长按待命 · K 打开技能。')}</p>`}
+        <p>${word('Tab picks another target · Q locks it · K opens the spells.','Tab 切换目标 · Q 锁定 · K 打开技能。')}</p>`}
         <div class="rt-prefs">${setting('assist',word('Aim help','瞄准辅助'),{0:yes.false,0.5:word('Light','轻'),1:yes.true})}
         ${setting('signs',word('Signs on the ground','地面提示'),{calm:word('Calm','自然'),strong:word('Extra clear','醒目')}) /* MARKS */}
         ${setting('particles',word('Particles','粒子'),{auto:word('Automatic','自动'),low:word('Few','少'),high:word('Many','多')})}
