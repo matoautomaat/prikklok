@@ -62,8 +62,7 @@ export async function createBook({ w, C, me, p, you, beasts, ui, audio, store, s
       const s = S(), c = mine(pick) || list()[0]; if (!c) return `<p class="sky-empty">${esc(t('noFriends'))}</p>`; pick = c.id; const k = BY_ID[c.species], f = FAMILIES[k.family], m = meal(c), ready = canGrow(c, s.bag.shards), q_ = peace(c, s, t), miss = k.grows.shards - (s.bag.shards[k.family] | 0);
       const more = c.stage ? '' : ready ? `<button type="button" class="sky-bar is-main" data-grow><span>${esc(t('grow'))}</span></button>` : `<p class="sky-soon">${icon('grow')}${esc(c.level < k.grows.level ? t('growAt', { k: k.grows.level }) : t('growNeed', { k: miss }))}</p>`;
       return `<div class="sky-name"><h1>${esc(nameOf(c, zh))}</h1>${ring(c.level, c.level >= MAX_LEVEL ? 1 : c.xp / xpFor(c.level), f.color, t('level', { k: c.level }))}</div><p class="sky-sub"><i class="sky-dot-f" style="--c:${f.color}"></i>${esc([t.of(f.name), t.of(TEMPERS[c.temper]?.name), c.hue !== 'plain' && t.of(HUES[c.hue]?.name)].filter(Boolean).join(' · '))}${hearts(c.hearts | 0)}</p>
-        ${q_.go}${q_.skill}${q_.next}
-        <div class="sky-two-b">${c.level < MAX_LEVEL ? `<button type="button" class="sky-bar" data-feed ${m ? '' : 'disabled'}><span>${icon('dumpling')}${esc(t('feed'))}${m ? `<small>${m}</small>` : ''}</span></button>` : ''}${more}</div>`;
+        ${q_.go}<div class="sky-two-b">${c.level < MAX_LEVEL ? `<button type="button" class="sky-bar" data-feed ${m ? '' : 'disabled'}><span>${icon('dumpling')}${esc(t('feed'))}${m ? `<small>${m}</small>` : ''}</span></button>` : ''}${more}</div>${q_.skill}${q_.next}`;
     },
     twelve: () => dex.html(),
     map() {
@@ -94,7 +93,7 @@ export async function createBook({ w, C, me, p, you, beasts, ui, audio, store, s
     if (tab === 'friends' && c) { id = c.species; stage = c.stage; hue = c.hue; key = c.id + c.stage; } else if (q) { ({ id, stage, dark, key } = q); } else if (b) key = b.key + (b.art ? '-' : ''); else key = tab;
     if (key === now.key) return; clear(); now.key = key; now.turn = 0.35; now.spin = 0; now.up = 0;
     const show = T => { now.thing = T; T.group.userData.first = true; T.group.position.set(at.x, at.y, at.z); w.scene.add(T.group); };
-    if (id && beasts) { const B = beasts.make(id, stage, { hue }); now.B = B; B.root.userData.first = true; /* before whatever the world still waits for, or this page stays empty */ w.scene.add(B.root); B.place(at.x, at.y, at.z, now.turn); if (dark) B.shade(1); now.h = B.h; now.r = Math.max(B.r, B.h * 0.4); now.sized = false; }
+    if (id && beasts) { const B = beasts.make(id, stage, { hue }); now.B = B; B.root.userData.first = true; /* before whatever the world still waits for, or this page stays empty */ w.scene.add(B.root); B.place(at.x, at.y, at.z, now.turn); if (dark) B.shade(1); now.h = B.h; now.r = Math.max(B.r, B.h * 0.4); now.sized = false; now.tries = 0; }
     else if (b?.thing) { const T = b.thing(); show(T); now.h = T.h; now.r = T.r; }
     else if (b?.piece && w.pieces.thing && w.pieces.has?.(b.key)) { const T = w.pieces.thing(b.key); show(T); T.group.updateMatrixWorld(true); const q = new THREE.Box3().setFromObject(T.group).getSize(new THREE.Vector3()); now.h = q.y; now.r = Math.max(q.x, q.z) / 2; }
     else { now.h = 1.62; now.r = 0.62; if (b?.art) { large.innerHTML = b.art; faces.fill(large); now.h = 0.62; now.r = 0.3; } }
@@ -161,7 +160,7 @@ export async function createBook({ w, C, me, p, you, beasts, ui, audio, store, s
       w.look.follow(at.x, at.y, at.z); if (!drag) { now.turn += now.spin * dt; now.spin *= Math.exp(-dt * 4); }
       if (you) you.root.visible = you_(); // on the other pages somebody else stands here
       if (you_() && you) { X.x = at.x; X.y = at.y; X.z = at.z; X.yaw = now.turn; X.umbrella = now.slot === 'umbrella' ? 1 : 0; w.people.pose(you, still, at.x, at.y, at.z, now.turn, dt, tm, X); } else if (now.B) { now.B.place(at.x, at.y, at.z, now.turn); now.B.lookAt?.(cam.position.x, cam.position.y - 0.2, cam.position.z); } now.thing?.update(tm); if (now.thing) now.thing.group.rotation.y = now.turn;
-      if (now.B && !now.sized && beasts.ready(now.B.id)) { now.sized = true; beasts.update(0.02, tm, cam); const b = sizeOf(now.B.root, at.x, at.y, at.z); if (b) { now.h = b.hi; now.r = Math.max(b.r * 0.85, b.hi * 0.36); } }
+      if (now.B && !now.sized && beasts.ready(now.B.id)) { now.sized = ++now.tries > 40; beasts.update(0.02, tm, cam); const b = sizeOf(now.B.root, at.x, at.y, at.z); /* its bones may only stand a picture later */ if (b) { now.sized = true; now.h = b.hi; now.r = Math.max(b.r * 0.85, b.hi * 0.36); } }
       { const [h, m, u = 0.11] = see(), k = you_() ? 1 - Math.exp(-dt * 5) : 1; now.tall += (h - now.tall) * k; now.mid += (m - now.mid) * k; now.high += (u - now.high) * k; } aim(); cam.updateMatrixWorld(); beasts?.update(dt, tm, cam); w.look.render(dt);
     },
     dispose() { gone = true; if (on) api.close(); live?.dispose(); PAGES.skills?.dispose?.(); clear(); for (const f of on_) f(); clearTimeout(quiet); floor.removeFromParent(); el.remove(); }, debug: { get tab() { return tab; }, get pick() { return pick; }, get stage() { return live; }, now, dex, pages: PAGES, ctx },
