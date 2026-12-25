@@ -21,7 +21,7 @@ const start = id => { const F = createCombat({ player: { x: 0, y: 0, z: 0, yaw: 
 const loops = new Map();
 function hear(id) {
   const F = start(id), mix = new Float32Array(RATE * (LONG + 3)), live = new Set(); let t = 0, open = 0;
-  const S = { play(i, n, vol = .5, { lag = 0, rate = 1 } = {}) { const d = get(i, n); for (let k = 0, o = Math.round((t + lag) * RATE); o < mix.length; k++, o++) { const q = k * rate | 0; if (q >= d.length) break; mix[o] += d[q] * vol; } return true; },
+  const S = { play(i, n, vol = .5, { lag = 0, rate = 1 } = {}) { if (SETS.some(s => s.files?.[i]?.[n])) return false; /* a recording that is not there yet, as in the game: the made sound is measured */ const d = get(i, n); for (let k = 0, o = Math.round((t + lag) * RATE); o < mix.length; k++, o++) { const q = k * rate | 0; if (q >= d.length) break; mix[o] += d[q] * vol; } return true; },
     loop(i, n, v) { const h = { d: get(i, n), p: 0, v, r: 1, vol(x) { h.v = x; }, rate(x) { h.r = x; }, stop() { live.delete(h); } }; live.add(h); open++; return h; } };
   for (let k = 0; k < LONG * 60 + 60; k++) {
     F.step({ skill: k ? 0 : id, attack: [16, 40, 42, 52].includes(id) && k > 25 && k % 24 === 0 }); t = k / 60;

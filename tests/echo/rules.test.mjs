@@ -14,6 +14,7 @@ import { createCore, applyAnswer, emptyState, REFUSALS, STARTERS, THINGS, WONDER
 import { memoryDb } from '../../web/sky/echo/rules/memory.js';
 import { join } from './friends.mjs';
 import { rng, hash, shuffle } from '../../web/sky/echo/rules/rand.js';
+import { LANDS } from '../../web/sky/echo/rules/lands.js';
 import { HOMES, FINDS, SPOTS, STONES, WONDERS } from '../../web/sky/echo/rules/homes.js';
 
 const T0 = 1.76e12, IDS = SPECIES.map(s => s.id), TEMPER = Object.keys(TEMPERS), mean = l => l.reduce((a, b) => a + b, 0) / l.length;
@@ -37,7 +38,7 @@ test('the copies next to the Edge Function are the same (node tests/echo/copy.mj
 // ------------------------------------------------------------------------------------------------ the data
 test('all kinds: complete, in both languages, two or more of every family, and nothing points to nowhere', () => {
   assert.ok(SPECIES.length >= 12); assert.equal(new Set(IDS).size, IDS.length); assert.equal(new Set(SPECIES.flatMap(s => s.stages.flatMap(x => x.name))).size, SPECIES.length * 4, 'every name once');
-  const areas = new Set(HOMES.map(h => h.area));
+  const areas = new Set([...HOMES, ...Object.values(LANDS).flatMap(l => l.HOMES)].map(h => h.area));
   for (const s of SPECIES) {
     assert.ok(FAMILIES[s.family] && ROLES[s.role] && RARITY[s.rarity] && ABILITIES[s.ability], s.id); both(s.note, s.id);
     assert.equal(s.stages.length, 2); s.stages.forEach(x => both(x.name, s.id));
@@ -105,7 +106,7 @@ test('the wild ones: the same for everybody, never too many of a kind, always a 
     for (const h of close) assert.ok(l.some(w => w.home === h.id && BY_ID[w.species].rarity === 'common' && w.level <= 3), `nobody at ${h.id}`); // never an empty start
     if (skyAt(t).phase === 'night' && skyAt(t).k > 0.4 && skyAt(t).k < 0.9) assert.ok(l.some(w => w.species === 'lumi' && w.area === 'grove'), 'Lumi is in the grove at night');
   }
-  for (const id of IDS) assert.ok(count[id] > 0, `${id} never came`); const m = mean(IDS.filter(i => BY_ID[i].rarity === 'common').map(i => count[i]));
+  for (const id of IDS.filter(i => !BY_ID[i].wild)) assert.ok(count[id] > 0, `${id} never came`); const m = mean(IDS.filter(i => BY_ID[i].rarity === 'common').map(i => count[i]));
   assert.ok(count.inkra < count.lumi && count.lumi < m && count.inkra < m / 4, JSON.stringify(count)); assert.ok(mean(sum) > 25 && mean(sum) < 90, String(mean(sum)));
   const w = wildsAt(T0, HOMES)[0]; assert.deepEqual(wildById(w.id, w.until - 1, HOMES), w); assert.deepEqual(wildById(w.id, w.until + GRACE - 1000, HOMES), w); assert.equal(wildById(w.id, w.until + GRACE + 1000, HOMES), null);
   for (const bad of ['', 'x', null, 5, 'a'.repeat(99), w.id + '0']) assert.equal(wildById(bad, T0, HOMES), null);

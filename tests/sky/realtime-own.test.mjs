@@ -11,13 +11,13 @@ import { sound } from '../../web/sky/combat/view_sound.js';
 import { createCombat } from '../../web/sky/combat/rules.js';
 import { CH, sample } from '../../web/sky/echo/beasts/_move.js';
 
-const KINDS = { vonkel: 'wick', theepo: 'spout', porsela: 'snap', zijdra: 'ribbon', bambas: 'hops', mosso: 'caps', vliero: 'bank', tingel: 'chime', dakko: 'tile', geodor: 'ram', lumi: 'pause', inkra: 'whisker', kwaki: 'throat', zegella: 'bells', lotil: 'bloom', snippo: 'stamps', trommo: 'offbeat', oeli: 'eyes', lampio: 'tassel' };
+const KINDS = { vonkel: 'wick', theepo: 'spout', porsela: 'snap', zijdra: 'ribbon', bambas: 'hops', mosso: 'caps', vliero: 'bank', tingel: 'chime', dakko: 'tile', geodor: 'ram', lumi: 'pause', inkra: 'whisker', kwaki: 'throat', zegella: 'bells', lotil: 'bloom', snippo: 'stamps', trommo: 'offbeat', oeli: 'eyes', lampio: 'tassel', sleet: 'lunge' };
 const BONES = ['head', 'neck', 'chest', 'spine', 'hips', 'tail1', 'tail2', 'fr3', 'fr1', 'hr3', 'x_lid', 'wl1', 'wl3', 'wr3', 'x_bell_l', 'x_bell_r', 'x_tas', 'x_whisk_l', 'x_whisk_r'];
 function body() { const root = new T.Group(), mesh = new T.Mesh(); root.add(mesh); return { root, h: .6, r: .35, size: 1, tall: .6, body: { mesh, form: { rig: { by: Object.fromEntries(BONES.map((n, i) => [n, i])) } }, move: { gp: new Float64Array(BONES.length * 3).map((_, i) => .1 + i % 3 * .15) } } }; }
 const pen = () => { const o = { n: 0 }; for (const k of ['stroke', 'loop', 'quad', 'bolt', 'speck', 'burst']) o[k] = (...a) => { o.n++; for (const v of a) if (v?.isVector3) assert.ok(Number.isFinite(v.x + v.y + v.z), k); else if (typeof v === 'number') assert.ok(Number.isFinite(v), k + ' ' + a.map(String).join(' ')); }; return o; };
 const real = species => { const F = createCombat({ player: { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, ground: true }, floor: () => 0, stats: { skills: [] }, enemies: [{ species, id: 'a', x: 0, y: 0, z: 3.4, max: 90000, drill: true }] }); return F; };
 
-test('all nineteen have a name and a hint in two languages, short enough for one breath', () => {
+test('all twenty have a name and a hint in two languages, short enough for one breath', () => {
   assert.deepEqual(Object.keys(TELLS).sort(), Object.values(KINDS).sort());
   for (const [id, [name, hint]] of Object.entries(TELLS)) for (const [nl, zh] of [name, hint]) { assert.ok(nl.length < 57 && /^[\x20-\x7eéë]+$/.test(nl), id + ' ' + nl); assert.ok(/[\u4e00-\u9fff]/.test(zh) && !/[a-z]/i.test(zh) && zh.length < 22, id + ' ' + zh); }
 });
@@ -52,7 +52,7 @@ test('Vliero dips the wing of the side it slips to', () => {
 });
 
 test('answers and rest only use channels of a body that exists', () => {
-  assert.equal(Object.keys(REACT).length, 19); assert.equal(Object.keys(REST).length, 19); for (const k in ANSWER) assert.ok(KINDS[k]);
+  assert.equal(Object.keys(REACT).length, 20); assert.equal(Object.keys(REST).length, 20); for (const k in ANSWER) assert.ok(KINDS[k]);
 });
 
 test('the teacher speaks after the move, once per kind, and once more when it hit you; never in the middle of a warning', () => {
@@ -75,7 +75,7 @@ test('who warns from behind is heard on that side first; without a panner everyt
 });
 
 // What the hint tells you to do, as somebody who starts a quarter of a second after the line stands still and walks, never dodges.
-const S = Math.PI / 2, DO = { wick: [S, -S], spout: [S, -S], snap: [S * 1.5, -S * 1.5], ribbon: [S, -S, 2 * S], hops: [S, -S, 2 * S], caps: [2 * S], bank: ['low'], chime: [S, -S], tile: [S, -S], ram: [S, -S], pause: [S, -S, 2 * S],
+const S = Math.PI / 2, DO = { wick: [S, -S], spout: [S, -S], snap: [S * 1.5, -S * 1.5], ribbon: [S, -S, 2 * S], hops: [S, -S, 2 * S], caps: [2 * S], bank: ['low'], chime: [S, -S], tile: [S, -S], ram: [S, -S], pause: [S, -S, 2 * S], lunge: [S, -S],
   whisker: [S, -S], throat: ['low'], bells: ['jump'], bloom: ['jump'], stamps: ['back'], offbeat: [2 * S], eyes: [S, -S], tassel: [S * 1.5, -S * 1.5] };
 test('whoever does what the hint says, on foot and a little late, is not hit; whoever stands still is', () => {
   const bad = [];

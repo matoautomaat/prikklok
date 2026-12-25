@@ -15,8 +15,8 @@ async function home(row, low = false) {
 const count = A => { let n = 0, t = 0, bad = 0; A.group.traverseVisible(o => { if (!o.isMesh) return; n++; const g = o.geometry; t += (g.index ? g.index.count : g.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : g.isInstancedBufferGeometry ? g.instanceCount : 1); for (const v of g.attributes.position.array) if (!Number.isFinite(v)) bad++; if (o.isInstancedMesh) for (const v of o.instanceMatrix.array) if (!Number.isFinite(v)) bad++; if (![o.position.x, o.position.y, o.position.z, o.rotation.x, o.rotation.y, o.scale.x].every(Number.isFinite)) bad++; }); return { n, t, bad }; };
 const mid = (row, s, end) => s.kind === 'turn' ? s.parts.map((p, i) => (end || i === 0 ? p.goal : p.from)) : s.kind === 'place' ? s.things.map((_, i) => (end || i === 0 ? i : null)) : end ? (s.points ?? s.spots ?? s.tune ?? []).map((_, i) => i) : [0];
 
-test('there are nine of them, each with its own picture, and none is a copy of another', async () => {
-  assert.equal(HOMES_B.length, 9); const seen = new Set(); for (const row of HOMES_B) { const { A } = await home(row), q = count(A), key = q.n + ' ' + q.t; assert.ok(!seen.has(key), row.id); seen.add(key); assert.equal(row.art, undefined, `${row.id} has a picture of its own`); A.dispose(); }
+test('there are ten of them, each with its own picture, and none is a copy of another', async () => {
+  assert.equal(HOMES_B.length, 10); const seen = new Set(); for (const row of HOMES_B) { const { A } = await home(row), q = count(A), key = q.n + ' ' + q.t; assert.ok(!seen.has(key), row.id); seen.add(key); assert.equal(row.art, undefined, `${row.id} has a picture of its own`); A.dispose(); }
 });
 for (const row of HOMES_B) {
   test(`${row.id}: built, at every step, by day and at night, without a mistake and not too heavy`, async () => {
