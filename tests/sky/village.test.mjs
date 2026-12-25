@@ -21,7 +21,7 @@ test('a road from every view to every other one, not much longer than it has to 
   for (const a of VIEWS) for (const b of VIEWS) { if (a === b) continue; const l = roads.route(a[0], a[1], b[0], b[1], floor(a[0], a[1]), floor(b[0], b[1])); assert.ok(l.length); let d = 0, x = a[0], z = a[1]; for (const q of l) { assert.ok(Number.isFinite(q[0]) && Number.isFinite(q[2])); d += Math.hypot(q[0] - x, q[2] - z); x = q[0]; z = q[2]; } const o = Math.hypot(a[0] - b[0], a[1] - b[1]); assert.ok(d < o * 3 + 40, `${a} to ${b}: ${d.toFixed(0)} for ${o.toFixed(0)} m`); }
 });
 test('spread over the isles: from every part you see somebody within 45 metres', () => { const at = Object.values(PLACES).filter(p => p.seats || p.r); for (const [name, x, z] of [['camp', 1, 13], ['wood', -66, 16], ['falls', -4, -62], ['ember', 60, 27], ['crags', 63, -24]]) assert.ok(at.some(p => Math.hypot(p.x - x, p.z - z) < 45), name); });
-test('words in Dutch and Chinese', () => { const s = readFileSync(new URL('../../web/sky/texts.js', import.meta.url), 'utf8'); for (const k of ['do.wave', 'do.sitby', 'do.up', 'do.tag']) assert.match(s, new RegExp(`'${k}': \\['[^']+', '[^']+'\\]`)); });
+test('words in English and Chinese', () => { const s = readFileSync(new URL('../../web/sky/texts.js', import.meta.url), 'utf8'); for (const k of ['do.wave', 'do.sitby', 'do.up', 'do.tag']) assert.match(s, new RegExp(`'${k}': \\['[^']+', '[^']+'\\]`)); });
 
 test('to the restaurant: more of them at noon and in the evening than in the morning, never everybody', () => {
   const n = p => IDS.filter(id => { const l = dayOf(id, p); return l[0] === 'eat' || l[0] === 'with' && dayOf(l[1], p)[0] === 'eat'; }).length;

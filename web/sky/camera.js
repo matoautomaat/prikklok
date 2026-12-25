@@ -195,7 +195,7 @@ export function createCamera(camera) {
     if (C) {
       const fx = Math.sin(yw), fz = Math.cos(yw), e = Math.max(0.03, pitch), hy = y + F.up, cx = X - fx * Math.cos(e) * want, cz = Z - fz * Math.cos(e) * want, cy = hy + Math.sin(e) * want;
       let need = 0; const eye = snap ? hy : Math.max(hy, camera.position.y + 0.8); for (let i = 2; i <= 4; i++) { const u = i / 4, g = groundUnder(C, mix(X, cx, u), mix(Z, cz, u), i === 4 ? eye : hy); if (g > -1e8) need = Math.max(need, (g + 1.0 - mix(hy, cy, u)) / u); } // a hill behind you: over it, not into it
-      const calm = !!cam.view?.calm && !walls && !snap, own = calm && cam.view.steep; /* CAMERA: in a fight it never climbs so far that it looks straight down, and it takes its time: fight_lens.js already looks for a side where no hill is in the way, and what is left brings it closer */
+      const calm = !!cam.view?.calm && !walls && !snap, own = !!cam.view?.calm && !snap && cam.view.steep; /* also between walls: on the mountain cam.walls is always there, and that is where the giants live */ /* CAMERA: in a fight it never climbs so far that it looks straight down, and it takes its time: fight_lens.js already looks for a side where no hill is in the way, and what is left brings it closer */
       const lift = follow1(S.lift, clamp(need, 0, own ? Math.max(0, Math.sin(cam.view.steep) - Math.sin(e)) * want : 5), need > S.lift.x ? own ? 6 : 12 : 3, dt); if (lift > 0.01) pitch = Math.max(pitch, Math.asin(clamp((Math.sin(e) * want + lift) / Math.max(want, 1), -1, 0.95)));
       // Something between you and the lens: step aside a little when that is enough, otherwise come closer. Softly:
       // what is still in the way for a moment dissolves (world.js), so there is never a reason to jump.

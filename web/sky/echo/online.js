@@ -1,0 +1,64 @@
+// WOLKENTUIN, playing together: the small round button at the top right that says how many friends are in the game now, in whatever land. A tap opens a short list:
+// a face, a first name, the land, and "Go there": the boat that is there already (travel.js), or, in your own land, a hop to where he stands.
+// Who is there comes from mates_list.js (one quiet channel for all lands) and, for your own land, from friends.js. Nothing is kept, nothing is counted, nobody is called.
+//   createOnline({ root, ui, save, t, call, line, here, C, p, audio, mates, may, hop, sail, turn, doing })
+//     mates() friends.js or null     may() you can leave now     hop(place) in this land     sail(land) to another     turn() puts "play together" on     doing() a word or ''
+import { createList } from './mates_list.js';
+import { createLine } from './together.js';
+import { floorAt } from '../sim.js';
+
+export const LAND = { isles: ['Cloud Isles', '云上群岛'], castle: ['Sky Castle', '天空城堡'], haunt: ['Haunted House', '幽灵古宅'], fair: ['Cloud Fair', '云上游乐园'], peak: ['Giant Mountain', '巨兽山'], park: ['Disney Park', '迪士尼乐园'], bellwater: ['Bellwater Reach', '钟水湾'] };
+const WORDS = { title: ['Friends online', '在线好友'], none: ['Nobody else is playing right now', '现在没有别人在玩'], wait: ['Looking who is here…', '正在看谁在线…'], here: ['here with you', '和你在一起'], go: ['Go there', '去那里'], off: ['Play together is off. Turn it on to see friends and be seen: your first name and where you walk.', '一起玩还没打开。打开后你能看到朋友，朋友也能看到你：名字和位置。'], on: ['Turn on', '打开'], busy: ['Not right now', '现在不行'], count: ['{n} friends online', '{n} 位好友在线'] };
+const FACES = ['lan', 'bo', 'xin', 'asami', 'masker'], CSS = `
+.sky .on-btn,.sky .da-btn{position:absolute;width:40px;height:40px;font-size:22px !important;right:calc(var(--r) + var(--mini,0px) + 4px);pointer-events:auto;transition:opacity .25s ease}
+.sky .on-btn{top:calc(var(--t) + 46px)}.sky .da-btn{top:calc(var(--t) + 92px)}.on-btn::after,.da-btn::after{content:"";position:absolute;inset:-3px -5px}
+.on-btn em{position:absolute;right:-3px;top:-4px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#fff3d2;color:var(--ink);font:700 12px/18px var(--sans);font-style:normal;text-align:center;text-shadow:none}.on-btn em:empty{display:none}
+.is-quiet .on-btn,.is-quiet .da-btn,.rt-live .on-btn,.rt-live .da-btn,.is-ride .on-btn,.is-ride .da-btn,.sky:not([data-view=play]) .on-btn,.sky:not([data-view=play]) .da-btn,.on-btn[hidden],.da-btn[hidden]{display:none !important}
+.on-pop{position:absolute;right:calc(var(--r) + var(--mini,0px) + 52px);top:calc(var(--t) + 46px);width:min(268px,calc(100% - var(--r) - var(--mini,0px) - 66px));max-height:min(300px,calc(100% - var(--t) - 66px));overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding:9px;border-radius:18px;background:rgba(20,44,50,.86);color:var(--ivory);pointer-events:auto;box-shadow:0 4px 18px rgba(10,30,36,.3)}.on-pop[hidden]{display:none}
+.sky .on-pop p{font:500 14px/1.35 var(--sans);margin:2px 5px 6px}.sky .on-pop p b{font-weight:600}
+.on-row{display:flex;align-items:center;gap:8px;min-height:46px}.on-row>i{flex:none;width:32px;height:32px;border-radius:50%;background:#cfe6dc url(${new URL('../assets/people/minimap.webp', import.meta.url).href}) 0 0/500% 100% no-repeat}.on-row>span{flex:1;min-width:0}.on-row b,.on-row small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.on-row b{font:600 15px/1.2 var(--sans)}.on-row small{font:500 12.5px/1.25 var(--sans);opacity:.8}
+.sky .on-go{flex:none;min-height:40px;padding:0 12px;border-radius:20px;background:var(--jade2);color:var(--ivory);font:600 13.5px/1 var(--sans)}.sky .on-go:active{transform:scale(.95)}
+.sky .da-row{display:flex;align-items:center;gap:9px;width:100%;min-height:44px;padding:0 10px;border-radius:14px;color:var(--ivory);font:600 15px/1.15 var(--sans);text-align:left}.sky .da-row:active,.sky .da-row.is-on{background:rgba(255,243,210,.18)}.da-row .sky-i{flex:none;font-size:24px;color:var(--gold2)}`;
+export function sheet(doc) { if (doc.getElementById('sky-online')) return; const e = doc.createElement('style'); e.id = 'sky-online'; e.textContent = CSS; doc.head.append(e); }
+// a small list beside the buttons: one at a time, and a touch of the world closes it
+export function popOf(root, layer, btn) {
+  const doc = root.ownerDocument, e = doc.createElement('div'); e.className = 'on-pop'; e.hidden = true; layer.append(e);
+  const shut = q => { if (!e.hidden && !e.contains(q.target) && !btn.contains(q.target)) show(false); }, show = v => { e.hidden = !v; btn.setAttribute('aria-expanded', String(v)); }; root.addEventListener('pointerdown', shut, true); show(false);
+  return { e, show, get open() { return !e.hidden; }, dispose() { root.removeEventListener('pointerdown', shut, true); e.remove(); } };
+}
+
+// Who stands in the list: everybody of the big channel, and who is here but not on it (an older page). A person is one line, also when both know him.
+export function rowsOf(list, figs, here) {
+  const left = [...figs], rows = [];
+  for (const P of list) { let f = null; if (P.here === here) { const i = left.findIndex(F => F.P.name === P.name); if (i >= 0) [f] = left.splice(i, 1); } rows.push({ id: P.id, name: P.name, who: P.who, here: P.here, doing: P.doing, F: f }); }
+  for (const F of left) if (!rows.some(r => r.name === F.P.name && r.here !== here)) rows.push({ id: F.P.id, name: F.P.name, who: F.P.look?.who || 'lan', here, doing: '', F }); // just sailed away: he is still seen here for a moment, that is not a second person
+  return rows.sort((a, b) => (b.here === here) - (a.here === here) || a.name.localeCompare(b.name));
+}
+// a place beside him with a floor under it, or his own
+export function beside(o, floor) {
+  for (let i = 0; i < 8; i++) { const a = o.yaw + Math.PI / 4 * (i % 2 ? (i + 1) / 2 : -i / 2), x = o.x + Math.sin(a) * 1.6, z = o.z + Math.cos(a) * 1.6, y = floor(x, z, o.y + 0.7); if (y > -1e8 && Math.abs(y - o.y) < 0.6) return { x, y, z, yaw: Math.atan2(o.x - x, o.z - z) }; }
+  return { x: o.x, y: o.y, z: o.z, yaw: o.yaw };
+}
+
+export function createOnline({ root, ui, save, t, call = null, line = null, here, C, audio, mates = () => null, may = () => true, hop, sail, turn, doing = () => '' }) {
+  const doc = root.ownerDocument, win = doc.defaultView, conf = win.STAFF_CONFIG || {}, talk = line || (conf.url && conf.key ? o => createLine({ url: conf.url, key: conf.key, ...o }) : null), zh = t.lang === 'zh' ? 1 : 0, w = (k, n) => WORDS[k][zh].replace('{n}', n); sheet(doc);
+  const layer = ui.layer('on-layer'), btn = doc.createElement('button'); btn.type = 'button'; btn.className = 'sky-round on-btn'; btn.innerHTML = ui.icon('person') + '<em></em>'; layer.append(btn);
+  const pop = popOf(root, layer, btn), num = btn.lastChild; let L = null, shown = null, wait = 0, last = '', dead = false;
+  const rows = () => (L ? rowsOf(L.list, mates()?.figs?.values() || [], here) : []), on = () => !!save.settings.together;
+  const mk = (tag, cls, text) => { const e = doc.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; if (tag === 'button') e.type = 'button'; return e; };
+  function go(r) { pop.show(false); if (!may()) return ui.say(w('busy'), { icon: 'person' }); audio.play?.('tap'); if (r.here !== here) return sail(r.here); const o = r.F?.o; if (o?.x == null || !o.ground) return ui.say(w('busy'), { icon: 'person' }); hop(beside(o, (x, z, y) => floorAt(C, x, z, y))); }
+  function paint() { // only when something in it is new: a list that is made again under a thumb eats the tap
+    const R = rows(), n = R.length, key = JSON.stringify([on(), mates()?.state, R.map(r => [r.id, r.name, r.here, r.who, !!r.F])]); if (key === last) return; last = key; const word = w('count', n); num.textContent = on() && n ? n : ''; btn.setAttribute('aria-label', word); btn.title = word;
+    const E = [], head = mk('p'); head.append(mk('b', '', w('title') + (n ? ' · ' + n : ''))); E.push(head);
+    if (!on()) { const b = mk('button', 'on-go', w('on')); b.onclick = () => { turn(); pop.show(false); }; E.push(mk('p', '', w('off')), b); } else if (!n) E.push(mk('p', '', w(mates()?.state === 'on' ? 'none' : 'wait')));
+    for (const r of R) { const e = mk('div', 'on-row'), f = mk('i'), s = mk('span'), land = LAND[r.here]; f.style.backgroundPositionX = Math.max(0, FACES.indexOf(r.who)) * 25 + '%'; s.append(mk('b', '', r.name), mk('small', '', (land ? land[zh] : r.here) + (r.here === here ? ' · ' + w('here') : ''))); e.append(f, s); if (land && (r.here !== here || r.F)) { const b = mk('button', 'on-go', w('go')); b.onclick = () => go(r); e.append(b); } E.push(e); }
+    pop.e.replaceChildren(...E);
+  }
+  function see() { // the channel is only open while you play together and look at the picture
+    const v = !dead && on() && !!talk && !doc.hidden; if (v && !L) L = createList({ ask: () => call('together'), line: talk, me: () => ({ look: save.look, doing: doing() }), here, on: paint }); else if (!v && L) { L.close(); L = null; }
+    paint();
+  }
+  btn.addEventListener('click', () => { audio.play?.('tap', { vol: 0.5 }); last = ''; paint(); pop.show(!pop.open); }); doc.addEventListener('visibilitychange', see); win.addEventListener('pagehide', bye); win.addEventListener('pageshow', see); function bye() { L?.close(); L = null; }
+  const stop = ui.each(dt => { if ((wait -= dt) > 0) return; wait = 0.5; if (!!L !== (on() && !!talk && !doc.hidden)) see(); else paint(); const h = root.classList.contains('rt-live') || root.classList.contains('is-quiet') || root.dataset.view !== 'play'; if (h !== shown) { shown = h; if (h) pop.show(false); } }); see();
+  return { btn, pop, rows, get list() { return L; }, dispose() { if (dead) return; dead = true; stop(); bye(); doc.removeEventListener('visibilitychange', see); win.removeEventListener('pagehide', bye); win.removeEventListener('pageshow', see); pop.dispose(); layer.remove(); } };
+}

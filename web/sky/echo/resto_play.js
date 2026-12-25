@@ -102,7 +102,7 @@ function bendTo(F) { return by => { // on top of the clip, for this picture
 }; }
 
 // ============================================================ the place
-export const DISHES = { noodles: ['Bami', '炒面'], curry: ['Curry', '咖喱'], rice: ['Nasi', '炒饭'], babi: ['Babi pangang', '脆皮烤肉'], scampi: ['Scampi', '大虾'], dumplings: ['Dumplings', '饺子'], soup: ['Soep', '热汤'], duck: ['Pekingeend', '烤鸭'], rolls: ['Loempia', '春卷'] };
+export const DISHES = { noodles: ['Bami', '炒面'], curry: ['Curry', '咖喱'], rice: ['Nasi', '炒饭'], babi: ['Babi pangang', '脆皮烤肉'], scampi: ['Scampi', '大虾'], dumplings: ['Dumplings', '饺子'], soup: ['Soup', '热汤'], duck: ['Peking duck', '烤鸭'], rolls: ['Spring roll', '春卷'] };
 const FOOD = Object.keys(DISHES), SIT = 0.42; // SIT: how high the edge is in the clip 'sit'
 
 export function createRestoPlay(env) {

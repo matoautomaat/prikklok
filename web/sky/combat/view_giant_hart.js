@@ -19,6 +19,7 @@ const base = giant('bellhart', { room: 3.6, h: 7.4, tall: 8, tint: [GOLD, PALE, 
 const say = { antlers: ['swish', .8], gore: ['scrape', .8], stomp: ['hoof', .4], nip: ['snort', .35] };
 export default { bellhart: { ...base,
   build(A) { base.build.call(this, A); this.clips = CLIPS; this.end = { dur: 3.9, blend: .3, hold: true, mood: 'closed', keys: [[.35, { np: -14, hp: -8, y: .02, hr: 6 }, 'out'], [1.0, { np: 10, hr: -3, pitch: 5, y: -.08, fz: .08 }, 'io'], [2.2, { y: -.24, pitch: 10, np: 46, hp: 24, hr: 0, fz: .12, hz: .05, tail: -14 }, 'io'], [3.9, { y: -.27, np: 50, hp: 26 }]] }; },
+  cover: .13, ahead: .08, // a narrow head: it only goes thin when it is really before you, the crown is what you read
   pick: c => (c.id === 'antlers' && c.raise < 0 ? 'antlers2' : c.id),
   see(K, B, e, s, dt, wind) {
     base.see(K, B, e, s, dt, wind); const { ink, p, q } = K, b = B.bells, c = e.cue; if (!b) return;

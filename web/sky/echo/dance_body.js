@@ -1,0 +1,34 @@
+// WOLKENTUIN: a dance on a body. Takes what dances.js says (where hips, hands and feet are) and turns the bones so that they are there: the feet stay on the floor
+// where the dance puts them, the elbows and knees follow. It works after the clip of moves.js, as touch_body.js does, so hair, clothes and eyes go on as always.
+//   const B = createDancer()     B.set('sunny' | '')     B.now(ms) the shared clock     B.on 0..1     B.body(c, dt)  as `extra.body` of people.pose
+import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
+import { DANCES, beatOf, fresh, poseOf, follow, LAG } from './dances.js';
+const { Vector3, Quaternion, Euler } = THREE, V = (x = 0, y = 0, z = 0) => new Vector3(x, y, z), Q = () => new Quaternion(), HIPS = 0.865;
+const X = V(1), Y = V(0, 1), a = V(), b = V(), d = V(), e = V(), n = V(), s = V(), g = V(), pole = V(), q = Q(), q1 = Q(), q2 = Q(), up = Q(), base = Q(), spin = Q(), E = new Euler(0, 0, 0, 'YXZ');
+const BONES = ['hips', 'spine', 'chest', 'neck', 'head', ...['l', 'r'].flatMap(k => ['shoulder', 'upperarm', 'forearm', 'hand', 'thigh', 'shin', 'foot', 'toe'].map(x => `${x}_${k}`))], was = BONES.map(Q), at0 = V();
+const turn = (o, x, y, z) => o.quaternion.setFromEuler(E.set(x, y, z));
+// where a bone is and how it is turned, in the axes of the figure
+function frame(o, at, rot) { at.set(0, 0, 0); rot.identity(); for (let k = o; k?.isBone; k = k.parent) { at.applyQuaternion(k.quaternion).add(k.position); rot.premultiply(k.quaternion); } }
+// two bones from where they hang to `goal`, the joint towards `pole`
+function reach(o1, o2, end, goal) {
+  frame(o1.parent, s, base); s.add(a.copy(o1.position).applyQuaternion(base)); const l1 = o2.position.length(), l2 = end.position.length(); d.copy(goal).sub(s); const far = d.length() || 1, l = Math.min((l1 + l2) * 0.995, Math.max(Math.abs(l1 - l2) + 0.02, far)); d.divideScalar(far);
+  const k = Math.min(1, Math.max(-1, (l1 * l1 + l * l - l2 * l2) / (2 * l1 * l))); n.copy(pole).addScaledVector(d, -pole.dot(d)); if (n.lengthSq() < 1e-6) n.set(0, 0, 1).addScaledVector(d, -d.z); n.normalize(); e.copy(d).multiplyScalar(k * l1).addScaledVector(n, Math.sqrt(1 - k * k) * l1);
+  a.copy(o2.position).normalize().applyQuaternion(base); q.setFromUnitVectors(a, b.copy(e).normalize()); q1.copy(q).multiply(base); o1.quaternion.copy(base).invert().multiply(q1);
+  a.copy(end.position).normalize().applyQuaternion(q1); q.setFromUnitVectors(a, b.copy(d).multiplyScalar(l).sub(e).normalize()); q2.copy(q).multiply(q1); o2.quaternion.copy(q1).invert().multiply(q2); // q2: how o2 is turned in the axes of the figure
+}
+export function pose(c, k, beat, w = 1, P = poseOf(k, beat)) { // w 0..1: how much of it, so it flows in and out of standing
+  const B = c.bones, H = B.hips; for (let i = 0; i < BONES.length; i++) if (B[BONES[i]]) was[i].copy(B[BONES[i]].quaternion); at0.copy(H.position); spin.setFromAxisAngle(Y, P.spin);
+  H.position.set(P.x, HIPS + P.y, P.z).applyQuaternion(spin); turn(H, P.tip, P.turn, P.lean); H.quaternion.premultiply(spin); turn(B.spine, P.chest[0] * 0.4, P.chest[1] * 0.4, P.chest[2] * 0.4); turn(B.chest, P.chest[0] * 0.6, P.chest[1] * 0.6, P.chest[2] * 0.6); turn(B.neck, P.head[0] * 0.4, P.head[1] * 0.4, P.head[2] * 0.4); turn(B.head, P.head[0] * 0.6, P.head[1] * 0.6, P.head[2] * 0.6);
+  for (const [x, sd, hand, foot] of [['l', 1, P.L, P.l], ['r', -1, P.R, P.r]]) {
+    B[`shoulder_${x}`].quaternion.identity(); g.set(hand[0] + P.x * 0.8, hand[1] + P.y, hand[2] + P.z).applyQuaternion(spin); pole.set(sd * 0.9, hand[1] > 1.4 ? 0.1 : -0.8, -0.45).applyQuaternion(spin); reach(B[`upperarm_${x}`], B[`forearm_${x}`], B[`hand_${x}`], g); B[`hand_${x}`].quaternion.identity();
+    g.set(foot[0], foot[1], foot[2]).applyQuaternion(spin); pole.set(sd * 0.18, 0, 1).applyQuaternion(spin); reach(B[`thigh_${x}`], B[`shin_${x}`], B[`foot_${x}`], g); B[`foot_${x}`].quaternion.copy(q2.invert()).multiply(spin).multiply(up.setFromAxisAngle(X, foot[3])); B[`toe_${x}`].quaternion.setFromAxisAngle(X, -Math.max(0, foot[3]) * 0.5);
+  }
+  if (w < 1) { H.position.lerpVectors(at0, H.position, w); for (let i = 0; i < BONES.length; i++) { const o = B[BONES[i]]; if (o) o.quaternion.slerpQuaternions(was[i], q.copy(o.quaternion), w); } }
+}
+export function createDancer(clock) {
+  const P = fresh(); let cold = true; const D = { on: 0, P, name: '', want: '', beat: 0, set(k) { D.want = k; }, get face() { return D.on > 0.5 && D.name ? DANCES[D.name].face(D.beat) : undefined; },
+    body(c, dt) { // to another dance it goes through standing, quickly
+      if (D.want !== D.name) { D.on = Math.max(0, D.on - dt * 4.5); if (!D.on) D.name = D.want; } else if (D.name) D.on = Math.min(1, D.on + dt * 4.5); if (!D.name || !D.on) { cold = true; return; }
+      const d = DANCES[D.name], k = D.on; D.beat = beatOf(d, clock()); follow(P, poseOf(D.name, beatOf(d, clock() + LAG * 1000)), cold ? 1 : dt); cold = false; pose(c, D.name, D.beat, k * k * (3 - 2 * k), P); } };
+  return D;
+}

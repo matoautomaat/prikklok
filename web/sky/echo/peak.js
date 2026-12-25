@@ -39,7 +39,7 @@ export function createPeak(X) {
     GI.update(dt, T);
   }
   const scene = (id, f, sec = 30) => { if (playing) return null; playing = id; const tap = () => GI.skip(), from = performance.now(), down = () => { if (performance.now() - from > 500) tap(); }; X.root?.addEventListener('pointerdown', down, true); // a tap and it is over
-    return Promise.resolve(X.show(async () => { const g = C.guards.find(q => q.id === id), p0 = atan2(g.x - me.x, g.z - me.z); p.yaw = p0; if (X.X) X.X.face = 'wow'; X.audio?.music?.('off'); await f(g); return true; }, sec)).finally(() => { X.root?.removeEventListener('pointerdown', down, true); film = null; playing = null; if (X.X) delete X.X.face; }); };
+    return Promise.resolve(X.show(async () => { const g = C.guards.find(q => q.id === id), p0 = atan2(g.x - me.x, g.z - me.z); p.yaw = p0; if (X.X) X.X.face = 'wow'; X.audio?.music?.('off'); await f(g); return true; }, sec)).finally(() => { X.root?.removeEventListener('pointerdown', down, true); film = null; playing = null; if (X.X) delete X.X.face; const g = C.guards.find(q => q.id === id); if (!gone && cam) cam.yaw = atan2(g.x - me.x, g.z - me.z); /* and then you look at it: upright on a phone it stood next to the picture */ }); };
   const sight = g => { const id = g.id; if (seen(id)) { when[id] = T; return null; } /* the film is for the first time only */ return scene(id, async () => { if (await GI.first(id)) { tell('f.' + id); when[id] = T; } else when[id] = T; }); };
   async function meet(g) {
     const id = g.id, at = GI.at(id); if (calling || playing) return; if (store?.state?.creatures && !store.state.creatures.length) return ui.say(t('wish.choose'), { icon: 'paw' });
@@ -56,6 +56,7 @@ export function createPeak(X) {
   // GIANT: the fight in real time (combat/lair.js, combat/integration.js) borrows the body that stands here. realtime: filled in by it, says for which giant.
   const calls = {}, LAIR = {
     lend(id, on) { if (on) lent.add(id); else lent.delete(id); }, // a friend fights this one: you see his (mates_foes.js), yours waits out of the picture
+    lent: id => (lent.has(id) && GI.at(id)?.B?.body && !GI.at(id).busy && !film && !busy && !calling && !playing ? GI.at(id).B : null), // TOGETHER: the one that a friend fights: yours, to join in with
     realtime: null, bowed,
     body: id => { const o = GI.at(id); return o?.B?.body && !lent.has(id) && !o.busy && !film && !busy && !calling && (!playing || playing === id) ? o.B : null; },
     awake: id => seen(id) && !playing && !calling && T > peace && !busy && !film && !GI.at(id)?.busy && !!GI.at(id)?.B?.body && drawn(id), // never one that you cannot see yet
@@ -66,7 +67,7 @@ export function createPeak(X) {
     },
     notice(id) { const o = GI.at(id), B = o?.B; if (!B) return; B.lookAt(me.x, me.y + 1.3, me.z); B.do('roar'); B.glow(0.5); play('growl', { vol: 0.9, at: [o.x, o.y + 3, o.z], reach: 20 }); shake = max(shake, 0.35); },
     calm(id) { if (playing !== id) GI.settle(id); },
-    take(id) { const o = GI.at(id); playing = id; near = null; o.state = 'away'; return o.B; },
+    take(id) { const o = GI.at(id); lent.delete(id); playing = id; near = null; o.state = 'away'; return o.B; },
     back(id) { if (playing === id) playing = null; const o = GI.at(id); if (o && !gone) { o.state = 'idle'; GI.settle(id); } },
     async won(id, r) {
       const g = C.guards.find(q => q.id === id), o = GI.at(id); if (gone) return; if (!r) return LAIR.back(id); // not counted yet: it stands there again until the service has said so
@@ -99,7 +100,7 @@ export function createPeak(X) {
     const e = document.createElement('div'), previous = document.activeElement;
     e.className = 'pk-ask';
     e.setAttribute('role', 'dialog'); e.setAttribute('aria-modal', 'true'); e.setAttribute('aria-label', t('pk.where'));
-    e.innerHTML = `<h2>${t('pk.where')}</h2><div>${l.map(q => `<button type="button" data-k="${q.id}">${t('pk.to.' + q.id)}</button>`).join('')}${quietly ? `<button type="button" data-turns="1" style="opacity:.72;font-size:14px;min-height:36px">${t.lang === 'zh' ? '回合制对战：' : 'Beurt voor beurt tegen '}${t.of(quietly.name)}</button>` : ''}<button type="button">${t('back')}</button></div>`;
+    e.innerHTML = `<h2>${t('pk.where')}</h2><div>${l.map(q => `<button type="button" data-k="${q.id}">${t('pk.to.' + q.id)}</button>`).join('')}${quietly ? `<button type="button" data-turns="1" style="opacity:.72;font-size:14px;min-height:36px">${t.lang === 'zh' ? '回合制对战：' : 'Turn by turn against '}${t.of(quietly.name)}</button>` : ''}<button type="button">${t('back')}</button></div>`;
     X.input?.surface?.('modal'); root.append(e);
     const buttons = e.querySelectorAll('button'), first = buttons[0], last = buttons[buttons.length - 1];
     const away = q => { if (!e.contains(q.target)) shut(); };

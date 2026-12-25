@@ -354,7 +354,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
       if (!giants.ending(F.primary)) farewell.draw(F, dt, { low, reduced, height, chest: to(end, F.player, .96), leaves: e => !giants.is(e) && impact.deaths.leaving(e) });
     } else if (dying) impact.linger(dt, options);
     if (F || drop.active || dying) {
-      drop.draw(dt || (!F ? 1 / 60 : 0), ink); ink.finish(dt);
+      drop.draw(dt || (!F ? 1 / 60 : 0), ink, { low, reduced, calm: !!F && !F.result && F.enemies.some(e => !e.dummy && e.hp > 0) }); /* FINDS */ ink.finish(dt);
       if (!F && !drop.active && !impact.deaths.active) ink.clear();
     }
     marks.finish(); knock.update(F, !dt);
@@ -362,7 +362,8 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
     spells.draw(F, dt, events, { low, reduced, weapon: m || null }); voices.update(F, dt, events, !dt); // SPELLS-1
     if (F?.hero.hidden > 0) you.root.visible = false; // SPELLS-1: 15 is between two places
   }
-  return { pose, frame, impact, giants, warm: k => { spells.warm(); return knock.warm(k); }, /* SCREEN */ waiting: () => ink.waiting(w.look) || spells.waiting(w.look) || marks.waiting(w.look), fading: e => e.hp <= 0 && !giants.is(e) && impact.over(e), drop: drop.show,
+  return { pose, frame, impact, giants, warm: k => { spells.warm(); return knock.warm(k); }, /* SCREEN */ waiting: () => ink.waiting(w.look) || spells.waiting(w.look) || marks.waiting(w.look), fading: e => e.hp <= 0 && !giants.is(e) && impact.over(e), drop: drop.show, sound: e => music.cue(e), // GROW
+   
     keep: impact.deaths.keep, get lasting() { return impact.deaths.left; }, // DEATHS: a body that is still dying stays until it is done; seconds still to go
     dispose() {
     if (extra?.body) player.pose(null, extra, 0, {});

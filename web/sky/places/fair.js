@@ -76,11 +76,11 @@ export function makeCourse({ level = 2 } = {}) {
 
 // the words of the fair: [Dutch, Chinese]
 export const TEXTS = {
-  'area.fair': ['De kermis', '游乐园'], 'fair.in': ['Instappen', '坐上去'], 'fair.out': ['Uitstappen', '下来'], 'fair.sit': ['Meedoen', '坐上去'], 'fair.view': ['Kijken', '换视角'], 'fair.far': ['Uitzoomen', '拉远看'], 'fair.close': ['Dichterbij', '拉近看'], 'fair.myeyes': ['Eigen ogen', '自己看'], 'fair.play': ['Spelen', '来玩'], 'fair.eat': ['Proeven', '尝一口'], 'fair.stop': ['Stoppen', '不玩了'], 'fair.again': ['Nog een keer', '再来一次'],
-  'fair.wheel': ['Reuzenrad', '摩天轮'], 'fair.coaster': ['Achtbaan', '过山车'], 'fair.calm': ['Rustig', '慢速'], 'fair.fast': ['Snel', '快速'], 'fair.carousel': ['Draaimolen', '旋转木马'], 'fair.swing': ['Zweefmolen', '飞椅'], 'fair.boats': ['Botsbootjes', '碰碰船'], 'fair.ghost': ['Spooktrein', '幽灵小火车'], 'fair.tower': ['Vrije val', '跳楼机'],
-  'fair.rings': ['Ringen gooien', '套圈'], 'fair.lanterns': ['Lampionnen', '点灯笼'], 'fair.fish': ['Papieren vissen', '捞纸鱼'], 'fair.noodles': ['Noedels', '面条'], 'fair.buns': ['Baozi', '包子'], 'fair.gifts': ['Hoedjes en ballonnen', '帽子和气球'],
-  'fair.boo': ['Boe!', '哇！'], 'fair.comes': ['Hij komt eraan', '马上就来'], 'fair.won': ['Voor jou!', '送给你！'], 'fair.nice': ['Mooi!', '漂亮！'], 'fair.yum': ['Lekker!', '真好吃！'], 'fair.look': ['Kijk rond met je duim', '用拇指环顾四周'], 'fair.steer': ['Sturen met je duim', '用拇指控制方向'],
-  'fair.t.rings': ['Tik als de ring boven een flesje hangt', '圆环对准瓶子时点一下'], 'fair.t.lanterns': ['Tik als het vlammetje een lampion raakt', '火苗碰到灯笼时点一下'], 'fair.t.fish': ['Tik als een vis bij je net is', '鱼靠近网时点一下'], 'fair.t.eat': ['Tik om te eten', '点一下吃一口'],
-  'fair.t.gifts': ['Tik voor iets anders', '点一下换一个'], 'fair.try': ['Passen', '试一试'], 'fair.s.play': ['Kom je spelen?', '来玩吗？'], 'fair.s.eat': ['Vers gemaakt!', '刚做好的！'],
-  'fair.balloon': ['Een ballon', '气球'], 'fair.mill': ['Een windmolentje', '小风车'], 'fair.hat': ['Een feesthoed', '派对帽'],
+  'area.fair': ['The Fair', '游乐园'], 'fair.in': ['Get on', '坐上去'], 'fair.out': ['Get off', '下来'], 'fair.sit': ['Hop on', '坐上去'], 'fair.view': ['View', '换视角'], 'fair.far': ['Zoom out', '拉远看'], 'fair.close': ['Closer', '拉近看'], 'fair.myeyes': ['First person', '自己看'], 'fair.play': ['Play', '来玩'], 'fair.eat': ['Taste', '尝一口'], 'fair.stop': ['Quit', '不玩了'], 'fair.again': ['One more time', '再来一次'],
+  'fair.wheel': ['Ferris wheel', '摩天轮'], 'fair.coaster': ['Roller coaster', '过山车'], 'fair.calm': ['Slow', '慢速'], 'fair.fast': ['Fast', '快速'], 'fair.carousel': ['Carousel', '旋转木马'], 'fair.swing': ['Swing ride', '飞椅'], 'fair.boats': ['Bumper boats', '碰碰船'], 'fair.ghost': ['Ghost train', '幽灵小火车'], 'fair.tower': ['Drop tower', '跳楼机'],
+  'fair.rings': ['Ring toss', '套圈'], 'fair.lanterns': ['Lanterns', '点灯笼'], 'fair.fish': ['Paper fish', '捞纸鱼'], 'fair.noodles': ['Noodles', '面条'], 'fair.buns': ['Baozi', '包子'], 'fair.gifts': ['Hats and balloons', '帽子和气球'],
+  'fair.boo': ['Boo!', '哇！'], 'fair.comes': ['Coming right up', '马上就来'], 'fair.won': ['For you!', '送给你！'], 'fair.nice': ['Nice!', '漂亮！'], 'fair.yum': ['Yummy!', '真好吃！'], 'fair.look': ['Look around with your thumb', '用拇指环顾四周'], 'fair.steer': ['Steer with your thumb', '用拇指控制方向'],
+  'fair.t.rings': ['Tap when the ring is above a bottle', '圆环对准瓶子时点一下'], 'fair.t.lanterns': ['Tap when the flame touches a lantern', '火苗碰到灯笼时点一下'], 'fair.t.fish': ['Tap when a fish is near your net', '鱼靠近网时点一下'], 'fair.t.eat': ['Tap to eat', '点一下吃一口'],
+  'fair.t.gifts': ['Tap for something else', '点一下换一个'], 'fair.try': ['Try on', '试一试'], 'fair.s.play': ['Want to play?', '来玩吗？'], 'fair.s.eat': ['Freshly made!', '刚做好的！'],
+  'fair.balloon': ['A balloon', '气球'], 'fair.mill': ['A pinwheel', '小风车'], 'fair.hat': ['A party hat', '派对帽'],
 };

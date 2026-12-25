@@ -22,10 +22,10 @@ export function createPhoto({ w, C, cam, me, ui, audio, t, store, pack = () => n
     if (busy) return; busy = true; audio.play?.('check'); w.render(0); // drawn and read in one breath: the picture is there only until the next one
     blob = await new Promise(r => pad.toBlob(r, 'image/jpeg', 0.93)); busy = false; flash.classList.remove('is-on'); void flash.offsetWidth; flash.classList.add('is-on'); if (!blob || !on) return; url = URL.createObjectURL(blob); img.src = url; share.hidden = !win.navigator.canShare?.({ files: [file()] }); print.classList.add('is-on');
   }
-  const file = () => new File([blob], 'wolkentuin.jpg', { type: 'image/jpeg' });
+  const file = () => new File([blob], 'echo-isles.jpg', { type: 'image/jpeg' });
   const act = {
     close: () => close(), take, pose() { strike((pose + 1) % POSES.length); for (const i of store.state.team.walk) { const B = pack()?.at?.(i); if (B && !B.busy) B.do(pose % 2 ? 'happy' : 'hop'); } audio.play?.('tap'); }, again: wipe,
-    save() { const a = document.createElement('a'); a.href = url; a.download = 'wolkentuin.jpg'; a.click(); const b = $('[data-p=save]'); b.lastChild.textContent = t('say.saved'); setTimeout(() => { b.lastChild.textContent = t('photo.save'); }, 2200); },
+    save() { const a = document.createElement('a'); a.href = url; a.download = 'echo-isles.jpg'; a.click(); const b = $('[data-p=save]'); b.lastChild.textContent = t('say.saved'); setTimeout(() => { b.lastChild.textContent = t('photo.save'); }, 2200); },
     share: () => win.navigator.share({ files: [file()] }).catch(() => {}),
   };
   el.addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (b) act[b.dataset.p](); else if (e.target === print) wipe(); });

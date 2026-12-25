@@ -7,7 +7,7 @@ export const MARK = {
   red: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.8 18.800 17.500H1.200Z" fill="#e5342b" stroke="#fff" stroke-width="1.600" stroke-linejoin="round"/><path d="M10 7v5" stroke="#fff" stroke-width="2.200" stroke-linecap="round"/><circle cx="10" cy="14.800" r="1.250" fill="#fff"/></svg>',
   yellow: '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="6.200" fill="none" stroke="#2b2114" stroke-opacity=".55" stroke-width="5"/><circle cx="10" cy="10" r="6.200" fill="none" stroke="#ffd43b" stroke-width="2.800"/></svg>',
 };
-export const says = (mood, word) => mood === 'red' ? word('valt aan', '会攻击') : word('rustig', '不主动攻击');
+export const says = (mood, word) => mood === 'red' ? word('attacks', '会攻击') : word('calm', '不主动攻击');
 export function createMoods({ root, w, word, name }) {
   const box = document.createElement('div'), told = document.createElement('p'), pool = [], v = new Vector3(), near = [];
   box.className = 'rt-moods'; box.setAttribute('aria-hidden', 'true'); told.className = 'rt-told'; told.setAttribute('role', 'status'); root.append(box, told);

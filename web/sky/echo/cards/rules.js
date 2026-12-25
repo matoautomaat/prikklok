@@ -25,7 +25,7 @@ export const nodeAt = (run, id = run.at) => run.map.find(n => n.id === id);
 export const openNodes = run => (run.phase === 'map' ? nodeAt(run).next.map(id => nodeAt(run, id)).filter(n => n && !n.done) : []);
 const late = b => max(0, b.turn - LATE.turn) * LATE.more;
 export function intent(b, i) { const f = b.foes[i], d = FOE[f.id], way = f.risen ? d.then : d.way, q = { ...way[f.step % way.length] }; if (q.k !== 'armour') q.n += late(b); return q; }
-export const intentText = q => (q.k === 'armour' ? [`Krijgt ${q.n} pantser`, `获得${q.n}点护甲`] : q.k === 'burn' ? [`Slaat: ${q.n} schade en ${q.burn} brand`, `攻击：${q.n}点伤害和${q.burn}层灼烧`] : q.times > 1 ? [`Slaat ${q.times} keer: ${q.n} schade`, `攻击${q.times}次，每次${q.n}点伤害`] : [`Slaat: ${q.n} schade`, `攻击：${q.n}点伤害`]);
+export const intentText = q => (q.k === 'armour' ? [`Gets ${q.n} armor`, `获得${q.n}点护甲`] : q.k === 'burn' ? [`Strikes: ${q.n} damage and ${q.burn} burn`, `攻击：${q.n}点伤害和${q.burn}层灼烧`] : q.times > 1 ? [`Strikes ${q.times} times: ${q.n} damage`, `攻击${q.times}次，每次${q.n}点伤害`] : [`Strikes: ${q.n} damage`, `攻击：${q.n}点伤害`]);
 // the small signs on a card: what it does with everything it can do left out of the picture, most important first
 const SIGNS = {}; export function cardSigns(id, plus = 0) {
   return (SIGNS[id + plus] ||= (() => { const l = [], add = (s, n, o) => l.push({ s, n, ...o }); let no = false; const say = () => no;

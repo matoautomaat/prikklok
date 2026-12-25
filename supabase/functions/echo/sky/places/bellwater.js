@@ -94,7 +94,7 @@ export function makeCourse({ level = 2 } = {}) {
 export const TEXTS = {
   'area.bw_wharf': ['Bellwater Wharf', '钟水码头'], 'area.bw_marsh': ['Pearl Marsh', '珍珠沼泽'], 'area.bw_bridge': ['Old Bridge', '老桥'], 'area.bw_grove': ['Maple Scar', '枫痕林'], 'area.bw_shelf': ['The Eyrie', '云崖'], 'area.bw_bells': ['Twin Bells', '双钟台'],
   'bw.tracks': ['Hoofprints. Very big ones.', '蹄印，好大的蹄印。'], 'bw.bell': ['A bell rings behind the cliffs', '崖后传来钟声'], 'bw.grove': ['The broken branches point this way', '折断的树枝指向这边'],
-  'bw.ring': ['Ring', '敲钟'], 'bw.chime': ['Wind chime', '风铃'], 'bw.lift': ['The lift is open. You can always take it back up.', '升风打开了，以后可以直接上来。'], 'bw.crew': ['Heave! The sail goes up before dusk.', '用力！天黑前把帆升起来。'], 'bw.crew2': ['The bells rang by themselves last night.', '昨晚钟自己响了。'], 'bw.talk': ['Talk', '聊聊'], 'bw.crewname': ['Repair crew', '修船工'],
+  'bw.ring': ['Ring', '敲钟'], 'bw.chime': ['Wind chime', '风铃'], 'bw.lift': ['The lift is open. You can always take it back up.', '升风打开了，以后可以直接上来。'], 'bw.crew': ['Heave! The sail goes up before dusk.', '用力！天黑前把帆升起来。'], 'bw.crew2': ['The bells sounded by themselves, all night.', '昨晚钟自己响了。'], 'bw.talk': ['Talk', '聊聊'], 'bw.crewname': ['Repair crew', '修船工'],
   'bw.won': ['The bells are quiet now. Bell core: +{n} dust', '钟声安静了。钟心：+{n} 星尘'], 'bw.back': ['Bellhart went back to its water', '钟鹿回到水边了'], 'bw.home': ['The draught by the tower takes you to the rail and the roofs home', '塔边的上升风带你去滑轨和屋顶，从那里回家'],
   'bw.later': ['Not counted yet. It is waiting for the connection.', '还没有记录，正在等待网络。'],
 };
