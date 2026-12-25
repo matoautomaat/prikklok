@@ -1,4 +1,4 @@
-// The skill tree, one hand or two, the shield and the four spells of every kind of weapon: the sums, old saves, invented requests,
+// The skill tree, one hand or two, the shield and the three spells of every kind of weapon: the sums, old saves, invented requests,
 // two phones at once, and that a fight counts the same on the phone and on the service. Every save here is made up.
 //   node --test tests/echo/tree.test.mjs
 import test from 'node:test';
@@ -6,13 +6,15 @@ import assert from 'node:assert/strict';
 import { createCore, applyAnswer, emptyState } from '../../supabase/functions/echo/rules/core.js';
 import { memoryDb } from '../../web/sky/echo/rules/memory.js';
 import { ITEMS, SLOTS, SPECS, heroOf, statsOf, changeHero, gain, reward } from '../../supabase/functions/echo/rules/hero.js';
-import { BRANCHES, GIFTS, TOP, branchOf, costOf, earned, freeOf, judge, less, more, rankIn } from '../../supabase/functions/echo/rules/tree.js';
-import { KINDS, HANDS, NEEDS, GROUP, canShield, fits, holds, playKit } from '../../supabase/functions/echo/rules/arms.js';
+import { BRANCHES, CLASSES, GIFTS, TOP, branchOf, classOf, costOf, earned, freeOf, judge, less, more, rankIn } from '../../supabase/functions/echo/rules/tree.js';
+import { KINDS, HANDS, NEEDS, GROUP, canShield, fits, holds, keep, playKit } from '../../supabase/functions/echo/rules/arms.js';
 import { SPELLS, STARTER_SETS, ownsSpell, playSet } from '../../supabase/functions/echo/rules/spells.js';
 import { serverEngine } from '../../supabase/functions/echo/sky/combat/profile_server.js';
 import { HUNT_VERSION } from '../../web/sky/combat/profile_version.js';
 import { beginCombat } from '../../web/sky/combat/profile_record.js';
 import { createCombat } from '../../web/sky/combat/rules.js';
+import { hit, hurt } from '../../web/sky/combat/rt_hits.js';
+import { jolted } from '../../web/sky/combat/rt_spells.js';
 import { wildsAt } from '../../web/sky/echo/rules/wilds.js';
 import { BY_ID } from '../../web/sky/echo/rules/species.js';
 import { makeCourse } from '../../web/sky/places/isles.js';
@@ -41,10 +43,10 @@ test('every spell hangs in one branch, every gift too, and nothing waits for som
   assert.deepEqual([...new Set(items.filter(i => i.slot === 'weapon').map(i => i.family))].sort(), KINDS.slice().sort());
 });
 
-test('a beginner has four working spells with every kind of weapon, at every level', () => {
+test('a beginner has three working spells with every kind of weapon, at every level', () => {
   for (const k of KINDS) for (let level = 1; level <= 60; level++) for (const set of STARTER_SETS) {
     const h = heroOf({}); h.level = level; h.gear.weapon = k + 0; h.skills = set.slice(); const st = statsOf(h);
-    assert.equal(st.skills.length, 4); assert.ok(st.skills.every(id => ownsSpell(h, id) && fits(id, holds(h, ITEMS)))); assert.deepEqual(st.skills, playSet(set, level), 'the first sets go with everything');
+    assert.equal(st.skills.length, 3); assert.ok(st.skills.every(id => ownsSpell(h, id) && fits(id, holds(h, ITEMS)))); assert.deepEqual(st.skills, playSet(set, level).slice(0, 3), 'the first sets go with everything');
   }
 });
 
@@ -81,9 +83,9 @@ test('invented trees and sets are refused and change nothing', () => {
   const proto = JSON.parse('{"__proto__": 1}'), h = older();
   for (const t of [null, [], 5, 'hand', true, { hand: 0 }, { hand: -1 }, { hand: 4 }, { hand: 1.5 }, { hand: '1' }, { hand: null }, { hand: NaN }, { nope: 1 }, { constructor: 1 }, { toString: 2 }, proto, { 1: 1 }, { 1: 5 }, { '01': 2 }, { 2: 2 }, { 99: 2 }, Object.fromEntries(Array.from({ length: 61 }, (_, i) => ['k' + i, 1]))]) refuse(h, { tree: t }, 'bad');
   refuse(h, { tree: { 37: 2 } }, 'locked'); refuse(h, { tree: { wrist: 1 } }, 'locked'); refuse(h, { tree: { hand: 1, 1: 2 } }, 'not_ready'); refuse(h, { tree: { hand: 2 } }, 'not_ready');
-  for (const a of [{ kit: 'offhand', skills: [1, 16, 38, 23] }, { kit: '__proto__', skills: [1, 16, 38, 23] }, { kit: 3, skills: [1, 16, 38, 23] }, { kit: 'staff' }, { kit: 'staff', skills: [1, 16, 38] }, { kit: 'staff', skills: [1, 1, 16, 38] }, { kit: 'staff', skills: 'abcd' }, {}]) refuse(h, a, 'bad');
-  for (const skills of [[1, 16, 38, 37], [1, 16, 38, 21], [1, 16, 38, '23'], [1, 16, 38, 0], [1, 16, 38, null]]) refuse(h, { kit: 'staff', skills }, 'locked');
-  h.level = 60; for (const [kit, id] of [['staff', 21], ['staff', 42], ['staff', 29], ['bow', 39], ['sword', 44], ['greatsword', 29], ['hammer', 41], ['book', 40]]) refuse(h, { kit, skills: [1, 16, 38, id] }, 'locked');
+  for (const a of [{ kit: 'offhand', skills: [1, 16, 38, 23] }, { kit: '__proto__', skills: [1, 16, 38, 23] }, { kit: 3, skills: [1, 16, 38, 23] }, { kit: 'staff' }, { kit: 'staff', skills: [1, 16] }, { skills: [1, 16] }, { skills: [1, 16, 38, 23, 19] }, { skills: [1, 1, 16] }, { skills: null }, { skills: 'abc' }, { kit: 'staff', skills: [1, 1, 16, 38] }, { kit: 'staff', skills: 'abcd' }, {}]) refuse(h, a, 'bad');
+  for (const skills of [[1, 16, 38, 37], [1, 16, 21], [1, 16, 38, '23'], [1, 16, 0], [1, 16, null], [1, 16, 1.5], [1, 16, -1], [1, 16, 47]]) refuse(h, { kit: 'staff', skills }, 'locked');
+  h.level = 60; for (const [kit, id] of [['staff', 21], ['staff', 42], ['staff', 29], ['bow', 39], ['sword', 44], ['greatsword', 29], ['hammer', 41], ['book', 40]]) for (const skills of [[1, 16, id], [id, 1, 16, 38]]) refuse(h, { kit, skills }, 'locked');
   refuse(h, { equip: 'greatsword6' }, 'not_yours');
 });
 
@@ -100,22 +102,53 @@ test('the shield: only with a sword, waits by itself and comes back by itself, a
   changeHero(h, { equip: 'staff0' }); assert.equal(F(statsOf(h)).shield, 0); assert.equal(statsOf(h).guard, 0, 'a gift for the shield rests with it'); assert.equal(costOf(h), 8);
 });
 
-test('four spells for every kind of weapon: the first time you keep yours, after that each kind has its own', () => {
+test('own spells for every kind of weapon: the first time you keep yours, after that each kind has its own', () => {
   const h = all(older({ level: 12, skills: [40, 1, 41, 16] })), saved = clone(h.sets);
-  changeHero(h, { equip: 'staff1' }); assert.deepEqual(h.skills, [40, 1, 41, 16], 'nothing is written over'); assert.deepEqual(statsOf(h).skills, [38, 1, 23, 16], 'a free one plays in its place');
+  changeHero(h, { equip: 'staff1' }); assert.deepEqual(h.skills, [40, 1, 41, 16], 'nothing is written over'); assert.deepEqual(statsOf(h).skills, [16, 1, 38], 'your fourth fills in first, then a free one');
   changeHero(h, { kit: 'staff', skills: [39, 44, 1, 8] }); assert.deepEqual(h.skills, [39, 44, 1, 8]); changeHero(h, { kit: 'bow', skills: [42, 8, 1, 16] }); assert.deepEqual(h.skills, [39, 44, 1, 8]);
   changeHero(h, { equip: 'staff2' }); assert.deepEqual(h.skills, [39, 44, 1, 8], 'the same kind: nothing moves');
   changeHero(h, { equip: 'bow1' }); assert.deepEqual(h.skills, [42, 8, 1, 16]); changeHero(h, { remove: 'weapon' }); assert.equal(h.gear.weapon, 'sword0'); assert.deepEqual(h.skills, [40, 1, 41, 16]);
   changeHero(h, { equip: 'staff1' }); assert.deepEqual(h.skills, [39, 44, 1, 8]); assert.ok(!('staff' in h.kits), 'only of kinds you do not hold'); assert.deepEqual(h.sets, saved);
-  changeHero(h, { skills: [29, 37, 1, 16] }); assert.deepEqual(h.skills, [29, 37, 1, 16], 'an old page may still save anything you own'); assert.deepEqual(statsOf(h).skills, [38, 37, 1, 16]);
+  changeHero(h, { skills: [29, 37, 1, 16] }); assert.deepEqual(h.skills, [29, 37, 1, 16], 'an old page may still save anything you own'); assert.deepEqual(statsOf(h).skills, [16, 37, 1]);
 });
 
-test('three thousand old saves: reading changes nothing, always four spells you own, and every weapon on and off gives the same save', () => {
+test('three places: a page of now saves three, an older one four, and a save always reads as four to whoever knows no better', () => {
+  const h = all(older({ level: 12, skills: [9, 16, 1, 8] })); assert.deepEqual(statsOf(h).skills, [9, 16, 1], 'the first three play');
+  changeHero(h, { skills: [38, 16, 1] }); assert.deepEqual(h.skills, [38, 16, 1, 8], 'the fourth stays'); changeHero(h, { skills: [38, 8, 1] }); assert.deepEqual(h.skills, [38, 8, 1, 16]); changeHero(h, { skills: [9, 16, 1, 8] }); assert.deepEqual(h.skills, [9, 16, 1, 8]);
+  changeHero(h, { kit: 'staff', skills: [39, 44, 1] }); assert.equal(h.kits.staff.length, 4); changeHero(h, { kit: 'staff', skills: [39, 44, 8] }); assert.deepEqual(h.kits.staff.slice(0, 3), [39, 44, 8]); assert.equal(new Set(h.kits.staff).size, 4);
+  for (let i = 0; i < 2000; i++) { // what the helper makes goes to an old service too: four different ones that you own
+    const h = random(), own = ids.filter(id => ownsSpell(h, id)), three = own.map(id => [r(), id]).sort((a, b) => a[0] - b[0]).slice(0, 3).map(q => q[1]), four = keep(three, h.skills);
+    assert.deepEqual(four.slice(0, 3), three); assert.equal(new Set(four).size, 4); assert.ok(four.every(id => ownsSpell(h, id))); changeHero(h, { skills: three }); assert.deepEqual(h.skills, four); changeHero(h, { save: 0 }); assert.equal(h.sets[0].length, 4);
+  }
+  assert.deepEqual(Object.keys(CLASSES), ['basic', 'medium', 'ultimate']); assert.ok(ids.every(id => classOf(id) === '' || CLASSES[classOf(id)])); assert.equal(classOf(999), '');
+});
+
+const flat = (stats, e = {}) => createCombat({ player: { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, ground: true }, stats: { ...stats, crit: 0 }, floor: () => 0, enemies: [{ id: 'one', species: 'theepo', level: 60, x: 0, y: 0, z: 2, yaw: 0, ...e }] });
+const learned = tree => statsOf({ ...older({ level: 12 }), tree });
+test('no point is lost in rounding: many small blows, sips and scratches add up to what the page promises', () => {
+  const cuts = (stats, n = 60) => { const F = flat(stats), e = F.primary, was = e.hp; for (let i = 0; i < n; i++) hit(F, e, 5, 'physical', 0, {}); return (was - e.hp) / n / 5; };
+  const bare = learned({}).attack; assert.ok(Math.abs(cuts(learned({})) / bare - 1) < .005);
+  for (const n of [1, 2, 3]) { const st = learned({ hand: n }); assert.ok(Math.abs(cuts(st) / st.attack - 1) < .005, `hand ${n}`); }
+  const sips = stats => { const F = flat(stats); F.hero.hp = 1; for (let i = 0; i < 100; i++) hit(F, F.primary, 10, 'physical', 0, {}); return F.hero.hp - 1; };
+  assert.equal(sips(learned({})), 0); const st = learned({ skin: 1, drink: 1 }); assert.ok(Math.abs(sips(st) - 1000 * st.attack * st.leech) <= 1);
+  const lost = stats => { const F = flat(stats); F.hero.hp = F.hero.max = 1e5; for (let i = 0; i < 100; i++) { F.hero.safe = 0; hurt(F, { shape: 'disc', kind: 'disc', x: 0, y: 0, z: 0, range: 3, radius: 3, damage: 7, element: 'physical', source: F.primary }); } return 1e5 - F.hero.hp; };
+  const a = lost(learned({})); assert.equal(a, 700); assert.ok(Math.abs(lost(learned({ skin: 1 })) / 700 - 1 + GIFTS.skin.add.defence) < .003);
+});
+test('standing firm: a held spell stays through a blow that would have broken it, and a hard one still breaks it', () => {
+  const kept = (tree, part) => { const F = flat(learned(tree)); F.hero.breath = 100; F.step({ skill: 1, held: 1 }); for (let i = 0; i < 20; i++) F.step({ held: 1 }); assert.ok(F.hero.action?.skill === 1); jolted(F, F.hero.max * part); return !!F.hero.action; };
+  assert.equal(kept({}, .085), false); assert.equal(kept({ tough: 1, stand: 1 }, .085), true); assert.equal(kept({ tough: 1, stand: 3 }, .16), false);
+});
+test('every hit charges your spells, a gift makes that faster, and no gift gives charge by waiting', () => {
+  const after = tree => { const st = learned(tree), F = flat(st, { peaceful: false }); F.primary.rest = 999; F.hero.breath = 0; F.step({ attack: true }); for (let i = 0; i < 12; i++) F.step({}); return F.hero.breath; };
+  assert.ok(after({ skin: 1, long: 3 }) > after({}) + .05); for (const g of Object.values(GIFTS)) assert.ok(!('cdr' in g.add));
+});
+
+test('three thousand old saves: reading changes nothing, always three spells you own, and every weapon on and off gives the same save', () => {
   for (let i = 0; i < 3000; i++) {
     const h = random(), text = JSON.stringify(h), st = statsOf(h), held = holds(h, ITEMS); assert.equal(JSON.stringify(h), text);
-    assert.equal(new Set(st.skills).size, 4); assert.ok(st.skills.every(id => ownsSpell(h, id) && fits(id, held))); for (const [k, v] of Object.entries(st)) assert.ok(typeof v !== 'number' || Number.isFinite(v), k);
-    playSet(h.skills, h.level, h.sovereign).forEach((id, j) => { if (fits(id, held)) assert.equal(st.skills[j], id, 'what goes with the weapon stays in its place'); });
-    const w = h.gear.weapon; for (const k of KINDS) { const q = weapons(k)[0].id; if (!h.bag.includes(q)) h.bag.push(q); changeHero(h, { equip: q }); assert.equal(statsOf(h).skills.length, 4); }
+    assert.equal(st.skills.length, 3); assert.equal(new Set(st.skills).size, 3); assert.ok(st.skills.every(id => ownsSpell(h, id) && fits(id, held))); for (const [k, v] of Object.entries(st)) assert.ok(typeof v !== 'number' || Number.isFinite(v), k);
+    playSet(h.skills, h.level, h.sovereign).slice(0, 3).forEach((id, j) => { if (fits(id, held)) assert.equal(st.skills[j], id, 'what goes with the weapon stays in its place'); });
+    const w = h.gear.weapon; for (const k of KINDS) { const q = weapons(k)[0].id; if (!h.bag.includes(q)) h.bag.push(q); changeHero(h, { equip: q }); assert.equal(statsOf(h).skills.length, 3); }
     changeHero(h, { equip: w }); const was = JSON.parse(text); for (const k in was) if (k !== 'bag') assert.deepEqual(clone(h[k]), was[k], k); assert.ok(was.bag.every(id => h.bag.includes(id)));
   }
 });
@@ -142,7 +175,7 @@ test('twenty kinds of old saves come through the service whole, and coming in on
 
 test('the service refuses what the rules refuse, and a request sent twice counts once', async () => {
   const G = await world(); await G.do('hero', { enter: true }); const was = clone(G.me().hero);
-  await assert.rejects(G.do('hero', { tree: { hand: 2 } }), code('not_ready')); await assert.rejects(G.do('hero', { tree: { 37: 2 } }), code('locked')); await assert.rejects(G.do('hero', { tree: { x: 1 } }), code('bad')); await assert.rejects(G.do('hero', { kit: 'staff', skills: [1, 16, 38, 21] }), code('locked'));
+  await assert.rejects(G.do('hero', { tree: { hand: 2 } }), code('not_ready')); await assert.rejects(G.do('hero', { tree: { 37: 2 } }), code('locked')); await assert.rejects(G.do('hero', { tree: { x: 1 } }), code('bad')); await assert.rejects(G.do('hero', { kit: 'staff', skills: [1, 16, 21] }), code('locked'));
   assert.deepEqual(clone(G.me().hero), was);
   for (let i = 0; i < 2; i++) await G.raw('hero', { rid: 'the-same-one', tree: { hand: 1 } }); assert.deepEqual(G.me().hero.tree, { hand: 1 }); assert.equal(freeOf(G.me().hero), 0);
   await assert.rejects(G.raw('hero', { tree: { hand: 1 }, points: 50, level: 60, rid: 'more-please' }).then(() => G.do('hero', { tree: { hand: 2 } })), code('not_ready')); assert.equal(G.me().hero.level, 1);
@@ -176,5 +209,5 @@ test('ranks, gifts and the staff count in the fight, the same on the phone and o
 
 test('a reward, a level and the end of the story leave the tree and the sets alone', () => {
   const h = older({ level: 5, quest: 1, tree: { hand: 3 }, kits: { staff: [1, 16, 38, 23] } }); reward(h, { boss: 'sovereign', level: 20, casts: [1], reactions: [] }, () => .4);
-  assert.deepEqual(h.tree, { hand: 3 }); assert.deepEqual(h.kits, { staff: [1, 16, 38, 23] }); assert.ok(h.sovereign && freeOf(h) === h.level - 3); assert.equal(TOP.spell, 4); assert.equal(playKit([33, 37, 29, 42], h, { kind: 'dual', shield: false }).length, 4);
+  assert.deepEqual(h.tree, { hand: 3 }); assert.deepEqual(h.kits, { staff: [1, 16, 38, 23] }); assert.ok(h.sovereign && freeOf(h) === h.level - 3); assert.equal(TOP.spell, 4); assert.equal(playKit([33, 37, 29, 42], h, { kind: 'dual', shield: false }).length, 3);
 });

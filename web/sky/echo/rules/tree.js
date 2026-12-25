@@ -17,7 +17,7 @@ export const GIFTS = {
   wrist: { after: 'hand', name: ['Losse pols', '灵腕'], add: { attackSpeed: .012 }, kinds: ['sword', 'dual', 'gauntlets'] },
   swing: { after: 'hand', name: ['Volle zwaai', '满势'], add: { critDamage: .03, staggerResist: .03 }, kinds: ['greatsword', 'katana', 'spear', 'hammer'] },
   spark: { name: ['Vonk', '星火'], add: { elemental: .01 } },
-  staff: { after: 'spark', name: ['Oude staf', '法杖心得'], add: { elemental: .01, cdr: .005 }, kinds: ['staff', 'book'] },
+  staff: { after: 'spark', name: ['Oude staf', '法杖心得'], add: { elemental: .01, charge: .02 }, kinds: ['staff', 'book'] },
   tough: { name: ['Taai', '坚韧'], add: { hp: 6 } },
   arm: { after: 'tough', name: ['Schildarm', '盾臂'], add: { guard: 3, defence: .01 }, shield: true },
   stand: { after: 'tough', name: ['Stevig staan', '站稳'], add: { staggerResist: .05 } },
@@ -30,9 +30,12 @@ export const GIFTS = {
   start: { after: 'feet', name: ['Volle borst', '满息'], add: { start: 2 } },
   skin: { name: ['Zachte kracht', '柔劲'], add: { defence: .01 } },
   drink: { after: 'skin', name: ['Levensdauw', '甘露'], add: { leech: .005 } },
-  long: { after: 'skin', name: ['Lange adem', '长息'], add: { cdr: .01 } },
+  long: { after: 'skin', name: ['Lange adem', '长息'], add: { charge: .04 } },
   bond: { after: 'long', name: ['Vriendenband', '伙伴情'], add: { bond: 1 } },
 };
+// The class of a spell (`class` in SPELLS). '' = not decided: the page shows nothing.
+export const CLASSES = { basic: ['Basis', '基础'], medium: ['Middel', '进阶'], ultimate: ['Meesterkracht', '绝技'] };
+export const classOf = id => SPELLS[id]?.class || '';
 export const TOP = { spell: 4, gift: 3 };
 export const branchOf = key => BRANCHES.find(b => b.gifts.includes(key) || b.spells.includes(+key));
 const before = key => GIFTS[key]?.after || null; // a gift for one kind of weapon never stands in the way of another

@@ -29,8 +29,11 @@ export function runFields(F) {
     if (s.remaining < 1e-8) F.fields.splice(i, 1);
   }
 }
+// BAG. What rounding cuts off is kept for the next one, so a small gift counts too: h.sip healing, e.crumb a hit, h.graze a blow on you.
+const rest = n => Math.max(-.5, Math.min(.5, n));
 export function heal(F, amount, skill) { // SPELLS-3: skill, only for the picture
-  const h = F.hero, gain = Math.min(h.max - h.hp, Math.round(amount));
+  const h = F.hero, all = amount + (h.sip || 0), gain = Math.min(h.max - h.hp, Math.round(all));
+  h.sip = h.hp < h.max ? rest(all - Math.round(all)) : 0; // BAG: small sips add up
   if (gain <= 0 || !h.hp) return;
   h.hp += gain; emit(F, 'heal', F.player, { amount: gain, element: 'water', ...(skill && { skill }) });
 }
@@ -171,7 +174,8 @@ export function hit(F, e, amount, element = 'physical', skill = 0, flags = {}) {
   scale *= worth(e, secondary); // GIANT: its weak place
   const plate = secondary ? 1 : guarded(F, e, from, combo);
   scale *= plate;
-  const total = Math.max(1, Math.round(Math.min(amount * scale, e.boss || e.dummy || e.helper ? Infinity : e.max * MOST))); touched(F, e, total, secondary); /* GIANT */
+  const exact = Math.min(amount * scale + (e.crumb || 0), e.boss || e.dummy || e.helper ? Infinity : e.max * MOST), total = Math.max(1, Math.round(exact)); e.crumb = rest(exact - total); // BAG
+  touched(F, e, total, secondary); /* GIANT */
   const blocked = Math.min(e.shield, total);
   if (blocked) {
     e.shield -= blocked;
@@ -264,10 +268,11 @@ export function hurt(F, s) {
     }
     return true;
   }
-  let amount = Math.max(1, Math.round(s.damage * (1 - st.defence) * (s.element === 'physical' ? 1 : 1 - st.resist) * (h.rage?.more || 1)));
+  const exact = s.damage * (1 - st.defence) * (s.element === 'physical' ? 1 : 1 - st.resist) * (h.rage?.more || 1) + (h.graze || 0); // BAG
+  let amount = Math.max(1, Math.round(exact));
   // SPELLS: blown away by 29, caught by a blade or the fox, or paid with Adem by the line round you.
   if (h.gust > 0 && s.projectile) return true;
-  h.safe = .48;
+  h.safe = .48; h.graze = rest(exact - amount);
   if (e.cue?.light && caught(F, amount)) return true;
   raged(F);
   if (!(amount = warded(F, amount, e))) return true;

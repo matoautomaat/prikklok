@@ -143,7 +143,7 @@ function done(F, a) {
 }
 export function jolted(F, amount) {
   const h = F.hero, a = h.action;
-  if (!a?.skill || !a.s.breaks || a.kind === 'cast' && a.paid || amount < a.s.breaks * h.max) return;
+  if (!a?.skill || !a.s.breaks || a.kind === 'cast' && a.paid || amount < a.s.breaks * h.max * (1 + 2 * (F.stats.staggerResist || 0))) return; // BAG: who stands firm is not so soon interrupted
   stopSpell(F);
 }
 // How fast you may walk while it is busy.
@@ -501,7 +501,7 @@ const spent = (F, id, used) => { delete F.hero.prime[id]; tell(F, id, 'end', F.p
 // Every swing and shot of your weapon comes past here at the moment it cuts. targets: whom it touched.
 export function followed(F, a, targets) {
   const h = F.hero, twin = h.prime[16], birds = h.prime[42];
-  if (targets.length) breathe(F, a.combo === 3 ? BREATH.third : BREATH.cut);
+  if (targets.length) breathe(F, (a.combo === 3 ? BREATH.third : BREATH.cut) * (1 + (F.stats.charge || 0))); // BAG: every hit charges, a gift makes that faster
   const e = targets.find(alive) || null;
   if (twin && e) {
     let n = 0; const from = { x: F.player.x, y: F.player.y, z: F.player.z };

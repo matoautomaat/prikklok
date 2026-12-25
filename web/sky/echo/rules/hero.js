@@ -1,6 +1,6 @@
 // Wolkentuin: the traveller's own page. Equipment belongs here, never in the creatures' bag.
 // The browser and the Echo function use these same tables for comparisons and actual combat.
-import { TWO, HANDS, KINDS, holds, playKit, swapKit, fits } from './arms.js'; // BAG
+import { TWO, HANDS, KINDS, PLACES, holds, keep, playKit, swapKit, fits } from './arms.js'; // BAG
 import { gifts, judge, rankIn } from './tree.js'; // BAG
 import { STARTER_SETS, opensAt, ownsSpell } from './spells.js';
 export const SLOTS = {
@@ -109,7 +109,7 @@ export function heroOf(state) {
     // catches and raijinCaught: how it went before the wild hunts, kept as they are. friends: who came along by itself since then,
     // also before there was a page like this (habitat.js).
     spec: 0, form: false, sovereign: false, quest: 0, dust: 0, wins: 0, catches: 0, friends: Object.values(state?.homes ?? {}).reduce((n, h) => n + (h?.n | 0), 0), raijinCaught: false, bosses: {}, discoveries: [],
-    // BAG. tree: what you learned (tree.js), kits: the four spells of every kind of weapon you do not hold (arms.js). An older save
+    // BAG. tree: what you learned (tree.js), kits: the spells of every kind of weapon you do not hold (arms.js). An older save
     // has neither: read h.tree || {} and h.kits || {}. v: the service that saved it last knows them.
     tree: {}, kits: {}, v: 2,
   };
@@ -121,7 +121,7 @@ export function statsOf(h) {
   const stats = {
     level: h.level, hp: 100 + 3 * (h.level - 1), attack: 1 + 0.015 * (h.level - 1), defence: 0, crit: 0.05, critDamage: 1.5,
     attackSpeed: 1, speed: 1, cdr: 0, elemental: 0, resist: 0, leech: 0, staggerResist: 0,
-    family: blade.family, perk: blade.perk, tint: blade.tint, shield: held.shield, hands: HANDS[held.kind], guard: 0, calm: 0, start: 0, bond: 0, wing: !!h.gear.cloak,
+    family: blade.family, perk: blade.perk, tint: blade.tint, shield: held.shield, hands: HANDS[held.kind], guard: 0, charge: 0, calm: 0, start: 0, bond: 0, wing: !!h.gear.cloak,
     shieldTint: ITEMS[h.gear.offhand]?.tint ?? null, wingTint: ITEMS[h.gear.cloak]?.tint ?? null,
     form: h.form, mastery: { ...h.mastery }, skills, ranks: Object.fromEntries(skills.map(id => [id, rankIn(h, id)])),
   };
@@ -140,12 +140,16 @@ export function changeHero(h, a) {
   const slot = s => typeof s === 'string' && Object.hasOwn(SLOTS, s);
   const own = id => { if (!h.bag.includes(id)) no('not_yours'); return ITEMS[id]; };
   const set = i => { if (!Number.isInteger(i) || i < 0 || i > 2) no(); return i; };
+  const choice = l => { // BAG: three from a new page, four from an older one
+    if (!Array.isArray(l) || l.length !== PLACES && l.length !== PLACES + 1 || new Set(l).size !== l.length) no();
+    if (!l.every(id => unlocked(h, id))) no('locked');
+  };
   if (a.tree !== undefined) { // BAG: the whole tree as you want it
     const why = judge(h, a.tree); if (why) no(why === 'bad' ? undefined : why); h.tree = { ...a.tree };
   } else if (a.kit !== undefined) {
-    if (!KINDS.includes(a.kit) || !Array.isArray(a.skills) || a.skills.length !== 4 || new Set(a.skills).size !== 4) no();
-    if (!a.skills.every(id => unlocked(h, id) && fits(id, { kind: a.kit, shield: true }))) no('locked');
-    if (ITEMS[h.gear.weapon].family === a.kit) h.skills = a.skills.slice(); else h.kits = { ...h.kits, [a.kit]: a.skills.slice() };
+    if (!KINDS.includes(a.kit)) no();
+    choice(a.skills); if (!a.skills.slice(0, PLACES).every(id => fits(id, { kind: a.kit, shield: true }))) no('locked'); // the fourth only fills in
+    if (ITEMS[h.gear.weapon].family === a.kit) h.skills = keep(a.skills, h.skills); else h.kits = { ...h.kits, [a.kit]: keep(a.skills, h.kits?.[a.kit]) };
   } else if (a.equip !== undefined) {
     const item = own(a.equip), k = a.slot ?? item.slot;
     if (!slot(k) || k !== item.slot && !(item.slot === 'ring' && k === 'ring2')) no();
@@ -163,9 +167,7 @@ export function changeHero(h, a) {
     h.bag = h.bag.filter(id => id !== item.id);
     h.dust += 1 + item.rarity;
   } else if (a.skills !== undefined) {
-    if (!Array.isArray(a.skills) || a.skills.length !== 4 || new Set(a.skills).size !== 4) no();
-    if (!a.skills.every(id => unlocked(h, id))) no('locked');
-    h.skills = a.skills.slice();
+    choice(a.skills); h.skills = keep(a.skills, h.skills); // BAG
   } else if (a.save !== undefined) h.sets[set(a.save)] = h.skills.slice();
   else if (a.load !== undefined) h.skills = h.sets[set(a.load)].slice();
   else if (a.spec !== undefined) {
