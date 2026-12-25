@@ -1,0 +1,34 @@
+// SMALL GAMES: RIBBON RUN. A wide silk ribbon over the lake, three lanes. Swipe or tap to the side to change lanes: through the bells, round the drums.
+import { createStage, THREE } from './stage.js';
+import { createTag, createSparks, createHands, some } from './kit.js';
+import { start, step, move, rival, SPEED, COUNT } from './rules/ribbon.js';
+import { rng } from '../rules/rand.js';
+
+export const need = ['lantern_float', 'lily', 'pagoda', 'moongate'];
+const LANE = 1.75, SILK = [['#c93f3a', '#b23330', '#f0c25c'], ['#3f8f86', '#347a73', '#f3dfa2'], ['#6a5cb8', '#594ca2', '#ffd9a0']], TREE = ['tree_maple', 'bamboo', 'tree_gold'], LONG = 78;
+export function createRibbon(v, root, { X, say, notes }) {
+  const St = createStage(X), S = St.root, you = St.you, camera = new THREE.PerspectiveCamera(55, 1, 0.3, 700), R = rng(23 + v), tag = createTag(root, camera, say), fizz = createSparks(S), [a, b, gold] = SILK[v % 3]; St.water(-3.2);
+  // the ribbon: it waves a little, and its pattern runs under you. One piece is twelve metres, and it repeats
+  const h = St.heap(), PER = 12, wave = z => 0.16 * Math.sin(z / PER * 6.2832 * 2), W = LANE * 1.5 + 0.25, xs = [-W - 0.35, -W, -LANE / 2, LANE / 2, W, W + 0.35]; for (let i = 0; i < 160; i++) { const z0 = 14 - i * 0.6, z1 = z0 - 0.6; for (let k = 0; k < 5; k++) { const y = q => (q === 0 || q === 5 ? -0.05 : 0) + 0; h.quad([xs[k], wave(z0) * 0.25 + y(k), z0], [xs[k + 1], wave(z0) * 0.25 + y(k + 1), z0], [xs[k + 1], wave(z1) * 0.25 + y(k + 1), z1], [xs[k], wave(z1) * 0.25 + y(k), z1], k === 0 || k === 4 ? gold : k === 2 ? a : b); } } for (let i = 0; i < 8; i++) for (const s of [-1, 0, 1]) { const z = 12 - i * PER - (s ? 0 : PER / 2), x = s * LANE; for (let k = 0; k < 10; k++) { const p = (q, r) => [x + Math.cos(q) * r, 0.055, z - Math.sin(q) * r * 1.3], q0 = k / 10 * 6.2832, q1 = (k + 1) / 10 * 6.2832; h.quad(p(q0, 0.48), p(q1, 0.48), p(q1, 0.36), p(q0, 0.36), gold); } }
+  const silk = St.clay(h, { kind: 'cloth', glow: 0.12, sharp: 0.2, cast: false }); silk.frustumCulled = false;
+  const drift = [], group = (name, l, o) => { const g = new THREE.Group(); S.add(g); St.put(name, [...l, ...l.map(q => [q[0], q[1], q[2] - LONG, q[3], q[4]])], { lo: true, to: g, ...o }).forEach(m => { m.frustumCulled = false; }); drift.push(g); };
+  const isles = some(8, i => [(i % 2 ? 1 : -1) * (9 + R() * 12), -4 - i * LONG / 8, 0.8 + R() * 0.7]); group('rock_a', isles.map(([x, z, k]) => [x, -4.2, z, x * 3, 3 * k])); group(TREE[v % 3], isles.map(([x, z, k]) => [x, -4.2 + 2.1 * k, z, x, 1.5 * k])); group('lantern_float', some(12, i => [(i % 2 ? 1 : -1) * (W + 1.3), 0.5 + (i % 3) * 0.25, -i * LONG / 12, i, 1.5])); group('lily', some(14, i => [(R() - 0.5) * 34, -3.1, -i * LONG / 14, i, 0.8])); St.put('pagoda', [[-36, -4, -130, 0.3, 2], [34, -4, -150, 0.2, 2.3]], { lo: true });
+  const drums = St.put('drumskin', some(26, () => [0, -99, 0])), bell = St.heap(); bell.tube(0, -0.38, 0, 0.42, 0.34, 0.14, 14, '#ffd45e').tube(0, -0.24, 0, 0.34, 0.26, 0.36, 14, '#ffc23a').tube(0, 0.12, 0, 0.26, 0.08, 0.16, 14, '#ffd45e').ball(0, 0.32, 0, 0.09, '#c2513a', 8).ball(0, -0.42, 0, 0.1, '#a8641e', 8).tube(0, -0.2, 0, 0.35, 0.35, 0.05, 14, '#c2513a'); const one = St.clay(bell, { glow: 0.45, line: 1, to: null }), bells = some(14, () => { const m = one.clone(); m.visible = false; S.add(m); return m; });
+  const shade = new THREE.Mesh(new THREE.CircleGeometry(0.42, 16).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#2a0c14', transparent: true, opacity: 0.32, depthWrite: false })); S.add(shade);
+  let g = null, r = null, T = 0, over = false, x = 0, trip = 0, lean = 0, first = null; const go = d => { if (!g || over || T < 0) return; if (move(g, d)) { notes.tick(); lean = -d; } };
+  const hands = createHands(root, { // a swipe counts as soon as it is long enough, for one lane (a second one in the same swipe asks for a lot more way); a touch that stays where it is counts for the side it is on
+    down: e => { if (!first) first = { id: e.pointerId, x: e.clientX, done: false }; }, move: e => { if (first?.id !== e.pointerId) return; const d = e.clientX - first.x; if (Math.abs(d) > (first.done === Math.sign(d) ? 95 : 24)) { go(Math.sign(d)); first.x = e.clientX; first.done = Math.sign(d); } }, up: e => { if (first?.id !== e.pointerId) return; if (!first.done && e.type === 'pointerup') { const q = root.getBoundingClientRect(); go(e.clientX - q.left < q.width / 2 ? -1 : 1); } first = null; },
+    key: (c, on, rep) => { const d = ['ArrowLeft', 'KeyA'].includes(c) ? -1 : ['ArrowRight', 'KeyD'].includes(c) ? 1 : 0; if (d && on && !rep) go(d); return !!d; } });
+  return {
+    stage: St, camera, get state() { return g; }, get at() { return T; },
+    begin(q) { r = q; g = start(q.seed, v); over = false; x = trip = lean = 0; first = null; },
+    frame(dt, t) {
+      if (!g) return; T = t; const now = Math.max(0, t), way = now * SPEED, i = g.i, q = t > 0 ? step(g, t) : null; if (q === 'bell') { notes.note(i % 5 + (g.row > 9 ? 4 : 0), 0.2, 0.5); fizz.at((g.rows[i].bell - 1) * LANE, 0.9, -0.3); X.input?.tick?.(6); if (g.row % 10 === 0) tag.say('fine', x, 2.2, 0, 1); } else if (q === 'bump') { notes.low(0.16); trip = 0.5; tag.say('ouch', x, 2.2, 0, -1); }
+      x += ((g.lane - 1) * LANE - x) * (1 - Math.exp(-dt * 15)); trip = Math.max(0, trip - dt); lean *= Math.exp(-dt * 7); silk.position.z = way % PER; const long = way * 0.8 % LONG; for (const d of drift) d.position.z = long;
+      let n = 0, k = 0; for (let j = Math.max(0, g.i - 2); j < g.rows.length; j++) { const w = g.rows[j], z = -(w.at - now) * SPEED; if (z > 9) continue; if (z < -62) break; w.wall.forEach((on, l) => { if (on && n < 26) St.move(drums, n++, (l - 1) * LANE, 0.62, z, l + j, 0.5); }); if (j >= g.i && k < bells.length) { const m = bells[k++]; m.visible = true; m.position.set((w.bell - 1) * LANE, 0.95 + 0.07 * Math.sin(t * 4 + j), z); m.rotation.set(0, t * 1.5 + j, 0.12 * Math.sin(t * 6 + j)); } } while (n < 26) St.move(drums, n++, 0, -99, 0); while (k < bells.length) bells[k++].visible = false;
+      Object.assign(you, { x, y: 0.03 + (trip ? 0.35 * Math.sin((0.5 - trip) / 0.5 * Math.PI) : 0), z: 0, yaw: Math.PI + lean * 0.5, tilt: lean * 0.12, anim: over ? 'cheer' : trip > 0.1 ? 'hit' : t < 0 ? 'idle' : 'run', s: 1.05 }); shade.position.set(x, 0.06, 0); fizz.update(dt);
+      const tall = camera.aspect < 0.8; camera.fov = tall ? 60 : 44; camera.position.set(x * 0.35, tall ? 5.4 : 4.4, tall ? 8.4 : 7.6); camera.lookAt(x * 0.25, tall ? 0 : 0.6, tall ? -7 : -7); camera.updateProjectionMatrix(); if (g.over && !over) { over = true; notes.win(); r.done({ p: g.points, row: g.long }); }
+    },
+    word() {}, text() { return g ? `${g.points} · ${g.i}/${COUNT}` : ''; }, rival: () => rival(r.seed), stop() { hands.stop(); tag.stop(); fizz.stop(); shade.geometry.dispose(); shade.material.dispose(); St.stop(); },
+  };
+}

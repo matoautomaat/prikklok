@@ -24,7 +24,7 @@ export function withGames(part, X, spots, { stamp = () => false } = {}) {
       for (const { s, o } of signs) { const d = Math.hypot(s.x - me.x, s.z - me.z); far = Math.min(far, d); o.visible = d < SEEN && !part.busy && !shell?.on; if (o.visible) { const k = Math.min(1.7, Math.max(1, d / 15)); o.scale.set(2.9 * k, 0.85 * k, 1); } if (d < (s.r || NEAR) && Math.abs(me.y - (s.y || 0)) < 1.6 && (!near || d < near.d)) { near = s; s.d = d; } }
       if (far < 14) need(); chip(near?.ride && !part.busy && !shell?.on && !part.menuOpen && part.near ? near : null);
     },
-    hands(h) { if (!shell?.on) part.hands(h); }, paint: () => shell?.paint() || false,
+    hands(h) { if (!shell?.on) part.hands(h); }, paint: dt => shell?.paint(dt) || false, pose(at, x) { part.pose?.(at, x); shell?.pose(at, x); },
     stop() { shell?.stop(); part.stop?.(); },
     dispose() { closed = true; chip(null); shell?.dispose(); style.remove(); for (const { o } of signs) { o.removeFromParent(); o.material.map.dispose(); o.material.dispose(); } part.dispose?.(); },
     games: { spots, open, need, get shell() { return shell; }, join(d) { door = d; if (d) quiet ||= d.hear((P, m) => { if (m.k === 'ask' && !shell && m.to === d.me) need().then(G => { G?.update(0); d.again(P, m); }); }); else { quiet?.(); quiet = null; } } }, // asked before the shell was here: it hears it now

@@ -13,7 +13,7 @@ export const PIECES = Object.fromEntries(['arch', 'stall_rings', 'stall_lanterns
 export const STALLS = [['rings', -7.4, 23.6], ['noodles', -7.4, 17.2], ['fish', -7.4, 10.8], ['lanterns', 7.4, 23.6], ['buns', 7.4, 17.2], ['gifts', 7.4, 10.8]];
 
 // the little pond beside the stalls, and its two jetties for the water games (echo/games): the pond x, z, r; a jetty stands on its edge
-export const POOL = [18.5, 20.5, 5.5], JETTIES = Object.fromEntries([['bell', -0.95, 0.32], ['wake', -0.18, 0.98]].map(([k, x, z]) => [k, [POOL[0] + x * (POOL[2] + 0.5), POOL[1] + z * (POOL[2] + 0.5), Math.atan2(x, z)]]));
+export const POOL = [18.5, 20.5, 5.5], JETTIES = Object.fromEntries([['bell', -0.95, 0.32], ['wake', -0.18, 0.98]].map(([k, x, z]) => [k, [POOL[0] + x * (POOL[2] + 0.5), POOL[1] + z * (POOL[2] + 0.5), Math.atan2(x, z)]])), MATS = { post: [11.2, 31.5], sluice: [21, 31.5], ribbon: [-10.5, 31.5], moon: [-18.5, 32] }; // MATS: where the other small games begin
 
 export function makeCourse({ level = 2 } = {}) {
   const K = createKit({ seed: 1, level }), { C, decor } = K; C.seed = WORLD; C.open = true;
@@ -46,6 +46,7 @@ export function makeCourse({ level = 2 } = {}) {
   decor('fair_tower', TOWER.x, 0, TOWER.z); body(TOWER.x, 0.35, TOWER.z, 3.6, 0.35); body(TOWER.x, 30, TOWER.z, 1.15, 30);
   { const a = Math.atan2(POND.dock[0], POND.dock[1]), r = POND.r + 0.4; decor('fair_dock', px + Math.sin(a) * r, 0, pz + Math.cos(a) * r, a); block(px + Math.sin(a) * r, 0.12, pz + Math.cos(a) * r, 1.4, 1.4, 0.4, { yaw: a }); K.water(px, POND.y, pz, [[0, 0, POND.r + 0.6]]); K.cyl(px, POND.y - 0.12, pz, POND.r - 0.4, { look: 'none', h: 0.6 }); }
   K.water(POOL[0], -0.42, POOL[1], [[0, 0, POOL[2] + 0.5]]); for (const k in JETTIES) { const [x, z, a] = JETTIES[k]; decor('fair_dock', x, 0, z, a); block(x, 0.12, z, 1.4, 1.4, 0.4, { yaw: a }); } // water games
+  for (const k in MATS) { const [x, z] = MATS[k]; K.path(2.6, [x, z - 0.4], [x, z + 0.4]); decor('banner', x + 1.9, top(x + 1.9, z - 0.6), z - 0.6, 0.3); }
   block(GHOST.x, 7.5, GHOST.z + (GHOST.z0 + GHOST.z1) / 2, GHOST.hx, (GHOST.z1 - GHOST.z0) / 2, 7.5, { wall: true });
   block(COASTER.x + 3.2, 0.95, COASTER.z - 1, 1.9, 7, 0.95); ramp(COASTER.x + 8.4, 0, COASTER.z - 1, COASTER.x + 5.1, 0.95, COASTER.z - 1, 1.7); block(COASTER.x, 4.6, COASTER.z + 13, 3.2, 6, 4.6);
   decor('fair_booth', -5.4, 0, 35.4, 0.5); body(-5.4, 3, 35.4, 1.1, 3);
