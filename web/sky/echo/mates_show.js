@@ -70,7 +70,7 @@ export function createShow({ w, C, me, audio, beasts = () => null, arms = () => 
     after(F, dt) { guard(() => {
       const S = of(F); if (!real(F)) return; const s = S.stats, near = F.d < (S.gear || S.suit ? HELD + 5 : HELD) && arms(); if (!s || !near) { if (S.gear || S.suit) put(S); return; }
       if (s.form) (S.suit ||= regalia(w, F.c, () => null)).show(null, time, s); else if (S.suit) { S.suit.dispose(); S.suit = null; } if (!s.armed) { S.gear?.dispose(); S.gear = null; } else { const m = (S.gear ||= armory(F.c)).update(S.busy ? S.f : null, { stats: s }, time); S.blade = m; }
-      if (S.f.hero.hidden) F.c.root.visible = false; // the spell that is between two places
+      
     }); },
     mount(F, at, dt) { let on = false; guard(() => { on = !busy(F) && walk.mount(F, at, dt); }); return on; }, // he rides: at is where his animal stands, and after it where he sits
     frame(dt, L, fight = null, more = 0) { guard(() => {

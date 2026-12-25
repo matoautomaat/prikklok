@@ -241,7 +241,7 @@ test('all catalog entries can actually be earned, salvaged pieces can be restore
   }
   for (const n of [.1, .5, .9]) win(null, [0, .002, n]);
   for (const boss of ['raijin', 'nian', 'krakel', 'diepbek', 'donderwiek', 'holle', 'sovereign']) win(boss);
-  gain(h, 50000);
+  gain(h, 500000); // to the top: a level asks more since 25-12-2026
   assert.deepEqual(h.bag.slice().sort(), Object.keys(ITEMS).sort());
   assert.equal(h.found.length, h.bag.length);
   const dust = h.dust;

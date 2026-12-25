@@ -105,7 +105,7 @@ special('titan', 'chest', ['Armor of the Sovereign', '君主战甲'], ['Forged f
 
 export const unlockAt = opensAt;
 export const unlocked = ownsSpell;
-export const nextXP = level => level >= 60 ? 0 : 35 + 5 * level;
+export const nextXP = level => level >= 60 ? 0 : Math.round(40 + 15 * level + 1.25 * level * level); // the owner, 25-12: levelling went far too fast. About 2 wins of your own level at the start, 6 at level 10, 11 at 20, 20 at 35
 export function heroOf(state) {
   if (state?.hero) return state.hero;
   const bag = ['sword0', 'staff0', 'bow0', 'offhand0', 'boots0', 'cloak0'];
@@ -243,7 +243,7 @@ const pools = TIERS.map((_, i) => Object.keys(ITEMS).filter(id => ITEMS[id].rari
 // Who drops what (the owner, 25-12). An ordinary animal: now and then something green, never better. A difficult one: more often, and from blue up.
 // A giant: always, from the high kinds. Your very first win gives something green for certain.
 export const DROP = { normal: 1 / 6, hard: 1 / 3 };
-export const HARD = 14; // from this level, and every old one (elder), an animal is difficult
+export const HARD = 17; // from this level, and every old one (elder), an animal is difficult
 export const isHard = w => !!w && (!!w.elder || w.level >= HARD);
 const drops = (h, boss, hard, roll) => !!boss || h.wins <= 1 || roll() < (hard ? DROP.hard : DROP.normal);
 function loot(h, boss, hard, roll) {
@@ -301,6 +301,7 @@ function crown(h) {
 // Until 24-12-2026 the last step (stage 2 to 3) asked for a caught animal. Whoever stood there has beaten the Sovereign already.
 // A Raijin caught in those days is no victory: stage 0 stays stage 0. -> true when something changed
 export function mendHero(h) {
+  if (h && h.next !== nextXP(h.level)) h.next = nextXP(h.level); // a level asks more than it did before 25-12-2026: you keep every level and every point
   if (!h || h.quest >= 3 || !(h.quest === 2 || h.quest === 1 && h.bosses?.sovereign > 0)) return false;
   crown(h);
   return true;

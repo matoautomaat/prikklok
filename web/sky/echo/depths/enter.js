@@ -30,7 +30,7 @@ export function createDepths(X) {
   const depths = () => store.state.depths ?? newDepths();
   const land = { list: new Map(), hold: hush, flee: hush, fell: hush, take: hush, nav: { put: hush } }; // nobody wild lives here
   // the fight talks to the same store; only the ticket is here already, and what a room gave is shown by this file
-  const shop = Object.create(store, { do: { value(action, args) {
+  const shop = Object.create(store, { base: { value: store } /* CARRY */, do: { value(action, args) {
     if (action === 'hunt') return Promise.resolve(ticket);
     if (action !== 'huntEnd') return store.do(action, args);
     if (args.retreat) return Promise.resolve({});
