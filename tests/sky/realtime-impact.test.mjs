@@ -127,6 +127,18 @@ test('numbers never print over each other, also right under the top bar', () => 
   } finally { globalThis.document = was; }
 });
 
+test('a number never sticks to the edge of the picture: gone with a body that is out of it, whole beside one that is half in it', () => {
+  const was = globalThis.document; globalThis.document = { createElement: () => ({ style: {} }) };
+  try {
+    for (const [w, h] of [[390, 844], [844, 390]]) for (const back of [0, Math.PI]) {
+      let now = 1000; const made = [], camera = new T.PerspectiveCamera(50, w / h, .1, 100); camera.position.set(0, 0, back ? -6 : 6); camera.rotation.y = back; camera.updateMatrixWorld(); const half = 6 * Math.tan(25 * Math.PI / 180) * w / h;
+      const N = createNumbers({ field: { append: el => made.push(el) }, camera, settings: {}, clock: () => now }), at = x => { made.length = 0; N.clear?.(); now += 9000; N.draw(w, h); N.add({ type: 'hit', amount: 188, tier: 'heavy', heavy: true, crit: true, x, y: 0, z: 0, from: { x: 0, y: 0, z: 1 }, to: { id: 'b' + x, species: 'geodor', stage: 1 } }); now += 90; N.draw(w, h); return made[0] || last; };
+      let last = null; const x = el => +/(-?\d+)px/.exec(el.style.transform)[1];
+      last = at(0); assert.ok(!last.hidden, 'in the middle'); for (const s of [-1, 1]) { last = at(s * half * .97); assert.ok(!last.hidden); assert.ok(x(last) >= 28 && x(last) <= w - 28, 'inside: ' + x(last)); last = at(s * (half + 4)); assert.ok(last.hidden, 'out of the picture, so no number'); }
+    }
+  } finally { globalThis.document = was; }
+});
+
 test('a giant that is struck glints, it does not turn into one flat shape', async () => {
   const beasts = await createBeasts({ toon, tier: 'high' }), scene = new T.Scene(), camera = new T.PerspectiveCamera(54, 1, .05, 700), you = { root: new T.Object3D(), bones: null }; scene.add(you.root); await beasts.load('geodor');
   const most = boss => {

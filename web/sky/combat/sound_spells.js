@@ -7,6 +7,7 @@ import two from './sound_spell_2.js';
 import three from './sound_spell_3.js';
 import four from './sound_spell_4.js';
 import { SOUNDS } from './sound_spells_more.js';
+import { adds, sounds } from './added.js';
 import { desk } from './sound_level.js'; // HIT
 const SETS = [one, two, three, four, ...SOUNDS];
 export const HEARD = new Set(SETS.flatMap(s => s.ids));
@@ -47,12 +48,14 @@ export function createSpellSound(audio) {
       held.add(h); return h;
     },
   };
+  const extra = sounds({ wave, air, grain }), added = ev => { const key = 'added' + ev.added; if (!store.has(key)) { const d = extra[ev.added](), b = home.createBuffer(1, d.length, RATE); b.getChannelData(0).set(d); store.set(key, b); } S.play('added', ev.added, .4); };
   return {
     update(F, dt, events, still) {
       if (F !== fight || still) { for (const h of [...held]) h.stop(.04); fight = F; } if (!F) return; if (!open()) return;
       const want = (F.stats?.skills || []).join(); if (want !== known) { known = want; queue.length = 0; for (const id of F.stats.skills) for (const s of SETS) for (const name in s.make[id] || {}) if (!store.has(id + name)) queue.push([id, name]); }
       if (queue.length) { const t = performance.now(); do buffer(...queue.shift()); while (queue.length && performance.now() - t < 2); }
       for (const ev of events) if (ev.type === 'spell') for (const s of SETS) if (s.ids.includes(ev.skill)) { try { s.cue(ev, F, S); } catch (e) { console.error('spell sound', e); } }
+      const more = events.find(adds); if (more) added(more); // once, however many were hit
       if (!still) for (const s of SETS) s.step?.(F, dt, S);
     },
     stop() { for (const h of [...held]) h.stop(.04); }, get waiting() { return queue.length; }, S,

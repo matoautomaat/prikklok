@@ -7,6 +7,7 @@ import { clear } from '../camera.js';
 import { FAMILIES, BY_ID } from './rules/species.js';
 import { meetingStars } from './rules/catch.js';
 import { nameOf } from './rules/grow.js';
+import { isHard } from './rules/hero.js';
 import { icon } from '../icons.js';
 import { MARK, says } from '../combat/moods.js';
 import { UNMET, MET, CAUGHT, TAG, stateOf, markOf, chooseTag, worthScan } from './dex.js';
@@ -31,9 +32,9 @@ export function createNametag({ C, w, me, ui, audio, store, save, root, t, wilds
     const skip = clear.skip; clear.skip = false; for (const q of L) if (q.seen) { const b = q.o.b, y = b.y + Math.max(0.5, (b.h || 0.6) * 0.8); q.seen = clear(C, e[12], e[13], e[14], b.x, y, b.z) > 0.93; } clear.skip = skip;
   }
   function write(q) { // only when something changed
-    const s = store.state, x = q.wild, big = q.o.giant, st = big ? q.o.have ? CAUGHT : MET : stateOf(s, x.species), who = mood(q.o) /* GIANT: also the five */, now = `${x.id}.${st}.${fresh === x.id}.${who}`; if (now === key) return; const other = !key.startsWith(x.id + '.'); key = now;
+    const s = store.state, x = q.wild, big = q.o.giant, st = big ? q.o.have ? CAUGHT : MET : stateOf(s, x.species), who = mood(q.o) /* GIANT: also the five */, mine = s.hero?.level || 1, now = `${x.id}.${st}.${fresh === x.id}.${who}.${mine}`; if (now === key) return; const other = !key.startsWith(x.id + '.'); key = now;
     if (other) { el.classList.remove('is-in'); void el.offsetWidth; el.classList.add('is-in'); }
-    dot.style.background = FAMILIES[BY_ID[x.species].family].color; name.textContent = big ? t.of(q.o.name) : nameOf(x, zh); level.textContent = t('level', { k: x.level }); lamp.innerHTML = icon(st === CAUGHT ? 'lamp1' : 'lamp0'); word.textContent = t(big ? st === CAUGHT ? 'dex.bowed' : 'dex.giant' : st === CAUGHT ? 'tag.have' : 'tag.open');
+    dot.style.background = FAMILIES[BY_ID[x.species].family].color; name.textContent = big ? t.of(q.o.name) : nameOf(x, zh); level.textContent = t('level', { k: x.level }) + (big || isHard(x) ? ' ★' : ''); level.style.color = x.level > mine + 4 ? '#ff8f7d' : x.level > mine ? '#ffc46b' : ''; /* how it stands to you; the star: a difficult one, those have the better things */ lamp.innerHTML = icon(st === CAUGHT ? 'lamp1' : 'lamp0'); word.textContent = t(big ? st === CAUGHT ? 'dex.bowed' : 'dex.giant' : st === CAUGHT ? 'tag.have' : 'tag.open');
     el.querySelector('.rt-mood')?.remove(); if (who) { dot.insertAdjacentHTML('beforebegin', `<u class="rt-mood is-${who}" title="${says(who, (nl, cn) => zh ? cn : nl)}">${MARK[who]}</u>`); } dot.hidden = !!who; name.style.color = who === 'red' ? '#ff8f7d' : who ? '#ffe27a' : '';
     el.classList.toggle('is-have', st === CAUGHT); el.classList.toggle('is-new', fresh === x.id); word.parentNode.dataset.new = t('tag.new'); el.querySelector('.sky-i.is-crown')?.remove(); if (x.elder) dot.insertAdjacentHTML('afterend', icon('crown', 'is-crown'));
   }

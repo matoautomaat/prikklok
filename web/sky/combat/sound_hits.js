@@ -253,7 +253,7 @@ export function hits(audio) {
     }
     const kind = kindOf(e), w = MIX[kind], arc = e.element === 'lightning' && e.skill === 1;
     // The held lightning has the owner's own four sounds: here only the animal answers.
-    if (arc) { speak(e, 'hit', .3, .02, .62); return false; }
+    if (arc) return false;
     if (e.to.hp <= 0) return true; // the last blow has its own sound, right behind this
     const hard = kind !== 'light' && kind !== 'braced' && kind !== 'tick' && kind !== 'spell';
     sound(recipes.body(m, hard, pick(m + hard, hard ? 2 : 4)), w.body, 0, (.92 + random() * .16) * (moveOf({ id: e.to.species }).w >= .8 || e.to.boss ? .88 : 1)); // heavy ones sound lower
@@ -262,7 +262,7 @@ export function hits(audio) {
     if (w.low) sound(recipes.low(), w.low); if (w.tock) sound(recipes.tock(), w.tock); if (w.snap && kind !== 'interrupt') sound(recipes.snap(), w.snap);
     if (ELEMENTS[e.element] && kind !== 'tick') sound(recipes.element(e.element), w.element || .36, .008);
     if (e.crit) sound(recipes.ping(), .4, .012);
-    if (kind !== 'interrupt') speak(e, callOf(e, kind), w.cry, .028, kind === 'light' || kind === 'spell' ? .2 : .1);
+    // An animal no longer cries out with every blow (it hurt the ears): only when you break its move, when it falls down, and at its end.
     return true;
   }
   function stop() { queue.length = 0; said.clear(); }

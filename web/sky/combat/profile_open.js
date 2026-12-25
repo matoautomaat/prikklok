@@ -64,6 +64,6 @@ export function placeOpen(C, { animals, stats, land }, open) {
 }
 // What a fight needs, made of the ticket and the beginning.
 export function openSetup(C, ticket, open) {
-  const { version, map, seed, stats } = ticket; // no animal of yours stands in a fight, whatever the ticket says
-  return { version, map, seed, stats, companions: [], nonlethal: false, ...placeOpen(C, ticket, open) };
+  const { version, map, seed, stats, charge } = ticket; // no animal of yours stands in a fight, whatever the ticket says
+  return { version, map, seed, stats, charge, companions: [], nonlethal: false, ...placeOpen(C, ticket, open) };
 }
