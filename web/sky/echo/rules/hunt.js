@@ -81,7 +81,7 @@ export function giantFor(p, id, now, engine) {
   return { id, boss: id, home: id, species: id, family: GIANT[id].family, level: GIANT[id].level, stage: 1, temper: 'brave', capturable: false };
 }
 // The parts of a long recording, laid down in order -> the whole text, or { received } while there is more to come.
-function gather(h, a, now) {
+export function gather(h, a, now) {
   const { tape, part = 0, more = false } = a;
   const parts = part === 0 ? [] : h.parts || []; // the first part always begins the list anew
   if (!Number.isSafeInteger(part) || part < 0 || typeof more !== 'boolean' ||
@@ -287,3 +287,8 @@ export async function endHunt(x, { wildFor, engine, fresh, giantResult }) {
   if (boss && Object.hasOwn(GIANT, boss)) giantResult(x, boss, out, out.won, r.result === 'lose', r.phase - 1);
   return close(out);
 }
+
+// the endless rooms in the castle (depths.js): what every phone gets of them, and which hunt is a room
+export const newDepths = () => ({ best: 0, rooms: 0, gifts: [], run: null });
+export const showDepths = p => { const d = p.depths ?? newDepths(); if (!d.run) return d; const { fight: _, ...run } = d.run; return { ...d, run }; };
+export const isRoom = id => typeof id === 'string' && id.startsWith('deep-');
