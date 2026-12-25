@@ -36,6 +36,7 @@ export const FILES = {
   'beasts/pofje.pack': '864b6bb39c414q',
   'beasts/porsela.pack': '42efc62d0f4aot',
   'beasts/skerrok.pack': '92386a2b7f3ovb',
+  'beasts/sleet.pack': 'e74b378d5349fj',
   'beasts/snippo.pack': '5e580cb2d84cci',
   'beasts/soepbel.pack': '690fc99e24437m',
   'beasts/theepo.pack': '809b6b22c945la',

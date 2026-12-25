@@ -69,6 +69,11 @@ const patterns = {
   stamps: ['meteor','fire',1,12,1.4,0,1.5,{open: 0.8,gap: 0.25}],
   offbeat: ['blast','lightning',0.83,13,2.5,0,1.2,{open: 0.75}],
   eyes: ['dive','shadow',0.95,14,1.75,0,1.35,{lock: 0.3,open: 0.6}],
+  // SLEET CRANE. lunge: along a thin line, and then its bill sticks in the ground. sleetfall: three patches of ice, one after another, beside each other: walk back, or to the one
+  // that has fallen. whiteout: both wings, everything in front of it; beside and behind it there is nothing
+  lunge: ['charge','physical',1.05,20,7.5,1.15,1.5,{lock: 0.5,open: 1}],
+  sleetfall: ['meteor','ice',1.15,15,1.55,0,1.45,{open: 0.75,gap: 0.3}],
+  whiteout: ['breath','ice',1.2,19,7,2,1.4,{lock: 0.45,open: 0.85}],
   tassel: ['tail','water',0.9,12,3.6,1.7,1.2,{open: 0.7,lock: 0.4}],
   ram: ['charge', 'physical', 1.05, 19, 8, 1.7, 1.5, { open: .75 }],
   // BELLHART. Its line stands still 0,32 s before it goes (lock); in the sweep one side is free (rt_bellhart.js raise)
@@ -103,6 +108,7 @@ const dance = {
   trommo: 'offbeat tremor flash',
   oeli: 'eyes void ray',
   lampio: 'tassel tide dart',
+  sleet: 'lunge sleetfall whiteout',
 };
 const bosses = {
   nian: ['horns flare sweep', 'furnace leap flames', 'horns furnace flames quake'],
@@ -122,11 +128,12 @@ const EXTRA = 1.2, LONGER = .33, GREAT = 2.4, SHARE = [1, .66, .5, .42], LEADER 
 // Damage. LIGHTLY: a quick blow. PACK: each of a group. ECHO: the second one of a pair.
 const LIGHTLY = .75, PACK = [1, .8, .74, .68], ECHO = .7;
 const FAMILY = { ember: 'fire', tide: 'water', storm: 'lightning', dusk: 'shadow' };
+const OF_ITS_OWN = { sleet: 'ice' }; // light blows of another stuff than its family
 const BODILY = new Set(['nip', 'claw', 'back', 'shove', 'dash', 'pounce']);
 function rowOf(e, id) {
   if (patterns[id]) return patterns[id];
   const [move, power, reach, size] = LIGHT[id];
-  return [move, BODILY.has(id) ? 'physical' : FAMILY[e.family] || 'physical', .42, power * LIGHTLY, reach, size, .3];
+  return [move, BODILY.has(id) ? 'physical' : OF_ITS_OWN[e.species] || FAMILY[e.family] || 'physical', .42, power * LIGHTLY, reach, size, .3];
 }
 const DROPS = 3, LATER = .24; // stones of one heavy shower, seconds between them
 // When it hurts, in seconds from now: every stone of a shower; a run sets off and then arrives.

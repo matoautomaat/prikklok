@@ -16,7 +16,7 @@ const fight = (enemies, o = {}) => createCombat({ player: person(), floor: () =>
 const falls = v => (v.type === 'impact' || v.type === 'dash') && v.shape?.source;
 
 test('every kind shows its own habit within half a minute, and nobody else has that one', () => {
-  assert.deepEqual(Object.keys(HABITS).sort(), [...ids].sort()); assert.equal(new Set(ids.map(s => HABITS[s].id)).size, 19);
+  assert.deepEqual(Object.keys(HABITS).sort(), [...ids].sort()); assert.equal(new Set(ids.map(s => HABITS[s].id)).size, 20);
   for (const s of ids) {
     const l = [1, 2, 3].map(k => watch(R, s, 'cut', k, { ticks: 1800 }));
     assert.ok(l.every(r => r.habits[HABITS[s].id] >= 1), `${s}: ${JSON.stringify(l.map(r => r.habits))}`);

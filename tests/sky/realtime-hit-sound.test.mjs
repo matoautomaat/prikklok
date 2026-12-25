@@ -10,7 +10,7 @@ function carries(a) { let lp = 0, hi = 0, all = 0; const k = 1 - Math.exp(-2 * M
 // Where the weight of the sound lies, in Hz (a small spectrum, 40 places from 120 to 7600).
 const middle = a => { let E = 0, S = 0; for (let j = 0; j < 40; j++) { const f = 120 * 1.112 ** j, c = 2 * Math.cos(2 * Math.PI * f / RATE); let e = 0; for (let o = 0; o + 512 <= a.length; o += 512) { let p = 0, q = 0; for (let i = 0; i < 512; i++) { const v = a[o + i] + c * p - q; q = p; p = v; } e += p * p + q * q - c * p * q; } E += e * f; S += e * f * f; } return S / E; };
 
-test('all 19 kinds and the giants have their own cry for hit, hurt, surprise, dizzy and goodbye', () => {
+test('all 20 kinds and the giants have their own cry for hit, hurt, surprise, dizzy and goodbye', () => {
   const seen = new Map();
   for (const id of [...SPECIES.map(s => s.id), 'nian', 'krakel', 'diepbek', 'donderwiek', 'holle']) {
     assert.ok(VOICE[id] && MATTER[id] && BODY[MATTER[id][0]], id);
