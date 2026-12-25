@@ -37,7 +37,7 @@ const round = (v, n = 1000) => Math.round(v * n) / n;
 
 export const levelOf = (floor, base) => Math.min(60, Math.max(1, Math.round(base * .5 + floor * 1.5)));
 export const toughness = floor => { const n = floor - 1; return round(Math.min(7, .72 + .055 * n + .0035 * n * n)); }; // how much life they have, next to one of the same level outside
-export const fierceness = floor => { const n = floor - 1; return round(1 + .07 * n + .026 * n * n); }; // and how much harder they hit (steeper since blows charge the spells: who never dodges ends about floor 9). It has no end, so in the end it is too much for everybody
+export const fierceness = floor => { const n = floor - 1; return round(1 + .07 * n + .038 * n * n); }; // and how much harder they hit (steeper since blows charge the spells and the charges go along from room to room: who never dodges ends about floor 9). It has no end, so in the end it is too much for everybody
 // Which room this is: always the same for the same seed. -> { floor, room, rooms, boss, mix, layout, seed, level, foes }
 export function roomAt({ seed, base, floor, room }) {
   const s = hash(`${seed}.${floor}.${room}`), R = rng(s), rooms = roomsOf(floor), last = floor % EVERY === 0 && room === rooms - 1, level = levelOf(floor, base), life = toughness(floor);
