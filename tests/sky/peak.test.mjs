@@ -110,5 +110,5 @@ test('who runs off the edge of the turtle never stands on something nobody sees'
   assert.ok(n > 30 && off > 15, `${off} of ${n} fell`);
 });
 test('beside the climbing walls the rock is closed: who walks against it stays on the ledge', () => {
-  for (const [x, y, z] of [[-1.2, 66.8, 9], [-0.9, 66.8, 9], [-2.6, 66.8, 9], [-2.2, 115.7, 8.5], [2, 115.7, 8.5]]) { place(x, y + 0.3, z); let low = 1e9; for (let t = 0; t < 2.5; t += DT) { run(0, -1); step(); low = min(low, p.y); } assert.ok(low > y - 1, `from ${[x, y, z]} down to ${low.toFixed(1)}`); }
+  for (const [x, y, z] of [[-1.2, 66.8, 9], [-0.9, 66.8, 9], [-2.6, 66.8, 9], [-2.8, 58.2, 10.6], [2.4, 75.6, 6], ...C.plan.rests.filter(q => q.road === 'up' && q.y > 100 && q.y < 120).flatMap(q => [[q.x - 1, q.y, q.z], [q.x + 1, q.y, q.z]])]) { place(x, y + 0.3, z); let low = 1e9; for (let t = 0; t < 2.5; t += DT) { const l = hypot(M[0] - x, M[1] - z); run((M[0] - x) / l, (M[1] - z) / l); step(); low = min(low, p.y); } assert.ok(low > y - 1, `from ${[x, y, z]} down to ${low.toFixed(1)}`); }
 });
