@@ -58,7 +58,8 @@ const BARS = [['hips', 'chest', .18], ['hips', .2, [0, -.2, 0], [0, 0, 0]], ['ch
 const bars = BARS.map(b => ({ a: V(), ab: V(), l: 1, r: 0 })), s = V(), c = V();
 function shape(B) { BARS.forEach(([a, b, r, to], i) => {
   const o = bars[i], own = typeof b === 'number'; o.r = !B[a] ? 0 : own ? b : r + (a[0] === 't' && B.x_m0 ? .025 : 0); if (!o.r) return;
-  spot(o.a, B[a], own ? c.set(...r) : null); if (own) spot(o.ab, B[a], c.set(...to)); else spot(o.ab, B[b]); o.ab.sub(o.a); o.l = o.ab.lengthSq() || 1;
+  spot(o.a, B[a], own ? c.set(...r) : null); if (own) { c.set(...to); if (B.x_m0 && a[2] === 'k') c.y = -.38; spot(o.ab, B[a], c); } // a long skirt reaches to the knee
+  else spot(o.ab, B[b]); o.ab.sub(o.a); o.l = o.ab.lengthSq() || 1;
 }); }
 function free(lo, hi, floor) {
   for (let j = 0; j <= 13; j++) {
@@ -91,7 +92,7 @@ export function createHold() {
       save(B, 0); save(B, 3);
       for (let i = 0; i < 14; i++) {
         reach(B, 'r', at, dir); spot(at, B.hand_r, FIST); reach(B, 'l', left.copy(at).addScaledVector(dir, row[20]), dir);
-        if (left.sub(spot(aim, B.hand_l, fist.l)).lengthSq() < 4e-6) break; at.addScaledVector(left, -1.05); free(lo, hi, floor); free(lo, hi, floor);
+        if (left.sub(spot(aim, B.hand_l, fist.l)).lengthSq() < 4e-6) break; at.addScaledVector(left, -1.05); if (i < 9) { free(lo, hi, floor); free(lo, hi, floor); } // the hands have the last word
       }
       if (k < 1) { // on its way there or back: the right one goes halfway, the left one to where the weapon then is
         back(B, 'r', 0, k); turned(R, B.hand_r); dir.copy(GRIP).applyQuaternion(R).normalize(); spot(at, B.hand_r, FIST);
