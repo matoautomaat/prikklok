@@ -131,8 +131,8 @@ class Straw { // what the fight picture asks of a body (echo/beasts.js), for som
 export function createPractice({ C, w, floor, settings }) {
   const group = new T.Group(), toon = o => w.look?.toon ? w.look.toon(o) : new T.MeshLambertMaterial({ vertexColors: true }), start = C.start || { x: 1, z: 13 };
   const spots = SPOTS.map(q => ({ ...q, y: floor(q.x, q.z, 3), yaw: Math.atan2(start.x - q.x, start.z - q.z) })), body = figure();
-  const list = spots.map((q, i) => { const m = toon({ kind: 'cloth', vertexColors: true, color: ['#ffffff', '#fffffe', '#fffffd'][i] }), B = new Straw(body, m, q); w.look?.outline?.(B.mesh, 1); group.add(B.root); return B; });
-  const sign = new T.Mesh(board(), toon({ kind: 'wood', vertexColors: true, color: '#fffffc' })); sign.position.set(4, floor(4, 6, 3), 6); sign.rotation.y = Math.atan2(start.x - 4, start.z - 6); sign.castShadow = true; w.look?.outline?.(sign, 1); group.add(sign);
+  const list = spots.map((q, i) => { const m = toon({ kind: 'cloth', vertexColors: true, color: ['#ffffff', '#fffffe', '#fffffd'][i] }), B = new Straw(body, m, q); w.look?.outline?.(B.mesh, 1); w.opens?.(B.root); group.add(B.root); return B; });
+  const sign = new T.Mesh(board(), toon({ kind: 'wood', vertexColors: true, color: '#fffffc' })); sign.position.set(4, floor(4, 6, 3), 6); sign.rotation.y = Math.atan2(start.x - 4, start.z - 6); sign.castShadow = true; w.look?.outline?.(sign, 1); w.opens?.(sign); /* CLEAR */ group.add(sign);
   group.name = 'practice'; w.scene.add(group);
   return {
     spots, list, group, body: id => list[spots.findIndex(q => q.id === id)],

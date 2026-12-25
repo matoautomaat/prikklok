@@ -17,6 +17,9 @@ export const LENS = {
   speed: .95, haste: 2.3, start: 5, dash: 11, open: 3.8, // PHONE: open: the fight begins and the animal stands behind you
   // rad/s and rad/s2: usually; when who strikes is out of the picture
   tall: 6.2, // PHONE: the same for a phone held upright (it was 8.2: the animal was a stamp in a field of grass)
+  step: 5, also: 2.4, brisk: 1.5, // PHONE: upright a group did not fit: metres back while another one is at the edge, how much the others count (.6 on a wide screen: there they are in the picture anyway), rad/s round a group
+  slide: 1.1, // PHONE: metres the lens goes aside with a group: with you in the middle half of a narrow picture was empty
+  under: 1, // how bad it is when whom you fight is under your thumb
   near: 5, reach: .42, // PLAY: metres back on a wide screen, and so much more for every metre between you two
   better: .25, itch: .1, // so much better a place must be, for so long, before the lens leaves where it is
   flat: .3, thumb: [.42, .7], // PHONE: a quick swipe tips the view as well: never further than flat .. steep, and after a while it is back where you can read the animal
@@ -36,7 +39,7 @@ export function covered(eye, me, e, w, h) {
 // Where a point stands in the picture: x and y from -1 to 1, z the metres before the lens. o: yaw, pitch, dist, up, look, fov, aspect
 export function spot(o, me, x, y, z, out = {}) {
   const cp = cos(o.pitch), sp = sin(o.pitch), fx = sin(o.yaw), fz = cos(o.yaw), dx = x - me.x + fx * cp * o.dist, dy = y - me.y - o.up - sp * o.dist, dz = z - me.z + fz * cp * o.dist;
-  const down = atan2(sp * o.dist + sp / cp * 3 - o.look, cp * o.dist + 3), f = dx * fx + dz * fz, r = -dx * fz + dz * fx, c = cos(down), s = sin(down), T = tan(o.fov * PI / 360);
+  const down = atan2(sp * o.dist + sp / cp * 3 - o.look, cp * o.dist + 3), f = dx * fx + dz * fz, r = -dx * fz + dz * fx + (o.slide || 0), c = cos(down), s = sin(down), T = tan(o.fov * PI / 360);
   const deep = f * c - dy * s, high = f * s + dy * c; out.z = deep; out.x = deep > .1 ? r / deep / T / o.aspect : 9 * (sign(r) || 1); out.y = deep > .1 ? high / deep / T : -9; return out;
 }
 const over = (v, a, b) => clamp((abs(v) - a) / (b - a), 0, 1);
@@ -48,7 +51,7 @@ export function thumbs(x, y, tall) {
 
 export function createFightLens({ C, cam, camera, view }) {
   const low = new Float32Array(SIDES), high = new Float32Array(SIDES), eye = {}, at = {}, o = { yaw: 0, pitch: 0, dist: 0, up: 1.35, look: .7, fov: 50, aspect: 1 };
-  let goal = 0, itch = 0, spin = 0, rest = 0, own = 0, held = null, next = 0, up = 0, far = 0, begun = false, first = 0, fresh = 0, full = 7, shut = 0, odd = false;
+  let goal = 0, itch = 0, spin = 0, rest = 0, own = 0, held = null, next = 0, up = 0, far = 0, more = 0, slide = 0, begun = false, first = 0, fresh = 0, full = 7, shut = 0, odd = false;
   const cross = (table, yaw) => { const s = ((yaw / WAY) % SIDES + SIDES) % SIDES, i = floor(s), k = s - i; return table[i % SIDES] * (1 - k) + table[(i + 1) % SIDES] * k; };
   const place = (me, yaw, pitch, dist) => { eye.x = me.x - sin(yaw) * cos(pitch) * dist; eye.y = me.y + o.up + sin(pitch) * dist; eye.z = me.z - cos(yaw) * cos(pitch) * dist; return eye; };
   // Is there ground or a wall between you and the lens there? 0: free, 1: it would have to stand on your neck. What goes thin by itself (trees, stones) does not count.
@@ -58,25 +61,31 @@ export function createFightLens({ C, cam, camera, view }) {
     clear.firm = clear.tight = false; return v;
   }
   function feel(me, i, e) { const h = e ? size(e).h : 0; low[i] = room(me, i, LENS.pitch, e, h); high[i] = low[i] ? room(me, i, LENS.steep, e, h) : 0; }
+  // How far aside the lens stands there, so that you and everybody round you lie evenly about the middle. + is the side of spot()'s x
+  function evenly(yaw, s) {
+    if (camera.aspect >= .85) return 0; const fx = sin(yaw), fz = cos(yaw); let lo = 0, hi = 0, n = 0;
+    for (const q of s.F.enemies) { if (q.hp <= 0 || q.dummy) continue; const dx = q.x - s.me.x, dz = q.z - s.me.z; if (dx * dx + dz * dz > 49) continue; const r = dz * fx - dx * fz; n++; lo = min(lo, r); hi = max(hi, r); }
+    return n < 2 ? 0 : clamp(-(lo + hi) / 2, -LENS.slide, LENS.slide);
+  }
   // What a place costs. e: the one you look at, danger: whose blow is on its way
   function price(yaw, s, e, danger, calm) {
-    const me = s.me; o.yaw = yaw; place(me, yaw, o.pitch, o.dist); let sum = 4 * min(cross(low, yaw), .18 + cross(high, yaw)), lost = 0;
+    const me = s.me; o.yaw = yaw; o.slide = evenly(yaw, s); place(me, yaw, o.pitch, o.dist); let sum = 4 * min(cross(low, yaw), .18 + cross(high, yaw)), lost = 0, other = 0;
     for (const q of s.F.enemies) {
-      if (q.hp <= 0 || q.dummy) continue; const main = q === e, hot = q === danger, w = hot ? 3 : main ? 2.4 : .6, { w: wide, h } = size(q), d = hypot(q.x - me.x, q.z - me.z); if (!main && !hot && d > 7) continue;
-      spot(o, me, q.x, q.y + h * .5, q.z, at); const gone = max(over(at.x, .5, .95), at.y > 0 ? over(at.y, .72, .95) : over(at.y, .6, .9), s.touch ? .6 * thumbs(at.x, at.y, camera.aspect < .85) : 0);
-      sum += w * gone; if (main || hot) lost = max(lost, gone); if (!calm) sum += w * max(0, covered(eye, me, q, wide, h) - .08);
+      if (q.hp <= 0 || q.dummy) continue; const main = q === e, hot = q === danger, w = hot ? 3 : main ? 2.4 : camera.aspect < .85 ? LENS.also : .6, { w: wide, h } = size(q), d = hypot(q.x - me.x, q.z - me.z); if (!main && !hot && d > 7) continue;
+      spot(o, me, q.x, q.y + h * .5, q.z, at); const gone = max(over(at.x, .5, .95), at.y > 0 ? over(at.y, .72, .95) : over(at.y, .6, .9), s.touch ? (camera.aspect >= .85 ? .6 : main || hot ? LENS.under : .3) * thumbs(at.x, at.y, camera.aspect < .85) : 0);
+      sum += w * gone; if (main || hot) lost = max(lost, gone); else other = max(other, gone); if (!calm) sum += w * max(0, covered(eye, me, q, wide, h) - .08);
     }
-    price.lost = lost; return sum;
+    price.lost = lost; price.other = other; return sum;
   }
-  function begin(wait = 0) { begun = false; first = wait; view.steep = LENS.steep; }
+  function begin(wait = 0) { begun = false; first = wait; view.steep = LENS.steep; view.slide = 0; }
   function step(dt, s) {
     const { me, F, turned, reduced } = s, e = F.target || F.primary, danger = threat(F), d = hypot(e.x - me.x, e.z - me.z), tall = camera.aspect < .85;
-    if (!begun) { begun = true; goal = cam.yaw; itch = spin = own = up = shut = 0; rest = first; fresh = 1.4; held = null; far = view.dist = cam.now?.dist || 7; for (let i = 0; i < SIDES; i++) low[i] = high[i] = 0; next = 0; }
+    if (!begun) { begun = true; goal = cam.yaw; itch = spin = own = up = shut = more = slide = view.slide = 0; rest = first; fresh = 1.4; held = null; far = view.dist = cam.now?.dist || 7; for (let i = 0; i < SIDES; i++) low[i] = high[i] = 0; next = 0; }
     o.fov = camera.fov; o.aspect = camera.aspect; o.up = tall ? 1.3 : 1.35; o.look = tall ? .75 : .7;
     // ---- how far away, how far down
     let many = 0; for (const q of F.enemies) if (q !== e && q.hp > 0 && !q.dummy && hypot(q.x - me.x, q.z - me.z) < 7) many = tall ? 1.1 : .8; // a group: a step further back
     const big = tall || e.boss ? 0 : clamp(size(e).h - 1.2, 0, 1.6) * 1.1; // PLAY: a big animal needs the room, a small one was 7 % of the picture on a pc
-    const zoom = clamp(cam.zoom || 1, .8, 1.35), near = clamp((3 - d) / 1.2, 0, 1), want = ((e.boss ? 12 : tall ? LENS.tall : LENS.near + big) + min(d, e.boss ? 12 : 7) * (e.boss ? .46 : LENS.reach) + many + clamp((me.y - e.y - 1.5) * .7, 0, 4)) * zoom; // and when you jump high above it
+    const zoom = clamp(cam.zoom || 1, .8, 1.35), near = clamp((3 - d) / 1.2, 0, 1), want = ((e.boss ? 12 : tall ? LENS.tall : LENS.near + big) + min(d, e.boss ? 12 : 7) * (e.boss ? .46 : LENS.reach) + many + more + clamp((me.y - e.y - 1.5) * .7, 0, 4)) * zoom; // and when you jump high above it
     far += (want - far) * (1 - exp(-2.2 * dt)); view.dist = far; full = want; o.dist = min(want, (cam.now?.dist || want) + .8);
     // ---- the ground: every picture one place round you and the one you look from
     // and whether you yourself are behind it at this moment. Then it does not wait: who sees nothing but grass cannot play.
@@ -93,13 +102,15 @@ export function createFightLens({ C, cam, camera, view }) {
     o.pitch = max(.1, cam.pitch);
     // ---- where to stand
     if (rest > 0) { goal = cam.yaw; spin = 0; return; }
-    const calm = reduced || own > 0, now = price(cam.yaw, s, e, danger, calm), lost = price.lost, old = goal === cam.yaw ? now : price(goal, s, e, danger, calm) + .3 * abs(turn(goal - cam.yaw)); let best = now, to = cam.yaw;
+    const calm = reduced || own > 0, now = price(cam.yaw, s, e, danger, calm), lost = price.lost, side = price.other, old = goal === cam.yaw ? now : price(goal, s, e, danger, calm) + .3 * abs(turn(goal - cam.yaw)); let best = now, to = cam.yaw;
     // Looking round costs something: every second picture is soon enough.
     odd = !odd; if (odd) for (let i = 1; i <= 26; i++) for (const k of [-1, 1]) { const a = k * i * .12, c = price(cam.yaw + a, s, e, danger, calm) + .3 * abs(a); if (c < best - .001) { best = c; to = cam.yaw + a; } }
     const hurry = lost > .35 || blind; if (odd) itch = best + LENS.better < old ? itch + 2 * dt : 0;
     if (odd && itch > (hurry ? .03 : LENS.itch)) { goal = turn(to); itch = 0; }
+    more += ((tall ? LENS.step * min(1, side * 2) : 0) - more) * (1 - exp(-(side > .1 ? 2.5 : .5) * dt)); // the second one at the edge of an upright picture: a step back for as long as that lasts
+    slide += (evenly(cam.yaw, s) - slide) * (1 - exp(-3 * dt)); view.slide = -slide; // camera.js counts it to the right, spot() what it does to the others
     // ---- and going there: it sets off softly, and slows down in time
-    const left = turn(goal - cam.yaw), soon = hurry && fresh > 0, A = soon ? LENS.dash * 2 : hurry ? LENS.dash : LENS.start, top = (soon ? LENS.open : hurry ? LENS.haste : LENS.speed) * (reduced ? .7 : 1), v = sign(left) * min(top, sqrt(2 * A * .5 * abs(left)), abs(left) * 6);
+    const left = turn(goal - cam.yaw), soon = hurry && fresh > 0, A = soon ? LENS.dash * 2 : hurry ? LENS.dash : LENS.start, top = (soon ? LENS.open : hurry ? LENS.haste : tall && many ? LENS.brisk : LENS.speed) * (reduced ? .7 : 1), v = sign(left) * min(top, sqrt(2 * A * .5 * abs(left)), abs(left) * 6);
     spin += clamp(v - spin, -A * dt, A * dt); if (abs(left) < .004 && abs(spin) < .05) spin = 0; cam.yaw = turn(cam.yaw + spin * dt);
   }
   return { begin, step, get yours() { return held != null; }, get goal() { return goal; }, get spin() { return spin; }, low, high };
