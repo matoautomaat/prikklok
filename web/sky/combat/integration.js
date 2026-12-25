@@ -143,7 +143,7 @@ export function createHunt(context) {
   const aggro = createAggro({ C, p, wilds, hero, sees: visible, say(o, kind) { cry(o, kind); if (kind === 'notice') moods.tell(o); } });
   const moods = createMoods({ root, w, word, name: q => hud.name(q) });
   // GIANT: the five of the dark mountain, in their own lair (lair.js)
-  const lair = land === 'peak' ? createLair({ C, p, land: () => parts.resto?.lair, tickets, hero, sees: visible, reach: () => DRAW[options.stats.family] || WEAPON, clock: () => store.now() }) : null;
+  const lair = C.guards?.some(g => g.giant) && land !== 'isles' ? createLair({ C, p, land: () => parts.resto?.lair, tickets, hero, sees: visible, reach: () => DRAW[options.stats.family] || WEAPON, clock: () => store.now() }) : null;
   // The weapon button is only there with something to fight around you (armed.js).
   const armed = createArmed({ p, list: () => parts.wild?.list.values() || [], free, straw: d => yard?.near(p, d), giant: () => lair?.near() });
   let power = strength(), open = null, loose = null, waitFor = 0, told = false, lastEnd = 0, was = { x: p.x, z: p.z }, looked = 0;
@@ -184,7 +184,7 @@ export function createHunt(context) {
     }
     if (!duel) return false;
     tickets.used(ticket);
-    const cp = p.last || (land === 'peak' ? C.checkpoints[p.cp] : p);
+    const cp = p.last || (lair ? C.checkpoints[p.cp] : p);
     checkpoint = { x: cp.x, y: cp.y, z: cp.z, yaw: cp.yaw ?? p.yaw };
     active = true; ending = false; F = duel.F; next = null; intro = spin = 0; framing.clear(); quiet = mine ? 1 : 0; waitFor = 0;
     lastPitch = cam.pitch; previousShake = cam.shake; cam.near = null;
@@ -413,7 +413,7 @@ export function createHunt(context) {
     if (n.B) models.set(primary.id, n.B);
     const enemies = [primary], extra = q && second(primary);
     if (extra) enemies.push(extra);
-    const cp = p.last || (land === 'peak' ? C.checkpoints[p.cp] : p);
+    const cp = p.last || (lair ? C.checkpoints[p.cp] : p);
     checkpoint = { x: cp.x, y: cp.y, z: cp.z, yaw: cp.yaw ?? p.yaw };
     let result, slowly;
     try {

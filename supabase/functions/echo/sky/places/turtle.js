@@ -17,4 +17,5 @@ export const HERD = {
   fair: { name: ['Fair', '云上游乐园'], at: [23, 50], at5: [22, 45], veil: ['#2B2F78', '#8A66B0', '#F4B090', '#FFDCC8'] },
   peak: { name: ['Giants\' Mountain', '巨兽山'], at: [77, 79], veil: ['#232B3C', '#4A5668', '#8C97A2', '#AEB8C2'], note: ['Giants live here. Bring your strongest friends', '这里住着巨兽，带上最强的伙伴吧'] },
   park: { name: ['Disney Park', '迪士尼乐园'], at: [50, 53], veil: ['#35468D', '#67BECD', '#FFDAB2', '#FFF4E2'], note: ['Leave now', '即刻出发'], far: 'isles' },
+  bellwater: { name: ['Bellwater Reach', '钟水湾'], at: [23, 79], veil: ['#4B7E92', '#A8CFCB', '#F6E3BE', '#FFF6E2'], note: ['A stag with bells in its antlers', '角上挂着钟的巨鹿'] },
 };
