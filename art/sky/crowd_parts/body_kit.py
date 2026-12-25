@@ -38,7 +38,7 @@ def oval(a, w, f, b, p=2.3):
 class Body:
     def __init__(s, who, lo=False, sh=.132, arm=1., hip=.078, Z=2):
         s.id, s.lo, s.info = who, lo, WHO[who]; s.B = bones(sh, arm, hip); s.at = {n: q for n, _, q in s.B}; s.arm = arm; s.V, s.F, s.U, s.W, s.M, s.G, s.n = [], [], [], [], [], [], 0
-        s.Z = Z; s.c = np.ones((256 * Z, 384 * Z, 3)) * .5; s.rng = np.random.default_rng(int(who[1:]) + (100 if who[0] == 's' else 0)); s.torso = None; s.extra = {}
+        s.Z = Z; s.c = np.ones((256 * Z, 384 * Z, 3)) * .5; s.rng = np.random.default_rng(int(''.join(q for q in who if q.isdigit()) or 77) + (100 if who[0] == 's' else 0)); s.torso = None; s.extra = {}; s.calm = 0; s.H = np.zeros((256 * Z, 384 * Z)); s.edges = {} # H: how high the folds lie, in dots of the cell
     # ---------------------------------------------------------------- shapes
     def add(s, V, F, uv, W, made='cloth', group=None):
         """uv: in dots of the cell (384 x 256). W: function of the points, or the name of a bone"""
@@ -92,13 +92,13 @@ class Body:
         prof = prof or s.torso; a, y = np.broadcast_arrays(np.asarray(a, float), np.asarray(y, float)); q = prof(y); x, z = oval(a, q[..., 0] + off, q[..., 1] + off, q[..., 2] + off, p); return np.stack([x, y, z + (q[..., 3] if q.shape[-1] > 3 else 0)], -1)
     def patch(s, G, rect, W, off=.008, prof=None, made='cloth', thick=.006, p=2.3):
         """a piece that lies on the clothes: G rows x columns x (angle, height); its edges bend down to the cloth. rect = its picture"""
-        G = np.asarray(G, float); r, m = G.shape[:2]; P = s.on(G[..., 0], G[..., 1], off, prof, p); x0, y_, w_, h_ = rect; u, v = np.meshgrid(np.linspace(0, 1, m), np.linspace(0, 1, r)); uv = np.stack([x0 + .5 + u * (w_ - 1), y_ + .5 + v * (h_ - 1)], -1)
+        G = np.asarray(G, float); r, m = G.shape[:2]; off += .010 * s.lo; P = s.on(G[..., 0], G[..., 1], off, prof, p); x0, y_, w_, h_ = rect; u, v = np.meshgrid(np.linspace(0, 1, m), np.linspace(0, 1, r)); uv = np.stack([x0 + .5 + u * (w_ - 1), y_ + .5 + v * (h_ - 1)], -1)
         if thick and not s.lo:
             c = P.reshape(-1, 3).mean(0); I = s.on(G[..., 0], G[..., 1], off - thick - .004, prof, p); P = np.concatenate([I[:1], P, I[-1:]]); uv = np.concatenate([uv[:1], uv, uv[-1:]]); P = np.concatenate([np.concatenate([I[:1, :1], I[:, :1], I[-1:, :1]]), P, np.concatenate([I[:1, -1:], I[:, -1:], I[-1:, -1:]])], 1); uv = np.concatenate([uv[:, :1], uv, uv[:, -1:]], 1)
         return s.grid(P, uv, W, made)
     def band(s, path, wide, rect, W, off=.009, prof=None, made='cloth', p=2.3):
         """a strap over the clothes: path of (angle, height) or of points in space"""
-        P = np.asarray(path, float); P = s.on(P[:, 0], P[:, 1], off, prof, p) if P.shape[1] == 2 else P; T = unit(np.gradient(P, axis=0)); N = unit(P * A(1, 0, 1) + A(0, 1e-6, 0)) if P.shape[1] == 3 else None; S = unit(np.cross(T, N)); n = len(P); t = np.linspace(0, 1, n); x0, y_, w_, h_ = rect
+        P = np.asarray(path, float); P = s.on(P[:, 0], P[:, 1], off + .010 * s.lo, prof, p) if P.shape[1] == 2 else P; T = unit(np.gradient(P, axis=0)); N = unit(P * A(1, 0, 1) + A(0, 1e-6, 0)) if P.shape[1] == 3 else None; S = unit(np.cross(T, N)); n = len(P); t = np.linspace(0, 1, n); x0, y_, w_, h_ = rect
         G = np.stack([P - S * wide / 2 - N * .004, P - S * wide / 2, P + S * wide / 2, P + S * wide / 2 - N * .004], 1) if not s.lo else np.stack([P - S * wide / 2, P + S * wide / 2], 1); q = [0, 0, 1, 1] if not s.lo else [0, 1]
         return s.grid(G, np.stack([np.tile(x0 + .5 + np.array(q) * (w_ - 1), (n, 1)), np.tile((y_ + .5 + t * (h_ - 1))[:, None], (1, len(q)))], -1), W, made)
     def rod(s, P, r, uv, W, n=5, made='cloth', flat=1., cap=True, up=A(0, 0, 1)):
@@ -122,10 +122,39 @@ class Body:
         x, y, w, h = [int(round(q * s.Z)) for q in rect]; return s.c[y:y + h, x:x + w]
     def fill(s, rect, col, light=.10, dark=.12, spot=.035, side=.0):
         """the colour of the cloth: lighter above, darker below, a little uneven as from a brush"""
-        a = s.area(rect); h, w = a.shape[:2]; v = np.linspace(0, 1, h)[:, None]; u = np.linspace(0, 1, w)[None]; c = hexc(col); k = 1 + light * (1 - v) ** 1.5 - dark * v ** 1.6 + side * np.cos(u * TAU); k = k + spot * (s.noise(h, w, 26) + .6 * s.noise(h, w, 9)); a[:] = np.clip(c * k[..., None], 0, 1); return a
+        a = s.area(rect); h, w = a.shape[:2]; v = np.linspace(0, 1, h)[:, None]; u = np.linspace(0, 1, w)[None]; c = hexc(col); s.edges[tuple(rect)] = 1; k = 1 + light * (1 - v) ** 1.5 - dark * v ** 1.6 + side * np.cos(u * TAU); k = k + spot * (s.noise(h, w, 26) + .6 * s.noise(h, w, 9)); a[:] = np.clip(c * k[..., None], 0, 1); return a
     def noise(s, h, w, size):
         from scipy.ndimage import zoom
         q = s.rng.normal(size=(int(h / size / s.Z * 2) + 4, int(w / size / s.Z * 2) + 4)); z = zoom(q, (h / (q.shape[0] - 3), w / (q.shape[1] - 3)), order=3)[:h, :w]; return z / max(1e-6, np.abs(z).max())
+    # ---------------------------------------------------------------- folds with height: they are laid in s.H, relief() paints light and shade on them, done() lets the cloth stand out there
+    def fold(s, rect, pts, wide=6., high=2.6, tip=(.25, .45), lean=.45):
+        """one fold: a ridge along pts (u, v), steep on its left when you follow it down, soft on its right. wide, high in dots of the cell. What leaves the picture on one side comes back on the other (u goes round)"""
+        x_, y_, w_, h_ = [int(round(q * s.Z)) for q in rect]; Hh = s.H[y_:y_ + h_, x_:x_ + w_]; h, w = Hh.shape; P0 = np.asarray(pts, float); n = 16; t = np.linspace(0, 1, len(P0)); q = np.linspace(0, 1, n); z = s.Z
+        P0 = np.stack([PchipInterpolator(t, P0[:, i])(q) if len(P0) > 2 else np.interp(q, t, P0[:, i]) for i in (0, 1)], -1); e = np.minimum(1, np.minimum((q + .02) / max(tip[0], .02), (1.02 - q) / max(tip[1], .02))); e = e * e * (3 - 2 * e)
+        for du in (-1, 0, 1):
+            P = (P0 + A(du, 0)) * A(w, h); m = wide * z * 3.4
+            if P[:, 0].max() < -m or P[:, 0].min() > w + m: continue
+            x0, y0 = np.maximum(np.floor(P.min(0) - m), 0).astype(int); x1, y1 = np.minimum(np.ceil(P.max(0) + m), (w, h)).astype(int)
+            if x1 <= x0 or y1 <= y0: continue
+            X, Y = np.meshgrid(np.arange(x0, x1) + .5, np.arange(y0, y1) + .5); best = np.full(X.shape, 1e9); sd = np.zeros(X.shape); k_ = np.zeros(X.shape)
+            for i in range(n - 1): p, d = P[i], P[i + 1] - P[i]; l = max(1e-6, d @ d); k = np.clip(((X - p[0]) * d[0] + (Y - p[1]) * d[1]) / l, 0, 1); dx, dy = X - p[0] - k * d[0], Y - p[1] - k * d[1]; r = np.hypot(dx, dy); j = r < best; best[j] = r[j]; sd[j] = (np.sign(dx * d[1] - dy * d[0]) * r)[j]; k_[j] = (e[i] + (e[i + 1] - e[i]) * k)[j]
+            W = wide * z * (.45 + .55 * k_); f = np.where(sd > 0, np.exp(-(best / (W * 1.55)) ** 1.35), np.exp(-(best / (W * lean * .8)) ** 2)); Hh[y0:y1, x0:x1] = np.maximum(Hh[y0:y1, x0:x1], high * k_ * f) + .35 * np.minimum(Hh[y0:y1, x0:x1], high * k_ * f) # a plane that comes up slowly and falls off at once: cloth, not a cord
+    def drape(s, rect, high=1.2, size=24):
+        """broad soft hills over a whole piece, longer than wide, so no part of it is one flat colour"""
+        x, y, w, h = [int(round(q * s.Z)) for q in rect]; a = s.noise(h, w, size) + .5 * np.repeat(s.noise(1, w, size * .5), h, 0); u = np.clip(np.minimum(np.arange(w), w - 1 - np.arange(w)) / (10. * s.Z), 0, 1)[None]; s.H[y:y + h, x:x + w] += np.clip(a + .4, 0, 2)[:h, :w] * high * u # 0 at both ends, where the picture closes
+    def relief(s, k=1.):
+        """light and shade on the folds, painted as on Bo's jacket: a clear shadow with one crisp edge, a soft one round it, a light along the top; and a dark edge where every piece of cloth ends"""
+        from scipy.ndimage import gaussian_filter as G
+        for x, y, w, h in s.edges: # each piece by itself, or the neighbour shines through
+            x, y, w, h = [int(round(q * s.Z)) for q in (x, y, w, h)]; H = s.H[y:y + h, x:x + w] * s.Z; b = s.c[y:y + h, x:x + w]
+            if H.size == 0 or b.size == 0: continue
+            if H.max() > .3:
+                H = G(H, .55 * s.Z, mode='nearest'); gy, gx = np.gradient(H); t = (gy * .72 + gx * .70) / np.sqrt(1 + gx * gx + gy * gy); cav = np.clip((G(H, 5. * s.Z, mode='nearest') - H) / (2.6 * s.Z), 0, 1); steep = np.hypot(gx, gy)
+                dark = .16 * step(.05, .20, -t) + .30 * step(.30, .80, steep) * (.45 + .55 * step(-.3, .3, -t)) + .30 * cav * (1 - .7 * step(.72, .90, G(b.min(-1), 2. * s.Z))) + .10 * np.clip(-t, 0, 1); light = .12 * step(.06, .24, t) * (1 - step(.35, .7, steep)) + .10 * step(.30, .75, G(H, 1.2 * s.Z) / (3. * s.Z)) * step(0, .12, t); dark, light = dark[..., None] * k, light[..., None] * k
+                m, M = b.min(-1, keepdims=True), b.max(-1, keepdims=True); sat = np.clip((M - m) / np.maximum(M, .05) * 2.2, 0, 1); d = 1 - dark * (A(.92, .84, .72) * (1 - sat) + A(.80, 1., 1.02) * sat) # white cloth gets a cool shadow, coloured cloth a deep warm one
+                b[:] = np.clip(b * d + (1 - b * d) * light * (.25 + .75 * M), 0, 1)
+            if w > 40 * s.Z and h > 7 * s.Z: # the edge above and below
+                v = np.minimum(np.arange(h) + .5, h - np.arange(h) - .5)[:, None, None] / s.Z; b[:] = b * (1 - .42 * (1 - step(.6, 1.9, v)))
     def stroke(s, rect, pts, wide=5., deep=.30, tip=(.15, .1), shine=.055, hard=True, both=False, cool=.5):
         """one fold: a dark stroke with one hard and one soft edge and a thread of light along the hard one. pts in (u, v); wide in dots; the soft side lies to the right when you follow the points down"""
         a = s.area(rect); h, w = a.shape[:2]; P = np.asarray(pts, float) * A(w, h); n = 18; t = np.linspace(0, 1, len(P)); q = np.linspace(0, 1, n); P = np.stack([PchipInterpolator(t, P[:, i])(q) if len(P) > 2 else np.interp(q, t, P[:, i]) for i in (0, 1)], -1); W = wide * s.Z * np.minimum(1, np.minimum((q + tip[0] * .3) / max(tip[0], 1e-3), (1 - q + tip[1] * .3) / max(tip[1], 1e-3))) * (.55 + .45 * np.sin(math.pi * q) ** .7)
@@ -155,8 +184,15 @@ class Body:
         X, Y = np.meshgrid(np.arange(x0, x1) + .5, np.arange(y0, y1) + .5); d = (np.hypot((X - x) / r, (Y - y) / ry) - 1) * min(r, ry); b = a[y0:y1, x0:x1]; f = (np.clip(.5 - d, 0, 1) * k)[..., None]; b[:] = b * (1 - f) + hexc(col) * f
         if ring is not None: g = np.clip(1.1 - np.abs(d) / (.45 * s.Z), 0, 1)[..., None] * .8; b[:] = b * (1 - g) + hexc(ring) * g
     # ---------------------------------------------------------------- at the end: stretched to the person, with bones
+    def swell(s, V, F, U, M, k=.0016, most=.0055):
+        """the cloth stands out where its folds are high; points that lie on each other move together, so nothing tears"""
+        x, y = np.clip((U * s.Z).astype(int), 0, A(s.H.shape[1], s.H.shape[0]).astype(int) - 1).T; h = np.minimum(np.maximum(s.H[y, x], 0) * k, most) * (M > .95); key = np.unique(np.round(V * 20000).astype(int), axis=0, return_inverse=True)[1].ravel(); m = key.max() + 1; c = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); n = np.zeros((m, 3)); a = np.zeros(m); b = np.zeros(m)
+        for i in range(3): np.add.at(n, key[F[:, i]], c)
+        np.add.at(a, key, h); np.add.at(b, key, 1); h = a / b; E = key[np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]])]; t = np.zeros(m); c = np.zeros(m) # one point alone never stands out: that gave a dark spot on white cloth
+        for i, j in ((0, 1), (1, 0)): np.add.at(t, E[:, i], h[E[:, j]]); np.add.at(c, E[:, i], 1)
+        return unit(n)[key] * (.4 * h + .6 * t / np.maximum(c, 1))[key][:, None]
     def done(s, extra=()):
         """-> arrays V F U(0..1 in the cell) W M G, and the rest places of the bones. extra: the head, in the pose of rig.py"""
-        h = s.info['head']; ky = (1.56 - .335 * h) / 1.225; K = A(1, ky, 1); V, F, U, W, M, G = [np.concatenate(q) for q in (s.V, s.F, s.U, s.W, s.M, s.G)]; V = V * K; rest = np.array([q for _, _, q in s.B]) * K; hb = HEADB * K
+        h = s.info['head']; ky = (1.56 - .335 * h) / 1.225; K = A(1, ky, 1); V, F, U, W, M, G = [np.concatenate(q) for q in (s.V, s.F, s.U, s.W, s.M, s.G)]; D_ = s.swell(V, F, U, M) if not s.lo and s.H.max() > .3 else V * 0; D_[:s.calm] = 0; V = V + D_; V = V * K; rest = np.array([q for _, _, q in s.B]) * K; hb = HEADB * K
         for i in (16, 17, 18, 19, 20, 23): rest[i] = hb + (s.B[i][2] - HEADB) * h
         return dict(V=V, F=F, U=U / A(384, 256), W=W / np.maximum(W.sum(1, keepdims=True), 1e-9), M=M, G=G, rest=rest, eye=hb + (A(0, EYE, .1) - HEADB) * h, mouth=hb + (A(0, MOUTH, .1) - HEADB) * h, h=h, ky=ky)

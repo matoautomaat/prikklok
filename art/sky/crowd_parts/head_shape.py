@@ -37,7 +37,9 @@ def surface(p, rings, turn):
     return np.stack([X, Y, Z], -1)
 def skull(p, far=False):
     """(points as rows x columns all the way round, sheet of the triangles). Column 0 = the back, the middle one = the nose"""
-    H = surface(p, RINGS[FAR_RINGS] if far else RINGS, FAR_TURN if far else TURN); M = H[:, ::-1] * np.array([-1, 1, 1]); return np.concatenate([M[:, :-1], H], 1)
+    H = surface(p, RINGS[FAR_RINGS] if far else RINGS, FAR_TURN if far else TURN)
+    if far: H = H * (1 + .035 * np.sin(np.minimum(FAR_TURN, 1.571))[None, :, None] * np.array([1, 0, 1])) # few corners cut the round shape short: a little wider, so it still reaches the hair
+    M = H[:, ::-1] * np.array([-1, 1, 1]); return np.concatenate([M[:, :-1], H], 1)
 def head_mesh(p, far=False, cover=None):
     """cover(points) -> True where hair or a hat lies over it: those triangles are left out"""
     G = skull(p, far); h, w = G.shape[:2]; V = G.reshape(-1, 3); F = quads(h, w)

@@ -1,5 +1,5 @@
 """WOLKENTUIN - the cloth, the steel, the paper and the scales of the figures of the lands: one picture each (see paint.py, CELLS)."""
-import math, numpy as np
+import math, os, tempfile, numpy as np
 from paint import *
 INK, RED = '#33222E', '#B8372C'
 def cell(n, **o): _, _, w, h = CELLS[n]; return Cell(w, h, **o)
@@ -38,16 +38,30 @@ def scales(): # the back of the dragon at u = 0 and 1, the belly in the middle; 
     for j in range(8): y = (j + .5) / 8; c.strokes([[(.355, y - .035), (.5, y + .022), (.645, y - .035)]], '#C08A3E', 5, soft=False); c.strokes([[(.375, y - .012), (.5, y + .040), (.625, y - .012)]], '#FFF4D2', 5, k=.7)
     for x in (.355, .645): c.strokes([[(x, 0), (x, 1)]], GOLD, 7, soft=False)
     return c.done()
+def metal(c, rows, hi, mid, low, line, dark=.62): # bent steel: every plate has a bright lip, a clear dark horizon, light from below and long streaks where the sky stands in it
+    a = np.asarray(c.im, float); h, w = c.h, c.w; hi, mid, low = (np.array(hexc(q), float) for q in (hi, mid, low)); X = np.arange(w) / w
+    for y0, y1 in zip(rows[:-1], rows[1:]):
+        r0, r1 = int(y0 * h), int(y1 * h); t = (np.arange(r1 - r0) + .5) / (r1 - r0); f = lambda *q: np.interp(t, *zip(*q))[:, None]
+        k = f((0, 1.), (.10, 1.), (.40, .30), (.54, .12), (.57, 0.), (1, 0.)); b = f((0, 0), (.54, 0), (.575, 1.), (.74, .55), (.93, .05), (1, 0)); q = mid * (1 - k) + hi * k; q = q * (1 - b) + low * b; a[r0:r1] = q[:, None] if q.ndim == 2 else q
+    s = np.zeros(w)
+    for x, z, k in ((.40, .030, 1.), (.455, .010, .7), (.62, .014, .6), (.12, .022, .6), (.86, .026, .7), (.985, .02, .5)): s += k * np.clip(1 - np.abs(X - x) / z, 0, 1) ** .6
+    d = np.clip(np.abs(((X * 2 + .5) % 1) - .5) * 2, 0, 1) ** 1.5; a = a * (1 - (1 - dark) * d)[None, :, None]; s = np.clip(s, 0, 1)[None, :, None] * .62; a = a * (1 - s) + 255 * s; c.im = Image.fromarray(a.clip(0, 255).astype('u1'))
+    for i in range(70): x, y = c.rng.uniform(0, 1, 2); c.strokes([[(x, y), (x + c.rng.uniform(.03, .12), y + .001)]], '#FFFFFF' if i % 2 else line, 1.1, tint=True, k=.28) # brushed
+    for y in rows[1:-1]: c.rect(0, y - .010, 1, y + .008, line, tint=True); c.rect(0, y + .008, 1, y + .022, '#FFFFFF', tint=True, k=.95)
+def rivets(c, n, y, r, col, line):
+    for i in range(n): x = (i + .5) / n; c.oval(x + .002, y + .006, r * 1.35, r * 1.35, line, tint=True, blur=.8, k=.8); c.oval(x, y, r, r, col); c.oval(x - r * .3 * c.k / c.w, y - r * .35 * c.k / c.h, r * .42, r * .42, '#FFF6D0')
+def etched(c, x, y, r, col, line, w, **o): c.cloud(x + .003, y + .007, r, line, w * 1.25, tint=True, k=.6, **o); c.cloud(x, y, r, col, w, **o); c.cloud(x - .001, y - .003, r, GOLD2, w * .34, k=.9, **o) # cut into the metal and filled with gold
 def plate(): # the friendly knight: u round, v from the neck to the hip: bright steel with clouds, rivets and red cords
-    c = cell('plate', base='#F2F4F6'); c.grade('#FFFFFF', '#C9D4E4', .1, 1.); c.folds(9, '#FFFFFF', w=16, k=.8, blur=7); c.folds(7, '#AEBCD2', w=16, k=.45, blur=8)
-    for y in (.30, .56, .80): c.rect(0, y, 1, y + .012, '#8E9CB6'); c.rect(0, y + .012, 1, y + .026, '#FFFFFF'); [c.oval((i + .5) / 16, y - .028, 3.2, 3.2, '#C49242') for i in range(16)]
-    for x, y, r, f in ((.33, .16, 24, 1), (.67, .16, 24, -1), (.13, .43, 19, 1), (.87, .43, 19, -1), (.30, .68, 20, -1), (.70, .68, 20, 1), (.02, .69, 18, 1)): c.cloud(x, y, r, GOLD, 4., flip=f, tail=.6)
-    c.strokes([[(.5, .0), (.5, .22)]], '#A9B7CC', 5, soft=False); band(c, .93, .07); return c.done()
+    c = cell('plate', base='#F2F4F6'); metal(c, (0, .30, .56, .80, 1.), '#FFFFFF', '#D8E0EC', '#8E9DBA', '#6C7A98', .70)
+    for y in (.30, .56, .80): rivets(c, 16, y - .034, 3.6, '#D9A548', '#6C7A98')
+    for x, y, r, f in ((.33, .15, 24, 1), (.67, .15, 24, -1), (.13, .42, 19, 1), (.87, .42, 19, -1), (.30, .67, 20, -1), (.70, .67, 20, 1), (.02, .67, 18, 1)): etched(c, x, y, r, GOLD, '#6C7A98', 4., flip=f, tail=.6)
+    for i in range(24): c.strokes([[((i + .2) / 24, .565), ((i + .8) / 24, .585)]], '#C8402E', 5.) # the red cord that ties the plates
+    c.strokes([[(.5, .0), (.5, .27)]], '#7E8CA8', 4, soft=False, tint=True); c.strokes([[(.506, .0), (.506, .27)]], '#FFFFFF', 3, soft=False, tint=True); band(c, .93, .07); return c.done()
 def steel(): # the bewitched armour: dark, worn, with old bronze
-    c = cell('steel', base='#FFFFFF'); c.grade('#FFFFFF', '#A8B0CC', 0, 1.); c.folds(12, '#5F6C92', w=13, k=.5, blur=7); c.folds(8, '#FFFFFF', w=5, k=.55, blur=2)
-    for y in (.24, .47, .70): c.rect(0, y, 1, y + .02, '#4C5678', tint=True); c.rect(0, y + .02, 1, y + .034, '#FFFFFF', tint=True, k=.8); [c.oval((i + .5) / 14, y - .03, 3, 3, '#B38A4C') for i in range(14)]
-    for x, y, r, f in ((.34, .12, 21, 1), (.66, .12, 21, -1), (.16, .36, 17, -1), (.84, .36, 17, 1), (.36, .59, 17, 1), (.64, .59, 17, -1), (.10, .83, 16, 1), (.90, .83, 16, -1)): c.cloud(x, y, r, '#C49A58', 3.4, flip=f, tail=.7)
-    for _ in range(26): x, y = c.rng.uniform(0, 1, 2); c.strokes([[(x, y), (x + c.rng.uniform(-.03, .03), y + c.rng.uniform(.01, .04))]], '#59668E', 2, tint=True, k=.7) # scratches
+    c = cell('steel', base='#FFFFFF'); metal(c, (0, .24, .47, .70, 1.), '#FFFFFF', '#C2CADF', '#66739A', '#465074', .58)
+    for y in (.24, .47, .70): rivets(c, 14, y - .038, 3.4, '#B98C48', '#3E4768')
+    for x, y, r, f in ((.34, .11, 21, 1), (.66, .11, 21, -1), (.16, .35, 17, -1), (.84, .35, 17, 1), (.36, .58, 17, 1), (.64, .58, 17, -1), (.10, .82, 16, 1), (.90, .82, 16, -1)): etched(c, x, y, r, '#C49A58', '#3E4768', 3.4, flip=f, tail=.7)
+    for _ in range(26): x, y = c.rng.uniform(0, 1, 2); q = (x + c.rng.uniform(-.03, .03), y + c.rng.uniform(.01, .04)); c.strokes([[(x, y), q]], '#4A567C', 2, tint=True, k=.8); c.strokes([[(x + .003, y), (q[0] + .003, q[1])]], '#FFFFFF', 1.2, tint=True, k=.7) # scratches
     band(c, .95, .05, '#A97B40', '#E6C486'); return c.done()
 def hair():
     c = cell('hair'); c.im.paste((222, 218, 226), (0, 0, c.w, c.h)); c.folds(26, '#A79CB2', w=6, k=.65, blur=1.5, lean=.02); c.folds(20, '#FFFFFF', w=5, k=.8, blur=1.2, lean=.02); m, d = c.mask()
@@ -61,7 +75,7 @@ def fur():
     c = cell('fur'); c.im.paste((226, 222, 226), (0, 0, c.w, c.h))
     for i in range(70): x, y = c.rng.uniform(0, 1), c.rng.uniform(-.1, .9); q = c.rng.uniform(-.04, .04); c.strokes([[(x, y), (x + q, y + .12), (x + q * 2.4, y + .26)]], '#A9A0B4' if i % 2 else '#FFFFFF', 7, tint=True, k=.75, blur=1)
     return c.done()
-def tee(): c = cell('tee'); c.folds(9, w=10, k=.5); c.rect(0, .93, 1, .95, '#B9B2CC', tint=True); return c.done()
+def tee(): c = cell('tee'); c.folds(9, w=10, k=.75); [c.strokes([[(x, y), (x + .10, y + .035), (x + .22, y + .01)]], '#ABA2C4', 7, tint=True, blur=1.2, k=.7) for x, y in ((.05, .52), (.30, .60), (.55, .50), (.76, .62), (.12, .84), (.45, .87), (.70, .82))]; c.rect(0, .93, 1, .95, '#B9B2CC', tint=True); return c.done()
 def shirt():
     c = cell('shirt'); c.folds(9, w=10, k=.45); c.rect(.475, 0, .525, 1, '#FFFFFF', tint=True); c.strokes([[(.475, 0), (.475, 1)], [(.525, 0), (.525, 1)]], '#8F88A6', 2.5, soft=False, tint=True); [c.oval(.5, (i + .5) / 7, 3.6, 3.6, GOLD) for i in range(7)]; c.rect(.60, .30, .72, .46, '#E9E6F0', tint=True); c.strokes([[(.60, .30), (.60, .46), (.72, .46), (.72, .30), (.60, .30)]], '#8F88A6', 2, soft=False, tint=True); return c.done()
 def stripe():
@@ -79,7 +93,7 @@ def coat(): # a jacket that hangs open: what he wears below shows in the middle
     return c.done()
 def wood(): c = cell('wood', base='#A9713F', tint=False); c.folds(14, '#7A4A28', w=5, k=.7, tint=False, blur=1); c.folds(8, '#D9A468', w=4, k=.7, tint=False, blur=1); return c.done()
 def mist(): # the cloth of ghosts: soft long folds, thin below
-    c = cell('mist'); c.folds(12, '#B9C2E6', w=13, k=.6, blur=6, lean=.05); c.folds(9, '#FFFFFF', w=9, k=.9, blur=3, lean=.05); [c.cloud((i + .5) / 4, .30 + .3 * (i % 2), 16, '#FFFFFF', 3., flip=1 if i % 2 else -1, k=.7) for i in range(4)]; return c.done()
+    c = cell('mist'); c.folds(12, '#A4AFDC', w=13, k=.8, blur=5, lean=.05, crisp=.7); c.folds(9, '#FFFFFF', w=9, k=.9, blur=3, lean=.05); [c.cloud((i + .5) / 4, .30 + .3 * (i % 2), 16, '#FFFFFF', 3., flip=1 if i % 2 else -1, k=.7) for i in range(4)]; return c.done()
 def flats():
     x, y, w, h = CELLS['flat']; o = Image.new('RGBA', (w, h)); d = ImageDraw.Draw(o)
     for i, q in enumerate(FLATC): d.rectangle((i % 2 * 64, i // 2 * 64, i % 2 * 64 + 63, i // 2 * 64 + 63), fill=(*hexc(q), 255 if i in (0, 9) else 0))
@@ -102,9 +116,11 @@ def spooks(name): # the faces of the paper lantern and of the small one: brush s
         else: q = .20 if k == 'talk' else .14; P = [(.5 + math.cos(t) * (.17 if k == 'happy' else .13), .74 + (math.sin(t) * q if math.sin(t) > 0 else math.sin(t) * (.02 if k == 'happy' else .06))) for t in np.linspace(0, 2 * math.pi, 40)]; c.poly(P, '#7A2A34' if lamp else '#24506A'); c.oval(.5, .74 + q * .74, 14, 8, '#F07C78' if lamp else '#F59AAE'); c.strokes([P + P[:1]], ink, 4, soft=False); c.poly([(.40, .725), (.46, .728), (.432, .79)], '#FFFFFF'); c.poly([(.54, .728), (.60, .725), (.568, .79)], '#FFFFFF')
         o.paste(c.done(), (i % 2 * a, i // 2 * b))
     return o
+def person(n): # painted by folk_people.py, with its own scales
+    return Image.merge('RGBA', [c.resize(CELLS[n][2:], Image.LANCZOS) for c in Image.open(os.path.join(tempfile.gettempdir(), 'folk_kit', n[2:] + '.png')).split()]) # one by one: together PIL makes black of what is clear
 def sheet(only=None, old=None):
     o = old or Image.new('RGBA', (SHEET, SHEET), (255, 255, 255, 255))
     for n, (x, y, w, h) in CELLS.items():
         if only and n not in only: continue
-        o.paste(flats() if n == 'flat' else spooks(n) if n in ('f_lantern', 'f_imp') else faces(n) if n[:2] == 'f_' else globals()[n](), (x, y))
+        o.paste(flats() if n == 'flat' else person(n) if n[:2] == 'p_' else spooks(n) if n in ('f_lantern', 'f_imp') else faces(n) if n[:2] == 'f_' else globals()[n](), (x, y))
     return o

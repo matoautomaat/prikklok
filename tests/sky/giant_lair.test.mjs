@@ -54,7 +54,7 @@ test('never two of the same giant, also when its pack is late', async () => {
 });
 test('a giant that bowed lies down when you come back, lets you stroke it, and plays again', async () => {
   for (const id of FOUR) { const r = await rig({ bowed: [id] }); try {
-    const g = r.go(id); assert.ok(await r.until(20, () => r.L.GI.at(id)?.B?.body)); await r.until(0.3); assert.equal(r.L.GI.at(id).B.what, 'bow', id + ' stands up again'); assert.equal(r.L.near?.label, 'do.duel');
+    const g = r.go(id); await r.until(0.5); while (!r.beasts.ready(id)) await new Promise(q => setTimeout(q, 5)); /* the file, however busy the machine */ assert.ok(await r.until(20, () => r.L.GI.at(id)?.B?.body)); await r.until(0.3); assert.equal(r.L.GI.at(id).B.what, 'bow', id + ' stands up again'); assert.equal(r.L.near?.label, 'do.duel');
     const l = Math.hypot(g.stand.x - g.x, g.stand.z - g.z), k = 9.4 / l; r.at({ x: g.x + (g.stand.x - g.x) * k, y: g.stand.y, z: g.z + (g.stand.z - g.z) * k }); await r.until(1); assert.equal(r.L.near?.label, 'do.pet', id); } finally { r.dispose(); } }
 });
 test('somebody without a friend gets a word, not a fight that hangs', async () => {

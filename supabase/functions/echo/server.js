@@ -12,12 +12,13 @@ export const troubleOf = a => JSON.stringify(Object.fromEntries(['why', 'ph', 's
 
 // Playing together (web/sky/echo/together.js): the name of today's channel, for who is signed in and asks for it. Nobody can work it out without the secret
 // of the server, and tomorrow it is another one. Nothing is written down: who asked, and when, is not kept anywhere, not in the log either.
+// `who`: a mark that is always the same for the same person, so that a colleague you do not want to hear stays quiet after he closes the app. It cannot be turned back into a staff number.
 const DAY = 864e5, first = name => String(name ?? '').trim().split(/\s+/)[0] || '?';
-export async function togetherToday({ secret, name, now }) {
+export async function togetherToday({ secret, name, now, staff = null }) {
   if (!secret) return { room: null, name: '', now, until: now + DAY };
   const day = Math.floor(now / DAY), text = new TextEncoder(), key = await crypto.subtle.importKey('raw', text.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
-  const mac = new Uint8Array(await crypto.subtle.sign('HMAC', key, text.encode(`wolkentuin/together/${day}`)));
-  return { room: 'sky-' + [...mac.slice(0, 16)].map(b => b.toString(16).padStart(2, '0')).join(''), name: first(name), now, until: (day + 1) * DAY };
+  const made = async (what, n) => [...new Uint8Array(await crypto.subtle.sign('HMAC', key, text.encode('wolkentuin/' + what))).slice(0, n)].map(b => b.toString(16).padStart(2, '0')).join('');
+  return { room: 'sky-' + await made(`together/${day}`, 16), name: first(name), ...(staff == null ? {} : { who: await made(`mate/${staff}`, 6) }), now, until: (day + 1) * DAY };
 }
 
 // Ordinary staff and turn-based requests never need to load the replay graph.
@@ -32,7 +33,7 @@ export function makeEcho({ sql, roll = dice, secret = '', realtime = verifiedHun
   return async function run({ token, action, args } = {}) {
     // the time of the database: one clock for everybody, whichever machine answers
     const [me] = await sql`select s.id, s.name, (extract(epoch from clock_timestamp()) * 1000)::float8 as now from app_private.current_staff(${typeof token === 'string' ? token : ''}) s`;
-    if (action === 'together') return togetherToday({ secret, name: me.name, now: Math.floor(me.now) });
+    if (action === 'together') return togetherToday({ secret, name: me.name, now: Math.floor(me.now), staff: me.id });
     if (action === 'trouble') { console.log('echo trouble', troubleOf(args)); return {}; }
     return core.run({ staff: me.id, action, args: args ?? {}, now: Math.floor(me.now), roll });
   };

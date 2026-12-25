@@ -25,7 +25,7 @@ export function visitors(X,F,K){
     return a;
   }
   // Opposite promenades, with a free centre lane for the player.
-  const entrance=X.C.start.z-12;
+  const entrance=199;
   for(const s of sides){
     const p={x:s*1.74,z:entrance-16,r:.72,len:entrance-16-(byId.parade.z+4),speed:s<0?1.26:1.48};
     for(const f of (s<0?[.02,.16,.28,.46,.58,.77,.94]:[.08,.24,.42,.54,.56,.74,.88]))guest(p,(p.len+PI*p.r)*2*f);

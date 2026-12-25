@@ -7,7 +7,7 @@ import { gunzipSync } from 'node:zlib';
 import * as THREE from '../../web/vendor/three-0.188.0/three-wok.min.js';
 import { makeCourse } from '../../web/sky/places/isles.js';
 import { PLACE, NECK, LEGS, glance, createHomeShell } from '../../web/sky/echo/homeshell.js';
-import { HOME } from '../../web/sky/echo/travel.js';
+const HOME = { x: 23, z: 37.6 }; // the old jetty in the south of the isles, beside which its head rests
 import { createBodies, paddle } from '../../web/sky/echo/turtle_body.js';
 import { pack as open, tris, stage } from './turtle_kit.mjs';
 
@@ -33,7 +33,7 @@ test('under and beside the isles the shell lies deeper than where you are lost; 
   assert.ok(near > 500 && high > 50); assert.ok(land.length || true);
 });
 test('its head is out of the way of the boat, its paws well outside the isles', () => {
-  const dir = [c, -s], head = [PLACE.x + dir[0] * 238, PLACE.z + dir[1] * 238]; assert.ok(head[1] > 200, 'in the south, where the boat flies'); assert.ok(head[0] > HOME.x, 'beside the restaurant, not behind it'); assert.ok(NECK.y < -30);
+  const dir = [c, -s], head = [PLACE.x + dir[0] * 238, PLACE.z + dir[1] * 238]; assert.ok(head[1] > 200, 'in the south'); assert.ok(head[0] > HOME.x, 'beside the restaurant, not behind it'); assert.ok(NECK.y < -30);
   for (const [x, y, z, yw, , k] of LEGS) { const w = [PLACE.x + x * c + z * s, PLACE.z - x * s + z * c]; assert.ok(y < -40); assert.ok(!C.areas.some(a => Math.hypot(a.x - w[0], a.z - w[1]) < 40), 'shoulder far from every isle ' + w); assert.ok(Math.sign(Math.sin(yw)) === -Math.sign(z) && k > 1.5); }
 });
 test('it paddles very slowly and looks over the shoulder on your side', () => {

@@ -6,7 +6,7 @@ import { gunzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { R, M } from '../../web/sky/places/peak.js';
 
-const WEB = new URL('../../web/sky/', import.meta.url), ME = process.argv[1] === fileURLToPath(import.meta.url), A = 180, STEP = 2, Y = 63, TAU = Math.PI * 2, S = 2;
+const WEB = new URL('../../web/sky/', import.meta.url), ME = process.argv[1] === fileURLToPath(import.meta.url), A = 240, STEP = 1, Y = 126, TAU = Math.PI * 2, S = 2;
 const r = gunzipSync(readFileSync(new URL('assets/peak.pack', WEB))), n = r.readUInt32LE(12), J = JSON.parse(r.subarray(20, 20 + n)), B = r.subarray(28 + n), KIND = { 5122: ['getInt16', 2], 5123: ['getUint16', 2], 5125: ['getUint32', 4] };
 const list = i => { const a = J.accessors[i], v = J.bufferViews[a.bufferView], w = { SCALAR: 1, VEC3: 3 }[a.type], [get, size] = KIND[a.componentType], st = v.byteStride || w * size, d = new DataView(B.buffer, B.byteOffset + v.byteOffset + (a.byteOffset || 0)), o = new Float64Array(a.count * w); for (let k = 0; k < a.count; k++) for (let j = 0; j < w; j++) o[k * w + j] = d[get](k * st + j * size, true); return o; };
 export const tris = match => { const T = []; for (const m of J.meshes) { const q = J.scenes[0].extras.place[m.name]; if (!q || !match.test(m.name)) continue; const V = list(m.primitives[0].attributes.POSITION), F = list(m.primitives[0].indices), at = i => [0, 1, 2].map(j => V[i * 3 + j] / 8192 * q[3] + q[j]); for (let i = 0; i < F.length; i += 3) { const a = at(F[i]), b = at(F[i + 1]), c = at(F[i + 2]); T.push([a, b.map((v, j) => v - a[j]), c.map((v, j) => v - a[j])]); } } return T; };

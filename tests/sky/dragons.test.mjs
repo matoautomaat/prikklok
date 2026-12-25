@@ -42,7 +42,7 @@ test('far away and low in the sky from wherever you stand: never over your head'
 // the part itself with a stage of nothing: what it fetches and draws, and when
 test('nothing is fetched until one is about to come; it stays far from a lens anywhere, and leaves nothing behind', async () => {
   const THREE = await import('../../web/vendor/three-0.188.0/three-wok.min.js'), old = { fetch: globalThis.fetch, Image: globalThis.Image }, asked = [];
-  globalThis.fetch = async u => { asked.push(String(u).split('/').pop()); return new Response(readFileSync(new URL(u))); }; globalThis.Image = class { set src(v) { if (v) queueMicrotask(() => this.onload?.()); } async decode() {} };
+  globalThis.fetch = async u => { asked.push(String(u).split('/').pop().split('?')[0]); return new Response(readFileSync(new URL(u))); }; globalThis.Image = class { set src(v) { if (v) queueMicrotask(() => this.onload?.()); } async decode() {} };
   try {
     const v = x => ({ value: x }), c = () => v(new THREE.Color()), U = { skyLow: c(), seaLit: c(), night: v(0.9), time: v(0), cloudMid: c(), fogCol: c(), fogFar: v(600) }, scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(50, 1.8, 0.2, 1400), a = act(N0); let now = (a.t0 - 300) * 1000;
     const D = await createDragons({ w: { scene, camera, look: { U, tier: 'medium', lean: 0, glsl: { uniforms: {}, pars: '', end: '' } }, renderer: { domElement: { height: 720 } } }, store: { now: () => now } }), rest = scene.children.length;

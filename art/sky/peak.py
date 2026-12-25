@@ -52,9 +52,11 @@ def cave(k, x, y, z):
 # ------------------------------------------------------------------ the mountain
 RIB = [r for r in P['ribbons'] if not r['inside']]
 EYES = [(-20.5, 48.4, 6.0, 1.0), (-15.8, 53.8, 13.7, 1.6), (-5.7, 117.8, -.4, 1.2), (27.2, 5.8, 19.6, 1.4), (28.5, 5.8, 18, 1.8), (36.9, 13.7, .1, 1.4), (30.4, 21.8, -33.6, 1.2), (-26.9, 45.4, .4, .9), (-20.5, 50, 11.3, 1.1), (.6, 61.8, 9.9, 1), (-2.6, 69.7, 7.2, 1), (10.1, 77.8, 5.8, 1)]; EYES_IN = [(-17.3, -13.3, -40.4, 1.1)] # here the lens stood in the rock (measured in the browser): a hollow of its own
+def along(x, z, r):                                                             # a piece of the long way: its own outline, but the height knows a little more of the way on both sides (hi)
+    d, h = way(x, z, r['pts']); return (d, way(x, z, r['hi'])[1]) if 'hi' in r else (d, h)
 def clear(x, y, z):                                                             # above every path, stone, bridge and climb there is air: below zero = keep free
     c = np.full(np.broadcast(x, y, z).shape, 1e3, 'f4')
-    for r in RIB: d, f = way(x, z, r['pts']); c = np.minimum(c, np.maximum((((d/(r['w']+.35))**3+(np.maximum(y-f, 0)/5.2)**3)**(1/3)-1)*r['w'], f-.05-y))
+    for r in RIB: d, f = along(x, z, r); c = np.minimum(c, np.maximum((((d/(r['w']+.35))**3+(np.maximum(y-f, 0)/5.2)**3)**(1/3)-1)*r['w'], f-.05-y))
     for a, b, d, e in EYES: c = np.minimum(c, np.sqrt((x-a)**2+(y-b)**2+(z-d)**2)-e)
     for t in P['teeth']:
         if t['y'] > 5: c = np.minimum(c, np.maximum(np.hypot(x-t['x'], z-t['z'])-t['r']-.7, np.maximum(t['y']-1.9-y, y-t['y']-5)))
@@ -65,8 +67,8 @@ def clear(x, y, z):                                                             
 def rockface(x, y, z):
     dx, dz = x-M[0], z-M[1]; d = np.hypot(dx, dz); a = np.arctan2(dx, dz); big = noise(x, y*.55, z, 13, 0, 2)-.5; mid = noise(x, y*.7, z, 5, 1, 2)-.42; ridge = 1-np.abs(2*noise(x, y*.35, z, 9, 2, 2)-1); r = R(a, y)-.55+3.6*np.maximum(big, -.1)+2.6*np.maximum(mid, -.12)+2.2*(ridge-.75); f = d-r; f = np.maximum(f*.86, y-125.86); f = np.maximum(f, -3.5-y)
     q = ROOM['quarry']; e = np.hypot(x-q['x'], z-q['z']); n = noise(x, y, z, 6, 3); low = np.maximum(46-y, 0); ring = np.maximum(np.maximum(e-(q['wall']-.3+2.4*n-low*.28), y-(57+7*n)), np.minimum(q['r']+.35+1.2*n*ss(y, 46, 49)-e, y-45.5)); ring = np.maximum(ring, -y+8+10*n); base = np.maximum(e-q['r']+low*.3-2, y-45.86); f = smin(f, np.minimum(ring, base), 1.2)
-    for r in RIB:                                                               # a shelf under every path
-        w, h = way(x, z, r['pts']); f = np.minimum(f, np.maximum(w-r['w']-.05+(h-y)*.42-.5*noise(x, y, z, 2.5, 1, 1)*ss(h-y, .2, 1.4), np.maximum(y-h+.10, h-5.5-y)))
+    for r in RIB+P['fill']:                                                     # a shelf under every path
+        w, h = along(x, z, r); f = np.minimum(f, np.maximum(w-r['w']-.05+(h-y)*.42-.5*noise(x, y, z, 2.5, 1, 1)*ss(h-y, .2, 1.4), np.maximum(y-h+.10, h-5.5-y)))
     for s in P['slabs']: h = s['y']; f = np.minimum(f, np.maximum(np.maximum(np.maximum(s['x0']-x, x-s['x1']), z-s['z1'])+(h-y)*(.25 if s.get('spur') else .45)-.35*n, np.maximum(np.maximum(y-h+.08, h-7-y), s['z0']-4-z)))
     for q in P['climbs']: f = np.minimum(f, np.maximum(np.maximum(np.abs(x-q['x'])-q['w']-.9-.5*n, np.abs(z-q['z']+2.4)-2.32), np.maximum(y-q['y1']+.08, q['y0']-1-y)))
     f = np.maximum(f, -clear(x, y, z)); return np.maximum(f, -tube(x, y, z, WAYS['crack'], amp=.6))
@@ -126,10 +128,17 @@ def disc(p, x, y, z, r, h, C=ROCK, seg=11):                                     
     for i in range(len(L)-1):
         for j in range(seg): o, q, e, w = i*seg+j, i*seg+(j+1) % seg, (i+1)*seg+j, (i+1)*seg+(j+1) % seg; T += [[o, w, q], [o, e, w]]
     V, T = flat(V, np.array(T)); p.add(V+[x, y, z], T, C); t = np.r_[[[0, 0, 0]], np.c_[r*k*np.sin(a), np.zeros(seg), r*k*np.cos(a)]]; p.add(t+[x, y, z], [[0, 1+j, 1+(j+1) % seg] for j in range(seg)], C)
-def strip(p, pts, w, C=ROCK, dy=0., edge=.12):                                  # the path itself, exactly as high as the rules say
+def strip(p, pts, w, C=ROCK, dy=0., edge=.12, hi=None):                                  # the path itself, exactly as high as the rules say
     q = np.array(pts, float); L = [q[0]]
     for a, b in zip(q[:-1], q[1:]): n = max(1, int(np.linalg.norm(b-a)/.9)); L += [a+(b-a)*i/n for i in range(1, n+1)]
-    q = np.array(L); d = np.gradient(q, axis=0); s = np.c_[d[:, 2], 0*d[:, 0], -d[:, 0]]; s /= np.maximum(np.linalg.norm(s, axis=1, keepdims=True), 1e-9); V, T = [], []; n = len(q)
+    q = np.array(L); d = np.gradient(q, axis=0)
+    if hi is not None:                                                          # a piece of the long way: at both ends across the bend, not across the piece, so two pieces share one edge and no wedge stays open
+        h = np.array(hi, float); a, b = (int(np.argmin(np.linalg.norm(h-e, axis=1))) for e in (q[0], q[-1])); unit = lambda v: v/max(np.linalg.norm(v[[0, 2]]), 1e-9)
+        if a > 0: d[0] = unit(h[a]-h[a-1])+unit(h[a+1]-h[a])
+        if b < len(h)-1: d[-1] = unit(h[b]-h[b-1])+unit(h[b+1]-h[b])
+        for k, e, on in ((0, -1, a > 0), (-1, 1, b < len(h)-1)):                # and it goes on for a bit under the next one: no slit where the bend or the width changes
+            if on: n = q[k]+unit(d[k])*[e*.7, 0, e*.7]; n[1] = way(n[0], n[2], hi)[1]-.04; q = np.r_[[n], q] if k == 0 else np.r_[q, [n]]; d = np.r_[[d[0]], d] if k == 0 else np.r_[d, [d[-1]]]
+    s = np.c_[d[:, 2], 0*d[:, 0], -d[:, 0]]; s /= np.maximum(np.linalg.norm(s, axis=1, keepdims=True), 1e-9); V, T = [], []; n = len(q)
     for i, o in enumerate((-1, -.96, 0, .96, 1)): e = 1+(edge*(rng.random(n)-.3) if i in (0, 1, 3, 4) else 0); V.append(q+s*(o*w*e if np.ndim(e) else o*w)[:, None] if np.ndim(e) else q+s*o*w); V[-1][:, 1] += dy-(.34 if i in (0, 4) else 0)
     V = np.concatenate(V)
     for i in range(4):
@@ -159,9 +168,29 @@ def heap(p, x, y, z, n, s, C=ROCK):                                             
 
 OUT = {}; H0, H1 = (6, 5) if 'dry' in sys.argv else (2.2, 1.8) if QUICK else (1.6, 1.35)   # dry: only to see whether this file runs; writes beside the pack
 # ------------------------------------------------------------------ outside
-V, T, g = skin(rockface, [-62, 52, -4.5, 129, -62, 46], H0); o = openness(g, V, normals(V, T)); C = np.c_[o, np.zeros((len(V), 3))]; print('mountain', len(V), len(T))
+V, T, g = skin(rockface, [-62, 52, -4.5, 129, -62, 46], H0); 
+def sweep(V):                                                                   # the net of the rock is coarse (1.6 m): what of it stands on the path is pushed to the edge, what lies under it goes a bit lower. So you walk on what you see
+    V = V.copy(); n = 0
+    for r in RIB:
+        if not r.get('way'): continue
+        q, w = np.array(r['pts'], float), r['w']+.12; d, h = along(V[:, 0], V[:, 2], r); on = (d < w) & (V[:, 1] > h-.6) & (V[:, 1] < h+4.5); low = on & (V[:, 1] < h+.35); V[low, 1] = np.minimum(V[low, 1], h[low]-.45); side = (d >= w) & (d < w+1) & (V[:, 1] > h-.12) & (V[:, 1] < h+.5); V[side, 1] = h[side]-.12; high = np.where(on & ~low)[0]; n += len(high)
+        for i in high:
+            x, z = V[i, 0], V[i, 2]; best = (1e9, x, z)
+            for a, b in zip(q[:-1], q[1:]): e = b[[0, 2]]-a[[0, 2]]; u = np.clip(((x-a[0])*e[0]+(z-a[2])*e[1])/max(e@e, 1e-9), 0, 1); f = a[[0, 2]]+e*u; k = np.hypot(x-f[0], z-f[1]); best = min(best, (k, f[0], f[1]))
+            k, fx, fz = best
+            if k > 1e-3: V[i, 0], V[i, 2] = fx+(x-fx)/k*w, fz+(z-fz)/k*w
+    print('swept', n); return V
+V = sweep(V); o = openness(g, V, normals(V, T)); C = np.c_[o, np.zeros((len(V), 3))]; print('mountain', len(V), len(T))
 out = Pile(); out.add(V, T, C); walk = Pile(); rng = np.random.default_rng(4)
-for r in RIB: strip(walk, r['pts'], r['w']+.1)
+PATH = [1, 0, 0, .75]                                                           # worn pale stone: you see from afar where the way goes
+for r in RIB: strip(walk, r['pts'], r['w']+.1, PATH if r.get('way') else ROCK, edge=.03 if r.get('way') else .12, hi=r['hi'] if r.get('way') else None)
+def wall(p, pts, n0=[0]):                                                       # the low wall on the outside: rough blocks close together, now and then a taller one with a small light in it
+    q = np.array(pts, float); L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(q[:, ::2], axis=0), axis=1))]; n = max(1, int(round(L[-1]/1.15))); st = L[-1]/n
+    for i in range(n):
+        u = (i+.5)*st; x, y, z = (np.interp(u, L, q[:, k]) for k in range(3)); a, b = (np.array([np.interp(u+e, L, q[:, k]) for k in range(3)]) for e in (-.4, .4)); d = b-a; yaw = np.arctan2(d[0], d[2]); n0[0] += 1; mark = n0[0] % 11 == 0; h = 1.15 if mark else .56+.14*rng.random()
+        box(p, (x, y+h/2-.25, z), (.24 if mark else .17+.06*rng.random(), h/2+.25, .30 if mark else st*.47), HEWN, yaw+(rng.random()-.5)*.09, .045)
+        if mark: ring(p, [(.15, 0), (.19, .14), (.03, .42)], (x, y+h-.02, z), EMBER, 6)
+for e in P['edges']: wall(walk, e)
 strip(walk, P['crackUp']['pts'], P['crackUp']['w']+.4, dy=.01); strip(walk, WAYS['crack']['p'], 2.0, dy=.01)
 for s in P['slabs']: box(walk, ((s['x0']+s['x1'])/2, s['y']-.3, (s['z0']+s['z1'])/2), ((s['x1']-s['x0'])/2+.04, .3, (s['z1']-s['z0'])/2+.04), HEWN)
 for t in P['teeth']:

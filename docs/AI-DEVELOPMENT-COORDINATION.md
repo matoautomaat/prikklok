@@ -19,6 +19,7 @@ One owner per part. Need a change in somebody else's part? A few lines are fine;
 | Six worlds, boat between them, 43 kinds of creatures, turn fights, temples, giants, book, wear, race, playing together | **live** |
 | Disney Park | Compact garden park with six districts, new palace, animated visitors, 30 attractions, eight rail stops and a direct travel map. The 14 rides have animated local passengers, room for up to three companions and a group camera. Returning players start at the quay once. Stamps remain local and each player rides independently. The boulevard framing change in camera.js is park-only. |
 | Codex, island playability | Fair cameras and track clearance, Peak waypoints and lifts, Castle jump guide, mansion dinner, Home camp and garden controls. Overlapping model downloads and less shoreline work on startup. Checked all eight rides, six stalls and all six worlds in Chromium with local-only saves. Real phones and the staff network still need testing. Combat untouched. |
+| Claude, friends see the same | **being built** (`claude/seen-by-friends`, not live). Messages carry gear, companions, what somebody does and his fight (`echo/mates_say.js`); one clock for stones, rides, dragons, turtles and wild animals (`echo/same_clock.js`, `echo/same_wild.js`); a list of who plays in all lands, not connected (`echo/mates_list.js`). A friend's weapon, blows, spells, falling and companions are drawn by `echo/mates_show.js` (with `mates_magic.js`, `mates_walk.js`, `mates_sound.js`), his animals by `echo/mates_foes.js`. Tried with two whole game pages on the pretend line, not on real phones |
 | Codex, two-player playtest | Nearby friends and names load first. Smoother starts and stops after standing still. Cleared the Home trails at Camp, Ember, Grove and Crags, the restaurant aisles, the Fair tower approach and the mansion doors and pond. Checked two local players on all six islands with the test page. |
 | Real-time combat | **live on `main` since 24-12 for all staff, against roaming animals only** (`opts.combat: 'wild'`). Giants, bosses and trainers are still turn by turn: `verifiedHunts` in `functions/echo/server.js` answers `locked` for them. Combat, equipment, bosses, capture and [animation checks](awakening/playtests.md). The [two-minute test](../tests/sky/realtime-long-fight.test.mjs) uses 13,908 of 24,000 characters for 7,200 ticks. The Edge handler loads its verifier on demand and checks runner movement on server terrain. Deno and disposable PostgreSQL accepted the two-minute replay. All 799 tests passed. See §13. No deployment or staff switch. |
 | Combat feel, round two (Claude) | `claude/combat-feel-build`, **branch only**. Poses and one habit per kind (`view_heavy.js`, `view_giant_pose.js`, `view_habits.js`, `rt_habits.js`, `rt_walk.js`), an answer blow after a perfect dodge (`rt_beat.js`), a lens that stands aside (`fight_lens.js`, `rt_target.js`), sounds you hear coming (`sound_ready.js`, `sound_level.js`), a smaller reward card. The rules changed: function first, then web. All tests pass; 650 made-up fights the same in browser and server. Nobody listened to the sound and no real phone was used |
@@ -28,12 +29,13 @@ One owner per part. Need a change in somebody else's part? A few lines are fine;
 | The far sky (Claude) | `claude/sky-wishes`, **branch only**. In the six lands you see nothing at the horizon but the other five lion turtles and weather; the painted isles, hills and golden tree are only for the closed old gardens (`look.js scenery()`). A dragon comes by once or twice per game day, 430 m away and about 60 percent of its old size (`echo/dragons.js PASS, AWAY`). `far.test.mjs` checks from every shore that all five lands are in sight |
 | In progress at Claude | 54 new kinds (`feature/beasts`); faster loading, fewer stones, small map, better background people, bigger ship with captain, chat with colleagues (`feature/polish`); 15 mini-games at the fair (`feature/games`) |
 | Homes of the visitors (animals that join by being helped) | branch `claude/wild-hunts` only. Porsela's shell nursery, and homes for Bambas, Vonkel, Theepo, Zijdra, Mosso, Vliero, Tingel, Dakko and Geodor (`rules/homes_a.js`); Lumi, Inkra, Kwaki, Zegella, Lotil, Snippo, Trommo, Oeli and Lampio (`rules/homes_b.js`). One row per kind, one picture file in `web/sky/echo/habitat/`; the tests `tests/echo/habitat*.test.mjs` walk every row. Not tried on a real phone |
+| Giants' mountain, the path (Claude) | `claude/peak-path`, **branch only**. One broad path of pale stone, four times round the mountain, that you can walk to the top without a jump: whole bridges, a low wall on the outside, a fire at every resting place and one at the top. The three climbing walls are a short cut. After a fall a button brings you back to your last resting place. The rock the lens looks at comes from a table. At the foot 8 to 12 small animals (area `meadow`, level 2-4) with room to fight; `fierce` on a home = always red (`rules/mood.js`). Changes the ground (`places/peak.js`), so function `echo` and the web go out together. Not tried on a real phone. |
 | Three-player co-op, rankings, daily challenges, endless mode | **do not exist**, on no branch |
 
 ### Being changed right now (write your line before you start, take it away when it is on `main`)
 | who | files | branch |
 |---|---|---|
-| Claude | loading: `nature.js world.js pieces.js assets.js fetch.js main.js play.html kit.js`; ferry: `echo/travel.js`, `echo/turtles.js`; fewer stones: `places/*.js`; people: `crowd`, `village` | `feature/polish` (joined next; please no new changes to loading or the ferry until then) |
+| Claude | loading: `nature.js world.js pieces.js assets.js fetch.js main.js play.html kit.js`; ferry: `echo/travel.js`, `echo/turtles.js`; fewer stones: `places/*.js`; people: `crowd`, `village` | `feature/polish`, joined with `main` f2627ed and `feature/beasts` on `claude/next-release` (not live yet; please no new changes to loading or the ferry until it is) |
 | Claude | faster run, hills, soft stop: `sim.js camera.js moves.js input.js`; sky and light: `look.js audio.js echo/homeshell.js echo/music.js`; new land: `kit.js places/isles.js places/turtle.js echo/rules/wilds.js echo/rules/homes.js` | `claude/great-world` |
 | Astra | `web/sky/combat/`, `echo/rules/hero.js`, `echo/rules/hunt.js`, lines in `core.js main.js input.js`, foreground visibility in `world.js herd.js`, replay provider and mirror in `supabase/functions/echo/` | `astra/realtime-combat` |
 | Claude | sky castle climb (`places/castle.js`, `echo/castle.js`, cannon, race), the lion turtles (`echo/turtles.js`), the horizon and the dragons | `claude/sky-wishes` |
@@ -91,7 +93,7 @@ It returns an object with `update(dt, …)` and `dispose()`. Called through `gua
 
 **Travelling.** `echo/travel.js`: `go(key)` takes a world down and builds the next; nothing of the old one stays in memory. No second way of travelling, no extra loading screen.
 
-**Playing together.** No game server: phones tell each other their place over one Supabase channel per world (`echo/together.js`), at most 12 people, about 4 messages a second each.
+**Playing together.** No game server: phones tell each other their place over one Supabase channel per world (`echo/together.js`), at most 12 people, about 4 messages a second each. Colleagues can also chat (`echo/chat.js`): nothing is kept, everybody in the game can read along, names are not signed (whoever knows the channel can write any name). Muting goes by a mark of the person that `echo` makes (`who` in the answer to `together`), never by first name.
 Off until a person switches it on. Only first name, look and place are sent; everything that comes in is checked (`cleanName`, `cleanLook`, `unpack`, `raceWord`).
 It is fine for seeing each other and racing. **It is not proof**: no reward, damage or ranking may depend on what another phone says.
 
@@ -154,9 +156,12 @@ The park went straight to `main` several times. It worked, but one time the serv
 ## 11. Known clashes (23-12-2026, tried with `git merge-tree`)
 | between | files |
 |---|---|
-| `main` and `feature/polish` | camera, input, main, nature, pieces, world, sky.css, travel, tests boat + travel (both sides worked on loading and the ferry). Claude solves this |
+| `main` and `feature/polish` | solved on `claude/next-release` |
 | `main` and `feature/cards` | sky.css (both added at the end) |
-| `main` and `feature/beasts` | echo/book_dex.js |
+| `claude/next-release` and `feature/cards` | sky.css, echo/castle.js |
+| `claude/next-release` and `astra/realtime-combat` | main.js, play.js, echo/wild.js |
+| `claude/next-release` and `claude/great-world` | places/isles.js, tests homeshell |
+| `main` and `feature/beasts` | solved on `claude/next-release` |
 | `main` and `astra/realtime-combat` | none (it is kept up to date with `main`: thank you) |
 | `astra/realtime-combat` and `feature/polish` | main.js, echo/travel.js, tests boat + travel. Claude solves this when `feature/polish` is joined first |
 | `astra/realtime-combat` and `feature/beasts` | echo/book_dex.js; both also changed `rules/core.js`: run all tests after joining |

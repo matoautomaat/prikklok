@@ -16,7 +16,7 @@ WHO = dict(
     g03=w(style='bob', hair=tones('#7C3F22', '#D88A50'), browt=2.6, eye=(.0472, 1.3440, .0265, .0190), lips=('#E08C7C', .35), wing=.6),
     g04=m(style='curls', hair=tones('#553224', '#A8663C'), glasses='frame', frame='#7A3F16', beardc='#3F261C', beard=tones('#4A2C20', '#7E4C30'), browt=6.4, iris=DARKB, wide=1.01, jaw=1.13, eye=(.0466, 1.3500, .0258, .0150), browtilt=.1),
     g05=w(style='puffs', hair=tones('#7A4226', '#C97B48'), eye=(.0475, 1.3450, .0275, .0215), laugh=1, mouthw=14.5, browt=3., brown=34., lips=('#DA7A6C', .4), wing=.7),
-    g07=m(style='silver', hair=tones('#B4B3BA', '#F4F5F8', .36), glasses='thin', frame='#6E4A2C', beardc='#D9D8D8', beard=tones('#D2D1D3', '#FFFFFF', .5), browc='#77767E', browt=6., old=1, iris=BROWN, eye=(.0462, 1.3480, .0245, .0125), browtilt=.0, tilt=-.04, jaw=1.06),
+    g07=m(style='silver', hair=tones('#B2ABA6', '#FBF6EE', .36), glasses='thin', frame='#6E4A2C', beardc='#DAD5D0', beard=tones('#D3CDC8', '#FFFDF8', .5), browc='#77767E', browt=6., old=1, iris=BROWN, eye=(.0462, 1.3480, .0245, .0125), browtilt=.0, tilt=-.04, jaw=1.06),
     g08={**K_, 'style': 'girl', 'hair': tones('#6A4128', '#B87C4C'), 'iris': ['#3A1C0C', '#87481C', '#E0A050'], 'laugh': 1, 'wing': .8},
     g09=m(style='messy', hair=tones('#513526', '#A07050'), eye=(.0465, 1.3485, .0262, .0158), browt=4.6, jaw=1.03, point=.85, wide=.965),
     g10=m(style='messy', hair=tones('#B28350', '#F2CE98', .30), iris=BLUE, browc='#6B4A2C', eye=(.0465, 1.3490, .0262, .0155), browt=4.8, jaw=1.06, point=.75, wide=.97),
