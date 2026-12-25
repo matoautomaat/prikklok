@@ -26,10 +26,10 @@ function shield() {
       uniform vec3 tint;
       uniform float charge, wave;
       void main(){
-        float rim=pow(1.-facing,2.);
+        float rim=pow(1.-facing,mix(5.,2.,wave)); // PLAY: carried it is a thin edge, and only a blow that lands in it lights it up. It stood before animal and hero the whole fight
         float pulse=max(0.,1.-abs(local.y-wave*2.+1.)*7.)*wave;
         float energy=charge+.087*step(.90,abs(cos(atan(local.x,local.z)*9.)));
-        gl_FragColor=vec4(mix(tint,vec3(1.),rim),(.077+.92*rim+.47*pulse)*(.5+.5*energy));
+        gl_FragColor=vec4(mix(tint,vec3(1.),rim),(mix(0.,.077,wave)+mix(.34,.92,wave)*rim+.47*pulse)*(.5+.5*energy));
         #include <colorspace_fragment>
       }`, transparent: true, depthWrite: false,
   });

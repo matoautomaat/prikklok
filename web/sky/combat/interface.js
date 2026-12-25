@@ -12,6 +12,7 @@ import { createWinCard } from './view_win.js';
 import { tellOf, createTeacher } from './tell_words.js';
 import { createReader } from './dodge_read.js'; // DODGE
 import { nextOf } from './rt_target.js'; // CAMERA
+import { secondFinger } from './second_finger.js'; // PHONE
 
 const write = (node, text) => { if (node.textContent !== text) node.textContent = text; };
 const fill = (el, now, max) => { el.style.transform = 'scaleX(' + Math.max(0, Math.min(1, now / max)) + ')'; };
@@ -42,7 +43,7 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
       <button class="rt-pause" aria-label="${word('Pauze','暂停')}">Ⅱ</button>
       <div class="rt-note" aria-live="polite"></div>
       <div class="rt-actions">
-        <div class="rt-drag">${word('Verder slepen om te annuleren','向外拖动取消')}</div>
+        <div class="rt-drag"><span>${word('Verder slepen om te annuleren','向外拖动取消')}</span><span>${word('Laat los: geen spreuk','松手即取消')}</span></div>
       </div>
     </div>`;
   root.append(box); root.classList.add('rt-arms'); // from now on the weapon has its place on the glass
@@ -61,7 +62,7 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
     cw = entry.contentRect.width; ch = entry.contentRect.height;
   });
   observer.observe(root);
-  mini.onclick = () => menu('gear'); get('pause').onclick = back;
+  mini.onclick = () => menu('gear'); get('pause').onclick = back; const twoThumbs = secondFinger(box); // PHONE
   let practice = null, timer, wild, above = 0, wide = 105;
   const judge = createReader(); // DODGE
   const teach = createTeacher();

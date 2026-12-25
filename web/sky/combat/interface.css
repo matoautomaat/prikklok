@@ -61,6 +61,7 @@
 .rt-drag { display:none; position:absolute; right:0; bottom:0; width:max-content; border-radius:8px; padding:5px 10px; background:var(--night); font:600 12px var(--sans) }
 .rt-aiming .rt-drag { display:block }
 .rt-cancel .rt-drag { background:#952a2d }
+.rt-drag span + span,.rt-cancel .rt-drag span:first-child { display:none } .rt-cancel .rt-drag span + span { display:inline } /* PHONE: far enough: now it says what happens */
 @media(max-width:700px) {
   .rt-player { min-width:0 }
   .rt-info { width:98px }
