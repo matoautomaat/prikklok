@@ -63,7 +63,7 @@ export const MOOD = {
 export const MOODS = {
   vonkel: 'wild', bambas: 'wild', snippo: 'wild', dakko: 'wild', vliero: 'wild', kwaki: 'wild', trommo: 'wild',
   mosso: 'tired', geodor: 'tired', theepo: 'tired', zegella: 'tired', lotil: 'tired', porsela: 'tired',
-  tingel: 'sly', lumi: 'sly', inkra: 'sly', oeli: 'sly', lampio: 'sly', zijdra: 'sly',
+  tingel: 'sly', lumi: 'sly', inkra: 'sly', oeli: 'sly', sleet: 'sly', lampio: 'sly', zijdra: 'sly',
 };
 export const HALF = { level: 4, time: .6 }; // not for the very first animals; so long it stands there and shows it
 // Once a step, after the animals. Reads what they did in this step.

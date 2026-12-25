@@ -41,13 +41,14 @@ export function makeCourse({ level = 2 } = {}) {
   // ---- where you begin, and where you stand again after a fall
   C.start = { x: 0, y: 0, z: 40, yaw: PI }; C.jetty = { x: 0, y: 0, z: 50, yaw: 0 }; harbour(C, 'skerry'); turtle(C, { x: 0, y: 0, z: 0, size: 1, yaw: 0 });
   for (const [x, z] of [[0, 40], [-29, 19], [-28, -2.6], [33, 14]]) K.checkpoint({ x, y: 0, z, hx: 3, hz: 3 });
-  C.areas = [['sk_wharf', 0, 40, 'meadow'], ['sk_pools', 30, 14, 'falls'], ['sk_stones', -33, 8, 'crags'], ['sk_shore', DEN.x, DEN.z, 'falls']].map(([key, x, z, mood]) => ({ key, x, y: 0, z, r: 24, mood, name: 'area_' + key }));
+  C.areas = [['sk_wharf', 0, 40, 'meadow'], ['sk_pools', 30, 14, 'falls'], ['sk_stones', -33, 8, 'crags'], ['sk_shore', DEN.x, DEN.z, 'falls'], ['sk_rime', -46, -26, 'crags']].map(([key, x, z, mood]) => ({ key, x, y: 0, z, r: 24, mood, name: 'area_' + key }));
   C.areaAt = (x, z) => { let b = C.areas[0], d = 1e9; for (const a of C.areas) { const e = hypot(a.x - x, a.z - z); if (e < d) { d = e; b = a; } } return b; };
   C.trails.push({ from: 'sk_wharf', to: 'sk_shore', w: 3.4, pts: WEST.map(([x, z]) => [x, at(x, z), z]) });
 
   // ---- three small meetings beside the ways, and a few things the sea left
   const home = (n, area, x, z, r, slots, kind) => C.homes.push({ id: 'sk_' + n, area, x, y: at(x, z), z, r, slots, kind });
   home('dune', 'meadow', -34, 28, 2.6, 2, 'grass'); home('pools', 'falls', 35, 28, 2.6, 2, 'grass'); home('stones', 'crags', -44, 9, 2.6, 2, 'grass');
+  home('rime1', 'rime', -53, -21, 3, 1, 'grass'); home('rime2', 'rime', -38, -31, 3, 1, 'grass'); // the Rime Flats: only the Sleet Crane, level 17 to 19 (LEVELS in rules/wilds.js)
   [['dumpling', 11, 37], ['shard', 28, 15.4], ['crystal', -35, -7], ['dumpling', -47, 0], ['crystal', 40, -11]].forEach(([kind, x, z], i) => C.finds.push({ id: 'sk_f' + (i + 1), area: 'camp', kind, x, y: at(x, z) + .05, z }));
 
   // ---- Skerrok. notice, begins: metres at which it opens its eyes, and at which it comes (combat/lair.js)
@@ -58,7 +59,7 @@ export function makeCourse({ level = 2 } = {}) {
 
 // ------------------------------------------------------------------ the words: English and Chinese
 export const TEXTS = {
-  'area.sk_wharf': ['Ebbstone Wharf', '退潮码头'], 'area.sk_pools': ['Tide Pools', '潮池'], 'area.sk_stones': ['Basalt Field', '玄武石林'], 'area.sk_shore': ['Sleeping Shore', '沉睡海岸'],
+  'area.sk_wharf': ['Ebbstone Wharf', '退潮码头'], 'area.sk_pools': ['Tide Pools', '潮池'], 'area.sk_stones': ['Basalt Field', '玄武石林'], 'area.sk_shore': ['Sleeping Shore', '沉睡海岸'], 'area.sk_rime': ['Rime Flats', '霜滩'],
   'sk.prints': ['Five deep pits in the sand. No, footprints.', '沙地上五个深坑……不，是脚印。'], 'sk.breath': ['The shore is breathing', '海岸在呼吸'],
   'sk.talk': ['Talk', '聊聊'], 'sk.crewname': ['Net mender', '补网人'], 'sk.crew': ['The sea went out three days ago. It has not come back.', '海水三天前退了，一直没回来。'], 'sk.crew2': ['That row of rocks was not there last year.', '那排石头去年还没有呢。'],
   'sk.won': ['The sea comes back to the coast. Tide core: +{n} dust', '海水回到岸边了。潮心：+{n} 星尘'], 'sk.later': ['Not counted yet. It is waiting for the connection.', '还没有记录，正在等待网络。'],

@@ -77,13 +77,24 @@ for (const m of MORE) OPENS[m.id] = m.opens;
 export const opensAt = id => OPENS[BECOMES[id]?.[0] ?? id] ?? 61; // 61: only after the Iron Sovereign
 export const ownsSpell = (h, id) => Number.isInteger(id) && id > 0 && (isSpell(id) || Object.hasOwn(BECOMES, id)) && (!!h.sovereign || h.level >= opensAt(id));
 
-// Four numbers as they are saved -> four different spells you own, in the same places.
+// ---- at most one ultimate in a set, the unseen fourth place counts too. Here and nowhere else; hero.js asks it before it saves a set.
+export const isUltimate = id => SPELLS[id]?.class === 'ultimate';
+export const ultimatesIn = set => set.filter(isUltimate);
+export const mayCarry = set => ultimatesIn(set).length <= 1;
+// What takes the place of a second one: the strongest you own that is no ultimate, asks for no special weapon and does something to the other.
+const BEST = Object.keys(SPELLS).map(Number).filter(id => !isUltimate(id) && SPELLS[id].how === 'press' && !SPELLS[id].gear)
+  .sort((a, b) => (SPELLS[b].class === 'medium') - (SPELLS[a].class === 'medium') || opensAt(b) - opensAt(a) || a - b);
+
+// Four numbers as they are saved -> four different spells you own, in the same places. The first ultimate stays, one that you chose yourself
+// before one that an older spell became. The save itself stays as it is until you choose again.
 export function playSet(set, level = 60, sovereign = false) {
-  const h = { level, sovereign }, out = set.map(id => isSpell(id) ? id : 0), used = new Set(out);
+  const h = { level, sovereign }, great = set.find(isUltimate) || 0, out = set.map(id => isSpell(id) && (!isUltimate(id) || id === great) ? id : 0), used = new Set(out);
+  let full = !!great;
   set.forEach((id, i) => {
     if (out[i]) return;
-    out[i] = [...BECOMES[id] || [], ...ELSE].find(k => !used.has(k) && ownsSpell(h, k)) || 0;
-    used.add(out[i]);
+    const after = isSpell(id) ? [] : BECOMES[id] || [], second = isUltimate(id) || full && after.some(isUltimate);
+    out[i] = [...after, ...second ? BEST : [], ...ELSE].find(k => !used.has(k) && !(full && isUltimate(k)) && ownsSpell(h, k)) || 0;
+    used.add(out[i]); full ||= isUltimate(out[i]);
   });
   return out.filter(Boolean);
 }
@@ -121,7 +132,7 @@ export const holds = (h, items) => { const kind = items[h.gear.weapon]?.family |
 export const fits = (id, { kind, shield }) => { const n = NEEDS[id]; return !n || GROUP[n].includes(kind) && (n !== 'shield' || shield); };
 
 // Your choice of three as a save keeps it: four numbers, so a page or a service from before this can read it too.
-export const keep = (set, old = []) => set.length > PLACES ? set.slice() : [...set, [old[PLACES], ...old, ...STANDBY].find(id => id && !set.includes(id))];
+export const keep = (set, old = []) => set.length > PLACES ? set.slice() : [...set, [old[PLACES], ...old, ...STANDBY].find(id => id && !set.includes(id) && !(isUltimate(id) && set.some(isUltimate)))];
 
 // The three that really go into the fight, in the same places. What does not go with this weapon waits in the set.
 export function playKit(set, h, held) {

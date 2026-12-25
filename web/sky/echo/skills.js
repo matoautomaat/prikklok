@@ -12,7 +12,7 @@ import { itemArt, paintItems } from './item_art.js';
 import { ITEMS, SPECS, statsOf } from './rules/hero.js';
 import { KINDS, NEEDS, GROUP, PLACES, canShield, holds, fits, keep, playKit } from './rules/spells.js';
 import { BRANCHES, GIFTS, TOP, CLASS_NAMES, branchOf, classOf, costOf, earned, freeOf, judge, less, more, rankIn } from './rules/spells.js';
-import { RANKS, SPELLS, opensAt, ownsSpell, playSet, needOf as chargeOf, storeOf, usesOf, ELEMENTS, FAST, elementsOf, topUp, upsOf } from './rules/spells.js';
+import { RANKS, SPELLS, opensAt, ownsSpell, playSet, needOf as chargeOf, storeOf, usesOf, ELEMENTS, FAST, isUltimate, elementsOf, topUp, upsOf } from './rules/spells.js';
 
 // Where everything hangs: two rows of four under the root.
 export const GRID = {
@@ -32,8 +32,8 @@ export function asKind(h, kind, shield = false) {
   return n;
 }
 export const setOf = (h, kind) => ((ITEMS[h.gear.weapon]?.family || 'sword') === kind ? h.skills : h.kits?.[kind] || h.skills);
-// The set with `id` on that place: always different ones, so the two change places when it stood elsewhere.
-export function put(set, place, id) { const out = set.slice(), was = out.indexOf(id); if (was >= 0) out[was] = out[place]; out[place] = id; return out; }
+// The set with `id` on that place: always different ones, so the two change places when it stood elsewhere. One ultimate at most: a new one replaces it.
+export function put(set, place, id) { const out = set.slice(), was = out.indexOf(id); if (was >= 0) out[was] = out[place]; else if (isUltimate(id)) { const old = out.findIndex(isUltimate); if (old >= 0) out[old] = out[place]; } out[place] = id; return out; }
 export function createSkills(ctx) {
   const { t, zh, icon, audio, say } = ctx, H = ctx.hero, of = q => t.of(q), nl = s => s, stage = () => ctx.stage;
   const nameOf = key => (key === 'root' ? of(SPECS[spec()].name) : GIFTS[key] ? of(GIFTS[key].name) : zh ? SKILLS[key].zh : SKILLS[key].name), kind = k => say('kind.' + k);
@@ -80,7 +80,7 @@ export function createSkills(ctx) {
     return `<div class="sk-head"><button type="button" class="you-back" data-do="back" aria-label="${esc(t('back'))}">${icon('back')}</button><h1>${esc(say('sk.with', { w: kind(k) }))}</h1></div>
       <div class="sk-row">${three(h)}${mine ? `<div class="sk-sets" role="group" aria-label="${esc(say('sk.sets'))}">${[0, 1, 2].map(i => `<button type="button" data-set="${i}" aria-pressed="${same === i}" aria-label="${esc(say('sk.set', { n: i + 1 }))}">${i + 1}</button>`).join('')}</div>` : ''}</div>
       <div class="sk-list sky-roll">${all.map(q => { const ok = ownsSpell(h, q), fit = fits(q, hands), at = now.indexOf(q); return `<button type="button" data-choose="${q}" class="${ok ? '' : 'is-shut'}${fit ? '' : ' is-off'}${at >= 0 ? ' is-set' : ''}" aria-pressed="${q === id}" aria-label="${esc(nameOf(q))}">${skillArt(SKILLS[q])}${ok ? (fit ? '' : needArt(NEEDS[q])) : `<small>${opensAt(q) > 60 ? '♛' : opensAt(q)}</small>`}</button>`; }).join('')}</div>
-      <div class="sk-say"><h2>${esc(nameOf(id))}${tag(id)}${dots(h, id)}</h2><p>${esc(!ownsSpell(h, id) ? shutWord(id) : !fits(id, hands) ? say('need.' + NEEDS[id]) : textOf(id))}</p></div>`;
+      <div class="sk-say"><h2>${esc(nameOf(id))}${tag(id)}${dots(h, id)}</h2><p>${esc(!ownsSpell(h, id) ? shutWord(id) : !fits(id, hands) ? say('need.' + NEEDS[id]) : textOf(id) + (isUltimate(id) ? ' ' + say('sk.one') : ''))}</p></div>`;
   }
   const textOf = id => (zh ? SKILLS[id].info : SKILLS[id].text).replace(/^(Ultimate\. |Only with a [a-z ]+\. |终极：|需要(盾牌|近战武器)：)/, ''); // the card says that already
   const tag = id => (SPELLS[id] ? `<em class="sk-class is-${classOf(id)}">${esc(of(CLASS_NAMES[classOf(id)]))}</em>` : ''), shutWord = id => (opensAt(id) > 60 ? say('sk.crown') : say('sk.from', { n: opensAt(id) }));

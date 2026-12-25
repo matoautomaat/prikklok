@@ -279,8 +279,8 @@ test('Cloud walk: dodge after dodge, and every place you leave bursts', () => {
   const G = world(1); assert.ok(of(run(G, 185, i => ({ dodge: i > 15 && i % 25 === 0, move: 0 })), 'dodge').length < of(all, 'dodge').length, 'without it you wait');
 });
 
-test('the pond is gone: who had it plays Meteor Rain, or the Verdict when that one is in the set already; nobody has less', () => {
-  assert.ok(!SPELLS[44]); assert.deepEqual(playSet([44, 38, 23, 16], 4), [8, 38, 23, 16]); assert.deepEqual(playSet([44, 8, 23, 16], 12), [37, 8, 23, 16]);
+test('the pond is gone: who had it plays Meteor Rain, or your best other spell when an ultimate is in the set already; nobody has less', () => {
+  assert.ok(!SPELLS[44]); assert.deepEqual(playSet([44, 38, 23, 16], 4), [8, 38, 23, 16]); assert.deepEqual(playSet([44, 8, 23, 16], 12).slice(1), [8, 23, 16]); assert.notEqual(SPELLS[playSet([44, 8, 23, 16], 12)[0]].class, 'ultimate');
   assert.equal(new Set(playSet([44, 8, 23, 16], 4)).size, 4); assert.ok(ownsSpell({ level: 4 }, 44));
 });
 
@@ -309,7 +309,7 @@ test('old saves: every old number, alone and in every set of four, plays as four
     for (let a = 1; a <= 37; a++) for (let b = 1; b <= 37; b++) if (a !== b && had(a) && had(b)) {
       const c = [1, 7, 6, 19, 23].filter(id => id !== a && id !== b);
       const set = playSet([a, b, c[0], c[1]], level, sovereign);
-      assert.equal(new Set(set).size, 4); assert.ok(set.every(id => SPELLS[id] && ownsSpell({ level, sovereign }, id)), `${a} ${b} at ${level}: ${set}`);
+      assert.equal(new Set(set).size, 4); assert.ok(set.filter(id => SPELLS[id].class === 'ultimate').length <= 1); assert.ok(set.every(id => SPELLS[id] && ownsSpell({ level, sovereign }, id)), `${a} ${b} at ${level}: ${set}`);
     }
   }
   const h = { ...freshHero(), level: 9, skills: [2, 7, 6, 19], uses: { 2: 11, 7: 4 } }, before = JSON.stringify(h), s = statsOf(h);

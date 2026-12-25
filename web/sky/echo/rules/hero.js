@@ -1,6 +1,6 @@
 // Wolkentuin: the traveller's own page. Equipment belongs here, never in the creatures' bag.
 // The browser and the Echo function use these same tables for comparisons and actual combat.
-import { TWO, HEAVY, HANDS, KINDS, PLACES, holds, keep, playKit, swapKit, fits, gifts, judge, rankIn, upsOf } from './spells.js'; // BAG
+import { TWO, HEAVY, HANDS, KINDS, PLACES, holds, keep, playKit, swapKit, fits, gifts, judge, rankIn, upsOf, mayCarry } from './spells.js'; // BAG
 import { SPELLS, STARTER_SETS, opensAt, ownsSpell, playSet, rankOf, usesOf } from './spells.js';
 import { TRICKS, STEPS, improvePrice, makePrice, winDust } from './forge.js';
 export const SLOTS = {
@@ -174,6 +174,7 @@ export function changeHero(h, a) {
   const choice = l => { // BAG: three from a new page, four from an older one
     if (!Array.isArray(l) || l.length !== PLACES && l.length !== PLACES + 1 || new Set(l).size !== l.length) no();
     if (!l.every(id => unlocked(h, id))) no('locked');
+    if (!mayCarry(l)) no();
   };
   if (a.tree !== undefined) { // BAG: the whole tree as you want it
     const why = judge(h, a.tree); if (why) no(why === 'bad' ? undefined : why); h.tree = { ...a.tree };

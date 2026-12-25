@@ -7,7 +7,7 @@ import { createCore, applyAnswer, emptyState } from '../../supabase/functions/ec
 import { memoryDb } from '../../web/sky/echo/rules/memory.js';
 import { ITEMS, SLOTS, SPECS, heroOf, statsOf, changeHero, gain, reward, nextXP } from '../../supabase/functions/echo/rules/hero.js';
 import { BRANCHES, CHARGE, CLASSES, CLASS_NAMES, GIFTS, needOf, storeOf, TOP, branchOf, classOf, costOf, earned, freeOf, judge, less, more, rankIn } from '../../supabase/functions/echo/rules/spells.js';
-import { KINDS, HANDS, NEEDS, GROUP, canShield, fits, holds, keep, playKit } from '../../supabase/functions/echo/rules/spells.js';
+import { KINDS, HANDS, NEEDS, GROUP, canShield, fits, holds, keep, playKit, isUltimate, mayCarry } from '../../supabase/functions/echo/rules/spells.js';
 import { SPELLS, STARTER_SETS, ownsSpell, playSet } from '../../supabase/functions/echo/rules/spells.js';
 import { serverEngine } from '../../supabase/functions/echo/sky/combat/profile_server.js';
 import { HUNT_VERSION } from '../../web/sky/combat/profile_version.js';
@@ -118,8 +118,8 @@ test('three places: a page of now saves three, an older one four, and a save alw
   changeHero(h, { skills: [38, 16, 1] }); assert.deepEqual(h.skills, [38, 16, 1, 8], 'the fourth stays'); changeHero(h, { skills: [38, 8, 1] }); assert.deepEqual(h.skills, [38, 8, 1, 16]); changeHero(h, { skills: [9, 16, 1, 8] }); assert.deepEqual(h.skills, [9, 16, 1, 8]);
   changeHero(h, { kit: 'staff', skills: [39, 38, 1] }); assert.equal(h.kits.staff.length, 4); changeHero(h, { kit: 'staff', skills: [39, 38, 8] }); assert.deepEqual(h.kits.staff.slice(0, 3), [39, 38, 8]); assert.equal(new Set(h.kits.staff).size, 4);
   for (let i = 0; i < 2000; i++) { // what the helper makes goes to an old service too: four different ones that you own
-    const h = random(), own = ids.filter(id => ownsSpell(h, id)), three = own.map(id => [r(), id]).sort((a, b) => a[0] - b[0]).slice(0, 3).map(q => q[1]), four = keep(three, h.skills);
-    assert.deepEqual(four.slice(0, 3), three); assert.equal(new Set(four).size, 4); assert.ok(four.every(id => ownsSpell(h, id))); changeHero(h, { skills: three }); assert.deepEqual(h.skills, four); changeHero(h, { save: 0 }); assert.equal(h.sets[0].length, 4);
+    const h = random(), own = ids.filter(id => ownsSpell(h, id)), three = own.map(id => [r(), id]).sort((a, b) => a[0] - b[0]).map(q => q[1]).filter((id, i, l) => !isUltimate(id) || l.findIndex(isUltimate) === i).slice(0, 3), four = keep(three, h.skills);
+    assert.deepEqual(four.slice(0, 3), three); assert.equal(new Set(four).size, 4); assert.ok(mayCarry(four) && four.every(id => ownsSpell(h, id))); changeHero(h, { skills: three }); assert.deepEqual(h.skills, four); changeHero(h, { save: 0 }); assert.equal(h.sets[0].length, 4);
   }
   assert.deepEqual(Object.keys(CLASS_NAMES), CLASSES); assert.ok(ids.every(id => CLASS_NAMES[classOf(id)]));
 });

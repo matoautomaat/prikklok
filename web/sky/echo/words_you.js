@@ -19,7 +19,7 @@ export const WORDS = {
   'sk.level': ['Level {n}', '{n} 级'],
   'sk.with': ['Your skills with {w}', '{w}的技能'], 'sk.kinds': ['Which weapon', '武器种类'], 'sk.waits': ['waits for another weapon', '等待其他武器'], 'sk.sure': ['Sure? Tap again', '确定？再点一次'],
   'sk.also': ['Also back: {w}', '同时收回：{w}'], 'sk.crown': ['After the Iron Sovereign', '击败钢铁君主后'], 'sk.from': ['From level {n}', '{n} 级解锁'], 'sk.gives': ['Gives', '效果'], 'sk.root': ['You choose one school at a time. You can always change.', '同时只能选一种流派，可随时更换。'],
-  'up.go': ['Improve', '强化'], 'up.c': ['Charges', '储存次数'], 'up.c.now': ['{n} at once', '同时 {n} 次'], 'up.r': ['Stronger', '威力'], 'up.f': ['Faster', '充能'], 'up.f.now': ['ready after {n} hits', '命中 {n} 次充满'],
+  'sk.one': ['You carry one ultimate at most.', '终极技能最多带一个。'], 'up.go': ['Improve', '强化'], 'up.c': ['Charges', '储存次数'], 'up.c.now': ['{n} at once', '同时 {n} 次'], 'up.r': ['Stronger', '威力'], 'up.f': ['Faster', '充能'], 'up.f.now': ['ready after {n} hits', '命中 {n} 次充满'],
   'up.e': ['Added element', '附加元素'], 'up.e.none': ['Choose fire or lightning', '选择火或雷'], 'up.e.one.fire': ['Add fire to it', '附加火'], 'up.e.one.lightning': ['Add lightning to it', '附加雷'], 'up.fire': ['Fire', '火'], 'up.lightning': ['Lightning', '雷'], 'up.e.fire': ['Fire: whom you hit keeps burning', '火：命中后持续灼烧'], 'up.e.lightning': ['Lightning: jumps to a second animal', '雷：跳向第二只'],
   'up.e.ward.fire': ['Fire shield: who strikes you burns', '火盾：攻击你的会燃烧'], 'up.e.ward.lightning': ['Lightning shield: strikes back', '雷盾：反击攻击者'],
   'sk.win1': ['Or win once more with this skill', '或用它再胜 1 次'], 'sk.sets': ['Saved sets', '已存方案'], 'sk.set': ['Set {n}', '方案 {n}'],

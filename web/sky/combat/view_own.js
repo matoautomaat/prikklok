@@ -17,6 +17,21 @@ const both = (o, four, arms) => o.four ? four : arms; // front paws that stand, 
 const clip = (keys, dur = 1.9, mood = 'keen') => compile({ dur, at: 1, mood, keys });
 
 export const OWN = {
+  // Sleet Crane: one leg up, the bill draws back along its line and ice grows on the tip; then everything is still. It goes like a spear, and its bill sticks.
+  lunge: {
+    clip: o => clip([
+      [.12, { hly: .1, hlp: 30, np: -10, wide: .6, y: .02 }, 'out'], [o.lock - .06, { hly: .14, hlp: 42, np: -34, hp: 26, pitch: -8, wf: -.3, w: 14, sq: .04 }, 'io'], [o.lock, { np: -44, hp: 34, hly: .14, hlp: 42, wf: -.85, w: 34, y: -.05, fwd: -.1, glow: .9, wide: 1 }, 'snap'], [.9, { np: -46, hp: 36, hly: .12, hlp: 42, w: 40, wf: -.85, fwd: -.14 }],
+      [1, { np: 52, hp: -30, pitch: 18, hly: 0, hlp: 0, wf: -.5, w: -30, fwd: .12, y: 0, sq: -.04 }, 'in'], [1.3, { np: 62, hp: -4, pitch: 24, w: -20, y: -.06, fwd: .1, glow: 0, wide: 0 }, 'out'],
+      [1.44, { np: 50, w: 26 }, 'out'], [1.54, { np: 62, w: -14 }, 'in'], [1.7, { np: 50, w: 28 }, 'out'], [1.8, { np: 62, w: -14 }, 'in'], [2.02, { np: -16, hp: 0, pitch: -6, w: 20, y: 0, fwd: 0 }, 'back'], [2.4, {}, 'io'] ], 2.4),
+    beats: o => [[.08, 'icing', null, 0], [o.lock * .6, 'icing', null, 1], [o.lock, 'drawn', ({ B, k, ink, n }) => { k.bone(a, B, 'jaw', 'head'); ink.burst(a, 0xdff6ff, 6 * n, .4, 3); }], [1, 'spear'], [1.42, 'stuck', ({ e, k, n }) => k.kick(k.foot(e), e.yaw + PI, 5 * n, 1.4, DUST), 0], [1.68, 'stuck', null, 1]],
+    see({ B, e, q, t, k, ink }) { // ice grows on the tip; at the lock one glint runs down the line it will take
+      const s = (t - q.lock) * q.duration; if (t >= 1) return; k.bone(a, B, 'jaw', 'head'); a.x += sin(e.yaw) * B.h * .12; a.z += cos(e.yaw) * B.h * .12; const on = smooth(t / q.lock);
+      dot(ink, k, a, B.h * .05 * on, 0xdff6ff, .9 * on); if (s > 0) { b.set(a.x + sin(q.yaw) * 5.5, e.y + TURF, a.z + cos(q.yaw) * 5.5); c.copy(a).lerp(b, clamp(s / .16)); ink.stroke(a, c, .05, 0xeafaff, .9 * clamp((1 - t) * 6), .5); dot(ink, k, c, .12, 0xffffff, clamp(1.4 - s * 4)); if (s < .2) flash(ink, a, .5, s / .2, 0xffffff); }
+    },
+    open({ B, e, s, k, ink, age }) { // stuck: now is the time
+      if (!e.soft || e.shaken) return; k.bone(a, B, 'neck', 'chest'); const on = clamp(e.open * 5) * clamp(s * 6), p = .75 + .25 * sin(age * 11); dot(ink, k, a, B.h * .12 * p, GOLD, .75 * on); dot(ink, k, a, B.h * .05, 0xffffff, on);
+    },
+  },
   // Dakko: a ripple from nose to tail, the front plate shuts, a short tackle; then its last plate stands up. That is the way in.
   tile: {
     clip: o => clip([
@@ -262,13 +277,13 @@ export const REACT = {
   vliero: { light: { roll: 15, wt: -26, w: 18 }, big: { w: 62, pitch: -20, up: -.2 } }, tingel: { light: { hr: 17 }, big: { np: 32, hp: 18 } }, dakko: { light: { tail: 16, sq: -.03 }, big: { y: -.1, tail: 46, fx: .05, hx: .05 } },
   geodor: { light: { hr: 10, hy: 8 }, big: { np: 24, y: -.08, hr: 18 } }, lumi: { light: { ear: 48, up: .04 }, big: { as: 55, tail: -34 } }, inkra: { light: { bend: 14, twist: 12, taily: 24 }, big: { w: -46, tail: -40, bend: 18 } },
   kwaki: { light: { hr: 12, lean: 7 }, big: { lean: 22, hr: 16 } }, zegella: { light: { sq: .05, lean: 6 }, big: { lean: 17, np: 22 } }, lotil: { light: { hr: 6, np: 9 }, big: { np: 24, y: -.06 } },
-  snippo: { light: { hr: 14, ear: 18 }, big: { np: 30, hp: 16 } }, trommo: { light: { sq: -.06, y: -.02 }, big: { ap: 70, y: -.05 } }, oeli: { light: { roll: 9, w: 18 }, big: { w: 70, sq: .06 } }, lampio: { light: { lean: 14, taily: 26 }, big: { roll: 34, taily: 60 } },
+  snippo: { light: { hr: 14, ear: 18 }, big: { np: 30, hp: 16 } }, trommo: { light: { sq: -.06, y: -.02 }, big: { ap: 70, y: -.05 } }, oeli: { light: { roll: 9, w: 18 }, big: { w: 70, sq: .06 } }, lampio: { light: { lean: 14, taily: 26 }, big: { roll: 34, taily: 60 } }, sleet: { light: { hr: 13, np: -8 }, big: { wf: -.9, w: 60, np: -24, pitch: -8 } },
 };
 // How each kind lies when it is over: on top of going down on its side, once it has landed. Always eyes shut, never hurt.
 export const REST = {
   vonkel: { tail: -26, tailc: 34, hp: 12 }, theepo: { hp: 8, sq: -.05 }, porsela: { lean: 12, as: -26, ap: 24, ae: 30 }, zijdra: { w: -62, wf: .8, tail: -12 }, bambas: { hz: .16, hfy: .05, ear: -44, tailc: 20 }, mosso: { sq: -.12, y: -.05, hp: 12 },
   vliero: { w: -48, wf: .9, spin: 40, tail: -22 }, tingel: { np: 18, hp: 16, ear: -20 }, dakko: { sq: -.1, tail: -18, hp: 12 }, geodor: { np: 20, hp: 18, y: -.08 }, lumi: { tailc: 40, tail: -20, hp: 14, ear: -24 }, inkra: { np: 14, tailc: 24, taily: 20, w: -30 },
-  kwaki: { lean: 9, sq: -.08 }, zegella: { sq: -.12, y: -.05, np: 12 }, lotil: { np: 16, hp: 14, sq: -.06 }, snippo: { np: 14, tailc: 30, ear: -26 }, trommo: { ap: 26, hp: 12 }, oeli: { w: 34, wt: -20, hp: 12 }, lampio: { lean: 14, w: -34, taily: 26 },
+  kwaki: { lean: 9, sq: -.08 }, zegella: { sq: -.12, y: -.05, np: 12 }, lotil: { np: 16, hp: 14, sq: -.06 }, snippo: { np: 14, tailc: 30, ear: -26 }, trommo: { ap: 26, hp: 12 }, oeli: { w: 34, wt: -20, hp: 12 }, lampio: { lean: 14, w: -34, taily: 26 }, sleet: { np: 30, hp: 20, wf: -.5, w: -14 },
 };
 export const shapeOf = B => { const by = B.body?.form.rig.by || {}; return { four: by.fr1 !== undefined, arms: by.pr1 !== undefined, wings: by.wl1 !== undefined }; };
 const made = {};
