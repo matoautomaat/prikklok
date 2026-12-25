@@ -11,7 +11,7 @@
 //   light(name, share)     one light over all others ('moon', 'golden', 'dusk' ...; null: none), for a meeting or a memory
 import * as THREE from '../vendor/three-0.188.0/three-wok.min.js';
 import { floorAt, DT } from './sim.js';
-import { createCamera } from './camera.js';
+import { createHillCamera } from './lens_hill.js';
 import { createHerds } from './herd.js';
 import { plainLook, plainNature, plainPeople, plainFx, plainPieces } from './plain.js';
 
@@ -31,7 +31,7 @@ export function renderRatio(tier, width, height, dpr, sharp = 1) {
 export async function createWorld(canvas, { tier = 'medium', preloadIsles = true, lean = 0, strict = false, onProgress = () => {} } = {}) {
   let T = Q[tier] || Q.medium, name = tier, done = 0; const step = n => { done += n; onProgress(Math.min(1, done)); };
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: !lean, /* the smooth edges are four pictures at once: a phone that lost its graphics card goes without */ powerPreference: 'high-performance' });
-  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(50, 1, 0.2, 1400), cam = createCamera(camera);
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(50, 1, 0.2, 1400), cam = createHillCamera(camera);
   // a part that does not load is replaced by a simple one, and the game goes on
   const missing = [], part = async (what, make, plain, n) => { try { const v = await make(); if (!v) throw new Error('empty'); step(n); return v; } catch (e) { if (strict) throw e; missing.push(what); console.warn('sky: ' + what + ' is a stand-in: ' + (e?.message || e)); step(n); return plain(); } };
   const kit = import('./pieces.js').catch(() => ({ PIECES: {} }));

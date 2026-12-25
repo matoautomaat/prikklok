@@ -63,9 +63,6 @@ export function clear(C, ax, ay, az, bx, by, bz) {
 }
 // Is the lens itself in something? Then there is nothing to wait for.
 const stuck = (C, x, y, z) => { for (const s of C.near(x, z)) if (!s.gone && !s.rail && !s.through?.on && big(s) && inside(s, x, y, z)) return true; return false; };
-// Is this point in the land itself? Everything else opens around you, the land never does.
-const buried = (C, x, y, z) => { for (const s of C.near(x, z)) if (!s.gone && s.kind === 'land' && inside(s, x, y, z)) return true; return false; };
-const within = (C, x, y, z) => { for (const s of C.near(x, z)) if (!s.gone && s.kind === 'land') { const t = s.top(x, z); if (y < t + 0.05 && y > t - s.h && (s.face ? s.sd(x, z, y) : s.sd(x, z)) < 0.05) return true; } return false; }; // no room around it: does it hide you?
 // How long the arm can be when a rock or a tree in the way goes thin: up to the land or a wall, and never with the lens in something. least: what it is anyway
 function arm(C, ax, ay, az, bx, by, bz, least) {
   clear.firm = true; let u = clear(C, ax, ay, az, bx, by, bz); clear.firm = false;
@@ -98,7 +95,7 @@ export const ROOM = { wide: { dist: 3.0, pitch: 0.2, fov: 58, up: 1.3, look: 0.3
 export const ZOOM = [0.42, 2]; // the wheel: from close behind your shoulder to twice as far as usual
 const LOW = 0.34, HIGH = 1.15; // indoors: so much above your head at least and at most (over the tables, under the beam of a door)
 export function createCamera(camera) {
-  const S = { x: spring(0), y: spring(0), z: spring(0), ax: spring(0), az: spring(0), yaw: spring(AHEAD), pitch: spring(0.25), dist: spring(7), fov: spring(50), tilt: spring(0), lift: spring(0), sink: spring(0), side: spring(0), free: spring(9), up: spring(0), out: spring(0), sky: spring(0), db: spring(0), dr: spring(0) };
+  const S = { x: spring(0), y: spring(0), z: spring(0), ax: spring(0), az: spring(0), yaw: spring(AHEAD), pitch: spring(0.25), dist: spring(7), fov: spring(50), tilt: spring(0), lift: spring(0), sink: spring(0), side: spring(0), free: spring(9), up: spring(0), sky: spring(0), db: spring(0), dr: spring(0) };
   const O = { back: 0, hard: 0, rise: 0, cap: 0, lean: 0 }, now = { x: 0, y: 0, z: 0, yaw: AHEAD, pitch: 0.25, dist: 7, fov: 50, side: 0, up: 1.4, gaze: 0.2, room: 0 }, O2 = { ...O }, from = { ...now }; let part = 1, takes = 1, lead = 0; // lead: how far ahead of you it looks between rocks (past a corner that grows, it does not leap). part: gliding over from another view
   const cam = { yaw: AHEAD, pitch: 0.25, zoom: 1, indoors: 0, walls: null, near: null, round: false, base: 0, stood: 0, hands: 0, hold: 0, wait: 0, aside: 0, swing: 0, dip: 0, dipV: 0, shake: true, now, asked: O }; // yaw, pitch: how the player holds it
   const put = (s, v) => { s.x = v; s.v = 0; }, both = {}, shape = () => { const k = camera.aspect < 0.85 ? 'tall' : 'wide', a = SHAPE[k], b = ROOM[k], i = cam.indoors; if (!i) return a; for (const q in a) both[q] = mix(a[q], b[q], i); return both; };
@@ -209,18 +206,8 @@ export function createCamera(camera) {
       else cam.aside = 0;
       follow1(S.side, side, side ? 6 : 1.8, dt); const close = Math.max(wall === 1 ? 0.9 : wall ? 3.1 : 1.9, free * want); cam.hold = free < 1 ? FREE : cam.hold - dt;
       if (snap) { put(S.free, close); put(S.side, side); } else if (free < 1 && close < S.free.x || cam.hold > 0) follow1(S.free, clamp(close, S.free.x - (C.fall ? 2.2 : 1.2), S.free.x), C.fall ? 13 : 10, dt); /* the end of the spring is never far off: it cannot start with a jerk */ else follow1(S.free, want + 0.6, 2.2, dt);
-      const full = want; if (S.free.x > want + 0.6) put(S.free, want + 0.6); const soft = Math.max(0, 0.6 - Math.abs(want - S.free.x)); want = Math.min(want, S.free.x) - soft * soft / 2.4; /* the smaller of the two, with a round corner */ yw = turn(yw + S.side.x); clear.skip = false;
+      if (S.free.x > want + 0.6) put(S.free, want + 0.6); const soft = Math.max(0, 0.6 - Math.abs(want - S.free.x)); want = Math.min(want, S.free.x) - soft * soft / 2.4; /* the smaller of the two, with a round corner */ yw = turn(yw + S.side.x); clear.skip = false;
       if (want < 2.4 && pitch < 0.6 && !walls) { const p2 = mix(pitch, 0.6, clamp((2.4 - want) / 1.3, 0, 1)); want *= Math.cos(pitch) / Math.cos(p2); pitch = p2; } // a wall right behind you: up along it, so you still see where you are
-      if (!walls && !C.fall) { // close behind you is a bank or a hill: the shortest arm would still end in it, and the glass was flat green. Then higher, with the arm longer again, until it looks over the edge at you
-        const q0 = Math.max(0.03, pitch), w0 = want, long = Math.max(want, Math.min(full, 5)), armAt = o => mix(w0, long, smooth(clamp(o / 0.5, 0, 1)));
-        const bad = q => { const w = armAt(q - q0), h = Math.cos(q) * w, v = Math.sin(q) * w, dx = Math.sin(yw) * h, dz = Math.cos(yw) * h; if (buried(C, X - dx, hy + v, Z - dz)) return true; for (const u of [0.15, 0.3, 0.5, 0.75]) if (within(C, X - dx * u, hy + v * u, Z - dz * u)) return true; return false; };
-        let q = q0; while (q < 1.4 && bad(q)) q += 0.05; if (q >= 1.4) q = q0; // under a roof of rock higher is no better
-        if (q - q0 > (cam.flee ? 0 : 0.2) && !still && !snap && speed < 0.5 && !(cam.hands > 0)) { // you stand with your back to it: the view eases round to the nearest side with room, once your thumb is off the glass
-          const e = F.pitch, h = Math.cos(e) * full, open_ = a => clear(C, X, hy, Z, X - Math.sin(yw + a) * h, hy + Math.sin(e) * full, Z - Math.cos(yw + a) * h) > 0.55, k = cam.flee || 1; let to = 0; for (let a = 0.3; a < 2.9 && !to; a += 0.3) to = open_(a * k) ? a * k : open_(-a * k) ? -a * k : 0;
-          if (to) { cam.flee = Math.sign(to); cam.yaw = turn(cam.yaw + clamp((to + cam.flee * 0.25) * 1.6, -1.3, 1.3) * dt); }
-        } else if (q === q0) cam.flee = 0;
-        const out = q - q0; if (snap) put(S.out, out); else follow1(S.out, out, out > S.out.x ? 11 : 3, dt); if (S.out.x > 0.005) { pitch = Math.min(1.4, q0 + S.out.x); want = armAt(S.out.x); }
-      }
       // The great towers of the sky castle: you stand or slide with your back against them. The lens never goes into the stones: with less room behind you it climbs, up to nearly over your head.
       if (C.fall && !walls) { const back = Math.max(0.1, free * ce), up = free < 1 && back < 1.9 ? Math.min(1.42, Math.acos(back / 1.9)) : 0; if (snap) put(S.up, up); else follow1(S.up, up, up > S.up.x ? 11 : 4, dt); const over = S.up.x - pitch; pitch += over > 0.2 ? over : over > -0.2 ? (over + 0.2) ** 2 / 0.8 : 0; /* the higher of the two, with a round corner */ }
     }
