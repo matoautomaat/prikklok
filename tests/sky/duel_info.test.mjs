@@ -13,7 +13,7 @@ import { createProfile } from '../../web/sky/profile.js';
 const T = { nl: texts('nl'), zh: texts('zh') }, ALL = [...Object.keys(MOVES), ...GIANT_MOVES.map(m => m.id)];
 const lost = f => { const w = console.warn, l = []; console.warn = (...a) => l.push(a.join(' ')); try { f(); } finally { console.warn = w; } return l; };
 
-test('every move explains itself, in Dutch and Chinese, with nothing left open', () => {
+test('every move explains itself, in English and Chinese, with nothing left open', () => {
   let n = 0; for (const [lang, t] of Object.entries(T)) for (const id of ALL) {
     let o, h; const w = lost(() => { o = infoOf(id, t); h = cardOf(o, t); }); assert.deepEqual(w, [], `${lang} ${id}`); n++;
     assert.ok(o.name && o.text && o.cost && o.wait && o.sign, id); assert.doesNotMatch(h, /undefined|NaN|null|\{\w\}|\[object/, `${lang} ${id}: ${h}`);

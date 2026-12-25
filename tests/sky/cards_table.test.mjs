@@ -22,7 +22,7 @@ test('the little signs: at most three, and each has a shape', () => {
   const shapes = new Set([...src.slice(src.indexOf('export const SIGN'), src.indexOf('const COIN')).matchAll(/(\w+): svg\(/g)].map(m => m[1]));
   for (const c of D.CARDS) for (const plus of [0, 1, 2]) { const l = cardSigns(c.id, plus); assert.ok(l.length > 0 && l.length <= 3, c.id); for (const q of l) assert.ok(shapes.has(q.s), q.s); }
 });
-test('every line the table asks for is there, in Dutch and Chinese', () => {
+test('every line the table asks for is there, in English and Chinese', () => {
   const used = new Set([...src.matchAll(/'(cc\.[a-z.]+[a-z])'/g)].map(m => m[1])), nl = texts('nl'), zh = texts('zh'); assert.ok(used.size > 50);
   for (const k of used) assert.ok(KEYS.includes(k), k); for (const d of D.DISCIPLINES) assert.ok(KEYS.includes('cc.d.' + d.id), d.id); for (const k of ['play', 'play.pc', 'next', 'end', 'echo']) assert.ok(KEYS.includes('cc.hint.' + k), k);
   for (const k of KEYS.filter(k => k.startsWith('cc.'))) { assert.ok(nl(k) && zh(k), k); assert.doesNotMatch(nl(k), /shift|schedule|wage|salary|\bhours|\bwork/i, k); if (k.startsWith('cc.hint')) assert.ok(nl(k).length <= 56, `${k}: a hint is short`); }

@@ -137,4 +137,5 @@ export const EDITS = [
   ["tests/sky/wear.test.mjs", "with a Dutch and", "with an English and"],
   ["tests/sky/cards.test.mjs", "is there in Dutch", "is there in English"],
   ["tests/sky/trials.test.mjs", "'11,3'", "'11.3'"],
+  ["tests/sky/trials.test.mjs", "'1:01,0'", "'1:01.0'"],
 ];
