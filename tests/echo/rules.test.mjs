@@ -73,7 +73,7 @@ test('growing: levels go up, nothing is lost on the way, and what you give is no
   let step = c; for (let i = 0; i < 50; i++) step = addXp(step, 7).creature; assert.deepEqual(step, addXp(c, 350).creature); // in small bits or at once: the same
   for (const bad of [-50, NaN, undefined]) assert.deepEqual(addXp(c, bad).creature, c);
   for (const id of IDS) for (const temper of TEMPER) for (let l = 2; l <= MAX_LEVEL; l++) for (const k of STATS) assert.ok(statsOf({ species: id, stage: 0, temper, level: l })[k] >= statsOf({ species: id, stage: 0, temper, level: l - 1 })[k]);
-  const ten = { ...c, level: 10 }; assert.ok(!canGrow({ ...c, level: 9 }, 99)); assert.ok(!canGrow(ten, 11)); assert.ok(canGrow(ten, { bloom: 12 })); assert.ok(!canGrow(ten, { ember: 50 })); assert.ok(!canGrow(grown(ten), 99));
+  const ten = { ...c, level: 10 }; assert.ok(!canGrow({ ...c, level: 9 }, 99)); assert.ok(!canGrow(ten, 17)); assert.ok(canGrow(ten, { bloom: 18 })); assert.ok(!canGrow(ten, { ember: 50 })); assert.ok(!canGrow(grown(ten), 99));
   assert.deepEqual(statsOf(levelled(ten, EVEN)), statsOf(levelled(grown({ ...ten, level: 28 }), EVEN))); // a friendly battle: everybody equal
 });
 
@@ -188,7 +188,7 @@ test('the first visit: one of three, two friends more, and the state on the phon
   for (const species of ['inkra', 'nobody', undefined, ['bambas']]) await P.no('bad', 'start', { species });
   const s = await P.do('start', { species: 'vonkel' }); assert.equal(s.creature.level, 3); assert.equal(s.creature.species, 'vonkel'); await P.no('started', 'start', { species: 'bambas' });
   join(P); join(P); await P.do('hello');
-  assert.equal(P.state.creatures.length, 3); assert.equal(P.state.bag.crystals, 5); assert.equal(P.state.team.fight.length, 3); assert.equal(P.state.team.walk.length, 3);
+  assert.equal(P.state.creatures.length, 3); assert.equal(P.state.bag.crystals, 5); assert.equal(P.state.team.fight.length, 3); assert.deepEqual(P.state.team.walk, [P.state.creatures[0].id]); /* one goes with you */
   const again = await P.do('hello'); const { all, now, creatures, ...rest } = again; for (const k in rest) assert.deepEqual(P.state[k], rest[k], k); assert.deepEqual(P.state.creatures, creatures);
   assert.ok(!JSON.stringify(again).includes('petAt')); assert.equal(applyAnswer(P.state, { rev: 1, bag: null }), P.state); // an old answer that came late
 });
@@ -231,7 +231,7 @@ test('team, dumplings, growing up, petting and letting go', async () => {
   for (const x of [{ fight: [a, a, b] }, { fight: ids }, { fight: 'abc' }, { walk: ['c999'] }, { walk: [null] }]) await P.no('bad', 'team', x); await P.no('need_three', 'team', { fight: [a, b] });
   P.set(p => { p.bag.dumplings = 20; }); const f = await P.do('feed', { id: a, n: 3 }); assert.equal(f.bag.dumplings, 17); assert.equal(f.xp[0].n, 78); assert.deepEqual(f.creatures.map(q => q.id), [a]);
   for (const n of [0, -5, 1.5, 51, '2', null, NaN]) if (n !== null) await P.no('bad', 'feed', { id: a, n }); await P.no('no_dumplings', 'feed', { id: a, n: 18 }); await P.no('not_yours', 'feed', { id: 'c999' }); await P.no('not_yours', 'feed', {});
-  const fam = BY_ID[P.state.creatures[0].species].family; P.set((p, l) => { p.bag.shards[fam] = 11; l[0].level = 9; }); await P.no('not_ready', 'grow', { id: a }); P.set((p, l) => { l[0].level = 10; }); await P.no('not_ready', 'grow', { id: a }); P.set(p => { p.bag.shards[fam] = 13; });
+  const fam = BY_ID[P.state.creatures[0].species].family; P.set((p, l) => { p.bag.shards[fam] = 17; l[0].level = 9; }); await P.no('not_ready', 'grow', { id: a }); P.set((p, l) => { l[0].level = 10; }); await P.no('not_ready', 'grow', { id: a }); P.set(p => { p.bag.shards[fam] = 19; });
   const g = await P.do('grow', { id: a }); assert.equal(g.creature.stage, 1); assert.equal(g.bag.shards[fam], 1); assert.equal(g.book[g.creature.species] & 3, 3); P.set(p => { p.bag.shards[fam] = 50; }); await P.no('not_ready', 'grow', { id: a });
   P.set((p, l) => { l[0].level = MAX_LEVEL; }); await P.no('not_ready', 'feed', { id: a, n: 1 }); // nothing eaten for nothing
   let hearts = P.state.creatures.find(q => q.id === b).hearts; for (let n = 0; n < 9; n++) await P.do('pet', { id: b }, 1000); assert.equal(P.state.creatures.find(q => q.id === b).hearts, hearts + 1); // a heart now and then, not by tapping fast

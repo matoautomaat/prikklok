@@ -15,6 +15,7 @@ import { MAX_STEPS } from '../../web/sky/combat/rules.js';
 import { serverEngine } from '../../supabase/functions/echo/sky/combat/profile_server.js';
 
 const ticks = MAX_STEPS - 1; // the step after this one ends every fight
+const WAIT = 2500;
 function pilot(F) {
   // Circle the platform with an analog stick. Vary radius and pace, reverse
   // direction, and dodge inward as a hostile attack approaches its active frame.
@@ -31,7 +32,8 @@ function pilot(F) {
   // Pace the arrows and stop firing at low HP, so the fight lasts to the end. Only the normal control inputs change the fight.
   const fire = primary.hp > primary.max * Math.max(.2, 1.04 - .9 * frame / 6700);
   let skill = 0;
-  if (frame % 1200 === 33 || frame % 1200 === 160) skill = 23; // the line round you, on and off again
+  if (frame === WAIT) skill = 63;                             // from here the one that goes with you waits: the pilot paces the giant by its own arrows
+  else if (frame % 1200 === 33 || frame % 1200 === 160) skill = 23; // the line round you, on and off again
   else if (frame % 800 === 265) skill = 19;                   // levitate
   else if (fire && frame % 850 === 179) skill = 1;            // electrocute
   else if (fire && frame % 1200 === 567) skill = 16;          // a cut that repeats itself

@@ -28,6 +28,7 @@ import { LANDS } from './lands.js';
 import { heroOf, changeHero, gain, befriended, mendHero } from './hero.js';
 import { beginHunt, endHunt, leaves, shelve, tidyHunts } from './hunt.js';
 import { helpHome } from './habitat.js';
+import { follow, onePal } from './grow.js'; // one goes with you, the others are at hand
 import * as WORLD from './homes.js';
 
 export const REFUSALS = ['bad', 'slow', 'not_started', 'started', 'gone', 'no_dumplings', 'need_three', 'not_ready', 'locked', 'not_yours', 'last_three', 'not_now', 'tune', 'old'];
@@ -36,7 +37,7 @@ export const REFUSALS_3 = ['far', 'asleep']; // those that came with the giants:
 export const ALL_REFUSALS = [...REFUSALS, ...REFUSALS_2, ...REFUSALS_3];
 export const STARTERS = ['bambas', 'vonkel', 'porsela'];
 export const MAX_CREATURES = 60, EVEN = 15; // EVEN: the level everybody has in a friendly battle
-export const BACK = { crystal: 12 * MIN, dumpling: 12 * MIN, shard: 30 * MIN, chest: 5 * 60 * MIN }; // when a find is there again
+export const BACK = { crystal: 12 * MIN, dumpling: 25 * MIN, shard: 45 * MIN, chest: 5 * 60 * MIN }; // when a find is there again
 export const CAMP_BACK = 4 * MIN; // at the camp much sooner: nobody is ever stuck without crystals
 export const DUMPLING_XP = 26;
 export const THINGS = ['swing', 'fountain', 'lanterntree', 'mill', 'teatable', 'drum', 'crystallamp', 'tent', 'pinwheels', 'koi', 'moonlamp', 'kite']; // `t_` + name is the piece
@@ -65,13 +66,14 @@ export const newPlayer = now => ({
   v: 2, party: [], pages: {}, temples: {}, roads: ['meadow'], trials: {}, beat: null, woke: [], fight: null, fought: 0, giants: {}, lair: null, lamps: [], // lamps: lanterns you put down somewhere (`light`). giants: { nian: { met, n: times it bowed, at, lost } }; lair: the one you stand in
   // fight: the one that is going on; only that one counts. fought: when the last one ended
   cats: [], treasures: [], owned: { wear: [], people: [] }, // found once, kept for ever (treasures.js)
-  homes: {}, // who you helped at home, and how far you are (habitat.js)
+  favs: [], homes: {}, // who you helped at home, and how far you are (habitat.js)
   helped: 0, nine: true, pace: { n: 60, d: 12, g: 30, t: 10, u: 4, at: now }, done: [],
 });
 // A save from before the lanterns and the temples: what it had stays as it was, the new things come beside it.
 function renew(p, list) {
   Object.assign(p, found(p)); // from before the lucky cats
   p.homes ??= {}; // from before the visitors
+  onePal(p, list);
   p.guards ??= {}; // from before the lands on the other turtles
   if (!p.nine) { // from when a study page had ten stars, one of them for a won fight
     p.nine = true;
@@ -95,7 +97,7 @@ const PARTS = {
   bag: p => p.bag, team: p => p.team, trust: p => p.trust, spar: p => p.spar, book: p => p.book, gone: p => p.gone, hold: p => p.hold,
   back: (p, W) => Object.fromEntries(Object.entries(p.got).map(([id, at]) => [id, at + W.backOf(id)])), // a find's id -> when it is there again
   keepers: p => p.keepers, things: p => p.things, spots: p => p.spots, wonders: p => p.wonders, share: p => p.share, started: p => p.started,
-  party: p => p.party, pages: p => p.pages, temples: p => p.temples, guards: p => p.guards ?? {}, roads: p => p.roads, trials: p => p.trials, giants: p => p.giants ?? {}, woke: p => p.woke, lamps: p => p.lamps ?? [], cats: p => p.cats, treasures: p => p.treasures, owned: p => p.owned, homes: p => p.homes ?? {}, beat: p => p.beat && { id: p.beat.id, until: p.beat.until },
+  favs: p => p.favs ?? [], party: p => p.party, pages: p => p.pages, temples: p => p.temples, guards: p => p.guards ?? {}, roads: p => p.roads, trials: p => p.trials, giants: p => p.giants ?? {}, woke: p => p.woke, lamps: p => p.lamps ?? [], cats: p => p.cats, treasures: p => p.treasures, owned: p => p.owned, homes: p => p.homes ?? {}, beat: p => p.beat && { id: p.beat.id, until: p.beat.until },
 };
 export const emptyState = () => ({ rev: 0, creatures: [], ...Object.fromEntries(Object.keys(PARTS).map(k => [k, PARTS[k](newPlayer(0), { backOf: () => 0 })])) });
 // puts an answer in the state (a new state; the old one is not touched). `creatures` holds only who changed, `left` who went.
@@ -171,11 +173,12 @@ export function createCore(db, world = WORLD, realtime = null) {
           x.changed({ ...c, moves: l.slice() });
         }
       }
-      p.team = { fight: fight.slice(), walk: walk.slice() };
+      p.team = { fight: fight.slice(), walk: walk.slice(0, 1) }; // an old page may still send three
       p.party = party ? party.slice() : [...new Set([...(x.args.fight ? fight : []), ...p.party])].slice(0, PARTY);
       x.part('team', 'party');
       return {};
     },
+    follow: x => follow(x, no), // { id } goes with you: grow.js
     rest(x) { // at the camp: everybody is well and has breath again
       return { well: x.well(x.list) };
     },
@@ -306,7 +309,7 @@ export function createCore(db, world = WORLD, realtime = null) {
       if (x.list.length <= 3) no('last_three');
       await x.t.removeCreature(c.id);
       x.list.splice(x.list.indexOf(c), 1); x.left.push(c.id);
-      p.team = { fight: p.team.fight.filter(id => id !== c.id), walk: p.team.walk.filter(id => id !== c.id) };
+      p.team = { fight: p.team.fight.filter(id => id !== c.id), walk: p.team.walk.filter(id => id !== c.id) }; p.favs = p.favs.filter(id => id !== c.id); x.part('favs');
       p.party = p.party.filter(id => id !== c.id);
       if (!p.party.length) p.party = p.team.fight.length ? p.team.fight.slice() : [x.list[0].id];
       for (const o of x.list) if (p.team.fight.length < 3 && !p.team.fight.includes(o.id)) p.team.fight.push(o.id);
@@ -545,7 +548,8 @@ export function createCore(db, world = WORLD, realtime = null) {
         const n = x.changed({ id: await t.newId(), stage: 0, xp: 0, at: now, ...c });
         p.book[n.species] = (p.book[n.species] ?? 0) | bookBits(n);
         if (p.team.fight.length < 3) p.team.fight.push(n.id);
-        if (p.team.walk.length < 3) p.team.walk.push(n.id);
+        if (!p.team.walk.length) p.team.walk.push(n.id);
+        if (p.favs.length < 3) { p.favs.push(n.id); x.part('favs'); } // the first few are at hand by themselves
         if (p.party.length < PARTY) p.party.push(n.id);
         x.part('book', 'team', 'party');
         return n;

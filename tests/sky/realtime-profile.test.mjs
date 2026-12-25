@@ -306,7 +306,8 @@ test('a retreat returns the visitor safely and a new phone still sees the same t
       data.set('echo.world.traveller', JSON.stringify(world)); s = open(map); await s.do('hello');
     }
     const ids = s.state.creatures.map(c => c.id);
-    for (const team of [s.state.party, s.state.team.walk, s.state.team.fight]) {
+    assert.deepEqual(s.state.team.walk, [ids[0]]); assert.ok(s.state.favs.includes(ids[0])); // one goes with you
+    for (const team of [s.state.party, s.state.team.fight]) {
       assert.equal(team.length, ids.length); assert.equal(new Set(team).size, team.length); assert.ok(team.every(id => ids.includes(id)));
     }
   }

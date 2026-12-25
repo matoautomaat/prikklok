@@ -1,5 +1,6 @@
 // Wolkentuin field encounters. Borrow a live visitor and the existing runner for one
 // encounter. The story, map, inventory and friend animations stay in their owners.
+import { createPalView } from './pal_view.js'; // PAL
 import { floorAt } from '../sim.js';
 import { heading, clear, turn } from '../camera.js';
 import { BY_ID } from '../echo/rules/species.js';
@@ -132,6 +133,7 @@ export function createHunt(context) {
   const moods = createMoods({ root, w, word, name: q => hud.name(q) });
   // GIANT: the five of the dark mountain, in their own lair (lair.js)
   const lair = land === 'peak' ? createLair({ C, p, land: () => parts.resto?.lair, tickets, hero, sees: visible, reach: () => DRAW[options.stats.family] || WEAPON, clock: () => store.now() }) : null;
+  const pal = createPalView({ root, w, word, lang: () => t.lang, body: id => parts.pack?.at(id) }); // PAL
   // The weapon button is only there with something to fight around you (armed.js).
   const armed = createArmed({ p, list: () => parts.wild?.list.values() || [], free, straw: d => yard?.near(p, d), giant: () => lair?.near() });
   let power = strength(), open = null, loose = null, waitFor = 0, told = false, lastEnd = 0, was = { x: p.x, z: p.z }, looked = 0;
@@ -574,13 +576,14 @@ export function createHunt(context) {
     yard?.push(p); yard?.frame(journal.open ? 0 : dt, events, p); // HANDS
     options.low = settings.particles === 'low' || settings.particles === 'auto' && w.tier === 'low';
     options.reduced = settings.reduced; options.signs = signsOf(settings) /* MARKS */; options.aim = active && F ? controller.preview : null;
+    pal.frame(active && !ending ? F : null, journal.open ? 0 : dt, a, events); // PAL: before the picture, so that it is where the rules have it
     view.frame(F, journal.open ? 0 : dt, events, options);
     events.length = 0;
   }
   // Called after the renderer has updated both projection and layer masks.
   function presented() {
     if (!F || !active) return;
-    hud.project(F, models);
+    hud.project(F, models); pal.project();
     if (!preparing) return;
     for (const e of F.enemies) if (!ready(models.get(e.id), w)) {
       if (intro > 8 && !ending) { ending = true; refused(); resolve({ how: 'left' }); }
@@ -598,6 +601,6 @@ export function createHunt(context) {
       view.pose(F, X, dt, options);
     },
     stop() { if (open) halfway(); resolve?.({ how: 'left' }); },
-    dispose() { disposed = true; w.brawl = brawl = 0; this.stop(); if (spare) beasts.free(spare.B); off(); controller.dispose(); padMenu.dispose(); journal.dispose(); moods.dispose(); hud.dispose(); yard?.dispose(); view.dispose(); line.dispose(); },
+    dispose() { disposed = true; w.brawl = brawl = 0; this.stop(); if (spare) beasts.free(spare.B); off(); controller.dispose(); padMenu.dispose(); journal.dispose(); moods.dispose(); pal.dispose(); hud.dispose(); yard?.dispose(); view.dispose(); line.dispose(); },
   };
 }

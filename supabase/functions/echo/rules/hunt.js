@@ -1,6 +1,7 @@
 // The real-time branch uses the same player row, per-player lock and fight ledger as field.js.
 // Fighting is only fighting: a hunt ends in one reward and nothing in it helps to make a friend. A beaten animal is gone
 // and leaves one or two things for making lanterns. Inputs never carry stats, damage or loot.
+import { palsFor } from './grow.js';
 import { BY_ID } from './species.js';
 import { GIANT, GIANTS, FIRST_FOUR, NEAR } from './giants.js';
 import { LIE, meetingStars } from './catch.js';
@@ -59,7 +60,7 @@ export function readyHunt(x, { wildFor, engine }) {
   if (!animals.length) no('gone');
   if (animals.some(w => w.home !== animals[0].home)) no('bad');
   const hero = p.hero ??= heroOf(p), stats = statsOf(hero);
-  const companions = p.team.walk.map(i => x.mine(i)).map(c => ({ id: c.id, species: c.species, family: BY_ID[c.species].family, level: c.level }));
+  const companions = palsFor(x);
   const same = JSON.stringify([land, map, version, stats, companions, animals.map(w => w.id)]);
   let h = p.near?.find(q => !q.out && !q.parts && now - q.at < AGAIN && JSON.stringify([q.land, q.map, q.version, q.stats, q.companions, q.animals.map(w => w.id)]) === same);
   if (!h) {
@@ -210,7 +211,7 @@ export async function beginHunt(x, { wildFor, engine }) {
   const { start, enemies: foes, version, map, clock, open } = await engine.spawn(x.args, target, now) ?? {};
   if (!start || !Array.isArray(foes) || !foes.length) no('old');
   const seed = Math.floor(x.roll() * 4294967296) >>> 0;
-  const companions = p.team.walk.map(i => x.mine(i)).map(c => ({ id: c.id, species: c.species, family: BY_ID[c.species].family, level: c.level }));
+  const companions = palsFor(x);
   const setup = { version, map, clock, start, seed, enemies: foes, stats: statsOf(hero), companions, nonlethal: false, ...(open ? { open } : {}) };
   shelve(p, now);
   p.fight = await x.t.addFight({ kind: boss ? 'trainer' : 'wild', vs: id, seed, at: now, realtime: true, setup, land, start });
