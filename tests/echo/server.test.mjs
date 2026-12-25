@@ -22,6 +22,7 @@ import { wildsAt } from '../../web/sky/echo/rules/wilds.js';
 import { rng } from '../../web/sky/echo/rules/rand.js';
 import { HOMES, FINDS, SPOTS } from '../../web/sky/echo/rules/homes.js';
 import { createField } from '../../web/sky/echo/rules/field.js';
+import { freeOf } from '../../web/sky/echo/rules/tree.js';
 import { joinIn } from './friends.mjs';
 
 const LIB = '/usr/lib/postgresql', BIN = process.env.POSTGRES_BIN || (existsSync(LIB) ? join(LIB, readdirSync(LIB).sort((a, b) => b - a)[0], 'bin') : '');
@@ -294,5 +295,17 @@ T('real-time ledger: concurrent claims for one won fight, cross-player ownership
     assert.ok(Object.values(result.got.stones).reduce((a, b) => a + b) <= 2);
     assert.deepEqual(result.hero, hello.hero);
     assert.ok(hello.gone.includes(wild.id));
+  }
+});
+
+T('the skill tree on Postgres: two phones learn at the same moment, a request sent twice, and one that asks too much', async () => {
+  const engine = async () => (await import('../../supabase/functions/echo/sky/combat/profile_server.js')).serverEngine, core = createCore(makeDb(sql), undefined, engine), P = player(makeDb(sql), S.el); await P.do('hello'); let n = 0;
+  const go = (args, rid = 'tree-pg-' + ++n) => core.run({ staff: S.el, action: 'hero', args: { rid, ...args }, now: P.now += 100, roll: () => .5 });
+  await go({ enter: true });
+  for (let round = 0; round < 6; round++) {
+    const all = await Promise.allSettled([go({ tree: { hand: 1 } }), go({ tree: { tough: 1 } }), go({ tree: { hand: 1, tough: 1 } }), go({ equip: round % 2 ? 'staff0' : 'bow0' }), go({ skills: [16, 1, 19] }), go({ tree: { 1: 2 } }, 'tree-pg-same' + round), go({ tree: { 1: 2 } }, 'tree-pg-same' + round)]);
+    assert.deepEqual(all.map(q => q.status === 'fulfilled'), [true, true, false, true, true, true, true]); assert.equal(all[2].reason.code, 'not_ready');
+    const h = (await go({ enter: true })).hero; assert.equal(freeOf(h), 0, 'one point at level 1, whoever was first'); assert.equal(Object.keys(h.tree).length, 1); assert.equal(h.gear.weapon, round % 2 ? 'staff0' : 'bow0'); assert.equal(h.skills.length, 4); assert.equal(h.v, 2);
+    assert.deepEqual((await go({ tree: {} })).hero.tree, {});
   }
 });
