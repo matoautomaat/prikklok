@@ -212,3 +212,9 @@ test('a reward, a level and the end of the story leave the tree and the sets alo
   const h = older({ level: 5, quest: 1, tree: { hand: 3 }, kits: { staff: [1, 16, 38, 23] } }); reward(h, { boss: 'sovereign', level: 20, casts: [1], reactions: [] }, () => .4);
   assert.deepEqual(h.tree, { hand: 3 }); assert.deepEqual(h.kits, { staff: [1, 16, 38, 23] }); assert.ok(h.sovereign && freeOf(h) === h.level - 3); assert.equal(TOP.spell, 4); assert.equal(playKit([33, 37, 29, 42], h, { kind: 'dual', shield: false }).length, 3);
 });
+test('a save of the workshop without a tree opens, and one of before everything too: nothing is lost', () => {
+  const forge = older({ level: 20, dust: 31, goal: 'spear4', plus: { sword0: 2 }, bag: ['sword0', 'offhand0'], found: ['sword0', 'offhand0'] }), h = heroOf({ hero: forge });
+  assert.deepEqual([h.level, h.dust, h.goal, h.plus, h.bag], [20, 31, 'spear4', { sword0: 2 }, forge.bag]); assert.ok(!h.tree && !h.kits, 'as it was; the first point makes it'); assert.equal(freeOf(h), 20);
+  changeHero(h, { tree: { hand: 1 } }); assert.deepEqual(h.plus, { sword0: 2 }); assert.equal(h.goal, 'spear4');
+  const bare = older(); delete bare.goal; delete bare.plus; const b = heroOf({ hero: bare }); assert.ok(!b.goal && !b.plus && !b.tree); assert.ok(statsOf(b).skills.length === 3);
+});
