@@ -1,5 +1,7 @@
 {
   "words": {
+    "Liggend zie je meer van de eilanden.": "Sideways you see more of the islands.",
+    "Kijk waar de sporen ophouden.": "Look where the tracks end.",
     "Nog niets gevonden": "Nothing found yet",
     "Nieuw · ": "New · ",
     "Uitrusten": "Equip",
@@ -2226,8 +2228,6 @@
     "{n} kaarten": "{n} cards",
     "Opnieuw beginnen": "Start over",
     "Zeker weten? Tik nog eens": "Sure? Tap once more",
-    "Liggend zie je meer van de eilanden.": "Sideways you see more of the islands.",
-    "Kijk waar de sporen ophouden.": "Look where the tracks end.",
     "Round rug": "Round rug",
     "Long rug": "Long rug",
     "Big rug": "Big rug"
@@ -2257,6 +2257,10 @@
     "Vuur|发射": "Fire!"
   },
   "plain": {
+    "web/sky/combat/skillpage.js": {
+      "gevecht": "fight",
+      "gevechten": "fights"
+    },
     "web/sky/combat/interface.js": {
       "Weer ontweken, nog ": "Dodged again, more to go: ",
       "Eerste ontweken, nog ": "First one dodged, more to go: "

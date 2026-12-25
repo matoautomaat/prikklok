@@ -41,6 +41,7 @@ export function translate(file, src) {
       if (prev && !HAN.test(prev.key) && /^\s*,\s*(\w+\s*:\s*)?$/.test(src.slice(prev.b, t.a))) zh.set(prev, t.key);
       else if (next && !HAN.test(next.key) && /^\s*\)?\s*:\s*$/.test(src.slice(t.b, next.a))) zh.set(next, t.key);
     });
+    const inside = new Set([...zh.keys()].filter(t => t.holes.length).flatMap(t => L.filter(u => u.a > t.a && u.b < t.b))); // a word that a text puts in: `${n} ${n > 1 ? 'fights' : 'fight'}`
     const english = t => {
       const k = clean(t.key), c = zh.get(t);
       let v = c === undefined ? own(T.plain[file], k) : own(T.by, `${k}|${clean(c)}`) ?? own(T.words, k);
@@ -48,6 +49,7 @@ export function translate(file, src) {
       if (v !== undefined) return v;
       if (known.has(k) || HAN.test(k) || !/[a-z]/i.test(k)) return;
       if (c !== undefined && !test) (isDutch(k) ? dutch : strange).push(`${file}:${at(t.a)} ${JSON.stringify(k)}: ""  // ${c}`);
+      else if (!test && inside.has(t) && isDutch(k)) dutch.push(`${file}:${at(t.a)} plain ${JSON.stringify(k)}`);
       else if (!test && / /.test(k) && !/;\s*\n/.test(k) && SMALL.test(k.replace(/<[^>]*>/g, m => (m.match(/(aria-label|title|placeholder|alt)="[^"]*"/g) || []).join(' ')))) dutch.push(`${file}:${at(t.a)} plain ${JSON.stringify(k.slice(0, 160))}`);
     };
     const walk = (from, to) => { // the source from..to with its texts in English
