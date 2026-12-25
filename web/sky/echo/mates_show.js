@@ -71,10 +71,10 @@ export function createShow({ w, C, me, audio, beasts = () => null, arms = () => 
       if (s.form) (S.suit ||= regalia(w, F.c, () => null)).show(null, time, s); else if (S.suit) { S.suit.dispose(); S.suit = null; } if (!s.armed) { S.gear?.dispose(); S.gear = null; } else { const m = (S.gear ||= armory(F.c)).update(S.busy ? S.f : null, { stats: s }, time); S.blade = m; }
       if (S.f.hero.hidden) F.c.root.visible = false; // the spell that is between two places
     }); },
-    frame(dt, L, fight = null) { guard(() => {
-      time += dt; own = !!fight; list.length = 0; const tier = w.look?.tier || 'medium', low = tier === 'low', n = most(tier), W = WALKS[tier] || WALKS.medium; let i = 0; if (ink) ink.start(low);
+    frame(dt, L, fight = null, more = 0) { guard(() => {
+      time += dt; own = !!fight; list.length = 0; const tier = w.look?.tier || 'medium', low = tier === 'low', n = Math.max(more, most(tier)), W = WALKS[tier] || WALKS.medium; let i = 0; if (ink) ink.start(low);
       for (const F of L) {
-        const S = all.get(F); if (!S) continue; const seen = !!F.c?.root.visible; S.rank = seen ? i++ : 9; S.full = seen && S.rank < n && F.d < FULL; if (F.c) F.c.lightAt = Math.max(SOFT, own ? 0 : (SHARP[tier] || SHARP.medium)[S.rank] || 0); if (F.c && S.rank < 2 && F.d < FULL + 6 && W[S.rank] && F.P.mates?.length) list.push({ F, n: W[S.rank] });
+        const S = all.get(F); if (!S) continue; const seen = !!F.c?.root.visible; S.rank = seen ? i++ : 9; S.full = seen && S.rank < n && F.d < FULL; if (F.c) F.c.lightAt = Math.max(SOFT, own ? 0 : (SHARP[tier] || SHARP.medium)[S.rank] || 0); if (F.c && S.rank < 2 && F.d < FULL + 6 && W[S.rank] && F.P.mates?.length && F.fight?.kind !== 'giant' /* against a giant only people fight: his animals are not shown */) list.push({ F, n: W[S.rank] });
         if (S.full) ears.place(F.P.id, F, me, own); else ears.drop(F.P.id); if (!ink || !S.full || !real(F)) { S.spells.length = 0; S.trail?.reset(); continue; }
         const h = S.f.hero, A = h.action, m = S.gear && S.blade, fam = S.stats?.family, now = when(F), thin = own ? 0.4 : 0.85; F.c.bones.hand_l.getWorldPosition(hand);
         if (m && S.busy && fam !== 'bow' && fam !== 'book' && fam !== 'staff') { m.updateWorldMatrix(true, false); a.set(0, 0.13, 0).applyMatrix4(m.matrixWorld); b.set(0, m.userData.length || 1, 0).applyMatrix4(m.matrixWorld); (S.trail ||= bladeTrail(ink)).draw(a, b, F.c.root.position, h, now / 1000, S.stats.perk === 'infernal', low || calm || own); }

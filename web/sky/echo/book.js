@@ -1,7 +1,8 @@
 // ECHO ISLES: the book. The only screen of the game: on the left somebody large and alive under the open sky, on the
-// right one sheet of paper. Six tabs, everything by tapping: your friends (who fights, who walks along, feeding,
+// right one sheet of paper. Six tabs, everything by tapping: your friends (who walks along, feeding,
 // growing up), the monster book (book_dex.js), making lanterns (book_make.js), the map, the things for at home, and you.
 //   createBook({ w, C, me, p, you, beasts, ui, audio, store, save, t, faces, hooks }) -> { open(tab, focus), close(), frame(dt, t), changed(what), dispose() }
+import { page, tapPage } from './pals.js';
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { esc, ring, hearts } from '../ui.js';
 import { PEOPLE, UMBRELLA_COLOURS } from '../people.js';
@@ -9,18 +10,16 @@ import { PERSON, found } from './rules/treasures.js';
 import { MEET, CHEST, bustOf, shapeOf } from './finds_hints.js';
 import { wearList, peopleList } from './book_finds.js';
 import { WEAR, WEAR_ID, FREE, LEFT_OUT } from './rules/wear.js';
-import { BY_ID, FAMILIES, ROLES, TEMPERS, ABILITIES, HUES, MAX_LEVEL } from './rules/species.js';
-import { nameOf, statsOf, xpFor, canGrow } from './rules/grow.js';
+import { BY_ID, FAMILIES, TEMPERS, HUES, MAX_LEVEL } from './rules/species.js';
+import { nameOf, xpFor, canGrow } from './rules/grow.js';
 import { DUMPLING_XP } from './rules/core.js';
 import { faceOf, thingOf, sizeOf, DAY } from './faces.js';
 import { createDex } from './book_dex.js';
-import { chipsOf, createInfo } from './duel_info.js'; // battle: what an ability does
-import { movesOf } from './rules/moves.js';
 import { createMake } from './book_make.js';
 import { stateOf } from './dex.js';
 import { createMap } from './map.js';
 
-const TABS = [['friends', 'friend'], ['twelve', 'twelve'], ['make', 'lantern'], ['map', 'map'], ['home', 'home'], ['me', 'person']], BIG = { s: 0, m: 1, l: 2 }, FULL = { power: 190, defense: 200, speed: 130 };
+const TABS = [['friends', 'friend'], ['twelve', 'twelve'], ['map', 'map'], ['me', 'person']], BIG = { s: 0, m: 1, l: 2 };
 const SIZE = { swing: 'm', fountain: 'l', lanterntree: 'l', mill: 'l', teatable: 'm', drum: 'm', crystallamp: 's', tent: 'l', pinwheels: 'm', koi: 'l', moonlamp: 's', kite: 's' };
 
 const NEAR = { head: [0.66, 1.38], face: [0.66, 1.38], back: [1.0, 1.12], umbrella: [2.1, 1.14, 0.42] }; // how much of you is in the picture just after you put something on: height, middle, seen from how high
@@ -30,13 +29,12 @@ export function createBook({ w, C, me, p, you, beasts, ui, audio, store, save, t
     <nav class="sky-rail" role="tablist">${TABS.map(([k, ic]) => `<button type="button" role="tab" data-tab="${k}" aria-label="${esc(t('tab.' + k))}">${icon(ic)}</button>`).join('')}<hr><button type="button" data-photo aria-label="${esc(t('photo'))}">${icon('camera')}</button></nav>
     <div class="sky-sheet"><section class="sky-paper"></section></div><button type="button" class="sky-round is-plain sky-shut" data-do="close" aria-label="${esc(t('close'))}">${icon('close')}</button>`);
   const $ = q => el.querySelector(q), stage = $('.sky-stage'), strip = $('.sky-strip'), box = $('.sky-sheet'), sheet = box.firstChild; let tab = 'friends', on = false, pick = null, spot = null, item = null, sure = null, map = null, dirty = false;
-  const mine = id => S().creatures.find(c => c.id === id), list = () => { const s = S(), k = c => (s.team.walk.includes(c.id) ? 200 : 0) + (s.team.fight.includes(c.id) ? 100 : 0) + c.level; return s.creatures.slice().sort((a, b) => k(b) - k(a)); };
+  const mine = id => S().creatures.find(c => c.id === id), list = () => { const s = S(), k = c => (s.team.walk.includes(c.id) ? 200 : 0) + c.level; return s.creatures.slice().sort((a, b) => k(b) - k(a)); };
   const heardOf = k => !PERSON[k].secret || peopleList(S()).some(q => q.id === k && (q.got || q.told)); // the last secret: not a word before the first giant has bowed, then only ???
   const mayBe = k => !PERSON[k] || found(S()).owned.people.includes(k); let shut = ''; // somebody you have not found yet is a dark shape; tap it and it says where to look
   const act = (q, args) => store.do(q, args).catch(() => {}), dex = createDex({ store, save, t, icon, faces, hooks, audio, again() { if (on && tab === 'twelve') dirty = true; } }), make = createMake({ w, store, t, icon, audio, haptics: () => save.settings.haptics, again() { if (on && tab === 'make') draw(); }, light: hooks.light });
 
   // ------------------------------------------------------------ the five sheets
-  const slots = (key, ic) => { const s = S(); return `<div><h2>${icon(ic)}${esc(t(key === 'fight' ? 'team' : 'walk'))}</h2><div>${[0, 1, 2].map(i => { const c = mine(s.team[key][i]); return `<button type="button" data-slot="${key}" data-i="${i}" class="${c?.id === pick ? 'is-me' : ''}" aria-label="${esc(c ? nameOf(c, zh) : t(key === 'fight' ? 'team' : 'walk'))}">${c ? faceOf(c) : `<span class="sky-face">${icon('plus')}</span>`}</button>`; }).join('')}</div></div>`; };
   const meal = c => { const have = S().bag.dumplings; return c.level >= MAX_LEVEL ? 0 : Math.min(have, Math.max(1, Math.ceil((xpFor(c.level) - c.xp) / DUMPLING_XP))); }; // one tap: to the next level, or as far as they go
   // your clothes: a row for the head, the face, the back, the umbrella and the colour. One tap and it is on, again and it is off. What you did not find yet is a dark shape; tap it and it says where to look
   let ask = ''; const has = id => found(S()).owned.wear.includes(id), wearing = q => (q.slot === 'cloth' ? save.look.palette === q.n : q.slot === 'umbrella' ? save.look.umbrella === q.n : save.look[q.slot] === q.id);
@@ -52,11 +50,11 @@ export function createBook({ w, C, me, p, you, beasts, ui, audio, store, save, t
   const nearer = slot => { now.slot = slot; now.near = NEAR[slot] ? real + 4 : 0; }; // and comes closer for a moment; an umbrella opens
   const PAGE = {
     friends() {
-      const s = S(), c = mine(pick) || list()[0]; if (!c) return `<p class="sky-empty">${esc(t('noFriends'))}</p>`; pick = c.id; const k = BY_ID[c.species], f = FAMILIES[k.family], n = statsOf(c), a = ABILITIES[k.ability], m = meal(c), ready = canGrow(c, s.bag.shards), miss = k.grows.shards - (s.bag.shards[k.family] | 0);
+      const s = S(), c = mine(pick) || list()[0]; if (!c) return `<p class="sky-empty">${esc(t('noFriends'))}</p>`; pick = c.id; const k = BY_ID[c.species], f = FAMILIES[k.family], m = meal(c), ready = canGrow(c, s.bag.shards), q_ = page(c, s, t), miss = k.grows.shards - (s.bag.shards[k.family] | 0);
       const more = c.stage ? '' : ready ? `<button type="button" class="sky-bar is-main" data-grow><span>${esc(t('grow'))}</span></button>` : `<p class="sky-soon">${icon('grow')}${esc(c.level < k.grows.level ? t('growAt', { k: k.grows.level }) : t('growNeed', { k: miss }))}</p>`;
-      return `<div class="sky-name"><h1>${esc(nameOf(c, zh))}</h1>${ring(c.level, c.level >= MAX_LEVEL ? 1 : c.xp / xpFor(c.level), f.color, t('level', { k: c.level }))}</div><p class="sky-sub"><i class="sky-dot-f" style="--c:${f.color}"></i>${esc([t.of(f.name), t.of(ROLES[k.role].name), t.of(TEMPERS[c.temper]?.name), c.hue !== 'plain' && t.of(HUES[c.hue]?.name)].filter(Boolean).join(' · '))}${hearts(c.hearts | 0)}</p>
-        <p class="sky-skill"><b>${esc(t.of(a.name))}.</b> ${esc(t.of(a.note))}</p>${['power', 'defense', 'speed'].map(q => `<div class="sky-stat"><span>${esc(t('bar.' + q))}</span><i style="--v:${Math.min(1, n[q] / FULL[q])};--c:${f.color}"></i></div>`).join('')}
-        <div class="sky-two-b">${c.level < MAX_LEVEL ? `<button type="button" class="sky-bar" data-feed ${m ? '' : 'disabled'}><span>${icon('dumpling')}${esc(t('feed'))}${m ? `<small>${m}</small>` : ''}</span></button>` : ''}${more}</div><div class="sky-slots">${slots('fight', 'duel')}${slots('walk', 'paw')}</div><h2 class="dx-h">${esc(t('duel.i.can'))}</h2>${chipsOf(movesOf(c).map(id => ({ id })), t)}`;
+      return `<div class="sky-name"><h1>${esc(nameOf(c, zh))}</h1>${ring(c.level, c.level >= MAX_LEVEL ? 1 : c.xp / xpFor(c.level), f.color, t('level', { k: c.level }))}</div><p class="sky-sub"><i class="sky-dot-f" style="--c:${f.color}"></i>${esc([t.of(f.name), t.of(TEMPERS[c.temper]?.name), c.hue !== 'plain' && t.of(HUES[c.hue]?.name)].filter(Boolean).join(' · '))}${hearts(c.hearts | 0)}</p>
+        ${q_.go}${q_.skill}${q_.next}
+        <div class="sky-two-b">${c.level < MAX_LEVEL ? `<button type="button" class="sky-bar" data-feed ${m ? '' : 'disabled'}><span>${icon('dumpling')}${esc(t('feed'))}${m ? `<small>${m}</small>` : ''}</span></button>` : ''}${more}</div>`;
     },
     twelve: () => dex.html(),
     make: () => make.html(),
@@ -115,14 +113,9 @@ export function createBook({ w, C, me, p, you, beasts, ui, audio, store, save, t
   function stroke() { // tap somebody of your own: he likes it
     const B = now.B; if (!B) return; B.do(tab === 'friends' ? 'happy' : 'look'); audio.play?.('pick'); if (tab === 'friends' && mine(pick)) act('pet', { id: pick });
   }
-  function put(key, i) { // a place in the team: this friend goes there. Tap him again to take him off (three always fight)
-    const s = S(), l = s.team[key].slice(), was = l.indexOf(pick); if (was === i) { if (key === 'fight') return; l.splice(i, 1); } else if (was >= 0) { if (l[i]) l[was] = l[i]; else l.splice(was, 1); if (i < l.length) l[i] = pick; else l.push(pick); } else if (i < l.length) l[i] = pick; else l.push(pick);
-    act('team', { [key]: [...new Set(l)].slice(0, 3) }); audio.play?.('tap'); now.B?.do('hop');
-  }
-  const info = createInfo({ host: el, t, say: () => audio.play?.('tap') }); on_.push(info.listen()); // battle
   listen(el, 'click', e => {
-    const b = e.target.closest('button'), d = b?.dataset; if (!b || d.do || !on) return; if ('tab' in d) { tab = d.tab; dex.open(); make.open(); audio.play?.('tap'); draw(); } else if ('photo' in d) hooks.photo(); else if ('leave' in d) hooks.leave(); else if (d.dex || tab === 'twelve' && !d.c) { if (dex.tap(d, e)) draw(); } else if (d.make || d.stuff || d.lamp) { if (make.tap(d, e)) draw(); } else if (d.c) { pick = d.c; if (tab === 'twelve') tab = 'friends'; audio.play?.('tap'); draw(); now.B?.do('hop'); }
-    else if (d.slot) { const c = mine(S().team[d.slot][+d.i]); if (c && c.id !== pick && S().creatures.length <= 3) { pick = c.id; draw(); } else put(d.slot, +d.i); } else if ('feed' in d) { const c = mine(pick), n = c && meal(c); if (n) { act('feed', { id: c.id, n }); now.B?.do('eat', { then: () => now.B?.do('happy') }); audio.play?.('gem'); } } else if ('grow' in d) hooks.grow(mine(pick));
+    const b = e.target.closest('button'), d = b?.dataset; if (!b || d.do || !on) return; if ('tab' in d) { tab = d.tab; dex.open(); make.open(); audio.play?.('tap'); draw(); } else if ('photo' in d) hooks.photo(); else if ('leave' in d) hooks.leave(); else if (d.dex || tab === 'twelve' && !d.c) { if (dex.tap(d, e)) draw(); } else if (d.make || d.stuff || d.lamp) { if (make.tap(d, e)) draw(); } else if (d.pal) { tapPage(d, mine(pick), store); audio.play?.('tap'); draw(); } else if (d.c) { pick = d.c; if (tab === 'twelve') tab = 'friends'; audio.play?.('tap'); draw(); now.B?.do('hop'); }
+    else if ('feed' in d) { const c = mine(pick), n = c && meal(c); if (n) { act('feed', { id: c.id, n }); now.B?.do('eat', { then: () => now.B?.do('happy') }); audio.play?.('gem'); } } else if ('grow' in d) hooks.grow(mine(pick));
     else if (d.area) { audio.play?.('check'); hooks.goto(d.area); } else if (d.spot) { spot = d.spot; item = S().spots[spot] || item; audio.play?.('tap'); draw(); } else if (d.thing) { const s = S().spots, fits = q => q && BIG[SIZE[d.thing]] <= BIG[q.size]; if (!fits(C.spots.find(q => q.id === spot))) spot = (C.spots.find(q => fits(q) && s[q.id] === d.thing) || C.spots.find(q => fits(q) && !s[q.id]) || C.spots.find(fits)).id; /* too big for here: it finds a place where it does fit */ const off = s[spot] === d.thing; item = d.thing; act('place', { spot, item: off ? null : item }); audio.play?.(off ? 'tap' : 'check'); draw(); }
     else if (d.shut) { shut = shut === d.shut ? '' : d.shut; audio.play?.('tap'); draw(); }
     else if (d.wear) { putOn(d.wear); audio.play?.('tap'); draw(); }

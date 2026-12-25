@@ -20,7 +20,7 @@ void main(){
   float line = .85 + .15 * sin(vP.y * 46.);
   gl_FragColor = vec4(mix(color, vec3(1.), rim * .6), 1.);
   #include <colorspace_fragment>
-  float a = k * (.2 + .8 * rim) * line; gl_FragColor = vec4(gl_FragColor.rgb * a, a * .45);
+  float a = k * (.34 + .66 * rim) * line; gl_FragColor = vec4(gl_FragColor.rgb * a, a * .68);
 }`;
 export function createDoubles(kit, most = 8) {
   const list = [], M = new T.Matrix4(), none = new T.Matrix4(); let next = 0;
@@ -37,6 +37,7 @@ export function createDoubles(kit, most = 8) {
   const ready = () => kit.you.away?.geometry && kit.you.skeleton && kit.you.root;
   const one = i => list[i] ||= make();
   return {
+    warm() { if (!list.some(Boolean) && ready()) one(most); }, // made before it is needed: a new thing is only shown when its paint is ready
     leave({ life = .8, color = 0x7fd4ff, k = 1, dx = 0, dy = 0, dz = 0 } = {}) { if (!ready()) return; const d = one(next++ % (kit.low ? Math.min(5, most) : most)); take(d, dx, dy, dz); d.left = d.life = life; d.k = k; d.m.material.uniforms.color.value.set(color); },
     beside(dx, dy, dz, color, k) { if (!ready()) return; const d = one(most); take(d, dx, dy, dz); d.left = d.life = .001; d.now = true; d.k = k; d.m.material.uniforms.color.value.set(color); },
     step(dt) { for (const d of list) { if (!d) continue; const on = d.now || d.left > 0; d.m.visible = on && d.k > .01; d.m.material.uniforms.k.value = d.now ? d.k : d.k * Math.min(1, d.left / d.life * 1.6); if (d.now) { d.now = false; d.left = 0; } else d.left -= dt; } },

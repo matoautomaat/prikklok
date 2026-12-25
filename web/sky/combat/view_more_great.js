@@ -131,6 +131,7 @@ export default { ids: [47, 48, 49], make(kit) {
       }
     },
     step(F, dt, H) {
+      if (F.stats.skills?.includes(49)) doubles.warm();
       const act = H.action, t = act ? act.t : 0;
       if (act?.skill === 47) sky(F, act, t, dt); if (act?.skill === 48) tide(act, t); if (act?.skill === 49) frost(F, act, t, dt);
       if (wind.length > 1) { kit.style(0x0b7fc0, 0xf0ffff, .95, .5).ribbon('b_cut', wind, wind.length, u => 1.1 * sin(u * PI) + .1); } if (act?.skill !== 48 || t > 72 * K) wind.length = 0;

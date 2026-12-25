@@ -33,11 +33,11 @@ export const CARDS = [
   card('price', ['Heart and Soul', '全心全意'], 1, 'skill', 'uncommon', ['Costs {p} health. Get {k} strength.', '付出{p}点生命，获得{k}点力量。'], { p: 3, k: 2 }, { k: 1 }, (b, v) => { b.pay(v.p); b.power(v.k); }, { ...of('heart'), ...me, echo: false }),
   card('stand', ['Stand Firm', '寸步不让'], 1, 'skill', 'uncommon', ['{n} armor. If you have less than half your health: {m} damage too.', '获得{n}点护甲。生命不到一半时，还会造成{m}点伤害。'], { n: 8, m: 8 }, { n: 2, m: 3 }, (b, v) => { b.armour(v.n); if (b.low()) b.hit(v.m); }, of('heart')),
   card('vow', ['Word of Honor', '一诺千金'], 2, 'attack', 'rare', ['{n} damage. If you gave health yourself this turn: get {h} back.', '造成{n}点伤害。本回合付出过生命的话，恢复{h}点。'], { n: 17, h: 6 }, { n: 4, h: 2 }, (b, v) => { b.hit(v.n); if (b.paid()) b.heal(v.h); }, of('heart')),
-  // the friend of the animals
-  card('pack', ['Call Your Friend', '呼唤伙伴'], 1, 'skill', 'common', ['Your friend deals {n} damage.', '伙伴造成{n}点伤害。'], { n: 9 }, { n: 3 }, (b, v) => b.pal(v.n), of('beast')),
+  // the keeper of nature: your animals stay safely at home, what they gave you strikes as an echo of light
+  card('pack', ['Bright Charm', '护符之光'], 1, 'skill', 'common', ['Your charm deals {n} damage.', '护符造成{n}点伤害。'], { n: 9 }, { n: 3 }, (b, v) => b.pal(v.n), of('beast')),
   card('vine', ['Vine Shield', '藤盾'], 1, 'skill', 'common', ['{n} armor. Get {h} health back.', '获得{n}点护甲，恢复{h}点生命。'], { n: 7, h: 2 }, { n: 2, h: 1 }, (b, v) => { b.armour(v.n); b.heal(v.h); }, { ...of('beast'), ...me }),
-  card('fang', ['Strong Together', '并肩作战'], 1, 'attack', 'uncommon', ['You deal {n} damage, your friend {m}.', '你造成{n}点伤害，伙伴造成{m}点。'], { n: 6, m: 4 }, { n: 2, m: 1 }, (b, v) => { b.hit(v.n); b.pal(v.m); }, of('beast')),
-  card('evolve', ['Growth Spurt', '茁壮成长'], 1, 'skill', 'rare', ['Every blow of your friend deals {k} more damage this fight.', '本场战斗中，伙伴每次攻击多造成{k}点伤害。'], { k: 3 }, { k: 1 }, (b, v) => b.grow(v.k), { ...of('beast'), ...me, echo: false }),
+  card('fang', ['Double Light', '双重光芒'], 1, 'attack', 'uncommon', ['You deal {n} damage, your charm {m}.', '你造成{n}点伤害，护符造成{m}点。'], { n: 6, m: 4 }, { n: 2, m: 1 }, (b, v) => { b.hit(v.n); b.pal(v.m); }, of('beast')),
+  card('evolve', ['Growth Spurt', '茁壮成长'], 1, 'skill', 'rare', ['Every flash of your charm deals {k} more damage this fight.', '本场战斗中，护符每次多造成{k}点伤害。'], { k: 3 }, { k: 1 }, (b, v) => b.grow(v.k), { ...of('beast'), ...me, echo: false }),
   // only from an event
   card('future', ['Future Strike', '明日之斩'], 1, 'attack', 'rare', DMG, { n: 14 }, { n: 4 }, (b, v) => b.hit(v.n), { found: true }),
   card('dumpling', ['Dumpling Shield', '饺子盾'], 1, 'skill', 'common', WALL, { n: 13 }, { n: 4 }, (b, v) => b.armour(v.n), { ...me, found: true }),
@@ -61,7 +61,7 @@ export const RELICS = [
   { id: 'phoenix', name: ['Phoenix Feather', '凤凰羽'], text: ['When your health is gone, you stand up once more with 15 health.', '生命耗尽时，能带着15点生命再站起来一次。'] },
   { id: 'hourglass', name: ['Old Hourglass', '旧沙漏'], text: ['Once per fight you play your last card again, for free.', '每场战斗一次，免费重复你打出的上一张牌。'] },
   { id: 'pouch', name: ['Little Pouch', '小布袋'], text: ['Energy you have left is kept for the next turn: 2 at most.', '没用完的能量留到下一回合，最多2点。'] },
-  { id: 'banner', name: ['King\'s Flag', '王旗'], text: ['At the start of your turn your friend deals 3 damage.', '你的回合开始时，伙伴造成3点伤害。'] },
+  { id: 'banner', name: ['King\'s Flag', '王旗'], text: ['At the start of your turn your charm deals 3 damage.', '你的回合开始时，护符造成3点伤害。'] },
   { id: 'crown', name: ['Glass Crown', '琉璃冠'], text: ['Your blows deal double damage, but you have a quarter less health.', '你的攻击伤害翻倍，但生命上限减少四分之一。'] },
   { id: 'bell', name: ['Thunder Bell', '雷铃'], text: ['Every 4th card in a fight calls lightning: 6 damage to every opponent.', '每场战斗中，每第4张牌召来闪电，对所有对手造成6点伤害。'] },
   { id: 'pocket', name: ['Magic Bag', '百宝袋'], text: ['Cards you do not play stay in your hand.', '没打出的牌会留在手里。'] },
@@ -75,11 +75,11 @@ export const DISCIPLINES = [
   { id: 'ronin', name: ['Sword Fighter', '剑客'], text: ['Play an Echo that deals damage and you strike once more: {n} damage.', '打出能造成伤害的回响时，再追加一击，造成{n}点伤害。'], v: { n: 4 }, hp: 72, deck: ['slash', 'slash', 'slash', 'guard', 'guard', 'guard', 'twin', 'moon', 'counter', 'draw'] },
   { id: 'pyro', name: ['Fire Mage', '火法师'], text: ['Play an Echo and every opponent gets {n} burn.', '打出回响时，所有对手附加{n}层灼烧。'], v: { n: 4 }, hp: 78, deck: ['slash', 'slash', 'guard', 'guard', 'guard', 'ember', 'ember', 'solar', 'wild', 'draw'] },
   { id: 'heart', name: ['Heart Knight', '赤心骑士'], text: ['Play an Echo and you get {n} health back.', '打出回响时，恢复{n}点生命。'], v: { n: 4 }, hp: 66, deck: ['slash', 'slash', 'guard', 'guard', 'guard', 'crimson', 'crimson', 'price', 'stand', 'offer'] },
-  { id: 'beast', name: ['Animal Friend', '驯兽师'], text: ['Play an Echo and your friend strikes too: {n} damage.', '打出回响时，伙伴一起攻击，造成{n}点伤害。'], v: { n: 7 }, hp: 80, deck: ['slash', 'slash', 'guard', 'guard', 'guard', 'pack', 'pack', 'fang', 'vine', 'draw'] },
+  { id: 'beast', name: ['Nature Keeper', '护林人'], text: ['Play an Echo and your charm shines too: {n} damage.', '打出回响时，护符一起发光，造成{n}点伤害。'], v: { n: 7 }, hp: 80, deck: ['slash', 'slash', 'guard', 'guard', 'guard', 'pack', 'pack', 'fang', 'vine', 'draw'] },
 ];
 export const DISCIPLINE = Object.fromEntries(DISCIPLINES.map(d => [d.id, d]));
 
-// What the friend beside you does. The four that were drawn first keep their own; every other creature follows its element and what it is good at,
+// What the charm of the animal you chose does (the animal itself is never in a fight). The four that were drawn first keep their own; every other creature follows its element and what it is good at,
 // so a new species has a talent without a line here.
 export const TALENTS = {
   glow: { name: ['Glow', '余烬'], v: { n: 2 }, text: ['Your first blow of every turn gives {n} burn.', '每回合你的第一次攻击附加{n}层灼烧。'] },
@@ -87,7 +87,7 @@ export const TALENTS = {
   tea: { name: ['Warm Tea', '热茶'], v: { n: 2 }, text: ['At the start of your turn you get {n} health back.', '你的回合开始时，恢复{n}点生命。'] },
   ink: { name: ['Ink', '墨迹'], v: { n: 2, a: 7 }, text: ['Keep an Echo and you draw {n} cards and get {a} armor.', '存入回响时，抽{n}张牌，获得{a}点护甲。'] },
   wind: { name: ['Tailwind', '顺风'], v: { n: 2 }, text: ['In your first turn you have {n} extra energy and {n} extra cards.', '第一回合多{n}点能量和{n}张牌。'] },
-  drum: { name: ['Drum', '战鼓'], v: { n: 8, k: 3 }, text: ['Every {k} turns your friend deals {n} damage.', '每第{k}回合，伙伴造成{n}点伤害。'] },
+  drum: { name: ['Drum', '战鼓'], v: { n: 8, k: 3 }, text: ['Every {k} turns your charm deals {n} damage.', '每第{k}回合，护符造成{n}点伤害。'] },
   horn: { name: ['Horns', '犄角'], v: { n: 4 }, text: ['Your first blow of every turn deals {n} more damage.', '每回合你的第一次攻击多造成{n}点伤害。'] },
   wall: { name: ['Stone Skin', '石肤'], v: { n: 16 }, text: ['You start every fight with {n} armor.', '每场战斗开始时有{n}点护甲。'] },
   moss: { name: ['Soft Moss', '软苔'], v: { n: 14 }, text: ['Start a turn with less than half your health and you get {n} back. Once per fight.', '回合开始时生命不到一半，就恢复{n}点。每场战斗一次。'] },
@@ -145,7 +145,7 @@ export const EVENTS = {
   portrait: { title: ['Portrait of yourself', '自己的画像'], text: ['It is you in the painting, but older. Your older self holds out a card to you.', '画里是年老的你，正把一张牌递给你。'], choices: [
     { id: 'take', title: ['Take the card', '接过这张牌'], text: [`You get Future Strike, but your maximum health goes down by ${P.frame}.`, `得到“明日之斩”，但生命上限减少${P.frame}点。`] },
     { id: 'leave', title: ['Nod and walk on', '点点头，继续走'], text: ['Nothing happens.', '什么也不会发生。'] }] },
-  door: { title: ['Door with a riddle', '谜语之门'], text: ['The door says: "Whoever brings a friend of water or dusk may come in."', '门上写着：“带着水系或暮系伙伴的人，可以进来。”'], choices: [
+  door: { title: ['Door with a riddle', '谜语之门'], text: ['The door says: "Whoever carries a charm of water or dusk may come in."', '门上写着：“带着水系或暮系护符的人，可以进来。”'], choices: [
     { id: 'try', title: ['Knock', '敲门'], text: ['The door knows you. An item is waiting for you.', '门认得你，里面有一件宝物等着你。'], no: [`The door stays shut, but there is ${P.mat} gold under the mat.`, `门没有开，但垫子下面有${P.mat}金币。`] },
     { id: 'leave', title: ['Walk on', '继续走'], text: ['Nothing happens.', '什么也不会发生。'] }] },
 };
