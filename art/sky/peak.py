@@ -67,7 +67,7 @@ def clear(x, y, z):                                                             
 def rockface(x, y, z):
     dx, dz = x-M[0], z-M[1]; d = np.hypot(dx, dz); a = np.arctan2(dx, dz); big = noise(x, y*.55, z, 13, 0, 2)-.5; mid = noise(x, y*.7, z, 5, 1, 2)-.42; ridge = 1-np.abs(2*noise(x, y*.35, z, 9, 2, 2)-1); r = R(a, y)-.55+3.6*np.maximum(big, -.1)+2.6*np.maximum(mid, -.12)+2.2*(ridge-.75); f = d-r; f = np.maximum(f*.86, y-125.86); f = np.maximum(f, -3.5-y)
     q = ROOM['quarry']; e = np.hypot(x-q['x'], z-q['z']); n = noise(x, y, z, 6, 3); low = np.maximum(46-y, 0); ring = np.maximum(np.maximum(e-(q['wall']-.3+2.4*n-low*.28), y-(57+7*n)), np.minimum(q['r']+.35+1.2*n*ss(y, 46, 49)-e, y-45.5)); ring = np.maximum(ring, -y+8+10*n); base = np.maximum(e-q['r']+low*.3-2, y-45.86); f = smin(f, np.minimum(ring, base), 1.2)
-    for r in RIB:                                                               # a shelf under every path
+    for r in RIB+P['fill']:                                                     # a shelf under every path
         w, h = along(x, z, r); f = np.minimum(f, np.maximum(w-r['w']-.05+(h-y)*.42-.5*noise(x, y, z, 2.5, 1, 1)*ss(h-y, .2, 1.4), np.maximum(y-h+.10, h-5.5-y)))
     for s in P['slabs']: h = s['y']; f = np.minimum(f, np.maximum(np.maximum(np.maximum(s['x0']-x, x-s['x1']), z-s['z1'])+(h-y)*(.25 if s.get('spur') else .45)-.35*n, np.maximum(np.maximum(y-h+.08, h-7-y), s['z0']-4-z)))
     for q in P['climbs']: f = np.minimum(f, np.maximum(np.maximum(np.abs(x-q['x'])-q['w']-.9-.5*n, np.abs(z-q['z']+2.4)-2.32), np.maximum(y-q['y1']+.08, q['y0']-1-y)))

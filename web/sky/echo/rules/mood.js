@@ -11,6 +11,7 @@ export function moodOf(wild, home, hero, start) {
   if (start && (home.x - start.x) * (home.x - start.x) + (home.z - start.z) * (home.z - start.z) < PEACE * PEACE) return 'yellow';
   if (!(hero?.level >= NEW.level) || !(hero.wins >= NEW.wins)) return 'yellow';
   if (hero.level - wild.level >= ABOVE) return 'yellow';
+  if (home.fierce) return 'red'; // a home where somebody bad-tempered lives, whoever it is (places/peak.js)
   const t = wild.temper;
   if (t === 'shy') return 'yellow';
   if (wild.elder) return soft(wild.area) ? 'yellow' : 'red';
