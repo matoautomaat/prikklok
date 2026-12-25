@@ -26,7 +26,7 @@
 .rt-info strong, .rt-enemy strong { display:block; font:600 16px/1.35 var(--serif); overflow:hidden; padding:1px 12px; white-space:nowrap; text-overflow:ellipsis; background:linear-gradient(90deg,#0d2635cc,transparent) }
 .rt-life,.rt-stun { position:relative; height:16px; border:1px solid var(--line); border-radius:2px 12px 12px 2px; overflow:hidden; background:#1b222feb; box-shadow:0 1px 6px #02182663; text-align:center }
 .rt-life i,.rt-stun i,.rt-label i { display:block; position:absolute; inset:0; transform-origin:left; background:linear-gradient(#89efd4,#3aa690 45%,#237673); transition:transform .12s ease-out }
-.rt-life span { position:relative; display:block; font:700 11px/14px var(--sans); font-variant-numeric:tabular-nums }
+.rt-life span { position:relative; display:block; font:700 13px/14px var(--sans); font-variant-numeric:tabular-nums }
 .rt-info small,.rt-enemy small { position:absolute; left:10px; white-space:nowrap; font:700 12px/1.45 var(--sans); text-shadow:0 1px 2px #081421,0 1px 5px #081421 }
 .rt-enemy { position:absolute; width:clamp(190px,29vw,420px); left:50%; top:var(--t); transform:translateX(-50%); text-align:center }
 .rt-enemy strong { background:linear-gradient(90deg,transparent,#0b1c2cda 25% 75%,transparent); letter-spacing:.03em }
