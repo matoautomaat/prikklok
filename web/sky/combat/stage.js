@@ -35,7 +35,7 @@ export function handsOf(key, held) {
 // The share of a gift that you can say in one small sign: +6%, +18
 export const worthOf = (key, rank, zh) => {
   const [k, n] = Object.entries(GIFTS[key]?.add || {})[0] || []; if (!k || !rank) return '';
-  const v = n * rank, text = abs(n) < 1 ? String(round(v * 1000) / 10) + '%' : String(round(v * 10) / 10); return (k === 'cdr' ? '−' : '+') + (zh ? text : text.replace('.', ','));
+  const v = n * rank, text = abs(n) < 1 ? String(round(v * 1000) / 10) + '%' : String(round(v * 10) / 10); return (k === 'cdr' ? '−' : '+') + text;
 };
 
 export function createStage({ w, you, at, audio, settings, beasts = null, zh = false } = {}) {
@@ -45,7 +45,7 @@ export function createStage({ w, you, at, audio, settings, beasts = null, zh = f
   let mode = null, show = null, fitted = { stats: null, focus: null, face: 'happy', hold: false }, age = 0, rect = null;
   const now = { turn: .35, spin: 0, tall: 1.62, mid: .78, look: null };
   const p = {}, X = { x: 0, y: 0, z: 0, yaw: 0, gx: 0, gz: 0, face: null }, straw = [], friends = new Map(), models = new Map(), events = [];
-  const say = n => zh ? String(n) : String(n).replace('.', ',');
+  const say = n => String(n);
 
   // ------------------------------------------------------------ sound: the skill itself, softer, and only in the first round after a tap
   let gain = null, home = null, loud = false;

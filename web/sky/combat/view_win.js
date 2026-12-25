@@ -75,7 +75,7 @@ export function createWinCard({ box, t, word, settings, open, learn = null, hero
     if (d.reached) rows.push(`<p class="rt-won-line is-good">${word('Je doel is bereikt', '目标达成')}</p>`);
     // What now: how far your goal is, or who is close by.
     if (d.levels > 0 && learn) rows.push(`<div class="rw-next is-can"><span>${d.levels > 1 ? word(`${d.levels} points to learn with`, `获得 ${d.levels} 点技能点`) : word('1 point to learn with', '获得 1 点技能点')}</span><button type="button" class="rt-won-go" data-learn>${word('Learn', '学习')}</button></div>`); // BAG: one question at a time, your goal comes with the next win
-    const q = d.levels > 0 && learn ? '' : parts.next(goal, near?.()); if (q) rows.push(q); else if (d.dust > 0 && !d.reached) rows.push(`<p class="rt-won-line">${parts.dustUse()}</p>`);
+    const q = d.levels > 0 && learn ? '' : parts.next(goal, near?.()); if (q) rows.push(q); else if (d.dust > 0 && !d.reached && !(d.levels > 0 && learn)) rows.push(`<p class="rt-won-line">${parts.dustUse()}</p>`);
     el.classList.toggle('is-full', shown.length > 1 || d.levels > 0);
     el.innerHTML = `<strong role="status">${d.late ? word('Je gevecht telt mee', '战斗已计入') : word('Gewonnen', '胜利')}${d.names ? ` <small>${safe(d.names)}</small>` : ''}</strong><div class="rt-won-xp">${d.xp > 0 ? `<b>+${Math.round(d.xp)}</b><small>${word('ervaring', '经验')}</small>` : ''}${d.levels > 0 && h ? `<em>${word('Nu niveau ', '升到 ')}${h.level}${word('', ' 级')}</em>` : ''}${stuff}${d.levels > 0 ? '' : parts.level(h, d.xp)}</div><div class="rt-won-list">${rows.join('')}</div>`;
     [...el.lastChild.children].forEach((r, i) => r.style.setProperty('--i', i));

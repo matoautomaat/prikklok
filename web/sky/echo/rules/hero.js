@@ -54,7 +54,7 @@ const HANDLING = {
   dual: ['Volg je eerste treffer meteen op. Elke slag op zich is lichter.', '出招更快，单次伤害较低。'],
   katana: ['Kritieke treffers komen vaker en raken harder.', '更容易打出暴击，暴击伤害也更高。'],
   spear: ['Houd afstand met de lange punt en loop sneller om een aanval heen.', '长枪可拉开距离，移速提升方便绕开攻击。'],
-  staff: ['Je gewone aanvallen schieten bliksem. Probeer het met een watervriend.', '普通攻击发射雷电。试试带上水系伙伴。'],
+  staff: ['Your strikes shoot lightning from far away.', '普通攻击会从远处射出雷电。'],
   bow: ['Raak meerdere doelen op één lijn tot tien meter ver.', '箭矢可同时击中十米内同一直线上的目标。'],
   hammer: ['Een zware klap van dichtbij. Een tegentreffer brengt je minder uit balans.', '近身重击，受击时不易失衡。'],
   gauntlets: ['Vecht van dichtbij en win leven terug met snelle slagen.', '贴身快攻，命中时回复生命。'],

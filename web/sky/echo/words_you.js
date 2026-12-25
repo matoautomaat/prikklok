@@ -30,7 +30,7 @@ export const WORDS = {
   'gift.feet': ['You walk faster.', '移动更快。'], 'gift.start': ['You begin with skills already a little charged.', '开场时技能已有部分充能。'], 'gift.skin': ['Every blow hurts less.', '受到的伤害更少。'],
   'gift.drink': ['Striking heals you a little.', '攻击时恢复少量生命。'], 'gift.long': ['Every strike charges your skills further.', '每次攻击充能更多。'],
   // the workshop on the page You: making better, making new, and the one thing you work towards (rules/forge.js)
-  'you.toMake': ['Make new', '打造'], 'you.toOwn': ['Your bag', '背包'], 'you.make': ['Make · {n} dust', '打造 · {n} 尘'], 'you.better': ['Improve · {n} dust', '强化 · {n} 尘'], 'you.best': ['As good as it gets', '已强化到最高'], 'you.steps': ['Step {n} of 3', '强化 {n} / 3'], 'you.dust': ['You have {n} dust', '你有 {n} 尘'],
+  'you.toMake': ['Make new', '打造'], 'you.toOwn': ['Your bag', '背包'], 'you.make': ['Make · {n} dust', '打造 · {n} 尘'], 'you.better': ['Improve · {n} dust', '强化 · {n} 尘'], 'you.best': ['As good as it gets', '已强化到最高'], 'you.steps': ['Step {n} of 3', '强化 {n} / 3'], 'you.short': ['{n} of {m} dust', '星尘 {n} / {m}'],
   'you.goal': ['Goal', '目标'], 'you.goalIs': ['This is your goal', '当前目标'], 'you.goalSet': ['Make this your goal', '设为目标'], 'you.beat': ['Win it from {w}', '击败{w}获得'], 'you.wakes': ['Wakes with the first step', '强化一次后生效'], 'you.awake': ['Awake', '已生效'], 'you.nomake': ['Nothing left to make for this place', '这个位置没有可打造的了'],
   'set.signs': ['Signs on the ground', '地面提示'], 'set.calm': ['Calm', '自然'], 'set.strong': ['Extra clear', '醒目'],
   // the pages Jij, Tas and Instellingen (BAG)

@@ -85,6 +85,8 @@
   .rt-won-item .rw-diffs { grid-column:1/-1 } .rt-won-wear { grid-row:2 } .sky .rt .rt-won-wear { min-height:36px; min-width:76px; padding:0 10px; font-size:13px } .rt-won-item .rw-verdict { font-size:12px; line-height:1.2 }
 }
 
+.sky .rt .rt-won-go[data-learn] { min-height:44px; min-width:76px } /* BAG */
+
 /* The same pieces in the journal. */
 .rw-top { display:flex; flex-wrap:wrap; align-items:center; gap:4px 14px; margin-bottom:12px; font:600 14px/1.35 var(--sans) } .sky .rt-sheet .rw-top p { flex:1 1 230px; margin:0 } .rw-top small { flex-basis:100% }
 .sky .rt-sheet .rw-aim { flex:1 1 230px; min-width:0; padding:7px 11px; text-align:left } .rw-aim .rw-goal { width:100% }
