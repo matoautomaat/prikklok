@@ -46,7 +46,7 @@ const away = (F, e) => Math.max(1.55, Math.min(FAR[F.stats.family] || 1.55, dist
 // A free place beside or behind the animal: never in a wall, over an edge, or where you are.
 function place(F, m, e) {
   const far = away(F, e), y = Number.isFinite(F.floor(e.x, e.z, e.y)) ? F.floor(e.x, e.z, e.y) : e.y, you = yawTo(e, F.player);
-  for (const k of e.boss ? [1.3, -1.3, 1.7, -1.7, 2.3, -2.3, Math.PI] : [2.3, -2.3, 1.6, -1.6, Math.PI, 1.05, -1.05]) { // of a giant the side you can see
+  for (const k of e.boss ? [.8, -.8, 1.3, -1.3, 1.7, -1.7, 2.3, -2.3, Math.PI] : [2.3, -2.3, 1.6, -1.6, Math.PI, 1.05, -1.05]) { // of a giant the side you can see, close enough to you for a phone held upright
     const way = you + k * m.side, q = trace(F, e, way, far, y); // seen from you: beside it or behind it, always the same side first
     if (dist(q, e) > far - .3 && dist(q, F.player) > 1.1) return { ...q, k: k * m.side };
   }
