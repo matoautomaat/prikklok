@@ -4,7 +4,7 @@
 import * as THREE from '../vendor/three-0.188.0/three-wok.min.js';
 import { loadPack } from './look.js';
 import { bytes } from './fetch.js';
-import { loadMoves, createMotion, SHAFT } from './moves.js';
+import { loadMoves, readOwn, createMotion, SHAFT } from './moves.js';
 import { createWear, LOOSE, HOLD } from './wear.js';
 import { WEAR_ID } from './echo/rules/wear.js';
 
@@ -179,6 +179,10 @@ export async function createPeople(scene, look) {
     const q = moves[who] = { ...clips }; for (const k in clips) if (LIKE[who] && k.endsWith(LIKE[who])) q[`${k.slice(0, -3)}_${who}`] = clips[k]; if (own) for (const k in own) { q[k] = own[k]; q[`${k}_${who}`] = own[k]; } // his own ways to stand and walk; the rest he does like Bo
     base[who] = f.t; }).catch(e => { coming[who] = null; throw e; });
 
+  // --- OWN MOVES (claude/own-moves): how this person jumps, slides, lands and glides. A small file of its own, asked for when somebody wears them; nobody waits for it, until it is there they do it the general way
+  const ways = {}, asked = {}, unzip = async b => { const u = new Uint8Array(b); return u[0] !== 0x1f || u[1] !== 0x8b ? u : typeof DecompressionStream === 'function' ? new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()) : THREE.gunzipSync(u); };
+  const own = who => asked[who] ||= bytes(url(`./assets/people/${who}_own.pack`)).then(unzip).then(u => { const l = ways[who] = readOwn(u); for (const c of list.values()) if (c.who === who) c.motion?.learn(l); return l; }).catch(e => { asked[who] = null; console.warn('sky: no own moves of', who, e?.message); return null; });
+
   const veil = new THREE.MeshBasicMaterial({ colorWrite: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2 });
 
   // everybody has their own window on the sheet of faces; it is one picture for the graphics chip
@@ -189,7 +193,7 @@ export async function createPeople(scene, look) {
 
   const strip = c => { worn.off(c); c.wear = null; c.skeleton.dispose(); c.head.userData.mine.dispose(); free[c.who].push(c.face); }; // what only this figure had
   const past = c => { const b = c.before; if (!b) return; c.before = null; c.umb.visible = true; b.model.removeFromParent(); b.skeleton.dispose(); b.head.userData.mine.dispose(); free[b.who].push(b.face); };
-  function build(c, who) {
+  function build(c, who, unseen = false) { // unseen: only a body to hold the place, its own moves are not asked for
     if (c.model && c.me && c.model.visible && c.who !== who && look.isWaiting) { past(c); worn.off(c); c.wear = null; c.before = { model: c.model, skeleton: c.skeleton, head: c.head, face: c.face, who: c.who, n: 0 }; } // you: who you were stays until the paint of who you become is made (look.js), so you are never gone
     else if (c.model) { c.model.removeFromParent(); strip(c); }
     const model = c.model = new THREE.Group(), by = {}, all = info[who].bones;
@@ -203,7 +207,7 @@ export async function createPeople(scene, look) {
       const v = m === c.umb ? new THREE.Mesh(m.geometry, veil) : new THREE.SkinnedMesh(m.geometry, veil); if (m === c.umb) { v.morphTargetInfluences = m.morphTargetInfluences; m.add(v); } else { v.bind(c.skeleton, new Matrix4()); model.add(v); }
       v.frustumCulled = false; v.name = 'veil'; Object.defineProperty(v, 'renderOrder', { get: () => 4, set() {} }); // before the colours, whoever fades it
     }
-    c.near = [c.body, c.hair, c.head]; c.lines = null; swingOf(c, who); c.motion = createMotion(by, moves[who] || clips, { who }); c.fresh = true; c.open = c.openV = c.hand = 0; c.slip = [0, 0]; c.lid = by.x_lid ? by.x_lid.position.clone() : null;
+    c.near = [c.body, c.hair, c.head]; c.lines = null; swingOf(c, who); c.motion = createMotion(by, moves[who] || clips, { who, own: ways[who] }); if (!ways[who] && !unseen) own(who); c.fresh = true; c.open = c.openV = c.hand = 0; c.slip = [0, 0]; c.lid = by.x_lid ? by.x_lid.position.clone() : null;
   }
   function skin(kind, map, o) { const k = `${kind} ${map.uuid}`; let m = skins.get(k); if (!m) skins.set(k, m = special(look.toon({ kind: kind === 'hair' || kind === 'tress' ? 'hair' : 'cloth', map, ...(kind === 'tress' ? { gloss: 0.6, rim: 0.4 } : kind === 'coal' || kind === 'armour' ? { rim: 0.4 } : 0), ...o }).clone(), kind)); return m; }
   const silk = (i, map) => skin(LIT.has(i) ? 'lit' : 'worn', map, { rim: 0.7 });
@@ -218,7 +222,7 @@ export async function createPeople(scene, look) {
     const L = { who: 'lan', palette: 0, umbrella: 0, ...l }; if (!PEOPLE[L.who]) L.who = 'lan'; L.palette = clamp(L.palette | 0, 0, PALETTES - 1); L.umbrella = clamp(L.umbrella | 0, 0, UMBRELLAS - 1);
     if (c.me) twin.away = TWINS[L.who] || '';
     c.want = L; if (!here(L.who)) { // the old clothes stay on, somebody new is not seen yet, until he is there. If he does not come, it is Lan
-      if (!c.model) { build(c, 'lan'); c.model.visible = false; }
+      if (!c.model) { build(c, 'lan', true); c.model.visible = false; }
       const old = c.pics; c.pics = [...(old || []), { users: 1, ready: fetchPerson(L.who).then(() => L, () => ({ ...L, who: 'lan' })).then(l2 => { if (c.gone || c.want !== L) return; c.pics = old; dress(c, l2); return Promise.all(c.pics.map(p => p.ready)); }) }]; return;
     }
     if (c.look && c.look.who === L.who && c.look.palette === L.palette && c.look.umbrella === L.umbrella) { c.look = L; if (c.model) dressMore(c); return; }
@@ -252,6 +256,7 @@ export async function createPeople(scene, look) {
   function gather(c, dt) { // both legs forward: he sits
     const on = Math.min(leg(c.bones.thigh_l, FRONT), leg(c.bones.thigh_r, FRONT)) > 0.75; c.held = c.fresh ? +on : clamp(c.held + (on ? 5 : -3) * dt, 0, 1); const k = c.held * c.held * (3 - 2 * c.held); for (const [q, y] of c.gather) q.scale.set(1 - (y < 1 ? 0.08 : 0.34) * k, 1 - (1 - y) * k, 1 - 0.08 * k);
   }
+  const LOW = new Set(['belly', 'slide', 'roll', 'land_hard']);
   function swing(c, dt, t) {
     const jump = c.fresh || c.at0.distanceToSquared(c.root.position) > 9; if (jump) c.at0.copy(c.root.position);
     a.copy(c.root.position).sub(c.at0); c.at0.copy(c.root.position); const h = Math.max(dt, 1e-3); c.vel.lerp(s1.copy(a).divideScalar(h), 1 - Math.exp(-h * 14));
@@ -264,6 +269,7 @@ export async function createPeople(scene, look) {
       if (jump) { f.x = want; f.v = 0; } f.v += ((want - f.x) * 210 - f.v * 19) * h; f.x = clamp(f.x + f.v * h, Math.max(-0.1, top - 0.16), 1.5); f.q.quaternion.setFromAxisAngle(f.axis, f.x); const co = Math.cos(f.x), si = Math.sin(f.x), lift = Math.max(0, c.leg + 0.012 - f.far * co - f.up * si - f.free); f.q.position.copy(f.at).addScaledVector(f.out, lift * co); f.q.position.y += lift * si; // the hinge moves up when the leg would come through the cloth
     }
     for (const s of c.solid) { s.a.copy(s.x).applyMatrix4(s.p.matrixWorld); s.b.copy(s.y).applyMatrix4(s.q.matrixWorld); }
+    const low = LOW.has(c.motion.kind) ? c.root.position.y : -1e9; // OWN MOVES: close to the ground the cloak and the sash lie on it, not in it
     for (const s of c.loose) {
       const q = s.q; q.quaternion.identity(); q.updateWorldMatrix(false, false); o1.setFromMatrixPosition(q.matrixWorld); q1.setFromRotationMatrix(M.extractRotation(q.matrixWorld)); e.copy(s.rest); if (s.flap) { const f = c.flaps[s.flap[0]], g = c.flaps[s.flap[1]]; if (f.x > 0.02 || g.x > 0.02) e.applyQuaternion(f.x > g.x ? f.q.quaternion : g.q.quaternion); } e.applyQuaternion(q1); // e: where it wants to point
       if (s.down) { e.y -= s.down * clamp((-s.rest.y + e.y - 0.02) * 4, 0, 6); e.normalize(); } // cloth below a lifted knee
@@ -274,6 +280,7 @@ export async function createPeople(scene, look) {
       for (const x of s.hit) { // out of the body
         n.copy(x.b).sub(x.a); const l = n.lengthSq(), k = l > 1e-8 ? clamp(d.copy(s.cur).sub(x.a).dot(n) / l, 0, 1) : 0; n.multiplyScalar(k).add(x.a); d.copy(s.cur).sub(n); const far = d.length(), r = x.r + s.r; if (far < r && far > 1e-5) s.cur.addScaledVector(d, (r - far) / far);
       }
+      if (s.cur.y < low + s.r) s.cur.y = low + s.r;
       d.copy(s.cur).sub(o1); const l = d.length() || 1; d.divideScalar(l); const cos = clamp(d.dot(e), -1, 1);
       if (cos < Math.cos(s.max)) { n.copy(d).addScaledVector(e, -cos); const m = n.length(); if (m > 1e-5) d.copy(e).multiplyScalar(Math.cos(s.max)).addScaledVector(n, Math.sin(s.max) / m); else d.copy(e); }
       s.cur.copy(o1).addScaledVector(d, s.len); d.applyQuaternion(q2.copy(q1).invert()); q.quaternion.setFromUnitVectors(s.rest, d); q.updateWorldMatrix(false, false);
@@ -286,7 +293,8 @@ export async function createPeople(scene, look) {
     c.bones.chest.worldToLocal(a.copy(HEAD).applyMatrix4(c.bones.head.matrixWorld)); const w = c.aside ? SIDE[c.who].stick : STICKS[c.who], k = c.fresh ? 1 : Math.min(1, dt * 16);
     for (let i = 0; i < w.length; i++) { const s = w[i], u = b.copy(s.end).sub(a).dot(s.dir), v = u * u - b.lengthSq() + s.r * s.r, t = v > 0 ? clamp(Math.sqrt(v) - u, 0, s.far) : 0; c.slip[i] += (t - c.slip[i]) * k; }
   }
-  function umbrella(c, up, dt) {
+  const LONG = 0.72; // from where the hand would hold the folded umbrella to its lower end
+  function umbrella(c, up, dt, flat) {
     const h = Math.min(dt, 1 / 30), want = up ? 1 : 0;
     if (up && c.hand < 0.35) c.openV = 0; else { c.openV += ((want - c.open) * (up ? 330 : 420) - c.openV * (up ? 17 : 34)) * h; c.open = clamp(c.open + c.openV * h, 0, 1.12); } // it pops open once it is in the hand
     c.hand = clamp(c.hand + (up || c.open > 0.25 ? 10 : -6) * dt, 0, 1); const k = c.hand * c.hand * (3 - 2 * c.hand), g = c.umb, B = c.aside ? SIDE[c.who] : BACK[c.who];
@@ -294,6 +302,9 @@ export async function createPeople(scene, look) {
     // a back bent hollow (flat on the belly, a dive): the lower end is lifted over the coat
     d.copy(B.dir).applyQuaternion(q1); q1.multiply(B.q); M3.multiplyMatrices(M2, c.bones.hips.matrixWorld); n.setFromMatrixColumn(M3, 2).normalize().negate(); e.setFromMatrixPosition(M3);
     const lack = 0.15 - (b.copy(a).addScaledVector(d, 0.66).sub(e).dot(n)); if (lack > 0) q1.premultiply(q2.setFromUnitVectors(d, b.copy(d).multiplyScalar(0.66).addScaledVector(n, Math.min(lack, 0.5)).normalize()));
+    if (flat && k < 1) { // OWN MOVES: with your back near the ground (a slide, a roll) the lower end lies on the ground, not in it
+      d.set(0, 1, 0).applyQuaternion(q1); const low = a.y + d.y * LONG, y = clamp((0.03 - a.y) / LONG, -0.98, 0.7), w = Math.hypot(d.x, d.z); if (low < 0.03 && w > 0.05) { const m = Math.sqrt(1 - y * y) / w; q1.premultiply(q2.setFromUnitVectors(d, b.set(d.x * m, y, d.z * m))); }
+    }
     if (k > 0) { M3.multiplyMatrices(M2, c.bones[SHAFT.bone].matrixWorld); b.copy(HAND.at).applyMatrix4(M3); q2.setFromRotationMatrix(M.extractRotation(M3)).multiply(HAND.q); a.lerp(b, k); a.y += Math.sin(k * Math.PI) * 0.12; q1.slerp(q2, k); }
     if (UNDER[c.who]) g.visible = !c.before && k > 0.04;
     g.position.copy(a); g.quaternion.copy(q1); g.morphTargetInfluences[0] = c.open;
@@ -339,7 +350,7 @@ export async function createPeople(scene, look) {
     if (c.lid) c.bones.x_lid.position.copy(c.lid).addScaledVector(STICKS.bo[1].dir, c.slip[1]);
     c.bones.hips.updateMatrixWorld(true); duck(c, dt);
     if (c.gather.length) gather(c, dt);
-    if (!c.isFar) swing(c, Math.min(dt, 1 / 24), t); umbrella(c, p.glide || extra.umbrella > 0.5, dt); worn.move(c, dt, t, p);
+    if (!c.isFar) swing(c, Math.min(dt, 1 / 24), t); umbrella(c, p.glide || extra.umbrella > 0.5, dt, !!p.ground); worn.move(c, dt, t, p);
   }
   function nameTag(text) {
     const k = document.createElement('canvas'), g = k.getContext('2d'); k.width = 256; k.height = 64;
@@ -359,5 +370,5 @@ export async function createPeople(scene, look) {
     const p = picture(`silk_${k.n}`); p.users++; await p.ready; const m = new THREE.Mesh(geo.umbrella, silk(k.n, p.t)), group = new THREE.Group(), g = geo.umbrella, q = g.morphAttributes.position[0], b = { x: 0, lo: 9, hi: -9 }; for (let i = 0; i < q.count; i++) { b.x = Math.max(b.x, Math.abs(g.attributes.position.getX(i) + q.getX(i))); const y = g.attributes.position.getY(i) + q.getY(i); b.lo = Math.min(b.lo, y); b.hi = Math.max(b.hi, y); }
     m.morphTargetInfluences[0] = 1; m.castShadow = true; m.position.y = -b.lo; group.add(m); look.outline?.(m, 0.8); return { group, h: b.hi - b.lo, r: b.x, update(t) { m.rotation.y = t * 0.3; }, dispose() { group.removeFromParent(); release(p); } };
   }
-  return { list, make, dress, play, pose, detail, remove, wear: show, clear() { [...list.keys()].forEach(remove); } };
+  return { list, own, make, dress, play, pose, detail, remove, wear: show, clear() { [...list.keys()].forEach(remove); } };
 }

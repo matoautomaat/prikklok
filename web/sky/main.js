@@ -33,6 +33,7 @@ import { PERSON } from './echo/rules/treasures.js';
 import { KEEPER } from './echo/rules/keepers.js';
 import { sameGround } from './combat/same_ground.js';
 import { moor } from './places/wharf.js';
+import { treadOf } from './moves.js'; // OWN MOVES
 
 const quiet = new Proxy({}, { get: () => () => {} }); // no sound: every call does nothing
 const mix = (a, b, k) => a + (b - a) * k, wrap = a => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; };
@@ -98,7 +99,7 @@ async function begin({ root, lang = 'nl', me = {}, onExit = () => {}, opts = {},
   const feel = createFeel({ audio: () => audio, sights: l => nearby(parts, at, l, starters.map(o => ({ k: 's' + o.species, x: o.x, y: o.y + 0.5, z: o.z, like: true })).concat(G.still > 2 && w.camera ? [{ k: 'you', x: w.camera.position.x, y: w.camera.position.y, z: w.camera.position.z }] : [])) }), felt = { p: null, who: '', still: 0, idle: 0, night: 0, busy: false, lens: null }; // feel: a face, eyes and a small voice for who you are
   async function hop(q) { if (G.leaving || scene || parts.combat?.on) return; if (q.quick) { set(q.x, q.y, q.z, q.yaw ?? p.yaw); audio.play?.('glide'); w.fx.burst?.('petals', q.x, q.y + 1, q.z); G.wishT = 0; return; } /* inside one house: there at once, without a cloud */ G.leaving = true; audio.play?.('glide'); ui.cloud(true, true); await nap(200); if (closed) return; set(q.x, q.y, q.z, q.yaw ?? p.yaw); if (parts.resto) await Promise.race([parts.resto.first(at), nap(2500)]); if (closed) return; ui.cloud(false, true); G.leaving = false; G.wishT = 0; } // a ride on a cloud: there at once
   function event(e) {
-    const k = e.type; if (state === 'load' || k === 'finish') return; if (audio.on) audio.on(e, p, {}); w.fx.on(e, p, W); feel.on(e, p); if (k === 'smash') w.smash(e, p);
+    const k = e.type; if (state === 'load' || k === 'finish') return; if (audio.on) audio.on(e, p, treadOf(e, you.who)); w.fx.on(e, p, W); feel.on(e, p); if (k === 'smash') w.smash(e, p);
     if (k === 'lantern') buzz(10); else if (k === 'smash' || k === 'hit') buzz(20); else if (k === 'land') { cam.kick(e.v); if (e.v > 14) buzz(12); } else if (k === 'respawn') { Object.assign(old, { x: p.x, y: p.y, z: p.z, yaw: p.yaw }); G.cut = true; G.down = 0; setTimeout(() => ui.cloud(false, true), 60); }
     if (k === 'jump') learn(e.k === 'long' ? 'long' : 'jump'); else if (k === 'jump2') learn('jump2'); else if (k === 'glide') G.glideAt = W.t; else if (k === 'slide' || k === 'dive' || k === 'wall' || k === 'smash') learn(k); else if (k === 'letgo') learn('rope');
   }
@@ -307,7 +308,7 @@ async function begin({ root, lang = 'nl', me = {}, onExit = () => {}, opts = {},
   listen(win, 'keydown', e => { if (e.target?.closest?.('.ch')) return; /* chat: what you type there is not for the game */ if (parts.resto?.menuOpen || parts.travel?.menuOpen || e.repeat || e.metaKey || e.ctrlKey || e.altKey || parts.combat?.on || parts.combat?.paused) return; if (e.code === 'Escape' && state !== 'play') { e.preventDefault(); back(); } else if ((e.code === 'KeyE' || e.code === 'Enter') && state === 'play' && ui.acting && (e.code === 'KeyE' || !doc.activeElement?.closest?.('button'))) { e.preventDefault(); ui.on.act(); } else if ((e.code === 'KeyB' || e.code === 'Tab') && play()) { e.preventDefault(); openBook(); } }, true);
 
   // ------------------------------------------------------------ every picture
-  const calm = !!win.matchMedia?.('(prefers-reduced-motion: reduce)').matches, KEEP = ['ground', 'rail', 'glide', 'vine', 'lift', 'climb', 'sinking', 'dive', 'breeze'], L = { lookX: 0, lookY: 0, C, still: false, snap: false };
+  const calm = !!win.matchMedia?.('(prefers-reduced-motion: reduce)').matches, KEEP = ['ground', 'rail', 'glide', 'vine', 'lift', 'climb', 'sinking', 'dive', 'slide', 'flip', 'breeze'] /* OWN MOVES: slide and flip too, else a colleague sees you run on */, L = { lookX: 0, lookY: 0, C, still: false, snap: false };
   const pace = createPace({ from: forced ? 0 : lastStep(w.tier), keep: k => { if (!forced && state !== 'load') keepStep(w.tier, k); }, sharp: v => w.sharpness(v), hot: () => (forced ? false : G.warm = true), lower: () => { if (forced || w.tier === 'low') return false; return w.setTier(lowerTier(w.tier)); } });
   function draw(dt) {
     const a = acc / DT, g = p.ground, now = W.t - DT * (1 - a); at.x = mix(old.x, p.x, a); at.y = mix(old.y, p.y, a); at.z = mix(old.z, p.z, a); if (G.turn != null) { const d = wrap(G.turn - p.yaw); p.yaw = wrap(p.yaw + d * Math.min(1, dt * 9)); old.yaw = p.yaw; if (Math.abs(d) < 0.03 || !scene && G.push > 0.2) G.turn = null; } at.yaw = old.yaw + wrap(p.yaw - old.yaw) * a; at.vx = p.vx; at.vy = p.vy; at.vz = p.vz; for (const k of KEEP) at[k] = p[k]; at.moving = Math.hypot(p.vx, p.vz) > 0.6;
