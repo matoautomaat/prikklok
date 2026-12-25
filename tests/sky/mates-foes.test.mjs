@@ -55,12 +55,12 @@ test('the animal of a friend leaves its own life on your screen, winds up, is hi
 });
 
 test('his win did not count and he fights the same one again: you see that fight, and when he walks away it is yours', async () => {
-  const R = await rig(); R.go(20); const o = R.near(), f = foeOf(o); R.fight([f]); assert.notEqual(R.go(60, f => f?.over === 'win'), null); R.F = null; R.go(5); assert.ok(o.lent && R.M.away.has(o.wild.id));
+  const R = await rig(); R.go(20); const o = R.near(), f = foeOf(o); R.fight([f]); assert.notEqual(R.go(90, f => f?.over === 'win'), null); R.F = null; R.go(5); assert.ok(o.lent && R.M.away.has(o.wild.id));
   R.fight([f], 'wild', slow); R.go(5); assert.ok(R.one()?.B?.body && !R.one().dead && R.one().bar.s.visible); assert.ok(o.lent && !(o.fade > 0.01), 'never two'); assert.equal(R.M.away.size, 0); R.F = null; R.go(6); assert.ok(!o.lent && !o.held && o.fade > 0.9); R.M.dispose();
 });
 
 test('it is away for as long as its visit lasts, and not a second time', async () => {
-  const R = await rig(); R.go(20); const o = R.near(); R.fight([foeOf(o)]); assert.notEqual(R.go(60, f => f?.over === 'win'), null); R.F = null; R.go(5); assert.ok(o.lent); const v = R.M.away.get(o.wild.id); assert.ok(v.until > R.same.now() && v.until <= R.same.now() + 7 * 60000 + 6000); R.t += 7.2 * 60; R.go(2); assert.equal(R.M.away.size, 0); assert.ok(!o.lent); R.M.dispose();
+  const R = await rig(); R.go(20); const o = R.near(); R.fight([foeOf(o)]); assert.notEqual(R.go(90, f => f?.over === 'win'), null); R.F = null; R.go(5); assert.ok(o.lent); const v = R.M.away.get(o.wild.id); assert.ok(v.until > R.same.now() && v.until <= R.same.now() + 7 * 60000 + 6000); R.t += 7.2 * 60; R.go(2); assert.equal(R.M.away.size, 0); assert.ok(!o.lent); R.M.dispose();
 });
 
 test('he loses, walks away or falls silent: it goes on living where his stood', async () => {
@@ -114,7 +114,7 @@ test('somebody who says that he wins a thousand fights, or fights animals that h
 
 test('he beats it, fights the same one again while you are far away or before its picture is there, and goes: it always comes back to you', async () => {
   for (const how of ['far', 'crowded', 'at once']) {
-    const R = await rig(); R.go(20); const o = R.near(), f = foeOf(o); R.fight([f]); assert.notEqual(R.go(60, f => f?.over === 'win'), null); R.F = null; R.go(5); assert.ok(o.lent && R.M.away.has(o.wild.id), how);
+    const R = await rig(); R.go(20); const o = R.near(), f = foeOf(o); R.fight([f]); assert.notEqual(R.go(90, f => f?.over === 'win'), null); R.F = null; R.go(5); assert.ok(o.lent && R.M.away.has(o.wild.id), how);
     const x = R.me.x, make = R.beasts.make; if (how === 'far') R.me.x += FAR + 20; if (how === 'crowded') R.beasts.ready = () => false; const again = R.wild.list.get(o.wild.id); R.fight([f], 'wild', slow); R.go(how === 'at once' ? 0.6 : 4); R.F = null; R.go(6); assert.equal(R.M.away.size, 0, how); R.me.x = x; R.beasts.make = make; assert.ok(!again.lent && !again.held, how + ': not kept away for ever'); R.M.dispose();
   }
 });

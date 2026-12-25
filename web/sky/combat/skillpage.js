@@ -32,7 +32,7 @@ export function createSkillPage({ word, t, box, save, change, practice = null })
     const s = SKILLS[id], sp = SPELLS[id], uses = usesOf(h, id), rank = rankOf(uses), ok = unlocked(h, id), cls = classOf(id), blows = Math.ceil(needOf(id, statsOf(h).cdr));
     const steps = s.ranks?.length ? `<ol class="rt-steps">${s.ranks.map((r, i) => `<li class="${i < rank && ok ? 'is-on' : ''}">${t.of(r)}</li>`).join('')}</ol>` : '';
     const left = rank < 4 && s.ranks?.length ? RANKS[rank] - uses : 0;
-    return `<header><span class="rt-price" data-class="${cls}" style="--p:100%" data-element="${s.element}">${skillArt(s)}</span><div><h2>${nameOf(s)}</h2><small>${CLASS[cls][0]} · ${HOW[sp.how]}</small></div></header>
+    return `<header><span class="rt-price" data-class="${cls}" style="--fill:100%" data-element="${s.element}">${skillArt(s)}</span><div><h2>${nameOf(s)}</h2><small>${CLASS[cls][0]} · ${HOW[sp.how]}</small></div></header>
       <p>${zh ? s.info : s.text}</p><p class="rt-blows">${word(`About ${blows} hits for one use`, `约命中 ${blows} 次充满一次`)}${storeOf(id) > 1 ? word(`, ${storeOf(id)} can wait`, `，最多存 ${storeOf(id)} 次`) : ''}</p>${steps}
       ${!ok ? `<p class="rt-boost">${unlockAt(id) > 60 ? word('Na de IJzeren Vorst', '击败钢铁君主后') : word('Opens at level ', '开启等级 ') + unlockAt(id)}</p>`
       : left > 0 ? `<p class="rt-boost">${word(`Win ${left} more ${left === 1 ? 'fight' : 'fights'} with it: ${s.ranks[rank][0]}`, `再用它赢 ${left} 场：${s.ranks[rank][1]}`)}</p>` : ''}
