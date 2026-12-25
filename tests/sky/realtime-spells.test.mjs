@@ -308,9 +308,9 @@ test('old saves: every old number, alone and in every set of four, plays as four
   assert.ok(BECOMES[2].some(id => usesOf(h, id) >= 11), 'what you practised stays with you');
 });
 
-test('a new traveller has four that open at once, and every place accepts what you own', () => {
+test('a new traveller has spells that open at once, and every place accepts what you own', () => {
   const h = freshHero(); assert.ok(h.sets.every(s => new Set(s).size === 4 && s.every(id => opensAt(id) <= 1)));
-  assert.deepEqual(statsOf(h).skills, h.skills);
+  assert.deepEqual(statsOf(h).skills, h.skills.slice(0, 3)); // a save keeps four numbers, three play
   assert.equal(typeof changeHero, 'function');
 });
 
