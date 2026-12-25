@@ -49,10 +49,10 @@ export function createWinCard({ box, t, word, settings, open }) {
   function show({ xp = 0, item = null, materials = [] }) {
     hide();
     const rows = [];
-    if (xp > 0) rows.push(`<span class="rt-won-xp"><b>+${Math.round(xp)}</b><small>${word('ervaring', '经验')}</small></span>`);
+    if (xp > 0) rows.push(`<span class="rt-won-xp"><b>+${Math.round(xp)}</b><small>${word('experience', '经验')}</small></span>`);
     if (item) rows.push(`<button type="button" class="rt-won-item" style="--jewel:${RANK[item.rarity] || RANK[0]}"><i>${glyph(item.family, item.tint)}</i><b>${text(t.of(item.name))}</b></button>`);
     for (const m of materials.slice(0, 2)) rows.push(`<span class="rt-won-stuff" style="--jewel:${text(m.color)}"><i>${stoneArt(m.id)}</i><b>${text(m.name)}</b><small>×${m.n | 0}</small></span>`);
-    el.innerHTML = `<strong role="status">${word('Gewonnen', '胜利')}</strong><div>${rows.join('')}</div>`;
+    el.innerHTML = `<strong role="status">${word('You won', '胜利')}</strong><div>${rows.join('')}</div>`;
     el.classList.toggle('calm', !!settings.reduced);
     [...el.lastChild.children].forEach((r, i) => r.style.setProperty('--i', i));
     const b = el.querySelector('button'); if (b) b.onclick = () => { hide(); open(item.id); };

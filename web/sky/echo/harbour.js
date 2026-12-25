@@ -9,7 +9,7 @@ import { LANDS } from '../courses.js';
 import { floor, posts, harbourWood, spots } from '../places/wharf.js';
 
 const { sin, cos, PI, max, atan2, hypot, abs } = Math, url = p => new URL(p, import.meta.url).href, wrap = a => a - 2 * PI * Math.round(a / (2 * PI));
-const TEXT = { ship: ['Reisschip', '云上大船'], more: ['Naar andere landen', '去别的天空之地'] }; // where they stand along the quay; the second four in a row before it
+const TEXT = { ship: ['Travel ship', '云上大船'], more: ['To other lands', '去别的天空之地'] }; // where they stand along the quay; the second four in a row before it
 export const plates = (H, here) => LANDS.filter(k => k !== here).slice(0, 8).map((key, i) => ({ key, ...spots(H, 8)[i] }));
 export { floor, posts, harbourWood };
 

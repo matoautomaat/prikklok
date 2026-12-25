@@ -114,10 +114,10 @@ test('a Raijin that was once caught is no victory: he is there again, and winnin
 });
 
 test('friends who came along by themselves count for the title, never for the story', () => {
-  const h = heroOf({}); assert.equal(titleOf(h)[0], 'Reiziger'); h.catches = 2; delete h.friends; assert.equal(titleOf(h)[0], 'Reiziger'); befriended(h);
-  assert.equal(titleOf(h)[0], 'Dierenvriend'); assert.equal(h.catches, 2); assert.equal(h.friends, 1); assert.equal(h.quest, 0);
-  assert.equal(titleOf(heroOf({ homes: { porsela: { n: 2 }, mosso: { n: 1 }, tingel: { s: 1 }, dakko: null } }))[0], 'Dierenvriend', 'also when they came before the first fight');
-  const o = heroOf({}); delete o.friends; o.catches = 3; assert.equal(titleOf(o)[0], 'Dierenvriend', 'who has the title keeps it');
+  const h = heroOf({}); assert.equal(titleOf(h)[0], 'Traveler'); h.catches = 2; delete h.friends; assert.equal(titleOf(h)[0], 'Traveler'); befriended(h);
+  assert.equal(titleOf(h)[0], 'Animal Friend'); assert.equal(h.catches, 2); assert.equal(h.friends, 1); assert.equal(h.quest, 0);
+  assert.equal(titleOf(heroOf({ homes: { porsela: { n: 2 }, mosso: { n: 1 }, tingel: { s: 1 }, dakko: null } }))[0], 'Animal Friend', 'also when they came before the first fight');
+  const o = heroOf({}); delete o.friends; o.catches = 3; assert.equal(titleOf(o)[0], 'Animal Friend', 'who has the title keeps it');
 });
 
 // ------------------------------------------------------------------------------------------------ the study page

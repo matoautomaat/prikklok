@@ -3,10 +3,10 @@
 import { SPELLS } from '../echo/rules/spells.js';
 
 export const LINES = {
-  tap: { at: 'weapon', glass: ['Tik of houd vast: slaan', '点击或长按：攻击'], keys: ['Linkermuisknop of J: slaan', '左键或 J：攻击'], pad: ['X: slaan', 'X：攻击'] },
-  swipe: { at: 'free', glass: ['Veeg om te ontwijken', '滑动闪避'], keys: ['Shift + richting, of rechts klikken: ontwijken', 'Shift + 方向，或单击右键：闪避'], pad: ['RB + richting: ontwijken', 'RB + 方向：闪避'] },
-  full: { at: 'spell', glass: ['Vol? Tik voor een spreuk', '亮起时点击施法'], keys: ['Vol? Druk {k} voor een spreuk', '亮起时按 {k} 施法'], pad: ['Vol? Druk {k} voor een spreuk', '亮起时按 {k} 施法'] },
-  hold: { at: 'spell', glass: ['Houd vast', '按住'], keys: ['Houd {k} vast', '按住 {k}'], pad: ['Houd {k} vast', '按住 {k}'] },
+  tap: { at: 'weapon', glass: ['Tap or hold: strike', '点击或长按：攻击'], keys: ['Left mouse button or J: strike', '左键或 J：攻击'], pad: ['X: strike', 'X：攻击'] },
+  swipe: { at: 'free', glass: ['Swipe to dodge', '滑动闪避'], keys: ['Shift + direction, or right click: dodge', 'Shift + 方向，或单击右键：闪避'], pad: ['RB + direction: dodge', 'RB + 方向：闪避'] },
+  full: { at: 'spell', glass: ['Full? Tap for a spell', '亮起时点击施法'], keys: ['Full? Press {k} for a spell', '亮起时按 {k} 施法'], pad: ['Full? Press {k} for a spell', '亮起时按 {k} 施法'] },
+  hold: { at: 'spell', glass: ['Hold', '按住'], keys: ['Hold {k}', '按住 {k}'], pad: ['Hold {k}', '按住 {k}'] },
 };
 const KEY = 'rt.', STAY = 5, REST = 1.2; // seconds: how long a line stays, and how long it is quiet after one
 
