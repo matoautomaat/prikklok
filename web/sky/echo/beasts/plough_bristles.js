@@ -18,7 +18,7 @@ export function createBristles(B, look) {
   return {
     rise(k) { want = k; }, shake() { hop = 1; }, get up() { return list.reduce((a, b) => a + b.up, 0) / list.length; },
     update(dt) {
-      t += dt; hop = max(0, hop - dt * 2.5); const b = B.body, M = b?.move, R = b?.form.rig; if (!M) { o.visible = false; return; } o.visible = B.root.visible && B.veil > .35;
+      t += dt; hop = max(0, hop - dt * 2.5); const b = B.body, M = b?.move, R = b?.form.rig; if (!M) { o.visible = false; return; } o.visible = B.root.visible && B.veil * B.born > .35;
       const unit = R.P[R.by.head * 3 + 1] / HEAD;
       list.forEach((n, i) => {
         const goal = max(0, min(1, (want * 1.25 - n.u) / .22)); n.up += (goal - n.up) * (1 - exp(-16 * dt)); const j = R.by[BONES[n.k][0]]; q.set(M.gq[j * 4], M.gq[j * 4 + 1], M.gq[j * 4 + 2], M.gq[j * 4 + 3]);

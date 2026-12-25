@@ -16,7 +16,7 @@ export function createThroat(B, look) {
   return {
     set(k) { want = k; }, slack(k) { loose = k; }, kick() { hop = 1; }, get full() { return full; },
     update(dt) {
-      t += dt; full += (want - full) * (1 - exp(-13 * dt)); soft += (loose - soft) * (1 - exp(-8 * dt)); hop = max(0, hop - dt * 4); if (!place(v)) { o.visible = false; return; } o.visible = B.root.visible && B.veil > .35;
+      t += dt; full += (want - full) * (1 - exp(-13 * dt)); soft += (loose - soft) * (1 - exp(-8 * dt)); hop = max(0, hop - dt * 4); if (!place(v)) { o.visible = false; return; } o.visible = B.root.visible && B.veil * B.born > .35;
       const ease = .015 * sin(t * 2.1) * (1 - full), r = .15 + .165 * full + ease - .05 * hop * sin(hop * 9), hang = soft * (.09 + .012 * sin(t * 11)), w = r * (1.22 + .1 * full);
       o.position.set(v.x, v.y - (r * .42 + hang) * unit, v.z + r * .08 * unit); o.quaternion.copy(q); o.scale.set(w * unit * (1 + .12 * soft), (r * (.8 + .16 * full) + hang) * unit, r * (1 + .1 * full) * unit * (1 - .16 * soft)); o.rotation.z += soft * .1 * sin(t * 7);
     },
