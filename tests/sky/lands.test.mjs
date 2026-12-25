@@ -23,13 +23,14 @@ import { texts } from '../../web/sky/texts.js';
 import { makeCourse as peak } from '../../web/sky/places/peak.js';
 
 import { makeCourse as park } from '../../web/sky/places/park.js';
+import { makeCourse as bellwater } from '../../web/sky/places/bellwater.js';
 
 const LANDS = { castle: castle(), haunt: haunt(), fair: fair(), peak: peak() }, FILE = new URL('../../web/sky/echo/rules/lands.js', import.meta.url);
 const n2 = v => +v.toFixed(2), row = o => '    { ' + Object.entries(o).map(([k, v]) => `${k}: ${typeof v === 'string' ? `'${v}'` : n2(v)}`).join(', ') + ' },', list = l => (l.length ? `[\n${l.map(row).join('\n')}\n  ]` : '[]');
 const facts = () => ['// ECHO ISLES: who lives in the lands on the other turtles and what lies there, as plain data, for the server (it cannot load a land itself).',
   '// Written by `node tests/sky/lands.test.mjs --write` from places/: change it there, never here. Every land has a list of its own: who is where',
   '// is worked out per list (wilds.js), so a new home here never changes who you meet on the isles.', 'export const LANDS = {',
-  ...Object.entries({ ...LANDS, park: park() }).map(([k, C]) => `  ${k}: { HOMES: ${list(C.homes.map(({ id, area, x, y, z, r, slots, kind }) => ({ id, area, x, y, z, r, slots, kind })))}, FINDS: ${list(C.finds.map(({ id, area, kind, x, y, z }) => ({ id, area, kind, x, y, z })))} },`), '};', ''].join('\n');
+  ...Object.entries({ ...LANDS, park: park(), bellwater: bellwater() }).map(([k, C]) => `  ${k}: { HOMES: ${list(C.homes.map(({ id, area, x, y, z, r, slots, kind }) => ({ id, area, x, y, z, r, slots, kind })))}, FINDS: ${list(C.finds.map(({ id, area, kind, x, y, z }) => ({ id, area, kind, x, y, z })))} },`), '};', ''].join('\n');
 if (process.argv.includes('--write')) { writeFileSync(FILE, facts()); console.log('written', FILE.pathname); }
 
 test('the facts for the server are those of the lands', () => { assert.equal(readFileSync(FILE, 'utf8'), facts(), 'run: node tests/sky/lands.test.mjs --write'); });
@@ -61,7 +62,7 @@ test('the haunted house: over the mushrooms to the roof of the porch and of the 
 });
 
 // ------------------------------------------------------------ the guards
-const T0 = 1.76e12; function player({ friends = 4, level = 9 } = {}) { const db = memoryDb(), core = createCore(db), R = rng(5); let n = 0; const P = { db, now: T0, state: emptyState(), async do(action, args = {}, wait = 4000) { P.now += wait; const a = await core.run({ staff: 'me', action, args: { rid: 'lands-' + n++, ...args }, now: P.now, roll: R }); P.state = applyAnswer(P.state, a); return a; },
+const T0 = 1.76e12; function player({ friends = 4, level = 9 } = {}) { const db = memoryDb(), core = createCore(db, undefined, null, { turns: true }), R = rng(5); let n = 0; const P = { db, now: T0, state: emptyState(), async do(action, args = {}, wait = 4000) { P.now += wait; const a = await core.run({ staff: 'me', action, args: { rid: 'lands-' + n++, ...args }, now: P.now, roll: R }); P.state = applyAnswer(P.state, a); return a; },
   async play(guard, how) { const a = await P.do('fight', guard, 30000), F = createField({ seed: a.seed, mine: a.mine, theirs: a.theirs, kind: a.kind, skill: a.skill }); while (!F.done) assert.ok(F.act(how(F)), 'could not be done'); return { a, F, e: await P.do('fightEnd', { fight: a.fight, choices: F.log }, 60000) }; } };
   return P.do('hello').then(() => P.do('start', { species: 'bambas' })).then(async () => { const S = db.S, c = Object.values(S.creatures)[0]; ['bambas', 'vonkel', 'porsela', 'tingel', 'mosso', 'dakko'].slice(0, friends).forEach((species, i) => { const id = i ? 'x' + i : c.id; S.creatures[id] = { ...c, id, species, level }; if (i) S.players.me.party.push(id); }); await P.do('hello'); return P; }); }
 const thinks = F => F.advice(), weak = F => { const l = F.choices().filter(c => !c.leave && !c.lantern); return F.need === 'change' ? l[0] : l.find(c => c.move === 'breathe') || l.at(-1); };

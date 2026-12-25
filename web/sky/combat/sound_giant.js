@@ -19,6 +19,13 @@ const RECIPES = {
   crackle: () => { const b = air(17, .8), c = grain(18); let g = 0; return make(.5, () => { if (c() > .9985) g = 1; g *= .994; return 3 * b(1) * g + .05 * c(); }, .4); },
   crack: () => { const b = air(19, .7); return make(.45, t => 2.6 * b(1) * exp(-t * 20) + .6 * sin(TAU * 1240 * t) * exp(-t * 16) + .4 * sin(TAU * 1865 * t) * exp(-t * 20) + .5 * fall(420, 160, 20, t) * exp(-t * 12), .7); },
   open: () => make(.9, t => { let s = 0; [523, 784, 1175].forEach((f, i) => { const q = t - i * .08; if (q > 0) s += sin(TAU * f * q) * exp(-q * 5) * .4; }); return s; }, .4),
+  // BELLHART: a cracked bronze bell, a bell that breaks loose, a hoof, a hoof over stone, a crown through the air, a breath through the nose
+  toll: () => make(2.2, t => { let s = 0; [[1, .8, 1.5], [2.01, .55, 2.1], [2.42, .34, 2.6], [3.02, .28, 3.4], [4.15, .2, 5], [5.4, .12, 8]].forEach(([r, g, k]) => { s += sin(TAU * 233 * r * t) * g * exp(-k * t) + sin(TAU * 235.6 * r * t) * g * .4 * exp(-k * t); }); return s * min(1, t * 400); }, .8),
+  clank: () => { const b = air(21, .8); return make(.9, t => { let s = 0; [612, 947, 1430, 2210].forEach((f, i) => { s += sin(TAU * f * t) * exp(-t * (6 + i * 4)) * .4; const q = t - .16; if (q > 0) s += sin(TAU * f * 1.12 * q) * exp(-q * (9 + i * 4)) * .25; }); return s + 1.6 * b(1) * exp(-t * 34); }, .7); },
+  hoof: () => { const a = air(22, .3); return make(.5, t => 1.5 * fall(260, 88, 26, t) * exp(-t * 13) + 1.7 * a(1) * exp(-t * 30) + .4 * sin(TAU * 640 * t) * exp(-t * 48), .9); },
+  scrape: () => { const a = air(23, .55), b = air(24, .2); return make(.8, t => { const u = (t % .38) / .38; return (1.7 * a(1) + 2.4 * b(1)) * sin(PI * min(1, u * 1.2)) ** 2 * (u < .84 ? 1 : 0); }, .5); },
+  swish: () => { const a = air(25, .3), b = air(26, .12); return make(.9, t => { const g = exp(-(((t - .72) / .11) ** 2)); return 1.6 * a(.6 + g) * g + 1.4 * b(1) * min(1, t * 3) * (t < .7 ? .35 : 0) + .12 * sin(TAU * (90 + 60 * t) * t) * min(1, t * 2) * (t < .75 ? 1 : 0); }, .6); },
+  snort: () => { const a = air(27, .35); return make(.34, t => 2.2 * a(1) * sin(PI * min(1, t / .32)) ** 1.4 * (1 + .4 * sin(TAU * 32 * t)), .5); },
   home: () => make(1.6, t => { let s = 0; [392, 523, 659, 784].forEach((f, i) => { const q = t - i * .13; if (q > 0) s += sin(TAU * f * q) * exp(-q * 2.8) * .35; }); return s; }, .42),
 };
 export const GIANT_SOUNDS = Object.keys(RECIPES), recipe = k => RECIPES[k]();

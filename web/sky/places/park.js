@@ -77,7 +77,7 @@ export const ramps = {wind:1.6,canopy:1.8};
 export const text = Object.fromEntries(districts.map(([n,h],i)=>['area.dp'+i,[n,h]]));
 export function makeCourse({level=2}={}) {
   const K=createKit({level,seed:826}), {C}=K;
-  Object.assign(C,{seed:WORLD,open:true,live:['./echo/park.js','createPark'],texts:text,homes:[],finds:[],stones:[],perches:[],spots:[],wonders:[],trails:[],guards:[],cats:[],treasures:[]});
+  Object.assign(C,{seed:WORLD,open:true,live:['./echo/games/park.js','createParkGames'],texts:text,homes:[],finds:[],stones:[],perches:[],spots:[],wonders:[],trails:[],guards:[],cats:[],treasures:[]});
   turtle(C,{size:4,yaw:Math.PI});
   const ground=K.land({x:0,y:0,z:0,blobs:lawn(4),ragged:0,k:12,h:8,flat:true,look:'none'});
   C.start={x:0,y:0,z:204.5,yaw:Math.PI}; /* well inside the red gate of the ship (z 212.8), or it stands before the name of the park */ C.jetty={x:0,y:0,z:214,yaw:0}; harbour(C,'park');

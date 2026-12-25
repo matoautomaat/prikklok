@@ -143,7 +143,7 @@ export function createTable({ X, stage, leave = () => {} }) {
     if (B() && G.run.phase === 'battle') { shown = copy(B()); draw(); hints(); if (a.do === 'aim') stage.aim?.(B().at); }
     if (G.run?.phase !== before || !B()) { next = null; return view(); } if (next) { const n = next; next = null; if (n.do !== 'play' && n.do !== 'keep' || B()?.hand.some(q => q.uid === n.uid)) return act(n); }
   }
-  const who = w => (w === 'pal' ? 'friend' : w), of = w => (w === 'me' || w === 'pal' ? shown.me : shown.foes[w]);
+  const who = w => (w === 'pal' ? 'me' : w), of = w => (w === 'me' || w === 'pal' ? shown.me : shown.foes[w]);
   function pop(w, text, kind) { const q = stage.at?.(who(w), 'mid'); if (!q || q.on === false) return; const n = pops++ % 3, e = make(`cc-pop is-${kind}`, text, WORLD, 'span'); e.style.left = `${Math.max(34, Math.min(el.clientWidth - 34, q.x + (n - 1) * 20))}px`; e.style.top = `${Math.max(70, q.y - n * 16)}px`; later(() => e.remove(), 1100); }
   const see = e => Promise.race([Promise.resolve(stage.show(e)).catch(() => {}), wait(2600)]); // the stage never keeps you waiting for ever
   async function tell(l, a) {
@@ -213,14 +213,14 @@ export function createTable({ X, stage, leave = () => {} }) {
 
   let choice = null;
   function start() { // how you play and who goes along: one look, and the big button is always ready
-    const F = G.friends, C = choice ||= { d: Object.entries(G.book.won || {}).sort((a, b) => b[1] - a[1])[0]?.[0] || 'ronin', f: 0 }, d = D.DISCIPLINES.find(q => q.id === C.d) || D.DISCIPLINES[0], f = F[C.f] || F[0]; set('class'); stage.friend?.(f);
+    const F = G.friends, C = choice ||= { d: Object.entries(G.book.won || {}).sort((a, b) => b[1] - a[1])[0]?.[0] || 'ronin', f: 0 }, d = D.DISCIPLINES.find(q => q.id === C.d) || D.DISCIPLINES[0], f = F[C.f] || F[0]; set('class');
     sheet('start', `${head(t('cc.start'))}<div class="cc-ways">${D.DISCIPLINES.map(q => `<button type="button" data-cc="way" data-v="${q.id}" aria-pressed="${q.id === d.id}">${pic('d.' + q.id)}<b>${esc(tx(q.name))}</b></button>`).join('')}</div><p class="cc-line">${esc(G.book.runs ? tx(R.disciplineText(d.id)) : t('cc.d.' + d.id))}</p>
       <h2>${esc(t('cc.friend'))}</h2><div class="cc-pals">${F.map((q, i) => `<button type="button" data-cc="pal" data-v="${i}" aria-pressed="${q === f}" aria-label="${esc(tx(q.name))}">${faceOf(q)}</button>`).join('')}</div><p class="cc-line"><b>${esc(tx(f.name))}</b> ${esc(tx(f.talent.text))}</p>${btn('begin', esc(t('cc.begin')), 'is-main')}${G.book.wins ? `<p class="cc-case"><span>${esc(t('cc.case', { n: G.book.wins }))}</span>${G.book.trophies.map(id => pic(id)).join('')}</p>` : ''}`);
     const on_ = SHEET.querySelector('.cc-pals [aria-pressed=true]'); if (on_) on_.parentNode.scrollLeft = on_.offsetLeft - 90;
   }
   function road() { // two roads from the gate to the top: you see everything that waits
     const r = G.run, open = R.openNodes(r).map(n => n.id), side = lying(), steps = Math.max(...r.map.map(n => n.step)) || 1, P = n => { const a = (n.step + .5) / (steps + 1) * 100, b = [50, 24, 76][n.road || 0]; return side ? [a, b] : [b, 100 - a]; }, by = Object.fromEntries(r.map.map(n => [n.id, n])), past = n => n.done || n.id === r.at;
-    set('map'); stage.friend?.(r.friend); const first = !r.stats.rooms;
+    set('map'); const first = !r.stats.rooms;
     sheet('map', `${head(t('cc.road'), first ? t('cc.road.how') : r.note ? tx(r.note) : '', r)}<div class="cc-map"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${r.map.flatMap(n => n.next.map(k => { const a = P(n), b = P(by[k]); return `<path class="${past(n) && (past(by[k]) || open.includes(k)) ? 'is-on' : ''}" d="${side ? `M${a}C${(a[0] + b[0]) / 2} ${a[1]} ${(a[0] + b[0]) / 2} ${b[1]} ${b}` : `M${a}C${a[0]} ${(a[1] + b[1]) / 2} ${b[0]} ${(a[1] + b[1]) / 2} ${b}`}"/>`; })).join('')}</svg>
       ${r.map.map(n => { const [x, y] = P(n), go = open.includes(n.id); return `<button type="button" class="cc-node ${go ? 'is-open' : ''} ${n.done ? 'is-done' : ''} ${n.id === r.at ? 'is-here' : ''} is-${n.kind}" style="left:${x}%;top:${y}%" data-cc="go" data-v="${n.id}" ${go ? '' : 'disabled'}><span>${pic('r.' + n.kind)}</span><b>${esc(nice(n.kind))}</b></button>`; }).join('')}
       ${first ? `<em class="cc-way is-l">${esc(t('cc.quiet'))}</em><em class="cc-way is-r">${esc(t('cc.brave'))}</em>` : ''}</div>`, side ? 'is-side' : '');
@@ -256,7 +256,7 @@ export function createTable({ X, stage, leave = () => {} }) {
   function view() { // where you are now
     if (over) return; const r = G.run, p = r?.phase || 'start'; if (el.dataset.at !== p) { pickd = null; sub = ''; } el.dataset.at = p; $('.cc-mine').hidden = !r || p === 'end'; if (p !== 'battle') $('.cc-again').hidden = true; const f = p === 'battle'; FIGHT.inert = !f; FIGHT.classList.toggle('is-on', f); shut();
     if (!f) { lift(null); showHint(null); for (const o of foes) o.el.remove(); foes = []; HAND.innerHTML = ''; }
-    if (f) { noSheet(); const b = r.battle, n = r.map.find(q => q.id === r.at); set(n?.kind === 'boss' ? 'boss' : n?.kind === 'elite' ? 'elite' : 'battle'); stage.friend?.(r.friend); stage.foes?.(b.foes.map(q => ({ id: q.id, out: q.hp <= 0, risen: q.risen }))); shown = copy(b); warm(b.hand.concat(b.draw).map(q => q.id), doc); draw(true); free(); hints(); return; }
+    if (f) { noSheet(); const b = r.battle, n = r.map.find(q => q.id === r.at); set(n?.kind === 'boss' ? 'boss' : n?.kind === 'elite' ? 'elite' : 'battle'); stage.foes?.(b.foes.map(q => ({ id: q.id, out: q.hp <= 0, risen: q.risen }))); shown = copy(b); warm(b.hand.concat(b.draw).map(q => q.id), doc); draw(true); free(); hints(); return; }
     shown = null; if (!r) return start(); if (p === 'map') return road(); if (p === 'reward') { const k = r.map.find(q => q.id === r.at)?.kind; if (k === 'library') set('library'); return reward(); } if (p === 'fire') return fire(); if (p === 'smith') { set('smith'); return temper(true); } if (p === 'shop') return shop(); if (p === 'event') return event(); return finish();
   }
 

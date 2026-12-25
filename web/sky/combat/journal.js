@@ -1,6 +1,7 @@
 import { heroOf, statsOf, ITEMS, SLOTS, RARITY, SPECS, unlockAt, unlocked, titleOf } from './profile.js';
 import { SKILLS, REACTIONS } from './rt_skills.js';
 import { glyph } from './glyph.js';
+import { recentFinds } from './recent.js'; // FINDS
 import { PAD } from './controller.js';
 import { createSkillPage } from './skillpage.js';
 import { createParts, dustArt } from './reward_parts.js';
@@ -66,6 +67,11 @@ export function createJournal({ root, store, word, t, bosses = true, settings, s
       ${own ? compare(h,i,equipped) : ''}
       ${canBreak ? btn('salvage-'+id,confirm ? word('Are you sure?','确认分解？') : `${word('Take apart','分解')} +${1+i.rarity} ${dustArt}`,'rw-break' + (confirm ? ' danger' : '')) : ''}</article>`;
   }
+  // FINDS: what the last fights gave, newest first. A tap shows it.
+  function lately(h) {
+    const l = recentFinds(save?.who); if (!l.length) return '';
+    return `<div class="rw-lately"><small>${word('Recent finds','最近获得')}</small>${l.map(q => `<button type="button" data-rt="lately-${q.id}" class="${h.bag.includes(q.id) ? '' : 'is-away'}" aria-label="${parts.name(q.id).replace(/<[^>]*>/g, '')}">${parts.gem(ITEMS[q.id], q.dust ? 'is-dull' : '')}${q.dust ? `<i>+${q.dust} ${dustArt}</i>` : ''}</button>`).join('')}</div>`;
+  }
   const pages = {
     gear(h) {
       const inventory = filter === 'all' ? h.found : filter === 'fav' ? h.favorites : filter === 'make' ? Object.keys(ITEMS).filter(id => !h.found.includes(id) && goalFor(h, id)) : h.bag;
@@ -74,6 +80,7 @@ export function createJournal({ root, store, word, t, bosses = true, settings, s
       const worn = Object.values(h.gear), aim = goalOf(h);
       const mark = id => worn.includes(id) ? '✓' : ['up', 'more', 'empty'].includes(h.bag.includes(id) && against(h, id)?.verdict) ? '▲' : '';
       return `<div class="rw-top">${aim ? btn('aim-' + aim.id, parts.goal(aim), 'rw-aim') : `<p>${word('Choose something and tap Goal. After every win you see how close you are.','选一件装备设为目标，每次胜利后都能看到进度。')}</p>`}${parts.dust(h.dust)}<small>${parts.dustUse()}</small></div>
+      ${lately(h)}
       <div class="rt-columns"><article>
         <div class="rt-row"><select aria-label="${title.gear}" data-field="filter">${list({ '': [ 'Bag','背包' ], fav:['Favorites','收藏'], all:['Found','图鉴'], make:['Still to make','尚未拥有'], ...SLOTS },(k,v) => k === 'ring2' ? '' : option(k,tpl(v),filter === k))}</select>
         <small>${ids.length}</small></div>
@@ -96,12 +103,12 @@ export function createJournal({ root, store, word, t, bosses = true, settings, s
       const yes = { true: word('On','开'), false: word('Off','关') };
       const buttons = Object.fromEntries(padNames.map((s,i)=>[i,s]).filter(([i])=>i !== 8 && i !== 9));
       const actions = { attack:word('Strike','攻击'), skill0:word('Left spell','左侧技能'), skill1:word('Top spell','上方技能'), skill2:word('Right spell','右侧技能'), dodge:word('Dodge','闪避'), dodge2:word('Dodge (also)','闪避（备用）'),
-        jump:word('High jump','高跳'), lock:word('Lock target','锁定'), cycle:word('Other target','切换目标'), mate:word('Friend helps','伙伴帮忙') };
+        jump:word('High jump','高跳'), lock:word('Lock target','锁定'), cycle:word('Other target','切换目标') };
       return `<div class="rt-row">${btn('close',word('Continue','继续'),'active')}${fighting() ? btn('leave',word('Leave the fight','离开战斗'),'danger') : ''}</div>
         ${root.classList.contains('is-touch') ? `<p>${word('Tap your weapon to strike. Swipe fast across the screen to dodge; swipe up right after for a high jump. Drag slowly to turn the camera. Tap a creature to choose it.','点武器攻击。快速滑动闪避，紧接着向上滑则高跳。慢慢拖动旋转视角。点动物可选为目标。')}</p>
         <p>${word('A spell lights up when you have enough breath. Tap it, or drag to aim and further to cancel.','灵息足够时技能会亮起。点击施放，拖动瞄准，拖得更远则取消。')}</p>`
         : `<p>${word('WASD walks · left click or J strikes · 1 2 3 spells · Shift with a direction, or a short right click, dodges · right drag turns the camera · space jumps high, C goes down.','WASD 移动 · 左键或 J 攻击 · 1 2 3 技能 · Shift 加方向或单击右键闪避 · 按住右键拖动旋转视角 · 空格高跳，C 下降。')}</p>
-        <p>${word('Tab picks another target · Q locks it · E asks your friend for help, hold to wait · K opens the spells.','Tab 切换目标 · Q 锁定 · E 请伙伴帮忙，长按待命 · K 打开技能。')}</p>`}
+        <p>${word('Tab picks another target · Q locks it · K opens the spells.','Tab 切换目标 · Q 锁定 · K 打开技能。')}</p>`}
         <div class="rt-prefs">${setting('assist',word('Aim help','瞄准辅助'),{0:yes.false,0.5:word('Light','轻'),1:yes.true})}
         ${setting('signs',word('Signs on the ground','地面提示'),{calm:word('Calm','自然'),strong:word('Extra clear','醒目')}) /* MARKS */}
         ${setting('particles',word('Particles','粒子'),{auto:word('Automatic','自动'),low:word('Few','少'),high:word('Many','多')})}
@@ -131,7 +138,7 @@ export function createJournal({ root, store, word, t, bosses = true, settings, s
     let args;
     if (Object.hasOwn(title,k)) { tab = k; filter = ''; }
     else if (k === 'item') chosen = v;
-    else if (k === 'aim') { chosen = v; filter = h.bag.includes(v) ? '' : h.found.includes(v) ? 'all' : 'make'; }
+    else if (k === 'aim' || k === 'lately') { chosen = v; filter = h.bag.includes(v) ? '' : h.found.includes(v) ? 'all' : 'make'; }
     else if (k === 'goal') args = { goal: v || null };
     else if (k === 'improve') args = { improve: v, step: plusOf(h, v) + 1 };
     else if (k === 'make') { filter = ''; args = { make: v }; }
