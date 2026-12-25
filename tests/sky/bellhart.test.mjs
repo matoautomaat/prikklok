@@ -22,7 +22,7 @@ async function account({ level = 25, team = false } = {}) {
   const db = memoryDb(), core = createCore(db, undefined, async () => ({ ...engine })); let n = 0;
   const s = { t: 1760000000000, state: emptyState(), db, async do(action, args = {}) {
     s.t += action === 'huntEnd' ? 121000 : 50; s.last = JSON.parse(JSON.stringify({ rid: 'hart-' + ++n, ...args }));
-    const out = await core.run({ staff: 'me', action, args: s.last, now: s.t, roll: .1 }); s.state = applyAnswer(s.state, out); return out;
+    const out = await core.run({ staff: 'me', action, args: s.last, now: s.t, roll: s.roll ?? .1 }); s.state = applyAnswer(s.state, out); return out;
   } };
   await s.do('start', { species: 'porsela' }); await s.do('hero', { enter: true });
   await db.tx('me', async q => { const o = await q.player(); o.hero.level = level; await q.savePlayer(o); });
@@ -52,6 +52,11 @@ test('a win: the service sees the same fight, the core of the bell comes with ev
   const s = await account(), before = s.state.hero.dust || 0, d = await begin(s), F = play(d); assert.equal(F.result, 'win', JSON.stringify([F.frame, F.primary.hp, F.hero.hp, F.primary.phase]));
   const a = await d.finish(), sent = s.last; assert.ok(a.won && a.first && a.loot, JSON.stringify(a)); assert.equal(a.core, GIANT[id].core); assert.ok(a.dust >= a.core); assert.equal(s.state.giants[id].n, 1); assert.ok((s.state.hero.dust || 0) >= before + a.core);
   const dust = s.state.hero.dust, again = await s.do('huntEnd', { ...sent, rid: 'once-more' }); assert.ok(again.again); assert.equal(s.state.hero.dust, dust); assert.equal(s.state.giants[id].n, 1);
+});
+test('its wings: only the service gives them, once, however often the same win is sent; not for a loss', async () => {
+  const s = await account(), d = await begin(s); play(d); assert.equal(d.F.result, 'win'); s.roll = .01; const a = await d.finish(), sent = s.last; assert.equal(a.trophy, 'sundown'); assert.deepEqual(s.state.owned.wear, ['sundown']);
+  for (const rid of ['again-1', 'again-2', 'again-3']) assert.ok((await s.do('huntEnd', { ...sent, rid })).again); assert.deepEqual(s.state.owned.wear, ['sundown']);
+  const l = await account(), e = await begin(l); play(e, { fight: false }); assert.equal(e.F.result, 'lose'); l.roll = 0; const b = await e.finish(); assert.ok(!b.won && !b.trophy); assert.ok(!l.state.owned?.wear?.length);
 });
 test('its blows: under the raised side you are safe, the line of the rush stands still before it goes, the bell rings where the hoof came down', async () => {
   const s = await account(), d = await begin(s), T = { gap: 0, still: [], tolls: [], early: 0, last: null, quiet: { l: -99, r: -99 }, broke: 0, after: [], ids: [] }; let yaw = null, since = 0, cue = null, max = 0;

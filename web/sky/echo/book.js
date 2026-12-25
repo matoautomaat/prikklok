@@ -8,7 +8,7 @@ import { esc, ring, hearts } from '../ui.js';
 import { PEOPLE, UMBRELLA_COLOURS } from '../people.js';
 import { PERSON, found } from './rules/treasures.js';
 import { MEET, CHEST, bustOf, shapeOf } from './finds_hints.js';
-import { wearList, peopleList } from './book_finds.js';
+import { trophyNote, wearList, peopleList } from './book_finds.js';
 import { WEAR, WEAR_ID, FREE, LEFT_OUT } from './rules/wear.js';
 import { BY_ID, FAMILIES, TEMPERS, HUES, MAX_LEVEL } from './rules/species.js';
 import { nameOf, xpFor, canGrow } from './rules/grow.js';
@@ -38,7 +38,7 @@ export function createBook({ w, C, me, p, you, beasts, ui, audio, store, save, t
   const meal = c => { const have = S().bag.dumplings; return c.level >= MAX_LEVEL ? 0 : Math.min(have, Math.max(1, Math.ceil((xpFor(c.level) - c.xp) / DUMPLING_XP))); }; // one tap: to the next level, or as far as they go
   // your clothes: a row for the head, the face, the back, the umbrella and the colour. One tap and it is on, again and it is off. What you did not find yet is a dark shape; tap it and it says where to look
   let ask = ''; const has = id => found(S()).owned.wear.includes(id), wearing = q => (q.slot === 'cloth' ? save.look.palette === q.n : q.slot === 'umbrella' ? save.look.umbrella === q.n : save.look[q.slot] === q.id);
-  const where = id => { const q = wearList(S()).find(o => o.id === id); return !q ? t('wear.later') : q.cats ? t('find.at', { n: q.cats }) : q.who ? t('find.of', { name: t.of(PERSON[q.who].name) }) : CHEST[q.chest] ? t.of(CHEST[q.chest]) : t('find.in', { area: t('area.' + q.area) }); };
+  const where = id => { const q = wearList(S()).find(o => o.id === id); return !q ? t('wear.later') : q.trophy ? trophyNote(t, q) : q.cats ? t('find.at', { n: q.cats }) : q.who ? t('find.of', { name: t.of(PERSON[q.who].name) }) : CHEST[q.chest] ? t.of(CHEST[q.chest]) : t('find.in', { area: t('area.' + q.area) }); };
   function wardrobe() {
     const l = save.look, dots = (L, k, cls) => L.slice(0, FREE).map(([a, b], i) => `<button type="button" role="radio" class="sky-dot ${cls}" data-look="${k}" data-v="${i}" aria-checked="${l[k] === i}" aria-label="${esc(t(k === 'palette' ? 'colour' : 'umbrella'))} ${i + 1}" style="--a:${a};--b:${b}"><i></i></button>`).join('');
     return [['head', 'wear.head'], ['face', 'wear.face'], ['back', 'wear.back'], ['umbrella', 'umbrella', () => dots(UMBRELLA_COLOURS, 'umbrella', 'is-silk')], ['cloth', 'colour', () => dots(PEOPLE[l.who].colors, 'palette', '')]].filter(([slot]) => !LEFT_OUT[l.who]?.includes(slot)).map(([slot, name, free]) => {

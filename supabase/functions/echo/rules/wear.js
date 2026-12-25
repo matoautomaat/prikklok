@@ -1,5 +1,6 @@
 // ECHO ISLES: everything you can put on, as plain data (the server and the tests read it too). Nothing here is for sale and
-// nothing is chance: a thing is in a chest or belongs to a number of lucky cats (rules/treasures.js), and once found it is yours.
+// hardly anything is chance: a thing is in a chest or belongs to a number of lucky cats (rules/treasures.js), or a giant leaves it
+// behind (TROPHIES below: known odds, certain in the end). Once found it is yours.
 //   slot 'head' 'face' 'back'   one thing each, fits everybody (assets/wear.pack)
 //   slot 'umbrella'             n: its number in look.umbrella. 0..5 are free for ever
 //   slot 'cloth'                n: its number in look.palette, a painted pattern for everybody. 0..5 are free for ever
@@ -26,6 +27,7 @@ export const WEAR = [
   { id: 'u_dragon', slot: 'umbrella', n: 11, name: ['Dragon parasol', '云龙伞'] },
   { id: 'c_wave', slot: 'cloth', n: 6, name: ['Wave silk', '海浪纹'] },
   { id: 'c_bloom', slot: 'cloth', n: 7, name: ['Blossom silk', '梅花纹'] },
+  { id: 'sundown', slot: 'back', name: ['Sundown', '暮钟之翼'] },
 ];
 export const WEAR_ID = Object.fromEntries(WEAR.map(q => [q.id, q])), SLOTS = ['head', 'face', 'back'], FREE = 6, LEFT_OUT = { masker: ['face', 'back'] }; // LEFT_OUT: he has a mask and a cloak of his own, so these stay off while you are him. FREE: how many umbrellas and colours are everybody's
 export const wearAt = (slot, n) => WEAR.find(q => q.slot === slot && q.n === n) || null;
@@ -36,4 +38,18 @@ export function allowed(look, owned = []) {
   for (const s of SLOTS) if (o[s] && !(WEAR_ID[o[s]]?.slot === s && has(o[s]))) o[s] = '';
   for (const [k, s] of [['umbrella', 'umbrella'], ['palette', 'cloth']]) if ((o[k] | 0) >= FREE && !has(wearAt(s, o[k] | 0)?.id ?? '?')) o[k] = 0;
   return o;
+}
+
+// ---- TROPHIES: what a giant sometimes leaves behind: something to wear, for its looks alone. It makes nobody stronger or faster.
+// Only the service decides, once for every fight that was really won: `odds` of the wins, and the win with number `sure` always.
+// A lost fight, one you left and one sent twice give no chance. The odds stand in the book. Nothing of this is for sale.
+export const TROPHIES = [{ id: 'sundown', giant: 'bellhart', odds: .03, sure: 40 }];
+const OF = Object.fromEntries(TROPHIES.map(q => [q.giant, q]));
+export const trophyOf = giant => (Object.hasOwn(OF, giant) ? OF[giant] : null);
+// After a win that has been counted (wins: this one included). -> the id of what you got, or null
+export function trophy(p, giant, roll) {
+  const q = trophyOf(giant), wins = p.giants?.[giant]?.n | 0; if (!q || !wins || !WEAR_ID[q.id]) return null;
+  const o = p.owned ??= { wear: [], people: [] }; if (o.wear.includes(q.id)) return null;
+  if (!(roll() < q.odds) && wins < q.sure) return null;
+  o.wear.push(q.id); return q.id;
 }

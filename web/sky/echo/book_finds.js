@@ -1,6 +1,8 @@
 // ECHO ISLES: the second page of the monster book: what you found once and what is still out there. Lucky cats per area, treasure
 // chests, clothes and people. All numbers are counted from the save every time; what is missing is a dark shape with one hint.
 //   createFinds({ store, t, icon, faces, save? }) -> { html(), tap(e), count() }     tap: true = draw again
+import { TROPHIES } from './rules/wear.js';
+import { GIANT } from './rules/giants.js';
 import { CATS, TREASURES, PEOPLE_FOUND, PERSON, found, milestones, nextStone, wearName } from './rules/treasures.js';
 import { HINTS, CHEST, MEET, shapeOf, bustOf } from './finds_hints.js';
 import { TEMPLES, TRAINER } from './rules/temples.js';
@@ -12,7 +14,8 @@ export const AREAS = [...new Set(CATS.map(c => c.area))];
 // everything of one area: how many cats, which one to look for first, its chests
 export function areaOf(s, area) { const f = found(s), l = CATS.filter(c => c.area === area), i = l.findIndex(c => !f.cats.includes(c.id)); return { area, n: l.filter(c => f.cats.includes(c.id)).length, of: l.length, first: i, hint: i < 0 ? null : HINTS[area]?.[i] ?? null, chests: TREASURES.filter(c => c.area === area).map(c => ({ ...c, got: f.treasures.includes(c.id), hint: CHEST[c.id] })) }; }
 // what can be worn from all this, and where it is: the chests, the milestones, the people. Only what is there now
-export function wearList(s) { const f = found(s); return [...milestones().map(m => ({ id: m.gives, cats: m.n })), ...TREASURES.map(c => ({ id: c.gives, chest: c.id, area: c.area })), ...PEOPLE_FOUND.filter(q => q.live && q.gives).map(q => ({ id: q.gives, who: q.id }))].map(q => ({ ...q, got: f.owned.wear.includes(q.id) })); }
+export const trophyNote = (t, q) => t('find.trophy', { name: t.of?.(GIANT[q.trophy.giant].name) ?? GIANT[q.trophy.giant].name[0], p: Math.round(q.trophy.odds * 100), of: q.trophy.sure, n: q.wins });
+export function wearList(s) { const f = found(s); return [...milestones().map(m => ({ id: m.gives, cats: m.n })), ...TREASURES.map(c => ({ id: c.gives, chest: c.id, area: c.area })), ...PEOPLE_FOUND.filter(q => q.live && q.gives).map(q => ({ id: q.gives, who: q.id })), ...TROPHIES.map(q => ({ id: q.id, trophy: q, wins: s?.giants?.[q.giant]?.n | 0 }))].map(q => ({ ...q, got: f.owned.wear.includes(q.id) })); }
 export function peopleList(s) { const f = found(s); return PEOPLE_FOUND.filter(q => q.live).map(q => ({ id: q.id, got: f.owned.people.includes(q.id), secret: !!q.secret, told: !q.secret || Object.values(s?.giants || {}).some(g => g?.n > 0 || g?.bowed) })); }
 export const countFinds = s => { const f = found(s); return { cats: CATS.filter(c => f.cats.includes(c.id)).length, of: CATS.length, chests: TREASURES.filter(c => f.treasures.includes(c.id)).length, chestsOf: TREASURES.length }; };
 
@@ -42,7 +45,7 @@ export function createFinds({ store, t, icon, save }) {
     const see = q.area !== 'moon' || !save?.areas || save.areas.includes(q.area) || q.push || q.run, key = 't.' + q.area, n = q.push + q.run;
     return `<button type="button" class="fd-row ${n === 2 ? 'is-full' : ''}" data-fd="${key}" aria-expanded="${sel === key}"><b>${esc(see ? t('area.' + q.area) : t('hidden'))}</b><span class="fd-bar"><i style="width:${n * 50}%"></i></span><em>${n}/2</em><span class="fd-ch"><i class="${q.push ? 'is-on' : ''}">${icon('hand')}</i><i class="${q.run ? 'is-on' : ''}">${icon('flag')}</i></span></button>${sel === key && see ? `<p class="fd-note">${icon(q.push ? 'check' : 'hand')}<span>${esc(t('trial.boards') + ': ' + t(q.push ? 'trial.done' : 'trial.wait'))}</span></p><p class="fd-note">${icon(q.run ? 'check' : 'flag')}<span>${esc(t('trial.runs') + ': ' + (q.best ? t('trial.mine', { s: time(q.best) }) : t('trial.wait')))}</span></p>` : ''}`;
   }
-  function wearNote(q) { return q.got ? t('find.mine') : q.cats ? t('find.at', { n: q.cats }) : q.who ? t('find.of', { name: of(PERSON[q.who].name) }) : t('find.in', { area: known(q.area, areaOf(S(), q.area)) ? t('area.' + q.area) : t('hidden') }); }
+  function wearNote(q) { return q.got ? t('find.mine') : q.trophy ? trophyNote(t, q) : q.cats ? t('find.at', { n: q.cats }) : q.who ? t('find.of', { name: of(PERSON[q.who].name) }) : t('find.in', { area: known(q.area, areaOf(S(), q.area)) ? t('area.' + q.area) : t('hidden') }); }
   return {
     count: () => countFinds(S()),
     html() {

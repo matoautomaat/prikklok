@@ -130,6 +130,7 @@ const S = {
   'find.at': ['At {n} lucky cats', '找到{n}只招财猫'],
   'find.in': ['In a chest: {area}', '在宝箱里：{area}'],
   'wear.head': ['Head', '头'], 'wear.face': ['Face', '脸'], 'wear.back': ['Back', '背'], 'wear.later': ['Lies on an island that is still to come.', '在一座还没飘来的岛上。'],
+  'find.trophy': ['{name} leaves it behind: {p} in 100 wins, for certain at win {of}. You have won {n}.', '{name}留下的：每100次胜利约{p}次，第{of}次必得。你已胜{n}次。'],
   'find.of': ['A gift from {name}', '{name}的礼物'],
   'find.people': ['New characters', '新角色'],
   'find.play': ['Play as {name}: choose under Me.', '在“我”那里选{name}。'],
