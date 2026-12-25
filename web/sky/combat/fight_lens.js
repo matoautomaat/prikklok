@@ -17,6 +17,7 @@ export const LENS = {
   speed: .95, haste: 2.3, start: 5, dash: 11, // rad/s and rad/s2: usually; when who strikes is out of the picture
   near: 5, reach: .42, // PLAY: metres back on a wide screen, and so much more for every metre between you two
   better: .25, itch: .1, // so much better a place must be, for so long, before the lens leaves where it is
+  flat: .3, // PHONE: a slow swipe tips the view as well; after a while it no longer looks at the sky
   yours: 1.2, keep: 5, // seconds: you turned it, it waits; so long after that it only comes for somebody you cannot see
 };
 const SIDES = 24, WAY = 2 * PI / SIDES, DOWN = .36; // places round you of which it knows if the ground is in the way
@@ -84,7 +85,7 @@ export function createFightLens({ C, cam, camera, view }) {
     if (cam.hands > 0) held = cam.pitch;
     const usual = LENS.pitch + (LENS.close - LENS.pitch) * near, blocked = cross(low, cam.yaw), better = blocked - cross(high, cam.yaw);
     up += ((blind ? 1 : better > .12 ? min(1, better * 2) : 0) - up) * (1 - exp(-(blind ? 9 : better > .12 ? 3 : 1.2) * dt));
-    if (rest <= 0) { const p = held ?? usual, wish = max(p, p + (LENS.steep - p) * up); cam.pitch += clamp((wish - cam.pitch) * (blind ? 8 : 3), -.7, blind ? 1.4 : .7) * dt * (reduced ? .6 : 1); }
+    if (rest <= 0) { const p = held === null ? usual : own > 0 ? held : clamp(held, LENS.flat, LENS.steep), wish = max(p, p + (LENS.steep - p) * up); cam.pitch += clamp((wish - cam.pitch) * (blind ? 8 : 3), -.7, blind ? 1.4 : .7) * dt * (reduced ? .6 : 1); }
     o.pitch = max(.1, cam.pitch);
     // ---- where to stand
     if (rest > 0) { goal = cam.yaw; spin = 0; return; }
