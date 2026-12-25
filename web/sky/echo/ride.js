@@ -10,6 +10,7 @@ const HIP = 0.42, SOFT = 0.1; // HIP: how high you sit in the pose 'sit' above y
 // how the legs go round a back: [apart, down, shins in], radians
 const LEGS = [0.5, 0.7, 0.1];
 export function createRide({ root = null, store, p, X, pack = () => null, audio = null, fx = null, free = () => true }) {
+  const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = new URL('./ride.css', import.meta.url).href; document.head.append(css);
   let B = null, id = null, was = 0, up = 0, seat = null; const v = new THREE.Vector3(), o = new THREE.Vector3(), m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
   const mine = () => store.state.creatures?.find(c => c.id === store.state.team.walk[0]) || null;
   const can = () => { const c = mine(); return c && rideOf(c) ? c : null; };
@@ -43,6 +44,6 @@ export function createRide({ root = null, store, p, X, pack = () => null, audio 
       const t = top(B), k = up * up * (3 - 2 * up), c = Math.cos(at.yaw), n = Math.sin(at.yaw); at.x += (t.x * c + t.z * n) * k; at.z += (t.z * c - t.x * n) * k; at.y += (t.y - SOFT - HIP) * k;
       X.x = at.x; X.y = at.y; X.z = at.z; X.anim = 'sit'; X.face = 'happy'; X.body = legs;
     },
-    dispose() { stop(); },
+    dispose() { stop(); css.remove(); },
   };
 }
