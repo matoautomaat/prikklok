@@ -13,7 +13,7 @@ import * as THREE from '../vendor/three-0.188.0/three-wok.min.js';
 import { floorAt, DT } from './sim.js';
 import { createCamera } from './camera.js';
 import { createHerds } from './herd.js';
-import { between } from './aside.js'; // PLAY
+import { inTheWay } from './aside.js'; // PLAY
 import { plainLook, plainNature, plainPeople, plainFx, plainPieces } from './plain.js';
 
 const TAU = Math.PI * 2, breath = () => new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); r(); }; c.port2.postMessage(0); }); // back at once, but whatever waits goes first
@@ -99,7 +99,6 @@ export async function createWorld(canvas, { tier = 'medium', preloadIsles = true
     if (now.y > f.y - 0.3 || now.y < f.y - f.drop - 2) return false; const dx = Math.sin(f.yaw || 0), dz = Math.cos(f.yaw || 0), a = (now.x - f.x) * dx + (now.z - f.z) * dz - 1, b = (e.x - f.x) * dx + (e.z - f.z) * dz - 1; if (a > 0 || b < 0) return false;
     const u = -a / (b - a), x = now.x + (e.x - now.x) * u - f.x, z = now.z + (e.z - now.z) * u - f.z; return Math.abs(x * dz - z * dx) < f.w / 2 + 0.4;
   }
-  const stands = (p, e, to, was) => brawl > .5 && between(p, e, to, was);
   function cull(dt = 0) {
     wide += ((playing && CULL.hid && veil < 0.1 ? 1 : 0) - wide) * (1 - Math.exp(-9 * dt)); // it opens softly, and only when you are really behind something
     camera.updateMatrixWorld(); FR.setFromProjectionMatrix(PV.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); const e = camera.position;
@@ -109,7 +108,7 @@ export async function createWorld(canvas, { tier = 'medium', preloadIsles = true
     if (veil > 0.9 && !CULL.every) { camera.getWorldDirection(V); FR.planes[4].normal.copy(V).negate(); FR.planes[4].constant = V.dot(e) + 58; } // through a window you see the garden and the sky, not the isles far behind the hedge
     H?.cull(CULL); nature.cull?.(FR.planes, CULL.every); if (playing && !CULL.hid && C) for (const f of C.falls) if (behind(f, e)) { CULL.hid = true; break; }
     for (const c of people.list.values()) { const p = c.root.position, d = Math.hypot(p.x - e.x, p.y - e.y, p.z - e.z); people.detail(c, d > (c.lightAt || (name === 'high' ? 30 : 16)));
-      if (c !== people.list.get('me') /* you yourself always stay: you stand between the lens and a giant all the time */ && (c.aside || brawl > .5)) { const b = c.root.visible || c.aside ? stands(p, e, now, c.aside) || CULL.other && stands(p, e, CULL.other, c.aside) : false; if (b) c.root.visible = false; else if (c.aside) c.root.visible = true; c.aside = !!b; } } // PLAY: a villager between the lens and your fight steps out of the picture
+      if (c !== people.list.get('me') && (c.aside || brawl > .5)) { const b = c.root.visible || c.aside ? brawl > .5 && inTheWay(p, e, now, CULL.other, c.aside) : false; if (b) c.root.visible = false; else if (c.aside) c.root.visible = true; c.aside = !!b; } } // PLAY: a villager between the lens and your fight steps out of the picture
   }
   const size = new THREE.Vector2();
 
