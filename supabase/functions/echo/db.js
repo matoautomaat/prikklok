@@ -60,6 +60,13 @@ export function makeDb(sql) {
         endFight: async (id, result, now) => { await q`update public.echo_fights set result = ${q.json(result)}, done_at = ${when(now)} where id = ${id} and staff_id = ${staff} and result is null`; },
         rivals: async (not, n) => teams(null, not, n),
         rival: async id => (UUID.test(id) ? (await teams(id, null, 1))[0] ?? null : null),
+        // HOUSE: who has a house on an island of his own, and still works here: a first name and nothing else. house: only what stands in it
+        houses: async (not, n) => (await q`
+          select p.staff_id as id, s.name from public.echo_players p join public.staff s on s.id = p.staff_id and s.active and not s.view_only
+           where p.staff_id <> ${not} and jsonb_typeof(p.data->'house') = 'object' order by p.updated_at desc limit ${n}`).map(r => ({ id: r.id, name: first(r.name) })),
+        house: async id => { const [r] = UUID.test(id) ? await q`
+          select p.staff_id as id, s.name, p.data->'house' as house from public.echo_players p join public.staff s on s.id = p.staff_id and s.active and not s.view_only
+           where p.staff_id = ${id} and jsonb_typeof(p.data->'house') = 'object'` : []; return r ? { id: r.id, name: first(r.name), house: r.house } : null; },
         visits: async (id, since) => (await q`select count(*)::int as n from public.echo_duels where kind = 'rival' and vs = ${'r:' + id} and done_at > ${when(since)}`)[0].n,
       });
     }),

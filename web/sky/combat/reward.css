@@ -99,3 +99,9 @@
 .rt-sheet .active .rw-dust { fill:#6b4710; filter:none }
 /* The name of the animal beside you waits while the card has that place. */
 .sky:has(.rt-won.on) .sky-near { opacity:0; }
+
+/* FINDS: the short row of the last finds, above your bag. */
+.rw-lately { display:flex; align-items:center; gap:4px; margin:-4px 0 10px; overflow-x:auto; scrollbar-width:none } .rw-lately>small { flex:none; margin-right:4px }
+.sky .rt-sheet .rw-lately button { position:relative; flex:none; min-width:44px; min-height:44px; padding:1px; border-radius:13px; background:none; box-shadow:none }
+.rw-lately .rw-gem { width:40px; height:40px } .rw-lately .is-away .rw-gem { opacity:.6 }
+.rw-lately button i:not(.rw-gem) { position:absolute; right:0; bottom:-1px; padding:0 4px; border-radius:7px; background:#0b1f28e0; font:700 11px/1.3 var(--sans); color:#ffe7ae }

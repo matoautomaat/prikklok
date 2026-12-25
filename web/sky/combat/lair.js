@@ -12,23 +12,24 @@ export function createLair({ C, p, land, tickets, hero, sees, reach, clock }) {
   const all = (C.guards || []).filter(g => g.giant).map(g => ({ ...g, at: lairSpot(g) }));
   let eye = null, still = 0, asked = 0;
   const flat = g => Math.hypot(p.x - g.at.x, p.z - g.at.z);
-  function near() {
+  function near(too = false) { // too: also the one that a friend fights now (echo/mates_pack.js)
     const L = land(); if (!L) return null;
     let g = null, d = ASK;
     for (const q of all) { const k = flat(q); if (k < d && Math.abs(p.y - q.at.y) < 4) { d = k; g = q; } }
-    const B = g && L.body(g.id); return B ? { g, B, d } : null;
+    const B = g && (L.body(g.id) || too && L.lent?.(g.id)); return B ? { g, B, d } : null;
   }
   const mood = id => { const g = all.find(q => q.id === id), L = land(); if (!g || !L || turns(id)) return null; return L.bowed(id) || hero().level + FAR_TOO_STRONG < g.team[0][1] ? 'yellow' : 'red'; };
   const turns = id => tickets.why(id) === 'asleep';
   const ticket = g => tickets.get([g.id], clock());
-  function hand() { const n = near(); return n && !turns(n.g.id) && n.d < reach() + (land().bowed(n.g.id) ? 9 : BODY) && sees(p, n.g.at) ? n : null; }
+  function hand() { const n = near(true); return n && !turns(n.g.id) && n.d < reach() + (land().bowed(n.g.id) ? 9 : BODY) && sees(p, n.g.at) ? n : null; }
   function update(dt, may) {
     still = Math.max(0, still - dt);
-    const n = near(), L = land();
+    const n = near(true), L = land();
     if (L) L.realtime = id => !turns(id);
     if (!n) { if (eye) { L?.calm?.(eye.g.id); eye = null; } return null; }
     if ((asked -= dt) <= 0) { asked = .25; if (L.heard(n.g.id)) tickets.want(n.g.id, [n.g.id], clock()); }
     if (eye && (eye.g !== n.g || !may || n.d > KEEPS)) { L.calm(eye.g.id); eye = null; } // you walked back out in time
+    if (!L.body(n.g.id)) { eye = null; return null; } // a friend fights it: joining is your own choice, it never begins by itself
     if (!may || still || !ticket(n.g) || !sees(p, n.g.at)) return null;
     if (!eye) { if (n.d < (L.fresh?.(n.g.id) ? KEEPS : NOTICE) && L.awake(n.g.id) && mood(n.g.id) === 'red') { eye = { g: n.g, t: 0 }; L.notice(n.g.id); } return null; }
     return (eye.t += dt) >= SIGN ? n : null;

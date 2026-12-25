@@ -15,6 +15,7 @@ import { HUNT_PART } from './rules/hunt.js';
 import { addXp, canGrow, grown } from './rules/grow.js';
 import { BY_ID } from './rules/species.js';
 import { takeCat, openChest, meetSomebody, strongest } from './rules/treasures.js';
+import { deco, buy } from './rules/house.js'; // HOUSE
 import { LANTERNS, LODES, MATERIALS, canMake, leadLamp, make, meetingStars, setLamp, takeLamp, withStars } from './rules/catch.js';
 
 // what can wait for a connection, and what it will look like when it is done
@@ -30,6 +31,7 @@ const LATER = {
   pet: s => s,
   place(s, a) { const spots = { ...s.spots }; for (const k in spots) if (k === a.spot || spots[k] === a.item) delete spots[k]; if (a.item) spots[a.spot] = a.item; return { ...s, spots }; },
   share: (s, a) => ({ ...s, share: a.on }),
+  deco(s, a) { const h = deco(s, a); return typeof h === 'string' ? s : { ...s, house: h }; }, buy(s, a) { const r = buy(s, a.thing); return typeof r === 'string' ? s : { ...s, ...r }; }, // HOUSE
   release: (s, a) => ({ ...s, creatures: s.creatures.filter(c => c.id !== a.id), team: { fight: s.team.fight.filter(i => i !== a.id), walk: s.team.walk.filter(i => i !== a.id) }, party: s.party.filter(i => i !== a.id) }),
   cat: (s, a) => keep(s, takeCat(s, a.id)), chest: (s, a) => keep(s, openChest(s, a.id)), meet: (s, a) => { const r = meetSomebody(s, a.id, strongest(s.creatures)); return r ? keep(s, r) : s; }, // found is found, also without a connection
   duelEnd: s => s, fightEnd: s => s, huntEnd: s => s,

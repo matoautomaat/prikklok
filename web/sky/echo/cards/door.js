@@ -1,6 +1,6 @@
-// WOLKENTUIN, the card castle: its door. One stands in the gate hall of the castle, against the wall beside the way to the great hall, and the
-// same door stands in the village before the gate, so nobody has to climb for it. Behind it is a room of its own (stage.js) with the game on the
-// table (table.js); both are only fetched when somebody goes in. You yourself stay standing where you are: going out is opening your eyes again.
+// WOLKENTUIN: the door in the castle. Behind it lie the endless rooms (echo/depths/enter.js); until then it was the card castle, whose files,
+// saves and tests stay (stage.js, table.js), only nothing opens it any more. One stands in the gate hall of the castle, against the wall beside the way to the great hall, and the
+// same door stands in the village before the gate, so nobody has to climb for it. What is behind it is only fetched when somebody goes in. You yourself stay standing where you are: going out is opening your eyes again.
 //
 //   const D = createDoor(X, { F0, DZ, relight })     D.near  D.busy  D.update(dt, now)  D.go()  D.leave()  D.dispose()
 import * as THREE from '../../../vendor/three-0.188.0/three-wok.min.js';
@@ -19,8 +19,8 @@ export const box = (w, h, d) => new THREE.BoxGeometry(w, h, d), tube = (a, b, h,
 
 // ---- the picture: at the left what you see through the door, at the right the board and the paper of the lanterns
 const roundRect = (g, x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
-function card(g, x, y, w, a, back, sign) { // one card, drawn turned by a
-  g.save(); g.translate(x, y); g.rotate(a); const h = w * 1.42; g.shadowColor = 'rgba(60,20,10,.35)'; g.shadowBlur = w * 0.12; g.fillStyle = '#fff6e2'; roundRect(g, -w / 2, -h / 2, w, h, w * 0.13); g.fill(); g.shadowBlur = 0; g.fillStyle = back; roundRect(g, -w * 0.41, -h * 0.435, w * 0.82, h * 0.87, w * 0.09); g.fill();
+function card(g, x, y, w, a, back, sign) { // one paper lantern, drawn turned by a (they were cards when the card castle stood behind this door)
+  g.save(); g.translate(x, y); g.rotate(a); const h = w * 1.2; g.shadowColor = 'rgba(60,20,10,.35)'; g.shadowBlur = w * 0.12; g.fillStyle = back; g.beginPath(); g.ellipse(0, 0, w * 0.5, h * 0.46, 0, 0, PI * 2); g.fill(); g.shadowBlur = 0; g.strokeStyle = 'rgba(255,240,200,.45)'; g.lineWidth = w * 0.03; for (const r of [0.18, 0.36]) { g.beginPath(); g.ellipse(0, 0, w * r, h * 0.46, 0, 0, PI * 2); g.stroke(); } g.fillStyle = '#5a3226'; g.fillRect(-w * 0.22, -h * 0.52, w * 0.44, h * 0.09); g.fillRect(-w * 0.22, h * 0.43, w * 0.44, h * 0.09); g.fillStyle = '#e8b048'; g.fillRect(-w * 0.03, h * 0.52, w * 0.06, h * 0.2);
   g.fillStyle = '#ffe2a0'; g.strokeStyle = '#ffe2a0'; g.lineWidth = w * 0.06; g.beginPath(); if (sign === 'star') for (let i = 0; i < 10; i++) { const r = i % 2 ? w * 0.11 : w * 0.26, q = i * PI / 5 - PI / 2; g.lineTo(cos(q) * r, sin(q) * r); } else if (sign === 'moon') { g.arc(0, 0, w * 0.24, 0.5, 5.2); g.arc(w * 0.12, -w * 0.03, w * 0.19, 5, 0.75, true); } else if (sign === 'flame') { g.moveTo(0, -w * 0.32); g.bezierCurveTo(w * 0.34, 0, w * 0.2, w * 0.3, 0, w * 0.3); g.bezierCurveTo(-w * 0.26, w * 0.3, -w * 0.24, 0, 0, -w * 0.32); } else { g.moveTo(0, w * 0.27); g.bezierCurveTo(-w * 0.5, -w * 0.05, -w * 0.2, -w * 0.38, 0, -w * 0.12); g.bezierCurveTo(w * 0.2, -w * 0.38, w * 0.5, -w * 0.05, 0, w * 0.27); } g.closePath(); g.fill(); g.restore();
 }
 function picture(words) {
@@ -61,8 +61,8 @@ function shapes() {
 }
 
 export function createDoor(X, { F0, DZ, relight = null }) {
-  const { w, t, p } = X, look = w.look, AT = [{ x: -4.75, y: F0, z: DZ - 25.7, yaw: 0, in: true }, { x: 7.6, y: X.C.solids[0].top(7.6, 25.6), z: 25.6, yaw: -0.6 }]; let near = null, busy = false, room = null, gone = false, coming = null, back = 0; // back: so many seconds after you came out the button is for this door, also when a creature comes to look
-  const map = picture(t('cc.door')), S = shapes(), flat = fuse([[new THREE.PlaneGeometry(0.36, 0.5), '#ffffff', [0, 0, 0], 0, uvOf(400, 114, 96, 124)]]);
+  const { w, t, p } = X; t.add?.({ 'dp.door': ['Lantern Deep', '灯笼深境'] }); const look = w.look, AT = [{ x: -4.75, y: F0, z: DZ - 25.7, yaw: 0, in: true }, { x: 7.6, y: X.C.solids[0].top(7.6, 25.6), z: 25.6, yaw: -0.6 }]; let near = null, busy = false, room = null, gone = false, coming = null, back = 0; // back: so many seconds after you came out the button is for this door, also when a creature comes to look
+  const map = picture(t('dp.door')), S = shapes(), flat = fuse([[new THREE.PlaneGeometry(0.36, 0.5), '#ffffff', [0, 0, 0], 0, uvOf(400, 114, 96, 124)]]);
   const M = { stone: look.toon({ kind: 'stone', vertexColors: true }), soft: look.toon({ kind: 'cloth', vertexColors: true }), light: look.toon({ kind: 'plain', map, vertexColors: true, glow: 0.8 }), card: look.toon({ kind: 'plain', map, vertexColors: true, glow: 0.55, side: THREE.DoubleSide }) };
   const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), e3 = new THREE.Euler(), v3 = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1), N = 4;
   const doors = AT.map(a => { const g = new THREE.Group(); g.name = 'card_door'; for (const k of ['stone', 'soft', 'light']) { const m = new THREE.Mesh(S[k], M[k]); m.name = k; m.castShadow = k !== 'light'; m.receiveShadow = k !== 'light'; g.add(m); } const c = new THREE.InstancedMesh(flat, M.card, N); c.frustumCulled = false; c.name = 'cards'; g.add(c); g.position.set(a.x, a.y, a.z); g.rotation.y = a.yaw; g.visible = false; w.scene.add(g); return { a, g, c }; });
@@ -74,11 +74,11 @@ export function createDoor(X, { F0, DZ, relight = null }) {
     if (busy || gone) return; busy = true; const d = AT.reduce((a, b) => (hypot(p.x - a.x, p.z - a.z) + abs(p.y - a.y) < hypot(p.x - b.x, p.z - b.z) + abs(p.y - b.y) ? a : b)); if (hypot(d.x - p.x, d.z - p.z) > 0.3) p.yaw = atan2(d.x - p.x, d.z - p.z); X.sound?.play?.('door', { vol: 0.8, at: [d.x, d.y + 1, d.z] }); coming = d;
     try {
       await X.show(async () => {
-        let end; const over = new Promise(r => { end = r; }); let stage = null, table = null; const me = room = { end };
+        let end; const over = new Promise(r => { end = r; }); let deep = null; const me = room = { end };
         try {
-          const [A, B] = await Promise.all([import('./stage.js'), import('./table.js')]); if (room !== me || gone) return; stage = A.createStage(X); me.stage = stage; await Promise.race([stage.enter(), over]); if (room !== me || gone) return; me.inside = true;
-          table = B.createTable({ X, stage, leave }); me.table = table; coming = null; await Promise.race([Promise.resolve(table.play()).then(() => {}), over]);
-        } finally { try { table?.stop(); } finally { stage?.leave(); relight?.(); if (room === me) room = null; } }
+          const { createDepths } = await import('../depths/enter.js'); if (room !== me || gone) return; deep = me.deep = createDepths(X); await Promise.race([deep.enter(), over]); if (room !== me || gone) return; me.inside = true;
+          coming = null; await Promise.race([deep.play(), over]);
+        } finally { try { await deep?.leave(); } finally { relight?.(); if (room === me) room = null; } }
       }, 1e9);
     } finally { leave(); busy = false; coming = null; back = 30; if (!gone) X.sound?.play?.('door', { vol: 0.5, pitch: 1.15 }); }
   }
@@ -87,7 +87,7 @@ export function createDoor(X, { F0, DZ, relight = null }) {
     for (const o of doors) {
       const a = o.a, d = hypot(at.x - a.x, at.z - a.z), on = !room?.inside /* the door stays until you see the room: no bare wall before you */ && d < (a.in ? 24 : 70) && abs(at.y - a.y) < (a.in ? 5 : 30); if (o.g.visible !== on) o.g.visible = on; if (!on) continue;
       if (d < 22) for (let i = 0; i < N; i++) { const k = i * 1.7, r = coming === a ? 1 : 0; e3.set(sin(now * 0.8 + k) * 0.25, now * (0.5 + 0.12 * i) + k, sin(now * 0.6 + k * 2) * 0.2); v3.set((i % 2 ? 1 : -1) * (1.12 + 0.12 * sin(k)) + 0.08 * sin(now * 0.7 + k), 1.35 + 0.42 * i + 0.1 * sin(now * 1.1 + k), 0.5 + 0.1 * cos(now * 0.9 + k) + r * 0.1); o.c.setMatrixAt(i, m4.compose(v3, q4.setFromEuler(e3), one)); } o.c.instanceMatrix.needsUpdate = true;
-      const x = a.x + sin(a.yaw) * 0.8, z = a.z + cos(a.yaw) * 0.8, q = hypot(p.x - x, p.z - z); if (!busy && p.ground && q < 3.2 && abs(p.y - a.y) < 1.6 && (p.x - a.x) * sin(a.yaw) + (p.z - a.z) * cos(a.yaw) > 0 /* before it: behind that wall, in the great hall, stands a guard with a button of his own */) near = { id: 'cards', d: back > 0 ? q * 0.1 - 5 : q * 0.6, x: a.x, z: a.z, icon: 'cards', label: t('cc.door'), use: go };
+      const x = a.x + sin(a.yaw) * 0.8, z = a.z + cos(a.yaw) * 0.8, q = hypot(p.x - x, p.z - z); if (!busy && p.ground && q < 3.2 && abs(p.y - a.y) < 1.6 && (p.x - a.x) * sin(a.yaw) + (p.z - a.z) * cos(a.yaw) > 0 /* before it: behind that wall, in the great hall, stands a guard with a button of his own */) near = { id: 'cards', d: back > 0 ? q * 0.1 - 5 : q * 0.6, x: a.x, z: a.z, icon: 'lantern', label: t('dp.door'), use: go };
     }
   }
   return {
