@@ -1,0 +1,4 @@
+/* riding (ride.js): its button hangs under the pet buttons (pals.css) */
+.pl .pl-ride { white-space:nowrap }
+@media (max-height:480px) { .pl .pl-ride { position:absolute; left:104px; top:3px; height:40px } } /* in one row with them, not over the stick */
+.sky.is-mount .rt-diamond.rt-diamond { display:none } /* nobody fights from its back */
