@@ -1,6 +1,6 @@
 // Wolkentuin: the traveller's own page. Equipment belongs here, never in the creatures' bag.
 // The browser and the Echo function use these same tables for comparisons and actual combat.
-import { TWO, HANDS, KINDS, PLACES, holds, keep, playKit, swapKit, fits } from './arms.js'; // BAG
+import { TWO, HEAVY, HANDS, KINDS, PLACES, holds, keep, playKit, swapKit, fits } from './arms.js'; // BAG
 import { gifts, judge, rankIn } from './tree.js'; // BAG
 import { STARTER_SETS, opensAt, ownsSpell } from './spells.js';
 export const SLOTS = {
@@ -128,6 +128,7 @@ export function statsOf(h) {
   for (const bonus of [SPECS[h.spec].stats, gifts(h, held), HANDS[held.kind] === 2 ? TWO : {}, ...Object.entries(h.gear).filter(([k]) => k !== 'offhand' || held.shield).map(([, id]) => ITEMS[id].stats)]) {
     for (const [k, v] of Object.entries(bonus)) stats[k] += v;
   }
+  stats.attack *= 1 - (HEAVY[held.kind] || 0); // BAG
   for (const [k, cap] of Object.entries({ defence: 0.45, crit: 0.75, cdr: 0.4, speed: 1.25, leech: 0.18, resist: 0.45, staggerResist: 0.6 })) stats[k] = Math.min(cap, stats[k]);
   stats.hp = Math.round(stats.hp);
   return stats;
