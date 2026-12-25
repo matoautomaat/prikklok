@@ -50,9 +50,16 @@ function share(B, side, k) {
 }
 
 // ---------- the body in the way: a few round bars from bone to bone, and the shaft keeps clear of them and of the ground
-const BARS = [['hips', 'chest', .18], ['hips', null, .2], ['chest', 'neck', .15], ['thigh_l', 'shin_l', .125], ['thigh_r', 'shin_r', .125], ['shin_l', 'foot_l', .075], ['shin_r', 'foot_r', .075], ['head', null, .19], ['x_gourd', null, .1]];
-const bars = BARS.map(b => ({ a: V(), ab: V(), l: 1, r: b[2] })), s = V(), c = V();
-function shape(B) { BARS.forEach(([a, b, r], i) => { const o = bars[i]; o.r = !B[a] ? 0 : r + (i > 2 && i < 7 && B.x_m0 ? .025 : 0); if (!o.r) return; spot(o.a, B[a]); if (b) spot(o.ab, B[b]).sub(o.a); else { o.a.y += a === 'head' ? .14 : a === 'hips' ? -.2 : -.06; o.ab.set(0, a === 'hips' ? .2 : .02, 0); } o.l = o.ab.lengthSq() || 1; }); }
+// [from bone, to bone, how thick] or [bone, how thick, from, to] in the axes of that bone: hem, long skirt, gourd, cloak
+const BARS = [['hips', 'chest', .18], ['hips', .2, [0, -.2, 0], [0, 0, 0]], ['chest', 'neck', .15], ['thigh_l', 'shin_l', .125], ['thigh_r', 'shin_r', .125], ['shin_l', 'foot_l', .075], ['shin_r', 'foot_r', .075], ['head', .19, [0, .14, 0], [0, .16, 0]],
+  ['x_k0', .085, [-.01, -.06, .025], [-.01, -.14, .025]], ['x_k1', .085, [.03, -.06, .025], [.03, -.14, .025]], ['x_k5', .085, [-.01, -.06, .02], [-.01, -.14, .02]],
+  ['x_m0', .09, [0, .16, .01], [-.02, -.16, -.01]], ['x_m1', .09, [0, .16, .03], [-.01, -.16, .03]], ['x_m5', .09, [.01, .16, 0], [.03, -.16, -.02]],
+  ['x_gourd', .095, [-.025, -.03, .01], [-.025, -.12, .01]], ['x_cr1', .1, [.03, -.04, 0], [.03, -.25, 0]]];
+const bars = BARS.map(b => ({ a: V(), ab: V(), l: 1, r: 0 })), s = V(), c = V();
+function shape(B) { BARS.forEach(([a, b, r, to], i) => {
+  const o = bars[i], own = typeof b === 'number'; o.r = !B[a] ? 0 : own ? b : r + (a[0] === 't' && B.x_m0 ? .025 : 0); if (!o.r) return;
+  spot(o.a, B[a], own ? c.set(...r) : null); if (own) spot(o.ab, B[a], c.set(...to)); else spot(o.ab, B[b]); o.ab.sub(o.a); o.l = o.ab.lengthSq() || 1;
+}); }
 function free(lo, hi, floor) {
   for (let j = 0; j <= 13; j++) {
     const l = lo + (hi - lo) * j / 13;

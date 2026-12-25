@@ -1,5 +1,5 @@
-// WOLKENTUIN: the page to make lanterns, one tab of the book (book.js). Four large pictures;  One tap makes one, hold on for more. What you can make now stands first.
-//   createMake({ w, store, t, icon, audio, haptics, again }) -> { html(), after(sheet), tap(data, event), open(kind), leave(), kind, lamp() }
+// WOLKENTUIN: making lanterns: the hands and the picture of it. The shelf where you see them is echo/bag.js. One tap makes one, hold on for more.
+//   createMake({ w, store, t, icon, audio, haptics, again }) -> { after(sheet), tap(data, event), open(kind), leave(), kind, lamp() }
 //     light: { way(): the nearest home that needs a hand or null, use('set' | 'lead', kind) } what you do with one (echo/light.js), or null
 //     lamp(): the chosen lantern in the round, for the picture on the left: { group, h, r, update(t), dispose() }
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';

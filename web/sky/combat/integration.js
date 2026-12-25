@@ -11,7 +11,8 @@ import { createController } from './controller.js';
 import { ready } from './view_ready.js';
 import { combatFraming, threat, steer } from './framing.js';
 import { createHud } from './interface.js';
-import { createJournal } from './journal.js';
+import { createPause } from '../echo/settings.js'; // BAG
+import { createPadMenu } from './pad_menu.js'; // SCREEN
 import { createWaiting } from './waiting.js';
 import { createCombat, MAX_STEPS } from './rules.js';
 import { createTickets } from './tickets.js';
@@ -19,7 +20,7 @@ import { createArmed } from './armed.js';
 import { createAggro, REST } from './aggro.js';
 import { createMoods } from './moods.js';
 import { groupOf, shareOf } from '../echo/rules/mood.js';
-import { loadPrefs, savePrefs } from './preferences.js';
+import { loadPrefs } from './preferences.js';
 import { createPractice } from './practice.js'; // HANDS
 import { createLair } from './lair.js'; // GIANT
 import { giantLens } from './view_giant_cam.js'; // GIANT
@@ -42,7 +43,7 @@ export function createHunt(context) {
   const { root, C, w, p, me, parts, input, store, beasts, cam, ui, hunt, land, bosses = true, available, set, refused, t, audio, idle = () => 0, live = () => {}, peace = () => false, ready: settled = () => true } = context;
   const zh = t.lang === 'zh', word = (nl, cn) => zh ? cn : nl;
   const hero = () => heroOf(store.state);
-  const settings = loadPrefs(), saveSettings = () => savePrefs(settings); // HANDS: preferences.js
+  const settings = loadPrefs(); // HANDS: preferences.js
   const floor = (x, z, y) => floorAt(C, x, z, y + .15);
   const visible = (a, b) => clear(C, a.x, a.y + 1, a.z, b.x, b.y + 1, b.z) === 1;
   const models = new Map(), high = new Map(), prev = new Map(), events = [], owned = new Set();
@@ -73,22 +74,23 @@ export function createHunt(context) {
     owed = true;
     answer.then(a => { if (disposed) return; if (a.how === 'old') line.renew(); tell({ answer: a }); }, e => { if (disposed || e?.code === 'kept') return; if (e?.code === 'old') line.renew(); tell({ code: e?.code || 'refused' }); });
   }
-  const blocked = () => journal.open || !available() || active;
+  const blocked = () => pause.open || !available() || active;
   const fighting = () => active ? F : null; // not a swing in the air and not the moment after the last blow
+  // BAG: your things, your skills and the settings are pages of the book. In a fight only a small sheet lies over the field.
   const menu = (tab, id) => {
-    if (active && tab !== 'settings' || !active && !available()) return;
-    input.surface('modal'); controller.reset(); journal.show(tab, id);
+    if (active) { if (tab === 'settings') { input.surface('modal'); controller.reset(); pause.show(); } return; }
+    if (available()) { controller.reset(); context.openBook?.(tab === 'settings' ? 'set' : tab, id); }
   };
   const back = () => {
-    if (journal.open) { journal.hide(); input.surface(null); controller.reset(); return; }
+    if (pause.open) { pause.hide(); input.surface(null); controller.reset(); return; }
     if (active && F && !ending) menu('settings');
   };
   const yard = land === 'isles' ? createPractice({ C, w, floor, settings }) : null; // HANDS: the straw figures
   const toYard = () => { const q = yard.stand(); set(q.x, q.y, q.z, q.yaw); }; // HANDS: from the page of a spell
-  const journal = createJournal({ ...context, settings, saveSettings, word, back, practice: yard && toYard, fighting: () => active && !!F,
-    leave: () => { back(); controller.escape(); } });
+  const pause = createPause({ root, t, settings, back, leave: () => { back(); controller.escape(); } }); // BAG
+  const padMenu = createPadMenu({ root, open: () => menu('gear'), free: () => !blocked() }); // SCREEN: a controller in the menus
   const hud = createHud({ ...context, settings, word, menu, back, start });
-  const controller = createController({ root, input, cam, settings, skills: () => options.stats.skills, fight: fighting, available, menu, start, back, pick: (x, y) => hud.pick(x, y), paused: () => journal.open });
+  const controller = createController({ root, input, cam, settings, skills: () => options.stats.skills, fight: fighting, available, menu, start, back, pick: (x, y) => hud.pick(x, y), paused: () => pause.open });
   const challenge = () => {
     if (!bosses || land !== 'isles' || blocked() || !p.ground || cooldown > 0) return null;
     const x = 54, z = -20, y = floor(x, z, 2.4);
@@ -429,7 +431,7 @@ export function createHunt(context) {
       F = duel = encounter = resolve = null; ending = active = false; cooldown = .9; training = null;
       if (!disposed) {
         cam.view = null; cam.pitch = lastPitch; cam.shake = previousShake; cam.glide(.55);
-        root.classList.remove('rt-live', 'rt-gone'); hud.end(); if (journal.open) back(); input.reset(); controller.reset(); refresh();
+        root.classList.remove('rt-live', 'rt-gone'); hud.end(); if (pause.open) back(); input.reset(); controller.reset(); refresh();
       }
     }
   }
@@ -552,10 +554,10 @@ export function createHunt(context) {
       }
       if (active) { camera(dt, L); hud.update(F, events, dt); }
     }
-    yard?.push(p); yard?.frame(journal.open ? 0 : dt, events, p); // HANDS
+    yard?.push(p); yard?.frame(pause.open ? 0 : dt, events, p); // HANDS
     options.low = settings.particles === 'low' || settings.particles === 'auto' && w.tier === 'low';
     options.reduced = settings.reduced; options.aim = active && F ? controller.preview : null;
-    view.frame(F, journal.open ? 0 : dt, events, options);
+    view.frame(F, pause.open ? 0 : dt, events, options);
     events.length = 0;
   }
   // Called after the renderer has updated both projection and layer masks.
@@ -572,13 +574,13 @@ export function createHunt(context) {
     preparing = false; controller.latest();
   }
   older();
-  return { meet, move, step, frame, presented, train, challenge, back, bosses, get on() { return active; }, get live() { return active || !!loose; }, get paused() { return preparing || journal.open || ending; },
+  return { menu, practice: yard && toYard /* BAG */, meet, move, step, frame, presented, train, challenge, back, bosses, get on() { return active; }, get live() { return active || !!loose; }, get paused() { return preparing || pause.open || ending; },
     get fight() { return fighting(); }, get open() { return !!open; }, mood: o => o?.giant ? lair?.mood(o.id.replace('giant.', '')) ?? null : aggro.mood(o), lair, aggro, tickets, get settings() { return settings; },
     pose(X, dt, alpha) {
       options.alpha = alpha;
       view.pose(F, X, dt, options);
     },
     stop() { if (open) halfway(); resolve?.({ how: 'left' }); },
-    dispose() { disposed = true; w.brawl = brawl = 0; this.stop(); if (spare) beasts.free(spare.B); off(); controller.dispose(); journal.dispose(); moods.dispose(); hud.dispose(); yard?.dispose(); view.dispose(); line.dispose(); },
+    dispose() { disposed = true; w.brawl = brawl = 0; this.stop(); if (spare) beasts.free(spare.B); off(); controller.dispose(); pause.dispose(); padMenu.dispose(); moods.dispose(); hud.dispose(); yard?.dispose(); view.dispose(); line.dispose(); },
   };
 }

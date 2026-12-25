@@ -5,7 +5,9 @@
 //   G.enter(), G.leave()      the world out of the picture, and back exactly as it was
 //   G.warm()                  fetch the animals of the examples
 //   G.figure({ stats, focus, face, hold })   stand quietly; hold: weapon in your hands. focus: 'weapon' 'offhand' 'head' 'back' 'umbrella'
-//   G.show(key, { stats, bare, rank, was, done })   play the example of a spell or a gift. bare: the same you without it
+//   G.show(key, { stats, bare, rank, next, done })   play the example of a spell, a gift or a lesson ('root.storm'). bare: the same you
+//     without it. next: a higher rank that plays in turn with yours, in the same picture, so you see what it adds. G.rankNow: which one plays
+//   G.shine(color)            a short light round you: you learned something
 //   G.frame(dt, t, rect, { low, reduced })   once a picture; rect: the free part of the screen, css px
 import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
 import { createCombat } from './rules.js';
@@ -14,10 +16,11 @@ import { strawBody, Straw } from './practice.js';
 import { SHOWS } from './stage_shows.js';
 import { GIFTS } from '../echo/rules/tree.js';
 import { fits, HANDS } from '../echo/rules/arms.js';
+import { SPELLS } from '../echo/rules/spells.js';
 import { DAY } from '../echo/faces.js';
 
-const DT = 1 / 60, LIFE = 5000, ROUNDS = 3, REST = .5, LOUD = .6, RUN = 9;
-const { sin, cos, tan, min, max, PI, hypot, atan2, exp, abs, round } = Math;
+const DT = 1 / 60, LIFE = 5000, ROUNDS = 3, TURNS = 4, REST = .5, LOUD = .6, RUN = 9;
+const { sin, cos, tan, min, max, PI, hypot, atan2, exp, abs, round } = Math, tenth = n => round(n * 10) / 10;
 const NEAR = { head: [.72, 1.36], face: [.66, 1.38], back: [1.15, 1.1], umbrella: [2.1, 1.14] }; // height in the picture, middle
 const FAR = 60; // where the figure stands that only keeps a fight going
 
@@ -37,7 +40,7 @@ export const worthOf = (key, rank, zh) => {
 export function createStage({ w, you, at, audio, settings, beasts = null, zh = false } = {}) {
   if (!w?.scene || !you || !at) return empty();
   const scene = w.scene, camera = w.camera, own = new Set(), put_ = new Map(), kept = new Map(), hidden = [], worn = [], sprites = {};
-  let on = false, view = null, still = null, body = null, stone = null, flat = null, paint = [], sign = null, disposed = false;
+  let on = false, glow = null, view = null, still = null, body = null, stone = null, flat = null, paint = [], sign = null, disposed = false;
   let mode = null, show = null, fitted = { stats: null, focus: null, face: 'happy', hold: false }, age = 0, rect = null;
   const now = { turn: .35, spin: 0, tall: 1.62, mid: .78, look: null };
   const p = {}, X = { x: 0, y: 0, z: 0, yaw: 0, gx: 0, gz: 0, face: null }, straw = [], friends = new Map(), models = new Map(), events = [];
@@ -103,8 +106,8 @@ export function createStage({ w, you, at, audio, settings, beasts = null, zh = f
   // ------------------------------------------------------------ one example
   const range = (v, r) => typeof v === 'function' ? v(r) : v;
   function begin(half) { // the fight of this round, or of this half of it
-    const s = show.s, rank = max(1, show.rank), two = s.two && half === 0, base = two && show.bare ? show.bare : show.stats;
-    away(); show.half = half; show.t = 0; show.left = 0; show.did.clear(); show.F = null; show.sum = 0; show.shown = null; show.tell = null; show.acc = 0; show.back = null; events.length = 0;
+    const s = show.s, rank = show.rank = show.ranks[show.round % show.ranks.length], two = s.two && half === 0, base = two && show.bare ? show.bare : show.stats;
+    away(); show.half = half; show.t = 0; show.left = 0; show.did.clear(); show.F = null; show.sum = show.healed = show.count = 0; show.took = null; show.shown = null; show.tell = null; show.acc = 0; show.back = null; events.length = 0;
     show.list = range(s.at, rank); if (s.foe && show.list.some((_, i) => !animal(s.foe, i)) || s.friend && !animal(s.friend, 'f')) return false; // it is still on its way: you stand ready
     show.do = range(s.do, rank); const id = show.id || s.spell || show.do.find(q => q[1].skill)?.[1].skill || 1;
     Object.assign(p, { x: at.x, y: at.y, z: at.z, yaw: 0, vx: 0, vy: 0, vz: 0, ground: { look: 'stone' }, jumps: 0, slide: 0, act: 0, stun: 0, dead: 0, glide: false });
@@ -112,7 +115,8 @@ export function createStage({ w, you, at, audio, settings, beasts = null, zh = f
     if (!enemies.length) enemies.push({ id: 'stage-far', species: 'strawman', family: 'straw', dummy: true, level: 1, x: at.x, y: at.y - 40, z: at.z + FAR, yaw: PI });
     const st = { ...base, skills: [id, ...(base.skills || []).filter(k => k !== id)].slice(0, 4), ranks: { ...base.ranks, [id]: show.id ? rank : base.ranks?.[id] || 1 }, crit: s.crit === true ? 1 : 0, perk: null, form: false };
     const F = show.F = createCombat({ player: p, enemies, floor: () => at.y, seed: 11 + show.round * 7, stats: st, companions: s.friend ? [{ id: 'stage-friend', species: s.friend, level: 7, x: at.x + 1.3, y: at.y, z: at.z - .1 }] : [] });
-    F.practice = true; for (const e of F.enemies) { e.hp = e.max = LIFE; e.rest = s.foe ? .3 : 9; }
+    F.practice = true; if (s.push) { const b = show.bare || base; show.blow = SPELLS[id].breaks * F.hero.max * (1 + 2 * b.staggerResist + (show.stats.staggerResist - b.staggerResist)) / (1 - st.defence); } // a blow just too hard for who has not learned it
+    for (const e of F.enemies) { e.hp = e.max = LIFE; e.rest = s.foe ? .3 : 9; }
     F.hero.breath = s.breath ?? (s.says === 'breath' && !show.id ? F.hero.breath : 100); if (s.hp) F.hero.hp = round(F.hero.max * s.hp); if (s.friend) for (const c of F.companions) c.next = .25;
     show.life = F.hero.hp; show.from = F.hero.breath; show.guard = F.hero.shield;
     show.list.forEach(([, , k = 1], i) => {
@@ -131,10 +135,12 @@ export function createStage({ w, you, at, audio, settings, beasts = null, zh = f
     if (s.crit === 1) F.stats.crit = h.combo === 2 && h.action?.pulses || h.combo === 3 ? 1 : 0; // the third blow finds the weak spot
     if (s.dodge && !show.did.has('dodge')) { const c = F.enemies[0].cue; if (c && c.duration - c.t < .1 && c.t > .1) { show.did.add('dodge'); input.dodge = true; input.move = PI / 2; } }
     if (s.loose) for (const e of F.enemies) e.stun = max(e.stun, .1); // straw thinks of nothing, but it can be thrown
+    if (s.push) for (const m of F.enemies[0].cue?.marks || []) if (!m.started) { m.damage = show.blow; m.element = 'physical'; }
     F.step(input);
     for (const ev of F.events) {
       events.push({ ...ev, to: ev.to, from: ev.from });
-      if (ev.type === 'hit') { show.sum += ev.amount || 0; if (!show.last || show.t - show.last.t > .02) show.last = { t: show.t, e: ev.to }; if (!s.foe) { const B = models.get(ev.to?.id); B?.hit?.(ev, B.r < .4); } }
+      if (ev.type === 'heal') show.healed += ev.amount || 0;
+      if (ev.type === 'hit') { show.sum += ev.amount || 0; if (++show.count === s.until) show.took = show.t; if (!show.last || show.t - show.last.t > .02) show.last = { t: show.t, e: ev.to }; if (!s.foe) { const B = models.get(ev.to?.id); B?.hit?.(ev, B.r < .4); } }
       if (ev.type === 'perfect') show.perfect = h.breath;
     }
     if (!s.foe) for (const e of F.enemies) { e.hp = e.max; }
@@ -144,20 +150,21 @@ export function createStage({ w, you, at, audio, settings, beasts = null, zh = f
   function worth() {
     const { s, F } = show, h = F.hero;
     switch (s.says) {
-      case 'hit': return show.sum || null;
-      case 'life': return s.foe ? round(h.hp - show.life) : round(h.hp);
+      case 'hit': return show.sum ? tenth(show.sum + F.enemies.reduce((n, e) => n + (e.crumb || 0), 0)) : null; // with what the rules keep for the next blow
+      case 'life': return s.foe ? tenth(h.hp - show.life - (h.graze || 0)) : round(h.hp);
+      case 'heal': return tenth(show.healed + (h.sip || 0));
       case 'left': return round(h.hp);
       case 'shield': return round(h.shield);
-      case 'breath': return s.price ? (h.breath < show.from - .5 || show.paid ? (show.paid ||= round((show.from - h.breath) * 10) / 10) : null) : round(h.breath);
-      case 'far': return round(hypot(p.x - at.x, p.z - at.z) * 10) / 10 || null;
-      case 'time': return round(show.sum2 || 0);
+      case 'breath': return tenth(h.breath);
+      case 'far': return round(hypot(p.x - at.x, p.z - at.z) * 100) / 100 || null;
+      case 'time': return show.took == null ? null : round(show.took * 100) / 100;
       default: return null;
     }
   }
   function next() { // this half or round is over
-    const s = show.s; if (!s.two || show.half) show.result = { before: show.before, after: show.end, sum: show.sum, hp: show.F?.hero.hp }; if (s.two && !show.half) { show.before = show.end; show.paid = null; show.wait = 0; if (!begin(1)) show.F = null; return; }
-    show.round++; show.paid = null; loud = false; const f = show.done; f?.();
-    if (show && (show.round >= ROUNDS || show.reduced)) { show.over = true; return; }
+    const s = show.s; if (!s.two || show.half) show.result = { before: show.before, after: show.end, sum: show.sum, hp: show.F?.hero.hp }; if (s.two && !show.half) { show.before = show.end; if (!begin(1)) show.F = null; return; }
+    show.round++; loud = false; const f = show.done; f?.();
+    if (show && (show.round >= (show.ranks.length > 1 ? TURNS : ROUNDS) || show.reduced && show.round >= show.ranks.length)) { show.over = true; return; }
     if (show) begin(0);
   }
   function drive(dt) {
@@ -172,13 +179,31 @@ export function createStage({ w, you, at, audio, settings, beasts = null, zh = f
     next();
   }
 
+  // ------------------------------------------------------------ a short light when you learn something: a ring over the floor and a few leaves of light going up
+  const LEAVES = 14, m4 = new T.Matrix4(), q4 = new T.Quaternion(), v4 = new T.Vector3(), k4 = new T.Vector3(), up4 = new T.Vector3(0, 0, 1);
+  function shine(color = '#e9b94a') {
+    if (!on || !view) return;
+    if (!glow) claim(() => {
+      const mat = o => new T.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false, side: T.DoubleSide, ...o });
+      glow = { t: 9, ring: new T.Mesh(new T.RingGeometry(.9, 1, 56).rotateX(-PI / 2), mat({ color: 0xffe9b0 })), leaves: new T.InstancedMesh(new T.PlaneGeometry(.07, .16), mat({ color: 0xffe9b0 }), LEAVES) };
+      for (const o of [glow.ring, glow.leaves]) { o.name = 'stage-shine'; o.renderOrder = 6; o.frustumCulled = false; o.userData.first = true; o.visible = false; scene.add(o); }
+    });
+    glow.t = 0; glow.leaves.material.color.set(color).lerp(new T.Color(0xffe9b0), .45);
+  }
+  function shining(dt, still) {
+    if (!glow) return; const k = (glow.t += dt) / 1.1, live = k < 1; glow.ring.visible = live; glow.leaves.visible = live && !still; if (!live) return;
+    const u = 1 - (1 - k) ** 3; glow.ring.position.set(p.x, at.y + .03, p.z); glow.ring.scale.setScalar(.35 + u * 1.15); glow.ring.material.opacity = (1 - k) * .95;
+    for (let i = 0; i < LEAVES; i++) { const a = i * 2.4 + k * 1.6, r = .34 + (i % 4) * .1, s = max(0, min(1, k * 1.5 - (i % 5) * .08)); v4.set(p.x + cos(a) * r, at.y + .1 + s * (1.3 + (i % 3) * .3), p.z + sin(a) * r); q4.copy(camera.quaternion).multiply(new T.Quaternion().setFromAxisAngle(up4, a)); k4.setScalar(sin(PI * min(1, s)) + .001); glow.leaves.setMatrixAt(i, m4.compose(v4, q4, k4)); }
+    glow.leaves.instanceMatrix.needsUpdate = true; glow.leaves.material.opacity = 1 - k * k;
+  }
+
   // ------------------------------------------------------------ the picture
   // The camera, with the middle of what it looks at in the middle of the free part of the screen.
   function aim(r) {
     const el = w.renderer.domElement, W = el.clientWidth || 1, H = el.clientHeight || 1, bw = max(60, r.width), bh = max(60, r.height);
     let f, d, mx, my, mz, yaw, up;
     if (mode === 'show' && show) {
-      const s = show.s, v = range(s.lens, show.rank) || {}, wide = v.wide || 5.4, tall = v.tall || 2.5; f = v.fov || 30; yaw = (v.turn ?? 20) * PI / 180; up = v.up ?? .12;
+      const s = show.s, v = range(s.lens, show.top) || {}, wide = v.wide || 5.4, tall = v.tall || 2.5; f = v.fov || 30; yaw = (v.turn ?? 20) * PI / 180; up = v.up ?? .12;
       d = max(wide * H / bw, tall * H / bh) / (2 * tan(f * PI / 360)); mx = at.x + (v.x || 0); my = at.y + (v.y ?? .95); mz = at.z + (v.mid ?? 1.6);
       const dx = -cos(yaw), dz = sin(yaw); camera.position.set(mx + dx * d * cos(up), my + d * sin(up), mz + dz * d * cos(up));
     } else {
@@ -209,7 +234,7 @@ export function createStage({ w, you, at, audio, settings, beasts = null, zh = f
   }
   function label(dt) {
     const s = show?.s, F = show?.F; if (!s || !F || !s.says && !s.two) { sign.mesh.visible = false; return; }
-    const gift = !show.id, late = !s.two || show.half === 1, v = show.left ? show.end : worth(), chip = gift && late && (s.two || v != null) ? worthOf(show.key, show.rank, zh) : '';
+    const gift = !show.id, late = !s.two || show.half === 1, v = show.left ? show.end : worth(), chip = gift && late && (s.two || v != null) ? show.chip ?? worthOf(show.key, show.rank, zh) : '';
     const text = v == null ? '' : say(v), was = s.two && late && show.before != null && show.before !== v ? say(show.before) : ''; if (!text && !chip) { sign.mesh.visible = false; return; }
     sign.write({ icon: s.says === 'left' ? 'life' : s.says || '', text, was, chip, gold: late });
     const e = s.says === 'life' || s.says === 'left' || s.says === 'breath' || s.says === 'shield' || s.says === 'far' || !F.enemies[0] || F.enemies[0].id === 'stage-far' ? null : F.enemies[0];
@@ -221,7 +246,7 @@ export function createStage({ w, you, at, audio, settings, beasts = null, zh = f
     w.look.follow(at.x, at.y, at.z); const shown = mode === 'show' && show; if (shown) show.reduced = reduced;
     stone.visible = !shown; flat.visible = !!shown; const h = min(dt, .1);
     if (shown) {
-      drive(h); const F = show.F, v = range(show.s.lens, show.rank) || {}, k = v.floor || 1.75; flat.position.set(at.x + (v.x || 0), at.y, at.z + (v.on ?? v.mid ?? 1.6)); flat.scale.set(min(k, 2.6), 1, k);
+      drive(h); const F = show.F, v = range(show.s.lens, show.top) || {}, k = v.floor || 1.75; flat.position.set(at.x + (v.x || 0), at.y, at.z + (v.on ?? v.mid ?? 1.6)); flat.scale.set(min(k, 2.6), 1, k);
       const st = F ? F.stats : show.stats, o = { stats: st, low, reduced, aim: null, alpha: 1 };
       if (!F) { Object.assign(p, { x: at.x, y: at.y, z: at.z, vx: 0, vz: 0, yaw: 0, ground: { look: 'stone' } }); away(); }
       posed(F || guard(), h, t, o, p.yaw); if (F) bodies(h); aim(rect); beasts?.update?.(h, t, camera);
@@ -232,7 +257,7 @@ export function createStage({ w, you, at, audio, settings, beasts = null, zh = f
       stone.position.set(at.x, at.y, at.z); stone.scale.set(.72, .78, .72); sign.mesh.visible = false; const o = { stats: fitted.stats || {}, low, reduced, aim: null, alpha: 1 }, F = fitted.hold || fitted.focus === 'weapon' || fitted.focus === 'offhand' ? guard() : null;
       posed(F, h, t, o, now.turn); aim(rect); beasts?.update?.(h, t, camera); claim(() => view.frame(F, h, [], o));
     }
-    mark(); w.look.render(dt);
+    shining(h, reduced); mark(); w.look.render(dt);
   }
 
   function stop() { if (show) { show = null; events.length = 0; away(); if (view) view.frame(null, DT, [], { stats: fitted.stats || {} }); } mode = 'figure'; if (sign) sign.mesh.visible = false; }
@@ -240,21 +265,21 @@ export function createStage({ w, you, at, audio, settings, beasts = null, zh = f
     get ready() { return !disposed; }, enter, leave, get on() { return on; },
     warm() { for (const k of ['theepo', 'vliero']) if (beasts && !beasts.ready(k)) beasts.load(k)?.catch?.(() => {}); }, get shown() { return show?.key ?? null; },
     figure({ stats, focus = null, face = 'happy', hold = fitted.hold } = {}) { if (show) stop(); if (stats !== fitted.stats) still = null; fitted = { stats: stats || fitted.stats, focus, face, hold }; mode = 'figure'; if (NEAR[focus] && focus === 'back' && cos(now.turn) > 0) now.spin = 10; },
-    show(key, { stats, bare = null, rank = 1, was = 0, done = null, sound = true } = {}) {
+    show(key, { stats, bare = null, rank = 1, next = 0, was = 0, done = null, sound = true, chip = null } = {}) {
       const s = SHOWS[key]; if (!s || !stats) return false; if (show) { view?.frame(null, DT, [], { stats }); } events.length = 0; still = null;
       const held = handsOf(key, { kind: stats.family, shield: !!stats.shield }), fix = o => o && (o.family === held.kind && !!o.shield === held.shield ? o : { ...o, family: held.kind, shield: held.shield, hands: HANDS[held.kind], perk: null });
-      show = { key, id: +key || 0, s, stats: fix(stats), bare: fix(bare), rank, was, done, round: 0, half: 0, t: 0, F: null, did: new Set(), before: null, reduced: false, last: null }; mode = 'show'; loud = !!sound; if (on) begin(0); return true;
+      show = { key, id: +key || 0, s, stats: fix(stats), bare: fix(bare), rank: max(1, rank), ranks: next > rank ? [max(1, rank), next] : [max(1, rank)], top: max(1, rank, next), chip, was, done, round: 0, half: 0, t: 0, F: null, did: new Set(), before: null, reduced: false, last: null }; mode = 'show'; loud = !!sound; if (on) begin(0); return true;
     },
-    again() { if (!show) return; loud = true; show.round = 0; show.over = show.idle = false; show.before = null; begin(0); }, stop,
-    turn(dx) { if (mode === 'figure') { now.turn += dx * .011; now.spin = dx * .5; } }, frame, get playing() { return show ? show.key : null; }, get resting() { return !!show?.over; },
+    again() { if (!show) return; loud = true; show.round = 0; show.did.clear(); show.over = show.idle = false; show.before = null; begin(0); }, stop,
+    turn(dx) { if (mode === 'figure') { now.turn += dx * .011; now.spin = dx * .5; } }, frame, get playing() { return show ? show.key : null; }, get resting() { return !!show?.over; }, get rankNow() { return show?.F ? show.rank : 0; }, shine,
     get debug() { return { show, p, now, own, hidden, view, models, sign, camera }; },
     dispose() {
       if (disposed) return; leave(); disposed = true; if (!view) return; view.dispose(); for (const B of friends.values()) beasts?.free?.(B); friends.clear(); for (const o of own) o.removeFromParent();
-      for (const g of [stone, flat]) for (const m of g.children) { m.geometry.dispose(); m.material.dispose?.(); } for (const m of paint) m.dispose?.(); body.dispose(); sign.dispose(); try { gain?.disconnect(); } catch { /* gone */ } view = null; own.clear();
+      for (const g of [stone, flat]) for (const m of g.children) { m.geometry.dispose(); m.material.dispose?.(); } for (const m of paint) m.dispose?.(); body.dispose(); sign.dispose(); if (glow) for (const o of [glow.ring, glow.leaves]) { o.geometry.dispose(); o.material.dispose(); o.dispose?.(); } try { gain?.disconnect(); } catch { /* gone */ } view = null; own.clear();
     },
   };
 }
-const empty = () => ({ ready: false, on: false, playing: null, shown: null, warm() {}, resting: false, enter() {}, leave() {}, figure() {}, show() { return false; }, again() {}, stop() {}, turn() {}, frame() {}, dispose() {} });
+const empty = () => ({ ready: false, on: false, playing: null, shown: null, rankNow: 0, shine() {}, warm() {}, resting: false, enter() {}, leave() {}, figure() {}, show() { return false; }, again() {}, stop() {}, turn() {}, frame() {}, dispose() {} });
 
 // ------------------------------------------------------------ the number: one small paper label that always looks at you
 const MARK = { // small pictures of our own, 24 x 24
