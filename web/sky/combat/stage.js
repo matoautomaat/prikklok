@@ -14,8 +14,8 @@ import { createCombat } from './rules.js';
 import { createCombatView } from './view.js';
 import { strawBody, Straw } from './practice.js';
 import { SHOWS } from './stage_shows.js';
-import { GIFTS } from '../echo/rules/tree.js';
-import { fits, HANDS } from '../echo/rules/arms.js';
+import { GIFTS } from '../echo/rules/spells.js';
+import { fits, HANDS } from '../echo/rules/spells.js';
 import { SPELLS } from '../echo/rules/spells.js';
 import { DAY } from '../echo/faces.js';
 
@@ -119,6 +119,7 @@ export function createStage({ w, you, at, audio, settings, beasts = null, zh = f
     F.practice = true; if (s.push) { const b = show.bare || base; show.blow = SPELLS[id].breaks * F.hero.max * (1 + 2 * b.staggerResist + (show.stats.staggerResist - b.staggerResist)) / (1 - st.defence); } // a blow just too hard for who has not learned it
     for (const e of F.enemies) { e.hp = e.max = LIFE; e.rest = s.rest ?? (s.foe ? .3 : 9); if (s.still) e.stationary = true; }
     F.hero.breath = s.breath ?? (s.says === 'breath' && !show.id ? F.hero.breath : 100); if (s.hp) F.hero.hp = round(F.hero.max * s.hp); if (s.friend) for (const c of F.companions) c.next = .25;
+    if (!s.foe && s.says !== 'shield') F.hero.shield = 0; // nobody strikes back here: the bubble of your shield would only stand in front of what you came to see
     show.life = F.hero.hp; show.from = F.hero.breath; show.guard = F.hero.shield;
     show.list.forEach(([, , k = 1], i) => {
       const e = F.enemies[i]; if (s.foe) { const B = animal(s.foe, i); B.root.visible = true; B.fade?.(1); B.lookAt?.(null); B.walk?.(0); models.set(e.id, B); }
@@ -211,7 +212,7 @@ export function createStage({ w, you, at, audio, settings, beasts = null, zh = f
       d = max(wide * H / bw, tall * H / bh) / (2 * tan(f * PI / 360)); mx = at.x + (v.x || 0); my = at.y + (v.y ?? .95); mz = at.z + (v.mid ?? 1.6);
       const dx = -cos(yaw), dz = sin(yaw), half = tan(f * PI / 360) * bw / H, cu = cos(up), l = range(s.at, show.top) || [], ends = range(s.ends, show.top) || [];
       if (l.length || ends.length) for (let i = 0; i < 3; i++) { // you and everybody that is hit stay in the free part of the picture, on every screen
-        let lo = 9, hi = -9; for (const [x, z, k = 1] of [[0, 0, 1.2], ...l, ...ends]) { const qx = at.x + x - mx, qz = at.z + z - mz, deep = max(1, d - (qx * dx + qz * dz) * cu), side = qx * dz - qz * dx; lo = min(lo, (side - .55 * k) / deep / half); hi = max(hi, (side + .55 * k) / deep / half); }
+        let lo = 9, hi = -9; for (const [i_, [x, z, k0 = 1]] of [[0, 0, 1.2], ...l, ...ends].entries()) { const k = i_ && s.foe ? k0 * 1.9 : k0 /* a real animal has a tail, and walks about */, qx = at.x + x - mx, qz = at.z + z - mz, deep = max(1, d - (qx * dx + qz * dz) * cu), side = qx * dz - qz * dx; lo = min(lo, (side - .55 * k) / deep / half); hi = max(hi, (side + .55 * k) / deep / half); }
         const move = (lo + hi) / 2 * d * half, more = (hi - lo) / 2 / .94; mx += dz * move; mz -= dx * move; if (more > 1) d *= more;
       }
       camera.position.set(mx + dx * d * cos(up), my + d * sin(up), mz + dz * d * cos(up));

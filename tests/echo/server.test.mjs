@@ -22,7 +22,7 @@ import { wildsAt } from '../../web/sky/echo/rules/wilds.js';
 import { rng } from '../../web/sky/echo/rules/rand.js';
 import { HOMES, FINDS, SPOTS } from '../../web/sky/echo/rules/homes.js';
 import { createField } from '../../web/sky/echo/rules/field.js';
-import { freeOf } from '../../web/sky/echo/rules/tree.js';
+import { freeOf } from '../../web/sky/echo/rules/spells.js';
 import { joinIn } from './friends.mjs';
 
 const LIB = '/usr/lib/postgresql', BIN = process.env.POSTGRES_BIN || (existsSync(LIB) ? join(LIB, readdirSync(LIB).sort((a, b) => b - a)[0], 'bin') : '');

@@ -35,7 +35,7 @@ export function replaySources() {
   // rule files behind the forwarding modules. A map edit must invalidate a
   // stale client even if the course author forgot to bump WORLD.
   const hash = createHash('sha256');
-  const files = [...sources.keys(), 'echo/rules/hunt.js', 'echo/rules/hero.js', 'echo/rules/arms.js', 'echo/rules/tree.js'].sort();
+  const files = [...sources.keys(), 'echo/rules/hunt.js', 'echo/rules/hero.js', ...(sources.has('echo/rules/spells.js') ? [] : ['echo/rules/spells.js'])].sort();
   for (const file of files) {
     const source = readFileSync(new URL(file, sky), 'utf8').replaceAll('\r\n', '\n');
     hash.update(file + '\0' + source + '\0');

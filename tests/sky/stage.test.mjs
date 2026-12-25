@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { world } from './_stage.mjs';
 const { createStage } = await import('../../web/sky/combat/stage.js'), { SHOWS } = await import('../../web/sky/combat/stage_shows.js');
-const { heroOf, statsOf, SPECS } = await import('../../web/sky/echo/rules/hero.js'), { GIFTS, BRANCHES } = await import('../../web/sky/echo/rules/tree.js'), { SKILLS } = await import('../../web/sky/combat/rt_skills.js');
+const { heroOf, statsOf, SPECS } = await import('../../web/sky/echo/rules/hero.js'), { GIFTS, BRANCHES } = await import('../../web/sky/echo/rules/spells.js'), { SKILLS } = await import('../../web/sky/combat/rt_skills.js');
 const R = { left: 0, top: 0, width: 420, height: 390 }, hero = (kind = 'sword', shield, tree = {}) => { const h = structuredClone(heroOf({})); h.level = 12; h.tree = tree; h.gear = { ...h.gear, weapon: kind + '0' }; if (shield) h.gear.offhand = 'offhand0'; else delete h.gear.offhand; return h; };
 const without = s => { for (const [k, v] of Object.entries(SPECS[0].stats)) s[k] -= v; return s; };
 function setup(k, r) { const s = SHOWS[k], root = k.startsWith('root.') && SPECS[BRANCHES.find(b => 'root.' + b.id === k).spec], tree = GIFTS[k] ? { [k]: r } : {}, stats = statsOf(hero(s.kind, s.shield, tree)), bare = statsOf(hero(s.kind, s.shield)); if (root) { without(stats); without(bare); for (const [q, v] of Object.entries(root.stats)) stats[q] += v; } return { stats, bare, rank: r }; }

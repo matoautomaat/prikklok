@@ -1,7 +1,6 @@
 // Wolkentuin: the traveller's own page. Equipment belongs here, never in the creatures' bag.
 // The browser and the Echo function use these same tables for comparisons and actual combat.
-import { TWO, HEAVY, HANDS, KINDS, PLACES, holds, keep, playKit, swapKit, fits } from './arms.js'; // BAG
-import { gifts, judge, rankIn } from './tree.js'; // BAG
+import { TWO, HEAVY, HANDS, KINDS, PLACES, holds, keep, playKit, swapKit, fits, gifts, judge, rankIn } from './spells.js'; // BAG
 import { STARTER_SETS, opensAt, ownsSpell } from './spells.js';
 export const SLOTS = {
   weapon: ['Wapen', '主手'], offhand: ['Schild', '副手'], helmet: ['Helm', '头盔'], chest: ['Harnas', '胸甲'],
@@ -109,7 +108,7 @@ export function heroOf(state) {
     // catches and raijinCaught: how it went before the wild hunts, kept as they are. friends: who came along by itself since then,
     // also before there was a page like this (habitat.js).
     spec: 0, form: false, sovereign: false, quest: 0, dust: 0, wins: 0, catches: 0, friends: Object.values(state?.homes ?? {}).reduce((n, h) => n + (h?.n | 0), 0), raijinCaught: false, bosses: {}, discoveries: [],
-    // BAG. tree: what you learned (tree.js), kits: the spells of every kind of weapon you do not hold (arms.js). An older save
+    // BAG. tree: what you learned (spells.js), kits: the spells of every kind of weapon you do not hold. An older save
     // has neither: read h.tree || {} and h.kits || {}. v: the service that saved it last knows them.
     tree: {}, kits: {}, v: 2,
   };

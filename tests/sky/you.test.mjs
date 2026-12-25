@@ -8,7 +8,7 @@ import { createSettings } from '../../web/sky/echo/settings.js';
 import { say } from '../../web/sky/echo/words_you.js';
 import { texts } from '../../web/sky/texts.js';
 import { ITEMS, SLOTS, heroOf, changeHero, statsOf } from '../../web/sky/echo/rules/hero.js';
-import { HANDS, canShield } from '../../web/sky/echo/rules/arms.js';
+import { HANDS, canShield } from '../../web/sky/echo/rules/spells.js';
 import { PAD } from '../../web/sky/combat/controller.js';
 
 const sky = new URL('../../web/sky/', import.meta.url), all = Object.keys(ITEMS), words = lang => Object.assign((k, o) => texts(lang)(k, o), { of: a => a[lang === 'nl' ? 0 : 1], lang });

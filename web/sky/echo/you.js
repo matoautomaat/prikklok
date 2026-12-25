@@ -9,7 +9,7 @@ import { MEET, CHEST, bustOf, shapeOf } from './finds_hints.js';
 import { wearList, peopleList } from './book_finds.js';
 import { WEAR, WEAR_ID, FREE, LEFT_OUT } from './rules/wear.js';
 import { ITEMS, SLOTS, RARITY, statsOf, titleOf, changeHero, nextXP } from './rules/hero.js';
-import { HANDS, canShield } from './rules/arms.js';
+import { HANDS, canShield } from './rules/spells.js';
 import { SKILLS, REACTIONS } from '../combat/rt_skills.js';
 import { skillArt } from '../combat/glyph.js';
 import { itemArt, paintItems, warmItems } from './item_art.js';

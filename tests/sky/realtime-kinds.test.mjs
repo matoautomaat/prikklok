@@ -5,8 +5,8 @@ import assert from 'node:assert/strict';
 import { rulesOf, play, mid, mean } from './tools/hunt-brain.mjs';
 import { FOUR, force, learn } from './tools/tree-force.mjs';
 import { heroOf, statsOf } from '../../web/sky/echo/rules/hero.js';
-import { KINDS, HEAVY } from '../../web/sky/echo/rules/arms.js';
-import { freeOf } from '../../web/sky/echo/rules/tree.js';
+import { KINDS, HEAVY } from '../../web/sky/echo/rules/spells.js';
+import { freeOf } from '../../web/sky/echo/rules/spells.js';
 
 const R = await rulesOf();
 const fights = (kind, level, points) => {

@@ -10,8 +10,8 @@ import { giftArt, rootArt, needArt } from '../combat/glyph_gifts.js';
 import { nextUp } from './level_up.js';
 import { itemArt, paintItems } from './item_art.js';
 import { ITEMS, SPECS, statsOf } from './rules/hero.js';
-import { KINDS, NEEDS, GROUP, PLACES, canShield, holds, fits, keep, playKit } from './rules/arms.js';
-import { BRANCHES, GIFTS, TOP, CLASSES, branchOf, classOf, costOf, earned, freeOf, judge, less, more, rankIn } from './rules/tree.js';
+import { KINDS, NEEDS, GROUP, PLACES, canShield, holds, fits, keep, playKit } from './rules/spells.js';
+import { BRANCHES, GIFTS, TOP, CLASSES, branchOf, classOf, costOf, earned, freeOf, judge, less, more, rankIn } from './rules/spells.js';
 import { RANKS, SPELLS, opensAt, ownsSpell, playSet, priceOf, usesOf } from './rules/spells.js';
 
 // Where everything hangs: two rows of four under the root.

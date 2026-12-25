@@ -5,7 +5,7 @@
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import { HERE } from './hunt-grid.mjs';
 import { rulesOf, play, mid, mean, GIANTS } from './hunt-brain.mjs';
-import { BRANCHES, more, judge } from '../../../web/sky/echo/rules/tree.js';
+import { BRANCHES, more, judge } from '../../../web/sky/echo/rules/spells.js';
 
 const PARTS = ['helmet', 'chest', 'gloves', 'boots', 'necklace', 'ring', 'artifact'];
 export const FOUR = { sword: [41, 40, 1, 16], dual: [41, 40, 1, 16], katana: [41, 40, 1, 16], greatsword: [40, 21, 1, 16], spear: [40, 21, 1, 16], hammer: [40, 21, 1, 16], gauntlets: [40, 21, 1, 16], staff: [39, 44, 1, 16], book: [39, 44, 1, 16], bow: [42, 8, 1, 16] };
