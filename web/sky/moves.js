@@ -242,6 +242,7 @@ export function createMotion(bones, clips, { who = 'lan', own = null } = {}) {
     if (first) { gx.fill(0); gv.fill(0); S.upL = S.upR = 0; }
     else if (fresh && (m.kind !== kind || m.kind !== 'loco' || taught)) {
       taught = false; S.fade = extra.fade ?? way.fade[m.kind] ?? FADE[m.kind] ?? 0.18; if (kind === 'flip' || kind === 'tumble') S.fade = max(S.fade, 0.12);
+      if (S.reach > 0.01 && (m.kind === 'dive' || m.kind === 'wall_kick') && has('reach')) { sample(clips.reach, t, PC); for (const a of ARM) { blend(was, PC, S.reach, a, a + 6); blend(last, PC, S.reach, a, a + 6); } S.reach = 0; } // OWN MOVES: hands that were at a wall flow along with the change; two pulls at one arm made it snap over
       const r = 1 / max(S.dt1, 1 / 120); for (let i = 0; i < N; i++) { gap(was, PA, i, gx, i * 3); gap(was, last, i, gv, i * 3); let s = 0; for (let e = i * 3; e < i * 3 + 3; e++) { gv[e] *= r; s += gv[e] * gv[e]; } if (s > 100) { s = 10 / sqrt(s); for (let e = i * 3; e < i * 3 + 3; e++) gv[e] *= s; } }
       for (let e = 0; e < 3; e++) { gx[N3 + e] = was[N4 + e] - PA[N4 + e]; gv[N3 + e] = clamp((was[N4 + e] - last[N4 + e]) * r, -2, 2); }
     }
@@ -258,7 +259,7 @@ export function createMotion(bones, clips, { who = 'lan', own = null } = {}) {
     if (abs(S.turn) > 0.004) { const a = sin(S.turn / 2), b = cos(S.turn / 2); turn(0, a, 0, b, P[N4], P[N4 + 1], P[N4 + 2]); P[N4] = V[0]; P[N4 + 2] = V[2]; pre(P, HIPS, 0, a, 0, b); }
     const acc = move ? clamp((v - S.v0) / dt, -60, 60) : 0; S.v0 = v;
     // arms that reach for a wall while you still go up along it
-    if (move) { S.reach += ((!forced && !g && p.wallT > 0 && !p.sinking && m.kind !== 'wall_kick' && p.vy > -1 ? 1 : 0) - S.reach) * e14; S.hold += ((forced ? 0 : extra.umbrella || 0) - S.hold) * e14; }
+    if (move) { S.reach += ((!forced && !g && p.wallT > 0 && !p.dive && !p.sinking && m.kind !== 'wall_kick' && p.vy > -1 ? 1 : 0) - S.reach) * e14; S.hold += ((forced ? 0 : extra.umbrella || 0) - S.hold) * e14; }
     if (S.reach > 0.01 && has('reach')) { sample(clips.reach, t, PC); for (const a of ARM) blend(P, PC, S.reach, a, a + 6); }
     if (S.hold > 0.01 && m.kind !== 'glide' && m.kind !== 'glide_open') { sample(clip('glide'), t, PC); blend(P, PC, S.hold, ARM[1], ARM[1] + 6); }
     // lean into the bend and into the speed
