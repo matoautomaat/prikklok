@@ -20,10 +20,14 @@ export function pose(c, k, beat, w = 1, P = poseOf(k, beat)) { // w 0..1: how mu
   const B = c.bones, H = B.hips; for (let i = 0; i < BONES.length; i++) if (B[BONES[i]]) was[i].copy(B[BONES[i]].quaternion); at0.copy(H.position); spin.setFromAxisAngle(Y, P.spin);
   H.position.set(P.x, HIPS + P.y, P.z).applyQuaternion(spin); turn(H, P.tip, P.turn, P.lean); H.quaternion.premultiply(spin); turn(B.spine, P.chest[0] * 0.4, P.chest[1] * 0.4, P.chest[2] * 0.4); turn(B.chest, P.chest[0] * 0.6, P.chest[1] * 0.6, P.chest[2] * 0.6); turn(B.neck, P.head[0] * 0.4, P.head[1] * 0.4, P.head[2] * 0.4); turn(B.head, P.head[0] * 0.6, P.head[1] * 0.6, P.head[2] * 0.6);
   for (const [x, sd, hand, foot] of [['l', 1, P.L, P.l], ['r', -1, P.R, P.r]]) {
-    B[`shoulder_${x}`].quaternion.identity(); g.set(hand[0] + P.x * 0.8, hand[1] + P.y, hand[2] + P.z).applyQuaternion(spin); pole.set(sd * 0.9, hand[1] > 1.4 ? 0.1 : -0.8, -0.45).applyQuaternion(spin); reach(B[`upperarm_${x}`], B[`forearm_${x}`], B[`hand_${x}`], g); B[`hand_${x}`].quaternion.identity();
-    g.set(foot[0], foot[1], foot[2]).applyQuaternion(spin); pole.set(sd * 0.18, 0, 1).applyQuaternion(spin); reach(B[`thigh_${x}`], B[`shin_${x}`], B[`foot_${x}`], g); B[`foot_${x}`].quaternion.copy(q2.invert()).multiply(spin).multiply(up.setFromAxisAngle(X, foot[3])); B[`toe_${x}`].quaternion.setFromAxisAngle(X, -Math.max(0, foot[3]) * 0.5);
+    B[`shoulder_${x}`].quaternion.identity(); g.set(hand[0] + P.x * 0.8, hand[1] + P.y, hand[2] + P.z).applyQuaternion(spin); pole.set(sd * 0.9, P.elbow ?? (hand[1] > 1.4 ? 0.1 : -0.8), -0.45).applyQuaternion(spin); reach(B[`upperarm_${x}`], B[`forearm_${x}`], B[`hand_${x}`], g); B[`hand_${x}`].quaternion.identity();
+    g.set(foot[0], foot[1], foot[2]).applyQuaternion(spin); pole.set(sd * 0.18, P.knee || 0, 1).applyQuaternion(spin); reach(B[`thigh_${x}`], B[`shin_${x}`], B[`foot_${x}`], g); B[`foot_${x}`].quaternion.copy(q2.invert()).multiply(spin).multiply(up.setFromAxisAngle(X, foot[3])); B[`toe_${x}`].quaternion.setFromAxisAngle(X, -Math.max(0, foot[3]) * 0.5);
   }
   if (w < 1) { H.position.lerpVectors(at0, H.position, w); for (let i = 0; i < BONES.length; i++) { const o = B[BONES[i]]; if (o) o.quaternion.slerpQuaternions(was[i], q.copy(o.quaternion), w); } }
+}
+// one arm goes to `goal` (metres of the figure, as in a dance), over whatever the rest of the body does: something in your hand (echo/beach/play.js)
+export function hold(c, x, goal, w = 1) {
+  const B = c.bones, l = [B[`upperarm_${x}`], B[`forearm_${x}`], B[`hand_${x}`]]; l.forEach((o, i) => was[i].copy(o.quaternion)); g.set(goal[0], goal[1], goal[2]); pole.set(x === 'l' ? 0.7 : -0.7, -1, -0.35); reach(l[0], l[1], l[2], g); l[2].quaternion.identity(); if (w < 1) l.forEach((o, i) => o.quaternion.slerpQuaternions(was[i], q.copy(o.quaternion), w));
 }
 export function createDancer(clock) {
   const P = fresh(); let cold = true; const D = { on: 0, P, name: '', want: '', beat: 0, set(k) { D.want = k; }, get face() { return D.on > 0.5 && D.name ? DANCES[D.name].face(D.beat) : undefined; },

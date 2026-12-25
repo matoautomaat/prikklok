@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { SPELLS, NEEDS, GROUP, UP, judge, costOf, storeOf, needOf, topUp, elementsOf, upsOf, isSpell } from '../../web/sky/echo/rules/spells.js';
-import { heroOf, statsOf, changeHero } from '../../web/sky/echo/rules/hero.js';
+import { PERSONS, heroOf, statsOf, changeHero, unlocked } from '../../web/sky/echo/rules/hero.js';
 import { createCombat } from '../../web/sky/combat/rules.js';
 const hero = o => Object.assign(heroOf({}), { level: 30, sovereign: true }, o), ids = Object.keys(SPELLS).map(Number);
 
@@ -20,9 +20,30 @@ test('invented wishes are refused, and each step costs one point', () => {
 function fight(id, el, level = 30) {
   const kind = NEEDS[id] ? GROUP[NEEDS[id]][0] : 'sword', h = hero({ level, tree: el ? { [id + 'e']: el } : {} }); h.gear = { weapon: kind + 2, ...(kind === 'sword' && { offhand: 'offhand1' }) }; h.skills = [id, ...[16, 38, 23, 1].filter(q => q !== id)].slice(0, 4);
   const F = createCombat({ player: { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, ground: true }, stats: { ...statsOf(h), crit: 0 }, seed: 5, charge: { [id]: 1 }, floor: () => 0, enemies: [[0, 3], [1.4, 3.6]].map(([x, z], i) => ({ id: 'w' + i, species: 'mosso', level, x, y: 0, z, yaw: Math.PI, pack: 2 })) });
+  if (id === 8) for (const e of F.enemies) e.rest = 999; // the rocks fall where they stood: here they stay there
   const seen = []; for (let i = 0; i < 700 && !F.result; i++) { F.step({ yaw: 0, skill: i === 2 ? id : 0, x: 0, z: 0, dodge: id === 19 && i % 50 === 40, attack: id === 42 && i > 30 && i % 20 === 0 }); for (const e of F.events) if (e.type === 'hit' && e.added) seen.push(e); } return seen;
 }
-for (const id of ids.filter(isSpell)) if (elementsOf(id).length && id !== 8) test(`spell ${id}: the added element is on its blows, and the lightning finds a second one`, () => { // 8: its place is too far for this small field, the same blow() as the others
+for (const id of ids.filter(isSpell)) if (elementsOf(id).length ) test(`spell ${id}: the added element is on its blows, and the lightning finds a second one`, () => {
   for (const k of elementsOf(id)) { const l = fight(id, k === 'fire' ? 1 : 2); assert.ok(l.length && l.every(e => e.added === k && e.skill === id), k); if (k === 'lightning') assert.ok(l.some(e => e.element === 'lightning')); }
   assert.equal(fight(id, 0).length, 0);
+});
+test('Mirror Self and Swift Cuts can be improved too', () => {
+  const h = hero(); for (const id of [53, 55]) assert.equal(judge(h, { [id + 'c']: topUp(id, 'c'), [id + 'f']: 3 }), '', id);
+  assert.deepEqual(elementsOf(55), []); assert.equal(elementsOf(53).length, 2); assert.equal(judge(h, { '55e': 1 }), 'bad');
+});
+test('everybody keeps an own tree, own sets and own spells for every weapon; a point in a spell of somebody else comes back', () => {
+  const h = hero({ skills: [38, 39, 8, 16], tree: { 38: 2, '38c': 1, '16f': 2, hand: 1 } }); h.kits = { staff: [39, 38, 1, 8] };
+  changeHero(h, { who: 'xin' }); assert.deepEqual(h.tree, { 38: 2, '38c': 1, '16f': 2, hand: 1 }); const was = JSON.stringify([h.skills, h.sets, h.kits, h.tree]), cost = costOf(h);
+  changeHero(h, { who: 'bo' }); assert.deepEqual(h.tree, { '16f': 2, hand: 1 }); assert.ok(costOf(h) < cost); assert.ok([h.skills, ...h.sets, ...Object.values(h.kits)].flat().every(id => unlocked(h, id)));
+  assert.throws(() => changeHero(h, { tree: { '38c': 1 } })); assert.throws(() => changeHero(h, { kit: 'staff', skills: [39, 1, 16, 23] })); assert.throws(() => changeHero(h, { skills: [38, 1, 16, 23] }));
+  changeHero(h, { tree: { '50f': 1 } }); changeHero(h, { who: 'xin' }); assert.equal(JSON.stringify([h.skills, h.sets, h.kits, h.tree]), was, 'as you left it');
+  changeHero(h, { who: 'bo' }); assert.deepEqual(h.tree, { '50f': 1 });
+});
+test('whoever you are and whatever you hold: three spells you may use, one ultimate at most, and the wok needs no shield', () => {
+  for (const who of [...Object.keys(PERSONS), 'own']) for (const kind of ['sword', 'greatsword', 'dual', 'katana', 'spear', 'staff', 'bow', 'hammer', 'gauntlets', 'book']) for (const level of [1, 5, 12, 30, 60]) for (const set of [[37, 40, 8, 47], [15, 38, 42, 50], [29, 52, 41, 21], [1, 38, 23, 16]]) {
+    if (set.some(id => !unlocked({ level }, id))) continue; // no save holds what was never open
+    const h = hero({ level, sovereign: false, who, skills: set }); h.gear = { weapon: kind + 2 }; const l = statsOf(h).skills;
+    assert.equal(new Set(l).size, 3, `${who} ${kind} ${level} ${set}: ${l}`); assert.ok(l.every(id => unlocked(h, id)), `${who} ${kind} ${l}`); assert.ok(l.filter(id => SPELLS[id].class === 'ultimate').length < 2);
+  }
+  const h = hero({ who: 'bo', skills: [50, 1, 16, 23] }); h.gear = { weapon: 'staff2' }; assert.equal(statsOf(h).skills[0], 50);
 });

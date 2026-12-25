@@ -17,6 +17,7 @@ import { SKILLS, REACTIONS } from '../combat/rt_skills.js';
 import { skillArt } from '../combat/glyph.js';
 import { itemArt, paintItems, warmItems } from './item_art.js';
 import { createMirror } from '../own/mirror.js'; // your own hero
+import { personCard, dress } from './own_spells.js'; // whose spells are whose
 
 export const LEFT = ['weapon', 'offhand', 'gloves', 'necklace', 'ring', 'ring2'], RIGHT = ['helmet', 'chest', 'cloak', 'boots', 'artifact'];
 const STATS = ['hp', 'attack', 'defence', 'elemental', 'crit', 'critDamage', 'attackSpeed', 'speed', 'cdr', 'resist', 'leech', 'staggerResist'], kindOf = k => (k === 'ring2' ? 'ring' : k), EMPTY = { ring2: 'ring0', weapon: 'sword0' };
@@ -115,6 +116,7 @@ export function createYou(ctx) {
     }).join('');
   }
   const people = () => `<div class="sky-two" role="radiogroup">${Object.keys(PEOPLE).filter(k => !PERSON[k] || (PERSON[k].live && heardOf(k))).map(k => mayBe(k) ? `<button type="button" role="radio" data-look="who" data-v="${k}" class="${ctx.coming?.() === k ? 'is-coming' : ''}" aria-checked="${save.look.who === k}">${esc(t('who.' + k))}</button>` : `<button type="button" class="is-shut" data-shut="${k}" aria-expanded="${shut === k}" aria-label="?">${PERSON[k].secret ? '<b>???</b>' : bustOf(k)}</button>`).join('')}</div>${shut && !mayBe(shut) && MEET[shut] ? `<p class="sky-hid">${esc(of(MEET[shut]))}</p>` : ''}`;
+  const person = () => { dress(); const h = H(); return personCard(save.look, { zh: ctx.zh, level: h.level, sovereign: h.sovereign, art: id => skillArt(SKILLS[id]), name: id => (ctx.zh ? SKILLS[id].zh : SKILLS[id].name) }); };
   function putOn(id) { const q = WEAR_ID[id]; if (!has(id)) { ask = ask === id ? '' : id; return; } ask = ''; const on = wears(q), k = q.slot === 'cloth' ? 'palette' : q.slot; hooks.look({ [k]: q.n ? (on ? 0 : q.n) : on ? '' : q.id }); near(on ? null : q.slot); } // it turns so that you see what you put on
   // Your own hero: the mirror stands here, with the clothes. Nothing is kept until you say so
   const mirror = createMirror({ t, icon, esc, save, audio: k => audio.play?.(k), show: own => hooks.look({}, { ...save.look, own }), turn(to, close) { back = 0; ctx.figure({ focus: close ? 'mirror' : null, hold: false, face: 'open' }); ctx.stage.face?.(to); }, light: k => ctx.stage.light?.(k), again() {} });
@@ -143,7 +145,7 @@ export function createYou(ctx) {
     return true;
   }
   return {
-    html: () => (side === 'wear' ? mirror.on ? mirror.html() : `${tabs()}<div class="sky-roll">${mirror.row()}${people()}${wardrobe()}</div>` : place ? pick() : start()), around,
+    html: () => (side === 'wear' ? mirror.on ? mirror.html() : `${tabs()}<div class="sky-roll">${mirror.row()}${people()}${person()}${wardrobe()}</div>` : place ? pick() : start()), around,
     after(sheet, root) { sheet.classList.toggle('is-pick', side === 'gear' && !!place); paintItems(root || sheet); glow = ''; },
     tap(d) {
       if (side === 'wear' && mirror.tap(d)) { if (!mirror.on) { ctx.stage.face?.(null); stand(); } if (d.mirror || d.own) turned++; return true; }

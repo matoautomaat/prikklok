@@ -105,6 +105,7 @@ export function refused(F, id, aim) {
   if (!usesNow(F, id)) return 'short';
   const two = refusedTwo(F, id, s, within); if (two) return two; // SPELLS-TWO
   if ([1, 43, 46].includes(id) && !reachable(F, e, s.reach)) return 'far';
+  if (id === 55 && h.mirror && !h.mirror.gone) return 'again'; // MIRROR: exactly one
   if (id === 46 && e.again > F.t || id === 19 && h.cloud || id === 1 && h.storm) return 'again';
   if ((id === 20 || id === 28 || id === 9) && h.hover) return 'again';
   return '';
@@ -414,7 +415,7 @@ const STEPS = {
   },
 };
 // Spells from their own files get everything they need handed to them: they import nothing from here.
-const T = { DT, works, done, stop: stopSpell, tell, blow, send, within, reachable, ring, field, heal, hit, hold, emit, sum, foesOf, alive, disc, lane, spot, trace, dist, yawTo, turn, clamp, even: v => even(v) };
+const T = { DT, works, done, stop: stopSpell, tell, blow, send, within, reachable, ring, field, heal, hit, hold, emit, sum, foesOf, alive, disc, lane, spot, trace, dist, yawTo, turn, clamp, even: v => even(v), open: openSpell, cast: castSpell, followed, clouded, kept: F => { kept(F); helpers(F); } /* MIRROR: rt_does_mirror.js casts them again */ };
 const always = DOES.filter(d => d.always);
 for (const d of DOES) { if (STEPS[d.id]) throw new Error('spell twice: ' + d.id); STEPS[d.id] = (F, a, n, s) => d.step(F, a, n, s, T); if (d.stays) STAYS.push(d.id); }
 function move(F, a, n, s) {
@@ -632,16 +633,21 @@ function friends(F) {
   }
 }
 
-// ---- once a step, after the hero and before the animals ----
-export function stepSpells(F) {
+// What you carry for a while and its end.
+function kept(F) {
   const h = F.hero;
-  if (h.gust > 0) h.gust -= DT;
-  if (h.hidden > 0) h.hidden = Math.max(0, h.hidden - DT);
   for (const id of [16, 42]) if (h.prime[id]?.until <= F.t) spent(F, id, false);
   if (h.rage && h.rage.until <= F.t) { h.rage = null; tell(F, 40, 'end', F.player); }
   if (h.ward && h.ward.until <= F.t) { h.ward = null; tell(F, 23, 'end', F.player); }
   if (h.cloud && (h.cloud.until <= F.t || !h.cloud.left)) { h.cloud = null; tell(F, 19, 'end', F.player); }
   storming(F);
+}
+// ---- once a step, after the hero and before the animals ----
+export function stepSpells(F) {
+  const h = F.hero;
+  if (h.gust > 0) h.gust -= DT;
+  if (h.hidden > 0) h.hidden = Math.max(0, h.hidden - DT);
+  kept(F);
   for (const e of F.enemies) {
     e.idle = e.cue || e.side === 'friend' || !e.hp ? 0 : (e.idle || 0) + DT;
     if (e.down > 0 || e.drained > 0) tick(e, ['down', 'drained']); if (e.fly) flying(F, e); // SPEED

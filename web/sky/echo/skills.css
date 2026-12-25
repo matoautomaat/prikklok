@@ -93,6 +93,7 @@
 .sky .sk-up .you-sq { flex: none; width: 46px; height: 46px; } .sky .sk-up .sk-plus { background: var(--jade); color: var(--ivory); } .sky .sk-up button[disabled] { opacity: .35; } .sk-done { flex: none; width: 46px; display: grid; place-items: center; color: var(--jade); }
 .sky .sk-el.is-fire { color: #c4511f; } .sky .sk-el.is-lightning { color: #2f79b8; } .sky .sk-el[aria-pressed=true] { background: #fff8dd; box-shadow: inset 0 0 0 2.5px var(--gold); }
 @media (orientation: landscape) and (max-height: 560px) { .sk-up { min-height: 58px; padding: 5px 0; } .sk-up b { font-size: 16px; } }
+.sk-node > .os-face, .sk-list .os-face { position: absolute; left: -5px; top: -4px; width: 21px; height: 21px; border-radius: 50%; background: #1c2a38; box-shadow: 0 0 0 1px #d6c9a6; line-height: 0; } .sk-node > .os-face svg, .sk-list .os-face svg { padding: 1px; }
 @media (prefers-reduced-motion: reduce) { .sk-dots .is-new, .sk-node.is-new > i, .sk-tree > svg path.is-new, .sk-where .sk-three button, .sk-points.is-back { animation: none; } }
 
 /* ---- after a fight: one small line, no window. It goes by itself */

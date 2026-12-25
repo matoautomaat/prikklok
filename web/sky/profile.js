@@ -37,8 +37,8 @@ export function createProfile(who = 'me', store = globalThis.localStorage) {
   const add = (list, k) => { if (list.includes(k)) return false; list.push(k); save(); return true; };
   return {
     who, get look() { return d.look; }, get settings() { return d.settings; }, get areas() { return d.areas; }, get at() { return d.at; },
-    setLook(o) { Object.assign(d.look, o); d.look = clean({ look: d.look }).look; save(); },
-    get kept() { return d.kept || null; }, keep(o) { const q = cleanOwn(o); if (!q) return; d.kept = q; d.look.own = { ...q }; save(); },
+    setLook(o) { Object.assign(d.look, o); d.look = clean({ look: d.look }).look; save(); this.onLook?.(); },
+    get kept() { return d.kept || null; }, keep(o) { const q = cleanOwn(o); if (!q) return; d.kept = q; d.look.own = { ...q }; save(); this.onLook?.(); },
     set(o) { Object.assign(d.settings, o); Object.assign(d.settings, clean({ settings: d.settings }).settings); save(); },
     knows: m => d.known[m] || 0,
     learn(m) { if (d.known[m] < 9) { d.known[m]++; if (d.known[m] < 4) save(); } },

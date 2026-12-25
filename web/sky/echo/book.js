@@ -123,7 +123,7 @@ export async function createBook({ w, C, me, p, you, beasts, ui, audio, store, s
   }
   const step = by => { const i = TABS.indexOf(tab); turnTo(TABS[(i + by + TABS.length) % TABS.length]); audio.play?.('tap'); };
   listen(el, 'click', e => {
-    const b = e.target.closest('button'), d = b?.dataset; if (!b || d.do === 'close' || !on) return; if ('tab' in d) { audio.play?.('tap'); turnTo(d.tab); } else if ('photo' in d) hooks.photo(); else if (page()) { if (page().tap(d, e)) draw(false); } else if (d.dex || tab === 'twelve' && !d.c) { if (dex.tap(d, e)) draw(); } else if (d.pal) { tapPage(d, mine(pick), store); audio.play?.('tap'); draw(); } else if (d.c) { pick = d.c; if (tab === 'twelve') tab = 'friends'; audio.play?.('tap'); draw(); now.B?.do('hop'); }
+    const b = e.target.closest('button'), d = b?.dataset; if (!b || d.do === 'close' || !on) return; if ('tab' in d) { audio.play?.('tap'); turnTo(d.tab); } else if ('photo' in d) hooks.photo(); else if (page()) { if (page().tap(d, e)) draw(false); } else if (d.dex || tab === 'twelve' && !d.c) { if (dex.tap(d, e)) draw(); } else if (d.pal === 'help') hooks.help?.(); else if (d.pal) { tapPage(d, mine(pick), store); audio.play?.('tap'); draw(); } else if (d.c) { pick = d.c; if (tab === 'twelve') tab = 'friends'; audio.play?.('tap'); draw(); now.B?.do('hop'); }
     else if ('feed' in d) { const c = mine(pick), n = c && meal(c); if (n) { act('feed', { id: c.id, n }); now.B?.do('eat', { then: () => now.B?.do('happy') }); audio.play?.('gem'); } } else if ('grow' in d) hooks.grow(mine(pick));
     else if (d.area) { audio.play?.('check'); hooks.goto(d.area); }
   });

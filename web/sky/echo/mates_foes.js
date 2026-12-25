@@ -73,7 +73,7 @@ export function createFoes({ w, C, me, crowd = () => null, wild = () => null, la
   const great = () => giants ||= createGiants({ ink, camera, cam: null, floor, beast: E => bodies.get(E), audio: null });
 
   // -------------------------------------------------- yours is lent out, and comes back
-  const mine = id => wild()?.list?.get(id) || null;
+  const mine = id => wild()?.find?.(id) || wild()?.list?.get(id) || null; // BUSY: also when it has its next id
   function lend(q) { // -> your own body, when it stood there in the picture
     if (q.giant) { lair()?.lend?.(q.id, true); return null; }
     const W = wild(), o = mine(q.id); if (!o || o.inCombat || o.lent) return null; const from = o.B?.body && o.fade > 0.3 ? { x: o.B.root.position.x, y: o.B.root.position.y, z: o.B.root.position.z, yaw: o.B.root.rotation.y } : null; if (!W.lend(q.id, true)) return null; o.anger = null; if (from) { o.fade = 0; o.B.fade(0); } return from;
