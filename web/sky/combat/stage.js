@@ -40,7 +40,7 @@ export const worthOf = (key, rank, zh) => {
 export function createStage({ w, you, at, audio, settings, beasts = null, zh = false } = {}) {
   if (!w?.scene || !you || !at) return empty();
   const scene = w.scene, camera = w.camera, own = new Set(), put_ = new Map(), kept = new Map(), hidden = [], worn = [], sprites = {};
-  let held = 0, on = false, glow = null, view = null, still = null, body = null, stone = null, flat = null, paint = [], sign = null, disposed = false;
+  let held = 0, unseen = true /* something of ours has never been in a picture: nobody knows yet whether it has to wait (look.js) */, on = false, glow = null, view = null, still = null, body = null, stone = null, flat = null, paint = [], sign = null, disposed = false;
   let mode = null, show = null, fitted = { stats: null, focus: null, face: 'happy', hold: false }, age = 0, rect = null;
   const now = { turn: .35, spin: 0, tall: 1.62, mid: .78, look: null };
   const p = {}, X = { x: 0, y: 0, z: 0, yaw: 0, gx: 0, gz: 0, face: null }, straw = [], friends = new Map(), models = new Map(), events = [];
@@ -80,7 +80,7 @@ export function createStage({ w, you, at, audio, settings, beasts = null, zh = f
   }
   function animal(name, i) { // a real animal; null until it has come
     if (!beasts) return null; if (!beasts.ready(name)) { beasts.load(name)?.catch?.(() => {}); return null; }
-    const k = name + i; let B = friends.get(k); if (!B) { B = beasts.make(name, 0, {}); B.root.userData.first = 2; claim(() => scene.add(B.root)); friends.set(k, B); } return B;
+    const k = name + i; let B = friends.get(k); if (!B) { B = beasts.make(name, 0, {}); B.root.userData.first = 2; claim(() => scene.add(B.root)); friends.set(k, B); unseen = true; } return B;
   }
   const away = () => { for (const B of straw) B.root.visible = false; for (const B of friends.values()) B.root.visible = false; models.clear(); };
 
@@ -173,7 +173,7 @@ export function createStage({ w, you, at, audio, settings, beasts = null, zh = f
   function drive(dt) {
     if (!show.F) { if (!begin(show.half || 0)) return; }
     if (show.over) { show.idle = true; return; }
-    if (!show.t && held < 4 && (w.look.isWaiting?.(flat) || show.F.enemies.some(e => { const B = models.get(e.id); return B && w.look.isWaiting?.(B.root); }))) { held += dt; return; } // the picture is still learning whom it hits: you stand ready, never a blow at nobody
+    if (!show.t && held < 4 && (unseen || w.look.isWaiting?.(flat) || show.F.enemies.some(e => { const B = models.get(e.id); return B && w.look.isWaiting?.(B.root); }))) { held += dt; return; } // the picture is still learning whom it hits: you stand ready, never a blow at nobody
     const long = length();
     if (show.t < long) { show.acc = min(show.acc + dt, 3 * DT); while (show.acc >= DT - 1e-6 && show.t < long) { step(); show.acc -= DT; } return; } // never catching up
     // over: a short rest, and whoever went away runs back to the middle
@@ -270,7 +270,7 @@ export function createStage({ w, you, at, audio, settings, beasts = null, zh = f
       stone.position.set(at.x, at.y, at.z); stone.scale.set(.72, .78, .72); sign.mesh.visible = false; const o = { stats: fitted.stats || {}, low, reduced, aim: null, alpha: 1 }, F = fitted.hold || fitted.focus === 'weapon' || fitted.focus === 'offhand' ? guard() : null;
       posed(F, h, t, o, now.turn); aim(rect); beasts?.update?.(h, t, camera); claim(() => view.frame(F, h, [], o));
     }
-    shining(h, reduced); mark(); w.look.render(dt);
+    shining(h, reduced); mark(); w.look.render(dt); unseen = false;
   }
 
   function stop() { if (show) { show = null; events.length = 0; away(); if (view) view.frame(null, DT, [], { stats: fitted.stats || {} }); } mode = 'figure'; if (sign) sign.mesh.visible = false; }

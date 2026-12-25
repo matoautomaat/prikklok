@@ -30,6 +30,10 @@ test('an example waits until whom it hits can be seen, but never for ever', () =
   go(30); assert.equal(G.debug.show.t, 0); wait = false; go(30); assert.ok(G.debug.show.t > .3);
   const b = fresh(); b.W.w.look.isWaiting = () => true; b.G.enter(); b.G.show('8', setup('8', 1)); for (let i = 0; i < 330; i++) b.G.frame(1 / 60, i / 60, R, { low: true }); assert.ok(b.G.debug.show.t > .3);
 });
+test('the very first example does not begin before its straw has been in a picture once', () => {
+  const { G, W } = fresh(); const known = new Set(); W.w.look.isWaiting = root => known.has(root); const draw = W.w.look.render; W.w.look.render = dt => { draw(dt); if (W.w.log.renders === 1) for (const o of W.w.scene.children) known.add(o); if (W.w.log.renders === 20) known.clear(); };
+  G.enter(); G.show('8', setup('8', 1)); for (let i = 0; i < 19; i++) { G.frame(1 / 60, i / 60, R, { low: true }); assert.equal(G.debug.show.t, 0, 'picture ' + i); } for (let i = 19; i < 60; i++) G.frame(1 / 60, i / 60, R, { low: true }); assert.ok(G.debug.show.t > .3);
+});
 test('what a gift or a lesson adds is a real difference in the number you see', () => {
   const { G } = fresh(); G.enter();
   for (const k of [...Object.keys(GIFTS), ...BRANCHES.map(b => 'root.' + b.id)]) { if (!SHOWS[k].two) continue; assert.ok(G.show(k, setup(k, GIFTS[k] ? 3 : 1))); const q = run(G); assert.notEqual(q.after, null, k + ' has no number'); assert.notEqual(q.before, q.after, `${k}: ${q.before} stays ${q.after}`); }
