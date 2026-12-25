@@ -81,7 +81,7 @@ export function giantFor(p, id, now, engine) {
   return { id, boss: id, home: id, species: id, family: GIANT[id].family, level: GIANT[id].level, stage: 1, temper: 'brave', capturable: false };
 }
 // The parts of a long recording, laid down in order -> the whole text, or { received } while there is more to come.
-function gather(h, a, now) {
+export function gather(h, a, now) {
   const { tape, part = 0, more = false } = a;
   const parts = part === 0 ? [] : h.parts || []; // the first part always begins the list anew
   if (!Number.isSafeInteger(part) || part < 0 || typeof more !== 'boolean' ||

@@ -26,7 +26,8 @@ import { found, settle, takeCat, openChest, meetSomebody, isCat, isChest, strong
 import { GUARD, guardAgain, guardTeam } from './guards.js';
 import { LANDS } from './lands.js';
 import { heroOf, changeHero, gain, befriended, mendHero } from './hero.js';
-import { beginHunt, endHunt, leaves, shelve, tidyHunts } from './hunt.js';
+import { beginHunt, endHunt, gather, leaves, shelve, tidyHunts } from './hunt.js';
+import { endRoom, goDeep, isRoom, showDepths } from './depths.js'; // the endless rooms in the castle
 import { helpHome } from './habitat.js';
 import * as WORLD from './homes.js';
 
@@ -91,6 +92,7 @@ function renew(p, list) {
 }
 // what a phone gets to see of it
 const PARTS = {
+  depths: showDepths,
   hero: p => p.hero ?? null,
   bag: p => p.bag, team: p => p.team, trust: p => p.trust, spar: p => p.spar, book: p => p.book, gone: p => p.gone, hold: p => p.hold,
   back: (p, W) => Object.fromEntries(Object.entries(p.got).map(([id, at]) => [id, at + W.backOf(id)])), // a find's id -> when it is there again
@@ -127,7 +129,8 @@ export function createCore(db, world = WORLD, realtime = null) {
       return {};
     },
     async hunt(x) { return beginHunt(x, { wildFor, engine: await realtime?.() }); },
-    async huntEnd(x) { return endHunt(x, { wildFor, engine: await realtime?.(), fresh, giantResult }); },
+    async deep(x) { return goDeep(x, await realtime?.()); },
+    async huntEnd(x) { if (isRoom(x.args.hunt)) return endRoom(x, await realtime?.(), { gather }); return endHunt(x, { wildFor, engine: await realtime?.(), fresh, giantResult }); },
     async start(x) {
       const { p } = x, species = x.args.species;
       if (p.started) no('started');
@@ -611,7 +614,7 @@ export function createCore(db, world = WORLD, realtime = null) {
         out = await act[action](x);
         // Only a traveller who opted in has this page. Derive XP from actual finds and
         // new discoveries, never an amount supplied by the browser or a repeated claim.
-        if (p.hero && !['hunt', 'huntEnd'].includes(action)) {
+        if (p.hero && !['hunt', 'huntEnd', 'deep'].includes(action)) {
           const n = (action === 'gather' ? out.found.length * 3 : 0)
             + (['wonder', 'trial'].includes(action) && out.first ? 25 : 0)
             + x.stars.reduce((sum, s) => sum + s.fresh.length * 4, 0)
