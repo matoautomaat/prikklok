@@ -2,4 +2,5 @@
 // How: docs/spells/NEW-SPELL.md.
 import great from './view_more_great.js';
 import five from './view_more_five.js';
-export const PICTURES = [great, five];
+import air from './view_more_air.js';
+export const PICTURES = [great, five, air];
