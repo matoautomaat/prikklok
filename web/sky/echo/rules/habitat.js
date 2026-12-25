@@ -74,7 +74,8 @@ function vary(s, n) {
   if (s.kind === 'light' && s.order) { const k = n % s.order.length; return { ...s, order: [...s.order.slice(k), ...s.order.slice(0, k)] }; }
   return s;
 }
-export function stepsOf(row, n = 0) {
+export function stepsOf(row, n = 0, h = null) { // h: what is in the save. With it a kind that has a puzzle asks its puzzle; who was halfway the old way, goes on the old way
+  if (h && PUZZLES[row.id] && (!h.s || h.q)) return [puzzleStep(row, n)];
   if (!n) return row.steps;
   return row.again?.length ? row.again[(n - 1) % row.again.length] : row.steps.map(s => vary(s, n));
 }
@@ -82,6 +83,7 @@ export function stepsOf(row, n = 0) {
 export function check(step, answer) {
   const same = (a, b) => list(a) && a.length === b.length && a.every((v, i) => v === b[i]), all = n => list(answer) && answer.length === n && answer.every(v => int(v, n)) && new Set(answer).size === n;
   switch (step.kind) {
+    case 'think': return solved(step.game, answer);
     case 'follow': case 'still': return true; // being there is the answer; the server looks at where you are
     case 'turn': return same(answer, step.parts.map(p => p.goal));
     case 'repeat': return same(answer, step.tune);
@@ -107,6 +109,7 @@ export function createPlay(step) {
   p.touch = (i, what) => {
     if (p.over) return 'no';
     switch (step.kind) {
+      case 'think': if (!check(step, i)) return miss(); p.state = i; return end(); // i: the whole answer (puzzle_view.js)
       case 'turn': { const o = step.parts[i]; if (!o || p.state[i] === o.goal && step.parts.length > 1 && !step.free) return 'no'; p.state[i] = (p.state[i] + 1) % o.n; return check(step, p.state) ? end() : 'more'; }
       case 'repeat': if (!step.spots[i]) return 'no'; if (step.tune[p.state.length] !== i) { p.state = []; return miss(); } p.state.push(i); return p.state.length === step.tune.length ? end() : 'more';
       case 'place': // what: 'hole' when you touch a place, else a thing. A thing that does not fit stays in your hands
@@ -131,12 +134,12 @@ export function createPlay(step) {
 
 // ------------------------------------------------------------------------------------------------ what is in a save
 // p.homes = { porsela: { n: how many came along from here, s: steps done in this visit, c: the last one's id, at: when } }; nothing there: never been
-export const homeOf = (homes, id) => { const h = homes?.[id]; return { n: h?.n | 0, s: h?.s | 0, c: h?.c ?? null, at: h?.at ?? 0 }; };
+export const homeOf = (homes, id) => { const h = homes?.[id]; return { n: h?.n | 0, s: h?.s | 0, c: h?.c ?? null, at: h?.at ?? 0, q: h?.q ? 1 : 0 }; }; // q: this visit goes by its puzzle
 export const visitorId = (id, n) => `visitor.${id}.${n}`;
 // Somebody is here at the first visit, and after that from the next day of the isles on (24 minutes). Whoever stays away misses nothing.
 export const isHere = (homes, id, now) => { const h = homeOf(homes, id); return !h.n || h.s > 0 || Math.floor(now / DAY) > Math.floor(h.at / DAY); };
 // What has changed for good: every `keeps` of a step that was done once. -> ['water', 'flower']
-export const keptOf = (row, h) => row.steps.filter((s, i) => s.keeps && (h.n > 0 || i < h.s)).map(s => s.keeps);
+export const keptOf = (row, h) => row.steps.filter((s, i) => s.keeps && (h.n > 0 || h.q && h.s > 0 || i < h.s)).map(s => s.keeps);
 export function guestOf(row, n) { // who visits: healthy, friendly, and always the same for the same visit
   const k = BY_ID[row.id], g = (row.guests ?? GUESTS)[n < GUESTS.length ? n : 1 + (n - 1) % (GUESTS.length - 1)], level = row.level ?? YOUNG;
   return { id: visitorId(row.id, n), species: row.id, stage: g.stage ?? 0, hue: g.hue ?? 'plain', temper: TEMPER[n % 3], level: g.stage ? Math.max(level, k.grows.level) + (g.elder ? 2 : 0) : level, ...(g.elder ? { elder: true } : {}) };
@@ -154,7 +157,7 @@ export async function helpHome(x, no, max) {
     x.part('homes'); return { again: true, home: row.id };
   }
   if (!isHere(p.homes, row.id, now)) no('gone');
-  const steps = stepsOf(row, h.n);
+  const steps = stepsOf(row, h.n, h), q = steps[0].kind === 'think' ? { q: 1 } : {};
   if (args.do === 'step') {
     const i = args.step;
     if (!int(i, steps.length)) no('bad');
@@ -162,7 +165,7 @@ export async function helpHome(x, no, max) {
     if (i > h.s) no('not_ready');
     if (!nearStep(steps[i], args.at)) no('far');
     if (!check(steps[i], args.answer)) no('tune');
-    (p.homes ??= {})[row.id] = { n: h.n, s: i + 1, c: h.c, at: h.at };
+    (p.homes ??= {})[row.id] = { n: h.n, s: i + 1, c: h.c, at: h.at, ...q };
     x.part('homes');
     return { home: row.id, step: i + 1, ...(steps[i].keeps && !h.n ? { keeps: steps[i].keeps } : {}) };
   }
@@ -170,7 +173,7 @@ export async function helpHome(x, no, max) {
   if (!list(args.at) || args.at.length !== 2 || !args.at.every(Number.isFinite) || flat(row.at, args.at) > row.r + REACH) no('far');
   if (x.list.length >= max) no('full');
   const { id: _, ...g } = guestOf(row, h.n), c = await x.add({ ...g, from: row.area, hearts: 1 });
-  (p.homes ??= {})[row.id] = { n: h.n + 1, s: 0, c: c.id, at: now };
+  (p.homes ??= {})[row.id] = { n: h.n + 1, s: 0, c: c.id, at: now, ...q };
   x.part('homes');
   x.friend(row.id);
   return { home: row.id, creature: c, joined: true };
@@ -231,3 +234,8 @@ export function askerOf(id) {
 }
 export const solvedBy = (s, id) => { const a = askerOf(id); return a?.who === 'temple' ? s.temples?.[id]?.n | 0 : a?.who === 'guard' ? s.guards?.[id]?.n | 0 : s.keepers?.[id] | 0; }; // how often already
 export const puzzleBy = (id, n) => { const a = askerOf(id); return a && puzzleOf(a.kind, id, n, a.size); };
+// Eight kinds do not ask for work but for a clever head: one puzzle at their home (step kind 'think'), a little bigger at every visit. The other homes ask what they always asked.
+export const PUZZLES = { mosso: 'riddle', lumi: 'riddle', geodor: 'match', zijdra: 'match', dakko: 'next', inkra: 'next', tingel: 'path', lotil: 'path' };
+export const puzzleFor = (id, n = 0) => (Object.prototype.hasOwnProperty.call(PUZZLES, id) ? puzzleOf(PUZZLES[id], id, n, n) : null);
+const puzzleStep = (row, n) => ({ kind: 'think', at: row.wait, r: 3, say: null, game: puzzleFor(row.id, n) });
+export const AFTER = ['You solved its puzzle. Then it came with you.', '你解开了它的谜题，后来它就跟你走了。']; // the line in the book

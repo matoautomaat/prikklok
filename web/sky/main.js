@@ -172,7 +172,7 @@ async function begin({ root, lang = 'en', me = {}, onExit = () => {}, opts = {},
     return need_('combat', './combat/integration.js', 'createHunt', {
       parts, land: key, bosses: opts.combat !== 'wild', set, hunt, name: me.name, refused,
       idle: () => real - Math.max(G.sign || 0, G.hand || 0), peace: () => !!parts.habitat?.busy || !!parts.touch?.on, ready: settled, live: fought,
-      available: () => play() && !parts.ask?.on && store.state.started && !G.leaving && !parts.resto?.menuOpen && !parts.travel?.menuOpen && !parts.resto?.busy && !parts.village?.busy && !parts.trials?.run && !(p.dead > 0),
+      available: () => play() && !ui.root.classList.contains('pz-on') && store.state.started && !G.leaving && !parts.resto?.menuOpen && !parts.travel?.menuOpen && !parts.resto?.busy && !parts.village?.busy && !parts.trials?.run && !(p.dead > 0),
       interact: () => ui.on.act(),
     });
   }
@@ -230,7 +230,7 @@ async function begin({ root, lang = 'en', me = {}, onExit = () => {}, opts = {},
   const put = (d, key, o) => { if (!offer || d < O.d) { O.d = d; offer = o; offer.key = key; } };
   const settled = () => G.full ? (w.look.waiting || 0) < 3 || performance.now() - (G.fullAt ??= performance.now()) > 4500 : real > 60; // a battle while the world is still being built was too much for a phone: the button waits those seconds
   function look() {
-    offer = null; const s = store.state; if (!play() || parts.ask?.on || p.dead > 0 || G.leaving || parts.trials?.run) return ui.act(null); /* trials: no button in the way of a run */ const slow = Math.hypot(p.vx, p.vz) < 2.5, R = guard('resto', o => o.near), thing = (n, k) => ({ icon: n.icon || 'hand', label: n.label || t('do.wonder'), name: n.name, do: () => { if (!parts.resto?.busy && n.at !== null) face(n.at || n); n.use(); } });
+    offer = null; const s = store.state; if (!play() || ui.root.classList.contains('pz-on') || p.dead > 0 || G.leaving || parts.trials?.run) return ui.act(null); /* trials: no button in the way of a run */ const slow = Math.hypot(p.vx, p.vz) < 2.5, R = guard('resto', o => o.near), thing = (n, k) => ({ icon: n.icon || 'hand', label: n.label || t('do.wonder'), name: n.name, do: () => { if (!parts.resto?.busy && n.at !== null) face(n.at || n); n.use(); } });
     if (parts.resto?.busy) { if (R) put(0, 'resto.' + R.id, thing(R)); return ui.act(offer?.key || null, offer); }
     const V = guard('village', o => o.near), by_ = v => put(v.d, 'village.' + v.id, { icon: v.icon, label: v.label, do: () => { if (!parts.village?.busy) face(v); v.use(); } }); if (parts.village?.busy) { if (V) by_(V); return ui.act(offer?.key || null, offer); }
     if (!s.started) { for (const o of starters) { const d = Math.hypot(o.x - p.x, o.z - p.z); if (d < 2.8 && o.off == null) { const sp = BY_ID[o.species]; put(d, 'start.' + o.species, { at: o, icon: 'friend', label: t('do.choose', { n: nameOf({ species: o.species, stage: 0 }, zh) }), color: FAMILIES[sp.family].color, name: t.of(FAMILIES[sp.family].name), do: () => choose(o) }); } }if (C.live) { const T = guard('travel', o => o.near); if (R) put(R.d ?? 1.2, 'resto.' + R.id, thing(R)); if (T) put(T.d ?? 1.2, 'travel.' + T.id, thing(T)); } }
