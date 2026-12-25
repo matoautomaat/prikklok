@@ -1,5 +1,7 @@
 {
   "words": {
+    "Liggend zie je meer van de eilanden.": "Sideways you see more of the islands.",
+    "Kijk waar de sporen ophouden.": "Look where the tracks end.",
     "Nog niets gevonden": "Nothing found yet",
     "Nieuw · ": "New · ",
     "Uitrusten": "Equip",
@@ -2225,9 +2227,7 @@
     "Nog te trekken: {a}. Gespeeld: {b}.": "Still to draw: {a}. Played: {b}.",
     "{n} kaarten": "{n} cards",
     "Opnieuw beginnen": "Start over",
-    "Zeker weten? Tik nog eens": "Sure? Tap once more",
-    "Liggend zie je meer van de eilanden.": "Sideways you see more of the islands.",
-    "Kijk waar de sporen ophouden.": "Look where the tracks end."
+    "Zeker weten? Tik nog eens": "Sure? Tap once more"
   },
   "by": {
     "Licht|流畅": "Light",
@@ -2254,29 +2254,11 @@
     "Vuur|发射": "Fire!"
   },
   "plain": {
-    "web/sky/combat/interface.js": {
-      "Weer ontweken, nog ": "Dodged again, more to go: ",
-      "Eerste ontweken, nog ": "First one dodged, more to go: "
-    },
-    "web/sky/echo/arena.js": {
-      "Gewonnen": "You won",
-      "Mooi geprobeerd": "Nice try",
-      "Tik als de ring het portret raakt": "Tap when the ring touches the portrait",
-      "Sneller": "Faster",
-      "Overslaan": "Skip",
-      "De steen gonst harder": "The stone hums louder"
-    },
-    "web/sky/echo/crowd.js": {
-      "Zwaai": "Wave"
-    },
-    "web/sky/echo/village.js": {
-      "Opstaan": "Stand up",
-      "Erbij zitten": "Sit with them",
-      "Meespelen": "Play along",
-      "Zwaaien": "Wave"
-    },
-    "web/sky/people.js": {
-      "De Maskerkoning": "The Mask King"
-    }
+    "web/sky/combat/skillpage.js": {"gevecht":"fight","gevechten":"fights"},
+    "web/sky/combat/interface.js": {"Weer ontweken, nog ":"Dodged again, more to go: ","Eerste ontweken, nog ":"First one dodged, more to go: "},
+    "web/sky/echo/arena.js": {"Gewonnen":"You won","Mooi geprobeerd":"Nice try","Tik als de ring het portret raakt":"Tap when the ring touches the portrait","Sneller":"Faster","Overslaan":"Skip","De steen gonst harder":"The stone hums louder"},
+    "web/sky/echo/crowd.js": {"Zwaai":"Wave"},
+    "web/sky/echo/village.js": {"Opstaan":"Stand up","Erbij zitten":"Sit with them","Meespelen":"Play along","Zwaaien":"Wave"},
+    "web/sky/people.js": {"De Maskerkoning":"The Mask King"}
   }
 }

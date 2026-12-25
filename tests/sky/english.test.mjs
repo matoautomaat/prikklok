@@ -21,6 +21,7 @@ test('the check itself sees Dutch, in every shape the game uses', () => {
     assert.equal(translate(f, s).dutch.length, 1, s);
   assert.equal(translate(f, `a = ['Opnieuw proberen', '${cn}']`).out, `a = ['Try again', '${cn}']`);
   assert.equal(translate(f, 'a = [`Nog ${n} keer`, `' + cn + '${n}`]').changed + translate(f, 'a = [`Nog ${n} keer`, `' + cn + '${n}`]').dutch.length, 1);
+  assert.equal(translate(f, 'word(`Win ${n} ${n > 1 ? "gevechten" : "x"}`, `' + cn + '${n}`)').dutch.length, 1, 'a word put into a text');
   for (const s of [`a = ['A lovely day', '${cn}']`, `q('.a .b > i')`, `// Kom nog een keer terug`]) assert.deepEqual(translate(f, s).dutch, [], s);
 });
 
