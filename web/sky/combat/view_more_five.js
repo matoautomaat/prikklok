@@ -52,18 +52,18 @@ const bladeVertex = `varying vec3 vN; varying vec3 vP; varying vec3 vQ; void mai
 const bladeFragment = `uniform float grow, melt, time; varying vec3 vN; varying vec3 vP; varying vec3 vQ;
 float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 void main(){
-  float y = vQ.y / 2.75, n = h(floor(vQ.xy * vec2(34., 20.)));
+  float y = vQ.y / 3.2, n = h(floor(vQ.xy * vec2(34., 20.)));
   if (y > grow + .04 * n || y > 1. - melt * 1.12 + .12 * n) discard;
-  float edge = smoothstep(.05, .2, abs(vQ.x)), run = pow(.5 + .5 * sin(y * 16. - time * 11.), 5.);
+  float edge = smoothstep(.1, .33, abs(vQ.x)), run = pow(.5 + .5 * sin(y * 16. - time * 11.), 5.);
   float rim = pow(1. - abs(dot(normalize(vN), normalize(cameraPosition - vP))), 1.4);
   float hot = smoothstep(.09, 0., abs(y - min(grow, 1. - melt * 1.12)));
-  vec3 col = mix(vec3(.03, .22, .85), vec3(.22, .72, 1.), clamp(edge * .8 + rim * .5 + run * .4, 0., 1.)); col = mix(col, vec3(.9, 1., 1.), clamp(edge * edge * .75 + hot + run * .25, 0., 1.));
+  vec3 col = mix(vec3(.03, .22, .85), vec3(.22, .72, 1.), clamp(edge * .8 + rim * .5 + run * .4, 0., 1.)); col = mix(col, vec3(.9, 1., 1.), clamp(edge * edge * .55 + hot + run * .2, 0., 1.));
   gl_FragColor = vec4(col, 1.);
   #include <colorspace_fragment>
-  float a = .62 + .3 * edge + .2 * hot; gl_FragColor = vec4(gl_FragColor.rgb * a, a * .8);
+  float a = min(1., .84 + .16 * edge + .2 * hot); gl_FragColor = vec4(gl_FragColor.rgb * a, a * .94);
 }`;
 function blade() {
-  const P = [], I = [], R = [[0, .05, .03], [.1, .17, .05], [.4, .2, .05], [1.9, .17, .04], [2.4, .13, .03], [2.75, 0, 0]];
+  const P = [], I = [], R = [[0, .07, .04], [.12, .3, .08], [.5, .34, .08], [2.2, .29, .06], [2.75, .22, .05], [3.2, 0, 0]];
   for (const [y, w, d] of R) P.push(w, y, 0, 0, y, d, -w, y, 0, 0, y, -d);
   for (let i = 0; i + 1 < R.length; i++) for (let j = 0; j < 4; j++) { const a = i * 4 + j, b = i * 4 + (j + 1) % 4; I.push(a, a + 4, b, b, a + 4, b + 4); }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); return g;
@@ -82,11 +82,11 @@ export default { ids: [50, 51, 52, 53, 54], make(kit) {
   function shield(F, dt) {
     thrown = F.fields.find(f => f.kind2 === 'shield') || null; if (caught > 0) { caught -= dt; kit.hand(a, 'l'); kit.style(0xffc860, 0xffffff, caught * 5, .6).board('star', a, .9 * (1.2 - caught)); }
     if (!thrown) { if (plate) plate.visible = false; empty(tips); return; }
-    if (!plate) { plate = weapon('shield', F.stats.shieldTint); plate.name = 'spell-shield'; kit.scene.add(plate); plate.userData.first = true; }
+    if (!plate) { plate = weapon('shield', F.stats.shieldTint); plate.name = 'spell-shield'; plate.scale.setScalar(1.45); kit.scene.add(plate); plate.userData.first = true; }
     spin += dt * 26; const y = thrown.y + .95; plate.visible = true; a.set(thrown.x, y, thrown.z); if (tips.length) a.lerp(tips[0], .25);
     plate.position.copy(a); plate.rotation.set(-PI / 2 + .12, 0, spin); put(tips, a, 12);
-    kit.style(0xe09028, 0xfff2c8, .85, .5).ribbon('silk', tips, tips.length, u => .62 * (1 - u * .7), u => 1 - u);
-    for (let i = 0; i < 2; i++) { const q = spin * -1 + i * PI; b.set(a.x + sin(q) * .5, y, a.z + cos(q) * .5); c.set(a.x + sin(q + 1) * .5, y, a.z + cos(q + 1) * .5); kit.style(0xffb040, 0xffffff, .9, .6).beam('streak', b, c, .16, .04); }
+    kit.style(0xe09028, 0xfff2c8, .85, .5).ribbon('silk', tips, tips.length, u => .95 * (1 - u * .7), u => 1 - u);
+    for (let i = 0; i < 2; i++) { const q = spin * -1 + i * PI; b.set(a.x + sin(q) * .72, y, a.z + cos(q) * .72); c.set(a.x + sin(q + 1) * .72, y, a.z + cos(q + 1) * .72); kit.style(0xffb040, 0xffffff, .9, .6).beam('streak', b, c, .16, .04); }
     kit.style(0x201408, 0x201408, .3, 0).flat('glow', a.x, kit.ground(a.x, a.z, thrown.y), a.z, .6);
   }
   // ---- 51: a band of wind on the outer edge
@@ -104,9 +104,9 @@ export default { ids: [50, 51, 52, 53, 54], make(kit) {
     if (!(long > 0) || !kit.blade(grip, tip)) { if (big) big.visible = false; empty(tips); return; }
     if (!big) { big = new T.Mesh(blade(), new T.ShaderMaterial({ uniforms: { grow: { value: 0 }, melt: { value: 0 }, time: { value: 0 } }, vertexShader: bladeVertex, fragmentShader: bladeFragment, side: T.DoubleSide, transparent: true, depthWrite: true, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor })); big.frustumCulled = false; big.renderOrder = 6; big.userData.first = true; big.name = 'spell-blade'; big.matrixAutoUpdate = false; kit.scene.add(big); }
     big.visible = true; big.matrix.makeRotationFromQuaternion(kit.weapon.getWorldQuaternion(kit.q52 ||= new T.Quaternion())); big.matrix.setPosition(grip); big.matrixWorldNeedsUpdate = true; const u = big.material.uniforms; u.grow.value = smooth(long) * 1.02; u.melt.value = melt; u.time.value = kit.age;
-    a.copy(tip).sub(grip).normalize(); b.copy(grip).addScaledVector(a, 2.75 * smooth(long) * (1 - melt));
+    a.copy(tip).sub(grip).normalize(); b.copy(grip).addScaledVector(a, 3.2 * smooth(long) * (1 - melt));
     kit.style(0x1c6cf0, 0xc8f0ff, .4 * (1 - melt), .8).beam('glow', grip, b, .9, .7); if (long < 1 || melt > 0) { kit.style(0x3a9cff, 0xffffff, .9, .6).board('star', b, .9, undefined, kit.age * 3); if (noise(kit.age * 71) > .4) kit.fly({ cell: 'dot', at: b, v: c.set(noise(kit.age) - .5, 1.2, noise(kit.age * 3) - .5), life: .6, size: .13, to: .02, edge: 0x3a9cff, core: 0xffffff, add: .7 }); }
-    const s = act?.kind === 'swing'; if (s) { put(sweep, b, 13); kit.style(0x1c6cf0, 0xe8fbff, .9 * (1 - melt), .5).ribbon('silk', sweep, sweep.length, v => 1.5 * (1 - v * .7), v => 1 - v); } else if (act?.skill !== 51) empty(sweep);
+    const s = act?.kind === 'swing'; if (s) { put(sweep, b, 13); kit.style(0x1c6cf0, 0xe8fbff, .9 * (1 - melt), .5).ribbon('silk', sweep, sweep.length, v => 2 * (1 - v * .7), v => 1 - v); } else if (act?.skill !== 51) empty(sweep);
   }
   // ---- 53
   function river(F, act, t, dt) {
