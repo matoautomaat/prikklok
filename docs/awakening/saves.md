@@ -24,6 +24,7 @@ Rules: `web/sky/echo/rules/tree.js` and `arms.js`, used by `statsOf` and `change
 - **Three spells play, a save keeps four numbers.** Older pages and services need the four. `keep(three, h.skills)` makes them. The fourth fills in when one of the three does not go with the weapon.
 - A shield counts only with a one-handed sword. `gear.offhand` is never cleared: it waits. A spell that does not go with the weapon also stays in the set. Reading a save never rewrites it.
 - What rounding cuts off a blow, a healing or a wound is carried to the next one (`e.crumb`, `h.sip`, `h.graze`), so one point always counts.
+- `HEAVY` in `arms.js` takes a part of the force off the kinds of weapon that ended a fight much sooner than the others. Nothing is saved about it. Check after every change: `tests/sky/realtime-kinds.test.mjs`.
 - `charge` is what a gift adds to the charging by hits. `class` in `SPELLS` (basic, medium, ultimate) is read by `classOf` and is still empty.
 
 Order: **service first, then the page.** Checks: `tests/echo/tree.test.mjs`, the last test of `tests/echo/server.test.mjs` (a real Postgres), strength: `tests/sky/tools/tree-force.mjs`.
