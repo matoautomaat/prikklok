@@ -136,7 +136,7 @@ export function createTogether({ ask, line, me, here, on = {}, T = web, say = nu
     later(begin, Math.min(864e5, Math.max(60000, (num(a.until, 0, 1e14) ?? 0) - (num(a.now, 0, 1e14) ?? 0))) + 2000 + 20000 * T.random());
   }
   const forget = () => { for (const P of [...people.values()]) drop(P); }, drop = P => { if (people.delete(P.id)) tell('go', P); };
-  const greet = (back = false) => { if (!at) return; greeted = T.now(); const l = cleanLook(me().look); if (L?.send('hi', { i: id, n: name, l, a: back ? 0 : 1, s: pack(at, clock()), ...say?.hi() })) dress = JSON.stringify(l) + (say?.dress || ''); };
+  const greet = (back = false) => { if (!at) return; greeted = T.now(); const l = cleanLook(me().look); if (L?.send('hi', { i: id, n: name, l, a: back ? 0 : 1, s: pack(at, clock()), ...say?.hi() })) { dress = JSON.stringify(l) + (say?.dress || ''); say?.renew(); } }; // who hears this knows you from now on: what was said before it he let go, so the fight is told again
   function hear(k, m) {
     if (shut) return; const who = idOf(m.i); if (!who || who === id) return; let P = people.get(who); const now = T.now();
     if (k === 'b') { if (P) drop(P); return; }
