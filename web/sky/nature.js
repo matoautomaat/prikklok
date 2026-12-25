@@ -41,12 +41,12 @@ const COMMON = `uniform sampler2D nNoise, nMap; uniform float nT; uniform vec3 n
 `;
 const FRAGS = `varying vec3 nV, nM; varying vec3 nP, nN; uniform vec3 nSun, nSunCol, nSkyLow, nSkyTop;
   float nDots(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
-  uniform vec4 nHole; float nKeep = 1.0;
+  uniform vec4 nHole; uniform vec2 nWide; float nKeep = 1.0;
   // what stands between the camera and the player goes thin: an even veil, a quarter of it is left. Every leaf of a crown covers the same quarter
   // of the samples of a dot, so ten leaves behind each other are as thin as one. Without those samples (lean) it is done with dots, in a fixed pattern
   void nClear() { float before = nV.z - nM.z; vec2 a = nV.xy / -nV.z - nM.xy / -nM.z; float r = length(a * vec2(0.80, a.y > 0.0 ? 0.42 : 0.85)) * -nM.z; // more above your head: that is where you look
     float k = max(smoothstep(0.8, 1.8, before) * (1.0 - smoothstep(1.1, 2.1, r)) * 0.75, 1.0 - smoothstep(0.9, 2.6, -nV.z));
-    vec2 h = gl_FragCoord.xy - nHole.xy; h.y *= 0.8; k = max(k, 0.75 * (1.0 - smoothstep(0.62, 1.0, length(h) / nHole.z)) * (1.0 - smoothstep(nHole.w - 1.2, nHole.w, -nV.z))); // in a fight: whoever you fight with as well (combat/framing.js)
+    vec2 h = gl_FragCoord.xy - nHole.xy; h.y *= 0.8; k = max(k, nWide.y * (1.0 - smoothstep(0.62, 1.0, length(h) / (nHole.z * nWide.x))) * (1.0 - smoothstep(nHole.w - 1.2, nHole.w, -nV.z))); // in a fight: whoever you fight with as well (combat/framing.js). nWide: how wide, and how much of a leaf goes
     #ifdef NVEIL
       if (k > 0.96) discard; nKeep = 1.0 - k;
     #else
@@ -66,7 +66,7 @@ export async function createNature(look) {
   const [gltf, atlas, grassTex, stoneTex, rockTex, cliffTex] = await Promise.all([loadPack('nature'), pic('leaves.webp', { wrap: false, small: true }), pic('grass.webp', { srgb: false }), pic('stone.webp'), pic('rock.webp'), pic('cliff.webp', { small: true })]), noise = clouds();
   const model = {}; gltf.scene.traverse(o => { if (o.isMesh) model[o.name] = o.geometry; });
   const flat = new THREE.DataTexture(new Uint8Array([255, 255, 255, 0]), 1, 1); flat.needsUpdate = true; const flat0 = new THREE.DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1); flat0.needsUpdate = true;
-  const N = { nNoise: { value: noise }, nMap: { value: flat }, nT: { value: 0 }, nMe: { value: new THREE.Vector3(0, -99, 0) }, nBox: { value: new THREE.Vector4(0, 0, 1, 1) }, nFar: { value: new THREE.Vector2(12, 32) }, nLod: { value: 1 }, nGrass: { value: grassTex }, nRock: { value: rockTex }, nCliff: { value: cliffTex }, nSun: U.sunDir, nSunCol: U.sunCol, nHole: { value: new THREE.Vector4(0, 0, 0.01, 0) }, nSkyLow: U.skyLow, nSkyTop: U.skyTop, nWind: U.wind,
+  const N = { nNoise: { value: noise }, nMap: { value: flat }, nT: { value: 0 }, nMe: { value: new THREE.Vector3(0, -99, 0) }, nBox: { value: new THREE.Vector4(0, 0, 1, 1) }, nFar: { value: new THREE.Vector2(12, 32) }, nLod: { value: 1 }, nGrass: { value: grassTex }, nRock: { value: rockTex }, nCliff: { value: cliffTex }, nSun: U.sunDir, nSunCol: U.sunCol, nHole: { value: new THREE.Vector4(0, 0, 0.01, 0) }, nWide: { value: new THREE.Vector2(1, 0.75) }, nSkyLow: U.skyLow, nSkyTop: U.skyTop, nWind: U.wind,
     nTone: { value: flat0 }, nOpen: { value: 0 }, nMoss: { value: 1 }, nBody: U.bodies || { value: Array.from({ length: 6 }, () => new THREE.Vector4(0, -999, 0, 0)) }, nRain: U.rain || { value: 0 }, nNight: U.night || { value: 0 }, nMoon: U.moon || { value: 0 }, nStars: U.stars || { value: 0 }, nMoonAt: U.moonAt || { value: new THREE.Vector3(0, 1, 0) }, nWay: U.way || { value: new THREE.Vector3(0, 0, -1) }, nAir: { value: new Float32Array(8) } };
   const trash = [], own = x => { trash.push(x); return x; }; // trash: what belongs to the world that is standing now
 
@@ -622,6 +622,7 @@ float sp = texture2D(nNoise, p * 2.7 + vec2(t * 0.05, -t * 0.03)).a * texture2D(
       muster(); if (N.nOpen.value) openAir(dt || 0);
     },
     set hush(v) { hush = v; }, set hole(v) { N.nHole = v; }, // the round hole of the world
+    set brawl(v) { N.nWide.value.set(1 + 0.4 * v, 0.75 + 0.25 * v); }, // PLAY: in a fight a crown before you is gone, and further round you; a quarter of every leaf was still a wall of dots
     // once a picture, with the lens as it is now: the squares you see
     cull(planes, every) { if (guest && cam) eye.setFromMatrixPosition(cam.matrixWorld); const veil = guest && (b => guest.behind(eye, b)); for (const f of fields) f.cull(planes, every, f.name === 'cliff' && guest?.above ? ALL : f.name === 'cliff' || f.name === 'fringe' ? below : null, veil); if (guest?.field.parent?.visible) guest.field.cull(planes, every, null, veil); },
     set guest(v) { guest = v; }, get guest() { return guest; }, // a mountain on the land (echo/peak_rock.js): its own Field, what stands behind it, and above: you stand on the land, so its outside edge is out of sight

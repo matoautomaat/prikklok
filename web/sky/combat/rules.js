@@ -9,6 +9,8 @@ import { enemy, foes } from './rt_threats.js';
 import { away, jobs } from './rt_brain.js'; // BRAIN
 import { runFields } from './rt_hits.js';
 import { stepSpells, BREATH } from './rt_spells.js'; // SPELLS
+import { tricks } from './rt_tricks.js'; // REWARD
+import { rhythm } from './rt_beat.js'; // BEAT
 import { STARTER } from './rt_skills.js';
 import { preview, playHero } from './rt_hero.js';
 export { TIMING } from './rt_hero.js';
@@ -27,7 +29,7 @@ export function createCombat({ player, enemies, companions = [], stats = {}, see
   const st = { ...defaults, ...stats }, shield = st.shield ? 9 + (st.guard || 0) : 0; // BAG
   const hero = {
     hp: st.hp, max: st.hp, shield, shieldMax: shield, action: null, left: null, combo: 0, comboTime: 0, dodge: 0, dodgeCd: 0,
-    protection: 0, hover: 0, flight: null, safe: 0, speed: st.speed, cd: {}, overcharge: 0,
+    protection: 0, hover: 0, flight: null, safe: 0, speed: st.speed, cd: {}, overcharge: 0, answer: 0, // DODGE
     breath: BREATH.start + (st.start || 0), full: {}, prime: {}, ward: false, rage: null, still: null, hidden: 0, gust: 0, // SPELLS // BAG
   };
   const pack = enemies.some(e => e.pack); // BRAIN: real neighbours together, not an animal with its Echo
@@ -54,6 +56,8 @@ export function createCombat({ player, enemies, companions = [], stats = {}, see
       stepSpells(F);
       runFields(F);
       foes(F);
+      rhythm(F); // BEAT
+      tricks(F); // REWARD
       if (F.result) F.warnings.length = F.fields.length = 0;
       return F.result;
     },

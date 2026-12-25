@@ -6,8 +6,8 @@
 // ctx = { store, save, t, zh, icon, glyph, audio, hooks, faces, beasts, w, C, stage, hero(), go(tab, focus), send(args), say(key, o), again(), figure(o), come(who), coming(), bosses(), touch() }
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { esc, ring, hearts } from '../ui.js';
-import { BY_ID, FAMILIES, ROLES, TEMPERS, ABILITIES, HUES, MAX_LEVEL } from './rules/species.js';
-import { nameOf, statsOf, xpFor, canGrow } from './rules/grow.js';
+import { BY_ID, FAMILIES, TEMPERS, HUES, MAX_LEVEL } from './rules/species.js';
+import { nameOf, xpFor, canGrow } from './rules/grow.js';
 import { heroOf } from './rules/hero.js';
 import { DUMPLING_XP } from './rules/core.js';
 import { glyph } from '../combat/glyph.js';
@@ -18,12 +18,10 @@ import { createYou } from './you.js';
 import { createBag } from './bag.js';
 import { createSettings, styles } from './settings.js';
 import { say as words } from './words_you.js';
-import { chipsOf, createInfo } from './duel_info.js'; // battle: what an ability does
-import { movesOf } from './rules/moves.js';
 import { stateOf } from './dex.js';
 import { createMap } from './map.js';
 
-const RAIL = [['you', 'person'], ['skills', 'spark'], ['bag', 'bag'], ['friends', 'friend'], ['twelve', 'twelve'], ['map', 'map'], ['set', 'gear']], TABS = RAIL.map(q => q[0]), LIVE = ['you', 'skills', 'set'], FULL = { power: 190, defense: 200, speed: 130 };
+const RAIL = [['you', 'person'], ['skills', 'spark'], ['bag', 'bag'], ['friends', 'friend'], ['twelve', 'twelve'], ['map', 'map'], ['set', 'gear']], TABS = RAIL.map(q => q[0]), LIVE = ['you', 'skills', 'set'];
 const OLD = { me: f => ['you', f || 'wear'], gear: f => ['you', f], path: f => ['skills', f], make: f => ['bag', { shelf: 'use', kind: f }], home: f => ['bag', f ? { shelf: 'dear', spot: f } : { shelf: 'dear' }] }; // the names of before keep working
 const NEAR = { head: [0.66, 1.38], face: [0.66, 1.38], back: [1.0, 1.12], umbrella: [2.1, 1.14, 0.42] }; // how much of you is in the picture: height, middle, seen from how high
 
@@ -61,11 +59,10 @@ export async function createBook({ w, C, me, p, you, beasts, ui, audio, store, s
   const meal = c => { const have = S().bag.dumplings; return c.level >= MAX_LEVEL ? 0 : Math.min(have, Math.max(1, Math.ceil((xpFor(c.level) - c.xp) / DUMPLING_XP))); }; // one tap: to the next level, or as far as they go
   const PAGE = {
     friends() {
-      const s = S(), c = mine(pick) || list()[0]; if (!c) return `<p class="sky-empty">${esc(t('noFriends'))}</p>`; pick = c.id; const k = BY_ID[c.species], f = FAMILIES[k.family], n = statsOf(c), a = ABILITIES[k.ability], m = meal(c), ready = canGrow(c, s.bag.shards), miss = k.grows.shards - (s.bag.shards[k.family] | 0);
+      const s = S(), c = mine(pick) || list()[0]; if (!c) return `<p class="sky-empty">${esc(t('noFriends'))}</p>`; pick = c.id; const k = BY_ID[c.species], f = FAMILIES[k.family], m = meal(c), ready = canGrow(c, s.bag.shards), miss = k.grows.shards - (s.bag.shards[k.family] | 0);
       const more = c.stage ? '' : ready ? `<button type="button" class="sky-bar is-main" data-grow><span>${esc(t('grow'))}</span></button>` : `<p class="sky-soon">${icon('grow')}${esc(c.level < k.grows.level ? t('growAt', { k: k.grows.level }) : t('growNeed', { k: miss }))}</p>`;
-      return `<div class="sky-name"><h1>${esc(nameOf(c, zh))}</h1>${ring(c.level, c.level >= MAX_LEVEL ? 1 : c.xp / xpFor(c.level), f.color, t('level', { k: c.level }))}</div><p class="sky-sub"><i class="sky-dot-f" style="--c:${f.color}"></i>${esc([t.of(f.name), t.of(ROLES[k.role].name), t.of(TEMPERS[c.temper]?.name), c.hue !== 'plain' && t.of(HUES[c.hue]?.name)].filter(Boolean).join(' · '))}${hearts(c.hearts | 0)}</p>
-        <p class="sky-skill"><b>${esc(t.of(a.name))}.</b> ${esc(t.of(a.note))}</p>${['power', 'defense', 'speed'].map(q => `<div class="sky-stat"><span>${esc(t('bar.' + q))}</span><i style="--v:${Math.min(1, n[q] / FULL[q])};--c:${f.color}"></i></div>`).join('')}
-        <div class="sky-two-b">${c.level < MAX_LEVEL ? `<button type="button" class="sky-bar" data-feed ${m ? '' : 'disabled'}><span>${icon('dumpling')}${esc(t('feed'))}${m ? `<small>${m}</small>` : ''}</span></button>` : ''}${more}</div><div class="sky-slots">${slots('fight', 'duel')}${slots('walk', 'paw')}</div><h2 class="dx-h">${esc(t('duel.i.can'))}</h2>${chipsOf(movesOf(c).map(id => ({ id })), t)}`;
+      return `<div class="sky-name"><h1>${esc(nameOf(c, zh))}</h1>${ring(c.level, c.level >= MAX_LEVEL ? 1 : c.xp / xpFor(c.level), f.color, t('level', { k: c.level }))}</div><p class="sky-sub"><i class="sky-dot-f" style="--c:${f.color}"></i>${esc([t.of(f.name), t.of(TEMPERS[c.temper]?.name), c.hue !== 'plain' && t.of(HUES[c.hue]?.name)].filter(Boolean).join(' · '))}${hearts(c.hearts | 0)}</p>
+        <div class="sky-two-b">${c.level < MAX_LEVEL ? `<button type="button" class="sky-bar" data-feed ${m ? '' : 'disabled'}><span>${icon('dumpling')}${esc(t('feed'))}${m ? `<small>${m}</small>` : ''}</span></button>` : ''}${more}</div><div class="sky-slots">${slots('walk', 'paw')}</div>`;
     },
     twelve: () => dex.html(),
     map() {
@@ -129,7 +126,6 @@ export async function createBook({ w, C, me, p, you, beasts, ui, audio, store, s
     if (live?.on && !LIVE.includes(tab)) theatre(); calm(true); page()?.open(focus); draw();
   }
   const step = by => { const i = TABS.indexOf(tab); turnTo(TABS[(i + by + TABS.length) % TABS.length]); audio.play?.('tap'); };
-  const info = createInfo({ host: el, t, say: () => audio.play?.('tap') }); on_.push(info.listen()); // battle
   listen(el, 'click', e => {
     const b = e.target.closest('button'), d = b?.dataset; if (!b || d.do === 'close' || !on) return; if ('tab' in d) { audio.play?.('tap'); turnTo(d.tab); } else if ('photo' in d) hooks.photo(); else if (page()) { if (page().tap(d, e)) draw(false); } else if (d.dex || tab === 'twelve' && !d.c) { if (dex.tap(d, e)) draw(); } else if (d.c) { pick = d.c; if (tab === 'twelve') tab = 'friends'; audio.play?.('tap'); draw(); now.B?.do('hop'); }
     else if (d.slot) { const c = mine(S().team[d.slot][+d.i]); if (c && c.id !== pick && S().creatures.length <= 3) { pick = c.id; draw(); } else put(d.slot, +d.i); } else if ('feed' in d) { const c = mine(pick), n = c && meal(c); if (n) { act('feed', { id: c.id, n }); now.B?.do('eat', { then: () => now.B?.do('happy') }); audio.play?.('gem'); } } else if ('grow' in d) hooks.grow(mine(pick));

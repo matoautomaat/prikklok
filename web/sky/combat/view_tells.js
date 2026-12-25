@@ -9,6 +9,7 @@ import { INK } from './view_ink.js';
 import { OWN, ownClip, shapeOf, sideOf } from './view_own.js';
 import { createMoves, leapOf } from './view_moves.js';
 import { createSigns } from './view_signs.js';
+import { createOmens } from './view_omens.js';
 
 const dust = 0xe9c69a, flame = 0xffb13d, water = INK.water;
 const SCRAPE = [.12, .27, .42]; // the paw goes back over the ground
@@ -33,11 +34,11 @@ function scrape(foot, lock) {
   return compile({ dur: 1.95, at: 1, mood: 'keen', keys });
 }
 const snap = compile({ dur: 1.6, at: 1, mood: 'keen', keys: [
-  [.24, { ars: 38, arp: 62, are: 30, alp: 24, als: 30, ale: 78, y: -.03, twist: -10, lean: -4, glow: .3, wide: .4 }, 'out'],
-  [CLICK[0] - .05, { are: 58 }, 'out'], [CLICK[0], { are: 8, y: -.055, glow: .8 }, 'snap'], [CLICK[0] + .1, { are: 30, y: -.03, glow: .4 }, 'io'],
-  [CLICK[1] - .05, { are: 62, twist: -16 }, 'out'], [CLICK[1], { are: 6, y: -.07, glow: 1.1 }, 'snap'],
-  [.9, { are: 48, ars: 56, arp: 74, twist: -27, yaw: -12, lean: -8, y: -.05, glow: 1.2 }, 'io'],
-  [1, { are: 4, ars: -14, arp: 42, twist: 25, yaw: 15, lean: 7, y: -.03, glow: 1.4, open: .5 }, 'snap'],
+  [.1, { ars: 40, arp: 60, are: 24, alp: 24, als: 30, ale: 78, y: .06, twist: -14, lean: -9, pitch: -8, glow: .3, wide: .4 }, 'out'], [.24, { ars: 58, arp: 104, are: 26, y: .09, twist: -22, yaw: -14, lean: -16, pitch: -14 }, 'out'], // one claw high beside the vase, the other holds it
+  [CLICK[0] - .05, { are: 58 }, 'out'], [CLICK[0], { are: 4, y: .03, glow: .8 }, 'snap'], [CLICK[0] + .1, { are: 30, y: .09, glow: .4 }, 'io'],
+  [CLICK[1] - .05, { are: 62, twist: -30, yaw: -24, arp: 122 }, 'out'], [CLICK[1], { are: 4, y: .05, glow: 1.1 }, 'snap'],
+  [.7, { are: 40, ars: 64, arp: 122, twist: -30, yaw: -24, lean: -16, pitch: -14, y: .08, glow: 1.2 }, 'out'], [.9, { are: 40, ars: 64, arp: 122, twist: -30, yaw: -24, lean: -16, pitch: -14, y: .08 }],
+  [1, { are: 4, ars: -14, arp: 48, twist: 25, yaw: 20, lean: 8, pitch: 10, y: -.05, glow: 1.4, open: .5 }, 'in'],
   [1.2, { twist: 17, yaw: 9, ars: -20, arp: 24, glow: .3 }, 'out'], [1.6, {}, 'io'],
 ] });
 // Two clicks of the vase and it goes over towards the place you left; the claws hold it.
@@ -73,7 +74,7 @@ export function createTells(ink, music, floor, camera = null) {
   }
   const k = { bone, ground, kick, right: () => right, up: () => up, foot: e => { const y = floor(e.x, e.z, e.y || 0); return v2.set(e.x, (Number.isFinite(y) && Math.abs(y - (e.y || 0)) < 1 ? y : e.y || 0) + .05, e.z); },
     wave(at, r, col) { const w = waves[wave++ % waves.length]; w.at.copy(at); w.r = r; w.col = col; w.left = 1; } };
-  const moves = createMoves(), signs = createSigns(ink, music, k);
+  const moves = createMoves(), signs = createSigns(ink, music, k), omens = createOmens(ink, k);
   // What the rules tell about the others: it springs back, it calls, it mends. true: this was one of the quick blows.
   function heard(e, F, beast) {
     if (e.type === 'warn') return signs.warn(e); if (e.type === 'impact') return signs.impact(e, F);
@@ -94,8 +95,8 @@ export function createTells(ink, music, floor, camera = null) {
   }
   // The rules forget the move once it is over; its last part, in which you may come closer, still has to be seen.
   function ending(e) { const s = seen.get(e), q = s?.q; if (!q || q.t < q.duration - .02 || e.stun) return null; s.end ??= age; return e.open > 0 || age - s.end < .7 ? q : null; }
-  function show(B, e, low, F = null, dt = 0) {
-    if (F) { moves.stand(B, e, F, dt); signs.show(B, e, low); if (e.cue?.light) return; }
+  function show(B, e, low, F = null, dt = 0, { strong = false, reduced = false } = {}) {
+    if (F) { moves.stand(B, e, F, dt); signs.show(B, e, low, strong); if (e.cue?.light) return; if (B.body && e.cue && !OWN[e.cue.id] && e.cue.id !== 'wick') omens.show(B, e, low, reduced, dt); }
     const q = e.cue || ending(e); if (!B.body || !e.hp) return;
     if (!q) return;
     const n = low ? .5 : 1, own = OWN[q.id];

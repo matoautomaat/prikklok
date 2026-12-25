@@ -12,14 +12,14 @@ import { say as words } from './words_you.js';
 // How the book looks. A fight needs it as well (the small sheet, the line after a new level), so it comes with whichever is first
 export const styles = typeof document === 'undefined' || !document.head ? null : Promise.all(['you.css', 'skills.css'].map(n => new Promise(ok => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('./' + n, import.meta.url).href; l.onload = l.onerror = ok; document.head.append(l); setTimeout(ok, 2500); })));
 
-const NAMES = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'View', 'Start', 'L3', 'R3', '↑', '↓', '←', '→'], CHOICE = { assist: [[0, 'set.off'], [0.5, 'set.half'], [1, 'set.on']], particles: [['auto', 'set.auto'], ['low', 'set.few'], ['high', 'set.many']] };
+const NAMES = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'View', 'Start', 'L3', 'R3', '↑', '↓', '←', '→'], CHOICE = { assist: [[0, 'set.off'], [0.5, 'set.half'], [1, 'set.on']], signs: [['calm', 'set.calm'], ['strong', 'set.strong']], particles: [['auto', 'set.auto'], ['low', 'set.few'], ['high', 'set.many']] };
 
 // The rows about fighting, for both places. P: the choices of this device (combat/preferences.js)
 function rows(P, say) {
   const seg = (k, name) => `<div class="sky-line"><span>${esc(say(name))}</span><div class="sky-two sky-seg" role="radiogroup" aria-label="${esc(say(name))}">${CHOICE[k].map(([v, q]) => `<button type="button" role="radio" data-pref="${k}" data-v="${v}" aria-checked="${P[k] === v}">${esc(say(q))}</button>`).join('')}</div></div>`;
   return {
-    fight: () => seg('assist', 'set.assist') + seg('particles', 'set.bits') + `<label class="sky-line"><span>${esc(say('set.flash'))}</span><input type="checkbox" role="switch" data-pref="reduced" ${P.reduced ? 'checked' : ''}><i class="sky-switch"></i></label>`,
-    pad: () => Object.keys(PAD).map(k => `<label class="sky-line"><span>${esc(say('pad.' + k))}</span><select data-pad="${k}">${NAMES.map((n, i) => (i === 8 || i === 9 ? '' : `<option value="${i}" ${P.pad[k] === i ? 'selected' : ''}>${n}</option>`)).join('')}</select></label>`).join(''),
+    fight: () => seg('assist', 'set.assist') + seg('signs', 'set.signs') + seg('particles', 'set.bits') + `<label class="sky-line"><span>${esc(say('set.flash'))}</span><input type="checkbox" role="switch" data-pref="reduced" ${P.reduced ? 'checked' : ''}><i class="sky-switch"></i></label>`,
+    pad: () => Object.keys(PAD).filter(k => k !== 'mate').map(k => `<label class="sky-line"><span>${esc(say('pad.' + k))}</span><select data-pad="${k}">${NAMES.map((n, i) => (i === 8 || i === 9 ? '' : `<option value="${i}" ${P.pad[k] === i ? 'selected' : ''}>${n}</option>`)).join('')}</select></label>`).join(''),
     how: touch => (touch ? ['how.touch1', 'how.touch2'] : ['how.keys1', 'how.keys2']).map(k => `<p class="st-how">${esc(say(k))}</p>`).join(''),
     // a choice was made -> draw again?
     set(e) { const { pref, pad, v } = e.dataset; if (pad) { const n = +e.value, other = Object.keys(PAD).find(k => P.pad[k] === n); if (other) P.pad[other] = P.pad[pad]; P.pad[pad] = n; } else if (pref) P[pref] = e.type === 'checkbox' ? e.checked : pref === 'assist' ? +v : v; else return false; savePrefs(P); return true; },

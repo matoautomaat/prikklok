@@ -77,7 +77,7 @@ export function assist(F, input = {}) {
     } else {
       const element = ({ ember: 'fire', storm: 'wind', dusk: 'shadow', bloom: 'physical' })[family] || 'physical';
       emit(F, 'arc', target, { from, element, by: c }); // by: the picture lets it start at the companion itself
-      hit(F, target, 6 + (F.stats.bond || 0), element, 0, { from }); // BAG
+      hit(F, target, 6, element, 0, { from });
     }
   }
 }

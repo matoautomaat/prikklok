@@ -6,7 +6,7 @@ import { Vector3 } from '../../vendor/three-0.188.0/three-wok.min.js';
 
 export function combatFraming() {
   const centre = new Vector3(), other = new Vector3();
-  const view = { dist: 8, focus: null, boss: false, calm: true, clearance, watch, clear() { view.focus = null; } }, eye = new Vector3();
+  const view = { dist: 8, focus: null, boss: false, calm: true, steep: 0, clearance, watch, clear() { view.focus = null; } }, eye = new Vector3();
   // Whose blow is on its way: that one is held open, before the one you chose. The opening slides over in .12 s, it never jumps.
   function watch(at, yaw, reach, boss, dt) {
     if (!at) { view.focus = null; return; }
@@ -20,7 +20,7 @@ export function combatFraming() {
     const focal = .5 * size.y * camera.projectionMatrix.elements[5];
     const depth = hole.w + .7;
     const px = focal / Math.max(1, depth);
-    const guard = px * 2.45;
+    const guard = px * 2.9; // PLAY: 2.45, and leaves stood before the second animal
     hole.z = guard;
     if (!view.focus) return null;
     other.copy(view.focus);

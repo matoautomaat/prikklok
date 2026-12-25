@@ -5,7 +5,9 @@ import { heal, hurt, tickStatuses, field } from './rt_hits.js';
 import { AGAIN, COUNTER, forceOf, lifeOf, natureOf } from './rt_nature.js';
 import { GIANTS, LIGHT } from './rt_kits.js';
 import { joints, ended, rammed, curve, pour, MIGHT, reachOf } from './rt_joints.js'; // GIANT
-import { kitOf, rate, read, choose, take, finish, clash, mend, hush, roam, shown as inView, RUN } from './rt_brain.js';
+import { kitOf, rate, read, choose, free, take, finish, clash, mend, hush, roam, shown as inView, RUN } from './rt_brain.js';
+import { act as doing, answer, begin as habit, due, open as opening, patient, spent, stop } from './rt_habits.js'; // the one habit of every kind
+import { apart, coast } from './rt_walk.js';
 
 // The long, heavy moves. Different species share silhouettes, not timings. The quick blows are in rt_kits.js; which
 // comes when is decided in rt_brain.js. Only the masked king and his helpers still go through a fixed list.
@@ -120,13 +122,14 @@ function hurtsAt(F, e, b) {
   if (move === 'meteor' && b.heavy) return Array.from({ length: DROPS }, (_, i) => at + i * (more?.gap || LATER));
   return move === 'charge' ? [at, at + Math.min(reach, dist(e, F.player)) / DASH] : [at];
 }
+const soonest = l => l.length === 2 ? l[1] : l[0]; // a run hurts when it arrives, a shower with its first stone
 function lifeAt(raw, i, boss, level, species) {
   if (boss) return ((boss === 'raijin' ? 1350 : boss === 'sovereign' ? 1450 : 1040) + level * 24) * (GIANTS[boss] ? GREAT : 1);
   const second = i && !raw.pack, plain = ((second ? 60 : 139) + 4 * level) * lifeOf(species, second);
   return plain * (second ? 1 : EXTRA) * (1 + LONGER * Math.min(1, level / 8) - .01 * clamp(level - 8, 0, 20)) * (raw.pack ? SHARE[raw.pack - 1] * (raw.leads ? LEADER : 1) : 1);
 }
 // SPEED: every field an animal can ever get stands there from the beginning, so that all animals have one shape and the engine finds them quickly.
-const BLANK = { cue: undefined, string: undefined, queue: undefined, last: undefined, fly: undefined, shove: undefined, skid: undefined, round: undefined, leap: undefined, back: undefined, weak: undefined, stuck: undefined, gap: undefined, part: undefined, bend: undefined, struck: undefined, beat: undefined, landed: undefined, soft: undefined, count: undefined, twice: undefined, wheel: undefined, mend: undefined, mendAt: undefined, calling: undefined, called: undefined, spur: undefined, sees: undefined, limp: undefined, rattle: undefined, shaken: undefined, held: undefined, glance: undefined, met: undefined, met21: undefined, lost: undefined, sprang: undefined, wary: undefined, pain: undefined, firm: undefined, nerve: undefined, gravity: undefined, wind: undefined, shadow: undefined, frost: undefined, shock: undefined, vulnerable: undefined, ember: undefined, burnSkill: undefined, drained: undefined, down: undefined, idle: undefined, rate: undefined, side: undefined, bite: undefined, again: undefined, puddle: undefined, move: undefined, leads: undefined, job: undefined, pack: undefined, temper: undefined, stationary: undefined, dummy: undefined, startled: undefined, drill: undefined, elder: undefined, home: undefined, saw: undefined };
+const BLANK = { known: undefined, /* JOIN */ mood: undefined, was: undefined, /* BEAT */ habit: undefined, next: undefined, nextTill: undefined, hab: undefined, whole: undefined, done: undefined, shown: undefined, angry: undefined, chase: undefined, leaves: undefined, countTill: undefined, sips: undefined, pace: undefined, strode: undefined, head: undefined, detour: undefined, around: undefined, wide: undefined, cue: undefined, string: undefined, queue: undefined, last: undefined, fly: undefined, shove: undefined, skid: undefined, round: undefined, leap: undefined, back: undefined, weak: undefined, stuck: undefined, gap: undefined, part: undefined, bend: undefined, struck: undefined, beat: undefined, landed: undefined, soft: undefined, count: undefined, twice: undefined, wheel: undefined, mend: undefined, mendAt: undefined, calling: undefined, called: undefined, spur: undefined, sees: undefined, limp: undefined, rattle: undefined, shaken: undefined, held: undefined, glance: undefined, met: undefined, met21: undefined, lost: undefined, sprang: undefined, wary: undefined, pain: undefined, firm: undefined, nerve: undefined, gravity: undefined, wind: undefined, shadow: undefined, frost: undefined, shock: undefined, vulnerable: undefined, ember: undefined, burnSkill: undefined, drained: undefined, down: undefined, idle: undefined, rate: undefined, side: undefined, bite: undefined, again: undefined, puddle: undefined, move: undefined, leads: undefined, job: undefined, pack: undefined, temper: undefined, stationary: undefined, dummy: undefined, startled: undefined, drill: undefined, elder: undefined, home: undefined, saw: undefined };
 export function enemy(raw, i) {
   const { level = 1, species } = raw, kind = BY_ID[species], boss = raw.boss === true ? species : raw.boss;
   const max = raw.max || Math.round(lifeAt(raw, i, boss, level, species) * (raw.elder ? 1.35 : 1));
@@ -154,6 +157,7 @@ function reaches(e, d) {
 function begin(F, e, blow) {
   const actions = actionsOf(e), id = blow ? blow.id : e.queue || actions[e.sequence % actions.length];
   const own = !e.boss && (blow ? id === actions[0] : !e.queue && e.sequence % actions.length === 0), light = !!blow && !blow.heavy;
+  if (own) e.known = true; // JOIN: you have seen how its own blow begins (rt_habits.js due)
   if (blow || !e.queue) e.sequence++;
   else if (e.queue === actions[e.sequence % actions.length]) e.sequence++;
   const [move, element, windup, power, reach, size, rest, more] = rowOf(e, id);
@@ -216,6 +220,7 @@ function clear(F, e, q) {
   e.cue = e.move = null; e.windup = 0; e.rest = e.queue ? Math.max(.6, q.open) : e.boss ? q.rest : q.rest * REST;
   if (q.t + 1e-6 < q.duration) {
     if (e.string) finish(F, e);
+    e.whole = false; // no habit now: first a string that comes to its end, or a storm of spells would keep it from ever striking
     // Broken off. What makes this kind itself it tries once more, until you have seen it.
     if (e.boss || e.hp <= 0) return;
     e.rest = Math.min(e.rest, AGAIN);
@@ -227,7 +232,8 @@ function clear(F, e, q) {
   if (e.string) {
     const next = e.string.steps[++e.beat];
     if (next) { e.rest = next.gap * DT; ended(F, e, q, false); return; } // GIANT
-    e.open = q.stopped || finish(F, e).open * DT; e.string = null; e.soft = !e.landed; // the opening: only after the whole string
+    const s = finish(F, e); e.whole = true; e.done = F.t; e.open = q.stopped || s.open * DT; e.string = null; e.soft = !e.landed; // the opening: only after the whole string
+    spent(F, e, s);
     F.quiet = F.t + .3;
   } else {
     e.open = q.stopped || q.open; e.soft = !q.landed; e.rest = Math.max(e.rest, e.open);
@@ -320,7 +326,7 @@ function advance(F, e, q) {
 
 function changePhase(F, e, phase) {
   if (e.cue) clear(F, e, e.cue);
-  e.string = e.last = null; e.phase = phase; e.sequence = 0; e.rest = .48; e.stagger = 0;
+  stop(F, e, 'end'); e.string = e.last = e.next = null; e.phase = phase; e.sequence = 0; e.rest = .48; e.stagger = 0;
   if (e.boss === 'sovereign' || e.boss === 'holle') e.shield = Math.round(e.max * .08);
   if (e.boss === 'raijin' && phase === 2) {
     for (const sign of [-1, 1]) {
@@ -341,13 +347,13 @@ function around(F, e) {
   const r = e.round ||= { side: F.rand() < .5 ? -1 : 1, time: 0, yaw: way };
   r.time -= DT;
   if (r.time <= 0) { // SPEED: first the way you went yourself, or back to where it last saw you: that is how it gets out from behind a long wall
-    const goal = F.trail && F.trail.findLast(q => dist(e, q) > .5 && F.visible(e, q)) || e.saw && dist(e, e.saw) > .5 && F.visible(e, e.saw) && e.saw;
+    const goal = F.trail && F.trail.findLast(q => !r.done?.includes(q) && dist(e, q) > .5 && F.visible(e, q)) || e.saw && dist(e, e.saw) > .5 && F.visible(e, e.saw) && e.saw;
     r.goal = goal || null; if (goal) r.time = .3;
   }
   if (r.goal) {
     const left = dist(e, r.goal), was = { x: e.x, z: e.z };
     Object.assign(e, trace(F, e, yawTo(e, r.goal), Math.min(left, step * 1.3)));
-    if (left < .5 || dist(e, was) < step * .3) { if (r.goal === e.saw) e.saw = null; r.goal = null; r.time = 0; }
+    if (left < .5 || dist(e, was) < step * .3) { if (r.goal === e.saw) e.saw = null; else (r.done ||= []).push(r.goal); r.goal = null; r.time = 0; } // each point once, or it walks to and fro between two of them
     return;
   }
   if (r.time <= 0) { // choose a way that is open for a good metre, then keep to it for a moment
@@ -377,9 +383,14 @@ function think(F, e, d, sees) {
     else if (d > 1.8 && !e.stationary) Object.assign(e, trace(F, e, e.yaw, 2.2 * rate(e)));
     return;
   }
+  if (e.habit) { doing(F, e, d); return; }
+  if (sees && !(e.leap > 0) && answer(F, e, d, kitOf(e).gait)) return;
   if (e.rest <= 0 && !(F.quiet > F.t) && sees && inView(F, e)) {
-    const s = choose(F, e, d, actionsOf(e)[0]);
-    if (s && !clash(F, e, hurtsAt(F, e, s.steps[0]))) { take(F, e, s); begin(F, e, s.steps[0]); return; }
+    const h = due(F, e, d); if (h) { habit(F, e, h); return; }
+    if (e.next && F.t > e.nextTill) e.next = null;
+    // the string of its habit first; it waits its turn for that, and never strikes while you cannot roll yet
+    const s = e.next ? e.next.from <= d && d <= e.next.to && free(F, e, e.next) ? e.next : null : choose(F, e, d, actionsOf(e)[0]);
+    if (s && !patient(F, soonest(hurtsAt(F, e, s.steps[0]))) && !clash(F, e, hurtsAt(F, e, s.steps[0]))) { e.next = null; take(F, e, s); begin(F, e, s.steps[0]); return; }
   }
   if (e.stationary) return;
   if (!sees && e.rest < .3) around(F, e); else roam(F, e, d);
@@ -393,20 +404,23 @@ export function foes(F) {
     const p = F.player, l = F.trail ||= [], q = l[l.length - 1];
     if (!q || dist(q, p) > .8) { l.push({ x: even(p.x), y: p.y, z: even(p.z) }); if (l.length > 14) l.shift(); }
   }
-  for (const e of F.enemies) { act(F, e); joints(F, e); /* GIANT */ e.x = even(e.x); e.z = even(e.z); e.yaw = even(e.yaw); e.lift = even(e.lift); }
+  for (const e of F.enemies) { act(F, e); joints(F, e); /* GIANT */ coast(F, e); }
+  apart(F);
+  for (const e of F.enemies) { e.x = even(e.x); e.z = even(e.z); e.yaw = even(e.yaw); e.lift = even(e.lift); }
 }
 function act(F, e) {
   const p = F.player;
   if (e.hp) tickStatuses(F, e);
   if (!e.hp || e.peaceful || e.stun || F.result || e.dummy || e.side === 'friend') {
     if (e.cue) clear(F, e, e.cue); else if (e.string) finish(F, e);
-    if (e.stun) hush(F, e);
+    if (e.habit) stop(F, e, e.hp && e.stun ? 'broken' : 'end');
+    if (e.stun) { hush(F, e); e.whole = false; } // on its feet again: first a string, then a habit
     return;
   }
   if (e.boss) {
     const phase = e.hp > .7 * e.max ? 1 : e.hp > .35 * e.max ? 2 : 3;
     // Finish the committed attack before changing phase, even on a big combo.
-    if (e.phase !== phase && !e.cue && !e.string) changePhase(F, e, phase);
+    if (e.phase !== phase && !e.cue && !e.string && !(e.habit && e.open > 0)) changePhase(F, e, phase);
     if (e.boss === 'raijin' && e.move !== 'dive') {
       const height = phase === 2 ? .82 + .16 * Math.sin(F.t * 3) : 0;
       e.lift += clamp(height - e.lift, -.04, .04);
@@ -424,10 +438,11 @@ function act(F, e) {
   if (e.open > 0) { // carried past you: the flank is free
     e.open = Math.max(0, e.open - rate(e));
     if (e.skid) { const n = Math.min(e.skid.left, e.skid.left * 9 * DT + .004); Object.assign(e, trace(F, e, e.skid.yaw, n)); e.skid.left -= n; if (e.skid.left < .01) e.skid = null; }
+    opening(F, e);
     return;
   }
-  const round = turn(yawTo(e, p) - e.yaw);
-  e.yaw += round < 1e-6 - Math.PI ? .12 : clamp(round, -.12, .12); // you stand exactly behind it: always the same way round
+  const round = turn((e.habit?.face ?? yawTo(e, p)) - e.yaw), most = e.habit?.part.slow || .12;
+  e.yaw += round < 1e-6 - Math.PI ? most : clamp(round, -most, most); // you stand exactly behind it: always the same way round
   // Looking is dear on the mountain: one in four ticks, each animal on its own.
   if (e.sees === undefined || (F.frame + e.index) % 4 === 0) e.sees = F.visible(e, p, true);
   const sees = e.sees;

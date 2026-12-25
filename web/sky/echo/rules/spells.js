@@ -30,7 +30,7 @@ export const SPELLS = {
   29: { how: 'press', price: 18, wind: 5, busy: 14, breaks: 0, reach: 4, power: [10, 10, 10, 10], targets: [6, 6, 6, 6], others: 1, throws: [3.5, 4.2, 5, 6], down: .9 },
   44: { how: 'press', price: 46, wind: 8, busy: 14, breaks: 0, lasts: [180, 220, 260, 300], slow: [.6, .55, .5, .45], boss: .7, again: 360 },
   45: { how: 'press', price: 42, wind: 24, busy: 26, breaks: 0, lasts: [720, 840, 1080, 1320], every: 78, lives: 4, reach: 10, power: [7, 6.6, 6.2, 6] },
-  46: { how: 'hold', price: 44, wind: 0, busy: 240, breaks: .08, reach: 9, turns: [90, 150, 210], stays: [360, 480, 600, 780], again: 1200 },
+  46: { how: 'hold', price: 44, wind: 0, busy: 240, breaks: .08, reach: 9, turns: [75, 125, 175], stays: [360, 480, 600, 780], again: 1200 },
   // These carry only yourself.
   9: { how: 'move', price: 30, wind: 6, busy: 17, breaks: 0, reach: 7 },
   19: { how: 'move', price: 14, wind: 6, busy: 17, breaks: 0, reach: 0 },
@@ -127,32 +127,31 @@ export const BRANCHES = [
   { id: 'guard', spec: 2, spells: [23, 29, 44], gifts: ['tough', 'stand', 'arm', 'thick'] },
   { id: 'shade', spec: 3, spells: [16, 42, 45], gifts: ['eye', 'gap', 'string', 'calm'] },
   { id: 'wind', spec: 4, spells: [19, 9, 20, 28, 33], gifts: ['feet', 'start'] },
-  { id: 'life', spec: 5, spells: [25, 43, 46], gifts: ['skin', 'long', 'drink', 'bond'] },
+  { id: 'life', spec: 5, spells: [25, 43, 46], gifts: ['skin', 'long', 'drink'] },
 ];
 // what one rank adds. kinds: only with these weapons. shield: only with a shield on your arm
 export const GIFTS = {
-  hand: { name: ['Vaste hand', '稳手'], add: { attack: .015 }, kinds: ['sword', 'greatsword', 'dual', 'katana', 'spear', 'hammer', 'gauntlets'] },
-  wrist: { after: 'hand', name: ['Losse pols', '灵腕'], add: { attackSpeed: .02 }, kinds: ['sword', 'dual', 'gauntlets'] },
-  swing: { after: 'hand', name: ['Volle zwaai', '满势'], add: { critDamage: .05, staggerResist: .04 }, kinds: ['greatsword', 'katana', 'spear', 'hammer'] },
-  spark: { name: ['Vonk', '星火'], add: { elemental: .02 } },
-  staff: { after: 'spark', name: ['Oude staf', '法杖心得'], add: { elemental: .015, charge: .03 }, kinds: ['staff', 'book'] },
-  tough: { name: ['Taai', '坚韧'], add: { hp: 6 } },
-  arm: { after: 'tough', name: ['Schildarm', '盾臂'], add: { guard: 3, defence: .01 }, shield: true },
-  stand: { after: 'tough', name: ['Stevig staan', '站稳'], add: { staggerResist: .08 } },
-  thick: { after: 'stand', name: ['Dikke huid', '厚皮'], add: { resist: .03 } },
-  eye: { name: ['Scherp oog', '锐眼'], add: { crit: .01 } },
-  gap: { after: 'eye', name: ['Zwakke plek', '破绽'], add: { critDamage: .05 } },
-  string: { after: 'eye', name: ['Strakke pees', '紧弦'], add: { attackSpeed: .02, crit: .005 }, kinds: ['bow'] },
-  calm: { after: 'gap', name: ['Koel hoofd', '冷静'], add: { calm: 4 } },
-  feet: { name: ['Lichte voeten', '轻足'], add: { speed: .02 } },
-  start: { after: 'feet', name: ['Volle borst', '满息'], add: { start: 5 } },
-  skin: { name: ['Zachte kracht', '柔劲'], add: { defence: .015 } },
-  drink: { after: 'skin', name: ['Levensdauw', '甘露'], add: { leech: .005 } },
-  long: { after: 'skin', name: ['Lange adem', '长息'], add: { charge: .05 } },
-  bond: { after: 'long', name: ['Vriendenband', '伙伴情'], add: { bond: 2 } },
+  hand: { name: ['Steady hand', '稳手'], add: { attack: .015 }, kinds: ['sword', 'greatsword', 'dual', 'katana', 'spear', 'hammer', 'gauntlets'] },
+  wrist: { after: 'hand', name: ['Loose wrist', '灵腕'], add: { attackSpeed: .02 }, kinds: ['sword', 'dual', 'gauntlets'] },
+  swing: { after: 'hand', name: ['Full swing', '满势'], add: { critDamage: .05, staggerResist: .04 }, kinds: ['greatsword', 'katana', 'spear', 'hammer'] },
+  spark: { name: ['Spark', '星火'], add: { elemental: .02 } },
+  staff: { after: 'spark', name: ['Old staff', '法杖心得'], add: { elemental: .015, charge: .03 }, kinds: ['staff', 'book'] },
+  tough: { name: ['Tough', '坚韧'], add: { hp: 6 } },
+  arm: { after: 'tough', name: ['Shield arm', '盾臂'], add: { guard: 3, defence: .01 }, shield: true },
+  stand: { after: 'tough', name: ['Stand firm', '站稳'], add: { staggerResist: .08 } },
+  thick: { after: 'stand', name: ['Thick skin', '厚皮'], add: { resist: .03 } },
+  eye: { name: ['Sharp eye', '锐眼'], add: { crit: .01 } },
+  gap: { after: 'eye', name: ['Weak spot', '破绽'], add: { critDamage: .05 } },
+  string: { after: 'eye', name: ['Tight string', '紧弦'], add: { attackSpeed: .02, crit: .005 }, kinds: ['bow'] },
+  calm: { after: 'gap', name: ['Cool head', '冷静'], add: { calm: 4 } },
+  feet: { name: ['Light feet', '轻足'], add: { speed: .02 } },
+  start: { after: 'feet', name: ['Full chest', '满息'], add: { start: 5 } },
+  skin: { name: ['Soft strength', '柔劲'], add: { defence: .015 } },
+  drink: { after: 'skin', name: ['Dew of life', '甘露'], add: { leech: .005 } },
+  long: { after: 'skin', name: ['Long breath', '长息'], add: { charge: .05 } },
 };
 // The class of a spell (`class` in SPELLS). '' = not decided: the page shows nothing.
-export const CLASSES = { basic: ['Basis', '基础'], medium: ['Middel', '进阶'], ultimate: ['Meesterkracht', '绝技'] };
+export const CLASSES = { basic: ['Basic', '基础'], medium: ['Medium', '进阶'], ultimate: ['Ultimate', '绝技'] };
 export const classOf = id => SPELLS[id]?.class || '';
 export const TOP = { spell: 4, gift: 3 };
 // How far a spell can be learned. One that only carries you has no ranks: no point can be lost on it.

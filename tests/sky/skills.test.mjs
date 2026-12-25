@@ -36,10 +36,10 @@ test('learning costs a point, shows it, and taking back gives it again', async (
   const { P, h, sent, shown } = make({ level: 3 }), free = freeOf(h); P.open({ gift: 'hand' }); assert.match(P.html(), /data-do="learn"/); P.tap({ do: 'learn' }); await soon();
   assert.deepEqual(sent.at(-1), { tree: { hand: 1 } }); assert.equal(sent.shone, 1); assert.equal(freeOf(h), free - 1); assert.match(P.html(), /is-new/); assert.equal(shown.at(-1)[1].sound, false);
   P.tap({ node: 'swing' }); P.tap({ do: 'learn' }); await soon(); assert.equal(h.tree.swing, 1);
-  P.tap({ node: 'hand' }); P.tap({ do: 'less' }); await soon(); assert.deepEqual(h.tree, {}); assert.match(P.html(), /Volle zwaai/); assert.equal(freeOf(h), free);
+  P.tap({ node: 'hand' }); P.tap({ do: 'less' }); await soon(); assert.deepEqual(h.tree, {}); assert.match(P.html(), /Full swing/); assert.equal(freeOf(h), free);
 });
 test('what is not open says why, and asks nothing', async () => {
-  const { P, sent } = make({ level: 1 }); P.open({ gift: 'swing' }); assert.match(P.html(), /Leer eerst Vaste hand/); P.tap({ do: 'learn' }); await soon(); assert.equal(sent.length, 0);
+  const { P, sent } = make({ level: 1 }); P.open({ gift: 'swing' }); assert.match(P.html(), /First learn Steady hand/); P.tap({ do: 'learn' }); await soon(); assert.equal(sent.length, 0);
   P.open({ skill: 37 }); assert.doesNotMatch(P.html(), /data-do="learn"/);
 });
 test('taking everything back asks twice', async () => {
@@ -54,7 +54,7 @@ test('two that change places stay different', () => { assert.deepEqual(put([1, 2
 test('the weapon that a skill asks for is one tap away', async () => {
   const { P, h } = make({ level: 60 }); P.open({ skill: 37 }); assert.match(P.html(), /data-hold="staff"/); P.tap({ do: 'hold', hold: 'staff' }); await soon(); assert.equal(h.gear.weapon, 'staff2'); assert.equal(bestOf(h, 'staff'), 'staff2'); assert.equal(kindsOf(h)[0], 'staff');
 });
-test('an old service: everything can be seen, nothing can be learned', async () => { const { P, sent } = make({ old: true }); P.open({ gift: 'hand' }); const s = P.html(); assert.match(s, /leren kan zo weer/); P.tap({ do: 'learn' }); await soon(); assert.ok(!sent.some(q => q.tree)); });
+test('an old service: everything can be seen, nothing can be learned', async () => { const { P, sent } = make({ old: true }); P.open({ gift: 'hand' }); const s = P.html(); assert.match(s, /you can learn soon/); P.tap({ do: 'learn' }); await soon(); assert.ok(!sent.some(q => q.tree)); });
 test('arrows walk over the tree', () => { const { P } = make(); P.open({ branch: 'dance' }); assert.equal(P.node, '21'); P.move(1, 0); assert.equal(P.node, '40'); P.move(0, 1); assert.equal(P.node, '41'); P.move(0, -1); P.move(0, -1); assert.equal(P.node, 'root'); });
 test('a new level: the points and what opened', () => {
   assert.equal(brings(3, 5).points, 2); const n = nextUp(1); assert.ok(n.level > 1 && n.spells.length); assert.deepEqual(brings(n.level - 1, n.level).spells, n.spells); assert.equal(nextUp(60), null); const l = lineOf(n.level - 1, n.level, true); assert.equal(l.names.length, n.spells.length); assert.match(l.pts, /1/);

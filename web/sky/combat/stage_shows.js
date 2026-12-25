@@ -51,5 +51,4 @@ export const SHOWS = {
   'root.dance': { secs: 6.4, two: true, says: 'time', until: 7, at: CLOSE, do: cuts(.2, 40, .06), lens: BESIDE }, 'root.storm': { secs: 4.4, two: true, says: 'hit', at: ONE, ends: [[0, 4.2, 1.3]], do: [[.2, { skill: 38 }]], hold: [.2, 1.2], lens: { wide: 5.2, mid: 1.7, floor: 2.4 } },
   'root.guard': { ...hurt, secs: 5, says: 'left' }, 'root.shade': { secs: 3, says: 'hit', at: CLOSE, do: cuts(.3), crit: 1, lens: BESIDE },
   'root.wind': { secs: 4, two: true, says: 'far', at: [], walk: [.2, 1.2, 0, 6], do: [], lens: { wide: 7.6, tall: 2.6, turn: 0, mid: 3, floor: 4.2 } }, 'root.life': { secs: 5, two: true, says: 'heal', at: CLOSE, hp: .5, do: cuts(.2, 5, .4), lens: BESIDE },
-  bond: { secs: 4, two: true, says: 'hit', friend: 'vliero', at: ONE, do: [], lens: { wide: 5.2, tall: 2.6, turn: -30, mid: 1.6, floor: 2.6 } },
 };

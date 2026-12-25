@@ -89,5 +89,3 @@
 @media (prefers-reduced-motion: reduce) { .sk-dots .is-new, .sk-node.is-new > i, .sk-tree > svg path.is-new, .sk-where .sk-three button, .sk-points.is-back { animation: none; } }
 
 /* ---- after a fight: one small line, no window. It goes by itself */
-.lv-up { position: absolute; left: 50%; top: calc(var(--t, 0px) + 58px); z-index: 6; transform: translate(-50%, -8px); display: flex; align-items: center; gap: 10px; min-height: 46px; max-width: calc(100% - 24px); padding: 5px 16px; border: 0; border-radius: 23px; background: rgba(28, 52, 56, .92); color: #fff9e6; font: 500 16px/1.25 var(--serif); opacity: 0; pointer-events: none; transition: opacity .3s ease, transform .3s ease; }
-.lv-up.is-on { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; } .lv-up[hidden] { display: none; } .lv-up i { width: 32px; height: 32px; flex: none; } .lv-up svg { display: block; width: 100%; height: 100%; } .lv-up b { font-weight: 600; color: #ffdf8e; white-space: nowrap; }

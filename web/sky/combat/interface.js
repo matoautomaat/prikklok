@@ -10,9 +10,14 @@ import { createNumbers, jolt } from './view_numbers.js';
 import { ready } from './view_ready.js';
 import { createWinCard } from './view_win.js';
 import { tellOf, createTeacher } from './tell_words.js';
+import { createReader } from './dodge_read.js'; // DODGE
+import { nextOf } from './rt_target.js'; // CAMERA
+import { secondFinger } from './second_finger.js'; // PHONE
 
 const write = (node, text) => { if (node.textContent !== text) node.textContent = text; };
 const fill = (el, now, max) => { el.style.transform = 'scaleX(' + Math.max(0, Math.min(1, now / max)) + ')'; };
+// The word for a perfect dodge stands over the animal on a small glass: said once, then not again for so many seconds. The slow moment and the sound still say it every time. PHONE
+export const PRAISE = 6;
 // What you just escaped, and how much of the same attack is still on its way.
 export function dodged({ part = 1, left = 0 }, word) {
   if (!left) return word('Perfect ontweken','完美闪避');
@@ -28,7 +33,7 @@ export function orderNote(ev, word) {
   const n = Math.ceil(ev.wait);
   return n === 1 ? word('Je vriend kan over 1 tel weer helpen','伙伴还要 1 秒') : word(`Je vriend kan over ${n} tellen weer helpen`, `伙伴还要 ${n} 秒`);
 }
-export function createHud({ root, t, word, w, store, save, settings, name: user, menu, back }) {
+export function createHud({ root, t, word, w, store, save, settings, name: user, menu, back, near }) {
   const box = document.createElement('div');
   box.className = 'rt';
   box.innerHTML = `<div class="rt-journey" hidden>
@@ -40,11 +45,11 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
       <button class="rt-pause" aria-label="${word('Pauze','暂停')}">Ⅱ</button>
       <div class="rt-note" aria-live="polite"></div>
       <div class="rt-actions">
-        <div class="rt-drag">${word('Verder slepen om te annuleren','向外拖动取消')}</div>
+        <div class="rt-drag"><span>${word('Verder slepen om te annuleren','向外拖动取消')}</span><span>${word('Laat los: geen spreuk','松手即取消')}</span></div>
       </div>
     </div>`;
   root.append(box); root.classList.add('rt-arms'); // from now on the weapon has its place on the glass
-  const card = createWinCard({ box, t, word, settings, open: id => menu('gear', id) });
+  const card = createWinCard({ box, t, word, settings, open: id => menu('gear', id), learn: id => menu('skills', id ? { skill: id } : null) /* BAG */, near, hero: () => heroOf(store.state), wear: (equip, slot) => store.do('hero', { equip, slot }) }); // REWARD
   const get = k => box.querySelector('.rt-' + k);
   const hp = get('player'), bar = get('enemy'), heroHP = hp.querySelector('i'), enemyHP = bar.querySelector('i');
   const text = hp.querySelector('span'), status = hp.querySelector('small'), enemyText = bar.querySelector('span'), stagger = get('stun').firstChild;
@@ -59,8 +64,9 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
     cw = entry.contentRect.width; ch = entry.contentRect.height;
   });
   observer.observe(root);
-  mini.onclick = () => menu('gear'); get('pause').onclick = back;
-  let practice = null, timer, wild, above = 0, wide = 105;
+  mini.onclick = () => menu('gear'); get('pause').onclick = back; const twoThumbs = secondFinger(box); // PHONE
+  let praised = -99, practice = null, timer, wild, above = 0, wide = 105;
+  const judge = createReader(); // DODGE
   const teach = createTeacher();
   // The numbers and the pale piece in the bars: view_numbers.js.
   const numbers = createNumbers({ field, camera: w.camera, settings }), hold = (x, y) => note.classList.contains('on') && Math.abs(y - ch * .24 - 17) < 22 && Math.abs(x - cw / 2) < wide;
@@ -83,7 +89,7 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
     bar.querySelector('strong').textContent = name(e) + (practice ? '' : '  ·  ' + e.level) + (family && wild ? '   ' + t.of(family.name) : '');
   }
   function begin(F, n) {
-    card.hide();
+    card.hold(true); // REWARD: what was not read yet comes back after this fight
     journey.hidden = true; wild = !!n.wild;
     const h = heroOf(store.state); hp.querySelector('strong').textContent = user || t('who.' + save.look.who);
     hp.querySelector('b').textContent = h.level;
@@ -104,19 +110,22 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
     fill(heroHP, h.hp, h.max); fill(enemyHP, e.hp, e.max); fill(stagger, e.stagger, 100); fill(heroTrail, h.hp, h.max); fill(enemyTrail, e.hp, e.max); bar.classList.toggle('dazed', e.broken > 0);
     write(text, Math.ceil(h.hp) + ' / ' + h.max + (h.shield ? '  + ' + Math.round(h.shield) : ''));
     write(enemyText, Math.ceil(e.hp) + ' / ' + e.max + (e.shield ? '  + ' + Math.round(e.shield) : ''));
-    write(status, [h.hover > 0 && word('Vlucht','飞行') + ' ' + Math.ceil(h.hover), h.combo && '×' + h.combo, h.overcharge && word('Storm','风暴'), F.hold && F.companions.length > 0 && word('Vrienden wachten','伙伴待命')].filter(Boolean).join('   ·   '));
+    // Two things at most: this line is short, the bar of the animal is beside it.
+    write(status, [h.answer > 0 && word('Sla terug!','反击！') /* DODGE */, h.hover > 0 && word('Vlucht','飞行') + ' ' + Math.ceil(h.hover), h.combo > 1 && '×' + h.combo, F.hold && F.companions.length > 0 && word('Vrienden wachten','伙伴待命'), h.overcharge && !h.answer && word('Storm','风暴')].filter(Boolean).slice(0, 2).join('  ·  '));
     const n = practice?.count(); // straw has no life to show: what your blow, your string and a second were worth
     if (practice) { bar.classList.toggle('is-quiet', !n); if (n) write(story, word(`Slag ${n.hit}  ·  reeks ${n.string}  ·  per seconde ${n.second}`, `单次 ${n.hit}  ·  连击 ${n.string}  ·  每秒 ${n.second}`)); }
     else write(story, e.hp <= 0 ? '' : e.stun > 0 ? word('Verdoofd','眩晕') : tellOf(e) ? word(...tellOf(e)) : !wild ? word('Fase ','阶段 ') + e.phase : e.wet > 0 ? word('Nat · gebruik bliksem','潮湿 · 可用雷击') : '');
     diamond.size(cw, ch); diamond.update(F, events); hints.fight(F, events, dt);
+    const now = F.t ?? F.frame / 60; if (now < praised) praised = -99;
     for (const ev of events) {
       numbers.add(ev);
       if (ev.type === 'hit' && ev.to === e) jolt(enemyHP.parentNode, ev, settings); else if (ev.type === 'hurt') jolt(heroHP.parentNode, ev, settings);
-      if (ev.type === 'perfect') notice(dodged(ev, word));
+      if (ev.type === 'perfect' && (ev.left || ev.part > 1 || now - praised > PRAISE)) { notice(dodged(ev, word)); praised = now; } // PHONE
       const said = orderNote(ev, word); if (said) notice(said);
       if (ev.type === 'reaction' && REACTIONS[ev.name]) notice(t.of(REACTIONS[ev.name]));
     }
-    const hint = teach(F, events); if (hint && !practice) notice(word(...hint), 2600);
+    const how = judge.word(judge.read(F, events, dt)); if (how && !practice) notice(word(...how)); // DODGE
+    const hint = !hints.first && teach(F, events); if (hint && !practice) notice(word(...hint), 2600);
     // Stepped off a ledge: nobody can reach anybody, so say how the hunt goes on.
     if (e.hp > 0 && !F.target && !F.result && e.y - F.player.y > .8) { if (above === 0) above = F.frame; else if (F.frame - above > 90) { above = F.frame + 210; notice(name(e) + (e.y - F.player.y > 5 ? word(' staat ver boven je', '在很高的地方') : word(' staat hoger. Spring omhoog', '在高处，跳上去'))); } } else above = 0;
     numbers.draw(cw, ch, hold);
@@ -151,6 +160,7 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
       projection.setFromMatrixPosition(B.root.matrixWorld).project(w.camera);
       spots.push({ id: q.id, x, y, r: Math.max(34, Math.hypot((projection.x + 1) * cw / 2 - x, (1 - projection.y) * ch / 2 - y) * 1.5) });
     }
+    const after = F.player && F.target && F.enemies.length > 1 ? nextOf(F) : null; // once a picture, not once a label; nobody walks in the demo
     for (let i = 0; i < F.enemies.length; i++) {
       const q = F.enemies[i], selected = q === F.target;
       let el = labels.get(q.id);
@@ -166,10 +176,10 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
       el.style.transform = 'translate(-50%,-100%) translate(' + Math.round((projection.x + 1) * cw / 2) + 'px,' + Math.round((1 - projection.y) * ch / 2) + 'px)';
       el.classList.toggle('picked', selected);
       fill(el.lastChild.firstChild, q.hp, q.max); fill(el.lastChild.lastChild, q.hp, q.max);
-      const mark = selected ? F.locked ? '◎ ' : '▾ ' : '';
+      const mark = selected ? F.locked ? '◎ ' : '▾ ' : q === after ? '▹ ' : ''; // CAMERA: the open one is the next if you choose another
       const rarity = BY_ID[q.species]?.rarity;
       write(el.firstChild, mark + (q.elder || rarity !== 'common' && rarity !== 'uncommon' ? '✦ ' : '') + q.level + (q.wet ? '  ◉' : '') + (q.burn ? '  ♨' : ''));
     }
   }
-  return { name, explore, begin, update, project, notice, pick, won: card.show, end() { spots.length = 0; diamond.end(); hints.end(); for (const el of labels.values()) el.remove(); labels.clear(); numbers.clear(); clearTimeout(timer); note.classList.remove('on'); }, dispose() { root.classList.remove('rt-arms', 'rt-near', 'is-pad'); diamond.dispose(); hints.dispose(); observer.disconnect(); clearTimeout(timer); card.dispose(); box.remove(); } };
+  return { name, explore, begin, update, project, notice, pick, won: card.show, card, end() { card.hold(false); spots.length = 0; diamond.end(); hints.end(); for (const el of labels.values()) el.remove(); labels.clear(); numbers.clear(); clearTimeout(timer); note.classList.remove('on'); }, dispose() { root.classList.remove('rt-arms', 'rt-near', 'is-pad'); diamond.dispose(); hints.dispose(); observer.disconnect(); twoThumbs(); clearTimeout(timer); card.dispose(); box.remove(); } };
 }

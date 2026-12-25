@@ -7,7 +7,7 @@ import { createBag, STUFF, SHELVES } from '../../web/sky/echo/bag.js';
 import { createSettings } from '../../web/sky/echo/settings.js';
 import { say } from '../../web/sky/echo/words_you.js';
 import { texts } from '../../web/sky/texts.js';
-import { ITEMS, SLOTS, heroOf, changeHero, statsOf } from '../../web/sky/echo/rules/hero.js';
+import { improveCost, plusOf, ITEMS, SLOTS, heroOf, changeHero, statsOf } from '../../web/sky/echo/rules/hero.js';
 import { HANDS, canShield } from '../../web/sky/echo/rules/spells.js';
 import { PAD } from '../../web/sky/combat/controller.js';
 
@@ -31,14 +31,23 @@ test('every item: it can be tried on, the figure shows it at once, and the butto
 });
 test('one hand or two: a big weapon lets the shield rest, and the shield comes back with the sword', async () => {
   const W = world(), P = createYou(W.ctx), shield = all.find(i => ITEMS[i].slot === 'offhand'), staff = all.find(i => ITEMS[i].family === 'staff'); await W.ctx.send({ equip: 'sword2' }); await W.ctx.send({ equip: shield });
-  P.open({ place: 'weapon' }); P.tap({ item: staff }); assert.match(P.around(), /is-rest[^>]*data-place="offhand"/); assert.match(bare(P.html()), /Twee handen/); P.tap({ do: 'wear' }); await settle(); let h = heroOf(W.S); assert.equal(h.gear.weapon, staff); assert.equal(h.gear.offhand, shield, 'kept, not lost'); assert.equal(W.ctx.save.sword, 'sword2');
+  P.open({ place: 'weapon' }); P.tap({ item: staff }); assert.match(P.around(), /is-rest[^>]*data-place="offhand"/); assert.match(bare(P.html()), /Two hands/); P.tap({ do: 'wear' }); await settle(); let h = heroOf(W.S); assert.equal(h.gear.weapon, staff); assert.equal(h.gear.offhand, shield, 'kept, not lost'); assert.equal(W.ctx.save.sword, 'sword2');
   P.open({ place: 'offhand' }); assert.equal(W.figures.at(-1).stats.family, 'sword', 'looking at the shield shows you with the sword that goes with it'); assert.equal(W.figures.at(-1).stats.shield, true); assert.match(P.html(), /data-do="wear"/); P.tap({ do: 'wear' }); await settle(); h = heroOf(W.S); assert.equal(h.gear.weapon, 'sword2', 'the sword you had before'); assert.equal(h.gear.offhand, shield); assert.doesNotMatch(P.around(), /is-rest/);
   P.open({ place: 'helmet' }); const html = P.html(); assert.ok(P.item && P.item === html.match(/data-item="(\w+)" aria-pressed="true"/)[1]); assert.notEqual(handsArt(true), handsArt(false, true)); for (const f of Object.keys(HANDS)) assert.equal(canShield(f), f === 'sword');
 });
 test('new, favourite, taking apart, bringing back', async () => {
   const W = world(), P = createYou(W.ctx), id = 'staff1'; W.ctx.save.seen = all.filter(i => i !== id); assert.equal(P.dot(), true); P.open({}); assert.match(P.around(), /data-place="weapon"[^>]*>(?:(?!<button).)*you-dot/); P.open({ place: 'weapon' }); P.tap({ item: id }); assert.match(P.html(), /you-dot/); P.back(); assert.equal(P.dot(), false, 'seen');
-  P.open({ item: id }); P.tap({ do: 'star' }); await settle(); assert.ok(heroOf(W.S).favorites.includes(id)); assert.doesNotMatch(P.html(), /data-do="more"/, 'a favourite cannot be taken apart'); P.tap({ do: 'star' }); await settle();
+  P.open({ item: id }); P.tap({ do: 'star' }); await settle(); assert.ok(heroOf(W.S).favorites.includes(id)); P.tap({ do: 'more' }); assert.doesNotMatch(P.html(), /data-do="break"/, 'a favourite cannot be taken apart'); P.tap({ do: 'more' }); P.tap({ do: 'star' }); await settle();
   P.tap({ do: 'more' }); P.tap({ do: 'break' }); await settle(); let h = heroOf(W.S); assert.ok(!h.bag.includes(id)); assert.ok(h.found.includes(id)); P.open({ place: 'weapon', item: id }); P.tap({ item: id }); assert.match(P.html(), /data-do="restore"/); P.tap({ do: 'restore' }); await settle(); assert.ok(heroOf(W.S).bag.includes(id));
+});
+test('the workshop: better in three steps, make what you never had, and one thing to work towards', async () => {
+  for (const lang of ['nl', 'zh']) {
+    const W = world(lang, h => { h.bag = ['sword0', 'staff1', 'chest0']; h.found = h.bag.slice(); h.dust = 1000; }), P = createYou(W.ctx), H = () => heroOf(W.S); P.open({ place: 'weapon', item: 'staff1' });
+    for (let n = 1; n <= 3; n++) { if (!/data-do="improve"/.test(P.html())) P.tap({ do: 'more' }); const was = H().dust, cost = improveCost(H(), 'staff1'); assert.match(P.html(), /class="up"/); P.tap({ do: 'improve' }); await settle(); assert.equal(plusOf(H(), 'staff1'), n); assert.equal(H().dust, was - cost); assert.match(P.html(), new RegExp('\\+' + n)); if (lang === 'zh') assert.doesNotMatch(bare(P.html()), /[a-z]{4}/i); }
+    assert.doesNotMatch(P.html(), /data-do="improve"/, 'three steps and no more'); P.tap({ do: 'more' }); P.tap({ do: 'turn' }); const id = P.item; assert.ok(id && !H().bag.includes(id) && !H().found.includes(id)); assert.doesNotMatch(P.html(), /undefined|NaN/);
+    P.tap({ do: 'goal' }); await settle(); assert.equal(H().goal, id); P.open({}); assert.match(P.html(), new RegExp('data-goal="' + id)); P.tap({ goal: id }); assert.equal(P.item, id); assert.match(P.html(), /data-do="make"/); P.tap({ do: 'make' }); await settle(); assert.ok(H().bag.includes(id)); P.open({}); assert.doesNotMatch(P.html(), /data-goal/);
+  }
+  const W = world('nl', h => { h.bag = ['sword0', 'staff1']; h.found = h.bag.slice(); h.dust = 0; h.v = 0; }); W.ctx.hero = () => ({ ...heroOf(W.S), v: undefined }); const P = createYou(W.ctx); P.open({ place: 'weapon', item: 'staff1' }); assert.doesNotMatch(P.html(), /data-do="turn"/, 'an old service: nothing is offered'); P.tap({ do: 'more' }); assert.doesNotMatch(P.html(), /data-do="improve"/);
 });
 test('comparing: the same numbers as the rules, at most three, biggest first', () => {
   const h = world().ctx.hero(); for (const id of all) { const n = wearing(h, id), d = changes(statsOf(h), statsOf(n)); assert.ok(d.length <= 3); for (const [k, v, q] of d) assert.ok(Math.abs(v - q - statsOf(h)[k]) < 1e-9); } assert.deepEqual([...LEFT, ...RIGHT].sort(), Object.keys(SLOTS).sort()); assert.equal(h.bag.length, all.length, 'the one you look at stays as it was');

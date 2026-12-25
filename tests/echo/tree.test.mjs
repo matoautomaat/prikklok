@@ -14,6 +14,7 @@ import { HUNT_VERSION } from '../../web/sky/combat/profile_version.js';
 import { beginCombat } from '../../web/sky/combat/profile_record.js';
 import { createCombat } from '../../web/sky/combat/rules.js';
 import { hit, hurt } from '../../web/sky/combat/rt_hits.js';
+import { weightOf } from '../../web/sky/combat/rt_beat.js';
 import { jolted } from '../../web/sky/combat/rt_spells.js';
 import { wildsAt } from '../../web/sky/echo/rules/wilds.js';
 import { BY_ID } from '../../web/sky/echo/rules/species.js';
@@ -35,7 +36,7 @@ const random = () => { // somebody who played before: any level, things, sets, o
 
 test('every spell hangs in one branch, every gift too, and nothing waits for something of another weapon', () => {
   assert.deepEqual(BRANCHES.flatMap(b => b.spells).sort((a, b) => a - b), ids.slice().sort((a, b) => a - b)); assert.deepEqual(BRANCHES.flatMap(b => b.gifts).sort(), Object.keys(GIFTS).sort());
-  assert.deepEqual(BRANCHES.map(b => b.spec), SPECS.map((_, i) => i)); assert.equal(branchOf('21').id, 'dance'); assert.equal(branchOf('bond').id, 'life');
+  assert.deepEqual(BRANCHES.map(b => b.spec), SPECS.map((_, i) => i)); assert.equal(branchOf('21').id, 'dance'); assert.equal(branchOf('drink').id, 'life');
   const known = Object.keys(statsOf(heroOf({})));
   for (const [k, g] of Object.entries(GIFTS)) { const a = g.after && GIFTS[g.after]; assert.ok(!a || !a.shield && (!a.kinds || g.kinds?.every(q => a.kinds.includes(q))), k); assert.ok(!a || branchOf(k) === branchOf(g.after), k); for (const s in g.add) assert.ok(known.includes(s), `${k}: ${s}`); }
   for (const [id, need] of Object.entries(NEEDS)) assert.ok(ids.includes(+id) && GROUP[need].every(k => KINDS.includes(k)));
@@ -132,7 +133,7 @@ test('no point is lost in rounding: many small blows, sips and scratches add up 
   const sips = stats => { const F = flat(stats); F.hero.hp = 1; for (let i = 0; i < 100; i++) { F.primary.stagger = 0; hit(F, F.primary, 10, 'physical', 0, {}); } return F.hero.hp - 1; };
   assert.equal(sips(learned({})), 0); const st = learned({ skin: 1, drink: 1 }); assert.ok(Math.abs(sips(st) - 1000 * st.attack * st.leech) <= 1);
   const lost = stats => { const F = flat(stats); F.hero.hp = F.hero.max = 1e5; for (let i = 0; i < 100; i++) { F.hero.safe = 0; hurt(F, { shape: 'disc', kind: 'disc', x: 0, y: 0, z: 0, range: 3, radius: 3, damage: 7, element: 'physical', source: F.primary }); } return 1e5 - F.hero.hp; };
-  const a = lost(learned({})); assert.equal(a, 700); assert.ok(Math.abs(lost(learned({ skin: 1 })) / 700 - 1 + GIFTS.skin.add.defence) < .003);
+  const plain = flat(learned({})), full = 700 * weightOf(plain, plain.primary), a = lost(learned({})); assert.ok(Math.abs(a - full) <= 1); assert.ok(Math.abs(lost(learned({ skin: 1 })) / full - 1 + GIFTS.skin.add.defence) < .003);
 });
 test('standing firm: a held spell stays through a blow that would have broken it, and a hard one still breaks it', () => {
   const kept = (tree, part) => { const F = flat(learned(tree)); F.hero.breath = 100; F.step({ skill: 1, held: 1 }); for (let i = 0; i < 20; i++) F.step({ held: 1 }); assert.ok(F.hero.action?.skill === 1); jolted(F, F.hero.max * part); return !!F.hero.action; };

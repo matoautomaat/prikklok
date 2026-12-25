@@ -17,7 +17,7 @@ import { RANKS, SPELLS, opensAt, ownsSpell, playSet, priceOf, usesOf } from './r
 // Where everything hangs: two rows of four under the root.
 export const GRID = {
   dance: [[21, 40, 'hand', null], [15, 41, 'wrist', 'swing']], storm: [[1, 39, 8, 'spark'], [38, null, 37, 'staff']], guard: [[23, 44, 'tough', 'stand'], [29, null, 'arm', 'thick']],
-  shade: [[16, 45, 'eye', 'gap'], [42, null, 'string', 'calm']], wind: [[19, 9, 28, 'feet'], [20, null, 33, 'start']], life: [[25, 46, 'skin', 'long'], [43, null, 'drink', 'bond']],
+  shade: [[16, 45, 'eye', 'gap'], [42, null, 'string', 'calm']], wind: [[19, 9, 28, 'feet'], [20, null, 33, 'start']], life: [[25, 46, 'skin', 'long'], [43, null, 'drink', null]],
 };
 const X = [13, 38, 63, 88], Y = [53, 87], ROOT = [50, 17], HUE = { dance: '#d9822e', storm: '#3f8fd0', guard: '#c39a2c', shade: '#8a66c4', wind: '#2f9f7c', life: '#d0605c' };
 const cells = id => GRID[id].flatMap((row, j) => row.map((key, i) => key && { key, x: X[i], y: Y[j], i, j }).filter(Boolean));
@@ -35,7 +35,7 @@ export const setOf = (h, kind) => ((ITEMS[h.gear.weapon]?.family || 'sword') ===
 // The set with `id` on that place: always different ones, so the two change places when it stood elsewhere.
 export function put(set, place, id) { const out = set.slice(), was = out.indexOf(id); if (was >= 0) out[was] = out[place]; out[place] = id; return out; }
 export function createSkills(ctx) {
-  const { t, zh, icon, audio, say } = ctx, H = ctx.hero, of = q => t.of(q), nl = s => (zh ? s : s.replace('.', ',')), stage = () => ctx.stage;
+  const { t, zh, icon, audio, say } = ctx, H = ctx.hero, of = q => t.of(q), nl = s => s, stage = () => ctx.stage;
   const nameOf = key => (key === 'root' ? of(SPECS[spec()].name) : GIFTS[key] ? of(GIFTS[key].name) : zh ? SKILLS[key].zh : SKILLS[key].name), kind = k => say('kind.' + k);
   let branch = null, node = null, look = null, slot = null, putting = false, sure = false, busy = false, asked = false, fresh = null, news = '', shining = null, moved = false;
   const spec = () => BRANCHES.find(b => b.id === branch)?.spec ?? 0, B = () => BRANCHES.find(b => b.id === branch), can = h => h.v >= 2, held = h => ITEMS[h.gear.weapon]?.family || 'sword';
@@ -82,7 +82,7 @@ export function createSkills(ctx) {
       <div class="sk-list sky-roll">${all.map(q => { const ok = ownsSpell(h, q), fit = fits(q, hands), at = now.indexOf(q); return `<button type="button" data-choose="${q}" class="${ok ? '' : 'is-shut'}${fit ? '' : ' is-off'}${at >= 0 ? ' is-set' : ''}" aria-pressed="${q === id}" aria-label="${esc(nameOf(q))}">${skillArt(SKILLS[q])}${ok ? (fit ? '' : needArt(NEEDS[q])) : `<small>${opensAt(q) > 60 ? '♛' : opensAt(q)}</small>`}</button>`; }).join('')}</div>
       <div class="sk-say"><h2>${esc(nameOf(id))}${tag(id)}${dots(h, id)}</h2><p>${esc(!ownsSpell(h, id) ? shutWord(id) : !fits(id, hands) ? say('need.' + NEEDS[id]) : textOf(id))}</p></div>`;
   }
-  const textOf = id => (+id === 19 && ctx.touch() ? say('sk.hover') : zh ? SKILLS[id].info : SKILLS[id].text); // rising and sinking go with a swipe on a phone, there are no keys
+  const textOf = id => (+id === 19 && ctx.touch?.() ? say('sk.hover') : zh ? SKILLS[id].info : SKILLS[id].text); // rising and sinking go with a swipe on a phone, there are no keys
   const tag = id => (classOf(id) ? `<em class="sk-class is-${classOf(id)}">${esc(of(CLASSES[classOf(id)]))}</em>` : ''), shutWord = id => (opensAt(id) > 60 ? say('sk.crown') : say('sk.from', { n: opensAt(id) }));
 
   // ------------------------------------------------------------ one branch: the tree and the card
@@ -93,7 +93,7 @@ export function createSkills(ctx) {
     const sign = c => { const s = state(h, c.key), off = !suits(c.key, hands), n = nameOf(c.key), r = rank(h, c.key); return `<button type="button" class="sk-node is-${s}${GIFTS[c.key] ? ' is-gift' : ''}${off ? ' is-off' : ''}${upable(h, c.key) ? ' is-up' : ''}${fresh === c.key ? ' is-new' : ''}" data-node="${c.key}" aria-pressed="${String(c.key) === String(node)}" style="left:${c.x}%;top:${c.y}%" aria-label="${esc([n, s === 'shut' ? shutWord(c.key) : say('sk.rank', { n: r }), needOf(c.key) && say('need.' + needOf(c.key))].filter(Boolean).join(', '))}"><i>${art(c.key)}</i>${badge(c.key)}${s === 'shut' ? `<small>${opensAt(c.key) > 60 ? '♛' : esc(say('sk.at', { n: opensAt(c.key) }))}</small>` : dots(h, c.key)}<b>${esc(n)}</b></button>`; };
     return `<div class="sk-tree" style="--c:${HUE[branch]}"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${lines}</svg><button type="button" class="sk-node is-root${h.spec === spec() ? ' is-mine' : ''}" data-node="root" aria-pressed="${node === 'root'}" style="left:${ROOT[0]}%;top:${ROOT[1]}%" aria-label="${esc(nameOf('root'))}"><i>${rootArt(branch)}</i></button>${L.map(sign).join('')}</div>`;
   }
-  const units = { hp: 0, guard: 0, bond: 0, calm: 0, start: 0 };
+  const units = { hp: 0, guard: 0, calm: 0, start: 0 };
   const worth = (add, r) => Object.entries(add).map(([k, v]) => { const n = v * r, a = k in units ? String(Math.round(n * 10) / 10) : String(Math.round(n * 1000) / 10) + '%'; return `${say('stat.' + k)} ${k === 'cdr' ? '' : '+'}${nl(a)}`; }).join(zh ? '，' : ', ');
   const what = (key, r) => (GIFTS[key] ? worth(GIFTS[key].add, r) : of(SKILLS[key].ranks[r - 1]));
   function card(h) {
