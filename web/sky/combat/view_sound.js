@@ -1,5 +1,6 @@
 // Short, pre-enveloped notes on the game's own buses. No context or timer survives a visit.
 // The storm cadence, metal ostinato and motifs for the other guardians use the same pentatonic scale.
+import { classOf } from '../echo/rules/spells.js';
 import { createArc } from './view_arc.js';
 import { ANSWER, BEHIND, EVENT_NOTES, OWN_NOTES } from './sound_own.js';
 import * as MOVES from './sound_moves.js'; // MOVES
@@ -72,7 +73,7 @@ export function sound(audio, where = null) {
     // so a dodge feint or a miss cannot sound like a successful connection.
     const action = f?.hero?.action;
     if (action !== stroke) {
-      stroke = action;
+      stroke = action; speak(action);
       if (action?.kind === 'swing' && !action.pulses) {
         if (action.answer) notes(DODGE.draw); // DODGE
         const rise = action.combo === 2;
@@ -81,6 +82,7 @@ export function sound(audio, where = null) {
     }
     const boss = f?.primary?.boss;
     if (playing !== !!f || boss !== motif) {
+      if (f && !playing) audio?.speak?.say('go'); // VOICE: a word when a fight begins
       playing = !!f; motif = boss; beat = next = 0;
       audio?.music?.(!f ? 'walk' : boss ? 'off' : 'battle');
     }
@@ -93,13 +95,24 @@ export function sound(audio, where = null) {
     if (!(beat % 2)) play(1600, 300, .185, .091, 'wind', lag, true);
     next = now + lag + .269 - .015 * (f.primary.phase || 1); beat++;
   }
+  // VOICE (echo/say.js): a shout with every blow, the great spell by its name, a cry when it hurts, a word when it is won. A friend's fight has no voice here.
+  function speak(a) {
+    if (a?.kind === 'swing' && !a.pulses) audio?.speak?.say(a.combo === 3 || a.answer ? 'heavy' : 'blow');
+    else if (a?.skill && !a.paid) audio?.speak?.say(classOf(a.skill) === 'ultimate' ? a.skill : 'heavy');
+  }
+  function heard(e) {
+    const V = audio?.speak, me = fight?.player; if (!V || !me) return;
+    if (e.type === 'swing' && !e.echo && !['bow', 'staff', 'book'].includes(fight.stats?.family)) V.blade(e.combo === 3 || e.heavy);
+    else if (e.type === 'hurt' && e.to === me && e.amount > 0) V.say('hurt');
+    else if (e.type === 'death' && e.to !== me && e.last) V.say('win');
+  }
   let warning = false;
   const notes = list => { for (const n of list) play(...n); };
   function cue(e) {
     const at = SIDE.has(e.type) && where?.(e.shape?.source || e.to || e.from) || null;
     pan = at ? at.x * (at.back ? .9 : .55) : 0; road = SIDE.has(e.type) || e.type === 'help' ? 'warn' : BLOWS.has(e.type) ? 'hit' : 'you';
     if (at?.back && e.type === 'warn') { warning = true; notes(BEHIND); warning = false; }
-    say(e); pan = 0; road = 'you';
+    heard(e); say(e); pan = 0; road = 'you';
   }
   function say(e) {
     if (arc.cue(e, fight?.player)) return;

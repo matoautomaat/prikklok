@@ -47,7 +47,7 @@ export function createFeel({ audio = () => null, sights = null, R = Math.random 
       else if (GLAD[k]) { react('happy', GLAD[k]); grunt('glad'); }
     },
     update(dt, s, X) {
-      const { p } = s, sp = hypot(p.vx || 0, p.vz || 0), push = X.push || 0; t += dt; audio()?.voice?.(s.who);
+      const { p } = s, sp = hypot(p.vx || 0, p.vz || 0), push = X.push || 0; t += dt; audio()?.voice?.(s.who); audio()?.speak?.who(s.who);
       if (left > 0 && (left -= dt) <= 0) { if (row.length) { feel.now = row.shift(); left = row.shift(); } else feel.now = ''; }
       // leaning on something heavy: teeth together, and every now and then a breath
       if (push > 0.05) { pushT += dt; if (left <= 0.1 || feel.now === 'effort') { row.length = 0; feel.now = pushT % 2.6 > 2.1 ? 'puff' : 'effort'; left = 0.15; } if (pushT > 0.12) grunt('push'); } else pushT = 0;
