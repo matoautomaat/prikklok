@@ -202,7 +202,7 @@
 p.sky-mates { margin: -7px 0 0; padding: 0 0 11px; min-height: 0; color: #7a6f5a; font-size: 13px; line-height: 1.4; }
 p.sky-runs { margin: 0; color: #7a6f5a; font-size: 13px; } .sky-runs b { font-weight: 600; text-align: right; }
 .sky-lines { margin: -4px 0 12px; }
-.sky input[type=range] { appearance: none; -webkit-appearance: none; width: 54%; height: 44px; background: linear-gradient(90deg, var(--jade) var(--v), #ddceaa var(--v)) center / 100% 2px no-repeat; cursor: pointer; touch-action: pan-y; }
+.sky input[type=range] { appearance: none; -webkit-appearance: none; width: 54%; height: 44px; background: linear-gradient(90deg, var(--jade) var(--v), #ddceaa var(--v)) center / 100% 2px no-repeat; cursor: pointer; touch-action: pan-y; } .sky.is-touch input[type=range] { pointer-events: none; } .sky.is-touch input[type=range]::-webkit-slider-thumb { pointer-events: auto; width: 28px; height: 28px; } .sky.is-touch input[type=range]::-moz-range-thumb { pointer-events: auto; width: 26px; height: 26px; } /* a finger moves the button; a swipe over the line scrolls the page and leaves the sound alone */
 .sky input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; border-radius: 50%; background: var(--paper); border: 2px solid var(--jade); box-shadow: 0 0 0 3px var(--paper); }
 .sky input[type=range]::-moz-range-thumb { width: 17px; height: 17px; border-radius: 50%; background: var(--paper); border: 2px solid var(--jade); }
 label.sky-line { position: relative; } /* the hidden checkbox stays in its own row: else a tap on it scrolls the paper away */
