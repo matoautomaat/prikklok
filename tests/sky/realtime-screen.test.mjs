@@ -77,11 +77,12 @@ test('what now: how much is missing, or a button to the very thing when it can b
 });
 
 // ui.js needs a whole page; the piece itself is lifted out of the file, so that the test reads what the game runs.
-test('Turn your phone: a small word, once on this device, and it never stops you', () => {
+test('Turn your phone: once on this device, for a moment, and never in the way of playing upright', () => {
   const src = readFileSync(new URL('../../web/sky/ui.js', import.meta.url), 'utf8'), from = src.indexOf('let turned = false; function tip()'), body = src.slice(from, src.indexOf('\n  }', from) + 4);
-  assert.ok(from > 0); assert.match(src, /root\.classList\.add\('is-upright'\)/, 'upright is a way to play');
-  const kept = new Map(), page = upright => { const seen = [], win = { localStorage: { getItem: k => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v) }, matchMedia: () => ({ matches: upright }) };
-    const turn = { classList: { add: () => seen.push('on'), remove: () => seen.push('off') } }, root = { classList: { contains: k => k === 'is-touch' } };
-    new Function('win', 'turn', 'root', 'soon', 'at', body + '; tip();')(win, turn, root, (_, ms, f) => f(), null); return seen; };
-  assert.deepEqual(page(false), [], 'a phone lying down is never told'); assert.deepEqual(page(true), ['on', 'off'], 'it goes away by itself'); assert.deepEqual(page(true), [], 'and it does not come back');
+  assert.ok(from > 0); assert.match(src, /root\.classList\.add\('is-upright'\)/); assert.doesNotMatch(src, /turnOnce/);
+  const kept = new Map(), page = (tall, broken = false) => { const cls = new Set(), later = []; const win = { localStorage: { getItem: k => { if (broken) throw 1; return kept.get(k); }, setItem: (k, v) => { if (broken) throw 1; kept.set(k, v); } }, matchMedia: () => ({ matches: q.tall }) }, turn = { classList: { add: c => cls.add(c), remove: c => cls.delete(c) } };
+    const q = { tall, cls, later, tip: new Function('win', 'turn', 'root', 'soon', 'at', body + '; return tip;')(win, turn, { classList: { contains: () => true } }, (_, ms, f) => later.push(f), null), run: () => later.shift()?.() }; return q; };
+  let q = page(false); q.tip(); q.run(); assert.equal(q.cls.size, 0, 'on a wide screen it is never shown'); assert.equal(kept.size, 0); q.tall = true; q.tip(); q.run(); assert.ok(q.cls.has('is-on')); assert.ok(kept.has('sky.turn')); q.run(); assert.equal(q.cls.size, 0, 'and it goes by itself');
+  q = page(true); q.tip(); q.run(); assert.equal(q.cls.size, 0, 'the second time it is not even shown');
+  q = page(true, true); q.tip(); q.run(); assert.ok(q.cls.has('is-on'), 'a private window has no memory: shown, no fault'); q.tip(); assert.equal(q.later.length, 1);
 });
