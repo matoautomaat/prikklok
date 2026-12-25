@@ -20,7 +20,6 @@ import { createMeter } from './echo/meter.js';
 import { createStore } from './echo/store.js';
 import { createWay, wishOf } from './echo/guide.js';
 import { createLights } from './echo/lights.js';
-import { createFaces } from './echo/faces.js';
 import { createWatch, brokeOff } from './echo/watch.js';
 import { createFeel, nearby } from './echo/feel.js'; // feel
 import { STARTERS } from './echo/rules/core.js';
@@ -35,7 +34,6 @@ import { sameGround } from './combat/same_ground.js';
 import { moor } from './places/wharf.js';
 import { treadOf } from './moves.js'; // OWN MOVES
 import { createSame } from './echo/same_clock.js';
-import { houseNews } from './echo/houses.js'; // HOUSE
 
 const quiet = new Proxy({}, { get: () => () => {} }); // no sound: every call does nothing
 const mix = (a, b, k) => a + (b - a) * k, wrap = a => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; };
@@ -289,11 +287,11 @@ async function begin({ root, lang = 'nl', me = {}, onExit = () => {}, opts = {},
 
   // ------------------------------------------------------------ the screens
   const go = s => { state = s; const on = s === 'play'; w.playing = on; ui.show(on ? null : s); if (on) { input.attach(); acc = 0; } else { input.detach(); tell(null); ui.act(null); } };
-  const faces = () => (parts.faces ||= createFaces({ w, C, crowd: () => parts.beasts, sky: () => sky }));
+  let facing = null; const faces = () => (facing ||= import('./echo/faces.js').then(m => (parts.faces ||= m.createFaces({ w, C, crowd: () => parts.beasts, sky: () => sky })), e => { facing = null; throw e; })); // comes with the first part that shows a portrait, not before the first picture
   const lent = cam.take ? cam : { take(f) { G.lens = f; }, release() { G.lens = null; } }; // the film of a new zone: it gets the picture as it would be, and turns it into its own
   // a part that is only fetched when it is needed: parts[k] = m[make](what it needs)
   // (asked for twice while it is still on its way, a second click on a slow line: the same one, or a second book stays open over the game for good)
-  const coming = {}, need_ = (k, ...a) => (coming[k] ||= fetch_(k, ...a).finally(() => { delete coming[k]; })), fetch_ = async (k, file, make, more) => { if (parts[k]) return parts[k]; try { const m = await import(file); if (closed) return null; const part = await m[make]({ W, C, w, cam, same, me: at, beasts: parts.beasts, ui, get audio() { return audio; }, fx: w.fx, look: w.look, pieces: w.pieces, store, root: el, lang: t.lang, t, save, input, you, p, X, faces: faces(), pack: () => parts.pack, sky: () => sky, nav: null, show, hop, play, feel, duel: guardFight, giant: giantFight, get sound() { return parts.travel?.sound || null; }, ...more }); if (closed) { part?.dispose?.(); return null; } return (parts[k] = part); } catch (e) { if (!/Failed to fetch|Importing|error loading/i.test(e?.message || '')) console.error(e); console.warn('sky: without ' + k); return null; } };
+  const coming = {}, need_ = (k, ...a) => (coming[k] ||= fetch_(k, ...a).finally(() => { delete coming[k]; })), fetch_ = async (k, file, make, more) => { if (parts[k]) return parts[k]; try { const m = await import(file); if (closed) return null; const part = await m[make]({ W, C, w, cam, same, me: at, beasts: parts.beasts, ui, get audio() { return audio; }, fx: w.fx, look: w.look, pieces: w.pieces, store, root: el, lang: t.lang, t, save, input, you, p, X, faces: await faces(), pack: () => parts.pack, sky: () => sky, nav: null, show, hop, play, feel, duel: guardFight, giant: giantFight, get sound() { return parts.travel?.sound || null; }, ...more }); if (closed) { part?.dispose?.(); return null; } return (parts[k] = part); } catch (e) { if (!/Failed to fetch|Importing|error loading/i.test(e?.message || '')) console.error(e); console.warn('sky: without ' + k); return null; } };
   async function openBook(tab, focus) {
     if (state !== 'play' || scene || G.leaving || parts.combat?.on || parts.combat?.paused) return; guard('resto', o => o.stop()); guard('alive', o => o.stop?.()); guard('village', o => o.stop()); audio.play?.('pick'); const B = await need_('book', './echo/book.js', 'createBook', { hooks: { close: closeBook, light: () => parts.light && { way: () => guard('light', o => o.way()), use: (how, kind) => { closeBook(); guard('light', o => o[how](kind)); } }, grow: c => { closeBook(); grow(c); }, photo: () => { closeBook(); photo(); }, goto: k => { goal = k; G.wishT = 0; closeBook(); }, leave: () => close(true), look: o => { save.setLook(o); w.people.dress(you, save.look); }, set: sets, runs: () => { const [fps, mb] = meter.words(); return t('runs.now', { fps, mb: String(mb).replace('.', lang === 'zh' ? '.' : ',') }); }, sky: () => sky, wilds: () => wilds, friends: () => parts.friends || null, together: canTalk, area: () => G.area?.key, goal: () => (wish && wish.x != null && !wish.soft ? wish : null) } }); if (!B || state !== 'play' || closed) return; go('book'); audio.wind?.(0); B.open(tab || (wish?.book ? 'friends' : null), focus || wish?.book);
   }
@@ -367,7 +365,7 @@ async function begin({ root, lang = 'nl', me = {}, onExit = () => {}, opts = {},
   let lock = null; const awake = async () => { try { lock = await win.navigator.wakeLock?.request('screen'); } catch { /* fine */ } }; clean.push(() => lock?.release?.().catch(() => {}));
   // two rare lines of the server: the last powers of the hero are yours (also for a save from before), or a fight from before an update was closed
   const tidings = what => { const a = what.answer, k = a?.again ? null : a?.crown ? 'say.crown' : a?.how === 'old' ? 'say.old' : null; if (k) setTimeout(() => { if (!closed) ui.say(t(k), { icon: k === 'say.crown' ? 'grow' : 'paw', ms: 5200 }); }, state === 'load' ? 7000 : what.action === 'huntEnd' && a.won ? 7600 : 900); };
-  clean.push(store.on((s, what) => { tidings(what); if (what.answer && state !== 'load') setTimeout(() => { if (!closed) houseNews(what.answer, ui, t.lang); }, 1500); /* HOUSE */ if ('offline' in what) { if (!what.offline && G.full) arms(); ui.offline(what.offline); ui.say(t(what.offline ? 'say.offline' : 'say.online'), { icon: what.offline ? 'offline' : 'check' }); return; } if (state === 'load') return; lights.set(there(s)); bag(); sync(); parts.book?.changed?.(what); const g = what.answer?.got; if (g?.thing) setTimeout(() => ui.say(t('say.thing', { n: t('t_' + g.thing) }), { icon: 'home', ms: 4200 }), 1400); }));
+  clean.push(store.on((s, what) => { tidings(what); if (state !== 'load' && (what.answer?.coinsWon || what.answer?.rareWon?.length)) setTimeout(() => import('./echo/houses.js').then(m => { if (!closed) m.houseNews(what.answer, ui, t.lang); }).catch(() => {}), 1500); /* HOUSE */ if ('offline' in what) { if (!what.offline && G.full) arms(); ui.offline(what.offline); ui.say(t(what.offline ? 'say.offline' : 'say.online'), { icon: what.offline ? 'offline' : 'check' }); return; } if (state === 'load') return; lights.set(there(s)); bag(); sync(); parts.book?.changed?.(what); const g = what.answer?.got; if (g?.thing) setTimeout(() => ui.say(t('say.thing', { n: t('t_' + g.thing) }), { icon: 'home', ms: 4200 }), 1400); }));
   const there = s => { const o = {}, n = store.now(); for (const k in s.back) if (s.back[k] > n) o[k] = 1; return o; };
 
   // ------------------------------------------------------------ ready: first you and the world, then everybody who lives there
