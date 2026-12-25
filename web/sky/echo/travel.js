@@ -33,7 +33,7 @@ export const FAN = (here, all = LANDS) => { const i = Math.max(0, all.indexOf(he
 // turn of a slot from the jetty J of a land where you start at S, and where it hangs for a lens at e (x, z): the way it goes along makes it far
 export const turnOf = (o, J, S) => (o.in ? wrap(S.yaw - J.yaw + o.a) : o.a);
 export const hangs = (o, J, S, e) => { const q = J.yaw + turnOf(o, J, S); return { x: e.x * ALONG + Math.sin(q) * o.d, y: o.h, z: e.z * ALONG + Math.cos(q) * o.d }; };
-const WORDS = { board: ['Meevaren', '乘船'], where: ['Waarheen?', '去哪里？'], here: ['Je bent hier', '你在这里'], wind: ['Te veel wind. Straks lukt het weer', '风太大了，等会儿再试'], friend: ['Kies eerst een vriend. Dan vaart het schip', '先选一个朋友，大船才会出发'], hint: ['Hier ligt het reisschip. Het brengt je naar andere landen', '这就是云上大船，可以带你去别的天空之地'], to: ['Naar ', '去'], house: ['House', '小屋'], ...Object.fromEntries(Object.entries(HERD).map(([k, h]) => [k, h.name])) };
+const WORDS = { board: ['Sail along', '乘船'], where: ['Where to?', '去哪里？'], here: ['You are here', '你在这里'], wind: ['Too much wind. It will work again soon', '风太大了，等会儿再试'], friend: ['Choose a friend first. Then the ship sails', '先选一个朋友，大船才会出发'], hint: ['The travel ship is here. It takes you to other lands', '这就是云上大船，可以带你去别的天空之地'], to: ['To ', '去'], ...Object.fromEntries(Object.entries(HERD).map(([k, h]) => [k, h.name])) };
 const say = (k, lang) => WORDS[k]?.[lang === 'zh' ? 1 : 0] || '';
 
 // which models a land brings along: the isles their home.pack (split.mjs), the peak names 'isles' for its sheet but has a pack of its own, the park none (PACK false)
@@ -102,6 +102,7 @@ export function openVeil(root, key, lang, onTap) {
 }
 export function dropVeil(ms = 900) { const v = veil; if (!v) return; veil = null; clearTimeout(v.guard); v.el.style.pointerEvents = 'none'; const bare = () => { if (!veil) v.el.parentNode?.classList.remove('sky-away'); v.el.remove(); }; if (!ms) { bare(); return; } v.el.style.transitionDuration = ms + 'ms'; v.el.classList.remove('on'); setTimeout(bare, ms + 60); }
 
+WORDS.house = ['House', '小屋']; // HOUSE
 // Walking up to the pier can leave momentum in the runner for several frames.
 // Capture the controls here so the picker stays open until a deliberate choice.
 export function openFerryMap(root, here, lang, input, done, more = null) { // more(el, close): a corner of its own (houses.js)
