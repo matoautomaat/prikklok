@@ -528,7 +528,7 @@ export function createHunt(context) {
   }
   const framing = combatFraming(), follow = { C, still: true, lookX: 0, lookY: 0 }, tallLens = giantLens(w.camera, cam); // GIANT
   // The moment of an ultimate: no step is taken while it stands there (scene.js).
-  const scene = createScene({ root, zh, memory: context.save, camera: w.camera, free: (a, b) => clear(C, a.x, a.y, a.z, b.x, b.y, b.z) });
+  const scene = createScene({ root, zh, memory: context.save, camera: w.camera, bodies: () => [...models.values()].map(B => B.root), free: (a, b) => clear(C, a.x, a.y, a.z, b.x, b.y, b.z) });
   // The body and the lights show how far the scene is, the fight itself has not moved: its own time goes back at once.
   function posed(draw) { const a = scene.on && F?.hero.action; if (!a) return draw(); const was = a.t; a.t = Math.max(was, a.contact * .97 * scene.part); try { draw(); } finally { a.t = was; } }
   const lens = createFightLens({ C, cam, camera: w.camera, view: framing }), flick = flicker(); // CAMERA

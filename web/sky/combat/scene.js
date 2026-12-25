@@ -9,12 +9,13 @@ export const LONG = 1.6, AGAIN = 1.2, IN = .16, OUT = .22; // seconds: the first
 const smooth = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
 export const worth = ev => ev.type === 'spell' && ev.stage === 'wind' && classOf(ev.skill) === 'ultimate';
 
+// bodies(): the figures that could stand between you and the lens; they step aside for this moment.
 // memory: { told(key), tell(key) } · free(from, to): 0..1 of the way that nothing stands in
-export function createScene({ root, zh = false, memory = null, camera, free = () => 1 }) {
+export function createScene({ root, zh = false, memory = null, camera, free = () => 1, bodies = () => [] }) {
   const doc = root.ownerDocument, box = doc.createElement('div'); box.className = 'rt-scene'; box.innerHTML = '<span></span><b></b>'; root.append(box);
-  let now = null; const from = camera?.position.clone(), eye = from?.clone(), spot = from?.clone(), turn = camera?.quaternion.clone();
+  let now = null, aside = []; const from = camera?.position.clone(), eye = from?.clone(), spot = from?.clone(), turn = camera?.quaternion.clone();
   const known = id => !!memory?.told?.('rt.scene.' + id);
-  function end() { if (!now) return; if (!known(now.id)) memory?.tell?.('rt.scene.' + now.id); now = null; root.classList.remove('rt-casting'); box.classList.remove('on'); }
+  function end() { if (!now) return; for (const o of aside) o.visible = true; aside = []; if (!known(now.id)) memory?.tell?.('rt.scene.' + now.id); now = null; root.classList.remove('rt-casting'); box.classList.remove('on'); }
   function skip(e) { // -> whether this press was for the scene
     if (!now) return false; e?.preventDefault?.(); e?.stopImmediatePropagation?.();
     if (now.known && now.t > .12 && now.t < now.long - OUT) now.t = now.long - OUT; return true;
@@ -25,7 +26,7 @@ export function createScene({ root, zh = false, memory = null, camera, free = ()
     get on() { return !!now; }, get part() { return now ? smooth(now.t / (now.long * .72)) : 0; }, skip, end,
     begin(id) {
       const s = SKILLS[id]; if (!s || !camera) return; const k = known(id); now = { id, t: 0, long: k ? AGAIN : LONG, known: k };
-      box.dataset.element = s.element; box.firstChild.innerHTML = skillArt(s); box.lastChild.textContent = zh ? s.zh : s.name; root.classList.add('rt-casting'); box.classList.add('on');
+      box.dataset.element = s.element; box.firstChild.innerHTML = skillArt(s); box.lastChild.textContent = zh ? s.zh : s.name; aside = bodies().filter(o => o?.visible); for (const o of aside) o.visible = false; root.classList.add('rt-casting'); box.classList.add('on');
     },
     step(dt) { if (now && (now.t += dt) >= now.long) end(); },
     // After the lens of the fight has its place: in front of you, a little below your eyes, slowly coming nearer.

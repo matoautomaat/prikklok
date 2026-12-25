@@ -85,7 +85,7 @@ export function createDiamond({ root, parent = root, word, zh = false, settings 
     rests(pauseOf(F));
     ids.forEach((id, i) => {
       const b = spells[i], q = stateOf(F, id), full = !q.shut && (q.full >= 1 || q.held);
-      set(i, 'p', Math.round(q.full * 100), v => b.style.setProperty('--p', v + '%'));
+      set(i, 'p', Math.round(q.full * 100), v => b.style.setProperty('--fill', v + '%'));
       set(i, 'full', full, v => {
         b.classList.toggle('is-full', v);
         if (v && F.frame > 2) b.animate?.([{ filter: 'brightness(1.7)', scale: '1.09' }, { filter: 'brightness(1)', scale: '1' }], 300);

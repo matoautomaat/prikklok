@@ -27,14 +27,14 @@
 .sky .rt-diamond .rt-dodge .rt-art { width:62%; height:62% }
 .rt-dodge.is-wait { filter:saturate(.35) brightness(.72) } /* the ring runs round until you can again */
 .rt-dull { filter:grayscale(1) brightness(.62); opacity:.72 }
-.rt-lit { clip-path:inset(calc(100% - var(--p,0%)) 0 0 0); opacity:.8 }
+.rt-lit { clip-path:inset(calc(100% - var(--fill,0%)) 0 0 0); opacity:.8 }
 .rt-diamond .is-full .rt-lit { opacity:1; clip-path:none }
 .rt-diamond .is-full { box-shadow:inset 0 0 0 2px #ffe4a0,inset 0 0 0 4px #0c182494,0 0 13px color-mix(in srgb,var(--glow,#ffe4a0) 75%,transparent) !important }
 /* Ready: small stars walk round the edge. The big one of the three classes burns with rays. */
 .rt-diamond .rt-spell i { position:absolute; inset:-5px; border-radius:50%; pointer-events:none; opacity:0; z-index:1;
   background:radial-gradient(circle at 50% 3px,#fff 0 1.6px,transparent 3.4px),radial-gradient(circle at 91% 74%,#fff 0 1.3px,transparent 3px),radial-gradient(circle at 9% 74%,#fff 0 1.3px,transparent 3px) }
 .rt-diamond .is-full i { opacity:1; animation:rt-walk 3.2s linear infinite }
-.rt-diamond .is-full[data-class=ultimate] { box-shadow:inset 0 0 0 2.5px #fff3c4,inset 0 0 0 4px #0c182460,0 0 22px 4px var(--glow,#ffe4a0) !important }
+.rt-diamond .is-full[data-class=ultimate] { box-shadow:inset 0 0 0 2.5px #fff3c4,inset 0 0 0 4px #0c182460,0 0 22px 4px var(--glow,#ffe4a0) }
 .rt-diamond .is-full[data-class=ultimate] i { inset:-13px; background:repeating-conic-gradient(from 0deg,color-mix(in srgb,var(--glow,#ffe4a0) 85%,#fff) 0 5deg,transparent 9deg 30deg); -webkit-mask:radial-gradient(circle,transparent 62%,#000 64%,transparent 72%); mask:radial-gradient(circle,transparent 62%,#000 64%,transparent 72%); animation-duration:7s }
 @keyframes rt-walk { to { transform:rotate(360deg) } }
 .rt-diamond .is-shut { opacity:.4 !important }
@@ -83,3 +83,11 @@
 .rt-scene[data-element=fire] { --glow:#ff9257 } .rt-scene[data-element=ice] { --glow:#8ceaff } .rt-scene[data-element=gravity] { --glow:#cba9ff } .rt-scene[data-element=lightning] { --glow:#80ccff }
 .sky.rt-casting :is(.rt-field,.rt-hint,.sky-hud) { opacity:0 !important }
 @media (prefers-reduced-motion: reduce) { .rt-scene.on b { animation:none } }
+/* Numbers stand on the outer side, away from the next button. Not ready: a grey button in which the light rises. */
+.sky .rt-diamond .is-left .rt-n,.sky .rt-diamond .is-up .rt-n { right:auto; left:-4px }
+.sky .rt-diamond .rt-spell:not(.is-full) { background:linear-gradient(0deg,#4d6377ee var(--fill,0%),#292c31ee calc(var(--fill,0%) + 2%)); box-shadow:inset 0 0 0 2px #8b9199,0 2px 8px #0b1d3880 }
+.rt-diamond .rt-spell:not(.is-full) .rt-lit { opacity:.55 }
+.sky .rt-diamond .is-full[data-class=ultimate] { animation:rt-burn 1.5s ease-in-out infinite alternate; background:radial-gradient(circle,color-mix(in srgb,var(--glow,#ffe4a0) 55%,#14202c),#14202cee 78%) }
+@keyframes rt-burn { from { box-shadow:inset 0 0 0 2.5px #fff3c4,0 0 14px 2px var(--glow,#ffe4a0) } to { box-shadow:inset 0 0 0 2.5px #fff,0 0 30px 9px var(--glow,#ffe4a0) } }
+.sky .rt-scene span { left:0; right:0; margin:auto; transform:none; width:44px; height:44px; bottom:calc(9% + env(safe-area-inset-bottom,0px) - 46px) }
+@media (prefers-reduced-motion: reduce) { .rt-diamond .is-full[data-class=ultimate] { animation:none } }
