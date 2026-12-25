@@ -79,7 +79,7 @@ export function createShow({ w, C, me, audio, beasts = () => null, arms = () => 
         const h = S.f.hero, A = h.action, m = S.gear && S.blade, fam = S.stats?.family, now = when(F), thin = own ? 0.4 : 0.85; F.c.bones.hand_l.getWorldPosition(hand);
         if (m && S.busy && fam !== 'bow' && fam !== 'book' && fam !== 'staff') { m.updateWorldMatrix(true, false); a.set(0, 0.13, 0).applyMatrix4(m.matrixWorld); b.set(0, m.userData.length || 1, 0).applyMatrix4(m.matrixWorld); (S.trail ||= bladeTrail(ink)).draw(a, b, F.c.root.position, h, now / 1000, S.stats.perk === 'infernal', low || calm || own); }
         else if (m && S.busy) magic.ranged(m, fam, A, hand, S.f.target, thin, low || own);
-        const f = F.fight; if (f || S.spells.length) magic.draw(S, now, { x: F.x, y: F.y, z: F.z, yaw: S.yaw, hero: f && !f.over ? { ...f.hero, dodge: h.dodge > 0 } : {}, hand, foe: S.f.target, skill: A?.skill || 0, load: A?.skill && A.t < A.contact ? Math.min(1, A.t / A.contact) : 0, thin, low: low || own });
+        const f = F.fight; if (f || S.spells.length) magic.draw(S, now, { x: F.x, y: F.y, z: F.z, yaw: S.yaw, hero: f && !f.over ? { ...f.hero, dodge: h.dodge > 0, channel: (f.hero.channel || A?.kind === 'channel') && !(A?.t < A?.contact) } : {}, hand, foe: S.f.target, skill: A?.skill || 0, load: A?.skill && A.t < A.contact ? Math.min(1, A.t / A.contact) : 0, thin, low: low || own });
       }
       if (ink) ink.finish(dt); walk.update(list, dt, own);
     }); },
