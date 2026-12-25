@@ -7,6 +7,7 @@ export const SEA_Y = -.5, DEEP = -1.72, OUT = 17; // how high the sea lies, its 
 export const BOX = { x0: -92, x1: -31, z0: 39, z1: 86 }; // the peaceful place: no wild animal comes in here
 export const BLOBS = [[-60, 52, 28], [-42, 56, 19], [-79, 54, 18], [-60, 66, 22], [-44, 68, 16], [-76, 68, 16]];
 export const WAY = [[-1, 40.4], [-9, 41.6], [-18, 41.8], [-28, 42], [-36, 43.2], [-41, 45]];
+export const SIGN = { x: -3.6, z: 37.7, yaw: .75 }; // the board at the wharf
 export const shoreOf = x => { const u = (x + 60) / 28; return 63 + 4 * u * u; }; // the line of the water: a bay
 export const COURT = { x: -60, z: 52, hx: 7, hz: 3.6 }; // the net stands across it at x
 export const CART = { x: -46, z: 45.6, yaw: .3 }, GRILL = { x: -72.5, z: 45.4, yaw: .25 }, STAGE = { x: -84, z: 49.5, yaw: PI / 2 - .25, y: .5 }, FIRE = { x: -76.5, z: 57.6 }, TOWER = { x: -51, z: 59, yaw: 0, y: 2.6 }, RACK = { x: -37.4, z: 51, yaw: -1.2 }, CASTLE = { x: -56.4, z: 60.4 };
@@ -25,13 +26,15 @@ export const wet = (x, z) => z > 44 && x < -24 && z > shoreOf(x) - 6; // sea and
 export function dig(land) { const old = land.top; land.top = (x, z) => old(x, z) + bed(x, z); }
 
 export function layBeach(K, C, at) {
-  C.wet = wet; const none = { look: 'none' }, post = (x, z, r, h, name) => K.cyl(x, at(x, z) + h, z, r, { ...none, h: h + .4, name });
+  C.wet = wet; C.bay = (x, z) => z > 44 && x < -24 && z > shoreOf(x); // sea: what the map paints blue
+  const none = { look: 'none' }, post = (x, z, r, h, name) => K.cyl(x, at(x, z) + h, z, r, { ...none, h: h + .4, name });
   C.shore.push({ x: 0, y: 0, z: 0, blobs: [[-60, 60, 20], [-44, 60, 16], [-78, 60, 16], [-60, 50, 9], [-46, 50, 8], [-74, 50, 8], [-84, 50, 7]] }); K.path(3, ...WAY); K.path(3, [-41, 45], [-50, 43.6], [-62, 43], [-74, 43.4], [-83, 45]);
   for (const [name, x, z] of PALMS) post(x, z, .3, 3, name === 'tree_round' ? 'palm' : name);
   for (const [x, z] of [[-34, 41.2], [-43.4, 42.2], [-57, 41], [-70.4, 41.4], [-81, 42.4]]) K.lantern(x, at(x, z), z, { yaw: 0, lit: true });
   for (const [q, hx, hz, h, name] of [[CART, 1.05, .55, 1.1, 'cart'], [GRILL, .95, .4, .95, 'grill']]) K.box(q.x, at(q.x, q.z) + h, q.z, hx, hz, { ...none, yaw: q.yaw, h: h + .3, name });
   for (const s of [-1, 1]) post(COURT.x, COURT.z + s * (COURT.hz + .5), .12, 2.5, 'net'); // the net itself lets you through: nobody gets stuck in it
   K.box(STAGE.x, STAGE.y, STAGE.z, 3, 1.9, { ...none, yaw: STAGE.yaw, h: STAGE.y + .6, name: 'stage' });
+  post(SIGN.x, SIGN.z, .12, 1.8, 'sign');
   // the tower: a floor on legs, and a broad stair behind it
   K.box(TOWER.x, TOWER.y + at(TOWER.x, TOWER.z), TOWER.z, 1.35, 1.35, { ...none, h: .3, name: 'tower' }); C.towerY = TOWER.y + at(TOWER.x, TOWER.z);
   Object.assign(K.ramp(TOWER.x, TOWER.z - 3.75, .7, 2.4, at(TOWER.x, TOWER.z - 6.15), C.towerY, { ...none, h: .3, name: 'stair' }), { ux: 0, uz: 1 }); // up to the south

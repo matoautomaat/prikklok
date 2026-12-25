@@ -28,7 +28,7 @@ function palm(M, x, y, z, h, lean, yaw, seed) {
 }
 export function createThings({ C, w, plate }) {
   const look = w.look, root = new THREE.Group(), g = C.ground, own = [], low = w.tier === 'low'; root.name = 'beach-things';
-  const wood = look.toon({ kind: 'wood', vertexColors: true, gloss: .2 }), plain = look.toon({ kind: 'plain', vertexColors: true });
+  const wood = look.toon({ kind: 'wood', vertexColors: true, gloss: .25 }), plain = look.toon({ kind: 'plain', vertexColors: true });
   const part = (name, f, m, shade = true) => { const M = maker(); f(M); const o = new THREE.Mesh(M.done(), m); o.name = 'beach-' + name; o.castShadow = shade; o.receiveShadow = true; o.matrixAutoUpdate = false; root.add(o); own.push(o.geometry); return o; };
   const place = (M, q, y = g(q.x, q.z)) => spot(M, q.x, y, q.z, q.yaw || 0);
   part('wood', M => {

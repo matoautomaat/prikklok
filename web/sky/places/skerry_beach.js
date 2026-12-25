@@ -26,7 +26,8 @@ export const wet = (x, z) => z > 44 && x < -24 && z > shoreOf(x) - 6; // sea and
 export function dig(land) { const old = land.top; land.top = (x, z) => old(x, z) + bed(x, z); }
 
 export function layBeach(K, C, at) {
-  C.wet = wet; const none = { look: 'none' }, post = (x, z, r, h, name) => K.cyl(x, at(x, z) + h, z, r, { ...none, h: h + .4, name });
+  C.wet = wet; C.bay = (x, z) => z > 44 && x < -24 && z > shoreOf(x); // sea: what the map paints blue
+  const none = { look: 'none' }, post = (x, z, r, h, name) => K.cyl(x, at(x, z) + h, z, r, { ...none, h: h + .4, name });
   C.shore.push({ x: 0, y: 0, z: 0, blobs: [[-60, 60, 20], [-44, 60, 16], [-78, 60, 16], [-60, 50, 9], [-46, 50, 8], [-74, 50, 8], [-84, 50, 7]] }); K.path(3, ...WAY); K.path(3, [-41, 45], [-50, 43.6], [-62, 43], [-74, 43.4], [-83, 45]);
   for (const [name, x, z] of PALMS) post(x, z, .3, 3, name === 'tree_round' ? 'palm' : name);
   for (const [x, z] of [[-34, 41.2], [-43.4, 42.2], [-57, 41], [-70.4, 41.4], [-81, 42.4]]) K.lantern(x, at(x, z), z, { yaw: 0, lit: true });
