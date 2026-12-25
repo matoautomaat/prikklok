@@ -90,17 +90,17 @@ export const DISH_IDS = Object.keys(DISHES);
 const BASE = { s1: 'steamer', s2: 'steamer', s3: 'steamer', k0: 'counter', k1: 'rack', k3: 'board', k4: 'board' };
 export const SHIFTS = [
   { id: 'learn', name: ['First dumplings', '第一笼饺子'], tip: ['Take, chop, steam, serve', '拿菜，切好，蒸熟，上菜'], long: 150, burns: false, dirty: false, plates: 4, dishes: { dumplings: 1 }, first: ['dumplings', 'dumplings'],
-    put: { ...BASE, n4: 'crate:dough' }, off: ['back', 'hook', 'w1', 'w2', 'w3', 'w4'], carts: [], gap: [19, 13, 10, 8], stars: [[60, 140, 230], [120, 230, 330], [170, 310, 430], [210, 380, 530]] },
+    put: { ...BASE, n4: 'crate:dough' }, off: ['back', 'hook', 'w1', 'w2', 'w3', 'w4'], carts: [], gap: [15, 9.5, 7.5, 6], stars: [[80, 250, 420], [140, 380, 620], [200, 520, 760], [270, 700, 950]] },
   { id: 'fire', name: ['Hot woks', '火旺锅热'], tip: ['Take it off before it burns', '别烧糊了，快出锅'], long: 180, burns: true, dirty: false, plates: 4, dishes: { friedrice: 2, dumplings: 1 }, first: ['friedrice', 'dumplings'],
-    put: { ...BASE, w1: 'pot', w2: 'pot', w3: 'wok', w4: 'wok', n0: 'crate:rice', n1: 'crate:egg', n4: 'crate:dough' }, off: ['back'], carts: [], gap: [22, 14, 11, 9], stars: [[90, 180, 270], [180, 300, 420], [250, 400, 540], [300, 480, 650]] },
+    put: { ...BASE, w1: 'pot', w2: 'pot', w3: 'wok', w4: 'wok', n0: 'crate:rice', n1: 'crate:egg', n4: 'crate:dough' }, off: ['back'], carts: [], gap: [15.5, 9, 7, 6], stars: [[80, 300, 560], [200, 560, 850], [300, 780, 1020], [370, 950, 1150]] },
   { id: 'plates', name: ['Pile of plates', '盘子山'], tip: ['Dirty plates come back. Wash them', '脏盘子回来了，洗一洗'], long: 180, burns: true, dirty: true, plates: 4, dishes: { sweetsour: 2, friedrice: 2, dumplings: 1 }, first: ['sweetsour', 'dumplings'],
-    put: { ...BASE, w1: 'pot', w2: 'pot', w3: 'wok', w4: 'wok', k0: 'sink', k5: 'board', n0: 'crate:rice', n1: 'crate:egg', n4: 'crate:dough', n5: 'crate:chicken', n6: 'crate:pepper' }, off: [], carts: [], gap: [24, 15, 11.5, 9.5], stars: [[80, 160, 240], [150, 280, 420], [210, 390, 550], [270, 480, 660]] },
+    put: { ...BASE, w1: 'pot', w2: 'pot', w3: 'wok', w4: 'wok', k0: 'sink', k5: 'board', n0: 'crate:rice', n1: 'crate:egg', n4: 'crate:dough', n5: 'crate:chicken', n6: 'crate:pepper' }, off: [], carts: [], gap: [17, 10, 8, 6.6], stars: [[70, 260, 480], [160, 480, 780], [240, 680, 980], [300, 850, 1150]] },
   { id: 'split', name: ['Two sides', '左右厨房'], tip: ['The kitchen is cut in two. Throw it across', '厨房分两边，扔过去吧'], long: 180, burns: true, dirty: true, plates: 5, dishes: { beefgreen: 2, soup: 2, fishginger: 2 }, first: ['soup', 'fishginger'],
     put: { ...BASE, w1: 'pot', w2: 'pot', w3: 'wok', w4: 'wok', k0: 'sink', k5: 'board', n4: 'crate:fish', n5: 'crate:scallion', n6: 'crate:noodle', n7: 'crate:beef', n8: 'crate:broccoli' }, off: ['n3'],
-    carts: [{ from: [-19.6, -3.2] }, { from: [-19.6, 0.14] }], gap: [27, 16, 12.5, 10.5], stars: [[70, 140, 210], [130, 270, 410], [190, 380, 560], [240, 460, 660]] },
+    carts: [{ from: [-19.6, -3.2] }, { from: [-19.6, 0.14] }], gap: [23, 14, 11, 8.5], stars: [[45, 170, 330], [90, 320, 530], [100, 360, 620], [200, 620, 940]] },
   { id: 'newyear', name: ['New Year rush', '年夜饭'], tip: ['Halfway the carts roll. Find the other way round', '半场推车会动，换条路走'], long: 210, burns: true, dirty: true, plates: 5, dishes: { friedrice: 2, dumplings: 2, fishginger: 2, soup: 1, duckroll: 2 }, first: ['dumplings', 'friedrice', 'duckroll'],
     put: { ...BASE, w1: 'pot', w2: 'pot', w3: 'wok', w4: 'wok', k0: 'sink', k5: 'board', n0: 'crate:rice', n1: 'crate:egg', n2: 'crate:pancake', n3: 'crate:dough', n4: 'crate:fish', n5: 'crate:scallion', n6: 'crate:noodle', n7: 'crate:duck', n8: 'crate:cucumber' }, off: [],
-    carts: [{ from: [-22.5, -2.65], to: [-19.6, -3.2] }, { from: [-19.6, 0.14], to: [-22.5, -0.25] }], gap: [25, 15, 11.5, 9.5], stars: [[90, 170, 250], [180, 340, 500], [260, 480, 660], [330, 590, 800]] },
+    carts: [{ from: [-22.5, -2.65], to: [-19.6, -3.2] }, { from: [-19.6, 0.14], to: [-22.5, -0.25] }], gap: [20, 11, 8.5, 6.6], stars: [[90, 300, 540], [170, 530, 850], [260, 780, 1120], [330, 1000, 1360]] },
 ];
 export const CALM = [1.35, 1.1, 1, 1]; // how much longer a card waits, for 1, 2, 3, 4 people
 export const MORE_PLATES = [0, 0, 1, 1];
