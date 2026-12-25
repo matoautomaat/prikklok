@@ -19,7 +19,7 @@ import { statsFor } from './mates_say.js';
 import { createMateSound } from './mates_sound.js';
 import { createWalk } from './mates_walk.js';
 
-export const HELD = 45, FULL = 30, KNEEL = 0.65, LIE = 2.9, WALKS = { low: [1, 0], medium: [2, 1], high: [3, 2] }; SHARP = { low: [5, 0], medium: [10, 0], high: [14, 9] }, SOFT = 3.5; // metres you still see a weapon, metres you see spells and strokes; s on one knee, s until he stands again; companions of the nearest friend and of the next; metres from the lens to where the nearest and the next keep their fine figure (13,500 triangles, the light one 2,300), and everybody else
+export const HELD = 45, FULL = 30, KNEEL = 0.65, LIE = 2.9, WALKS = { low: [1, 0], medium: [2, 1], high: [3, 2] }, SHARP = { low: [5, 0], medium: [10, 0], high: [14, 9] }, SOFT = 3.5; // metres you still see a weapon, metres you see spells and strokes; s on one knee, s until he stands again; companions of the nearest friend and of the next; metres from the lens to where the nearest and the next keep their fine figure (13,500 triangles, the light one 2,300), and everybody else
 export const most = tier => (tier === 'low' ? 1 : 2); // friends with everything; the others have weapon, blows and dodge, without ribbons, spells, companions and sound
 
 // Out of the way of your own fight: beside the line from the lens to you, and beside the line from you to your animal. -> [dx, dz], at most 1.7 m
