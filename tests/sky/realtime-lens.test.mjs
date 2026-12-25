@@ -55,6 +55,13 @@ test('a phone held upright: near enough to read the animal, and both of you in t
   for (const [x, z] of [[0, 1.8], [0, 4], [2.5, 1.5], [-3, 0], [1, -2.5]]) { const S = scene(SCREENS.phone, { at: { x, z }, touch: true }); S.step(0, 260); const far = S.camera.position.distanceTo(new Vector3(S.me.x, .9, S.me.z));
     assert.ok(far < 8.6, x + ',' + z + ': ' + far.toFixed(1) + ' m'); assert.ok(inside(S.at()) && inside(S.at(S.me, .9)) && inside(S.at(S.me, 1.7)), x + ',' + z); assert.ok(S.hidden() < .3); }
 });
+test('you begin with your back to the animal: the lens does not wait, it brings it into the picture', () => {
+  for (const [name, aspect] of Object.entries(SCREENS)) for (const [x, z] of [[0, -3], [1.5, -4], [-3, -1.5]]) {
+    const S = scene(aspect, { at: { x, z }, wait: 1, touch: name !== 'pc' }); let n = 0; while (!inside(S.at()) && n < 300) { S.step(); n++; }
+    assert.ok(n * DT < .95, `${name} ${x},${z}: after ${(n * DT).toFixed(2)} s`); assert.ok(S.most < 4.2 * DT, `${(S.most / DT).toFixed(1)} rad/s`); // it was 1.4 to 2.0 s
+  }
+  const A = scene(SCREENS.phone, { at: { x: 0, z: 3 }, wait: 1, touch: true }), yaw = A.cam.yaw; A.step(0, 50); assert.equal(A.cam.yaw, yaw, 'whom you see already: your view stays as you had it');
+});
 test('less movement: it turns less and slower, but nobody is lost', () => {
   const A = scene(SCREENS.lying), B = scene(SCREENS.lying, { reduced: true }); A.step(0, 200); B.step(0, 200);
   assert.ok(Math.abs(B.cam.yaw) < Math.abs(A.cam.yaw)); assert.ok(B.most <= A.most);

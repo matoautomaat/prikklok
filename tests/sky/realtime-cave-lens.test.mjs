@@ -9,7 +9,7 @@ import { floorAt } from '../../web/sky/sim.js';
 import { giantLens } from '../../web/sky/combat/view_giant_cam.js';
 import { combatFraming, steer } from '../../web/sky/combat/framing.js';
 
-const C = makeCourse({ level: 2 }), DT = 1 / 60, { sin, cos, atan2, hypot, PI, max, min, abs, exp } = Math;
+const C = makeCourse({ level: 2 }); C.late?.(); const DT = 1 / 60, { sin, cos, atan2, hypot, PI, max, min, abs, exp } = Math;
 function stand(id, a, aspect, through) {
   const g = C.guards.find(q => q.id === id), wall = C.walls.B; let at = null;
   for (let r = 3; r < 30; r += .5) { const x = g.x + sin(a) * r, z = g.z + cos(a) * r; if (wall.sd(x, z, g.y + 1) < .9 || abs(floorAt(C, x, z, g.y + 1.5) - g.y) > 1.5) break; at = { x, z, r }; }
@@ -28,4 +28,4 @@ for (const id of ['krakel', 'holle']) for (const [name, aspect] of [['upright', 
   let n = 0; for (let k = 0; k < 24; k++) { const q = stand(id, k / 24 * PI * 2, aspect, true); if (!q) continue; n++; assert.ok(q.pitch < .9, `place ${k}: looks down from ${q.pitch.toFixed(2)}`); assert.ok(q.giant && q.you, 'place ' + k); }
   assert.ok(n > 15, n + ' places');
 });
-test('outside a giant fight the walls count as before', () => { assert.ok(stand('krakel', 0, 390 / 844, false).pitch > 1); });
+test('outside a giant fight the walls count as before', () => { assert.ok(stand('krakel', PI / 4, 390 / 844, false).pitch > 1); });
