@@ -24,7 +24,7 @@ const G = (from, to, tag, line, open, after) => S(from, to, tag, line, open, aft
 // A part: name, ticks, how it moves, options. Options: v m/s · r metres from you · n so many times in a row · open: it stands open in it ·
 // guard: { let, front } what a cut still does to its shell · breaks: 'strong' | 'side' | 'two' what breaks the habit · bait: it waits for your blow · slow: how fast it turns
 const P = (k, ticks, move = 'still', o = {}) => ({ k, ticks, move, ...o });
-// from, to: metres · every: after so many strings · when: 'press' also at once when you hammer · 'third' only after your third cut · ways: one of these, by chance
+// from, to: metres · every: after so many strings · trick: it only seems to strike · when: 'press' also at once when you hammer · 'third' only after your third cut · ways: one of these, by chance
 const H = (id, o, ...ways) => ({ id, from: 0, to: 9, every: 2, ...o, ways: ways.map(([parts, then, ...more]) => ({ parts: parts.flatMap(p => Array.from({ length: p.n || 1 }, (_, i) => ({ ...p, n: i + 1 }))), then: then || null, else: more[0] || null })) });
 
 export const HABITS = {
@@ -51,7 +51,7 @@ export const HABITS = {
   // The lamp goes out and it jumps away, it hops left, right, left. Light again: now it comes.
   lumi: H('zigzag', { to: 9 }, [[P('dark', 24, 'back', { v: 7.5, lift: .45 }), P('hop', 14, 'zig', { n: 3, v: 6 }), P('light', 12)], S(0, 6, '', 'puff24 14 puff20', 42)]),
   // A stroke with a dry brush: no drop, no light, nothing comes. The second one is real.
-  inkra: H('sham', { to: 5 }, [[P('sham', 26, 'still'), P('still', 16)], S(0, 6, '', 'back24 16 nip18', 46)]),
+  inkra: H('sham', { trick: true, to: 5 }, [[P('sham', 26, 'still'), P('still', 16)], S(0, 6, '', 'back24 16 nip18', 46)]),
   // It hops away to drink from its own bowl and gets a little back. Two cuts spill it.
   kwaki: H('sip', { to: 6 }, [[P('off', 22, 'back', { v: 6.5, lift: .5 }), P('sip', 62, 'still', { breaks: 'two', sip: .05 }), P('full', 14)], null]),
   // Its house towards you, and it turns slowly. Walk round it.
@@ -59,7 +59,7 @@ export const HABITS = {
   // It counts: a leaf goes up for every cut, and after the third it strikes. Two cuts, one step back.
   lotil: H('third', { when: 'third' }, [[P('leaf', 10)], S(0, 5, 'R', 'back24 18 claw20', 60)]),
   // It jumps back, storms at you and stops short, shaking its head. Only after that it bites.
-  snippo: H('mock', { to: 9 }, [[P('off', 24, 'back', { v: 7, lift: .3 }), P('rush', 30, 'to', { v: 8, r: 1.9 }), P('stop', 18)], S(0, 4, '', 'nip24 14 nip16 14 nip16', 66)]),
+  snippo: H('mock', { trick: true, to: 9 }, [[P('off', 24, 'back', { v: 7, lift: .3 }), P('rush', 30, 'to', { v: 8, r: 1.9 }), P('stop', 18)], S(0, 4, '', 'nip24 14 nip16 14 nip16', 66)]),
   // Three taps give the beat; four blows fall on it. Then its arms are tired.
   trommo: H('roll4', { every: 3, to: 5 }, [[P('tap', 14, 'still', { n: 3 })], S(0, 5.5, '', 'thump26 18 thump26 18 thump26 18 thump26', 108, 'tired')]),
   // It fans its feathers and stares. Strike and it answers; wait and it blinks.
@@ -206,6 +206,9 @@ export function due(F, e, d) {
   const h = habitOf(e); if (e.boss && dist(e, e.home) > LAIR) return null; // home first
   if (!h || h.when === 'third' || e.next || d < h.from || d > h.to) return null;
   if (!fresh(F, e) || !(e.count > 0) || e.count - (e.hab || 0) < (e.hab ? h.every : 1)) return null;
+  if (h.trick && !e.known) { // JOIN: a blow that never comes only after you have seen its own real one: that one first
+    const own = KITS[e.species].strings.find(s => s.tag === 'H'); e.next = { ...own, from: 0, to: 9 }; e.nextTill = F.t + WAIT; return null;
+  }
   e.hab = e.count; // its turn: it takes it, or lets it go by this once
   return !e.shown || F.rand() < .8 ? (e.shown = true, h) : null;
 }

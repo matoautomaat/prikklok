@@ -23,6 +23,17 @@ test('every kind shows its own habit within half a minute, and nobody else has t
     for (const r of l) for (const v of r.events) if (v[1] === 'habit') assert.ok([HABITS[s].id, 'through', 'cut', 'empty', 'tired'].includes(v[2]), s + ' ' + v[2]);
   }
 });
+test('a blow that never comes: only after you have seen the real first blow of its kind', () => {
+  for (const s of ids) assert.equal(!!HABITS[s].trick, ['inkra', 'snippo'].includes(s), s);
+  for (const s of ['inkra', 'snippo']) for (let seed = 1; seed <= 6; seed++) {
+    const F = fight([{ species: s }], { seed }), e = F.primary, p = F.player; let first = null, real = false; const own = KITS[s].strings.find(q => q.tag === 'H').steps.at(-1).id;
+    for (let i = 0; i < 2400 && !first; i++) {
+      const d = far(p, e); F.step({ attack: i % 24 === 0 && d < 2.6, aim: to(p, e) }); if (F.hero.hp > 0) F.hero.hp = F.hero.max; e.hp = e.max; real ||= e.cue?.id === own;
+      if (F.events.some(v => v.type === 'habit' && v.id === HABITS[s].id)) first = { real };
+    }
+    assert.ok(first, s + ' never did it'); assert.ok(first.real, `${s} ${seed}: before its own blow`);
+  }
+});
 test('a giant fights each part of its fight in another way', () => {
   for (const id in PHASES) {
     assert.equal(new Set(PHASES[id].map(h => h.id)).size, 3); assert.equal(new Set(GIANTS[id].map(p => p.keep + ' ' + p.gait)).size, 3, id);
