@@ -24,15 +24,6 @@ export function dodged({ part = 1, left = 0 }, word) {
   const more = [, '一个', '两个', '三个', '四个', '五个'][left] || left + '个';
   return part > 1 ? word('Dodged again, more to go: ' + left,'又躲开了，还有' + more) : word('First one dodged, more to go: ' + left,'躲开第一个，还有' + more);
 }
-// The companions help by themselves. With E on a keyboard you ask for it, or keep them waiting: this says what came of it.
-export function orderNote(ev, word) {
-  if (ev.type === 'hold') return ev.on ? word('Your friends wait for your sign','伙伴待命，等你示意') : word('Your friends help on their own again','伙伴会自动帮忙');
-  if (ev.type !== 'nohelp') return '';
-  if (ev.wait == null) return word('Nobody is walking with you','没有伙伴同行');
-  if (ev.wait <= 0) return word('Still too far away','离得太远了');
-  const n = Math.ceil(ev.wait);
-  return n === 1 ? word('Your friend can help again in 1 second','伙伴还要 1 秒') : word(`Your friend can help again in ${n} seconds`, `伙伴还要 ${n} 秒`);
-}
 export function createHud({ root, t, word, w, store, save, settings, name: user, menu, back, near, shared = null }) {
   const box = document.createElement('div');
   box.className = 'rt';
@@ -112,7 +103,7 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
     write(text, Math.ceil(h.hp) + ' / ' + h.max + (h.shield ? '  + ' + Math.round(h.shield) : ''));
     write(enemyText, Math.ceil(big.hp) + ' / ' + big.max + (e.shield ? '  + ' + Math.round(e.shield) : ''));
     // Two things at most: this line is short, the bar of the animal is beside it.
-    write(status, [h.answer > 0 && word('Strike back!','反击！') /* DODGE */, h.hover > 0 && word('Flight','飞行') + ' ' + Math.ceil(h.hover), h.combo > 1 && '×' + h.combo, F.hold && F.companions.length > 0 && word('Friends waiting','伙伴待命'), h.overcharge && !h.answer && word('Storm','风暴')].filter(Boolean).slice(0, 2).join('  ·  '));
+    write(status, [h.answer > 0 && word('Strike back!','反击！') /* DODGE */, h.hover > 0 && word('Flight','飞行') + ' ' + Math.ceil(h.hover), h.combo > 1 && '×' + h.combo, h.overcharge && !h.answer && word('Storm','风暴')].filter(Boolean).slice(0, 2).join('  ·  '));
     const n = practice?.count(); // straw has no life to show: what your blow, your string and a second were worth
     if (practice) { bar.classList.toggle('is-quiet', !n); if (n) write(story, word(`Hit ${n.hit}  ·  combo ${n.string}  ·  per second ${n.second}`, `单次 ${n.hit}  ·  连击 ${n.string}  ·  每秒 ${n.second}`)); }
     else write(story, e.hp <= 0 ? '' : e.stun > 0 ? word('Stunned','眩晕') : tellOf(e) ? word(...tellOf(e)) : all ? all.line : !wild ? word('Phase ','阶段 ') + e.phase : e.wet > 0 ? word('Wet · use lightning','潮湿 · 可用雷击') : '');
@@ -122,7 +113,6 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
       numbers.add(ev);
       if (ev.type === 'hit' && ev.to === e) jolt(enemyHP.parentNode, ev, settings); else if (ev.type === 'hurt') jolt(heroHP.parentNode, ev, settings);
       if (ev.type === 'perfect' && (ev.left || ev.part > 1 || now - praised > PRAISE)) { notice(dodged(ev, word)); praised = now; } // PHONE
-      const said = orderNote(ev, word); if (said) notice(said);
       if (ev.type === 'reaction' && REACTIONS[ev.name]) notice(t.of(REACTIONS[ev.name]));
     }
     const how = judge.word(judge.read(F, events, dt)); if (how && !practice) notice(word(...how)); // DODGE

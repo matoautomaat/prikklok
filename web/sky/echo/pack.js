@@ -198,6 +198,7 @@ export function createPack({ W, C, w, beasts, me, say = null }) {
       quiet = nav.quiet = !!on; if (on) return; still = 0;
       for (const o of pack) { o.shh = 0; if (!o.taken) continue; const p = o.B.root.position; o.taken = false; o.b.off = false; const yaw = o.B.root.rotation?.y ?? o.b.yaw; nav.put(o.b, p.x, p.y, p.z, yaw); o.shown = -1; o.fade = o.want = 1; o.pose = ''; o.mood = ''; feel(o, 'happy'); o.px = p.x; o.py = p.y; o.pz = p.z; } // back on its own feet
     },
+    aside() { for (const o of pack) if (o.B && !o.taken && !o.puff) { quit(o); o.puff = 1; } }, // a fight begins: they go away in light and are back beside you when it is over (puff waits for calm(false))
     at(id) { const o = pack.find(q => q.id === id); return o?.B || null; }, has: id => pack.some(o => o.id === id), get list() { return pack; }, nav, set tight(v) { tight = v; }, // tight: you are indoors
     dispose() { for (const o of pack) free(o); for (const o of gone) free(o); pack.length = gone.length = 0; charm.dispose(); },
   };
