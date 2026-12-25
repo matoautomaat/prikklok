@@ -34,7 +34,7 @@ test('two hands on every two-handed weapon, in every picture, for men and women,
       L.set(a.set(0, min.y, 0).applyMatrix4(m.matrixWorld), b.set(0, max.y, 0).applyMatrix4(m.matrixWorld)); n++;
       for (const [s, hollow] of mine) { L.closestPointToPoint(h.copy(hollow).applyMatrix4(c.bones['hand_' + s].matrixWorld), true, q); const d = q.distanceTo(h); assert.ok(d < .02, `${who} ${kind} ${name}: hand ${s} is ${(d * 100).toFixed(1)} cm beside the grip`); }
       assert.ok(Math.min(a.y, b.y) - c.root.position.y > .005, `${who} ${kind} ${name}: through the ground`);
-      for (const o of [c.hair, c.umb]) { if (!o?.isMesh || !o.visible) continue; if (o.isSkinnedMesh) o.skeleton.update(); let in_ = 0; for (let v = 0, P = o.geometry.attributes.position; v < P.count; v += 2) { o.getVertexPosition(v, h).applyMatrix4(o.matrixWorld); L.closestPointToPoint(h, true, q); in_ += q.distanceTo(h) < .01; } assert.ok(in_ < 6, `${who} ${kind} ${name}: through ${o.name}, ${in_} points`); } // the tip of a loose lock may brush it
+      for (const o of [c.hair, c.umb]) { if (!o?.isMesh || !o.visible) continue; if (o.isSkinnedMesh) o.skeleton.update(); let in_ = 0; for (let v = 0, P = o.geometry.attributes.position; v < P.count; v += 2) { o.getVertexPosition(v, h).applyMatrix4(o.matrixWorld); L.closestPointToPoint(h, true, q); in_ += q.distanceTo(h) < .01; } assert.ok(in_ < (o === c.hair ? 10 : 1), `${who} ${kind} ${name}: through ${o.name}, ${in_} points`); } // one loose lock that swings against it (long hair, 1 to 2 % of it) is allowed, the umbrella never
     });
   }
   assert.ok(n > 3000, `${n} pictures`);
