@@ -177,7 +177,7 @@ export function createTogether({ ask, line, me, here, on = {}, T = web, say = nu
       if (period === STEP) sampled = Math.max(sampled, now - 4);
       // Clothing only needs checking at the movement sample rate.
       const w = JSON.stringify(cleanLook(me().look)) + (say?.dress || ''); say?.tick(period);
-      if (w !== dress) greet(true);
+      if (w !== dress && now - greeted >= period - 8) greet(true); // trying on one thing after the other: not more often than the places
       const s = pack(at, clock()), still = same(last, s);
       if (still && now - said <= KEEP) held = s;
       else {

@@ -22,7 +22,7 @@ import { express, fall } from '../combat/view_beast.js';
 import { clipOf } from '../combat/view_tells.js';
 import { matterOf } from '../combat/view_impact.js';
 
-export const MOST = 8, FAR = 60, FARGIANT = 130; // bodies at once, metres from where there is no animal of a friend, and no giant
+export const MOST = 8, FAR = 60, FARGIANT = 130, HAND = 40, REST = 12; // bodies at once, metres from where there is no animal of a friend, and no giant; metres that he can be from what he fights (else it is not true, and yours stays yours); animals that stay away for you because friends won, at most: then the one of longest ago comes back
 const { sin, cos, PI, min, max, hypot, exp, atan2 } = Math, TAU = PI * 2, V = () => new THREE.Vector3(), wrap = a => atan2(sin(a), cos(a)), clamp = (x, a = 0, b = 1) => min(b, max(a, x));
 
 // ------------------------------------------------------------ small things that fly off: the same brush as a fight of your own
@@ -84,6 +84,8 @@ export function createFoes({ w, C, me, crowd = () => null, wild = () => null, la
   }
   const taken = id => { for (const S of all.values()) for (const q of S.L) if (q.id === id && q.B && !q.over) return true; return false; };
 
+  const again = id => { away.delete(id); if (!taken(id)) wild()?.lend?.(id, false); };
+
   // -------------------------------------------------- one animal of his
   function add(S, f) {
     const giant = S.kind === 'giant' && !!BY_ID[f.id], q = { f, id: f.id, giant, B: null, bar: createBar(doc, S.P.name), fade: 1, dead: false, over: false, hit: null, off: null, lent: false, d: 1e3, n: 0, stretch: 0 };
@@ -141,14 +143,14 @@ export function createFoes({ w, C, me, crowd = () => null, wild = () => null, la
     see(P, F, o) {
       let S = all.get(P.id); if (S && (!F || F.n !== S.n)) { end(S); S = null; } if (!F || !F.foes.length || F.kind === 'air' || F.kind === 'yard') return; // straw stands at the same place for you, and has nothing to tell
       if (!S) { if (F.over) return; all.set(P.id, S = { P, n: F.n, kind: F.kind, L: [], o }); } S.o = o; S.F = F; S_ = o || S_; while (S.L.length < F.foes.length) add(S, F.foes[S.L.length]);
-      for (const f of F.foes) { const q = S.L[f.i], E = q.E; if (!f.seen) continue; if (!q.seen && !F.over) away.delete(q.id); /* he fights it again: his win did not count, and what comes now decides */ q.seen = true; if (!q.dead) { E.x = f.x; E.z = f.z; E.lift = f.lift; E.y = f.lift > 0.05 ? f.y : ground(f.x, f.y, f.z); E.yaw = f.yaw; E.hp = max(1, f.life * 100); E.home ||= { x: E.x, y: E.y, z: E.z }; }
+      for (const f of F.foes) { const q = S.L[f.i], E = q.E; if (!f.seen || o?.x != null && !q.seen && hypot(f.x - o.x, f.z - o.z) > (q.giant ? 2.5 : 1) * HAND) continue; if (!q.seen && !F.over) away.delete(q.id); /* he fights it again: his win did not count, and what comes now decides */ q.seen = true; if (!q.dead) { E.x = f.x; E.z = f.z; E.lift = f.lift; E.y = f.lift > 0.05 ? f.y : ground(f.x, f.y, f.z); E.yaw = f.yaw; E.hp = max(1, f.life * 100); E.home ||= { x: E.x, y: E.y, z: E.z }; }
         E.cue = q.dead ? null : f.cue; E.windup = E.cue ? clamp(E.cue.t / max(0.05, E.cue.duration)) : 0; E.stun = f.stun ? 1 : 0; E.broken = f.broken ? 1 : 0; E.open = f.open ? 1 : 0; E.weak = q.giant && f.open ? 1 : 0; E.shock = f.shock ? 1 : 0; }
-      for (const e of F.events) if (e.foe) { const q = S.L[e.foe.i]; happen(q, e); if (e.type === 'death' && S.kind === 'wild' && !q.f.boss && !q.f.echo) /* not the sparks of Raijin: they live nowhere */ away.set(q.id, { P, until: (clock() ?? 0) + WINDOW + 60000 }); }
+      for (const e of F.events) if (e.foe) { const q = S.L[e.foe.i]; happen(q, e); if (e.type === 'death' && q.seen && S.kind === 'wild' && !q.f.boss && !q.f.echo) /* not the sparks of Raijin: they live nowhere */ { away.delete(q.id); away.set(q.id, { P, until: (clock() ?? 0) + WINDOW + 60000 }); if (away.size > REST) again(away.keys().next().value); } }
       if (F.over && !S.over) { S.over = F.over; for (const q of S.L) q.over = true; }
     },
     draw(dt, show = true, own = false) {
       tick++; if (!all.size && !away.size && !still) { if (ink && kit.busy) { ink.start(low()); kit.draw(dt); ink.finish(dt); } return; }
-      const t = clock(); if (tick % 30 === 0) for (const [id, v] of away) { if (t && t > v.until) { away.delete(id); if (!taken(id)) wild()?.lend?.(id, false); } else { const o = mine(id); if (o && !o.lent && !o.inCombat) wild().lend(id, true); } } // also when it was put away and came again
+      const t = clock(); if (tick % 30 === 0) for (const [id, v] of away) { if (t && t > v.until) again(id); else { const o = mine(id); if (o && !o.lent && !o.inCombat) wild().lend(id, true); } } // also when it was put away and came again
       if (show !== shown) { shown = show; for (const S of all.values()) for (const q of S.L) { if (q.B) q.B.root.visible = show; q.bar.s.visible = false; } }
       deaths?.settle(dt); let top = 0; const cam = camera.position, dot = 2 * Math.tan((camera.fov || 50) * PI / 360) / (w.renderer.domElement.clientHeight || 800);
       for (const S of all.values()) { const first = S.L.find(q => q.B?.body && !q.dead) /* of a group only one carries the name, or it stands there three times */; for (const q of S.L) {
@@ -170,7 +172,7 @@ export function createFoes({ w, C, me, crowd = () => null, wild = () => null, la
       const active = kit?.busy || deaths?.active || all.size > 0; if (ink && (active || still)) { ink.start(low()); if (show) { giants?.frame({ enemies: [] }, dt, { low: low(), reduced }); deaths.draw(dt, { low: low(), reduced }); kit.draw(dt); } ink.finish(show ? dt : 0); still = !!(deaths.active || kit.busy); }
     },
     near(p, reach) { let best = null, d = 1e9; for (const S of all.values()) for (const q of S.L) { if (!q.B?.body || q.dead || q.over || Math.abs(q.E.y - p.y) > 3.5) continue; const l = hypot(q.E.x - p.x, q.E.z - p.z), r = reach + (q.giant ? 2.8 : q.f.boss ? 7 : q.B.r * q.B.size / q.B.tall); if (l < r && l < d) { d = l; best = S.P.name; } } return best; },
-    leave(P) { const S = all.get(P.id); if (S) end(S); for (const [id, v] of away) if (v.P.id === P.id) { away.delete(id); if (!taken(id)) wild()?.lend?.(id, false); } },
+    leave(P) { const S = all.get(P.id); if (S) end(S); for (const [id, v] of away) if (v.P.id === P.id) again(id); },
     clear() { for (const S of [...all.values()]) end(S, true); for (const id of away.keys()) wild()?.lend?.(id, false); away.clear(); kit?.clear(); deaths?.clear(true); giants?.clear(); bodies.clear(); if (ink) { ink.start(true); ink.finish(0); } still = false; },
     dispose() { this.clear(); ink?.dispose(); ink = kit = deaths = giants = null; },
   };

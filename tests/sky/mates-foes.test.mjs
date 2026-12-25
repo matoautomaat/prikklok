@@ -10,7 +10,7 @@ import { floorAt } from '../../web/sky/sim.js';
 import { createNav } from '../../web/sky/echo/nav.js';
 import { createWild } from '../../web/sky/echo/wild.js';
 import { wildsAt } from '../../web/sky/echo/rules/wilds.js';
-import { createTeller, fightOf, meet, hear } from '../../web/sky/echo/mates_say.js';
+import { createTeller, fightOf, meet, hear, packEvent } from '../../web/sky/echo/mates_say.js';
 import { createCombat } from '../../web/sky/combat/rules.js';
 import { statsOf } from '../../web/sky/echo/rules/hero.js';
 import { texts } from '../../web/sky/texts.js';
@@ -18,7 +18,7 @@ import { texts } from '../../web/sky/texts.js';
 globalThis.self ??= globalThis;
 globalThis.fetch = async uri => new Response(readFileSync(new URL(uri)));
 globalThis.createImageBitmap = async () => ({ width: 4, height: 4, close() {} });
-const { createBeasts } = await import('../../web/sky/echo/beasts.js'), { createFoes, FAR } = await import('../../web/sky/echo/mates_foes.js');
+const { createBeasts } = await import('../../web/sky/echo/beasts.js'), { createFoes, FAR, REST } = await import('../../web/sky/echo/mates_foes.js');
 function toon() { const m = new T.MeshBasicMaterial(); m.sk = { u: { skQ: { value: new T.Vector4() } } }; m.clone = toon; return m; }
 const NOW = 1.8e12, HERO = { level: 30, xp: 0, gear: { weapon: 'katana3', offhand: 'offhand2', chest: 'chest1' }, skills: [1, 16, 38, 23], spec: 0, form: false, mastery: {}, uses: {}, sovereign: false };
 const pen = () => new Proxy({ measureText: s => ({ width: s.length * 20 }) }, { get: (o, k) => o[k] ?? (() => {}), set: () => true }), doc = { createElement: () => ({ getContext: pen, width: 0, height: 0 }) };
@@ -100,4 +100,14 @@ test('the five giants and the boss of the isles: move, are hit, and lie down at 
     const s = R.go(150, f => { const q = R.one(); if (q?.B?.body) { did.add(q.B.what || ''); if (!q.dead && q.bar.life >= 0) low = Math.min(low, q.bar.life); if (q.dead) after++; else white = Math.max(white, q.B.flash); } began ||= f ? 1 : 0; return began && !f && R.F.result && !R.M.count; }); assert.ok(s !== null, id + ' ends'); assert.equal(R.F.result, 'win', id); assert.ok([...did].some(k => k === 'anticipate' || k.startsWith('g-')), id + ' ' + [...did].join()); assert.ok(low < 20, id + ' ' + low); if (giant) assert.ok(white > 0.05 && white < 0.3, id + ' lights up at a blow, but never as one grey shape: ' + white); assert.ok(after > 20, id + ' lies down: ' + after);
     if (giant) { assert.ok(did.has('g-end'), id); assert.deepEqual([R.lent[0], R.lent.at(-1)], [[id, true], [id, false]]); assert.ok(after > 30 * 3.6, id + ' takes its time: ' + after); } assert.equal(R.M.away.size, 0); R.F = null; R.go(4); assert.equal(R.M.count, 0); R.M.dispose();
   }
+});
+
+test('somebody who says that he wins a thousand fights, or fights animals that he does not stand near, does not empty the land for you', async () => {
+  const R = await rig(); R.go(20); const ids = [...R.wild.list.keys()], own = [...R.wild.list.values()].filter(o => o.B), kids = R.scene.children.length, most = [0, 0]; let n = 0, seen = 0;
+  for (let i = 0; i < 90 * 30; i++) { // two animals of yours and four that do not exist, beaten every third of a second
+    R.step(); if (i % 9) continue; n++; const t = R.t * 1000, L = Array.from({ length: 6 }, (_, j) => (j < 2 ? ids[(2 * n + j) % ids.length] : `no.${n}.${j}`)); hear(R.P, { f: [{ n, k: 0, b: [t - 20, L.map(id => [id, 'vonkel', 0, 50, 0])], e: L.map((id, j) => [t - 20, j, R.o.x + j, R.o.y, R.o.z + 5, 0, 0, 100, 0]), v: L.map((id, j) => packEvent('death', t - 18, j, { yaw: 0, force: 1 })), z: [t - 16, 0] }] }, t, 250);
+    seen += R.M.all.size; most[0] = Math.max(most[0], R.M.away.size); most[1] = Math.max(most[1], own.filter(o => R.wild.list.get(o.wild.id)?.lent).length);
+  }
+  assert.ok(n > 290 && seen > 100, 'they are heard: ' + seen); assert.ok(most[0] <= REST, 'not without end: ' + most[0]); const lent = [...R.wild.list.values()].filter(o => o.lent).length; assert.ok(lent <= REST, `${lent} of ${ids.length} are away`); R.go(12); assert.ok(R.scene.children.length <= kids + 3, 'nothing is left lying about'); R.M.leave(R.P); R.go(3); assert.equal([...R.wild.list.values()].filter(o => o.lent || o.held).length, 0, 'he goes: all are back');
+  R.o.x = R.me.x + 300; for (let i = 0; i < 6 * 30; i++) { R.step(); if (i % 8 === 0) { const t = R.t * 1000, L = [...R.wild.list.values()].filter(o => o.B).slice(0, 6); hear(R.P, { f: [{ n: 5000, k: 0, b: [t, L.map(o => [o.wild.id, o.wild.species, 0, 5, 0])], e: L.map((o, j) => [t, j, o.b.x, o.b.y, o.b.z, 0, 0, 100, 0]) }] }, t, 250); } } assert.equal([...R.M.all.values()][0].L.length, 6); assert.equal([...R.wild.list.values()].filter(o => o.lent).length, 0, 'he stands 300 m away'); assert.equal(R.M.near(R.me, 5), null, 'and he does not keep you from your own fight'); R.M.dispose();
 });

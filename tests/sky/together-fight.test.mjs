@@ -87,3 +87,8 @@ test('sizes and messages: never more often than walking alone, for 2, 5 and 12 p
     assert.ok(got <= BUDGET * 1.12, `${n}: ${got}`); assert.ok(sent / n <= 1000 / pace(n) + 0.15); assert.ok(sizes.at(-1) < 12000, `${sizes.at(-1)}`); assert.ok(new Set(L[0].seen.map(s => s.by)).size === n - 1, 'everybody is seen fighting');
   }
 });
+
+test('trying on one weapon after the other: the greeting does not come more often than the places, and the last one is what they see', async () => {
+  const T = clock(4), H = hall(T), L = Array.from({ length: MOST }, (_, i) => phone(T, H, 'P' + i, { x: i * 12 })); await play(T, L, 10); H.log.length = 0; let n = 0; const wear = (p, weapon) => p.S.wear({ ...STATE, hero: { ...HERO, gear: { weapon } } });
+  await play(T, L, 20, () => { n++; wear(L[0], n % 2 ? 'bow2' : 'sword2'); }); const hi = H.log.filter(m => m.k === 'hi').length; assert.ok(hi > 2 && hi <= 20000 / pace(MOST) + 1, hi + ' greetings in 20 s'); wear(L[0], 'staff3'); await play(T, L, 4); assert.equal([...L[1].T.people.values()].find(P => P.name === 'P0').gear.weapon, 'staff3');
+});
