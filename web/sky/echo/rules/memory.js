@@ -30,6 +30,8 @@ export function memoryDb({ data = null, onChange = null, people = {}, demo = fal
         endFight: async (id, result, now) => { w.fights.set(id, { ...copy(S.fights[id]), result: copy(result), done: now }); },
         rivals: async me => [...Object.keys(S.players).filter(id => id !== me && S.players[id].share && teamOf(id).length === 3).map(id => ({ id, name: names[id] ?? '?', team: copy(teamOf(id)) })), ...copy(friends)],
         rival: async id => copy(friends.find(f => f.id === id)) ?? (S.players[id]?.share ? { id, name: names[id] ?? '?', team: copy(teamOf(id)) } : null),
+        houses: async me => [...Object.keys(S.players).filter(id => id !== me && S.players[id].house).map(id => ({ id, name: names[id] ?? '?' })), ...friends.map(f => ({ id: f.id, name: f.name }))],
+        house: async id => { const f = friends.find(q => q.id === id); return f ? { id, name: f.name, house: DEMO_HOUSE } : S.players[id]?.house ? { id, name: names[id] ?? '?', house: copy(S.players[id].house) } : null; },
         visits: async (me, since) => Object.values(S.duels).filter(d => d.vs === 'r:' + me && d.won !== null && d.done > since).length,
       });
       if (w.player) S.players[staff] = w.player;
@@ -52,3 +54,4 @@ const DEMO = [
   D('demo3', 'Lina', ['vliero', 0, 9, 'brave'], ['mosso', 1, 12, 'calm', 'jade'], ['zijdra', 0, 10, 'playful']),
   D('demo4', 'Joost', ['geodor', 1, 15, 'brave'], ['mosso', 0, 9, 'calm'], ['lumi', 0, 13, 'shy']),
 ];
+const DEMO_HOUSE = { put: [['bed', 4, -11, 0], ['carpet', -2, -8, 0], ['tea', -1, -7, 0], ['sofa', -1, -9, 0], ['shelf', -6, -11, 0], ['bonsai', -4, -11, 0], ['painting', -1, 0, 0], ['scroll', 0, -7, 1], ['floorlamp', 3, -11, 0], ['pond', 6, 5, 0], ['bench', 7, 3, 0], ['bed_f', -5, 2, 0], ['parasol', -8, 6, 0], ['stonelamp', 2, 10, 0], ['stonelamp', -3, 10, 0]].map(([k, x, z, r], i) => ({ id: i + 1, k, x, z, r })) };

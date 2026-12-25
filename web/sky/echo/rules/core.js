@@ -26,14 +26,16 @@ import { found, settle, takeCat, openChest, meetSomebody, isCat, isChest, strong
 import { GUARD, guardAgain, guardTeam } from './guards.js';
 import { LANDS } from './lands.js';
 import { heroOf, changeHero, gain, befriended, mendHero } from './hero.js';
-import { beginHunt, endHunt, leaves, shelve, tidyHunts } from './hunt.js';
+import { beginHunt, endHunt, gather, isRoom, leaves, shelve, showDepths, tidyHunts } from './hunt.js';
 import { helpHome } from './habitat.js';
+import { FIRST, PURSE, newHouse, deco, buy, shown, tally, earned, roomOf } from './house.js'; // HOUSE
 import * as WORLD from './homes.js';
 
 export const REFUSALS = ['bad', 'slow', 'not_started', 'started', 'gone', 'no_dumplings', 'need_three', 'not_ready', 'locked', 'not_yours', 'last_three', 'not_now', 'tune', 'old'];
 export const REFUSALS_2 = ['no_lantern', 'no_stones', 'full', 'tired']; // those that came with the lanterns and the fights in the field
 export const REFUSALS_3 = ['far', 'asleep']; // those that came with the giants: you are not in its lair; it only wakes when the other four have bowed
-export const ALL_REFUSALS = [...REFUSALS, ...REFUSALS_2, ...REFUSALS_3];
+export const REFUSALS_4 = ['no_coins', 'no_room']; // HOUSE
+export const ALL_REFUSALS = [...REFUSALS, ...REFUSALS_2, ...REFUSALS_3, ...REFUSALS_4];
 export const STARTERS = ['bambas', 'vonkel', 'porsela'];
 export const MAX_CREATURES = 60, EVEN = 15; // EVEN: the level everybody has in a friendly battle
 export const BACK = { crystal: 12 * MIN, dumpling: 12 * MIN, shard: 30 * MIN, chest: 5 * 60 * MIN }; // when a find is there again
@@ -91,6 +93,8 @@ function renew(p, list) {
 }
 // what a phone gets to see of it
 const PARTS = {
+  coins: p => p.coins | 0, house: p => p.house ?? null, // HOUSE
+  depths: showDepths,
   hero: p => p.hero ?? null,
   bag: p => p.bag, team: p => p.team, trust: p => p.trust, spar: p => p.spar, book: p => p.book, gone: p => p.gone, hold: p => p.hold,
   back: (p, W) => Object.fromEntries(Object.entries(p.got).map(([id, at]) => [id, at + W.backOf(id)])), // a find's id -> when it is there again
@@ -127,7 +131,8 @@ export function createCore(db, world = WORLD, realtime = null) {
       return {};
     },
     async hunt(x) { return beginHunt(x, { wildFor, engine: await realtime?.() }); },
-    async huntEnd(x) { return endHunt(x, { wildFor, engine: await realtime?.(), fresh, giantResult }); },
+    async deep(x) { return (await import('./depths.js')).goDeep(x, await realtime?.()); },
+    async huntEnd(x) { if (isRoom(x.args.hunt)) return (await import('./depths.js')).endRoom(x, await realtime?.(), { gather }); return endHunt(x, { wildFor, engine: await realtime?.(), fresh, giantResult }); },
     async start(x) {
       const { p } = x, species = x.args.species;
       if (p.started) no('started');
@@ -410,6 +415,7 @@ export function createCore(db, world = WORLD, realtime = null) {
         } else if (how === 'lost') p.lost[t.id] = (p.lost[t.id] ?? 0) + 1;
       } else {
         if (how === 'beaten') {
+          x.beat = w.species; // HOUSE: coins
           p.gone = fresh([...p.gone, w.id], now);
           out.got = x.give({ shards: { [wants(x)]: w.elder ? 4 : 1 }, stones: { ...leaves(x, w), ...(w.elder ? { star: 1 } : {}) } });
           x.part('gone');
@@ -484,6 +490,22 @@ export function createCore(db, world = WORLD, realtime = null) {
       const fresh = x.keep(r);
       return { id: x.args.id, joined: r.joined, need: r.need, best: r.best, ...(r.had ? { again: true } : {}), ...(fresh ? { fresh } : {}) };
     },
+    // ---- HOUSE: your own island (house.js). Who visits only looks: there is no action here that changes somebody else's
+    async houses(x) { return { houses: (await x.t.houses(x.staff, 40)).map(({ id, name }) => ({ id, name })) }; },
+    async house(x) { // {}: your own, made the first time. { visit }: what stands at somebody else's
+      const { p } = x, { visit } = x.args;
+      if (visit !== undefined) {
+        const h = isId(visit) ? await x.t.house(visit) : null;
+        if (!h) no('gone');
+        return { visit: { name: h.name, room: roomOf(h.id), ...shown(h.house) } };
+      }
+      const first = !p.house;
+      if (first) { p.house = newHouse(p); p.coins = Math.min(PURSE, (p.coins | 0) + FIRST); x.part('coins'); }
+      x.part('house');
+      return { first, room: roomOf(x.staff) };
+    },
+    deco(x) { const h = deco(x.p, x.args); if (typeof h === 'string') no(h); x.p.house = h; x.part('house'); return {}; },
+    buy(x) { const r = buy(x.p, x.args.thing); if (typeof r === 'string') no(r); Object.assign(x.p, r); x.part('house', 'coins'); return { thing: x.args.thing }; },
     share(x) {
       if (typeof x.args.on !== 'boolean') no('bad');
       x.p.share = x.args.on;
@@ -608,10 +630,14 @@ export function createCore(db, world = WORLD, realtime = null) {
         tidy(p, now);
       } else {
         if (action !== 'start' && !p.started) no('not_started');
+        const was = tally(p); // HOUSE: coins and rare things come from what was really beaten in this action
         out = await act[action](x);
+        const e = earned(p, was, x.beat);
+        if (e.coins) { p.coins = Math.min(PURSE, (p.coins | 0) + e.coins); out.coinsWon = e.coins; x.part('coins'); }
+        if (e.rare.length) out.rareWon = e.rare;
         // Only a traveller who opted in has this page. Derive XP from actual finds and
         // new discoveries, never an amount supplied by the browser or a repeated claim.
-        if (p.hero && !['hunt', 'huntEnd'].includes(action)) {
+        if (p.hero && !['hunt', 'huntEnd', 'deep'].includes(action)) {
           const n = (action === 'gather' ? out.found.length * 3 : 0)
             + (['wonder', 'trial'].includes(action) && out.first ? 25 : 0)
             + x.stars.reduce((sum, s) => sum + s.fresh.length * 4, 0)
