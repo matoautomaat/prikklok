@@ -5,7 +5,7 @@ import { heroOf, statsOf, setFor, unlockAt, PERSONS } from '../../../web/sky/ech
 import { SPELLS, classOf } from '../../../web/sky/echo/rules/spells.js';
 import { createCombat } from '../../../web/sky/combat/rules.js';
 import { usesNow } from '../../../web/sky/combat/rt_spells.js';
-const seeds = +process.argv[2] || 3, DT = 1 / 60, FREE = { basic: [21, 1, 16], medium: [54, 29, 23, 19], ultimate: [49] };
+const seeds = +process.argv[2] || 3, DT = 1 / 60, FREE = { basic: [21, 1, 16], medium: [54, 29, 23, 19], ultimate: [49, 53] };
 export function setOf(who, level, free = false) { // his own three where they are open, the best free one elsewhere
   const out = []; for (const [i, c] of ['basic', 'medium', 'ultimate'].entries()) out.push([free ? 0 : PERSONS[who]?.spells[i], ...FREE[c], 1, 16, 23, 19].find(id => id && unlockAt(id) <= level && !out.includes(id)));
   out.push([1, 16, 23, 19].find(id => !out.includes(id))); return out;

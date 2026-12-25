@@ -1,4 +1,4 @@
-// 50 Returning Shield · 51 Whirl · 52 Long Blue Blade · 53 Blue River · 54 Twin Star in the picture. When and where: rt_does_two.js;
+// 50 Returning Shield · 51 Whirl · 52 Long Blue Blade · 54 Twin Star in the picture. When and where: rt_does_two.js;
 // tools and marks: spell_kit.js; see-through doubles: spell_doubles.js.
 import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
 import { clamp, smooth, mix, noise } from './spell_kit.js';
@@ -13,7 +13,7 @@ const set = (row, l, k = 1) => { for (let i = 0; i < 14; i++) row[i + 1] = mix(r
 const HOME = [0, .5,  .3, -.5, .25,  -.19, .14, .02,  .012, .06, 0,  .4, -.4, .26];
 
 // ------------------------------------------------------------ the body
-const S = SPELLS[50], W = SPELLS[51], G = SPELLS[52], R = SPELLS[53], O = SPELLS[54];
+const S = SPELLS[50], W = SPELLS[51], G = SPELLS[52], O = SPELLS[54];
 POSE[50] = (row, a, t) => { // the hips go first, the arm is late and quick
   set(row, [-.7, -.3, -.8, -.6, .35, 0, .2, -.02, .05, .16, -.06, -.55, -.12, .35], span(t, 0, 7)); row[6] = mix(row[6], -.85, span(t, 0, 8));
   row[6] = mix(row[6], .5, span(t, 7, 13)); row[9] = mix(row[9], -.05, span(t, 6, 11)); row[11] = mix(row[11], .1, span(t, 6, 12));
@@ -31,11 +31,6 @@ BONES[51] = (B, a, t, w, q) => { const k = turns(t); q.turn(B.hips, q.Y, k * TAU
 POSE[52] = (row, a, t) => {
   set(row, [-.25, .1, -.3, -.3, .6, -.2, .26, 0, .01, .14, -.02, .1, -.3, .7], span(t, 0, 8));
   set(row, [-.1, 1.05, -.2, .1, .9, 0, .02, 0, 0, .08, .02, .1, .08, .9], span(t, 9, G.wind + 3)); row[2] += .02 * sin(t * 45) * span(t, 10, 18);
-};
-POSE[53] = (row, a, t) => {
-  set(row, [-1, 1.2, -.75, -.95, .2, -.72, .22, 0, .06, .2, -.1, -.62, -.72, .42], span(t, 0, 14)); row[6] += .025 * sin(t * 38) * span(t, 16, R.wind);
-  const k = span(t, R.wind - 4, R.wind + 4); set(row, [-.3, 1.35, .03, .04, 1, .04, .34, 0, -.02, .24, .12, -.03, .02, 1], k); if (k > .9) { row[7] += .012 * sin(t * 70); row[11] -= .02 * sin(t * 27); }
-  set(row, HOME, span(t, R.busy - 14, R.busy));
 };
 POSE[54] = (row, a, t) => {
   const n = t / K, k = a.time ? span(t, O.wind + a.time - 2, O.wind + a.time + 4) : 0;
@@ -70,9 +65,9 @@ function blade() {
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); return g;
 }
 
-export default { ids: [50, 51, 52, 53, 54], make(kit) {
+export default { ids: [50, 51, 52, 54], make(kit) {
   const V = kit.V, a = V(), b = V(), c = V(), d = V(), grip = V(), tip = V(), Y = V(0, 1, 0), doubles = createDoubles(kit, 1), path = Array.from({ length: 24 }, V);
-  const tips = [], pool = [], sweep = []; let rings = [], thrown = null, plate = null, spin = 0, big = null, long = 0, melt = 0, beam = null, orb = 0, burst = null, caught = 0;
+  const tips = [], pool = [], sweep = []; let rings = [], thrown = null, plate = null, spin = 0, big = null, long = 0, melt = 0, orb = 0, burst = null, caught = 0;
   const mark = (x, y, z, r, edge, core, life = .7) => rings.push({ x, y, z, r, edge, core, life, t: 0 });
   const put = (l, p, most) => { l.unshift((pool.pop() || V()).copy(p)); while (l.length > most) pool.push(l.pop()); }, empty = l => { while (l.length) pool.push(l.pop()); };
   const sparks = (p, n, v, edge, core, cell = 'dot', size = .14) => { for (let i = 0; i < n; i++) { const q = i * 2.399; kit.fly({ cell, at: p, v: b.set(sin(q) * v, 1 + noise(i) * v, cos(q) * v), life: .45 + .2 * noise(i + 2), size, to: .03, edge, core, add: .6, g: 7, long: cell === 'dot' ? .05 : 0 }); } };
@@ -112,23 +107,6 @@ export default { ids: [50, 51, 52, 53, 54], make(kit) {
     kit.style(0x1c6cf0, 0xc8f0ff, .4 * (1 - melt), .8).beam('glow', grip, b, .9, .7); if (long < 1 || melt > 0) { kit.style(0x3a9cff, 0xffffff, .9, .6).board('star', b, .9, undefined, kit.age * 3); if (noise(kit.age * 71) > .4) kit.fly({ cell: 'dot', at: b, v: c.set(noise(kit.age) - .5, 1.2, noise(kit.age * 3) - .5), life: .6, size: .13, to: .02, edge: 0x3a9cff, core: 0xffffff, add: .7 }); }
     const s = act?.kind === 'swing'; if (s) { put(sweep, b, 13); kit.style(0x1c6cf0, 0xe8fbff, .9 * (1 - melt), .5).ribbon('silk', sweep, sweep.length, v => 2 * (1 - v * .7), v => 1 - v); } else if (act?.skill !== 51) empty(sweep);
   }
-  // ---- 53
-  function river(F, act, t, dt) {
-    const n = act?.skill === 53 ? t / K : 1e3;
-    if (n < R.wind + 4) { // two hands round a ball of light at the hip
-      const k = span(t, 6, R.wind - 4); kit.palm(a, 'l'); kit.palm(b, 'r'); d.copy(a).add(b).multiplyScalar(.5); const s = (.35 + .75 * k) * (1 + .08 * sin(kit.age * 40));
-      kit.style(0x1c7cf0, 0xffffff, k, .75).board('glow', d, s * 1.5); kit.style(0x3aa4ff, 0xffffff, k, .7).board('star', d, s, undefined, kit.age * 5); kit.style(0x3aa4ff, 0xffffff, k, .8).board('dot', d, s * .4);
-      for (let i = 0; i < (kit.low ? 4 : 7); i++) { const u = (kit.age * 1.6 + i / 7) % 1, q = i * 2.399 + kit.age * 3, r = (1 - u) * 1.5; a.set(d.x + sin(q) * r, d.y + sin(i * 4) * r * .6, d.z + cos(q) * r); b.copy(a).lerp(d, .3); kit.style(0x3aa4ff, 0xe8fbff, k * u, .6).beam('streak', b, a, .1, .02); }
-      if (n > 8) { const y = kit.ground(kit.p.x, kit.p.z, kit.p.y); kit.style(0x3aa4ff, 0xe8fbff, .6 * k, .5).hoop('wave', kit.p.x, y, kit.p.z, mix(2, .8, (kit.age * 2) % 1), mix(2.5, 1, (kit.age * 2) % 1), { times: 5 }); } kit.light(0x6ac0ff, .6 * k, d);
-    }
-    if (!beam) return; beam.t += dt; const time = beam.time, out = min(1, beam.t / .1), fade = clamp((beam.t - time) / .28); if (fade >= 1) { beam = null; return; }
-    if (act?.skill === 53) beam.yaw = act.yaw; kit.palm(a, 'l'); kit.palm(b, 'r'); d.copy(a).add(b).multiplyScalar(.5); if (act?.skill !== 53) d.copy(beam.from); else beam.from.copy(d);
-    const far = beam.far * out * (1 - fade); c.set(d.x + sin(beam.yaw) * far, mix(d.y, beam.y + 1, .5), d.z + cos(beam.yaw) * far); const w = beam.width * (.9 + .12 * sin(kit.age * 55)) * (1 - fade * .5);
-    kit.style(0x0a50d8, 0x68c8ff, .85, .45).beam('line', d, c, w * .75, w * 1.35); kit.style(0x2c94ff, 0xffffff, .95, .65).beam('line', d, c, w * .45, w * .8); kit.style(0xc8f0ff, 0xffffff, 1, .8).beam('line', d, c, w * .2, w * .34);
-    for (let j = 0; j < 2; j++) { for (let i = 0; i < 18; i++) { const u = i / 17, q = u * 9 - kit.age * 22 + j * PI, r = w * (.35 + .35 * u); path[i].lerpVectors(d, c, u); path[i].x += cos(beam.yaw) * sin(q) * r; path[i].z -= sin(beam.yaw) * sin(q) * r; path[i].y += cos(q) * r; } kit.style(0x2c94ff, 0xf0fcff, .8 * (1 - fade), .5).ribbon('line', path, 18, () => .13, u => .3 + .7 * u); }
-    kit.style(0x2c94ff, 0xffffff, .95, .7).board('star', d, 1.5 * w, undefined, kit.age * 9); kit.style(0x2c94ff, 0xffffff, .9, .6).board('star', c, 1.9 * w, undefined, -kit.age * 7); kit.style(0x2c94ff, 0xffffff, .7, .8).board('glow', c, 2.6 * w); kit.light(0x6ac0ff, 1 - fade, d);
-    const g = kit.ground(c.x, c.z, beam.y); kit.style(0x2c94ff, 0xe8fbff, .5 * (1 - fade), .5).flat('glow', c.x, g, c.z, 1.6 * w); if (!kit.low || noise(kit.age * 91) > .5) kit.fly({ cell: 'dot', at: c, v: a.set((noise(kit.age * 13) - .5) * 7, 2 + noise(kit.age * 5) * 3, (noise(kit.age * 17) - .5) * 7), life: .4, size: .2, to: .03, edge: 0x2c94ff, core: 0xffffff, add: .7, g: 8, long: .05 });
-  }
   // ---- 54
   function star(act, t, dt) {
     if (act?.skill === 54 && (!act.time || t / K < O.wind + act.time + 3)) {
@@ -146,11 +124,10 @@ export default { ids: [50, 51, 52, 53, 54], make(kit) {
       if (ev.skill === 50) { if (s === 'pulse') { if (e) kit.chest(d, e); else d.set(ev.at.x, ev.at.y + .8, ev.at.z); kit.fly({ cell: 'star', at: d, life: .2, size: 1.2, to: 1.7, edge: 0xffb040, core: 0xffffff, add: .7 }); sparks(d, kit.low ? 5 : 9, 3.4, 0xffa830, 0xffffff); mark(ev.at.x, y, ev.at.z, 1.1, 0xe09028, 0xfff2c8, .4); } if (s === 'land') caught = .2; }
       if (ev.skill === 51) { if (ev.reach) kit.reach51 = ev.reach; if (s === 'peak') mark(ev.at.x, y, ev.at.z, ev.reach * 1.15, 0x24b8a0, 0xf4fffa, .7); if (s === 'pulse' || s === 'peak') for (const id of ev.targets) { const q = kit.byId(id); if (q) { kit.chest(d, q); kit.fly({ cell: 'star', at: d, life: .16, size: .9, to: 1.3, edge: 0x48c8b0, core: 0xffffff, add: .6 }); } } }
       if (ev.skill === 52 && s === 'start') { mark(ev.at.x, y, ev.at.z, 2.4, 0x1c6cf0, 0xe8fbff, .8); long = .001; melt = 0; }
-      if (ev.skill === 53) { if (s === 'start') { const p = F.player, q = { x: p.x, y: p.y, z: p.z }; let far = 1; for (; far < ev.reach; far += .5) { q.x = p.x + sin(ev.yaw) * far; q.z = p.z + cos(ev.yaw) * far; if (!F.visible(p, q)) break; } beam = { t: 0, time: ev.time, far: min(far, ev.reach), width: ev.width * .95, yaw: ev.yaw, y: p.y, from: V() }; kit.palm(beam.from, 'l'); mark(p.x, y, p.z, 2, 0x2c94ff, 0xe8fbff, .6); if (!kit.reduced) kit.cam?.kick?.(16); } if (s === 'break') beam = null; if (s === 'pulse') for (const id of ev.targets) { const q = kit.byId(id); if (q) { kit.chest(d, q); kit.fly({ cell: 'star', at: d, life: .15, size: 1.3, to: 1.8, edge: 0x2c94ff, core: 0xffffff, add: .7 }); } } }
       if (ev.skill === 54 && s === 'peak') { burst = { x: ev.at.x, y, z: ev.at.z, r: ev.radius, t: 0 }; mark(ev.at.x, y, ev.at.z, ev.radius, 0xff9a20, 0xffffff, .9); d.set(ev.at.x, y + .9, ev.at.z); sparks(d, kit.low ? 9 : 16, 5, 0xffa830, 0xffffff, 'star', .26); if (!kit.reduced) kit.cam?.kick?.(18); }
     },
-    step(F, dt, H) { if (!big && F.stats.skills?.includes(52)) forge(); if (F.stats.skills?.includes(54)) doubles.warm(); const act = H.action, t = act ? act.t : 0; shield(F, dt); if (act?.skill === 51) whirl(act, t); else if (act?.kind !== 'swing') empty(sweep); edge(F, act, dt); river(F, act, t, dt); star(act, t, dt); ground(dt); doubles.step(dt); },
-    clear() { rings = []; beam = burst = null; long = melt = caught = 0; empty(tips); empty(sweep); if (plate) plate.visible = false; if (big) big.visible = false; doubles.clear(); },
+    step(F, dt, H) { if (!big && F.stats.skills?.includes(52)) forge(); if (F.stats.skills?.includes(54)) doubles.warm(); const act = H.action, t = act ? act.t : 0; shield(F, dt); if (act?.skill === 51) whirl(act, t); else if (act?.kind !== 'swing') empty(sweep); edge(F, act, dt); star(act, t, dt); ground(dt); doubles.step(dt); },
+    clear() { rings = []; burst = null; long = melt = caught = 0; empty(tips); empty(sweep); if (plate) plate.visible = false; if (big) big.visible = false; doubles.clear(); },
     dispose() { if (plate) disposeMesh(plate); if (big) { big.removeFromParent(); big.geometry.dispose(); big.material.dispose(); } doubles.dispose(); },
   };
 } };
