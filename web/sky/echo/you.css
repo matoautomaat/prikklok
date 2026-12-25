@@ -43,21 +43,23 @@
 .you-four { display: flex; gap: 10px; flex: none; } .sky .you-four button { width: 44px; height: 44px; padding: 7px; border-radius: 50%; background: #f2e6cb; box-shadow: inset 0 0 0 1.5px #cdb079; } .you-four svg { width: 100%; height: 100%; display: block; }
 .sky .you-small { margin-top: 8px; font-size: 13px; line-height: 1.4; color: var(--ink2); }
 
+.sky-book .you-tabs + .sky-roll .sky-two button { font-size: 17px !important; }
+
 /* ---- choosing: tiles that scroll, and a card that stays where it is */
 .you-head { display: flex; align-items: center; gap: 6px; flex: none; margin-bottom: 4px; } .sky .you-head h1 { flex: 1; text-align: left; margin: 0; } .you-head small { font-size: 13px; color: var(--ink2); white-space: nowrap; }
 .sky .you-back { width: 44px; height: 44px; margin-left: -10px; display: grid; place-items: center; font-size: 22px; color: var(--ink2); }
-.sky .you-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(50px, 1fr)); grid-auto-rows: 48px; justify-items: center; gap: 9px 6px; align-content: start; padding: 5px 5px 8px; --z: 48px; min-height: 58px; }
+.sky .you-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(48px, 1fr)); grid-auto-rows: 48px; justify-items: center; gap: 9px 4px; align-content: start; padding: 5px 5px 8px; --z: 48px; min-height: 58px; }
 .you-card { flex: none; border-top: 1px solid #e3d5b4; padding-top: 8px; } .sky .you-card h1 { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 9px; text-align: left; margin: 0 0 1px; font-size: 21px; } .you-card h1 small { font: 500 14px/1.2 var(--serif); color: var(--g, #7f755d); }
 .you-card .g1 { --g: #437c3c; } .you-card .g2 { --g: #2d6fa8; } .you-card .g3 { --g: #7349ad; } .you-card .g4 { --g: #93600a; } .you-card .g5 { --g: #ab3f21; } .you-card .g6 { --g: #1b757d; } .you-card .g7 { --g: var(--g7); }
 .sky .you-how { display: flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--ink2); min-height: 24px; } .sky .you-info { font-size: 14px; line-height: 1.35; color: var(--ink2); } .sky .you-info.is-own { color: var(--ink); }
-.you-diff { margin: 2px 0 8px; } .you-diff .you-line:last-child { border-bottom: 0; } .you-card .you-four { margin-bottom: 9px; } .you-card .you-four button { width: 44px; height: 44px; }
+.you-diff { margin: 2px 0 8px; } .you-diff .you-line:last-child { border-bottom: 0; } .you-top { display: flex; align-items: flex-start; gap: 8px; } .sky .you-top h1 { flex: 1; min-width: 0; } .you-with { display: flex; gap: 4px; flex: none; } .you-with svg { width: 28px; height: 28px; padding: 4px; border-radius: 50%; background: #f2e6cb; box-shadow: inset 0 0 0 1px #cdb079; } /* the skills you would have with it */
 .you-do { display: flex; gap: 8px; align-items: stretch; } .sky .you-do .sky-bar { flex: 1; min-width: 0; margin: 0 !important; min-height: 46px; } .sky .sky-bar.is-red { color: var(--red) !important; } .sky .sky-bar:disabled { opacity: .5; cursor: default; }
 .sky .you-sq { width: 46px; flex: none; display: grid; place-items: center; border-radius: 12px; font-size: 22px; color: var(--ink2); background: #fffdf5; box-shadow: inset 0 0 0 1.4px #cdb079; } .you-sq.is-fav { color: var(--gold) !important; } .you-sq.is-fav path { fill: var(--gold2); } .you-sq[aria-expanded=true] { background: #f2e6cb !important; }
 
 /* ---- the bag */
-.sky .bg-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(66px, 1fr)); gap: 5px 6px; align-content: start; padding: 4px 4px 8px; min-height: 74px; }
+.sky .bg-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(66px, 1fr)); grid-auto-rows: minmax(72px, max-content); gap: 5px 4px; align-content: start; padding: 4px 4px 8px; min-height: 74px; } .sky .bg-tiles.is-few { grid-template-columns: repeat(5, 1fr); }
 .sky .bg-tile { position: relative; display: grid; justify-items: center; align-content: start; gap: 2px; min-height: 72px; padding: 5px 2px 4px; border-radius: 13px; font: 500 12px/1.15 var(--sans); color: var(--ink2); text-align: center; transition: background .16s ease, box-shadow .16s ease; }
-.bg-tile > span:last-child { overflow-wrap: anywhere; } .bg-tile.is-on { background: #fffdf5 !important; box-shadow: 0 0 0 2.5px var(--gold); color: var(--ink) !important; }
+.bg-tile > span:last-child { max-width: 100%; letter-spacing: -.01em; hyphens: manual; } .bg-tile.is-on { background: #fffdf5 !important; box-shadow: 0 0 0 2.5px var(--gold); color: var(--ink) !important; }
 .bg-tile > b { position: absolute; right: 7px; top: 3px; padding: 0 3px; border-radius: 7px; background: rgba(251, 245, 230, .9); font: 650 13px/1.25 var(--sans); font-variant-numeric: tabular-nums; color: var(--ink); }
 .bg-art { display: grid; place-items: center; width: 44px; height: 44px; font-size: 32px; } .bg-art svg { width: 100%; height: 100%; } .bg-art .sky-i { width: 1em; height: 1em; } .bg-art.is-food { color: #9a6d2c; }
 .bg-tile.is-none .bg-art, .bg-tile.is-none .sky-face { opacity: .3; filter: grayscale(.7); } .bg-tile.is-none > b { color: #8d8570; font-weight: 500; }
@@ -77,7 +79,7 @@
 /* ---- a phone that lies: everything one size closer together */
 @media (orientation: landscape) and (max-height: 430px) {
   .you-col { gap: 5px; --z: clamp(44px, calc((100dvh - 60px) / 6), 54px); } .sky .you-tabs { margin: -8px 0 4px; } .sky .you-tabs button { height: 44px; font-size: 17px; } .sky .you-name h1 { font-size: 23px; } .sky .you-line { min-height: 23px; padding: 1px 0; font-size: 14px; } .sky .you-in h2 { margin: 8px 0 4px; }
-  .sky .you-card { padding-top: 5px; } .sky .you-card h1 { font-size: 19px; } .sky .you-head { margin: -8px 0 0; } .you-card .you-four { margin-bottom: 6px; } .you-diff { margin-bottom: 4px; } .sky .bg-card p { font-size: 14px; } .bg-card .you-do { margin-top: 6px; } .sky .you-do .sky-bar { min-height: 44px; }
+  .sky .you-card { padding-top: 5px; } .sky .you-card h1 { font-size: 19px; } .sky .you-head { margin: -8px 0 0; } .you-diff { margin-bottom: 4px; } .sky .bg-card p { font-size: 14px; } .bg-card .you-do { margin-top: 6px; } .sky .you-do .sky-bar { min-height: 44px; }
 }
 /* ---- upright: you above, the paper under your thumb */
 @media (orientation: portrait) {

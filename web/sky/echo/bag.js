@@ -25,7 +25,7 @@ export function createBag(ctx) {
   const name = k => (k === 'crystal' ? up(t('make.crystals')) : k === 'dust' ? say('bag.dust') : k.startsWith('f_') ? say('bag.shards', { f: of(FAMILIES[k.slice(2)].name) }) : of(MATERIALS[k].name)), up = q => q[0].toUpperCase() + q.slice(1);
   const art = k => (k === 'crystal' ? stoneArt('crystal') : k === 'dust' ? icon('spark') : k.startsWith('f_') ? icon('shard') : stoneArt(k)), tint = k => (k.startsWith('f_') ? FAMILIES[k.slice(2)].color : k === 'dust' ? '#b98f3f' : '');
   const goes = k => KINDS.filter(l => { const q = LANTERNS[l]; return [q.of, q.or].some(o => (k === 'crystal' ? o?.crystals : o?.stones?.[k])); }).map(l => of(LANTERNS[l].name).toLowerCase()); // which lanterns it goes into
-  const tile = (data, on, n, inner, text, cls = '') => `<button type="button" class="bg-tile ${cls}${on ? ' is-on' : ''}${n ? '' : ' is-none'}" ${data} aria-pressed="${on}" aria-label="${esc(text + (n > 1 || !n ? ', ' + n : ''))}">${inner}${n != null && n !== true ? `<b>${n > 999 ? '999+' : n}</b>` : ''}<span>${esc(text)}</span></button>`;
+  const tile = (data, on, n, inner, text, cls = '') => `<button type="button" class="bg-tile ${cls}${on ? ' is-on' : ''}${n ? '' : ' is-none'}" ${data} aria-pressed="${on}" aria-label="${esc(text + (n > 1 || !n ? ', ' + n : ''))}">${inner}${n != null && n !== true ? `<b>${n > 999 ? '999+' : n}</b>` : ''}<span>${esc(text).replace(/(\S{4})(lantaarn|steen)/, '$1&shy;$2')}</span></button>`;
   const tabs = () => `<div class="you-tabs" role="tablist">${SHELVES.map(([k, q]) => `<button type="button" role="tab" data-shelf="${k}" aria-selected="${shelf === k}">${esc(say(q))}</button>`).join('')}</div>`;
   const card = (title, lines, buttons = '') => `<div class="you-card bg-card"><h1>${esc(title)}</h1>${lines}${buttons ? `<div class="you-do">${buttons}</div>` : ''}</div>`, line = (q, cls = '') => `<p class="${cls}">${q}</p>`;
   const bar = (data, text, main, off) => `<button type="button" class="sky-bar${main ? ' is-main' : ''}" ${data} ${off ? 'disabled' : ''}><span>${esc(text)}</span></button>`;
@@ -45,7 +45,7 @@ export function createBag(ctx) {
         const can = mayMake(use, b) > 0, N = needs(use, b).map(q => `<span class="${q.have >= q.need ? 'is-ok' : ''}">${q.bag === 'lanterns' ? lampArt(q.kind) : stoneArt(q.bag === 'crystals' ? 'crystal' : q.kind)}<b>${Math.min(q.have, 999)}</b>/${q.need}</span>`).join('');
         c = card(of(LANTERNS[use].name), `<p role="status">${esc(make.note || (can ? of(LANTERNS[use].note) : make.less(use)))}</p>` + `<p class="bg-of">${N}</p>`, (n && L ? bar('data-lamp="set"', t('light.set'), true) + (L.way() ? bar('data-lamp="lead"', t('light.lead')) : '') : '') + bar(`data-make="${use}"`, say('bag.make'), !(n && L), !can));
       }
-      return `<div class="bg-tiles sky-roll">${tiles}</div>${c}`;
+      return `<div class="bg-tiles is-few sky-roll">${tiles}</div>${c}`;
     },
     dear() {
       const s = S(), own = s.things, all = [...own, ...Object.keys(SIZE).filter(k => !own.includes(k))]; item = all.includes(item) ? item : all[0];

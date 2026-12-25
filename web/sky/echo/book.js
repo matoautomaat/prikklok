@@ -101,6 +101,7 @@ export async function createBook({ w, C, me, p, you, beasts, ui, audio, store, s
   }
   const stone = () => { const r = Math.min(now.r * 0.98 + 0.06, now.h * 0.75 + 0.12); floor.scale.set(r, Math.min(1, r * 0.8 + 0.2), r); return r; }; // the stone fits who stands on it, also when his size is only known a moment later
   const you_ = () => LIVE.includes(tab), see = () => (you_() && NEAR[now.slot]) || [now.h, now.h * 0.48];
+  const cam = w.camera, X = { x: 0, y: 0, z: 0, yaw: 0, gx: 0, gz: 0, face: 'happy' }, rest = { vx: 0, vy: 0, vz: 0, dead: 0, stun: 0, ground: { look: 'grass' }, jumps: 0 }, still = Object.assign(Object.create(p || null), rest);
   function aim() { // he stands in the middle of the free part of the picture, whatever its shape
     const W = w.renderer.domElement.clientWidth, H = w.renderer.domElement.clientHeight, r = stage.getBoundingClientRect(), f = 26, tan = Math.tan(f * Math.PI / 360), keep = tab === 'friends' && strip.childElementCount ? 58 : 0, rh = Math.max(80, r.height - keep), d = Math.max((now.tall * 1.02 + 0.12) / (rh * (you_() ? 0.7 : 0.6) / H), Math.max(Math.min(now.r, now.tall) * 2.5, stone() * 2.5) / (r.width / H)) / (2 * tan) + now.r * 0.5;
     const px = (r.left + r.width / 2 - W / 2) / H * 2 * tan * d, py = (r.top + rh * 0.53 - H / 2) / H * 2 * tan * d, m = at.y + now.mid; if (cam.view?.enabled) cam.clearViewOffset(); cam.fov = f; cam.updateProjectionMatrix(); cam.position.set(at.x - px, m + py + d * now.high, at.z + d); cam.lookAt(at.x - px, m + py, at.z);

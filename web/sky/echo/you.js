@@ -77,10 +77,9 @@ export function createYou(ctx) {
   function card(h) {
     const i = ITEMS[item], has = h.bag.includes(item), on = h.gear[place] === item, n = on ? h : tried(h, item), a = statsOf(n), b = statsOf(h), C = on ? [] : changes(b, a), hands = i.slot === 'weapon' ? (HANDS[i.family] === 2 ? (h.gear.offhand ? 'you.twoShield' : 'you.two') : 'you.oneShield') : i.slot === 'offhand' ? 'you.oneShield' : '', close = i.slot === 'offhand' && both(h), fav = h.favorites.includes(item);
     const may = has && !fav && !worn(h, item) && item !== 'sword0' && i.rarity !== 7, main = !has ? `<button type="button" class="sky-bar is-main" data-do="restore" ${h.dust < i.rarity + 1 ? 'disabled' : ''}><span>${esc(say('you.back', { n: i.rarity + 1 }))}</span></button>` : on && !close ? `<button type="button" class="sky-bar" data-do="off" ${item === 'sword0' ? 'disabled' : ''}><span>${esc(say(item === 'sword0' ? 'you.worn' : 'you.off'))}</span></button>` : `<button type="button" class="sky-bar is-main" data-do="wear"><span>${esc(say(close ? 'you.sword' : 'you.wearIt'))}</span></button>`;
-    return `<div class="you-card"><h1>${esc(of(i.name))}<small class="g${i.rarity}">${esc(of(RARITY[i.rarity]))}</small></h1>
+    return `<div class="you-card"><div class="you-top"><h1>${esc(of(i.name))}<small class="g${i.rarity}">${esc(of(RARITY[i.rarity]))}</small></h1>${i.slot === 'weapon' ? `<span class="you-with" role="img" aria-label="${esc(say('you.four', { w: kind(i.family) }) + ': ' + a.skills.filter(q => SKILLS[q]).map(q => (zh ? SKILLS[q].zh : SKILLS[q].name)).join(', '))}">${a.skills.map(q => (SKILLS[q] ? skillArt(SKILLS[q]) : '')).join('')}</span>` : ''}</div>
       ${hands ? `<p class="you-how">${handsArt(hands !== 'you.oneShield', true)}<span>${esc(say(hands))}</span></p>` : ''}<p class="you-info${i.perk || i.rarity === 7 ? ' is-own' : ''}">${esc(of(i.info))}</p>
       <div class="you-diff">${C.length ? C.map(([k, v, d]) => line(k, num(k, v), d)).join('') : Object.entries(i.stats).slice(0, 3).map(([k, v]) => `<p class="you-line"><span>${esc(say('stat.' + k))}</span><b>${v > 0 ? '+' : '−'}${esc(num(k, Math.abs(v)))}</b></p>`).join('')}</div>
-      ${i.slot === 'weapon' ? four(a.skills) : ''}
       <div class="you-do">${more && may ? `<button type="button" class="sky-bar is-red" data-do="break"><span>${esc(sure ? say('you.sure') : say('you.break', { n: i.rarity + 1 }))}</span></button>` : main}${has ? `<button type="button" class="you-sq${fav ? ' is-fav' : ''}" data-do="star" aria-pressed="${fav}" aria-label="${esc(say('you.star'))}">${icon('star')}</button>` : ''}${may ? `<button type="button" class="you-sq" data-do="more" aria-expanded="${more}" aria-label="${esc(say('you.more'))}">${icon('more')}</button>` : ''}</div></div>`;
   }
 
@@ -137,7 +136,7 @@ export function createYou(ctx) {
     },
     // Esc or B: first from the tiles to the start, then the book closes
     back() { if (side === 'gear' && place) { choose(null); stand(); return true; } return false; },
-    open(f) { choose(null); more = sure = false; ask = shut = ''; const id = f?.item || (ITEMS[f] ? f : null); if (f === 'wear') side = 'wear'; else if (id && ITEMS[id]) { side = 'gear'; choose(f.place || (worn(H(), id)) || ITEMS[id].slot); item = id; } else if (f?.place || SLOTS[f]) { side = 'gear'; choose(f.place || f); } stand(); },
+    open(f) { choose(null); more = sure = false; ask = shut = ''; let id = f?.item || (ITEMS[f] ? f : null); if (id && !H().bag.includes(id) && !H().found.includes(id)) id = null; if (f === 'wear') side = 'wear'; else if (id && ITEMS[id]) { side = 'gear'; choose(f.place || (worn(H(), id)) || ITEMS[id].slot); item = id; } else if (f?.place || SLOTS[f]) { side = 'gear'; choose(f.place || f); } stand(); },
     leave() { seen(); place = item = null; more = sure = false; back = 0; }, changed() { stand(); },
     frame(dt) { if (back > 0 && (back -= dt) <= 0) ctx.figure({ focus: null, hold: false }); }, dot: () => H().bag.some(id => ITEMS[id] && fresh(id)), warm: () => warmItems(H().found),
     get side() { return side; }, get place() { return place; }, get item() { return item; },
