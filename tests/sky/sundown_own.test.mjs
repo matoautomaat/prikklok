@@ -26,3 +26,10 @@ test('never under a low roof, on the real map too', () => {
   assert.ok(at()); assert.ok(at(box(-1, 0))); assert.ok(at(box(3.4, 5))); assert.ok(!at(box(2.2, 3))); assert.ok(!at(box(0, 4, 1.4))); assert.ok(at(box(0, 4, 3))); assert.ok(at({ ...box(2, 3), gone: true })); assert.ok(roomAt(null, 0, 0, 0));
   let low = 0; for (const s of C.solids) { if (s.kind !== 'box' || s.cy - s.h < 1.5) continue; const under = s.cy - s.h, y = floorAt(C, s.cx, s.cz, under - .6); if (!(y > under - 3 && y < under - 1)) continue; low++; assert.equal(stand(somebody(s.cx, y, s.cz), 3), 0, s.look); } assert.ok(low > 0);
 });
+test('who asked for less movement: half open while standing, folded otherwise, and nothing ever lifts or breathes', async () => {
+  const had = globalThis.matchMedia; globalThis.matchMedia = () => ({ matches: true }); const Q = createWear({ toon: () => ({}) }, { info: {}, geo: {} }); globalThis.matchMedia = had; Q.land = C;
+  const c = somebody(-14, floorAt(C, -14, -60, 9), -60), go = (s, p = {}, busy = false) => { const seen = new Set(); for (let i = 0; i < s / DT; i++) { Q.move(c, DT, i * DT, { ground: {}, vx: 0, vy: 0, vz: 0, ...p }, busy); assert.equal(c.hover, 0); seen.add(+c.bones.w_2.rotation.y.toFixed(3)); } return [...seen]; };
+  assert.deepEqual(go(1.4), [.62]); go(.3); assert.deepEqual(go(3), [.3], 'it stands still');
+  for (const [p, busy] of [[{ vx: 3 }], [{ glide: true }], [{ ground: null, vy: 4 }], [{}, true]]) { assert.deepEqual(go(.3, p, busy), [.62]); go(2); assert.deepEqual(go(.3), [.3]); }
+  c.root.position.set(0, 0, 0); Q.land = { near: () => [{ kind: 'box', cx: 0, cz: 0, hx: 1, hz: 1, cy: 3, h: .5 }] }; go(.1, { vx: 3 }); assert.deepEqual(go(3), [.62], 'no room');
+});

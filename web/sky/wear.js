@@ -121,10 +121,11 @@ export function createWear(look, { info, geo }) {
   let land = null;
   const HOVER = { wait: 1.5, rise: .45, high: .24 }, still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   function hover(c, dt, a, b, t, w, p, busy) {
-    const calm = !busy && !!p.ground && w.speed < .15 && !w.glide && !p.sit && !still; if (!calm) c.asked = 0; else if ((c.asked = (c.asked || 0) - dt) <= 0) { const q = c.root.position; c.asked = .5; c.room = roomAt(land, q.x, q.y, q.z); } // twice a second, only while you stand
+    const calm = !busy && !!p.ground && w.speed < .15 && !w.glide && !p.sit; if (!calm) c.asked = 0; else if ((c.asked = (c.asked || 0) - dt) <= 0) { const q = c.root.position; c.asked = .5; c.room = roomAt(land, q.x, q.y, q.z); } // twice a second, only while you stand
     const rest = calm && c.room; c.idle = rest ? (c.idle || 0) + dt : 0; const up = c.idle > HOVER.wait ? 1 : 0;
+    if (still) { c.up = up; c.hover = 0; a.rotation.set(0, up ? -.3 : -.62, -.34); b.rotation.set(0, up ? .3 : .62, .34); return; } // less movement asked for: folded, or half open while you stand; nothing lifts, spreads or breathes
     c.up = Math.max(0, Math.min(1, (c.up || 0) + (up ? dt / HOVER.rise : -dt / .16))); const k = c.up * c.up * (3 - 2 * c.up), since = c.idle - HOVER.wait, once = up ? Math.sin(Math.min(1, since / .9) * Math.PI) : 0;
-    c.hover = k * (HOVER.high + .02 * Math.sin(t * 1.9)); const y = still ? .3 : .62 * (1 - k) + k * (.06 * Math.sin(t * 1.9)) - .28 * once - (w.glide ? .4 : 0), z = -.34 * (1 - k) + .10 * once;
+    c.hover = k * (HOVER.high + .02 * Math.sin(t * 1.9)); const y = .62 * (1 - k) + k * (.06 * Math.sin(t * 1.9)) - .28 * once - (w.glide ? .4 : 0), z = -.34 * (1 - k) + .10 * once;
     a.rotation.set(0, -y, z); b.rotation.set(0, y, -z);
   }
   function fold(c, dt) { // where does the arm go through the height of the brim, and how far out: so much of the brim bends up
