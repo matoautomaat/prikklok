@@ -4,13 +4,13 @@ import * as THREE from '../../../vendor/three-0.188.0/three-wok.min.js';
 import { GAMES, say as words } from './list.js';
 import { icon } from '../../icons.js';
 
-const NEAR = 3.6, SEEN = 46;
+const NEAR = 3.6, SEEN = 34;
 export function withGames(part, X, spots, { stamp = () => false } = {}) {
   const say = words(X.lang), { me, w } = X, signs = []; let shell = null, coming = null, near = null, door = null, ride = null, closed = false, last = null, tick = 0, quiet = null;
   const need = () => (coming ||= import('./shell.js').then(m => { if (closed) return null; return (shell = m.createShell(X, { door: () => door, stamp })); }).catch(e => { console.warn('sky: no games', e); coming = null; return null; }));
   const open = async s => { if (last) return; last = s; const G = await need(); last = null; if (G && !part.busy && !closed) { chip(null); G.open(s); } else if (!G) X.ui.say(say('failed')); };
   function sign(s) { // a small lit plate above the place, only when you are near enough to read it
-    const k = document.createElement('canvas'), g = k.getContext('2d'); k.width = 384; k.height = 112; g.fillStyle = '#143e45'; g.strokeStyle = '#f5dc9a'; g.lineWidth = 7; g.beginPath(); g.roundRect(5, 5, 374, 88, 40); g.fill(); g.stroke(); g.beginPath(); g.moveTo(178, 92); g.lineTo(206, 92); g.lineTo(192, 109); g.fillStyle = '#f5dc9a'; g.fill(); g.font = '600 45px Georgia, "Songti SC", "Noto Serif SC", serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(say(GAMES[s.game].name), 192, 51, 330);
+    const k = document.createElement('canvas'), g = k.getContext('2d'); k.width = 384; k.height = 112; g.fillStyle = '#143e45'; g.strokeStyle = '#f5dc9a'; g.lineWidth = 7; g.beginPath(); g.roundRect(5, 5, 374, 88, 40); g.fill(); g.stroke(); g.beginPath(); g.moveTo(178, 92); g.lineTo(206, 92); g.lineTo(192, 109); g.fillStyle = '#f5dc9a'; g.fill(); g.font = '600 45px Georgia, "Songti SC", "Noto Serif SC", serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText((s.n ? s.n + ' · ' : '') + say(GAMES[s.game].name), 192, 51, 330);
     const map = new THREE.CanvasTexture(k); map.colorSpace = THREE.SRGBColorSpace; const o = new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false, fog: false, toneMapped: false })); o.scale.set(2.9, 0.85, 1); o.position.set(s.x, (s.y || 0) + (s.high || 3.1), s.z); o.visible = false; w.scene.add(o); return { s, o };
   }
   const chip = s => { if (ride?.s === s) return; ride?.e.remove(); ride = null; if (!s) return; const e = document.createElement('button'); e.className = 'gm-ride'; e.innerHTML = `${icon('sit')}${say('ride')}`; e.onclick = q => { q.stopPropagation(); chip(null); s.ride(); }; const l = X.ui.layer('gm-rides'); l.style.pointerEvents = 'none'; l.append(e); ride = { s, e: l }; };
