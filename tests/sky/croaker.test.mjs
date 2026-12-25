@@ -54,7 +54,7 @@ test('a heavy blow while it swells: it swallows one bead, no more, and its throa
   assert.ok(seen.length > 2, JSON.stringify(seen)); for (const [a, b] of seen) { assert.ok(b <= GULPS); assert.equal(a + b, BEADS, JSON.stringify(seen)); } assert.ok(seen.some(q => q[1] === 1)); assert.ok(slack.every(q => q >= .85) && slack.some(q => q > SLACK - .05), JSON.stringify(slack));
 });
 test('after its leap it lies still for 1.1 seconds, also when it hit you', async () => {
-  const d = await begin(await account()); let n = 0, was = null; run(d, 5400, null, F => { const e = F.primary; if (e.cue?.id === 'flop') was = e.cue; else if (was) { if (!e.string) { n++; assert.ok(e.weak > REST - .05 && e.open > REST - .05, JSON.stringify([e.weak, e.open])); } was = null; } });
+  const d = await begin(await account()); let n = 0, was = null; run(d, 5400, null, F => { const e = F.primary; if (e.cue?.id === 'pondfall') was = e.cue; else if (was) { if (!e.string) { n++; assert.ok(e.weak > REST - .05 && e.open > REST - .05, JSON.stringify([e.weak, e.open])); } was = null; } });
   assert.ok(n > 0);
 });
 test('it stays with its pool: who only stands there and dodges is not driven off its ground', async () => {

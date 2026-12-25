@@ -11,6 +11,7 @@ test('only a grown, big animal with a broad back carries you, faster than your o
     const k = BY_ID[id]; assert.ok(k, id); assert.equal(k.rig, 'quad', id + ' stands on four feet'); assert.ok(k.stages[1].size >= 0.95, id + ' is big enough'); assert.ok(r.speed > 1.1 && r.speed <= 1.6, id);
     assert.equal(rideOf({ species: id, stage: 0 }), null, id + ' is too young'); assert.equal(rideOf({ species: id, stage: 1 }), r);
   }
+  assert.ok(RIDES.mosso.at < 0, 'behind the little tree on its back, or the tree hides you from the lens');
   for (const id of ['bambas', 'trommo', 'vonkel', 'constructor', undefined]) assert.equal(rideOf({ species: id, stage: 1 }), null); assert.equal(rideOf(null), null);
 });
 test('no fight from its back: a fight, a hunt and the arms all look at it first', () => {

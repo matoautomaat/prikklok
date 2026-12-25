@@ -10,11 +10,12 @@ import wing from './view_giant_wing.js';
 import four from './view_giant_four.js';
 import hart from './view_giant_hart.js'; // BELLHART
 import toad from './view_giant_toad.js'; // PEARL CROAKER
+import sker from './view_giant_sker.js'; // SKERROK
 import { createHabits } from './view_habits.js'; // what it does between its strings
 import { before } from './view_giant_cam.js';
 
 const { sin, cos, PI, min, max, abs, random, hypot } = Math, TAU = PI * 2, V = () => new T.Vector3();
-const KINDS = { donderwiek: wing, ...four, ...hart, ...toad }, OWN = new Set(['phase', 'death', 'impact', 'weak', 'weakhit', 'shut', 'stuck', 'clasp', 'bonk', 'guard', 'seam', 'shaken', 'bell', 'knee', 'toll', 'regrow', 'spit', 'gulp']);
+const KINDS = { donderwiek: wing, ...four, ...hart, ...sker, ...toad }, OWN = new Set(['phase', 'death', 'impact', 'weak', 'weakhit', 'shut', 'stuck', 'clasp', 'bonk', 'guard', 'seam', 'shaken', 'bell', 'knee', 'toll', 'regrow', 'tide', 'surge', 'ebb', 'choke', 'spit', 'gulp']);
 export const giantOf = e => KINDS[e?.boss];
 const clamp = x => min(1, max(0, x)), smooth = x => { x = clamp(x); return x * x * (3 - 2 * x); };
 

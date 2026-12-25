@@ -32,7 +32,16 @@ export const CROAKER = {
   hints: [['Its throat swells twice, then it spits. Keep walking sideways.', '它的喉咙鼓两次就会吐珠，一直往旁边走。'], ['A heavy blow while it swells makes it swallow a pearl.', '它鼓气时重击，会让它把珍珠吞回去。'], ['After the last pearl its throat hangs slack. Hit it there.', '吐完最后一颗，喉咙会松下来，打那里。']],
   gives: { stones: { jade: 3 } },
 };
-export const WILD_GIANTS = [BELLHART, CROAKER]; // they live out in a land: none of the five
+// ECHO ISLES: Skerrok, the oldest animal of Ebbstone Coast. As Bellhart: none of the five, only in real time (combat/rt_skerrok.js).
+export const SKERROK = {
+  id: 'skerrok', name: ['Skerrok', '礁古蜥'], family: 'tide', level: 28, stage: 1, temper: 'brave', moves: [], land: 'skerry', realtime: true, core: 14,
+  hint: ['Some rocks on the coast breathe.', '海岸上有些石头会呼吸。'], note: ['It slept so long that the shore grew over it.', '它睡得太久，海岸都长到了它身上。'],
+  rig: 'quad', like: 'dakko', size: 6.4, r: 2.6, glow: '#ffb84a', life: 1.7, base: { health: 160, power: 205, defense: 84, speed: 52 },
+  parts: [1, 2, 3].map(() => ({ family: 'tide', opens: {}, open: 2, dance: [] })),
+  hints: [['When its tail swings, run in close to its chest.', '它甩尾时，快跑到它胸前。'], ['When it calls the sea, stand on a hump of rock.', '它呼唤海水时，站到石丘上。'], ['After the wave its throat glows. Hit it there.', '海浪过后它的喉咙会发光，攻击那里。']],
+  gives: { stones: { jade: 6, star: 2 } },
+};
+export const WILD_GIANTS = [BELLHART, CROAKER, SKERROK]; // they live out in a land: none of the five
 export const HIDE = 0.3, OPEN = 2.6;         // what is left of a blow on its hide; and on the weak place
 export const HEAVY = 0.45;                  // a push moves somebody so big less
 const UNDER = 0.03, OVER = 0.02;            // levels. Too young: every level counts double. Stronger than it: then it gives more too, so it stays a giant

@@ -27,7 +27,9 @@ export function groundOf(s, version = VERSION, own = false) {
   if (version === 'strong') return quick && !own ? null : { big: true };
   if (s.bead) return { look: 'shadow', power: .55 + .45 * s.progress, edge: .35 + .65 * s.progress }; // PEARL CROAKER: a bead on its way
   if (s.toll) return { look: 'cracks', power: .5 + .5 * s.progress, edge: .7 + .3 * s.progress, grown: 1, glow: true }; // BELLHART: the ring of a bell, whatever it does meanwhile
+  if (s.move === 'tide') return null; // SKERROK: its own sea shows where it is (view_giant_sker.js)
   if (!q) return null;
+  if (q.id === 'lash') return { look: 'front', power: .3 + .6 * s.progress, edge: .3 + .6 * s.progress }; // SKERROK: a ring, free in its middle
   const t = q.t, left = s.at - t, stands = q.duration * q.lock, since = t - stands, b = version === 'b', grown = clamp(t / stands);
   // The edge comes when the line stands still, within a tenth of a second, and is brightest just before the blow.
   const edge = clamp(since / .1) * (.55 + .45 * clamp(1.6 - left / LAST));

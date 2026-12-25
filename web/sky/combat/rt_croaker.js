@@ -2,7 +2,7 @@
 //   beads   its throat swells twice; then it spits three slow beads, each to where it last saw you at that moment. Who keeps walking is never there any more
 //   gulp    a heavy blow (the third cut, a spell that lands well) while it swells or spits makes it swallow one bead, once each time
 //   slack   after the last bead its throat hangs slack: the weak place
-//   flop    a leap onto you, out of the water onto the bank; whatever it hit, it then lies there for 1,1 s
+//   pondfall  a leap onto you, out of the water onto the bank; whatever it hit, it then lies there for 1,1 s
 // Part of what the service plays again: no clock, no chance of its own.
 //   keeps   it never leaps further from its pool than 8,5 m: who stands beyond that is out of its reach, and is not driven off its ground
 //   events: spit { shape, n } a bead is on its way · gulp { left } · impact { shape.bead } it came down
@@ -29,7 +29,7 @@ export const croaker = {
   // a blow is over. -> true: its opening is settled here
   ended(F, e, q, whole, bare) {
     if (q.id === 'beads') { e.beads ||= []; e.spit = { left: BEADS - (e.gulps || 0), next: 0, damage: q.damage, whole }; if (whole) e.open = Math.max(e.open, BEADS * BEAD.every + SLACK); return true; }
-    if (q.id === 'flop') { e.open = Math.max(e.open, whole ? REST : 0); e.rest = Math.max(e.rest, whole ? REST : 0); bare(F, e, whole ? REST : .6); return true; }
+    if (q.id === 'pondfall') { e.open = Math.max(e.open, whole ? REST : 0); e.rest = Math.max(e.rest, whole ? REST : 0); bare(F, e, whole ? REST : .6); return true; }
     return false;
   },
   step(F, e, bare) {

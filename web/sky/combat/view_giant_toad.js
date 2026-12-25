@@ -9,7 +9,7 @@ const CLIPS = {
   // it leans back, its eyes on you, and its mouth is there
   tongue: clip(1.6, [[.3, { z: -.07, np: -6, y: -.03 }, 'io'], [.66, { z: -.1, pitch: -5, np: -12, hp: -5, sq: -.04 }, 'io'], [.9, { z: -.1 }], [1, { z: .05, pitch: 4, np: 5, hp: 0, open: 1.5, fwd: .05, sq: .03 }, 'in'], [1.18, { open: 1.2 }]]),
   // low, lower, and off
-  flop: clip(1.9, [[.2, { y: -.08, sq: -.08, np: 4 }, 'io'], [.42, { y: -.13, sq: -.13, np: 8, pitch: 4 }, 'io'], [.56, { y: .04, sq: .13, np: -8, pitch: -14, fly: .06, fry: .06, hfy: .02 }, 'out'], [.8, { sq: .05, pitch: 0 }], [1, { y: -.11, sq: -.16, pitch: 4, np: 6, fly: 0, fry: 0, hfy: 0 }, 'in'], [1.25, { y: -.04, sq: .02 }, 'out'], [1.45, { y: -.08, sq: -.05 }]]),
+  pondfall: clip(1.9, [[.2, { y: -.08, sq: -.08, np: 4 }, 'io'], [.42, { y: -.13, sq: -.13, np: 8, pitch: 4 }, 'io'], [.56, { y: .04, sq: .13, np: -8, pitch: -14, fly: .06, fry: .06, hfy: .02 }, 'out'], [.8, { sq: .05, pitch: 0 }], [1, { y: -.11, sq: -.16, pitch: 4, np: 6, fly: 0, fry: 0, hfy: 0 }, 'in'], [1.25, { y: -.04, sq: .02 }, 'out'], [1.45, { y: -.08, sq: -.05 }]]),
   thump: clip(1.4, [[.45, { y: .05, sq: .08, pitch: -7 }, 'io'], [.85, { y: .06 }], [1, { y: -.1, sq: -.12, pitch: 2 }, 'in'], [1.15, { y: -.03, sq: 0 }, 'out']], .1),
 };
 const base = giant('croaker', { room: 3.9, h: 3.6, tall: 4, tint: [DEEP, PALE, 0x9fc4c0], heart: ['head', 0, -.24, .26], size: 1.05, low: .7, voice: 1.35, down: 1.9, steps: true, map: () => CLIPS });
@@ -32,7 +32,7 @@ export default { croaker: { ...base,
   lands(K, B, e, s, k) {
     if (k.shape.bead) { k.id = 'bead'; k.bead = true; k.move = 'blast'; k.life = .6; K.sound.play('plop', .8, 0, .9 + .12 * (k.shape.bead - 1)); K.quake(.25); q3(K, k.shape); return; }
     if (e.cue?.id === 'beads') { k.gone = true; k.life = .05; return; }
-    base.lands(K, B, e, s, k); if (e.cue?.id === 'flop') { K.sound.play('plop', 1, 0, .6); q3(K, k.shape, 9); } if (e.cue?.id === 'tongue') { k.life = .34; K.sound.play('swish', .5, 0, 1.5); }
+    base.lands(K, B, e, s, k); if (e.cue?.id === 'pondfall') { K.sound.play('plop', 1, 0, .6); q3(K, k.shape, 9); } if (e.cue?.id === 'tongue') { k.life = .34; K.sound.play('swish', .5, 0, 1.5); }
   },
   strike(K, B, e, s, k, u) {
     if (k.gone) return; const { ink, p, q, r } = K, m = k.shape;

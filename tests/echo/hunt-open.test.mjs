@@ -64,7 +64,7 @@ test('the first blow is on the recording, the service sees the same end, and the
   const G = await world(), s = G.phone(), spot = spots(G.now)[0], a = await ask(s, spot), d = begin(G, s, a, spot, { startled: true });
   assert.equal(d.F.player.vz, 3, 'you do not stop'); assert.equal(fight(G, d), 'win');
   const xp = G.me().hero.wins, out = await d.finish();
-  assert.ok(out.won && out.heroXP > 0 && out.loot); assert.deepEqual(out.fallen.map(q => q.id), [spot.list[0].id]); assert.equal(G.me().hero.wins, xp + 1); assert.ok(G.me().gone.includes(spot.list[0].id));
+  assert.ok(out.won && out.heroXP > 0 && out.dust > 0); assert.deepEqual(out.fallen.map(q => q.id), [spot.list[0].id]); assert.equal(G.me().hero.wins, xp + 1); assert.ok(G.me().gone.includes(spot.list[0].id));
   const bag = JSON.stringify(G.me().bag), again = await G.run('huntEnd', { hunt: a.hunt, open: d.open, tape: 'AAAA' }); assert.ok(again.again); assert.equal(JSON.stringify(G.me().bag), bag); s.close();
 });
 test('two neighbours together: both fall, both are paid, the group is not twice one alone', async () => {

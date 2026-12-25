@@ -8,7 +8,7 @@ import { ITEMS, JEWEL, compare, goalOf, inOrder, together } from './reward_words
 import { SKILLS } from './rt_skills.js';
 
 const { sin, cos, PI, min, max } = Math, cream = 0xfff3d6, gold = 0xffd873;
-export const PUFF = .55, LIGHTS = 10, SHOW = 4200; // seconds after the last blow; how many lights; how long the card stays
+export const PUFF = .55, LIGHTS = 10, SHOW = 2800; // seconds after the last blow; how many lights; how long the card stays
 
 export function createFarewell(ink) {
   const a = new T.Vector3(), b = new T.Vector3(), v = new T.Vector3(), gone = new Map(); let fight = null, t = 0;
@@ -41,7 +41,7 @@ export function createFarewell(ink) {
   return { draw, reset };
 }
 
-const LONG = 9000, LEAST = 1600; // with a choice in it it stays longer; seen shorter than LEAST because the next fight began: shown again after it
+const LONG = 6000, LEAST = 1600; // with a choice in it it stays longer; seen shorter than LEAST because the next fight began: shown again after it
 // The small card after a win: what the service has said and nothing else (reward_words.js). No button to close it, you walk on under it.
 //   wait(names)   the fight is over, the answer is on its way        show(data)   the answer: reward_words.js readReward() with names, materials
 //   fail(text)    no reward, said honestly                           hold(on)     a fight is going on: keep it for after
@@ -72,13 +72,13 @@ export function createWinCard({ box, t, word, settings, open, hero = () => null,
       ...(d.materials || []).slice(0, 2).map(m => `<span class="rt-won-stuff" style="--jewel:${safe(m.color)}"><i>${stoneArt(m.id)}</i><b>+${m.n | 0}</b><small>${safe(m.name)}</small></span>`)].filter(Boolean).join('');
     const open_ = d.opened.map(id => t.lang === 'zh' ? SKILLS[id].zh : SKILLS[id].name);
     if (open_.length) rows.push(`<p class="rt-won-line is-good">${open_.length > 1 ? word('New spells: ', '新技能：') : word('New spell: ', '新技能：')}${safe(open_.join(word(', ', '、')))}</p>`);
-    const spell = parts.skill(d.mastery); if (spell) rows.push(spell.replace('rw-skill', list.some(g => !g.dust) ? 'rw-skill is-extra' : 'rw-skill'));
+    const spell = parts.skill(d.mastery.filter(q => q.up)); if (spell) rows.push(spell.replace('rw-skill', list.some(g => !g.dust) ? 'rw-skill is-extra' : 'rw-skill'));
     const goal = h?.gear ? goalOf(h) : null;
     if (d.reached) rows.push(`<p class="rt-won-line is-good">${word('You reached your goal', '目标达成')}</p>`);
-    // What now: how far your goal is, or who is close by.
-    const q = parts.next(goal, near?.()); if (q) rows.push(q); else if (d.dust > 0 && !d.reached) rows.push(`<p class="rt-won-line">${parts.dustUse()}</p>`);
+    // What now: only when your goal can be done at once. Your level stands in its own bar, who is near above the animal itself (the owner: this card was far too big).
+    if (goal && goal.kind !== 'win' && goal.have >= goal.need) rows.push(parts.next(goal));
     el.classList.toggle('is-full', shown.length > 1 || d.levels > 0);
-    el.innerHTML = `${head(d.names, d.lost, d.late)}<div class="rt-won-xp">${d.xp > 0 ? `<b>+${Math.round(d.xp)}</b><small>${word('experience', '经验')}</small>` : ''}${d.levels > 0 && h ? `<em>${word('Now level ', '升到 ')}${h.level}${word('', ' 级')}</em>` : ''}${stuff}${d.levels > 0 ? '' : parts.level(h, d.xp)}</div><div class="rt-won-list">${rows.join('')}</div>`;
+    el.innerHTML = `${head(d.names, d.lost, d.late)}<div class="rt-won-xp">${d.xp > 0 ? `<b>+${Math.round(d.xp)}</b><small>${word('experience', '经验')}</small>` : ''}${d.levels > 0 && h ? `<em>${word('Now level ', '升到 ')}${h.level}${word('', ' 级')}</em>` : ''}${stuff}</div><div class="rt-won-list">${rows.join('')}</div>`;
     [...el.lastChild.children].forEach((r, i) => r.style.setProperty('--i', i));
     const look = el.querySelector('button'), id = shown.find(g => !g.dust)?.id; if (look && id) look.onclick = () => { hide(); open(id); };
     for (const b of el.querySelectorAll?.('[data-wear]') || []) b.onclick = () => put(b);

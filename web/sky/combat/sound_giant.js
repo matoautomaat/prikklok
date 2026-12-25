@@ -30,6 +30,11 @@ const RECIPES = {
   gulp: () => make(.42, t => { const u = t / .42, f = 105 + 150 * u * u; return (sin(TAU * f * t) + .5 * sin(TAU * f * 2.02 * t) + .22 * sin(TAU * f * 3.1 * t)) * (.62 + .38 * sin(TAU * 27 * t)) * sin(PI * min(1, u)) ** .7; }, .7),
   spit: () => { const a = air(28, .5); return make(.3, t => 1.1 * fall(620, 240, 16, t) * exp(-t * 16) + 1.3 * a(1) * exp(-t * 26), .55); },
   plop: () => { const a = air(29, .4); return make(.55, t => { const q = max(0, t - .05); return 1.1 * sin(TAU * (260 * q + 620 * q * q)) * exp(-q * 13) * min(1, q * 200) + 1.9 * a(1) * exp(-t * 15) + .5 * fall(190, 80, 18, t) * exp(-t * 12); }, .7); },
+  // SKERROK: a chest like a cave, jaws that shut, water that comes up a beach, water over somebody
+  bellow: () => { const a = throat(92, u => 1 + .35 * sin(PI * min(1, u * 1.2)) - .2 * u, 2.3, .75, 31), b = throat(236, u => .9 + .3 * sin(PI * u), 2.3, .6, 32), c = air(33, .12); return make(2.3, t => a(t) + b(t) * .45 + 2.2 * c(1) * sin(PI * min(1, t / 2.3)) * (.6 + .4 * sin(TAU * 21 * t)), .9); },
+  jaw: () => { const a = air(34, .7), b = air(35, .25); return make(.5, t => 2.4 * a(1) * exp(-t * 42) + 1.1 * fall(380, 120, 30, t) * exp(-t * 15) + .5 * sin(TAU * 910 * t) * exp(-t * 40) + 1.6 * b(1) * exp(-t * 11), .9); },
+  surf: () => { const a = air(36, .34), b = air(37, .8), c = air(38, .07); return make(2.8, t => { const u = t / 2.8, g = sin(PI * min(1, u * 1.05)) ** 1.6; return 2.6 * a(.35 + g) * g + .8 * b(1) * g * g * (.7 + .3 * sin(TAU * 9 * t)) + 5 * c(1) * g; }, .85); },
+  splash: () => { const a = air(39, .5), b = air(40, .16), c = grain(41); let d = 0; return make(1.1, t => { if (c() > .9975) d = 1; d *= .985; return 2.2 * a(1) * exp(-t * 6) + 3 * b(1) * exp(-t * 5) + .7 * a(.8) * d * min(1, t * 6) + .7 * fall(240, 70, 14, t) * exp(-t * 9); }, .85); },
   home: () => make(1.6, t => { let s = 0; [392, 523, 659, 784].forEach((f, i) => { const q = t - i * .13; if (q > 0) s += sin(TAU * f * q) * exp(-q * 2.8) * .35; }); return s; }, .42),
 };
 export const GIANT_SOUNDS = Object.keys(RECIPES), recipe = k => RECIPES[k]();

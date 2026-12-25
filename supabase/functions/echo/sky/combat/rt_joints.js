@@ -12,12 +12,13 @@ import { Math } from './rt_exact.js'; // SPEED: the same last digit on every pho
 import { DT, dist, emit, spot, turn, trace, yawTo } from './rt_space.js';
 import { PARTS, bells, hart, hush as quiet, onNeck, stomped } from './rt_bellhart.js'; // BELLHART
 import { WILDS, wild } from './rt_wilds.js'; // WILDS
+import { onThroat, sker, tides } from './rt_skerrok.js'; // SKERROK
 
-export const PLACE = { nian: 'horns', krakel: 'bend', diepbek: 'lure', donderwiek: 'chest', holle: 'clasp', bellhart: 'neck', ...Object.fromEntries(Object.entries(WILDS).map(([id, W]) => [id, W.place])) };
+export const PLACE = { nian: 'horns', krakel: 'bend', diepbek: 'lure', donderwiek: 'chest', holle: 'clasp', bellhart: 'neck', skerrok: 'throat', ...Object.fromEntries(Object.entries(WILDS).map(([id, W]) => [id, W.place])) };
 export const BARE = { damage: 1.5, stagger: 1.6 }; // what a blow on the bare place is worth
 export const STUCK = [60, 60, 75], BEND = 66, LANDED = 72; // ticks: in the rock in each part, a bend after a heavy blow, after a great landing
 export const BACK = { near: 4.2, chance: .45, time: .5 }; // metres, how often, seconds
-export const MIGHT = { holle: .68, bellhart: .36, ...Object.fromEntries(Object.entries(WILDS).map(([id, W]) => [id, W.might])) }; // the last one has more blows of its own: each a little lighter
+export const MIGHT = { holle: .68, bellhart: .36, skerrok: .92, ...Object.fromEntries(Object.entries(WILDS).map(([id, W]) => [id, W.might])) }; // the last one has more blows of its own: each a little lighter
 export const ROOM = 2.4, STEP = 5; // metres between you and the middle of a giant; how fast you step out, m/s
 export const RUSH = 16; // metres
 export const CLASP = .5, VEIL = .55, DRY = 1.4, CURVE = 1.05; // share of a whole shield; what an ordinary cut does to it; metres of dry floor; how wide the dry curve is, radians
@@ -36,6 +37,7 @@ export function joints(F, e) {
   if (!giant(e)) return;
   if (hart(e)) bells(F, e); // BELLHART
   wild(e)?.step(F, e, bare); // WILDS
+  if (sker(e)) { const time = tides(F, e); if (time) { e.open = Math.max(e.open, time); e.rest = Math.max(e.rest, time); bare(F, e, time); } } // SKERROK: the wave is over, it is out of breath
   if (!e.hp) { e.weak = e.stuck = 0; return; }
   if (e.part !== e.phase) { if (e.part && e.weak > 0) { e.weak = 0; emit(F, 'shut', e, { place: PLACE[e.boss] }); } e.part = e.phase; } // another part: it closes itself
   if (e.stuck > 0) e.stuck = Math.max(0, e.stuck - DT);
@@ -85,6 +87,7 @@ export const daze = (e, secondary) => e.weak > 0 && !secondary && giant(e) ? BAR
 // Called for every blow that reaches it, before the shield takes its part.
 export function touched(F, e, amount, secondary) {
   if (hart(e) && onNeck(F, e, amount, secondary)) bare(F, e, e.knee); // BELLHART
+  if (sker(e) && onThroat(F, e, amount, secondary)) bare(F, e, e.stun); // SKERROK
   if (!(e.weak > 0) || secondary || !giant(e)) return;
   const first = !e.struck; e.struck = true;
   if (first && e.boss === 'holle' && e.shield > 0) { e.shield = Math.max(0, e.shield - Math.ceil(e.max * .08 * CLASP)); emit(F, 'clasp', e, { left: e.shield }); }

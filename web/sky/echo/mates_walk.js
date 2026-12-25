@@ -2,14 +2,18 @@
 // while he fights, and sit down when he stays. Each page walks them by itself, so they are not on exactly the same spot
 // for everybody.
 //   const L = createWalk({ C, w, beasts: () => parts.beasts })
+// Does he ride (mates_say.js: rides), then the first one carries him: the same seat as your own (ride.js), only its store and its pack are made up here.
+//   L.mount(F, at, dt) -> true: he sits on it, at and F.X are the place of his figure now      F.ride: he may have an animal under him (mates_show.js counts them)
 //   L.update(list, dt, own)      list: [{ F, n }] friends and how many of theirs may be seen; own: you fight yourself, then they are thin      L.hide()      L.dispose()
 import { floorAt } from '../sim.js';
+import { createRide } from './ride.js';
 
 export const STEP = 0.5, KEEP = 26, LOST = 14, SIDE = [0.75, -0.8, 0.3], BEHIND = [1.7, 2.3, 3.3], THIN = 0.45; // metres between two places of his way, how many of them, metres and one is lost; beside and behind him
 const wrap = a => a - Math.PI * 2 * Math.round(a / (Math.PI * 2)), key = (P, i) => { const m = P.mates[i]; return `${P.id}|${i}|${m.species}|${m.stage}|${m.hue}`; };
 export function createWalk({ C, w, beasts }) {
   const all = new Map(), used = new Set();
-  function leave(o) { if (o.B) { w.scene.remove(o.B.root); o.from.free(o.B); o.B = null; } }
+  function down(o) { o.seat?.dispose(); o.seat = null; }
+  function leave(o) { down(o); if (o.B) { w.scene.remove(o.B.root); o.from.free(o.B); o.B = null; } }
   function come(o, m, x, y, z) { const S = beasts(); if (!S) return; if (!S.ready(m.species)) { if (!o.asked) { o.asked = true; S.load(m.species).catch(() => {}); } return; } o.from = S; o.B = S.make(m.species, m.stage, { hue: m.hue }); w.scene.add(o.B.root); o.x = x; o.y = y; o.z = z; o.k = 0; o.say = ''; o.lazy = 0; }
   const say = (o, k) => { if (o.say === k) return; o.say = k; o.B.do(k || 'idle'); };
   function where(F, i) { // the place on his way, a little beside it
@@ -25,12 +29,17 @@ export function createWalk({ C, w, beasts }) {
     if (f?.over === 'win' && o.glad !== f.n) { o.glad = f.n; say(o, 'happy'); }
     const c = w.camera.position, near = Math.hypot(c.x - o.x, c.y - o.y - 0.4, c.z - o.z), to = !F.c.root.visible || near < 1.4 || f && !f.over ? 0 : own ? THIN : 1; o.k += Math.max(-dt * 3, Math.min(dt * 2.2, to - o.k)); o.B.root.visible = o.k > 0.01; o.B.fade(o.k); o.B.place(o.x, o.y, o.z, o.yaw); o.B.walk(o.v); o.B.lookAt(F.x, F.y + 1.3, F.z);
   }
+  function mount(F, at, dt) { // before his figure is drawn
+    const o = F.P.mates?.length ? all.get(key(F.P, 0)) : null; if (!F.ride || !o?.B?.body || w.look?.isWaiting?.(o.B.root)) { if (o) down(o); return false; }
+    if (!o.seat) { const c = { id: 'mate', ...F.P.mates[0] }; o.seat = createRide({ store: { state: { creatures: [c], team: { walk: [c.id] } } }, p: F.p, X: F.X, pack: () => ({ at: () => o.B, ride: () => true }) }); if (!o.seat.start()) { down(o); return false; } }
+    o.x = at.x; o.y = at.y; o.z = at.z; o.yaw = at.yaw; o.v = 0; o.go = false; o.lazy = 0; o.say = ''; o.B.lookAt(null); o.seat.pose(at, dt); return o.seat.on;
+  }
   return {
-    all,
+    all, mount,
     update(list, dt, own) {
       used.clear(); for (const { F, n } of list) {
         const T = F.way ||= [], l = T.at(-1), far = l ? Math.hypot(F.x - l[0], F.z - l[2]) : 1e9; if (far > LOST) T.length = 0; if (far > STEP) { T.push([F.x, F.y, F.z]); if (T.length > KEEP) T.shift(); }
-        const L = F.P.mates || []; for (let i = 0; i < Math.min(n, L.length); i++) { const k = key(F.P, i); used.add(k); let o = all.get(k); if (!o) all.set(k, o = { B: null }); if (!o.B) { const [x, y, z] = where(F, i); come(o, L[i], x, y, z); if (!o.B) continue; } step(o, F, i, dt, own); }
+        const L = F.P.mates || []; for (let i = 0; i < Math.min(n, L.length); i++) { const k = key(F.P, i); used.add(k); let o = all.get(k); if (!o) all.set(k, o = { B: null }); if (!o.B) { const [x, y, z] = where(F, i); come(o, L[i], x, y, z); if (!o.B) continue; } if (o.seat) { o.k = own ? THIN : 1; o.B.fade(o.k); o.B.root.visible = F.c.root.visible; } else step(o, F, i, dt, own); }
       }
       for (const [k, o] of all) if (!used.has(k)) { if (o.B) leave(o); all.delete(k); }
     },
