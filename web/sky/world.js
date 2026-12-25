@@ -11,7 +11,7 @@
 //   light(name, share)     one light over all others ('moon', 'golden', 'dusk' ...; null: none), for a meeting or a memory
 import * as THREE from '../vendor/three-0.188.0/three-wok.min.js';
 import { floorAt, DT } from './sim.js';
-import { clear, createCamera, inside, SHAPE, turn } from './camera.js';
+import { createCamera } from './camera.js';
 import { createHerds } from './herd.js';
 import { plainLook, plainNature, plainPeople, plainFx, plainPieces } from './plain.js';
 
@@ -32,7 +32,10 @@ export function renderRatio(tier, width, height, dpr, sharp = 1) {
 export async function createWorld(canvas, { tier = 'medium', preloadIsles = true, lean = 0, strict = false, plan = null, onProgress = () => {} } = {}) {
   let T = Q[tier] || Q.medium, name = tier, done = 0; const step = n => { done += n; onProgress(Math.min(1, done)); };
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: !lean, /* the smooth edges are four pictures at once: a phone that lost its graphics card goes without */ powerPreference: 'high-performance' });
-  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(50, 1, 0.2, 1400), cam = createHillCamera(camera);
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(50, 1, 0.2, 1400), cam = createCamera(camera);
+  // with your back against a hill the lens goes over it (echo/lens_hill.js): fetched a moment after the first picture, and if it does not come the plain camera stays
+  const plainFollow = cam.follow; let hills = null, asked = false;
+  cam.follow = (...a) => { if (!asked) { asked = true; setTimeout(() => import('./echo/lens_hill.js').then(m => { hills = m.overHills(cam, camera, plainFollow); }).catch(() => {}), 1500); } return (hills || plainFollow)(...a); };
   // a part that does not load is replaced by a simple one, and the game goes on
   const missing = [], part = async (what, make, plain, n) => { try { const v = await make(); if (!v) throw new Error('empty'); step(n); return v; } catch (e) { if (strict) throw e; missing.push(what); console.warn('sky: ' + what + ' is a stand-in: ' + (e?.message || e)); step(n); return plain(); } };
   const kit = import('./pieces.js').catch(() => ({ PIECES: {} }));
@@ -344,36 +347,4 @@ export async function createWorld(canvas, { tier = 'medium', preloadIsles = true
     ring() { if (S) S.gongT = 0; },
     dispose() { clear(); people.clear(); fx.dispose(); nature.dispose?.(); pieces.dispose?.(); for (const m of [...own, ...holes.values()]) m.dispose(); for (const b of blobs) b.m.geometry.dispose(); look.dispose(); renderer.dispose(); renderer.forceContextLoss?.(); },
   };
-}
-
-// Your back against a bank or a hill. camera.js brings the lens closer until something is out of the way, but never
-// closer than an arm; with the land itself right behind you that ended inside it, and the glass was flat green for as long as you
-// stood there (worst upright on a phone). Here the view first goes up, until it looks over the edge at you, and when you stand still
-// with your thumb off the glass it eases round to the nearest side with room.
-// Around camera.js and not in it: that file is copied to the server (tests/echo/replay-copy.mjs), and this is only for the eye.
-// In this file and not one of its own: every script before the first picture costs a phone time (tests/sky/files.test.mjs).
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, k) => a + (b - a) * k, smooth = k => k * k * (3 - 2 * k);
-// is this point in the land, with the room the lens needs / with no room around it: does it hide you? Everything else opens around you, the land never does
-const buried = (C, x, y, z) => { for (const s of C.near(x, z)) if (!s.gone && s.kind === 'land' && inside(s, x, y, z)) return true; return false; };
-const within = (C, x, y, z) => { for (const s of C.near(x, z)) if (!s.gone && s.kind === 'land') { const t = s.top(x, z); if (y < t + 0.05 && y > t - s.h && (s.face ? s.sd(x, z, y) : s.sd(x, z)) < 0.05) return true; } return false; };
-const MOST = 1.4, ARM = 5; // so steep at most; so long the arm may be again when it looks down
-
-export function createHillCamera(camera) {
-  const cam = createCamera(camera), plain = cam.follow; let up = 0, v = 0, side = 0;
-  cam.follow = (p, dt, o = {}) => {
-    plain(p, dt, o); const C = o.C, n = cam.now; if (!C || C.fall || C.park || cam.walls || cam.view || cam.gliding) { up = v = side = 0; return; }
-    const F = SHAPE[camera.aspect < 0.85 ? 'tall' : 'wide'], yw = n.yaw, sx = Math.sin(yw), sz = Math.cos(yw), hx = n.x - sz * n.side, hy = n.y + n.up, hz = n.z + sx * n.side;
-    const q0 = Math.max(0.03, n.pitch), full = F.dist * cam.zoom, long = Math.max(n.dist, Math.min(full, ARM)), arm = k => mix(n.dist, long, smooth(clamp(k / 0.5, 0, 1)));
-    const bad = q => { const w = arm(q - q0), h = Math.cos(q) * w, r = Math.sin(q) * w; if (buried(C, hx - sx * h, hy + r, hz - sz * h)) return true; for (const u of [0.15, 0.3, 0.5, 0.75]) if (within(C, hx - sx * h * u, hy + r * u, hz - sz * h * u)) return true; return false; };
-    let q = q0; while (q < MOST && bad(q)) q += 0.05; if (q >= MOST) q = q0; // under a roof of rock higher is no better
-    const out = q - q0;
-    if (out > (side ? 0 : 0.2) && !o.still && !o.snap && Math.hypot(p.vx || 0, p.vz || 0) < 0.5 && !(cam.hands > 0)) {
-      const h = Math.cos(F.pitch) * full, r = Math.sin(F.pitch) * full, room = a => clear(C, hx, hy, hz, hx - Math.sin(yw + a) * h, hy + r, hz - Math.cos(yw + a) * h) > 0.55, k = side || 1; let to = 0;
-      for (let a = 0.3; a < 2.9 && !to; a += 0.3) to = room(a * k) ? a * k : room(-a * k) ? -a * k : 0;
-      if (to) { side = Math.sign(to); cam.yaw = turn(cam.yaw + clamp((to + side * 0.25) * 1.6, -1.3, 1.3) * dt); }
-    } else if (!out) side = 0;
-    if (o.snap) { up = out; v = 0; } else { const w = out > up ? 11 : 3, e = Math.exp(-w * dt), d = up - out, t = (v + w * d) * dt; v = (v - w * t) * e; up = out + (d + t) * e; } // the spring of camera.js
-    if (up > 0.005) cam.cut({ ...n, pitch: Math.min(MOST, q0 + up), dist: arm(up) }); else up = Math.max(0, up);
-  };
-  return cam;
 }
