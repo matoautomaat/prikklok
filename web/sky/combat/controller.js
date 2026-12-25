@@ -1,23 +1,16 @@
 // The stick and camera stay with input.js. This layer only borrows attack controls while
 // fighting. Store edges until the next fixed step, including taps shorter than a frame.
-// Four buttons at most: the weapon below, three spells left, up and right. A dodge is a quick swipe on the right half
-// (it may begin on the weapon) or a flick of the walking thumb; the companion helps by itself.
+// Five buttons at most: the weapon, dodge beside it, three spells round it. A quick swipe on the right half (it may begin on
+// the weapon) or a flick of the walking thumb is a dodge too. Your animals never fight: nothing here is for them.
 import { heading } from '../camera.js';
-import { HELP, HOLD } from './rt_nature.js';
-import { SPELLS } from '../echo/rules/spells.js';
 import { CLICK, HALF, SWIPE, downward, meaning, upward } from './hands.js';
 
 export const PAD = { attack: 0, skill0: 2, skill1: 3, skill2: 1, dodge: 5, dodge2: 7, jump: 4, lock: 10, cycle: 11 };
-// The companion key: let go in time is help now, kept down for so long is wait (or go on). Seconds.
-export const LONG = .35;
-export const UNFOLD = 20; // ticks in which the place of the jump button does not cast yet
 const LEAP = 24, AIR = 24, PRESS = 14; // ticks: a second swipe after a dodge, how long one swipe climbs or sinks, how long a leap holds the key
-const ORDER = { help: HELP, hold: HOLD };
 const keys = { KeyJ: 'attack', ShiftLeft: 'dodge', ShiftRight: 'dodge', Tab: 'cycle', KeyC: 'down', KeyQ: 'lock',
-  Space: 'jump', Digit1: 'skill0', Digit2: 'skill1', Digit3: 'skill2' };
+  Space: 'big', Digit1: 'skill0', Digit2: 'skill1', Digit3: 'skill2' };
 const AGAIN = { first: .45, every: .45 }; // seconds, weapon kept pressed
-const channel = id => SPELLS[id] ? SPELLS[id].how === 'hold' : id === 6 || id === 27;
-export function createController({ root, input, cam, settings, skills, fight, available, menu, start, back, paused, pick = () => null }) {
+export function createController({ root, input, cam, settings, skills, fight, available, menu, start, roll = () => {}, back, paused, pick = () => null }) {
   const win = root.ownerDocument.defaultView, off = [], pressed = new Map(), pending = [], pad = new Set(), glass = new Map();
   let want = null, tries = 0, sinceDodge = 99, timed = { jump: 0, down: 0 };
   const listen = (on, key, fn, capture = false) => {
@@ -49,17 +42,19 @@ export function createController({ root, input, cam, settings, skills, fight, av
   const skillOf = k => k.startsWith('skill') ? skills()[+k.slice(-1)] || 0 : 0;
   // The first blow in the open. start() gives an answer at once and puts this press on the recording itself.
   const open = () => { if (available() && !paused()) start(); };
+  const foe = () => root.classList.contains('rt-foe'); // the big button is the weapon already
   function press(key, src, e) {
     if (pressed.has(src)) return;
+    if (key === 'big') key = fight()?.hero.hover > 0 ? 'jump' : 'attack'; // the space bar is the big button
     if (!enabled()) {
-      if (key === 'attack') open();
+      if (key === 'attack') open(); else if (key === 'dodge' && available()) roll();
       return;
     }
     const skill = skillOf(key), tap = { key, skill, x: e?.clientX, y: e?.clientY, at: e?.timeStamp, aim: undefined, cancel: false, elapsed: 0, mouse: e?.pointerType === 'mouse' };
     if (key.startsWith('skill') && !skill) return;
     pressed.set(src, tap);
     // A blow starts on the way down. Only a spell on the glass waits for the finger, so that it can be aimed.
-    if (key !== 'mate' && (!e || !skill || channel(skill))) { tap.sent = true; if (key !== 'down') queue(key, undefined, tap); }
+    if (!e || !skill) { tap.sent = true; if (key !== 'down') queue(key, undefined, tap); }
   }
   const evade = way => { queue('dodge', undefined, null, way); };
   // A swipe, from the glass or from the weapon: a dodge; a second one up right after it is a leap; in the air it climbs or sinks.
@@ -89,8 +84,7 @@ export function createController({ root, input, cam, settings, skills, fight, av
       if (i >= 0) pending.splice(i, 1);
       return;
     }
-    if (tap.key === 'mate') { if (!tap.sent) queue('help'); }
-    else if (!tap.sent) queue(tap.key, bearing(tap));
+    if (!tap.sent) queue(tap.key, bearing(tap));
     else if (i >= 0) pending[i].aim = bearing(tap);
   }
   function reset() {
@@ -104,7 +98,11 @@ export function createController({ root, input, cam, settings, skills, fight, av
       return;
     }
     if (available() && ['KeyK', 'KeyI'].includes(e.code)) { stop(e); if (!e.repeat) menu(e.code === 'KeyK' ? 'skills' : 'gear'); return; }
-    if (!enabled()) { if (e.code === 'KeyJ' && !e.repeat) open(); return; }
+    if (!enabled()) {
+      const k = keys[e.code], side = foe() && available();
+      if (e.code === 'KeyJ' && !e.repeat) open(); else if (side && (k === 'big' || k === 'dodge')) { stop(e); if (!e.repeat) press(k, e.code); }
+      return;
+    }
     if (e.code === 'Escape' || e.code === 'KeyP') { stop(e); if (!e.repeat) back(); return; }
     const k = keys[e.code]; if (!k) return; hand(false); stop(e); if (!e.repeat) press(k, e.code);
   }, true);
@@ -116,15 +114,13 @@ export function createController({ root, input, cam, settings, skills, fight, av
     if (paused()) return;
     hand(false);
     if (!enabled()) {
-      if (b && !fight()) { stop(e); input.tick(7); open(); }
+      if (b && !fight()) { stop(e); input.tick(7); press(b.dataset.rtKey, e.pointerId, e); }
       else if (field && mouse && e.button === 0 && !fight()) glass.set(e.pointerId, { x: e.clientX, y: e.clientY, at: e.timeStamp, open: true });
       return;
     }
     if (b || field && mouse && e.button === 0) {
       stop(e); (b || field).setPointerCapture?.(e.pointerId);
       const key = b?.dataset.rtKey || 'attack';
-      // Jump stood here a moment ago: a thumb that was on its way to it must not cast.
-      if (b && !mouse && key === 'skill2' && fight().frame < UNFOLD) return;
       input.tick(7); press(key, e.pointerId, e); return;
     }
     if (!field || mouse && e.button !== 2) return;
@@ -139,7 +135,6 @@ export function createController({ root, input, cam, settings, skills, fight, av
       return;
     }
     const tap = pressed.get(e.pointerId); if (!tap) return;
-    if (tap.key === 'mate') { if (Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > 64) tap.cancel = true; return; } // slid off it: nothing
     if (!tap.skill && tap.key !== 'attack') return;
     tap.dx = e.clientX - tap.x; tap.dy = e.clientY - tap.y;
     const d = Math.hypot(tap.dx, tap.dy);
@@ -176,8 +171,8 @@ export function createController({ root, input, cam, settings, skills, fight, av
   // Not in a fight: X strikes when an animal is near (input.js leaves that button alone then).
   let struck = false;
   function idle() {
-    const down = !!device()?.buttons[2]?.pressed && root.classList.contains('rt-near');
-    if (down && !struck) { hand(true); open(); } struck = down;
+    const g = device(), hit = !!((g?.buttons[2]?.pressed && root.classList.contains('rt-near')) || g?.buttons[0]?.pressed && foe()), out = !!g?.buttons[1]?.pressed && foe();
+    if (hit && !struck) { hand(true); open(); } if (out && !struck) { hand(true); if (available()) roll(); } struck = hit || out;
   }
   // stick: what the walking thumb asks this step. A swipe has its own direction and puts it there.
   function read(stick = null) {
@@ -190,14 +185,12 @@ export function createController({ root, input, cam, settings, skills, fight, av
     for (const [src, t] of pressed) {
       t.elapsed += 1 / 60;
       if (t.key === 'jump' || t.key === 'down') out[air && t.key === 'jump' && src === 'pad-jump' && t.elapsed > .25 ? 'down' : t.key] = true;
-      if (t.key === 'mate' && !t.sent && !t.cancel && t.elapsed >= LONG) { t.sent = true; input.tick(14); queue('hold'); }
       if (!t.skill && t.key !== 'attack') continue;
       // Keeping the weapon pressed goes on striking, for whoever taps slowly. Never quicker than calm tapping, and never a queue.
       if (t.key === 'attack' && !t.cancel && t.elapsed >= (t.next ??= AGAIN.first) && !pending.some(a => a.key === 'attack')) { t.next = t.elapsed + AGAIN.every; t.again = true; queue('attack', bearing(t)); }
       t.aim = t.skill || t.elapsed * 1000 > SWIPE.ms ? bearing(t) : undefined; // the weapon: first know that it is no swipe
       if (t.x != null && (t.cancel && (t.skill || t.aim != null) || t.aim != null || !t.sent && t.elapsed > .14)) aiming = t;
       if (t.cancel) continue;
-      if (channel(t.skill)) out.held = t.skill;
       if (t.aim != null) out.aim = t.aim;
     }
     for (const k of ['jump', 'down']) if (timed[k] > 0) { timed[k]--; out[k] = true; }
@@ -214,12 +207,10 @@ export function createController({ root, input, cam, settings, skills, fight, av
     // step while allowing jump, dodge and target changes to pass immediately.
     for (let i = 0; i < pending.length;) {
       const { key, aim, tap, way } = pending[i], skill = skillOf(key);
-      // An order to a companion only shares the number of a skill: it goes along with a strike, never with another skill.
-      const order = ORDER[key], own = key === 'attack' || skill, asked = out.skill === HELP || out.skill === HOLD;
-      const busy = order ? out.skill : skill ? out.attack || out.skill : own && (out.attack || out.skill && !asked);
+      const busy = (key === 'attack' || skill) && (out.attack || out.skill);
       if (tap?.cancel && tap.skill || busy || out[key] && key !== 'jump') { i++; continue; }
       pending.splice(i, 1);
-      if (order || skill) out.skill = order || skill;
+      if (skill) out.skill = skill;
       else out[key] = true;
       if (key === 'dodge') { sinceDodge = 0; if (way && stick) { stick.x = way.x; stick.z = way.z; } }
       if (aim != null) out.aim = aim;

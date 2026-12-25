@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createArc, NAMES } from '../../web/sky/combat/view_arc.js';
 import { createCombat } from '../../web/sky/combat/rules.js';
+import { SPELLS } from '../../web/sky/echo/rules/spells.js';
 import { sound } from '../../web/sky/combat/view_sound.js';
 
 const tick = () => new Promise(ok => setTimeout(ok));
@@ -19,23 +20,23 @@ function room({ fail = false } = {}) {
   return { log, going, ctx, audio, get };
 }
 const fight = (o = {}) => { const F = createCombat({ player: { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, ground: true }, floor: () => 0, stats: { skills: [1, 16, 38, 23], ranks: { 1: 3 } },
-  enemies: [{ species: 'vonkel', id: 'a', x: 0, y: 0, z: 3, max: 4000 }, ...(o.adds ? [{ species: 'vonkel', id: 'b', x: 2, y: 0, z: 4, max: 4000 }, { species: 'vonkel', id: 'c', x: 3, y: 0, z: 5, max: 4000 }] : [])] }); for (const e of F.enemies) { e.rest = 60; e.stationary = true; } F.hero.breath = 100; return F; };
+  enemies: [{ species: 'vonkel', id: 'a', x: 0, y: 0, z: 3, max: 4000 }, ...(o.adds ? [{ species: 'vonkel', id: 'b', x: 2, y: 0, z: 4, max: 4000 }, { species: 'vonkel', id: 'c', x: 3, y: 0, z: 5, max: 4000 }] : [])] }); for (const e of F.enemies) { e.rest = 60; e.stationary = true; } F.hero.charge[1] = 99; return F; };
 async function play({ arc, ctx }, F, n, input, still) {
   for (let i = 0; i < n; i++) { F.step(input(i)); ctx.currentTime += 1 / 60; arc.update(F, still?.(i)); for (const e of F.events) arc.cue(e, F.player); await null; }
 }
 async function setup(o) { const r = room(o); r.arc = createArc(r.audio, { get: r.get, random: () => .5 }); const F = fight(o); r.arc.update(F); await tick(); await tick(); return { r, F }; }
 const count = (l, k) => l.filter(x => x === k).length;
 
-test('a full hold: one snap, one loop, a pulse for every further tick, one release', async () => {
+test('one tap: one snap, one loop, a pulse for every further tick, one release', async () => {
   const { r, F } = await setup(); assert.ok(r.arc.ready);
   await play(r, F, 170, i => ({ skill: i ? 0 : 1, held: 1 }));
   assert.deepEqual(r.log.slice(0, 2), ['contact', 'loop']); assert.equal(count(r.log, 'contact'), 1); assert.equal(count(r.log, 'loop'), 1);
-  assert.equal(count(r.log, 'pulse'), 10); assert.equal(count(r.log, 'release'), 1); assert.equal(r.log.at(-1), 'release'); assert.equal(r.going.size, 0);
+  assert.equal(count(r.log, 'pulse'), SPELLS[1].beats[2] - 1); assert.equal(count(r.log, 'release'), 1); assert.equal(r.log.at(-1), 'release'); assert.equal(r.going.size, 0);
 });
 
-test('a tap: snap, a short loop that fades in 10 and out in 55 to 85 ms, a softer release', async () => {
+test('cut off early by leaving their reach: snap, a short loop that fades in 10 and out in 55 to 85 ms, a softer release', async () => {
   const { r, F } = await setup(); let loop;
-  await play(r, F, 40, i => { loop ||= [...r.going][0]; return { skill: i ? 0 : 1, held: i < 3 ? 1 : 0 }; });
+  await play(r, F, 40, i => { loop ||= [...r.going][0]; if (i === 10) F.primary.z = 17; return { skill: i ? 0 : 1 }; });
   assert.deepEqual(r.log, ['contact', 'loop', 'release']);
   const g = loop.g.gain.log; assert.deepEqual(g[0], ['set', 0]); assert.ok(Math.abs(g[1][2] - .01) < 1e-9);
   const out = g.at(-1); assert.equal(out[1], 0); assert.ok(out[2] >= .055 && out[2] <= .085); assert.ok(loop.end >= out[2]);
@@ -46,12 +47,13 @@ test('a chain to two more animals sounds like one lightning', async () => {
   const { r, F } = await setup({ adds: true }); const arcs = [];
   await play(r, F, 170, i => { arcs.push(...F.events.filter(e => e.type === 'arc')); return { skill: i ? 0 : 1, held: 1 }; });
   assert.ok(arcs.length >= 12, String(arcs.length));
-  assert.equal(count(r.log, 'contact'), 1); assert.equal(count(r.log, 'loop'), 1); assert.equal(count(r.log, 'pulse'), 10); assert.equal(count(r.log, 'release'), 1);
+  assert.equal(count(r.log, 'contact'), 1); assert.equal(count(r.log, 'loop'), 1); assert.equal(count(r.log, 'pulse'), SPELLS[1].beats[2] - 1); assert.equal(count(r.log, 'release'), 1);
 });
 
-test('nobody in reach is silent; target gone, a dodge, victory and defeat stop the loop', async () => {
+test('nobody in reach is silent; target gone, victory and defeat stop the loop; a dodge does not', async () => {
   const far = await setup(); far.F.primary.z = 17; await play(far.r, far.F, 40, i => ({ skill: i ? 0 : 1, held: 1 })); assert.deepEqual(far.r.log, []);
-  const ends = { away: F => { F.primary.z = 17; }, dodge: () => {}, win: F => { F.primary.hp = 1; }, lose: F => { F.hero.hp = 0; } };
+  { const { r, F } = await setup(); await play(r, F, 60, i => ({ skill: i ? 0 : 1, dodge: i === 20, move: 1.5 })); assert.equal(r.going.size, 1, 'you dodge and it goes on'); assert.equal(count(r.log, 'contact'), 1); }
+  const ends = { away: F => { F.primary.z = 17; }, win: F => { F.primary.hp = 1; }, lose: F => { F.hero.hp = 0; } };
   for (const [k, act] of Object.entries(ends)) {
     const { r, F } = await setup(); await play(r, F, 12, i => ({ skill: i ? 0 : 1, held: 1 })); assert.equal(r.going.size, 1, k);
     act(F); await play(r, F, 20, i => ({ held: 1, dodge: k === 'dodge' && !i, move: 1.5 }));

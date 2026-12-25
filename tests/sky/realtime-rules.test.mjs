@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { needOf } from '../../web/sky/combat/rt_spells.js';
 import { createCombat, contains, TIMING } from '../../web/sky/combat/rules.js';
 
 const make = (q = {}) => createCombat({
@@ -55,17 +56,14 @@ test('a charge locks early, misses just outside, rewards a last-instant dodge an
   }
 });
 
-test('levitation has a finite landing and cannot bridge a gap', () => {
+test('Cloud walk lasts a while and no dodge on it carries you over an edge', () => {
   const F = make({ floor: x => x >= 2 ? -Infinity : 0 });
-  F.stats.skills = [19]; F.step({ skill: 19 }); steps(F, 60);
-  assert.ok(F.player.y > 1.5 && F.hero.hover);
-  F.player.x = 2.01; F.step();
-  assert.ok(F.player.x < 2);
-  steps(F, 310);
-  assert.equal(F.player.y, 0); assert.equal(F.hero.hover, 0);
+  F.stats.skills = [19]; F.hero.charge[19] = 99; F.step({ skill: 19 }); steps(F, 12); assert.ok(F.hero.cloud);
+  steps(F, 120, i => { assert.ok(F.player.x < 2 && F.player.y === 0); return { dodge: i % 20 === 0, move: Math.PI / 2 }; });
+  steps(F, 600); assert.equal(F.hero.cloud, null); assert.equal(F.player.y, 0);
 });
 
-test('an ally wets a group, water carries the lightning further, no repeats, line of sight breaks the channel', () => {
+test('an ally wets a group, water carries the lightning further, no repeats, a wall stops the bolts', () => {
   let clear = true;
   const F = make({ visible: () => clear, stats: { ranks: { 1: 3 } }, companions: [{ species: 'lumi' }, { species: 'porsela' }],
     enemies: [2, 9.5, 3, 5].map((z, i) => ({ id: i, species: 'vonkel', x: 0, y: 0, z, max: 1000 })) });
@@ -75,7 +73,6 @@ test('an ally wets a group, water carries the lightning further, no repeats, lin
   assert.ok(a.find(e => e.name === 'surge'));
   clear = false;
   assert.ok(!steps(F, 12, { held: 1 }).some(e => e.type === 'arc'));
-  assert.equal(F.hero.action, null);
 });
 
 test('a fight is only a fight: burns and delayed copies win it, nothing holds the animal back or asks to catch it', () => {
@@ -120,14 +117,14 @@ test('30, 60 and 120 Hz draws agree on input, lock, contact, defeat and restart 
   for (const hz of [30, 60, 120]) assert.deepEqual(trace(hz), baseline);
 });
 
-test('a press just before the Adem is there waits for it, never fires twice, and a spell comes straight out of a dodge', () => {
+test('a press just before it is charged waits for it, never fires twice, and a spell comes straight out of a dodge', () => {
   const F = make();
-  F.hero.breath = 19.4;
-  F.step({ skill: 16 });
+  F.hero.charge[16] = needOf(16, 0) - .5;
+  F.step({ attack: true }); F.step({ skill: 16 }); // the cut under way fills it
   const queued = steps(F, 20);
   assert.equal(queued.filter(e => e.type === 'cast').length, 1);
   assert.ok(F.hero.prime[16]);
-  F.hero.breath = 60; F.step({ dodge: true });
+  F.hero.charge[1] = 99; F.step({ dodge: true });
   const response = steps(F, 22, i => ({ skill: i === 9 ? 1 : 0 }));
   assert.ok(response.some(e => e.type === 'arc'));
 });

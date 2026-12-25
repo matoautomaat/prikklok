@@ -2,12 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createController, PAD } from '../../web/sky/combat/controller.js';
 
+import { readFileSync } from 'node:fs';
+import { sizes } from '../../web/sky/combat/diamond.js';
 import { createCombat } from '../../web/sky/combat/rules.js';
 
 function setup() {
   const root = new EventTarget(), win = new EventTarget(), state = { active: true, paused: false };
   root.ownerDocument = { defaultView: win };
-  root.classList = { toggle() {}, remove() {} };
+  root.classList = { toggle() {}, remove() {}, contains: () => false };
   const fight = createCombat({
     player: { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, ground: true },
     enemies: [{ id: 'target', species: 'vonkel', x: 0, y: 0, z: 2, dummy: true }],
@@ -44,7 +46,7 @@ test('two completed taps before one update survive as distinct strokes, with no 
   assert.ok(c.read().attack); assert.ok(c.read().attack); assert.ok(!c.read().attack);
   key('Digit1');
   assert.equal(c.read().skill, 1);
-  for (let i = 0; i < 18; i++) { const v = c.read(); assert.equal(v.held, 1); assert.ok(!v.skill); }
+  for (let i = 0; i < 18; i++) { const v = c.read(); assert.equal(v.held, 0, 'nothing is held any more'); assert.ok(!v.skill); }
   assert.equal(c.preview, null);
   key('Digit1', false); assert.equal(c.read().held, 0);
   c.dispose(); key('KeyJ'); assert.ok(!c.read().attack);
@@ -70,7 +72,8 @@ test('release aims in camera space, dragging out or losing capture spends nothin
 });
 
 test('held flight controls cannot block dodge, attack or a second finger, and blur clears everything', () => {
-  const { c, win, key } = setup();
+  const { c, win, key, fight } = setup();
+  key('Space'); assert.ok(c.read().attack, 'the space bar is the big button: the weapon'); key('Space', false); fight.hero.hover = 1;
   key('Space'); key('ShiftLeft');
   const a = c.read(); assert.ok(a.jump && a.dodge);
   key('Space', false); key('ShiftLeft', false);
@@ -87,7 +90,7 @@ test('controller remaps follow assigned buttons, release when unplugged and tole
   win.navigator.getGamepads = () => [null, g];
   Object.assign(settings.pad, { skill0: 13, capture: 6, skill3: 6 }); // saved when there were more buttons
   g.buttons[13] = { pressed: true };
-  assert.equal(c.read().skill, 1); assert.equal(c.read().held, 1);
+  assert.equal(c.read().skill, 1); assert.ok(!c.read().skill, 'once');
   g.connected = false; assert.equal(c.read().held, 0);
   g.connected = true; g.buttons = []; g.buttons[6] = { pressed: true };
   assert.deepEqual(c.read(), { assist: .5, held: 0 });
@@ -206,9 +209,11 @@ test('swiping away from the weapon: the blow began at once and the dodge follows
   const b = s.c.read(stick); assert.ok(b.attack && !b.dodge); assert.ok(!s.c.read().attack);
 });
 
-test('spell 3 stands where jump stood: a finger in the first moment of a fight casts nothing', () => {
-  const s = setup(); s.pointer('pointerdown', 'skill2'); s.pointer('pointerup', 'skill2'); assert.ok(s.c.read().skill, 'the fight of this test began long ago');
-  const t = setup(); t.fight.frame = 5; t.pointer('pointerdown', 'skill2'); t.pointer('pointerup', 'skill2'); assert.ok(!t.c.read().skill);
+test('no spell stands where jump or slide stood: a thumb that still jumps when a fight begins strikes or dodges, it never casts', () => {
+  const css = readFileSync(new URL('../../web/sky/combat/diamond.css', import.meta.url), 'utf8'), spot = q => { const m = css.match(new RegExp(q + ' \\{[^}]*?right:([^;]+);[^}]*?bottom:([^;}]+)')); assert.ok(m, q); return m.slice(1).map(v => v.trim()).join(' '); };
+  assert.equal(spot('\\.sky\\.rt-arms \\.sky-tb-jump'), spot('\\.rt-diamond \\.rt-weapon')); // the same corner
+  const { s, a } = sizes(390, 844), r = s * 1.85, at = { dodge: [.991, .134 * -1], left: [.891, .454], up: [.474, .88], right: [-.111, .994] };
+  for (const [k, [x, y]] of Object.entries(at)) { assert.ok(r * Math.hypot(x, y) >= (s + a) / 2 - 1, k + ' off the big one'); if (k !== 'dodge') assert.ok(r * Math.hypot(x - at.dodge[0], y - at.dodge[1]) >= s, k + ' off dodge'); }
 });
 
 test('a mouse: right click is a dodge, a drag or a long press is only the camera; left strikes', () => {

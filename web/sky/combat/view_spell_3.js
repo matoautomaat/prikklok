@@ -31,11 +31,12 @@ POSE[43] = (row, a, t) => {
 };
 BONES[43] = (B, a, t, w, q) => { palmUp(B, w * smooth(t / .1), q); const d = t - a.contact, beat = d > 0 ? exp(-(d % .25) * 7) : 0; if (B.fingers_l) q.turn(B.fingers_l, q.X, -.25 * w - .55 * beat * w); };
 
-// 29: small, arms crossed before you; then everything open.
+// 29: both hands go round each other and gather the air; then everything open.
 POSE[29] = (row, a, t) => {
-  set(row, [1.3, .3, .62, -.12, .22, 0, .52, 0, 0, .3, -.06, -.62, -.12, .22], smooth(t / (3.4 * T)));
-  const o = smooth((t - 4.4 * T) / (3.4 * T)); set(row, [-1.9, .3, -1.5, .12, 1, 0, -.26, 0, 0, .16, .08, 1.5, .12, 1], o);
-  set(row, REST, smooth((t - 10.5 * T) / (5 * T)));
+  const c = a.contact, k = smooth(t / .1), go = t * 15, s = sin(go), q = Math.cos(go);
+  set(row, [1.1, .3, .35 + .38 * s, -.18 + .34 * q, .42, .1 * s, .34, 0, .01 * s, .24, -.04, -.35 - .38 * s, -.18 - .34 * q, .42], k);
+  set(row, [-1.9, .3, -1.35, .05, 1, 0, -.2, 0, 0, .2, .12, 1.35, .05, 1], smooth((t - c + 2 * T) / (3 * T)));
+  set(row, REST, smooth((t - c - 5 * T) / (5 * T)));
 };
 
 // 44: a flat hand comes down as if there was water, and stays.
