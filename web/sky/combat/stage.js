@@ -205,7 +205,12 @@ export function createStage({ w, you, at, audio, settings, beasts = null, zh = f
     if (mode === 'show' && show) {
       const s = show.s, v = range(s.lens, show.top) || {}, wide = v.wide || 5.4, tall = v.tall || 2.5; f = v.fov || 30; yaw = (v.turn ?? 20) * PI / 180; up = v.up ?? .12;
       d = max(wide * H / bw, tall * H / bh) / (2 * tan(f * PI / 360)); mx = at.x + (v.x || 0); my = at.y + (v.y ?? .95); mz = at.z + (v.mid ?? 1.6);
-      const dx = -cos(yaw), dz = sin(yaw); camera.position.set(mx + dx * d * cos(up), my + d * sin(up), mz + dz * d * cos(up));
+      const dx = -cos(yaw), dz = sin(yaw), half = tan(f * PI / 360) * bw / H, cu = cos(up), l = range(s.at, show.top) || [];
+      if (l.length) for (let i = 0; i < 3; i++) { // you and everybody that is hit stay in the free part of the picture, on every screen
+        let lo = 9, hi = -9; for (const [x, z, k = 1] of [[0, 0, 1.2], ...l]) { const qx = at.x + x - mx, qz = at.z + z - mz, deep = max(1, d - (qx * dx + qz * dz) * cu), side = qx * dz - qz * dx; lo = min(lo, (side - .55 * k) / deep / half); hi = max(hi, (side + .55 * k) / deep / half); }
+        const move = (lo + hi) / 2 * d * half, more = (hi - lo) / 2 / .94; mx += dz * move; mz -= dx * move; if (more > 1) d *= more;
+      }
+      camera.position.set(mx + dx * d * cos(up), my + d * sin(up), mz + dz * d * cos(up));
     } else {
       const [h, m] = NEAR[fitted.focus] || [1.62, .78]; const near = max(h, .1); now.want = near; now.m = m; f = 26; up = .1;
       d = max((now.tall * 1.02 + .12) * H / (bh * .74), 1.45 * min(1, now.tall / 1.2) * H / bw) / (2 * tan(f * PI / 360)) + .3;

@@ -62,12 +62,12 @@
 .sky .sk-line { display: grid; grid-template-columns: 58px 1fr; align-items: baseline; gap: 6px; padding: 4px 6px; margin: 0 -6px; border-radius: 9px; font-size: 13.5px; line-height: 1.3; transition: background .25s ease; } .sk-line small { font: 500 12.5px/1.3 var(--sans); color: var(--ink2); } .sk-line b { font-weight: 550; } .sk-line.is-next b, .sk-line.is-next small { color: #7b5208; }.sky .sk-try { display: block; min-height: 44px; font: 500 14px/1.2 var(--sans); color: var(--ink2); text-align: left; text-decoration: underline; text-underline-offset: 3px; }
 .sk-line.is-playing { background: #f3e4bd; }
 .sk-do { display: flex; gap: 8px; align-items: stretch; flex: none; padding-top: 8px; } .sky .sk-do .sky-bar { flex: 1; min-width: 0; margin: 0 !important; min-height: 46px; padding-inline: 8px; } .sk-do .you-sq.is-set { color: var(--jade) !important; }
-.sk-where { flex: none; padding-top: 6px; } .sky .sk-where p { font-size: 13px; color: var(--ink2); } .sk-where .sk-row { margin: 4px 3px 2px; gap: 6px; } .sk-where .sk-three { gap: 9px; } .sky .sk-where .sk-three button { width: 44px; height: 44px; padding: 7px; } .sky .sk-where .you-sq { width: 44px; height: 44px; } .sk-where .sk-three button { animation: sk-call 1.2s ease-in-out infinite alternate; } @keyframes sk-call { to { box-shadow: 0 0 0 4px var(--gold); } }
+.sk-where { flex: none; padding-top: 6px; } .sky .sk-where p { font-size: 13px; color: var(--ink2); } .sk-where .sk-row { margin: 4px 3px 2px; gap: 4px; margin-inline: 1px; } .sk-where .sk-three { gap: 7px; } .sky .sk-where .sk-three button { width: 44px; height: 44px; padding: 7px; } .sky .sk-where .you-sq { width: 44px; height: 44px; } .sk-where .sk-three button { animation: sk-call 1.2s ease-in-out infinite alternate; } @keyframes sk-call { to { box-shadow: 0 0 0 4px var(--gold); } }
 .sk-over { position: absolute; inset: 0; } .sky .sk-again { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); pointer-events: auto; } .sky .sk-again[hidden] { display: none; } .sky .sk-again:not(.is-calling) { opacity: .72; }
 
 /* ---- a phone that lies */
 @media (orientation: landscape) and (max-height: 430px) {
-  .sky-book[data-tab=skills].is-broad .sky-sheet { width: min(56vw, 468px); } .sky-book[data-tab=skills].is-broad .sky-stage { right: calc(var(--r) + 50px + min(56vw, 468px)); }
+  .sky-book[data-tab=skills].is-broad .sky-sheet { width: min(57vw, 484px); } .sky-book[data-tab=skills].is-broad .sky-stage { right: calc(var(--r) + 50px + min(57vw, 484px)); }
   .sk-head:has(.you-back) { margin: -8px 0 0; } .sk-in { gap: 7px; } .sk-tree { min-height: 0; } .sky .sk-card h1 { font-size: 19px; margin-top: 0; } .sky .sk-six button { min-height: 52px; padding-block: 4px; } .sky .sk-do .sky-bar { min-height: 44px; } .sky .sk-row { margin-block: 2px 4px; } .sky .sk-say p { min-height: 0; }
 }
 /* ---- upright: the tree, and the card under it at your thumb */
@@ -76,9 +76,9 @@
   .sk-two { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(236px, 1.22fr) minmax(0, 1fr); } .sk-head:has(.you-back) { margin-top: -8px; } .sk-tree { min-height: 0; } .sk-card { border-left: 0; border-top: 1px solid #e3d5b4; padding: 4px 0 0; }
 }
 @media (min-width: 1100px) and (min-height: 640px) {
-  .sky-book[data-tab=skills].is-broad .sky-sheet { width: 640px; } .sky-book[data-tab=skills].is-broad .sky-stage { right: calc(9vw + 640px); }
-  .sk-in { gap: 18px; } .sky .sk-six button { min-height: 76px; } .sk-six b { font-size: 18px; } .sky .sk-three button { width: 56px; height: 56px; } .sk-node > b { display: block; position: absolute; top: 62px; left: 50%; width: 88px; transform: translateX(-50%); font: 500 13px/1.15 var(--sans); color: var(--ink2); text-align: center; }
-  .sk-tree { margin-top: 10px; } .sky .sk-info, .sky .sk-line { font-size: 15px; } .sky .sk-again { bottom: 11%; }
+  .sky-book[data-tab=skills].is-broad .sky-sheet { width: 730px; } .sky-book[data-tab=skills].is-broad .sky-stage { right: calc(9vw + 730px); }
+  .sk-in { gap: 18px; } .sky .sk-six button { min-height: 76px; } .sk-six b { font-size: 18px; } .sky .sk-three button { width: 56px; height: 56px; } .sk-node > b { display: block; position: absolute; top: 62px; left: 50%; width: max-content; max-width: 92px; padding: 1px 2px; background: #fbf5e6; transform: translateX(-50%); font: 500 12px/1.15 var(--sans); color: var(--ink2); text-align: center; }
+  .sk-tree { margin-top: 10px; } .sk-two { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); } .sky .sk-info, .sky .sk-line { font-size: 15px; } .sky .sk-again { bottom: 11%; }
 }
 @media (prefers-reduced-motion: reduce) { .sk-dots .is-new, .sk-node.is-new > i, .sk-tree > svg path.is-new, .sk-where .sk-three button, .sk-points.is-back { animation: none; } }
 

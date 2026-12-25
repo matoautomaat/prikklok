@@ -87,6 +87,7 @@ export async function createBook({ w, C, me, p, you, beasts, ui, audio, store, s
   function clear() { if (now.B) { delete now.B.root.userData.first; beasts.free(now.B); now.B = null; } if (now.thing) { now.thing.dispose(); now.thing = null; } now.key = ''; large.innerHTML = ''; }
   // You yourself stand on the living stage (combat/stage.js); until it is there on the round stone of this page. It leaves when the page is about somebody else.
   function theatre() { const want = on && LIVE.includes(tab) && !!live?.ready; if (!live || want === !!live.on) return; if (want) { clear(); floor.visible = false; live.enter(); page()?.changed(); } else live.leave(); }
+  let away = []; const calm = v => { for (const o of away) o.visible = true; away = v ? w.scene.children.filter(o => o.visible && /^far_/.test(o.name)) : []; for (const o of away) o.visible = false; }; // the great turtles at the horizon do not swim behind the thing you look at
   function cast() { // the one the sheet is about
     theatre(); if (live?.on) { now.key = tab; return; }
     const c = mine(pick), q = tab === 'twelve' && dex.shown(), b = tab === 'bag' && PAGES.bag.cast(); let key = '', id = null, stage = 0, hue = 'plain', dark = false;
@@ -123,7 +124,7 @@ export async function createBook({ w, C, me, p, you, beasts, ui, audio, store, s
   // another sign of the book, or one that somebody asks for by its old name
   function turnTo(to, focus = null, first = false) {
     if (OLD[to]) [to, focus] = OLD[to](focus); if (!TABS.includes(to)) to = tab; if (!first) page()?.leave(); tab = to; focus_ = focus; dex.open(tab === 'twelve' ? focus : null); if (tab === 'friends' && focus && mine(focus)) pick = focus; if (!mine(pick)) pick = list()[0]?.id || null;
-    if (live?.on && !LIVE.includes(tab)) theatre(); page()?.open(focus); draw();
+    if (live?.on && !LIVE.includes(tab)) theatre(); calm(true); page()?.open(focus); draw();
   }
   const step = by => { const i = TABS.indexOf(tab); turnTo(TABS[(i + by + TABS.length) % TABS.length]); audio.play?.('tap'); };
   listen(el, 'click', e => {
@@ -155,7 +156,7 @@ export async function createBook({ w, C, me, p, you, beasts, ui, audio, store, s
     late, // the parts that come after: the stage and your skills
     warm() { return late.then(() => { const some = () => { if (!gone && !on && !PAGES.you.warm()) setTimeout(some, 60); }; some(); }); }, // the pictures of what you have, a few at a time
     open(to, focus) { on = true; busy = false; w.look.follow(at.x, at.y, at.z); w.look.time?.(DAY, true); if (focus && !to && mine(focus)) to = 'friends'; turnTo(to || tab, focus, true); },
-    close() { page()?.leave(); on = false; dex.leave(); theatre(); clear(); floor.visible = false; drag = null; hint.classList.remove('is-on'); },
+    close() { page()?.leave(); on = false; dex.leave(); theatre(); calm(false); clear(); floor.visible = false; drag = null; hint.classList.remove('is-on'); },
     back() { const P = page(); if (!P?.back?.()) return false; audio.play?.('tap'); draw(); return true; }, // one step back in the page itself
     changed() { if (on) dirty = true; },
     frame(dt, tm) {
