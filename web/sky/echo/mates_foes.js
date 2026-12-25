@@ -132,7 +132,7 @@ export function createFoes({ w, C, me, crowd = () => null, wild = () => null, la
   function apart(dt) {
     const m = camera.matrixWorld; ux.setFromMatrixColumn(m, 0); uy.setFromMatrixColumn(m, 1); uz.setFromMatrixColumn(m, 2);
     for (const q of bars) { a.copy(q.bar.s.position).sub(camera.position); q.z = max(0.1, -a.dot(uz)); q.sx = a.dot(ux) / q.z; q.sy = a.dot(uy) / q.z; q.sw = q.bar.s.scale.x / q.z * 0.86; q.sh = q.bar.s.scale.y / q.z; } bars.sort((p, q) => p.z - q.z);
-    for (let i = 0; i < bars.length; i++) { const q = bars[i]; let up = 0; for (let n = 0; n < i; n++) for (let j = 0; j < i; j++) { const o = bars[j], room = (q.sh + o.sh) * (o.bar.named ? 0.48 : 0.2), y = q.sy + up - o.sy; if (Math.abs(q.sx - o.sx) < (q.sw + o.sw) / 2 && Math.abs(y) < room - 1e-6) up += room - y; } q.sy += up; q.up = (q.up || 0) + (up * q.z - (q.up || 0)) * min(1, dt * 9); q.bar.s.position.addScaledVector(uy, q.up); }
+    for (let i = 0; i < bars.length; i++) { const q = bars[i]; let up = 0; for (let n = 0; n < i; n++) for (let j = 0; j < i; j++) { const o = bars[j], room = (q.sh + o.sh) * (o.bar.named ? 0.48 : 0.23), y = q.sy + up - o.sy; if (Math.abs(q.sx - o.sx) < (q.sw + o.sw) / 2 && Math.abs(y) < room - 1e-6) up += room - y; } q.sy += up; q.up = (q.up || 0) + (up * q.z - (q.up || 0)) * min(1, dt * 9); q.bar.s.position.addScaledVector(uy, q.up); }
   }
 
   return {
