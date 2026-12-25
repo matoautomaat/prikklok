@@ -24,8 +24,8 @@ function game(more = {}) {
   const go = n => { for (let i = 0; i < n; i++) for (const f of frames) f(1 / 60); }, ready = () => { for (let i = 0; i < 5000 && !m.on; i++) go(1); assert.ok(m.on); }; return { m, me, on, save, root, go, ready, frames, hud };
 }
 
-test('the size: 110 on a phone however it is held, 164 on a PC, smaller on the smallest', () => {
-  assert.equal(sizeFor(844, 390), 110); assert.equal(sizeFor(390, 844), 110); assert.equal(sizeFor(1920, 1080), 164); assert.equal(sizeFor(1366, 650), 164); assert.ok(sizeFor(568, 320) < 92); assert.ok(55 / perMetre(110) > 30 && 82 / perMetre(164) > 40);
+test('the size: 88 on a phone however it is held, 136 on a PC (the owner, 25-12: 110 and 164 were too big), smaller on the smallest', () => {
+  assert.equal(sizeFor(844, 390), 88); assert.equal(sizeFor(390, 844), 88); assert.equal(sizeFor(1920, 1080), 136); assert.equal(sizeFor(1366, 650), 136); assert.ok(sizeFor(568, 320) < 80); assert.ok(44 / perMetre(88) > 30 && 68 / perMetre(136) > 39);
 });
 
 test('a mark: over the land when near, on the rim in the right direction when far, never outside', () => {
@@ -40,8 +40,8 @@ test('the land is painted once and then only moved, smoothly; only finding the m
 });
 
 test('it goes away indoors, on a ride and when you say so in the book, and it comes back; then the room under the book is free', () => {
-  const { m, on, go, ready, save, root } = game(); ready(); assert.equal(root.style['--mini'], '116px'); on.hide = true; go(20); assert.ok(m.el.hidden); assert.equal(root.style['--mini'], '0px'); on.hide = false; go(20); assert.ok(!m.el.hidden);
-  save.set({ minimap: false }); go(20); assert.ok(m.el.hidden); save.set({ minimap: true }); go(20); assert.ok(!m.el.hidden); win.innerWidth = 1920; win.innerHeight = 1080; win.listeners.resize(); assert.equal(m.size, 164); assert.equal(root.style['--mini'], '170px'); win.innerWidth = 844; win.innerHeight = 390; m.dispose(); assert.equal(root.style['--mini'], undefined);
+  const { m, on, go, ready, save, root } = game(); ready(); assert.equal(root.style['--mini'], '94px'); on.hide = true; go(20); assert.ok(m.el.hidden); assert.equal(root.style['--mini'], '0px'); on.hide = false; go(20); assert.ok(!m.el.hidden);
+  save.set({ minimap: false }); go(20); assert.ok(m.el.hidden); save.set({ minimap: true }); go(20); assert.ok(!m.el.hidden); win.innerWidth = 1920; win.innerHeight = 1080; win.listeners.resize(); assert.equal(m.size, 136); assert.equal(root.style['--mini'], '142px'); win.innerWidth = 844; win.innerHeight = 390; m.dispose(); assert.equal(root.style['--mini'], undefined);
   assert.equal(createProfile('new', { getItem: () => null, setItem() {} }).settings.minimap, true); assert.equal(createProfile('old', { getItem: () => '{"settings":{"sfx":0.3}}', setItem() {} }).settings.minimap, true, 'an old save gets it too'); for (const l of ['nl', 'zh']) assert.ok(texts(l).has('minimap'));
 });
 
@@ -53,12 +53,12 @@ test('the arrow turns with you, the beam with where you look; the land is as sha
 });
 
 test('the marks: the restaurant always, the goal while there is one, temples only on isles you have seen', () => {
-  const { m, on, go, ready, save, me } = game(); ready(); go(20); assert.ok(m.pins.has('resto') && m.pins.get('resto').far && !m.pins.has('goal')); on.goal = { x: me.x + 5, z: me.z }; go(20); assert.ok(m.pins.get('goal').on && !m.pins.get('goal').far); on.goal = null; go(20); assert.ok(!m.pins.has('goal'));
+  const { m, on, go, ready, save, me } = game(); ready(); go(20); assert.ok(m.pins.has('resto') && m.pins.get('resto').far && !m.pins.has('goal')); on.goal = { x: me.x + 5, z: me.z }; go(20); assert.ok(m.pins.get('goal').on && !m.pins.get('goal').far); assert.match(m.pins.get('goal').i.style.translate, /^\d/, 'moved with translate: a transform would be turned by its rotate'); assert.ok(!m.pins.get('goal').i.style.transform); on.goal = null; go(20); assert.ok(!m.pins.has('goal'));
   const q = C.temples.find(o => !save.areas.includes(o.area)); assert.ok(!m.pins.has('t' + q.id)); save.visit(q.area); go(20); assert.ok(m.pins.has('t' + q.id)); m.dispose();
 });
 
 test('the travel ship is always on the map: in every land beside your arrow where you arrive, and on the rim when it is far', async () => {
-  for (const k of LANDS) { const L = k === 'isles' ? C : (await openPlace(placeOf(k))).makeCourse({ level: 2 }), H = L.harbour.ship, D = L.start; for (const [size, face, mark] of [[110, 13, 9.5], [164, 17, 12.5]]) { const s = spot(H.x, H.z, D, size, perMetre(size)); assert.ok(Math.hypot(s.x - size / 2, s.y - size / 2) > (face + mark) * 0.8, `${k} ${size}: under your arrow`); } }
+  for (const k of LANDS) { const L = k === 'isles' ? C : (await openPlace(placeOf(k))).makeCourse({ level: 2 }), H = L.harbour.ship, D = L.start; for (const [size, face, mark] of [[88, 7.5, 8], [136, 10, 10.5]]) { const s = spot(H.x, H.z, D, size, perMetre(size)); assert.ok(Math.hypot(s.x - size / 2, s.y - size / 2) > (face + mark) * 0.8, `${k} ${size}: under your arrow`); } }
   const { m, go, ready, me } = game(); ready(); me.x = 200; go(20); assert.ok(m.pins.get('boat').on && m.pins.get('boat').far); m.dispose();
 });
 
