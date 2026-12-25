@@ -4,7 +4,7 @@
 import * as THREE from '../vendor/three-0.188.0/three-wok.min.js';
 import { loadPack } from './look.js';
 import { bytes } from './fetch.js';
-import { loadMoves, readOwn, createMotion, SHAFT } from './moves.js';
+import { hasOwn, loadMoves, readOwn, createMotion, SHAFT } from './moves.js';
 import { createWear, LOOSE, HOLD } from './wear.js';
 import { WEAR_ID } from './echo/rules/wear.js';
 
@@ -181,7 +181,7 @@ export async function createPeople(scene, look) {
 
   // --- OWN MOVES (claude/own-moves): how this person jumps, slides, lands and glides. A small file of its own, asked for when somebody wears them; nobody waits for it, until it is there they do it the general way
   const ways = {}, asked = {}, unzip = async b => { const u = new Uint8Array(b); return u[0] !== 0x1f || u[1] !== 0x8b ? u : typeof DecompressionStream === 'function' ? new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()) : THREE.gunzipSync(u); };
-  const own = who => asked[who] ||= bytes(url(`./assets/people/${who}_own.pack`)).then(unzip).then(u => { const l = ways[who] = readOwn(u); for (const c of list.values()) if (c.who === who) c.motion?.learn(l); return l; }).catch(e => { asked[who] = null; console.warn('sky: no own moves of', who, e?.message); return null; });
+  const own = who => asked[who] ||= !hasOwn(who) ? Promise.resolve(null) : bytes(url(`./assets/people/${who}_own.pack`)).then(unzip).then(u => { const l = ways[who] = readOwn(u); for (const c of list.values()) if (c.who === who) c.motion?.learn(l); return l; }).catch(e => { asked[who] = null; console.warn('sky: no own moves of', who, e?.message); return null; });
 
   const veil = new THREE.MeshBasicMaterial({ colorWrite: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2 });
 
