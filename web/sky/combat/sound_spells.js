@@ -8,6 +8,7 @@ import three from './sound_spell_3.js';
 import four from './sound_spell_4.js';
 import { SOUNDS } from './sound_spells_more.js';
 import { adds, sounds } from './added.js';
+import { createRecords } from './spell_records.js';
 import { desk } from './sound_level.js'; // HIT
 const SETS = [one, two, three, four, ...SOUNDS];
 export const HEARD = new Set(SETS.flatMap(s => s.ids));
@@ -27,7 +28,7 @@ export const fall = (f0, f1, k, t) => sin(TAU * (f1 * t + (f0 - f1) * (1 - exp(-
 // A loop without a seam: the end is laid over the beginning.
 export function ring(seconds, fn, peak = .6, lap = .15) { const all = wave(seconds + lap, fn, peak, 0), n = Math.ceil(seconds * RATE), m = all.length - n, o = all.slice(0, n); for (let i = 0; i < m; i++) { const k = i / m; o[i] = all[i] * Math.sqrt(k) + all[n + i] * Math.sqrt(1 - k); } return o; }
 
-export function createSpellSound(audio) {
+export function createSpellSound(audio, { records = createRecords() } = {}) {
   const store = new Map(), queue = []; let home = null, bus = null, fight = null, known = ''; const held = new Set();
   const open = () => { const t = audio?.tap; if (!t?.ctx || !t.loud) return null; if (home !== t.ctx) { home = t.ctx; store.clear(); held.clear(); known = ''; bus = home.createGain(); bus.gain.value = 1; bus.connect(desk(t).small); /* HIT: one limiter for all */ } return t; };
   function buffer(id, name) {
@@ -52,7 +53,7 @@ export function createSpellSound(audio) {
   return {
     update(F, dt, events, still) {
       if (F !== fight || still) { for (const h of [...held]) h.stop(.04); fight = F; } if (!F) return; if (!open()) return;
-      const want = (F.stats?.skills || []).join(); if (want !== known) { known = want; queue.length = 0; for (const id of F.stats.skills) for (const s of SETS) for (const name in s.make[id] || {}) if (!store.has(id + name)) queue.push([id, name]); }
+      const want = (F.stats?.skills || []).join(); if (want !== known) { known = want; queue.length = 0; const c = home; for (const id of F.stats.skills) records.want(id, c, (name, b) => store.set(id + name, b), () => home === c); for (const id of F.stats.skills) for (const s of SETS) for (const name in s.make[id] || {}) if (!store.has(id + name)) queue.push([id, name]); }
       if (queue.length) { const t = performance.now(); do buffer(...queue.shift()); while (queue.length && performance.now() - t < 2); }
       for (const ev of events) if (ev.type === 'spell') for (const s of SETS) if (s.ids.includes(ev.skill)) { try { s.cue(ev, F, S); } catch (e) { console.error('spell sound', e); } }
       const more = events.find(adds); if (more) added(more); // once, however many were hit
