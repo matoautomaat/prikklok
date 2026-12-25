@@ -51,6 +51,7 @@ test('a win: the service sees the same fight, the core of the bell comes with ev
   const s = await account(), before = s.state.hero.dust || 0, d = await begin(s), F = play(d); assert.equal(F.result, 'win', JSON.stringify([F.frame, F.primary.hp, F.hero.hp, F.primary.phase]));
   const a = await d.finish(), sent = s.last; assert.ok(a.won && a.first && a.loot, JSON.stringify(a)); assert.equal(a.core, GIANT[id].core); assert.ok(a.dust >= a.core); assert.equal(s.state.giants[id].n, 1); assert.ok((s.state.hero.dust || 0) >= before + a.core);
   const dust = s.state.hero.dust, again = await s.do('huntEnd', { ...sent, rid: 'once-more' }); assert.ok(again.again); assert.equal(s.state.hero.dust, dust); assert.equal(s.state.giants[id].n, 1);
+  assert.equal(a.trophy.id, 'fan'); assert.equal(a.trophy.n, 1); assert.equal(s.state.wings.fan.n, 1, 'one check for the trophy wings, and none for asking again');
 });
 test('its blows: under the raised side you are safe, the line of the rush stands still before it goes, the bell rings where the hoof came down', async () => {
   const s = await account(), d = await begin(s), T = { gap: 0, still: [], tolls: [], early: 0, last: null, quiet: { l: -99, r: -99 }, broke: 0, after: [], ids: [] }; let yaw = null, since = 0, cue = null, max = 0;

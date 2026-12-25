@@ -76,7 +76,7 @@ export function createHunt(context) {
   const materials = a => Object.entries(a?.got?.stones || {}).filter(([k, n]) => MATERIALS[k] && n > 0).map(([id, n]) => ({ id, n, name: t.of(MATERIALS[id].name), color: MATERIALS[id].color }));
   // REWARD: everything a win was worth goes to one small card (view_win.js), from the answer of the service alone. -> was there anything?
   function reward(a, more = {}, before = null) {
-    const r = readReward(a, before); if (r) keepFinds(context.save?.who, r); /* FINDS */ if (r) hud.card.show({ ...r, ...more, materials: materials(a) });
+    const r = readReward(a, before); if (r) keepFinds(context.save?.who, r); /* FINDS */ if (r) hud.card.show({ ...r, ...more, trophy: a.trophy || null, materials: materials(a) });
     return !!r;
   }
   // FINDS: what the service has given lies beside the one that left it (view_drop.js). fell: where they lay, by id. Too far away by now: only the card tells.
