@@ -11,7 +11,7 @@ export const WORDS = {
   'sk.first': ['First learn {w}', '先学{w}'], 'sk.short': ['Your next level gives a point', '升级后获得 1 点'], 'sk.put': ['Add to your three', '放入三格'], 'sk.where': ['In which place?', '放在哪一格？'],
   'sk.breath': ['{n} breath', '{n} 息'], 'sk.lesson': ['This is your school', '当前流派'], 'sk.choose': ['Choose this school', '选择此流派'], 'sk.some': ['{n} learned', '已学 {n}'], 'sk.none': ['nothing yet', '尚未学习'],
   'sk.hover': ['Float for 6 s. Swipe up to rise and down to sink.', '悬浮六秒。向上滑动上升，向下滑动下降。'],
-  'sk.hold': ['Take {w}', '换上{w}'], 'sk.wait': ['One moment, you can learn soon', '稍等，马上可以学习'], 'sk.again': ['Once more', '重播'], 'sk.try': ['Try it on the straw figure', '去稻草人处试试'],
+  'sk.hold': ['Take {w}', '换上{w}'], 'sk.wait': ['Opens soon', '稍后开放'], 'sk.again': ['Once more', '重播'], 'sk.try': ['Try it on the straw figure', '去稻草人处试试'],
   'need.magic': ['With a staff or book', '需法杖或书'], 'need.blade': ['With a sword, katana or two blades', '需剑、武士刀或双刃'], 'need.melee': ['With a weapon for close by', '需近战武器'], 'need.shield': ['With sword and shield', '需剑与盾'], 'need.bow': ['With a bow', '需弓'],
   'need.any': ['With any weapon', '任何武器'], 'bag.stuff': ['Materials', '材料'], 'bag.use': ['To use', '消耗品'], 'bag.dear': ['Special', '特别'], 'bag.light': ['Light it', '点亮'], 'bag.give': ['Give to a friend', '喂给伙伴'],
   'kind.sword': ['sword', '剑'], 'kind.greatsword': ['great sword', '巨剑'], 'kind.dual': ['two blades', '双刃'], 'kind.katana': ['katana', '武士刀'], 'kind.spear': ['spear', '长枪'], 'kind.staff': ['staff', '法杖'], 'kind.bow': ['bow', '弓'], 'kind.hammer': ['hammer', '战锤'], 'kind.gauntlets': ['gauntlets', '拳套'], 'kind.book': ['book', '魔法书'],
