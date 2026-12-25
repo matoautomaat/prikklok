@@ -60,7 +60,10 @@ export function createUI(root, t) {
   const paw = i => `<i style="--i:${i}">${icon('paw')}</i>`;
   const load = mk('sky-view sky-load', `<div><p class="sky-paws" aria-hidden="true">${[0, 1, 2, 3, 4, 5, 6].map(paw).join('')}</p><p data-line>${esc(t('loading'))}</p><p class="sky-retry" hidden><button type="button" class="sky-link" data-do="retry">${esc(t('retry'))}</button></p></div>`), loadLine = load.querySelector('[data-line]'), retry = load.querySelector('.sky-retry'), paws = [...load.querySelectorAll('.sky-paws i')];
   const wrong = mk('sky-view sky-wrong', `<section class="sky-paper"><h1>${esc(t('errTitle'))}</h1><p>${esc(t('errText'))}</p>${wide('retry', t('retry'), 'is-main')}${wide('exit', t('back'))}</section>`);
-  const turn = mk('sky-turn', `<div>${icon('turn')}<h1>${esc(t('turnTitle'))}</h1><p>${esc(t('turnText'))}</p><button type="button" class="sky-link" data-do="stay">${esc(t('turnStay'))}</button></div>`);
+  const turn = mk('sky-turn', `<button type="button" data-do="stay">${icon('turn')}<span>${esc(t('turnText'))}</span></button>`); root.classList.add('is-upright'); // upright is a way to play as well
+  let turned = false; function tip() { // once on this device, for a moment, when you play upright on a small screen
+    if (turned) return; turned = true; soon('tip', 2500, () => { try { if (win.localStorage.getItem('sky.turn')) return; } catch { /* private window */ } if (at !== null || !root.classList.contains('is-touch') || !win.matchMedia?.('(orientation: portrait) and (max-width: 620px)').matches) { turned = false; return; } try { win.localStorage.setItem('sky.turn', '1'); } catch { /* only now, then */ } turn.classList.add('is-on'); soon('tip', 6500, () => turn.classList.remove('is-on')); });
+  }
 
   // ------------------------------------------------------------ help: next to a button
   const hint = mk('sky-hint', '<div class="sky-hint-in"></div>'), hintIn = hint.firstChild; let hintNow = null, hintTouch = null;
@@ -87,7 +90,7 @@ export function createUI(root, t) {
     quiet(v) { root.classList.toggle('is-quiet', !!v); },
     // a screen of its own: the element, and what gets the focus on a keyboard
     view(name, cls, html) { const e = mk('sky-view ' + cls, html); views[name] = e; root.insertBefore(e, cloud); return e; },
-    show(name) { if (at === name) return; at = name; for (const k in views) views[k].classList.toggle('is-on', k === name); root.dataset.view = name || 'play'; if (name && name !== 'load' && !root.classList.contains('is-touch')) views[name]?.querySelector('.is-main, [data-do=close]')?.focus({ preventScroll: true }); else doc.activeElement?.blur?.(); },
+    show(name) { if (at === name) return; at = name; for (const k in views) views[k].classList.toggle('is-on', k === name); root.dataset.view = name || 'play'; if (!name) tip(); if (name && name !== 'load' && !root.classList.contains('is-touch')) views[name]?.querySelector('.is-main, [data-do=close]')?.focus({ preventScroll: true }); else doc.activeElement?.blur?.(); },
     get at() { return at; }, get acting() { return actKey; },
     loading(k) { const n = Math.min(1, k) * paws.length; paws.forEach((p, i) => p.classList.toggle('is-on', i < n)); },
     again(why) { loadLine.textContent = t(why ? 'again' : 'loading'); retry.hidden = true; }, slow() { if (!retry.hidden) return; loadLine.textContent = t('slow'); retry.hidden = false; },
@@ -95,7 +98,7 @@ export function createUI(root, t) {
     cloud(v, quick = false) { cloud.classList.toggle('is-quick', quick); cloud.classList.toggle('is-on', v); },
     destroy() { for (const k in timers) clearTimeout(timers[k]); root.removeEventListener('click', click); for (const e of [hud, hint, layers, cloud, turn, ...Object.values(views)]) e.remove(); },
   };
-  on.stay = () => { root.classList.add('is-upright'); win.dispatchEvent(new Event('resize')); };
+  on.stay = () => { turn.classList.remove('is-on'); root.classList.add('is-upright'); win.dispatchEvent(new Event('resize')); };
   // SCREEN: the page that asks to turn the phone comes once in all, also when you turned it that time and hold it upright later.
   api.turnOnce = save => {
     const go = on.stay; if (save.told('turned')) return go(); let asked = false;

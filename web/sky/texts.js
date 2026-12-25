@@ -14,9 +14,7 @@ const S = {
   errTitle: ['Het lukt nu niet', '现在打不开'],
   errText: ['Dit toestel kan de eilanden nu niet tekenen. Sluit andere apps en probeer het opnieuw.', '这台设备现在画不出群岛。请关掉其他应用再试一次。'],
   back: ['Terug', '返回'],
-  turnTitle: ['Draai je telefoon', '把手机横过来'],
-  turnText: ['Dan zie je veel meer van de eilanden.', '这样能看到更多风景。'],
-  turnStay: ['Toch zo spelen', '就这样玩'],
+  turnText: ['Liggend zie je meer van de eilanden.', '横屏能看到更多风景。'],
 
   // what you carry
   crystals: ['Kristallen', '共鸣晶'],
@@ -81,6 +79,7 @@ const S = {
   'hab.stay': ['{n} blijft lekker thuis. Je mag het altijd nog eens vragen.', '{n}留在家里。你随时可以再来邀请它。'],
   'hab.full': ['Je mand is vol. {n} wacht hier rustig op je.', '你的伙伴已经满了，{n}会在这里慢慢等你。'],
   'hab.line': ['Geen verbinding. {n} wacht hier op je.', '暂时没有网络，{n}会在这里等你。'],
+  'hab.prints': ['Kijk waar de sporen ophouden.', '看看脚印停在哪里。'],
   'hab.turn': ['Draaien', '转一转'],
   'hab.repeat': ['Tik erop', '敲一敲'],
   'hab.light': ['Aansteken', '点亮'],
