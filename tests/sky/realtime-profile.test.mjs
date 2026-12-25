@@ -232,10 +232,11 @@ test('actual map homes and lairs resolve on the same maps as the client', async 
 
 test('all catalog entries can actually be earned, salvaged pieces can be restored and all six disciplines affect play', () => {
   const h = profile();
-  const win = (boss, dice = []) => reward(h, { boss, casts: [], reactions: [], level: 1 }, () => dice.shift() ?? .1);
+  const win = (boss, dice = [], hard = true) => reward(h, { boss, hard, casts: [], reactions: [], level: 1 }, () => dice.shift() ?? .1);
   h.wins = 5; // after your first win the first throw says whether there is a thing at all: 0 = yes
   // One of each grade at every forge, with no duplicates until a pool is exhausted.
-  for (const gradeRoll of [.99, .7, .45, .2, .08, .02, .005]) {
+  for (let i = 0; i < 36; i++) win(null, [0, .5], false); // the green ones, then the plain ones: from ordinary animals
+  for (const gradeRoll of [.99, .2, .08, .02, .005]) {
     for (let i = 0; i < 18; i++) win(null, [0, .99, gradeRoll, .5]);
   }
   for (const n of [.1, .5, .9]) win(null, [0, .002, n]);
