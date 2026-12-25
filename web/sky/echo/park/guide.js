@@ -135,33 +135,33 @@ export function guide(X,actions){
     return '<button type="button" data-do="area.'+i+'" style="'+hue(i)+';--x:'+x+'%;--z:'+z+'%"'+(i===current?' aria-current="location"':'')+'>'+mark(i)+district(i)+'</button>';
   };
   function ride(g){
-    const type=g.id==='cinder'?t('Snel','刺激'):g.id==='glow'?t('Rustig','舒缓'):
-      g.kind==='walk'?t('Wandeling','步行'):g.kind==='show'?t('Show','演出'):g.kind==='train'?t('Trein','列车'):
-      g.kind==='boat'?t('Boot','游船'):!g.seconds||['steer','dash'].includes(g.kind)?t('Spel','游戏'):t('Rit','乘坐');
+    const type=g.id==='cinder'?t('Fast','刺激'):g.id==='glow'?t('Gentle','舒缓'):
+      g.kind==='walk'?t('Walk','步行'):g.kind==='show'?t('Show','演出'):g.kind==='train'?t('Train','列车'):
+      g.kind==='boat'?t('Boat','游船'):!g.seconds||['steer','dash'].includes(g.kind)?t('Game','游戏'):t('Ride','乘坐');
     return button('to.'+g.id,'<span>'+(stamped(g.id)?'✓ ':'')+name(g)+'</span><small>'+type+(g.seconds?' · '+g.seconds+t(' s',' 秒'):'')+'</small>');
   }
   function section(i){
-    const picks=i===5?ride(finale)+button('quiet',t('Stille herhaling','静音回放')):gates.filter(g=>g.d===i).map(ride).join('');
-    return '<section style="'+hue(i)+'">'+button('district.'+i,mark(i)+'<strong>'+district(i)+'</strong><span>'+t('Ga hierheen','前往')+'</span>'+icon('next'))+
+    const picks=i===5?ride(finale)+button('quiet',t('Quiet replay','静音回放')):gates.filter(g=>g.d===i).map(ride).join('');
+    return '<section style="'+hue(i)+'">'+button('district.'+i,mark(i)+'<strong>'+district(i)+'</strong><span>'+t('Go here','前往')+'</span>'+icon('next'))+
       '<div class="dp-grid">'+picks+'</div></section>';
   }
   function pass(){
     const n=count();
-    return (on()?button('pin',n+'/30 · '+(n?t('Sterspeld','星徽章')+(actions.pinned?' ✓':''):t('Parkpas','护照'))):button('passport',t('Begin mijn parkpas','启用护照')))+
-      '<p>'+t('Maak via het boek een foto bij het plein, de rivier en de boomgaard.','通过图鉴在广场、河边和果园拍照。')+' '+['chime','glow','wing'].filter(id=>stamped('photo.'+id)).length+'/3</p>';
+    return (on()?button('pin',n+'/30 · '+(n?t('Star pin','星徽章')+(actions.pinned?' ✓':''):t('Park pass','护照'))):button('passport',t('Start my park pass','启用护照')))+
+      '<p>'+t('Use the book to take a photo at the square, the river and the orchard.','通过图鉴在广场、河边和果园拍照。')+' '+['chime','glow','wing'].filter(id=>stamped('photo.'+id)).length+'/3</p>';
   }
   function menu(){
     if(!panel.hidden||X.travel?.()?.menuOpen||X.travel?.()?.busy)return;
     const i=here(),order=[i,...districts.map((_,j)=>j).filter(j=>j!==i)];
     X.input?.surface('modal');
-    page.innerHTML='<header><button type="button" data-do="back" aria-label="'+t('Terug naar de kaart','返回地图')+'">'+icon('map')+'</button>'+
-      '<div><h2>'+t('Parkkaart','乐园地图')+'</h2><small>'+t('Je bent in ','当前位置 · ')+district(i)+'</small></div>'+
-      '<button type="button" data-do="close" aria-label="'+t('Sluit','关闭')+'">'+icon('close')+'</button></header>'+
-      '<div class="dp-body"><div class="dp-chart"><p>'+t('Kies een gebied en reis direct naar een attractie.','选择区域，直达游乐项目。')+'</p>'+
+    page.innerHTML='<header><button type="button" data-do="back" aria-label="'+t('Back to the map','返回地图')+'">'+icon('map')+'</button>'+
+      '<div><h2>'+t('Park map','乐园地图')+'</h2><small>'+t('You are in ','当前位置 · ')+district(i)+'</small></div>'+
+      '<button type="button" data-do="close" aria-label="'+t('Close','关闭')+'">'+icon('close')+'</button></header>'+
+      '<div class="dp-body"><div class="dp-chart"><p>'+t('Choose an area and travel straight to a ride.','选择区域，直达游乐项目。')+'</p>'+
       '<div class="dp-island">'+chart+[2,3,5,1,4,0].map(j=>pin(j,i)).join('')+'</div></div>'+
       '<div class="dp-pages">'+order.map(section).join('')+'<aside>'+pass()+'</aside></div></div>'+
-      '<footer>'+button('to.home',icon('glide')+t('Veerboot','渡口'))+button('pass',icon('book')+(on()?count()+'/30':t('Parkpas','护照')))+
-      button('motion',icon('camera')+t('Rustige camera','平稳视角'))+'</footer>';
+      '<footer>'+button('to.home',icon('glide')+t('Ferry','渡口'))+button('pass',icon('book')+(on()?count()+'/30':t('Park pass','护照')))+
+      button('motion',icon('camera')+t('Calm camera','平稳视角'))+'</footer>';
     page.querySelector('[data-do=motion]').setAttribute('aria-pressed',String(actions.calm));
     panel.hidden=false;bar.hidden=true;
     const body=page.querySelector('.dp-body'),back=page.querySelector('[data-do=back]');
@@ -204,8 +204,8 @@ export function guide(X,actions){
     if(e.target===(e.shiftKey?first:last)){e.preventDefault();(e.shiftKey?last:first).focus();}
   });
   function barFor(g){
-    bar.innerHTML=!g?button('menu',icon('map')+t('Parkkaart','乐园地图')+'<kbd aria-hidden="true">M</kbd>'):
-      (rolling(g)&&!actions.calm?button('cam',t('Camera','视角')):'')+button('exit',t('Stop','退出'))+(g.seconds?button('skip',t('Einde','跳过')):'');
+    bar.innerHTML=!g?button('menu',icon('map')+t('Park map','乐园地图')+'<kbd aria-hidden="true">M</kbd>'):
+      (rolling(g)&&!actions.calm?button('cam',t('Camera','视角')):'')+button('exit',t('Stop','退出'))+(g.seconds?button('skip',t('End','跳过')):'');
     game.innerHTML='';keysBar.innerHTML='';delete keysBar.dataset.marker;
     X.root.classList.toggle('dp-active',!!g);
     const steer=g&&['steer','spin','dash'].includes(g.kind)&&g.id!=='bloom';
@@ -215,15 +215,15 @@ export function guide(X,actions){
     let keys='';
     if(/^\d/.test(g.kind))keys=nums(5);
     if(g.kind==='lens'||g.kind==='aim')keys=nums(g.kind==='lens'?3:5);
-    if(g.kind==='pan')keys=button('hit.1',t('Zeef','淘洗'));
+    if(g.kind==='pan')keys=button('hit.1',t('Sieve','淘洗'));
     if(steer)keys=button('left','◀')+button('right','▶');
-    if(g.kind==='dash')keys+=button('jump',t('Spring','跳跃'));
+    if(g.kind==='dash')keys+=button('jump',t('Jump','跳跃'));
     game.innerHTML='<span></span>'+(g.seconds?'<progress aria-label="'+name(g)+'" max="'+g.seconds+'"></progress>':'');
     keysBar.innerHTML=keys;
     for(const el of keysBar.children){
       const k=el.dataset.do;
       if(k==='left'||k==='right'){
-        el.setAttribute('aria-label',k==='left'?t('Links','向左'):t('Rechts','向右'));
+        el.setAttribute('aria-label',k==='left'?t('Left','向左'):t('Right','向右'));
         el.setAttribute('aria-pressed','false');
       }
     }

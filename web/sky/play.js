@@ -9,7 +9,7 @@ import { early } from './early.js';
 const q = new URLSearchParams(location.search), combat = q.get('combat') ?? '1', demo = ['demo', 'raijin'].includes(combat), id = q.get('me') || (demo && 'training-' + combat) || (q.get('at') ? 'resto' : 'me'), num = k => (q.has(k) && isFinite(+q.get(k)) ? +q.get(k) : null);
 if (q.get('fresh')) for (const k of ['echo.world.', 'echo.state.', 'sky.save.']) try { localStorage.removeItem(k + id); } catch { /* private window */ }
 const opts = { place: q.get('place') || (demo ? 'isles' : null), tier: ['low', 'medium', 'high'].includes(q.get('tier')) ? q.get('tier') : null, who: q.get('who') }; early({ id, opts });
-const [{ start }, { texts }] = await Promise.all([import('./main.js'), import('./texts.js')]), t = texts(q.get('lang') || (navigator.language || 'nl').slice(0, 2));
+const [{ start }, { texts }] = await Promise.all([import('./main.js'), import('./texts.js')]), t = texts(q.get('lang') || (navigator.language || 'en').slice(0, 2));
 document.documentElement.lang = t.lang; document.title = t('name');
 const back = () => { if (history.length > 1) history.back(); else location.href = '../'; };
 // &friends=1 playing together without a server: two tabs of one browser see each other (each its own &me=an, &name=An). No other computer hears it

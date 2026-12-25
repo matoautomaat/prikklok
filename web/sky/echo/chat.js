@@ -101,9 +101,9 @@ export function createChat({ w, me, X = {}, ui, audio, t, root, quiet = () => fa
   const mark = () => btn.classList.toggle('has-news', news > 0);
   const long = () => { const n = [...field.value.normalize('NFC').trim()].length - LONG; if (n > 0) hint(t('chat.long', { n })); return n > 0; }; // nothing is cut off: you make it shorter yourself
   // Letters that are still to become Chinese characters are never sent. A space ends them: the first choice, or on a keyboard with plain letters the word itself.
-  // Only an Android phone set to Dutch also `composes` a plain word; there it must look like Chinese (two syllables, or characters came out of this keyboard before).
-  let mix = null, han = false, ended = 0, down = 0; const nav = win.navigator || {}, dutch = /Android/i.test(nav.userAgent || '') && t.lang !== 'zh' && !(nav.languages || []).some(l => /^zh/i.test(l));
-  const half = s => /[a-z\u3105-\u312f\u31a0-\u31ef]/i.test(s || '') && (!dutch || han || /\s|'[a-z]{2}|[\u3105-\u312f\u31a0-\u31ef]|\p{Script=Han}/iu.test(s));
+  // Only an Android phone without Chinese also `composes` a plain word; there it must look like Chinese (two syllables, or characters came out of this keyboard before).
+  let mix = null, han = false, ended = 0, down = 0; const nav = win.navigator || {}, plain = /Android/i.test(nav.userAgent || '') && t.lang !== 'zh' && !(nav.languages || []).some(l => /^zh/i.test(l));
+  const half = s => /[a-z\u3105-\u312f\u31a0-\u31ef]/i.test(s || '') && (!plain || han || /\s|'(?!(?:ll|re|ve)$)[a-z]{2}|[\u3105-\u312f\u31a0-\u31ef]|\p{Script=Han}/iu.test(s));
   function send_() { const at = down || Date.now(); down = 0; if (half(mix) || ended > at - 80) { ended = 0; return hint(t('chat.choose')); } say(); } // the button. Some computers turn the letters loose the moment you press it: that is not a choice either
   function say() { if (long()) return; const m = cleanText(field.value); if (!m) { if (!coarse()) fold(); return; } if (tell({ m })) { field.value = ''; go.classList.remove('is-on'); } }
 

@@ -1,6 +1,6 @@
 """WOLKENTUIN - everybody their own way: how each of the five jumps, slides, rolls, lands and glides. Only the picture; how high and how far is in sim.js, the same for all.
 
-python ways.py [lan bo xin asami masker] [--check] [--list]       writes web/sky/assets/people/<who>_own.pack (then: node art/sky/files.mjs)
+python ways.py [lan bo asami masker] (xin: made, but not used, the owner wants his old moves) [--check] [--list]       writes web/sky/assets/people/<who>_own.pack (then: node art/sky/files.mjs)
 
 The poses stand in people_parts/way_<who>.py, one file per person, in the words of moves.py. A clip has the name of the general one it takes the place of; what is not
 there goes the general way (moves.pack). Only jump_l is written: off the other foot moves.js shows it in the mirror. A clip that does not go round lasts as long as the general one.

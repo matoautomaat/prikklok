@@ -1,5 +1,5 @@
 // Short signs of the quick blows, on the body that gives them: a glint on the teeth, the paw or the shoulder that grows until the line stands still and
-// flashes when it comes. On the ground only what falls from above (a small shadow), what flies (a thin line) and the ring. The heavy blows keep their big shape.
+// flashes when it comes. On the ground nothing; what falls has its shadow (view_ground.js). Who chose clear signs in the options also sees a red ring and a thin line.
 // Also: the crown of the leader, the light of who calls or mends, and the red look of one that has noticed you.
 import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
 import { INK } from './view_ink.js';
@@ -36,7 +36,7 @@ export function createSigns(ink, music, k) {
   // Does this one need its big shape on the ground?
   const small = s => quick(s) && !(s.move === 'wave' && s.started); // a ring that runs over the ground you must see
   function warn(e) { const q = e.from?.cue; if (q) last.set(e.from, q); if (q?.light) { music.cue({ type: 'quick', name: q.id, giant: !!e.from.boss, to: e.from }); return true; } return false; }
-  function show(B, e, low0) {
+  function show(B, e, low0, strong = false) {
     low = low0; const q = e.cue; if (q) last.set(e, q); bodies.set(e, B); if (!B.body || !(e.hp > 0)) return;
     if (e.leads) crown(B, e);
     if (e.mend > 0) busy(B, e);
@@ -46,9 +46,9 @@ export function createSigns(ink, music, k) {
     const at = spot(B, e, q), lock = q.lock, w = u < lock ? u / lock : 1, r = (.1 + .16 * w * w + (u > .82 ? .22 * (u - .82) / .18 : 0)) * big;
     if (u > .12) star(at, r, u < lock ? col(e.cue) : RED, .35 + .6 * w, u < lock ? (1 - w) * .8 : 0);
     const s = q.marks?.[0]; if (!s) return;
-    if (SHOW.has(s.move)) { p.set(s.x, s.y ?? e.y, s.z); k.ground(p); const R = s.range; ink.loop(p, .05, R, .045 + .05 * u, RED, .5 + .4 * u); ink.loop(p, .045, R * (.12 + .5 * u), R * .32 * u + .02, 0x5a1020, .16);
+    if (SHOW.has(s.move)) { p.set(s.x, s.y ?? e.y, s.z); k.ground(p); const R = s.range; if (strong) { ink.loop(p, .05, R, .045 + .05 * u, RED, .5 + .4 * u); ink.loop(p, .045, R * (.12 + .5 * u), R * .32 * u + .02, 0x5a1020, .16); }
       if (q.id === 'lob') { g.copy(p); g.y += .25 + 4.2 * (1 - u) * (1 - u * .4); const o = min(1, u * 3), z = .16 * big; star(g, z * 1.5, col(q), o, age * 6); ink.stroke(d.copy(g).setY(g.y + .5 + .5 * (1 - u)), g, z, col(q), .5 * o, 1); } }
-    else if (s.move === 'bolt' || s.move === 'beam') { const l = s.range, x = sin(s.yaw), z = cos(s.yaw), y = .07; for (let i = 0, n = low ? 6 : 10; i < n; i++) { const t = i / n, t2 = (i + .55) / n; a.set(s.x + x * l * t, s.y + y, s.z + z * l * t); b.set(s.x + x * l * t2, s.y + y, s.z + z * l * t2); ink.stroke(k.ground(a), k.ground(b), .045 + .04 * u, RED, (.25 + .5 * u) * (1 - t * .75), .9); } }
+    else if (strong && (s.move === 'bolt' || s.move === 'beam')) { const l = s.range, x = sin(s.yaw), z = cos(s.yaw), y = .07; for (let i = 0, n = low ? 6 : 10; i < n; i++) { const t = i / n, t2 = (i + .55) / n; a.set(s.x + x * l * t, s.y + y, s.z + z * l * t); b.set(s.x + x * l * t2, s.y + y, s.z + z * l * t2); ink.stroke(k.ground(a), k.ground(b), .045 + .04 * u, RED, (.25 + .5 * u) * (1 - t * .75), .9); } }
   }
   // Where it stands in the picture, and where its blow comes down: on you when you are there, else at the end of its reach.
   const stand = (e, h) => { const B = bodies.get(e), p = B?.body ? B.root.position : e; h.bx = p.x; h.bz = p.z; return h; };

@@ -4069,7 +4069,7 @@ function skyButton() {
   if (!playsSky()) return '';
   return `<button type="button" class="rank-game sky-game" data-go="sky">
       <span class="remind-icon" aria-hidden="true">${ICONS.sky}</span>
-      <span class="rank-quiz-text"><strong>${T('Wolkentuin', '云上花园', 'Felhőkert', 'Jardin des nuages')}</strong><span>${T('Ontdek zwevende eilanden en word vrienden met wie er woont.', '探索空中群岛，和岛上的生灵做朋友。', 'Fedezd fel a lebegő szigeteket, és barátkozz össze a lakóikkal.', 'Explore des îles flottantes et deviens ami avec leurs créatures.')}</span></span>
+      <span class="rank-quiz-text"><strong>${T('Echo Isles', '云上花园', 'Echo Isles', 'Echo Isles')}</strong><span>${T('Explore floating islands and make friends with those who live there.', '探索空中群岛，和岛上的生灵做朋友。', 'Explore floating islands and make friends with those who live there.', 'Explore floating islands and make friends with those who live there.')}</span></span>
       <span class="pill accent">${T('Spelen', '开始', 'Játék', 'Jouer')}</span></button>`;
 }
 async function openSky() {

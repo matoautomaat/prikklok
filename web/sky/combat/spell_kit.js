@@ -209,6 +209,7 @@ export function createKit({ scene, camera, you, beast = () => null, floor = (x, 
       if (count) for (const q of all) { q.clearUpdateRanges(); q.addUpdateRange(0, count * q.itemSize); q.needsUpdate = true; }
     },
     clear() { for (const f of bits) if (f) f.left = 0; heights.clear(); for (const e of tints.keys()) beast(e)?.ink?.(); tints.clear(); count = 0; mesh.visible = false; if (rim) rim.visible = false; },
+    warm() { if (!rim) body(); }, // SCREEN: made while you still walk, so its paint is ready at the first blow (look.js does unseen things in the background)
     waiting: look => !!look?.isWaiting?.(mesh) || !!rim && !!look?.isWaiting?.(rim),
     dispose() { kit.clear(); mesh.removeFromParent(); rim?.removeFromParent(); geo.dispose(); mat.dispose(); rimMat.dispose(); if (--users === 0) { sheet.dispose(); sheet = null; } } };
   return kit;

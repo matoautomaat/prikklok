@@ -20,9 +20,9 @@ export const OWN = {
   // Dakko: a ripple from nose to tail, the front plate shuts, a short tackle; then its last plate stands up. That is the way in.
   tile: {
     clip: o => clip([
-      [.07, { np: -12, hp: -8, ear: 14, wide: .4, y: .02 }, 'out'], [.15, { np: 10, hp: 4, bend: -9, y: .03 }, 'io'], [.23, { bend: 8, pitch: -5, tail: 26, tailc: 14 }, 'io'], [o.lock - .05, { np: -10, hp: -6, pitch: 5, tail: -8, bend: 0, wide: .3 }, 'out'],
-      [o.lock, { np: 30, hp: 26, y: -.09, sq: -.13, pitch: 8, ear: -30, tail: -22, tailc: 0, glow: .5, lid: .35, wide: 0, fz: .05 }, 'snap'], [.94, { np: 34, hp: 28, y: -.11, sq: -.16, fwd: -.16, pitch: 11, tail: -26 }, 'io'],
-      [1.03, { fwd: .1, sq: .08, y: -.04, pitch: 2, tail: 12, fz: 0 }, 'snap'], [1.2, { fwd: 0, sq: -.05, np: 12, hp: 8, pitch: 7, y: -.07, lid: 0, glow: 0, tail: 34 }, 'out'],
+      [.07, { np: -12, hp: -8, ear: 14, wide: .4, y: .02 }, 'out'], [.15, { np: 10, hp: 4, bend: -9, y: .03 }, 'io'], [.23, { bend: 14, pitch: -13, tail: 40, tailc: 14, y: .06 }, 'io'], [o.lock - .05, { np: -16, hp: -8, pitch: -4, tail: -8, bend: 0, wide: .3 }, 'out'],
+      [o.lock, { np: 40, hp: 34, y: -.21, sq: -.23, pitch: 17, bend: 12, ear: -34, tail: 46, tailc: 0, glow: .5, lid: .35, wide: 0, fz: .13, fx: .07, hx: .05, z: -.16 }, 'snap'], [.9, { np: 40, hp: 34, y: -.21, sq: -.23, z: -.16, pitch: 17, bend: 12, tail: 46 }],
+      [1, { z: .1, sq: .1, y: -.04, pitch: 4, bend: 6, tail: 4, fz: 0, fx: 0, hx: 0 }, 'in'], [1.2, { z: 0, bend: 0, sq: -.05, np: 12, hp: 8, pitch: 7, y: -.07, lid: 0, glow: 0, tail: 34 }, 'out'],
       [1.34, { tail: 58, tailc: 16, pitch: 12, np: 4, hp: 10, y: -.06, sq: 0 }, 'back'], [1.62, { taily: 13 }], [1.84, { taily: -11, tail: 54 }], [1.98, { taily: 0 }], [2.3, {}, 'io'] ], 2.3),
     beats: o => [[.05, 'plate', null, 0], [.13, 'plate', null, 1], [.21, 'plate', null, 2], [o.lock, 'shut', ({ B, k, ink, n }) => { front(k, B, a); ink.burst(a, PLATE, 7 * n, .5, 4); }], [1, 'tackle', ({ e, k, n }) => k.kick(k.foot(e), e.yaw + PI, 8 * n, 2.2, DUST)]],
     see({ B, e, q, t, k, ink }) {
@@ -77,9 +77,9 @@ export const OWN = {
   // Theepo: the lid rattles, rattles again and the spout stands still, a fan of steam, the pot bows.
   spout: {
     clip: o => clip([
-      [.12, { np: -8, y: -.02, sq: .04 }, 'out'], ...shake(.17, .28, 4, i => ({ hr: i % 2 ? -7 : 7, y: i % 2 ? .015 : -.02 })), [o.lock, { np: -15, hp: 9, sq: .1, y: .02, w: 10, glow: .5, ear: -10 }, 'snap'],
-      ...shake(o.lock + .04, o.lock + .2, 6, i => ({ hr: i % 2 ? -9 : 9, sq: i % 2 ? .12 : .08 })), [.9, { np: -19, hp: 7, sq: .17, w: 24, hr: 0, glow: 1.2, open: .2 }, 'io'],
-      [1, { np: 13, hp: -16, sq: -.06, pitch: 10, open: 1, w: -14, fwd: .06 }, 'snap'], [1.22, { np: 16, hp: -8, open: .8, fwd: 0, glow: .3 }], [1.42, { pitch: 25, np: 22, hp: 12, open: 0, w: -6, y: -.05, sq: -.04, glow: 0 }, 'io'], [1.72, { pitch: 21 }], [2.1, {}, 'io'] ], 2.1),
+      [.09, { np: -20, hp: -10, y: -.04, sq: -.12, w: 26, wf: -.4 }, 'out'], ...shake(.17, .28, 4, i => ({ hr: i % 2 ? -7 : 7, y: i % 2 ? .015 : -.02 })), [o.lock, { np: -28, hp: 4, sq: .2, y: .04, w: 44, wf: -.8, pitch: -14, glow: .5, ear: -10 }, 'snap'],
+      ...shake(o.lock + .04, o.lock + .2, 6, i => ({ hr: i % 2 ? -9 : 9, sq: i % 2 ? .24 : .18 })), [o.lock + .24, { np: -32, hp: 2, sq: .27, w: 60, wf: -.9, pitch: -18, hr: 0, glow: 1, open: .2 }, 'out'], [.88, { np: -32, sq: .27, w: 60, pitch: -18, wf: -.9, glow: 1.2 }],
+      [1, { np: 20, hp: -16, sq: -.1, pitch: 16, open: 1, w: -14, wf: 0, z: .1 }, 'in'], [1.22, { np: 18, hp: -8, open: .8, z: 0, glow: .3 }], [1.42, { pitch: 25, np: 22, hp: 12, open: 0, w: -6, y: -.05, sq: -.04, glow: 0 }, 'io'], [1.72, { pitch: 21 }], [2.1, {}, 'io'] ], 2.1),
     beats: o => [[.18, 'lid', lidAt, 0], [o.lock, 'lid', lidAt, 1], [1, 'steam', ({ B, k, ink, n }) => { lid(k, B, a); ink.burst(a, 0xffffff, 6 * n, .5, -1); }]],
     see({ B, t, k, ink, q, age }) {
       lid(k, B, a); for (const at of [.18, q.lock]) { const u = (t - at) / .17; if (u > 0 && u < 1) for (const m of [-1, 1]) { b.copy(a).addScaledVector(k.right(), m * (.14 + .1 * u)); b.y += .05; c.copy(b).addScaledVector(k.right(), m * .1); c.y += .11; ink.stroke(b, c, .045, 0xffffff, 1 - u, .3); } }
@@ -111,8 +111,8 @@ export const OWN = {
   // Mosso: two mushroom caps on its back. The second one shuts: both paws come down.
   caps: {
     clip: o => clip([
-      [.12, { lean: 5, y: .02, np: -5 }, 'out'], [.24, { lean: 9, y: -.03, sq: -.04, hr: 8 }, 'snap'], [.4, { lean: 0, y: .02, pitch: -7, sq: .03, hr: 0 }, 'io'], [.63, { lean: -9, pitch: -11, sq: -.02, hr: -8, glow: .6 }, 'snap'],
-      [.8, { lean: 0, hr: 0, pitch: -25, up: .16, fy: .24, fz: .1, np: 8, sq: .07, glow: 1 }, 'out'], [.93, { pitch: -28, up: .19 }], [1, { pitch: 14, up: 0, fy: 0, fz: .05, sq: -.15, y: -.1, hp: 14, open: .7 }, 'in'],
+      [.12, { lean: 5, y: .02, np: -5 }, 'out'], [.24, { lean: 21, y: -.05, sq: -.06, hr: 14, fly: .16 }, 'snap'], [.4, { lean: 0, y: .02, pitch: -10, sq: .05, hr: 0, fly: 0 }, 'io'], [.55, { lean: -21, pitch: -16, sq: -.02, hr: -14, fry: .18, glow: .6 }, 'snap'], [.63, { lean: -21 }],
+      [.8, { lean: 0, hr: 0, pitch: -33, up: .16, fy: .34, fz: .1, np: 8, sq: .07, glow: 1 }, 'out'], [.93, { pitch: -34, up: .19 }], [1, { pitch: 14, up: 0, fy: 0, fz: .05, sq: -.15, y: -.1, hp: 14, open: .7 }, 'in'],
       [1.2, { sq: .02, pitch: 7, y: -.07, np: 10, open: .2, glow: 0, fz: 0 }, 'out'], [1.45, { np: 14, hp: 8, hr: 7 }, 'io'], [1.7, { hr: -7 }], [2.2, {}, 'io'] ], 2.2),
     beats: () => [[.24, 'cap', null, 0], [.63, 'cap', null, 1], [1, 'thud', ({ e, k, n }) => { for (let i = 0; i < 4; i++) k.kick(k.foot(e), i * PI / 2, 3 * n, 2, i % 2 ? DUST : SPORE); }]],
     see({ B, e, t, k, ink, age }) { if (t < 1) for (const [i, at] of [.24, .63].entries()) cap(k, ink, B, e, i, 1 - smooth((t - at) / .06), 1, 0); },
@@ -150,16 +150,16 @@ export const OWN = {
   // Zegella: one, two, three bells. The shell drops, the ring runs out, the tower leans.
   bells: {
     clip: () => clip([
-      [.12, { y: -.02 }], [.185, { y: .05, sq: .04, np: -8, hr: 6 }, 'snap'], [.38, { y: .035 }], [.44, { y: .09, sq: .08, np: -13, hr: -6 }, 'snap'], [.64, { y: .075 }], [.70, { y: .14, sq: .13, np: -19, hr: 0, glow: .9, wide: .4 }, 'snap'], [.92, { y: .16, sq: .15 }],
-      [1, { y: -.09, sq: -.18, np: 14, hp: 10, open: .4, wide: 0 }, 'in'], [1.15, { sq: .03, y: -.03, glow: 0 }, 'out'], [1.4, { lean: 13, np: 8, hr: -8, sq: 0, open: 0 }, 'io'], [1.75, { lean: 10 }], [2.2, {}, 'io'] ], 2.2),
+      [.1, { y: -.04, sq: -.13, np: 12 }, 'out'], [.185, { y: .06, sq: .13, np: -16, hr: 10, ear: 24 }, 'snap'], [.38, { y: .05, sq: .12 }], [.44, { y: .11, sq: .25, np: -28, hp: -8, hr: -10, ear: 40 }, 'snap'], [.64, { y: .1, sq: .25 }], [.70, { y: .18, sq: .38, np: -38, hp: -14, hr: 0, ear: 56, glow: .9, wide: .4 }, 'snap'], [.92, { y: .18, sq: .38, np: -38 }],
+      [1, { y: -.09, sq: -.24, np: 18, hp: 10, ear: -30, open: .4, wide: 0 }, 'in'], [1.15, { sq: .03, y: -.03, glow: 0 }, 'out'], [1.4, { lean: 13, np: 8, hr: -8, sq: 0, open: 0 }, 'io'], [1.75, { lean: 10 }], [2.2, {}, 'io'] ], 2.2),
     beats: () => [[.185, 'chime', towerAt(0), 0], [.44, 'chime', towerAt(1), 1], [.70, 'chime', towerAt(2), 2], [1, 'thud', ({ e, k, n }) => { for (let i = 0; i < 4; i++) k.kick(k.foot(e), i * PI / 2, 3 * n, 2, DUST); }]],
     see({ B, e, t, k, ink }) { if (t < 1) for (const [i, at] of [.185, .44, .70].entries()) { tower(k, B, e, i, a); const on = t >= at; dot(ink, k, a, on ? .15 : .06, on ? BELL : PAPER, on ? .95 : .5); if (on) dot(ink, k, a, .06, 0xffffff, 1); } },
   },
   // Lotil: the lotus on its back opens. Open wide: the water comes. Wait for it, and jump.
   bloom: {
     clip: () => clip([
-      [.15, { np: 10, hp: 5, y: -.04 }, 'out'], [.5, { np: 6, y: -.02, sq: .02 }, 'io'], [.8, { np: -17, hp: -9, y: .05, sq: .09, bend: -6, glow: 1, wide: .3 }, 'io'], [.93, { np: -19, sq: .11 }],
-      [1, { np: 10, hp: 8, y: -.1, sq: -.12, bend: 5, open: .5, wide: 0 }, 'in'], [1.2, { sq: .02, y: -.05, glow: .2 }, 'out'], [1.5, { taily: 42, twist: -8, np: 6, open: .1, glow: 0 }, 'io'], [1.8, { taily: 46 }], [2.2, {}, 'io'] ], 2.2),
+      [.12, { np: 24, hp: 16, y: -.17, sq: -.13, pitch: 10, tail: -20, fx: .07, hx: .07 }, 'out'], [.5, { np: 26, hp: 18, y: -.19, sq: -.15, pitch: 11 }, 'io'], [.66, { np: -32, hp: -18, y: .08, sq: .18, pitch: -16, bend: -10, tail: 60, glow: 1, wide: .3, fx: 0, hx: 0 }, 'out'], [.92, { np: -32, sq: .18, pitch: -16, tail: 60 }],
+      [1, { np: 14, hp: 8, y: -.14, sq: -.17, pitch: 8, bend: 5, tail: 20, open: .5, wide: 0 }, 'in'], [1.2, { sq: .02, y: -.05, glow: .2 }, 'out'], [1.5, { taily: 42, twist: -8, np: 6, open: .1, glow: 0 }, 'io'], [1.8, { taily: 46 }], [2.2, {}, 'io'] ], 2.2),
     beats: () => [[.03, 'petal', null, 0], [.8, 'petal', null, 1], [1, 'water']],
     see({ B, t, k, ink, e }) { if (t < 1) lotus(k, ink, B, e, smooth(t / .8), 1, 0); else lotus(k, ink, B, e, 1, clamp(1 - (t - 1) * 3), 0); },
     open({ B, e, k, ink }) { lotus(k, ink, B, e, .75, clamp(e.open * 4), .8); },
@@ -167,7 +167,7 @@ export const OWN = {
   // Snippo: the mane folds to one side; three marks of paper, round, square, star, and three stamps in that order.
   stamps: {
     clip: () => clip([
-      [.12, { twist: 13, hr: 17, hy: 12, lean: 5, wide: .3 }, 'out'], [.33, { twist: 19, hr: 21, hy: 15, y: -.03 }, 'io'], [.37, { twist: 0, hr: 0, hy: 0, lean: 0, np: 12, hp: -8, y: -.07, sq: -.07, glow: .6 }, 'snap'], [.86, { pitch: -13, fly: .2, flz: .08, y: 0, sq: .03, glow: 1.1, np: 6 }, 'out'],
+      [.12, { twist: 26, yaw: 16, hr: 26, hy: 18, lean: 12, y: -.06, tail: 50, wide: .3 }, 'out'], [.33, { twist: 30, yaw: 20, hr: 30, hy: 20, y: -.08 }, 'io'], [.4, { twist: 0, yaw: 0, hr: 0, hy: 0, lean: 0, np: 12, hp: -8, y: -.1, sq: -.1, glow: .6 }, 'snap'], [.6, { pitch: -27, fly: .44, flz: .12, fry: .1, y: .05, sq: .1, glow: 1.1, np: -8, tail: 30 }, 'out'], [.88, { pitch: -27, fly: .44, fry: .1, np: -8 }], [.99, { fry: 0 }, 'in'],
       ...[0, 1, 2].flatMap(i => { const f = i % 2 ? 'r' : 'l', n = i % 2 ? 'l' : 'r', t = 1 + i * .25, down = { ['f' + f + 'y']: 0, ['f' + f + 'z']: .03, pitch: 6, sq: -.09, y: -.06, hp: 8 }; return i < 2 ? [[t, down, 'in'], [t + .15, { ['f' + n + 'y']: .19, ['f' + n + 'z']: .08, ['f' + f + 'z']: 0, pitch: -9, sq: .02, y: 0, hp: -4 }, 'out']] : [[t, down, 'in']]; }),
       [1.72, { np: 18, hp: 12, y: -.06, glow: 0, flz: 0 }, 'out'], [2.05, { np: 15, hr: 5 }], [2.5, {}, 'io'] ], 2.5),
     beats: () => [[.04, 'fold1'], [.37, 'paper'], ...[0, 1, 2].map(i => [1 + i * .25, 'press', ({ q, k, ink, n }) => { const s = q.marks[i]; if (s) ink.burst(g.set(s.x, s.y + .06, s.z), 0xffc27a, 7 * n, .6, 5); }, i])],
@@ -176,7 +176,7 @@ export const OWN = {
   // Trommo: two taps that do nothing. The third paw stays up. That one does.
   offbeat: {
     clip: o => clip([
-      ...[.24, .56].flatMap((t, i) => { const f = i ? 'l' : 'r'; return [[t - .1, lift(o, f, .8), 'out'], [t, { ...lift(o, f, 0), y: -.04, sq: -.05, hr: i ? -7 : 7 }, 'in'], [t + .05, { y: 0, sq: 0 }, 'out']]; }), [.64, { ...lift(o, 'r', 1.25), pitch: -9, hr: 0, wide: .5, glow: 1 }, 'out'], [.94, { ...lift(o, 'r', 1.4), pitch: -12 }],
+      ...[.24, .56].flatMap((t, i) => { const f = i ? 'l' : 'r'; return [[t - .1, lift(o, f, .8), 'out'], [t, { ...lift(o, f, 0), y: -.04, sq: -.05, hr: i ? -7 : 7 }, 'in'], [t + .05, { y: 0, sq: 0 }, 'out']]; }), [.68, { ...lift(o, 'r', 1.5), ...lift(o, 'l', 1.2), pitch: -20, y: .07, sq: .1, hr: 0, wide: .5, glow: 1 }, 'out'], [.92, { ...lift(o, 'r', 1.5), ...lift(o, 'l', 1.2), pitch: -20, y: .07, sq: .1 }],
       [1, { ...lift(o, 'r', 0), ...lift(o, 'l', 0), pitch: 8, y: -.1, sq: -.14, wide: 0, open: .7 }, 'in'], [1.12, { sq: .09, y: .02, up: .06, glow: 0 }, 'out'], [1.26, { sq: -.04, up: 0, y: -.05, np: 9, open: .2 }], [1.6, { np: 12, hr: 6 }], [2, {}, 'io'] ], 2),
     beats: () => [[.24, 'drum', drumAt, 0], [.56, 'drum', drumAt, 1], [.64, 'held'], [1, 'drum', drumAt, 2]],
     see({ B, t, k, ink, e }) { for (const at of [.24, .56]) { const u = (t - at) / .16; if (u > 0 && u < 1) ink.loop(k.foot(e), TURF, .3 + .45 * u, .08, 0xf2cf8e, .8 * (1 - u)); } if (t > .62 && t < 1) { k.bone(a, B, 'pr3', 'pr2', 'fr3'); window_(k, B, ink, t, .62, .85, ['pr3', 'pr2', 'fr3'], .22, .02); dot(ink, k, a, .07, 0xffffff, .9); } },

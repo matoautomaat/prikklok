@@ -30,7 +30,7 @@ export const SPELLS = {
   29: { how: 'press', price: 18, wind: 5, busy: 14, breaks: 0, reach: 4, power: [10, 10, 10, 10], targets: [6, 6, 6, 6], others: 1, throws: [3.5, 4.2, 5, 6], down: .9 },
   44: { how: 'press', price: 46, wind: 8, busy: 14, breaks: 0, lasts: [180, 220, 260, 300], slow: [.6, .55, .5, .45], boss: .7, again: 360 },
   45: { how: 'press', price: 42, wind: 24, busy: 26, breaks: 0, lasts: [720, 840, 1080, 1320], every: 78, lives: 4, reach: 10, power: [7, 6.6, 6.2, 6] },
-  46: { how: 'hold', price: 44, wind: 0, busy: 240, breaks: .08, reach: 9, turns: [90, 150, 210], stays: [360, 480, 600, 780], again: 1200 },
+  46: { how: 'hold', price: 44, wind: 0, busy: 240, breaks: .08, reach: 9, turns: [75, 125, 175], stays: [360, 480, 600, 780], again: 1200 },
   // These carry only yourself.
   9: { how: 'move', price: 30, wind: 6, busy: 17, breaks: 0, reach: 7 },
   19: { how: 'move', price: 14, wind: 6, busy: 17, breaks: 0, reach: 0 },
