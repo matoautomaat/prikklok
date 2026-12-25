@@ -111,7 +111,7 @@ export function createFoes({ w, C, me, crowd = () => null, wild = () => null, la
     const E = q.E, B = q.B;
     if (e.type === 'warn') { E.sequence++; E.move = e.move; }
     if (!B?.body) { if (e.type === 'death') { q.dead = true; E.hp = 0; } return; }
-    if (e.type === 'hit') { q.hit = e; if (!q.giant || !E.cue) B.do('hit'); else B.flash = 1; spill(q, e.element, e.tier === 'heavy' || e.crit ? 7 : 4, e.tier === 'heavy' || e.crit); }
+    if (e.type === 'hit') { q.hit = e; if (!q.giant || !E.cue) B.do('hit'); if (q.giant) B.flash = 0.28; /* it fills the picture: at full strength it is one flat grey shape at every blow, see view_impact.js */ spill(q, e.element, e.tier === 'heavy' || e.crit ? 7 : 4, e.tier === 'heavy' || e.crit); }
     else if (e.type === 'break' || e.type === 'down') kit.ring(E, 0xffe98a, 0.2, high(q) * 1.4, 0.35, 0.08);
     else if (e.type === 'react') kit.ring(E, 0xffffff, 0.2, high(q) * 1.7, 0.4, high(q) * 0.4);
     else if (e.type === 'phase') { E.phase = e.phase; if (q.giant) great().cue({ type: 'phase', to: E }); }
