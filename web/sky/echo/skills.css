@@ -67,6 +67,7 @@
 
 /* ---- a phone that lies */
 @media (orientation: landscape) and (max-height: 430px) {
+  .sk-do:has(.you-sq ~ .you-sq) { flex-wrap: wrap-reverse; justify-content: flex-end; } .sky .sk-do:has(.you-sq ~ .you-sq) .sky-bar { flex: 1 0 100%; } /* Learn stays under your finger, the small ones go above it */
   .sky-book[data-tab=skills].is-broad .sky-sheet { width: min(57vw, 484px); } .sky-book[data-tab=skills].is-broad .sky-stage { right: calc(var(--r) + 50px + min(57vw, 484px)); }
   .sk-head:has(.you-back) { margin: 0; } .sk-in { gap: 7px; } .sk-tree { min-height: 0; } .sky .sk-card h1 { font-size: 19px; margin-top: 0; } .sky .sk-six button { min-height: 52px; padding-block: 4px; } .sky .sk-do .sky-bar { min-height: 44px; } .sky .sk-row { margin-block: 2px 4px; } .sky .sk-say p { min-height: 0; }
 }
