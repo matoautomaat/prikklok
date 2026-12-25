@@ -78,7 +78,7 @@ export function createGiants({ ink, camera, cam, floor, beast, audio }) {
     const gone = hypot(e.x - s.x, e.z - s.z); s.x = e.x; s.z = e.z; if (G.steps !== false && gone < 2 && !(e.lift > .1) && (s.walk += gone) > 1.9) { s.walk = 0; s.side = -s.side; K.bone(p, B, s.side > 0 ? 'hl3' : 'hr3'); K.dust(p, 5, .55, 1.1); K.quake(.1); sound.play('step', .34); }
     // it ran or fell right over you and the lens is inside it: then it is a thin shape until it is past, and you still see yourself
     let near = 99; for (const n of ['head', 'chest', 'hips']) near = min(near, K.bone(p, B, n).distanceTo(camera.position)); let thin = .16 + .84 * smooth((near - G.tall * .36) / (G.tall * .24));
-    K.bone(p, B, 'head'); let hid = before(p, camera.position, to, G.tall * .3); p.x += sin(e.yaw) * G.tall * .35; p.z += cos(e.yaw) * G.tall * .35; hid = max(hid, before(p, camera.position, to, G.tall * .3)); thin = min(thin, 1 - .78 * hid);
+    K.bone(p, B, 'head'); let hid = before(p, camera.position, to, G.tall * .3); p.x += sin(e.yaw) * G.tall * .35; p.z += cos(e.yaw) * G.tall * .35; hid = max(hid, before(p, camera.position, to, G.tall * .3)); thin = min(thin, 1 - (e.cue ? .4 : .55) * hid);
     s.veil = (s.veil ?? 1) + (thin - (s.veil ?? 1)) * (1 - Math.exp(-(thin < (s.veil ?? 1) ? 16 : 6) * dt)); if (abs(s.veil - B.veil) > .01) B.fade(s.veil > .985 ? 1 : s.veil);
     G.see(K, B, e, s, dt, wind);
     draw(G, B, e, s, dt);
