@@ -1,6 +1,7 @@
 // How a wild animal thinks: where it stands, what it does next, and whose turn it is. No clock, no picture;
 // every choice comes from F.rand, so the server plays the same fight.
 import { Math } from './rt_exact.js'; // SPEED: the same last digit on every phone
+import { strayed as gone, wild } from './rt_wilds.js'; // WILDS
 import { GIANTS, KITS } from './rt_kits.js';
 import { DT, clamp, dist, spot, turn, yawTo, emit } from './rt_space.js';
 import { go, rate, walk } from './rt_walk.js';
@@ -178,6 +179,7 @@ const LOST = 9, APART = 7;
 export function away(F) {
   F.blind = F.enemies.some(e => e.hp && e.sees !== false) ? 0 : (F.blind || 0) + DT;
   if (F.blind > LOST) return true;
+  if (wild(F.primary)) return gone(F, wild(F.primary)); // WILDS
   if (hart(F.primary)) return strayed(F); // BELLHART: four seconds outside its ground
   if (F.primary.boss) return dist(F.player, F.primary) > 24;
   let near = 99, level = false; for (const e of F.enemies) if (e.hp) { near = Math.min(near, dist(F.player, e)); if (Math.abs(e.y - F.player.y) < 3) level = true; }

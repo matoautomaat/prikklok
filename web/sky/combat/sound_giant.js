@@ -26,6 +26,10 @@ const RECIPES = {
   scrape: () => { const a = air(23, .55), b = air(24, .2); return make(.8, t => { const u = (t % .38) / .38; return (1.7 * a(1) + 2.4 * b(1)) * sin(PI * min(1, u * 1.2)) ** 2 * (u < .84 ? 1 : 0); }, .5); },
   swish: () => { const a = air(25, .3), b = air(26, .12); return make(.9, t => { const g = exp(-(((t - .72) / .11) ** 2)); return 1.6 * a(.6 + g) * g + 1.4 * b(1) * min(1, t * 3) * (t < .7 ? .35 : 0) + .12 * sin(TAU * (90 + 60 * t) * t) * min(1, t * 2) * (t < .75 ? 1 : 0); }, .6); },
   snort: () => { const a = air(27, .35); return make(.34, t => 2.2 * a(1) * sin(PI * min(1, t / .32)) ** 1.4 * (1 + .4 * sin(TAU * 32 * t)), .5); },
+  // PEARL CROAKER: the throat fills, a bead leaves, a bead falls into the water
+  gulp: () => make(.42, t => { const u = t / .42, f = 105 + 150 * u * u; return (sin(TAU * f * t) + .5 * sin(TAU * f * 2.02 * t) + .22 * sin(TAU * f * 3.1 * t)) * (.62 + .38 * sin(TAU * 27 * t)) * sin(PI * min(1, u)) ** .7; }, .7),
+  spit: () => { const a = air(28, .5); return make(.3, t => 1.1 * fall(620, 240, 16, t) * exp(-t * 16) + 1.3 * a(1) * exp(-t * 26), .55); },
+  plop: () => { const a = air(29, .4); return make(.55, t => { const q = max(0, t - .05); return 1.1 * sin(TAU * (260 * q + 620 * q * q)) * exp(-q * 13) * min(1, q * 200) + 1.9 * a(1) * exp(-t * 15) + .5 * fall(190, 80, 18, t) * exp(-t * 12); }, .7); },
   home: () => make(1.6, t => { let s = 0; [392, 523, 659, 784].forEach((f, i) => { const q = t - i * .13; if (q > 0) s += sin(TAU * f * q) * exp(-q * 2.8) * .35; }); return s; }, .42),
 };
 export const GIANT_SOUNDS = Object.keys(RECIPES), recipe = k => RECIPES[k]();
