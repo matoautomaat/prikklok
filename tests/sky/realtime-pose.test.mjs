@@ -29,7 +29,7 @@ const heavyIds = id => [...new Set(KITS[id].strings.flatMap(s => s.steps).filter
 const lightIds = id => [...new Set(KITS[id].strings.flatMap(s => s.steps).filter(s => !s.heavy).map(s => s.id))];
 const JUMP = new Set(['pounce', 'plunge', 'swoop', 'final', 'quake', 'hops', 'throat', 'thump']);
 
-test('every light blow of the 19 kinds: begins at once, large by half of it, then still until it goes', () => {
+test('every light blow of the 20 kinds: begins at once, large by half of it, then still until it goes', () => {
   for (const kind of KINDS) { const B = beasts.make(kind, 1);
     for (const id of lightIds(kind)) { const c = poseOf(B, { cue: { id, light: true, t: 0, duration: .45 } }); assert.ok(c, `${kind} ${id}`);
       const rest = apart(at(c, .2), zero), top = apart(at(c, .62), zero), hold = apart(at(c, .62), at(c, .78));

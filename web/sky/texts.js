@@ -318,6 +318,7 @@ const S = {
   'area.camp': ['Home Isle', '家园岛'],
   'area.meadow': ['Flower Meadow', '花野'],
   'area.grove': ['Whispering Woods', '低语林'],
+  'area.rime': ['Rime Flats', '霜滩'],
   'area.falls': ['Thousand Falls', '千瀑'],
   'area.ember': ['Kiln Hills', '窑丘'],
   'area.crags': ['Crystal Crags', '晶岩'],
