@@ -54,6 +54,11 @@ test('the animal of a friend leaves its own life on your screen, winds up, is hi
   R.M.leave(R.P); R.go(3); assert.ok(!o.lent && !o.held && o.fade > 0.9, 'and it is yours to fight again'); R.M.dispose(); assert.ok(!R.scene.getObjectByName('combat-ribbons'));
 });
 
+test('his win did not count and he fights the same one again: you see that fight, and when he walks away it is yours', async () => {
+  const R = await rig(); R.go(20); const o = R.near(), f = foeOf(o); R.fight([f]); assert.notEqual(R.go(60, f => f?.over === 'win'), null); R.F = null; R.go(5); assert.ok(o.lent && R.M.away.has(o.wild.id));
+  R.fight([f], 'wild', slow); R.go(5); assert.ok(R.one()?.B?.body && !R.one().dead && R.one().bar.s.visible); assert.ok(o.lent && !(o.fade > 0.01), 'never two'); assert.equal(R.M.away.size, 0); R.F = null; R.go(6); assert.ok(!o.lent && !o.held && o.fade > 0.9); R.M.dispose();
+});
+
 test('it is away for as long as its visit lasts, and not a second time', async () => {
   const R = await rig(); R.go(20); const o = R.near(); R.fight([foeOf(o)]); assert.notEqual(R.go(60, f => f?.over === 'win'), null); R.F = null; R.go(5); assert.ok(o.lent); const v = R.M.away.get(o.wild.id); assert.ok(v.until > R.same.now() && v.until <= R.same.now() + 7 * 60000 + 6000); R.t += 7.2 * 60; R.go(2); assert.equal(R.M.away.size, 0); assert.ok(!o.lent); R.M.dispose();
 });
