@@ -136,6 +136,8 @@ def strip(p, pts, w, C=ROCK, dy=0., edge=.12, hi=None):                         
         h = np.array(hi, float); a, b = (int(np.argmin(np.linalg.norm(h-e, axis=1))) for e in (q[0], q[-1])); unit = lambda v: v/max(np.linalg.norm(v[[0, 2]]), 1e-9)
         if a > 0: d[0] = unit(h[a]-h[a-1])+unit(h[a+1]-h[a])
         if b < len(h)-1: d[-1] = unit(h[b]-h[b-1])+unit(h[b+1]-h[b])
+        for k, e, on in ((0, -1, a > 0), (-1, 1, b < len(h)-1)):                # and it goes on for a bit under the next one: no slit where the bend or the width changes
+            if on: n = q[k]+unit(d[k])*[e*.7, 0, e*.7]; n[1] = way(n[0], n[2], hi)[1]-.04; q = np.r_[[n], q] if k == 0 else np.r_[q, [n]]; d = np.r_[[d[0]], d] if k == 0 else np.r_[d, [d[-1]]]
     s = np.c_[d[:, 2], 0*d[:, 0], -d[:, 0]]; s /= np.maximum(np.linalg.norm(s, axis=1, keepdims=True), 1e-9); V, T = [], []; n = len(q)
     for i, o in enumerate((-1, -.96, 0, .96, 1)): e = 1+(edge*(rng.random(n)-.3) if i in (0, 1, 3, 4) else 0); V.append(q+s*(o*w*e if np.ndim(e) else o*w)[:, None] if np.ndim(e) else q+s*o*w); V[-1][:, 1] += dy-(.34 if i in (0, 4) else 0)
     V = np.concatenate(V)
