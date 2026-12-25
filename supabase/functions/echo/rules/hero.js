@@ -243,7 +243,7 @@ const pools = TIERS.map((_, i) => Object.keys(ITEMS).filter(id => ITEMS[id].rari
 // Who drops what (the owner, 25-12). An ordinary animal: now and then something green, never better. A difficult one: more often, and from blue up.
 // A giant: always, from the high kinds. Your very first win gives something green for certain.
 export const DROP = { normal: 1 / 6, hard: 1 / 3 };
-export const HARD = 16; // from this level, and every old one (elder), an animal is difficult
+export const HARD = 17; // from this level, and every old one (elder), an animal is difficult
 export const isHard = w => !!w && (!!w.elder || w.level >= HARD);
 const drops = (h, boss, hard, roll) => !!boss || h.wins <= 1 || roll() < (hard ? DROP.hard : DROP.normal);
 function loot(h, boss, hard, roll) {

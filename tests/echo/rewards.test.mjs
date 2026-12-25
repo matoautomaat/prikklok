@@ -54,8 +54,8 @@ test('an ordinary animal gives now and then something green and never better, a 
   const h = heroOf({}); assert.equal(ITEMS[win(h, dice(5)).gained[0].id].rarity, 1, 'the first win'); assert.ok(isHard({ level: 17 }) && isHard({ level: 3, elder: true }) && !isHard({ level: 16 }));
 });
 test('spells that went up and spells that opened are in the answer; without news there is nothing of it', () => {
-  const h = heroOf({}), a = win(h, dice(3), { casts: [1, 1, 16] });
-  assert.deepEqual(a.mastery, [{ id: 1, uses: 1, rank: 1 }, { id: 16, uses: 1, rank: 1 }]); h.uses[1] = 3;
+  const h = heroOf({}); h.xp = h.next - 1; const a = win(h, dice(3), { casts: [1, 1, 16] }); // one point before the next level: how much a level asks is not what is tested here
+  assert.deepEqual(a.mastery, [{ id: 1, uses: 1, rank: 1 }, { id: 16, uses: 1, rank: 1 }]); h.uses[1] = 3; h.xp = h.next - 1;
   const b = win(h, dice(4), { casts: [1] }); assert.deepEqual(b.mastery, [{ id: 1, uses: 4, rank: 2, up: true }]);
   assert.equal(a.levels, 1); assert.deepEqual(a.opened.sort((x, y) => x - y), [21, 29, 42]); assert.deepEqual(b.opened, [15]);
   h.uses[1] = 20; const c = win(h, dice(5), { casts: [1] }); assert.ok(!c.mastery); h.level = 60; h.next = 0; const d = win(h, dice(6)); assert.ok(!d.levels && !d.opened);

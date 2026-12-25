@@ -63,8 +63,9 @@ export const classOf = id => SPELLS[id]?.class || 'medium';
 export const POINTS = { cut: 1, third: 1.5, more: .5, extra: 2, perfect: 3 };
 // need: points for one use · store: uses that wait for you · start: uses you begin a fight with
 export const CHARGE = { basic: { need: 7, store: 3, start: 1 }, medium: { need: 16, store: 1, start: 0 }, ultimate: { need: 40, store: 1, start: 0 } };
-export const needOf = (id, cdr = 0) => Math.round((SPELLS[id]?.need ?? CHARGE[classOf(id)].need) * (1 - Math.min(.4, cdr) / 2) * 10) / 10;
-export const storeOf = id => CHARGE[classOf(id)].store;
+// up: what you improved about this one spell, { need: times (.8 fills faster), store: uses that can wait }. It stands in stats.up[id]; without it: as above
+export const needOf = (id, cdr = 0, up = null) => Math.round((SPELLS[id]?.need ?? CHARGE[classOf(id)].need) * (up?.need ?? 1) * (1 - Math.min(.4, cdr) / 2) * 10) / 10;
+export const storeOf = (id, up = null) => up?.store ?? CHARGE[classOf(id)].store;
 
 // An older spell plays as its first follower, or as the second when that one is in the set already. Saves keep the old number.
 export const BECOMES = {

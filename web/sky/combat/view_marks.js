@@ -1,7 +1,7 @@
 // The outline, arrows and advancing colour all use the same local metres as contains().
 // Sample the ground only when a mark moves, and keep the rim independent of particle settings.
 // look 0 is the big filled shape: only for who asked for clear signs (view_ground.js decides). The others are ground you believe:
-//   1 a thin edge   2 cracks   3 the shadow of what falls   4 water, poison, a charged floor   5 the front that runs over the ground
+//   6 the whole place of a giant's blow, filling up   1 a thin edge   2 cracks   3 the shadow of what falls   4 water, poison, a charged floor   5 the front that runs over the ground
 import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
 
 const vertexShader = `
@@ -45,6 +45,12 @@ vec4 believable(float d,float edge,float u,float aa){
     if(shape==1){ float side=measure.y-abs(point.x); bright=band(side-thin,thin,aa); dark=band(side-thin*3.2,thin*1.25,aa); }
     float far=how.w>0.?1.-smoothstep(how.w*.35,how.w,point.y):1.; if(shape==2) far*=smoothstep(.5,1.4,d);
     c=mix(vec3(.05,.03,.05),mix(ink,vec3(1.),.62),bright); a=max(bright*.95,dark*.55)*how.x*far; return vec4(c,a);
+  }
+  if(look==6){
+    // Lies on the grass as light, not as paint: thin inside, a clear front that runs outwards, a line where it ends.
+    float v=shape==1?clamp(point.y/r,0.,1.):u, front=1.-smoothstep(0.,.05+aa/r,abs(v-how.z)), in6=1.-smoothstep(how.z-.02,how.z+.02,v), wide=.05+aa*.7;
+    float rim=1.-smoothstep(wide,wide+aa+.03,edge), dim=smoothstep(wide*2.6+aa,wide+aa,edge);
+    a=max(max(.13+.2*in6*(.55+.45*v),.5*front),max(rim*.95*how.y,dim*.4*how.y))*how.x; c=mix(ink,vec3(1.,.93,.8),max(rim*.55,front*.35)); c=mix(c,vec3(.16,.02,.01),clamp(dim-rim,0.,1.)*.6); return vec4(c,a);
   }
   if(look==2){
     float q=t*max(4.,r*2.6), nick=.42+.58*smoothstep(.25,.75,mix(hash(floor(q)),hash(floor(q)+1.),smoothstep(0.,1.,fract(q)))); bright*=nick; dark*=nick; // the edge crumbles, but stands exactly where it ends
@@ -115,7 +121,7 @@ void main(){
   gl_FragColor=vec4(c,clamp(alpha,0.,1.));
   #include <colorspace_fragment>
 }`;
-export const LOOKS = { edge: 1, cracks: 2, shadow: 3, water: 4, front: 5 };
+export const LOOKS = { edge: 1, cracks: 2, shadow: 3, water: 4, front: 5, zone: 6 };
 const turn = a => Math.atan2(Math.sin(a), Math.cos(a));
 const kinds = { lane: 1, cone: 2, ring: 3, moon: 4 };
 function stamp(scene, n) {
