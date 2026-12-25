@@ -52,7 +52,7 @@ export function createGiants({ ink, camera, cam, floor, beast, audio }) {
   function state(B, e) {
     let s = states.get(B); if (!s) states.set(B, s = { clip: null, cue: null, open: 0, end: -1, strikes: [], x: e.x, z: e.z, walk: 0, side: 1, phase: e.phase, storm: 0, jolt: 0 }); return s;
   }
-  function play(B, s, clip, name) { if (s.clip === clip && B.now === clip) return; const hit = B.what === 'hit' && !B.time; B.stop(); B.start(clip, name); s.clip = clip; if (hit) B.do('hit'); }
+  function play(B, s, clip, name) { if (s.clip === clip && B.now === clip) return; const hit = B.what === 'hit' && !B.time; B.stop(); B.start(clip, name); s.clip = clip; if (hit) { const f = B.flash; B.do('hit'); B.flash = f; } } // the blow was already lit once, as softly as a giant may be
   // A clip never reaches its own end by itself, so a blow can still make the body flinch on top of it.
   const stay = (B, dt) => { if (B.now && !B.now.loop && B.time + dt >= B.now.dur - .02) B.time = B.now.dur - .02 - dt; };
 
