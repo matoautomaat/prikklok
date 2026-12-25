@@ -51,7 +51,7 @@ test('an ordinary animal gives now and then something green and never better, a 
   const [n, green] = many({}, 4711); assert.ok(Math.abs(n - DROP.normal) < .03, n); assert.deepEqual(green, [1]);
   const [m, high] = many({ hard: true }, 4712); assert.ok(Math.abs(m - DROP.hard) < .03, m); assert.ok(high.every(k => k >= 2) && high.length >= 4, high.join());
   const [all_, best] = many({ boss: 'nian', level: 20 }, 4713); assert.equal(all_, 1); assert.ok(best.every(k => k >= 4), best.join());
-  const h = heroOf({}); assert.equal(ITEMS[win(h, dice(5)).gained[0].id].rarity, 1, 'the first win'); assert.ok(isHard({ level: 14 }) && isHard({ level: 3, elder: true }) && !isHard({ level: 13 }));
+  const h = heroOf({}); assert.equal(ITEMS[win(h, dice(5)).gained[0].id].rarity, 1, 'the first win'); assert.ok(isHard({ level: 17 }) && isHard({ level: 3, elder: true }) && !isHard({ level: 16 }));
 });
 test('spells that went up and spells that opened are in the answer; without news there is nothing of it', () => {
   const h = heroOf({}), a = win(h, dice(3), { casts: [1, 1, 16] });
