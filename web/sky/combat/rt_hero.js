@@ -22,13 +22,13 @@ const nextCombo = h => h.comboTime ? h.combo % 3 + 1 : 1;
 // The outline of what a blow or a spell would reach from here: the mark on the ground and the test are one shape.
 export function preview(F, id, yaw = F.aim, combo = nextCombo(F.hero)) {
   const p = F.player, e = F.target, k = F.stats.family;
-  if (!id || !isSpell(id)) return ranged[k] ? lane(p, yaw, ranged[k], 1.3) : cone(p, yaw, (melee[k] || 2.75) + (e?.boss ? .95 : 0), combo === 3 ? 3.5 : 2.55);
+  if (!id || !isSpell(id)) return ranged[k] ? lane(p, yaw, ranged[k], 1.3) : cone(p, yaw, (melee[k] || 2.75) + (e?.boss ? .95 : 0) + (F.hero.edge?.longer || 0) /* SPELLS-TWO */, F.hero.edge?.wider || (combo === 3 ? 3.5 : 2.55));
   const s = sum(F, id);
   if (id === 8 || id === 9) {
     const d = e && Math.abs(turn(yaw - yawTo(p, e))) < .6 ? Math.min(s.reach, dist(p, e)) : s.reach * .7;
     return disc(trace(F, p, yaw, d, F.hero.land ?? p.y), s.blast || 2.8);
   }
-  if (AROUND.includes(id)) return disc(p, s.reach);
+  if (AROUND.includes(id) || s.around) return disc(p, s.reach);
   return s.reach ? lane(p, yaw, s.reach, s.width || (id === 38 || id === 42 ? .8 : 1.5)) : disc(p, 1);
 }
 
@@ -38,7 +38,7 @@ function strike(F, a) {
   const element = lit ? 'fire' : st.family === 'book' ? 'shadow' : st.family === 'staff' ? 'lightning' : 'physical';
   emit(F, 'swing', p, { shape, combo, element, heavy, ...(a.answer && { answer: true }) });
   const targets = F.enemies.filter(e => e.hp && !e.peaceful && contains(shape, e) && F.visible(p, e));
-  const dmg = power * (lit ? 1.22 : 1) * (a.air || a.sprint ? 1.16 : 1);
+  const dmg = power * (lit ? 1.22 : 1) * (a.air || a.sprint ? 1.16 : 1) * (h.edge?.harder || 1); // SPELLS-TWO: the long blue sword
   if (a.answer) h.answer = 0; // DODGE: one blow only, and only when it is really struck
   for (const e of targets) {
     if (ranged[st.family]) emit(F, 'arc', e, { element, combo });
@@ -180,7 +180,7 @@ export function playHero(F, input) {
   // Light swings can be abandoned immediately. Commit a heavy blow from the
   // downswing until just after contact, retaining an early dodge and its direction.
   // Out of a spell you may always step, only not while you are between two places.
-  const cancel = !a || (a.skill ? !h.hidden : a.combo < 3 || a.t < .06 || a.t >= a.contact + TIMING.heavyCommit);
+  const cancel = !a || (a.skill ? !h.hidden && !(a.s.whole && a.paid && a.n < a.s.free) /* SPELLS-TWO */ : a.combo < 3 || a.t < .06 || a.t >= a.contact + TIMING.heavyCommit);
   if (h.evade >= F.t - 1e-8 && !h.dodgeCd && cancel && h.flight !== 'dive') evade(F);
   buffer(F, input);
   if (h.dodge) {

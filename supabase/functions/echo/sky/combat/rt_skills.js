@@ -1,5 +1,6 @@
 // One catalogue for the set, the aiming mark, the book and the replay. Numbers: echo/rules/spells.js, what happens: rt_spells.js.
 import { BECOMES, STARTER_SETS } from '../echo/rules/spells.js';
+import { ROWS_TWO } from './rt_skills_two.js'; // SPELLS-TWO
 
 export const STARTER = STARTER_SETS[0];
 const skills = [
@@ -45,6 +46,7 @@ const skills = [
   [20, 'wind', 0, 'Hemelvlucht', '天翔', 'Glijd steeds sneller. Val aan om te duiken.', '加速滑翔，攻击时俯冲。'],
   [28, 'gravity', 0, 'Magneetzweef', '磁悬浮', 'Zweef 7 s achter een dun schild.', '带着护盾悬浮七秒。'],
   [33, 'shadow', 6, 'Korte sprong', '瞬移', 'Spring naar veilige grond in de gekozen richting.', '瞬移到前方的安全地面。'],
+  ...ROWS_TWO,
 ];
 export const SKILLS = Object.fromEntries(skills.map(([id, element, range, name, zh, text, info, ...ranks]) =>
   [id, { id, element, range, name, zh, text, info, ranks }]));

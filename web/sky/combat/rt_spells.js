@@ -7,6 +7,7 @@ import { SKILLS } from './rt_skills.js';
 import { DT, clamp, contains, disc, dist, emit, lane, spot, tick, trace, turn, yawTo } from './rt_space.js';
 import { field, heal, hit, hold } from './rt_hits.js';
 import { blink, takeOff } from './rt_magic.js';
+import { stepsTwo, refusedTwo } from './rt_spells_two.js'; // SPELLS-TWO
 export * from '../echo/rules/spells.js';
 
 const BODY = .35, BIG = .95; // floor there must be behind a body; how much wider a boss is
@@ -96,6 +97,7 @@ function flying(F, e) {
 export function refused(F, id, aim) {
   const h = F.hero, s = sum(F, id), e = F.target;
   if (id === 23 && h.ward) return '';
+  const two = refusedTwo(F, id, s, within); if (two) return two; // SPELLS-TWO
   if (id === 25 && h.hp >= h.max && !F.companions.some(c => c.max && c.hp < c.max)) return 'full';
   if (id === 44 && (h.still || h.stilled > F.t)) return 'again'; // time does not stand still twice in a row
   if ([1, 43, 46].includes(id) && (!reachable(F, e, s.reach) || Math.abs(turn(aim - yawTo(F.player, e))) > .9)) return 'far';
@@ -132,13 +134,13 @@ export function stopSpell(F) {
   if (a.ghost) land15(F, a);
   h.hidden = 0;
   if (!a.paid || a.kind === 'channel') tell(F, a.skill, 'break', F.player, { free: !a.paid });
-  else if (!STAYS.includes(a.skill)) tell(F, a.skill, 'end', F.player);
+  else if (!STAYS.includes(a.skill) && !a.s.stays) tell(F, a.skill, 'end', F.player);
   h.action = null;
 }
 // Of these something stays when your body is free again: they say `end` themselves when that is over.
 const STAYS = [8, 16, 23, 40, 41, 42, 44, 45, 46];
 function done(F, a) {
-  if (!STAYS.includes(a.skill)) tell(F, a.skill, 'end', F.player);
+  if (!STAYS.includes(a.skill) && !a.s.stays) tell(F, a.skill, 'end', F.player);
   F.hero.action = null; F.hero.hidden = 0;
 }
 export function jolted(F, amount) {
@@ -150,6 +152,7 @@ export function jolted(F, amount) {
 export function paceOf(h) {
   const a = h.action; if (!a?.skill) return 1;
   if (a.skill === 38) return .5;
+  if (a.skill > 46) return a.pace ?? .02; // SPELLS-TWO: its own step says so
   if (a.skill === 37 && !a.paid || a.skill === 8 && !a.paid || a.skill === 15 && a.n < 8 || a.skill === 21 && a.n < 12) return .02;
   return 1;
 }
@@ -416,6 +419,7 @@ const STEPS = {
     if (n !== s.wind) return;
     if (blink(F, a.yaw, s.reach)) works(F, a); else stopSpell(F);
   },
+  ...stepsTwo({ tell, works, within, foesOf, reachable, blow, send, done, stopSpell, pass, alive, ids }), // SPELLS-TWO
 };
 function move(F, a, n, s) {
   if (n !== s.wind) return;

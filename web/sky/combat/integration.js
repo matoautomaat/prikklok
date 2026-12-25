@@ -11,6 +11,7 @@ import { createController } from './controller.js';
 import { ready } from './view_ready.js';
 import { combatFraming, threat, steer } from './framing.js';
 import { createFightLens, flicker } from './fight_lens.js'; // CAMERA
+import { createScene } from './spell_scene.js'; // SPELLS-TWO
 import { nextOf } from './rt_target.js'; // CAMERA
 import { createHud } from './interface.js';
 import { createJournal } from './journal.js';
@@ -268,7 +269,7 @@ export function createHunt(context) {
     if (!open.practice) lastEnd = Math.ceil(duel.open.at + F.frame * 1000 / 60);
     loose = { press: false, left: down.length || owned.size ? 1.5 : .05, fallen: down, how: how === 'win' ? 'win' : null };
     active = ending = false; duel = encounter = open = null; cooldown = 0;
-    cam.view = null; if (!lens.yours && lastPitch != null) cam.pitch = lastPitch; /* CAMERA */ cam.shake = previousShake; cam.glide(.9);
+    cam.view = null; if (!lens.yours && lastPitch != null) cam.pitch = lastPitch; /* CAMERA */ cam.shake = previousShake; film.give(cam); /* SPELLS-TWO */ cam.glide(.9);
     root.classList.remove('rt-live', 'rt-open', 'rt-gone'); hud.end(); controller.reset(); refresh(); live(false);
     return down;
   }
@@ -524,6 +525,7 @@ export function createHunt(context) {
   }
   const framing = combatFraming(), follow = { C, still: true, lookX: 0, lookY: 0 }, tallLens = giantLens(w.camera, cam); // GIANT
   const lens = createFightLens({ C, cam, camera: w.camera, view: framing }), flick = flicker(); // CAMERA
+  const film = createScene({ camera: w.camera, C, cam }); // SPELLS-TWO: the front view of the greatest spells
   function camera(dt, L) {
     // HANDS: the lens turns for whoever is about to hit you, just far enough to see it (framing.js)
     const e = F.target || F.primary, d = distance(me, e), danger = threat(F), seen = danger || F.target;
@@ -547,7 +549,7 @@ export function createHunt(context) {
     framing.watch(seen && models.get(seen.id)?.root.position, seen?.yaw || 0, danger ? .45 * (danger.size || 1) : 0, !!seen?.boss, dt);
     if (huge) tallLens.aim(framing, dt, d, view.giants.top(F.primary), quiet > 0); else framing.look = 0; // GIANT: you and the whole giant in one picture
     cam.view = framing; follow.lookX = L.lookX; follow.lookY = L.lookY; follow.zoom = L.zoom || 0;
-    cam.follow(me, dt, follow);
+    cam.follow(me, dt, follow); film.step(F, dt, settings.reduced); // SPELLS-TWO
   }
   function frame(dt, a, L) {
     cooldown = Math.max(0, cooldown - dt);

@@ -63,7 +63,7 @@ function stand(level = 60) {
 test('the straw figure: every spell and the weapon work, breath comes fast, it never falls and nothing hurts you', () => {
   const { begin, h } = stand(); const seen = {};
   for (const id of Object.keys(SPELLS).map(Number)) {
-    const all = Object.keys(SPELLS).map(Number).filter(i => i !== id).slice(0, 3), d = begin({ skills: [id, ...all] }), F = d.F; let n = 0, cast = 0;
+    const all = Object.keys(SPELLS).map(Number).filter(i => i !== id).slice(0, 3), d = begin({ skills: [id, ...all], ...(SPELLS[id].gear === 'shield' && { shield: true }) }), F = d.F; let n = 0, cast = 0;
     for (let i = 0; i < 700 && !F.result; i++) {
       const down = SPELLS[id].how === 'hold' && i % 320 < 230 || i % 200 === 170;
       d.step({ x: 0, z: 0, ...(down ? { skill: id, held: SPELLS[id].how === 'hold' ? id : 0 } : i % 24 === 0 ? { attack: true } : {}) });

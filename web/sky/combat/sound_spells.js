@@ -5,8 +5,9 @@
 import one from './sound_spell_1.js';
 import two from './sound_spell_2.js';
 import three from './sound_spell_3.js';
+import four from './sound_spell_4.js'; // SPELLS-TWO
 import { desk } from './sound_level.js'; // HIT
-const SETS = [one, two, three];
+const SETS = [one, two, three, four];
 export const HEARD = new Set(SETS.flatMap(s => s.ids));
 
 const { sin, exp, PI, min, max, abs } = Math, TAU = PI * 2;
