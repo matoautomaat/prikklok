@@ -15,6 +15,18 @@ export const WORDS = {
   'need.any': ['Met elk wapen', '任何武器'], 'bag.stuff': ['Stoffen', '材料'], 'bag.use': ['Gebruiken', '消耗品'], 'bag.dear': ['Bijzonder', '特别'], 'bag.make': ['Maak er een', '制作一个'], 'bag.light': ['Aansteken', '点亮'], 'bag.place': ['Zet neer', '摆放'], 'bag.give': ['Geef aan een vriend', '喂给伙伴'],
   'kind.sword': ['zwaard', '剑'], 'kind.greatsword': ['groot zwaard', '巨剑'], 'kind.dual': ['twee klingen', '双刃'], 'kind.katana': ['katana', '武士刀'], 'kind.spear': ['speer', '长枪'], 'kind.staff': ['staf', '法杖'], 'kind.bow': ['boog', '弓'], 'kind.hammer': ['hamer', '战锤'], 'kind.gauntlets': ['handschoenen', '拳套'], 'kind.book': ['boek', '魔法书'],
   'up.level': ['Niveau {n} · 1 punt', '{n} 级 · 1 点'],
+  // the page Krachten (TREE)
+  'sk.with': ['Je krachten met {w}', '{w}的技能'], 'sk.kinds': ['Welk wapen', '武器种类'], 'sk.waits': ['wacht op een ander wapen', '等待其他武器'], 'sk.sure': ['Zeker? Tik nog eens', '确定？再点一次'],
+  'sk.also': ['Ook terug: {w}', '同时收回：{w}'], 'sk.crown': ['Na de IJzeren Vorst', '击败钢铁君主后'], 'sk.from': ['Vanaf niveau {n}', '{n} 级解锁'], 'sk.gives': ['Geeft', '效果'], 'sk.root': ['Een leer kies je er één tegelijk. Wisselen mag altijd.', '同时只能选一种流派，可随时更换。'],
+  'sk.win1': ['Of win nog 1 keer met deze kracht', '或用它再胜 1 次'], 'sk.sets': ['Bewaarde keuzes', '已存方案'], 'sk.set': ['Keuze {n}', '方案 {n}'],
+  'need.heavy': ['Met groot zwaard, katana, speer of hamer', '需巨剑、武士刀、长枪或战锤'], 'need.light': ['Met zwaard, twee klingen of vuisten', '需剑、双刃或拳套'],
+  'stat.charge': ['Opladen door slaan', '攻击充能'], 'stat.guard': ['Schild', '护盾'], 'stat.bond': ['Slag van je vriend', '伙伴伤害'], 'stat.calm': ['Lading na een rake ontwijking', '完美闪避充能'], 'stat.start': ['Lading bij het begin', '开场充能'],
+  'gift.hand': ['Elke slag komt harder aan.', '每次攻击更有力。'], 'gift.wrist': ['Je slaat sneller achter elkaar.', '连击更快。'], 'gift.swing': ['Rake klappen zijn zwaarder en je wankelt minder.', '暴击更重，也更不易被打断。'],
+  'gift.spark': ['Vuur, water, donder en wind doen meer.', '元素伤害更高。'], 'gift.staff': ['Met staf of boek doet je magie meer, en je krachten laden sneller.', '持法杖或书时，元素更强，充能更快。'],
+  'gift.tough': ['Je kunt meer hebben.', '生命更多。'], 'gift.arm': ['Je schild vangt meer op.', '盾牌挡下更多伤害。'], 'gift.stand': ['Een klap breekt je kracht minder snel af.', '施法时更不易被打断。'], 'gift.thick': ['Vuur, water en donder doen je minder pijn.', '受到的元素伤害更少。'],
+  'gift.eye': ['Je raakt vaker een zwakke plek.', '更常打出暴击。'], 'gift.gap': ['Een rake klap doet meer.', '暴击伤害更高。'], 'gift.string': ['Je boog schiet sneller en raker.', '弓射得更快更准。'], 'gift.calm': ['Op het laatste moment ontwijken laadt je krachten.', '在最后一刻闪避可为技能充能。'],
+  'gift.feet': ['Je loopt sneller.', '移动更快。'], 'gift.start': ['Je begint met krachten die al een beetje geladen zijn.', '开场时技能已有部分充能。'], 'gift.skin': ['Elke klap doet minder pijn.', '受到的伤害更少。'],
+  'gift.drink': ['Van slaan word je een beetje beter.', '攻击时恢复少量生命。'], 'gift.long': ['Elke slag laadt je krachten verder op.', '每次攻击充能更多。'], 'gift.bond': ['Je vriend slaat harder.', '伙伴攻击更强。'],
   // the pages Jij, Tas and Instellingen (BAG)
   'stat.hp': ['Leven', '生命'], 'stat.attack': ['Aanval', '攻击'], 'stat.defence': ['Verdediging', '防御'], 'stat.crit': ['Kans op een rake klap', '暴击率'], 'stat.critDamage': ['Rake klap', '暴击伤害'], 'stat.attackSpeed': ['Snelheid van slaan', '攻击速度'], 'stat.speed': ['Snelheid van lopen', '移动速度'],
   'stat.cdr': ['Krachten kosten minder', '技能消耗降低'], 'stat.elemental': ['Elementschade', '元素伤害'], 'stat.resist': ['Weerstand', '元素抗性'], 'stat.leech': ['Leven terug per slag', '吸血'], 'stat.staggerResist': ['Stevig staan', '韧性'],

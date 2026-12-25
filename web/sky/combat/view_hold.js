@@ -86,12 +86,12 @@ export function createHold() {
       spot(sr, B.upperarm_r); spot(sl, B.upperarm_l);
       if (own) { dir.set(sin(row[1]) * cp, sin(row[2]), cos(row[1]) * cp); at.set(row[17], row[18], row[19]).add(up.copy(sr).add(sl).multiplyScalar(.5)); }
       else { turned(R, B.hand_r); dir.copy(GRIP).applyQuaternion(R); spot(at, B.hand_r, FIST); }
-      const lo = (tail - AT[kind]) * size, hi = (tip - AT[kind]) * size; shape(B); free(lo, hi, floor); free(lo, hi, floor);
+      const lo = (tail - AT[kind]) * size, hi = (tip - AT[kind]) * size; shape(B); for (let i = 0; i < 4; i++) free(lo, hi, floor);
       // Both arms are short. Solve them whole, and bring the weapon nearer by what the left hand is still short of
       save(B, 0); save(B, 3);
       for (let i = 0; i < 8; i++) {
         reach(B, 'r', at, dir); spot(at, B.hand_r, FIST); reach(B, 'l', left.copy(at).addScaledVector(dir, row[20]), dir);
-        if (left.sub(spot(aim, B.hand_l, fist.l)).lengthSq() < 4e-6) break; at.addScaledVector(left, -1.05); free(lo, hi, floor);
+        if (left.sub(spot(aim, B.hand_l, fist.l)).lengthSq() < 4e-6) break; at.addScaledVector(left, -1.05); free(lo, hi, floor); free(lo, hi, floor);
       }
       if (k < 1) { // on its way there or back: the right one goes halfway, the left one to where the weapon then is
         back(B, 'r', 0, k); turned(R, B.hand_r); dir.copy(GRIP).applyQuaternion(R).normalize(); spot(at, B.hand_r, FIST);

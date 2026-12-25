@@ -395,7 +395,7 @@ async function begin({ root, lang = 'nl', me = {}, onExit = () => {}, opts = {},
     { const mode = await arms();
       if (mode && opts.training && key === 'isles' && !opts.from && !opts.back) await mode.train(opts.training);
     }
-    G.full = true;
+    G.full = true; for (let n = 0; n < 60 && !closed; n++) { await nap(3000); if (closed || state === 'book') break; if (state === 'play' && !scene && !parts.combat?.on) { (await book_())?.warm(); break; } } // the book lies ready, so it opens at once
   })().catch(e => console.error(e));
   return { close: () => close(false), pop: back, debug: { feel, w, C, cam, ui, input, save, store, parts, lights, way, G, W, p, at, t, get state() { return state; }, get scene() { return scene; }, get wish() { return wish; }, get offer() { return offer; }, get resto() { return parts.resto; }, get wilds() { return wilds; }, get starters() { return starters; }, set, step, go, openBook, closeBook, photo, act: () => ui.on.act(), look, choose, duel, giant: giantFight, grow, pet, sync, around, set goal(k) { goal = k; G.wishT = 0; } } };
 }

@@ -153,6 +153,7 @@ export async function createBook({ w, C, me, p, you, beasts, ui, audio, store, s
   const low = { low: false, reduced: false }, rect = { left: 0, top: 0, width: 0, height: 0 };
   const api = {
     late, // the parts that come after: the stage and your skills
+    warm() { return late.then(() => { const some = () => { if (!gone && !on && !PAGES.you.warm()) setTimeout(some, 60); }; some(); }); }, // the pictures of what you have, a few at a time
     open(to, focus) { on = true; busy = false; w.look.follow(at.x, at.y, at.z); w.look.time?.(DAY, true); if (focus && !to && mine(focus)) to = 'friends'; turnTo(to || tab, focus, true); },
     close() { page()?.leave(); on = false; dex.leave(); theatre(); clear(); floor.visible = false; drag = null; hint.classList.remove('is-on'); },
     back() { const P = page(); if (!P?.back?.()) return false; audio.play?.('tap'); draw(); return true; }, // one step back in the page itself
