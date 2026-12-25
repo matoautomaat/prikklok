@@ -6,12 +6,12 @@ import { heading } from '../camera.js';
 import { HELP, HOLD } from './rt_nature.js';
 import { CLICK, HALF, SWIPE, downward, meaning, upward } from './hands.js';
 
-export const PAD = { attack: 0, skill0: 2, skill1: 3, skill2: 1, dodge: 5, dodge2: 7, jump: 4, lock: 10, cycle: 11, mate: 12 };
+export const PAD = { attack: 0, skill0: 2, skill1: 3, skill2: 1, dodge: 5, dodge2: 7, jump: 4, lock: 10, cycle: 11 };
 // The companion key: let go in time is help now, kept down for so long is wait (or go on). Seconds.
 export const LONG = .35;
 const LEAP = 24, AIR = 24, PRESS = 14; // ticks: a second swipe after a dodge, how long one swipe climbs or sinks, how long a leap holds the key
 const ORDER = { help: HELP, hold: HOLD };
-const keys = { KeyJ: 'attack', ShiftLeft: 'dodge', ShiftRight: 'dodge', Tab: 'cycle', KeyC: 'down', KeyQ: 'lock', KeyE: 'mate',
+const keys = { KeyJ: 'attack', ShiftLeft: 'dodge', ShiftRight: 'dodge', Tab: 'cycle', KeyC: 'down', KeyQ: 'lock',
   Space: 'big', Digit1: 'skill0', Digit2: 'skill1', Digit3: 'skill2' };
 const AGAIN = { first: .45, every: .45 }; // seconds, weapon kept pressed
 export function createController({ root, input, cam, settings, skills, fight, available, menu, start, roll = () => {}, back, paused, pick = () => null }) {

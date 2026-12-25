@@ -33,7 +33,7 @@ export function orderNote(ev, word) {
   const n = Math.ceil(ev.wait);
   return n === 1 ? word('Your friend can help again in 1 second','伙伴还要 1 秒') : word(`Your friend can help again in ${n} seconds`, `伙伴还要 ${n} 秒`);
 }
-export function createHud({ root, t, word, w, store, save, settings, name: user, menu, back, near }) {
+export function createHud({ root, t, word, w, store, save, settings, name: user, menu, back, near, shared = null }) {
   const box = document.createElement('div');
   box.className = 'rt';
   box.innerHTML = `<div class="rt-journey" hidden>
@@ -107,14 +107,15 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
   }
   function update(F, events, dt = 1 / 60) {
     const h = F.hero, e = F.primary; if (e !== shown) plate(e);
-    fill(heroHP, h.hp, h.max); fill(enemyHP, e.hp, e.max); fill(stagger, e.stagger, 100); fill(heroTrail, h.hp, h.max); fill(enemyTrail, e.hp, e.max); bar.classList.toggle('dazed', e.broken > 0);
+    const all = shared?.(e) || null, big = all || e; // TOGETHER: everybody's part added up (echo/mates_pack.js)
+    fill(heroHP, h.hp, h.max); fill(enemyHP, big.hp, big.max); fill(stagger, e.stagger, 100); fill(heroTrail, h.hp, h.max); fill(enemyTrail, big.hp, big.max); bar.classList.toggle('dazed', e.broken > 0);
     write(text, Math.ceil(h.hp) + ' / ' + h.max + (h.shield ? '  + ' + Math.round(h.shield) : ''));
-    write(enemyText, Math.ceil(e.hp) + ' / ' + e.max + (e.shield ? '  + ' + Math.round(e.shield) : ''));
+    write(enemyText, Math.ceil(big.hp) + ' / ' + big.max + (e.shield ? '  + ' + Math.round(e.shield) : ''));
     // Two things at most: this line is short, the bar of the animal is beside it.
     write(status, [h.answer > 0 && word('Strike back!','反击！') /* DODGE */, h.hover > 0 && word('Flight','飞行') + ' ' + Math.ceil(h.hover), h.combo > 1 && '×' + h.combo, F.hold && F.companions.length > 0 && word('Friends waiting','伙伴待命'), h.overcharge && !h.answer && word('Storm','风暴')].filter(Boolean).slice(0, 2).join('  ·  '));
     const n = practice?.count(); // straw has no life to show: what your blow, your string and a second were worth
     if (practice) { bar.classList.toggle('is-quiet', !n); if (n) write(story, word(`Hit ${n.hit}  ·  combo ${n.string}  ·  per second ${n.second}`, `单次 ${n.hit}  ·  连击 ${n.string}  ·  每秒 ${n.second}`)); }
-    else write(story, e.hp <= 0 ? '' : e.stun > 0 ? word('Stunned','眩晕') : tellOf(e) ? word(...tellOf(e)) : !wild ? word('Phase ','阶段 ') + e.phase : e.wet > 0 ? word('Wet · use lightning','潮湿 · 可用雷击') : '');
+    else write(story, e.hp <= 0 ? '' : e.stun > 0 ? word('Stunned','眩晕') : tellOf(e) ? word(...tellOf(e)) : all ? all.line : !wild ? word('Phase ','阶段 ') + e.phase : e.wet > 0 ? word('Wet · use lightning','潮湿 · 可用雷击') : '');
     diamond.size(cw, ch); diamond.update(F, events); hints.fight(F, events, dt);
     const now = F.t ?? F.frame / 60; if (now < praised) praised = -99;
     for (const ev of events) {
