@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createSkills, GRID, put, bestOf, kindsOf, setOf, topOf } from '../../web/sky/echo/skills.js';
 import { brings, nextUp, lineOf } from '../../web/sky/echo/level_up.js';
+import { MORE_ART } from '../../web/sky/combat/glyph_spells_more.js';
 import { BRANCHES, GIFTS, freeOf } from '../../web/sky/echo/rules/spells.js';
 import { heroOf, changeHero, statsOf } from '../../web/sky/echo/rules/hero.js';
 import { PLACES } from '../../web/sky/echo/rules/spells.js';
@@ -22,7 +23,7 @@ function make({ level = 14, zh = false, old = false, weapon = 'sword0', bag = ['
 }
 test('every skill hangs in the tree once, with its own picture and an example', () => {
   const at = Object.values(GRID).flat(2).filter(Boolean).map(String); assert.deepEqual([...at].sort(), [...ALL].sort()); assert.equal(new Set(at).size, at.length);
-  for (const k of ALL) { assert.ok(SHOWS[k], 'no example for ' + k); assert.ok(GIFTS[k] ? GIFT_ART[k] : SPELL_ART[k], 'no picture for ' + k); if (GIFTS[k]) assert.ok(WORDS['gift.' + k]?.[1], k); }
+  for (const k of ALL) { assert.ok(SHOWS[k], 'no example for ' + k); assert.ok(GIFTS[k] ? GIFT_ART[k] : SPELL_ART[k] || MORE_ART[k], 'no picture for ' + k); if (GIFTS[k]) assert.ok(WORDS['gift.' + k]?.[1], k); }
   for (const b of BRANCHES) { assert.ok(ROOT_ART[b.id]); assert.ok(SHOWS['root.' + b.id], 'no example for lesson ' + b.id); assert.deepEqual(GRID[b.id].flat().filter(Boolean).map(String).sort(), [...b.spells, ...b.gifts].map(String).sort()); }
   const inks = [...Object.values(GIFT_ART), ...Object.values(ROOT_ART), ...Object.values(SPELL_ART)].map(q => q[0]); assert.equal(new Set(inks).size, inks.length);
 });

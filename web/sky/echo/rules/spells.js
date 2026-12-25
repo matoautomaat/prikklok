@@ -109,7 +109,7 @@ export const TWO = { defence: .05 }; // both hands on the weapon: what you get f
 // with everything you can learn for it, still gives a real fight. Measured with tests/sky/tools/tree-force.mjs, never guessed.
 export const HEAVY = { staff: .09, hammer: .02, greatsword: .03, gauntlets: .08, book: .04, bow: .03 };
 // What a skill asks for. Not in this list: goes with every weapon.
-export const NEEDS = { 37: 'magic', 39: 'magic', 44: 'magic', 15: 'blade', 41: 'blade', 21: 'melee', 40: 'melee', 29: 'shield', 42: 'bow' };
+export const NEEDS = { 37: 'magic', 39: 'magic', 44: 'magic', 15: 'blade', 41: 'blade', 21: 'melee', 40: 'melee', 29: 'shield', 42: 'bow', 50: 'shield', 51: 'melee', 52: 'melee' };
 export const GROUP = {
   magic: ['staff', 'book'], blade: ['sword', 'katana', 'dual'], bow: ['bow'], shield: ['sword'],
   melee: ['sword', 'greatsword', 'dual', 'katana', 'spear', 'hammer', 'gauntlets'],
@@ -144,12 +144,12 @@ export function swapKit(h, was, now) {
 
 // spec: the number of the lesson in hero.js that is the root of the branch. spells and gifts in the order in which they hang.
 export const BRANCHES = [
-  { id: 'dance', spec: 0, spells: [21, 15, 40, 41], gifts: ['hand', 'wrist', 'swing'] },
-  { id: 'storm', spec: 1, spells: [1, 38, 39, 8, 37], gifts: ['spark', 'staff'] },
-  { id: 'guard', spec: 2, spells: [23, 29, 44], gifts: ['tough', 'stand', 'arm', 'thick'] },
-  { id: 'shade', spec: 3, spells: [16, 42, 45], gifts: ['eye', 'gap', 'string', 'calm'] },
-  { id: 'wind', spec: 4, spells: [19, 9, 20, 28, 33], gifts: ['feet', 'start'] },
-  { id: 'life', spec: 5, spells: [25, 43, 46], gifts: ['skin', 'long', 'drink'] },
+  { id: 'dance', spec: 0, spells: [21, 15, 40, 41, 51, 52, 49], gifts: ['hand', 'wrist', 'swing'] },
+  { id: 'storm', spec: 1, spells: [1, 38, 39, 8, 37, 48], gifts: ['spark', 'staff'] },
+  { id: 'guard', spec: 2, spells: [23, 29, 44, 50], gifts: ['tough', 'stand', 'arm', 'thick'] },
+  { id: 'shade', spec: 3, spells: [16, 42, 45, 54], gifts: ['eye', 'gap', 'string', 'calm'] },
+  { id: 'wind', spec: 4, spells: [19, 9, 20, 28, 33, 47], gifts: ['feet', 'start'] },
+  { id: 'life', spec: 5, spells: [25, 43, 46, 53], gifts: ['skin', 'long', 'drink'] },
 ];
 // what one rank adds. kinds: only with these weapons. shield: only with a shield on your arm
 export const GIFTS = {

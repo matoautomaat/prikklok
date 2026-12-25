@@ -23,7 +23,7 @@ import { stateOf } from './dex.js';
 import { createMap } from './map.js';
 
 const RAIL = [['you', 'person'], ['skills', 'spark'], ['bag', 'bag'], ['friends', 'friend'], ['twelve', 'twelve'], ['map', 'map'], ['set', 'gear']], TABS = RAIL.map(q => q[0]), LIVE = ['you', 'skills', 'set'];
-const OLD = { me: f => ['you', f || 'wear'], gear: f => ['you', f], path: f => ['skills', f], make: f => ['bag', { shelf: 'use', kind: f }], home: () => ['bag', { shelf: 'dear' }] }; // the names of before keep working
+const OLD = { me: f => ['you', f || 'wear'] /* also 'mirror' */, gear: f => ['you', f], path: f => ['skills', f], make: f => ['bag', { shelf: 'use', kind: f }], home: () => ['bag', { shelf: 'dear' }] }; // the names of before keep working
 const NEAR = { head: [0.66, 1.38], face: [0.66, 1.38], back: [1.0, 1.12], umbrella: [2.1, 1.14, 0.42] }; // how much of you is in the picture: height, middle, seen from how high
 
 export async function createBook({ w, C, me, p, you, beasts, ui, audio, store, save, t, faces, hooks }) {
@@ -43,7 +43,7 @@ export async function createBook({ w, C, me, p, you, beasts, ui, audio, store, s
     store, save, t, zh, icon, glyph, audio, hooks, faces, beasts, w, C, say, again, whisper, get stage() { return live || EMPTY; }, hero: () => heroOf(store.state), touch: () => ui.root.classList.contains('is-touch'), coming: () => coming, bosses: () => !!hooks.fight?.()?.bosses,
     go(to, focus) { turnTo(to, focus); audio.play?.('tap'); },
     async send(args) { if (busy) return false; busy = true; try { await store.do('hero', args); return true; } catch (e) { whisper(t(e?.code === 'network' ? 'say.offline' : 'say.later')); return false; } finally { busy = false; } },
-    figure(o) { if ('stats' in o) now.stats = o.stats; now.slot = o.focus || ''; if (live) live.figure({ stats: now.stats, focus: o.focus || null, hold: !!o.hold }); },
+    figure(o) { if ('stats' in o) now.stats = o.stats; now.slot = o.focus || ''; if (live) live.figure({ stats: now.stats, focus: o.focus || null, hold: !!o.hold, face: o.face }); },
     come(who) { const k = Promise.all((you?.pics || []).map(q => q.ready)); coming = who; const done = () => { if (coming === who) { coming = null; if (on) { now.spin = 420; live?.turn?.(60); draw(false); } } }; k.then(done, done); }, // somebody else has to come first: his name breathes until he stands there
   };
   const PAGES = { you: createYou(ctx), bag: createBag(ctx), set: createSettings(ctx), skills: null };

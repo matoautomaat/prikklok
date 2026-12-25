@@ -10,6 +10,7 @@ import { manner } from './view_manner.js'; // DODGE
 import { POSE, BONES, LASTING } from './spell_pose.js'; // SPELLS-1
 import { stance, WIDE } from './view_stance.js'; // ARMS: guard, running and blows of every kind
 import { createHold, both } from './view_hold.js'; // ARMS: two hands on one shaft
+import { shoot, bowArm } from './view_shoot.js'; // SPELLS-TWO
 
 const { sin, cos, exp, min, max, abs, sqrt, hypot, atan2, PI } = Math;
 const V = (...a) => new T.Vector3(...a), Q = () => new T.Quaternion(), X = V(1, 0, 0), Y = V(0, 1, 0), Z = V(0, 0, 1);
@@ -121,28 +122,6 @@ function casting(row, a, t) {
   row[14] = .08 + (shield ? .39 : .91) * release * hold - .19 * pulse;
 }
 
-function ranged(row, family, a, t) {
-  const bow = family === 'bow', staff = family === 'staff';
-  const post = (t - a.contact) / (a.duration - a.contact);
-  const draw = smooth(t / a.contact), held = 1 - smooth((post - .14) / .86), snap = draw * held;
-  const recoil = sin(PI * clamp(post / .52));
-  row[1] = -.37 + .46 * held;
-  row[2] = staff ? 1.24 - .91 * snap : 1.42;
-  row[3] = -.52 + .73 * held;
-  row[4] = -.47 + .56 * held + .14 * recoil;
-  row[5] = .34 + .64 * (staff ? snap : held) - .18 * recoil;
-  row[6] = -.17 + (bow ? .42 : .24) * snap;
-  row[7] = .13 + (staff ? .18 : .04) * snap - .14 * recoil;
-  row[10] = .052 + .025 * snap;
-  row[11] = .038 * snap;
-  if (bow) {
-    row[12] = .4 - 1.11 * held + snap * .18;
-    row[13] = -.61 + held * .96;
-    row[14] = .16 + .54 * held - .68 * snap;
-  }
-  return snap;
-}
-
 const tools = { smooth, clamp, mix, turn, align, X, Y, Z, V: V() }; // SPELLS-1
 export function createPose() {
   const current = new Float64Array(WIDE), from = new Float64Array(WIDE), grasp = createHold();
@@ -198,7 +177,7 @@ export function createPose() {
         if (staff || family === 'spear') if (a.skill !== 21 && a.skill !== 40) { current[1] = mix(current[1], -.5, .5); current[2] = 1.28 + .06 * sin(t * 5); } // ARMS: a long shaft stands beside you in the hand that does not cast
         blend(current, from, smooth(t / min(.075, max(.046, a.contact * .68))));
       } else if (bow || book) {
-        pull = ranged(current, family, a, t);
+        pull = shoot(current, family, a, t); // SPELLS-TWO; ARMS: a staff keeps its own two-handed blows
         blend(current, from, smooth(t / (a.contact * .81)));
       } else {
         const phase = t < a.contact ? t / a.contact : 1 + 2.6 * (t - a.contact) / (a.duration - a.contact);
@@ -258,7 +237,7 @@ export function createPose() {
       mix(guardReach, .8, beaten), dual ? current[15] : .59 - .52 * spin, dual ? current[16] : .32, (dual || shield) && !(a && POSE[a.skill]) || bow && draw > .01, family === 'gauntlets');
     // The shield arm: elbow forward, forearm across the body, so what is strapped to it covers the chest. A stroke
     // opens it a little; only a spell or a drawn bow needs the whole arm.
-    cover = mix(cover, !shield || beaten || a && !swinging || bow && a ? 0 : 1, 1 - exp(-dt * 19));
+    cover = mix(cover, !shield || beaten || H.thrown /* SPELLS-TWO */ || a && !swinging || bow && a ? 0 : 1, 1 - exp(-dt * 19));
     if (cover > .001) {
       const k = cover * w * (1 - .7 * low);
       // ARMS. shove: the whole shield goes forward (a push, or what it catches). aside: it opens for the thrust.
@@ -267,7 +246,7 @@ export function createPose() {
       align(B.forearm_l, B.hand_l.position, hand.set(-.76 + .42 * aside, .30 + .22 * block, .58 - .1 * shove + .22 * aside), k);
       align(B.hand_l, knuckles.l, hand.set(-.78 + .42 * aside, .34 + .22 * block, .52 - .1 * shove + .22 * aside), k);
     }
-    if (bow && draw > .001) {
+    if (bow && swinging) bowArm(B, a, elapsed, w * (1 - low), align, hand); else if (bow && draw > .001) { // SPELLS-TWO
       align(B.upperarm_l, B.forearm_l.position, hand.set(.29, -.17, -.81), draw);
       align(B.forearm_l, B.hand_l.position, hand.set(-.65, .49, .81), draw);
     }

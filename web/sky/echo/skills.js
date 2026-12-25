@@ -16,11 +16,11 @@ import { RANKS, SPELLS, opensAt, ownsSpell, playSet, needOf as chargeOf, storeOf
 
 // Where everything hangs: two rows of four under the root.
 export const GRID = {
-  dance: [[21, 40, 'hand', null], [15, 41, 'wrist', 'swing']], storm: [[1, 39, 8, 'spark'], [38, null, 37, 'staff']], guard: [[23, 44, 'tough', 'stand'], [29, null, 'arm', 'thick']],
-  shade: [[16, 45, 'eye', 'gap'], [42, null, 'string', 'calm']], wind: [[19, 9, 28, 'feet'], [20, null, 33, 'start']], life: [[25, 46, 'skin', 'long'], [43, null, 'drink', null]],
+  dance: [[21, 40, 51, 49, 'hand'], [15, 41, 52, 'wrist', 'swing']], storm: [[1, 39, 8, 'spark'], [38, 48, 37, 'staff']], guard: [[23, 44, 'tough', 'stand'], [29, 50, 'arm', 'thick']],
+  shade: [[16, 45, 'eye', 'gap'], [42, 54, 'string', 'calm']], wind: [[19, 9, 28, 'feet'], [20, 47, 33, 'start']], life: [[25, 46, 'skin', 'long'], [43, 53, 'drink', null]],
 };
-const X = [13, 38, 63, 88], Y = [53, 87], ROOT = [50, 17], HUE = { dance: '#d9822e', storm: '#3f8fd0', guard: '#c39a2c', shade: '#8a66c4', wind: '#2f9f7c', life: '#d0605c' };
-const cells = id => GRID[id].flatMap((row, j) => row.map((key, i) => key && { key, x: X[i], y: Y[j], i, j }).filter(Boolean));
+const X = { 4: [13, 38, 63, 88], 5: [8, 29, 50, 71, 92] }, Y = [53, 87], ROOT = [50, 17], HUE = { dance: '#d9822e', storm: '#3f8fd0', guard: '#c39a2c', shade: '#8a66c4', wind: '#2f9f7c', life: '#d0605c' };
+const cells = id => GRID[id].flatMap((row, j) => row.map((key, i) => key && { key, x: X[row.length][i], y: Y[j], i, j, step: 42 / (row.length - 1) }).filter(Boolean));
 export const topOf = key => (GIFTS[key] ? TOP.gift : SKILLS[key]?.ranks.length || 1); // the ones that only carry you have no ranks
 // The best you have of a kind of weapon: what you hold, or else the finest in your bag.
 export const bestOf = (h, kind) => (ITEMS[h.gear.weapon]?.family === kind ? h.gear.weapon : h.bag.filter(id => ITEMS[id]?.slot === 'weapon' && ITEMS[id].family === kind).sort((a, b) => ITEMS[b].rarity - ITEMS[a].rarity)[0] || null);
@@ -61,8 +61,8 @@ export function createSkills(ctx) {
   const three = (h, choose = true) => { const all = set(h), now = plays(h); return `<div class="sk-three" role="group">${now.map((id, i) => { const waits = all[i] !== id && SKILLS[all[i]] ? all[i] : 0; return `<button type="button" data-four="${i}" aria-pressed="${choose && slot === i}" aria-label="${esc(nameOf(id))}${waits ? ', ' + esc(nameOf(waits) + ' ' + say('sk.waits')) : ''}">${skillArt(SKILLS[id])}${waits ? `<u>${skillArt(SKILLS[waits])}</u>` : ''}</button>`; }).join('')}</div>`; };
   const weapons = h => { const k = seen(h), L = kindsOf(h); return `<div class="sk-kinds" role="radiogroup" aria-label="${esc(say('sk.kinds'))}">${L.map(q => `<button type="button" role="radio" data-kind="${q}" aria-checked="${q === k}" aria-label="${esc(kind(q))}">${itemArt(bestOf(h, q) || q + 0)}</button>`).join('')}</div>`; };
   function little(h, id) { // the whole branch, very small: what is yours is full
-    const at = Object.fromEntries(cells(id).map(c => [c.key, c])), mark = c => { const s = state(h, c.key), x = 6 + c.i * 14, y = 5 + c.j * 13, cls = s === 'on' ? (rank(h, c.key) >= topOf(c.key) ? 'on full' : 'on') : s; return GIFTS[c.key] ? `<rect class="${cls}" x="${x - 3}" y="${y - 3}" width="6" height="6" rx="1" transform="rotate(45 ${x} ${y})"/>` : `<circle class="${cls}" cx="${x}" cy="${y}" r="3.600"/>`; };
-    const line = Object.values(at).filter(c => c.j === 1).map(c => { const up = GIFTS[c.key]?.after ? at[GIFTS[c.key].after] : Object.values(at).find(q => q.j === 0 && q.i === c.i); return up ? `<path d="M${6 + up.i * 14} ${5 + up.j * 13}L${6 + c.i * 14} ${5 + c.j * 13}"/>` : ''; }).join('');
+    const at = Object.fromEntries(cells(id).map(c => [c.key, c])), mark = c => { const s = state(h, c.key), x = 6 + c.i * c.step, y = 5 + c.j * 13, cls = s === 'on' ? (rank(h, c.key) >= topOf(c.key) ? 'on full' : 'on') : s; return GIFTS[c.key] ? `<rect class="${cls}" x="${x - 3}" y="${y - 3}" width="6" height="6" rx="1" transform="rotate(45 ${x} ${y})"/>` : `<circle class="${cls}" cx="${x}" cy="${y}" r="3.600"/>`; };
+    const line = Object.values(at).filter(c => c.j === 1).map(c => { const up = GIFTS[c.key]?.after ? at[GIFTS[c.key].after] : Object.values(at).find(q => q.j === 0 && q.i === c.i); return up ? `<path d="M${6 + up.i * up.step} ${5 + up.j * 13}L${6 + c.i * c.step} ${5 + c.j * 13}"/>` : ''; }).join('');
     return `<svg class="sk-little" viewBox="0 0 54 23" aria-hidden="true">${line}${Object.values(at).map(mark).join('')}</svg>`;
   }
 
@@ -82,7 +82,7 @@ export function createSkills(ctx) {
       <div class="sk-list sky-roll">${all.map(q => { const ok = ownsSpell(h, q), fit = fits(q, hands), at = now.indexOf(q); return `<button type="button" data-choose="${q}" class="${ok ? '' : 'is-shut'}${fit ? '' : ' is-off'}${at >= 0 ? ' is-set' : ''}" aria-pressed="${q === id}" aria-label="${esc(nameOf(q))}">${skillArt(SKILLS[q])}${ok ? (fit ? '' : needArt(NEEDS[q])) : `<small>${opensAt(q) > 60 ? '♛' : opensAt(q)}</small>`}</button>`; }).join('')}</div>
       <div class="sk-say"><h2>${esc(nameOf(id))}${tag(id)}${dots(h, id)}</h2><p>${esc(!ownsSpell(h, id) ? shutWord(id) : !fits(id, hands) ? say('need.' + NEEDS[id]) : textOf(id))}</p></div>`;
   }
-  const textOf = id => (zh ? SKILLS[id].info : SKILLS[id].text);
+  const textOf = id => (zh ? SKILLS[id].info : SKILLS[id].text).replace(/^(Ultimate\. |Only with a [a-z ]+\. |终极：|需要(盾牌|近战武器)：)/, ''); // the card says that already
   const tag = id => (SPELLS[id] ? `<em class="sk-class is-${classOf(id)}">${esc(of(CLASS_NAMES[classOf(id)]))}</em>` : ''), shutWord = id => (opensAt(id) > 60 ? say('sk.crown') : say('sk.from', { n: opensAt(id) }));
 
   // ------------------------------------------------------------ one branch: the tree and the card
@@ -91,7 +91,7 @@ export function createSkills(ctx) {
     const look = (key, extra = '') => (state(h, key) === 'on' ? 'on' : state(h, key) === 'can' ? 'can' : '') + (fresh === key ? ' is-new' : '') + extra;
     const lines = L.map(c => { const g = GIFTS[c.key]; if (g) return line(g.after ? at[g.after] : root, c, look(c.key)); if (c.j === 0) return line(root, c, look(c.key)); const up = L.find(q => q.j === 0 && q.i === c.i && !GIFTS[q.key]); return line(up || root, c, look(c.key)); }).join('');
     const sign = c => { const s = state(h, c.key), off = !suits(c.key, hands), n = nameOf(c.key), r = rank(h, c.key); return `<button type="button" class="sk-node is-${s}${GIFTS[c.key] ? ' is-gift' : ''}${off ? ' is-off' : ''}${upable(h, c.key) ? ' is-up' : ''}${fresh === c.key ? ' is-new' : ''}" data-node="${c.key}" aria-pressed="${String(c.key) === String(node)}" style="left:${c.x}%;top:${c.y}%" aria-label="${esc([n, s === 'shut' ? shutWord(c.key) : say('sk.rank', { n: r }), needOf(c.key) && say('need.' + needOf(c.key))].filter(Boolean).join(', '))}"><i>${art(c.key)}</i>${badge(c.key)}${s === 'shut' ? `<small>${opensAt(c.key) > 60 ? '♛' : esc(say('sk.at', { n: opensAt(c.key) }))}</small>` : dots(h, c.key)}<b>${esc(n)}</b></button>`; };
-    return `<div class="sk-tree" style="--c:${HUE[branch]}"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${lines}</svg><button type="button" class="sk-node is-root${h.spec === spec() ? ' is-mine' : ''}" data-node="root" aria-pressed="${node === 'root'}" style="left:${ROOT[0]}%;top:${ROOT[1]}%" aria-label="${esc(nameOf('root'))}"><i>${rootArt(branch)}</i></button>${L.map(sign).join('')}</div>`;
+    return `<div class="sk-tree${L.some(c => c.i === 4) ? ' is-five' : ''}" style="--c:${HUE[branch]}"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${lines}</svg><button type="button" class="sk-node is-root${h.spec === spec() ? ' is-mine' : ''}" data-node="root" aria-pressed="${node === 'root'}" style="left:${ROOT[0]}%;top:${ROOT[1]}%" aria-label="${esc(nameOf('root'))}"><i>${rootArt(branch)}</i></button>${L.map(sign).join('')}</div>`;
   }
   const units = { hp: 0, guard: 0, calm: 0, start: 0 };
   const worth = (add, r) => Object.entries(add).map(([k, v]) => { const n = v * r, a = k in units ? String(Math.round(n * 10) / 10) : String(Math.round(n * 1000) / 10) + '%'; return `${say('stat.' + k)} ${k === 'cdr' ? '' : '+'}${nl(a)}`; }).join(zh ? '，' : ', ');

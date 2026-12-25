@@ -22,7 +22,8 @@ import { weightOf } from './rt_beat.js';
 
 const DT = 1 / 60, LIFE = 5000, ROUNDS = 3, TURNS = 4, REST = .5, LOUD = .6, RUN = 9;
 const { sin, cos, tan, min, max, PI, hypot, atan2, exp, abs, round } = Math, tenth = n => round(n * 10) / 10;
-const NEAR = { head: [.72, 1.36], face: [.66, 1.38], back: [1.15, 1.1], umbrella: [2.1, 1.14] }; // height in the picture, middle
+const NEAR = { mirror: [.46, 1.37], head: [.72, 1.36], face: [.66, 1.38], back: [1.15, 1.1], umbrella: [2.1, 1.14] }; // height in the picture, middle
+const EVENING = { phase: 'dusk', k: .95, hour: .8, weather: 'clear', day: 1 }; // the lantern of the mirror
 const FAR = 60; // where the figure stands that only keeps a fight going
 
 // Which weapon is in your hands in the example of `key`: your own when it goes with the skill.
@@ -266,7 +267,7 @@ export function createStage({ w, you, at, audio, settings, beasts = null, zh = f
       posed(F || guard(), h, t, o, p.yaw); if (F) bodies(h); aim(rect); beasts?.update?.(h, t, camera);
       claim(() => view.frame(F || guard(), h, events, o)); events.length = 0; aim(rect); label(h);
     } else {
-      now.turn += now.spin * dt; now.spin *= exp(-dt * 4); const k = 1 - exp(-dt * 6); now.tall += ((now.want || 1.62) - now.tall) * k; now.mid += ((now.m ?? .78) - now.mid) * k;
+      if (now.to != null) now.turn += (((now.to - now.turn) % (2 * PI) + 3 * PI) % (2 * PI) - PI) * (1 - exp(-dt * 7)); now.turn += now.spin * dt; now.spin *= exp(-dt * 4); const k = 1 - exp(-dt * 6); now.tall += ((now.want || 1.62) - now.tall) * k; now.mid += ((now.m ?? .78) - now.mid) * k;
       Object.assign(p, { x: at.x, y: at.y, z: at.z, vx: 0, vy: 0, vz: 0, yaw: now.turn, ground: { look: 'stone' }, jumps: 0, slide: 0, act: 0, stun: 0, dead: 0, glide: false });
       stone.position.set(at.x, at.y, at.z); stone.scale.set(.72, .78, .72); sign.mesh.visible = false; const o = { stats: fitted.stats || {}, low, reduced, aim: null, alpha: 1 }, F = fitted.hold || fitted.focus === 'weapon' || fitted.focus === 'offhand' ? guard() : null;
       posed(F, h, t, o, now.turn); aim(rect); beasts?.update?.(h, t, camera); claim(() => view.frame(F, h, [], o));
@@ -285,7 +286,8 @@ export function createStage({ w, you, at, audio, settings, beasts = null, zh = f
       show = { key, id: +key || 0, s, stats: fix(stats), bare: fix(bare), rank: max(1, rank), ranks: next > rank ? [max(1, rank), next] : [max(1, rank)], top: max(1, rank, next), chip, was, done, round: 0, half: 0, t: 0, F: null, did: new Set(), before: null, reduced: false, last: null }; mode = 'show'; loud = !!sound; if (on) begin(0); return true;
     },
     again() { if (!show) return; loud = true; show.round = 0; show.did.clear(); show.over = show.idle = false; show.before = null; begin(0); }, stop,
-    turn(dx) { if (mode === 'figure') { now.turn += dx * .011; now.spin = dx * .5; } }, frame, get playing() { return show ? show.key : null; }, get resting() { return !!show?.over; }, get rankNow() { return show?.F ? show.rank : 0; }, shine,
+    face(to) { now.to = to; now.spin = 0; }, light(k) { w.look.time?.(k === 'day' ? DAY : EVENING, true); w.look.torch?.(at.x + .5, at.y + 1.5, at.z + .9, k === 'day' ? 0 : 1.2); }, // the mirror: which side of you, and by which light
+    turn(dx) { if (mode === 'figure') { now.to = null; now.turn += dx * .011; now.spin = dx * .5; } }, frame, get playing() { return show ? show.key : null; }, get resting() { return !!show?.over; }, get rankNow() { return show?.F ? show.rank : 0; }, shine,
     get debug() { return { show, p, now, own, hidden, view, models, sign, camera }; },
     dispose() {
       if (disposed) return; leave(); disposed = true; if (!view) return; view.dispose(); for (const B of friends.values()) beasts?.free?.(B); friends.clear(); for (const o of own) o.removeFromParent();
@@ -293,7 +295,7 @@ export function createStage({ w, you, at, audio, settings, beasts = null, zh = f
     },
   };
 }
-const empty = () => ({ ready: false, on: false, playing: null, shown: null, rankNow: 0, shine() {}, warm() {}, resting: false, enter() {}, leave() {}, figure() {}, show() { return false; }, again() {}, stop() {}, turn() {}, frame() {}, dispose() {} });
+const empty = () => ({ ready: false, on: false, playing: null, shown: null, rankNow: 0, shine() {}, warm() {}, resting: false, enter() {}, leave() {}, figure() {}, show() { return false; }, again() {}, stop() {}, turn() {}, face() {}, light() {}, frame() {}, dispose() {} });
 
 // ------------------------------------------------------------ the number: one small paper label that always looks at you
 const MARK = { // small pictures of our own, 24 x 24

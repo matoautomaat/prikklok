@@ -110,7 +110,7 @@ export class Straw { // what the fight picture asks of a body (echo/beasts.js), 
     this.h = 1.7 * q.k; this.size = this.tall = this.veil = 1; this.r = .42 * q.k; this.body = null; this.busy = false; this.material = material; this.what = '';
     this.x = this.z = this.vx = this.vz = this.t = this.sq = this.vs = 0; this.el = ''; this.age = 9; this.tint = new T.Color(1, 1, 1); this.on = false;
   }
-  place() { return this; } walk() { return this; } lookAt() { return this; } glow() { return this; } fade() { return this; } mood() { return this; } scale() { return this; } do() { return this; } tick() {} ink() {}
+  rise(h) { this.mesh.position.y = h / this.root.scale.y; } place() { return this; } walk() { return this; } lookAt() { return this; } glow() { return this; } fade() { return this; } mood() { return this; } scale() { return this; } do() { return this; } tick() {} ink() {}
   hit(ev, small) {
     const f = ev.from || {}, dx = this.root.position.x - (f.x ?? this.root.position.x), dz = this.root.position.z - (f.z ?? this.root.position.z - 1), l = Math.hypot(dx, dz) || 1, a = this.root.rotation.y;
     const k = (ev.tier === 'tick' ? .5 : ev.heavy || ev.tier === 'heavy' ? 7.5 : ev.combo === 3 ? 6 : 3.8) * (small ? 1.25 : 1), x = dx / l, z = dz / l;
@@ -132,8 +132,8 @@ export { figure as strawBody }; // BAG: the same figures on the living stage (st
 export function createPractice({ C, w, floor, settings }) {
   const group = new T.Group(), toon = o => w.look?.toon ? w.look.toon(o) : new T.MeshLambertMaterial({ vertexColors: true }), start = C.start || { x: 1, z: 13 };
   const spots = SPOTS.map(q => ({ ...q, y: floor(q.x, q.z, 3), yaw: Math.atan2(start.x - q.x, start.z - q.z) })), body = figure();
-  const list = spots.map((q, i) => { const m = toon({ kind: 'cloth', vertexColors: true, color: ['#ffffff', '#fffffe', '#fffffd'][i] }), B = new Straw(body, m, q); w.look?.outline?.(B.mesh, 1); group.add(B.root); return B; });
-  const sign = new T.Mesh(board(), toon({ kind: 'wood', vertexColors: true, color: '#fffffc' })); sign.position.set(4, floor(4, 6, 3), 6); sign.rotation.y = Math.atan2(start.x - 4, start.z - 6); sign.castShadow = true; w.look?.outline?.(sign, 1); group.add(sign);
+  const list = spots.map((q, i) => { const m = toon({ kind: 'cloth', vertexColors: true, color: ['#ffffff', '#fffffe', '#fffffd'][i] }), B = new Straw(body, m, q); w.look?.outline?.(B.mesh, 1); w.opens?.(B.root); group.add(B.root); return B; });
+  const sign = new T.Mesh(board(), toon({ kind: 'wood', vertexColors: true, color: '#fffffc' })); sign.position.set(4, floor(4, 6, 3), 6); sign.rotation.y = Math.atan2(start.x - 4, start.z - 6); sign.castShadow = true; w.look?.outline?.(sign, 1); w.opens?.(sign); /* CLEAR */ group.add(sign);
   group.name = 'practice'; w.scene.add(group);
   return {
     spots, list, group, body: id => list[spots.findIndex(q => q.id === id)],

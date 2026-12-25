@@ -16,6 +16,7 @@ import { HANDS, canShield } from './rules/spells.js';
 import { SKILLS, REACTIONS } from '../combat/rt_skills.js';
 import { skillArt } from '../combat/glyph.js';
 import { itemArt, paintItems, warmItems } from './item_art.js';
+import { createMirror } from '../own/mirror.js'; // your own hero
 
 export const LEFT = ['weapon', 'offhand', 'gloves', 'necklace', 'ring', 'ring2'], RIGHT = ['helmet', 'chest', 'cloak', 'boots', 'artifact'];
 const STATS = ['hp', 'attack', 'defence', 'elemental', 'crit', 'critDamage', 'attackSpeed', 'speed', 'cdr', 'resist', 'leech', 'staggerResist'], kindOf = k => (k === 'ring2' ? 'ring' : k), EMPTY = { ring2: 'ring0', weapon: 'sword0' };
@@ -43,7 +44,7 @@ export function listFor(h, place, seen) {
 export function createYou(ctx) {
   const { store, save, t, zh, icon, audio, hooks, say } = ctx, S = () => store.state, H = ctx.hero, of = q => t.of(q), nl = s => s;
   const num = (k, n) => (k === 'hp' ? String(Math.round(n)) : nl(String(Math.round(n * 1000) / 10)) + '%'), kind = f => say('kind.' + f);
-  let side = 'gear', place = null, item = null, more = false, sure = false, busy = false, ask = '', shut = '', back = 0, glow = '', keepSeen = false, making = false;
+  let side = 'gear', place = null, item = null, more = false, sure = false, busy = false, ask = '', shut = '', back = 0, glow = '', keepSeen = false, making = false, turned = 0;
   const can = h => h.v >= 2, makes = (h, k) => (can(h) ? Object.keys(ITEMS).filter(id => ITEMS[id].slot === kindOf(k) && !h.found.includes(id) && !h.bag.includes(id) && goalFor(h, id)).sort((a, b) => ITEMS[a].rarity - ITEMS[b].rarity) : []); // what you never had and can work towards
   if (!save.seen) save.see?.(H().found); // who played before this page was there does not get a red dot on everything he has
   const fresh = id => !!save.seen && !save.seen.includes(id), worn = (h, id) => Object.keys(h.gear).find(k => h.gear[k] === id), both = h => HANDS[ITEMS[h.gear.weapon]?.family] === 2;
@@ -115,10 +116,13 @@ export function createYou(ctx) {
   }
   const people = () => `<div class="sky-two" role="radiogroup">${Object.keys(PEOPLE).filter(k => !PERSON[k] || (PERSON[k].live && heardOf(k))).map(k => mayBe(k) ? `<button type="button" role="radio" data-look="who" data-v="${k}" class="${ctx.coming?.() === k ? 'is-coming' : ''}" aria-checked="${save.look.who === k}">${esc(t('who.' + k))}</button>` : `<button type="button" class="is-shut" data-shut="${k}" aria-expanded="${shut === k}" aria-label="?">${PERSON[k].secret ? '<b>???</b>' : bustOf(k)}</button>`).join('')}</div>${shut && !mayBe(shut) && MEET[shut] ? `<p class="sky-hid">${esc(of(MEET[shut]))}</p>` : ''}`;
   function putOn(id) { const q = WEAR_ID[id]; if (!has(id)) { ask = ask === id ? '' : id; return; } ask = ''; const on = wears(q), k = q.slot === 'cloth' ? 'palette' : q.slot; hooks.look({ [k]: q.n ? (on ? 0 : q.n) : on ? '' : q.id }); near(on ? null : q.slot); } // it turns so that you see what you put on
+  // Your own hero: the mirror stands here, with the clothes. Nothing is kept until you say so
+  const mirror = createMirror({ t, icon, esc, save, audio: k => audio.play?.(k), show: own => hooks.look({}, { ...save.look, own }), turn(to, close) { back = 0; ctx.figure({ focus: close ? 'mirror' : null, hold: false, face: 'open' }); ctx.stage.face?.(to); }, light: k => ctx.stage.light?.(k), again() {} });
+  const unmirror = () => { if (!mirror.on) return false; mirror.leave(); ctx.stage.face?.(null); return true; };
   const near = slot => { ctx.figure({ focus: { head: 'head', face: 'head', back: 'back', umbrella: 'umbrella' }[slot] || null, hold: false }); back = slot ? 4 : 0; }; // and comes closer for a moment; an umbrella opens
 
   // ------------------------------------------------------------ doing
-  const stand = () => { const h = shown(H()); if (side === 'gear') ctx.figure({ stats: statsOf(h), focus: FOCUS[place] || null, hold: !!FOCUS[place] }); else ctx.figure({ stats: statsOf(H()), focus: null, hold: false }); };
+  const stand = () => { const h = shown(H()); if (side === 'gear') ctx.figure({ stats: statsOf(h), focus: FOCUS[place] || null, hold: !!FOCUS[place] }); else if (!mirror.on) ctx.figure({ stats: statsOf(H()), focus: null, hold: false }); };
   const seen = () => { if (place && save.seen && keepSeen) { const h = H(), l = h.bag.filter(id => ITEMS[id]?.slot === kindOf(place) && fresh(id)); if (l.length) save.see(l); } keepSeen = false; };
   function choose(k) { const h = H(); seen(); place = k; making = false; item = k ? h.gear[k] || listFor(h, k, save.seen)[0] || null : null; /* the figure and the card always show the same thing */ more = sure = false; keepSeen = !!k; }
   async function act(what) {
@@ -139,9 +143,10 @@ export function createYou(ctx) {
     return true;
   }
   return {
-    html: () => (side === 'wear' ? `${tabs()}<div class="sky-roll">${people()}${wardrobe()}</div>` : place ? pick() : start()), around,
+    html: () => (side === 'wear' ? mirror.on ? mirror.html() : `${tabs()}<div class="sky-roll">${mirror.row()}${people()}${wardrobe()}</div>` : place ? pick() : start()), around,
     after(sheet, root) { sheet.classList.toggle('is-pick', side === 'gear' && !!place); paintItems(root || sheet); glow = ''; },
     tap(d) {
+      if (side === 'wear' && mirror.tap(d)) { if (!mirror.on) { ctx.stage.face?.(null); stand(); } if (d.mirror || d.own) turned++; return true; }
       if (d.side) { choose(null); side = d.side; ask = shut = ''; back = 0; audio.play?.('tap'); stand(); return true; }
       if (d.place) { side = 'gear'; choose(place === d.place ? null : d.place); audio.play?.('tap'); stand(); return true; }
       if (d.item) { item = d.item; more = sure = false; audio.play?.('tap'); if (!FOCUS[place]) glow = place; stand(); return true; }
@@ -159,9 +164,9 @@ export function createYou(ctx) {
       return false;
     },
     // Esc or B: first from the tiles to the start, then the book closes
-    back() { if (side === 'gear' && place) { choose(null); stand(); return true; } return false; },
-    open(f) { choose(null); more = sure = false; ask = shut = ''; let id = f?.item || (ITEMS[f] ? f : null); const far = id && !H().bag.includes(id) && !H().found.includes(id); if (far && !(can(H()) && goalFor(H(), id))) id = null; if (f === 'wear') side = 'wear'; else if (id && ITEMS[id]) { side = 'gear'; choose(f.place || (worn(H(), id)) || ITEMS[id].slot); item = id; making = far; more = !far && H().bag.includes(id) && H().goal === id; } else if (f?.place || SLOTS[f]) { side = 'gear'; choose(f.place || f); } stand(); },
-    leave() { seen(); place = item = null; more = sure = false; back = 0; }, changed() { stand(); },
+    back() { if (unmirror()) { stand(); return true; } if (side === 'gear' && place) { choose(null); stand(); return true; } return false; },
+    open(f) { choose(null); more = sure = false; ask = shut = ''; let id = f?.item || (ITEMS[f] ? f : null); const far = id && !H().bag.includes(id) && !H().found.includes(id); if (far && !(can(H()) && goalFor(H(), id))) id = null; if (f === 'wear' || f === 'mirror') side = 'wear'; else if (id && ITEMS[id]) { side = 'gear'; choose(f.place || (worn(H(), id)) || ITEMS[id].slot); item = id; making = far; more = !far && H().bag.includes(id) && H().goal === id; } else if (f?.place || SLOTS[f]) { side = 'gear'; choose(f.place || f); } stand(); if (f === 'mirror') mirror.open(); },
+    view: () => String(turned), leave() { unmirror(); seen(); place = item = null; more = sure = false; back = 0; }, changed() { stand(); },
     frame(dt) { if (back > 0 && (back -= dt) <= 0) ctx.figure({ focus: null, hold: false }); }, dot: () => H().bag.some(id => ITEMS[id] && fresh(id)), warm: () => warmItems(H().found),
     get side() { return side; }, get place() { return place; }, get item() { return item; },
   };

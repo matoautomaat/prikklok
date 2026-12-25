@@ -85,8 +85,10 @@
 @media (min-width: 1100px) and (min-height: 640px) {
   .sky-book[data-tab=skills].is-broad .sky-sheet { width: 730px; } .sky-book[data-tab=skills].is-broad .sky-stage { right: calc(9vw + 730px); }
   .sk-in { gap: 18px; } .sky .sk-six button { min-height: 76px; } .sk-six b { font-size: 18px; } .sky .sk-three button { width: 56px; height: 56px; } .sk-node > b { display: block; position: absolute; top: 62px; left: 50%; width: max-content; max-width: 92px; padding: 1px 2px; background: #fbf5e6; transform: translateX(-50%); font: 500 12px/1.15 var(--sans); color: var(--ink2); text-align: center; }
+  .is-five .sk-node > b { max-width: 72px; }
   .sk-tree { margin-top: 10px; } .sk-two { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); } .sky .sk-info, .sky .sk-line { font-size: 15px; } .sky .sk-again { bottom: 11%; }
 }
+@media (orientation: landscape) and (max-height: 560px) { .sky .is-five .sk-node:not(.is-root) { width: 44px; height: 48px; margin-left: -22px; } .is-five .sk-node:not(.is-root) > i { width: 35px; height: 35px; padding: 6px; } .is-five .sk-node.is-gift > i { width: 28px; height: 28px; padding: 0; } .is-five .sk-node.is-gift > i > svg { width: 23px; height: 23px; } .is-five .sk-node > .sk-need { width: 17px; height: 17px; padding: 2px; right: -1px; } .is-five .sk-dots i { width: 6px; height: 6px; } }
 @media (prefers-reduced-motion: reduce) { .sk-dots .is-new, .sk-node.is-new > i, .sk-tree > svg path.is-new, .sk-where .sk-three button, .sk-points.is-back { animation: none; } }
 
 /* ---- after a fight: one small line, no window. It goes by itself */

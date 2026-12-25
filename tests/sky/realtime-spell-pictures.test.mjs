@@ -10,17 +10,21 @@ import three from '../../web/sky/combat/view_spell_3.js';
 import s1 from '../../web/sky/combat/sound_spell_1.js';
 import s2 from '../../web/sky/combat/sound_spell_2.js';
 import s3 from '../../web/sky/combat/sound_spell_3.js';
+import great from '../../web/sky/combat/view_more_great.js';
+import five from '../../web/sky/combat/view_more_five.js';
+import s5 from '../../web/sky/combat/sound_more_five.js';
 import s4 from '../../web/sky/combat/sound_spell_4.js';
+import s6 from '../../web/sky/combat/sound_more_great.js';
 import { POSE, LASTING } from '../../web/sky/combat/spell_pose.js';
 
-const LIST = [1, 8, 15, 16, 19, 21, 23, 25, 29, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46];
-test('each of the nineteen spells has a picture (some a second one), a sound and a movement of the body', () => {
-  assert.deepEqual([...new Set([one, two, three, four].flatMap(s => s.ids))].sort((a, b) => a - b), LIST);
+const LIST = [1, 8, 15, 16, 19, 21, 23, 25, 29, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54];
+test('each of the spells has a picture (some a second one), a sound and a movement of the body', () => {
+  assert.deepEqual([...new Set([one, two, three, four, great, five].flatMap(s => s.ids))].sort((a, b) => a - b), LIST);
   assert.equal(OWN.size, LIST.length);
   const bare = []; for (const id of LIST) { assert.ok(HEARD.has(id) || id === 1, 'sound ' + id); if (!POSE[id]) bare.push(id); }
   assert.ok(bare.length <= LASTING.length, 'no movement: ' + bare);
 });
-for (const [name, set] of Object.entries({ one: s1, two: s2, three: s3, four: s4 })) test('the sounds of file ' + name + ' are whole, short enough and not too loud', () => {
+for (const [name, set] of Object.entries({ one: s1, two: s2, three: s3, four: s4, five: s5, great: s6 })) test('the sounds of file ' + name + ' are whole, short enough and not too loud', () => {
   for (const id in set.make) for (const key in set.make[id]) {
     const d = set.make[id][key](); let top = 0, sum = 0; for (const v of d) { assert.ok(Number.isFinite(v), id + ' ' + key); top = Math.max(top, Math.abs(v)); sum += v; }
     assert.ok(top > .05 && top <= 1, `${id} ${key} peak ${top}`); assert.ok(d.length < 32000 * 6, `${id} ${key} ${d.length / 32000} s`); assert.ok(Math.abs(sum / d.length) < .05, `${id} ${key} leans ${sum / d.length}`);

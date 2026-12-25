@@ -1,7 +1,7 @@
 // CLOUD GARDEN: what stays on this phone. Your clothes, your settings, which moves
 // you already know, which places you have seen and where you stood last. Your
 // creatures are not here: those are kept by the server (echo/store.js).
-import { WEAR_ID, SLOTS } from './echo/rules/wear.js';
+import { WEAR_ID, SLOTS, cleanOwn } from './echo/rules/wear.js'; // cleanOwn: your own hero, beside the look there was, only when you made one
 
 const num = (v, a, b, d) => (typeof v === 'number' && isFinite(v) ? Math.min(b, Math.max(a, v)) : d);
 const bool = (v, d) => (typeof v === 'boolean' ? v : d);
@@ -16,7 +16,8 @@ function clean(raw) {
   const r = obj(raw), s = obj(r.settings), l = obj(r.look), k = obj(r.known), a = obj(r.at);
   return {
     v: 2,
-    look: { who: one(l.who, ['lan', 'bo', 'xin', 'asami', 'masker']), palette: Math.round(num(l.palette, 0, 7, 0)), umbrella: Math.round(num(l.umbrella, 0, 11, 0)), ...Object.fromEntries(SLOTS.map(k => [k, WEAR_ID[l[k]]?.slot === k ? l[k] : ''])) },
+    look: { who: one(l.who, ['lan', 'bo', 'xin', 'asami', 'masker']), palette: Math.round(num(l.palette, 0, 7, 0)), umbrella: Math.round(num(l.umbrella, 0, 11, 0)), ...Object.fromEntries(SLOTS.map(k => [k, WEAR_ID[l[k]]?.slot === k ? l[k] : ''])), ...(cleanOwn(l.own) ? { own: cleanOwn(l.own) } : {}) },
+    ...(cleanOwn(r.kept) ? { kept: cleanOwn(r.kept) } : {}), // the last hero you kept in the mirror, also while you are somebody else
     settings: { quality: one(s.quality, ['auto', 'high', 'medium', 'low']), sfx: num(s.sfx, 0, 1, 0.8), music: num(s.music, 0, 1, 0.6), haptics: bool(s.haptics, true), saver: bool(s.saver, false), shake: bool(s.shake, true), swift: bool(s.swift, false), together: bool(s.together, false), minimap: bool(s.minimap, true), sens: num(s.sens, 0.4, 2, 1) },
     known: Object.fromEntries(MOVES.map(m => [m, Math.round(num(k[m], 0, 9, 0))])),
     areas: names(r.areas), told: toldOf(r.told), // places you have been, things the guide already said
@@ -37,6 +38,7 @@ export function createProfile(who = 'me', store = globalThis.localStorage) {
   return {
     who, get look() { return d.look; }, get settings() { return d.settings; }, get areas() { return d.areas; }, get at() { return d.at; },
     setLook(o) { Object.assign(d.look, o); d.look = clean({ look: d.look }).look; save(); },
+    get kept() { return d.kept || null; }, keep(o) { const q = cleanOwn(o); if (!q) return; d.kept = q; d.look.own = { ...q }; save(); },
     set(o) { Object.assign(d.settings, o); Object.assign(d.settings, clean({ settings: d.settings }).settings); save(); },
     knows: m => d.known[m] || 0,
     learn(m) { if (d.known[m] < 9) { d.known[m]++; if (d.known[m] < 4) save(); } },
