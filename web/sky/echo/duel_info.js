@@ -22,7 +22,7 @@ const SAYS = {
   hits: (v, t) => t('duel.i.hits', { n: v }), push: (v, t) => t('duel.i.push'), drain: (v, t) => t('duel.i.drain', { k: pct(v) }), heal: (v, t) => t('duel.i.heal', { k: pct(v) }), shield: (v, t) => t('duel.i.shield', { k: pct(v) }),
   healAll: (v, t) => t('duel.i.healAll', { k: pct(v) }), free: (v, t) => t('duel.i.free'), guard: (v, t) => t('duel.i.guard', { k: pct(1 - v) }), thorns: (v, t) => t('duel.i.thorns', { k: pct(v) }), dodge: (v, t) => t('duel.i.dodge'),
   up: (v, t) => t('duel.i.up', { n: t('duel.' + v) }), down: (v, t) => t('duel.i.down', { n: t('duel.' + v) }), breath: (v, t) => t('duel.i.breath', { n: v }),
-  combo: ([s, k], t) => t('duel.i.combo', { k: String(k).replace('.', t.lang === 'zh' ? '.' : ','), n: t.of(STATUSES[s].name) }), last: (v, t) => t('duel.i.last'), pierce: (v, t) => t('duel.i.pierce'), counter: (v, t) => t('duel.i.counter'), swift: (v, t) => t('duel.i.swift'),
+  combo: ([s, k], t) => t('duel.i.combo', { k: String(k), n: t.of(STATUSES[s].name) }), last: (v, t) => t('duel.i.last'), pierce: (v, t) => t('duel.i.pierce'), counter: (v, t) => t('duel.i.counter'), swift: (v, t) => t('duel.i.swift'),
 };
 export const KNOWN = Object.keys(SAYS);
 

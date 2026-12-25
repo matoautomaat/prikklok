@@ -124,7 +124,7 @@ export function createRise({ w, C = null, beasts, audio = null, cam = null, lang
   // ------------------------------------------------------------ on the glass: the edges of the picture go quiet, and one small button
   function createHud() {
     const root = w.renderer.domElement.parentElement, el = doc.createElement('div'), zh = (lang || root.lang || doc.documentElement.lang) === 'zh'; el.className = 'er';
-    el.innerHTML = `<style>${CSS}</style><div class="er-hush"></div><button type="button" class="er-b" aria-label="${zh ? '跳过' : 'Overslaan'}"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M9 9.500l10 6.500-10 6.500ZM22.500 9.500v13"/></svg></button>`;
+    el.innerHTML = `<style>${CSS}</style><div class="er-hush"></div><button type="button" class="er-b" aria-label="${zh ? '跳过' : 'Skip'}"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M9 9.500l10 6.500-10 6.500ZM22.500 9.500v13"/></svg></button>`;
     const b = el.querySelector('button'); for (const n of ['pointerdown', 'touchstart', 'mousedown']) b.addEventListener(n, e => e.stopPropagation()); b.addEventListener('click', e => { e.stopPropagation(); say('ui_tap', { vol: 0.4 }); skip(); }); root.append(el); void el.offsetWidth; el.classList.add('is-on'); later(TURN - 0.05, () => el.classList.add('is-light'));
     return { off() { el.classList.add('is-light'); b.remove(); }, dispose() { el.classList.remove('is-on'); el.classList.add('is-light'); b.remove(); setTimeout(() => el.remove(), 600); } };
   }

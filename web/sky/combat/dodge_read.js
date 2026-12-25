@@ -7,7 +7,7 @@
 import { contains } from './rt_space.js';
 
 export const READ = { clear: .75, early: .45, late: .22 }; // seconds in which the two still belong together
-export const SAY = { early: ['Net te vroeg', '躲早了'], late: ['Net te laat', '躲晚了'] };
+export const SAY = { early: ['Just too early', '躲早了'], late: ['Just too late', '躲晚了'] };
 const PAUSE = 6; // seconds between two such words: a hint, not a teacher who talks all the time
 
 export function createReader() {

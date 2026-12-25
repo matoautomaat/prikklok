@@ -40,13 +40,13 @@ const TEMPER = ['calm', 'playful', 'brave'], YOUNG = 3;
 export const HABITATS = [
   {
     id: 'porsela', land: 'isles', area: 'meadow', at: [-19.6, 39.6], r: 10, wait: [-20.9, 38.2],
-    name: ['De schelpenkamer', '贝壳育室'],
-    find: ['Natte pootafdrukken lopen van het kamp naar de stille kust in het zuidwesten.', '营地旁有一串湿湿的脚印，通向西南边安静的海岸。'],
-    line: ['Je liet de beek weer door haar schelpenkamer lopen. Daarna ging ze met je mee.', '你让溪水重新流进贝壳育室，后来它就跟你走了。'],
+    name: ['The Shell Room', '贝壳育室'],
+    find: ['Wet paw prints lead from the camp to the quiet shore in the southwest.', '营地旁有一串湿湿的脚印，通向西南边安静的海岸。'],
+    line: ['You let the stream run through her shell room again. After that she came with you.', '你让溪水重新流进贝壳育室，后来它就跟你走了。'],
     steps: [
       { kind: 'follow', marks: [[-4, 16.5], [-9.6, 20.6], [-15.8, 25.4], [-16.8, 30.2], [-20.2, 34.8]], r: 2.6, say: null },
-      { kind: 'turn', parts: [{ at: [-16.5, 42.2], n: 4, from: 0, goal: 2 }], r: 2.1, stand: [-18.7, 40], keeps: 'water', say: ['De schelpenkamer staat droog. De beek loopt er vlak langs.', '育室干了，溪水就从旁边流过。'] },
-      { kind: 'repeat', spots: [{ at: [-19.3, 37.6], note: 0 }, { at: [-22.5, 37.7], note: 4 }], tune: [0, 1], r: 1.7, keeps: 'flower', say: ['Ze tikt op twee schelpen. Doe haar maar na.', '它敲了敲两枚贝壳，跟着敲敲看。'] },
+      { kind: 'turn', parts: [{ at: [-16.5, 42.2], n: 4, from: 0, goal: 2 }], r: 2.1, stand: [-18.7, 40], keeps: 'water', say: ['The shell room is dry. The stream runs right past it.', '育室干了，溪水就从旁边流过。'] },
+      { kind: 'repeat', spots: [{ at: [-19.3, 37.6], note: 0 }, { at: [-22.5, 37.7], note: 4 }], tune: [0, 1], r: 1.7, keeps: 'flower', say: ['She taps two shells. Do what she does.', '它敲了敲两枚贝壳，跟着敲敲看。'] },
     ],
     again: [
       [{ kind: 'repeat', spots: [{ at: [-19.3, 37.6], note: 0 }, { at: [-22.5, 37.7], note: 4 }], tune: [1, 0, 0], r: 1.7, say: null }],

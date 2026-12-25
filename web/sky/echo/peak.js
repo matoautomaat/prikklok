@@ -100,7 +100,7 @@ export function createPeak(X) {
     const e = document.createElement('div'), previous = document.activeElement;
     e.className = 'pk-ask';
     e.setAttribute('role', 'dialog'); e.setAttribute('aria-modal', 'true'); e.setAttribute('aria-label', t('pk.where'));
-    e.innerHTML = `<h2>${t('pk.where')}</h2><div>${l.map(q => `<button type="button" data-k="${q.id}">${t('pk.to.' + q.id)}</button>`).join('')}${quietly ? `<button type="button" data-turns="1" style="opacity:.72;font-size:14px;min-height:36px">${t.lang === 'zh' ? '回合制对战：' : 'Beurt voor beurt tegen '}${t.of(quietly.name)}</button>` : ''}<button type="button">${t('back')}</button></div>`;
+    e.innerHTML = `<h2>${t('pk.where')}</h2><div>${l.map(q => `<button type="button" data-k="${q.id}">${t('pk.to.' + q.id)}</button>`).join('')}${quietly ? `<button type="button" data-turns="1" style="opacity:.72;font-size:14px;min-height:36px">${t.lang === 'zh' ? '回合制对战：' : 'Turn by turn against '}${t.of(quietly.name)}</button>` : ''}<button type="button">${t('back')}</button></div>`;
     X.input?.surface?.('modal'); root.append(e);
     const buttons = e.querySelectorAll('button'), first = buttons[0], last = buttons[buttons.length - 1];
     const away = q => { if (!e.contains(q.target)) shut(); };
