@@ -7,11 +7,11 @@ import { esc } from '../ui.js';
 import { icon } from '../icons.js';
 import { BY_ID, FAMILIES, MAX_LEVEL } from './rules/species.js';
 import { nameOf, xpFor, canGrow } from './rules/grow.js';
-import { FAVOURITES, HELP_REST, SKILL_NOTE, skillOf } from './rules/grow.js';
+import { FAVOURITES, HELP_REST, SKILL_NOTE, skillOf, RIDES, rideOf } from './rules/grow.js';
 
 const L = zh => (en, cn) => zh ? cn : en;
 const ICON = { find: 'luck', light: 'lantern', lift: 'jump', dig: 'crystal', warm: 'dumpling' }, NEAR = 70, REST = 8000;
-export function createPals({ root, store, faces, ui, t, audio, p, C, fx, pack = () => null, lead = () => {}, still = () => true, shining = () => true }) {
+export function createPals({ root, store, faces, ui, t, audio, p, C, fx, pack = () => null, lead = () => {}, still = () => true, shining = () => true, ride = () => null }) {
   const zh = t.lang === 'zh', say = L(zh), css = document.createElement('link'); css.rel = 'stylesheet'; css.href = new URL('./pals.css', import.meta.url).href; document.head.append(css);
   const el = document.createElement('div'); el.className = 'pl'; el.innerHTML = '<div class="pl-main"></div><div class="pl-row"></div>'; root.append(el);
   const main = el.firstChild, row = el.lastChild; let key = '', open = false, shut = 0, again = 0, bright = 0;
@@ -19,9 +19,9 @@ export function createPals({ root, store, faces, ui, t, audio, p, C, fx, pack = 
   const show = v => { open = v; el.classList.toggle('open', v); clearTimeout(shut); if (v) shut = setTimeout(() => show(false), 6000); };
   function draw() {
     const s = store.state, own = id => s.creatures.find(c => c.id === id), now = own(s.team.walk[0]), l = [...new Set([...(s.favs || []), ...s.team.walk])].map(own).filter(Boolean);
-    const k = JSON.stringify([now?.id, l.map(c => [c.id, c.stage, c.hue]), s.started]); if (k === key) return; key = k;
+    const up = !!ride()?.on, k = JSON.stringify([now?.id, up, now?.stage, l.map(c => [c.id, c.stage, c.hue]), s.started]); if (k === key) return; key = k;
     el.classList.toggle('on', !!s.started && !!s.creatures.length);
-    main.innerHTML = `<button type="button" data-open aria-label="${esc(now ? nameOf(now, zh) : say('Who comes along?', '谁跟着你？'))}">${now ? faceOf(now) : icon('paw')}</button>${now ? `<button type="button" class="pl-help" data-help aria-label="${esc(t.of(skillOf(now.species).name))}">${icon(ICON[skillOf(now.species).kind])}</button>` : ''}`;
+    main.innerHTML = `<button type="button" data-open aria-label="${esc(now ? nameOf(now, zh) : say('Who comes along?', '谁跟着你？'))}">${now ? faceOf(now) : icon('paw')}</button>${now ? `<button type="button" class="pl-help" data-help aria-label="${esc(t.of(skillOf(now.species).name))}">${icon(ICON[skillOf(now.species).kind])}</button>` : ''}${rideOf(now) && ride() ? `<button type="button" class="pl-ride" data-ride aria-pressed="${up}">${esc(up ? say('Get off', '下来') : say('Ride', '骑'))}</button>` : ''}`;
     row.innerHTML = l.map(c => `<button type="button" data-go="${esc(c.id)}" aria-pressed="${c === now}" aria-label="${esc(nameOf(c, zh))}">${faceOf(c)}</button>`).join('') + (now ? `<button type="button" data-go="" aria-label="${esc(say('Walk alone', '自己走'))}">${icon('close')}</button>` : '');
     faces.fill(el);
   }
@@ -29,6 +29,7 @@ export function createPals({ root, store, faces, ui, t, audio, p, C, fx, pack = 
     const b = e.target.closest('button'), d = b?.dataset; if (!d) return; audio.play?.('tap');
     if ('open' in d) return show(!open);
     if ('help' in d) return help();
+    if ('ride' in d) { const r = ride(), up = r?.on; if (!r?.toggle()) ui.say(say('Let it come beside you first.', '先等它走到你身边。'), { icon: 'paw', ms: 1800 }); else if (!up) ui.say(say('Off you go!', '出发！'), { icon: 'paw', ms: 1200 }); return draw(); }
     show(false); if (!('go' in d) || d.go === (store.state.team.walk[0] ?? '')) return;
     store.do('follow', { id: d.go || null }).catch(() => {});
     const c = store.state.creatures.find(q => q.id === d.go); if (c) ui.say(say(`${nameOf(c, false)} comes with you`, `${nameOf(c, true)}跟你一起走`), { icon: 'paw', ms: 1800 });
@@ -46,8 +47,8 @@ export function createPals({ root, store, faces, ui, t, audio, p, C, fx, pack = 
     const left = (store.state.helped || 0) + HELP_REST - (store.now?.() ?? n); if (left > 0) return no(`Again in ${Math.ceil(left / 60000)} min.`, `${Math.ceil(left / 60000)}分钟后再来。`);
     store.do('help').then(r => { const g = r.got || {}; audio.play?.('gem'); yes(g.dumplings ? say('a dumpling', '一个饺子') : g.shards ? say('a shard', '一片碎片') : say('a stone', '一块石头')); }).catch(() => no('Not now.', '现在不行。'));
   }
-  const off = store.on(draw); draw();
-  return { get open() { return open; }, get lamp() { return Date.now() < bright ? lamp : null; }, help, el, main, dispose() { off(); clearTimeout(shut); css.remove(); el.remove(); } };
+  const off = store.on(draw), look = setInterval(draw, 400); draw(); // it may set you down by itself: then the button says so
+  return { get open() { return open; }, get lamp() { return Date.now() < bright ? lamp : null; }, help, el, main, dispose() { off(); clearTimeout(shut); clearInterval(look); css.remove(); el.remove(); } };
 }
 
 // ---- its page in the book: who follows, what it does, and what exactly the next step needs
@@ -61,7 +62,7 @@ export function page(c, s, t) {
     : line(c.level >= k.grows.level, say('Level', '等级'), c.level, k.grows.level) + line(shards >= k.grows.shards, say(`${famName} shards, found in the world`, `${fam.name[1]}碎片，在世界里找`), shards, k.grows.shards);
   const tip = canGrow(c, s.bag.shards) ? say('Everything is ready.', '全都准备好了。') : c.level < MAX_LEVEL ? say(`Next level: ${left} dumpling${left > 1 ? 's' : ''}. It also learns when it walks with you.`, `下一级：${left}个饺子。跟你同行也会成长。`) : '';
   return { go, skill: `<p class="sky-skill"><b>${esc(t.of(a.name))}.</b> ${esc(t.of(SKILL_NOTE[a.kind]))}</p>`,
-    next: `<div class="pp-next"><h2>${esc(c.stage ? say('Next step', '下一步') : say('Next step: ', '下一步：') + t.of(k.stages[1].name))}</h2>${next}${tip ? `<small>${esc(tip)}</small>` : ''}</div>` };
+    next: `<div class="pp-next"><h2>${esc(c.stage ? say('Next step', '下一步') : say('Next step: ', '下一步：') + t.of(k.stages[1].name))}</h2>${next}${tip ? `<small>${esc(tip)}</small>` : ''}${RIDES[c.species] ? `<small>${esc(c.stage ? say('It can carry you: tap Ride.', '它能驮着你走：点“骑”。') : say('Once it has grown, it can carry you.', '长大以后，它能驮着你走。'))}</small>` : ''}</div>` };
 }
 export function tapPage(d, c, store) {
   const a = { go: { id: c.id }, home: { id: null }, fav: { id: c.id, fav: true }, unfav: { id: c.id, fav: false } }[d.pal];

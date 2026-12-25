@@ -12,7 +12,7 @@ for (const [level, foe] of [[8, 8], [25, 25], [25, 3]]) test(`level ${level} in 
     const h = heroOf({}); Object.assign(h, { level, spec: 1, sovereign: true, gear: GEAR, skills: [id, 1, 8, 21], uses: Object.fromEntries(IDS.map(i => [i, 20])) });
     const F = createCombat({ player: { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, ground: true }, floor: () => 0, seed: 7, stats: { ...statsOf(h), crit: 1 },
       enemies: [{ id: 'one', species, level: foe, x: 0, y: 0, z: 2.4, yaw: Math.PI }, { id: 'echo', species, level: foe, x: .8, y: 0, z: 3, yaw: Math.PI }] });
-    F.hero.breath = 100; for (const e of F.enemies) e.rest = 999; let hits = 0;
+    F.hero.charge[id] = 99; for (const e of F.enemies) e.rest = 999; let hits = 0;
     for (let i = 0; i < 260 && !F.result; i++) { F.step({ skill: i ? 0 : id, held: id }); for (const e of F.events) if (e.type === 'hit') { hits++; assert.ok(e.amount <= Math.ceil(e.to.max / 2), `${id} ${species} ${e.to.id} ${e.amount} of ${e.to.max}`); } }
     assert.ok(hits, id + ' touches somebody');
   }

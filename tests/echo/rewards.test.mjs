@@ -114,8 +114,8 @@ test('a friend’s hit, a reaction and a dazed animal each do their one thing', 
   const friend = names => { const F = createCombat({ player: { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, ground: true }, floor: () => 0, seed: 5, stats: { ...statsOf(heroOf({})), crit: 0, ...(names && { tricks: names }) }, enemies: [{ id: 'one', species: 'bambas', level: 20, x: 0, y: 0, z: 2, yaw: Math.PI }], companions: [{ id: 'c', species: 'vonkel', family: 'ember', level: 5 }] }); F.enemies[0].rest = 999; return steps(F, 260, press); };
   const on = friend(['opening']), off = friend(null), third = l => l.filter(v => v.type === 'hit' && v.combo === 3).map(v => v.amount); assert.ok(on.some(v => v.trick === 'opening')); assert.ok(Math.max(...third(on)) > Math.max(...third(off)));
   // the reaction: wet and struck by a staff
-  const wet = names => { const F = make(names, { family: 'staff' }), e = F.enemies[0]; F.hero.breath = 10; e.wet = 5; const l = steps(F, 30, press); return [F.hero.breath, l.filter(v => v.type === 'reaction').length, l.filter(v => v.trick === 'inhale').length]; };
-  const [more, r, n] = wet(['inhale']), [less] = wet(null); assert.ok(r >= 1 && n === 1); assert.ok(Math.abs(more - less - TRICKS.necklace.breath) < 1e-6, more + ' ' + less);
+  const wet = names => { const F = make(names, { family: 'staff' }), e = F.enemies[0]; const id = F.stats.skills[0]; F.hero.charge[id] = 0; e.wet = 5; const l = steps(F, 30, press); return [F.hero.charge[id], l.filter(v => v.type === 'reaction').length, l.filter(v => v.trick === 'inhale').length]; };
+  const [more, r, n] = wet(['inhale']), [less] = wet(null); assert.ok(r >= 1 && n === 1); assert.ok(Math.abs(more - less - TRICKS.necklace.points) < 1e-6, more + ' ' + less);
   // dazed: the third cut sets off what was on it, once
   const { F, e } = heavy(['burst']); e.max = e.hp = 5000; e.stagger = 99; const l = steps(F, 170, press), t = l.filter(v => v.trick === 'burst'); assert.ok(l.some(v => v.type === 'stagger')); assert.equal(t.length, 1); assert.ok(l.filter(v => v.type === 'hit' && v.frame === t[0].frame).length === 2);
 });
