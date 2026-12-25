@@ -3,4 +3,5 @@
 import great from './view_more_great.js';
 import five from './view_more_five.js';
 import air from './view_more_air.js';
-export const PICTURES = [great, five, air];
+import river from './view_river.js';
+export const PICTURES = [great, five, air, river];
