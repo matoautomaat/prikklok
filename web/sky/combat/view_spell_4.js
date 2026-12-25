@@ -1,9 +1,8 @@
 // What came new to spells that already had a picture, and one that is new: 29 the air bubble itself · 25 the red globe on the ground ·
-// 19 Cloud walk · 44 the moment the pond gives everything back · 40 the bear. Tools and marks: spell_kit.js.
+// 19 Cloud walk · 44 the moment the pond gives everything back. Tools and marks: spell_kit.js.
 import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
 import { blob, cell, clamp, noise, smooth, mix } from './spell_kit.js';
 import { POSE } from './spell_pose.js';
-import { createBear } from './view_bear.js';
 const { sin, cos, PI, min, max, random, hypot } = Math, TAU = PI * 2, AIR = 0x59d8c4, PALE = 0xf2fffb, CLOUD = 0xb9d3ea;
 
 cell('bubble', 192, 192, (g, w) => { // a ball of air as you see it: nearly nothing in the middle, bright at its edge, two windows of light
@@ -15,8 +14,8 @@ cell('orb', 96, 96, (g, w) => { const c = w / 2; blob(g, c, c, c, .5); const q =
 
 POSE[19] = (row, a, t, { smooth }) => { const k = smooth(t / .06) * (1 - smooth((t - .1) / .08)); const to = (i, v) => row[i] = mix(row[i], v, k); to(3, -1.4); to(4, -.75); to(5, .9); to(7, -.1); to(10, .22); to(12, 1.4); to(13, -.75); to(14, .9); };
 
-export default { ids: [19, 25, 29, 40, 44], make(kit) {
-  const { V, style } = kit, a = V(), b = V(); const dome = [V(), V(), V(), V()]; let bear = null, roar = 0, bubbles = [], bursts = [], drops = [], cuts = [], gives = [], done = 0;
+export default { ids: [19, 25, 29, 44], make(kit) {
+  const { V, style } = kit, a = V(), b = V(); const dome = [V(), V(), V(), V()]; let bubbles = [], bursts = [], drops = [], gives = [];
   const puff = (at, n, force, size, up = .6) => { for (let i = 0; i < n; i++) { const h = i / n * TAU + random(), v = force * (.6 + random() * .7); kit.fly({ cell: 'puff', at: a.set(at.x + sin(h) * .2, at.y + .15 + random() * .35, at.z + cos(h) * .2), v: b.set(sin(h) * v, up * random(), cos(h) * v), drag: 3.2, life: .5 + random() * .35, size, to: size * 2.3, edge: CLOUD, core: 0xffffff, add: .1, alpha: .5, cut: .6 }); } };
   return {
     event(ev, F) {
@@ -27,7 +26,6 @@ export default { ids: [19, 25, 29, 40, 44], make(kit) {
         if (s === 'start') { kit.palm(a); drops.push({ id: ev.globe, t: 0, from: a.clone() }); }
         if (s === 'peak') for (let i = 0; i < (kit.low ? 9 : 16); i++) { const h = i * 2.4; kit.fly({ at: a.set(ev.at.x + sin(h) * .2, ev.at.y + .5, ev.at.z + cos(h) * .2), v: b.set(sin(h) * 1.6, 1.6 + random() * 1.6, cos(h) * 1.6), life: .6, size: .09, edge: 0xe01f3c, core: 0xffe3e0, add: .6, g: -1.2, drag: 2 }); }
       }
-      if (ev.skill === 40 && s === 'start') { roar = .7; puff(kit.p, 8, 2.2, .35); }
       if (ev.skill === 44 && s === 'peak') { gives.push({ t: 0, x: ev.at.x, y: ev.at.y, z: ev.at.z, r: ev.reach, on: ev.targets.map(kit.byId).filter(Boolean) }); }
     },
     step(F, dt, H) {
@@ -53,15 +51,8 @@ export default { ids: [19, 25, 29, 40, 44], make(kit) {
       // 44: the water stands up round everybody at once
       for (const o of gives) { o.t += dt; const u = o.t / .6, r = o.r * smooth(u * 1.5); style(0x8fd0ee, 0xffffff, 1 - u, .5).hoop('water', o.x, o.y, o.z, max(.1, r - 1.3), r, { times: 1, h0: .05, h1: .5 * (1 - u) }); for (const e of o.on) { const y = e.y || 0, w = kit.broad(e) * 2.4, h = kit.tall(e) * 1.9; for (let i = 0; i < 3; i++) { const q = i * 2.1; b.set(e.x + sin(q) * w * .2, kit.ground(e.x, e.z, y) - .05, e.z + cos(q) * w * .2); style(0x4aa4d6, 0xffffff, 1 - u, .45, max(0, u - .3)).stand('shaft', b, w * (.5 + .25 * i), h * smooth(u * 4) * (1 - .25 * i)); } kit.tint(e, 0xbfeaff, .45 * (1 - u)); } }
       gives = gives.filter(o => o.t < .6);
-      // 40
-      const mine = F.stats.skills.includes(40); if (mine && !bear) { bear = createBear(kit.scene, kit.low, kit.look); bear.root.visible = true; bear.root.scale.setScalar(.001); bear.root.position.set(p.x, p.y, p.z); return; } // one picture very small: its paint is ready before you need it
-      if (!bear) return; roar = max(0, roar - dt); const left = H.rage ? H.rage.until - F.t : 0, y = p.y; bear.pose(p, y, act, dt, H.rage && kit.hidden <= 0 ? smooth(left / .25) : 0, H.rage ? smooth(roar / .3) : 0);
-      if (H.rage && act?.kind === 'swing' && act.pulses && act.t >= act.contact && done !== act) { done = act; cuts.push({ t: 0, yaw: p.yaw || 0, side: act.combo % 2 ? 1 : -1, third: act.combo === 3 }); }
-      for (const o of cuts) { o.t += dt; const u = o.t / .2, r = 1.5 + .5 * u; a.set(p.x + sin(o.yaw) * r, p.y + 1, p.z + cos(o.yaw) * r); for (const s of o.third ? [1, -1] : [o.side]) style(0xc8340a, 0xfff0c8, 1 - u * u, .45, u * .7).board('claw', a, 2.5, 1.25, s * (.75 - .3 * u)); }
-      cuts = cuts.filter(o => o.t < .2);
     },
-    clear() { bubbles = []; bursts = []; drops = []; cuts = []; gives = []; roar = 0; bear?.clear(); },
-    dispose() { bear?.dispose(); bear = null; },
+    clear() { bubbles = []; bursts = []; drops = []; gives = []; },
   };
   function plus(at, w, h) { const c = [[-w, -h], [w, -h], [w, h], [-w, h]]; return c.map(([x, y], i) => corners[i].copy(at).addScaledVector(kit.right, x).addScaledVector(kit.up, y).addScaledVector(kit.back, .05)); }
 } };
