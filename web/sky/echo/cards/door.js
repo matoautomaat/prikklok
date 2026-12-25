@@ -4,7 +4,6 @@
 //
 //   const D = createDoor(X, { F0, DZ, relight })     D.near  D.busy  D.update(dt, now)  D.go()  D.leave()  D.dispose()
 import * as THREE from '../../../vendor/three-0.188.0/three-wok.min.js';
-import { WORDS } from '../depths/words.js';
 
 const { sin, cos, PI, hypot, abs, min, atan2 } = Math, IN = 0.8, UP = 1.95; // half as wide as the way in, and how high its arch begins
 
@@ -62,7 +61,7 @@ function shapes() {
 }
 
 export function createDoor(X, { F0, DZ, relight = null }) {
-  const { w, t, p } = X; t.add?.(WORDS); const look = w.look, AT = [{ x: -4.75, y: F0, z: DZ - 25.7, yaw: 0, in: true }, { x: 7.6, y: X.C.solids[0].top(7.6, 25.6), z: 25.6, yaw: -0.6 }]; let near = null, busy = false, room = null, gone = false, coming = null, back = 0; // back: so many seconds after you came out the button is for this door, also when a creature comes to look
+  const { w, t, p } = X; t.add?.({ 'dp.door': ['Lantern Deep', '灯笼深境'] }); const look = w.look, AT = [{ x: -4.75, y: F0, z: DZ - 25.7, yaw: 0, in: true }, { x: 7.6, y: X.C.solids[0].top(7.6, 25.6), z: 25.6, yaw: -0.6 }]; let near = null, busy = false, room = null, gone = false, coming = null, back = 0; // back: so many seconds after you came out the button is for this door, also when a creature comes to look
   const map = picture(t('dp.door')), S = shapes(), flat = fuse([[new THREE.PlaneGeometry(0.36, 0.5), '#ffffff', [0, 0, 0], 0, uvOf(400, 114, 96, 124)]]);
   const M = { stone: look.toon({ kind: 'stone', vertexColors: true }), soft: look.toon({ kind: 'cloth', vertexColors: true }), light: look.toon({ kind: 'plain', map, vertexColors: true, glow: 0.8 }), card: look.toon({ kind: 'plain', map, vertexColors: true, glow: 0.55, side: THREE.DoubleSide }) };
   const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), e3 = new THREE.Euler(), v3 = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1), N = 4;

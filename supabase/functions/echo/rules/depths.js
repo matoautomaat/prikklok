@@ -8,6 +8,8 @@
 import { heroOf, statsOf, gain } from './hero.js';
 import { BY_ID } from './species.js';
 import { hash, rng, shuffle } from './rand.js';
+import { newDepths } from './hunt.js';
+export { isRoom, newDepths, showDepths } from './hunt.js';
 
 const no = code => { throw Object.assign(new Error(code), { code }); };
 export const BOSSES = ['nian', 'krakel', 'diepbek', 'donderwiek', 'holle'], EVERY = 5; // every fifth floor ends with one of them, small
@@ -99,9 +101,7 @@ export const GIFTS = { // the first time you finish this floor
 export const nextGift = d => Object.keys(GIFTS).map(Number).find(f => !d?.gifts?.includes(f)) ?? null;
 
 // ---- the state of a player. An old save has none of it.
-export const newDepths = () => ({ best: 0, rooms: 0, gifts: [], run: null });
-export const showDepths = p => { const d = p.depths ?? newDepths(); if (!d.run) return d; const { fight: _, ...run } = d.run; return { ...d, run }; };
-export const isRoom = id => typeof id === 'string' && id.startsWith('deep-');
+// newDepths, showDepths and isRoom stand in hunt.js: this file is only fetched by who goes in (the first picture has a fixed number of scripts)
 
 // open: go in (a new run, or the one that waits) · room: the ticket of the room you stand before · boon: { id } · stop: end this run yourself
 export async function goDeep(x, engine) {

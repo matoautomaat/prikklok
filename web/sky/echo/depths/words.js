@@ -1,6 +1,7 @@
 // The words of the endless rooms, as [English, Chinese]. The names and lines of the boons stand with their numbers in echo/rules/depths.js.
 export const WORDS = {
-  'dp.door': ['Lantern Deep', '灯笼深境'], 'dp.how': ['Room after room, deeper and deeper. After every room you choose a boon.', '一间接一间，越走越深。每过一间，选一个祝福。'],
+  // 'dp.door', the name on the sign, stands in echo/cards/door.js: that is all the first picture needs
+  'dp.how': ['Room after room, deeper and deeper. After every room you choose a boon.', '一间接一间，越走越深。每过一间，选一个祝福。'],
   'dp.safe': ['What you find is yours at once. Falling ends the run, nothing else.', '找到的立刻归你。倒下只会结束这一趟，不会失去别的。'],
   'dp.go': ['Go in', '进去'], 'dp.on': ['Go on', '继续'], 'dp.new': ['New run', '重新开始'], 'dp.again': ['Try again', '再试一次'], 'dp.out': ['Leave', '离开'], 'dp.once': ['Once more', '再来一趟'],
   'dp.waits': ['Your run waits at floor {f}, room {r}.', '你的旅程停在第{f}层，第{r}间。'], 'dp.best': ['Your deepest floor: {f}', '你的最深记录：第{f}层'], 'dp.gift': ['Next gift: floor {f}', '下一份礼物：第{f}层'],

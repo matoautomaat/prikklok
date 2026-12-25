@@ -287,3 +287,8 @@ export async function endHunt(x, { wildFor, engine, fresh, giantResult }) {
   if (boss && Object.hasOwn(GIANT, boss)) giantResult(x, boss, out, out.won, r.result === 'lose', r.phase - 1);
   return close(out);
 }
+
+// the endless rooms in the castle (depths.js): what every phone gets of them, and which hunt is a room
+export const newDepths = () => ({ best: 0, rooms: 0, gifts: [], run: null });
+export const showDepths = p => { const d = p.depths ?? newDepths(); if (!d.run) return d; const { fight: _, ...run } = d.run; return { ...d, run }; };
+export const isRoom = id => typeof id === 'string' && id.startsWith('deep-');

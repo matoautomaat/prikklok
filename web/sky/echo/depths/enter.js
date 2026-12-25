@@ -8,6 +8,7 @@ import { createHunt } from '../../combat/integration.js';
 import { AT, HUNT_VERSION, bless, courseOf, mapOf } from '../../combat/profile_depths.js';
 import { BOON, newDepths, nextGift, roomAt } from '../rules/depths.js';
 import { LANTERNS, MATERIALS } from '../rules/catch.js';
+import { WORDS } from './words.js';
 import { createRoom } from './room.js';
 import { sign } from './signs.js';
 
@@ -23,8 +24,8 @@ const CSS = `.deep{position:absolute;inset:0;pointer-events:none;color:var(--ivo
 .deep-veil{position:absolute;inset:0;background:#160e14;opacity:0;transition:opacity .16s;pointer-events:none}.sky.is-deep .sky-pad{opacity:1;visibility:visible;pointer-events:auto!important}.sky.is-deep .sky-hud,.sky.is-deep .sky-btns,.sky.is-deep .rt-won{display:none!important}`;
 
 export function createDepths(X) {
-  const { w, cam, ui, t, p, store, input } = X, look = X.parts, beasts = look.beasts, zh = t.lang === 'zh', of = l => l[zh ? 1 : 0], me2 = newRunner('me', { look: p.look }), I2 = {}, dir = {}, room = createRoom(X);
-  let hidden = 0, C = null, W = null, hunt = null, D = null, snap_ = null, inside = false, gone = false, layer = null, css = null, top, out, veil, stand_ = null, ask = null, ticket = null, sent = null, cut = false, boss = null, walk = null, still = true, quit = null;
+  X.t.add?.(WORDS); const { w, cam, ui, t, p, store, input } = X, look = X.parts, beasts = look.beasts, zh = t.lang === 'zh', of = l => l[zh ? 1 : 0], me2 = newRunner('me', { look: p.look }), I2 = {}, dir = {}, room = createRoom(X);
+  let hidden = 0, turn = 0, C = null, W = null, hunt = null, D = null, snap_ = null, inside = false, gone = false, layer = null, css = null, top, out, veil, stand_ = null, ask = null, ticket = null, sent = null, cut = false, boss = null, walk = null, still = true, quit = null;
   const over = new Promise(r => { quit = r; }), hush = () => {}, ground = new Proxy({}, { get: (_, k) => C[k], set: (_, k, v) => { C[k] = v; return true; }, has: (_, k) => k in C }); // one name for the floor of whichever room you are in
   const depths = () => store.state.depths ?? newDepths();
   const land = { list: new Map(), hold: hush, flee: hush, fell: hush, take: hush, nav: { put: hush } }; // nobody wild lives here
@@ -51,7 +52,7 @@ export function createDepths(X) {
     step() { W.step({ me: I2 }); W.ev.length = 0; if (hunt?.on) { shut(); hunt.step(); } Object.assign(p, me2); if (walk && me2.z < AT.z - C.half - 2.2) { const f = walk; walk = null; f(true); } },
     pose(o, dt, a) { hunt?.pose(o, dt, a); },
     frame(dt, a, L) {
-      shut(); hunt?.frame(dt, a, L); if (cam.view) cam.view.clearance = null; /* world.js puts away whoever stands between the lens and the animal: at the start of a room that is you */ if (!hunt?.on || cut) { cam.near = null; cam.view = { dist: 8.2, look: 0 }; cam.follow(X.me, dt, { C: ground, lookX: L.lookX, lookY: L.lookY, zoom: L.zoom || 0, snap: cut }); if (cut) { cam.yaw = Math.PI; cam.pitch = .5; cam.follow(X.me, dt, { C: ground }); } cut = false; }
+      shut(); hunt?.frame(dt, a, L); if (cam.view) cam.view.clearance = null; /* world.js puts away whoever stands between the lens and the animal: at the start of a room that is you */ if (!hunt?.on || cut) { cam.near = null; cam.view = { dist: 8.2, look: 0 }; if (turn > 0) { turn = L.lookX || L.lookY ? 0 : turn - dt; const to = Math.atan2(AT.x - me2.x, AT.z - C.half - me2.z), d = Math.atan2(Math.sin(to - cam.yaw), Math.cos(to - cam.yaw)); cam.yaw += d * (1 - Math.exp(-6 * dt)); } /* the open door may lie behind you: a soft turn, until you look round yourself */ cam.follow(X.me, dt, { C: ground, lookX: L.lookX, lookY: L.lookY, zoom: L.zoom || 0, snap: cut }); if (cut) { cam.yaw = Math.PI; cam.pitch = .5; cam.follow(X.me, dt, { C: ground }); } cut = false; }
       if (boss) for (const e of hunt?.tale?.F.enemies || []) { const B = e.boss === boss.id && bodies.at(-1); if (B && !B.deep) { B.deep = true; B.scale(SMALL[boss.id]); } }
       room.update(dt); hidden = hunt?.on && waited < 3 && veiled(X.you.root) ? 1 : 0; waited = hunt?.on ? waited + dt : 0; // your new sword still gets its paint: no blow before you see yourself
     },
@@ -71,6 +72,9 @@ export function createDepths(X) {
   const line = e => { if (e?.code !== 'network' && e?.code !== 'slow') console.warn('depths', e); return sheet('', `<h2>${esc(t('dp.door'))}</h2><p>${esc(t(e?.code === 'kept' ? 'dp.kept' : !e?.code || ['network', 'slow'].includes(e.code) ? 'dp.line' : 'dp.else'))}</p>`, [['out', t('dp.out')], ...(e?.code === 'kept' ? [] : [['again', t('dp.again'), true]])]); };
   // ask the service, and once more when you want; null: you go out
   async function call(args) { for (;;) { try { return await store.do('deep', args); } catch (e) { if (gone) return null; const k = await line(e); if (k !== 'again') return null; if (!['network', 'slow'].includes(e?.code)) await store.do('hello').catch(hush); } } }
+
+  // a run may have begun on another phone: then this one hears of it first
+  async function start() { if (!await call({ op: 'open' })) return false; if (!depths().run) await store.do('hello').catch(hush); if (gone) return false; if (depths().run) return true; await line({ code: 'else' }); return false; }
 
   // ---- in, round and out
   async function enter() {
@@ -94,8 +98,8 @@ export function createDepths(X) {
     { // the first sheet: what this is, how deep you were
       const d = depths(), run = d.run, k = nextGift(d), more = `${d.best ? `<p>${esc(t('dp.best', { f: d.best }))}</p>` : ''}${k ? `<p class="deep-got">${esc(t('dp.gift', { f: k }))}</p>` : ''}`; label(null);
       const a = await sheet('', `<h2>${esc(t('dp.door'))}</h2>${run ? `<p>${esc(t('dp.waits', { f: run.floor, r: run.room + 1 }))}</p>` : `<p>${esc(t('dp.how'))}</p><p>${esc(t('dp.safe'))}</p>`}${more}`, run ? [['out', t('dp.out')], ['new', t('dp.new')], ['go', t('dp.on'), true]] : [['out', t('dp.out')], ['go', t('dp.go'), true]]);
-      if (!a || a === 'out') return; if (a === 'new' && !await call({ op: 'stop' })) return; if (!await call({ op: 'open' })) return; if (gone) return;
-      if (!run || a === 'new') { await fade(1); build(roomAt(depths().run)); fade(0); }
+      if (!a || a === 'out') return; if (a === 'new' && !await call({ op: 'stop' })) return; if (!await start()) return;
+      if (depths().run.id !== run?.id) { await fade(1); build(roomAt(depths().run)); fade(0); }
     }
     let news = null;
     while (!gone) {
@@ -105,7 +109,7 @@ export function createDepths(X) {
         const id = await sheet('is-pick', `${head}<h2>${esc(t('dp.pick'))}</h2><div class="deep-cards">${run.pick.map(k => { const b = BOON[k]; return `<button type="button" class="deep-card" data-k="${k}">${sign(b.icon) || ui.icon(b.icon)}<b>${esc(of(b.name))}${n(k) ? `<em>×${n(k) + 1}</em>` : ''}</b><span>${esc(of(b.text))}</span></button>`; }).join('')}</div>`);
         if (!id || !await call({ op: 'boon', id })) return; news = null; run = depths().run; const next = roomAt(run); beasts.load(next.foes[0].species).catch?.(hush); for (const f of next.foes) beasts.load(f.species).catch?.(hush);
         // the door opens; you may also go home here
-        C.gate.gone = true; room.gate(true); X.sound?.play?.('door', { vol: .7 }); label(next); out.hidden = false; still = false; ui.say(t('dp.open'), { icon: 'lantern', ms: 1500 }); await new Promise(r => { walk = r; }); if (gone) return;
+        C.gate.gone = true; room.gate(true); turn = 1.2; X.sound?.play?.('door', { vol: .7 }); label(next); out.hidden = false; still = false; ui.say(t('dp.open'), { icon: 'lantern', ms: 1500 }); await new Promise(r => { walk = r; }); if (gone) return;
         out.hidden = true; still = true; await fade(1); build(next); fade(0);
       }
       const r = roomAt(depths().run), how = await fight(r); if (!how || gone) return;
@@ -113,7 +117,7 @@ export function createDepths(X) {
       else if (how === 'lost') {
         const best = depths().best, a = await answer().catch(() => null); if (gone) return; const e = a?.end || { floor: r.floor, rooms: 0 }; label(null);
         const k = await sheet('', `<h2>${esc(t('dp.end'))}</h2><p>${esc(t('dp.end.how', { f: e.floor }))}</p>${e.rooms ? `<p class="deep-got">${esc([t('dp.rooms', { n: e.rooms }), got(e)].filter(Boolean).join(' · '))}</p>` : ''}${best ? `<p>${esc(t('dp.best', { f: best }))}</p>` : ''}`, [['out', t('dp.out')], ['go', t('dp.once'), true]]);
-        if (k !== 'go' || !await call({ op: 'open' })) return; await fade(1); build(roomAt(depths().run)); fade(0);
+        if (k !== 'go' || !await start()) return; await fade(1); build(roomAt(depths().run)); fade(0);
       } else { if (await gently() !== 'again') return; await redo(r); }
     }
   }

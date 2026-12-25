@@ -26,8 +26,7 @@ import { found, settle, takeCat, openChest, meetSomebody, isCat, isChest, strong
 import { GUARD, guardAgain, guardTeam } from './guards.js';
 import { LANDS } from './lands.js';
 import { heroOf, changeHero, gain, befriended, mendHero } from './hero.js';
-import { beginHunt, endHunt, gather, leaves, shelve, tidyHunts } from './hunt.js';
-import { endRoom, goDeep, isRoom, showDepths } from './depths.js'; // the endless rooms in the castle
+import { beginHunt, endHunt, gather, isRoom, leaves, shelve, showDepths, tidyHunts } from './hunt.js';
 import { helpHome } from './habitat.js';
 import * as WORLD from './homes.js';
 
@@ -129,8 +128,8 @@ export function createCore(db, world = WORLD, realtime = null) {
       return {};
     },
     async hunt(x) { return beginHunt(x, { wildFor, engine: await realtime?.() }); },
-    async deep(x) { return goDeep(x, await realtime?.()); },
-    async huntEnd(x) { if (isRoom(x.args.hunt)) return endRoom(x, await realtime?.(), { gather }); return endHunt(x, { wildFor, engine: await realtime?.(), fresh, giantResult }); },
+    async deep(x) { return (await import('./depths.js')).goDeep(x, await realtime?.()); },
+    async huntEnd(x) { if (isRoom(x.args.hunt)) return (await import('./depths.js')).endRoom(x, await realtime?.(), { gather }); return endHunt(x, { wildFor, engine: await realtime?.(), fresh, giantResult }); },
     async start(x) {
       const { p } = x, species = x.args.species;
       if (p.started) no('started');
