@@ -116,7 +116,8 @@ export default { ids: [55], make(kit) {
     },
     step(F, dt, H) {
       clock += dt; const mine = F.stats.skills?.includes(55); if (!mine && !H.mirror && !glass.length && left <= 0) { if (me) drop(); return; }
-      if (mine && ready()) { polishOn(); const arms = [kit.stats?.family, kit.stats?.tint, kit.stats?.shield, kit.stats?.shieldTint].join(); if (arms !== held0 && me.bones) { held0 = arms; gear.update(blank(F, null), { stats: kit.stats || {} }, clock); } glassy(); } // what it holds is made before you see it left = max(0, left - dt); hit = max(0, hit - dt * 2.6);
+      if (mine && ready()) { polishOn(); const arms = [kit.stats?.family, kit.stats?.tint, kit.stats?.shield, kit.stats?.shieldTint].join(); if (arms !== held0 && me.bones) { held0 = arms; gear.update(blank(F, null), { stats: kit.stats || {} }, clock); } glassy(); } // (what it holds is made before you see it)
+      left = max(0, left - dt); hit = max(0, hit - dt * 2.6);
       const A = H.action, m = H.mirror, opening = A?.skill === 55 && !A.paid;
       if (opening) { // before it steps out: seen in the glass, coming nearer
         const u = clamp(A.t / A.contact), q = mirror?.a === A ? mirror : (mirror = { a: A, ...door(F, A.yaw) }), g = kit.ground(q.x, q.z, q.y), o = smooth((u - .2) / .25); across(); at.set(q.x, g + TALL + .06, q.z);
@@ -130,7 +131,7 @@ export default { ids: [55], make(kit) {
         const ox = body.x, oz = body.z; body.x = mix(body.x, p.x, k); body.y = mix(body.y, p.y, k); body.z = mix(body.z, p.z, k); const turn = atan2(sin(p.yaw - body.yaw), cos(p.yaw - body.yaw)); body.yaw += turn * (1 - exp(-18 * dt));
         if (dt > 0) { body.vx = mix(body.vx, m.h.action ? 0 : (body.x - ox) / dt, .3); body.vz = mix(body.vz, m.h.action ? 0 : (body.z - oz) / dt, .3); } body.vy = 0; body.ground = p.ground && !m.h.hover ? GROUND : null;
         if (of !== m) { of = m; trail.reset(); puppet = blank(F, null); } Object.assign(puppet, { hero: m.h, player: m.p, target: m.foe, primary: m.foe || F.primary, fields: m.fields, aids: m.aids, t: F.t, frame: F.frame, result: null });
-        const soon = m.until - F.t, w = held = show(F, dt, body.x, body.y, body.z, body.yaw, puppet, soon < 1.2 ? .75 + .25 * sin(clock * 22) : 1, hit * .6);
+        const soon = m.until - F.t, w = held = show(F, dt, body.x, body.y, body.z, body.yaw, puppet, soon < 1.2 ? .75 + .25 * sin(clock * 22) : 1, .34 + hit * .4);
         if (w && !m.h.rage && !['bow', 'staff', 'book'].includes(kit.stats?.family)) { w.updateWorldMatrix(true, false); a.set(0, .13, 0).applyMatrix4(w.matrixWorld); b.set(0, w.userData.length || 1, 0).applyMatrix4(w.matrixWorld); trail.draw(a, b, me.root.position, m.h, clock, false, true, null); }
         shots(m, w, F); style(EDGE, WHITE, .3, .5).flat('ring', body.x, kit.ground(body.x, body.z, body.y), body.z, .55, clock * .4);
       } else if (left > 0 && me) show(F, dt, body.x, body.y, body.z, body.yaw, blank(F, null), left / .28, 1 - left / .28, left / .28); else hide();

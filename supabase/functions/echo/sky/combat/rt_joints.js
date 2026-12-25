@@ -75,6 +75,7 @@ export function ended(F, e, q, whole) {
 }
 // Its run ended before it had come as far as it wanted. -> seconds it hangs there, or 0
 export function rammed(F, e, q, s) {
+  if (wild(e)?.rammed) return wild(e).rammed(F, e, q, s, bare); // WILDS
   if (e.boss !== 'nian' || !['horns', 'dash'].includes(q.id) || !(s.short > .2)) return 0;
   const time = e.stuck = STUCK[e.phase - 1] * DT;
   if (e.string) e.beat = e.string.steps.length - 1; // the rest of the string does not come any more

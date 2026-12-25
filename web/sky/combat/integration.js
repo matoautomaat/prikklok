@@ -394,7 +394,7 @@ export function createHunt(context) {
     }
   }
   function createBody(e) {
-    const id = BY_ID[e.species] ? e.species : 'inkra', mine = !e.stage && !e.boss && spare?.species === id && spare, B = mine ? spare.B : beasts.make(id, e.stage || 0);
+    const id = BY_ID[e.species] ? e.species : 'inkra', stage = e.stage || e.id === 'echo' && BY_ID[id].wild || 0 /* its Echo is as grown as it is itself, never its young */, mine = !stage && !e.boss && spare?.species === id && spare, B = mine ? spare.B : beasts.make(id, stage);
     if (mine) { spare = null; B.root.visible = true; }
     owned.add(B); models.set(e.id, B); w.scene.add(B.root);
     if (e.boss === 'raijin') B.scale(1.75);

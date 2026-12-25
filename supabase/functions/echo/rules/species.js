@@ -63,6 +63,7 @@ export const ABILITIES = {
 //   rig     which skeleton and gait beasts.js gives it: 'quad' | 'hopper' | 'bird' | 'crab' | 'float' | 'flyer' | 'serpent' | 'slide'
 //   homes   where it lives (areas of the world) and how gladly; times and weather in which it shows itself more
 //   sure    when and where one of them is there for certain (rarity is knowing where and when, never bad luck)
+//   wild    1: whoever walks about in the wild is a grown one
 //   grows   at which level it can become the grown form, and how many shards of its family that takes
 const S = (id, family, role, rarity, rig, ability, stages, more) => ({ id, family, role, rarity, rig, ability, grows: { level: 10, shards: 18 }, times: {}, weather: {}, ...more, stages });
 const st = (nl, zh, health, power, defense, speed, size, r) => ({ name: [nl, zh], base: { health, power, defense, speed }, size, r });
@@ -126,6 +127,10 @@ export const SPECIES = [
   S('lampio', 'tide', 'support', 'rare', 'serpent', 'lanternhop',
     [st('Lampio', '灯笼鲤', 96, 54, 47, 65, 0.55, 0.36), st('Karpion', '鱼灯鲤', 141, 79, 67, 88, 1.0, 0.8)],
     { homes: { falls: 1.6, moon: 1, meadow: 0.5 }, times: { dusk: 2, night: 1.8, noon: 0.4 }, note: ['It swims through the air. Its little light never goes out.', '它在空中游来游去，肚子里的灯从不熄灭。'] }),
+  // Only on the Rime Flats of Ebbstone Coast, and there always grown (`wild`): one of the difficult ones (hero.js isHard).
+  S('sleet', 'storm', 'attacker', 'uncommon', 'bird', 'kitedive',
+    [st('Rimelet', '霜雏', 83, 51, 42, 60, 0.86, 0.3), st('Sleet Crane', '霰鹤', 120, 75, 60, 82, 2.3, 0.6)],
+    { homes: { rime: 3 }, wild: 1, times: { morning: 1.3 }, weather: { mist: 1.4 }, note: ['Its wings are ice. When they open, you hear a hundred little windows.', '翅膀是冰做的，一张开，就像一百扇小窗在响。'] }),
 ];
 
 export const BY_ID = Object.fromEntries(SPECIES.map(s => [s.id, s]));
