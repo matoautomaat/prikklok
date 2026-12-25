@@ -63,6 +63,12 @@ export function palHelp(x, no) {
   return { id: c.id, kind, got: x.give(kind === 'warm' ? { dumplings: 1 } : x.roll() < 0.5 ? { shards: { [BY_ID[c.species].family]: 1 } } : { stones: { quartz: 1 } }) };
 }
 
+// ---- RIDING: a grown one with a broad back carries you, only to look around (echo/ride.js). speed: times your own run; at: where you sit, in
+// heights of the animal before (+) or behind (-) the middle of its body
+const R = (speed, at = 0) => ({ speed, at });
+export const RIDES = { tingel: R(1.5, -0.24), geodor: R(1.4), snippo: R(1.4, -0.22), mosso: R(1.35, 0.3), dakko: R(1.3) };
+export const rideOf = c => (c?.stage && Object.prototype.hasOwnProperty.call(RIDES, c.species) ? RIDES[c.species] : null);
+
 // An old save had three that walked along. The first one stays with you, all of them are at hand; nobody goes away.
 export function onePal(p, list) {
   const has = id => list.some(c => c.id === id);
