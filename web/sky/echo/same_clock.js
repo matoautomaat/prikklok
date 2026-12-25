@@ -7,6 +7,7 @@
 //                                          hold: a fight or a race runs, that clock is written down, nothing is touched; ride: you stand on something that moves
 //   S.beat(dt)                            s, for what only sways (the great turtles, the boat, wind): the same on every phone, never back and never a jump; once in two hours it begins again
 //   S.on = true                            only while you play together
+//   S.with                                somebody else is here: then the animals keep to their turns (same_wild.js)
 //   S.folk                                 where your friends are, for who looks round at people (friends.js fills it, same_wild.js reads it)
 export const DAY = 1440, BACK = 600, MOST = 0.25; // s in a day of the isles, after which W.t begins again (combat/profile_open.js: clockOf); ms we stay behind, so that a fight never begins in the future; how much faster or slower at most
 const SWAY = 7200; // s: short enough that a shader still counts it finely
@@ -18,7 +19,7 @@ function put(W, C, t) { const d = t - W.t; W.t = t; for (const s of C?.crumbles 
 export function createSame({ store = Date.now, T = { now: () => performance.now() } } = {}) {
   let at = null, off = 0, last = null, sway = null;
   return {
-    on: false, folk: [], get known() { return at != null; }, get about() { return at; }, // about: at most so many ms off
+    on: false, with: false, folk: [], get known() { return at != null; }, get about() { return at; }, // about: at most so many ms off
     measure(server, sent, got, fresh = true) {
       const wide = (got - sent) / 2; if (!(server > 0) || !(wide >= 0) || !Number.isFinite(server + sent + got) || wide > 5000 || !fresh && at != null && wide >= at) return false;
       const o = server - (sent + got) / 2; if (Math.abs(o + got - store()) > 60000) return false; // nonsense: then rather the clock of before

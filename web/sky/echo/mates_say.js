@@ -7,6 +7,7 @@
 //     S.doing(what, anim)           '' or a short word: 'coaster', 'swing', 'book' ... and the pose of your figure ('sit', 'cheer' ...)
 //     S.watch(tale, fell)           after every step of the rules; tale: parts.combat.tale -> { F, kind, on } or null. It looks and never touches F
 //   hearing:   P.gear, P.mates, P.doing, fightOf(P)     as they were at the moment you see P at (a little ago), see createTale below
+//   doingOf(P)                      { what, anim, since, for } as you see him now; for: ms since he began
 //   statsFor(P.gear)                what the drawing of a weapon, a shield and armour asks for (combat/view_carry.js: options.stats)
 import { ITEMS } from './rules/hero.js';
 import { BY_ID, HUES } from './rules/species.js';
@@ -61,7 +62,7 @@ const drawn = o => ({ kind: o.kind, x: o.x, y: o.y, z: o.z, yaw: o.yaw, range: o
 export function createTeller() {
   let clock = () => 0, gear = [], mates = [], doing = ['', '', 0], fresh = false, N = 0, A = null, seen = -1, act = null, old = null, wild = null; const cues = new Map(), foes = [], rows = [], hero = [], ev = [], end = [], held = [], last = [];
   const share = (v, m) => (v > 0 ? Math.max(1, Math.round(100 * Math.min(1, v / (m || 1)))) : 0), say = (type, who, o) => { ev.push(packEvent(type, clock(), who, o)); if (ev.length > 60) ev.shift(); };
-  function begin(F, kind) { if (A) finish('away'); A = { F, n: ++N, kind, at: clock(), told: -1e9, sent: -1e9, said: false }; foes.length = rows.length = hero.length = ev.length = held.length = last.length = 0; cues.clear(); act = null; old = null; wild = {}; if (kind !== 'air') join(F); }
+  function begin(F, kind, group = '') { if (A) finish('away'); A = { F, n: ++N, kind, group: word(group), at: clock(), told: -1e9, sent: -1e9, said: false }; foes.length = rows.length = hero.length = ev.length = held.length = last.length = 0; cues.clear(); act = null; old = null; wild = {}; if (kind !== 'air') join(F); }
   function join(F) { for (const e of F.enemies) if (!e.dummy || A.kind === 'yard') if (!foes.includes(e) && foes.length < FOES) { foes.push(e); A.told = -1e9; } }
   function finish(how) { if (!A) return; end.push({ n: A.n, k: A.kind, z: [Math.round(clock()), Math.max(0, ENDS.indexOf(how))], f: body(!A.said), times: 2 }); if (end.length > 2) end.shift(); act = A.F.hero.action; A = null; hero.length = rows.length = ev.length = 0; }
   function events(F) {
@@ -93,14 +94,14 @@ export function createTeller() {
       if (held[i] && b && t - held[i][0] < 1200) rows.push(held[i]); held[i] = null; rows.push(last[i] = q);
     }); while (rows.length > 60) rows.shift();
   }
-  function body(all) { if (all) { last.length = held.length = 0; old = null; sample(); } const o = { n: A.n, k: KINDS.indexOf(A.kind) }; if (all) o.b = [Math.round(A.at), foes.map(e => [String(e.id).slice(0, 40), e.species, e.stage ? 1 : 0, Math.min(99, Math.max(1, Math.round(e.level || 1))), (e.boss ? 1 : 0) | (e.echo || e.id === 'echo' ? 2 : 0) | (e.leads ? 4 : 0)])]; if (hero.length) o.h = hero.slice(); if (rows.length) o.e = rows.slice(); if (ev.length) o.v = ev.slice(); return o; }
+  function body(all) { if (all) { last.length = held.length = 0; old = null; sample(); } const o = { n: A.n, k: KINDS.indexOf(A.kind) }; if (A.group) o.g = A.group; if (all) o.b = [Math.round(A.at), foes.map(e => [String(e.id).slice(0, 40), e.species, e.stage ? 1 : 0, Math.min(99, Math.max(1, Math.round(e.level || 1))), (e.boss ? 1 : 0) | (e.echo || e.id === 'echo' ? 2 : 0) | (e.leads ? 4 : 0)])]; if (hero.length) o.h = hero.slice(); if (rows.length) o.e = rows.slice(); if (ev.length) o.v = ev.slice(); return o; }
   let gap = 0, sent = null;
   return {
     get fighting() { return !!A; },
     wear(s) { gear = packGear(s?.hero); mates = packMates(s); }, doing(what, anim) { what = word(what); anim = word(anim); if (what === doing[0] && anim === doing[1]) return; doing = [what, anim, Math.round(clock())]; fresh = true; },
     watch(tale, fell = false) {
       const F = tale?.F || null, kind = KINDS.includes(tale?.kind) ? tale.kind : 'wild'; if (A && (A.F !== F || A.kind !== 'air' && !tale.on)) { if (F === A.F && F.frame !== seen) { seen = F.frame; events(F); } if (F === A.F) sample(); finish(F === A.F && ENDS.includes({ escape: 'away' }[F.result] || F.result) ? { escape: 'away' }[F.result] || F.result : fell ? 'fall' : 'away'); }
-      if (!F || F.result && tale.on && !A) return; if (!A) { if (tale.on) { begin(F, kind); seen = -1; } else if (F.hero.action && F.hero.action !== act) { begin(F, 'air'); seen = -1; } else return; }
+      if (!F || F.result && tale.on && !A) return; if (!A) { if (tale.on) { begin(F, kind, tale.group); seen = -1; } else if (F.hero.action && F.hero.action !== act) { begin(F, 'air'); seen = -1; } else return; }
       if (F.frame === seen) return; seen = F.frame; if (A.kind !== 'air') join(F); events(F); if (F.result && tale.on) { sample(); finish({ escape: 'away' }[F.result] || F.result); }
     },
     // for together.js
@@ -119,7 +120,7 @@ export function createTeller() {
 
 // ------------------------------------------------------------ hearing
 // createTale() belongs to one person. .hear(f, now, period) takes in what came; .at(when, now) -> what there is to see at that moment of his clock, or null:
-//   { n, kind, since, over: null | how, hero: { life, shield, dodge, hover, hidden, rage, channel, ward, still, target }, foes: [{ i, id, species, stage, level, boss, echo, leads,
+//   { n, kind, group ('' or the name of a fight that several people share: room for later, tale.group), since, over: null | how, hero: { life, shield, dodge, hover, hidden, rage, channel, ward, still, target }, foes: [{ i, id, species, stage, level, boss, echo, leads,
 //     x, y, z, yaw, lift, life (0..1), stun, broken, open, shield, frost, burn, shock, wet, poison, slow, cue }], events: what happened since you asked last }
 //   cue: { id, move, element, duration, lock, t (s, as in combat/rt_threats.js), light, side, yaw, marks: [shape], gone } or null; an event is what SAY says, with foe: the animal
 // The same objects every time: look at them, do not keep them. After the end it stays another 2.5 s (over is set), then it is null.
@@ -146,7 +147,7 @@ export function createTale() {
   return {
     hear(f, now, period = 250) {
       if (!isObj(f)) return; const n = whole(f.n, 1, 1e6), kind = KINDS[whole(f.k, 0, KINDS.length - 1)]; if (n == null || !kind || n < top) return; let D = L.find(q => q.n === n);
-      if (!D) { if (!Array.isArray(f.b) || L.some(q => q.n > n)) return; const since = num(f.b[0], 0, 1e10); if (since == null) return; if (L.length > 2) L.shift(); D = { n, rows: [], hero: [], ev: [], z: null, heard: now, silent: SILENT, out: { n, kind, since, over: null, hero: { life: 1, shield: 0, target: -1 }, foes: [], events: [] } }; for (const k in HERO) D.out.hero[k] = false; L.push(D); top = n; }
+      if (!D) { if (!Array.isArray(f.b) || L.some(q => q.n > n)) return; const since = num(f.b[0], 0, 1e10); if (since == null) return; if (L.length > 2) L.shift(); D = { n, rows: [], hero: [], ev: [], z: null, heard: now, silent: SILENT, out: { n, kind, group: word(f.g), since, over: null, hero: { life: 1, shield: 0, target: -1 }, foes: [], events: [] } }; for (const k in HERO) D.out.hero[k] = false; L.push(D); top = n; }
       D.heard = now; D.silent = Math.max(SILENT, 3 * period); if (Array.isArray(f.b) && Array.isArray(f.b[1])) f.b[1].slice(0, FOES).forEach((v, i) => { if (i !== D.out.foes.length) return; const q = cleanFoe(v); if (q) D.out.foes.push({ i, ...q, x: 0, y: 0, z: 0, yaw: 0, lift: 0, life: 1, seen: false, cue: null }); });
       for (const q of list(f.h, 30, youOf)) if (q.t > (D.hero.at(-1)?.t ?? -1)) D.hero.push(q); for (const q of list(f.e, 80, rowOf)) { const l = D.rows[q.i] ||= []; if (q.t > (l.at(-1)?.t ?? -1)) l.push(q); while (l.length > 40) l.shift(); }
       for (const e of list(f.v, 60, unpackEvent)) if (e.t >= (D.ev.at(-1)?.t ?? D.past ?? 0)) { D.ev.push(e); D.past = e.t; } while (D.hero.length > 60) D.hero.shift(); while (D.ev.length > 150) D.ev.shift();
@@ -165,8 +166,12 @@ export function createTale() {
 // The fight of somebody as you see it now. Once a picture, after P.at(o): it uses the same moment. now: the clock that P was heard on
 export const fightOf = (P, now) => P?.tale?.at(P.track.when, now) || null;
 
+// What somebody does besides walking and fighting. It is heard a little before you see him do it
+const does = (P, d) => { if (P.doing && d.since === P.doing.since && d.what === P.doing.what && d.anim === P.doing.anim) return; P.did = P.doing || null; P.doing = d; };
+export function doingOf(P) { const when = P.track.when, d = P.doing && P.doing.since > when && P.did ? P.did : P.doing; return d ? { ...d, for: Math.max(0, when - d.since) } : { what: '', anim: '', since: 0, for: 0 }; }
+
 // ------------------------------------------------------------ for together.js: what came in with a greeting or with the steps
-export function meet(P, m) { const was = JSON.stringify([P.gear, P.mates]); P.tale ||= createTale(); P.gear = cleanGear(m.e); P.mates = cleanMates(m.m); const d = cleanDoing(m.d); if (d) P.doing = d; else P.doing ||= { what: '', anim: '', since: 0 }; return JSON.stringify([P.gear, P.mates]) !== was; } // true: something else on, or somebody else along
-export function hear(P, m, now, period) { if (m.d !== undefined) { const d = cleanDoing(m.d); if (d) P.doing = d; } if (!Array.isArray(m.f)) return;
+export function meet(P, m) { const was = JSON.stringify([P.gear, P.mates]); P.tale ||= createTale(); P.gear = cleanGear(m.e); P.mates = cleanMates(m.m); const d = cleanDoing(m.d); if (d) does(P, d); else P.doing ||= { what: '', anim: '', since: 0 }; return JSON.stringify([P.gear, P.mates]) !== was; } // true: something else on, or somebody else along
+export function hear(P, m, now, period) { if (m.d !== undefined) { const d = cleanDoing(m.d); if (d) does(P, d); } if (!Array.isArray(m.f)) return;
   P.room = Math.min(12, (P.room ?? 12) + (now - (P.spoke ?? now)) / 120); P.spoke = now; if (P.room < 1) return; P.room--; for (const f of m.f.slice(0, 4)) P.tale?.hear(f, now, period); // a phone that shouts is not heard; a line that stood still may bring a few at once
 }
