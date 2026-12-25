@@ -36,7 +36,7 @@ import { createSame } from './echo/same_clock.js';
 
 const quiet = new Proxy({}, { get: () => () => {} }); // no sound: every call does nothing
 const mix = (a, b, k) => a + (b - a) * k, wrap = a => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; };
-const HUNTING = ['isles', 'peak', 'castle']; // the lands of profile_replay.js where animals live
+const HUNTING = ['isles', 'peak', 'castle', 'bellwater']; // the lands of profile_replay.js where animals live
 const COMMON = ['common', 'uncommon'], shy = w => !COMMON.includes(BY_ID[w.species].rarity);
 
 export const start = lasting(begin); // it gets up again by itself: again.js
@@ -373,7 +373,7 @@ async function begin({ root, lang = 'en', me = {}, onExit = () => {}, opts = {},
     loading(0.98); warming = true; await w.warm(k => { came = Date.now(); drawn = k; bar(); });
   } catch (e) { return broken(e); } finally { warming = false; }
   if (closed) return gone; ui.loading(1); leave(); last = win.performance.now(); meter.loaded((Date.now() - began) / 1000); state = 'play'; raf = win.requestAnimationFrame(frame); awake(); audio.music?.('race'); await nap(60); if (closed) return gone; go('play'); const here = C.areaAt?.(at.x, at.z); if (opts.from && parts.travel) guard('travel', o => o.land()); else if (here) ui.place(areaName(here)); // you play at once: where you are is only a name at the top
-  hub(); need_('minimap', './echo/minimap.js', 'createMinimap', { goal: () => (wish && wish.x != null && !wish.soft ? wish : null), friends: () => parts.friends?.figs || null, boat: () => C.harbour?.ship || C.harbour || C.jetty || null, night: () => w.look.U.night.value, hide: () => { const R = parts.resto, z = R?.house?.zone; return !!scene || R?.inside > 0.5 || !!R?.busy || C.live && !!R?.room || !!(z && z !== 'out') || !!parts.travel?.busy || el.classList.contains('is-ride') || el.classList.contains('rt-live'); /* a fight: the bars of who you fight stand there */ } }); // map: the small one, at the right
+  hub(); need_('minimap', './echo/minimap.js', 'createMinimap', { goal: () => (wish && wish.x != null && !wish.soft ? wish : null), friends: () => parts.friends?.figs || null, boat: () => C.harbour?.ship || C.harbour || C.jetty || null, night: () => w.look.U.night.value, hide: () => { const R = parts.resto, z = R?.house?.zone; return !!scene || R?.inside > 0.5 || !!R?.busy || C.live && !!R?.room || !!(z && z !== 'out') || !!parts.travel?.busy || el.classList.contains('is-ride') || el.classList.contains('rt-live'); /* a fight: the bars of who you fight stand there */ } }); // map: the small one, at the top left
   (async () => { // the living part, one after another so no picture has to wait
     if (opts.training && !call && !store.state.started) await store.do('start', { species: 'porsela' });
     if (opts.at && !store.state.started) await store.do('start', { species: STARTERS[0] }).catch(() => {}); await inn(); if (closed) return;

@@ -4,10 +4,11 @@ import { DT, emit, cone, disc, lane, yawTo, dist, trace, spot, clamp, turn, cont
 import { heal, hurt, tickStatuses, field } from './rt_hits.js';
 import { AGAIN, COUNTER, forceOf, lifeOf, natureOf } from './rt_nature.js';
 import { GIANTS, LIGHT } from './rt_kits.js';
-import { joints, ended, rammed, curve, pour, MIGHT, reachOf } from './rt_joints.js'; // GIANT
+import { joints, ended, rammed, curve, pour, MIGHT, reachOf, partsOf, hush as silence } from './rt_joints.js'; // GIANT
 import { kitOf, rate, read, choose, free, take, finish, clash, mend, hush, roam, shown as inView, RUN } from './rt_brain.js';
 import { act as doing, answer, begin as habit, due, open as opening, patient, spent, stop } from './rt_habits.js'; // the one habit of every kind
 import { apart, coast } from './rt_walk.js';
+import { hart, raise } from './rt_bellhart.js'; // BELLHART
 
 // The long, heavy moves. Different species share silhouettes, not timings. The quick blows are in rt_kits.js; which
 // comes when is decided in rt_brain.js. Only the masked king and his helpers still go through a fixed list.
@@ -69,6 +70,10 @@ const patterns = {
   eyes: ['dive','shadow',0.95,14,1.75,0,1.35,{lock: 0.3,open: 0.6}],
   tassel: ['tail','water',0.9,12,3.6,1.7,1.2,{open: 0.7,lock: 0.4}],
   ram: ['charge', 'physical', 1.05, 19, 8, 1.7, 1.5, { open: .75 }],
+  // BELLHART. Its line stands still 0,32 s before it goes (lock); in the sweep one side is free (rt_bellhart.js raise)
+  antlers: ['tail', 'physical', .8, 17, 5.6, 3.7, 1.3, { open: .8, lock: .5 }],
+  gore: ['charge', 'physical', 1.1, 22, 13, 2.3, 1.5, { open: .9, lock: .709 }],
+  stomp: ['slam', 'physical', 1, 19, 3.9, 0, 1.4, { open: .85 }],
 };
 export const SHOULDER = .45, DASH = RUN; // how far the shoulder is before the middle of the body; metres a second of a charge
 // The first one is always the animal's own: whoever knows its tell knows the animal.
@@ -99,6 +104,7 @@ const bosses = {
   diepbek: ['lashes steam tide', 'flood rush dart', 'tide scythe crush plunge'],
   donderwiek: ['swoop gale hail', 'flash plunge storm', 'thunder hail plunge final'],
   holle: ['scythe ray quake', 'void lance crush', 'ray scythe orbit void'],
+  bellhart: ['antlers gore stomp', 'stomp antlers gore', 'gore stomp antlers'],
   raijin: ['thunder sweep horns storm', 'plunge storm live flash', 'flash horns final storm'],
   sovereign: ['lance crush ray', 'void orbit flash', 'thunder orbit crush final'],
 };
@@ -129,7 +135,7 @@ function lifeAt(raw, i, boss, level, species) {
   return plain * (second ? 1 : EXTRA) * (1 + LONGER * Math.min(1, level / 8) - .01 * clamp(level - 8, 0, 20)) * (raw.pack ? SHARE[raw.pack - 1] * (raw.leads ? LEADER : 1) : 1);
 }
 // SPEED: every field an animal can ever get stands there from the beginning, so that all animals have one shape and the engine finds them quickly.
-const BLANK = { known: undefined, /* JOIN */ mood: undefined, was: undefined, /* BEAT */ habit: undefined, next: undefined, nextTill: undefined, hab: undefined, whole: undefined, done: undefined, shown: undefined, angry: undefined, chase: undefined, leaves: undefined, countTill: undefined, sips: undefined, pace: undefined, strode: undefined, head: undefined, detour: undefined, around: undefined, wide: undefined, cue: undefined, string: undefined, queue: undefined, last: undefined, fly: undefined, shove: undefined, skid: undefined, round: undefined, leap: undefined, back: undefined, weak: undefined, stuck: undefined, gap: undefined, part: undefined, bend: undefined, struck: undefined, beat: undefined, landed: undefined, soft: undefined, count: undefined, twice: undefined, wheel: undefined, mend: undefined, mendAt: undefined, calling: undefined, called: undefined, spur: undefined, sees: undefined, limp: undefined, rattle: undefined, shaken: undefined, held: undefined, glance: undefined, met: undefined, met21: undefined, lost: undefined, sprang: undefined, wary: undefined, pain: undefined, firm: undefined, nerve: undefined, gravity: undefined, wind: undefined, shadow: undefined, frost: undefined, shock: undefined, vulnerable: undefined, ember: undefined, burnSkill: undefined, drained: undefined, down: undefined, idle: undefined, rate: undefined, side: undefined, bite: undefined, again: undefined, puddle: undefined, move: undefined, leads: undefined, job: undefined, pack: undefined, temper: undefined, stationary: undefined, dummy: undefined, startled: undefined, drill: undefined, elder: undefined, home: undefined, saw: undefined };
+const BLANK = { known: undefined, /* JOIN */ mute: undefined, neck: undefined, knee: undefined, tolls: undefined, stomp: undefined, /* BELLHART */ mood: undefined, was: undefined, /* BEAT */ habit: undefined, next: undefined, nextTill: undefined, hab: undefined, whole: undefined, done: undefined, shown: undefined, angry: undefined, chase: undefined, leaves: undefined, countTill: undefined, sips: undefined, pace: undefined, strode: undefined, head: undefined, detour: undefined, around: undefined, wide: undefined, cue: undefined, string: undefined, queue: undefined, last: undefined, fly: undefined, shove: undefined, skid: undefined, round: undefined, leap: undefined, back: undefined, weak: undefined, stuck: undefined, gap: undefined, part: undefined, bend: undefined, struck: undefined, beat: undefined, landed: undefined, soft: undefined, count: undefined, twice: undefined, wheel: undefined, mend: undefined, mendAt: undefined, calling: undefined, called: undefined, spur: undefined, sees: undefined, limp: undefined, rattle: undefined, shaken: undefined, held: undefined, glance: undefined, met: undefined, met21: undefined, lost: undefined, sprang: undefined, wary: undefined, pain: undefined, firm: undefined, nerve: undefined, gravity: undefined, wind: undefined, shadow: undefined, frost: undefined, shock: undefined, vulnerable: undefined, ember: undefined, burnSkill: undefined, drained: undefined, down: undefined, idle: undefined, rate: undefined, side: undefined, bite: undefined, again: undefined, puddle: undefined, move: undefined, leads: undefined, job: undefined, pack: undefined, temper: undefined, stationary: undefined, dummy: undefined, startled: undefined, drill: undefined, elder: undefined, home: undefined, saw: undefined };
 export function enemy(raw, i) {
   const { level = 1, species } = raw, kind = BY_ID[species], boss = raw.boss === true ? species : raw.boss;
   const max = raw.max || Math.round(lifeAt(raw, i, boss, level, species) * (raw.elder ? 1.35 : 1));
@@ -191,7 +197,7 @@ function track(F, e, q) {
       const length = move !== 'charge' ? range : old ? s.range : dist(e, trace(F, e, yaw, range));
       const width = move === 'beam' ? size * Math.min(1, .14 + q.t * 4 / q.duration) : size;
       Object.assign(s, lane(e, yaw, length, width), { short: range - length });
-    } else if (move === 'breath' || move === 'tail') Object.assign(s, cone(e, yaw, range, size));
+    } else if (move === 'breath' || move === 'tail') { Object.assign(s, cone(e, yaw, range, size)); if (hart(e) && !q.light) raise(F, e, q); }
     else if (move === 'meteor' || move === 'pool' || move === 'dive') {
       const at = i ? spot(p, yaw + (i === 1 ? 1.48 : -1.48), range * 2.3) : p;
       const pool = q.id === 'live' && e.puddle?.remaining > 0;
@@ -326,6 +332,7 @@ function advance(F, e, q) {
 
 function changePhase(F, e, phase) {
   if (e.cue) clear(F, e, e.cue);
+  if (hart(e)) silence(F, e); // BELLHART
   stop(F, e, 'end'); e.string = e.last = e.next = null; e.phase = phase; e.sequence = 0; e.rest = .48; e.stagger = 0;
   if (e.boss === 'sovereign' || e.boss === 'holle') e.shield = Math.round(e.max * .08);
   if (e.boss === 'raijin' && phase === 2) {
@@ -418,7 +425,7 @@ function act(F, e) {
     return;
   }
   if (e.boss) {
-    const phase = e.hp > .7 * e.max ? 1 : e.hp > .35 * e.max ? 2 : 3;
+    const [half, last] = partsOf(e), phase = e.hp > half * e.max ? 1 : e.hp > last * e.max ? 2 : 3;
     // Finish the committed attack before changing phase, even on a big combo.
     if (e.phase !== phase && !e.cue && !e.string && !(e.habit && e.open > 0)) changePhase(F, e, phase);
     if (e.boss === 'raijin' && e.move !== 'dive') {
