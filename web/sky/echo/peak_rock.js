@@ -7,6 +7,8 @@
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { picture, once, sheet, squeeze } from '../fetch.js';
 import { loadPack } from '../look.js';
+import { hidden } from './peak_veil.js';
+import { Field, chop } from '../herd.js';
 
 const { min, max, abs, hypot, sin, cos, PI, exp } = Math, clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x), calm = (a, b, dt, k) => a + (b - a) * (1 - exp(-k * dt));
 const VERT = `attribute vec4 aL; varying vec4 vL; varying vec3 vW, vN; varying float vI;
@@ -89,7 +91,11 @@ export async function createRock({ w, look, C }) {
   const mesh = (n, m, to) => { const o = new THREE.Mesh(geo[n], m), p = info.place[n]; o.name = n; o.position.set(p[0], p[1], p[2]); o.scale.setScalar(p[3]); o.updateMatrix(); o.matrixAutoUpdate = false; to.add(o); return o; };
   for (const n in geo) if (!info.place[n]) delete geo[n];
   if (geo.walk && Q.mouth) { const p = geo.walk.attributes.position, m = Q.mouth, o = info.place.walk, k = o[3]; for (let i = 0; i < p.count; i++) { const x = p.getX(i) * k + o[0] - m.x, y = p.getY(i) * k + o[1], z = p.getZ(i) * k + o[2] - m.z; if (abs(y) < 0.6 && x * m.ox + z * m.oz > -1.6 && hypot(x, z) < 13) p.setY(i, Math.round((y - 0.45 - o[1]) / k)); } p.needsUpdate = true; } // before the opening the meadow is the floor: the bare slab lies under the grass, not through it
-  for (const n in geo) { if (/^(rock|walk|nest|quarry|mark)/.test(n)) { const o = mesh(n, n === 'mark' ? OUT2 : OUT, out); if (/^(rock|walk|nest)/.test(n)) { o.receiveShadow = false; } } const k = /^(?:in|gl)_(\w)/.exec(n)?.[1]; if (k) { ins[k] ||= new THREE.Group(); mesh(n, IN, ins[k]); } }
+  // the outside is one thing to draw, cut into squares of 9 m: only those in view, and not what stands behind the mountain itself (world.js asks this once a picture)
+  const face = new Field(OUT, Object.keys(geo).filter(n => /^(rock|walk|nest|quarry)/.test(n)).map(n => { const s = geo[n], q = info.place[n], a = s.attributes.position, pos = new Float32Array(a.count * 3), idx = Uint32Array.from(s.index.array), g = new THREE.BufferGeometry(); for (let i = 0; i < a.count; i++) { pos[i * 3] = a.getX(i) * q[3] + q[0]; pos[i * 3 + 1] = a.getY(i) * q[3] + q[1]; pos[i * 3 + 2] = a.getZ(i) * q[3] + q[2]; }
+    const plain = (b, m) => { const o = new b.array.constructor(a.count * m); for (let i = 0; i < a.count; i++) for (let c = 0; c < m; c++) o[i * m + c] = b.isInterleavedBufferAttribute ? b.data.array[i * b.data.stride + b.offset + c] : b.array[i * b.itemSize + c]; return new THREE.BufferAttribute(o, m, b.normalized); }, cuts = chop(pos, idx, 9, 0.1);
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', plain(s.attributes.normal, 3)); g.setAttribute('aL', plain(s.attributes.aL, 4)); g.setIndex(new THREE.BufferAttribute(idx, 1)); return { geo: g, cuts, on: true }; })); face.name = 'face'; out.add(face); own.push(face); if (w.nature) w.nature.guest = { field: face, behind: hidden };
+  for (const n in geo) { if (n === 'mark') mesh(n, OUT2, out); const k = /^(?:in|gl)_(\w)/.exec(n)?.[1]; if (k) { ins[k] ||= new THREE.Group(); mesh(n, IN, ins[k]); } }
   for (const k in ins) group.add(ins[k]);
 
   // ------------------------------------------------------------ what moves with the rules: planks, stones, tiles, doors
@@ -145,5 +151,5 @@ export async function createRock({ w, look, C }) {
   }
   return { group, geo, info, U, OUT, IN, OUT2, IN2, out, ins, put, halos, mist, flames, light, flash(k = 1) { flash.v = k; }, get door() { return kDoor; }, set door(v) { kDoor = v; }, update, end() { halos.end(); mist.end(); },
     ring(x, z, r, k) { U.uRing.value.set(x, z, r, k); }, puff(x, y, z, n = 5, c = [0.30, 0.32, 0.38], a = 0.4, r = 1.2) { for (let i = 0; i < n && puffs.length < 16; i++) puffs.push({ x, y, z, vx: (Math.random() - 0.5) * 1.6, vy: 0.2 + Math.random() * 0.7, vz: (Math.random() - 0.5) * 1.6, r: r * (0.7 + Math.random() * 0.6), a, c, t: 0, life: 1.4 + Math.random() }); },
-    dispose() { group.removeFromParent(); for (const n in geo) geo[n].dispose(); for (const o of own) o.dispose?.(); tRock.dispose(); tCliff.dispose(); } };
+    dispose() { if (w.nature?.guest?.field === face) w.nature.guest = null; group.removeFromParent(); for (const n in geo) geo[n].dispose(); for (const o of own) o.dispose?.(); tRock.dispose(); tCliff.dispose(); } };
 }

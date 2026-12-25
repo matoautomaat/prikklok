@@ -2,11 +2,12 @@
 // straight, walks the whole way without one jump; a wall holds it at the edge; who falls comes back; and in front of the mountain live small animals to learn on.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { makeCourse, M, R, TAU, roundAt } from '../../web/sky/places/peak.js';
+import { makeCourse, M, R, TAU, roundAt, rockAt } from '../../web/sky/places/peak.js';
 import { createRace, newRunner, floorAt, DT } from '../../web/sky/sim.js';
 import { createBack, DROP, STAY } from '../../web/sky/echo/peak_back.js';
 import { wildsAt } from '../../web/sky/echo/rules/wilds.js';
 import { moodOf } from '../../web/sky/echo/rules/mood.js';
+import { CORES, hidden } from '../../web/sky/echo/peak_veil.js';
 import { LANDS } from '../../web/sky/echo/rules/lands.js';
 
 const C = makeCourse({ level: 1 }); C.late(); const { hypot, sin, cos, min, max, abs, atan2 } = Math, way = C.plan.way, N = way.length;
@@ -50,4 +51,10 @@ test('at the foot live eight to twelve small animals, nearly all yellow, one or 
   for (const h of meadow) { assert.ok(h.z > 15 && h.y < 3, h.id); for (const q of meadow) if (q !== h) assert.ok(hypot(q.x - h.x, q.z - h.z) > 9, `${h.id} next to ${q.id}`); for (const q of way) assert.ok(q[1] > 4 || hypot(q[0] - h.x, q[2] - h.z) > 5, `${h.id} on the path`); for (let k = 0; k < 12; k++) { const y = floorAt(C, h.x + 3.5 * sin(k), h.z + 3.5 * cos(k), h.y + 1); assert.ok(abs(y - h.y) < 1.2, `${h.id}: no room to fight`); } }
   let n = 0, good = 0, reds = 0, few = 0; for (let k = 0; k < 240; k++) { const l = wildsAt(t0 + k * 180000, C.homes).filter(w => w.area === 'meadow'), red = l.filter(w => moodOf(w, H.get(w.home), hero, C.start) === 'red').length; n++; reds += red; if (l.length >= 8 && l.length <= 12) good++; if (red >= 1 && red <= 2) few++; assert.ok(l.length >= 6 && l.length <= 12, `${l.length} at once`); assert.ok(red <= 5 && red < l.length / 2); for (const w of l) { seen.add(w.id); assert.ok(w.level >= 2 && w.level <= 4, `level ${w.level}`); assert.equal(moodOf(w, H.get(w.home), { level: 2, wins: 0 }, C.start), 'yellow'); } }
   assert.ok(good > n * 0.9, `${good} of ${n} times 8 to 12`); assert.ok(few > n * 0.75, `${few} of ${n} times one or two red`); assert.ok(seen.size > 500);
+});
+test('what is left out of the picture really stands behind the mountain', () => {
+  // the cores lie wholly inside the rock you see (rockAt < 0 there), at every height and on every side
+  for (const [y0, y1, r0, k] of CORES) for (let y = max(8, y0); y <= y1; y += 0.5) for (let i = 0; i < 180; i++) { const a = i / 180 * TAU, r = r0 - k * y; assert.ok(rockAt(M[0] + r * sin(a), M[1] + r * cos(a), y) < 0, `core outside the rock at ${y} m, side ${a.toFixed(2)}`); }
+  const box = (x, y, z, h = 2) => [x - h, y - h, z - h, x + h, y + h, z + h], eye = { x: 0, y: 4, z: 58 }; assert.ok(hidden(eye, box(0, 4, -60))); assert.ok(!hidden(eye, box(0, 4, 40))); assert.ok(!hidden(eye, box(48, 4, -30))); assert.ok(!hidden(eye, box(0, 126, -12)));
+  let n = 0; for (let i = 4; i < N; i += 7) { const [x, y, z] = way[i], e = { x, y: y + 2, z }; for (const j of [-3, -1, 1, 3, 6]) if (way[i + j]) { const q = way[i + j]; assert.ok(!hidden(e, box(q[0], q[1], q[2], 1.5)), `the path beside you is gone at ${i}`); } const o = [2 * M[0] - x, y, 2 * M[1] - z]; if (hidden(e, box(...o, 1))) n++; } assert.ok(n > 30, `${n}`);
 });
