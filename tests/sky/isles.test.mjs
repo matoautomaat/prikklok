@@ -16,7 +16,7 @@ function facts() {
   const row = o => '  { ' + Object.entries(o).map(([k, v]) => `${k}: ${typeof v === 'string' ? `'${v}'` : typeof v === 'number' ? n2(v) : JSON.stringify(v)}`).join(', ') + ' },', list = (name, l) => `export const ${name} = [\n${l.map(row).join('\n')}\n];`;
   return ['// ECHO ISLES: the homes, finds, stones, places and wonders of the world as plain data, for the server (it cannot load the world itself).',
     '// Written by `node tests/sky/isles.test.mjs --write` from places/isles.js: change it there, never here.', `export const VERSION = ${WORLD};`,
-    list('HOMES', C.homes.map(({ id, area, x, y, z, r, slots, kind }) => ({ id, area, x, y, z, r, slots, kind }))), list('FINDS', C.finds.map(({ id, area, kind, x, y, z }) => ({ id, area, kind, x, y, z }))),
+    list('HOMES', C.homes.map(({ id, area, x, y, z, r, slots, kind, busy }) => ({ id, area, x, y, z, r, slots, kind, ...(busy ? { busy } : {}) }))), list('FINDS', C.finds.map(({ id, area, kind, x, y, z }) => ({ id, area, kind, x, y, z }))),
     list('STONES', C.stones.map(({ id, area, x, y, z }) => ({ id, area, x, y, z }))), list('SPOTS', C.spots.map(({ id, size }) => ({ id, size }))), list('WONDERS', C.wonders.map(({ id, kind, area, x, y, z }) => ({ id, kind, area, x, y, z }))), ''].join('\n');
 }
 if (process.argv.includes('--write')) { writeFileSync(HOMES, facts()); console.log('written', HOMES.pathname); }

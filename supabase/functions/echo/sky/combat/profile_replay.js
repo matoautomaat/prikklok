@@ -18,6 +18,7 @@ const maps = {
   isles: () => import('../places/isles.js'),
   peak: () => import('../places/peak.js'),
   castle: () => import('../places/castle.js'), bellwater: () => import('../places/bellwater.js'), skerry: () => import('../places/skerry.js'),
+  haunt: () => import('../places/haunt.js'),
 };
 async function terrain(land, local, open) {
   if (typeof land !== 'string' || !Object.hasOwn(maps, land)) bad();

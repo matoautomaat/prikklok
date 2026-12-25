@@ -7,13 +7,14 @@ import { FROM, FILES, stale } from './copy.mjs';
 import { SPECIES, BY_ID, FAMILIES, ROLES, RARITY, TEMPERS, ABILITIES, HUES, MAX_LEVEL } from '../../web/sky/echo/rules/species.js';
 import { STATS, statsOf, xpFor, addXp, canGrow, grown, levelled } from '../../web/sky/echo/rules/grow.js';
 import { MIN, DAY, skyAt, nextTime, starAt, tuneOf } from '../../web/sky/echo/rules/clock.js';
-import { wildsAt, wildById, WINDOW, GRACE } from '../../web/sky/echo/rules/wilds.js';
+import { wildsAt, wildById, WINDOW, LIFE, GRACE } from '../../web/sky/echo/rules/wilds.js';
 import { createBattle, playBattle, synergiesOf, against, SWEET } from '../../web/sky/echo/rules/battle.js';
 import { KEEPERS, STONE_AREAS, teamOf } from '../../web/sky/echo/rules/keepers.js';
 import { createCore, applyAnswer, emptyState, REFUSALS, STARTERS, THINGS, WONDER_GIFTS, MAX_CREATURES, BACK, CAMP_BACK, EVEN } from '../../web/sky/echo/rules/core.js';
 import { memoryDb } from '../../web/sky/echo/rules/memory.js';
 import { join } from './friends.mjs';
 import { rng, hash, shuffle } from '../../web/sky/echo/rules/rand.js';
+import { LANDS } from '../../web/sky/echo/rules/lands.js';
 import { HOMES, FINDS, SPOTS, STONES, WONDERS } from '../../web/sky/echo/rules/homes.js';
 
 const T0 = 1.76e12, IDS = SPECIES.map(s => s.id), TEMPER = Object.keys(TEMPERS), mean = l => l.reduce((a, b) => a + b, 0) / l.length;
@@ -37,7 +38,7 @@ test('the copies next to the Edge Function are the same (node tests/echo/copy.mj
 // ------------------------------------------------------------------------------------------------ the data
 test('all kinds: complete, in both languages, two or more of every family, and nothing points to nowhere', () => {
   assert.ok(SPECIES.length >= 12); assert.equal(new Set(IDS).size, IDS.length); assert.equal(new Set(SPECIES.flatMap(s => s.stages.flatMap(x => x.name))).size, SPECIES.length * 4, 'every name once');
-  const areas = new Set(HOMES.map(h => h.area));
+  const areas = new Set([...HOMES, ...Object.values(LANDS).flatMap(l => l.HOMES)].map(h => h.area));
   for (const s of SPECIES) {
     assert.ok(FAMILIES[s.family] && ROLES[s.role] && RARITY[s.rarity] && ABILITIES[s.ability], s.id); both(s.note, s.id);
     assert.equal(s.stages.length, 2); s.stages.forEach(x => both(x.name, s.id));
@@ -99,14 +100,14 @@ test('the wild ones: the same for everybody, never too many of a kind, always a 
     assert.equal(new Set(l.map(w => w.id)).size, l.length);
     for (const w of l) {
       const s = BY_ID[w.species], k = w.area + w.species; by[k] = (by[k] || 0) + 1; count[w.species] = (count[w.species] || 0) + 1;
-      assert.ok(w.since <= t && w.until > t && w.until - w.since === WINDOW && w.stage === 0 && TEMPERS[w.temper] && HUES[w.hue]); assert.ok(w.area === 'moon' || s.homes[w.area], k);
-      assert.ok(by[k] <= (s.rarity === 'rare' || s.rarity === 'mythic' ? 1 : s.rarity === 'common' && w.area === 'meadow' ? 3 : 2), `${by[k]} x ${k}`);
+      assert.ok(w.since <= t && w.until > t && w.until - w.since === (w.area === 'camp' ? WINDOW : LIFE) && w.stage === 0 && TEMPERS[w.temper] && HUES[w.hue]); assert.ok(w.area === 'moon' || s.homes[w.area], k);
+      const room = HOMES.reduce((q, h) => q + (h.area === w.area ? h.slots : 0), 0); assert.ok(by[k] <= (s.rarity === 'mythic' ? 1 : s.rarity === 'rare' ? Math.max(1, Math.ceil(room / 7)) : Math.max(6, Math.ceil(room / 3) + 1)), `${by[k]} x ${k}`);
     }
     for (const h of close) assert.ok(l.some(w => w.home === h.id && BY_ID[w.species].rarity === 'common' && w.level <= 3), `nobody at ${h.id}`); // never an empty start
     if (skyAt(t).phase === 'night' && skyAt(t).k > 0.4 && skyAt(t).k < 0.9) assert.ok(l.some(w => w.species === 'lumi' && w.area === 'grove'), 'Lumi is in the grove at night');
   }
-  for (const id of IDS) assert.ok(count[id] > 0, `${id} never came`); const m = mean(IDS.filter(i => BY_ID[i].rarity === 'common').map(i => count[i]));
-  assert.ok(count.inkra < count.lumi && count.lumi < m && count.inkra < m / 4, JSON.stringify(count)); assert.ok(mean(sum) > 25 && mean(sum) < 90, String(mean(sum)));
+  for (const id of IDS.filter(i => !BY_ID[i].wild)) assert.ok(count[id] > 0, `${id} never came`); const m = mean(IDS.filter(i => BY_ID[i].rarity === 'common').map(i => count[i]));
+  assert.ok(count.inkra < count.lumi && count.lumi < m && count.inkra < m / 4, JSON.stringify(count)); const all = HOMES.reduce((q, h) => q + h.slots, 0); assert.ok(mean(sum) > all * .95 && mean(sum) <= all, 'the world is full: ' + mean(sum) + ' of ' + all);
   const w = wildsAt(T0, HOMES)[0]; assert.deepEqual(wildById(w.id, w.until - 1, HOMES), w); assert.deepEqual(wildById(w.id, w.until + GRACE - 1000, HOMES), w); assert.equal(wildById(w.id, w.until + GRACE + 1000, HOMES), null);
   for (const bad of ['', 'x', null, 5, 'a'.repeat(99), w.id + '0']) assert.equal(wildById(bad, T0, HOMES), null);
 });

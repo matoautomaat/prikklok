@@ -47,7 +47,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
   const look = createLook({ scene: w.scene, camera: w.camera, floor }); let cutting = null, charged = null; // LOOK: the kit; the blow that has its cut; the element of the spell you cast just before
   const impact = createImpact({ ink, art: look, beast, floor, you, cam, input, camera: w.camera }), knock = hits(audio);
   const giants = createGiants({ ink, camera: w.camera, cam, floor, beast, audio }); // GIANT: the five of the dark mountain have their own bodies, signs and end
-  const spells = createSpells({ look: w.look, scene: w.scene, camera: w.camera, you, beast, floor, ink, cam, input }), voices = createSpellSound(audio); // SPELLS-1
+  const spells = createSpells({ w, look: w.look, scene: w.scene, camera: w.camera, you, beast, floor, ink, cam, input }), voices = createSpellSound(audio); // SPELLS-1
   const steps = createDodge({ ink, you, floor, camera: w.camera }), judge = createReader(); let countered = -1; // DODGE
   const tricks = createTricks({ ink, camera: w.camera }); // HIT
   const flashes = Array.from({ length: 48 }, () => ({ time: 0, event: null }));
@@ -361,7 +361,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
     }
     marks.finish(); knock.update(F, !dt);
     if (F) impact.look();
-    spells.draw(F, dt, events, { low, reduced, weapon: m || null }); voices.update(F, dt, events, !dt); // SPELLS-1
+    spells.draw(F, dt, events, { low, reduced, weapon: m || null, stats: options.stats }); voices.update(F, dt, events, !dt); // SPELLS-1
     if (F?.hero.rage) you.root.visible = false; // the bear stands in your place. With 15 you are seen all the way: a body that is gone for a moment looks like a fault
   }
   return { pose, frame, impact, giants, warm: k => { spells.warm(); return knock.warm(k); }, /* SCREEN */ waiting: () => ink.waiting(w.look) || look.waiting(w.look) || spells.waiting(w.look) || marks.waiting(w.look), fading: e => e.hp <= 0 && !giants.is(e) && impact.over(e), drop: drop.show, sound: e => music.cue(e), // GROW

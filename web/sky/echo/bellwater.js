@@ -6,6 +6,7 @@ import { BELLS, GROVE, LIFT, POOL, STAG, TRACKS } from '../places/bellwater.js';
 import { build } from './bellwater/build.js';
 import { createBells } from './beasts/bellhart_bells.js';
 import { createThroat } from './beasts/croaker_throat.js';
+import { createBristles } from './beasts/plough_bristles.js';
 import { createWild } from './bellwater/wilds.js';
 import { createFolk } from './folk.js';
 const { PI, sin, cos, hypot, atan2, min, max, abs, random } = Math, ID = 'bellhart', GONE = 75, CREW = [[-4.6, 47.2, -2.2], [-8.6, 47.4, 2.2]]; // GONE: seconds until it stands at its water again
@@ -37,7 +38,10 @@ export function createBellwater(X) {
   };
   // ------------------------------------------------------------ Pearl Croaker in its pool, and one door for whoever fights (combat/lair.js asks by name)
   const toad = createWild(X, { id: 'croaker', g: C.guards.find(q => q.id === 'croaker'), rest: 'sit', key: 'throat', make: B => createThroat(B, w.look), notice() { toad.body?.throat.set(.8); play('bigbell', { vol: .3, pitch: .5, at: [me.x, me.y, me.z], reach: 30 }); },
-    won(r) { ui.say(r ? t('bw.wonfrog', { n: r.core || 0 }) : t('bw.later'), { icon: r ? 'crystal' : 'offline', ms: 4200 }); } }), WILD = { croaker: toad };
+    won(r) { ui.say(r ? t('bw.wonfrog', { n: r.core || 0 }) : t('bw.later'), { icon: r ? 'crystal' : 'offline', ms: 4200 }); } });
+  // Maple Plough in its grove: the same promises (bellwater/wilds.js)
+  const boar = createWild(X, { id: 'plough', g: C.guards.find(q => q.id === 'plough'), rest: 'root', key: 'bristles', make: B => createBristles(B, w.look), notice() { boar.body?.bristles.rise(1); play('rustle', { vol: .6, pitch: .6, at: [me.x, me.y, me.z], reach: 30 }); },
+    won(r) { ui.say(r ? t('bw.wonboar', { n: r.core || 0 }) : t('bw.later'), { icon: r ? 'crystal' : 'offline', ms: 4200 }); } }), WILD = { croaker: toad, plough: boar };
   const busy = () => fighting || Object.values(WILD).some(q => q.fighting), LAIR = { realtime: null, bowed: () => false, fresh: () => false };
   for (const f of ['lend', 'body', 'awake', 'heard', 'notice', 'calm', 'take', 'back', 'won']) LAIR[f] = (id, ...a) => {
     if (f === 'heard') { for (const k in WILD) if (k !== id) WILD[k].lair.forget(); if (WILD[id] && call) call.at = -1e9, call.ok = false; } // the service remembers one lair at a time
@@ -62,8 +66,8 @@ export function createBellwater(X) {
     for (const c of crew) { const e = hypot(me.x - c.x, me.z - c.z); if (e < 2.6 && (!near || e < near.d)) near = { id: 'crew', d: e, x: c.x, z: c.z, icon: 'person', label: t('bw.talk'), name: t('bw.crewname'), use() { c.a.play?.('wave', { once: true }); ui.say(t(c === crew[0] ? 'bw.crew' : 'bw.crew2'), { icon: 'person', ms: 3600 }); } }; }
   }
   return {
-    lair: LAIR, L, get stag() { return S; }, get toad() { return toad.body; }, get near() { return near; }, get busy() { return false; }, get view() { return null; }, first: () => ready, where: k => (k === 'bells' ? { ...g.stand } : C.start),
-    update(dt) { T += dt; L.update(dt, me); wharf(dt); stag(dt); toad.update(dt); road(dt); offers(); },
-    pose() {}, hands() {}, stop() {}, dispose() { gone = true; toad.dispose(); F?.dispose?.(); if (S) { S.bells.dispose(); S.root.removeFromParent(); crowd()?.free?.(S); S = null; } L.dispose(); },
+    lair: LAIR, L, get stag() { return S; }, get toad() { return toad.body; }, get boar() { return boar.body; }, get near() { return near; }, get busy() { return false; }, get view() { return null; }, first: () => ready, where: k => (k === 'bells' ? { ...g.stand } : C.start),
+    update(dt) { T += dt; L.update(dt, me); wharf(dt); stag(dt); toad.update(dt); boar.update(dt); road(dt); offers(); },
+    pose() {}, hands() {}, stop() {}, dispose() { gone = true; toad.dispose(); boar.dispose(); F?.dispose?.(); if (S) { S.bells.dispose(); S.root.removeFromParent(); crowd()?.free?.(S); S = null; } L.dispose(); },
   };
 }
