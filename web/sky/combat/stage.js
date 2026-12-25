@@ -40,7 +40,7 @@ export const worthOf = (key, rank, zh) => {
 export function createStage({ w, you, at, audio, settings, beasts = null, zh = false } = {}) {
   if (!w?.scene || !you || !at) return empty();
   const scene = w.scene, camera = w.camera, own = new Set(), put_ = new Map(), kept = new Map(), hidden = [], worn = [], sprites = {};
-  let on = false, glow = null, view = null, still = null, body = null, stone = null, flat = null, paint = [], sign = null, disposed = false;
+  let held = 0, on = false, glow = null, view = null, still = null, body = null, stone = null, flat = null, paint = [], sign = null, disposed = false;
   let mode = null, show = null, fitted = { stats: null, focus: null, face: 'happy', hold: false }, age = 0, rect = null;
   const now = { turn: .35, spin: 0, tall: 1.62, mid: .78, look: null };
   const p = {}, X = { x: 0, y: 0, z: 0, yaw: 0, gx: 0, gz: 0, face: null }, straw = [], friends = new Map(), models = new Map(), events = [];
@@ -66,7 +66,7 @@ export function createStage({ w, you, at, audio, settings, beasts = null, zh = f
       const plate = (g, r0, r1, h, y, color) => { const m = new T.Mesh(new T.CylinderGeometry(r0, r1, h, 64), w.look.toon({ color })); m.position.y = y; m.receiveShadow = true; g.add(m); };
       stone = new T.Group(); plate(stone, 1, 1, .06, -.03, 0xf3ead2); plate(stone, 1.05, 1.02, .045, -.062, 0x3f9484); plate(stone, 1, .72, .16, -.16, 0xe6d9b8);
       flat = new T.Group(); plate(flat, 1, 1, .05, -.026, 0xf3ead2); plate(flat, 1.012, 1, .05, -.06, 0x3f9484);
-      for (const g of [stone, flat]) { g.name = 'stage-floor'; g.userData.first = true; g.visible = false; scene.add(g); }
+      for (const g of [stone, flat]) { g.name = 'stage-floor'; g.userData.first = 4; g.visible = false; scene.add(g); }
       body = strawBody();
       sign = createSign(); sign.mesh.visible = false; scene.add(sign.mesh);
       view = createCombatView({ w, you, audio: quiet, cam: { shake() {}, kick() {} }, input: { rumble() {}, buzz() {} }, beast: e => models.get(e?.id) || null, floor: () => at.y });
@@ -76,7 +76,7 @@ export function createStage({ w, you, at, audio, settings, beasts = null, zh = f
   function dummy(i) { // straw figure i, made once and kept
     if (straw[i]) return straw[i];
     const m = w.look.toon({ kind: 'cloth', vertexColors: true, color: '#' + (0xffffff - 16 - i).toString(16) }), B = new Straw(body, m, { x: 0, y: 0, z: 0, yaw: 0, k: 1 });
-    B.root.rotation.order = 'YXZ'; B.root.userData.first = true; w.look.outline?.(B.mesh, 1); claim(() => scene.add(B.root)); paint.push(m); return straw[i] = B;
+    B.root.rotation.order = 'YXZ'; B.root.userData.first = 3 - i * .1; w.look.outline?.(B.mesh, 1); claim(() => scene.add(B.root)); paint.push(m); return straw[i] = B;
   }
   function animal(name, i) { // a real animal; null until it has come
     if (!beasts) return null; if (!beasts.ready(name)) { beasts.load(name)?.catch?.(() => {}); return null; }
@@ -173,6 +173,7 @@ export function createStage({ w, you, at, audio, settings, beasts = null, zh = f
   function drive(dt) {
     if (!show.F) { if (!begin(show.half || 0)) return; }
     if (show.over) { show.idle = true; return; }
+    if (!show.t && held < 4 && (w.look.isWaiting?.(flat) || show.F.enemies.some(e => { const B = models.get(e.id); return B && w.look.isWaiting?.(B.root); }))) { held += dt; return; } // the picture is still learning whom it hits: you stand ready, never a blow at nobody
     const long = length();
     if (show.t < long) { show.acc = min(show.acc + dt, 3 * DT); while (show.acc >= DT - 1e-6 && show.t < long) { step(); show.acc -= DT; } return; } // never catching up
     // over: a short rest, and whoever went away runs back to the middle

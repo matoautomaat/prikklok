@@ -25,6 +25,11 @@ test('the skill succeeds in its own example, at every rank: it hits, throws, hea
     assert.ok(got.has(how[k] || 'hit'), `${k} rank ${r}: ${[...got]}`); assert.ok(!got.has('broken'), k + ' is broken off');
   }
 });
+test('an example waits until whom it hits can be seen, but never for ever', () => {
+  const { G, W } = fresh(); let wait = true; W.w.look.isWaiting = () => wait; G.enter(); G.show('8', setup('8', 1)); let t = 0; const go = n => { for (let i = 0; i < n; i++) G.frame(1 / 60, t += 1 / 60, R, { low: true }); };
+  go(30); assert.equal(G.debug.show.t, 0); wait = false; go(30); assert.ok(G.debug.show.t > .3);
+  const b = fresh(); b.W.w.look.isWaiting = () => true; b.G.enter(); b.G.show('8', setup('8', 1)); for (let i = 0; i < 330; i++) b.G.frame(1 / 60, i / 60, R, { low: true }); assert.ok(b.G.debug.show.t > .3);
+});
 test('what a gift or a lesson adds is a real difference in the number you see', () => {
   const { G } = fresh(); G.enter();
   for (const k of [...Object.keys(GIFTS), ...BRANCHES.map(b => 'root.' + b.id)]) { if (!SHOWS[k].two) continue; assert.ok(G.show(k, setup(k, GIFTS[k] ? 3 : 1))); const q = run(G); assert.notEqual(q.after, null, k + ' has no number'); assert.notEqual(q.before, q.after, `${k}: ${q.before} stays ${q.after}`); }
