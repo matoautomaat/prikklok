@@ -2,6 +2,8 @@
 // Only there while "Samen spelen" is on in the book (it is off until you put it on): then you see them and they see you, never the one without the other.
 // The talking is in together.js. Without a connection, or when the picture is not in view, nobody is there and the game is as it always was.
 //   const F = createFriends({ w, C, me, X, ui, audio, save, t, call, here, line, trials, climb })     line, call: how to talk (play.js brings pretend ones)
+//   quiet() -> true: a film or a game of its own, nobody is drawn      fight() -> null, or your own fight ({ x, z } of your animal, or true): friends stay, but thin and out of the way
+//   crowd() -> the animals, arms() -> weapons are carried in this land: what a friend holds, his blows, his spells and who walks with him are drawn by mates_show.js
 //   climb() -> the race to the sky castle (race.js) or null: who strikes the gong takes along who stands near it
 //   F.set(on)      F.update(dt, real)      F.near  somebody to wave to, for the button      F.dots  for the map      F.names, F.state  for the book
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
@@ -13,11 +15,14 @@ import { createFoes } from './mates_foes.js';
 const FAR = 85, BODIES = 5, LIGHT = 3.5, HELLO = 7, RACE = 40, BACK = 9000, NAMES = ['#fff3d6', '#dcefe2', '#f7dfd6', '#dfe6f5', '#f1e0f0']; // metres you see somebody at, figures at once, metres from where the light figure is enough, metres for a wave, metres to run along with somebody who just began, ms you can wave back
 const hash = s => { let h = 7; for (const c of s) h = Math.imul(h, 31) + c.charCodeAt(0) | 0; return h >>> 0; };
 
-export function createFriends({ w, C, me, X, ui, audio, save, t, call = null, here = 'isles', line = null, trials = () => null, climb = () => null, quiet = () => false, store = null, same = null, busy = () => '', crowd = () => null, wild = () => null, lair = () => null, film = () => false, calm = false }) {
+export function createFriends({ w, C, me, X, ui, audio, save, t, call = null, here = 'isles', line = null, trials = () => null, climb = () => null, quiet = () => false, store = null, same = null, busy = () => '', crowd = () => null, wild = () => null, lair = () => null, film = () => false, fight = () => null, arms = () => true, calm = false }) {
   const group = new THREE.Group(), figs = new Map(), greeted = new Set(), doc = w.renderer.domElement.ownerDocument, win = doc.defaultView, conf = win.STAFF_CONFIG || {}, talk = line || (conf.url && conf.key ? o => createLine({ url: conf.url, key: conf.key, ...o }) : null), can = !!(call && talk);
   const OUT = {}, nearby = [], say = createTeller(), web_ = () => win.performance.now(); const foes = createFoes({ w, C, me, crowd, wild, lair, same, reduced: calm }); let checks = 0, check = null, told = null; // say: what you hold, who walks along, your fight (mates_say.js)
   const time = (now, sent, got) => { checks = 0; same?.measure(now, sent, got); recheck(); }, recheck = () => { clearTimeout(check); if (!same || same.about < 350 || checks++ >= 2) return; check = setTimeout(async () => { if (!T) return; const a = web_(), q = await call('together').catch(() => null); if (T && q) same.measure(q.now, a, web_(), false); recheck(); }, 15000); }; // a slow answer says less well what time it is: asked twice more at most
   let T = null, on = false, waving = 0, near = null, built = -9, real = 0, road = null, lastRun = null, said = null, gong = null, leave = null; const ears = new Set(), door = { send: m => T?.race(m), hear: f => { ears.add(f); return () => ears.delete(f); } }; /* race.js: join(mates) */ group.name = 'friends'; group.userData.first = true; w.scene.add(group);
+
+  let show = null, asked = false, over = false, away_ = null; const draws = () => { if (asked) return; asked = true; import('./mates_show.js').then(m => { if (!over) { show = m.createShow({ w, C, me, audio, beasts: crowd, arms, calm }); away_ = m.aside; } }).catch(e => { console.warn('sky: friends without their weapons', e); }); }; // fetched when the first friend has a body
+  const step = (F, dt, own) => { const [x, z] = own && away_ ? away_(F.o, w.camera.position, me, own) : [0, 0], k = Math.min(1, dt * 6); F.ax = (F.ax || 0) + (x - (F.ax || 0)) * k; F.az = (F.az || 0) + (z - (F.az || 0)) * k; if (Math.abs(F.ax) + Math.abs(F.az) < 0.01) F.ax = F.az = 0; }; // before your own fight he stands a step aside
 
   // ---------------------------------------------------------------- the name above somebody: small near by, and from afar still to be read, with a little point under it
   function tag(name, i) {
@@ -31,19 +36,19 @@ export function createFriends({ w, C, me, X, ui, audio, save, t, call = null, he
   const look = P => ({ ...P.look, who: P.look.who });
   function come(P) { const F = { P, c: null, p: { ground: null, jumps: undefined, dead: 0, stun: 0 }, o: {}, X: {}, tag: null, d: 1e3, wave: 0, face: 0, run: null, runT: 0 }; F.tag = tag(P.name, hash(P.id)); figs.set(P.id, F); if (!greeted.has(P.name)) { greeted.add(P.name); ui.say(t('together.here', { n: P.name }), { icon: 'person' }); audio.play?.('pick', { vol: 0.5 }); } }
   function go(P) { const F = figs.get(P.id); if (!F) return; figs.delete(P.id); foes.leave(P); bare(F); untag(F); if (near?.F === F) near = null; }
-  function bare(F) { if (F.c) { w.people.remove(F.c.id); F.c = null; } }
+  function bare(F) { show?.drop(F); if (F.c) { w.people.remove(F.c.id); F.c = null; } }
   const roadOf = () => { const q = trials(); return q ? { now: q.now ?? q.run ?? null, last: q.last ?? null, start: q.start } : null; }; // echo/trials.js: the run you are on, the last one you finished, and how to begin one
   const run = (P, id, s) => { const F = figs.get(P.id); if (!F) return; if (s > 0) { F.run = null; if (road?.id === id || lastRun?.id === id || F.d < 40) ui.say(t('together.time', { n: P.name, s: s.toFixed(1).replace('.', t.lang === 'zh' ? '.' : ',') }), { icon: 'flag', ms: 4200 }); } else { F.run = id; F.runT = 14; } };
   const wave = P => { const F = figs.get(P.id); if (!F) return; F.wave = 1.9; if (F.d < 30) audio.play?.('pick', { vol: 0.6 }); };
   const start = () => { if (T || !on || !can || doc.hidden) return; T = createTogether({ say, ask: () => call('together'), line: talk, me: () => ({ look: save.look }), here, on: { time, come, go, wave, run, race: (P, m) => { for (const f of ears) f({ id: P.id, name: P.name }, m); }, look: P => { const F = figs.get(P.id); if (!F) return; if (F.c) w.people.dress(F.c, look(P)); } } }); }, unjoin = () => { leave?.(); leave = gong = null; }, stop = () => { unjoin(); nearby.length = 0; built = -9; waving = 0; if (X.anim === 'wave') X.anim = null; clearTimeout(check); if (same) { same.on = same.with = false; same.folk.length = 0; } T?.close(); T = null; for (const F of [...figs.values()]) go(F.P); near = null; };
   const seen = () => { if (doc.hidden) stop(); else start(); }, away = () => stop(); doc.addEventListener('visibilitychange', seen); win.addEventListener('pagehide', away); win.addEventListener('pageshow', seen);
 
-  function body(F, dt) {
-    const { o, p, c } = F, floor = floorAt(C, o.x, o.z, o.y + 0.7); let { x, y, z } = o; if (floor > -1e8 && (o.ground && Math.abs(floor - y) < 0.6 || y < floor)) y = floor; // on the ground he follows it, whatever we heard
+  function body(F, dt, own) {
+    const { o, p, c } = F; let { x, y, z } = o; step(F, dt, own); x += F.ax; z += F.az; const floor = floorAt(C, x, z, o.y + 0.7); if (floor > -1e8 && (o.ground && Math.abs(floor - y) < 0.6 || y < floor)) y = floor; // on the ground he follows it, whatever we heard
     const dx = x - me.x, dz = z - me.z, d = Math.hypot(dx, dz); if (d < 0.75 && Math.abs(y - me.y) < 1.4) { const a = d > 0.05 ? Math.atan2(dx, dz) : hash(F.P.id) % 628 / 100, k = 0.75; F.out = a; x = me.x + Math.sin(a) * k; z = me.z + Math.cos(a) * k; } // nobody stands inside you
     for (const k of ['vx', 'vy', 'vz', 'glide', 'rail', 'sinking', 'lift']) p[k] = o[k]; p.x = x; p.y = y; p.z = z; p.yaw = o.yaw; p.ground = o.ground ? GROUND : null; p.air = o.ground ? 0 : (p.air || 0) + dt; p.slide = o.slide ? 0.3 : 0; p.dive = o.dive ? 1 : 0; p.climb = o.climb ? 0.3 : 0; p.flip = o.flip ? 0.3 : 0; p.vine = o.vine ? VINE : null;
-    const V = F.X; V.x = x; V.y = y; V.z = z; V.yaw = o.yaw; V.still = true; F.wave = Math.max(0, F.wave - dt); V.anim = F.wave > 0 && Math.hypot(o.vx, o.vz) < 1.5 ? 'wave' : o.anim; V.face = F.wave > 0 ? 'happy' : undefined; if (F.wave > 0 || d < 4) V.look = [me.x, me.y + 1.35, me.z]; else V.look = undefined;
-    const e = w.camera.position; w.people.pose(c, p, x, y, z, o.yaw, dt, real, V); if (Math.hypot(e.x - x, e.y - y - 1, e.z - z) < 0.9) c.root.visible = false; F.y = y; F.x = x; F.z = z;
+    const V = F.X; V.x = x; V.y = y; V.z = z; V.yaw = o.yaw; V.still = true; F.wave = Math.max(0, F.wave - dt); V.anim = F.wave > 0 && Math.hypot(o.vx, o.vz) < 1.5 ? 'wave' : o.anim; V.face = F.wave > 0 ? 'happy' : undefined; if (F.wave > 0 || d < 4 && !F.fight) V.look = [me.x, me.y + 1.35, me.z]; else V.look = undefined;
+    F.y = y; F.x = x; F.z = z; show?.before(F, dt); const e = w.camera.position; w.people.pose(c, p, x, y, z, V.yaw, dt, real, V); if (Math.hypot(e.x - x, e.y - y - 1, e.z - z) < (own ? 1.8 : 0.9)) c.root.visible = false; show?.after(F, dt);
   }
   const GROUND = { look: 'grass' }, VINE = {};
 
@@ -63,25 +68,27 @@ export function createFriends({ w, C, me, X, ui, audio, save, t, call = null, he
       T.update(OUT);
       const g = climb(); if (g !== gong) { unjoin(); gong = g; leave = g?.join(door) || null; }
       const R = roadOf(); if (R?.now?.id !== road?.id) { road = R?.now || null; if (road) T.run(road.id, 0); } if (R?.last && R.last !== lastRun) { if (said) T.run(R.last.id, R.last.s); lastRun = R.last; } said ||= true;
-      near = null; nearby.length = 0; if (same) same.folk.length = 0; if (!figs.size) return foes.draw(dt, !film()); for (const F of figs.values()) { const o = F.o; if (!F.P.at(o)) continue; F.fight = fightOf(F.P, web_()); foes.see(F.P, F.fight, o); /* asked for once a picture: what happened in it is said only once */ const v = Math.hypot(o.vx, o.vz); o.pace = (o.pace || 0) + (v - (o.pace || 0)) * Math.min(1, dt * 9); o.still = o.pace < 0.4 ? (o.still || 0) + dt : 0; same?.folk.push(o); } /* also in a fight: the animals look at them as well */ foes.draw(dt, !film()); if (quiet()) { for (const F of figs.values()) { if (F.c) F.c.root.visible = false; F.tag.visible = false; } return; } /* a fight or a film: nobody walks through it */ const cam = w.camera.position, dot = 2 * Math.tan((w.camera.fov || 50) * Math.PI / 360) / (w.renderer.domElement.clientHeight || 800) /* one dot of the screen, a metre away */, L = nearby; for (const F of figs.values()) { if (F.o.x == null) continue; F.d = Math.hypot(F.o.x - me.x, F.o.y - me.y, F.o.z - me.z); if (F.runT > 0) F.runT -= dt; L.push(F); } L.sort((a, b) => a.d - b.d);
+      near = null; nearby.length = 0; if (same) same.folk.length = 0; if (!figs.size) { show?.frame(dt, nearby); return foes.draw(dt, !film()); } for (const F of figs.values()) { const o = F.o; if (!F.P.at(o)) continue; F.fight = fightOf(F.P, web_()); foes.see(F.P, F.fight, o); /* asked for once a picture: what happened in it is said only once */ const v = Math.hypot(o.vx, o.vz); o.pace = (o.pace || 0) + (v - (o.pace || 0)) * Math.min(1, dt * 9); o.still = o.pace < 0.4 ? (o.still || 0) + dt : 0; same?.folk.push(o); } /* also in a fight: the animals look at them as well */ foes.draw(dt, !film()); if (quiet()) { for (const F of figs.values()) { if (F.c) F.c.root.visible = false; F.tag.visible = false; } show?.hide(); return; } /* a film, a duel, the arena: nobody walks through it */ const own = fight() || null; const cam = w.camera.position, dot = 2 * Math.tan((w.camera.fov || 50) * Math.PI / 360) / (w.renderer.domElement.clientHeight || 800) /* one dot of the screen, a metre away */, L = nearby; for (const F of figs.values()) { if (F.o.x == null) continue; F.d = Math.hypot(F.o.x - me.x, F.o.y - me.y, F.o.z - me.z); if (F.runT > 0) F.runT -= dt; L.push(F); } L.sort((a, b) => a.d - b.d);
       L.forEach((F, i) => {
-        const o = F.o, show = i < BODIES && F.d < (F.c ? FAR + 6 : FAR); if (!show) bare(F); else if (!F.c && real - built > 0.6) { built = real; F.c = w.people.make('mate:' + F.P.id, look(F.P)); F.c.lightAt = LIGHT; F.since = real; F.seen = false; F.n = 0; }
+        const o = F.o, show = i < BODIES && F.d < (F.c ? FAR + 6 : FAR); if (!show) bare(F); else if (!F.c && real - built > 0.6) { built = real; F.c = w.people.make('mate:' + F.P.id, look(F.P)); F.c.lightAt = LIGHT; F.since = real; F.seen = false; F.n = 0; draws(); }
         if (F.c && !F.seen) {
           // A nearby friend should not wait behind distant scenery in the
           // shader queue. Keep the name and wave prompt with their body.
           F.seen = ++F.n > 3 && !w.look.isWaiting?.(F.c.root) && (F.c.model?.visible !== false || real - F.since > 20);
           F.c.root.userData.first = !F.seen && F.d < 14;
         }
-        if (F.c) { body(F, dt); if (!F.seen) F.c.root.visible = false; } else { F.x = o.x; F.y = o.y; F.z = o.z; }
-        const s = F.tag, far = Math.hypot(cam.x - F.x, cam.y - F.y - 1.9, cam.z - F.z), k = far * dot * (F.d < 8 ? 33 : F.d < 22 ? 29 : 25); s.visible = far > 1.2 && (F.c ? F.seen && F.c.root.visible : !show) && F.d <= 160; s.position.set(F.x, F.y + 1.84 + k * 0.5, F.z); s.scale.set(k * s.userData.wide, k, 1); s.material.opacity = F.d > 160 ? 0 : F.d > 22 ? 0.72 : 1;
+        if (F.c) { body(F, dt, own); if (!F.seen) F.c.root.visible = false; } else { F.x = o.x; F.y = o.y; F.z = o.z; }
+        const s = F.tag, far = Math.hypot(cam.x - F.x, cam.y - F.y - 1.9, cam.z - F.z), k = far * dot * (F.d < 8 ? 33 : F.d < 22 ? 29 : 25); s.visible = far > 1.2 && (F.c ? F.seen && F.c.root.visible : !show) && F.d <= 160; s.position.set(F.x, F.y + 1.84 + k * 0.5, F.z); s.scale.set(k * s.userData.wide, k, 1); s.material.opacity = F.d > 160 ? 0 : (F.d > 22 ? 0.72 : 1) * (own ? 0.45 : 1);
         const id = F.run, race = id && F.runT > 0 && !R?.now && R?.start && F.d < RACE ? id : null; if ((!near || race) && (race || F.c && F.seen && F.d < HELLO && Math.abs(o.y - me.y) < 3)) {
           const back = T && win.performance.now() - F.P.waved < BACK && !(F.back > F.P.waved); near = race ? { F, id: 'run.' + F.P.id, d: 2, x: F.x, y: F.y, z: F.z, icon: 'flag', label: t('do.runWith'), name: F.P.name, use() { F.runT = 0; R.start(race); } }
             : waving > 0 || Math.hypot(me.vx, me.vz) > 3.5 ? null : { F, id: (back ? 'back.' : 'wave.') + F.P.id, d: back ? Math.max(0.8, F.d - 3) : F.d + 2.5 /* whatever else is near goes first */, x: F.x, y: F.y, z: F.z, icon: 'hand', label: t(back ? 'do.waveBack' : 'do.wave'), name: F.P.name, use() { F.back = win.performance.now(); waving = 1.6; X.anim = 'wave'; T?.wave(); } };
         }
       });
+      if (own) near = null; show?.frame(dt, L, own);
     },
     watch(tale, fell) { say.watch(tale, fell); }, // after every step of the rules: is there a fight, and what happened in it
     keep() { if (!T || OUT.x == null) return; say.doing('book', ''); T.update(Object.assign(OUT, { vx: 0, vy: 0, vz: 0, anim: null })); }, // a book is open: you stand where you stood, and hear who comes and goes
-    dispose() { on = false; stop(); foes.dispose(); doc.removeEventListener('visibilitychange', seen); win.removeEventListener('pagehide', away); win.removeEventListener('pageshow', seen); group.removeFromParent(); },
+    get show() { return show; },
+    dispose() { on = false; over = true; stop(); show?.dispose(); show = null; foes.dispose(); doc.removeEventListener('visibilitychange', seen); win.removeEventListener('pagehide', away); win.removeEventListener('pageshow', seen); group.removeFromParent(); },
   };
 }
