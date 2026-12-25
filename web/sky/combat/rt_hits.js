@@ -273,6 +273,7 @@ export function hurt(F, s) {
     }
     return true;
   }
+  if (h.slip?.marks.includes(s)) return true; // EVADE: the one attack this dodge was for
   let amount = Math.max(1, Math.round(s.damage * weightOf(F, e) /* BEAT */ * (1 - st.defence) * (s.element === 'physical' ? 1 : 1 - st.resist) * (h.rage?.more || 1)));
   // SPELLS: blown away by 29, caught by a blade or the fox, or kept off by the line round you.
   if (h.gust > 0 && s.projectile) return true;

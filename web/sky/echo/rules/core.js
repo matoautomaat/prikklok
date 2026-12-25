@@ -578,7 +578,7 @@ export function createCore(db, world = WORLD, realtime = null, { turns = false }
   const wildFor = (p, id, now) => among(l => wildById(id, now, l) ?? elderById(id, now, l)) ?? (p.hold?.id === id && now < p.hold.until ? heldWild(id, now) : null);
   function heldWild(id, now) { // one that waited for you after sparring, though its window is over
     for (let k = 1; k <= 2; k++) { const w = among(l => wildsAt(now - k * 5 * MIN, l).find(v => v.id === id)); if (w) return w; }
-    return null;
+    return among(l => wildThen(id, now, l)); // BUSY: a short life
   }
 
   async function run({ staff, name = '', action, args = {}, now, roll = Math.random }) {

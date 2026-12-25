@@ -23,23 +23,23 @@ void main(){
   float a = k * (.34 + .66 * rim) * line; gl_FragColor = vec4(gl_FragColor.rgb * a, a * .68);
 }`;
 export function createDoubles(kit, most = 8) {
-  const list = [], M = new T.Matrix4(), none = new T.Matrix4(); let next = 0;
+  const list = [], M = new T.Matrix4(), R = new T.Matrix4(), none = new T.Matrix4(); let next = 0;
   function make() {
     const mat = new T.ShaderMaterial({ uniforms: { color: { value: new T.Color() }, k: { value: 0 } }, vertexShader, fragmentShader, transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor });
     const m = new T.SkinnedMesh(kit.you.away.geometry, mat); m.name = 'spell-double'; m.frustumCulled = false; m.boundingSphere = new T.Sphere(); m.renderOrder = 6; m.userData.first = true; m.visible = false; m.bindMode = T.DetachedBindMode; kit.scene.add(m);
     return { m, left: 0, life: 1, k: 1, bones: null, of: null };
   }
-  function take(d, dx = 0, dy = 0, dz = 0) { // the pose of this moment, moved so far
+  function take(d, dx = 0, dy = 0, dz = 0, round = 0) { // the pose of this moment, moved so far and turned (round: radians)
     const S = kit.you.skeleton; if (d.of !== S) { d.of = S; d.bones = S.bones.map(() => ({ matrixWorld: new T.Matrix4() })); d.m.skeleton?.dispose?.(); d.m.bind(new T.Skeleton(d.bones, S.boneInverses), none); }
     if (d.m.geometry !== kit.you.away.geometry) d.m.geometry = kit.you.away.geometry;
-    kit.you.root.updateMatrixWorld(true); M.makeTranslation(dx, dy, dz); S.bones.forEach((b, i) => d.bones[i].matrixWorld.multiplyMatrices(M, b.matrixWorld));
+    kit.you.root.updateMatrixWorld(true); M.makeTranslation(dx, dy, dz); if (round) { const p = kit.you.root.position; M.setPosition(p.x + dx, p.y + dy, p.z + dz).multiply(R.makeRotationY(round)).multiply(R.makeTranslation(-p.x, -p.y, -p.z)); } S.bones.forEach((b, i) => d.bones[i].matrixWorld.multiplyMatrices(M, b.matrixWorld));
   }
   const ready = () => kit.you.away?.geometry && kit.you.skeleton && kit.you.root;
   const one = i => list[i] ||= make();
   return {
     warm() { if (!list.some(Boolean) && ready()) one(most); }, // made before it is needed: a new thing is only shown when its paint is ready
     leave({ life = .8, color = 0x7fd4ff, k = 1, dx = 0, dy = 0, dz = 0 } = {}) { if (!ready()) return; const d = one(next++ % (kit.low ? Math.min(5, most) : most)); take(d, dx, dy, dz); d.left = d.life = life; d.k = k; d.m.material.uniforms.color.value.set(color); },
-    beside(dx, dy, dz, color, k) { if (!ready()) return; const d = one(most); take(d, dx, dy, dz); d.left = d.life = .001; d.now = true; d.k = k; d.m.material.uniforms.color.value.set(color); },
+    beside(dx, dy, dz, color, k, round) { if (!ready()) return; const d = one(most); take(d, dx, dy, dz, round); d.left = d.life = .001; d.now = true; d.k = k; d.m.material.uniforms.color.value.set(color); },
     step(dt) { for (const d of list) { if (!d) continue; const on = d.now || d.left > 0; d.m.visible = on && d.k > .01; d.m.material.uniforms.k.value = d.now ? d.k : d.k * Math.min(1, d.left / d.life * 1.6); if (d.now) { d.now = false; d.left = 0; } else d.left -= dt; } },
     clear() { for (const d of list) if (d) { d.left = 0; d.now = false; d.m.visible = false; } },
     dispose() { for (const d of list) if (d) { d.m.removeFromParent(); d.m.skeleton?.dispose?.(); d.m.material.dispose(); } list.length = 0; },

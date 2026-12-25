@@ -66,7 +66,7 @@ export function makeCourse({ level = 2 } = {}) {
   // the facts of the world
   // (saved games know a find by its id: new ones only at the end of the list of their area)
   const count = {}, id = k => { const n = k + area; count[n] = (count[n] || 0) + 1; return n + count[n]; };
-  const home = (kind, x, z, r = 2.6, slots = 3, y = top(x, z)) => C.homes.push({ id: id(''), area, x, y, z, r, slots, kind });
+  const home = (kind, x, z, r = 2.6, slots = 3, y = top(x, z)) => C.homes.push({ id: id(''), area, x, y, z, r, slots, kind, ...(area === 'camp' ? {} : { busy: 1 }) }); // busy: always somebody to fight, and always back (echo/rules/wilds.js); only the camp stays quiet
   const KIND = { c: 'crystal', d: 'dumpling', s: 'shard', x: 'chest' };
   const find = (k, x, z, y = top(x, z)) => C.finds.push({ id: id('f_'), area, kind: KIND[k], x, y, z });
   const stone = (x, z, yaw, rx, rz, r = 9) => { const y = top(x, z); put('echostone', x, y + SIZE.echostone[1] - 0.05, z, { yaw }); C.stones.push({ id: 's_' + area, area, x, y, z, yaw, r, rx, rz }); }; // (rx, rz): the middle of the open round
