@@ -215,7 +215,7 @@ export function createCamera(camera) {
         const q0 = Math.max(0.03, pitch), w0 = want, long = Math.max(want, Math.min(full, 5)), armAt = o => mix(w0, long, smooth(clamp(o / 0.5, 0, 1)));
         const bad = q => { const w = armAt(q - q0), h = Math.cos(q) * w, v = Math.sin(q) * w, dx = Math.sin(yw) * h, dz = Math.cos(yw) * h; if (buried(C, X - dx, hy + v, Z - dz)) return true; for (const u of [0.15, 0.3, 0.5, 0.75]) if (within(C, X - dx * u, hy + v * u, Z - dz * u)) return true; return false; };
         let q = q0; while (q < 1.4 && bad(q)) q += 0.05; if (q >= 1.4) q = q0; // under a roof of rock higher is no better
-        if (q - q0 > 0.25 && !still && !snap && speed < 0.5 && !(cam.hands > 0)) { // you stand with your back to it: the view eases round to the nearest side with room, once your thumb is off the glass
+        if (q - q0 > (cam.flee ? 0 : 0.2) && !still && !snap && speed < 0.5 && !(cam.hands > 0)) { // you stand with your back to it: the view eases round to the nearest side with room, once your thumb is off the glass
           const e = F.pitch, h = Math.cos(e) * full, open_ = a => clear(C, X, hy, Z, X - Math.sin(yw + a) * h, hy + Math.sin(e) * full, Z - Math.cos(yw + a) * h) > 0.55, k = cam.flee || 1; let to = 0; for (let a = 0.3; a < 2.9 && !to; a += 0.3) to = open_(a * k) ? a * k : open_(-a * k) ? -a * k : 0;
           if (to) { cam.flee = Math.sign(to); cam.yaw = turn(cam.yaw + clamp((to + cam.flee * 0.25) * 1.6, -1.3, 1.3) * dt); }
         } else if (q === q0) cam.flee = 0;
