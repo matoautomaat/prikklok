@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createCombat } from '../../web/sky/combat/rules.js';
 import { hit, hurt } from '../../web/sky/combat/rt_hits.js';
-import { ANSWERED, OPENING, ARMOUR, HALF, MOODS, MOOD, TORN, worthNow, weightOf, armoured } from '../../web/sky/combat/rt_beat.js';
+import { ANSWERED, OPENING, ARMOUR, HALF, MOODS, MOOD, TORN, worthNow, weightOf, armoured, HARDER } from '../../web/sky/combat/rt_beat.js';
 import { TRICKS } from '../../web/sky/echo/rules/forge.js';
 import { ITEMS, heroOf, statsOf } from '../../web/sky/echo/rules/hero.js';
 import { KITS } from '../../web/sky/combat/rt_kits.js';
@@ -60,9 +60,11 @@ test('half way it changes once, loudly, not for the first animals, not in a grou
   for (const e of pack.enemies) e.hp = 900; assert.ok(!run(pack, 900).some(v => v.type === 'mood'));
 });
 
-test('a stronger animal hits harder, a beginner notices nothing of it, giants keep their own', () => {
+test('a stronger animal hits harder, a beginner notices nothing of it, giants have their own measure', () => {
   const at = (mine, foe, more = {}) => weightOf({ stats: { level: mine } }, { level: foe, ...more });
-  assert.equal(at(1, 1), 1); assert.equal(at(1, 4), 1); assert.ok(at(8, 8) > 1 && at(8, 8) < 1.15); assert.ok(at(8, 11) > at(8, 8) && at(8, 30) === at(8, 13)); assert.equal(at(8, 40, { boss: 'nian' }), 1);
+  assert.equal(at(1, 1), 1); assert.equal(at(1, 4), 1); assert.ok(at(8, 8) > 1 && at(8, 8) < 1.15); assert.ok(at(8, 11) > at(8, 8) && at(8, 40) === at(8, 60)); assert.ok(at(20, 20) > 1.3 && at(35, 35) > at(20, 20) && at(35, 35) < 2.6); // harder since 25-12-2026, the owner's wish
+  assert.ok(at(35, 35, { pack: 3 }) < at(35, 35), 'one of a group hits less hard'); assert.equal(at(20, 20, { life: 1 }), at(20, 20, { life: 1, level: 20 })); assert.ok(at(20, 20, { life: 1 }) < at(20, 20), 'Lantern Deep has its own measure');
+  for (const boss of Object.keys(HARDER.giant)) { assert.equal(at(8, 40, { boss }), HARDER.giant[boss]); assert.ok(HARDER.giant[boss] > 1 && HARDER.giant[boss] <= 1.7); }
 });
 
 test('things of a high grade: nothing lost against the lower one of its kind, and a whole set of the highest strikes harder than the middle one', () => {
@@ -86,10 +88,10 @@ function play(species, level, foe, seed, reads) {
   log.push(F.frame, F.result, F.hero.hp, F.primary.hp, p.x, p.z); return { win: F.result === 'win', t: F.frame / 60, lost: lost / F.hero.max, log };
 }
 const mean = l => l.reduce((a, b) => a + b, 0) / l.length;
-test('reading pays: whoever answers is at least a tenth faster and loses less than half; whoever only strikes still wins at his own level', () => {
+test('reading pays: whoever answers is at least a tenth faster and loses less than half; whoever only strikes wins as a beginner, and later no longer always', () => {
   for (const level of [1, 8, 20]) {
     const all = reads => Object.keys(KITS).flatMap(s => [1, 2].map(seed => play(s, level, level, seed, reads))), stand = all(false), read = all(true), say = JSON.stringify([level, mean(stand.map(r => r.t)), mean(read.map(r => r.t)), mean(stand.map(r => r.lost)), mean(read.map(r => r.lost))]);
-    assert.ok(stand.every(r => r.win) && read.every(r => r.win), say);
+    assert.ok((level > 8 || stand.every(r => r.win)) && read.every(r => r.win), say); // the owner, 25-12: "way too easy"
     assert.ok(mean(read.map(r => r.t)) < .9 * mean(stand.map(r => r.t)), say); assert.ok(mean(read.map(r => r.lost)) < .5 * mean(stand.map(r => r.lost)), say);
   }
 });

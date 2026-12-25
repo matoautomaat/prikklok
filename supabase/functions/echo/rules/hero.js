@@ -105,7 +105,7 @@ special('titan', 'chest', ['Armor of the Sovereign', '君主战甲'], ['Forged f
 
 export const unlockAt = opensAt;
 export const unlocked = ownsSpell;
-export const nextXP = level => level >= 60 ? 0 : 35 + 5 * level;
+export const nextXP = level => level >= 60 ? 0 : Math.round(40 + 15 * level + 1.25 * level * level); // the owner, 25-12: levelling went far too fast. About 2 wins of your own level at the start, 6 at level 10, 11 at 20, 20 at 35
 export function heroOf(state) {
   if (state?.hero) return state.hero;
   const bag = ['sword0', 'staff0', 'bow0', 'offhand0', 'boots0', 'cloak0'];
@@ -240,19 +240,26 @@ const SPOILS = { raijin: 'thunder', nian: 'infernal', krakel: 'moon', diepbek: '
 const SPOIL_OF = Object.fromEntries(Object.entries(SPOILS).map(([boss, id]) => [id, boss]));
 const RARE = ['echo', 'blood', 'phoenix'];
 const pools = TIERS.map((_, i) => Object.keys(ITEMS).filter(id => ITEMS[id].rarity === i && !ITEMS[id].perk && ITEMS[id].slot !== 'cloak'));
-function loot(h, boss, roll) {
+// Who drops what (the owner, 25-12). An ordinary animal: now and then something green, never better. A difficult one: more often, and from blue up.
+// A giant: always, from the high kinds. Your very first win gives something green for certain.
+export const DROP = { normal: 1 / 6, hard: 1 / 3 };
+export const HARD = 17; // from this level, and every old one (elder), an animal is difficult
+export const isHard = w => !!w && (!!w.elder || w.level >= HARD);
+const drops = (h, boss, hard, roll) => !!boss || h.wins <= 1 || roll() < (hard ? DROP.hard : DROP.normal);
+function loot(h, boss, hard, roll) {
   const pick = list => list[Math.floor(roll() * list.length)];
   if (SPOILS[boss] && !h.bosses[boss]) return SPOILS[boss];
-  const fresh = list => { const l = list.filter(id => !h.bag.includes(id)); return l.length ? l : list; };
+  const miss = list => list.filter(id => !h.bag.includes(id)), fresh = list => { const l = miss(list); return l.length ? l : list; };
   const wish = list => list.includes(h.goal) && !h.bag.includes(h.goal) ? (roll(), h.goal) : null; // what you work towards goes first in its own kind
+  if (!boss && !hard) return wish(pools[1]) ?? pick(miss(pools[1]).length || !miss(pools[0]).length ? fresh(pools[1]) : fresh(pools[0])); // everything green you have already: then the plain ones you miss
   if (roll() < (boss ? 0.35 : 0.045)) return wish(RARE) ?? pick(fresh(RARE)); // a rare one you miss before one you have, as with all others
-  const r = roll(), grade = r < 0.01 ? 6 : r < 0.03 ? 5 : r < 0.1 ? 4 : r < 0.26 ? 3 : r < 0.52 ? 2 : r < 0.82 ? 1 : 0;
+  const r = roll(), grade = r < 0.01 ? 6 : r < 0.03 ? 5 : r < 0.1 ? 4 : r < 0.35 ? 3 : 2;
   const pool = pools[Math.max(grade, boss ? 4 : 0)];
   return wish(pool) ?? pick(fresh(pool));
 }
 // Called once, only after the outcome and casts have been recomputed from the fight.
 // plain: a fight from before an update that nobody can recompute: experience, no equipment.
-export function reward(h, { boss, level, casts, reactions, plain, share = 1, more = 0 }, roll) {
+export function reward(h, { boss, level, hard = false, casts, reactions, plain, share = 1, more = 0 }, roll) {
   const out = { heroXP: Math.round(((boss ? 115 : 35) + level * (boss ? 4 : 2)) * share) }; // OPEN: share, one of several beaten together
   const was = h.level; // before this win
   Object.assign(out, gain(h, out.heroXP));
@@ -269,12 +276,12 @@ export function reward(h, { boss, level, casts, reactions, plain, share = 1, mor
   if (mastery.length) out.mastery = mastery;
   let dust = 0; // all of this win together
   if (!plain) {
-    const wish = h.goal, thing = give(h, loot(h, boss, roll));
+    const wish = h.goal, thing = drops(h, boss, hard, roll) ? give(h, loot(h, boss, hard, roll)) : null;
     h.dust += dust = SPOILS[boss] && !h.bosses[boss] ? 0 : winDust(level, was, boss, more); // the first time a giant gives its own thing, that is the gift
-    out.gained = [...(out.gained || []), thing];
+    if (thing) out.gained = [...(out.gained || []), thing];
     // loot is what a page from before shows as a new thing. A double is no new thing, so that page hears nothing of it.
-    if (!thing.dust) out.loot = thing.id;
-    if (wish === thing.id) out.reached = wish;
+    if (thing && !thing.dust) out.loot = thing.id;
+    if (thing && wish === thing.id) out.reached = wish;
   }
   for (const g of out.gained || []) dust += g.dust;
   if (dust) out.dust = dust;
@@ -294,6 +301,7 @@ function crown(h) {
 // Until 24-12-2026 the last step (stage 2 to 3) asked for a caught animal. Whoever stood there has beaten the Sovereign already.
 // A Raijin caught in those days is no victory: stage 0 stays stage 0. -> true when something changed
 export function mendHero(h) {
+  if (h && h.next !== nextXP(h.level)) h.next = nextXP(h.level); // a level asks more than it did before 25-12-2026: you keep every level and every point
   if (!h || h.quest >= 3 || !(h.quest === 2 || h.quest === 1 && h.bosses?.sovereign > 0)) return false;
   crown(h);
   return true;

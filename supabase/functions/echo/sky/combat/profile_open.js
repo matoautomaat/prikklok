@@ -38,6 +38,7 @@ export function placeOpen(C, { animals, stats, land }, open) {
   if (!real.length || real[0] !== open.animals[0] || new Set(real.map(a => a.id)).size !== real.length || echo && (real.length > 1 || open.animals.length > 2)) bad();
   const lead = animals.find(a => a.id === real[0].id);
   if (!lead || !lead.boss && real.length > groupOf(stats.level, lead.area, land)) bad();
+  C.still = !!lead.boss; // BELLHART: no draught carries you off while a giant fights (places/bellwater.js); the land lets it blow again after it
   const startled = open.startled === true || undefined, enemies = [];
   if (lead.boss) { // GIANT: it lives in one place, and that is where it stands
     const g = C.guards?.find(q => q.id === lead.boss && q.giant), a = position(real[0]);
@@ -63,6 +64,6 @@ export function placeOpen(C, { animals, stats, land }, open) {
 }
 // What a fight needs, made of the ticket and the beginning.
 export function openSetup(C, ticket, open) {
-  const { version, map, seed, stats } = ticket; // no animal of yours stands in a fight, whatever the ticket says
-  return { version, map, seed, stats, companions: [], nonlethal: false, ...placeOpen(C, ticket, open) };
+  const { version, map, seed, stats, charge } = ticket; // no animal of yours stands in a fight, whatever the ticket says
+  return { version, map, seed, stats, charge, companions: [], nonlethal: false, ...placeOpen(C, ticket, open) };
 }

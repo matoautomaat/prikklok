@@ -208,6 +208,17 @@ def wings():
             if (fn * q['N'][q['F']].mean(1)).sum() < 0: q['N'] = -q['N']
         w.at(0, 0, .002).ball((.012, .040, .010), 'felt', '#c23a2c', 8, 6)
     return t
+def sundown(): # the trophy of Bellhart: a broad fan of amber feathers, dusk at the root and light at the tips, a tiny bell under each side
+    t = Thing(); t.at(0, .02, .014).sheet([(-.028, -.055), (.028, -.055), (.034, 0), (.026, .062), (0, .078), (-.026, .062), (-.034, 0)], 'wood', '#7a3b22', thick=.012, step=.03, edge='#5a2a1c'); t.at(0, .012, .024).ball((.017, .022, .010), 'gold', seg=10, rows=6)
+    F = [(14, .335, .046), (34, .395, .054), (55, .420, .058), (77, .395, .056), (99, .335, .050), (121, .255, .042)]
+    for s, b in ((1, 1), (-1, 2)):
+        w = t.on(b).at(s * .024, .02, .028, rot('y', -s * .30))
+        for i, (deg, l, r) in enumerate(F):
+            f = w.at(0, 0, .0045 * i, rot('z', -s * deg * PI / 180)); P = spline([(.006, .0), (r * .55, l * .34), (r * .98, l * .70), (r * .74, l * .92), (0, l), (-r * .74, l * .92), (-r * .98, l * .70), (-r * .55, l * .34), (-.006, .0), (.006, .0)], 34)[:-1]
+            def dusk(P, o=f.o, l=l): k = np.clip(np.linalg.norm(P - 0, axis=1) / l, 0, 1)[:, None]; return np.where(k < .5, lin('#c4502a') + (lin('#f2a050') - lin('#c4502a')) * k * 2, lin('#f2a050') + (lin('#ffeebc') - lin('#f2a050')) * (k * 2 - 1))
+            f.sheet(P, 'gold', dusk, z=lambda x, y, l=l: .10 * y * (y / l) - 1.6 * x * x, thick=.003, step=.034, edge='#c8641e'); f.at(0, 0, .003).tube(spline([(0, .01, 0), (0, l * .4, .020 * l), (0, l * .86, .078 * l)], 7), np.linspace(.0046, .0020, 7), 'gold', '#c06a30', seg=4)
+        w.at(0, 0, .016).ball((.022, .030, .016), 'gold', seg=10, rows=6); c = 121 * PI / 180; e = w.at(s * sin(c) * .243, cos(c) * .243, .040); e.tube([(0, .004, 0), (0, -.022, 0)], .0016, 'gold', seg=4); e.at(0, -.058, 0).lathe([(.024, 0), (.0215, .006), (.016, .018), (.0125, .030), (.006, .037), (0, .038)], 12, 'gold', out=(0, .015, 0)); e.at(0, -.060, 0).ball(.0065, 'gold', '#c08a3a', seg=7, rows=5)
+    return t
 def drum():
     t = Thing(); d = t.at(.0, -.01, .012, rot('x', PI / 2)); d = d.at(0, 0, 0, rot('z', 0)) # its axis points away from you
     d.lathe([(.088, .000), (.103, .014), (.110, .038), (.110, .052), (.103, .076), (.088, .090)], 30, 'wood', '#c8392c', out=(0, .045, 0))
@@ -230,10 +241,10 @@ def kitten():
 
 # what is inside a hat: [height, how wide] in the size of the head it is made for. Hair above the rim is pressed into it
 HATS = {'straw': [(0, .97), (.04, .93), (.08, .84), (.11, .68), (.125, .3)], 'panda': [(-.05, .98), (0, 1.), (.05, .97), (.09, .85), (.12, .62), (.134, .3)], 'draco': [(-.05, .98), (0, 1.), (.05, .97), (.09, .85), (.12, .62), (.134, .3)], 'cook': [(0, .94), (.05, .94), (.10, .90), (.15, .8), (.18, .5)], 'winter': [(-.02, .99), (0, 1.), (.05, .97), (.09, .85), (.12, .62), (.134, .3)], 'flowers': [(-.012, 1.03), (.022, 1.03)], 'crown': None}
-HEAD, FACE, BACK = ('straw', 'panda', 'draco', 'cook', 'flowers', 'winter', 'crown'), ('shades', 'fox'), ('basket', 'lamp', 'wings', 'drum', 'kitten')
+HEAD, FACE, BACK = ('straw', 'panda', 'draco', 'cook', 'flowers', 'winter', 'crown'), ('shades', 'fox'), ('basket', 'lamp', 'wings', 'drum', 'kitten', 'sundown')
 # where a thing on the back sits (from the middle of the back: x, y, away), and where its loose part turns
-SEAT = {'basket': (-.022, -.005, .008), 'lamp': (0, 0, .0), 'wings': (0, .03, .010), 'drum': (-.022, -.015, .012), 'kitten': (-.022, .0, .010)}
-HINGE = {'lamp': [LAMP], 'wings': [(.026, .02, .030), (-.026, .02, .030)], 'kitten': [(.012, -.02, .08)]}
+SEAT = {'basket': (-.022, -.005, .008), 'lamp': (0, 0, .0), 'wings': (0, .03, .010), 'sundown': (0, .02, .010), 'drum': (-.022, -.015, .012), 'kitten': (-.022, .0, .010)}
+HINGE = {'lamp': [LAMP], 'sundown': [(.024, .02, .028), (-.024, .02, .028)], 'wings': [(.026, .02, .030), (-.026, .02, .030)], 'kitten': [(.012, -.02, .08)]}
 
 # ================================================================ who wears it
 def read(p):

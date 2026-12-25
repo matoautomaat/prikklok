@@ -26,7 +26,7 @@ import { found, settle, takeCat, openChest, meetSomebody, isCat, isChest, strong
 import { GUARD, guardAgain, guardTeam } from './guards.js';
 import { LANDS } from './lands.js';
 import { heroOf, changeHero, gain, befriended, mendHero } from './hero.js';
-import { beginHunt, endHunt, gather, isRoom, leaves, shelve, showDepths, tidyHunts } from './hunt.js';
+import { beginHunt, endHunt, gather, isRoom, leaves, shelve, showCharge, showDepths, tidyHunts } from './hunt.js';
 import { askerOf, helpHome, puzzleBy, solved, solvedBy } from './habitat.js';
 import { FIRST, PURSE, newHouse, deco, buy, shown, tally, earned, roomOf } from './house.js'; // HOUSE
 import { follow, onePal, palHelp } from './grow.js'; // one goes with you, the others are at hand
@@ -96,7 +96,7 @@ function renew(p, list) {
 // what a phone gets to see of it
 const PARTS = {
   coins: p => p.coins | 0, house: p => p.house ?? null, // HOUSE
-  depths: showDepths,
+  depths: showDepths, charge: showCharge,
   hero: p => p.hero ?? null,
   bag: p => p.bag, team: p => p.team, trust: p => p.trust, spar: p => p.spar, book: p => p.book, gone: p => p.gone, hold: p => p.hold,
   back: (p, W) => Object.fromEntries(Object.entries(p.got).map(([id, at]) => [id, at + W.backOf(id)])), // a find's id -> when it is there again
@@ -228,7 +228,7 @@ export function createCore(db, world = WORLD, realtime = null, { turns = false }
       // it brings two friends of the same area
       const R = rng(w.seed ^ 77), near = shuffle(R, Object.values(BY_ID).filter(s => s.id !== w.species && s.rarity === 'common' && s.homes[w.area === 'camp' || w.area === 'moon' ? 'meadow' : w.area])), extra = Object.values(BY_ID).filter(s => s.rarity === 'common' && s.id !== w.species);
       const pals = [...new Set([...near, ...shuffle(R, extra)])].slice(0, 2);
-      const b = [{ id: w.id, species: w.species, stage: 0, level: w.level, temper: w.temper, hue: w.hue }, ...pals.map((s, i) => ({ id: `${w.id}+${i + 1}`, species: s.id, stage: 0, level: Math.max(1, w.level - 2), temper: 'calm', hue: 'plain' }))];
+      const b = [{ id: w.id, species: w.species, stage: 0, level: Math.min(MAX_LEVEL, w.level), temper: w.temper, hue: w.hue }, ...pals.map((s, i) => ({ id: `${w.id}+${i + 1}`, species: s.id, stage: 0, level: Math.max(1, Math.min(MAX_LEVEL, w.level) - 2), temper: 'calm', hue: 'plain' }))];
       p.hold = { id: w.id, until: Math.max(w.until, now + 5 * MIN) }; // it waits for you, even when its time is over
       x.part('hold');
       return x.duel({ kind: 'spar', vs: w.id, species: w.species, a: x.three(), b });

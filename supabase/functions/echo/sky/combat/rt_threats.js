@@ -8,7 +8,8 @@ import { joints, ended, rammed, curve, pour, MIGHT, reachOf, partsOf, hush as si
 import { kitOf, rate, read, choose, free, take, finish, clash, mend, hush, roam, shown as inView, RUN } from './rt_brain.js';
 import { act as doing, answer, begin as habit, due, open as opening, patient, spent, stop } from './rt_habits.js'; // the one habit of every kind
 import { apart, coast } from './rt_walk.js';
-import { hart, raise } from './rt_bellhart.js'; // BELLHART
+import { LIFE as DEER, hart, raise } from './rt_bellhart.js'; // BELLHART
+import { calls, calm, sker, wide } from './rt_skerrok.js'; // SKERROK
 
 // The long, heavy moves. Different species share silhouettes, not timings. The quick blows are in rt_kits.js; which
 // comes when is decided in rt_brain.js. Only the masked king and his helpers still go through a fixed list.
@@ -74,6 +75,11 @@ const patterns = {
   antlers: ['tail', 'physical', .8, 17, 5.6, 3.7, 1.3, { open: .8, lock: .5 }],
   gore: ['charge', 'physical', 1.1, 22, 13, 2.3, 1.5, { open: .9, lock: .709 }],
   stomp: ['slam', 'physical', 1, 19, 3.9, 0, 1.4, { open: .85 }],
+  // SKERROK. A bite ahead, its weight round itself (get out), its tail all round but not at its chest (get in), its belly over the shore (rt_skerrok.js)
+  maw: ['tail', 'physical', .86, 18, 5.6, 1.45, 1.3, { open: .85, lock: .6 }],
+  flop: ['slam', 'physical', 1.08, 20, 4.8, 0, 1.4, { open: .85 }],
+  lash: ['slam', 'physical', 1.12, 18, 9.6, 0, 1.4, { open: .95 }],
+  slide: ['charge', 'physical', 1.16, 22, 14, 3, 1.5, { open: 1, lock: .68 }],
 };
 export const SHOULDER = .45, DASH = RUN; // how far the shoulder is before the middle of the body; metres a second of a charge
 // The first one is always the animal's own: whoever knows its tell knows the animal.
@@ -105,12 +111,14 @@ const bosses = {
   donderwiek: ['swoop gale hail', 'flash plunge storm', 'thunder hail plunge final'],
   holle: ['scythe ray quake', 'void lance crush', 'ray scythe orbit void'],
   bellhart: ['antlers gore stomp', 'stomp antlers gore', 'gore stomp antlers'],
+  skerrok: ['maw flop lash', 'slide maw lash', 'flop lash slide'], // SKERROK
   raijin: ['thunder sweep horns storm', 'plunge storm live flash', 'flash horns final storm'],
   sovereign: ['lance crush ray', 'void orbit flash', 'thunder orbit crush final'],
 };
 const REST = .6; // the part of its rest that is really taken, outside a string
 // Life. EXTRA: the first animal. LONGER: at level 8 a third more; above it a little less each level,
 // because a hero of a high level hits often but not so much harder. GREAT: the five giants. SHARE: each of a group of 1 to 4.
+const HIGH = .03; // HARDER: outside Lantern Deep the strong ones last longer again
 const EXTRA = 1.2, LONGER = .33, GREAT = 2.4, SHARE = [1, .66, .5, .42], LEADER = 1.3;
 // Damage. LIGHTLY: a quick blow. PACK: each of a group. ECHO: the second one of a pair.
 const LIGHTLY = .75, PACK = [1, .8, .74, .68], ECHO = .7;
@@ -130,12 +138,12 @@ function hurtsAt(F, e, b) {
 }
 const soonest = l => l.length === 2 ? l[1] : l[0]; // a run hurts when it arrives, a shower with its first stone
 function lifeAt(raw, i, boss, level, species) {
-  if (boss) return ((boss === 'raijin' ? 1350 : boss === 'sovereign' ? 1450 : 1040) + level * 24) * (GIANTS[boss] ? GREAT : 1);
+  if (boss) return ((boss === 'raijin' ? 1350 : boss === 'sovereign' ? 1450 : 1040) + level * 24) * (GIANTS[boss] ? GREAT : 1) * (boss === 'bellhart' ? DEER : 1);
   const second = i && !raw.pack, plain = ((second ? 60 : 139) + 4 * level) * lifeOf(species, second);
-  return plain * (second ? 1 : EXTRA) * (1 + LONGER * Math.min(1, level / 8) - .01 * clamp(level - 8, 0, 20)) * (raw.pack ? SHARE[raw.pack - 1] * (raw.leads ? LEADER : 1) : 1);
+  return plain * (second ? 1 : EXTRA) * (1 + LONGER * Math.min(1, level / 8) - .01 * clamp(level - 8, 0, 20) + (raw.life === undefined ? HIGH * (raw.pack > 1 ? .4 : 1) * clamp(level - 14, 0, 30) : 0) /* HARDER */) * (raw.pack ? SHARE[raw.pack - 1] * (raw.leads ? LEADER : 1) : 1);
 }
 // SPEED: every field an animal can ever get stands there from the beginning, so that all animals have one shape and the engine finds them quickly.
-const BLANK = { known: undefined, /* JOIN */ mute: undefined, neck: undefined, knee: undefined, tolls: undefined, stomp: undefined, /* BELLHART */ mood: undefined, was: undefined, /* BEAT */ habit: undefined, next: undefined, nextTill: undefined, hab: undefined, whole: undefined, done: undefined, shown: undefined, angry: undefined, chase: undefined, leaves: undefined, countTill: undefined, sips: undefined, pace: undefined, strode: undefined, head: undefined, detour: undefined, around: undefined, wide: undefined, cue: undefined, string: undefined, queue: undefined, last: undefined, fly: undefined, shove: undefined, skid: undefined, round: undefined, leap: undefined, back: undefined, weak: undefined, stuck: undefined, gap: undefined, part: undefined, bend: undefined, struck: undefined, beat: undefined, landed: undefined, soft: undefined, count: undefined, twice: undefined, wheel: undefined, mend: undefined, mendAt: undefined, calling: undefined, called: undefined, spur: undefined, sees: undefined, limp: undefined, rattle: undefined, shaken: undefined, held: undefined, glance: undefined, met: undefined, met21: undefined, lost: undefined, sprang: undefined, wary: undefined, pain: undefined, firm: undefined, nerve: undefined, gravity: undefined, wind: undefined, shadow: undefined, frost: undefined, shock: undefined, vulnerable: undefined, ember: undefined, burnSkill: undefined, drained: undefined, down: undefined, idle: undefined, rate: undefined, side: undefined, bite: undefined, again: undefined, puddle: undefined, move: undefined, leads: undefined, job: undefined, pack: undefined, temper: undefined, stationary: undefined, dummy: undefined, startled: undefined, drill: undefined, elder: undefined, home: undefined, saw: undefined };
+const BLANK = { known: undefined, /* JOIN */ tide: undefined, ebb: undefined, gorge: undefined, choked: undefined, /* SKERROK */ mute: undefined, neck: undefined, knee: undefined, tolls: undefined, stomp: undefined, /* BELLHART */ mood: undefined, was: undefined, /* BEAT */ habit: undefined, next: undefined, nextTill: undefined, hab: undefined, whole: undefined, done: undefined, shown: undefined, angry: undefined, chase: undefined, leaves: undefined, countTill: undefined, sips: undefined, pace: undefined, strode: undefined, head: undefined, detour: undefined, around: undefined, wide: undefined, cue: undefined, string: undefined, queue: undefined, last: undefined, fly: undefined, shove: undefined, skid: undefined, round: undefined, leap: undefined, back: undefined, weak: undefined, stuck: undefined, gap: undefined, part: undefined, bend: undefined, struck: undefined, beat: undefined, landed: undefined, soft: undefined, count: undefined, twice: undefined, wheel: undefined, mend: undefined, mendAt: undefined, calling: undefined, called: undefined, spur: undefined, sees: undefined, limp: undefined, rattle: undefined, shaken: undefined, held: undefined, glance: undefined, met: undefined, met21: undefined, lost: undefined, sprang: undefined, wary: undefined, pain: undefined, firm: undefined, nerve: undefined, gravity: undefined, wind: undefined, shadow: undefined, frost: undefined, shock: undefined, vulnerable: undefined, ember: undefined, burnSkill: undefined, drained: undefined, down: undefined, idle: undefined, rate: undefined, side: undefined, bite: undefined, again: undefined, puddle: undefined, move: undefined, leads: undefined, job: undefined, pack: undefined, temper: undefined, stationary: undefined, dummy: undefined, startled: undefined, drill: undefined, elder: undefined, home: undefined, saw: undefined };
 export function enemy(raw, i) {
   const { level = 1, species } = raw, kind = BY_ID[species], boss = raw.boss === true ? species : raw.boss;
   const max = raw.max || Math.round(lifeAt(raw, i, boss, level, species) * (raw.elder ? 1.35 : 1));
@@ -209,7 +217,7 @@ function track(F, e, q) {
       const g = F.floor(pos.x, pos.z, pos.y);
       Object.assign(s, disc(pos, range), { y: Number.isFinite(g) ? g : pos.y });
     } else if (move === 'wave') Object.assign(s, disc(e, 1), { kind: 'ring', inner: .1, gap: q.gap });
-    else Object.assign(s, disc(e, range), { gap: q.gap });
+    else { Object.assign(s, disc(e, range), { gap: q.gap }); wide(e, q, s); /* SKERROK */ }
   }
 }
 
@@ -333,6 +341,7 @@ function advance(F, e, q) {
 function changePhase(F, e, phase) {
   if (e.cue) clear(F, e, e.cue);
   if (hart(e)) silence(F, e); // BELLHART
+  if (sker(e)) calm(F, e); // SKERROK
   stop(F, e, 'end'); e.string = e.last = e.next = null; e.phase = phase; e.sequence = 0; e.rest = .48; e.stagger = 0;
   if (e.boss === 'sovereign' || e.boss === 'holle') e.shield = Math.round(e.max * .08);
   if (e.boss === 'raijin' && phase === 2) {
@@ -434,6 +443,7 @@ function act(F, e) {
     }
   }
   if (e.cue) { advance(F, e, e.cue); return; }
+  if (calls(e)) return; // SKERROK: while it calls the sea it stands still
   const d = even(dist(p, e));
   if (d > 22) return;
   // The species' exploration AI controls sleeping and foraging. Here only a committed

@@ -9,10 +9,10 @@
 import { createMap } from './map.js';
 
 const DOTS = 5, EDGE = 8; // dots of the painting per metre: as sharp as a phone shows it; how far a mark stays from the rim
-const ARROW = '<svg class="sky-mini-arrow" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2.500 27 28 16 22.500 5 28Z" fill="#27c8f5" stroke="#fff" stroke-width="2.600" stroke-linejoin="round"/><path d="M16 5.500V21L7.500 25.500Z" fill="#9af0ff"/></svg>';
+const ARROW = '<svg class="sky-mini-arrow" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 25.500 28.500 16 23 6.500 28.500Z" fill="#27c8f5" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><path d="M16 6V21.500L9 25.500Z" fill="#9af0ff"/></svg>';
 const BOAT = '<svg class="sky-i" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21h22c-1.500 4-4 6-7 6h-8c-3 0-5.500-2-7-6ZM16 21V5c5 2 8 6 8.500 11H16"/></svg>';
-export const sizeFor = (W, H) => (Math.min(W, H) >= 600 ? 164 : Math.min(W, H) >= 350 ? 110 : 88); // a PC or a tablet; a phone; a small phone that lies
-export const perMetre = size => (size > 120 ? 2 : 1.5); // points on the screen for one metre: about 38 m round you
+export const sizeFor = (W, H) => (Math.min(W, H) >= 600 ? 136 : Math.min(W, H) >= 350 ? 88 : 76); // a PC or a tablet; a phone; a small phone that lies
+export const perMetre = size => (size > 120 ? 1.7 : 1.25); // points on the screen for one metre: about 35 m round you
 // where a mark comes: over the land, or on the rim when it is further (far: true)
 export function spot(x, z, me, size, m, edge = EDGE) { const R = size / 2 - edge, dx = (x - me.x) * m, dz = (z - me.z) * m, l = Math.hypot(dx, dz), k = l > R ? R / l : 1; return { x: size / 2 + dx * k, y: size / 2 + dz * k, far: l > R }; }
 
@@ -25,7 +25,7 @@ export function createMinimap({ C, me, ui, root, save, store, w, goal, friends, 
 
   // ---- the marks: small and quiet. Each is moved on its own; what is not on the map is not there at all
   function pin(key, cls, html, rim) { let q = pins.get(key); if (!q) { const i = doc.createElement('i'); i.className = 'sky-mini-pin ' + cls; i.innerHTML = html; e.insertBefore(i, mark); pins.set(key, q = { i, x: 0, z: 0, on: null, far: null, rim }); } q.keep = true; return q; }
-  function lay() { for (const q of pins.values()) { const s = spot(q.x, q.z, me, size, m), v = !s.far || q.rim; if (v !== q.on) { q.on = v; q.i.style.display = v ? '' : 'none'; } if (!v) continue; if (s.far !== q.far) { q.far = s.far; q.i.classList.toggle('is-far', s.far); } q.i.style.transform = `translate3d(${s.x.toFixed(1)}px,${s.y.toFixed(1)}px,0)`; } }
+  function lay() { for (const q of pins.values()) { const s = spot(q.x, q.z, me, size, m), v = !s.far || q.rim; if (v !== q.on) { q.on = v; q.i.style.display = v ? '' : 'none'; } if (!v) continue; if (s.far !== q.far) { q.far = s.far; q.i.classList.toggle('is-far', s.far); } q.i.style.translate = `${s.x.toFixed(1)}px ${s.y.toFixed(1)}px`; /* not transform: the goal has a rotate of its own, that would swing it off the map */ } }
   function marks() {
     for (const q of pins.values()) q.keep = false; const seen = save.areas, put = (q, o) => { q.x = o.x; q.z = o.z; };
     for (const q of C.temples || []) if (seen.includes(q.area)) { const p = pin('t' + q.id, 'is-temple', ui.icon('home'), false); put(p, q); p.i.classList.toggle('is-lit', !!store.state.temples?.[q.id + '.hard']); }

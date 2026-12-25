@@ -187,4 +187,15 @@ export const LANDS = {
     { id: 'bw_f5', area: 'camp', kind: 'crystal', x: 47, y: 11.05, z: -36 },
     { id: 'bw_f6', area: 'camp', kind: 'shard', x: -33, y: 6.05, z: -38 },
   ] },
+  skerry: { HOMES: [
+    { id: 'sk_dune', area: 'meadow', x: -34, y: 0, z: 28, r: 2.6, slots: 2, kind: 'grass' },
+    { id: 'sk_pools', area: 'falls', x: 35, y: 0, z: 28, r: 2.6, slots: 2, kind: 'grass' },
+    { id: 'sk_stones', area: 'crags', x: -44, y: 0, z: 9, r: 2.6, slots: 2, kind: 'grass' },
+  ], FINDS: [
+    { id: 'sk_f1', area: 'camp', kind: 'dumpling', x: 11, y: 0.16, z: 37 },
+    { id: 'sk_f2', area: 'camp', kind: 'shard', x: 28, y: -0.03, z: 15.4 },
+    { id: 'sk_f3', area: 'camp', kind: 'crystal', x: -35, y: 0.05, z: -7 },
+    { id: 'sk_f4', area: 'camp', kind: 'dumpling', x: -47, y: 1.06, z: 0 },
+    { id: 'sk_f5', area: 'camp', kind: 'crystal', x: 40, y: 0.05, z: -11 },
+  ] },
 };

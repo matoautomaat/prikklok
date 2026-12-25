@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { createCore, applyAnswer, emptyState } from '../../web/sky/echo/rules/core.js';
 import { memoryDb } from '../../web/sky/echo/rules/memory.js';
 import { GIANTS, GIANT } from '../../web/sky/echo/rules/giants.js';
-import { makeCourse, STAG } from '../../web/sky/places/bellwater.js';
+import { HOIST, makeCourse, STAG } from '../../web/sky/places/bellwater.js';
 import { newRunner } from '../../web/sky/sim.js';
 import { beginOpen } from '../../web/sky/combat/profile_record.js';
 import { lairSpot } from '../../web/sky/combat/profile_open.js';
@@ -14,6 +14,7 @@ import { HUNT_VERSION } from '../../web/sky/combat/profile_version.js';
 import { OPEN_GIANTS } from '../../supabase/functions/echo/server.js';
 import { GONE, KNEE, SILENT, TOLL } from '../../web/sky/combat/rt_bellhart.js';
 import { contains } from '../../web/sky/combat/rt_space.js';
+import { PEOPLE, human } from './bellhart_people.mjs';
 
 const id = 'bellhart', C = makeCourse(), g = C.guards.find(q => q.id === id), code = c => e => e.code === c;
 const at = (away = 0) => { const s = lairSpot(g), d = Math.hypot(g.stand.x - s.x, g.stand.z - s.z), k = away ? away / d : 1; return Object.assign(newRunner('me'), { x: s.x + (g.stand.x - s.x) * k, y: g.stand.y, z: s.z + (g.stand.z - s.z) * k, yaw: g.stand.yaw, ground: true }); };
@@ -21,7 +22,7 @@ async function account({ level = 25, team = false } = {}) {
   const db = memoryDb(), core = createCore(db, undefined, async () => ({ ...engine })); let n = 0;
   const s = { t: 1760000000000, state: emptyState(), db, async do(action, args = {}) {
     s.t += action === 'huntEnd' ? 121000 : 50; s.last = JSON.parse(JSON.stringify({ rid: 'hart-' + ++n, ...args }));
-    const out = await core.run({ staff: 'me', action, args: s.last, now: s.t, roll: .1 }); s.state = applyAnswer(s.state, out); return out;
+    const out = await core.run({ staff: 'me', action, args: s.last, now: s.t, roll: s.roll ?? .1 }); s.state = applyAnswer(s.state, out); return out;
   } };
   await s.do('start', { species: 'porsela' }); await s.do('hero', { enter: true });
   await db.tx('me', async q => { const o = await q.player(); o.hero.level = level; await q.savePlayer(o); });
@@ -52,6 +53,11 @@ test('a win: the service sees the same fight, the core of the bell comes with ev
   const a = await d.finish(), sent = s.last; assert.ok(a.won && a.first && a.loot, JSON.stringify(a)); assert.equal(a.core, GIANT[id].core); assert.ok(a.dust >= a.core); assert.equal(s.state.giants[id].n, 1); assert.ok((s.state.hero.dust || 0) >= before + a.core);
   const dust = s.state.hero.dust, again = await s.do('huntEnd', { ...sent, rid: 'once-more' }); assert.ok(again.again); assert.equal(s.state.hero.dust, dust); assert.equal(s.state.giants[id].n, 1);
 });
+test('its wings: only the service gives them, once, however often the same win is sent; not for a loss', async () => {
+  const s = await account(), d = await begin(s); play(d); assert.equal(d.F.result, 'win'); s.roll = .01; const a = await d.finish(), sent = s.last; assert.equal(a.trophy, 'sundown'); assert.deepEqual(s.state.owned.wear, ['sundown']);
+  for (const rid of ['again-1', 'again-2', 'again-3']) assert.ok((await s.do('huntEnd', { ...sent, rid })).again); assert.deepEqual(s.state.owned.wear, ['sundown']);
+  const l = await account(), e = await begin(l); play(e, { fight: false }); assert.equal(e.F.result, 'lose'); l.roll = 0; const b = await e.finish(); assert.ok(!b.won && !b.trophy); assert.ok(!l.state.owned?.wear?.length);
+});
 test('its blows: under the raised side you are safe, the line of the rush stands still before it goes, the bell rings where the hoof came down', async () => {
   const s = await account(), d = await begin(s), T = { gap: 0, still: [], tolls: [], early: 0, last: null, quiet: { l: -99, r: -99 }, broke: 0, after: [], ids: [] }; let yaw = null, since = 0, cue = null, max = 0;
   play(d, { every: 26, see(F) {
@@ -69,6 +75,15 @@ test('its blows: under the raised side you are safe, the line of the rush stands
   assert.ok(T.gap > 5 && T.broke > 1 && T.tolls.includes('l'), JSON.stringify(T.tolls)); assert.ok(max > .95 && max <= 1.11, 'rush ' + max);
   const still = T.still.filter(Boolean); assert.ok(still.length && still.every(v => v > .27), JSON.stringify(still)); for (const [side, at] of T.after) assert.equal(at, TOLL[side]);
   const third = T.ids.filter(q => q[0] === 3).map(q => q[1]); third.forEach((k, i) => { if (k === 'gore' && third[i + 1]) assert.equal(third[i + 1], 'stomp', JSON.stringify(third)); });
+});
+
+test('an ordinary phone player wins well inside the two minutes, a slow one sometimes (the owner, 25-12: giants have to be hard)', async () => {
+  for (const [who, most] of [['normal', 0], ['slow', 4]]) { let lost = 0; for (let seed = 1; seed <= 6; seed++) { const s = await account(); s.t += seed * 977777; const F = human(await begin(s), { ...PEOPLE[who], seed }), sec = F.frame / 60; if (F.result !== 'win') { assert.equal(F.result, 'lose'); lost++; continue; } assert.ok(sec > 45 && sec < 105, who + ' ' + sec); } assert.ok(lost <= most, who + ' lost ' + lost); }
+});
+test('in a fight no draught carries you off, and the stag never stands in its tower', async () => {
+  const s = await account(); C.risen = true; const d = await begin(s), p = d.F.player, e = d.F.primary; assert.ok(C.lifts.length > 1 && C.lifts.every(l => !l.on(0)));
+  let high = 0; for (let i = 0; i < 900 && !d.F.result; i++) { const a = Math.atan2(HOIST.x - p.x, HOIST.z - p.z), far = Math.hypot(HOIST.x - p.x, HOIST.z - p.z) > .4; d.advance({ x: far ? Math.sin(a) : 0, z: far ? Math.cos(a) : 0 }); d.F.hero.hp = d.F.hero.max; high = Math.max(high, p.y); assert.ok(Math.abs(e.x - e.home.x) >= 8 || e.z >= e.home.z - 11.51); }
+  assert.ok(high < STAG.y + 2, high + ''); C.still = false; assert.ok(C.lifts.every(l => l.on(0))); C.risen = false;
 });
 
 test('outside its ground for four seconds: it goes back, nothing won and nothing lost', async () => {

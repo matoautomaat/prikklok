@@ -16,8 +16,8 @@ test('the bar runs from what you had to what you have, in 260 ms, and goes away 
   assert.ok(go(g, STAY - 1, {}).bar); assert.equal(go(g, 1, {}).bar, null);
 });
 test('the points before a win are worked out right over several levels, against the real rule', () => {
-  const h = { ...heroOf(null), level: 7, xp: 31, next: nextXP(7) }, had = 31 / nextXP(7), out = gain(h, 200);
-  assert.ok(out.levels >= 2); const b = run(h, 200, out.levels);
+  const h = { ...heroOf(null), level: 7, xp: 31, next: nextXP(7) }, had = 31 / nextXP(7), out = gain(h, 700);
+  assert.ok(out.levels >= 2); const b = run(h, 700, out.levels);
   assert.ok(Math.abs(b.from - had) < 1e-9); assert.equal(b.to, 1); assert.ok(Math.abs(b.rest - h.xp / h.next) < 1e-9);
 });
 test('a new level waits for the end of the danger, rings once, and is gone after 0.9 s and a short fade', () => {

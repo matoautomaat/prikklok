@@ -57,11 +57,11 @@ export function makeCourse({ level = 2 } = {}) {
   { const T = TOWER; for (const s of [-1, 1]) K.box(T.x + s * (T.gap + 1.6), T.y + T.h - .4, T.z, 1.6, 2.6, { ...none, h: T.h - .4, wall: true, name: 'tower' });
     K.box(T.x, TOP, T.z, 6.4, 3.4, { ...none, h: .5, name: 'floor' });
     K.box(-34.6, TOP - .2, -46, 7.8, 1.1, { ...none, h: .3, name: 'floor' }); K.box(RAIL.x, TOP - .2, -47.4, 1.5, 1.5, { ...none, h: .3, name: 'floor' }); // along the back, to where the rail begins
-    K.lift(HOIST.x, HOIST.z, HOIST.r, BELLS, TOP + 1.6, { v: 9 }); }
+    K.lift(HOIST.x, HOIST.z, HOIST.r, BELLS, TOP + 1.6, { v: 9 }).on = () => !C.still; } // it stands on the ground of the stag: in a fight nothing blows
   K.rail(RAIL.x, RAIL.z0, RAIL.z1, RAIL.y0, RAIL.y1, none);
   for (const [x, z, y] of ROOFS) { K.box(x, y, z, ROOF, ROOF, { ...none, h: .5, name: 'roof' }); const f = Math.max(-1.2, at(x, z)); K.cyl(x, y - .5, z, .38, { ...none, h: y - .5 - f, name: 'post' }); }
   // the lift that the chime opens: nothing blows there until then (echo/bellwater.js sets C.risen)
-  C.risen = false; { const l = K.lift(LIFT.x, LIFT.z, LIFT.r, 0, BELLS + 3.4, { v: 8 }); l.on = () => C.risen; C.shortcut = l; }
+  C.risen = C.still = false; { const l = K.lift(LIFT.x, LIFT.z, LIFT.r, 0, BELLS + 3.4, { v: 8 }); l.on = () => C.risen && !C.still; C.shortcut = l; }
   // ---- what stands in the way
   const post = (x, z, r, h, name) => K.cyl(x, at(x, z) + h, z, r, { ...none, h: h + .4, name });
   for (const [name, x, z, s, a] of [...TREES, ...HIGH, ...RIM]) { K.decor(name, x, at(x, z) - .05, z, a, s); post(x, z, .36 * s, 3, 'tree'); }

@@ -1,10 +1,11 @@
 // The real-time branch uses the same player row, per-player lock and fight ledger as field.js.
 // Fighting is only fighting: a hunt ends in one reward and nothing in it helps to make a friend. A beaten animal is gone
 // and leaves one or two things for making lanterns. Inputs never carry stats, damage or loot.
+import { trophy } from './wear.js';
 import { BY_ID } from './species.js';
 import { GIANT, GIANTS, FIRST_FOUR, NEAR } from './giants.js';
 import { LIE, meetingStars } from './catch.js';
-import { heroOf, statsOf, reward } from './hero.js';
+import { isHard, heroOf, statsOf, reward } from './hero.js';
 import { shareOf } from './mood.js';
 import { oneOf } from './wilds.js';
 
@@ -43,6 +44,21 @@ export function tidyHunts(p, now) {
 const SKEW = 1500, busyAt = (p, from, to) => (p.hunted || []).some(([a, b]) => from < b - SKEW && to > a + SKEW);
 const fought = (p, from, tick) => { p.hunted = [...(p.hunted || []), [from, from + Math.ceil(tick * 1000 / 60)]].slice(-12); };
 
+// ---- CARRY: the charges of your spells go with you from fight to fight. p.charge = { id: the fight that left them, at, v: { spell: uses }, was: the last few before it }.
+// A fight only says which state it began from (`from`, the id), never how much that was. Both the beginning and the end come from here and from the replay.
+// Began before the newer state was known (two phones, or an end that came in late): played again from the old one, and nothing gets fuller by it.
+const NOTHING = { id: '', v: {} };
+export const showCharge = p => (p.charge ? { id: p.charge.id, at: p.charge.at, v: p.charge.v } : null);
+export function carried(p, from, at) {
+  const c = p.charge || NOTHING; return (from === c.id ? c : c.was?.find(q => q.id === from && at < q.to) || c).v;
+}
+export function carry(x, hunt, from, v) {
+  const { p, now } = x, c = p.charge || NOTHING; if (!v || c.id === hunt) return; const next = { ...c.v };
+  for (const id in v) next[id] = from === c.id ? v[id] : Math.min(next[id] ?? v[id], v[id]);
+  p.charge = { id: hunt, at: now, v: next, was: [...(c.was || []), { id: c.id, v: c.v, to: now }].slice(-3) }; x.part('charge');
+}
+const having = p => ({ from: p.charge?.id || '', charge: p.charge?.v || {} }); // for a fight whose beginning the service writes down itself
+
 // ---- fights in the open world: no button and no wait. You come near a home and the phone asks for a ticket: the service says who is there,
 // the seed and how strong you are. Nothing has begun and nothing is held. When a blow falls the phone begins at once
 // (combat/profile_open.js puts everybody down), and only a fight in which an animal fell comes back, with the recording and where everybody stood.
@@ -73,7 +89,7 @@ export function readyHunt(x, { wildFor, engine }) {
     const list = [...(p.near || []), h], done = list.filter(q => q.out).slice(-NEAR_MAX);
     p.near = [...done, ...list.filter(q => !q.out).slice(-NEAR_MAX - 2)];
   }
-  x.part('hero');
+  x.part('hero', 'charge');
   const { id: hunt, at, ...setup } = h;
   return { hunt, ready: true, at, setup };
 }
@@ -104,7 +120,7 @@ export function gather(h, a, now) {
 }
 async function endOpen(x, h, { wildFor, engine, fresh, giantResult }) {
   const { p, now, args: { hunt, open, retreat } } = x;
-  if (h.out) return { ...h.out, again: true };
+  if (h.out) { x.part('charge'); return { ...h.out, again: true }; }
   const close = out => { h.out = out; for (const k of Object.keys(h)) if (!['id', 'at', 'out'].includes(k)) delete h[k]; return out; };
   if (retreat === true) return close({ hunt, won: false, how: 'left' });
   const tape = gather(h, x.args, now);
@@ -123,10 +139,11 @@ async function endOpen(x, h, { wildFor, engine, fresh, giantResult }) {
     out.unchecked = true;
   } else {
     if (['taps', 'lantern', 'attempt'].some(k => x.args[k] !== undefined)) no('bad');
-    r = await engine.open(h, open, tape, engine.practice ? Infinity : 60 + Math.floor((now - open.at) * .06));
-    if (r.result === null && r.fallen.length) r.result = 'escape'; // it broke off after one had fallen (profile_record.js: broken)
+    r = await engine.open({ ...h, charge: carried(p, open.from ?? '', open.at) }, open, tape, engine.practice ? Infinity : 60 + Math.floor((now - open.at) * .06));
+    const whole = r.result !== null; if (!whole && r.fallen.length) r.result = 'escape'; // it broke off after one had fallen (profile_record.js: broken)
     if (!['win', 'lose', 'escape'].includes(r.result)) no('bad');
     if (busyAt(p, open.at, open.at + r.tick * 1000 / 60)) no('gone');
+    if (whole) carry(x, hunt, open.from ?? '', r.charge); // broken off: what you had stays what it was
   }
   fought(p, open.at, r.tick);
   Object.assign(out, { won: r.result === 'win', how: r.result, fallen: [] });
@@ -134,12 +151,13 @@ async function endOpen(x, h, { wildFor, engine, fresh, giantResult }) {
     const w = h.animals[0];
     if (out.won) {
       out.fallen.push({ id: w.id, species: w.species });
-      Object.assign(out, reward(p.hero ??= heroOf(p), { boss: big, level: w.level, casts: r.casts, reactions: r.reactions }, x.roll));
+      Object.assign(out, reward(p.hero ??= heroOf(p), { boss: big, level: w.level, hard: isHard(w), casts: r.casts, reactions: r.reactions }, x.roll));
       const core = GIANT[big].core; if (core) { p.hero.dust += core; out.dust = (out.dust || 0) + core; out.core = core; } // BELLHART: the core of its bell, always
       x.part('hero');
       x.learn(out, x.p.team.walk.map(id => ({ id, n: 8 + w.level * 2 })));
     }
     giantResult(x, big, out, out.won, r.result === 'lose', r.phase - 1);
+    const left = out.won ? trophy(p, big, x.roll) : null; if (left) { out.trophy = left; x.part('owned'); } // TROPHY
     return close(out);
   }
   // Every animal that fell is paid, also when you ran or lost afterwards. The first one, or the leader of the group, gives the equipment.
@@ -147,7 +165,7 @@ async function endOpen(x, h, { wildFor, engine, fresh, giantResult }) {
   const main = down.includes(lead) ? lead : down[0], got = { shards: {}, stones: {} }; let learn = 0;
   for (const w of [main, ...down.filter(q => q !== main)]) if (w) {
     const share = shareOf(many) * (w === lead ? 1.5 : 1), plain = out.unchecked || w !== main;
-    const q = reward(p.hero ??= heroOf(p), { level: w.level, casts: w === main ? r.casts : [], reactions: w === main ? r.reactions : [], plain, share, more: down.length - 1 }, x.roll);
+    const q = reward(p.hero ??= heroOf(p), { level: w.level, hard: isHard(w), casts: w === main ? r.casts : [], reactions: w === main ? r.reactions : [], plain, share, more: down.length - 1 }, x.roll);
     together(out, q);
     out.fallen.push({ id: w.id, species: w.species, xp: q.heroXP });
     learn += (8 + w.level * 2) * share;
@@ -216,7 +234,7 @@ export async function beginHunt(x, { wildFor, engine }) {
   if (!start || !Array.isArray(foes) || !foes.length) no('old');
   const seed = Math.floor(x.roll() * 4294967296) >>> 0;
   const companions = NOBODY;
-  const setup = { version, map, clock, start, seed, enemies: foes, stats: aloneStats(statsOf(hero)), companions, nonlethal: false, ...(open ? { open } : {}) };
+  const setup = { version, map, clock, start, seed, enemies: foes, stats: aloneStats(statsOf(hero)), companions, nonlethal: false, ...having(p), ...(open ? { open } : {}) };
   shelve(p, now);
   p.fight = await x.t.addFight({ kind: boss ? 'trainer' : 'wild', vs: id, seed, at: now, realtime: true, setup, land, start });
   p.hunt = { id: p.fight, at: now };
@@ -240,7 +258,7 @@ export async function endHunt(x, { wildFor, engine, fresh, giantResult }) {
   if (near) return endOpen(x, near, { wildFor, engine, fresh, giantResult });
   const f = await x.t.fight(hunt);
   if (!f?.realtime || f.staff !== x.staff) no('gone');
-  if (f.result) return { ...f.result, again: true }; // the full state accompanies a retry on another device
+  if (f.result) { x.part('charge'); return { ...f.result, again: true }; } // the full state accompanies a retry on another device
   const late = p.fight !== hunt || p.hunt?.id !== hunt, h = late ? p.hunts?.find(q => q.id === hunt) : p.hunt;
   if (!h || p.gone.includes(f.vs)) no('gone');
   async function close(out) {
@@ -273,13 +291,14 @@ export async function endHunt(x, { wildFor, engine, fresh, giantResult }) {
     if (['taps', 'lantern', 'attempt'].some(k => x.args[k] !== undefined)) no('bad'); // no catching in a fight
     const limit = engine.practice ? Infinity : 60 + Math.floor(((late ? Math.min(now, h.until) : now) - f.at) * .06);
     r = await engine.replay(f, whole, limit);
+    if (r.result) carry(x, hunt, f.setup.from ?? '', r.charge);
   }
   delete h.parts; delete h.sent;
   if (r.tick) fought(p, f.at, r.tick);
   Object.assign(out, { won: r.result === 'win', how: r.result });
   if (r.result !== 'win' && r.result !== 'lose' && r.result !== 'escape') no('bad');
   if (out.won) {
-    Object.assign(out, reward(p.hero, { boss, level: w.level, casts: r.casts, reactions: r.reactions, plain: out.unchecked }, x.roll));
+    Object.assign(out, reward(p.hero, { boss, level: w.level, hard: isHard(w), casts: r.casts, reactions: r.reactions, plain: out.unchecked }, x.roll));
     x.part('hero');
     if (!boss) {
       p.gone = fresh([...p.gone, w.id], now);
