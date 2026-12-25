@@ -102,22 +102,23 @@ test('nineteen kinds open with their own tell, from where it can reach you, and 
   assert.ok(first.size >= 19); assert.equal(first.get('vonkel'), 'wick'); assert.equal(first.get('porsela'), 'snap');
 });
 
-test('one press too early is kept: dodge and blow, never two', () => {
+test('one press too early: a blow is kept, a dodge in its pause is none (the owner, 25-12); never two', () => {
   const run = keys => {
     const F = make({ z: 2, enemy: { max: 2000 } }); F.primary.rest = 60; const got = [];
     for (let i = 0; i < 160; i++) { F.step(keys[i]); for (const e of F.events) if (['dodge', 'swing'].includes(e.type)) got.push([i, e.type]); }
     return got;
   };
   const D = { dodge: true, move: 1.5 }, A = { attack: true }, cd = Math.round(TIMING.dodgeCd * 60);
-  // a second dodge up to a quarter of a second before you may again
-  for (const early of [1, 6, 10, 14]) assert.deepEqual(run({ 0: D, [cd - early]: D }).filter(e => e[1] === 'dodge').length, 2, 'early ' + early);
+  // a second dodge only when the pause is over, not a moment before it
+  for (const early of [1, 6, 10, 14]) assert.deepEqual(run({ 0: D, [cd - early]: D }).filter(e => e[1] === 'dodge').length, 1, 'early ' + early);
+  assert.equal(run({ 0: D, [cd + 1]: D }).length, 2);
   assert.equal(run({ 0: D, 20: D }).length, 1, 'much too early is not a surprise later');
   // a blow in the last quarter second of the heavy one
   const three = { 0: A, 12: A, 30: A }, base = run(three); assert.equal(base.length, 3);
   const end = base[2][0] + Math.round((.48 - .166) * 60);
   for (const early of [2, 8, 13]) assert.equal(run({ ...three, [end - early]: A }).length, 4, 'blow ' + early);
-  // a blow pressed after a dodge that waits does not push it away, and only one of them comes out
-  const both = run({ 0: D, [cd - 8]: D, [cd - 4]: A }); assert.deepEqual(both.map(e => e[1]), ['dodge', 'dodge']);
+  // a dodge in the pause does not come later in place of the blow after it
+  const both = run({ 0: D, [cd - 8]: D, [cd - 4]: A }); assert.deepEqual(both.map(e => e[1]), ['dodge', 'swing']);
 });
 
 const pet = { id: 'p', species: 'porsela', family: 'tide', level: 5 };

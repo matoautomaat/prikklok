@@ -90,8 +90,8 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
   // The open field. n: the animal your weapon would hit now; calm: no weapon button, because there is nothing to fight
   // around you (armed.js) or because something peaceful to do here needs the room.
   let asked = 0;
-  function explore(on, n, calm = !n && root.classList.contains('has-act')) {
-    journey.hidden = !on; diamond.size(cw, ch); diamond.rest(on, calm);
+  function explore(on, n, calm = !n && root.classList.contains('has-act'), pause = 0) {
+    journey.hidden = !on; diamond.size(cw, ch); diamond.rest(on, calm, pause);
     root.classList.toggle('rt-near', !!(on && n));
     const now = performance.now(), dt = Math.min(.25, (now - asked) / 1000); asked = now;
     hints.open(on && !!n, dt);

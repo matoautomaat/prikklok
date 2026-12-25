@@ -1,0 +1,3 @@
+/* riding (ride.js): its button hangs under the pet buttons (pals.css) */
+.pl .pl-ride { white-space:nowrap }
+.sky.is-mount .rt-diamond.rt-diamond { display:none } /* nobody fights from its back */

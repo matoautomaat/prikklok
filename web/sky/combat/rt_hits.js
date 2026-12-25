@@ -2,7 +2,7 @@ import { Math } from './rt_exact.js'; // SPEED: the same last digit on every pho
 import { BY_ID } from '../echo/rules/species.js';
 import { broken, firm, guarded, opened, zap } from './rt_nature.js';
 import { smart, fell, last } from './rt_brain.js'; // BRAIN
-import { caught, jolted, raged, warded, breathe, BREATH } from './rt_spells.js'; // SPELLS
+import { caught, jolted, raged, warded, charge, remembered, POINTS } from './rt_spells.js'; // SPELLS
 import { worth, daze, touched, partsOf } from './rt_joints.js'; // GIANT
 import { boost, weight } from './rt_tricks.js'; // REWARD
 import { worthNow, weightOf, shaken, answered, TORN } from './rt_beat.js'; // BEAT
@@ -187,7 +187,7 @@ export function hit(F, e, amount, element = 'physical', skill = 0, flags = {}) {
   const barrier = e.boss && e.phase < 3 ? Math.floor(e.max * partsOf(e)[e.phase - 1]) : 0;
   const dmg = Math.min(Math.max(0, e.hp - barrier), total - blocked);
   if (dmg > 0) {
-    e.hp -= dmg;
+    e.hp -= dmg; remembered(F, e, dmg);
     e.flinch = heavy ? .19 : .11;
     // Busy with its own blow: a light cut only makes it shiver, a strong one in the last half of the wind-up breaks it off.
     const tier = tierOf(flags, skill), q = e.cue, busy = !!q && q.t >= q.duration * .5 && q.t < q.duration && !e.stun;
@@ -266,14 +266,14 @@ export function hurt(F, s) {
   const meta = { from: e, element: s.element, shape: s };
   if (h.protection) {
     if (!h.perfect) {
-      h.perfect = h.saved = true; h.dodgeCd *= .36; h.overcharge = Math.max(h.overcharge, 1.4); h.answer = ANSWER.open; breathe(F, BREATH.perfect);
+      h.perfect = h.saved = true; h.dodgeCd *= .36; h.overcharge = Math.max(h.overcharge, 1.4); h.answer = ANSWER.open; charge(F, POINTS.perfect);
       const all = e.cue?.marks || [s];
       emit(F, 'perfect', p, { ...meta, part: all.indexOf(s) + 1, left: all.filter(m => !m.started).length });
     }
     return true;
   }
   let amount = Math.max(1, Math.round(s.damage * weightOf(F, e) /* BEAT */ * (1 - st.defence) * (s.element === 'physical' ? 1 : 1 - st.resist) * (h.rage?.more || 1)));
-  // SPELLS: blown away by 29, caught by a blade or the fox, or paid with Adem by the line round you.
+  // SPELLS: blown away by 29, caught by a blade or the fox, or kept off by the line round you.
   if (h.gust > 0 && s.projectile) return true;
   h.safe = .48;
   if (e.cue?.light && caught(F, amount)) return true;

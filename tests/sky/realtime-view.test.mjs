@@ -122,7 +122,7 @@ test('all abilities at 30 Hz, with defensive swaps, delayed fields, reflections,
     const F = createCombat({ player: { x:0, y:0, z:0, yaw:0, ground:true, vx:0, vy:0, vz:0 },
       enemies: [{ species:'vonkel', x:0, z:2, y:.05, level: 60 }], floor,
       stats: { hp: 9000, skills:[id], wing: id === 2, form: id > 26 } });
-    F.hero.hp = 4000; F.hero.breath = 100; // 25 does nothing for somebody who is whole
+    F.hero.hp = 4000; F.hero.charge[id] = 99; // 25 does nothing for somebody who is whole
     const options = { stats:F.stats, low:id%2===0, reduced:id%3===0, aim:F.preview(id) };
     let cast = false;
     for (let tick = 0; tick < (id === 46 ? 110 : 60); tick++) { // 46 asks for a long hold

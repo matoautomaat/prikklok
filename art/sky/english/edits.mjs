@@ -95,7 +95,6 @@ export const EDITS = [
   ["tests/sky/realtime-thumbs.test.mjs", "/Laat los: geen spreuk'", "/Let go: no spell'"],
   ["tests/sky/realtime-thumbs.test.mjs", "/nog 2/", "/to go: 2/"],
   ["tests/sky/realtime-thumbs.test.mjs", "/nog 1/", "/to go: 1/"],
-  ["tests/sky/realtime-orders.test.mjs", "'Je vriend kan over 3 tellen weer helpen'", "'Your friend can help again in 3 seconds'"],
   ["tests/sky/realtime-orders.test.mjs", "'Eerste ontweken, nog 2'", "'First one dodged, more to go: 2'"],
   ["tests/sky/realtime-orders.test.mjs", "'Weer ontweken, nog 1'", "'Dodged again, more to go: 1'"],
   ["tests/sky/realtime-tells.test.mjs", "/Gewonnen/", "/You won/"],
