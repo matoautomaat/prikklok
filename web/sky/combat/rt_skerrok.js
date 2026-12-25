@@ -12,7 +12,7 @@ import { hurt } from './rt_hits.js';
 
 export const ID = 'skerrok';
 export const INNER = 3.9; // metres: within this the tail does not come
-export const TIDE = { first: 1, again: [0, 24, 18], sign: 3.4, speed: 19, power: 25, dry: .62, far: 23, pause: 1.1 }; // seconds after each new part, and after that; metres a second; strength; metres above the shore; metres from the middle to where it begins and ends; seconds between two waves
+export const TIDE = { first: 1, again: [0, 24, 18], sign: 3.4, speed: 19, power: 25, dry: .62, far: 23, pause: 1.1, thick: 2.4 }; // seconds after each new part, and after that; metres a second; strength; metres above the shore; metres from the middle to where it begins and ends; seconds between two waves; metres of water a roll goes through
 export const BREATH = { dry: 4.4, wet: 2.6 }, CHOKE = .085, DOWN = 1.8, QUIET = 20; // seconds its throat stays open; share of its life; seconds; seconds
 export const HUMPS = [[-10.5, 5.5], [11, 4], [-1, -12]], HUMP = { r: 4.3, h: 1.35 }; // seen from the middle of its shore
 export const sker = e => e?.boss === ID;
@@ -44,7 +44,7 @@ export function tides(F, e) {
   if (t.t + 1e-8 < t.sign) return 0;
   if (!t.gone) { t.gone = true; emit(F, 'surge', e, { from: e, shape: s, back: t.back }); }
   t.front = (t.t - t.sign) * TIDE.speed;
-  if (!t.passed && t.front >= along) { // the front is where you are: only now, and only once
+  if (!t.passed && t.front >= along - (p.y < e.home.y + TIDE.dry && F.hero.protection ? TIDE.thick : 0)) { // the front is where you are, or you roll through it: only once
     t.passed = true;
     if (p.y < e.home.y + TIDE.dry) { const n = F.events.length; hurt(F, s); if (F.events.slice(n).some(v => v.type === 'hurt')) t.wet = true; }
     s.started = true;
