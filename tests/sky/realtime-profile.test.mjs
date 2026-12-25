@@ -91,7 +91,8 @@ test('loadouts, spec, equipment and followers survive reload, unknown skills and
   for (const arg of [{ equip: 'bow0' }, { equip: 'offhand0' }, { skills: [1, 23, 7, 6] }, { spec: 5 }, { save: 2 }, { load: 0 }, { load: 2 }]) await s.do('hero', arg);
   const h = s.state.hero;
   assert.equal(SPECS.length, 6); assert.deepEqual(h.skills, [1, 23, 7, 6]);
-  assert.ok(statsOf(h).shield && statsOf(h).leech > 0);
+  assert.ok(!statsOf(h).shield && statsOf(h).leech > 0); assert.equal(h.gear.offhand, 'offhand0'); // a bow asks for both hands: the shield waits
+  assert.ok(statsOf({ ...h, gear: { ...h.gear, weapon: 'sword0' } }).shield);
   s.close(); s = createStore(opts); await s.do('hello');
   assert.deepEqual(s.state.hero, h); assert.deepEqual(s.state.creatures, original);
   const ids = C.finds.slice(0, 3).map(f => f.id);
