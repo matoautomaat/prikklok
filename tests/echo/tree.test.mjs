@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { createCore, applyAnswer, emptyState } from '../../supabase/functions/echo/rules/core.js';
 import { memoryDb } from '../../web/sky/echo/rules/memory.js';
 import { ITEMS, SLOTS, SPECS, heroOf, statsOf, changeHero, gain, reward } from '../../supabase/functions/echo/rules/hero.js';
-import { BRANCHES, CLASSES, GIFTS, TOP, branchOf, classOf, costOf, earned, freeOf, judge, less, more, rankIn } from '../../supabase/functions/echo/rules/spells.js';
+import { BRANCHES, CHARGE, CLASSES, CLASS_NAMES, GIFTS, needOf, storeOf, TOP, branchOf, classOf, costOf, earned, freeOf, judge, less, more, rankIn } from '../../supabase/functions/echo/rules/spells.js';
 import { KINDS, HANDS, NEEDS, GROUP, canShield, fits, holds, keep, playKit } from '../../supabase/functions/echo/rules/spells.js';
 import { SPELLS, STARTER_SETS, ownsSpell, playSet } from '../../supabase/functions/echo/rules/spells.js';
 import { serverEngine } from '../../supabase/functions/echo/sky/combat/profile_server.js';
@@ -82,7 +82,7 @@ test('two thousand walks of learning and taking back: never more than there is, 
 
 test('invented trees and sets are refused and change nothing', () => {
   const proto = JSON.parse('{"__proto__": 1}'), h = older();
-  for (const t of [null, [], 5, 'hand', true, { hand: 0 }, { hand: -1 }, { hand: 4 }, { hand: 1.5 }, { hand: '1' }, { hand: null }, { hand: NaN }, { nope: 1 }, { constructor: 1 }, { toString: 2 }, proto, { 1: 1 }, { 1: 5 }, { '01': 2 }, { 2: 2 }, { 99: 2 }, { 19: 2 }, { 9: 3 }, Object.fromEntries(Array.from({ length: 61 }, (_, i) => ['k' + i, 1]))]) refuse(h, { tree: t }, 'bad');
+  for (const t of [null, [], 5, 'hand', true, { hand: 0 }, { hand: -1 }, { hand: 4 }, { hand: 1.5 }, { hand: '1' }, { hand: null }, { hand: NaN }, { nope: 1 }, { constructor: 1 }, { toString: 2 }, proto, { 1: 1 }, { 1: 5 }, { '01': 2 }, { 2: 2 }, { 99: 2 }, { 20: 2 }, { 19: 5 }, { 9: 3 }, Object.fromEntries(Array.from({ length: 61 }, (_, i) => ['k' + i, 1]))]) refuse(h, { tree: t }, 'bad');
   refuse(h, { tree: { 37: 2 } }, 'locked'); refuse(h, { tree: { wrist: 1 } }, 'locked'); refuse(h, { tree: { hand: 1, 1: 2 } }, 'not_ready'); refuse(h, { tree: { hand: 2 } }, 'not_ready');
   for (const a of [{ kit: 'offhand', skills: [1, 16, 38, 23] }, { kit: '__proto__', skills: [1, 16, 38, 23] }, { kit: 3, skills: [1, 16, 38, 23] }, { kit: 'staff' }, { kit: 'staff', skills: [1, 16] }, { skills: [1, 16] }, { skills: [1, 16, 38, 23, 19] }, { skills: [1, 1, 16] }, { skills: null }, { skills: 'abc' }, { kit: 'staff', skills: [1, 1, 16, 38] }, { kit: 'staff', skills: 'abcd' }, {}]) refuse(h, a, 'bad');
   for (const skills of [[1, 16, 38, 37], [1, 16, 21], [1, 16, 38, '23'], [1, 16, 0], [1, 16, null], [1, 16, 1.5], [1, 16, -1], [1, 16, 47]]) refuse(h, { kit: 'staff', skills }, 'locked');
@@ -99,7 +99,7 @@ test('the shield: only with a sword, waits by itself and comes back by itself, a
   }
   changeHero(h, { equip: 'sword0' }); changeHero(h, { equip: 'sword0' }); assert.ok(statsOf(h).shield);
   const F = s => createCombat({ player: { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, ground: true }, stats: s, floor: () => 0, enemies: [{ id: 'one', species: 'theepo', level: 3, x: 0, y: 0, z: 4, yaw: 0 }] }).hero;
-  assert.equal(F(statsOf(h)).shield, 9); h.tree = { tough: 1, arm: 3, feet: 1, start: 3 }; assert.equal(F(statsOf(h)).shield, 18); assert.equal(F(statsOf(h)).breath, 60 + 3 * GIFTS.start.add.start);
+  assert.equal(F(statsOf(h)).shield, 9); h.tree = { tough: 1, arm: 3, feet: 1, start: 3 }; assert.equal(F(statsOf(h)).shield, 18); const c = F(statsOf(h)).charge, bare = F({ ...statsOf(h), start: 0 }).charge; for (const k in c) assert.equal(c[k], Math.min(needOf(+k, statsOf(h).cdr) * storeOf(+k), bare[k] + 3 * GIFTS.start.add.start), 'a head start, never more than fits: ' + k);
   changeHero(h, { equip: 'staff0' }); assert.equal(F(statsOf(h)).shield, 0); assert.equal(statsOf(h).guard, 0, 'a gift for the shield rests with it'); assert.equal(costOf(h), 8);
 });
 
@@ -121,7 +121,7 @@ test('three places: a page of now saves three, an older one four, and a save alw
     const h = random(), own = ids.filter(id => ownsSpell(h, id)), three = own.map(id => [r(), id]).sort((a, b) => a[0] - b[0]).slice(0, 3).map(q => q[1]), four = keep(three, h.skills);
     assert.deepEqual(four.slice(0, 3), three); assert.equal(new Set(four).size, 4); assert.ok(four.every(id => ownsSpell(h, id))); changeHero(h, { skills: three }); assert.deepEqual(h.skills, four); changeHero(h, { save: 0 }); assert.equal(h.sets[0].length, 4);
   }
-  assert.deepEqual(Object.keys(CLASSES), ['basic', 'medium', 'ultimate']); assert.ok(ids.every(id => classOf(id) === '' || CLASSES[classOf(id)])); assert.equal(classOf(999), '');
+  assert.deepEqual(Object.keys(CLASS_NAMES), CLASSES); assert.ok(ids.every(id => CLASS_NAMES[classOf(id)]));
 });
 
 const flat = (stats, e = {}) => createCombat({ player: { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, ground: true }, stats: { ...stats, crit: 0 }, floor: () => 0, enemies: [{ id: 'one', species: 'theepo', level: 60, x: 0, y: 0, z: 2, yaw: 0, ...e }] });
@@ -135,12 +135,12 @@ test('no point is lost in rounding: many small blows, sips and scratches add up 
   const lost = stats => { const F = flat(stats); F.hero.hp = F.hero.max = 1e5; for (let i = 0; i < 100; i++) { F.hero.safe = 0; hurt(F, { shape: 'disc', kind: 'disc', x: 0, y: 0, z: 0, range: 3, radius: 3, damage: 7, element: 'physical', source: F.primary }); } return 1e5 - F.hero.hp; };
   const plain = flat(learned({})), full = 700 * weightOf(plain, plain.primary), a = lost(learned({})); assert.ok(Math.abs(a - full) <= 1); assert.ok(Math.abs(lost(learned({ skin: 1 })) / full - 1 + GIFTS.skin.add.defence) < .003);
 });
-test('standing firm: a held spell stays through a blow that would have broken it, and a hard one still breaks it', () => {
-  const kept = (tree, part) => { const F = flat(learned(tree)); F.hero.breath = 100; F.step({ skill: 1, held: 1 }); for (let i = 0; i < 20; i++) F.step({ held: 1 }); assert.ok(F.hero.action?.skill === 1); jolted(F, F.hero.max * part); return !!F.hero.action; };
+test('standing firm: a spell stays through a blow that would have broken it, and a hard one still breaks it', () => {
+  const kept = (tree, part) => { const F = flat(learned(tree)); F.stats.skills = [46]; F.hero.charge = { 46: needOf(46) }; F.step({ skill: 46 }); assert.ok(F.hero.action?.skill === 46); jolted(F, F.hero.max * part); return !!F.hero.action; };
   assert.equal(kept({}, .085), false); assert.equal(kept({ tough: 1, stand: 1 }, .085), true); assert.equal(kept({ tough: 1, stand: 3 }, .16), false);
 });
 test('every hit charges your spells, a gift makes that faster, and no gift gives charge by waiting', () => {
-  const after = tree => { const st = learned(tree), F = flat(st, { peaceful: false }); F.primary.rest = 999; F.hero.breath = 0; F.step({ attack: true }); for (let i = 0; i < 12; i++) F.step({}); return F.hero.breath; };
+  const after = tree => { const st = learned(tree), F = flat(st, { peaceful: false }); F.primary.rest = 999; const id = st.skills[0]; F.hero.charge[id] = 0; F.step({ attack: true }); for (let i = 0; i < 12; i++) F.step({}); const got = F.hero.charge[id]; for (let i = 0; i < 200; i++) F.step({}); assert.equal(F.hero.charge[id], got, 'waiting gives nothing'); return got; };
   assert.ok(after({ skin: 1, long: 3 }) > after({}) + .05); for (const g of Object.values(GIFTS)) assert.ok(!('cdr' in g.add));
 });
 
@@ -186,7 +186,7 @@ test('two phones at once: the whole tree of one of them, never both added up', a
   for (let i = 0; i < 30; i++) {
     const G = await world(); await G.do('hero', { enter: true }); G.me().hero.level = 4; const a = { hand: 3, wrist: 1 }, b = { tough: 2, stand: 2 };
     await Promise.all([G.raw('hero', { rid: 'phone-a-' + i, tree: a }), G.raw('hero', { rid: 'phone-b-' + i, tree: b }), G.raw('hero', { rid: 'phone-c-' + i, equip: 'staff0' }), G.raw('hero', { rid: 'phone-d-' + i, kit: 'bow', skills: [19, 23, 1, 16] })].sort(() => r() - .5));
-    const h = G.me().hero; assert.ok([a, b].some(t => JSON.stringify(t) === JSON.stringify(h.tree))); assert.equal(freeOf(h), 0); assert.equal(h.gear.weapon, 'staff0'); assert.deepEqual(h.kits.bow, [19, 23, 1, 16]); assert.deepEqual(h.kits.sword, [1, 16, 38, 23]);
+    const h = G.me().hero; assert.ok([a, b].some(t => JSON.stringify(t) === JSON.stringify(h.tree))); assert.equal(freeOf(h), 0); assert.equal(h.gear.weapon, 'staff0'); assert.deepEqual(h.kits.bow, [19, 23, 1, 16]); assert.deepEqual(h.kits.sword, STARTER_SETS[0]);
   }
 });
 
@@ -202,7 +202,7 @@ test('ranks, gifts and the staff count in the fight, the same on the phone and o
   await G.do('hero', { equip: 'staff2' }); await G.do('hero', { equip: 'offhand2' }); await G.do('hero', { kit: 'staff', skills: [39, 44, 1, 16] }); await G.do('hero', { tree });
   const e = animal(G), player = Object.assign(newRunner('me'), { x: e.x, y: e.y, z: e.z + 1.8, yaw: Math.PI, ground: true });
   const store = { now: () => G.now, do: (a, b) => G.do(a, b) }, fight = await beginCombat(store, { C, enemies: [e], player, W: undefined });
-  assert.equal(fight.F.stats.ranks[39], 3); assert.equal(fight.F.hero.breath, 60 + 3 * GIFTS.start.add.start); assert.ok(!fight.F.stats.shield && fight.F.hero.shield === 0);
+  assert.equal(fight.F.stats.ranks[39], 3); { const k = fight.F.stats.skills[1], c = fight.F.hero.charge; assert.equal(c[k], Math.min(needOf(k, fight.F.stats.cdr) * storeOf(k), needOf(k, fight.F.stats.cdr) * CHARGE[classOf(k)].start + 3 * GIFTS.start.add.start)); } assert.ok(!fight.F.stats.shield && fight.F.hero.shield === 0);
   await assert.doesNotReject(G.do('hero', { tree: {} }), 'the fight keeps what it began with');
   for (let i = 0; i < 7000 && !fight.F.result; i++) { const { player: p, primary: q } = fight.F, to = Math.atan2(q.x - p.x, q.z - p.z), far = Math.hypot(q.x - p.x, q.z - p.z) > 5; fight.advance({ x: far ? Math.sin(to) : 0, z: far ? Math.cos(to) : 0, aim: to, attack: i % 14 === 0, skill: i % 400 === 60 ? 39 : 0 }); }
   assert.equal(fight.F.result, 'win'); G.now += 121000; const a = await fight.finish(); assert.equal(a.result ?? a.outcome ?? 'win', 'win', JSON.stringify(a).slice(0, 300)); assert.ok(a.hero.uses[39] >= 1); assert.equal(a.hero.wins, 1);

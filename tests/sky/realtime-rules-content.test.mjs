@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createCombat, REACTIONS, contains } from '../../web/sky/combat/rules.js';
-import { priceOf } from '../../web/sky/combat/rt_spells.js';
+import { usesNow } from '../../web/sky/combat/rt_spells.js';
 import { SPECIES } from '../../web/sky/echo/rules/species.js';
 import { GIANTS } from '../../web/sky/echo/rules/giants.js';
 
@@ -32,14 +32,14 @@ test('fire, ice, lightning, wind, metal, shadow and gravity combine in twelve bo
   // The spells themselves: realtime-spells.test.mjs. Here only what two elements do together.
   for (const [a, b, perk] of [[1, 39], [39, 29], [1, 21], [37, 8], [43, 39], [37, 43], [1, 0, 'winter']]) {
     const F = trial(b ? [a, b] : [a], { hp: 1000, crit: perk ? 1 : 0, perk }, { metal: true }, { companions: [{ species: 'lumi' }, { species: 'porsela' }] });
-    F.hero.breath = 100;
-    const log = play(F, 300, t => { if (t === 100) F.hero.breath = 100; return { skill: t === 0 ? a : t === 100 ? b : perk && t === 200 ? a : 0, held: t < 30 || perk && t > 200 ? a : t > 100 ? b : 0, attack: !b && [46, 66, 87, 130].includes(t) }; });
+    const fill = () => { for (const id of F.stats.skills) F.hero.charge[id] = 99; }; fill();
+    const log = play(F, 300, t => { if (t === 100) fill(); return { skill: t === 0 ? a : t === 100 ? b : perk && t === 200 ? a : 0, held: t < 30 || perk && t > 200 ? a : t > 100 ? b : 0, attack: !b && [46, 66, 87, 130].includes(t) }; });
     const triggers = log.filter(e => e.type === 'reaction');
     assert.ok(triggers.length < 20, 'recursive fields');
     for (const e of triggers) got.add(e.name);
   }
   const F = trial([39], { hp: 9000 }, { species: 'inkra' });
-  F.primary.poison = 6; F.hero.breath = 100; // as its own pool leaves it
+  F.primary.poison = 6; F.hero.charge[39] = 99; // as its own pool leaves it
   const event = play(F, 12, cast(39)).find(e => e.name === 'ignite');
   assert.ok(event); got.add(event.name);
   assert.deepEqual([...got].sort(), Object.keys(REACTIONS).sort());
@@ -124,7 +124,7 @@ test('a level-one defensive kit can defeat all seven bosses, while attacking in 
       while (!F.result && F.frame < 7200) {
         const s = F.warnings[0], p = F.player, e = F.primary, a = F.hero;
         const dodge = evade && s && s.progress > .89 && !a.dodgeCd && !s.started;
-        const skill = a.action || a.dodge ? 0 : [1, 16].find(id => a.breath >= priceOf(id, 0)) || 0;
+        const skill = a.action || a.dodge ? 0 : [1, 16].find(id => usesNow(F, id) > 0) || 0;
         F.step({ attack: F.frame % 7 === 0, skill, held: 1, dodge, move: Math.atan2(e.x - p.x, e.z - p.z) + Math.PI / 2 });
         for (const event of F.events) {
           if (event.type === 'phase') phases.push(event.phase);
@@ -174,23 +174,23 @@ test('one continuous body simulation on the falls terrain: attacks, evasions, la
   const e = { id: 'raijin', species: 'inkra', boss: 'raijin', x: 54, z: -20, y: ground.floor(54, -20, 2.4), level: 12 };
   const h = heroOf({}); h.skills = [1, 19, 16, 23]; h.gear.offhand = 'offhand0';
   const F = createCombat({ ...ground, seed: 321, stats: statsOf(h), player: p, enemies: [e], companions: [{ species: 'porsela' }] });
-  let contact = 0, dodges = 0, landed = false;
+  let contact = 0, dodges = 0, clouds = 0, landed = false;
   while (!F.result && F.frame < 7200) {
     const s = F.warnings[0], e = F.primary, a = F.hero;
     const d = Math.hypot(p.x - e.x, p.z - e.z), dir = Math.atan2(e.x - p.x, e.z - p.z);
     const moving = d > 2.1 && !a.dodge && Number.isFinite(ground.floor(p.x + Math.sin(dir) * 1.2, p.z + Math.cos(dir) * 1.2, p.y)); // not over the edge
     const dodge = s && s.progress > .89 && !a.dodgeCd && !s.started;
-    const skill = F.frame === 0 ? 19 : a.action || a.dodge ? 0 : [1, 16].find(id => a.breath >= priceOf(id, 0)) || 0;
+    const skill = a.action || a.dodge ? 0 : [19, 1, 16].find(id => usesNow(F, id) > 0) || 0;
     W.step({ me: { x: moving ? Math.sin(dir) : 0, z: moving ? Math.cos(dir) : 0, runScale: a.speed } });
     F.step({ attack: F.frame % 7 === 0, skill, held: 1, dodge, move: dir + Math.PI / 2 });
     assert.ok(!p.dead && Number.isFinite(p.x + p.y + p.z));
-    if (F.frame === 90) assert.ok(a.hover > 0 && p.y > 3);
-    if (F.frame > 370 && p.ground && !a.hover) landed = true;
+    if (a.cloud) clouds++;
+    if (F.frame > 370 && p.ground && !a.cloud) landed = true;
     for (const event of F.events) {
       if (event.type === 'hit' && event.combo) contact++;
       if (event.type === 'dodge') dodges++;
     }
   }
-  assert.ok(landed && contact > 4 && dodges > 3);
+  assert.ok(clouds > 60 && landed && contact > 4 && dodges > 3);
   assert.equal(F.result, 'win');
 });

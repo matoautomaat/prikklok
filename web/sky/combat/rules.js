@@ -8,7 +8,7 @@ import { assist, companion } from './rt_assist.js';
 import { enemy, foes } from './rt_threats.js';
 import { away, jobs } from './rt_brain.js'; // BRAIN
 import { runFields } from './rt_hits.js';
-import { stepSpells, BREATH } from './rt_spells.js'; // SPELLS
+import { stepSpells, chargeStart } from './rt_spells.js'; // SPELLS
 import { tricks } from './rt_tricks.js'; // REWARD
 import { rhythm } from './rt_beat.js'; // BEAT
 import { STARTER } from './rt_skills.js';
@@ -30,11 +30,12 @@ export function createCombat({ player, enemies, companions = [], stats = {}, see
   const hero = {
     hp: st.hp, max: st.hp, shield, shieldMax: shield, action: null, left: null, combo: 0, comboTime: 0, dodge: 0, dodgeCd: 0,
     protection: 0, hover: 0, flight: null, safe: 0, speed: st.speed, cd: {}, overcharge: 0, answer: 0, // DODGE
-    breath: BREATH.start + (st.start || 0), full: {}, prime: {}, ward: false, rage: null, still: null, hidden: 0, gust: 0, // SPELLS // BAG
+    charge: chargeStart(st.skills, st.cdr, st.start) /* BAG */, full: {}, prime: {}, ward: null, rage: null, still: null, storm: null, cloud: null, hidden: 0, gust: 0, // SPELLS
   };
   const pack = enemies.some(e => e.pack); // BRAIN: real neighbours together, not an animal with its Echo
   const hostiles = (pack ? jobs(enemies) : enemies).map(enemy);
   if (!hostiles.length || hostiles[0].peaceful) throw new Error('A confirmed opponent is required');
+  for (const id of st.skills) hero.full[id] = hero.charge[id] > 0 ? 1 : 0;
   const F = {
     player, hero, enemies: hostiles, primary: hostiles[0], target: hostiles[0], aim: player.yaw || 0, locked: false,
     companions: companions.slice(0, 3).map(companion),

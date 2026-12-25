@@ -58,5 +58,9 @@ test('an old service: everything can be seen, nothing can be learned', async () 
 test('arrows walk over the tree', () => { const { P } = make(); P.open({ branch: 'dance' }); assert.equal(P.node, '21'); P.move(1, 0); assert.equal(P.node, '40'); P.move(0, 1); assert.equal(P.node, '41'); P.move(0, -1); P.move(0, -1); assert.equal(P.node, 'root'); });
 test('a new level: the points and what opened', () => {
   assert.equal(brings(3, 5).points, 2); const n = nextUp(1); assert.ok(n.level > 1 && n.spells.length); assert.deepEqual(brings(n.level - 1, n.level).spells, n.spells); assert.equal(nextUp(60), null); const l = lineOf(n.level - 1, n.level, true); assert.equal(l.names.length, n.spells.length); assert.match(l.pts, /1/);
-  assert.ok(statsOf(make().h).skills); assert.equal(topOf(19), 1); assert.equal(topOf('hand'), 3); assert.ok(SKILLS[1]);
+  assert.ok(statsOf(make().h).skills); assert.equal(topOf(20), 1); assert.equal(topOf(19), 4); assert.equal(topOf('hand'), 3); assert.ok(SKILLS[1]);
+});
+test('a skill says how many hits fill it and how many uses wait, a gift says nothing of the kind', () => {
+  const { P } = make({ level: 60 }); P.open({ skill: 1 }); assert.match(P.html(), /Every 7 hits · up to 3/); assert.match(P.html(), /sk-class is-basic/); P.open({ skill: 37 }); assert.match(P.html(), /Every 40 hits/); assert.match(P.html(), /sk-class is-ultimate/);
+  P.open({ skill: 'hand' }); assert.doesNotMatch(P.html(), /sk-class|Every \d/);
 });

@@ -33,7 +33,7 @@ function pilot(F) {
   let skill = 0;
   if (frame % 1200 === 33 || frame % 1200 === 160) skill = 23; // the line round you, on and off again
   else if (frame % 800 === 265) skill = 19;                   // levitate
-  else if (fire && frame % 850 === 179) skill = 1;            // electrocute
+  else if (frame % 850 === 179 || frame % 425 === 390) skill = 1; // lightning, also where the cut that repeats itself was
   return {
     x: Math.sin(angle) * strength, z: Math.cos(angle) * strength, dodge, skill,
     // Start locked on, then track the moving boss independently of the left stick.
@@ -138,7 +138,7 @@ async function run(t, noisy) {
   assert.equal(F.player.dead, 0);
   assert.ok(moving >= 6900 && distance > 500, 'continuous movement on the island');
   assert.ok(counts.swing > 35 && counts.dodge > 25 && counts.cast > 12);
-  assert.deepEqual(casts, new Set([1, 19, 23])); // three of your own; 16 asks for a staff
+  assert.deepEqual(casts, new Set([1, 19, 23])); // three of your own; the fourth waits
   assert.equal(counts.phase, 2); assert.equal(helped, 0, 'no animal of yours does anything in the fight'); // it used to be the water friend that made the boss wet
   assert.equal(F.primary.phase, 3);
   assert.ok(F.primary.hp > 0 && F.hero.hp > 0);

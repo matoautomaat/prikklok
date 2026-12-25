@@ -9,9 +9,9 @@ import { BRANCHES, more, judge } from '../../../web/sky/echo/rules/spells.js';
 
 const PARTS = ['helmet', 'chest', 'gloves', 'boots', 'necklace', 'ring', 'artifact'];
 export const FOUR = { sword: [41, 40, 1, 16], dual: [41, 40, 1, 16], katana: [41, 40, 1, 16], greatsword: [40, 21, 1, 16], spear: [40, 21, 1, 16], hammer: [40, 21, 1, 16], gauntlets: [40, 21, 1, 16], staff: [39, 44, 1, 16], book: [39, 44, 1, 16], bow: [42, 8, 1, 16] };
-const OWN = { sword: ['wrist'], dual: ['wrist'], gauntlets: ['wrist'], greatsword: ['swing'], katana: ['swing'], spear: ['swing'], hammer: ['swing'], staff: ['staff'], book: ['staff'], bow: ['string'] };
+const OWN = { sword: ['wrist'], dual: ['wrist'], gauntlets: ['wrist'], greatsword: ['swing'], katana: ['wrist'], spear: ['swing'], hammer: ['swing'], staff: ['staff'], book: ['staff'], bow: ['string'] };
 // Everything on force: first the gifts of this weapon, then the ranks of the four, then what else makes a blow harder or a spell cheaper.
-export const force = (kind, four) => [...['staff', 'book'].includes(kind) ? ['spark'] : kind === 'bow' ? ['eye'] : ['hand'], ...OWN[kind], ...four.map(String), 'eye', 'gap', 'spark', 'skin', 'long', 'feet', 'start', 'tough', 'calm', 'stand', 'bond', 'drink'];
+export const force = (kind, four) => [...['staff', 'book'].includes(kind) ? ['spark'] : kind === 'bow' ? ['eye'] : ['hand'], ...OWN[kind], ...four.map(String), 'eye', 'gap', 'spark', 'skin', 'long', 'feet', 'start', 'tough', 'calm', 'stand', 'drink'];
 export function learn(h, keys) { // as far as the points go, in this order
   let t = {};
   for (const k of keys) for (let i = 0; i < 4; i++) { const n = more({ ...h, tree: t }, k); if (judge({ ...h, tree: t }, n)) break; t = n; }

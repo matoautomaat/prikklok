@@ -15,17 +15,18 @@ const fights = (kind, level, points, seed = 1) => {
   const stats = statsOf(h), Q = { ...R, stats: () => stats, createCombat: a => R.createCombat({ ...a, stats }) };
   return R.species.map(s => play(Q, [s, s], seed, { hero: level, foe: level }));
 };
-test('ten kinds of weapon at level 11, bare and with every point on force: 9.5 to 16 seconds in the middle, nobody falls, no spell above a third', () => {
+test('ten kinds of weapon at level 11, bare and with every point on force: 9.5 to 16 seconds in the middle, hardly ever lost, no spell above a third', () => {
   assert.ok(Object.keys(HEAVY).every(k => KINDS.includes(k)) && Object.values(HEAVY).every(n => n > 0 && n < .2));
   for (const kind of KINDS) {
     const bare = fights(kind, 11, false), full = fights(kind, 11, true);
+    for (const [say, l] of [['bare', bare], ['points', full]]) assert.ok(l.every(r => r.result === 'win'), `${kind} ${say}: a fight was lost`);
+    // One row of fights swings by more than two seconds, so everything is judged over five rows.
+    for (const seed of [2, 3, 4, 5]) { bare.push(...fights(kind, 11, false, seed)); full.push(...fights(kind, 11, true, seed)); }
     for (const [say, l] of [['bare', bare], ['points', full]]) {
       const t = mid(l.map(r => r.t)); assert.ok(t >= 9.5 && t <= 16, `${kind} ${say}: ${t.toFixed(1)} s`);
-      assert.ok(l.every(r => r.result === 'win'), `${kind} ${say}: a fight was lost`);
+      assert.ok(l.filter(r => r.result !== 'win').length <= l.length / 50, `${kind} ${say}: more than one fight in fifty was lost`);
       assert.ok(Math.max(...l.map(r => r.top)) <= 1 / 3, `${kind} ${say}: one spell did ${Math.max(...l.map(r => r.top)).toFixed(2)} of a life`);
     }
-    // Since BEAT an answer right after a last-moment dodge strikes twice as hard: a spell in it may do a third (it was a quarter), and one row of fights swings more. So five rows here.
-    for (const seed of [2, 3, 4, 5]) { bare.push(...fights(kind, 11, false, seed)); full.push(...fights(kind, 11, true, seed)); }
     const faster = 1 - mean(full.map(r => r.t)) / mean(bare.map(r => r.t));
     assert.ok(faster > .03 && faster < .22, `${kind}: points make a fight ${(faster * 100).toFixed(0)}% shorter`);
   }

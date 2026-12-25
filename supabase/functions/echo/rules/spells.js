@@ -1,49 +1,70 @@
 // The spells of the traveller: what each one costs, does and how it grows, and what became of the older ones.
 // Pure tables and small tests for the browser and the Echo function. What happens in a fight: combat/rt_spells.js.
+// A new spell has its own file and one line in spells_more.js: docs/spells/NEW-SPELL.md.
 // 60 ticks = 1 s. A row of four: rank I, II, III, IV. power is the unit of rt_hits.js (first cut of a sword: 15).
 
-// how: press · hold (as long as the button is down) · toggle (on, and off again) · next (changes your next cuts or shots)
-//    · move (carries only yourself). price in Adem: the whole price, or what a held one asks when it begins.
-// pulse: what every beat of a held one costs. need: with how much a held one may begin.
-// wind: ticks before it works. busy: ticks before you can do something else. breaks: a blow of this part of your life or more
-// ends it (0: never). free: broken off in that time it costs nothing.
-export const SPELLS = {
-  1: { how: 'hold', price: 4, pulse: 4, need: 20, wind: 6, busy: 150, every: 12, beats: [9, 10, 11, 12], breaks: .08, reach: 11, jump: 5,
-    power: [8.4, 8.6, 8.8, 9], targets: [1, 2, 3, 4], others: .6 },
-  15: { how: 'press', price: 16, wind: 3, busy: 12, breaks: 0, reach: [7, 8, 9, 10], far: [4, 5, 6, 7] },
-  21: { how: 'press', price: 22, wind: 2, busy: 18, breaks: 0, reach: [6, 7, 8, 9.5], width: 1.5,
-    power: [44, 46, 48, 50], targets: [2, 2, 3, 3], others: .5, down: .9 },
-  38: { how: 'hold', price: 32, wind: 0, busy: 192, least: 18, full: 66, breaks: .08, reach: 16, speed: 22,
-    power: [62, 65, 68, 71], targets: [1, 2, 3, 4], others: .5, blast: [1.4, 1.9, 2.8, 3.5], down: .9 },
-  39: { how: 'press', price: 28, wind: 0, busy: 20, breaks: 0, reach: [3, 3.6, 4.3, 5], power: [38, 40, 42, 44], targets: [3, 4, 5, 6], others: 1 },
-  37: { how: 'press', price: 54, wind: 72, busy: 90, breaks: .08, reach: [7, 8, 9, 10], power: [80, 83, 86, 90], targets: [3, 4, 6, 8], others: 1, down: 1.1 },
-  8: { how: 'press', price: 50, wind: 48, busy: 60, breaks: .08, reach: 10, at: 96, blast: [2.6, 3.1, 3.6, 4.2],
-    power: [74, 77, 80, 84], targets: [3, 4, 5, 6], others: 1, down: 1 },
-  16: { how: 'next', price: 20, wind: 8, busy: 8, breaks: 0, lasts: 360, copies: [1, 2, 3, 4], power: [26, 17, 13, 11] },
-  40: { how: 'press', price: 40, wind: 12, busy: 20, breaks: 0, lasts: [480, 510, 540, 600], harder: [1.2, 1.24, 1.28, 1.32], more: 1.25 },
-  41: { how: 'press', price: 42, wind: 14, busy: 14, breaks: 0, blades: [1, 2, 3, 4], blows: 9, every: 60, lives: 2, reach: 9, power: [8, 4.4, 3.2, 2.6] },
-  25: { how: 'press', price: 36, wind: 12, busy: 18, breaks: 0, reach: [3.5, 4.5, 5.5, 7], heals: [.14, .17, .2, .24] },
-  42: { how: 'next', price: 24, wind: 10, busy: 10, breaks: 0, lasts: 480, shots: [1, 2, 3, 4], arrows: [2, 3, 4, 5], reach: 14, power: [36, 21, 16, 13.5] },
-  23: { how: 'toggle', price: 8, wind: 6, busy: 6, breaks: 0, carries: [.007, .0085, .01, .012] },
-  43: { how: 'hold', price: 3, pulse: 4, need: 19, wind: 6, busy: 156, every: 15, beats: 10, breaks: .04, reach: [7, 8, 9, 10], slack: 2,
-    power: [7.5, 7.8, 8.2, 8.6], targets: [1, 1, 2, 3], others: .6, back: .6, most: .012 },
-  29: { how: 'press', price: 18, wind: 5, busy: 14, breaks: 0, reach: 4, power: [10, 10, 10, 10], targets: [6, 6, 6, 6], others: 1, throws: [3.5, 4.2, 5, 6], down: .9 },
-  44: { how: 'press', price: 46, wind: 8, busy: 14, breaks: 0, lasts: [180, 220, 260, 300], slow: [.6, .55, .5, .45], boss: .7, again: 360 },
-  45: { how: 'press', price: 42, wind: 24, busy: 26, breaks: 0, lasts: [720, 840, 1080, 1320], every: 78, lives: 4, reach: 10, power: [7, 6.6, 6.2, 6] },
-  46: { how: 'hold', price: 44, wind: 0, busy: 240, breaks: .08, reach: 9, turns: [75, 125, 175], stays: [360, 480, 600, 780], again: 1200 },
-  // These carry only yourself.
-  9: { how: 'move', price: 30, wind: 6, busy: 17, breaks: 0, reach: 7 },
-  19: { how: 'move', price: 14, wind: 6, busy: 17, breaks: 0, reach: 0 },
-  20: { how: 'move', price: 14, wind: 6, busy: 17, breaks: 0, reach: 0 },
-  28: { how: 'move', price: 20, wind: 6, busy: 17, breaks: 0, reach: 0 },
-  33: { how: 'move', price: 12, wind: 3, busy: 12, breaks: 0, reach: 6 },
-};
-export const isSpell = id => Object.hasOwn(SPELLS, id);
-export const LAST = 46; // the highest number a set, a save or a recording may hold
+// how: press · next (changes your next cuts or shots) · move (carries only yourself). Nothing is held down any more.
+// class: how it charges. wind: ticks before it works. busy: ticks before you can do something else. breaks: a blow of this part
+// of your life or more ends it (0: never). Broken off before it works it costs nothing.
+import { MORE } from './spells_more.js';
 
-// Adem: one source for all of them.
-export const BREATH = { most: 100, start: 60, second: 4, only: 6.5, wait: 3, still: 2, cut: 2, third: 5, perfect: 12 };
-export const priceOf = (id, cdr = 0) => Math.round((SPELLS[id]?.need ?? SPELLS[id]?.price ?? 0) * (1 - Math.min(.4, cdr) / 2) * 10) / 10;
+// basic: fast, up to three uses wait for you · medium: slower, one use · ultimate: long, one use, with a scene of its own
+export const CLASSES = ['basic', 'medium', 'ultimate'];
+const CLASS = {
+  basic: [1, 15, 21, 38, 16, 42, 25, 33], medium: [39, 23, 41, 45, 43, 46, 29, 9, 19, 20, 28], ultimate: [37, 8, 40, 44],
+};
+export const SPELLS = {
+  1: { how: 'press', wind: 6, busy: 12, every: 16, beats: [8, 9, 10, 11], breaks: 0, reach: 11, jump: 5,
+    power: [6.4, 6, 5.7, 5.5], targets: [1, 2, 3, 4], others: .6 },
+  15: { how: 'press', wind: 3, busy: 12, breaks: 0, reach: [7, 8, 9, 10], far: [4, 5, 6, 7], power: [40, 43, 46, 50] },
+  21: { how: 'press', wind: 2, busy: 24, breaks: 0, reach: [6, 7, 8, 9.5], width: 1.5,
+    power: [46, 49, 52, 55], targets: [2, 2, 3, 3], others: .5, down: .9 },
+  38: { how: 'press', wind: 16, busy: 24, breaks: 0, reach: 16, speed: 22,
+    power: [50, 53, 56, 60], targets: [1, 2, 3, 4], others: .5, blast: [1.4, 1.9, 2.8, 3.5], down: .9 },
+  39: { how: 'press', wind: 0, busy: 20, breaks: 0, reach: [3, 3.6, 4.3, 5], power: [74, 78, 82, 86], targets: [3, 4, 5, 6], others: 1 },
+  37: { how: 'press', wind: 48, busy: 66, breaks: 0, reach: [7, 8, 9, 10], power: [170, 178, 186, 196], targets: [3, 4, 6, 8], others: 1, down: 1.1 },
+  8: { how: 'press', wind: 36, busy: 48, breaks: 0, reach: 10, at: 84, blast: [2.6, 3.1, 3.6, 4.2],
+    power: [165, 173, 181, 190], targets: [3, 4, 5, 6], others: 1, down: 1 },
+  16: { how: 'next', wind: 8, busy: 8, breaks: 0, lasts: 360, copies: [1, 2, 3, 4], power: [46, 25, 18, 14.5] },
+  // The bear: your blows become claws, wide and heavy, and you feel more. Other spells wait until you are yourself again.
+  40: { how: 'press', wind: 12, busy: 20, breaks: 0, lasts: [600, 660, 720, 840], harder: [1.7, 1.78, 1.86, 1.95], more: 1.25, claws: 3.3 },
+  41: { how: 'press', wind: 14, busy: 14, breaks: 0, blades: [1, 2, 3, 4], blows: 9, every: 60, lives: 2, reach: 9, power: [9.4, 5.2, 3.8, 3.1] },
+  // A red globe of life on the ground: whoever walks over it and needs it, takes it.
+  25: { how: 'press', wind: 8, busy: 16, breaks: 0, reach: 1.7, heals: [.1, .11, .12, .13], lasts: [720, 840, 960, 1200], near: 1.15, most: 3 },
+  42: { how: 'next', wind: 10, busy: 10, breaks: 0, lasts: 480, shots: [1, 2, 3, 4], arrows: [2, 3, 4, 5], reach: 14, power: [46, 25, 18, 14.5] },
+  23: { how: 'press', wind: 6, busy: 6, breaks: 0, lasts: [480, 540, 600, 720], holds: [.16, .19, .22, .26] },
+  43: { how: 'press', wind: 6, busy: 160, every: 15, beats: 10, breaks: 0, reach: [7, 8, 9, 10], slack: 2,
+    power: [8.4, 8.8, 9.2, 9.6], targets: [1, 1, 2, 3], others: .6, back: .6, most: .012 },
+  29: { how: 'press', wind: 24, busy: 34, breaks: 0, reach: [4.5, 5, 5.5, 6], power: [44, 47, 50, 54], targets: 8, others: 1, throws: [3.5, 4.2, 5, 6], wall: 14, down: .9 },
+  // The pond remembers every blow you give while it lies there, and gives them all once more when it closes.
+  44: { how: 'press', wind: 8, busy: 14, breaks: 0, lasts: [300, 330, 360, 420], again: [.8, .9, 1, 1.1], power: [70, 74, 78, 84], reach: 14 },
+  45: { how: 'press', wind: 24, busy: 26, breaks: 0, lasts: [720, 840, 1080, 1320], every: 78, lives: 4, reach: 10, power: [10, 9, 7.8, 7] },
+  46: { how: 'press', wind: 0, busy: 240, breaks: .08, reach: 9, turns: [60, 80, 110], stays: [360, 480, 600, 780], again: 1200 },
+  // For so long every dodge is ready at once, and the place you leave becomes a small cloud that bursts.
+  19: { how: 'press', wind: 6, busy: 10, breaks: 0, lasts: [360, 390, 420, 480], clouds: [3, 4, 5, 6], power: [30, 25, 22, 20], blast: 2.4, fuse: 24, ready: .3 },
+  // These carry only yourself.
+  9: { how: 'move', wind: 6, busy: 17, breaks: 0, reach: 7 },
+  20: { how: 'move', wind: 6, busy: 17, breaks: 0, reach: 0 },
+  28: { how: 'move', wind: 6, busy: 17, breaks: 0, reach: 0 },
+  33: { how: 'move', wind: 3, busy: 12, breaks: 0, reach: 6 },
+};
+for (const [name, ids] of Object.entries(CLASS)) for (const id of ids) SPELLS[id].class = name;
+export const FIRST = 47, LAST = 61; // numbers for spells from their own file; LAST is the highest a set, a save or a recording may hold (62 and 63 are orders)
+for (const m of MORE) {
+  if (!Number.isInteger(m.id) || m.id < FIRST || m.id > LAST || Object.hasOwn(SPELLS, m.id)) throw new Error('spell number: ' + m.id);
+  if (!CLASSES.includes(m.class) || !(m.opens >= 1 && m.opens <= 60)) throw new Error('class or level of spell ' + m.id);
+  SPELLS[m.id] = { how: 'press', wind: 6, busy: 18, breaks: 0, reach: 0, ...m.numbers, class: m.class };
+}
+export const isSpell = id => Object.hasOwn(SPELLS, id);
+export const classOf = id => SPELLS[id]?.class || 'medium';
+
+// Charging. A spell fills by hitting with your weapon and by nothing else: no waiting, no spell that fills another.
+// cut, third: points for a blow that lands; more: for every further body in it, at most `extra` of them; perfect: a dodge at the last moment.
+export const POINTS = { cut: 1, third: 1.5, more: .5, extra: 2, perfect: 3 };
+// need: points for one use · store: uses that wait for you · start: uses you begin a fight with
+export const CHARGE = { basic: { need: 7, store: 3, start: 1 }, medium: { need: 16, store: 1, start: 0 }, ultimate: { need: 40, store: 1, start: 0 } };
+export const needOf = (id, cdr = 0) => Math.round((SPELLS[id]?.need ?? CHARGE[classOf(id)].need) * (1 - Math.min(.4, cdr) / 2) * 10) / 10;
+export const storeOf = id => CHARGE[classOf(id)].store;
 
 // An older spell plays as its first follower, or as the second when that one is in the set already. Saves keep the old number.
 export const BECOMES = {
@@ -53,8 +74,9 @@ export const BECOMES = {
 const ELSE = [1, 16, 38, 23, 19];
 // The level at which each one opens. Nowhere later than an older spell that it follows did, so nobody can lose one.
 const OPENS = { 1: 1, 16: 1, 38: 1, 23: 1, 19: 1, 21: 2, 29: 2, 42: 2, 15: 3, 9: 4, 44: 4, 25: 5, 39: 5, 20: 6, 8: 8, 40: 9, 37: 10, 41: 11, 43: 11, 45: 13, 46: 14 };
+for (const m of MORE) OPENS[m.id] = m.opens;
 export const opensAt = id => OPENS[BECOMES[id]?.[0] ?? id] ?? 61; // 61: only after the Iron Sovereign
-export const ownsSpell = (h, id) => Number.isInteger(id) && id > 0 && id <= LAST && (!!h.sovereign || h.level >= opensAt(id));
+export const ownsSpell = (h, id) => Number.isInteger(id) && id > 0 && (isSpell(id) || Object.hasOwn(BECOMES, id)) && (!!h.sovereign || h.level >= opensAt(id));
 
 // Four numbers as they are saved -> four different spells you own, in the same places.
 export function playSet(set, level = 60, sovereign = false) {
@@ -75,7 +97,7 @@ export function usesOf(h, id) {
 export const RANKS = [0, 4, 10, 20];
 export const rankOf = uses => uses >= 20 ? 4 : uses >= 10 ? 3 : uses >= 4 ? 2 : 1;
 // What a new traveller begins with. Everything in it opens at level 1.
-export const STARTER_SETS = [[1, 16, 38, 23], [38, 23, 1, 16], [16, 1, 19, 23]];
+export const STARTER_SETS = [[1, 38, 23, 16], [38, 16, 19, 1], [16, 1, 19, 23]];
 
 // ---------- what your hands hold. One hand or two, who can carry a shield, which skill asks for which weapon,
 // and an own set of skills for every kind of weapon. Data and small sums only: the server and the tests read it too.
@@ -85,7 +107,7 @@ export const HANDS = { sword: 1, greatsword: 2, dual: 2, katana: 2, spear: 2, st
 export const TWO = { defence: .05 }; // both hands on the weapon: what you get for the shield you leave at home
 // Some kinds are done much sooner than others with the same traveller. This part of the force comes off, so that every kind,
 // with everything you can learn for it, still gives a real fight. Measured with tests/sky/tools/tree-force.mjs, never guessed.
-export const HEAVY = { staff: .12, hammer: .08, spear: .08, greatsword: .07, gauntlets: .1, book: .07 };
+export const HEAVY = { staff: .09, hammer: .02, greatsword: .03, gauntlets: .08, book: .04, bow: .03 };
 // What a skill asks for. Not in this list: goes with every weapon.
 export const NEEDS = { 37: 'magic', 39: 'magic', 44: 'magic', 15: 'blade', 41: 'blade', 21: 'melee', 40: 'melee', 29: 'shield', 42: 'bow' };
 export const GROUP = {
@@ -132,27 +154,26 @@ export const BRANCHES = [
 // what one rank adds. kinds: only with these weapons. shield: only with a shield on your arm
 export const GIFTS = {
   hand: { name: ['Steady hand', '稳手'], add: { attack: .015 }, kinds: ['sword', 'greatsword', 'dual', 'katana', 'spear', 'hammer', 'gauntlets'] },
-  wrist: { after: 'hand', name: ['Loose wrist', '灵腕'], add: { attackSpeed: .02 }, kinds: ['sword', 'dual', 'gauntlets'] },
-  swing: { after: 'hand', name: ['Full swing', '满势'], add: { critDamage: .05, staggerResist: .04 }, kinds: ['greatsword', 'katana', 'spear', 'hammer'] },
-  spark: { name: ['Spark', '星火'], add: { elemental: .02 } },
-  staff: { after: 'spark', name: ['Old staff', '法杖心得'], add: { elemental: .015, charge: .03 }, kinds: ['staff', 'book'] },
+  wrist: { after: 'hand', name: ['Loose wrist', '灵腕'], add: { attackSpeed: .02 }, kinds: ['sword', 'dual', 'katana', 'gauntlets'] },
+  swing: { after: 'hand', name: ['Full swing', '满势'], add: { critDamage: .05, staggerResist: .04 }, kinds: ['greatsword', 'spear', 'hammer'] },
+  spark: { name: ['Spark', '星火'], add: { elemental: .03 } },
+  staff: { after: 'spark', name: ['Old staff', '法杖心得'], add: { elemental: .025, charge: .06 }, kinds: ['staff', 'book'] },
   tough: { name: ['Tough', '坚韧'], add: { hp: 6 } },
   arm: { after: 'tough', name: ['Shield arm', '盾臂'], add: { guard: 3, defence: .01 }, shield: true },
-  stand: { after: 'tough', name: ['Stand firm', '站稳'], add: { staggerResist: .08 } },
+  stand: { after: 'tough', name: ['Stand firm', '站稳'], add: { defence: .01, staggerResist: .08 } },
   thick: { after: 'stand', name: ['Thick skin', '厚皮'], add: { resist: .03 } },
   eye: { name: ['Sharp eye', '锐眼'], add: { crit: .01 } },
   gap: { after: 'eye', name: ['Weak spot', '破绽'], add: { critDamage: .05 } },
   string: { after: 'eye', name: ['Tight string', '紧弦'], add: { attackSpeed: .02, crit: .005 }, kinds: ['bow'] },
-  calm: { after: 'gap', name: ['Cool head', '冷静'], add: { calm: 4 } },
+  calm: { after: 'gap', name: ['Cool head', '冷静'], add: { calm: 1 } },
   feet: { name: ['Light feet', '轻足'], add: { speed: .02 } },
-  start: { after: 'feet', name: ['Full chest', '满息'], add: { start: 5 } },
+  start: { after: 'feet', name: ['Head start', '先机'], add: { start: 1.5 } },
   skin: { name: ['Soft strength', '柔劲'], add: { defence: .015 } },
   drink: { after: 'skin', name: ['Dew of life', '甘露'], add: { leech: .005 } },
-  long: { after: 'skin', name: ['Long breath', '长息'], add: { charge: .05 } },
+  long: { after: 'skin', name: ['Quick spirit', '灵动'], add: { charge: .05 } },
 };
-// The class of a spell (`class` in SPELLS). '' = not decided: the page shows nothing.
-export const CLASSES = { basic: ['Basic', '基础'], medium: ['Medium', '进阶'], ultimate: ['Ultimate', '绝技'] };
-export const classOf = id => SPELLS[id]?.class || '';
+// What the page calls the class of a spell (classOf)
+export const CLASS_NAMES = { basic: ['Basic', '基础'], medium: ['Medium', '进阶'], ultimate: ['Ultimate', '终极'] };
 export const TOP = { spell: 4, gift: 3 };
 // How far a spell can be learned. One that only carries you has no ranks: no point can be lost on it.
 export const topOf = id => SPELLS[id]?.how === 'move' ? 1 : TOP.spell;

@@ -18,7 +18,7 @@ import { beginCombat } from '../../web/sky/combat/profile_record.js';
 import { serverEngine as engine } from '../../web/sky/combat/profile_server.js';
 import { aloneStats } from '../../web/sky/echo/rules/hunt.js';
 import { HUNT_VERSION } from '../../web/sky/combat/profile_path.js';
-import { priceOf } from '../../web/sky/combat/rt_spells.js';
+import { usesNow } from '../../web/sky/combat/rt_spells.js';
 import { createTape } from '../../web/sky/combat/profile_codec.js';
 
 const now = 1760000000000, C = makeCourse();
@@ -326,9 +326,9 @@ function fightBoss(duel) {
     const move = dodge ? toward + Math.PI / 2 : toward;
     const ahead = duel.F.floor(player.x + Math.sin(move) * 1.4, player.z + Math.cos(move) * 1.4, player.y); // not over the edge
     const run = Number.isFinite(ahead) && (dodge || Math.hypot(player.x - primary.x, player.z - primary.z) > 3.2);
-    const skill = hero.action?.skill ? 0 : [1, 16].find(id => hero.breath >= priceOf(id, 0)) || 0;
+    const skill = hero.action?.skill ? 0 : [1, 16].find(id => usesNow(duel.F, id) > 0) || 0;
     const wait = warnings.some(s => s.progress > .67 && !s.started);
-    duel.advance({ dodge, x: run ? Math.sin(move) : 0, z: run ? Math.cos(move) : 0, attack: !wait && !skill, skill: wait ? 0 : skill, held: 1 });
+    duel.advance({ dodge, x: run ? Math.sin(move) : 0, z: run ? Math.cos(move) : 0, attack: !wait && !skill, skill: wait ? 0 : skill, held: duel.F.stats.skills.includes(1) ? 1 : 0 }); // only what you carry
   }
 }
 
@@ -382,7 +382,7 @@ test('mismatched and incomplete responses cannot mount an impossible fight', asy
   await assert.rejects(beginCombat({ do: async () => undefined }, { C, player: avatar(e), enemies: [e] }), code('old'));
 });
 
-test('actual movement steps, levitation, dodge and lightning replay into a win in all three inhabited lands', async () => {
+test('actual movement steps, cloud walk, dodge and lightning replay into a win in all three inhabited lands', async () => {
   for (const [land, map] of [['isles', C], ['peak', peak()], ['castle', castle()]]) {
     map.late?.();
     const db = memoryDb(), core = createCore(db, { HOMES: map.homes }, async () => engine); let t = now, n = 0;
@@ -401,7 +401,7 @@ test('actual movement steps, levitation, dodge and lightning replay into a win i
       const moving = Math.hypot(current.x - p.x, current.z - p.z) > 2;
       const dir = i === 79 ? a + Math.PI / 2 : a;
       d.prepare({ x: moving || i === 79 ? Math.sin(dir) : 0, z: moving || i === 79 ? Math.cos(dir) : 0,
-        attack: i > 100 && i % 8 === 0, skill: i === 34 ? 19 : i === 98 ? 1 : 0,
+        attack: i > 100 && i % 8 === 0, skill: i > 100 && i % 40 === 30 ? 19 : i === 98 ? 1 : 0,
         held: i > 98 && i < 168 ? 1 : 0, dodge: i === 79 }, I);
       W.step(hands);
       d.step();

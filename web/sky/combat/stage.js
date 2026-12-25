@@ -16,7 +16,7 @@ import { strawBody, Straw } from './practice.js';
 import { SHOWS } from './stage_shows.js';
 import { GIFTS } from '../echo/rules/spells.js';
 import { fits, HANDS } from '../echo/rules/spells.js';
-import { SPELLS } from '../echo/rules/spells.js';
+import { SPELLS, needOf, storeOf } from '../echo/rules/spells.js';
 import { DAY } from '../echo/faces.js';
 import { weightOf } from './rt_beat.js';
 
@@ -117,11 +117,11 @@ export function createStage({ w, you, at, audio, settings, beasts = null, zh = f
     if (!enemies.length) enemies.push({ id: 'stage-far', species: 'strawman', family: 'straw', dummy: true, level: 1, x: at.x, y: at.y - 40, z: at.z + FAR, yaw: PI });
     const st = { ...base, skills: [id, ...(base.skills || []).filter(k => k !== id)].slice(0, 4), ranks: { ...base.ranks, [id]: show.id ? rank : base.ranks?.[id] || 1 }, crit: s.crit === true ? 1 : 0, perk: null, form: false };
     const F = show.F = createCombat({ player: p, enemies, floor: () => at.y, seed: 11 + show.round * 7, stats: st, companions: s.friend ? [{ id: 'stage-friend', species: s.friend, level: 7, x: at.x + 1.3, y: at.y, z: at.z - .1 }] : [] });
-    F.practice = true; if (s.push) { const b = show.bare || base; show.blow = SPELLS[id].breaks * F.hero.max * (1 + 2 * b.staggerResist + (show.stats.staggerResist - b.staggerResist)) / (1 - st.defence); } // a blow just too hard for who has not learned it
+    F.practice = true;
     for (const e of F.enemies) { e.hp = e.max = LIFE; e.rest = s.rest ?? (s.foe ? .3 : 9); if (s.still) e.stationary = true; }
-    F.hero.breath = s.breath ?? (s.says === 'breath' && !show.id ? F.hero.breath : 100); if (s.hp) F.hero.hp = round(F.hero.max * s.hp); if (s.friend) for (const c of F.companions) c.next = .25;
+    if (s.says !== 'charge') for (const k in F.hero.charge) F.hero.charge[k] = needOf(+k, st.cdr) * storeOf(+k); if (s.hp) F.hero.hp = round(F.hero.max * s.hp); if (s.friend) for (const c of F.companions) c.next = .25;
     if (!s.foe && s.says !== 'shield') F.hero.shield = 0; // nobody strikes back here: the bubble of your shield would only stand in front of what you came to see
-    show.life = F.hero.hp; show.from = F.hero.breath; show.guard = F.hero.shield;
+    show.life = F.hero.hp; show.guard = F.hero.shield;
     show.list.forEach(([, , k = 1], i) => {
       const e = F.enemies[i]; if (s.foe) { const B = animal(s.foe, i); B.root.visible = true; B.fade?.(1); B.lookAt?.(null); B.walk?.(0); models.set(e.id, B); }
       else { const B = dummy(i); B.root.visible = true; B.root.scale.setScalar(k); B.root.rotation.set(0, PI, 0); B.root.position.set(e.x, e.y, e.z); B.h = 1.7 * k; B.r = .42 * k; B.x = B.z = B.vx = B.vz = B.sq = B.vs = 0; B.age = 9; B.lie = 0; B.on = true; models.set(e.id, B); }
@@ -133,19 +133,17 @@ export function createStage({ w, you, at, audio, settings, beasts = null, zh = f
   function step() { // one sixtieth of a second, with the presses that belong to it
     const { s, F } = show, input = {}, t = show.t += DT, h = F.hero, plain = s.two && !show.half && show.id; // a spell shown twice: first without
     show.do.forEach((q, i) => { if (t < q[0] || show.did.has(i)) return; show.did.add(i); if (!(plain && q[1].skill)) Object.assign(input, q[1]); });
-    if (s.hold && t >= s.hold[0] && t < range(s.hold[1], show.rank) && !plain) input.held = show.spell;
     p.vx = p.vz = 0; if (s.walk && t >= s.walk[0] && t < s.walk[1]) { const v = s.walk[3] * F.stats.speed, a = s.walk[2]; p.yaw = a; p.vx = sin(a) * v; p.vz = cos(a) * v; p.x += p.vx * DT; p.z += p.vz * DT; }
     if (s.crit === 1) F.stats.crit = h.combo === 2 && h.action?.pulses || h.combo === 3 ? 1 : 0; // the third blow finds the weak spot
     if (s.dodge && !show.did.has('dodge')) { const c = F.enemies[0].cue; if (c && c.duration - c.t < .1 && c.t > .1) { show.did.add('dodge'); input.dodge = true; input.move = PI / 2; } }
     if (s.loose) for (const e of F.enemies) e.stun = max(e.stun, .1); // straw thinks of nothing, but it can be thrown
-    if (s.push) for (const m of F.enemies[0].cue?.marks || []) if (!m.started) { m.damage = show.blow / weightOf(F, F.enemies[0]); m.element = 'physical'; }
     F.step(input);
     for (const ev of F.events) {
       events.push({ ...ev, to: ev.to, from: ev.from });
       if (ev.type === 'heal') show.healed += ev.amount || 0;
       if (ev.type === 'hit') { show.sum += ev.amount || 0; if (++show.count === s.until) show.took = show.t; if (!show.last || show.t - show.last.t > .02) show.last = { t: show.t, e: ev.to }; if (!s.foe) { const B = models.get(ev.to?.id); B?.hit?.(ev, B.r < .4); } }
       if (ev.type === 'spell' && ev.skill === show.id && (ev.stage === 'start' || ev.stage === 'peak' && ev.time)) show.works = true;
-      if (ev.type === 'perfect') show.perfect = h.breath;
+      if (ev.type === 'perfect') show.perfect = true;
     }
     if (!s.foe) for (const e of F.enemies) { e.hp = e.max; }
     if (h.hp < 12) h.hp = 12;
@@ -159,7 +157,7 @@ export function createStage({ w, you, at, audio, settings, beasts = null, zh = f
       case 'heal': return tenth(show.healed + (h.sip || 0));
       case 'left': return round(h.hp);
       case 'shield': return round(h.shield);
-      case 'breath': return tenth(h.breath);
+      case 'charge': return round(100 * (h.charge[show.spell] || 0) / needOf(show.spell, F.stats.cdr)); // how full it is, in percent
       case 'far': return round(hypot(p.x - at.x, p.z - at.z) * 100) / 100 || null;
       case 'lasts': { const q = SPELLS[show.id], n = (q.stays || q.lasts)?.[show.rank - 1]; return show.works && n ? round(n * DT) : null; }
       case 'time': return show.took == null ? null : round(show.took * 100) / 100;
@@ -246,9 +244,9 @@ export function createStage({ w, you, at, audio, settings, beasts = null, zh = f
   function label(dt) {
     const s = show?.s, F = show?.F; if (!s || !F || !s.says && !s.two) { sign.mesh.visible = false; return; }
     const gift = !show.id, late = !s.two || show.half === 1, v = show.left ? show.end : worth(), chip = gift && late && (s.two || v != null) ? show.chip ?? worthOf(show.key, show.rank, zh) : '';
-    const text = v == null ? '' : say(v) + (s.says === 'lasts' ? zh ? ' 秒' : ' s' : ''), was = s.two && late && show.before != null && show.before !== v ? say(show.before) : ''; if (!text && !chip) { sign.mesh.visible = false; return; }
+    const text = v == null ? '' : say(v) + (s.says === 'lasts' ? zh ? ' 秒' : ' s' : s.says === 'charge' ? '%' : ''), was = s.two && late && show.before != null && show.before !== v ? say(show.before) : ''; if (!text && !chip) { sign.mesh.visible = false; return; }
     sign.write({ icon: s.says === 'left' ? 'life' : s.says === 'lasts' ? 'time' : s.says || '', text, was, chip, gold: late });
-    const e = s.says === 'life' || s.says === 'left' || s.says === 'breath' || s.says === 'shield' || s.says === 'far' || s.says === 'lasts' && !s.foe || !F.enemies[0] || F.enemies[0].id === 'stage-far' ? null : F.enemies[0];
+    const e = s.says === 'life' || s.says === 'left' || s.says === 'charge' || s.says === 'shield' || s.says === 'far' || s.says === 'lasts' && !s.foe || !F.enemies[0] || F.enemies[0].id === 'stage-far' ? null : F.enemies[0];
     sign.at.set(e ? e.x : p.x, (e ? e.y + 2.05 : p.y + 2.0), e ? e.z : p.z); sign.pos.lerp(sign.at, sign.mesh.visible ? 1 - exp(-dt * 14) : 1); sign.mesh.position.copy(sign.pos); sign.mesh.visible = true;
     const d = camera.position.distanceTo(sign.mesh.position), px = 2 * d * tan(camera.fov * PI / 360) / (w.renderer.domElement.clientHeight || 1); sign.size(px); sign.mesh.quaternion.copy(camera.quaternion);
     // it never hangs over the edge of the free part of the screen, nor behind the paper
@@ -300,7 +298,7 @@ const empty = () => ({ ready: false, on: false, playing: null, shown: null, rank
 // ------------------------------------------------------------ the number: one small paper label that always looks at you
 const MARK = { // small pictures of our own, 24 x 24
   hit: 'M5 19 16 5 20 4 19 8 8 19Z M4 15 9 20 M6 18 3 21', heal: 'M11 19C2 13 4 5 9 5Q11 5 12 8Q13 5 15 5C18 5 20 8 19 11 M18 14V22 M14 18H22', life: 'M12 20C2 13 4 5 9 5Q11 5 12 8Q13 5 15 5C20 5 22 13 12 20Z', shield: 'M12 3Q16 6 20 6Q20 16 12 21Q4 16 4 6Q8 6 12 3Z',
-  breath: 'M3 9Q10 11 13 7Q14 3 10 4 M3 13H17Q21 13 20 9Q18 6 16 9 M3 17H12Q16 17 15 20Q13 22 12 20', far: 'M3 12H21M16 7 21 12 16 17M3 7V17', time: 'M12 3A9 9 0 1 1 11.9 3Z M12 7V12L16 14',
+  charge: 'M13 2 5 13H11L10 22 19 10H13Z', far: 'M3 12H21M16 7 21 12 16 17M3 7V17', time: 'M12 3A9 9 0 1 1 11.9 3Z M12 7V12L16 14',
 };
 function createSign() {
   const WIDE = 176, e = document.createElement('canvas'), W = 512, H = 128, g = e.getContext('2d'); e.width = W; e.height = H; const map = new T.CanvasTexture(e); map.colorSpace = T.SRGBColorSpace; map.generateMipmaps = false; map.minFilter = T.LinearFilter;
