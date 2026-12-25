@@ -1,3 +1,5 @@
 // The pictures of the spells from their own files: { ids, make(kit) -> { event(ev, F), step(F, dt, H), clear(), dispose() } }.
 // How: docs/spells/NEW-SPELL.md.
-export const PICTURES = [];
+import great from './view_more_great.js';
+import five from './view_more_five.js';
+export const PICTURES = [great, five];
