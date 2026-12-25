@@ -10,11 +10,11 @@ const { sin, cos, sqrt, max, min, exp } = Math, V = (...a) => new T.Vector3(...a
 export const FIST = V(-.026, -.0655, -.001);
 export const GRIP = V(...SHAFT.dir).normalize();
 // Where the right fist sits on the weapon, in the measure of view_gear.js. The left one follows from the row (its `gap`).
-export const AT = { greatsword: .055, katana: .06, hammer: .06, staff: .24, spear: -.34 };
+export const AT = { greatsword: .055, katana: .06, hammer: .06, staff: .18, spear: -.34 };
 export const both = family => family in AT;
 // How large in the hand: a sword as long as a leg, a spear as tall as who carries it. And where a shaft begins and ends.
 export const HAND = { sword: .9, katana: .9, dual: .92, greatsword: .95, spear: .92, staff: .92, hammer: .92, bow: .92, gauntlets: .8 };
-const ENDS = { greatsword: [-.24, 1.19], katana: [-.18, 1.02], hammer: [-.26, .86], staff: [-.6, 1.2], spear: [-.6, 1.29] };
+const ENDS = { greatsword: [-.24, 1.19], katana: [-.18, 1.02], hammer: [-.26, .86], staff: [-.5, 1.2], spear: [-.6, 1.29] };
 
 const fist = { r: FIST, l: V(-FIST.x, FIST.y, FIST.z) }, shaft = { r: GRIP, l: V(-GRIP.x, GRIP.y, GRIP.z) };
 const up = V(), dir = V(), ray = V(), pole = V(), bend = V(), at = V(), aim = V(), left = V(), wrist = V(), sl = V(), sr = V(), d = V(), n = V();
@@ -54,7 +54,7 @@ function share(B, side, k) {
 const BARS = [['hips', 'chest', .18], ['hips', .2, [0, -.2, 0], [0, 0, 0]], ['chest', 'neck', .15], ['thigh_l', 'shin_l', .125], ['thigh_r', 'shin_r', .125], ['shin_l', 'foot_l', .075], ['shin_r', 'foot_r', .075], ['head', .19, [0, .14, 0], [0, .16, 0]],
   ['x_k0', .085, [-.01, -.06, .025], [-.01, -.14, .025]], ['x_k1', .085, [.03, -.06, .025], [.03, -.14, .025]], ['x_k5', .085, [-.01, -.06, .02], [-.01, -.14, .02]],
   ['x_m0', .09, [0, .16, .01], [-.02, -.16, -.01]], ['x_m1', .09, [0, .16, .03], [-.01, -.16, .03]], ['x_m5', .09, [.01, .16, 0], [.03, -.16, -.02]],
-  ['x_gourd', .095, [-.025, -.03, .01], [-.025, -.12, .01]], ['x_cr1', .1, [.03, -.04, 0], [.03, -.25, 0]]];
+  ['x_gourd', .115, [-.025, -.03, .01], [-.025, -.12, .01]], ['x_cr1', .1, [.03, -.04, 0], [.03, -.25, 0]]];
 const bars = BARS.map(b => ({ a: V(), ab: V(), l: 1, r: 0 })), s = V(), c = V();
 function shape(B) { BARS.forEach(([a, b, r, to], i) => {
   const o = bars[i], own = typeof b === 'number'; o.r = !B[a] ? 0 : own ? b : r + (a[0] === 't' && B.x_m0 ? .025 : 0); if (!o.r) return;
@@ -89,7 +89,7 @@ export function createHold() {
       const lo = (tail - AT[kind]) * size, hi = (tip - AT[kind]) * size; shape(B); for (let i = 0; i < 4; i++) free(lo, hi, floor);
       // Both arms are short. Solve them whole, and bring the weapon nearer by what the left hand is still short of
       save(B, 0); save(B, 3);
-      for (let i = 0; i < 8; i++) {
+      for (let i = 0; i < 14; i++) {
         reach(B, 'r', at, dir); spot(at, B.hand_r, FIST); reach(B, 'l', left.copy(at).addScaledVector(dir, row[20]), dir);
         if (left.sub(spot(aim, B.hand_l, fist.l)).lengthSq() < 4e-6) break; at.addScaledVector(left, -1.05); free(lo, hi, floor); free(lo, hi, floor);
       }

@@ -16,6 +16,7 @@ export const WORDS = {
   'kind.sword': ['zwaard', '剑'], 'kind.greatsword': ['groot zwaard', '巨剑'], 'kind.dual': ['twee klingen', '双刃'], 'kind.katana': ['katana', '武士刀'], 'kind.spear': ['speer', '长枪'], 'kind.staff': ['staf', '法杖'], 'kind.bow': ['boog', '弓'], 'kind.hammer': ['hamer', '战锤'], 'kind.gauntlets': ['handschoenen', '拳套'], 'kind.book': ['boek', '魔法书'],
   'up.level': ['Niveau {n} · 1 punt', '{n} 级 · 1 点'],
   // the page Krachten (TREE)
+  'sk.level': ['Niveau {n}', '{n} 级'],
   'sk.with': ['Je krachten met {w}', '{w}的技能'], 'sk.kinds': ['Welk wapen', '武器种类'], 'sk.waits': ['wacht op een ander wapen', '等待其他武器'], 'sk.sure': ['Zeker? Tik nog eens', '确定？再点一次'],
   'sk.also': ['Ook terug: {w}', '同时收回：{w}'], 'sk.crown': ['Na de IJzeren Vorst', '击败钢铁君主后'], 'sk.from': ['Vanaf niveau {n}', '{n} 级解锁'], 'sk.gives': ['Geeft', '效果'], 'sk.root': ['Een leer kies je er één tegelijk. Wisselen mag altijd.', '同时只能选一种流派，可随时更换。'],
   'sk.win1': ['Of win nog 1 keer met deze kracht', '或用它再胜 1 次'], 'sk.sets': ['Bewaarde keuzes', '已存方案'], 'sk.set': ['Keuze {n}', '方案 {n}'],

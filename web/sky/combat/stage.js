@@ -109,7 +109,7 @@ export function createStage({ w, you, at, audio, settings, beasts = null, zh = f
     const s = show.s, rank = show.rank = show.ranks[show.round % show.ranks.length], two = s.two && half === 0, base = two && show.bare ? show.bare : show.stats;
     away(); show.half = half; show.t = 0; show.left = 0; show.did.clear(); show.F = null; show.sum = show.healed = show.count = 0; show.took = null; show.shown = null; show.tell = null; show.acc = 0; show.back = null; events.length = 0;
     show.list = range(s.at, rank); if (s.foe && show.list.some((_, i) => !animal(s.foe, i)) || s.friend && !animal(s.friend, 'f')) return false; // it is still on its way: you stand ready
-    show.do = range(s.do, rank); const id = show.id || s.spell || show.do.find(q => q[1].skill)?.[1].skill || 1;
+    show.do = range(s.do, rank); const id = show.spell = show.id || s.spell || show.do.find(q => q[1].skill)?.[1].skill || 1;
     Object.assign(p, { x: at.x, y: at.y, z: at.z, yaw: 0, vx: 0, vy: 0, vz: 0, ground: { look: 'stone' }, jumps: 0, slide: 0, act: 0, stun: 0, dead: 0, glide: false });
     const enemies = show.list.map(([x, z, k = 1], i) => ({ id: 'stage-' + i, x: at.x + x, y: at.y, z: at.z + z, yaw: PI, ...(s.foe ? { species: s.foe, level: s.level || 5, temper: 'calm' } : { species: 'strawman', family: 'straw', dummy: !s.loose, level: 1 }) }));
     if (!enemies.length) enemies.push({ id: 'stage-far', species: 'strawman', family: 'straw', dummy: true, level: 1, x: at.x, y: at.y - 40, z: at.z + FAR, yaw: PI });
@@ -130,7 +130,7 @@ export function createStage({ w, you, at, audio, settings, beasts = null, zh = f
   function step() { // one sixtieth of a second, with the presses that belong to it
     const { s, F } = show, input = {}, t = show.t += DT, h = F.hero, plain = s.two && !show.half && show.id; // a spell shown twice: first without
     show.do.forEach((q, i) => { if (t < q[0] || show.did.has(i)) return; show.did.add(i); if (!(plain && q[1].skill)) Object.assign(input, q[1]); });
-    if (s.hold && t >= s.hold[0] && t < range(s.hold[1], show.rank) && !plain) input.held = show.id;
+    if (s.hold && t >= s.hold[0] && t < range(s.hold[1], show.rank) && !plain) input.held = show.spell;
     p.vx = p.vz = 0; if (s.walk && t >= s.walk[0] && t < s.walk[1]) { const v = s.walk[3] * F.stats.speed, a = s.walk[2]; p.yaw = a; p.vx = sin(a) * v; p.vz = cos(a) * v; p.x += p.vx * DT; p.z += p.vz * DT; }
     if (s.crit === 1) F.stats.crit = h.combo === 2 && h.action?.pulses || h.combo === 3 ? 1 : 0; // the third blow finds the weak spot
     if (s.dodge && !show.did.has('dodge')) { const c = F.enemies[0].cue; if (c && c.duration - c.t < .1 && c.t > .1) { show.did.add('dodge'); input.dodge = true; input.move = PI / 2; } }

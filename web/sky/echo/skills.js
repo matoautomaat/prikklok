@@ -7,11 +7,11 @@ import { esc } from '../ui.js';
 import { SKILLS } from '../combat/rt_skills.js';
 import { skillArt } from '../combat/glyph.js';
 import { giftArt, rootArt, needArt } from '../combat/glyph_gifts.js';
-import { worthOf } from '../combat/stage.js';
+import { nextUp } from './level_up.js';
 import { itemArt, paintItems } from './item_art.js';
 import { ITEMS, SPECS, statsOf } from './rules/hero.js';
 import { KINDS, NEEDS, GROUP, PLACES, canShield, holds, fits, keep, playKit } from './rules/arms.js';
-import { BRANCHES, GIFTS, TOP, CLASSES, branchOf, classOf, costOf, earned, freeOf, judge, less, more, pointsOf, rankIn } from './rules/tree.js';
+import { BRANCHES, GIFTS, TOP, CLASSES, branchOf, classOf, costOf, earned, freeOf, judge, less, more, rankIn } from './rules/tree.js';
 import { RANKS, SPELLS, opensAt, ownsSpell, playSet, priceOf, usesOf } from './rules/spells.js';
 
 // Where everything hangs: two rows of four under the root.
@@ -34,10 +34,6 @@ export function asKind(h, kind, shield = false) {
 export const setOf = (h, kind) => ((ITEMS[h.gear.weapon]?.family || 'sword') === kind ? h.skills : h.kits?.[kind] || h.skills);
 // The set with `id` on that place: always different ones, so the two change places when it stood elsewhere.
 export function put(set, place, id) { const out = set.slice(), was = out.indexOf(id); if (was >= 0) out[was] = out[place]; out[place] = id; return out; }
-// What a level brought: points and the spells that opened. Also for the small line after a fight (level_up.js).
-export const brings = (from, to) => ({ level: to, points: Math.max(0, to - from), spells: Object.keys(SPELLS).map(Number).filter(id => opensAt(id) > from && opensAt(id) <= to).sort((a, b) => opensAt(a) - opensAt(b)) });
-export const nextUp = level => { const at = Math.min(...Object.keys(SPELLS).map(id => opensAt(+id)).filter(n => n > level && n <= 60)); return Number.isFinite(at) ? { level: at, spells: brings(at - 1, at).spells } : null; };
-
 export function createSkills(ctx) {
   const { t, zh, icon, audio, say } = ctx, H = ctx.hero, of = q => t.of(q), nl = s => (zh ? s : s.replace('.', ',')), stage = () => ctx.stage;
   const nameOf = key => (key === 'root' ? of(SPECS[spec()].name) : GIFTS[key] ? of(GIFTS[key].name) : zh ? SKILLS[key].zh : SKILLS[key].name), kind = k => say('kind.' + k);
@@ -185,4 +181,3 @@ export function createSkills(ctx) {
     get branch() { return branch; }, get node() { return node; }, get slot() { return slot; }, get kind() { return look; }, get busy() { return busy; },
   };
 }
-export { worthOf, pointsOf };
