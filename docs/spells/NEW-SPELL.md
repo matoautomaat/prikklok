@@ -25,12 +25,13 @@ Numbers 47 to 61 are free (62 and 63 are orders for your companion). Give a numb
 ```
 `wind`: ticks before it works, `busy`: ticks before you are free again (60 = 1 s), `breaks`: a blow of this part of your life breaks it
 off before it works (0: never), `reach`: 0 or metres. A row of four is rank I to IV. Everything else in `numbers` is for yourself.
-That file imports nothing. Do **not** set a price: how fast it charges follows from the class.
+That file imports nothing. Do **not** set how fast it charges: that follows from the class (`CHARGE` in `echo/rules/spells.js`; one point for every cut of your own weapon that lands,
+1.5 for the third, 2 more for the answer after a perfect dodge, 3 for the perfect dodge itself; a spell charges nothing).
 
 - **basic**: small and quick, up to three uses wait for you. Power about 40 to 55 in all on one body.
 - **medium**: one use. About 70 to 100 in all.
 - **ultimate**: one use after a long time. About 160 to 220 in all, a real event. It gets a scene of its own before it works; you do nothing for that.
-- A blow of the weapon is 11, 13 and 20, so every spell is clearly stronger. What a class may give in all counts everything together:
+- A blow of the weapon is 14, 16.5 and 25, so every spell is clearly stronger. What a class may give in all counts everything together:
   a spell that also holds, heals or throws gets less power.
 
 ## 2. What it does: `combat/rt_does_leaf.js`

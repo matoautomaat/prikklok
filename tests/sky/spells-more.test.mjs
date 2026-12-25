@@ -13,7 +13,7 @@ const world = (id, rank, make = createCombat) => {
     enemies: [[0, 2.4], [1.4, 3], [-1.6, 3.4]].map(([x, z], i) => ({ species: 'dakko', id: 'e' + i, level: 1, x, y: 0, z, yaw: Math.PI })),
     stats: { hp: 1000, crit: 0, shield: SPELLS[id].gear === 'shield', skills: [id], ranks: { [id]: rank } } });
   for (const e of F.enemies) { e.hp = e.max = 5000; e.rest = 999; }
-  F.hero.hp = 600; F.hero.breath = 100; return F;
+  F.hero.hp = 600; for (const id of F.stats.skills) F.hero.charge[id] = 99; return F;
 };
 const play = (F, id, n = 1500) => { const all = []; for (let i = 0; i < n; i++) { F.step({ skill: i ? 0 : id, attack: i === 90 }); all.push(...F.events); } return all; };
 

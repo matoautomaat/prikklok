@@ -27,9 +27,10 @@ export default kit => {
       if (ev.stage === 'end' || ev.stage === 'break') { if (live && chain.length) loose = .12; live = false; }
     },
     step(F, dt, H) {
-      since += dt; const A = H.action, on = live && A?.skill === 1; if (live && !on) { live = false; if (chain.length) loose = .12; }
+      since += dt; const A = H.action, on = live && (!!H.storm || A?.skill === 1); if (live && !on) { live = false; if (chain.length) loose = .12; }
       if (!on && loose <= 0) return; const k = on ? 1 : loose / .12; if (!on) loose -= dt;
-      kit.palm(a); const crack = max(0, 1 - since / .1), size = 1 + (rank - 1) * .16, beatK = .72 + .28 * crack;
+      kit.palm(a); const crack = max(0, 1 - since / .1), bolt = max(0, 1 - max(0, since - .06) / .17), // every bolt is one of a row: it strikes and is gone
+         size = 1 + (rank - 1) * .16, beatK = .72 + .28 * crack;
       // the knot in the hand, and light on the sleeve and the ground
       kit.light(0x4d8dff, (.75 + .5 * crack) * k, a, 0);
       kit.style(BLUE, SKY, .4 * k, .6).board('glow', a, (.5 + .25 * crack) * size); kit.style(BLUE, WHITE, .95 * k, .4).board('star', a, (.5 + .26 * crack) * size, undefined, beat * 1.3 + Math.floor(kit.age * 20));
@@ -42,10 +43,10 @@ export default kit => {
         const w = (i ? .058 : .085) * size * beatK, l = from.distanceTo(end), n = max(7, min(38, Math.round(l * 3.4) + 5)), wild = i ? 1.25 : 1;
         bends(path, n, from, end, beat * 7.7 + i * 31, wild);
         if (!on) for (let j = 0; j < n; j++) path[j].y += (1 - k) * .25 * sin(j * 1.9); // nothing holds it any more
-        thread(path, n, w, k);
-        for (let j = 0, m = rank + (kit.low ? 0 : 1) - i; j < m; j++) { const q = path[1 + Math.floor(noise(beat + j * 7 + i) * (n - 3))], h = noise(beat * 3 + j + i) * 6.3, r = .35 + .3 * noise(beat + j * 3); b.set(q.x + sin(h) * r, q.y + (noise(beat + j) - .3) * .7, q.z + cos(h) * r); branch(q, b, beat + j * 5, w * .62, k * (.55 + .45 * crack)); }
+        if (bolt <= .02) { from = end; continue; } thread(path, n, w * (.5 + .5 * bolt), k * bolt);
+        for (let j = 0, m = rank + (kit.low ? 0 : 1) - i; j < m; j++) { const q = path[1 + Math.floor(noise(beat + j * 7 + i) * (n - 3))], h = noise(beat * 3 + j + i) * 6.3, r = .35 + .3 * noise(beat + j * 3); b.set(q.x + sin(h) * r, q.y + (noise(beat + j) - .3) * .7, q.z + cos(h) * r); branch(q, b, beat + j * 5, w * .62, k * bolt * (.55 + .45 * crack)); }
         // over the shoulders of the animal, and one short one into the ground
-        const t = kit.tall(e), r = kit.broad(e); for (let j = 0; j < (kit.low ? 2 : 4); j++) { const h = beat * 2.1 + j * 1.7 + Math.floor(kit.age * 18) * .9; b.set(end.x + sin(h) * r * .95, end.y + (noise(h) - .35) * t * .6, end.z + cos(h) * r * .95); branch(end, b, h, w * .55, k); }
+        const t = kit.tall(e), r = kit.broad(e); for (let j = 0; j < (kit.low ? 2 : 4); j++) { const h = beat * 2.1 + j * 1.7 + Math.floor(kit.age * 18) * .9; b.set(end.x + sin(h) * r * .95, end.y + (noise(h) - .35) * t * .6, end.z + cos(h) * r * .95); branch(end, b, h, w * .55, k * bolt); }
         b.set(end.x + sin(beat) * r * 1.3, (e.y || 0) + .05, end.z + cos(beat) * r * 1.3); if (crack > 0) branch(end, b, beat + 9, w * .6, crack);
         kit.style(BLUE, WHITE, (.35 + .6 * crack) * k, .45).board('star', end, (.55 + .4 * crack) * min(1.7, .6 + t * .5) * (i ? .8 : 1), undefined, beat); kit.tint(e, 0xa8d4ff, (.12 + .5 * crack) * k);
         kit.style(BLUE, SKY, (.2 + .2 * crack) * k, .5).flat('glow', e.x, e.y || 0, e.z, r * 2.6);

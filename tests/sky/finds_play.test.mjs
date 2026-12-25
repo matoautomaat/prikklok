@@ -29,8 +29,8 @@ test('what comes out of a chest can be put on with one button, or goes by itself
 });
 test('the book: every cat and chest has a hint, everything to wear a shape, and the numbers are right', () => {
   for (const l of [...new Set(CATS.map(c => c.area))]) assert.equal(HINTS[l].length, CATS.filter(c => c.area === l).length, l); for (const h of [...Object.values(HINTS).flat(), ...Object.values(CHEST)]) { assert.equal(h.length, 2); assert.ok(h[0].length < 62, h[0]); assert.match(h[1], /[\u4e00-\u9fff]/); } for (const c of TREASURES) assert.ok(CHEST[c.id]);
-  const shapes = WEAR.map(q => shapeOf(q.id)); assert.equal(new Set(shapes).size, WEAR.length); const t = texts('nl'), P = createPage({ store: { state: takeCat(found({}), CATS[0].id) }, t, icon: k => `<svg data-i="${k}"></svg>` }), html = P.html(); assert.deepEqual([P.count().cats, P.count().of], [1, CATS.length]); assert.match(html, new RegExp('1 van ' + CATS.length)); assert.ok(!/Masker|undefined|find\.|area\./.test(html), 'nothing unsaid and no secret');
-  assert.equal(P.tap({ fd: 'a.meadow' }), true); assert.match(P.html(), /vlinders/); assert.equal(MILESTONES.length, 5);
+  const shapes = WEAR.map(q => shapeOf(q.id)); assert.equal(new Set(shapes).size, WEAR.length); const t = texts('nl'), P = createPage({ store: { state: takeCat(found({}), CATS[0].id) }, t, icon: k => `<svg data-i="${k}"></svg>` }), html = P.html(); assert.deepEqual([P.count().cats, P.count().of], [1, CATS.length]); assert.match(html, new RegExp('1 of ' + CATS.length)); assert.ok(!/Mask|undefined|find\.|area\./.test(html), 'nothing unsaid and no secret');
+  assert.equal(P.tap({ fd: 'a.meadow' }), true); assert.match(P.html(), /butterflies/); assert.equal(MILESTONES.length, 5);
 });
 test('without a connection a chest still shows what is in it and a cat still counts; after a real no the cat sits there again and waits', async () => {
   const g = play(), real = g.store.do.bind(g.store); g.store.do = (k, a) => { real(k, a); return new Promise(() => {}); }; // the store has it, the answer never comes

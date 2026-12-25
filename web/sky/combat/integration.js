@@ -11,13 +11,13 @@ import { createController } from './controller.js';
 import { ready } from './view_ready.js';
 import { combatFraming, threat, steer } from './framing.js';
 import { createFightLens, flicker } from './fight_lens.js'; // CAMERA
-import { createScene } from './spell_scene.js'; // SPELLS-TWO
+import { createFilm, FILM } from './spell_scene.js'; // SPELLS-TWO
 import { nextOf } from './rt_target.js'; // CAMERA
 import { createHud } from './interface.js';
 import { createJournal } from './journal.js';
 import { createPadMenu } from './pad_menu.js'; // SCREEN
 import { createWaiting } from './waiting.js';
-import { createCombat, MAX_STEPS } from './rules.js';
+import { createCombat, MAX_STEPS, TIMING } from './rules.js';
 import { createTickets } from './tickets.js';
 import { createArmed } from './armed.js';
 import { createAggro, REST } from './aggro.js';
@@ -28,6 +28,7 @@ import { signsOf } from './view_ground.js'; // MARKS
 import { createPractice } from './practice.js'; // HANDS
 import { createLair } from './lair.js'; // GIANT
 import { giantLens } from './view_giant_cam.js'; // GIANT
+import { createScene, worth } from './scene.js';
 import { readReward } from './reward_words.js'; // REWARD
 
 const mix = (a, b, t) => a + (b - a) * t;
@@ -64,7 +65,7 @@ export function createHunt(context) {
   let owed = store.unsettled > 0;
   function tell({ answer: a, code }) {
     if (code) {
-      if (code !== 'network' && code !== 'kept') unpaid(code === 'old' ? word('Het spel is vernieuwd. Je laatste gevecht telt niet meer mee', '游戏已更新，上一场战斗无法计入') : word('Je laatste gevecht kon niet meer meetellen', '上一场战斗已失效，无法计入')); // REWARD
+      if (code !== 'network' && code !== 'kept') unpaid(code === 'old' ? word('The game was updated. Your last fight no longer counts', '游戏已更新，上一场战斗无法计入') : word('Your last fight could not be counted anymore', '上一场战斗已失效，无法计入')); // REWARD
     } else if (a.creature) { // caught in a fight, before that became something else
       if (parts.wild?.list.has(a.wild)) parts.wild.take(a.wild);
       ui.say(t('say.friend', { n: hud.name(a.creature) }), { icon: 'heart', ms: 4200 });
@@ -102,13 +103,13 @@ export function createHunt(context) {
   const nearest = () => { let b = null, d = 45; for (const o of parts.wild?.list.values() || []) { if (!o.B || !o.here || o.bye || o.out || o.gift || o.inCombat || Math.abs(foot(o) - p.y) > 8 || o.wild.level > hero().level + 4) continue; const q = distance(o.b, p); if (q < d) { d = q; b = o; } } return b && { name: hud.name({ species: b.wild.species, stage: b.wild.stage }), level: b.wild.level }; };
   const hud = createHud({ ...context, settings, word, menu, back, start, near: nearest });
   const padMenu = createPadMenu({ root, open: () => menu('gear'), free: () => !blocked() }); // SCREEN: a controller in the menus
-  const controller = createController({ root, input, cam, settings, skills: () => options.stats.skills, fight: fighting, available, menu, start, back, pick: (x, y) => hud.pick(x, y), paused: () => journal.open });
+  const controller = createController({ root, input, cam, settings, skills: () => options.stats.skills, fight: fighting, available, menu, start, roll, back, pick: (x, y) => hud.pick(x, y), paused: () => journal.open });
   const challenge = () => {
     if (!bosses || land !== 'isles' || blocked() || !p.ground || cooldown > 0) return null;
     const x = 54, z = -20, y = floor(x, z, 2.4);
     if (Math.hypot(p.x - x, p.z - z) > 10 || Math.abs(y - p.y) > 2.5) return null;
     const iron = hero().quest === 1;
-    return { x, z, y, id: iron ? 'sovereign' : 'raijin', name: iron ? word('IJzeren Vorst', '钢铁君主') : word('Raijin · Oerstorm', '雷神 · 远古风暴') };
+    return { x, z, y, id: iron ? 'sovereign' : 'raijin', name: iron ? word('Iron Sovereign', '钢铁君主') : word('Raijin · Primal Storm', '雷神 · 远古风暴') };
   };
   function nearby() {
     if (blocked() || !p.ground || p.rail || p.vine || parts.resto?.inside > 0 || cooldown > 0) return null;
@@ -231,18 +232,21 @@ export function createHunt(context) {
   }
   // Swinging where nobody stands, and the breath after the last blow: the same hero with nobody to hit, never recorded or sent.
   const nobody = () => ({ id: 'air', species: 'mosso', dummy: true, x: p.x + 9, y: p.y - 60, z: p.z, yaw: 0 });
-  function air() {
-    if (F || disposed) { if (loose) loose.press = true; return; }
+  let rolled = 0; // the pause after a dodge in the open
+  function roll() { if (rolled > 0 || blocked() || !p.ground || p.rail || p.vine) return; rolled = TIMING.dodgeCd; air(true); }
+  function air(dodge = false) {
+    if (F || disposed) { if (loose) loose[dodge ? 'dodge' : 'press'] = true; return; }
     const sight = (a, b) => !b.dummy && !a.dummy && visible(a, b);
     F = createCombat({ player: p, enemies: [nobody()], stats: options.stats, seed: 1, floor, visible: sight });
-    loose = { press: true, left: .1, home: null };
+    loose = { press: !dodge, dodge, left: .1, home: null };
   }
   function drift() { // one step of that
     const g = F.enemies.find(e => e.dummy); g.x = p.x + 9; g.z = p.z; g.y = p.y - 60; g.hp = g.max; F.result = null;
-    F.step({ attack: loose.press, assist: 0 }); loose.press = false; loose.left -= 1 / 60;
+    const go = loose.dodge && Math.hypot(p.vx, p.vz) > 1 ? { x: p.vx / Math.hypot(p.vx, p.vz), z: p.vz / Math.hypot(p.vx, p.vz) } : null; // where you run
+    F.step({ attack: loose.press, dodge: loose.dodge, ...go, assist: 0 }); loose.press = loose.dodge = false; loose.left -= 1 / 60;
     for (const e of F.events) if (e.to !== g) events.push(e);
     const out = F.result; F.result = loose.how || null; // the farewell of the last one still plays (view_win.js)
-    if (out || loose.left <= 0 && !F.hero.action && !F.hero.pending || !available() || p.dead > 0 || p.rail) settle(true);
+    if (out || loose.left <= 0 && !F.hero.action && !F.hero.pending && !F.hero.dodge || !available() || p.dead > 0 || p.rail) settle(true);
   }
   // Everything of the last fight is put away: the fallen are gone, the borrowed bodies go back.
   function settle(now) {
@@ -268,7 +272,7 @@ export function createHunt(context) {
     const sight = F.visible; F.visible = (a, b) => !a.dummy && !b.dummy && sight(a, b);
     if (!open.practice) lastEnd = Math.ceil(duel.open.at + F.frame * 1000 / 60);
     loose = { press: false, left: down.length || owned.size ? 1.5 : .05, fallen: down, how: how === 'win' ? 'win' : null };
-    active = ending = false; duel = encounter = open = null; cooldown = 0;
+    active = ending = false; scene.end(); duel = encounter = open = null; cooldown = 0;
     cam.view = null; if (!lens.yours && lastPitch != null) cam.pitch = lastPitch; /* CAMERA */ cam.shake = previousShake; film.give(cam); /* SPELLS-TWO */ cam.glide(.9);
     root.classList.remove('rt-live', 'rt-open', 'rt-gone'); hud.end(); controller.reset(); refresh(); live(false);
     return down;
@@ -308,7 +312,7 @@ export function createHunt(context) {
     if (blocked() || cooldown > 0) return;
     if (yard?.near(p, DRAW[options.stats.family] || WEAPON) && p.ground) { exercise(); return; } // HANDS
     const own = nearby(), mate = !(own?.wild && distance(p, own.b) <= reach(own)) && parts.friends?.foes?.near(p, WEAPON + .9); if (mate) { air(); if (performance.now() - busyTold > 4000) { busyTold = performance.now(); ui.say(t('together.fights', { n: mate }), { icon: 'person' }); } return; } // a friend fights here: his fight, one at a time (mates_foes.js); one of your own within your blow goes first
-    const big = lair?.hand(); if (big && settled()) { if (!rouse(big, true)) { air(); if (!lair.ticket(big.g) && store.offline) ui.say(word('Even geen verbinding', '暂时没有网络'), { icon: 'offline' }); } return; } // GIANT
+    const big = lair?.hand(); if (big && settled()) { if (!rouse(big, true)) { air(); if (!lair.ticket(big.g) && store.offline) ui.say(word('No connection for a moment', '暂时没有网络'), { icon: 'offline' }); } return; } // GIANT
     const n = nearby();
     if (n?.boss) { hunt({ boss: n.boss }); return; }
     if (!n?.wild || distance(p, n.b) > reach(n)) { air(); return; }
@@ -320,7 +324,7 @@ export function createHunt(context) {
     if (waitFor) return;
     o.B.do?.('hop'); cry(o, 'notice'); parts.wild.hold(o.wild.id); const mine = waitFor = performance.now(), ids = [o.wild.id];
     // Just after loading the last pictures still come in: the blow is kept and begins the fight as soon as they are there, and a line says why it waits.
-    const early = !settled(); if (early && !told) { told = true; ui.say(word('De wereld komt net binnen. Je gevecht begint zo', '世界正在载入，战斗马上开始'), { icon: 'paw', ms: 2600 }); }
+    const early = !settled(); if (early && !told) { told = true; ui.say(word('The world is just coming in. Your fight starts soon', '世界正在载入，战斗马上开始'), { icon: 'paw', ms: 2600 }); }
     const full = async () => { while (!settled() && !disposed && waitFor === mine && performance.now() - mine < 9000) await wait(80); };
     if (!store.offline) tickets.want(o.home.id, [o.wild.id], store.now());
     (store.offline ? Promise.resolve(null) : full().then(() => tickets.soon(ids, 1200))).then(got => {
@@ -330,7 +334,7 @@ export function createHunt(context) {
       if (got && !blocked() && p.ground && free({ ...o, held: false }) && distance(p, o.b) < reach(o) + 4) { o.held = false; if (engage(o, true)) return; }
       if (o.B && !o.inCombat) { o.held = false; parts.wild.flee?.(o.wild.id, 6); }
       if (!got && tickets.why(o.home.id) === 'old') line.renew(); // there is a line, but this page is too old for it: say that, with the way out
-      else if (!got) ui.say(word('Even geen verbinding', '暂时没有网络'), { icon: 'offline' });
+      else if (!got) ui.say(word('No connection for a moment', '暂时没有网络'), { icon: 'offline' });
     });
   }
   // Ten times a second: who lives near, and is there a ticket for them? Then the pictures and the sounds of a fight are made ready too.
@@ -460,7 +464,7 @@ export function createHunt(context) {
   async function finish(result) {
     ending = true; controller.reset(); input.reset();
     if (result === 'escape') {
-      if (F.frame >= MAX_STEPS) ui.say(word('Het dier gaat rustig verder. Probeer het straks nog eens', '它悠闲地走开了，待会儿再试试吧'), { icon: 'paw' });
+      if (F.frame >= MAX_STEPS) ui.say(word('The creature goes on its way. Try again in a bit', '它悠闲地走开了，待会儿再试试吧'), { icon: 'paw' });
       return resolve({ how: 'left' });
     }
     const lost = result === 'lose', battle = F, mine = hero().level;
@@ -506,26 +510,30 @@ export function createHunt(context) {
   function step() {
     if (loose && F) { drift(); return; }
     if (!F || ending || !next) return;
-    if (p.dead > 0 && open) { ui.say(word('Je viel van de rand. Het dier is er nog', '你掉下去了，它还在原地'), { icon: 'paw' }); halfway(); return; }
-    if (p.dead > 0) { ui.say(word('Je viel van de rand. Het dier is er nog', '你掉下去了，它还在原地'), { icon: 'paw' }); resolve({ how: 'left' }); return; }
+    if (p.dead > 0 && open) { ui.say(word('You fell off the edge. The creature is still there', '你掉下去了，它还在原地'), { icon: 'paw' }); halfway(); return; }
+    if (p.dead > 0) { ui.say(word('You fell off the edge. The creature is still there', '你掉下去了，它还在原地'), { icon: 'paw' }); resolve({ how: 'left' }); return; }
     for (const e of F.enemies) {
       let a = prev.get(e.id); if (!a) prev.set(e.id, a = {});
       a.x = e.x; a.y = e.y; a.z = e.z; a.yaw = e.yaw; a.lift = e.lift || 0;
     }
     duel.step(); next = null;
     for (const event of F.events) {
-      events.push(event);
+      events.push(event); if (active && worth(event) && !FILM[event.skill] /* SPELLS-TWO: these have their front view in the spell itself */) scene.begin(event.skill);
       if (event.type === 'perfect' || event.type === 'hurt') input.tick(18);
       if (open && event.type === 'death' && event.to?.id !== 'echo' && F.pack && !F.result) hud.notice(hud.name(event.to) + '  ·  +' + Math.round((35 + event.to.level * 2) * shareOf(open.list.length) * (event.to.leads ? 1.5 : 1)) + ' XP');
       if (event.type === 'splash' || event.type === 'heal' || event.type === 'reaction') parts.pack?.greet?.();
     }
-    if (F.frame === MAX_STEPS - LAST && !F.result && !open?.practice) hud.notice(word('Nog twintig tellen, dan gaat het dier verder', '还有二十秒，它就要走了'));
+    if (F.frame === MAX_STEPS - LAST && !F.result && !open?.practice) hud.notice(word('Twenty more seconds, then the creature moves on', '还有二十秒，它就要走了'));
     if (F.result) { open ? over(F.result) : finish(F.result); return; }
-    if (!open?.practice && (lone = apart(F, lone)) >= APART) { lone = 0; ui.say(word('Je viel te ver naar beneden. Het dier is er nog', '你掉得太远了，它还在原地'), { icon: 'paw' }); open ? controller.escape() : resolve({ how: 'left' }); }
+    if (!open?.practice && (lone = apart(F, lone)) >= APART) { lone = 0; ui.say(word('You fell too far down. The creature is still there', '你掉得太远了，它还在原地'), { icon: 'paw' }); open ? controller.escape() : resolve({ how: 'left' }); }
   }
   const framing = combatFraming(), follow = { C, still: true, lookX: 0, lookY: 0 }, tallLens = giantLens(w.camera, cam); // GIANT
+  // The moment of an ultimate: no step is taken while it stands there (scene.js).
+  const scene = createScene({ root, zh, memory: context.save, camera: w.camera, bodies: () => [...models.values()].map(B => B.root), free: (a, b) => clear(C, a.x, a.y, a.z, b.x, b.y, b.z) });
+  // The body and the lights show how far the scene is, the fight itself has not moved: its own time goes back at once.
+  function posed(draw) { const a = scene.on && F?.hero.action; if (!a) return draw(); const was = a.t; a.t = Math.max(was, a.contact * .97 * scene.part); try { draw(); } finally { a.t = was; } }
   const lens = createFightLens({ C, cam, camera: w.camera, view: framing }), flick = flicker(); // CAMERA
-  const film = createScene({ camera: w.camera, C, cam }); // SPELLS-TWO: the front view of the greatest spells
+  const film = createFilm({ camera: w.camera, C, cam }); // SPELLS-TWO: the front view of the greatest spells
   function camera(dt, L) {
     // HANDS: the lens turns for whoever is about to hit you, just far enough to see it (framing.js)
     const e = F.target || F.primary, d = distance(me, e), danger = threat(F), seen = danger || F.target;
@@ -549,10 +557,10 @@ export function createHunt(context) {
     framing.watch(seen && models.get(seen.id)?.root.position, seen?.yaw || 0, danger ? .45 * (danger.size || 1) : 0, !!seen?.boss, dt);
     if (huge) tallLens.aim(framing, dt, d, view.giants.top(F.primary), quiet > 0); else framing.look = 0; // GIANT: you and the whole giant in one picture
     cam.view = framing; follow.lookX = L.lookX; follow.lookY = L.lookY; follow.zoom = L.zoom || 0;
-    cam.follow(me, dt, follow); film.step(F, dt, settings.reduced); // SPELLS-TWO
+    cam.follow(me, dt, follow); film.step(F, dt, settings.reduced); /* SPELLS-TWO */ scene.step(dt); scene.lens(me);
   }
   function frame(dt, a, L) {
-    cooldown = Math.max(0, cooldown - dt);
+    cooldown = Math.max(0, cooldown - dt); rolled = Math.max(0, rolled - dt);
     // HANDS: a fight costs strokes: on a phone what stands further off takes its light form sooner as long as it lasts.
     const wish = active && w.tier !== 'high' ? BRAWL : 0;
     if (brawl !== wish) w.brawl = brawl = wish > brawl ? Math.min(wish, brawl + dt) : Math.max(wish, brawl - dt * .5);
@@ -560,7 +568,7 @@ export function createHunt(context) {
     if (!active) {
       if ((slow -= dt) <= 0) { slow = .12; cursor = nearby(); armed.look(); if (owed && !store.unsettled) owed = false; if (!active) line.saved(owed); }
       if (cursor && !cursor.boss && !cursor.B) cursor = null; // it was put away since the last look
-      const near = yard?.near(p, DRAW[options.stats.family] || WEAPON) || lair?.hand() || /* GIANT */ cursor && (cursor.boss || distance(p, cursor.b) < reach(cursor)); hud.explore(!blocked(), near ? cursor || near : null, !(armed.on || cursor || near) || !cursor && !near && root.classList.contains('has-act')); controller.idle();
+      const near = yard?.near(p, DRAW[options.stats.family] || WEAPON) || lair?.hand() || /* GIANT */ cursor && (cursor.boss || distance(p, cursor.b) < reach(cursor)); hud.explore(!blocked(), near ? cursor || near : null, !(armed.on || cursor || near) || !cursor && !near && root.classList.contains('has-act'), rolled / TIMING.dodgeCd); controller.idle();
     }
     if (F) {
       for (const e of F.enemies) {
@@ -576,7 +584,7 @@ export function createHunt(context) {
     yard?.push(p); yard?.frame(journal.open ? 0 : dt, events, p); // HANDS
     options.low = settings.particles === 'low' || settings.particles === 'auto' && w.tier === 'low';
     options.reduced = settings.reduced; options.signs = signsOf(settings) /* MARKS */; options.aim = active && F ? controller.preview : null;
-    view.frame(F, journal.open ? 0 : dt, events, options);
+    posed(() => view.frame(F, journal.open ? 0 : dt, events, options));
     events.length = 0;
   }
   // Called after the renderer has updated both projection and layer masks.
@@ -593,13 +601,13 @@ export function createHunt(context) {
     preparing = false; controller.latest();
   }
   older();
-  return { meet, move, step, frame, presented, train, challenge, back, bosses, get on() { return active; }, get live() { return active || !!loose; }, get paused() { return preparing || journal.open || ending; },
+  return { meet, move, step, frame, presented, train, challenge, back, bosses, get on() { return active; }, get live() { return active || !!loose; }, get paused() { return preparing || journal.open || ending || scene.on; },
     get fight() { return fighting(); }, get tale() { return F && { F, on: active, kind: !active ? 'air' : open?.giant || encounter?.giant ? 'giant' : open?.practice ? 'yard' : F.primary.boss ? 'boss' : 'wild' }; } /* for who plays along (echo/mates_say.js): to look at, never to touch */, get open() { return !!open; }, mood: o => o?.giant ? lair?.mood(o.id.replace('giant.', '')) ?? null : aggro.mood(o), lair, aggro, tickets, get settings() { return settings; }, card: hud.card,
     pose(X, dt, alpha) {
       options.alpha = alpha;
-      view.pose(F, X, dt, options);
+      posed(() => view.pose(F, X, dt, options));
     },
     stop() { if (open) halfway(); resolve?.({ how: 'left' }); },
-    dispose() { disposed = true; w.brawl = brawl = 0; this.stop(); if (spare) beasts.free(spare.B); off(); controller.dispose(); padMenu.dispose(); journal.dispose(); moods.dispose(); hud.dispose(); yard?.dispose(); view.dispose(); line.dispose(); },
+    dispose() { disposed = true; w.brawl = brawl = 0; this.stop(); if (spare) beasts.free(spare.B); off(); controller.dispose(); padMenu.dispose(); journal.dispose(); moods.dispose(); scene.dispose(); hud.dispose(); yard?.dispose(); view.dispose(); line.dispose(); },
   };
 }

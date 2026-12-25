@@ -24,13 +24,13 @@ const LATE = 230, LAST = 460;          // from here everything hits harder; here
 
 // Two of one family, or one of each role: a small gift for the whole team, with a name.
 export const SYNERGIES = {
-  ember: { name: ['Haardvuur', '炉火'], note: ['Twee van vuur: jullie slaan harder.', '两只火系：攻击更强。'], stat: 'power', k: 1.03 },
-  tide: { name: ['Getij', '潮汐'], note: ['Twee van water: jullie houden het langer vol.', '两只水系：体力更多。'], stat: 'health', k: 1.04 },
-  bloom: { name: ['Lentetuin', '春园'], note: ['Twee van bloei: genezen gaat beter.', '两只木系：治疗更有效。'], stat: 'care', k: 1.12 },
-  storm: { name: ['Meewind', '顺风'], note: ['Twee van storm: jullie zijn sneller.', '两只风系：速度更快。'], stat: 'speed', k: 1.03 },
-  stone: { name: ['Oude muur', '古墙'], note: ['Twee van steen: jullie zijn steviger.', '两只石系：更加坚固。'], stat: 'defense', k: 1.05 },
-  dusk: { name: ['Schemeruur', '暮光'], note: ['Twee van schemer: krachten laden sneller.', '两只暮系：充能更快。'], stat: 'load', k: 1.05 },
-  circle: { name: ['Hechte kring', '同心圆'], note: ['Een aanvaller, een beschermer en een helper: alles gaat iets beter.', '攻击、守护、辅助齐全：各方面都更好。'], stat: 'all', k: 1.005 },
+  ember: { name: ['Hearth Fire', '炉火'], note: ['Two of fire: you hit harder.', '两只火系：攻击更强。'], stat: 'power', k: 1.03 },
+  tide: { name: ['High Tide', '潮汐'], note: ['Two of water: you last longer.', '两只水系：体力更多。'], stat: 'health', k: 1.04 },
+  bloom: { name: ['Spring Garden', '春园'], note: ['Two of bloom: healing works better.', '两只木系：治疗更有效。'], stat: 'care', k: 1.12 },
+  storm: { name: ['Fair Wind', '顺风'], note: ['Two of storm: you are faster.', '两只风系：速度更快。'], stat: 'speed', k: 1.03 },
+  stone: { name: ['Old Wall', '古墙'], note: ['Two of stone: you are tougher.', '两只石系：更加坚固。'], stat: 'defense', k: 1.05 },
+  dusk: { name: ['Twilight Hour', '暮光'], note: ['Two of dusk: powers charge faster.', '两只暮系：充能更快。'], stat: 'load', k: 1.05 },
+  circle: { name: ['Close Circle', '同心圆'], note: ['An attacker, a protector and a helper: everything goes a bit better.', '攻击、守护、辅助齐全：各方面都更好。'], stat: 'all', k: 1.005 },
 };
 export function synergiesOf(team) { // keys of SYNERGIES this team has
   const list = team.map(c => BY_ID[c.species]).filter(Boolean), out = [];

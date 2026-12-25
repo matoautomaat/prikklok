@@ -92,11 +92,11 @@ export const FENCE = [-1, 1].flatMap(s => Array.from({ length: 9 }, (_, i) => ({
 
 // ------------------------------------------------------------------ the ghosts, as creatures: for the duels, and later in the book of creatures
 export const GHOSTS = [
-  { key: 'lampion', kind: 'lantern', name: ['Lampiongeest', '灯笼鬼'], element: 'fire', shy: true, likes: 'dumpling', size: 1.2, voice: 'hoo', hp: 40, power: 9, speed: 8, moves: ['flicker', 'warm', 'boo'], about: ['Bang in het donker. Daarom gloeit hij.', '它怕黑，所以会发光。'] },
-  { key: 'sluier', kind: 'lady', name: ['Mistdame', '雾夫人'], element: 'water', shy: false, likes: 'crystal', size: 2.3, voice: 'ooh', hp: 58, power: 12, speed: 6, moves: ['mist', 'chill', 'sigh'], about: ['Zoekt al honderd jaar haar waaier.', '她找扇子找了一百年。'] },
-  { key: 'knipoog', kind: 'imp', name: ['Knipoog', '眨眼小鬼'], element: 'wind', shy: false, likes: 'shard', size: 0.85, voice: 'hihi', hp: 32, power: 8, speed: 12, moves: ['tickle', 'hide', 'boo'], about: ['Verstopt sokken. Altijd één.', '专门藏袜子，每次只藏一只。'] },
-  { key: 'schuifel', kind: 'follower', name: ['Schuifelaar', '跟影'], element: 'dark', shy: true, likes: 'dumpling', size: 2.35, voice: '...', hp: 64, power: 14, speed: 4, moves: ['creep', 'freeze', 'shadow'], about: ['Beweegt alleen als je niet kijkt.', '你不看它，它才会动。'] },
-  { key: 'butler', kind: 'butler', name: ['Meneer Zilver', '银管家'], element: 'light', shy: false, likes: 'crystal', size: 1.85, voice: 'ahem', hp: 60, power: 11, speed: 7, moves: ['polish', 'serve', 'bow'], about: ['Dekt elke avond de tafel.', '每晚都会摆好餐桌。'] },
+  { key: 'lampion', kind: 'lantern', name: ['Lantern Ghost', '灯笼鬼'], element: 'fire', shy: true, likes: 'dumpling', size: 1.2, voice: 'hoo', hp: 40, power: 9, speed: 8, moves: ['flicker', 'warm', 'boo'], about: ['Afraid of the dark. That is why it glows.', '它怕黑，所以会发光。'] },
+  { key: 'sluier', kind: 'lady', name: ['Mist Lady', '雾夫人'], element: 'water', shy: false, likes: 'crystal', size: 2.3, voice: 'ooh', hp: 58, power: 12, speed: 6, moves: ['mist', 'chill', 'sigh'], about: ['Has looked for her fan for a hundred years.', '她找扇子找了一百年。'] },
+  { key: 'knipoog', kind: 'imp', name: ['Winky', '眨眼小鬼'], element: 'wind', shy: false, likes: 'shard', size: 0.85, voice: 'hihi', hp: 32, power: 8, speed: 12, moves: ['tickle', 'hide', 'boo'], about: ['Hides socks. Always just one.', '专门藏袜子，每次只藏一只。'] },
+  { key: 'schuifel', kind: 'follower', name: ['Shuffler', '跟影'], element: 'dark', shy: true, likes: 'dumpling', size: 2.35, voice: '...', hp: 64, power: 14, speed: 4, moves: ['creep', 'freeze', 'shadow'], about: ['Only moves when you are not looking.', '你不看它，它才会动。'] },
+  { key: 'butler', kind: 'butler', name: ['Mister Silver', '银管家'], element: 'light', shy: false, likes: 'crystal', size: 1.85, voice: 'ahem', hp: 60, power: 11, speed: 7, moves: ['polish', 'serve', 'bow'], about: ['Sets the table every evening.', '每晚都会摆好餐桌。'] },
 ];
 
 export function makeCourse({ level = 2 } = {}) {
@@ -158,17 +158,17 @@ export function makeCourse({ level = 2 } = {}) {
   C.start = { x: 0, y: 0, z: 40, yaw: Math.PI }; K.checkpoint({ x: 0, y: 0, z: 40, hx: 3, hz: 3 }); K.checkpoint({ x: 0, y: G, z: -9.6, hx: 2, hz: 1 });
   C.jetty = { x: 0, y: 0, z: 50, yaw: 0 }; harbour(C, 'haunt'); turtle(C, { x: 0, y: 0, z: 0, size: 1, yaw: 0 });
   C.areas = [{ key: 'haunt', x: 0, y: 0, z: 0, r: 60, mood: 'haunted', name: 'area_haunt' }]; C.areaAt = () => C.areas[0];
-  C.guards.push({ id: 'haunt_butler', x: -7.0, y: G, z: -19.6, yaw: 0.6, kind: 'butler', name: ['Meneer Zilver', '银管家'], ring: { x: -7.7, y: G, z: -18.7, a: 1.37 } }); // his team: echo/rules/guards.js
+  C.guards.push({ id: 'haunt_butler', x: -7.0, y: G, z: -19.6, yaw: 0.6, kind: 'butler', name: ['Mister Silver', '银管家'], ring: { x: -7.7, y: G, z: -18.7, a: 1.37 } }); // his team: echo/rules/guards.js
   K.seal({ finish: { x: 0, y: 1e9, z: -500 }, sea: () => -45, wide: 200, zones: [{ key: 'haunt', z1: 200, z0: -200 }] });
   return C;
 }
 
 // ------------------------------------------------------------------ the words
 export const TEXTS = {
-  'area.haunt': ['Het spookhuis', '鬼屋'],
-  'haunt.ask': ['Hoe eng mag het?', '想要多吓人？'], 'haunt.scary': ['Eng', '吓人'], 'haunt.soft': ['Zacht', '温和'], 'haunt.scary2': ['Donker, en ze volgen je', '很黑，它们会跟着你'], 'haunt.soft2': ['Verlegen spoken, geen schrik', '害羞的小鬼，不会吓你'],
-  'haunt.sign': ['Bord', '牌子'], 'haunt.choose': ['Kiezen', '选择'], 'haunt.goal': ['Vijf kaarsen, van kelder tot zolder', '五支蜡烛，从地窖到阁楼'], 'haunt.five': ['Zoek vijf kaarsen', '找到五支蜡烛'], 'haunt.light': ['Aansteken', '点亮'], 'haunt.candle': ['Kaars', '蜡烛'],
-  'haunt.n1': ['Eén kaars brandt', '点亮了一支'], 'haunt.n2': ['Twee kaarsen branden', '点亮了两支'], 'haunt.n3': ['Drie kaarsen branden', '点亮了三支'], 'haunt.n4': ['Nog één kaars', '还差一支'], 'haunt.n5': ['Het huis wordt wakker. De tafel is gedekt!', '房子醒了，餐桌摆好了！'],
-  'haunt.sit': ['Aanschuiven', '坐下'], 'haunt.up': ['Opstaan', '起来'], 'haunt.table': ['De lange tafel', '长餐桌'], 'haunt.cold': ['Brrr. Een koude adem.', '呼，好冷的一口气。'], 'haunt.locked': ['Op slot', '锁着'], 'haunt.play': ['Spelen', '弹一下'], 'haunt.piano': ['Piano', '钢琴'], 'haunt.wind': ['Opwinden', '上发条'], 'haunt.box': ['Muziekdoos', '音乐盒'],
-  'haunt.again': ['Kaarsen uitblazen', '吹灭蜡烛'], 'haunt.b.behind': ['...achter je...', '……后面……'], 'haunt.b.boo': ['Boe?', '呼？'], 'haunt.b.hello': ['O! Hallo...', '哦！你好……'], 'haunt.b.shy': ['Niet kijken!', '别看我！'], 'haunt.b.eat': ['Schuif aan!', '快坐！'], 'haunt.b.thanks': ['Eindelijk licht!', '终于亮了！'], 'haunt.b.soup': ['Lekker warm.', '好暖和。'], 'haunt.b.fan': ['Mijn waaier!', '我的扇子！'], 'haunt.b.sock': ['Hihi. Jouw sok.', '嘻嘻，你的袜子。'], 'haunt.b.duck': ['Kwak!', '嘎！'], 'haunt.b.peek': ['Ik zie je', '我看见你了'], 'haunt.b.bye': ['Kom je terug?', '还会来吗？'],
+  'area.haunt': ['The Haunted House', '鬼屋'],
+  'haunt.ask': ['How scary may it be?', '想要多吓人？'], 'haunt.scary': ['Scary', '吓人'], 'haunt.soft': ['Gentle', '温和'], 'haunt.scary2': ['Dark, and they follow you', '很黑，它们会跟着你'], 'haunt.soft2': ['Shy ghosts, no scares', '害羞的小鬼，不会吓你'],
+  'haunt.sign': ['Sign', '牌子'], 'haunt.choose': ['Choose', '选择'], 'haunt.goal': ['Five candles, from cellar to attic', '五支蜡烛，从地窖到阁楼'], 'haunt.five': ['Find five candles', '找到五支蜡烛'], 'haunt.light': ['Light it', '点亮'], 'haunt.candle': ['Candle', '蜡烛'],
+  'haunt.n1': ['One candle is lit', '点亮了一支'], 'haunt.n2': ['Two candles are lit', '点亮了两支'], 'haunt.n3': ['Three candles are lit', '点亮了三支'], 'haunt.n4': ['One more candle', '还差一支'], 'haunt.n5': ['The house is waking up. The table is set!', '房子醒了，餐桌摆好了！'],
+  'haunt.sit': ['Take a seat', '坐下'], 'haunt.up': ['Stand up', '起来'], 'haunt.table': ['The long table', '长餐桌'], 'haunt.cold': ['Brrr. A cold breath.', '呼，好冷的一口气。'], 'haunt.locked': ['Locked', '锁着'], 'haunt.play': ['Play', '弹一下'], 'haunt.piano': ['Piano', '钢琴'], 'haunt.wind': ['Wind up', '上发条'], 'haunt.box': ['Music box', '音乐盒'],
+  'haunt.again': ['Blow out the candles', '吹灭蜡烛'], 'haunt.b.behind': ['...behind you...', '……后面……'], 'haunt.b.boo': ['Boo?', '呼？'], 'haunt.b.hello': ['Oh! Hello...', '哦！你好……'], 'haunt.b.shy': ['Do not look!', '别看我！'], 'haunt.b.eat': ['Pull up a chair!', '快坐！'], 'haunt.b.thanks': ['Light at last!', '终于亮了！'], 'haunt.b.soup': ['Nice and warm.', '好暖和。'], 'haunt.b.fan': ['My fan!', '我的扇子！'], 'haunt.b.sock': ['Hee hee. Your sock.', '嘻嘻，你的袜子。'], 'haunt.b.duck': ['Croak!', '嘎！'], 'haunt.b.peek': ['I see you', '我看见你了'], 'haunt.b.bye': ['Will you come back?', '还会来吗？'],
 };

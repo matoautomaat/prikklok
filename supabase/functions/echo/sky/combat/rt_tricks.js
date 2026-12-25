@@ -2,7 +2,7 @@
 // the fight itself said in this step. No clock, no chance: the same calls replay on the server. Without them nothing here runs.
 import { disc, emit } from './rt_space.js';
 import { strikeArea } from './rt_hits.js';
-import { breathe } from './rt_spells.js';
+import { charge } from './rt_spells.js';
 import { TRICK } from '../echo/rules/forge.js';
 
 const { spring, burst, inhale, opening, tailwind } = TRICK;
@@ -30,7 +30,7 @@ export function tricks(F) {
     const v = F.events[i], e = v.to;
     if (v.type === 'perfect') { m.perfect = F.t; m.spring = F.t + spring.lasts; }
     else if (v.type === 'reaction') {
-      if (has(F, 'inhale') && m.inhale <= F.t) { m.inhale = F.t + inhale.again; breathe(F, inhale.breath); say(F, 'inhale', F.player); }
+      if (has(F, 'inhale') && m.inhale <= F.t) { m.inhale = F.t + inhale.again; charge(F, inhale.points); say(F, 'inhale', F.player); }
     } else if ((v.type === 'arc' || v.type === 'splash') && (v.by || v.lead)) { if (e.hp > 0) m.marked.set(e, F.t + opening.lasts); }
     else if (v.type === 'hit' && v.combo && v.tier !== 'tick') {
       if (has(F, 'tailwind') && F.t - m.perfect <= tailwind.within) { m.perfect = -9; m.tail = F.t + tailwind.lasts; say(F, 'tailwind', F.player); }

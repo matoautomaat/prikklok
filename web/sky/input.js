@@ -38,7 +38,7 @@ export function createInput(root, settings = () => ({})) {
   function stickMove(x, y) {
     let dx = x - st.x, dy = y - st.y; const l = Math.hypot(dx, dy);
     if (l > RING) { const k = 1 - RING / l; st.x += dx * k; st.y += dy * k; dx *= RING / l; dy *= RING / l; stick.style.transform = `translate(${st.x}px,${st.y}px)`; } // the ring follows a thumb that wanders off
-    stickOf(dx, dy, dir); knob.style.transform = `translate(${dx * 0.8}px,${dy * 0.8}px)`;
+    st.dx = dx; st.dy = dy; stickOf(dx, dy, dir); knob.style.transform = `translate(${dx * 0.8}px,${dy * 0.8}px)`;
   }
   function stickEnd() { st = null; dir.x = dir.z = 0; stick.classList.remove('is-on'); knob.style.transform = ''; }
   const tick = ms => { if (settings().haptics !== false) try { win.navigator.vibrate?.(ms); } catch { /* not allowed, fine */ } };
@@ -66,7 +66,7 @@ export function createInput(root, settings = () => ({})) {
     const r = root.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
     if (surface !== 'look' && x < r.width * 0.46) {
       if (st) return; // one thumb walks, a second one there does nothing
-      st = { x, y, l: r.left, t: r.top }; ptr.set(e.pointerId, { stick: true }); stick.style.transform = `translate(${x}px,${y}px)`; knob.style.transform = ''; stick.classList.add('is-on');
+      st = { x, y, l: r.left, t: r.top, dx: 0, dy: 0 }; ptr.set(e.pointerId, { stick: true }); stick.style.transform = `translate(${x}px,${y}px)`; knob.style.transform = ''; stick.classList.add('is-on');
     } else if (![...ptr.values()].some(p => p.look)) ptr.set(e.pointerId, look);
   }
   // A film has the screen and the buttons are away, but the thumb is already where it wants to walk: once they are back it counts, without letting go first
@@ -74,11 +74,25 @@ export function createInput(root, settings = () => ({})) {
   function adopt() {
     const e = early, r = root.getBoundingClientRect(), x = e.x0 - r.left, y = e.y0 - r.top; early = null; newest = e.id; mode(true);
     if (surface === 'look' || x >= r.width * 0.46) { if (![...ptr.values()].some(p => p.look)) ptr.set(e.id, { look: true, x: e.x, y: e.y, slop: SLOP }); return; }
-    if (st) return; st = { x, y, l: r.left, t: r.top }; ptr.set(e.id, { stick: true }); stick.style.transform = `translate(${x}px,${y}px)`; stick.classList.add('is-on'); stickMove(e.x - r.left, e.y - r.top);
+    if (st) return; st = { x, y, l: r.left, t: r.top, dx: 0, dy: 0 }; ptr.set(e.id, { stick: true }); stick.style.transform = `translate(${x}px,${y}px)`; stick.classList.add('is-on'); stickMove(e.x - r.left, e.y - r.top);
   }
   const look = (dx, dy) => { const k = settings().sens ?? 1; lookX += dx * k; lookY += dy * k; };
+  // The phone is turned round with a thumb on the glass: you walk on the way you went. The same thumb gets other numbers then, so its next
+  // move only says where it is now. A thumb of which nothing more is heard has been lost in the turn: that one lets go.
+  let turned = 0; const LOST = 1500;
+  function turnRound() {
+    early = null; lookX = lookY = 0; turned = win.performance.now();
+    for (const [id, p] of [...ptr]) { if (p.mouse) continue; if (p.btn) release(id, true); else p.anew = true; }
+    stick.classList.remove('is-on');
+  }
+  function anew(e, p) {
+    p.anew = false; if (p.look) { p.x = e.clientX; p.y = e.clientY; return; }
+    const r = root.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; st = { x: x - st.dx, y: y - st.dy, l: r.left, t: r.top, dx: st.dx, dy: st.dy };
+    stick.style.transform = `translate(${st.x}px,${st.y}px)`; stick.classList.add('is-on');
+  }
   function move(e) {
     const p = ptr.get(e.pointerId); if (!p) return; if (p.mouse && !e.buttons) return release(e.pointerId); // let go outside the window
+    if (p.anew) return anew(e, p);
     if (p.stick) return stickMove(e.clientX - st.l, e.clientY - st.t); if (!p.look) return;
     let dx = e.clientX - p.x, dy = e.clientY - p.y;
     if (p.slop) { const l = Math.hypot(dx, dy); if (l <= p.slop) return; dx *= 1 - p.slop / l; dy *= 1 - p.slop / l; p.slop = 0; }
@@ -108,7 +122,7 @@ export function createInput(root, settings = () => ({})) {
     if (!g) { if (gp.was) { gp.was = false; for (const k in B) set(k, 'g', false); } return; } gp.was = true;
     const b = i => !!(g.buttons[i] && (g.buttons[i].pressed || g.buttons[i].value > 0.4));
     const field = root.classList.contains('rt-live'), cross = i => (!field && b(i) ? 1 : 0); // HANDS: in a fight the cross asks a companion and does not walk; X strikes when an animal is within reach (rt-near), else it slides
-    gp.x = curve(g.axes[0]) + cross(15) - cross(14); gp.z = curve(g.axes[1]) + cross(13) - cross(12); set('jump', 'g', !field && b(0)); set('act', 'g', !field && (b(1) || b(2) && !root.classList.contains('rt-near') || b(7)));
+    gp.x = curve(g.axes[0]) + cross(15) - cross(14); gp.z = curve(g.axes[1]) + cross(13) - cross(12); const foe = root.classList.contains('rt-foe'); set('jump', 'g', !field && !foe && b(0)); set('act', 'g', !field && !foe && (b(1) || b(2) && !root.classList.contains('rt-near') || b(7)));
     const now = win.performance.now(), dt = Math.min(0.05, (now - gp.t) / 1000); gp.t = now; const lx = curve(g.axes[2] || 0), ly = curve(g.axes[3] || 0); gp.busy = !!(gp.x || gp.z || lx || ly || g.buttons.some(q => q?.pressed)); if (lx || ly) look(lx * 520 * dt, ly * 330 * dt);
     if (gp.x || gp.z || b(0)) mode(false); const start = b(9); if (start && !gp.start) pauseCb(); gp.start = start;
   }
@@ -117,6 +131,7 @@ export function createInput(root, settings = () => ({})) {
   const api = {
     // once per step of the rules; the same object comes back every time
     read() {
+      if (turned && win.performance.now() - turned > LOST) { turned = 0; for (const [id, p] of [...ptr]) if (p.anew) release(id, true); }
       if (on && surface !== 'modal') readPad(); if (early && on && surface !== 'modal' && surface !== 'buttons' && !root.classList.contains('is-quiet')) adopt();
       const x = (any(RIGHT) ? 1 : 0) - (any(LEFT) ? 1 : 0) + gp.x + dir.x, z = (any(BACK) ? 1 : 0) - (any(FORWARD) ? 1 : 0) + gp.z + dir.z, l = Math.max(1, Math.hypot(x, z));
       out.x = x / l; out.z = z / l; out.jump = pull(B.jump); out.act = pull(B.act); return out;
@@ -157,11 +172,11 @@ export function createInput(root, settings = () => ({})) {
   listen(root, 'pointermove', e => { if (early?.id === e.pointerId) { early.x = e.clientX; early.y = e.clientY; } else if (ptr.has(e.pointerId) && other(e)) move(e); });
   for (const n of ['pointerup', 'pointercancel']) listen(root, n, e => { if (early?.id === e.pointerId) early = null; else if (other(e)) release(e.pointerId, n === 'pointercancel'); });
   listen(win, 'keydown', key); listen(win, 'keyup', key);
-  // nothing stays pressed: no fingers left, another app or window, the phone turned round
+  // nothing stays pressed: no fingers left, another app or window
   listen(win, 'touchstart', e => { if (e.touches.length === 1) lift(newest); }, { passive: true }); // one finger on the glass: whatever else was still down has been lost
   for (const n of ['touchend', 'touchcancel']) listen(win, n, e => { if (!e.touches.length) { early = null; lift(); } }, { passive: true });
   listen(win, 'blur', () => { early = null; if (on) api.reset(); });
   listen(doc, 'visibilitychange', () => { if (doc.hidden && on) { api.reset(); pauseCb(); } });
-  if (win.matchMedia) listen(win.matchMedia('(orientation: portrait)'), 'change', () => { early = null; lift(); lookX = lookY = 0; });
+  if (win.matchMedia) listen(win.matchMedia('(orientation: portrait)'), 'change', turnRound);
   return api;
 }
