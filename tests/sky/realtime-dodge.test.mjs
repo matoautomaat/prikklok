@@ -36,9 +36,10 @@ test('never through a wall, however thin: straight on it stops in front, at a sl
   assert.ok(F.player.z > 1.2 && F.player.x < .6, 'along the wall: ' + F.player.z);
 });
 
-test('without a direction it takes the side with room', () => {
-  const open = fight(); run(open, 20, { 0: { dodge: true } }); assert.ok(open.player.x > 2.5);
-  const wall = fight({ floor: x => x > .7 ? NaN : 0 }); run(wall, 20, { 0: { dodge: true } }); assert.ok(wall.player.x < -2.5);
+test('without a direction it goes back from the animal, and with no room behind you to the side with room', () => {
+  const open = fight(); run(open, 20, { 0: { dodge: true } }); assert.ok(open.player.z < -2.5 && Math.abs(open.player.x) < .01);
+  const edge = fight({ floor: (x, z) => z < -.7 ? NaN : 0 }); run(edge, 20, { 0: { dodge: true } }); assert.ok(edge.player.x > 2.5);
+  const wall = fight({ floor: (x, z) => x > .7 || z < -.7 ? NaN : 0 }); run(wall, 20, { 0: { dodge: true } }); assert.ok(wall.player.x < -2.5);
 });
 
 test('up and down a slope the feet stay on the ground, and no step off a cliff', () => {
@@ -92,7 +93,7 @@ test('what you press after a dodge that still waits comes out of it, once; a dod
   const G = fight(), late = run(G, 60, { 0: a, 2: a, 3: { dodge: true, move: HALF } }); assert.equal(of(late, 'dodge').length, 1); assert.equal(of(late, 'swing').length, 0);
 });
 
-test('a dodge pressed far too soon says so and does not come later by itself', () => {
+test('a dodge pressed too soon says so and does not come later by itself', () => {
   const F = fight(), seen = run(F, 80, { 0: { dodge: true, move: HALF }, 20: { dodge: true, move: HALF } });
   assert.equal(of(seen, 'dodge').length, 1); assert.deepEqual(of(seen, 'spent').map(e => e.at), [20]);
 });

@@ -14,7 +14,7 @@ export const winDust = (level, hero, boss, more = 0) => boss ? 4 : 1 + (level >=
 export const TRICKS = {
   boots: { id: 'spring', name: ['Bounce Back', '借力'], text: ['Dodge at the last moment and your next strike hits even harder.', '极限闪避后，下一次攻击威力更强。'], lasts: 2, power: 1.33 },
   gloves: { id: 'burst', name: ['Aftershock', '余震'], text: ['Your heavy strike on a dizzy creature sends out a shock of the element already on it.', '重击失衡的对手，会引爆它身上已有的元素。'], range: 2.4, power: 16 },
-  necklace: { id: 'inhale', name: ['Deep Breath', '吐纳'], text: ['Bring two elements together and you get some breath back.', '触发元素反应时，恢复少量灵息。'], breath: 8, again: 1.5 },
+  necklace: { id: 'inhale', name: ['Deep Breath', '吐纳'], text: ['Let two elements meet and your spells charge a little.', '触发元素反应时，技能获得少量充能。'], points: 2, again: 1.5 },
   artifact: { id: 'opening', name: ['Teamwork', '默契'], text: ['When your friend hits a creature, your next heavy strike lands harder and throws it off balance faster.', '伙伴命中后，你的下一次重击更强，也更容易让对手失衡。'], lasts: 3, force: 26, power: 1.25 },
   cloak: { id: 'tailwind', name: ['Tailwind', '顺风'], text: ['Strike back right after a last-moment dodge and you walk faster for a while.', '极限闪避后立即反击，短暂提升移速。'], within: 1.2, lasts: 1.6, speed: 1.2 },
 };

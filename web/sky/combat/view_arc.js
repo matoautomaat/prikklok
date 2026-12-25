@@ -79,8 +79,8 @@ export function createArc(audio, { get = load } = {}) {
   // Every picture. A closed eye, an open menu or the end of the fight: no current without somebody who holds it.
   function update(F, still) {
     if (F?.stats?.skills?.includes(1)) prepare();
-    const a = F?.hero?.action;
-    running = !!(F && !F.result && F.hero.hp > 0 && a?.kind === 'channel' && a.skill === 1 && F.target?.hp > 0);
+    const row = F?.hero?.storm;
+    running = !!(F && !F.result && F.hero.hp > 0 && row && row.target?.hp > 0); // a row of bolts, while you walk
     if (!live || !running) { if (!F) fresh = false; return end(!F); }
     if (still || !open()) return drop(); // the spell itself goes on after the pause, with one loop again
     hold();

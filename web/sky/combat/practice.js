@@ -1,12 +1,12 @@
 // The practice place on the isles, a few steps from where you begin: one big straw figure and two smaller ones beside it.
 // Walk up and hit it, that is all. The same rules as a real fight, but only on this phone: no ticket, no reward, nothing
-// saved, and it never falls. Breath comes back fast here, so that a new spell can be tried again and again.
+// saved, and it never falls. Spells charge by themselves here, so that a new spell can be tried again and again.
 import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
 import { fightPath, HUNT_VERSION } from './profile_path.js';
-import { BREATH } from '../echo/rules/spells.js';
+import { charge } from './rt_spells.js';
 
 export const SPOTS = [{ id: 'straw-1', x: 5.6, z: 7, k: 1 }, { id: 'straw-2', x: 7.5, z: 6.1, k: .72 }, { id: 'straw-3', x: 7, z: 8.8, k: .72 }];
-export const LIFE = 5000, QUICK = 50; // breath per second on top of what the rules give
+export const LIFE = 5000, QUICK = 8; // points of charge per second, on top of what your blows give
 const DT = 1 / 60, WALK = 7.5, STAY = .8; // so far away, so long: you are done
 const FRIEND = 3; // seconds that a figure stays on your side, then you can try again
 const GAP = 1.2, SPAN = 5, SHOW = 3.4; // seconds: a string ends, what counts for "per second", how long the numbers stay
@@ -46,7 +46,7 @@ export function beginPractice({ C, W, player, stats, spots, at }) {
   function before(input) {
     const d = Math.min(...near.map(q => Math.hypot(q.x - p.x, q.z - p.z)));
     far = d > WALK ? far + DT : 0;
-    F.hero.breath = Math.min(BREATH.most, F.hero.breath + QUICK * DT); F.hero.dodgeCd = Math.max(0, F.hero.dodgeCd - DT);
+    charge(F, QUICK * DT); F.hero.dodgeCd = Math.max(0, F.hero.dodgeCd - DT);
     whole = F.hero.hp < F.hero.max ? 0 : whole + DT; if (heals && whole > 2.5) F.hero.hp = Math.round(F.hero.max * .7);
     return far > STAY ? { ...input, escape: true } : input;
   }

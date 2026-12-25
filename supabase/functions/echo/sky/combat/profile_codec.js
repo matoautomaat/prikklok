@@ -3,7 +3,7 @@
 import { Math } from './rt_exact.js'; // SPEED: the same last digit on every phone
 import { MAX_STEPS } from './rules.js';
 import { HELP, HOLD } from './rt_nature.js';
-import { LAST } from '../echo/rules/spells.js';
+import { FIRST, LAST, isSpell } from '../echo/rules/spells.js';
 
 const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 const bad = () => { throw Object.assign(new Error('bad'), { code: 'bad' }); };
@@ -19,7 +19,7 @@ const angle = yaw => Math.round((yaw % (2 * Math.PI)) / unit) & 1023;
 const radians = i => (i > 512 ? i - 1024 : i) * unit;
 const delta = (a, b) => ((b - a + 512) & 1023) - 512;
 const predict = (before, now) => before < 0 || now < 0 ? now : (2 * now - before) & 1023;
-const validHeld = id => Number.isInteger(id) && id >= 0 && id <= LAST;
+const validHeld = id => Number.isInteger(id) && id >= 0 && id <= LAST && (id < FIRST || isSpell(id)); // a number that is no spell (yet) stays refused
 const validSkill = id => validHeld(id) || id === HELP || id === HOLD; // an order is one press, never held
 
 function pack(input) {

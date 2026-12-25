@@ -22,7 +22,7 @@ export const LENS = {
   under: 1, // how bad it is when whom you fight is under your thumb
   near: 5, reach: .42, // PLAY: metres back on a wide screen, and so much more for every metre between you two
   better: .25, itch: .1, // so much better a place must be, for so long, before the lens leaves where it is
-  flat: .3, thumb: [.42, .7], // PHONE: a swipe a hair too slow for a dodge tips the view as well: never further than flat .. steep, and after a while it is back where you can read the animal
+  flat: .3, thumb: [.42, .7], // PHONE: a quick swipe tips the view as well: never further than flat .. steep, and after a while it is back where you can read the animal
   yours: 1.2, keep: 5, // seconds: you turned it, it waits; so long after that it only comes for somebody you cannot see
 };
 const SIDES = 24, WAY = 2 * PI / SIDES, DOWN = .36; // places round you of which it knows if the ground is in the way
@@ -46,7 +46,7 @@ const over = (v, a, b) => clamp((abs(v) - a) / (b - a), 0, 1);
 // PHONE: how much of a place in the picture lies under your thumbs (0..1): the stick at the bottom left, the buttons at the bottom right.
 export function thumbs(x, y, tall) {
   const k = (v, a, b) => clamp((v - a) / (b - a), 0, 1);
-  return tall ? max(k(-x, .35, .6) * k(-y, .15, .32), k(x, 0, .3) * k(-y, .4, .6)) : max(k(-x, .4, .62) * k(-y, .1, .4), k(x, .42, .64) * k(-y, -.1, .2));
+  return tall ? max(k(-x, .35, .6) * k(-y, .15, .32), k(x, -.12, .12) * k(-y, .4, .6)) : max(k(-x, .4, .62) * k(-y, .1, .4), k(x, .42, .64) * k(-y, -.1, .2));
 }
 
 export function createFightLens({ C, cam, camera, view }) {
