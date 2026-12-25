@@ -1,7 +1,7 @@
 // Bellwater Reach, everything that stands there: a few rounded shapes, put together into one drawing for each part of the land (seven strokes in all,
 // and the parts behind you are left out). All numbers come from the plan in places/bellwater.js, so you always stand on what you see.
 import * as T from '../../../vendor/three-0.188.0/three-wok.min.js';
-import { BASIN, BELLS, BRIDGE, FURROWS, GROVE, LIFT, HOIST, POOL, RAIL, RIVER, ROOF, ROOFS, SHELF, TOP, TOWER, TRACKS } from '../../places/bellwater.js';
+import { BASIN, BELLS, BRIDGE, FURROWS, GROVE, LIFT, HOIST, POOL, RAIL, RIVER, ROOF, ROOFS, ROOTS, SHELF, TOP, TOWER, TRACKS } from '../../places/bellwater.js';
 const { PI, sin, cos, abs, max, min, hypot, atan2, sqrt } = Math, TAU = PI * 2;
 export const COL = { wood: 0x9a6242, dark: 0x6b4130, plank: 0xc08a5a, red: 0xc4513d, tile: 0x3f7f86, tile2: 0x4f949a, ridge: 0xe8b95a, cream: 0xf4e2bf, stone: 0xcfc3a8, stone2: 0xb3a68c, bronze: 0xd9a13f, glow: 0xffe3a0, rope: 0xd8b98a, earth: 0x8a6444, jade: 0x7fbf9a };
 const rand = s => () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
@@ -73,6 +73,8 @@ export function build({ C, w }) {
     for (const [x0, z0, x1, z1] of FURROWS) for (const o of [0, .9]) M.put(flat(Array.from({ length: 13 }, (_, i) => { const k = i / 12, x = x0 + (x1 - x0) * k + sin(k * 5 + o) * .4 + o * .5, z = z0 + (z1 - z0) * k - o * .7; return [x, g(x, z) + .05, z]; }), .34), COL.earth, 0, 0, 0);
     for (let i = 0; i < 46; i++) { const a = R() * TAU, r = sqrt(R()) * 13, x = GROVE.x + sin(a) * r, z = GROVE.z + cos(a) * r; M.put(new T.CircleGeometry(.13 + R() * .1, 5).rotateX(-PI / 2), [0xe2742c, 0xf2a93b, 0xc24a26][i % 3], x, g(x, z) + .06, z, { yaw: a }); }
   });
+  // ---- the old roots round it: three thick arms that come out of the ground and go back in. Only the middle is solid (places/bellwater.js)
+  part('roots', M => { for (const [x, z, r] of ROOTS) for (let k = 0; k < 4; k++) { const a = x + k * PI / 2 + .3 * sin(k * 3 + z), n = 5, at = i => { const u = i / n * 2 - 1, d = u * r * 1.5; return [x + sin(a) * d + cos(a) * .22 * (k - 1.5), g(x, z) - .12 + (.62 + .14 * (k % 2)) * (1 - u * u), z + cos(a) * d - sin(a) * .22 * (k - 1.5)]; }; for (let i = 0; i < n; i++) M.beam(k % 2 ? COL.wood : COL.dark, at(i), at(i + 1), .2 - .02 * k); } });
   // ---- the stairs to the shelf and down to the bells
   part('stairs', M => { stair(M, C.slopes.shelf); stair(M, C.slopes.bells); });
   // ---- the split tower: two halves that lean apart, a bell in each, the floor under them, the way along the back and the rail

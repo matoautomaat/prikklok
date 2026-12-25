@@ -80,6 +80,10 @@ const patterns = {
   beads: ['blast', 'water', 1.3, 13, .1, 0, 1.2],
   tongue: ['beam', 'physical', .85, 13, 6.8, 1.2, 1.2, { open: .7, lock: .5 }],
   pondfall: ['dive', 'water', 1.15, 17, 2.5, 0, 1.5, { open: .9 }],
+  // MAPLE PLOUGH (rt_plough.js)
+  furrow: ['charge', 'physical', 1.2, 20, 15, 2.7, 1.55, { open: .9, lock: .55 }],
+  gash: ['tail', 'physical', .86, 14, 4.4, 1.25, 1.3, { open: .7, lock: .55 }],
+  rootstomp: ['slam', 'physical', 1.02, 17, 4.3, 0, 1.5, { open: .85 }],
   // SKERROK. A bite ahead, its weight round itself (get out), its tail all round but not at its chest (get in), its belly over the shore (rt_skerrok.js)
   maw: ['tail', 'physical', .86, 18, 5.6, 1.45, 1.3, { open: .85, lock: .6 }],
   flop: ['slam', 'physical', 1.08, 20, 4.8, 0, 1.4, { open: .85 }],
@@ -115,6 +119,7 @@ const bosses = {
   diepbek: ['lashes steam tide', 'flood rush dart', 'tide scythe crush plunge'],
   donderwiek: ['swoop gale hail', 'flash plunge storm', 'thunder hail plunge final'],
   holle: ['scythe ray quake', 'void lance crush', 'ray scythe orbit void'],
+  plough: ['furrow gash furrow', 'furrow rootstomp furrow', 'furrow gash rootstomp'], // MAPLE PLOUGH
   croaker: ['tongue beads pondfall', 'beads pondfall tongue', 'pondfall beads tongue'],
   bellhart: ['antlers gore stomp', 'stomp antlers gore', 'gore stomp antlers'],
   skerrok: ['maw flop lash', 'slide maw lash', 'flop lash slide'], // SKERROK
@@ -207,7 +212,7 @@ function track(F, e, q) {
     if (['beam', 'charge', 'bolt'].includes(move)) {
       // GIANT: a giant looks for the free way every sixth step and at the moment the line stands still, not every step
       const old = e.boss && q.marks[0].kind && Math.round(q.t / DT) % 6 && q.t + DT * 1.5 < q.duration * q.lock;
-      const length = move !== 'charge' ? range : old ? s.range : dist(e, trace(F, e, yaw, range));
+      const length = move !== 'charge' ? range : old ? s.range : dist(e, trace(F, e, yaw, wild(e)?.way?.(e, yaw, range) ?? range)); // WILDS
       const width = move === 'beam' ? size * Math.min(1, .14 + q.t * 4 / q.duration) : size;
       Object.assign(s, lane(e, yaw, length, width), { short: range - length });
     } else if (move === 'breath' || move === 'tail') { Object.assign(s, cone(e, yaw, range, size)); if (hart(e) && !q.light) raise(F, e, q); }
