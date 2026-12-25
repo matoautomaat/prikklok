@@ -34,14 +34,14 @@ function tell(F, id, stage, to, more = {}) {
 // ---- charging ----
 // h.charge[id]: points. Only a blow of your weapon and a perfect dodge fill it (POINTS), whichever spells you carry: each fills by itself.
 const even = v => (Math.round(v * 65536) || 0) / 65536;
-export const usesNow = (F, id) => Math.floor((F.hero.charge[id] || 0) / needOf(id, F.stats.cdr) + 1e-6);
+export const usesNow = (F, id) => Math.floor((F.hero.charge[id] || 0) / needOf(id, F.stats.cdr, F.stats.up?.[id]) + 1e-6);
 export function charge(F, points) {
   const h = F.hero;
-  for (const id of F.stats.skills) if (SPELLS[id]) h.charge[id] = Math.min(needOf(id, F.stats.cdr) * storeOf(id), (h.charge[id] || 0) + points);
+  for (const id of F.stats.skills) if (SPELLS[id]) h.charge[id] = Math.min(needOf(id, F.stats.cdr, F.stats.up?.[id]) * storeOf(id, F.stats.up?.[id]), (h.charge[id] || 0) + points);
 }
 export const chargeStart = (skills, cdr = 0) => Object.fromEntries(skills.filter(id => SPELLS[id]).map(id => [id, needOf(id, cdr) * CHARGE[SPELLS[id].class].start]));
-const spend = (F, id) => { F.hero.charge[id] = Math.max(0, (F.hero.charge[id] || 0) - needOf(id, F.stats.cdr)); };
-export const nearly = (F, id) => !F.hero.rage && (F.hero.charge[id] || 0) + POINTS.third >= needOf(id, F.stats.cdr); // a cut away from it
+const spend = (F, id) => { F.hero.charge[id] = Math.max(0, (F.hero.charge[id] || 0) - needOf(id, F.stats.cdr, F.stats.up?.[id])); };
+export const nearly = (F, id) => !F.hero.rage && (F.hero.charge[id] || 0) + POINTS.third >= needOf(id, F.stats.cdr, F.stats.up?.[id]); // a cut away from it
 
 // Who stands in this shape, nearest first, the one you look at before all. Never through a wall.
 function within(F, s, n = Infinity, first = F.target) {
