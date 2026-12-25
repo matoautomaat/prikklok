@@ -12,12 +12,13 @@ import { createStage } from './stage.js';
 import { createCooks } from './cooks.js';
 import { createHud } from './hud.js';
 import { RINGS as COLORS } from './pictures.js';
-import { createSound } from './sound.js';
+import { createSound, one } from './sound.js';
 import { createNet } from './net.js';
 
 const LAYER = 5;
 const GLIDE = 0.8, TURN = 0.4, READY = 4, GONE = 60, ASKED = 24, CATCH = 4; // seconds: the lens goes up, the phone turns, how long the graphics card may take, how long the phone may sleep, how long a question stays; ticks at most in one picture
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x), mix = (a, b, k) => a + (b - a) * k, ease = k => k * k * (3 - 2 * k), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), real = () => performance.now() / 1000;
+const DARK = new THREE.Color('#2b1a12'); // around the kitchen: a warm evening instead of black
 const NONE = { mx: 0, mz: 0, take: 0, work: 0, dash: 0, toss: 0, aim: 0, swap: 0 }, PRESS = ['take', 'work', 'dash', 'toss', 'swap'];
 
 // Where the cooks are drawn: between and just past the ticks, so that a thumb is answered in the same picture. A tick may come a little early (a press does not
@@ -62,10 +63,11 @@ export async function createRound(X, link) {
     undo.push(() => { c.layers.mask = mask; }, () => { c.clearViewOffset?.(); c.near = near; c.far = far; if (cam.now?.fov) c.fov = cam.now.fov; c.updateProjectionMatrix(); }, () => { for (const [o, m] of sun) o.layers.mask = m; }, () => K.layers(LAYER, false), () => K.cut(null), () => { if (tune) audio.music?.('walk'); });
     for (const [o] of sun) o.layers.enable(LAYER); K.cut(CUT); K.layers(LAYER, true);
     const mine = cam.follow = function (...a) { const r = follow.apply(this, a); if (lens) guard('lens', () => aim_(a[1] || 0.016)); return r; }; undo.push(() => { lens = null; if (cam.follow === mine) cam.follow = follow; });
+    const sky = w.scene.background; w.scene.background = DARK; undo.push(() => { if (w.scene.background === DARK) w.scene.background = sky; });
     seat_(true); c.layers.set(LAYER);
   }
   function back() { // may be called at any moment, and twice
-    const l = undo; undo = []; const was = mode; mode = ''; ours = false; lens = null; R = null; visit++; for (const f of l.reverse()) guard('back', f); guard('sound', () => { sound?.stop(); }); sound = null;
+    const l = undo; undo = []; const was = mode; mode = ''; ours = false; lens = null; R = null; visit++; for (const f of l.reverse()) guard('back', f); guard('sound', () => { sound?.stop(); sound?.dispose?.(); }); sound = null;
     guard('hud', () => hud.hide()); shown = ''; guard('cooks', () => cooks?.remove()); guard('stage', () => { stage?.dispose(); }); cooks = stage = null; built = -1; if (was) { cam.glide?.(0.6); X.audio?.play?.('fold'); }
   }
   function stop() { ask = null; guard('hud', () => hud.asked(null)); if (!mode) return; guard('net', () => net.leave()); back(); }
@@ -111,6 +113,7 @@ export async function createRound(X, link) {
     alone() { if (mode === 'sheet' || mode === 'lobby') { net.leave(); begin({ shift, people: 1, seat: 0, seed: (Math.random() * 4294967296) >>> 0 }); } },
     friends() { if (mode === 'sheet') { net.open(shift); lobby(true); } }, ask(id) { if (mode === 'sheet') net.open(shift); net.ask(id); lobby(); }, ready(v = true) { net.ready(v); lobby(); }, start() { if (mode === 'lobby') net.start(); },
     join(v = true) { const o = ask; ask = null; hud.asked(null); if (!o) return; if (v === false) net.no?.(o.table); else yes(o); },
+    sound(name, n) { guard('sound', () => one(X.audio, name, n)); },
     again() { if (mode !== 'result') return; again(shift); }, next() { if (mode === 'result' && SHIFTS[shift + 1] && opens(shift + 1, stars)) again(shift + 1); }, stop,
   });
   function again(i) { // alone: at once. With friends: back to the table, everybody presses ready again
@@ -139,16 +142,16 @@ export async function createRound(X, link) {
   function hands() { // from the thumb (sx right, sy up on the glass) to the kitchen. A press stays until a tick has had it
     const h = guard('hands', () => hud.read()) || {}, H = R.held, x = clamp(+h.sx || 0, -1, 1), y = clamp(+h.sy || 0, -1, 1), m = Math.max(1, Math.hypot(x, y)); H.mx = (x * lens.right[0] + y * lens.up[0]) / m; H.mz = (x * lens.right[1] + y * lens.up[1]) / m; H.aim = h.aim ? 1 : 0; let now_ = false; for (const k of PRESS) if (h[k]) { H[k] = 1; now_ = true; } return now_ || Math.hypot(H.mx - R.sent[0], H.mz - R.sent[1]) > 0.6;
   }
-  function one() { // one tick of the rules
+  function tick() { // one tick of the rules
     const P = R.play, H = R.held; R.drawn.before(P.S); const q = { ...H }; R.sent = [H.mx, H.mz]; for (const k of PRESS) H[k] = 0; const n = P.S.cooks.length, ev = P.step(q); if (!R) return; if (P.S.cooks.length !== n) R.drawn.reset(P.S); R.drawn.after(P.S, R.acc); R.acc -= DT; happen(ev, P.S);
   }
   function frame(dt) {
     const t = real(), S0 = R.play.S, el = Math.max(0, t - R.last); R.last = t; R.t += dt; env.kitchen.layers(LAYER, true); // a part of the room that was out of the picture comes back with its old mask
     if (!R.going) { const ready = (look.waiting || 0) === 0 && t - R.since > 0.25 || t - R.since > READY, due = !R.net || now() >= R.at; if (ready && due && lens.k >= 1) { R.going = true; mode = 'round'; R.acc = 0; hands(); for (const k of PRESS) R.held[k] = 0; guard('sound', () => sound?.music(true)); } }
-    else { R.acc += Math.min(el, CATCH * DT); if (hands() && R.acc > 0 && R.acc < DT && S0.ph === 'play') one(); let n = 0; while (R && R.acc >= DT && n++ < CATCH) one(); if (!R) return; if (R.acc > DT) R.acc = DT; }
+    else { R.acc += Math.min(el, CATCH * DT); if (hands() && R.acc > 0 && R.acc < DT && S0.ph === 'play') tick(); let n = 0; while (R && R.acc >= DT && n++ < CATCH) tick(); if (!R) return; if (R.acc > DT) R.acc = DT; }
     const P = R.play, S = P.S, c = mine(), other = R.net && P.drawn ? i => (i === c ? null : P.drawn(i)) : null, L = R.drawn.draw(dt, R.going ? R.acc : 0, other);
     if (S.shift === 0 && S.served < 2 && S.ph === 'play') { if ((R.hintT -= dt) < 0) { R.hintT = 0.3; R.hint = guard('hint', () => nextStep(S, c)?.s) ?? -1; } } else R.hint = -1;
-    stage.me = c; stage.hint = R.hint; stage.aim = !!R.held.aim; guard('cooks', () => cooks.pose(S, L, dt, R.t)); guard('stage', () => stage.update(S, dt, R.t, lens)); guard('sound', () => sound?.update(S, dt)); if (mode !== 'result') guard('hud', () => hud.update(S, c, lens, dt));
+    stage.me = c; stage.hint = R.hint; stage.aim = !!R.held.aim; guard('cooks', () => cooks.pose(S, L, dt, R.t)); guard('stage', () => stage.update(S, dt, R.t, lens)); guard('sound', () => { if (sound) { sound.me = c; sound.update(S, dt); } }); if (mode !== 'result') guard('hud', () => hud.update(S, c, lens, dt));
     if (S.ph === 'over' && !R.told && (R.over += dt) > (R.net ? 1.1 : 0.7)) end(S);
   }
   function end(S) { // also with friends the ticks go on a little: who is behind hears the last points
