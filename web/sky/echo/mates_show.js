@@ -1,0 +1,87 @@
+// WOLKENTUIN, playing together: a friend as his own page draws him: weapon and shield in the hand or on the hip and the back, the other shape of his armour, his blows,
+// his dodge, his spells in a light form (mates_magic.js), being hit, falling and getting up, his companions (mates_walk.js) and the sound of it (mates_sound.js).
+// It draws with the hands of your own fight (combat/view_pose.js, view_carry.js, view_blade.js), on a PUPPET: a small pretend fight, filled in from what
+// mates_say.js heard. Nothing here ever sees your own fight, the rules or a save. friends.js fetches this file when the first friend has a body.
+//   const V = createShow({ w, C, me, audio, beasts, arms, calm })
+//   V.before(F, dt)   when F.p and F.X are filled in, before people.pose      V.after(F, dt)   right after it
+//   V.frame(dt, list, own)   once a picture, list: the friends, nearest first; own: null, or your own fight      V.hide()   V.drop(F)   V.dispose()
+//   aside(...)        where a friend goes who stands before your own fight
+// F.fight is fightOf(P) of this picture (friends.js), and nobody else may ask for it: what happened is told only once.
+import { Vector3 } from '../../vendor/three-0.188.0/three-wok.min.js';
+import { TIMING } from '../combat/rt_hero.js';
+import { bladeTrail } from '../combat/view_blade.js';
+import { armory } from '../combat/view_carry.js';
+import { createInk } from '../combat/view_ink.js';
+import { createPose } from '../combat/view_pose.js';
+import { regalia } from '../combat/view_regalia.js';
+import { createMagic, elementOf } from './mates_magic.js';
+import { statsFor } from './mates_say.js';
+import { createMateSound } from './mates_sound.js';
+import { createWalk } from './mates_walk.js';
+
+export const HELD = 45, FULL = 30, KNEEL = 0.65, LIE = 2.9, WALKS = { low: [1, 0], medium: [2, 1], high: [3, 2] }; // metres you still see a weapon, metres you see spells and strokes; s on one knee, s until he stands again; companions of the nearest friend and of the next
+export const most = tier => (tier === 'low' ? 1 : 2); // friends with everything; the others have weapon, blows and dodge, without ribbons, spells, companions and sound
+
+// Out of the way of your own fight: beside the line from the lens to you, and beside the line from you to your animal. -> [dx, dz], at most 1.7 m
+export function aside(at, eye, me, foe, room = 1.35) {
+  let best = 0, ox = 0, oz = 0; const line = (a, b, lo, hi) => { const dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz); if (l < 0.3) return; const u = ((at.x - a.x) * dx + (at.z - a.z) * dz) / l; if (u < lo || u > l + hi) return; const s = ((at.x - a.x) * dz - (at.z - a.z) * dx) / l, k = room - Math.abs(s); if (k > best) { best = k; const m = Math.min(1.7, k) * (s < 0 ? -1 : 1); ox = dz / l * m; oz = -dx / l * m; } };
+  line(eye, me, 0, 0.5); if (foe && Number.isFinite(foe.x)) line(me, foe, -0.4, 1); return [ox, oz];
+}
+
+export function createShow({ w, C, me, audio, beasts = () => null, arms = () => true, calm = false }) {
+  const all = new Map(), a = new Vector3(), b = new Vector3(), hand = new Vector3(), from = new Vector3(), walk = createWalk({ C, w, beasts }), ears = createMateSound(audio, w), list = []; let ink = null, magic = null, time = 0, own = false, broken = 0;
+  const real = F => !!F.c?.bones?.hand_r && !!F.c.motion;
+  function of(F) {
+    let S = all.get(F); if (S) return S; const hero = { action: null, dodge: 0, direction: 0, hover: 0, flight: '', hidden: 0, rage: 0, ward: 0, still: 0, hp: 1, max: 1 };
+    S = { F, f: { hero, player: F.p, target: null, primary: null, result: null, enemies: [], fields: [], companions: [], events: [] }, pose: null, gear: null, suit: null, trail: null, spells: [], worn: undefined, stats: null, begun: 0, dodged: -1e9, fell: null, full: false, rank: 9, yaw: 0, n: 0 }; all.set(F, S); return S;
+  }
+  const when = F => F.P.track?.when ?? 0, tools = () => { if (!ink) { ink = createInk(w.scene, w.camera); magic = createMagic(ink); } };
+  function put(S) { S.gear?.dispose(); S.suit?.dispose(); S.gear = S.suit = null; }
+  function drop(F) { const S = all.get(F); if (!S) return; put(S); if (F.X) F.X.body = null; ears.drop(F.P.id); all.delete(F); }
+
+  // ------------------------------------------------------------ what happened since the last picture
+  function hear(S, F, f, now) {
+    const h = S.f.hero, foe = f.foes[f.hero.target] || null; for (const e of f.events) {
+      const t = e.type; from.set(F.o.x, F.o.y + 1.05, F.o.z);
+      if (t === 'swing' || t === 'cast') { S.begun = e.t; h.action = { kind: t === 'swing' ? 'swing' : f.hero.channel ? 'channel' : 'cast', combo: e.combo || 0, skill: e.skill || 0, rank: e.rank || 1, yaw: e.yaw, t: 0, contact: Math.max(0.03, e.contact / 1000), duration: Math.max(0.08, e.duration / 1000, e.contact / 1000 + 0.05), pulses: 0, charge: 0 }; }
+      else if (t === 'stop') { if (h.action?.kind !== 'swing') h.action = null; } else if (t === 'dodge') { S.dodged = e.t; h.direction = e.yaw; h.action = null; }
+      else if (t === 'hurt') S.pose?.hurt(foe ? { from: foe } : null); else if (t === 'fallen') S.fell ??= e.t; else if (t === 'hit' && e.combo) S.pose?.hit(e.tier === 'light' ? 0.05 : 0.09);
+      if (!S.full) continue; if (magic) magic.event(S, e, now, from);
+      if (t === 'swing' || t === 'dodge' || t === 'perfect' || t === 'heal') ears.cue(F.P.id, { type: t, combo: e.combo }); else if (t === 'block') ears.cue(F.P.id, { type: 'shield' }); else if (t === 'cast') ears.cue(F.P.id, { type: 'cast', skill: 0, element: elementOf(e.skill) });
+      else if (t === 'hit' || t === 'hurt') ears.cue(F.P.id, { type: t, element: e.element, combo: e.combo, heavy: e.tier === 'third' || e.tier === 'heavy' }); else if (t === 'spell' && (e.stage === 'land' || e.stage === 'peak')) ears.cue(F.P.id, { type: 'impact', element: elementOf(e.skill), heavy: true }); else if (t === 'death') ears.cue(F.P.id, { type: 'death' });
+    }
+  }
+  function fill(S, F, f, now) { // the puppet, as he was at the moment you see him
+    const h = S.f.hero, H = f?.hero, A = h.action; if (A) { A.t = (now - S.begun) / 1000; if (H?.channel && A.kind === 'cast') A.kind = 'channel'; if (!f || A.t < 0 || (A.t >= A.duration && !(A.kind === 'channel' && H?.channel)) || A.t > 12) h.action = null; }
+    h.dodge = Math.max(0, TIMING.dodge - Math.max(0, now - S.dodged) / 1000); h.hover = H?.hover ? 1 : 0; h.hidden = H?.hidden ? 1 : 0; h.rage = H?.rage ? 1 : 0; h.ward = H?.ward ? 1 : 0; h.still = H?.still ? 1 : 0;
+    const q = f && !f.over ? f.foes[f.hero.target] : null; S.f.target = q?.seen && q.life > 0 ? Object.assign(S.foe ||= {}, q, { hp: q.life }) : null; S.f.primary = S.f.target;
+    if (f?.over === 'lose' && S.lost !== f.n) { S.lost = f.n; S.fell ??= now; } const t = S.fell == null ? -1 : (now - S.fell) / 1000; if (t > LIE || t > 1.2 && Math.hypot(F.o.vx, F.o.vz) > 2.5) S.fell = null; // walking again: never somebody who slides along on his back
+    S.f.result = t >= 0 && t < KNEEL ? 'lose' : null; F.p.stun = S.fell != null && t >= KNEEL ? LIE - t : 0;
+  }
+
+  function guard(f) { if (broken > 4) return; try { f(); } catch (e) { if (broken++ < 2) console.error('sky: a friend', e); } } // a friend may be left out, your own picture goes on
+  return {
+    get ink() { return ink; }, all, walk, ears,
+    before(F, dt) { guard(() => {
+      const S = of(F), f = F.fight || null, now = when(F); if (f && !ink && real(F)) tools(); if (f) hear(S, F, f, now); fill(S, F, f, now); if (S.worn !== F.P.gear) { S.worn = F.P.gear; S.stats = F.P.gear ? statsFor(F.P.gear) : null; }
+      if (!real(F)) return; const busy = S.fell != null ? !!S.f.result : !!f && !f.over || !!S.f.hero.action; S.yaw = F.X.yaw; S.busy = busy; if (busy) S.pose ||= createPose(); S.pose?.pose(busy ? S.f : null, F.X, dt, { stats: S.stats || {}, alpha: 1, reduced: calm });
+    }); if (broken > 4 && F.X.body) F.X.body = null; },
+    after(F, dt) { guard(() => {
+      const S = of(F); if (!real(F)) return; const s = S.stats, near = F.d < (S.gear || S.suit ? HELD + 5 : HELD) && arms(); if (!s || !near) { if (S.gear || S.suit) put(S); return; }
+      if (s.form) (S.suit ||= regalia(w, F.c, () => null)).show(null, time, s); else if (S.suit) { S.suit.dispose(); S.suit = null; } if (!s.armed) { S.gear?.dispose(); S.gear = null; } else { const m = (S.gear ||= armory(F.c)).update(S.busy ? S.f : null, { stats: s }, time); S.blade = m; }
+      if (S.f.hero.hidden) F.c.root.visible = false; // the spell that is between two places
+    }); },
+    frame(dt, L, fight = null) { guard(() => {
+      time += dt; own = !!fight; list.length = 0; const tier = w.look?.tier || 'medium', low = tier === 'low', n = most(tier), W = WALKS[tier] || WALKS.medium; let i = 0; if (ink) ink.start(low);
+      for (const F of L) {
+        const S = all.get(F); if (!S) continue; const seen = !!F.c?.root.visible; S.rank = seen ? i++ : 9; S.full = seen && S.rank < n && F.d < FULL; if (F.c && S.rank < 2 && F.d < FULL + 6 && W[S.rank] && F.P.mates?.length) list.push({ F, n: W[S.rank] });
+        if (S.full) ears.place(F.P.id, F, me, own); else ears.drop(F.P.id); if (!ink || !S.full || !real(F)) { S.spells.length = 0; S.trail?.reset(); continue; }
+        const h = S.f.hero, A = h.action, m = S.gear && S.blade, fam = S.stats?.family, now = when(F), thin = own ? 0.4 : 0.85; F.c.bones.hand_l.getWorldPosition(hand);
+        if (m && S.busy && fam !== 'bow' && fam !== 'book' && fam !== 'staff') { m.updateWorldMatrix(true, false); a.set(0, 0.13, 0).applyMatrix4(m.matrixWorld); b.set(0, m.userData.length || 1, 0).applyMatrix4(m.matrixWorld); (S.trail ||= bladeTrail(ink)).draw(a, b, F.c.root.position, h, now / 1000, S.stats.perk === 'infernal', low || calm || own); }
+        const f = F.fight; if (f || S.spells.length) magic.draw(S, now, { x: F.x, y: F.y, z: F.z, yaw: S.yaw, hero: f && !f.over ? { ...f.hero, dodge: h.dodge > 0 } : {}, hand, foe: S.f.target, skill: A?.skill || 0, load: A?.skill && A.t < A.contact ? Math.min(1, A.t / A.contact) : 0, thin, low: low || own });
+      }
+      if (ink) ink.finish(dt); walk.update(list, dt, own);
+    }); },
+    hide() { ink?.clear(); walk.hide(); for (const F of all.keys()) ears.drop(F.P.id); }, drop, dispose() { for (const F of [...all.keys()]) drop(F); walk.dispose(); ears.dispose(); ink?.dispose(); ink = magic = null; },
+  };
+}

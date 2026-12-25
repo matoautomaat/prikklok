@@ -99,7 +99,8 @@ export function createFoes({ w, C, me, crowd = () => null, wild = () => null, la
     const B = q.B; q.B = null; bodies.delete(q.E); if (B) { const c = crowd(); if (!keep || !deaths?.keep(B, () => c?.free(B))) c?.free(B); }
   }
   function drop(q) { if (q.lent && !away.has(q.id)) { q.lent = false; back(q); } strip(q, true); q.bar.dispose(); }
-  function end(S) { const L = S.L; S.L = []; for (const q of L) drop(q); all.delete(S.P.id); }
+  const lies = q => q.giant && q.dead && q.B?.body && q.fade > 0; // a giant takes longer to go down than the fight is told
+  function end(S, now = false) { const L = S.L; S.L = now ? [] : L.filter(lies); for (const q of L) if (!S.L.includes(q)) drop(q); for (const [k, v] of all) if (v === S) all.delete(k); if (S.L.length) { S.over ||= 'win'; all.set('end.' + S.P.id + '.' + S.n, S); } }
 
   // -------------------------------------------------- what happened
   const spill = (q, el, n, hard) => { const E = q.E, [kind, col, edge] = matterOf(E), h = high(q), tint = INK[el] || INK.physical; a.set(E.x, E.y + E.lift + h * 0.55, E.z); last.set(S_.x ?? E.x, a.y, S_.z ?? E.z).sub(a); const l = hypot(last.x, last.z) || 1; a.x += last.x / l * h * 0.3; a.z += last.z / l * h * 0.3;
@@ -156,11 +157,12 @@ export function createFoes({ w, C, me, crowd = () => null, wild = () => null, la
         }
         const s = q.bar.s, h = high(q), at = E.y + E.lift + (q.giant ? giantOf(E)?.tall || h : h), k = hypot(cam.x - E.x, cam.y - at, cam.z - E.z) * dot * (q.d < 14 ? 38 : 32); top = q.dead ? 0 : E.hp / 100; s.visible = show && !q.dead && !q.over && q.fade > 0.5 && (S.L.length < 4 || q.f.leads || q.d < 25) && q.d < far; if (s.visible) { q.bar.set(top); s.position.set(E.x, at + 0.15 + k * 0.5, E.z); s.scale.set(k * WIDE / HIGH, k, 1); s.material.opacity = q.d > 25 ? 0.8 : 1; }
       }
+      for (const [k, S] of all) if (k.startsWith('end.')) { S.L = S.L.filter(q => lies(q) || drop(q)); if (!S.L.length) all.delete(k); }
       const active = kit?.busy || deaths?.active || all.size > 0; if (ink && (active || still)) { ink.start(low()); if (show) { giants?.frame({ enemies: [] }, dt, { low: low(), reduced }); deaths.draw(dt, { low: low(), reduced }); kit.draw(dt); } ink.finish(show ? dt : 0); still = !!(deaths.active || kit.busy); }
     },
     near(p, reach) { let best = null, d = 1e9; for (const S of all.values()) for (const q of S.L) { if (!q.B?.body || q.dead || q.over || Math.abs(q.E.y - p.y) > 3.5) continue; const l = hypot(q.E.x - p.x, q.E.z - p.z), r = reach + (q.giant ? 2.8 : q.f.boss ? 7 : q.B.r * q.B.size / q.B.tall); if (l < r && l < d) { d = l; best = S.P.name; } } return best; },
     leave(P) { const S = all.get(P.id); if (S) end(S); for (const [id, v] of away) if (v.P.id === P.id) { away.delete(id); if (!taken(id)) wild()?.lend?.(id, false); } },
-    clear() { for (const S of [...all.values()]) end(S); for (const id of away.keys()) wild()?.lend?.(id, false); away.clear(); kit?.clear(); deaths?.clear(true); giants?.clear(); bodies.clear(); if (ink) { ink.start(true); ink.finish(0); } still = false; },
+    clear() { for (const S of [...all.values()]) end(S, true); for (const id of away.keys()) wild()?.lend?.(id, false); away.clear(); kit?.clear(); deaths?.clear(true); giants?.clear(); bodies.clear(); if (ink) { ink.start(true); ink.finish(0); } still = false; },
     dispose() { this.clear(); ink?.dispose(); ink = kit = deaths = giants = null; },
   };
 }
