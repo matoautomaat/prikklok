@@ -1,12 +1,11 @@
-// The companions help by themselves; there is no button for it on the screen. On a keyboard E is help now, and kept down it is wait (or go on again). With the real rules behind it.
+// Your animals never fight: there is no key, no pad button and no line for them in a fight. And the other small things of the controls.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createController, PAD, LONG } from '../../web/sky/combat/controller.js';
+import { createController, PAD } from '../../web/sky/combat/controller.js';
 import { readFileSync } from 'node:fs';
-import { dodged, orderNote } from '../../web/sky/combat/interface.js';
+import { dodged } from '../../web/sky/combat/interface.js';
 import { createCombat } from '../../web/sky/combat/rules.js';
 import { HELP, HOLD } from '../../web/sky/combat/rt_nature.js';
-import { createTape } from '../../web/sky/combat/profile_codec.js';
 
 const nl = a => a, zh = (a, b) => b;
 function setup(companions = [{ id: 'a', species: 'vonkel' }, { id: 'b', species: 'dakko' }]) {
@@ -26,31 +25,11 @@ function setup(companions = [{ id: 'a', species: 'vonkel' }, { id: 'b', species:
   return { c, key, run, wait, fight, state, pads };
 }
 
-test('E asks one companion for help when you let go', () => {
-  const s = setup(); s.wait(5); s.fight.companions[0].next = s.fight.companions[1].next = s.fight.t;
-  s.key('KeyE'); assert.deepEqual(s.run(5).filter(n => n === HELP), []); s.key('KeyE', false);
-  const got = s.run(3); assert.equal(got.filter(n => n === HELP).length, 1); assert.equal(got.filter(n => n === 'help' || n === 'nohelp').length, 1);
-});
-
-test('nothing for it on the glass: they help by themselves', () => {
-  assert.doesNotMatch(readFileSync(new URL('../../web/sky/combat/interface.js', import.meta.url), 'utf8'), /data-rt-key=.?mate/);
-  const s = setup(), helped = []; for (let i = 0; i < 900; i++) { s.fight.step(s.c.read()); helped.push(...s.fight.events.filter(e => e.by).map(e => e.type)); }
-  assert.ok(helped.length > 0); assert.equal(s.fight.hold, false);
-});
-
-test('kept down it is wait, once, and letting go adds nothing; again and they go on', () => {
-  const s = setup(); s.key('KeyE');
-  assert.deepEqual(s.run(Math.floor(LONG * 60) - 1), []);
-  assert.deepEqual(s.run(40), [HOLD, 'hold']); assert.equal(s.fight.hold, true);
-  s.key('KeyE', false); assert.deepEqual(s.run(5), []);
-  s.key('KeyE'); assert.deepEqual(s.run(30), [HOLD, 'hold']); s.key('KeyE', false); assert.equal(s.fight.hold, false);
-});
-
-test('while they wait nobody helps by itself, and a tap still does', () => {
-  const s = setup(); s.key('KeyE'); s.run(30); s.key('KeyE', false);
-  const helped = []; for (let i = 0; i < 900; i++) { s.fight.step({}); helped.push(...s.fight.events.filter(e => e.by).map(e => e.type)); }
-  assert.deepEqual(helped, []);
-  s.key('KeyE'); s.run(3); s.key('KeyE', false); assert.ok(s.run(3).includes('help'));
+test('no key and no button asks an animal of yours for anything in a fight', () => {
+  for (const f of ['interface.js', 'controller.js', 'journal.js']) assert.doesNotMatch(readFileSync(new URL('../../web/sky/combat/' + f, import.meta.url), 'utf8'), /data-rt-key=.?mate|KeyE: 'mate'|Vriend helpt|Vrienden wachten/, f);
+  assert.ok(!('mate' in PAD));
+  const s = setup(); s.wait(5); s.key('KeyE'); const got = s.run(40); s.key('KeyE', false); got.push(...s.run(5));
+  assert.deepEqual(got.filter(n => [HELP, HOLD, 'hold', 'nohelp'].includes(n)), []);
 });
 
 test('a pause or another window while E is down asks for nothing', () => {
@@ -59,19 +38,9 @@ test('a pause or another window while E is down asks for nothing', () => {
   s.key('KeyE'); s.c.reset(); s.key('KeyE', false); assert.deepEqual(s.run(5), []);
 });
 
-test('an order goes along with a strike and never takes the place of a skill', () => {
-  const s = setup(); s.key('KeyE'); s.c.read(); s.key('KeyE', false); s.key('KeyJ'); s.key('KeyJ', false); s.key('Digit2'); s.key('Digit2', false);
-  const a = s.c.read(), b = s.c.read(), c = s.c.read();
-  assert.equal(a.skill, HELP); assert.ok(a.attack); assert.equal([b, c].filter(i => i.skill === 7).length, 1);
-  const tape = createTape(); for (const i of [a, b, c]) assert.equal(tape.push({ ...i, x: 0, z: 0 }).skill || 0, i.skill || 0);
-});
-
 test('what the line says, in both languages', () => {
-  assert.equal(orderNote({ type: 'nohelp', wait: 2.2 }, nl), 'Je vriend kan over 3 tellen weer helpen'); assert.equal(orderNote({ type: 'nohelp', wait: .4 }, nl), 'Je vriend kan over 1 tel weer helpen');
-  assert.equal(orderNote({ type: 'nohelp', wait: 2.2 }, zh), '伙伴还要 3 秒'); assert.equal(orderNote({ type: 'nohelp', wait: 0 }, nl), 'Nog te ver weg');
-  assert.equal(orderNote({ type: 'nohelp', wait: null }, nl), 'Er loopt niemand mee'); assert.equal(orderNote({ type: 'hit' }, nl), '');
-  assert.equal(dodged({ part: 1, left: 2 }, nl), 'Eerste ontweken, nog 2'); assert.equal(dodged({ part: 1, left: 2 }, zh), '躲开第一个，还有两个');
-  assert.equal(dodged({ part: 3, left: 0 }, nl), 'Perfect ontweken'); assert.equal(dodged({}, zh), '完美闪避'); assert.equal(dodged({ part: 2, left: 1 }, nl), 'Weer ontweken, nog 1');
+  assert.equal(dodged({ part: 1, left: 2 }, nl), 'First one dodged, more to go: 2'); assert.equal(dodged({ part: 1, left: 2 }, zh), '躲开第一个，还有两个');
+  assert.equal(dodged({ part: 3, left: 0 }, nl), 'Perfect dodge'); assert.equal(dodged({}, zh), '完美闪避'); assert.equal(dodged({ part: 2, left: 1 }, nl), 'Dodged again, more to go: 1');
 });
 
 test('fallen far below the animal: after six seconds down there you walk on, a jump or a ledge does not count', async () => {

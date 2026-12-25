@@ -73,7 +73,7 @@ test('growing: levels go up, nothing is lost on the way, and what you give is no
   let step = c; for (let i = 0; i < 50; i++) step = addXp(step, 7).creature; assert.deepEqual(step, addXp(c, 350).creature); // in small bits or at once: the same
   for (const bad of [-50, NaN, undefined]) assert.deepEqual(addXp(c, bad).creature, c);
   for (const id of IDS) for (const temper of TEMPER) for (let l = 2; l <= MAX_LEVEL; l++) for (const k of STATS) assert.ok(statsOf({ species: id, stage: 0, temper, level: l })[k] >= statsOf({ species: id, stage: 0, temper, level: l - 1 })[k]);
-  const ten = { ...c, level: 10 }; assert.ok(!canGrow({ ...c, level: 9 }, 99)); assert.ok(!canGrow(ten, 11)); assert.ok(canGrow(ten, { bloom: 12 })); assert.ok(!canGrow(ten, { ember: 50 })); assert.ok(!canGrow(grown(ten), 99));
+  const ten = { ...c, level: 10 }; assert.ok(!canGrow({ ...c, level: 9 }, 99)); assert.ok(!canGrow(ten, 17)); assert.ok(canGrow(ten, { bloom: 18 })); assert.ok(!canGrow(ten, { ember: 50 })); assert.ok(!canGrow(grown(ten), 99));
   assert.deepEqual(statsOf(levelled(ten, EVEN)), statsOf(levelled(grown({ ...ten, level: 28 }), EVEN))); // a friendly battle: everybody equal
 });
 
@@ -169,7 +169,7 @@ test('levels count, but not too much; and the keepers are a stair, not a wall', 
 // ------------------------------------------------------------------------------------------------ the actions
 const codes = new Set(); // every refusal the tests have met
 function player({ staff = 'me', db = memoryDb({ demo: true }), seed = 3, at = T0, roll = null } = {}) {
-  const core = createCore(db), R = rng(seed); let n = 0;
+  const core = createCore(db, undefined, null, { turns: true }), R = rng(seed); let n = 0;
   const P = { db, staff, now: at, state: emptyState(), roll,
     async do(action, args = {}, wait = 4000) { P.now += wait; const a = await core.run({ staff, action, args: { rid: `${staff}-${seed}-${n++}`, ...args }, now: P.now, roll: () => (P.roll ?? R()) }); P.state = applyAnswer(P.state, a); return a; },
     async no(code, action, args, wait) { const was = JSON.stringify([db.S.players[staff], Object.values(db.S.creatures), Object.keys(db.S.duels)]); await assert.rejects(P.do(action, args, wait), e => { assert.equal(e.code, code, `${action} ${JSON.stringify(args)}: ${e.stack}`); return true; }); codes.add(code); assert.equal(JSON.stringify([db.S.players[staff], Object.values(db.S.creatures), Object.keys(db.S.duels)]), was, `${action} was refused and changed something`); },
@@ -188,7 +188,7 @@ test('the first visit: one of three, two friends more, and the state on the phon
   for (const species of ['inkra', 'nobody', undefined, ['bambas']]) await P.no('bad', 'start', { species });
   const s = await P.do('start', { species: 'vonkel' }); assert.equal(s.creature.level, 3); assert.equal(s.creature.species, 'vonkel'); await P.no('started', 'start', { species: 'bambas' });
   join(P); join(P); await P.do('hello');
-  assert.equal(P.state.creatures.length, 3); assert.equal(P.state.bag.crystals, 5); assert.equal(P.state.team.fight.length, 3); assert.equal(P.state.team.walk.length, 3);
+  assert.equal(P.state.creatures.length, 3); assert.equal(P.state.bag.crystals, 5); assert.equal(P.state.team.fight.length, 3); assert.deepEqual(P.state.team.walk, [P.state.creatures[0].id]); /* one goes with you */
   const again = await P.do('hello'); const { all, now, creatures, ...rest } = again; for (const k in rest) assert.deepEqual(P.state[k], rest[k], k); assert.deepEqual(P.state.creatures, creatures);
   assert.ok(!JSON.stringify(again).includes('petAt')); assert.equal(applyAnswer(P.state, { rev: 1, bag: null }), P.state); // an old answer that came late
 });
@@ -231,7 +231,7 @@ test('team, dumplings, growing up, petting and letting go', async () => {
   for (const x of [{ fight: [a, a, b] }, { fight: ids }, { fight: 'abc' }, { walk: ['c999'] }, { walk: [null] }]) await P.no('bad', 'team', x); await P.no('need_three', 'team', { fight: [a, b] });
   P.set(p => { p.bag.dumplings = 20; }); const f = await P.do('feed', { id: a, n: 3 }); assert.equal(f.bag.dumplings, 17); assert.equal(f.xp[0].n, 78); assert.deepEqual(f.creatures.map(q => q.id), [a]);
   for (const n of [0, -5, 1.5, 51, '2', null, NaN]) if (n !== null) await P.no('bad', 'feed', { id: a, n }); await P.no('no_dumplings', 'feed', { id: a, n: 18 }); await P.no('not_yours', 'feed', { id: 'c999' }); await P.no('not_yours', 'feed', {});
-  const fam = BY_ID[P.state.creatures[0].species].family; P.set((p, l) => { p.bag.shards[fam] = 11; l[0].level = 9; }); await P.no('not_ready', 'grow', { id: a }); P.set((p, l) => { l[0].level = 10; }); await P.no('not_ready', 'grow', { id: a }); P.set(p => { p.bag.shards[fam] = 13; });
+  const fam = BY_ID[P.state.creatures[0].species].family; P.set((p, l) => { p.bag.shards[fam] = 17; l[0].level = 9; }); await P.no('not_ready', 'grow', { id: a }); P.set((p, l) => { l[0].level = 10; }); await P.no('not_ready', 'grow', { id: a }); P.set(p => { p.bag.shards[fam] = 19; });
   const g = await P.do('grow', { id: a }); assert.equal(g.creature.stage, 1); assert.equal(g.bag.shards[fam], 1); assert.equal(g.book[g.creature.species] & 3, 3); P.set(p => { p.bag.shards[fam] = 50; }); await P.no('not_ready', 'grow', { id: a });
   P.set((p, l) => { l[0].level = MAX_LEVEL; }); await P.no('not_ready', 'feed', { id: a, n: 1 }); // nothing eaten for nothing
   let hearts = P.state.creatures.find(q => q.id === b).hearts; for (let n = 0; n < 9; n++) await P.do('pet', { id: b }, 1000); assert.equal(P.state.creatures.find(q => q.id === b).hearts, hearts + 1); // a heart now and then, not by tapping fast
@@ -269,13 +269,13 @@ test('the sanctuary and the wonders', async () => {
 });
 test('the same call again gives the same answer and nothing twice; too many calls are slowed down, not lost', async () => {
   const P = await player({ seed: 13 }).begin(), id = P.state.creatures[0].id, one = await P.do('feed', { id, n: 1, rid: 'same-one' }), two = await P.do('feed', { id, n: 1, rid: 'same-one' }); assert.deepEqual(two.xp, one.xp); assert.equal(two.bag.dumplings, one.bag.dumplings); assert.equal(two.rev, one.rev); assert.equal(two.all, true);
-  for (const rid of ['abc', 'x'.repeat(41), 5, {}]) await P.no('bad', 'pet', { id, rid }); for (const a of ['nope', 'constructor', '__proto__', '', 5, undefined]) await P.no('bad', a, {}); for (const args of ['x', [1], 7]) await assert.rejects(createCore(P.db).run({ staff: 'me', action: 'hello', args, now: P.now }), e => e.code === 'bad');
+  for (const rid of ['abc', 'x'.repeat(41), 5, {}]) await P.no('bad', 'pet', { id, rid }); for (const a of ['nope', 'constructor', '__proto__', '', 5, undefined]) await P.no('bad', a, {}); for (const args of ['x', [1], 7]) await assert.rejects(createCore(P.db, undefined, null, { turns: true }).run({ staff: 'me', action: 'hello', args, now: P.now }), e => e.code === 'bad');
   let slow = 0; P.now += 10 * MIN; for (let n = 0; n < 100; n++) await P.do('pet', { id }, 10).catch(e => { assert.equal(e.code, 'slow'); slow++; }); codes.add('slow'); assert.ok(slow > 30 && slow < 45, `${slow} of 100 in a second`); await P.do('pet', { id }, 2000);
   let duels = 0; P.now += 10 * MIN; for (let n = 0; n < 20; n++) await P.do('duel', { vs: 'meadow1' }, 700).then(() => duels++, e => assert.equal(e.code, 'slow')); assert.ok(duels >= 12 && duels <= 13, `${duels} battles in 14 seconds`);
   assert.ok(JSON.stringify(P.db.S.players.me).length < 20000);
 });
 test('two calls of one person at the same moment do not run through each other', async () => {
-  const P = await player({ seed: 14 }).begin(), core = createCore(P.db), g = await Promise.all(Array.from({ length: 9 }, () => core.run({ staff: 'me', action: 'gather', args: { ids: [crystal.id] }, now: P.now + 1000 }))); assert.equal(g.reduce((n, a) => n + a.found.length, 0), 1);
+  const P = await player({ seed: 14 }).begin(), core = createCore(P.db, undefined, null, { turns: true }), g = await Promise.all(Array.from({ length: 9 }, () => core.run({ staff: 'me', action: 'gather', args: { ids: [crystal.id] }, now: P.now + 1000 }))); assert.equal(g.reduce((n, a) => n + a.found.length, 0), 1);
 });
 
 // A made-up player who never stops: about the fastest anybody can go.

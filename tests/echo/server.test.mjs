@@ -14,6 +14,7 @@ import { pathToFileURL } from 'node:url';
 import { makeDb } from '../../supabase/functions/echo/db.js';
 import { makeEcho, sayNo, MAX_BODY } from '../../supabase/functions/echo/server.js';
 import { createCore, applyAnswer, emptyState } from '../../web/sky/echo/rules/core.js';
+const OLD = { turns: true }; // the battles between animals are closed for players; what they left on Postgres is still tested
 import { memoryDb } from '../../web/sky/echo/rules/memory.js';
 import { HUNT_VERSION } from '../../web/sky/combat/profile_version.js';
 import { makeCourse } from '../../web/sky/places/isles.js';
@@ -72,7 +73,7 @@ const T = (name, fn) => test(name, { skip }, fn);
 
 // one player with the rules on a db; time and dice are ours, so it can be played again somewhere else
 function player(db, staff, { seed = 7, at = 1.76e12 } = {}) {
-  const core = createCore(db), R = rng(seed);
+  const core = createCore(db, undefined, null, OLD), R = rng(seed);
   const P = { db, staff, now: at, state: emptyState(), n: 0, async do(action, args = {}, wait = 4000) {
     P.now += wait;
     const a = await core.run({ staff, action, args: { rid: `rid-${seed}-${P.n++}`, ...args }, now: P.now, roll: R });
@@ -157,13 +158,13 @@ T('fights, lanterns, stones and temples: the same on Postgres as in memory, and 
   const at = 1.7605e12, [staff] = await sql`insert into public.staff (name, token) values ('Gi Smit', 'gi') returning id`, A = player(memoryDb(), 'me', { seed: 41, at }), B = player(makeDb(sql), staff.id, { seed: 41, at }), b = await outing(B), a = await outing(A); assert.deepEqual(words(b), words(a)); assert.deepEqual(words([B.state]), words([A.state]));
   const f = b.find(x => x.fight && x.seed !== undefined), twice = await B.do('fightEnd', { fight: f.fight, choices: [] }); assert.equal(twice.again, true); assert.equal(twice.how, b.find(x => x.fight === f.fight && x.how).how);
   await assert.rejects(player(makeDb(sql), S.an, { seed: 42, at: B.now }).do('fightEnd', { fight: f.fight, choices: [] }), code('gone')); for (const fight of ['nonsense', "' or 1=1 --"]) await assert.rejects(B.do('fightEnd', { fight, choices: [] }), code('gone'));
-  const w = await B.do('fight', { wild: wilds(B, common)[0].id }), ends = await Promise.all(Array.from({ length: 5 }, (_, i) => createCore(makeDb(sql)).run({ staff: staff.id, action: 'fightEnd', args: { fight: w.fight, choices: [{ leave: true }], rid: 'leave-' + i }, now: B.now + 1000 }))); assert.equal(ends.filter(e => !e.again).length, 1);
+  const w = await B.do('fight', { wild: wilds(B, common)[0].id }), ends = await Promise.all(Array.from({ length: 5 }, (_, i) => createCore(makeDb(sql), undefined, null, OLD).run({ staff: staff.id, action: 'fightEnd', args: { fight: w.fight, choices: [{ leave: true }], rid: 'leave-' + i }, now: B.now + 1000 }))); assert.equal(ends.filter(e => !e.again).length, 1);
   assert.doesNotMatch(SQL2.replace(/--.*$/gm, '').toLowerCase(), /\bdrop\b|\btruncate\b|\bdelete\s+from\b|\bupdate\b|\bgrant\b/); const [t] = await sql`select relrowsecurity as rls from pg_class where relname = 'echo_fights'`; assert.equal(t.rls, true);
   for (const role of ['anon', 'authenticated']) for (const what of ['select', 'insert', 'update', 'delete']) assert.equal((await sql`select has_table_privilege(${role}, 'public.echo_fights', ${what}) as may`)[0].may, false);
 });
 
 T('the home of a visitor: two phones at the same moment, one companion; and the same answers as in memory', async () => {
-  const P = player(makeDb(sql), S.bo, { seed: 12 }), core = createCore(makeDb(sql)), at = () => (P.now += 1000), row = HABITAT.porsela, answers = [null, [2], [0, 1]], here = [[-20.2, 34.8], [-16.5, 42.2], [-19.3, 37.6]];
+  const P = player(makeDb(sql), S.bo, { seed: 12 }), core = createCore(makeDb(sql), undefined, null, OLD), at = () => (P.now += 1000), row = HABITAT.porsela, answers = [null, [2], [0, 1]], here = [[-20.2, 34.8], [-16.5, 42.2], [-19.3, 37.6]];
   await P.do('start', { species: 'bambas' }); const before = P.state.creatures.length;
   for (let i = 0; i < 3; i++) { const l = await Promise.all([0, 1, 2].map(k => core.run({ staff: S.bo, action: 'habitat', args: { id: 'porsela', do: 'step', visit: 0, step: i, answer: answers[i], at: here[i], rid: `step-${i}-${k}` }, now: at() }))); assert.equal(l.filter(a => !a.again).length, 1); assert.ok(l.every(a => a.homes.porsela.s === i + 1)); }
   const l = await Promise.all(Array.from({ length: 6 }, (_, k) => core.run({ staff: S.bo, action: 'habitat', args: { id: 'porsela', do: 'join', visit: 0, at: row.at, rid: 'join-' + k }, now: at() })));
@@ -171,7 +172,7 @@ T('the home of a visitor: two phones at the same moment, one companion; and the 
   assert.equal((await sql`select count(*)::int as n from public.echo_creatures where staff_id = ${S.bo}`)[0].n, before + 1); await sql`delete from public.echo_creatures where staff_id = ${S.bo}`; await sql`delete from public.echo_players where staff_id = ${S.bo}`;
 });
 T('the same call again, or many at the same moment, never counts twice', async () => {
-  const P = player(makeDb(sql), S.bo, { seed: 11 }), core = createCore(makeDb(sql)), at = () => (P.now += 1000);
+  const P = player(makeDb(sql), S.bo, { seed: 11 }), core = createCore(makeDb(sql), undefined, null, OLD), at = () => (P.now += 1000);
   await P.do('start', { species: 'bambas' });
   const find = FINDS.find(f => f.kind === 'crystal').id, before = P.state.bag.crystals;
   const got = await Promise.all(Array.from({ length: 8 }, (_, i) => core.run({ staff: S.bo, action: 'gather', args: { ids: [find], rid: 'many-' + i }, now: at() })));

@@ -10,6 +10,7 @@ import { wearList, peopleList } from './book_finds.js';
 import { WEAR, WEAR_ID, FREE, LEFT_OUT } from './rules/wear.js';
 import { ITEMS, SLOTS, RARITY, statsOf, titleOf, changeHero, nextXP, goalFor, goalOf, improveCost, makeCost, plusOf, statsOfItem } from './rules/hero.js';
 import { STEPS, TRICKS } from './rules/forge.js';
+import { recentFinds } from '../combat/recent.js'; // FINDS
 import { GIANT } from './rules/giants.js';
 import { HANDS, canShield } from './rules/spells.js';
 import { SKILLS, REACTIONS } from '../combat/rt_skills.js';
@@ -65,13 +66,15 @@ export function createYou(ctx) {
   const tabs = () => `<div class="you-tabs" role="tablist">${[['gear', 'you.gear'], ['wear', 'you.wear']].map(([k, w]) => `<button type="button" role="tab" data-side="${k}" aria-selected="${side === k}">${esc(say(w))}</button>`).join('')}</div>`;
   // the one thing you work towards, as a thin line that fills up. Tap it and you stand before it
   function aim(h) { const g = goalOf(h); if (!g) return ''; const full = g.kind !== 'win' && g.have >= g.need; return `<button type="button" class="you-goal${full ? ' is-full' : ''}" data-goal="${g.id}" style="--k:${g.kind === 'win' ? 0 : g.have / g.need}">${itemArt(g.id)}<span><b>${esc(say('you.goal'))} · ${esc(of(ITEMS[g.id].name))}</b><small>${esc(g.kind === 'win' ? say('you.beat', { w: of(GIANT[g.boss].name) }) : `${g.have} / ${g.need} ${say('bag.dust').toLowerCase()}`)}</small></span></button>`; }
+  // what the last fights gave, newest first. Tap it and it is on
+  const lately = h => { const l = [...new Set(recentFinds(save.who).map(q => q.id))].filter(id => h.found.includes(id) || h.bag.includes(id)); return l.length ? `<h2>${esc(say('you.lately'))}</h2><div class="you-late">${l.map(id => tile(id, h.bag.includes(id) ? '' : 'is-gone', `data-find="${id}"`)).join('')}</div>` : ''; };
   function start() {
     const h = H(), s = statsOf(h), w = ITEMS[h.gear.weapon], q = !both(h) && ITEMS[h.gear.offhand], hand = (i, k) => `<button type="button" class="you-hand" data-place="${k}">${itemArt(i.id)}<span>${esc(of(i.name))}</span></button>`, quest = ctx.bosses?.() ? { 0: 'quest.0', 1: 'quest.1', 3: 'quest.3' }[h.quest] : null;
     return `${tabs()}<div class="you-in sky-roll"><div class="you-name"><div><h1>${esc(t('who.' + save.look.who))}</h1><p>${esc(of(titleOf(h)))}</p></div>${ring(h.level, h.level >= 60 ? 1 : h.xp / (h.next || nextXP(h.level) || 1), 'var(--jade)', t('level', { k: h.level }))}</div>
       ${['hp', 'attack', 'defence'].map(k => line(k, num(k, s[k]))).join('')}
       ${aim(h)}<h2>${esc(say('you.hands'))}${handsArt(both(h), q)}<small>${esc(say(both(h) ? 'you.two' : 'you.one'))}</small></h2><div class="you-in-hands">${hand(w, 'weapon')}${q ? hand(q, 'offhand') : ''}</div>
       <h2>${esc(say('you.four', { w: kind(w.family) }))}</h2>${four(s.skills)}
-      ${h.sovereign ? `<label class="sky-line"><span>${esc(say('you.storm'))}</span><input type="checkbox" role="switch" data-form ${h.form ? 'checked' : ''}><i class="sky-switch"></i></label>` : ''}
+      ${lately(h)}${h.sovereign ? `<label class="sky-line"><span>${esc(say('you.storm'))}</span><input type="checkbox" role="switch" data-form ${h.form ? 'checked' : ''}><i class="sky-switch"></i></label>` : ''}
       ${quest ? `<p class="you-small">${esc(say(quest))}</p>` : ''}${h.discoveries?.length ? `<p class="you-small">${esc(say('you.reactions'))} ${h.discoveries.length}/${Object.keys(REACTIONS).length} · ${esc(h.discoveries.filter(k => REACTIONS[k]).map(k => of(REACTIONS[k])).join(' · '))}</p>` : ''}</div>`;
   }
   function pick() {
@@ -142,7 +145,7 @@ export function createYou(ctx) {
       if (d.side) { choose(null); side = d.side; ask = shut = ''; back = 0; audio.play?.('tap'); stand(); return true; }
       if (d.place) { side = 'gear'; choose(place === d.place ? null : d.place); audio.play?.('tap'); stand(); return true; }
       if (d.item) { item = d.item; more = sure = false; audio.play?.('tap'); if (!FOCUS[place]) glow = place; stand(); return true; }
-      if (d.goal) { this.open({ item: d.goal }); audio.play?.('tap'); return true; }
+      if (d.goal || d.find) { this.open({ item: d.goal || d.find }); audio.play?.('tap'); return true; }
       if (d.do === 'turn') { making = !making; item = making ? makes(H(), place)[0] || null : null; more = sure = false; audio.play?.('tap'); if (!making) item = H().gear[place] || null; stand(); return true; }
       if (d.skill) { ctx.go('skills', { skill: +d.skill }); return false; }
       if ('form' in d) { ctx.send({ form: !H().form }).then(() => ctx.again()); return false; }

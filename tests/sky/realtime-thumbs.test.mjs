@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { PerspectiveCamera, Vector3 } from '../../web/vendor/three-0.188.0/three-wok.min.js';
 import { createCamera } from '../../web/sky/camera.js';
 import { combatFraming } from '../../web/sky/combat/framing.js';
-import { giantLens, STEEP } from '../../web/sky/combat/view_giant_cam.js';
+import { before, giantLens, STEEP } from '../../web/sky/combat/view_giant_cam.js';
 import * as T from '../../web/vendor/three-0.188.0/three-wok.min.js';
 import { PRAISE, createHud } from '../../web/sky/combat/interface.js';
 import { createCombat } from '../../web/sky/combat/rules.js';
@@ -38,10 +38,10 @@ test('who slides off the button, or whose touch the phone takes away, pressed no
 
 // ---- the giant and the rock behind you
 const DT = 1 / 60;
-function lair(aspect, rock) {
+function lair(aspect, rock, walls = null) {
   const land = { kind: 'land', x0: -60, x1: 60, z0: -60, z1: 60, h: 40, sd: () => -5, top: (x, z) => z < -rock ? 7 : 0 };
   const C = { open: true, near: () => [land], ground: (x, z) => land.top(x, z) }, camera = new PerspectiveCamera(50, aspect, .2, 900), cam = createCamera(camera), view = combatFraming(), lens = giantLens(camera, cam);
-  const me = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, ground: {}, yaw: 0 }; cam.yaw = 0; cam.pitch = .3; cam.follow(me, DT, { C, snap: true, still: true }); cam.yaw = 0;
+  const me = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, ground: {}, yaw: 0 }; cam.yaw = 0; cam.pitch = .3; cam.follow(me, DT, { C, snap: true, still: true }); cam.yaw = 0; cam.walls = walls;
   let pitch = 0, seen = 0, n = 0; const v = new Vector3();
   for (let i = 0; i < 420; i++) {
     lens.aim(view, DT, 4, 4.2, false); cam.view = view; cam.follow(me, DT, { C, still: true, lookX: 0, lookY: 0 }); camera.updateMatrixWorld(true); camera.updateProjectionMatrix();
@@ -50,18 +50,25 @@ function lair(aspect, rock) {
   }
   return { pitch, seen: seen / n };
 }
-test('a rock behind you: the lens does not climb over your head, and with a few metres of room the giant is in the picture', () => {
+for (const walls of [null, []]) test(`a rock behind you${walls ? ', on the mountain (echo/peak.js always gives cam.walls)' : ''}: the lens does not climb over your head, and with a few metres of room the giant is in the picture`, () => {
   for (const aspect of [390 / 844, 320 / 568, 844 / 390, 1717 / 900]) for (const rock of [1.5, 2.5, 3.5, 5, 8, 40]) {
-    const q = lair(aspect, rock), name = `${aspect.toFixed(2)}, rock at ${rock} m`; assert.ok(q.pitch < STEEP + .02, `${name}: stands ${q.pitch.toFixed(2)} above you`); // it was .89
+    const q = lair(aspect, rock, walls), name = `${aspect.toFixed(2)}, rock at ${rock} m`; assert.ok(q.pitch < STEEP + .02, `${name}: stands ${q.pitch.toFixed(2)} above you`); // it was .89
     if (rock >= (aspect < 1 ? 3.5 : 5)) assert.equal(q.seen, 1, `${name}: its chest seen ${q.seen.toFixed(2)} of the time`);
     if (rock === 40) assert.ok(q.pitch < .4, name + ': with room it stands low, as before');
   }
 });
 
+test('a snout that shoots past you to the lens goes thin; a giant that stands before you never does', () => {
+  const eye = { x: 0, y: 5, z: -10 }, me = { x: 0, y: 0, z: 0 }, r = 2.4;
+  assert.ok(before({ x: .6, y: 2.4, z: -4 }, eye, me, r) > .95, 'over your head, in the line of the lens');
+  for (const at of [{ x: 0, y: 3, z: 4 }, { x: 1, y: 2, z: 1.5 }, { x: 0, y: 7, z: 8 }]) assert.equal(before(at, eye, me, r), 0, 'behind you, seen from the lens');
+  assert.equal(before({ x: 5, y: 2.4, z: -4 }, eye, me, r), 0, 'far enough aside'); let last = 0; for (let z = 1; z > -6; z -= .1) { const k = before({ x: 0, y: 1.5 - z * .3, z }, eye, me, r); assert.ok(Math.abs(k - last) < .2, 'softly'); last = k; }
+});
+
 // ---- words on a small glass
 test('aiming too far says what happens, in both languages', () => {
   const css = readFileSync(new URL('../../web/sky/combat/interface.css', import.meta.url), 'utf8'), js = readFileSync(new URL('../../web/sky/combat/interface.js', import.meta.url), 'utf8');
-  assert.match(js, /Laat los: geen spreuk','松手即取消'/); assert.match(css, /\.rt-cancel \.rt-drag span:first-child \{ display:none \}/); assert.match(css, /\.rt-cancel \.rt-drag span \+ span \{ display:inline \}/);
+  assert.match(js, /Let go: no spell','松手即取消'/); assert.match(css, /\.rt-cancel \.rt-drag span:first-child \{ display:none \}/); assert.match(css, /\.rt-cancel \.rt-drag span \+ span \{ display:inline \}/);
 });
 test('a blow does not turn a giant that fills the glass into a grey shape', () => {
   const skin = .55, light = 1.25 * GIANT_LIGHT * skin, glass = v => v <= .0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - .055; // beasts.js, the heaviest blow, and how a screen shows it
@@ -78,6 +85,6 @@ test('the word for a perfect dodge does not stand before the animal all the time
   const F = createCombat({ player: { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, ground: true }, companions: [], stats: { skills: [1, 7, 6, 8] }, floor: () => 0,
     enemies: [{ id: 'a', species: 'porsela', level: 2, x: 0, y: 0, z: 2, max: 500 }, { id: 'b', species: 'mosso', level: 3, x: 1, y: 0, z: 3, max: 500 }] });
   hud.begin(F, { wild: true }); const note = plates.get('.rt-note'), say = (sec, ev) => { F.t = sec; note.textContent = ''; hud.update(F, [{ type: 'perfect', part: 1, left: 0, ...ev }]); return note.textContent; };
-  assert.equal(say(1), 'Perfect ontweken'); assert.equal(say(2.5), ''); assert.match(say(3, { left: 2 }), /nog 2/); assert.match(say(3.5, { part: 2, left: 1 }), /nog 1/);
-  assert.equal(say(3.5 + PRAISE + .1), 'Perfect ontweken'); assert.equal(say(.5), 'Perfect ontweken', 'a new fight begins again'); hud.dispose();
+  assert.equal(say(1), 'Perfect dodge'); assert.equal(say(2.5), ''); assert.match(say(3, { left: 2 }), /to go: 2/); assert.match(say(3.5, { part: 2, left: 1 }), /to go: 1/);
+  assert.equal(say(3.5 + PRAISE + .1), 'Perfect dodge'); assert.equal(say(.5), 'Perfect dodge', 'a new fight begins again'); hud.dispose();
 });

@@ -201,9 +201,9 @@ export function makeCourse({ level = 2 } = {}) {
   for (const [kind, area, x, z, y, r, n] of [['wood', 'falls', 4, -40, F0, 1.8, 2], ['wood', 'falls', -8.7, -42.5, F0, 1.2, 1], ['wood', 'falls', 11, -43, F0, 2, 2], ['wood', 'falls', -4, -21.5, F0, 1.4, 1], ['wood', 'ember', -3.4, -20, F1, 1.8, 2], ['wood', 'ember', 4.5, -40, F1, 2.2, 2], ['wood', 'ember', -12.4, -29.6, F1, 1.2, 1], ['ledge', 'crags', 10, -40, F2, 2.6, 2], ['ledge', 'crags', -11.4, -40, F2, 2.4, 2]]) home(kind, area, x, z + DZ, y, r, n);
   C.guards = [
     // who it is and with whom: echo/rules/guards.js. ring: the middle of the round and the direction you look in, so the eye stays in the room. once: he guards a door
-    { id: 'cs_hall', x: 0, y: F0, z: DZ - 28.6, yaw: 0, name: ['Ridder Bram', '骑士布拉姆'], once: true, ring: { x: 0.6, y: F0, z: DZ - 30.9, a: -PI / 2 } },
-    { id: 'cs_throne', x: -6.6, y: F1, z: DZ - 31, yaw: PI / 2, name: ['Ridder Roos', '骑士萝丝'], once: true, ring: { x: -2.2, y: F1, z: DZ - 31, a: -PI / 2 } },
-    { id: 'cs_dragon', x: 0, y: F2, z: DZ - 34.5, yaw: 0, name: ['De draak', '巨龙'], once: true, ring: { x: 0, y: F2, z: DZ - 28.6, a: PI - 0.3 } },
+    { id: 'cs_hall', x: 0, y: F0, z: DZ - 28.6, yaw: 0, name: ['Sir Bram', '骑士布拉姆'], once: true, ring: { x: 0.6, y: F0, z: DZ - 30.9, a: -PI / 2 } },
+    { id: 'cs_throne', x: -6.6, y: F1, z: DZ - 31, yaw: PI / 2, name: ['Dame Roos', '骑士萝丝'], once: true, ring: { x: -2.2, y: F1, z: DZ - 31, a: -PI / 2 } },
+    { id: 'cs_dragon', x: 0, y: F2, z: DZ - 34.5, yaw: 0, name: ['The dragon', '巨龙'], once: true, ring: { x: 0, y: F2, z: DZ - 28.6, a: PI - 0.3 } },
   ];
   for (const [k, x, y, z] of [['x', -13.8, F0, -43.5], ['d', -8.6, F0, -36], ['c', 13, F0, -35], ['s', -5, F1, -18.6], ['x', 3.4, F1, -41], ['c', 11.4, F2, -43.4], ['d', -12.6, F2, -44], ['x', 22, top(22, -48), -48], ['s', -26, top(-26, -44), -44]]) find(k, x, y, y > 9 ? z + DZ : z);
 
@@ -248,18 +248,18 @@ export function makeCourse({ level = 2 } = {}) {
 
 // the words of this land: [Dutch, Chinese]
 const TEXTS = {
-  'area.castle': ['Hemelkasteel', '天空城堡'],
-  'cs.talk': ['Praten', '聊聊'], 'cs.up': ['Naar de prinses', '去找公主'], 'cs.up1': ['Klimmen', '爬上去'],
-  'cs.k1': ['Halt! O, een gast. Hoor je dat?', '站住！哦，是客人。你听见了吗？'], 'cs.help': ['Red mij!', '救命！'],
-  'cs.k2': ['Dat is de prinses. Ze roept al dagen.', '那是公主，喊了好几天了。'], 'cs.k3': ['Mijn harnas is te zwaar om te springen. Ga jij?', '我的盔甲太重，跳不动。你能去吗？'],
-  'cs.k4': ['Neem de tijd. De stenen lopen niet weg.', '慢慢来，石头不会跑掉的。'], 'cs.go': ['Klim naar het kasteel', '爬到城堡去'],
-  'cs.r1': ['De eerste toren', '第一座塔'], 'cs.r2': ['De zwevende stenen', '会飞的石头'], 'cs.r3': ['De tweede toren', '第二座塔'], 'cs.r4': ['De wolkenwalvissen', '云鲸'], 'cs.rope1': ['Spring naar het touw. Je pakt het vanzelf.', '跳向绳子，会自动抓住。'], 'cs.rope2': ['Wacht tot de pijl geel wordt. Spring dan!', '等箭头变黄，再按跳跃！'], 'cs.r5': ['Het kasteel!', '城堡到了！'],
-  'cs.half': ['Bijna! Niet naar beneden kijken.', '快到了！别往下看。'], 'cs.v1': ['De prinses roept al de hele week.', '公主已经喊了一个星期了。'], 'cs.v2': ['Op dat rode kussen spring je heel hoog!', '踩上那个红垫子，能跳得好高！'], 'cs.v3': ['Tikkie! Jij bent hem!', '抓到啦！轮到你了！'], 'cs.v4': ['Hier kijk ik graag naar de waterval.', '我喜欢在这里看瀑布。'], 'cs.v5': ['Vers brood! Voor als je gaat klimmen.', '新鲜面包！爬之前吃一点吧。'],
-  'cs.boo': ['Boe!', '哇！'], 'cs.lost': ['Goed gevecht. Nog een keer?', '打得不错，再来一次？'], 'cs.g1b': ['Knap! De trap is open.', '厉害！楼梯开了。'], 'cs.g2b': ['Ga maar. Pas op voor de draak.', '去吧，小心那条龙。'],
-  'cs.d1': ['Grrr. Wie maakt mij wakker?', '呼……谁把我吵醒了？'], 'cs.d2': ['Goed dan. Jij bent aardig.', '好吧，你人不错。'],
-  'cs.p1': ['Je bent er! Hier, pak mijn haar!', '你来啦！抓住我的头发！'], 'cs.climb': ['Klim omhoog', '往上爬'],
-  'cs.p2': ['Hoera! Er komt echt iemand!', '太好了！真的有人来了！'], 'cs.p3': ['Opgesloten? Ik? Nee hoor. De deur is open.', '被关着？没有呀，门开着呢。'], 'cs.p4': ['Ik verveelde me. Bij "kom spelen" kwam niemand.', '我好无聊。喊“来玩吧”，没人来。'], 'cs.p5': ['Bij "red mij" kwam jij wel!', '喊“救命”，你就来了！'], 'cs.p6': ['Mag ik een keer mee naar jouw kamp?', '我可以去你的营地玩吗？'],
-  'cs.w1': ['Praat met de ridder', '去找城门口的骑士'], 'cs.w2': ['Versla ridder Bram', '打败骑士布拉姆'], 'cs.w3': ['Zoek ridder Roos', '去楼上找骑士萝丝'], 'cs.w4': ['Ga naar de draak', '去屋顶找那条龙'], 'cs.w5': ['Klim langs de vlecht', '顺着辫子爬上去'],
-  'cs.friend': ['De prinses is je vriendin', '公主成了你的朋友'],
-  'cs.c1': ['De draak snurkt. Hoor je het?', '龙在打呼噜，听见了吗？'], 'cs.c2': ['Van hier zie je alle schildpadden.', '从这里能看到所有的大龟。'], 'cs.c3': ['Mijn vlecht? Die is elf jaar oud.', '我的辫子？留了十一年了。'], 'cs.c4': ['Kom je snel weer?', '你很快会再来吗？'],
+  'area.castle': ['Sky Castle', '天空城堡'],
+  'cs.talk': ['Talk', '聊聊'], 'cs.up': ['To the princess', '去找公主'], 'cs.up1': ['Climb', '爬上去'],
+  'cs.k1': ['Halt! Oh, a guest. Do you hear that?', '站住！哦，是客人。你听见了吗？'], 'cs.help': ['Save me!', '救命！'],
+  'cs.k2': ['That is the princess. She has been calling for days.', '那是公主，喊了好几天了。'], 'cs.k3': ['My armor is too heavy for jumping. Will you go?', '我的盔甲太重，跳不动。你能去吗？'],
+  'cs.k4': ['Take your time. The stones will not walk away.', '慢慢来，石头不会跑掉的。'], 'cs.go': ['Climb to the castle', '爬到城堡去'],
+  'cs.r1': ['The first tower', '第一座塔'], 'cs.r2': ['The floating stones', '会飞的石头'], 'cs.r3': ['The second tower', '第二座塔'], 'cs.r4': ['The cloud whales', '云鲸'], 'cs.rope1': ['Jump to the rope. You grab it by yourself.', '跳向绳子，会自动抓住。'], 'cs.rope2': ['Wait until the arrow turns yellow. Then jump!', '等箭头变黄，再按跳跃！'], 'cs.r5': ['The castle!', '城堡到了！'],
+  'cs.half': ['Almost! Do not look down.', '快到了！别往下看。'], 'cs.v1': ['The princess has been calling all week.', '公主已经喊了一个星期了。'], 'cs.v2': ['You jump really high on that red cushion!', '踩上那个红垫子，能跳得好高！'], 'cs.v3': ['Tag! You are it!', '抓到啦！轮到你了！'], 'cs.v4': ['I like to watch the waterfall from here.', '我喜欢在这里看瀑布。'], 'cs.v5': ['Fresh bread! For when you go climbing.', '新鲜面包！爬之前吃一点吧。'],
+  'cs.boo': ['Boo!', '哇！'], 'cs.g1b': ['Well done! The stairs are open.', '厉害！楼梯开了。'], 'cs.g2b': ['Go on. Watch out for the dragon.', '去吧，小心那条龙。'],
+  'cs.d1': ['Grrr. Who is waking me up?', '呼……谁把我吵醒了？'], 'cs.d2': ['All right then. You are nice.', '好吧，你人不错。'],
+  'cs.p1': ['You made it! Here, grab my hair!', '你来啦！抓住我的头发！'], 'cs.climb': ['Climb up', '往上爬'],
+  'cs.p2': ['Hooray! Someone is really coming!', '太好了！真的有人来了！'], 'cs.p3': ['Locked up? Me? Oh no. The door is open.', '被关着？没有呀，门开着呢。'], 'cs.p4': ['I was bored. Nobody came for "come and play".', '我好无聊。喊“来玩吧”，没人来。'], 'cs.p5': ['For "save me", you did!', '喊“救命”，你就来了！'], 'cs.p6': ['Can I come to your camp some time?', '我可以去你的营地玩吗？'],
+  'cs.w1': ['Talk to the knight', '去找城门口的骑士'], 'cs.w2': ['Solve the puzzle of Sir Bram', '解开骑士布拉姆的谜题'], 'cs.w3': ['Find Dame Roos', '去楼上找骑士萝丝'], 'cs.w4': ['Go to the dragon', '去屋顶找那条龙'], 'cs.w5': ['Climb the braid', '顺着辫子爬上去'],
+  'cs.friend': ['The princess is your friend', '公主成了你的朋友'],
+  'cs.c1': ['The dragon is snoring. Can you hear it?', '龙在打呼噜，听见了吗？'], 'cs.c2': ['From here you see all the turtles.', '从这里能看到所有的大龟。'], 'cs.c3': ['My braid? It is eleven years old.', '我的辫子？留了十一年了。'], 'cs.c4': ['Will you come back soon?', '你很快会再来吗？'],
 };

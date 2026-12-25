@@ -30,7 +30,7 @@ test('the answer: twice as hard and thirty more weight for the bar, exactly once
 
 test('with the boots together never more than 2.2 times, and still more than without them', () => {
   const F = plain(), e = F.primary, with_ = worthNow(F, e, { answer: true, combo: 3 }, true, SPRING).k * SPRING, without = worthNow(F, e, { answer: true, combo: 3 }, true, 1).k;
-  assert.ok(Math.abs(with_ - 2.2) < 1e-9); assert.equal(without, 2); assert.ok(!/derde/.test(TRICKS.boots.text[0]) && !/三分之一/.test(TRICKS.boots.text[1]));
+  assert.ok(Math.abs(with_ - 2.2) < 1e-9); assert.equal(without, 2); assert.ok(!/third/.test(TRICKS.boots.text[0]) && !/三分之一/.test(TRICKS.boots.text[1]));
 });
 
 test('dodging without looking: the second dodge after one that dodged nothing saves you, but its answer is an ordinary blow', () => {

@@ -1,0 +1,16 @@
+// SMALL GAMES: the words two phones say to each other for a game (together.js sends them, friends.js opens the door). Nothing else gets through,
+// nothing in them is worth anything: who won is only shown, never written down for a prize.
+//   { k: 'ask', id, to, g, v }   will you play        { k: 'in' | 'no', id }        { k: 'go', id, g, v, seed, ids, at }   it begins at this common time
+//   { k: 'l', id, n, l }  the moves from number n     { k: 'p', id, s, u, h }  where I drive     { k: 'd', id, s }  my result     { k: 'x', id }  I leave
+export const KEYS = ['memory', 'four', 'cards', 'race', 'bell', 'wake'];
+const obj = v => v && typeof v === 'object' && !Array.isArray(v), int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b, num = (v, a, b) => typeof v === 'number' && v >= a && v <= b, who = v => typeof v === 'string' && /^[a-z0-9]{4,16}$/.test(v);
+export function gameWord(m) {
+  if (!obj(m) || typeof m.id !== 'string' || !/^[a-z]{8}$/.test(m.id)) return null; const { k, id } = m, what = KEYS.includes(m.g) && int(m.v, 0, 9);
+  if (k === 'in' || k === 'no' || k === 'x') return { k, id };
+  if (k === 'ask') return what && who(m.to) ? { k, id, to: m.to, g: m.g, v: m.v } : null;
+  if (k === 'go') return what && int(m.seed, 0, 4294967295) && num(m.at, 0, 1e14) && Array.isArray(m.ids) && m.ids.length > 1 && m.ids.length < 5 && m.ids.every(who) && new Set(m.ids).size === m.ids.length ? { k, id, g: m.g, v: m.v, seed: m.seed, ids: m.ids.slice(), at: m.at } : null;
+  if (k === 'l') return int(m.n, 0, 400) && Array.isArray(m.l) && m.l.length < 41 && m.l.every(q => int(q, 0, 999)) ? { k, id, n: m.n, l: m.l.slice() } : null;
+  if (k === 'p') return num(m.s, 0, 9999) && num(m.u, -20, 20) && num(m.h, -4, 4) ? { k, id, s: m.s, u: m.u, h: m.h } : null;
+  if (k === 'd') return num(m.s, 0, 9999) ? { k, id, s: m.s } : null;
+  return null;
+}

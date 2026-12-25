@@ -112,7 +112,7 @@ async function run(t, noisy) {
   assert.equal(F.stats.level, 1);
   assert.equal(F.primary.boss, 'raijin');
   let moving = 0, distance = 0;
-  const counts = {}, casts = new Set(), reactions = new Set();
+  const counts = {}, casts = new Set(), reactions = new Set(); let helped = 0;
   for (let i=0; i<ticks; i++) {
     const { x, z } = F.player;
     const controls = pilot(F);
@@ -128,17 +128,18 @@ async function run(t, noisy) {
     if (step > .001) moving++;
     distance += step;
     for (const event of F.events) {
+      if (event.by) helped++;
+      if (event.type === 'reaction') reactions.add(event.name);
       counts[event.type] = (counts[event.type] || 0) + 1;
       if (event.type === 'cast') casts.add(event.skill);
-      if (event.type === 'reaction') reactions.add(event.name);
     }
   }
   assert.ok(F.t > 119.9 && F.t < 120);
   assert.equal(F.player.dead, 0);
   assert.ok(moving >= 6900 && distance > 500, 'continuous movement on the island');
   assert.ok(counts.swing > 35 && counts.dodge > 25 && counts.cast > 12);
-  assert.deepEqual(casts, new Set([1, 19, 23]));
-  assert.ok(reactions.has('surge') && counts.phase === 2);
+  assert.deepEqual(casts, new Set([1, 19, 23])); // three of your own; 16 asks for a staff
+  assert.equal(counts.phase, 2); assert.equal(helped, 0, 'no animal of yours does anything in the fight'); // it used to be the water friend that made the boss wet
   assert.equal(F.primary.phase, 3);
   assert.ok(F.primary.hp > 0 && F.hero.hp > 0);
   duel.prepare(pilot(F), I); W.step(hands); W.ev.length = 0; duel.step();

@@ -125,13 +125,13 @@ function createStory(X) {
   const lines = async l => { for (const [a, key, sec, o] of l) { if (gone.v) return; await talk(a, key, sec, { keep: true, ...o }); } }, help = () => { call = 24; A.princess.play('call', { once: true }); play('horn_far', { pitch: 1.6 }); };
   const arrive = () => { tell('seen'); help(); lines([[A.princess, 'cs.help', 3.2, { far: true }]]); }; // the first time you come: she calls, and you walk on
   const task = () => { const k = A.knight; tell('task'); k.play('wave', { once: true, then: () => k.play('talk') }); lines([[k, 'cs.k1', 3.2]]).then(() => { if (gone.v) return; help(); return lines([[A.princess, 'cs.help', 2.6, { far: true }], [k, 'cs.k2', 3.1], [k, 'cs.k3', 3.2]]); }).then(() => { if (gone.v) return; k.play('idle'); ui.say(t('cs.go'), { icon: 'grow', ms: 4200 }); }); };
-  // a fight before a door. Who loses a few times gets an easier one (the server knows how often): nobody stays outside for ever
-  async function fight(o) {
-    const { g, a, key } = o, r = await X.duel(g); if (gone.v) return false; if (!r?.won) { say(a, 'cs.lost', 3); return false; } tell(key); if (doors[key]) { open(key); play('gate'); say(a, 'cs.' + key + 'b', 3.4); } return true;
+  // a small puzzle before a door (echo/ask.js). As often as you like: nobody stays outside for ever
+  async function pass(o) {
+    const { g, a, key } = o, r = await X.ask(g); if (gone.v || !r?.won) return false; tell(key); if (doors[key]) { open(key); play('gate'); say(a, 'cs.' + key + 'b', 3.4); } return true;
   }
   const dragon = async () => {
     if (!told('d1')) { tell('d1'); await glimpse(() => { A.dragon.play('roar', { once: true }); play('horn', { pitch: 0.55 }); say(A.dragon, 'cs.d1', 3); }, { e: [6, F2 + 2, DZ - 23], l: [0, F2 + 1.6, D.z] }, { e: [3.4, F2 + 1.4, DZ - 26], l: [0, F2 + 2, D.z] }); if (gone.v) return; hush(); }
-    if (await fight({ g: C.guards[2], a: A.dragon, key: 'dragon' })) await braidFilm();
+    if (await pass({ g: C.guards[2], a: A.dragon, key: 'dragon' })) await braidFilm();
   };
   const braidFilm = () => glimpse(() => {
     A.dragon.play('bow', { once: true, then: () => A.dragon.play('sleep') }); A.princess.play('lean'); play('braid'); A.braid.down(1); w.fx.burst?.('petals', Q.braid.x, F2 + 1, Q.braid.z); lines([[A.dragon, 'cs.d2', 3], [A.princess, 'cs.p1', 3]]).then(() => gone.v || ui.say(t('cs.climb'), { icon: 'grow', ms: 4200 }));
@@ -157,8 +157,8 @@ function createStory(X) {
   function offers() {
     near = null; if (!F || busy || film || !p.ground) return; const K = Q.knight;
     if (!told('task') && !told('done')) offer('knight', K.x, K.y, K.z, 4.2, 'person', 'cs.talk', task); else offer('knight', K.x, K.y, K.z, 3, 'person', told('done') ? 'cs.up' : 'cs.talk', () => (told('done') ? X.hop({ x: 1.4, y: F3, z: Q.PT.z + 2.4, yaw: PI, quick: true }) : say(A.knight, 'cs.k4', 3.6)));
-    for (const o of guards) if (!told(o.key)) offer(o.key, o.g.x, o.g.y, o.g.z, 3.6, 'duel', 'do.duel', () => fight(o), t.of?.(o.g.name));
-    if (!told('dragon')) offer('dragon', D.x, D.y, D.z + 2, 6.5, 'duel', 'do.duel', dragon); else if (!told('done')) offer('braid', B.x, F2, B.z, 3, 'rope', 'cs.up1', grab); if (told('done') || p.y > F3 - 0.5) { offer('braid', B.x, F2, B.z, 2.4, 'rope', 'cs.up1', grab); const a = A.princess.at('chest'); offer('princess', a.x, F3, a.z, 2.6, 'heart', 'cs.talk', chat); }
+    for (const o of guards) if (!told(o.key)) offer(o.key, o.g.x, o.g.y, o.g.z, 3.6, 'ask', 'do.puzzle', () => pass(o), t.of?.(o.g.name));
+    if (!told('dragon')) offer('dragon', D.x, D.y, D.z + 2, 6.5, 'ask', 'do.puzzle', dragon); else if (!told('done')) offer('braid', B.x, F2, B.z, 3, 'rope', 'cs.up1', grab); if (told('done') || p.y > F3 - 0.5) { offer('braid', B.x, F2, B.z, 2.4, 'rope', 'cs.up1', grab); const a = A.princess.at('chest'); offer('princess', a.x, F3, a.z, 2.6, 'heart', 'cs.talk', chat); }
   }
   let said = 0; const chat = () => { A.princess.play('talk', { once: true }); talk(A.princess, 'cs.c' + (1 + said++ % 4), 3.6); };
 
@@ -221,7 +221,7 @@ function createStory(X) {
   const wish = () => { const K = Q.knight; if (!told('task') && !told('done')) return { key: 'cs.w1', text: ['cs.w1'], icon: 'person', x: K.x, y: K.y, z: K.z }; const k = told('done') ? null : told('dragon') ? ['cs.w5', 'rope'] : told('g2') ? ['cs.w4', 'duel'] : told('g1') ? ['cs.w3', 'duel'] : p.y > F0 - 4 ? ['cs.w2', 'duel'] : ['cs.go', 'grow']; return k && { key: k[0], text: [k[0]], icon: k[1], soft: true }; };
   return {
     get wish() { return wish(); }, get near() { return near; }, get busy() { return busy; }, get view() { return view || (p.y > F3 - 0.5 && hypot(p.x, p.z - Q.PT.z) < 4.6 ? TOP : null); }, update, hands, where, first: () => ready, pose() {}, stop() { if (busy) letGo(false); },
-    extra, relight() { shown = null; }, gaze, get folk() { return F; }, get room() { return inside; }, rooms, A, armour, doors, say, scenes: { arrive, task, dragon, braidFilm, twist, grab, fight }, told, tell,
+    extra, relight() { shown = null; }, gaze, get folk() { return F; }, get room() { return inside; }, rooms, A, armour, doors, say, scenes: { arrive, task, dragon, braidFilm, twist, grab, pass }, told, tell,
     dispose() { gone.v = true; room = 0; inside = null; outside(); if (follow) cam.follow = follow; stopHands?.(); for (const [, r] of naps.splice(0)) r(); layer.remove(); css.remove(); for (const k in doors) doors[k].g?.removeFromParent(); for (const k in rooms) rooms[k].removeFromParent(); w.lampsOf(); X.sound?.loop?.('cs_wind', null); X.sound?.loop?.('cs_snore', null); F?.dispose(); },
   };
 }

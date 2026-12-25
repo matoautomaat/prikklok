@@ -63,7 +63,8 @@ function pretend() {
 const ctx = pretend(), audio = createAudio(ctx), T = audio.test; T.bake(); after(() => audio.close());
 const me = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: Math.PI, ground: { look: 'grass' } }, step = (s, each) => { for (let t = 0; t < s; t += 0.05) { ctx.pass(0.05); each?.(); audio.flow(me, 0.05); T.pump(ctx.currentTime + 0.5); } };
 
-test('every sound the other files ask for exists', () => {
+test('every sound the other files ask for exists', async () => {
+  await import('../../web/sky/echo/dance.js'); // it adds its own loop to TUNES when the dances are fetched
   const dir = new URL('../../web/sky/', import.meta.url), read = d => readdirSync(new URL(d, dir)).filter(f => f.endsWith('.js')).map(f => [d + f, readFileSync(new URL(d + f, dir), 'utf8')]), asked = new Map();
   for (const [f, s] of [...read(''), ...read('echo/')]) if (!/audio\.js|music\.js|net\.js/.test(f)) for (const m of s.matchAll(/(?:audio\??\.play\??\.\(|\bS\.say\(|\bsnd\(|\bsound\((?:\w+, )?|\bsay\()'([a-z_0-9]+)'(?=[,)])/g)) if (!/ui\.$/.test(s.slice(0, m.index))) asked.set(m[1], f);
   assert.ok(asked.size > 25, 'found ' + asked.size); const ok = n => T.names.includes(n) || T.names.includes('ui_' + n) || Object.hasOwn(TUNES, n) || KINDS.includes(n) || n === 'land', /* play('land') is the landing: it picks land_<ground> itself */ LAND = /^echo\/(fair|haunt|castle|travel|lands_sound)/; assert.deepEqual([...asked].filter(([n, f]) => !ok(n) && !LAND.test(f)), []);

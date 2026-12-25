@@ -20,32 +20,23 @@ const fill = (el, now, max) => { el.style.transform = 'scaleX(' + Math.max(0, Ma
 export const PRAISE = 6;
 // What you just escaped, and how much of the same attack is still on its way.
 export function dodged({ part = 1, left = 0 }, word) {
-  if (!left) return word('Perfect ontweken','完美闪避');
+  if (!left) return word('Perfect dodge','完美闪避');
   const more = [, '一个', '两个', '三个', '四个', '五个'][left] || left + '个';
-  return part > 1 ? word('Weer ontweken, nog ' + left,'又躲开了，还有' + more) : word('Eerste ontweken, nog ' + left,'躲开第一个，还有' + more);
+  return part > 1 ? word('Dodged again, more to go: ' + left,'又躲开了，还有' + more) : word('First one dodged, more to go: ' + left,'躲开第一个，还有' + more);
 }
-// The companions help by themselves. With E on a keyboard you ask for it, or keep them waiting: this says what came of it.
-export function orderNote(ev, word) {
-  if (ev.type === 'hold') return ev.on ? word('Je vrienden wachten op je teken','伙伴待命，等你示意') : word('Je vrienden helpen weer vanzelf','伙伴会自动帮忙');
-  if (ev.type !== 'nohelp') return '';
-  if (ev.wait == null) return word('Er loopt niemand mee','没有伙伴同行');
-  if (ev.wait <= 0) return word('Nog te ver weg','离得太远了');
-  const n = Math.ceil(ev.wait);
-  return n === 1 ? word('Je vriend kan over 1 tel weer helpen','伙伴还要 1 秒') : word(`Je vriend kan over ${n} tellen weer helpen`, `伙伴还要 ${n} 秒`);
-}
-export function createHud({ root, t, word, w, store, save, settings, name: user, menu, back, near }) {
+export function createHud({ root, t, word, w, store, save, settings, name: user, menu, back, near, shared = null }) {
   const box = document.createElement('div');
   box.className = 'rt';
   box.innerHTML = `<div class="rt-journey" hidden>
-      <button class="rt-mini" title="${word('Uitrusting · I','装备 · I')}">${glyph('shield')}</button>
+      <button class="rt-mini" title="${word('Gear · I','装备 · I')}">${glyph('shield')}</button>
     </div>
     <div class="rt-field">
       <div class="rt-player"><div class="rt-face">${glyph('profile')}<b></b></div><div class="rt-info"><strong></strong><div class="rt-life"><u></u><i></i><span></span></div><small></small></div></div>
       <div class="rt-enemy"><strong></strong><div class="rt-life"><u></u><i></i><span></span></div><div class="rt-stun"><i></i></div><small></small></div>
-      <button class="rt-pause" aria-label="${word('Pauze','暂停')}">Ⅱ</button>
+      <button class="rt-pause" aria-label="${word('Pause','暂停')}">Ⅱ</button>
       <div class="rt-note" aria-live="polite"></div>
       <div class="rt-actions">
-        <div class="rt-drag"><span>${word('Verder slepen om te annuleren','向外拖动取消')}</span><span>${word('Laat los: geen spreuk','松手即取消')}</span></div>
+        <div class="rt-drag"><span>${word('Drag further to cancel','向外拖动取消')}</span><span>${word('Let go: no spell','松手即取消')}</span></div>
       </div>
     </div>`;
   root.append(box); root.classList.add('rt-arms'); // from now on the weapon has its place on the glass
@@ -76,9 +67,9 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
     timer = setTimeout(() => note.classList.remove('on'), ms);
   }
   function name(e) {
-    if (e.dummy) return word('Oefenpop','练习木人');
-    if (e.boss === 'raijin') return word('Raijin · Oerstorm','雷神 · 远古风暴');
-    if (e.boss === 'sovereign') return word('IJzeren Vorst','钢铁君主');
+    if (e.dummy) return word('Training dummy','练习木人');
+    if (e.boss === 'raijin') return word('Raijin · Primal Storm','雷神 · 远古风暴');
+    if (e.boss === 'sovereign') return word('Iron Sovereign','钢铁君主');
     if (GIANT[e.boss]) return t.of(GIANT[e.boss].name);
     return BY_ID[e.species] ? nameOf({ ...e, stage: e.stage || 0 }, t.lang === 'zh') : '';
   }
@@ -107,27 +98,27 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
   }
   function update(F, events, dt = 1 / 60) {
     const h = F.hero, e = F.primary; if (e !== shown) plate(e);
-    fill(heroHP, h.hp, h.max); fill(enemyHP, e.hp, e.max); fill(stagger, e.stagger, 100); fill(heroTrail, h.hp, h.max); fill(enemyTrail, e.hp, e.max); bar.classList.toggle('dazed', e.broken > 0);
+    const all = shared?.(e) || null, big = all || e; // TOGETHER: everybody's part added up (echo/mates_pack.js)
+    fill(heroHP, h.hp, h.max); fill(enemyHP, big.hp, big.max); fill(stagger, e.stagger, 100); fill(heroTrail, h.hp, h.max); fill(enemyTrail, big.hp, big.max); bar.classList.toggle('dazed', e.broken > 0);
     write(text, Math.ceil(h.hp) + ' / ' + h.max + (h.shield ? '  + ' + Math.round(h.shield) : ''));
-    write(enemyText, Math.ceil(e.hp) + ' / ' + e.max + (e.shield ? '  + ' + Math.round(e.shield) : ''));
+    write(enemyText, Math.ceil(big.hp) + ' / ' + big.max + (e.shield ? '  + ' + Math.round(e.shield) : ''));
     // Two things at most: this line is short, the bar of the animal is beside it.
-    write(status, [h.answer > 0 && word('Sla terug!','反击！') /* DODGE */, h.hover > 0 && word('Vlucht','飞行') + ' ' + Math.ceil(h.hover), h.combo > 1 && '×' + h.combo, F.hold && F.companions.length > 0 && word('Vrienden wachten','伙伴待命'), h.overcharge && !h.answer && word('Storm','风暴')].filter(Boolean).slice(0, 2).join('  ·  '));
+    write(status, [h.answer > 0 && word('Strike back!','反击！') /* DODGE */, h.hover > 0 && word('Flight','飞行') + ' ' + Math.ceil(h.hover), h.combo > 1 && '×' + h.combo, h.overcharge && !h.answer && word('Storm','风暴')].filter(Boolean).slice(0, 2).join('  ·  '));
     const n = practice?.count(); // straw has no life to show: what your blow, your string and a second were worth
-    if (practice) { bar.classList.toggle('is-quiet', !n); if (n) write(story, word(`Slag ${n.hit}  ·  reeks ${n.string}  ·  per seconde ${n.second}`, `单次 ${n.hit}  ·  连击 ${n.string}  ·  每秒 ${n.second}`)); }
-    else write(story, e.hp <= 0 ? '' : e.stun > 0 ? word('Verdoofd','眩晕') : tellOf(e) ? word(...tellOf(e)) : !wild ? word('Fase ','阶段 ') + e.phase : e.wet > 0 ? word('Nat · gebruik bliksem','潮湿 · 可用雷击') : '');
+    if (practice) { bar.classList.toggle('is-quiet', !n); if (n) write(story, word(`Hit ${n.hit}  ·  combo ${n.string}  ·  per second ${n.second}`, `单次 ${n.hit}  ·  连击 ${n.string}  ·  每秒 ${n.second}`)); }
+    else write(story, e.hp <= 0 ? '' : e.stun > 0 ? word('Stunned','眩晕') : tellOf(e) ? word(...tellOf(e)) : all ? all.line : !wild ? word('Phase ','阶段 ') + e.phase : e.wet > 0 ? word('Wet · use lightning','潮湿 · 可用雷击') : '');
     diamond.size(cw, ch); diamond.update(F, events); hints.fight(F, events, dt);
     const now = F.t ?? F.frame / 60; if (now < praised) praised = -99;
     for (const ev of events) {
       numbers.add(ev);
       if (ev.type === 'hit' && ev.to === e) jolt(enemyHP.parentNode, ev, settings); else if (ev.type === 'hurt') jolt(heroHP.parentNode, ev, settings);
       if (ev.type === 'perfect' && (ev.left || ev.part > 1 || now - praised > PRAISE)) { notice(dodged(ev, word)); praised = now; } // PHONE
-      const said = orderNote(ev, word); if (said) notice(said);
       if (ev.type === 'reaction' && REACTIONS[ev.name]) notice(t.of(REACTIONS[ev.name]));
     }
     const how = judge.word(judge.read(F, events, dt)); if (how && !practice) notice(word(...how)); // DODGE
     const hint = !hints.first && teach(F, events); if (hint && !practice) notice(word(...hint), 2600);
     // Stepped off a ledge: nobody can reach anybody, so say how the hunt goes on.
-    if (e.hp > 0 && !F.target && !F.result && e.y - F.player.y > .8) { if (above === 0) above = F.frame; else if (F.frame - above > 90) { above = F.frame + 210; notice(name(e) + (e.y - F.player.y > 5 ? word(' staat ver boven je', '在很高的地方') : word(' staat hoger. Spring omhoog', '在高处，跳上去'))); } } else above = 0;
+    if (e.hp > 0 && !F.target && !F.result && e.y - F.player.y > .8) { if (above === 0) above = F.frame; else if (F.frame - above > 90) { above = F.frame + 210; notice(name(e) + (e.y - F.player.y > 5 ? word(' is far above you', '在很高的地方') : word(' is higher up. Jump', '在高处，跳上去'))); } } else above = 0;
     numbers.draw(cw, ch, hold);
   }
   // The renderer has now updated the camera and resolved this frame's mesh visibility.

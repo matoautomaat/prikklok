@@ -13,7 +13,7 @@ import { createProfile } from '../../web/sky/profile.js';
 const T = { nl: texts('nl'), zh: texts('zh') }, ALL = [...Object.keys(MOVES), ...GIANT_MOVES.map(m => m.id)];
 const lost = f => { const w = console.warn, l = []; console.warn = (...a) => l.push(a.join(' ')); try { f(); } finally { console.warn = w; } return l; };
 
-test('every move explains itself, in Dutch and Chinese, with nothing left open', () => {
+test('every move explains itself, in English and Chinese, with nothing left open', () => {
   let n = 0; for (const [lang, t] of Object.entries(T)) for (const id of ALL) {
     let o, h; const w = lost(() => { o = infoOf(id, t); h = cardOf(o, t); }); assert.deepEqual(w, [], `${lang} ${id}`); n++;
     assert.ok(o.name && o.text && o.cost && o.wait && o.sign, id); assert.doesNotMatch(h, /undefined|NaN|null|\{\w\}|\[object/, `${lang} ${id}: ${h}`);
@@ -32,12 +32,12 @@ test('strong ones have more drops than taps, and a style counts', () => {
 
 test('in a fight it says how it works on who stands there', () => {
   const c = (species, level = 10) => ({ id: species, species, stage: 0, level, temper: 'calm', hue: 'plain' }), at = (mine, foe, id) => { const F = createField({ seed: 5, mine: [{ ...c(mine), moves: learnsOf(mine).slice(0, 4).map(q => q.move) }], theirs: [{ ...c(foe), moves: learnsOf(foe).slice(0, 4).map(q => q.move) }] }); return infoOf(id, T.nl, { p: F.preview(id), left: 3 }); };
-  const me = 'snippo'; for (const [foe, k] of [['bambas', 'good'], ['zijdra', 'bad'], ['lumi', 'even']]) { const o = at(me, foe, 'wicktap'); assert.equal(o.now[0].k, k, foe); assert.match(o.now[0].s, /Raakt voor \d+ tot \d+/); assert.match(o.cost, /nog 3 van/); }
+  const me = 'snippo'; for (const [foe, k] of [['bambas', 'good'], ['zijdra', 'bad'], ['lumi', 'even']]) { const o = at(me, foe, 'wicktap'); assert.equal(o.now[0].k, k, foe); assert.match(o.now[0].s, /Hits for \d+ to \d+/); assert.match(o.cost, /, 3 of \d+ left/); }
 });
 
-test('the book: a chip for every ability, and all of every kind can be opened', () => {
+test('a chip for every ability, and all of every kind can be opened; the book shows no battle moves any more', () => {
   for (const s of SPECIES) { const h = chipsOf(learnsOf(s.id).map(q => ({ id: q.move, level: q.level > 1 ? q.level : 0 })), T.nl); assert.equal(h.match(/data-info=/g).length, learnsOf(s.id).length, s.id); }
-  for (const f of ['book_dex.js']) /* friends do not fight any more: their own page has no moves (owner, 25-12-2026) */ assert.match(readFileSync(new URL('../../web/sky/echo/' + f, import.meta.url), 'utf8'), /chipsOf\(/);
+  for (const f of ['book.js', 'book_dex.js']) assert.doesNotMatch(readFileSync(new URL('../../web/sky/echo/' + f, import.meta.url), 'utf8').replace(/\/\/.*$/gm, ''), /chipsOf\(|movesOf\(|learnsOf\(/);
 });
 
 test('double speed is remembered, and an old save has it off', () => {

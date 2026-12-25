@@ -74,7 +74,7 @@ export function town(X,K){
   plazas(K,plots);facades(X,K);railway(K);
   for(const g of visits){
     const {x,z,d,seconds}=g,c=districts[d][4];
-    const sub=seconds?seconds+' s   /   '+(['forge','cinder','astro'].includes(g.id)?(zh?'刺激':'Snel'):(zh?'舒缓':'Rustig')):'';
+    const sub=seconds?seconds+' s   /   '+(['forge','cinder','astro'].includes(g.id)?(zh?'刺激':'Fast'):(zh?'舒缓':'Gentle')):'';
     const u=x+(g.kind==='show'||!seconds?6.75:3.64);
     sign(word(g),u,2.24,z+.25,4,0,sub,c);
     post(wood,u,1.31,z,.115,2.62);post(brass,u,.28,z,.23,.56);

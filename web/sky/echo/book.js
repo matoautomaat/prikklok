@@ -4,6 +4,7 @@
 // A page of its own (you.js, skills.js, bag.js, settings.js) = createX(ctx) -> { html(), after(sheet), tap(data, event) -> true: draw again, open(focus), leave(), changed(),
 //   frame?(dt, t), wide?, back?() -> true: it took one step back, view?(): which of its views (another one starts at the top), dot?(): something new, around?(): places beside the figure }
 // ctx = { store, save, t, zh, icon, glyph, audio, hooks, faces, beasts, w, C, stage, hero(), go(tab, focus), send(args), say(key, o), again(), figure(o), come(who), coming(), bosses(), touch() }
+import { page as peace, tapPage } from './pals.js'; // PALS
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { esc, ring, hearts } from '../ui.js';
 import { BY_ID, FAMILIES, TEMPERS, HUES, MAX_LEVEL } from './rules/species.js';
@@ -22,7 +23,7 @@ import { stateOf } from './dex.js';
 import { createMap } from './map.js';
 
 const RAIL = [['you', 'person'], ['skills', 'spark'], ['bag', 'bag'], ['friends', 'friend'], ['twelve', 'twelve'], ['map', 'map'], ['set', 'gear']], TABS = RAIL.map(q => q[0]), LIVE = ['you', 'skills', 'set'];
-const OLD = { me: f => ['you', f || 'wear'], gear: f => ['you', f], path: f => ['skills', f], make: f => ['bag', { shelf: 'use', kind: f }], home: f => ['bag', f ? { shelf: 'dear', spot: f } : { shelf: 'dear' }] }; // the names of before keep working
+const OLD = { me: f => ['you', f || 'wear'], gear: f => ['you', f], path: f => ['skills', f], make: f => ['bag', { shelf: 'use', kind: f }], home: () => ['bag', { shelf: 'dear' }] }; // the names of before keep working
 const NEAR = { head: [0.66, 1.38], face: [0.66, 1.38], back: [1.0, 1.12], umbrella: [2.1, 1.14, 0.42] }; // how much of you is in the picture: height, middle, seen from how high
 
 export async function createBook({ w, C, me, p, you, beasts, ui, audio, store, save, t, faces, hooks }) {
@@ -32,7 +33,7 @@ export async function createBook({ w, C, me, p, you, beasts, ui, audio, store, s
     <nav class="sky-rail" role="tablist">${RAIL.slice(0, 6).map(sign).join('')}<hr><button type="button" data-photo aria-label="${esc(t('photo'))}" title="${esc(t('photo'))}">${icon('camera')}</button>${sign(RAIL[6])}</nav>
     <div class="sky-sheet"><section class="sky-paper"></section><p class="bk-line" role="status"></p></div><button type="button" class="sky-round is-plain sky-shut" data-do="close" aria-label="${esc(t('close'))}">${icon('close')}</button>`);
   const $ = q => el.querySelector(q), stage = $('.sky-stage'), strip = $('.sky-strip'), around = $('.you-around'), large = $('.bk-art'), box = $('.sky-sheet'), sheet = box.firstChild, hint = $('.bk-line'); let tab = 'you', on = false, gone = false, pick = null, map = null, dirty = false, view = '', real = 0, first = false;
-  const mine = id => S().creatures.find(c => c.id === id), list = () => { const s = S(), k = c => (s.team.walk.includes(c.id) ? 200 : 0) + (s.team.fight.includes(c.id) ? 100 : 0) + c.level; return s.creatures.slice().sort((a, b) => k(b) - k(a)); };
+  const mine = id => S().creatures.find(c => c.id === id), list = () => { const s = S(), k = c => (s.team.walk.includes(c.id) ? 200 : 0) + c.level; return s.creatures.slice().sort((a, b) => k(b) - k(a)); };
   const act = (q, args) => store.do(q, args).catch(() => {}), again = () => { if (on) dirty = true; }, dex = createDex({ store, save, t, icon, faces, hooks, audio, again() { if (on && tab === 'twelve') dirty = true; } });
 
   // ------------------------------------------------------------ what every page gets
@@ -55,14 +56,14 @@ export async function createBook({ w, C, me, p, you, beasts, ui, audio, store, s
   const page = () => PAGES[tab] || (tab === 'skills' ? (PAGES.none ||= plain()) : null);
 
   // ------------------------------------------------------------ the three pages that have no file of their own
-  const slots = (key, ic) => { const s = S(); return `<div><h2>${icon(ic)}${esc(t(key === 'fight' ? 'team' : 'walk'))}</h2><div>${[0, 1, 2].map(i => { const c = mine(s.team[key][i]); return `<button type="button" data-slot="${key}" data-i="${i}" class="${c?.id === pick ? 'is-me' : ''}" aria-label="${esc(c ? nameOf(c, zh) : t(key === 'fight' ? 'team' : 'walk'))}">${c ? faceOf(c) : `<span class="sky-face">${icon('plus')}</span>`}</button>`; }).join('')}</div></div>`; };
   const meal = c => { const have = S().bag.dumplings; return c.level >= MAX_LEVEL ? 0 : Math.min(have, Math.max(1, Math.ceil((xpFor(c.level) - c.xp) / DUMPLING_XP))); }; // one tap: to the next level, or as far as they go
   const PAGE = {
     friends() {
-      const s = S(), c = mine(pick) || list()[0]; if (!c) return `<p class="sky-empty">${esc(t('noFriends'))}</p>`; pick = c.id; const k = BY_ID[c.species], f = FAMILIES[k.family], m = meal(c), ready = canGrow(c, s.bag.shards), miss = k.grows.shards - (s.bag.shards[k.family] | 0);
+      const s = S(), c = mine(pick) || list()[0]; if (!c) return `<p class="sky-empty">${esc(t('noFriends'))}</p>`; pick = c.id; const k = BY_ID[c.species], f = FAMILIES[k.family], m = meal(c), ready = canGrow(c, s.bag.shards), q_ = peace(c, s, t), miss = k.grows.shards - (s.bag.shards[k.family] | 0);
       const more = c.stage ? '' : ready ? `<button type="button" class="sky-bar is-main" data-grow><span>${esc(t('grow'))}</span></button>` : `<p class="sky-soon">${icon('grow')}${esc(c.level < k.grows.level ? t('growAt', { k: k.grows.level }) : t('growNeed', { k: miss }))}</p>`;
       return `<div class="sky-name"><h1>${esc(nameOf(c, zh))}</h1>${ring(c.level, c.level >= MAX_LEVEL ? 1 : c.xp / xpFor(c.level), f.color, t('level', { k: c.level }))}</div><p class="sky-sub"><i class="sky-dot-f" style="--c:${f.color}"></i>${esc([t.of(f.name), t.of(TEMPERS[c.temper]?.name), c.hue !== 'plain' && t.of(HUES[c.hue]?.name)].filter(Boolean).join(' · '))}${hearts(c.hearts | 0)}</p>
-        <div class="sky-two-b">${c.level < MAX_LEVEL ? `<button type="button" class="sky-bar" data-feed ${m ? '' : 'disabled'}><span>${icon('dumpling')}${esc(t('feed'))}${m ? `<small>${m}</small>` : ''}</span></button>` : ''}${more}</div><div class="sky-slots">${slots('walk', 'paw')}</div>`;
+        ${q_.go}${q_.skill}${q_.next}
+        <div class="sky-two-b">${c.level < MAX_LEVEL ? `<button type="button" class="sky-bar" data-feed ${m ? '' : 'disabled'}><span>${icon('dumpling')}${esc(t('feed'))}${m ? `<small>${m}</small>` : ''}</span></button>` : ''}${more}</div>`;
     },
     twelve: () => dex.html(),
     map() {
@@ -116,10 +117,6 @@ export async function createBook({ w, C, me, p, you, beasts, ui, audio, store, s
   function stroke() { // tap somebody of your own: he likes it
     const B = now.B; if (!B) return; B.do(tab === 'friends' ? 'happy' : 'look'); audio.play?.('pick'); if (tab === 'friends' && mine(pick)) act('pet', { id: pick });
   }
-  function put(key, i) { // a place in the team: this friend goes there. Tap him again to take him off (three always fight)
-    const s = S(), l = s.team[key].slice(), was = l.indexOf(pick); if (was === i) { if (key === 'fight') return; l.splice(i, 1); } else if (was >= 0) { if (l[i]) l[was] = l[i]; else l.splice(was, 1); if (i < l.length) l[i] = pick; else l.push(pick); } else if (i < l.length) l[i] = pick; else l.push(pick);
-    act('team', { [key]: [...new Set(l)].slice(0, 3) }); audio.play?.('tap'); now.B?.do('hop');
-  }
   // another sign of the book, or one that somebody asks for by its old name
   function turnTo(to, focus = null, first = false) {
     if (OLD[to]) [to, focus] = OLD[to](focus); if (!TABS.includes(to)) to = tab; if (!first) page()?.leave(); tab = to; focus_ = focus; dex.open(tab === 'twelve' ? focus : null); if (tab === 'friends' && focus && mine(focus)) pick = focus; if (!mine(pick)) pick = list()[0]?.id || null;
@@ -127,8 +124,8 @@ export async function createBook({ w, C, me, p, you, beasts, ui, audio, store, s
   }
   const step = by => { const i = TABS.indexOf(tab); turnTo(TABS[(i + by + TABS.length) % TABS.length]); audio.play?.('tap'); };
   listen(el, 'click', e => {
-    const b = e.target.closest('button'), d = b?.dataset; if (!b || d.do === 'close' || !on) return; if ('tab' in d) { audio.play?.('tap'); turnTo(d.tab); } else if ('photo' in d) hooks.photo(); else if (page()) { if (page().tap(d, e)) draw(false); } else if (d.dex || tab === 'twelve' && !d.c) { if (dex.tap(d, e)) draw(); } else if (d.c) { pick = d.c; if (tab === 'twelve') tab = 'friends'; audio.play?.('tap'); draw(); now.B?.do('hop'); }
-    else if (d.slot) { const c = mine(S().team[d.slot][+d.i]); if (c && c.id !== pick && S().creatures.length <= 3) { pick = c.id; draw(); } else put(d.slot, +d.i); } else if ('feed' in d) { const c = mine(pick), n = c && meal(c); if (n) { act('feed', { id: c.id, n }); now.B?.do('eat', { then: () => now.B?.do('happy') }); audio.play?.('gem'); } } else if ('grow' in d) hooks.grow(mine(pick));
+    const b = e.target.closest('button'), d = b?.dataset; if (!b || d.do === 'close' || !on) return; if ('tab' in d) { audio.play?.('tap'); turnTo(d.tab); } else if ('photo' in d) hooks.photo(); else if (page()) { if (page().tap(d, e)) draw(false); } else if (d.dex || tab === 'twelve' && !d.c) { if (dex.tap(d, e)) draw(); } else if (d.pal) { tapPage(d, mine(pick), store); audio.play?.('tap'); draw(); } else if (d.c) { pick = d.c; if (tab === 'twelve') tab = 'friends'; audio.play?.('tap'); draw(); now.B?.do('hop'); }
+    else if ('feed' in d) { const c = mine(pick), n = c && meal(c); if (n) { act('feed', { id: c.id, n }); now.B?.do('eat', { then: () => now.B?.do('happy') }); audio.play?.('gem'); } } else if ('grow' in d) hooks.grow(mine(pick));
     else if (d.area) { audio.play?.('check'); hooks.goto(d.area); }
   });
   // the wheel of the mouse scrolls the list, wherever it stands: also on the edge of the paper or next to it. Above the row of friends it goes sideways

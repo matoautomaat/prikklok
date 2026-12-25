@@ -12,7 +12,7 @@ import { maker } from './finds_shapes.js';
 const { sin, cos, abs, min, max, hypot, atan2, exp, PI } = Math, TAU = PI * 2, clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x), mix = (a, b, k) => a + (b - a) * k, wrap = a => a - TAU * Math.round(a / TAU), calm = (a, b, dt, w) => a + (b - a) * (1 - exp(-w * dt));
 export const PIVOT = 1.25, LONG = 1.75, DEEP = 1.12, SINK = 4.6; // the hinge above the floor; hinge to mouth; how deep your feet stand in it; how fast you sink under the umbrella after a shot, m/s (from up here 2.1 would take a minute)
 const FUSE = 0.95, WIDE = 1.15, RIM = 7, UPS = [17, 27]; // s; how far it can turn to each side, rad; how far from the edge the wind begins and every bow ends, m; how fast you go up at the nearest and the farthest place, m/s
-const TEXTS = { 'cn.in': ['Kruip erin', '钻进去'], 'cn.name': ['Kanon', '大炮'], 'cn.fire': ['Vuur', '发射'], 'cn.out': ['Eruit', '出来'], 'cn.aim': ['Draai met je duim', '用拇指转动'], 'cn.open': ['Springknop: je paraplu', '按跳跃键：打开伞'] };
+const TEXTS = { 'cn.in': ['Climb in', '钻进去'], 'cn.name': ['Cannon', '大炮'], 'cn.fire': ['Fire!', '发射'], 'cn.out': ['Get out', '出来'], 'cn.aim': ['Turn with your thumb', '用拇指转动'], 'cn.open': ['Jump button: your umbrella', '按跳跃键：打开伞'] };
 
 // how long you are in the air, with the same steps as sim.js: up with v, and down from y to floor
 export function airTime(v, y, floor) { let t = 0; do { v = max(-P.MAXFALL, v - P.G * DT); y += v * DT; t += DT; } while ((y > floor || v > 0) && t < 30); return t; }
