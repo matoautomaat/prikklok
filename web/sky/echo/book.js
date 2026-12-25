@@ -31,7 +31,7 @@ export async function createBook({ w, C, me, p, you, beasts, ui, audio, store, s
   const el = ui.view('book', 'sky-book', `<div class="sky-stage"><div class="you-around"></div><div class="bk-art"></div><div class="sky-strip"></div></div>
     <nav class="sky-rail" role="tablist">${RAIL.slice(0, 6).map(sign).join('')}<hr><button type="button" data-photo aria-label="${esc(t('photo'))}" title="${esc(t('photo'))}">${icon('camera')}</button>${sign(RAIL[6])}</nav>
     <div class="sky-sheet"><section class="sky-paper"></section><p class="bk-line" role="status"></p></div><button type="button" class="sky-round is-plain sky-shut" data-do="close" aria-label="${esc(t('close'))}">${icon('close')}</button>`);
-  const $ = q => el.querySelector(q), stage = $('.sky-stage'), strip = $('.sky-strip'), around = $('.you-around'), large = $('.bk-art'), box = $('.sky-sheet'), sheet = box.firstChild, hint = $('.bk-line'); let tab = 'you', on = false, gone = false, pick = null, map = null, dirty = false, view = '', real = 0;
+  const $ = q => el.querySelector(q), stage = $('.sky-stage'), strip = $('.sky-strip'), around = $('.you-around'), large = $('.bk-art'), box = $('.sky-sheet'), sheet = box.firstChild, hint = $('.bk-line'); let tab = 'you', on = false, gone = false, pick = null, map = null, dirty = false, view = '', real = 0, first = false;
   const mine = id => S().creatures.find(c => c.id === id), list = () => { const s = S(), k = c => (s.team.walk.includes(c.id) ? 200 : 0) + (s.team.fight.includes(c.id) ? 100 : 0) + c.level; return s.creatures.slice().sort((a, b) => k(b) - k(a)); };
   const act = (q, args) => store.do(q, args).catch(() => {}), again = () => { if (on) dirty = true; }, dex = createDex({ store, save, t, icon, faces, hooks, audio, again() { if (on && tab === 'twelve') dirty = true; } });
 
@@ -143,7 +143,7 @@ export async function createBook({ w, C, me, p, you, beasts, ui, audio, store, s
     if (!on || e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented) return; const a = document.activeElement, way = WAY[e.code], done = () => { e.preventDefault(); e.stopImmediatePropagation(); };
     if (way) {
       if (a?.type === 'range' && way[0] || a?.tagName === 'SELECT' && way[1]) return; done(); ui.root.classList.add('is-keys'); if (el.contains(a) && a?.dataset.node && page()?.move?.(...way)) return draw(); const l = [...el.querySelectorAll('button:not(:disabled),input:not(:disabled),select')].filter(b => b.offsetWidth || b.type === 'checkbox');
-      const i = el.contains(a) && l.includes(a) ? next(middle(a), l.map(middle), way) : l.indexOf(sheet.querySelector('[aria-pressed=true]:not(:disabled),.is-main:not(:disabled),button:not(:disabled)')); if (i >= 0) { l[i].focus({ preventScroll: true }); l[i].scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+      const i = el.contains(a) && l.includes(a) && !(first && a.dataset.do === 'close') ? next(middle(a), l.map(middle), way) : l.indexOf((tab === 'you' && around.querySelector('[aria-pressed=true],[data-place]')) || sheet.querySelector('[aria-pressed=true]:not(:disabled),.is-main:not(:disabled),button:not(:disabled)')); first = false; if (i >= 0) { l[i].focus({ preventScroll: true }); l[i].scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
     } else if (e.repeat || a?.tagName === 'SELECT') return;
     else if (e.code === 'KeyQ' || e.code === 'KeyE') { done(); step(e.code === 'KeyQ' ? -1 : 1); }
     else if (e.code === 'KeyB' || e.code === 'KeyI' && tab === 'you' || e.code === 'KeyK' && tab === 'skills') { done(); hooks.close(); }
@@ -155,7 +155,7 @@ export async function createBook({ w, C, me, p, you, beasts, ui, audio, store, s
   const api = {
     late, // the parts that come after: the stage and your skills
     warm() { return late.then(() => { const some = () => { if (!gone && !on && !PAGES.you.warm()) setTimeout(some, 60); }; some(); }); }, // the pictures of what you have, a few at a time
-    open(to, focus) { on = true; busy = false; w.look.follow(at.x, at.y, at.z); w.look.time?.(DAY, true); if (focus && !to && mine(focus)) to = 'friends'; turnTo(to || tab, focus, true); },
+    open(to, focus) { on = first = true; busy = false; w.look.follow(at.x, at.y, at.z); w.look.time?.(DAY, true); if (focus && !to && mine(focus)) to = 'friends'; turnTo(to || tab, focus, true); },
     close() { page()?.leave(); on = false; dex.leave(); theatre(); calm(false); clear(); floor.visible = false; drag = null; hint.classList.remove('is-on'); },
     back() { const P = page(); if (!P?.back?.()) return false; audio.play?.('tap'); draw(); return true; }, // one step back in the page itself
     changed() { if (on) dirty = true; },
