@@ -74,10 +74,8 @@ export function blades(kit) {
   // ---- 42
   const swallow = (at, size, beat, k = 1, spin = 0) => { const n = sin(beat) > 0 ? 'b_bird1' : 'b_bird2'; kit.style(0x3f7fb4, 0x3f7fb4, .8 * k, 0).board(n, at, size * 1.14, undefined, spin); kit.style(0x9fd0f0, 0xffffff, k, .08).board(n, a.copy(at).addScaledVector(kit.back, .015), size, undefined, spin); };
   function flock(F, dt) {
-    const h = F.hero, act = h.action, on = h.prime[42], T = kit.age, sky = 0x4aa0dc;
+    const act = F.hero.action, T = kit.age, sky = 0x4aa0dc;
     if (act?.skill === 42 && act.t < act.contact) { held(); const u = smooth(act.t / act.contact); a.copy(grip).lerp(tip, u); kit.style(sky, 0xffffff, .9, .4).beam('line', grip, a, .05, .08); star(a, .2, 0x8cd0f4, T); kit.light(0xb8e4ff, .4 * u, a); }
-    if (on && kit.hidden <= 0) { kit.hand(e1, 'l'); kit.bone(d, 'upperarm_l'); const n = on.left, left = on.until - F.t, size = .36;
-      for (let i = 0; i < n; i++) { const q = i / max(1, n), hop = Math.abs(sin(T * 2.4 + i * 2.1)) ** 8 * .05; b.copy(e1).lerp(d, .1 + q * 1.15); b.y += .2 + hop + (q > .5 ? .05 : 0); swallow(b, size, noise(Math.floor(T * 1.4 + i * .37)) > .72 || left < 1 ? T * 40 : -1); } }
     for (let i = birds.length; i--;) { const q = birds[i]; q.t += dt; if (q.t > .7) { birds.splice(i, 1); continue; } q.at.addScaledVector(q.v, dt); q.v.y += dt * 5; b.copy(q.at); swallow(b, .44, q.t * 46, 1 - smooth((q.t - .4) / .3), .35); }
     for (const f of F.fields) {
       if (f.kind2 !== 'arrow') continue; let s = arrows.get(f); if (!s) arrows.set(f, s = { tail: [], y: 1.05, t: 0, i: arrows.size }); s.seen = T; s.t += dt; const goal = f.prey && !(f.prey.hp <= 0) ? kit.chest(c, f.prey).y - f.y : 1.05; s.y += (goal - s.y) * (1 - Math.exp(-dt * 7));

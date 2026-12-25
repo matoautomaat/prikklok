@@ -16,7 +16,7 @@ cell('orb', 96, 96, (g, w) => { const c = w / 2; blob(g, c, c, c, .5); const q =
 POSE[19] = (row, a, t, { smooth }) => { const k = smooth(t / .06) * (1 - smooth((t - .1) / .08)); const to = (i, v) => row[i] = mix(row[i], v, k); to(3, -1.4); to(4, -.75); to(5, .9); to(7, -.1); to(10, .22); to(12, 1.4); to(13, -.75); to(14, .9); };
 
 export default { ids: [19, 25, 29, 40, 44], make(kit) {
-  const { V, style } = kit, a = V(), b = V(); let bear = null, roar = 0, bubbles = [], bursts = [], drops = [], cuts = [], gives = [], done = 0;
+  const { V, style } = kit, a = V(), b = V(); const dome = [V(), V(), V(), V()]; let bear = null, roar = 0, bubbles = [], bursts = [], drops = [], cuts = [], gives = [], done = 0;
   const puff = (at, n, force, size, up = .6) => { for (let i = 0; i < n; i++) { const h = i / n * TAU + random(), v = force * (.6 + random() * .7); kit.fly({ cell: 'puff', at: a.set(at.x + sin(h) * .2, at.y + .15 + random() * .35, at.z + cos(h) * .2), v: b.set(sin(h) * v, up * random(), cos(h) * v), drag: 3.2, life: .5 + random() * .35, size, to: size * 2.3, edge: CLOUD, core: 0xffffff, add: .1, alpha: .5, cut: .6 }); } };
   return {
     event(ev, F) {
@@ -34,7 +34,8 @@ export default { ids: [19, 25, 29, 40, 44], make(kit) {
       const p = kit.p, act = H.action;
       // 29: it swells round you with your hands, stands for a moment as one clear ball, and bursts into rings
       if (act?.skill === 29 && act.t < act.contact) { const u = clamp(act.t / act.contact), r = .5 + .75 * smooth(u), w = 1 + .05 * sin(kit.age * 24); style(AIR, PALE, .75 * u, .5).board('bubble', a.set(p.x, p.y + .95, p.z), r * 2 * w, r * 2 / w, sin(kit.age * 5) * .3); }
-      for (const o of bubbles) { o.t += dt; const u = o.t / .55, r = o.r * (1 - (1 - min(1, o.t / .22)) ** 2.4) + .8, f = 1 - smooth((u - .35) / .65); a.set(o.x, o.y + .5 + r * .25, o.z); style(AIR, PALE, f, .5, max(0, u - .45) * .8).board('bubble', a, r * 2, r * 1.7, o.t * 1.2); style(0x2aa892, PALE, f * .8, .3).flat('ring', o.x, o.y, o.z, r, o.t, .08); }
+      for (const o of bubbles) { o.t += dt; const u = o.t / .55, r = o.r * (1 - (1 - min(1, o.t / .22)) ** 2.4) + .8, f = 1 - smooth((u - .35) / .65), k = 1 - smooth(o.t / .3), w = min(2.6, r); // a dome that stands on the ground and fades into it: a whole ball was cut off there in one hard line
+        a.set(kit.right.x, 0, kit.right.z).normalize().multiplyScalar(w); b.set(o.x, o.y + .05, o.z); style(AIR, PALE, k, .5, u * .6); kit.quad('bubble', dome[0].copy(b).sub(a), dome[1].copy(b).add(a), dome[2].copy(b).add(a).setY(b.y + w), dome[3].copy(b).sub(a).setY(b.y + w), .5, 1, 0, 1); style(0x2aa892, PALE, f * .8, .3).flat('ring', o.x, o.y, o.z, r, o.t, .08); }
       bubbles = bubbles.filter(o => o.t < .55);
       // 19: small clouds under your feet as long as it lasts, a grey one that waits and then bursts
       if (H.cloud) { for (let i = 0; i < 2; i++) { const h = kit.age * 3 + i * PI; style(CLOUD, 0xffffff, .75, .1).board('puff', a.set(p.x + sin(h) * .28, p.y + .1, p.z + cos(h) * .28), .55, .34, h); } style(CLOUD, 0xffffff, .5, .3).flat('glow', p.x, p.y, p.z, .8); if (hypot(p.vx || 0, p.vz || 0) > 2 && random() < dt * 14) kit.fly({ cell: 'puff', at: a.set(p.x, p.y + .12, p.z), v: b.set(0, .2, 0), life: .45, size: .3, to: .6, edge: CLOUD, core: 0xffffff, add: .1, alpha: .45, cut: .6 }); }
