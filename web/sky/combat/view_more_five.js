@@ -84,7 +84,8 @@ export default { ids: [50, 51, 52, 53, 54], make(kit) {
     if (!thrown) { if (plate) plate.visible = false; empty(tips); return; }
     if (!plate) { plate = weapon('shield', F.stats.shieldTint); plate.name = 'spell-shield'; plate.scale.setScalar(1.45); kit.scene.add(plate); plate.userData.first = true; }
     spin += dt * 26; const y = thrown.y + .95; plate.visible = true; a.set(thrown.x, y, thrown.z); if (tips.length) a.lerp(tips[0], .25);
-    plate.position.copy(a); plate.rotation.set(-PI / 2 + .12, 0, spin); put(tips, a, 12);
+    plate.position.copy(a); plate.rotation.set(-PI / 2 + .55, 0, spin); put(tips, a, 12); // tipped a little, so its face is seen from behind you too
+    kit.style(0xff9a20, 0xfff0c0, .3, .6).board('glow', a, 1.7);
     kit.style(0xe09028, 0xfff2c8, .85, .5).ribbon('silk', tips, tips.length, u => .95 * (1 - u * .7), u => 1 - u);
     for (let i = 0; i < 2; i++) { const q = spin * -1 + i * PI; b.set(a.x + sin(q) * .72, y, a.z + cos(q) * .72); c.set(a.x + sin(q + 1) * .72, y, a.z + cos(q + 1) * .72); kit.style(0xffb040, 0xffffff, .9, .6).beam('streak', b, c, .16, .04); }
     kit.style(0x201408, 0x201408, .3, 0).flat('glow', a.x, kit.ground(a.x, a.z, thrown.y), a.z, .6);
