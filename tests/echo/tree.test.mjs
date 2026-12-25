@@ -126,10 +126,10 @@ test('three places: a page of now saves three, an older one four, and a save alw
 const flat = (stats, e = {}) => createCombat({ player: { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, ground: true }, stats: { ...stats, crit: 0 }, floor: () => 0, enemies: [{ id: 'one', species: 'theepo', level: 60, x: 0, y: 0, z: 2, yaw: 0, ...e }] });
 const learned = tree => statsOf({ ...older({ level: 12 }), tree });
 test('no point is lost in rounding: many small blows, sips and scratches add up to what the page promises', () => {
-  const cuts = (stats, n = 60) => { const F = flat(stats), e = F.primary, was = e.hp; for (let i = 0; i < n; i++) hit(F, e, 5, 'physical', 0, {}); return (was - e.hp) / n / 5; };
+  const cuts = (stats, n = 60) => { const F = flat(stats), e = F.primary, was = e.hp; for (let i = 0; i < n; i++) { e.stagger = 0; hit(F, e, 5, 'physical', 0, {}); } return (was - e.hp) / n / 5; };
   const bare = learned({}).attack; assert.ok(Math.abs(cuts(learned({})) / bare - 1) < .005);
   for (const n of [1, 2, 3]) { const st = learned({ hand: n }); assert.ok(Math.abs(cuts(st) / st.attack - 1) < .005, `hand ${n}`); }
-  const sips = stats => { const F = flat(stats); F.hero.hp = 1; for (let i = 0; i < 100; i++) hit(F, F.primary, 10, 'physical', 0, {}); return F.hero.hp - 1; };
+  const sips = stats => { const F = flat(stats); F.hero.hp = 1; for (let i = 0; i < 100; i++) { F.primary.stagger = 0; hit(F, F.primary, 10, 'physical', 0, {}); } return F.hero.hp - 1; };
   assert.equal(sips(learned({})), 0); const st = learned({ skin: 1, drink: 1 }); assert.ok(Math.abs(sips(st) - 1000 * st.attack * st.leech) <= 1);
   const lost = stats => { const F = flat(stats); F.hero.hp = F.hero.max = 1e5; for (let i = 0; i < 100; i++) { F.hero.safe = 0; hurt(F, { shape: 'disc', kind: 'disc', x: 0, y: 0, z: 0, range: 3, radius: 3, damage: 7, element: 'physical', source: F.primary }); } return 1e5 - F.hero.hp; };
   const a = lost(learned({})); assert.equal(a, 700); assert.ok(Math.abs(lost(learned({ skin: 1 })) / 700 - 1 + GIFTS.skin.add.defence) < .003);
@@ -184,7 +184,7 @@ test('the service refuses what the rules refuse, and a request sent twice counts
 test('two phones at once: the whole tree of one of them, never both added up', async () => {
   for (let i = 0; i < 30; i++) {
     const G = await world(); await G.do('hero', { enter: true }); G.me().hero.level = 4; const a = { hand: 3, wrist: 1 }, b = { tough: 2, stand: 2 };
-    await Promise.all([G.raw('hero', { rid: 'a' + i, tree: a }), G.raw('hero', { rid: 'b' + i, tree: b }), G.raw('hero', { rid: 'c' + i, equip: 'staff0' }), G.raw('hero', { rid: 'd' + i, kit: 'bow', skills: [19, 23, 1, 16] })].sort(() => r() - .5));
+    await Promise.all([G.raw('hero', { rid: 'phone-a-' + i, tree: a }), G.raw('hero', { rid: 'phone-b-' + i, tree: b }), G.raw('hero', { rid: 'phone-c-' + i, equip: 'staff0' }), G.raw('hero', { rid: 'phone-d-' + i, kit: 'bow', skills: [19, 23, 1, 16] })].sort(() => r() - .5));
     const h = G.me().hero; assert.ok([a, b].some(t => JSON.stringify(t) === JSON.stringify(h.tree))); assert.equal(freeOf(h), 0); assert.equal(h.gear.weapon, 'staff0'); assert.deepEqual(h.kits.bow, [19, 23, 1, 16]); assert.deepEqual(h.kits.sword, [1, 16, 38, 23]);
   }
 });

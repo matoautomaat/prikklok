@@ -3,7 +3,7 @@
 // second and only while a controller is connected; nothing here touches a fight (controller.js) or walking (input.js).
 export const EVERY = 50, REPEAT = [9, 3]; // ms between two looks; looks before a held direction repeats, and between repeats
 const A = 0, B = 1, LEFT = 4, RIGHT = 5, VIEW = 8, START = 9, WAYS = { 12: [0, -1], 13: [0, 1], 14: [-1, 0], 15: [1, 0] };
-const PAGES = ['.st-pause:not([hidden])', '.rt-journal:not([hidden])', '.sky-view.is-on:not(.sky-load)'], PRESS = 'button:not(:disabled),select:not(:disabled),a[href],summary,input:not(:disabled)';
+const PAGES = ['.st-pause:not([hidden])', '.sky-view.is-on:not(.sky-load)'], PRESS = 'button:not(:disabled),select:not(:disabled),a[href],summary,input:not(:disabled)';
 
 // Which of these places comes next in a direction. from, spots: { x, y } middles. -> its number, or -1
 export function next(from, spots, [dx, dy]) {
