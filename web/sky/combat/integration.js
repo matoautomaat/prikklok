@@ -558,7 +558,7 @@ export function createHunt(context) {
     if (L.lookX || L.lookY) quiet = 1.2; else quiet = Math.max(0, quiet - dt);
     if (small) lens.step(dt, { me, F, turned: !!(L.lookX || L.lookY), reduced: settings.reduced, touch: input.touch }); // CAMERA: a little aside, so that you see both (fight_lens.js)
     else {
-    if (huge && !C.under) tallLens.round(framing, dt, C, me, Math.atan2(e.x - me.x, e.z - me.z), d, quiet > 0); // GIANT: rock behind you: round you to a side where there is room
+    if (huge) tallLens.round(framing, dt, C, me, Math.atan2(e.x - me.x, e.z - me.z), Math.max(d, view.giants.room(F.primary)), quiet > 0); // GIANT: rock or a pillar behind you: round you to a side where there is room
     if (!quiet) {
       const adjust = steer({ e, danger: intro > 1 && danger, me, yaw: cam.yaw - (huge ? tallLens.side : 0), now: cam.now, fov: w.camera.fov, aspect: w.camera.aspect, tight: F.locked || intro < 1 || e.boss && d > 5 });
       const limit = e.boss && d > 6 ? 3 : danger && danger !== e ? 2.8 : 2.2;
