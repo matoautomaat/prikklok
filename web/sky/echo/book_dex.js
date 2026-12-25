@@ -6,7 +6,7 @@
 import { esc } from '../ui.js';
 import { SPECIES, BY_ID, FAMILIES, RARITY } from './rules/species.js';
 import { nameOf } from './rules/grow.js';
-import { HABITAT } from './rules/habitat.js';
+import { AFTER, HABITAT } from './rules/habitat.js';
 import { skillOf, SKILL_NOTE } from './rules/grow.js';
 import { PX, faceOf, ghostOf, greyOf } from './faces.js';
 import * as rules from './rules/giants.js'; // the store needs it too, so it is there already
@@ -41,7 +41,7 @@ export function createDex({ store, save, t, icon, faces, hooks, audio, again = (
   function page() {
     const s = S(), id = kind, g = G(id), k = BY_ID[id], state = stateBy(id), f = g?.family || k.family, L = list(), own = s.creatures.filter(c => c.species === id), sky = hooks.sky(), on = g ? 0 : form ?? (formOf(s, id, 1) ? 1 : 0), no = g ? g.no : noOf(id, on, SPECIES, giants.length);
     const head = `<div class="dx-top"><button type="button" data-dex="back" aria-label="${esc(t('dex.back'))}">${icon('back')}</button><span>${esc(t('dex.no', { k: no }))}</span>${L.length > 1 ? `<button type="button" data-dex="step" data-v="-1" aria-label="${esc(t('dex.prev'))}">${icon('back')}</button><button type="button" data-dex="step" data-v="1" class="is-r" aria-label="${esc(t('dex.next'))}">${icon('back')}</button>` : ''}</div>`;
-    const den = g ? null : HABITAT[id], helped = den && s.homes?.[id]?.n > 0, home = g || state === CAUGHT && !helped ? '' : `<h2 class="dx-h">${esc(den ? t.of(den.name) : t('dex.home'))}</h2><p>${esc(den ? t.of(helped ? den.line : den.find) : t('dex.homeLater'))}</p>`; // where its home is; and once you helped there: the line you wrote about it
+    const den = g ? null : HABITAT[id], helped = den && s.homes?.[id]?.n > 0, home = g || state === CAUGHT && !helped ? '' : `<h2 class="dx-h">${esc(den ? t.of(den.name) : t('dex.home'))}</h2><p>${esc(den ? t.of(helped ? s.homes[id].q ? AFTER : den.line : den.find) : t('dex.homeLater'))}</p>`; // where its home is; and once you helped there: the line you wrote about it
     if (state === UNMET) { // only a hint, and no name
       const h = g ? null : hintOf(k), way = g ? `<p>${esc(g.hint ? t.of(g.hint) : t('dex.giantHint'))}</p>` : `<p>${esc(t('dex.hint'))}</p><div class="sky-chips">${h.area ? chip('map', been(h.area)) : ''}${h.time ? chip(h.time, t('time.' + h.time)) : ''}${h.weather ? chip(h.weather, t('weather.' + h.weather)) : ''}</div>`;
       return `${head}<div class="sky-roll dx-page"><h1>${esc(t('unknown'))}</h1>${way}${home}</div>`;
