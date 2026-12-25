@@ -8,7 +8,7 @@ import { joints, ended, rammed, curve, pour, MIGHT, reachOf, partsOf, hush as si
 import { kitOf, rate, read, choose, free, take, finish, clash, mend, hush, roam, shown as inView, RUN } from './rt_brain.js';
 import { act as doing, answer, begin as habit, due, open as opening, patient, spent, stop } from './rt_habits.js'; // the one habit of every kind
 import { apart, coast } from './rt_walk.js';
-import { hart, raise } from './rt_bellhart.js'; // BELLHART
+import { LIFE as DEER, hart, raise } from './rt_bellhart.js'; // BELLHART
 
 // The long, heavy moves. Different species share silhouettes, not timings. The quick blows are in rt_kits.js; which
 // comes when is decided in rt_brain.js. Only the masked king and his helpers still go through a fixed list.
@@ -130,7 +130,7 @@ function hurtsAt(F, e, b) {
 }
 const soonest = l => l.length === 2 ? l[1] : l[0]; // a run hurts when it arrives, a shower with its first stone
 function lifeAt(raw, i, boss, level, species) {
-  if (boss) return ((boss === 'raijin' ? 1350 : boss === 'sovereign' ? 1450 : 1040) + level * 24) * (GIANTS[boss] ? GREAT : 1);
+  if (boss) return ((boss === 'raijin' ? 1350 : boss === 'sovereign' ? 1450 : 1040) + level * 24) * (GIANTS[boss] ? GREAT : 1) * (boss === 'bellhart' ? DEER : 1);
   const second = i && !raw.pack, plain = ((second ? 60 : 139) + 4 * level) * lifeOf(species, second);
   return plain * (second ? 1 : EXTRA) * (1 + LONGER * Math.min(1, level / 8) - .01 * clamp(level - 8, 0, 20)) * (raw.pack ? SHARE[raw.pack - 1] * (raw.leads ? LEADER : 1) : 1);
 }

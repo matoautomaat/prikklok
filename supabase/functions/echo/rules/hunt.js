@@ -1,6 +1,7 @@
 // The real-time branch uses the same player row, per-player lock and fight ledger as field.js.
 // Fighting is only fighting: a hunt ends in one reward and nothing in it helps to make a friend. A beaten animal is gone
 // and leaves one or two things for making lanterns. Inputs never carry stats, damage or loot.
+import { trophy } from './wear.js';
 import { BY_ID } from './species.js';
 import { GIANT, GIANTS, FIRST_FOUR, NEAR } from './giants.js';
 import { LIE, meetingStars } from './catch.js';
@@ -139,6 +140,7 @@ async function endOpen(x, h, { wildFor, engine, fresh, giantResult }) {
       x.learn(out, x.p.team.walk.map(id => ({ id, n: 8 + w.level * 2 })));
     }
     giantResult(x, big, out, out.won, r.result === 'lose', r.phase - 1);
+    const left = out.won ? trophy(p, big, x.roll) : null; if (left) { out.trophy = left; x.part('owned'); } // TROPHY
     return close(out);
   }
   // Every animal that fell is paid, also when you ran or lost afterwards. The first one, or the leader of the group, gives the equipment.
