@@ -108,7 +108,7 @@ export const FILES = {
   'nature/rock.webp': 'c2564bd2cbdpi',
   'nature/stone.webp': 'ca161736d85kw',
   'nature.pack': 'b2d2e65c5e303g',
-  'peak.pack': '19b96801edosau',
+  'peak.pack': '6ccf25c648rmbr',
   'people/asami_0.webp': '97f1ccc3e2xtc',
   'people/asami_0f.webp': '7ad11d4d4c9q4',
   'people/asami_0s.webp': 'e9217577e9fpm',

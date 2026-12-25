@@ -20,7 +20,7 @@ export const LAY = {
   },
   peak: {
     s_peak_jade1: [-42.5, 30, 0], s_peak_reed1: [8, -59, 0], s_peak_reed2: [43.5, -29, 0], s_peak_reed3: [-2.5, -32.5, -12], s_peak_quartz1: [-42.5, 46, 0], s_peak_quartz2: [51, 8.5, 0], s_peak_quartz3: [-25, -64.5, 0], s_peak_quartz4: [-6.5, 63.5, 0],
-    s_crown_star1: [-11, -1.5, 126], s_crown_star2: [-1.5, -28, 126], s_crown_amber1: [14.5, -12, 126], s_crown_amber2: [-15, -17, 126], s_crown_jade1: [5, 1, 126], s_crown_jade2: [-1.5, 8, 115.7],
+    s_crown_star1: [-11, -1.5, 126], s_crown_star2: [-1.5, -28, 126], s_crown_amber1: [14.5, -12, 126], s_crown_amber2: [-15, -17, 126], s_crown_jade1: [5, 1, 126], s_crown_jade2: [9, -20.5, 126],
   },
 };
 // x, z, about how high, and where its front looks
