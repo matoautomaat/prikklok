@@ -2,6 +2,7 @@
 // node --test tests/sky/realtime-in-sight.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { PerspectiveCamera, Vector3 } from '../../web/vendor/three-0.188.0/three-wok.min.js';
 import { inTheWay } from '../../web/sky/aside.js';
 import { createCamera } from '../../web/sky/camera.js';
@@ -55,4 +56,10 @@ test('the lens stands aside for a group only, and goes back without a jerk when 
   assert.ok(most > .3 && most < 1.2, 'aside: ' + most); let was = cam.now.side, jump = 0; cam.view = null;
   for (let i = 0; i < 120; i++) { cam.follow(me, DT, { C, still: true }); jump = Math.max(jump, Math.abs(cam.now.side - was)); was = cam.now.side; }
   assert.ok(jump < .06, 'a jerk of ' + jump); assert.ok(Math.abs(was) < .01); lens.begin(0); assert.equal(view.slide, 0, 'nothing is left for the next fight');
+});
+test('what opens by itself lives with the first one, never opens under your feet, and costs nothing when nothing is near', () => {
+  const read = f => readFileSync(new URL('../../web/sky/' + f, import.meta.url), 'utf8'), w = read('world.js');
+  assert.match(w, /h\.sk\.u = m\.sk\.u/, 'the lamps on the quay follow the evening of the ship'); assert.match(w, /h\.color = m\.color/, 'a straw figure still takes a colour');
+  assert.match(w, /thin\(dissolve\(h, false, veiled\), '2\.2', '4\.6', veiled, true\)/); assert.match(w, /above \? ' && uFloor\.x \+ hn \*/, 'only what is above the floor');
+  assert.match(w, /loose\.clear\(\)/, 'gone with the land'); assert.match(read('herd.js'), /open && !P\.solid && d - r < \(r < 2\.5 \? 3\.6 : 1\.4\)/); assert.match(read('echo/berth.js'), /w\.opens\?\.\(port\.group, port\.signs\)/);
 });
