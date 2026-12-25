@@ -95,6 +95,7 @@ function deal(A, n, before, after) {
     // nobody fits? the first homes near the camp are never empty: then for a moment one more of a kind that is not at the others
     if (!out[i] && s.near && !s.k) out[i] = pick(R, SPECIES, sp => (order.some(j => j !== i && slots[j].near && out[j]?.id === sp.id) ? 0 : weigh(sp, true)));
     if (!out[i] && s.home.busy) out[i] = pick(R, SPECIES, sp => (cap(sp) > 1 ? weigh(sp, true) : 0)); // BUSY: rather one more of a kind than nobody
+    if (!out[i] && s.home.busy) out[i] = pick(R, SPECIES, sp => (sp.rarity === 'rare' || sp.rarity === 'mythic' ? 0 : likes(sp, A.key) / (1 + out.filter(q => q?.id === sp.id).length * out.filter(q => q?.id === sp.id).length))); // and where nobody of this land likes the ground (a pool in a wood) somebody of this land all the same
   }
   return out;
 }
