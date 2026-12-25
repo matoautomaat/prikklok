@@ -24,7 +24,7 @@ export function createNametag({ C, w, me, ui, audio, store, save, root, t, wilds
   function look() {
     for (const q of L) spare.push(q); L.length = 0; const W = wilds(), cam = w.camera, e = cam.matrixWorld.elements, k = Math.tan((cam.fov || 50) * Math.PI / 360), far = giants(); if (!W?.list && !far?.length) return;
     for (const [id, o] of [...(W?.list || []), ...(far || []).map(g => [g.id, g])]) {
-      const b = o.b; if (o.giant ? !o.on : !o.B?.body || o.bye || o.gift || o.out || !o.giant && o.wild?.stage > 1) continue; const d = Math.max(0, Math.hypot(b.x - me.x, b.z - me.z, (b.y - me.y) * 0.7) - (o.giant ? 5 : 0)); if (d > TAG.keep) continue;
+      const b = o.b; if (o.giant ? !o.on : !o.B?.body || o.bye || o.gift || o.out || o.lent || !o.giant && o.wild?.stage > 1) continue; const d = Math.max(0, Math.hypot(b.x - me.x, b.z - me.z, (b.y - me.y) * 0.7) - (o.giant ? 5 : 0)); if (d > TAG.keep) continue;
       const y = b.y + Math.max(0.5, (b.h || 0.6) * 0.8), dx = b.x - e[12], dy = y - e[13], dz = b.z - e[14], f = -(dx * e[8] + dy * e[9] + dz * e[10]), sx = (dx * e[0] + dy * e[1] + dz * e[2]) / (f * k * (cam.aspect || 1)), sy = (dx * e[4] + dy * e[5] + dz * e[6]) / (f * k);
       const q = spare.pop() || {}; q.id = id; q.o = o; q.wild = o.wild; q.d = d; q.side = Math.min(1, Math.abs(sx)); q.seen = f > 0.3 && Math.abs(sx) < 0.98 && Math.abs(sy) < 0.98; L.push(q);
     }

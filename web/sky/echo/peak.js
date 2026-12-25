@@ -16,7 +16,7 @@ const STOREY = { crack: ['A', 'A2'], gap: ['A', 'pit'], hall_a: ['A', 'A2'], hal
 const FOUR = ['nian', 'krakel', 'diepbek', 'donderwiek'], BEFORE = { nian: 'canyon', krakel: 'tempel', diepbek: 'oever', donderwiek: 'under', holle: 'hart' }, TURN = { nian: -0.3 }; // where you stand again when it was too strong; how far a fight turns in its lair, so that no dead tree stands before the lens
 
 export function createPeak(X) {
-  const { C, w, cam, p, t, save, ui, store } = X, Q = C.plan, me = X.me, look = X.look || w.look, camera = w.camera, V = new THREE.Vector3(), crowd = () => X.crowd?.() || X.beasts || null, told = k => !!save.told('pk.' + k), tell = k => save.tell('pk.' + k), root = ui.layer('pk-layer'), dist = (x, y, z) => hypot(me.x - x, me.y - y, me.z - z); C.late();
+  const { C, w, cam, p, t, save, ui, store } = X, Q = C.plan, me = X.me, look = X.look || w.look, camera = w.camera, V = new THREE.Vector3(), crowd = () => X.crowd?.() || X.beasts || null, told = k => !!save.told('pk.' + k), lent = new Set(), tell = k => save.tell('pk.' + k), root = ui.layer('pk-layer'), dist = (x, y, z) => hypot(me.x - x, me.y - y, me.z - z); C.late();
   const play = (n, o) => { if (X.sound?.has?.(n)) X.sound.play(n, o); else if (!X.sound) X.audio?.play?.({ quake: 'land_stone', growl: 'glide', tilefall: 'land_stone' }[n] || 'glide', o); }, loop = (id, n, o) => X.sound?.loop?.(id, n, o);
   let R = null, gone = false, near = null, busy = '', view = null, T = 0, real = 0, room = '', kIn = 0, shake = 0, film = null, still = 0, sheet = null, bird = null, hidden = null, quiet = 0; const lan = { x: 0, y: -99, z: 0, power: 0, lit: true, up: 0.1 }, naps = [], nap = s => new Promise(r => naps.push([s, r]));
   const css = document.createElement('style'); css.textContent = `.pk-ask{position:absolute;left:50%;bottom:calc(var(--b,20px) + 18px);transform:translateX(-50%);width:min(88vw,330px);max-height:calc(100% - var(--b,20px) - 48px);overflow-y:auto;overscroll-behavior:contain;padding:13px 14px 12px;border-radius:20px;background:rgba(20,24,40,.90);color:#eef2f8;pointer-events:auto;text-align:center;box-shadow:0 10px 40px rgba(6,8,26,.5)}.pk-ask h2{margin:0 0 9px;font:600 17px/1.3 var(--serif,serif);color:#ffdca6}.pk-ask div{display:grid;gap:7px}.pk-ask button{appearance:none;border:1px solid rgba(255,226,174,.28);border-radius:13px;padding:9px 8px;min-height:42px;background:rgba(255,255,255,.06);color:inherit;font:500 16px/1.2 var(--serif,serif);cursor:pointer}`; document.head.append(css);
@@ -30,7 +30,7 @@ export function createPeak(X) {
     for (const g of C.guards) {
       const d = dist(g.x, g.y, g.z), own = LAIR_OF[g.id], on = own ? room === own || room === HALL[g.id] && (g.id !== 'holle' || Q.opened) : !room && d < 52, f = figure[g.id] ||= { off: 0 };
       if (on) { f.off = 0; f.o = GI.show(g.id); f.on = f.o?.B?.body ? 0 : (f.on || 0) + dt; } else if (f.o?.B && playing !== g.id && ((f.off += dt) > 6 || d > 90)) { GI.show(g.id, false); f.o = null; }
-      if (f.o?.B) f.o.B.root.visible = (on || playing === g.id) && f.o !== alone; // never two of them in one lair
+      if (f.o?.B) f.o.B.root.visible = (on || playing === g.id) && f.o !== alone && !lent.has(g.id); // never two of them in one lair
     }
     for (const g of C.guards) { // nobody walks through a giant; when it has bowed its head lies further out
       if (playing || busy || !figure[g.id]?.o?.B?.root.visible || abs(p.y - max(g.y, -44)) > 4) continue; const dx = p.x - g.x, dz = p.z - g.z, d = hypot(dx, dz) || 1, r = bowed(g.id) ? 8.6 : 5.2; if (d >= r) continue; const v = (p.vx * dx + p.vz * dz) / d, k = min(r - d, 6 * dt); p.x += dx / d * k; p.z += dz / d * k; if (v < 0) { p.vx -= dx / d * v; p.vz -= dz / d * v; }
@@ -54,8 +54,9 @@ export function createPeak(X) {
   }
   // GIANT: the fight in real time (combat/lair.js, combat/integration.js) borrows the body that stands here. realtime: filled in by it, says for which giant.
   const calls = {}, LAIR = {
+    lend(id, on) { if (on) lent.add(id); else lent.delete(id); }, // a friend fights this one: you see his (mates_foes.js), yours waits out of the picture
     realtime: null, bowed,
-    body: id => { const o = GI.at(id); return o?.B?.body && !o.busy && !film && !busy && !calling && (!playing || playing === id) ? o.B : null; },
+    body: id => { const o = GI.at(id); return o?.B?.body && !lent.has(id) && !o.busy && !film && !busy && !calling && (!playing || playing === id) ? o.B : null; },
     awake: id => seen(id) && !playing && !calling && T > peace && !busy && !film && !GI.at(id)?.busy && !!GI.at(id)?.B?.body && drawn(id), // never one that you cannot see yet
     fresh: id => T - (when[id] ?? -9) < 2, // you have just seen it come: it goes on at once
     heard(id) { // the service knows that you are here; told again after half an hour
@@ -183,7 +184,7 @@ export function createPeak(X) {
   const offer = (id, x, y, z, r, icon, key, use, name) => { const d = hypot(p.x - x, p.z - z); if (d > r || abs(p.y - y) > 2.4 || near && near.d < d) return; near = { id, d, x, z, icon, label: t(key), name, use }; };
   function offers() {
     near = null; if (busy || film || playing || calling || !p.ground) return; for (const q of LIFT) if (open(q.id)) offer('lift.' + q.id, q.x, q.y, q.z, 1.9, 'rope', 'pk.liftgo', () => choose(q.id));
-    for (const g of C.guards) { if (GI.at(g.id)?.B?.body ? !drawn(g.id) : !(figure[g.id]?.on > 12)) continue; /* never a button for a giant that is not there yet */ if (bowed(g.id) && dist(g.x, me.y, g.z) < 10.8) { offer('g.' + g.id, g.x, g.y < -44.5 ? -44 : g.y, g.z, 10.5, 'heart', 'do.pet', () => pat(g), t.of?.(g.name)); continue; } if (!seen(g.id) && when[g.id] === undefined) continue; /* first you see it */ if (LAIR.realtime?.(g.id)) continue; /* GIANT: no button, you strike or it sees you */ offer('g.' + g.id, g.stand.x, g.stand.y, g.stand.z, 6.5, 'duel', 'do.duel', () => meet(g), t.of?.(g.name)); }
+    for (const g of C.guards) { if (lent.has(g.id)) continue; if (GI.at(g.id)?.B?.body ? !drawn(g.id) : !(figure[g.id]?.on > 12)) continue; /* never a button for a giant that is not there yet */ if (bowed(g.id) && dist(g.x, me.y, g.z) < 10.8) { offer('g.' + g.id, g.x, g.y < -44.5 ? -44 : g.y, g.z, 10.5, 'heart', 'do.pet', () => pat(g), t.of?.(g.name)); continue; } if (!seen(g.id) && when[g.id] === undefined) continue; /* first you see it */ if (LAIR.realtime?.(g.id)) continue; /* GIANT: no button, you strike or it sees you */ offer('g.' + g.id, g.stand.x, g.stand.y, g.stand.z, 6.5, 'duel', 'do.duel', () => meet(g), t.of?.(g.name)); }
     if (!Q.opened && room === 'heart') { const n = lit(); offer('door', Q.door.x, Q.door.y, Q.door.z + 2.2, 8, 'lantern', n < 4 ? 'pk.door' : 'pk.go', () => (n < 4 ? lights() : opening())); }
   }
   const pat = g => { const B = GI.at(g.id)?.B; if (B) B.do('happy', { then: () => { if (!gone && B.body) B.do('bow'); } }); play('breath', { vol: 0.8, at: [g.x, g.y + 2, g.z], reach: 14 }); w.fx.burst?.('hearts', mix(g.x, me.x, 0.4), me.y + 2.2, mix(g.z, me.z, 0.4)); };
@@ -193,7 +194,7 @@ export function createPeak(X) {
   const since = {}, drawn = id => { if (!look.isWaiting?.(GI.at(id).B.root)) return true; since[id] ??= T; return T - since[id] > 4; }; // the graphics card is still getting ready for it: a first sight waits for that, never long
   function lairs() { // over the threshold: the lift goes from now on, everything falls silent, and the server hears that you are here
     let hushed = 0; for (const g of C.guards) { const r = ROOM_AT[g.id], y = g.y < -44.5 ? -44 : g.y, inn = hypot(me.x - r[0], me.z - r[1]) < (g.id === 'diepbek' ? 8.8 : g.r - 1.5) && abs(me.y - y) < 4; if (inn && !bowed(g.id)) hushed = 1;
-      if (inn && !playing && !busy && p.ground && !bowed(g.id) && hypot(me.x - g.x, me.z - g.z) < hypot(g.stand.x - g.x, g.stand.z - g.z) + 1.2 && GI.at(g.id)?.B?.body && drawn(g.id) && (!seen(g.id) || here[g.id] === 1)) { here[g.id] = 2; if (!(when[g.id] > T - 90)) sight(g); }
+      if (inn && !playing && !busy && p.ground && !lent.has(g.id) && !bowed(g.id) && hypot(me.x - g.x, me.z - g.z) < hypot(g.stand.x - g.x, g.stand.z - g.z) + 1.2 && GI.at(g.id)?.B?.body && drawn(g.id) && (!seen(g.id) || here[g.id] === 1)) { here[g.id] = 2; if (!(when[g.id] > T - 90)) sight(g); }
       if (playing || inn === !!here[g.id]) continue; /* GIANT: not in the middle of a fight */ here[g.id] = inn ? 1 : 0; if (!inn) continue; store?.do?.('lair', { id: g.id })?.then?.(() => { heard = { id: g.id, at: Date.now() }; import('./duel.js').catch(() => {}); const c = store.state?.team?.fight?.[0], own = store.state?.creatures?.find(q => q.id === c); if (own) crowd()?.load?.(own.species)?.catch?.(() => {}); /* what a fight needs comes while you look round */ }, () => {}); if (!told('l.' + g.id)) { tell('l.' + g.id); ui.say(t('pk.lift'), { icon: 'rope', ms: 3600 }); lift(g.id); } else if (!bowed(g.id)) ui.say(t('pk.quiet'), { icon: 'night', ms: 2200 }); }
     if (hushed !== quiet) { quiet = hushed; if (!playing) X.audio?.music?.(quiet ? 'off' : 'walk'); }
   }

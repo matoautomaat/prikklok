@@ -289,9 +289,11 @@ export function createHunt(context) {
     leave('escape'); settle(true); if (g) { parts.resto?.lair?.back(g.id); lair.rest(3); } // GIANT
   }
   const reach = o => (DRAW[options.stats.family] || WEAPON) + (o.b.r || .4) + .9;
+  let busyTold = -1e9;
   function start() {
     if (blocked() || cooldown > 0) return;
     if (yard?.near(p, DRAW[options.stats.family] || WEAPON) && p.ground) { exercise(); return; } // HANDS
+    const own = nearby(), mate = !(own?.wild && distance(p, own.b) <= reach(own)) && parts.friends?.foes?.near(p, WEAPON + .9); if (mate) { air(); if (performance.now() - busyTold > 4000) { busyTold = performance.now(); ui.say(t('together.fights', { n: mate }), { icon: 'person' }); } return; } // a friend fights here: his fight, one at a time (mates_foes.js); one of your own within your blow goes first
     const big = lair?.hand(); if (big && settled()) { if (!rouse(big, true)) { air(); if (!lair.ticket(big.g) && store.offline) ui.say(word('Even geen verbinding', '暂时没有网络'), { icon: 'offline' }); } return; } // GIANT
     const n = nearby();
     if (n?.boss) { hunt({ boss: n.boss }); return; }

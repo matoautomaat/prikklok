@@ -7,14 +7,15 @@
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { createTogether, createLine } from './together.js';
 import { floorAt } from '../sim.js';
-import { createTeller } from './mates_say.js';
+import { createTeller, fightOf } from './mates_say.js';
+import { createFoes } from './mates_foes.js';
 
 const FAR = 85, BODIES = 5, LIGHT = 3.5, HELLO = 7, RACE = 40, BACK = 9000, NAMES = ['#fff3d6', '#dcefe2', '#f7dfd6', '#dfe6f5', '#f1e0f0']; // metres you see somebody at, figures at once, metres from where the light figure is enough, metres for a wave, metres to run along with somebody who just began, ms you can wave back
 const hash = s => { let h = 7; for (const c of s) h = Math.imul(h, 31) + c.charCodeAt(0) | 0; return h >>> 0; };
 
-export function createFriends({ w, C, me, X, ui, audio, save, t, call = null, here = 'isles', line = null, trials = () => null, climb = () => null, quiet = () => false, store = null, same = null, busy = () => '' }) {
+export function createFriends({ w, C, me, X, ui, audio, save, t, call = null, here = 'isles', line = null, trials = () => null, climb = () => null, quiet = () => false, store = null, same = null, busy = () => '', crowd = () => null, wild = () => null, lair = () => null, film = () => false, calm = false }) {
   const group = new THREE.Group(), figs = new Map(), greeted = new Set(), doc = w.renderer.domElement.ownerDocument, win = doc.defaultView, conf = win.STAFF_CONFIG || {}, talk = line || (conf.url && conf.key ? o => createLine({ url: conf.url, key: conf.key, ...o }) : null), can = !!(call && talk);
-  const OUT = {}, nearby = [], say = createTeller(), web_ = () => win.performance.now(); let checks = 0, check = null, told = null; // say: what you hold, who walks along, your fight (mates_say.js)
+  const OUT = {}, nearby = [], say = createTeller(), web_ = () => win.performance.now(); const foes = createFoes({ w, C, me, crowd, wild, lair, same, reduced: calm }); let checks = 0, check = null, told = null; // say: what you hold, who walks along, your fight (mates_say.js)
   const time = (now, sent, got) => { checks = 0; same?.measure(now, sent, got); recheck(); }, recheck = () => { clearTimeout(check); if (!same || same.about < 350 || checks++ >= 2) return; check = setTimeout(async () => { if (!T) return; const a = web_(), q = await call('together').catch(() => null); if (T && q) same.measure(q.now, a, web_(), false); recheck(); }, 15000); }; // a slow answer says less well what time it is: asked twice more at most
   let T = null, on = false, waving = 0, near = null, built = -9, real = 0, road = null, lastRun = null, said = null, gong = null, leave = null; const ears = new Set(), door = { send: m => T?.race(m), hear: f => { ears.add(f); return () => ears.delete(f); } }; /* race.js: join(mates) */ group.name = 'friends'; group.userData.first = true; w.scene.add(group);
 
@@ -29,7 +30,7 @@ export function createFriends({ w, C, me, X, ui, audio, save, t, call = null, he
   // ---------------------------------------------------------------- they come and go
   const look = P => ({ ...P.look, who: P.look.who });
   function come(P) { const F = { P, c: null, p: { ground: null, jumps: undefined, dead: 0, stun: 0 }, o: {}, X: {}, tag: null, d: 1e3, wave: 0, face: 0, run: null, runT: 0 }; F.tag = tag(P.name, hash(P.id)); figs.set(P.id, F); if (!greeted.has(P.name)) { greeted.add(P.name); ui.say(t('together.here', { n: P.name }), { icon: 'person' }); audio.play?.('pick', { vol: 0.5 }); } }
-  function go(P) { const F = figs.get(P.id); if (!F) return; figs.delete(P.id); bare(F); untag(F); if (near?.F === F) near = null; }
+  function go(P) { const F = figs.get(P.id); if (!F) return; figs.delete(P.id); foes.leave(P); bare(F); untag(F); if (near?.F === F) near = null; }
   function bare(F) { if (F.c) { w.people.remove(F.c.id); F.c = null; } }
   const roadOf = () => { const q = trials(); return q ? { now: q.now ?? q.run ?? null, last: q.last ?? null, start: q.start } : null; }; // echo/trials.js: the run you are on, the last one you finished, and how to begin one
   const run = (P, id, s) => { const F = figs.get(P.id); if (!F) return; if (s > 0) { F.run = null; if (road?.id === id || lastRun?.id === id || F.d < 40) ui.say(t('together.time', { n: P.name, s: s.toFixed(1).replace('.', t.lang === 'zh' ? '.' : ',') }), { icon: 'flag', ms: 4200 }); } else { F.run = id; F.runT = 14; } };
@@ -47,7 +48,7 @@ export function createFriends({ w, C, me, X, ui, audio, save, t, call = null, he
   const GROUND = { look: 'grass' }, VINE = {};
 
   return {
-    can, get on() { return on; }, get near() { return near; }, figs, get talk() { return T; },
+    can, foes, get on() { return on; }, get near() { return near; }, figs, get talk() { return T; },
     get state() { return !on ? 'off' : T?.state || 'wait'; }, get names() { return [...figs.values()].map(F => F.P.name); }, get dots() { return [...figs.values()].filter(F => F.o.x != null).map(F => ({ x: F.o.x, z: F.o.z, name: F.P.name, color: '#b5402f', r: 4.4 })); },
     set(v) { on = !!v; if (on) start(); else { stop(); greeted.clear(); } },
     update(dt, tm) {
@@ -62,7 +63,7 @@ export function createFriends({ w, C, me, X, ui, audio, save, t, call = null, he
       T.update(OUT);
       const g = climb(); if (g !== gong) { unjoin(); gong = g; leave = g?.join(door) || null; }
       const R = roadOf(); if (R?.now?.id !== road?.id) { road = R?.now || null; if (road) T.run(road.id, 0); } if (R?.last && R.last !== lastRun) { if (said) T.run(R.last.id, R.last.s); lastRun = R.last; } said ||= true;
-      near = null; nearby.length = 0; if (same) same.folk.length = 0; if (!figs.size) return; for (const F of figs.values()) { const o = F.o; if (!F.P.at(o)) continue; const v = Math.hypot(o.vx, o.vz); o.pace = (o.pace || 0) + (v - (o.pace || 0)) * Math.min(1, dt * 9); o.still = o.pace < 0.4 ? (o.still || 0) + dt : 0; same?.folk.push(o); } /* also in a fight: the animals look at them as well */ if (quiet()) { for (const F of figs.values()) { if (F.c) F.c.root.visible = false; F.tag.visible = false; } return; } /* a fight or a film: nobody walks through it */ const cam = w.camera.position, dot = 2 * Math.tan((w.camera.fov || 50) * Math.PI / 360) / (w.renderer.domElement.clientHeight || 800) /* one dot of the screen, a metre away */, L = nearby; for (const F of figs.values()) { if (F.o.x == null) continue; F.d = Math.hypot(F.o.x - me.x, F.o.y - me.y, F.o.z - me.z); if (F.runT > 0) F.runT -= dt; L.push(F); } L.sort((a, b) => a.d - b.d);
+      near = null; nearby.length = 0; if (same) same.folk.length = 0; if (!figs.size) return foes.draw(dt, !film()); for (const F of figs.values()) { const o = F.o; if (!F.P.at(o)) continue; F.fight = fightOf(F.P, web_()); foes.see(F.P, F.fight, o); /* asked for once a picture: what happened in it is said only once */ const v = Math.hypot(o.vx, o.vz); o.pace = (o.pace || 0) + (v - (o.pace || 0)) * Math.min(1, dt * 9); o.still = o.pace < 0.4 ? (o.still || 0) + dt : 0; same?.folk.push(o); } /* also in a fight: the animals look at them as well */ foes.draw(dt, !film()); if (quiet()) { for (const F of figs.values()) { if (F.c) F.c.root.visible = false; F.tag.visible = false; } return; } /* a fight or a film: nobody walks through it */ const cam = w.camera.position, dot = 2 * Math.tan((w.camera.fov || 50) * Math.PI / 360) / (w.renderer.domElement.clientHeight || 800) /* one dot of the screen, a metre away */, L = nearby; for (const F of figs.values()) { if (F.o.x == null) continue; F.d = Math.hypot(F.o.x - me.x, F.o.y - me.y, F.o.z - me.z); if (F.runT > 0) F.runT -= dt; L.push(F); } L.sort((a, b) => a.d - b.d);
       L.forEach((F, i) => {
         const o = F.o, show = i < BODIES && F.d < (F.c ? FAR + 6 : FAR); if (!show) bare(F); else if (!F.c && real - built > 0.6) { built = real; F.c = w.people.make('mate:' + F.P.id, look(F.P)); F.c.lightAt = LIGHT; F.since = real; F.seen = false; F.n = 0; }
         if (F.c && !F.seen) {
@@ -81,6 +82,6 @@ export function createFriends({ w, C, me, X, ui, audio, save, t, call = null, he
     },
     watch(tale, fell) { say.watch(tale, fell); }, // after every step of the rules: is there a fight, and what happened in it
     keep() { if (!T || OUT.x == null) return; say.doing('book', ''); T.update(Object.assign(OUT, { vx: 0, vy: 0, vz: 0, anim: null })); }, // a book is open: you stand where you stood, and hear who comes and goes
-    dispose() { on = false; stop(); doc.removeEventListener('visibilitychange', seen); win.removeEventListener('pagehide', away); win.removeEventListener('pageshow', seen); group.removeFromParent(); },
+    dispose() { on = false; stop(); foes.dispose(); doc.removeEventListener('visibilitychange', seen); win.removeEventListener('pagehide', away); win.removeEventListener('pageshow', seen); group.removeFromParent(); },
   };
 }

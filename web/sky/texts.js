@@ -387,6 +387,7 @@ const S = {
   'together.wait': ['Even kijken wie er is', '正在看看有谁在'],
   'together.none': ['Dat lukt nu even niet', '现在暂时不行'],
   'together.here': ['{n} is er ook', '{n}也在这里'],
+  'together.fights': ['{n} vecht hier', '{n}正在这里战斗'],
   'together.time': ['{n}: {s} s', '{n}：{s} 秒'],
   runs: ['Zo loopt het spel op je telefoon', '游戏在你手机上的运行情况'],
   'runs.now': ['{fps} beelden per seconde, {mb} MB opgehaald', '每秒 {fps} 帧，已下载 {mb} MB'],
