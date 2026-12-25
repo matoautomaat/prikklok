@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { makeCourse } from '../../web/sky/places/isles.js';
 import { floorAt, newRunner } from '../../web/sky/sim.js';
-import { createHillCamera as createCamera } from '../../web/sky/lens_hill.js';
+import { createHillCamera as createCamera } from '../../web/sky/world.js';
 import * as THREE from '../../web/vendor/three-0.188.0/three-wok.min.js';
 
 const C = makeCourse({ level: 1 }), DT = 1 / 30;
