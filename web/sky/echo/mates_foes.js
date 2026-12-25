@@ -4,7 +4,7 @@
 // The rules of the fight are not imported here, and combat/ is only asked for how a body moves.
 //   const M = createFoes({ w, C, me, crowd, wild, lair, same, name, low, reduced })     crowd() the bodies (beasts.js) · wild() your own animals (wild.js) · lair() the giants of the dark mountain (peak.js)
 //   M.see(P, F, o)     once a picture for everybody with a fight: F = fightOf(P, now) or null, o = where he stands. Whoever asks for fightOf passes it on: its events come only once
-//   M.draw(dt, show)   after all of them. show false: a film, a game of cards; everything stays as it is, only out of the picture
+//   M.draw(dt, show, own)   after all of them. own: you fight yourself, then of each friend there is one thin bar. show false: a film, a game of cards; everything stays as it is, only out of the picture
 //   M.near(p, reach)   the name of the friend who fights the animal within your blow, or null     M.leave(P) he has gone     M.clear()     M.dispose()
 //   M.ink, M.kit       the brush, for whoever draws the friend himself: use it between see() and draw()
 //
@@ -138,7 +138,7 @@ export function createFoes({ w, C, me, crowd = () => null, wild = () => null, la
       for (const e of F.events) if (e.foe) { const q = S.L[e.foe.i]; happen(q, e); if (e.type === 'death' && S.kind === 'wild' && !q.f.boss && !q.f.echo) /* not the sparks of Raijin: they live nowhere */ away.set(q.id, { P, until: (clock() ?? 0) + WINDOW + 60000 }); }
       if (F.over && !S.over) { S.over = F.over; for (const q of S.L) q.over = true; }
     },
-    draw(dt, show = true) {
+    draw(dt, show = true, own = false) {
       tick++; if (!all.size && !away.size && !still) { if (ink && kit.busy) { ink.start(low()); kit.draw(dt); ink.finish(dt); } return; }
       const t = clock(); if (tick % 30 === 0) for (const [id, v] of away) { if (t && t > v.until) { away.delete(id); if (!taken(id)) wild()?.lend?.(id, false); } else { const o = mine(id); if (o && !o.lent && !o.inCombat) wild().lend(id, true); } } // also when it was put away and came again
       if (show !== shown) { shown = show; for (const S of all.values()) for (const q of S.L) { if (q.B) q.B.root.visible = show; q.bar.s.visible = false; } }
@@ -155,7 +155,7 @@ export function createFoes({ w, C, me, crowd = () => null, wild = () => null, la
           if (q.giant) { if (q.dead) q.gone = (q.gone || 0) + dt; const G = great(); G.creature({ player: S.o || me }, E, dt); if (q.fade < 1) B.fade(min(B.veil, q.fade)); }
           else { if (B.veil !== q.fade) B.fade(q.fade); if (E.stun || E.broken || !S.o) B.lookAt(null); else B.lookAt(S.o.x, S.o.y + 1.05, S.o.z); if (q.over) { E.cue = null; E.windup = E.open = 0; } express(B, E, null, dt, clipOf(B, E)); if (q.f.echo) B.glow(max(B.gl, 0.35)); }
         }
-        const s = q.bar.s, h = high(q), at = E.y + E.lift + (q.giant ? giantOf(E)?.tall || h : h), k = hypot(cam.x - E.x, cam.y - at, cam.z - E.z) * dot * (q.d < 14 ? 30 : 26); top = q.dead ? 0 : E.hp / 100; s.visible = show && !q.dead && !q.over && q.fade > 0.5 && (S.L.length < 4 || q.f.leads || q.d < 25) && q.d < far; if (s.visible) { q.bar.set(top, q === first); s.position.set(E.x, at + 0.15 + k * 0.5, E.z); s.scale.set(k * WIDE / HIGH, k, 1); s.material.opacity = q.d > 25 ? 0.8 : 1; }
+        const s = q.bar.s, h = high(q), at = E.y + E.lift + (q.giant ? giantOf(E)?.tall || h : h), k = hypot(cam.x - E.x, cam.y - at, cam.z - E.z) * dot * (q.d < 14 ? 30 : 26); top = q.dead ? 0 : E.hp / 100; s.visible = show && !q.dead && !q.over && q.fade > 0.5 && (own ? q === first : S.L.length < 4 || q.f.leads || q.d < 25) && q.d < far; if (s.visible) { q.bar.set(top, q === first); s.position.set(E.x, at + 0.15 + k * 0.5, E.z); s.scale.set(k * WIDE / HIGH, k, 1); s.material.opacity = own ? 0.45 : q.d > 25 ? 0.8 : 1; }
       } }
       for (const [k, S] of all) if (k.startsWith('end.')) { S.L = S.L.filter(q => lies(q) || drop(q)); if (!S.L.length) all.delete(k); }
       const active = kit?.busy || deaths?.active || all.size > 0; if (ink && (active || still)) { ink.start(low()); if (show) { giants?.frame({ enemies: [] }, dt, { low: low(), reduced }); deaths.draw(dt, { low: low(), reduced }); kit.draw(dt); } ink.finish(show ? dt : 0); still = !!(deaths.active || kit.busy); }
