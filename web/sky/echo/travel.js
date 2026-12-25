@@ -17,6 +17,7 @@ import { createBerth, SHIP } from './berth.js';
 import { HERD } from '../places/turtle.js';
 import { LANDS, openPlace, placeOf } from '../courses.js';
 import { LIMIT } from '../fetch.js';
+import { addHouses } from './houses.js'; // HOUSE
 
 const TAU = Math.PI * 2, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), mix = (a, b, k) => a + (b - a) * k, wrap = a => a - TAU * Math.round(a / TAU), soft = u => { u = clamp(u); return u * u * (3 - 2 * u); }, out = u => 1 - (1 - clamp(u)) ** 3, nap = ms => new Promise(r => setTimeout(r, ms));
 const url = p => new URL(p, import.meta.url).href;
@@ -78,7 +79,7 @@ function cloth(doc) {
 .sky-map>div:has([data-k=park]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));padding:37px 6px 12px;max-height:94vh;height:min(94vh,512px);aspect-ratio:auto}
 .sky-map>div:has([data-k=park]) button{position:relative;transform:none;left:auto!important;top:auto!important;width:100%;height:100%;min-height:0;min-width:0;justify-content:center;align-items:center}
 .sky-map>div:has([data-k=park]) button b{width:100%;height:auto;min-height:0;flex:1;aspect-ratio:auto}
-.sky-map>div:has([data-k=park]) button em{font-size:10px;line-height:1.04}
+.sky-map>div:has([data-k=park]) button em{font-size:12px;line-height:1.1}
 .sky-map>div:has([data-k=park]) svg{display:none}
 .sky-map>div:has([data-k=park]) h3{top:9px}
 .sky-map button[data-k=park]:enabled span{background:#ffdf92;color:#493b49}
@@ -101,9 +102,10 @@ export function openVeil(root, key, lang, onTap) {
 }
 export function dropVeil(ms = 900) { const v = veil; if (!v) return; veil = null; clearTimeout(v.guard); v.el.style.pointerEvents = 'none'; const bare = () => { if (!veil) v.el.parentNode?.classList.remove('sky-away'); v.el.remove(); }; if (!ms) { bare(); return; } v.el.style.transitionDuration = ms + 'ms'; v.el.classList.remove('on'); setTimeout(bare, ms + 60); }
 
+WORDS.house = ['House', '小屋']; // HOUSE
 // Walking up to the pier can leave momentum in the runner for several frames.
 // Capture the controls here so the picker stays open until a deliberate choice.
-export function openFerryMap(root, here, lang, input, done) {
+export function openFerryMap(root, here, lang, input, done, more = null) { // more(el, close): a corner of its own (houses.js)
   cloth(root.ownerDocument); const el = root.ownerDocument.createElement('div'), zh = lang === 'zh' ? 1 : 0, spot = k => (LANDS.length > 4 && HERD[k].at5) || HERD[k].at, ring = LANDS.map(spot).map(([x, y]) => [x, y * 1.12, Math.atan2(y - 52, x - 50)]).sort((a, b) => a[2] - b[2]), way = ring.map(([x, y], i) => { const [u, v] = ring[(i + 1) % ring.length], mx = (x + u) / 2, my = (y + v) / 2; return `M${x} ${y}Q${(mx + (mx - 50) * 0.3).toFixed(1)} ${(my + (my - 56) * 0.3).toFixed(1)} ${u} ${v}`; }).join(''); el.className = 'sky-map';
   el.setAttribute('role','dialog'); el.setAttribute('aria-modal','true'); el.setAttribute('aria-label', say('where', lang));
   el.innerHTML = `<div><svg viewBox="0 0 100 112" preserveAspectRatio="none"><g fill="none" stroke="#fffaea" stroke-width=".7" stroke-dasharray="1.6 2.2" stroke-linecap="round" opacity=".8"><path d="${way}"/></g></svg><h3>${say('where', lang)}</h3>${LANDS.map(k => `<button data-k="${k}" ${k === here ? 'disabled' : ''} style="left:${spot(k)[0]}%;top:${spot(k)[1]}%"><b style="background-image:url(${url(`../assets/lands/${k}.webp`)})"></b><span>${say(k === here ? 'here' : k, lang)}</span>${HERD[k].note && k !== here ? `<em>${HERD[k].note[zh]}</em>` : ''}</button>`).join('')}</div><button class="sky-map-close" type="button" aria-label="${zh ? '关闭' : 'Close'}">×</button>`;
@@ -128,7 +130,7 @@ export function openFerryMap(root, here, lang, input, done) {
     if (!open || !b || b.disabled) return;
     input?.tick?.(8); close(b.dataset.k);
   });
-  input?.surface?.('modal'); root.append(el); void el.offsetWidth; el.classList.add('on');
+  more?.(el, close); input?.surface?.('modal'); root.append(el); void el.offsetWidth; el.classList.add('on');
   el.querySelector('.sky-map-close').focus({preventScroll:true});
   return { dispose: () => close(undefined, true) };
 }
@@ -152,8 +154,8 @@ export async function createTravel(o) {
     if (map || trip) return;
     map = openFerryMap(root, here, lang, o.input, destination => {
       map = null;
-      if (destination) fly(destination);
-    });
+      if (destination?.house) fly('house', { visit: destination.visit }); else if (destination) fly(destination);
+    }, (el, close) => addHouses(el, { store: o.store, lang, here, visit: o.visit, go: q => close({ house: true, visit: q.visit }) }));
     sound?.play?.('sail', { vol: 0.7 });
   }
 
@@ -169,7 +171,7 @@ export async function createTravel(o) {
   const run = f => new Promise(r => { const q = trip; q.step = dt => { if (f(dt, q)) { q.step = null; r(); } }; });
   const listenTap = f => { const g = e => { f(); }; root.addEventListener('pointerdown', g, true); return () => root.removeEventListener('pointerdown', g, true); };
 
-  function fly(to) {
+  function fly(to, more = undefined) {
     if (trip || gone || !boat.ship) return; near = null; trip = { to, t: 0 }; let state = 'wait', pack = to === 'isles' ? 'home' : to; fetchLand(to, look).then(m => { pack = packOf(to, m) || 'base'; state = 'ready'; }, e => { console.warn('sky: that land does not come', e?.message); state = 'fail'; });
     const image = new Image(); image.src = url(`../assets/lands/${to}.webp`);
     show(async () => {
@@ -183,7 +185,7 @@ export async function createTravel(o) {
           const [fx, fz] = ahead(); B.x += fx * v * dt; B.z += fz * v * dt; B.y += (1.4 + 3.4 * soft(u / 2)) * dt * soft(u / 0.9); wind = clamp(v / 24); ride(); const o_ = soft((u - 0.8) / 2.4); if (goal) { goal.close = 0.6 + 0.4 * Math.exp(-Math.max(0, u - 1) / 3); goal.low = soft(u / 3); } /* it comes nearer above the sail */ lens(dt, { back: mix(9.2, 11.5, o_), up: mix(3.6, 6.4, o_), look: mix(16, 34, o_), high: mix(1.6, 3.2, o_), k: 2.2 + 1.2 * soft(u / 2) }); if (state === 'fail') return true; return state === 'ready' && (u > TRIP || skip && u > 0.5) || u > LAND_WAIT;
         });
         if (state !== 'ready') { ui.cloud(true, true); await nap(430); home(); ui.cloud(false, true); ui.say(say('wind', lang), { icon: 'breeze' }); return; } // nothing was taken down: you stand on the jetty again
-        openVeil(stage, to, lang); sound?.play?.('cloud'); import('../look.js').then(m => m.forgetPacks(new RegExp(`/(base|nature|people|moves|turtle|folk|${pack})\\.pack`))).catch(() => {}); let s = 0; await run(dt => { s += dt; const [fx, fz] = ahead(); B.x += fx * v * dt; B.z += fz * v * dt; B.y += 2 * dt; ride(); lens(dt, { back: mix(11.5, 7, soft(s)), up: mix(6.4, 4.6, soft(s)), look: 34, high: 3.2, k: 4 }); return s > 0.62; }); go(to);
+        openVeil(stage, to, lang); sound?.play?.('cloud'); import('../look.js').then(m => m.forgetPacks(new RegExp(`/(base|nature|people|moves|turtle|folk|${pack})\\.pack`))).catch(() => {}); let s = 0; await run(dt => { s += dt; const [fx, fz] = ahead(); B.x += fx * v * dt; B.z += fz * v * dt; B.y += 2 * dt; ride(); lens(dt, { back: mix(11.5, 7, soft(s)), up: mix(6.4, 4.6, soft(s)), look: 34, high: 3.2, k: 4 }); return s > 0.62; }); go(to, more);
       } finally { off(); }
     }, LAND_WAIT + 6).finally(() => { if (!gone && trip && !veil) home(); });
   }
