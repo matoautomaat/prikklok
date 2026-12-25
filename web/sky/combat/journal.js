@@ -1,6 +1,7 @@
 import { heroOf, statsOf, ITEMS, SLOTS, RARITY, SPECS, unlockAt, unlocked, titleOf } from './profile.js';
 import { SKILLS, REACTIONS } from './rt_skills.js';
 import { glyph } from './glyph.js';
+import { recentFinds } from './recent.js'; // FINDS
 import { PAD } from './controller.js';
 import { createSkillPage } from './skillpage.js';
 import { createParts, dustArt } from './reward_parts.js';
@@ -66,6 +67,11 @@ export function createJournal({ root, store, word, t, bosses = true, settings, s
       ${own ? compare(h,i,equipped) : ''}
       ${canBreak ? btn('salvage-'+id,confirm ? word('Zeker weten?','确认分解？') : `${word('Ontmantelen','分解')} +${1+i.rarity} ${dustArt}`,'rw-break' + (confirm ? ' danger' : '')) : ''}</article>`;
   }
+  // FINDS: what the last fights gave, newest first. A tap shows it.
+  function lately(h) {
+    const l = recentFinds(save?.who); if (!l.length) return '';
+    return `<div class="rw-lately"><small>${word('Recent finds','最近获得')}</small>${l.map(q => `<button type="button" data-rt="lately-${q.id}" class="${h.bag.includes(q.id) ? '' : 'is-away'}" aria-label="${parts.name(q.id).replace(/<[^>]*>/g, '')}">${parts.gem(ITEMS[q.id], q.dust ? 'is-dull' : '')}${q.dust ? `<i>+${q.dust} ${dustArt}</i>` : ''}</button>`).join('')}</div>`;
+  }
   const pages = {
     gear(h) {
       const inventory = filter === 'all' ? h.found : filter === 'fav' ? h.favorites : filter === 'make' ? Object.keys(ITEMS).filter(id => !h.found.includes(id) && goalFor(h, id)) : h.bag;
@@ -74,6 +80,7 @@ export function createJournal({ root, store, word, t, bosses = true, settings, s
       const worn = Object.values(h.gear), aim = goalOf(h);
       const mark = id => worn.includes(id) ? '✓' : ['up', 'more', 'empty'].includes(h.bag.includes(id) && against(h, id)?.verdict) ? '▲' : '';
       return `<div class="rw-top">${aim ? btn('aim-' + aim.id, parts.goal(aim), 'rw-aim') : `<p>${word('Kies iets en tik op Doel. Dan zie je na elke winst hoe ver je bent.','选一件装备设为目标，每次胜利后都能看到进度。')}</p>`}${parts.dust(h.dust)}<small>${parts.dustUse()}</small></div>
+      ${lately(h)}
       <div class="rt-columns"><article>
         <div class="rt-row"><select aria-label="${title.gear}" data-field="filter">${list({ '': [ 'Tas','背包' ], fav:['Favorieten','收藏'], all:['Gevonden','图鉴'], make:['Nog te maken','尚未拥有'], ...SLOTS },(k,v) => k === 'ring2' ? '' : option(k,tpl(v),filter === k))}</select>
         <small>${ids.length}</small></div>
@@ -131,7 +138,7 @@ export function createJournal({ root, store, word, t, bosses = true, settings, s
     let args;
     if (Object.hasOwn(title,k)) { tab = k; filter = ''; }
     else if (k === 'item') chosen = v;
-    else if (k === 'aim') { chosen = v; filter = h.bag.includes(v) ? '' : h.found.includes(v) ? 'all' : 'make'; }
+    else if (k === 'aim' || k === 'lately') { chosen = v; filter = h.bag.includes(v) ? '' : h.found.includes(v) ? 'all' : 'make'; }
     else if (k === 'goal') args = { goal: v || null };
     else if (k === 'improve') args = { improve: v, step: plusOf(h, v) + 1 };
     else if (k === 'make') { filter = ''; args = { make: v }; }

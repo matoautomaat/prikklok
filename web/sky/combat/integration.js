@@ -27,7 +27,9 @@ import { signsOf } from './view_ground.js'; // MARKS
 import { createPractice } from './practice.js'; // HANDS
 import { createLair } from './lair.js'; // GIANT
 import { giantLens } from './view_giant_cam.js'; // GIANT
-import { readReward } from './reward_words.js'; // REWARD
+import { readReward, inOrder } from './reward_words.js'; // REWARD
+import { places, FAR } from './find_spot.js'; // FINDS
+import { keepFinds } from './recent.js'; // FINDS
 
 const mix = (a, b, t) => a + (b - a) * t;
 const wait = t => new Promise(ok => setTimeout(ok, t));
@@ -73,9 +75,16 @@ export function createHunt(context) {
   const materials = a => Object.entries(a?.got?.stones || {}).filter(([k, n]) => MATERIALS[k] && n > 0).map(([id, n]) => ({ id, n, name: t.of(MATERIALS[id].name), color: MATERIALS[id].color }));
   // REWARD: everything a win was worth goes to one small card (view_win.js), from the answer of the service alone. -> was there anything?
   function reward(a, more = {}, before = null) {
-    const r = readReward(a, before); if (r) hud.card.show({ ...r, ...more, materials: materials(a) });
+    const r = readReward(a, before); if (r) keepFinds(context.save?.who, r); /* FINDS */ if (r) hud.card.show({ ...r, ...more, materials: materials(a) });
     return !!r;
   }
+  // FINDS: what the service has given lies beside the one that left it (view_drop.js). fell: where they lay, by id. Too far away by now: only the card tells.
+  function lay(a, fell) {
+    const e = fell.get(a?.fallen?.[0]?.id) || fell.values().next().value, list = inOrder(readReward(a)?.gained || []).slice(0, 3); if (!e || !list.length || distance(p, e) > FAR) return;
+    const at = places({ floor, visible, p, e, n: list.length, r: e.r });
+    at.forEach((q, i) => view.drop(q.x, q.y, q.z, ITEMS[list[i].id], { double: list[i].dust > 0 }));
+  }
+  const lying = () => new Map(F.enemies.filter(e => e.hp <= 0 && e.id !== 'echo').map(e => [e.id, { x: e.x, y: e.y, z: e.z, r: Math.min(2.5, models.get(e.id)?.r || .5) }]));
   function unpaid(text) { if (!hud.card.fail(text)) ui.say(text, { icon: 'paw', ms: 4200 }); } // in the middle of the next fight: one line
   function older() { for (const o of store.late?.() || []) if (!disposed) tell(o); }
   // You walk on; what the service says comes when it comes.
@@ -274,13 +283,14 @@ export function createHunt(context) {
   }
   // What it was worth, without a picture to close: a line at once, and a second one when the service has said what lay there.
   function pay(answer, names, before) {
+    const fell = lying(); // FINDS
     let slowly = setTimeout(() => { slowly = 0; owed = true; hud.card.quiet(); }, 2500); hud.card.wait(names); // REWARD
     answer.then(a => {
       clearTimeout(slowly); if (disposed) return; hud.card.quiet();
       if (a.how === 'old') { line.renew(); return; }
       const up = (a.hero?.level ?? 0) > before;
       if (up) audio.play('finish'); // a new level is worth a sound and a word, not a card over the field
-      reward(a, { names }, before); // REWARD
+      reward(a, { names }, before); lay(a, fell); // REWARD, FINDS
     }, e => {
       clearTimeout(slowly); if (disposed) return; hud.card.quiet();
       if (e?.code === 'kept') { owed = true; return; }
@@ -468,8 +478,7 @@ export function createHunt(context) {
       if (disposed || battle !== F) return;
       if (!a && !lost) settleLater(answer); // a lost fight has nothing to wait for
       if (a?.how === 'old') throw Object.assign(new Error('old'), { code: 'old' }); // begun before an update: closed, nothing lost (main.js says so)
-      const item = ITEMS[a?.loot];
-      if (item?.rarity >= 4) view.drop?.(F.primary.x, F.primary.y, F.primary.z, item);
+      const item = ITEMS[a?.loot]; if (!lost && a) lay(a, lying()); // FINDS
       await wait(lost ? 650 : item?.rarity >= 4 ? 1600 : 1200);
       if (disposed || battle !== F) return;
       if (lost) {

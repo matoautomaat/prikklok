@@ -354,7 +354,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
       if (!giants.ending(F.primary)) farewell.draw(F, dt, { low, reduced, height, chest: to(end, F.player, .96), leaves: e => !giants.is(e) && impact.deaths.leaving(e) });
     } else if (dying) impact.linger(dt, options);
     if (F || drop.active || dying) {
-      drop.draw(dt || (!F ? 1 / 60 : 0), ink); ink.finish(dt);
+      drop.draw(dt || (!F ? 1 / 60 : 0), ink, { low, reduced, calm: !!F && !F.result && F.enemies.some(e => !e.dummy && e.hp > 0) }); /* FINDS */ ink.finish(dt);
       if (!F && !drop.active && !impact.deaths.active) ink.clear();
     }
     marks.finish(); knock.update(F, !dt);

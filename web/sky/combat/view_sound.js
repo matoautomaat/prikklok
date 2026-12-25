@@ -5,6 +5,7 @@ import { ANSWER, BEHIND, EVENT_NOTES, OWN_NOTES } from './sound_own.js';
 import * as MOVES from './sound_moves.js'; // MOVES
 import { DODGE } from './sound_dodge.js'; // DODGE
 import { desk } from './sound_level.js';
+import { FIND } from './sound_find.js'; // FINDS
 import { trick } from './sound_tricks.js';
 import { createReady, habit } from './sound_ready.js';
 
@@ -104,6 +105,7 @@ export function sound(audio, where = null) {
     const pitch = tone[e.element] || 358;
     switch (e.type) {
       case 'drop':
+        if (FIND[e.tier]) { notes(FIND[e.tier]); break; } // FINDS: a tick, a pair, a bell
         for (const [i, n] of (e.bright ? [523, 784, 987, 1175, 1568] : [659, 987]).entries()) {
           play(n, n, .7, .07, 'sine', i * .075);
           play(n * 2, n * 2, .228, .019, 'triangle', i * .075);
