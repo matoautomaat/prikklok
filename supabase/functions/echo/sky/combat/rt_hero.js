@@ -156,7 +156,12 @@ function glide(F, p, yaw, length, ground) {
   }
   return far > 1e-6 ? trace(F, p, way, far, ground) : { x: p.x, y: ground, z: p.z };
 }
-// Nothing pointed at: always to the same side of the animal, unless there is clearly more room on the other.
+// The stick is still: away from the animal, a hop back with your face to it. With no room behind you to one side of it.
+function back(F) {
+  const p = F.player, yaw = F.target ? yawTo(F.target, p) : p.yaw + Math.PI;
+  return dist(p, trace(F, p, yaw, 3)) > 1.8 ? yaw : aside(F);
+}
+// Always to the same side of the animal, unless there is clearly more room on the other.
 function aside(F) {
   const p = F.player, room = yaw => dist(p, trace(F, p, yaw, 3)), usual = F.aim + Math.PI / 2, other = F.aim - Math.PI / 2;
   return room(other) > room(usual) + .3 ? other : usual;
@@ -172,13 +177,13 @@ export function playHero(F, input) {
   flight(F, input);
   const a = h.action;
   if (input.dodge) {
-    // Pressed a bit early, during the blow or in the last quarter second of the pause: keep this one press, and only
-    // this one. Much too early is no press at all, so a dodge never comes when you no longer expect it.
+    // Pressed during a heavy blow: keep this one press, and only this one. Pressed during the pause it is no press at
+    // all, so a dodge never comes when you do not expect it: one dodge for one press, and only when the button is lit.
     const commit = a?.combo === 3 ? a.contact + TIMING.heavyCommit - a.t + DT : 0;
-    h.evade = h.dodgeCd > TIMING.early ? 0 : F.t + Math.max(TIMING.buffer, commit, h.dodgeCd + DT);
+    h.evade = h.dodgeCd ? 0 : F.t + Math.max(TIMING.buffer, commit);
     if (h.evade) h.pending = null;
-    h.evadeYaw = Number.isFinite(input.move) ? input.move : aside(F); // DODGE
-    if (!h.evade && !h.dodge) emit(F, 'spent', p, { left: h.dodgeCd }); // DODGE: too soon after the last one: say so, a button is never deaf
+    h.evadeYaw = Number.isFinite(input.move) ? input.move : back(F); // DODGE
+    if (!h.evade) emit(F, 'spent', p, { left: h.dodgeCd }); // DODGE: too soon after the last one: say so, a button is never deaf
   }
   // Light swings can be abandoned immediately. Commit a heavy blow from the
   // downswing until just after contact, retaining an early dodge and its direction.

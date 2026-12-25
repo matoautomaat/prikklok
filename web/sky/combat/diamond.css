@@ -25,7 +25,9 @@
 .sky .rt-diamond .rt-art { width:100%; height:100%; grid-area:1/1; pointer-events:none }
 .sky .rt-diamond .rt-weapon .rt-art { width:60%; height:60% }
 .sky .rt-diamond .rt-dodge .rt-art { width:62%; height:62% }
-.rt-dodge.is-wait { filter:saturate(.35) brightness(.72) } /* the ring runs round until you can again */
+.sky .rt-diamond .rt-dodge.is-wait { background:#171d26f2; box-shadow:inset 0 0 0 5px #3a4552,0 2px 8px #0b1d3880 } /* dark until you can again; only the ring that runs round is bright */
+.rt-diamond .rt-dodge.is-wait .rt-art { filter:grayscale(1); opacity:.3 }
+.rt-diamond .rt-dodge .rt-ring { inset:0; width:100%; height:100%; stroke:#a8ffe6; stroke-width:6; stroke-linecap:butt }
 .rt-dull { filter:grayscale(1) brightness(.62); opacity:.72 }
 .rt-lit { clip-path:inset(calc(100% - var(--fill,0%)) 0 0 0); opacity:.8 }
 .rt-diamond .is-full .rt-lit { opacity:1; clip-path:none }
@@ -63,7 +65,7 @@
 .sky:has(.sky-hint[data-at=keys].is-on) .sky-say { bottom:calc(var(--b) + 66px) } /* what you won stands above the line about the keys */
 @media (orientation: portrait) { .sky.is-touch:has(.sky-hint.is-on) .sky-say { bottom:calc(var(--b) + 178px) } } /* and above a word beside the stick or a button */
 @media (orientation: portrait) { .sky.is-touch.rt-arms.has-act .sky-say { left:33%; max-width:50% } } /* beside the button of what you can do here, not under it */
-/* One line of help beside the button it is about (hints.js); the finger draws the swipe. */
+/* One line of help beside the button it is about (hints.js). */
 .rt-hint { position:absolute; pointer-events:none; opacity:0; transition:opacity .2s; font:600 15px/1.3 var(--serif); padding:5px 12px; border-radius:14px; background:#102a36d9; color:var(--ivory); width:max-content; max-width:min(46vw,230px); box-sizing:border-box; text-wrap:balance; text-align:center; z-index:4 }
 .rt-hint.on { opacity:1 }
 .rt-aiming .rt-hint { opacity:0 } /* while you aim, the line about aiming stands there */

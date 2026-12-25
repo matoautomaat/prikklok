@@ -512,7 +512,7 @@ export function createHunt(context) {
   function move(r, I) {
     I.runScale = 1; I.slide = I.jump = false; I.x = I.z = 0;
     if (!F || ending) return;
-    next = controller.read(r);
+    next = controller.read();
     if (open && idle() > IDLE && !controller.holding) next.escape = true; // nobody is holding the phone: they go home, nothing lost
     heading(cam.now?.yaw ?? cam.yaw, r.x, r.z, direction);
     const scale = Math.max(1, Math.hypot(direction.x, direction.z));
@@ -552,7 +552,7 @@ export function createHunt(context) {
     const e = F.target || F.primary, d = distance(me, e), danger = threat(F), seen = danger || F.target;
     const huge = view.giants.is(F.primary), small = !huge && !F.primary.boss; // GIANT
     if (!intro) { tallLens.reset(); lens.begin(quiet); framing.steep = small ? framing.steep : 0; framing.through = false; }
-    const way = flick(L.lookX, dt); if (way && F.locked && F.enemies.length > 1) { const q = nextOf(F, way); if (q && q !== F.target) controller.choose(q.id); } // CAMERA: a flick of the view, while you hold one: the next on that side
+    const way = flick(L.lookX, dt); if (way && !input.touch && F.locked && F.enemies.length > 1) { const q = nextOf(F, way); if (q && q !== F.target) controller.choose(q.id); } // CAMERA: a flick of the view, while you hold one: the next on that side. Not on glass: a drag there only turns the view
     intro += dt;
     if (L.lookX || L.lookY) quiet = 1.2; else quiet = Math.max(0, quiet - dt);
     if (small) lens.step(dt, { me, F, turned: !!(L.lookX || L.lookY), reduced: settings.reduced, touch: input.touch }); // CAMERA: a little aside, so that you see both (fight_lens.js)

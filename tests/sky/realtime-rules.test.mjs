@@ -101,7 +101,7 @@ test('30, 60 and 120 Hz draws agree on input, lock, contact, defeat and restart 
       clock += 60;
       while (clock >= hz && !F.result) {
         clock -= hz;
-        F.step({ ...pending, held: F.frame >= 110 && F.frame < 168 ? 1 : 0 });
+        F.step({ ...pending, ...(pending?.dodge && { move: F.aim + Math.PI / 2 }), held: F.frame >= 110 && F.frame < 168 ? 1 : 0 });
         pending = null;
         if (!locked && F.warnings[0]?.locked) { log.push([F.frame, 'lock']); locked = true; }
         for (const e of F.events) log.push([F.frame, e.type]);

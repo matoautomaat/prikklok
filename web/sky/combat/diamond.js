@@ -80,7 +80,11 @@ export function createDiamond({ root, parent = root, word, zh = false, settings 
   }
   const shake = b => { if (!settings.reduced) b.animate?.([{ translate: '0' }, { translate: '-4px' }, { translate: '4px' }, { translate: '-2px' }, { translate: '0' }], 110); };
   // now: 1 just dodged, 0 ready again
-  function rests(now) { const v = Math.round(ring01(now) * 100); if (v === pause) return; pause = v; dodge.classList.toggle('is-wait', v > 0); dodge.classList.toggle('has-ring', v > 0); dodge.style.setProperty('--ring', 100 - v); }
+  function rests(now) {
+    const v = Math.round(ring01(now) * 100); if (v === pause) return;
+    if (!v && pause > 0) dodge.animate?.([{ filter: 'brightness(1.9)', scale: settings.reduced ? '1' : '1.12' }, { filter: 'brightness(1)', scale: '1' }], 260); // you can again
+    pause = v; dodge.classList.toggle('is-wait', v > 0); dodge.classList.toggle('has-ring', v > 0); dodge.style.setProperty('--ring', 100 - v);
+  }
   function update(F, events) {
     rests(pauseOf(F));
     ids.forEach((id, i) => {
