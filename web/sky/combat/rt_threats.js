@@ -70,6 +70,11 @@ const patterns = {
   stamps: ['meteor','fire',1,12,1.4,0,1.5,{open: 0.8,gap: 0.25}],
   offbeat: ['blast','lightning',0.83,13,2.5,0,1.2,{open: 0.75}],
   eyes: ['dive','shadow',0.95,14,1.75,0,1.35,{lock: 0.3,open: 0.6}],
+  // SLEET CRANE. lunge: along a thin line, and then its bill sticks in the ground. sleetfall: three patches of ice, one after another, beside each other: walk back, or to the one
+  // that has fallen. whiteout: both wings, everything in front of it; beside and behind it there is nothing
+  lunge: ['charge','physical',1.05,20,7.5,1.15,1.5,{lock: 0.5,open: 1}],
+  sleetfall: ['meteor','ice',1.15,15,1.55,0,1.45,{open: 0.75,gap: 0.3}],
+  whiteout: ['breath','ice',1.2,19,7,2,1.4,{lock: 0.45,open: 0.85}],
   tassel: ['tail','water',0.9,12,3.6,1.7,1.2,{open: 0.7,lock: 0.4}],
   ram: ['charge', 'physical', 1.05, 19, 8, 1.7, 1.5, { open: .75 }],
   // BELLHART. Its line stands still 0,32 s before it goes (lock); in the sweep one side is free (rt_bellhart.js raise)
@@ -80,6 +85,10 @@ const patterns = {
   beads: ['blast', 'water', 1.3, 13, .1, 0, 1.2],
   tongue: ['beam', 'physical', .85, 13, 6.8, 1.2, 1.2, { open: .7, lock: .5 }],
   pondfall: ['dive', 'water', 1.15, 17, 2.5, 0, 1.5, { open: .9 }],
+  // MAPLE PLOUGH (rt_plough.js)
+  furrow: ['charge', 'physical', 1.2, 20, 15, 2.7, 1.55, { open: .9, lock: .55 }],
+  gash: ['tail', 'physical', .86, 14, 4.4, 1.25, 1.3, { open: .7, lock: .55 }],
+  rootstomp: ['slam', 'physical', 1.02, 17, 4.3, 0, 1.5, { open: .85 }],
   // SKERROK. A bite ahead, its weight round itself (get out), its tail all round but not at its chest (get in), its belly over the shore (rt_skerrok.js)
   maw: ['tail', 'physical', .86, 18, 5.6, 1.45, 1.3, { open: .85, lock: .6 }],
   flop: ['slam', 'physical', 1.08, 20, 4.8, 0, 1.4, { open: .85 }],
@@ -108,6 +117,7 @@ const dance = {
   trommo: 'offbeat tremor flash',
   oeli: 'eyes void ray',
   lampio: 'tassel tide dart',
+  sleet: 'lunge sleetfall whiteout',
 };
 const bosses = {
   nian: ['horns flare sweep', 'furnace leap flames', 'horns furnace flames quake'],
@@ -115,6 +125,7 @@ const bosses = {
   diepbek: ['lashes steam tide', 'flood rush dart', 'tide scythe crush plunge'],
   donderwiek: ['swoop gale hail', 'flash plunge storm', 'thunder hail plunge final'],
   holle: ['scythe ray quake', 'void lance crush', 'ray scythe orbit void'],
+  plough: ['furrow gash furrow', 'furrow rootstomp furrow', 'furrow gash rootstomp'], // MAPLE PLOUGH
   croaker: ['tongue beads pondfall', 'beads pondfall tongue', 'pondfall beads tongue'],
   bellhart: ['antlers gore stomp', 'stomp antlers gore', 'gore stomp antlers'],
   skerrok: ['maw flop lash', 'slide maw lash', 'flop lash slide'], // SKERROK
@@ -129,11 +140,12 @@ const EXTRA = 1.2, LONGER = .33, GREAT = 2.4, SHARE = [1, .66, .5, .42], LEADER 
 // Damage. LIGHTLY: a quick blow. PACK: each of a group. ECHO: the second one of a pair.
 const LIGHTLY = .75, PACK = [1, .8, .74, .68], ECHO = .7;
 const FAMILY = { ember: 'fire', tide: 'water', storm: 'lightning', dusk: 'shadow' };
+const OF_ITS_OWN = { sleet: 'ice' }; // light blows of another stuff than its family
 const BODILY = new Set(['nip', 'claw', 'back', 'shove', 'dash', 'pounce']);
 function rowOf(e, id) {
   if (patterns[id]) return patterns[id];
   const [move, power, reach, size] = LIGHT[id];
-  return [move, BODILY.has(id) ? 'physical' : FAMILY[e.family] || 'physical', .42, power * LIGHTLY, reach, size, .3];
+  return [move, BODILY.has(id) ? 'physical' : OF_ITS_OWN[e.species] || FAMILY[e.family] || 'physical', .42, power * LIGHTLY, reach, size, .3];
 }
 const DROPS = 3, LATER = .24; // stones of one heavy shower, seconds between them
 // When it hurts, in seconds from now: every stone of a shower; a run sets off and then arrives.
@@ -208,7 +220,7 @@ function track(F, e, q) {
     if (['beam', 'charge', 'bolt'].includes(move)) {
       // GIANT: a giant looks for the free way every sixth step and at the moment the line stands still, not every step
       const old = e.boss && q.marks[0].kind && Math.round(q.t / DT) % 6 && q.t + DT * 1.5 < q.duration * q.lock;
-      const length = move !== 'charge' ? range : old ? s.range : dist(e, trace(F, e, yaw, range));
+      const length = move !== 'charge' ? range : old ? s.range : dist(e, trace(F, e, yaw, wild(e)?.way?.(e, yaw, range) ?? range)); // WILDS
       const width = move === 'beam' ? size * Math.min(1, .14 + q.t * 4 / q.duration) : size;
       Object.assign(s, lane(e, yaw, length, width), { short: range - length });
     } else if (move === 'breath' || move === 'tail') { Object.assign(s, cone(e, yaw, range, size)); if (hart(e) && !q.light) raise(F, e, q); }

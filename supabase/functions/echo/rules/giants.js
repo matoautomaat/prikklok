@@ -41,7 +41,16 @@ export const SKERROK = {
   hints: [['When its tail swings, run in close to its chest.', '它甩尾时，快跑到它胸前。'], ['When it calls the sea, stand on a hump of rock.', '它呼唤海水时，站到石丘上。'], ['After the wave its throat glows. Hit it there.', '海浪过后它的喉咙会发光，攻击那里。']],
   gives: { stones: { jade: 6, star: 2 } },
 };
-export const WILD_GIANTS = [BELLHART, CROAKER, SKERROK]; // they live out in a land: none of the five
+// ECHO ISLES: Maple Plough, the boar of the maple grove in Bellwater Reach. The second small hunt there; the outer road goes round it.
+export const PLOUGH = {
+  id: 'plough', name: ['Maple Plough', '枫犁'], family: 'bloom', level: 12, stage: 1, temper: 'brave', moves: [], land: 'bellwater', realtime: true, core: 7,
+  hint: ['Somebody ploughs the maple grove every night.', '每天夜里，都有谁在枫林里犁地。'], note: ['Its tusks are red like old lacquer.', '它的獠牙红得像旧漆。'],
+  rig: 'quad', like: 'mosso', size: 4.3, r: 2, glow: '#ffb060', life: 1.3, base: { health: 130, power: 140, defense: 70, speed: 60 },
+  parts: [1, 2, 3].map(() => ({ family: 'bloom', opens: {}, open: 2, dance: [] })),
+  hints: [['The line on the ground is where it runs. Step aside late.', '地上的线就是它冲的路，晚一点再闪开。'], ['Stand in front of a root and step aside. Its tusks get stuck.', '站在树根前再闪开，它的獠牙会卡住。'], ['When it hangs in the root, hit its side.', '它卡在树根里时，打它的侧面。']],
+  gives: { stones: { amber: 4 } },
+};
+export const WILD_GIANTS = [BELLHART, CROAKER, PLOUGH, SKERROK]; // they live out in a land: none of the five
 export const HIDE = 0.3, OPEN = 2.6;         // what is left of a blow on its hide; and on the weak place
 export const HEAVY = 0.45;                  // a push moves somebody so big less
 const UNDER = 0.03, OVER = 0.02;            // levels. Too young: every level counts double. Stronger than it: then it gives more too, so it stays a giant
