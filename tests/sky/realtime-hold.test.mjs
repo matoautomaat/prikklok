@@ -1,5 +1,5 @@
 // Both hands on a two-handed weapon, for everybody you can play: in every picture of standing, walking, running, dodging and the
-// three blows the hollow of each fist lies on the shaft, and the weapon stays above the ground. Real bones and real shapes, no screen.
+// three blows the hollow of each fist lies on the shaft, and the weapon stays above the ground and out of hair and umbrella. Real bones and real shapes, no screen.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -34,6 +34,7 @@ test('two hands on every two-handed weapon, in every picture, for men and women,
       L.set(a.set(0, min.y, 0).applyMatrix4(m.matrixWorld), b.set(0, max.y, 0).applyMatrix4(m.matrixWorld)); n++;
       for (const [s, hollow] of mine) { L.closestPointToPoint(h.copy(hollow).applyMatrix4(c.bones['hand_' + s].matrixWorld), true, q); const d = q.distanceTo(h); assert.ok(d < .02, `${who} ${kind} ${name}: hand ${s} is ${(d * 100).toFixed(1)} cm beside the grip`); }
       assert.ok(Math.min(a.y, b.y) - c.root.position.y > .005, `${who} ${kind} ${name}: through the ground`);
+      for (const o of [c.hair, c.umb]) { if (!o?.isMesh || !o.visible) continue; if (o.isSkinnedMesh) o.skeleton.update(); for (let v = 0, P = o.geometry.attributes.position; v < P.count; v += 2) { o.getVertexPosition(v, h).applyMatrix4(o.matrixWorld); L.closestPointToPoint(h, true, q); assert.ok(q.distanceTo(h) > .01, `${who} ${kind} ${name}: through ${o.name}`); } }
     });
   }
   assert.ok(n > 3000, `${n} pictures`);

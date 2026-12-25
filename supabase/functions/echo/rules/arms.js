@@ -7,7 +7,7 @@ export const HANDS = { sword: 1, greatsword: 2, dual: 2, katana: 2, spear: 2, st
 export const TWO = { defence: .05 }; // both hands on the weapon: what you get for the shield you leave at home
 // Some kinds are done much sooner than others with the same traveller. This part of the force comes off, so that every kind,
 // with everything you can learn for it, still gives a real fight. Measured with tests/sky/tools/tree-force.mjs, never guessed.
-export const HEAVY = { staff: .12, hammer: .08, spear: .08, greatsword: .07, gauntlets: .07, book: .07 };
+export const HEAVY = { staff: .12, hammer: .08, spear: .08, greatsword: .07, gauntlets: .1, book: .07 };
 // What a skill asks for. Not in this list: goes with every weapon.
 export const NEEDS = { 37: 'magic', 39: 'magic', 44: 'magic', 15: 'blade', 41: 'blade', 21: 'melee', 40: 'melee', 29: 'shield', 42: 'bow' };
 export const GROUP = {
