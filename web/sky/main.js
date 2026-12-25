@@ -36,7 +36,7 @@ import { createSame } from './echo/same_clock.js';
 
 const quiet = new Proxy({}, { get: () => () => {} }); // no sound: every call does nothing
 const mix = (a, b, k) => a + (b - a) * k, wrap = a => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; };
-const HUNTING = ['isles', 'peak', 'castle']; // the lands of profile_replay.js where animals live
+const HUNTING = ['isles', 'peak', 'castle', 'bellwater']; // the lands of profile_replay.js where animals live
 const COMMON = ['common', 'uncommon'], shy = w => !COMMON.includes(BY_ID[w.species].rarity);
 
 export const start = lasting(begin); // it gets up again by itself: again.js
@@ -171,7 +171,7 @@ async function begin({ root, lang = 'en', me = {}, onExit = () => {}, opts = {},
     return need_('combat', './combat/integration.js', 'createHunt', {
       parts, openBook, /* BAG */ land: key, bosses: opts.combat !== 'wild', set, hunt, name: me.name, refused,
       idle: () => real - Math.max(G.sign || 0, G.hand || 0), peace: () => !!parts.habitat?.busy || !!parts.touch?.on, ready: settled, live: fought,
-      available: () => play() && !parts.ask?.on && store.state.started && !G.leaving && !parts.resto?.menuOpen && !parts.travel?.menuOpen && !parts.resto?.busy && !parts.village?.busy && !parts.trials?.run && !(p.dead > 0),
+      available: () => play() && !ui.root.classList.contains('pz-on') && store.state.started && !G.leaving && !parts.resto?.menuOpen && !parts.travel?.menuOpen && !parts.resto?.busy && !parts.village?.busy && !parts.trials?.run && !(p.dead > 0),
       interact: () => ui.on.act(),
     });
   }
@@ -229,7 +229,7 @@ async function begin({ root, lang = 'en', me = {}, onExit = () => {}, opts = {},
   const put = (d, key, o) => { if (!offer || d < O.d) { O.d = d; offer = o; offer.key = key; } };
   const settled = () => G.full ? (w.look.waiting || 0) < 3 || performance.now() - (G.fullAt ??= performance.now()) > 4500 : real > 60; // a battle while the world is still being built was too much for a phone: the button waits those seconds
   function look() {
-    offer = null; const s = store.state; if (!play() || parts.ask?.on || p.dead > 0 || G.leaving || parts.trials?.run) return ui.act(null); /* trials: no button in the way of a run */ const slow = Math.hypot(p.vx, p.vz) < 2.5, R = guard('resto', o => o.near), thing = (n, k) => ({ icon: n.icon || 'hand', label: n.label || t('do.wonder'), name: n.name, do: () => { if (!parts.resto?.busy && n.at !== null) face(n.at || n); n.use(); } });
+    offer = null; const s = store.state; if (!play() || ui.root.classList.contains('pz-on') || p.dead > 0 || G.leaving || parts.trials?.run) return ui.act(null); /* trials: no button in the way of a run */ const slow = Math.hypot(p.vx, p.vz) < 2.5, R = guard('resto', o => o.near), thing = (n, k) => ({ icon: n.icon || 'hand', label: n.label || t('do.wonder'), name: n.name, do: () => { if (!parts.resto?.busy && n.at !== null) face(n.at || n); n.use(); } });
     if (parts.resto?.busy) { if (R) put(0, 'resto.' + R.id, thing(R)); return ui.act(offer?.key || null, offer); }
     const V = guard('village', o => o.near), by_ = v => put(v.d, 'village.' + v.id, { icon: v.icon, label: v.label, do: () => { if (!parts.village?.busy) face(v); v.use(); } }); if (parts.village?.busy) { if (V) by_(V); return ui.act(offer?.key || null, offer); }
     if (!s.started) { for (const o of starters) { const d = Math.hypot(o.x - p.x, o.z - p.z); if (d < 2.8 && o.off == null) { const sp = BY_ID[o.species]; put(d, 'start.' + o.species, { at: o, icon: 'friend', label: t('do.choose', { n: nameOf({ species: o.species, stage: 0 }, zh) }), color: FAMILIES[sp.family].color, name: t.of(FAMILIES[sp.family].name), do: () => choose(o) }); } }if (C.live) { const T = guard('travel', o => o.near); if (R) put(R.d ?? 1.2, 'resto.' + R.id, thing(R)); if (T) put(T.d ?? 1.2, 'travel.' + T.id, thing(T)); } }
@@ -374,7 +374,7 @@ async function begin({ root, lang = 'en', me = {}, onExit = () => {}, opts = {},
     loading(0.98); warming = true; await w.warm(k => { came = Date.now(); drawn = k; bar(); });
   } catch (e) { return broken(e); } finally { warming = false; }
   if (closed) return gone; ui.loading(1); leave(); last = win.performance.now(); meter.loaded((Date.now() - began) / 1000); state = 'play'; raf = win.requestAnimationFrame(frame); awake(); audio.music?.('race'); await nap(60); if (closed) return gone; go('play'); const here = C.areaAt?.(at.x, at.z); if (opts.from && parts.travel) guard('travel', o => o.land()); else if (here) ui.place(areaName(here)); // you play at once: where you are is only a name at the top
-  hub(); need_('minimap', './echo/minimap.js', 'createMinimap', { goal: () => (wish && wish.x != null && !wish.soft ? wish : null), friends: () => parts.friends?.figs || null, boat: () => C.harbour?.ship || C.harbour || C.jetty || null, night: () => w.look.U.night.value, hide: () => { const R = parts.resto, z = R?.house?.zone; return !!scene || R?.inside > 0.5 || !!R?.busy || C.live && !!R?.room || !!(z && z !== 'out') || !!parts.travel?.busy || el.classList.contains('is-ride') || el.classList.contains('rt-live'); /* a fight: the bars of who you fight stand there */ } }); // map: the small one, at the right
+  hub(); need_('minimap', './echo/minimap.js', 'createMinimap', { goal: () => (wish && wish.x != null && !wish.soft ? wish : null), friends: () => parts.friends?.figs || null, boat: () => C.harbour?.ship || C.harbour || C.jetty || null, night: () => w.look.U.night.value, hide: () => { const R = parts.resto, z = R?.house?.zone; return !!scene || R?.inside > 0.5 || !!R?.busy || C.live && !!R?.room || !!(z && z !== 'out') || !!parts.travel?.busy || el.classList.contains('is-ride') || el.classList.contains('rt-live'); /* a fight: the bars of who you fight stand there */ } }); // map: the small one, at the top left
   (async () => { // the living part, one after another so no picture has to wait
     if (opts.training && !call && !store.state.started) await store.do('start', { species: 'porsela' });
     if (opts.at && !store.state.started) await store.do('start', { species: STARTERS[0] }).catch(() => {}); await inn(); if (closed) return;

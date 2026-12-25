@@ -55,6 +55,11 @@ test('the next fight began at once: the reward waits and comes after it, togethe
   card.hold(true); assert.equal(card.fail('x'), false); card.hold(false);
 });
 
+test('who fell after beating one of them reads that, and not that it was won', () => {
+  const { card, el } = stage(); card.wait('Mosso', true); assert.match(text(el.html), /Nice try you beat Mosso/); assert.doesNotMatch(text(el.html), /You won/);
+  card.show({ xp: 12, names: 'Mosso', lost: true }); assert.match(text(el.html), /Nice try you beat Mosso/); assert.match(text(el.html), /\+12/);
+  card.hold(true); card.wait('Mosso', true); card.hold(false); assert.doesNotMatch(text(el.html), /You won/);
+});
 test('waiting: the win is said at once, the reward only when it is known', t => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const { card, el } = stage(); card.hold(true); card.wait('Mosso'); assert.equal(el.hidden, true); card.hold(false);

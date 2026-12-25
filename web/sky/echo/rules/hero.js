@@ -255,7 +255,7 @@ const RARE = ['echo', 'blood', 'phoenix'];
 const pools = TIERS.map((_, i) => Object.keys(ITEMS).filter(id => ITEMS[id].rarity === i && !ITEMS[id].perk && ITEMS[id].slot !== 'cloak'));
 function loot(h, boss, roll) {
   const pick = list => list[Math.floor(roll() * list.length)];
-  if (boss && !h.bosses[boss]) return SPOILS[boss];
+  if (SPOILS[boss] && !h.bosses[boss]) return SPOILS[boss];
   const fresh = list => { const l = list.filter(id => !h.bag.includes(id)); return l.length ? l : list; };
   const wish = list => list.includes(h.goal) && !h.bag.includes(h.goal) ? (roll(), h.goal) : null; // what you work towards goes first in its own kind
   if (roll() < (boss ? 0.35 : 0.045)) return wish(RARE) ?? pick(fresh(RARE)); // a rare one you miss before one you have, as with all others
@@ -283,7 +283,7 @@ export function reward(h, { boss, level, casts, reactions, plain, share = 1, mor
   let dust = 0; // all of this win together
   if (!plain) {
     const wish = h.goal, thing = give(h, loot(h, boss, roll));
-    h.dust += dust = boss && !h.bosses[boss] ? 0 : winDust(level, was, boss, more); // the first time a giant gives its own thing, that is the gift
+    h.dust += dust = SPOILS[boss] && !h.bosses[boss] ? 0 : winDust(level, was, boss, more); // the first time a giant gives its own thing, that is the gift
     out.gained = [...(out.gained || []), thing];
     // loot is what a page from before shows as a new thing. A double is no new thing, so that page hears nothing of it.
     if (!thing.dust) out.loot = thing.id;

@@ -50,6 +50,8 @@ export function createWinCard({ box, t, word, settings, open, learn = null, hero
   const el = document.createElement('div'); el.className = 'rt-won'; el.hidden = true; box.append(el);
   const parts = createParts({ word, t }), told = new Set();
   let timer = 0, now = null, since = 0, held = false, kept = null, asked = null;
+  // It also says how it ended: who fell after beating one of them did not win.
+  const head = (names, lost, late) => `<strong role="status">${late ? word('Your fight counts', '战斗已计入') : lost ? word('Nice try', '打得不错') : word('You won', '胜利')}${names ? ` <small>${lost && !late ? word('you beat ', '击败了 ') : ''}${safe(names)}</small>` : ''}</strong>`;
   const hide = () => { clearTimeout(timer); el.hidden = true; el.classList.remove('on', 'is-still'); now = null; };
   const later = ms => { clearTimeout(timer); timer = setTimeout(() => { if (el.matches?.(':hover') && !settings.touch) return later(900); el.classList.remove('on'); timer = setTimeout(hide, 420); }, ms); };
   function thing(g, h) {
@@ -77,7 +79,7 @@ export function createWinCard({ box, t, word, settings, open, learn = null, hero
     if (d.levels > 0 && learn) rows.push(`<div class="rw-next is-can"><span>${d.levels > 1 ? word(`${d.levels} points to learn with`, `获得 ${d.levels} 点技能点`) : word('1 point to learn with', '获得 1 点技能点')}</span><button type="button" class="rt-won-go" data-learn>${word('Learn', '学习')}</button></div>`); // BAG: one question at a time, your goal comes with the next win
     const q = d.levels > 0 && learn ? '' : parts.next(goal, near?.()); if (q) rows.push(q); else if (d.dust > 0 && !d.reached && !(d.levels > 0 && learn)) rows.push(`<p class="rt-won-line">${parts.dustUse()}</p>`);
     el.classList.toggle('is-full', shown.length > 1 || d.levels > 0);
-    el.innerHTML = `<strong role="status">${d.late ? word('Your fight counts', '战斗已计入') : word('You won', '胜利')}${d.names ? ` <small>${safe(d.names)}</small>` : ''}</strong><div class="rt-won-xp">${d.xp > 0 ? `<b>+${Math.round(d.xp)}</b><small>${word('experience', '经验')}</small>` : ''}${d.levels > 0 && h ? `<em>${word('Now level ', '升到 ')}${h.level}${word('', ' 级')}</em>` : ''}${stuff}${d.levels > 0 ? '' : parts.level(h, d.xp)}</div><div class="rt-won-list">${rows.join('')}</div>`;
+    el.innerHTML = `${head(d.names, d.lost, d.late)}<div class="rt-won-xp">${d.xp > 0 ? `<b>+${Math.round(d.xp)}</b><small>${word('experience', '经验')}</small>` : ''}${d.levels > 0 && h ? `<em>${word('Now level ', '升到 ')}${h.level}${word('', ' 级')}</em>` : ''}${stuff}${d.levels > 0 ? '' : parts.level(h, d.xp)}</div><div class="rt-won-list">${rows.join('')}</div>`;
     [...el.lastChild.children].forEach((r, i) => r.style.setProperty('--i', i));
     const look = el.querySelector('button'), id = shown.find(g => !g.dust)?.id; if (look && id) look.onclick = () => { hide(); open(id); };
     for (const b of el.querySelectorAll?.('[data-wear]') || []) b.onclick = () => put(b);
@@ -96,9 +98,9 @@ export function createWinCard({ box, t, word, settings, open, learn = null, hero
     el.classList.toggle('calm', !!settings.reduced); el.hidden = false; void el.offsetWidth; el.classList.add('on'); since = performance.now(); later(ms);
   }
   function quiet() { asked = null; if (!now) hide(); } // the line about a missing connection takes over (waiting.js)
-  function wait(names = '') {
-    if (held) { asked = names; return; } hide();
-    el.innerHTML = `<strong role="status">${word('You won', '胜利')}${names ? ` <small>${safe(names)}</small>` : ''}</strong><div class="rt-won-xp is-wait"><i></i><i></i><i></i></div>`;
+  function wait(names = '', lost = false) {
+    if (held) { asked = [names, lost]; return; } hide();
+    el.innerHTML = `${head(names, lost)}<div class="rt-won-xp is-wait"><i></i><i></i><i></i></div>`;
     appear(3000);
   }
   function show({ xp = 0, item = null, dust = 0, gained = item ? [{ id: item.id, item, dust: 0 }] : [], materials = [], mastery = [], levels = 0, opened = [], hunt = null, ...d }) {
@@ -115,7 +117,7 @@ export function createWinCard({ box, t, word, settings, open, learn = null, hero
   }
   function hold(on) {
     if (on === held) return; held = on;
-    if (on) { if (now && performance.now() - since < LEAST) kept = together(kept, now); hide(); } else if (kept) { const k = kept; kept = null; show(k); } else if (asked !== null) wait(asked);
+    if (on) { if (now && performance.now() - since < LEAST) kept = together(kept, now); hide(); } else if (kept) { const k = kept; kept = null; show(k); } else if (asked !== null) wait(...asked);
     asked = null;
   }
   return { show, wait, quiet, fail, hold, hide, get open() { return !el.hidden; }, dispose() { hide(); el.remove(); } };
