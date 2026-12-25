@@ -19,11 +19,11 @@ const KEYS = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA:
 const KIND = { knife: 'w_cut', plates: 'w_washed', fire: 'w_fires', server: 'w_served', thrower: 'w_threw', steady: 'w_steady' }, SIGN = { knife: 'cut', plates: 'plate', fire: 'fire', server: 'bell', thrower: 'toss', steady: 'hat' };
 
 // Where everything lies, from the safe edges: middle and radius of the buttons, [x, y, w] of the rest
-export function places(W, H, e, touch, two) {
+export function places(W, H, e, touch) {
   const wide = W >= H, l = Math.max(e.l, 8), t = e.t, c = cardOf(W, H), o = { cards: [l, (wide ? 0 : t) + 6], card: c };
   if (wide) {
     const r = touch ? Math.max(e.r, 40) : Math.max(e.r, 14), b = Math.max(e.b, touch ? 6 : 16), cw = touch ? 98 : 136, y = H - b; o.top = [W - Math.max(e.r, touch ? 8 : 14) - cw, Math.max(6, t), cw];
-    o.take = [W - r - 42, y - 43, 42]; o.work = [W - r - 42, y - 137, 30]; o.toss = [W - r - 42, y - 203, 23]; o.dash = two ? [W - r - 97, y - 23 + (b > 6 ? 18 : 0), 24] : [W - r - 113, y - 19 + (b > 6 ? 0 : -8), 27]; o.swap = [W - r - 149, o.dash[1], 24];
+    o.take = [W - r - 42, y - 43, 42]; o.work = [W - r - 42, y - 137, 30]; o.toss = [W - r - 42, y - 203, 23]; o.dash = [W - r - 113, y - 19 + (b > 6 ? 0 : -8), 27]; o.swap = [W - r - 108, y - 103, 22];
     o.x = [o.top[0] + cw - 32, o.top[1] + (touch ? 52 : 74)]; const x0 = o.cards[0] + 5 * (c.w + c.gap) + 8; o.tip = [x0, Math.max(6, t), o.top[0] - 8 - x0]; o.rest = [l + 62, y - 82];
   } else {
     const r = Math.max(e.r, 0), y = H - e.b, x = W - r; o.take = [x - 64, y - 72, 46]; o.work = [x - 64, y - 166, 31]; o.dash = [x - 138, y - 42, 28]; o.toss = [x - 138, y - 120, 24]; o.swap = [x - 210, y - 42, 26];
@@ -50,7 +50,7 @@ export function createHud(X) {
   const inset = () => { if (X.inset) return X.inset(); const s = win.getComputedStyle(probe), g = k => parseFloat(s['padding' + k]) || 0; return { t: g('Top'), r: g('Right'), b: g('Bottom'), l: g('Left') }; };
   const finger = () => X.touch ?? (!!win.matchMedia?.('(pointer: coarse)').matches || root.classList.contains('is-touch'));
   function place() {
-    W = layer.clientWidth || win.innerWidth; H = layer.clientHeight || win.innerHeight; edge = inset(); touch = finger(); P = places(W, H, edge, touch, two); small = !touch && W < H; // a narrow window of a PC: no room for buttons, one line with the keys
+    W = layer.clientWidth || win.innerWidth; H = layer.clientHeight || win.innerHeight; edge = inset(); touch = finger(); P = places(W, H, edge, touch); small = !touch && W < H; // a narrow window of a PC: no room for buttons, one line with the keys
     layer.classList.toggle('is-pc', !touch); layer.classList.toggle('is-tall', W < H); put(cards, ...P.cards); cards.style.fontSize = P.card.h / 6 + 'px'; put(top, P.top[0], P.top[1]); top.style.width = P.top[2] + 'px'; put(cross, ...P.x); put(tip, P.tip[0], P.tip[1]); tip.style.width = P.tip[2] + 'px';
     for (const k of BUTTONS) { const [x, y, r] = P[k], e = B[k].e; B[k].at = P[k]; put(e, x - r, y - r); e.style.width = e.style.height = 2 * r + 'px'; e.style.fontSize = r + 'px'; e.hidden = small; B[k].kbd.hidden = touch; } keys.hidden = !small; put(keys, 0, H - 24 - edge.b); rest();
     for (const q of deck.values()) seat(q);
@@ -120,12 +120,12 @@ export function createHud(X) {
     };
     return HELPS.find(k => !known.has(k) && is[k]()) || null;
   }
-  const PIC = { fire: 'fire', spray: 'spray', warn: 'warn', burnt: 'bin', walk: 'arrow', take: 'hand', board: 'cut', cut: 'cut', steam: 'steam', wok: 'wok', pot: 'pot', swap: 'swap', while: 'clock', dirty: 'dirty', wash: 'wash', dish: 'plate', fill: 'plate', serve: 'bell', toss: 'toss', dash: 'dash', order: 'coin' }, POINT = { spray: 'work', take: 'take', swap: 'swap', toss: 'toss', dash: 'dash', serve: 'take' };
+  const PIC = { fire: 'fire', spray: 'spray', warn: 'warn', burnt: 'bin', walk: '', take: 'hand', board: 'cut', cut: 'cut', steam: 'steam', wok: 'wok', pot: 'pot', swap: 'swap', while: 'clock', dirty: 'dirty', wash: 'wash', dish: 'plate', fill: 'plate', serve: 'bell', toss: 'toss', dash: 'dash', order: 'coin' }, POINT = { spray: 'work', take: 'take', swap: 'swap', toss: 'toss', dash: 'dash', serve: 'take' };
   function guide(S, c, dt) {
     if (news && (news.t -= dt) <= 0) news = null; const k = S.ph === 'play' ? moment(S, c) : null;
     if (k !== now) { const urgent = HOTS.includes(k); if (now && secs < 1.3 && !urgent) secs += dt; else { if (now && secs > 1.2) learn(now); if (now) B[POINT[now]]?.e.classList.remove('is-tip'); now = k && known.has(k) ? null : k; secs = 0; if (now) B[POINT[now]]?.e.classList.add('is-tip'); } }
     else if (now && !news && (secs += dt) > (now === 'walk' ? 40 : 13)) learn(now); // said often enough
-    if (news) write(news.text, news.pic, news.hot); else if (S.ph === 'count') write(say(SHIFTS[S.shift].tip, lang), 'hat'); else if (now) write(help(now, lang, touch), PIC[now], HOTS.includes(now)); else write('');
+    if (news) write(news.text, news.pic, news.hot); else if (S.ph === 'count') write(say(SHIFTS[S.shift].tip, lang), 'hat'); else if (now) write(help(now, lang, touch), PIC[now] || '', HOTS.includes(now)); else write('');
   }
 
   // ---------------------------------------------------------------- every picture

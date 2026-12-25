@@ -1,16 +1,16 @@
 // WOK TOGETHER: every text of the kitchen game, [English, Chinese]. Names of foods, dishes and shifts stand in plan.js.
 export const WORDS = {
-  title: ['Wok Together', '齐心开锅'], sub: ['Choose a shift', '选一个班次'], alone: ['Alone', '自己来'], alone2: ['Two cooks, you swap', '两个厨师，随时换'], friends: ['With friends', '和朋友'], friends2: ['2 to 4 cooks', '2 到 4 人'],
-  locked: ['1 star in the shift before opens it', '上一班得 1 颗星就能开'], close: ['Close', '关闭'], best: ['Best', '最佳'],
-  who: ['Who cooks along?', '谁来一起做？'], nobody: ['Nobody else is here now. Friends can also walk into the kitchen.', '现在没有别人。朋友走进厨房也能加入。'], ask: ['Ask', '邀请'], asked: ['Asked', '已邀请'],
-  ready: ['Ready', '准备好'], notready: ['Wait', '等一下'], start: ['Start', '开始'], isready: ['ready', '好了'], isnot: ['not ready yet', '还没好'], you: ['You', '你'], free: ['Free place', '空位'],
+  title: ['Wok Together', '齐心开锅'], alone: ['Alone', '自己来'], alone2: ['Two cooks, you swap', '两个厨师，随时换'], friends: ['With friends', '和朋友'], friends2: ['2 to 4 cooks', '2 到 4 人'],
+  locked: ['1 star in the shift before opens it', '上一班得 1 颗星就能开'], close: ['Close', '关闭'],
+  nobody: ['Nobody else is here now. Friends can also walk into the kitchen.', '现在没有别人。朋友走进厨房也能加入。'], ask: ['Ask', '邀请'], asked: ['Asked', '已邀请'],
+  ready: ['Ready', '准备好'], notready: ['Wait', '等一下'], start: ['Start', '开始'], isnot: ['not ready yet', '还没好'], you: ['You', '你'], free: ['Free place', '空位'],
   waithost: ['{n} starts when everybody is ready', '都准备好了，{n} 就开始'], waitall: ['Everybody ready? Then start', '都准备好就开始'], waitmore: ['Waiting for friends', '等朋友加入'],
   asks: ['{n} asks: cook together?', '{n} 邀你一起做菜'], yes: ['Yes', '好'], no: ['Not now', '先不了'],
   go: ['Cook!', '开工！'], stop: ['Stop', '停下'], stopq: ['Stop cooking?', '不做了吗？'], stopyes: ['Stop', '停下'], stopno: ['Cook on', '接着做'],
   over: ['Time is up!', '时间到！'], last: ['Last 30 seconds!', '最后 30 秒！'], wrong: ['Nobody ordered this', '没有人点这道菜'], missed: ['Too late. The next one!', '晚了一点，做下一道'], rollsoon: ['Careful, the carts will roll!', '小心，推车要动了！'], rolled: ['Now find the other way round', '换条路走吧'], left: ['{n} left. We cook on', '{n} 走了，我们接着做'],
   head0: ['Warm up the wok again', '热热锅再来'], head1: ['Good start!', '好的开始！'], head2: ['Well cooked!', '做得真好！'], head3: ['What a kitchen!', '厨房之光！'],
   served: ['{n} dishes served', '上了 {n} 道菜'], served1: ['1 dish served', '上了 1 道菜'], nextstar: ['{n} more for the next star', '再得 {n} 分就多一颗星'], newbest: ['New best!', '新纪录！'],
-  again: ['Again', '再来'], next: ['Next shift', '下一班'], done: ['Done', '完成'], hostagain: ['Waiting for the next round', '等下一轮'],
+  again: ['Again', '再来'], next: ['Next shift', '下一班'], done: ['Done', '完成'],
   // one kind word for everybody
   w_served: ['Star server', '上菜明星'], w_cut: ['Fastest knife', '快刀手'], w_washed: ['Plate champion', '洗碗冠军'], w_threw: ['Best thrower', '神投手'], w_fires: ['Fire hero', '灭火英雄'], w_steady: ['Steady hand', '稳稳的手'],
   // what stands on the buttons for somebody who cannot see them, and the keys
