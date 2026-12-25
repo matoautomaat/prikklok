@@ -33,6 +33,9 @@ export async function createWorld(canvas, { tier = 'medium', preloadIsles = true
   let T = Q[tier] || Q.medium, name = tier, done = 0; const step = n => { done += n; onProgress(Math.min(1, done)); };
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: !lean, /* the smooth edges are four pictures at once: a phone that lost its graphics card goes without */ powerPreference: 'high-performance' });
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(50, 1, 0.2, 1400), cam = createCamera(camera);
+  // with your back against a hill the lens goes over it (echo/lens_hill.js): fetched a moment after the first picture, and if it does not come the plain camera stays
+  const plainFollow = cam.follow; let hills = null, asked = false;
+  cam.follow = (...a) => { if (!asked) { asked = true; setTimeout(() => import('./echo/lens_hill.js').then(m => { hills = m.overHills(cam, camera, plainFollow); }).catch(() => {}), 1500); } return (hills || plainFollow)(...a); };
   // a part that does not load is replaced by a simple one, and the game goes on
   const missing = [], part = async (what, make, plain, n) => { try { const v = await make(); if (!v) throw new Error('empty'); step(n); return v; } catch (e) { if (strict) throw e; missing.push(what); console.warn('sky: ' + what + ' is a stand-in: ' + (e?.message || e)); step(n); return plain(); } };
   const kit = import('./pieces.js').catch(() => ({ PIECES: {} }));
