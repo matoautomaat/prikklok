@@ -61,28 +61,28 @@ const drawn = o => ({ kind: o.kind, x: o.x, y: o.y, z: o.z, yaw: o.yaw, range: o
 // h [[t, life, shield, marks, whom]], e [[t, who, x, y, z, yaw, lift, life, marks]], v what happened, z [t, how it ended]. Life is a share of 100, t the clock of the places.
 export function createTeller() {
   let clock = () => 0, gear = [], mates = [], doing = ['', '', 0], fresh = false, N = 0, A = null, seen = -1, act = null, old = null, wild = null; const cues = new Map(), foes = [], rows = [], hero = [], ev = [], end = [], held = [], last = [];
-  const share = (v, m) => (v > 0 ? Math.max(1, Math.round(100 * Math.min(1, v / (m || 1)))) : 0), say = (type, who, o) => { ev.push(packEvent(type, clock(), who, o)); if (ev.length > 60) ev.shift(); };
+  const share = (v, m) => (v > 0 ? Math.max(1, Math.round(100 * Math.min(1, v / (m || 1)))) : 0), note = (type, who, o) => { ev.push(packEvent(type, clock(), who, o)); if (ev.length > 60) ev.shift(); };
   function begin(F, kind, group = '') { if (A) finish('away'); A = { F, n: ++N, kind, group: word(group), at: clock(), told: -1e9, sent: -1e9, said: false }; foes.length = rows.length = hero.length = ev.length = held.length = last.length = 0; cues.clear(); act = null; old = null; wild = {}; if (kind !== 'air') join(F); }
   function join(F) { for (const e of F.enemies) if (!e.dummy || A.kind === 'yard') if (!foes.includes(e) && foes.length < FOES) { foes.push(e); A.told = -1e9; } }
   function finish(how) { if (!A) return; end.push({ n: A.n, k: A.kind, z: [Math.round(clock()), Math.max(0, ENDS.indexOf(how))], f: body(!A.said), times: 2 }); if (end.length > 2) end.shift(); act = A.F.hero.action; A = null; hero.length = rows.length = ev.length = 0; }
   function events(F) {
     const a = F.hero.action; if (a !== act) {
-      if (act?.skill && !a) say('stop', -1); act = a;
-      if (a?.kind === 'swing') say('swing', -1, { combo: a.combo, yaw: wrap(a.yaw || 0), heavy: a.combo === 3 ? 1 : 0, duration: a.duration * 1000, contact: a.contact * 1000 });
-      else if (a?.skill) { const q = a.at || a.target || F.target || F.player; say('cast', -1, { skill: a.skill, rank: a.rank, yaw: wrap(a.yaw || 0), contact: a.contact * 1000, duration: a.duration * 1000, x: q.x, y: q.y, z: q.z }); }
+      if (act?.skill && !a) note('stop', -1); act = a;
+      if (a?.kind === 'swing') note('swing', -1, { combo: a.combo, yaw: wrap(a.yaw || 0), heavy: a.combo === 3 ? 1 : 0, duration: a.duration * 1000, contact: a.contact * 1000 });
+      else if (a?.skill) { const q = a.at || a.target || F.target || F.player; note('cast', -1, { skill: a.skill, rank: a.rank, yaw: wrap(a.yaw || 0), contact: a.contact * 1000, duration: a.duration * 1000, x: q.x, y: q.y, z: q.z }); }
     }
     for (const e of F.events) {
       const you = e.to === F.player, who = foes.indexOf(e.to), k = e.type;
-      if (k === 'spell') { const key = e.skill + e.stage, now = clock(); if (now - (wild[key] ?? -1e9) < (e.stage === 'pulse' ? 200 : 40)) continue; wild[key] = now; let m = 0; for (const id of e.targets || []) { const i = foes.findIndex(q => q.id === id); if (i >= 0) m |= 1 << i; } const q = e.at || e; say('spell', -1, { skill: e.skill, rank: e.rank, stage: e.stage, yaw: wrap(e.yaw || 0), x: q.x, y: q.y, z: q.z, targets: m }); }
-      else if (you) { if (k === 'dodge') say('dodge', -1, { yaw: wrap(e.yaw || 0) }); else if (k === 'hurt') say('hurt', -1, { element: e.element }); else if (k === 'perfect') say('perfect', -1); else if (k === 'shield') say('block', -1); else if (k === 'heal' && !(clock() - wild.heal < 400)) { wild.heal = clock(); say('heal', -1); } else if (k === 'death') say('fallen', -1); }
+      if (k === 'spell') { const key = e.skill + e.stage, now = clock(); if (now - (wild[key] ?? -1e9) < (e.stage === 'pulse' ? 200 : 40)) continue; wild[key] = now; let m = 0; for (const id of e.targets || []) { const i = foes.findIndex(q => q.id === id); if (i >= 0) m |= 1 << i; } const q = e.at || e; note('spell', -1, { skill: e.skill, rank: e.rank, stage: e.stage, yaw: wrap(e.yaw || 0), x: q.x, y: q.y, z: q.z, targets: m }); }
+      else if (you) { if (k === 'dodge') note('dodge', -1, { yaw: wrap(e.yaw || 0) }); else if (k === 'hurt') note('hurt', -1, { element: e.element }); else if (k === 'perfect') note('perfect', -1); else if (k === 'shield') note('block', -1); else if (k === 'heal' && !(clock() - wild.heal < 400)) { wild.heal = clock(); note('heal', -1); } else if (k === 'death') note('fallen', -1); }
       else if (who < 0) continue;
-      else if (k === 'hit') { if (e.tier !== 'tick') say('hit', who, { tier: e.tier, element: e.element, crit: e.crit ? 1 : 0, combo: e.combo, skill: e.skill }); }
-      else if (k === 'death') say('death', who, { yaw: wrap(e.yaw || 0), force: e.force }); else if (k === 'stagger') say('down', who); else if (k === 'interrupt') say('break', who); else if (k === 'phase') say('phase', who, { phase: e.phase }); else if (k === 'call') say('call', who);
-      else if (k === 'reaction') say('react', who, { name: e.name }); else if (e.by && F.companions.includes(e.by)) say('help', who, { mate: F.companions.indexOf(e.by), element: e.element });
+      else if (k === 'hit') { if (e.tier !== 'tick') note('hit', who, { tier: e.tier, element: e.element, crit: e.crit ? 1 : 0, combo: e.combo, skill: e.skill }); }
+      else if (k === 'death') note('death', who, { yaw: wrap(e.yaw || 0), force: e.force }); else if (k === 'stagger') note('down', who); else if (k === 'interrupt') note('break', who); else if (k === 'phase') note('phase', who, { phase: e.phase }); else if (k === 'call') note('call', who);
+      else if (k === 'reaction') note('react', who, { name: e.name }); else if (e.by && F.companions.includes(e.by)) note('help', who, { mate: F.companions.indexOf(e.by), element: e.element });
     }
     foes.forEach((e, i) => { // what it is busy with: the tell, where it will land once that stands still, and that it lands
-      const q = e.cue, c = cues.get(e); if (q !== c?.q) { if (c) say('calm', i); if (!q) { cues.delete(e); return; } cues.set(e, { q, lock: false, go: false }); say('warn', i, { id: q.id, move: q.move, element: q.element, duration: q.duration * 1000, lock: q.duration * q.lock * 1000, yaw: wrap(q.yaw), light: q.light ? 1 : 0, side: q.side, n: q.marks.length, ...shapeOf(q.marks[0]) }); }
-      else if (q) { if (!c.lock && q.t >= q.duration * q.lock) { c.lock = true; q.marks.slice(0, 3).forEach((s, n) => say('aim', i, { i: n, ...shapeOf(s) })); } if (!c.go && q.t + 1e-8 >= q.duration) { c.go = true; say('go', i); } }
+      const q = e.cue, c = cues.get(e); if (q !== c?.q) { if (c) note('calm', i); if (!q) { cues.delete(e); return; } cues.set(e, { q, lock: false, go: false }); note('warn', i, { id: q.id, move: q.move, element: q.element, duration: q.duration * 1000, lock: q.duration * q.lock * 1000, yaw: wrap(q.yaw), light: q.light ? 1 : 0, side: q.side, n: q.marks.length, ...shapeOf(q.marks[0]) }); }
+      else if (q) { if (!c.lock && q.t >= q.duration * q.lock) { c.lock = true; q.marks.slice(0, 3).forEach((s, n) => note('aim', i, { i: n, ...shapeOf(s) })); } if (!c.go && q.t + 1e-8 >= q.duration) { c.go = true; note('go', i); } }
     });
   }
   function sample() { // where everybody in it is now; only what changed, and the last place before it began to move
