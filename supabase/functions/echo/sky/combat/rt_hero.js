@@ -43,9 +43,10 @@ function strike(F, a) {
   const targets = F.enemies.filter(e => e.hp && !e.peaceful && contains(shape, e) && F.visible(p, e));
   const dmg = power * (lit ? 1.22 : 1) * (a.air || a.sprint ? 1.16 : 1) * (h.edge?.harder || 1); // SPELLS-TWO: the long blue sword
   if (a.answer) h.answer = 0; // DODGE: one blow only, and only when it is really struck
+  const first = h.edge && targets.length > 1 ? targets.reduce((a, b) => (Math.hypot(b.x - p.x, b.z - p.z) < Math.hypot(a.x - p.x, a.z - p.z) ? b : a)) : null; // the wide blade: the nearest gets it all
   for (const e of targets) {
     if (ranged[st.family] && !h.rage) emit(F, 'arc', e, { element, combo });
-    hit(F, e, dmg, element, 0, { heavy, combo, ...(a.answer && { answer: true }) });
+    hit(F, e, first && e !== first ? dmg * h.edge.others : dmg, element, 0, { heavy, combo, ...(a.answer && { answer: true }) });
   }
   followed(F, a, targets);
   if (targets.length && heavy) {

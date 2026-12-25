@@ -163,12 +163,20 @@ async function begin({ root, lang = 'en', me = {}, onExit = () => {}, opts = {},
       if (d < 9) o.B.lookAt?.(at.x, at.y + 1.2, at.z); if ((o.t -= dt) < 0 && !o.B.busy) { o.t = 3.4 + Math.random() * 3; o.B.do(d < 3 ? 'happy' : Math.random() < 0.6 ? 'hop' : 'call'); } }
     if (starters.some(o => o.dead)) starters = starters.filter(o => !o.dead);
   }
+  // Who you play belongs to your spells (rules/hero.js, PERSONS), so the service has to know it: told when the fights come and when you change.
+  let telling = null, deaf = false; const whoNow = () => (save.look.own && save.look.who !== 'masker' ? 'own' : save.look.who);
+  async function person() {
+    if (telling || deaf || closed || !store.state.hero || (store.state.hero.who || null) === whoNow()) return telling;
+    const who = whoNow(); telling = store.do('hero', { who }).then(() => true, e => { deaf = e?.code === 'bad'; /* a service from before this */ console.warn('sky: who you play was not kept', e?.code); return false; });
+    const ok = await telling; telling = null; if (ok && who !== whoNow()) return person();
+  }
+  save.onLook = () => { person(); }; store.on((s, what) => { if (what.answer) person(); }); // and once more when the line is back
   // Real-time fights. First the traveller has to exist on the server, then the part comes: without him (an old server, no line) you keep the
   // fights turn by turn. Tried again as soon as there is a line, and when you have chosen your first friend.
   async function arms() {
     if (parts.combat || closed || !parts.beasts || !opts.combat || call && opts.combat !== 'wild' || !(opts.combat === 'wild' ? HUNTING : LANDS).includes(key) || !store.state.started) return parts.combat;
     if (!store.state.hero) { const hero = store.do('hero', { enter: true }); try { await within(hero, 8000); } catch (e) { console.warn('sky: fights turn by turn', e?.code); if (e?.code === 'slow') hero.then(arms, () => {}); return null; } }
-    if (closed || !store.state.hero) return null;
+    await within(person(), 8000).catch(() => {}); if (closed || !store.state.hero) return null;
     return need_('combat', './combat/integration.js', 'createHunt', {
       parts, land: key, bosses: opts.combat !== 'wild', set, hunt, name: me.name, refused,
       idle: () => real - Math.max(G.sign || 0, G.hand || 0), peace: () => !!parts.habitat?.busy || !!parts.touch?.on, ready: settled, live: fought,
