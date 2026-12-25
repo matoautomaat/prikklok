@@ -37,8 +37,8 @@ const kinds = {
 function big(c, k) { return { ...c, tracks: undefined, dur: c.dur + .2, keys: c.keys.map(([t, p, e]) => [t, Object.fromEntries(Object.entries(p).map(([n, v]) => [n, ['fwd', 'up', 'y', 'sq', 'open'].includes(n) ? v : v * k])), e]) }; }
 const FALLS = new Set(['meteor']), LINES = new Set(['beam', 'bolt']);
 // The sort of blow, by its shape in the rules.
-function giant(id) {
-  const D = kinds[id], [deep, light, dust] = D.tint, H = D.h; const at = [D.heart[0], ...D.heart.slice(1).map(x => x * H)];
+export function giant(id, D = kinds[id]) {
+  const [deep, light, dust] = D.tint, H = D.h; const at = [D.heart[0], ...D.heart.slice(1).map(x => x * H)];
   return {
     tall: D.tall, room: D.room, heart: at, endTime: D.down + 1.9, steps: !!D.steps, clips: {},
     build(A) { this.clips = staged(id, D.map(A)); for (const k in this.clips) for (const [, p] of this.clips[k].keys) if (p.fwd > 0) p.fwd *= .4; // it stands close: its head may come down on you, not past you

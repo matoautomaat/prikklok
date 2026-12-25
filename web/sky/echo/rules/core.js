@@ -343,7 +343,7 @@ export function createCore(db, world = WORLD, realtime = null, { turns = false }
       const { p, now } = x, { wild, trainer, guard, giant } = x.args;
       let f;
       if (giant !== undefined) { // in the table it is a trainer called `giant.<id>`
-        const g = isId(giant) && own(GIANT, giant);
+        const g = isId(giant) && !own(GIANT, giant)?.realtime && own(GIANT, giant);
         if (!g) no('bad');
         if (p.lair?.id !== g.id || now - p.lair.at > NEAR) no('far');
         if (g === GIANTS[4] && FIRST_FOUR.some(id => !p.giants[id]?.n)) no('asleep');
