@@ -7,10 +7,10 @@ import { createNature } from '../../web/sky/nature.js';
 import { createPieces } from '../../web/sky/pieces.js';
 import { forgetPacks, loadPack } from '../../web/sky/look.js';
 
-test('a cold visit overlaps both scenery packs, joins the destination request and reuses their phone textures', async () => {
+test('a cold visit asks for the models and their picture at once, joins the destination request and reuses their phone textures', async () => {
   const saved = { fetch: globalThis.fetch, Image: globalThis.Image };
   let pieces, release;
-  const requests = [], garden = new Promise(resolve => { release = resolve; });
+  const requests = [], base = new Promise(resolve => { release = resolve; });
   try {
     forgetPacks();
     globalThis.Image = class {
@@ -20,22 +20,24 @@ test('a cold visit overlaps both scenery packs, joins the destination request an
     globalThis.fetch = async url => {
       const file = new URL(url).pathname.split('/').pop();
       requests.push(file);
-      if (file === 'garden.pack') await garden;
+      if (file === 'base.pack') await base;
       return new Response(await readFile(new URL(url)));
     };
     const destination = loadPack('fair');
     const building = createPieces({ tier: 'low', toon: () => new THREE.MeshBasicMaterial() });
-    // Withhold the garden until both other requests have had a chance to start.
+    // base.pack holds what the first picture needs, home.pack and more.pack the rest (art/sky/split.mjs).
+    // Withhold it until the other requests have had a chance to start.
     await new Promise(resolve => setImmediate(resolve));
     const inflight = requests.slice();
     release();
     pieces = await building;
-    await Promise.all([destination, pieces.add('fair', {}, false), pieces.add('isles')]);
+    await Promise.all([destination, pieces.add('fair', {}, false), pieces.need(['echostone'])]);
     assert.ok(pieces.has('fair_arch') && pieces.has('echostone'));
-    for (const file of ['garden.pack','isles.pack','fair.pack','garden_s.webp','isles_s.webp']) {
-      assert.ok(inflight.includes(file), file);
+    for (const file of ['base.pack','fair.pack','garden_s.webp']) assert.ok(inflight.includes(file), file);
+    await pieces.rest(); await pieces.need(['echostone']); // asked for once more: nothing comes twice
+    for (const file of ['base.pack','home.pack','more.pack','fair.pack','garden_s.webp','isles_s.webp'])
       assert.equal(requests.filter(f => f === file).length, 1, file);
-    }
+    assert.ok(!requests.includes('garden.pack') && !requests.includes('isles.pack'), 'only the split packs');
   } finally {
     release();
     pieces?.dispose();

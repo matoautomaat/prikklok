@@ -6,6 +6,7 @@ import { combatGround } from './profile_ground.js';
 import { fightPath, HUNT_VERSION, bad } from './profile_path.js';
 import { decodeTape } from './profile_codec.js';
 import { poseCourse } from '../kit.js';
+import { moor } from '../places/wharf.js';
 import { MAX_STEPS } from './rules.js';
 import { order } from './rt_nature.js';
 import { openSetup } from './profile_open.js';
@@ -16,12 +17,14 @@ const maps = {
   peak: () => import('../places/peak.js'),
   castle: () => import('../places/castle.js'),
 };
-async function terrain(land, local) {
+async function terrain(land, local, open) {
   if (typeof land !== 'string' || !Object.hasOwn(maps, land)) bad();
   if (local) return local;
   const { makeCourse } = await maps[land]();
   const C = makeCourse();
+  moor(C); // the quay and the ship, as on the phone (main.js)
   C.late?.();
+  if (open && C.door?.s) C.door.s.gone = true;
   return C;
 }
 
@@ -39,9 +42,9 @@ function position(p) {
   return { x: p.x, y: p.y, z: p.z, yaw: p.yaw };
 }
 
-export async function spawn({ land, player, enemies, version, map }, target, now, local = null) {
+export async function spawn({ land, player, enemies, version, map, open }, target, now, local = null) {
   if (version !== HUNT_VERSION || !Number.isSafeInteger(map)) bad('old');
-  const C = await terrain(land, local);
+  const C = await terrain(land, local, open === true);
   if (map !== C.seed) bad('old');
   const clock = now % 1440000 / 1000;
   poseCourse(C, clock);
@@ -70,25 +73,25 @@ export async function spawn({ land, player, enemies, version, map }, target, now
     if (target.boss || enemies[1].id !== 'echo' || distance(at, echo) > 3.5 || !visible(at, echo)) bad();
     list.push({ ...echo, id: 'echo', species: target.species, level: target.level, family: target.family, capturable: false });
   }
-  return { start, enemies: list, version, map, clock };
+  return { start, enemies: list, version, map, clock, ...(open === true && C.door ? { open: true } : {}) };
 }
 
 export async function replay(f, tape, maxSteps, local = false) {
   if (f.setup.version !== HUNT_VERSION || f.setup.start == null) bad('old');
-  return again(f.land, () => f.setup, tape, maxSteps, local);
+  return again(f.land, () => f.setup, tape, maxSteps, local, f.setup.open === true);
 }
 // A fight that began in the open world: the ticket says who, `open` where everybody stood (profile_open.js).
 export async function replayOpen(ticket, open, tape, maxSteps, local = false) {
   if (ticket.version !== HUNT_VERSION) bad('old');
-  return again(ticket.land, C => { if (ticket.map !== C.seed) bad('old'); return openSetup(C, ticket, open); }, tape, maxSteps, local);
+  return again(ticket.land, C => { if (ticket.map !== C.seed) bad('old'); return openSetup(C, ticket, open); }, tape, maxSteps, local, open?.door === true);
 }
-async function again(land, setup, tape, maxSteps, local) {
+async function again(land, setup, tape, maxSteps, local, open) { // open: the great door of the mountain stood open
   const limit = Math.min(maxSteps, MAX_STEPS);
   if (!Number.isInteger(limit) || limit < 1) bad();
   // Read the header and the first controls before constructing terrain.
   const inputs = decodeTape(tape, limit), first = inputs.next();
   if (first.done) bad();
-  const C = await terrain(land);
+  const C = await terrain(land, null, open);
   const { F, advance } = fightPath(C, setup(C));
   const casts = new Set(), reactions = new Set();
   let since = local ? performance.now() : 0;

@@ -7,7 +7,8 @@ import { openSetup } from './profile_open.js';
 
 function spot(p) { return { id: p.id, x: p.x, y: p.y, z: p.z, yaw: p.yaw || 0, boss: p.boss || undefined }; }
 export async function beginCombat(store, { C, W, land = 'isles', enemies, player }) {
-  const request = { land, version: HUNT_VERSION, map: C.seed, enemies: enemies.map(spot), player: spot(player) };
+  const request = { land, version: HUNT_VERSION, map: C.seed, enemies: enemies.map(spot), player: spot(player),
+    ...(C.door?.s?.gone ? { open: true } : {}) }; // the great door of the mountain: the service cannot know that you opened it
   const { hunt, setup } = await store.do('hunt', request) ?? {};
   if (!hunt || setup?.version !== HUNT_VERSION || setup.map !== C.seed || !setup.start ||
       !Array.isArray(setup.enemies) || !setup.enemies.length || !setup.stats) {
@@ -21,7 +22,7 @@ export async function beginCombat(store, { C, W, land = 'isles', enemies, player
 // Throws when somebody stands where the service would not have it; then nothing has begun.
 export function beginOpen(store, { C, W, player, ticket, animals, startled, at }) {
   const p = player, v = Math.min(1, 7.9 / Math.max(.001, Math.hypot(p.vx, p.vz)));
-  const open = { at, ...(startled ? { startled: true } : {}), start: { x: p.x, y: p.y, z: p.z, yaw: p.yaw || 0, vx: p.vx * v || 0, vz: p.vz * v || 0 }, animals: animals.map(({ id, x, y, z, yaw }) => ({ id, x, y, z, yaw: yaw || 0 })) };
+  const open = { at, ...(startled ? { startled: true } : {}), ...(C.door?.s?.gone ? { door: true } : {}), start: { x: p.x, y: p.y, z: p.z, yaw: p.yaw || 0, vx: p.vx * v || 0, vz: p.vz * v || 0 }, animals: animals.map(({ id, x, y, z, yaw }) => ({ id, x, y, z, yaw: yaw || 0 })) };
   C.apart?.(true);
   try { return record(store, fightPath(C, openSetup(C, ticket.setup, open), player, W), ticket.hunt, open); } catch (e) { C.apart?.(false); throw e; }
 }

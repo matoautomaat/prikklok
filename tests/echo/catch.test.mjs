@@ -222,7 +222,8 @@ test('temples: easy, then hard, then the rare one at his hour; the hard one open
 });
 test('an elder can be fought; one that lives with you from before stays large, but not too strong for his new friends', async () => {
   const P = await player({ seed: 14 }).begin(6, 30); let e; const next = () => { for (let n = 0; !(e = C.eldersAt(P.now + 4000, HOMES).find(x => x.until > P.now + 10 * MIN && !P.state.gone?.includes(x.id))); n++) { assert.ok(n < 300); P.now += 5 * MIN; } }; next();
-  await P.do('scan', { wild: e.id }); assert.ok(C.starsOf(P.state.pages[e.species]) >= 2); const r = await P.play({ wild: e.id }); assert.equal(r.a.theirs[0].elder, true); assert.ok(r.F.foe.max > 1.6 * createField({ seed: 1, mine: r.a.mine, theirs: [{ ...r.a.theirs[0], elder: false }] }).foe.max); assert.equal(r.e.how, 'beaten'); assert.equal(r.e.got.stones.star, 1);
+  const y = P.wild(x => x.species !== e.species && !x.stage); if (y) { await P.do('scan', { wild: y.id }); assert.ok(!C.hasStar(P.state.pages[y.species], 'big'), 'a young one is no grown one'); }
+  await P.do('scan', { wild: e.id }); assert.ok(C.starsOf(P.state.pages[e.species]) >= 2); assert.ok(C.hasStar(P.state.pages[e.species], 'big'), 'the book knows the grown one from here on'); const r = await P.play({ wild: e.id }); assert.equal(r.a.theirs[0].elder, true); assert.ok(r.F.foe.max > 1.6 * createField({ seed: 1, mine: r.a.mine, theirs: [{ ...r.a.theirs[0], elder: false }] }).foe.max); assert.equal(r.e.how, 'beaten'); assert.equal(r.e.got.stones.star, 1);
   await P.no('gone', 'catch', { wild: e.id, lantern: 'gold' }); const c = join(P, e.species, { elder: true, stage: 1, level: 20 }); await P.do('hello'); await P.do('team', { party: [c.id] }); assert.equal((await P.do('fight', { wild: P.wild().id }, 30000)).mine[0].elder, undefined, 'large, but not too strong for his new friends');
 });
 test('study pages: nine stars and a present once', async () => {

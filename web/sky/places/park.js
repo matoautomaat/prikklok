@@ -3,6 +3,7 @@
 import { plant } from './park_gardens.js';
 import { createKit } from '../kit.js';
 import { turtle, lawn } from './turtle.js';
+import { harbour } from './harbour.js'; // ship
 
 // Shorten the spaces between attractions while preserving the scale of
 // the guests, doors, walkways and ride hardware.
@@ -79,7 +80,7 @@ export function makeCourse({level=2}={}) {
   Object.assign(C,{seed:WORLD,open:true,live:['./echo/park.js','createPark'],texts:text,homes:[],finds:[],stones:[],perches:[],spots:[],wonders:[],trails:[],guards:[],cats:[],treasures:[]});
   turtle(C,{size:4,yaw:Math.PI});
   const ground=K.land({x:0,y:0,z:0,blobs:lawn(4),ragged:0,k:12,h:8,flat:true,look:'none'});
-  C.start={x:0,y:0,z:211,yaw:Math.PI}; C.jetty={x:0,y:0,z:214,yaw:0};
+  C.start={x:0,y:0,z:204.5,yaw:Math.PI}; /* well inside the red gate of the ship (z 212.8), or it stands before the name of the park */ C.jetty={x:0,y:0,z:214,yaw:0}; harbour(C,'park');
   C.areas=districts.map(([, ,x,z],i)=>({key:'dp'+i,x,y:0,z,r:98,mood:'meadow'}));
   C.areaAt=(x,z)=>nearest({x,z},C.areas);
   const routes=[], walls=[], pillars=[], decks=[];

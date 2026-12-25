@@ -353,7 +353,7 @@ export function createCore(db, world = WORLD, realtime = null) {
         if (!w || p.gone.includes(w.id)) no('gone');
         p.hold = { id: w.id, until: Math.max(w.until, now + 10 * MIN) };
         x.part('hold');
-        x.star(w.species, 'seen', ...meetingStars(now));
+        x.star(w.species, 'seen', ...meetingStars(now), ...(w.stage ? ['big'] : []));
         f = { kind: 'wild', vs: w.id, skill: w.elder ? 'hard' : 'easy', theirs: [{ id: w.id, ...small(w), area: w.area, ...(w.elder ? { elder: true } : {}) }], luck: null };
       }
       let mine = x.party();
@@ -451,7 +451,7 @@ export function createCore(db, world = WORLD, realtime = null) {
       if (!isId(x.args.wild)) no('bad');
       const w = wildFor(p, x.args.wild, now), was = w ? null : among(l => wildThen(x.args.wild, now, l)); // was: met without a connection, told later
       if (!w && !was) no('gone');
-      x.star((w ?? was).species, 'seen', ...meetingStars(w ? now : was.since));
+      x.star((w ?? was).species, 'seen', ...meetingStars(w ? now : was.since), ...((w ?? was).stage ? ['big'] : []));
       return { species: (w ?? was).species };
     },
     trial(x) { // { id, ms } for a run, { id, steps } for the rocks
@@ -562,6 +562,7 @@ export function createCore(db, world = WORLD, realtime = null) {
         if (is === was) return;
         p.pages[species] = is;
         x.part('pages');
+        if (is === withStars(was, ['big'])) return; // that a grown one was there is no star
         x.stars.push({ species, fresh: STARS.map(s => s[0]).filter(k => hasStar(is, k) && !hasStar(was, k)), n: starsOf(is), ...(isFull(is) && !isFull(was) ? { full: true, got: x.give(PAGE_GIFT) } : {}) });
       };
       x.learn = (out, l) => { // [{ id, n }]: out.xp, and which moves are new

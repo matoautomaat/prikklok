@@ -301,7 +301,7 @@ def staff(who, sh, b, top, apr, trou, sleeve_, arm=1., shoe='loafer', shoe_col='
     return s, make
 def s1(): return staff('s1', .129, ('f', .97, .88, .98), ('#2B2830', .40), '#7E2730', ('#26242B', (.060, .049, .044)), (.052, .049, .040), .98)
 def s2(): return staff('s2', .150, ('m', 1.03, .90, .95), ('#2B2830', .40), '#7E2730', ('#26242B', (.066, .054, .049)), (.058, .053, .042), 1.0)
-def s3(): return staff('s3', .156, ('m', 1.06, 1.10, 1.06, .050), ('#F4F0E8', .17), '#E9E2D4', ('#35333D', (.072, .062, .055)), (.064, .060, .052), 1.0, 'clog', bib=False, cook=True, roll=True)
+def s3(): return staff('s3', .156, ('m', 1.06, 1.10, 1.06, .050), ('#F4F0E8', .09), '#E9E2D4', ('#35333D', (.072, .062, .055)), (.064, .060, .052), 1.0, 'clog', bib=False, cook=True, roll=True)
 def checked(s, L, PE):
     for r, n in ((L, 9), (PE, 11)):
         s.fill(r, '#E6E2DA', 0, .06, .01); a = s.area(r); h, w = a.shape[:2]; Y, X = np.mgrid[0:h, 0:w]; q = w / n; m = ((X % q) < q / 2).astype(float) + ((Y % q) < q / 2); a *= np.array([1., .52, .20])[m.astype(int)][..., None] * A(1, 1, 1.04) + A(0, 0, .02)

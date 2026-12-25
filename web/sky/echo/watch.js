@@ -8,7 +8,7 @@ const KEY = 'sky.battle', LOOK = [0.5, 1, 1.6, 2.4, 3.4]; // seconds after the s
 export const brokeOff = (box = globalThis.localStorage) => { try { return Number.isFinite(JSON.parse(box.getItem(KEY))?.sec); } catch { return false; } }; // the last time ended there: known before anything is built
 export function createWatch({ gl, box = globalThis.localStorage, now = () => performance.now(), why = () => {}, seen = () => true }) {
   const get = () => { try { return JSON.parse(box.getItem(KEY)); } catch { return null; } }, put = v => { try { if (v) box.setItem(KEY, JSON.stringify(v)); else box.removeItem(KEY); } catch { /* private window */ } };
-  const before = get(); put(null); const px = new Uint8Array(4 * 4 * 4); let from = null, last = null, chosen = false, next = 0, turn = 0, black = 0, told = false, at = now(), extra = {}, asked = false, empty = 0;
+  const before = get(); put(null); const px = new Uint8Array(4 * 4 * 4); let from = null, last = null, chosen = false, next = 2, /* not in the first pictures: to look is to wait until the card has drawn everything */ turn = 0, black = 0, told = false, at = now(), extra = {}, asked = false, empty = 0;
   const tell = k => { if (told) return; told = true; why(k); };
   function dark() { // nine small places. A cleared, lost or broken picture is nothing but zeros; even the deepest cave is not
     const w = gl.drawingBufferWidth, h = gl.drawingBufferHeight; for (let i = 0; i < 9; i++) { gl.readPixels((w - 4) * (0.12 + 0.38 * (i % 3)) | 0, (h - 4) * (0.12 + 0.38 * (i / 3 | 0)) | 0, 4, 4, gl.RGBA, gl.UNSIGNED_BYTE, px); for (let k = 0; k < px.length; k += 4) if (px[k] + px[k + 1] + px[k + 2] > 3) return false; } return true;

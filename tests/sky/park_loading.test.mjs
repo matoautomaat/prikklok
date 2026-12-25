@@ -49,38 +49,44 @@ test('park boarding needs no extra model pack and low-tier terrain stays within 
   } finally { Object.assign(globalThis, saved); }
 });
 
-test('the boarding prompt waits for the visible dock and hull at the angled home mooring', async () => {
-  const { createTravel, HOME } = await import('../../web/sky/echo/travel.js');
+test('the boarding prompt waits for the visible quay and ship, and the park asks for nothing of the isles', async () => {
+  const { createTravel } = await import('../../web/sky/echo/travel.js');
   const { createPieces } = await import('../../web/sky/pieces.js');
+  const { makeCourse } = await import('../../web/sky/places/park.js');
   const pending = new Set(), scene = new THREE.Scene(), w = { scene, camera:new THREE.PerspectiveCamera() };
+  const shown = (root, on) => { on ? pending.delete(root) : pending.add(root); root.traverse(o => { if (o.material) o.layers.mask = on ? 1 : 0; }); }; // look.js takes the layers of what is still being made
   const look = {
-    U:{}, tier:'low', toon:() => new THREE.MeshBasicMaterial({ side:THREE.DoubleSide }), outline() {},
-    meet() { for (const root of scene.children) if (root.userData.first) pending.add(root); },
+    U:{}, glsl:{ uniforms:{}, pars:'', end:'' }, tier:'low', toon:() => new THREE.MeshBasicMaterial({ side:THREE.DoubleSide }), outline() {},
+    meet() { for (const root of scene.children) if (root.userData.first) shown(root, false); },
     isWaiting: root => pending.has(root),
   };
-  const saved = { fetch:globalThis.fetch, Image:globalThis.Image };
+  const saved = { fetch:globalThis.fetch, Image:globalThis.Image, document:globalThis.document, Path2D:globalThis.Path2D };
+  // the names on the signs are painted on a canvas: here one that takes everything and paints nothing
+  const paint = new Proxy({}, { get: (o, k) => k in o ? o[k] : k === 'measureText' ? () => ({ width: 40 }) : () => paint, set: (o, k, v) => { o[k] = v; return true; } });
   let travel, pieces;
   const requests = [];
   try {
     globalThis.fetch = async url => {
-      requests.push(String(url));
-      return new Response(await readFile(new URL(url)));
+      requests.push(String(url).split('?')[0]);
+      return new Response(await readFile(new URL(String(url).split('?')[0])));
     };
     globalThis.Image = class {
-      set src(v) { requests.push(String(v)); if (v) queueMicrotask(() => this.onload()); }
+      set src(v) { requests.push(String(v).split('?')[0]); if (v) queueMicrotask(() => this.onload()); }
       async decode() {}
     };
+    globalThis.Path2D = class {};
+    globalThis.document = { createElement: () => ({ width:1, height:1, style:{}, getContext:() => paint }), getElementById: () => ({}) };
     pieces = await createPieces(look, { preloadIsles: false });
-    const me = { x:22, y:0, z:42, yaw:-0.2 };
-    travel = await createTravel({ here:'park', C:{start:HOME, jetty:HOME}, w, me, X:{...me}, p:{}, root:{}, save:{}, ui:{}, look, pieces });
-    assert.equal(requests.some(url => /\/isles(?:_s)?\.(pack|webp)$/.test(url)), false);
-    const dock = travel.dock.group, hull = travel.boat.group;
-    assert.deepEqual([...pending], [dock, hull]);
-    dock.updateMatrixWorld(true);
-    const ray = new THREE.Raycaster(new THREE.Vector3(me.x, 5, me.z), new THREE.Vector3(0, -1, 0));
-    assert.ok(ray.intersectObject(dock).some(hit => Math.abs(hit.point.y) < 0.02));
+    const { needs } = await import('../../web/sky/pieces.js'), C = makeCourse(); await pieces.need(needs(C)); await pieces.rest();
+    const H = C.harbour, me = { x:H.x, y:H.y, z:H.z, yaw:0 };
+    travel = await createTravel({ here:'park', from:'isles', back:null, C, w, me, X:{...me}, p:{}, root:{}, save:{}, ui:{}, look, pieces });
+    for (let i = 0; i < 400 && !travel.boat.port; i++) await new Promise(r => setTimeout(r, 10));
+    assert.ok(travel.boat.port, 'the ship is there');
+    assert.deepEqual(requests.filter(url => /\/assets\/(isles(_s)?|home|more|garden)\.(pack|webp)$/.test(url)), []);
+    const quay = travel.boat.port.group, hull = travel.boat.group;
+    assert.ok(pending.has(quay) && pending.has(hull));
     travel.update(0.016, 0); assert.equal(travel.near, null);
-    pending.delete(dock); travel.update(0.016, 0.016); assert.equal(travel.near, null);
-    pending.delete(hull); travel.update(0.016, 0.032); assert.equal(travel.near.id, 'boat');
-  } finally { travel?.dispose(); pieces?.dispose?.(); Object.assign(globalThis, saved); }
+    shown(quay, true); travel.update(0.016, 0.016); assert.equal(travel.near, null);
+    shown(hull, true); for (let i = 0; i < 40; i++) travel.update(0.016, 0.032 + i * 0.016); /* it stands there for half a second first */ assert.equal(travel.near.id, 'boat');
+  } finally { travel?.dispose(); pieces?.dispose?.(); await new Promise(r => setTimeout(r, 50)); Object.assign(globalThis, saved); }
 });

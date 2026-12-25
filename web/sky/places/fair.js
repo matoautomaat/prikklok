@@ -4,6 +4,7 @@
 import { createKit } from '../kit.js';
 import { turtle, lawn } from './turtle.js';
 import { AT, WHEEL, CAROUSEL, SWING, TOWER, POND, GHOST, COASTER, coaster, rail, place } from './fair_rides.js';
+import { harbour } from './harbour.js'; // ship
 
 export const WORLD = 1, PACK = 'fair', SHEET = false, PI = Math.PI;
 const none = o => ({ kind: 'none', ...o });
@@ -24,12 +25,12 @@ export function makeCourse({ level = 2 } = {}) {
   const ramp = (x0, y0, z0, x1, y1, z1, w = 1.6) => { const L = Math.hypot(x1 - x0, z1 - z0), ux = (x1 - x0) / L, uz = (z1 - z0) / L, side = Math.abs(ux) > 0.5, s = K.ramp((x0 + x1) / 2, (z0 + z1) / 2, side ? L / 2 : w, side ? w : L / 2, y0, y1, { look: 'none', h: 0.5, yaw: Math.atan2(-ux, -uz) }); s.lhx = w; s.lhz = L / 2; s.ux = ux; s.uz = uz; };
 
   // ---------------------------------------------------------- the way in
-  C.start = { x: 0, y: 0, z: 42.4, yaw: PI }; C.jetty = { x: 0, y: 0, z: 50, yaw: 0 }; const safe = (x, z, h = 3) => K.checkpoint({ x, y: top(x, z), z, hx: h, hz: h });
+  C.start = { x: 0, y: 0, z: 42.4, yaw: PI }; C.jetty = { x: 0, y: 0, z: 50, yaw: 0 }; harbour(C, 'fair'); const safe = (x, z, h = 3) => K.checkpoint({ x, y: top(x, z), z, hx: h, hz: h });
   safe(0, 42.4); safe(0, 6); safe(-18, -2); safe(17, -4); safe(-36, 14); safe(33, 12); safe(24, -8);
   // The gate is drawn with the illuminated rides in fair_scene.js.
   for (const q of [-1, 1]) block(q * 4.6, 7, AT.arch[1], 1.15, 1.15, 7);
   for (const [k, x, z] of STALLS) { const yaw = x < 0 ? PI / 2 : -PI / 2; decor('fair_stall_' + k, x, 0, z, yaw); block(x, 1.05, z, 1.15, 2.05, 1.05); block(x - Math.sign(-x) * 0.95, 3, z, 0.25, 2.05, 3); }
-  K.path(6.4, [0, 47], [0, 34], [0, 10]); K.path(25, [-1, AT.square[1]], [1, AT.square[1]]);
+  K.path(6.4, [0, 51], [0, 34], [0, 10]); K.path(25, [-1, AT.square[1]], [1, AT.square[1]]);
   K.path(3.4, [-11, -1], [-20, 3]); K.path(3.4, [11, -1], [18.6, 3]); K.path(3.4, [-10, -9], [-19, -15.4]); K.path(3.4, [10, -9], [26, -10.4], [40, -10]); K.path(3.4, [0, -14], [0, -26]); K.path(3.2, [-20, 9], [-31, 13], [-40, 17]); K.path(3.2, [18, 9], [28, 15], [38, 16.4]);
   const [fx, fz, fr] = AT.fountain; decor('fair_fountain', fx, 0, fz); for (let i = 0; i < 12; i++) { const a = i / 12 * PI * 2; block(fx + Math.sin(a) * fr, 0.62, fz + Math.cos(a) * fr, 1.12, 0.32, 0.62, { yaw: a }); } body(fx, 2.2, fz, 1, 2.2); K.water(fx, 0.42, fz, [[0, 0, fr - 0.1]]);
   for (let i = 0; i < 8; i++) { const a = (i + 0.5) / 8 * PI * 2; if (Math.abs(Math.sin(a)) < 0.3 && Math.cos(a) > 0) continue; lamp(fx + Math.sin(a) * 11.6, fz + Math.cos(a) * 11.6, a); }

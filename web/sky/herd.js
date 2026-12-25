@@ -42,9 +42,9 @@ export class Field extends THREE.BatchedMesh {
     super(1, list.reduce((a, q) => a + q.geo.attributes.position.count, 0), list.reduce((a, q) => a + q.geo.index.count, 0), m); this.list = list; let n = 0;
     for (const q of list) { q.at = this._geometryInfo[this.addGeometry(q.geo)].start; n += q.cuts.length; q.geo = null; } this._multiDrawStarts = new Int32Array(n); this._multiDrawCounts = new Int32Array(n); this._multiDrawCount = 0; this.wide = this.geometry.index.array.BYTES_PER_ELEMENT; this.frustumCulled = false; this.matrixAutoUpdate = false; this.visible = false; handOver(this.geometry);
   }
-  cull(planes, every, skip) { // skip: a box, what is wholly in it is out of sight anyway; neighbours in the list that are both in view go in one stroke
+  cull(planes, every, skip, veil) { // veil(box): is it behind something large; skip: a box, what is wholly in it is out of sight anyway; neighbours in the list that are both in view go in one stroke
     let n = 0, end = -1; const A = this._multiDrawStarts, B = this._multiDrawCounts, w = this.wide;
-    for (const q of this.list) { if ((!q.on || q.isle?.far) && !every) continue; for (const c of q.cuts) { if (!every && (!within(planes, c.box) || skip && holds(skip, c.box))) continue; const from = q.at + c.from; if (from === end) B[n - 1] += c.count; else { A[n] = from * w; B[n++] = c.count; } end = from + c.count; } }
+    for (const q of this.list) { if ((!q.on || q.isle?.far) && !every) continue; for (const c of q.cuts) { if (!every && (!within(planes, c.box) || skip && holds(skip, c.box) || veil && veil(c.box))) continue; const from = q.at + c.from; if (from === end) B[n - 1] += c.count; else { A[n] = from * w; B[n++] = c.count; } end = from + c.count; } }
     this._multiDrawCount = n; this.visible = n > 0;
   }
   onBeforeRender() {} onBeforeShadow() {}

@@ -122,7 +122,7 @@ T('who is not signed in, or may only look, gets nothing and leaves nothing', asy
 
 T('playing together: only who is signed in hears the name of today\'s channel, and nothing is written down', async () => {
   const both = makeEcho({ sql, secret: 'only-the-server-knows' }), count = async () => (await sql`select (select count(*) from public.echo_players)::int + (select count(*) from public.echo_creatures)::int as n`)[0].n, was = await count();
-  const a = await both({ token: 'an', action: 'together' }), b = await both({ token: 'bo', action: 'together' }); assert.match(a.room, /^sky-[0-9a-f]{32}$/); assert.equal(a.room, b.room); assert.deepEqual([a.name, b.name], ['An', 'Bo']); assert.ok(a.until > a.now && a.until - a.now <= 864e5); assert.deepEqual(Object.keys(a).sort(), ['name', 'now', 'room', 'until']);
+  const a = await both({ token: 'an', action: 'together' }), b = await both({ token: 'bo', action: 'together' }); assert.match(a.room, /^sky-[0-9a-f]{32}$/); assert.equal(a.room, b.room); assert.deepEqual([a.name, b.name], ['An', 'Bo']); assert.ok(a.until > a.now && a.until - a.now <= 864e5); assert.deepEqual(Object.keys(a).sort(), ['name', 'now', 'room', 'until', 'who']); assert.match(a.who, /^[0-9a-f]{12}$/); assert.notEqual(a.who, b.who); assert.equal((await both({ token: 'an', action: 'together' })).who, a.who);
   await assert.rejects(both({ token: 'wrong', action: 'together' }), code('28000')); await assert.rejects(both({ token: 'fa', action: 'together' }), code('P0001')); assert.equal((await echo({ token: 'an', action: 'together' })).room, null); assert.equal(await count(), was);
 });
 

@@ -18,6 +18,8 @@ import { createYou } from './you.js';
 import { createBag } from './bag.js';
 import { createSettings, styles } from './settings.js';
 import { say as words } from './words_you.js';
+import { chipsOf, createInfo } from './duel_info.js'; // battle: what an ability does
+import { movesOf } from './rules/moves.js';
 import { stateOf } from './dex.js';
 import { createMap } from './map.js';
 
@@ -63,7 +65,7 @@ export async function createBook({ w, C, me, p, you, beasts, ui, audio, store, s
       const more = c.stage ? '' : ready ? `<button type="button" class="sky-bar is-main" data-grow><span>${esc(t('grow'))}</span></button>` : `<p class="sky-soon">${icon('grow')}${esc(c.level < k.grows.level ? t('growAt', { k: k.grows.level }) : t('growNeed', { k: miss }))}</p>`;
       return `<div class="sky-name"><h1>${esc(nameOf(c, zh))}</h1>${ring(c.level, c.level >= MAX_LEVEL ? 1 : c.xp / xpFor(c.level), f.color, t('level', { k: c.level }))}</div><p class="sky-sub"><i class="sky-dot-f" style="--c:${f.color}"></i>${esc([t.of(f.name), t.of(ROLES[k.role].name), t.of(TEMPERS[c.temper]?.name), c.hue !== 'plain' && t.of(HUES[c.hue]?.name)].filter(Boolean).join(' · '))}${hearts(c.hearts | 0)}</p>
         <p class="sky-skill"><b>${esc(t.of(a.name))}.</b> ${esc(t.of(a.note))}</p>${['power', 'defense', 'speed'].map(q => `<div class="sky-stat"><span>${esc(t('bar.' + q))}</span><i style="--v:${Math.min(1, n[q] / FULL[q])};--c:${f.color}"></i></div>`).join('')}
-        <div class="sky-two-b">${c.level < MAX_LEVEL ? `<button type="button" class="sky-bar" data-feed ${m ? '' : 'disabled'}><span>${icon('dumpling')}${esc(t('feed'))}${m ? `<small>${m}</small>` : ''}</span></button>` : ''}${more}</div><div class="sky-slots">${slots('fight', 'duel')}${slots('walk', 'paw')}</div>`;
+        <div class="sky-two-b">${c.level < MAX_LEVEL ? `<button type="button" class="sky-bar" data-feed ${m ? '' : 'disabled'}><span>${icon('dumpling')}${esc(t('feed'))}${m ? `<small>${m}</small>` : ''}</span></button>` : ''}${more}</div><div class="sky-slots">${slots('fight', 'duel')}${slots('walk', 'paw')}</div><h2 class="dx-h">${esc(t('duel.i.can'))}</h2>${chipsOf(movesOf(c).map(id => ({ id })), t)}`;
     },
     twelve: () => dex.html(),
     map() {
@@ -127,6 +129,7 @@ export async function createBook({ w, C, me, p, you, beasts, ui, audio, store, s
     if (live?.on && !LIVE.includes(tab)) theatre(); calm(true); page()?.open(focus); draw();
   }
   const step = by => { const i = TABS.indexOf(tab); turnTo(TABS[(i + by + TABS.length) % TABS.length]); audio.play?.('tap'); };
+  const info = createInfo({ host: el, t, say: () => audio.play?.('tap') }); on_.push(info.listen()); // battle
   listen(el, 'click', e => {
     const b = e.target.closest('button'), d = b?.dataset; if (!b || d.do === 'close' || !on) return; if ('tab' in d) { audio.play?.('tap'); turnTo(d.tab); } else if ('photo' in d) hooks.photo(); else if (page()) { if (page().tap(d, e)) draw(false); } else if (d.dex || tab === 'twelve' && !d.c) { if (dex.tap(d, e)) draw(); } else if (d.c) { pick = d.c; if (tab === 'twelve') tab = 'friends'; audio.play?.('tap'); draw(); now.B?.do('hop'); }
     else if (d.slot) { const c = mine(S().team[d.slot][+d.i]); if (c && c.id !== pick && S().creatures.length <= 3) { pick = c.id; draw(); } else put(d.slot, +d.i); } else if ('feed' in d) { const c = mine(pick), n = c && meal(c); if (n) { act('feed', { id: c.id, n }); now.B?.do('eat', { then: () => now.B?.do('happy') }); audio.play?.('gem'); } } else if ('grow' in d) hooks.grow(mine(pick));

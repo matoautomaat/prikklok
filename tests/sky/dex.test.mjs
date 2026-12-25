@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { UNMET, MET, CAUGHT, FILTERS, TAG, stateOf, grownOf, countOf, through, noOf, nextOf, againstOf, livesOf, hintOf, starList, markOf, newsOf, giantsOf, chooseTag, worthScan } from '../../web/sky/echo/dex.js';
+import { UNMET, MET, CAUGHT, FILTERS, TAG, stateOf, formOf, formsOf, keyOf, grownOf, countOf, through, noOf, nextOf, againstOf, livesOf, hintOf, starList, markOf, newsOf, giantsOf, chooseTag, worthScan } from '../../web/sky/echo/dex.js';
 import { SPECIES, FAMILIES } from '../../web/sky/echo/rules/species.js';
 import { STARS, meetingStars, starsOf, withStars } from '../../web/sky/echo/rules/catch.js';
 import { emptyState, createCore } from '../../web/sky/echo/rules/core.js';
@@ -25,44 +25,62 @@ test('met, caught or not met: from what the save already knows, also an old one'
   const old = save({ book: { [ids[0]]: 1 } }); delete old.pages; delete old.trust; delete old.spar; assert.equal(stateOf(old, ids[0]), CAUGHT); assert.equal(stateOf(old, ids[1]), UNMET); assert.equal(stateOf(null, ids[0]), UNMET);
 });
 
-test('the counts are always the whole book, and every filter shows as many as it says', () => {
-  for (const s of [save({}), save({ pages: { [ids[2]]: seen }, book: { [ids[0]]: 1, [ids[4]]: 5 } }), save({ book: Object.fromEntries(ids.map(id => [id, 3])) })]) {
-    const n = countOf(s); assert.equal(n.all, SPECIES.length); assert.equal(n.unmet + n.met + n.caught, n.all); assert.equal(n.seen, n.met + n.caught);
-    for (const f of FILTERS) assert.equal(through(s, f).length, n[f], f); assert.equal(FILTERS.slice(1).flatMap(f => through(s, f)).length, n.all); assert.equal(through(s, 'nonsense').length, n.all);
-  }
-  assert.deepEqual(countOf(save({})), { all: SPECIES.length, unmet: SPECIES.length, met: 0, caught: 0, seen: 0 });
+const ALL = SPECIES.length * 2, full = l => Object.fromEntries(l.map(id => [id, 3])), more = [...SPECIES, { ...SPECIES[0], id: 'newone' }];
+test('a form is one in the book: the young one and the grown one each have their own state', () => {
+  const s = save({ book: { [ids[0]]: 1, [ids[1]]: 3 }, pages: { [ids[2]]: seen, [ids[3]]: withStars(seen, ['big']) } }), of = i => [formOf(s, ids[i], 0), formOf(s, ids[i], 1)];
+  assert.deepEqual([0, 1, 2, 3, 4].map(of), [[CAUGHT, UNMET], [CAUGHT, CAUGHT], [MET, UNMET], [MET, MET], [UNMET, UNMET]]); assert.equal(formsOf().length, ALL); assert.deepEqual(formsOf().slice(0, 2).map(q => q.key), [ids[0], ids[0] + '.1']); assert.equal(keyOf('x', 1), 'x.1');
+  assert.equal(starsOf(withStars(0, ['big'])), 0, 'big is no star on the page');
 });
 
-test('a new kind in the list is a new page by itself, with the next number', () => {
-  const more = [...SPECIES, { ...SPECIES[0], id: 'newone' }], s = save({ book: { [ids[0]]: 1 } }); assert.equal(countOf(s, more).all, SPECIES.length + 1); assert.equal(countOf(s, more).unmet, countOf(s).unmet + 1); assert.equal(noOf('newone', more), String(more.length).padStart(2, '0')); assert.equal(noOf(ids[0]), '01');
-  assert.equal(new Set(ids.map(id => noOf(id))).size, ids.length); assert.equal(nextOf(ids[0], -1, SPECIES), ids.at(-1)); assert.equal(nextOf(ids.at(-1), 1, SPECIES), ids[0]); assert.equal(nextOf('x', 1, SPECIES), null); assert.equal(nextOf(ids[0], 1, [SPECIES[0]]), null);
-  const nl = texts('nl'), zh = texts('zh'); for (const k of ['dex', 'tab.twelve', ...FILTERS.map(f => 'dex.f.' + f)]) for (const t of [nl, zh]) assert.ok(t.has(k) && !/twaalf|十二|\d/.test(t(k)), 'no fixed number in ' + k);
+test('the counts are always the whole book, giants too, and every filter shows as many as it says', () => {
+  const giants = [{ id: 'g1', state: CAUGHT }, { id: 'g2', state: MET }, { id: 'g3', state: UNMET }];
+  for (const s of [save({}), save({ pages: { [ids[2]]: seen }, book: { [ids[0]]: 1, [ids[4]]: 5, [ids[5]]: 3 } }), save({ book: full(ids) })]) {
+    const n = countOf(s), m = countOf(s, SPECIES, giants); assert.equal(n.all, ALL); assert.equal(n.unmet + n.met + n.caught, n.all); assert.equal(n.seen, n.met + n.caught); assert.deepEqual([m.all, m.caught, m.met, m.unmet], [ALL + 3, n.caught + 1, n.met + 1, n.unmet + 1]);
+    for (const f of FILTERS) assert.equal(through(s, f).length, n[f], f); assert.equal(FILTERS.slice(1).flatMap(f => through(s, f)).length, n.all); assert.equal(through(s, 'nonsense').length, n.all);
+  }
+  assert.deepEqual(countOf(save({})), { all: ALL, unmet: ALL, met: 0, caught: 0, seen: 0 });
+});
+
+test('a new kind in the list is two new numbers by itself, and 151 of them have three digits', () => {
+  const s = save({ book: { [ids[0]]: 1 } }); assert.equal(countOf(s, more).all, ALL + 2); assert.equal(countOf(s, more).unmet, countOf(s).unmet + 2); assert.equal(noOf('newone', 1, more), String(more.length * 2).padStart(more.length * 2 > 99 ? 3 : 2, '0')); assert.equal(+noOf(ids[0]), 1); assert.equal(+noOf(ids[0], 1), 2);
+  assert.equal(new Set(formsOf().map(q => noOf(q.id, q.stage))).size, ALL); assert.equal(nextOf(ids[0], -1, SPECIES), ids.at(-1)); assert.equal(nextOf(ids.at(-1), 1, SPECIES), ids[0]); assert.equal(nextOf('x', 1, SPECIES), null); assert.equal(nextOf(ids[0], 1, [SPECIES[0]]), null);
+  const big = Array.from({ length: 73 }, (_, i) => ({ ...SPECIES[i % SPECIES.length], id: 'k' + i })), five = giantsOf({ GIANTS: 'abcde'.split('').map(id => ({ id })) }, save({}), 146); assert.equal(countOf(save({}), big, five).all, 151); assert.equal(noOf('k0', 0, big, 5), '001'); assert.equal(noOf('k72', 1, big, 5), '146'); assert.deepEqual([five[0].no, five[4].no], ['147', '151']);
+  const nl = texts('nl'), zh = texts('zh'); for (const k of ['dex', 'tab.twelve', 'dex.grown', ...FILTERS.map(f => 'dex.f.' + f)]) for (const t of [nl, zh]) assert.ok(t.has(k) && !/twaalf|十二|\d/.test(t(k)), 'no fixed number in ' + k);
+  for (const f of ['dex.js', 'book_dex.js', 'nametag.js']) assert.ok(!/\b(151|43|61|146|38|56)\b(?!px)/.test(readFileSync(new URL('../../web/sky/echo/' + f, import.meta.url), 'utf8').replace(/\/\/.*$/gm, '')), 'counted, not written down: ' + f);
 });
 
 test('every kind has a hint before you meet it, without its name, and what it is strong against', () => {
   const nl = texts('nl'); for (const k of SPECIES) {
-    const h = hintOf(k); assert.ok(h.area && nl.has('area.' + h.area), k.id); assert.ok(!(h.time && h.weather)); if (h.time) assert.ok(nl.has('time.' + h.time)); if (h.weather) assert.ok(nl.has('weather.' + h.weather)); assert.ok(livesOf(k).areas.length, k.id);
+    const h = hintOf(k); assert.ok(h.area && nl.has('area.' + h.area), k.id); assert.ok(!(h.time && h.weather) || (k.sure?.[0].phase && k.sure[0].weather), 'both only for who needs both'); if (h.time) assert.ok(nl.has('time.' + h.time)); if (h.weather) assert.ok(nl.has('weather.' + h.weather)); assert.ok(livesOf(k).areas.length, k.id);
     const a = againstOf(k.family); if (k.family === 'dusk') assert.deepEqual(a, { strong: null, weak: null }); else { assert.equal(FAMILIES[k.family].beats, a.strong); assert.equal(FAMILIES[a.weak].beats, k.family); }
   }
   const page = withStars(0, ['seen', 'night']), l = starList(page); assert.equal(l.length, STARS.length); assert.equal(l.filter(q => q.on).length, starsOf(page));
 });
 
 test('what is new: once, never for an old save, and a family and the whole book when they are full', () => {
-  const book = (...l) => save({ book: Object.fromEntries(l.map(id => [id, 1])) }), a = newsOf(book(ids[0]), null); assert.deepEqual([a.fresh, a.families, a.all], [[], [], false]); // no mark yet: everything counts as shown
-  const mark = markOf(save({})), b = newsOf(save({ pages: { [ids[1]]: seen }, book: { [ids[0]]: 1 } }), mark); assert.deepEqual(b.fresh, [{ id: ids[0], state: CAUGHT }, { id: ids[1], state: MET }]); assert.equal(newsOf(save({ pages: { [ids[1]]: seen }, book: { [ids[0]]: 1 } }), b.mark).fresh.length, 0);
-  assert.deepEqual(newsOf(save({ book: { [ids[0]]: 1, [ids[1]]: 1 } }), b.mark).fresh, [{ id: ids[1], state: CAUGHT }], 'from met to caught is new again');
-  const fam = SPECIES.filter(q => q.family === 'ember').map(q => q.id), c = newsOf(book(...fam), markOf(book(...fam.slice(1)))); assert.deepEqual(c.families, ['ember']); assert.equal(c.all, false);
-  const all = newsOf(book(...ids), markOf(book(...ids.slice(1)))); assert.equal(all.all, true); assert.equal(newsOf(book(...ids), all.mark).all, false); const more = [...SPECIES, { ...SPECIES[0], id: 'newone' }]; assert.equal(markOf(book(...ids), more).all, 0); assert.equal(newsOf(save({ book: Object.fromEntries(more.map(q => [q.id, 1])) }), all.mark, more).all, true, 'a longer book can be full once more');
+  const book = (...l) => save({ book: full(l) }), one = (id, stage, state) => ({ id, stage, key: keyOf(id, stage), state }), a = newsOf(book(ids[0]), null); assert.deepEqual([a.fresh, a.families, a.all], [[], [], false]); // no mark yet: everything counts as shown
+  const s = save({ pages: { [ids[1]]: seen }, book: { [ids[0]]: 1 } }), b = newsOf(s, markOf(save({}))); assert.deepEqual(b.fresh, [one(ids[0], 0, CAUGHT), one(ids[1], 0, MET)]); assert.equal(newsOf(s, b.mark).fresh.length, 0);
+  assert.deepEqual(newsOf(save({ book: { [ids[0]]: 1, [ids[1]]: 1 } }), b.mark).fresh, [one(ids[1], 0, CAUGHT)], 'from met to caught is new again'); assert.deepEqual(newsOf(save({ pages: { [ids[1]]: seen }, book: { [ids[0]]: 3 } }), b.mark).fresh, [one(ids[0], 1, CAUGHT)], 'it grew up: a new one in the book');
+  const fam = SPECIES.filter(q => q.family === 'ember').map(q => q.id), c = newsOf(book(...fam), markOf(book(...fam.slice(1)))); assert.deepEqual(c.families, ['ember']); assert.equal(c.all, false); assert.deepEqual(markOf(save({ book: Object.fromEntries(fam.map(id => [id, 1])) })).families, [], 'a family is whole with the grown ones');
+  const all = newsOf(book(...ids), markOf(book(...ids.slice(1)))); assert.equal(all.all, true); assert.equal(newsOf(book(...ids), all.mark).all, false); assert.equal(markOf(book(...ids), more).all, 0); assert.equal(newsOf(book(...more.map(q => q.id)), all.mark, more).all, true, 'a longer book can be full once more');
+});
+
+test('a phone from before the forms were counted: nothing is lost, and no flood of news', () => {
+  const s = save({ book: full(ids), pages: Object.fromEntries(ids.map(id => [id, withStars(0, STARS.map(q => q[0]))])) }), old = { kinds: Object.fromEntries(ids.map(id => [id, 2])), families: Object.keys(FAMILIES), all: ids.length }, m = box(); m.setItem('sky.save.o', JSON.stringify({ dex: old }));
+  const p = createProfile('o', m), n = newsOf(s, p.dex); assert.deepEqual([n.fresh, n.families, n.all], [[], [], false]); assert.equal(countOf(s).caught, ALL); p.setDex(n.mark); assert.equal(createProfile('o', m).dex.forms, true); assert.deepEqual(newsOf(s, createProfile('o', m).dex).fresh, []);
+  const k = { kinds: { [ids[0]]: 2 }, families: [], all: 0 }, q = newsOf(save({ book: { [ids[0]]: 3, [ids[1]]: 1 } }), k); assert.deepEqual(q.fresh.map(f => f.key), [ids[1]], 'what came in since is told, the grown one that was there already is not');
+  const grown = newsOf(save({ book: full(more.map(q => q.id)) }), markOf(save({ book: full(ids) })), more); assert.equal(grown.fresh.length, 2, 'new kinds in the book are only news when you met them'); assert.equal(newsOf(save({ book: full(ids) }), markOf(save({ book: full(ids) })), more).fresh.length, 0);
+  const big = markOf(save({ book: full(Array.from({ length: 73 }, (_, i) => 'k' + i)) }), Array.from({ length: 73 }, (_, i) => ({ ...SPECIES[0], id: 'k' + i }))); const b = createProfile('p', m); b.setDex(big); assert.equal(Object.keys(createProfile('p', m).dex.kinds).length, 146, 'the mark of the whole book fits');
 });
 
 test('the mark stays on this phone, and nonsense in it does no harm', () => {
-  const m = box(), a = createProfile('a', m); assert.equal(a.dex, null); a.setDex(markOf(save({ book: { [ids[0]]: 1 } }))); assert.deepEqual(createProfile('a', m).dex, { kinds: { [ids[0]]: 2 }, families: [], all: 0 });
+  const m = box(), a = createProfile('a', m); assert.equal(a.dex, null); a.setDex(markOf(save({ book: { [ids[0]]: 1 } }))); assert.deepEqual(createProfile('a', m).dex, { kinds: { [ids[0]]: 2 }, families: [], all: 0, forms: true });
   m.setItem('sky.save.b', '{"dex":{"kinds":{"x":9,"y":1},"families":7,"all":"q"}}'); assert.deepEqual(createProfile('b', m).dex, { kinds: { y: 1 }, families: [], all: 0 }); m.setItem('sky.save.c', '{"dex":[1]}'); assert.equal(createProfile('c', m).dex, null);
 });
 
 test('the giants: nothing without their rules, and their own count when they are there', () => {
   assert.deepEqual(giantsOf(null, save({})), []); assert.deepEqual(giantsOf({}, save({})), []); const g = { GIANTS: [{ id: 'one', family: 'ember', name: ['Een', '一'], level: 20 }, { id: 'two', name: ['Twee', '二'] }, { id: 'three' }, { id: 'later', live: false }] };
-  const l = giantsOf(g, save({ giants: { one: { n: 1 }, two: { n: 0, seen: true } } })); assert.deepEqual(l.map(q => q.state), [CAUGHT, MET, UNMET]); assert.deepEqual(l.map(q => q.no), ['01', '02', '03']); assert.equal(countOf(save({ giants: { one: { n: 1 } } })).caught, 0);
+  const l = giantsOf(g, save({ giants: { one: { n: 1 }, two: { n: 0, seen: true } } })); assert.deepEqual(l.map(q => q.state), [CAUGHT, MET, UNMET]); assert.deepEqual(l.map(q => q.no), ['01', '02', '03']); assert.deepEqual(giantsOf(g, save({}), 38).map(q => q.no), ['39', '40', '41']);
 });
 
 // ---- the name at the top

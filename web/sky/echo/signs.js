@@ -48,13 +48,26 @@ const MAKE = {
     return [THREE.mergeGeometries([tint(g, (x, y) => (y > 0.2 ? '#fff9ec' : y < 0.04 ? '#e8cfa2' : '#fbeed4')), tint(new THREE.SphereGeometry(0.036, 9, 6).scale(1, 0.7, 1).translate(0, 0.235, 0), '#fff4dd'), tint(new THREE.SphereGeometry(0.014, 6, 5).translate(0, 0.262, 0), '#e0523c')]), 'skin'];
   },
 };
-const NEED = { bamboostorm: 'bamboo', gardenwall: 'moss', rooftile: 'tile', chimesong: 'bell', geoderam: 'gem', lanternhop: 'lantern' }, MOST = 44;
+// the things of the smaller moves (duel_fx.js): one shape each, made when the move is in the fight
+Object.assign(MAKE, {
+  rock() { const g = new THREE.IcosahedronGeometry(0.2, 1), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 1 + 0.16 * Math.sin(x * 23 + z * 11) * Math.cos(y * 19); p.setXYZ(i, x * k * 1.08, y * k * 0.86, z * k); } return [tint(flat(g), (x, y, z, n) => (n > 0.5 ? '#ddd3e6' : n < -0.3 ? '#8d86a0' : '#b8adc9')), 'stone']; },
+  coal() { const g = new THREE.IcosahedronGeometry(0.17, 1), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 1 + 0.18 * Math.sin(x * 29 + y * 13) * Math.cos(z * 21); p.setXYZ(i, x * k, y * k * 0.9, z * k); } return [tint(flat(g), (x, y, z) => (Math.sin(x * 41 + z * 17) * Math.cos(y * 37 + x * 9) > 0.12 ? '#ff7a2a' : '#4a2f2c')), 'plain', { glow: 0.35 }]; },
+  pearl() { return [tint(new THREE.SphereGeometry(0.16, 18, 13), (x, y) => (y > 0.07 ? '#ffffff' : y < -0.06 ? '#bcd9ea' : '#e9f3f8')), 'plain', { glow: 0.22, rim: 1.4 }]; },
+  peach() { const g = new THREE.SphereGeometry(0.17, 18, 13), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), a = Math.atan2(z, x), k = 1 - 0.1 * Math.max(0, 1 - Math.abs(a) * 3), t = y > 0.1 ? 1.12 : 1; p.setXYZ(i, x * k, y * t, z * k); } g.computeVertexNormals(); const leaf = (a, r) => tint(new THREE.SphereGeometry(1, 8, 5).scale(0.035, 0.012, 0.1).translate(0, 0, 0.09).rotateX(-0.5).rotateY(a).translate(0, r, 0), '#6fae45'); return [THREE.mergeGeometries([tint(g, (x, y, z) => (y > 0.08 || x + z > 0.17 ? '#ff8f8a' : '#ffc9a0')), leaf(0.7, 0.17), leaf(3.5, 0.17)]), 'skin']; },
+  trunk() { // an old log, 2 m long, it lies along x; its ends show the rings
+    const g = new THREE.CylinderGeometry(0.27, 0.32, 2, 12, 5), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), r = Math.hypot(x, z), a = Math.atan2(z, x), k = r > 0.2 ? 1 + 0.07 * Math.sin(a * 6 + y * 2) : 1; p.setXYZ(i, x * k, y, z * k); } g.computeVertexNormals(); const l = [tint(g, (x, y, z, n) => (Math.abs(n) > 0.8 ? '#e9cf9c' : Math.sin(Math.atan2(z, x) * 9 + y * 3) > 0.45 ? '#6d4a30' : '#8d6642'))];
+    for (const q of [1, -1]) l.push(tint(new THREE.TorusGeometry(0.15, 0.014, 5, 20).rotateX(Math.PI / 2).translate(0, q * 1.005, 0), '#b98a55')); for (const [y, a] of [[0.35, 0.6], [-0.4, 2.4], [0.1, 4.2]]) l.push(tint(new THREE.SphereGeometry(1, 9, 6).scale(0.15, 0.24, 0.07).translate(0, 0, 0.29).rotateY(a).translate(0, y, 0), '#86b84c')); l.push(tint(new THREE.CylinderGeometry(0.06, 0.09, 0.36, 7).rotateX(1.1).translate(0, 0.5, 0.36), '#7c5838'), tint(new THREE.SphereGeometry(0.17, 9, 6).scale(1, 0.7, 1).translate(0, 0.6, 0.55), '#8fce5c'));
+    const o = THREE.mergeGeometries(l); o.rotateZ(Math.PI / 2); return [o, 'stone']; },
+  jade() { // a square seal of green jade with a knob, 0.6 m high, its print side down
+    return [THREE.mergeGeometries([tint(new THREE.BoxGeometry(0.44, 0.3, 0.44).translate(0, 0.15, 0), (x, y) => (y < 0.05 ? '#d8513f' : '#79cfa8')), tint(new THREE.BoxGeometry(0.36, 0.07, 0.36).translate(0, 0.33, 0), '#a9ebcb'), tint(new THREE.SphereGeometry(0.13, 14, 10).scale(1.1, 0.85, 0.8).translate(0, 0.46, 0), '#5fb892'), tint(new THREE.TorusGeometry(0.06, 0.018, 6, 14).translate(0, 0.58, 0), '#e3c06a')]), 'roof']; },
+});
+const NEED = { pebbleflick: 'rock', heavytread: 'rock', terrace: 'rock', inkstone: 'rock', stonerest: 'rock', coaltoss: 'coal', pearltoss: 'pearl', peachstone: 'peach', oldtrunk: 'trunk', jadeseal: 'jade', templebell: 'bell', quartzbeam: 'gem', bamboostorm: 'bamboo', gardenwall: 'moss', rooftile: 'tile', chimesong: 'bell', geoderam: 'gem', lanternhop: 'lantern' }, MOST = 44;
 
 export function createSigns({ w, P }) {
   const { dots: D, strokes: K } = P, look = w.look, scene = w.scene, kinds = new Map(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), A = new THREE.Vector3(), B = new THREE.Vector3(); let T = 0;
   function kind(name) {
     let k = kinds.get(name); if (k) return k; const [geo, look1, o] = MAKE[name](), mesh = new THREE.InstancedMesh(geo, look.toon({ kind: look1, vertexColors: true, ...o }), MOST);
-    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); mesh.count = 0; mesh.frustumCulled = false; mesh.castShadow = true; mesh.visible = false; mesh.name = `echo_${name}`; if (look.outline && w.look.Q?.outline !== false) look.outline(mesh, 0.8); scene.add(mesh); k = { mesh, geo, list: [], h: name === 'bamboo' ? 1.7 : 1.1 }; kinds.set(name, k); return k;
+    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); mesh.count = 0; mesh.frustumCulled = false; mesh.castShadow = true; mesh.visible = false; mesh.name = `echo_${name}`; mesh.userData.first = true; if (look.outline && w.look.Q?.outline !== false) look.outline(mesh, 0.8); scene.add(mesh); k = { mesh, geo, list: [], h: name === 'bamboo' ? 1.7 : 1.1 }; kinds.set(name, k); return k;
   }
   // one solid thing. how: 'rise' out of the ground, 'pop' from nothing, or a function (p, age) that moves it itself
   function put(name, x, y, z, { ry = 0, rx = 0, rz = 0, s = 1, delay = 0, stay = 1, how = 'pop', grow = 0.28, gone = 0.3, hold = null, sink = how === 'rise' } = {}) {
@@ -90,7 +103,7 @@ export function createSigns({ w, P }) {
           gl_FragColor = vec4(c, 1.0);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
-          gl_FragColor = vec4(gl_FragColor.rgb * a, a); }` })); m.name = 'echo_shell'; m.frustumCulled = false; m.renderOrder = 6; m.visible = false; scene.add(m); return (domes = { m, g, iP, iV });
+          gl_FragColor = vec4(gl_FragColor.rgb * a, a); }` })); m.name = 'echo_shell'; m.userData.first = true; m.frustumCulled = false; m.renderOrder = 6; m.visible = false; scene.add(m); return (domes = { m, g, iP, iV });
   }
   function shellDraw() {
     if (!domes) return; let n = 0; for (let i = 0; i < shells.length; i++) {
@@ -233,7 +246,7 @@ export function createSigns({ w, P }) {
     ready(ids) { for (const k of new Set(ids)) { if (NEED[k]) kind(NEED[k]); if (k === 'porcelain') porcelain(); } kind('bowl'); },
     cast(id, S, a, to, W, V, perfect) { SIGN[id]?.(S, a, to, W, V, perfect); },
     delay: (id, n) => (id === 'bamboostorm' ? n * SIGN.bamboostorm.gap : id === 'inkstroke' ? n * 0.05 : 0),
-    hit(id, S, a, b) { if (!b) return; const m = S.mid(b, 0.5); if (id === 'inkstroke') P.spray(D.blot, m[0], m[1], m[2], 5, 1.5, 2.2); else if (id === 'wickdash') P.spray(D.flame, m[0], b.y + 0.05, m[2], 6, 1.2, 0.4, { spread: b.r }); else if (id === 'kitedive') P.spray(D.twinkle, m[0], m[1], m[2], 8, 2, 1.4); },
+    hit(id, S, a, b) { if (!b) return; const m = S.mid(b, 0.5); if (id === 'inkstroke') P.spray(D.blot, m[0], m[1], m[2], 5, 1.5, 2.2); else if (id === 'wickdash') P.spray(D.flame, m[0], b.y + 0.05, m[2], 6, 1.2, 0.4, { spread: b.r }); else if (id === 'kitedive') P.spray(D.twinkle, m[0], m[1], m[2], 8, 2, 1.4); else if (id === 'geoderam') P.dot(D.crack, b.x, b.y + 0.06, b.z, 0, 0, 0, 1.3, 0, '#d9c2ff'); else if (id === 'skydrum') for (let i = 0; i < 3; i++) P.stroke(K.bolt, [b.x + R(0.6), b.y + b.h + 2.6, b.z + R(0.6)], [b.x + R(0.7), b.y + b.h + 1.6, b.z + R(0.7)], [b.x + R(0.5), b.y + b.h + 0.6, b.z + R(0.5)], [b.x + R(b.r), b.y + 0.1, b.z + R(b.r)], { width: 1.1, delay: i * 0.05 }); },
     shield(a) { if (!shells.some(s => s.a === a && s.end === Infinity)) { porcelain(); shells.push({ a, at: T, end: Infinity }); } },
     crack(a) { let had = false; for (const s of shells) if (s.a === a && s.end === Infinity) { s.end = T; had = true; } if (had) P.spray(D.shard, a.x, a.y + a.h * 0.6, a.z, 16, 2, 2.6, { spread: a.r, color: ['#ffffff', '#e3f1ff', '#3d63c4'] }); },
     guard(a) { if (!guards.has(a)) guard(a); }, free,
@@ -242,7 +255,8 @@ export function createSigns({ w, P }) {
     // hold: the guards go down when the rules say so
     watch(a, on) { const g = guards.get(a); if (g && !on) { g.on = false; guards.delete(a); } },
     end(now = false) { for (const g of guards.values()) g.on = false; guards.clear(); for (const s of shells) s.end = Math.min(s.end, T); if (now) { shells.length = 0; if (domes) { domes.m.visible = false; domes.g.instanceCount = 0; } for (const k of kinds.values()) { k.list.length = 0; k.mesh.visible = false; k.mesh.count = 0; } T = 0; } },
-    get names() { return Object.keys(SIGN); },
+    get names() { return Object.keys(SIGN); }, put, // put: a solid thing, for duel_fx.js
+    
     dispose() { for (const k of kinds.values()) { scene.remove(k.mesh); k.geo.dispose(); k.mesh.dispose(); } kinds.clear(); if (domes) { scene.remove(domes.m); domes.g.dispose(); domes.m.material.dispose(); domes = null; } },
   };
 }

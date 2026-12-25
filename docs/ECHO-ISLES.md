@@ -70,6 +70,20 @@ beautiful with a thin line under it, and it settles behind you again. About 5 s 
 **As smooth as a computer** (the owner, same day: "look at ways to make it just as smooth as playing on a computer... as smooth, as high quality"): even times between pictures come first
 (60, and 120 where the phone can), then sharpness, then richness. Nothing may hiccup: not a new zone, not a creature that comes in, not a battle, not a cutscene.
 
+## Fewer stones, and the small map (23-12-2026)
+- **Stones**: the owner found them too many. Paths are warm trodden earth with grass, and here and there one flat stepping stone (`nature.js` `paving()`, `flag()`: never two together, long pieces without any). Boulders in the meadows only where they carry something (perches, climbing, choir, a pad that needs one to land against). Round water reeds and flowers, few pebbles. Cliffs and hanging islands: moss, grass over the rim, hanging plants (`nMoss` in the cliff shader). A new land: put bushes and flowers, not boulders, to fill a corner.
+- **Small map** (`echo/minimap.js`, css part "map" at the end of `sky.css`): the painting of the big map (`echo/map.js`, `M.art()`), made once at 2.5 dots per metre, a tenth of the time of every picture until it is ready, and then only moved by the browser (transform). North up. 92 points on a phone, 150 on a PC or tablet, 76 on the smallest phone. Tap: the big map. Off and on in the book (`settings.minimap`). Away indoors, on rides, in fights, films, photos. `--mini` on `.sky`: the room it takes under the book.
+- **Buildings and colours of a land on both maps**: `LAND[key]` in `echo/map.js` (`tint`, `hole`, `on`). A new land gets a line there. The five faces: `assets/people/minimap.webp`.
+
+## Loading (23-12-2026)
+The game loads fast because everything the first picture needs is known beforehand. **After any change in `web/sky/assets`, a new `import` at the top of a
+game file, or another model standing in a land: `node art/sky/files.mjs`** (two seconds; `tests/sky/files.test.mjs` is red when somebody forgot).
+It writes `web/sky/files.js` (the version of every file, made from what is in it), the list of scripts in `web/sky/early.js`, and `base.pack`, `home.pack`
+and `more.pack` (cut by `split.mjs` out of `garden.pack` and `isles.pack`: those two stay the source, the game loads the three).
+- `early.js`: first the scripts of the loading screen, then the other scripts with the pictures and packs of `first()`. A new file that a land needs before its first picture belongs in `first()`.
+- `fetch.js`: always `bytes()`, `picture()` or `loadPack()`, never a bare `fetch`: then the address has its version, the phone keeps the file without asking, and what comes is held against the sha256. Scripts have no version and are always asked for (a 304), so nobody can stay on an old game. There is no service worker, on purpose.
+- What only comes later is fetched after the first picture: `pieces.rest()` in `main.js`. `pieces.has(name)` is false until then.
+
 ## Files and owners (nobody edits another's file; wishes go in the report)
 | who | files |
 |---|---|
