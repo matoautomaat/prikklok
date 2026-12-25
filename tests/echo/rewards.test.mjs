@@ -1,7 +1,7 @@
 // What a won fight gives and what dust is for: new, back, double, a level's gift, a goal you pick, things made better, five small effects.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ITEMS, SLOTS, heroOf, statsOf, reward, gain, changeHero, goalOf, goalFor, improveCost, makeCost, statsOfItem, dustOf, plusOf, tricksOf } from '../../web/sky/echo/rules/hero.js';
+import { ITEMS, SLOTS, heroOf, statsOf, reward, gain, changeHero, goalOf, goalFor, improveCost, makeCost, statsOfItem, dustOf, plusOf, tricksOf, DROP, isHard } from '../../web/sky/echo/rules/hero.js';
 import { STEPS, TRICKS, winDust } from '../../web/sky/echo/rules/forge.js';
 import { createCore } from '../../supabase/functions/echo/rules/core.js';
 import { serverEngine } from '../../supabase/functions/echo/sky/combat/profile_server.js';
@@ -44,7 +44,14 @@ test('a rare thing you had, one you wear, and the cloak of a level: the sum on t
 });
 
 test('the rare ones: first those you miss, a double only when you have all three', () => {
-  const h = heroOf({}); h.bag = [...h.bag, 'echo', 'blood']; assert.equal(win(h, queue(0, 0)).loot, 'phoenix'); assert.equal(win(h, queue(0, 0)).gained[0].dust, dustOf('echo'));
+  const h = heroOf({}); h.bag = [...h.bag, 'echo', 'blood']; assert.equal(win(h, queue(0, 0), { hard: true }).loot, 'phoenix'); assert.equal(win(h, queue(0, 0, 0), { hard: true }).gained[0].dust, dustOf('echo'));
+});
+test('an ordinary animal gives now and then something green and never better, a difficult one more often and from blue up, a giant always', () => {
+  const many = (o, seed) => { const h = heroOf({}), r = dice(seed), kinds = new Set(); win(h, r); let n = 0; for (let i = 0; i < 3000; i++) { const bag = h.bag.slice(); h.bag = bag.filter(id => !ITEMS[id].rarity); const a = win(h, r, o), g = a.gained?.find(q => !q.level); assert.ok(a.heroXP > 0 && (o.boss || a.dust > 0)); if (g) { n++; kinds.add(ITEMS[g.id].rarity); } else assert.ok(!a.loot && !a.reached); } return [n / 3000, [...kinds].sort()]; };
+  const [n, green] = many({}, 4711); assert.ok(Math.abs(n - DROP.normal) < .03, n); assert.deepEqual(green, [1]);
+  const [m, high] = many({ hard: true }, 4712); assert.ok(Math.abs(m - DROP.hard) < .03, m); assert.ok(high.every(k => k >= 2) && high.length >= 4, high.join());
+  const [all_, best] = many({ boss: 'nian', level: 20 }, 4713); assert.equal(all_, 1); assert.ok(best.every(k => k >= 4), best.join());
+  const h = heroOf({}); assert.equal(ITEMS[win(h, dice(5)).gained[0].id].rarity, 1, 'the first win'); assert.ok(isHard({ level: 14 }) && isHard({ level: 3, elder: true }) && !isHard({ level: 13 }));
 });
 test('spells that went up and spells that opened are in the answer; without news there is nothing of it', () => {
   const h = heroOf({}), a = win(h, dice(3), { casts: [1, 1, 16] });
