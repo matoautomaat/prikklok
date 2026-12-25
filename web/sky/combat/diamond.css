@@ -1,5 +1,5 @@
 /* The four buttons of a fight (diamond.js). --rs: a spell, --ra: the weapon; everything else follows from those two.
-   Outside a fight the weapon stays below and the jump button of the world stands where spell 3 will come. */
+   Outside a fight the jump button of the world lies in the corner and the weapon beside it. */
 .sky { --rs:60px; --ra:71px; --rd:calc(var(--rs) * .87); --re:calc(var(--rs) * .95);
   --rx:calc(12px + env(safe-area-inset-right,0px)); --ry:calc(14px + env(safe-area-inset-bottom,0px));
   --rl:calc(var(--ry) + var(--ra) / 2 + var(--re) - var(--rs) / 2) } /* --rl: the bottom of the left and right button */
@@ -35,16 +35,23 @@
 .has-keys kbd { display:block }
 .rt-diamond [data-element=lightning] { --glow:#80ccff } .rt-diamond [data-element=fire] { --glow:#ff9257 } .rt-diamond [data-element=wind] { --glow:#76f4c7 }
 .rt-diamond [data-element=ice],.rt-diamond [data-element=water] { --glow:#8ceaff } .rt-diamond [data-element=shadow],.rt-diamond [data-element=gravity] { --glow:#cba9ff } .rt-diamond [data-element=light] { --glow:#ffe996 }
-/* The world's own buttons, as long as there is a weapon in this land (rt-arms). */
-.sky.rt-arms .sky-tb-jump { width:var(--rs); height:var(--rs); right:var(--rx); bottom:var(--rl) }
-.sky.rt-arms .sky-tb-act { right:calc(var(--rx) + 2 * var(--rd) + (var(--rs) - 46px) / 2); bottom:calc(var(--rl) + (var(--rs) - 46px) / 2) }
-.sky.rt-near .sky-tb-act { opacity:0; visibility:hidden } /* an animal within reach: weapon and jump, no third one */
-.sky.rt-arms .sky-act { right:var(--rx); bottom:calc(var(--rl) + var(--rs) + 10px) }
+/* The world's own buttons, as long as there is a weapon in this land (rt-arms). The jump button lies low in the corner,
+   where the thumb rests; what you can do here stands above it. With an animal around you the weapon comes beside it. */
+.sky { --rj:calc(var(--rx) + 4px); --rk:calc(var(--ry) + var(--rs) + 14px); --rm:32px } /* --rj: right of the jump button, --rk: the row above it, --rm: how far the weapon makes room */
+.sky.rt-arms .sky-tb-jump { width:var(--rs); height:var(--rs); right:var(--rj); bottom:var(--ry) }
+.sky.rt-arms .sky-tb-act { right:calc(var(--rj) + (var(--rs) - 46px) / 2); bottom:var(--rk) }
+.sky.is-touch:not(.rt-live) .rt-diamond.is-ready .rt-weapon { transform:translateX(calc(var(--rm) * -1)) }
+.sky.is-touch.rt-live .rt-diamond .rt-weapon::after { left:calc(var(--rm) * -1 - 4px) } /* the first blow began a little to the left: the thumb still lies on it */
+.sky.rt-near .sky-tb-act,.sky.rt-live .sky-tb-act { opacity:0; visibility:hidden } /* an animal within reach: weapon and jump, no third one */
+.sky.rt-arms .sky-act { right:var(--rx); bottom:var(--rk) }
+.sky.is-touch.rt-arms.can-act:not(.rt-near) .sky-act { bottom:calc(var(--rk) + 56px) } /* gliding has its button there */
 .sky.rt-arms:not(.is-touch) .sky-act { bottom:calc(var(--ry) + 4px); right:calc(var(--rx) + 4px) } /* no jump button with a mouse */
 .sky.rt-arms:not(.is-touch):has(.rt-diamond.is-ready) .sky-act { bottom:calc(var(--rl) + var(--rs) + 10px) }
-.sky.rt-arms .sky-hint[data-at=jump] { right:var(--rx); bottom:calc(var(--rl) + var(--rs) + 12px) } /* above the button it is about, also where that stands now */
-.sky.rt-arms .sky-hint[data-at=act] { right:calc(var(--rx) + var(--rs) + 12px); bottom:calc(var(--rl) + var(--rs) + 12px) }
+.sky.rt-arms .sky-hint[data-at=jump] { right:var(--rx); bottom:var(--rk) } /* above the button it is about, also where that stands now */
+.sky.rt-arms .sky-hint[data-at=act] { right:calc(var(--rj) + var(--rs) + 10px); bottom:calc(var(--rk) + 6px) }
+.sky.is-touch:not(.rt-live) .rt-hint[data-at=weapon] { margin-right:var(--rm) }
 .sky:has(.sky-hint[data-at=keys].is-on) .sky-say { bottom:calc(var(--b) + 66px) } /* what you won stands above the line about the keys */
+@media (orientation: landscape) { .sky.is-touch.rt-arms:has(.rt-hint.on) .sky-say { bottom:calc(var(--ry) + var(--ra) + 8px) } } /* above the line beside the weapon */
 @media (orientation: portrait) { .sky.is-touch:has(.sky-hint.is-on) .sky-say { bottom:calc(var(--b) + 178px) } } /* and above a word beside the stick or a button */
 @media (orientation: portrait) { .sky.is-touch.rt-arms.has-act .sky-say { left:33%; max-width:50% } } /* beside the button of what you can do here, not under it */
 /* One line of help beside the button it is about (hints.js); the finger draws the swipe. */
