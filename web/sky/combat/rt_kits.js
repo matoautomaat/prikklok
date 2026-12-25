@@ -71,6 +71,10 @@ export const GIANTS = {
     [[0, 6, '', 'claw30 22 back28', 54], [0, 6.5, 'H', 'claw30 24 scythe!', 66], [3, 14, 'S', 'line32 26 ray!', 58], [0, 5, 'L', 'shove32 24 quake!88', 64]],
     [[3, 14, 'S', 'spit30 24 lance!', 60], [0, 6, 'L', 'claw30 24 void!88', 74], [0, 6, 'H', 'back30 24 crush!', 66], [3, 12, 'C', 'dash32 24 claw30', 56]],
     [[3, 14, 'S', 'line30 24 line28 28 ray!', 60], [0, 6.5, 'H', 'claw28 20 back28 28 scythe!', 70], [3, 14, 'L', 'lob30 26 orbit!', 66], [0, 6, '', 'shove30 26 void!', 74]]),
+  bellhart: g(4.2, 2.6, // BELLHART: close it sweeps, far it runs, in between the hoof; at the end always run and then hoof
+    [[0, 6.4, 'H', 'antlers!', 62], [0, 5.4, '', 'nip32 26 antlers!', 66], [5.5, 18, 'C', 'gore!', 70], [0, 8, 'L', 'nip32 28 stomp!', 66]],
+    [[0, 7, 'H', 'antlers! 30 stomp!', 74], [5.5, 18, 'C', 'gore! 34 antlers!', 74], [0, 9, 'L', 'stomp! 40 stomp!', 78], [0, 5.4, '', 'nip30 24 antlers!', 64]],
+    [[0, 18, 'C', 'gore! 34 stomp!', 84], [0, 6, 'H', 'antlers! 30 stomp!', 80], [7, 18, 'C', 'gore! 38 stomp! 44 antlers!', 92]]),
 };
 // Each part of a giant's fight is another fight: how far it stays, how fast it walks, how long it waits (ticks) between two strings.
 // What it does in between stands in rt_habits.js (PHASES).
@@ -79,6 +83,7 @@ const STYLE = {
   krakel: [{ keep: 3.8, gait: 2.6 }, { keep: 5, gait: .5, wait: [40, 70] }, { keep: 3.2, gait: 3.2, wait: [36, 60] }],
   diepbek: [{ keep: 4.8, gait: 1.2, wait: [60, 92] }, { keep: 7, gait: 2.6 }, { keep: 5.6, gait: 2.8, wait: [36, 60] }],
   donderwiek: [{ keep: 6.6, gait: 3.8 }, { keep: 6, gait: 1, wait: [40, 70] }, { keep: 4.4, gait: 3.6, wait: [36, 56] }],
+  bellhart: [{ keep: 4.6, gait: 2.6, wait: [54, 84] }, { keep: 5.4, gait: 2.8, wait: [46, 74] }, { keep: 6, gait: 3.2, wait: [40, 62] }], // BELLHART
   holle: [{ keep: 3.4, gait: 1.8, wait: [56, 88] }, { keep: 5.4, gait: 2.8 }, { keep: 3.4, gait: 2.2, wait: [40, 66] }],
 };
 for (const [id, l] of Object.entries(STYLE)) l.forEach((s, i) => Object.assign(GIANTS[id][i], s));

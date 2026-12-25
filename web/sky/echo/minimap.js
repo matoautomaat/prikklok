@@ -1,25 +1,27 @@
-// WOLKENTUIN: the small round map at the right, under the book, with your own face in the middle. North is up; the land moves, you stay.
+// WOLKENTUIN: the small round map at the top left, with a bright arrow in the middle: you, and the way you go; the soft beam is where you look.
+// North is up; the land moves, you stay.
 // The land is the painting of the big map (map.js), made once at a lower size, a few thousandths of a second per picture, and after that only
 // moved by the browser (a transform): nothing is drawn again while you walk. It is painted anew only when you find the moon isle.
 //
-//   const m = createMinimap({ C, me, ui, root, save, store, w, you, goal, friends, boat, home, night, hide })
+//   const m = createMinimap({ C, me, ui, root, save, store, w, goal, friends, boat, home, night, hide })
 //     goal() { x, z } | null     friends() Map of { x, y, z } | null     boat() { x, z } | null     night() 0..1     hide() true: indoors, on a ride, in a film
-//     tap: ui.on.map() (main.js opens the big map)     root gets --mini: how much room it takes under the book, 0px when it is away (the chat button stands there)
+//     tap: ui.on.map() (main.js opens the big map)     root gets --mini: how much room it takes at the left, 0px when it is away (what else stands there moves aside)
 import { createMap } from './map.js';
 
-const DOTS = 2.5, EDGE = 7, FACES = ['lan', 'bo', 'xin', 'asami', 'masker']; // dots of the painting per metre; how far a mark stays from the rim; the order in people/minimap.webp
+const DOTS = 5, EDGE = 8; // dots of the painting per metre: as sharp as a phone shows it; how far a mark stays from the rim
+const ARROW = '<svg class="sky-mini-arrow" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2.500 27 28 16 22.500 5 28Z" fill="#27c8f5" stroke="#fff" stroke-width="2.600" stroke-linejoin="round"/><path d="M16 5.500V21L7.500 25.500Z" fill="#9af0ff"/></svg>';
 const BOAT = '<svg class="sky-i" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21h22c-1.500 4-4 6-7 6h-8c-3 0-5.500-2-7-6ZM16 21V5c5 2 8 6 8.500 11H16"/></svg>';
-export const sizeFor = (W, H) => (Math.min(W, H) >= 600 ? 150 : Math.min(W, H) >= 350 ? 92 : 76); // a PC or a tablet; a phone; a small phone that lies
-export const perMetre = size => (size > 120 ? 1.7 : 1.25); // points on the screen for one metre: about 45 m round you
+export const sizeFor = (W, H) => (Math.min(W, H) >= 600 ? 164 : Math.min(W, H) >= 350 ? 110 : 88); // a PC or a tablet; a phone; a small phone that lies
+export const perMetre = size => (size > 120 ? 2 : 1.5); // points on the screen for one metre: about 38 m round you
 // where a mark comes: over the land, or on the rim when it is further (far: true)
 export function spot(x, z, me, size, m, edge = EDGE) { const R = size / 2 - edge, dx = (x - me.x) * m, dz = (z - me.z) * m, l = Math.hypot(dx, dz), k = l > R ? R / l : 1; return { x: size / 2 + dx * k, y: size / 2 + dz * k, far: l > R }; }
 
-export function createMinimap({ C, me, ui, root, save, store, w, you, goal, friends, boat, night, hide }) {
+export function createMinimap({ C, me, ui, root, save, store, w, goal, friends, boat, night, hide }) {
   const doc = root.ownerDocument, win = doc.defaultView, M = createMap(C), [X0, Z0, W, H] = M.box, hud = root.querySelector('.sky-hud'), e = doc.createElement('button');
   e.type = 'button'; e.className = 'sky-mini'; e.hidden = true; e.dataset.do = 'map'; e.dataset.minimap = ''; e.setAttribute('aria-label', ui.t('tab.map'));
-  e.innerHTML = '<span class="sky-mini-in"><i class="sky-mini-dark"></i></span><i class="sky-mini-me"><i class="sky-mini-way"></i><i class="sky-mini-face"></i></i>'; hud.append(e);
-  const box = e.firstChild, dark = box.firstChild, mark = e.lastChild, way = mark.firstChild, face = mark.lastChild, pins = new Map();
-  let land = null, job = null, want = '', size = 0, m = 1, on = false, tick = 0, lx = 1e9, lz = 1e9, turn = 1e9, who = '', closed = false, thin = false, at = 0;
+  e.innerHTML = '<span class="sky-mini-in"><i class="sky-mini-dark"></i></span><i class="sky-mini-me"><i class="sky-mini-beam"></i><i class="sky-mini-way">' + ARROW + '</i></i><i class="sky-mini-north">' + (ui.t.lang === 'zh' ? '北' : 'N') + '</i>'; hud.append(e);
+  const box = e.firstChild, dark = box.firstChild, mark = e.children[1], beam = mark.firstChild, way = mark.lastChild, pins = new Map();
+  let land = null, job = null, want = '', size = 0, m = 1, on = false, tick = 0, lx = 1e9, lz = 1e9, turn = 1e9, look = 1e9, closed = false, thin = false, at = 0;
 
   // ---- the marks: small and quiet. Each is moved on its own; what is not on the map is not there at all
   function pin(key, cls, html, rim) { let q = pins.get(key); if (!q) { const i = doc.createElement('i'); i.className = 'sky-mini-pin ' + cls; i.innerHTML = html; e.insertBefore(i, mark); pins.set(key, q = { i, x: 0, z: 0, on: null, far: null, rim }); } q.keep = true; return q; }
@@ -36,11 +38,11 @@ export function createMinimap({ C, me, ui, root, save, store, w, you, goal, frie
   // ---- the size of the screen, and there or not
   function fit() { const s = sizeFor(win.innerWidth, win.innerHeight); if (s === size) return; size = s; m = perMetre(s); e.style.setProperty('--mm', s + 'px'); if (land) scale(); lx = 1e9; if (on) room(); }
   const scale = () => { land.style.width = W * m + 'px'; land.style.height = H * m + 'px'; }, room = () => root.style.setProperty('--mini', on ? size + 6 + 'px' : '0px');
-  function show(v) { if (v === on) return; on = v; e.hidden = !v; lx = 1e9; turn = 1e9; room(); }
+  function show(v) { if (v === on) return; on = v; e.hidden = !v; lx = 1e9; turn = look = 1e9; room(); }
   // a friend who walks behind the map keeps his name readable: then the map is thin for a moment
   function under() { const L = friends?.(); if (!L?.size) return false; const V = new w.camera.position.constructor(), a = win.innerWidth, b = win.innerHeight, r = e.getBoundingClientRect(); for (const F of L.values()) { if (F.x == null) continue; V.set(F.x, (F.y ?? me.y) + 2, F.z).project(w.camera); if (V.z > 1) continue; const x = (V.x + 1) / 2 * a, y = (1 - V.y) / 2 * b; if (x > r.left - 40 && x < r.right + 20 && y > r.top - 14 && y < r.bottom + 14) return true; } return false; }
   function paint() { // the first time: a little of it every picture, a tenth of the time however slow they come
-    const L = (C.areas || []).map(q => q.key).filter(q => q !== 'moon' || save.areas.includes(q)), k = L.join(); if (k !== want) { want = k; job = M.art(L, DOTS); } // round you the land has its colours at once (you see it anyway); only the moon isle stays a secret, and the big map keeps its clouds
+    const L = (C.areas || []).map(q => q.key).filter(q => q !== 'moon' || save.areas.includes(q)), k = L.join(); if (k !== want) { want = k; job = M.art(L, DOTS, true); } // round you the land has its colours at once (you see it anyway); only the moon isle stays a secret, and the big map keeps its clouds
     const t = win.performance.now(), most = Math.min(40, Math.max(2.5, (t - at) * 0.1)); at = t; if (!job) return; do { const r = job.next(); if (r.done) { job = null; if (land) { land.remove(); land.width = land.height = 0; } land = r.value; land.className = 'sky-mini-land'; box.insertBefore(land, dark); scale(); lx = 1e9; return; } } while (win.performance.now() - t < most);
   }
 
@@ -49,9 +51,10 @@ export function createMinimap({ C, me, ui, root, save, store, w, you, goal, frie
     if (closed) return; const quick = (tick -= dt) <= 0;
     if (quick) { tick = 0.25; show(!!land && save.settings.minimap !== false && !hide()); }
     if (save.settings.minimap !== false) paint(); if (!on) return;
-    if (quick) { marks(); lay(); dark.style.opacity = (Math.min(1, night?.() || 0) * 0.42).toFixed(2); const v = you.who || save.look.who; if (v !== who) { who = v; face.style.backgroundPositionX = Math.max(0, FACES.indexOf(v)) / (FACES.length - 1) * 100 + '%'; } const n = under(); if (n !== thin) { thin = n; e.classList.toggle('is-thin', n); } }
+    if (quick) { marks(); lay(); dark.style.opacity = (Math.min(1, night?.() || 0) * 0.42).toFixed(2); const n = under(); if (n !== thin) { thin = n; e.classList.toggle('is-thin', n); } }
     if (Math.abs(me.x - lx) + Math.abs(me.z - lz) > 0.06) { lx = me.x; lz = me.z; land.style.transform = `translate3d(${(size / 2 - (lx - X0) * m).toFixed(2)}px,${(size / 2 - (lz - Z0) * m).toFixed(2)}px,0)`; if (!quick) lay(); }
     if (Math.abs(me.yaw - turn) > 0.02) { turn = me.yaw; way.style.transform = `rotate(${(Math.PI - turn).toFixed(3)}rad)`; }
+    const E = w.camera?.matrixWorld?.elements; if (E) { const a = Math.atan2(-E[8], E[10]); if (Math.abs(a - look) > 0.02) { look = a; beam.style.transform = `rotate(${a.toFixed(3)}rad)`; } } // where you look
   });
   return { el: e, pins, get on() { return on; }, get size() { return size; }, get land() { return land; }, dispose() { closed = true; stop(); win.removeEventListener('resize', fit); e.remove(); root.style.removeProperty('--mini'); if (land) land.width = land.height = 0; } };
 }

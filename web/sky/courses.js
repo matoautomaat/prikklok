@@ -15,6 +15,7 @@ export const PLACES = [
   { key: 'fair', land: true, load: () => import('./places/fair.js') },
   { key: 'peak', land: true, load: () => import('./places/peak.js') },
   { key: 'park', land: true, load: () => import('./places/park.js') },
+  { key: 'bellwater', land: true, load: () => import('./places/bellwater.js') },
   { key: 'house', load: () => import('./places/house.js') }, // HOUSE: the island everybody has for himself. No `land`: it hangs nowhere in the sky, you go by the corner of the boat map (echo/houses.js)
 ];
 export const LANDS = ['isles', ...PLACES.filter(p => p.land).map(p => p.key)]; // the turtles you can fly to: a line above with land: true, and its words and spot on the map in HERD (places/turtle.js), is all another one needs

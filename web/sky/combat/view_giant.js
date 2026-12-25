@@ -8,11 +8,12 @@ import { DT } from './rt_space.js';
 import { giantSound } from './sound_giant.js';
 import wing from './view_giant_wing.js';
 import four from './view_giant_four.js';
+import hart from './view_giant_hart.js'; // BELLHART
 import { createHabits } from './view_habits.js'; // what it does between its strings
 import { before } from './view_giant_cam.js';
 
 const { sin, cos, PI, min, max, abs, random, hypot } = Math, TAU = PI * 2, V = () => new T.Vector3();
-const KINDS = { donderwiek: wing, ...four }, OWN = new Set(['phase', 'death', 'impact', 'weak', 'weakhit', 'shut', 'stuck', 'clasp', 'bonk', 'guard', 'seam', 'shaken']);
+const KINDS = { donderwiek: wing, ...four, ...hart }, OWN = new Set(['phase', 'death', 'impact', 'weak', 'weakhit', 'shut', 'stuck', 'clasp', 'bonk', 'guard', 'seam', 'shaken', 'bell', 'knee', 'toll', 'regrow']);
 export const giantOf = e => KINDS[e?.boss];
 const clamp = x => min(1, max(0, x)), smooth = x => { x = clamp(x); return x * x * (3 - 2 * x); };
 
@@ -60,7 +61,7 @@ export function createGiants({ ink, camera, cam, floor, beast, audio }) {
     // so big a body needs room: it is drawn a little further back when it stands on top of you, so you always see yourself (the rules know nothing of it)
     const to = F.player, off = e.hp <= 0 ? s.shift || 0 : e.cue?.move === 'charge' && e.cue.t > e.cue.duration ? 0 : max(0, G.room - hypot(e.x - to.x, e.z - to.z)); s.shift = (s.shift || 0) + (off - (s.shift || 0)) * (1 - Math.exp(-7 * dt)); const ry = B.root.rotation.y; B.root.position.x -= sin(ry) * s.shift; B.root.position.z -= cos(ry) * s.shift;
     if (e.hp <= 0) return dying(G, s, B, e, dt);
-    const c = e.cue, wind = c ? c.t / c.duration : 0, clip = c && act(G, c.id);
+    const c = e.cue, wind = c ? c.t / c.duration : 0, clip = c && act(G, G.pick?.(c) || c.id);
     habits.hook(B, e); const M = B.body.move; if (!B.body.form.rig.legs.length && M) { if (c && wind < 1) { s.flap ??= M.flap; s.flap += ((s.flap > .5 ? 1 : 0) - s.flap) * min(1, dt * 14); M.flap = s.flap % 1; } else s.flap = null; } // what floats hangs still while a blow is coming
     if (s.roar > 0) s.roar -= dt;
     if (e.broken > 0 || e.stun > .3 || e.stuck > 0) { play(B, s, act(G, 'daze'), 'g-daze'); stay(B, dt); s.cue = null; B.mood('worried'); }
@@ -78,7 +79,7 @@ export function createGiants({ ink, camera, cam, floor, beast, audio }) {
     const gone = hypot(e.x - s.x, e.z - s.z); s.x = e.x; s.z = e.z; if (G.steps !== false && gone < 2 && !(e.lift > .1) && (s.walk += gone) > 1.9) { s.walk = 0; s.side = -s.side; K.bone(p, B, s.side > 0 ? 'hl3' : 'hr3'); K.dust(p, 5, .55, 1.1); K.quake(.1); sound.play('step', .34); }
     // it ran or fell right over you and the lens is inside it: then it is a thin shape until it is past, and you still see yourself
     let near = 99; for (const n of ['head', 'chest', 'hips']) near = min(near, K.bone(p, B, n).distanceTo(camera.position)); let thin = .16 + .84 * smooth((near - G.tall * .36) / (G.tall * .24));
-    K.bone(p, B, 'head'); let hid = before(p, camera.position, to, G.tall * .3); p.x += sin(e.yaw) * G.tall * .35; p.z += cos(e.yaw) * G.tall * .35; hid = max(hid, before(p, camera.position, to, G.tall * .3)); thin = min(thin, 1 - (e.cue ? .4 : .55) * hid);
+    K.bone(p, B, 'head'); let hid = before(p, camera.position, to, G.tall * (G.cover ?? .3)); p.x += sin(e.yaw) * G.tall * (G.ahead ?? .35); p.z += cos(e.yaw) * G.tall * (G.ahead ?? .35); hid = max(hid, before(p, camera.position, to, G.tall * (G.cover ?? .3))); thin = min(thin, 1 - (e.cue ? .4 : .55) * hid);
     s.veil = (s.veil ?? 1) + (thin - (s.veil ?? 1)) * (1 - Math.exp(-(thin < (s.veil ?? 1) ? 16 : 6) * dt)); if (abs(s.veil - B.veil) > .01) B.fade(s.veil > .985 ? 1 : s.veil);
     G.see(K, B, e, s, dt, wind);
     draw(G, B, e, s, dt);

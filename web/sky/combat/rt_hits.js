@@ -3,7 +3,7 @@ import { BY_ID } from '../echo/rules/species.js';
 import { broken, firm, guarded, opened, zap } from './rt_nature.js';
 import { smart, fell, last } from './rt_brain.js'; // BRAIN
 import { caught, jolted, raged, warded, charge, remembered, POINTS } from './rt_spells.js'; // SPELLS
-import { worth, daze, touched } from './rt_joints.js'; // GIANT
+import { worth, daze, touched, partsOf } from './rt_joints.js'; // GIANT
 import { boost, weight } from './rt_tricks.js'; // REWARD
 import { worthNow, weightOf, shaken, answered, TORN } from './rt_beat.js'; // BEAT
 import { DT, disc, dist, contains, beside, yawTo, tick, emit, trace } from './rt_space.js';
@@ -184,7 +184,7 @@ export function hit(F, e, amount, element = 'physical', skill = 0, flags = {}) {
     e.shield -= blocked;
     emit(F, 'shield', e, { from, element, skill, combo, amount: blocked });
   }
-  const barrier = e.boss && e.phase < 3 ? Math.floor(e.max * (e.phase === 1 ? .7 : .35)) : 0;
+  const barrier = e.boss && e.phase < 3 ? Math.floor(e.max * partsOf(e)[e.phase - 1]) : 0;
   const dmg = Math.min(Math.max(0, e.hp - barrier), total - blocked);
   if (dmg > 0) {
     e.hp -= dmg; remembered(F, e, dmg);
