@@ -19,51 +19,51 @@ export const LONG = 16;                     // so many turns (of both), then it 
 export const EMBERS = 0.3;                  // burning takes less from somebody so big
 export const ANGER = [1, 1.08, 1.16];       // how hard it hits in each part
 export const SIGNS = {
-  aim: { name: ['Hij kijkt naar één', '盯住一个'], text: ['Spring opzij, of stuur een ander.', '躲开，或换一个伙伴。'], by: { dodge: 0, dazzle: 0, swap: 0.22 }, rest: { guard: 0.8 } },
-  wide: { name: ['Hij ademt diep in', '深深吸气'], text: ['Schild of dekking omhoog.', '举起护盾或防守。'], by: { guard: 0.24 }, rest: {} },
-  heavy: { name: ['Hij richt zich op', '高高立起'], text: ['Duw hem om, of maak hem stijf of slaperig.', '推倒它，或让它僵硬、困倦。'], by: {}, rest: { guard: 0.75 } }, // stopped before it comes, see `stops`
+  aim: { name: ['It looks at one of you', '盯住一个'], text: ['Jump aside, or send another.', '躲开，或换一个伙伴。'], by: { dodge: 0, dazzle: 0, swap: 0.22 }, rest: { guard: 0.8 } },
+  wide: { name: ['It takes a deep breath', '深深吸气'], text: ['Shield or cover up.', '举起护盾或防守。'], by: { guard: 0.24 }, rest: {} },
+  heavy: { name: ['It rears up', '高高立起'], text: ['Push it over, or make it stiff or sleepy.', '推倒它，或让它僵硬、困倦。'], by: {}, rest: { guard: 0.75 } }, // stopped before it comes, see `stops`
 };
 
 // ---- the moves. As in moves.js; `great`: the sign that comes a turn before it. No chances: what it does, it does every time.
 const M = (id, family, name, look, power, wait, effect, text, great = null) => ({ id, family, name, look, power, uses: 99, wait, effect, text, ...(great ? { great } : {}) });
 const MOVES_OF = {
   nian: [
-    M('g_claw', 'ember', ['Kolenklauw', '炭爪'], 'strike', 66, 100, null, ['Een klauw zo groot als een kar.', '像车一样大的爪子。']),
-    M('g_soot', 'ember', ['Roetwolk', '煤烟鬃'], 'wave', 48, 96, { status: 'burn', chance: 1 }, ['Zijn manen walmen, alles wordt heet.', '鬃毛冒烟，四周发烫。']),
-    M('g_horn', 'stone', ['Hoornstoot', '角撞'], 'dash', 72, 108, { push: 22 }, ['Horens eerst, muren achteraf.', '先是角，然后是墙。']),
-    M('g_furnace', 'ember', ['Ovenmuil', '炉口'], 'beam', 165, 100, null, ['Alles wat in hem gloeit, in één adem.', '把体内的火一口气吐出来。'], 'wide'),
-    M('g_pounce', 'dusk', ['Oude sprong', '古兽扑'], 'strike', 175, 100, null, ['Hij springt op wie hij aankijkt.', '扑向它盯住的那一个。'], 'aim'),
+    M('g_claw', 'ember', ['Coal Claw', '炭爪'], 'strike', 66, 100, null, ['A claw as big as a cart.', '像车一样大的爪子。']),
+    M('g_soot', 'ember', ['Soot Cloud', '煤烟鬃'], 'wave', 48, 96, { status: 'burn', chance: 1 }, ['Its mane smokes, everything gets hot.', '鬃毛冒烟，四周发烫。']),
+    M('g_horn', 'stone', ['Horn Charge', '角撞'], 'dash', 72, 108, { push: 22 }, ['Horns first, walls later.', '先是角，然后是墙。']),
+    M('g_furnace', 'ember', ['Furnace Maw', '炉口'], 'beam', 165, 100, null, ['All that glows inside it, in one breath.', '把体内的火一口气吐出来。'], 'wide'),
+    M('g_pounce', 'dusk', ['Ancient Leap', '古兽扑'], 'strike', 175, 100, null, ['It leaps on the one it looks at.', '扑向它盯住的那一个。'], 'aim'),
   ],
   krakel: [
-    M('g_legs', 'stone', ['Honderd poten', '百足踏'], 'strike', 66, 98, { hits: 3 }, ['Tik, tik, tik, over je heen.', '哒哒哒，从你身上踏过。']),
-    M('g_tiles', 'stone', ['Pannenregen', '瓦雨'], 'rain', 60, 100, { down: 'defense' }, ['Dakpannen, uit het donker boven je.', '瓦片从头顶的黑暗里落下。']),
-    M('g_rattle', 'storm', ['Ratelstaart', '响尾'], 'wave', 52, 92, { push: 26 }, ['Een geluid dat in je knieën zit.', '那声音让膝盖发软。']),
-    M('g_coil', 'stone', ['Omknelling', '缠绞'], 'dash', 170, 100, null, ['Hij rolt zich om wie hij aankijkt.', '把它盯住的那一个紧紧缠住。'], 'aim'),
-    M('g_roof', 'stone', ['Instorting', '塌顶'], 'rain', 185, 104, null, ['Hij laat zich van het plafond vallen.', '从屋顶整个砸下来。'], 'heavy'),
+    M('g_legs', 'stone', ['Hundred Legs', '百足踏'], 'strike', 66, 98, { hits: 3 }, ['Tick, tick, tick, right over you.', '哒哒哒，从你身上踏过。']),
+    M('g_tiles', 'stone', ['Rain of Tiles', '瓦雨'], 'rain', 60, 100, { down: 'defense' }, ['Roof tiles, out of the dark above you.', '瓦片从头顶的黑暗里落下。']),
+    M('g_rattle', 'storm', ['Rattle Tail', '响尾'], 'wave', 52, 92, { push: 26 }, ['A sound you feel in your knees.', '那声音让膝盖发软。']),
+    M('g_coil', 'stone', ['Coil', '缠绞'], 'dash', 170, 100, null, ['It curls around the one it looks at.', '把它盯住的那一个紧紧缠住。'], 'aim'),
+    M('g_roof', 'stone', ['Cave-In', '塌顶'], 'rain', 185, 104, null, ['It lets itself drop from the ceiling.', '从屋顶整个砸下来。'], 'heavy'),
   ],
   diepbek: [
-    M('g_teeth', 'tide', ['Naaldtanden', '针齿'], 'strike', 68, 100, null, ['Je ziet ze pas als het licht uitgaat.', '灯灭了才看得见。']),
-    M('g_lure', 'dusk', ['Lokkend licht', '诱灯'], 'song', 46, 92, { down: 'power' }, ['Zo mooi dat je vergeet te slaan.', '美得让你忘了出手。']),
-    M('g_cold', 'tide', ['Koude stroom', '寒流'], 'wave', 58, 98, { status: 'soak', chance: 1 }, ['Water van waar nooit zon komt.', '来自不见天日之处的水。']),
-    M('g_gulp', 'dusk', ['Zwarte hap', '黑吞'], 'dash', 172, 100, null, ['Hij hapt naar wie in zijn licht staat.', '一口咬向站在灯光里的那一个。'], 'aim'),
-    M('g_flood', 'tide', ['Het meer staat op', '湖起'], 'wave', 172, 102, null, ['Het hele meer, in één keer.', '整片湖水一下子扑来。'], 'wide'),
-    M('g_maw', 'tide', ['Draaikolk', '渊涡'], 'wave', 190, 106, null, ['Alles stroomt naar zijn bek.', '一切都流向它的嘴。'], 'heavy'),
+    M('g_teeth', 'tide', ['Needle Teeth', '针齿'], 'strike', 68, 100, null, ['You only see them when the light goes out.', '灯灭了才看得见。']),
+    M('g_lure', 'dusk', ['Luring Light', '诱灯'], 'song', 46, 92, { down: 'power' }, ['So pretty that you forget to strike.', '美得让你忘了出手。']),
+    M('g_cold', 'tide', ['Cold Current', '寒流'], 'wave', 58, 98, { status: 'soak', chance: 1 }, ['Water from where the sun never comes.', '来自不见天日之处的水。']),
+    M('g_gulp', 'dusk', ['Black Bite', '黑吞'], 'dash', 172, 100, null, ['It snaps at whoever stands in its light.', '一口咬向站在灯光里的那一个。'], 'aim'),
+    M('g_flood', 'tide', ['The Lake Rises', '湖起'], 'wave', 172, 102, null, ['The whole lake, all at once.', '整片湖水一下子扑来。'], 'wide'),
+    M('g_maw', 'tide', ['Whirlpool', '渊涡'], 'wave', 190, 106, null, ['Everything flows to its mouth.', '一切都流向它的嘴。'], 'heavy'),
   ],
   donderwiek: [
-    M('g_talon', 'storm', ['Bliksemklauw', '电爪'], 'strike', 70, 96, null, ['Je hoort hem pas als hij weg is.', '等你听见，它已经飞走了。']),
-    M('g_gale', 'storm', ['Valwind', '下击风'], 'wave', 54, 90, { down: 'speed' }, ['Tegen deze wind loopt niemand hard.', '顶着这阵风，谁也跑不快。']),
-    M('g_hail', 'tide', ['Hagelveren', '雹羽'], 'rain', 64, 98, { hits: 4 }, ['Veren van ijs, zo lang als een arm.', '手臂一样长的冰羽毛。']),
-    M('g_stoop', 'storm', ['Hemelval', '天坠'], 'dash', 178, 98, null, ['Uit de wolken, recht op wie hij aankijkt.', '从云里直直扑向它盯住的那一个。'], 'aim'),
-    M('g_thunder', 'storm', ['Donderslag', '雷震翼'], 'rain', 176, 100, null, ['Eén slag met beide vleugels.', '双翼一振。'], 'wide'),
-    M('g_eye', 'tide', ['De hele storm', '风暴之心'], 'rain', 196, 106, null, ['Hij trekt de storm samen, en laat los.', '把整场风暴收拢，再放开。'], 'heavy'),
+    M('g_talon', 'storm', ['Lightning Claw', '电爪'], 'strike', 70, 96, null, ['You only hear it when it is gone.', '等你听见，它已经飞走了。']),
+    M('g_gale', 'storm', ['Downdraft', '下击风'], 'wave', 54, 90, { down: 'speed' }, ['Nobody runs fast against this wind.', '顶着这阵风，谁也跑不快。']),
+    M('g_hail', 'tide', ['Hail Feathers', '雹羽'], 'rain', 64, 98, { hits: 4 }, ['Feathers of ice, as long as an arm.', '手臂一样长的冰羽毛。']),
+    M('g_stoop', 'storm', ['Skyfall', '天坠'], 'dash', 178, 98, null, ['Out of the clouds, straight at the one it looks at.', '从云里直直扑向它盯住的那一个。'], 'aim'),
+    M('g_thunder', 'storm', ['Thunderclap', '雷震翼'], 'rain', 176, 100, null, ['One beat of both wings.', '双翼一振。'], 'wide'),
+    M('g_eye', 'tide', ['The Whole Storm', '风暴之心'], 'rain', 196, 106, null, ['It pulls the storm together, and lets go.', '把整场风暴收拢，再放开。'], 'heavy'),
   ],
   holle: [
-    M('g_glaive', 'stone', ['Jadekling', '玉刃'], 'strike', 72, 98, null, ['Een staart als een zwaard.', '尾巴像一把剑。']),
-    M('g_empty', 'dusk', ['Leegte', '空'], 'song', 54, 92, { down: 'defense' }, ['Je kijkt in zijn helm. Er is niemand.', '你望进头盔里，里面没有人。']),
-    M('g_moon', 'dusk', ['Maanadem', '月息'], 'beam', 66, 100, { drain: 0.25 }, ['Koud licht dat aan je trekt.', '冷冷的光，把你往里拉。']),
-    M('g_edict', 'dusk', ['Keizerlijk oordeel', '帝诏'], 'beam', 182, 98, null, ['Hij wijst er één aan.', '他指向其中一个。'], 'aim'),
-    M('g_eclipse', 'dusk', ['Verduistering', '月蚀'], 'wave', 182, 100, null, ['Het licht gaat uit, overal.', '所有的光都熄灭了。'], 'wide'),
-    M('g_palace', 'stone', ['Het paleis valt', '宫阙倾'], 'rain', 200, 106, null, ['Hij tilt de hele zaal op.', '他举起整座大殿。'], 'heavy'),
+    M('g_glaive', 'stone', ['Jade Blade', '玉刃'], 'strike', 72, 98, null, ['A tail like a sword.', '尾巴像一把剑。']),
+    M('g_empty', 'dusk', ['Emptiness', '空'], 'song', 54, 92, { down: 'defense' }, ['You look into his helmet. There is nobody.', '你望进头盔里，里面没有人。']),
+    M('g_moon', 'dusk', ['Moon Breath', '月息'], 'beam', 66, 100, { drain: 0.25 }, ['Cold light that pulls at you.', '冷冷的光，把你往里拉。']),
+    M('g_edict', 'dusk', ['Imperial Judgment', '帝诏'], 'beam', 182, 98, null, ['He points at one of you.', '他指向其中一个。'], 'aim'),
+    M('g_eclipse', 'dusk', ['Eclipse', '月蚀'], 'wave', 182, 100, null, ['The light goes out, everywhere.', '所有的光都熄灭了。'], 'wide'),
+    M('g_palace', 'stone', ['The Palace Falls', '宫阙倾'], 'rain', 200, 106, null, ['He lifts the whole hall.', '他举起整座大殿。'], 'heavy'),
   ],
 };
 export const GIANT_MOVES = Object.values(MOVES_OF).flat();
@@ -78,55 +78,55 @@ export const GIANT_MOVES = Object.values(MOVES_OF).flat();
 //   gives: the first time it bows · hints: after three times losing, about the part where you were
 const G = (id, name, family, level, more) => ({ id, name, family, level, stage: 1, temper: 'brave', moves: MOVES_OF[id].map(m => m.id), ...more });
 export const GIANTS = [
-  G('nian', ['De Oude Nian', '老年兽'], 'ember', 20, {
-    hint: ['Hij slaapt waar men vroeger steen hakte.', '它睡在从前采石的地方。'], note: ['Zo oud dat het rode papier naar hem is vernoemd, zegt hij zelf.', '它说，红纸是因它而来的。'],
+  G('nian', ['The Old Nian', '老年兽'], 'ember', 20, {
+    hint: ['It sleeps where people once cut stone.', '它睡在从前采石的地方。'], note: ['So old that the red paper was named after it, or so it says.', '它说，红纸是因它而来的。'],
     rig: 'quad', like: 'mosso', size: 5.4, r: 2.6, glow: '#ff7a2c', life: 1.75, base: { health: 138, power: 272, defense: 68, speed: 62 },
     parts: [
       { family: 'ember', opens: { status: 'soak' }, open: 2, dance: ['g_claw', '!g_furnace', 'g_soot', 'g_claw', '!g_furnace'] },
       { family: 'stone', opens: { status: 'root' }, open: 2, dance: ['g_horn', '!g_pounce', 'g_claw'] },
       { family: 'ember', opens: { status: 'soak' }, open: 2, dance: ['g_soot', '!g_furnace', 'g_horn', '!g_pounce'] },
     ],
-    hints: [['Water dooft zijn kolen. Diep inademen? Schild omhoog.', '水能浇灭他的炭火。他深吸气时，举盾。'], ['Nu is hij van steen. Kijkt hij naar één? Wissel.', '现在他是石头。他盯住一个时，换人。'], ['Let op zijn borst en op zijn ogen. Elk een ander antwoord.', '看他的胸口和眼睛，应对各不相同。']],
+    hints: [['Water puts out its coals. A deep breath? Shield up.', '水能浇灭他的炭火。他深吸气时，举盾。'], ['Now it is stone. Does it look at one? Switch.', '现在他是石头。他盯住一个时，换人。'], ['Watch its chest and its eyes. Each needs its own answer.', '看他的胸口和眼睛，应对各不相同。']],
     gives: { thing: 'nianbell', stones: { amber: 6, star: 2 } } }),
   G('krakel', ['Krakel', '瓦蜈蚣'], 'stone', 23, {
-    hint: ['Luister waar het tikt, diep onder de berg.', '听，山底下哪里在哒哒响。'], note: ['Elke pan op zijn rug komt van een ander dak.', '背上每片瓦都来自不同的屋顶。'],
+    hint: ['Listen for the ticking, deep under the mountain.', '听，山底下哪里在哒哒响。'], note: ['Every tile on its back comes from another roof.', '背上每片瓦都来自不同的屋顶。'],
     rig: 'serpent', like: 'dakko', size: 6, r: 3.2, glow: '#7ff0b4', life: 2.1, base: { health: 142, power: 295, defense: 76, speed: 60 },
     parts: [
       { family: 'stone', opens: { push: true }, open: 2, dance: ['g_legs', '!g_coil', 'g_tiles'] },
       { family: 'storm', opens: { down: true }, open: 2, dance: ['g_rattle', '!g_roof', 'g_legs'] },
       { family: 'stone', opens: { push: true }, open: 2, dance: ['g_tiles', '!g_roof', 'g_rattle', '!g_coil'] },
     ],
-    hints: [['Zijn pannen liggen los. Geef hem een duw.', '他的瓦片松了，推他一把。'], ['Richt hij zich op? Duw, of laat hem knikkebollen.', '他立起来时，推他，或让他犯困。'], ['Pannen slijten. Omhoog is duwen, kijken is wisselen.', '瓦片会磨薄。立起就推，盯住就换。']],
+    hints: [['Its tiles are loose. Give it a push.', '他的瓦片松了，推他一把。'], ['Does it rear up? Push, or make it nod off.', '他立起来时，推他，或让他犯困。'], ['Tiles wear down. Rearing up means push, looking means switch.', '瓦片会磨薄。立起就推，盯住就换。']],
     gives: { thing: 'tiledrum', stones: { jade: 8, star: 2 } } }),
   G('diepbek', ['Diepbek', '渊灯兽'], 'tide', 26, {
-    hint: ['Een lampje, ver weg op zwart water.', '黑水上，远远一盏小灯。'], note: ['Hij verzamelt lichtjes, omdat hij het donker eng vindt.', '它收集灯光，因为它怕黑。'],
+    hint: ['A little lamp, far away on black water.', '黑水上，远远一盏小灯。'], note: ['It collects little lights, because it is afraid of the dark.', '它收集灯光，因为它怕黑。'],
     rig: 'float', like: 'zijdra', size: 6, r: 3.2, glow: '#ffd9a0', life: 1.5, base: { health: 146, power: 250, defense: 72, speed: 63 },
     parts: [
       { family: 'dusk', opens: { status: 'dazzle' }, open: 2, dance: ['g_lure', '!g_gulp', 'g_teeth'] },
       { family: 'tide', opens: { status: 'root' }, open: 2, dance: ['g_cold', '!g_flood', 'g_teeth'] },
       { family: 'tide', opens: { status: 'dazzle' }, open: 2, dance: ['g_teeth', '!g_maw', 'g_cold', '!g_gulp'] },
     ],
-    hints: [['Hij leeft van zijn lampje. Verblind hem.', '他靠那盏小灯。让他眼花。'], ['Het hele meer komt. Schild omhoog, en houd hem vast.', '整片湖水要来了。举盾，再缠住他。'], ['De draaikolk kun je stoppen: duw of maak hem stijf.', '漩涡可以打断：推他，或让他僵硬。']],
+    hints: [['It lives by its little lamp. Blind it.', '他靠那盏小灯。让他眼花。'], ['The whole lake is coming. Shield up, and hold it down.', '整片湖水要来了。举盾，再缠住他。'], ['You can stop the whirlpool: push, or make it stiff.', '漩涡可以打断：推他，或让他僵硬。']],
     gives: { thing: 'deeplamp', stones: { jade: 6, star: 3 } } }),
   G('donderwiek', ['Donderwiek', '雷鹏'], 'storm', 28, {
-    hint: ['Klim tot het weer onder je ligt.', '一直爬，爬到天气在你脚下。'], note: ['Waar hij slaapt is het altijd stil.', '它睡觉的地方，总是很安静。'],
+    hint: ['Climb until the weather is below you.', '一直爬，爬到天气在你脚下。'], note: ['Where it sleeps it is always quiet.', '它睡觉的地方，总是很安静。'],
     rig: 'flyer', like: 'vliero', size: 8, r: 4, glow: '#ffe98a', life: 1.55, hide: 0.25, base: { health: 144, power: 184, defense: 70, speed: 70 },
     parts: [
       { family: 'storm', opens: { status: 'stone' }, open: 2, dance: ['g_talon', '!g_stoop', 'g_gale'] },
       { family: 'tide', opens: { status: 'root' }, open: 2, dance: ['g_hail', '!g_thunder', 'g_talon'] },
       { family: 'storm', opens: { status: 'stone' }, open: 2, dance: ['g_gale', '!g_stoop', 'g_hail', '!g_eye', 'g_talon', '!g_thunder'] },
     ],
-    hints: [['Zware vleugels vallen. Maak hem stijf.', '翅膀一重就掉下来。让他僵硬。'], ['Nu is hij regen. Bind hem vast, storm slaat raak.', '现在他是雨。缠住他，用风打他。'], ['Drie tekens: opzij, schild, stoppen. In die volgorde niet.', '三种征兆：躲开、举盾、打断，但顺序会变。']],
+    hints: [['Heavy wings fall. Make it stiff.', '翅膀一重就掉下来。让他僵硬。'], ['Now it is rain. Tie it down, storm hits hard.', '现在他是雨。缠住他，用风打他。'], ['Three signs: aside, shield, stop. Not in that order.', '三种征兆：躲开、举盾、打断，但顺序会变。']],
     gives: { thing: 'thundervane', stones: { amber: 6, star: 4 } } }),
-  G('holle', ['De Holle Keizer', '空甲龙'], 'dusk', 30, {
-    hint: ['Vier lichten, één deur.', '四盏灯，一扇门。'], note: ['Een harnas dat op zijn keizer wacht.', '一副等着皇帝归来的盔甲。'],
+  G('holle', ['The Hollow Emperor', '空甲龙'], 'dusk', 30, {
+    hint: ['Four lights, one door.', '四盏灯，一扇门。'], note: ['A suit of armor waiting for its emperor.', '一副等着皇帝归来的盔甲。'],
     rig: 'serpent', like: 'inkra', size: 9, r: 3.6, glow: '#cfe0ff', life: 1.75, base: { health: 146, power: 199, defense: 78, speed: 68 },
     parts: [
       { family: 'stone', opens: { pierce: true, down: true }, open: 2, dance: ['g_glaive', '!g_eclipse', 'g_empty', '!g_edict'] },
       { family: 'dusk', opens: { song: true }, open: 2, dance: ['g_moon', '!g_palace', 'g_glaive', '!g_eclipse'] },
       { family: 'dusk', opens: {}, open: 2, dance: ['g_empty', '!g_edict', 'g_moon', '!g_palace', 'g_glaive', '!g_eclipse'] },
     ],
-    hints: [['Een harnas slijt. Schuur het, of schijn erdoorheen.', '盔甲会磨损。磨它，或用光穿过去。'], ['Binnenin is het stil. Zing.', '里面很安静。唱歌吧。'], ['Alleen het goede antwoord opent hem nu.', '现在只有正确的应对能打开他。']],
+    hints: [['Armor wears down. Grind it, or shine right through it.', '盔甲会磨损。磨它，或用光穿过去。'], ['Inside it is quiet. Sing.', '里面很安静。唱歌吧。'], ['Only the right answer opens him now.', '现在只有正确的应对能打开他。']],
     gives: { thing: 'moonhelm', stones: { star: 8 } } }),
 ];
 export const GIANT = Object.fromEntries(GIANTS.map(g => [g.id, g]));
@@ -134,7 +134,7 @@ export const GIANT_THINGS = GIANTS.map(g => g.gives.thing); // for the camp, bes
 export const AGAIN = { stones: { amber: 2, jade: 2 } }, AGAIN_AFTER = 20 * 36e5; // it may be played again as often as you like; that brings something once in so long
 export const ALL_FIVE = { people: 'masker' }; // when the last of the five has bowed: who comes to you then (core.js puts it in `owned.people`)
 export const HINT_AFTER = 3; // so many times losing, and it gives a hint
-export const HINT_ORDER = ['Zet eens een andere vriend vooraan. Dat verandert alles.', '换一个伙伴打头阵，局面会完全不同。']; // every other time after that: a team that never wins mostly does with somebody else in front
+export const HINT_ORDER = ['Try another friend in front. That changes everything.', '换一个伙伴打头阵，局面会完全不同。']; // every other time after that: a team that never wins mostly does with somebody else in front
 export const NEAR = 60 * 6e4; // so long after you stepped into its lair you may begin
 export const FIRST_FOUR = GIANTS.slice(0, 4).map(g => g.id); // these have to bow before the last one wakes
 // as species.js wants it. Not in SPECIES: they live in no meadow and stand in no book

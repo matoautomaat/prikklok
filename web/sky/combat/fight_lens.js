@@ -17,7 +17,7 @@ export const LENS = {
   speed: .95, haste: 2.3, start: 5, dash: 11, // rad/s and rad/s2: usually; when who strikes is out of the picture
   near: 5, reach: .42, // PLAY: metres back on a wide screen, and so much more for every metre between you two
   better: .25, itch: .1, // so much better a place must be, for so long, before the lens leaves where it is
-  flat: .3, // PHONE: a slow swipe tips the view as well; after a while it no longer looks at the sky
+  flat: .3, thumb: [.42, .7], // PHONE: a swipe a hair too slow for a dodge tips the view as well: never further than flat .. steep, and after a while it is back where you can read the animal
   yours: 1.2, keep: 5, // seconds: you turned it, it waits; so long after that it only comes for somebody you cannot see
 };
 const SIDES = 24, WAY = 2 * PI / SIDES, DOWN = .36; // places round you of which it knows if the ground is in the way
@@ -81,11 +81,12 @@ export function createFightLens({ C, cam, camera, view }) {
     const here = floor(cam.yaw / WAY + .5), n = camera.position; clear.firm = clear.tight = true; shut = clear(C, me.x, me.y + 1.1, me.z, n.x, n.y, n.z) < .97 ? shut + dt : max(0, shut - 2 * dt); clear.firm = clear.tight = false;
     const blind = shut > .08; if (shut > .4) shut = .4;
     for (let k = blind ? 4 : 1; k--; next++) feel(me, ((here + (next & 1 ? (next >> 1) % SIDES : (next >> 1) % 3 - 1)) % SIDES + SIDES) % SIDES, e);
+    if (s.touch && (turned || cam.hands > 0)) cam.pitch = clamp(cam.pitch, LENS.flat, LENS.steep);
     if (turned) { rest = LENS.yours; own = LENS.keep; spin = 0; goal = cam.yaw; held = cam.pitch; } else if (rest > 0) { rest -= dt; if (blind && rest < LENS.yours - .3) rest = 0; } else own = max(0, own - dt);
     if (cam.hands > 0) held = cam.pitch;
     const usual = LENS.pitch + (LENS.close - LENS.pitch) * near, blocked = cross(low, cam.yaw), better = blocked - cross(high, cam.yaw);
     up += ((blind ? 1 : better > .12 ? min(1, better * 2) : 0) - up) * (1 - exp(-(blind ? 9 : better > .12 ? 3 : 1.2) * dt));
-    if (rest <= 0) { const p = held === null ? usual : own > 0 ? held : clamp(held, LENS.flat, LENS.steep), wish = max(p, p + (LENS.steep - p) * up); cam.pitch += clamp((wish - cam.pitch) * (blind ? 8 : 3), -.7, blind ? 1.4 : .7) * dt * (reduced ? .6 : 1); }
+    if (rest <= 0) { const p = held === null ? usual : own > 0 ? held : s.touch ? clamp(held, ...LENS.thumb) : clamp(held, LENS.flat, LENS.steep), wish = max(p, p + (LENS.steep - p) * up); cam.pitch += clamp((wish - cam.pitch) * (blind ? 8 : 3), -.7, blind ? 1.4 : .7) * dt * (reduced ? .6 : 1); }
     o.pitch = max(.1, cam.pitch);
     // ---- where to stand
     if (rest > 0) { goal = cam.yaw; spin = 0; return; }

@@ -254,7 +254,6 @@ export const FILES = {
   'people/xin_7f.webp': '82acbe80a4dhq',
   'people/xin_7s.webp': '23dc78e59ev7y',
   'people/xin_moves.pack': 'c9d57dcdcdgu2',
-  'people/xin_own.pack': 'ca78cd97359c8',
   'people.pack': 'b6365ef21ea7y2',
   'resto_far.pack': '65e9a5822bmyu',
   'resto_garden.pack': 'b7ff276bf69lfh',

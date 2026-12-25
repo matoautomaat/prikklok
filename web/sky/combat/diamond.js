@@ -45,7 +45,7 @@ export function createDiamond({ root, parent = root, word, zh = false, settings 
   const ring = '<svg class="rt-ring" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29.500" pathLength="100"/></svg>';
   box.className = 'rt-diamond';
   box.innerHTML = PLACES.map((p, i) => `<button type="button" data-rt-key="skill${i}" class="rt-spell is-${p}"><span class="rt-dull"></span><span class="rt-lit"></span>${ring}<em></em><kbd></kbd></button>`).join('')
-    + `<button type="button" data-rt-key="attack" class="rt-weapon" aria-label="${word('Aanvallen', '攻击')}">${glyph('blade')}<kbd></kbd></button>`;
+    + `<button type="button" data-rt-key="attack" class="rt-weapon" aria-label="${word('Attack', '攻击')}">${glyph('blade')}<kbd></kbd></button>`;
   parent.append(box);
   const spells = [0, 1, 2].map(i => box.querySelector(`[data-rt-key=skill${i}]`)), weapon = box.querySelector('.rt-weapon');
   const last = spells.map(() => ({})), tags = [weapon, ...spells].map(b => b.querySelector('kbd'));
@@ -67,7 +67,7 @@ export function createDiamond({ root, parent = root, word, zh = false, settings 
       const s = SKILLS[ids[i]], art = s ? skillArt(s) : ''; last[i] = {};
       b.hidden = !s; if (!s) return;
       b.children[0].innerHTML = b.children[1].innerHTML = art; b.dataset.element = s.element;
-      b.setAttribute('aria-label', (zh ? s.zh : s.name) + (SPELLS[ids[i]]?.how === 'hold' ? word(' · vasthouden', ' · 长按') : ''));
+      b.setAttribute('aria-label', (zh ? s.zh : s.name) + (SPELLS[ids[i]]?.how === 'hold' ? word(' · hold', ' · 长按') : ''));
       b.className = 'rt-spell is-' + PLACES[i];
     });
     box.classList.add('is-open');

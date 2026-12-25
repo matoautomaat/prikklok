@@ -30,7 +30,7 @@ test('the cellar can be reached down its own stairs: the hatch in the garden is 
 test('nobody falls out of the house: under every step there is a floor', () => { for (const p of all) assert.ok(p.y > -5, `at ${p.x}, ${p.z}: ${p.y}`); });
 test('every door is wide and high enough', () => { for (const d of DOORS) { assert.ok(d.w >= 1.6 && d.h >= 2.5, d.id); assert.equal(why(d.x, d.z, d.y).length, 0, d.id + ': ' + why(d.x, d.z, d.y).map(s => s.name || s.kind).join()); } });
 test('what stands there is in its room and not in a doorway', () => { for (const [n, x, z, hx, hz, y] of THINGS) for (const d of DOORS) assert.ok(Math.abs(y - d.y) > 1 || Math.abs(x - d.x) > hx + 0.5 || Math.abs(z - d.z) > hz + 0.5, `${n} before the door ${d.id}`); });
-test('every word is there in Dutch and Chinese', () => { for (const [k, v] of Object.entries(TEXTS)) assert.ok(v.length === 2 && v[0] && v[1], k); for (const g of GHOSTS) assert.ok(g.name.length === 2 && g.about.length === 2 && g.moves.length === 3, g.key); });
+test('every word is there in English and Chinese', () => { for (const [k, v] of Object.entries(TEXTS)) assert.ok(v.length === 2 && v[0] && v[1], k); for (const g of GHOSTS) assert.ok(g.name.length === 2 && g.about.length === 2 && g.moves.length === 3, g.key); });
 test('five candles warm every room but the dining room', () => { const w = new Set(Object.values(WARMS).flat()); for (const n in ROOMS) assert.ok(w.has(n) || n === 'dining', n); });
 
 // ------------------------------------------------------------ the frights and the candles
