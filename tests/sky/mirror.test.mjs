@@ -54,7 +54,7 @@ test('its own blows: about a third of yours, and they break nothing off and char
 });
 
 test('no animal looks at it or hits it, and what would multiply does not', () => {
-  const F = world([55]); for (const e of F.enemies) e.rest = .5; let hurt = 0; play(F, 700, i => ({ skill: i ? 0 : 55 }), (F, i, ev) => { for (const e of ev) if (e.to === F.hero.mirror?.p) hurt++; assert.ok(!F.enemies.includes(F.hero.mirror?.p) && F.enemies.every(e => !F.hero.mirror || e.target !== F.hero.mirror.p)); }); assert.equal(hurt, 0);
+  const F = world([55]); for (const e of F.enemies) e.rest = .5; let hurt = 0; play(F, 700, i => ({ skill: i ? 0 : 55 }), (F, i, ev) => { for (const e of ev) if (e.type !== 'mirror' && !(e.type === 'spell' && e.skill === 55) && F.hero.mirror && e.to === F.hero.mirror.p) hurt++; assert.ok(!F.enemies.includes(F.hero.mirror?.p) && F.enemies.every(e => !F.hero.mirror || e.target !== F.hero.mirror.p)); }); assert.equal(hurt, 0);
   for (const id of [16, 42, 45]) { const F = world([55, id], { rank: 4 }); let most = 0; play(F, 1500, i => ({ skill: i ? (i % 70 === 0 ? id : 0) : 55, attack: i % 24 === 0 }), F => { most = Math.max(most, F.aids.length + (F.hero.mirror?.aids.length || 0)); F.hero.charge[id] = 99; });
     assert.ok(most <= 8, id + ' helpers ' + most); assert.equal(F.hero.mirror, null); }
 });

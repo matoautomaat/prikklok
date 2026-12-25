@@ -39,5 +39,5 @@ export const MORE = [
   { id: 55, class: 'ultimate', opens: 6, element: 'light', name: ['Mirror Self', '镜中我'], // combat/rt_does_mirror.js
     text: ['Ultimate. Your reflection steps out of a mirror and fights beside you. It repeats your spells at half strength, never an ultimate, until its light is spent.', '终极：镜中的你走出来并肩作战，以一半威力重复你的法术，但不会重复终极技，直到光芒耗尽。'],
     ranks: [['12 s', '12 秒'], ['14 s', '14 秒'], ['16 s', '16 秒'], ['18 s', '18 秒']],
-    numbers: { wind: 20, busy: 34, breaks: 0, lasts: [720, 840, 960, 1080], every: 50, share: .3, light: [240, 255, 270, 285] } },
+    numbers: { wind: 20, busy: 34, breaks: 0, lasts: [720, 840, 960, 1080], every: 50, share: .3, light: [210, 222, 236, 250] } },
 ];
