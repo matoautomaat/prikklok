@@ -108,7 +108,7 @@ export function createStage({ w, you, at, audio, settings, beasts = null, zh = f
   const range = (v, r) => typeof v === 'function' ? v(r) : v;
   function begin(half) { // the fight of this round, or of this half of it
     const s = show.s, rank = show.rank = show.ranks[show.round % show.ranks.length], two = s.two && half === 0, base = two && show.bare ? show.bare : show.stats;
-    away(); show.half = half; show.t = 0; show.left = 0; show.did.clear(); show.F = null; show.sum = show.healed = show.count = 0; show.took = null; show.shown = null; show.tell = null; show.acc = 0; show.back = null; events.length = 0;
+    away(); show.half = half; show.t = 0; show.left = 0; show.did.clear(); show.F = null; show.sum = show.healed = show.count = 0; show.took = null; show.works = false; show.shown = null; show.tell = null; show.acc = 0; show.back = null; events.length = 0;
     show.list = range(s.at, rank); if (s.foe && show.list.some((_, i) => !animal(s.foe, i)) || s.friend && !animal(s.friend, 'f')) return false; // it is still on its way: you stand ready
     show.do = range(s.do, rank); const id = show.spell = show.id || s.spell || show.do.find(q => q[1].skill)?.[1].skill || 1;
     Object.assign(p, { x: at.x, y: at.y, z: at.z, yaw: 0, vx: 0, vy: 0, vz: 0, ground: { look: 'stone' }, jumps: 0, slide: 0, act: 0, stun: 0, dead: 0, glide: false });
@@ -117,7 +117,7 @@ export function createStage({ w, you, at, audio, settings, beasts = null, zh = f
     const st = { ...base, skills: [id, ...(base.skills || []).filter(k => k !== id)].slice(0, 4), ranks: { ...base.ranks, [id]: show.id ? rank : base.ranks?.[id] || 1 }, crit: s.crit === true ? 1 : 0, perk: null, form: false };
     const F = show.F = createCombat({ player: p, enemies, floor: () => at.y, seed: 11 + show.round * 7, stats: st, companions: s.friend ? [{ id: 'stage-friend', species: s.friend, level: 7, x: at.x + 1.3, y: at.y, z: at.z - .1 }] : [] });
     F.practice = true; if (s.push) { const b = show.bare || base; show.blow = SPELLS[id].breaks * F.hero.max * (1 + 2 * b.staggerResist + (show.stats.staggerResist - b.staggerResist)) / (1 - st.defence); } // a blow just too hard for who has not learned it
-    for (const e of F.enemies) { e.hp = e.max = LIFE; e.rest = s.foe ? .3 : 9; }
+    for (const e of F.enemies) { e.hp = e.max = LIFE; e.rest = s.rest ?? (s.foe ? .3 : 9); if (s.still) e.stationary = true; }
     F.hero.breath = s.breath ?? (s.says === 'breath' && !show.id ? F.hero.breath : 100); if (s.hp) F.hero.hp = round(F.hero.max * s.hp); if (s.friend) for (const c of F.companions) c.next = .25;
     show.life = F.hero.hp; show.from = F.hero.breath; show.guard = F.hero.shield;
     show.list.forEach(([, , k = 1], i) => {
@@ -142,6 +142,7 @@ export function createStage({ w, you, at, audio, settings, beasts = null, zh = f
       events.push({ ...ev, to: ev.to, from: ev.from });
       if (ev.type === 'heal') show.healed += ev.amount || 0;
       if (ev.type === 'hit') { show.sum += ev.amount || 0; if (++show.count === s.until) show.took = show.t; if (!show.last || show.t - show.last.t > .02) show.last = { t: show.t, e: ev.to }; if (!s.foe) { const B = models.get(ev.to?.id); B?.hit?.(ev, B.r < .4); } }
+      if (ev.type === 'spell' && ev.skill === show.id && (ev.stage === 'start' || ev.stage === 'peak' && ev.time)) show.works = true;
       if (ev.type === 'perfect') show.perfect = h.breath;
     }
     if (!s.foe) for (const e of F.enemies) { e.hp = e.max; }
@@ -158,6 +159,7 @@ export function createStage({ w, you, at, audio, settings, beasts = null, zh = f
       case 'shield': return round(h.shield);
       case 'breath': return tenth(h.breath);
       case 'far': return round(hypot(p.x - at.x, p.z - at.z) * 100) / 100 || null;
+      case 'lasts': { const q = SPELLS[show.id], n = (q.stays || q.lasts)?.[show.rank - 1]; return show.works && n ? round(n * DT) : null; }
       case 'time': return show.took == null ? null : round(show.took * 100) / 100;
       default: return null;
     }
@@ -241,9 +243,9 @@ export function createStage({ w, you, at, audio, settings, beasts = null, zh = f
   function label(dt) {
     const s = show?.s, F = show?.F; if (!s || !F || !s.says && !s.two) { sign.mesh.visible = false; return; }
     const gift = !show.id, late = !s.two || show.half === 1, v = show.left ? show.end : worth(), chip = gift && late && (s.two || v != null) ? show.chip ?? worthOf(show.key, show.rank, zh) : '';
-    const text = v == null ? '' : say(v), was = s.two && late && show.before != null && show.before !== v ? say(show.before) : ''; if (!text && !chip) { sign.mesh.visible = false; return; }
-    sign.write({ icon: s.says === 'left' ? 'life' : s.says || '', text, was, chip, gold: late });
-    const e = s.says === 'life' || s.says === 'left' || s.says === 'breath' || s.says === 'shield' || s.says === 'far' || !F.enemies[0] || F.enemies[0].id === 'stage-far' ? null : F.enemies[0];
+    const text = v == null ? '' : say(v) + (s.says === 'lasts' ? zh ? ' 秒' : ' s' : ''), was = s.two && late && show.before != null && show.before !== v ? say(show.before) : ''; if (!text && !chip) { sign.mesh.visible = false; return; }
+    sign.write({ icon: s.says === 'left' ? 'life' : s.says === 'lasts' ? 'time' : s.says || '', text, was, chip, gold: late });
+    const e = s.says === 'life' || s.says === 'left' || s.says === 'breath' || s.says === 'shield' || s.says === 'far' || s.says === 'lasts' && !s.foe || !F.enemies[0] || F.enemies[0].id === 'stage-far' ? null : F.enemies[0];
     sign.at.set(e ? e.x : p.x, (e ? e.y + 2.05 : p.y + 2.0), e ? e.z : p.z); sign.pos.lerp(sign.at, sign.mesh.visible ? 1 - exp(-dt * 14) : 1); sign.mesh.position.copy(sign.pos); sign.mesh.visible = true;
     const d = camera.position.distanceTo(sign.mesh.position), px = 2 * d * tan(camera.fov * PI / 360) / (w.renderer.domElement.clientHeight || 1); sign.size(px); sign.mesh.quaternion.copy(camera.quaternion);
     // it never hangs over the edge of the free part of the screen, nor behind the paper

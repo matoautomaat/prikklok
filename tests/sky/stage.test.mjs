@@ -16,6 +16,15 @@ test('every skill, also the lasting ones and the lessons, has an example that do
     assert.ok(G.show(k, setup(k, r)), k); const { seen } = run(G); if (SKILLS[k]) assert.ok(seen.cast || seen.spell, `${k} is never cast`); else if (!/feet|start|root.wind/.test(k)) assert.ok(Object.keys(seen).length, k + ' shows nothing');
   }
 });
+test('the skill succeeds in its own example, at every rank: it hits, throws, heals, holds or stays', () => {
+  const { G } = fresh(); G.enter(); const how = { 9: 'hit', 19: 'air', 20: 'air', 23: 'spell', 25: 'heal', 28: 'air', 33: 'far', 44: 'slow', 45: 'hit', 46: 'side' };
+  for (const k of BRANCHES.flatMap(b => b.spells.map(String))) for (const r of SKILLS[k].ranks.length ? [1, 2, 3, 4] : [1]) {
+    G.show(k, setup(k, r)); const d = G.debug.show, got = new Set(); let t = 0, last = 0; for (let i = 0; i < 60 * 12 && d.round < 1; i++) { G.frame(1 / 60, t += 1 / 60, R, { low: true }); const F = d.F, p = G.debug.p; if (!F || d.t === last) continue; last = d.t;
+      for (const e of F.events) { if (e.type === 'hit' && (e.skill === +k || !how[k])) got.add('hit'); if (e.type === 'heal') got.add('heal'); if (e.type === 'spell' && e.skill === +k) { got.add('spell'); if (e.stage === 'break') got.add('broken'); if (e.stage === 'land') got.add('side'); if (k === '44') got.add('slow'); } }
+      if (p.y > 161) got.add('air'); if (Math.hypot(p.x - 5, p.z + 7) > 3) got.add('far'); }
+    assert.ok(got.has(how[k] || 'hit'), `${k} rank ${r}: ${[...got]}`); assert.ok(!got.has('broken'), k + ' is broken off');
+  }
+});
 test('what a gift or a lesson adds is a real difference in the number you see', () => {
   const { G } = fresh(); G.enter();
   for (const k of [...Object.keys(GIFTS), ...BRANCHES.map(b => 'root.' + b.id)]) { if (!SHOWS[k].two) continue; assert.ok(G.show(k, setup(k, GIFTS[k] ? 3 : 1))); const q = run(G); assert.notEqual(q.after, null, k + ' has no number'); assert.notEqual(q.before, q.after, `${k}: ${q.before} stays ${q.after}`); }

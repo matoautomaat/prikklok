@@ -3,7 +3,8 @@
 //   secs: how long. at: figures [x, z, size]. do: [second, input]. hold: [from, to] a button that stays down. walk: [from, to, yaw, speed].
 //   foe: a real animal instead of straw. friend: who helps you. loose: straw that can be thrown. breath, hp: how you begin. crit: true every blow, 1 the third.
 //   push: the blows of the animal are just hard enough to break a held spell. until: the time counts until this blow.
-//   level: of the animal. two: play it twice, first without and then with it, half the time each. says: which number stands above it .
+//   rest: so many seconds the animals do nothing. still: they stay on their spot. level: of the animal. two: play it twice, first without and then with it, half the time each. says: which number stands above it .
+//   says 'lasts': how many seconds the skill stays, once it works.
 //   ends: where somebody ends up, so that it stays in the picture [x, z, size].
 //   lens: { wide, tall } metres in the picture, turn (20: from the side and a little in front, -50: from behind), mid: what is in the middle, floor: radius of the stone.
 // at, secs, lens and the end of hold may depend on the rank, so that you SEE what the next rank adds.
@@ -32,8 +33,8 @@ export const SHOWS = {
   43: { secs: 3.4, at: [[0, 3.2, .9], [-1.3, 4, .72], [1.3, 4, .72]], hp: .5, says: 'life', do: [[.4, { skill: 43 }]], hold: [.4, 3], lens: DEEP },
   29: { secs: 2.8, kind: 'sword', shield: true, need: 'sword', loose: true, at: [[0, 1.8, .9], [-1.2, 1.5, .72], [1.2, 1.5, .72]], ends: r => [[0, 5 + r * .6, .9]], do: [[.5, { skill: 29 }]], lens: { wide: 5.6, tall: 3.2, turn: -38, mid: 2.6, floor: 5.4, up: .28 } },
   44: { secs: 5, kind: 'staff', foe: 'theepo', at: [[0, 3, 1]], do: [[.7, { skill: 44 }]], lens: { wide: 4.8, mid: 1.5, floor: 2.3 } },
-  45: { secs: 4.6, at: ONE, do: [[.3, { skill: 45 }]], lens: { wide: 5, mid: 1.7, floor: 2.4 } },
-  46: { secs: 6.5, foe: 'theepo', at: [[0, 2.6, 1], [1.9, 4.4, 1]], do: [[.3, { skill: 46 }]], hold: [.3, 4.4], lens: { ...DEEP, wide: 5, mid: 2.2 } },
+  45: { secs: 4.6, at: ONE, says: 'lasts', do: [[.3, { skill: 45 }]], lens: { wide: 5, mid: 1.7, floor: 2.4 } },
+  46: { secs: 7, foe: 'theepo', rest: 9, still: true, says: 'lasts', at: [[0, 2.7, 1], [1.5, 3.4, 1]], do: [[.3, { skill: 46 }]], hold: [.3, 4.4], lens: { ...DEEP, wide: 5, mid: 2.2 } },
   9: { secs: 2.8, at: [[0, 4.6, 1], [-1.4, 5.2, .72], [1.4, 5.2, .72]], do: [[.4, { skill: 9 }]], lens: { wide: 6, tall: 5.2, turn: -42, mid: 2.7, floor: 4.4, up: .2, y: 1.95 } },
   19: { secs: 3, at: [], do: [[.4, { skill: 19 }]], lens: AIR }, 20: { secs: 3, at: [], do: [[.4, { skill: 20 }]], walk: [.6, 2.4, 0, 2.6], ends: [[0, 4.8, 1]], lens: { wide: 6.8, tall: 3.5, y: 1.4, mid: 2.6, turn: 5, floor: 4 } },
   28: { secs: 3, at: [], says: 'shield', do: [[.4, { skill: 28 }]], lens: AIR }, 33: { secs: 2.2, at: [], ends: [[0, 6, 1]], do: [[.5, { skill: 33 }]], lens: { wide: 6, tall: 3, turn: -30, mid: 3, floor: 4.2, up: .2 } },
