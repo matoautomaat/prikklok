@@ -104,3 +104,8 @@ test('hands at a wall and then a dive or a kick: no arm snaps over to the other 
   }
   assert.equal(seen.size, 2, 'there was a dive and a kick: ' + [...seen]);
 });
+// friends.js tells the others what it reads in `me`; main.js makes that `me` out of a short list. What is not in the list never arrives (slide and flip were forgotten: a colleague saw you run on)
+test('what a colleague has to see of you is really handed on: also the slide and the turn in the air', () => {
+  const read = f => fs.readFileSync(new URL('../../web/sky/' + f, import.meta.url), 'utf8'), keep = /KEEP = \[([^\]]*)\]/.exec(read('main.js'))[1].match(/\w+/g), told = [...read('echo/friends.js').matchAll(/OUT\.(\w+) = !{0,2}me\.(\w+)/g)].map(m => m[2]).filter(k => !/^v[xyz]$/.test(k));
+  assert.ok(told.includes('slide') && told.includes('flip')); assert.deepEqual(told.filter(k => !keep.includes(k)), []);
+});
