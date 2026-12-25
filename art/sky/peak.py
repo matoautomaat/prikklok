@@ -128,10 +128,15 @@ def disc(p, x, y, z, r, h, C=ROCK, seg=11):                                     
     for i in range(len(L)-1):
         for j in range(seg): o, q, e, w = i*seg+j, i*seg+(j+1) % seg, (i+1)*seg+j, (i+1)*seg+(j+1) % seg; T += [[o, w, q], [o, e, w]]
     V, T = flat(V, np.array(T)); p.add(V+[x, y, z], T, C); t = np.r_[[[0, 0, 0]], np.c_[r*k*np.sin(a), np.zeros(seg), r*k*np.cos(a)]]; p.add(t+[x, y, z], [[0, 1+j, 1+(j+1) % seg] for j in range(seg)], C)
-def strip(p, pts, w, C=ROCK, dy=0., edge=.12):                                  # the path itself, exactly as high as the rules say
+def strip(p, pts, w, C=ROCK, dy=0., edge=.12, hi=None):                                  # the path itself, exactly as high as the rules say
     q = np.array(pts, float); L = [q[0]]
     for a, b in zip(q[:-1], q[1:]): n = max(1, int(np.linalg.norm(b-a)/.9)); L += [a+(b-a)*i/n for i in range(1, n+1)]
-    q = np.array(L); d = np.gradient(q, axis=0); s = np.c_[d[:, 2], 0*d[:, 0], -d[:, 0]]; s /= np.maximum(np.linalg.norm(s, axis=1, keepdims=True), 1e-9); V, T = [], []; n = len(q)
+    q = np.array(L); d = np.gradient(q, axis=0)
+    if hi is not None:                                                          # a piece of the long way: at both ends across the bend, not across the piece, so two pieces share one edge and no wedge stays open
+        h = np.array(hi, float); a, b = (int(np.argmin(np.linalg.norm(h-e, axis=1))) for e in (q[0], q[-1])); unit = lambda v: v/max(np.linalg.norm(v[[0, 2]]), 1e-9)
+        if a > 0: d[0] = unit(h[a]-h[a-1])+unit(h[a+1]-h[a])
+        if b < len(h)-1: d[-1] = unit(h[b]-h[b-1])+unit(h[b+1]-h[b])
+    s = np.c_[d[:, 2], 0*d[:, 0], -d[:, 0]]; s /= np.maximum(np.linalg.norm(s, axis=1, keepdims=True), 1e-9); V, T = [], []; n = len(q)
     for i, o in enumerate((-1, -.96, 0, .96, 1)): e = 1+(edge*(rng.random(n)-.3) if i in (0, 1, 3, 4) else 0); V.append(q+s*(o*w*e if np.ndim(e) else o*w)[:, None] if np.ndim(e) else q+s*o*w); V[-1][:, 1] += dy-(.34 if i in (0, 4) else 0)
     V = np.concatenate(V)
     for i in range(4):
@@ -161,10 +166,22 @@ def heap(p, x, y, z, n, s, C=ROCK):                                             
 
 OUT = {}; H0, H1 = (6, 5) if 'dry' in sys.argv else (2.2, 1.8) if QUICK else (1.6, 1.35)   # dry: only to see whether this file runs; writes beside the pack
 # ------------------------------------------------------------------ outside
-V, T, g = skin(rockface, [-62, 52, -4.5, 129, -62, 46], H0); o = openness(g, V, normals(V, T)); C = np.c_[o, np.zeros((len(V), 3))]; print('mountain', len(V), len(T))
+V, T, g = skin(rockface, [-62, 52, -4.5, 129, -62, 46], H0); 
+def sweep(V):                                                                   # the net of the rock is coarse (1.6 m): what of it stands on the path is pushed to the edge, what lies under it goes a bit lower. So you walk on what you see
+    V = V.copy(); n = 0
+    for r in RIB:
+        if not r.get('way'): continue
+        q, w = np.array(r['pts'], float), r['w']+.12; d, h = along(V[:, 0], V[:, 2], r); on = (d < w) & (V[:, 1] > h-.6) & (V[:, 1] < h+4.5); low = on & (V[:, 1] < h+.35); V[low, 1] = np.minimum(V[low, 1], h[low]-.45); high = np.where(on & ~low)[0]; n += len(high)
+        for i in high:
+            x, z = V[i, 0], V[i, 2]; best = (1e9, x, z)
+            for a, b in zip(q[:-1], q[1:]): e = b[[0, 2]]-a[[0, 2]]; u = np.clip(((x-a[0])*e[0]+(z-a[2])*e[1])/max(e@e, 1e-9), 0, 1); f = a[[0, 2]]+e*u; k = np.hypot(x-f[0], z-f[1]); best = min(best, (k, f[0], f[1]))
+            k, fx, fz = best
+            if k > 1e-3: V[i, 0], V[i, 2] = fx+(x-fx)/k*w, fz+(z-fz)/k*w
+    print('swept', n); return V
+V = sweep(V); o = openness(g, V, normals(V, T)); C = np.c_[o, np.zeros((len(V), 3))]; print('mountain', len(V), len(T))
 out = Pile(); out.add(V, T, C); walk = Pile(); rng = np.random.default_rng(4)
 PATH = [1, 0, 0, .75]                                                           # worn pale stone: you see from afar where the way goes
-for r in RIB: strip(walk, r['pts'], r['w']+.1, PATH if r.get('way') else ROCK, edge=.03 if r.get('way') else .12)
+for r in RIB: strip(walk, r['pts'], r['w']+.1, PATH if r.get('way') else ROCK, edge=.03 if r.get('way') else .12, hi=r['hi'] if r.get('way') else None)
 def wall(p, pts, n0=[0]):                                                       # the low wall on the outside: rough blocks close together, now and then a taller one with a small light in it
     q = np.array(pts, float); L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(q[:, ::2], axis=0), axis=1))]; n = max(1, int(round(L[-1]/1.15))); st = L[-1]/n
     for i in range(n):
