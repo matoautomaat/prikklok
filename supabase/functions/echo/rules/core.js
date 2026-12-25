@@ -39,7 +39,7 @@ export const REFUSALS_4 = ['no_coins', 'no_room']; // HOUSE
 export const ALL_REFUSALS = [...REFUSALS, ...REFUSALS_2, ...REFUSALS_3, ...REFUSALS_4];
 export const STARTERS = ['bambas', 'vonkel', 'porsela'];
 export const MAX_CREATURES = 60, EVEN = 15; // EVEN: the level everybody has in a friendly battle
-export const BACK = { crystal: 12 * MIN, dumpling: 25 * MIN, shard: 45 * MIN, chest: 5 * 60 * MIN }; // when a find is there again
+export const BACK = { crystal: 12 * MIN, dumpling: 40 * MIN, shard: 90 * MIN, chest: 5 * 60 * MIN }; // when a find is there again
 export const CAMP_BACK = 4 * MIN; // at the camp much sooner: nobody is ever stuck without crystals
 export const DUMPLING_XP = 26;
 export const THINGS = ['swing', 'fountain', 'lanterntree', 'mill', 'teatable', 'drum', 'crystallamp', 'tent', 'pinwheels', 'koi', 'moonlamp', 'kite']; // `t_` + name is the piece
