@@ -139,6 +139,7 @@ def strip(p, pts, w, C=ROCK, dy=0., edge=.12, hi=None):                         
         for k, e, on in ((0, -1, a > 0), (-1, 1, b < len(h)-1)):                # and it goes on for a bit under the next one: no slit where the bend or the width changes
             if on: n = q[k]+unit(d[k])*[e*.7, 0, e*.7]; n[1] = way(n[0], n[2], hi)[1]-.04; q = np.r_[[n], q] if k == 0 else np.r_[q, [n]]; d = np.r_[[d[0]], d] if k == 0 else np.r_[d, [d[-1]]]
     s = np.c_[d[:, 2], 0*d[:, 0], -d[:, 0]]; s /= np.maximum(np.linalg.norm(s, axis=1, keepdims=True), 1e-9); V, T = [], []; n = len(q)
+    if hi is not None: s[0] *= .68 if a > 0 else 1; s[-1] *= .68 if b < len(h)-1 else 1 # what goes under the next piece is narrower: it never sticks out from under the wall
     for i, o in enumerate((-1, -.96, 0, .96, 1)): e = 1+(edge*(rng.random(n)-.3) if i in (0, 1, 3, 4) else 0); V.append(q+s*(o*w*e if np.ndim(e) else o*w)[:, None] if np.ndim(e) else q+s*o*w); V[-1][:, 1] += dy-(.34 if i in (0, 4) else 0)
     V = np.concatenate(V)
     for i in range(4):
