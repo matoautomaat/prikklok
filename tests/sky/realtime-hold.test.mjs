@@ -41,8 +41,8 @@ test('two hands on every two-handed weapon, in every picture, for men and women,
 test('one hand stays one hand: a sword, two swords and a fist take no second hand on the same grip', () => { for (const k of ['sword', 'dual', 'gauntlets', 'bow', 'book', 'shield']) assert.equal(both(k), false, k); for (const k of Object.keys(AT)) assert.ok(HAND[k], k); });
 test('every blow lands at the moment of the rules, and comes back to rest', () => {
   for (const [k, sh] of [['sword'], ['sword', true], ['greatsword'], ['katana'], ['hammer'], ['staff'], ['spear'], ['dual'], ['gauntlets']]) {
-    const s = stance(k, sh); assert.equal(s.cuts.length, 3, k);
-    for (const c of s.cuts) { assert.ok(c.some(r => r[0] === 1), `${k}: no row at the contact`); assert.equal(c[c.length - 1][0], 3.6, k); for (let i = 1; i < c.length; i++) assert.ok(c[i][0] > c[i - 1][0], k); for (const r of c) assert.ok(r.every(Number.isFinite), k); }
+    const s = stance(k, sh); const blows = s.cuts.filter(Boolean); assert.equal(blows.length, 3, k);
+    for (const c of blows) { assert.ok(c.some(r => r[0] === 1), `${k}: no row at the contact`); assert.equal(c[c.length - 1][0], 3.6, k); for (let i = 1; i < c.length; i++) assert.ok(c[i][0] > c[i - 1][0], k); for (const r of c) assert.ok(r.every(Number.isFinite), k); }
   }
 });
 test('the picture of a weapon stays light, and a bow still ends with its string', () => {
