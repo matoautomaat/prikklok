@@ -4,7 +4,7 @@
 //   target(S, c)  wants(S, c)  job(S, c)  aimed(S, c)      what is lit and what the buttons would do now
 // Places: 0.. is the number in S.pl; -1 is nothing; -2 - id is something on the floor (S.floor[].id).
 // inputs[p]: { mx, mz, take, work, dash, toss, aim, swap }. From another phone (net.js) also: pos [x, z, yaw], go (he pushes the stick), run (he dashes),
-//   and for a press: s (the place he saw lit), want (what his button said), at [x, z, yaw] (where he stood), late 1 (his word was under way: what is nearly done counts as done).
+//   and for a press: s (the place he saw lit), want (what his button said), at [x, z, yaw] (where he stood), late (his word was so many steps under way: work and fire begin that much earlier, and what is nearly done counts as done).
 // guest: this phone follows. Then nothing comes by itself that only the leading phone decides: no new card, no missed card, no new fire, no end.
 import { Math } from '../../combat/rt_exact.js';
 import { T, POINTS, HZ, DT, ROOM, CART, FOODS, COOK, BURNS, DISHES, SHIFTS, CALM, MORE_PLATES, COOKS, SPAWN, stationsOf, solidsOf, cartAt, rollAt, starsOf } from './plan.js';
@@ -240,20 +240,22 @@ function hurry(S, s) { // a word that was under way: what was nearly done here w
   if (S.pl[s].kind === 'board' && nextOf(it) === 'cut' && it.t > 0.72) { it.n++; it.t = 0; S.ev.push({ e: 'cutDone', c: -1, s, f: it.f }); } else if (hot && nextOf(it) === hot && o.h > cookTime(it) - 0.6) { it.n++; o.h = cookTime(it); S.ev.push({ e: 'ready', s, f: it.f }); }
 }
 function presses(S, c, i) {
-  const C = S.cooks[c]; let s = C.s; if (i.s !== undefined) { const [x, z] = i.at || [C.x, C.z]; s = reachable(S, x, z, i.s, 0.6) ? i.s : i.want ? -1 : target(S, c); }
+  const C = S.cooks[c], late = i.late ? clamp(i.late | 0, 1, 12) : 0; let s = C.s; if (i.at && (i.work || i.toss) && Math.hypot(i.at[0] - C.x, i.at[1] - C.z) < 4) { const o = outOf(S, i.at[0], i.at[1]); C.x = o[0]; C.z = o[1]; C.yaw = wrap(i.at[2]); } if (i.s !== undefined) { const [x, z] = i.at || [C.x, C.z]; s = reachable(S, x, z, i.s, 0.6) ? i.s : i.want ? -1 : target(S, c); }
   if (i.take) {
-    if (i.late) hurry(S, s); const w = act(S, c, s); // the same word as the button had, or nothing: never something else by accident
-    if (!w || i.want && i.want !== w) S.ev.push({ e: 'no', c, s }); else { C.busy = 0; C.still = -1; act(S, c, s, false); }
+    if (late) hurry(S, s); const w = act(S, c, s); // the same word as the button had, or nothing: never something else by accident
+    if (!w || i.want && i.want !== w) S.ev.push({ e: 'no', c, s }); else { C.busy = 0; C.still = -1; act(S, c, s, false); if (late && w === 'put' && s >= 0 && HOT[S.pl[s].kind]) S.st[s].h = late * DT; }
   }
-  if (i.work && !begin(S, c, s)) S.ev.push({ e: 'no', c, s });
-  if (i.toss) { if (i.at) C.yaw = wrap(i.at[2]); toss(S, c, i.want === 'throw' ? i.goal : undefined); }
+  if (i.work) { if (!begin(S, c, s)) S.ev.push({ e: 'no', c, s }); else for (let k = 0; k < late && C.busy && !C.hold; k++) work(S, c); }
+  if (i.toss) toss(S, c, i.goal);
 }
+
+export function strike(S, p, list) { const c = S.at[p]; if (S.ph === 'play' && S.cooks[c] && S.cooks[c].by === p) for (const q of list) presses(S, c, q); } // net.js: a press again, between two steps
 
 // ---------------------------------------------------------------- walking
 function walk(S, c, i) {
   const C = S.cooks[c]; if (C.dash > 0) C.dash = Math.max(0, C.dash - DT); else if (C.rest > 0) C.rest = Math.max(0, C.rest - DT);
   if (i && i.pos) { // another phone walks for him: we only see to it that he does not stand in a wall
-    const [x, z] = outOf(S, i.pos[0], i.pos[1]), dx = x - C.x, dz = z - C.z, d = Math.hypot(dx, dz), m = Math.min(d, (d > 1.6 ? 40 : 9) * DT); C.vx = C.vz = 0; if (d > 1e-6) { C.x += dx / d * m; C.z += dz / d * m; C.vx = dx / d * m * HZ; C.vz = dz / d * m * HZ; }
+    if (C.busy && !i.go) { C.vx = C.vz = 0; return; } const [x, z] = outOf(S, i.pos[0], i.pos[1]), dx = x - C.x, dz = z - C.z, d = Math.hypot(dx, dz), m = Math.min(d, (d > 1.6 ? 40 : 9) * DT); C.vx = C.vz = 0; if (d > 1e-6) { C.x += dx / d * m; C.z += dz / d * m; C.vx = dx / d * m * HZ; C.vz = dz / d * m * HZ; }
     if (!C.busy) C.yaw = wrap(i.pos[2]); if (i.run) { C.dash = T.dashFor; S.ev.push({ e: 'dash', c }); } if (i.go && C.busy) { C.busy = 0; C.still = -1; } return;
   }
   let mx = i ? num(i.mx) : 0, mz = i ? num(i.mz) : 0; const l = Math.hypot(mx, mz); if (l > 1) { mx /= l; mz /= l; } const push = Math.min(1, l), aim = !!(i && i.aim) && canThrow(C.hold);
