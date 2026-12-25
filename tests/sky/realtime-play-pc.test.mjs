@@ -30,7 +30,7 @@ test('it looks at the fight from the side, not from the roof', () => {
 });
 test('an upright phone keeps its own distance', () => { const S = fight(390 / 844, 1.8, 'vliero'); assert.ok(S.tall > .1 && S.tall < .2, S.tall.toFixed(3)); });
 test('in a fight nothing of a leaf is left in the opening, outside a fight a quarter', () => {
-  const s = read('world.js'); assert.match(s, /hVeil = uLeft \+ \(1\.0 - uLeft\) \* hr;/); assert.match(s, /s\.uniforms\.uLeft = left;/); assert.match(s, /left\.value = playing && brawl > \.5 \? 0 : 0\.25;/); assert.match(s, /uniform float uLeft;/);
+  const s = read('world.js'); assert.match(s, /hVeil = uLeft \+ \(1\.0 - uLeft\) \* hr;/); assert.match(s, /s\.uniforms\.uLeft = left;/); assert.match(s, /left\.value = playing && cam\.view\?\.clearance \? 0 : 0\.25;/); assert.match(s, /uniform float uLeft;/);
 });
 test('a carried shield is a thin edge; only a blow on it lights it up', () => {
   const s = read('combat/view_magic.js'), mix = (a, b, w) => a + (b - a) * w, face = (facing, wave) => { const rim = Math.pow(1 - facing, mix(5, 2, wave)); return mix(0, .077, wave) + mix(.34, .92, wave) * rim; };
