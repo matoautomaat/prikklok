@@ -37,6 +37,11 @@ export function spot(o, me, x, y, z, out = {}) {
   const deep = f * c - dy * s, high = f * s + dy * c; out.z = deep; out.x = deep > .1 ? r / deep / T / o.aspect : 9 * (sign(r) || 1); out.y = deep > .1 ? high / deep / T : -9; return out;
 }
 const over = (v, a, b) => clamp((abs(v) - a) / (b - a), 0, 1);
+// PHONE: how much of a place in the picture lies under your thumbs (0..1): the stick at the bottom left, the buttons at the bottom right.
+export function thumbs(x, y, tall) {
+  const k = (v, a, b) => clamp((v - a) / (b - a), 0, 1);
+  return tall ? max(k(-x, .35, .6) * k(-y, .15, .32), k(x, 0, .3) * k(-y, .4, .6)) : max(k(-x, .4, .62) * k(-y, .1, .4), k(x, .42, .64) * k(-y, -.1, .2));
+}
 
 export function createFightLens({ C, cam, camera, view }) {
   const low = new Float32Array(SIDES), high = new Float32Array(SIDES), eye = {}, at = {}, o = { yaw: 0, pitch: 0, dist: 0, up: 1.35, look: .7, fov: 50, aspect: 1 };
@@ -55,7 +60,7 @@ export function createFightLens({ C, cam, camera, view }) {
     const me = s.me; o.yaw = yaw; place(me, yaw, o.pitch, o.dist); let sum = 4 * min(cross(low, yaw), .18 + cross(high, yaw)), lost = 0;
     for (const q of s.F.enemies) {
       if (q.hp <= 0 || q.dummy) continue; const main = q === e, hot = q === danger, w = hot ? 3 : main ? 2.4 : .6, { w: wide, h } = size(q), d = hypot(q.x - me.x, q.z - me.z); if (!main && !hot && d > 7) continue;
-      spot(o, me, q.x, q.y + h * .5, q.z, at); const gone = max(over(at.x, .5, .95), at.y > 0 ? over(at.y, .72, .95) : over(at.y, .6, .9));
+      spot(o, me, q.x, q.y + h * .5, q.z, at); const gone = max(over(at.x, .5, .95), at.y > 0 ? over(at.y, .72, .95) : over(at.y, .6, .9), s.touch ? .6 * thumbs(at.x, at.y, camera.aspect < .85) : 0);
       sum += w * gone; if (main || hot) lost = max(lost, gone); if (!calm) sum += w * max(0, covered(eye, me, q, wide, h) - .08);
     }
     price.lost = lost; return sum;
