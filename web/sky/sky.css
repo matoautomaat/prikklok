@@ -136,10 +136,10 @@
 .sky-wrong { justify-content: center; } .sky-wrong p { text-align: center; margin-bottom: 16px !important; }
 .sky-cloud { position: absolute; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(ellipse at 50% 46%, rgba(255, 253, 246, .97) 20%, rgba(240, 246, 246, .97) 75%); transition: opacity .42s ease; }
 .sky-cloud.is-on { opacity: 1; transition-duration: .24s; } .sky-cloud.is-quick { transition-duration: .14s; }
-.sky-turn { display: none; position: absolute; inset: 0; background: linear-gradient(#cfe3ea, #f7f0df 62%, #fbf6e8); place-items: center; text-align: center; padding: 24px; }
-.sky-turn .sky-i { font-size: 74px; margin: 0 auto 18px; color: var(--jade); animation: sky-tilt 3.2s ease-in-out infinite; } .sky-turn h1 { font: 500 25px/1.25 var(--serif); margin-bottom: 8px; } .sky-turn p { font-size: 16px; color: var(--ink2); margin-bottom: 20px; }
+.sky-turn { display: none; position: absolute; left: 50%; top: 27%; transform: translateX(-50%); } /* upright is a normal way to play: once a small word that lying down shows more, and it never stops you */
+.sky-turn button { pointer-events: auto; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px 18px 8px 12px; border-radius: 22px; color: var(--ivory); background: rgba(20, 44, 50, .62); font: 500 15px/1.25 var(--serif); text-align: left; white-space: nowrap; } .sky-turn .sky-i { font-size: 24px; color: var(--gold2); animation: sky-tilt 3.2s ease-in-out infinite; }
 @keyframes sky-tilt { 0%, 25% { transform: rotate(0); } 55%, 85% { transform: rotate(90deg); } 100% { transform: rotate(0); } }
-@media (orientation: portrait) and (max-width: 620px) { .sky.is-touch:not(.is-upright) .sky-turn { display: grid; } }
+@media (orientation: portrait) and (max-width: 620px) { .sky.is-touch[data-view=play] .sky-turn.is-on { display: block; } .sky.is-quiet .sky-turn { visibility: hidden; } }
 
 /* ---- the book: the painting on the left, a sheet of paper on the right */
 .sky-book { padding: 0; } .sky-book.is-on { pointer-events: auto; }
@@ -202,7 +202,7 @@
 p.sky-mates { margin: -7px 0 0; padding: 0 0 11px; min-height: 0; color: #7a6f5a; font-size: 13px; line-height: 1.4; }
 p.sky-runs { margin: 0; color: #7a6f5a; font-size: 13px; } .sky-runs b { font-weight: 600; text-align: right; }
 .sky-lines { margin: -4px 0 12px; }
-.sky input[type=range] { appearance: none; -webkit-appearance: none; width: 54%; height: 44px; background: linear-gradient(90deg, var(--jade) var(--v), #ddceaa var(--v)) center / 100% 2px no-repeat; cursor: pointer; touch-action: none; }
+.sky input[type=range] { appearance: none; -webkit-appearance: none; width: 54%; height: 44px; background: linear-gradient(90deg, var(--jade) var(--v), #ddceaa var(--v)) center / 100% 2px no-repeat; cursor: pointer; touch-action: pan-y; }
 .sky input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; border-radius: 50%; background: var(--paper); border: 2px solid var(--jade); box-shadow: 0 0 0 3px var(--paper); }
 .sky input[type=range]::-moz-range-thumb { width: 17px; height: 17px; border-radius: 50%; background: var(--paper); border: 2px solid var(--jade); }
 label.sky-line { position: relative; } /* the hidden checkbox stays in its own row: else a tap on it scrolls the paper away */
@@ -257,7 +257,7 @@ input:focus-visible + .sky-switch { outline: 2px solid var(--gold); outline-offs
 @media (orientation: portrait) {
   .sky-rail { left: 0; right: 0; top: auto; bottom: 0; flex-direction: row; padding: 6px 8px var(--b); background: linear-gradient(rgba(251, 245, 230, 0), rgba(251, 245, 230, .95) 30%); } .sky-rail hr { display: none; }
   .sky-stage { left: 0; right: 0; bottom: auto; height: 42%; } .sky-sheet, .sky-sheet.is-wide { left: 10px; right: 10px; width: auto; top: 42%; bottom: calc(var(--b) + 58px); } .sky-sheet.is-wide { top: calc(var(--t) + 50px); } .sky-mapbox { grid-template-columns: 1fr; grid-template-rows: 1fr auto; }
-  .sky-bag { top: calc(var(--t) + 58px); } .sky-wish { max-width: 64%; } .sky-say { bottom: calc(var(--b) + 150px); max-width: 84%; } .sky-shots { top: auto; left: 0; right: 0; bottom: calc(var(--b) + 10px); flex-direction: row; }
+  .sky-bag { top: calc(var(--t) + 58px); } .sky-wish, .sky-wish.is-on { left: calc(var(--l) + 15px); right: calc(var(--r) + 68px); max-width: none; width: fit-content; margin: 0 auto; transform: none; } .sky-wish b { font-size: 15px; } /* two lines at most: under it are the numbers of the bag */ .sky-say { bottom: calc(var(--b) + 150px); max-width: 84%; } .sky-shots { top: auto; left: 0; right: 0; bottom: calc(var(--b) + 10px); flex-direction: row; }
 }
 @media (min-width: 1100px) and (min-height: 640px) { .sky-sheet { width: 400px; top: 9vh; bottom: 9vh; right: 9vw; } .sky-stage { right: calc(9vw + 400px); } .sky-sheet.is-wide { left: 12vw; } .sky-wish b { font-size: 18px; } .sky-mapbox { grid-template-columns: 1fr 230px; } }
 @media (prefers-reduced-motion: reduce) { .sky-swipe .sky-i, .sky-tb.is-hint::before { animation-duration: 3s; } .sky-turn .sky-i, .sky-do.is-in, .sky-print figure, .sky-bag .is-new { animation: none; } .sky-paper { transition: none; transform: none; } }
@@ -387,7 +387,7 @@ input:focus-visible + .sky-switch { outline: 2px solid var(--gold); outline-offs
 @media (prefers-reduced-motion: reduce) { .mk-c.is-made .mk-art svg, .mk-fx i, .mk-fx s, .cr-got .is-new, .cr-ready { animation: none; } .mk-fx i { display: none; } }
 
 /* ---- the card castle (echo/cards/table.js): cards of warm paper under your thumb, the room itself stays in the picture */
-.sky.is-touch.is-cards:not(.is-upright) .sky-turn { display: none; } /* the card castle plays upright as well: whoever turns the phone in there keeps his cards and the room */
+.sky.is-cards .sky-turn { display: none !important; }
 .cc { --w: clamp(56px, calc((100vw - 38px) / 5), 84px); --room: calc(100vw - 24px); --glass: rgba(20, 42, 50, .62); --deep: 0 1px 3px rgba(14, 32, 38, .9), 0 0 10px rgba(14, 32, 38, .45); color: var(--ivory); font: 500 13px/1.25 var(--sans); overflow: hidden; overflow: clip; }
 .cc button, .cc .cc-sheet.is-on { pointer-events: auto; } .cc [hidden] { display: none !important; } .cc img { display: block; pointer-events: none; }
 .cc-world { position: absolute; inset: 0; } .cc-fight.is-on .cc-me { pointer-events: auto; }
