@@ -56,7 +56,7 @@ export default {
         if (s === 'start') { S.play(40, 'growl', .7, { rate: 1.06 - .05 * r }); breath = 1.5; }
         if (s === 'pulse') S.play(40, 'more', .5); break;
       case 41:
-        if (s === 'start') S.play(41, 'rise', .5);
+        if (s === 'start') S.play(41, 'rise', .75);
         if (s === 'pulse' && now - rung > .33) { rung = now; S.play(41, 'ting', .26, { rate: .97 + random() * .09 }); }
         if (s === 'land') S.play(41, 'block', .5);
         if (s === 'end') S.play(41, 'gone', .32); break;

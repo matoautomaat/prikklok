@@ -6,9 +6,9 @@ export default {
   ids: [50, 51, 52, 53, 54],
   make: {
     50: {
-      whirr: () => { const r = grain(501); return wave(.8, (t, s) => 1.1 * air(s, r, .3, .08) * swell(t, .05, .8) * (.55 + .45 * sin(TAU * 13 * t)), .5, .06); },
-      clang: () => { const r = grain(502); return wave(.6, (t, s) => .9 * bell(520, t, 9) + .5 * fall(260, 90, 30, t) * exp(-t * 18) + .5 * air(s, r, .8, .4) * exp(-t * 50), .8, .05); },
-      hold: () => { const r = grain(503); return wave(.35, (t, s) => .8 * fall(210, 80, 25, t) * exp(-t * 16) + .5 * bell(390, t, 16) + .4 * air(s, r, .4, .1) * exp(-t * 40), .6, .04); },
+      whirr: () => { const r = grain(501); return wave(.8, (t, s) => swell(t, .05, .8) * (.4 * air(s, r, .5, .25) + .55 * (sin(TAU * 1480 * t) + .5 * sin(TAU * 2217 * t)) * max(0, sin(TAU * 13 * t)) ** 2), .45, .06); }, // the rim sings as it turns
+      clang: () => { const r = grain(502); return wave(.7, (t, s) => 1.1 * bell(880, t, 7) + .5 * bell(1320, t, 9) + .3 * fall(260, 90, 30, t) * exp(-t * 26) + .5 * air(s, r, .8, .4) * exp(-t * 50), .8, .05); },
+      hold: () => { const r = grain(503); return wave(.35, (t, s) => .5 * fall(210, 80, 25, t) * exp(-t * 22) + .8 * bell(620, t, 13) + .4 * air(s, r, .4, .1) * exp(-t * 40), .6, .04); },
     },
     51: {
       turn: () => { const r = grain(511); return wave(.34, (t, s) => 1.4 * air(s, r, .16 + .5 * sin(PI * min(1, t / .3)), .1) * sin(PI * min(1, t / .34)) ** 1.5, .55, .03); },
@@ -34,6 +34,6 @@ export default {
     if (ev.skill === 51) { if (s === 'pulse') S.play(51, 'turn', .55, { rate: .96 + .04 * ev.n }); if (s === 'peak') S.play(51, 'low', .75); }
     if (ev.skill === 52) { if (s === 'start') S.play(52, 'grow', .55); if (s === 'end') S.play(52, 'melt', .35); }
     if (ev.skill === 53) { if (s === 'wind') S.play(53, 'gather', .5); if (s === 'start') S.play(53, 'flow', .85); }
-    if (ev.skill === 54) { if (s === 'wind') S.play(54, 'weave', .5); if (s === 'start') S.play(54, 'dash', .5); if (s === 'peak') S.play(54, 'burst', .85); }
+    if (ev.skill === 54) { if (s === 'wind') S.play(54, 'weave', .5); if (s === 'start') S.play(54, 'dash', .5); if (s === 'peak') S.play(54, 'burst', .62); }
   },
 };

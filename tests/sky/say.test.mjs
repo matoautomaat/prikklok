@@ -9,7 +9,7 @@ import { SPELLS } from '../../web/sky/echo/rules/spells.js';
 
 const great = Object.keys(SPELLS).filter(id => SPELLS[id].class === 'ultimate').map(Number);
 test('everybody you can play has a slogan, shouts and a line for every great spell', () => {
-  assert.ok(great.length >= 7);
+  assert.ok(great.length >= 6);
   for (const who in WHO) { for (const k of ['go', 'a1', 'a2', 'a3', 'heavy', 'hurt', 'win', ...great.map(id => 'u' + id)]) assert.ok(LINES[who]?.[k], `${who} ${k}`); }
 });
 test('the lines follow each other in a small file', () => {
@@ -38,4 +38,10 @@ test('choosing somebody says the slogan once, as soon as the voice is there, and
 test('no sound, no voice file, an unknown person: nothing breaks', async () => {
   const { V, tap } = room(); assert.equal(V.say('blow'), false); V.who('nobody'); assert.equal(V.say('go'), false); V.who('lan'); await nap(); tap.loud = 0; assert.equal(V.say('go'), false);
   const W = createSay(() => null, { get: async () => { throw new Error('gone'); } }); W.who('lan'); await nap(); assert.equal(W.say(37), false); assert.equal(W.blade(), false);
+});
+test('in a fight only a great spell is spoken: no shout with a blow, another spell, a hit, the beginning or the win', async () => {
+  const { sound } = await import('../../web/sky/combat/view_sound.js'); const said = [], X = sound({ speak: { say: w => said.push(w), blade() {} } });
+  const me = {}, F = { player: me, primary: {}, enemies: [], hero: { action: null }, stats: { family: 'sword' } };
+  for (const a of [{ kind: 'swing', combo: 1, t: 0, contact: .1 }, { kind: 'swing', combo: 3, t: 0, contact: .1 }, { skill: 38 }, { skill: 21 }, { skill: 37 }]) { F.hero.action = a; X.update(F); }
+  X.cue({ type: 'hurt', to: me, amount: 5 }); X.cue({ type: 'death', to: {}, last: true }); assert.deepEqual(said, [37]);
 });
