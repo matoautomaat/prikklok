@@ -7,13 +7,13 @@ import { SKILLS } from './rt_skills.js';
 
 export const JEWEL = ['#fffefa', '#94ef83', '#79bfff', '#d2a7ff', '#ffd776', '#ff526e', '#97ffff', '#eed4ff'];
 export const LABELS = {
-  hp: ['Leven', '生命'], attack: ['Aanval', '攻击'], defence: ['Verdediging', '防御'], crit: ['Trefkans kritiek', '暴击率'], critDamage: ['Kritieke schade', '暴击伤害'],
-  attackSpeed: ['Aanvalssnelheid', '攻击速度'], speed: ['Loopsnelheid', '移动速度'], cdr: ['Goedkopere spreuken', '技能消耗降低'], elemental: ['Elementschade', '元素伤害'],
-  resist: ['Elementweerstand', '元素抗性'], leech: ['Levensroof', '吸血'], staggerResist: ['Standvastigheid', '韧性'],
+  hp: ['Health', '生命'], attack: ['Attack', '攻击'], defence: ['Defense', '防御'], crit: ['Critical chance', '暴击率'], critDamage: ['Critical damage', '暴击伤害'],
+  attackSpeed: ['Attack speed', '攻击速度'], speed: ['Walking speed', '移动速度'], cdr: ['Cheaper spells', '技能消耗降低'], elemental: ['Element damage', '元素伤害'],
+  resist: ['Element resistance', '元素抗性'], leech: ['Life steal', '吸血'], staggerResist: ['Steadiness', '韧性'],
 };
 // How much of each is worth about the same: only to put the biggest difference first.
 const UNIT = { hp: 5, attack: .03, defence: .03, crit: .04, critDamage: .1, attackSpeed: .04, speed: .03, cdr: .04, elemental: .05, resist: .04, leech: .015, staggerResist: .05 };
-export const amount = (k, n, zh = false) => { const v = k === 'hp' ? Math.round(n) : Math.round(n * 1000) / 10; return (zh ? String(v) : String(v).replace('.', ',')) + (k === 'hp' ? '' : '%'); };
+export const amount = (k, n, zh = false) => { const v = k === 'hp' ? Math.round(n) : Math.round(n * 1000) / 10; return String(v) + (k === 'hp' ? '' : '%'); };
 export const signed = (k, n, zh) => (n > 0 ? '+' : '−') + amount(k, Math.abs(n), zh);
 
 // Where it would go. A second ring goes to the free hand, or takes the place of the plainer one.
