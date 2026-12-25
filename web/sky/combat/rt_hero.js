@@ -5,6 +5,7 @@ import { isSpell, nearly, sum, refused, openSpell, castSpell, stopSpell, paceOf,
 import { flight } from './rt_magic.js';
 import { order } from './rt_nature.js';
 import { dodged } from './rt_beat.js'; // BEAT
+import { freeze, rolled, wayOut } from './rt_evade.js'; // EVADE
 
 // All times are seconds. The clock advances in steps of DT, independently of drawing.
 export const TIMING = {
@@ -140,7 +141,10 @@ function evade(F) {
   h.dodge = TIMING.dodge; h.dodgeCd = TIMING.dodgeCd;
   h.protection = TIMING.protection; h.perfect = false; dodged(F); // BEAT
   h.escaped = F.warnings.filter(s => s.locked && (s.route ? !s.tagged && contains(s.route, p) : !s.started && contains(s, p)));
-  h.direction = h.evadeYaw; h.left = { x: p.x, y: h.land ?? p.y, z: p.z, yaw: h.direction };
+  const o = wayOut(F, h.evadeStick); // EVADE: the best way out of what is coming; nothing coming: where you point, or back
+  h.direction = o?.yaw ?? h.evadeStick ?? back(F); h.stride = o?.stride || 1; h.slip = o ? { marks: o.marks, when: o.when, over: false } : null;
+  if (o) freeze(F, o.marks);
+  h.left = { x: p.x, y: h.land ?? p.y, z: p.z, yaw: h.direction };
   emit(F, 'dodge', p, { yaw: h.direction, element: 'wind' });
   clouded(F, h.left); // SPELLS: 19
   if (F.stats.perk === 'storm') field(F, disc(p, 3), 'lightning', 0, .12, s => strikeArea(F, s, 7, 'lightning', 0), 2, .38);
@@ -182,7 +186,7 @@ export function playHero(F, input) {
     const commit = a?.combo === 3 ? a.contact + TIMING.heavyCommit - a.t + DT : 0;
     h.evade = h.dodgeCd ? 0 : F.t + Math.max(TIMING.buffer, commit);
     if (h.evade) h.pending = null;
-    h.evadeYaw = Number.isFinite(input.move) ? input.move : back(F); // DODGE
+    h.evadeStick = Number.isFinite(input.move) ? input.move : undefined; // DODGE
     if (!h.evade) emit(F, 'spent', p, { left: h.dodgeCd }); // DODGE: too soon after the last one: say so, a button is never deaf
   }
   // Light swings can be abandoned immediately. Commit a heavy blow from the
@@ -191,8 +195,9 @@ export function playHero(F, input) {
   const cancel = !a || (a.skill ? !h.hidden && !(a.s.whole && a.paid && a.n < a.s.free) /* SPELLS-TWO */ : a.combo < 3 || a.t < .06 || a.t >= a.contact + TIMING.heavyCommit);
   if (h.evade >= F.t - 1e-8 && !h.dodgeCd && cancel && h.flight !== 'dive') evade(F);
   buffer(F, input);
+  if (h.slip && !h.dodge) rolled(F); // EVADE
   if (h.dodge) {
-    const travel = DT * (5.8 + 10 * h.dodge / TIMING.dodge);
+    const travel = DT * (5.8 + 10 * h.dodge / TIMING.dodge) * h.stride;
     const ground = h.land ?? F.floor(p.x, p.z, p.y);
     if (Number.isFinite(ground) && Math.abs(ground - p.y) < 4) {
       const q = glide(F, p, h.direction, travel, ground); // DODGE

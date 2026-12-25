@@ -87,7 +87,7 @@ export async function createWorld(canvas, { tier = 'medium', preloadIsles = true
   // CLEAR: a loose thing (a signpost, a gate, a wonder) opens round you like all the others; before it is drawn for the first time, so nothing is made twice
   // posts: where the thin and tall ones stand [{ x, y, z }]: one of them between the lens and you is a reason to open, also when you just walk
   let posts = []; const covers = (p, e) => { const x = now.x - e.x, z = now.z - e.z, l = Math.hypot(x, z) || 1, a = ((p.x - e.x) * x + (p.z - e.z) * z) / l; return a > 0.3 && a < l - 0.3 && Math.abs((p.x - e.x) * z - (p.z - e.z) * x) / l < 0.85 * Math.max(0.5, a / l) && Math.abs(p.y - now.y) < 3; };
-  function opens(root, at = null) { if (at) posts = at; root.traverse(o => { const m = o.material; if (o.isMesh && m && !Array.isArray(m) && !m.transparent && !m.isShaderMaterial) o.material = holed(m, true); }); return root; }
+  function opens(root, at = null) { if (at) posts = posts.concat(at); root.traverse(o => { const m = o.material; if (o.isMesh && m && !Array.isArray(m) && !m.transparent && !m.isShaderMaterial) o.material = holed(m, true); }); return root; }
 
   // ------------------------------------------------------------ everything that is a model (herd.js)
   function dress(m) { // the same material, for a herd: the light has to know the place of every single one
