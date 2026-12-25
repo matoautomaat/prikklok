@@ -1,6 +1,7 @@
 // Fixed 60 Hz. All yaw angles face +Z at zero. Feet, not bounding circles, decide hits:
 // if a player can stand outside the visible edge they are clear.
 import { Math } from './rt_exact.js'; // SPEED: the same last digit on every phone
+import { first, meant, nextOf } from './rt_target.js'; // CAMERA
 export const DT = 1 / 60;
 export const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 export const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -59,12 +60,13 @@ export function seek(F, input) {
   const valid = e => e && e.hp > 0 && !e.peaceful && dist(p, e) <= 18 && F.visible(p, e);
   if (!valid(old)) { F.locked = false; F.target = null; }
   if (input.cycle) {
-    const list = F.enemies.filter(valid);
-    F.target = list.length ? list[(list.indexOf(old) + 1) % list.length] : null;
+    F.target = nextOf(F); // CAMERA: round you, not in the order of the list (rt_target.js)
     F.locked = !!F.target;
   } else {
     if (input.lock) F.locked = !F.locked;
-    if (!F.target || (!F.locked && adjust && Math.abs(turn(aim - yawTo(p, F.target))) > .44)) {
+    if (!F.target && !adjust) F.target = first(F); // CAMERA
+    else if (!adjust) F.target = meant(F, input); // CAMERA
+    else if (!F.target || (!F.locked && Math.abs(turn(aim - yawTo(p, F.target))) > .44)) {
       let best = Infinity;
       for (const e of F.enemies) {
         if (!valid(e)) continue;

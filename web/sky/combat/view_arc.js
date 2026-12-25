@@ -4,6 +4,7 @@
 // release: once, under the fading loop; the fifth strike breaks off by itself and brings it along. Jumps to a second animal stay silent, or the
 // thunder would start again for everyone nearby. Without the files, or before they are here, the made sound plays as before.
 import { bytes } from '../fetch.js';
+import { desk } from './sound_level.js'; // HIT
 
 export const NAMES = ['contact', 'loop', 'pulse', 'release'];
 const LEVEL = { contact: .82, loop: .56, pulse: .82, release: .95 }; // pulse: as loud as the contact, STRIKE turns it down
@@ -40,14 +41,14 @@ export function createArc(audio, { get = load } = {}) {
     const t = open(); if (!t) return;
     const s = t.ctx.createBufferSource(), g = t.ctx.createGain(), c = clips[name];
     s.buffer = c.buffer; s.playbackRate.value = rate; g.gain.value = LEVEL[name] * vol;
-    s.connect(g); g.connect(t.sfx); s.start(t.ctx.currentTime + lag, c.at);
+    s.connect(g); g.connect(desk(t).small); s.start(t.ctx.currentTime + lag, c.at);
   }
   function hold() {
     const t = open(); if (!t || held) return;
     const s = t.ctx.createBufferSource(), g = t.ctx.createGain(), now = t.ctx.currentTime;
     s.buffer = clips.loop.buffer; s.loop = true; s.loopStart = MARGIN; s.loopEnd = MARGIN + LOOP;
     g.gain.setValueAtTime(0, now); g.gain.linearRampToValueAtTime(LEVEL.loop, now + IN);
-    s.connect(g); g.connect(t.sfx); s.start(now, MARGIN);
+    s.connect(g); g.connect(desk(t).small); s.start(now, MARGIN);
     held = { s, g, ctx: t.ctx, now, level: LEVEL.loop };
   }
   function drop() {
