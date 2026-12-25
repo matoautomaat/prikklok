@@ -34,6 +34,7 @@ export const FILES = {
   'beasts/oeli.pack': 'f8d25060143sly',
   'beasts/paksoe.pack': '690bf616374838',
   'beasts/parelsnuit.pack': 'aafb2bc96748gt',
+  'beasts/plough.pack': '50c1de26bd3821',
   'beasts/pofje.pack': '864b6bb39c414q',
   'beasts/porsela.pack': '42efc62d0f4aot',
   'beasts/skerrok.pack': '92386a2b7f3ovb',
