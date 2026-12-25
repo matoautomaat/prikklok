@@ -137,7 +137,7 @@ export function createHunt(context) {
     return pick;
   }
   // ------------------------------------------------ the open world: a blow begins it, or a red one does. No button, no wait, no other picture.
-  const free = o => o.B && !o.out && !o.bye && !o.gift && o.here && !o.inCombat && !(o.held && !o.anger) && o.fade >= .45;
+  const free = o => o.B && !o.out && !o.bye && !o.gift && o.here && !o.inCombat && !(o.held && !o.anger && !o.alarm?.till) && o.fade >= .45;
   const wilds = () => parts.wild, team = () => (store.state.team?.walk || []).map(id => store.state.creatures?.find(c => c.id === id)).filter(Boolean);
   const strength = () => JSON.stringify([options.stats, team().map(c => [c.id, c.level])]);
   const tickets = createTickets({ store, land, map: C.seed, me: () => power, old: () => line.renew() });
@@ -191,8 +191,8 @@ export function createHunt(context) {
     active = true; ending = false; F = duel.F; next = null; intro = spin = 0; framing.clear(); quiet = mine ? 1 : 0; waitFor = 0;
     lastPitch = cam.pitch; previousShake = cam.shake; cam.near = null;
     open = { list: l, first, home: first.home.id, told: 0 }; encounter = { wild: first.wild, B: first.B };
-    for (const o of l) { high.set(o.wild.id, Math.max(0, o.b.y - foot(o))); parts.wild.hold(o.wild.id); o.anger = null; o.inCombat = true; models.set(o.wild.id, o.B); o.B.lookAt(null).walk(0); o.b.off = true; }
-    for (const o of parts.wild.list.values()) if (o.home === first.home && !o.inCombat && o.B && o.pose !== 'sleep' && distance(o.b, p) < 9) { o.anger = null; o.held = false; parts.wild.flee?.(o.wild.id, 9); } // who does not fight makes room
+    for (const o of l) { high.set(o.wild.id, Math.max(0, o.b.y - foot(o))); parts.wild.hold(o.wild.id); o.anger = o.alarm = null; o.inCombat = true; models.set(o.wild.id, o.B); o.B.lookAt(null).walk(0); o.b.off = true; }
+    for (const o of parts.wild.list.values()) if (o.home === first.home && !o.inCombat && o.B && o.pose !== 'sleep' && distance(o.b, p) < 9) { o.anger = o.alarm = null; o.held = false; parts.wild.flee?.(o.wild.id, 9); } // who does not fight makes room
     const echo = F.enemies.find(e => e.id === 'echo'); if (echo) createBody(echo);
     for (const e of F.enemies) models.get(e.id).root.visible = true;
     p.slide = p.act = p.stun = p.buffer = 0;
@@ -317,7 +317,7 @@ export function createHunt(context) {
     const sent = duel.broken?.(), g = open.giant; if (sent) settleLater(sent);
     leave('escape'); settle(true); if (g) { parts.resto?.lair?.back(g.id); lair.rest(3); } // GIANT
   }
-  const reach = o => (DRAW[options.stats.family] || WEAPON) + (o.b.r || .4) + .9;
+  const reach = o => DRAW[options.stats.family] ? DRAW[options.stats.family] + (o.b.r || .4) + .9 : WEAPON + (o.b.r || .4) + 2.4; // REACH: with a sword the first blow brings you there (rt_reach.js)
   let busyTold = -1e9;
   function start() {
     if (blocked() || cooldown > 0) return;

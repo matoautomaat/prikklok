@@ -52,7 +52,7 @@ test('50 needs a shield, bounces with your rank and comes back; 51 and 52 need a
 test('51 lets you walk on while you turn', () => { const F = world({ id: 51, at: [[0, 9]] }); play(F, 51, 90, () => {}, { x: 1, z: 0 }); const G = world({ id: 47, at: [[0, 3]] }); play(G, 47, 90, () => {}, { x: 1, z: 0 }); assert.equal(paceOfAction(F) > .5, true); assert.equal(paceOfAction(G) < .1, true); });
 const paceOfAction = F => F.hero.action?.pace ?? 1;
 test('52 makes your blows longer and stronger, and is over by itself', () => {
-  const far = [[0, 3.6]], hit = on => { const F = world({ id: 52, at: far, still: true }); play(F, 52, 40, () => {}, on ? {} : { skill: 0 }); const was = F.enemies[0].hp; for (let i = 0; i < 40; i++) F.step({ attack: i === 0, assist: 0 }); return [was - F.enemies[0].hp, F]; };
+  const far = [[0, 3.6]], hit = on => { const F = world({ id: 52, at: far, still: true }); play(F, 52, 40, () => {}, on ? {} : { skill: 0 }); const was = F.enemies[0].hp; for (let i = 0; i < 40; i++) F.step({ attack: i === 0, assist: 0, move: Math.PI /* no leap (rt_reach.js): only the length of the blade */ }); return [was - F.enemies[0].hp, F]; };
   const [n, F] = hit(true); assert.ok(n > 0, 'reaches 3.6 m'); assert.equal(hit(false)[0], 0); for (let i = 0; i < 600; i++) F.step({}); assert.equal(F.hero.edge, null);
 });
 test('53 goes through everybody on its road and not through who stands beside it', () => { const F = world({ id: 53, at: [[0, 3], [0, 7], [6, 3]], still: true }); play(F, 53, 140); assert.ok(lost(F.enemies[0]) > 0 && lost(F.enemies[1]) > 0); assert.equal(lost(F.enemies[2]), 0); });
