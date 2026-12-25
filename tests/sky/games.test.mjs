@@ -7,13 +7,17 @@ import * as four from '../../web/sky/echo/games/rules/four.js';
 import * as cards from '../../web/sky/echo/games/rules/cards.js';
 import * as bell from '../../web/sky/echo/games/rules/bell.js';
 import * as track from '../../web/sky/echo/games/rules/track.js';
+import * as post from '../../web/sky/echo/games/rules/post.js';
+import * as sluice from '../../web/sky/echo/games/rules/sluice.js';
+import * as ribbon from '../../web/sky/echo/games/rules/ribbon.js';
+import * as moon from '../../web/sky/echo/games/rules/moon.js';
 import { gameWord, KEYS } from '../../web/sky/echo/games/word.js';
 import { createTable } from '../../web/sky/echo/games/table.js';
 import { createRoom } from '../../web/sky/echo/games/room.js';
-import { GAMES, PARK, FAIR, COURSES, WORDS } from '../../web/sky/echo/games/list.js';
+import { GAMES, PARK, FAIR, COURSES, VIEWS, WORDS } from '../../web/sky/echo/games/list.js';
 import { byId, makeCourse as parkCourse } from '../../web/sky/places/park.js';
 import { ROUND, LEGS, BOARD, arrows, calm, reach, strolls } from '../../web/sky/echo/games/calm.js';
-import { JETTIES, makeCourse } from '../../web/sky/places/fair.js';
+import { JETTIES, MATS, makeCourse } from '../../web/sky/places/fair.js';
 import { floorAt } from '../../web/sky/sim.js';
 
 const RULES = { memory, four, cards }, seats = { memory: 2, four: 2, cards: 3 };
@@ -71,7 +75,7 @@ test('asking a friend: yes brings both to the same seed and seats, no and silenc
 });
 test('every game has its place, its words in English and Chinese, and you can stand there', () => {
   assert.deepEqual(Object.keys(GAMES).sort(), [...KEYS].sort()); for (const g of Object.values(GAMES)) for (const w of [g.name, g.tip]) { assert.equal(w.length, 2); assert.match(w[1], /[\u4e00-\u9fff]/); assert.doesNotMatch(w[0], /[\u4e00-\u9fff]/); } for (const w of Object.values(WORDS)) assert.equal(w.length, 2);
-  for (const p of PARK) { assert.ok(byId[p.gate], p.gate); assert.ok(GAMES[p.game]); if (COURSES[p.game]) assert.ok(COURSES[p.game][p.v]); } assert.equal(new Set([...PARK, ...FAIR].map(p => p.game)).size, KEYS.length); const C = makeCourse(); for (const o of FAIR) { const [x, z] = JETTIES[o.id]; assert.ok(Math.abs(floorAt(C, x, z, 1, 0.2) - 0.12) < 0.01, o.id); }
+  for (const p of PARK) { assert.ok(byId[p.gate], p.gate); assert.ok(GAMES[p.game]); if (COURSES[p.game]) assert.ok(COURSES[p.game][p.v]); } assert.equal(new Set([...PARK, ...FAIR].map(p => p.game)).size, KEYS.length); const C = makeCourse(); for (const o of FAIR) { const [x, z] = JETTIES[o.id] || MATS[o.id], y = JETTIES[o.id] ? 0.12 : 0; assert.ok(Math.abs(floorAt(C, x, z, 1, 0.2) - y) < 0.03, o.id); if (!y) assert.ok(!C.decor.some(d => d.part !== 'banner' && Math.hypot(d.x - x, d.z - z) < 1.6), `${o.id}: free ground`); for (const q of FAIR) if (q !== o) { const [a, b] = JETTIES[q.id] || MATS[q.id]; assert.ok(Math.hypot(a - x, b - z) > 5.2, `${o.id} and ${q.id}: one button at a time`); } }
 });
 test('the round walk: four games in order, arrows on free ground, and the calm park still has everybody', () => {
   const C = parkCourse({ level: 0 }), L = arrows(); assert.deepEqual(ROUND, PARK.slice(0, 4).map(p => p.gate)); assert.ok(L.length > 25 && L.length < 70, String(L.length));
@@ -79,3 +83,22 @@ test('the round walk: four games in order, arrows on free ground, and the calm p
   ROUND.forEach((id, i) => { const [x, z] = LEGS[i].at(-1); assert.ok(Math.hypot(x - byId[id].x, z - byId[id].z) < 8, id); }); const long = LEGS.flat().slice(1).reduce((s, p, i) => s + Math.hypot(p[0] - LEGS.flat()[i][0], p[1] - LEGS.flat()[i][1]), 0); assert.ok(long < 220, String(long));
   const all = [...Array(14).keys()]; assert.equal(all.filter(i => strolls(i, false)).length, 7); assert.equal(all.filter(i => strolls(i, true)).length, 14); calm.on = false; assert.equal(all.filter(i => strolls(i, false)).length, 14); assert.equal(reach(), 55); calm.on = true;
 });
+
+// ---- the four festival games: the same seed gives the same round, a perfect player gets everything, standing still never wins, a round is 25 to 90 seconds
+const DT = 1 / 60, festival = {
+  post(seed, v, plays) { const g = post.start(seed, v); let t = 0; while (!g.over && t < 120) { t += DT; if (plays && g.i < g.rings.length && Math.abs(post.aim(g, t) - post.spot(g, g.i, t)) < 0.4) post.drop(g, t); post.step(g, t); } return { g, t, most: post.most }; },
+  sluice(seed, v, plays) { const g = sluice.start(seed, v); let t = 0; while (!g.over && t < 120) { t += DT; if (plays) for (const s of [0, 1]) { const b = g.boats.slice(g.i).find(q => q.side === s); if (b && b.at - t < 0.8 && g.gate[s] !== b.kind) sluice.turn(g, s); } sluice.step(g, t); } return { g, t, most: sluice.most }; },
+  ribbon(seed, v, plays) { const g = ribbon.start(seed, v); let t = 0; while (!g.over && t < 120) { t += DT; const r = g.rows[g.i]; if (plays && r && r.at - t < 0.4 && r.bell !== g.lane) ribbon.move(g, Math.sign(r.bell - g.lane)); ribbon.step(g, t); } return { g, t, most: ribbon.most }; },
+  moon(seed, v, plays) { const g = moon.start(seed, v); while (!g.over && g.t < 120) { const d = g.drops.slice(g.i).find(q => q.kind !== moon.INK); moon.step(g, plays && d ? d.x : 0); } return { g, t: g.t, most: moon.most(seed) }; },
+};
+test('festival games: everything can be had, doing nothing does not win, 25 to 90 seconds', () => {
+  for (const [k, play] of Object.entries(festival)) for (const v of [0, 1, 2]) for (let seed = 1; seed <= 60; seed++) {
+    const a = play(seed, v, true), b = play(seed, v, false), R = { post, sluice, ribbon, moon }[k].rival(seed), n = `${k} ${v} ${seed}`; assert.ok(a.g.over && b.g.over, n); assert.equal(a.g.points, a.most, n); assert.ok(a.t > 25 && a.t < 90, `${n}: ${a.t}`); assert.ok(R < a.most, `${n}: the other can be beaten`); assert.ok(b.g.points < R, `${n}: ${b.g.points} without playing, ${R}`); assert.deepEqual(play(seed, v, true).g, a.g);
+  }
+});
+test('festival games: always a way through, and nonsense does nothing', () => {
+  for (let seed = 1; seed < 80; seed++) { let l = null; for (const r of ribbon.rows(seed, 2)) { assert.equal(r.wall[r.bell], 0); if (l) { assert.ok(Math.abs(r.bell - l.bell) <= 1); assert.ok(r.at - l.at >= 0.5); } l = r; } const q = { 0: -9, 1: -9 }; for (const b of sluice.boats(seed, 2)) { assert.ok(b.at - q[b.side] >= 0.999); q[b.side] = b.at; } }
+  const r = ribbon.start(1); assert.equal(ribbon.move(r, 2), false); assert.equal(ribbon.move(r, NaN), false); const s = sluice.start(1); assert.equal(sluice.turn(s, 2), false); assert.equal(sluice.turn(s, '0'), false); const m = moon.start(1); moon.step(m, NaN); moon.step(m, Infinity); assert.ok(Math.abs(m.x) <= moon.WIDE); const p = post.start(1); assert.equal(post.drop(p, 0.1), null, 'no ring near: the letter stays');
+  const t = post.rings(1)[0].s; for (let k = 0; k < 40; k++) post.drop(p, 1 + k * 0.01); assert.ok(p.i <= 1 && t > 0, 'tapping fast does not empty the bag');
+});
+test('every game that moves has a picture of its own that exists', async () => { const { existsSync } = await import('node:fs'); for (const [k, [file]] of Object.entries(VIEWS)) { assert.ok(GAMES[k], k); assert.ok(existsSync(new URL('../../web/sky/echo/games/' + file.slice(2), import.meta.url)), file); } for (const k of KEYS) assert.ok(VIEWS[k] || RULES[k], k); });

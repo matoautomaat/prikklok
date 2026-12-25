@@ -3,7 +3,7 @@
 //   R.people() -> [{ id, name, d }]   R.ask(player, g, v)   R.yes(o), R.no(o)   R.send(m)   R.leave()   R.waiting   R.tick()
 import { KEYS } from './word.js';
 
-export const WAIT = 24000, SEATS = { memory: 2, four: 2, cards: 4, race: 4, bell: 4, wake: 4 };
+export const WAIT = 24000, SEATS = { memory: 2, four: 2, cards: 4, race: 4, bell: 4, wake: 4, post: 4, sluice: 4, ribbon: 4, moon: 4 };
 const fresh = () => Array.from({ length: 8 }, () => String.fromCharCode(97 + Math.floor(Math.random() * 26))).join('');
 export function createRoom({ door, now, on }) {
   let host = null, guest = null, live = null; const asks = new Map(); // host: my question; guest: I said yes and wait; live: we play

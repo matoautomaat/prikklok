@@ -2,7 +2,7 @@
 // nothing in them is worth anything: who won is only shown, never written down for a prize.
 //   { k: 'ask', id, to, g, v }   will you play        { k: 'in' | 'no', id }        { k: 'go', id, g, v, seed, ids, at }   it begins at this common time
 //   { k: 'l', id, n, l }  the moves from number n     { k: 'p', id, s, u, h }  where I drive     { k: 'd', id, s }  my result     { k: 'x', id }  I leave
-export const KEYS = ['memory', 'four', 'cards', 'race', 'bell', 'wake'];
+export const KEYS = ['memory', 'four', 'cards', 'race', 'bell', 'wake', 'post', 'sluice', 'ribbon', 'moon'];
 const obj = v => v && typeof v === 'object' && !Array.isArray(v), int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b, num = (v, a, b) => typeof v === 'number' && v >= a && v <= b, who = v => typeof v === 'string' && /^[a-z0-9]{4,16}$/.test(v);
 export function gameWord(m) {
   if (!obj(m) || typeof m.id !== 'string' || !/^[a-z]{8}$/.test(m.id)) return null; const { k, id } = m, what = KEYS.includes(m.g) && int(m.v, 0, 9);
