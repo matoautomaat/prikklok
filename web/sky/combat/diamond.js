@@ -51,7 +51,7 @@ export function createDiamond({ root, parent = root, word, zh = false, settings 
   box.className = 'rt-diamond';
   box.innerHTML = PLACES.map((p, i) => `<button type="button" data-rt-key="skill${i}" class="rt-spell is-${p}"><span class="rt-dull"></span><span class="rt-lit"></span>${ring}<i></i><em></em><b class="rt-n"></b><kbd></kbd></button>`).join('')
     + `<button type="button" data-rt-key="dodge" class="rt-dodge" aria-label="${word('Dodge', '闪避')}">${glyph('dodge', '#9fe6d2')}${ring}<kbd></kbd></button>`
-    + `<button type="button" data-rt-key="attack" class="rt-weapon" aria-label="${word('Aanvallen', '攻击')}">${glyph('blade')}<kbd></kbd></button>`;
+    + `<button type="button" data-rt-key="attack" class="rt-weapon" aria-label="${word('Attack', '攻击')}">${glyph('blade')}<kbd></kbd></button>`;
   parent.append(box);
   const spells = [0, 1, 2].map(i => box.querySelector(`[data-rt-key=skill${i}]`)), weapon = box.querySelector('.rt-weapon'), dodge = box.querySelector('.rt-dodge');
   const last = spells.map(() => ({})), tags = [weapon, ...spells, dodge].map(b => b.querySelector('kbd'));

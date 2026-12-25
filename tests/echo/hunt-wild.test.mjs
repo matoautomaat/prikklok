@@ -33,6 +33,6 @@ test('an animal in a fight is never held back at its last breath, whatever an ol
 
 test('nothing in the fight or its help speaks of catching', () => {
   const read = f => readFileSync(new URL('../../web/sky/' + f, import.meta.url), 'utf8');
-  for (const f of ['combat/integration.js', 'combat/interface.js', 'combat/controller.js']) assert.doesNotMatch(read(f), /Levend vangen|Vriend worden|留一生命|结交|水晶|kristal|befriend|capturing|canCapture|nonlethal/, f);
+  for (const f of ['combat/integration.js', 'combat/interface.js', 'combat/controller.js']) assert.doesNotMatch(read(f), /Catch alive|Become friends|留一生命|结交|水晶|crystal|befriend|capturing|canCapture|nonlethal/, f);
   assert.doesNotMatch(read('echo/duel.js') + read('echo/duel_ui.js'), /LANTERNS|caught|odds/); assert.doesNotMatch(read('echo/rules/hunt.js'), /catchChance|crystals|x\.bring/);
 });

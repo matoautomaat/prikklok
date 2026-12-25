@@ -7,8 +7,8 @@ import { CAPTAIN, WHEEL } from './ship.js';
 
 const { sin, cos, PI, max, min, hypot, atan2 } = Math, clamp = (v, a, b) => max(a, min(b, v)), saw = (v, p) => v - p * Math.round(v / p);
 export const LINES = {
-  hello: [['Welkom aan boord!', '欢迎上船！'], ['Waar gaan we heen?', '想去哪儿？'], ['Mooie wind vandaag.', '今天的风真好。'], ['Kom maar, er is plek genoeg.', '上来吧，地方大着呢。']],
-  go: [['Daar gaan we!', '出发啦！'], ['Anker los!', '起锚！']], there: [['We zijn er. Tot gauw!', '到啦，回头见！']], wind: [['Te veel wind. Straks weer.', '风太大了，等会儿再走。']],
+  hello: [['Welcome aboard!', '欢迎上船！'], ['Where shall we go?', '想去哪儿？'], ['Nice wind today.', '今天的风真好。'], ['Come on, there is plenty of room.', '上来吧，地方大着呢。']],
+  go: [['Off we go!', '出发啦！'], ['Anchors up!', '起锚！']], there: [['We are here. See you soon!', '到啦，回头见！']], wind: [['Too much wind. Try again later.', '风太大了，等会儿再走。']],
 };
 export function balloonCss(doc) { if (doc.getElementById('sky-cap-css')) return; const s = doc.createElement('style'); s.id = 'sky-cap-css'; s.textContent = '.sky-cap{position:absolute;left:0;top:0;z-index:4;max-width:min(60vw,260px);padding:7px 13px 8px;border-radius:17px;background:rgba(255,252,243,.95);color:#3b3344;font:500 16px/1.35 var(--serif,serif);text-align:center;box-shadow:0 3px 14px rgba(40,40,80,.22);opacity:0;transition:opacity .25s;pointer-events:none;will-change:transform}.sky-cap.on{opacity:1}.sky-cap::after{content:"";position:absolute;left:50%;bottom:-6px;width:13px;height:13px;margin-left:-6.5px;background:inherit;transform:rotate(45deg);border-radius:3px}'; doc.head.append(s); }
 

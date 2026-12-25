@@ -3,9 +3,9 @@
 import { usesNow } from './rt_spells.js';
 
 export const LINES = {
-  tap: { at: 'weapon', glass: ['Tik of houd vast: slaan', '点击或长按：攻击'], keys: ['Linkermuisknop of J: slaan', '左键或 J：攻击'], pad: ['X: slaan', 'X：攻击'] },
+  tap: { at: 'weapon', glass: ['Tap or hold: strike', '点击或长按：攻击'], keys: ['Left mouse button or J: strike', '左键或 J：攻击'], pad: ['X: strike', 'X：攻击'] },
   swipe: { at: 'dodge', glass: ['Dodge now!', '快闪避！'], keys: ['Shift + direction: dodge', 'Shift + 方向：闪避'], pad: ['RB + direction: dodge', 'RB + 方向：闪避'] },
-  back: { at: 'weapon', glass: ['Nu slaan!', '现在反击！'], keys: ['Nu slaan: linkermuisknop of J', '现在反击：左键或 J'], pad: ['Nu slaan: {a}', '现在反击：{a}'] },
+  back: { at: 'weapon', glass: ['Strike now!', '现在反击！'], keys: ['Strike now: left mouse button or J', '现在反击：左键或 J'], pad: ['Strike now: {a}', '现在反击：{a}'] },
   full: { at: 'spell', glass: ['Sparkling? Tap it!', '闪亮了？点它！'], keys: ['Sparkling? Press {k}', '闪亮了？按 {k}'], pad: ['Sparkling? Press {k}', '闪亮了？按 {k}'] },
   charge: { at: 'weapon', glass: ['Your blows charge your spells', '每次命中都会为技能充能'], keys: ['Your blows charge your spells', '每次命中都会为技能充能'], pad: ['Your blows charge your spells', '每次命中都会为技能充能'] },
 };

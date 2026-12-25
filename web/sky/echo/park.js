@@ -48,7 +48,7 @@ export function createPark(X){
   }
   function win(id){
     if(book.on()&&!save.told('park.'+id)){
-      save.tell('park.'+id);save.tell('park.pin');actions.pinned=true;msg(word('Stempel in je parkpas','护照已盖章'),'star');
+      save.tell('park.'+id);save.tell('park.pin');actions.pinned=true;msg(word('Stamp in your park pass','护照已盖章'),'star');
     }
     X.audio?.play('find');X.pack()?.greet?.();
   }
@@ -72,7 +72,7 @@ export function createPark(X){
     if(!g)return;
     if(g.kind==='walk'){
       course={g,i:1};
-      msg(word('Volg de lichtstenen op volgorde','按顺序跟随发光的宝石'),'star');return;
+      msg(word('Follow the light stones in order','按顺序跟随发光的宝石'),'star');return;
     }
     course=null;near=null;
     const r=current={g,start:t,elapsed:0,from:{...me},before:{yaw:cam.yaw,pitch:cam.pitch,fov:c.fov},control:0,want:0,score:{n:0,highlight:0,value:0,solved:false},jump:-10};
@@ -112,26 +112,26 @@ export function createPark(X){
   }
   function challenge(r){
     const {g,score:s,elapsed:a}=r;
-    if(s.solved)return word('Gelukt!','成功！');
+    if(s.solved)return word('You did it!','成功！');
     if(g.kind==='pan'){
       s.value=sin(a*2.35);
       s.beat=Math.round(a*2.35/PI);
       s.highlight=Math.abs(s.value)<.45&&s.caught!==s.beat?1:0;
-      return (s.highlight?word('Nu!','现在！'):word('Wacht…','等待…'))+' '+s.n+'/3';
+      return (s.highlight?word('Now!','现在！'):word('Wait…','等待…'))+' '+s.n+'/3';
     }
-    if(g.kind==='lens')return word('Draai naar 7','转到 7')+' · '+s.value+'/12';
+    if(g.kind==='lens')return word('Turn to 7','转到 7')+' · '+s.value+'/12';
     if(g.kind==='aim'){
       s.beat=Math.floor(a/1.35);
       s.highlight=s.caught===s.beat?0:1+(s.beat*3)%5;
-      return (s.highlight?word('Raak de meteoor','击中流星')+' '+s.highlight:'✓')+' · '+s.n+'/6';
+      return (s.highlight?word('Hit the meteor','击中流星')+' '+s.highlight:'✓')+' · '+s.n+'/6';
     }
     if(/^\d/.test(g.kind)){
       const n=Math.floor(a/.76)%(g.kind.length+2),q=Number(g.kind[n])||0;
       if(q!==s.highlight&&q&&!s.n)party.note(q,.08);
       s.highlight=s.n?Number(g.kind[s.n]):q;
-      return word('Speel na','跟着弹')+'  '+g.kind.split('').map((v,i)=>i<s.n?'✓':v).join('  ');
+      return word('Play it back','跟着弹')+'  '+g.kind.split('').map((v,i)=>i<s.n?'✓':v).join('  ');
     }
-    if(g.kind==='dash')return word('Vang de pakjes','收集包裹')+' '+s.n+'/7';
+    if(g.kind==='dash')return word('Catch the parcels','收集包裹')+' '+s.n+'/7';
     return Math.max(0,Math.ceil(g.seconds-a))+' s';
   }
   function updateRide(dt,r){
@@ -171,7 +171,7 @@ export function createPark(X){
         const nest=rides.nest,o=r.seat;
         if(nest&&a>16&&a<21&&!r.nest&&Math.abs(yaw)>.32&&
           Math.abs(wrap(atan2(nest.x-o.x,nest.z-o.z)-atan2(o.f[0],o.f[2])-yaw))<.5){
-          r.nest=true;msg(word('Een nest van licht!','发现萤光巢！'),'friend');X.pack()?.greet();
+          r.nest=true;msg(word('A nest of light!','发现萤光巢！'),'friend');X.pack()?.greet();
           if(book.on())save.tell('park.nest');
         }
       }
@@ -328,7 +328,7 @@ export function createPark(X){
     near=null;
     if(!current&&!book.open&&cool<=0){
       const g=nearest(me,visits),d=dist(g,me);
-      if(d<3.6&&Math.abs(me.y)<1.5&&g!==course?.g)near={id:g.id,d:d*.3,x:g.x,z:g.z,icon:rolling(g)?'sit':'hand',label:rolling(g)?word('Instappen','乘坐'):word('Begin','开始'),name:name(g),use:()=>enter(g)};
+      if(d<3.6&&Math.abs(me.y)<1.5&&g!==course?.g)near={id:g.id,d:d*.3,x:g.x,z:g.z,icon:rolling(g)?'sit':'hand',label:rolling(g)?word('Get on','乘坐'):word('Start','开始'),name:name(g),use:()=>enter(g)};
     }
     orbit.rotation.y=t*.13;
     rides.update(t,current);party.update(dt,t,current,current?.score,actions.pinned&&!current,course);

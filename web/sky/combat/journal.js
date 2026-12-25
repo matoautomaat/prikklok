@@ -15,7 +15,7 @@ const rune = i => `<span class="rt-rune r${i.rarity}" style="--jewel:${colors[i.
 export function createJournal({ root, store, word, t, bosses = true, settings, saveSettings, back, fighting, leave, refused, save, practice }) {
   const box = document.createElement('div'), tpl = t.of;
   box.className = 'rt-journal'; box.hidden = true; root.append(box);
-  const title = { gear: word('Uitrusting','装备'), skills: word('Krachten','技能'), path: word('Mijn pad','修行'), settings: word('Bediening','控制') };
+  const title = { gear: word('Gear','装备'), skills: word('Spells','技能'), path: word('My path','修行'), settings: word('Controls','控制') };
   let tab, chosen, filter = '', confirm = false, waiting = false;
   const parts = createParts({ word, t }), number = (k, n) => amount(k, n, t.lang === 'zh');
   const skillName = s => t.lang === 'zh' ? s.zh : s.name;
@@ -38,7 +38,7 @@ export function createJournal({ root, store, word, t, bosses = true, settings, s
     const before = statsOf(h), gear = { ...h.gear };
     if (!equipped) gear[against(h, item.id).slot] = item.id;
     const after = statsOf({ ...h, gear });
-    return `<details><summary>${word('Alle waarden','全部属性')}</summary>${list(labels,(k,n) => {
+    return `<details><summary>${word('All values','全部属性')}</summary>${list(labels,(k,n) => {
       const d = after[k] - before[k];
       return `<p>${tpl(n)} <b>${number(k,before[k])} ${d ? ' → ' + number(k,after[k]) : ''}</b></p>`;
     })}</details>`;
@@ -53,18 +53,18 @@ export function createJournal({ root, store, word, t, bosses = true, settings, s
     const spend = (key, text) => btn(key, `${text} ${price} ${dustArt}`, short ? '' : 'active', !!short);
     return `<article class="rt-card">
       <header>${rune(i)}<div><small style="color:${colors[i.rarity]}">${tpl(RARITY[i.rarity])} · ${tpl(SLOTS[wornSlot || i.slot])}</small><h2>${parts.name(id, h)}</h2></div></header>
-      <p>${tpl(i.info) || word('Pas je uitrusting aan voor het volgende gevecht.','为下场战斗调整装备。')}</p>
+      <p>${tpl(i.info) || word('Set up your gear for the next fight.','为下场战斗调整装备。')}</p>
       <p class="rt-boost">${effects(now)}</p>
-      ${own && !equipped ? `<div class="rw-against">${parts.verdict(c)}${c.was ? `<small>${word('Nu','当前')} · ${parts.name(c.was, h)}</small>` : ''}${parts.diffs(c)}</div>` : ''}
+      ${own && !equipped ? `<div class="rw-against">${parts.verdict(c)}${c.was ? `<small>${word('Now','当前')} · ${parts.name(c.was, h)}</small>` : ''}${parts.diffs(c)}</div>` : ''}
       ${trickOf(id) ? parts.trick(id, plus > 0) : ''}
-      <div class="rt-row">${!own ? had ? spend('restore-'+id, word('Herstellen','重铸')) : make ? spend('make-'+id, word('Maken','打造')) : ''
-        : equipped ? btn('remove-'+wornSlot,word('Afdoen','卸下'),'',id === 'sword0') : btn('equip-'+id,word('Aandoen','装备'),'active')}
-        ${own && i.slot === 'ring' && wornSlot !== 'ring2' ? btn('ring-'+id,word('Als tweede ring','戴作戒指二')) : ''}${aim || mine ? btn(mine ? 'goal-' : 'goal-'+id, '◎ ' + (mine ? word('Is je doel','当前目标') : word('Doel','设为目标')), mine ? 'chosen' : '') : ''}${own ? btn('favorite-'+id,fav ? '★' : '☆','rt-star') : ''}</div>
-      ${own ? `<div class="rw-better"><span class="rw-steps" aria-label="${word('Stap ','强化 ')}${plus} / ${STEPS}">${'●'.repeat(plus)}${'○'.repeat(STEPS - plus)}</span>${better ? `${spend('improve-'+id, word('Beter maken','强化'))}<small>${grows}</small>` : `<small>${word('Beter kan niet meer','已强化到最高')}</small>`}</div>` : ''}
-      ${short ? `<p class="rw-short">${word(`Nog ${short} stof nodig. Elke winst geeft stof.`,`还差 ${short} 星屑，每次胜利都会获得星屑。`)}</p>` : ''}
+      <div class="rt-row">${!own ? had ? spend('restore-'+id, word('Restore','重铸')) : make ? spend('make-'+id, word('Make','打造')) : ''
+        : equipped ? btn('remove-'+wornSlot,word('Take off','卸下'),'',id === 'sword0') : btn('equip-'+id,word('Put on','装备'),'active')}
+        ${own && i.slot === 'ring' && wornSlot !== 'ring2' ? btn('ring-'+id,word('As second ring','戴作戒指二')) : ''}${aim || mine ? btn(mine ? 'goal-' : 'goal-'+id, '◎ ' + (mine ? word('Is your goal','当前目标') : word('Goal','设为目标')), mine ? 'chosen' : '') : ''}${own ? btn('favorite-'+id,fav ? '★' : '☆','rt-star') : ''}</div>
+      ${own ? `<div class="rw-better"><span class="rw-steps" aria-label="${word('Step ','强化 ')}${plus} / ${STEPS}">${'●'.repeat(plus)}${'○'.repeat(STEPS - plus)}</span>${better ? `${spend('improve-'+id, word('Improve','强化'))}<small>${grows}</small>` : `<small>${word('Already at its best','已强化到最高')}</small>`}</div>` : ''}
+      ${short ? `<p class="rw-short">${word(`${short} more dust needed. Every win gives dust.`,`还差 ${short} 星屑，每次胜利都会获得星屑。`)}</p>` : ''}
       ${aim?.kind === 'win' ? parts.goal(aim) : ''}
       ${own ? compare(h,i,equipped) : ''}
-      ${canBreak ? btn('salvage-'+id,confirm ? word('Zeker weten?','确认分解？') : `${word('Ontmantelen','分解')} +${1+i.rarity} ${dustArt}`,'rw-break' + (confirm ? ' danger' : '')) : ''}</article>`;
+      ${canBreak ? btn('salvage-'+id,confirm ? word('Are you sure?','确认分解？') : `${word('Take apart','分解')} +${1+i.rarity} ${dustArt}`,'rw-break' + (confirm ? ' danger' : '')) : ''}</article>`;
   }
   const pages = {
     gear(h) {
@@ -73,39 +73,39 @@ export function createJournal({ root, store, word, t, bosses = true, settings, s
       if (!ids.includes(chosen)) chosen = ids[0];
       const worn = Object.values(h.gear), aim = goalOf(h);
       const mark = id => worn.includes(id) ? '✓' : ['up', 'more', 'empty'].includes(h.bag.includes(id) && against(h, id)?.verdict) ? '▲' : '';
-      return `<div class="rw-top">${aim ? btn('aim-' + aim.id, parts.goal(aim), 'rw-aim') : `<p>${word('Kies iets en tik op Doel. Dan zie je na elke winst hoe ver je bent.','选一件装备设为目标，每次胜利后都能看到进度。')}</p>`}${parts.dust(h.dust)}<small>${parts.dustUse()}</small></div>
+      return `<div class="rw-top">${aim ? btn('aim-' + aim.id, parts.goal(aim), 'rw-aim') : `<p>${word('Choose something and tap Goal. After every win you see how close you are.','选一件装备设为目标，每次胜利后都能看到进度。')}</p>`}${parts.dust(h.dust)}<small>${parts.dustUse()}</small></div>
       <div class="rt-columns"><article>
-        <div class="rt-row"><select aria-label="${title.gear}" data-field="filter">${list({ '': [ 'Tas','背包' ], fav:['Favorieten','收藏'], all:['Gevonden','图鉴'], make:['Nog te maken','尚未拥有'], ...SLOTS },(k,v) => k === 'ring2' ? '' : option(k,tpl(v),filter === k))}</select>
+        <div class="rt-row"><select aria-label="${title.gear}" data-field="filter">${list({ '': [ 'Bag','背包' ], fav:['Favorites','收藏'], all:['Found','图鉴'], make:['Still to make','尚未拥有'], ...SLOTS },(k,v) => k === 'ring2' ? '' : option(k,tpl(v),filter === k))}</select>
         <small>${ids.length}</small></div>
         <div class="rt-grid">${ids.map(id => btn('item-'+id,rune(ITEMS[id])+'<span>'+parts.name(id, h)+'</span><i class="rw-marks">' + [mark(id), h.favorites.includes(id) && '★', h.goal === id && '◎'].filter(Boolean).join(' ') + '</i>',(chosen === id ? 'chosen' : '') + (h.bag.includes(id) ? '' : ' is-away'))).join('')}</div>
-        </article>${!chosen ? '<article>'+word('Hier is nog niets','暂无物品')+'</article>' : thing(h, chosen)}</div>`;
+        </article>${!chosen ? '<article>'+word('Nothing here yet','暂无物品')+'</article>' : thing(h, chosen)}</div>`;
     },
     skills: h => skills.html(h),
     path(h) {
       const next = Object.values(SKILLS).filter(s => unlockAt(s.id) > h.level && unlockAt(s.id) <= 60).sort((a,b)=>unlockAt(a.id)-unlockAt(b.id))[0];
-      return `<h2>${tpl(titleOf(h))} · ${word('Niveau','等级')} ${h.level} / 60</h2>
-      <p>${h.xp} / ${h.next} XP ${next ? ' · '+word('Volgende kracht','下一技能')+' · '+skillName(next)+' ('+unlockAt(next.id)+')' : ''}</p>
-      <p>${word('Kies je specialisatie. Je spreuken blijven hetzelfde.','选择专精，不会影响技能配置。')}</p>
+      return `<h2>${tpl(titleOf(h))} · ${word('Level','等级')} ${h.level} / 60</h2>
+      <p>${h.xp} / ${h.next} XP ${next ? ' · '+word('Next spell','下一技能')+' · '+skillName(next)+' ('+unlockAt(next.id)+')' : ''}</p>
+      <p>${word('Choose your specialty. Your spells stay the same.','选择专精，不会影响技能配置。')}</p>
       <div class="rt-catalog">${SPECS.map((s,i) => btn('spec-'+i,'<span><b>'+tpl(s.name)+'</b>'+effects(s.stats)+'</span>',h.spec===i?'chosen':'')).join('')}</div>
-      ${bosses ? '<p>'+[word('Versla Raijin ten noordwesten van de kristaltempel.','击败水晶神殿西北的雷神。'),word('Daag de IJzeren Vorst uit op dezelfde plek.','在同一地点挑战钢铁君主。'),'',word('Je hebt de IJzeren Vorst verslagen. Zijn krachten zijn nu ook van jou.','你战胜了钢铁君主，他的力量也属于你了。')][h.quest]+'</p>' : ''}
-      ${h.sovereign ? btn('form',h.form ? word('Terug naar reiziger','变回旅者') : word('Word de IJzeren Vorst','化身钢铁君主'),'active') : ''}
-      <p>${word('Reacties','元素反应')} · ${h.discoveries.length}/${Object.keys(REACTIONS).length} · ${h.discoveries.map(k=>tpl(REACTIONS[k])).join(' · ')}</p>`;
+      ${bosses ? '<p>'+[word('Defeat Raijin northwest of the crystal temple.','击败水晶神殿西北的雷神。'),word('Challenge the Iron Sovereign in the same place.','在同一地点挑战钢铁君主。'),'',word('You defeated the Iron Sovereign. His powers are now yours too.','你战胜了钢铁君主，他的力量也属于你了。')][h.quest]+'</p>' : ''}
+      ${h.sovereign ? btn('form',h.form ? word('Back to traveler','变回旅者') : word('Become the Iron Sovereign','化身钢铁君主'),'active') : ''}
+      <p>${word('Reactions','元素反应')} · ${h.discoveries.length}/${Object.keys(REACTIONS).length} · ${h.discoveries.map(k=>tpl(REACTIONS[k])).join(' · ')}</p>`;
     },
     settings() {
       const setting = (k,n,l,pad=false) => `<label>${n}<select data-${pad ? 'pad' : 'field'}="${k}">${list(l,(key,v)=>option(key,v,key===String((pad ? settings.pad : settings)[k])))}</select></label>`;
-      const yes = { true: word('Aan','开'), false: word('Uit','关') };
+      const yes = { true: word('On','开'), false: word('Off','关') };
       const buttons = Object.fromEntries(padNames.map((s,i)=>[i,s]).filter(([i])=>i !== 8 && i !== 9));
-      const actions = { attack:word('Slag','攻击'), skill0:word('Spreuk links','左侧技能'), skill1:word('Spreuk boven','上方技能'), skill2:word('Spreuk rechts','右侧技能'), dodge:word('Ontwijken','闪避'), dodge2:word('Ontwijken (ook)','闪避（备用）'),
-        jump:word('Hoog springen','高跳'), lock:word('Doel vasthouden','锁定'), cycle:word('Ander doel','切换目标'), mate:word('Vriend helpt','伙伴帮忙') };
-      return `<div class="rt-row">${btn('close',word('Verder','继续'),'active')}${fighting() ? btn('leave',word('Gevecht verlaten','离开战斗'),'danger') : ''}</div>
+      const actions = { attack:word('Strike','攻击'), skill0:word('Left spell','左侧技能'), skill1:word('Top spell','上方技能'), skill2:word('Right spell','右侧技能'), dodge:word('Dodge','闪避'), dodge2:word('Dodge (also)','闪避（备用）'),
+        jump:word('High jump','高跳'), lock:word('Lock target','锁定'), cycle:word('Other target','切换目标'), mate:word('Friend helps','伙伴帮忙') };
+      return `<div class="rt-row">${btn('close',word('Continue','继续'),'active')}${fighting() ? btn('leave',word('Leave the fight','离开战斗'),'danger') : ''}</div>
         ${root.classList.contains('is-touch') ? `<p>${word('The big button jumps, and strikes when there is something to fight. The one beside it slides or dodges; a quick swipe dodges too. Drag slowly to turn the view. Tap an animal to choose it.','大按钮平时跳跃，附近有对手时变为攻击。旁边的按钮滑行或闪避，快速滑动也能闪避。慢慢拖动旋转视角，点动物可选为目标。')}</p>
         <p>${word('Your blows charge your spells. Sparkling is ready: tap, or drag to aim and further to cancel.','每次命中都会为技能充能，闪亮即可使用：点击施放，拖动瞄准，拖得更远则取消。')}</p>`
         : `<p>${word('WASD walks · left click, J or space strikes · 1 2 3 spells · Shift with a direction, or a short right click, dodges · drag right turns the view. Nothing to fight: space jumps, Shift slides.','WASD 移动 · 左键、J 或空格攻击 · 1 2 3 技能 · Shift 加方向或单击右键闪避 · 按住右键拖动旋转视角。附近没有对手时，空格跳跃，Shift 滑行。')}</p>
-        <p>${word('Tab kiest een ander doel · Q houdt het vast · E vraagt je vriend om hulp, vasthouden is wachten · K opent de spreuken.','Tab 切换目标 · Q 锁定 · E 请伙伴帮忙，长按待命 · K 打开技能。')}</p>`}
-        <div class="rt-prefs">${setting('assist',word('Richthulp','瞄准辅助'),{0:yes.false,0.5:word('Licht','轻'),1:yes.true})}
-        ${setting('signs',word('Tekens op de grond','地面提示'),{calm:word('Rustig','自然'),strong:word('Extra duidelijk','醒目')}) /* MARKS */}
-        ${setting('particles',word('Deeltjes','粒子'),{auto:word('Automatisch','自动'),low:word('Weinig','少'),high:word('Veel','多')})}
-        ${setting('reduced',word('Minder flitsen','减少闪光'),yes)}${setting('shake',word('Cameratrilling','镜头震动'),yes)}</div>
+        <p>${word('Tab picks another target · Q locks it · E asks your friend for help, hold to wait · K opens the spells.','Tab 切换目标 · Q 锁定 · E 请伙伴帮忙，长按待命 · K 打开技能。')}</p>`}
+        <div class="rt-prefs">${setting('assist',word('Aim help','瞄准辅助'),{0:yes.false,0.5:word('Light','轻'),1:yes.true})}
+        ${setting('signs',word('Signs on the ground','地面提示'),{calm:word('Calm','自然'),strong:word('Extra clear','醒目')}) /* MARKS */}
+        ${setting('particles',word('Particles','粒子'),{auto:word('Automatic','自动'),low:word('Few','少'),high:word('Many','多')})}
+        ${setting('reduced',word('Fewer flashes','减少闪光'),yes)}${setting('shake',word('Camera shake','镜头震动'),yes)}</div>
         <details><summary>${word('Controller','手柄')}</summary><div class="rt-prefs">${list(PAD,k=>setting(k,actions[k],buttons,true))}</div></details>`;
     },
   };

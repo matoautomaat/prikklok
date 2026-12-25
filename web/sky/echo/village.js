@@ -239,11 +239,11 @@ export async function createVillage({ w, C, look = w.look, me, X = {}, p = me, s
   }
   function sitting(dt) { if (!busy) return; busy.u = clamp(busy.u + (busy.out ? -dt * 2.2 : dt * 1.7)); if (busy.out && busy.u <= 0) { busy = null; X.anim = null; X.face = undefined; } }
   const offer = () => { // one thing at a time: a free seat, the game, or a wave
-    if (busy) return { id: 'up', d: 0, x: busy.s.x, y: busy.s.y, z: busy.s.z, at: null, icon: 'hand', label: word('do.up', 'Opstaan'), use: () => { busy.out = true; } };
+    if (busy) return { id: 'up', d: 0, x: busy.s.x, y: busy.s.y, z: busy.s.z, at: null, icon: 'hand', label: word('do.up', 'Stand up'), use: () => { busy.out = true; } };
     if (quiet) return null; const slow = hypot(me.vx || 0, me.vz || 0) < 2.6;
-    for (const k of SEATS) { if (!folk.some(q => q.seat && q.plan?.[1] === k && q.dm < 6)) continue; const s = seatAt(k, { a: spotOf[k].mine }), d = hypot(s.x - me.x, s.z - me.z); if (d < 1.7 && abs(s.y - me.y) < 1.2) return { id: 'sit.' + k, d: d * 0.6, x: s.x, y: s.top, z: s.z, icon: 'hand', label: word('do.sitby', 'Erbij zitten'), use: () => take(k) }; }
-    const F = spotOf.tag, kids = folk.filter(q => q.playing); if (!TAG.me && kids.length > 1 && hypot(me.x - F.x, me.z - F.z) < 9 && kids.some(q => q.dm < 6)) return { id: 'tag', d: 1.4, x: F.x, y: me.y + 1, z: F.z, icon: 'hand', label: word('do.tag', 'Meespelen'), use: () => { TAG.me = true; TAG.left = 34; TAG.rest = 0; tagged(ME, null); hello(); } }; if (TAG.me) return null;
-    let q = null; for (const o of folk) if (o.dm < 4.6 && slow && o.P.seen && waving <= 0 && (!q || o.dm < q.dm)) q = o; return q ? { id: 'wave.' + q.id, d: max(1.6, q.dm), x: q.P.x, y: q.P.y + 1.2, z: q.P.z, icon: 'hand', label: word('do.wave', 'Zwaaien'), use: hello } : null;
+    for (const k of SEATS) { if (!folk.some(q => q.seat && q.plan?.[1] === k && q.dm < 6)) continue; const s = seatAt(k, { a: spotOf[k].mine }), d = hypot(s.x - me.x, s.z - me.z); if (d < 1.7 && abs(s.y - me.y) < 1.2) return { id: 'sit.' + k, d: d * 0.6, x: s.x, y: s.top, z: s.z, icon: 'hand', label: word('do.sitby', 'Sit with them'), use: () => take(k) }; }
+    const F = spotOf.tag, kids = folk.filter(q => q.playing); if (!TAG.me && kids.length > 1 && hypot(me.x - F.x, me.z - F.z) < 9 && kids.some(q => q.dm < 6)) return { id: 'tag', d: 1.4, x: F.x, y: me.y + 1, z: F.z, icon: 'hand', label: word('do.tag', 'Play along'), use: () => { TAG.me = true; TAG.left = 34; TAG.rest = 0; tagged(ME, null); hello(); } }; if (TAG.me) return null;
+    let q = null; for (const o of folk) if (o.dm < 4.6 && slow && o.P.seen && waving <= 0 && (!q || o.dm < q.dm)) q = o; return q ? { id: 'wave.' + q.id, d: max(1.6, q.dm), x: q.P.x, y: q.P.y + 1.2, z: q.P.z, icon: 'hand', label: word('do.wave', 'Wave'), use: hello } : null;
   };
 
   // ---------------------------------------------------------------- every picture

@@ -7,10 +7,10 @@ import { glyph, skillArt } from './glyph.js';
 
 export const HOLD = 350; // ms: kept down this long it shows the card and changes nothing
 // What the older spells were called, for the one time that the book says what became of them.
-const WAS = { 2: ['Donderstap', '雷步'], 3: ['Stormroeper', '唤雷'], 4: ['Hoogspanning', '超载'], 5: ['Hemelvonnis', '天罚'], 6: ['Drakenadem', '龙息'], 7: ['Vlammenzwaard', '烈焰之刃'],
-  10: ['Uitbarsting', '熔岩喷发'], 11: ['Vorstring', '霜环'], 12: ['IJslans', '冰枪'], 13: ['IJskerker', '冰牢'], 14: ['Sneeuwstorm', '暴风雪'], 17: ['Zwart gat', '黑洞'], 18: ['Leegtesnede', '虚空斩'],
-  22: ['Zwaarteklap', '重力猛击'], 24: ['Tegenslag', '精准反击'], 26: ['Weerspiegeling', '奥术反射'], 27: ['Boogstroom', '电弧'], 30: ['Verplettering', '重力碾压'], 31: ['Energiepijlen', '能量弹'],
-  32: ['Kleine wachters', '机械使魔'], 34: ['Spiegelbeeld', '幻影双身'], 35: ['Absorptie', '能量吸收'], 36: ['Sterrenvuur', '轨道打击'] };
+const WAS = { 2: ['Thunder Step', '雷步'], 3: ['Stormcaller', '唤雷'], 4: ['High Voltage', '超载'], 5: ['Heaven\'s Verdict', '天罚'], 6: ['Dragon\'s Breath', '龙息'], 7: ['Sword of Flames', '烈焰之刃'],
+  10: ['Eruption', '熔岩喷发'], 11: ['Frost Ring', '霜环'], 12: ['Ice Lance', '冰枪'], 13: ['Ice Prison', '冰牢'], 14: ['Snowstorm', '暴风雪'], 17: ['Black Hole', '黑洞'], 18: ['Void Cut', '虚空斩'],
+  22: ['Gravity Slam', '重力猛击'], 24: ['Counterblow', '精准反击'], 26: ['Reflection', '奥术反射'], 27: ['Arc Current', '电弧'], 30: ['Crush', '重力碾压'], 31: ['Energy Arrows', '能量弹'],
+  32: ['Little Guardians', '机械使魔'], 34: ['Mirror Image', '幻影双身'], 35: ['Absorption', '能量吸收'], 36: ['Starfire', '轨道打击'] };
 const PLACES = ['left', 'up', 'right'];
 
 // The set with spell `id` on place 0, 1 or 2. Always four different ones: if it stood elsewhere the two change places.
@@ -34,9 +34,9 @@ export function createSkillPage({ word, t, box, save, change, practice = null })
     const left = rank < 4 && s.ranks?.length ? RANKS[rank] - uses : 0;
     return `<header><span class="rt-price" data-class="${cls}" style="--fill:100%" data-element="${s.element}">${skillArt(s)}</span><div><h2>${nameOf(s)}</h2><small>${CLASS[cls][0]} · ${HOW[sp.how]}</small></div></header>
       <p>${zh ? s.info : s.text}</p><p class="rt-blows">${word(`About ${blows} hits for one use`, `约命中 ${blows} 次充满一次`)}${storeOf(id) > 1 ? word(`, ${storeOf(id)} can wait`, `，最多存 ${storeOf(id)} 次`) : ''}</p>${steps}
-      ${!ok ? `<p class="rt-boost">${unlockAt(id) > 60 ? word('Na de IJzeren Vorst', '击败钢铁君主后') : word('Opens at level ', '开启等级 ') + unlockAt(id)}</p>`
+      ${!ok ? `<p class="rt-boost">${unlockAt(id) > 60 ? word('After the Iron Sovereign', '击败钢铁君主后') : word('From level ', '开启等级 ') + unlockAt(id)}</p>`
       : left > 0 ? `<p class="rt-boost">${word(`Win ${left} more ${left === 1 ? 'fight' : 'fights'} with it: ${s.ranks[rank][0]}`, `再用它赢 ${left} 场：${s.ranks[rank][1]}`)}</p>` : ''}
-      ${practice?.() && ok ? `<button type="button" data-rt="practice">${word('Probeer bij de oefenpop', '去练习木人试试')}</button>` : ''}`;
+      ${practice?.() && ok ? `<button type="button" data-rt="practice">${word('Try it on the training dummy', '去练习木人试试')}</button>` : ''}`;
   }
   // Once: what became of the spells you had. And once how charging works.
   function tell(h) {
@@ -44,7 +44,7 @@ export function createSkillPage({ word, t, box, save, change, practice = null })
     const told = k => !save?.told || save.told(k), mark = k => save?.tell?.(k); news = '';
     const old = [...new Set([...h.skills, ...h.sets.flat(), ...Object.keys(h.uses || {}).map(Number)])].filter(id => WAS[id]);
     if (!told('rt.renewed')) {
-      if (old.length) news += `<div class="rt-news"><p>${word('Je spreuken zijn vernieuwd. Alles wat je had, heeft een opvolger.', '技能已更新，原有技能都有对应的新技能。')}</p><p class="rt-pairs">${old.map(id => `<span>${t.of(WAS[id])} → <b>${nameOf(SKILLS[BECOMES[id][0]])}</b></span>`).join('')}</p></div>`;
+      if (old.length) news += `<div class="rt-news"><p>${word('Your spells are new. Everything you had has a successor.', '技能已更新，原有技能都有对应的新技能。')}</p><p class="rt-pairs">${old.map(id => `<span>${t.of(WAS[id])} → <b>${nameOf(SKILLS[BECOMES[id][0]])}</b></span>`).join('')}</p></div>`;
       mark('rt.renewed');
     }
     if (!told('rt.charge')) { news += `<div class="rt-news"><p>${word('New: your blows charge your spells. Grey fills up, sparkling is ready.', '新变化：攻击命中为技能充能。灰色逐渐填满，闪亮即可使用。')}</p></div>`; mark('rt.charge'); }
@@ -56,7 +56,7 @@ export function createSkillPage({ word, t, box, save, change, practice = null })
     const sets = h.sets.map((s, i) => same(playSet(s, h.level, h.sovereign).slice(0, 3), set.slice(0, 3)));
     return `${tell(h)}<div class="rt-choose"><div>
         <div class="rt-row rt-sets">${h.sets.map((s, i) => `<button type="button" data-rt="set-${i}" class="${i === page ? 'chosen' : ''}">${word('Set ', '配置 ')}${i + 1}${sets[i] ? ' ✓' : ''}</button>`).join('')}
-        ${sets[page] ? '' : `<button type="button" data-rt="save-${page}">${word('Bewaar hier', '保存到此')}</button>`}</div>
+        ${sets[page] ? '' : `<button type="button" data-rt="save-${page}">${word('Save here', '保存到此')}</button>`}</div>
         <div class="rt-four">${PLACES.map((p, i) => `<button type="button" data-rt="slot-${i}" data-spell="${set[i]}" data-element="${SKILLS[set[i]].element}" class="is-${p} ${i === place ? 'chosen' : ''}" aria-label="${nameOf(SKILLS[set[i]])}">${skillArt(SKILLS[set[i]])}<b>${nameOf(SKILLS[set[i]])}</b></button>`).join('')}<span class="is-down">${glyph('blade')}</span></div>
       </div><article class="rt-card rt-spellcard">${card(h, shown)}</article></div>
       <p>${word('Tap a place, then a spell. Dragging works too. An ultimate is not a must.', '先点位置，再点技能，也可以拖动。不带终极技能也可以。')}</p>
