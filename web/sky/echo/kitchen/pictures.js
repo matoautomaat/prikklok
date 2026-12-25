@@ -70,7 +70,7 @@ export const PICTURES = {
   arrow: [['M24 6h16v24h13L32 57 11 30h13Z', '#ffcf4a']],
 };
 export const NAMES = Object.keys(PICTURES);
-export const RINGS = ['#ff8a2b', '#2f9bff', '#58c04c', '#c274f2']; // the colour of person 0..3: the ring under the cook and the dot beside the name
+export const RINGS = ['#2f8fe0', '#e8503a', '#3fae5a', '#e0a21f']; // the colour of person 0..3 (index.js has the same): the ring under the cook and the dot beside the name
 const round = 'stroke-linecap="round" stroke-linejoin="round"', known = {};
 const shape = ([d, a, b = L, w = W, x, y, k]) => `<path d="${d}" fill="${a || 'none'}"${b ? ` stroke="${b}" stroke-width="${k ? f(w / k * 0.8) : w}"` : ''}${k ? ` transform="translate(${x} ${y}) scale(${k})"` : ''}/>`;
 export const svg = (name, cls = '') => `<svg class="kp ${cls}" viewBox="0 0 64 64" aria-hidden="true" ${round}>${known[name] ||= (PICTURES[name] || []).map(shape).join('')}</svg>`;
