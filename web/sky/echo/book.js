@@ -20,7 +20,7 @@ import { createMake } from './book_make.js';
 import { stateOf } from './dex.js';
 import { createMap } from './map.js';
 
-const TABS = [['friends', 'friend'], ['twelve', 'twelve'], ['make', 'lantern'], ['map', 'map'], ['home', 'home'], ['me', 'person']], BIG = { s: 0, m: 1, l: 2 }, FULL = { power: 190, defense: 200, speed: 130 };
+const TABS = [['friends', 'friend'], ['twelve', 'twelve'], ['map', 'map'], ['me', 'person']], BIG = { s: 0, m: 1, l: 2 }, FULL = { power: 190, defense: 200, speed: 130 };
 const SIZE = { swing: 'm', fountain: 'l', lanterntree: 'l', mill: 'l', teatable: 'm', drum: 'm', crystallamp: 's', tent: 'l', pinwheels: 'm', koi: 'l', moonlamp: 's', kite: 's' };
 
 const NEAR = { head: [0.66, 1.38], face: [0.66, 1.38], back: [1.0, 1.12], umbrella: [2.1, 1.14, 0.42] }; // how much of you is in the picture just after you put something on: height, middle, seen from how high

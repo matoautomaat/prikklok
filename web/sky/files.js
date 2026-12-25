@@ -77,6 +77,7 @@ export const FILES = {
   'lands/castle.webp': 'd352ca5323e1s',
   'lands/fair.webp': '735bf44aa2hys',
   'lands/haunt.webp': '0ddf6d4526b98',
+  'lands/house.webp': '8d50379279f00',
   'lands/isles.webp': 'f9b6fc12e1buk',
   'lands/park.webp': '590ecb95b0fxc',
   'lands/peak.webp': 'cadf00ca05dhm',
