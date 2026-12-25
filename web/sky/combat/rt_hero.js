@@ -33,7 +33,7 @@ export function preview(F, id, yaw = F.aim, combo = nextCombo(F.hero)) {
 }
 
 // A blow of your weapon is the small, quick thing; it charges the spells, and those are clearly stronger.
-export const WEAPON = [0, 11, 13, 20];
+export const WEAPON = [0, 14, 16.5, 25];
 function strike(F, a) {
   const st = F.stats, h = F.hero, p = F.player, combo = a.combo, power = WEAPON[combo];
   const heavy = combo === 3, shape = preview(F, 0, a.yaw, combo), lit = st.perk === 'infernal';
