@@ -21,7 +21,7 @@ import { say as words } from './words_you.js';
 import { stateOf } from './dex.js';
 import { createMap } from './map.js';
 
-const RAIL = [['you', 'person'], ['skills', 'spark'], ['bag', 'bag'], ['friends', 'friend'], ['twelve', 'twelve'], ['map', 'map'], ['set', 'gear']], TABS = RAIL.map(q => q[0]), LIVE = ['you', 'skills'], FULL = { power: 190, defense: 200, speed: 130 };
+const RAIL = [['you', 'person'], ['skills', 'spark'], ['bag', 'bag'], ['friends', 'friend'], ['twelve', 'twelve'], ['map', 'map'], ['set', 'gear']], TABS = RAIL.map(q => q[0]), LIVE = ['you', 'skills', 'set'], FULL = { power: 190, defense: 200, speed: 130 };
 const OLD = { me: f => ['you', f || 'wear'], gear: f => ['you', f], path: f => ['skills', f], make: f => ['bag', { shelf: 'use', kind: f }], home: f => ['bag', f ? { shelf: 'dear', spot: f } : { shelf: 'dear' }] }; // the names of before keep working
 const NEAR = { head: [0.66, 1.38], face: [0.66, 1.38], back: [1.0, 1.12], umbrella: [2.1, 1.14, 0.42] }; // how much of you is in the picture: height, middle, seen from how high
 

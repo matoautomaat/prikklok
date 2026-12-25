@@ -6,6 +6,7 @@ import { esc } from '../ui.js';
 import { icon } from '../icons.js';
 import { PAD } from '../combat/controller.js';
 import { loadPrefs, savePrefs } from '../combat/preferences.js';
+import { statsOf } from './rules/hero.js';
 import { say as words } from './words_you.js';
 
 // How the book looks. A fight needs it as well (the small sheet, the line after a new level), so it comes with whichever is first
@@ -38,7 +39,7 @@ export function createSettings(ctx) {
         ${fold('fight', 'set.fight', q.fight)}${fold('how', 'set.how', () => q.how(ctx.touch()))}${fold('pad', 'set.pad', q.pad)}
         <p class="sky-line sky-runs"><span>${esc(t('runs'))}</span><b>${esc(hooks.runs?.() || '')}</b></p><button type="button" class="sky-link sky-leave" data-leave>${esc(t('leave'))}</button></div>`;
     },
-    after(s) { sheet = s; }, view: () => '', open(f) { if (f === 'fight') open = 'fight'; }, leave() {}, changed() {},
+    after(s) { sheet = s; }, view: () => '', open(f) { if (f === 'fight') open = 'fight'; ctx.figure({ stats: statsOf(ctx.hero()), focus: null, hold: false }); }, leave() {}, changed() {},
     tap(d, e) {
       if (d.fold) { open = open === d.fold ? '' : d.fold; audio.play?.('tap'); return true; }
       if (d.quality) { hooks.set({ quality: d.quality }); audio.play?.('tap'); return true; }

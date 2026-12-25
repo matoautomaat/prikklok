@@ -71,7 +71,7 @@
 
 /* ---- the settings, and the small sheet in a fight */
 .sky .st-fold { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 48px; border-bottom: 1px solid #ebdfc3; font: 500 17px/1.2 var(--serif); text-align: left; } .st-fold .sky-i { transform: rotate(-90deg); font-size: 18px; color: var(--ink2); transition: transform .2s ease; } .st-fold[aria-expanded=true] .sky-i { transform: rotate(90deg); }
-.st-in { padding: 0 0 8px 10px; border-bottom: 1px solid #ebdfc3; } .sky .st-how { font-size: 14px; line-height: 1.45; color: var(--ink2); padding: 7px 0; }
+.st-in { padding: 0 0 8px 10px; border-bottom: 1px solid #ebdfc3; } .sky .sky-line .sky-two { margin: 0; } .sky .st-how { font-size: 14px; line-height: 1.45; color: var(--ink2); padding: 7px 0; }
 .st select, .st-pause select { min-width: 82px; height: 44px; border: 0; border-radius: 10px; padding: 0 10px; background: #f2e6cb; color: var(--ink); font: 600 15px/1 var(--sans); }
 .st-pause { position: absolute; inset: 0; z-index: 12; display: grid; place-items: center; padding: var(--t) var(--r) var(--b) var(--l); background: rgba(22, 48, 54, .26); pointer-events: auto; } .sky .st-pause[hidden] { display: none; }
 .st-pause .sky-paper { width: min(100%, 420px); max-height: 100%; min-height: 0; display: flex; flex-direction: column; transform: none; } .st-two { display: flex; gap: 8px; margin-top: 10px; flex: none; } .sky .st-two .sky-bar { flex: 1; margin: 0 !important; }
@@ -84,7 +84,7 @@
 /* ---- upright: you above, the paper under your thumb */
 @media (orientation: portrait) {
   .sky .sky-rail { gap: 0; justify-content: space-around; padding: 6px 4px calc(var(--b) - 4px); } .sky .sky-rail button { width: auto; min-width: 44px; max-width: 48px; }
-  .sky-book[data-tab=you] .sky-stage, .sky-book[data-tab=skills] .sky-stage { height: 44%; } .sky-book[data-tab=you] .sky-sheet, .sky-book[data-tab=skills] .sky-sheet { top: 44%; } .sky-book[data-tab=bag] .sky-stage { height: 34%; } .sky-book[data-tab=bag] .sky-sheet { top: 34%; } .sky-book[data-tab=set] .sky-stage { height: 20%; } .sky-book[data-tab=set] .sky-sheet { top: 20%; }
+  .sky-book[data-tab=you] .sky-stage, .sky-book[data-tab=skills] .sky-stage { height: 44%; } .sky-book[data-tab=you] .sky-sheet, .sky-book[data-tab=skills] .sky-sheet { top: 44%; } .sky-book[data-tab=bag] .sky-stage { height: 34%; } .sky-book[data-tab=bag] .sky-sheet { top: 34%; } .sky-book[data-tab=set] .sky-stage { height: 30%; } .sky-book[data-tab=set] .sky-sheet { top: 30%; }
   .you-col { top: var(--t); --z: clamp(44px, calc((44dvh - 50px) / 6), 54px); gap: 4px; } .you-col.is-left { left: 10px; } .you-col.is-right { right: 10px; padding-top: 48px; justify-content: flex-start; }
 }
 @media (min-width: 1100px) and (min-height: 640px) { .you-col { gap: 11px; --z: 64px; } .you-col.is-left { left: 9%; } .you-col.is-right { right: 9%; } .sky .you-line { min-height: 32px; padding: 6px 0; font-size: 15px; } .sky .you-in h2 { margin-top: 20px; } .bg-large { transform: scale(1.5); } }
