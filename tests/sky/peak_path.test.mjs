@@ -9,6 +9,7 @@ import { wildsAt } from '../../web/sky/echo/rules/wilds.js';
 import { moodOf } from '../../web/sky/echo/rules/mood.js';
 import { CORES, hidden } from '../../web/sky/echo/peak_veil.js';
 import { LANDS } from '../../web/sky/echo/rules/lands.js';
+import { tris } from '../../art/sky/peak_face.mjs';
 
 const C = makeCourse({ level: 1 }); C.late(); const { hypot, sin, cos, min, max, abs, atan2 } = Math, way = C.plan.way, N = way.length;
 const p = newRunner('me'), W = createRace({ seed: 1, level: 1, runners: [p], countdown: 0, course: C }), I = { x: 0, z: 0, jump: false, slide: false, use: false };
@@ -57,4 +58,12 @@ test('what is left out of the picture really stands behind the mountain', () => 
   for (const [y0, y1, r0, k] of CORES) for (let y = max(8, y0); y <= y1; y += 0.5) for (let i = 0; i < 180; i++) { const a = i / 180 * TAU, r = r0 - k * y; assert.ok(rockAt(M[0] + r * sin(a), M[1] + r * cos(a), y) < 0, `core outside the rock at ${y} m, side ${a.toFixed(2)}`); }
   const box = (x, y, z, h = 2) => [x - h, y - h, z - h, x + h, y + h, z + h], eye = { x: 0, y: 4, z: 58 }; assert.ok(hidden(eye, box(0, 4, -60))); assert.ok(!hidden(eye, box(0, 4, 40))); assert.ok(!hidden(eye, box(48, 4, -30))); assert.ok(!hidden(eye, box(0, 126, -12)));
   let n = 0; for (let i = 4; i < N; i += 7) { const [x, y, z] = way[i], e = { x, y: y + 2, z }; for (const j of [-3, -1, 1, 3, 6]) if (way[i + j]) { const q = way[i + j]; assert.ok(!hidden(e, box(q[0], q[1], q[2], 1.5)), `the path beside you is gone at ${i}`); } const o = [2 * M[0] - x, y, 2 * M[1] - z]; if (hidden(e, box(...o, 1))) n++; } assert.ok(n > 30, `${n}`);
+});
+test('you walk on what you see: the path in the picture lies where your feet are, and no rock stands on it', () => { // the baked mountain (art/sky/peak.py) against the walking rules, from the middle to both sides
+  const T = tris(/^(rock|walk)/), G = new Map(), put = (k, i) => { if (!G.has(k)) G.set(k, []); G.get(k).push(i); };
+  T.forEach((t, k) => { const xs = [t[0][0], t[0][0] + t[1][0], t[0][0] + t[2][0]], zs = [t[0][2], t[0][2] + t[1][2], t[0][2] + t[2][2]]; for (let i = Math.floor(min(...xs)); i <= Math.floor(max(...xs)); i++) for (let j = Math.floor(min(...zs)); j <= Math.floor(max(...zs)); j++) put(i + ',' + j, k); });
+  const drawn = (x, z, top) => { let b = -99; for (const k of G.get(Math.floor(x) + ',' + Math.floor(z)) || []) { const [o, e, f] = T[k], d = e[0] * f[2] - e[2] * f[0]; if (Math.abs(d) < 1e-9) continue; const px = x - o[0], pz = z - o[2], u = (px * f[2] - pz * f[0]) / d, v = (e[0] * pz - e[2] * px) / d; if (u < -1e-6 || v < -1e-6 || u + v > 1 + 1e-6) continue; const h = o[1] + u * e[1] + v * f[1]; if (h < top && h > b) b = h; } return b; };
+  const deck = q => C.plan.bridges.some(b => Math.abs(q[0] - b.x) < b.w + 1.5 && q[2] > min(b.z0, b.z1) - 1.5 && q[2] < max(b.z0, b.z1) + 1.5 && q[1] > min(b.y0, b.y1) - 1 && q[1] < max(b.y0, b.y1) + 1); let n = 0, hole = 0, rock = 0, off = 0;
+  for (let i = 1; i < N - 1; i++) { const p = way[i - 1], q = way[i], r = way[i + 1], l = Math.hypot(r[0] - p[0], r[2] - p[2]); if (deck(q)) continue; for (let u = -q[3] + 0.4; u <= q[3] - 0.5; u += 0.25) { const x = q[0] - (r[2] - p[2]) / l * u, z = q[2] + (r[0] - p[0]) / l * u, d = drawn(x, z, q[1] + 1.8) - floorAt(C, x, z, q[1] + 0.7); n++; if (d < -0.6) hole++; else if (d > 0.3) rock++; else if (Math.abs(d) > 0.15) off++; } }
+  console.log(`# points ${n}, holes ${hole}, rock on the path ${rock}, 15-30 cm off ${off}`); assert.ok(hole <= n * 0.002, `${hole} holes`); assert.ok(rock <= n * 0.01, `${rock} points under rock`); assert.ok(off <= n * 0.03, `${off} points off`);
 });
