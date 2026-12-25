@@ -10,7 +10,7 @@
 .bk-line.is-on { opacity: 1; transform: translate(-50%, 0); }
 .bk-art { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
 .sky-book[data-tab=you] .sky-paper, .sky-book[data-tab=bag] .sky-paper, .sky-book[data-tab=set] .sky-paper { background: #fbf5e6 padding-box; }
-.sky .you-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; margin: -4px 0 8px; flex: none; }
+.sky .you-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; margin: 0 0 6px; flex: none; }
 .sky .you-tabs button { height: 44px; font: 500 18px/1 var(--serif); color: var(--ink2); border-bottom: 1px solid #e3d5b4; }
 .sky .you-tabs button[aria-selected=true] { color: var(--ink); box-shadow: inset 0 -2px var(--jade); }
 
@@ -50,14 +50,14 @@
 
 /* ---- choosing: tiles that scroll, and a card that stays where it is */
 .you-head { display: flex; align-items: center; gap: 6px; flex: none; margin-bottom: 4px; } .sky .you-head h1 { flex: 1; text-align: left; margin: 0; } .you-head small { font-size: 13px; color: var(--ink2); white-space: nowrap; }
-.sky .you-back { width: 44px; height: 44px; margin-left: -10px; display: grid; place-items: center; font-size: 22px; color: var(--ink2); }
+.sky .you-back { width: 44px; height: 44px; flex: none; margin-left: -4px; display: grid; place-items: center; font-size: 22px; color: var(--ink2); }
 .sky .you-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(48px, 1fr)); grid-auto-rows: 48px; justify-items: center; gap: 9px 4px; align-content: start; padding: 5px 5px 8px; --z: 48px; min-height: 58px; }
 .you-card { flex: none; border-top: 1px solid #e3d5b4; padding-top: 8px; } .sky .you-card h1 { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 9px; text-align: left; margin: 0 0 1px; font-size: 21px; } .you-card h1 small { font: 500 14px/1.2 var(--serif); color: var(--g, #7f755d); }
 .you-card .g1 { --g: #437c3c; } .you-card .g2 { --g: #2d6fa8; } .you-card .g3 { --g: #7349ad; } .you-card .g4 { --g: #93600a; } .you-card .g5 { --g: #ab3f21; } .you-card .g6 { --g: #1b757d; } .you-card .g7 { --g: var(--g7); }
 .sky .you-how { display: flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--ink2); min-height: 24px; } .sky .you-info { font-size: 14px; line-height: 1.35; color: var(--ink2); } .sky .you-info.is-own { color: var(--ink); }
 .you-diff { margin: 2px 0 8px; } .you-diff .you-line:last-child { border-bottom: 0; } .you-top { display: flex; align-items: flex-start; gap: 8px; } .sky .you-top h1 { flex: 1; min-width: 0; } .you-with { display: flex; gap: 4px; flex: none; } .you-with svg { width: 28px; height: 28px; padding: 4px; border-radius: 50%; background: #f2e6cb; box-shadow: inset 0 0 0 1px #cdb079; } /* the skills you would have with it */
 .you-do { display: flex; gap: 8px; align-items: stretch; } .sky .you-do .sky-bar { flex: 1; min-width: 0; margin: 0 !important; min-height: 46px; } .sky .sky-bar.is-red { color: var(--red) !important; } .sky .sky-bar:disabled { opacity: .5; cursor: default; }
-.sky .you-sq { width: 46px; flex: none; display: grid; place-items: center; border-radius: 12px; font-size: 22px; color: var(--ink2); background: #fffdf5; box-shadow: inset 0 0 0 1.4px #cdb079; } .you-sq.is-fav { color: var(--gold) !important; } .you-sq.is-fav path { fill: var(--gold2); } .you-sq[aria-expanded=true] { background: #f2e6cb !important; }
+.sky .you-sq { width: 46px; min-height: 46px; flex: none; display: grid; place-items: center; border-radius: 12px; font-size: 22px; color: var(--ink2); background: #fffdf5; box-shadow: inset 0 0 0 1.4px #cdb079; } .you-sq.is-fav { color: var(--gold) !important; } .you-sq.is-fav path { fill: var(--gold2); } .you-sq[aria-expanded=true] { background: #f2e6cb !important; }
 
 /* ---- the bag */
 .sky .bg-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(66px, 1fr)); grid-auto-rows: minmax(72px, max-content); gap: 5px 4px; align-content: start; padding: 4px 4px 8px; min-height: 74px; } .sky .bg-tiles.is-few { grid-template-columns: repeat(5, 1fr); }
@@ -81,8 +81,8 @@
 
 /* ---- a phone that lies: everything one size closer together */
 @media (orientation: landscape) and (max-height: 430px) {
-  .you-col { gap: 5px; --z: clamp(44px, calc((100dvh - 60px) / 6), 54px); } .sky .you-tabs { margin: -8px 0 4px; } .sky .you-tabs button { height: 44px; font-size: 17px; } .sky .you-name h1 { font-size: 23px; } .sky .you-line { min-height: 23px; padding: 1px 0; font-size: 14px; } .sky .you-in h2 { margin: 8px 0 4px; }
-  .sky .you-card { padding-top: 5px; } .sky .you-card h1 { font-size: 19px; } .sky .you-head { margin: -8px 0 0; } .you-diff { margin-bottom: 4px; } .sky .bg-card p { font-size: 14px; } .bg-card .you-do { margin-top: 6px; } .sky .you-do .sky-bar { min-height: 44px; }
+  .you-col { gap: 5px; --z: clamp(44px, calc((100dvh - 60px) / 6), 54px); } .sky .you-tabs { margin: 0 0 2px; } .sky .you-tabs button { height: 44px; font-size: 17px; } .sky .you-name h1 { font-size: 23px; } .sky .you-line { min-height: 23px; padding: 1px 0; font-size: 14px; } .sky .you-in h2 { margin: 8px 0 4px; }
+  .sky .you-card { padding-top: 5px; } .sky .you-card h1 { font-size: 19px; } .sky .you-head { margin: 0; } .you-diff { margin-bottom: 4px; } .sky .bg-card p { font-size: 14px; } .bg-card .you-do { margin-top: 6px; } .sky .you-do .sky-bar { min-height: 44px; }
 }
 /* ---- upright: you above, the paper under your thumb */
 @media (orientation: portrait) {
@@ -91,6 +91,16 @@
   .sky-book[data-tab=you] .sky-dots { margin: 0 -8px; }
   .you-col { top: var(--t); --z: clamp(44px, calc((44dvh - 50px) / 6), 54px); gap: 4px; } .you-col.is-left { left: 10px; } .you-col.is-right { right: 10px; padding-top: 48px; justify-content: flex-start; }
 }
+/* ---- a small phone upright: the places closer together; while you choose they make way, so that the card and its button stay in sight */
+@media (orientation: portrait) and (max-height: 660px) {
+  .sky-book[data-tab=you] .sky-stage { height: 276px; } .sky-book[data-tab=you] .sky-sheet { top: 276px; } .you-col { top: 4px; --z: 42px; gap: 2px; justify-content: flex-start; } .you-col.is-right { padding-top: 50px; } .you-col .you-tile::before { content: ""; position: absolute; inset: -1px; }
+  .you-col .you-tile.is-rest small { left: 0; right: 0; letter-spacing: -.045em; } .sky-book[data-tab=bag] .sky-stage { height: 17%; } .sky-book[data-tab=bag] .sky-sheet { top: 17%; } .bg-large, .bg-large .sky-face { width: 74px; height: 74px; } .bg-large { font-size: 66px; margin-top: 0; } .sky .bg-tiles { min-height: 84px; } .bg-tile { letter-spacing: -.03em; } .sky-book[data-tab=friends] .sky-stage, .sky-book[data-tab=twelve] .sky-stage { height: 28%; } .sky-book[data-tab=friends] .sky-sheet, .sky-book[data-tab=twelve] .sky-sheet { top: 28%; }
+  .sky-book[data-tab=you]:has(.you-tiles) .sky-stage { height: 23%; } .sky-book[data-tab=you]:has(.you-tiles) .sky-sheet { top: 23%; } .sky-book[data-tab=you]:has(.you-tiles) .you-col, .you-card .you-with, .you-card .you-info { display: none; } .sky .you-card h1 { font-size: 19px; } .sky .you-line { min-height: 23px; padding: 1px 0; font-size: 13px; } .you-line em { width: 54px; } .you-card .you-hands { display: none; } .sky .you-how { font-size: 13px; } .you-diff { margin-bottom: 4px; }
+}
+@media (orientation: portrait) and (max-width: 359px) { .sky .sky-rail { padding-inline: 0; } .sky .sky-rail button { min-width: 0; flex: 1 1 0; } .sky .sky-slots { grid-template-columns: 1fr; } .sky .sky-dots { grid-template-columns: repeat(5, 1fr); } .sky .bg-tiles.is-few { grid-template-columns: repeat(4, minmax(0, 1fr)); } } /* eight signs next to each other: 40 px wide each */
+.sky-book .sky-paper, .sky-book .sky-roll { overflow-x: hidden; }
+.sky-book .sky-areas { min-height: 0; overflow-y: auto; justify-content: safe center; } .sky-book .sky-areas > * { flex: none; } /* nine places on a phone that lies: the list scrolls */
+@media (orientation: portrait) { .sky-book .sky-mapbox { grid-template-rows: minmax(150px, 1fr) minmax(0, auto); } }
 @media (min-width: 1100px) and (min-height: 640px) { .you-col { gap: 11px; --z: 64px; } .you-col.is-left { left: 9%; } .you-col.is-right { right: 9%; } .sky .you-line { min-height: 32px; padding: 6px 0; font-size: 15px; } .sky .you-in h2 { margin-top: 20px; } .bg-large { transform: scale(1.5); } }
 @media (min-width: 1400px) and (min-height: 760px) { /* a large screen: the paper and everything on it one size larger */
   .sky-book[data-tab=you]:not(.is-broad) .sky-sheet, .sky-book[data-tab=bag]:not(.is-broad) .sky-sheet, .sky-book[data-tab=set]:not(.is-broad) .sky-sheet { width: 480px; } .sky-book[data-tab=you]:not(.is-broad) .sky-stage, .sky-book[data-tab=bag]:not(.is-broad) .sky-stage, .sky-book[data-tab=set]:not(.is-broad) .sky-stage { right: calc(9vw + 480px); }

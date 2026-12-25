@@ -17,7 +17,7 @@
 .sk-sets { display: flex; gap: 2px; } .sky .sk-sets button { width: 44px; height: 44px; font: 600 16px/1 var(--serif); color: var(--ink2); border-radius: 12px; } .sky .sk-sets button[aria-pressed=true] { color: var(--ink); box-shadow: inset 0 0 0 1.4px #cdb079; background: #fffdf5; }
 
 /* ---- the six branches */
-.sk-six { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.sk-six { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .sky .sk-six button { position: relative; display: grid; grid-template-columns: 38px 1fr; align-items: center; gap: 0 9px; min-height: 62px; padding: 7px 10px 7px 8px; border-radius: 15px; text-align: left; background: rgba(255, 253, 245, .7); box-shadow: inset 0 0 0 1.3px #ddcca3; }
 .sk-six .sk-root { grid-row: span 2; width: 38px; height: 38px; padding: 6px; border-radius: 50%; background: color-mix(in srgb, var(--c) 62%, #1c3438); } .sk-six .sk-root svg { width: 100%; height: 100%; display: block; }
 .sk-six b { font: 500 16px/1.15 var(--serif); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .sk-six .is-mine { box-shadow: inset 0 0 0 2px var(--c) !important; }
@@ -57,7 +57,7 @@
 /* ---- the card of the chosen one */
 .sk-card { display: flex; flex-direction: column; min-height: 0; min-width: 0; border-left: 1px solid #e3d5b4; padding-left: 14px; } .sky .sk-card h1 { display: flex; align-items: center; flex-wrap: wrap; gap: 3px 10px; flex: none; text-align: left; margin: 4px 0 2px; font-size: 21px; line-height: 1.15; }
 .sk-card h1 .sk-dots i { width: 9px; height: 9px; } .sk-text { flex: 1; min-height: 0; } .sk-class { padding: 2px 8px; border-radius: 9px; font: 600 12px/1.3 var(--sans); font-style: normal; color: var(--ink2); box-shadow: inset 0 0 0 1.2px #cdb079; } .sk-class.is-medium { color: #2d6fa8; } .sk-class.is-ultimate { color: #93600a; background: #f6dc97; }
-.sky .sk-how { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 7px; font-size: 13px; line-height: 1.3; color: var(--ink2); } .sk-how .sk-need { width: 19px; height: 19px; flex: none; } .sky .sk-how span { flex: 1 1 60%; } .sky .sk-how button { min-height: 44px; margin: -6px 0; font: 600 14px/1.2 var(--sans); color: var(--jade); text-decoration: underline; text-underline-offset: 3px; }
+.sky .sk-how { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 7px; font-size: 13px; line-height: 1.3; color: var(--ink2); } .sk-how .sk-need { width: 19px; height: 19px; flex: none; } .sky .sk-how span { flex: 1 1 60%; } .sky .sk-how button { min-height: 44px; min-width: 44px; margin: 0 0 -4px; font: 600 14px/1.2 var(--sans); color: var(--jade); text-decoration: underline; text-underline-offset: 3px; }
 .sky .sk-info { font-size: 14px; line-height: 1.35; margin: 3px 0 6px; }
 .sky .sk-line { display: grid; grid-template-columns: 58px 1fr; align-items: baseline; gap: 6px; padding: 4px 6px; margin: 0 -6px; border-radius: 9px; font-size: 13.5px; line-height: 1.3; transition: background .25s ease; } .sk-line small { font: 500 12.5px/1.3 var(--sans); color: var(--ink2); } .sk-line b { font-weight: 550; } .sk-line.is-next b, .sk-line.is-next small { color: #7b5208; }.sky .sk-try { display: block; min-height: 44px; font: 500 14px/1.2 var(--sans); color: var(--ink2); text-align: left; text-decoration: underline; text-underline-offset: 3px; }
 .sk-line.is-playing { background: #f3e4bd; }
@@ -68,12 +68,18 @@
 /* ---- a phone that lies */
 @media (orientation: landscape) and (max-height: 430px) {
   .sky-book[data-tab=skills].is-broad .sky-sheet { width: min(57vw, 484px); } .sky-book[data-tab=skills].is-broad .sky-stage { right: calc(var(--r) + 50px + min(57vw, 484px)); }
-  .sk-head:has(.you-back) { margin: -8px 0 0; } .sk-in { gap: 7px; } .sk-tree { min-height: 0; } .sky .sk-card h1 { font-size: 19px; margin-top: 0; } .sky .sk-six button { min-height: 52px; padding-block: 4px; } .sky .sk-do .sky-bar { min-height: 44px; } .sky .sk-row { margin-block: 2px 4px; } .sky .sk-say p { min-height: 0; }
+  .sk-head:has(.you-back) { margin: 0; } .sk-in { gap: 7px; } .sk-tree { min-height: 0; } .sky .sk-card h1 { font-size: 19px; margin-top: 0; } .sky .sk-six button { min-height: 52px; padding-block: 4px; } .sky .sk-do .sky-bar { min-height: 44px; } .sky .sk-row { margin-block: 2px 4px; } .sky .sk-say p { min-height: 0; }
 }
 /* ---- upright: the tree, and the card under it at your thumb */
 @media (orientation: portrait) {
   .sky-book[data-tab=skills].is-broad .sky-stage { right: 0; height: 30%; } .sky-book[data-tab=skills].is-broad .sky-sheet { width: auto; top: 30%; }
-  .sk-two { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(236px, 1.22fr) minmax(0, 1fr); } .sk-head:has(.you-back) { margin-top: -8px; } .sk-tree { min-height: 0; } .sk-card { border-left: 0; border-top: 1px solid #e3d5b4; padding: 4px 0 0; }
+  .sk-two { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(236px, 1.22fr) minmax(0, 1fr); } .sk-head:has(.you-back) { margin-bottom: 0; } .sk-tree { min-height: 0; } .sk-card { border-left: 0; border-top: 1px solid #e3d5b4; padding: 4px 0 0; }
+}
+/* ---- a small phone upright */
+@media (orientation: portrait) and (max-height: 660px) {
+  .sky-book[data-tab=skills]:not(.is-broad) .sky-stage { height: 34%; } .sky-book[data-tab=skills]:not(.is-broad) .sky-sheet { top: 34%; } .sky-book[data-tab=skills].is-broad .sky-stage { height: 23%; } .sky-book[data-tab=skills].is-broad .sky-sheet { top: 23%; }
+  .sky .sk-again { left: 12px; bottom: 6px; transform: none; } .sk-row { flex-wrap: wrap; } .sky .sk-head h1 { font-size: 21px; line-height: 1.1; }
+  .sk-two { grid-template-rows: 182px minmax(0, 1fr); } .sky .sk-node.is-root { width: 46px; height: 46px; margin: -23px 0 0 -23px; } .sky-book[data-tab=skills]:not(.is-broad):has(.sk-list) .sky-stage { height: 23%; } .sky-book[data-tab=skills]:not(.is-broad):has(.sk-list) .sky-sheet { top: 23%; } .sk-node.is-root > i { width: 40px; height: 40px; } .sk-node:not(.is-root):not(.is-gift) > i { width: 36px; height: 36px; padding: 6px; } .sk-node .sk-dots, .sk-node.is-gift .sk-dots { top: 43px; } .sk-node > small { top: 41px; } .sky .sk-six button { grid-template-columns: 32px 1fr; gap: 0 7px; padding-inline: 7px; } .sk-six .sk-root { width: 32px; height: 32px; } .sk-six b { font-size: 13.5px; letter-spacing: -.02em; } .sk-tree { margin-bottom: 4px; } .sky .sk-card h1 { font-size: 19px; margin-top: 0; } .sk-do { padding-top: 4px; } .sky .sk-do .sky-bar { min-height: 44px; }
 }
 @media (min-width: 1100px) and (min-height: 640px) {
   .sky-book[data-tab=skills].is-broad .sky-sheet { width: 730px; } .sky-book[data-tab=skills].is-broad .sky-stage { right: calc(9vw + 730px); }

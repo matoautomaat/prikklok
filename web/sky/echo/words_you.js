@@ -10,6 +10,7 @@ export const WORDS = {
   'sk.full': ['Helemaal geleerd', '已学满'], 'sk.at': ['niveau {n}', '{n} 级'], 'sk.now': ['Nu', '当前'], 'sk.rank': ['Rang {n}', '{n} 阶'], 'sk.win': ['Of win nog {n} keer met deze kracht', '或用它再胜 {n} 次'],
   'sk.first': ['Leer eerst {w}', '先学{w}'], 'sk.short': ['Bij je volgende niveau krijg je een punt', '升级后获得 1 点'], 'sk.put': ['Zet bij je drie', '放入三格'], 'sk.where': ['Op welke plek?', '放在哪一格？'],
   'sk.breath': ['{n} adem', '{n} 息'], 'sk.lesson': ['Dit is je leer', '当前流派'], 'sk.choose': ['Kies deze leer', '选择此流派'], 'sk.some': ['{n} geleerd', '已学 {n}'], 'sk.none': ['nog niets', '尚未学习'],
+  'sk.hover': ['Zweef 6 s. Veeg omhoog om te stijgen en omlaag om te dalen.', '悬浮六秒。向上滑动上升，向下滑动下降。'],
   'sk.hold': ['Pak {w}', '换上{w}'], 'sk.wait': ['Nog even, leren kan zo weer', '稍等，马上可以学习'], 'sk.again': ['Nog eens', '重播'], 'sk.try': ['Probeer het op de strooman', '去稻草人处试试'],
   'need.magic': ['Met staf of boek', '需法杖或书'], 'need.blade': ['Met zwaard, katana of twee klingen', '需剑、武士刀或双刃'], 'need.melee': ['Met een wapen van dichtbij', '需近战武器'], 'need.shield': ['Met zwaard en schild', '需剑与盾'], 'need.bow': ['Met een boog', '需弓'],
   'need.any': ['Met elk wapen', '任何武器'], 'bag.stuff': ['Stoffen', '材料'], 'bag.use': ['Gebruiken', '消耗品'], 'bag.dear': ['Bijzonder', '特别'], 'bag.make': ['Maak er een', '制作一个'], 'bag.light': ['Aansteken', '点亮'], 'bag.place': ['Zet neer', '摆放'], 'bag.give': ['Geef aan een vriend', '喂给伙伴'],
