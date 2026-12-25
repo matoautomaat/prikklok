@@ -240,13 +240,16 @@ const SPOILS = { raijin: 'thunder', nian: 'infernal', krakel: 'moon', diepbek: '
 const SPOIL_OF = Object.fromEntries(Object.entries(SPOILS).map(([boss, id]) => [id, boss]));
 const RARE = ['echo', 'blood', 'phoenix'];
 const pools = TIERS.map((_, i) => Object.keys(ITEMS).filter(id => ITEMS[id].rarity === i && !ITEMS[id].perk && ITEMS[id].slot !== 'cloak'));
+// Not every animal has a thing for you (the owner, 25-12): one win in six, a giant always, and your very first win.
+export const DROP = 1 / 6;
+const drops = (h, boss, roll) => !!boss || h.wins <= 1 || roll() < DROP;
 function loot(h, boss, roll) {
   const pick = list => list[Math.floor(roll() * list.length)];
   if (SPOILS[boss] && !h.bosses[boss]) return SPOILS[boss];
   const fresh = list => { const l = list.filter(id => !h.bag.includes(id)); return l.length ? l : list; };
   const wish = list => list.includes(h.goal) && !h.bag.includes(h.goal) ? (roll(), h.goal) : null; // what you work towards goes first in its own kind
   if (roll() < (boss ? 0.35 : 0.045)) return wish(RARE) ?? pick(fresh(RARE)); // a rare one you miss before one you have, as with all others
-  const r = roll(), grade = r < 0.01 ? 6 : r < 0.03 ? 5 : r < 0.1 ? 4 : r < 0.26 ? 3 : r < 0.52 ? 2 : r < 0.82 ? 1 : 0;
+  const r = roll(), grade = r < 0.01 ? 6 : r < 0.03 ? 5 : r < 0.1 ? 4 : r < 0.26 ? 3 : r < 0.52 ? 2 : r < 0.92 ? 1 : 0;
   const pool = pools[Math.max(grade, boss ? 4 : 0)];
   return wish(pool) ?? pick(fresh(pool));
 }
@@ -269,12 +272,12 @@ export function reward(h, { boss, level, casts, reactions, plain, share = 1, mor
   if (mastery.length) out.mastery = mastery;
   let dust = 0; // all of this win together
   if (!plain) {
-    const wish = h.goal, thing = give(h, loot(h, boss, roll));
+    const wish = h.goal, thing = drops(h, boss, roll) ? give(h, loot(h, boss, roll)) : null;
     h.dust += dust = SPOILS[boss] && !h.bosses[boss] ? 0 : winDust(level, was, boss, more); // the first time a giant gives its own thing, that is the gift
-    out.gained = [...(out.gained || []), thing];
+    if (thing) out.gained = [...(out.gained || []), thing];
     // loot is what a page from before shows as a new thing. A double is no new thing, so that page hears nothing of it.
-    if (!thing.dust) out.loot = thing.id;
-    if (wish === thing.id) out.reached = wish;
+    if (thing && !thing.dust) out.loot = thing.id;
+    if (thing && wish === thing.id) out.reached = wish;
   }
   for (const g of out.gained || []) dust += g.dust;
   if (dust) out.dust = dust;

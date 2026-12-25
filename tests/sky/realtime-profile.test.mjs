@@ -233,11 +233,12 @@ test('actual map homes and lairs resolve on the same maps as the client', async 
 test('all catalog entries can actually be earned, salvaged pieces can be restored and all six disciplines affect play', () => {
   const h = profile();
   const win = (boss, dice = []) => reward(h, { boss, casts: [], reactions: [], level: 1 }, () => dice.shift() ?? .1);
+  h.wins = 5; // after your first win the first throw says whether there is a thing at all: 0 = yes
   // One of each grade at every forge, with no duplicates until a pool is exhausted.
   for (const gradeRoll of [.99, .7, .45, .2, .08, .02, .005]) {
-    for (let i = 0; i < 18; i++) win(null, [.99, gradeRoll, .5]);
+    for (let i = 0; i < 18; i++) win(null, [0, .99, gradeRoll, .5]);
   }
-  for (const n of [.1, .5, .9]) win(null, [.002, n]);
+  for (const n of [.1, .5, .9]) win(null, [0, .002, n]);
   for (const boss of ['raijin', 'nian', 'krakel', 'diepbek', 'donderwiek', 'holle', 'sovereign']) win(boss);
   gain(h, 50000);
   assert.deepEqual(h.bag.slice().sort(), Object.keys(ITEMS).sort());
@@ -299,7 +300,7 @@ test('a retreat returns the visitor safely and a new phone still sees the same t
     if (saved.creatures.length < 3) {
       const current = target(map, saved.gone);
       const duel = await beginCombat(s, { C: map, land: map === C ? 'isles' : 'castle', player: avatar(current), enemies: [current] });
-      attack(duel); assert.ok((await duel.finish()).loot);
+      attack(duel); const won = await duel.finish(); assert.ok(won.won && won.heroXP > 0);
       // between two visits somebody moves in with you: straight into the save, this test is about what a new page still knows
       s.close(); const world = JSON.parse(data.get('echo.world.traveller')), [staff] = Object.keys(world.players), me = world.players[staff], id = 'c' + world.next++;
       world.creatures[id] = { ...Object.values(world.creatures)[0], id, species: 'bambas', at: time.value, hearts: 0 };
