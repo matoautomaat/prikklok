@@ -74,7 +74,7 @@ export const GIANTS = {
   bellhart: g(4.2, 2.6, // BELLHART: close it sweeps, far it runs, in between the hoof; at the end always run and then hoof
     [[0, 6.4, 'H', 'antlers!', 62], [0, 5.4, '', 'nip32 26 antlers!', 66], [5.5, 18, 'C', 'gore!', 70], [0, 8, 'L', 'nip32 28 stomp!', 66]],
     [[0, 7, 'H', 'antlers! 30 stomp!', 74], [5.5, 18, 'C', 'gore! 34 antlers!', 74], [0, 9, 'L', 'stomp! 40 stomp!', 78], [0, 5.4, '', 'nip30 24 antlers!', 64]],
-    [[0, 18, 'C', 'gore! 34 stomp!', 84], [0, 6, 'H', 'antlers! 30 stomp!', 80]]),
+    [[0, 18, 'C', 'gore! 34 stomp!', 84], [0, 6, 'H', 'antlers! 30 stomp!', 80], [7, 18, 'C', 'gore! 38 stomp! 44 antlers!', 92]]),
 };
 // Each part of a giant's fight is another fight: how far it stays, how fast it walks, how long it waits (ticks) between two strings.
 // What it does in between stands in rt_habits.js (PHASES).

@@ -11,6 +11,7 @@ const RED = '#c0604c', BLUE = '#6f88a6', GREY = '#a7a3ac', WOOD = '#94705a', LAN
   fair: { tint: ['#ead9a2', '#cdb676'], on: [[-27, 5, 7, RED, 8], [27, 5, 7, BLUE, 8], [41, 19, 3.5, GREY], [30, -29, 42, -19, '#6d5c86'], [-10, -36, 10, -32, RED], [-4, 29.5, 4, 32.5, RED], ...[[-7, 24], [-7, 17], [-7, 11], [7, 24], [7, 17], [7, 11]].map(([x, z], i) => [x * 1.15, z, 2, i % 2 ? RED : '#3f8d84', 6]), [0, -3, 3.4, '#8fc7cf']] },
   peak: { tint: ['#bcc6b4', '#93a08f'], hole: ['#a09fb0', '#6d6d80'], on: [] },
   park: { tint: ['#cfdb9a', '#a9bf74'], on: [] },
+  bellwater: { tint: ['#d3da96', '#a8bb70'], on: [[-24, -46, -18, -40, '#f4e2bf'], [-6, 2.4, 14, 7.6, RED], [6, 43.5, 11, 46.5, GREY]] },
 }, WOODS = { tree_round: ['#8fae5c', 2.4], tree_gold: ['#dfb04c', 2.4], tree_maple: ['#d08a4c', 2.4], elder_a: ['#5f8a5e', 4.4], elder_b: ['#5f8a5e', 4.4], bamboo: ['#9fbf62', 1.6] };
 const K = 4, EDGE = 5; // dots of the painting per metre; metres of air round it
 const hex = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
