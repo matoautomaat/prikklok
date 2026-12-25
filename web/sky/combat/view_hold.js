@@ -50,14 +50,14 @@ function share(B, side, k) {
 }
 
 // ---------- the body in the way: a few round bars from bone to bone, and the shaft keeps clear of them and of the ground
-// [from bone, to bone, how thick] or [bone, how thick, from, to] in the axes of that bone: hem, long skirt, gourd, cloak
-const BARS = [['hips', 'chest', .18], ['hips', .2, [0, -.2, 0], [0, 0, 0]], ['chest', 'neck', .15], ['thigh_l', 'shin_l', .125], ['thigh_r', 'shin_r', .125], ['shin_l', 'foot_l', .075], ['shin_r', 'foot_r', .075], ['head', .19, [0, .14, 0], [0, .16, 0]],
+// [from bone, to bone, how thick] or [bone, how thick, from, to] in the axes of that bone: hair, umbrella, hem, long skirt, gourd, cloak
+const BARS = [['hips', 'chest', .18], ['hips', .2, [0, -.2, 0], [0, 0, 0]], ['chest', 'neck', .15], ['thigh_l', 'shin_l', .125], ['thigh_r', 'shin_r', .125], ['shin_l', 'foot_l', .075], ['shin_r', 'foot_r', .075], ['head', .20, [0, .02, 0], [0, .2, 0]], ['chest', .085, [-.24, .22, -.165], [.28, -.4, -.17]],
   ['x_k0', .085, [-.01, -.06, .025], [-.01, -.14, .025]], ['x_k1', .085, [.03, -.06, .025], [.03, -.14, .025]], ['x_k5', .085, [-.01, -.06, .02], [-.01, -.14, .02]],
   ['x_m0', .09, [0, .16, .01], [-.02, -.16, -.01]], ['x_m1', .09, [0, .16, .03], [-.01, -.16, .03]], ['x_m5', .09, [.01, .16, 0], [.03, -.16, -.02]],
   ['x_gourd', .115, [-.025, -.03, .01], [-.025, -.12, .01]], ['x_cr1', .1, [.03, -.04, 0], [.03, -.25, 0]]];
 const bars = BARS.map(b => ({ a: V(), ab: V(), l: 1, r: 0 })), s = V(), c = V();
 function shape(B, broad) { BARS.forEach(([a, b, r, to], i) => {
-  const o = bars[i], own = typeof b === 'number'; o.r = !B[a] ? 0 : (own ? b : r) + (!B.x_m0 ? 0 : a[2] === 'k' ? .05 : a[0] === 't' ? .025 : 0) + (broad && (a === 'x_cr1' || a === 'hips' || a === 'chest') ? .06 : 0); if (!o.r) return;
+  const o = bars[i], own = typeof b === 'number'; o.r = !B[a] ? 0 : (own ? b : r) + (!B.x_m0 ? 0 : a[2] === 'k' ? .05 : a[0] === 't' ? .025 : 0) + (broad && (a === 'x_cr1' || a === 'hips' || a === 'chest' && !own) ? .06 : 0); if (!o.r) return;
   spot(o.a, B[a], own ? c.set(...r) : null); if (own) { c.set(...to); if (B.x_m0 && a[2] === 'k') c.y = -.38; spot(o.ab, B[a], c); } // a long skirt reaches to the knee
   else spot(o.ab, B[b]); o.ab.sub(o.a); o.l = o.ab.lengthSq() || 1;
 }); }
