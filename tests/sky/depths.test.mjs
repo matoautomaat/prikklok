@@ -1,6 +1,4 @@
 // The Lantern Deep: the rules (echo/rules/depths.js), the rooms and boons (combat/profile_depths.js) and the service that plays a room again.
-import { classOf, needOf, storeOf } from '../../web/sky/echo/rules/spells.js';
-import { usesNow } from '../../web/sky/combat/rt_spells.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createCore } from '../../supabase/functions/echo/rules/core.js';
@@ -8,6 +6,7 @@ import { serverEngine } from '../../supabase/functions/echo/sky/combat/profile_s
 import { rng } from '../../web/sky/echo/rules/rand.js';
 import { memoryDb } from '../../web/sky/echo/rules/memory.js';
 import * as D from '../../web/sky/echo/rules/depths.js';
+import { chargeStart, needOf, storeOf, usesNow } from '../../web/sky/combat/rt_spells.js';
 import { AT, LAYOUTS, bless, courseOf, mapOf, setupOf } from '../../web/sky/combat/profile_depths.js';
 import { fightPath, HUNT_VERSION } from '../../web/sky/combat/profile_path.js';
 import { createTape } from '../../web/sky/combat/profile_codec.js';
@@ -65,14 +64,23 @@ test('boons do what they say while you fight', () => {
     const burnt = boons => { const { F, advance } = open(ticket({ boons })), e = near(F, .9), was = e.hp; advance({ x: 0, z: 1, dodge: true }); for (let i = 0; i < 30; i++) { Object.assign(e, { x: F.fields[0]?.x ?? e.x, z: F.fields[0]?.z ?? e.z }); advance({ x: 0, z: 0 }); } return was - e.hp; };
     assert.equal(burnt([]), 0); assert.ok(burnt(['ember']) > 0);
   }
-  { const F = open(ticket({ boons: ['lungs', 'paper', 'paper'] })).F, a = F.hero; assert.ok(F.stats.skills.length); for (const id of F.stats.skills) assert.ok(classOf(id) === 'ultimate' ? a.charge[id] >= needOf(id) * .5 : usesNow(F, id) >= 1, 'spell ' + id + ' is ready'); assert.equal(a.shield, 30); }
+  { const a = open(ticket({ boons: ['paper', 'paper'] })).F.hero; assert.equal(a.shield, 30); }
+  { // begin with full lanterns: basic all its uses, medium one, an ultimate half; without the boon as every other fight
+    const skills = [1, 39, 8], of = boons => open(ticket({ boons, stats: { skills } })).F, full = of(['lungs']);
+    assert.deepEqual(of([]).hero.charge, chargeStart(skills)); assert.deepEqual(skills.map(id => usesNow(full, id)), [storeOf(1), 1, 0]); assert.equal(full.hero.charge[8], needOf(8) / 2);
+  }
   { // little life left: harder. The life you came with counts.
     const { F, advance } = open(ticket({ boons: ['last'], hp: 20 })); assert.equal(F.hero.hp, 20); const was = F.stats.attack; advance({ x: 0, z: 0 }); assert.ok(Math.abs(F.stats.attack / was - 1.4) < .01);
   }
-  { // who falls bursts, and charges your spells
-    const { F, advance } = open(ticket({ floor: 9, boons: ['burst', 'gulp'], stats: { attack: 90 } })); const [a, b] = F.enemies; b.x = a.x + 1; b.z = a.z; near(F); const ids = F.stats.skills; for (const id of ids) F.hero.charge[id] = 0; let fell = false, before = 0;
-    const was = b.hp; for (let i = 0; i < 200 && !fell; i++) { before = F.hero.charge[ids[0]]; advance({ x: 0, z: 0, attack: i % 6 === 0, assist: 1 }); fell = F.events.some(e => e.type === 'death'); } assert.ok(fell); assert.ok(F.hero.charge[ids[0]] >= Math.min(before + 3, needOf(ids[0]) * storeOf(ids[0])), 'three points for the one that fell'); assert.ok(b.hp < was);
+  { // who falls bursts, and charges your spells: more than the blows alone
+    const { F, advance } = open(ticket({ floor: 9, boons: ['burst', 'gulp'], stats: { attack: 90 } })); const [a, b] = F.enemies; b.x = a.x + 1; b.z = a.z; near(F); for (const id in F.hero.charge) F.hero.charge[id] = 0; let fell = false, hits = 0;
+    const was = b.hp; for (let i = 0; i < 200 && !fell; i++) { advance({ x: 0, z: 0, attack: i % 6 === 0, assist: 1 }); fell = F.events.some(e => e.type === 'death'); hits += F.events.filter(e => e.type === 'hit' && e.from === F.player).length; } assert.ok(fell); assert.ok(F.hero.charge[1] >= 4 + Math.min(hits, 1), `${F.hero.charge[1]} after ${hits}`); assert.ok(b.hp < was);
   }
+});
+
+test('no boon speaks of breath any more, and rooms are won with spells that charge by striking', () => {
+  for (const b of D.BOONS) assert.doesNotMatch([...b.name, ...b.text].join(' '), /breath|lungs|灵息/i, b.id);
+  for (const seed of [2, 3, 4]) for (const room of [0, 1, 2]) { let cast = 0; const { F } = playRoom(ticket({ seed, room, stats: { skills: [1, 38, 23] } }), F => { cast += F.events.filter(e => e.type === 'cast').length; return hand(F); }); assert.equal(F.result, 'win'); if (room) assert.ok(cast > 0, 'at least one spell was full in a room'); }
 });
 
 test('a room played again gives the same end, life and all, also with every boon', () => {
