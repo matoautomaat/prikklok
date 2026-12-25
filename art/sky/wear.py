@@ -29,7 +29,7 @@ def spline(P, n):
     a, b, c, d = Q[i], Q[i + 1], Q[i + 2], Q[i + 3]; return .5 * (2 * b + (c - a) * u + (2 * a - 5 * b + 4 * c - d) * u ** 2 + (3 * b - a - 3 * c + d) * u ** 3)
 
 class Thing:
-    """parts, each smooth in itself. C: tint on the sheet; J: 0 the bone it sits on, 1 and 2 loose parts that move (wing left/right, lantern, breath)"""
+    """parts, each smooth in itself. C: tint on the sheet; J: 0 the bone it sits on, 1 and 2 loose parts that move (lantern, breath)"""
     def __init__(s): s.p, s.M, s.o, s.bone = [], np.eye(3), np.zeros(3), 0
     def at(s, x=0, y=0, z=0, r=None, k=1.):
         t = Thing(); t.p = s.p; t.M = s.M @ (r if r is not None else np.eye(3)) * k; t.o = s.o + s.M @ A(x, y, z); t.bone = s.bone; return t
@@ -196,17 +196,17 @@ def lamp(): # on a bent bamboo rod over the left shoulder
     l.lathe([(0, -.022), (.018, -.022), (.021, -.026), (.021, -.034), (.012, -.036)], 14, 'wood', '#7a4a34', out=(0, -.03, 0)); l.lathe([(.020, -.034), (.042, -.045), (.056, -.066), (.060, -.088), (.056, -.110), (.042, -.131), (.020, -.142)], 20, 'lant', out=(0, -.088, 0)); l.lathe([(.012, -.140), (.021, -.142), (.021, -.150), (.018, -.154), (0, -.154)], 14, 'wood', '#7a4a34', out=(0, -.14, 0))
     l.at(0, -.160, 0).ball(.0068, 'gold', seg=7, rows=5); l.lathe([(.003, -.164), (.007, -.172), (.0105, -.212), (0, -.213)], 9, 'fold', '#d2453a', out=(0, -.19, 0)); return t
 LAMP = (-.318, .385, .116)
-def wings():
-    t = Thing(); t.at(0, .02, .016).sheet([(-.030, -.060), (.030, -.060), (.036, 0), (.030, .060), (-.030, .060), (-.036, 0)], 'wood', '#b88a58', thick=.012, step=.03, edge='#8a5a3a'); up = [(0, .030), (.060, .105), (.140, .175), (.230, .215), (.300, .212), (.322, .185), (.300, .150), (.318, .110), (.290, .075), (.296, .034), (.262, .004), (.256, -.038), (.215, -.060), (.196, -.100), (.150, -.112), (.112, -.150), (.070, -.150), (.034, -.100), (.0, -.030)]
-    for s, b in ((1, 1), (-1, 2)):
-        w = t.on(b).at(s * .026, .02, .030, rot('y', -s * .42) @ (np.diag([s, 1, 1]) if s < 0 else np.eye(3))); Q = [tuple(q) for q in up]; n = len(w.p); w.sheet(spline(np.r_[Q, Q[:1]], 78)[:-1], 'wing', z=lambda x, y: .05 * x + .10 * x * (x - .32) * -1.2 + .010 * sin(x * 38 + y * 8), thick=.003, step=.028, box=((0, -.155), (.325, .22)), edge='#d2453a')
-        zz = lambda x, y: .05 * x + .10 * x * (x - .32) * -1.2 + .010 * sin(x * 38 + y * 8)
-        for g in ([(0, .010), (.10, .120), (.21, .195), (.300, .205)], [(0, .004), (.12, .070), (.22, .098), (.308, .108)], [(0, -.004), (.11, .010), (.19, .012), (.286, .030)], [(0, -.012), (.08, -.040), (.15, -.072), (.210, -.066)], [(0, -.020), (.04, -.070), (.075, -.120), (.090, -.146)]): c = spline([(x, y, 0) for x, y in g], 9); c[:, 2] = zz(c[:, 0], c[:, 1]) + .004; w.tube(c, np.linspace(.0042, .0018, 9), 'wood', '#c79a56', 5)
-        for q in w.p[n:]: # a mirrored piece is inside out
-            if s < 0: q['F'] = q['F'][:, ::-1]
-            a, b_, c = (q['V'][q['F'][:, i]] for i in range(3)); fn = np.cross(b_ - a, c - a); 
-            if (fn * q['N'][q['F']].mean(1)).sum() < 0: q['N'] = -q['N']
-        w.at(0, 0, .002).ball((.012, .040, .010), 'felt', '#c23a2c', 8, 6)
+def wings(): # the id is old; what it is now: a painted scroll for on the way, rolled up, slanted over the back
+    t = Thing().at(0, .015, .052, rot('z', .42)); H, r = .168, .043
+    t.lathe([(r, -H), (r + .0016, -H + .004), (r, -H + .010), (r, H - .010), (r + .0016, H - .004), (r, H)], 26, 'scroll', out=(0, 0, 0))
+    for s in (1, -1):
+        e = t.at(0, s * H, 0, None if s > 0 else rot('x', math.pi)); a = np.linspace(0, 3.2 * TAU, 60); e.lathe([(r, 0), (r * .5, -.004), (.012, -.006)], 24, 'felt', '#f3e6c8', out=(0, -1, 0)); e.tube(stack3([(.014 + .0072 * a / TAU) * sin(a), -.0025 + 0 * a, (.014 + .0072 * a / TAU) * cos(a)], -1), .0014, 'felt', '#b9925e', 4) # you see how it is rolled
+        e.lathe([(.013, -.01), (.013, .014), (.021, .018), (.024, .028), (.018, .040), (.008, .046), (0, .047)], 14, 'wood', '#6d3b30', out=(0, .02, 0)); e.lathe([(.0145, .010), (.0175, .013), (.0145, .016)], 14, 'gold', out=(0, .013, 0))
+    t.tube(stack3([(r + .0022) * sin(.9) + 0 * np.linspace(0, 1, 7), np.linspace(-H + .004, H - .004, 7), (r + .0022) * cos(.9) + 0 * np.linspace(0, 1, 7)], -1), .0026, 'felt', '#efdcb2', 5) # the free edge of the paper
+    a = np.linspace(0, TAU, 27)
+    for y in (-.014, .0, .014): t.tube(stack3([(r + .0035) * sin(a), y + .0025 * sin(a * 2), (r + .0035) * cos(a)], -1), .0056, 'felt', '#c8392c', 5, close=False)
+    k = t.at(0, 0, r + .008); k.ball((.013, .012, .009), 'felt', '#d2453a', 10, 7)
+    for s in (1, -1): k.tube(spline([(0, 0, .002), (s * .026, .020, .007), (s * .046, .012, .004), (s * .034, -.008, .005), (0, 0, .004)], 15), .0052, 'felt', '#d2453a', 5); k.tube(spline([(0, 0, .003), (s * .012, -.030, .004), (s * .020, -.062, .000)], 9), .0045, 'felt', '#c8392c', 5); f = k.at(s * .020, -.062, 0); f.lathe([(.003, 0), (.007, -.006), (.0095, -.040), (0, -.041)], 9, 'fold', '#e0a23a', out=(0, -.02, 0))
     return t
 def drum():
     t = Thing(); d = t.at(.0, -.01, .012, rot('x', PI / 2)); d = d.at(0, 0, 0, rot('z', 0)) # its axis points away from you
@@ -232,8 +232,8 @@ def kitten():
 HATS = {'straw': [(0, .97), (.04, .93), (.08, .84), (.11, .68), (.125, .3)], 'panda': [(-.05, .98), (0, 1.), (.05, .97), (.09, .85), (.12, .62), (.134, .3)], 'draco': [(-.05, .98), (0, 1.), (.05, .97), (.09, .85), (.12, .62), (.134, .3)], 'cook': [(0, .94), (.05, .94), (.10, .90), (.15, .8), (.18, .5)], 'winter': [(-.02, .99), (0, 1.), (.05, .97), (.09, .85), (.12, .62), (.134, .3)], 'flowers': [(-.012, 1.03), (.022, 1.03)], 'crown': None}
 HEAD, FACE, BACK = ('straw', 'panda', 'draco', 'cook', 'flowers', 'winter', 'crown'), ('shades', 'fox'), ('basket', 'lamp', 'wings', 'drum', 'kitten')
 # where a thing on the back sits (from the middle of the back: x, y, away), and where its loose part turns
-SEAT = {'basket': (-.022, -.005, .008), 'lamp': (0, 0, .0), 'wings': (0, .03, .010), 'drum': (-.022, -.015, .012), 'kitten': (-.022, .0, .010)}
-HINGE = {'lamp': [LAMP], 'wings': [(.026, .02, .030), (-.026, .02, .030)], 'kitten': [(.012, -.02, .08)]}
+SEAT = {'basket': (-.022, -.005, .008), 'lamp': (0, 0, .0), 'wings': (0, .01, .008), 'drum': (-.022, -.015, .012), 'kitten': (-.022, .0, .010)}
+HINGE = {'lamp': [LAMP], 'kitten': [(.012, -.02, .08)]}
 
 # ================================================================ who wears it
 def read(p):

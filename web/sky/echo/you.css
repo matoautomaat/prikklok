@@ -87,3 +87,4 @@
 }
 @media (min-width: 1100px) and (min-height: 640px) { .you-col { gap: 11px; --z: 64px; } .you-col.is-left { left: 9%; } .you-col.is-right { right: 9%; } .sky .you-line { min-height: 32px; padding: 6px 0; font-size: 15px; } .sky .you-in h2 { margin-top: 20px; } .bg-large { transform: scale(1.5); } }
 @media (prefers-reduced-motion: reduce) { .you-tile.is-glow { animation: none; } }
+.sky[data-view=book] .sky-turn { display: none !important; } /* the book reads well upright: nobody has to turn his phone for it */
