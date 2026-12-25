@@ -3,6 +3,10 @@
 import { createArc } from './view_arc.js';
 import { ANSWER, BEHIND, EVENT_NOTES, OWN_NOTES } from './sound_own.js';
 import * as MOVES from './sound_moves.js'; // MOVES
+import { DODGE } from './sound_dodge.js'; // DODGE
+import { desk } from './sound_level.js';
+import { trick } from './sound_tricks.js';
+import { createReady, habit } from './sound_ready.js';
 
 const motifs = {
   raijin: [0, 7, 12, 14, 7, 3, 5, 7, 0, 7, 12, 17, 15, 14, 12, 7],
@@ -25,19 +29,21 @@ const chimes = {
   eclipse:[0, -5, -12], shatter:[7, 12, 19], surge:[0, 12, 14], orbit:[7, 0, 7],
 };
 // where(animal) -> { x: -1 left .. 1 right of the picture, back: behind the lens or behind your back }
-const SIDE = new Set(['quick', 'call', 'mend', 'spring', 'own', 'warn', 'scrape', 'plant', 'click', 'dash', 'guard', 'seam', 'shaken', 'bonk', 'glance']);
+const SIDE = new Set(['quick', 'call', 'mend', 'spring', 'own', 'warn', 'scrape', 'plant', 'click', 'dash', 'guard', 'seam', 'shaken', 'bonk', 'glance', 'habit']);
+// What the animals say goes over its own slider, so you hear it through your own blows. A blow that lands has the slider of the blows; the rest is yours.
+const BLOWS = new Set(['hit', 'hurt', 'impact', 'stagger', 'phase', 'death', 'arc']);
 export function sound(audio, where = null) {
   let pan = 0, cuts = 0;
   let motif, beat = 0, next = 0, noise, busy = 0, start = 0;
   let playing = false, stroke = null, fight = null;
-  const arc = createArc(audio);
+  const arc = createArc(audio), ready = createReady(audio, where); let road = 'you';
   function play(from, to, dur, vol, wave = 'sine', lag = 0, music = false) {
     const bus = audio?.tap;
     if (!bus?.ctx || !(music ? bus.music : bus.loud)) return;
     const c = bus.ctx, now = c.currentTime, t = now + lag;
     if (now - start > .07) { busy = 0; start = now; }
     if (!music && ++busy > 10 && !warning) return;
-    const env = c.createGain(), out = music ? bus.mus : bus.sfx;
+    const env = c.createGain(), board = music ? null : desk(bus), out = music ? bus.mus : board[road];
     if (pan && !music && c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = pan; env.connect(p); p.connect(out); } else env.connect(out);
     env.gain.setValueAtTime(0, t); env.gain.linearRampToValueAtTime(vol, t + .005); env.gain.exponentialRampToValueAtTime(.0001, t + dur);
     let voice;
@@ -54,19 +60,21 @@ export function sound(audio, where = null) {
       voice = c.createOscillator(); voice.type = wave; voice.frequency.setValueAtTime(from, t); voice.frequency.exponentialRampToValueAtTime(to, t + dur);
       voice.connect(env);
     }
+    if (board && !board.claim(road, vol, voice, env, t, t + dur)) return;
     voice.start(t); voice.stop(t + dur);
   }
   // still: the fight stands behind an open page.
   function update(f, still = false) {
-    fight = f; arc.update(f, still); if (still) return;
+    fight = f; arc.update(f, still); ready.update(f, still); if (still) return; road = 'you';
     // A soft rush begins with the arm. It never schedules a hit in advance,
     // so a dodge feint or a miss cannot sound like a successful connection.
     const action = f?.hero?.action;
     if (action !== stroke) {
       stroke = action;
       if (action?.kind === 'swing' && !action.pulses) {
+        if (action.answer) notes(DODGE.draw); // DODGE
         const rise = action.combo === 2;
-        play(rise ? 780 : 530, rise ? 5200 : 3200, Math.max(.055, action.contact - action.t + .04), .142, 'wind');
+        play(rise ? 780 : 530, rise ? 3900 : 3200, Math.max(.055, action.contact - action.t + .04), .09, 'wind');
       }
     }
     const boss = f?.primary?.boss;
@@ -87,9 +95,9 @@ export function sound(audio, where = null) {
   const notes = list => { for (const n of list) play(...n); };
   function cue(e) {
     const at = SIDE.has(e.type) && where?.(e.shape?.source || e.to || e.from) || null;
-    pan = at ? at.x * (at.back ? .9 : .55) : 0;
+    pan = at ? at.x * (at.back ? .9 : .55) : 0; road = SIDE.has(e.type) || e.type === 'help' ? 'warn' : BLOWS.has(e.type) ? 'hit' : 'you';
     if (at?.back && e.type === 'warn') { warning = true; notes(BEHIND); warning = false; }
-    say(e); pan = 0;
+    say(e); pan = 0; road = 'you';
   }
   function say(e) {
     if (arc.cue(e, fight?.player)) return;
@@ -102,11 +110,11 @@ export function sound(audio, where = null) {
         }
         break;
       case 'swing':
-        if (e.combo === 3) play(1970, 146, .31, .26, 'wind');
-        else if (e.combo === 2) play(4620, 590, .136, .208, 'wind');
-        else play(3120, 290, .174, .215, 'wind');
+        if (e.combo === 3) play(1700, 146, .31, .24, 'wind');
+        else if (e.combo === 2) play(3000, 590, .136, .15, 'wind');
+        else play(2300, 290, .174, .15, 'wind');
         break;
-      case 'dodge': play(1100, 3100, .24, .229, 'wind'); break;
+      case 'dodge': case 'spent': case 'clear': case 'counter': notes(DODGE[e.type]); break; // DODGE
       case 'hit': case 'hurt': case 'impact':
         play(e.heavy ? 123 : 201, 49, .21, e.heavy ? .165 : .119);
         play(pitch * 3, pitch, .17, .22, 'wind');
@@ -118,9 +126,11 @@ export function sound(audio, where = null) {
         }
         break;
       case 'cast': play(pitch * .39, pitch * 1.6, .29, .081, 'triangle'); break;
-      case 'quick': case 'call': case 'mend': case 'spring': warning = true; notes(MOVES[e.type](e)); warning = false; break; // MOVES
+      case 'quick': if (!e.land && ready.speaks(e.to)) break; // its own body is heard already (sound_ready.js)
+      // falls through
+      case 'call': case 'mend': case 'spring': warning = true; notes(MOVES[e.type](e)); warning = false; break; // MOVES
       case 'warn': {
-        if (e.from?.cue?.light) break; // MOVES: a quick blow has its own short sound (sound_moves.js)
+        if (e.from?.cue?.light || ready.speaks(e.from)) break; // a quick blow has its own short sound (sound_moves.js), and who has a body is heard in its own way (sound_ready.js)
         const [root, step, lag] = calls[e.shape?.move] || calls.charge;
         const own = e.from?.cue?.own ? .45 : 1; // its own first move has its own sounds: this only opens the door
         warning = true;
@@ -147,23 +157,25 @@ export function sound(audio, where = null) {
       }
       case 'own': { const f = OWN_NOTES[e.name]; warning = true; if (f) notes(f(e.step)); warning = false; break; }
       case 'guard': case 'seam': case 'shaken': case 'bonk': case 'glance': case 'help': notes(EVENT_NOTES[e.type](e)); break;
+      case 'trick': notes(trick(e)); break;
+      case 'habit': notes(habit(e)); break;
       case 'answer': if (ANSWER[e.species] && cuts++ % 2 === 0) notes(ANSWER[e.species](cuts >> 1)); break;
       // The small sounds of one kind of animal (view_tells.js): dry and close, no tune.
       case 'scrape': play(900 + e.step * 260, 380, .13, .2 + e.step * .03, 'wind'); break;
-      case 'plant': play(148, 62, .16, .2); play(2300, 420, .07, .24, 'wind'); play(520, 300, .09, .06, 'triangle'); break;
-      case 'click': play(1480 + e.step * 420, 980 + e.step * 260, .05, .13, 'triangle'); play(5200, 2600, .035, .2, 'wind'); break;
-      case 'dash': play(420, 1900, .2, .26, 'wind'); play(170, 88, .16, .1); break;
+      case 'plant': play(148, 62, .16, .08); play(1900, 420, .07, .16, 'wind'); play(420, 240, .1, .1, 'triangle'); break;
+      case 'click': play(1480 + e.step * 420, 980 + e.step * 260, .05, .13, 'triangle'); play(4200, 2400, .035, .12, 'wind'); break;
+      case 'dash': play(420, 1900, .2, .2, 'wind'); play(340, 180, .16, .08, 'triangle'); break;
       case 'pour':
         for (let i = 0; i < 2; i++) { play(1250 + i * 240, 830, .05, .12, 'triangle', i * .06); play(3900, 2100, .03, .12, 'wind', i * .06); }
         play(2100, 520, .42, .17, 'wind', .16); play(640, 300, .2, .05, 'sine', .22); break;
       case 'splash': play(1500, 300, .34, .24, 'wind'); play(e.lead ? 740 : 420, e.lead ? 1480 : 260, .16, .06); break;
       // A dodge at the last moment: one bright, short stroke, so you know without looking.
-      case 'perfect': play(1568, 1568, .3, .085, 'triangle'); play(2349, 2349, .46, .06, 'sine', .045); play(5200, 7400, .16, .12, 'wind'); break;
+      case 'perfect': notes(DODGE.perfect); break; // DODGE
       case 'shield': case 'ready': case 'heal': case 'protected':
-        for (let i = 0; i < 3; i++) { const n = 586 * [1, 1.5, 2][i]; play(n, n, .34, e.type === 'ready' ? .016 : .048, 'sine', .049 * i); }
+        for (let i = 0; i < 3; i++) { const n = 586 * [1, 1.5, 2][i]; play(n, n, .34, e.type === 'ready' ? .012 : .03, 'sine', .049 * i); }
         break;
       case 'stagger': case 'phase': case 'death': play(490, 73, .72, .12, 'triangle'); play(820, 73, .55, .28, 'wind'); break;
     }
   }
-  return { update, cue };
+  return { update, cue, ready };
 }

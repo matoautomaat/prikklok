@@ -5,6 +5,7 @@
 import one from './sound_spell_1.js';
 import two from './sound_spell_2.js';
 import three from './sound_spell_3.js';
+import { desk } from './sound_level.js'; // HIT
 const SETS = [one, two, three];
 export const HEARD = new Set(SETS.flatMap(s => s.ids));
 
@@ -25,7 +26,7 @@ export function ring(seconds, fn, peak = .6, lap = .15) { const all = wave(secon
 
 export function createSpellSound(audio) {
   const store = new Map(), queue = []; let home = null, bus = null, fight = null, known = ''; const held = new Set();
-  const open = () => { const t = audio?.tap; if (!t?.ctx || !t.loud) return null; if (home !== t.ctx) { home = t.ctx; store.clear(); held.clear(); known = ''; bus = home.createGain(); bus.gain.value = .8; bus.connect(t.sfx); } return t; };
+  const open = () => { const t = audio?.tap; if (!t?.ctx || !t.loud) return null; if (home !== t.ctx) { home = t.ctx; store.clear(); held.clear(); known = ''; bus = home.createGain(); bus.gain.value = 1; bus.connect(desk(t).small); /* HIT: one limiter for all */ } return t; };
   function buffer(id, name) {
     const key = id + name; if (store.has(key)) return store.get(key); const f = SETS.find(s => s.make[id]?.[name])?.make[id][name]; if (!f) return null;
     let b = null; try { const d = f(); b = home.createBuffer(1, d.length, RATE); b.getChannelData(0).set(d); } catch { b = null; } store.set(key, b); return b;
@@ -33,7 +34,7 @@ export function createSpellSound(audio) {
   function node(id, name, vol, { lag = 0, rate = 1, pan = 0 } = {}, loop = false) {
     if (!open() || !store.has(id + name)) return null; const b = store.get(id + name); if (!b) return null; // never worked out in the middle of a spell
     const s = home.createBufferSource(), g = home.createGain(); s.buffer = b; s.loop = loop; if (s.playbackRate) s.playbackRate.value = rate; g.gain.value = loop ? 0 : vol; s.connect(g);
-    if (pan && home.createStereoPanner) { const q = home.createStereoPanner(); q.pan.value = max(-1, min(1, pan)); g.connect(q); q.connect(bus); } else g.connect(bus); s.start(home.currentTime + lag); return { s, g };
+    if (pan && home.createStereoPanner) { const q = home.createStereoPanner(); q.pan.value = max(-1, min(1, pan)); g.connect(q); q.connect(bus); } else g.connect(bus); if (!loop && !desk(audio.tap).claim('small', vol, s, g, home.currentTime + lag, home.currentTime + lag + (b.duration || 1) / rate)) return null; /* HIT */ s.start(home.currentTime + lag); return { s, g };
   }
   const S = {
     play(id, name, vol = .5, o) { return !!node(id, name, vol, o); },

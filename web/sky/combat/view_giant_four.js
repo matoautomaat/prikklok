@@ -2,6 +2,7 @@
 // Their great moves were made long ago for the slow fight (echo/beasts/<id>.js: sign_*, great_*, attack, special, open, roar, faint). Here those are
 // put on the clock of the rules: 0 .. .74 is the sign, 1 is the blow, after that the weight comes to rest. What is drawn round them is their own.
 import { crack, heart, ringTo, bow as arc } from './view_giant_wing.js';
+import { staged } from './view_giant_pose.js'; // what each blow shows before it lands
 const { sin, cos, min, max, PI, random } = Math, TAU = PI * 2;
 const copy = a => a.keys.map(([t, p, e]) => [t, { ...p }, e]), all = keys => { const s = new Set(); for (const [, p] of keys) for (const k in p) s.add(k); return s; };
 // a sign and the blow that belongs to it, as one movement
@@ -40,7 +41,7 @@ function giant(id) {
   const D = kinds[id], [deep, light, dust] = D.tint, H = D.h; const at = [D.heart[0], ...D.heart.slice(1).map(x => x * H)];
   return {
     tall: D.tall, room: D.room, heart: at, endTime: D.down + 1.9, steps: !!D.steps, clips: {},
-    build(A) { this.clips = D.map(A); for (const k in this.clips) for (const [, p] of this.clips[k].keys) if (p.fwd > 0) p.fwd *= .4; // it stands close: its head may come down on you, not past you
+    build(A) { this.clips = staged(id, D.map(A)); for (const k in this.clips) for (const [, p] of this.clips[k].keys) if (p.fwd > 0) p.fwd *= .4; // it stands close: its head may come down on you, not past you
       this.bare = { ...A.open, tracks: A.open.tracks }; this.daze = join2(A.broken, A.open); this.shut = A.shut; this.roar = A.roar; this.end = fallen(A.roar, A.faint); },
     see(K, B, e, s, dt, wind) {
       const { ink, p, q, r } = K, c = e.cue, t = K.age, o = s.open, busy = c && wind < 1 ? wind : 0, wild = e.phase === 3 ? 1 : e.phase === 2 ? .45 : 0; K.bone(p, B, ...at);

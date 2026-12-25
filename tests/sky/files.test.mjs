@@ -32,7 +32,8 @@ test('all scripts of the list are there, each once, and home comes without the o
   const S = scripts(); assert.deepEqual(Object.keys(S), ['start', 'home', ...LANDS.slice(1)]);
   for (const [k, l] of Object.entries(S)) { assert.equal(new Set(l).size, l.length, k); for (const f of l) assert.ok(existsSync(new URL(f, SKY)), f); if (k !== 'start') for (const f of l) assert.ok(!S.start.includes(f) && (k === 'home' || !S.home.includes(f)), f); }
   // 75: the open combat brought three small ones that the rules and the ground need (rt_exact, mood, spells). Not a door for more.
-  assert.ok(S.start.length + S.home.length <= 75, 'the first picture asks for ' + (S.start.length + S.home.length) + ' scripts');
+  // 76: playing together brought same_clock (the clock of the world, from the first step). 78: the combat round brought aside (the phone held upright) and forge (what your weapon is worth).
+  assert.ok(S.start.length + S.home.length <= 78, 'the first picture asks for ' + (S.start.length + S.home.length) + ' scripts');
 });
 test('what is asked for beforehand exists, for every land, quality and person', () => {
   for (const place of LANDS) for (const tier of [null, 'low', 'medium', 'high']) for (const who of ['lan', 'bo', 'xin', 'asami', 'masker']) { const l = first({ place, tier, look: { who, palette: 0, umbrella: 0 } }); assert.equal(new Set(l).size, l.length); for (const f of l) assert.ok(FILES[f], `${place} ${tier} ${who}: assets/${f} is not there`); }
