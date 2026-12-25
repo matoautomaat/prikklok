@@ -19,7 +19,7 @@ export const LENS = {
   tall: 6.2, // PHONE: the same for a phone held upright (it was 8.2: the animal was a stamp in a field of grass)
   near: 5, reach: .42, // PLAY: metres back on a wide screen, and so much more for every metre between you two
   better: .25, itch: .1, // so much better a place must be, for so long, before the lens leaves where it is
-  flat: .3, thumb: [.42, .7], // PHONE: a swipe a hair too slow for a dodge tips the view as well: never further than flat .. steep, and after a while it is back where you can read the animal
+  flat: .3, thumb: [.42, .7], // PHONE: a quick swipe tips the view as well: never further than flat .. steep, and after a while it is back where you can read the animal
   yours: 1.2, keep: 5, // seconds: you turned it, it waits; so long after that it only comes for somebody you cannot see
 };
 const SIDES = 24, WAY = 2 * PI / SIDES, DOWN = .36; // places round you of which it knows if the ground is in the way
