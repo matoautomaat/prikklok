@@ -12,6 +12,7 @@ import { ready } from './view_ready.js';
 import { combatFraming, threat, steer } from './framing.js';
 import { createFightLens, flicker } from './fight_lens.js'; // CAMERA
 import { nextOf } from './rt_target.js'; // CAMERA
+import { createGrowBar } from './grow_bar.js'; // GROW
 import { createHud } from './interface.js';
 import { createJournal } from './journal.js';
 import { createPadMenu } from './pad_menu.js'; // SCREEN
@@ -93,6 +94,7 @@ export function createHunt(context) {
     answer.then(a => { if (disposed) return; if (a.how === 'old') line.renew(); tell({ answer: a }); }, e => { if (disposed || e?.code === 'kept') return; if (e?.code === 'old') line.renew(); tell({ code: e?.code || 'refused' }); });
   }
   const blocked = () => journal.open || !available() || active;
+  const angry = () => { for (const o of parts.wild?.list.values() || []) if (o.anger) return true; return false; }; // GROW
   const fighting = () => active ? F : null; // not a swing in the air and not the moment after the last blow
   const menu = (tab, id) => {
     if (active && tab !== 'settings' || !active && !available()) return;
@@ -109,6 +111,7 @@ export function createHunt(context) {
   // SCREEN: a reason to go on after a win: who is awake close by.
   const nearest = () => { let b = null, d = 45; for (const o of parts.wild?.list.values() || []) { if (!o.B || !o.here || o.bye || o.out || o.gift || o.inCombat || Math.abs(foot(o) - p.y) > 8 || o.wild.level > hero().level + 4) continue; const q = distance(o.b, p); if (q < d) { d = q; b = o; } } return b && { name: hud.name({ species: b.wild.species, stage: b.wild.stage }), level: b.wild.level }; };
   const hud = createHud({ ...context, settings, word, menu, back, start, near: nearest });
+  const grow = createGrowBar({ root, plate: root.querySelector('.rt-player strong'), word, settings, hero, name: () => context.name || t('who.' + context.save.look.who) }); // GROW
   const padMenu = createPadMenu({ root, open: () => menu('gear'), free: () => !blocked() }); // SCREEN: a controller in the menus
   const controller = createController({ root, input, cam, settings, skills: () => options.stats.skills, fight: fighting, available, menu, start, back, pick: (x, y) => hud.pick(x, y), paused: () => journal.open });
   const challenge = () => {
@@ -288,8 +291,6 @@ export function createHunt(context) {
     answer.then(a => {
       clearTimeout(slowly); if (disposed) return; hud.card.quiet();
       if (a.how === 'old') { line.renew(); return; }
-      const up = (a.hero?.level ?? 0) > before;
-      if (up) audio.play('finish'); // a new level is worth a sound and a word, not a card over the field
       reward(a, { names }, before); lay(a, fell); // REWARD, FINDS
     }, e => {
       clearTimeout(slowly); if (disposed) return; hud.card.quiet();
@@ -580,6 +581,7 @@ export function createHunt(context) {
       }
       if (active) { camera(dt, L); hud.update(F, events, dt); }
     }
+    if (grow.step(dt, { fight: active, danger: ending || waitFor > 0 || angry(), away: journal.open || !active && !available() })) view.sound({ type: 'level' }); // GROW
     yard?.push(p); yard?.frame(journal.open ? 0 : dt, events, p); // HANDS
     options.low = settings.particles === 'low' || settings.particles === 'auto' && w.tier === 'low';
     options.reduced = settings.reduced; options.signs = signsOf(settings) /* MARKS */; options.aim = active && F ? controller.preview : null;
@@ -607,6 +609,6 @@ export function createHunt(context) {
       view.pose(F, X, dt, options);
     },
     stop() { if (open) halfway(); resolve?.({ how: 'left' }); },
-    dispose() { disposed = true; w.brawl = brawl = 0; this.stop(); if (spare) beasts.free(spare.B); off(); controller.dispose(); padMenu.dispose(); journal.dispose(); moods.dispose(); hud.dispose(); yard?.dispose(); view.dispose(); line.dispose(); },
+    dispose() { disposed = true; w.brawl = brawl = 0; this.stop(); if (spare) beasts.free(spare.B); off(); controller.dispose(); padMenu.dispose(); journal.dispose(); moods.dispose(); grow.dispose(); hud.dispose(); yard?.dispose(); view.dispose(); line.dispose(); },
   };
 }
