@@ -47,10 +47,12 @@ export async function createRound(X, link) {
   const keep = (shift, n) => { const id = SHIFTS[shift].id; if (n <= (stars[id] | 0)) return; stars[id] = n; try { win.localStorage.setItem(KEY, JSON.stringify({ stars })); } catch { /* full or private: only now, then */ } };
 
   // mode: '' | 'sheet' | 'lobby' | 'start' (the lens goes up, the paint gets ready) | 'round' | 'result'
-  let mode = '', shift = 0, dead = false, stage = null, cooks = null, built = -1, sound = null, R = null, lens = null, undo = [], ask = null, slept = 0, visit = 0, shown = '', tick_ = 0, away = 0;
+  let mode = '', shift = 0, dead = false, stage = null, cooks = null, built = -1, sound = null, R = null, lens = null, undo = [], ask = null, slept = 0, visit = 0, shown = '', tick_ = 0, away = 0, team = null; // team: who cooked together just now
   { let last = 0; SHIFTS.forEach((s, i) => { if (opens(i, stars)) last = i; }); shift = last; }
   const hud = createHud(env), guard = (what, f) => { try { return f(); } catch (e) { if ((faults[what] = (faults[what] || 0) + 1) < 3) console.error('sky: cook ' + what, e); return undefined; } }, faults = {};
-  const net = createNet({ door: link, now, get me() { return link.me; } });
+  // The table knows you by the name you have on the line. Another name (you were not online yet, or signed in again): a new one, never in the middle of a round
+  const say = {}, nobody = { table: null, tables: [] }; let net_ = null, called = ''; const net = () => net_ || nobody;
+  function wire() { const m = link.me; if (!m || m === called || mode && net_?.table) return; net_?.dispose(); called = m; net_ = createNet({ door: link, now, me: m, on: say }); }
 
   // ---------------------------------------------------------------- taking the screen, taking the kitchen, and giving it all back
   function screen_() { // the buttons of the walk go away, the thumbs are ours
@@ -67,10 +69,10 @@ export async function createRound(X, link) {
     seat_(true); c.layers.set(LAYER);
   }
   function back() { // may be called at any moment, and twice
-    const l = undo; undo = []; const was = mode; mode = ''; ours = false; lens = null; R = null; visit++; for (const f of l.reverse()) guard('back', f); guard('sound', () => { sound?.stop(); sound?.dispose?.(); }); sound = null;
+    const l = undo; undo = []; const was = mode; mode = ''; ours = false; lens = null; R = team = null; visit++; for (const f of l.reverse()) guard('back', f); guard('sound', () => { sound?.stop(); sound?.dispose?.(); }); sound = null;
     guard('hud', () => hud.hide()); shown = ''; guard('cooks', () => cooks?.remove()); guard('stage', () => { stage?.dispose(); }); cooks = stage = null; built = -1; if (was) { cam.glide?.(0.6); X.audio?.play?.('fold'); }
   }
-  function stop() { ask = null; guard('hud', () => hud.asked(null)); if (!mode) return; guard('net', () => net.leave()); back(); }
+  function stop() { ask = null; guard('hud', () => hud.asked(null)); if (!mode) return; guard('net', () => net().leave?.()); back(); }
 
   // ---------------------------------------------------------------- the lens: it glides up from where you look now, then it stands still
   const A = { p: new THREE.Vector3(), q: new THREE.Quaternion(), fov: 50, x: 0, y: 0 }, B = { p: new THREE.Vector3(), q: new THREE.Quaternion() }, M = new THREE.Matrix4(), V = new THREE.Vector3(), O = {};
@@ -96,35 +98,42 @@ export async function createRound(X, link) {
   const known = () => link.list().filter(q => q.id !== link.me).map(q => ({ id: q.id, name: q.name }));
   function sheet() { mode = 'sheet'; const o = { shift, stars: { ...stars }, line: link.on, people: known() }; shown = 'sheet' + JSON.stringify(o); hud.sheet(o); }
   function lobby(force) {
-    const q = net.table; if (!q) { if (mode === 'lobby') sheet(); return; } mode = 'lobby'; if (Number.isInteger(q.shift) && q.shift !== shift) { shift = q.shift; later(); }
-    const l = known(), name = id => l.find(k => k.id === id)?.name || '…', ids = q.ids || [], o = { host: !!q.host, shift, people: ids.map((id, i) => ({ id, name: id === link.me ? X.store?.name || '' : name(id), ready: !!q.ready?.[i], me: id === link.me, host: i === 0 })), others: l.filter(k => !ids.includes(k.id)).map(k => ({ ...k, asked: !!q.asked?.includes?.(k.id) })) }, s = 'lobby' + JSON.stringify(o); if (s === shown && !force) return; shown = s; hud.lobby(o);
+    const q = net().table; if (!q) { if (mode === 'lobby') sheet(); return; } mode = 'lobby'; if (q.shift !== shift) { shift = q.shift; later(); }
+    const l = known(), t = real(), ids = q.people.map(k => k.id), o = { host: q.mine, shift, people: q.people.map(k => ({ id: k.id, name: k.id === called ? X.store?.name || '' : k.name || '…', ready: k.ready, me: k.id === called, host: k.id === q.host })), others: q.mine ? l.filter(k => !ids.includes(k.id)).map(k => ({ ...k, asked: t - (invited.get(k.id) ?? -99) < ASKED })) : [] };
+    const u = 'lobby' + JSON.stringify(o); if (u === shown && !force) return; shown = u; hud.lobby(o);
   }
+  const invited = new Map(), invite = id => { if (net().ask?.(id)) invited.set(id, real()); };
   async function open(table = null) {
-    if (dead || mode || !place.part('kitchen')) return; ask = null; guard('hud', () => hud.asked(null)); screen_(); mode = 'sheet'; if (table) { net.join(table); lobby(true); if (mode !== 'lobby') sheet(); } else sheet(); later();
+    if (dead || mode || !place.part('kitchen')) return; ask = null; guard('hud', () => hud.asked(null)); screen_(); mode = 'sheet'; wire(); if (table && net().join?.(table)) { net().ready(true); lobby(true); } else sheet(); later();
   }
   const free = () => !mode && place.play() && !place.parts.combat?.on && !place.parts.combat?.paused && !root.classList.contains('is-chat') && !root.classList.contains('pz-on') && !(p.dead > 0);
   async function yes(o) { // wherever you are in this land: a cloud brings you to the kitchen
     const v = ++visit; if (!place.part('kitchen') || place.room !== 'kitchen') { const h = plan.toWorld(-16.6, plan.FLOOR, 0.3); await place.hop?.({ ...h, yaw: -1.571 + (site.yaw || 0) }); for (let i = 0; i < 80 && !dead && !(place.part('kitchen') && place.room === 'kitchen'); i++) { await new Promise(r => setTimeout(r, 150)); if (place.part('kitchen') === null) place.come(); } }
-    if (dead || v !== visit) return; if (!free() || !place.part('kitchen')) { net.leave(); return; } open(o.table);
+    if (dead || v !== visit) return; if (!free() || !place.part('kitchen')) return; open(o.table);
   }
 
   Object.assign(hud.on, {
-    shift(i) { if (!SHIFTS[i] || !opens(i, stars)) return; shift = i; if (mode === 'lobby') net.set(i); later(); if (mode === 'sheet') sheet(); else lobby(); },
-    alone() { if (mode === 'sheet' || mode === 'lobby') { net.leave(); begin({ shift, people: 1, seat: 0, seed: (Math.random() * 4294967296) >>> 0 }); } },
-    friends() { if (mode === 'sheet') { net.open(shift); lobby(true); } }, ask(id) { if (mode === 'sheet') net.open(shift); net.ask(id); lobby(); }, ready(v = true) { net.ready(v); lobby(); }, start() { if (mode === 'lobby') net.start(); },
-    join(v = true) { const o = ask; ask = null; hud.asked(null); if (!o) return; if (v === false) net.no?.(o.table); else yes(o); },
+    shift(i) { if (!SHIFTS[i] || !opens(i, stars)) return; if (mode === 'lobby' && !net().table?.mine) return; shift = i; if (mode === 'lobby') net().set(i); later(); if (mode === 'sheet') sheet(); else lobby(); },
+    alone() { if (mode === 'sheet' || mode === 'lobby') { net().leave?.(); solo(); } },
+    friends() { if (mode !== 'sheet') return; wire(); if (link.on && net().open?.(shift)) lobby(true); }, ask(id) { if (mode === 'lobby') { invite(id); lobby(); } }, ready(v = true) { net().ready?.(v); lobby(); }, start() { if (mode === 'lobby') net().start?.(); },
+    join(v = true) { const o = ask; ask = null; hud.asked(null); if (!o) return; if (v === false) net().no?.(o.table); else yes(o); },
     sound(name, n) { guard('sound', () => one(X.audio, name, n)); },
     again() { if (mode !== 'result') return; again(shift); }, next() { if (mode === 'result' && SHIFTS[shift + 1] && opens(shift + 1, stars)) again(shift + 1); }, stop,
   });
-  function again(i) { // alone: at once. With friends: back to the table, everybody presses ready again
-    const n = R?.net; shift = i; if (!n || !net.table) { net.leave(); begin({ shift: i, people: 1, seat: 0, seed: (Math.random() * 4294967296) >>> 0 }); return; }
-    calmdown(); mode = 'lobby'; if (net.table.host) net.set(i); lobby(true);
+  const solo = () => begin({ shift, people: 1, seat: 0, seed: (Math.random() * 4294967296) >>> 0 });
+  // Once more. Alone: at once. With friends everybody who presses comes to one new table: whoever is first opens it, and when two did, the one of the lowest seat stays
+  
+  function again(i) {
+    const mates = R?.net && link.on ? R.ids.filter(id => id !== called && known().some(q => q.id === id)) : [], seats = R?.ids; shift = i; if (!mates.length) { net().leave?.(); solo(); return; }
+    R = null; guard('sound', () => sound?.music(false)); net().leave(); wire(); team = { mates, seats }; mode = 'lobby'; if (!gather()) { net().open(i); for (const id of mates) invite(id); } lobby(true);
   }
-  function calmdown() { R = null; guard('sound', () => sound?.music(false)); }
+  function gather() { // true: we sit at the table of a friend of the last round
+    const q = net().table, mine = team.seats.indexOf(called); if (q && !(q.mine && q.people.length === 1 && q.state === 'open')) return false; const o = net().tables.filter(k => team.mates.includes(k.host) && k.n < 4 && (!q || team.seats.indexOf(k.host) < mine))[0]; if (!o) return false; net().join(o.id); net().ready(true); return true;
+  }
 
-  Object.assign(net.on, {
-    asked(who, i, table) { if (mode || !SHIFTS[i]) return; ask = { table: table ?? who.table, name: who.name || '…', shift: i, till: real() + ASKED, on: false }; }, lobby() { if (mode === 'lobby' || mode === 'sheet') lobby(); },
-    go(o) { if (mode === 'lobby' || mode === 'sheet' || mode === 'result') begin(o, true); }, left(name) { if (R?.net && name) guard('hud', () => hud.said?.(name)); }, lead() { /* net.js goes on by itself */ },
+  Object.assign(say, {
+    asked(who, i, table) { if (mode || !SHIFTS[i]) return; ask = { table, name: who.name || '…', shift: i, till: real() + ASKED, on: false }; }, lobby() { if (mode === 'lobby' || mode === 'sheet') lobby(); },
+    go(o) { if (mode === 'lobby' || mode === 'sheet') begin({ ...o, ids: net().table.people.map(q => q.id) }, true); else net().leave(); }, left(name) { if (R?.net && name && mode !== 'result') guard('hud', () => hud.said?.(name)); }, 
   });
 
   // ---------------------------------------------------------------- a round
@@ -132,8 +141,8 @@ export async function createRound(X, link) {
     if (dead || !place.part('kitchen')) return stop(); screen_(); shift = o.shift; const n = COOKS(o.people); hud.hide(); shown = '';
     build(shift); const looks = Array.from({ length: n }, (_, c) => { const seat = o.people === 1 ? 0 : c, id = o.ids?.[seat], F = seat === o.seat ? null : place.parts.friends?.figs?.get(id); return { look: seat === o.seat ? { ...X.save.look } : F ? { ...F.P.look } : { who: ['lan', 'bo', 'xin', 'asami'][seat % 4] }, color: COLORS[o.people === 1 ? c : seat], me: seat === o.seat }; });
     cooks.set(looks); stage.group.visible = true; take_(); if (!sound) { const old = X.audio; if (old) sound = guard('sound', () => createSound(old)) || null; } X.audio?.music?.('off');
-    const S = create({ shift, people: o.people, seed: o.seed }), play = friends ? net.play(S) : { S, seat: 0, leads: true, step: q => step(S, [q]), drawn: null };
-    R = { ...o, net: friends, play, drawn: createDrawn(), acc: 0, last: real(), t: 0, since: real(), going: false, held: { ...NONE }, sent: [0, 0], names: Array.from({ length: o.people }, (_, i) => (i === o.seat ? '' : known().find(q => q.id === o.ids?.[i])?.name || '…')), over: 0, told: false, hint: -1, hintT: 0, wasted: 0 }; R.drawn.reset(S); mode = 'start'; hud.update(S, mine(), lens, 0);
+    const S = create({ shift, people: o.people, seed: o.seed }), play = friends ? net().play(S) : { S, seat: 0, leads: true, step: q => step(S, [q]), drawn: null };
+    R = { ...o, net: friends, play, drawn: createDrawn(), acc: 0, last: real(), t: 0, since: real(), going: false, held: { ...NONE }, sent: [0, 0], names: o.names || [''], over: 0, told: false, hint: -1, hintT: 0, wasted: 0 }; R.drawn.reset(S); mode = 'start'; hud.update(S, mine(), lens, 0);
   }
   const mine = () => { const S = R.play.S; return S.at?.[R.play.seat ?? R.seat] ?? 0; };
   function happen(ev, S) {
@@ -146,7 +155,7 @@ export async function createRound(X, link) {
     const P = R.play, H = R.held; R.drawn.before(P.S); const q = { ...H }; R.sent = [H.mx, H.mz]; for (const k of PRESS) H[k] = 0; const n = P.S.cooks.length, ev = P.step(q); if (!R) return; if (P.S.cooks.length !== n) R.drawn.reset(P.S); R.drawn.after(P.S, R.acc); R.acc -= DT; happen(ev, P.S);
   }
   function frame(dt) {
-    const t = real(), S0 = R.play.S, el = Math.max(0, t - R.last); R.last = t; R.t += dt; env.kitchen.layers(LAYER, true); // a part of the room that was out of the picture comes back with its old mask
+    const t = real(), S0 = R.play.S, el = Math.max(0, t - R.last); R.last = t; R.t += dt;
     if (!R.going) { const ready = (look.waiting || 0) === 0 && t - R.since > 0.25 || t - R.since > READY, due = !R.net || now() >= R.at; if (ready && due && lens.k >= 1) { R.going = true; mode = 'round'; R.acc = 0; hands(); for (const k of PRESS) R.held[k] = 0; guard('sound', () => sound?.music(true)); } }
     else { R.acc += Math.min(el, CATCH * DT); if (hands() && R.acc > 0 && R.acc < DT && S0.ph === 'play') tick(); let n = 0; while (R && R.acc >= DT && n++ < CATCH) tick(); if (!R) return; if (R.acc > DT) R.acc = DT; }
     const P = R.play, S = P.S, c = mine(), other = R.net && P.drawn ? i => (i === c ? null : P.drawn(i)) : null, L = R.drawn.draw(dt, R.going ? R.acc : 0, other);
@@ -155,24 +164,24 @@ export async function createRound(X, link) {
     if (S.ph === 'over' && !R.told && (R.over += dt) > (R.net ? 1.1 : 0.7)) end(S);
   }
   function end(S) { // also with friends the ticks go on a little: who is behind hears the last points
-    R.told = true; mode = 'result'; const r = result(S), was = stars[SHIFTS[shift].id] | 0, n = r.stars ?? starsOf(shift, R.people, r.points); keep(shift, n); hud.result(r, { shift, names: R.names, mine: R.play.seat ?? R.seat, best: was, next: !!SHIFTS[shift + 1] && opens(shift + 1, stars), friends: R.net, host: !!net.table?.host });
+    R.told = true; mode = 'result'; const r = result(S), was = stars[SHIFTS[shift].id] | 0, n = r.stars ?? starsOf(shift, R.people, r.points); keep(shift, n); hud.result(r, { shift, names: R.names, mine: R.play.seat ?? R.seat, best: was, next: !!SHIFTS[shift + 1] && opens(shift + 1, stars), friends: R.net, host: !!net().table?.mine });
   }
 
   // ---------------------------------------------------------------- every picture, and the world around it
   function update(dt) {
-    if (dead) return; guard('net', () => net.update(dt)); 
+    if (dead) return; if (!mode && link.me !== called) wire(); guard('net', () => net_?.update(dt)); if (ours) env.kitchen?.layers(LAYER, true); // a part of the room that was out of the picture comes back with its old mask
     if (mode) { if (place.parts.combat?.on || p.dead > 0 || !place.play() || !place.part('kitchen')) return stop(); }
     else if (ask) { const t = real(); if (t > ask.till) { ask = null; hud.asked(null); } else { const f = free(); if (f !== ask.on) { ask.on = f; hud.asked(f ? { name: ask.name, shift: ask.shift } : null); if (f) X.audio?.play?.('pick'); } } }
-    if (mode === 'lobby' && !link.on && (away += dt) > 6) { away = 0; net.leave(); sheet(); } // a phone that slept for a moment gets its line back
-    if ((mode === 'sheet' || mode === 'lobby') && (tick_ -= dt) < 0) { tick_ = 0.5; if (mode === 'lobby') lobby(); else { const o = { shift, stars: { ...stars }, line: link.on, people: known() }; if (shown !== 'sheet' + JSON.stringify(o)) sheet(); } }
+    if (mode === 'lobby' && !link.on && (away += dt) > 6) { away = 0; net().leave?.(); sheet(); } // a phone that slept for a moment gets its line back
+    if ((mode === 'sheet' || mode === 'lobby') && (tick_ -= dt) < 0) { tick_ = 0.5; if (mode === 'lobby') { if (team) gather(); lobby(); } else { const o = { shift, stars: { ...stars }, line: link.on, people: known() }; if (shown !== 'sheet' + JSON.stringify(o)) sheet(); } }
     if (R) { try { frame(dt); bad = 0; } catch (e) { if (bad++ < 3) console.error('sky: cook', e); if (bad > 20) stop(); } } // a picture that fails is no more than that, twenty in a row and you stand in the kitchen again
   }
-  let bad = 0; const seen = () => { if (doc.hidden) slept = Date.now(); else { if (slept && mode && Date.now() - slept > GONE * 1000) stop(); slept = 0; if (R) { R.last = real(); for (const k of PRESS) R.held[k] = 0; } } }, lost = () => stop();
+  wire(); let bad = 0; const seen = () => { if (doc.hidden) slept = Date.now(); else { if (slept && mode && Date.now() - slept > GONE * 1000) stop(); slept = 0; if (R) { R.last = real(); for (const k of PRESS) R.held[k] = 0; } } }, lost = () => stop();
   doc.addEventListener('visibilitychange', seen); win.addEventListener('pagehide', lost); canvas.addEventListener('webglcontextlost', lost);
 
   return {
-    open, update, stop, get busy() { return R || mode === 'start' ? 'cook' : ''; }, get menuOpen() { return !!mode; }, get mode() { return mode; }, get round() { return R; }, get lens() { return lens; }, get stage() { return stage; }, hud, net, stars, version: VERSION,
+    open, update, stop, get busy() { return ours ? 'cook' : ''; }, get menuOpen() { return !!mode; }, get mode() { return mode; }, get round() { return R; }, get lens() { return lens; }, get stage() { return stage; }, hud, stars, get net() { return net_; }, version: VERSION,
     line() { away = 0; },
-    dispose() { if (dead) return; stop(); dead = true; doc.removeEventListener('visibilitychange', seen); win.removeEventListener('pagehide', lost); canvas.removeEventListener('webglcontextlost', lost); guard('net', () => net.dispose()); guard('hud', () => hud.dispose()); probe.remove(); },
+    dispose() { if (dead) return; stop(); dead = true; doc.removeEventListener('visibilitychange', seen); win.removeEventListener('pagehide', lost); canvas.removeEventListener('webglcontextlost', lost); guard('net', () => net_?.dispose()); guard('hud', () => hud.dispose()); probe.remove(); },
   };
 }
