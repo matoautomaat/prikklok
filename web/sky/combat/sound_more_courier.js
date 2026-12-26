@@ -1,5 +1,5 @@
-// The sounds of 59 Iron Courier: a horn, an engine that howls in and brakes, the clicking of the change, heavy steps, a mortar, its shell, and a metal ROAR.
-// The whistle is the hero's own (echo/say_lines.js u59, art/sky/whistles.mjs). Everything from formulas, no recordings; tools: sound_spells.js. The clicks come at the moments the parts arrive (CLICKS of courier_body.js).
+// The sounds of 59 Iron Courier: a whistle and a horn, an engine that howls in and brakes, the clicking of the change, heavy steps, a mortar, its shell, and a metal ROAR.
+// Everything from formulas, no recordings; tools: sound_spells.js. The clicks come at the moments the parts arrive (CLICKS of courier_body.js).
 import { wave, air, grain, fall } from './sound_spells.js';
 import { CLICKS } from './courier_body.js';
 import { SPELLS } from '../echo/rules/spells.js';
@@ -23,6 +23,7 @@ function voice() { // the roar, one second: a low growl that opens, iron that sc
 export default {
   ids: [59],
   make: { 59: {
+    whistle: () => { const r = grain(591); return wave(.34, (t, s) => { const u = t / .34, f = t < .13 ? 1500 + 5200 * t : 1500 + 700 * sin(PI * (t - .13) / .21); s.p = (s.p || 0) + f / HZ; return min(1, t / .02) * (t > .115 && t < .145 ? .25 : 1) * (sin(TAU * s.p) + .12 * air(s, r, .7, .4)) * (1 - u * u * .4); }, .5, .05); },
     horn: () => wave(.5, (t, s) => { const on = t < .16 ? 1 : t < .22 ? 0 : 1; s.g = (s.g || 0) + (on - (s.g || 0)) * .006; const v = tanh(1.6 * (saw(t * 311) + saw(t * 392) + .4 * saw(t * 622))); s.l = (s.l || 0) + (v - (s.l || 0)) * .3; return s.g * s.l; }, .55, .06), // two tones, twice
     drive: () => { const r = grain(592), z = {}, D = DRIVE; return wave(D + .55, (t, s) => { // from far to right beside you, then the tyres
       const u = min(1, t / D), near = .12 + .88 * u * u, stop = max(0, t - D), f = u < .62 ? 88 + 150 * u : 181 - 130 * (u - .62) / .38; const eng = motor(s, f * (1 + .012 * sin(TAU * 13 * t)), 2.4) * exp(-stop * 5);
@@ -40,6 +41,7 @@ export default {
   } },
   cue(ev, F, S) {
     if (ev.skill !== 59) return; const s = ev.stage;
+    if (s === 'wind') S.play(59, 'whistle', .4);
     if (s === 'start') { S.play(59, 'drive', .62); S.play(59, 'horn', .3, { lag: .2 }); S.play(59, 'change', .5, { lag: DRIVE }); }
     if (s === 'pulse') { if (ev.n) S.play(59, 'fire', ev.n < 0 ? .5 : .55, { rate: .94 + .04 * abs(ev.n % 4), lag: ev.n < -1 ? (-ev.n - 1) * .08 : 0 }); else S.play(59, 'lift', .3); }
     if (s === 'land') S.play(59, 'boom', ev.n < 0 ? .52 : .6, { rate: .92 + .05 * abs(ev.n % 4) });

@@ -84,7 +84,7 @@ test('the change and the roar: seen whole and from the front, with nobody betwee
   // who still comes between them is not drawn while it lasts, and always comes back
   const { createFilm } = await import('../../web/sky/combat/spell_scene.js'), { PerspectiveCamera } = await import('../../web/vendor/three-0.188.0/three-wok.min.js'); let away = 0;
   for (const boss of [true, false]) {
-    const F = stand(boss ? [['nian', 0, 4]] : [['dakko', 0, 3], ['dakko', 2, 5]]), camera = new PerspectiveCamera(50, 844 / 390), film = createFilm({ camera, C: null, cam: {} }), e = F.enemies[0]; for (const q of F.enemies) { q.hp = q.max = 5e4; q.rest = 9999; } F.hero.charge[59] = 9;
+    const F = stand(boss ? [['nian', 0, 4]] : [['dakko', 0, 3], ['dakko', 2, 5]]), camera = new PerspectiveCamera(50, 844 / 390), film = createFilm({ camera, C: null, cam: {} }), e = F.enemies[0]; for (const q of F.enemies) { q.hp = q.max = 5e4; q.rest = 9999; } F.hero.charge[59] = 99;
     for (let i = 0; i < 420; i++) { F.step({ skill: i ? 0 : 59 }); camera.position.set(0, 4, -8); camera.lookAt(0, 1, 0); const m = F.hero.courier; if (m && i > 110 && i < 160) { e.x = m.road.post.x + Math.sin(film.stage) * 4; e.z = m.road.post.z + Math.cos(film.stage) * 4; } // it walks right before the lens
       film.step(F, 1 / 60, false); if (i > 125 && i < 195) { assert.ok(film.hidden.has(e.id), 'gone at ' + i); away++; } if (i < 60 || i > 300) assert.equal(film.hidden.size, 0, 'there at ' + i); }
     assert.equal(film.stage, null);
