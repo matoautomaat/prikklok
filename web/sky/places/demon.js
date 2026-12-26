@@ -65,13 +65,14 @@ export function demonCastle(K, { C, top }) {
   const isle = yard('dc6', 'aside'); way.pop(); s1.push({ s: isle }); side.push({ name: 'the floor of tiles', from: [COURT.x, COURT.y, COURT.z + 10], way: s1 }); D.chest = { id: 'dc_f1', area: 'castle', kind: 'chest', x: isle.x - 3.8, y: isle.y, z: isle.z + 3.8, yaw: 2.4 }; C.finds.push(D.chest);
 
   // ---- the rings of embers, at the edge of each court, out of the way of a fight
-  const throwRing = (x, y, z, to, open) => rings.push({ id: rings.length, x, y, z, to, open }), gate = { x: pier.x + 1, y: pier.y, z: pier.z };
-  COURTS.forEach((q, i) => { if (i < 3) throwRing(pier.x + 3 - 2.7 * i, pier.y, pier.z + 3.7, { x: q.x + (i < 2 ? 9 : 0), y: q.y, z: q.z - (i < 2 ? 0 : 9) }, i + 1); throwRing(q.x + 10.8, q.y, q.z + 10.8, gate, i + 1); });
+  const throwRing = (x, y, z, to, open) => rings.push({ id: rings.length, x, y, z, to, open }), gate = { x: pier.x + 6, y: pier.y, z: pier.z };
+  COURTS.forEach((q, i) => { if (i < 3) throwRing(pier.x + 9.8 - 2.7 * i, pier.y, pier.z + 3.7, { x: q.x + (i < 2 ? 9 : 0), y: q.y, z: q.z - (i < 2 ? 0 : 9) }, i + 1); throwRing(q.x + 10.8, q.y, q.z + 10.8, gate, i + 1); });
   throwRing(isle.x - 3.8, isle.y, isle.z - 3.8, { x: COURT.x, y: COURT.y, z: COURT.z + 9 }, 0);
 
   // ---- the lava. It never ends anything: you fly in a bow back to where you stood firmly
   const inset = (s, x, z) => { if (s.kind === 'cyl') { const dx = x - s.x, dz = z - s.z, l = hypot(dx, dz), k = l ? min(1, max(0, s.r - 1.3) / l) : 0; return { x: s.x + dx * k, y: s.y, z: s.z + dz * k }; } const hx = max(0, s.hx - 1.2), hz = max(0, s.hz - 1.2); return { x: max(s.x - hx, min(s.x + hx, x)), y: s.y, z: max(s.z - hz, min(s.z + hz, z)) }; };
   D.throwTo = (p, to, sec = 1.25, high = 5) => { p.breeze = { bow: true, x: to.x, z: to.z, y: to.y, x0: p.x, y0: p.y, z0: p.z, t: 0, T: sec, high }; p.vine = p.lift = null; };
+  D.arc = (a, b, l) => { const k = (D.gate.x - a.x) / (b.x - a.x || 1), h = 7 + l / 12; return k > 0 && k < 1 ? min(36, max(h, (D.gate.y + 13 - a.y - (b.y - a.y) * k) / (4 * k * (1 - k)))) : h; }; // so high that you fly over the gate, not through it
   D.fall = (p, emit) => {
     const q = p.breeze; if (q?.bow) {
       q.t += 1 / 60; const k = min(1, q.t / q.T), was = p.y; p.x = q.x0 + (q.x - q.x0) * k; p.z = q.z0 + (q.z - q.z0) * k; p.y = q.y0 + (q.y + .25 - q.y0) * k + 4 * q.high * k * (1 - k); p.vx = p.vz = 0; p.vy = max(-9, min(9, (p.y - was) * 60)); p.ground = null; p.glide = false; p.dive = p.slide = p.stun = p.dead = 0; p.vine = null; p.jumps = 2;

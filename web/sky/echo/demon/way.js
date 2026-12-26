@@ -3,15 +3,16 @@
 // The rings of embers: stand in one for a moment and it throws you in a bow to a court, or back to the gate. One at the gate burns when the great one of that court is beaten
 // (store.state.giants, as echo/peak.js); while nobody lives there yet, when you have been there.
 import * as THREE from '../../../vendor/three-0.188.0/three-wok.min.js';
-import { createKeep } from './plain.js';
+import { createKeep } from '../keep/look.js';
 
 const { sin, cos, PI, hypot, abs, min, max } = Math, WAIT = 0.55;
 
 export function listOf(D) { // everything to draw, in the words of the pieces: y is the top of what you stand on, the foot of the rest
   const L = [], LOOK = { pier: 'kp_slab', step: 'kp_slab', slab: 'kp_slab', yard: 'kp_slab', court: 'kp_slab', throne: 'kp_slab', walk: 'kp_way', sink: 'kp_sink', glide: 'kp_round', ledge: 'kp_round', stair: 'kp_round', hall: 'kp_round', grate: 'kp_grate', tile: 'kp_tile', log: 'kp_log', belt: 'kp_belt' };
-  for (const { what, s } of D.parts) L.push({ look: LOOK[what], what, x: s.x, y: s.y, z: s.z, hx: s.hx, hz: s.hz, r: s.r, h: s.h, yaw: 0, ...(what === 'belt' ? { yaw: PI / 2, hx: s.hz, hz: s.hx, v: abs(s.conv[0]), s } : what === 'log' ? { r: s.hz, s } : s.move ? { s } : {}) });
+  for (const { what, s } of D.parts) L.push({ look: LOOK[what], what, x: s.x, y: s.y, z: s.z, hx: s.hx, hz: s.hz, r: s.r, h: s.h, yaw: 0, ...(what === 'belt' ? { yaw: -PI / 2, hx: s.hz, hz: s.hx, v: abs(s.conv[0]) } : what === 'log' ? { r: s.hz, s: Object.assign(s, { roll: t => t * .87 % (PI * 2) }) } : s.move ? { s } : {}) });
   const put = (look, x, y, z, o = {}) => L.push({ look, x, y, z, yaw: 0, ...o }), { KEEP, COURTS, YARDS, gate, lift, throne, LAVA } = D;
-  put('kp_gate', gate.x, gate.y, gate.z, { yaw: PI / 2 }); put('kp_keep', KEEP.x, KEEP.floor, KEEP.z, { r: KEEP.r, out: KEEP.out, h: KEEP.roof - 1.2 - KEEP.floor }); put('kp_lift', lift.x, KEEP.floor, lift.z, { r: 1.5, h: 21 }); put('kp_throne', throne.x, throne.y, throne.z, { yaw: PI / 2 });
+  put('kp_gate', gate.x, gate.y, gate.z, { yaw: PI / 2 }); put('kp_keep', KEEP.x, KEEP.floor, KEEP.z, { r: KEEP.r, R: KEEP.out, h: KEEP.roof - 1.2 - KEEP.floor }); put('kp_round', KEEP.x, KEEP.floor - .3, KEEP.z, { r: KEEP.out + .5, h: 6 });
+  for (const [a, r, h] of [[-19, 2.6, 44], [19.4, 2.2, 34]]) put('kp_tower', KEEP.x + a, LAVA, KEEP.z - 17, { r, h }); put('kp_tower', KEEP.x - 21, LAVA, KEEP.z + 12, { r: 2.8, h: 50 }); put('kp_tower', KEEP.x - 17, LAVA, KEEP.z + 21, { r: 2.2, h: 38 }); put('kp_lift', lift.x, KEEP.floor, lift.z, { r: 1.5, h: 21 }); put('kp_throne', throne.x, throne.y, throne.z, { yaw: PI / 2 });
   for (const q of COURTS) for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const x = q.x + a * 11.6, z = q.z + b * 11.6; if (a > 0 && b > 0) continue; /* there is a ring */ put(q.n % 2 ? 'kp_brazier' : 'kp_candles', x, q.y, z, { r: .7 }); }
   for (const y of YARDS) { put('kp_candles', y.x + y.half - .7, y.y, y.z - y.half + .7, { r: .6 }); if (y.role !== 'crowd') put('kp_brazier', y.x + y.half - .7, y.y, y.z + y.half - .7); }
   const g = COURTS[2]; for (const a of [-1, 1]) for (const b of [-1, 1]) put('kp_chain', g.x + a * 12, g.y, g.z + b * 12, { to: [g.x + a * 5, g.y + 26, g.z + b * 5] });
@@ -24,8 +25,8 @@ export async function createWay(X) {
   const { C, w, p, me, t, save, ui, store } = X, D = C.demon, ids = D.COURTS.map(q => q.id), told = k => save.told('dc.' + k), tell = k => save.tell('dc.' + k);
   const lives = id => C.guards.some(g => g.id === id), open = n => !n || (lives(ids[n - 1]) ? store?.state?.giants?.[ids[n - 1]]?.n > 0 : told('b' + n));
   const play = (n, o) => (X.sound?.has?.(n) ? X.sound.play(n, o) : X.audio?.play?.(n, o));
-  const all = listOf(D), rings = all.filter(q => q.look === 'kp_ring'), K = createKeep({ w, list: all.filter(q => q.look !== 'kp_ring'), lava: [{ x: D.LAKE.x, y: D.LAVA, z: D.LAKE.z, hx: D.LAKE.hx, hz: D.LAKE.hz }] }); await K.ready;
-  const far = me.x > -44; let rise = far ? 0 : 1, still = 0, from = null, inside = null, gate = far ? 0 : 1, hot = false; K.root.position.y = far ? -26 : 0; // it comes up out of the haze while you walk to it
+  const all = listOf(D), rings = all.filter(q => q.look === 'kp_ring'), K = createKeep({ w, list: all.filter(q => q.look !== 'kp_ring'), lava: [{ x: D.LAKE.x, y: D.LAVA, z: D.LAKE.z, hx: D.LAKE.hx, hz: D.LAKE.hz }] });
+  const far = me.x > -44; let rise = far ? 0 : 1, still = 0, from = null, inside = null, close = null, gate = far ? 0 : 1, hot = false; K.root.position.y = far ? -26 : 0; if (!far) K.build(); // it comes up out of the haze while you walk to it
 
   // ---- the rings: one shape for all of them
   const geo = new THREE.TorusGeometry(1.15, .1, 5, 24).rotateX(PI / 2), mat = w.look.toon({ kind: 'plain', color: '#FF9A3C', glow: .95 }), fire = new THREE.InstancedMesh(geo, mat, rings.length * 3), m4 = new THREE.Matrix4(); fire.frustumCulled = false; fire.name = 'dc_rings'; K.root.add(fire);
@@ -36,18 +37,21 @@ export async function createWay(X) {
     const q = D.COURTS.find(c => abs(p.x - c.x) < c.half && abs(p.z - c.z) < c.half && abs(p.y - c.y) < 1);
     if (q && q !== from) { from = q; const n = q.n; if (n < 4 && !lives(q.id) && !told('b' + n)) { tell('b' + n); ui.say(t('dc.short'), { icon: 'lantern', ms: 4200 }); play('fanfare', { vol: .5 }); } } else if (!q) from = null;
     const r = rings.find(o => open(o.ring.open) && hypot(p.x - o.x, p.z - o.z) < .95 && abs(p.y - o.y) < .6)?.ring; still = r ? still + dt : 0;
-    if (r && still > WAIT) { still = 0; const l = hypot(r.to.x - p.x, r.to.z - p.z); D.throwTo(p, r.to, min(3.2, 1.3 + l / 75), 7 + l / 12); play('lift'); w.fx.burst?.('stars', r.x, r.y + .3, r.z); X.input?.tick?.(20); }
+    if (r && still > WAIT) { still = 0; const l = hypot(r.to.x - p.x, r.to.z - p.z); D.throwTo(p, r.to, min(3.4, 1.5 + l / 75), D.arc(p, r.to, l)); play('lift'); w.fx.burst?.('stars', r.x, r.y + .3, r.z); X.input?.tick?.(20); }
   }
+  // the keep has a door to the north and one to the south: from inside you never see the island in the east
+  function hush(on) { for (const g of w.scene.children) for (const o of [g, ...g.children]) if (o.isGroup && (o.name === 'nature' || o.name === 'turtle')) o.visible = !on; }
   let told_ = false; function lava() { const q = p.breeze; if (q?.bow && q.lava && !hot) { play('steam'); w.fx.burst?.('stars', q.x0, D.LAVA + .4, q.z0); w.fx.burst?.('steam', q.x0, D.LAVA + .4, q.z0); X.input?.tick?.(30); if (!told_ && !told('lava')) { tell('lava'); ui.say(t('dc.lava'), { icon: 'lantern', ms: 3000 }); } told_ = true; } hot = !!(q?.bow && q.lava); }
 
   return {
     near: null, K, rings, open,
     update(dt, now) {
-      const on = me.x < 14 && me.y < 60 || me.x < -40; K.root.visible = on; if (!on) return; if (rise < 1) { rise = min(1, rise + dt / 2.4); K.root.position.y = -26 * (1 - rise) ** 2; }
-      const d = hypot(me.x - D.gate.x, me.z - D.gate.z); if (gate < 1 && d < 13) { gate = min(1, gate + dt / 1.4); K.gate?.(gate); }
-      const { KEEP } = D, deep = hypot(me.x - KEEP.x, me.z - KEEP.z) < KEEP.r + .3 && me.y > KEEP.floor - 1 && me.y < KEEP.roof - 2; if (deep !== inside) { inside = deep; K.inside?.(deep); }
+      const on = me.x < 14 && me.y < 60 || me.x < -40; K.root.visible = on && K.ready; if (!on) return; if (K.ready && rise < 1) { rise = min(1, rise + dt / 2.4); K.root.position.y = -26 * (1 - rise) ** 2; }
+      const small = me.x < -44; if (K.ready && small !== close) { close = small; for (const o of K.root.children) if (/^keep-(move|belt)|^dc_rings/.test(o.name)) o.layers.mask = small ? 1 : 0; } // from the lawn nobody sees the small things that move
+      const d = hypot(me.x - D.gate.x, me.z - D.gate.z); if (gate < 1 && d < 13) { gate = min(1, gate + dt / 1.4); K.gate(gate); }
+      const { KEEP } = D, deep = hypot(me.x - KEEP.x, me.z - KEEP.z) < KEEP.r + .3 && me.y > KEEP.floor - 1 && me.y < KEEP.roof - 2; if (deep !== inside) { inside = deep; K.inside(deep); hush(deep); }
       K.update(dt, now, me, 1); burn(now); step(dt); lava();
     },
-    dispose() { fire.dispose(); geo.dispose(); K.dispose(); },
+    dispose() { if (inside) hush(false); fire.dispose(); geo.dispose(); K.dispose(); },
   };
 }
