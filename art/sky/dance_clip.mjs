@@ -1,6 +1,6 @@
 // A short film of a dance with its song, from the real game, to show somebody. Nothing of it belongs in the project: give a path outside of it.
 //   NODE_PATH=$(npm root -g) node art/sky/dance_clip.mjs fan /tmp/big_fan.mp4            kite or fan; needs Playwright and ffmpeg, some minutes
-//   more: --dancers 1..5 (3 for kite, 5 for fan)   --size 848x392   --sharp 1.5   --seconds 20 (one round and a bit)   --still 29.2 one picture on that beat (.png) instead of a film
+//   more: --dancers 1..5 (3 for kite, 5 for fan)   --size 848x392   --sharp 1.5   --seconds 20 (one round and a bit)   --still 4,29.2 a picture on those beats (all in one out.png) instead of a film
 // The first dancer is the player, the others stand beside him in the page and get their places in the group pose from the same code as real friends. The clock of the page
 // goes on by exactly one picture at a time, so a slow machine gives the same film; the sound is the mp3 of the game, laid under it on the beat.
 import { createRequire } from 'node:module';
@@ -31,10 +31,14 @@ try {
       for (const o of all) { if (!o.q.look || !o.q.model) continue; o.d.set(name); w.people.pose(o.q, { ground: G, vx: 0, vy: 0, vz: 0, yaw: o.yaw, x: o.x, y, z: o.z }, o.x, y, o.z, o.yaw, dt, t / 1000, { anim: 'idle', body: o.d.body, face: o.d.face, look: o.d.look(o.x, y, o.z, o.yaw) }); } requestAnimationFrame(f); }; requestAnimationFrame(f);
   }, [name, n, d.bpm]);
   const beat = () => page.evaluate(() => __sky.parts.dance.me.beat), go = async (ms, step = 1000 / 30) => { for (let q = Math.ceil(ms / step), i = 0; i < q; i++) await page.clock.fastForward(Math.round((i + 1) * ms / q) - Math.round(i * ms / q)); };
-  await page.waitForTimeout(5000); await go(3000); const to = (Number(still ?? 0) - await beat() + 2 * d.beats) % d.beats * 60000 / d.bpm; await go(to < 2000 ? to + lengthOf(d) * 1000 : to);
-  if (still != null) { await page.screenshot({ path: out }); console.log(out, 'beat', (await beat()).toFixed(2)); }
+  const reach = async b => { let ms = (b - await beat() + 2 * d.beats) % d.beats * 60000 / d.bpm; if (ms < 2500) ms += lengthOf(d) * 1000; await page.clock.fastForward(Math.round(ms - 2400)); await go(2400, 40); }; // most of the way at once, the end in small steps: then hair, clothes and group are where they belong
+  await page.waitForTimeout(5000); await go(2000, 50);
+  if (still) {
+    const list = still.split(',').map(Number); for (const [i, b] of list.entries()) { await reach(b); await page.screenshot({ path: join(dir, `s${i}.png`) }); console.log('beat', (await beat()).toFixed(2)); }
+    execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-i', join(dir, 's%d.png'), '-vf', `tile=${Math.min(3, list.length)}x${Math.ceil(list.length / 3)}`, '-frames:v', '1', out]); console.log(out);
+  }
   else {
-    const b0 = await beat(), t0 = await page.evaluate(() => Date.now()), N = Math.round(long * FPS);
+    await reach(0); const b0 = await beat(), t0 = await page.evaluate(() => Date.now()), N = Math.round(long * FPS);
     for (let i = 0; i < N; i++) { await page.screenshot({ path: join(dir, `f${String(i).padStart(4, '0')}.jpg`), type: 'jpeg', quality: 92 }); await page.clock.fastForward(Math.round(t0 + (i + 1) * 1000 / FPS) - await page.evaluate(() => Date.now())); if (i % 60 === 0) console.log(`${i} of ${N}`); }
     execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-i', join(WEB, `sky/assets/song/${d.song}.mp3`), '-f', 's16le', '-ac', '2', '-ar', String(RATE), join(dir, 'song.raw')]); // one loop of it, from the beat of the first picture, round and round
     const raw = readFileSync(join(dir, 'song.raw')), L = raw.length >> 2, l = lengthOf(d) * RATE, from = frontOf(d, L / RATE) * RATE, M = Math.round(long * RATE), wav = Buffer.alloc(M * 4);
