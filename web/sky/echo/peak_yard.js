@@ -38,7 +38,7 @@ export function createYard(X, { tell, told, play }) {
   const { C, w, ui, t } = X, me = X.me, g = C.guards.find(q => q.id === 'ashyoke'), group = new THREE.Group(); group.position.set(YARD.x, 0, YARD.z); group.name = 'yard';
   const geo = yardOf(), bed = bedOf(), stone = new THREE.Mesh(geo, w.look.toon({ kind: 'stone', vertexColors: true, side: THREE.DoubleSide })), glow = new THREE.MeshBasicMaterial({ vertexColors: true, fog: true }), fire = new THREE.Mesh(bed, glow); stone.receiveShadow = true; group.add(stone, fire); w.scene.add(group);
   const rim = lower(w.scene); let T = 0, dim = 1;
-  const lord = createWild(X, { id: 'ashyoke', g, rest: 'sit', key: 'yoke', make: () => ({ update() {}, reset() {}, dispose() {} }),
+  const lord = createWild(X, { id: 'ashyoke', g, key: 'yoke', make: () => ({ update() {}, reset() {}, dispose() {} }),
     notice() { play('growl', { vol: .9, pitch: .6, at: [g.x, 4, g.z], reach: 30 }); },
     won(r) { ui.say(r ? t('pk.ashyoke', { n: r.core || 0 }) : t('pk.notyet'), { icon: r ? 'crystal' : 'offline', ms: 4200 }); } });
   return {

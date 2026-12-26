@@ -14,7 +14,8 @@ const fight = (o = {}) => createCombat({ player: { id: 'me', x: 0, y: 0, z: 0, y
 const run = (F, s, press = () => ({})) => { for (let i = 0; i < s * 60 && !F.result; i++) F.step(press(i)); return F; };
 
 test('what is left goes along as one moment in the time of the world, and the next fight begins with exactly that', () => {
-  const F = fight(); F.hero.charge[55] = 99; run(F, 1.2, i => i === 1 ? { skill: 55 } : {}); assert.ok(F.hero.mirror, 'they are there');
+  const F = fight(); F.hero.charge[55] = 999; // full, whatever full is
+  run(F, 1.2, i => i === 1 ? { skill: 55 } : {}); assert.ok(F.hero.mirror, 'they are there');
   run(F, 3); const left = staying(F), out = carryOut(F); assert.ok(left > LASTS - 5 && left < LASTS); assert.equal(out.mirror, Math.round(T0 + (F.t + left) * 1000));
   const at = Math.round(T0 + F.t * 1000) + 4000, G = fight({ at, charge: JSON.parse(JSON.stringify(out)) }); assert.equal(G.hero.mirror.all.length, 3); assert.ok(Math.abs(staying(G) - (left - 4)) < .002);
   assert.equal(carryOut(G).mirror, out.mirror, 'nothing happened yet: the same moment, so nothing to tell');

@@ -162,11 +162,15 @@ export function createGiants({ ink, look, camera, cam, floor, beast, audio }) {
     spot(out, e, me, B = beast(e)) { const s = B && states.get(B), G = giantOf(e); if (s?.open > .5 && B.body) { K.bone(out, B, ...G.heart); out.y = min(out.y, e.y + 3.4); return out; } const d = me ? hypot(me.x - e.x, me.z - e.z) || 1 : 1; out.set(e.x + (me ? (me.x - e.x) / d * min(d, 1.3) : 0), e.y + (e.lift || 0) + 1.7, e.z + (me ? (me.z - e.z) / d * min(d, 1.3) : 0)); return out; },
     at: e => beast(e)?.root.position || e, // where you see it: never right on top of you
     body, // the balls of its body now, in the world
+    away: (e, me) => { const s = states.get(beast(e)); return hypot(e.x + (s?.sx || 0) - me.x, e.z + (s?.sz || 0) - me.z); }, // from you to where it is drawn: at() can still be without its step back
     room: e => states.get(beast(e))?.room || giantOf(e).room, // never drawn closer to you than this (creature)
     // how high it reaches now, for the lens
     top(e) { const B = beast(e), h = giantOf(e).tall; if (!B?.body) return h; K.bone(r, B, 'head'); return max(h * .95, min(h * 1.5, r.y - e.y + h * .1)); },
     frame(F, dt, o) { now = F; age += dt; habits.step(dt); ax.setFromMatrixColumn(camera.matrixWorld, 0); ay.setFromMatrixColumn(camera.matrixWorld, 1); low = !!o.low; reduced = !!o.reduced; sound.update(F, KINDS); if (voice && F.t < 3) for (const e of F.enemies) if (e.boss) voice.load(e.boss); /* RHYTHM */ flakesDraw(dt); perils.frame(o.others || F, dt, beast); /* PERIL */ },
     ending: e => { const s = states.get(beast(e)); return giantOf(e) && (!s || s.end < giantOf(e).endTime); },
-    clear() { for (const h of open_) h.w = 0; open_.clear(); for (const u of cuts) u.value = 0; cuts.clear(); habits.clear(); perils.clear(); states.clear(); voice?.hush(); for (const f of flakes) f.left = 0; for (const f of puffs) f.left = 0; now = null; },
+    // ENTRANCE: only what flies and lies in the air, while a giant rises and nobody fights yet (entrance.js)
+    voice, ready(id) { voice?.load(id); sound.update({ enemies: [{ boss: id }] }, KINDS); }, // its sounds are made while you walk up to it
+    air(dt, o) { age += dt; ax.setFromMatrixColumn(camera.matrixWorld, 0); ay.setFromMatrixColumn(camera.matrixWorld, 1); low = !!o.low; reduced = !!o.reduced; flakesDraw(dt); },
+    clear(keep = false) { for (const h of open_) h.w = 0; open_.clear(); for (const u of cuts) u.value = 0; cuts.clear(); habits.clear(); perils.clear(); states.clear(); voice?.hush(); if (!keep) { for (const f of flakes) f.left = 0; for (const f of puffs) f.left = 0; } now = null; },
   };
 }
