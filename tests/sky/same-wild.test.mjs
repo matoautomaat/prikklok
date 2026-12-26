@@ -19,7 +19,7 @@ function phone(x, z, { fps = 60, together = true, off = 0 } = {}) {
   P.run = until => { while (P.t < until - 1e-9) { const dt = 1 / fps; P.t += dt; B.step(dt); P.wild.update(dt, P.t); } }; return P;
 }
 const meet = (a, b) => { a.same.folk = [Object.assign(a.other ||= {}, b.me, { pace: 0, still: 9 })]; b.same.folk = [Object.assign(b.other ||= {}, a.me, { pace: 0, still: 9 })]; };
-const gaps = (a, b) => { const l = []; for (const [id, o] of a.wild.list) { const q = b.wild.list.get(id); if (o.B && q?.B && !o.bye && o.b.lift < 0.3 && q.b.lift < 0.3) l.push(Math.hypot(o.b.x - q.b.x, o.b.z - q.b.z)); } return l; };
+const gaps = (a, b, packs = false) => { const l = []; for (const [id, o] of a.wild.list) { if (!!o.wild.herd !== packs) continue; /* PACKS go by the shared clock, also when you play alone: measured by themselves below */ const q = b.wild.list.get(id); if (o.B && q?.B && !o.bye && o.b.lift < 0.3 && q.b.lift < 0.3) l.push(Math.hypot(o.b.x - q.b.x, o.b.z - q.b.z)); } return l; };
 const mid = l => l.sort((x, y) => x - y)[l.length >> 1];
 function watch(a, b, from, to) { const l = []; for (let t = 1; t <= to; t++) { a.run(t); b.run(t); meet(a, b); if (t >= from) l.push(...gaps(a, b)); } return l; }
 
@@ -35,6 +35,11 @@ test('who comes in later finds them where the other sees them', t => {
 test('one that a friend fights is out of your picture and comes back, and alone nothing of this happens', () => {
   const C = makeCourse({}), h = C.homes.find(q => q.area !== 'camp') || C.homes[0], a = phone(h.x + 16, h.z); a.run(20); const o = [...a.wild.list.values()].find(q => q.B); assert.ok(a.wild.lend(o.wild.id)); a.run(23); assert.ok(o.held && !(o.fade > 0.01)); a.wild.lend(o.wild.id, false); a.run(26); assert.ok(!o.held && o.fade > 0.9); assert.equal(a.wild.lend('nobody'), false);
   const c = phone(h.x + 16, h.z, { together: false }); c.run(60); assert.ok([...c.wild.list.values()].every(q => q.turn == null));
+});
+test('PACKS: a pack stands in the same place on two phones without a message, and stays together', t => {
+  const C = makeCourse({}), now = wildsAt(NOW, C.homes), w = now.find(q => q.chief && q.herd >= 3 && q.area !== 'camp'), h = C.homes.find(q => q.id === w.home), a = phone(h.x + 16, h.z), b = phone(h.x + 15, h.z + 1, { fps: 31, off: 150 }), l = [], wide = [];
+  for (let s = 1; s <= 80; s++) { a.run(s); b.run(s); meet(a, b); if (s < 30) continue; l.push(...gaps(a, b, true)); const m = [...a.wild.list.values()].filter(q => q.home.id === h.id && q.B && q.fade > .9); if (m.length === w.herd) { const c = m.find(q => q.wild.chief).b; wide.push(Math.max(...m.map(q => Math.hypot(q.b.x - c.x, q.b.z - c.z)))); } }
+  t.diagnostic(`${w.herd} ${w.species}: middle ${mid(l).toFixed(2)} m apart on the two phones; the farthest one ${mid(wide).toFixed(1)} m from its leader`); assert.ok(l.length > 80); assert.ok(mid(l) < .6); assert.ok(wide.length > 25, 'all of them are there'); assert.ok(mid(wide) < 4.5);
 });
 test('turns: everybody counts the same, not all animals at once, and some sleep', () => { assert.equal(turnOf(5, TURN * 9), 9); assert.notEqual(turnOf(0, TURN * 9 - 1), turnOf(TURN - 1, TURN * 9 - 1)); let n = 0; for (let i = 0; i < 4000; i++) { n += napOf(i, i * 7, 0.3); assert.equal(napOf(i, 8, 0.5), napOf(i, 11, 0.5)); } assert.ok(Math.abs(n / 4000 - 0.3) < 0.04); const me = { x: 0, y: 0, z: 0 }, f = { x: 4, y: 0, z: 0 }; assert.equal(nearest(me, [f, { x: NaN }], { x: 3, y: 0, z: 0 }), f); assert.equal(nearest(me, [f], { x: 1, y: 0, z: 0 }), me); });
 

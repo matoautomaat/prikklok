@@ -1,0 +1,74 @@
+// PACKS (the owner, 26-12-2026): one to five of one kind with a leader. The service and the phone deal the same ones, a pack is one fight with at most two that strike at
+// the same moment, it is paid once, and it comes back as a whole. How they stand: tests/sky/packs-place.test.mjs. Two real phones are not tried here.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createCore } from '../../supabase/functions/echo/rules/core.js';
+import { serverEngine } from '../../supabase/functions/echo/sky/combat/profile_server.js';
+import { wildsAt as onServer } from '../../supabase/functions/echo/rules/wilds.js';
+import { memoryDb } from '../../web/sky/echo/rules/memory.js';
+import { wildsAt, wildById, packIds, PACK_MOST, LIFE } from '../../web/sky/echo/rules/wilds.js';
+import { LANDS } from '../../web/sky/echo/rules/lands.js';
+import { HOMES } from '../../web/sky/echo/rules/homes.js';
+import { heroOf } from '../../web/sky/echo/rules/hero.js';
+import { fallenXP } from '../../web/sky/echo/rules/mood.js';
+import { createStore } from '../../web/sky/echo/store.js';
+import { makeCourse } from '../../web/sky/places/isles.js';
+import { newRunner } from '../../web/sky/sim.js';
+import { createNav } from '../../web/sky/echo/nav.js';
+import { createHerds } from '../../web/sky/echo/herd.js';
+import { createOff } from '../../web/sky/echo/bands_show.js';
+import { beginOpen } from '../../web/sky/combat/profile_record.js';
+import { HUNT_VERSION } from '../../web/sky/combat/profile_version.js';
+import { HERD, turnsOf } from '../../web/sky/combat/rt_herd.js';
+import { packs } from '../sky/tools/packs.mjs';
+
+const T0 = 1.8e12, C = makeCourse(), copy = o => JSON.parse(JSON.stringify(o)), code = c => e => e.code === c, LISTS = [['isles', HOMES], ...Object.entries(LANDS).filter(([, l]) => l.HOMES.length).map(([k, l]) => [k, l.HOMES])];
+const box = () => { const m = new Map(); return { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) }; };
+
+test('one kind, one leader, one to five; the demon castle and the camp have none; the service deals the same ones', () => {
+  const sizes = {}; for (const [k, H] of LISTS) for (let i = 0; i < 40; i++) {
+    const now = T0 + i * 371000, l = wildsAt(now, H); assert.deepEqual(onServer(now, H), l);
+    for (const w of l) if (!w.slot) sizes[w.herd || 1] = (sizes[w.herd || 1] || 0) + 1;
+    for (const [home, q] of Map.groupBy(l.filter(w => w.herd), w => w.home)) {
+      const w = q[0]; assert.ok(k !== 'castle' && w.area !== 'camp', home); assert.ok(w.herd >= 2 && w.herd <= PACK_MOST); assert.equal(q.length, w.herd); assert.deepEqual(q.map(o => o.id), packIds(w)); assert.ok(w.chief && w.stage === 1 && q.slice(1).every(o => !o.chief));
+      for (const o of q.slice(1)) { assert.equal(o.species, w.species); assert.equal(o.temper, w.temper); assert.equal(o.level, q[1].level); assert.ok(w.level - o.level >= 0 && w.level - o.level <= 1); assert.equal(o.until, w.until, 'they come and go together'); assert.deepEqual(wildById(o.id, now, H), o); }
+    }
+  }
+  for (const n of [1, 2, 3, 4, 5]) assert.ok(sizes[n] > 50, `${n}: ${sizes[n]}`);
+});
+
+async function world(level) {
+  const G = { now: T0, db: memoryDb() }; G.core = createCore(G.db, undefined, async () => serverEngine); G.me = () => G.db.S.players.me; G.run = (action, args = {}) => G.core.run({ staff: 'me', action, args: copy(args), now: G.now, roll: () => .4 });
+  await G.run('start', { species: 'porsela' }); await G.run('hero', { enter: true }); G.me().hero = Object.assign(heroOf({}), { level, wins: 9 }); G.s = createStore({ call: G.run, id: 'me', store: box(), C, clock: () => G.now, patience: [4, 8] }); return G;
+}
+// Packs that stand on dry ground, as the phone places them, and a spot two metres in front of the first one.
+function herdsNow(now) {
+  const nav = createNav(C), H = createHerds({ nav, off: createOff(C, nav), sky: () => ({ phase: 'morning', weather: 'clear' }) }), out = [];
+  for (const [home, l] of Map.groupBy(wildsAt(now, C.homes).filter(w => w.herd), w => w.home)) { const h = C.homes.find(q => q.id === home); if (h.kind === 'water' || h.kind === 'air') continue; const list = l.map(w => ({ id: w.id, ...H.spot({ wild: w, home: h }, now) })), c = list[0]; for (let a = 0; a < 6.2; a += .3) { const x = c.x + Math.sin(a) * 2, z = c.z + Math.cos(a) * 2; if (nav.free(x, c.y + .5, z, .4) && Math.abs(nav.F - c.y) < .4 && nav.straight({ x, y: nav.F, z, r: .3, h: 1 }, c.x, c.z)) { out.push({ wild: l, list, me: { x, y: nav.F, z } }); break; } } } return out;
+}
+const ticket = (G, ids) => G.s.do('hunt', { ready: true, land: 'isles', version: HUNT_VERSION, map: C.seed, ids });
+const start = (G, a, p, list) => beginOpen(G.s, { C, player: Object.assign(newRunner('me'), { ...p.me, yaw: 0, vx: 0, vz: 0, ground: true }), ticket: { hunt: a.hunt, setup: a.setup }, animals: list, at: G.now });
+function fight(G, d) { const { F } = d; for (let i = 0; i < 9000 && !F.result; i++) { const e = F.enemies.filter(q => q.hp > 0).sort((a, b) => Math.hypot(a.x - F.player.x, a.z - F.player.z) - Math.hypot(b.x - F.player.x, b.z - F.player.z))[0], yaw = Math.atan2(e.x - F.player.x, e.z - F.player.z), far = Math.hypot(e.x - F.player.x, e.z - F.player.z) > 1.9; d.step({ attack: i === 0 || i % 14 === 0, x: far ? Math.sin(yaw) : 0, z: far ? Math.cos(yaw) : 0, dodge: i % 97 === 50 }); } G.now += Math.ceil(F.frame / 60 * 1000) + 200; return F.result; }
+
+test('who beats a whole pack is paid once, by its size, with one equipment; every one of them, the leader too', async t => {
+  let n = 0; const sizes = new Set(); for (const p of herdsNow(T0).slice(0, 14)) {
+    const G = await world(50), a = await ticket(G, p.wild.map(w => w.id)); assert.equal(a.setup.animals.length, p.wild.length); const d = start(G, a, p, p.list); if (fight(G, d) !== 'win') { C.apart?.(false); G.s.close(); continue; }
+    const had = G.me().hero.wins, out = await d.finish(), w = p.wild[0]; C.apart?.(false); assert.equal(out.fallen.length, w.herd, 'the leader called for help and is paid all the same'); assert.deepEqual(out.pack, { n: w.herd, whole: true }); sizes.add(w.herd);
+    for (const f of out.fallen) { const q = p.wild.find(o => o.id === f.id); assert.equal(f.xp, fallenXP({ level: q.level, mine: 50, many: w.herd, leads: !!q.chief })); } assert.ok(G.me().hero.wins > had);
+    const xp = G.me().hero.xp; assert.ok((await G.run('huntEnd', { hunt: a.hunt, open: d.open, tape: 'AAAA' })).again); assert.equal(G.me().hero.xp, xp, 'only once'); await assert.rejects(ticket(G, [w.id]), code('gone'));
+    G.now = Math.max(G.now, w.until) + 100; const next = wildsAt(G.now, C.homes).filter(q => q.home === w.home); assert.equal(next.length, next[0].herd || 1, 'it is back as a whole'); assert.ok(next.every(q => !G.me().gone.includes(q.id))); G.s.close(); n++;
+  }
+  t.diagnostic(`${n} packs beaten, sizes ${[...sizes].sort()}`); assert.ok(n >= 6 && sizes.size >= 2);
+});
+test('a part of a pack: paid as a part, and no equipment before the last one has fallen', async () => {
+  const p = herdsNow(T0).find(q => q.wild.length >= 3), G = await world(50), some = p.wild.slice(0, 2), rest = p.wild.slice(2); let a = await ticket(G, some.map(w => w.id)), d = start(G, a, p, p.list.slice(0, 2)); assert.equal(fight(G, d), 'win'); let out = await d.finish(); C.apart?.(false);
+  assert.equal(out.pack.whole, false); assert.ok(out.loot === undefined && out.thing === undefined, 'no equipment yet'); assert.equal(out.fallen[0].xp, fallenXP({ level: some[0].level, mine: 50, many: p.wild.length, leads: true }));
+  a = await ticket(G, rest.map(w => w.id)); const c = p.list[2]; d = start(G, a, { me: { ...p.me } }, p.list.slice(2)); assert.equal(fight(G, d), 'win'); out = await d.finish(); C.apart?.(false); assert.equal(out.pack.whole, true); assert.ok(c); G.s.close();
+});
+test('they take turns: never more than two strike at once, one beside a friend; the others go round you', async () => {
+  const { load } = await import('../sky/tools/wild-lands.mjs'), R = await load(); assert.equal(turnsOf({ herd: 1, pack: 4 }), 0); assert.equal(turnsOf({ pack: 4 }), 0); assert.equal(HERD.turns, 2);
+  for (const size of [3, 4, 5]) for (const mates of [false, true]) { let most = 0; for (const k of ['bambas', 'snippo', 'vliero', 'porsela']) R.fight(k, 'normal', { level: 16, group: size, herd: true, mates, seed: 5, each: F => { const n = F.enemies.filter(e => e.hp > 0 && (e.string || e.cue)).length; most = Math.max(most, n); } }); assert.ok(most >= 1 && most <= (mates ? 1 : 2), `${size}: ${most} at once`); }
+});
+test('a pack of your own level: a careful player wins it, a careless one loses it, with a friend it is won', async t => {
+  const run = await packs(), out = []; for (const [size, level] of [[3, 14], [4, 20], [5, 20]]) { const [good, careless, two] = [run(size, 'good', level), run(size, 'careless', level), run(size, 'normal', level, { mates: true })].map(s => s.wins); out.push(`${size} at ${level}: ${good}/${careless}, together ${two}`); assert.ok(good >= 60, `good ${good}`); assert.ok(careless <= 25, `careless ${careless}`); assert.ok(two >= 75, `together ${two}`); } t.diagnostic(out.join('; '));
+});

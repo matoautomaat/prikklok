@@ -10,6 +10,7 @@ import { pause } from './rt_rhythm.js'; // RHYTHM
 import { hart, strayed } from './rt_bellhart.js'; // BELLHART
 import { sker } from './rt_skerrok.js'; // SKERROK
 import { heavyOf, paceOf, roomFor, swarm, SWARM, turned } from './rt_keen.js'; // KEEN
+import { turnsOf } from './rt_herd.js'; // PACKS
 export { rate };
 
 // drill: goes through its long moves in a fixed order (tests and measuring), as the helpers of a boss do.
@@ -42,6 +43,7 @@ const heavy = s => s.steps.some(b => b.heavy);
 export function free(F, e, s) {
   let n = 0, near = 0, great = 0;
   for (const q of F.enemies) if (q !== e && q.hp && busy(q)) { n++; if (!far(q.string || s)) near++; if (q.string && heavy(q.string)) great++; }
+  const turns = turnsOf(e); if (turns) return n < turns && !(great && heavy(s)); // PACKS: they take turns
   const more = swarm(F, e) > SWARM.at ? 1 : 0;
   return n < 2 + more && (n === 0 || (far(s) || near < 1 + more) && !(great && heavy(s)));
 }
@@ -201,7 +203,7 @@ export function jobs(list) {
   let front = own.indexOf('close');
   if (front < 0) front = list.reduce((b, e, i) => keep(e) < keep(list[b]) ? i : b, 0);
   let helps = 0;
-  const lead = list.length > 2 ? list.reduce((b, e) => e.level > b.level ? e : b, list[0]) : null; // the strongest; the first one when equal
+  const lead = list.find(e => e.chief && list.length > 1) ?? (list.length > 2 ? list.reduce((b, e) => e.level > b.level ? e : b, list[0]) : null); // PACKS: its own leader; else the strongest; the first one when equal
   return list.map((e, i) => ({ ...e, pack: list.length, leads: e === lead,
     job: i === front ? 'close' : own[i] === 'close' ? 'ring' : own[i] === 'help' && helps++ ? 'far' : own[i] }));
 }

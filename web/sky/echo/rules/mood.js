@@ -32,8 +32,8 @@ export function groupOf(level, area, land) {
 // Far above him a friend is no way round the wall (rt_gap.js: WALL): more than `under` + `up` levels above you, your part comes no lower than `under` below what it really is.
 export const PART = { up: 2, under: 12 };
 export const partOf = (level, wild) => Math.max(1, Math.min(wild, Math.max(level + PART.up, wild - PART.under)));
-const SHARE = [1, .7, .55, .45];
-export const shareOf = n => SHARE[Math.max(1, Math.min(4, n)) - 1];
+const SHARE = [1, .7, .55, .45, .42];
+export const shareOf = n => SHARE[Math.max(1, Math.min(SHARE.length, n)) - 1];
 // One that fell, of so many you fought together: what it is worth. The service pays it and the screen says it (combat/integration.js): `mine` is the level you began the fight with.
 export const fallenXP = ({ level, mine, many = 1, leads = false }) => worthOf({ level, mine, share: shareOf(many) * (leads ? 1.5 : 1) });
 

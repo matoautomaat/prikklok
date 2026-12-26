@@ -37,7 +37,7 @@ test('a body walks round what stands in its way and never leaves the ground', ()
 test('the wild ones: only a few at once, on their feet; a curious one comes when you stand still, who said goodbye goes', () => {
   const S = stage(), { C, beasts, nav } = S, wild = createWild({ ...S, sky: () => ({ phase: 'morning', weather: 'clear' }) }); S.parts.push(wild); wild.set(wildsAt(1.8e12, C.homes));
   let off = 0, most = 0; S.run(40, () => { most = Math.max(most, beasts.live.length); for (const o of wild.list.values()) if (o.B && !o.b.wing && !o.b.J.on && !(nav.floor(o.b.x, o.b.z, o.b.y + 0.3) > -1e9)) off++; });
-  assert.ok(beasts.live.length >= 4 && most <= 8, `${most} at once`); assert.equal(off, 0);
+  assert.ok(beasts.live.length >= 4 && most <= (([...wild.list.values()].some(q => q.B && q.wild.herd)) ? 11 : 8) /* PACKS: a pack is shown whole or not at all, so at most three more */, `${most} at once`); assert.equal(off, 0);
   // more of them live here now and some are busy with each other: most of the curious ones still come to look
   const curious = w => [...w.list.values()].filter(q => q.B && q.temper.bold > 0.3 && q.pose !== 'sleep').map(q => q.wild.id), all = curious(wild); let came = 0; assert.ok(all.length >= 2); wild.dispose(); assert.equal(nav.bodies.length, 0);
   const visit = (S, w, id) => { const q = w.list.get(id), { me } = S; me.x = q.b.x + 9; me.z = q.b.z; me.y = q.b.y; S.walk(q.b.x + 4, q.b.z, 1.2); S.run(16); return far(q, me) < 3.2; }; let one = null;
