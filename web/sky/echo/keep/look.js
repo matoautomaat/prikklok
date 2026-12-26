@@ -22,12 +22,12 @@ function burning(look, tag, o = {}) {
   if ( vColor.r > ${o.map ? '8.0' : '1.0'} ) { diffuseColor.rgb = vec3( 0.0 ); totalEmissiveRadiance += ( vColor.rgb - vec3( ${o.map ? '9.0' : '1.0'}, 1.0, 1.0 ) ) * ( 0.84 + 0.16 * sin( skTime * 1.1 + skW.x * 0.33 + skW.z * 0.27 ) ); }${o.map ? '\n  else if ( kpS > 0.0 ) { diffuseColor.rgb *= 1.0 - kpS; totalEmissiveRadiance += sampledDiffuseColor.rgb * min( vColor.rgb, vec3( 1.3 ) ) * kpS * ( 1.25 + 0.16 * sin( skTime * 1.1 + skW.x * 0.33 + skW.z * 0.27 ) ); }' : ''}`); };
   m.customProgramCacheKey = function () { return key.call(this) + (o.map ? '|keepart' : '|keep'); }; m.name = tag; return m;
 }
-export function createKeep({ w, list, lava = [], art = null, falls = [] }) { // art: the painted sheet and its models (stones.js), or null
+export function createKeep({ w, list, lava = [], art = null, falls = [], springs = [], edge = 0 }) { // art: the painted sheet and its models (stones.js), or null
   const maker = () => make(!!art), draw = (M, o, R) => dress(M, o, R, art) || plain(M, o, R);
-  const root = new THREE.Group(), stone = burning(w.look, 'keep', art ? { map: art.map } : {}), L = lava.length ? createLava(w.look, lava, falls) : null, S = createSprites(w.scene, FIRES + 40), fires = [], sets = new Map(), made = [], treads = []; root.name = 'keep'; if (L) root.add(L.mesh); w.scene.add(root); S.mesh.name = 'keep-fire'; S.mesh.userData.first = false;
+  const root = new THREE.Group(), stone = burning(w.look, 'keep', art ? { map: art.map } : {}), L = lava.length ? createLava(w.look, lava, falls, { springs, edge, rich: art ? !art.low : false, floors: list.filter(o => !o.s && (o.hx || o.r) && /^kp_(slab|way|round|sink|grate|tile)$/.test(o.look)).map(o => ({ x: o.x, z: o.z, ...(o.hx ? { hx: o.hx, hz: o.hz } : { r: o.r }), calm: o.what === 'court' ? 1 : .4 })) }) : null, S = createSprites(w.scene, FIRES + 40), fires = [], sets = new Map(), made = [], treads = []; root.name = 'keep'; if (L) root.add(L.mesh); w.scene.add(root); S.mesh.name = 'keep-fire'; S.mesh.userData.first = false;
   const deep = o => { let y = null; for (const q of lava) if (abs(o.x - q.x) <= q.hx + 6 && abs(o.z - q.z) <= q.hz + 6 && q.y < (o.y || 0) + 1) y = max(y ?? -1e9, q.y); return y; };
   // ---- what stands still, area by area; what moves, by look and size
-  const cells = new Map(), jobs = []; let leaf = null, up = 0, was = -1, over = false, ready = false;
+  const cells = new Map(), jobs = []; let leaf = null, up = 0, was = -1, over = false, ready = false, stones = false;
   const keeps = [], lifts = list.filter(o => o.look === 'kp_lift');
   for (const o of list) {
     if (o.look === 'kp_keep') { keeps.push(o); continue; } if (o.look === 'kp_gate') leaf = o; if (o.look === 'kp_belt') { const n = max(2, Math.round(o.hz * 2 / TREAD)); treads.push({ o, n, t: o.hz * 2 / n }); }
@@ -42,7 +42,7 @@ export function createKeep({ w, list, lava = [], art = null, falls = [] }) { // 
   for (const T of treads) if (T.more) jobs.push(() => { const M = maker(); draw(M, { look: 'kp_tread', hx: T.o.hx, t: T.t }, null); T.mesh = moving(M.done(), T.more.reduce((n, q) => n + q.n, 0), 'keep-belt'); });
   if (leaf) { const o = leaf; jobs.push(() => { const M = maker(); draw(M, { look: 'kp_leaf' }, null); leaf = put(M.done(), 0, 'keep-gate'); leaf.position.set(o.x, o.y || 0, o.z); leaf.rotation.y = o.yaw || 0; leaf.userData.y = o.y || 0; }); }
   let inside = false; const outer = [], inner = []; for (const o of keeps) for (const side of ['in', 'out']) jobs.push(() => { const M = maker(), h = deep(o); M.at(o.x, o.y || 0, o.z, o.yaw || 0); draw(M, { ...o, look: 'kp_keep' + side }, seed(o)); const q = put(M.done(h), 0, 'keep-' + side); q.matrixAutoUpdate = false; if (side === 'in') { q.receiveShadow = false; inner.push([q, o]); } /* on a round wall a shadow is only stripes */ if (side === 'out') { q.visible = !inside; outer.push(q); } });
-  const work = ms => { const end = clock() + ms; while (jobs.length && clock() < end) jobs.shift()(); if (!jobs.length && !ready) { ready = true; cells.clear(); } };
+  const work = ms => { const end = clock() + ms; while (jobs.length && clock() < end) jobs.shift()(); if (!jobs.length && !ready) { if (L && !stones) { stones = true; for (const q of made) if (!q.isInstancedMesh) L.stones(q.geometry.attributes.position.array); } while (L && !L.work()) if (clock() >= end) return; ready = true; cells.clear(); } };
 
   const m4 = new THREE.Matrix4(), e = new THREE.Euler(0, 0, 0, 'YXZ'), qu = new THREE.Quaternion(), v = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1), sz = new THREE.Vector3(), c = new THREE.Color(), mixed = (a, b, k) => a === undefined ? b : a + (b - a) * k;
   function move(a, t) {
@@ -65,7 +65,7 @@ export function createKeep({ w, list, lava = [], art = null, falls = [] }) { // 
   return {
     root, stone, get ready() { return ready; }, get count() { let n = 0; for (const q of made) n += q.geometry.attributes.position.count / 3 * (q.count ?? 1); return { meshes: made.length + (L ? 1 : 0) + 1, triangles: n + lava.length * 2 }; },
     build() { work(1e9); return this; }, inside(on) { inside = !!on; for (const q of outer) q.visible = !inside; }, gate(k) { up = max(0, min(1, k)); },
-    update(dt, t, me, alpha = 1) { if (over) return; if (!ready) work(SLICE); L?.update(t); for (const [q, o] of inner) q.visible = hypot(o.x - me.x, o.z - me.z) < 90; /* from far off you see nothing through its door */ move(alpha, t); if (leaf?.isMesh && was !== up) { was = up; leaf.position.y = leaf.userData.y + up * 5.4; } burn(dt, t, me); },
+    update(dt, t, me, alpha = 1) { if (over) return; if (!ready) work(SLICE); L?.update(t, me); for (const [q, o] of inner) q.visible = hypot(o.x - me.x, o.z - me.z) < 90; /* from far off you see nothing through its door */ move(alpha, t); if (leaf?.isMesh && was !== up) { was = up; leaf.position.y = leaf.userData.y + up * 5.4; } burn(dt, t, me); },
     dispose() { over = true; jobs.length = 0; for (const q of made) { q.geometry.dispose(); q.dispose?.(); } root.removeFromParent(); stone.dispose(); L?.dispose(); S.dispose(); },
   };
 }

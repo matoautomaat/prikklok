@@ -3,9 +3,9 @@
 //   const T = createYard(X, { tell, told, play })    T.lair: what combat/lair.js asks for (bellwater/wilds.js)    T.update(dt, room)    T.fighting    T.dispose()
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { YARD } from '../places/peak.js';
+import { createBed } from './keep/lava.js';
 import { createWild } from './bellwater/wilds.js';
 const { sin, cos, PI, hypot, max, min, floor } = Math, TAU = PI * 2, some = n => (n = sin(n * 127.1) * 43758.5453, n - floor(n));
-const LAVA = 0xff6a1f, HOT = 0xffc24a;
 // One mesh of coloured triangles: plates of cinder with light between them, its broken edge, the rock under it, and the heaps of slag round it.
 function yardOf() {
   const P = [], C = [], c = new THREE.Color(), put = (a, col, dim = 1) => { c.set(col).multiplyScalar(dim); for (const q of a) { P.push(...q); C.push(c.r, c.g, c.b); } }, quad = (a, b, d, e, col, dim) => put([a, b, d, a, d, e], col, dim);
@@ -19,11 +19,8 @@ function yardOf() {
     for (let j = 0; j < n; j++) { const k = (j + 1) % n, d = .85 + .3 * some(i * 5 + j); quad(lo[j], lo[k], mi[k], mi[j], 0x3a3336, d); quad(mi[j], mi[k], hi[k], hi[j], some(i * 3 + j) > .8 ? 0x7a3a22 : 0x453c3e, d); put([hi[j], hi[k], [x, h + .25, z]], 0x544a4a, d); } });
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.computeVertexNormals(); return g;
 }
-// What glows: the bed of fire between the plates, darker to the edge.
-function bedOf() {
-  const P = [], C = [], c = new THREE.Color(), d = new THREE.Color(), n = 40, L = [0, 4, 8, 12, YARD.r - .3]; for (let k = 0; k < L.length - 1; k++) for (let i = 0; i < n; i++) { const v = (l, j) => { const a = j * TAU / n, r = L[l]; c.set(HOT).lerp(d.set(LAVA), min(1, r / 6)).multiplyScalar((1 - .62 * r / YARD.r) * (.7 + .3 * some(l * 7 + j % n))); P.push(sin(a) * r, -.012, cos(a) * r); C.push(c.r, c.g, c.b); }; v(k, i); v(k + 1, i); v(k + 1, i + 1); v(k, i); v(k + 1, i + 1); v(k, i + 1); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); return g;
-}
+// What glows: lava that wells up under the plates and falls over the outer edge, between the heaps (echo/keep/lava.js).
+const FALLS = [-2.05, -1.62, -1.1, -.62].map((a, i) => ({ x: YARD.x + sin(a) * (YARD.r - .35), y: -.5, z: YARD.z + cos(a) * (YARD.r - .35), foot: -11 - i % 2 * 2, a: PI / 2 - a, wide: .9 + .5 * (i % 2), fade: true }));
 // The rim of the turtle's shell stands up along the edge of the land. Where the yard goes out over it, it lies lower (as behind the mountain: peak_terrace.js).
 function lower(scene) {
   const own = [], v = new THREE.Vector3(), back = new THREE.Matrix4(); let turtle = null; scene.traverse(o => { if (o.name === 'turtle') turtle ||= o; }); if (!turtle) return own; turtle.updateMatrixWorld(true);
@@ -36,7 +33,7 @@ function lower(scene) {
 }
 export function createYard(X, { tell, told, play }) {
   const { C, w, ui, t } = X, me = X.me, g = C.guards.find(q => q.id === 'ashyoke'), group = new THREE.Group(); group.position.set(YARD.x, 0, YARD.z); group.name = 'yard';
-  const geo = yardOf(), bed = bedOf(), stone = new THREE.Mesh(geo, w.look.toon({ kind: 'stone', vertexColors: true, side: THREE.DoubleSide })), glow = new THREE.MeshBasicMaterial({ vertexColors: true, fog: true }), fire = new THREE.Mesh(bed, glow); stone.receiveShadow = true; group.add(stone, fire); w.scene.add(group);
+  const geo = yardOf(), bed = createBed(w.look, { x: YARD.x, y: -.012, z: YARD.z, r: YARD.r - .3, falls: FALLS }), stone = new THREE.Mesh(geo, w.look.toon({ kind: 'stone', vertexColors: true, side: THREE.DoubleSide })); stone.receiveShadow = true; group.add(stone); bed.mesh.position.set(-YARD.x, 0, -YARD.z); group.add(bed.mesh); w.scene.add(group);
   const rim = lower(w.scene); let T = 0, dim = 1;
   const lord = createWild(X, { id: 'ashyoke', g, rest: 'sit', key: 'yoke', make: () => ({ update() {}, reset() {}, dispose() {} }),
     notice() { play('growl', { vol: .9, pitch: .6, at: [g.x, 4, g.z], reach: 30 }); },
@@ -44,9 +41,9 @@ export function createYard(X, { tell, told, play }) {
   return {
     lair: lord.lair, get fighting() { return lord.fighting; }, get body() { return lord.body; }, group,
     update(dt, room) {
-      const d = hypot(me.x - YARD.x, me.z - YARD.z); T += dt; group.visible = !room && d < 90; dim += ((lord.fighting ? .3 : 1) - dim) * min(1, dt * 2); glow.color.setScalar(dim * (.82 + .12 * sin(T * 1.7) + .06 * sin(T * 4.3))); /* in a fight the only fire on the floor is the one that hurts */ lord.update(dt);
+      const d = hypot(me.x - YARD.x, me.z - YARD.z); T += dt; group.visible = !room && d < 90; dim += ((lord.fighting ? .3 : 1) - dim) * min(1, dt * 2); bed.update(T, dim); /* in a fight the only fire on the floor is the one that hurts */ lord.update(dt);
       if (!told('yard') && !room && d < 22 && me.y < 4 && me.y > -1) { tell('yard'); ui.say(t('pk.yard'), { icon: 'paw', ms: 3600 }); }
     },
-    dispose() { lord.dispose(); group.removeFromParent(); geo.dispose(); bed.dispose(); glow.dispose(); stone.material.dispose?.(); for (const f of rim) f(); },
+    dispose() { lord.dispose(); group.removeFromParent(); geo.dispose(); bed.dispose(); stone.material.dispose?.(); for (const f of rim) f(); },
   };
 }
