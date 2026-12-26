@@ -14,10 +14,10 @@
 // SHAFT: how the stick of the umbrella runs through the right fist, in the axes of hand_r. While gliding it stands upright.
 export const BONES = ['hips', 'spine', 'chest', 'neck', 'head', ...['l', 'r'].flatMap(s => ['shoulder', 'upperarm', 'forearm', 'hand', 'fingers', 'thumb', 'thigh', 'shin', 'foot', 'toe'].map(n => `${n}_${s}`))];
 export const SHAFT = { bone: 'hand_r', at: [-0.045, -0.052, 0.012], dir: [-0.463, -0.551, 0.694] };
+const hypot = (x, y, z = 0) => Math.sqrt(x * x + y * y + z * z); // SPEED: the one of Math is slow on every phone
 const N = BONES.length, N4 = N * 4, N3 = N * 3, IX = Object.fromEntries(BONES.map((b, i) => [b, i]));
 const OTHER = Int8Array.from(BONES, b => IX[b.endsWith('_l') ? b.slice(0, -1) + 'r' : b.endsWith('_r') ? b.slice(0, -1) + 'l' : b]);
 const HIPS = 0, SPINE = 1, CHEST = 2, NECK = 3, HEAD = 4, LEG = [IX.thigh_l, IX.thigh_r], ARM = [IX.shoulder_l, IX.shoulder_r];
-import { hypot } from './quick.js'; // SPEED
 const { sin, cos, sqrt, min, max, abs, PI, atan2, exp, floor, acos } = Math, TAU = PI * 2;
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x), wrap = a => { while (a > PI) a -= TAU; while (a < -PI) a += TAU; return a; }, sm = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 

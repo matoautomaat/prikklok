@@ -1,7 +1,7 @@
-// Of something wide only the squares in view are drawn (web/sky/echo/slices.js), and the herds take a coarser form from afar (web/sky/herd.js)
+// Of something wide only the squares in view are drawn (web/sky/echo/lighter.js), and the herds take a coarser form from afar (web/sky/herd.js)
 import test from 'node:test'; import assert from 'node:assert/strict';
 import * as THREE from '../../web/vendor/three-0.188.0/three-wok.min.js';
-import { simplify, coarse, pick } from '../../web/sky/echo/lighter.js'; import { createSlicer, wide, GAP } from '../../web/sky/echo/slices.js'; import { createHerds, FORMS, DOT } from '../../web/sky/herd.js'; import { createUnseen } from '../../web/sky/echo/unseen.js';
+import { simplify, coarse, pick } from '../../web/sky/echo/lighter.js'; import { createSlicer, wide, GAP } from '../../web/sky/echo/lighter.js'; import { createHerds, FORMS, DOT } from '../../web/sky/herd.js'; import { createUnseen } from '../../web/sky/echo/unseen.js';
 
 const field = (n = 100, size = 40) => new THREE.PlaneGeometry(size, size, n, n).rotateX(-Math.PI / 2), run = (g, ...a) => { for (const _ of simplify(g, ...a)); return g.userData.lite; };
 const key = (a, i) => { const [p, q, r] = [a[i], a[i + 1], a[i + 2]]; return p < q && p < r ? `${p},${q},${r}` : q < r ? `${q},${r},${p}` : `${r},${p},${q}`; }, bag = (a, from, n) => { const l = []; for (let i = from; i < from + n; i += 3) l.push(key(a, i)); return l.sort(); };

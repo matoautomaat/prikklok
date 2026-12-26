@@ -3,11 +3,11 @@
 // The models and the painted pictures come from art/sky/nature.py. Nothing here
 // decides anything about the game, and nothing is made while you play.
 import * as THREE from '../vendor/three-0.188.0/three-wok.min.js';
-import { hypot } from './quick.js'; // SPEED
 import { Field, Meadow, chop, boxOf } from './herd.js';
 import { loadPack } from './look.js';
 import { picture as fetchPicture, once, sheet, squeeze } from './fetch.js';
 import { QUAY } from './places/wharf.js';
+const hypot = (x, y, z = 0) => Math.sqrt(x * x + y * y + z * z); // SPEED: the one of Math is slow on every phone
 
 export const NATURE = ['tree_round', 'tree_gold', 'tree_maple', 'bamboo', 'bush', 'rock_a', 'rock_b', 'rock_c', 'reeds', 'flowers', 'lotus_small', 'islet_far'];
 const HERE = new URL('./assets/nature/', import.meta.url).href, TAU = Math.PI * 2;

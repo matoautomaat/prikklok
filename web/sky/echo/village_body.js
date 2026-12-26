@@ -13,11 +13,11 @@
 //   P.put('book', 'R' | 'L' | [x, y, z, yaw, pitch, roll] | null)      in the hand, somewhere in the world, away
 //   B.update(dt, eye, seen)      eye: the lens; seen(x, y, z, r): is it in the picture
 import { twin } from '../people.js'; // who you are is not there a second time
-import { hypot } from '../quick.js'; // SPEED
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { loadCrowd, ease, loll } from './crowd_pack.js';
 import { picture, once, sheet } from '../fetch.js';
 import { things, HOLD, FAR } from './village_things.js';
+const hypot = (x, y, z = 0) => Math.sqrt(x * x + y * y + z * z); // SPEED: the one of Math is slow on every phone
 
 const { sin, cos, sqrt, min, max, abs, PI, floor, atan2, acos } = Math, TAU = PI * 2, here = p => new URL(p, import.meta.url).href, clamp = (x, a, b) => (x < a ? a : x > b ? b : x), wrap = a => a - TAU * Math.round(a / TAU), sm = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 // goals. hips: x y z, forward, turned, over; body: forward, turned, to the side; head: turned, down, over (seen from the feet, so it stays level when the body bends);

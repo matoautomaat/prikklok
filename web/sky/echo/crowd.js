@@ -11,9 +11,9 @@
 //   crowd.near        somebody to wave at, for the button: { id, d, icon, label, use }
 //   crowd.folk()      where everybody is, for who walks or looks: [{ x, z, y, h, r, sit, walk }], always the same list, metres of the site
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
-import { hypot } from '../quick.js'; // SPEED
 import { createBodies, G } from './crowd_body.js';
 import { createWay, groundOf, GATE, BOX } from './crowd_way.js';
+const hypot = (x, y, z = 0) => Math.sqrt(x * x + y * y + z * z); // SPEED: the one of Math is slow on every phone
 
 const { sin, cos, max, min, abs, PI, atan2, floor } = Math, TAU = PI * 2, R = Math.random, some = l => l[floor(R() * l.length)], wrap = a => a - TAU * Math.round(a / TAU), clamp = (x, a, b) => (x < a ? a : x > b ? b : x), ease = k => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k)), rnd = (a, b) => a + R() * (b - a), bump = k => sin(clamp(k, 0, 1) * PI);
 // the chairs of the terrace, when the garden does not say them itself

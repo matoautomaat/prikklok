@@ -6,10 +6,10 @@
 //   a.at('head' | 'face' | 'handR' | 'handL' | 'chest')  a.show(on)  a.remove()    F.light = (x, y, z) => [r, g, b, how much]    F.update(dt) once a picture
 //   const h = F.braid({ x, y, z, length, out });   h.down(0..1)  h.point(metres)  h.pull(0..1)  h.remove()
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
-import { hypot } from '../quick.js'; // SPEED
 import { createDrawing, NB, ROW, DATA } from './folk_draw.js';
 import { createDragons } from './folk_dragon.js';
 import { MOVES, LOOKS, FACES, MOODS, G, NG, FIRM, GRIPS, LONG } from './folk_moves.js';
+const hypot = (x, y, z = 0) => Math.sqrt(x * x + y * y + z * z); // SPEED: the one of Math is slow on every phone
 
 const { sin, cos, sqrt, min, max, abs, PI, exp, floor, atan2 } = Math, TAU = PI * 2, clamp = (x, a, b) => (x < a ? a : x > b ? b : x), near = a => ((a + PI) % TAU + TAU) % TAU - PI, ease = t => t * t * (3 - 2 * t);
 export const KINDS = Object.keys(LOOKS);
