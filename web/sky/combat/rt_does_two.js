@@ -19,7 +19,7 @@ export function refusedTwo(F, id, s, within) {
   return '';
 }
 // Held for the length of the scene, whoever it is: such a spell is rare, and after it an animal stands firm for a long time.
-function still(F, e, seconds) {
+export function still(F, e, seconds) {
   if (e.boss || e.stationary && !F.practice) return false; // the straw figures may fly, only on your own phone
   e.stun = Math.max(e.stun, seconds); e.fly = null; e.shove = null; if (!e.helper) e.firm = Math.max(e.firm || 0, seconds + FIRM);
   return true;
