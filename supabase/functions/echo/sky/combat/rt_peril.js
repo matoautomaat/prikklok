@@ -9,10 +9,11 @@
 // Part of what the service plays again: no clock, no chance of its own, no **.
 //   events: lies { shape } something begins to lie there · act { phase, arena }
 import { Math } from './rt_exact.js';
-import { DT, disc, dist, emit, lane, spot, turn, yawTo } from './rt_space.js';
+import { DT, cone, disc, dist, emit, lane, spot, turn, yawTo } from './rt_space.js';
 import { hurt } from './rt_hits.js';
 import { GAP } from './rt_autumn.js'; // AUTUMN
 import { GAP as WAYS } from './rt_mountain.js'; // MOUNTAIN
+import { GAP as BLOWS } from './rt_ashyoke.js';
 
 const TAU = Math.PI * 2;
 export const BEAT = 1.05; // seconds between two times that the same floor hurts you
@@ -36,6 +37,13 @@ export const ACTS = {
     pools: { of: ['venom'], phase: 2, range: 1.9, sign: .85, life: 2.4, power: 14, element: 'poison' },
     arena: { kind: 'rim', inner: 10.5, sign: 2.4, power: 15, element: 'poison' },
     great: { id: 'hundred', phase: 3, first: 6, again: 21 },
+  },
+  ashyoke: { // rt_ashyoke.js: lava where he ran and where the cracks crossed; a part of the yard glows, and then another; three hammer blows
+    life: 2.5, open: 1.6,
+    trail: { of: ['brunt'], phase: 2, width: 2.1, sign: .9, life: 4.4, power: 8, element: 'fire' },
+    pools: { of: ['cracks'], phase: 2, range: 2, sign: .9, life: 4, power: 8, element: 'fire' },
+    arena: { kind: 'slab', range: 15, angle: 1.25, sign: 2.8, life: 3, power: 8, element: 'fire' },
+    great: { id: 'anvil', phase: 3, first: 5, again: 9 },
   },
   // AUTUMN (rt_autumn.js)
   bellhart: { // the line it ran goes on humming; the great bell that swings over the shelf; everything rings, twice
@@ -77,6 +85,7 @@ export const GREAT = {
   hundred: { n: 3, angle: .84 }, // THE EMPRESS
   knell: { n: 3, angle: GAP.knell }, harvest: { n: 4, angle: GAP.harvest }, // AUTUMN
   cavein: { n: 3, angle: WAYS.cavein }, maelstrom: { n: 3, angle: WAYS.maelstrom }, eclipse: { n: 3, angle: WAYS.eclipse }, // MOUNTAIN
+  anvil: { n: 3, angle: BLOWS.anvil },
 };
 export const actsOf = e => ACTS[e?.boss];
 export const great = id => GREAT[id];
@@ -123,6 +132,7 @@ function arena(F, e) {
   else if (o.kind === 'lake') { e.plot = (e.plot || 0) + 1; Object.assign(lay(F, e, { ...disc(at, 26), kind: 'ring', inner: o.inner - (e.plot % 2 ? 0 : o.less) }, { ...o, id: 'lake' }, 'arena'), { arena: true }); } // MOUNTAIN
   else if (o.kind === 'seam') { e.plot = (e.plot || 0) + 1; const yaw = e.plot * TAU / 7; Object.assign(lay(F, e, lane(spot(at, yaw + TAU / 2, o.range / 2), yaw, o.range, o.width), { ...o, id: 'seam' }, 'arena'), { arena: true }); } // MOUNTAIN
   else if (o.kind === 'loose') { const p = F.player, g = F.floor(p.x, p.z, p.y); Object.assign(lay(F, e, disc({ x: p.x, y: Number.isFinite(g) ? g : p.y, z: p.z }, o.range), { ...o, id: 'loose' }, 'arena'), { arena: true }); } // MOUNTAIN
+  else if (o.kind === 'slab') { e.plot = (e.plot || 0) + 1; Object.assign(lay(F, e, cone(at, turn(yawTo(at, F.player) + (e.plot % 3 - 1) * .9), o.range, o.angle), { ...o, id: 'slab' }, 'arena'), { arena: true }); } // the part where you are, or beside it
   else { const a = yawTo(at, F.player) + Math.PI, s = lay(F, e, disc(spot(at, a, o.round), o.range), { ...o, id: 'cloud' }, 'arena'); Object.assign(s, { arena: true, mid: at, way: a }); }
 }
 // Where the bell is that swings to and fro: it hangs still at one end until its sign is over.
@@ -142,7 +152,7 @@ export function perils(F, e) {
   const A = actsOf(e); if (!A) return;
   if (!e.hp || F.result) { sweep(F, e); return; }
   if (e.phase === A.great.phase && e.great > 0) e.great -= DT;
-  if (e.phase === 3 && A.arena.kind !== 'rim' && !e.lies?.length && !(e.string?.great) && !(e.mute?.r > 0)) arena(F, e); // it comes back after the great blow. AUTUMN: not while that bell lies on the floor
+  if (e.phase === 3 && A.arena.kind !== 'rim' && !e.lies?.length && !(e.string?.great) && !(e.mute?.r > 0) && !(A.arena.kind === 'slab' && e.cue)) arena(F, e); // it comes back after the great blow. AUTUMN: not while that bell lies on the floor
   if (!e.lies?.length) return;
   const h = F.hero;
   for (const s of e.lies) {

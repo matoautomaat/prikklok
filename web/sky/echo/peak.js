@@ -5,7 +5,7 @@
 // pk.f.<id> (you have seen it for the first time: giants.js plays that once).
 // The signs (SIGNS): each is quiet, slow, once in a while, and goes away when you come nearer. Never a fast light, never a loud bang.
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
-import { ROOM, TERRACE } from '../places/peak.js';
+import { ROOM, TERRACE, YARD } from '../places/peak.js';
 import { createRock } from './peak_rock.js';
 import { createGiants, freeEye } from './giants.js';
 import { AGAIN, inItsPlace } from '../combat/lair.js';
@@ -78,8 +78,11 @@ export function createPeak(X) {
   };
   // THE EMPRESS: her terrace comes with its own file when you walk round the mountain; what the fight asks for by her name goes to her
   let way = null; import('./peak_way.js').then(m => { if (!gone) way = m.createWay(X, { tell, told }); }).catch(() => {}); // the road there, with signs
-  let terrace = null, fetching = false; const behind = dt => { way?.update(dt, room); if (!terrace && !fetching && !room && me.y < 12 && hypot(me.x - TERRACE.x, me.z - TERRACE.z) < 62) { fetching = true; import('./peak_terrace.js').then(m => { if (!gone) terrace = m.createTerrace(X, { tell, told, play }); }).catch(() => { later(8, () => { fetching = false; }); }); } terrace?.update(dt, room); };
-  for (const f of ['lend', 'lent', 'body', 'awake', 'fresh', 'heard', 'notice', 'calm', 'take', 'back', 'won']) { const own = LAIR[f]; LAIR[f] = (id, ...a) => { if (id !== 'empress') { if (f === 'heard') terrace?.lair.forget(); return own.call(LAIR, id, ...a); } if (f === 'heard') for (const k in calls) calls[k].at = -1e9, calls[k].ok = false; return terrace?.lair[f]?.(...a) ?? null; }; } // the service remembers one lair at a time
+  let terrace = null, fetching = false; const behind = dt => { way?.update(dt, room); if (!terrace && !fetching && !room && me.y < 12 && hypot(me.x - TERRACE.x, me.z - TERRACE.z) < 62) { fetching = true; import('./peak_terrace.js').then(m => { if (!gone) terrace = m.createTerrace(X, { tell, told, play }); }).catch(() => { later(8, () => { fetching = false; }); }); } terrace?.update(dt, room); west(dt); };
+  // WARLORD ASHYOKE: his yard on the west side comes the same way (echo/peak_yard.js)
+  let yard = null, asking = false; const west = dt => { if (!yard && !asking && !room && me.y < 12 && hypot(me.x - YARD.x, me.z - YARD.z) < 58) { asking = true; import('./peak_yard.js').then(m => { if (!gone) yard = m.createYard(X, { tell, told, play }); }).catch(() => { later(8, () => { asking = false; }); }); } yard?.update(dt, room); };
+  const OUT = { empress: () => terrace, ashyoke: () => yard }; // who lives out here; the service remembers one lair at a time: asking for one forgets the others
+  for (const f of ['lend', 'lent', 'body', 'awake', 'fresh', 'heard', 'notice', 'calm', 'take', 'back', 'won']) { const own = LAIR[f]; LAIR[f] = (id, ...a) => { if (f === 'heard') { for (const k in OUT) if (k !== id) OUT[k]()?.lair.forget(); if (OUT[id]) for (const k in calls) calls[k].at = -1e9, calls[k].ok = false; } return OUT[id] ? OUT[id]()?.lair[f]?.(...a) ?? null : own.call(LAIR, id, ...a); }; }
   const later = (s, f) => nap(s).then(() => { if (!gone) f(); });
   const ROOM_AT = Object.fromEntries(FIVE.map(g => [g.id, g.id === 'diepbek' ? [Q.isle.x, Q.isle.z] : [(g.x + g.stand.x) / 2, (g.z + g.stand.z) / 2]]));
 
@@ -191,7 +194,7 @@ export function createPeak(X) {
   // ------------------------------------------------------------ the quiet button
   const offer = (id, x, y, z, r, icon, key, use, name) => { const d = hypot(p.x - x, p.z - z); if (d > r || abs(p.y - y) > 2.4 || near && near.d < d) return; near = { id, d, x, z, icon, label: t(key), name, use }; };
   function offers() {
-    near = null; if (terrace?.fighting) return; if (busy || film || playing || calling || !p.ground) return; for (const q of LIFT) if (open(q.id)) offer('lift.' + q.id, q.x, q.y, q.z, 1.9, 'rope', 'pk.liftgo', () => choose(q.id));
+    near = null; if (terrace?.fighting || yard?.fighting) return; if (busy || film || playing || calling || !p.ground) return; for (const q of LIFT) if (open(q.id)) offer('lift.' + q.id, q.x, q.y, q.z, 1.9, 'rope', 'pk.liftgo', () => choose(q.id));
     if (again) offer('again', p.x + 1.2, p.y, p.z, 1.5, 'rope', 'pk.again', () => ride({ x: again.x, y: again.y, z: again.z, yaw: again.yaw })); // further away than anything you stand at, so every other button goes first
     for (const g of FIVE) { if (lent.has(g.id) || out[g.id] > T) continue; if (GI.at(g.id)?.B?.body ? !drawn(g.id) : !(figure[g.id]?.on > 12)) continue; /* never a button for a giant that is not there yet */ if (bowed(g.id) && dist(g.x, me.y, g.z) < 10.8) { offer('g.' + g.id, g.x, g.y < -44.5 ? -44 : g.y, g.z, 10.5, 'heart', 'do.pet', () => pat(g), t.of?.(g.name)); continue; } if (!seen(g.id) && when[g.id] === undefined) continue; /* first you see it */ if (LAIR.realtime?.(g.id) || X.giant?.can && !X.giant.can()) continue; /* GIANT: no button, you strike or it sees you */ offer('g.' + g.id, g.stand.x, g.stand.y, g.stand.z, 6.5, 'duel', 'do.duel', () => meet(g), t.of?.(g.name)); }
     if (!Q.opened && room === 'heart') { const n = lit(); offer('door', Q.door.x, Q.door.y, Q.door.z + 2.2, 8, 'lantern', n < 4 ? 'pk.door' : 'pk.go', () => (n < 4 ? lights() : opening())); }
@@ -244,6 +247,6 @@ export function createPeak(X) {
   return {
     get near() { return near; }, get busy() { return !!busy; }, get view() { return view; }, get room() { return room; }, get rock() { return R; }, GI, SIGNS, get giants() { return tags; }, get wish() { return wish(); }, get playing() { return playing; }, lair: LAIR, meet, sight, bowed, lights, opening, choose, update, where, first: () => ready, hands() {}, pose() {}, light: (x, y, z) => R?.light(x, y, z) || [0.4, 0.45, 0.6, 0.5], get menuOpen() { return !!sheet; }, stop() { sheet?.(); },
     sign(k) { const s = SIGNS.find(q => q.key === k); if (s) { s.t = 0; s.go = s.b = 0; } }, flash: () => R?.flash(1), get shake() { return shake; },
-    dispose() { gone = true; sheet?.(); stopLens?.(); for (const [, r] of naps.splice(0)) r(); hide(false); cam.indoors = 0; cam.walls = null; w.veil = 0; w.hush = 0; w.lampsOf(); const N = look.U?.fogN?.value; if (N) { N.z = -9; N.w = -33; } GI.dispose(); way?.dispose(); terrace?.dispose(); bird?.removeFromParent(); chain?.removeFromParent(); chain?.dispose(); css.remove(); root.remove(); R?.dispose(); },
+    dispose() { gone = true; sheet?.(); stopLens?.(); for (const [, r] of naps.splice(0)) r(); hide(false); cam.indoors = 0; cam.walls = null; w.veil = 0; w.hush = 0; w.lampsOf(); const N = look.U?.fogN?.value; if (N) { N.z = -9; N.w = -33; } GI.dispose(); way?.dispose(); terrace?.dispose(); yard?.dispose(); bird?.removeFromParent(); chain?.removeFromParent(); chain?.dispose(); css.remove(); root.remove(); R?.dispose(); },
   };
 }
