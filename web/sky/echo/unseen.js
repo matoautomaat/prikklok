@@ -9,11 +9,12 @@ import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { simplify, pick, fit } from './lighter.js';
 
 export const RULE = { near: 9, ask: 8, hide: 20, step: .6, far: .045, turn: .99996, sure: 2, speck: 5 }; // near: metres in which nothing is left out; ask: pictures between two questions; hide: most pictures left out in a row; step: metres you may move meanwhile, far: and for every metre it is away that much more; turn: cosine of what you may turn (half a degree) for what lies on the edge of the picture; sure: no's in a row before we believe it; speck: points on the screen
+const TURTLE = /^lt_/; // the turtles under the lands: they hardly move, so how far off they are is known well enough
 const NONE = 1 << 30; // the layer in which look.js tries new things out
 const SOFT = new Set(['alive:flat', 'dragons:soft', 'home light', 'wonders:shine', 'village spots', 'finds light', 'rainbow', 'giant:veils', 'mist_up']); // light and shade that lie still: these may be asked as well
 
 // may it be asked: one plain, solid thing of the scenery. Not who moves by bones (but the turtles under the lands), not smoke and sparks (they may flash up at any moment), not the big batches (they know themselves what is in view)
-export const askable = o => (!!o.isMesh || !!o.isPoints) && (!o.isSkinnedMesh || /^lt_/.test(o.name)) && !o.isBatchedMesh && !Array.isArray(o.material) && (!o.material.transparent || SOFT.has(o.name)) && o.material.depthTest !== false && o.userData.always !== true;
+export const askable = o => (!!o.isMesh || !!o.isPoints) && (!o.isSkinnedMesh || TURTLE.test(o.name)) && !o.isBatchedMesh && !Array.isArray(o.material) && (!o.material.transparent || SOFT.has(o.name)) && o.material.depthTest !== false && o.userData.always !== true;
 // pure: what to do with one thing in this picture. s: its state, n: the number of the picture. -> 'draw', 'ask' or 'skip'
 export function decide(s, n, moved, wait) {
   if (s.last !== n - 1) { s.no = 0; s.gone = false; s.at = n + s.id % RULE.ask - RULE.ask; } // it was out of the picture: seen until we know better
@@ -25,10 +26,10 @@ export function decide(s, n, moved, wait) {
 export function createUnseen(renderer, { on = () => true, dots = () => 1.2 } = {}) {
   const gl = renderer.getContext(), draw = renderer.renderBufferDirect, states = new WeakMap(), asked = [], free = [], V = new THREE.Vector3(), eye = new THREE.Vector3(), dir = new THREE.Vector3(), M = new THREE.Matrix4(), F = new THREE.Frustum(); let cam = null, n = 0, ids = 0, left = 0, live = false, zoom = 400, size = 1.2;
   if (!gl.createQuery || !draw) return { begin() {}, end() {}, get left() { return 0; }, dispose() {} };
-  const ANY = gl.ANY_SAMPLES_PASSED_CONSERVATIVE, todo = [];
+  const ANY = gl.ANY_SAMPLES_PASSED_CONSERVATIVE, todo = [], painted = new WeakSet();
   const of = o => { let s = states.get(o); if (!s || s.m !== o.material) states.set(o, s = { m: o.material, ok: askable(o), id: ids++, last: -9, at: 0, no: 0, gone: false, wait: false, eye: new THREE.Vector3(), dir: new THREE.Vector3(), d: 0, r: 0, scale: 1, t: -99, tiny: false, edge: true }); return s; };
   function measure(o, s) { // how far off, how big. Of many of one thing: the nearest. Now and then is enough
-    if (n - s.t < 6 + s.id % 4) return; s.t = n; const g = o.geometry; s.d = 0; s.r = 99; if (o.isSkinnedMesh || o.isPoints) return; if (!g.boundingSphere) { if (!g.attributes.position?.array?.length) return; g.computeBoundingSphere(); }
+    if (n - s.t < 6 + s.id % 4) return; s.t = n; const g = o.geometry; s.d = 0; s.r = 99; if (o.isSkinnedMesh && !TURTLE.test(o.name) || o.isPoints) return; if (!g.boundingSphere) { if (!g.attributes.position?.array?.length) return; g.computeBoundingSphere(); }
     const b = g.boundingSphere; if (!o.isInstancedMesh) { s.scale = o.matrixWorld.getMaxScaleOnAxis(); s.r = b.radius * s.scale; s.d = V.copy(b.center).applyMatrix4(o.matrixWorld).distanceTo(eye) - s.r; return; }
     if (o.count > 64) return; s.d = 1e9; s.r = 99; for (let i = 0; i < o.count; i++) { M.fromArray(o.instanceMatrix.array, i * 16).premultiply(o.matrixWorld); const k = M.getMaxScaleOnAxis(); if (k < .001) continue; s.scale = k; s.d = Math.min(s.d, V.copy(b.center).applyMatrix4(M).distanceTo(eye) - b.radius * k); }
   }
@@ -43,7 +44,7 @@ export function createUnseen(renderer, { on = () => true, dots = () => 1.2 } = {
     if (c !== cam) return put(this, c, scene, g, m, o, group, null, m.isMeshDepthMaterial && !o.isSkinnedMesh ? .1 : 0); // a shadow is coarse of itself
     const s = m === o.material ? of(o) : null; if (!s?.ok) return draw.call(this, c, scene, g, m, o, group); measure(o, s);
     if (s.r < 3 && s.d > 12) { const px = 2 * s.r / (s.d + s.r) * zoom; s.tiny = px < RULE.speck * (s.tiny ? 1.25 : 1); if (s.tiny) { s.last = n; left++; return; } } else s.tiny = false;
-    const room = s.d > 6 && !o.isSkinnedMesh && !o.isPoints ? s.d / zoom * size / s.scale : 0; if (room && !g.userData.lite && s.d > 14 && todo.length < 40 && !m.isShaderMaterial && !m.map && fit(g) && !todo.includes(g)) todo.push(g);
+    const room = s.d > 6 && (!o.isSkinnedMesh || TURTLE.test(o.name)) && !o.isPoints ? s.d / zoom * size / s.scale : 0; if (room && !g.userData.lite && s.d > 14 && todo.length < 40 && !m.isShaderMaterial && (!m.map || g.attributes.uv && !m.transparent && !m.alphaTest) && fit(g) && !todo.includes(g)) { todo.push(g); if (m.map) painted.add(g); }
     const what = s.d < RULE.near && s.r < 12 ? (s.last = n, s.gone = false, s.no = 0, 'draw') : decide(s, n, s.eye.distanceTo(eye) > Math.max(RULE.step, Math.min(s.r > 60 ? 3 : s.d * RULE.far, 3)) || s.edge && s.dir.dot(dir) < RULE.turn, s.wait);
     if (what === 'skip') { left++; return; }
     if (what === 'draw') return put(this, c, scene, g, m, o, group, s, room);
@@ -52,7 +53,7 @@ export function createUnseen(renderer, { on = () => true, dots = () => 1.2 } = {
   // what may be hidden comes after what hides it
   const late = o => (of(o).ok ? 1 : 0);
   renderer.setOpaqueSort((a, b) => a.groupOrder - b.groupOrder || a.renderOrder - b.renderOrder || late(a.object) - late(b.object) || a.material.id - b.material.id || (a.materialVariant || 0) - (b.materialVariant || 0) || a.z - b.z || a.id - b.id);
-  let job = null; const work = () => { const end = performance.now() + 1.2; do { if (!job) { const g = todo.shift(); if (!g) return; if (!fit(g)) continue; job = simplify(g); } if (job.next().done) { job = null; return; } } while (performance.now() < end); }; // a moment a picture
+  let job = null; const work = () => { const end = performance.now() + 1.2; do { if (!job) { const g = todo.shift(); if (!g) return; if (!fit(g)) continue; job = simplify(g, undefined, undefined, painted.has(g)); } if (job.next().done) { job = null; return; } } while (performance.now() < end); }; // a moment a picture
   return {
     off: false, // to compare: everything is drawn, as before
     get left() { return left; }, get waiting() { return todo.length + (job ? 1 : 0); },

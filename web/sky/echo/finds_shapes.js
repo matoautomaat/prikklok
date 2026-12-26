@@ -45,6 +45,27 @@ export function catShape() {
   const tail = new THREE.CatmullRomCurve3([V(0.05, 0.05, -0.17), V(0.17, 0.05, -0.23), V(0.25, 0.1, -0.16), V(0.235, 0.19, -0.13)]); m.add(new THREE.TubeGeometry(tail, 6, 0.034, 6), coat).add(ball(8, 6), fur.getStyle(), { at: [0.235, 0.195, -0.13], size: [0.04, 0.045, 0.04] });
   return m.done();
 }
+// The same cat in fewer triangles, for further away and for weak phones: same outline, colours and waving paw, without whiskers, toes and the marks on the coin.
+// far: from where nobody sees its face any more than as a few dots
+export const CAT_NEAR = 6; // metres: closer than this the better of the two forms
+export function catLight(far = false) {
+  const m = maker(), white = C('#fffaf0'), warm = C('#ecdcc6'), fur = C('#f0a04a'), dark = '#3a2a2c', red = '#d8432f', gold = '#f2b63c', pink = '#f3a59b', b = (n, k) => (far ? ball(max(5, n - 3), max(3, k - 2)) : ball(n, k));
+  const coat = (x, y, z) => { const c = warm.clone().lerp(white, clamp((y - 0.02) * 4 + z * 1.2 + 0.2)), s = max(1 - Math.sqrt((x - 0.13) ** 2 + (y - 0.56) ** 2 + (z + 0.03) ** 2) / 0.115, 1 - Math.sqrt((x + 0.15) ** 2 + (y - 0.17) ** 2 + (z + 0.12) ** 2) / 0.13); return c.lerp(fur, clamp(s * 7)); };
+  m.add(lathe(far ? [[0.18, 0], [0.215, 0.1], [0.155, 0.28], [0.1, 0.35]] : [[0.17, 0], [0.215, 0.09], [0.195, 0.19], [0.155, 0.28], [0.11, 0.35]], far ? 7 : 10), coat, { size: [1, 1, 0.92] });
+  m.add(b(11, 7), coat, { at: [0, 0.445, 0.02], size: [0.185, 0.155, 0.155] });
+  for (const s of [-1, 1]) {
+    m.add(new THREE.ConeGeometry(0.068, 0.125, far ? 4 : 5, 1, true), coat, { at: [s * 0.115, 0.588, 0.0], turn: [0, 0, -s * 0.3], size: [1, 1, 0.62] });
+    m.add(hoop(0.036, far ? 0.012 : 0.0095, 3, far ? 3 : 5, PI), dark, { at: [s * 0.075, 0.462, 0.163], turn: [-0.05, s * 0.42, 0] });
+    if (far) continue; m.add(new THREE.ConeGeometry(0.038, 0.08, 3, 1, true), pink, { at: [s * 0.113, 0.582, 0.024], turn: [0.1, 0, -s * 0.3], size: [1, 1, 0.5] });
+    m.add(ball(5, 3), pink, { at: [s * 0.122, 0.418, 0.128], size: [0.026, 0.017, 0.012], turn: [0, s * 0.7, 0] }).add(ball(6, 4), white, { at: [s * 0.1, 0.028, 0.15], size: [0.062, 0.036, 0.075] });
+  }
+  if (!far) m.add(ball(6, 4), white, { at: [0, 0.405, 0.166], size: [0.056, 0.027, 0.02] }).add(ball(4, 3), '#c9574f', { at: [0, 0.424, 0.187], size: [0.014, 0.010, 0.010] });
+  m.add(hoop(0.127, 0.021, far ? 3 : 4, far ? 7 : 10), red, { at: [0, 0.327, 0.006], turn: [PI / 2 + 0.06, 0, 0], size: [1, 0.95, 1] }).add(b(6, 5), gold, { at: [0, 0.296, 0.135], size: [0.034, 0.034, 0.03] });
+  m.add(b(9, 5), gold, { at: [0.05, 0.165, 0.195], size: [0.072, 0.108, 0.02], turn: [-0.12, 0.2, -0.12] }); if (!far) m.add(new THREE.PlaneGeometry(0.014, 0.1), '#b06a1c', { at: [0.054, 0.167, 0.219], turn: [-0.12, 0.2, -0.12] }).add(ball(6, 5), coat, { at: [0.142, 0.215, 0.115], size: [0.052, 0.095, 0.058], turn: [0.55, 0, 0.5] });
+  m.add(b(7, 5), coat, { at: [-0.185, 0.4, 0.045], size: [0.05, 0.13, 0.052], turn: [0.08, 0, 0.16], swing: 1 }).add(b(8, 5), white, { at: [-0.202, 0.522, 0.066], size: [0.06, 0.056, 0.05], swing: 1 }); if (!far) m.add(ball(5, 3), pink, { at: [-0.202, 0.507, 0.114], size: [0.02, 0.014, 0.006], swing: 1 });
+  const tail = new THREE.CatmullRomCurve3([V(0.05, 0.05, -0.17), V(0.17, 0.05, -0.23), V(0.25, 0.1, -0.16), V(0.235, 0.19, -0.13)]); m.add(new THREE.TubeGeometry(tail, far ? 3 : 4, 0.036, far ? 3 : 4), coat);
+  return m.done();
+}
 // turns the waving paw in the shader, each cat at its own moment. paint: a material of look.toon
 export function waving(paint) {
   const m = paint.clone(), first = paint.onBeforeCompile, key = paint.customProgramCacheKey, [x, y, z] = SHOULDER; m.name = 'cats';

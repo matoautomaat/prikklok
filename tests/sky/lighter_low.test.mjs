@@ -1,0 +1,23 @@
+// Less to draw on a weak phone: the light lucky cat, the far shape of the restaurant, textured things from far away
+import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
+import * as THREE from '../../web/vendor/three-0.188.0/three-wok.min.js';
+import { catShape, catLight, CAT_NEAR } from '../../web/sky/echo/finds_shapes.js'; import { simplify, BIN } from '../../web/sky/echo/lighter.js';
+const text = f => readFileSync(new URL('../../web/sky/' + f, import.meta.url), 'utf8'), tris = g => g.index.count / 3;
+
+test('the light cats have the size, the colours and the waving paw of the full one, in far fewer triangles', () => {
+  const full = catShape(); full.computeBoundingBox(); assert.ok(CAT_NEAR >= 4);
+  for (const [g, most] of [[catLight(), 900], [catLight(true), 320]]) {
+    assert.ok(tris(g) <= most, 'triangles ' + tris(g)); g.computeBoundingBox(); for (const k of ['min', 'max']) assert.ok(g.boundingBox[k].distanceTo(full.boundingBox[k]) < .05, 'as big as the full one');
+    assert.deepEqual(Object.keys(g.attributes).sort(), Object.keys(full.attributes).sort()); assert.ok(g.attributes.arm.array.includes(1) && g.attributes.arm.array.includes(0), 'its paw waves');
+    const has = c => { const q = new THREE.Color(c), a = g.attributes.color.array; for (let i = 0; i < a.length; i += 3) if (Math.abs(a[i] - q.r) + Math.abs(a[i + 1] - q.g) + Math.abs(a[i + 2] - q.b) < .02) return true; return false; }; assert.ok(has('#d8432f') && has('#f2b63c'), 'red collar and gold coin');
+  }
+});
+test('a thing with a picture on it: only corners that are close in that picture too become one', () => {
+  const make = () => { const g = new THREE.PlaneGeometry(1, 1, 40, 40), u = g.attributes.uv; for (let i = 0; i < u.count; i++) if (i % 2) u.setX(i, (u.getX(i) + .5) % 1); return g; }; // neighbours that wear another part of the picture
+  const g = make(); for (const _ of simplify(g, undefined, undefined, true)); const p = make(); for (const _ of simplify(p)); const count = q => q.userData.lite.forms.at(-1)?.count ?? q.userData.lite.full; assert.ok(count(p) < count(g), 'more careful than without a picture');
+  const smooth = new THREE.PlaneGeometry(1, 1, 100, 100), n = smooth.index.count; for (const _ of simplify(smooth, undefined, undefined, true)); assert.ok(smooth.userData.lite.forms.at(-1).count < n * .5, 'and yet it helps'); assert.equal(BIN, 32);
+});
+test('the far shape of the restaurant on a weak phone only, with a margin so it does not flicker, and never indoors; no rooms are drawn under the roof you stand on', () => {
+  const s = text('echo/resto.js'); assert.match(s, /simple = look\.tier === 'low'/); const [, inn, out] = /afar = simple && there && wants > \(afar \? (\d+) : (\d+)\)/.exec(s); assert.ok(+out > +inn && +inn > 34, 'the guests are gone by then'); assert.match(s, /distant\(\(!there \|\| afar\) && k < 0\.5\)/); assert.match(s, /see = k > 0 \|\| q\.y < CEIL/);
+});
+test('effects: a finished strip gives its place back, so only the living ones are drawn', () => { const s = text('fx.js'); assert.match(s, /until\[i\] > time/); assert.match(s, /while \(bTop > LIFT && until\[bTop - 1\] <= time\) bTop--;/); assert.match(s, /instanceCount = warm \? M : bTop/); });
