@@ -8,7 +8,7 @@ export const COL = { wood: 0x9a6242, dark: 0x6b4130, plank: 0xc08a5a, red: 0xc45
 const rand = s => () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
 
 // ---- the basic shapes, made once
-export const soft = (w, h, d, r = .08) => { const s = new T.Shape(), x = w / 2 - r, y = d / 2 - r; s.absarc(x, y, r, 0, PI / 2); s.absarc(-x, y, r, PI / 2, PI); s.absarc(-x, -y, r, PI, PI * 1.5); s.absarc(x, -y, r, PI * 1.5, TAU); const g = new T.ExtrudeGeometry(s, { depth: h, bevelEnabled: false, curveSegments: 2 }); return g.rotateX(-PI / 2); };
+export const soft = (w, h, d, r = .08, round = 2) => { const s = new T.Shape(), x = w / 2 - r, y = d / 2 - r; s.absarc(x, y, r, 0, PI / 2); s.absarc(-x, y, r, PI / 2, PI); s.absarc(-x, -y, r, PI, PI * 1.5); s.absarc(x, -y, r, PI * 1.5, TAU); const g = new T.ExtrudeGeometry(s, { depth: h, bevelEnabled: false, curveSegments: round }); return g.rotateX(-PI / 2); };
 // a roof with a hollow line and corners that go up; every other row of tiles a little lighter. w, d: half sizes at the edge; h: how high
 export function roof(w, d, h, { up = .55, top = .12, rows = 5, n = 32 } = {}) {
   const P = [], K = [], I = [], a = new T.Color(COL.tile), b = new T.Color(COL.tile2), e = new T.Color(COL.ridge), at = (i, k) => { const y = i / n * TAU, u = top + (1 - top) * k / rows, c = cos(y), s = sin(y), q = 1 / max(abs(c), abs(s)), m = 1 + (q - 1) * .86, corner = (q - 1) / .414; return [c * m * w * u, h * (1 - k / rows) ** 1.7 + up * corner * (k / rows) ** 3, s * m * d * u]; };
@@ -19,24 +19,26 @@ export function roof(w, d, h, { up = .55, top = .12, rows = 5, n = 32 } = {}) {
 export const lathe = (rows, n = 14) => new T.LatheGeometry((rows[0][1] > rows.at(-1)[1] ? [...rows].reverse() : rows).map(p => new T.Vector2(...p)), n); // from low to high: else it is inside out
 export const BELL = [[0, 0], [.2, -.03], [.36, -.16], [.52, -.36], [.58, -.66], [.62, -.72], [.6, -.78], [.68, -1.05], [.88, -1.3], [.8, -1.33], [.6, -1.1], [0, -1]];
 
-export function maker() {
-  const P = [], N = [], K = [], I = [], m = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(0, 0, 0, 'YXZ'), v = new T.Vector3(), n3 = new T.Matrix3(), c = new T.Color(), UP = new T.Vector3(0, 1, 0);
+export function maker(low = false, apart = false) { // low: the weakest phones; corners, poles and knobs with fewer sides. apart: what is small goes into a drawing of its own, done(true)
+  let P = [], N = [], K = [], I = []; const main = [P, N, K, I], bits = apart ? [[], [], [], []] : main, m = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(0, 0, 0, 'YXZ'), v = new T.Vector3(), n3 = new T.Matrix3(), c = new T.Color(), UP = new T.Vector3(0, 1, 0);
   function put(g, col, x, y, z, { yaw = 0, rx = 0, rz = 0, s = 1, quat = null, own = false } = {}) {
-    m.compose(v.set(x, y, z).clone(), quat || q.setFromEuler(e.set(rx, yaw, rz)), Array.isArray(s) ? new T.Vector3(...s) : new T.Vector3(s, s, s)); n3.getNormalMatrix(m); const o = P.length / 3, A = g.attributes; c.set(col);
+    m.compose(v.set(x, y, z).clone(), quat || q.setFromEuler(e.set(rx, yaw, rz)), Array.isArray(s) ? new T.Vector3(...s) : new T.Vector3(s, s, s)); n3.getNormalMatrix(m); const A = g.attributes; if (apart) { g.boundingSphere || g.computeBoundingSphere(); [P, N, K, I] = g.boundingSphere.radius * m.getMaxScaleOnAxis() < .5 ? bits : main; } const o = P.length / 3; c.set(col);
     for (let i = 0; i < A.position.count; i++) { v.fromBufferAttribute(A.position, i).applyMatrix4(m); P.push(v.x, v.y, v.z); v.fromBufferAttribute(A.normal, i).applyNormalMatrix(n3); N.push(v.x, v.y, v.z); own && A.color ? K.push(A.color.getX(i), A.color.getY(i), A.color.getZ(i)) : K.push(c.r, c.g, c.b); }
     if (g.index) for (const i of g.index.array) I.push(i + o); else for (let i = 0; i < A.position.count; i++) I.push(i + o);
   }
   const pole = new T.CylinderGeometry(1, 1, 1, 8), cube = new T.BoxGeometry(1, 1, 1), ball = new T.SphereGeometry(1, 9, 6), rod = new T.CylinderGeometry(1, 1, 1, 5, 1, true), bead = new T.SphereGeometry(1, 6, 4), slim = new T.CylinderGeometry(1, 1, 1, 6); // rod, bead: for what is thinner than an arm, a third of the triangles and nobody sees it
+  const post = low ? new T.CylinderGeometry(1, 1, 1, 6) : pole, root = low ? new T.CylinderGeometry(1, 1, 1, 6, 1, true) : pole, knob = low ? new T.SphereGeometry(1, 4, 2) : bead, orb = low ? new T.SphereGeometry(1, 7, 4) : ball;
   return {
-    put, get size() { return I.length / 3; },
+    put, get bits() { return apart ? bits[3].length : 0; }, get size() { return (main[3].length + this.bits) / 3; },
     box: (col, x, y, z, w, h, d, o = {}) => put(cube, col, x, y, z, { ...o, s: [w, h, d] }), // x y z: its middle
-    slab: (col, x, y, z, w, h, d, o = {}) => put(soft(w, h, d, o.r ?? min(.3, w * .2, d * .2)), col, x, y - h, z, o), // y: its top
-    ball: (col, x, y, z, s) => put(max(...[].concat(s)) < .27 ? bead : ball, col, x, y, z, { s }),
-    beam(col, a, b, r) { const A = new T.Vector3(...a), B = new T.Vector3(...b), d = B.clone().sub(A), l = d.length(); put(r < .1 ? rod : r < .2 ? slim : pole, col, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, { quat: new T.Quaternion().setFromUnitVectors(UP, d.normalize()), s: [r, l, r] }); },
-    roof: (x, y, z, w, d, h, o = {}) => put(roof(w, d, h, o), 0xffffff, x, y, z, { yaw: o.yaw || 0, rx: o.rx || 0, rz: o.rz || 0, own: true }),
-    bell(x, y, z, s) { put(lathe(BELL), COL.bronze, x, y, z, { s }); put(ball, COL.dark, x, y - 1.38 * s, z, { s: .2 * s }); },
-    lamp(x, y, z, s = 1) { put(lathe([[0, .34], [.16, .32], [.3, .16], [.32, 0], [.3, -.16], [.16, -.32], [0, -.34]], 10), COL.glow, x, y, z, { s }); this.box(COL.red, x, y + .36 * s, z, .3 * s, .07 * s, .3 * s); this.box(COL.red, x, y - .36 * s, z, .3 * s, .07 * s, .3 * s); },
-    done() { const g = new T.BufferGeometry(); g.setIndex(I); for (const [k, a] of [['position', P], ['normal', N], ['color', K]]) g.setAttribute(k, new T.Float32BufferAttribute(a, 3)); g.computeBoundingSphere(); return g; },
+    slab: (col, x, y, z, w, h, d, o = {}) => put(soft(w, h, d, o.r ?? min(.3, w * .2, d * .2), low ? 1 : 2), col, x, y - h, z, o), // y: its top
+    ball: (col, x, y, z, s) => put(max(...[].concat(s)) < .27 ? knob : orb, col, x, y, z, { s }),
+    beam(col, a, b, r, buried = false) { const A = new T.Vector3(...a), B = new T.Vector3(...b), d = B.clone().sub(A), l = d.length(); put(r < (low ? .19 : .1) ? rod : r < .2 ? slim : buried ? root : post, col, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, { quat: new T.Quaternion().setFromUnitVectors(UP, d.normalize()), s: [r, l, r] }); },
+    roof: (x, y, z, w, d, h, o = {}) => put(roof(w, d, h, low ? { ...o, rows: 3 } : o), 0xffffff, x, y, z, { yaw: o.yaw || 0, rx: o.rx || 0, rz: o.rz || 0, own: true }),
+    bell(x, y, z, s) { put(lathe(BELL, low ? 8 : 14), COL.bronze, x, y, z, { s }); put(ball, COL.dark, x, y - 1.38 * s, z, { s: .2 * s }); },
+    lamp(x, y, z, s = 1) { put(lathe([[0, .34], [.16, .32], [.3, .16], [.32, 0], [.3, -.16], [.16, -.32], [0, -.34]], low ? 6 : 10), COL.glow, x, y, z, { s }); this.box(COL.red, x, y + .36 * s, z, .3 * s, .07 * s, .3 * s); this.box(COL.red, x, y - .36 * s, z, .3 * s, .07 * s, .3 * s); },
+    // bits: what is smaller than a metre, apart: from far away it is not drawn (only for the weakest phones)
+    done(small = false) { const [P, N, K, I] = small ? bits : main, g = new T.BufferGeometry(); g.setIndex(I); for (const [k, a] of [['position', P], ['normal', N], ['color', K]]) g.setAttribute(k, new T.Float32BufferAttribute(a, 3)); g.computeBoundingSphere(); return g; },
   };
 }
 // a ramp of the plan as a wooden stair: treads, two sides, a rail on posts with a curve in it
@@ -51,7 +53,7 @@ export function build({ C, w }) {
   const look = w.look, root = new T.Group(), g = C.ground, low = w.tier === 'low', parts = {}; root.name = 'bellwater'; const R = rand(77);
   const mat = look.toon({ kind: 'wood', vertexColors: true, gloss: .25 }), warm = look.toon({ kind: 'plain', vertexColors: true, glow: .55 });
   // SPEED: every piece goes into one drawing (echo/cells.js); far: small and low, so from there you do not see it. Only the rail is a drawing of its own
-  const all = createCells({ w, root, name: 'bw' }), part = (name, f, far) => { const M = maker(); f(M); all.add(M.done(), { far }); };
+  const all = createCells({ w, root, name: 'bw' }), part = (name, f, far) => { const M = maker(low, low); f(M); all.add(M.done(), { far }); if (M.bits) all.add(M.done(true), { far: 24 }); };
   // ---- the wharf: a mast with a yard, crates and rope, a small gate you walk out under
   part('wharf', M => {
     M.beam(COL.wood, [-6.6, 0, 48.5], [-6.6, 9.3, 48.5], .2); M.ball(COL.ridge, -6.6, 9.4, 48.5, .26); M.beam(COL.rope, [-6.6, 9, 48.5], [-10.4, .2, 46], .035); M.beam(COL.rope, [-6.6, 9, 48.5], [-3.6, .2, 45.4], .035); M.slab(COL.stone, -6.6, .3, 48.5, 1.6, .5, 1.6);
@@ -77,7 +79,7 @@ export function build({ C, w }) {
     for (let i = 0; i < 46; i++) { const a = R() * TAU, r = sqrt(R()) * 13, x = GROVE.x + sin(a) * r, z = GROVE.z + cos(a) * r; M.put(new T.CircleGeometry(.13 + R() * .1, 5).rotateX(-PI / 2), [0xe2742c, 0xf2a93b, 0xc24a26][i % 3], x, g(x, z) + .06, z, { yaw: a }); }
   });
   // ---- the old roots round it: three thick arms that come out of the ground and go back in. Only the middle is solid (places/bellwater.js)
-  part('roots', M => { for (const [x, z, r] of ROOTS) for (let k = 0; k < 4; k++) { const a = x + k * PI / 2 + .3 * sin(k * 3 + z), n = 5, at = i => { const u = i / n * 2 - 1, d = u * r * 1.5; return [x + sin(a) * d + cos(a) * .22 * (k - 1.5), g(x, z) - .12 + (.62 + .14 * (k % 2)) * (1 - u * u), z + cos(a) * d - sin(a) * .22 * (k - 1.5)]; }; for (let i = 0; i < n; i++) M.beam(k % 2 ? COL.wood : COL.dark, at(i), at(i + 1), .2 - .02 * k); } }, 48);
+  part('roots', M => { for (const [x, z, r] of ROOTS) for (let k = 0; k < 4; k++) { const a = x + k * PI / 2 + .3 * sin(k * 3 + z), n = 5, at = i => { const u = i / n * 2 - 1, d = u * r * 1.5; return [x + sin(a) * d + cos(a) * .22 * (k - 1.5), g(x, z) - .12 + (.62 + .14 * (k % 2)) * (1 - u * u), z + cos(a) * d - sin(a) * .22 * (k - 1.5)]; }; for (let i = 0; i < n; i++) M.beam(k % 2 ? COL.wood : COL.dark, at(i), at(i + 1), .2 - .02 * k, true); } }, 48);
   // ---- the stairs to the shelf and down to the bells
   part('stairs', M => { stair(M, C.slopes.shelf); stair(M, C.slopes.bells); });
   // ---- the split tower: two halves that lean apart, a bell in each, the floor under them, the way along the back and the rail
@@ -121,9 +123,9 @@ export function build({ C, w }) {
     update(dt, me) {
       T0 += dt; let touched = false; all.update(me);
       if (T0 > look0) { look0 = T0 + .3; ship ||= w.scene.getObjectByName('ship'); if (ship) { const d = hypot(max(-15 - me.x, 0, me.x - 7), max(55 - me.z, 0, me.z - 62)); ship.traverse(o => { if (o.name === 'line') o.visible = d < 6; else if (o.isMesh) { o.userData.shade ??= o.castShadow; o.castShadow = o.userData.shade && d < 18; } }); } } // the ink and the shadow of the ship: only where you can see them
-      { const c = w.camera; eye.setFromProjectionMatrix(pv.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); let n = 0; for (const q of spots) { ball.center.set(q.x, q.y + .8, q.z); const on = hypot(q.x - me.x, q.z - me.z) < 42 && eye.intersectsSphere(ball), i = on ? n++ : -1; if (i !== q.i) { q.i = i; touched = true; if (on) set(0, q, q.k ? q.dir ?? q.a : q.a); } } reeds.count = n; reeds.visible = n > 0; }
+      { const c = w.camera; eye.setFromProjectionMatrix(pv.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); let n = 0; for (const q of spots) { ball.center.set(q.x, q.y + .8, q.z); const on = hypot(q.x - me.x, q.z - me.z) < (low ? 27 : 42) && eye.intersectsSphere(ball), i = on ? n++ : -1; if (i !== q.i) { q.i = i; touched = true; if (on) set(0, q, q.k ? q.dir ?? q.a : q.a); } } reeds.count = n; reeds.visible = n > 0; }
       if (hypot(me.x - POOL.x, me.z - POOL.z) < 18 || bent.size) spots.forEach((q, i) => { const dx = q.x - me.x, dz = q.z - me.z, d = hypot(dx, dz), want = d < 1.7 && abs(me.y - q.y) < 1.6 ? 1 - d / 1.9 : 0; if (!want && q.k < .01) { if (bent.delete(i)) { q.k = 0; set(i, q, q.a); touched = true; } return; } bent.add(i); q.k += (want - q.k) * (1 - Math.exp(-(want ? 14 : 4) * dt)); if (want) q.dir = atan2(dx, dz); set(i, q, q.dir ?? q.a); touched = true; }); if (touched) reeds.instanceMatrix.needsUpdate = true;
-      sail.visible = hypot(me.x - sail.position.x, me.z - sail.position.z) < 75; const h = 3.2 + 4.6 * hoist; top.position.y = h + .1; sheet.scale.set(1, max(.12, hoist), 1); sheet.position.y = h - 2.5 * max(.12, hoist); sheet.rotation.x = .04 * sin(T0 * 1.3);
+      sail.visible = hypot(me.x - sail.position.x, me.z - sail.position.z) < (low ? 48 : 75); const h = 3.2 + 4.6 * hoist; top.position.y = h + .1; sheet.scale.set(1, max(.12, hoist), 1); sheet.position.y = h - 2.5 * max(.12, hoist); sheet.rotation.x = .04 * sin(T0 * 1.3);
       for (const q of mist) q.m.position.x = q.x + sin(T0 * .12 + q.s) * 3;
       if (up >= 0) { up += dt; for (let i = 0; i < 7; i++) { const a = i * .9 + 2, r = 1 + up * (3 + i % 3), x = GROVE.x + sin(i * 2.4) * 5 + sin(a) * r * .6, z = GROVE.z + cos(i * 2.4) * 4 - r, y = g(GROVE.x, GROVE.z) + 3.4 + up * (2.2 + (i % 4) * .4), f = sin(up * 17 + i) * .8; for (const s of [0, 1]) { o.position.set(x, y, z); o.rotation.set(0, a + (s ? PI : 0), s ? -f : f); o.scale.setScalar(1); o.updateMatrix(); birds.setMatrixAt(i * 2 + s, o.matrix); } } birds.instanceMatrix.needsUpdate = true; if (up > 7) { up = -1; birds.visible = false; } }
     },
