@@ -1,6 +1,6 @@
 // THE HUNDRED WICKS: what you find. Weapons, coats, charms; which chest gives what; what lies behind which door. Read by the phone and the service.
 import { hash, pick, rng } from './rand.js';
-import { MOST, offer } from './wicks_gifts.js';
+import { mostOf, offer } from './wicks_gifts.js';
 
 export const QUALITY = [1, 1.1, 1.2, 1.3];
 export const WEAPONS = {
@@ -53,4 +53,4 @@ export function doorsOf(run, hurt) {
 export function onward(run, sign) {
   const n = { ...run, sign }; if (++n.hall > 4) { n.hall = 1; n.stage++; n.rolls = 1; n.sign = 'flame'; } return n;
 }
-export const full = run => Object.values(run.gifts).every(r => r >= MOST);
+export const full = run => Object.entries(run.gifts).every(([id, r]) => r >= mostOf(id));

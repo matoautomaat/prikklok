@@ -118,5 +118,5 @@ async function again(land, setup, tape, maxSteps, local, open) { // open: the gr
   }
   if (!F.frame) bad();
   return { tick: F.frame, result: F.result, phase: F.primary.phase, left: F.primary.hp / F.primary.max, casts: [...casts], reactions: [...reactions], charge: carryOut(F),
-    fallen: F.enemies.filter(e => e.hp <= 0 && !e.helper && e.id !== 'echo').map(e => e.id) };
+    fallen: F.enemies.filter(e => e.hp <= 0 && !e.helper && !e.called && !e.gone && e.id !== 'echo').map(e => e.id) };
 }

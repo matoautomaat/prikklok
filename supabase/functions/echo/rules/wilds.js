@@ -15,6 +15,7 @@ import { MIN, skyAt } from './clock.js';
 
 export const WINDOW = 6 * MIN;
 export const LIVES = 4, LIFE = WINDOW / LIVES; // BUSY
+export const STILL = 300000; // TOGETHER: so long after its visit you can still join a friend who is fighting it (hunt.js). Less than a window: what you have beaten is remembered longer (core.js, fresh)
 export const GRACE = 90000; // so long after it left you can still finish befriending one
 // ------------------------------------------------------------------ how strong the animals of an area are
 // (in this file and not in one of its own: the first picture may ask for no more scripts, tests/sky/files.test.mjs) One ladder over all lands: every area has ONE narrow band, and inside a land every next area
