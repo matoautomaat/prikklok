@@ -4,7 +4,7 @@
 //   W.dispose()                 as if it never was
 //   you.frame() and you.helmet() come from people.js and wear.js
 // CLOAK: something you chose for your back yourself (the wings of a trophy, a basket, a drum ...) goes before it: then the cloak stays away, and still counts.
-// It hides the folded umbrella, and the Mask King's own cape. Its cloth: worn_cloak.js.
+// It hides the folded umbrella, the Mask King's own cape, and the lid on a back. Its cloth: worn_cloak.js.
 // Whoever wears the suit of the storm, or became an animal, shows nothing of it. The shapes: worn_shapes.js
 import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
 import { wornOf } from '../echo/helm.js';
