@@ -1,5 +1,5 @@
 // The sound of 58 Thunder Wyrm. Half of the spell is heard: two sparks for the two hand signs, far thunder while the day goes, the thread from the hand, the roar of the beast,
-// then nothing at all for a breath, and the stroke: a crack right on it, and thunder that rolls away for almost three seconds.
+// then nothing at all for a breath, the air that tears while it dives, and the stroke: a crack right on it, and thunder that rolls away for almost three seconds.
 // Worked out here; over the crack lies the storm of Arc Lightning (assets/arc, docs/CREDITS.md) as soon as it is there. A phone cannot make the deepest tones, so each has something above 200 Hz in it.
 import { wave, air, grain, fall } from './sound_wave.js';
 import { SPELLS } from '../echo/rules/spells.js';
@@ -21,6 +21,7 @@ export default {
     roar: () => { const r = grain(586), c = grain(587), lo = {}; return wave(1.12, (t, s) => { // a throat as wide as a valley with thunder in it
       const u = t / 1.12, f = 74 * (1 + .55 * sin(PI * min(1, u * 1.25)) - .28 * u) * (1 + .03 * sin(TAU * 9 * t)); s.p = (s.p || 0) + f / 32000; s.n = (s.n || 0) + (c() - (s.n || 0)) * .004; let v = 0; for (let h = 1; h < 11; h++) { const w = (f * h - 520) / 330, y = (f * h - 1250) / 420; v += sin(TAU * s.p * h) / h * (.55 + 2.1 * exp(-w * w) + 1.3 * exp(-y * y)); }
       return tanh(1.35 * min(1, t / .07) * max(0, 1 - u) ** .45 * (v * (.62 + .38 * sin(TAU * 31 * t)) * (1 + 6 * s.n) + 5 * air(lo, r, .06, .006) + 1.5 * air(s, r, .4, .06) * (.5 + .5 * sin(TAU * 31 * t)))); }, .88, .1); },
+    dive: () => { const r = grain(594), lo = {}, len = (R.strike - R.dive) * K; return wave(len, (t, s) => { const u = t / len, z = air(s, r, .25 + .6 * u, .12); s.p = (s.p || 0) + (210 + 900 * u * u) / 32000; return u ** 1.7 * (1.5 * z + 2.4 * air(lo, r, .09, .01) + .22 * sin(TAU * s.p) * (.6 + .4 * sin(TAU * 47 * t))); }, .8, .03); }, // louder and higher until it is there
     crack: () => { const r = grain(588), lo = {}; return wave(.62, (t, s) => { const z = air(s, r, .95, .22), q = max(0, t - .038), w = max(0, t - .085); // three tears in a tenth of a second, and the blow under them
       return tanh(2.2 * (2.1 * z * exp(-t * 48) + (q > 0 ? 1.7 * z * exp(-q * 34) : 0) + (w > 0 ? 1.4 * z * exp(-w * 13) : 0) + 1.1 * fall(420, 52, 22, t) * exp(-t * 7) + 3.4 * air(lo, r, .12, .01) * exp(-t * 6))); }, .97, .2); },
     roll: () => roll(590, 2.9, t => min(1, t / .02) * exp(-t * .95) * (1 + .35 * sin(TAU * 1.15 * t + .6) * min(1, t * 2)), .9, .8),
@@ -28,6 +29,7 @@ export default {
   } },
   cue(ev, F, S) {
     if (ev.stage === 'start') { S.play(58, 'signs', .42, { lag: at(.15) }); S.play(58, 'dark', .5, { lag: at(.5) }); S.play(58, 'thread', .36, { lag: at(1.08) }); S.play(58, 'eyes', .4, { lag: at(1.28) }); S.play(58, 'roar', .62, { lag: at(1.48) }); } // it is over before the silence
+    if (ev.stage === 'pulse' && !ev.n) S.play(58, 'dive', .6, { lag: (R.dive - R.quiet) * K });
     if (ev.stage === 'peak') { S.play(58, 'crack', .85); S.play(58, 'storm', .4); S.play(58, 'roll', .72, { lag: .07 }); S.play(58, 'tail', .3, { lag: .5 }); }
     if (ev.stage === 'pulse' && ev.n) S.play(58, 'jump', .34, { rate: 1 + .12 * (ev.n % 2 ? 1 : -1), pan: (ev.n - 2) * .4 });
   },
