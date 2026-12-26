@@ -31,6 +31,7 @@ const rig = (o = {}) => { const me = { x: -46, y: 0, z: 21 }, list = new Map(), 
 test('it is shut while they stand and opens when the last has fallen; one by one is good too', () => {
   const g = rig(); g.run(60); assert.ok(!g.R.open && doors.every(s => !s.gone)); g.list.delete('g0'); g.run(5); assert.ok(!g.R.open); g.list.delete('g1'); g.run(5); assert.ok(!g.R.open); assert.equal(g.R.fallen, 2); g.list.delete('g2'); g.run(1); assert.ok(g.R.open && doors.every(s => s.gone)); assert.equal(g.R.why, 'fallen'); g.R.free();
   const q = rig(); q.run(1); q.list.delete('g0'); q.run(100); q.put(0); q.run(1); q.list.delete('g1'); q.run(100); q.put(1); q.list.delete('g2'); q.run(1); assert.ok(q.R.open, 'one that came back meanwhile has fallen all the same'); q.R.free();
+  const n = rig(); n.run(1); for (let k = 0; k < 3; k++) { n.put(k); n.list.get('g' + k).rest = 15; } n.run(1); assert.ok(n.R.open, 'their next life is on the list at once, but not there yet'); n.R.free();
   const w = rig(); w.run(1); w.list.delete('g0'); w.run(1); w.put(0); w.run(KEEP + 5); w.list.delete('g1'); w.run(1); w.put(1); w.run(1); w.list.delete('g2'); w.run(1); assert.ok(!w.R.open, 'too long ago'); w.R.free();
 });
 test('once open it stays open, and they come back later, but never into the back of who is inside', () => {

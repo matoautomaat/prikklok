@@ -193,7 +193,7 @@ const HIGH = .03; // HARDER: outside Lantern Deep the strong ones last longer ag
 const EXTRA = 1.2, LONGER = .33, GREAT = 2.4, SHARE = [1, .66, .5, .42], LEADER = 1.3;
 // Damage. LIGHTLY: a quick blow. PACK: each of a group. ECHO: the second one of a pair.
 const LIGHTLY = .75, PACK = [1, .8, .74, .68], ECHO = .7;
-const HERD = { mooguard: { life: 1.2, power: 1.85 } }; // MOOGUARD: a herd is stronger than three neighbours by chance
+const HERD = { mooguard: { life: 1.75, power: 1.25 } }; // MOOGUARD: a herd is stronger than three neighbours by chance
 const FAMILY = { ember: 'fire', tide: 'water', storm: 'lightning', dusk: 'shadow' };
 const OF_ITS_OWN = { sleet: 'ice' }; // light blows of another stuff than its family
 const BODILY = new Set(['nip', 'claw', 'back', 'shove', 'dash', 'pounce']);

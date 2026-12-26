@@ -156,8 +156,8 @@ function windowOf(A, n) {
 }
 
 // THE HERD: a home with `herd` always has that one kind, all its places full, grown and bold. It lives by the clock of a BUSY home: beaten is back with the next life.
-const herdAt = (ms, homes) => homes.filter(h => h.herd).flatMap(h => {
-  const off = hash('herd', h.id) % WINDOW, n = Math.floor((ms - off) / WINDOW), from = n * WINDOW + off, life = Math.floor((ms - from) / LIFE), [lo, hi] = bandOf(h.id) ?? LEVELS[h.area] ?? LEVELS.meadow;
+const herdOff = id => hash('herd', id) % WINDOW, herdAt = (ms, homes) => homes.filter(h => h.herd).flatMap(h => {
+  const off = herdOff(h.id), n = Math.floor((ms - off) / WINDOW), from = n * WINDOW + off, life = Math.floor((ms - from) / LIFE), [lo, hi] = bandOf(h.id) ?? LEVELS[h.area] ?? LEVELS.meadow;
   return Array.from({ length: Math.max(1, h.slots | 0) }, (_, k) => { const seed = hash('wild', h.id, k, n), R = rng(seed); return { id: `${h.id}.${k}.${life}.${n}`, home: h.id, slot: k, area: h.area, species: h.herd, stage: BY_ID[h.herd].wild, level: lo + Math.floor(R() * (hi - lo + 1)), temper: 'brave', hue: 'plain', seed, life, since: from + life * LIFE, until: from + (life + 1) * LIFE }; });
 });
 
@@ -186,8 +186,8 @@ export function wildById(id, ms, homes) {
 // Somebody you met while there was no connection: who that was, up to three days later. Only for the study page, never to catch it.
 export const LATE = 3 * 24 * 60 * MIN;
 export function wildThen(id, ms, homes) {
-  const [, home, k, life = 0, n] = (typeof id === 'string' && id.length <= 60 && id.match(/^([^.]+)\.(\d+)(?:\.(\d+))?\.(\d+)$/)) || [], A = home && areasOf(homes).find(a => a.slots.some(s => s.home.id === home && s.k === +k)); if (!A) return null;
-  const at = +n * WINDOW + A.slots.find(s => s.home.id === home && s.k === +k).off + life * LIFE + 1; return at <= ms && at > ms - LATE ? wildsAt(at, homes).find(w => w.id === id) ?? null : null;
+  const [, home, k, life = 0, n] = (typeof id === 'string' && id.length <= 60 && id.match(/^([^.]+)\.(\d+)(?:\.(\d+))?\.(\d+)$/)) || [], q = home && (homes.some(h => h.herd && h.id === home) ? { off: herdOff(home) } : areasOf(homes).flatMap(a => a.slots).find(s => s.home.id === home && s.k === +k)); if (!q) return null;
+  const at = +n * WINDOW + q.off + life * LIFE + 1; return at <= ms && at > ms - LATE ? wildsAt(at, homes).find(w => w.id === id) ?? null : null;
 }
 
 // BUSY: which animal it is, whatever its life: the id without it. Two ids of one animal never stand in one fight (hunt.js).

@@ -14,6 +14,7 @@ import { heroOf } from '../../web/sky/echo/rules/hero.js';
 import { bandOf, wildsAt, WINDOW } from '../../web/sky/echo/rules/wilds.js';
 import { GIANT } from '../../web/sky/echo/rules/giants.js';
 import { makeCourse } from '../../web/sky/places/peak.js';
+import { inside } from '../../web/sky/echo/peak_gate.js';
 import { newRunner, floorAt } from '../../web/sky/sim.js';
 import { clear } from '../../web/sky/camera.js';
 import { createCombat } from '../../web/sky/combat/rules.js';
@@ -94,4 +95,17 @@ test('beaten together: every one is paid once, gone until its next life, and lea
   assert.equal(F.result, 'win'); G.now += Math.ceil(F.frame / 60 * 1000) + 200; const paid = await d.finish(); assert.deepEqual(paid.fallen.map(q => q.id).sort(), l.map(w => w.id).sort()); assert.ok(paid.heroXP > 0);
   for (const w of l) assert.ok(me().gone.includes(w.id)); const bag = JSON.stringify([me().bag, me().hero.wins, me().hero.xp]), again = await run('huntEnd', { hunt: a.hunt, open: d.open, tape: 'AAAA' }); assert.ok(again.again); assert.equal(JSON.stringify([me().bag, me().hero.wins, me().hero.xp]), bag);
   assert.equal(me().spar?.[OX], undefined); assert.equal(me().pages?.[OX], undefined); assert.equal(me().book?.[OX], undefined); assert.equal((await run('hello')).creatures?.length ?? me().party.length, friends); s.close();
+});
+test('against the shut gate the service sees the same fight as the phone, and the leader who called the others is paid too', async () => {
+  for (const g of [...C.horn.leaves, C.horn.wicket]) g.gone = false; // as echo/peak_gate.js shuts it; the service starts from a course where it stands open
+  const db = memoryDb(), core = createCore(db, undefined, async () => serverEngine), G = { now: T0 }, run = (action, args = {}) => core.run({ staff: 'me', action, args: JSON.parse(JSON.stringify(args)), now: G.now, roll: () => .4 }), m = new Map();
+  await run('start', { species: 'porsela' }); await run('hero', { enter: true }); const me = () => db.S.players.me; me().hero = Object.assign(heroOf({}), { level: 43, wins: 9 });
+  const s = createStore({ call: run, id: 'me', store: { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) }, C, clock: () => G.now, patience: [4, 8] }), l = herd(wildsAt(G.now, C.homes)).filter(w => w.home === home.id), at = (x, z) => ({ x, z, y: floorAt(C, x, z, home.y + .6) });
+  const a = await s.do('hunt', { ready: true, land: 'peak', version: HUNT_VERSION, map: C.seed, ids: l.map(w => w.id) }), list = l.map((w, i) => ({ id: w.id, ...at(home.x + [0, 2.6, -2.6][i], home.z + (i ? 1 : 0)), yaw: 0 }));
+  const player = Object.assign(newRunner('me'), { ...at(home.x, home.z + 3), yaw: Math.PI, vx: 0, vz: 0, ground: true }), d = beginOpen(s, { C, player, ticket: { hunt: a.hunt, setup: a.setup }, animals: list, at: G.now }), F = d.F, friends = (await run('hello')).creatures?.length ?? me().party.length;
+  assert.equal(F.enemies.length, 3, 'all three, and no Echo beside them');
+  assert.equal(d.open.shut, true); for (let i = 0; i < 90; i++) d.step({ x: C.horn.leaves[0].x - F.player.x > 0 ? .5 : -.5, z: -1 }); assert.ok(!inside(F.player), 'it went through the gate'); let called = false;
+  for (let i = 0; i < 9000 && !F.result; i++) { called ||= F.enemies.some(e => e.leads && e.called); const p = F.player, e = F.enemies.filter(q => q.hp > 0).sort((x, y) => Math.hypot(x.x - p.x, x.z - p.z) - Math.hypot(y.x - p.x, y.z - p.z))[0], yaw = Math.atan2(e.x - p.x, e.z - p.z), far = Math.hypot(e.x - p.x, e.z - p.z) > 1.9; d.step({ attack: i % 14 === 0, dodge: i % 90 === 45, yaw, x: far ? Math.sin(yaw) : 0, z: far ? Math.cos(yaw) : 0 }); }
+  assert.equal(F.result, 'win'); G.now += Math.ceil(F.frame / 60 * 1000) + 200; const paid = await d.finish(); assert.deepEqual(paid.fallen.map(q => q.id).sort(), l.map(w => w.id).sort()); assert.ok(paid.heroXP > 0);
+  assert.ok(called, 'nobody called, so this says nothing'); for (const g of [...C.horn.leaves, C.horn.wicket]) g.gone = true; s.close();
 });

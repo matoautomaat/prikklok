@@ -3,7 +3,7 @@
 // them down with this same function, so both begin on exactly the same spot, or not at all.
 //   placeOpen(C, ticket, open) -> { start, enemies, clock }
 //   open.along: beside a friend (echo/mates_along.js): every animal at your own level, and as many as he fights
-//   open = { at, startled, door (the great door of the mountain is open: read in profile_replay.js), start: { x, y, z, yaw, vx, vz }, animals: [{ id, x, y, z, yaw }] }   the first animal is the one it began with
+//   open = { at, startled, door (the great door of the mountain is open: read in profile_replay.js), shut (the Horned Gate before Ashyoke is shut: the same), start: { x, y, z, yaw, vx, vz }, animals: [{ id, x, y, z, yaw }] }   the first animal is the one it began with
 import { Math } from './rt_exact.js'; // SPEED: the same last digit on every phone
 import { combatGround } from './profile_ground.js';
 import { bad } from './profile_path.js';

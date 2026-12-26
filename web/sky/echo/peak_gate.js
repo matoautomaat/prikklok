@@ -21,9 +21,9 @@ export function createRule(C, { me, beaten = () => false, friend = () => false, 
   return {
     get open() { return open; }, get why() { return why; }, get fallen() { return fell.filter(t => T - t < KEEP).length; },
     update(dt) {
-      T += dt; if (open) return; const list = C.wilds?.();
+      T += dt; if (open) return; const list = C.wilds?.(); if (fighting()) return; if (list) for (const o of list.values()) if (o.inCombat) return; // never in the middle of a fight: the service plays it again with the gate as it was when it began
       if (list?.size) {
-        const now = [false, false, false]; for (const o of list.values()) if (o.home === home && !(o.won && o.lent)) now[o.wild.slot] = met = true;
+        const now = [false, false, false]; for (const o of list.values()) if (o.home === home && !(o.won && o.lent) && (o.B || !(o.rest > 0)) /* its next life is on the list at once, but still on its way */) now[o.wild.slot] = met = true;
         for (let k = 0; k < 3; k++) { if (stood[k] && !now[k]) fell[k] = T; stood[k] = now[k]; }
         none = now.some(Boolean) ? 0 : none + dt; if (fell.every((t, k) => T - t < KEEP || !now[k] && none > 0) && met || none > 3) return go('fallen'); // none at all: they fell just before you came into the land
       }
