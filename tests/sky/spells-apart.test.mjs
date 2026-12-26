@@ -22,7 +22,7 @@ const loops = new Map();
 function hear(id) {
   const F = start(id), mix = new Float32Array(RATE * (LONG + 3)), live = new Set(); let t = 0, open = 0;
   const S = { play(i, n, vol = .5, { lag = 0, rate = 1 } = {}) { if (SETS.some(s => s.files?.[i]?.[n]) || !SETS.some(s => s.make[i]?.[n])) return false; /* a recording that is not there yet, as in the game: the made sound is measured */ const d = get(i, n); for (let k = 0, o = Math.round((t + lag) * RATE); o < mix.length; k++, o++) { const q = k * rate | 0; if (q >= d.length) break; mix[o] += d[q] * vol; } return true; },
-    loop(i, n, v) { const h = { d: get(i, n), p: 0, v, r: 1, vol(x) { h.v = x; }, rate(x) { h.r = x; }, stop() { live.delete(h); } }; live.add(h); open++; return h; } };
+    loop(i, n, v) { if (!SETS.some(s => s.make[i]?.[n])) return null; const h = { d: get(i, n), p: 0, v, r: 1, vol(x) { h.v = x; }, rate(x) { h.r = x; }, stop() { live.delete(h); } }; live.add(h); open++; return h; } };
   for (let k = 0; k < LONG * 60 + 60; k++) {
     F.step({ skill: k ? 0 : id, attack: [16, 40, 42, 52].includes(id) && k > 25 && k % 24 === 0 }); t = k / 60;
     for (const e of F.events) if (e.type === 'spell') for (const s of SETS) if (s.ids.includes(e.skill)) s.cue(e, F, S); for (const s of SETS) s.step?.(F, 1 / 60, S);

@@ -1,8 +1,13 @@
 // The lens in a fight with a giant: it stays behind you, a little higher, and goes so far back and looks so far up that your feet and
 // its head are both in the picture. It only leans on the view of the player: whoever turns it himself is left alone (integration.js, quiet).
-const { atan2, tan, sin, cos, min, max, exp, PI } = Math;
+// Under the open sky the lens never goes into the rock: with a wall or a standing stone behind you it goes round you to a side where there is
+// room, and you and the giant stand next to each other in the picture. In the caves it does the same for the pillars, but it
+// may stand in the rock of the wall, which is not drawn from there.
+import { clear } from '../camera.js';
+import { hit, MARGIN } from '../lens.js';
+const { atan2, tan, sin, cos, min, max, abs, exp, sqrt, sign, hypot, PI } = Math;
 // near .. far: how far it may go back; feet, head: where these two may come, from the middle (0) to the edge (1) of the picture
-export const LENS = { wide: { near: 10, far: 14, pitch: .27, feet: .8, head: .66 }, tall: { near: 11, far: 16, pitch: .33, feet: .62, head: .74 } };
+export const LENS = { wide: { near: 10, far: 17, pitch: .27, feet: .74, head: .66 }, tall: { near: 11, far: 16, pitch: .33, feet: .62, head: .74 } };
 // PHONE: a rock behind you used to lift the lens until it hung over your own head, and the giant was out of the picture. No steeper than this: what is left brings it closer.
 export const STEEP = .7;
 // Its snout shot past you towards the lens: does this point of its body (as wide as r) stand between the eye and you? 0: no .. 1: right before you.
@@ -11,22 +16,46 @@ export function before(at, eye, me, r) {
   if (u < -.1 || u > .95) return 0; const dx = ax - x * u, dy = ay - y * u, dz = az - z * u, d = Math.sqrt(dx * dx + dy * dy + dz * dz) / r;
   return max(0, min(1, (1.35 - d) / .5)) * min(1, (.95 - u) / .12);
 }
+// how far beside the line to the giant it may stand (radians), and what it costs: no room behind it, the giant at the edge, being aside at all
+export const ASIDE = { at: [0, .35, -.35, .7, -.7, 1.05, -1.05, 1.4, -1.4, 1.75, -1.75, 2.1, -2.1, 2.45, -2.45], room: 5, body: 3.6, edge: 5, wide: 16, turn: .22, better: .3, slide: 3.2, speed: 2.2, haste: 4.6 };
+export const LOW = .84; // lower than this in the picture your feet never come, whatever a blow, a step or a rock did to the lens
 export function giantLens(camera, cam) {
-  let high = 0, on = 0, back_ = 0, aim_ = null;
+  let high = 0, on = 0, back_ = 0, aim_ = null, fix = 0, side = 0, plain = 0, to = 0, run = 0, next = 0, slide = 0, claw = 99; const free = new Float32Array(ASIDE.at.length).fill(1);
+  // how much of its way back is open there, 0..1. Loose stones count too: camera.js never leaves the lens inside one
+  function room(C, me, yaw, pitch, dist) {
+    const y = me.y + 1.35, dx = -sin(yaw), dz = -cos(yaw), far = cos(pitch) * dist, up = sin(pitch) * dist; clear.tight = true; let u = clear(C, me.x, y, me.z, me.x + dx * far, y + up, me.z + dz * far); clear.tight = false;
+    let c = 1; if (cam.walls) for (const s of cam.walls) if (s.kind === 'cyl' && !s.gone && s.cy > y && s.cy - s.h < y + up) c = min(c, hit(s, me.x, me.z, dx, dz, far, MARGIN) / far); // the claws round the nest: too slim for clear(), and wide enough to hide you
+    claw = c * dist; return min(u, c);
+  }
   return {
+    get side() { return side; },
+    // which side of you, and how far aside so that both are in the picture. line: where the giant is, seen from you; d: how far
+    round(view, dt, C, me, line, d, quiet) {
+      const tall = camera.aspect < .85, L = tall ? LENS.tall : LENS.wide, half = tan((camera.fov || 50) * PI / 360) * camera.aspect, N = ASIDE.at.length, reach = a => tall && abs(a) > 1 ? ASIDE.wide : max(L.near, plain), want = reach(ASIDE.at[to]);
+      for (let k = 0; k < 3; k++) { const i = next++ % N; free[i] = room(C, me, line + ASIDE.at[i], L.pitch, reach(ASIDE.at[i])); }
+      const price = i => { const a = ASIDE.at[i], D = max(3, reach(a) * free[i]) * cos(L.pitch), off = d * abs(sin(a)), s = tall ? min(ASIDE.slide, off / 2, D * half * .6) : 0, x = max(s / D, (off - s) / max(1, D + d * cos(a))) / half; return ASIDE.room * (1 - min(1, reach(a) * free[i] / max(L.near, plain))) + ASIDE.edge * max(0, min(1, (x - .5) / 1.2)) + ASIDE.turn * abs(a) + (abs(a) > 1.5 ? 1.6 * max(0, min(1, (ASIDE.body - off) / 1.5)) : 0); }; // so far round, it must not stand between you and the lens itself
+      let best = to, least = price(to) - ASIDE.better; for (let i = 0; i < N; i++) { const c = price(i) + .1 * abs(ASIDE.at[i] - side); if (c < least) { least = c; best = i; } } to = best;
+      const shut = free[to] - room(C, me, cam.yaw, L.pitch, want + 1) > .25 || (cam.now?.dist || want) < want * .6; /* something stands before you now: quicker */ if (quiet) run = 0; else { const left = ASIDE.at[to] - side, v = sign(left) * min(shut ? ASIDE.haste : ASIDE.speed, sqrt(8 * abs(left)), abs(left) * 6); run += max(-20 * dt, min(20 * dt, v - run)); side += run * dt; }
+      const off = tall ? d * sin(line - cam.yaw) / 2 : 0, most = min(ASIDE.slide, (cam.now?.dist || want) * half * .6); slide += (max(-most, min(most, off)) - slide) * (1 - exp(-3 * dt)); view.slide = -slide;
+    },
     // top: how high the giant reaches above the ground you stand on (half as much again when it flies: you read the dive from its head and talons. Your feet always win);
     // d: how far away it stands. Changes what cam.view wants: dist and look.
-    aim(view, dt, d, top, quiet) {
+    aim(view, dt, d, top, quiet, me) {
       const L = camera.aspect < .85 ? LENS.tall : LENS.wide, zoom = max(.8, min(1.35, cam.zoom || 1)), half = (camera.fov || 50) * PI / 360; high ||= top; high += (top - high) * (1 - exp(-(top > high ? 2.6 : 1.6) * dt));
       if (!quiet) cam.pitch += (L.pitch - cam.pitch) * (1 - exp(-3 * dt));
+      d *= cos(side); // beside you it is as near to the lens as you are yourself
       let dist = L.near, feet, head, back, rise; // step back until both fit
       for (;; dist += .5) { rise = sin(L.pitch) * dist; back = cos(L.pitch) * dist; feet = atan2(1.45 + rise, back - .5); head = atan2(high * 1.03 - 1.35 - rise, back + d); if (feet + head < half * (L.feet + L.head) || dist >= L.far) break; }
-      back_ ||= dist; back_ += (dist - back_) * (1 - exp(-3.2 * dt));
+      plain = dist; if (abs(side) > 1 && camera.aspect < .85) dist = max(dist, ASIDE.wide); /* upright and beside you: the two of you need the width */ back_ ||= dist; back_ += (dist - back_) * (1 - exp(-3.2 * dt));
       const now = cam.now || { dist: back_, pitch: L.pitch }, P = max(.03, now.pitch), D = now.dist || back_; rise = sin(P) * D; back = cos(P) * D; feet = atan2(1.45 + rise, back); head = atan2(high * 1.03 - 1.35 - rise, back + d); // as the lens stands this moment, also when a rock keeps it close
       const middle = max(feet - half * L.feet, min(feet - half * .3, half * L.head - head)); // your own feet are never given up: then its crest may touch the edge
-      const look = rise + tan(min(P, 1.3)) * 3 - tan(middle) * (back + 3) - .7; aim_ = aim_ === null ? look : aim_ + (look - aim_) * (1 - exp(-7 * dt)); on = min(1, on + dt * 1.6);
-      view.steep = STEEP; view.dist = back_ * zoom; view.look = on * on * (3 - 2 * on) * aim_ * max(0, min(1, (1.35 - P) / .3)); /* CAMERA: right over your head, with a rock beside you, it only looks at you; looking up from there turned the whole picture over */ return view;
+      if (me) { // where your feet really were in the last picture
+        camera.updateMatrixWorld(); const m = camera.matrixWorldInverse.elements, y = m[1] * me.x + m[5] * me.y + m[9] * me.z + m[13], z = -(m[2] * me.x + m[6] * me.y + m[10] * me.z + m[14]), low = z > .5 ? atan2(-y, z) - atan2(LOW * tan(half), 1) : 0;
+        fix = max(0, min(.35, fix + (low > 0 ? low * 9 : -.12) * dt));
+      }
+      const look = rise + tan(min(P, 1.3)) * 3 - tan(middle + fix) * (back + 3) - .7; aim_ = aim_ === null ? look : aim_ + (look - aim_) * (1 - exp(-7 * dt)); on = min(1, on + dt * 1.6);
+      view.steep = STEEP; view.dist = claw < back_ * zoom ? max(5, claw) : back_ * zoom; /* never behind the claws of the nest */ view.look = on * on * (3 - 2 * on) * aim_ * max(0, min(1, (1.35 - P) / .3)); /* CAMERA: right over your head, with a rock beside you, it only looks at you; looking up from there turned the whole picture over */ return view;
     },
-    reset() { high = on = back_ = 0; aim_ = null; },
+    reset() { high = on = back_ = fix = side = plain = to = run = slide = 0; claw = 99; aim_ = null; free.fill(1); },
   };
 }

@@ -194,7 +194,7 @@ export const LANDS = {
     { id: 'sk_palms', area: 'meadow', x: 21, y: 0, z: 34, r: 2.6, slots: 2, kind: 'grass', busy: 1 },
     { id: 'sk_hill', area: 'falls', x: 50, y: 1.12, z: 17, r: 2.6, slots: 2, kind: 'grass', busy: 1 },
     { id: 'sk_east', area: 'falls', x: 46, y: 0.66, z: 8, r: 2.6, slots: 2, kind: 'grass', busy: 1 },
-    { id: 'sk_wharf', area: 'meadow', x: -20, y: 0, z: 40, r: 2.6, slots: 1, kind: 'grass', busy: 1 },
+    { id: 'sk_wharf', area: 'meadow', x: 14, y: 0, z: 22, r: 2.6, slots: 1, kind: 'grass', busy: 1 },
     { id: 'sk_rime1', area: 'rime', x: -53, y: 0, z: -21, r: 3, slots: 1, kind: 'grass', busy: 1 },
     { id: 'sk_rime2', area: 'rime', x: -38, y: 0, z: -31, r: 3, slots: 1, kind: 'grass', busy: 1 },
   ], FINDS: [
