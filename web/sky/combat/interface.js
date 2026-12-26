@@ -40,7 +40,7 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
       </div>
     </div>`;
   root.append(box); root.classList.add('rt-arms'); // from now on the weapon has its place on the glass
-  const card = createWinCard({ box, t, word, settings, open: id => menu('gear', id), near, hero: () => heroOf(store.state), wear: (equip, slot) => store.do('hero', { equip, slot }) }); // REWARD
+  const card = createWinCard({ box, t, word, settings, open: id => menu('gear', id), learn: id => menu('skills', id ? { skill: id } : null) /* BAG */, near, hero: () => heroOf(store.state), wear: (equip, slot) => store.do('hero', { equip, slot }) }); // REWARD
   const get = k => box.querySelector('.rt-' + k);
   const hp = get('player'), bar = get('enemy'), heroHP = hp.querySelector('i'), enemyHP = bar.querySelector('i');
   const text = hp.querySelector('span'), status = hp.querySelector('small'), enemyText = bar.querySelector('span'), stagger = get('stun').firstChild;

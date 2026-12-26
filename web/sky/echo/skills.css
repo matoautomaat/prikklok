@@ -1,0 +1,99 @@
+/* WOLKENTUIN, the book: your skills (skills.js) and the small line after a fight (level_up.js). The paper, the bars and the signs: sky.css and
+   you.css. A state is always a shape and never only a colour: yours is full, open is a dashed edge, later has the level under it. */
+.sky-book[data-tab=skills] .sky-paper { background: #fbf5e6 padding-box; }
+.sk-head { display: flex; align-items: center; gap: 8px; flex: none; margin-bottom: 4px; } .sky .sk-head h1 { flex: 1; min-width: 0; text-align: left; margin: 0; }
+.sk-points { flex: none; padding: 5px 12px; border-radius: 15px; font: 600 14px/1.25 var(--sans); font-variant-numeric: tabular-nums; color: var(--ink2); box-shadow: inset 0 0 0 1.4px #d9c79d; }
+.sk-points > i { font-style: normal; font-size: 12px; margin-right: 6px; } .sk-points.is-on { background: #f6dc97; color: #5b3f06; box-shadow: inset 0 0 0 1.4px #c98f1f; } .sk-points.is-back { animation: sk-pop .5s ease-out; }
+.sk-in { display: flex; flex-direction: column; gap: 10px; } .sk-in > * { flex: none; } .sky .sk-carry .you-small { margin: 6px 0; }
+
+/* ---- which weapon, and the three that go along */
+.sk-kinds { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 3px; margin: -3px; }
+.sky .sk-kinds button { width: 44px; height: 44px; flex: none; border-radius: 12px; display: grid; place-items: center; background: rgba(255, 253, 245, .6); box-shadow: inset 0 0 0 1.4px #ddcca3; } .sk-kinds .it-art { width: 82%; height: 82%; }
+.sky .sk-kinds button[aria-checked=true] { background: #fffdf5; box-shadow: inset 0 0 0 1.4px #cdb079, 0 0 0 2.5px var(--gold); }
+.sk-three { display: flex; gap: 10px; flex: none; } .sky .sk-three button { position: relative; width: 50px; height: 50px; padding: 8px; border-radius: 50%; background: #274b50; box-shadow: 0 0 0 2px #cdb079; } .sk-three button > svg { width: 100%; height: 100%; display: block; }
+.sky .sk-three button[aria-pressed=true] { box-shadow: 0 0 0 2px #fbf5e6, 0 0 0 5px var(--gold); }
+.sk-three u { position: absolute; right: -5px; bottom: -4px; width: 22px; height: 22px; padding: 3px; border-radius: 50%; background: #8c9a92; box-shadow: 0 0 0 1.5px #fbf5e6; } .sk-three u svg { width: 100%; height: 100%; display: block; }
+.sk-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex: none; margin: 4px 3px 8px; }
+.sk-sets { display: flex; gap: 2px; } .sky .sk-sets button { width: 44px; height: 44px; font: 600 16px/1 var(--serif); color: var(--ink2); border-radius: 12px; } .sky .sk-sets button[aria-pressed=true] { color: var(--ink); box-shadow: inset 0 0 0 1.4px #cdb079; background: #fffdf5; }
+
+/* ---- the six branches */
+.sk-six { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.sky .sk-six button { position: relative; display: grid; grid-template-columns: 38px 1fr; align-items: center; gap: 0 9px; min-height: 62px; padding: 7px 10px 7px 8px; border-radius: 15px; text-align: left; background: rgba(255, 253, 245, .7); box-shadow: inset 0 0 0 1.3px #ddcca3; }
+.sk-six .sk-root { grid-row: span 2; width: 38px; height: 38px; padding: 6px; border-radius: 50%; background: color-mix(in srgb, var(--c) 62%, #1c3438); } .sk-six .sk-root svg { width: 100%; height: 100%; display: block; }
+.sk-six b { font: 500 16px/1.15 var(--serif); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .sk-six .is-mine { box-shadow: inset 0 0 0 2px var(--c) !important; }
+.sk-little { width: 64px; height: 27px; overflow: visible; fill: none; stroke: #bfae84; stroke-width: 1.3; } .sk-little .on { fill: color-mix(in srgb, var(--c) 55%, #fff); stroke: var(--c); } .sk-little .full { fill: var(--c); } .sk-little .shut, .sk-little .need { opacity: .5; }
+.sk-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; } .sky .sk-next { display: flex; align-items: center; gap: 7px; margin: 0; } .sky .sk-next button { width: 44px; height: 44px; padding: 9px; border-radius: 50%; } .sk-next button svg { width: 100%; height: 100%; padding: 3px; border-radius: 50%; background: #8c9a92; }
+.sky .sk-all { min-height: 44px; padding: 0 4px; font: 500 14px/1.2 var(--sans); color: var(--ink2); text-decoration: underline; text-underline-offset: 3px; } .sky .sk-all.is-sure { color: var(--red); font-weight: 650; }
+.sky .sk-news { font-size: 13.5px; color: var(--jade); margin-top: 4px; }
+
+/* ---- all of them, to put one in a place */
+.sky .sk-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(50px, 1fr)); grid-auto-rows: 50px; justify-items: center; align-content: start; gap: 6px; padding: 4px; min-height: 60px; flex: 1 1 auto; }
+.sky .sk-list button { position: relative; width: 46px; height: 46px; padding: 7px; border-radius: 50%; background: #274b50; box-shadow: 0 0 0 1.5px #cdb079; align-self: center; } .sk-list button > svg:first-child { width: 100%; height: 100%; display: block; }
+.sky .sk-list button[aria-pressed=true] { box-shadow: 0 0 0 2px #fbf5e6, 0 0 0 4.500px var(--gold); } .sky .sk-list .is-set { box-shadow: 0 0 0 3px var(--jade); }
+.sky .sk-list .is-off, .sky .sk-list .is-shut { background: #a7afa3; box-shadow: 0 0 0 1.5px #d6c9a6; } .sk-list .is-off > svg:first-child, .sk-list .is-shut > svg:first-child { opacity: .62; }
+.sk-list small { position: absolute; right: -5px; bottom: -4px; min-width: 20px; padding: 2px 4px; border-radius: 9px; background: #fbf5e6; color: var(--ink2); font: 650 12px/1.2 var(--sans); box-shadow: 0 0 0 1px #d6c9a6; }
+.sk-need { width: 1em; height: 1em; } .sk-node > .sk-need { top: -3px; } .sk-list .sk-need { bottom: -4px; } .sk-list .sk-need, .sk-node > .sk-need { position: absolute; right: -5px; width: 21px; height: 21px; padding: 3px; border-radius: 50%; background: #fbf5e6; color: var(--ink2); box-shadow: 0 0 0 1px #d6c9a6; }
+.sk-say { flex: none; border-top: 1px solid #e3d5b4; padding-top: 7px; margin-top: 4px; } .sky .sk-say h2 { display: flex; align-items: center; flex-wrap: wrap; gap: 3px 10px; margin: 0; font: 500 19px/1.2 var(--serif); color: var(--ink); } .sky .sk-say p { font-size: 14px; line-height: 1.35; color: var(--ink2); min-height: 2.7em; }
+
+/* ---- a branch: the tree on one side, the card on the other. The paper is wider for it and the stage smaller */
+.sky-book[data-tab=skills].is-broad .sky-sheet { width: min(62vw, 560px); } .sky-book[data-tab=skills].is-broad .sky-stage { right: calc(var(--r) + 50px + min(62vw, 560px)); }
+.sk-two { display: grid; grid-template-columns: minmax(0, 1.02fr) minmax(0, 1fr); gap: 0 14px; flex: 1; min-height: 0; } .sk-side { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+.sk-tree { position: relative; flex: 1; min-height: 232px; max-height: 420px; margin: 0 2px 10px; } .sk-tree > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.sk-tree path { vector-effect: non-scaling-stroke; } .sk-tree > svg path { fill: none; stroke: #cbb98e; stroke-width: 2; stroke-dasharray: 2 6; stroke-linecap: round; } .sk-tree > svg path.can { stroke: #b59345; } .sk-tree > svg path.on { stroke: var(--c); stroke-width: 3.5; stroke-dasharray: none; }
+.sk-tree > svg path.is-new { stroke-dasharray: 400; animation: sk-line .5s ease-out; } @keyframes sk-line { from { stroke-dashoffset: 400; } to { stroke-dashoffset: 0; } }
+.sky .sk-node { position: absolute; width: 48px; height: 48px; margin: -24px 0 0 -24px; padding: 0; display: grid; place-items: center; }
+.sk-node > i { display: block; width: 42px; height: 42px; padding: 7px; border-radius: 50%; background: #274b50; box-shadow: 0 0 0 2px #cdb079; transition: box-shadow .16s ease; } .sk-node > i > svg { display: block; width: 100%; height: 100%; }
+.sk-node.is-gift > i { width: 34px; height: 34px; padding: 0; border-radius: 9px; transform: rotate(45deg); display: grid; place-items: center; } .sk-node.is-gift > i > svg { width: 27px; height: 27px; transform: rotate(-45deg); }
+.sk-node.is-on > i { background: color-mix(in srgb, var(--c) 52%, #1c3438); box-shadow: 0 0 0 2.5px var(--c); } .sk-node.is-can > i { background: #6f8580; box-shadow: none; outline: 2px dashed #a98b43; outline-offset: 1px; }
+.sk-node.is-need > i, .sk-node.is-shut > i { background: #b3b7a8; box-shadow: 0 0 0 1.5px #d6c9a6; } .sk-node.is-need > i > svg, .sk-node.is-shut > i > svg { opacity: .6; } .sk-node.is-off > i > svg { opacity: .6; }
+.sky .sk-node[aria-pressed=true] > i { box-shadow: 0 0 0 2.5px #fbf5e6, 0 0 0 5.5px var(--gold); outline: 0; }
+.sky .sk-node.is-root { width: 58px; height: 58px; margin: -29px 0 0 -29px; } .sk-node.is-root > i { width: 52px; height: 52px; background: color-mix(in srgb, var(--c) 62%, #1c3438); box-shadow: 0 0 0 2px #cdb079; } .sk-node.is-root.is-mine > i { box-shadow: 0 0 0 3.5px var(--c); }
+.sk-node > b { display: none; } .sk-node > small { position: absolute; top: 46px; left: 50%; transform: translateX(-50%); font: 600 12px/1.1 var(--sans); color: var(--ink2); white-space: nowrap; }
+.sk-node .sk-dots { padding: 1px 3px; border-radius: 6px; background: #fbf5e6; position: absolute; top: 48px; left: 50%; transform: translateX(-50%); } .sk-node.is-gift .sk-dots { top: 51px; }
+.sk-dots { display: inline-flex; gap: 3px; } .sk-dots i { width: 7px; height: 7px; border-radius: 50%; box-shadow: inset 0 0 0 1.3px #b3a27a; } .sk-dots .is-won { background: var(--jade); box-shadow: none; } .sk-dots .is-got { background: var(--gold); box-shadow: none; border-radius: 2px; }
+.sk-dots .is-new { animation: sk-pop .55s ease-out .12s backwards; } .sk-node.is-new > i { animation: sk-glow .8s ease-out; }
+@keyframes sk-pop { 0% { scale: .3; } 55% { scale: 1.7; } 100% { scale: 1; } } @keyframes sk-glow { 0% { filter: brightness(2.1); box-shadow: 0 0 0 2px #fff3c4, 0 0 26px 12px rgba(255, 216, 115, .9); } 100% { filter: none; } }
+
+/* ---- the card of the chosen one */
+.sk-card { display: flex; flex-direction: column; min-height: 0; min-width: 0; border-left: 1px solid #e3d5b4; padding-left: 14px; } .sky .sk-card h1 { display: flex; align-items: center; flex-wrap: wrap; gap: 3px 10px; flex: none; text-align: left; margin: 4px 0 2px; font-size: 21px; line-height: 1.15; }
+.sk-card h1 .sk-dots i { width: 9px; height: 9px; } .sk-text { flex: 1; min-height: 0; } .sk-class { padding: 2px 8px; border-radius: 9px; font: 600 12px/1.3 var(--sans); font-style: normal; color: var(--ink2); box-shadow: inset 0 0 0 1.2px #cdb079; } .sk-class.is-medium { color: #2d6fa8; } .sk-class.is-ultimate { color: #93600a; background: #f6dc97; }
+.sky .sk-how { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 7px; font-size: 13px; line-height: 1.3; color: var(--ink2); } .sk-how .sk-need { width: 19px; height: 19px; flex: none; } .sky .sk-how span { flex: 1 1 60%; } .sky .sk-how button { min-height: 44px; min-width: 44px; margin: 0 0 -4px; font: 600 14px/1.2 var(--sans); color: var(--jade); text-decoration: underline; text-underline-offset: 3px; }
+.sky .sk-info { font-size: 14px; line-height: 1.35; margin: 3px 0 6px; }
+.sky .sk-line { display: grid; grid-template-columns: 58px 1fr; align-items: baseline; gap: 6px; padding: 4px 6px; margin: 0 -6px; border-radius: 9px; font-size: 13.5px; line-height: 1.3; transition: background .25s ease; } .sk-line small { font: 500 12.5px/1.3 var(--sans); color: var(--ink2); } .sk-line b { font-weight: 550; } .sk-line.is-next b, .sk-line.is-next small { color: #7b5208; }.sky .sk-try { display: block; min-height: 44px; font: 500 14px/1.2 var(--sans); color: var(--ink2); text-align: left; text-decoration: underline; text-underline-offset: 3px; }
+.sk-line.is-playing { background: #f3e4bd; }
+.sk-do { display: flex; gap: 8px; align-items: stretch; flex: none; padding-top: 8px; } .sky .sk-do .sky-bar { flex: 1; min-width: 0; margin: 0 !important; min-height: 46px; padding-inline: 8px; } .sk-do .you-sq.is-set { color: var(--jade) !important; }
+.sk-where { flex: none; padding-top: 6px; } .sky .sk-where p { font-size: 13px; color: var(--ink2); } .sk-where .sk-row { margin: 4px 3px 2px; gap: 4px; margin-inline: 1px; } .sk-where .sk-three { gap: 7px; } .sky .sk-where .sk-three button { width: 44px; height: 44px; padding: 7px; } .sky .sk-where .you-sq { width: 44px; height: 44px; } .sk-where .sk-three button { animation: sk-call 1.2s ease-in-out infinite alternate; } @keyframes sk-call { to { box-shadow: 0 0 0 4px var(--gold); } }
+.sk-over { position: absolute; inset: 0; } .sky .sk-again { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); pointer-events: auto; } .sky .sk-again[hidden] { display: none; } .sky .sk-again:not(.is-calling) { opacity: .72; }
+
+/* ---- a phone that lies */
+@media (orientation: landscape) and (max-height: 430px) {
+  .sk-do:has(.you-sq ~ .you-sq) { flex-wrap: wrap-reverse; justify-content: flex-end; } .sky .sk-do:has(.you-sq ~ .you-sq) .sky-bar { flex: 1 0 100%; } /* Learn stays under your finger, the small ones go above it */
+  .sky-book[data-tab=skills].is-broad .sky-sheet { width: min(57vw, 484px); } .sky-book[data-tab=skills].is-broad .sky-stage { right: calc(var(--r) + 50px + min(57vw, 484px)); }
+  .sk-head:has(.you-back) { margin: 0; } .sk-in { gap: 7px; } .sk-tree { min-height: 0; } .sky .sk-card h1 { font-size: 19px; margin-top: 0; } .sky .sk-six button { min-height: 52px; padding-block: 4px; } .sky .sk-do .sky-bar { min-height: 44px; } .sky .sk-row { margin-block: 2px 4px; } .sky .sk-say p { min-height: 0; }
+}
+/* ---- upright: the tree, and the card under it at your thumb */
+@media (orientation: portrait) {
+  .sky-book[data-tab=skills].is-broad .sky-stage { right: 0; height: 30%; } .sky-book[data-tab=skills].is-broad .sky-sheet { width: auto; top: 30%; }
+  .sk-two { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(236px, 1.22fr) minmax(0, 1fr); } .sk-head:has(.you-back) { margin-bottom: 0; } .sk-tree { min-height: 0; } .sk-card { border-left: 0; border-top: 1px solid #e3d5b4; padding: 4px 0 0; }
+}
+/* ---- a small phone upright */
+@media (orientation: portrait) and (max-height: 660px) {
+  .sky-book[data-tab=skills]:not(.is-broad) .sky-stage { height: 34%; } .sky-book[data-tab=skills]:not(.is-broad) .sky-sheet { top: 34%; } .sky-book[data-tab=skills].is-broad .sky-stage { height: 23%; } .sky-book[data-tab=skills].is-broad .sky-sheet { top: 23%; }
+  .sky .sk-again { left: 12px; bottom: 6px; transform: none; } .sk-row { flex-wrap: wrap; } .sky .sk-head h1 { font-size: 21px; line-height: 1.1; }
+  .sk-two { grid-template-rows: 182px minmax(0, 1fr); } .sky .sk-node.is-root { width: 46px; height: 46px; margin: -23px 0 0 -23px; } .sky-book[data-tab=skills]:not(.is-broad):has(.sk-list) .sky-stage { height: 23%; } .sky-book[data-tab=skills]:not(.is-broad):has(.sk-list) .sky-sheet { top: 23%; } .sk-node.is-root > i { width: 40px; height: 40px; } .sk-node:not(.is-root):not(.is-gift) > i { width: 36px; height: 36px; padding: 6px; } .sk-node .sk-dots, .sk-node.is-gift .sk-dots { top: 43px; } .sk-node > small { top: 41px; } .sky .sk-six button { grid-template-columns: 32px 1fr; gap: 0 7px; padding-inline: 7px; } .sk-six .sk-root { width: 32px; height: 32px; } .sk-six b { font-size: 13.5px; letter-spacing: -.02em; } .sk-tree { margin-bottom: 4px; } .sky .sk-card h1 { font-size: 19px; margin-top: 0; } .sk-do { padding-top: 4px; } .sky .sk-do .sky-bar { min-height: 44px; }
+}
+@media (min-width: 1100px) and (min-height: 640px) {
+  .sky-book[data-tab=skills].is-broad .sky-sheet { width: 730px; } .sky-book[data-tab=skills].is-broad .sky-stage { right: calc(9vw + 730px); }
+  .sk-in { gap: 18px; } .sky .sk-six button { min-height: 76px; } .sk-six b { font-size: 18px; } .sky .sk-three button { width: 56px; height: 56px; } .sk-node > b { display: block; position: absolute; top: 62px; left: 50%; width: max-content; max-width: 92px; padding: 1px 2px; background: #fbf5e6; transform: translateX(-50%); font: 500 12px/1.15 var(--sans); color: var(--ink2); text-align: center; }
+  .is-five .sk-node > b { max-width: 72px; }
+  .sk-tree { margin-top: 10px; } .sk-two { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); } .sky .sk-info, .sky .sk-line { font-size: 15px; } .sky .sk-again { bottom: 11%; }
+}
+@media (orientation: landscape) and (max-height: 560px) { .sky .is-five .sk-node:not(.is-root) { width: 44px; height: 48px; margin-left: -22px; } .is-five .sk-node:not(.is-root) > i { width: 35px; height: 35px; padding: 6px; } .is-five .sk-node.is-gift > i { width: 28px; height: 28px; padding: 0; } .is-five .sk-node.is-gift > i > svg { width: 23px; height: 23px; } .is-five .sk-node > .sk-need { width: 17px; height: 17px; padding: 2px; right: -1px; } .is-five .sk-dots i { width: 6px; height: 6px; } }
+.sk-ups { flex: 1; min-height: 0; display: grid; align-content: start; } .sk-up { display: flex; align-items: center; gap: 8px; min-height: 64px; padding: 7px 0; border-bottom: 1px solid #e3d5b4; } .sk-up > div { flex: 1; min-width: 0; } .sk-up b { display: flex; align-items: center; gap: 9px; font: 600 17px/1.2 var(--serif); color: var(--ink); } .sk-up .sk-dots i { width: 9px; height: 9px; } .sk-up p { margin: 3px 0 0; font: 500 13.5px/1.3 var(--sans); color: var(--ink2); } .sk-up u { text-decoration: none; color: #8a5a12; font-weight: 600; }
+.sky .sk-up .you-sq { flex: none; width: 46px; height: 46px; } .sky .sk-up .sk-plus { background: var(--jade); color: var(--ivory); } .sky .sk-up button[disabled] { opacity: .35; } .sk-done { flex: none; width: 46px; display: grid; place-items: center; color: var(--jade); }
+.sky .sk-el.is-fire { color: #c4511f; } .sky .sk-el.is-lightning { color: #2f79b8; } .sky .sk-el[aria-pressed=true] { background: #fff8dd; box-shadow: inset 0 0 0 2.5px var(--gold); }
+@media (orientation: landscape) and (max-height: 560px) { .sk-up { min-height: 58px; padding: 5px 0; } .sk-up b { font-size: 16px; } }
+.sk-node > .os-face, .sk-list .os-face { position: absolute; left: -5px; top: -4px; width: 21px; height: 21px; border-radius: 50%; background: #1c2a38; box-shadow: 0 0 0 1px #d6c9a6; line-height: 0; } .sk-node > .os-face svg, .sk-list .os-face svg { padding: 1px; }
+@media (prefers-reduced-motion: reduce) { .sk-dots .is-new, .sk-node.is-new > i, .sk-tree > svg path.is-new, .sk-where .sk-three button, .sk-points.is-back { animation: none; } }
+
+/* ---- after a fight: one small line, no window. It goes by itself */

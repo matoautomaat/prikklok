@@ -46,7 +46,7 @@ const LONG = 6000, LEAST = 1600; // with a choice in it it stays longer; seen sh
 //   wait(names)   the fight is over, the answer is on its way        show(data)   the answer: reward_words.js readReward() with names, materials
 //   fail(text)    no reward, said honestly                           hold(on)     a fight is going on: keep it for after
 // hero(): how you are now. wear(id, slot): puts it on -> a promise. open(id): the page of that thing.
-export function createWinCard({ box, t, word, settings, open, hero = () => null, wear = null, near = () => null }) {
+export function createWinCard({ box, t, word, settings, open, learn = null, hero = () => null, wear = null, near = () => null }) {
   const el = document.createElement('div'); el.className = 'rt-won'; el.hidden = true; box.append(el);
   const parts = createParts({ word, t }), told = new Set();
   let timer = 0, now = null, since = 0, held = false, kept = null, asked = null;
@@ -75,13 +75,15 @@ export function createWinCard({ box, t, word, settings, open, hero = () => null,
     const spell = parts.skill(d.mastery.filter(q => q.up)); if (spell) rows.push(spell.replace('rw-skill', list.some(g => !g.dust) ? 'rw-skill is-extra' : 'rw-skill'));
     const goal = h?.gear ? goalOf(h) : null;
     if (d.reached) rows.push(`<p class="rt-won-line is-good">${word('You reached your goal', '目标达成')}</p>`);
+    if (d.levels > 0 && learn) rows.push(`<div class="rw-next is-can"><span>${d.levels > 1 ? word(`${d.levels} points to learn with`, `获得 ${d.levels} 点技能点`) : word('1 point to learn with', '获得 1 点技能点')}</span><button type="button" class="rt-won-go" data-learn>${word('Learn', '学习')}</button></div>`); // BAG
     // What now: only when your goal can be done at once. Your level stands in its own bar, who is near above the animal itself (the owner: this card was far too big).
-    if (goal && goal.kind !== 'win' && goal.have >= goal.need) rows.push(parts.next(goal));
+    if (!(d.levels > 0 && learn) && goal && goal.kind !== 'win' && goal.have >= goal.need) rows.push(parts.next(goal));
     el.classList.toggle('is-full', shown.length > 1 || d.levels > 0);
     el.innerHTML = `${head(d.names, d.lost, d.late)}<div class="rt-won-xp">${d.xp > 0 ? `<b>+${Math.round(d.xp)}</b><small>${word('experience', '经验')}</small>` : ''}${d.levels > 0 && h ? `<em>${word('Now level ', '升到 ')}${h.level}${word('', ' 级')}</em>` : ''}${stuff}</div><div class="rt-won-list">${rows.join('')}</div>`;
     [...el.lastChild.children].forEach((r, i) => r.style.setProperty('--i', i));
     const look = el.querySelector('button'), id = shown.find(g => !g.dust)?.id; if (look && id) look.onclick = () => { hide(); open(id); };
     for (const b of el.querySelectorAll?.('[data-wear]') || []) b.onclick = () => put(b);
+    const up = el.querySelector('[data-learn]'); if (up && learn) up.onclick = () => { hide(); learn(d.opened[0]); }; // BAG
     const go = el.querySelector('.rt-won-go'); if (go?.dataset?.go) go.onclick = () => { hide(); open(go.dataset.go); };
   }
   async function put(b) {

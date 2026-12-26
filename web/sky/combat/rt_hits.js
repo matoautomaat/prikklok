@@ -7,6 +7,7 @@ import { worth, daze, touched, partsOf } from './rt_joints.js'; // GIANT
 import { boost, weight } from './rt_tricks.js'; // REWARD
 import { worthNow, weightOf, shaken, answered, TORN } from './rt_beat.js'; // BEAT
 import { DT, disc, dist, contains, beside, yawTo, tick, emit, trace } from './rt_space.js';
+import { also } from './rt_added.js'; // BAG
 
 // Player fields have an explicit lifetime and pulse interval. The engine can also use
 // these for delayed cuts, echoes and travelling attacks. No timers survive an encounter.
@@ -31,8 +32,11 @@ export function runFields(F) {
     if (s.remaining < 1e-8) F.fields.splice(i, 1);
   }
 }
+// BAG. What rounding cuts off is kept for the next one, so a small gift counts too: h.sip healing, e.crumb a hit, h.graze a blow on you.
+const rest = n => Math.max(-.5, Math.min(.5, n));
 export function heal(F, amount, skill) { // SPELLS-3: skill, only for the picture
-  const h = F.hero, gain = Math.min(h.max - h.hp, Math.round(amount));
+  const h = F.hero, all = amount + (h.sip || 0), gain = Math.min(h.max - h.hp, Math.round(all));
+  h.sip = h.hp < h.max ? rest(all - Math.round(all)) : 0; // BAG: small sips add up
   if (gain <= 0 || !h.hp) return;
   h.hp += gain; emit(F, 'heal', F.player, { amount: gain, element: 'water', ...(skill && { skill }) });
 }
@@ -179,7 +183,8 @@ export function hit(F, e, amount, element = 'physical', skill = 0, flags = {}) {
   const now = worthNow(F, e, flags, !!heavy || combo === 3, boots); scale *= now.k; // BEAT: the answer, an opening, its armour
   const plate = secondary ? 1 : guarded(F, e, from, combo);
   scale *= plate;
-  const total = Math.max(1, Math.round(Math.min(amount * scale, e.boss || e.dummy || e.helper ? Infinity : e.max * MOST))); touched(F, e, total, secondary); /* GIANT */
+  const exact = Math.min(amount * scale + (h.copy ? 0 : e.crumb || 0), e.boss || e.dummy || e.helper ? Infinity : e.max * MOST), total = Math.max(1, Math.round(exact)); if (!h.copy) e.crumb = rest(exact - total); // BAG
+  touched(F, e, total, secondary); /* GIANT */
   const blocked = Math.min(e.shield, total);
   if (blocked) {
     e.shield -= blocked;
@@ -187,6 +192,7 @@ export function hit(F, e, amount, element = 'physical', skill = 0, flags = {}) {
   }
   const barrier = e.boss && e.phase < 3 ? Math.floor(e.max * partsOf(e)[e.phase - 1]) : 0;
   const dmg = Math.min(Math.max(0, e.hp - barrier), total - blocked);
+  const added = flags.added || !secondary && skill && st.up?.[skill]?.added; // BAG
   if (dmg > 0) {
     e.hp -= dmg;
     e.flinch = heavy ? .19 : .11;
@@ -194,7 +200,7 @@ export function hit(F, e, amount, element = 'physical', skill = 0, flags = {}) {
     const tier = tierOf(flags, skill), q = e.cue, busy = !!q && q.t >= q.duration * .5 && q.t < q.duration && !e.stun;
     const strong = tier === 'third' || tier === 'heavy', tears = !!q?.light && (flags.tear || h.rage && combo > 0) && q.t < q.duration && !e.stun, // SPELLS: 1 and 40 stop a light blow
       broke = (tears || busy && strong && !q.light && !firm(e, from, tier === 'heavy')) && !e.boss && e.hp > 0 && !(e.nerve > 0);
-    emit(F, 'hit', e, { amount: dmg, from, element, skill, combo, crit, heavy: !!heavy, tier, braced: (busy || now.kind === 'armour') && !broke, broke, ...(flags.answer && { answer: true }), ...(now.kind && now.kind !== 'answer' && { [now.kind]: true }) });
+    emit(F, 'hit', e, { amount: dmg, from, element, skill, combo, crit, heavy: !!heavy, tier, braced: (busy || now.kind === 'armour') && !broke, broke, ...(added && { added }), ...(flags.answer && { answer: true }), ...(now.kind && now.kind !== 'answer' && { [now.kind]: true }) });
     if (broke) {
       e.nerve = NERVE; e.stun = Math.max(e.stun, tears ? .3 : .55);
       emit(F, 'interrupt', e, { from, element, skill, combo });
@@ -203,6 +209,7 @@ export function hit(F, e, amount, element = 'physical', skill = 0, flags = {}) {
     smart(F, e, dmg, strong); // BRAIN
     shove(F, e, from, tier, crit, broke);
     if (st.leech) heal(F, dmg * st.leech);
+    if (added && !secondary) also(F, e, skill, added); // BAG
     if (!e.hp) {
       // BRAIN. How it was felled: yaw = the way of the blow, force 0..1, leads = the strongest of its group, last = the hunt is over.
       emit(F, 'death', e, { from, element, skill, combo, heavy: !!heavy, yaw: dist(from, e) > .05 ? yawTo(from, e) : e.yaw + Math.PI, force: Math.min(1, total / (e.max * .2)), leads: !!e.leads, last: last(F, e) });
@@ -267,17 +274,18 @@ export function hurt(F, s) {
   const meta = { from: e, element: s.element, shape: s };
   if (h.protection) {
     if (!h.perfect) {
-      h.perfect = h.saved = true; h.dodgeCd *= .36; h.overcharge = Math.max(h.overcharge, 1.4); h.answer = ANSWER.open; charge(F, POINTS.perfect);
+      h.perfect = h.saved = true; h.dodgeCd *= .36; h.overcharge = Math.max(h.overcharge, 1.4); h.answer = ANSWER.open; charge(F, POINTS.perfect + (F.stats.calm || 0)); // BAG
       const all = e.cue?.marks || [s];
       emit(F, 'perfect', p, { ...meta, part: all.indexOf(s) + 1, left: all.filter(m => !m.started).length });
     }
     return true;
   }
   if (h.slip?.marks.includes(s)) return true; // EVADE: the one attack this dodge was for
-  let amount = Math.max(1, Math.round(s.damage * weightOf(F, e) /* BEAT */ * (1 - st.defence) * (s.element === 'physical' ? 1 : 1 - st.resist) * (h.rage?.more || 1)));
+  const exact = s.damage * weightOf(F, e) /* BEAT */ * (1 - st.defence) * (s.element === 'physical' ? 1 : 1 - st.resist) * (h.rage?.more || 1) + (h.graze || 0); // BAG
+  let amount = Math.max(1, Math.round(exact));
   // SPELLS: blown away by 29, caught by a blade or the fox, or kept off by the line round you.
   if (h.gust > 0 && s.projectile) return true;
-  h.safe = .48;
+  h.safe = .48; h.graze = rest(exact - amount);
   if (e.cue?.light && caught(F, amount)) return true;
   raged(F);
   if (!(amount = warded(F, amount, e))) return true;
