@@ -35,6 +35,7 @@ export function giantLens(camera, cam) {
   function room(C, me, yaw, pitch, dist) {
     const y = me.y + 1.35, dx = -sin(yaw), dz = -cos(yaw), far = cos(pitch) * dist, up = sin(pitch) * dist; clear.tight = true; let u = clear(C, me.x, y, me.z, me.x + dx * far, y + up, me.z + dz * far); clear.tight = false;
     let c = 1; if (cam.walls) for (const s of cam.walls) if (s.kind === 'cyl' && !s.gone && s.cy > y && s.cy - s.h < y + up) c = min(c, hit(s, me.x, me.z, dx, dz, far, MARGIN) / far); // the claws round the nest: too slim for clear(), and wide enough to hide you
+    if (cam.walls) for (const s of cam.walls) if (s.rim && s.kind === 'land' && y < s.cy) { const px = me.x - s.x, pz = me.z - s.z, R = s.hx - 1, b = px * dx + pz * dz, k = b * b - px * px - pz * pz + R * R; if (px * px + pz * pz < R * R) c = min(c, max(0, sqrt(max(0, k)) - b - .4) / far); } // the quarry: you can stand in a fold of its wall, the lens never goes out through the back of it
     claw = c * dist; return min(u, c);
   }
   return {
@@ -47,7 +48,7 @@ export function giantLens(camera, cam) {
       const price = i => { const a = ASIDE.at[i], D = max(3, reach(a) * free[i]) * cos(L.pitch), off = d * abs(sin(a)), s = tall ? min(ASIDE.slide, off / 2, D * half * .6) : 0, x = max(s / D, (off - s) / max(1, D + d * cos(a))) / half; return ASIDE.room * (1 - min(1, reach(a) * free[i] / max(L.near, plain))) + ASIDE.edge * max(0, min(1, (x - .5) / 1.2)) + ASIDE.turn * abs(a) + COVER.price * shade[i] + (abs(a) > 1.5 ? 1.6 * max(0, min(1, (ASIDE.body - off) / 1.5)) : 0); }; // so far round, it must not stand between you and the lens itself
       let best = to, least = price(to) - ((wait = max(0, wait - dt)) > 0 ? COVER.much : ASIDE.better); for (let i = 0; i < N; i++) { const c = price(i) + .1 * abs(ASIDE.at[i] - side); if (c < least) { least = c; best = i; } } if (best !== to) wait = COVER.rest; to = best;
       const shut = free[to] - room(C, me, cam.yaw, L.pitch, want + 1) > .25 || (cam.now?.dist || want) < want * .6; /* something stands before you now: quicker */ if (quiet) run = 0; else { const left = ASIDE.at[to] - side, v = sign(left) * min(shut ? ASIDE.haste : ASIDE.speed, sqrt(8 * abs(left)), abs(left) * 6); run += max(-20 * dt, min(20 * dt, v - run)); side += run * dt; }
-      const off = tall ? d * sin(line - cam.yaw) / 2 : 0, most = min(ASIDE.slide, (cam.now?.dist || want) * half * .6); slide += (max(-most, min(most, off)) - slide) * (1 - exp(-3 * dt)); view.slide = -slide;
+      const off = tall ? d * sin(line - cam.yaw) / 2 : 0, most = min(ASIDE.slide, (cam.now?.dist || want) * half * .6); slide += (max(-most, min(most, off)) - slide) * (1 - exp(-3 * dt)); slide = max(-most, min(most, slide)); /* a wall behind you brought the lens close: at two metres the old shift put you out of an upright picture */ view.slide = -slide;
     },
     // top: how high the giant reaches above the ground you stand on (half as much again when it flies: you read the dive from its head and talons. Your feet always win);
     // d: how far away it stands. Changes what cam.view wants: dist and look.
