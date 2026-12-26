@@ -23,6 +23,7 @@ import { createGiants } from './view_giant.js'; // GIANT
 import { createSpells, OWN } from './view_spells.js'; // SPELLS-1
 import { createSpellSound, HEARD } from './sound_spells.js'; // SPELLS-1
 import { createDodge } from './view_dodge.js'; // DODGE
+import { createCharges } from './view_charges.js'; // CHARGES
 import { createTricks } from './view_tricks.js'; // HIT
 import { createReader } from './dodge_read.js'; // DODGE
 import { nextOf } from './rt_target.js'; // CAMERA
@@ -52,7 +53,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
   const impact = createImpact({ ink, art: look, beast, floor, you, cam, input, camera: w.camera, ramp: e => rampOf(whose, e.skill) }), knock = hits(audio);
   const giants = createGiants({ ink, look, camera: w.camera, cam, floor, beast, audio }); // GIANT: the five of the dark mountain have their own bodies, signs and end
   const spells = createSpells({ w, look: w.look, art: look, scene: w.scene, camera: w.camera, you, beast, floor, ink, cam, input }), voices = createSpellSound(audio); spells.kit.hear = (...q) => voices.S.play(...q); // SPELLS-1, MIRROR
-  const steps = createDodge({ ink, you, floor, camera: w.camera }), judge = createReader(); let countered = -1; // DODGE
+  const steps = createDodge({ ink, you, floor, camera: w.camera }), judge = createReader(), gems = createCharges({ ink, you, camera: w.camera }) /* CHARGES */; let countered = -1; // DODGE
   const tricks = createTricks({ ink, camera: w.camera }); // HIT
   let wicks = null; const dark = () => wicks ||= w.hall ? w.hall.paint({ hall: w.hall, beast, floor, camera: w.camera, cam, audio, ink }) : null; dark(); // WICKS: only for the demons; echo/wicks/enter.js and echo/keep/foes.js bring combat/view_wicks.js, the last one when you come near
   const flashes = Array.from({ length: 48 }, () => ({ time: 0, event: null }));
@@ -100,7 +101,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
     if (e.type === 'cast' && e.skill && (!e.from || e.from === prev.player)) { const r = rampOf(whose, e.skill); if (r) look.own(r, SKILLS[e.skill]?.element); charged = { el: r ? 'own' : elementOf(e.element || SKILLS[e.skill]?.element), until: age + 3.2 }; } // LOOK
     if (dark()?.cue(e, prev)) return; // WICKS
     if (giants.cue(e)) { knock.cue(e, prev); if (e.type === 'impact') { spark(e, .22); } return; } // GIANT: it answers this itself
-    steps.cue(e, prev, low, reduced); if (e.type === 'spent') { music.cue(e); return; } // DODGE
+    if (e.type === 'charged') { gems.cue(e); music.cue(e); return; } /* CHARGES */ steps.cue(e, prev, low, reduced); if (e.type === 'spent') { music.cue(e); return; } // DODGE
     if (tells.heard(e, prev, beast)) return; // MOVES: a quick blow has its own small sign and sound (view_signs.js)
     // The sound of the blow itself comes from sound_hits.js; until that is ready the simple tones do it.
     const own = e.skill && !e.by && OWN.has(e.skill) && QUIET.has(e.type); // SPELLS-1
@@ -364,7 +365,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
     music.update(F, !dt); costume.show(F, age, options.stats); worn.show(options.stats);
     if (prev !== F) {
       for (const f of flashes) f.event = null;
-      steps.reset(); judge.reset(); // DODGE
+      steps.reset(); judge.reset(); gems.reset(); // DODGE
       trail.reset(); ground.clear(); tells.clear(); tells.rest(); ink.clear(); look.clear(); cutting = charged = look.tint = null; glow.k = 0; impact.clear(); giants.clear(risen); tricks.clear(); prev = F; knock.ready(F);
     }
     risen = air; marks.start();
@@ -379,7 +380,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
       for (const s of F.fields) if (s.range > .35 && !s.kind2 && !s.gift && !OWN.has(s.skill)) marks.paint(s, age, 2, INK[s.element] || ice, undefined, signs === 'strong' ? null : s.move === 'pool' ? { look: 'water' } : s.kind === 'moon' ? { look: 'water', power: .62, edge: .35 } : null); // MARKS, PLAY: a companion's water lies on the grass as water, it was a big drawn shape over half the picture
       if (options.aim && !(F.hero.action?.kind === 'channel' && F.hero.action.pulses)) marks.paint(options.aim, age, 1, 0x1af1dd);
       courier(F, m, options);
-      steps.draw(F, dt, { low, reduced, weapon: m, height: F.player.y + .7 }); // DODGE
+      steps.draw(F, dt, { low, reduced, weapon: m, height: F.player.y + .7 }); gems.draw(F, dt, { low, reduced, weapon: m }); /* CHARGES */ // DODGE
       upNext = F.target && F.enemies.length > 1 ? nextOf(F) : null; // SCREEN: once a picture, not once an animal
       for (const e of F.enemies) creature(F, e, dt);
       for (const f of flashes) after(f, dt);

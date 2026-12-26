@@ -36,7 +36,7 @@ export function createCombat({ player, enemies, companions = [], stats = {}, see
   const hero = {
     hp: st.hp, max: st.hp, shield, shieldMax: shield, action: null, left: null, combo: 0, comboTime: 0, dodge: 0, dodgeCd: 0, stride: 1, slip: null, evadeStick: undefined, /* EVADE */
     protection: 0, hover: 0, flight: null, safe: 0, speed: st.speed, cd: {}, overcharge: 0, answer: 0, // DODGE
-    charge: chargeStart(st.skills, st.cdr, st.start) /* BAG */, full: {}, prime: {}, ward: null, rage: null, still: null, storm: null, cloud: null, hidden: 0, gust: 0, // SPELLS
+    charge: chargeStart(st.skills, st.cdr, st.start) /* BAG */, full: {}, gems: {} /* CHARGES */, prime: {}, ward: null, rage: null, still: null, storm: null, cloud: null, hidden: 0, gust: 0, // SPELLS
   };
   { const had = carryIn(st, charge); for (const id in had) had[id] = Math.min(needOf(+id, st.cdr, st.up?.[id]) * storeOf(+id, st.up?.[id]), had[id] + (st.start || 0)); Object.assign(hero.charge, had); } // CARRY: what you still had; BAG: and your head start
   const pack = enemies.some(e => e.pack); // BRAIN: real neighbours together, not an animal with its Echo
