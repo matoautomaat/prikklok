@@ -221,7 +221,7 @@ export function hit(F, e, amount, element = 'physical', skill = 0, flags = {}) {
       fell(F, e); // BRAIN
     } else if (!e.broken) {
       const force = (secondary ? 1 : heavy ? 26 : flags.stagger || 9) * plate * now.bar + now.plus + (broke && !tears ? TORN : 0), soft = opened(F, e, from, strong, combo); // BRAIN: the soft side counts in full
-      e.stagger = Math.min(100, e.stagger + force * (e.boss ? .48 * daze(e, secondary) : e.helper ? 1 : e.firm > 0 ? .3 : .6) + soft + weight(F, e)); // REWARD: weight
+      e.stagger = Math.min(e.cue?.string?.great || e.string?.great ? 98 : 100, e.stagger + force * (e.boss ? .48 * daze(e, secondary) : e.helper ? 1 : e.firm > 0 ? .3 : .6) + soft + weight(F, e)); // REWARD: weight PERIL: its great blow it finishes; the next hit after that brings it down
       if (e.stagger >= 100) {
         e.stun = e.broken = e.boss ? DOWN.boss : DOWN.small; if (!e.boss && !e.helper) e.firm = DOWN.small + FIRM; emit(F, 'stagger', e, { from, element, combo }); broken(e);
       } else if (flags.stun) hold(e, flags.stun);

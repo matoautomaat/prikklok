@@ -26,6 +26,7 @@ export function signsOf(settings, query = globalThis.location?.search || '') {
 export function groundOf(s, version = VERSION, own = false) {
   const q = s.source?.cue, quick = !!q?.light, move = s.move;
   if (move === 'wave' && s.started) return version === 'strong' ? { big: true } : { look: 'front', power: 1, edge: .8 };
+  if (s.lies) return s.started ? { look: 'burn', power: min(1, (s.at + s.life - s.t) * 1.4), edge: .9 } : { look: 'zone', power: 1, edge: .8, grown: s.progress }; // PERIL: it stays there, whatever the giant does meanwhile
   if (version === 'strong') return quick && !own ? null : { big: true };
   if (s.bead) return { look: 'shadow', power: .55 + .45 * s.progress, edge: .35 + .65 * s.progress }; // PEARL CROAKER: a bead on its way
   if (s.toll) return { look: 'cracks', power: .5 + .5 * s.progress, edge: .7 + .3 * s.progress, grown: 1, glow: true }; // BELLHART: the ring of a bell, whatever it does meanwhile
@@ -36,7 +37,8 @@ export function groundOf(s, version = VERSION, own = false) {
   // light grows from the middle to the edge, and the edge is brightest once it can no longer turn. Its own blow in full, a quick one thinner.
   if (s.gaps || s.slices || s.cross) return null; // WICKS: view_wicks.js draws the rings of the bell, the slices of the Verdict and the cross
   if (BY_ID[s.source?.species]?.demon) { const small = s.source.species === 'wickimp', on = s.started && move !== 'pool' && !s.beam; return on ? null : { look: 'zone', power: small ? .62 : 1, edge: s.locked || s.started ? 1 : .6, grown: s.started ? 1 : clamp(q.t / Math.max(.05, s.at)) }; } // WICKS: in the dark every blow shows its whole place in red; a small bite softer
-  if (s.source?.boss) return s.started && move !== 'pool' ? null : { look: 'zone', power: s.started ? 1 : quick ? .72 : 1, edge: s.locked || s.started ? 1 : .6, grown: s.started ? 1 : clamp(q.t / Math.max(.05, s.at)) };
+  if (move === 'star' && s.started) return { look: 'burn', power: .8, edge: 1 }; // PERIL: it is lit now
+  if (s.source?.boss) return s.started && move !== 'pool' && move !== 'star' ? null : { look: 'zone', power: s.started ? 1 : quick ? .72 : 1, edge: s.locked || s.started ? 1 : .6, grown: s.started ? 1 : clamp(q.t / Math.max(.05, s.at)) };
   const t = q.t, left = s.at - t, stands = q.duration * q.lock, since = t - stands, b = version === 'b', grown = clamp(t / stands);
   // The edge comes when the line stands still, within a tenth of a second, and is brightest just before the blow.
   const edge = clamp(since / .1) * (.55 + .45 * clamp(1.6 - left / LAST));
@@ -58,7 +60,7 @@ const V = () => new T.Vector3();
 export function createGround({ marks, ink, camera, floor }) {
   const scars = Array.from({ length: 5 }, () => ({ left: 0, s: null })), p = V(), q = V(), r = V(), x = V(), y = V(), z = V(), shown = new Map();
   let next = 0;
-  const colorOf = s => BY_ID[s.source?.species]?.demon ? DANGER /* WICKS: in the dark halls every warning is red, the brightest thing there is */ : s.source?.boss && !s.toll && s.move !== 'tide' ? DANGER : s.element === 'physical' || !INK[s.element] ? EARTH : INK[s.element];
+  const colorOf = s => BY_ID[s.source?.species]?.demon ? DANGER /* WICKS: in the dark halls every warning is red, the brightest thing there is */ : (s.lies || s.move === 'star') && s.started ? INK[s.element] : s.source?.boss && !s.toll && s.move !== 'tide' ? DANGER : s.element === 'physical' || !INK[s.element] ? EARTH : INK[s.element];
   function under(v) { const h = floor(v.x, v.z, v.y + .3); if (Number.isFinite(h) && Math.abs(h - v.y) < 1.2) v.y = h; v.y += .08; return v; }
   // One small arrow of dust before its feet: this way, now.
   function arrow(s, o) {

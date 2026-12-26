@@ -1,7 +1,7 @@
 import { nameOf } from '../echo/rules/grow.js';
 import { BY_ID, FAMILIES } from '../echo/rules/species.js';
 import { GIANT } from '../echo/rules/giants.js';
-import { heroOf } from './profile.js';
+import { heroOf, ITEMS } from './profile.js';
 import { REACTIONS } from './rt_skills.js';
 import { glyph } from './glyph.js';
 import { createDiamond } from './diamond.js';
@@ -91,7 +91,7 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
   // around you (armed.js) or because something peaceful to do here needs the room.
   let asked = 0, glass = 0, glassFor = 0;
   function explore(on, n, calm = !n && root.classList.contains('has-act'), pause = 0) {
-    journey.hidden = !on; diamond.size(cw, ch); diamond.rest(on, calm, pause);
+    journey.hidden = !on; diamond.size(cw, ch); diamond.hold(ITEMS[store.state.hero?.gear?.weapon]?.family); diamond.rest(on, calm, pause);
     root.classList.toggle('rt-near', !!(on && n));
     const now = performance.now(), dt = Math.min(.25, (now - asked) / 1000); asked = now;
     hints.open(on && !!n, dt);

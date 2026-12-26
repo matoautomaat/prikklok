@@ -7,6 +7,7 @@ import { bladeTrail } from './view_blade.js';
 import { createPose } from './view_pose.js';
 import { regalia } from './view_regalia.js';
 import { armory } from './view_carry.js';
+import { wornOn } from './view_worn.js'; // WORN
 import { createInk, INK } from './view_ink.js';
 import { createMarks } from './view_marks.js';
 import { createGround, signsOf } from './view_ground.js'; // MARKS
@@ -36,7 +37,7 @@ const heat = 0xff5415, ice = 0xa2e7ff, sun = 0xfff8ba;
 const STRIKES = [1, .62, .78, .56, .86]; // held lightning: the crack, then every strike its own size
 export function createCombatView({ w, you, audio, cam, input, beast = () => null, floor = (x, z, y) => y }) {
   const ink = createInk(w.scene, w.camera), marks = createMarks(w.scene, floor);
-  const player = createPose(), gear = armory(you), music = sound(audio, side), costume = regalia(w, you, beast);
+  const player = createPose(), gear = armory(you), music = sound(audio, side), costume = regalia(w, you, beast), worn = wornOn(you);
   const drop = createDrop(w.scene, music), magic = magicView(w.scene, you, ink);
   const muzzle = V(), wand = createWand(ink, w.camera, floor);
   // Which side of the picture somebody is on. Behind: outside your half of the world, and not in the picture either.
@@ -50,7 +51,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
   const look = createLook({ scene: w.scene, camera: w.camera, floor }); let cutting = null, charged = null; const glow = { el: 'physical', k: 0 }; // LOOK: the kit; the blow that has its cut; the element of the spell you cast just before
   let whose = null; const inkFor = e => (e.skill && (!e.from || e.from === prev?.player) ? inkOf(whose, e.skill) : null) ?? INK[e.element]; // whose spell it is: his colour
   const impact = createImpact({ ink, art: look, beast, floor, you, cam, input, camera: w.camera, ramp: e => rampOf(whose, e.skill) }), knock = hits(audio);
-  const giants = createGiants({ ink, camera: w.camera, cam, floor, beast, audio }); // GIANT: the five of the dark mountain have their own bodies, signs and end
+  const giants = createGiants({ ink, look, camera: w.camera, cam, floor, beast, audio }); // GIANT: the five of the dark mountain have their own bodies, signs and end
   const spells = createSpells({ w, look: w.look, art: look, scene: w.scene, camera: w.camera, you, beast, floor, ink, cam, input }), voices = createSpellSound(audio); // SPELLS-1
   const steps = createDodge({ ink, you, floor, camera: w.camera }), judge = createReader(); let countered = -1; // DODGE
   const tricks = createTricks({ ink, camera: w.camera }); // HIT
@@ -356,7 +357,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
     if (!dt && F === prev && !events.length && !drop.active) { music.update(F, true); return; }
     whose = (F?.stats || options.stats)?.who || null; age += dt; low = !!options.low; reduced = !!options.reduced; signs = options.signs || 'b';
     const m = you.bones && gear.update(F, options, age);
-    music.update(F, !dt); costume.show(F, age, options.stats);
+    music.update(F, !dt); costume.show(F, age, options.stats); worn.show(options.stats);
     if (prev !== F) {
       for (const f of flashes) f.event = null;
       steps.reset(); judge.reset(); // DODGE

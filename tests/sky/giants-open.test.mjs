@@ -11,6 +11,8 @@ import { beginOpen } from '../../web/sky/combat/profile_record.js';
 import { lairSpot } from '../../web/sky/combat/profile_open.js';
 import { createLair, inItsPlace, SIGN, NOTICE } from '../../web/sky/combat/lair.js';
 import { serverEngine as engine } from '../../web/sky/combat/profile_server.js';
+import { stepsOf } from '../../web/sky/combat/rules.js';
+import { ACTS } from '../../web/sky/combat/rt_peril.js';
 import { HUNT_VERSION } from '../../web/sky/combat/profile_version.js';
 import { OPEN_GIANTS } from '../../supabase/functions/echo/server.js';
 
@@ -23,7 +25,7 @@ const at = (g, away = 0) => { // on the line from the giant to where you come in
 async function account({ level = 30, bosses = undefined } = {}) {
   const db = memoryDb(), core = createCore(db, undefined, async () => ({ ...engine, bosses })); let n = 0;
   const s = { t: 1760000000000, state: emptyState(), db, async do(action, args = {}) {
-    s.t += action === 'huntEnd' ? 121000 : 50; s.last = JSON.parse(JSON.stringify({ rid: 'giant-' + ++n, ...args }));
+    s.t += action === 'huntEnd' ? 181000 : 50; s.last = JSON.parse(JSON.stringify({ rid: 'giant-' + ++n, ...args }));
     const out = await core.run({ staff: 'me', action, args: s.last, now: s.t, roll: .1 }); s.state = applyAnswer(s.state, out); return out;
   } };
   await s.do('start', { species: 'porsela' }); await s.do('hero', { enter: true });
@@ -38,7 +40,7 @@ async function begin(s, id, away) {
 const four = (s, id) => id === 'holle' && s.db.tx('me', async q => { const o = await q.player(); for (const k of ['nian', 'krakel', 'diepbek', 'donderwiek']) o.giants[k] = { n: 1, at: 1, lost: 0 }; await q.savePlayer(o); }); // Holle only wakes after the other four
 // A simple program, not a person: walks up, steps aside for what comes, and cuts.
 function play(d, { fight = true } = {}) {
-  for (let i = 0; i < 7300 && !d.F.result; i++) {
+  for (let i = 0; i < 11000 && !d.F.result; i++) {
     const { player: p, primary: e, warnings, hero } = d.F, to = Math.atan2(e.x - p.x, e.z - p.z), soon = fight && !hero.dodgeCd && warnings.some(w => w.progress > .86 && !w.started);
     const way = soon ? to + Math.PI / 2 : to, go = fight && (soon || Math.hypot(p.x - e.x, p.z - e.z) > 2.9) && Number.isFinite(d.F.floor(p.x + Math.sin(way), p.z + Math.cos(way), p.y));
     d.advance({ x: go ? Math.sin(way) : 0, z: go ? Math.cos(way) : 0, dodge: soon, move: way, attack: fight && i % 14 === 0 });
@@ -60,7 +62,8 @@ test('only who stands in the lair gets a ticket, Holle waits for the other four,
 
 for (const { id } of GIANTS.filter(g => OPEN_GIANTS.includes(g.id))) {
   test(id + ': begins at once from where you stand, the service sees the same fight, and its trophy comes once', async () => {
-    const s = await account(); await four(s, id);
+    const s = await account({ level: ACTS[id] ? 42 : 30 }); // a giant in three acts asks more than this program can at 30 (the owner's wish, 26-12-2026); how hard it is for people: tests/sky/tools/hunt-giants.mjs
+    await four(s, id);
     const d = await begin(s, id, 9); assert.equal(d.F.primary.boss, id); assert.equal(d.F.enemies.length, 1);
     const F = play(d); assert.equal(F.result, 'win', JSON.stringify([F.frame, F.primary.hp, F.hero.hp, F.primary.phase]));
     const a = await d.finish(), sent = s.last;
@@ -89,10 +92,10 @@ for (const { id } of GIANTS.filter(g => OPEN_GIANTS.includes(g.id))) {
       const life = { 1: 1, 2: .69, 3: .34 }[part]; setup.animals[0].hp = undefined; const strong = { ...setup, animals: [{ ...setup.animals[0], max: 4000, hp: 4000 * life }] };
       const d = beginOpen(s, { C, player: at(g, 7), ticket: { hunt, at: when, setup: strong }, animals: [{ id, ...lairSpot(g) }], at: when }); let tape; d.F.hero.hp = d.F.hero.max;
       const rec = { do: async (_, a) => { tape = a.tape; return {}; } }, e = beginOpen(rec, { C, player: at(g, 7), ticket: { hunt, at: when, setup: strong }, animals: [{ id, ...lairSpot(g) }], at: when });
-      for (let i = 0; i < 7199 && !e.F.result; i++) { const p = e.F.player, q = e.F.primary, a = Math.atan2(q.x - p.x, q.z - p.z) + (Math.hypot(q.x - p.x, q.z - p.z) > 6 ? .3 : 1.6), ok = Number.isFinite(e.F.floor(p.x + Math.sin(a), p.z + Math.cos(a), p.y)); e.advance({ x: ok ? Math.sin(a) : 0, z: ok ? Math.cos(a) : 0, attack: i % 20 === 0 }); }
+      const all = stepsOf(e.F); for (let i = 0; i < all - 1 && !e.F.result; i++) { const p = e.F.player, q = e.F.primary, a = Math.atan2(q.x - p.x, q.z - p.z) + (Math.hypot(q.x - p.x, q.z - p.z) > 6 ? .3 : 1.6), ok = Number.isFinite(e.F.floor(p.x + Math.sin(a), p.z + Math.cos(a), p.y)); e.advance({ x: ok ? Math.sin(a) : 0, z: ok ? Math.cos(a) : 0, attack: i % 20 === 0 }); }
       await e.finish(); let least = Infinity, r; // three times: other work on this machine only makes it longer, never shorter
-      for (let k = 0; k < 3; k++) { const c = process.cpuUsage(); r = await engine.open({ ...strong, land: 'peak' }, e.open, tape, 7200); const u = process.cpuUsage(c); least = Math.min(least, (u.user + u.system) / 1000); }
-      assert.ok(r.tick >= 7199, JSON.stringify([part, r.tick, r.result, e.F.hero.hp])); worst = Math.max(worst, least);
+      for (let k = 0; k < 3; k++) { const c = process.cpuUsage(); r = await engine.open({ ...strong, land: 'peak' }, e.open, tape, all); const u = process.cpuUsage(c); least = Math.min(least, (u.user + u.system) / 1000); }
+      assert.ok(r.tick >= all - 1, JSON.stringify([part, r.tick, r.result, e.F.hero.hp])); worst = Math.max(worst, least);
     }
     console.log(id, 'longest fight', Math.round(worst), 'ms'); assert.ok(worst < 1000, worst + ' ms');
   });

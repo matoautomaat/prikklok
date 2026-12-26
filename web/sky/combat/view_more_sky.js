@@ -2,6 +2,7 @@
 // When and how long: rt_does_sky.js, rt_aloft.js. How the animal itself hangs: view_death.js, adrift(). Tools: spell_kit.js.
 import { clamp, smooth, mix, noise } from './spell_kit.js';
 import { POSE } from './spell_pose.js';
+import { createQuakes } from './view_quake.js';
 import { SPELLS } from '../echo/rules/spells.js';
 const { sin, cos, PI, min, max } = Math, TAU = PI * 2, K = 1 / 60, S = SPELLS[56], EDGE = 0x6d5cff, CORE = 0xe6dcff, DEEP = 0x9a62ff;
 const span = (t, a, b) => smooth((t / K - a) / (b - a)), set = (row, l, k) => { for (let i = 0; i < 14; i++) row[i + 1] = mix(row[i + 1], l[i], k); };
@@ -12,7 +13,7 @@ POSE[56] = (row, a, t) => { // low by the hip, then up from the wrist; the free 
   set(row, [-.1, .7, -.25, -.1, .6, -.1, .06, 0, 0, .05, 0, .3, -.2, .5], span(t, S.busy - 5, S.busy));
 };
 export default { ids: [56], make(kit) {
-  const { V, style } = kit, a = V(), b = V(), c = V(), line = Array.from({ length: 15 }, V); let bursts = []; const lit = new Map(), free = all => { for (const [B, e] of lit) if (all || !e.aloft || e.aloft.brief || !(e.hp > 0)) { if (!B.dark) { B.white = 0; B.ink?.(); } lit.delete(B); } };
+  const { V, style } = kit, a = V(), b = V(), c = V(), line = Array.from({ length: 15 }, V); let bursts = []; const quakes = createQuakes(kit), lit = new Map(), free = all => { for (const [B, e] of lit) if (all || !e.aloft || e.aloft.brief || !(e.hp > 0)) { if (!B.dark) { B.white = 0; B.ink?.(); } lit.delete(B); } };
   const ring = (x, y, z, r, edge, core, life) => { bursts.push({ x, y, z, r, edge, core, life, t: 0 }); if (bursts.length > 8) bursts.shift(); };
   function wrap(e, dt) { // one that hangs
     const q = e.aloft, h = kit.tall(e), r = kit.broad(e) * 1.15 + .12, g = kit.ground(e.x, e.z, e.y), foot = e.y + (e.lift || 0), up = q.up ? smooth(q.t / q.up) : 1, end = q.up + q.stay + (q.longer || 0) - q.t, k = up * clamp(end / .3), age = kit.age, warn = end < .8 ? .7 + .3 * sin(age * 26) : 1; // it flickers before it lets go
@@ -30,7 +31,7 @@ export default { ids: [56], make(kit) {
       const at = ev.at, y = kit.ground(at.x, at.z, at.y);
       if (ev.stage === 'start') {
         ring(at.x, y, at.z, 1.3, EDGE, CORE, .4);
-        for (const id of ev.targets) { const e = kit.byId(id); if (!e) continue; const g = kit.ground(e.x, e.z, e.y); ring(e.x, g, e.z, 1.2, DEEP, 0xffffff, .45); kit.chest(a, e); kit.fly({ cell: 'star', at: a, life: .22, size: .7, to: 1.3, edge: DEEP, core: 0xffffff, add: .7 }); for (let i = 0; i < (kit.low ? 5 : 9); i++) { const h = i * 2.4; kit.fly({ cell: 'dot', at: b.set(e.x + sin(h) * .5, g + .1, e.z + cos(h) * .5), v: c.set(-sin(h) * .4, 2.4 + noise(i) * 1.6, -cos(h) * .4), life: .5, size: .13, to: .03, edge: DEEP, core: CORE, add: .6, long: .05 }); } }
+        for (const id of ev.targets) { const e = kit.byId(id); if (!e) continue; if (!ev.up.includes(id)) quakes.add(e); const g = kit.ground(e.x, e.z, e.y); ring(e.x, g, e.z, 1.2, DEEP, 0xffffff, .45); kit.chest(a, e); kit.fly({ cell: 'star', at: a, life: .22, size: .7, to: 1.3, edge: DEEP, core: 0xffffff, add: .7 }); for (let i = 0; i < (kit.low ? 5 : 9); i++) { const h = i * 2.4; kit.fly({ cell: 'dot', at: b.set(e.x + sin(h) * .5, g + .1, e.z + cos(h) * .5), v: c.set(-sin(h) * .4, 2.4 + noise(i) * 1.6, -cos(h) * .4), life: .5, size: .13, to: .03, edge: DEEP, core: CORE, add: .6, long: .05 }); } }
       }
       if (ev.stage === 'land') { ring(at.x, y, at.z, 1.1, 0x8a7a9c, 0xf2ecff, .4); for (let i = 0; i < (kit.low ? 4 : 7); i++) { const h = i * 2.4; kit.fly({ cell: 'puff', at: a.set(at.x + sin(h) * .2, y + .1, at.z + cos(h) * .2), v: b.set(sin(h) * 1.5, .5, cos(h) * 1.5), life: .5, size: .25, to: .6, edge: 0xb8a8c8, core: 0xf0eaf6, add: 0, alpha: .5, drag: 3 }); } }
       if (ev.stage === 'peak') { // fire, ice or lightning on one that hangs
@@ -45,8 +46,8 @@ export default { ids: [56], make(kit) {
         if (n > 9 && n < S.wind + 2) kit.fly({ cell: 'dot', at: a, v: b.set(noise(n) - .5, .8, noise(n + 5) - .5), life: .35, size: .14, to: .02, edge: DEEP, core: 0xffffff, add: .6 });
       }
       for (const e of F.enemies) if (e.aloft && !e.aloft.brief && e.hp > 0) wrap(e, dt); else if (e.aloft && e.hp > 0) kit.tint(e, DEEP, .3);
-      bursts = bursts.filter(o => (o.t += dt) < o.life); for (const o of bursts) { const u = o.t / o.life, r = o.r * (1 - (1 - u) ** 2); style(o.edge, o.core, 1 - u, .4).hoop('line', o.x, o.y, o.z, r * .82, r + .05, { times: 1 }); }
+      quakes.step(dt); bursts = bursts.filter(o => (o.t += dt) < o.life); for (const o of bursts) { const u = o.t / o.life, r = o.r * (1 - (1 - u) ** 2); style(o.edge, o.core, 1 - u, .4).hoop('line', o.x, o.y, o.z, r * .82, r + .05, { times: 1 }); }
     },
-    clear() { bursts = []; free(true); }, dispose() { free(true); },
+    clear() { quakes.clear(); bursts = []; free(true); }, dispose() { free(true); },
   };
 } };
