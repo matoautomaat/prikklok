@@ -9,7 +9,7 @@ import { createPhoenix } from './spirit_phoenix.js';
 import { createBurst } from './spell_burst.js';
 import { petals } from './view_spell_1_fire.js';
 const { sin, cos, PI, min, max, hypot, random } = Math, TAU = PI * 2;
-const JADE = 0x1fb89a, FOAM = 0xe9fff7, FORCE = 0x4a35d8, PULL = 0xb9a8ff, NIGHT = 0x1c1147, DOOR = 0x8fd8ff;
+const JADE = 0x1fb89a, FOAM = 0xe9fff7, FORCE = 0x4a35d8, PULL = 0xb9a8ff, NIGHT = 0x1c1147, DOOR = 0xb48cff;
 const set = (row, l, k) => { for (let i = 0; i < 14; i++) if (l[i] !== null) row[i + 1] = mix(row[i + 1], l[i], k); };
 
 //          blade         right arm      chest           weight          left arm
@@ -29,7 +29,7 @@ export default { ids: [9, 20, 28, 33], make(kit) {
   function land(p, kind, F) {
     const y = kit.ground(p.x, p.z, p.y);
     if (kind === 'fire') { if (kit.you.root) kit.you.root.visible = true; birds.push({ t: 0, x: p.x, y, z: p.z, yaw: p.yaw || 0 }); a.set(p.x, y, p.z); show.open(9, a, 2.8, { h: 1.5, inner: .9, flash: .22, life: 1.8, bits: 8 }); if (kit.art) petals(kit.art, a, 2.8, 'fire', { low: kit.low, h: .85, ground: kit.ground, right: kit.right, inner: false }); for (const e of F.enemies || []) if (e.hp > 0 && hypot(e.x - p.x, e.z - p.z) < 3) show.mark(9, e, .9); a.y = y + .2; fire.embers(a, kit.low ? 10 : 20, 3, 4, .5); fire.smoke(a, kit.low ? 2 : 4, 1.4); }
-    else { gusts.push({ t: 0, x: p.x, y, z: p.z }); for (let i = 0, n = kit.low ? 8 : 16; i < n; i++) { const h = i / n * TAU; kit.fly({ cell: i % 2 ? 'grass' : 'puff', at: a.set(p.x + sin(h) * .5, y + .12, p.z + cos(h) * .5), v: b.set(sin(h) * 5, 1.2 + random() * 1.8, cos(h) * 5), life: .6, size: .2, to: i % 2 ? .1 : .7, g: i % 2 ? 7 : 0, drag: 2.5, spin: 6, edge: i % 2 ? 0x4f8f3a : 0xcfe9df, core: i % 2 ? 0xb9e07a : 0xffffff, add: 0, alpha: .7 }); } }
+    else { gusts.push({ t: 0, x: p.x, y, z: p.z }); show.open(20, a.set(p.x, y, p.z), 2.7, { h: 1.7, inner: .6, life: 1.7, bits: 8 }); for (const e of F.enemies || []) if (e.hp > 0 && hypot(e.x - p.x, e.z - p.z) < 3 + kit.broad(e)) show.mark(20, e, .8); for (let i = 0, n = kit.low ? 8 : 16; i < n; i++) { const h = i / n * TAU; kit.fly({ cell: i % 2 ? 'grass' : 'puff', at: a.set(p.x + sin(h) * .5, y + .12, p.z + cos(h) * .5), v: b.set(sin(h) * 5, 1.2 + random() * 1.8, cos(h) * 5), life: .6, size: .2, to: i % 2 ? .1 : .7, g: i % 2 ? 7 : 0, drag: 2.5, spin: 6, edge: i % 2 ? 0x4f8f3a : 0xcfe9df, core: i % 2 ? 0xb9e07a : 0xffffff, add: 0, alpha: .7 }); } }
   }
   const door = (p, open) => { doors.push({ t: 0, x: p.x, y: p.y, z: p.z, open }); for (let i = 0; i < (kit.low ? 5 : 10); i++) { const h = random() * TAU; kit.fly({ cell: 'shard', at: a.set(p.x + sin(h) * (open ? .2 : .8), p.y + .4 + random() * 1.2, p.z + cos(h) * (open ? .2 : .8)), v: b.set(sin(h) * (open ? 2.4 : -2.4), .4, cos(h) * (open ? 2.4 : -2.4)), life: .32, size: .16, to: .02, edge: NIGHT, core: DOOR, add: .5, spin: 8 }); } };
   function force(p, H, dt) { // 28
