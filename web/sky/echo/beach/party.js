@@ -32,7 +32,7 @@ export function createParty({ X, L, S, crowd }) {
     }); K.count = near; K.instanceMatrix.needsUpdate = true;
   }
   // ---- gulls over the bay
-  const wing = new THREE.BufferGeometry(); wing.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, .16, 0, 0, -.16, .8, .04, -.1], 3)); wing.setIndex([0, 1, 2, 0, 2, 1]); wing.computeVertexNormals(); const n = 4, wm = w.look.toon({ kind: 'plain', color: 0xf7f7f0, side: THREE.DoubleSide }), W = new THREE.InstancedMesh(wing, wm, n * 2); W.frustumCulled = false; W.name = 'beach-gulls'; root.add(W);
+  const wing = new THREE.BufferGeometry(); wing.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, .16, 0, 0, -.16, .8, .04, -.1], 3)); wing.setIndex([0, 1, 2, 0, 2, 1]); wing.computeVertexNormals(); const n = 4, wm = w.look.toon({ kind: 'plain', color: 0xf7f7f0, side: THREE.DoubleSide }), W = new THREE.InstancedMesh(wing, wm, n * 2); W.frustumCulled = false; W.name = 'beach-gulls'; root.add(W); L.zones.push([W, new THREE.Box3(new THREE.Vector3(-94, 7, 57), new THREE.Vector3(-26, 15, 91))]);
   function gulls() { for (let i = 0; i < n; i++) { const a = T * (.15 + .02 * i) + i * 1.7, r = 11 + i * 4, x = -60 + sin(a) * r * 1.4, z = 74 + cos(a) * r * .7, y = 8.5 + i * 1.3 + sin(T * .5 + i), f = .2 + .45 * max(0, sin(T * .7 + i * 2)) * sin(T * 9 + i); for (const e of [0, 1]) { o.position.set(x, y, z); o.rotation.set(0, a + PI / 2 + (e ? PI : 0), e ? -f : f, 'YXZ'); o.scale.setScalar(1); o.updateMatrix(); W.setMatrixAt(i * 2 + e, o.matrix); } } W.instanceMatrix.needsUpdate = true; }
   return {
     balls, crabs, get tune() { return tune; },
