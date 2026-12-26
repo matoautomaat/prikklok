@@ -13,7 +13,7 @@ const FILES = { cage: ['./cage.js', 'createCage'], trail: ['./trail.js', 'create
 const her = async w => (await import('../tales/figure.js')).createFigure({ w, look: w.look, id: 'ice' });
 const film_ = async () => (await import('./film.js')).createFilm;
 export function createRun(X, { land, busy, state, eira = her, filmOf = film_ }) { // the last two: another figure and another film, for a test
-  const { C, w, me, p, ui, store, save, cam, fx, parts = {} } = X, look = X.look ?? w.look, talk = createTalk({ ui, t: X.t, w, me }), now = () => store.now(), at = () => [+me.x.toFixed(2), +me.z.toFixed(2)], away = q => hypot(me.x - q.x, me.z - q.z);
+  const { C, w, me, p, ui, store, save, cam, fx, parts = {} } = X, look = X.look ?? w.look, talk = createTalk({ ui, t: X.t, w, me, top: () => (parts.combat?.on ? 92 : 56) /* under the life of the giant */ }), now = () => store.now(), at = () => [+me.x.toFixed(2), +me.z.toFixed(2)], away = q => hypot(me.x - q.x, me.z - q.z);
   const P = {}, coming = {}, wait = {}, bodies = new Map(); let gone = false, T = 0, ids = 0, near = null, doing = false, film = null, scene = false, view = null, indoors = 0, fought = false;
   const told = k => save.told('sn.' + k), tell = k => { if (!told(k)) save.tell('sn.' + k); }, word = (k, o) => X.t.of(WORDS[k] ?? WORDS['b_' + k]).replace('{name}', o?.name ?? ''), note = (k, icon = 'heart', ms = 4200, o) => ui.say(word(k, o), { icon, ms });
   const K = {
