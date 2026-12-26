@@ -9,9 +9,9 @@ export const PARTY = {
   cloud: { name: ['Cloud Hop', '云朵抢金'], line: ['Pick a cloud. Alone on it, the coins are yours!', '选一朵云，独自落上去金币就归你！'] },
   photo: { name: ['Picture Day', '抢镜头'], line: ['Be in front when the camera flashes!', '闪光的时候，抢到最前面！'], act: ['Push', '挤'] },
   count: { name: ['How Many?', '数一数'], line: ['Tap once for every chicken!', '每看到一只鸡就点一下！'] },
-  pearl: { name: ['Pearl Magnet', '磁珠大战'], line: ['Pull pearls along and bring them to your bowl!', '吸住珍珠，带回自己的碗！'], act: ['Pull', '吸'] },
-  ride: { name: ['Nian Ride', '年兽来了'], line: ['One rides, three run!', '一个骑，三个跑！'], act: ['Jump', '跳'] },
-  night: { name: ['Lantern Night', '点灯'], line: ['Together: light every lantern before the wind!', '一起来：赶在起风前点亮所有灯笼！'], act: ['Light', '点'] },
+  pearl: { on: 1, name: ['Pearl Magnet', '磁珠大战'], line: ['Pull pearls along and bring them to your bowl!', '吸住珍珠，带回自己的碗！'], act: ['Pull', '吸'] },
+  ride: { on: 1, name: ['Nian Ride', '年兽来了'], line: ['One rides, three run!', '一个骑，三个跑！'], act: ['Jump', '跳'] },
+  night: { on: 1, name: ['Lantern Night', '点灯'], line: ['Together: light every lantern before the wind!', '一起来：赶在起风前点亮所有灯笼！'], act: ['Light', '点'] },
   tiles: { name: ['Tile Step', '记住砖'], line: ['Remember the picture, run to the right tile!', '记住图案，跑到对的砖上！'], act: ['Jump', '跳'] },
 };
 export const ORDER = Object.keys(PARTY), READY = ORDER.filter(k => PARTY[k].on), ROUNDS = 3, COLOURS = ['#e8452f', '#2f8fe0', '#ffc93a', '#46b85a'];
