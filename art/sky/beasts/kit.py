@@ -139,10 +139,10 @@ def find_eyes(sh, eye, eyew, lid=None, bone='head', right=None):
     return out
 
 # ------------------------------------------------------------------ the picture: painted shadows out, a little lighter and cleaner
-def clean(sh, light, vivid, lift, size=512, quality=80):
+def clean(sh, light, vivid, lift, size=512, quality=80, paint=None):
     im = sh.img.filter(ImageFilter.MedianFilter(3)); a = np.asarray(im, float)/255; l = (a @ [0.299, 0.587, 0.114])[..., None]; wide = np.stack([nd.gaussian_filter(l[..., 0], 26)], -1)
     g = l**(1-0.28*lift); g = g*(1+0.35*lift*np.clip(0.5-wide, 0, 0.5)); g = np.where(l < 0.12, l+(g-l)*np.clip(l/0.12, 0, 1)**2, g)*light     # black stays black: pupils, claws
-    a = np.clip(g+(a-l)*(g/np.maximum(l, 1e-3))*vivid, 0, 1); im = Image.fromarray((a*255).astype('u1')).resize((size, size), Image.LANCZOS).filter(ImageFilter.UnsharpMask(1.0, 55, 2)); b = io.BytesIO(); im.save(b, 'WEBP', quality=quality, method=6); return b.getvalue(), im
+    a = np.clip(g+(a-l)*(g/np.maximum(l, 1e-3))*vivid, 0, 1); a = a if paint is None else np.clip(paint(a), 0, 1); im = Image.fromarray((a*255).astype('u1')).resize((size, size), Image.LANCZOS).filter(ImageFilter.UnsharpMask(1.0, 55, 2)); b = io.BytesIO(); im.save(b, 'WEBP', quality=quality, method=6); return b.getvalue(), im
 
 # ------------------------------------------------------------------ three levels of detail that share their points
 def levels(sh, targets):
@@ -160,10 +160,10 @@ def levels(sh, targets):
 # ------------------------------------------------------------------ all of it, written down
 def small(a): a = np.asarray(a).astype(int); return ((a-np.r_[0, a[:-1]]) & 255).astype('u1').tobytes()
 def large(a): a = np.asarray(a).astype(int); d = (a-np.r_[0, a[:-1]]) & 65535; return (d & 255).astype('u1').tobytes()+(d >> 8).astype('u1').tobytes()
-def form(name, tall, bones, turn=0, tip=0, eye=None, eyew=(0.04, 0.05), eyeright=None, eyebone='head', lid=None, stiff=None, shine=None, glow=None, light=1.06, vivid=1.1, lift=0.6, soft=5, fat={}, near=5200, middle=2400, far=1100, quality=80, mid=0, more=None):
+def form(name, tall, bones, turn=0, tip=0, eye=None, eyew=(0.04, 0.05), eyeright=None, eyebone='head', lid=None, stiff=None, shine=None, glow=None, light=1.06, vivid=1.1, lift=0.6, soft=5, fat={}, near=5200, middle=2400, far=1100, quality=80, mid=0, more=None, size=512, paint=None):
     sh = Shape(name, turn, tip); B = read_bones(bones); k = tall/sh.h; here = lambda a: (np.asarray(a, float)-[0, 0, mid])*k; eyes = find_eyes(sh, eye, eyew, bone=eyebone, right=eyeright) if eye is not None else []; assert len(B) <= 26, f'{len(B)} bones'
     J, w, full = weights(sh, B, stiff, eyes, soft, fat); lod = levels(sh, (near, middle, far)); I = np.concatenate(lod); used, first = np.unique(I, return_index=True); order = used[np.argsort(first)]; new = np.zeros(len(sh.V), int); new[order] = np.arange(len(order)); I = new[I]; W = sh.W[order]
-    web, im = clean(sh, light, vivid, lift, quality=quality); C = sh.C[order]; P = sh.V[order]; step = tall/4000; Q = np.round((here(P)-(low := here(P).min(0)))/step).astype(int); N = sh.N[W]; a = np.abs(N).sum(1, keepdims=True); o = N[:, :2]/a
+    web, im = clean(sh, light, vivid, lift, size, quality, paint); C = sh.C[order]; P = sh.V[order]; step = tall/4000; Q = np.round((here(P)-(low := here(P).min(0)))/step).astype(int); N = sh.N[W]; a = np.abs(N).sum(1, keepdims=True); o = N[:, :2]/a
     o = np.where(N[:, 2:] < 0, (1-np.abs(o[:, ::-1]))*np.where(o < 0, -1, 1), o); o = np.round((o+1)*127.5).astype(int); uv = np.clip(np.round(sh.U[order]*4096), 0, 4095).astype(int); w8 = np.round(w[W][:, 1:]*32).astype(int)*8; w8 = np.minimum(w8, 255)
     m = lambda f: np.zeros(len(P), int) if f is None else np.clip(np.round(np.asarray(f(P, C), float)*255), 0, 255).astype(int); r, y = lambda a: [round(float(x), 4) for x in a], []
     at = 0
