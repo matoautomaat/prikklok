@@ -12,7 +12,7 @@ export default { ids: [1, 15, 21, 38, 39, 37], make(kit) {
   const list = PARTS.map(p => p(kit)); // each: { ids, event, step, clear }
   return {
     event(ev, F) { for (const p of list) if (p.ids.includes(ev.skill)) p.event(ev, F); },
-    step(F, dt, H) { for (const p of list) p.step(F, dt, H); },
+    step(F, dt, H) { for (const p of list) { kit.as(p.ids[0]); p.step(F, dt, H); } },
     clear() { for (const p of list) p.clear(); }, dispose() { for (const p of list) p.dispose?.(); },
   };
 } };

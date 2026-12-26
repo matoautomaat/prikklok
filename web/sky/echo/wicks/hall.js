@@ -86,6 +86,11 @@ export function createHall(X) {
   }
   function drop() { chest(null); if (bell) { bell.removeFromParent(); bell.geometry.dispose(); bell = null; } if (!made) return; for (const m of made.list) { m.removeFromParent(); m.geometry.dispose(); } for (const d of made.doors) { d.sign?.material.map?.dispose(); d.sign?.material.dispose(); } made = null; }
   function leaf(T) { const l = [[box(WIDE, HIGH, .16), T.low, [0, HIGH / 2, 0]]]; for (const y of [.5, 1.8, 3.1]) l.push([box(WIDE - .06, .14, .2), T.trim, [0, y, 0]]); for (const x of [-.45, 0, .45]) l.push([box(.05, HIGH, .19), T.beam, [x, HIGH / 2, 0]]); return fuse(l); }
+  // The lens stands behind you, often outside the hall: the wall it looks through is not drawn, and a pillar right between you and it sinks away.
+  function open(dt, you) {
+    if (!made) return; const h = made.half - .4, c = camera.position, x = c.x - at.x, z = c.z - at.z; for (const q of made.walls) { const i = q.userData.side; q.visible = !(i < 2 ? (i ? x > h : x < -h) : i > 2 ? z > h : z < -h); }
+    const px = you ? you.x - at.x : 0, pz = you ? you.z - at.z : 0, dx = px - x, dz = pz - z, l = dx * dx + dz * dz || 1; for (const q of made.shafts) { const a = q.position.x - x, b = q.position.z - z, u = (a * dx + b * dz) / l, off = hypot(a - dx * u, b - dz * u), hide = you && u > -.2 && u < .97 && off < q.userData.r + .75; q.scale.y += ((hide ? .001 : 1) - q.scale.y) * min(1, dt * 12); q.visible = q.scale.y > .02; }
+  }
   return {
     scene: own, root, sprites, flats, night, add: o => mark.add(o), get theme() { return made?.T; }, get doors() { return made?.doors || []; }, get at() { return at; },
     enter() {
@@ -106,6 +111,7 @@ export function createHall(X) {
     chest, fell(kind) { if (kind !== 'bell' || bell || !made) return; bell = new THREE.Mesh(roofBell(made.T), M.stone); bell.name = 'bell'; bell.userData.t = 0; root.add(bell); },
     // before what the fight puts on the floor and in the air: starts the two batches. finish() after it.
     update(dt, t, you) {
+      open(dt, you);
       if (!made) return; const { T, fires, life, doors, half: h } = made, y0 = at.y || 0; shown += (fallen - shown) * min(1, dt * 2.5); sprites.start(t); flats.start(t);
       const out = shown * fires.length * .82; for (let i = 0; i < fires.length; i++) { const f = fires[i], want = i < out ? 0 : 1, was = life[i]; life[i] += (want - was) * min(1, dt * (want ? 2 : 5)); const x = at.x + f[0], y = y0 + f[1], z = at.z + f[2]; if (life[i] > .03) sprites.put(SPRITE.flame, x, y, z, .1 * (.5 + .5 * life[i]) + f[3] * .3, T.fire, .95 * life[i]); if (!want && life[i] > .03 && life[i] < .9) sprites.put(SPRITE.soft, x, y + .5 * (1 - life[i]) + .1, z, .22, '#8a8494', .25 * life[i]); }
       for (let i = 0; i < 4; i++) { const a = life[fires.length - 1 - i * 9] ?? 1; if (a) flats.put(FLAT.light, at.x + (i & 1 ? 1 : -1) * (h - 1.2), y0, at.z + (i & 2 ? 1 : -1) * (h - 1.2), 3.6, T.fire, .13 * (1 - shown * .7)); } night.L.lamps.forEach((l, i) => { l.w = (i === 2 && doors[0]?.want ? 1.7 : 1.1 * (1 - .65 * shown)) * (1 + .06 * sin(t * 7 + i * 2) + .04 * sin(t * 17 + i)); });
@@ -117,11 +123,6 @@ export function createHall(X) {
         bell.position.y = (1 - u * u) * 9 - .25 * u - .3 * m; bell.rotation.set(.2 * u + .16 * sin(v * 13) * k, .6, -.16 * u + .1 * cos(v * 11) * k - .1); bell.scale.set(1 + .3 * m, 1 - .97 * m * m, 1 + .3 * m); bell.visible = m < 1;
         if (v > 0) sprites.put(SPRITE.soft, at.x, y0 + .7 - .4 * m, at.z, 2.6 + m, '#ff7a28', .3 + .06 * sin(t * 4) + Math.exp(-v * 2) + .5 * m * (1 - m)); }
       if (you) night.torch(you.x, (you.y || 0) + 1.7, you.z, .95 + .05 * sin(t * 6.3) + .03 * sin(t * 15.1));
-    },
-    // The lens stands behind you, often outside the hall: the wall it looks through is not drawn, and a pillar right between you and it sinks away.
-    clear(dt, you) {
-      if (!made) return; const h = made.half - .4, c = camera.position, x = c.x - at.x, z = c.z - at.z; for (const q of made.walls) { const i = q.userData.side; q.visible = !(i < 2 ? (i ? x > h : x < -h) : i > 2 ? z > h : z < -h); }
-      const px = you ? you.x - at.x : 0, pz = you ? you.z - at.z : 0, dx = px - x, dz = pz - z, l = dx * dx + dz * dz || 1; for (const q of made.shafts) { const a = q.position.x - x, b = q.position.z - z, u = (a * dx + b * dz) / l, off = hypot(a - dx * u, b - dz * u), hide = you && u > -.2 && u < .97 && off < q.userData.r + .75; q.scale.y += ((hide ? .001 : 1) - q.scale.y) * min(1, dt * 12); q.visible = q.scale.y > .02; }
     },
     finish() { sprites.finish(); flats.finish(); for (const o of mark) o.traverse?.(mine); if (on) camera.layers.mask = MASK; },
     leave() {

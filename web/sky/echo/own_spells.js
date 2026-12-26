@@ -1,5 +1,6 @@
 // Own spells on a page: whose a spell is, and what a page says and draws about it. The rule itself: rules/hero.js (PERSONS).
-import { AFFINITY, PERSONS, mayUse as may, ownerOf, unlockAt as opensAt } from './rules/hero.js';
+import { AFFINITY, PERSONS, ownerOf, unlockAt as opensAt } from './rules/hero.js';
+import { hueOf } from '../combat/own_colour.js';
 import { bustOf } from './finds_hints.js';
 import { texts } from '../texts.js';
 export { ownerOf, AFFINITY, PERSONS };
@@ -23,17 +24,17 @@ const SAYS = { // the three in one short line each
 const pick = (l, zh) => l[zh ? 1 : 0], esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 // look: what save.look is. The mask never comes off, so he is never somebody you made.
 export const whoOf = look => (look?.own && look.who !== 'masker' ? 'own' : look?.who || 'lan');
-export const mayUse = (look, id) => may(whoOf(look), id);
+export const mayUse = () => true; // every spell is for everybody; only for a page from before that still asks
 export const nameOf = (who, zh) => (NAMES[who] ? pick(NAMES[who], zh) : '');
 export const elementSign = who => (SIGN[who] ? `<svg class="os-el" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="${SIGN[who][0]}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${SIGN[who][1]}"/></svg>` : '');
-// '' for a spell that is for everybody
-export const signOf = (id, zh) => { const who = ownerOf(id); return who ? `<span class="os-face" style="color:${SIGN[who][0]}" title="${esc(wordOf(id, zh))}">${bustOf(who)}</span>` : ''; };
-export const wordOf = (id, zh) => { const who = ownerOf(id); return who ? (zh ? '只有' : 'Only ') + nameOf(who, zh) : ''; };
+// Whose colour it is: '' for a spell that is nobody's own
+export const signOf = (id, zh) => { const who = ownerOf(id); return who ? `<span class="os-face" style="color:${hueOf(who, id)}" title="${esc(wordOf(id, zh))}">${bustOf(who)}</span>` : ''; };
+export const wordOf = (id, zh) => { const who = ownerOf(id); return who ? nameOf(who, zh) + (zh ? '的专属颜色' : '\'s own colour') : ''; };
 
 // Under the people you can be: your element in words and your three spells. art(id): the picture of a spell, name(id): what it is called
 export function personCard(look, { zh, level = 1, sovereign = false, art, name }) {
   const who = whoOf(look), q = PERSONS[who], pc = Math.round(AFFINITY * 100);
-  if (!q) return `<p class="os-none">${zh ? '自创角色：没有元素，也没有专属技能。' : 'Your own hero: no element, no spells of its own.'}</p>`;
+  if (!q) return `<p class="os-none">${zh ? '自创角色：可用所有技能，没有专属元素与颜色。' : 'Your own hero: every spell is yours, without an element or a colour of its own.'}</p>`;
   const row = id => { const open = sovereign || opensAt(id) <= level; return `<li class="${open ? '' : 'is-shut'}">${art(id)}<span><b>${esc(name(id))}</b>${esc(pick(SAYS[id], zh))}</span>${open ? '' : `<i>${zh ? opensAt(id) + '级' : 'Lv ' + opensAt(id)}</i>`}</li>`; };
-  return `<div class="os-card"><p>${elementSign(who)}<b>${esc(pick(q.name, zh))}</b><span>${zh ? `本元素技能伤害 +${pc}%` : `Spells of this element hit ${pc}% harder`}</span></p><ul>${q.spells.map(row).join('')}</ul></div>`;
+  return `<div class="os-card"><p>${elementSign(who)}<b>${esc(pick(q.name, zh))}</b><span>${zh ? `本元素技能伤害 +${pc}%，这三个技能有专属颜色` : `Spells of this element hit ${pc}% harder. These three have a colour of their own.`}</span></p><ul>${q.spells.map(row).join('')}</ul></div>`;
 }
