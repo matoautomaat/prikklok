@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from '../../web/vendor/three-0.188.0/three-wok.min.js';
-import { EL, PALETTE, WAYS, waysOf, createLook, elementOf, leftOf, planeOf } from '../../web/sky/combat/view_look.js';
+import { EL, PALETTE, paintOf, WAYS, waysOf, createLook, elementOf, leftOf, planeOf } from '../../web/sky/combat/view_look.js';
 import { TIMING } from '../../web/sky/combat/rt_hero.js';
 
 const V = (...a) => new T.Vector3(...a);
@@ -83,4 +83,8 @@ test('behind a shield the third blow is a thrust; of two swords only the one tha
   const lit = c => { const { L } = setup(); return step(L, { ask() { L.strike({ at: V(), yaw: 0, way: WAYS.dual[c], age: .05 }); } }); };
   assert.equal(lit(1), lit(2)); assert.equal(lit(3), lit(1) * 2);
   const left = leftOf(WAYS.dual[2]); assert.ok(WAYS.dual[2].hand === 'left' && left.from > 1 && left.to < -1 && left.roll < 0, 'from high on the left to low on the right');
+});
+test('ice paints paler than water, shadow light enough for a dark coat, the rest as in the palette', () => {
+  const l = v => (.3 * (v >> 16) + .59 * (v >> 8 & 255) + .11 * (v & 255)) / 255; assert.ok(l(paintOf('ice')) > l(paintOf('water')) + .25); assert.ok(l(paintOf('shadow')) > l(PALETTE.shadow[2]) + .1);
+  for (const e of EL) assert.ok(Number.isFinite(paintOf(e)), e); assert.equal(paintOf('fire'), PALETTE.fire[2]);
 });
