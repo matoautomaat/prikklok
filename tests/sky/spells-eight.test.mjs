@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createCombat } from '../../web/sky/combat/rules.js';
+import { preview } from '../../web/sky/combat/rt_hero.js';
 import * as server from '../../supabase/functions/echo/sky/combat/rules.js';
 import { SPELLS, needOf, storeOf, opensAt, ownsSpell, playSet } from '../../web/sky/echo/rules/spells.js';
 import { heroOf, statsOf } from '../../web/sky/echo/rules/hero.js';
@@ -46,9 +47,9 @@ test('a wall stops them all: who stands behind it feels nothing', () => {
 test('49 and 54 never carry you over an edge', () => {
   for (const id of [49, 54]) { const F = world({ id, floor: (x, z) => z > 1.2 ? NaN : 0 }); play(F, id, 300); assert.ok(F.player.z <= 1.3, id + ' z ' + F.player.z); assert.ok(Number.isFinite(F.player.y)); }
 });
-test('50 needs no shield, bounces with your rank and comes back; 51 and 52 need a weapon you hit with yourself', () => {
+test('50 needs no shield, bounces with your rank and comes back; 51 needs a weapon you hit with yourself', () => {
   for (const rank of [1, 4]) { const F = world({ id: 50, rank }), all = play(F, 50, 300); assert.equal(told(all, 50, 'pulse').length, Math.min(3, SPELLS[50].targets[rank - 1])); assert.equal(told(all, 50, 'land').length, 1); assert.equal(F.hero.thrown, false); }
-  for (const [id, stats] of [[51, { family: 'staff' }], [51, { family: 'bow' }], [52, { family: 'book' }]]) { const F = world({ id, stats }), all = play(F, id, 30); assert.ok(!all.some(e => e.type === 'cast'), id + JSON.stringify(stats)); assert.equal(F.hero.charge[id], 99); }
+  for (const [id, stats] of [[51, { family: 'staff' }], [51, { family: 'bow' }], [51, { family: 'book' }]]) { const F = world({ id, stats }), all = play(F, id, 30); assert.ok(!all.some(e => e.type === 'cast'), id + JSON.stringify(stats)); assert.equal(F.hero.charge[id], 99); }
   assert.ok(play(world({ id: 50, stats: { shield: false } }), 50, 30).some(e => e.type === 'cast'), 'it is made of light: everybody throws it');
 });
 test('51 lets you walk on while you turn', () => { const F = world({ id: 51, at: [[0, 9]] }); play(F, 51, 90, () => {}, { x: 1, z: 0 }); const G = world({ id: 47, at: [[0, 3]] }); play(G, 47, 90, () => {}, { x: 1, z: 0 }); assert.equal(paceOfAction(F) > .5, true); assert.equal(paceOfAction(G) < .1, true); });
@@ -56,6 +57,14 @@ const paceOfAction = F => F.hero.action?.pace ?? 1;
 test('52 makes your blows longer and stronger, and is over by itself', () => {
   const far = [[0, 3.6]], hit = on => { const F = world({ id: 52, at: far, still: true }); play(F, 52, 40, () => {}, on ? {} : { skill: 0 }); const was = F.enemies[0].hp; for (let i = 0; i < 40; i++) F.step({ attack: i === 0, assist: 0, move: Math.PI /* no leap (rt_reach.js): only the length of the blade */ }); return [was - F.enemies[0].hp, F]; };
   const [n, F] = hit(true); assert.ok(n > 0, 'reaches 3.6 m'); assert.equal(hit(false)[0], 0); for (let i = 0; i < 600; i++) F.step({}); assert.equal(F.hero.edge, null);
+});
+test('52 is for every weapon: the four that shoot reach 1.5 m further, their line stays as narrow and still goes through everybody', () => {
+  for (const [family, reach] of [['bow', 10], ['staff', 8], ['book', 7], ['wand', 8]]) {
+    const F = world({ id: 52, stats: { family }, at: [[0, 3], [0, reach + 1.2], [1.6, 3]], still: true }), all = play(F, 52, 40); assert.ok(all.some(e => e.type === 'cast' && e.skill === 52), family); assert.ok(F.hero.edge, family);
+    const long = preview(F, 0, 0, 1); F.hero.edge = null; const was = preview(F, 0, 0, 1); assert.equal(+(long.range - was.range).toFixed(3), 1.5, family); assert.equal(long.width, was.width, family); assert.equal(was.range, reach);
+  }
+  const blow = on => { const F = world({ id: 52, stats: { family: 'bow' }, at: [[0, 3], [0, 5]], still: true }); play(F, 52, 40, () => {}, on ? {} : { skill: 0 }); const was = F.enemies.map(e => e.hp); for (let i = 0; i < 40; i++) F.step({ attack: i === 0, assist: 0, aim: 0 }); return F.enemies.map((e, i) => was[i] - e.hp); };
+  const a = blow(true), b = blow(false); assert.ok(b[0] > 0 && b[1] > 0, String(b)); for (const i of [0, 1]) assert.ok(a[i] >= b[i] * 1.25, `${i}: ${a} against ${b}`);
 });
 test('53 Blue River goes through everybody on its road and not through who stands beside it', () => {
   const F = world({ id: 53, at: [[0, 3], [0, 7], [6, 3]], still: true }), all = play(F, 53, 140);
