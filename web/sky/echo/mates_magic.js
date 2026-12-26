@@ -37,8 +37,8 @@ export function createMagic(ink) {
   }
   // LOOK: tongues of fire in a ring, each from the ground up and a little to the outside. crown (39): a wall that runs out to its true edge; petals (38): a flower that opens where it struck
   function flames(q, u, k, low) {
-    const wall = q.form === 'crown', out = wall ? min(1, u / 0.18) : min(1, u / 0.3), f = min(1, (1 - u) * 2), R = q.size * (wall ? out : 0.25 + 0.2 * out), n = wall ? (low ? 14 : 24) : low ? 6 : 9, tall = (wall ? 1.25 : 0.95 * q.size) * out * f, lean = wall ? 0.12 : 0.6 * q.size * out;
-    b.set(q.x, q.y, q.z); for (let i = 0; i < n; i++) { const t = i / n * PI * 2 + (wall ? 0 : q.yaw), h = tall * (0.72 + 0.28 * sin(q.at * 0.02 + u * 26 + i * 2.3)); a.set(b.x + sin(t) * R, b.y + 0.04, b.z + cos(t) * R); c.set(b.x + sin(t) * (R + lean), b.y + h, b.z + cos(t) * (R + lean)); ink.stroke(a, c, (wall ? 0.26 : 0.34 * q.size) * f, q.col, 0.8 * f * k, 0.12); if (!low || i % 2) { c.lerp(a, 0.4); ink.stroke(a, c, 0.1 * f, 0xfff0b0, 0.9 * f * k, 0.12); } }
+    const wall = q.form === 'crown', out = wall ? min(1, u / 0.18) : min(1, u / 0.3), f = min(1, (1 - u) * 2), R = q.size * (wall ? out : 0.25 + 0.2 * out), n = wall ? (low ? 32 : 46) : low ? 7 : 9, tall = (wall ? 1.25 : 0.95 * q.size) * out * f, lean = wall ? 0.12 : 0.6 * q.size * out;
+    b.set(q.x, q.y, q.z); for (let i = 0; i < n; i++) { const t = i / n * PI * 2 + (wall ? 0 : q.yaw), h = tall * (0.66 + 0.34 * sin(q.at * 0.02 + u * 26 + i * 2.3)); a.set(b.x + sin(t) * R, b.y + 0.04, b.z + cos(t) * R); c.set(b.x + sin(t) * (R + lean), b.y + h, b.z + cos(t) * (R + lean)); ink.stroke(a, c, (wall ? q.size * 0.36 : 0.34 * q.size) * f, q.col, 0.8 * f * k, 0.12); if (!low || i % 2) { c.lerp(a, 0.4); ink.stroke(a, c, (wall ? 0.3 : 0.12) * f, 0xffd060, 0.9 * f * k, 0.12); } }
     ink.loop(b, 0.06, R + 0.05, 0.2 * f + 0.03, q.col, 0.8 * f * k); if (wall) ink.loop(b, 0.08, R * 0.62, 0.06, 0xfff0b0, 0.6 * f * k, u * 2);
   }
   function one(q, u, k, low) { // u: 0 at its beginning, 1 when it is over; k: how strong

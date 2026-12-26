@@ -21,6 +21,6 @@ test('one event never throws more than 20 large pieces on a phone; nobody hit an
 test('friends see a wall of flame that ends where the rule ends, once, and a flower for the Fire Blossom', () => {
   const strokes = [], loops = [], M = createMagic({ stroke: (a, b) => strokes.push([a.clone(), b.clone()]), loop: (at, y, r) => loops.push(r), bolt() {} }), S = { spells: [], who: 'lan' }, at = { x: 0, y: 0, z: 0 }, from = { x: 0, y: 1, z: 0 };
   for (const stage of ['start', 'peak']) M.event(S, { type: 'spell', skill: 39, stage, rank: 2, ...at, yaw: 0 }, 0, from); assert.deepEqual(S.spells.map(q => q.form), ['crown']);
-  M.draw(S, LIFE.crown * .4, { x: 0, y: 0, z: 0, yaw: 0, hero: {}, thin: 1, low: true }); const R = SPELLS[39].reach[1]; assert.ok(Math.abs(Math.max(...loops) - R) < .1); assert.ok(strokes.length >= 14 && strokes.length <= 24); assert.ok(strokes.every(([a]) => Math.abs(Math.hypot(a.x, a.z) - R) < .1));
+  M.draw(S, LIFE.crown * .4, { x: 0, y: 0, z: 0, yaw: 0, hero: {}, thin: 1, low: true }); const R = SPELLS[39].reach[1]; assert.ok(Math.abs(Math.max(...loops) - R) < .1); assert.ok(strokes.length >= 32 && strokes.length <= 48); assert.ok(strokes.every(([a]) => Math.abs(Math.hypot(a.x, a.z) - R) < .1));
   S.spells.length = 0; M.event(S, { type: 'spell', skill: 38, stage: 'land', rank: 1, ...at, yaw: 0 }, 0, from); M.event(S, { type: 'spell', skill: 38, stage: 'peak', rank: 1, ...at, yaw: 0 }, 0, from); assert.ok(S.spells.every(q => q.form === 'petals'));
 });
