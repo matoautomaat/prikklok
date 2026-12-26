@@ -3,7 +3,7 @@
 import sys, os, numpy as np
 from PIL import Image, ImageFilter, ImageOps, ImageEnhance
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../web/sky/assets/tales'); W, H = 640, 480
-CROP = dict(sea=(.08, .24, .84), apple=(.13, .28, .72), soldier=(.16, .10, .84), frog=(.14, .02, .86), ice=(.10, .22, .76)) # left, top, how much of it
+CROP = dict(sea=(.27, .09, .72), apple=(.12, .10, .84), soldier=(.10, .08, .80), frog=(.25, .14, .75), ice=(.10, .10, .84), archer=(.18, .10, .80), thorn=(.05, .10, .82), reader=(.02, .08, .88), carpet=(.04, .10, .84), braid=(.08, .08, .84)) # left, top, how much of it
 def noise(n, seed): r = np.random.default_rng(seed); return np.asarray(Image.fromarray((r.random((n * 3 // 4, n)) * 255).astype('u1')).resize((W, H), Image.BICUBIC), float) / 255
 def page(src, name):
     im = Image.open(src).convert('RGB'); x, y, k = CROP.get(name, (0, 0, 1)); im = im.crop((int(x * im.width), int(y * im.height), int(min(1, x + k) * im.width), int(min(1, y + k) * im.height)))
