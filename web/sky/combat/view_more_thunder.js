@@ -66,7 +66,7 @@ export default { ids: [58], make(kit) {
       kit.light(0x5cb4ff, .75 * sign + .5 * pop, mid, .1); if (kit.dt && noise(beat * 11) > .4) spark(mid, c.set((noise(t * 91) - .5) * 3, 1 + noise(t * 57) * 1.6, (noise(t * 73) - .5) * 3), .07, .3); }
     const up = span(t, 1.05, 1.18) * (1 - span(t, HIT + .01, HIT + .06)); if (up < .02) return; const hush = span(t, STILL - .05, STILL + .08), g = .55 + .45 * hush;
     kit.style(BLUE, SKY, .6 * up * g, .85).board('glow', hand, 1.1 + 1.1 * hush); kit.style(SKY, WHITE, up * g, .85).board('star', hand, .5 + .85 * hush, undefined, hush ? 0 : beat); kit.light(0x74c4ff, .9 * up * g, a.copy(hand).setY(hand.y + .3), .1);
-    c.set(hand.x + 1.5 * sin(on.yaw), hand.y + 26, hand.z + 1.5 * cos(on.yaw)); const climb = span(t, 1.08, 1.24); c.lerpVectors(hand, c, climb); bolt(hand, c, Math.floor(t * 12), .035 + .02 * hush, up * (1 - hush) * (.65 + .35 * noise(beat)), 2, .8); if (hush > .02) kit.style(SKY, WHITE, .8 * hush * up, .85).beam('line', hand, c, .07, .02);
+    c.copy(kit.camera.position).sub(kit.p).setY(0).normalize(); c.set(hand.x - 9 * c.z, hand.y + 24, hand.z + 9 * c.x); /* aside, not over its face */ const climb = span(t, 1.08, 1.24); c.lerpVectors(hand, c, climb); bolt(hand, c, Math.floor(t * 12), .035 + .02 * hush, up * (1 - hush) * (.65 + .35 * noise(beat)), 2, .8); if (hush > .02) kit.style(SKY, WHITE, .8 * hush * up, .85).beam('line', hand, c, .07, .02);
     for (let i = 0; i < 2 && hush < .1; i++) { const h = noise(beat * 2 + i) * TAU; b.set(hand.x + sin(h) * .4, hand.y - .5 * noise(beat + i), hand.z + cos(h) * .4); a.copy(hand); crook(fork, 6, a, b, beat + i, 1); kit.style(SKY, WHITE, .9 * up, .8).ribbon('line', fork, 6, x => .03 * (1 - x * .7)); }
   }
   // The clouds close: heavy dark billows round the sky behind him; now and then one glows from inside, without a sound.
@@ -76,12 +76,12 @@ export default { ids: [58], make(kit) {
   }
   function dragon(t, dt) { // all of it by where it stands in the picture, so it winds round you because the lens does
     const S = on.size; W.near = kit.camera.position.distanceTo(a.set(kit.p.x, kit.p.y + 1, kit.p.z)) + 2.2 * S; if (t < 1.24) return;
-    const out = span(t, 1.5, 1.95), wind = clamp((t - 1.9) / .72), hush = span(t, STILL - .1, STILL + .06); let x = mix(.02, .12, out), y = mix(.5, .52, out), far = W.near + mix(17, 11, out) * S;
-    if (wind > 0) { x = mix(.12, .04, smooth(wind)) - .52 * sin(wind * TAU) * (1 - .3 * wind); y = .52 + .2 * sin(wind * PI) + .06 * wind; far = W.near + mix(11, 9, wind) * S; }
-    seen(x, y + .02 * sin(t * 3), far, goal); if (!on.out) { on.out = true; b.copy(goal).sub(kit.camera.position).setY(0).normalize(); W.size = 2.15 * S; W.thick = 1.22 * S; W.long = 46 * S; W.begin(goal, b); W.look.copy(b).negate(); from.copy(b); }
+    const out = span(t, 1.5, 1.95), wind = clamp((t - 1.9) / .72), hush = span(t, STILL - .1, STILL + .06); const slim = kit.camera.aspect < 1, X = slim ? .16 : .26, Y = slim ? .38 : .34; let x = X, y = mix(Y - .04, Y, out), far = W.near + (mix(17, 11, out) + (slim ? 7 : 1)) * S;
+    if (wind > 0) { x = mix(X, slim ? .06 : -.1, smooth(wind)) - (slim ? .34 : .5) * sin(wind * TAU) * (1 - .3 * wind); y = Y + .14 * sin(wind * PI) + .03 * wind; far = W.near + (mix(11, 6.5, wind) + 7 * sin(wind * PI) + (slim ? 7 : 1)) * S; /* away over the field, and back towards you: its body lies behind its face when it stops */ }
+    seen(x, y + .02 * sin(t * 3), far, goal); if (!on.out) { on.out = true; b.copy(goal).sub(kit.camera.position).setY(0).normalize(); W.size = 2.9 * S; W.thick = 1.75 * S; W.long = 58 * S; W.begin(goal, b); W.look.copy(b).negate(); from.copy(b); }
     b.copy(W.at); W.go(goal, 1 - exp(-(wind > 0 ? 11 : 7) * dt)); b.subVectors(W.at, b); const fast = b.length() / max(dt, .001); if (fast > .01) b.normalize();
     // it looks at you while it rises, along its way while it winds, and down at them in the silence
-    c.copy(kit.camera.position).lerp(a.set(kit.p.x, kit.p.y + 1, kit.p.z), .55).sub(W.at).normalize(); const free = clamp(wind * 5) * (1 - span(wind, .62, .95)) * clamp(fast / 9); c.lerp(b, free * .8); if (hush > 0) c.lerp(b.copy(on.aim).sub(W.at).normalize(), hush * .5); W.look.lerp(c.normalize(), 1 - exp(-9 * dt)).normalize();
+    c.copy(kit.camera.position).lerp(a.set(kit.p.x, kit.p.y + 1, kit.p.z), .55).sub(W.at).normalize(); const free = clamp(wind * 5) * (1 - span(wind, .62, .95)) * clamp(fast / 9); c.lerp(b, free * .8); if (hush > 0) c.lerp(b.copy(on.aim).sub(W.at).normalize(), hush * .22); W.look.lerp(c.normalize(), 1 - exp(-9 * dt)).normalize();
     W.eyes = span(t, 1.28, 1.42); const crack = .75 + .25 * noise(Math.floor(t * 11)); W.k = span(t, 1.42, 1.72); W.lit = span(t, 1.46, 1.7) * mix(crack, .55, hush) + .8 * span(t, STILL + .12, HIT); W.hot = .5 * max(0, 1 - Math.abs(t - 1.62) / .22) + .9 * span(t, STILL + .15, HIT);
     W.jaw = .62 * span(t, 1.55, 1.72) * (1 - span(t, 2.0, 2.3)) + .035 * sin(t * 43) * span(t, 1.6, 1.7) * (1 - span(t, 1.95, 2.1)) + .5 * span(t, HIT - .1, HIT); W.step(dt);
   }
@@ -133,7 +133,7 @@ export default { ids: [58], make(kit) {
       if (s === 'pulse' && ev.n && blow) { blow.n = ev.n; blow.since = 0; for (const id of ev.targets.slice(0, 5)) { const e = kit.byId(id); if (!e) continue; kit.chest(a, e); for (let i = 0; i < (kit.low ? 2 : 5); i++) { const h = i * 2.4 + ev.n; spark(a, b.set(sin(h) * 3, 1.5 + 2 * noise(i), cos(h) * 3), .1, .35); } } }
       if (s === 'break') { on = blow = null; W.clear(); }
     },
-    step(F, dt, H) { if (!W.meshes && F.stats.skills?.includes(58)) W.load(kit.pack); /* long before it is needed, and its paint is made ready while nobody sees it */ if (on) call(F, dt, H); if (blow) storm(F, dt); },
+    step(F, dt, H) { if (!W.meshes && F.stats.skills?.includes(58)) W.load(); /* long before it is needed, and its paint is made ready while nobody sees it */ if (on) call(F, dt, H); if (blow) storm(F, dt); },
     clear() { on = blow = null; W.clear(); }, dispose() { W.dispose(); }, get wyrm() { return W; }, get on() { return on; },
   };
 } };
