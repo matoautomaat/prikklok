@@ -8,7 +8,7 @@
 //     regions [{ key, x, z, r, mood, name: [en, zh], light, sound }]      passes [{ key, from, to, x, z, r, name }]: where you go from one to the other
 //     roads   [{ from, to, w, pts }]        mark  { key, x, z, h, name }  the one thing you see from everywhere      mains [{ key, x, z }]
 //     moved   [{ key, from: [x, z], r, to: [x, z] }]   an old piece that lies somewhere else now: everything on it goes along, and so do old saves
-//   High ground of your own: K.land(...) as always; give it .vast = true when it is wider than about 60 m, then it too is light further on.
+//   High ground of your own: K.land(...) as always; pieces wider than 40 m (once C.big is set) are light further on by themselves; .vast = false keeps one whole.
 //   B.at(x, z) the ground   B.go(key, x, z) -> [x, z]  where an old spot of that piece lies   B.regionAt(x, z)   B.blend(x, z) -> [{ region, k }], together 1
 //   settle(C, was)          where somebody who was saved at `was` stands now: { x, y, z, yaw }, never in the air, in rock or in water
 import { Math } from '../combat/rt_exact.js'; // the same last digit on every phone and on the service
@@ -37,9 +37,10 @@ export function bigLand(C, K, o) {
   const blend = (x, z) => { let d = 1e9; for (const a of C.areas) d = min(d, away(a, x, z)); const l = []; let sum = 0; for (const a of C.areas) { const k = smooth(1 - (away(a, x, z) - d) / SOFT); if (k > 0) { l.push({ region: a, k }); sum += k; } } for (const q of l) q.k /= sum; return l; };
 
   // ---- where the ship lies: as it was, at the new rim
-  C.start = { x: wx, y: at(wx, wz), z: wz, yaw: PI }; C.jetty = { x: wx, y: 0, z: wz + 10, yaw: 0 };
+  C.start = { x: 0, z: 40 }; C.jetty = { x: 0, y: 0, z: 50 }; // everything is worked out where it always lay (a signpost looks at where you start), and then moved as a whole
   { const H = harbour(C, key); for (const q of [H, H.gate, H.ship, ...H.signs]) { q.x += wx; q.z += wz - 40; } }
-  turtle(C, { x: mx, y: 0, z: mz, size, yaw });
+  C.start = { x: wx, y: at(wx, wz), z: wz, yaw: PI }; C.jetty = { x: wx, y: 0, z: wz + 10, yaw: 0 };
+  turtle(C, { x: mx, y: 0, z: mz, size, yaw, rim: 1.3 / size }); // a low rim: the land looks out over it
 
   const go = (k, x, z) => { const m = moved.find(q => q.key === k); return [x + m.to[0] - m.from[0], z + m.to[1] - m.from[1]]; };
   C.edition = edition; C.moved = moved; C.big = { key, size, regions: C.areas, passes, mains, mark, blend };
