@@ -65,3 +65,9 @@ test('in a cave, a passage of three metres: it stays between the walls, still fi
   const all = play(F, ALL, undefined, F => { const m = F.hero.courier; if (m && !(inside(m.p.x, m.p.z) && Number.isFinite(m.p.y))) out++; });
   assert.equal(out, 0, 'never in the rock'); assert.ok(all.filter(e => e.stage === 'land').length >= 4, 'it still helps'); assert.ok(all.some(e => e.stage === 'end')); assert.equal(F.hero.courier, null);
 });
+test('beside Mirror Self: your copy never calls a second machine, and nothing of yours is done twice', () => {
+  const F = createCombat({ player: { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, ground: true }, floor: () => 0, enemies: [{ species: 'dakko', id: 'e', level: 1, x: 0, y: 0, z: 4, yaw: Math.PI }], stats: { hp: 1000, crit: 0, skills: [55, 59], ranks: { 55: 4, 59: 1 } } });
+  const e = F.enemies[0]; e.hp = e.max = 5e4; e.rest = 9999; F.hero.charge[55] = F.hero.charge[59] = 99; let starts = 0, ends = 0, twice = 0, both = 0;
+  for (let i = 0; i < 1700; i++) { F.step({ skill: i === 0 ? 55 : i > 70 && !starts ? 59 : 0 }); if (F.hero.mirror && F.hero.courier) both++; for (const q of F.events) { const v = q.type === 'mirror' ? q.ev : q; if (v?.type !== 'spell' || v.skill !== 59) continue; if (q.type === 'mirror') twice++; if (v.stage === 'start') starts++; if (v.stage === 'end') ends++; } }
+  assert.ok(both > 60, 'they are there together'); assert.equal(starts, 1); assert.equal(ends, 1); assert.equal(twice, 0);
+});
