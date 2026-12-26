@@ -111,7 +111,7 @@ export async function createDrawing({ w, look = w.look, kinds, pack = 'folk' }) 
     const [d0, d1, d2] = LOD[look.tier] || LOD.medium; for (const L of lots.values()) { L.near.length = L.far.length = L.shade.length = L.pen.length = 0; } stat.tris = stat.calls = stat.near = stat.far = 0;
     for (const a of all) {
       const L = lots.get(a.kindKey); if (!L || !a.on || a.shown < 0.015) continue; const k = a.reach || 1;
-      if (a.seen) { a.close = a.d < (L.own ? 11 : d0) * k /* a princess: one or two at a time, her face stays */ + (a.close ? 0.7 : 0); (a.close ? L.near : L.far).push(a.slot); if (a.close && a.d < d1 * k && a.shown > 0.99) L.pen.push(a.slot); }
+      if (a.seen) { a.close = a.d < (L.own ? (look.tier === 'low' ? 8 : 11) : d0) * k /* a princess: one or two at a time, her face stays */ + (a.close ? 0.7 : 0); (a.close ? L.near : L.far).push(a.slot); if (a.close && a.d < d1 * k && a.shown > 0.99) L.pen.push(a.slot); }
       if (!L.ghost && a.d < d2 * 2 * k && a.shown > 0.5 && !a.indoors) L.shade.push(a.slot);
     }
     for (const L of lots.values()) for (const [o, k, g] of L.meshes) {
