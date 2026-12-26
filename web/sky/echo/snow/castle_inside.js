@@ -1,5 +1,5 @@
 // WOLKENTUIN, the palace of ice: the inside. The great hall (floor, columns, walls, galleries, ceiling, lamps) and the sky terrace with the seat of the moon.
-//   ZONES of castle.js: floor(m), hall(m), sky(m), each a row of small works; what they paint is one sheet, assets/snow_inside.webp (art/sky/snow/inside_sheet.py)
+//   INSIDE: the zones floor, hall, spiral, deck for castle.js, each a row of small works; what they paint is one sheet, assets/snow_inside.webp (art/sky/snow/inside_sheet.py)
 //   const I = createInside(K, ice.u)   I.dress(name, mesh)   I.after(hang)   I.time(T, mode)   I.dispose()
 //   The hall lights itself: cool light through the ice, warm light of the lamps (worked out once, per corner), a shine that moves with you. The floor is a mirror: first of all the
 //   hall is drawn upside down, under the floor; then the floor as half clear ice over it. So no second picture is needed, and everything else covers it as usual.
@@ -8,24 +8,27 @@ import { LIFT } from './cues.js';
 import { mix, clamp, smooth, dice, EXTRA } from './shapes.js';
 import { AXIS, WELL, GATE, LEVEL } from './castle_plan.js';
 import { GROWTH } from './ice.js';
+import { picture } from '../../fetch.js';
 
 const { sin, cos, PI, abs, min, max, hypot, floor, sqrt, ceil } = Math, TAU = PI * 2, D = PI / 180, SIDES = [-1, 1];
 // where each picture lies on the sheet: x, y, w, h in dots of 1024. The same list as in inside_sheet.py
 const CELLS = { lotus: [0, 0, 512, 512], tile: [512, 0, 256, 256], screen: [768, 0, 256, 512], moonwin: [512, 256, 256, 256], mural: [0, 512, 384, 512], coffer: [384, 512, 256, 256], shaft: [384, 768, 256, 256], petal: [640, 512, 192, 256], ice: [832, 512, 192, 192], gold: [832, 704, 192, 64], frieze: [640, 768, 384, 128], rail: [640, 896, 192, 128], moon: [832, 896, 192, 128] };
 const X0 = -9.6, X1 = 9.6, Z0 = -9.3, Z1 = 5.6, Y0 = LEVEL.hall, FL = 4.225, G0 = 9, G1 = 9.42, TOP = 13.48, AZ = AXIS.z, COLS = [3.9, .3, -3.3, -6.9], BAY = (Z1 - Z0) / 6, DOME = 15.3;
-const WHITE = [1, 1, 1], tone = (k, w = 0) => [k * (1 + w), k, k * (1 - w)];
+const WHITE = [1, 1, 1], tone = (k, w = 0) => [k * (1 + w), k, k * (1 - w)].map(v => clamp(v) ** .4545);
 
 // what every zone needs beside the builder: which picture a corner wears, what stands in the mirror
 function brush(m) {
   const runs = [], back = []; let cell = 'ice', from = 0, t0 = -1; const close = () => { if (m.corners > from) runs.push([from, m.corners, cell]); from = m.corners; };
   const b = { wear(c) { close(); cell = c; return b; }, mirror(on) { if (on) t0 = m.tris; else if (t0 >= 0) { back.push([t0, m.tris]); t0 = -1; } return b; } };
+  m.own = true; // my pictures lie on a face from corner to corner, not in metres
+  m.lathe = (x, z, n, list, { flat = false, turn = 0, from = 0, to = 1 } = {}) => { const k = list.length - 1; return m.grid(n, k, (u, w) => { const i = Math.min(k - 1, floor(w * k + 1e-6)), f = w * k - i, a = mix(from, to, u) * TAU + turn, r = mix(list[i][0], list[i + 1][0], f); return [x + sin(a) * r, mix(list[i][1], list[i + 1][1], f), z + cos(a) * r]; }, { flat }); };
   m.finish = g => { close(); const U = g.attributes.uv, F = g.attributes.aFx, P = g.attributes.position, N = g.attributes.normal, E = .003;
     for (const [a, z, c] of runs) { const [x, y, w, h] = CELLS[c]; for (let i = a; i < z; i++) U.setXY(i, (x + w * mix(E, 1 - E, clamp(U.getX(i)))) / 1024, 1 - (y + h * mix(1 - E, E, clamp(U.getY(i)))) / 1024); }
     for (let i = 0; i < P.count; i++) F.array[i * 4 + 3] = 255 * warmth(P.getX(i), P.getY(i), P.getZ(i), N.getX(i), N.getY(i), N.getZ(i)); g.userData.back = back; };
   return b;
 }
 // how much lamplight comes to a place: the great lotus, the two of the galleries, lanterns; above: the crown of lights round the terrace
-const LAMPS = [[0, 10.6, AZ, 7.4, 1], [-8.4, 11.6, -1.6, 3.2, .7], [8.4, 11.6, -1.6, 3.2, .7], ...SIDES.flatMap(s => COLS.map(z => [s * 7.05, 7.9, z - 1.8, 2.6, .62])), ...[-4.7, 4.7].map(x => [x, 8.2, -7, 2.9, .75]), [0, 27.9, 2.2, 2.6, .8], ...[6.5, 11, 15.5, 20, 24.5].map(y => [0, y, WELL.z + 1.6, 2.4, .5]), [-5.35, 1.1, 15.3, 1.7, .8], [5.35, 1.1, 15.3, 1.7, .8]];
+const LAMPS = [[0, 10.6, AZ, 7.4, 1], [-8.4, 11.6, -1.6, 3.2, .7], [8.4, 11.6, -1.6, 3.2, .7], ...SIDES.flatMap(s => COLS.map(z => [s * 7.05, 7.9, z - 1.8, 2.6, .62])), ...[-4.7, 4.7].map(x => [x, 8.2, -7, 2.9, .75]), [0, 27.9, 2.2, 2.6, .8], ...[6.5, 11, 15.5, 20, 24.5].map(y => [0, y, WELL.z + 1.6, 2.4, .5])];
 function warmth(x, y, z, a, b, c) { let s = 0; for (const [X, Y, Z, R, k] of LAMPS) { const dx = X - x, dy = Y - y, dz = Z - z, d = hypot(dx, dy, dz) || 1, f = (dx * a + dy * b + dz * c) / d; s += k * (.36 + .64 * max(0, f)) / (1 + (d / R) ** 2 * 3); } return clamp(s * .95) ** 1.25; }
 
 // ---------------------------------------------------------------- small works
@@ -42,7 +45,7 @@ function panel(m, b, at, w, h, pic, { edge = .16, deep = .22, face = null, gold 
 const strip = (m, at, u0, u1, v0, v1, n, d = 0) => { for (let i = 0; i < n; i++) { const a = mix(u0, u1, i / n), b = mix(u0, u1, (i + 1) / n); m.quad(at(a, v0, d), at(b, v0, d), at(b, v1, d), at(a, v1, d)); } };
 
 // ---------------------------------------------------------------- the floor: a great lotus frozen in clear dark ice, cracked ice with plum blossom round it
-export const floorZone = m => { const b = brush(m); m.ink(() => WHITE).fx(0, 1); return [
+const floorZone = m => { const b = brush(m); m.ink(() => WHITE).fx(0, 1); return [
   () => { b.wear('lotus'); m.piece('floor', 0, p => [p[0] * .4, FL - .02, AZ + (p[2] - AZ) * .4]); ring(m, 0, AZ, FL + .006, 2.82, 7.1, 10, { part: 5, nv: 2 });
     b.wear('moon').mirror(false); m.piece('floor', 0, [0, 4.1, AZ], { t0: EXTRA.pane.hall, sec: 1.2 }); ring(m, 0, AZ, FL, 0, 2.84, 10, { part: 3 }); },
   () => { b.wear('tile'); const n = 8, k = 6, w = (X1 - X0) / n, d = (Z1 - Z0) / k; for (let i = 0; i < n; i++) for (let j = 0; j < k; j++) { const x = X0 + i * w, z = Z1 - j * d; if ([[x, z], [x + w, z], [x + w, z - d], [x, z - d]].every(([a, c]) => hypot(a, c - AZ) < 7)) continue; m.piece('floor', .2 + .6 * hypot(x + w / 2, z - d / 2 - AZ) / 12, [x + w / 2, FL - .03, z - d / 2]); const o = (i * 3 + j) % 4, t = [(u, v) => [u, v], (u, v) => [v, 1 - u], (u, v) => [1 - u, 1 - v], (u, v) => [1 - v, u]][o]; m.quad([x, FL, z], [x + w, FL, z], [x + w, FL, z - d], [x, FL, z - d], { uv: t }); }
@@ -52,7 +55,7 @@ export const discZone = m => { const b = brush(m); b.wear('moon'); m.ink(() => W
 
 // ---------------------------------------------------------------- the great hall
 const SIDE = s => (u, v, d = 0) => [s * (9.36 + d), v, s < 0 ? Z1 - u : Z0 + u], BACK = (u, v, d = 0) => [u, v, -9.08 - d], FRONT = (u, v, d = 0) => [-u, v, 5.4 + d];
-export const hallZone = m => { const b = brush(m); m.ink(() => WHITE).fx(0, .2); return [
+const hallZone = m => { const b = brush(m); m.ink(() => WHITE).fx(0, .2); return [
   ...COLS.flatMap((z, j) => SIDES.map((s, e) => () => { // a column: it stands in a lotus, clouds climb round it, above it opens like a fan of ice
     const x = s * 5.6, t = EXTRA.col(j * 2 + e), q = { t0: t.t0, sec: t.sec }, late = d => ({ t0: t.t0 + d, sec: max(.3, t.sec - d) }), low = p => [mix(x, p[0], .4), 4.1, mix(z, p[2], .4)]; b.mirror(true);
     b.wear('ice'); m.piece('cols', 0, low, q); m.lathe(x, z, 12, [[.66, 4.2], [.68, 4.42], [.52, 4.5], [.6, 4.72], [.43, 4.95]]);
@@ -116,7 +119,7 @@ function greatLamp(m, b) {
 }
 
 // ---------------------------------------------------------------- the sky terrace: a moon in an open lotus, and the seat of her who came home
-export const skyZone = m => { const b = brush(m), Y = LEVEL.sky; m.ink(() => WHITE).fx(0, .2); return [
+const skyZone = m => { const b = brush(m), Y = LEVEL.sky; m.ink(() => WHITE).fx(0, .2); return [
   () => { b.wear('lotus'); m.piece('sky', 0, p => [p[0] * 1.02, 25.6, p[2]]); ring(m, 0, AZ, Y + .012, 2.82, 4.62, 10, { part: 4, v0: 0, v1: .43 }); b.wear('frieze'); ring(m, 0, AZ, Y + .012, 4.62, 4.72, 14, { up: true, y1: 25.7, v0: 1, v1: 0, part: 3 }); b.wear('ice'); m.lathe(0, AZ, 32, [[2.82, 25.55], [4.72, 25.7]]);
     m.piece('sky', 0, [0, Y, AZ], { t0: LIFT.t1 - .05, sec: .06 }); m.lathe(0, AZ, 24, [[0, 25.6], [2.84, 25.56]]); b.wear('moon'); ring(m, 0, AZ, Y + .016, 0, 2.84, 10, { part: 3 }); },
   () => { b.wear('petal'); petals(m, 'sky', 0, 25.62, AZ, 4.5, 16, 2.1, .4, w => [.62 * sin(w * 2.1) - .06 * w, .86 * w * w - .1 * w], { r0: .3, r1: .8, turn: 11.25 * D, nv: 4 }); petals(m, 'sky', 0, 25.4, AZ, 4.2, 16, 2.0, .4, w => [.8 * sin(w * 1.7), .5 * w * w - .14 * w], { r0: .3, r1: .8, nv: 3 }); }, // it holds the terrace like a flower
@@ -130,30 +133,28 @@ export const skyZone = m => { const b = brush(m), Y = LEVEL.sky; m.ink(() => WHI
     b.wear('shaft'); for (const s of SIDES) { m.piece('sky', 0, [s * .7, Y, z + .2], T(.2)); m.tube(8, q => { const a = q * 4.6; return [s * .74, Y + .44 + .32 * min(1, q * 3) + (q > .33 ? .1 * sin(a) : 0), z + .34 - .5 * q + (q > .6 ? .06 * cos(a * 2) : 0)]; }, q => mix(.09, .07, q), 6); b.wear('petal'); gem(m, s * .74, Y + .98, z - .16, .09, .15); b.wear('shaft'); } },
 ]; };
 
-// ---------------------------------------------------------------- the wide stairs before the gate and the round stairs at the end of the hall (one mesh, seen from inside and outside)
-export const stairZone = m => { const b = brush(m); m.ink(() => WHITE).fx(0, .2); const Q = [[4.2, 7], [9.1, 12], [17.2, 20.1], [25.9, 40]], way = (g, y) => abs(((g + 540) % 360 + 360) % 360 - 180) <= 36 && Q.some(([a, c]) => y > a - 1.3 && y < c); return [
-  () => { for (let i = 0; i < 14; i++) { const z = 15 - i * .5, y = i * .3; for (const s of SIDES) { const a = s < 0 ? -5 : 1.2, c = s < 0 ? -1.2 : 5; m.piece('stair', i / 13, [s * 3.1, y - .3, z + .5]); for (let k = 0; k < 2; k++) { const A = mix(a, c, k / 2), B = mix(a, c, (k + 1) / 2); b.wear('frieze'); m.quad([A, y, z], [B, y, z], [B, y + .3, z], [A, y + .3, z]); b.wear('ice'); m.quad([A, y + .3, z], [B, y + .3, z], [B, y + .3, z - .5], [A, y + .3, z - .5], { uv: (u, w) => [u, (i % 4 + w) / 4] }); } b.wear('gold'); m.quad([a, y + .305, z + .02], [c, y + .305, z + .02], [c, y + .305, z - .05], [a, y + .305, z - .05]); } } },
-  () => { const f = t => [15.05 - t * 7, t * 4.2 + .36], L = [[0, .3, 'shaft'], [.3, .7, 'mural'], [.7, 1, 'shaft']]; for (const [t0, t1, c] of L) { m.piece('stair', t0, [0, t0 * 4.2 - .1, 15.4 - t0 * 7]); b.wear(c); m.grid(2, 2, (u, w) => { const [z, y] = f(mix(t0, t1, w)); return [mix(-1.12, 1.12, u), y, z]; }); b.wear('gold'); for (const s of SIDES) m.grid(1, 1, (u, w) => { const [z, y] = f(mix(t0, t1, w)); return [s * 1.16 + (u - .5) * .1, y + .02, z]; }); for (const t of [t0, t1]) m.grid(1, 1, (u, w) => { const [z, y] = f(t + (w - .5) * .016); return [mix(-1.2, 1.2, u), y + .02, z]; }); } b.wear('frieze'); m.piece('stair', 0, [0, -.1, 15.2]); m.quad([-1.2, 0, 15.06], [1.2, 0, 15.06], [1.2, .37, 15.05], [-1.2, .37, 15.05]); }, // a carved slab lies in the middle: the crane over the waves
-  () => { b.wear('ice'); const S = [[5.95, -.1, 1], [5.78, .45, 0], [5.62, .82, 0], [5.3, 1, 0], [5.02, .82, 0], [5.06, .5, 0], [5, -.1, 0]]; for (const s of SIDES) { for (let i = 0; i < 8; i++) { m.piece('stair', i / 7.5, [s * 5.4, i / 8 * 4.2 - .2, 15.3 - i * .875]); m.grid(6, 1, (u, w) => { const k = min(5, floor(u * 6 + 1e-6)), f = u * 6 - k, A = S[k], B = S[k + 1], t = (i + w) / 8, y = t * 4.2, q = p => (p[2] ? 0 : y + p[1] + (p[1] > .7 ? .07 * sin(t * 30 + s) : 0)); return [s * mix(A[0], B[0], f), mix(q(A), q(B), f), 15 - t * 7]; }, { flip: s < 0 }); } b.wear('petal'); petals(m, 'stair', s * 5.35, .1, 15.3, .3, 9, .9, .36, w => [.36 * sin(w * 2.4), .8 * w], { r0: 0, r1: .1 }); m.lathe(s * 5.35, 15.3, 8, [[.3, .2], [.42, .8], [.22, 1.25], [0, 1.6]]); b.wear('ice'); } }, // rails like a lip of water that froze, a lotus lamp at their foot
+// ---------------------------------------------------------------- the round stairs at the end of the hall (seen from inside and outside)
+const stairZone = m => { const b = brush(m); m.ink(() => WHITE).fx(0, .2); const Q = [[4.2, 7], [9.1, 12], [17.2, 20.1], [25.9, 40]], way = (g, y) => abs(((g + 540) % 360 + 360) % 360 - 180) <= 36 && Q.some(([a, c]) => y > a - 1.3 && y < c); return [
   () => { for (let i = 1; i <= 61; i++) { const a = (-45 + 30 * i) * D, y = 4.2 + .36 * i, w = 17 * D, P = (r, f, h) => [sin(a + f) * r, y - h, WELL.z + cos(a + f) * r]; m.piece('spiral', i / 61, [sin(a) * .7, y - .4, WELL.z + cos(a) * .7]); b.wear('tile'); m.grid(2, 1, (u, k) => P(mix(.8, 3.36, k), mix(-w, w, u), 0), { flip: true }); b.wear('ice'); m.grid(2, 1, (u, k) => P(mix(.8, 3.36, k), mix(-w, w, u), .3)); b.wear('frieze'); m.quad(P(3.36, -w, .3), P(3.36, w, .3), P(3.36, w, 0), P(3.36, -w, 0)); m.quad(P(.8, -w, .3), P(3.36, -w, .3), P(3.36, -w, 0), P(.8, -w, 0)); b.wear('gold'); m.quad(P(.8, -w, -.006), P(3.36, -w, -.006), P(3.36, -w * .82, -.006), P(.8, -w * .82, -.006)); if (!way(-45 + 30 * i, y)) { b.wear('rail'); m.grid(2, 1, (u, k) => { const g = a + (u - .5) * 30 * D; return [sin(g) * 3.42, y + (u - .5) * .36 + mix(.02, .92, k), WELL.z + cos(g) * 3.42]; }); } } },
   () => { b.wear('shaft'); for (let k = 0; k < 10; k++) { const y0 = mix(4.2, 27.4, k / 10), y1 = mix(4.2, 27.4, (k + 1) / 10); m.piece('spiral', k / 10, [0, y0 - .1, WELL.z]); for (const h of [0, .5]) m.lathe(0, WELL.z, 6, [[.82, y0], [.82, y1]], { from: h, to: h + .5 }); } b.wear('petal'); petals(m, 'spiral', 0, 27.3, WELL.z, .6, 12, 1.5, .28, w => [.5 * w * w, .9 * w], { r0: 1, r1: 1 }); m.piece('spiral', 1, [0, 27.3, WELL.z]); m.lathe(0, WELL.z, 10, [[.9, 27.4], [.6, 28], [0, 28.7]]); },
   () => { for (let j = 0; j < 24; j++) { const g = (j * 15 + 540) % 360 - 180, a = j * 15 * D, x = 3.6 * sin(a), z = WELL.z + 3.6 * cos(a); for (const [lo, hi] of abs(g) <= 30 ? [[7, 9.1], [12, 17.2], [20.1, 25.9]] : [[4.2, 10], [10, 16], [16, 22], [22, 27.2]]) { m.piece('spiral', clamp((lo - 4.2) / 23) * .9 + .1, [x, lo - .1, z]); b.wear('ice'); m.lathe(x, z, 5, [[.13, lo], [.07, mix(lo, hi, .3)], [.07, mix(lo, hi, .7)], [.13, hi]]); if (abs(g) <= 30) { b.wear('petal'); gem(m, x, lo - .1, z, .11, .3); } } }
     b.wear('gold'); for (const [y, f] of [[6.9, 1], [9.2, 1], [12, 1], [17.3, 1], [20.1, 1], [25.9, 1], [27.3, .17]]) for (let i = 0; i < 8; i++) { const q = f === 1 ? 0 : 30 * D, s = q + i / 8 * (TAU - q * 2), e = q + (i + 1) / 8 * (TAU - q * 2); m.piece('spiral', clamp((y - 4.2) / 23), [sin(s) * 3.6, y - .1, WELL.z + cos(s) * 3.6]); m.tube(3, k => { const g = mix(s, e, k); return [sin(g) * 3.6, y, WELL.z + cos(g) * 3.6]; }, .1, 4); } },
 ]; };
 
+export const INSIDE = { floor: floorZone, hall: hallZone, spiral: stairZone, deck: skyZone };
 // ---------------------------------------------------------------- how it is lit
-const VERT = `attribute vec3 aAnchor, aBirth, color; attribute vec4 aFx; uniform float uT, uMelt, uOpen; varying float vEdge, vGlow, vY, vWarm, vClear; varying vec2 vU; varying vec3 vW, vN, vC;
+const VERT = `attribute vec3 aAnchor, aBirth, color; attribute vec4 aFx; uniform float uT, uMelt, uOpen; varying float vEdge, vY, vWet, vWarm; varying vec2 vU, vQ; varying vec4 vFx; varying vec3 vW, vN, vC;
 void main() { vec3 transformed = position; ${GROWTH}
   #ifndef MIRROR
     if ( abs( aFx.y - .5 ) < .01 ) transformed = vec3( 0. );
   #endif
-  vWarm = aFx.w; vClear = aFx.y; vU = uv; vC = color; vN = normal; vec4 q = modelMatrix * vec4( transformed, 1. ); vW = q.xyz;
+  vWarm = aFx.w; vU = uv; vC = color; vN = normal; vec4 q = modelMatrix * vec4( transformed, 1. ); vW = q.xyz;
   #ifdef MIRROR
     q.y = ${(FL * 2).toFixed(3)} - q.y; vW.y = transformed.y;
   #endif
   gl_Position = projectionMatrix * viewMatrix * q; }`;
 const FRAG = pars => `${pars}
-uniform sampler2D map; uniform float uLit; uniform vec3 uLamp; varying float vEdge, vGlow, vY, vWarm, vClear; varying vec2 vU; varying vec3 vW, vN, vC;
+uniform sampler2D map; uniform float uLit; uniform vec3 uLamp; varying float vEdge, vY, vWet, vWarm; varying vec2 vU, vQ; varying vec4 vFx; varying vec3 vW, vN, vC;
 void main() { vec4 t = texture2D( map, vU ); float g = clamp( ( t.a - .06 ) / .94, 0., 1. ), on = smoothstep( 0., 2.5, uLit - vY );
   vec3 cool = mix( vec3( .56, .68, .82 ), vec3( .15, .24, .52 ), skNight ), warm = vec3( 1.25, .80, .42 ) * mix( .5, 1.2, skNight ) * on;
   #ifdef MIRROR
@@ -170,7 +171,7 @@ void main() { vec4 t = texture2D( map, vU ); float g = clamp( ( t.a - .06 ) / .9
     c += vec3( .30, .62, .85 ) * vEdge * .3;
     gl_FragColor = vec4( skFog( c, vW ), 1. );
     #ifdef FLOOR
-      float m = 1. - abs( V.y ); gl_FragColor.a = 1. - mix( .22, .58, m * m ) * vClear;
+      float m = 1. - abs( V.y ); gl_FragColor.a = 1. - mix( .22, .58, m * m );
     #endif
   #endif
 #include <tonemapping_fragment>
@@ -184,16 +185,13 @@ const HFRAG = `varying vec2 q; varying vec3 vC; varying float vK; void main() { 
   #include <colorspace_fragment>
 }`;
 
-let sheet = null; // one picture for everybody who asks
-const picture = () => (sheet ||= new Promise(ok => { const t = new THREE.TextureLoader().load(new URL('../../assets/snow_inside.webp', import.meta.url).href, () => ok(t), undefined, () => { sheet = null; ok(null); }); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; }));
-
-export function createInside(K, u) {
-  const node = typeof document === 'undefined', blank = new THREE.DataTexture(new Uint8Array([170, 205, 222, 40]), 1, 1); blank.colorSpace = THREE.SRGBColorSpace; blank.needsUpdate = true; const map = { value: blank }, H = K.places.H, own = [], g = K.look.glsl || { pars: '', uniforms: {} }; let mirror = null, halo = null, gone = false;
+export function createInside(K, u, H) {
+  const node = typeof document === 'undefined', blank = new THREE.DataTexture(new Uint8Array([170, 205, 222, 40]), 1, 1); blank.colorSpace = THREE.SRGBColorSpace; blank.needsUpdate = true; const map = { value: blank }, own = [], g = K.look.glsl || { pars: '', uniforms: {} }; let mirror = null, halo = null, gone = false;
   const make = (lamp, more = {}) => { const m = new THREE.ShaderMaterial({ name: 'snow inside', vertexShader: VERT, fragmentShader: FRAG(g.pars), side: THREE.DoubleSide, uniforms: { ...g.uniforms, ...u, map, uLamp: { value: new THREE.Vector3(H.x + lamp[0], lamp[1], H.z + lamp[2]) } }, ...more }); own.push(m); return m; };
   const hall = make([0, 10.5, AZ]), ground = make([0, 10.5, AZ], { defines: { FLOOR: 1 }, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor }), sky = make([0, 28, 2.4]);
   return {
-    ready: node ? Promise.resolve() : picture().then(t => { if (t && !gone) map.value = t; }),
-    material: name => ({ sky, floor: ground }[name] || hall),
+    ready: node ? Promise.resolve() : picture(new URL('../../assets/snow_inside.webp', import.meta.url).href).then(i => { if (gone) return; const t = new THREE.Texture(i); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = K.low ? 2 : 4; t.needsUpdate = true; map.value = t; }), // without the sheet it stands there in plain ice
+    material: name => ({ deck: sky, floor: ground, hall, spiral: hall, disc: hall }[name] || null),
     after(mesh, hang) { // the second look at the hall, in the floor; the halos of the lamps and the frost in the air
       mesh.floor.renderOrder = -9; const G = mesh.hall.geometry, tag = new Set(G.userData.back.flatMap(([a, b]) => Array.from({ length: b - a }, (_, i) => a + i))), when = G.userData.when, first = G.userData.order, I = [], w = []; for (let i = 0; i < when.length; i++) if (tag.has(first[i])) { w.push(when[i]); for (let k = 0; k < 3; k++) I.push(G.index.getX(i * 3 + k)); }
       const M = new THREE.BufferGeometry(); for (const n in G.attributes) M.setAttribute(n, G.attributes[n]); M.setIndex(new THREE.BufferAttribute(G.index.array instanceof Uint32Array ? new Uint32Array(I) : new Uint16Array(I), 1)); M.userData = { lite: { full: I.length, forms: [] }, when: w }; M.boundingSphere = G.boundingSphere; M.name = 'snow mirror';
@@ -204,6 +202,6 @@ export function createInside(K, u) {
       const Q = new THREE.BufferGeometry(); Q.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); Q.setAttribute('aAt', new THREE.Float32BufferAttribute(A, 4)); Q.setAttribute('aCol', new THREE.Float32BufferAttribute(C, 3)); Q.setAttribute('aHow', new THREE.Float32BufferAttribute(W, 2)); Q.setIndex(J); Q.boundingSphere = G.boundingSphere; Q.userData.lite = { full: J.length, forms: [] }; Q.name = 'snow halo';
       const m = new THREE.ShaderMaterial({ name: 'snow halo', vertexShader: HVERT, fragmentShader: HFRAG, uniforms: { ...g.uniforms, uT: u.uT, uLit: u.uLit }, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcColorFactor }); own.push(m); halo = hang('halo', Q, m); halo.renderOrder = 5;
     },
-    dispose() { gone = true; for (const m of own) m.dispose(); blank.dispose(); },
+    dispose() { gone = true; for (const m of own) m.dispose(); map.value !== blank && map.value.dispose(); blank.dispose(); },
   };
 }

@@ -1,35 +1,24 @@
 // WOLKENTUIN: the palace of ice. A Chinese winter palace that breaks out of the ground as raw glacier. Everything is made here, nothing to fetch.
 //   const P = createCastle(K)   await P.build()   P.time(T) pure: T seconds of the song, 999 = finished   P.view('out' | 'in' | 'film')   P.lit(0..1)  P.melt(0..1)
-//   One mesh, one draw a zone: foot, rock, front, hall, roofs, spiral, crown. Local metres, the middle of the palace is K.places.H.
+//   One mesh, one draw a zone: foot, rock, front, roofs, crown here; hall, spiral, deck in castle_inside.js. Local metres, the middle of the palace is K.places.H.
 import * as THREE from '../../../vendor/three-0.188.0/three-wok.min.js';
 import { GROW, LIFT } from './cues.js';
 import { H as MID } from './places.js';
 import { builder, mix, clamp, smooth, dice, EXTRA } from './shapes.js';
+import { TAU, D, SIDES, FINE, PALE, RAW, FLOOR, WARM, GOLD, holed, gateWall, lotus, lanterns } from './castle_kit.js';
+import { INSIDE, discZone, createInside } from './castle_inside.js';
 import { createIce } from './ice.js';
-import { floorZone, hallZone, skyZone, stairZone, discZone, createInside } from './inside.js'; // the great hall and the sky terrace
 import { solids, place, AXIS, WELL, GATE, SLIDE, POINTS, LEVEL } from './castle_plan.js';
 
-const { sin, cos, PI, abs, min, max, hypot, floor, sqrt } = Math, TAU = PI * 2, D = PI / 180, SIDES = [-1, 1];
-// ---------------------------------------------------------------- grey paint: what is hollow or low is darker. The real colours come after the weights are right
-const GREY = (l = .74, d = .5) => (x, y, z, ny) => { const k = clamp(mix(d, l, clamp(y / 26)) + ny * .07 + .025 * sin(x * 1.7 + y * .9) * sin(z * 1.3)); return [k * .9, k * .97, k * 1.04]; };
-const RAW = (x, y, z, ny) => { const k = .34 + clamp(y / 30) * .22 + max(0, ny) * .22; return [k * .72, k * .95, k * 1.14]; }, FINE = GREY(.86, .7), WARM = () => [.93, .86, .72], DEEP = GREY(.6, .5);
-
-// a floor or a ceiling with a round hole r at (x, z) in a square x0..x1, z0..z1. up: it looks up
-function holed(m, cx, cz, r, [x0, z0, x1, z1], y, { n = 32, nv = 3, up = true } = {}) {
-  const c = [[x1, z1], [x1, z0], [x0, z0], [x0, z1]], arc = c.map(([x, z]) => Math.atan2(x - cx, z - cz)); // corners, the angle growing
-  m.grid(n, nv, (u, w) => { const e = min(3, floor(u * 4 + 1e-6)), f = u * 4 - e, a0 = arc[(e + 3) % 4], P = c[(e + 3) % 4], Q = c[e]; let a1 = arc[e]; while (a1 < a0) a1 += TAU; const a = mix(a0, a1, f), ox = mix(P[0], Q[0], f), oz = mix(P[1], Q[1], f); return [mix(cx + sin(a) * r, ox, w), y, mix(cz + cos(a) * r, oz, w)]; }, { flip: up });
-}
-// a wall in the plane z with the round gate in it, from the ring to the edge
-const gateWall = (m, z, x1, y1, nu, nv, flip) => { const P = PI - Math.asin(2.1 / GATE.r), y0 = LEVEL.hall; m.grid(nu, nv, (u, w) => { const f = (u * 2 - 1) * P, s = u < .25 ? [-x1, mix(y0, y1, u * 4)] : u > .75 ? [x1, mix(y1, y0, (u - .75) * 4)] : [mix(-x1, x1, (u - .25) * 2), y1]; return [mix(sin(f) * GATE.r, s[0], w), mix(GATE.y + cos(f) * GATE.r, s[1], w), z]; }, { flip }); };
-// a petal of ice: from its foot outward and up; fx b = how far it opens
-function lotus(m, name, x, y, z, r, n, l, { r0 = 0, r1 = 1, turn = 0, open = false, inward = .5, time = null } = {}) {
-  for (let i = 0; i < n; i++) { const a = turn + i / n * TAU, s = sin(a), c = cos(a); m.piece(name, mix(r0, r1, i / n), [x + s * r, y, z + c * r], time); m.open = open;
-    m.grid(2, 3, (u, w) => { const k = (u - .5) * 2, h = l * .34 * sin(PI * min(.98, w * .8 + .12)) * k, o = r - inward * l * w * w + .22 * l * sin(w * PI) + .1 * k * k * l * (1 - w), up = y + l * (w * .95) - .08 * l * k * k; return [x + s * o + c * h, up, z + c * o - s * h]; }, { both: true }); m.open = false; }
-}
+const { sin, cos, PI, abs, min, max, hypot, floor } = Math;
 // ---------------------------------------------------------------- the zones. Each is a row of small works, so that building never holds up a picture
-const ZONES = {
+const ZONES = { ...INSIDE,
   foot(m) { return [
-    () => { m.ink(DEEP).fx(0, 1).piece('seam', 0, [0, -1.2, 0]); m.lathe(0, 0, 30, [[20.4, -6], [20, -2.2], [19.3, -.4], [18.6, .05], [15, .09], [0, .1]], { wave: a => 1 + .018 * sin(a * 7) + .012 * sin(a * 17 + 1) }); },
+    () => { m.ink(RAW).fx(0, 1).piece('seam', 0, [0, -1.2, 0]); m.lathe(0, 0, 30, [[20.4, -6], [20, -2.2], [19.3, -.4], [18.6, .05], [15, .09], [0, .1]], { wave: a => 1 + .018 * sin(a * 7) + .012 * sin(a * 17 + 1) }); },
+    () => { m.ink(FINE); for (let i = 0; i < 14; i++) { const z = 15 - i * .5, y = i * .3; for (const s of SIDES) { const a = s < 0 ? -5 : 1.2, b = s < 0 ? -1.2 : 5; m.piece('stair', i / 13, [s * 3.1, y - .3, z + .5]); m.quad([a, y, z], [b, y, z], [b, y + .3, z], [a, y + .3, z], { flat: true }); m.quad([a, y + .3, z], [b, y + .3, z], [b, y + .3, z - .5], [a, y + .3, z - .5], { flat: true }); } } },
+    () => { for (let i = 0; i < 7; i++) { const f = t => [15.05 - t * 7, t * 4.2 + .33]; m.piece('stair', i / 7, [0, i / 7 * 4.2 - .1, 15.4 - i]); m.grid(4, 2, (u, w) => { const t = (i + w) / 7, [z, y] = f(t); return [mix(-1.2, 1.2, u), y + .07 * sin(u * PI) + .035 * sin(t * 44 + u * 5), z]; }); if (!i) m.quad([-1.2, 0, 15.1], [1.2, 0, 15.1], [1.2, .36, 15.05], [-1.2, .36, 15.05], { flat: true }); } }, // the carved slab in the middle
+    () => { for (const s of SIDES) for (let i = 0; i < 8; i++) { m.piece('stair', i / 7.5, [s * 5.4, i / 8 * 4.2 - .2, 15.3 - i * .875]); const S = [[5.95, -.1, 1], [5.78, .45, 0], [5.62, .82, 0], [5.3, 1, 0], [5.02, .82, 0], [5.06, .5, 0], [5, -.1, 0]]; // like a lip of water that froze
+      m.grid(6, 1, (u, w) => { const k = min(5, floor(u * 6 + 1e-6)), f = u * 6 - k, A = S[k], B = S[k + 1], t = (i + w) / 8, y = t * 4.2, q = p => (p[2] ? 0 : y + p[1] + (p[1] > .7 ? .07 * sin(t * 30 + s) : 0)); return [s * mix(A[0], B[0], f), mix(q(A), q(B), f), 15 - t * 7]; }, { flip: s < 0 }); if (!i) m.quad(...(s > 0 ? [[5, 0, 15], [5.95, 0, 15], [5.62, .85, 15], [5.02, .85, 15]] : [[-5.95, 0, 15], [-5, 0, 15], [-5.02, .85, 15], [-5.62, .85, 15]]), { flat: true }); } },
     () => { // the foot of the hall: a wave that rose and froze
       const c = [[5, 8], [13, 8], [13, -13], [4.4, -13]], pts = []; for (let i = 0; i < 3; i++) { const [a, b] = [c[i], c[i + 1]], n = max(2, Math.round(hypot(b[0] - a[0], b[1] - a[1]) / 1.5)); for (let k = 0; k < n; k++) pts.push([mix(a[0], b[0], k / n), mix(a[1], b[1], k / n), i === 0 ? [0, 1] : i === 1 ? [1, 0] : [0, -1]]); }
       for (let k = 0; k <= 10; k++) { const a = PI / 2 + k / 10 * PI; pts.push([4.4 * sin(a), -12.9 + 4.4 * cos(a), [sin(a), cos(a)]]); } const half = pts.slice(0, -11).reverse().map(([x, z, n]) => [-x, z, [-n[0], n[1]]]); const all = [...pts, [-4.4, -13, [0, -1]], ...half]; for (let i = 1; i < all.length - 1; i++) { const a = all[i - 1][2], b = all[i + 1][2], n = [a[0] + b[0], a[1] + b[1]], l = hypot(...n) || 1; all[i].push([n[0] / l, n[1] / l]); }
@@ -38,7 +27,7 @@ const ZONES = {
     },
     () => { m.ink(FINE).fx(0, .3); for (let i = 0; i < 8; i++) for (let j = 0; j < 7; j++) { const x = -13 + i * 3.25, z = 8 - j * 3; m.piece('plinth', .5 + .5 * j / 7, [x + 1.6, -.4, z - 1.5]); m.quad([x, 4.2, z], [x + 3.25, 4.2, z], [x + 3.25, 4.2, z - 3], [x, 4.2, z - 3]); } m.piece('plinth', 1, [0, -.4, -13]); m.lathe(0, -12.9, 10, [[4.4, 4.2], [0, 4.2]], { from: .25, to: .75 }); },
     () => { m.ink(FINE).fx(0, .4); for (const s of SIDES) for (let i = 0; i < 9; i++) { const a = 5.9 + i * .78, r = dice(i * 37 + 9 + s); r(); const L = 2.6 + r() * 1.5; m.piece('falls', i / 9 * .8 + r() * .2, [s * (a + .39), 4.15, 8.3]); m.grid(4, 4, (u, w) => [s * (a + u * .8), 4.22 - w * (L - abs(u - .5) * 1.5) , 8.42 + .3 * sin(u * PI) + .28 * sin(w * PI * .8) - w * .1], { flip: s > 0 }); } }, // a frozen curtain left and right of the stair
-    ...SIDES.map(s => () => { const n = s < 0 ? 'queL' : 'queR', h = s < 0 ? 22 : 19, x = s * 13.5, z = 6; m.ink(GREY(.8, .5)).fx(0, .6); // the two gate towers
+    ...SIDES.map(s => () => { const n = s < 0 ? 'queL' : 'queR', h = s < 0 ? 22 : 19, x = s * 13.5, z = 6; m.ink(FINE).fx(0, .6); // the two gate towers
       const Y = [[2.9, -.6], [2.3, .8], [1.85, 2.6], [1.7, 5], [1.62, h * .5 - 1], [1.5, h * .5 + .2], [1.42, h * .72], [1.3, h - 4.2]]; for (let k = 0; k < Y.length - 1; k++) for (let i = 0; i < 4; i++) { m.piece(n, k / Y.length * .7, [x, Y[k][1] - .3, z]); m.lathe(x, z, 2, [Y[k], Y[k + 1]], { flat: true, from: i / 4, to: (i + 1) / 4, turn: PI / 8 }); }
       m.fx(1, 0).ink(WARM); for (const y of [h * .5 + 2.2, h * .5 - 3.4]) for (let i = 0; i < 4; i++) { const a = i * PI / 2, r = y > h * .5 ? 1.48 : 1.7, q = [x + sin(a) * r, y, z + cos(a) * r]; m.piece(n, .75, q); m.quad([q[0] - cos(a) * .42, y - .9, q[2] + sin(a) * .42], [q[0] + cos(a) * .42, y - .9, q[2] - sin(a) * .42], [q[0] + cos(a) * .42, y + .9, q[2] - sin(a) * .42], [q[0] - cos(a) * .42, y + .9, q[2] + sin(a) * .42]); }
       m.ink(FINE).fx(0, .2); m.round(n, { x, z, c: 8, ri: 1.5, ro: 3.1, y0: h * .5, y1: h * .5 + 1.3, lift: .55, n: 2, r0: .5, r1: .8, turn: PI / 8 }); m.round(n, { x, z, c: 8, ri: .35, ro: 3, y0: h - 4.2, y1: h - 1.5, lift: .7, n: 2, r0: .7, r1: 1, turn: PI / 8 }); m.piece(n, 1, [x, h - 1.8, z]); m.lathe(x, z, 6, [[.38, h - 1.8], [.22, h - 1.1], [.42, h - .8], [.1, h - .2], [0, h + .5]]); }),
@@ -58,7 +47,6 @@ const ZONES = {
     ...SIDES.map(s => () => { m.ink(FINE).fx(0, .2); for (let i = 0; i < 8; i++) { const z0 = mix(6.4, -9.9, i / 8), z1 = mix(6.4, -9.9, (i + 1) / 8), x = s * 10.42, q = (a, y0, b, y1, o = 0) => (s > 0 ? m.quad([x + o, y0, a], [x + o, y0, b], [x + o, y1, b], [x + o, y1, a]) : m.quad([x - o, y0, b], [x - o, y0, a], [x - o, y1, a], [x - o, y1, b])); m.piece('walls', i / 9, [x, 4.1, (z0 + z1) / 2]); q(z0, 4.2, z1, 9.2); q(z0, 9.2, z1, 13.5); m.box(x - .16, 4.2, z0 - .16, x + .16, 13.5, z0 + .16, 'bt' + (s > 0 ? 'l' : 'r')); m.piece('walls', .2 + i / 11, [x, 5, (z0 + z1) / 2]); m.ink(WARM).fx(1, 0); q(z0 - .45, 5.3, z1 + .45, 8.7, .05); q(z0 - .45, 10.2, z1 + .45, 12.9, .05); m.ink(FINE).fx(0, .2); } }), // long walls: posts, windows of lattice
     () => { for (const s of SIDES) { m.piece('walls', .7, [s * 6.6, 4.1, -9.95]); m.grid(3, 3, (u, w) => [s > 0 ? mix(10.1, 3.6, u) : mix(-3.6, -10.1, u), mix(4.2, 13.5, w), -9.95]); m.ink(WARM).fx(1, 0).piece('walls', .9, [s * 7, 6, -9.98]); m.quad(...(s > 0 ? [[8.2, 5.8, -9.99], [5.4, 5.8, -9.99], [5.4, 12, -9.99], [8.2, 12, -9.99]] : [[-5.4, 5.8, -9.99], [-8.2, 5.8, -9.99], [-8.2, 12, -9.99], [-5.4, 12, -9.99]])); m.ink(FINE).fx(0, .2); m.piece('walls', .8, [s * 3.6, 4.1, -9.6]); m.quad(...(s > 0 ? [[3.6, 4.2, -9.95], [3.6, 4.2, -9.2], [3.6, 13.5, -9.2], [3.6, 13.5, -9.95]] : [[-3.6, 4.2, -9.2], [-3.6, 4.2, -9.95], [-3.6, 13.5, -9.95], [-3.6, 13.5, -9.2]])); } for (let i = 0; i < 10; i++) { const x = -10.1 + i * 2.02; m.piece('walls', .3 + i / 20, [x + 1, 12.9, 6.45]); m.box(x, 12.75, 6.4, x + 2.02, 13.4, 6.75, 'k' + 'lr'); } },
   ]; },
-  floor: floorZone, hall: hallZone,
   roofs(m) { m.ink(FINE).fx(0, .25); return [
     () => m.eave('eaves', { z: -2.1, ix: 7.05, iz: 7.2, ox: 12, oz: 11, y0: 13.35, y1: 17.35, lift: 1.7, n: 17, nv: 4, r0: .35, r1: 1, fl: 1, sides: 'fk' }), () => m.eave('eaves', { z: -2.1, ix: 7.05, iz: 7.2, ox: 12, oz: 11, y0: 13.35, y1: 17.35, lift: 1.7, n: 17, nv: 4, r0: .35, r1: 1, fl: 1, sides: 'rl' }),
     () => { for (const s of 'rl') m.eave('eaves', { z: -1.75, ix: 10.4, iz: 7.9, ox: 12.1, oz: 7.9, y0: 9.05, y1: 9.95, lift: 0, n: 13, nv: 2, r0: 0, r1: .3, fl: .6, thick: .16, sides: s }); m.eave('eaves', { z: 5.9, ix: 3.4, iz: .5, ox: 4.9, oz: 3, y0: 9.2, y1: 10.7, lift: .9, n: 8, nv: 3, r0: 0, r1: .3, fl: .7, sides: 'frl' }); for (const s of SIDES) { m.piece('eaves', .05, [s * 4.1, 9, 6.4]); m.tube(4, q => [s * mix(4.1, 4.3, q), mix(7.6, 9.3, q), mix(6.45, 8.2, q * q)], .13, 5); } }, // skirts along the walls and a small roof over the gate
@@ -71,8 +59,6 @@ const ZONES = {
       m.ink(FINE).fx(0, .5); for (let i = 0; i < N; i++) { const [a, sa] = F[i], [b, sb] = F[i + 1]; m.piece('slide', i / N, [a.x, a.y - .3, a.z]); m.grid(12, 1, (u, w) => { const k = min(11, floor(u * 12 + 1e-6)), f = u * 12 - k, o = mix(S[k][0], S[k + 1][0], f), y = mix(S[k][1], S[k + 1][1], f), p = [mix(a.x, b.x, w), mix(a.y, b.y, w), mix(a.z, b.z, w)], s = [mix(sa[0], sb[0], w), mix(sa[1], sb[1], w)]; return [p[0] + s[0] * o, max(-.1, p[1] + y), p[2] + s[1] * o]; }); }
       for (const [x, z, y] of [[13.5, -6, 13.7], [17.1, -6, 12.6], [17.1, 0, 9.4], [17.1, 6, 5.4]]) { m.piece('slide', .5, [x, -.5, z]); m.lathe(x, z, 6, [[1.1, -.6], [.6, .8], [.34, y * .5], [.5, y - .6], [.9, y]], { flat: true }); } },
   ]; },
-  sky: skyZone,
-  spiral: stairZone,
   crown(m) { m.ink(FINE).fx(0, .3); return [
     () => { for (const s of SIDES) for (let i = 0; i < 6; i++) { const f = t => { const a = t * PI / 2, k = clamp(t * 2.2 - .9); return [s * 2.6 * (t < .4 ? 1 : cos((t - .4) / .6 * PI / 2)), 26.2 + 4.2 * min(1, t / .4) + (t < .4 ? 0 : 2.9 * sin((t - .4) / .6 * PI / 2)), -5]; }; m.piece('crown', i / 6 * .35, f(max(0, i / 6 - .02))); m.tube(2, q => f((i + q) / 6), q => mix(.5, .34, (i + q) / 6), 7); } }, // an arch on two feet: the bridge goes through it
     () => { const L = [[1.15, 32.2], [1.35, 33], [1.05, 34], [.86, 37.2], [.66, 40.2], [.4, 42.4], [.2, 43.6]]; for (let k = 0; k < L.length - 1; k++) { m.piece('crown', .3 + k * .1, [0, L[k][1] - .2, -5]); m.lathe(0, -5, 6, [L[k], L[k + 1]], { flat: true, turn: 30 * D }); } m.piece('crown', .3, [0, 32.6, -5]); m.lathe(0, -5, 6, [[0, 31.5], [1.15, 32.2]], { flat: true, turn: 30 * D });
@@ -81,27 +67,24 @@ const ZONES = {
     () => { m.ink(WARM).fx(1, 0).piece('finial', 0, [0, 43.4, -5]); m.lathe(0, -5, 10, [[.12, 43.4], [.3, 43.75], [.4, 44.1], [.3, 44.45], [.12, 44.75], [0, 45]]); },
   ]; },
 };
-// 24 small breath lanterns between the great ones
-function lanterns(m, where) { m.ink(WARM).fx(1, 0); const L = where === 'hall' ? [...SIDES.flatMap(s => [4, -.6, -5.2].map(z => [s * 6.6, 8.5, z])), ...[-4.6, 0, 4.6].map(x => [x, 8.5, -8.2]), ...SIDES.flatMap(s => [3, -6].map(z => [s * 8.6, 12.6, z]))] : [...SIDES.flatMap(s => [[s * 11.6, 13.7, 8.6], [s * 6.4, 13, 9.3], [s * 11.9, 13, -1.5], [s * 4.6, 8.7, 8.6]]), ...Array.from({ length: 3 }, (_, i) => { const a = (i * 60 - 60) * D; return [6 * sin(a), 24, AXIS.z + 6 * cos(a)]; })]; L.forEach(([x, y, z], i) => { m.piece(where === 'hall' ? 'lamps' : 'eaves', where === 'hall' ? i / L.length : 1, [x, y + .3, z]); m.lathe(x, z, 5, [[0, y - .3], [.2, y - .05], [.14, y + .18], [0, y + .3]], { flat: true }); }); }
-
 export function build(zone) { const m = builder(); for (const f of ZONES[zone](m)) f(); const g = m.done('snow ' + zone); m.finish?.(g); return g; } // all at once: for the test
 export const NAMES = Object.keys(ZONES);
-const SHOW = { out: ['foot', 'rock', 'front', 'roofs', 'sky', 'halo', 'spiral', 'crown'], in: ['foot', 'front', 'floor', 'mirror', 'hall', 'halo', 'spiral'], film: [...NAMES, 'mirror', 'halo'] };
+const SHOW = { out: ['foot', 'rock', 'front', 'roofs', 'deck', 'halo', 'spiral', 'crown'], in: ['foot', 'front', 'floor', 'mirror', 'hall', 'halo', 'spiral'], film: [...NAMES, 'mirror', 'halo'] };
 
 export function createCastle(K) {
-  const H = K.places?.H || MID, root = new THREE.Group(), ice = createIce(K.look), inside = createInside({ ...K, places: { H } }, ice.u), mesh = {}, parts = {}; root.name = 'palace of ice'; root.position.set(H.x, 0, H.z); let T = 999, mode = 'film', gone = false, casts = null, disc = null, made = null;
-  const hang = (name, g, mat = ['floor', 'hall', 'sky', 'spiral', 'disc'].includes(name) ? inside.material(name) : ice.solid) => { const o = new THREE.Mesh(g, mat); o.name = g.name; o.frustumCulled = false; o.userData.always = true; o.castShadow = false; o.receiveShadow = !K.low; root.add(o); mesh[name] = o; return o; };
+  const H = K.places?.H || MID, root = new THREE.Group(), ice = createIce(K.look), inside = createInside(K, ice.u, H), mesh = {}, parts = {}; root.name = 'palace of ice'; root.position.set(H.x, 0, H.z); let T = 999, mode = 'film', gone = false, casts = null, disc = null, made = null;
+  const hang = (name, g, mat = inside.material(name) || ice.solid) => { const o = new THREE.Mesh(g, mat); o.name = g.name; o.frustumCulled = false; o.userData.always = true; o.castShadow = false; o.receiveShadow = !K.low; root.add(o); mesh[name] = o; return o; };
   async function make() {
     const wait = () => new Promise(r => (typeof requestAnimationFrame === 'function' ? requestAnimationFrame(() => r()) : setTimeout(r)));
     for (const name of NAMES) { const m = builder(); let t = performance.now(); for (const f of ZONES[name](m)) { f(); if (performance.now() - t > 4) { await wait(); t = performance.now(); if (gone) return; } } const g = m.done('snow ' + name); m.finish?.(g); for (const [id, p] of Object.entries(m.parts)) { const b = (parts[id] ||= { box: p.box.slice() }).box; for (let k = 0; k < 3; k++) { b[k] = min(b[k], p.box[k]); b[k + 3] = max(b[k + 3], p.box[k + 3]); } } hang(name, g).visible = false; await wait(); if (gone) return; }
-    { const m = builder(); discZone(m); const g = m.done('snow disc'); m.finish(g); disc = hang('disc', g); disc.position.z = AXIS.z; } inside.after(mesh, hang); await inside.ready; if (gone) return;
+    { const m = builder(); discZone(m); const g = m.done('snow disc'); m.finish(g); disc = hang('disc', g); disc.position.z = AXIS.z; } inside.after(mesh, hang);
     if (!K.low) { const m = builder(); m.piece('shell', 0, [0, 0, 0]); m.box(-13, 0, -13, 13, 4.2, 8); m.box(-10.4, 4, -10, 10.4, 13.5, 6.4); m.box(-7, 13, -9.3, 7, 17.5, 5); for (const s of SIDES) { m.lathe(s * 13.5, 6, 6, [[1.7, 0], [1.4, 20], [0, 21]]); m.lathe(s * 12, -10, 6, [[2.2, 0], [1.6, 26], [0, 27]]); } casts = hang('casts', m.done('snow shadow')); casts.castShadow = true; casts.receiveShadow = false; casts.material = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }); }
-    K.w.scene.add(root); time(T); view(mode);
+    await ice.ready; await inside.ready; if (gone) return; K.w.scene.add(root); time(T); view(mode);
   }
   // how much of a zone is there yet: the triangles stand in the order of their birth
   const upTo = (g, t) => { const w = g.userData.when; let a = 0, b = w.length; while (a < b) { const m = (a + b) >> 1; if (w[m] < t) a = m + 1; else b = m; } return a; };
   function where(t) { const k = clamp((t - LIFT.t0) / (LIFT.t1 - LIFT.t0)); return LIFT.y0 + (LIFT.y1 - LIFT.y0) * k * k * (3 - 2 * k); }
-  function time(t) { T = t; ice.u.uT.value = t; ice.u.uOpen.value = smooth(63.9, 64.6, t) * (1 - smooth(66.2, 67.5, t)); for (const n of SHOW.film) { const o = mesh[n]; if (!o) continue; if (!o.geometry.userData.when) { o.visible = t > 60 && SHOW[mode].includes(n); continue; } const c = upTo(o.geometry, t); o.geometry.setDrawRange(0, c * 3); o.visible = c > 0 && SHOW[mode].includes(n); } if (disc) { disc.position.y = where(t); disc.visible = t > 54 && t < LIFT.t1 && mode !== 'out'; } if (casts) casts.visible = t > 50; }
+  function time(t) { T = t; ice.u.uT.value = t; ice.u.uOpen.value = smooth(63.9, 64.6, t) * (1 - smooth(66.2, 67.5, t)); for (const n of SHOW.film) { const o = mesh[n]; if (!o) continue; if (n === 'halo') { o.visible = t > 60 && SHOW[mode].includes(n); continue; } const c = upTo(o.geometry, t); o.geometry.setDrawRange(0, c * 3); o.visible = c > 0 && SHOW[mode].includes(n); } if (disc) { disc.position.y = where(t); disc.visible = t > 54 && t < LIFT.t1 && mode !== 'out'; } if (casts) casts.visible = t > 50; }
   function view(v) { mode = v; time(T); }
   const at = p => ({ x: H.x + p[0], y: p[1], z: H.z + p[2], yaw: p[3] || 0 });
   return {
