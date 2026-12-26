@@ -25,8 +25,21 @@ export function hidden(body, ex, ey, ez, me) {
   }
   return all;
 }
+export const FULL = { from: .32, back: .2, most: .06, x: 24, y: 14 }; // of the picture: once its body before you fills more than `from`, it goes from the lens on until only `most` is left (no loose teeth in the air), and it is back below `back`
+const deep = new Float32Array(FULL.x * FULL.y), order = [];
+// How deep the lens has to look into a body that fills the picture before you, in metres from the lens; 0: not at all. body: as in hidden(); on: it does so already
+export function cutDepth(body, camera, me, on) {
+  const P = camera.projectionMatrix.elements, m = camera.matrixWorldInverse.elements, { x: X, y: Y } = FULL, N = X * Y, you = -(m[2] * me.x + m[6] * (me.y + 1) + m[10] * me.z + m[14]) - .5; deep.fill(0); order.length = 0; if (you < 1) return 0;
+  for (const b of body) { // on a coarse screen: how far away the last of it is that stands before you there
+    const z = -(m[2] * b.x + m[6] * b.y + m[10] * b.z + m[14]); if (z > you || z < -b.r) continue;
+    const d = max(.35, z), x = ((m[0] * b.x + m[4] * b.y + m[8] * b.z + m[12]) * P[0] / d + 1) / 2 * X, y = ((m[1] * b.x + m[5] * b.y + m[9] * b.z + m[13]) * P[5] / d + 1) / 2 * Y, rx = b.r * P[0] / d / 2 * X, ry = b.r * P[5] / d / 2 * Y, x1 = min(X - 1, Math.floor(x + rx - .5)), y1 = min(Y - 1, Math.floor(y + ry - .5));
+    for (let j = max(0, Math.ceil(y - ry - .5)); j <= y1; j++) for (let i = max(0, Math.ceil(x - rx - .5)); i <= x1; i++) if (deep[j * X + i] < z + b.r) deep[j * X + i] = min(you, z + b.r);
+  }
+  for (const z of deep) if (z > 0) order.push(z); if (order.length <= (on ? FULL.back : FULL.from) * N) return 0;
+  order.sort((a, b) => a - b); return order[order.length - 1 - Math.floor(FULL.most * N)] + .5;
+}
 // how far beside the line to the giant it may stand (radians), and what it costs: no room behind it, the giant at the edge, being aside at all
-export const COVER = { price: 2.2, slow: 2.5, rest: 1.4, much: 1.7 }; // its body before you: what that costs, and how soon it counts (a claw that passes by does not turn the lens). rest: so long it keeps a side it has chosen, unless another one is so much better
+export const COVER = { price: 1, spin: 2.7, calm: 1.7 /* rad/s the lens turns at the most: it ran past you and strikes; nobody strikes */, slow: 2.5, rest: 1.4, much: 1.7 }; // its body before you: what that costs, and how soon it counts (a claw that passes by does not turn the lens). rest: so long it keeps a side it has chosen, unless another one is so much better
 export const ASIDE = { at: [0, .35, -.35, .7, -.7, 1.05, -1.05, 1.4, -1.4, 1.75, -1.75, 2.1, -2.1, 2.45, -2.45], room: 5, body: 3.6, edge: 5, wide: 16, turn: .22, better: .3, slide: 3.2, speed: 2.2, haste: 4.6 };
 export const LOW = .84; // lower than this in the picture your feet never come, whatever a blow, a step or a rock did to the lens
 export function giantLens(camera, cam) {

@@ -5,7 +5,7 @@ import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { TERRACE } from '../places/peak.js';
 import { EMPRESS } from './rules/giants.js';
 import { ring } from './beasts/empress_links.js';
-const { sin, cos, hypot, PI } = Math, NEAR = 46;
+const { sin, cos, hypot, min, PI } = Math, NEAR = 46;
 
 // Her picture in a few strokes, in a square of 32: one line for the signs, the small map and the map in the book. [d, thickness]
 export const QUEEN = (() => {
@@ -39,7 +39,7 @@ export function createWay(X, { tell, told }) {
   const mark = { id: 'empress', x: TERRACE.x, z: TERRACE.z, icon: queenIcon, lines: QUEEN, on: () => told('way') || !!store?.state?.giants?.empress }; (C.marks ||= []).push(mark);
   return {
     group, mark,
-    update(dt, room) { group.visible = !room; if (!room && me.y < 12 && me.y > -3 && !told('way') && hypot(me.x - TERRACE.x, me.z - TERRACE.z) < NEAR) tell('way'); },
+    update(dt, room) { group.visible = !room; if (!room) { let d = 1e9, e = 1e9; for (const q of Q.signs) d = min(d, hypot(me.x - q.x, me.z - q.z)); for (const q of all) e = min(e, hypot(me.x - q[0], me.z - q[2])); B.castShadow = d < 27; shells.castShadow = e < 27 + Q.gate.size; } /* from farther their shadow falls outside the picture of the shadows */ if (!room && me.y < 12 && me.y > -3 && !told('way') && hypot(me.x - TERRACE.x, me.z - TERRACE.z) < NEAR) tell('way'); },
     dispose() { group.removeFromParent(); map.dispose(); face.dispose(); wood.dispose(); shells.dispose(); C.marks = C.marks.filter(q => q !== mark); },
   };
 }

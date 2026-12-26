@@ -179,6 +179,8 @@ export const LANDS = {
     { id: 'bw_shelf', area: 'crags', x: 48, y: 11, z: -38, r: 2.2, slots: 2, kind: 'grass', busy: 1 },
     { id: 'bw_north', area: 'crags', x: 2, y: 0, z: -43, r: 2.6, slots: 2, kind: 'grass', busy: 1 },
     { id: 'bw_bush', area: 'grove', x: 44, y: 0, z: 42, r: 2.6, slots: 2, kind: 'grass', busy: 1 },
+    { id: 'bw_spire_sand', area: 'meadow', x: 39.12, y: 6.7, z: 106.04, r: 2, slots: 2, kind: 'ledge', busy: 1 },
+    { id: 'bw_spire_ledge', area: 'grove', x: 43.36, y: 20.5, z: 92.7, r: 1.6, slots: 1, kind: 'ledge', busy: 1 },
   ], FINDS: [
     { id: 'bw_f1', area: 'camp', kind: 'dumpling', x: 10, y: 0.05, z: 37 },
     { id: 'bw_f2', area: 'camp', kind: 'shard', x: -42, y: -0.9, z: 3 },
@@ -186,6 +188,13 @@ export const LANDS = {
     { id: 'bw_f4', area: 'camp', kind: 'dumpling', x: 52, y: 0.1, z: 19 },
     { id: 'bw_f5', area: 'camp', kind: 'crystal', x: 47, y: 11.05, z: -36 },
     { id: 'bw_f6', area: 'camp', kind: 'shard', x: -33, y: 6.05, z: -38 },
+    { id: 'bw_f7', area: 'camp', kind: 'chest', x: 25.15, y: 45.05, z: 89.2 },
+    { id: 'bw_f8', area: 'camp', kind: 'chest', x: 52.86, y: 46.25, z: 105.2 },
+    { id: 'bw_f9', area: 'camp', kind: 'chest', x: 30, y: 14.85, z: 67.4 },
+    { id: 'bw_f10', area: 'camp', kind: 'dumpling', x: 6.96, y: 14.45, z: 93.21 },
+    { id: 'bw_f11', area: 'camp', kind: 'shard', x: 26.17, y: 28.07, z: 104.53 },
+    { id: 'bw_f12', area: 'camp', kind: 'crystal', x: 30, y: 21.84, z: 90 },
+    { id: 'bw_f13', area: 'camp', kind: 'crystal', x: 41.48, y: 15.05, z: 80.52 },
   ] },
   skerry: { HOMES: [
     { id: 'sk_dune', area: 'meadow', x: -34, y: 0, z: 28, r: 2.6, slots: 2, kind: 'grass', busy: 1 },
