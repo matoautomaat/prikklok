@@ -3,7 +3,7 @@
 // Without --song: a click on every beat (higher on a bar). Words on, buttons off. Needs Playwright and ffmpeg. Stopped halfway: the same command goes on where it was (--dir).
 const { open } = require('./page.cjs'), fs = require('fs'), path = require('path'), { execFileSync } = require('child_process'), a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf('--' + k); return i < 0 ? d : a[i + 1]; };
 const fps = +opt('fps', 30), from = +opt('from', 0), to = +opt('to', 108), [W, H] = opt('size', '1280x720').split('x').map(Number), jobs = +opt('jobs', 4), port = opt('port', 8093), tier = opt('tier', 'high'), dir = opt('dir', path.join(require('os').tmpdir(), 'snow-film')), N = Math.round((to - from) * fps); fs.mkdirSync(dir, { recursive: true });
-const file = i => path.join(dir, `f${String(i).padStart(5, '0')}.jpg`), CUTS = [0, 12, 22.8, 26, 30.6, 36, 48, 51, 54, 62, 66, 72, 75.4, 78, 90, 93].map(t => Math.round((t - from) * fps)).filter(i => i >= 0 && i < N); if (!CUTS.includes(0)) CUTS.unshift(0);
+const file = i => path.join(dir, `f${String(i).padStart(5, '0')}.jpg`), CUTS = [0, 9, 20, 33.5, 41, 46.9, 49.5, 50.4, 55, 58, 60.4, 62.4, 64.4, 65.6, 72, 74.4, 77.6, 81, 83.4, 86.4, 88.6, 90.6, 104.45].map(t => Math.round((t - from) * fps)).filter(i => i >= 0 && i < N); if (!CUTS.includes(0)) CUTS.unshift(0);
 const work = CUTS.map((c, i) => [c, CUTS[i + 1] ?? N]).sort((x, y) => y[1] - y[0] - (x[1] - x[0])); // a worker takes a whole shot: no seam inside one
 async function worker() {
   let o = null; for (let q; (q = work.shift());) { let [i, end] = q; while (i < end && fs.existsSync(file(i))) i++; if (i >= end) continue; o ||= await open({ width: W, height: H, tier, port, words: true });
