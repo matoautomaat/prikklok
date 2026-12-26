@@ -9,7 +9,7 @@ export function createSnow(X) {
   async function fetchIt() { coming = true; try { const m = await import('./snow/run.js'); if (!gone) { R = m.createRun(X, { land, busy, state }); if (left) R.fell(left); } } catch (e) { console.warn('sky: without the snow quest', e?.message); wait = 20; } coming = false; }
   if (HERE[land]) import('./snow/marks.js').then(m => { if (!gone) M = m.createMarks(X, { land, state }); }).catch(() => {});
   return {
-    get near() { return R?.near ?? null; }, get view() { return R?.view ?? null; }, get run() { return !!R?.run; }, get her() { return !!R?.her; }, get level() { return R?.level ?? 0; }, get conductor() { return R; },
+    get near() { return R?.near ?? null; }, get view() { return R?.view ?? null; }, get asks() { return !!R?.asks; }, /* a question with two answers: no other button beside it */ get run() { return !!R?.run; }, get her() { return !!R?.her; }, get level() { return R?.level ?? 0; }, get conductor() { return R; },
     holds: () => land === 'peak' && (state().key === 1 || !!R?.calm), /* and until you have left the yard with her */ fell(r) { left = r; R?.fell(r); }, stop() { R?.stop(); }, late(dt) { R?.late?.(dt); },
     update(dt) { if (!R && !coming && (wait -= dt) <= 0) { wait = .5; if (wanted()) fetchIt(); } R?.update(dt); },
     dispose() { gone = true; R?.dispose(); M?.dispose(); },
