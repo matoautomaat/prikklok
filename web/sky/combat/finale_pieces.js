@@ -97,6 +97,16 @@ function* cutting(A, bones, def) { // in steps: one cut, then a breath
     seams.push({ id: seam, yes, at: sum.map(x => x / (weight || 1)), out: D, r: far, pts, none: !weight });
   }
 
+  // No bit in the air: what is in a piece without touching its largest lump goes to the piece it does touch; a scrap that touches nothing is left out
+  function* tidy() {
+    const cell = tall * .022, node = new Map(), up2 = [], find2 = i => { while (up2[i] !== i) i = up2[i] = up2[up2[i]]; return i; }, id = (p, v) => { const k = p * 4e6 + weld[v]; let n = node.get(k); if (n === undefined) { node.set(k, n = up2.length); up2.push(n); spots.push([p, v]); } return n; }, spots = [];
+    for (let t = 0; t < label.length; t++) { const a = find2(id(label[t], I[t * 3])); up2[find2(id(label[t], I[t * 3 + 1]))] = a; up2[find2(id(label[t], I[t * 3 + 2]))] = a; } yield;
+    const grid = new Map(), key = (p, x, y, z) => (((p * 512 + x) * 512 + y) * 512 + z), g3 = v => [0, 1, 2].map(k => Math.floor(P[v * 3 + k] / cell) + 256); spots.forEach(([p, v], i) => { const k = key(p, ...g3(v)), o = grid.get(k); if (o === undefined) grid.set(k, i); else up2[find2(i)] = find2(o); }); yield;
+    for (const [k, i] of grid) { const [p, v] = spots[i], [x, y, z] = g3(v); for (let a = 0; a < 2; a++) for (let b = -1; b < 2; b++) for (let c = -1; c < 2; c++) { if (!a && (b < 0 || !b && c <= 0)) continue; const o = grid.get(key(p, x + a, y + b, z + c)); if (o !== undefined) up2[find2(o)] = find2(i); } } yield;
+    const lump = new Map(), of = t => find2(id(label[t], I[t * 3])), mainOf = []; for (let t = 0; t < label.length; t++) { const k = of(t), q = lump.get(k) || lump.set(k, { p: label[t], s: 0, v: [] }).get(k); q.s += area(I[t * 3], I[t * 3 + 1], I[t * 3 + 2]); q.v.push(I[t * 3]); } for (const q of lump.values()) if (!mainOf[q.p] || q.s > mainOf[q.p].s) mainOf[q.p] = q; yield;
+    for (const q of lump.values()) { if (q === mainOf[q.p]) continue; let best = 1e9, to = q.p; const mine = q.v.filter((_, i) => i % (1 + (q.v.length >> 4)) === 0); for (const m of mainOf) if (m) for (let i = 0; i < m.v.length; i += 2) { const b = m.v[i]; for (const a of mine) { const l = (P[a * 3] - P[b * 3]) ** 2 + (P[a * 3 + 1] - P[b * 3 + 1]) ** 2 + (P[a * 3 + 2] - P[b * 3 + 2]) ** 2; if (l < best) { best = l; to = m.p; } } } q.to = sqrt(best) < tall * .07 ? to : sqrt(q.s) < tall * .2 ? -9 : q.p; yield; }
+    const keep = [], L2 = [], S2 = []; for (let t = 0; t < label.length; t++) { const q = lump.get(of(t)), to = q.to ?? label[t]; if (to === -9) continue; keep.push(I[t * 3], I[t * 3 + 1], I[t * 3 + 2]); L2.push(to); S2.push(part[t]); } I = keep; label = Int16Array.from(L2); part = S2;
+  }
   const wOf = (v, test) => { let s = 0; for (let a = 0; a < 4; a++) if (W[v * 4 + a] && test(J[v * 4 + a])) s += W[v * 4 + a]; return s; }, rag = v => .1 * (sin(P[v * 3] * 9 / tall * 6 + 1) + sin(P[v * 3 + 1] * 11 / tall * 6 + 2) + sin(P[v * 3 + 2] * 10 / tall * 6)) / 3;
   const deep = roots.map((r, g) => { let d = 0; for (let j = r[0]; j >= 0; j = bones[j][1]) d++; return [g, d]; }).sort((a, b) => b[1] - a[1]); // the furthest out first: a tail in two, an arm on a wing
   for (const [g] of deep) if (roots[g].length) { cut(-1, g, -1, v => wOf(v, j => own[j] === g) - .5 + rag(v), g); yield; }
@@ -104,7 +114,7 @@ function* cutting(A, bones, def) { // in steps: one cut, then a breath
   const at3 = i => bones[i].slice(2, 5), H = at3(name.hips), Q = at3(name.chest), sp = at3(name.spine ?? name.chest), ax = Q.map((x, i) => x - H[i]), al = hypot(...ax) || 1, core = new Set([name.hips, name.spine, name.chest]), high = i => { for (; i >= 0; i = bones[i][1]) if (i === name.chest) return true; return false; }, mid = def.half ?? .5, M0 = H.map((x, i) => x + ax[i] * mid);
   cut(-1, G, G + 1, v => { let s = 0, c = 0; for (let a = 0; a < 4; a++) { const w = W[v * 4 + a], j = J[v * 4 + a]; if (!w) continue; if (core.has(j)) c += w; else s += high(j) ? w : -w; } const d = ((P[v * 3] - M0[0]) * ax[0] + (P[v * 3 + 1] - M0[1]) * ax[1] + (P[v * 3 + 2] - M0[2]) * ax[2]) / al; return s + c * clamp(d / (tall * .12), -1, 1) + rag(v) * .6 * c; }, G);
 
-  yield;
+  yield; yield* tidy(); yield;
   // every piece its own points, so that nothing stretches between two of them
   const kinds = [...def.cut.map(c => c[0]), 'front', 'back'], O = { P: [], N: [], UV: [], M: [], J: [], W: [], C: [], piece: [], I: [] }, flesh = [], pieces = kinds.map(kind => ({ kind, tris: 0 })), map = kinds.map(() => new Map());
   const near = (v, p) => { let best = 0, which = 0; for (const s of seams) { if (s.none || (s.yes !== p && !(p >= G) && !(s.id !== G && kinds[p] === 'tail'))) continue; const reach = clamp(s.r * .5, tall * .03, tall * .075); for (let i = 0; i < s.pts.length; i += 1 + (s.pts.length >> 6)) { const q = s.pts[i], d = 1 - hypot(q[0] - P[v * 3], q[1] - P[v * 3 + 1], q[2] - P[v * 3 + 2]) / reach; if (d > best) { best = d; which = s.id; } } } return [best, which]; };
@@ -137,7 +147,7 @@ export function preparePieces(B, ms = 5) { const form = B?.body?.form; if (!form
 // ------------------------------------------------------------------ how it is drawn
 const FLESH = `
   bool ebMeat = ebM.w > 0.5; float ebRaw = ebMeat && ! ebLine ? 1.0 : 0.0; vec3 ebQ = ebO * ebGrain; if ( ! ebMeat ) { float s = ebStain * ( 0.45 + 1.1 * ebN( ebQ * 0.35 ) ) + ebStain * 0.35 * ( ebN( ebQ * 1.3 ) - 0.5 ); s = smoothstep( 0.4, 0.52, s ); ebC = mix( ebC, vec3( 0.075, 0.002, 0.004 ), 0.95 * s ); ebRaw = ebLine ? 0.0 : 0.8 * s; }
-  else { float a = ebN( ebQ * 0.16 ), b = ebN( ebQ * vec3( 0.9, 0.25, 0.9 ) + a * 3.0 ), c = ebN( ebQ * 1.6 ); ebC = mix( vec3( 0.022, 0.001, 0.002 ), vec3( 0.14, 0.006, 0.009 ), smoothstep( 0.25, 0.8, 0.45 * a + 0.4 * b + 0.15 * c ) ); ebClear = 0.0; }
+  else { float a = ebN( ebQ * 0.16 ), b = ebN( ebQ * vec3( 0.9, 0.25, 0.9 ) + a * 3.0 ), c = ebN( ebQ * 1.6 ); ebC = mix( vec3( 0.018, 0.001, 0.002 ), vec3( 0.1, 0.004, 0.006 ), smoothstep( 0.25, 0.8, 0.45 * a + 0.4 * b + 0.15 * c ) ); ebClear = 0.0; }
   diffuseColor.rgb = ebC;`;
 function skinOf(body, torn, grain) {
   const src = body.mat, m = src.clone(); m.eb = src.eb;
