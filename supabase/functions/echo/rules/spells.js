@@ -7,6 +7,7 @@
 // class: how it charges. wind: ticks before it works. busy: ticks before you can do something else. breaks: a blow of this part
 // of your life or more ends it (0: never). Broken off before it works it costs nothing.
 import { MORE } from './spells_more.js';
+import { reachOf } from './mood.js'; // LEVELS: what you had opened stays yours
 
 // basic: fast, up to three uses wait for you · medium: slower, one use · ultimate: long, one use, with a scene of its own
 export const CLASSES = ['basic', 'medium', 'ultimate'];
@@ -76,7 +77,7 @@ const ELSE = [1, 16, 38, 23, 19];
 const OPENS = { 1: 1, 16: 1, 38: 1, 23: 1, 19: 1, 21: 2, 29: 2, 42: 2, 15: 3, 9: 4, 8: 4, 25: 5, 39: 5, 20: 6, 40: 9, 37: 10, 41: 11, 43: 11, 45: 13, 46: 14 };
 for (const m of MORE) OPENS[m.id] = m.opens;
 export const opensAt = id => OPENS[BECOMES[id]?.[0] ?? id] ?? 61; // 61: only after the Iron Sovereign
-export const ownsSpell = (h, id) => Number.isInteger(id) && id > 0 && (isSpell(id) || Object.hasOwn(BECOMES, id)) && (!!h.sovereign || !!h.open || h.level >= opensAt(id)); // open: the switch for trying everything (hero.js), only for who may (core.js)
+export const ownsSpell = (h, id) => Number.isInteger(id) && id > 0 && (isSpell(id) || Object.hasOwn(BECOMES, id)) && (!!h.sovereign || !!h.open || reachOf(h) >= opensAt(id)); // open: the switch for trying everything (hero.js), only for who may (core.js)
 
 // ---- at most one ultimate in a set, the unseen fourth place counts too. Here and nowhere else; hero.js asks it before it saves a set.
 export const isUltimate = id => SPELLS[id]?.class === 'ultimate';
@@ -126,7 +127,7 @@ const OWNER = Object.fromEntries(Object.entries(PERSONS).flatMap(([who, q]) => q
 export const ownerOf = id => OWNER[id] ?? null; // null: for everybody
 export const mayUse = () => true; // nobody is refused for who he is. Only for pages from before 26-12 that still ask
 // The four that play. h: the save, set: four saved numbers
-export const setFor = (h, set = h.skills) => playSet(set, h.level, h.sovereign || !!h.open);
+export const setFor = (h, set = h.skills) => playSet(set, reachOf(h), h.sovereign || !!h.open);
 // The first time you are somebody: what is another person's own makes place for your own of that class, so you see your own colour at once.
 // A start and no rule: choose what you like after it.
 export function startFor(h, set = h.skills) {

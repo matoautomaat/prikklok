@@ -73,7 +73,7 @@ export const newPlayer = now => ({
   helped: 0, nine: true, pace: { n: 60, d: 12, g: 30, t: 10, u: 4, at: now }, done: [],
 });
 // A save from before the lanterns and the temples: what it had stays as it was, the new things come beside it.
-function renew(p, list) {
+function renew(p, list, shown) {
   Object.assign(p, found(p)); // from before the lucky cats
   p.homes ??= {}; p.tales ??= {}; // from before the visitors, and the princesses
   onePal(p, list);
@@ -83,7 +83,8 @@ function renew(p, list) {
     const n = fullByNow(p.pages) * PAGE_GIFT.lanterns.gold;
     if (n) { p.bag.lanterns.gold = Math.min(LIMIT.lanterns, (p.bag.lanterns.gold | 0) + n); p.present = { lanterns: { gold: n } }; }
   }
-  const mended = mendHero(p.hero); // before the line below: this one is for every save, also one that is up to date. true: tell the phone
+  const mended = mendHero(p.hero, shown); // before the line below: this one is for every save, also one that is up to date. true: tell the phone
+  if (p.hero?.before && p.depths?.run?.base > p.hero.level) Object.assign(p.depths.run, { base: p.hero.level, fight: null }); // LEVELS: a walk below that was begun before goes on at your level now, the same room once more
   if (p.v >= 2) return mended;
   const n = newPlayer(p.at);
   p.bag = { ...n.bag, ...p.bag };
@@ -588,7 +589,7 @@ export function createCore(db, world = WORLD, realtime = null, { turns = false }
     return among(l => wildThen(id, now, l)); // BUSY: a short life
   }
 
-  async function run({ staff, tester = false, name = '', action, args = {}, now, roll = Math.random }) {
+  async function run({ staff, tester = false, shown = false, name = '', action, args = {}, now, roll = Math.random }) {
     if (typeof action !== 'string' || (action !== 'hello' && !own(act, action))) no('bad', 'Unknown action.');
     if (!args || typeof args !== 'object' || Array.isArray(args)) no('bad');
     const rid = args.rid;
@@ -596,11 +597,11 @@ export function createCore(db, world = WORLD, realtime = null, { turns = false }
     const dice = typeof roll === 'function' ? roll : () => roll;
     return db.tx(staff, async t => {
       const p = await t.player() ?? newPlayer(now), list = await t.creatures(), x = { t, p, list, now, args, staff, tester, roll: dice, left: [], stars: [] };
-      const mended = renew(p, list);
+      const mended = renew(p, list, shown); // shown: LEVELS, rebase in mood.js
       // the same call again: the same answer, with everything as it is now
       const before = rid && p.done.find(d => d.rid === rid);
       if (before && mended) await t.savePlayer(p);
-      if (before) return answer(x, mended ? { ...before.out, crown: true } : before.out, Object.keys(PARTS), list, true);
+      if (before) return answer(x, mended === true ? { ...before.out, crown: true } : before.out, Object.keys(PARTS), list, true);
       if (!pace(p, now, action)) no('slow');
       const parts = new Set(), touched = new Map();
       x.part = (...names) => { for (const n of names) parts.add(n); };
@@ -691,7 +692,7 @@ export function createCore(db, world = WORLD, realtime = null, { turns = false }
           if (n) { Object.assign(out, gain(p.hero, n)); out.heroXP = n; x.part('hero'); }
         }
       }
-      if (mended) out.crown = true; // the same word as after beating the Sovereign (hero.js): the phone tells it once
+      if (mended === true) out.crown = true; // the same word as after beating the Sovereign (hero.js): the phone tells it once
       if (x.stars.length) out.stars = x.stars;
       p.rev++;
       if (rid && action !== 'hello') p.done = [...p.done, { rid, out }].slice(-12);

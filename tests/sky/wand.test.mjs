@@ -38,7 +38,7 @@ test('you may walk while you cast, a dodge breaks it off, and a shield goes with
 });
 test('everybody has a first wand: a new save, and an old one once, also not again after it was taken apart', () => {
   assert.ok(heroOf({}).bag.includes('wand0')); const h = heroOf({}); h.bag = h.bag.filter(i => i !== 'wand0'); h.found = h.found.filter(i => i !== 'wand0');
-  const old = JSON.parse(JSON.stringify(h)); assert.equal(mendHero(old), true); assert.ok(old.bag.includes('wand0') && old.found.includes('wand0')); assert.equal(old.gear.weapon, h.gear.weapon, 'what you hold stays');
+  const old = JSON.parse(JSON.stringify(h)); assert.equal(mendHero(old), 'more', 'something to tell the phone, but no crown'); assert.ok(old.bag.includes('wand0') && old.found.includes('wand0')); assert.equal(old.gear.weapon, h.gear.weapon, 'what you hold stays');
   old.bag = old.bag.filter(i => i !== 'wand0'); mendHero(old); assert.ok(!old.bag.includes('wand0'));
   assert.equal(ITEMS.comet.family, 'wand'); assert.equal(Array.from({ length: 7 }, (_, i) => ITEMS['wand' + i]).filter(Boolean).length, 7);
 });

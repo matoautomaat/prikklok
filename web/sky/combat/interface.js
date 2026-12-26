@@ -2,6 +2,7 @@ import { nameOf } from '../echo/rules/grow.js';
 import { BY_ID, FAMILIES } from '../echo/rules/species.js';
 import { GIANT } from '../echo/rules/giants.js';
 import { heroOf, ITEMS } from './profile.js';
+import { shownOf } from '../echo/rules/mood.js'; // LEVELS
 import { REACTIONS } from './rt_skills.js';
 import { glyph } from './glyph.js';
 import { createDiamond } from './diamond.js';
@@ -84,7 +85,7 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
     card.hold(true); // REWARD: what was not read yet comes back after this fight
     journey.hidden = true; wild = !!n.wild;
     const h = heroOf(store.state); hp.querySelector('strong').textContent = user || t('who.' + save.look.who);
-    hp.querySelector('b').textContent = h.level;
+    hp.querySelector('b').textContent = shownOf(h);
     practice = n.practice || null; bar.classList.toggle('is-practice', !!practice); bar.classList.remove('is-quiet'); plate(F.primary);
     root.classList.remove('rt-near'); diamond.size(cw, ch); diamond.begin(F); spellsNow = F.stats.skills.length; hints.begin();
   }
