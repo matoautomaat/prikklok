@@ -22,7 +22,7 @@ export const ROAD = [...L.ROADS.lakes, ...['fields', 'garden', 'temple', 'wood',
 export const BAY = L.ROADS.bay; // the other road from the wharf: to the Bell Spire
 export const OUTER = [[17, 4], [25, -5], [38, -9], [49, -5.5], [55.4, -2.6]].map(q => to('plough', ...q)); // past the grove, for who wants no trouble there
 export const POOL = { x: X('croaker', -42), z: Z('croaker', 4), r: 7.5, y: -.42 }, GROVE = { x: X('plough', 45), z: Z('plough', 14), r: 11 }, TOWER = { x: X('bells', -21), z: Z('bells', -43), y: BELLS, h: 21, gap: 1.5 };
-export const STAG = { x: X('bells', -22), y: BELLS, z: Z('bells', -27), r: 19, home: 20 }, STAND = { x: X('bells', -9.5), y: BELLS, z: Z('bells', -26.5) };
+export const STAG = { x: X('bells', -22), y: BELLS, z: Z('bells', -27), r: 19, home: 20, wall: 20.2 }, STAND = { x: X('bells', -9.5), y: BELLS, z: Z('bells', -26.5) };
 export const TOAD = { x: X('croaker', -37), z: Z('croaker', 1.5) };
 export const BOAR = { x: X('plough', 43.5), z: Z('plough', 8.6) }, ROOTS = [[37.4, 10.6, 1.2], [50, 9.4, 1.2], [46.8, 1.4, 1.25], [38.6, 1.8, 1.15], [46.4, 20.4, 1.25], [36.4, 19.4, 1.15]].map(q => to('plough', ...q)); // x, z, half as wide as they are: what it runs its tusks into; .52 high: more than a step (.42) stops a run, more than .57 is no floor any more for combat/profile_ground.js, and it hides nobody
 export const BASIN = { x: X('bells', -22), z: Z('bells', -31.7), r: 2.1 };
@@ -124,7 +124,7 @@ export function makeCourse({ level = 2 } = {}) {
   { const { x, z } = TOAD, sx = x - 3, sz = z + 8.6; C.guards.push({ id: 'croaker', giant: true, x, y: at(x, z), z, yaw: 0, stand: { x: sx, y: at(sx, sz), z: sz, yaw: atan2(x - sx, z - sz) }, r: 15, name: ['Pearl Croaker', '珠蟾'], team: [['croaker', GIANT.croaker.level]], notice: 8, begins: 5.2 }); }
   // ---- Maple Plough, north of the road through the grove: who keeps to the road is left alone, and past the grove goes the outer road
   { const { x, z } = BOAR, sx = x - 4.6, sz = z + 6.6; C.guards.push({ id: 'plough', giant: true, x, y: at(x, z), z, yaw: 0, stand: { x: sx, y: at(sx, sz), z: sz, yaw: atan2(x - sx, z - sz) }, r: 15, name: ['Maple Plough', '枫犁'], team: [['plough', GIANT.plough.level]], notice: 7, begins: 4 }); }
-  country(K, C, { at, near });
+  country(K, C, { at, near, STAG });
   K.seal({ finish: { x: 0, y: 1e9, z: -500 }, sea: () => -45, wide: 320, zones: [{ key: 'bellwater', z1: 200, z0: -340 }] });
   return C;
 }

@@ -5,7 +5,7 @@
 The picture is drawn from `web/sky/places/bellwater_land.js`; the ground is built from the same file.
 Again: `NODE_PATH=$(npm root -g) node docs/world/bellwater-map.mjs`.
 
-**State: grey ground.** All of it can be walked, from the wharf to Bellhart and to the bay, both ways (`tests/sky/bellwater.test.mjs`), and it was walked in the page at tier low. The regions are not painted yet: the names below that have no picture in the game (houses, orchard, stairs under water, ferns, heather, boats, the two gates) are the plan.
+**State: every region has its first coat.** All of it can be walked, from the wharf to Bellhart and to the bay, both ways (`tests/sky/bellwater.test.mjs`). The boat, both gates, both princess tales and the three giants were played in the page at the low setting, by programs in a software-drawing browser (the Pearl Croaker only lost to). A drystone wall closes the ground of Bellhart, where the small land ended in a cliff: who is outside for four seconds has left the fight. Not there yet: the stairs that go on under the water of the Drowned Temple, a water wheel, hens and a dog.
 
 Changed since the first map: that one could be cut short by hopping down low cliffs, and a princess still stood beside the harbour. Now there are two storeys, the low country in the south and the high country in the north, with a cliff of 8 m between them, and ridges that close the straight lines. The Trader's stall and the Bell Spire moved to a bay of their own in the south-east, the Seven Small Beds to the orchards.
 
@@ -34,7 +34,9 @@ The village and the temple are resting places on the way, not main places: from 
 The shortest way there is (walk, one jump up, drop up to 7 m; the measuring tool of the world architect): wharf → Croaker 46 s, wharf → Spire Bay 47 s, Croaker → Beds 54 s, Beds → Plough 45 s, Plough → Bellhart 63 s, wharf → Bellhart 168 s.
 Going back is quicker, because you may jump down: Bellhart → wharf 111 s on foot. The rail and the roofs are quicker still. Beds → Croaker is 31 s that way.
 
-Every 15 to 20 s something small. Spots kept free for the building blocks of `docs/echo-isles/DISCOVER.md`: `bench` Heron Ridge, `flock` pastures and lakes, `wreck` lakes, `nest` reed bank, `scarecrow` fields, `gate` orchard, `shrine` Drowned Temple, `tree` mossy wood, `cave` behind the waterfall, `spring` and `harp` moor.
+Every 15 to 20 s something small. Eleven things to discover are laid down (`FOUND` in `places/bellwater_country.js`): bench, nest, flock, cave, wreck, harp, ruin, spring, tree and two gates.
+
+Monsters: 21 homes, 19 of them with a round of 2.2 m or more, so the packs of two to five (`claude/w-demons`, not in here yet) come by themselves when that branch is joined, bigger where the levels are higher.
 
 ## Regions
 ![the regions at noon, in the evening and at night](bellwater-regions.webp)
@@ -64,4 +66,4 @@ A save from the small land goes to the moved piece it stood on, otherwise to the
 1. Turtle size 3 with its middle at z −108: far view, belly, map picture, shadow box.
 2. Ground, grass and shadows per cell: at the low setting this land has nine times as much grass to sow.
 3. A save that stands on a spot which is now inside a cliff or under a plateau: put it on the ground above, or at the nearest checkpoint.
-4. A boat that carries you along a line of points (lakes and river), if you make one; otherwise I make it in my own folder.
+4. A boat: made here (`echo/bellwater/boat.js`), a floor that moves (`C.raft`).

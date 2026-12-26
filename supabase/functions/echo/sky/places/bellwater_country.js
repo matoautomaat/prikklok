@@ -20,7 +20,7 @@ export const FOUND = [['bench', -60, -236, 'basalt', 22, PI], ['nest', -136, 14,
   ['gate', -10, -78.4, 'moss', 10, 0, 'bw_gate_orchard'], ['gate', 186, -77.4, 'moss', 16, 0, 'bw_gate_root']]; // they look south, down their stairs: you lift the bar from the north, above
 export const RAFT = { r: 1.7, y: -.2 }; // the reed boat: half as wide as it is, and its floor
 
-export function country(K, C, { at, near }) {
+export function country(K, C, { at, near, STAG }) {
   const R = dice(20261226), slopes = C.solids.filter(q => q.kind === 'ramp' || ['ledge', 'hanging', 'bridge'].includes(q.name)), things = [];
   const wet = (x, z, r) => C.water.some(q => q.blobs.some(([a, b, e]) => hypot(q.x + a - x, q.z + b - z) < e + r));
   const free = (x, z, r, road = 2.2) => near(x, z) > r + road && !wet(x, z, r) && C.homes.every(q => hypot(q.x - x, q.z - z) > r + q.r + 1.4) && C.finds.every(q => hypot(q.x - x, q.z - z) > r + 1.6) && C.guards.every(q => hypot(q.x - x, q.z - z) > r + (q.r || 12) + 1)
@@ -30,7 +30,7 @@ export function country(K, C, { at, near }) {
   // a few of a kind somewhere in a round: [x, z, size, turn]
   const strew = (n, spots, r, road, f, tries = 14) => { const l = []; for (let i = 0; i < n * tries && l.length < n; i++) { const [a, b, e] = spots[i % spots.length], u = R() * TAU, k = sqrt(R()) * e, x = a + sin(u) * k, z = b + cos(u) * k; const s = R(), t = R() * TAU; if (!free(x, z, r, road)) continue; keep(x, z, r); l.push([x, z, s, t]); f?.(x, z, s, t); } return l; };
   const tree = (name, lo, more) => (x, z, s, a) => { const k = lo + more * s; K.decor(name, x, at(x, z) - .05, z, a, k); post(x, z, .36 * k, 3, 'tree'); }, small = (name, lo, more) => (x, z, s, a) => { K.decor(name, x, at(x, z) - .04, z, a, lo + more * s); };
-  const O = C.country = { houses: [], stilts: [], decks: [], gates: [], walls: [], herds: HERDS, elders: [], blossoms: [], columns: [], stones: [], heather: [], hay: [], sills: [], ferns: [], shrooms: [], shells: [] };
+  const O = C.country = { houses: [], stilts: [], decks: [], gates: [], walls: [], fold: [], herds: HERDS, elders: [], blossoms: [], columns: [], stones: [], heather: [], hay: [], sills: [], ferns: [], shrooms: [], shells: [] };
 
   const front = (x, z) => { let best = 1e9, yaw = 0; for (let i = 0; i < 32; i++) { const a = i / 32 * TAU, d = near(x + sin(a) * 6, z + cos(a) * 6); if (d < best) { best = d; yaw = a; } } return yaw; };
   for (const [kind, x, z, hue, level, yaw = front(x, z), id = 'bw_' + kind] of FOUND) { lay(K, C, kind, { id, x, z, yaw, hue, level }); keep(x, z, ROOM[kind] + 1); if (kind === 'nest') for (const d of [5, 9, 13]) keep(x + sin(yaw) * d, z + cos(yaw) * d, 2);
@@ -62,6 +62,9 @@ export function country(K, C, { at, near }) {
   strew(8, [[110, -156, 12], [92, -152, 10], [130, -194, 7]], 1, 1.4, tree('bamboo', 1.1, .5)); strew(14, [[120, -168, 14], [120, -100, 20]], .8, 1, small('bush', .8, .6));
 
   // ---- the moor
+  // a drystone wall round the ground of the stag. The small land ended there; who is outside for four seconds has left the fight, so something has to stop you both. Open for the road and the chime
+  for (let i = 0; i < 28; i++) { const a = i / 28 * TAU, x = STAG.x + sin(a) * STAG.wall, z = STAG.z + cos(a) * STAG.wall; if (hypot(x + 62.6, z + 206.6) < 4.2 || hypot(x + 97, z + 203) < 3.6 || Math.abs(at(x, z) - STAG.y) > .3) continue; K.box(x, STAG.y + 1.4, z, 2.3, .4, { ...none, h: 1.5, name: 'fold', yaw: a, turns: true }); O.fold.push([x, STAG.y, z, a]); keep(x, z, 2.4); }
+  K.decor('rock_b', -73.9, STAG.y - .3, -195.9, .8, 1.7); post(-73.9, -195.9, 1.05, 1.6, 'rock'); // between its last stone and the cliff
   for (let i = 0; i < 9; i++) { const a = i / 9 * TAU, x = -20 + sin(a) * 8.4, z = -225 + cos(a) * 8.4, h = 2.4 + (i * 5 % 4) * .7; if (!free(x, z, .9, 1.4)) continue; keep(x, z, 1.4); post(x, z, .75, h, 'stone'); O.stones.push([x, at(x, z), z, h, a]); }
   O.heather = strew(70, [[-50, -222, 26], [-22, -224, 20], [-108, -204, 13], [-2, -226, 10]], .7, .3, small('heath', .55, .4)); strew(9, [[-52, -218, 28], [-104, -202, 12], [-20, -224, 20]], 1.2, 1.4, (x, z, s, a) => { K.decor(['rock_a', 'rock_b', 'rock_c'][Math.floor(s * 2.99)], x, at(x, z) - .1, z, a, 1 + s * .6); post(x, z, .9, .9, 'rock'); });
 

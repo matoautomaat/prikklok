@@ -70,3 +70,13 @@ test('the reed boat stays on the water, touches nothing, and you can step on it 
     for (const s of C.solids) if (['box', 'cyl'].includes(s.kind) && s !== r.solid && s.y > r.y - .3 && s.y - s.h < 2.4) { const c = Math.cos(s.yaw || 0), k = Math.sin(s.yaw || 0), u = x - s.x, v = z - s.z, X = Math.abs(u * c - v * k), Z = Math.abs(u * k + v * c); /* in its own turn */ assert.ok(Math.hypot(Math.max(0, X - (s.hx || s.r)), Math.max(0, Z - (s.hz || s.r))) > r.r, `${s.name} in its way at ${x} ${z}`); } } }
   assert.ok(long > 110, `${long}`); for (const e of [B[0], B.at(-1)]) assert.ok(C.solids.some(s => s.name === 'planks' && far([s.x + s.ux * s.lhz, s.z + s.uz * s.lhz], e) < r.r + .6), 'a stage at ' + e);
 });
+
+test('the ground of the stag is closed: wall, tower or cliff all round, open only for the road and the chime', () => {
+  const C = makeCourse(), folds = C.solids.filter(s => s.name === 'fold'), open = [];
+  for (let i = 0; i < 360; i++) { const a = i / 180 * Math.PI, x = STAG.x + Math.sin(a) * STAG.wall, z = STAG.z + Math.cos(a) * STAG.wall;
+    const wall = folds.some(s => { const dx = x - s.x, dz = z - s.z; return Math.abs(dx * Math.cos(s.yaw) - dz * Math.sin(s.yaw)) < s.lhx + .5 && Math.abs(dx * Math.sin(s.yaw) + dz * Math.cos(s.yaw)) < s.lhz + .4; }) || C.solids.some(s => s.name === 'rock' && Math.hypot(x - s.x, z - s.z) < s.r + .4 && s.y - STAG.y > 1.2);
+    if (!wall && Math.abs(C.ground(x, z) - STAG.y) < 1.2) open.push([x, z]); }
+  const strange = open.filter(([x, z]) => Math.hypot(x + 62.6, z + 206.6) > 7 && Math.hypot(x + 97, z + 203) > 6.5 && Math.hypot(x + 81, z + 235) > 6);
+  assert.deepEqual(strange.map(q => q.map(Math.round)), []); assert.ok(folds.length > 12);
+  for (const s of folds) assert.ok(s.y - STAG.y > 1.2, 'too low to stop anybody');
+});
