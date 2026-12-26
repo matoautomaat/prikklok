@@ -6,6 +6,12 @@
 // Never more than GROUP together, those who still come counted along; and never more than ROOM on their feet at once (combat/rt_late.js).
 // A yard may say more itself (keep_places.js): who: [...] (always these), band: a level to choose from, how: which way in fits there (its edge is lava, has a wall ...)
 export const GROUP = 8;
+// which ways in there are at a yard: only what is really there. door, perch: on which side of it they stand (x, z), a side where no road goes. A yard's own words go before these
+export const WAYS = {
+  dc1: { how: ['lava', 'drop'], perch: [0, -1] }, dc2: { how: ['gate', 'lava', 'drop'], door: [0, 1], perch: [0, -1] }, dc3: { how: ['lava'] }, dc4: { how: ['gate', 'lava', 'drop'], door: [1, 0], perch: [0, -1] },
+  dc5: { how: ['drop'] }, dc6: { how: ['gate', 'lava', 'drop'], door: [-1, 0], perch: [0, 1] }, // dc5 lies in the keep: there they fall from the dark above
+};
+export const wayOf = y => ({ ...WAYS[y.id], ...(y.how ? { how: y.how } : {}), ...(y.door ? { door: y.door } : {}), ...(y.perch ? { perch: y.perch } : {}) });
 const imps = n => Array.from({ length: n }, () => 'wickimp'), late = (how, who, left = 1, after = 14) => ({ how, who, left, after }), stone = (id, props = null) => [id, props, true];
 // from which level. Every step teaches one thing more: first who to strike first, then who comes behind you, then both
 export const BANDS = [
@@ -26,7 +32,7 @@ export const GUARDS = [
 ];
 const bandOf = (list, level) => { let best = list[0]; for (const b of list) if (level >= b.from) best = b; return best; };
 export function groupFor(y, R) {
-  const all = bandOf(y.role === 'guard' ? GUARDS : BANDS, y.band ?? y.level).packs, l = y.how ? all.filter(p => !p.late || y.how.includes(p.late.how)) : all, k = Math.floor(R() * l.length), p = y.who ? { who: y.who, late: y.late } : l[k];
+  const all = bandOf(y.role === 'guard' ? GUARDS : BANDS, y.band ?? y.level).packs, way = wayOf(y), l = way.how ? all.filter(p => !p.late || way.how.includes(p.late.how)) : all, k = Math.floor(R() * l.length), p = y.who ? { who: y.who, late: y.late } : l[k];
   const who = p.who.slice(0, GROUP), more = p.late ? p.late.who.slice(0, GROUP - who.length) : [];
-  return more.length ? { who, late: { ...p.late, who: more } } : { who };
+  return more.length ? { who, late: { ...p.late, who: more, ...(way.door ? { door: way.door } : {}) } } : { who };
 }

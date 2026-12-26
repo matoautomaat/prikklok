@@ -24,7 +24,7 @@ export function createLate(F, { at, half, late, add }) {
       }
       x = clamp(x, at.x - most, at.x + most); z = clamp(z, at.z - most, at.z + most);
       const q = { x, z }, d = dist(q, p); if (d < LATE.apart) { const a = yawTo(p, at) + turned * .7 * (k + 1), l = LATE.apart + .4; q.x = clamp(p.x + Math.sin(a) * l, at.x - most, at.x + most); q.z = clamp(p.z + Math.cos(a) * l, at.z - most, at.z + most); }
-      places.push(q);
+      const ax = Math.abs(q.x - at.x) >= Math.abs(q.z - at.z); q.out = how === 'gate' ? [side[0], side[1]] : ax ? [q.x < at.x ? -1 : 1, 0] : [0, q.z < at.z ? -1 : 1]; places.push(q); // out: the way over the edge
     }
   }
   const wake = e => { e.stone = false; e.born = LATE.wake; e.near = dist(e, F.player); emit(F, 'wake', e, { from: e, time: LATE.wake }); };
@@ -35,10 +35,10 @@ export function createLate(F, { at, half, late, add }) {
       let others = up(); // the ones on their feet
       for (const e of F.enemies) if (e.stone && e.hp > 0) { if (others <= 1 && !(on && list.length) || F.t > LATE.sleep) { wake(e); others++; } else e.born = LATE.stone; }
       if (!list.length) return;
-      if (!on) { if (others > late.left && F.t < late.after) return; on = true; lay(); next = F.t + (how === 'gate' ? .5 : .2); emit(F, 'late', { x: at.x, y: at.y, z: at.z }, { how, door: late.door || [0, 1], list: places.map((q, k) => ({ id: list[k].species, x: q.x, z: q.z })), time: LATE.born[how] }); }
+      if (!on) { if (others > late.left && F.t < late.after) return; on = true; lay(); next = F.t + (how === 'gate' ? .5 : .2); emit(F, 'late', { x: at.x, y: at.y, z: at.z }, { how, door: late.door || [0, 1], list: places.map((q, k) => ({ id: list[k].species, x: q.x, z: q.z, out: q.out })), time: LATE.born[how] }); }
       if (F.t < next || others >= LATE.room) return;
       const q = list.shift(), o = places[n++]; next = F.t + LATE.next;
-      add(q, { x: o.x, z: o.z, born: LATE.born[how], entry: how });
+      add(q, { x: o.x, z: o.z, born: LATE.born[how], entry: { how, out: o.out, time: LATE.born[how] } });
     },
   };
 }
