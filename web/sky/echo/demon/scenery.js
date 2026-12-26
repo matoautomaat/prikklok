@@ -10,6 +10,7 @@ export function extras(D) {
   const post = (look, r, y, l, o = {}) => first(r, l, (x, z, yaw) => { put('dk_pillar', x, y, z, { r, h: y - LAVA + .6 }); put(look, x, y, z, { yaw, ...o }); }); // on a pillar out of the lava, its top at y
   // all round a square, from the side you see most: [x, z, turned to the middle]
   const round = (q, d, turns) => turns.map(a => { const x = q.x + cos(a) * d, z = q.z + sin(a) * d; return [x, z, Math.atan2(q.x - x, q.z - z)]; }), deg = (...l) => l.map(a => a * PI / 180);
+  for (const y of YARDS) { const { door, perch } = wayOf(y); for (const [q, d] of [[door, 1.25], [perch, 4.6]]) if (q) taken.push([y.x + q[0] * (y.half + d), y.z + q[1] * (y.half + d), 4.5]); } // there they come from (way.js): nothing in front of it
   const [knell, ozmarel, vhorrak, vesper] = COURTS, big = q => q.half + 10;
 
   // the road out of the green: it warns you. Skulls on stakes, fires, and a dead tree with pale lights
@@ -40,5 +41,6 @@ export function extras(D) {
   put('dk_ruins', LAKE.x, LAVA, LAKE.z, { far, own: 'far' }); put('dk_volcano', VOLCANO.x, VOLCANO.y, VOLCANO.z, { k: VOLCANO.k, yaw: VOLCANO.yaw, own: 'volcano' }); put('dk_ash', -322, 42, -72, { k: 4.4, yaw: PI / 2, own: 'volcano' });
   return L;
 }
+import { wayOf } from '../rules/keep_groups.js';
 export const VOLCANO = { x: -318, y: -7, z: -70, yaw: PI / 2 - .2, k: 5 };
 export const spouts = D => [-1, 1].map(s => { const a = s * 27 * PI / 180, { KEEP } = D; return { x: KEEP.x + cos(a) * 20.5, z: KEEP.z + sin(a) * 20.5, y: KEEP.floor + 4.7, foot: D.LAVA, a, wide: .85 }; });

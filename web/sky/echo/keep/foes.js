@@ -29,6 +29,8 @@ export function createFoes(X) {
       } };
     } };
   }
+  // the bodies of who still comes are fetched while you walk up, or they would be late
+  let soon = 0; const asks = new Set(); function bring() { const B = X.parts?.beasts; if (!B) return; for (const f of foesAt(store.now(), land)) if (f.slot === 0 && f.yard.late && hypot(f.yard.x - me.x, f.yard.z - me.z) < 45) for (const q of f.yard.late.who) { const id = Array.isArray(q) ? q[0] : q; if (!asks.has(id)) { asks.add(id); Promise.resolve(B.load(id)).catch(() => asks.delete(id)); } } }
   const place = new Map(yards.map(y => [y.id, { id: y.id, area: 'keep', x: y.x, y: y.y, z: y.z, r: min(2.4, max(1, y.half - 2)), kind: 'grass', busy: 1, fierce: true, enter: y.enter, half: y.half, lava: -7 }]));
   // TOGETHER: a yard is taken again every 90 seconds; while a friend still fights the ones from before, they stay for you too and the next ones wait.
   // The service gives you a ticket for them because of his (rules/hunt.js, stillFought).
@@ -46,7 +48,7 @@ export function createFoes(X) {
   };
   return {
     lair: courts.length ? lair : null, lords, get ready() { return ready; }, get foes() { return ready ? there(store.now()).map(q => ({ ...q, stage: 1, place: place.get(q.home) })) : []; },
-    update(dt) { if (!asked && (again -= dt) <= 0) { again = .5; if (near()) load(); } if (ready) for (const q of lords.values()) q.update(dt); },
+    update(dt) { if (!asked && (again -= dt) <= 0) { again = .5; if (near()) load(); } if (ready) for (const q of lords.values()) q.update(dt); if (ready && (soon -= dt) <= 0) { soon = 1; bring(); } },
     dispose() { gone = true; for (const q of lords.values()) q.dispose(); if (hall) { hall.sprites.dispose(); hall.flats.dispose(); if (w.hall === hall) w.hall = null; } },
   };
 }

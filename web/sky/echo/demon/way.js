@@ -4,6 +4,8 @@
 // (store.state.giants, as echo/peak.js); while nobody lives there yet, when you have been there.
 import * as THREE from '../../../vendor/three-0.188.0/three-wok.min.js';
 import { createKeep } from '../keep/look.js';
+import { createDens } from './dens.js';
+import { wayOf } from '../rules/keep_groups.js';
 import { loadArt } from '../keep/stones.js';
 import { extras, spouts, VOLCANO } from './scenery.js';
 import { createEruption } from './eruption.js';
@@ -22,6 +24,7 @@ export function listOf(D) { // everything to draw, in the words of the pieces: y
     const g = D.parts.find(q => q.what === 'log').s; for (const a of [-1, 1]) put('kp_bearing', g.x + a * (g.hx + .15), LAVA, g.z, { h: g.y - g.hz - LAVA, yaw: a > 0 ? PI : 0 }); put('kp_round', q.x, q.y0 - .5, q.z, { r: 1.2, h: 1.2 }); put('kp_lift', q.x, q.y0 - .4, q.z, { r: 1.5, h: 6, on: q.on }); } put('kp_throne', throne.x, throne.y, throne.z, { yaw: PI / 2 });
   for (const q of COURTS) for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const x = q.x + a * 11.6, z = q.z + b * 11.6; if (a > 0 && b > 0) continue; /* there is a ring */ put(q.n % 2 ? 'kp_brazier' : 'kp_candles', x, q.y, z, { r: .7 }); }
   for (const y of YARDS) { put('kp_candles', y.x + y.half - .7, y.y, y.z - y.half + .7, { r: .6 }); if (y.role !== 'crowd') put('kp_brazier', y.x + y.half - .7, y.y, y.z + y.half - .7); }
+  for (const y of YARDS) { const { door, perch } = wayOf(y), far = y.half + 1.25; if (door) put('kp_den', y.x + door[0] * far, y.y, y.z + door[1] * far, { yaw: Math.atan2(-door[0], -door[1]) }); if (perch) put('kp_perch', y.x + perch[0] * (y.half + 4.6), y.y, y.z + perch[1] * (y.half + 4.6), { yaw: Math.atan2(-perch[0], -perch[1]) }); } // where they come from (rules/keep_groups.js)
   const g = COURTS[2]; for (const a of [-1, 1]) for (const b of [-1, 1]) put('kp_chain', g.x + a * 12, g.y, g.z + b * 12, { to: [g.x + a * 5, g.y + 26, g.z + b * 5] });
   const S = 21; for (let i = 0; i < 34; i++) { const a = i * 2.39996, k = (i * 37 % S) / S, x = D.LAKE.x + cos(a) * D.LAKE.hx * (.93 + .12 * k), z = D.LAKE.z + sin(a) * D.LAKE.hz * (.93 + .12 * k); if (x < -76 && !YARDS.some(q => hypot(q.x - x, q.z - z) < q.half + 8)) put('kp_spike', x, LAVA - .5, z, { r: 3 + 4 * k, h: 7 + 15 * (1 - k) }); }
   for (const r of D.rings) put('kp_ring', r.x, r.y, r.z, { r: 1.2, ring: r });
@@ -54,6 +57,7 @@ export async function createWay(X) {
     again -= dt; if (k === away && !(k && again < 0)) return; away = k; again = 1.5; if (!k) { for (const [q, m] of taken) q.layers.mask = m; taken.clear(); }
     for (const g of w.scene.children) for (const o of [g, ...g.children]) if (o.isGroup && (o.name === 'nature' || o.name === 'turtle')) o.visible = o.name === 'nature' ? !k : k < 2; else if (k && OVER.test(o.name)) o.traverse(take);
   }
+  const dens = createDens({ w, K, list: all.filter(q => q.look === 'kp_den') });
   let told_ = false; function lava() { const q = p.breeze; if (q?.bow && q.lava && !hot) { play('steam'); w.fx.burst?.('stars', q.x0, D.LAVA + .4, q.z0); w.fx.burst?.('steam', q.x0, D.LAVA + .4, q.z0); X.input?.tick?.(30); if (!told_ && !told('lava')) { tell('lava'); ui.say(t('dc.lava'), { icon: 'lantern', ms: 3000 }); } told_ = true; } hot = !!(q?.bow && q.lava); }
 
   return {
@@ -64,8 +68,8 @@ export async function createWay(X) {
       const d = hypot(me.x - D.gate.x, me.z - D.gate.z); if (gate < 1 && d < 13) { gate = min(1, gate + dt / 1.4); K.gate(gate); }
       const { KEEP } = D, deep = hypot(me.x - KEEP.x, me.z - KEEP.z) < KEEP.r + .3 && me.y > KEEP.floor - 1 && me.y < KEEP.roof - 2; if (deep !== inside) { inside = deep; K.inside(deep); }
       hush(deep ? 2 : me.x < -103 || away && me.x < -98 ? 1 : 0, dt);
-      K.update(dt, now, me, 1); E?.update(now, w.renderer?.domElement?.height || 800, fov?.fov); burn(now); step(dt); lava();
+      K.update(dt, now, me, 1); dens.update(dt); E?.update(now, w.renderer?.domElement?.height || 800, fov?.fov); burn(now); step(dt); lava();
     },
-    dispose() { hush(0); fire.dispose(); geo.dispose(); E?.dispose(); K.dispose(); },
+    dispose() { hush(0); fire.dispose(); geo.dispose(); E?.dispose(); dens.dispose(); K.dispose(); },
   };
 }
