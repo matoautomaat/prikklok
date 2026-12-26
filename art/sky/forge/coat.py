@@ -24,7 +24,8 @@ def wood(B, m, cols=('#22140e', '#4a2e1e', '#74503a', '#a67e58'), seed=0, along=
     a = unit(np.array(along, float)); t = B.P[m] @ a; q = (B.P[m]-t[:, None]*a)*fine; g = paint.noise(np.c_[q[:, 0]+q[:, 2], q[:, 1], t*9], 1, seed); v = .28+.5*g+.3*(B.fbm(8, seed+2, m=m)-.5)+.2*np.clip(B.slope[m], -1, 1); return mix(ramp(v, *cols), hexa(cols[3]), B.wear[m]*.6)*shut(B, m, .3)
 class Coat(Body):
     def __init__(s, work, size=1024):
-        super().__init__(f'{work}/bare.npz', f'{work}/bake.npz', size); s.work = work; s.pieces = json.load(open(f'{work}/pieces.json')); s.tri_piece = np.load(f'{work}/bare.npz')['of']; s.piece = s.tri_piece[s.of]
+        z = dict(np.load(f'{work}/bare.npz')); s.where = z['U'].copy(); s.twin = z.get('twin', np.zeros(len(z['V']), bool)); z['U'] = z['U']+s.twin[:, None]*np.array([2., 0]); np.savez(f'{work}/first.npz', **z)       # what borrows the place of its twin is not painted: it lies beside the picture
+        super().__init__(f'{work}/first.npz', f'{work}/bake.npz', size); s.work = work; s.pieces = json.load(open(f'{work}/pieces.json')); s.tri_piece = np.load(f'{work}/bare.npz')['of']; s.piece = s.tri_piece[s.of]
         h = np.stack([s.hx, s.hy, s.hz], 1); bad = np.linalg.norm(h, axis=1) < .5; s.fine = np.where(bad[:, None], s.n, unit(h)); s.slope = np.clip(((s.fine-s.n) @ LIGHT)*1.6, -1, 1); s.near = np.minimum(s.near, .45+.55*np.clip(s.pit, 0, 1)); s.point = s.crest.copy()
         s.wear = ss(.53, .66, s.crest)*ss(.30, .62, s.fbm(30, 5, 3)+.25*ss(.6, .8, s.crest)); s.hollow = np.clip(ss(.48, .38, s.crest)+ss(.75, .35, s.pit), 0, 1); s.edge = .0062*(1-s.wear); s.fold = .006*(1-s.hollow)
         s.glow = np.zeros(len(s.P)); s.shine = np.zeros(len(s.P))
@@ -44,7 +45,9 @@ class Coat(Body):
         k = 1+up*np.clip(s.slope, 0, 1)-down*np.clip(-s.slope, 0, 1)-pit*np.clip(1-s.pit, 0, 1); k = k if m is None else np.where(m, k, 1); return C*k[:, None]
     def pointwise(s, X):
         """A value per dot -> per point of the body."""
-        z = np.load(f'{s.work}/bare.npz'); tri, bar = paint.texels(s.U, s.F, s.S); o, w = np.zeros(len(s.V)), np.full(len(s.V), 1e-9); f = s.F[tri[s.m]]; b = np.clip(bar[s.m], 0, 1)**2; [(np.add.at(o, f[:, i], b[:, i]*X), np.add.at(w, f[:, i], b[:, i])) for i in range(3)]; return np.clip(o/w, 0, 1)
+        z = np.load(f'{s.work}/bare.npz'); tri, bar = paint.texels(s.U, s.F, s.S); o, w = np.zeros(len(s.V)), np.full(len(s.V), 1e-9); f = s.F[tri[s.m]]; b = np.clip(bar[s.m], 0, 1)**2; [(np.add.at(o, f[:, i], b[:, i]*X), np.add.at(w, f[:, i], b[:, i])) for i in range(3)]; o = np.clip(o/w, 0, 1)
+        if s.twin.any(): o[s.twin] = o[~s.twin][Tree(s.where[~s.twin]).query(s.where[s.twin])[1]]
+        return o
     def done(s, C):
         """Writes the picture, the painted body and what shines or glows."""
-        im = s.save(np.clip(C, 0, 1), f'{s.work}/paint.png'); write(f'{s.work}/body.glb', s.V, s.N, s.U, s.F, im, 95); np.savez_compressed(f'{s.work}/points.npz', glow=s.pointwise(s.glow), shine=s.pointwise(s.shine)); return im
+        im = s.save(np.clip(C, 0, 1), f'{s.work}/paint.png'); write(f'{s.work}/body.glb', s.V, s.N, s.where, s.F, im, 95); np.savez_compressed(f'{s.work}/points.npz', glow=s.pointwise(s.glow), shine=s.pointwise(s.shine)); return im

@@ -24,7 +24,8 @@ Work and pictures go to `$FORGE_OUT/<id>` (else the temporary folder). Flags: `-
 | file | what for |
 |---|---|
 | `solid.py` | clay: `ball limb muscle box ring turned prism`, joined with `melt cut keep`, `crust` = a plate that follows the body, `human()` `hand()` `foot()` `skull()`, `noise dents ridge crack curl` for skin and ornament |
-| `smithy.py` | pieces: `s.solid` clay to skin, `s.sweep` horn rope strap, `s.cloth` one torn sheet with folds and real cloth simulation, `s.mane` locks, `s.library` a changed library part. Then reduces, unwraps and measures |
+| `smithy.py` | pieces: `s.solid` clay to skin, `s.sweep` horn rope strap, `s.cloth` one torn sheet with folds and real cloth simulation, `s.mane` locks, `s.wheel` gong, shield or barrel with round clean faces, `s.library` a changed library part. Then reduces, unwraps and measures |
+| `atlas.py` | places on the picture: cuts every piece into few flat parts, gives hidden parts little room, packs tight (xatlas) |
 | `coat.py` | paint: everything of `../paint_forge`, plus `B.on(names)`, `B.wear`, `B.hollow`, `B.slope`, `B.lit`, and `cloth gold hair wood` |
 | `packer.py` | to `../beasts/kit.py` for bones and three levels of detail |
 | `see.cjs` | picture through the unchanged game loader |
@@ -43,10 +44,23 @@ Work and pictures go to `$FORGE_OUT/<id>` (else the temporary folder). Flags: `-
 - Crowds: `--light` also writes `<id>_light.pack` (at most 1,800 triangles, small picture). The normal pack already has a middle and a far level inside.
 - One heavy run at a time. A full run takes 2 to 3 minutes here.
 
+## A sharp picture, and a far level that holds
+
+Learned on the Gongback, whose first round was blurry close by and broke up far away.
+
+- **Room on the picture** goes to what players see. `atlas.py` measures from 48 sides how visible each part is: an unseen part gets a quarter of the length, a visible one all of it. `dense=1.5` asks for more (face 2 to 3, front of a house 1.6).
+- **`same='post'`**: pieces made alike (posts, teeth, spikes, flowers) share one place, so ten cost as much as one. `twin=True` does this for a left and right pair. They get the same paint, so nothing on them may depend on where they stand.
+- **`far=` and `middle=`** say what is left of a piece in that level: `()` gone, `True` everything, for `s.sweep` the rows that stay (`far=[0, 3]`), for `s.wheel` the number of sides and which corners. Use it for small loose things (eyes, teeth, discs, ridges): made by itself they turn into shards. Leave big round shapes alone.
+- **Hang things from the surface function**, not from guessed numbers, and start them a little inside. In the far level the surface is flatter, so start deeper than looks needed.
+- **A thing on a round back** needs a foot: stones or a collar that sinks into both.
+- **Joints**: a ball in the colour of the leg, smaller than the leg. A ball of another stuff that sticks out reads as a mistake.
+- Fine white or black dots on the skin look sharp on the picture and like polka dots in the game. Thin cracks work better. They also cost kilobytes.
+
 ## Surroundings
 
 - `BLENDER`: the program (else `/home/user/tools/blender/blender`, 5.2).
 - `FORGE_LIBS`: folders with scipy and PIL for Blender's Python (found by itself from the Python you start with).
+- `xatlas` (MIT, `pip install xatlas` in the same Python): cuts and packs the picture. Without it Blender does that, and the picture is fuller of holes and so less sharp.
 - `FORGE_PARTS`: the private parts library, made by `../forge_parts.py` from private originals. It stays **outside** the project, like the originals of `empress.py`. Never commit it. Without it `husk` makes its second horn itself, and `gong` never needs it.
 - `NODE_PATH`: where playwright is, for the pictures.
 
@@ -58,6 +72,6 @@ Anything else from outside: CC0 only, and write source and licence here.
 ## Known limits
 
 - `human()` and `skull()` are a start, not a finished figure. The face is a plain mask: every new figure needs its own head work.
-- The far level of a figure with many loose pieces does not go as low as asked (the husk stops near 2,150 triangles, asked 1,300).
+- The far level of a figure with many loose pieces does not go as low as asked (the husk stops near 2,150 triangles, asked 1,300), unless the recipe says with `far=` what may go.
 - Bumps are painted for light from above and its right. They do not change when the body turns.
 - The cloth is drawn from one side, so its back shows as a dark shape. A creature's own `.js` can ask for both sides (`both: true`).
