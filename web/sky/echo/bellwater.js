@@ -32,7 +32,7 @@ export function createBellwater(X) {
     if (S.body && !plain) plain = afar(S, () => (fighting || lent || state !== 'drink' ? 0 : restful(hypot(me.x - STAG.x, me.z - STAG.z), w.tier === 'low')));
     if (S.in < 1 && S.body) { S.in = min(1, S.in + dt * 1.6); S.fade(S.in); }
     if (state === 'drink') { // asleep beside its water
-      if (S.body && S.what !== 'repose' && T > look) { look = T + 1.6; repose(S, ID); } S.lookAt(null).mood('calm');
+      if (S.body && S.what !== 'repose' && S.what !== 'enter' && T > look) { look = T + 1.6; repose(S, ID); } S.lookAt(null).mood('calm');
     } else if (state === 'alert') { S.lookAt(me.x, me.y + 1.4, me.z); const a = atan2(me.x - STAG.x, me.z - STAG.z), y = S.root.rotation.y, q = atan2(sin(a - y), cos(a - y)); S.place(STAG.x, STAG.y, STAG.z, y + max(-1.1 * dt, min(1.1 * dt, q))); S.walk(0, abs(q) > .1 ? .5 : 0); }
     if (d < 2.7 && d > .01 && !p.rail) { const k = min(2.7 - d, 6 * dt); p.x += (me.x - STAG.x) / d * k; p.z += (me.z - STAG.z) / d * k; } // nobody walks through it
   }

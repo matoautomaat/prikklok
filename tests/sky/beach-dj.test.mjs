@@ -14,7 +14,7 @@ test('the record: small, stereo, long enough for the loop and the music on both 
   assert.equal(i, b.length, 'whole frames to the end'); assert.ok(n * 1152 / 44100 >= T.length + 2 * T.pad, 'long enough');
 });
 test('the loop is whole bars, and every dance ends as it began when the record goes round', () => {
-  assert.equal(T.bars * 4 * 60 / T.bpm, T.length); for (const k in DANCES) assert.equal(T.bars * 4 % DANCES[k].beats, 0, k);
+  assert.equal(T.bars * 4 * 60 / T.bpm, T.length); for (const k in DANCES) if (!DANCES[k].song) assert.equal(T.bars * 4 % DANCES[k].beats, 0, k); // a dance with its own song is never danced to the record
   for (let ms = 0; ms < 9e4; ms += 700) { assert.ok(DANCES[D.danceAt(ms)]); assert.equal(D.danceAt(ms), D.danceAt(ms + 9e4 * 1e4)); const s = D.shineAt(ms); assert.ok(s >= 0 && s <= 1); assert.ok(Math.abs(s - D.shineAt(ms + 9e4 * 3)) < 1e-6); }
 });
 test('full on the dance floor, softer and duller with every step away, silent at the edge', () => {
@@ -22,11 +22,11 @@ test('full on the dance floor, softer and duller with every step away, silent at
   for (let d = 1; d < D.HEARD; d++) { assert.ok(D.loudAt(d) <= D.loudAt(d - 1)); assert.ok(D.clearAt(d) <= D.clearAt(d - 1)); assert.ok(D.clearAt(d, 1) < D.clearAt(d) * .5 && D.clearAt(d, 1) > 300); }
 });
 
-function stand({ x = STAGE.x + 4, z = STAGE.z, solids = [] } = {}) { // a sound card that only writes down what it is asked
+function stand({ x = STAGE.x + 4, z = STAGE.z, solids = [], dance } = {}) { // a sound card that only writes down what it is asked
   const log = { on: 0, off: 0, at: [], music: [] }, param = () => ({ value: 0, setTargetAtTime(v) { this.value = v; }, cancelScheduledValues() {} }), node = o => ({ connect() {}, disconnect() {}, ...o });
   const ctx = { currentTime: 0, sampleRate: 48000, createBufferSource: () => node({ context: ctx, start(t, o) { log.on++; log.at.push([t, o]); }, stop() { log.off++; } }), createBiquadFilter: () => (log.low = node({ frequency: param(), Q: param() })), createGain: () => node({ gain: param() }), createStereoPanner: () => node({ pan: param() }), decodeAudioData: async () => ({ duration: 90.4 }) };
   const audio = { quiet: false, music: m => log.music.push(m), tap: { ctx, mus: node(), musWet: node(), loud: 1, music: .6 } }, me = { x, y: 0, z }; let now = 1.8e12 + 12345;
-  const J = D.createDJ({ X: { C: { ground: () => 0, solids }, me, audio, same: { now: () => now }, w: { scene: new THREE.Group(), camera: new THREE.PerspectiveCamera() } }, get: async () => new ArrayBuffer(8) });
+  const J = D.createDJ({ X: { C: { ground: () => 0, solids }, me, audio, dance, same: { now: () => now }, w: { scene: new THREE.Group(), camera: new THREE.PerspectiveCamera() } }, get: async () => new ArrayBuffer(8) });
   return { J, log, audio, me, ctx, run(s, fight = false) { let r; for (let i = 0; i < s * 60; i++) { now += 1000 / 60; ctx.currentTime += 1 / 60; r = J.update(1 / 60, fight); } return r; }, jump(ms) { now += ms; }, now: () => now };
 }
 const tick = () => new Promise(r => setTimeout(r, 5));
@@ -46,4 +46,8 @@ test('a rock in between makes it dull and softer, a palm does not', async () => 
 test('the button: another track, silence, and round again; the music of the land waits only while something plays', async () => {
   const S = stand(); S.J.set('night'); S.run(.1); await tick(); S.run(1); const seen = [S.J.label]; S.J.hold(true); assert.equal(S.audio.quiet, true); S.J.next(); assert.equal(S.run(.1), false); assert.ok(!S.J.playing); assert.equal(tempo.bpm, 0); seen.push(S.J.label); S.J.next(); seen.push(S.J.label); S.J.hold(false); assert.equal(S.audio.quiet, false); assert.deepEqual(S.log.music, ['off', 'walk']); S.J.next(); assert.equal(S.J.pick, 'night');
   assert.equal(new Set(seen).size, 3); for (const k of D.PICKS) for (const [en, cn] of Object.values(D.SAY[k])) { assert.match(en, /^[ -~]+$/); assert.match(cn, /[一-鿿]/); } S.J.dispose();
+});
+test('a dance with a song of its own: the record waits, and comes back in the bar where everybody is', async () => {
+  let tune = ''; const S = stand({ dance: () => ({ tune }) }); S.J.set('night'); S.run(.1); await tick(); S.run(1); assert.ok(S.J.playing); tune = 'shore'; S.run(1); assert.ok(S.J.playing, 'a dance on his beat');
+  for (const k of ['kite', 'fan']) { tune = k; assert.equal(S.run(1), true, 'the music of the land stays away'); assert.ok(!S.J.playing, k); tune = ''; S.run(1); assert.ok(S.J.playing); } assert.equal(S.log.on, 3); S.J.dispose();
 });

@@ -65,15 +65,15 @@ test('the own three have the colour of who casts them, everybody else the plain 
   const purple = dyeOf('masker', 37); assert.equal(dye(null, 0xffb030), 0xffb030); const [r, g, b] = rgb(dye(purple, 0xffb030)); assert.ok(b > r && r > g, 'gold becomes purple'); assert.equal(dye(purple, 0x8a8480), 0x8a8480, 'dust stays dust');
 });
 test('your own element hits 15 % harder as a spell, a blow of the weapon does not', () => {
-  const dealt = (who, element, skill) => { const F = createCombat({ player: { x: 0, y: 0, z: 0 }, enemies: [{ id: 'a', x: 1, y: 0, z: 0, hp: 9e6, maxHp: 9e6 }], stats: { ...statsOf(at(30, who)), crit: 0 }, seed: 3 }), e = F.enemies[0], was = e.hp; hit(F, e, 100, element, skill, { secondary: true }); return was - e.hp; };
+  const dealt = (who, element, skill) => { const F = createCombat({ player: { x: 0, y: 0, z: 0 }, enemies: [{ id: 'a', level: 30, x: 1, y: 0, z: 0, hp: 9e6, max: 9e6 }], stats: { ...statsOf(at(30, who)), crit: 0 }, seed: 3 }), e = F.enemies[0], was = e.hp; hit(F, e, 100, element, skill, { secondary: true }); return was - e.hp; };
   for (const [who, q] of Object.entries(PERSONS)) for (const el of ['fire', 'wind', 'water', 'ice', 'physical', 'gravity', 'shadow', 'light', 'lightning']) {
     assert.ok(Math.abs(dealt(who, el, 16) / dealt('own', el, 16) - (q.of.includes(el) || q.spells.includes(16) ? 1 + AFFINITY : 1)) < .012, who + ' ' + el); assert.equal(dealt(who, el, 0), dealt('own', el, 0));
   }
 });
 // Before level 10 not everybody has an own ultimate; the place would be filled by one that is weaker than a good basic spell. Everybody may choose
 // everything now, so there the strongest three of each are compared (node tests/sky/tools/own-force.mjs 6 best).
-const EARLY = { 5: { lan: [42, 38, 15, 16], asami: [39, 56, 15, 16], xin: [38, 15, 42, 16], bo: [56, 39, 15, 16], masker: [15, 56, 8, 16] },
-  8: { lan: [15, 39, 42, 16], asami: [16, 38, 15, 1], xin: [38, 39, 42, 16], bo: [50, 39, 16, 1], masker: [15, 8, 56, 16] } };
+const EARLY = { 5: { lan: [42, 15, 39, 16], asami: [38, 42, 15, 16], xin: [38, 15, 42, 16], bo: [38, 15, 42, 16], masker: [15, 38, 42, 16] },
+  8: { lan: [42, 15, 39, 16], asami: [16, 38, 15, 1], xin: [38, 42, 15, 16], bo: [50, 42, 39, 16], masker: [15, 39, 42, 16] } };
 test('nobody is much stronger than somebody else: a simple player, one giant and three animals together', () => {
   for (const level of [1, 5, 8, 12, 20]) {
     const all = Object.keys(PERSONS).map(who => { let s = 0; for (const many of [false, true]) for (let i = 1; i <= 6; i++) s += force(who, level, many, i * 7919, false, false, EARLY[level]?.[who]).sum; return s; }), mean = all.reduce((a, b) => a + b) / 5;
