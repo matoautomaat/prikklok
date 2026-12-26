@@ -11,7 +11,8 @@ export const open = async key => (key === 'isles' ? import('../../../web/sky/pla
 
 // is there something at (x, z) that a body standing at y bumps into?
 function walled(C, x, z, y) {
-  for (const s of C.near(x, z)) { if (s.gone || s.kind === 'land') continue; const top = s.kind === 'ramp' ? Math.min(s.y0, s.y1) : s.cy, foot = s.cy - s.h; if (top <= y + P.STEP || foot >= y + P.H) continue;
+  for (const s of C.near(x, z)) { if (s.gone) continue; if (s.kind === 'land') { const top = s.top(x, z); if (s.sd(x, z, s.face ? y + .6 : undefined) < 0 && top > y + UP && top - s.h < y + P.H) return true; continue; } // the cliff of a higher piece of land
+    const top = s.kind === 'ramp' ? Math.min(s.y0, s.y1) : s.cy, foot = s.cy - s.h; if (top <= y + P.STEP || foot >= y + P.H) continue;
     const dx = x - s.cx, dz = z - s.cz; if (s.kind === 'cyl' ? Math.hypot(dx, dz) < s.r + .2 : Math.abs(dx * Math.cos(s.cyaw || 0) - dz * Math.sin(s.cyaw || 0)) < s.hx + .2 && Math.abs(dx * Math.sin(s.cyaw || 0) + dz * Math.cos(s.cyaw || 0)) < s.hz + .2) return true; }
   return false;
 }
@@ -19,7 +20,8 @@ function walled(C, x, z, y) {
 export function walk(C, from, most = 4000) {
   const key = (i, j, y) => `${i},${j},${Math.round(y / 2)}`, best = new Map(), heap = [], push = o => { let i = heap.push(o) - 1; while (i) { const p = (i - 1) >> 1; if (heap[p].d <= o.d) break; heap[i] = heap[p]; i = p; } heap[i] = o; };
   const pop = () => { const t = heap[0], o = heap.pop(); if (heap.length) { let i = 0; for (;;) { let c = 2 * i + 1; if (c >= heap.length) break; if (c + 1 < heap.length && heap[c + 1].d < heap[c].d) c++; if (heap[c].d >= o.d) break; heap[i] = heap[c]; i = c; } heap[i] = o; } return t; };
-  const i0 = Math.round(from.x / G), j0 = Math.round(from.z / G); push({ i: i0, j: j0, y: floorAt(C, i0 * G, j0 * G, (from.y || 0) + 1), d: 0 }); let steps = 0;
+  const up = (x, z, y) => { for (const s of C.near(x, z)) if (!s.gone && s.kind === 'land' && s.sd(x, z, s.face ? y + .6 : undefined) < 0) { const top = s.top(x, z); if (top > y && top - s.h <= y) y = top; } return y; }; // a place noted at the height of the land under its hill: on the hill
+  const i0 = Math.round(from.x / G), j0 = Math.round(from.z / G); push({ i: i0, j: j0, y: up(i0 * G, j0 * G, floorAt(C, i0 * G, j0 * G, (from.y || 0) + 1)), d: 0 }); let steps = 0;
   while (heap.length && steps < 4e5) { const o = pop(), k = key(o.i, o.j, o.y); if (best.has(k)) continue; best.set(k, { d: o.d, i: o.i, j: o.j, y: o.y }); steps++; if (o.d > most) break;
     for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { if (!a && !b) continue; const i = o.i + a, j = o.j + b, x = i * G, z = j * G, y = floorAt(C, x, z, o.y + UP - P.STEP, .3); if (!(y > o.y - DROP) || y > o.y + UP || walled(C, x, z, y)) continue; if (best.has(key(i, j, y))) continue; push({ i, j, y, d: o.d + Math.hypot(a, b) * G }); } }
   return { size: best.size, to(p, near = 3.5) { let d = Infinity; for (const o of best.values()) if (Math.abs(o.i * G - p.x) <= near && Math.abs(o.j * G - p.z) <= near && Math.abs(o.y - (p.y || 0)) < 3.5 && Math.hypot(o.i * G - p.x, o.j * G - p.z) <= near) d = Math.min(d, o.d); return d; } };

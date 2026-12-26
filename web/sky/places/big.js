@@ -39,7 +39,7 @@ export function bigLand(C, K, o) {
   // ---- where the ship lies: as it was, at the new rim
   C.start = { x: wx, y: at(wx, wz), z: wz, yaw: PI }; C.jetty = { x: wx, y: 0, z: wz + 10, yaw: 0 };
   { const H = harbour(C, key); for (const q of [H, H.gate, H.ship, ...H.signs]) { q.x += wx; q.z += wz - 40; } }
-  turtle(C, { x: mx, y: 0, z: mz, size, yaw });
+  turtle(C, { x: mx, y: 0, z: mz, size, yaw, rim: 1.3 / size }); // a low rim: the land looks out over it
 
   const go = (k, x, z) => { const m = moved.find(q => q.key === k); return [x + m.to[0] - m.from[0], z + m.to[1] - m.from[1]]; };
   C.edition = edition; C.moved = moved; C.big = { key, size, regions: C.areas, passes, mains, mark, blend };
