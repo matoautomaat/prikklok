@@ -20,7 +20,7 @@ export function createFinds({ w, C, me, p, fx, audio, ui, t, lang, store, save, 
   const U = look.U, M = new THREE.Matrix4(), R = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), V = new THREE.Vector3(), S = new THREE.Vector3(), F = new THREE.Vector3();
   const put = (x, y, z, yaw, s, rx = 0, sy = s, rz = 0) => M.compose(V.set(x, y, z), Q.setFromEuler(E.set(rx, yaw, rz)), S.set(s, sy, s));
   const crowd = (geometry, material, n, cast) => { const m = new THREE.InstancedMesh(geometry, material, n); m.count = 0; m.visible = false; m.frustumCulled = false; m.castShadow = cast; m.receiveShadow = true; group.add(m); own.push(m); return m; };
-  const done = (m, n, near = 0, far = 99) => { m.count = n; m.visible = n > 0 && near < far; if (m.visible) m.instanceMatrix.needsUpdate = true; if (m.dark ??= m.castShadow) m.castShadow = near < 11; }; // a shadow only close by: each is a drawing more
+  const done = (m, n, near = 0, far = 99) => { m.count = n; m.visible = n > 0 && near < far; if (m.visible) m.instanceMatrix.needsUpdate = true; if (m.dark ??= m.castShadow) m.castShadow = near < (w.quiet?.level ? 6 : 11); }; // a shadow only close by: each is a drawing more
   const seen = (o, d, y = 0) => d < 5 || (o.x - camX) * F.x + (o.y + y - camY) * F.y + (o.z - camZ) * F.z > Math.max(-1.5, d * 0.4); let camX = 0, camY = 0, camZ = 0; // not what is behind you or far to the side
   const has = () => found(store.state); let mine = has(), T = 0, near = null, tick = 0, closed = false, quiet = 0;
 
@@ -48,7 +48,7 @@ export function createFinds({ w, C, me, p, fx, audio, ui, t, lang, store, save, 
   // only the wood throws a shadow: the bands and corners lie on it, and each shadow is a drawing more
   const body = [...part('chest').map(q => crowd(q.geometry, q.material, many, q.name === 'wood')), crowd(tg, gold, many, false)], lids = part('chest_lid').map(q => crowd(q.geometry, q.material, many, q.name === 'wood')), all = [...body, ...lids]; body[body.length - 1].name = 'trim';
   // further away the whole chest is one drawing instead of seven, shut or open: all its parts that share one sheet of paint
-  const NEAR = 20, paint = part('chest').at(-1)?.material, away = [0, 1].map(k => {
+  const NEAR = 20, CLOSE = 8 /* SPEED: in a fight sooner */, paint = part('chest').at(-1)?.material, away = [0, 1].map(k => {
     const turn = new THREE.Matrix4().compose(new THREE.Vector3(...HINGE), new THREE.Quaternion().setFromEuler(new THREE.Euler(-1.9 * k, 0, 0)), new THREE.Vector3(1, 1, 1)), out = { position: [], normal: [], uv: [], color: [] }, v = new THREE.Vector3();
     for (const [name, m] of [['chest', null], ['chest_lid', turn]]) for (const q of part(name)) if (q.material.map === paint.map) { const A = q.geometry.attributes, I = q.geometry.index; for (let j = 0; j < (I ? I.count : A.position.count); j++) { const i = I ? I.getX(j) : j; v.fromBufferAttribute(A.position, i); if (m) v.applyMatrix4(m); out.position.push(v.x, v.y, v.z); v.fromBufferAttribute(A.normal, i); if (m) v.transformDirection(m); out.normal.push(v.x, v.y, v.z); out.uv.push(A.uv.getX(i), A.uv.getY(i)); out.color.push(...(A.color ? [A.color.getX(i), A.color.getY(i), A.color.getZ(i)] : [1, 1, 1])); } }
     const g = new THREE.BufferGeometry(); for (const n in out) g.setAttribute(n, new THREE.Float32BufferAttribute(out[n], n === 'uv' ? 2 : 3)); own.push(g); const o = crowd(g, paint, many, false); o.name = 'chest far'; return o;
@@ -129,7 +129,7 @@ export function createFinds({ w, C, me, p, fx, audio, ui, t, lang, store, save, 
     // chests: shut they glimmer, a taken one stays open
     n = 0; close = 99; an[0] = an[1] = 0; for (const c of chests) {
       const d = Math.hypot(c.x - me.x, c.z - me.z); if (d > BIG) continue; const got = mine.treasures.includes(c.id); c.open += ((got ? 1 : 0) - c.open) * Math.min(1, dt * (c.on && T - c.on < 4 ? 1.7 : 6)); const q = c.on ? T - c.on : 99, wob = !got && d < 5 ? Math.max(0, Math.sin(T * 2.6)) ** 10 * 0.03 : 0;
-      if (seen(c, d) && d > NEAR) { const k = got ? 1 : 0; away[k].setMatrixAt(an[k]++, put(c.x, c.y, c.z, c.yaw, SIZE)); }
+      if (seen(c, d) && d > (w.quiet?.level ? CLOSE : NEAR)) { const k = got ? 1 : 0; away[k].setMatrixAt(an[k]++, put(c.x, c.y, c.z, c.yaw, SIZE)); }
       else if (seen(c, d)) { close = Math.min(close, d); put(c.x, c.y, c.z, c.yaw, SIZE, 0, SIZE, wob); for (const m of body) m.setMatrixAt(n, M); R.copy(M); put(...HINGE, 0, 1, -1.9 * c.open).premultiply(R); for (const m of lids) m.setMatrixAt(n, M); n++; }
       if (!got) { dot(c.x, c.y + 0.7, c.z, WARM, 0.3 + 0.08 * Math.sin(T * 1.8 + c.i), 3.2); if (d < 2.7 && Math.abs(c.y - me.y) < 1.8 && ground && !c.busy) offer(c.id, d, c.x, c.z, 'chest', t('do.open'), '', () => open(c)); }
       else if (q < 9) { const a = clamp(q / 0.9) * clamp((9 - q) / 2.5); dot(c.x, c.y + 0.75, c.z, WARM, 0.85 * a, 3.6); for (let i = 0; i < 9; i++) { const k = (T * 0.42 + i / 9) % 1, b = i * 2.4 + T * 0.8; dot(c.x + Math.sin(b) * (0.2 + k * 0.45), c.y + 0.6 + k * 1.9, c.z + Math.cos(b) * (0.2 + k * 0.45), i % 2 ? PALE : WARM, a * Math.sin(k * Math.PI) * 0.8, 0.34); } }
