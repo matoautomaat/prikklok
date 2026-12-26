@@ -43,8 +43,8 @@ test('a rare thing you had, one you wear, and the cloak of a level: the sum on t
   }
 });
 
-test('the rare ones: first those you miss, a double only when you have all three', () => {
-  const h = heroOf({}); h.bag = [...h.bag, 'echo', 'blood']; assert.equal(win(h, queue(0, 0), { hard: true }).loot, 'phoenix'); assert.equal(win(h, queue(0, 0, 0), { hard: true }).gained[0].dust, dustOf('echo'));
+test('the rare ones: first those you miss, a double only when you have all four', () => { // WAND: Falling Star came in between, 26-12-2026
+  const h = heroOf({}); h.bag = [...h.bag, 'echo', 'blood', 'comet']; assert.equal(win(h, queue(0, 0), { hard: true }).loot, 'phoenix'); assert.equal(win(h, queue(0, 0, 0), { hard: true }).gained[0].dust, dustOf('echo'));
 });
 test('an ordinary animal gives now and then something green and never better, a difficult one more often and from blue up, a giant always', () => {
   const many = (o, seed) => { const h = heroOf({}), r = dice(seed), kinds = new Set(); win(h, r); let n = 0; for (let i = 0; i < 3000; i++) { const bag = h.bag.slice(); h.bag = bag.filter(id => !ITEMS[id].rarity); const a = win(h, r, o), g = a.gained?.find(q => !q.level); assert.ok(a.heroXP > 0 && (o.boss || a.dust > 0)); if (g) { n++; kinds.add(ITEMS[g.id].rarity); } else assert.ok(!a.loot && !a.reached); } return [n / 3000, [...kinds].sort()]; };

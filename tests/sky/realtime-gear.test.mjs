@@ -13,7 +13,7 @@ const { createPeople, PEOPLE } = await import('../../web/sky/people.js');
 function toon() { const m = new T.MeshBasicMaterial(); m.sk = { u: { skQ: { value: new T.Vector4() } } }; m.clone = toon; return m; }
 const actors = await createPeople(new T.Scene(), { toon, tier: 'low', U: { wind: { value: new T.Vector3() } } });
 const V = (...a) => new T.Vector3(...a);
-const families = ['sword', 'greatsword', 'dual', 'katana', 'spear', 'staff', 'bow', 'hammer', 'gauntlets', 'book'];
+const families = ['sword', 'greatsword', 'dual', 'katana', 'spear', 'staff', 'bow', 'hammer', 'gauntlets', 'book', 'wand'];
 const cuts = [null, .083, .1, .166];
 
 async function person(who) {
@@ -56,7 +56,7 @@ for (const who of Object.keys(PEOPLE)) {
 
   test(who + ' · the grip lies in the closed fist, the edge goes first', async () => {
     const c = await person(who);
-    for (const family of ['sword', 'katana', 'greatsword', 'dual', 'hammer', 'spear', 'staff']) {
+    for (const family of ['sword', 'katana', 'greatsword', 'dual', 'hammer', 'spear', 'staff', 'wand']) {
       const s = stand(c, { family }, true); s.tick(50);
       for (const m of named(c, family)) {
         // the middle between the curled fingers and the line of the hand is where a handle can lie

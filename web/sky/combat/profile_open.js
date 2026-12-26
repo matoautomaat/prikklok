@@ -2,12 +2,13 @@
 // (echo/rules/hunt.js, readyHunt). Only where everybody stood when it began comes from the phone. The phone and the service put
 // them down with this same function, so both begin on exactly the same spot, or not at all.
 //   placeOpen(C, ticket, open) -> { start, enemies, clock }
+//   open.along: beside a friend (echo/mates_along.js): every animal at your own level, and as many as he fights
 //   open = { at, startled, door (the great door of the mountain is open: read in profile_replay.js), start: { x, y, z, yaw, vx, vz }, animals: [{ id, x, y, z, yaw }] }   the first animal is the one it began with
 import { Math } from './rt_exact.js'; // SPEED: the same last digit on every phone
 import { combatGround } from './profile_ground.js';
 import { bad } from './profile_path.js';
 import { poseCourse } from '../kit.js';
-import { groupOf } from '../echo/rules/mood.js';
+import { groupOf, partOf } from '../echo/rules/mood.js';
 
 export const TICKET = 180000; // so long a ticket is good, ms
 export const REACH = { home: 16, first: 14, you: 10.5, echo: 3.5, speed: 8, lair: 24 };
@@ -37,7 +38,8 @@ export function placeOpen(C, { animals, stats, land }, open) {
   const real = open.animals.filter(a => a?.id !== 'echo'), echo = open.animals.find(a => a?.id === 'echo');
   if (!real.length || real[0] !== open.animals[0] || new Set(real.map(a => a.id)).size !== real.length || echo && (real.length > 1 || open.animals.length > 2)) bad();
   const lead = animals.find(a => a.id === real[0].id);
-  if (!lead || !lead.boss && real.length > groupOf(stats.level, lead.area, land)) bad();
+  const beside = open.along === true && lead && !lead.boss;
+  if (!lead || !lead.boss && !beside && real.length > groupOf(stats.level, lead.area, land)) bad();
   C.still = !!lead.boss; // BELLHART: no draught carries you off while a giant fights (places/bellwater.js); the land lets it blow again after it
   const startled = open.startled === true || undefined, enemies = [];
   if (lead.boss) { // GIANT: it lives in one place, and that is where it stands
@@ -53,12 +55,12 @@ export function placeOpen(C, { animals, stats, land }, open) {
     const at = grounded(position(a)), first = enemies[0] || at;
     if (distance(home, at) > REACH.home || distance(first, at) > REACH.first || !visible(first, at)) bad('far');
     if (at === first && (distance(start, at) > REACH.you || !visible(start, at))) bad('far');
-    enemies.push({ ...w, ...at, startled, ...(real.length > 1 ? { pack: real.length } : {}) });
+    enemies.push({ ...w, ...at, ...(beside ? { level: partOf(stats.level, w.level), lives: w.level } : {}), startled, ...(real.length > 1 ? { pack: real.length } : {}) });
   }
   if (echo) {
     const at = grounded(position(echo));
     if (distance(enemies[0], at) > REACH.echo || !visible(enemies[0], at)) bad('far');
-    enemies.push({ ...at, id: 'echo', species: lead.species, level: lead.level, family: lead.family, capturable: false });
+    enemies.push({ ...at, id: 'echo', species: lead.species, level: beside ? partOf(stats.level, lead.level) : lead.level, family: lead.family, capturable: false });
   }
   return { start, enemies, clock };
 }

@@ -35,7 +35,7 @@ const check = o => { if (!o.visible) return;
   }
 };
 const floor = (x, z) => .027 * z;
-const families = ['sword','greatsword','dual','katana','spear','staff','bow','hammer','gauntlets','book'];
+const families = ['sword','greatsword','dual','katana','spear','staff','bow','hammer','gauntlets','book','wand'];
 
 test('the terrain mesh follows the lane, ring, cone or disc and reuses fixed terrain', () => {
   const s = new T.Scene();
