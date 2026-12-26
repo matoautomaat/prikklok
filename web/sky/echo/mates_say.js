@@ -69,11 +69,7 @@ const drawn = o => ({ kind: o.kind, x: o.x, y: o.y, z: o.z, yaw: o.yaw, range: o
 // In a message `s` goes: d [what, anim, since]; f [{ n, k, b, h, e, v, z }, ...]: which fight, its kind, b [since, [[id, species, stage, level, 1 giant or boss, 2 its Echo, 4 leads], ...]],
 // h [[t, life, shield, marks, whom]], e [[t, who, x, y, z, yaw, lift, life, marks]], v what happened, z [t, how it ended]. Life is a share of 100, t the clock of the places.
 export function createTeller() {
-<<<<<<< HEAD
-  let clock = () => 0, gear = [], mates = [], guest = '', doing = ['', '', 0], fresh = false, N = 0, A = null, seen = -1, act = null, old = null, wild = null; let laid = 0; const floors = new Map(), cues = new Map(), foes = [], rows = [], hero = [], ev = [], end = [], held = [], last = [];
-=======
-  let clock = () => 0, gear = [], mates = [], doing = ['', '', 0], fresh = false, N = 0, A = null, seen = -1, act = null, old = null, wild = null; let laid = 0; const small = new Map(), brood = [], grips = new Set(), floors = new Map(), cues = new Map(), foes = [], rows = [], hero = [], ev = [], end = [], held = [], last = [];
->>>>>>> origin/claude/release-9
+  let clock = () => 0, gear = [], mates = [], guest = '', doing = ['', '', 0], fresh = false, N = 0, A = null, seen = -1, act = null, old = null, wild = null; let laid = 0; const small = new Map(), brood = [], grips = new Set(), floors = new Map(), cues = new Map(), foes = [], rows = [], hero = [], ev = [], end = [], held = [], last = [];
   const share = (v, m) => (v > 0 ? Math.max(1, Math.round(100 * Math.min(1, v / (m || 1)))) : 0), note = (type, who, o) => { ev.push(packEvent(type, clock(), who, o)); if (ev.length > 60) ev.shift(); };
   function begin(F, kind, group = '') { if (A) finish('away'); A = { F, n: ++N, kind, group: word(group), at: clock(), told: -1e9, sent: -1e9, said: false }; foes.length = rows.length = hero.length = ev.length = held.length = last.length = 0; cues.clear(); floors.clear(); small.clear(); grips.clear(); brood.length = 0; act = null; old = null; wild = {}; if (kind !== 'air') join(F); }
   function join(F) { for (const e of F.enemies) if (!e.dummy || A.kind === 'yard') if (!foes.includes(e) && foes.length < FOES && e.species !== 'skitter') { foes.push(e); A.told = -1e9; } }
@@ -121,13 +117,8 @@ export function createTeller() {
       if (F.frame === seen) return; seen = F.frame; if (A.kind !== 'air') join(F); events(F); if (F.result && tale.on) { sample(); finish({ escape: 'away' }[F.result] || F.result); }
     },
     // for together.js
-<<<<<<< HEAD
-    start(f) { clock = f; ev.length = rows.length = hero.length = end.length = held.length = last.length = 0; old = null; wild = {}; gap = -1e9; fresh = true; doing[2] = 0; if (A) { A.at = 0; A.told = A.sent = -1e9; A.said = false; } }, renew() { if (A) A.told = -1e9; },
-    get dress() { return JSON.stringify([gear, mates, guest]); }, hi: () => { const t = Date.now(), b = beaten.filter(q => t - q[1] < BEATEN).map(q => q[0]).slice(-8); return { e: gear, m: mates, d: doing, ...(b.length && { b }), ...(guest ? { u: guest } : {}) }; /* u: the princess who walks with you (guest.js) */ }, beat(id) { beaten.push([String(id).slice(0, 40), Date.now()]); if (beaten.length > 8) beaten.shift(); },
-=======
     start(f) { clock = f; brood.length = ev.length = rows.length = hero.length = end.length = held.length = last.length = 0; old = null; wild = {}; gap = -1e9; fresh = true; doing[2] = 0; if (A) { A.at = 0; A.told = A.sent = -1e9; A.said = false; } }, renew() { if (A) A.told = -1e9; },
-    get dress() { return JSON.stringify([gear, mates]); }, hi: () => { const t = Date.now(), b = beaten.filter(q => t - q[1] < BEATEN).map(q => q[0]).slice(-8); return { e: gear, m: mates, d: doing, ...(b.length && { b }) }; }, beat(id) { beaten.push([String(id).slice(0, 40), Date.now()]); if (beaten.length > 8) beaten.shift(); },
->>>>>>> origin/claude/release-9
+    get dress() { return JSON.stringify([gear, mates, guest]); }, hi: () => { const t = Date.now(), b = beaten.filter(q => t - q[1] < BEATEN).map(q => q[0]).slice(-8); return { e: gear, m: mates, d: doing, ...(b.length && { b }), ...(guest ? { u: guest } : {}) }; /* u: the princess who walks with you (guest.js) */ }, beat(id) { beaten.push([String(id).slice(0, 40), Date.now()]); if (beaten.length > 8) beaten.shift(); },
     tick(period) { if (!A) return; const t = clock(); if (t - gap >= (period > 1000 ? 480 : 230)) { gap = t; sample(); } },
     get waits() { return fresh || end.length > 0 || !!A && (hero.length + rows.length + brood.length + ev.length > 0 || clock() - Math.max(A.told, A.sent) > 1500); },
     show() { // what goes along with this message; sent() when it is really gone
