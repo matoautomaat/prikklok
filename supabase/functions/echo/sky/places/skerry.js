@@ -60,7 +60,7 @@ export function makeCourse({ level = 2 } = {}) {
   // ---- what stands in the way
   const post = (x, z, r, h, name) => K.cyl(x, at(x, z) + h, z, r, { ...none, h: h + .4, name });
   // the ridges: each a row of round pieces that melt together (as bigLand makes them), its top a little up and down and its foot in the ground
-  C.ridges = WALLS.map(({ key, pts, w, h, look }) => { const l = beads(pts, w * .42), [x, z] = l[l.length >> 1], low = Math.min(...l.map(p => at(...p))), top = Math.max(low + h, Math.max(...l.map(p => at(...p))) + h * .6); return Object.assign(K.land({ x, y: top, z, h: top - low + 1.5, blobs: l.map(([a, b], i) => [a - x, b - z, w * (.5 + .07 * Math.sin(i * 2.3))]), ragged: .6, look: look || 'grass', hills: l.filter((_, i) => i % 5 === 2).map(([a, b], i) => [a - x, b - z, w * .7, i % 2 ? .9 : .4]) }), { ridge: true, name: 'ridge ' + key }); });
+  C.ridges = WALLS.map(({ key, pts, w, h, look }) => { const l = beads(pts, w * .42).filter(p => K.C.solids[0].sd(...p) < .5), [x, z] = l[l.length >> 1], low = Math.min(...l.map(p => at(...p))), top = Math.max(low + h, Math.max(...l.map(p => at(...p))) + h * .6); return Object.assign(K.land({ x, y: top, z, h: top - low + 1.5, blobs: l.map(([a, b], i) => [a - x, b - z, w * (.5 + .07 * Math.sin(i * 2.3))]), ragged: .6, look: look || 'grass', hills: l.filter((_, i) => i % 5 === 2).map(([a, b], i) => [a - x, b - z, w * .7, i % 2 ? .9 : .4]) }), { ridge: true, name: 'ridge ' + key }); });
   for (const [x, z, r, h] of STACKS) post(x, z, r, h * .72, 'basalt');
   for (const [name, x, z, s, a] of TREES) { K.decor(name, x, at(x, z) - .05, z, a, s); post(x, z, .36 * s, 3, 'tree'); }
   for (const [x, z, s] of PINES) post(x, z, .34 * s, 3.4, 'tree');
@@ -75,7 +75,7 @@ export function makeCourse({ level = 2 } = {}) {
   layBeach(K, C, at);
 
   // ---- where you begin, and where you stand again after a fall
-  C.start = { x: WX, y: 0, z: 40 + WZ, yaw: PI }; C.jetty = { x: WX, y: 0, z: 50 + WZ, yaw: 0 }; harbour(C, 'skerry'); turtle(C, TURTLE);
+  C.start = { x: WX, y: 0, z: 40 + WZ, yaw: PI }; C.jetty = { x: WX, y: 0, z: 52 + WZ, yaw: 0 }; harbour(C, 'skerry'); turtle(C, TURTLE);
   for (const [x, z] of [[WX, 40 + WZ], [88, -39], [35, -26], [-24, 41], [-117, -32], [-102, -95], [-65, -152], [-10, -188], [61, -226], [112, -180], [174, -180], [240, -152], [268, -88], [219, 10], [80, -61.5]]) K.checkpoint({ x, y: at(x, z), z, hx: 3, hz: 3 });
   const MOOD = { sk_wharf: 'meadow', sk_salt: 'meadow', sk_beach: 'meadow', sk_dunes: 'ember', sk_pines: 'grove', sk_snow: 'crags', sk_rime: 'crags', sk_shore: 'falls', sk_stones: 'crags', sk_cliffs: 'crags', sk_pools: 'falls', sk_lamp: 'meadow' };
   // old saves (places/big.js, settle): who stood on a piece of the old coast stands on the same piece again

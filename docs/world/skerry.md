@@ -8,14 +8,16 @@ Drawn from the table the game itself reads (`web/sky/places/skerry_plan.js`): `n
 | | before | after |
 |---|---|---|
 | room | 150 x 110 m | 450 x 330 m (turtle size 3), and Coral Beach beside it |
-| wharf to beach | 8 s | 45 s |
-| beach to the ice palace | no path, about 10 s | 46 s |
-| ice palace to Skerrok | no path, about 8 s | 47 s |
-| Skerrok to the wharf | 12 s | 48 s |
-| from the round up to the lighthouse | not there | 33 s from the south, 38 to 50 s from the other sides |
-| the whole round | 24 s | about 3 minutes, without looking at anything |
+| wharf to beach | 8 s | 52 s by the way, 45 s for who cuts every corner |
+| beach to the ice palace | no path, about 10 s | 57 s, at least 48 s |
+| ice palace to Skerrok | no path, about 8 s | 52 s, at least 45 s |
+| Skerrok to the wharf | 12 s | 53 s, at least 45 s |
+| from the round up to the lighthouse | not there | 32 s from the south, 42 to 51 s from the other sides |
+| the whole round | 24 s | about 3 and a half minutes, without looking at anything |
 
 ## How it lies
+**Ridges.** Eighteen ridges of rock (`WALLS`) hang in from the sides in turn. You go round them, never over; so nobody walks straight from one main place to the next, and what comes next is seen at the last bend. `tests/sky/skerry.test.mjs` measures the shortest way over the ground, not only the road.
+
 A great round along the edge, five main places on it or in its middle, and between two of them always another country. Four spokes go to the lighthouse in the middle.
 From there you see everything, and you glide or slide down to wherever you like. So nobody walks back the same way.
 

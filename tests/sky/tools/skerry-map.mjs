@@ -16,6 +16,7 @@ const sea = (dx, dz) => { const l = []; for (let x = -92; x <= -30; x += 4) l.pu
 ground(lawn(T.size), [T.x, T.z], '#cbd39c'); for (const [a, b, r] of BLOBS) c(a, b, r, '#efe0b4'); sea(0, 0);
 const TINT = { sk_wharf: '#d9c08a', sk_salt: '#b9c98b', sk_beach: '#f1dfae', sk_dunes: '#ecd59c', sk_pines: '#7f9c78', sk_snow: '#f4f8fd', sk_rime: '#cfe2ec', sk_shore: '#a59a86', sk_stones: '#8f8f93', sk_cliffs: '#b8b3a2', sk_pools: '#9fc6c0', sk_lamp: '#b79bb0' };
 out.push('<g filter="url(#soft)">'); for (const [k, x, z, r] of P.REGIONS) c(x, z, r * .95, TINT[k], .85); out.push('</g>');
+for (const w of P.WALLS) { line(w.pts, '#4d5146', w.w + 2); line(w.pts, '#7f8a66', w.w - 2); } // the ridges
 for (const l of [...Object.values(P.WAYS), ...Object.values(P.SPOKES)]) { line(l, '#7d6a42', 4.4, 'opacity=".5"'); line(l, '#fbeec4', 3); }
 for (const [k, x, z] of P.SPOTS) c(x, z, 2.6, '#c65f3f', 1, 'stroke="#fff" stroke-width=".8"');
 for (const [n, x, z] of P.MAIN) c(x, z, 5, '#2c5f73', 1, 'stroke="#fff" stroke-width="1.4"');
