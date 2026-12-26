@@ -13,7 +13,7 @@ Who stands on a yard follows from its **level** (`web/sky/echo/rules/keep_groups
 
 - **At most 8 of a group, at most 6 on their feet at once.** Who comes later waits until there is room.
 - **Who is on the way cannot hit you and cannot be hit**, and you see it first: the lava spits, a shadow grows on the floor, the iron goes up. They never land on top of you.
-- **A guard** (dc3, dc11) stands alone for 5 seconds; then two imps and a cantor, a kite or a crawler come to help.
+- **A guard** (dc3, dc11) stands alone for 5 seconds; then two or three helpers come (imps, a cantor, a kite or a crawler).
 - **A statue** has no light, no life bar and no eyes. It wakes when you strike it, when nearly all others lie, or after 9 seconds.
 
 ## The three that live only here

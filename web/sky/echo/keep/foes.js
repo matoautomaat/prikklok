@@ -11,9 +11,9 @@ import { LIFE, STILL } from '../rules/wilds.js';
 import { BY_ID } from '../rules/species.js';
 
 const { hypot, min, max, abs } = Math, NEAR = 80, still = { update() {}, reset() {}, dispose() {} };
-export function createFoes(X) {
+export function createFoes(X, ground = () => true) { // ground: does the castle stand there? Before that nobody comes, or they would walk on nothing
   const { C, w, store, ui, t } = X, me = X.me, land = C.key || 'castle', yards = YARDS.filter(y => y.land === land), courts = (C.guards || []).filter(g => GIANT[g.id]?.demon), zh = t.lang === 'zh';
-  let ready = false, asked = false, gone = false, again = 0, hall = null;
+  let ready = false, asked = false, gone = false, again = 0, hall = null, stood = false; const here = () => ready && (stood ||= !!ground());
   const near = () => { for (const y of yards) if (hypot(y.x - me.x, y.z - me.z) < NEAR) return true; for (const g of courts) if (hypot(g.x - me.x, g.z - me.z) < NEAR) return true; return false; };
   const load = () => { asked = true; Promise.all([import('../../combat/view_wicks.js'), import('../wicks/light.js'), import('../../combat/rt_keep.js')]).then(([V, L]) => { if (gone) return; hall = w.hall = room(V, L); ready = true; }, () => { asked = false; again = 6; }); };
   // What view_wicks.js asks of the hall it was made for: the two batches of light. Here they lie in the world, and are filled and sent in one go.
@@ -43,11 +43,11 @@ export function createFoes(X) {
   const lords = new Map(courts.map(g => [g.id, createWild(X, { id: g.id, g, rest: 'idle', key: 'still', make: () => still, won(r) { ui.say(r ? (zh ? `${GIANT[g.id].name[1]}倒下了 · +${r.core || 0}星屑` : `${GIANT[g.id].name[0]} has fallen · +${r.core || 0} dust`) : zh ? '奖励稍后送到' : 'Your reward follows a little later', { icon: r ? 'crystal' : 'offline', ms: 4200 }); } })]));
   const lair = { realtime: null, bowed: () => false, fresh: () => false };
   for (const f of ['lend', 'lent', 'body', 'awake', 'heard', 'notice', 'calm', 'take', 'back', 'won']) lair[f] = (id, ...a) => {
-    const q = lords.get(id); if (!q || !ready && (f === 'body' || f === 'awake')) return f === 'body' || f === 'lent' ? null : false;
+    const q = lords.get(id); if (!q || !here() && (f === 'body' || f === 'awake')) return f === 'body' || f === 'lent' ? null : false;
     if (f === 'heard') for (const [k, o] of lords) if (k !== id) o.lair.forget(); return q.lair[f](...a);
   };
   return {
-    lair: courts.length ? lair : null, lords, get ready() { return ready; }, get foes() { return ready ? there(store.now()).map(q => ({ ...q, stage: 1, place: place.get(q.home) })) : []; },
+    lair: courts.length ? lair : null, lords, get ready() { return ready; }, get foes() { return here() ? there(store.now()).map(q => ({ ...q, stage: 1, place: place.get(q.home) })) : []; },
     update(dt) { if (!asked && (again -= dt) <= 0) { again = .5; if (near()) load(); } if (ready) for (const q of lords.values()) q.update(dt); if (ready && (soon -= dt) <= 0) { soon = 1; bring(); } },
     dispose() { gone = true; for (const q of lords.values()) q.dispose(); if (hall) { hall.sprites.dispose(); hall.flats.dispose(); if (w.hall === hall) w.hall = null; } },
   };
