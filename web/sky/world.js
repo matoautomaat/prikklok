@@ -99,7 +99,7 @@ export async function createWorld(canvas, { tier = 'medium', preloadIsles = true
   const many = (n, count, o = {}) => batch(pieces.parts(n), count, { ...o, lo: pieces.has(n + '_lo') ? pieces.parts(n + '_lo') : null });
   const FR = new THREE.Frustum(), PV = new THREE.Matrix4();
   const seen = (x, y, z, r) => { for (let i = 0; i < 6; i++) { const p = FR.planes[i], n = p.normal; if (n.x * x + n.y * y + n.z * z + p.constant < -r) return false; } return true; };
-  const CULL = { e: camera.position, me: now, seen, get T() { if (!hush) return T; for (const n in T) mild[n] = T[n]; mild.tiny = T.tiny * (1 + Math.max(calls, brawl * .2)); /* SPEED: a lantern may not go out of the picture because a fight begins */ mild.far = Math.max(T.far, 0.25) * (1 + 1.6 * hush); mild.sees = T.sees * (1 - 0.5 * calls); mild.base = T.far; mild.keep = brawl > calls ? 16 : 0; /* SPEED: a house beside you keeps its own shape in a fight */ if (name !== 'high') mild.near = T.near * (1 - .45 * brawl); /* SPEED: in a fight the ground round you keeps its shadows, small things further on do not */ return mild; }, get open() { return playing; }, every: false, hid: false }; let wide = 0, veil = 0, hush = 0, land = 0, duel = 0, calls = 0, brawl = 0; const mild = {}; // hush: 0..1, there is so much to draw right here that what is further away takes its light form sooner; wide: how far the hole is open, 0..1; veil: indoors it is shut, there the lens stays in the room (lens.js)
+  const CULL = { e: camera.position, me: now, seen, get T() { if (!hush) return T; for (const n in T) mild[n] = T[n]; mild.tiny = T.tiny * (1 + Math.max(calls, brawl * .2)); /* SPEED: a lantern may not go out of the picture because a fight begins */ mild.far = Math.max(T.far, 0.25) * (1 + 1.6 * hush); mild.sees = T.sees * (1 - 0.5 * calls); mild.base = T.far; mild.keep = brawl > calls ? 11 : 0; /* SPEED: a house beside you keeps its own shape in a fight */ if (name !== 'high') mild.near = T.near * (1 - .45 * brawl); /* SPEED: in a fight the ground round you keeps its shadows, small things further on do not */ return mild; }, get open() { return playing; }, every: false, hid: false }; let wide = 0, veil = 0, hush = 0, land = 0, duel = 0, calls = 0, brawl = 0; const mild = {}; // hush: 0..1, there is so much to draw right here that what is further away takes its light form sooner; wide: how far the hole is open, 0..1; veil: indoors it is shut, there the lens stays in the room (lens.js)
   // are you behind this falling water, seen from the lens? Then it opens too: there is something to find back there
   function behind(f, e) {
     if (now.y > f.y - 0.3 || now.y < f.y - f.drop - 2) return false; const dx = Math.sin(f.yaw || 0), dz = Math.cos(f.yaw || 0), a = (now.x - f.x) * dx + (now.z - f.z) * dz - 1, b = (e.x - f.x) * dx + (e.z - f.z) * dz - 1; if (a > 0 || b < 0) return false;
@@ -326,7 +326,7 @@ export async function createWorld(canvas, { tier = 'medium', preloadIsles = true
   }
   // In a fight small things further on throw no shadow: a reed, a flag, a pot. Every one of them is a drawing of its own, and you look at the animal.
   // SPEED: and what is only a speck in the picture (a flag at another home) is not drawn at all. By its layer, so whoever owns it may go on showing and hiding it.
-  const spared = new Set(), specks = new Map(), packs = []; let spareT = 0; const SPECK = .006;
+  const spared = new Set(), specks = new Map(), packs = []; let spareT = 0; const SPECK = .010;
   function plainer(on) {
     for (const o of spared) o.castShadow = true; spared.clear(); for (const [o, m] of specks) o.layers.mask = m; specks.clear(); packs.length = 0; if (!on) return;
     scene.traverse(o => {
@@ -338,6 +338,7 @@ export async function createWorld(canvas, { tier = 'medium', preloadIsles = true
       }
       if (!o.isMesh || !o.geometry || o.isSkinnedMesh || o.isInstancedMesh || o.isBatchedMesh || !o.frustumCulled || !o.geometry.attributes.position) return; if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
       const b = o.geometry.boundingSphere, r = b.radius * o.matrixWorld.getMaxScaleOnAxis(); V.copy(b.center).applyMatrix4(o.matrixWorld); const d = Math.hypot(V.x - now.x, V.z - now.z);
+      if (o.userData.line && name !== 'high' && d - r > 9 && o.layers.mask) { specks.set(o, o.layers.mask); o.layers.mask = 0; return; } // LIGHT: the dark edge of a thing further on is thinner than a dot, and costs as much as the thing
       if (o.castShadow && (r < 1.5 && d > 8 || name !== 'high' && d - r > 11)) { o.castShadow = false; spared.add(o); }
       if (name !== 'high' && d > 24 && r < SPECK * d && o.layers.mask) { specks.set(o, o.layers.mask); o.layers.mask = 0; } });
   }
