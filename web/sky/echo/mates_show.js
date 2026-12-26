@@ -79,6 +79,7 @@ export function createShow({ w, C, me, audio, beasts = () => null, arms = () => 
     const q = f && !f.over ? f.foes[f.hero.target] : null; S.f.target = q?.seen && q.life > 0 ? Object.assign(S.foe ||= {}, q, { hp: q.life }) : null; S.f.primary = S.f.target;
     if (f?.over === 'lose' && S.lost !== f.n) { S.lost = f.n; S.fell ??= now; } const t = S.fell == null ? -1 : (now - S.fell) / 1000; if (t > LIE || t > 1.2 && Math.hypot(F.o.vx, F.o.vz) > 2.5) S.fell = null; // walking again: never somebody who slides along on his back
     S.f.result = t >= 0 && t < KNEEL ? 'lose' : null; F.p.stun = S.fell != null && t >= KNEEL ? LIE - t : 0;
+    if (F.film) { h.action = F.film.act; h.dodge = h.hover = h.hidden = 0; S.f.result = null; F.p.stun = 0; S.fell = null; } // FINALE: the long film of his great spell
   }
 
   function guard(f) { if (broken > 4) return; try { f(); } catch (e) { if (broken++ < 2) console.error('sky: a friend', e); } } // a friend may be left out, your own picture goes on
@@ -87,7 +88,7 @@ export function createShow({ w, C, me, audio, beasts = () => null, arms = () => 
     get ink() { return ink; }, all, walk, ears,
     before(F, dt) { guard(() => {
       const S = of(F), f = F.fight || null, now = when(F); S.who = F.P.look?.own && F.P.look.who !== 'masker' ? 'own' : F.P.look?.who || null; if ((f || threeOf(F.P)) && !ink && real(F)) tools(); if (f) hear(S, F, f, now); fill(S, F, f, now); if (S.worn !== F.P.gear) { S.worn = F.P.gear; S.stats = F.P.gear ? statsFor(F.P.gear) : null; }
-      if (!real(F)) return; const busy = S.fell != null ? !!S.f.result : !!f && !f.over || !!S.f.hero.action; S.yaw = F.X.yaw; S.busy = busy; if (busy) S.pose ||= createPose(); S.pose?.pose(busy ? S.f : null, F.X, dt, { stats: S.stats || {}, alpha: 1, reduced: calm });
+      if (!real(F)) return; const busy = S.fell != null ? !!S.f.result : !!f && !f.over || !!S.f.hero.action; S.yaw = F.X.yaw; S.busy = busy; if (F.film) S.yaw = F.X.yaw; if (busy) S.pose ||= createPose(); S.pose?.pose(busy ? S.f : null, F.X, dt, { stats: S.stats || {}, alpha: 1, reduced: calm });
     }); if (broken > 4 && F.X.body) F.X.body = null; },
     after(F, dt) { guard(() => {
       const S = of(F); if (!real(F)) return; const s = S.stats, near = F.d < (S.gear || S.suit || S.armour ? HELD + 5 : HELD) && arms(); if (!s || !near) { if (S.gear || S.suit || S.armour) put(S); return; } if (s.gear) (S.armour ||= wornOn(F.c)).show(s, false); /* WORN */

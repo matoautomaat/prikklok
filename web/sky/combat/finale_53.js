@@ -39,7 +39,7 @@ export default { id: 53, long: 11.4, late: 7.35, files: { river: new URL('../ass
     { from: 1.25, to: LINE, on: 'space', keys: [[1.25, [6, 66, 9], [4, 0, 0], 52, .35], [2.5, [2, 40, 34], [8, 0, 0], 50, .12], [LINE, [-9, 9, 31], [19, 0, 0], 50, 0]] },
     { from: LINE, to: 4.8, on: 'space', ease: 'line', keys: [[LINE, [10, 2.2, 7.5], [19, .1, 0], 50, -.08], [4.05, [23, 2.6, 8.5], [28, .2, 0], 54, -.03], [4.8, [40, 3.4, 9.5], [60, 0, 0], 52, .05]] },
     { from: 4.8, to: 5.55, on: 'space', ease: 'in', keys: [[4.8, [26, 5, 8], [74, 0, 0], 56, .12], [5.55, [61, 2.4, 4.4], [74, 0, 0], 62, .4]] },
-    { from: 5.55, to: 6.15, on: 'me', dark: .8, hot: .5, ease: 'in', keys: [[5.55, [7, 27, -11], [0, 9, 0], 60, .2], [6.15, [3.6, 7.5, -5.6], [0, 1.5, 0], 56, 0]] },
+    { from: 5.55, to: 6.15, on: 'me', dark: .8, hot: .5, ease: 'in', keys: [[5.55, [4.2, 33, -5.2], [0, 2, .6], 58, .35], [6.15, [2.7, 5.6, -3.9], [0, 1, .4], 58, .06]] },
     { from: 6.15, to: BLOW - .02, on: 'me', dark: .85, hot: .6, ease: 'line', keys: [[6.15, [2.3, .75, 2.5], [0, 1.15, 0], 44], [6.9, [1.6, .55, 2.0], [0, 1.15, .05], 40, .04], [BLOW - .02, [1.2, .7, 1.75], [-.1, 1.2, .1], 37, .08]] },
     { from: BLOW - .02, to: 8.45, on: 'both', dark: .85, hot: .7, ease: 'out', keys: [[BLOW - .02, [3.4, 1.2, -.42], [0, 1.9, .5], 58, -.06], [8.45, [6.6, 2.4, -.75], [0, 2.9, .62], 60, -.02]] },
     { from: 8.45, to: OUT, on: 'foe', dark: .8, hot: .6, ease: 'line', keys: [[8.45, [9.6, 1.6, 5.4], [0, 3.6, .4], 54, .04], [OUT, [11, 2.2, 7.2], [0, 3.7, -.4], 54, .02]] },
@@ -86,7 +86,7 @@ export default { id: 53, long: 11.4, late: 7.35, files: { river: new URL('../ass
         if (S.at(OUT + .02)) { S.flash(.5, PALE); S.play('chime', .5); } if (t > 11) S.dark(0); return; }
 
       // on the island: it falls through you
-      S.me.hand(hand, 'l'); S.me.hand(hand2, 'r'); hand.add(hand2).multiplyScalar(.5); S.me.chest(b); const fallen = S.lin(5.35, 6.12), hold = S.span(6.15, BLOW);
+      S.me.hand(hand, 'l'); S.me.hand(hand2, 'r'); hand.add(hand2).multiplyScalar(.5); S.me.chest(b); const fallen = S.lin(5.3, 5.98), hold = S.span(6.15, BLOW);
       if (t < BLOW + .5) { const k = 1 - S.span(BLOW, BLOW + .5), w = (.7 + .25 * sin(t * 31)) * (t < 6.15 ? 1.5 : .8) * (1 - .3 * hold); a.set(S.me.p.x, S.me.p.y + 70, S.me.p.z); c.copy(a).lerp(b, min(1, fallen * 1.02)); great(a, c, w, k); if (t < 6.2) { S.glow(c, 5, SKY, 1); turns[0].set(1, 0, 0); turns[1].set(0, 0, 1); for (let i = 0; i < 3; i++) S.ring(d.set(S.me.p.x, S.me.p.y + 26 - i * 9, S.me.p.z), 1 + max(0, fallen * 1.6 - i * .3) * 7, .7, PALE, max(0, .8 - fallen * .6), turns); } }
       if (t >= 6.1) { const g0 = S.me.p, u = (t * 1.5) % 1; if (t < OUT) for (let i = 0; i < 2; i++) { const q = (u + i * .5) % 1; K.style(SKY, PALE, (1 - q) * .8, .7).hoop('line', g0.x, g0.y, g0.z, .5 + q * 3, .75 + q * 3.3, { times: 1 }); } S.wind(sin(t * 5) * .4, 1.3, -1, 1); K.light(SKY, .8, hand, .08);
         if (S.at(6.15)) S.dust(g0, 16, 2.6, 0xb8d4e8); if (dt && !S.reduced) for (let i = 0; i < (lite ? 2 : 5); i++) { const q = Math.random() * TAU, r = .5 + Math.random() * 1.6; K.fly({ cell: Math.random() < .3 ? 'star' : 'dot', at: a.set(g0.x + sin(q) * r, g0.y + .1, g0.z + cos(q) * r), v: d.set(sin(q) * .4, 2.5 + Math.random() * 3.5, cos(q) * .4), life: .7, size: .1, to: .02, edge: SKY, core: 0xffffff, add: .9 }); } }
