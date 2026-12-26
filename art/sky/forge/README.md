@@ -65,6 +65,12 @@ Anything else from outside: CC0 only, and write source and licence here.
 - `B.glow` on the eyes and a thin rim under them is what survives at phone size. Black nostrils that are too large read there as a second pair of eyes.
 - A strap must take its direction from the skin below it (`strip(..., skin=)`), not from the plane it goes round in, or one edge stands off the body.
 
+## Buildings and things that stand still: `scenery.py`
+
+`horngate.py` is the example. A recipe makes every piece (beam, log, horn, bell, boulder) once, and `models()` places the pieces: the pack holds each piece once and a list of placings,
+so thirteen models with a light copy fit in 290 kB. `python art/sky/forge/horngate.py --game` is the whole road (about 80 s; `--from paint` and `--from pack` for the later steps).
+In the game `web/sky/echo/peak_gate_models.js` puts them together. Paint real ember no paler than `#ffa634`: by its colour the shader knows what shines at night.
+
 ## Known limits
 
 - `human()` and `skull()` are a start, not a finished figure. The face is a plain mask: every new figure needs its own head work.
