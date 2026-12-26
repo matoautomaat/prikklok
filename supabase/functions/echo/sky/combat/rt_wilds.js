@@ -1,10 +1,11 @@
 // The big ones that live out in a land and have rules of their own, beside the five of the dark mountain. One line for each:
 //   place: its weak place · parts: the shares of its life where the second and third part begin · life, might: against the other giants
-//   ground: metres from its home where it lets you go (after GONE seconds) · keeps: metres from its home where a leap still lands · begin, ended, step, hush: see rt_croaker.js; way, rammed (a run): see rt_plough.js; rt_joints.js and rt_threats.js call them
+//   ground: metres from its home where it lets you go (after GONE seconds) · keeps: metres from its home where a leap still lands · begin, ended, step, hush: see rt_croaker.js; way, rammed (a run): see rt_plough.js; lay, track, choose (marks and an order of its own): see rt_empress.js; rt_joints.js and rt_threats.js call them
 import { DT, dist } from './rt_space.js';
 import { croaker } from './rt_croaker.js';
 import { plough } from './rt_plough.js';
-export const WILDS = { croaker, plough }, GONE = 4;
+import { empress } from './rt_empress.js';
+export const WILDS = { croaker, plough, empress }, GONE = 4;
 export const wild = e => WILDS[e?.boss];
 // Nearer to its home, on the line from there: a leap does not carry the fight away.
 export function kept(e, q, far) { const d = dist(q, e.home); return !far || d <= far ? q : { x: e.home.x + (q.x - e.home.x) * far / d, y: q.y, z: e.home.z + (q.z - e.home.z) * far / d }; }

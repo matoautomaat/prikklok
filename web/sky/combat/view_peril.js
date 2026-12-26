@@ -5,7 +5,7 @@
 import { offGap } from './rt_space.js';
 import { great, yardOf } from './rt_peril.js';
 const { sin, cos, PI, min, max, floor, sqrt, abs } = Math, TAU = PI * 2;
-const HOT = { fire: [0xff5a14, 0xffc24a, 0xfff3c4], lightning: [0x2f7dff, 0x8fdcff, 0xf2fbff] }, of = s => HOT[s.element] || HOT.fire, FREE = 0xb8ffd9;
+const HOT = { fire: [0xff5a14, 0xffc24a, 0xfff3c4], lightning: [0x2f7dff, 0x8fdcff, 0xf2fbff], poison: [0x7cc832, 0xc9f25a, 0xfcffd2] }, of = s => HOT[s.element] || HOT.fire, FREE = 0xb8ffd9;
 const NEAR = 3.2; // nothing burns closer to the lens than this
 
 export function createPerils(K, look, others = false) { // others: a friend's fight. The same dangers, with a thin edge on the floor in place of the full marks, and the world stays as it is
@@ -19,12 +19,12 @@ export function createPerils(K, look, others = false) { // others: a friend's fi
   // The floor that burns or crackles: it dies down in its last second
   function lying(s) {
     if (s.id === 'cloud') return cloud(s); if (!s.started) return;
-    const col = of(s), k = min(1, (s.at + s.life - s.t) * 1.4) * min(1, (s.t - s.at) * 5 + .3), y = K.ground(s.x, s.z, s.y) + .04, fire = s.element === 'fire'; if (k <= 0) return;
+    const col = of(s), k = min(1, (s.at + s.life - s.t) * 1.4) * min(1, (s.t - s.at) * 5 + .3), y = K.ground(s.x, s.z, s.y) + .04, fire = s.element !== 'lightning', el = s.element; if (k <= 0) return; // venom stands like small flames, in its own colour
     if (s.kind === 'ring') { // a wall of fire along the edge, two rows deep
-      const n = K.low ? 34 : 56, up = smooth((s.t - s.at) * 1.5); for (let i = 0; i < n; i++) { const a = i * TAU / n + .3 * (i % 2), R = s.inner + .5 + (i % 2) * 1.5, x = s.x + sin(a) * R, z = s.z + cos(a) * R; tongue(x, K.ground(x, z, s.y), z, (1.9 + .7 * sin(i * 2.7) + (i % 2) * .5) * up, 1.7, i, .92 * k); } return;
+      const n = K.low ? 34 : 56, up = smooth((s.t - s.at) * 1.5); for (let i = 0; i < n; i++) { const a = i * TAU / n + .3 * (i % 2), R = s.inner + .5 + (i % 2) * 1.5, x = s.x + sin(a) * R, z = s.z + cos(a) * R; tongue(x, K.ground(x, z, s.y), z, (1.9 + .7 * sin(i * 2.7) + (i % 2) * .5) * up, 1.7, i, .92 * k, el); } return;
     }
-    if (s.kind === 'lane') { const n = max(4, min(K.low ? 10 : 16, floor(s.range * 1.2))); for (let i = 0; i < n; i++) { const l = (i + .5) / n * s.range, w = s.width * .3 * sin(i * 2.3), x = s.x + sin(s.yaw) * l + cos(s.yaw) * w, z = s.z + cos(s.yaw) * l - sin(s.yaw) * w; fire ? tongue(x, y, z, 1.15, .8, i, .9 * k) : spark(x, y, z, .9, i, col, .8 * k); } return; }
-    const n = K.low ? 5 : 8; for (let i = 0; i < n; i++) { const a = i * 2.4 + 1, R = s.range * .8 * sqrt((i + .5) / n), x = s.x + sin(a) * R, z = s.z + cos(a) * R; fire ? tongue(x, y, z, 1.1, .8, i, .9 * k) : spark(x, y, z, 1.1, i, col, .9 * k); }
+    if (s.kind === 'lane') { const n = max(4, min(K.low ? 10 : 16, floor(s.range * 1.2))); for (let i = 0; i < n; i++) { const l = (i + .5) / n * s.range, w = s.width * .3 * sin(i * 2.3), x = s.x + sin(s.yaw) * l + cos(s.yaw) * w, z = s.z + cos(s.yaw) * l - sin(s.yaw) * w; fire ? tongue(x, y, z, 1.15, .8, i, .9 * k, el) : spark(x, y, z, .9, i, col, .8 * k); } return; }
+    const n = K.low ? 5 : 8; for (let i = 0; i < n; i++) { const a = i * 2.4 + 1, R = s.range * .8 * sqrt((i + .5) / n), x = s.x + sin(a) * R, z = s.z + cos(a) * R; fire ? tongue(x, y, z, 1.1, .8, i, .9 * k, el) : spark(x, y, z, 1.1, i, col, .9 * k); }
   }
   // A small black storm above its own round of floor.
   function cloud(s) {
@@ -77,7 +77,7 @@ export function createPerils(K, look, others = false) { // others: a friend's fi
       if (ev.type === 'warn' && on) { look.dim(.55, from, (e.cue?.duration || 3) + (great(e.cue?.id)?.last || 0) + .4); K.sound.play('roar', .9, 0, .9); K.sound.play('charge', .8, .4); }
       if (ev.type === 'impact' && s?.move === 'burst') { waves.push({ s: { ...s }, t: 0, life: .8 }); if (!others) look.lines(1, .3); K.quake(1); K.sound.play('land', 1); K.sound.play('thunder', .9, 0, .8); }
       if (ev.type === 'impact' && s?.move === 'star') { if (!others) look.lines(.7, .25); K.quake(.6); K.sound.play('thunder', .9); }
-      if (ev.type === 'lies' && s) K.sound.play(s.element === 'fire' ? 'crackle' : 'charge', .4);
+      if (ev.type === 'lies' && s) K.sound.play(s.element === 'fire' ? 'crackle' : s.element === 'poison' ? 'hiss' : 'charge', .4);
       if (ev.type === 'act') { const el = ev.element && HOT[ev.element] ? ev.element : HOT[e.element] ? e.element : 'fire', y = yardOf(e); look.dim(ev.arena ? .7 : .5, from, ev.arena ? 2.4 : 1.3); look.fog(from, 5, el, .8); if (ev.arena) { look.lines(.6, .4); K.quake(.8); K.sound.play('thunder', .7, .5, .7); look.ground('shock', q.set(y.x, e.home?.y ?? e.y, y.z), 6, el, .8); } }
     },
     clear() { waves.length = 0; },
