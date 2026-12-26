@@ -9,11 +9,11 @@ import { strong } from '../../web/sky/combat/rt_keep.js';
 test('a yard and a lord of your own level can be won and lost: an ordinary player more often than not, somebody careless seldom', () => {
   for (const q of PLACES) {
     const lord = q.id in LORDS, [a, b] = ['normal', 'careless'].map(w => many(q.id, w, 20, { first: 300 }).share), say = `${q.id}: ordinary ${a} %, careless ${b} %`;
-    assert.ok(a >= (lord ? 20 : 35) && a <= 95, say); assert.ok(b <= (q.id === 'dc3' ? 75 : 45) && b < a, say); // wide: twenty fights say little; the figures of a hundred are in the coordination document
+    assert.ok(a >= (lord ? 20 : 35) && a <= 95, say); assert.ok(b <= (q.role === 'guard' ? 75 : 45) && b < a, say); // wide: twenty fights say little; the figures of a hundred are in the coordination document
   }
 });
 test('the numbers of the yards go evenly from one level to the next, and not for who a lord calls', () => {
-  const [l, small, big, hard] = YARD.at[0]; assert.deepEqual(yardOf(l), { small, big, hard }); assert.deepEqual(yardOf(1), yardOf(l)); assert.deepEqual(yardOf(60), yardOf(33));
+  const [l, small, big, hard] = YARD.at[0]; assert.deepEqual(yardOf(l), { small, big, hard }); assert.deepEqual(yardOf(1), yardOf(l)); assert.deepEqual(yardOf(60), yardOf(YARD.at.at(-1)[0]));
   for (const [level, small, big, hard] of YARD.at) assert.deepEqual(yardOf(level), { small, big, hard }); const m = yardOf(10); assert.ok(m.small <= YARD.at[0][1] && m.small >= YARD.at[1][1]);
   assert.ok(strong({ species: 'wickimp' }, 20).max > strong({ species: 'wickimp' }, 20, true).max * 5); assert.equal(strong({ species: 'knell' }, 16).max, strong({ species: 'knell' }, 16, true).max);
 });
