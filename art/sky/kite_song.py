@@ -1,14 +1,14 @@
 """Kite Weather, the song of the dance of that name (web/sky/echo/dance_kite.js). Everything in it is worked out here: melody, chords, drums and the
 wordless voice are written as numbers and made with numpy. No recording, no sample, no other song.
    python3 art/sky/kite_song.py [out.wav]      writes web/sky/assets/song/kite.mp3 (needs ffmpeg), and the bare loop as wav if you ask for it
-32 beats of 108 a minute are exactly 784000 samples of 44100. Every tail and echo that runs over the end comes in again at the beginning, so the loop has no
+32 beats of 118 a minute, 16.27 s. Every tail and echo that runs over the end comes in again at the beginning, so the loop has no
 seam. The mp3 gets a bit of its own end before it and of its own beginning after it (echo/dance_song.js repeats the middle), so what a decoder adds is never heard."""
 import os, subprocess, sys, tempfile, wave
 import numpy as np
 from scipy.signal import butter, sosfilt, fftconvolve
 
-SR, BPM, BEATS = 44100, 108, 32
-N = SR * 60 * BEATS // BPM; BEAT = SR * 60 / BPM; LEAD = 0.25  # seconds of its own end before it, and of its beginning after it
+SR, BPM, BEATS = 44100, 118, 32
+N = round(SR * 60 * BEATS / BPM); BEAT = SR * 60 / BPM; LEAD = 0.25  # seconds of its own end before it, and of its beginning after it
 rng = np.random.default_rng(108)
 hz = lambda m: 440 * 2 ** ((np.asarray(m, float) - 69) / 12)
 tt = lambda s: np.arange(int(s * SR)) / SR

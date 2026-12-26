@@ -64,9 +64,9 @@ export const DANCES = {
   wink: { name: ['Lantern Wink', '灯笼眨眼'], icon: 'lantern', bpm: 104, beats: 8, key: 62, face: b => (b % 2 > 1.1 && b % 2 < 1.6 && b < 6 ? 'shut' : 'smile'), pose: wink, voice: 'pp', vol: 0.32, lead: '9..97.7.9..97.5.', bass: '0...3...1...2.4.', drum: { d_wd: '..5...5...5...55', d_fr: '6...4...6...4...' }, chord: '..5...7...6...7.' },
   moon: { name: ['Moon Sway', '月光慢舞'], icon: 'night', bpm: 66, beats: 16, key: 57, face: b => (b % 8 > 5 ? 'shut' : 'smile'), pose: moon, voice: 'fl', vol: 0.22, lead: '7-----8-9---7---6-----7-5-------', bass: '0-------3-------1-------0-------', drum: {}, bell: '....a.......c.......b.......a...', chord: '..5...6...7...6...5...6...5...4.' },
   // its song is a recording; the notes here only sound when that cannot be fetched
-  kite: { name: ['Kite Weather', '风筝天'], icon: 'kite', bpm: 108, beats: 32, key: 65, whole: true, song: 'kite', face: faceOf, gaze: gazeOf, pose: kite, voice: 'pp', vol: 0.32,
+  kite: { name: ['Kite Weather', '风筝天'], icon: 'kite', bpm: 118, beats: 32, key: 65, whole: true, song: 'kite', face: faceOf, gaze: gazeOf, pose: kite, voice: 'pp', vol: 0.32,
     lead: '7.6.5.677.6.4.569.7.6.7.8.7.6.5.7.8.9.7.8.a.9...c.b.a.9.c.a.8.7.', bass: '0..0.2..3..3.2..1..1.3..2..2.4..0.0.0.0.2.2.2...1.1.1..12.2.2.4.', drum: { d_ta: '7...5...7...5.3.7...5...7...5.3.', d_wd: '..6...6...6...6.', d_sh: '4.5.4.5.4.5.4.5.' }, chord: '..5...5...6...6...7...7...4...4.' },
-  fan: { name: ['Big Fan', '大开扇'], icon: 'fan', bpm: 112, beats: 32, key: 57, whole: true, song: 'fan', group: big.places, face: big.faceOf, gaze: big.gazeOf, pose: big.fan, voice: 'gz', vol: 0.34,
+  fan: { name: ['Big Fan', '大开扇'], icon: 'fan', bpm: 130, beats: 32, key: 57, whole: true, song: 'fan', group: big.places, face: big.faceOf, gaze: big.gazeOf, pose: big.fan, voice: 'gz', vol: 0.34,
     lead: '5...5.7.5.558...5.7.8.7.5.7755..8.a.9-8.7.8.5---8.a.c-a.9.8.7.5.', bass: '0.....0.0..00...0.....0.0..00...0..0..0.3..3..3.1..1..1.0..0..0.', drum: { d_ta: '9.7.7.779.7.7.779...7...9...7.77', d_wd: '..5...5...5...55', d_fr: '..6...6...6...6.' }, chord: '' },
 };
 export const NAMES = Object.keys(DANCES), SIX = NAMES.filter(k => !DANCES[k].song), WORD = 'dance.';

@@ -14,7 +14,7 @@ import { ICONS } from '../../web/sky/icons.js';
 const K = DANCES.fan, flat = P => Object.values(P).flat(), at = (b, G) => poseOf('fan', b, fresh(), G), PARTS = [undefined, { turn: 2.5, level: 0, side: -1, n: 3 }, { turn: -1, level: 1, side: 1, n: 2 }, { turn: 0, level: 0.5, side: 0, n: 3 }];
 const ball = f => { const s = Math.sin(f[3]), c = Math.cos(f[3]), out = -0.05 * s + 0.12 * c; return [f[0] + out * Math.sin(f[4]), f[1] - 0.05 * c - 0.12 * s, f[2] + out * Math.cos(f[4])]; };
 test('32 beats, low, no jump in the numbers, whatever your place in the fan is', () => {
-  assert.equal(K.beats, 32); assert.ok(K.bpm >= 110 && K.bpm <= 120); assert.ok(!SIX.includes('fan')); assert.ok(ICONS.includes(K.icon)); assert.ok(K.lead.length === 64 && K.bass.length === 64);
+  assert.equal(K.beats, 32); assert.ok(K.bpm === 130); assert.ok(!SIX.includes('fan')); assert.ok(ICONS.includes(K.icon)); assert.ok(K.lead.length === 64 && K.bass.length === 64);
   for (const G of PARTS) { let was = flat(at(0, G)); for (let i = 1; i <= 6400; i++) { const now = flat(at((i / 200) % 32, G)); now.forEach((v, j) => { assert.ok(Number.isFinite(v)); assert.ok(Math.abs(v - was[j]) < 0.075, `number ${j} jumps at ${i / 200}: ${v - was[j]}`); }); was = now; } }
   let low = 0; for (let b = 0; b < 24; b += 0.25) low += at(b).y / 96; assert.ok(low < -0.13, 'bent knees: ' + low); for (let i = 0; i < 320; i++) { assert.ok(K.gaze(i / 10).every(Number.isFinite)); assert.ok(FACES[K.face(i / 10)]); }
 });
@@ -37,7 +37,7 @@ test('nobody changes places in the middle of the pose, and only this dance has p
 });
 test('the song: small, in the list, long enough, and the parts of the dance are the beats of the drum', () => {
   const file = new URL('../../web/sky/assets/song/fan.mp3', import.meta.url), b = readFileSync(file); assert.ok(statSync(file).size < 200000); assert.ok(FILES['song/fan.mp3']); let i = 0, n = 0; while (i + 4 < b.length) { assert.equal(b[i], 0xff); i += Math.floor(144000 * [0, 32, 40, 48, 56, 64, 80, 96, 112, 128][b[i + 2] >> 4] / 44100) + (b[i + 2] >> 1 & 1); n++; }
-  assert.equal(Math.round(lengthOf(K) * 44100 * 1e6) / 1e6, 756000); assert.ok((n - 1) * 1152 / 44100 >= lengthOf(K) + 2 * LEAD); for (const q of [1, 2, 3, 5]) assert.ok(Math.min(at(q).L[1], at(q).R[1]) < 1.03, 'a fist is down on ' + q);
+  assert.equal(Math.round(lengthOf(K) * 44100), 651323); assert.ok((n - 1) * 1152 / 44100 >= lengthOf(K) + 2 * LEAD); for (const q of [1, 2, 3, 5]) assert.ok(Math.min(at(q).L[1], at(q).R[1]) < 1.03, 'a fist is down on ' + q);
 });
 test('where a DJ plays a dance with its own song keeps its own beat, the others go on his', () => {
   const ms = 1.8e12 + 4321; try { tempo.bpm = 96; for (const k of Object.keys(DANCES)) { const d = DANCES[k], b = ms / 60000 * (d.song ? d.bpm : 96) % d.beats; assert.ok(Math.abs(beatOf(d, ms) - b) < 1e-6, k); } } finally { tempo.bpm = 0; }

@@ -1,14 +1,14 @@
 """Big Fan, the song of the dance of that name (web/sky/echo/dance_fan.js). Tune, beat and every sound are worked out here as numbers, with the tools of kite_song.py:
 no recording, no sample, no other song. A street at night: a big drum with a skin, claps, wood, a deep bass, a plucked lute with a bend in it and a zither that runs.
    python3 art/sky/fan_song.py [out.wav]       writes web/sky/assets/song/fan.mp3 (needs ffmpeg), and the bare loop as wav if you ask for it
-32 beats of 112 a minute are exactly 756000 samples of 44100. The blows of the drum are where the fists come down, and the great one is where the fan opens (beat 28)."""
+32 beats of 130 a minute, 14.77 s, and it feels half as fast: the great blows and the bass carry it. The blows of the drum are where the fists come down, and the great one is where the fan opens (beat 28)."""
 import sys
 import numpy as np
 import kite_song as K
 from kite_song import SR, tt, lp, hp, bp, hz, ring, hall, echo, clap, tick, save, write
 
-K.BPM = 112; K.N = N = SR * 60 * 32 // 112; K.BEAT = BEAT = SR * 60 / 112; K.rng = rng = np.random.default_rng(112); K.swing = lambda b: b + (0.03 if abs(b * 4 % 2 - 1) < 1e-6 else 0)
-sec = lambda b: b * 60 / 112
+K.BPM = 130; K.N = N = round(SR * 60 * 32 / K.BPM); K.BEAT = BEAT = SR * 60 / K.BPM; K.rng = rng = np.random.default_rng(112); K.swing = lambda b: b + (0.03 if abs(b * 4 % 2 - 1) < 1e-6 else 0)
+sec = lambda b: b * 60 / K.BPM
 
 def lute(m, d, bend=0.0, hard=1.0):  # a plucked string with a nail on it; bend: from so many half tones below up to the note
     t = tt(d + .35); f = hz(m - bend * np.exp(-t / .045) + .10 * np.sin(2 * np.pi * 5.6 * t) * np.clip((t - .16) / .15, 0, 1)); ph = 2 * np.pi * np.cumsum(f) / SR; w = np.zeros(len(t))
@@ -51,6 +51,7 @@ def song():
     for b, v in DRUM: B['drum'].add(big(62 if v > .7 else 78, .9 if v > .7 else .5), b, .52 * v, 0 if v > .7 else -.15)
     for b in (3.75, 5.5, 6.75, 8.5, 13.5, 14, 17, 19, 21, 23, 29, 29.5): B['drum'].add(rim(), b, .10, .3)
     for b in [q for q in range(1, 27, 2)] + [15.5, 28, 29, 30, 31]: B['clap'].add(clap(), b, .62 if b < 16 else .78); 
+    for i in range(16): B['clap'].add(clap(), 29.9 + 1.5 * (i + rng.random()) / 16, .16 * (1 - i / 22), rng.uniform(-.7, .7))  # they clap for themselves
     for q in range(128):
         b = q / 4; 
         if quiet(b): continue
