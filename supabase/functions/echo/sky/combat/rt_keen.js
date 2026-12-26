@@ -2,16 +2,17 @@
 //   pace    it waits less between two strings. The opening after a string keeps its whole length: your turn stays your turn
 //   heavy   more often a string with its clear, heavy blow in it
 //   force   what a blow does to you
+//   mild    a fight lasts longer since spells must be earned (FORCE in echo/rules/spells.js), so each blow costs you less: a whole fight costs a careful player a third of his life at most. Not in a group: that is meant to be dangerous
 // k: grows from level FROM to FULL, the very first animals notice nothing. up: 0 at your own level, 1 when it is five levels above you (the red number on its name); it counts in full from your own level NEW + 1.
 // Not for giants, helpers, practice, the examples of the skill page and Lantern Deep: they have their own measure. No clock, no chance of its own.
 import { Math } from './rt_exact.js';
 export const KEEN = { from: 2, full: 12, red: 5, new: 6, most: 1.6, group: .5,
-  pace: [.1, .3], heavy: [.6, 6], quick: [3.2, .3], great: [6.4, 6.5], less: .6, till: [14, 36], blow: [.55, .05] }; // each: at your own level, and so much more when it is red
+  pace: [.1, .3], heavy: [.6, 6], quick: [3.2, .3], great: [6.4, 6.5], less: .6, till: [14, 36], mild: e => 1 - (e.pack > 1 ? .25 : .42) * clamp((e.level - 4) / 5, 0, 1), blow: [.55, .05] }; // each: at your own level, and so much more when it is red
 // EASE: whoever is losing gets air. When you have lost more of your life than the animals of theirs (FROM to FULL, as a share), they wait longer
 // between two strings (REST) and strike softer: LESS of what this file adds, and SOFT of the whole blow. With little life left (LOW) it comes NEAR sooner,
 // or two at half life would end in one blow. Who is ahead with a good part of his life never meets it: the fight of somebody who plays well stays as it was.
 // Red stays red: against an animal five levels above you it fades out, slowly at first, between your own levels LAST[0] and LAST[1]; after that a red number means it.
-export const EASE = { from: .04, full: .24, rest: 1, less: 1, soft: .6, low: [.7, .4], near: [.25, -.02], last: [10, 16] }; // near: at your own level, and so much more (less) when it is red
+export const EASE = { from: .04, full: .24, rest: 1, less: 1, soft: .6, firm: [5, 12, .05], low: [.7, .4], near: [.25, -.02], last: [10, 16] }; // near: at your own level, and so much more (less) when it is red
 // Some kinds are easy to walk away from, some are always at your heels.
 export const TEMPER = {
   theepo: 2.6, geodor: 1.8, kwaki: 1.2, lumi: 1.5, dakko: 1.5, tingel: 1.25, zijdra: 1.2, trommo: 1.3, mosso: 1.25, zegella: 1.15, porsela: 1, bambas: 1.05,
@@ -28,12 +29,14 @@ export const behind = (F, e) => {
   const life = F.hero.hp / F.hero.max, [a, b] = EASE.low, [m, n] = EASE.last, red = clamp((e.level - F.stats.level) / KEEN.red, 0, 1), gone = clamp((F.stats.level - m) / (n - m), 0, 1), air = 1 - red * gone * gone;
   return clamp((has / had - life + (EASE.near[0] + EASE.near[1] * red) * clamp((a - life) / (a - b), 0, 1) - EASE.from) / (EASE.full - EASE.from), 0, 1) * air;
 };
+// firm: from your own level 5 to 12 the softness for who is losing goes down to so much: whoever only presses a button can lose there.
+const softFor = F => { const [a, b, to] = EASE.firm; return EASE.soft + (to - EASE.soft) * clamp((F.stats.level - a) / (b - a), 0, 1); };
 const of = (F, e, [a, b]) => { const q = keen(F, e); return q ? a * q.k + b * q.up : 0; };
-export const paceOf = (F, e) => (1 + EASE.rest * behind(F, e)) / (1 + of(F, e, KEEN.pace));
+export const paceOf = (F, e) => (1 + EASE.rest * softFor(F) / EASE.soft * behind(F, e)) / (1 + of(F, e, KEEN.pace));
 export const heavyOf = (F, e) => 1 + of(F, e, KEEN.heavy);
 export const forceOn = (F, e) => {
   const q = keen(F, e); if (!q) return 1; const u = behind(F, e), [a, b] = e.cue && !e.cue.light ? KEEN.great : KEEN.quick, [x, y] = KEEN.till;
-  return (1 + (a * q.k + b * q.up) * (1 - KEEN.less * clamp((e.level - x) / (y - x), 0, 1)) * (TEMPER[e.species] || 1) * (1 - EASE.less * u)) * (1 - EASE.soft * u) * ((F.leaving || 0) > 1 ? .5 : 1);
+  return (1 + (a * q.k + b * q.up) * (1 - KEEN.less * clamp((e.level - x) / (y - x), 0, 1)) * (TEMPER[e.species] || 1) * (1 - EASE.less * u)) * (1 - softFor(F) * u) * ((F.leaving || 0) > 1 ? .5 : 1);
 };
 // One blow never takes more of your life than this, and in the first START seconds never the last of it: nobody is down before he saw what he met.
 export const START = 5, FIRST = .7;

@@ -20,7 +20,7 @@ function room({ fail = false } = {}) {
   return { log, going, ctx, audio, get };
 }
 const fight = (o = {}) => { const F = createCombat({ player: { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, ground: true }, floor: () => 0, stats: { skills: [1, 16, 38, 23], ranks: { 1: 3 } },
-  enemies: [{ species: 'vonkel', id: 'a', x: 0, y: 0, z: 3, max: 4000 }, ...(o.adds ? [{ species: 'vonkel', id: 'b', x: 2, y: 0, z: 4, max: 4000 }, { species: 'vonkel', id: 'c', x: 3, y: 0, z: 5, max: 4000 }] : [])] }); for (const e of F.enemies) { e.rest = 60; e.stationary = true; } F.hero.charge[1] = 99; return F; };
+  enemies: [{ species: 'vonkel', id: 'a', x: 0, y: 0, z: 3, max: 4000 }, ...(o.adds ? [{ species: 'vonkel', id: 'b', x: 2, y: 0, z: 4, max: 4000 }, { species: 'vonkel', id: 'c', x: 3, y: 0, z: 5, max: 4000 }] : [])] }); for (const e of F.enemies) { e.rest = 60; e.stationary = true; } F.hero.charge[1] = 400; return F; };
 async function play({ arc, ctx }, F, n, input, still) {
   for (let i = 0; i < n; i++) { F.step(input(i)); ctx.currentTime += 1 / 60; arc.update(F, still?.(i)); for (const e of F.events) arc.cue(e, F.player); await null; }
 }

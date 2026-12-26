@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createCombat } from '../../web/sky/combat/rules.js';
 import * as server from '../../supabase/functions/echo/sky/combat/rules.js';
-import { SPELLS, classOf } from '../../web/sky/echo/rules/spells.js';
+import { SPELLS, FORCE, classOf, forceOf } from '../../web/sky/echo/rules/spells.js';
 import { COPIES, door, doors, EACH, ROLL } from '../../web/sky/combat/rt_does_mirror.js';
 import { createTeller } from '../../web/sky/echo/mates_say.js';
 
@@ -11,7 +11,7 @@ const S = SPELLS[55], ids = Object.keys(SPELLS).map(Number);
 const world = (skills, { rank = 1, at = [[0, 2.4]], make = createCombat, stats = {}, floor = () => 0, visible, boss, hp = 5e4 } = {}) => {
   const F = make({ player: { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, ground: true }, floor, visible, enemies: at.map(([x, z], i) => ({ species: 'dakko', id: 'e' + i, level: 1, x, y: 0, z, yaw: Math.PI, ...(boss && { boss }) })),
     stats: { hp: 1000, crit: 0, shield: true, skills, ranks: Object.fromEntries(skills.map(i => [i, rank])), ...stats } });
-  for (const e of F.enemies) { e.hp = e.max = hp; e.rest = 999; } F.hero.hp = 600; for (const id of skills) F.hero.charge[id] = 99; return F;
+  for (const e of F.enemies) { e.hp = e.max = hp; e.rest = 999; } F.hero.hp = 600; for (const id of skills) F.hero.charge[id] = 400; return F;
 };
 const there = F => (F.hero.mirror?.all || []).filter(m => !m.gone); // the copies that stand there now
 const play = (F, n, input = () => ({}), each = () => {}) => { const all = []; for (let i = 0; i < n; i++) { F.step(input(i)); all.push(...F.events); each(F, i, F.events); } return all; };
@@ -19,12 +19,12 @@ const two = (id, o) => { const F = world([55, id], o); return [F, i => ({ skill:
 
 test('three copies, about 17 to 26 seconds, never more, and it is gone when its time is over or the fight ends', () => {
   for (const rank of [1, 2, 3, 4]) {
-    const F = world([55], { rank }); const at = []; let n = 0; play(F, 3600, () => ({ skill: 55 }), (F, i, ev) => { const before = n; n = there(F).length; assert.ok(n <= 3, n + ' at once'); F.hero.charge[55] = 99; const l = ev.filter(e => e.type === 'spell' && e.skill === 55 && e.stage === 'start'); if (l.length) { assert.equal(before, 0, 'more beside them'); assert.deepEqual(l.map(e => e.copy), [0, 1, 2]); assert.equal(n, 3); at.push(i); } });
+    const F = world([55], { rank }); const at = []; let n = 0; play(F, 3600, () => ({ skill: 55 }), (F, i, ev) => { const before = n; n = there(F).length; assert.ok(n <= 3, n + ' at once'); F.hero.charge[55] = 400; const l = ev.filter(e => e.type === 'spell' && e.skill === 55 && e.stage === 'start'); if (l.length) { assert.equal(before, 0, 'more beside them'); assert.deepEqual(l.map(e => e.copy), [0, 1, 2]); assert.equal(n, 3); at.push(i); } });
     assert.ok(at.length >= 2); for (let k = 1; k < at.length; k++) assert.ok(at[k] - at[k - 1] >= S.lasts[rank - 1], 'only after the first is gone');
   }
   const F = world([55]); let long = 0; play(F, 1400, i => ({ skill: i ? 0 : 55 }), F => { long += there(F).length === 3; }); assert.ok(long / 60 >= 16.5 && long / 60 <= 17.6, long / 60 + ' s'); assert.equal(F.hero.mirror, null);
   const G = world([55], { hp: 40 }); play(G, 600, i => ({ skill: i ? 0 : 55 })); assert.equal(G.result, 'win'); const at = JSON.stringify(G.hero.mirror?.all.map(m => m.p)); play(G, 30); assert.equal(JSON.stringify(G.hero.mirror?.all.map(m => m.p)), at, 'it stops with the fight');
-  const T = world([55]); T.hero.charge[55] = 99; const more = play(T, 300, i => ({ skill: i === 0 || i === 120 || i === 200 ? 55 : 0 })); assert.equal(more.filter(e => e.type === 'cast' && e.skill === 55).length, 1);
+  const T = world([55]); T.hero.charge[55] = 400; const more = play(T, 300, i => ({ skill: i === 0 || i === 120 || i === 200 ? 55 : 0 })); assert.equal(more.filter(e => e.type === 'cast' && e.skill === 55).length, 1);
 });
 
 test('every basic and medium spell three times more, a moment later, one copy after another and each at a fifth; an ultimate never', () => {
@@ -41,7 +41,7 @@ test('every basic and medium spell three times more, a moment later, one copy af
   }
 });
 
-test('together at most a quarter more than the one copy did that there was before (half of a spell, .3 of a blow)', () => { assert.equal(COPIES, 3); assert.ok(COPIES * EACH <= .5 * 1.25); assert.ok(COPIES * S.share <= .3 * 1.25); S.light.forEach((n, i) => assert.ok(n <= [330, 350, 372, 394][i] * 1.25)); });
+test('together at most a quarter more than the one copy did that there was before (half of a spell, .3 of a blow)', () => { assert.equal(COPIES, 3); assert.ok(COPIES * EACH <= .5 * 1.25); assert.ok(COPIES * S.share <= .3 * 1.25); S.light.forEach((n, i) => assert.ok(n <= [330, 350, 372, 394][i] * 1.25 * FORCE.ultimate) /* FORCE: spells grew, an ultimate five times; so did the light it has */); });
 
 test('a spell done by three stuns, throws or lifts an animal once more, not three times', () => {
   let some = 0;
@@ -78,12 +78,12 @@ test('do you strike, then they strike with you: the same blow, one after another
 
 test('no animal looks at it or hits it, and what would multiply does not', () => {
   const F = world([55]); for (const e of F.enemies) e.rest = .5; let hurt = 0; play(F, 700, i => ({ skill: i ? 0 : 55 }), (F, i, ev) => { for (const e of ev) if (e.type !== 'mirror' && !(e.type === 'spell' && e.skill === 55) && there(F).some(m => e.to === m.p)) hurt++; for (const m of there(F)) assert.ok(!F.enemies.includes(m.p) && F.enemies.every(e => e.target !== m.p)); }); assert.equal(hurt, 0);
-  for (const id of [16, 42, 45]) { const F = world([55, id], { rank: 4 }); let most = 0; play(F, 2100, i => ({ skill: i ? (i % 70 === 0 ? id : 0) : 55, attack: i % 24 === 0 }), F => { most = Math.max(most, F.aids.length + there(F).reduce((n, m) => n + m.aids.length, 0)); F.hero.charge[id] = 99; });
+  for (const id of [16, 42, 45]) { const F = world([55, id], { rank: 4 }); let most = 0; play(F, 2100, i => ({ skill: i ? (i % 70 === 0 ? id : 0) : 55, attack: i % 24 === 0 }), F => { most = Math.max(most, F.aids.length + there(F).reduce((n, m) => n + m.aids.length, 0)); F.hero.charge[id] = 400; });
     assert.ok(most <= 16, id + ' helpers ' + most); assert.equal(F.hero.mirror, null); }
 });
 
 test('their light: however fast you cast the three together are never worth more than about one and a half other ultimates on one body', () => {
-  for (const rank of [1, 4]) for (const id of [38, 43, 16, 41]) { const F = world([55, id], { rank }); const all = play(F, 1800, i => ({ skill: i ? id : 55 }), F => { F.hero.charge[id] = 99; }); const sum = all.filter(e => e.type === 'hit' && e.mirror).reduce((n, e) => n + e.amount, 0); assert.ok(sum <= S.light[rank - 1] + 95, `${id} rank ${rank}: ${sum}`); }
+  for (const rank of [1, 4]) for (const id of [38, 43, 16, 41]) { const F = world([55, id], { rank }); const all = play(F, 1800, i => ({ skill: i ? id : 55 }), F => { F.hero.charge[id] = 400; }); const sum = all.filter(e => e.type === 'hit' && e.mirror).reduce((n, e) => n + e.amount, 0); assert.ok(sum <= S.light[rank - 1] + 95 * forceOf(id) /* the last blow may go over it */, `${id} rank ${rank}: ${sum}`); }
 });
 
 test('each finds a free place: never inside you or each other, in a wall or over the edge, also when it steps out', () => {

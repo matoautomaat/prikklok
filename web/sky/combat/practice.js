@@ -6,7 +6,7 @@ import { fightPath, HUNT_VERSION } from './profile_path.js';
 import { charge } from './rt_spells.js';
 
 export const SPOTS = [{ id: 'straw-1', x: 5.6, z: 7, k: 1 }, { id: 'straw-2', x: 7.5, z: 6.1, k: .72 }, { id: 'straw-3', x: 7, z: 8.8, k: .72 }];
-export const LIFE = 5000, QUICK = 8; // points of charge per second, on top of what your blows give
+export const LIFE = 5000, QUICK = 28; // points of charge per second, on top of what your blows give
 const DT = 1 / 60, WALK = 7.5, STAY = .8; // so far away, so long: you are done
 const FRIEND = 3; // seconds that a figure stays on your side, then you can try again
 const GAP = 1.2, SPAN = 5, SHOW = 3.4; // seconds: a string ends, what counts for "per second", how long the numbers stay

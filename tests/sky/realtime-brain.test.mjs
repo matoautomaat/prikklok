@@ -94,7 +94,7 @@ test('no spell, no pair of spells and no weapon keeps an animal from acting: nev
   for (const species of ['vonkel', 'inkra', 'bambas', 'tingel', 'geodor', 'oeli']) for (let a = 0; a < spells.length; a++) for (const b of [spells[a], ...spells.slice(a + 1)]) {
     const F = fight([{ species, z: 2 }], { seed: a + 1, stats: { skills: [a, b].map(k => spells[k] ?? k).concat([1, 8]) } }), e = F.primary, set = [spells[a], b]; e.hp = e.max = 9e6; let rest = 0, n = 0;
     for (let i = 0; i < 1200 && !F.result; i++) {
-      for (const id of F.stats.skills) F.hero.charge[id] = 99; F.player.yaw = to(F.player, e); if (far(F.player, e) > 2) { F.player.x += Math.sin(F.player.yaw) * 6 * DT; F.player.z += Math.cos(F.player.yaw) * 6 * DT; }
+      for (const id of F.stats.skills) F.hero.charge[id] = 400; F.player.yaw = to(F.player, e); if (far(F.player, e) > 2) { F.player.x += Math.sin(F.player.yaw) * 6 * DT; F.player.z += Math.cos(F.player.yaw) * 6 * DT; }
       const k = i % 24 === 0 && !F.hero.action ? set[n++ % 2] : 0;
       F.step(k ? { skill: k, held: k } : { attack: i % 9 === 0, held: F.hero.action?.skill || 0 });
       rest++; if (falls(F).has(e)) rest = 0;
@@ -152,7 +152,7 @@ test('whole fights: the same start gives the same end; at least five blows; two 
   for (const { id } of SPECIES) { const a = play(R, [id, id], 2), b = play(R, [id, id], 2); assert.deepEqual(a.end, b.end, id); assert.equal(a.t, b.t); l.push(a); }
   for (const list of Object.values(GROUPS).flat()) { const a = play(R, list, 3, { group: true }), b = play(R, list, 3, { group: true }); assert.deepEqual(a.end, b.end); assert.ok(a.most <= 2); won += a.result === 'win'; }
   assert.ok(won >= 8, won + ' of 10 groups');
-  assert.ok(l.every(r => r.most <= 2 && r.blows >= 5 && r.strings >= 2), JSON.stringify(l.map(r => [r.blows, r.strings]))); assert.ok(l.every(r => r.top <= .25), 'one spell');
+  assert.ok(l.every(r => r.most <= 2 && r.blows >= 5 && r.strings >= 2), JSON.stringify(l.map(r => [r.blows, r.strings]))); assert.ok(l.every(r => r.top <= .67), 'one spell') /* FORCE: spells are the great thing now, an ultimate may take two thirds of one animal */;
   const t = l.map(r => r.t).sort((a, b) => a - b)[9]; assert.ok(t >= 10 && t <= 18, String(t));
   const start = SPECIES.map(s => play(R, [s.id], 4, HABITS['only presses, 1 v 2'])); assert.ok(start.filter(r => r.result === 'win').length >= 17);
 });

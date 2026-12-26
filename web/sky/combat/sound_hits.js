@@ -3,6 +3,7 @@
 // The samples are made while the two of you stand ready, one a picture, so nothing has to be worked out during a blow.
 //   cue(event, fight) -> true when it took care of the sound   ready(fight)   update(fight, still) every picture   stop()
 import { MATTER, kindOf } from './view_impact.js';
+import { DEEP, TOGETHER, greatOf } from './view_force.js';
 import { styleOf } from './view_death.js';
 import { FALLS } from './sound_death.js'; // DEATHS
 import { ELEMENTS, RATE, SAMPLES, VOICE } from './sound_hit_made.js';
@@ -26,7 +27,7 @@ export const callOf = (e, kind) => kind === 'interrupt' ? 'wow' : kind === 'heav
 
 export function hits(audio) {
   const store = new Map(), queue = [], live = [], said = new Map(), last = new Map();
-  let bus = null, home0 = null, fight = null, board = null;
+  let bus = null, home0 = null, fight = null, board = null, deep = -9;
   const open = () => { const tap = audio?.tap; return tap?.ctx && tap.loud ? tap : null; };
   function buffer(key, make) { // the samples go into the sound card once
     let b = store.get(key); if (b) return b;
@@ -103,6 +104,7 @@ export function hits(audio) {
     if (e.combo && w.ring) sound(recipes.ring(e.combo), w.ring, 0, .97 + random() * .06);
     if (w.low) sound(recipes.low(), w.low); if (w.tock) sound(recipes.tock(), w.tock); if (w.snap && kind !== 'interrupt') sound(recipes.snap(), w.snap);
     if (ELEMENTS[e.element] && kind !== 'tick') sound(recipes.element(e.element), w.element || .36, .008);
+    const great = DEEP[greatOf(e)]; if (great && !(home0.currentTime - deep < TOGETHER)) { deep = home0.currentTime; sound(recipes.low(), great[0][0], 0, great[0][1]); if (great[1]) sound(recipes.boom(), great[1][0], .01, great[1][1]); }
     if (e.crit) sound(recipes.ping(), .4, .012);
     // An animal no longer cries out with every blow (it hurt the ears): only when you break its move, when it falls down, and at its end.
     return true;

@@ -89,7 +89,7 @@ test('broken off before you ever saw its first move: it tries that one again, so
 
 test('a spell that goes on stops an animal once, then it stands firm', () => {
   for (const id of ['mosso', 'zijdra']) {
-    const F = make(id); F.primary.rest = 99; F.stats.skills = [1]; F.hero.charge[1] = 99; let stops = 0, was = 0;
+    const F = make(id); F.primary.rest = 99; F.stats.skills = [1]; F.hero.charge[1] = 400; let stops = 0, was = 0;
     for (let i = 0; i < 160; i++) { F.primary.idle = 0; F.step({ skill: i ? 0 : 1, held: 1 }); if (F.primary.stun > was) stops++; was = F.primary.stun; }
     assert.ok(stops <= 1, id + ' ' + stops);
   }
