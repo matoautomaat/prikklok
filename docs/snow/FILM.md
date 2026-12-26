@@ -18,26 +18,21 @@ node tests/sky/snow/record.cjs out.mp4 [--song song.wav] [--jobs 4]             
 4. (done by D) The round opening of the terrace is free; big pieces light only at the edge that grows.
 5. The ribbons and the ice have shaders of their own: draw one hidden picture of the film before it starts (`film.pose(13)` behind the veil), or the first ribbons are missing for some pictures.
 
-## The air (fx.js)
-Ribbons of light run from her hands to the edge that grows, snowflakes are carried along in them; light stays behind her moving fingers and snow falls out of it; the growing edge glitters; every sung word is a breath in the cold; after 83.4 sparks fall slowly round the whole palace. Points: 760 low, 1300 above that (the brief said 420/700: more was asked). 3 calls. The height of the palace is read from `castle.part('finial').box`, the times from cues.js.
+## The stage (V3: on the sea)
+The film brings its own stage and light and does not ask the land for anything. While a picture is drawn everything of the land is hidden (`draw` in film.js) and is back right after it; so her places (z 31, shore at z 30) are film places only and move no story spot.
+`film_sea.js` = dark bay, snowy shore, the feathers (one shape for all: in her hands, under her feet, the two wings, the crest of the wave), the wave that becomes the gate, its doors. `film_light.js` = three rows of light: night, dawn, sunrise (`stageOf`), and for near shots her own soft key from beside the lens (`FACE`).
+The palace keeps its own clock (GROW in cues.js); `WARP` in film.js says which second of the palace belongs to which second of the film. At T 92.45 (film 104.45) in a short dark the stage goes and the real bay is there.
 
-## Shots now (seconds of the scene)
-0-12 round the player to her face (large at 7.6), the palm, the light that runs | 12-22.8 the stair | 22.8-26 the great sweep, its wind takes her hood off | 26-30.6 low beside her, the ice climbs | 30.6-36 all of it, the lens goes in | 36-43.2 gates and columns | 43.2-48 **near: she sings**, eyes shut in the silence | 48-51 the eruption behind her | 51-54 wide | 54-57 high in the hall, the floor opens under her feet | 57-62 round her and to **her face** | 62-66 the moon lifts them | 66-72 the roofs fold out, through the round opening | 72-75.4 the feather | 75.4-80.3 **the dress**: she turns one way, the lens the other, light runs down the cloth | 80.3-83.2 **near** | 83.2-96 one take: out and out, lamp after lamp, the whole palace, down to you.
+## Shots (seconds of the scene)
+0-9 shore, sea, moon | 9-20 her face | 20-33.5 she walks along the sea | 33.5-41 a feather of light in her hands | 41-46.9 she shows it to Tuantuan | 46.9-49.5 her hand on the snow, a quarter second nothing, at 48 the ring, ice over the water | 49.5-50.4 wind | 50.4-55 from above: two wings | 55-58 over the feathers | 58-60.4 the wave becomes the gate | 60.4-62.4 heart | 62.4-64.4 one turn, rags to feathers | 64.4-65.6 her eyes open | 65.6-72 the stair carries both, golden doors | 72-74.4 near | 74.4-77.6 foot of frozen waves, side towers, pillars one by one | 77.6-81 walls, roofs, the tower | 81-83.4 Tuantuan on the terrace, windows light | 83.4-86.4 first sun | 86.4-88.6 both, highest terrace | 88.6-90.6 her face | 90.6 title and story.
 
 ## The end (film_end.js)
 The film (108 s) is longer than the song (96 s). At 90.9 the scene stands still for 12 s while air and lens go on (`HOLD`, `sceneOf`): title 90-94.9, three lines of story to 103.9, then the last seconds of the scene (Tuantuan on the slide, morning, the player). `film.pose(F)` takes seconds of the film; shots, HER, HIM and cues are seconds of the scene.
-Sounds the song does not have are made there too, without a file: ice at 49.5, wind from 94, bells from 96.2. `tests/sky/snow/sound.cjs` writes song and sounds as one wav for the recorder.
+Sounds the song does not have are made there too, without a file: the palace breaking out of the sea at 77.95, wind from 94, bells from 96.2. `tests/sky/snow/sound.cjs` writes song and sounds as one wav for the recorder.
 
 ## Her light
-The lamp of the game is orange. During the film the shade of the painted people is brighter (`moonlit`, their `skTint`, given back at the end) and the lamp only gives a little warmth. `tests/sky/snow/faces.cjs` = twelve angles of her face. She cannot smile: the face is painted, only lids and mouth move.
-
-## Other than in the brief
-- Shot 4 is lower and wider (fov 42 to 39): with 32 both towers fell outside. She turns to each tower and calls it with the hand on our side, then faces us for the columns.
-- 48-51: she faces us, not her back; the back view comes with the wide shot at 51.
-- Shot 6: the half circle runs inward and ends 4.4 m from the middle: the end point of the brief lies against a column.
-- 66: the lens is above the roof, not beside it, else she is hidden for .7 s. **For the castle: the opening in the terrace must stay free (r 3) and nothing may hang above it before T 69.**
+The lamp of the game is orange. During the film the shade of the painted people is brighter (`moonlit`, their `skTint`, given back at the end) and the lamp only gives a little warmth. `tests/sky/snow/faces.cjs` = twelve angles of her face. Her face is new (`art/sky/eira_face.py`): `P.face` = `'open'` calm, `'happy'` a smile, `'talk'` sings, `'shut'` eyes closed.
 
 ## Tested
-`tests/sky/snow_film.test.mjs` (8 tests, the last one in Chromium, all passed on 26-12 with the painted palace): no holes, 21 beats of the hands within .1 s (springs included), every growth is called, the lens outside the (grey) ice, disc and both figures together, `pose(T)` the same from 0, from 96 and played, skip at 1, 40, 50, 95.
-Not tried: a real phone, the running game (conductor, `K.night`, replay), `K.still` seen; the made sounds heard on a phone.
-Real in the test page now: the palace with its ice, Eira's rags, Tuantuan. He runs on the film's own 1/60 s clock with his habits off; his little list of acts is `HIS` in film.js. `SNOW_CUES=file.js` gives sheet and recorder another cues.js.
+`tests/sky/snow_film.test.mjs` (12 tests, the last in Chromium), `snow_song` (10), `snow_castle` (10), `snow_people` (16): passed on 26-12. Budget, own stills: low at most 31 calls / 99k triangles, medium 36 / 122k while the stage is there; the last seconds in the real land 62 / 153k on low.
+Seen as stills, 844x390 and 390x844. Not tried: a real phone, the film started by the quest itself, `K.still` seen, sounds by ear.

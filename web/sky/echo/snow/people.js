@@ -262,7 +262,7 @@ export function createCover(K, figure, { get = bytes } = {}) {
     shown(k) { on = clamp(+k || 0); return this; }, hood(k) { hood = clamp(+k || 0); return this; }, fray(k) { fray = clamp(+k || 0); return this; },
     update() {
       if (!mesh || dead) return; const row = P.row?.(), f = row ? on * row[DATA + 3] : 0, see = f > .015 && fray < 1 && (P.on ?? true) && P.seen !== false; mesh.visible = see; if (pen) pen.visible = see && f > .99 && fray < .6 && (P.d ?? 0) < 7; if (!see) return;
-      const ground = figure.root?.position?.y ?? 0; tuck(row, f * (1 - soft(fray * 1.6))); C.hang(row, hood, ground); tears(); draw(row, ground); U.rgFade.value = f;
+      const ground = Number.isFinite(P.y) ? P.y : figure.root?.position?.y ?? 0; /* where she is drawn: in the film her root stands somewhere else */ tuck(row, f * (1 - soft(fray * 1.6))); C.hang(row, hood, ground); tears(); draw(row, ground); U.rgFade.value = f;
     },
     dispose() { if (dead) return; dead = true; for (const o of [mesh, pen]) o?.removeFromParent(); geo?.dispose(); mat?.dispose(); pen?.material.dispose(); map?.dispose(); mesh = pen = null; },
   };

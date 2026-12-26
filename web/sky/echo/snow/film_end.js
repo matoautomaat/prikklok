@@ -31,7 +31,7 @@ export function createEnd(root) {
 // ---- sound: made here, no file. at = when on the clock of ctx
 const noise = ctx => { const b = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate), d = b.getChannelData(0); let s = 7; for (let i = 0; i < d.length; i++) { s = (s * 16807) % 2147483647; d[i] = s / 1073741823.5 - 1; } return b; };
 function air(ctx, out, at, sec, type, f, q, env) { const s = ctx.createBufferSource(), p = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = noise(ctx); s.loop = true; p.type = type; p.frequency.value = f; p.Q.value = q; g.gain.value = 0; env(g.gain, p.frequency); s.connect(p); p.connect(g); g.connect(out); s.start(at); s.stop(at + sec); return s; }
-export function crack(ctx, out, at) { // the second eruption: the song has no stroke there. A deep push, a break, splinters that ring
+export function crack(ctx, out, at) { // the palace breaks out of the sea: the song has no stroke there. A deep push, a break, splinters that ring
   const all = ctx.createGain(); all.gain.value = .55; all.connect(out); out = all;
   air(ctx, out, at, 1.4, 'lowpass', 420, .7, g => { g.setValueAtTime(0, at); g.linearRampToValueAtTime(.5, at + .02); g.exponentialRampToValueAtTime(.001, at + 1.3); });
   air(ctx, out, at, .4, 'highpass', 2600, .6, g => { g.setValueAtTime(0, at); g.linearRampToValueAtTime(.2, at + .006); g.exponentialRampToValueAtTime(.001, at + .34); });
@@ -42,7 +42,7 @@ export function wind(ctx, out, at, sec) { return air(ctx, out, at, sec, 'bandpas
 const TUNE = [[0, 63], [.75, 68], [1.5, 72], [3, 70], [3.75, 68], [5.25, 63], [6, 65], [7.5, 68], [9.75, 72]]; // soft bells in the key of the song (A flat), over the story
 export function bells(ctx, out, at) { for (const [a, n] of TUNE) for (const [r, g, d] of [[1, .10, 2.6], [2, .035, 1.6], [3.9, .012, .5]]) { const o = ctx.createOscillator(), v = ctx.createGain(), t = at + a; o.frequency.value = 440 * 2 ** ((n + 12 - 69) / 12) * r; v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(g, t + .012); v.gain.exponentialRampToValueAtTime(.0004, t + d); o.connect(v); v.connect(out); o.start(t); o.stop(t + d + .05); } }
 export function createSounds(K) { // each once, when the film passes its moment
-  const PLAN = [[49.5, crack], [94, (c, o, t) => wind(c, o, t, OUT - 94)], [96.2, bells]]; let was = 0, out = null;
+  const PLAN = [[77.95, crack], [94, (c, o, t) => wind(c, o, t, OUT - 94)], [96.2, bells]]; let was = 0, out = null;
   return {
     pass(F) { for (const [t, f] of PLAN) if (was < t && F >= t && F < t + .4) try { const a = K.audio, A = (typeof a === 'function' ? a() : a)?.tap; if (A && A.ctx.state === 'running' && A.music !== 0) { if (!out) { out = A.ctx.createGain(); out.connect(A.mus); } f(A.ctx, out, A.ctx.currentTime + .02); } } catch { /* no sound card */ } was = F; },
     stop() { was = 0; if (!out) return; const o = out; out = null; try { o.gain.setTargetAtTime(0, o.context.currentTime, .12); } catch { /* gone */ } setTimeout(() => o.disconnect(), 800); },
