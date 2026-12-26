@@ -9,14 +9,16 @@ export const CELLS = [.06, .14, .3], WORTH = 500; // metres; fewer triangles tha
 export const fit = g => !g.userData.lite && !g.isInstancedBufferGeometry && !g.groups.length && !Object.keys(g.morphAttributes).length && g.drawRange.start === 0 && g.drawRange.count === Infinity && g.attributes.position?.array?.length > 0 && !g.attributes.position.isInterleavedBufferAttribute
   && (!g.index || g.index.array.length > 0) && (g.index?.count || g.attributes.position.count) / 3 >= WORTH;
 
-export function* simplify(g, cells = CELLS, step = 1500) {
-  const P = g.attributes.position, N = g.attributes.normal, C = g.attributes.color, n = P.count, old = g.index, full = old ? old.count : n - n % 3, at = old ? i => old.getX(i) : i => i, forms = [], lists = []; let before = full;
+// painted: it wears a picture. Then only corners that also lie close together in that picture become one, or a leaf would get the colour of a stone
+export const BIN = 32; // parts of the picture, each way
+export function* simplify(g, cells = CELLS, step = 1500, painted = false) {
+  const T = painted ? g.attributes.uv : null, bin = v => Math.floor((v - Math.floor(v)) * BIN), P = g.attributes.position, N = g.attributes.normal, C = g.attributes.color, n = P.count, old = g.index, full = old ? old.count : n - n % 3, at = old ? i => old.getX(i) : i => i, forms = [], lists = []; let before = full;
   g.userData.lite = { full, forms: [] }; // it has its turn: nobody begins a second time
   for (const cell of cells) {
     const best = new Map(), own = new Uint32Array(n), side = (x, y, z) => { const a = Math.abs(x), b = Math.abs(y), c = Math.abs(z); return b >= a && b >= c ? (y > 0 ? 0 : 1) : a >= c ? (x > 0 ? 2 : 3) : z > 0 ? 4 : 5; }, half = v => (v > .5 ? 1 : 0);
     const ids = new Map(), group = new Uint32Array(n), near = [];
     for (let i = 0; i < n; i++) { const x = P.getX(i) / cell, y = P.getY(i) / cell, z = P.getZ(i) / cell, a = Math.floor(x), b = Math.floor(y), c = Math.floor(z);
-      const look = (N ? side(N.getX(i), N.getY(i), N.getZ(i)) : 0) + (C ? 6 * (half(C.getX(i)) * 4 + half(C.getY(i)) * 2 + half(C.getZ(i))) : 0), k = a + ',' + b + ',' + c + ',' + look;
+      const look = (N ? side(N.getX(i), N.getY(i), N.getZ(i)) : 0) + (C ? 6 * (half(C.getX(i)) * 4 + half(C.getY(i)) * 2 + half(C.getZ(i))) : 0), k = a + ',' + b + ',' + c + ',' + look + (T ? ',' + (bin(T.getX(i)) * BIN + bin(T.getY(i))) : '');
       let id = ids.get(k); if (id === undefined) { ids.set(k, id = near.length); near.push(9); } group[i] = id; const d = (x - a - .5) ** 2 + (y - b - .5) ** 2 + (z - c - .5) ** 2; if (d < near[id]) { near[id] = d; best.set(id, i); } // the corner nearest to the middle stands for all of them
       if (i % step === step - 1) yield; }
     for (let i = 0; i < n; i++) own[i] = best.get(group[i]); yield;
