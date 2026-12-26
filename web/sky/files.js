@@ -147,7 +147,7 @@ export const FILES = {
   'party_night.pack': '5ae87911462909',
   'party_pearl.pack': 'ec42eaa938lsu',
   'party_photo.pack': '9774c27c43i05',
-  'party_plaza.pack': '7a2bebdb7d2mib',
+  'party_plaza.pack': '83c48a30602loc',
   'party_pond.pack': '15ba4894742fdg',
   'party_ride.pack': '52be026ded1q5y',
   'party_sleep.pack': 'c6d7a83d1a2if3',
