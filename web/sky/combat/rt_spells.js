@@ -2,7 +2,7 @@
 // calls replay on the server, every choice comes from the fight itself. Every beat of every spell is one event, `spell`:
 // {skill, rank, stage, yaw, targets: [ids], at}. stage: wind, start, pulse, peak, land, break, end.
 import { Math } from './rt_exact.js'; // SPEED: the same last digit on every phone
-import { SPELLS, FORCE, forceOf, POINTS, CHARGE, needOf, storeOf } from '../echo/rules/spells.js';
+import { SPELLS, FORCE, forceOf, POINTS, CHARGE, needOf, storeOf, isUltimate, chargesIn } from '../echo/rules/spells.js';
 import { SKILLS } from './rt_skills.js';
 import { DT, clamp, contains, disc, dist, emit, follow, lane, spot, tick, trace, turn, yawTo } from './rt_space.js';
 import { field, heal, hit, hold } from './rt_hits.js';
@@ -12,6 +12,7 @@ import { WAND } from './rt_wand.js';
 import { broad } from './rt_broad.js';
 import { answer } from './rt_added.js'; // BAG
 import { refusedTwo } from './rt_does_two.js'; // SPELLS-TWO
+import { foresee, end } from './rt_finale.js'; // FINALE
 export * from '../echo/rules/spells.js';
 
 const BODY = .35, BIG = .95; // floor there must be behind a body; how much wider a boss is
@@ -38,6 +39,7 @@ function tell(F, id, stage, to, more = {}) {
 // h.charge[id]: points. Only a blow of your weapon and a perfect dodge fill it (POINTS), whichever spells you carry: each fills by itself.
 const even = v => (Math.round(v * 65536) || 0) / 65536;
 export const usesNow = (F, id) => Math.floor((F.hero.charge[id] || 0) / needOf(id, F.stats.cdr, F.stats.up?.[id]) + 1e-6);
+export const gemsNow = (F, id) => chargesIn(id, F.hero.charge[id] || 0, needOf(id, F.stats.cdr, F.stats.up?.[id])); // CHARGES
 export function charge(F, points) { if (F.horde) points *= FORCE.soon; // WICKS
   const h = F.hero;
   for (const id of F.stats.skills) if (SPELLS[id]) h.charge[id] = Math.min(needOf(id, F.stats.cdr, F.stats.up?.[id]) * storeOf(id, F.stats.up?.[id]), (h.charge[id] || 0) + points);
@@ -124,8 +126,10 @@ export function openSpell(F, id, aim) {
   if (id === 45) a.at = more.at = beside(F, aim + 1.1, 1.2);
   if (id === 46) { a.need = needs(F, a.target); more.time = a.need * DT; more.targets = [a.target.id]; }
   tell(F, id, 'wind', p, more);
+  foresee(F, a, s, within); // FINALE
   return a;
 }
+export const finish = F => end(F, works); // FINALE: the first thing of the step after its film
 // It really works from here on: one use is gone, and it counts for your rank.
 function works(F, a) {
   a.paid = true; a.pulses++;
@@ -670,5 +674,6 @@ export function stepSpells(F) {
     const n = usesNow(F, id);
     if (n > (h.full[id] || 0)) emit(F, 'ready', F.player, { skill: id, element: SKILLS[id].element, uses: n });
     h.full[id] = n;
+    if (isUltimate(id)) { const g = gemsNow(F, id), had = h.gems[id]; h.gems[id] = g; if (g > (had ?? g)) emit(F, 'charged', F.player, { skill: id, element: SKILLS[id].element, n: g }); } // CHARGES
   }
 }
