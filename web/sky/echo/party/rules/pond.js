@@ -21,7 +21,7 @@ export function step(s, I) {
 export const places = (pts, s) => { const k = i => pts[i] * 10 + s.p[i].e; return pts.map((_, i) => 1 + pts.filter((_, j) => k(j) > k(i)).length); };
 export function bot(s, i) { // it stays off the edge, looks for somebody between it and the water, and often dashes too early
   const q = s.p[i], m = s.b[i], out = hypot(q.x, q.z), edge = s.R - out; if (q.w) return { x: 0, y: 0 }; const go = hypot(q.vx, q.vz);
-  if (edge < 1.0 + go * 0.2 && (q.vx * q.x + q.vz * q.z > -0.2 || edge < 0.9)) { const [x, y] = toward(q, 0, 0); return { x, y, tap: edge < 0.4 && !q.c && rnd(s) < 0.12 && Math.sin(q.a) * q.x + Math.cos(q.a) * q.z < 0 }; }
+  if (edge < (m[1] > 0.35 ? 0.5 : 1.0) + go * 0.2 && (q.vx * q.x + q.vz * q.z > -0.2 || edge < 0.9)) { const [x, y] = toward(q, 0, 0); return { x, y, tap: edge < 0.4 && !q.c && rnd(s) < 0.12 && Math.sin(q.a) * q.x + Math.cos(q.a) * q.z < 0 }; }
   if (s.t >= m[2]) { const [j] = nearest(s, i, k => !s.p[k].w); m[0] = j; m[1] = between(s, -0.7, 0.7); m[2] = s.t + 12 + Math.round(rnd(s) * 26); } const e = s.p[m[0]]; if (!e || e.w) { const [x, y] = toward(q, m[1] * 2, m[1], 0.6); return { x, y }; }
   const [x, y] = toward(q, e.x + e.vx * 0.12 + m[1], e.z + e.vz * 0.12 - m[1], 0.62), d = hypot(e.x - q.x, e.z - q.z); return { x, y, tap: !q.c && d < 3.1 && (hypot(e.x, e.z) > out - 0.8) && rnd(s) < 0.024 };
 }

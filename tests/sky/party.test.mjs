@@ -52,3 +52,7 @@ test('Sleeping Nian: who wakes it loses this round and only this round, the othe
   const S = G.sleep, s = S.start(5, 2); s.pts = [7, 7]; s.l = 99; s.g = [4, 6]; s.m = 98.5; advance(S, s, only(1), [0, 0]); assert.equal(s.x, 1); assert.deepEqual(s.pts, [11, 7]); const g = s.pts.slice(); while (s.f) { advance(S, s, only(0), [0, 0]); if (s.f) assert.deepEqual(s.pts, g, 'no buns while it is awake'); } assert.equal(s.k, 1); assert.deepEqual(s.g, [0, 0]);
   s.m = 50; for (let k = 0; k < 60; k++) advance(S, s, () => NO, [0, 0]); assert.ok(s.m < 45); const quiet = whole(S, 8, 2, (q, i) => ({ ...NO, tap: i === 0 && q.t % 70 === 0 }), [0, 0]); assert.ok(quiet.pts[0] >= 9, 'slowly is safe'); assert.equal(quiet.x, -1);
 });
+test('the still camera stands as near as it can: a slightly bigger stage never throws it far away', async () => {
+  const { PerspectiveCamera } = await import('../../web/vendor/three-0.188.0/three-wok.min.js'), { frame } = await import('../../web/sky/echo/party/show.js'), far = (a, box, tilt) => { const c = new PerspectiveCamera(34, a, 0.3, 400); frame(c, box, tilt); return c.position.length(); };
+  for (const a of [844 / 390, 390 / 844, 1.33]) { let last = 0; for (let k = 0; k < 8; k++) { const d = far(a, { x: 6 + k * 0.3, back: -5.5 - k * 0.3, front: 6 + k * 0.3, high: 1.6 }, 0.86); assert.ok(d > last - 0.3 && (!last || d < last * 1.15), `${a} ${k}: ${last} ${d}`); last = d; } }
+});

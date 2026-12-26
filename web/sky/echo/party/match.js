@@ -11,8 +11,11 @@ export function fits(a, b, deep = 0) {
   if (!b || typeof b !== 'object' || a === undefined || typeof a !== 'object' || Array.isArray(a)) return false; const k = Object.keys(a); return k.length === Object.keys(b).length && k.every(q => Object.hasOwn(b, q) && fits(a[q], b[q], deep + 1));
 }
 export const write = s => JSON.stringify(s, (k, v) => (typeof v === 'number' ? Math.round(v * 100) / 100 : v));
-export function read(text, like) { try { const s = JSON.parse(text); return fits(like, s) && s.n === like.n && s.end === like.end && Number.isInteger(s.t) && s.t >= 0 && s.t <= like.end + 60 && ['p', 'pts', 'b'].every(k => s[k].length === like.n) && s.ev.every(e => Array.isArray(e) && e.length === 5 && typeof e[1] === 'string' && Number.isInteger(e[2]) && e[2] >= -1 && e[2] < like.n) ? s : null; } catch { return null; } }
-export function advance(G, s, I, bots) { const l = []; for (let i = 0; i < s.n; i++) l.push(bots[i] ? { ...NONE, ...G.bot(s, i) } : I(i)); s.t++; G.step(s, l); }
+export function read(text, like) { try { const s = JSON.parse(text); return fits(like, s) && s.n === like.n && s.end === like.end && Number.isInteger(s.t) && s.t >= 0 && s.t <= like.end + 60 && ['p', 'pts', 'b', 'u'].every(k => s[k].length === like.n) && s.ev.every(e => Array.isArray(e) && e.length === 5 && typeof e[1] === 'string' && Number.isInteger(e[2]) && e[2] >= -1 && e[2] < like.n) ? s : null; } catch { return null; } }
+// a computer player has eyes and thumbs like yours: what it sees now, it does 0.2 to 0.4 s later (s.u: what it will do next, and what it does now)
+const EYE = 6, two = v => Math.round((v || 0) * 100) / 100;
+export function slow(G, s, i) { const b = { ...NONE, ...G.bot(s, i) }, u = s.u[i]; let tap = false; if ((s.t + i * 2) % EYE === 0) { tap = !!u[2]; u[3] = u[0]; u[4] = u[1]; u[0] = two(b.x); u[1] = two(b.y); u[2] = 0; } if (b.tap) u[2] = 1; return { ...b, x: u[3], y: u[4], tap }; }
+export function advance(G, s, I, bots) { const l = []; for (let i = 0; i < s.n; i++) l.push(bots[i] ? slow(G, s, i) : I(i)); s.t++; G.step(s, l); }
 export function createMatch({ G, seed, seats, mine = 0, send = null }) {
   const n = seats.length, bots = seats.map(q => !!q.bot), last = seats.map(() => ({ ...NONE })), seen = Array(n).fill(0), todo = Array(n).fill(0), heard = Array(n).fill(0), own = new Map(), off = Array.from({ length: n }, () => [0, 0]);
   let s = G.start(seed, n), before = s.p.map(q => [q.x, q.z]), boss = seats.findIndex(q => !q.bot), term = 0, count = 0, said = -99, told = '', bad = null, ends = 0; const input = { x: 0, y: 0, h: 0, c: -1 };

@@ -138,7 +138,7 @@ export const FILES = {
   'nature/stone.webp': 'ca161736d85kw',
   'nature.pack': 'b2d2e65c5e303g',
   'party_fizz.pack': 'e2eced47detfz',
-  'party_plaza.pack': '7a2bebdb7d2mib',
+  'party_plaza.pack': '83c48a30602loc',
   'party_pond.pack': '15ba4894742fdg',
   'party_sleep.pack': 'c6d7a83d1a2if3',
   'party_steamer.pack': '90caee6e2f2foi',

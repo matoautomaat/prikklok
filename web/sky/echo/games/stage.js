@@ -36,7 +36,8 @@ export function createStage(X, { figure = true } = {}) {
       const c = w.camera, off = [], { fov, near, far } = c, seen = man?.root.visible; was.p.copy(c.position); was.q.copy(c.quaternion); for (const k of scene.children) if (k.visible && !keep.has(k)) { k.visible = false; off.push(k); }
       root.visible = true; if (man) { const r = man.root; r.visible = you.on; r.position.set(root.position.x + you.x, root.position.y + you.y, root.position.z + you.z); r.rotation.set(0, you.yaw, you.tilt, 'YXZ'); r.scale.setScalar(you.s); r.updateMatrixWorld(true); }
       cam.updateMatrixWorld(); c.position.copy(cam.position).add(root.position); c.quaternion.copy(cam.quaternion); c.fov = cam.fov; c.updateProjectionMatrix(); c.updateMatrixWorld(true); look.follow(root.position.x + focus.x, root.position.y + focus.y, root.position.z + focus.z);
-      try { look.render(dt); } finally { root.visible = false; for (const k of off) k.visible = true; if (man) { man.root.visible = seen; man.root.scale.setScalar(1); man.root.rotation.order = 'XYZ'; } c.position.copy(was.p); c.quaternion.copy(was.q); Object.assign(c, { fov, near, far }); c.updateProjectionMatrix(); c.updateMatrixWorld(true); }
+      const fog = look.U?.fogN?.value, near_ = fog?.x; if (fog) fog.x = Math.max(near_, Math.min(fog.y - 60, cam.position.length() * 1.35)); // upright the camera stands far away: no mist between you and the game
+      try { look.render(dt); } finally { if (fog) fog.x = near_; root.visible = false; for (const k of off) k.visible = true; if (man) { man.root.visible = seen; man.root.scale.setScalar(1); man.root.rotation.order = 'XYZ'; } c.position.copy(was.p); c.quaternion.copy(was.q); Object.assign(c, { fov, near, far }); c.updateProjectionMatrix(); c.updateMatrixWorld(true); }
     },
     stop() { root.removeFromParent(); for (const x of own) x.dispose(); own.length = 0; },
   };
