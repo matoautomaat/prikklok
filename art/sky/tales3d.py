@@ -5,7 +5,7 @@ sits, waves and talks as everybody else does, a lid over each eye for a blink an
 Everything below is measured in a picture of the figure that is 760 high: x from the middle, y from the top, z towards you."""
 import sys, os, json, struct, io, math, subprocess, colorsys, numpy as np
 sys.path[:0] = [os.path.dirname(os.path.abspath(__file__)), os.path.join(os.path.dirname(os.path.abspath(__file__)), 'folk_parts')]
-from PIL import Image; from folk_bones import NAMES as FB, UP, REST as FR, HUMAN
+from PIL import Image; import tales_head as TH; from folk_bones import NAMES as FB, UP, REST as FR, HUMAN
 A = lambda *a: np.array(a, float); HERE = os.path.dirname(os.path.abspath(__file__)); DST = os.path.join(HERE, '../../web/sky/assets'); PX = 760; K = .96 / PX
 NEW = ('elowen', 'maud', 'samira', 'una', 'tove') # the second round
 TALL = dict(sable=1.66, neris=1.71, shuo=1.72, juno=1.70, eira=1.80, elowen=1.69, maud=1.67, samira=1.70, una=1.74, tove=1.66)
@@ -123,30 +123,44 @@ def shade(V, F, N, dist=.3, strong=.5): # how much sky every point sees: a look 
         x = np.cross(d, [0, 1, .01]); x /= np.linalg.norm(x); y = np.cross(d, x); px = lambda P: ((P @ x + 1.5) * 90).astype(int) * 400 + ((P @ y + 2.2) * 90).astype(int); z = np.full(160000, -9.); np.maximum.at(z, px(S), S @ d); w = np.maximum(N @ d, 0); P = V + N * .012; gap = z[px(P)] - P @ d; hit += w * ((gap > .018) & (gap < dist)) * (1 - np.clip(gap / dist, 0, 1)) ** .5; al += w
     return 1 - strong * hit / np.maximum(al, 1e-6)
 def one(src, who):
-    V, F, U, tex = read(f'{src}/{who}.glb'); Q = np.stack([V[:, 0] / K, (.48 - V[:, 1]) / K, V[:, 2] / K], 1); small = np.asarray(tex.resize((512, 512), Image.BOX), float); ix = np.clip((U * 512).astype(int), 0, 511); col = small[ix[:, 1], ix[:, 0]]; pt = V[F].mean(1); pt = np.stack([pt[:, 0] / K, (.48 - pt[:, 1]) / K, pt[:, 2] / K], 1)
+    V, F, U, tex = read(f'{src}/{who}.glb'); tex = tex.resize((2048, 2048), Image.LANCZOS) if tex.size != (2048, 2048) else tex; Q = np.stack([V[:, 0] / K, (.48 - V[:, 1]) / K, V[:, 2] / K], 1); small = np.asarray(tex.resize((512, 512), Image.BOX), float); ix = np.clip((U * 512).astype(int), 0, 511); col = small[ix[:, 1], ix[:, 0]]; pt = V[F].mean(1); pt = np.stack([pt[:, 0] / K, (.48 - pt[:, 1]) / K, pt[:, 2] / K], 1)
     for k, (x, y, z) in [*JOINT[who].items()]: # an arm that is not mirrored is measured on its own side
         if z is None and k[-1] == 'l': JOINT[who].setdefault(k[:-1] + 'r', (-x, y, None))
     for k, (x, y, z) in [*JOINT[who].items()]:
         if z is None: q = pt[np.hypot(pt[:, 0] - x, pt[:, 1] - y) < 13, 2]; JOINT[who][k] = (x, y, float((np.percentile(q, 8) + np.percentile(q, 92)) / 2))
-    J = {k: A(*v) for k, v in JOINT[who].items()}; low = MOUTH[who][1] + (20 if who in NEW else 0)
+    J = {k: A(*v) for k, v in JOINT[who].items()}; low = MOUTH[who][1] + 20
     for b in list(J):
         if b.endswith('l') and b[:-1] + 'r' not in J: J[b[:-1] + 'r'] = J[b] * [-1, 1, 1]; JOINT[who][b[:-1] + 'r'] = tuple(J[b[:-1] + 'r'])
     if who == 'juno': # thinner legs under the apron, so they stay under it when she runs
         h = np.array([colorsys.rgb_to_hsv(*c) for c in col / 255]); y = Q[:, 1]; k = .34 * step(330, 360, y) * step(566, 536, y) * ((h[:, 0] * 360 < 32) & (h[:, 1] > .5) & (h[:, 2] < .42)); ax = {q: [np.interp(y, [J[b + q][1] for b in ('th', 'sh', 'ft')], [J[b + q][i] for b in ('th', 'sh', 'ft')]) for i in (0, 2)] for q in 'lr'}
         l = np.abs(Q[:, 0] - ax['l'][0]) < np.abs(Q[:, 0] - ax['r'][0]); cx, cz = np.where(l, ax['l'][0], ax['r'][0]), np.where(l, ax['l'][1], ax['r'][1]); k *= np.abs(Q[:, 0] - cx) < 48; Q[:, 0] += (cx - Q[:, 0]) * k; Q[:, 2] += (cz - Q[:, 2]) * k
     W, skin, hair = bones(who, Q, F, col); made = np.where(skin, .6, np.where(hair, .8, 1.))
+    # brows have the colour of her hair and would sway with it, in under the skin: the front of the face belongs to the head
+    ex, ey = (EYES[who][0][0] + EYES[who][1][0]) / 2, (EYES[who][0][1] + EYES[who][1][1]) / 2; stiff = (np.abs(Q[:, 0] - ex) < 31) & (Q[:, 1] > ey - 23) & (Q[:, 1] < MOUTH[who][1] + 16) & (Q[:, 2] > J['head'][2] + 10); W[stiff] = np.eye(len(FB))[FB.index('head')]
+    # the head gets a picture of its own and is rounded (tales_head.py); the far version keeps the old corners and gets the same picture
+    pic, UV, use, D = TH.label(Q, F, U, tex, EYES[who], MOUTH[who], J['head'][2], TH.FIX.get(who), *TH.NEAR.get(who, (.062, .3))); neck = EYES[who][0][1] + 62; carry = np.concatenate([UV, W[F], made[F][..., None], skin[F][..., None], hair[F][..., None], TH.onskin(D, UV, use)[..., None]], 2); parts = []
+    for turns in (3, 0):
+        q3, f3, c3, _ = TH.split(Q, F, carry, lambda p, q, bend: (np.maximum(p[..., 1], q[..., 1]) < neck) & (np.linalg.norm(p - q, axis=-1) * bend > np.where(np.minimum(p[..., 2], q[..., 2]) > J['head'][2] + 6, 1.2, 3.2)) & (np.linalg.norm(p - q, axis=-1) > 2.6), turns=turns)
+        key, first, idx = np.unique(np.c_[f3.reshape(-1, 1), np.round(c3.reshape(-1, c3.shape[2])[:, :2] * 16384), c3.reshape(-1, c3.shape[2])[:, -1] > .5], axis=0, return_index=True, return_inverse=True); at_ = c3.reshape(-1, c3.shape[2])[first]
+        parts.append(dress(who, J, low, q3[key[:, 0].astype(int)], idx.reshape(-1, 3), at_[:, :2], at_[:, 2:2 + len(FB)], at_[:, -4], at_[:, -3] > .5, at_[:, -2] > .5, at_[:, -1], pic, turns > 0, D['tone']))
+    (near_, rest, at), (far_, *_) = parts; import folk
+    folk.write([near_, far_], dict(bones=dict(human=[[b[0], b[1]] for b in HUMAN]), folk={who: dict(rig='human', rest=[[round(float(v), 4) for v in r] for r in rest], face=True, lids=True, wide=round(min(.105, abs(float(at['ftl'][0]))), 3))}), f'{DST}/tales_{who}.pack'); print(who, len(near_['F']), len(far_['F']), 'triangles', os.path.getsize(f'{DST}/tales_{who}.pack') // 1000, 'kB')
+    for n, k, ql in ((f'tales_{who}', 1, 84), (f'tales_{who}_s', .75, 80)): pic.resize((int(TH.W * k), int(TH.H * k)), Image.LANCZOS).save(f'{DST}/{n}.webp', 'WEBP', quality=ql, method=6); print(n, os.path.getsize(f'{DST}/{n}.webp') // 1000, 'kB')
+def dress(who, J, low, Q, F, U, W, made, skin, hair, flesh, tex, fine, tone):
     # a lid over each eye and a mouth that opens: small pieces a hair's breadth before the face
-    front = [i for i, f in enumerate(F) if Q[f, 1].mean() < (130 if who not in NEW else low) and Q[f, 1].mean() > 40 and Q[f, 2].mean() > J['head'][2]]; T = F[front]; a, b, c = Q[T[:, 0]], Q[T[:, 1]], Q[T[:, 2]]
+    front = [i for i, f in enumerate(F) if Q[f, 1].mean() < low and Q[f, 1].mean() > 40 and Q[f, 2].mean() > J['head'][2]]; T = F[front]; a, b, c = Q[T[:, 0]], Q[T[:, 1]], Q[T[:, 2]]
     def face(x, y): # the face at this place: how far forward, and where in the picture
-        d = (b[:, 1] - c[:, 1]) * (a[:, 0] - c[:, 0]) + (c[:, 0] - b[:, 0]) * (a[:, 1] - c[:, 1]); d = np.where(np.abs(d) < 1e-9, 1e-9, d); u = ((b[:, 1] - c[:, 1]) * (x - c[:, 0]) + (c[:, 0] - b[:, 0]) * (y - c[:, 1])) / d; v = ((c[:, 1] - a[:, 1]) * (x - c[:, 0]) + (a[:, 0] - c[:, 0]) * (y - c[:, 1])) / d; w = 1 - u - v; ok = np.where((u > -.01) & (v > -.01) & (w > -.01))[0]; z = u * a[:, 2] + v * b[:, 2] + w * c[:, 2]; i = ok[np.argmax(z[ok])]; return z[i], u[i] * U[T[i, 0]] + v[i] * U[T[i, 1]] + w[i] * U[T[i, 2]]
+        d = (b[:, 1] - c[:, 1]) * (a[:, 0] - c[:, 0]) + (c[:, 0] - b[:, 0]) * (a[:, 1] - c[:, 1]); d = np.where(np.abs(d) < 1e-9, 1e-9, d); u = ((b[:, 1] - c[:, 1]) * (x - c[:, 0]) + (c[:, 0] - b[:, 0]) * (y - c[:, 1])) / d; v = ((c[:, 1] - a[:, 1]) * (x - c[:, 0]) + (a[:, 0] - c[:, 0]) * (y - c[:, 1])) / d; w = 1 - u - v; ok = np.where((u > -.01) & (v > -.01) & (w > -.01))[0]; z = u * a[:, 2] + v * b[:, 2] + w * c[:, 2]; i = ok[np.argmax(z[ok])] if len(ok) else int(np.argmin((np.stack([a, b, c]).mean(0)[:, 0] - x) ** 2 + (np.stack([a, b, c]).mean(0)[:, 1] - y) ** 2)); u[i], v[i], w[i] = (u[i], v[i], w[i]) if len(ok) else (1 / 3, 1 / 3, 1 / 3); z[i] = u[i] * a[i, 2] + v[i] * b[i, 2] + w[i] * c[i, 2]; return z[i], u[i] * U[T[i, 0]] + v[i] * U[T[i, 1]] + w[i] * U[T[i, 2]]
     P, N_, UV, WW, MM, FF = [], [], [], [], [], []; n = len(Q)
     def piece(pts, tris, uv, bone, m): nonlocal n; w = np.zeros((len(pts), len(FB))); w[:, FB.index(bone)] = 1; P.append(np.array(pts)); UV.append(np.broadcast_to(uv, (len(pts), 2))); WW.append(w); MM.append(np.full(len(pts), m)); FF.append(np.array(tris) + n); n += len(pts)
-    texel = lambda uv: np.asarray(tex, float)[min(2047, int(uv[1] * 2048)), min(2047, int(uv[0] * 2048))].mean()
+    T_ = np.asarray(tex, float); at_uv = lambda uv: (lambda i, j: T_[max(0, i - 5):i + 6, max(0, j - 5):j + 6].reshape(-1, 3).mean(0))(min(TH.H - 1, int(uv[1] * TH.H)), min(TH.W - 1, int(uv[0] * TH.W))); texel = lambda uv: T_[min(TH.H - 1, int(uv[1] * TH.H)), min(TH.W - 1, int(uv[0] * TH.W))].mean()
+    spots = lambda S, X: [face(x + dx, y - h * k)[1] for x, y, w, h in EYES[who] for dx in X for k in S] # one colour for both lids: the skin beside the eye that is most like her cheek; the lash is the darkest line
+    lid = min(spots((1.35, 1.6, 1.85, -1.6, -2, -2.4, -3, -3.6), (-6, -3, 0, 3, 6)), key=lambda q: np.abs(at_uv(q) - tone * .95).sum()); lash = min(spots((.7, .85, 1.), (-3, 0, 3)), key=texel)
     for x, y, w, h in EYES[who]:
-        lid = max((face(x + dx, y - h * s)[1] for dx in (-3, 0, 3) for s in (1.35, 1.6, 1.85)), key=texel); lash = min((face(x + dx, y - h * s)[1] for dx in (-3, 0, 3) for s in (.7, .85, 1.)), key=texel); n0 = 7; row = []
+        n0 = 7; row = []
         for j, t in enumerate(np.linspace(-1, 1, 5)): row.append([(x + w * u, y + h * t * math.sqrt(max(0, 1 - u * u * .94)) + (1.2 if t > 0 else 0) * u * u, 0) for u in np.linspace(-1.08, 1.08, n0)])
-        grid = [(px, py, max(face(px, py)[0], face(x, y)[0] - abs(px - x) * .55) + 1.5) for r in row for px, py, _ in r]; tri = [q for j in range(4) for i in range(n0 - 1) for q in ((j * n0 + i, (j + 1) * n0 + i, (j + 1) * n0 + i + 1), (j * n0 + i, (j + 1) * n0 + i + 1, j * n0 + i + 1))]; piece(grid, tri, lid, 'eyes', .6)
-        edge = [(px, py + d, pz + .7) for d in (-.9, 1.0) for px, py, pz in grid[3 * n0:4 * n0]]; piece([(px, py + h * .30, pz) for px, py, pz in edge], [q for i in range(n0 - 1) for q in ((i, n0 + i, n0 + i + 1), (i, n0 + i + 1, i + 1))], lash, 'eyes', 1.)
+        grid = [(px, py, max(face(px, py)[0], face(x, y)[0] - abs(px - x) * .55) + 1.9) for r in row for px, py, _ in r]; tri = [q for j in range(4) for i in range(n0 - 1) for q in ((j * n0 + i, (j + 1) * n0 + i, (j + 1) * n0 + i + 1), (j * n0 + i, (j + 1) * n0 + i + 1, j * n0 + i + 1))]; piece(grid, tri, lid, 'eyes', .6)
+        edge = [(px, py + d, max(pz + .8, face(px, py + d * .3)[0] + 2.6)) for d in (-.9, 1.0) for px, py, pz in grid[3 * n0:4 * n0]]; piece([(px, py + h * .30, pz) for px, py, pz in edge], [q for i in range(n0 - 1) for q in ((i, n0 + i, n0 + i + 1), (i, n0 + i + 1, i + 1))], lash, 'eyes', 1.)
     x, y = MOUTH[who]; dark = min((face(ex, ey - eh * s)[1] for ex, ey, _, eh in EYES[who] for s in (.7, .85, 1.)), key=texel); ring = [(x, y, face(x, y)[0] + 1.6)] + [(x + 6.5 * math.cos(q), y + 4.6 * math.sin(q), face(x + 6.5 * math.cos(q), y + 4.6 * math.sin(q))[0] + 1.3) for q in np.linspace(0, 2 * math.pi, 12, endpoint=False)]; piece(ring, [(0, 1 + (i + 1) % 12, 1 + i) for i in range(12)], dark, 'talk', 1.)
     Q0 = np.concatenate([Q, *P]); F0 = np.concatenate([F, *FF]); U0 = np.concatenate([U, *UV]); W0 = np.concatenate([W, *WW]); M0 = np.concatenate([made, *MM])
     # straight: her middle on one line, her feet left and right of it; then metres
@@ -161,15 +175,19 @@ def one(src, who):
     if hairs:
         for i, y in enumerate(hairs): rest[FB.index(f'h{i + 1}')] = [0, (760 - y) * s, at['head'][2] - .07 - .012 * i]
     C = np.stack([np.ones(len(V0)), np.full(len(V0), .6), np.zeros(len(V0)), M0], 1); g = shade(V0, F0[:len(F)], N); g[len(Q):] = 1; g = np.clip((-.55 + np.sqrt(.3025 + 1.8 * g)) / .9, 0, 1); C[:, 0] = g
-    if who in NEW: # a face is lit as one round shape: what is painted on it does the rest
-        ex = (EYES[who][0][0] + EYES[who][1][0]) / 2; ey = (EYES[who][0][1] + EYES[who][1][1]) / 2; q = Q0[:len(Q)]; m = skin & (q[:, 1] > ey - 34) & (q[:, 1] < low + 4) & (np.abs(q[:, 0] - ex) < 40) & (q[:, 2] > J['head'][2] + 6); r = np.stack([(q[:, 0] - ex) / 62, (ey + 12 - q[:, 1]) / 90 + .06, np.full(len(q), .92)], 1); r /= np.linalg.norm(r, axis=1, keepdims=True)
-        k = (m * .92)[:, None]; n1 = N[:len(Q)] * (1 - k) + r * k; N[:len(Q)] = n1 / np.linalg.norm(n1, axis=1, keepdims=True); C[:len(Q), 0] = np.where(m, np.maximum(C[:len(Q), 0], .94), C[:len(Q), 0])
-    # near and far
-    keep = ((Q[:, 1] < (128 if who not in NEW else low)) & (Q[:, 1] > (45 if who not in NEW else EYES[who][0][1] - 24)) & (Q[:, 2] > J['head'][2] + 14)) | (W[:, [FB.index(b) for b in ('hal', 'har', 'fil', 'fir')]].sum(1) > .6); got = json.loads(subprocess.run(['node', f'{HERE}/tales_simplify.mjs'], input=json.dumps(dict(V=V0[:len(Q)].round(5).tolist(), A=np.c_[N[:len(Q)], U].round(4).tolist(), F=F.tolist(), lock=keep.astype(int).tolist(), targets=[[6200, .02]])), capture_output=True, text=True, check=True).stdout)
-    face_ = ((np.abs(Q[:, 0] - (EYES[who][0][0] + EYES[who][1][0]) / 2) < 34) & (Q[:, 1] < low) & (Q[:, 1] > EYES[who][0][1] - 24) & (Q[:, 2] > J['head'][2] + 14)).astype(int) # the face stays whole, also from afar
-    far = json.loads(subprocess.run(['node', f'{HERE}/tales_simplify.mjs'], input=json.dumps(dict(V=V0[:len(Q)].round(5).tolist(), A=np.c_[N[:len(Q)], U].round(4).tolist(), F=F.tolist(), lock=(face_ if who in NEW else np.zeros(len(Q), int)).tolist(), targets=[[3400 if who in NEW else 2600, .08]])), capture_output=True, text=True, check=True).stdout); extra = F0[len(F):]
-    import folk; whole = lambda f, more: folk.tidy(dict(V=V0, N=N, U=np.clip(U0, 0, 1), C=C, W=W0, F=np.concatenate([np.array(f).reshape(-1, 3), extra]) if more else np.array(f).reshape(-1, 3))); parts = [whole(got[0], True) | dict(name=who), whole(far[0], True) | dict(name=who + '~')]
-    folk.write(parts, dict(bones=dict(human=[[b[0], b[1]] for b in HUMAN]), folk={who: dict(rig='human', rest=[[round(float(v), 4) for v in r] for r in rest], face=True, lids=True, wide=round(min(.105, abs(float(at['ftl'][0]))), 3))}), f'{DST}/tales_{who}.pack'); print(who, len(parts[0]['F']), len(parts[1]['F']), 'triangles')
-    for n, k, ql in ((f'tales_{who}', 1024, 80), (f'tales_{who}_s', 640, 74)): tex.resize((k, k), Image.LANCZOS).save(f'{DST}/{n}.webp', 'WEBP', quality=ql, method=6); print(n, os.path.getsize(f'{DST}/{n}.webp') // 1000, 'kB')
+    if True: # a face is lit as one round shape: what is painted on it does the rest
+        ex = (EYES[who][0][0] + EYES[who][1][0]) / 2; ey = (EYES[who][0][1] + EYES[who][1][1]) / 2; q = Q0[:len(Q)]; jaw = MOUTH[who][1] + 15; axis = J['head'][2]; m = np.clip(flesh, 0, 1) * step(jaw + 60, jaw + 34, q[:, 1]); up = step(jaw + 5, jaw - 3, q[:, 1])[:, None]
+        egg = np.stack([(q[:, 0] - ex) / 46, (ey + 8 - q[:, 1]) / 80, np.maximum(q[:, 2] - axis, -10) / 40 + .45], 1); post = np.stack([(q[:, 0] - ex) / 40, np.full(len(q), .1), (q[:, 2] - axis + 16) / 30 + .3], 1); r = [k_ / (np.linalg.norm(k_, axis=1, keepdims=True) + 1e-9) for k_ in (egg, post)]; r = r[0] * up + r[1] * (1 - up)
+        k = (m * .96)[:, None]; n1 = N[:len(Q)] * (1 - k) + r * k; N[:len(Q)] = n1 / (np.linalg.norm(n1, axis=1, keepdims=True) + 1e-9); C[:len(Q), 0] = np.maximum(C[:len(Q), 0], m * (.8 + .16 * up[:, 0])); C[:len(Q), 3] = np.where(m > .5, .6, C[:len(Q), 3])
+        # hair on the head shines as one round shape too, a lock only partly
+        k = (hair & (q[:, 1] < ey + 26)) * (1 - np.clip(flesh, 0, 1)) * dict(shuo=.8, sable=.6).get(who, .4); ball = np.stack([(q[:, 0] - ex) / 50, (ey - 4 - q[:, 1]) / 46, (q[:, 2] - axis + 8) / 50], 1); ball /= np.linalg.norm(ball, axis=1, keepdims=True) + 1e-9; k = (k * np.clip((N[:len(Q)] * ball).sum(1) * 2, 0, 1))[:, None]; n1 = N[:len(Q)] * (1 - k) + ball * k; N[:len(Q)] = n1 / (np.linalg.norm(n1, axis=1, keepdims=True) + 1e-9)
+    # fewer triangles where nobody looks: the body, never the face
+    hand = W[:, [FB.index(b) for b in ('hal', 'har', 'fil', 'fir')]].sum(1) > .6; ex, ey = (EYES[who][0][0] + EYES[who][1][0]) / 2, EYES[who][0][1]; front_ = (np.abs(Q[:, 0] - ex) < (44 if fine else 34)) & (Q[:, 1] < low) & (Q[:, 1] > ey - (34 if fine else 24)) & (Q[:, 2] > J['head'][2] + (4 if fine else 14)); 
+    less = lambda f, lock, n, err, loose: np.array(json.loads(subprocess.run(['node', f'{HERE}/tales_simplify.mjs'], input=json.dumps(dict(V=V0[:len(Q)].round(5).tolist(), A=np.c_[N[:len(Q)], U].round(4).tolist(), F=f.tolist(), lock=lock.astype(int).tolist(), targets=[[n, err]], loose=loose)), stdout=subprocess.PIPE, text=True, check=True).stdout)[0]).reshape(-1, 3)
+    if fine: top = Q[:, 1] < ey + 60; n = int(top[F].any(1).sum()); f = less(F, top | hand, n + 3600, .008, False); n = len(f); f = less(f, front_ | ~top | hand, max(9500, n - 9000), .0016, False)
+    for e in (.0024, .0034, .0046, .006) if fine else (): f = less(f, (front_ & ~hair) | ~top | hand, 12300, e, False) if len(f) > 12600 else f
+    if not fine: f = less(F, front_, 5200, .03, False); f = less(f, front_, 3900, .03, True) if len(f) > 4300 else f
+    extra = F0[len(F):]
+    import folk; return folk.tidy(dict(V=V0, N=N, U=np.clip(U0, 0, 1), C=C, W=W0, F=np.concatenate([f, extra]) if fine else f)) | dict(name=who if fine else who + '~'), rest, at
 if __name__ == '__main__':
     for w in sys.argv[2:] or TALL: one(sys.argv[1], w)
