@@ -1,11 +1,12 @@
 // WORN: the armour you see on somebody. Plain numbers, no graphics card: every helmet, harness, pair of gloves and pair of boots is
 // built here round the body that wears it, so it fits everybody (also your own hero) without a table of sizes. One shape a person.
 //   const B = bodyOf({ bones, body, head, eye })     how thick somebody is, at every side; arrays in plain metres, bones as in people.js
-//   build(B, { helmet, chest, gloves, boots })  ->   { position, normal, color, skinIndex, skinWeight, tris }
+//   build(B, { helmet, chest, gloves, boots, cloak })  ->   { position, normal, color, skinIndex, skinWeight, tris, rig }  rig: worn_cloak.js
 //   flat(B, hair)                               ->   { position, skinIndex, skinWeight }: the hair pressed flat under a helmet
 // Every set has a thing of its own: bamboo a wide pointed hat, coral antlers, jade a standing ring, crystal a crown of ice,
 // stardust a spire with a star, dawn a half sun, moonlight a lying moon; the sovereign's harness has horned shoulders.
 import { styleOf } from '../echo/helm.js';
+import { cloak } from './worn_cloak.js';
 
 const { sin, cos, PI, min, max, abs, hypot, atan2, acos, exp, round } = Math, TAU = 2 * PI;
 const clamp = (x, a = 0, b = 1) => min(b, max(a, x)), mix = (a, b, k) => a + (b - a) * k, smooth = (a, b, x) => { const k = clamp((x - a) / (b - a)); return k * k * (3 - 2 * k); };
@@ -45,8 +46,15 @@ export function bodyOf({ bones, body, head, eye }) {
   const only = ['hips', 'spine', 'chest'].map(k => no[k]), bend = p => { const w = [0, 0, 0]; for (const q of trunk) { const l = (q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2 + (q[2] - p[2]) ** 2; if (l > 0.006) continue; const k = exp(-l * 900); for (let j = 0; j < 4; j++) { const o = only.indexOf(body.skinIndex[q[3] * 4 + j]); if (o >= 0) w[o] += k * body.skinWeight[q[3] * 4 + j]; } } const s = w[0] + w[1] + w[2]; return s > 1e-6 ? only.map((b, i) => [b, w[i] / s]) : [[no[p[1] < 0.955 ? 'hips' : p[1] < 1.06 ? 'spine' : 'chest'], 1]]; };
   // how far a shoulder stands out, with whatever he wears there himself
   const out = Object.fromEntries(['l', 'r'].map((q, i) => { const S = at('upperarm_' + q), o = unit([i ? -0.86 : 0.86, 0.52, 0]); let e = 0; for (const p of pts(body, new Set([no['upperarm_' + q], no['shoulder_' + q]]), 0.4)) { const d = sub(p, S), l = dot(d, o); if (hypot(...add(d, o, -l)) < 0.06) e = max(e, l); } return [q, clamp((e + 0.02) / 0.062, 0.78, 1.6)]; }));
-  return { no, at, out, cloak: 'x_cm1' in no, H, wide, bone, trunkAt, axis, limb, bend, headSet: under('head') };
+  // how far the back and the breast stand out at x, y (the cloak lies on them)
+  const lie = (x, y) => { const i = clamp((y - 0.30) / 0.02, 0, 46.999), j = i | 0, q = L => mix(L[j], L[j + 1], i - j); return mix(q(lies[0]), q(lies[1]), clamp((abs(x) - 0.045) / 0.085)); }, deep = d => (x, y) => { let r = 0; for (const p of shoulders) if (abs(abs(p[0]) - abs(x)) < 0.03 && abs(p[1] - y) < 0.045) r = max(r, p[2] * d); return min(r, 0.15); }, shoulders = pts(body, new Set(['chest', 'spine', 'shoulder_l', 'shoulder_r', 'neck'].map(k => no[k])), 0.6);
+  // and all he has there, a bow and a bag too, by its height: from 0.30 up in steps of 2 cm; in the middle and beside it
+  const loose = pts(body, new Set([...no_limbs(bones)]), 0.5), arm = pts(body, new Set([no.upperarm_l, no.upperarm_r]), 0.5).filter(p => p[1] > 1.04 && abs(p[0]) < 0.18), lies = [0.045, 0.13].map(x => Array.from({ length: 48 }, (_, i) => { const y = 0.30 + i * 0.02; let r = 0.03; for (const L of x > 0.1 ? [loose, arm] : [loose]) for (const p of L) if (abs(abs(p[0]) - x) < 0.05 && abs(p[1] - y) < 0.025) r = max(r, -p[2]); return min(r, 0.2); }));
+  return { no, at, out, lie, behind: lie, before: deep(1), cloak: 'x_cm1' in no, H, wide, bone, trunkAt, axis, limb, bend, headSet: under('head') };
 }
+
+// all but arms, legs, hair, and what the cloak hides or pushes aside by itself (sashes, a hat on the back, a cape)
+const no_limbs = bones => bones.map((b, i) => (/^(hips|spine|chest|neck|x_(?![csbhlat]).*)$/.test(b[0]) ? i : -1)).filter(i => i >= 0);
 
 // ------------------------------------------------------------------ a small forge
 function forge() {
@@ -177,13 +185,13 @@ function boot(F, B, k, s) {
 
 // ------------------------------------------------------------------ all of it in one shape
 export function build(B, on, { max: most = 2500 } = {}) {
-  const F = forge(), h = styleOf(on.helmet), c = styleOf(on.chest), g = styleOf(on.gloves), b = styleOf(on.boots);
-  if (h !== null && h !== 'titan') helmet(F, B, h); if (c !== null) chest(F, B, c); for (const s of [1, -1]) { if (g !== null && g !== 'titan') glove(F, B, g, s); if (b !== null && b !== 'titan') boot(F, B, b, s); }
+  const F = forge(), h = styleOf(on.helmet), c = styleOf(on.chest), g = styleOf(on.gloves), b = styleOf(on.boots), k = styleOf(on.cloak);
+  if (h !== null && h !== 'titan') helmet(F, B, h); if (c !== null) chest(F, B, c); for (const s of [1, -1]) { if (g !== null && g !== 'titan') glove(F, B, g, s); if (b !== null && b !== 'titan') boot(F, B, b, s); } const rig = k !== null && k !== 'titan' ? cloak(F, B, k, LOOKS[k], c !== null ? 0.028 : 0) : null;
   const n = F.P.length, position = new Float32Array(n * 3), normal = new Float32Array(n * 3), color = new Float32Array(n * 3), skinIndex = new Uint8Array(n * 4), skinWeight = new Float32Array(n * 4), at = new Map(), face = [];
   for (let i = 0; i < n; i += 3) { const v = cross(sub(F.P[i + 1], F.P[i]), sub(F.P[i + 2], F.P[i])); face.push(v); for (let j = 0; j < 3; j++) { const p = F.P[i + j], k = p.map(x => round(x * 5000)).join(); (at.get(k) || at.set(k, []).get(k)).push(i / 3); } }
   const dir = face.map(unit);
   F.P.forEach((p, i) => { position.set(p, i * 3); color.set(F.K[i], i * 3); const me = dir[i / 3 | 0]; let s = [0, 0, 0]; for (const f of at.get(p.map(x => round(x * 5000)).join())) if (dot(dir[f], me) > 0.72) s = add(s, face[f]); normal.set(unit(s), i * 3); F.W[i].forEach(([b, q], j) => { skinIndex[i * 4 + j] = b; skinWeight[i * 4 + j] = q; }); }); // round where it is round, sharp at an edge
-  return { position, normal, color, skinIndex, skinWeight, tris: n / 3, over: n / 3 > most };
+  return { position, normal, color, skinIndex, skinWeight, tris: n / 3, rig, over: n / 3 > most };
 }
 
 // Hair under a helmet lies against the head; what hangs out below it slowly gets its own shape back, and nothing under it swings.
