@@ -59,7 +59,16 @@ export const EMPRESS = {
   hints: [['She always keeps the same order. Watch one round first.', '她的招式顺序永远不变，先看完一轮。'], ['When she comes up out of the floor, she lies open.', '她从地下钻出来之后，会露出破绽。'], ['Does she hold you? Dodge, and she lies open.', '被她抓住了？按闪避，她就会露出破绽。']],
   gives: { stones: { jade: 10, star: 5 } },
 };
-export const WILD_GIANTS = [BELLHART, CROAKER, PLOUGH, SKERROK, EMPRESS]; // they live out in a land: none of the five
+// ECHO ISLES: Warlord Ashyoke, the lava ox of the Slag Yard on the west side of the dark mountain. Between the Hollow Emperor and the empress; none of the five, and he opens no door.
+export const ASHYOKE = {
+  id: 'ashyoke', name: ['Warlord Ashyoke', '烬轭牛将'], family: 'ember', level: 38, stage: 1, temper: 'brave', moves: [], land: 'peak', realtime: true, core: 24,
+  hint: ['West of the mountain somebody beats on iron.', '山的西边，有谁在敲打铁砧。'], note: ['He forged the chains on his horns himself.', '他角上的锁链，是他自己打的。'],
+  rig: 'biped', like: 'trommo', size: 9.2, r: 2.5, glow: '#ff6a1f', life: 1, base: { health: 180, power: 270, defense: 95, speed: 58 },
+  parts: [1, 2, 3].map(() => ({ family: 'ember', opens: {}, open: 2, dance: [] })),
+  hints: [['After his hoof the floor bursts further out. Get out, then in again.', '他跺脚之后，外圈地面会炸开。先出去，再回来。'], ['The chains do not reach his chest. Run in.', '锁链甩不到他胸前，快跑进去。'], ['Three hammer blows. Walk along with the free path.', '三次重锤，跟着安全的路一起走。']],
+  gives: { stones: { amber: 8, star: 4 } },
+};
+export const WILD_GIANTS = [BELLHART, CROAKER, PLOUGH, SKERROK, EMPRESS, ASHYOKE]; // they live out in a land: none of the five
 export const HIDE = 0.3, OPEN = 2.6;         // what is left of a blow on its hide; and on the weak place
 export const HEAVY = 0.45;                  // a push moves somebody so big less
 const UNDER = 0.03, OVER = 0.02;            // levels. Too young: every level counts double. Stronger than it: then it gives more too, so it stays a giant

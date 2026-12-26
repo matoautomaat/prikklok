@@ -74,7 +74,7 @@ export function createPerils(K, look, others = false) { // others: a friend's fi
       for (const s of F.warnings || []) if (s.lies) { if (others) edge(s, s.started ? of(s)[1] : 0xff6a3c, s.started ? .7 : .35 + .4 * s.progress); lying(s); }
       for (const e of F.enemies) {
         const c = e.cue; if (!(e.hp > 0) || !c || c.move !== 'burst' && c.move !== 'star') continue; const s = c.marks.find(m => c.t < m.at) || c.marks[0], g = s?.gap || (s?.wait ? null : c.gap); /* MOUNTAIN: what comes later may have no free way */ if (!s) continue; // AUTUMN: it may come twice
-        if (g?.n && !others) free(e, g, c.t < s.at ? .9 * smooth((c.t - (s.wait || 0)) * 3) : c.move === 'star' ? .9 : 0);
+        if (g?.n && !others) free(c.ring && s.x !== undefined ? { x: s.x, y: s.y ?? e.y, z: s.z } : e, g, c.t < s.at ? .9 * smooth((c.t - (s.wait || 0)) * 3) : c.move === 'star' ? .9 : 0);
         if (c.t < c.duration) gather(e, c, beast(e)); else if (c.move === 'star' && g) star(e, s);
       }
       for (let i = waves.length - 1; i >= 0; i--) { wave(waves[i], dt); if (waves[i].t >= waves[i].life) waves.splice(i, 1); }

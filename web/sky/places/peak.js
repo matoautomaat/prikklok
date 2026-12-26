@@ -26,6 +26,8 @@ const PROFILE = [[-14, 48], [0, 44], [12, 39.6], [24, 35], [38, 30.4], [50, 27],
 export const RAD = y => { let i = 1; while (i < PROFILE.length - 1 && PROFILE[i][0] < y) i++; const [a, b] = PROFILE[i - 1], [c, d] = PROFILE[i]; return mix(b, d, clamp((y - a) / (c - a))); };
 // The empress's floor: its middle, how large, and at which angles the shed shells stand that close it off (open towards the mountain: 0 = south)
 export const TERRACE = { x: -4, z: -83, r: 15, shells: Array.from({ length: 27 }, (_, i) => .72 + i * (TAU - 1.44) / 26) };
+// Warlord Ashyoke's yard: over the west edge of the land, a few steps off the road round the mountain. slag: the angles of the heaps that close it off (open to the east)
+export const YARD = { x: -68, z: -14, r: 15, slag: Array.from({ length: 25 }, (_, i) => PI / 2 + .74 + i * (TAU - 1.48) / 24) };
 const near = (a, b, w) => { const d = ((a - b) - TAU * Math.round((a - b) / TAU)) / w; return d > 5.3 || d < -5.3 ? 0 : Math.exp(-(d * d * d * d)); }, tall = (y, b, w) => { const d = (y - b) / w; return Math.exp(-(d * d * d * d)); };
 // two ravines, where the bridges hang; the rest is a slow wobble
 export const R = (a, y) => RAD(y) * (1 + 0.035 * sin(3 * a + 1.3 + y * 0.03) + 0.022 * sin(7 * a + y * 0.07)) * (1 - 0.055 * near(a, 0, 0.5)) - 9 * near(a, PI / 2, 0.21) * tall(y, 15, 15) - 6.5 * near(a, PI / 2, 0.42) * tall(y, 86, 11);
@@ -235,6 +237,10 @@ export function makeCourse({ level = 2 } = {}) {
   { const { x, z, r } = TERRACE, edge = (a, n, h) => K.cyl(x + n * sin(a), h, z + n * cos(a), 1.35, { look: 'none', h: h + 1 }); K.cyl(x, 0, z, r, { look: 'none', h: 2.6 });
     for (let i = 0; i < TERRACE.shells.length; i++) { const a = TERRACE.shells[i]; edge(a, r - .5, 1.5 + .5 * sin(i * 2.3)); }
     C.guards.push({ id: 'empress', giant: true, wild: true, x, y: 0, z, yaw: 0, stand: { x, y: 0, z: z + 8.4, yaw: PI }, r, name: ['Empress Ithrassa', '千足女皇'], team: [['empress', 45]], notice: 12 }); }
+  // WARLORD ASHYOKE: the Slag Yard (echo/peak_yard.js)
+  { const { x, z, r } = YARD; K.cyl(x, 0, z, r, { look: 'none', h: 2.6 }); for (const [i, a] of YARD.slag.entries()) { const h = 1.7 + .5 * sin(i * 2.7); K.cyl(x + (r - .5) * sin(a), h, z + (r - .5) * cos(a), 1.35, { look: 'none', h: h + 1 }); }
+    K.path(1.7, [-49.2, -12], [-53, -13.4], [-57, -14]);
+    C.guards.push({ id: 'ashyoke', giant: true, wild: true, x, y: 0, z, yaw: PI / 2, stand: { x: x + 8.4, y: 0, z, yaw: -PI / 2 }, r, name: ['Warlord Ashyoke', '烬轭牛将'], team: [['ashyoke', 38]], notice: 12 }); }
   // ---------------------------------------------------------- off the road: springs that throw you up to a shelf, ten small cats, two chests. Only the places; echo/finds.js makes what stands there
   plan.pads = []; plan.shelves = []; C.cats = []; C.treasures = []; C.roads.pads = []; const nq = C.guards[0], qx = ROOM.quarry.x, qz = ROOM.quarry.z, vx = sin(nq.stand.yaw), vz = cos(nq.stand.yaw);
   const spring = (x, y, z, sx, sy, sz, v, inn, r = 1.5) => { const s = K.cyl(x, y + 0.55, z, 1.05, { look: 'none', h: 0.7, bounce: v }), q = K.cyl(sx, sy, sz, r, { look: 'none', h: sy - y + 0.4 }); plan.pads.push({ x, y: y + 0.55, z, r: 1.05, inn }); plan.shelves.push({ x: sx, y: sy, z: sz, r, h: sy - y + 0.4, inn }); C.roads.pads.push({ from: [x, y + 0.55, z], to: [sx, sy, sz], s, q }); };
