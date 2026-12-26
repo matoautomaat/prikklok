@@ -60,7 +60,6 @@ export function createShow({ w, C, me, audio, beasts = () => null, arms = () => 
     const land = S.down === undefined; if (land) { S.down = now; rose.set(S.f, 0); } const gone = (now - S.down) / 260; S.bird.step(dt, at, { age: 1, left: 0, gone: Math.min(1, gone) }); if (gone >= 1) S.flew = S.sky = S.down = undefined; if (!land) return;
     magic?.event(S, { type: 'spell', skill: 9, stage: 'peak', rank: 3, x: F.x, y: F.y, z: F.z, yaw: S.yaw }, now, from.set(F.x, F.y + 1, F.z));
   }
-<<<<<<< HEAD
   // 52 Long Blue Light: what a friend holds is long and blue too, in the shape of his own weapon. As long as he says, and never longer than the spell can last
   function grown(S, F, m, dt, now) {
     const on = S.blue > now && S.full && S.busy && !!m; if (!on && !(S.long > 0)) { S.light?.hide(); return 0; }
@@ -68,11 +67,7 @@ export function createShow({ w, C, me, audio, beasts = () => null, arms = () => 
     const u = S.long * S.long * (3 - 2 * S.long); return (S.light ||= createLong(w.scene)).show(m, { grow: u, melt: S.gone, time, ramp: dyeOf(S.who, 52) }) ? parseInt((hueOf(S.who, 52) || '#1c6cf0').slice(1), 16) : 0;
   }
   function put(S) { S.light?.dispose(); S.light = null; S.gear?.dispose(); S.suit?.dispose(); S.armour?.dispose(); S.gear = S.suit = S.armour = null; }
-  function drop(F) { const S = all.get(F); if (!S) return; put(S); S.bear?.dispose(); S.bird?.dispose(); if (F.X) F.X.body = null; ears.drop(F.P.id); mirrors?.drop(F); hounds?.drop(F); wyrms?.drop(F); couriers?.drop(F); all.delete(F); }
-=======
-  function put(S) { S.gear?.dispose(); S.suit?.dispose(); S.armour?.dispose(); S.gear = S.suit = S.armour = null; }
   function drop(F) { const S = all.get(F); if (!S) return; put(S); S.bear?.dispose(); S.bird?.dispose(); if (F.X) F.X.body = null; ears.drop(F.P.id); mirrors?.drop(F); hounds?.drop(F); wyrms?.drop(F); golden?.drop(F); couriers?.drop(F); all.delete(F); }
->>>>>>> 3234962865f4181e5d93d7e3d5577d6d9ee74045
 
   // ------------------------------------------------------------ what happened since the last picture
   function hear(S, F, f, now) {
@@ -123,10 +118,6 @@ export function createShow({ w, C, me, audio, beasts = () => null, arms = () => 
       }
       mirrors?.draw(dt, F => !!all.get(F)?.full && real(F), low || own, L); hounds?.draw(dt, F => !!all.get(F)?.full && real(F), low || own); wyrms?.draw(dt, F => !!all.get(F)?.full && real(F)); golden?.draw(dt, F => !!all.get(F)?.full && real(F), F => inkOf(all.get(F)?.who, 61)); couriers?.draw(dt, F => !!all.get(F)?.full && real(F), low || own); if (ink) ink.finish(dt); walk.update(list, dt, own); if (!guests.p && L.some(F => F.P.guest)) guests.p = import('./mates_guest.js').then(m => { guests.o = guests.p === 0 ? null : m.createMatesGuest({ C, w }); }).catch(() => {}); guests.o?.update(L, dt, own);
     }); },
-<<<<<<< HEAD
-    hide() { ink?.clear(); for (const S of all.values()) S.bear?.clear(), S.bird?.clear(), S.light?.hide(); mirrors?.hide(); hounds?.hide(); wyrms?.hide(); couriers?.hide(); walk.hide(); guests.o?.hide(); for (const F of all.keys()) ears.drop(F.P.id); }, drop, dispose() { for (const F of [...all.keys()]) drop(F); walk.dispose(); guests.o?.dispose(); guests.o = null; ears.dispose(); mirrors?.dispose(); hounds?.dispose(); wyrms?.dispose(); couriers?.dispose(); ink?.dispose(); ink = magic = mirrors = hounds = wyrms = couriers = null; },
-=======
-    hide() { ink?.clear(); for (const S of all.values()) S.bear?.clear(), S.bird?.clear(); mirrors?.hide(); hounds?.hide(); wyrms?.hide(); golden?.hide(); couriers?.hide(); walk.hide(); guests.o?.hide(); for (const F of all.keys()) ears.drop(F.P.id); }, drop, dispose() { for (const F of [...all.keys()]) drop(F); walk.dispose(); guests.o?.dispose(); guests.o = null; ears.dispose(); mirrors?.dispose(); hounds?.dispose(); wyrms?.dispose(); golden?.dispose(); couriers?.dispose(); ink?.dispose(); ink = magic = mirrors = hounds = wyrms = golden = couriers = null; },
->>>>>>> 3234962865f4181e5d93d7e3d5577d6d9ee74045
+    hide() { ink?.clear(); for (const S of all.values()) S.bear?.clear(), S.bird?.clear(), S.light?.hide(); mirrors?.hide(); hounds?.hide(); wyrms?.hide(); golden?.hide(); couriers?.hide(); walk.hide(); guests.o?.hide(); for (const F of all.keys()) ears.drop(F.P.id); }, drop, dispose() { for (const F of [...all.keys()]) drop(F); walk.dispose(); guests.o?.dispose(); guests.o = null; ears.dispose(); mirrors?.dispose(); hounds?.dispose(); wyrms?.dispose(); golden?.dispose(); couriers?.dispose(); ink?.dispose(); ink = magic = mirrors = hounds = wyrms = golden = couriers = null; },
   };
 }
