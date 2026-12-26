@@ -39,11 +39,11 @@ export const ACTS = {
     great: { id: 'hundred', phase: 3, first: 6, again: 21 },
   },
   ashyoke: { // rt_ashyoke.js: lava where he ran and where the cracks crossed; a part of the yard glows, and then another; three hammer blows
-    life: 2.3, open: 1.6,
-    trail: { of: ['brunt'], phase: 2, width: 2.1, sign: .9, life: 4.4, power: 5, element: 'fire' },
-    pools: { of: ['cracks'], phase: 2, range: 2, sign: .9, life: 4, power: 5, element: 'fire' },
-    arena: { kind: 'slab', range: 15, angle: 1.25, sign: 2.8, life: 3, power: 5, element: 'fire' },
-    great: { id: 'anvil', phase: 3, first: 5, again: 11 },
+    life: 2.5, open: 1.6,
+    trail: { of: ['brunt'], phase: 2, width: 2.1, sign: .9, life: 4.4, power: 8, element: 'fire' },
+    pools: { of: ['cracks'], phase: 2, range: 2, sign: .9, life: 4, power: 8, element: 'fire' },
+    arena: { kind: 'slab', range: 15, angle: 1.25, sign: 2.8, life: 3, power: 8, element: 'fire' },
+    great: { id: 'anvil', phase: 3, first: 5, again: 9 },
   },
   // AUTUMN (rt_autumn.js)
   bellhart: { // the line it ran goes on humming; the great bell that swings over the shelf; everything rings, twice
