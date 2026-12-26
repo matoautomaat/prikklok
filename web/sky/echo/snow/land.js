@@ -23,7 +23,7 @@ const out = a => { const b = brink(a), s = 21.3 + .9 * sin(a * 7 + 1) + .5 * sin
 
 export function heightAt(ground, lx, lz) { // the snow under your feet and beside them, local
   const r = hypot(lx, lz), a = (atan2(lx, lz) + TAU) % TAU, b = brink(a), g = r < SHELF - .5 && b > .3 ? 0 : max(-.3, ground(lx + H.x, lz + H.z)) * (1 - b), c = crest(a), open = hypot(lx - CLEAR.x, lz - CLEAR.z);
-  let y = g + .05 + .12 * step(38, 27, r) + .09 * (wave(lx * 2.2, lz * 2.2) + 1) * step(CLEAR.r, CLEAR.r + 6, open) * step(41, 24, r);
+  let y = g + .05 + .12 * step(38, 27, r) + .09 * (wave(lx * 2.2, lz * 2.2) + 1) * step(0, 3, max(abs(lx) - 17, lz - 14, -14 - lz)) * step(CLEAR.r, CLEAR.r + 6, open) * step(41, 24, r);
   if (c > 0) { const k = r < 20.3 ? step(14.5, 20.3, r) ** 2.1 : 1 - .9 * step(20.3, 21.9, r); y += c * k * (r < 19 ? min(1, .34 / max(.01, c * step(14.5, 19, r) ** 2.1)) : 1) ** 1; }
   if (r > 20.4 && b > .4) y -= step(20.4, 22.6, r) * 1.1; return y;
 }
@@ -67,9 +67,9 @@ function snowPaint(look, U) { // the snow: a coat that breaks up into patches at
   m.onBeforeCompile = function (s, r) { make.call(this, s, r); Object.assign(s.uniforms, { uC: U.castle, uW: U.wet, uGl: U.glow, uAu: U.aurora });
     s.vertexShader = s.vertexShader.replace('void main() {', 'attribute float aCov; varying float vCov; varying vec2 vL;\nvoid main() { vCov = aCov; vL = position.xz;');
     s.fragmentShader = s.fragmentShader.replace('void main() {', `uniform float uC, uW, uGl, uAu; varying float vCov; varying vec2 vL;\n${NOISE}void main() { float sq = .5 + .30 * n2(vL * vec2(.55, .95)) + .20 * n2(vL * 2.3 + 3.0), sE = vCov - sq * .92; if (vCov < .995 && sE < 0.0) discard;`)
-      .replace('vec3 outgoingLight = skFog( col, skW );', `{ float d = length(vL), rp = .5 + .5 * sin(dot(vL, vec2(1.3, 3.1)) + 2.4 * n2(vL * .5)), ln = smoothstep(.72, 1.0, rp) * smoothstep(3.0, 8.0, length(vL - vec2(0.0, 17.0))); col = mix(col, col * vec3(.80, .89, 1.0), ln * .75);
+      .replace('vec3 outgoingLight = skFog( col, skW );', `{ float d = length(vL), rp = .5 + .5 * sin(dot(vL, vec2(1.3, 3.1)) + 2.4 * n2(vL * .5)), ln = smoothstep(.72, 1.0, rp) * smoothstep(3.0, 8.0, length(vL - vec2(0.0, 17.0))); col *= mix(vec3(.86, .885, .925), vec3(1.0), skNight); float dl = .5 + .5 * n2(vL * vec2(.16, .27) + 4.0); col = mix(col, col * vec3(.62, .78, 1.0), smoothstep(.35, 1.0, dl) * .42 * smoothstep(1.0, 9.0, length(vL - vec2(0.0, 17.0)))); col = mix(col, col * vec3(.80, .88, 1.0), ln * .5);
         col = mix(col, col * vec3(.72, .86, .98), smoothstep(.09, 0.0, sE) * step(vCov, .995) * .7);
-        vec2 c = floor(vL * 7.0), f = fract(vL * 7.0) - .5; float h = fract(sin(dot(c, vec2(12.99, 78.23))) * 43758.5); float tw = step(.965, h) * smoothstep(.22, .05, length(f + (h - .98) * 9.0)) * pow(max(0.0, sin(skTime * 1.3 + h * 900.0 + dot(E.xz, vec2(31.0, 17.0)))), 6.0) * smoothstep(34.0, 8.0, length(skW - cameraPosition)); col += tw * mix(vec3(.55, .6, .6), vec3(.35, .5, .6), skNight);
+        vec2 c = floor(vL * 7.0), f = fract(vL * 7.0) - .5; float h = fract(sin(dot(c, vec2(12.99, 78.23))) * 43758.5); float tw = step(.94, h) * smoothstep(.22, .05, length(f + (h - .98) * 9.0)) * pow(max(0.0, sin(skTime * 1.3 + h * 900.0 + dot(E.xz, vec2(31.0, 17.0)))), 6.0) * smoothstep(34.0, 8.0, length(skW - cameraPosition)); col += tw * mix(vec3(.9, .95, 1.0), vec3(.35, .5, .6), skNight);
         float ring = smoothstep(30.0, 14.0, d); vec3 honey = vec3(1.0, .72, .38), soft = vec3(.42, .68, 1.0); col += uC * ring * alb * mix(soft, honey, .5 + .5 * n2(vL * .22 + 1.0)) * mix(.06, .30, skNight);
         col += uAu * skNight * alb * mix(vec3(.10, .42, .30), vec3(.42, .16, .30), .5 + .5 * sin(vL.x * .09 + skTime * .11)) * .30; col += skNight * alb * vec3(.05, .085, .14);
         float w = uW * smoothstep(34.0, 6.0, d + 5.0 * n2(vL * .4)); vec3 R = reflect(-E, vec3(0.0, 1.0, 0.0)); col = mix(col, mix(vec3(.16, .36, .44), vec3(.75, .92, 1.0), pow(1.0 - nv, 2.0)) * mix(1.0, .35, skNight) + smoothstep(.94, 1.0, dot(normalize(R + .05 * vec3(n2(vL * 3.0), 0.0, n2(vL * 3.0 + 5.0))), skSun)) * skSunCol * .8, w * .85); }

@@ -13,6 +13,7 @@ export const LEDGE = { x: -78.5, z: -15.48, y: 11.3, half: .9 }, FLOOR = { x: -7
 export const wayUp = () => [...SHIELDS.map(([x, z, y, r]) => ({ kind: 'cyl', look: 'none', name: 'ox shield', x, z, y, r, h: .35 })), { kind: 'box', look: 'none', name: 'cage ledge', x: LEDGE.x, z: LEDGE.z, y: LEDGE.y, hx: LEDGE.half, hz: LEDGE.half, h: .35 }];
 
 const IRON = hex('#565b68'), DARK = hex('#2b2d38'), COLD = hex('#9fb4c8'), RUST = hex('#7a4a36'), FROST = hex('#e8f6ff'), ICE = hex('#8fd0ee'), LEATHER = hex('#7d4b31'), HIDE = hex('#a8704a'), BONE = hex('#d9c8a4');
+const GILT = (x, y, z) => blend(hex('#b79a5e'), hex('#e6d7a8'), .5 + .5 * sin(x * 9 + z * 7 + y * 3)), EMBER = hex('#ff7a2a');
 const forged = (x, y, z, q) => blend(blend(DARK, IRON, .5 + .32 * sin(x * 2.3 + y * 3.1) * sin(z * 2.7 - y * 1.7)), RUST, max(0, .42 * sin(y * 1.9 + x * 1.3) * sin(z * 1.4 + y * .8) - .1));
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
@@ -26,14 +27,14 @@ function tube(m, pts, r, paint, { seg = 14, n = 8 } = {}) {
 // a chain that hangs from a to b: flat links, one turned from the next
 function chain(m, a, b, { size = .3, sag = 0, col = IRON, sides = 5 } = {}) {
   const A = V(...a), B = V(...b), l = A.distanceTo(B), n = max(2, Math.round(l / (size * 1.75))), d = B.clone().sub(A).normalize(), q = new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d), p = V();
-  for (let i = 0; i < n; i++) { const k = (i + .5) / n; p.lerpVectors(A, B, k); p.y -= sag * 4 * k * (1 - k); const g = new THREE.TorusGeometry(size * .42, size * .12, 3, sides); g.scale(1, 2.1, 1); g.rotateY(i % 2 * PI / 2); g.applyQuaternion(q); m.add(g, (x, y, z) => blend(col, DARK, .3 + .3 * sin(i * 2.1)), { at: [p.x, p.y, p.z] }); }
+  for (let i = 0; i < n; i++) { const k = (i + .5) / n; p.lerpVectors(A, B, k); p.y -= sag * 4 * k * (1 - k); const g = new THREE.TorusGeometry(size * .42, size * (sides === 4 ? .085 : .1), 3, sides); g.scale(1, 2.1, 1); g.rotateY(i % 2 * PI / 2); g.applyQuaternion(q); m.add(g, (x, y, z) => blend(col, DARK, .3 + .3 * sin(i * 2.1)), { at: [p.x, p.y, p.z] }); }
 }
 const horn = (m, deg, tip, low) => { // its foot on the rim, bowed outward, its tip leaning in over the cage
   const a = deg * RAD, fx = -68 + 15.2 * sin(a), fz = -14 + 15.2 * cos(a), ox = sin(a), oz = cos(a), S = O;
   const line = [[fx, -.8, fz], [fx + ox * 1.5, 3.4, fz + oz * 1.9], [fx + ox * 2.1, 8, fz + oz * 2.7], [fx + ox * 1.1, 12.6, fz + oz * 1.7], tip];
   const q = tube(m, line, k => (1.2 * (1 - k) ** .8 + .1) * (1 + (k < .55 ? .075 * max(0, sin(k * 62)) : 0)), (x, y, z) => blend(forged(x, y, z), COLD, clamp((y - 11) / 8) * .55), { seg: 18, n: 6 });
   for (const k of [.03, .3, .56]) { const c = q.getPoint(k), d = q.getTangent(k), r = 1.2 * (1 - k) ** .8 + .1; for (let i = 0; i < 5; i++) { const w = i / 5 * TAU, u = V().crossVectors(d, V(0, 0, 1)).normalize(), v = V().crossVectors(d, u); ball(m, S, COLD.getStyle(), [c.x + (u.x * cos(w) + v.x * sin(w)) * r * 1.08, c.y + (u.y * cos(w) + v.y * sin(w)) * r * 1.08, c.z + (u.z * cos(w) + v.z * sin(w)) * r * 1.08], .13, { n: 5 }); } }
-  for (let i = 0; i < 5; i++) { const w = i * 1.3 + deg; m.add(new THREE.DodecahedronGeometry(1, 0), (x, y, z) => blend(DARK, hex('#4a4148'), .5 + .4 * sin(x * 3 + z)), { at: [fx + sin(w) * 1.25, .1, fz + cos(w) * 1.25], size: [.9, .75, .8], turn: [w, w * 2, 0] }); }
+  for (let i = 0; i < 4; i++) { const w = i * 1.6 + deg; m.add(new THREE.DodecahedronGeometry(1, 0), (x, y, z) => blend(DARK, hex('#4a4148'), .5 + .4 * sin(x * 3 + z)), { at: [fx + sin(w) * 1.25, .1, fz + cos(w) * 1.25], size: [.9, .75, .8], turn: [w, w * 2, 0] }); }
 };
 // the hooks the shields hang on: a rib of iron from the rim over the place of the shield. gives where the chain begins
 const HOOK = i => { const [x, z, y] = SHIELDS[i]; return [x, y + 5.6 + i * .12, z]; };
@@ -51,17 +52,18 @@ function ironOf(low) {
 }
 // the lantern itself, its floor at y 0: sixteen bars bowed outward, those of the door left out (they hang in the door)
 const DOOR = atan2(LEDGE.x - FLOOR.x, LEDGE.z - FLOOR.z), BARS = 16, bow = k => 1.25 + .5 * sin(PI * min(1, k * 1.08)) ** 1.1 - .22 * k * k, inDoor = i => abs(atan2(sin(i / BARS * TAU - DOOR), cos(i / BARS * TAU - DOOR))) < .62;
-const bar = (m, a, low, at = [0, 0, 0], paint = null) => tube(m, Array.from({ length: 6 }, (_, i) => { const k = i / 5, r = bow(k); return [sin(a) * r + at[0], .08 + k * 2.42 + at[1], cos(a) * r + at[2]]; }), k => .055 + .02 * abs(sin(k * PI * 2)), paint ?? ((x, y, z) => blend(blend(DARK, IRON, .75), COLD, .3 + .25 * sin(y * 5 + a * 3))), { seg: 6, n: 4 });
+const creep = (a, k) => clamp((.42 + .24 * sin(a * 3 + 1) + .16 * sin(a * 5) - k) * 4) + clamp((k - .86 - .05 * sin(a * 4)) * 8); // how far the ice has climbed: 0 bare iron, 1 all ice
+const bar = (m, a, low, at = [0, 0, 0], paint = null) => tube(m, Array.from({ length: 6 }, (_, i) => { const k = i / 5, r = bow(k); return [sin(a) * r + at[0], .08 + k * 2.42 + at[1], cos(a) * r + at[2]]; }), k => .05 + .02 * abs(sin(k * PI * 2)) + .035 * creep(a, k), paint ?? ((x, y, z) => { const c = creep(a, clamp((y - .08) / 2.42)); return blend(blend(blend(DARK, IRON, .75), COLD, .3 + .25 * sin(y * 5 + a * 3)), blend(ICE, FROST, .5 + .4 * sin(y * 7 + a)), c * .92); }), { seg: 6, n: 4 });
 const flower = (m, a, k, s) => { const r = bow(k) + .03, p = [sin(a) * r, .08 + k * 2.42, cos(a) * r]; for (let i = 0; i < 6; i++) m.add(gem(.17, 4), (x, y, z, q) => blend(ICE, FROST, .25 + q.y), { at: p, size: [s, s * (i % 2 ? .75 : 1.1), s], turn: [0, 0, 0].map((_, j) => (j === 0 ? cos(a) * (.9 + .3 * sin(i)) + sin(i * TAU / 6) * .9 : j === 2 ? -sin(a) * (.9 + .3 * sin(i)) + cos(i * TAU / 6) * .9 : 0)) }); };
 function lanternOf(low) {
   const m = maker(), S = O, n = 16, met = (x, y, z) => blend(forged(x * 3, y * 3, z * 3), COLD, .16);
   m.add(new THREE.LatheGeometry([[0, -.62], [.16, -.6], [.24, -.4], [.7, -.34], [1.36, -.2], [1.46, -.08], [1.4, 0], [0, .02]].map(p => new THREE.Vector2(...p)), n), met); // the floor, a bowl with a weight under it
   m.add(new THREE.LatheGeometry([[1.62, 2.42], [1.78, 2.62], [1.5, 2.66], [1.05, 2.86], [.62, 3.12], [.3, 3.4], [.16, 3.6], [.2, 3.72], [0, 3.8]].map(p => new THREE.Vector2(...p)), n), met); // its roof, the eave turned up a little
-  m.add(new THREE.CylinderGeometry(1.62, 1.5, .06, n, 1, true), met, { at: [0, 2.42, 0] }); m.add(new THREE.TorusGeometry(.22, .06, 5, 10), '#8fa2b6', { at: [0, 3.95, 0] });
-  for (let i = 0; i < 8; i++) { const a = (i + .5) / 8 * TAU; m.add(gem(.13, 4), met, { at: [sin(a) * 1.72, 2.6, cos(a) * 1.72], size: [.8, .42, .8], turn: [cos(a) * .9, 0, -sin(a) * .9] }); ball(m, S, '#a9bccd', [sin(a) * 1.4, -.09, cos(a) * 1.4], .065, { n: 5 }); }
+  m.add(new THREE.CylinderGeometry(1.62, 1.5, .06, n, 1, true), met, { at: [0, 2.42, 0] }); for (const [r, y] of [[1.76, 2.62], [1.46, -.04]]) { const g = new THREE.TorusGeometry(r, .035, 3, n); g.rotateX(PI / 2); m.add(g, GILT, { at: [0, y, 0] }); } m.add(gem(.16, 5), GILT, { at: [0, 3.72, 0], size: [1, 1.2, 1] }); m.add(new THREE.TorusGeometry(.22, .06, 5, 10), '#8fa2b6', { at: [0, 3.95, 0] });
+  for (let i = 0; i < 8; i++) { const a = (i + .5) / 8 * TAU; m.add(gem(.13, 4), met, { at: [sin(a) * 1.72, 2.6, cos(a) * 1.72], size: [.8, .42, .8], turn: [cos(a) * .9, 0, -sin(a) * .9] }); m.add(gem(.1, 4), (x, y, z, q) => blend(ICE, FROST, q.y * 1.4), { at: [sin(a) * 1.76, 2.5, cos(a) * 1.76], size: [.7, 2.2 + .8 * sin(i * 2.3), .7], turn: [PI, 0, 0] }); ball(m, S, '#a9bccd', [sin(a) * 1.4, -.09, cos(a) * 1.4], .065, { n: 5 }); }
   for (let i = 0; i < BARS; i++) if (!inDoor(i)) bar(m, i / BARS * TAU, low);
   const arc = (k, w) => { const r = bow(k) + .01, g = new THREE.TorusGeometry(r, .05, 4, low ? 16 : 20, TAU - 1.36); g.rotateX(PI / 2); g.rotateY(DOOR + .68 - PI / 2); m.add(g, met, { at: [0, .08 + k * 2.42, 0] }); void w; }; arc(.5); arc(.86);
-  for (const [i, k, s] of [[1, .32, .34], [2, .55, .26], [4, .42, .3], [5, .2, .22], [6, .6, .24], [13, .3, .28], [14, .52, .34], [15, .66, .22], [3, .72, .18], [12, .16, .22]]) if (!inDoor(i)) flower(m, i / BARS * TAU, k, s);
+  for (const [i, k, s] of [[1, .32, .34], [2, .55, .26], [4, .42, .3], [5, .2, .22], [6, .6, .24], [13, .3, .28], [14, .52, .34], [15, .66, .22], [3, .72, .18]]) if (!inDoor(i)) flower(m, i / BARS * TAU, k, s);
   for (let i = 0; i < 9; i++) { const a = i * 2.4, r = 1.38; m.add(gem(.2, 5), (x, y, z, q) => blend(ICE, FROST, 1 - q.y), { at: [sin(a) * r, -.18, cos(a) * r], size: [.35, .4 + .35 * sin(i * 1.7) ** 2, .35], turn: [PI, 0, 0] }); } // icicles under the floor
   return m;
 }
@@ -75,8 +77,8 @@ const keyOf = () => { const m = ringOf(maker(), 1.5, [0, .75, 0], .8); m.add(new
 // an old ox shield, one metre in radius, its top at y 0: leather on an iron rim, a bull's head worn into both sides; its three chains and the long one up
 function shieldOf(low) {
   const m = maker(), n = 16, bull = (x, z) => { const X = abs(x), face = X < .24 - .1 * max(0, z) && z > -.42 && z < .56, h = hypot(X - .3, z + .3), hr = h < .42 && h > .27 && z < -.12 && X > .2, eye = hypot(X - .13, z + .05) < .055, nose = z > .3 && z < .47 && X > .05 && X < .12; return eye || nose ? 0 : face || hr ? 1 : -1; };
-  const skin = (x, y, z, q) => { const r = hypot(q.x, q.y), b = bull(q.x / .92, -q.y / .92), w = .5 + .3 * sin(q.x * 7 + q.y * 3) * sin(q.y * 9); return r > .9 ? blend(IRON, COLD, .25) : b > 0 ? blend(BONE, HIDE, .25 + .4 * w) : b === 0 ? hex('#2a1a16') : blend(LEATHER, hex('#5a3324'), w); };
-  const face = (y, up) => { const g = new THREE.RingGeometry(0, .93, n, low ? 4 : 5), P = g.attributes.position; for (let i = 0; i < P.count; i++) { const r = hypot(P.getX(i), P.getY(i)); P.setZ(i, up ? -.05 * (1 - r) : .16 * (1 - r * r)); } g.computeVertexNormals(); m.add(g, skin, { at: [0, y, 0], turn: [up ? -PI / 2 : PI / 2, 0, 0] }); }; face(-.02, true); face(-.24, false);
+  const skin = (x, y, z, q) => { const r = hypot(q.x, q.y), b = bull(q.x / .92, -q.y / .92), w = .5 + .3 * sin(q.x * 7 + q.y * 3) * sin(q.y * 9); const spoke = abs(sin(Math.atan2(q.y, q.x) * 2)) < .16 && r > .55, seam = r > .84 && r <= .9; return r > .9 ? blend(IRON, COLD, .25) : seam ? blend(EMBER, hex('#8a2f12'), .35 + .35 * sin(q.x * 13 + q.y * 11)) : spoke ? blend(IRON, DARK, .35) : b > 0 ? blend(BONE, HIDE, .25 + .4 * w) : b === 0 ? hex('#2a1a16') : blend(LEATHER, hex('#5a3324'), w); };
+  const face = (y, up) => { const g = new THREE.RingGeometry(0, .93, n, 5), P = g.attributes.position; for (let i = 0; i < P.count; i++) { const r = hypot(P.getX(i), P.getY(i)); P.setZ(i, up ? -.05 * (1 - r) : .16 * (1 - r * r)); } g.computeVertexNormals(); m.add(g, skin, { at: [0, y, 0], turn: [up ? -PI / 2 : PI / 2, 0, 0] }); }; face(-.02, true); face(-.24, false);
   m.add(new THREE.LatheGeometry([[.88, -.27], [1, -.24], [1.03, -.12], [1, 0], [.9, 0]].map(p => new THREE.Vector2(...p)), n), (x, y, z, q) => blend(blend(IRON, DARK, .3), COLD, .2 + .3 * sin(Math.atan2(q.x, q.z) * 6) ** 2)); for (let i = 0; i < 9; i++) { const a = i / 9 * TAU; m.add(new THREE.OctahedronGeometry(.07, 0), '#a4b4c4', { at: [sin(a) * .95, .005, cos(a) * .95] }); }
   for (let i = 0; i < 3; i++) { const a = i / 3 * TAU + .3; chain(m, [sin(a) * .97, 0, cos(a) * .97], [0, 2.5, 0], { size: .36, sides: 4 }); } chain(m, [0, 2.5, 0], [0, 5.6, 0], { size: .38, sides: 4 }); return m;
 }
@@ -89,7 +91,7 @@ export function createCage(K) {
   const lamp = hang(lanternOf(low), iron, 'cage lantern', sway); lamp.position.y = FLOOR.y - FLOOR.ring; door.position.set(hinge[0], FLOOR.y - FLOOR.ring, hinge[2]); sway.add(door); hang(doorOf(low), iron, 'cage door', door);
   const lock = hang(ringOf(maker(), 1.5), cold, 'cage lock', sway); { const a = DOOR - .5, r = bow(.42) + .08; lock.position.set(sin(a) * r, FLOOR.y - FLOOR.ring + 1.1, cos(a) * r); lock.rotation.y = a; }
   const key = B.mesh(keyOf(), { mat: cold, name: 'ice key', shadow: false }); key.visible = false;
-  const shields = B.many(shieldOf(low), 7, { mat: plain, name: 'ox shields', shadow: false }); const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = V(), Z = V();
+  const shields = B.many(shieldOf(low), 7, { mat: plain, name: 'ox shields', shadow: false }); { const c = new THREE.Color(); for (let i = 0; i < 7; i++) shields.setColorAt(i, c.setRGB(1, 1, 1).lerp(new THREE.Color(.62, 1.05, 1.45), clamp((i - 2) / 4))); } const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = V(), Z = V();
   let count = 0, ride = null, dust = 0; const L = lights(B, look.U, 53); L.mesh.name = 'cage light'; w.scene.add(G);
 
   const down = new Float32Array(7), tip = new Float32Array(7), nod = new Float32Array(7); let solid = null, T = 0, sw = 0, swT = 0, falling = -1, drop = null, gate = 0, gateTo = 0, bloom = 0, took = false, wayOn = false, spark = 0, turned_ = null, dead = false, at = { x: FLOOR.x, y: FLOOR.y + .05, z: FLOOR.z, yaw: PI / 2, tilt: 0 };
