@@ -1,6 +1,7 @@
 // Maple Plough in the real-time fight: its clips on the clock of the rules (0..1 the sign, 1 the blow), its bristles, the furrow it draws and the leaves in its hide.
 // Cracks, dust and light are those of the other giants (view_giant_four.js: giant). Rules: rt_plough.js.
 import { giant } from './view_giant_four.js';
+import { BOAR, acre, lands, strike } from './view_autumn.js'; // AUTUMN
 const { sin, cos, min, max, PI, random } = Math, TAU = PI * 2, EARTH = 0x7a4a2c, RED = 0xc2502c, GOLD = 0xffc760, PALE = 0xffe9b8, LEAF = [0xe2742c, 0xf2a93b, 0xc24a26];
 const clip = (dur, keys, blend = .14) => { const o = {}; for (const [, p] of keys) for (const k in p) o[k] = 0; return { dur, at: 1, blend, mood: 'keen', keys: [...keys, [dur, o, 'io']] }; };
 const CLIPS = {
@@ -10,6 +11,7 @@ const CLIPS = {
   gash: clip(1.8, [[.4, { np: 18, hp: 10, hr: 14, y: -.04, lean: 4 }, 'io'], [.86, { np: 21, hp: 12, hr: 18, z: -.05 }, 'io'], [1, { np: -20, hp: -14, hr: -16, y: .03, z: .04, open: .8, lean: -5 }, 'in'], [1.2, { np: -16, hr: -20 }, 'out']]),
   // its whole front comes up, and down
   rootstomp: clip(1.9, [[.3, { y: -.04, np: 8 }, 'io'], [.72, { y: .07, pitch: -17, fy: .15, np: -8, hp: 4 }, 'out'], [.9, { y: .08, pitch: -18 }], [1, { y: -.1, pitch: 4, fy: 0, np: 12, sq: -.06 }, 'in'], [1.2, { y: -.05, sq: 0 }, 'out']]),
+  ...BOAR, // AUTUMN
   nip: clip(1.4, [[.5, { np: 12, hr: 8, z: -.03 }, 'io'], [1, { np: -10, hr: -8, z: .03, open: .7 }, 'in'], [1.2, { np: -6 }, 'out']], .1),
 };
 const base = giant('plough', { room: 5.3, h: 4.3, tall: 4.6, tint: [RED, PALE, 0xa9805a], heart: ['spine', .2, -.02, .06], size: 1.25, voice: .82, down: 1.9, steps: true, map: () => CLIPS });
@@ -20,8 +22,8 @@ export default { plough: { ...base,
   build(A) { base.build.call(this, A); this.clips = CLIPS; this.end = { dur: 3.6, blend: .3, hold: true, mood: 'closed', keys: [[.4, { np: -20, hp: -10, open: 1.1, y: .02 }, 'out'], [1.1, { np: 6, hr: 8, open: .2, lean: 4 }, 'io'], [2.1, { y: -.13, np: 14, hp: 8, hr: 0, lean: 9 }, 'io'], [3.6, { y: -.16, np: 17, hp: 10, lean: 10 }]] }; },
   cover: .2, ahead: .1,
   see(K, B, e, s, dt, wind) {
-    base.see(K, B, e, s, dt, wind); const { ink, q, r } = K, b = B.bristles, c = e.cue, run = c?.id === 'furrow';
-    if (b) { b.rise(run ? min(1, wind) : e.weak > 0 ? 0 : c && !c.light ? .5 * wind : e.phase === 3 ? .35 : 0); b.update(dt); }
+    base.see(K, B, e, s, dt, wind); const { ink, q, r } = K, b = B.bristles, c = e.cue, run = c?.id === 'furrow'; if (c?.id === 'acre') acre(K, e, c, wind); /* AUTUMN */
+    if (b) { b.rise(run || c?.id === 'acre' || c?.id === 'harvest' ? min(1, wind) : e.weak > 0 ? 0 : c && !c.light ? .5 * wind : e.phase === 3 ? .35 : 0); b.update(dt); }
     if (run && wind < 1) { // the line it will run: two grooves that grow out from under its tusks, and stand still when it has made up its mind
       const m = c.marks[0], u = min(1, wind / c.lock), far = m.range * u, set = u >= 1, y = m.yaw; for (const o of [-1, 1]) { const x = e.x + cos(y) * o * .75, z = e.z - sin(y) * o * .75; q.set(x + sin(y) * 1.6, K.ground(x, z, e.y) + .1, z + cos(y) * 1.6); r.set(x + sin(y) * far, K.ground(x + sin(y) * far, z + cos(y) * far, e.y) + .1, z + cos(y) * far); ink.stroke(q, r, set ? .34 : .2, set ? GOLD : EARTH, set ? .95 : .7, .6); }
       if (!s.scraped || s.scraped.c !== c) s.scraped = { c, n: 0 }; if (s.scraped.n < 1 && wind > .3 || s.scraped.n < 2 && wind > .5) { s.scraped.n++; K.sound.play('scrape', .7, 0, .9); K.dust(q.set(e.x + sin(y) * 1.2, e.y, e.z + cos(y) * 1.2), 6, .7, 2.4, 0xa9805a, 1); }
@@ -31,7 +33,9 @@ export default { plough: { ...base,
     if (s.old > 0 && s.line && s.to) { s.old -= dt; scar(K, s.line, s.to, .75, min(1, s.old)); }
     if (e.stuck > 0) { const t = K.age; for (let i = 0; i < 4; i++) { const a = i * TAU / 4 + t * 3; q.set(e.x + sin(e.yaw) * 2.4 + sin(a) * .8, e.y + 2.6 + .1 * sin(t * 6 + i), e.z + cos(e.yaw) * 2.4 + cos(a) * .8); K.orb(q, .17, i % 2 ? GOLD : PALE, .9, 0, 6); } }
   },
+  strike(K, B, e, s, k, u) { if (!strike(K, k, u)) base.strike(K, B, e, s, k, u); },
   lands(K, B, e, s, k) {
+    if (lands(K, B, e, s, k)) { const m = k.shape, n = K.low ? 5 : 9; for (let i = 0; i < n; i++) { const l = m.range * (i + .5) / n; if (m.width) fall(K, m.x + sin(m.yaw) * l, m.y + .5, m.z + cos(m.yaw) * l, 1, 1.4); } if (e.cue?.id === 'harvest') { B.bristles?.shake(); fall(K, e.x, e.y + 5, e.z, K.low ? 10 : 18, 9); } return; } // AUTUMN
     const id = e.cue?.id; base.lands(K, B, e, s, k);
     if (id === 'gash' || id === 'nip') K.sound.play('swish', id === 'gash' ? .9 : .5, 0, .9);
     if (id === 'rootstomp') { K.sound.play('land', .9, 0, .8); K.quake(.8); const n = K.low ? 8 : 14; for (let i = 0; i < n; i++) { const a = i * TAU / n; fall(K, e.x + sin(a) * k.shape.range * .7, e.y + 1.6, e.z + cos(a) * k.shape.range * .7, 1, .6); } }

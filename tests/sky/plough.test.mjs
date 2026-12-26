@@ -12,13 +12,14 @@ import { serverEngine as engine } from '../../web/sky/combat/profile_server.js';
 import { HUNT_VERSION } from '../../web/sky/combat/profile_version.js';
 import { OPEN_GIANTS } from '../../supabase/functions/echo/server.js';
 import { HANG, KEEPS } from '../../web/sky/combat/rt_plough.js';
-import { PEOPLE, human } from './bellhart_people.mjs';
+import { human } from './bellhart_people.mjs';
+import { load } from './tools/hunt-giants.mjs';
 
 const id = 'plough', C = makeCourse(), g = C.guards.find(q => q.id === id), code = c => e => e.code === c, flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 async function account(level = 12) {
   const db = memoryDb(), core = createCore(db, undefined, async () => ({ ...engine })); let n = 0;
   const s = { t: 1760000000000, state: emptyState(), async do(action, args = {}) {
-    s.t += action === 'huntEnd' ? 121000 : 50; s.last = JSON.parse(JSON.stringify({ rid: 'boar-' + ++n, ...args }));
+    s.t += action === 'huntEnd' ? 181000 : 50; s.last = JSON.parse(JSON.stringify({ rid: 'boar-' + ++n, ...args }));
     const out = await core.run({ staff: 'me', action, args: s.last, now: s.t, roll: s.roll ?? .1 }); s.state = applyAnswer(s.state, out); return out;
   } };
   await s.do('start', { species: 'porsela' }); await s.do('hero', { enter: true });
@@ -56,12 +57,12 @@ test('who stands before a root and steps aside: it hangs there for 1.4 seconds w
 test('a root hides nobody: it sees you over it, so no fight ends because of one', async () => {
   const d = await begin(await account()), F = d.F, y = 0; for (const [x, z, r] of ROOTS) for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, p = { x: x + Math.sin(a) * (r + .8), y, z: z + Math.cos(a) * (r + .8) }, q = { x: x - Math.sin(a) * (r + .8), y, z: z - Math.cos(a) * (r + .8) }; assert.ok(F.visible(p, q), JSON.stringify([x, z, i])); }
 });
-test('from half its life on it draws a second line before it turns to look for you', async () => {
+test('from its second act on it draws a second line before it turns to look for you', async () => {
   const count = async part => { const d = await begin(await account()); let two = 0, was = null; run(d, 4200, null, F => { const e = F.primary; if (part > 1 && F.frame === 2) e.hp = e.max * .4; if (e.string && e.string !== was) { was = e.string; if (e.string.steps.filter(q => JSON.stringify(q).includes('furrow')).length > 1) two++; } }); return two; };
   assert.equal(await count(1), 0); assert.ok(await count(2) > 0);
 });
 test('a win counts once, with its tusk of dust every time; the service plays the same fight', async () => {
-  const s = await account(), before = s.state.hero.dust || 0, d = await begin(s), F = human(d, { seed: 2 }); assert.equal(F.result, 'win'); const a = await d.finish(), sent = s.last;
+  const s = await account(), before = s.state.hero.dust || 0, d = await begin(s), F = d.F; (await load()).fight(id, 'good', { seed: 1, given: d }); assert.equal(F.result, 'win'); const a = await d.finish(), sent = s.last;
   assert.ok(a.won && a.first, JSON.stringify(a)); assert.equal(a.core, GIANT[id].core); assert.ok(!a.trophy); assert.equal(s.state.giants[id].n, 1); assert.ok(s.state.hero.dust >= before + a.core);
   const dust = s.state.hero.dust; assert.ok((await s.do('huntEnd', { ...sent, rid: 'again-1' })).again); assert.equal(s.state.hero.dust, dust); assert.equal(s.state.giants[id].n, 1);
 });
@@ -69,10 +70,7 @@ test('who runs away is let go: no win, no loss', async () => {
   const s = await account(), d = await begin(s); for (let i = 0; i < 1800 && !d.F.result; i++) { const p = d.F.player, y = Math.atan2(16 - p.x, 5 - p.z); d.advance({ x: Math.sin(y), z: Math.cos(y) }); d.F.hero.hp = d.F.hero.max; }
   assert.equal(d.F.result, 'escape');
 });
-// 40 seeds, not 4: any change of rounding moves the luck. Before the skill tree came in a slow player won 28, 32 and 37 of 40, an ordinary one all.
-test('an ordinary player of about its level wins well within the time, a slow one too', async () => {
-  for (const level of [10, 12, 15]) for (const who of ['normal', 'slow']) { let won = 0; for (let seed = 1; seed <= 40; seed++) { const F = human(await begin(await account(level)), { ...PEOPLE[who], seed }); if (F.result === 'win') { won++; assert.ok(F.frame < 100 * 60 && F.frame > 30 * 60, who + ' ' + F.frame / 60); } } assert.ok(won >= (who === 'normal' ? 39 : 27), `${level} ${who} ${won}/40`); }
-});
+// How hard it is: tests/sky/autumn.test.mjs (three kinds of players, on the ticket of the service).
 test('its longest fight stays cheap for the service', async () => {
   const s = await account(); await s.do('lair', { id }); const a = await ask(s), setup = { ...a.setup, stats: { ...a.setup.stats, maxHP: 1e7, max: 1e7, health: 1e7, hp: 1e7, attack: .02 } }; let sent;
   const e = beginOpen({ do: async (_, q) => { sent = q.tape; return {}; } }, { C, player: Object.assign(newRunner('me'), { x: g.stand.x, y: g.stand.y, z: g.stand.z, yaw: 0, ground: true }), ticket: { hunt: a.hunt, at: a.at, setup }, animals: [{ id, ...lairSpot(g) }], at: a.at });
