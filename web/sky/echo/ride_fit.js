@@ -49,7 +49,7 @@ export const WAYS = {
   edge: { up: 0.1, turn: 0, l: [[0.2, -0.24, 1], [0.03, -1, 0.1]], r: [[-0.2, -0.24, 1], [-0.03, -1, 0.02]] },
 };
 export function legsFor(fit, tall, b) {
-  const hip = b.thigh_l.position, L1 = b.shin_l.position.length(), L2 = b.foot_l.position.length(), hx = Math.abs(hip.x), y0 = fit.y * tall + SEAT - SOFT + hip.y, z0 = fit.z * tall + hip.z; let best = null;
+  const hip = b.thigh_l.position, L1 = b.shin_l.position.length(), L2 = b.foot_l.position.length(), hx = Math.abs(hip.x), y0 = fit.y * tall + SEAT - SOFT + hip.y, z0 = fit.z * tall + hip.z, soft = fit.seat.soft ?? 0.012; let best = null;
   const deep = (x, y, z, r) => { let w = 0; for (const q of [-0.6, 0, 0.6]) w = Math.max(w, fit.wide((y + q * r) / tall, z / tall)); return w > 0 ? Math.max(0, w * tall + r - x) : 0; };
   for (let f = 0.2; f <= 1.5; f += 0.13) for (let o = 0.1; o <= 1.5; o += 0.07) {
     const t = dir(Math.sin(o), Math.cos(o) * Math.cos(f), Math.cos(o) * Math.sin(f)); let in1 = 0;
@@ -57,7 +57,7 @@ export function legsFor(fit, tall, b) {
     const kx = hx + t[0] * L1, ky = y0 + t[1] * L1, kz = z0 + t[2] * L1;
     for (let s = -0.35; s <= 1.3; s += 0.11) for (const back of [0.1, 0.35, 0.65]) {
       const d = dir(Math.sin(s), Math.cos(s) * Math.cos(back), -Math.cos(s) * Math.sin(back)); let in2 = 0; for (let k = 0.15; k <= 1.16; k += 0.2) in2 = Math.max(in2, deep(kx + d[0] * L2 * k, ky + d[1] * L2 * k, kz + d[2] * L2 * k, LEG.shin)); // past the ankle: the foot too
-      const low = Math.max(0, 0.16 - (ky + d[1] * L2)), gap = Math.max(in1, in2), cost = Math.max(0, gap - 0.012) * 22 + low * 12 + o * 0.9 + Math.abs(f - 0.85) * 0.5 + (s < 0 ? -s * 0.12 : s * 0.5) + Math.max(0, Math.min(0.3, (kx + d[0] * L2 * 0.6) - LEG.shin - fit.wide((ky + d[1] * L2 * 0.6) / tall, (kz + d[2] * L2 * 0.6) / tall) * tall)) * 1.6 + Math.abs(back - 0.3) * 0.2; if (!best || cost < best.cost) best = { cost, thigh: t, shin: d, gap };
+      const low = Math.max(0, 0.16 - (ky + d[1] * L2)), gap = Math.max(in1, in2), cost = Math.max(0, gap - soft) * 22 + low * 12 + o * 0.9 + Math.abs(f - 0.85) * 0.5 + (s < 0 ? -s * 0.12 : s * 0.5) + Math.max(0, Math.min(0.3, (kx + d[0] * L2 * 0.6) - LEG.shin - fit.wide((ky + d[1] * L2 * 0.6) / tall, (kz + d[2] * L2 * 0.6) / tall) * tall)) * 1.6 + Math.abs(back - 0.3) * 0.2; if (!best || cost < best.cost) best = { cost, thigh: t, shin: d, gap };
     }
   }
   return best;
