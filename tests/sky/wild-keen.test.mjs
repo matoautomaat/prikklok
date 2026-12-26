@@ -2,7 +2,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load, sum } from './tools/wild-lands.mjs';
-import { KEEN, TEMPER, behind, forceOn, heavyOf, keen, mostOn, paceOf } from '../../web/sky/combat/rt_keen.js';
+import { KEEN, TEMPER, LEAVE, behind, forceOn, heavyOf, keen, mostOn, paceOf, turned } from '../../web/sky/combat/rt_keen.js';
+import { placeOpen } from '../../web/sky/combat/profile_open.js';
+import { weightOf } from '../../web/sky/combat/rt_beat.js';
+import { wildsAt } from '../../web/sky/echo/rules/wilds.js';
+import { newRunner, floorAt } from '../../web/sky/sim.js';
+import { makeCourse as peak } from '../../web/sky/places/peak.js';
 import { SPECIES } from '../../web/sky/echo/rules/species.js';
 
 const R = await load(), all = [...new Set(Object.values(R.LIVES).flatMap(Object.keys))];
@@ -39,10 +44,27 @@ test('a clumsy player with weak gear and hardly a spell still wins at home, and 
   const a = row('clumsy', [1, 3, 6, 9], 0, 2), b = row('clumsy', [20, 30, 38], 0, 2), red = row('clumsy', [3, 6, 9], 5, 2);
   assert.ok(a.wins >= 85, JSON.stringify(a)); assert.ok(b.wins >= 75, JSON.stringify(b)); assert.ok(red.wins >= 35 && red.wins <= 75, JSON.stringify(red));
 });
-test('red stays red: from level 14 on no air against five levels more, still all of it at your own level', () => {
+test('red stays red: from level 16 on no air against five levels more, less and less from 10, still all of it at your own level', () => {
   const at = (mine, up) => behind(F(mine, 1000, .4, .8), { level: mine + up, species: 'bambas' });
-  assert.ok(at(9, 5) > .9 && at(10, 5) > .9 && at(12, 5) > .3 && at(12, 5) < .7); for (const mine of [14, 20, 40]) { assert.equal(at(mine, 5), 0); assert.equal(at(mine, 9), 0); assert.ok(at(mine, 0) > .9 && at(mine, -3) > .9); }
+  assert.ok(at(9, 5) > .9 && at(10, 5) > .9 && at(12, 5) > .8 && at(13, 5) > .65 && at(14, 5) < .6 && at(15, 5) < .35); for (const mine of [16, 20, 40]) { assert.equal(at(mine, 5), 0); assert.equal(at(mine, 9), 0); assert.ok(at(mine, 0) > .9 && at(mine, -3) > .9); }
 });
 test('and you can always walk away from it: at once, or with not half your life left, also clumsy', () => {
   for (const leave of [2, .45]) { let n = 0, off = 0; for (const level of [9, 20, 35]) for (const s of all) for (const seed of [1, 2]) { const f = R.fight(s, 'clumsy', { level, above: 5, seed, leave }); if (f.at === undefined) continue; n++; if (f.result === 'escape') { off++; assert.ok(f.seconds - f.at < 15, s); } } assert.ok(n > 40 && off >= n * (leave > 1 ? 1 : .85), `${leave}: ${off} of ${n}`); }
+});
+test('the real animals of a land, as the ticket gives them, are as hard as that: which visit it is (life) never makes one a room of Lantern Deep', () => {
+  const C = peak(), at = 1760000000000; let n = 0; C.late?.();
+  for (const w of wildsAt(at, C.homes)) {
+    const h = C.homes.find(q => q.id === w.home); if (w.level < 12) continue; assert.ok(w.life >= 0, 'the land gives it a life'); let made = null;
+    for (let i = 0; i < 12 && !made; i++) { const x = h.x + Math.sin(i / 2) * 3, z = h.z + Math.cos(i / 2) * 3, y = floorAt(C, x, z, h.y + 1); try { made = placeOpen(C, { animals: [w], stats: { level: w.level }, land: 'peak' }, { at, start: { x, y, z, yaw: 0 }, animals: [{ id: w.id, x: h.x, y: h.y, z: h.z, yaw: 0 }] }); } catch { /* a wall between */ } }
+    if (!made) continue; const e = made.enemies[0], f = F(w.level); n++; assert.equal(e.life, undefined); assert.equal(e.id, w.id); assert.ok(keen(f, e).k > 0 && weightOf(f, e) > 1.1, w.species);
+  }
+  assert.ok(n > 20, String(n));
+});
+test('walking away in a room: the stick away from it for four seconds without a blow; past it to the door only costs a little; a blow starts it again', () => {
+  const room = () => ({ stats: { level: 9 }, player: { x: 0, z: 0 }, hero: { hp: 100, max: 100 }, primary: { species: 'bambas', level: 14 }, enemies: [{ x: 0, z: 2, hp: 50, max: 50, species: 'bambas', level: 14 }] });
+  const go = (f, z, secs, more = {}) => { for (let i = 0; i < secs * 60; i++) if (turned(f, { x: 0, z, ...more })) return true; return false; };
+  const a = room(); assert.equal(go(a, -1, LEAVE - .1), false); assert.equal(go(a, -1, .2), true);
+  const b = room(); go(b, -1, 3); go(b, 1, 1); assert.equal(go(b, -1, 1.3), false); assert.equal(go(b, -1, .4), true);
+  const c = room(); go(c, -1, 3.8); turned(c, { x: 0, z: -1, attack: true }); assert.equal(go(c, -1, 3.8), false);
+  const d = room(); assert.equal(go(d, 0, 20), false, 'standing still is not leaving'); assert.equal(go({ ...room(), primary: { boss: 'nian', level: 14 } }, -1, 20), false, 'a giant has its own way');
 });
