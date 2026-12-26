@@ -1,19 +1,22 @@
-// Meteor Rain (8): the rocks you see, the sounds you hear and the moment the rules count are the same moment; the recordings may be missing.
+// Meteor Rain (8) and Sovereign's Verdict (37): what you see, the sounds you hear and the moment the rules count are the same moment; the recordings may be missing.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import * as T from '../../web/vendor/three-0.188.0/three-wok.min.js';
 import { meteor } from '../../web/sky/combat/view_spell_meteor.js';
+import judge, { COURT } from '../../web/sky/combat/view_spell_judge.js';
+import { sum } from '../../web/sky/combat/rt_spells.js';
 import { warned } from '../../web/sky/combat/spell_sky.js';
 import { RECORDS, LANDS, ROCKS, shape, createRecords } from '../../web/sky/combat/spell_records.js';
 import { FILES } from '../../web/sky/files.js';
 import '../../web/sky/combat/sound_spells.js';
+import s1 from '../../web/sky/combat/sound_spell_1.js';
 import s2 from '../../web/sky/combat/sound_spell_2.js';
 
 const V = () => new T.Vector3(), quiet = () => new Promise(r => setTimeout(r, 5));
 export function stub(extra = {}) { // the tools of spell_kit.js, counting instead of drawing
   const kicks = [], kit = { V, scene: new T.Scene(), camera: { position: new T.Vector3(0, 5, 8) }, back: new T.Vector3(0, .5, .87), right: new T.Vector3(1, 0, 0), up: new T.Vector3(0, .87, -.5), p: { x: 0, y: 0, z: 2, yaw: 0 }, low: true, reduced: false, age: 1, cam: { kick: k => kicks.push(k) }, kicks, marks: 0,
-    ground: (x, z, y) => y, palm: a => a.set(0, .2, 2), bone: a => a.set(0, 1, 2), byId: id => ({ id, x: 0, y: 0, z: 0 }), chest: a => a.set(0, 1, 0), tall: () => 1.6, broad: () => .6, ...extra };
+    ground: (x, z, y) => y, solid: () => true, palm: a => a.set(0, .2, 2), bone: a => a.set(0, 1, 2), byId: id => ({ id, x: 0, y: 0, z: 0 }), chest: a => a.set(0, 1, 0), tall: () => 1.6, broad: () => .6, ...extra };
   for (const k of ['style', 'flat', 'hoop', 'board', 'beam', 'ribbon', 'quad', 'fly', 'light', 'tint', 'stand']) kit[k] = (...a) => { for (const v of a.flat()) if (typeof v === 'number') assert.ok(Number.isFinite(v), k + ' gets ' + a.join()); kit.marks++; return kit; };
   return kit;
 }
@@ -28,6 +31,10 @@ test('Meteor Rain: rocks fall one by one, the last and biggest comes down when t
     assert.ok(Math.max(...sizes) > .7 && sizes.indexOf(Math.max(...sizes)) < 84, 'the biggest rock is on its way before the blow'); assert.ok(mesh.count <= 20);
     P.clear(); assert.equal(mesh.visible, false); P.dispose(); assert.equal(kit.scene.children.length, 0);
   }
+});
+test('Meteor Rain: no rock makes a hole in the air over a ravine', () => {
+  const kit = stub({ solid: x => x < 1.6 }), F = fight(8), holes = []; kit.F = F; const flat = kit.flat; kit.flat = (n, x, ...a) => { if (n === 'b_web') holes.push(x); return flat(n, x, ...a); }; const P = meteor(kit);
+  P.event({ skill: 8, stage: 'wind', rank: 4, at: { x: 0, y: 0, z: 0 }, radius: 4.2, targets: [] }, F); F.hero.action = null; for (let i = 0; i < 78; i++) { F.t += 1 / 60; F.frame++; P.step(F, 1 / 60); } assert.ok(holes.length > 40); assert.ok(Math.max(...holes) < 1.6, 'at ' + Math.max(...holes));
 });
 test('Meteor Rain: while the lens stands in front of you no rock falls yet', () => {
   const kit = stub(), F = fight(8); kit.F = F; const P = meteor(kit), mesh = kit.scene.children[0]; P.event({ skill: 8, stage: 'wind', rank: 2, at: { x: 0, y: 0, z: 0 }, radius: 3, targets: [] }, F);
@@ -55,4 +62,23 @@ test('the recordings are in the list of files; they come once, stay short, and a
   R.want(8, ctx, (n, b) => got[n] = b); R.want(8, ctx, (n, b) => got[n] = b); R.want(1, ctx, () => assert.fail()); await quiet(); assert.equal(asked, 2); assert.equal(got.small.length, 950); assert.equal(got.big.length, 3000);
   R.want(8, ctx, () => assert.fail('that sound system is gone'), () => false); await quiet();
   let tries = 0; const off = createRecords({ get: async () => { tries++; throw new Error('no line'); } }); off.want(8, ctx, () => assert.fail()); await quiet(); off.want(8, ctx, () => assert.fail()); await quiet(); assert.equal(tries, 4, 'asked again the next time');
+});
+
+test("Sovereign's Verdict: a sword for everybody it chose, still before the fall, in the ground at the blow, then gone", () => {
+  const foes = [[2, 0], [-2, 1], [0, -3], [3, 3], [-4, 0], [1, 4], [0, 5], [5, 0], [40, 0]].map(([x, z], id) => ({ id, x, y: 0, z, hp: 5 }));
+  for (const rank of [1, 2, 3, 4]) {
+    const kit = stub({ byId: id => foes[id], ground: () => 0 }), F = fight(37); F.enemies = foes; F.hero.action.contact = .8; kit.F = F; const P = judge(kit), mesh = kit.scene.children[0], ids = foes.slice(0, COURT[rank]).map(e => e.id), ev = { skill: 37, rank, at: { x: 0, y: 0, z: 0 }, reach: 8, targets: ids }, m = new T.Matrix4(), v = V(), low = () => { let y = 99; for (let i = 0; i < mesh.count; i++) { mesh.getMatrixAt(i, m); y = Math.min(y, v.setFromMatrixPosition(m).y); } return y; };
+    assert.equal(COURT[rank], sum({ stats: { ranks: { 37: rank } } }, 37).targets, 'as many as the rules hit'); assert.ok(mesh.userData.first); P.event({ ...ev, stage: 'wind', targets: undefined }, F);
+    for (let i = 0; i < 60; i++) { F.hero.action.t = Math.min(.77, i / 60); P.step(F, 1 / 60); } assert.equal(mesh.count, COURT[rank], 'the court behind you while the lens stands in front'); assert.equal(kit.kicks.length, 0);
+    const still = []; for (let i = 1; i <= 150; i++) { F.t += 1 / 60; F.frame++; if (F.hero.action) F.hero.action.t = i / 60; if (i === 36) P.event({ ...ev, stage: 'pulse' }, F); if (i === 48) P.event({ ...ev, stage: 'peak' }, F); if (i === 66) F.hero.action = null; P.step(F, 1 / 60); assert.ok(mesh.count <= 20);
+      if (i === 40) assert.equal(mesh.count, ids.length); if (i >= 38 && i <= 42) still.push(low()); if (i === 49) { assert.equal(mesh.count, ids.length); assert.ok(low() < 0, 'in the ground'); } }
+    assert.ok(Math.max(...still) - Math.min(...still) < .02 && still[0] > .5, 'a breath of silence, above them'); assert.equal(kit.kicks.length, 1); assert.ok(mesh.count <= 1, 'nothing stays');
+    P.clear(); P.dispose(); assert.equal(kit.scene.children.length, 0);
+  }
+});
+test("Sovereign's Verdict: the swell stops for the silence, the blow has its own sound, and the formulas stand in", () => {
+  for (const there of [true, false]) {
+    const heard = [], ok = (id, name) => (there || !(name in RECORDS[37])) && heard.push(name) && true, S = { play: ok, loop: (id, name) => ok(id, name) ? { stop: () => heard.push('stop') } : null };
+    for (const stage of ['wind', 'pulse', 'peak']) s1.cue({ skill: 37, stage, rank: 2 }, {}, S); assert.deepEqual(heard, there ? ['swell', 'stop', 'fell'] : ['rise', 'stop', 'struck']);
+  }
 });

@@ -58,6 +58,7 @@ export function clipOf(B, e) {
   return clips[foot + lock] ||= scrape(foot, lock);
 }
 
+const GLINT = .2; // seconds
 export function createTells(ink, music, floor, camera = null) {
   const right = new T.Vector3(1, 0, 0), up = new T.Vector3(0, 1, 0), waves = Array.from({ length: 10 }, () => ({ left: 0, at: new T.Vector3() })); let wave = 0, age = 0;
   const seen = new WeakMap(), a = new T.Vector3(), b = new T.Vector3(), v = new T.Vector3(), v2 = new T.Vector3(), pours = [];
@@ -95,8 +96,15 @@ export function createTells(ink, music, floor, camera = null) {
   }
   // The rules forget the move once it is over; its last part, in which you may come closer, still has to be seen.
   function ending(e) { const s = seen.get(e), q = s?.q; if (!q || q.t < q.duration - .02 || e.stun) return null; s.end ??= age; return e.open > 0 || age - s.end < .7 ? q : null; }
+  // NOTICE: the last moment before every blow lands: a small star of light by its eyes. The same for all of them, so you learn it once.
+  function glint(B, e, reduced) {
+    const q = e.cue, left = q && !q.started ? q.duration - q.t : 0; if (!(left > 0 && left < GLINT) || !B.body || e.stun) return;
+    const u = 1 - left / GLINT, k = reduced ? .6 : Math.sin(Math.min(1, u * 1.15) * Math.PI) ** .6, h = Math.min(.75, Math.max(.22, (B.h || .8) * .26)) * k; if (!(k > .02)) return;
+    bone(a, B, 'head', 'neck', 'chest'); a.x += Math.sin(e.yaw) * B.h * .14; a.z += Math.cos(e.yaw) * B.h * .14; a.y += B.h * .06; const x = Math.cos(e.yaw), z = -Math.sin(e.yaw), up = .5 * u;
+    for (const [c, s, l] of [[Math.cos(up), Math.sin(up), 1], [-Math.sin(up), Math.cos(up), .7]]) { b.set(a.x - x * c * h * l, a.y - s * h * l, a.z - z * c * h * l); v.set(a.x + x * c * h * l, a.y + s * h * l, a.z + z * c * h * l); ink.stroke(b, v, .05 * k + .012, 0xfff6d8, .95 * k, .1); }
+  }
   function show(B, e, low, F = null, dt = 0, { strong = false, reduced = false } = {}) {
-    if (F) { moves.stand(B, e, F, dt); signs.show(B, e, low, strong); if (e.cue?.light) return; if (B.body && e.cue && !OWN[e.cue.id] && e.cue.id !== 'wick') omens.show(B, e, low, reduced, dt); }
+    if (F) { moves.stand(B, e, F, dt); signs.show(B, e, low, strong); glint(B, e, reduced); if (e.cue?.light) return; if (B.body && e.cue && !OWN[e.cue.id] && e.cue.id !== 'wick') omens.show(B, e, low, reduced, dt); }
     const q = e.cue || ending(e); if (!B.body || !e.hp) return;
     if (!q) return;
     const n = low ? .5 : 1, own = OWN[q.id];
