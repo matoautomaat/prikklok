@@ -67,7 +67,7 @@ const blend = { transparent: true, blending: T.CustomBlending, blendEquation: T.
 
 export function createFigure(kit) {
   const own = { place: { value: new T.Matrix4() }, key: { value: V(0, .6, .8) }, to: { value: V(0, 0, 1) }, wrist: { value: .745 } }; for (const n of ['k', 'lit', 'glow', 'sky', 'time', 'near_']) own[n] = { value: 0 };
-  let fine = null, plain = null, body = null, arms = null, rays = null, dome = null, asked = null, dead = false, a = 0, p = 0; const list = [], q = new T.Quaternion(), Y = V(0, 1, 0), v = V(), s = V();
+  let fine = null, plain = null, many_ = null, few = null, body = null, arms = null, rays = null, dome = null, asked = null, dead = false, a = 0, p = 0; const list = [], q = new T.Quaternion(), Y = V(0, 1, 0), v = V(), s = V();
   const put = (m, order) => { m.name = 'spell-palms'; m.frustumCulled = false; m.renderOrder = order; m.visible = false; m.userData.first = true; m.matrixAutoUpdate = false; kit.scene.add(m); list.push(m); return m; };
   const paint = (fragmentShader, defines, more = {}) => new T.ShaderMaterial({ uniforms: own, defines, vertexShader, fragmentShader, side: T.DoubleSide, depthWrite: true, ...blend, ...more });
   const many = (geo, mat, order) => { const g = geo.clone(), m = new T.InstancedMesh(g, mat, MOST); g.setAttribute('more', new T.InstancedBufferAttribute(new Float32Array(MOST * 3), 3).setUsage(T.DynamicDrawUsage)); m.instanceMatrix.setUsage(T.DynamicDrawUsage); m.count = 0; return put(m, order); };
@@ -76,15 +76,15 @@ export function createFigure(kit) {
   const G = { chest: V(0, .545, -.085), near: 8, get wrist() { return own.wrist.value; }, get ready() { return !!body; }, get meshes() { return list; }, get counts() { return [a, p]; },
     load() { return asked ||= import('../look.js').then(m => m.loadPack(PACK)).then(g => { if (dead) return; const got = {}; g.scene.traverse(o => { if (o.isMesh) got[o.name] = o.geometry; }); const E = g.scene.userData || {}; if (E.chest) G.chest.fromArray(E.chest); if (E.wrist) own.wrist.value = E.wrist;
       dome = put(new T.Mesh(new T.SphereGeometry(1, 24, 14), new T.ShaderMaterial({ uniforms: own, vertexShader: skyVertex, fragmentShader: skyFragment, side: T.BackSide, depthWrite: false, ...blend })), 4);
-      arms = many(got[kit.low ? 'arm_light' : 'arm'], paint(gold, { ARM: 1 }), 5); fine = got.body; plain = kit.low && got.body_light || fine; body = put(new T.Mesh(fine, paint(gold, {})), 5); rays = many(got.arm_light, paint(light, { ARM: 1, LIGHT: 1 }, { depthWrite: false }), 6);
+      arms = many(got[kit.low ? 'arm_light' : 'arm'], paint(gold, { ARM: 1 }), 5); fine = got.body; plain = kit.low && got.body_light || fine; body = put(new T.Mesh(fine, paint(gold, {})), 5); many_ = arms.geometry; few = many_; if (kit.low && got.arm_least) { few = got.arm_least.clone(); few.setAttribute('more', many_.attributes.more); } rays = many(got.arm_light, /* the least arm has fingers like claws: only for the wheel, from afar */ paint(light, { ARM: 1, LIGHT: 1 }, { depthWrite: false }), 6);
     }).catch(e => { asked = null; if (!dead) console.warn('the golden figure did not come', e?.message || e); }); },
-    show(o) { a = p = 0; if (body) body.geometry = o.plain ? plain : fine; G.x = o.x; G.y = o.y; G.z = o.z; G.yaw = o.yaw; G.size = o.size; own.place.value.compose(v.set(o.x, o.y, o.z), q.setFromAxisAngle(Y, o.yaw), s.setScalar(o.size)); own.k.value = o.k; own.lit.value = o.lit; own.sky.value = o.sky; own.glow.value = o.glow; own.time.value = o.time || 0; own.near_.value = G.near;
+    show(o) { a = p = 0; if (body) { body.geometry = o.plain ? plain : fine; arms.geometry = o.plain ? few : many_; } /* while the palms come down nobody counts the fingers of the wheel */ G.x = o.x; G.y = o.y; G.z = o.z; G.yaw = o.yaw; G.size = o.size; own.place.value.compose(v.set(o.x, o.y, o.z), q.setFromAxisAngle(Y, o.yaw), s.setScalar(o.size)); own.k.value = o.k; own.lit.value = o.lit; own.sky.value = o.sky; own.glow.value = o.glow; own.time.value = o.time || 0; own.near_.value = G.near;
       own.key.value.set(-.35, .75, .8).applyQuaternion(q).normalize(); own.to.value.copy(v).setY(o.y + o.size * .72).sub(kit.camera.position).normalize(); },
     spot(out, x, y, z) { return out.set(x, y, z).applyMatrix4(own.place.value); }, // a place on the figure, in its heights
     arm(M, bend = 0, k = 1) { if (arms && a < MOST) lay(arms, a++, M, bend, k, 0); }, palm(M, bend = 0, k = 1, heat = 0) { if (rays && p < MOST) lay(rays, p++, M, bend, k, heat); },
     done() { if (!body) return;  body.visible = own.k.value > .01; dome.visible = own.sky.value > .01; send(arms, own.k.value > .01 ? a : 0); send(rays, p); },
     hide() { for (const m of list) m.visible = false; a = p = 0; },
-    dispose() { dead = true; for (const m of list) { m.removeFromParent(); m.material.dispose(); if (m.isInstancedMesh || m === dome) m.geometry.dispose(); m.dispose?.(); } list.length = 0; body = arms = rays = dome = null; } };
+    dispose() { dead = true; for (const m of list) { m.removeFromParent(); m.material.dispose(); if (m.isInstancedMesh || m === dome) m.geometry.dispose(); m.dispose?.(); } list.length = 0; many_?.dispose(); few?.dispose(); body = arms = rays = dome = null; } };
   return G;
 }
 
@@ -99,7 +99,7 @@ export function pressPalm(G, at, h, L, lean, y, solid, k, heat = 0) {
 export function turnWheel(G, s, t, B, yaw, ghosts = 0) {
   if (s.k < .02) return; const S = G.size;
   for (let i = 0; i < WHEEL.length; i++) { const w = WHEEL[i]; for (let g = 0; g < 3; g++) {
-    if (g && (!ghosts || i % ghosts || t > B.arms[1] + .3)) break; const q = armAt(w, t - g * .075, B, one); if (!q) break; const n = q.turn + .012 * sin(t * 1.3 + w.turn * 3) + .05 * s.all * sin(w.turn * 2), sx = w.side * sin(n), cx = cos(n);
+    if (g && (!ghosts || i % ghosts || t > B.arms[1])) break; const q = armAt(w, t - g * .075, B, one); if (!q) break; const n = q.turn + .012 * sin(t * 1.3 + w.turn * 3) + .05 * s.all * sin(w.turn * 2), sx = w.side * sin(n), cx = cos(n);
     G.spot(c, G.chest.x + sx * .055, G.chest.y + cx * .055, G.chest.z - w.back); d.set(sin(yaw), 0, cos(yaw)); X.set(d.z, 0, -d.x); Y.copy(X).multiplyScalar(sx).addScaledVector(up, cx).addScaledVector(d, w.bow).normalize(); Z.copy(d).addScaledVector(Y, -d.dot(Y)).normalize(); X.crossVectors(Y, Z);
     M.makeBasis(X, Y, Z).scale(b.setScalar(w.long * q.long * S * (1 + .05 * s.all))).setPosition(c); if (g) G.palm(M, .15, .5 * q.k * s.k / g, .2); else G.arm(M, .15 + .12 * s.all, q.k);
   } }
