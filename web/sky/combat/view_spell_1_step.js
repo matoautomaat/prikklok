@@ -35,7 +35,7 @@ export default kit => {
     step(F, dt, H) {
       const A = H.action;
       if (A?.skill === 15 && A.t < .05) { kit.bone(a, 'chest'); kit.light(VIOLET, 1.1 * smooth(A.t / .05), a); }
-      for (const g of ghosts) dust(g, dt);
+      for (const g of ghosts) { kit.as(g.wind ? 21 : 15); dust(g, dt); } kit.as(15);
       if (trail.t < .5) { // the head of the curve is where you are; it eats itself up from behind
         trail.t += dt; const head = clamp(trail.t / .084), tail = clamp((trail.t - .1) / .36), l = trail.from.distanceTo(trail.to); way.copy(trail.to).sub(trail.from); across.set(way.z, 0, -way.x).normalize();
         for (let s = 0; s < trail.rank; s++) {
@@ -46,7 +46,7 @@ export default kit => {
         if (trail.t < .12) { a.copy(trail.from).lerp(trail.to, head); for (let i = 0; i < (kit.low ? 3 : 7); i++) kit.fly({ at: b.copy(a).addScaledVector(way, -Math.random() * .16).addScaledVector(across, sin(head * PI) * trail.bend * min(1.1, l * .14) + (Math.random() - .5) * .3).setY(a.y + .3 + Math.random() * .4), v: c.set((Math.random() - .5) * .7, .2 + Math.random() * .6, (Math.random() - .5) * .7), life: .35 + Math.random() * .4, size: .055, edge: PLUM, core: PALE, add: .35, g: .6, drag: 2 }); }
       }
       if (trail.t < .32 && trail.t > .08) { kit.bone(a, 'chest'); kit.light(VIOLET, 1.2 * (1 - trail.t / .32), a); }
-      // ---- 21
+      kit.as(21); // ---- 21
       if (rush.t < 1) {
         rush.t += dt; if (rush.on) rush.at.set(F.player.x, F.player.y, F.player.z); else rush.over += dt; const gone = rush.over / .3; if (gone >= 1) rush.t = 9;
         way.set(sin(rush.yaw), 0, cos(rush.yaw)); across.set(way.z, 0, -way.x); const l = hypot(rush.at.x - rush.from.x, rush.at.z - rush.from.z), k = 1 - gone, on = rush.on ? smooth(rush.t / .04) : k;

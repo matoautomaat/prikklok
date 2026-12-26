@@ -1,5 +1,6 @@
 // The dragon of 48: a long body of sea light on the way its head has gone, fins on its back, a head with a jaw that opens, horns and whiskers.
 // One skin for the body, made anew every picture from 40 rings, and one fixed shape for the head: two things to draw, no file to load.
+import { paint } from './own_paint.js';
 import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
 import { clamp, smooth, mix } from './spell_kit.js';
 const { sin, cos, PI, min, max, exp, abs } = Math, TAU = PI * 2, V = (...a) => new T.Vector3(...a);
@@ -45,6 +46,7 @@ function head(open) { // looks along +z, the neck at 0
 }
 export function createDragon(kit) {
   const mat = new T.ShaderMaterial({ uniforms: { k: { value: 0 }, time: { value: 0 } }, vertexShader, fragmentShader, transparent: true, side: T.DoubleSide, depthWrite: true, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor });
+  const own = paint(mat);
   const count = RINGS * (SIDES + 1) + RINGS * 2, geo = new T.BufferGeometry(), pos = new T.BufferAttribute(new Float32Array(count * 3), 3).setUsage(T.DynamicDrawUsage), nor = new T.BufferAttribute(new Float32Array(count * 3), 3).setUsage(T.DynamicDrawUsage), uv = new Float32Array(count * 2), along = new Float32Array(count), index = [];
   for (let i = 0; i < RINGS; i++) { for (let j = 0; j <= SIDES; j++) { const q = i * (SIDES + 1) + j; uv[q * 2 + 1] = j / SIDES; along[q] = i / (RINGS - 1); if (i + 1 < RINGS && j < SIDES) { const n = q + SIDES + 1; index.push(q, n, q + 1, q + 1, n, n + 1); } } }
   const fin = RINGS * (SIDES + 1); for (let i = 0; i < RINGS; i++) { along[fin + i * 2] = along[fin + i * 2 + 1] = i / (RINGS - 1); if (i + 1 < RINGS) { const q = fin + i * 2; index.push(q, q + 2, q + 1, q + 1, q + 2, q + 3); } }
@@ -61,6 +63,7 @@ export function createDragon(kit) {
     leave() { if (on && !gone) gone = .001; },
     // f: the field of the rules (where its head is), or null when that is over and it only swims on and fades
     step(dt, f, low) {
+      own.set(kit.ramp);
       if (!on) return; age += dt; if (gone) gone += dt; if (gone > .75) return clear();
       k = min(1, age / .18) * (gone ? 1 - smooth(gone / .7) : 1);
       if (f) { const u = min(1, f.beat / f.coil), high = f.beat <= f.coil ? mix(1.1, 2.5, smooth(u)) : mix(2.5, 1.15, smooth((f.beat - f.coil) / 16)) + .28 * sin(age * 7); goal.set(f.x, f.y + high, f.z); } else goal.copy(at).addScaledVector(dir, dt * 11).add(c.set(0, dt * 2.6, 0));

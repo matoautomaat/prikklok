@@ -30,7 +30,7 @@ import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
 const { sin, cos, PI, min, max, abs, exp, random, hypot, atan2, sqrt } = Math, TAU = PI * 2, V = () => new T.Vector3();
 const clamp = (x, a = 0, b = 1) => min(b, max(a, x)), smooth = x => { x = clamp(x); return x * x * (3 - 2 * x); };
 
-export const EL = ['physical', 'fire', 'water', 'ice', 'lightning', 'wind', 'light', 'shadow', 'gravity', 'poison'];
+export const EL = ['physical', 'fire', 'water', 'ice', 'lightning', 'wind', 'light', 'shadow', 'gravity', 'poison', 'own'];
 export const PALETTE = {
   physical:  [0xffffff, 0xdff3fa, 0x62a9d2, 0x1c4568], // steel and paper
   fire:      [0xfff6c0, 0xffbe2e, 0xff5a10, 0x9c1406],
@@ -42,6 +42,7 @@ export const PALETTE = {
   shadow:    [0xe9d0ff, 0xa062f4, 0x3d1a7c, 0x100522],
   gravity:   [0xffe8fc, 0xf08cf0, 0x9438c2, 0x351260],
   poison:    [0xfcffd2, 0xc9f25a, 0x6cb428, 0x26561a],
+  own:       [0xffffff, 0xdff3fa, 0x62a9d2, 0x1c4568], // the colour of the last spell of a character: L.own(ramp of own_colour.js)
 };
 export const elementOf = e => PALETTE[e] ? e : e === 'energy' ? 'lightning' : e === 'life' ? 'light' : 'physical';
 // The cut of every blow. roll: how far the plane leans (its left side down), from/to: where the edge starts and ends, radians from
@@ -66,7 +67,7 @@ const K = { slash: 0, star: 1, streak: 2, ring: 3, flame: 4, drop: 5, shard: 6, 
 const vertexShader = `
 attribute vec4 kind;  // which shape, which element, how far in its life (0..1), its own number
 attribute vec2 more;  // how strong, and one free number
-uniform vec3 paint[40];
+uniform vec3 paint[44];
 varying vec2 p; flat varying float vKind; flat varying float vEl; flat varying float u; flat varying float seed; flat varying float power; flat varying float extra; // flat: one shape, one number, or every point gets its own noise
 flat varying vec3 c0; flat varying vec3 c1; flat varying vec3 c2; flat varying vec3 c3;
 void main(){
@@ -266,7 +267,7 @@ export function createLook({ scene, camera, floor = (x, z, y) => y }) {
         case 'ice': throw_('shard', b, a.set(x * 3 * q, (1.5 + random()) * rise, z * 3 * q), el, .07 * s, .15 * s, .42, { g: 9, spin: (random() - .5) * 12 }); if (i % 3 === 0) throw_('mist', b, a.set(x * .6, .3, z * .6), el, .3 * s, .3 * s, .5, { grow: .6, drag: 2 }); break;
         case 'lightning': a.set(x, (random() - .3) * 1.3, z).normalize(); for (let j = 0, l = .24 * s; j < 3; j++) { throw_('streak', b, a, el, l, .035 * s, .1 + .05 * j, { along: true, wait: j * .016, drag: 30 }); b.addScaledVector(a, l * .8); a.x += (random() - .5) * 1.8; a.y += (random() - .5) * 1.8; a.z += (random() - .5) * 1.8; a.normalize(); } break;
         case 'wind': throw_('leaf', b, a.set(x * 2.8 * q, (.9 + random()) * rise, z * 2.8 * q), el, .07 * s, .12 * s, .55, { g: 1, drag: 2, spin: 9 * (random() - .5), sway: 1 }); break;
-        case 'light': throw_('leaf', b, a.set(x * 1.6 * q, (1.2 + random()) * rise, z * 1.6 * q), el, .075 * s, .12 * s, .6, { g: .6, drag: 2.2, spin: 5 * (random() - .5), sway: 1 }); if (i % 2) throw_('star', b, a.multiplyScalar(1.5), el, .09 * s, .09 * s, .4, { drag: 3 }); break;
+        case 'own': case 'light': throw_('leaf', b, a.set(x * 1.6 * q, (1.2 + random()) * rise, z * 1.6 * q), el, .075 * s, .12 * s, .6, { g: .6, drag: 2.2, spin: 5 * (random() - .5), sway: 1 }); if (i % 2) throw_('star', b, a.multiplyScalar(1.5), el, .09 * s, .09 * s, .4, { drag: 3 }); break;
         case 'shadow': throw_('ink', b, a.set(x * 1.3 * q, .9 * q * rise, z * 1.3 * q), el, .16 * s, .16 * s, .45, { drag: 2, grow: .3 }); break;
         case 'gravity': throw_('stone', b, a.set(x * 1.2 * q, 1.1 * q * rise, z * 1.2 * q), el, .07 * s, .07 * s, .6, { g: -1.4, drag: 1.5, spin: 3 }); break;
         case 'poison': throw_('drop', b, a.set(x * q, 1.2 * q * rise, z * q), el, .08 * s, .08 * s, .6, { g: -1.4, drag: 1.4, turn: 0 }); break;
@@ -329,7 +330,7 @@ export function createLook({ scene, camera, floor = (x, z, y) => y }) {
     if (lined) { const u = lined.t / lined.life, n = low ? 18 : 30; for (let i = 0; i < n; i++) { const h = i / n * TAU + (Math.floor(age * 24) * 1.7 + i * 7.1) % .2, x = cos(h), y = sin(h), i0 = .62 + .24 * ((i * 37 % 11) / 11), w = .018, q = (l, s, t) => glass.v(x * l - y * w * s, y * l + x * w * s, .5, t, s, K.line, 6, u, i, lined.power, 0); q(i0, -1, 0); q(1.6, -1, 1); q(1.6, 1, 1); q(i0, -1, 0); q(1.6, 1, 1); q(i0, 1, 0); } if ((lined.t += step) >= lined.life) lined = null; }
     under.finish(); over.finish(); glass.finish();
   }
-  return { tint: null, /* the element of the cut that is on its way: its star and sparks take the same colour */ slash, thrust, strike, hit, burst, ground, floor: drawing, column, fog, glitter, gather, release, put, throw: throw_, start, finish, hold(s) { still = max(still, s); },
+  return { own(ramp) { [4, 3, 2, 1].forEach((k, i) => paint[EL.indexOf('own') * 4 + i].set(PALETTE.own[i] = ramp[k])); }, tint: null, /* the element of the cut that is on its way: its star and sparks take the same colour */ slash, thrust, strike, hit, burst, ground, floor: drawing, column, fog, glitter, gather, release, put, throw: throw_, start, finish, hold(s) { still = max(still, s); },
     dim(power, at, life = .8) { dark = { power, at: at.clone(), life, t: 0 }; }, lines(power = 1, life = .35) { if (!reduced) lined = { power, life, t: 0 }; },
     get busy() { return cuts.some(s => s.on) || loose.some(m => m.left > 0) || !!dark || !!lined; }, get size() { return over.count + under.count + glass.count; },
     waiting: look => [under, over, glass].some(q => look?.isWaiting?.(q.mesh)),

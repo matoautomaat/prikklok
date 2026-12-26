@@ -86,7 +86,7 @@ test('invented trees and sets are refused and change nothing', () => {
   refuse(h, { tree: { 37: 2 } }, 'locked'); refuse(h, { tree: { wrist: 1 } }, 'locked'); refuse(h, { tree: { hand: 1, 1: 2 } }, 'not_ready'); refuse(h, { tree: { hand: 2 } }, 'not_ready');
   for (const a of [{ kit: 'offhand', skills: [1, 16, 38, 23] }, { kit: '__proto__', skills: [1, 16, 38, 23] }, { kit: 3, skills: [1, 16, 38, 23] }, { kit: 'staff' }, { kit: 'staff', skills: [1, 16] }, { skills: [1, 16] }, { skills: [1, 16, 38, 23, 19] }, { skills: [1, 1, 16] }, { skills: null }, { skills: 'abc' }, { kit: 'staff', skills: [1, 1, 16, 38] }, { kit: 'staff', skills: 'abcd' }, {}]) refuse(h, a, 'bad');
   for (const skills of [[1, 16, 38, 37], [1, 16, 21], [1, 16, 38, '23'], [1, 16, 0], [1, 16, null], [1, 16, 1.5], [1, 16, -1], [1, 16, 47]]) refuse(h, { kit: 'staff', skills }, 'locked');
-  h.level = 60; for (const [kit, id] of [['staff', 21], ['staff', 42], ['staff', 29], ['bow', 39], ['sword', 39], ['greatsword', 29], ['hammer', 41], ['book', 40]]) for (const skills of [[1, 16, id], [id, 1, 16, 38]]) refuse(h, { kit, skills }, 'locked');
+  h.level = 60; for (const [kit, id] of [['staff', 21], ['staff', 29], ['staff', 51], ['bow', 52], ['greatsword', 29], ['book', 21]]) for (const skills of [[1, 16, id], [id, 1, 16, 38]]) refuse(h, { kit, skills }, 'locked');
   refuse(h, { equip: 'greatsword6' }, 'not_yours');
 });
 
@@ -104,11 +104,11 @@ test('the shield: only with what you hold in one hand, waits by itself and comes
 });
 
 test('own spells for every kind of weapon: the first time you keep yours, after that each kind has its own', () => {
-  const h = all(older({ level: 12, skills: [40, 1, 41, 16] })), saved = clone(h.sets);
-  changeHero(h, { equip: 'staff1' }); assert.deepEqual(h.skills, [40, 1, 41, 16], 'nothing is written over'); assert.deepEqual(statsOf(h).skills, [16, 1, 38], 'your fourth fills in first, then a free one');
+  const h = all(older({ level: 12, skills: [21, 1, 29, 16] })), saved = clone(h.sets);
+  changeHero(h, { equip: 'staff1' }); assert.deepEqual(h.skills, [21, 1, 29, 16], 'nothing is written over'); assert.deepEqual(statsOf(h).skills, [16, 1, 38], 'your fourth fills in first, then a free one');
   changeHero(h, { kit: 'staff', skills: [39, 38, 1, 8] }); assert.deepEqual(h.skills, [39, 38, 1, 8]); changeHero(h, { kit: 'bow', skills: [42, 8, 1, 16] }); assert.deepEqual(h.skills, [39, 38, 1, 8]);
   changeHero(h, { equip: 'staff2' }); assert.deepEqual(h.skills, [39, 38, 1, 8], 'the same kind: nothing moves');
-  changeHero(h, { equip: 'bow1' }); assert.deepEqual(h.skills, [42, 8, 1, 16]); changeHero(h, { remove: 'weapon' }); assert.equal(h.gear.weapon, 'sword0'); assert.deepEqual(h.skills, [40, 1, 41, 16]);
+  changeHero(h, { equip: 'bow1' }); assert.deepEqual(h.skills, [42, 8, 1, 16]); changeHero(h, { remove: 'weapon' }); assert.equal(h.gear.weapon, 'sword0'); assert.deepEqual(h.skills, [21, 1, 29, 16]);
   changeHero(h, { equip: 'staff1' }); assert.deepEqual(h.skills, [39, 38, 1, 8]); assert.ok(!('staff' in h.kits), 'only of kinds you do not hold'); assert.deepEqual(h.sets, saved);
   changeHero(h, { skills: [29, 37, 1, 16] }); assert.deepEqual(h.skills, [29, 37, 1, 16], 'an old page may still save anything you own'); assert.deepEqual(statsOf(h).skills, [16, 37, 1]);
 });
