@@ -46,7 +46,7 @@ export default {
     if (s === 'start') { S.play(59, 'drive', .62); S.play(59, 'horn', .3, { lag: .2 }); S.play(59, 'change', .5, { lag: DRIVE }); }
     if (s === 'pulse') { if (ev.n) S.play(59, 'fire', ev.n < 0 ? .5 : .55, { rate: .94 + .04 * abs(ev.n % 4), lag: ev.n < -1 ? (-ev.n - 1) * .08 : 0 }); else S.play(59, 'lift', .3); }
     if (s === 'land') S.play(59, 'boom', ev.n < 0 ? .52 : .6, { rate: .92 + .05 * abs(ev.n % 4) });
-    if (s === 'peak') { if (ev.what === 'roar') S.play(59, 'roar', .72); else if (ev.what === 'bump') { const n = F.hero.courier?.met.size || 1; S.play(59, 'bump', n > 1 ? .36 : .78, { rate: 1.12 - .06 * min(n, 4) }); } else S.play(59, 'step', ev.what === 'step' ? .68 : .75); }
+    if (s === 'peak') { if (ev.what === 'roar') S.play(59, 'roar', .72); else if (ev.what === 'bump') { const n = F.hero.courier?.met.size || 1; S.play(59, 'bump', n > 1 ? .3 : .64, { rate: 1.12 - .06 * min(n, 4) }); } else S.play(59, 'step', ev.what === 'step' ? .68 : .75); }
     if (s === 'end') { S.play(59, 'fold', .45); S.play(59, 'horn', .22, { lag: 1.02, rate: 1.04 }); S.play(59, 'leave', .42, { lag: 1 }); }
   },
   step(F, dt, S) { // its feet, as often as the picture sets one down
