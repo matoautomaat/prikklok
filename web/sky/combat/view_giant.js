@@ -94,6 +94,7 @@ export function createGiants({ ink, look, camera, cam, floor, beast, audio }) {
     K.bone(p, B, 'head'); let hid = before(p, camera.position, to, G.tall * (G.cover ?? .3)); p.x += sin(e.yaw) * G.tall * (G.ahead ?? .35); p.z += cos(e.yaw) * G.tall * (G.ahead ?? .35); hid = max(hid, before(p, camera.position, to, G.tall * (G.cover ?? .3))); thin = min(thin, 1 - (1 - SEEN) * hid); // never thinner than this: whom you fight you always see
     s.veil = (s.veil ?? 1) + (thin - (s.veil ?? 1)) * (1 - Math.exp(-(thin < (s.veil ?? 1) ? 16 : 6) * dt)); if (abs(s.veil - B.veil) > .01) B.fade(s.veil > .985 ? 1 : s.veil);
     hole(B, to);
+    if (cam?.hidden?.has(e.id)) return; // COURIER: it is not drawn now, then its lights are not either
     G.see(K, B, e, s, dt, wind);
     draw(G, B, e, s, dt);
   }

@@ -11,6 +11,7 @@ import { texts } from '../../web/sky/texts.js';
 import { improveCost, plusOf, ITEMS, SLOTS, heroOf, changeHero, statsOf } from '../../web/sky/echo/rules/hero.js';
 import { HANDS, canShield } from '../../web/sky/echo/rules/spells.js';
 import { PAD } from '../../web/sky/combat/controller.js';
+import { WEAR_ID } from '../../web/sky/echo/rules/wear.js';
 
 const sky = new URL('../../web/sky/', import.meta.url), all = Object.keys(ITEMS), words = lang => Object.assign((k, o) => texts(lang)(k, o), { of: a => a[lang === 'nl' ? 0 : 1], lang });
 const bare = h => h.replace(/<svg[^]*?<\/svg>/g, '').replace(/<canvas[^>]*><\/canvas>/g, '').replace(/<[^>]*>/g, ' ');
@@ -76,4 +77,11 @@ test('the settings: every row in both languages, and two buttons of a controller
 test('every word of the book is there twice, and the old journal is gone', () => {
   for (const f of ['you', 'bag', 'settings', 'book']) { const s = readFileSync(new URL(`echo/${f}.js`, sky), 'utf8'); for (const m of s.matchAll(/\bsay\('([a-zA-Z.0-9]+)'[,)]/g)) for (const zh of [false, true]) assert.ok(say(zh, m[1]) && say(zh, m[1]) !== m[1], `${f}: ${m[1]}`); }
   assert.ok(!existsSync(new URL('combat/journal.js', sky))); assert.doesNotMatch(readFileSync(new URL('combat/integration.js', sky), 'utf8'), /journal/);
+});
+test('a cloak that lies folded under your own wings says so, and only then', () => {
+  for (const lang of ['nl', 'zh']) {
+    const W = world(lang), P = createYou(W.ctx), look = W.ctx.save.look, line = () => { P.open({ place: 'cloak' }); P.tap({ item: 'cloak3' }); return bare(P.html()); }, folded = lang === 'zh' ? /现在看不到/ : /You do not see it now/;
+    assert.doesNotMatch(line(), folded); look.back = 'sundown'; const said = line(); assert.match(said, folded); assert.ok(said.includes(W.ctx.t.of(WEAR_ID.sundown.name))); assert.doesNotMatch(said, /\{w\}/);
+    look.who = 'masker'; assert.doesNotMatch(line(), folded, 'he never has them on, so his cloak is there to see'); look.who = 'lan'; look.back = ''; assert.doesNotMatch(line(), folded);
+  }
 });

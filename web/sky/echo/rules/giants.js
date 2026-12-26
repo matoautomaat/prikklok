@@ -187,6 +187,16 @@ export const NEAR = 60 * 6e4; // so long after you stepped into its lair you may
 export const FIRST_FOUR = GIANTS.slice(0, 4).map(g => g.id); // these have to bow before the last one wakes
 // as species.js wants it. Not in SPECIES: they live in no meadow and stand in no book
 export const GIANT_KINDS = [...GIANTS, ...WILD_GIANTS].map(g => ({ id: g.id, family: g.family, role: 'attacker', rarity: 'mythic', rig: g.rig, ability: null, grows: { level: 99, shards: 999 }, times: {}, weather: {}, homes: {}, giant: true, hint: g.hint, note: g.note, stages: [0, 1].map(() => ({ name: g.name, base: g.base, size: g.size, r: g.r })) }));
+// THE HUNDRED WICKS: the demons of the castle mode. Only their bodies: what they do stands in combat/rt_demons.js and rt_demon_boss.js. In no list, book or wild place.
+// id, name, family, how the stand-in moves, height in metres, half its width
+const demon = (id, en, zh, family, rig, tall, r) => ({ id, family, role: 'attacker', rarity: 'mythic', rig, ability: null, grows: { level: 99, shards: 999 }, times: {}, weather: {}, homes: {}, demon: true, tall, stages: [0, 1].map(() => ({ name: [en, zh], base: { health: 100, power: 100, defense: 60, speed: 60 }, size: tall / 1.21, r })) });
+export const DEMON_KINDS = [
+  demon('wickimp', 'Tallow Imp', '烛油小鬼', 'ember', 'hopper', 1.25, .3), demon('wickblister', 'Blister Wick', '胀烛鬼', 'ember', 'hopper', 1.4, .45), demon('wickcantor', 'Hollow Cantor', '空面咏者', 'dusk', 'float', 1.8, .36),
+  demon('wickslag', 'Slaghorn', '熔渣角魔', 'stone', 'hopper', 1.9, .55), demon('wicktoller', 'Bronze Toller', '铜钟巨汉', 'stone', 'hopper', 2.9, .8), demon('wicklamp', 'Gravelamp', '提灯唤骨者', 'dusk', 'float', 2.3, .42),
+  demon('wickpurse', 'Purse Gremlin', '吞金小鬼', 'ember', 'hopper', 1.2, .34), demon('wickwarden', 'Bell Warden', '钟盾卫', 'stone', 'hopper', 1.9, .55), demon('wicktwin', 'Twincast', '双生蜡魔', 'ember', 'hopper', 2, .45),
+  demon('wickkite', 'Ash Kite', '灰翼魔', 'storm', 'flyer', 1.5, .45), demon('knell', 'Old Knell', '裂钟老魔', 'stone', 'hopper', 4.6, 1.4), demon('ozmarel', 'Ozmarel, the Wax Magistrate', '蜡冠判官', 'ember', 'hopper', 5.2, 1.4),
+  demon('vhorrak', 'Vhorrak, the Walking Kiln', '窑心魔', 'ember', 'hopper', 6, 1.7), demon('vesper', 'Pale Vesper', '白面祭司', 'dusk', 'float', 4.2, 1),
+];
 export const giantTeam = id => { const g = GIANT[id]; return [{ id: `giant.${id}`, species: id, stage: 1, level: g.level, temper: g.temper, hue: 'plain' }]; }; // `theirs` for createField
 
 // ------------------------------------------------------------------------------------------------ the rules of it (used by field.js)

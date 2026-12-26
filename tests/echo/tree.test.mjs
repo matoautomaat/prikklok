@@ -132,7 +132,7 @@ test('no point is lost in rounding: many small blows, sips and scratches add up 
   for (const n of [1, 2, 3]) { const st = learned({ hand: n }); assert.ok(Math.abs(cuts(st) / st.attack - 1) < .005, `hand ${n}`); }
   const sips = stats => { const F = flat(stats); F.hero.hp = 1; for (let i = 0; i < 100; i++) { F.primary.stagger = 0; hit(F, F.primary, 10, 'physical', 0, {}); } return F.hero.hp - 1; };
   assert.equal(sips(learned({})), 0); const st = learned({ skin: 1, drink: 1 }); assert.ok(Math.abs(sips(st) - 1000 * st.attack * st.leech) <= 1);
-  const lost = stats => { const F = flat(stats); F.hero.hp = F.hero.max = 1e5; for (let i = 0; i < 100; i++) { F.hero.safe = 0; hurt(F, { shape: 'disc', kind: 'disc', x: 0, y: 0, z: 0, range: 3, radius: 3, damage: 7, element: 'physical', source: F.primary }); } return 1e5 - F.hero.hp; };
+  const lost = stats => { const F = flat(stats); F.hero.hp = F.hero.max = 1e7; for (let i = 0; i < 100; i++) { F.hero.safe = 0; hurt(F, { shape: 'disc', kind: 'disc', x: 0, y: 0, z: 0, range: 3, radius: 3, damage: 7, element: 'physical', source: F.primary }); } return 1e7 - F.hero.hp; };
   const plain = flat(learned({})), full = 700 * weightOf(plain, plain.primary), a = lost(learned({})); assert.ok(Math.abs(a - full) <= 1); assert.ok(Math.abs(lost(learned({ skin: 1 })) / full - 1 + GIFTS.skin.add.defence) < .003);
 });
 test('standing firm: a spell stays through a blow that would have broken it, and a hard one still breaks it', () => {
