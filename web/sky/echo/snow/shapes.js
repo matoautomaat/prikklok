@@ -16,26 +16,30 @@ const CUE = Object.fromEntries(GROW.map(([id, t0, sec, kind]) => [id, { t0, sec,
 export const EXTRA = { col: i => ({ t0: 39 + .75 * i, sec: 2.25 }), pane: { hall: 62.6, ceiling: 66.35, terrace: 67.45 } };
 export function birth(id, rank = 0) { const c = CUE[id]; if (!c) throw new Error('snow: no moment ' + id); return c.burst ? [c.t0 + min(.25, c.sec * .4) * rank, c.sec - min(.25, c.sec * .4), 1] : [c.t0 + c.sec * .58 * rank, c.sec * .42, 0]; } // climbs and unfolds: the last piece begins at 58 % and is ready exactly at the end
 
+export const KIND = { ice: 0, frost: 1, feather: 2, lattice: 3 };
 export function builder() {
-  const P = [], N = [], C = [], U = [], A = [], B = [], F = [], O = [], I = [], parts = {}; let id = '', at = null, b = [0, 1, 0], ink = () => [.6, .7, .8], glow = 0, deep = 0, box_ = null;
+  const P = [], N = [], C = [], U = [], A = [], B = [], F = [], O = [], W = [], I = [], parts = {}; let id = '', at = null, b = [0, 1, 0], ink = () => [.6, .7, .8], glow = 0, deep = 0, kind = 0, box_ = null;
   const v = (p, n, u = 0, w = 0) => { // one corner
-    const a = typeof at === 'function' ? at(p) : at; P.push(p[0], p[1], p[2]); N.push(n[0], n[1], n[2]); U.push(u, w); A.push(a[0], a[1], a[2]); B.push(b[0], b[1], b[2]); F.push(glow, deep); O.push(m.open === 'ring' ? .4 : m.open ? w : 0); const c = ink(p[0], p[1], p[2], n[1], u, w); C.push(c[0], c[1], c[2]);
+    const a = typeof at === 'function' ? at(p) : at; P.push(p[0], p[1], p[2]); N.push(n[0], n[1], n[2]); A.push(a[0], a[1], a[2]); B.push(b[0], b[1], b[2]); F.push(glow, m.core ?? deep); O.push(m.open === 'ring' ? .4 : m.open ? w : 0); W.push(kind); if (!m.own) { const f = abs(n[1]) > .75; u = f ? p[0] : (p[0] * n[2] - p[2] * n[0]) / (hypot(n[0], n[2]) || 1); w = f ? -p[2] : p[1]; } U.push(u, w); const c = ink(p[0], p[1], p[2], n[1], u, w); C.push(c[0], c[1], c[2]);
     for (let k = 0; k < 3; k++) { if (p[k] < box_[k]) box_[k] = p[k]; if (p[k] > box_[k + 3]) box_[k + 3] = p[k]; } return P.length / 3 - 1;
   };
   const m = {
-    parts, open: false, get tris() { return I.length / 3; }, get corners() { return P.length / 3; },
+    parts, open: false, own: false, core: null, get tris() { return I.length / 3; }, get corners() { return P.length / 3; },
     piece(name, rank = 0, anchor = [0, 0, 0], time = null) { id = name; at = anchor; b = time ? [time.t0, time.sec, time.burst ? 1 : 0] : birth(name, clamp(rank)); box_ = (parts[id] ||= { box: [1e9, 1e9, 1e9, -1e9, -1e9, -1e9] }).box; return m; },
-    ink(f) { ink = f; return m; }, fx(g = 0, d = 0) { glow = g; deep = d; return m; },
+    ink(f) { ink = f; return m; }, fx(g = 0, d = 0, k = 'ice') { glow = g; deep = d; kind = KIND[k]; return m; },
     // a sheet; its front is where u x v points
     grid(nu, nv, f, { flat = false, flip = false, uv = null, both = false } = {}) {
-      const p = [], e = 1e-3; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) p.push(f(i / nu, j / nv)); const q = (i, j) => p[j * (nu + 1) + i], sign = flip ? -1 : 1, T = (u, w) => (uv ? uv(u, w) : [u, w]);
+      const p = [], e = 1e-3; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) p.push(f(i / nu, j / nv)); const q = (i, j) => p[j * (nu + 1) + i], sign = flip ? -1 : 1, was = m.own; m.own = was || !!uv; const T = (u, w) => (uv ? uv(u, w) : [u, w]);
       const cross = (a, b, c, d) => { const x = b[0] - a[0], y = b[1] - a[1], z = b[2] - a[2], X = d[0] - c[0], Y = d[1] - c[1], Z = d[2] - c[2]; let n = [y * Z - z * Y, z * X - x * Z, x * Y - y * X]; const l = hypot(...n) || 1; return n.map(k => k / l * sign); };
       const tri = (a, b, c) => (flip ? I.push(a, c, b) : I.push(a, b, c));
-      if (flat) { for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = q(i, j), b = q(i + 1, j), c = q(i, j + 1), d = q(i + 1, j + 1), n = cross(a, d, b, c), k = [v(a, n, ...T(i / nu, j / nv)), v(b, n, ...T((i + 1) / nu, j / nv)), v(c, n, ...T(i / nu, (j + 1) / nv)), v(d, n, ...T((i + 1) / nu, (j + 1) / nv))]; tri(k[0], k[1], k[3]); tri(k[0], k[3], k[2]); } return m; }
+      if (flat) { for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = q(i, j), b = q(i + 1, j), c = q(i, j + 1), d = q(i + 1, j + 1), n = cross(a, d, b, c), k = [v(a, n, ...T(i / nu, j / nv)), v(b, n, ...T((i + 1) / nu, j / nv)), v(c, n, ...T(i / nu, (j + 1) / nv)), v(d, n, ...T((i + 1) / nu, (j + 1) / nv))]; tri(k[0], k[1], k[3]); tri(k[0], k[3], k[2]); } m.own = was; return m; }
       const side = s => { const from = P.length / 3; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const u = i / nu, w = j / nv, n = cross(f(max(0, u - e), clamp(w, e, 1 - e)), f(min(1, u + e), clamp(w, e, 1 - e)), f(clamp(u, e, 1 - e), max(0, w - e)), f(clamp(u, e, 1 - e), min(1, w + e))); v(q(i, j), s > 0 ? n : n.map(k => -k), ...T(u, w)); } for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = from + j * (nu + 1) + i, b = a + 1, c = a + nu + 1, d = c + 1; if (s > 0) { tri(a, b, d); tri(a, d, c); } else { tri(a, d, b); tri(a, c, d); } } };
-      side(1); if (both) side(-1); return m;
+      side(1); if (both) side(-1); m.own = was; return m;
     },
     quad(a, b, c, d, o) { return m.grid(1, 1, (u, w) => [0, 1, 2].map(k => mix(mix(a[k], b[k], u), mix(d[k], c[k], u), w)), o); }, // a b c d round, seen from the front against the clock
+    face(a, b, c, d, deep = 1, edge = .12) { // a b c d against the clock; four triangles round a deep middle
+      const e = (p, q, r) => { const x = q[0] - p[0], y = q[1] - p[1], z = q[2] - p[2], X = r[0] - p[0], Y = r[1] - p[1], Z = r[2] - p[2], n = [y * Z - z * Y, z * X - x * Z, x * Y - y * X], l = hypot(...n) || 1; return n.map(k => k / l); }, n = e(a, b, c), o = [0, 1, 2].map(k => (a[k] + b[k] + c[k] + d[k]) / 4); m.core = edge; const k = [a, b, c, d].map(p => v(p, n)); m.core = deep; const mid = v(o, n); m.core = null; for (let i = 0; i < 4; i++) I.push(k[i], k[(i + 1) % 4], mid); return m;
+    },
     // skip: faces that nobody sees: b(elow) t(op) l r f k
     box(x0, y0, z0, x1, y1, z1, skip = 'b') {
       const q = (s, ...p) => { if (!skip.includes(s)) m.quad(...p, { flat: true }); };
@@ -44,13 +48,13 @@ export function builder() {
     },
     // turned round an upright line. list: [radius, height] from below
     lathe(x, z, n, list, { flat = false, turn = 0, wave = null, from = 0, to = 1 } = {}) {
-      const nv = list.length - 1; return m.grid(n, nv, (u, w) => { const k = min(nv - 1, floor(w * nv + 1e-6)), f = w * nv - k, a = mix(from, to, u) * TAU + turn, r = mix(list[k][0], list[k + 1][0], f) * (wave ? wave(a) : 1), y = mix(list[k][1], list[k + 1][1], f); return [x + sin(a) * r, y, z + cos(a) * r]; }, { flat });
+      const nv = list.length - 1, rm = max(...list.map(q => q[0])), uv = !flat && abs(list[nv][1] - list[0][1]) > rm * .4; return m.grid(n, nv, (u, w) => { const k = min(nv - 1, floor(w * nv + 1e-6)), f = w * nv - k, a = mix(from, to, u) * TAU + turn, r = mix(list[k][0], list[k + 1][0], f) * (wave ? wave(a) : 1), y = mix(list[k][1], list[k + 1][1], f); return [x + sin(a) * r, y, z + cos(a) * r]; }, { flat, uv: uv ? (u, w) => [mix(from, to, u) * TAU * rm, mix(list[0][1], list[nv][1], w)] : null });
     },
     // a raw block of glacier: broken faces, leaning, the top cut off askew
     shard(x, z, y0, h, r, { n = 5, lean = [0, 0], seed = 1, cut = .5, slim = .72, wide = 1, root = 1 } = {}) {
       const R = dice(floor(abs(x * 71 + z * 131 + h * 17 + seed * 997)) + 11), turn = R() * TAU, J = Array.from({ length: n }, () => [.8 + R() * .42, (R() - .5) * .7 / n * TAU]), up = R() * TAU, bend = [0, .3 + R() * .12, .72 + R() * .1, 1], thick = [root, .94 + R() * .14, mix(1, slim, .7) + R() * .08, slim * .8];
       const p = (i, k) => { const [j, d] = J[i % n], a = turn + i / n * TAU + d, t = bend[k], q = r * j * thick[k], s = sin(a), c = cos(a); return [x + s * q * wide + lean[0] * t * t, y0 + h * t - (k === 3 ? cut * r * (1 + cos(a - up)) * .9 : 0) + (k === 1 || k === 2 ? (R1(i, k) - .5) * h * .07 : 0), z + c * q + lean[1] * t * t]; }, R1 = (i, k) => abs(sin((i % n) * 12.9 + k * 78.2 + seed)) % 1;
-      for (let k = 0; k < 3; k++) for (let i = 0; i < n; i++) m.quad(p(i, k), p(i + 1, k), p(i + 1, k + 1), p(i, k + 1), { flat: true });
+      for (let k = 0; k < 3; k++) for (let i = 0; i < n; i++) m.face(p(i, k), p(i + 1, k), p(i + 1, k + 1), p(i, k + 1), 1, k === 2 ? .02 : .2);
       const top = [x + lean[0], y0 + h - cut * r * .55, z + lean[1]]; for (let i = 0; i < n; i++) { const a = p(i, 3), b = p(i + 1, 3); m.tri(a, b, top); } return m;
     },
     tri(a, b, c) { const x = b[0] - a[0], y = b[1] - a[1], z = b[2] - a[2], X = c[0] - a[0], Y = c[1] - a[1], Z = c[2] - a[2]; let n = [y * Z - z * Y, z * X - x * Z, x * Y - y * X]; const l = hypot(...n) || 1; n = n.map(k => k / l); I.push(v(a, n, 0, 0), v(b, n, 1, 0), v(c, n, .5, 1)); return m; },
@@ -91,7 +95,7 @@ export function builder() {
     },
     done(name = '') {
       const n3 = I.length / 3, when = new Float32Array(n3), order = Array.from({ length: n3 }, (_, i) => i); for (let i = 0; i < n3; i++) when[i] = B[I[i * 3] * 3]; order.sort((a, b_) => when[a] - when[b_] || a - b_); { const J = I.slice(); order.forEach((from, to) => { for (let k = 0; k < 3; k++) I[to * 3 + k] = J[from * 3 + k]; }); } // in the order in which they are born: what is not there yet is not asked of the card at all
-      const g = new THREE.BufferGeometry(), n = P.length / 3, i8 = new Int8Array(n * 4), c8 = new Uint8Array(n * 4), f8 = new Uint8Array(n * 4); for (let i = 0; i < n; i++) { for (let k = 0; k < 3; k++) { i8[i * 4 + k] = N[i * 3 + k] * 127; c8[i * 4 + k] = clamp(C[i * 3 + k]) * 255; } c8[i * 4 + 3] = 255; f8[i * 4] = clamp(F[i * 2]) * 255; f8[i * 4 + 1] = clamp(F[i * 2 + 1]) * 255; f8[i * 4 + 2] = O[i] * 255; }
+      const g = new THREE.BufferGeometry(), n = P.length / 3, i8 = new Int8Array(n * 4), c8 = new Uint8Array(n * 4), f8 = new Uint8Array(n * 4); for (let i = 0; i < n; i++) { for (let k = 0; k < 3; k++) { i8[i * 4 + k] = N[i * 3 + k] * 127; c8[i * 4 + k] = clamp(C[i * 3 + k]) ** 2.2 * 255; } c8[i * 4 + 3] = 255; f8[i * 4] = clamp(F[i * 2]) * 255; f8[i * 4 + 1] = clamp(F[i * 2 + 1]) * 255; f8[i * 4 + 2] = O[i] * 255; f8[i * 4 + 3] = W[i] * 85; }
       g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(P), 3)); g.setAttribute('normal', new THREE.BufferAttribute(i8, 4, true)); g.setAttribute('color', new THREE.BufferAttribute(c8, 4, true)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(U), 2)); g.setAttribute('aAnchor', new THREE.BufferAttribute(new Float32Array(A), 3)); g.setAttribute('aBirth', new THREE.BufferAttribute(new Float32Array(B), 3)); g.setAttribute('aFx', new THREE.BufferAttribute(f8, 4, true));
       g.setIndex(new THREE.BufferAttribute(n > 65535 ? new Uint32Array(I) : new Uint16Array(I), 1)); g.userData.lite = { full: I.length, forms: [] }; g.userData.when = order.map(i => when[i]); g.userData.parts = parts; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 22, 0), 40); g.name = name; return g;
     },
