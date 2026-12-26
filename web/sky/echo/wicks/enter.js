@@ -14,6 +14,7 @@ import { costOf } from '../rules/wicks_gifts.js';
 import { createHall } from './hall.js';
 import { seeThrough } from './see.js';
 import { createTurn, keepIn } from './lens.js';
+import { seeBoss } from './lens_boss.js';
 import { createOrbs } from './orbs.js';
 import { plateOf } from './plates.js';
 import { WORDS } from './words.js';
@@ -45,7 +46,7 @@ export function createWicks(X) {
     frame(dt, a, L) {
       age += dt; if (C) see?.hall(AT, C.half); see?.at(me2, hunt?.tale?.F?.horde?.chest); room.update(dt, age, me2); /* starts the batches of light; the fight and the spoils fill them, finish() sends them */ hunt?.frame(dt, a, toDoors(dt, L)); if (cam.view) cam.view.clearance = null;
       if (!hunt?.on || cut) { cam.near = null; cam.view = { dist: 9.5, look: 0 }; if (cut) { cam.yaw = Math.PI; cam.pitch = .62; } cam.follow(X.me, dt, { C: ground, lookX: L.lookX, lookY: L.lookY, zoom: L.zoom || 0, snap: cut }); cut = false; }
-      if (C) keepIn(w.camera, AT, C.half, me2); const F = hunt?.tale?.F; if (F?.horde) { head(F); scene(F); }
+      if (C) keepIn(w.camera, AT, C.half, me2); const F = hunt?.tale?.F; if (F?.horde) { seeBoss(w.camera, F, me2, dt); head(F); scene(F); }
     },
     presented() { const F = hunt?.tale?.F; if (F?.horde) spoils(F); hunt?.presented(); room.finish(); }, stop() { hunt?.stop(); }, dispose() { api.leave(); },
   };
@@ -59,7 +60,7 @@ export function createWicks(X) {
   }
   const swing = createTurn(); let swung = null; function toDoors(dt, L) { // once a hall, after the chest
     const F = hunt?.tale?.F, H = F?.horde; if (!H?.clear || !doors || !H.chest.open || F.wait || F.result) return L; if (swung !== F) { swung = F; swing.begin(); } if (!swing.on) return L;
-    let x = 0, z = 0; for (const d of H.doors) { x += d.x / H.doors.length; z += d.z / H.doors.length; } const k = swing.step(dt, cam.yaw, Math.atan2(x - me2.x, z - me2.z), L.lookX || L.lookY); return k ? { ...L, lookX: k, lookY: (Math.min(cam.pitch, .4) - cam.pitch) * 2.4 * dt / .0036 } : L; /* and a little up, so that you can read the words */
+    let x = 0, z = 0; for (const d of H.doors) { x += d.x / H.doors.length; z += d.z / H.doors.length; } const k = swing.step(dt, cam.yaw, Math.atan2(x - me2.x, z - me2.z), L.lookX || L.lookY, innerWidth > innerHeight ? .5 : .04); return k ? { ...L, lookX: k, lookY: (Math.min(cam.pitch, innerWidth > innerHeight ? .3 : .4) - cam.pitch) * 2.4 * dt / .0036 } : L; /* and a little up, so that you can read the words */
   }
   // The columns of light, the chest and its lid: view_wicks.js and drops.js. Here only the small drops of warm wax.
   function spoils(F) { const S = room.sprites; orbs.draw(S, age, me2); if (doors) for (const d of F.horde.doors) S.put(SPRITE.column, d.x, AT.y + .1, d.z + .5, 1.6, SIGN_INK[d.sign] || '#ffd9a0', .55 + .12 * Math.sin(age * 3)); for (const o of F.horde.wax) { const y = o.y + .45 + .08 * Math.sin(age * 4 + o.n); S.put(SPRITE.soft, o.x, y, o.z, .5, '#ff3b30', .9); S.put(SPRITE.star, o.x, y, o.z, .2, '#ffd0c0', 1); } }

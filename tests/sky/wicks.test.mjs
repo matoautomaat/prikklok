@@ -80,3 +80,11 @@ test('never more than six gifts and one for the dodge; the missing half comes at
   for (let s = 1; s < 80; s++) { const run = { ...newRun(s), stage: 2 }; for (let i = 0; i < 40; i++) { const l = offer(run, i); if (!l.length) break; choose(run, l[(s + i) % l.length]); const h = Object.keys(run.gifts); assert.ok(h.length <= ROOM); assert.ok(h.filter(id => GIFTS[id].dodge).length < 2); for (const id of h) assert.ok(run.gifts[id] <= mostOf(id)); } }
   for (let s = 1; s < 30; s++) assert.ok(offer({ ...newRun(s), skills: [1], gifts: { ring: 1 } }, 3).some(c => c.id === 'wickblade'));
 });
+test('upright the lens turns right to the middle of the doors, also from a little aside', async () => {
+  const { createTurn } = await import('../../web/sky/echo/wicks/lens.js'), T = createTurn(); let yaw = 0; T.begin(); for (let i = 0; i < 240; i++) yaw -= T.step(1 / 60, yaw, .3, 0, .04) * .0046; assert.ok(Math.abs(yaw - .3) < .03); assert.equal(T.on, false);
+});
+test('the lens never climbs over the walls, and both doors fit in an upright picture', async () => {
+  const { place } = await import('../../web/sky/echo/wicks/lens.js'), at = { x: 0, y: 2, z: 0 };
+  for (let x = -11.4; x <= 11.4; x += 1.9) for (let z = -11.4; z <= 11.4; z += 1.9) for (let a = 0; a < 6.28; a += .3) for (const d of [8, 14, 19]) { const o = place({ x: x + Math.sin(a) * d * .8, y: 3.35 + d * .58, z: z + Math.cos(a) * d * .8 }, at, 12, { x, y: 2, z }); assert.ok(o.y - at.y < 7.2); }
+  const { CROWD } = await import('../../web/sky/combat/rt_horde.js'); assert.ok(CROWD.apart > CROWD.door + .8 && CROWD.apart + 1.5 < 20 * Math.tan(25 * Math.PI / 180) * 390 / 844 + .3);
+});

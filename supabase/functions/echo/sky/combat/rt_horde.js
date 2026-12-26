@@ -68,7 +68,7 @@ export const CROWD = {
   fury: 40, worse: 60, end: 75, fast: 1.3, harder: 1.5, // seconds
   corpse: 60, quiet: 25, open: .7, // steps a fallen one stays in the list; seconds after the last one before the hall ends by itself; before the chest can be opened
   bossFury: 70, bossEnd: 94, // seconds: then he has won
-  take: 1.1, pull: 2.4, chest: 1.5, door: 1.7, swap: .8, // metres: what you pick up, what flies to you, what you open and walk through; seconds you stand still to change a thing for another
+  take: 1.1, pull: 2.4, chest: 1.5, door: 1.7, apart: 2.7, swap: .8, // metres: what you pick up, what flies to you, what you open and walk through, a door from the middle (both fit in an upright picture); seconds you stand still to change a thing for another
 };
 const LIMIT = { hit: [30, 15], burst: [6, 60], chain: [4, 60], react: [2, 15] }; // so many in so many steps
 export const FIELDS = 14;
@@ -168,7 +168,7 @@ export function openHorde(F, T) {
   function quiet() { // the last one has fallen: a chest, and doors
     H.clear = F.t; end = F.t + CROWD.quiet; emit(F, 'clear', F.player); heal(bossy ? .5 : .05); if (run.sign === 'drop') heal(.35); if (run.weapon.id === 'stick' && run.hall > 1) run.sign = 'sword';
     let x = at.x, z = at.z; for (const [u, v] of [[0, 0], [0, 3], [3, 0], [-3, 0], [0, -4], [3, 3]]) if (free(at.x + u, at.z + v)) { x = at.x + u; z = at.z + v; break; }
-    H.chest = { x, y: at.y, z, open: false, q: bossy ? 4 : run.sign === 'skull' ? 3 : 2 }; const l = doorsOf(run, F.hero.hp < F.hero.max * .4); H.doors = l.map((sign, i) => ({ i, sign, x: at.x + (l.length === 1 ? 0 : i ? 4.5 : -4.5), y: at.y, z: at.z - half })); emit(F, 'chest', H.chest, { open: false }); for (const d of H.doors) emit(F, 'door', d, { i: d.i, sign: d.sign });
+    H.chest = { x, y: at.y, z, open: false, q: bossy ? 4 : run.sign === 'skull' ? 3 : 2 }; const l = doorsOf(run, F.hero.hp < F.hero.max * .4); H.doors = l.map((sign, i) => ({ i, sign, x: at.x + (l.length === 1 ? 0 : i ? CROWD.apart : -CROWD.apart), y: at.y, z: at.z - half })); emit(F, 'chest', H.chest, { open: false }); for (const d of H.doors) emit(F, 'door', d, { i: d.i, sign: d.sign });
   }
   function walk() {
     const p = F.player, c = H.chest; if (F.wait) return;
