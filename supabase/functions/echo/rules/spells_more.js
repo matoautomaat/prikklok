@@ -40,6 +40,10 @@ export const MORE = [
     text: ['Ultimate. Your reflection steps out of a mirror and fights beside you. It repeats your spells at half strength, never an ultimate, until its light is spent.', '终极：镜中的你走出来并肩作战，以一半威力重复你的法术，但不会重复终极技，直到光芒耗尽。'],
     ranks: [['12 s', '12 秒'], ['14 s', '14 秒'], ['16 s', '16 秒'], ['18 s', '18 秒']],
     numbers: { wind: 20, busy: 34, breaks: 0, lasts: [720, 840, 960, 1080], every: 44, share: .3, light: [210, 222, 236, 250] } },
+  { id: 56, class: 'medium', opens: 5, element: 'gravity', name: ['Skyhold', '悬空咒'], // combat/rt_does_sky.js, rt_aloft.js
+    text: ['Up to two animals hang in the air, cannot act and take harder hits. Fire, ice and lightning do something extra to them. Heavy ones and giants are only shaken.', '让最多两只动物悬在空中，无法行动，受到的伤害更高。火、冰、雷法术会触发额外效果。沉重的动物和巨兽只会被短暂掀起。'],
+    ranks: [['3.5 s, 25% harder', '3.5 秒，伤害 +25%'], ['3.8 s, 28%', '3.8 秒，+28%'], ['4.1 s, 31%', '4.1 秒，+31%'], ['4.5 s, 35%', '4.5 秒，+35%']],
+    numbers: { wind: 18, busy: 24, breaks: 0, around: true, reach: 9, lasts: [210, 228, 246, 270], harder: [1.25, 1.28, 1.31, 1.35], power: [18, 19, 20, 22], targets: 2 } },
   { id: 57, class: 'ultimate', opens: 7, element: 'shadow', name: ['Hound of the Deep', '深渊之犬'], // combat/rt_does_hound.js
     text: ['Ultimate. A short dance, a stamp, and a giant hound of lava breaks through the floor beside you. One beam sweeps over everyone before it, then the deep takes it back.', '终极：一段短舞，一记顿足，熔岩巨犬自你身旁破土而出，一道光束横扫前方敌人，随后重归深渊。'],
     ranks: [['11 m, 4 animals', '11 米，4 只'], ['12 m, 5 animals', '12 米，5 只'], ['13 m, 7 animals', '13 米，7 只'], ['14 m, 9 animals', '14 米，9 只']],

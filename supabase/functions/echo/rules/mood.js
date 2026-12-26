@@ -25,5 +25,9 @@ export function groupOf(level, area, land) {
   const n = level >= 12 ? 4 : level >= 8 ? 3 : level >= 4 ? 2 : 1;
   return Math.min(n, soft(area) ? 2 : land === 'peak' ? 3 : 4);
 }
+// TOGETHER: who fights beside a friend has a part of the animal at his own level: a little above him at most, and never so far below that one blow ends it.
+// So level 1 and level 40 are busy with the same animal for about as long. It is worth what that part was (hunt.js).
+export const PART = { up: 2, down: 5 };
+export const partOf = (level, wild) => Math.max(1, Math.max(level - PART.down, Math.min(level + PART.up, wild)));
 const SHARE = [1, .7, .55, .45];
 export const shareOf = n => SHARE[Math.max(1, Math.min(4, n)) - 1];
