@@ -46,7 +46,7 @@ export function createLines({ root, camera, t }) {
   doc.head.append(css); e.className = 'bc-line'; root.append(e);
   return {
     get on() { return left > 0; }, say(q, key) { if (left > 0 || now - (last.get(q) ?? -99) < 60) return false; last.set(q, now); who = q; left = 3.2; e.textContent = t(key); return true; },
-    update(dt, quiet) { now += dt; if (!who) return; left -= dt; if (quiet) left = min(left, 0); if (left < -.4) { who = null; return; } const h = who.a.at('head'), x = h.x, y = h.y + .52, z = h.z, m = camera.matrixWorldInverse.elements, p = camera.projectionMatrix.elements, cx = m[0] * x + m[4] * y + m[8] * z + m[12], cy = m[1] * x + m[5] * y + m[9] * z + m[13], d = -(m[2] * x + m[6] * y + m[10] * z + m[14]), on = left > 0 && d > .3; e.classList.toggle('on', on); if (!on) return;
+    update(dt, quiet) { now += dt; if (!who) return; left -= dt; if (quiet) left = min(left, 0); if (left < -.4) { who = null; return; } const h = who.a.at('head'), x = h.x, y = h.y + .52, z = h.z, m = camera.matrixWorldInverse.elements, p = camera.projectionMatrix.elements, cx = m[0] * x + m[4] * y + m[8] * z + m[12], cy = m[1] * x + m[5] * y + m[9] * z + m[13], d = -(m[2] * x + m[6] * y + m[10] * z + m[14]), on = left > 0 && d > .3 && d < 13; e.classList.toggle('on', on); if (!on) return;
       const X = (p[0] * cx / d + 1) / 2 * win.innerWidth, Y = (1 - p[5] * cy / d) / 2 * win.innerHeight, half = e.offsetWidth / 2 + 8; e.style.transform = `translate(${clamp(X, half, win.innerWidth - half).toFixed(1)}px,${clamp(Y, e.offsetHeight + 56, win.innerHeight - 170).toFixed(1)}px) translate(-50%,-100%)`; },
     dispose() { e.remove(); css.remove(); },
   };

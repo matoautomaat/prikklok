@@ -23,7 +23,7 @@ export function createParty({ X, L, S, crowd }) {
     }); B.instanceMatrix.needsUpdate = true;
   }
   // ---- crabs: they go sideways, stop, and run when you come
-  const crabs = [[-49, 61.4], [-73, 61.8], [-58, 61.8], [-83, 60]].map(([x, z], i) => ({ x, z, tx: x, tz: z, yaw: i, wait: i, run: 0 })), K = new THREE.InstancedMesh(L.crabG, L.plain, crabs.length); K.frustumCulled = false; K.name = 'beach-crabs'; root.add(K);
+  const crabs = [[-49, 61.4], [-73, 61.8], [-58, 61.8], [-83, 60]].map(([x, z], i) => ({ x, z, tx: x, tz: z, yaw: i, wait: i, run: 0 })), K = new THREE.InstancedMesh(L.crabG, L.plain, crabs.length); K.frustumCulled = false; K.name = 'beach-crabs'; root.add(K); L.zones.push([K, new THREE.Box3(new THREE.Vector3(-92, -1, 59), new THREE.Vector3(-40, 1, 68)).expandByScalar(1)]); // behind you: not drawn
   function scuttle(dt) {
     crabs.forEach((c, i) => {
       const dx = c.x - me.x, dz = c.z - me.z, d = hypot(dx, dz); if (d < 3.4 && !(c.run > 0)) { c.run = 1.3; const a = atan2(dx, dz) + (i % 2 ? .5 : -.5); c.tx = c.x + sin(a) * 4.5; c.tz = c.z + cos(a) * 4.5; } if (c.run > 0) c.run -= dt; if ((c.wait -= dt) < 0) { c.wait = 3 + 4 * abs(sin(T + i)); if (!(c.run > 0)) { c.tx = c.x + 2.4 * sin(T * 3 + i * 2); c.tz = c.z + 1.0 * cos(T * 2 + i); } }

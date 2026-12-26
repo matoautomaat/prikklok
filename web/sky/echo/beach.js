@@ -20,7 +20,7 @@ export function createBeach(X) {
     get near() { return Y?.near || null; }, get busy() { return Y?.busy || ''; }, get view() { return Y?.view || null; }, get word() { return Y?.word || ''; },
     update(dt, fighting = false) {
       S.rim(); S.update(dt); const d = Math.hypot(me.x - cx, me.z - cz); if (wait > 0) wait -= dt; if (!L && !busy && d < NEAR && !(wait > 0)) come(); if (!L) return;
-      const on = d < FAR; L.root.visible = on; crowd?.show(on); if (!on) { E.sun.visible = false; return Z?.rest(); } const night = w.look.U.night.value; L.update(dt, S.t, night, S.level()); { const k = E.update(dt, X.sky?.(), me); S.eve(k, E.dir); } Y?.update(dt, S.level()); Z?.update(dt, night);
+      const on = d < FAR; L.root.visible = on; crowd?.show(on); if (!on) { E.sun.visible = false; return Z?.rest(); } const night = w.look.U.night.value; L.update(dt, S.t, night, S.level(), me); { const k = E.update(dt, X.sky?.(), me); S.eve(k, E.dir); } Y?.update(dt, S.level()); Z?.update(dt, night);
       crowd?.update(dt, S.t, { me, night, hour: X.sky?.()?.hour ?? .4, sea: S.level(), dance: X.dance?.()?.dance && Math.hypot(me.x + 78, me.z - 51) < 14 ? X.dance().dance : '', mates: [...(X.friends?.()?.figs?.values() || [])].filter(F => F.o?.x != null).map(F => ({ x: F.o.x, z: F.o.z, F })) });
     },
     pose(at, x) { Y?.pose(at, x); Y?.late(); }, hands(r) { Y?.hands(r); }, stop() { Y?.stop(); }, mate(F, V, dt) { Y?.mate(F, V, dt); },

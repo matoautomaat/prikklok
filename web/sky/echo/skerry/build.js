@@ -15,7 +15,7 @@ export function maker(fine = 7) { // fine: how many sides a pole has
     if (g.index) for (const i of g.index.array) I.push(i + o); else for (let i = 0; i < A.position.count; i++) I.push(i + o);
   }
   return {
-    put, box: (col, x, y, z, w, h, d, o = {}) => put(cube, col, x, y, z, { ...o, s: [w, h, d] }), ball: (col, x, y, z, s, o = {}) => put(ball, col, x, y, z, { ...o, s }),
+    get count() { return I.length; }, put, box: (col, x, y, z, w, h, d, o = {}) => put(cube, col, x, y, z, { ...o, s: [w, h, d] }), ball: (col, x, y, z, s, o = {}) => put(ball, col, x, y, z, { ...o, s }),
     beam(col, a, b, r) { const A = new T.Vector3(...a), B = new T.Vector3(...b), d = B.clone().sub(A), l = d.length(); put(pole, col, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, { quat: new T.Quaternion().setFromUnitVectors(UP, d.normalize()), s: [r, l, r] }); },
     // one six-sided column with its foot at y: darker below, its head a slab of moss or a small pool
     column(x, y, z, r, h, o = {}) { put(six, o.col ?? COL.rock, x, y + h / 2, z, { yaw: o.yaw || 0, rx: o.rx || 0, rz: o.rz || 0, s: [r, h, r], shade: p => .62 + .38 * (p.y + .5) }); // lying down: y is where its middle is

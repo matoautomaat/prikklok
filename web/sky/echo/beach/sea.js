@@ -42,7 +42,7 @@ export function createSea({ C, w }) {
         float eve = length(uEve); if (eve > 0.01) { float way = max(dot(normalize(p - cameraPosition.xz), uEve.xz / eve), 0.0); c = mix(c, c * vec3(1.12, 0.78, 0.80) + vec3(0.16, 0.05, 0.02), eve * 0.55); c += vec3(1.0, 0.52, 0.20) * eve * (pow(way, 14.0) * 0.16 + pow(way, 150.0) * (0.22 + 1.1 * smoothstep(0.30, 0.50, sp + (e.g - 0.5) * 0.25))); } // the road of the evening sun
         c = mix(c, vec3(1.0, 1.0, 0.98) * mix(1.0, 0.42, skNight), foam); float al = mix(0.42, 0.94, smoothstep(0.02, 1.0, deep)); al = max(al, foam); al *= 1.0 - smoothstep(0.80, 0.99, vD.y); al *= 1.0 - smoothstep(95.0, 165.0, d);
         gl_FragColor = vec4(skFog(c, vec3(vW.x, max(vW.y, 0.0), vW.z)), al); ${look.glsl.end} }` });
-  const sea = new THREE.Mesh(g, m); sea.name = 'beach-water'; sea.renderOrder = 2; sea.matrixAutoUpdate = false; root.add(sea); w.scene.add(root); own.push(m); let t = 0, cut = 0;
+  const sea = new THREE.Mesh(g, m); sea.name = 'beach-water'; sea.renderOrder = 2; sea.matrixAutoUpdate = sea.frustumCulled = false; const all = [[-190, -92], [-92, -28], [-28, 80]].map(([a, b]) => new THREE.Box3(new THREE.Vector3(a, SEA_Y - 1, 60), new THREE.Vector3(b, SEA_Y + 1, 260))), eye = new THREE.Frustum(), pv = new THREE.Matrix4(); root.add(sea); w.scene.add(root); own.push(m); let t = 0, cut = 0;
   // the old rim of the turtle is worn away in the bay: here the land runs into the water
   function rim() {
     if (cut) return true; const T = w.scene.getObjectByName('turtle'); if (!T) return false; T.updateMatrixWorld(true); const V = new THREE.Vector3(), back = new THREE.Matrix4(); cut = 1;
@@ -51,5 +51,5 @@ export function createSea({ C, w }) {
       if (any) { o.geometry = q; own.push(q); } else q.dispose(); });
     return true;
   }
-  return { eve(k, d) { U.uEve.value.set(d.x * k, 0, d.y * k); }, root, sand, sea, rim, level: () => U.uLevel.value, get t() { return t; }, update(dt) { t += dt; U.uT.value = t; U.uLevel.value = level(t); }, dispose() { root.removeFromParent(); for (const o of own) o.dispose(); } };
+  return { eve(k, d) { U.uEve.value.set(d.x * k, 0, d.y * k); }, root, sand, sea, rim, level: () => U.uLevel.value, get t() { return t; }, update(dt) { t += dt; U.uT.value = t; U.uLevel.value = level(t); eye.setFromProjectionMatrix(pv.multiplyMatrices(w.camera.projectionMatrix, w.camera.matrixWorldInverse)); sea.visible = all.some(b => eye.intersectsBox(b)); }, dispose() { root.removeFromParent(); for (const o of own) o.dispose(); } };
 }

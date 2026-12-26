@@ -16,9 +16,9 @@ from folk_bones import NAMES, REST
 import folk
 A = lambda *a: np.array(a, float); I = {n: i for i, n in enumerate(NAMES)}; unit = lambda v: v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-9)
 step = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((np.asarray(x, float) - a) / (b - a), 0, 1))
-SIZE, HEAD, CELL, NEAR, FAR = 1.92, 1.13, 768, 5000, 1500 # metres of one whole; the head a little bigger, as everybody's here; the picture; triangles
+SIZE, HEAD, CELL, NEAR, FAR = 1.92, 1.13, 768, 5000, 1100 # metres of one whole; the head a little bigger, as everybody's here; the picture; triangles
 # where the joints are in the generator's own measure (left side), and how far the hand has to turn until its palm looks at the leg
-MEN = [dict(name='hunk', sh=(.122, .238, -.030), el=(.146, .108, -.042), wr=(.156, .000, .014), hip=(.050, .000, -.006), kn=(.062, -.208, -.016), an=(.068, -.418, -.036), head=(0, .335, -.014), waist=.050, pit=.205, teeth=(.026, .356, .375), calm=.376),
+MEN = [dict(name='hunk', sh=(.122, .238, -.030), el=(.146, .108, -.042), wr=(.156, .000, .014), hip=(.050, .000, -.006), kn=(.062, -.208, -.016), an=(.068, -.418, -.036), head=(0, .335, -.014), waist=.050, pit=.205, teeth=(.030, .350, .380), calm=.376),
        dict(name='hunk1', sh=(.110, .245, -.026), el=(.128, .118, -.040), wr=(.143, .006, .006), hip=(.047, .004, -.006), kn=(.066, -.200, -.016), an=(.074, -.415, -.036), head=(0, .332, -.012), waist=.070, pit=.215, calm=.372),
        dict(name='hunk2', sh=(.143, .222, -.030), el=(.170, .080, -.038), wr=(.185, -.024, .016), hip=(.055, -.030, -.004), kn=(.080, -.232, -.018), an=(.090, -.420, -.044), head=(0, .312, -.006), waist=.030, pit=.190)]
 TWIST = 38
@@ -69,16 +69,19 @@ def fewer(V, N, U, F, tris):
     k = cut('meshopt_simplifyWithAttributes', out, idx, len(idx), P, len(P), 12, at, 20, say, 5, None, tris * 3, 1., 8, None) # 8: loose crumbs may go
     return out[:k].reshape(-1, 3).astype(int)
 
-def tidyface(V, U, F, pic, m): # the generator gave the teeth of one of them the colour of his hair, and noses and cheeks a burn
+def teeth(V, N, U, F, pic, m): # the generator left the smile of one of them open: you looked at the back of his head from inside. A row of teeth closes it
+    x, y0, y1 = m['teeth']; key, back = np.unique(np.round(V, 5), axis=0, return_inverse=True); f = back.ravel()[F]; n = {}
+    for t in f:
+        for a, b in ((t[0], t[1]), (t[1], t[2]), (t[2], t[0])):
+            if a != b: n[(a, b)] = n.get((a, b), 0) + 1
+    rim = [(b, a) for a, b in n if (b, a) not in n and all(abs(key[k][0]) < x and y0 < key[k][1] < y1 and key[k][2] > 0 for k in (a, b))]; assert len(rim) > 8, 'no open mouth'
+    P = np.asarray(pic.convert('L')).astype(float); k = P.shape[0]; low = np.asarray(pic.convert('L').filter(ImageFilter.MinFilter(15))); j, i = np.unravel_index(low.argmax(), low.shape) # the whitest spot of his picture
+    mid = key[[a for a, b in rim]].mean(0) + (0, 0, .003); add = np.array([q for a, b in rim for q in (key[a], key[b], mid)]); c = len(V); print('  teeth', len(rim), 'triangles, white', low.max())
+    return np.r_[V, add], np.r_[N, np.tile([0., 0., 1.], (len(add), 1))], np.r_[U, np.tile([(i + .5) / k, (j + .5) / k], (len(add), 1))], np.r_[F, np.arange(c, c + len(add)).reshape(-1, 3)]
+
+def tidyface(V, U, F, pic, m): # the generator gave noses and cheeks a burn
     P = np.asarray(pic).astype(float) / 255; k = P.shape[0]; mid = V[F].mean(1); uv = U[F] * k; at = lambda q: P[np.clip(q[:, 1].astype(int), 0, k - 1), np.clip(q[:, 0].astype(int), 0, k - 1)]
     def mask(on): im = Image.new('L', (k, k)); d = ImageDraw.Draw(im); [d.polygon([tuple(p) for p in t], fill=255) for t in uv[on]]; return np.asarray(im) > 0
-    if 'teeth' in m:
-        x, y0, y1 = m['teeth']; T = V[F]; on = (np.abs(T[..., 0]).min(1) < x) & (T[..., 1].max(1) > y0) & (T[..., 1].min(1) < y1) & (T[..., 2].mean(1) > .02); hit = np.zeros((k, k), bool) # point by point: the triangles here are larger than a tooth
-        for t, q in zip(uv[on], T[on]):
-            lo, hi = np.floor(t.min(0)).astype(int), np.ceil(t.max(0)).astype(int) + 1; gx, gy = np.meshgrid(np.arange(max(0, lo[0]), min(k, hi[0])), np.arange(max(0, lo[1]), min(k, hi[1]))); d = np.linalg.det(np.c_[t, np.ones(3)])
-            if abs(d) < 1e-9 or not gx.size: continue
-            g = np.stack([gx.ravel() + .5, gy.ravel() + .5, np.ones(gx.size)], 1) @ np.linalg.inv(np.c_[t, np.ones(3)]); r = g @ q; c = P[gy.ravel(), gx.ravel()]; w = (g > -.02).all(1) & (np.abs(r[:, 0]) < x) & (r[:, 1] > y0) & (r[:, 1] < y1) & (c[:, 0] < .66) & (c[:, 0] < 1.42 * c[:, 1]); hit[gy.ravel()[w], gx.ravel()[w]] = True
-        hit = np.asarray(Image.fromarray((hit * 255).astype('u1')).filter(ImageFilter.MaxFilter(5))) > 0; print('  teeth', hit.sum(), 'points of the picture'); P[hit] = (.95, .93, .90)
     if 'calm' in m:
         y0 = m['calm']; on = (mid[:, 1] > y0) & (mid[:, 1] < m['head'][1] + .085) & (mid[:, 2] > .015) & (np.abs(mid[:, 0]) < .05); own = np.median(at(uv[(mid[:, 1] > .24) & (np.abs(mid[:, 0]) < .08) & (mid[:, 1] < .30)].mean(1)), 0); q = mask(on); r = P[..., 0] / np.maximum(P[..., 1], .05); w = (step(own[0] / own[1] * 1.03, own[0] / own[1] * 1.35, r) * q * (P[..., 0] > .4) * .72)[..., None]; w = np.asarray(Image.fromarray((w[..., 0] * 255).astype('u1')).filter(ImageFilter.GaussianBlur(4)))[..., None] / 255; light = P.sum(2, keepdims=True) / own.sum(); P = P * (1 - w) + own * np.clip(light, .8, 1.25) * w
     return Image.fromarray((np.clip(P, 0, 1) * 255 + .5).astype('u1'))
@@ -91,7 +94,7 @@ def rest(m): # the places of all 41 bones in metres; the ones nobody of these th
     R[0] = P((0, m['hip'][1] + .016, -.004)); R[1] = P((0, m['waist'] + .012, -.008)); R[2] = P((0, (m['waist'] + m['pit']) / 2 + .012, -.012)); R[3] = P(m['head']); return R
 
 def man(m, i, folder):
-    V, N, U, F, pic = load(f'{folder}/m{i + 1}.glb'); W = weights(V, F, m); pic = tidyface(V, U, F, pic, m)
+    V, N, U, F, pic = load(f'{folder}/m{i + 1}.glb'); V, N, U, F = teeth(V, N, U, F, pic, m) if 'teeth' in m else (V, N, U, F); W = weights(V, F, m); pic = tidyface(V, U, F, pic, m)
     # the palms: from looking back to looking at the leg, spread over the forearm
     for s in (1, -1):
         E, H = A(*m['el']) * A(s, 1, 1), A(*m['wr']) * A(s, 1, 1); d = unit(H - E); on = (V[:, 0] * s > 0) * (W[:, [I[n + ('l' if s > 0 else 'r')] for n in ('fa', 'ha', 'fi')]].sum(1)); t = (V - E) @ d / np.linalg.norm(H - E); a = np.radians(TWIST) * s * step(.25, 1.05, t) * np.clip(on * 1.4, 0, 1); V = spin(V, H, d, a); N = spin(N, A(0, 0, 0), d, a)
