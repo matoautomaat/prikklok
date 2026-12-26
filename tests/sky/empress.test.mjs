@@ -20,9 +20,9 @@ import { serverEngine as engine } from '../../web/sky/combat/profile_server.js';
 const R = await load(), OWN = ['venom', 'shears', 'legs', 'burrow', 'coil', 'clasp', 'brood'], SPEED = 5, SEES = .3;
 const many = (n, kind, watch, more = {}) => Array.from({ length: n }, (_, i) => R.fight(ID, kind, { seed: i + 1, watch, ...more }));
 
-test('she is in the book as one of the wild ones, the service lets her be hunted, and she is of level 45', () => {
-  const G = WILD_GIANTS.find(g => g.id === ID); assert.ok(G && GIANT[ID] === G); assert.ok(!GIANTS.some(g => g.id === ID)); assert.ok(OPEN_GIANTS.includes(ID)); assert.equal(G.level, 45); assert.equal(G.land, 'peak');
-  const { C } = R.C(ID), g = C.guards.find(q => q.id === ID); assert.ok(g.wild && g.giant); assert.deepEqual(g.team, [[ID, 45]]); for (const l of [G.name, G.hint, G.note, ...G.hints]) { assert.equal(l.length, 2); assert.match(l[1], /[一-龥]/); }
+test('she is in the book as one of the wild ones, the service lets her be hunted, and she is of level 48', () => {
+  const G = WILD_GIANTS.find(g => g.id === ID); assert.ok(G && GIANT[ID] === G); assert.ok(!GIANTS.some(g => g.id === ID)); assert.ok(OPEN_GIANTS.includes(ID)); assert.equal(G.level, 48) /* the giants stand higher since 26-12 (GIANT in echo/rules/giants.js) */; assert.equal(G.land, 'peak');
+  const { C } = R.C(ID), g = C.guards.find(q => q.id === ID); assert.ok(g.wild && g.giant); assert.deepEqual(g.team, [[ID, G.level]]); for (const l of [G.name, G.hint, G.note, ...G.hints]) { assert.equal(l.length, 2); assert.match(l[1], /[一-龥]/); }
 });
 
 test('three acts, each with an order of its own, and all her own blows come in them', () => {
@@ -104,7 +104,7 @@ test('a border of an act cannot be skipped, she stays on her own floor, and ever
 
 test('one player alone can win, within the time there is; who only strikes loses; she is harder than the Old Nian', () => {
   const good = many(16, 'good'), wild = many(8, 'careless'), wins = good.filter(r => r.result === 'win'); assert.ok(wins.length >= 11, wins.length + ' of 16'); assert.ok(wins.every(r => r.seconds < 200 /* RHYTHM: was 165, she rests */), wins.map(r => r.seconds | 0).join()); assert.ok(wild.filter(r => r.result === 'win').length <= 2);
-  const normal = many(24, 'normal', undefined, { live: true }).filter(r => r.result === 'win').length, nian = Array.from({ length: 24 }, (_, i) => R.fight('nian', 'normal', { seed: i + 1, live: true })).filter(r => r.result === 'win').length; assert.ok(normal >= 5, 'possible: ' + normal); assert.ok(normal < nian + 5 /* both about half since 26-12: each at its own level */, `${normal} against ${nian}`);
+  const normal = many(60, 'normal', undefined, { live: true }).filter(r => r.result === 'win').length, nian = Array.from({ length: 60 }, (_, i) => R.fight('nian', 'normal', { seed: i + 1, live: true })).filter(r => r.result === 'win').length; assert.ok(normal >= 13, 'possible: ' + normal); assert.ok(normal < nian + 12 /* 60 fights each and the same share as before (24 and 5): with 24 it was chance; both about half since 26-12: each at its own level */, `${normal} against ${nian}`);
 });
 
 test('no single blow takes more than three fifths of a life of her own level', () => {

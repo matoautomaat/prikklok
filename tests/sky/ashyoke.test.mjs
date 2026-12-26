@@ -25,8 +25,8 @@ const R = await load(), OWN = ['hook', 'brunt', 'stamp', 'cracks', 'chains'], SP
 const many = (n, kind, watch, more = {}) => Array.from({ length: n }, (_, i) => R.fight(ID, kind, { seed: i + 1, watch, live: true, ...more }));
 
 test('he is in the book as one of the wild ones, in English and Chinese, and the service lets him be hunted', () => {
-  const G = WILD_GIANTS.find(g => g.id === ID); assert.ok(G && GIANT[ID] === G); assert.ok(!GIANTS.some(g => g.id === ID)); assert.ok(OPEN_GIANTS.includes(ID)); assert.equal(G.level, 38); assert.equal(G.land, 'peak');
-  const { C } = R.C(ID), g = C.guards.find(q => q.id === ID); assert.ok(g.wild && g.giant); assert.deepEqual(g.team, [[ID, 38]]); for (const l of [G.name, G.hint, G.note, ...G.hints]) { assert.equal(l.length, 2); assert.match(l[1], /[一-龥]/); }
+  const G = WILD_GIANTS.find(g => g.id === ID); assert.ok(G && GIANT[ID] === G); assert.ok(!GIANTS.some(g => g.id === ID)); assert.ok(OPEN_GIANTS.includes(ID)); assert.equal(G.level, 43) /* the giants stand higher since 26-12 (GIANT in echo/rules/giants.js) */; assert.equal(G.land, 'peak');
+  const { C } = R.C(ID), g = C.guards.find(q => q.id === ID); assert.ok(g.wild && g.giant); assert.deepEqual(g.team, [[ID, G.level]]); for (const l of [G.name, G.hint, G.note, ...G.hints]) { assert.equal(l.length, 2); assert.match(l[1], /[一-龥]/); }
 });
 
 test('three acts: the first only teaches three blows, the floor and the chains come with the second, the great blow with the third', () => {

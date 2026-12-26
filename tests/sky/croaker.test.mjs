@@ -36,7 +36,7 @@ async function begin(s, from = g.stand) {
 const run = (d, n, go, see = () => {}, more = {}) => { for (let i = 0; i < n && !d.F.result; i++) { const y = typeof go === 'function' ? go(d.F) : go; d.advance({ x: y == null ? 0 : Math.sin(y), z: y == null ? 0 : Math.cos(y), ...more }); d.F.hero.hp = d.F.hero.max; if (see(d.F) === false) return; } };
 
 test('it is a small hunt of the land, no part of the five, and only the player fights', async () => {
-  assert.ok(!GIANTS.some(q => q.id === id)); assert.equal(GIANT[id].level, 9); assert.ok(OPEN_GIANTS.includes(id));
+  assert.ok(!GIANTS.some(q => q.id === id)); assert.equal(GIANT[id].level, 12) /* the giants stand higher since 26-12 (GIANT in echo/rules/giants.js) */; assert.ok(OPEN_GIANTS.includes(id));
   const s = await account(); await assert.rejects(ask(s), code('far')); await s.do('lair', { id }); await assert.rejects(ask(s, 'peak'), code('bad')); assert.deepEqual((await ask(s)).setup.companions || [], []);
 });
 test('it sits clear of the rail, and the road goes round it: it never begins with somebody who only walks past', () => {
