@@ -12,25 +12,30 @@ export const clamp = (x, a = 0, b = 1) => min(b, max(a, x)), smooth = x => { x =
 export const noise = n => { const x = sin(n * 127.1 + 11.7) * 43758.5453; return x - floor(x); }; // 0..1, the same for the same number
 
 // ------------------------------------------------------------ the sheet
-const SHEET = 1024, GAP = 6, cells = new Map(); let sheet = null, users = 0;
+const SHEET = 1024 /* wide */, HIGH = 1152, GAP = 6, cells = new Map(); let sheet = null, users = 0;
 // cell('leaf', 64, 64, (g, w, h) => ...) while your file loads. g: a 2d canvas, already black, white brush. The TOP of a picture is
 // the end of a mark (the tip of a flame), the bottom is where it starts.
 export function cell(name, w, h, draw) { if (cells.has(name)) throw new Error('mark twice: ' + name); cells.set(name, { w, h, draw, u0: 0, v0: 0, u1: 1, v1: 1 }); }
+// where every mark lies. lost: the names that found no room (such a mark would show the whole sheet), spells-apart.test.mjs keeps it empty
+export function layOut() {
+  const list = [...cells].sort((a, b) => b[1].h - a[1].h), rows = [], lost = []; let end = GAP;
+  for (const [name, c] of list) { let r = rows.find(r => r.h >= c.h && r.x + c.w + GAP <= SHEET); if (!r) { if (end + c.h + GAP > HIGH) { c.x = -1; lost.push(name); continue; } rows.push(r = { x: GAP, y: end, h: c.h }); end += c.h + GAP; } c.x = r.x; c.y = r.y; r.x += c.w + GAP; } // the first row with room: low marks fill the ends of the high rows
+  return { list: list.map(q => q[1]).filter(c => c.x >= 0), lost, end };
+}
 function makeSheet() {
   if (typeof document === 'undefined') { const t = new T.DataTexture(new Uint8Array(1), 1, 1, T.RedFormat); t.needsUpdate = true; return t; } // the tests have no paper
-  const data = new Uint8Array(SHEET * SHEET), list = [...cells.values()].sort((a, b) => b.h - a.h); const rows = []; let end = GAP;
+  const data = new Uint8Array(SHEET * HIGH), { list, lost } = layOut(); if (lost.length) console.error('the sheet of the spells is full: ' + lost);
   const canvas = document.createElement('canvas'); canvas.width = canvas.height = 256; const g = canvas.getContext('2d', { willReadFrequently: true });
   for (const c of list) {
-    let r = rows.find(r => r.h >= c.h && r.x + c.w + GAP <= SHEET); if (!r) { if (end + c.h + GAP > SHEET) { console.error('the sheet of the spells is full'); continue; } rows.push(r = { x: GAP, y: end, h: c.h }); end += c.h + GAP; } const { x, y } = r; // the first row with room: low marks fill the ends of the high rows
+    const { x, y } = c;
     if (canvas.width < c.w || canvas.height < c.h) { canvas.width = max(canvas.width, c.w); canvas.height = max(canvas.height, c.h); }
     g.save(); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.fillStyle = '#000'; g.fillRect(0, 0, canvas.width, canvas.height);
     g.beginPath(); g.rect(0, 0, c.w, c.h); g.clip(); g.fillStyle = g.strokeStyle = '#fff'; g.lineCap = g.lineJoin = 'round'; c.draw(g, c.w, c.h); g.restore();
     const d = g.getImageData(0, 0, c.w, c.h).data;
     for (let j = 0; j < c.h; j++) for (let i = 0; i < c.w; i++) data[(y + c.h - 1 - j) * SHEET + x + i] = d[(j * c.w + i) * 4]; // v goes up
-    c.u0 = (x + .5) / SHEET; c.u1 = (x + c.w - .5) / SHEET; c.v0 = (y + .5) / SHEET; c.v1 = (y + c.h - .5) / SHEET;
-    r.x += c.w + GAP;
+    c.u0 = (x + .5) / SHEET; c.u1 = (x + c.w - .5) / SHEET; c.v0 = (y + .5) / HIGH; c.v1 = (y + c.h - .5) / HIGH;
   }
-  const t = new T.DataTexture(data, SHEET, SHEET, T.RedFormat);
+  const t = new T.DataTexture(data, SHEET, HIGH, T.RedFormat);
   t.minFilter = T.LinearMipmapLinearFilter; t.magFilter = T.LinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
 }
 
