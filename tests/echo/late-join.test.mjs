@@ -78,3 +78,11 @@ for (const quick of [false, true]) test('arriving just after the change: the but
 test('the weapon stays while a living enemy of a friend is near, also when you did your part of it', () => {
   const R = arrive(true); R.wild.list.delete(R.old.id); assert.equal(R.L.hit(8), null); assert.ok(R.L.near() && R.armed.look()); assert.ok(R.L.done(8, [R.old.id])); assert.equal(R.L.done(8, []), null); R.q.dead = true; assert.ok(!R.armed.look());
 });
+test('the demon castle too: the whole group of a friend, after the change, and what you beat is over for you', async () => {
+  const { foesAt, foeById, YARDS } = await import('../../web/sky/echo/rules/keep.js'), G = await world(), y = [...YARDS].sort((a, b) => a.level - b.level)[0], pack = foesAt(T0, y.land).filter(q => q.home === y.id), ids = pack.map(q => q.id), more = { land: y.land };
+  G.now = pack[0].until - 5000; await G.ask('an', ids, more);
+  G.now = pack[0].until + GRACE + 20000; assert.ok(ids.every(id => !foeById(id, G.now)), 'by the clock they are gone');
+  const a = await G.ask('bo', ids, more); assert.deepEqual(a.setup.animals.map(q => [q.id, q.level, q.pay]), pack.map(q => [q.id, q.level, q.pay]), 'as the service made them');
+  G.db.S.players.cy.gone = [...ids]; await assert.rejects(G.ask('cy', ids, more), code('gone'), 'never twice');
+  G.now = pack[0].until + STILL + 1; G.db.S.players.bo.near = []; await assert.rejects(G.ask('bo', ids, more), code('gone'), 'not for ever');
+});

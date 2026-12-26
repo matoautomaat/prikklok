@@ -18,7 +18,7 @@ import sound from '../../web/sky/combat/sound_more_hotlines.js';
 const S = SPELLS[60], C = SPELLS[49], B = beats(S);
 const world = (id, at, rank = 2, make = createCombat, more = {}) => {
   const F = make({ player: { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, ground: true }, floor: () => 0, enemies: at.map(([x, z], i) => ({ species: 'dakko', id: 'e' + i, level: 1, x, y: 0, z, yaw: Math.PI })), stats: { hp: 1000, crit: 0, skills: [id], ranks: { [id]: rank } }, ...more });
-  for (const e of F.enemies) { e.hp = e.max = 9e4; e.rest = 9999; } F.hero.charge[id] = 99; return F;
+  for (const e of F.enemies) { e.hp = e.max = 9e4; e.rest = 9999; } F.hero.charge[id] = 400; return F;
 };
 const play = (F, id, n = 420, each = () => {}) => { const all = []; for (let i = 0; i < n; i++) { F.step({ skill: i ? 0 : id }); all.push(...F.events.filter(e => e.type === 'spell' && e.skill === id)); each(F, i); } return all; };
 const lost = F => F.enemies.reduce((n, e) => n + 9e4 - e.hp, 0);
@@ -40,7 +40,7 @@ test('the service plays the same fight, tick for tick', () => {
   const run = make => { const F = world(60, [[0, 3], [2, 4], [-3, 1]], 4, make), l = []; play(F, 60, 420, F => l.push(F.enemies.map(e => [e.hp, e.x, e.z, e.stun]))); return JSON.stringify([l, F.hero.hp, F.player]); }; assert.equal(run(createCombat), run(server.createCombat));
 });
 test('not for nobody, and a wall stops it', () => {
-  const none = world(60, [[0, 40]]); play(none, 60, 60); assert.equal(none.hero.charge[60], 99); const F = world(60, [[0, 3], [1, 4]], 2, createCombat, { visible: (a, b) => (a.z < 1.5) === (b.z < 1.5) }); play(F, 60); assert.equal(lost(F), 0);
+  const none = world(60, [[0, 40]]); play(none, 60, 60); assert.equal(none.hero.charge[60], 400); const F = world(60, [[0, 3], [1, 4]], 2, createCombat, { visible: (a, b) => (a.z < 1.5) === (b.z < 1.5) }); play(F, 60); assert.equal(lost(F), 0);
 });
 const kits = extra => { const cam = new T.PerspectiveCamera(50, .5, .1, 500); cam.position.set(0, 5, 9); cam.updateMatrixWorld(); return stub({ as() { return this; }, camera: cam, dt: 1 / 60, blade: (a, b) => { a.set(0, 1, 0); b.set(0, .1, 1); return true; }, look: { dark: [], eclipse(k) { this.dark.push(k); } }, ...extra }); };
 test('the lines hang until the blade is home, snap one after another in time with the rules, and nothing stays', () => {
