@@ -39,8 +39,13 @@ export async function createWay(X) {
     const r = rings.find(o => open(o.ring.open) && hypot(p.x - o.x, p.z - o.z) < .95 && abs(p.y - o.y) < .6)?.ring; still = r ? still + dt : 0;
     if (r && still > WAIT) { still = 0; const l = hypot(r.to.x - p.x, r.to.z - p.z); D.throwTo(p, r.to, min(3.4, 1.5 + l / 75), D.arc(p, r.to, l)); play('lift'); w.fx.burst?.('stars', r.x, r.y + .3, r.z); X.input?.tick?.(20); }
   }
-  // the island behind you is the heaviest thing in the picture. 1: far off in the red haze its trees and houses are not drawn, only the turtle; 2: from inside the keep (doors to the north and the south) you never see it
-  let away = 0; function hush(k) { if (k === away) return; away = k; for (const g of w.scene.children) for (const o of [g, ...g.children]) if (o.isGroup && (o.name === 'nature' || o.name === 'turtle')) o.visible = o.name === 'nature' ? !k : k < 2; }
+  // the island behind you is the heaviest thing in the picture. 1: far off in the red haze its trees, houses and people are not drawn, only the turtle; 2: from inside the keep (doors to the north and the south) you never see it
+  // By layers, so nobody else's `visible` is touched. Only what was drawn is taken, and exactly that is given back (look.js uses the same for what is still being painted). Looked at again now and then: parts of the island may still come in
+  const OVER = /^(herd|veil|folk|gong|cannon|boat|lt_jetty)$/, taken = new Map(), take = q => { if (q.layers.mask) { taken.set(q, q.layers.mask); q.layers.mask = 0; } }; let away = 0, again = 0;
+  function hush(k, dt = 0) {
+    again -= dt; if (k === away && !(k && again < 0)) return; away = k; again = 1.5; if (!k) { for (const [q, m] of taken) q.layers.mask = m; taken.clear(); }
+    for (const g of w.scene.children) for (const o of [g, ...g.children]) if (o.isGroup && (o.name === 'nature' || o.name === 'turtle')) o.visible = o.name === 'nature' ? !k : k < 2; else if (k && OVER.test(o.name)) o.traverse(take);
+  }
   let told_ = false; function lava() { const q = p.breeze; if (q?.bow && q.lava && !hot) { play('steam'); w.fx.burst?.('stars', q.x0, D.LAVA + .4, q.z0); w.fx.burst?.('steam', q.x0, D.LAVA + .4, q.z0); X.input?.tick?.(30); if (!told_ && !told('lava')) { tell('lava'); ui.say(t('dc.lava'), { icon: 'lantern', ms: 3000 }); } told_ = true; } hot = !!(q?.bow && q.lava); }
 
   return {
@@ -50,7 +55,7 @@ export async function createWay(X) {
       const small = me.x < -44; if (K.ready && small !== close) { close = small; for (const o of K.root.children) if (/^keep-(move|belt)|^dc_rings/.test(o.name)) o.layers.mask = small ? 1 : 0; } // from the lawn nobody sees the small things that move
       const d = hypot(me.x - D.gate.x, me.z - D.gate.z); if (gate < 1 && d < 13) { gate = min(1, gate + dt / 1.4); K.gate(gate); }
       const { KEEP } = D, deep = hypot(me.x - KEEP.x, me.z - KEEP.z) < KEEP.r + .3 && me.y > KEEP.floor - 1 && me.y < KEEP.roof - 2; if (deep !== inside) { inside = deep; K.inside(deep); }
-      hush(deep ? 2 : me.x < -104 || away && me.x < -98 ? 1 : 0);
+      hush(deep ? 2 : me.x < -104 || away && me.x < -98 ? 1 : 0, dt);
       K.update(dt, now, me, 1); burn(now); step(dt); lava();
     },
     dispose() { hush(0); fire.dispose(); geo.dispose(); K.dispose(); },
