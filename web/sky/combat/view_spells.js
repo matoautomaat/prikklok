@@ -12,7 +12,7 @@ const SETS = [one, two, three, four, ...PICTURES];
 export const OWN = new Set(SETS.flatMap(s => s.ids)); // these no longer use the older, shared pictures
 
 export function createSpells(o) {
-  const kit = createKit(o); kit.look = o.look; kit.w = o.w; kit.pale = !!o.pale; kit.events = []; kit.again = more => createSpells({ ...o, ...more }); /* MIRROR: your reflection has its own set of pictures */ const sets = (o.pale ? SETS.filter(s => !s.ids.includes(55)) : SETS).map(s => ({ ids: new Set(s.ids), it: s.make(kit) })), added = createAdded(kit); let fight = null, asleep = true;
+  const kit = createKit(o); kit.look = o.look; kit.w = o.w; kit.art = o.art; kit.events = []; kit.again = more => createSpells({ ...o, ...more }); /* MIRROR: your reflection has its own set of pictures */ const sets = (o.copy ? SETS.filter(s => !s.ids.includes(55)) : SETS).map(s => ({ ids: new Set(s.ids), it: s.make(kit) })), added = createAdded(kit); let fight = null, asleep = true;
   const safe = f => { try { f(); } catch (e) { console.error('spell picture', e); } }; // a picture that fails never stops a fight
   return {
     kit, added,

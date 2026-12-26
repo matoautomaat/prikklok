@@ -37,7 +37,7 @@ export function createShow({ w, C, me, audio, beasts = () => null, arms = () => 
     let S = all.get(F); if (S) return S; const hero = { action: null, dodge: 0, direction: 0, hover: 0, flight: '', hidden: 0, rage: 0, ward: 0, cloud: 0, still: 0, hp: 1, max: 1 };
     S = { F, f: { hero, player: F.p, target: null, primary: null, result: null, enemies: [], fields: [], companions: [], events: [] }, pose: null, gear: null, suit: null, trail: null, spells: [], worn: undefined, stats: null, begun: 0, dodged: -1e9, fell: null, full: false, rank: 9, yaw: 0, n: 0 }; all.set(F, S); return S;
   }
-  const when = F => F.P.track?.when ?? 0, tools = () => { if (!ink) { ink = createInk(w.scene, w.camera); magic = createMagic(ink); mirrors = createMirrors(w, ink); } };
+  const when = F => F.P.track?.when ?? 0, tools = () => { if (!ink) { ink = createInk(w.scene, w.camera); magic = createMagic(ink); mirrors = createMirrors(w, ink, F => all.get(F)?.stats); } };
   function spirit(S, F, dt, seen) { // 40 Bear heart: the bear of light behind a friend; thinner than your own, thinnest while you fight yourself
     const h = S.f.hero, on = seen && !!h.rage && !h.hidden; if (!on && !S.bear?.on) return; const B = S.bear ||= createSpirit(w.scene, { low: true }), foe = S.f.target; if (!seen) return B.clear(); S.roar = on ? (S.raged ? Math.max(0, S.roar - dt) : 0.75) : 0; S.raged = on;
     B.step(dt, { x: F.x, y: F.y, z: F.z, yaw: S.yaw }, { on, act: h.action, roar: Math.min(1, S.roar / 0.3) }); B.look(w.camera, foe ? { x: foe.x, y: foe.y, z: foe.z, tall: 1.2, broad: 0.6 } : null, own ? 0.5 : 0.8);
