@@ -18,7 +18,7 @@ const friend = (state, what = '') => { const S = createTeller(), P = { id: 'p' +
 
 test('only the grown animal that walks with him, and that can carry somebody, carries him', () => {
   for (const k of Object.keys(RIDES)) { assert.ok(cleanDoing([RIDE + k, 'sit', 5]).what, k + ' fits in the word'); assert.equal(rides(friend(walker(k), RIDE + k).P), true, k); assert.equal(rides(friend(walker(k, 0), RIDE + k).P), false, k + ' is too young'); }
-  assert.equal(rides(friend(walker('geodor'), '').P), false, 'he walks beside it'); assert.equal(rides(friend(walker('geodor'), RIDE + 'tingel').P), false, 'another one'); assert.equal(rides(friend(walker('vonkel'), RIDE + 'vonkel').P), false, 'no back to sit on');
+  assert.equal(rides(friend(walker('geodor'), '').P), false, 'he walks beside it'); assert.equal(rides(friend(walker('geodor'), RIDE + 'tingel').P), false, 'another one'); assert.equal(rides(friend(walker('vonkel', 0), RIDE + 'vonkel').P), false, 'not fully grown');
   for (const d of [RIDE + 'constructor', RIDE, 'ride', 'coaster', 7, null]) { const { P } = friend(walker('geodor')); hear(P, { d: [d, 'sit', 1] }, 1, 250); assert.equal(rides(P), false, String(d)); }
   assert.equal(rides({}), false, 'a page of before this version'); const { P } = friend(walker('geodor'), RIDE + 'geodor'); P.mates = []; assert.equal(rides(P), false);
 });

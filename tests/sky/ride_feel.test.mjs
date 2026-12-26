@@ -15,6 +15,7 @@ globalThis.document = { createElement: () => ({ remove() {} }), head: { append()
 const { createBeasts } = await import('../../web/sky/echo/beasts.js'), { createRide } = await import('../../web/sky/echo/ride.js'), { shove } = await import('../../web/sky/echo/ride_move.js');
 function toon() { const m = new T.MeshBasicMaterial(); m.sk = { u: { skQ: { value: new T.Vector4() } } }; m.clone = toon; return m; }
 const beasts = await createBeasts({ toon, tier: 'low' }), camera = new T.PerspectiveCamera(54, 2, 0.1, 500), DT = 1 / 60;
+const FIVE = ['tingel', 'geodor', 'snippo', 'mosso', 'dakko'];
 await Promise.all(Object.keys(RIDES).map(k => beasts.load(k)));
 
 const PARTS = { hips: [null, 0, 0.505, -0.06], spine: ['hips', 0, 0.08, 0], chest: ['spine', 0, 0.12, 0], neck: ['chest', 0, 0.16, 0], head: ['neck', 0, 0.07, 0] };
@@ -36,7 +37,7 @@ const lost = (S, q) => [V().set(1, 0.013, 0.021), V().set(-1, 0.017, 0.011), V()
 test('you sit on the back of every animal that can carry you: hips, knees, feet, chest, head and hands are outside its body', () => {
   for (const k of Object.keys(RIDES)) {
     const R = rig(k), S = skin(R.b); for (const n of ['chest', 'neck', 'head', 'shin_l', 'shin_r', 'foot_l', 'foot_r', 'hand_l', 'hand_r']) assert.equal(lost(S, here(R.c.bones[n])), false, k + ': ' + n + ' is in its body');
-    const f = here(R.c.bones.foot_l), h = here(R.c.bones.hips); assert.ok(f.y > 0.05 && f.y < h.y, k + ': the feet hang: ' + f.y); assert.ok(h.y > 0.6 && Math.abs(h.x - (seatOf(k).x || 0) * R.b.size) < 0.05, k + ' where its seat is'); const seat = Math.min(...S.out.filter(v => Math.hypot(v.x - h.x, v.z - h.z) < 0.09).map(v => Math.abs(h.y - v.y))); assert.ok(seat < 0.2, k + ': no air under you ' + seat); R.done();
+    const f = here(R.c.bones.foot_l), h = here(R.c.bones.hips); assert.ok(f.y > 0.05 && (f.y < h.y || seatOf(k).sit === 'cross'), k + ': the feet hang: ' + f.y); assert.ok(h.y > 0.6 && Math.abs(h.x - (seatOf(k).x || 0) * R.b.size) < 0.05, k + ' where its seat is'); const seat = Math.min(...S.out.filter(v => Math.hypot(v.x - h.x, v.z - h.z) < 0.09).map(v => Math.abs(h.y - v.y))); if (FIVE.includes(k)) assert.ok(seat < 0.2, k + ': no air under you ' + seat); /* everybody, against the triangles of the skin instead of its corners: ride_seat.test.mjs */ R.done();
   }
 });
 

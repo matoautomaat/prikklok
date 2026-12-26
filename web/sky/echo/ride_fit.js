@@ -2,7 +2,7 @@
 // the animal itself says where there is room to sit, how high its back is there and how wide it is on the way down, and the legs go round exactly that.
 // Worked out once when you get on (some milliseconds), kept per shape. No picture needed: tests/sky/ride_fit.test.mjs measures all of them.
 //   fit = fitOf(form, seat, tall) -> { x, y, z, q0, points, wide(y, z), top(x, z) }     places in the animal as it stands while it carries you, in its own axes (+z its nose),
-//   before it is drawn larger. seat: its line in ride_seat.js; tall: how much larger it is drawn; q0: how its trunk lies then
+//   before it is drawn larger. seat: its line in ride_seat.js; tall: how much larger it is drawn; q0: how its trunk lies then; lift: so high it floats by itself
 //   legs = legsFor(fit, scale, bones) -> { thigh: [x, y, z], shin: [x, y, z], gap }     directions of the left leg; the right one is its mirror
 import { CH, createMover } from './beasts/_move.js';
 
@@ -17,15 +17,15 @@ export function posed(form, pose = NONE) {
   for (let i = 0; i < 3; i++) { M.act.fill(0); for (const k in pose) M.act[CH.indexOf(k)] = pose[k]; M.step(1 / 30, e); } const F = new Float32Array(rig.n * 16); M.matrices(F);
   const g = form.geometry, P = g.attributes.position, J = g.attributes.skinIndex, W = g.attributes.skinWeight, n = Math.floor(P.count / 2), X = new Float32Array(n), Y = new Float32Array(n), Z = new Float32Array(n); // the second half is the outline
   for (let i = 0; i < n; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i); for (let k = 0; k < 4; k++) { const w = W.getComponent(i, k); if (!w) continue; const m = J.getComponent(i, k) * 16; X[i] += w * (F[m] * x + F[m + 4] * y + F[m + 8] * z + F[m + 12]); Y[i] += w * (F[m + 1] * x + F[m + 5] * y + F[m + 9] * z + F[m + 13]); Z[i] += w * (F[m + 2] * x + F[m + 6] * y + F[m + 10] * z + F[m + 14]); } }
-  const h = rig.by.hips * 4; return { X, Y, Z, n, q0: [M.gq[h], M.gq[h + 1], M.gq[h + 2], M.gq[h + 3]], hy: M.gp[rig.by.hips * 3 + 1] };
+  const h = rig.by.hips * 4; return { X, Y, Z, n, q0: [M.gq[h], M.gq[h + 1], M.gq[h + 2], M.gq[h + 3]], hy: M.gp[rig.by.hips * 3 + 1], lift: M.oy };
 }
 export function fitOf(form, seat = NONE, tall = 1.1) {
-  const had = kept.get(form); if (had && had.seat === seat) return had; const { X, Y, Z, n, q0, hy } = posed(form, seat.pose);
+  const had = kept.get(form); if (had && had.seat === seat) return had; const { X, Y, Z, n, q0, hy, lift } = posed(form, seat.pose);
   let z0 = 9, z1 = -9, y0 = 9, y1 = 0; for (let i = 0; i < n; i++) { z0 = Math.min(z0, Z[i]); z1 = Math.max(z1, Z[i]); y0 = Math.min(y0, Y[i]); y1 = Math.max(y1, Y[i]); }
   // how high the trunk is here, without what sticks up from it in the middle: the lower part of what you find under both halves of your seat
   const floor = seat.y !== undefined ? seat.y - 0.12 : hy, col = [], up = (x, z, r = 0.055) => { col.length = 0; for (let i = 0; i < n; i++) if (Math.abs(X[i] - x) < r && Math.abs(Z[i] - z) < 0.08 && Y[i] > floor && (seat.y === undefined || Y[i] < seat.y + 0.12)) col.push(Y[i]); col.sort((a, b) => a - b); let t = floor; for (const y of col) { if (y > t + 0.13 && t > floor + 0.05) break; t = y; } return t; }; // a crown or a lantern hangs loose above it: that is no back
   const roof = (x, z) => { const l = []; for (let c = -2; c <= 2; c++) { const t = up(x + c * SPAN / 2.2 / tall, z); if (t > floor) l.push(t); } l.sort((a, b) => a - b); return l.length > 1 ? l[Math.floor(l.length / 2)] : null; };
-  const z = seat.z ?? 0, x = seat.x ?? 0, y = roof(x, z) ?? seat.y ?? hy; let hit = 0;
+  const z = seat.z ?? 0, x = seat.x ?? 0, y = (roof(x, z) ?? seat.y ?? hy) - (seat.down || 0) / tall; let hit = 0;
   for (let i = 0; i < n; i++) { const u = (Y[i] - y) * tall, w = (Z[i] - z) * tall; if (u > ROOM.low && u < ROOM.high && w < ROOM.front && w > -ROOM.back && Math.abs(X[i] - x) * tall < ROOM.side) hit++; } // what stands where your body is
   // half its width in every little square seen from the side
   const nz = Math.ceil((z1 - z0) / CELL) + 1, ny = Math.ceil(y1 / CELL) + 1, W = new Float32Array(nz * ny);
@@ -34,7 +34,7 @@ export function fitOf(form, seat = NONE, tall = 1.1) {
   // some points of the skin right under you: its own bones carry them, so you go along with its back
   const l = []; for (let i = 0; i < n; i++) if (Math.abs(X[i] - x) < 0.17 && Math.abs(Z[i] - z) < 0.12 && Math.abs(Y[i] - y) < 0.09) l.push(i); const far = i => Math.abs(Y[i] - y) + Math.abs(X[i] - x) * 0.2; l.sort((i, j) => far(i) - far(j));
   const points = l.slice(0, 6); let mx = 0, my = 0, mz = 0; for (const i of points) { mx += X[i] / points.length; my += Y[i] / points.length; mz += Z[i] / points.length; }
-  const fit = { seat, x, y, z, hit, points, off: [x - mx, y - my, z - mz], q0, wide, top: (x, z) => { const t = up(x, z); return t > floor ? t : null; }, size: form.size, front: z1, tail: Math.max(z0, z - 0.75), low: y0, high: y1 }; kept.set(form, fit); return fit;
+  const fit = { seat, x, y, z, hit, points, off: [x - mx, y - my, z - mz], q0, wide, top: (x, z) => { const t = up(x, z); return t > floor ? t : null; }, size: form.size, front: z1, tail: Math.max(z0, z - 0.75), low: y0 + lift, lift, high: y1 }; kept.set(form, fit); return fit;
 }
 
 // The legs: the knee as far forward and as close to its side as the body allows. Tried from close to wide, the first that touches nothing is the best.
@@ -46,7 +46,7 @@ export const WAYS = {
   side: { up: 0.1, turn: 1.08, l: [[0.1, -0.1, 1], [0.03, -1, 0.06]], r: [[0.04, -0.03, 1], [0.12, -1, -0.12]] },
   cross: { up: 0.1, turn: 0, l: [[0.78, -0.06, 0.62], [-0.93, -0.1, 0.3]], r: [[-0.78, -0.06, 0.62], [0.97, -0.1, -0.02]] },
   kneel: { up: 0.2, turn: 0, l: [[0.24, -0.3, 1], [-0.12, -0.12, -1]], r: [[-0.24, -0.3, 1], [0.12, -0.12, -1]] },
-  edge: { up: 0.1, turn: 0, l: [[0.2, -0.06, 1], [0.03, -1, 0.1]], r: [[-0.2, -0.06, 1], [-0.03, -1, 0.02]] },
+  edge: { up: 0.1, turn: 0, l: [[0.2, -0.24, 1], [0.03, -1, 0.1]], r: [[-0.2, -0.24, 1], [-0.03, -1, 0.02]] },
 };
 export function legsFor(fit, tall, b) {
   const hip = b.thigh_l.position, L1 = b.shin_l.position.length(), L2 = b.foot_l.position.length(), hx = Math.abs(hip.x), y0 = fit.y * tall + SEAT - SOFT + hip.y, z0 = fit.z * tall + hip.z; let best = null;

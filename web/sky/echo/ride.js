@@ -57,7 +57,7 @@ export function createRide({ root = null, store, p, X, C = null, pack = () => nu
       if (go.landed) { fx?.burst?.('puff', go.x, y + 0.08, go.z, { n: 3 + Math.round(go.landed * 4) }); audio?.play?.('tap', { vol: 0.3 + go.landed * 0.3 }); } if (go.kicked) fx?.burst?.('puff', go.x - Math.sin(at.yaw) * 0.5, y + 0.15, go.z - Math.cos(at.yaw) * 0.5, { n: 5 }); if (go.beat && vf > go.base * 0.8 && !sit.fitted.seat.hover && p.ground) { const sx = Math.sin(at.yaw) * 0.75, cz = Math.cos(at.yaw) * 0.75; fx?.burst?.('dust', go.x - sx, y, go.z - cz, earth); if (go.rush > 0.3) fx?.burst?.('leaves', go.x - sx, y + 0.1, go.z - cz, grass); }
       X.x = at.x; X.y = at.y; X.z = at.z; X.yaw = go.yaw + go.sway; X.anim = 'sit'; X.face = 'happy'; X.body = sit.body;
     },
-    eye(at) { if (!B) { eyeY = NaN; return; } const f = sit.fitted, to = (f.y + go.up * f.size * go.on) * B.size - 0.35; eyeY = Number.isNaN(eyeY) ? 0 : eyeY + (to - eyeY) * 0.08; at.x = foot.x; at.y = foot.y + eyeY; at.z = foot.z; },
+    eye(at) { if (!B) { eyeY = NaN; return; } const f = sit.fitted, to = (f.y + f.lift + go.up * f.size * go.on) * B.size - 0.35; eyeY = Number.isNaN(eyeY) ? 0 : eyeY + (to - eyeY) * 0.08; at.x = foot.x; at.y = foot.y + eyeY; at.z = foot.z; },
     dispose() { stop(); settle(); for (const b of small.keys()) b.scale(1); small.clear(); dash.dispose(); css.remove(); },
   }; return ride;
 }

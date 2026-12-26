@@ -41,10 +41,10 @@ export function shove(C, x, z, y, r) {
 export function createGait(C = null) {
   let B = null; const now = new Float32Array(N), v = new Float32Array(N), h = new Float32Array(4);
   const S = { how: 'ground', t: 0, air: 0, glide: 0, landed: 0, kicked: false, pitch: 0, roll: 0, step: 0, sx: 0, sz: 0, sy: 0, sway: 0, swing: 0, swingV: 0, y0: 0, first: true, press: 0, pressV: 0, vf: 0, turn: 0, head: 0, flip: 0, ground: true, vy: 0, keep: 0, x: 0, z: 0, gone: 0, rush: 0, beat: false, was: 0, on: 0, up: 0, fly: 0, flat: false, base: 9, seat: { sit: 'astride' } };
-  const add = (a, seat, k, up) => { const l = seat.list ||= Object.entries(seat.pose || {}).map(([n, v]) => [I[n], v]); for (let i = 0; i < l.length; i++) a[l[i][0]] += l[i][1] * k; a[I.up] += up * k; }; // how it holds itself for you (ride_seat.js)
+  const add = (a, seat, k, up) => { const l = seat.list ||= Object.entries(seat.pose || {}).map(([n, v]) => [I[n], v]); for (let i = 0; i < l.length; i++) a[l[i][0]] += l[i][1] * k; a[I.up] += up * k; }, more = (a, seat, k) => { const l = seat.list2 ||= Object.entries(seat.run || {}).map(([n, v]) => [I[n], v]); for (let i = 0; i < l.length; i++) a[l[i][0]] += l[i][1] * k; }; // how it holds itself for you (ride_seat.js)
   function touch(M, dt) { // called by the animal itself, once a picture, before its bones are worked out
     const a = M.act, k = B.e, air = S.how !== 'ground', f = M.feet, t = S.t, soar = S.seat.hover && f.length > 0, free = air || soar; // soar: a bird that flies low over the ground, its feet hang
-    add(a, S.seat, S.on, S.up); if (S.seat.hover) hover(M, a, dt);
+    add(a, S.seat, S.on, S.up); if (S.seat.run) more(a, S.seat, S.on * M.going); M.soft = 1 - S.on * (1 - (S.seat.bob ?? 1)); M.steep = 1 - S.on * (S.seat.sit === 'edge' || S.seat.sit === 'cross' ? 0.62 : 0.4); /* it lies less steep in a bend: you sit on top */ if (S.seat.hover) hover(M, a, dt);
     if (free) { // its feet are off the ground: they do not walk
       if (!S.gone) S.keep = M.going; S.gone = 1; k.dx = k.dz = k.told = 0; M.vx = M.vz = 0; const s = Math.exp(-dt * 16); for (let i = 0; i < f.length; i++) { const q = f[i]; q.sw = -1; q.x *= s; q.z *= s; q.y *= s; q.p *= s; }
     } else if (S.gone) { S.gone = 0; M.vz = S.vf / B.size; M.v = M.vz; M.going = Math.max(M.going, S.keep * 0.4); } // down: it runs on at once
@@ -72,7 +72,7 @@ export function createGait(C = null) {
     mount(b, at, seat, up, base) { B = b; b.touch = touch; b.steady = true; Object.assign(S, { seat, up, base, on: 0, fly: 0, flat: !!seat.hover || b.body.form.rig.legs.length > 4 || !b.body.form.rig.legs.length }); now.fill(0); v.fill(0); Object.assign(S, { how: 'ground', t: 0, air: 0, glide: 0, landed: 0, pitch: 0, roll: 0, step: 0, sx: 0, sz: 0, sy: 0, swing: 0, swingV: 0, first: true, press: 0, pressV: 0, vf: 0, turn: 0, head: 0, flip: 0, ground: true, vy: 0, gone: 0, rush: 0, was: 0 }); S.yaw = at.yaw; },
     level: (x, z, y) => ground(x, z, y),
     room(x, z, y) { const o = shove(C, x, z, y, 0.45); return !o.x && !o.z && (!C || Math.abs(floorAt(C, x, z, y + 0.25) - y) < 0.3); },
-    off() { if (!B) return; if (B.touch === touch) B.touch = null; B.steady = false; const M = B.body?.move; if (M) { add(M.carry, S.seat, S.on, S.up); M.blend = 0.22; } /* it lets go of its pose softly */ B.root.rotation.x = B.root.rotation.z = 0; B = null; },
+    off() { if (!B) return; if (B.touch === touch) B.touch = null; B.steady = false; const M = B.body?.move; if (M) { M.soft = M.steep = 1; add(M.carry, S.seat, S.on, S.up); M.blend = 0.22; } /* it lets go of its pose softly */ B.root.rotation.x = B.root.rotation.z = 0; B = null; },
     // at: where you are and how fast; p: the runner (or a friend's, with the same words)
     move(at, p, dt, legs) {
       if (!B) return; const d = Math.min(Math.max(dt, 0), 0.05), R = B.root, on = !!p.ground, vy = p.vy || 0, vf = Math.hypot(at.vx, at.vz), size = B.size, form = B.body.form; S.landed = 0; S.kicked = false; S.beat = false; S.rush += (clamp((vf / S.base - 1.12) / 0.2, 0, 1) - S.rush) * (1 - Math.exp(-d * 9)); /* from how fast it goes, so a friend's animal does it too */

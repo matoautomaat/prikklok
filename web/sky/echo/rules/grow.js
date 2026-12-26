@@ -1,6 +1,6 @@
 // ECHO ISLES: how a creature grows. A creature is { id, species, stage, level, xp, temper, hue, at, from, hearts }.
 // Nothing here changes what it is given: you get a new one back.
-import { BY_ID, TEMPERS, MAX_LEVEL } from './species.js';
+import { BY_ID, SPECIES, TEMPERS, MAX_LEVEL } from './species.js';
 
 export const STATS = ['health', 'power', 'defense', 'speed'];
 const RISE = 0.07; // every level adds this part of the base numbers (speed grows much slower)
@@ -63,11 +63,12 @@ export function palHelp(x, no) {
   return { id: c.id, kind, got: x.give(kind === 'warm' ? { dumplings: 1 } : x.roll() < 0.5 ? { shards: { [BY_ID[c.species].family]: 1 } } : { stones: { quartz: 1 } }) };
 }
 
-// ---- RIDING: a grown one with a broad back carries you, only to look around (echo/ride.js). speed: times your own run
-// (where you sit on it: echo/ride_seat.js)
-const R = speed => ({ speed });
-export const RIDES = { tingel: R(1.3), geodor: R(1.25), snippo: R(1.25), mosso: R(1.2), dakko: R(1.15) };
-export const rideOf = c => (c?.stage && Object.prototype.hasOwnProperty.call(RIDES, c.species) ? RIDES[c.species] : null);
+// ---- RIDING: everybody who has reached its last form carries you, only to look around (echo/ride.js). Who that is comes from species.js, so nobody is forgotten;
+// speed: times your own run, between 1.15 and 1.3: how quick it is itself says how much, except for the five that carried you from the start (where you sit: echo/ride_seat.js)
+const FIRST = { tingel: 1.3, geodor: 1.25, snippo: 1.25, mosso: 1.2, dakko: 1.15 };
+export const RIDES = Object.fromEntries(SPECIES.map(s => { const v = s.stages.at(-1).base.speed; return [s.id, { speed: FIRST[s.id] ?? Math.round(Math.max(1.15, Math.min(1.28, 1.15 + (v - 50) * 0.0026)) * 100) / 100 }]; }));
+export const lastStage = id => (Object.prototype.hasOwnProperty.call(RIDES, id) ? BY_ID[id].stages.length - 1 : -1);
+export const rideOf = c => { const n = lastStage(c?.species); return n >= 0 && (c.stage | 0) >= n ? RIDES[c.species] : null; };
 
 // An old save had three that walked along. The first one stays with you, all of them are at hand; nobody goes away.
 export function onePal(p, list) {
