@@ -136,10 +136,11 @@ export function createKit({ scene, camera, you, beast = () => null, floor = (x, 
   }
   // The height of the ground, remembered for as long as the fight lasts.
   function ground(x, z, y) { const k = Math.round(x * 4) * 8192 + Math.round(z * 4); let g = heights.get(k); if (g === undefined) { g = floor(x, z, y + .6); if (!Number.isFinite(g) || Math.abs(g - y) > 1.6) g = null; heights.set(k, g); } return g ?? y; }
+  const solid = (x, z, y) => { ground(x, z, y); return heights.get(Math.round(x * 4) * 8192 + Math.round(z * 4)) !== null; }; // is there ground at about that height? Not over a ravine
   // Flat on the ground, middle on x z. Large ones follow the ground.
   function flat(name, x, y, z, r, spin = 0, lift = .05) {
-    const m = r > 1.1 ? min(6, ceil(r * 1.4)) : 1, s = sin(spin), k = cos(spin), at = (i, j, out) => { const u = (i / m * 2 - 1) * r, v = (j / m * 2 - 1) * r, px = x + u * k + v * s, pz = z - u * s + v * k; return out.set(px, (m > 1 ? ground(px, pz, y) : y) + lift, pz); };
-    for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) quad(name, at(i, j, q1), at(i + 1, j, q2), at(i + 1, j + 1, c), at(i, j + 1, d), j / m, (j + 1) / m, 1, 1, i / m, (i + 1) / m);
+    const m = r > 1.1 ? min(r > 5 ? 9 : 6, ceil(r * 1.4)) : 1, s = sin(spin), k = cos(spin), at = (i, j, out) => { const u = (i / m * 2 - 1) * r, v = (j / m * 2 - 1) * r, px = x + u * k + v * s, pz = z - u * s + v * k; return out.set(px, (m > 1 ? ground(px, pz, y) : y) + lift, pz); };
+    for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) { at(i, j, q1); at(i + 1, j, q2); at(i + 1, j + 1, c); at(i, j + 1, d); if (m < 2 || solid(q1.x, q1.z, y) || solid(q2.x, q2.z, y) || solid(c.x, c.z, y) || solid(d.x, d.z, y)) quad(name, q1, q2, c, d, j / m, (j + 1) / m, 1, 1, i / m, (i + 1) / m); } // nothing hangs in the air over a ravine
   }
   // A band on the ground round x z: from radius r0 to r1 (a mark lies with its top at r1), with heights h0 and h1 above the ground; the mark repeats `times`.
   function hoop(name, x, y, z, r0, r1, { h0 = .05, h1 = .05, times = 4, from = 0, arc = TAU, full = null, fine = 1 } = {}) {
@@ -200,7 +201,7 @@ export function createKit({ scene, camera, you, beast = () => null, floor = (x, 
   }
 
   const kit = { T, V, scene, camera, you, beast, floor, ink, cam, input, F: null, p: { x: 0, y: 0, z: 0 }, H: null, dt: 0, age: 0, low: false, reduced: false, hidden: 0, weapon: null,
-    style, quad, board, beam, ribbon, flat, hoop, stand, fly, ground, hand, palm, bone, chest, tall, broad, byId, light, tint,
+    style, quad, board, beam, ribbon, flat, hoop, stand, fly, ground, solid, hand, palm, bone, chest, tall, broad, byId, light, tint,
     // two ends of what you hold: grip and point. false when there is nothing in your hand.
     blade(grip, tip) { const m = kit.weapon; if (!m?.parent) return false; m.updateWorldMatrix(true, false); const l = m.userData.length || 1; grip.set(0, .13, 0).applyMatrix4(m.matrixWorld); tip.set(0, l, 0).applyMatrix4(m.matrixWorld); return true; },
     get marks() { return count / 4; }, get right() { return X; }, get up() { return Y; }, get back() { return Z; },

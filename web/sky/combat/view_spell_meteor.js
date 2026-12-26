@@ -56,6 +56,7 @@ export function meteor(kit) {
   }
   function falling(o, m, dt) {
     const u = clamp(1 - (m.at - o.t) / m.long); if (o.t < m.at - m.long - .16 || m.done) return;
+    if (!m.set && !m.big) for (let i = 0, r = .5 + m.size * 1.2; i < 4 && ![[r, 0], [-r, 0], [0, r], [0, -r]].every(([u, v]) => kit.solid(o.x + m.ox * m.far * o.r + u, o.z + m.oz * m.far * o.r + v, o.y)); i++) m.far *= .6; // no hole in the air over a ravine: then it lands closer by
     if (!m.set || m.big) { const x = o.x + m.ox * m.far * o.r, z = o.z + m.oz * m.far * o.r; m.p.set(x, kit.ground(x, z, o.y), z); if (!m.set) { m.set = true; m.from.copy(o.side).multiplyScalar(3.1 + noise(m.i)).addScaledVector(o.back, -3.4 - noise(m.i + 4)).setY(8.5); if (m.big) m.from.multiplyScalar(1.25); } }
     // the place it will strike: a shadow that closes, with a thin glowing edge
     const near = smooth(clamp((o.t - m.at + m.long + .16) / (m.long + .1))), wide = m.big ? o.r * mix(1, .5, u) : m.size * mix(3.4, 1.9, near), w = m.p;
