@@ -159,7 +159,7 @@ uniform sampler2D map; uniform float uLit, uT, uMelt; uniform vec3 uLamp; varyin
 void main() { vec4 t = texture2D( map, vU ); float g = clamp( ( t.a - .06 ) / .94, 0., 1. ), on = smoothstep( 0., 2.5, uLit - vY );
   vec3 cool = mix( vec3( .56, .68, .82 ), vec3( .10, .165, .40 ), skNight ), warm = vec3( 1.25, .80, .42 ) * mix( .5, 1.2, skNight ) * on;
   #ifdef MIRROR
-    vec3 c = t.rgb * vC * ( cool * .7 + warm * vWarm ) + t.rgb * g * mix( .55, 1., skNight ) * mix( .25, 1., on );
+    vec3 c = t.rgb * vC * ( cool * .34 + warm * vWarm * .8 ) + t.rgb * g * mix( .95, 1.25, skNight ) * mix( .25, 1., on );
     gl_FragColor = vec4( mix( c, vec3( .03, .10, .2 ) * cool, 1. - exp( - max( 0., vW.y - ${FL} ) * .05 ) ), 1. ); // the higher it is, the deeper it lies in the ice
   #else
     vec3 N = normalize( vN ) * ( gl_FrontFacing ? 1. : -1. ), V = normalize( cameraPosition - vW ), R = reflect( - V, N ); float f = 1. - max( dot( N, V ), 0. ); f *= f * f;
@@ -181,10 +181,10 @@ void main() { vec4 t = texture2D( map, vU ); float g = clamp( ( t.a - .06 ) / .9
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
 }`;
-const HVERT = `attribute vec4 aAt; attribute vec3 aCol; attribute vec2 aHow; uniform float uT, uLit, skTime, skNight; varying vec2 q; varying vec3 vC; varying float vK;
+const HVERT = `attribute vec4 aAt; attribute vec3 aCol; attribute vec2 aHow; uniform float uT, uLit, uMelt, skTime, skNight; varying vec2 q; varying vec3 vC; varying float vK;
 void main() { q = position.xy; vK = aHow.y; vec3 p = aAt.xyz; float a = 1.;
   if ( aHow.y > .5 ) { float t = skTime * .16 + aAt.x * 3.; p += vec3( sin( t * 1.3 + aAt.z ) * .5, mod( aAt.y * 7. - skTime * .11, 8.6 ) - ( aAt.y - 4.4 ), cos( t + aAt.x ) * .5 ); a = pow( .5 + .5 * sin( skTime * 1.7 + aAt.x * 40. ), 5. ); }
-  vC = aCol * a * smoothstep( aHow.x, aHow.x + 1.5, uT ) * mix( .12, 1., smoothstep( 0., 2.5, uLit - aAt.y ) ) * mix( .55, 1., skNight ); vec4 m = modelViewMatrix * vec4( p, 1. ); m.xy += q * aAt.w; m.z += aAt.w * .5; gl_Position = projectionMatrix * m; }`;
+  vC = aCol * a * smoothstep( aHow.x, aHow.x + 1.5, uT ) * smoothstep( aAt.y, aAt.y + 4., mix( 66., -1., uMelt ) ) * mix( .12, 1., smoothstep( 0., 2.5, uLit - aAt.y ) ) * mix( .55, 1., skNight ); vec4 m = modelViewMatrix * vec4( p, 1. ); m.xy += q * aAt.w; m.z += aAt.w * .5; gl_Position = projectionMatrix * m; }`;
 const HFRAG = `varying vec2 q; varying vec3 vC; varying float vK; void main() { float r = length( q ); if ( r > 1. ) discard; float d = 1. - r; d = vK > .5 ? d * d * d + smoothstep( .3, .0, r ) : d * d * .8 + pow( d, 7. ) * .6; gl_FragColor = vec4( vC * d, 0. );
   #include <colorspace_fragment>
 }`;
@@ -204,7 +204,7 @@ export function createInside(K, u, H) {
       for (let i = 0; i < 13; i++) { const a = i / 13 * TAU; put(sin(a) * 4.25, 10.2, AZ + cos(a) * 4.25, 1.15, gold(.34), 61); } for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; put(sin(a) * 2.5, 11.5, AZ + cos(a) * 2.5, 1.3, gold(.26), 62); } put(0, 11, AZ, 6.2, gold(.17), 62); for (const s of SIDES) put(s * 8.4, 11.8, -1.6, 1.7, gold(.5), 63); for (const [x, y, z] of LANTERNS) put(x, y, z, 1, gold(.5), 63);
       for (let i = 0; i < 16; i++) if (i !== 8) { const a = 22.5 * i * D; put(4.45 * sin(a), 27.2, AZ + 4.45 * cos(a), .5, gold(.42), 71); } put(0, 27.92, 2.55, 1.7, [.55, .5, .42], 71); const R = dice(77); for (let i = 0; i < (K.low ? 60 : 110); i++) put(-9 + R() * 18, 4.6 + R() * 8.4, -8.8 + R() * 14, .035 + R() * .04, [.8, .95, 1.1], 60, 1);
       const Q = new THREE.BufferGeometry(); Q.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); Q.setAttribute('aAt', new THREE.Float32BufferAttribute(A, 4)); Q.setAttribute('aCol', new THREE.Float32BufferAttribute(C, 3)); Q.setAttribute('aHow', new THREE.Float32BufferAttribute(W, 2)); Q.setIndex(J); Q.boundingSphere = G.boundingSphere; Q.userData.lite = { full: J.length, forms: [] }; Q.name = 'snow halo';
-      const m = new THREE.ShaderMaterial({ name: 'snow halo', vertexShader: HVERT, fragmentShader: HFRAG, uniforms: { ...g.uniforms, uT: u.uT, uLit: u.uLit }, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcColorFactor }); own.push(m); halo = hang('halo', Q, m); halo.renderOrder = 5;
+      const m = new THREE.ShaderMaterial({ name: 'snow halo', vertexShader: HVERT, fragmentShader: HFRAG, uniforms: { ...g.uniforms, uT: u.uT, uLit: u.uLit, uMelt: u.uMelt }, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcColorFactor }); own.push(m); halo = hang('halo', Q, m); halo.renderOrder = 5;
     },
     dispose() { gone = true; for (const m of own) m.dispose(); map.value !== blank && map.value.dispose(); blank.dispose(); },
   };

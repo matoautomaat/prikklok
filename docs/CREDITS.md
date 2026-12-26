@@ -15,4 +15,5 @@
 - **Coral Nights** (`web/sky/assets/music/coral_nights.mp3`), the track of the DJ on Coral Beach: our own melody, chords, rhythm and sounds, all worked out
   by `art/sky/music/coral_nights.py` (Python with numpy and scipy, packed with ffmpeg). No recordings, no samples and nothing of an existing song; the voices are made by the script too and sing no words.
   `art/sky/music/listen.py` measures it: loudness, spectrum, a small speaker, the seam of the loop.
+- **The inside of the palace of ice** (`web/sky/assets/snow_inside.webp`): lotus floor, lattice windows, crane and moon, clouds and feathers, our own drawing, painted by `art/sky/snow/inside_sheet.py`.
 - All other sound in Wolkentuin is made in the browser by our own code (`web/sky/audio.js`, `web/sky/combat/view_sound.js`).

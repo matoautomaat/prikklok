@@ -29,13 +29,17 @@ const BEFORE = `
   alb += vec3( .16, .42, .52 ) * i2.r * ( .06 + .5 * iSee ) * ( 1. - kLattice ); // cracks and bubbles that lie deeper
   alb = mix( alb, vec3( .62, .84, .95 ), clamp( i1.r * ( .10 + .28 * iDeep ) * ( 1. - kFeather ) + smoothstep( .3, .95, i1.g ) * ( .22 + .5 * kFrost ), 0., .85 ) * ( 1. - kLattice ) );
   if ( kFeather > .01 ) { float f = texture2D( uIce, vQ * .32 ).b; alb = mix( alb, mix( vec3( .035, .200, .400 ), vec3( .640, .860, .960 ), smoothstep( .08, .92, f ) ), .80 * kFeather ); }
+  float iWarm = clamp( ( 1. - skSunCol.b / max( .01, skSunCol.r ) ) * 1.5 - .25, 0., 1. ) * ( 1. - skNight ), iDusk = clamp( max( max( skEve, skNight ), iWarm ), 0., 1. ); alb = mix( alb, vec3( .98, .72, .74 ) * ( .35 + dot( alb, vec3( .3, .5, .2 ) ) ), iWarm * ( .04 + .20 * ( 1. - iDeep ) ) ); // the evening lies on it
   float iBar = 0.; if ( kLattice > .01 ) { iBar = texture2D( uIce, vQ * .42 ).a; float under = texture2D( uIce, ( vQ - iS * .16 ) * .42 ).a; alb = mix( alb, mix( vec3( .030, .150, .300 ) * ( 1. - .6 * under ), vec3( .560, .800, .920 ), iBar ), kLattice ); }`;
 const AFTER = `
   { float day = dot( skSunCol, vec3( .3, .5, .2 ) ), thin = 1. - iDeep; // light goes through ice: the shade is never grey, the thin edges shine
     col += vec3( .030, .130, .230 ) * day * ( 1. - lit ) * ( .35 + .65 * thin ) + vec3( .30, .60, .75 ) * day * pow( 1. - nv, 3. ) * .34 * ( 1. - .5 * kFeather );
-    col += ( vec3( .004, .030, .085 ) + vec3( .010, .070, .130 ) * i2.g * iDeep + vec3( .03, .10, .16 ) * i2.r * iDeep ) * skNight; // at night it keeps a little blue of its own
-    float on = smoothstep( 0., 2.5, uLit - vY ), dim = mix( .62, 1., clamp( skEve, 0., 1. ) ), hole = mix( 1., 1. - iBar, kLattice ), a = vFx.x * on * hole;
-    vec3 honey = mix( vec3( 1.05, .40, .085 ), vec3( 1.25, .78, .34 ), smoothstep( .2, 1., vFx.x ) * ( .55 + .45 * i2.g ) ); col = mix( col, honey * dim, clamp( a, 0., 1. ) * .92 ); col += honey * iBar * kLattice * on * vFx.x * .12;
+    col += vec3( 1., .36, .34 ) * day * iWarm * ( pow( 1. - nv, 2. ) * .42 + .10 * thin * lit ); col += vec3( .02, .12, .26 ) * iWarm * iSee * .5; // a pink sky along the edges, blue where you look into it
+    col += ( vec3( .012, .060, .150 ) + vec3( .020, .150, .270 ) * i2.g * ( .35 + iDeep ) + vec3( .05, .17, .27 ) * i2.r * iDeep + vec3( .05, .13, .20 ) * pow( 1. - nv, 2. ) ) * skNight; // at night it keeps a little blue of its own
+    float on = smoothstep( 0., 2.5, uLit - vY ), dim = mix( .72, 1.12, iDusk ), hole = mix( 1., 1. - iBar, kLattice ), a = vFx.x * on * hole, own = smoothstep( .4, .7, vFx.x );
+    vec3 honey = mix( vec3( 1.05, .40, .085 ), vec3( 1.25, .78, .34 ), smoothstep( .2, 1., vFx.x ) * ( .55 + .45 * i2.g ) ); col = mix( col, honey * dim, clamp( a, 0., 1. ) * .92 * own ); // a lamp behind it
+    col += honey * a * ( 1. - own ) * mix( .10, .62, iDusk ) * ( .45 + .75 * i2.g ); // or only the light of one near by
+    col += honey * iBar * kLattice * on * vFx.x * .12;
     col += vec3( .16, .62, .95 ) * vEdge * .55; // where it is growing it shines
     col = mix( col, vec3( .10, .34, .50 ) * ( day + .15 ), vWet * .6 ); }`;
 
