@@ -11,6 +11,7 @@ import { INK } from './view_ink.js';
 import { dye } from './own_colour.js';
 import { REACT, REST } from './view_own.js';
 import { createDeaths, adrift, tossed } from './view_death.js';
+import { quaked } from './view_quake.js'; // SKYHOLD
 import { kindOf as moveOf } from './view_moves.js';
 
 const { sin, cos, PI, min, max, abs, exp, random, hypot, atan2 } = Math, TAU = PI * 2;
@@ -132,6 +133,7 @@ export function createImpact({ ink, art = null, beast, floor, you, cam, camera, 
         }
       }
     }
+    if (quaked(e, A, m, dt, age, reduced)) mood = 'worried'; // SKYHOLD: too heavy to float, it is only shaken
     const flung = tossed(s, A, s.B.body.form, m, dt, age, reduced); // thrown, or lying where it fell (view_death.js)
     if (flung) mood = flung;
     else if (adrift(s, A, s.B.body.form, m, dt, age, reduced)) mood = 'worried'; // SKYHOLD: it hangs in the air

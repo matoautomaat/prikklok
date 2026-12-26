@@ -2,6 +2,7 @@
 // Runs in the browser and again on the server: no clock, no Math.random. How: docs/spells/NEW-SPELL.md.
 import { DOES_TWO } from './rt_does_two.js';
 import mirror from './rt_does_mirror.js';
+import thunder from './rt_does_thunder.js';
 import hound from './rt_does_hound.js';
 import sky from './rt_does_sky.js';
-export const DOES = [...DOES_TWO, mirror, sky, hound];
+export const DOES = [...DOES_TWO, mirror, sky, hound, thunder];

@@ -42,10 +42,10 @@ export function dodged(F) {
 // How hard a wild animal hits you, on top of what stands in rt_threats.js. Soft for who begins; harder when it is of a higher level than you.
 const FULL = [4, 8], MORE = 1.08, ABOVE = .09, TOP = 8;
 // HARDER (the owner, 25-12: "way too easy"): from level 8 to 32 a wild animal comes to hit so much harder, and the giants too. Lantern Deep has its own measure (depths.js).
-export const HARDER = { from: 8, to: 32, wild: .9, pack: .5, giant: { nian: 1.45, krakel: 1.5, diepbek: 1.4, donderwiek: 1.6, holle: 1.1, bellhart: 1.3 } };
+export const HARDER = { from: 8, to: 32, wild: .9, pack: .5, giant: { nian: [1.1, 1.65, 2.85], krakel: 1.5, diepbek: 1.4, donderwiek: [1.1, 2.05, 3.5], holle: 1.1, bellhart: 1.3 } };
 export function weightOf(F, e) {
   const deep = e.life !== undefined; // a room of Lantern Deep
-  if (e.boss && !deep) return HARDER.giant[e.boss] || 1;
+  if (e.boss && !deep) { const k = HARDER.giant[e.boss] || 1; return Array.isArray(k) ? k[e.phase - 1] : k; } // PERIL: one number, or one for each act: the first teaches
   if (!wild(e)) return 1;
   const l = Math.max(0, Math.min(1, (e.level - FULL[0]) / (FULL[1] - FULL[0])));
   const far = deep ? 0 : HARDER.wild * (e.pack ? HARDER.pack : 1) * Math.max(0, Math.min(1, (e.level - HARDER.from) / (HARDER.to - HARDER.from)));

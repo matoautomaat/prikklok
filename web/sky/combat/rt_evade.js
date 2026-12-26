@@ -8,7 +8,7 @@
 // (a wave, a wall behind you), then that one attack goes past you. Walk back into it afterwards and it does hurt.
 // Part of what the service plays again: no clock, no chance of its own.
 import { Math } from './rt_exact.js';
-import { dist, spot, trace, turn, yawTo } from './rt_space.js';
+import { dist, offGap, spot, trace, turn, yawTo } from './rt_space.js';
 
 export const EVADE = {
   plain: 2.97, far: 4.7, near: 2.2, // metres: an ordinary dodge; the longest one, for a way out that is further off; the shortest, when you leave it to the game and are out soon
@@ -31,7 +31,7 @@ export function reached(s, p, m = 0) {
   }
   if (d > far + m) return false;
   const slack = d > m ? Math.asin(m / d) : Math.PI;
-  if (s.gap && d > 1 && Math.abs(turn(Math.atan2(x, z) - s.gap.yaw)) <= s.gap.angle / 2 - slack) return false;
+  if (s.gap && d > 1 && Math.abs(offGap(s.gap, Math.atan2(x, z))) <= s.gap.angle / 2 - slack) return false;
   if (s.kind === 'cone') return d <= m || Math.abs(turn(Math.atan2(x, z) - s.yaw)) <= s.angle / 2 + slack;
   return s.kind !== 'ring' || d >= (s.inner || 0) - m || wave && !s.started;
 }
@@ -42,7 +42,7 @@ function until(s, p) {
   const left = Math.max(0, s.at - (q?.marks.includes(s) ? q.t : s.t || 0));
   return left + (s.move === 'charge' ? d / RUN : s.move === 'wave' ? Math.max(0, d - (s.started ? s.range : 1)) / SWELL : 0);
 }
-const live = s => !s.done && s.source?.hp > 0 && (!s.tagged || s.move === 'pool');
+const live = s => !s.done && s.source?.hp > 0 && (!s.tagged || s.move === 'pool' || s.move === 'star');
 
 // -> null: nothing is coming. Else { yaw, stride, marks }: where to, how much longer than an ordinary dodge, and the attack it is about.
 export function wayOut(F, stick) {
@@ -87,6 +87,6 @@ export function freeze(F, marks) {
 // The roll is over. Out of it: then the ground is as dangerous as it looks. Still in it: this one attack goes past you.
 export function rolled(F) {
   const h = F.hero, p = F.player, o = h.slip; if (!o || o.over) return;
-  o.over = true; o.marks = o.marks.filter(s => live(s) && reached(s, p) && (!s.source.boss || o.when <= EVADE.giant));
+  o.over = true; o.marks = o.marks.filter(s => live(s) && reached(s, p) && !s.lies && !(s.move === 'star' && s.started) /* PERIL: floor stays dangerous, a turning star as well */ && (!s.source.boss || o.when <= EVADE.giant));
   if (!o.marks.length) h.slip = null;
 }
