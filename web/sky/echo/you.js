@@ -63,7 +63,7 @@ export function createYou(ctx) {
   const around = () => (side !== 'gear' ? '' : `<div class="you-col is-left" role="group" aria-label="${esc(say('you.places'))}">${LEFT.map(spot).join('')}</div><div class="you-col is-right" role="group">${RIGHT.map(spot).join('')}</div>`);
 
   // ------------------------------------------------------------ the paper
-  const four = l => `<div class="you-four">${l.map(id => { const s = SKILLS[id]; return s ? `<button type="button" data-skill="${id}" aria-label="${esc(zh ? s.zh : s.name)}">${skillArt(s)}</button>` : ''; }).join('')}</div>`;
+  const four = l => `<div class="you-four">${l.map(id => { const s = SKILLS[id]; return s ? `<button type="button" data-skill="${id}" aria-label="${esc(zh ? s.zh : s.name)}">${skillArt(s, H().who)}</button>` : ''; }).join('')}</div>`;
   const line = (k, v, d) => `<p class="you-line"><span>${esc(say('stat.' + k))}</span><b>${esc(v)}</b>${d == null ? '' : `<em class="${d > 0 ? 'up' : 'down'}">${d > 0 ? '▲' : '▼'} ${esc(num(k, Math.abs(d)))}</em>`}</p>`;
   const tabs = () => `<div class="you-tabs" role="tablist">${[['gear', 'you.gear'], ['wear', 'you.wear']].map(([k, w]) => `<button type="button" role="tab" data-side="${k}" aria-selected="${side === k}">${esc(say(w))}</button>`).join('')}</div>`;
   // the one thing you work towards, as a thin line that fills up. Tap it and you stand before it
@@ -116,7 +116,7 @@ export function createYou(ctx) {
     }).join('');
   }
   const people = () => `<div class="sky-two" role="radiogroup">${Object.keys(PEOPLE).filter(k => !PERSON[k] || (PERSON[k].live && heardOf(k))).map(k => mayBe(k) ? `<button type="button" role="radio" data-look="who" data-v="${k}" class="${ctx.coming?.() === k ? 'is-coming' : ''}" aria-checked="${save.look.who === k}">${esc(t('who.' + k))}</button>` : `<button type="button" class="is-shut" data-shut="${k}" aria-expanded="${shut === k}" aria-label="?">${PERSON[k].secret ? '<b>???</b>' : bustOf(k)}</button>`).join('')}</div>${shut && !mayBe(shut) && MEET[shut] ? `<p class="sky-hid">${esc(of(MEET[shut]))}</p>` : ''}`;
-  const person = () => { dress(); const h = H(); return personCard(save.look, { zh: ctx.zh, level: h.level, sovereign: h.sovereign, art: id => skillArt(SKILLS[id]), name: id => (ctx.zh ? SKILLS[id].zh : SKILLS[id].name) }); };
+  const person = () => { dress(); const h = H(); return personCard(save.look, { zh: ctx.zh, level: h.level, sovereign: h.sovereign, art: id => skillArt(SKILLS[id], h.who), name: id => (ctx.zh ? SKILLS[id].zh : SKILLS[id].name) }); };
   function putOn(id) { const q = WEAR_ID[id]; if (!has(id)) { ask = ask === id ? '' : id; return; } ask = ''; const on = wears(q), k = q.slot === 'cloth' ? 'palette' : q.slot; hooks.look({ [k]: q.n ? (on ? 0 : q.n) : on ? '' : q.id }); near(on ? null : q.slot); } // it turns so that you see what you put on
   // Your own hero: the mirror stands here, with the clothes. Nothing is kept until you say so
   const mirror = createMirror({ t, icon, esc, save, audio: k => audio.play?.(k), show: own => hooks.look({}, { ...save.look, own }), turn(to, close) { back = 0; ctx.figure({ focus: close ? 'mirror' : null, hold: false, face: 'open' }); ctx.stage.face?.(to); }, light: k => ctx.stage.light?.(k), again() {} });

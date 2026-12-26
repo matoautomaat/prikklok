@@ -71,7 +71,7 @@ export function createShow({ w, C, me, audio, beasts = () => null, arms = () => 
   return {
     get ink() { return ink; }, all, walk, ears,
     before(F, dt) { guard(() => {
-      const S = of(F), f = F.fight || null, now = when(F); if (f && !ink && real(F)) tools(); if (f) hear(S, F, f, now); fill(S, F, f, now); if (S.worn !== F.P.gear) { S.worn = F.P.gear; S.stats = F.P.gear ? statsFor(F.P.gear) : null; }
+      const S = of(F), f = F.fight || null, now = when(F); S.who = F.P.look?.own && F.P.look.who !== 'masker' ? 'own' : F.P.look?.who || null; if (f && !ink && real(F)) tools(); if (f) hear(S, F, f, now); fill(S, F, f, now); if (S.worn !== F.P.gear) { S.worn = F.P.gear; S.stats = F.P.gear ? statsFor(F.P.gear) : null; }
       if (!real(F)) return; const busy = S.fell != null ? !!S.f.result : !!f && !f.over || !!S.f.hero.action; S.yaw = F.X.yaw; S.busy = busy; if (busy) S.pose ||= createPose(); S.pose?.pose(busy ? S.f : null, F.X, dt, { stats: S.stats || {}, alpha: 1, reduced: calm });
     }); if (broken > 4 && F.X.body) F.X.body = null; },
     after(F, dt) { guard(() => {

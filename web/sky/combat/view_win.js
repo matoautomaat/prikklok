@@ -72,7 +72,7 @@ export function createWinCard({ box, t, word, settings, open, learn = null, hero
       ...(d.materials || []).slice(0, 2).map(m => `<span class="rt-won-stuff" style="--jewel:${safe(m.color)}"><i>${stoneArt(m.id)}</i><b>+${m.n | 0}</b><small>${safe(m.name)}</small></span>`)].filter(Boolean).join('');
     const open_ = d.opened.map(id => t.lang === 'zh' ? SKILLS[id].zh : SKILLS[id].name);
     if (open_.length) rows.push(`<p class="rt-won-line is-good">${open_.length > 1 ? word('New spells: ', '新技能：') : word('New spell: ', '新技能：')}${safe(open_.join(word(', ', '、')))}</p>`);
-    const spell = parts.skill(d.mastery.filter(q => q.up)); if (spell) rows.push(spell.replace('rw-skill', list.some(g => !g.dust) ? 'rw-skill is-extra' : 'rw-skill'));
+    const spell = parts.skill(d.mastery.filter(q => q.up), h?.who); if (spell) rows.push(spell.replace('rw-skill', list.some(g => !g.dust) ? 'rw-skill is-extra' : 'rw-skill'));
     const goal = h?.gear ? goalOf(h) : null;
     if (d.reached) rows.push(`<p class="rt-won-line is-good">${word('You reached your goal', '目标达成')}</p>`);
     if (d.levels > 0 && learn) rows.push(`<div class="rw-next is-can"><span>${d.levels > 1 ? word(`${d.levels} points to learn with`, `获得 ${d.levels} 点技能点`) : word('1 point to learn with', '获得 1 点技能点')}</span><button type="button" class="rt-won-go" data-learn>${word('Learn', '学习')}</button></div>`); // BAG

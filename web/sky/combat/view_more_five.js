@@ -1,5 +1,6 @@
 // 50 Returning Shield · 51 Whirl · 52 Long Blue Blade · 54 Twin Star in the picture. When and where: rt_does_two.js;
 // tools and marks: spell_kit.js; see-through doubles: spell_doubles.js.
+import { paint } from './own_paint.js';
 import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
 import { clamp, smooth, mix, noise } from './spell_kit.js';
 import { POSE, BONES, LASTING } from './spell_pose.js';
@@ -67,12 +68,12 @@ function blade() {
 
 export default { ids: [50, 51, 52, 54], make(kit) {
   const V = kit.V, a = V(), b = V(), c = V(), d = V(), grip = V(), tip = V(), Y = V(0, 1, 0), doubles = createDoubles(kit, 1), path = Array.from({ length: 24 }, V);
-  const tips = [], pool = [], sweep = []; let rings = [], thrown = null, plate = null, spin = 0, big = null, long = 0, melt = 0, orb = 0, burst = null, caught = 0;
-  const mark = (x, y, z, r, edge, core, life = .7) => rings.push({ x, y, z, r, edge, core, life, t: 0 });
+  const tips = [], pool = [], sweep = []; let rings = [], thrown = null, plate = null, spin = 0, big = null, long = 0, melt = 0, orb = 0, burst = null, caught = 0, own = null;
+  const mark = (x, y, z, r, edge, core, life = .7) => rings.push({ id: kit.now, x, y, z, r, edge, core, life, t: 0 });
   const put = (l, p, most) => { l.unshift((pool.pop() || V()).copy(p)); while (l.length > most) pool.push(l.pop()); }, empty = l => { while (l.length) pool.push(l.pop()); };
   const sparks = (p, n, v, edge, core, cell = 'dot', size = .14) => { for (let i = 0; i < n; i++) { const q = i * 2.399; kit.fly({ cell, at: p, v: b.set(sin(q) * v, 1 + noise(i) * v, cos(q) * v), life: .45 + .2 * noise(i + 2), size, to: .03, edge, core, add: .6, g: 7, long: cell === 'dot' ? .05 : 0 }); } };
   function ground(dt) {
-    for (let i = rings.length; i--;) { const m = rings[i]; m.t += dt; if (m.t > m.life) { rings.splice(i, 1); continue; } const u = m.t / m.life, r = m.r * (1 - exp(-m.t * 11)); kit.style(m.edge, m.core, .9 * (1 - u * u), .5, .4 * u).hoop('wave', m.x, m.y, m.z, r * .72, r, { times: 4 }); }
+    for (let i = rings.length; i--;) { const m = rings[i]; m.t += dt; if (m.t > m.life) { rings.splice(i, 1); continue; } kit.as(m.id); const u = m.t / m.life, r = m.r * (1 - exp(-m.t * 11)); kit.style(m.edge, m.core, .9 * (1 - u * u), .5, .4 * u).hoop('wave', m.x, m.y, m.z, r * .72, r, { times: 4 }); }
   }
   // ---- 50: the shield itself flies, flat, and turns round itself
   function shield(F, dt) {
@@ -97,11 +98,11 @@ export default { ids: [50, 51, 52, 54], make(kit) {
     if (noise(kit.age * 53) > .55) { const q = kit.age * 9; kit.fly({ cell: 'grass', at: a.set(kit.p.x + sin(q) * r * .8, y + .1, kit.p.z + cos(q) * r * .8), v: b.set(cos(q) * 3, 2, -sin(q) * 3), life: .6, size: .16, to: .06, edge: 0x4a9a3a, core: 0xb8e078, add: .05, spin: 8, g: 4 }); }
   }
   // ---- 52
-  function forge() { big = new T.Mesh(blade(), new T.ShaderMaterial({ uniforms: { grow: { value: 0 }, melt: { value: 0 }, time: { value: 0 } }, vertexShader: bladeVertex, fragmentShader: bladeFragment, side: T.DoubleSide, transparent: true, depthWrite: true, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor })); big.frustumCulled = false; big.renderOrder = 6; big.userData.first = true; big.name = 'spell-blade'; big.matrixAutoUpdate = false; kit.scene.add(big); big.visible = false; }
+  function forge() { big = new T.Mesh(blade(), new T.ShaderMaterial({ uniforms: { grow: { value: 0 }, melt: { value: 0 }, time: { value: 0 } }, vertexShader: bladeVertex, fragmentShader: bladeFragment, side: T.DoubleSide, transparent: true, depthWrite: true, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor })); own = paint(big.material); big.frustumCulled = false; big.renderOrder = 6; big.userData.first = true; big.name = 'spell-blade'; big.matrixAutoUpdate = false; kit.scene.add(big); big.visible = false; }
   function edge(F, act, dt) {
     const on = F.hero.edge; if (on) { long = min(1, long + dt / .32); melt = 0; } else if (long > 0) { melt += dt / .55; if (melt >= 1) { long = 0; melt = 0; } }
     if (!(long > 0) || !kit.blade(grip, tip)) { if (big) big.visible = false; empty(tips); return; }
-    if (!big) forge();
+    if (!big) forge(); own.set(kit.ramp);
     big.visible = true; big.matrix.makeRotationFromQuaternion(kit.weapon.getWorldQuaternion(kit.q52 ||= new T.Quaternion())); big.matrix.setPosition(grip); big.matrixWorldNeedsUpdate = true; const u = big.material.uniforms; u.grow.value = smooth(long) * 1.02; u.melt.value = melt; u.time.value = kit.age;
     a.copy(tip).sub(grip).normalize(); b.copy(grip).addScaledVector(a, 3.2 * smooth(long) * (1 - melt));
     kit.style(0x1c6cf0, 0xc8f0ff, .4 * (1 - melt), .8).beam('glow', grip, b, .9, .7); if (long < 1 || melt > 0) { kit.style(0x3a9cff, 0xffffff, .9, .6).board('star', b, .9, undefined, kit.age * 3); if (noise(kit.age * 71) > .4) kit.fly({ cell: 'dot', at: b, v: c.set(noise(kit.age) - .5, 1.2, noise(kit.age * 3) - .5), life: .6, size: .13, to: .02, edge: 0x3a9cff, core: 0xffffff, add: .7 }); }
@@ -126,7 +127,7 @@ export default { ids: [50, 51, 52, 54], make(kit) {
       if (ev.skill === 52 && s === 'start') { mark(ev.at.x, y, ev.at.z, 2.4, 0x1c6cf0, 0xe8fbff, .8); long = .001; melt = 0; }
       if (ev.skill === 54 && s === 'peak') { burst = { x: ev.at.x, y, z: ev.at.z, r: ev.radius, t: 0 }; mark(ev.at.x, y, ev.at.z, ev.radius, 0xff9a20, 0xffffff, .9); d.set(ev.at.x, y + .9, ev.at.z); sparks(d, kit.low ? 9 : 16, 5, 0xffa830, 0xffffff, 'star', .26); if (!kit.reduced) kit.cam?.kick?.(18); }
     },
-    step(F, dt, H) { if (!big && F.stats.skills?.includes(52)) forge(); if (F.stats.skills?.includes(54)) doubles.warm(); const act = H.action, t = act ? act.t : 0; shield(F, dt); if (act?.skill === 51) whirl(act, t); else if (act?.kind !== 'swing') empty(sweep); edge(F, act, dt); star(act, t, dt); ground(dt); doubles.step(dt); },
+    step(F, dt, H) { if (!big && F.stats.skills?.includes(52)) forge(); if (F.stats.skills?.includes(54)) doubles.warm(); const act = H.action, t = act ? act.t : 0; kit.as(50); shield(F, dt); kit.as(51); if (act?.skill === 51) whirl(act, t); else if (act?.kind !== 'swing') empty(sweep); kit.as(52); edge(F, act, dt); kit.as(54); star(act, t, dt); ground(dt); kit.as(54); doubles.step(dt); },
     clear() { rings = []; burst = null; long = melt = caught = 0; empty(tips); empty(sweep); if (plate) plate.visible = false; if (big) big.visible = false; doubles.clear(); },
     dispose() { if (plate) disposeMesh(plate); if (big) { big.removeFromParent(); big.geometry.dispose(); big.material.dispose(); } doubles.dispose(); },
   };
