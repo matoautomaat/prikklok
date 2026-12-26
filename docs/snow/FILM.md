@@ -11,17 +11,19 @@ node tests/sky/snow/record.cjs out.mp4 [--song song.wav] [--jobs 4]             
 ```
 
 ## Please (files that are not E's)
-1. **The ice hill of "Two Sisters"** (`echo/rules/tales.js`, `at: [-46, -36.4]`, r 5.2, h 4.4) stands inside the castle: local (8, 6.6), through the right gate tower and the stair. The story, its three turning lights and the castle need another place, or the hill goes for as long as the palace stands.
-2. **The golden tree** at (-58, -14) in `places/skerry.js` stands 3 m before the lens in shot 5 and covers the eruption. In the test pictures it is moved to (-74, -2).
-3. **K.night**: during the film nobody else may set the hour (`main.js` sets it from time to time).
-4. While the film is on, `w.look.torch` is hers (a warm light between her and the lens); it is given back at the end.
+1. Decided by the lead: the old ice hill of "Two Sisters" goes (A), the golden tree of the coast moves to (-74, -2) (B). The test pictures already show it so.
+2. **K.night**: during the film nobody else may set the hour (`main.js` sets it from time to time).
+3. While the film is on, `w.look.torch` and `w.render` are wrapped (a warm light between her and the lens; a night that is a third brighter, stronger edges). Both are given back at the end.
+
+## Shots now (seconds)
+0-12 round the player to her face (large at 7.6), the palm, the light that runs | 12-22.8 the stair | 22.8-26 face and throwing arm | 26-30.6 low beside her, the ice climbs | 30.6-36 all of it, the lens goes in | 36-48 gates | 48-51 she large, the ice shoots up behind her, the lens rises | 51-54 wide, from behind | 54-62 come in | 62-66 the moon lifts them | 66-72 from above through the round opening | 72-75.4 half circle, the feather | 75.4-78 from hem to face | 78-90 open arms, then round and away | 90-93 the coast | 93-96 to you
 
 ## Other than in the brief
-- Shot 2: she walks beside the stair to local (-6, 18.9) and stays with her face to us; the look point stays nearer to her.
-- Shot 4: lower and farther, eye (.3, 1.1, 26) to (.7, 1.45, 24), fov 42 to 39: with 32 the two towers were outside the picture. She stands at z 18.4, turns to each tower and calls it with the hand on our side, then faces us for the eight columns.
+- Shot 4 is lower and wider (fov 42 to 39): with 32 both towers fell outside. She turns to each tower and calls it with the hand on our side, then faces us for the columns.
+- 48-51: she faces us, not her back; the back view comes with the wide shot at 51.
 - Shot 6: the half circle runs inward and ends 4.4 m from the middle: the end point of the brief lies against a column.
-- Shot 7: the eye rises along with the disc until 63.6, else one sees only its underside. At 66 she is under the edge of the roof for about .7 s and then comes out.
-- Shot 11: comes down over the basalt (local 6, 35), not past it.
+- 66: the lens is above the roof, not beside it, else she is hidden for .7 s. **For the castle: the opening in the terrace must stay free (r 3) and nothing may hang above it before T 69.**
+- Shot 11 comes down over the basalt, not past it.
 
 ## Tested
 `tests/sky/snow_film.test.mjs` (8 tests, the last one in Chromium): no holes, 21 beats of the hands within .1 s (springs included), every growth is called, the lens outside the (grey) ice, disc and both figures together, `pose(T)` the same from 0, from 96 and played, skip at 1, 40, 50, 95.
