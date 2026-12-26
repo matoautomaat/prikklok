@@ -6,6 +6,7 @@ import { createKit } from '../kit.js';
 import { fightPath, HUNT_VERSION, bad } from './profile_path.js';
 import { decodeTape } from './profile_codec.js';
 import { MAX_STEPS } from './rules.js';
+import './rt_horde.js'; // the demons come along with whoever needs a hall (rt_guests.js)
 import { carryOut } from './rt_carry.js';
 import { hallOf, strengthOf } from '../echo/rules/wicks.js';
 
