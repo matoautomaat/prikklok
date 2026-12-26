@@ -28,5 +28,5 @@ export default {
     if (s === 'land') { S.play(61, 'last', .72); S.play(61, 'over', .5, { lag: .12 }); }
   },
   // The finale: when each sound falls, for who plays it: [seconds, name, how loud, rate]. The same sounds; nothing between the silence and the first palm.
-  finale: [[LONG.join + .5, 'bell', .55, 1], [LONG.sky, 'hum', .5, 1], [LONG.arms[1] - 1.9, 'hum', .55, 1.122], [LONG.first, 'first', 1, .86], [LONG.rain[0] - .04, 'storm', .7, .82], [LONG.all, 'last', .8, .9], [LONG.all + .2, 'over', .6, .94]],
+  finale: [[LONG.join + .5, 'bell', .55, 1], [LONG.sky, 'hum', .5, 1], [LONG.arms[1] - 1.9, 'hum', .55, 1.122], [LONG.first, 'first', .85, .8], [LONG.rain[0] - .04, 'storm', .45, .82], [LONG.all, 'last', .8, .9], [LONG.all + .2, 'over', .6, .94]],
 };

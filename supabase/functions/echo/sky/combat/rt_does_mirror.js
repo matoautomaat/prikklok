@@ -42,7 +42,8 @@ function as(F, m, f) {
   SHARED.forEach((k, i) => { F[k] = own[i]; });
   try { f(); } finally { for (const k of ['fields', 'aids', 'events']) m[k] = F[k]; SHARED.forEach((k, i) => { F[k] = was[i]; }); }
   once(F, m, body);
-  for (const ev of m.events) if (ev.to !== m.p && (TO_ANIMAL.has(ev.type) || ev.type === 'shield')) F.events.push({ ...ev, mirror: true }); else F.events.push({ type: 'mirror', what: ev.type, copy: m.n, ev, x: ev.x, y: ev.y, z: ev.z, from: m.p, to: m.p, skill: 55, combo: 0, element: 'light' });
+  for (const ev of m.events) if (ev.type === 'finale') { const yaw = yawTo(F.player, ev.to); if (F.finale) F.finale.yaw = yaw; F.events.push({ ...ev, yaw, from: F.player }); } // FINALE: its blow ends the giant, but the long film is yours
+  else if (ev.to !== m.p && (TO_ANIMAL.has(ev.type) || ev.type === 'shield')) F.events.push({ ...ev, mirror: true }); else F.events.push({ type: 'mirror', what: ev.type, copy: m.n, ev, x: ev.x, y: ev.y, z: ev.z, from: m.p, to: m.p, skill: 55, combo: 0, element: 'light' });
   // Its light: so much power on one body and it breaks, however fast you cast. Without it 18 seconds of spells were worth more than two other ultimates.
   for (const ev of m.events) if (ev.type === 'hit' && ev.to?.max) { const n = (m.pool.dealt.get(ev.to) || 0) + ev.amount / F.stats.attack / (ev.to.boss ? GIANT : 1); m.pool.dealt.set(ev.to, n); if (n >= m.s.light) { m.pool.until = Math.min(m.pool.until, F.t + .5); m.pool.spent = true; for (const q of m.all) q.wait.length = 0; } }
   m.events.length = 0;

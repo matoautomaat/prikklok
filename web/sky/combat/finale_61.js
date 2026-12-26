@@ -10,7 +10,7 @@ const OVER = B.end + .2, END = B.end - .3, { max, floor, round } = Math, make = 
 const at = (d, r) => { const n = floor((d.length - 1) / r), out = new Float32Array(n); for (let i = 0; i < n; i++) { const x = i * r, j = floor(x), u = x - j; out[i] = d[j] * (1 - u) + d[j + 1] * u; } return out; }; // the same sound, lower or higher
 const sounds = {}; for (const [, name, , r] of sound.finale) sounds[name + round(r * 100)] = () => at(make[name](), r);
 export default {
-  id: 61, long: OVER, late: B.first - .42, sounds, rate: RATE,
+  id: 61, long: OVER, late: B.first - .7, sounds, rate: RATE,
   // x to the side, y up, z ahead: the figure sits 15 m behind him, looks over him and is 21 m high
   shots: [
     { from: 0, to: 1.6, on: 'me', ease: 'line', keys: [[0, [1.1, 1.35, 2.3], [0, 1.25, 0]], [1.6, [.7, 1.3, 1.9], [0, 1.28, 0]]] }, // his hands
@@ -30,8 +30,8 @@ export default {
       step(t, dt) {
         if (!P.on) return; P.on.t = t - dt; P.on.near = t >= 5.6 && t < B.hush - .05 ? 4 : t >= 1.6 && t < 5.6 || t >= B.all - .3 && t < B.all + .85 ? Math.hypot(E.x - S.me.p.x, E.y - S.me.p.y, E.z - S.me.p.z) + 1.6 : 0; /* where the giant is not in the picture only he stands before the figure */ /* the clock of the film, also when it runs slow */ P.step(F, dt, F.hero); if (P.on) S.dark(.72 * P.on.s.sky * (1 - .55 * P.on.s.all));
         for (const [when, name, loud, r] of sound.finale) if (S.at(when)) S.play(name + round(r * 100), loud);
-        if (S.at(B.first)) { S.shake(.5); S.flash(.35, 0xffe9b0); } if (S.at(B.all)) S.flash(.4, 0xffe9b0); if (t > B.rain[0] && t < B.rain[1]) S.shake(.05);
-        if (t > B.first && t < B.all) S.foe.mood('hit'); else if (t >= B.all) S.foe.mood('daze'); S.foe.push(.8 * S.span(B.first, B.first + .2));
+        if (S.at(B.first)) { S.shake(.16); S.flash(.2, 0xffe9b0); } if (S.at(B.all)) S.flash(.3, 0xffe9b0);
+        if (t > B.first - .1) S.foe.mood('daze'); S.foe.push(.5 * S.span(B.first, B.first + .9)); // it sinks down under the weight, it is not thrown
       },
       dispose() { if (BONES.finale === hands) delete BONES.finale; P.dispose(); },
     };
