@@ -21,6 +21,7 @@ import { fightPath } from '../../web/sky/combat/profile_path.js';
 import { beginCombat, beginOpen } from '../../web/sky/combat/profile_record.js';
 import * as deep from '../../web/sky/combat/profile_depths.js';
 import { HUNT_VERSION } from '../../web/sky/combat/profile_version.js';
+import { theirs } from '../../web/sky/combat/rt_gap.js';
 import { HARDER, weightOf } from '../../web/sky/combat/rt_beat.js';
 import { enemy } from '../../web/sky/combat/rt_threats.js';
 import { behind, forceOn, keen, mostOn } from '../../web/sky/combat/rt_keen.js';
@@ -73,7 +74,7 @@ for (const land of lands) test(`${land}: the service plays it again with the sam
   for (const way of ['open', 'along', 'spawn']) {
     let ok = false;
     for (const w of list) {
-      const G = await world(way === 'along' ? w.level + 9 : w.level), ask = { land, version: HUNT_VERSION, map: C.seed }; let d = null, ticket = null;
+      const G = await world(way === 'along' ? w.level + 1 : w.level), ask = { land, version: HUNT_VERSION, map: C.seed }; let d = null, ticket = null;
       if (way === 'spawn') { for (let i = 0; i < 8 && !d; i++) { const h = C.homes.find(q => q.id === w.home), a = i * .8, x = h.x + Math.sin(a) * 3, z = h.z + Math.cos(a) * 3, y = floorAt(C, x, z, h.y + 1); if (!Number.isFinite(y)) continue;
         d = await beginCombat(G, { C, W: null, land, player: Object.assign(newRunner('me'), { x, y, z, yaw: 0 }), enemies: [{ id: w.id, species: w.species, x: h.x, y: h.y, z: h.z, yaw: 0 }] }).catch(e => { if (!['bad', 'far'].includes(e.code)) throw e; return null; }); } }
       else {
@@ -81,7 +82,7 @@ for (const land of lands) test(`${land}: the service plays it again with the sam
         d = near(C, w, (me, it) => beginOpen(G, { C, player: Object.assign(newRunner('me'), me, { ground: true }), ticket: { hunt: a.hunt, setup: a.setup }, animals: [it], at: G.now, along: way === 'along' }));
       }
       if (!d) continue;
-      const { F } = d, e = F.primary, say = `${land} ${way} ${w.species} ${w.level}`; on(F, e, say); if (way === 'along') { assert.equal(e.level, partOf(w.level + 9, w.level)); assert.equal(e.lives, w.level); }
+      const { F } = d, e = F.primary, say = `${land} ${way} ${w.species} ${w.level}`; on(F, e, say); if (way === 'along') { assert.equal(e.level, partOf(w.level + 1, w.level)); assert.equal(e.lives, w.level); }
       const saved = structuredClone(G.db.S.players.me); let sent = null; const real = G.do; G.do = async (action, args) => { if (action === 'huntEnd') sent = copy(args); return real(action, args); };
       play(d); G.now += F.frame * 17 + 500; if (!F.result) continue; const out = await d.finish();
       assert.equal(!!out.won, F.result === 'win', say); if (ticket) { const r = await serverEngine.open({ ...ticket, charge: {} }, sent.open, sent.tape, 7200); assert.deepEqual([r.tick, r.result, r.left], [F.frame, F.result, F.primary.hp / F.primary.max], say); } assert.ok(saved);
@@ -96,7 +97,7 @@ test('a room of Lantern Deep keeps its own measure', () => {
   for (const floor of [3, 9, 17]) {
     const room = roomAt({ seed: 5, base: 20, floor, room: 0 }), stats = { ...aloneStats({ attack: 1, hp: 900, speed: 1, level: 20, skills: [], defence: 0, resist: 0, crit: 0, critDamage: 1.5, cdr: 0, attackSpeed: 1, elemental: 0 }) }, t = { version: HUNT_VERSION, map: deep.mapOf(room.layout), stats, room, boons: [], hp: 900 };
     const { F } = fightPath(deep.courseOf(room.layout), deep.setupOf(t)); assert.ok(F.enemies.length);
-    for (const e of F.enemies) { assert.ok(e.life > 0); assert.equal(keen(F, e), null); assert.equal(forceOn(F, e), 1); assert.equal(behind(F, e), 0); assert.equal(mostOn(F, e), Infinity); const wild = { ...e, life: undefined }; if (e.level > 8) assert.ok(weightOf(F, e) < weightOf(F, wild) / forceOn(F, wild)); }
+    for (const e of F.enemies) { assert.ok(e.life > 0); assert.equal(keen(F, e), null); assert.equal(forceOn(F, e), 1); assert.equal(behind(F, e), 0); assert.equal(mostOn(F, e), Infinity); const wild = { ...e, life: undefined }; if (e.level > 8) assert.ok(weightOf(F, e) < weightOf(F, wild) / forceOn(F, wild) / theirs(F, wild)); }
   }
 });
 test('and so do the Hundred Wicks', () => {

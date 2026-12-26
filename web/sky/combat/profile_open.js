@@ -65,7 +65,7 @@ export function placeOpen(C, { animals, stats, land }, open) {
   if (echo) {
     const at = grounded(position(echo));
     if (distance(enemies[0], at) > REACH.echo || !visible(enemies[0], at)) bad('far');
-    enemies.push({ ...at, id: 'echo', species: lead.species, level: beside ? partOf(stats.level, lead.level) : lead.level, family: lead.family, capturable: false });
+    enemies.push({ ...at, id: 'echo', species: lead.species, level: beside ? partOf(stats.level, lead.level) : lead.level, family: lead.family, capturable: false, ...((lead.tale || lead.elder) && { tale: true }) }); // GAP: the Echo of one that stands firm stands firm too
   }
   return { start, enemies, clock };
 }

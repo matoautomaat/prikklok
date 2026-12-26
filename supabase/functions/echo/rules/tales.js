@@ -7,7 +7,7 @@
 //   steps  in order, each as a step of a home (habitat.js: turn, repeat, place, light, route) + { say: [en, zh] | null when it is done, label, keeps, by }
 //          route + { tops: how high each stone is, tide: true (the low ones go under now and then), clock: s from the first to the last, late: what you hear when that is over }
 //          fight: who stands there is in tale_foes.js; the service saw them fall
-//   lift   { r, h }: so far round the middle the corner stands so high     later  [[en, zh], ...]   what she says when you come by again
+//   a step may have its own at: she asks for it there      lift   { r, h }: so far round the middle the corner stands so high     later  [[en, zh], ...]   what she says when you come by again
 import { check, nearStep } from './habitat.js';
 import { HOMES, allFell } from './tale_foes.js';
 
@@ -104,15 +104,16 @@ export const TALES = [
     later: [['Shh. Chapter nine. He is crying a little.', '嘘，第九章了，他有点想哭。'], ['He dusts now. With his tail.', '他现在会掸灰了，用尾巴。'], ['I came for one book. That was a long time ago.', '我本来只想借一本书，那是很久以前的事了。']],
   },
   {
-    id: 'carpet', land: 'bellwater', at: [16.5, 40.5], r: 10, who: ['Samira', '茉娅'], title: ['The Trader from the Palace', '宫里来的小贩'],
+    id: 'carpet', land: 'bellwater', at: [16.5, 40.5], r: 10, far: [[30, 90.8]], // her stall, and from the lamps on the top of the Bell Spire (C.spire.princess)
+    who: ['Samira', '茉娅'], title: ['The Trader from the Palace', '宫里来的小贩'],
     clue: ['There is a new trader by the harbour. Sells lamps, gives the apricots away for nothing, and never saw a coin in her life.', '码头边来了个新摊贩。卖灯，杏子却白送，像是一辈子没见过铜钱。'],
     steps: [
       { kind: 'route', order: true, clock: 19, tops: [0.85, 1.5, 2.15, 2.15, 1.6, 1.0], points: [[19.1, 44.8], [20.9, 42.8], [21.5, 40.2], [20.6, 37.7], [18.6, 35.9], [15.9, 35.5]], r: 1.05, keeps: 'roofs', ask: ['Shh! The palace is looking for me. Over the roofs, quick, before they turn the corner!', '嘘！宫里的人在找我。从棚顶上走，快，趁他们还没拐过来！'], late: ['Too slow, they are round the corner. Hide, and once more!', '慢了，他们拐过来了。躲一躲，再来一次！'], say: ['Ha! You run like somebody who has stolen bread. Oh no. Now those two have my purse!', '哈！你跑起来像偷过面包的人。哎呀，那两个家伙拿了我的钱袋！'] },
-      { kind: 'fight', keeps: 'purse', say: ['Thank you. I would have paid them. Nobody ever told me what things cost.', '谢谢你。我差点就付钱了，从没有人告诉过我东西要多少钱。'] },
-      { kind: 'turn', parts: [{ at: [13.4, 41.6], n: 5, from: 0, goal: 3 }, { at: [14.6, 43.4], n: 5, from: 4, goal: 2 }, { at: [16.6, 44.3], n: 5, from: 1, goal: 4 }], r: 1.5, keeps: 'lamps', label: ['Rub the lamp', '擦一擦灯'], ask: ['Rub them until each lamp has the colour of its own cushion. One of them knows the way home, and the way out.', '擦一擦，让每盏灯和自己的坐垫一个颜色。其中一盏认得回家的路，也认得出去的路。'], say: null },
+      { kind: 'fight', keeps: 'purse', say: ['Thank you! But they will be back. I know where no guard climbs: the top of the Bell Spire. Come and find me there!', '谢谢你！可他们还会回来的。有个地方卫兵爬不上去：钟石峰顶。来那儿找我吧！'] },
+      { kind: 'turn', at: [30, 90.8], parts: [{ at: [27.5, 92.7], n: 5, from: 0, goal: 3 }, { at: [32.5, 92.7], n: 5, from: 4, goal: 2 }, { at: [33.7, 90.4], n: 5, from: 1, goal: 4 }], r: 1.5, keeps: 'lamps', label: ['Rub the lamp', '擦一擦灯'], ask: ['Rub them until each lamp has the colour of its own cushion. One of them knows the way home, and the way out.', '擦一擦，让每盏灯和自己的坐垫一个颜色。其中一盏认得回家的路，也认得出去的路。'], say: null },
     ],
     say: [['It floats! Only a hand high. But it floats.', '飞起来了！只有一掌高，可它真的飞起来了。'], ['In the palace every door opens for me. Except the front one.', '宫里每扇门都为我开，除了大门。'], ['I want to know what the world smells like before I am told whom to marry.', '在别人告诉我该嫁给谁之前，我想先闻闻这个世界是什么味道。']],
-    text: ['A trader who gave everything away, a carpet that wanted to be somewhere else, and three lamps. She had climbed out over the palace wall.', '一个什么都白送的小贩，一条总想去别处的毯子，三盏灯。她是翻过宫墙出来的。'],
+    text: ['A trader who gave everything away, a carpet that wanted to be somewhere else, and three lamps on top of the Bell Spire. No palace wall is as high as that.', '一个什么都白送的小贩，一条总想去别处的毯子，钟石峰顶的三盏灯。宫墙可没有这么高。'],
     later: [['Two coins for a lamp? Or two lamps for a coin? I always forget.', '两枚铜钱一盏灯？还是两盏灯一枚铜钱？我老是忘。'], ['I bought a pear today. With money! I counted it myself.', '今天我买了一个梨。用钱买的！我自己数的。'], ['The carpet likes you. It never lies flat for the guards.', '毯子喜欢你。对着卫兵，它从来不肯躺平。']],
   },
   {

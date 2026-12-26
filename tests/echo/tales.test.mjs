@@ -84,3 +84,7 @@ test('the second four: open ground, their own steps, and a clock that a slow pho
   }
   assert.ok(TALE.carpet.steps.some(s => s.kind === 'fight') && TALE.archer.steps[0].kind === 'fight', 'the player fights for these two');
 });
+test('Samira hides on the top of the Bell Spire: her lamps lie on the flat terrace, away from the chest and the slide', async () => {
+  const m = await import('../../web/sky/places/bellwater.js'), C = (m.makeCourse ?? m.default)({ level: 2 }), P = C.spire.princess, row = TALE.carpet; assert.deepEqual(row.far, [[P.x, P.z]]); const lamps = row.steps.at(-1); assert.deepEqual(lamps.at, [P.x, P.z], 'she asks for it up there');
+  for (const q of lamps.parts) { assert.ok(Math.hypot(q.at[0] - P.x, q.at[1] - P.z) < P.r, 'within her place'); assert.ok(Math.abs(C.ground(...q.at) - P.y) < .1, 'on the terrace'); assert.ok(Math.hypot(q.at[0] - 25.15, q.at[1] - 89.2) > 2.5 && Math.hypot(q.at[0] - 30, q.at[1] - 81.6) > 5); }
+});

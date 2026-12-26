@@ -1,10 +1,11 @@
 // 59 Iron Courier: you whistle, an old delivery van races in, stands up as a machine and fights beside you for a while with its cannon.
 // Numbers: echo/rules/spells_more.js. No picture, no clock, chance only from the fight; the service plays it again.
 //   It has no life, nothing can hit it and no animal looks at it: it stands in no list of the fight, only in F.hero.courier.
-//   Ticks from the cast: in .. post the van drives (whoever stands on its line is pushed aside), post .. up it changes, up the first heavy step, roar .. free it roars.
+//   Ticks from the cast: in .. post the van drives right over the one you fight (everyone in its lane is hit once, as it reaches him), post .. up it changes, up the first heavy step, roar .. free it roars.
 //   Then by itself: it keeps its distance beside you, one shell every `every` ticks, a stomp for who stands at its feet, three shells to end with, and it leaves.
-//   What it tells (`spell`): start (at: where it stops), pulse = it fires (n, targets, flies: seconds, from: where it stands), land = a shell bursts there, peak = it stamps or roars (what), end = it folds and drives off.
+//   What it tells (`spell`): start (at: where it stops), pulse = it fires (n, targets, flies: seconds, from: where it stands), land = a shell bursts there, peak = it stamps, roars or runs someone over (what), end = it folds and drives off.
 import { Math } from './rt_exact.js';
+import { broad } from './rt_broad.js';
 import { DT, clamp, disc, dist, emit, spot, trace, turn, yawTo } from './rt_space.js';
 
 const even = v => (Math.round(v * 65536) || 0) / 65536, ease = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
@@ -14,25 +15,35 @@ const tell = (F, m, stage, more = {}) => emit(F, 'spell', more.to || m.p, { skil
 const ground = (F, x, z, y) => { const f = F.floor(x, z, y); return Number.isFinite(f) && Math.abs(f - y) < 2 ? f : y; };
 
 const BESIDE = [.95, -.95, 1.3, -1.3, 1.75, -1.75, 2.4, -2.4], BEHIND = [1.75, -1.75, 2.1, -2.1, 1.4, -1.4, 2.5, -2.5, .95, -.95]; // before a giant: on your far side from it, or its body hangs before the change
-// Where it stops and which way it comes: beside you, on the side with the most room; through the animals and round to its place. Before a giant it comes from beside and behind you, never through the lens.
+// Where it stops and which way it comes: beside you, on the side with the most room; right through the one you fight, a giant too, and round to its place.
+const CLOSE = 2.5; // its middle never comes nearer to you than this
 export function road(F, yaw) {
   const p = F.player, y = F.hero.land ?? p.y, big = F.enemies.some(e => alive(e) && e.boss); let post = null, side = 1, most = -1;
   for (const o of big ? BEHIND : BESIDE) { const q = trace(F, p, yaw + o, 3.9, y), room = dist(p, q); if (room > most + .3) { most = room; post = q; side = o > 0 ? 1 : -1; } if (room > 3.6) break; }
-  const e = alive(F.target) ? F.target : F.enemies.filter(alive).sort((a, b) => dist(p, a) - dist(p, b))[0], c = spot(p, e ? yawTo(p, e) : yaw, clamp(e ? dist(p, e) : 4, 2.9, 6));
-  const from = big ? trace(F, p, yaw + side * 2.05, 13, y) : trace(F, { x: c.x, y: ground(F, c.x, c.z, y), z: c.z }, yaw - side * 1.3, 13), mid = big ? spot(p, yaw + side * 1.55, 5.2) : { x: 2 * c.x - (from.x + post.x) / 2, z: 2 * c.z - (from.z + post.z) / 2 };
-  return { from, mid, post, side, face: big ? turn(yaw) : yawTo(post, e || spot(p, yaw, 5)), big }; // before a giant it looks the way you look: so you see its face past the giant; after the roar it turns to it
+  const e = alive(F.target) ? F.target : F.enemies.filter(alive).sort((a, b) => dist(p, a) - dist(p, b))[0], c = spot(p, e ? yawTo(p, e) : yaw, clamp(e ? dist(p, e) : 4, CLOSE, 8));
+  const from = trace(F, { x: c.x, y: ground(F, c.x, c.z, y), z: c.z }, yaw - side * 1.3, 13), mid = { x: 2 * c.x - (from.x + post.x) / 2, z: 2 * c.z - (from.z + post.z) / 2 };
+  return { from, mid, post, side, prey: e || null, face: big ? turn(yaw) : yawTo(post, e || spot(p, yaw, 5)), big }; // before a giant it looks the way you look: so you see its face past the giant; after the roar it turns to it
 }
 export function along(r, k) { // k 0..1 of the drive: fast in, and it brakes
   const u = 1 - (1 - k) * (1 - k), v = 1 - u, x = v * v * r.from.x + 2 * v * u * r.mid.x + u * u * r.post.x, z = v * v * r.from.z + 2 * v * u * r.mid.z + u * u * r.post.z;
   const way = Math.atan2(v * (r.mid.x - r.from.x) + u * (r.post.x - r.mid.x), v * (r.mid.z - r.from.z) + u * (r.post.z - r.mid.z));
   return { x, z, way, yaw: way + turn(r.face - way) * ease((k - .5) / .5) }; // its back swings out: a drift
 }
+// Its lane is the van you see: half its width and what the other one is wide; a little before its bumper and behind it.
+const LANE = { half: .95, long: 1.7, body: .5, steer: .2 };
+export function under(p, way, e, size = 1) { const x = e.x - p.x, z = e.z - p.z, s = Math.sin(way), c = Math.cos(way), r = e.boss ? broad(e) : LANE.body; return Math.abs(x * c - z * s) < LANE.half * size + r && Math.abs(x * s + z * c) < LANE.long * size + r; }
 function drive(F, m, a, n, s, T) {
-  const k = clamp((n - s.in) / (s.post - s.in), 0, 1), q = along(m.road, k), p = m.p; p.y = ground(F, q.x, q.z, p.y); p.x = even(q.x); p.z = even(q.z); p.yaw = even(q.yaw);
+  const r = m.road, k = clamp((n - s.in) / (s.post - s.in), 0, 1), e = r.prey;
+  if (k < .3 && alive(e) && !m.met.has(e)) { // it steers after the one it is coming for, until just before it is there
+    const c = spot(F.player, yawTo(F.player, e), clamp(dist(F.player, e), CLOSE, 8)), x = 2 * c.x - (r.from.x + r.post.x) / 2 - r.mid.x, z = 2 * c.z - (r.from.z + r.post.z) / 2 - r.mid.z, far = Math.hypot(x, z), u = far > LANE.steer ? LANE.steer / far : 1; r.mid.x = even(r.mid.x + x * u); r.mid.z = even(r.mid.z + z * u);
+  }
+  const q = along(r, k), p = m.p; p.y = ground(F, q.x, q.z, p.y); p.x = even(q.x); p.z = even(q.z); p.yaw = even(q.yaw);
   if (n <= s.in || k >= 1) return;
-  for (const e of T.foesOf(F)) if (!m.met.has(e) && dist(p, e) < 1.75 + (e.boss ? .95 : 0) && Math.abs(e.y - p.y) < 2.5) {
+  for (const e of T.foesOf(F)) if (!m.met.has(e) && Math.abs(e.y - p.y) < 2.5 && under(p, q.way, e, r.big ? 1.3 : 1)) {
     m.met.add(e); const off = turn(yawTo(p, e) - q.way) >= 0 ? 1 : -1, from = { x: p.x, y: p.y, z: p.z };
-    T.send(F, e, 59, q.way + off * 1.05, 1.7, { down: .7, high: .5 }); T.blow(F, e, 59, s.rush, { from, secondary: true });
+    tell(F, m, 'peak', { what: 'bump', targets: [e.id], to: { x: e.x, y: e.y, z: e.z }, at: { x: e.x, y: e.y, z: e.z }, yaw: q.way });
+    if (!e.boss) T.send(F, e, 59, q.way + off * .9, 2.8, { down: .9, high: .9 }); T.blow(F, e, 59, s.rush * (e === r.prey ? 1 : s.others), { from, heavy: true });
+    if (e.boss && alive(e) && !e.broken) e.stagger = Math.min(98, Math.max(e.stagger, e.stagger + s.jolt)); // a giant stays where it is, but it feels it
   }
 }
 

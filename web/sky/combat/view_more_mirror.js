@@ -1,8 +1,8 @@
-// The picture of 55 Mirror Self. A tall round mirror of light opens beside you, your reflection steps out while the glass breaks, and it fights on
-// beside you. It looks exactly like you: the same person, clothes, weapon and shield (people.js, view_carry.js), solid, in the same light, moved by the same hands
+// The picture of 55 Mirror Self. Three tall round mirrors of light open round you, a reflection steps out of each while the glass breaks, and they fight on
+// beside you: figure() is one of them, made three times. It looks exactly like you: the same person, clothes, weapon and shield (people.js, view_carry.js), solid, in the same light, moved by the same hands
 // (view_pose.js) on a small pretend fight, with the same cuts (view_look.js) and the same spells in the same colours. Only while it steps out and when it falls apart
-// in light lies a sheen of glass over it. Which of the two are you? Under the copy lies a thin ring of light; it blinks when its time is nearly over.
-// The rules: rt_does_mirror.js; it lives in F.hero.mirror. Everything is made while you still walk.
+// in light lies a sheen of glass over it. Which of the four are you? Under the copy lies a thin ring of light; it blinks when its time is nearly over.
+// The rules: rt_does_mirror.js; they live in F.hero.mirror.all. Everything is made while you still walk, one figure after the other.
 import { SkinnedMesh, ShaderMaterial, Matrix4, Sphere, DetachedBindMode, CustomBlending, OneFactor, OneMinusSrcAlphaFactor } from '../../vendor/three-0.188.0/three-wok.min.js';
 import { cell, clamp, smooth, mix, noise } from './spell_kit.js';
 import { createPose } from './view_pose.js';
@@ -14,7 +14,7 @@ import { POSE } from './spell_pose.js';
 import { WAYS, waysOf } from './view_look.js';
 import { lightOf } from './rt_wand.js';
 import { HUE, whip } from './view_wand.js';
-import { door } from './rt_does_mirror.js';
+import { COPIES, doors } from './rt_does_mirror.js';
 const { sin, cos, exp, min, max, PI, hypot, atan2 } = Math, TAU = PI * 2;
 const RING = 0xffe9b0, EDGE = 0x7fb2dc, SILVER = 0xdcecfa, WHITE = 0xffffff, DEEP = 0x4d78b5, TALL = 1.12, WIDE = .66, SHARDS = 22, SHEEN = .5, FALL = .5;
 cell('mirror', 16, 16, (g, w, h) => { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); });
@@ -51,6 +51,14 @@ void main(){
 }`;
 
 export default { ids: [55], make(kit) {
+  const all = Array.from({ length: COPIES }, (_, n) => figure(kit, n)); let time = 0;
+  return {
+    event(ev, F) { all[ev.copy || 0]?.event(ev, F); },
+    step(F, dt, H) { time = F.stats.skills?.includes(55) ? time + 1 : 0; const now = H.mirror || H.action?.skill === 55; all.forEach((q, n) => q.step(F, dt, H, now || time > n * 20)); }, // a third of a second between making one and the next: no hitch
+    clear() { for (const q of all) q.clear(); }, dispose() { for (const q of all) q.dispose(); },
+  };
+} };
+function figure(kit, n) {
   const { V, style } = kit, people = kit.w?.people, a = V(), b = V(), c = V(), d = V(), X = V(), at = V(), rows = Array.from({ length: 26 }, V);
   const GROUND = { look: 'grass' }, body = { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vy: 0, vz: 0, ground: GROUND, dead: 0 };
   let me = null, cast = null, coat = null, pose = null, gear = null, suit = null, worn = null, trail = null, extra = {}, puppet = null, of = null, clock = 0, sum = '', glass = [], burst = null, inside = null, left = 0, told = [], sheen = 0, mirror = null, held = null, held0 = '', shade = false, cut = null;
@@ -61,7 +69,7 @@ export default { ids: [55], make(kit) {
     const L = kit.you?.look; if (!people?.make || !L) return false; const now = JSON.stringify([kit.you.who, L]);
     if (me && sum === now) return true;
     if (me) { people.dress(me, L); sum = now; return true; }
-    sum = now; me = people.make('mirror', L, { me: true }); /* me: the same fine pictures as you */ me.root.visible = false; me.busy = true;
+    sum = now; me = people.make('mirror' + (n ? n + 1 : ''), L, { me: true }); /* me: the same fine pictures as you */ me.root.visible = false; me.busy = true;
     pose = createPose(); gear = armory(me, { bare: true }); trail = bladeTrail(kit.ink);
     cast = kit.again({ you: me, cam: null, input: null, copy: true }); cast.warm();
     return true;
@@ -78,7 +86,7 @@ export default { ids: [55], make(kit) {
     if (coat) { coat.visible = seen && k > .01; const u = coat.material.uniforms; u.k.value = k; u.t.value = clock; u.burst.value = burst; u.foot.value = y; }
     return m;
   }
-  function foot(on, x, y, z) { if (on || shade) kit.w?.shadow?.(1, x, y, z, on); shade = on; } // the same soft shade on the ground as under you (0)
+  function foot(on, x, y, z) { if (on || shade) kit.w?.shadow?.(1 + n, x, y, z, on); shade = on; } // the same soft shade on the ground as under you (0)
   function hide() { if (me) me.root.visible = false; if (coat) coat.visible = false; foot(false, body.x, body.y, body.z); }
 
   // ---- the glass
@@ -118,7 +126,7 @@ export default { ids: [55], make(kit) {
 
   return {
     event(ev, F) {
-      const s = ev.stage, m = F.hero.mirror;
+      const s = ev.stage, m = F.hero.mirror?.all[n];
       if (s === 'start') { across(); const g = kit.ground(ev.at.x, ev.at.z, ev.at.y); shatter(ev.at.x, g + TALL + .05, ev.at.z, kit.low ? 14 : SHARDS, WIDE, 1); sheen = SHEEN; body.x = ev.at.x; body.y = ev.at.y; body.z = ev.at.z; body.yaw = ev.yaw; if (m) of = null; }
       if (s === 'end') { across(); left = FALL; shatter(body.x, body.y + .95, body.z, kit.low ? 12 : 18, .35, .7); }
       if (s === 'land' && ev.from) { across(); shatter(ev.from.x, ev.from.y + .95, ev.from.z, 6, .3, .5); sheen = SHEEN * .7; body.x = ev.at.x; body.y = ev.at.y; body.z = ev.at.z; }
@@ -126,17 +134,17 @@ export default { ids: [55], make(kit) {
         burst = { t: 0, n: F.frame % 97, r: .95 * big, x: e.x + dx / l * near, y: Math.min(a.y, e.y + 1.3), z: e.z + dz / l * near, g: kit.ground(e.x, e.z, e.y) + .05 }; burst.y += .3; burst.gx = burst.x; burst.gz = burst.z; for (const v of 'xyz') burst[v] += kit.back[v] * (e.boss ? 2 : .5); /* before its body, not in it */
         for (let i = 0; i < (kit.low ? 4 : 7); i++) { const t = noise(i + F.frame % 31) * TAU; kit.fly({ cell: 'puff', at: d.set(burst.gx + sin(t) * .3, burst.g + .12, burst.gz + cos(t) * .3), v: c.set(sin(t) * 2.3 * big, .35, cos(t) * 2.3 * big), life: .55, size: .25, to: .95 * big, edge: 0x8fa0b0, core: 0xe6edf2, add: 0, alpha: .4, cut: .7, drag: 2.5 }); } }
     },
-    step(F, dt, H) {
-      clock += dt; const mine = F.stats.skills?.includes(55); if (!mine && !H.mirror && !glass.length && left <= 0 && !burst) { if (me) drop(); return; }
+    step(F, dt, H, may) {
+      clock += dt; const mine = F.stats.skills?.includes(55) && (may || !!me); if (!mine && !H.mirror?.all[n] && !glass.length && left <= 0 && !burst) { if (me) drop(); return; }
       if (mine && ready()) { polishOn(); const arms = [kit.stats?.family, kit.stats?.tint, kit.stats?.shield, kit.stats?.shieldTint].join(); if (arms !== held0 && me.bones) { held0 = arms; gear.update(blank(F, null), { stats: kit.stats || {} }, clock); } } // (what it holds is made before you see it)
       left = max(0, left - dt); sheen = max(0, sheen - dt);
-      const A = H.action, m = H.mirror, opening = A?.skill === 55 && !A.paid;
+      const A = H.action, m = H.mirror?.all[n], opening = A?.skill === 55 && !A.paid;
       if (opening) { // before it steps out: seen in the glass, coming nearer
-        const u = clamp(A.t / A.contact), q = mirror?.a === A ? mirror : (mirror = { a: A, ...door(F, A.yaw) }), g = kit.ground(q.x, q.z, q.y), o = smooth((u - .2) / .25); across(); const come = smooth((u - .42) / .3); at.set(q.x - kit.back.x * .5 * come, g + TALL + .06, q.z - kit.back.z * .5 * come); // it comes to stand before the glass, nothing over its face
+        const u = clamp(A.t / A.contact), q = mirror?.a === A ? mirror : (mirror = { a: A, ...doors(F, A.yaw)[n] }), g = kit.ground(q.x, q.z, q.y), o = smooth((u - .2) / .25); across(); const come = smooth((u - .42) / .3); at.set(q.x - kit.back.x * .5 * come, g + TALL + .06, q.z - kit.back.z * .5 * come); // it comes to stand before the glass, nothing over its face
         if (u > .2) pane((u - .2) / .28, clamp((u - .84) / .16), 1); style(EDGE, WHITE, .5 * o, .5).flat('glow', q.x, g, q.z, .9);
-        if (u > .16 && u < .42) { const k = 1 - Math.abs(u - .28) / .14; kit.hand(a); style(SILVER, WHITE, k, .9).board('star', a, .7 * k); style(EDGE, WHITE, .8 * k, .6).board('ring', a, .3 + (u - .16) * 4); }
+        if (!n && u > .16 && u < .42) { const k = 1 - Math.abs(u - .28) / .14; kit.hand(a); style(SILVER, WHITE, k, .9).board('star', a, .7 * k); style(EDGE, WHITE, .8 * k, .6).board('ring', a, .3 + (u - .16) * 4); }
         const seen = smooth((u - .42) / .2); if (me && u > .42) { Object.assign(body, { x: q.x, y: g, z: q.z, vx: 0, vz: 0 }); inside = Object.assign(inside || {}, A, { skill: 'glass', t: (u - .42) / .5 }); puppet = blank(F, inside); show(F, dt, q.x - kit.back.x * .28 * (1 - come), g, q.z - kit.back.z * .28 * (1 - come), A.yaw, puppet, 1, 1 - .75 * seen); } else hide();
-        kit.light(0xbfe0ff, .5 * o, at); pieces(dt); return;
+        if (!n) kit.light(0xbfe0ff, .5 * o, at); pieces(dt); return;
       }
       if (m && !m.gone && me) {
         const p = m.p, k = 1 - exp(-28 * dt), far = hypot(p.x - body.x, p.z - body.z) > 2.2; if (far) { body.x = p.x; body.z = p.z; body.y = p.y; }
@@ -145,9 +153,9 @@ export default { ids: [55], make(kit) {
         if (of !== m) { of = m; trail.reset(); puppet = blank(F, null); } Object.assign(puppet, { hero: m.h, player: m.p, target: m.foe, primary: m.foe || F.primary, fields: m.fields, aids: m.aids, t: F.t, frame: F.frame, result: null });
         const soon = m.until - F.t, w = held = show(F, dt, body.x, body.y, body.z, body.yaw, puppet, sheen / SHEEN, .6 * sheen / SHEEN);
         if (w && !m.h.rage) arms(m, w, F);
-        style(RING, WHITE, soon < 1.5 ? .35 + .35 * sin(clock * 20) : .7, .8).hoop('line', body.x, body.y, body.z, .43, .5, { fine: 2 }); // which of the two is not you
+        style(RING, WHITE, soon < 1.5 ? .35 + .35 * sin(clock * 20) : .7, .8).hoop('line', body.x, body.y, body.z, .43, .5, { fine: 2 }); // which of the four is not you
       } else if (left > 0 && me) { const u = 1 - left / FALL; show(F, dt, body.x, body.y, body.z, body.yaw, blank(F, null), smooth((1 - u) / .55), smooth(u / .35), u < .4); } else hide(); // it turns to light, and the light goes out
-      if (cast) { told.length = 0; for (const e of kit.events) if (e.type === 'mirror' && e.what === 'spell') told.push(e.ev); cast.draw(m && puppet ? puppet : null, dt, told, { low: kit.low, reduced: true, weapon: m ? held : null, stats: kit.stats }); }
+      if (cast) { told.length = 0; for (const e of kit.events) if (e.type === 'mirror' && e.copy === n && e.what === 'spell') told.push(e.ev); cast.draw(m && puppet ? puppet : null, dt, told, { low: kit.low, reduced: true, weapon: m ? held : null, stats: kit.stats }); }
       pieces(dt); together(dt);
     },
     clear() { glass = []; burst = null; left = sheen = 0; of = mirror = null; hide(); cast?.draw(null, 0, [], {}); },
@@ -170,4 +178,4 @@ export default { ids: [55], make(kit) {
     if (!swing || !m.foe) return; const u = (A.t - A.contact) / .14; if (u < 0 || u > 1) return; const hue = fam === 'staff' ? 0x8fdcff : fam === 'book' ? 0x8b4be0 : 0xffecb5; // and what flies to the animal
     kit.chest(b, m.foe); c.lerpVectors(a, b, min(1, u + .2)); a.lerpVectors(a, b, max(0, u - .25)); style(hue, WHITE, 1 - u * .5, .7).beam('streak', c, a, .12);
   }
-} };
+}

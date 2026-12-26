@@ -67,7 +67,7 @@ export function createTales(X) {
     else if (s.kind === 'place') { if (o.held < 0) s.things.forEach((q, i) => { if (!o.play.state.includes(i)) offer(o, 'p' + i, q.at[0], q.at[1], y(q.at), r, ICON.place, L(s, 'label'), '', () => touch(o, i)); }); else s.holes.forEach((q, i) => { if (o.play.state[i] === null) offer(o, 'h' + i, q.at[0], q.at[1], y(q.at), r + .3, ICON.hole, L(s, 'put'), '', () => touch(o, i, 'hole')); }); }
   }
   function asks(o) { // what she says before you did anything: once when you come close, and again when you were away
-    const s = o.step; if (!s?.ask || o.ending || talk.on) return; const e = hypot(o.row.at[0] - me.x, o.row.at[1] - me.z), q = (o.said ??= {})[o.i] ??= { t: -99, gone: true }; if (e > 14) q.gone = true; if (e < 6 && q.gone && T - q.t > 20) { q.t = T; q.gone = false; say(o, o.art.voice?.() ?? lead(o), s.ask, 4.6); }
+    const s = o.step; if (!s?.ask || o.ending || talk.on) return; const at = s.at ?? o.row.at, e = hypot(at[0] - me.x, at[1] - me.z) + (s.at && abs(ground(...at) - me.y) > 3 ? 99 : 0) /* under the rock is not on it */, q = (o.said ??= {})[o.i] ??= { t: -99, gone: true }; if (e > 14) q.gone = true; if (e < 6 && q.gone && T - q.t > 20) { q.t = T; q.gone = false; say(o, o.art.voice?.() ?? lead(o), s.ask, 4.6); }
   }
   function washed(o) { // the sea comes in: who stands low goes back to the last dry stone, or to the beach
     const s = o.step, P = o.art.path; if (!s.tide || !P || !o.play.state.length || !(tideAt(T) > .8) || !P.inSea(me.x, me.z) || me.y > bare(me.x, me.z) + HIGH + .05) return; let i = o.play.state.length - 1; while (i > 0 && s.tops[i] < HIGH) i--; const q = s.points[i];

@@ -124,7 +124,7 @@ test('three places: a page of now saves three, an older one four, and a save alw
   assert.deepEqual(Object.keys(CLASS_NAMES), CLASSES); assert.ok(ids.every(id => CLASS_NAMES[classOf(id)]));
 });
 
-const flat = (stats, e = {}) => createCombat({ player: { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, ground: true }, stats: { ...stats, crit: 0 }, floor: () => 0, enemies: [{ id: 'one', species: 'theepo', level: 60, x: 0, y: 0, z: 2, yaw: 0, ...e }] });
+const flat = (stats, e = {}) => createCombat({ player: { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, ground: true }, stats: { ...stats, crit: 0 }, floor: () => 0, enemies: [{ id: 'one', species: 'theepo', level: 12, max: 1e6, x: 0, y: 0, z: 2, yaw: 0, ...e }] });
 const learned = tree => statsOf({ ...older({ level: 12 }), tree });
 test('no point is lost in rounding: many small blows, sips and scratches add up to what the page promises', () => {
   const cuts = (stats, n = 60) => { const F = flat(stats), e = F.primary, was = e.hp; for (let i = 0; i < n; i++) { e.stagger = 0; hit(F, e, 5, 'physical', 0, {}); } return (was - e.hp) / n / 5; };
@@ -162,6 +162,7 @@ async function world() {
   G.do = async (action, args = {}, staff = 'me') => { const a = await G.raw(action, { rid: 'tree-' + ++G.n, ...args }, staff); G.state = applyAnswer(G.state, a); return a; };
   G.me = () => G.db.S.players.me; await G.do('start', { species: 'porsela' }); return G;
 }
+const strong = G => { const l = wildsAt(G.now, C.homes).map(w => ({ w, h: C.homes.find(h => h.id === w.home) })).filter(q => !['water', 'air'].includes(q.h.kind) && !G.me().gone.includes(q.w.id)).sort((a, b) => Math.abs(a.w.level - 10) - Math.abs(b.w.level - 10)), { w, h } = l[0]; return { id: w.id, x: h.x, y: h.y, z: h.z, yaw: 0 }; }; // near level ten: a real fight, not one blow (GAP)
 const animal = G => { const w = wildsAt(G.now, C.homes).find(q => q.area === 'meadow' && BY_ID[q.species].rarity === 'common' && !G.me().gone.includes(q.id)), { x, y, z } = C.homes.find(h => h.id === w.home); return { id: w.id, x, y, z, yaw: 0 }; };
 
 test('twenty kinds of old saves come through the service whole, and coming in only says that it can learn and brings a first wand', async () => {
@@ -200,11 +201,11 @@ test('an old page on the new service: everything it knows works, and what it doe
 test('ranks, gifts and the staff count in the fight, the same on the phone and on the service', async () => {
   const G = await world(); G.me().hero = all(older({ level: 14 })); const tree = { spark: 3, staff: 3, eye: 1, feet: 1, start: 3, 39: 3 };
   await G.do('hero', { equip: 'staff2' }); await G.do('hero', { equip: 'offhand2' }); await G.do('hero', { kit: 'staff', skills: [39, 38, 1, 16] }); await G.do('hero', { tree });
-  const e = animal(G), player = Object.assign(newRunner('me'), { x: e.x, y: e.y, z: e.z + 1.8, yaw: Math.PI, ground: true });
+  const e = strong(G), player = Object.assign(newRunner('me'), { x: e.x, y: e.y, z: e.z + 1.8, yaw: Math.PI, ground: true });
   const store = { now: () => G.now, do: (a, b) => G.do(a, b) }, fight = await beginCombat(store, { C, enemies: [e], player, W: undefined });
   assert.equal(fight.F.stats.ranks[39], 3); { const k = fight.F.stats.skills[1], c = fight.F.hero.charge; assert.equal(c[k], Math.min(needOf(k, fight.F.stats.cdr) * storeOf(k), needOf(k, fight.F.stats.cdr) * CHARGE[classOf(k)].start + 3 * GIFTS.start.add.start)); } assert.ok(!fight.F.stats.shield && fight.F.hero.shield === 0);
   await assert.doesNotReject(G.do('hero', { tree: {} }), 'the fight keeps what it began with');
-  for (let i = 0; i < 7000 && !fight.F.result; i++) { const { player: p, primary: q } = fight.F, to = Math.atan2(q.x - p.x, q.z - p.z), far = Math.hypot(q.x - p.x, q.z - p.z) > 5; fight.advance({ x: far ? Math.sin(to) : 0, z: far ? Math.cos(to) : 0, aim: to, attack: i % 14 === 0, skill: i % 400 === 60 ? 39 : 0 }); }
+  for (let i = 0; i < 7000 && !fight.F.result; i++) { const { player: p, primary: q } = fight.F, to = Math.atan2(q.x - p.x, q.z - p.z), far = Math.hypot(q.x - p.x, q.z - p.z) > 5; fight.advance({ x: far ? Math.sin(to) : 0, z: far ? Math.cos(to) : 0, aim: to, attack: i % 14 === 0, skill: i % 200 === 160 ? 39 : 0 }); }
   assert.equal(fight.F.result, 'win'); G.now += 121000; const a = await fight.finish(); assert.equal(a.result ?? a.outcome ?? 'win', 'win', JSON.stringify(a).slice(0, 300)); assert.ok(a.hero.uses[39] >= 1); assert.equal(a.hero.wins, 1);
 });
 

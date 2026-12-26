@@ -11,7 +11,7 @@ import { createWild } from '../../web/sky/echo/bellwater/wilds.js';
 const H = await load(), LATE = .6; // seconds behind, as on a phone
 function pair(seed, look) { // plays one fight and gives look(what the friend sees now, what was true at that moment)
   const S = createTeller(), T = createTale(), past = []; let now = 0, said = -9, sizes = []; S.start(() => now * 1000);
-  const R = H.fight('empress', 'good', { seed, above: 6, gear: 3, watch: F => {
+  const R = H.fight('empress', 'good', { seed, above: 1, gear: 3, watch: F => {
     now = F.frame / 60; S.watch({ F, kind: 'giant', on: true }); S.tick(250); const e = F.primary, c = e.cue;
     past.push({ t: now, id: c?.id || null, at: c?.t || 0, x: e.x, z: e.z, holds: !!e.holds, lies: (e.lies || []).filter(q => !q.done && q.t > .4).length, marks: c?.set ? c.marks.map(s => ({ ...s, ...(s.full || {}) })) : null, locked: !!c && c.t >= c.duration * c.lock + 2 / 60, small: F.enemies.map((q, i) => ({ i, x: q.x, z: q.z, hp: q.hp, small: q.species === SMALL })).filter(q => q.small) });
     if (S.waits && now - said >= .25) { said = now; const m = JSON.stringify(S.show()); S.sent(); sizes.push(m.length); for (const f of JSON.parse(m).f || []) T.hear(f, now * 1000, 250); }
