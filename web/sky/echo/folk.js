@@ -26,8 +26,8 @@ const STD = { x: 0.132, y: 1.16, z: -0.01, arm: 0.426, leg: 0.759, hip: 0.865 };
 export async function createFolk(o) { // without them there is no story in a land, so a bad connection gets a few more chances
   for (let i = 0; ; i++) try { return await folk_(o); } catch (e) { if (i > 4) throw e; await new Promise(r => setTimeout(r, 1500 * (i + 1))); }
 }
-async function folk_({ w, look = w.look, kinds = KINDS }) {
-  const keys = [...new Set(kinds.flatMap(k => (k === 'visitor' || LOOKS[k]?.more ? LOOKS[k].each.map((_, i) => keyOf(k, i)) : [k])))], D = await createDrawing({ w, look, kinds: keys }), group = D.group, all = []; w.scene.add(group);
+async function folk_({ w, look = w.look, kinds = KINDS, pack }) {
+  const keys = [...new Set(kinds.flatMap(k => (k === 'visitor' || LOOKS[k]?.more ? LOOKS[k].each.map((_, i) => keyOf(k, i)) : [k])))], D = await createDrawing({ w, look, kinds: keys, pack }), group = D.group, all = []; w.scene.add(group);
   const NAMES = D.extras.bones.human.map(b => b[0]), UP = D.extras.bones.human.map(b => b[1]), I = Object.fromEntries(NAMES.map((n, i) => [n, i])), c3 = new THREE.Color();
   // what is measured once for every kind
   const bodies = new Map();
@@ -151,7 +151,7 @@ async function folk_({ w, look = w.look, kinds = KINDS }) {
       tick(dt) { pose(P, dt); P.spot = [...X[I.head]]; },
     }); P.set(0, 0, 0, 0); P.born = true; all.push(P); return P;
   }
-  const dragons = createDragons({ D, w, look });
+  const dragons = D.extras.folk.dragon ? createDragons({ D, w, look }) : { frame() {} }; // a pack of its own may have no dragon
 
   // ---------------------------------------------------------------- the long braid that carries you
   const braids = new Set();

@@ -11,8 +11,8 @@ import { lightOf } from '../combat/rt_wand.js';
 import { SKILLS } from '../combat/rt_skills.js';
 import { inkOf } from '../combat/own_colour.js';
 
-export const MOST = 5, LIFE = { throw: 260, burst: 520, ring: 620, fall: 420, gust: 380 }; // spells of one friend at once; ms each shape stays
-const FORM = { 1: 'beam', 43: 'beam', 8: 'fall', 9: 'fall', 45: 'fall', 37: 'fall', 38: 'throw', 41: 'throw', 42: 'throw', 21: 'gust', 29: 'ring', 25: 'ring', 39: 'ring', 44: 'ring', 46: 'ring', 23: 'ring', 40: 'ring', 56: 'ring' }; // everything else: a throw when it goes somewhere, a ring when it stays with him
+export const MOST = 5, LIFE = { throw: 260, burst: 520, ring: 620, fall: 420, gust: 380, bolt: 900 }; // spells of one friend at once; ms each shape stays
+const FORM = { 58: 'bolt', 1: 'beam', 43: 'beam', 8: 'fall', 9: 'fall', 45: 'fall', 37: 'fall', 38: 'throw', 41: 'throw', 42: 'throw', 21: 'gust', 29: 'ring', 25: 'ring', 39: 'ring', 44: 'ring', 46: 'ring', 23: 'ring', 40: 'ring', 56: 'ring' }; // everything else: a throw when it goes somewhere, a ring when it stays with him
 const TINT = { ...INK, light: 0xffefad }, WHITE = 0xf6fffb, { sin, cos, max, min, PI, hypot } = Math, a = new Vector3(), b = new Vector3(), c = new Vector3(), up = new Vector3();
 // whose spell it is: his own colour (combat/own_colour.js), else that of the element
 const inkFor = (S, id, element) => (id ? inkOf(S.who, id) : null) ?? tintOf(element ?? elementOf(id));
@@ -22,14 +22,19 @@ export function createMagic(ink) {
   const put = (S, form, now, col, size, from, to, yaw = 0) => { if (S.spells.length >= MOST) S.spells.shift(); S.spells.push({ form, at: now, col, size, ax: from.x, ay: from.y, az: from.z, x: to.x, y: to.y, z: to.z, yaw }); };
   function event(S, e, now, from) {
     if (e.type === 'spell') {
-      const col = inkFor(S, e.skill), size = 0.75 + 0.2 * e.rank, far = hypot(e.x - from.x, e.z - from.z); if (far > 45) return; const form = formOf(e.skill, far); // never a stroke right across the island, whatever came in
+      const col = inkFor(S, e.skill), size = 0.75 + 0.2 * e.rank, far = hypot(e.x - from.x, e.z - from.z); if (far > 45) return; const form = formOf(e.skill, far); if (form === 'bolt') { if (e.stage === 'peak') put(S, form, now, col, 1, from, e, e.yaw); return; } // never a stroke right across the island, whatever came in
       if (e.stage === 'start' && form !== 'beam') put(S, form, now, col, size, from, e, e.yaw); else if (e.stage === 'peak' || e.stage === 'land') { if (form !== 'beam') put(S, form === 'ring' ? 'ring' : 'burst', now, col, size * 1.25, from, e, e.yaw); }
       else if (e.stage === 'pulse' && form !== 'beam') put(S, 'ring', now, col, size * 0.8, from, e, e.yaw); else if (e.stage === 'break') put(S, 'burst', now, WHITE, size * 0.7, from, e, e.yaw);
     } else if (e.type === 'hit' && e.foe) put(S, 'burst', now, inkFor(S, e.combo ? 0 : e.skill, e.element), e.tier === 'light' ? 0.5 : e.crit ? 1 : 0.75, from, { x: e.foe.x, y: e.foe.y + 0.6 + (e.foe.lift || 0), z: e.foe.z });
     else if (e.type === 'hurt') put(S, 'burst', now, tintOf(e.element), 0.55, from, from); else if (e.type === 'perfect') put(S, 'ring', now, WHITE, 0.7, from, { x: from.x, y: from.y - 1, z: from.z }); else if (e.type === 'heal') put(S, 'ring', now, 0x9df5b8, 0.6, from, { x: from.x, y: from.y - 1, z: from.z }); else if (e.type === 'block') put(S, 'gust', now, WHITE, 0.6, from, from, S.yaw || 0);
   }
+  // THUNDER (58): the stroke of a friend's storm dragon (mates_wyrm.js), sky to ground, with a ring over the field
+  function storm(q, u, k) {
+    a.set(q.x, q.y + 26, q.z); b.set(q.x, q.y + 0.1, q.z); const f = (1 - u) * (1 - u); ink.stroke(a, b, 2.6 * f, q.col, 0.7 * f * k, 1); ink.stroke(a, b, 1.1 * f, WHITE, f * k, 1); for (let i = 0; i < 2; i++) ink.bolt(a, b, q.at * 0.001 + u * 3 + i * 5, WHITE, f * k, 2.4);
+    ink.loop(b, 0.05, 1 + 10 * Math.sqrt(u), 0.9 * (1 - u) + 0.05, q.col, 0.9 * (1 - u) * k); ink.loop(b, 0.08, 1 + 10.3 * Math.sqrt(u), 0.2 * (1 - u) + 0.03, WHITE, (1 - u) * k);
+  }
   function one(q, u, k, low) { // u: 0 at its beginning, 1 when it is over; k: how strong
-    a.set(q.ax, q.ay, q.az); b.set(q.x, q.y, q.z); const f = 1 - u;
+    a.set(q.ax, q.ay, q.az); b.set(q.x, q.y, q.z); const f = 1 - u; if (q.form === 'bolt') { storm(q, u, k); return; }
     if (q.form === 'throw') { const v = min(1, u * 1.15); b.y += 0.5; c.lerpVectors(a, b, v); up.lerpVectors(a, b, max(0, v - 0.28)); ink.stroke(up, c, 0.2 * q.size, q.col, 0.75 * k, 1); ink.stroke(up, c, 0.07 * q.size, WHITE, 0.9 * k, 1); }
     else if (q.form === 'fall') { const v = min(1, u * 1.1); c.set(b.x + 1.2 * (1 - v), b.y + 7 * (1 - v), b.z); up.set(b.x + 1.2 * min(1, 1.35 - v), b.y + 7 * min(1, 1.35 - v), b.z); ink.stroke(c, up, 0.5 * q.size, q.col, 0.7 * k, 0.1); ink.stroke(c, up, 0.17 * q.size, WHITE, 0.85 * k, 0.1); ink.loop(b, 0.06, q.size * (0.5 + 0.7 * v), 0.12, q.col, 0.6 * k * v); }
     else if (q.form === 'ring') { const R = q.size * (0.5 + 1.9 * u ** 0.6); ink.loop(b, 0.08, R, 0.28 * f + 0.04, q.col, 0.85 * f * k); if (!low) ink.loop(b, 0.12, R * 0.82, 0.07, WHITE, 0.7 * f * k, u * 2, 4.4); }

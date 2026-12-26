@@ -27,7 +27,7 @@ const apart = (a, b) => { let s = 0; for (const [i, c] of CH.entries()) if (!GLO
 const zero = new Float64Array(CH.length);
 const heavyIds = id => [...new Set(KITS[id].strings.flatMap(s => s.steps).filter(s => s.heavy).map(s => s.id))];
 const lightIds = id => [...new Set(KITS[id].strings.flatMap(s => s.steps).filter(s => !s.heavy).map(s => s.id))];
-const JUMP = new Set(['pounce', 'plunge', 'swoop', 'final', 'quake', 'hops', 'throat', 'thump']);
+const JUMP = new Set(['over', 'leap', 'pounce', 'plunge', 'swoop', 'final', 'quake', 'hops', 'throat', 'thump']);
 
 test('every light blow of the 20 kinds: begins at once, large by half of it, then still until it goes', () => {
   for (const kind of KINDS) { const B = beasts.make(kind, 1);
