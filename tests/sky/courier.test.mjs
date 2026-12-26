@@ -71,3 +71,23 @@ test('beside Mirror Self: your copy never calls a second machine, and nothing of
   for (let i = 0; i < 1700; i++) { F.step({ skill: i === 0 ? 55 : i > 70 && !starts ? 59 : 0 }); if (F.hero.mirror && F.hero.courier) both++; for (const q of F.events) { const v = q.type === 'mirror' ? q.ev : q; if (v?.type !== 'spell' || v.skill !== 59) continue; if (q.type === 'mirror') twice++; if (v.stage === 'start') starts++; if (v.stage === 'end') ends++; } }
   assert.ok(both > 60, 'they are there together'); assert.equal(starts, 1); assert.equal(ends, 1); assert.equal(twice, 0);
 });
+test('the change and the roar: seen whole and from the front, with nobody between the lens and the machine, beside a giant and in a group', async () => {
+  const { shot, gap, FILM, BIG } = await import('../../web/sky/combat/spell_scene.js'), { road } = await import('../../web/sky/combat/rt_does_courier.js');
+  assert.ok(BIG[59].at(-1)[0] === FILM[59].at(-1)[0]); const TAU = Math.PI * 2; 
+  const stand = list => createCombat({ player: { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, ground: true }, floor: () => 0, enemies: list.map(([species, x, z], i) => ({ species, id: 'e' + i, level: 1, x, y: 0, z, yaw: Math.PI, ...(species === 'nian' ? { boss: 'nian' } : {}) })), stats: { hp: 1000, crit: 0, skills: [59], ranks: { 59: 1 } } });
+  const look = (F, yaw, aspect, giant) => { const r = road(F, yaw), v = shot(F, r, null, [], 50, aspect), ex = r.post.x + Math.sin(v.w) * v.far, ez = r.post.z + Math.cos(v.w) * v.far, half = Math.tan(25 * Math.PI / 180), size = giant ? 1.3 : 1, near = v.far - 1.1 * size;
+    assert.ok(v.at / near < half * .98 && (4.6 * size - v.at) / near < half * .8, 'feet and head'); assert.ok(4 * size / 2 / near < half * aspect, 'and its width'); const off = Math.abs(Math.atan2(Math.sin(v.w - r.face), Math.cos(v.w - r.face))); return { off, r }; };
+  for (const aspect of [844 / 390, 390 / 844]) {
+    for (const d of [3, 4, 5.5]) { const F = stand([['nian', 0, d]]), { off, r } = look(F, 0, aspect, true); assert.ok(r.big && Math.hypot(r.post.x, r.post.z - d) > 4.4, 'out of the reach of its body'); assert.ok(off < 1.4, 'its front half, and it turns its face there itself: ' + off); }
+    for (let k = 0; k < 8; k++) { const F = stand([0, 1, 2, 3].map(i => ['dakko', Math.sin(k + i * TAU / 4) * 3, Math.cos(k + i * TAU / 4) * 3])); assert.ok(look(F, 0, aspect, false).off < 1.4); }
+  }
+  // who still comes between them is not drawn while it lasts, and always comes back
+  const { createFilm } = await import('../../web/sky/combat/spell_scene.js'), { PerspectiveCamera } = await import('../../web/vendor/three-0.188.0/three-wok.min.js'); let away = 0;
+  for (const boss of [true, false]) {
+    const F = stand(boss ? [['nian', 0, 4]] : [['dakko', 0, 3], ['dakko', 2, 5]]), camera = new PerspectiveCamera(50, 844 / 390), film = createFilm({ camera, C: null, cam: {} }), e = F.enemies[0]; for (const q of F.enemies) { q.hp = q.max = 5e4; q.rest = 9999; } F.hero.charge[59] = 99;
+    for (let i = 0; i < 420; i++) { F.step({ skill: i ? 0 : 59 }); camera.position.set(0, 4, -8); camera.lookAt(0, 1, 0); const m = F.hero.courier; if (m && i > 110 && i < 160) { e.x = m.road.post.x + Math.sin(film.stage) * 4; e.z = m.road.post.z + Math.cos(film.stage) * 4; } // it walks right before the lens
+      film.step(F, 1 / 60, false); if (i > 125 && i < 195) { assert.ok(film.hidden.has(e.id), 'gone at ' + i); away++; } if (i < 60 || i > 300) assert.equal(film.hidden.size, 0, 'there at ' + i); }
+    assert.equal(film.stage, null);
+  }
+  assert.ok(away > 100);
+});
