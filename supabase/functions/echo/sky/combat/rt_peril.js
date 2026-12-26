@@ -60,7 +60,7 @@ export const ACTS = {
   diepbek: { // cold water stays where it shot past; the lake breathes over the edge of its island; the lake turns round
     life: 2.3, open: 1.6, yard: 8,
     trail: { of: ['rush'], phase: 2, width: 2.2, sign: .4, life: 5, power: 18, element: 'water' },
-    arena: { kind: 'lake', inner: 6.6, less: 1.4, sign: 1.8, life: 3.6, power: 19, element: 'water' },
+    arena: { kind: 'lake', inner: 7.4, less: 1.4, sign: 1.8, life: 3.6, power: 19, element: 'water' },
     great: { id: 'maelstrom', phase: 3, first: 5, again: 14 },
   },
 };

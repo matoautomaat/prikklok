@@ -7,7 +7,7 @@
 //   cavein   its great blow: the roof comes down everywhere but under three beams; then the beams break, and only what lies under them is hit. In, and out again
 //   loose    the changed arena of act 3: the roof is loose. Every few seconds a tile comes down where you stand now, and its shards lie there for a moment
 // DIEPBEK, a mouth behind a little lamp, on its island in the lake
-//   lamp       from act 2: everything goes dark but for one round of light, and what stands in the dark is bitten. The light moves on, twice: go with it
+//   lamp       in act 2: everything goes dark but for one round of light, and what stands in the dark is bitten. The light moves on, twice: go with it
 //   gulp       from act 2: it draws the water in, and you with it. Get away from its mouth, and then out of the line in which it all comes back
 //   maelstrom  its great blow: the lake turns over the island in three gusts, and the free ways turn on with it each time. Go along with the water
 //   lake       the changed arena of act 3: the lake breathes. It comes up over the edge of the island, goes back, and comes up further
@@ -19,7 +19,7 @@ export const SIGN = 1;
 export const ROWS = { wide: 2, long: 15, every: .95, times: 3 }; // metres; seconds between two times
 export const REEL = { range: 9, every: .75 };
 export const CAVE = { range: 26, beams: 13, again: 1.35 }; // seconds until the beams come down
-export const LAMP = { light: 2.3, step: 3.5, bend: 1.5, every: 1.2, from: 3.7 }; // metres of light, from one to the next, how far its way bends each time, seconds; never nearer to its own middle than this
+export const LAMP = { light: 2.3, dark: 10, step: 3.5, bend: 1.5, every: 1.2, from: 3.7 }; // metres of light, how far the dark reaches round it, from one to the next, how far its way bends each time, seconds; never nearer to its own middle than this
 export const GULP = { range: 5.2, pull: 2.5, back: 1.15, far: 15, wide: 1.15 }; // metres; metres a second; seconds until it comes back
 export const WHIRL = { range: 26, every: 1.2, turn: .62 }; // how far the free ways turn on, radians
 export const GAP = { cavein: .84, maelstrom: .9 }; // how wide a free slice is, radians: rt_peril.js takes them from here
@@ -37,9 +37,9 @@ const cavein = (e, g, at) => [mark(disc(e, CAVE.range), at, { gap: g, move: 'bur
 
 
 const BENDS = [LAMP.bend, .9, .4]; // which of them: what `tell` says, 1 to 3
-// DIEPBEK. at: the first round of light. A ring without an end: all that is not lit
+// DIEPBEK. at: the first round of light. A ring: what is not lit
 const lights = (o, yaw, first) => { const a = { x: o.x, y: o.y, z: o.z }, b = spot(a, yaw, LAMP.step); return [a, b, spot(b, turn(yaw + first), LAMP.step)]; };
-const lamp = (o, yaw, first, at) => lights(o, yaw, first).map((q, i) => put(i, { ...disc(q, 26), kind: 'ring', inner: LAMP.light }, at + i * LAMP.every));
+const lamp = (o, yaw, first, at) => lights(o, yaw, first).map((q, i) => put(i, { ...disc(q, LAMP.dark), kind: 'ring', inner: LAMP.light }, at + i * LAMP.every));
 const gulp = (e, yaw, at) => [mark(disc(e, GULP.range), at), later(cone(e, yaw, GULP.far, GULP.wide), at + GULP.back)];
 const whirl = (e, g, first, at) => [0, 1, 2].map(i => { const gap = { ...g, yaw: turn(g.yaw + first * i * WHIRL.turn) }; return put(i, { ...disc(e, WHIRL.range), gap }, at + i * WHIRL.every, { move: 'burst', gap }); });
 // Three rounds of light, on its own ground, none of them under it, and the first never further than you can walk before it bites.
@@ -72,7 +72,7 @@ export const MOUNT = {
   },
   diepbek: {
     lay(F, e, q) {
-      if (q.id === 'lamp') { const y = e.yard || e.home, l = lit(F, e, y, e.phase === 3 ? 4.4 : 6.2); q.first = l.first; q.tell = l.tell; q.ring = { x: l.x, y: l.y, z: l.z, gap: l.yaw }; return lamp(l, l.yaw, l.first * BENDS[l.tell - 1], q.duration); }
+      if (q.id === 'lamp') { const y = e.yard || e.home, l = lit(F, e, y, 6.2); q.first = l.first; q.tell = l.tell; q.ring = { x: l.x, y: l.y, z: l.z, gap: l.yaw }; return lamp(l, l.yaw, l.first * BENDS[l.tell - 1], q.duration); }
       if (q.id === 'gulp') return gulp(e, q.yaw, q.duration);
       if (q.id === 'maelstrom') { ringed(e, q); q.first = q.side; return whirl(e, q.gap, q.first, q.duration); }
       return null;

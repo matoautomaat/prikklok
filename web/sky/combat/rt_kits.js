@@ -63,7 +63,7 @@ export const GIANTS = {
   diepbek: g(3.8, 2.2, // MOUNTAIN: act 1 teaches where the water leaves you a way out; act 2 has its lamp and its throat; act 3 the lake (rt_mountain.js)
     [[0, 5.4, '', 'nip30 22 back28', 54], [0, 6, 'H', 'nip30 24 lashes!', 60], [2, 9, 'C', 'puff32 24 tide!', 60], [3, 14, 'S', 'spit30 22 spit28', 50]],
     [[0, 14, 'S', 'lamp!', 72], [0, 7, 'H', 'gulp!', 74], [3, 14, 'S', 'spit28 20 spit26 28 dart!', 60], [2, 12, 'L', 'nip28 20 back26 26 flood!', 64], [3, 14, 'C', 'rush! 28 lashes!', 72], [0, 5.4, '', 'nip28 16 nip26 16 back26 18 claw26', 58]],
-    [[0, 14, 'S', 'lamp! 26 back26 18 claw24', 76], [0, 7, 'H', 'gulp! 26 nip26 16 back24', 76], [2, 9, 'C', 'back26 16 claw24 26 tide!', 70], [0, 6, 'H', 'nip26 16 back24 16 claw24 26 scythe!', 74], [3, 14, 'C', 'plunge! 28 scythe!', 74], [0, 6, 'L', 'claw26 18 back26 28 crush!', 72]]),
+    [[3, 14, 'S', 'spit28 18 spit26 26 dart!', 66], [0, 7, 'H', 'gulp! 26 nip26 16 back24', 76], [2, 9, 'C', 'puff28 22 tide!', 66], [0, 6, 'H', 'nip26 16 back24 16 claw24 26 scythe!', 74], [3, 14, 'C', 'plunge! 28 scythe!', 74], [0, 6, 'L', 'claw26 18 back26 28 crush!', 72]]),
   donderwiek: g(5, 3.4, // PERIL: act 2 leaves charged floor where it comes down, act 3 has a storm cloud that wanders and the turning star
     [[2, 12, 'C', 'pounce32 24 swoop!', 60], [0, 5.4, '', 'claw30 20 back28', 52], [3, 14, 'S', 'spit30 24 gale!', 58], [3, 14, 'L', 'lob30 26 hail!', 62]],
     [[2, 14, 'S', 'line28 20 line26 26 flash!', 60], [2, 12, 'C', 'pounce28 26 plunge!', 66], [3, 14, 'H', 'storm! 30 swoop!', 70], [0, 9, 'L', 'gale! 28 plunge!', 70], [0, 5.4, '', 'claw26 16 back26 24 thump28', 52]],
