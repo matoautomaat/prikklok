@@ -8,7 +8,7 @@ import { go, rate, walk } from './rt_walk.js';
 import { notice, struck, stop } from './rt_habits.js';
 import { hart, strayed } from './rt_bellhart.js'; // BELLHART
 import { sker } from './rt_skerrok.js'; // SKERROK
-import { heavyOf, paceOf } from './rt_keen.js'; // KEEN
+import { heavyOf, paceOf, turned } from './rt_keen.js'; // KEEN
 export { rate };
 
 // drill: goes through its long moves in a fixed order (tests and measuring), as the helpers of a boss do.
@@ -179,12 +179,13 @@ export const last = (F, dead) => F.pack ? !F.enemies.some(q => q.hp && !q.helper
 
 // You walked away. A giant lets you go when it is 24 m behind you. Behind a wall, where none of them has seen you for nine seconds, it is over too.
 const LOST = 9, APART = 7;
-export function away(F) {
+export function away(F, input) {
   F.blind = F.enemies.some(e => e.hp && e.sees !== false) ? 0 : (F.blind || 0) + DT;
   if (F.blind > LOST) return true;
   if (wild(F.primary)) return gone(F, wild(F.primary)); // WILDS
   if (hart(F.primary) || sker(F.primary)) return strayed(F); // BELLHART, SKERROK: four seconds outside its ground
   if (F.primary.boss) return dist(F.player, F.primary.yard || F.primary) > 24; // PERIL: from the middle of its place; a giant that runs one way while you jump the other did not end it
+  if (turned(F, input)) return true; // KEEN: in a room
   let near = 99, level = false; for (const e of F.enemies) if (e.hp) { near = Math.min(near, dist(F.player, e)); if (Math.abs(e.y - F.player.y) < 3) level = true; }
   F.apart = level ? 0 : (F.apart || 0) + DT; if (F.apart > APART) return true; // SPEED: you stand on a cliff and they below it, or the other way round
   F.gone = near > 16 ? (F.gone || 0) + DT : 0;
