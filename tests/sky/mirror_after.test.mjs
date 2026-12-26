@@ -14,8 +14,7 @@ const fight = (o = {}) => createCombat({ player: { id: 'me', x: 0, y: 0, z: 0, y
 const run = (F, s, press = () => ({})) => { for (let i = 0; i < s * 60 && !F.result; i++) F.step(press(i)); return F; };
 
 test('what is left goes along as one moment in the time of the world, and the next fight begins with exactly that', () => {
-  const F = fight(); F.hero.charge[55] = 999; // full, whatever full is
-  run(F, 1.2, i => i === 1 ? { skill: 55 } : {}); assert.ok(F.hero.mirror, 'they are there');
+  const F = fight(); F.hero.charge[55] = 400 /* full, whatever a spell needs */; run(F, 1.2, i => i === 1 ? { skill: 55 } : {}); assert.ok(F.hero.mirror, 'they are there');
   run(F, 3); const left = staying(F), out = carryOut(F); assert.ok(left > LASTS - 5 && left < LASTS); assert.equal(out.mirror, Math.round(T0 + (F.t + left) * 1000));
   const at = Math.round(T0 + F.t * 1000) + 4000, G = fight({ at, charge: JSON.parse(JSON.stringify(out)) }); assert.equal(G.hero.mirror.all.length, 3); assert.ok(Math.abs(staying(G) - (left - 4)) < .002);
   assert.equal(carryOut(G).mirror, out.mirror, 'nothing happened yet: the same moment, so nothing to tell');
@@ -29,7 +28,7 @@ test('they fight along in the next one, and end on their moment', () => {
 test('nothing to gain: never longer than the spell, never six, not without the spell, not after a defeat, not from a strange number', () => {
   assert.ok(staying(fight({ charge: { mirror: T0 + 9e6 } })) <= LASTS); for (const mirror of [T0 - 1, T0 + 200, 0, -5, 'x', null, NaN, Infinity]) assert.equal(fight({ charge: { mirror } }).hero.mirror ?? null, null, String(mirror));
   assert.equal(fight({ charge: { mirror: T0 + 9000 }, stats: stats([1]) }).hero.mirror ?? null, null); assert.equal('mirror' in carryOut(fight({ stats: stats([1]) })), false);
-  const F = fight({ charge: { mirror: T0 + 9000 } }), all = F.hero.mirror.all, until = all[0].pool.until; F.hero.charge[55] = 99; run(F, 2, i => ({ skill: i % 7 ? 0 : 55 })); assert.equal(F.hero.mirror.all, all); assert.equal(all[0].pool.until, until, 'casting again does not renew them');
+  const F = fight({ charge: { mirror: T0 + 9000 } }), all = F.hero.mirror.all, until = all[0].pool.until; F.hero.charge[55] = 400 /* full, whatever a spell needs */; run(F, 2, i => ({ skill: i % 7 ? 0 : 55 })); assert.equal(F.hero.mirror.all, all); assert.equal(all[0].pool.until, until, 'casting again does not renew them');
   F.result = 'lose'; assert.equal(carryOut(F).mirror, 0); assert.equal(mirrorIn({ mirror: T0 }, undefined), 0); assert.deepEqual(carryIn(stats(), { mirror: 5 }), {});
 });
 test('a fight without a moment (the endless rooms, the straw) neither takes nor changes it', () => { const F = createCombat({ player: { id: 'me', x: 0, y: 0, z: 0, yaw: 0, ground: {} }, enemies: [foe()], stats: stats(), seed: 3, floor: () => 0, visible: () => true, charge: { mirror: T0 + 9000 } }); assert.equal(F.hero.mirror ?? null, null); assert.equal('mirror' in carryOut(F), false); });

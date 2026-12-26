@@ -20,7 +20,7 @@ const id = 'skerrok', C = makeCourse(), g = C.guards.find(q => q.id === id), cod
 import { load } from './tools/hunt-giants.mjs';
 const R = await load();
 const at = (away = 0) => { const s = lairSpot(g), d = Math.hypot(g.stand.x - s.x, g.stand.z - s.z), k = away ? away / d : 1; return Object.assign(newRunner('me'), { x: s.x + (g.stand.x - s.x) * k, y: g.stand.y, z: s.z + (g.stand.z - s.z) * k, yaw: g.stand.yaw, ground: true }); };
-async function account({ level = 28, team = false } = {}) {
+async function account({ level = GIANT[id].level, team = false } = {}) {
   const db = memoryDb(), core = createCore(db, undefined, async () => ({ ...engine })); let n = 0;
   const s = { t: 1760000000000, state: emptyState(), db, async do(action, args = {}) {
     s.t += action === 'huntEnd' ? 241000 : 50; s.last = JSON.parse(JSON.stringify({ rid: 'sker-' + ++n, ...args }));
@@ -44,7 +44,7 @@ export function play(d, { fight = true, careful = .86, every = 16, skills = fals
 }
 
 test('it is no part of the five of the dark mountain, and it only fights in real time', async () => {
-  assert.ok(!GIANTS.some(q => q.id === id)); assert.equal(GIANT[id].level, 28); assert.ok(OPEN_GIANTS.includes(id));
+  assert.ok(!GIANTS.some(q => q.id === id)); assert.equal(GIANT[id].level, 38) /* the giants stand higher since 26-12 (GIANT in echo/rules/giants.js) */; assert.ok(OPEN_GIANTS.includes(id));
   const s = await account(); await assert.rejects(ask(s), code('far')); await s.do('lair', { id });
   await assert.rejects(ask(s, 'peak'), code('bad')); await assert.rejects(s.do('fight', { giant: id })); assert.ok((await ask(s)).ready);
   assert.deepEqual((await ask(s)).setup.companions || [], []); // only you fight
