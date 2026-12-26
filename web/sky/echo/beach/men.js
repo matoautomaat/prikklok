@@ -18,10 +18,10 @@ const own = {
   mnod(P, g, t, { hand }) { const k = soft(t / .3) * (1 - soft((t - 1.8) / .5)); hand(g, 0, -.24 - .07 * k + .05 * k * sin(t * 8), .79 + .56 * k, .05 + .1 * k, k > .4 ? 'wave' : 'hang'); g[G.hp] = .20 * k * max(0, sin(t * 5)); g[G.lean] = .03 * k; },
   mpull(P, g, t, { hand }) { still(g); two(g, hand, -.26, 1.16 + (BAR.y - .07 - (P.y - P.floor) - SH) / ARM, -.02, 'bar'); g[G.lean] = .04; g[G.hp] = -.16; g[G.kL] = .55; g[G.kR] = .42; P.quick = 6; },
   mpush(P, g, t, { hand }) { still(g); const a = pushTip(t), D = 1.31, h = .12 - TOE, y = D * sin(a) + h * cos(a), z = D * cos(a) - h * sin(a); two(g, hand, -.235, 1.16 + (y - SH) / ARM, (z + .03) / ARM, 'wave'); g[G.hp] = -.35; P.quick = 6; },
-  mhigh(P, g, t, { hand }) { const k = soft(t / .28) * (1 - soft((t - .75) / .4)); hand(g, 0, -.20 + .12 * k, .82 + .76 * k, .08 + .30 * k, 'up'); g[G.lean] = .08 * k; g[G.up] = .03 * k; P.quick = 3; },
+  mhigh(P, g, t, { hand }) { const k = soft(t / .28) * (1 - soft((t - .75) / .4)); hand(g, 0, -.20 + .12 * k, .82 + .76 * k, .08 + .30 * k, 'up'); g[G.lean] = .08 * k; g[G.up] = .03 * k; P.quick = 3; P.face = k > .3 ? 'laugh' : 'open'; },
   mboard(P, g, t, { hand }) { hand(g, 0, -.33, .80, .02, 'fold'); hand(g, 1, -.24, .79, .05, 'hang'); },
 };
-Object.assign(LONG, { mhair: 2.6, mnod: 2.4, mhigh: 1.2 }); LOOKS.hunk = { tall: 1.83, elbow: .55, more: true, each: [{}, {}, {}], sets: [[W, W, W, W, W, W, W, W]] };
+Object.assign(LONG, { mhair: 2.6, mnod: 2.4, mhigh: 1.2 }); LOOKS.hunk = { tall: 1.83, elbow: .55, more: true, each: [{}, {}, {}], sets: [[W, '#5a1a1e', '#e0787a', '#3a2620', W, W, W, W]] /* 1 the mouth inside, 2 the tongue, 3 lashes */ };
 
 // ---- where the lifeguard goes: a round on the clock that everybody shares, so friends see him at the same spot
 const T = TOWER, foot = [T.x, T.z - 6.5], top = [T.x, T.z - 1.2], sea = x => [x, shoreOf(x) - 1.3], SPEED = 1.25;
@@ -45,7 +45,7 @@ export function createLines({ root, camera, t }) {
   css.textContent = '.bc-line{position:absolute;left:0;top:0;max-width:min(60vw,240px);padding:6px 12px 7px;border-radius:16px;background:rgba(255,252,243,.95);color:#3b3344;font:500 15px/1.35 var(--serif,serif);text-align:center;box-shadow:0 3px 14px rgba(40,40,80,.22);opacity:0;transition:opacity .25s;pointer-events:none;will-change:transform}.bc-line.on{opacity:1}.bc-line::after{content:"";position:absolute;left:50%;bottom:-5px;width:12px;height:12px;margin-left:-6px;background:inherit;transform:rotate(45deg);border-radius:3px}';
   doc.head.append(css); e.className = 'bc-line'; root.append(e);
   return {
-    get on() { return left > 0; }, say(q, key) { if (left > 0 || now - (last.get(q) ?? -99) < 60) return false; last.set(q, now); who = q; left = 3.2; e.textContent = t(key); return true; },
+    get on() { return left > 0; }, get who() { return left > .4 ? who : null; }, say(q, key) { if (left > 0 || now - (last.get(q) ?? -99) < 60) return false; last.set(q, now); who = q; left = 3.2; e.textContent = t(key); return true; },
     update(dt, quiet) { now += dt; if (!who) return; left -= dt; if (quiet) left = min(left, 0); if (left < -.4) { who = null; return; } const h = who.a.at('head'), x = h.x, y = h.y + .52, z = h.z, m = camera.matrixWorldInverse.elements, p = camera.projectionMatrix.elements, cx = m[0] * x + m[4] * y + m[8] * z + m[12], cy = m[1] * x + m[5] * y + m[9] * z + m[13], d = -(m[2] * x + m[6] * y + m[10] * z + m[14]), on = left > 0 && d > .3 && d < 13; e.classList.toggle('on', on); if (!on) return;
       const X = (p[0] * cx / d + 1) / 2 * win.innerWidth, Y = (1 - p[5] * cy / d) / 2 * win.innerHeight, half = e.offsetWidth / 2 + 8; e.style.transform = `translate(${clamp(X, half, win.innerWidth - half).toFixed(1)}px,${clamp(Y, e.offsetHeight + 56, win.innerHeight - 170).toFixed(1)}px) translate(-50%,-100%)`; },
     dispose() { e.remove(); css.remove(); },
