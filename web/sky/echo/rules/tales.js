@@ -10,6 +10,7 @@
 //   a step may have its own at: she asks for it there      lift   { r, h }: so far round the middle the corner stands so high     later  [[en, zh], ...]   what she says when you come by again
 import { check, nearStep } from './habitat.js';
 import { HOMES, allFell } from './tale_foes.js';
+import { isStanding } from './snow.js';
 
 export const TALES = [
   {
@@ -66,8 +67,8 @@ export const TALES = [
     away: [['A table for one, please. I am only looking. And tasting. And taking notes.', '一位，谢谢。我只是看看，顺便尝尝，顺便记笔记。'], ['His broth cooks for two days. Two days! I could kiss it.', '他的高汤熬了两天。两天！我真想亲它一口。']],
   },
   {
-    id: 'ice', land: 'skerry', at: [-46, -36.4], r: 12, lift: { r: 5.2, h: 4.4 }, far: [[-15.4, 34.6]], who: ['Eira & Tove', '霜澜与春禾'], title: ['Two Sisters', '两姐妹'],
-    clue: ['That young woman on the dune asks everybody the same thing. Nobody goes up to the frost.', '沙丘上那位姑娘逢人就问同一件事，可谁也不往霜滩上去。'],
+    id: 'ice', land: 'skerry', at: [-46, -36.4], r: 12, lift: { r: 5.2, h: 4.4 }, far: [[-15.4, 34.6]], who: ['Eira & Tove', '霜澜与春禾'], title: ['The Snow Knows Me', '雪认得我'], closed: true, // told anew in rules/snow.js: her page comes from there. These steps stay so that old saves can be read; no new one can be done
+    clue: ['No frost on the nets for weeks. Nobody hums on the snow any more.', '渔网好久没结霜了，雪地上也没人哼歌了。'],
     steps: [
       { kind: 'light', spots: [{ at: [-15.4, 34.4] }], r: 3, by: 'tove', label: ['Listen', '听听'], say: ['Have you seen my sister? She lives high on the frost, and a crane guards the ledges. This is her other mitten. Will you take it up?', '你见过我姐姐吗？她住在高高的霜台上，有只冰鹤守着冰阶。这是她的另一只手套，能替我带上去吗？'] },
       { kind: 'fight', keeps: 'crane', say: ['The crane folds its wings and lets you pass.', '冰鹤收起翅膀，让出了路。'] },
@@ -76,8 +77,8 @@ export const TALES = [
       { kind: 'light', spots: [{ at: [-46, -36.4] }], r: 2.4, keeps: 'mitten', label: ['Give the mitten', '递上手套'], say: null },
     ],
     say: [['... She kept it.', '……她还留着。'], ['Everything I touched became winter. I thought it was kinder to be far away.', '我碰到的一切都会变成冬天。我以为，离远一点才是体贴。'], ['It is not. One warm hand is enough to begin.', '其实不是。有一只暖和的手，就能重新开始。']],
-    text: ['One sister built a hall of ice so that nobody would be cold because of her. The other kept a mitten. You carried it up.', '姐姐造了一座冰厅，怕别人因她受冻；妹妹留着一只手套。你把它送了上去。'],
-    later: [['Sit down. The chair is cold, the tea is not.', '坐吧。椅子是冷的，茶是热的。'], ['She talks all day. I missed it more than the sun.', '她整天说个不停。我想念这声音，胜过想念太阳。'], ['Snow only where I want it, now.', '现在，雪只下在我想要的地方。']],
+    text: ['She had been taken far from home and had lost her name. You opened the cage and found the one who kept her feather. Then she sang, and the snow knew her.', '她被带到离家很远的地方，连名字也丢了。你打开了笼子，找到了替她留着羽毛的伙伴。她一开口唱歌，雪就认出了她。'],
+    later: [['The chair is cold, the tea is not. Stay a while.', '椅子是冷的，茶是热的，多坐一会儿吧。']],
   },
   {
     id: 'thorn', land: 'haunt', at: [54, -26], r: 11, who: ['Elowen', '艾萝温'], title: ['The Longest Nap', '最长的午觉'],
@@ -148,7 +149,7 @@ export const isSaved = (p, id) => { const q = TALE[id]; return !!q && (q.told ? 
 function goHome(p, id, now) { p.tales.guest = null; p.tales.rest = { ...Object.fromEntries(Object.entries(p.tales.rest || {}).filter(([k, v]) => has(TALE, k) && v > now)), [id]: now + REST }; }
 function walkTale({ p, args, now, part }, no) { // { walk: id } | { spent: s } | { home: true }
   const T = p.tales ??= {}, g = guestOf(T); part?.('tales');
-  if (args.walk !== undefined) { const id = args.walk; if (!has(TALE, id)) no('bad'); if (g?.id === id) return { walk: id, stay: g.left, again: true }; if (!isSaved(p, id)) no('not_ready'); if (restOf(T, id, now)) no('tired'); if (g) goHome(p, g.id, now); T.guest = { id, left: WALK, at: now }; return { walk: id, stay: WALK }; }
+  if (args.walk !== undefined) { const id = args.walk; if (!has(TALE, id)) no('bad'); if (g?.id === id) return { walk: id, stay: g.left, again: true }; if (!isSaved(p, id) || id === 'ice' && !isStanding(p.tales.snow, now)) no('not_ready'); if (restOf(T, id, now)) no('tired'); if (g) goHome(p, g.id, now); T.guest = { id, left: WALK, at: now }; return { walk: id, stay: WALK }; }
   if (!g) return { walk: null, again: true };
   if (args.home === true) { goHome(p, g.id, now); return { walk: null }; }
   const s = args.spent; if (!Number.isFinite(s) || s < 0) no('bad'); const left = Math.round(g.left - Math.min(s, Math.max(0, (now - g.at) / 1000) + SLACK)); T.guest = { id: g.id, left: Math.max(1, left), at: now }; return { walk: g.id, stay: T.guest.left }; // the last second is hers: she says goodbye herself
@@ -161,6 +162,7 @@ export function helpTale(x, no) {
   if (!Number.isInteger(i) || i < 0 || i >= row.steps.length) no('bad');
   if (i < s) { x.part('tales'); return { again: true, tale: row.id, step: s }; }
   if (i > s) no('not_ready');
+  if (row.closed) no('not_now');
   if (!isThere(row, i, args.at)) no('far');
   if (row.steps[i].kind === 'fight' ? !allFell(p.tales, row.id, i) : !check(row.steps[i], args.answer)) no('tune');
   (p.tales ??= {})[row.id] = i + 1; x.part('tales');

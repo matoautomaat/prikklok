@@ -143,7 +143,7 @@ export function createCore(db, world = WORLD, realtime = null, { turns = false }
     async hunt(x) { return beginHunt(x, { wildFor: await withTales(x.args.ids), engine: await realtime?.() }); },
     async deep(x) { return (await import('./depths.js')).goDeep(x, await realtime?.()); },
     async wicks(x) { return (await import('./wicks_run.js')).goWicks(x, await realtime?.()); },
-    async huntEnd(x) { if (isWick(x.args.hunt)) return (await import('./wicks_run.js')).endWick(x, await realtime?.(), { gather }); if (isRoom(x.args.hunt)) return (await import('./depths.js')).endRoom(x, await realtime?.(), { gather }); const out = await endHunt(x, { wildFor: await withTales(x.args.open?.animals?.map?.(a => a?.id)), engine: await realtime?.(), fresh, giantResult }); if (out.fallen && !out.again) { const T = await import('./tale_foes.js'); for (const q of out.fallen) if (T.fell(x.p.tales ??= {}, q.id)) x.part('tales'); } return out; },
+    async huntEnd(x) { if (isWick(x.args.hunt)) return (await import('./wicks_run.js')).endWick(x, await realtime?.(), { gather }); if (isRoom(x.args.hunt)) return (await import('./depths.js')).endRoom(x, await realtime?.(), { gather }); const out = await endHunt(x, { wildFor: await withTales(x.args.open?.animals?.map?.(a => a?.id)), engine: await realtime?.(), fresh, giantResult }); if (out.fallen && !out.again) { const T = await import('./tale_foes.js'); for (const q of out.fallen) if (T.fell(x.p.tales ??= {}, q.id)) x.part('tales'); } if (out.giant === 'ashyoke') (await import('./snow.js')).keyFell(x, out); return out; },
     async start(x) {
       const { p } = x, species = x.args.species;
       if (p.started) no('started');
@@ -155,6 +155,7 @@ export function createCore(db, world = WORLD, realtime = null, { turns = false }
       return { creature: c };
     },
     habitat(x) { return helpHome(x, no, MAX_CREATURES); }, // somebody at home, somewhere in the world: help, and it asks to come along
+    async snow(x) { return (await import('./snow.js')).goSnow(x, no); }, // the girl in the cage, her snowman and the palace of ice
     async tale(x) { return (await import('./tales.js')).helpTale(x, no); }, // a hidden princess: one small kind thing, one page in the story book
     befriend() { no('gone'); }, // the old song with a crystal, from a page that was still open. Nobody comes along like that any more: habitat.js
     gather(x) {

@@ -18,7 +18,8 @@ const own = (o, k) => (o && Object.hasOwn(o, k) ? o[k] : undefined), split = s =
 const english = new Set([...Object.values(T.words), ...Object.values(T.by)].flatMap(split)), DUTCH = new Set(Object.keys(T.words).filter(k => T.words[k] !== k).flatMap(split).filter(w => w.length > 2 && !english.has(w)));
 const SMALL = /(^|[\s>'"(])(de|het|een|je|jij|jouw|niet|van|naar|voor|deze|nog|maar|wordt|geen|kan|hier|daar|terug|klaar|wacht|kies|tik|houd)(?=[\s.,!?:<'")]|$)/i;
 const known = new Set([...Object.values(T.words), ...Object.values(T.by), ...Object.values(T.plain).flatMap(o => Object.values(o))]);
-export const isDutch = s => split(s.replace(/\{\w+\}/g, ' ')).some(w => DUTCH.has(w)) || SMALL.test(s);
+const PINYIN = /[āēīōūǎěǐǒǔǖǘǚǜ]/; // how Chinese is spoken: Dutch has none of these letters
+export const isDutch = s => !PINYIN.test(s) && (split(s.replace(/\{\w+\}/g, ' ')).some(w => DUTCH.has(w)) || SMALL.test(s));
 
 const clean = s => s.replace(/\\(['"`])/g, '$1');
 export function files() {
