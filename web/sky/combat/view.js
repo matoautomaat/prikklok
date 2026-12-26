@@ -11,6 +11,7 @@ import { wornOn } from './view_worn.js'; // WORN
 import { createInk, INK } from './view_ink.js';
 import { createMarks } from './view_marks.js';
 import { createGround, signsOf } from './view_ground.js'; // MARKS
+import { createWand } from './view_wand.js';
 import { sound } from './view_sound.js';
 import { express } from './view_beast.js';
 import { createImpact } from './view_impact.js';
@@ -36,7 +37,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
   const ink = createInk(w.scene, w.camera), marks = createMarks(w.scene, floor);
   const player = createPose(), gear = armory(you), music = sound(audio, side), costume = regalia(w, you, beast), worn = wornOn(you);
   const drop = createDrop(w.scene, music), magic = magicView(w.scene, you, ink);
-  const muzzle = V();
+  const muzzle = V(), wand = createWand(ink, w.camera, floor);
   // Which side of the picture somebody is on. Behind: outside your half of the world, and not in the picture either.
   function side(e) {
     if (!e || !w.camera || !Number.isFinite(e.x)) return null;
@@ -45,7 +46,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
     return { x: max(-1, min(1, x * 1.6)), back: far < .35 || off > 1.75 && Math.abs(x) > .3 };
   }
   const trail = bladeTrail(ink), tells = createTells(ink, music, floor, w.camera), ground = createGround({ marks, ink, camera: w.camera, floor }) /* MARKS */, farewell = createFarewell(ink);
-  const look = createLook({ scene: w.scene, camera: w.camera, floor }); let cutting = null, charged = null; // LOOK: the kit; the blow that has its cut; the element of the spell you cast just before
+  const look = createLook({ scene: w.scene, camera: w.camera, floor }); let cutting = null, charged = null; const glow = { el: 'physical', k: 0 }; // LOOK: the kit; the blow that has its cut; the element of the spell you cast just before
   const impact = createImpact({ ink, art: look, beast, floor, you, cam, input, camera: w.camera }), knock = hits(audio);
   const giants = createGiants({ ink, camera: w.camera, cam, floor, beast, audio }); // GIANT: the five of the dark mountain have their own bodies, signs and end
   const spells = createSpells({ w, look: w.look, scene: w.scene, camera: w.camera, you, beast, floor, ink, cam, input }), voices = createSpellSound(audio); // SPELLS-1
@@ -80,6 +81,17 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
     f.strike = 1; if (e.type === 'hit' && e.from) f.yaw = Math.atan2(e.x - e.from.x, e.z - e.from.z);
     return f;
   }
+  // LOOK: a dodge leaves wind behind, an exact one a silver moment (only light and shade, nothing slows down), a shield answers with a star and a ring on the side the blow came from.
+  const lookDodge = e => {
+    const h = e.yaw ?? prev.player.yaw, p = prev.player, n = low || reduced ? 3 : 5; look.fog(p, .55, 'wind', .34); d.set(sin(h) * 7, .1, cos(h) * 7);
+    for (let i = 0; i < n; i++) { const s = (i / (n - 1) - .5) * .9; look.throw('streak', a.set(p.x - sin(h) * .9 + cos(h) * s, p.y + .35 + .32 * (i % 3), p.z - cos(h) * .9 - sin(h) * s), d, 'wind', 1.5, .07, .24, { along: true, drag: 5, wait: i * .012 }); }
+    look.burst('wind', to(a, p, .5), { n: 5, r: .4, dir: b.set(-sin(h), 0, -cos(h)), size: .9 }); shine('wind', .4);
+  };
+  const lookPerfect = e => { look.dim(reduced ? .15 : .3, to(b, prev.player, 1), .32); look.release(to(a, prev.player, 1.05), null, 'physical', .9); shine('physical', .9); };
+  const lookShield = e => {
+    if (e.type === 'heal') { look.burst('light', to(a, e, .7), { n: 5, r: .5, size: .8 }); return; }
+    const p = Number.isFinite(e.x) ? e : prev.player, f = e.from && e.from !== p && Number.isFinite(e.from.x) ? Math.atan2(e.from.x - p.x, e.from.z - p.z) : prev.player.yaw; b.set(sin(f), 0, cos(f)); look.hit(to(a, p, 1.05).addScaledVector(b, .5), b, 2, 'light', { scale: .8 }); shine('light', .6);
+  };
   const QUIET = new Set(['cast', 'arc', 'impact', 'shield', 'heal', 'dodge', 'spell']); // SPELLS-1: of a spell with its own picture (view_spells.js) the general flash is not shown
   function cue(e) {
     if (e.type === 'cast' && e.skill && (!e.from || e.from === prev.player)) charged = { el: elementOf(e.element || SKILLS[e.skill]?.element), until: age + 3.2 }; // LOOK
@@ -90,6 +102,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
     const own = e.skill && !e.by && OWN.has(e.skill) && QUIET.has(e.type); // SPELLS-1
     const heard = knock.cue(e, prev); if (!heard && !(own && e.type !== 'arc' && (HEARD.has(e.skill) || e.skill === 1))) music.cue(e);
     if (own || e.type === 'spell') return; // SPELLS-1
+    if (e.type === 'dodge' && e.to === prev.player) lookDodge(e); // LOOK
     const enemy = e.to && e.to !== prev.player ? beast(e.to) : null;
     const col = INK[e.element] || sun;
     if (enemy) torso(a, e.to); else to(a, e, height(e.to));
@@ -124,10 +137,11 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
         else ink.burst(a, col, reduced ? 5 : 16, 1.32, 4);
         break;
       case 'cast': case 'reaction': case 'phase': ink.burst(a, col, 13, .77, 2); spark(e, .33); break;
-      case 'perfect': ink.burst(a, ice, reduced || low ? 4 : 9, .94, 1); spark(e, e.left > 0 ? .7 : .41); break;
-      case 'shield': case 'heal': case 'protected': ink.burst(a, ice, 16, .94, 1); spark(e, .41); break;
+      case 'perfect': lookPerfect(e); ink.burst(a, ice, reduced || low ? 4 : 9, .94, 1); spark(e, e.left > 0 ? .7 : .41); break;
+      case 'shield': case 'heal': case 'protected': lookShield(e); ink.burst(a, ice, 16, .94, 1); spark(e, .41); break;
       case 'arc':
         { const B = helper(e.by, prev.player); if (B && !B.busy) B.do('call'); } // you see who it was
+        if (e.bolt) { wand.land(e, a); if (e.bolt === 4) ink.burst(a, col, reduced ? 4 : 10, 1.3, 5); break; } // WAND
         if (e.element === 'lightning') {
           ink.burst(a, 0xcbf9ff, 11, 1.14, 2);
           if (!e.combo && e.from === prev.player && you.bones) ink.burst(you.bones.hand_l.getWorldPosition(a), ice, 6, .59, 2);
@@ -268,8 +282,15 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
   const tinted = (F, fire) => F.hero.action?.answer ? 'light' : fire ? 'fire' : charged && charged.until > age ? charged.el : 'physical';
   function cutting_(F, stats) {
     const A = F.hero.action, way = A?.kind === 'swing' && !F.hero.rage && WAYS[stats?.family]?.[A.combo]; if (!way) return !!WAYS[stats?.family] && !F.hero.rage;
-    if (cutting !== A && A.t >= A.contact - way.lead) { cutting = A; look.tint = tinted(F, stats.perk === 'infernal'); look.slash({ at: you.root.position, yaw: A.yaw, way, el: look.tint, age: min(way.lead, A.t - A.contact + way.lead) }); }
+    if (cutting !== A && A.t >= A.contact - way.lead) { cutting = A; look.tint = tinted(F, stats.perk === 'infernal'); shine(look.tint, way.big ? .8 : .42); look.strike({ at: you.root.position, yaw: A.yaw, way, el: look.tint, age: min(way.lead, A.t - A.contact + way.lead) }); }
     return true;
+  }
+  const shine = (el, k) => { glow.el = el; glow.k = max(glow.k, k); }; // LOOK: your own light on you, a moment
+  // LOOK: a shot leaves the string, the staff or the page on the same moment it lands.
+  function shot(F, stats) {
+    const A = F.hero.action; if (A?.kind !== 'swing' || cutting === A || A.t < A.contact - .03 || F.hero.rage) return;
+    cutting = A; const own = tinted(F, stats?.perk === 'infernal'), big = A.combo === 3; look.tint = own !== 'physical' ? own : stats?.family === 'staff' ? 'lightning' : stats?.family === 'book' ? 'shadow' : 'physical';
+    look.release(muzzle, d.set(sin(A.yaw), 0, cos(A.yaw)), look.tint, big ? .95 : A.combo === 2 ? .6 : .5); shine(look.tint, big ? .7 : .35);
   }
   function sword(F, m, stats) {
     const H = F.hero, fire = stats?.perk === 'infernal';
@@ -288,7 +309,8 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
   function courier(F, m, options) {
     const h = F.hero, p = F.player, A = h.action;
     const family = options.stats?.family;
-    if (m && (family === 'staff' || family === 'book' || family === 'bow')) ranged(F, m, family);
+    if (m && family === 'wand') { m.updateWorldMatrix(true, false); const e = F.target?.hp ? F.target : null; if (!h.rage) wand.draw(F, m, muzzle, e ? torso(end, e) : null, options.stats, low); }
+    else if (m && (family === 'staff' || family === 'book' || family === 'bow')) { ranged(F, m, family); if (family !== 'bow' || m.parent === you.bones?.hand_r) shot(F, options.stats); }
     else if (m) sword(F, m, options.stats);
     if (h.dodge) {
       for (let j = 0; j < 5; j++) {
@@ -334,7 +356,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
     if (prev !== F) {
       for (const f of flashes) f.event = null;
       steps.reset(); judge.reset(); // DODGE
-      trail.reset(); ground.clear(); tells.clear(); tells.rest(); ink.clear(); look.clear(); cutting = charged = look.tint = null; impact.clear(); giants.clear(); tricks.clear(); prev = F; knock.ready(F);
+      trail.reset(); ground.clear(); tells.clear(); tells.rest(); ink.clear(); look.clear(); cutting = charged = look.tint = null; glow.k = 0; impact.clear(); giants.clear(); tricks.clear(); prev = F; knock.ready(F);
     }
     marks.start();
     if (F || drop.active || dying) { ink.start(low); look.start(dt, { low, reduced }); }
@@ -357,12 +379,12 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
       if (!giants.ending(F.primary)) farewell.draw(F, dt, { low, reduced, height, chest: to(end, F.player, .96), leaves: e => !giants.is(e) && impact.deaths.leaving(e) });
     } else if (dying) impact.linger(dt, options);
     if (F || drop.active || dying) {
-      drop.draw(dt || (!F ? 1 / 60 : 0), ink, { low, reduced, calm: !!F && !F.result && F.enemies.some(e => !e.dummy && e.hp > 0) }); /* FINDS */ look.finish(); ink.finish(dt);
+      drop.draw(dt || (!F ? 1 / 60 : 0), ink, { low, reduced, calm: !!F && !F.result && F.enemies.some(e => !e.dummy && e.hp > 0) }); /* FINDS */ wand.step(dt, low); look.finish(); ink.finish(dt);
       if (!F && !drop.active && !impact.deaths.active) { ink.clear(); look.clear(); }
     }
     marks.finish(); knock.update(F, !dt);
     if (F) impact.look();
-    spells.draw(F, dt, events, { low, reduced, weapon: m || null, stats: options.stats }); voices.update(F, dt, events, !dt); // SPELLS-1
+    spells.draw(F, dt, events, { low, reduced, weapon: m || null, stats: options.stats, glow }); glow.k = glow.k > .03 ? glow.k * Math.exp(-dt * 11) : 0; voices.update(F, dt, events, !dt); // SPELLS-1
   }
   return { pose, frame, impact, giants, warm: k => { spells.warm(); return knock.warm(k); }, /* SCREEN */ waiting: () => ink.waiting(w.look) || look.waiting(w.look) || spells.waiting(w.look) || marks.waiting(w.look), fading: e => e.hp <= 0 && !giants.is(e) && impact.over(e), drop: drop.show, sound: e => music.cue(e), // GROW
    
