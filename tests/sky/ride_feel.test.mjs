@@ -43,10 +43,10 @@ test('you sit on the back of every animal that can carry you: hips, knees, feet,
 
 test('it jumps when you jump: at once, its feet leave the ground with you, you come a little out of the saddle and never sink into it', () => {
   for (const k of Object.keys(RIDES)) {
-    const R = rig(k), { p, ride, b } = R, base = R.at.y - b.root.position.y; p.vz = 8; R.step(40); assert.equal(ride.go.how, 'ground'); p.vy = 10.3; p.ground = null; let most = 0, least = 9; const feet = [];
+    const R = rig(k), { p, ride, b } = R; p.vz = 8; R.step(40); const base = R.at.y - b.root.position.y; /* running, as after the landing: an animal may run in another pose than it stands */ assert.equal(ride.go.how, 'ground'); p.vy = 10.3; p.ground = null; let most = 0, least = 9; const feet = [];
     R.step(1); assert.equal(ride.go.how, 'jump', k + ': the same picture'); R.step(42, () => { p.vy -= 27 * DT; assert.ok(Math.abs(b.root.position.y - p.y) < 0.25, k + ': it stays with you'); most = Math.max(most, ride.sit.lift); least = Math.min(least, ride.sit.lift); feet.push(Math.min(...skin(b).out.filter((_, i) => i % 9 === 0).map(v => v.y))); });
     assert.ok(Math.max(...feet) > 1, k + ': really off the ground'); assert.ok(most > 0.03 && most < 0.13, k + ': up ' + most); assert.ok(least > -0.02);
-    p.vy = 8; p.flip = 0.5; R.step(1); assert.equal(ride.go.how, 'kick', k); assert.ok(ride.go.kicked); p.flip = 0; p.vy = 0; p.y = 0; p.ground = {}; R.step(1); assert.equal(ride.go.how, 'ground'); assert.ok(ride.go.landed > 0, k + ' lands'); R.step(60); assert.equal(ride.go.landed, 0); assert.ok(Math.abs(R.at.y - b.root.position.y - base) < 0.16, k + ': back in the saddle'); R.done();
+    p.vy = 8; p.flip = 0.5; R.step(1); assert.equal(ride.go.how, 'kick', k); assert.ok(ride.go.kicked); p.flip = 0; p.vy = 0; p.y = 0; p.ground = {}; R.step(1); assert.equal(ride.go.how, 'ground'); assert.ok(ride.go.landed > 0, k + ' lands'); R.step(60); assert.equal(ride.go.landed, 0); assert.ok(Math.abs(R.at.y - b.root.position.y - base) < 0.16, k + ': back in the saddle ' + (R.at.y - b.root.position.y - base)); R.done();
   }
 });
 
