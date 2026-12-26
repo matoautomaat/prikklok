@@ -30,7 +30,7 @@ import { signsOf } from './view_ground.js'; // MARKS
 import { createPractice } from './practice.js'; // HANDS
 import { createLair } from './lair.js'; // GIANT
 import { createKept } from './kept_blow.js'; // GIANT
-import { createSeen } from './seen_first.js'; // SEEN
+import { createSeen, createSteady } from './seen_first.js'; // SEEN
 import { createAlongside } from './along.js'; // TOGETHER
 import { COVER, giantLens } from './view_giant_cam.js'; // GIANT
 import { createScene, worth } from './scene.js';
@@ -54,7 +54,7 @@ export const APART = 6 * 60;
 export const apart = (F, was = 0) => F.primary.hp > 0 && !F.target && F.player.ground && Math.abs(F.primary.y - F.player.y) > 5 ? was + 1 : 0;
 
 export function createHunt(context) {
-  const { root, C, w, p, me, parts, input, store, beasts, cam, ui, hunt, land, bosses = true, available, set, refused, t, audio, idle = () => 0, live = () => {}, peace = () => false, ready: settled = () => true } = context;
+  const { root, C, w, p, me, parts, input, store, beasts, cam, ui, hunt, land, bosses = true, available, set, refused, t, audio, idle = () => 0, live = () => {}, peace = () => false, ready: built = () => true } = context, steady = createSteady(), settled = () => built() || steady.on && !(w.look.own > 0);
   const zh = t.lang === 'zh', word = (nl, cn) => zh ? cn : nl;
   const hero = () => heroOf(store.state);
   const settings = loadPrefs(); // HANDS: preferences.js
@@ -417,10 +417,10 @@ export function createHunt(context) {
     }
   }
   function createBody(e) {
-    if (e.species === 'skitter') { const B = createSmall(w.look, w.scene); owned.add(B); models.set(e.id, B); return B; } // THE EMPRESS: her small ones
+    if (e.species === 'skitter') { const B = createSmall(w.look, w.scene); B.root.userData.first = 2; owned.add(B); models.set(e.id, B); return B; } // THE EMPRESS: her small ones
     const id = BY_ID[e.species] ? e.species : 'inkra', stage = e.demon ? 1 : e.stage || e.id === 'echo' && BY_ID[id].wild || 0 /* its Echo is as grown as it is itself, never its young */, mine = !stage && !e.boss && spare?.species === id && spare, B = mine ? spare.B : beasts.make(id, stage);
     if (mine) { spare = null; B.root.visible = true; }
-    owned.add(B); models.set(e.id, B); w.scene.add(B.root);
+    owned.add(B); models.set(e.id, B); B.root.userData.first ||= 2; /* QUIET: who joins a fight that is going on is no scenery: it is drawn at once */ w.scene.add(B.root);
     if (e.boss === 'raijin') B.scale(1.75);
     if (e.demon) { if (e.role === 'elite') B.scale(1.35); B.root.visible = true; } // WICKS
     if (e.id === 'echo') B.scale(.84).glow(.35);
@@ -628,6 +628,7 @@ export function createHunt(context) {
     const walls = cam.walls; if (huge && !C.under) cam.walls = null; /* GIANT: it knows the rock from C and has looked for a free side; between walls camera.js would climb until it saw only your crown */
     cam.follow(me, dt, follow); cam.walls = walls; film.step(F, dt, settings.reduced); /* SPELLS-TWO */ aside(); scene.step(dt); scene.lens(me);
   }
+  let hushed = 0; const still = () => active && (!F || !F.player.action && !F.enemies.some(e => e.hp > 0 && e.cue));
   // COURIER: who hangs before the machine while it changes is not drawn for that moment. Only those put away here come back here.
   const away = new Map(), shown = id => { away.get(id).visible = true; away.delete(id); };
   function aside() { cam.hidden = film.hidden; cam.stage = film.stage; for (const id of away.keys()) if (!film.hidden.has(id)) shown(id); for (const id of film.hidden) { const r = models.get(id)?.root; if (r) { r.visible = false; away.set(id, r); } } }
@@ -636,9 +637,10 @@ export function createHunt(context) {
     // HANDS: a fight costs strokes: on a phone what stands further off takes its light form sooner as long as it lasts.
     const wish = active && w.tier !== 'high' ? BRAWL : 0;
     if (brawl !== wish) w.brawl = brawl = wish > brawl ? Math.min(wish, brawl + dt) : Math.max(wish, brawl - dt * .5);
+    steady.step(); const calm = active || !!kept?.on || waitFor > 0 && performance.now() - waitFor < 9000; const mood = calm ? active ? 2 : 1 : 0; if (hushed !== mood) { hushed = mood; still.fight = active; w.look.quiet = calm ? still : null; } // QUIET: scenery that is still on its way waits for a quiet moment, also while your first blow waits
     look(dt); moods.update(!active && !blocked(), parts.wild?.list.values() || [], aggro.mood, p);
     if (!active) {
-      if ((slow -= dt) <= 0) { slow = .12; cursor = nearby(); armed.look(); if (owed && !store.unsettled) owed = false; if (!active) line.saved(owed); }
+      if ((slow -= dt) <= 0) { slow = .12; cursor = nearby(); armed.look(); view.mine?.(options.stats.skills); if (owed && !store.unsettled) owed = false; if (!active) line.saved(owed); }
       if (cursor && !cursor.boss && !cursor.B) cursor = null; // it was put away since the last look
       const near = yard?.near(p, DRAW[options.stats.family] || WEAPON) || lair?.hand() || beside.hit(blow()) || /* GIANT, TOGETHER */ cursor && (cursor.boss || distance(p, cursor.b) < reach(cursor)); hud.explore(!blocked(), near ? cursor || near : null, !(armed.on || cursor || near) || !cursor && !near && root.classList.contains('has-act'), rolled / TIMING.dodgeCd, parts.resto?.near?.id === 'cards'); controller.idle();
     }
@@ -682,6 +684,6 @@ export function createHunt(context) {
       posed(() => view.pose(F, X, dt, options));
     },
     stop() { if (open) halfway(); resolve?.({ how: 'left' }); },
-    dispose() { disposed = true; seen.dispose(); w.brawl = brawl = 0; this.stop(); if (spare) beasts.free(spare.B); off(); controller.dispose(); padMenu.dispose(); pause.dispose(); moods.dispose(); grow.dispose(); scene.dispose(); hud.dispose(); yard?.dispose(); view.dispose(); line.dispose(); },
+    dispose() { disposed = true; seen.dispose(); if (hushed) w.look.quiet = null; w.brawl = brawl = 0; this.stop(); if (spare) beasts.free(spare.B); off(); controller.dispose(); padMenu.dispose(); pause.dispose(); moods.dispose(); grow.dispose(); scene.dispose(); hud.dispose(); yard?.dispose(); view.dispose(); line.dispose(); },
   };
 }

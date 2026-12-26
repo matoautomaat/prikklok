@@ -287,7 +287,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
   const tinted = (F, fire) => F.hero.action?.answer ? 'light' : fire ? 'fire' : charged && charged.until > age ? charged.el : 'physical';
   function cutting_(F, stats) {
     const A = F.hero.action, way = A?.kind === 'swing' && !F.hero.rage && waysOf(stats)?.[A.combo]; if (!way) return !!WAYS[stats?.family] && !F.hero.rage;
-    if (cutting !== A && A.t >= A.contact - way.lead) { cutting = A; blow(A, way.big); look.tint = tinted(F, stats.perk === 'infernal'); shine(look.tint, way.big ? .8 : .42); look.strike({ at: you.root.position, yaw: A.yaw, way, el: look.tint, age: min(way.lead, A.t - A.contact + way.lead) }); }
+    if (cutting !== A && A.t >= A.contact - way.lead) { cutting = A; blow(A, way.big); look.tint = tinted(F, stats.perk === 'infernal'); if (A.answer) /* CLEAN: an ordinary blow draws no light in the air (the owner: "i dont need to see it"); only the gold of the answer after a perfect dodge stays */ shine(look.tint, way.big ? .8 : .42), look.strike({ at: you.root.position, yaw: A.yaw, way, el: look.tint, age: min(way.lead, A.t - A.contact + way.lead) }); }
     return true;
   }
   // LOOK: hair, sleeves and cloth go after the blade: to the side it went, up and forward for the great one (people.js swing).
@@ -314,7 +314,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
       ink.speck(c.lerpVectors(a, b, random()), d.set(random() - .5, 1.63, random() - .5), 0xffb827, .32, .114);
     }
     if (H.rage || cutting_(F, stats)) return; // a bear has no blade
-    trail.draw(a, b, you.root.position, H, age, fire, reduced, stats?.family === 'spear' || stats?.family === 'gauntlets' ? stats.family : null); // DODGE
+    if (H.action?.answer) trail.draw(a, b, you.root.position, H, age, fire, reduced, stats?.family === 'spear' || stats?.family === 'gauntlets' ? stats.family : null); // DODGE
   }
   function courier(F, m, options) {
     const h = F.hero, p = F.player, A = h.action;
@@ -398,7 +398,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
     if (F) impact.look();
     spells.draw(F, dt, events, { low, reduced, weapon: m || null, stats: options.stats, glow }); if (F || drop.active || dying) look.finish(); /* after the spells: they draw with it too */ glow.k = glow.k > .03 ? glow.k * Math.exp(-dt * 11) : 0; voices.update(F, dt, events, !dt); // SPELLS-1
   }
-  return { pose, frame, impact, giants, warm: k => { spells.warm(); return knock.warm(k); }, /* SCREEN */ waiting: () => ink.waiting(w.look) || look.waiting(w.look) || spells.waiting(w.look) || marks.waiting(w.look), fading: e => wicks?.mine(e) ? !wicks.busy(e) : e.hp <= 0 && !giants.is(e) && impact.over(e), drop: drop.show, sound: e => music.cue(e), // GROW
+  return { pose, frame, impact, giants, mine: spells.mine, warm: k => { spells.warm(); return knock.warm(k); }, /* SCREEN */ waiting: () => ink.waiting(w.look) || look.waiting(w.look) || spells.waiting(w.look) || marks.waiting(w.look), fading: e => wicks?.mine(e) ? !wicks.busy(e) : e.hp <= 0 && !giants.is(e) && impact.over(e), drop: drop.show, sound: e => music.cue(e), // GROW
    
     keep: impact.deaths.keep, get lasting() { return impact.deaths.left; }, // DEATHS: a body that is still dying stays until it is done; seconds still to go
     dispose() {

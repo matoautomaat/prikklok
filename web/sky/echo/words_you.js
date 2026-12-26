@@ -54,7 +54,7 @@ export const WORDS = {
   'you.arrow': ['better in your bag', '背包里有更好的'],
   'you.hint': ['Tap a place beside you to change what you wear.', '点击两侧的格子更换装备。'], 'you.kinds': ['Show one kind of weapon', '只看一种武器'],
   'sk.bar': ['Your three skills in a fight', '战斗中的三个技能'], 'sk.pick.basic': ['Basic skills', '基础技能'], 'sk.pick.medium': ['Medium skills', '进阶技能'], 'sk.pick.ultimate': ['Ultimate skills', '终极技能'],
-  'sk.tree': ['Skill tree', '技能树'], 'sk.lv': ['Lv {n}', '{n}级'], 'sk.in': ['in your bar', '已装入'], 'sk.here': ['Put here', '放在这里'], 'sk.out': ['Take out', '取下'], 'sk.look': ['See this skill', '查看技能'],
+  'sk.tree': ['Skill tree', '技能树'], 'sk.lv': ['Lv {n}', '{n}级'], 'sk.in': ['in your bar', '已装入'], 'sk.here': ['Use this', '使用'], 'sk.out': ['Take out', '取下'], 'sk.look': ['See this skill', '查看技能'],
   'sk.open.basic': ['Choose your basic', '选择基础技能'], 'sk.open.medium': ['Choose your medium', '选择进阶技能'], 'sk.open.ultimate': ['Choose your ultimate', '选择终极技能'],
   'sk.odd': ['{w} fills this place for now.', '目前由{w}暂代此格。'], 'sk.odd1': ['Your first one comes at level {n}. {w} fills this place until then.', '{n} 级解锁第一个，在此之前由{w}暂代。'],
   'sk.put.ok': ['{w} is in your bar.', '{w}已装入。'], 'sk.instead': ['{w} takes its place: you always carry three.', '{w}已补上：始终携带三个技能。'], 'sk.dmg': ['Damage', '伤害'], 'sk.charges': ['Charges', '储存'],

@@ -6,17 +6,12 @@
 // B.at(name, out, x, y, z): where a place of a part is now. No rules and no clock here; a friend's machine (echo/mates_courier.js) is the same one.
 import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
 import { loadPack } from '../look.js';
+import { WHEN, CLICKS } from './courier_when.js';
+export { WHEN, CLICKS };
 const { sin, cos, min, max, PI, abs, sqrt, atan2, acos, hypot } = Math, clamp = (x, a = 0, b = 1) => min(b, max(a, x)), smooth = x => { x = clamp(x); return x * x * (3 - 2 * x); }, mix = (a, b, k) => a + (b - a) * k;
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), E = new T.Euler(), rot = (x = 0, y = 0, z = 0, o = 'YXZ') => new T.Quaternion().setFromEuler(E.set(x, y, z, o)), H = PI / 2;
 
-// ---- when: [from, to] on the way 0..1, and the bow it makes: sideways (outward), up, forward
-export const WHEN = {
-  screen: [0, .3, 0, .9, -.1], cab: [.03, .36, 0, 1.15, -.5], roof: [.1, .44, 0, .9, -.7], side: [.12, .48, .75, .1, -.3], sill: [.1, .42, .6, .05, .2], arch: [.2, .52, .9, .15, -.3], bump: [.06, .34, .35, -.1, .55],
-  foot: [.08, .36, .15, 0, .3], shin: [.12, .44, .12, 0, .1], thigh: [.16, .48, .1, 0, 0], wheel_b: [.2, .52, .7, .1, -.3], pelvis: [.18, .5, 0, .1, .5],
-  core: [.26, .6, 0, 0, 0], hood: [.3, .66, .45, .5, .6], lantern: [.36, .68, 0, .55, .9], wheel_f: [.4, .74, .85, .3, .1], arm: [.44, .76, .5, 0, 0], fist: [.48, .82, .6, 0, .25], breech: [.48, .8, .6, 0, .2],
-  barrel: [.52, .9, .9, .35, .5], back: [.5, .84, .7, .25, -.4], door: [.54, .92, .75, .45, .15], head: [.7, .97, 0, -.1, 0], jaw: [.7, .97, 0, -.1, 0] };
 const base = n => WHEN[n] ? n : n.startsWith('wheel') ? n.slice(0, 7) : n.slice(0, -2);
-export const CLICKS = [...new Set(Object.values(WHEN).map(w => w[1]))].sort((a, b) => a - b); // a part that arrives, clicks (the sound reads the same list)
 // a machine moves with a jerk, runs a little too far and falls into its place
 const snap = u => { u = clamp(u); if (u >= 1) return 1; const s = u * u * (3 - 2 * u); return u < .82 ? s / smooth(.82) * 1.045 : 1 + .045 * (1 - (u - .82) / .18) * cos((u - .82) / .18 * PI * 1.5); };
 

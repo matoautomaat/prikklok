@@ -1,5 +1,5 @@
 // The sounds of 50 Returning Shield, 51 Whirl, 52 Long Blue Blade and 54 Twin Star. From formulas, no recordings; tools: sound_spells.js.
-import { wave, air, grain, fall } from './sound_spells.js';
+import { wave, air, grain, fall } from './sound_wave.js';
 const { sin, exp, min, max, PI, abs } = Math, TAU = PI * 2, swell = (t, a, b) => min(1, t / a) * min(1, max(0, b - t) / (b * .3));
 const bell = (f, t, k) => t > 0 ? min(1, t / .002) * exp(-t * k) * (.5 * sin(TAU * f * t) + .35 * sin(TAU * f * 1.51 * t) + .25 * sin(TAU * f * 2.63 * t) * exp(-t * k)) : 0;
 export default {

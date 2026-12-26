@@ -96,6 +96,14 @@ const patterns = {
   knell: ['burst', 'lightning', 3.2, 38.5, 26, 0, 1.5, { open: 1.6, lock: .02 }],
   acre: ['set', 'physical', 1.45, 36, 9, 0, 1.4, { open: 1.2, lock: .02 }],
   harvest: ['burst', 'physical', 3.1, 37, 26, 0, 1.5, { open: 1.6, lock: .02 }],
+  // MOUNTAIN (rt_mountain.js). KRAKEL: rows of tiles, its body a quarter at a time, the roof and then the beams
+  rows: ['set', 'physical', 1.2, 19, 15, 0, 1.4, { open: 1.1, lock: .02 }],
+  reel: ['set', 'physical', 1.15, 20, 9, 0, 1.4, { open: 1.2, lock: .02 }],
+  cavein: ['burst', 'physical', 2.9, 22, 26, 0, 1.5, { open: 1.6, lock: .02 }],
+  // DIEPBEK: the lamp in the dark, what it draws in, the whole lake
+  lamp: ['set', 'water', 1.5, 24, 10, 0, 1.4, { open: 1.2, lock: .02 }],
+  gulp: ['set', 'water', 1.55, 25, 15, 0, 1.4, { open: 1.2, lock: .02 }],
+  maelstrom: ['burst', 'water', 3, 27, 26, 0, 1.5, { open: 1.6, lock: .02 }],
   // SKERROK. A bite ahead, its weight round itself (get out), its tail all round but not at its chest (get in), its belly over the shore (rt_skerrok.js)
   maw: ['tail', 'physical', .86, 18, 5.6, 1.45, 1.3, { open: .85, lock: .6 }],
   flop: ['slam', 'physical', 1.08, 20, 4.8, 0, 1.4, { open: .85 }],
@@ -112,8 +120,8 @@ const patterns = {
   hundred: ['burst', 'poison', 3.2, 16.5, 26, 0, 1.5, { open: 1.6, lock: .02 }],
   nibble: ['charge', 'physical', .9, 14, 4.6, 1.1, 1.3, { open: .8 }],
   // PERIL. The great blows (their free slices: rt_peril.js), and a leap over you that comes down behind you: its shadow is there first
-  embers: ['burst', 'fire', 3.4, 34, 26, 0, 1.5, { open: 1.6, lock: .02 }],
-  wheel: ['star', 'lightning', 1.9, 8, 26, 0, 1.5, { open: 1.6, lock: .02 }],
+  embers: ['burst', 'fire', 4.2, 34, 26, 0, 1.5, { open: 1.6, lock: .02 }],
+  wheel: ['star', 'lightning', 2.8, 8, 26, 0, 1.5, { open: 1.6, lock: .02 }],
   over: ['dive', 'physical', 1.1, 17, 2.7, 0, 1.3, { open: .7 }],
 };
 export const SHOULDER = .45, DASH = RUN; // how far the shoulder is before the middle of the body; metres a second of a charge
@@ -336,7 +344,7 @@ function advance(F, e, q) {
     s.locked = lock; s.progress = Math.min(1, q.t / s.at);
     if (q.t + 1e-8 < s.at) { live = true; continue; }
     if (!s.started) {
-      s.started = true; F.blow = { e, t: F.t };
+      s.started = true; F.blow = { e, t: F.t, big: !q.light };
       // A charge has only set off: it lands where and when the shoulder arrives.
       emit(F, move === 'charge' ? 'dash' : 'impact', s, { shape: { ...s }, element, from: e });
       if (move === 'charge') { s.route = lane(e, s.yaw, s.range, s.width); q.from = { x: e.x, y: e.y, z: e.z }; } else leaves(F, e, q, s); // PERIL
@@ -444,7 +452,7 @@ function think(F, e, d, sees) {
   if (mend(F, e)) return;
   if (e.string) { // the next blow of its string
     const b = e.string.steps[e.beat];
-    if (e.rest <= 0) { if (!clash(F, e, hurtsAt(F, e, b))) begin(F, e, b); else if (e.rest < -.9) finish(F, e); }
+    if (e.rest <= 0) { if (!clash(F, e, hurtsAt(F, e, b), b.heavy)) begin(F, e, b); else if (e.rest < -.9) finish(F, e); }
     else if (d > 1.8 && !e.stationary) Object.assign(e, trace(F, e, e.yaw, 2.2 * rate(e)));
     return;
   }
@@ -456,7 +464,7 @@ function think(F, e, d, sees) {
     if (e.next && F.t > e.nextTill) e.next = null;
     // the string of its habit first; it waits its turn for that, and never strikes while you cannot roll yet
     const s = e.next ? e.next.from <= d && d <= e.next.to && free(F, e, e.next) ? e.next : null : wild(e)?.choose ? wild(e).choose(F, e, d, kitOf(e).strings) /* THE EMPRESS */ : choose(F, e, d, actionsOf(e)[0]);
-    if (s && !patient(F, soonest(hurtsAt(F, e, s.steps[0]))) && !clash(F, e, hurtsAt(F, e, s.steps[0]))) { e.next = null; take(F, e, s); begin(F, e, s.steps[0]); return; }
+    if (s && !patient(F, soonest(hurtsAt(F, e, s.steps[0]))) && !clash(F, e, hurtsAt(F, e, s.steps[0]), s.steps[0].heavy)) { e.next = null; take(F, e, s); begin(F, e, s.steps[0]); return; }
   }
   if (e.stationary) return;
   if (!sees && e.rest < .3) around(F, e); else roam(F, e, d);

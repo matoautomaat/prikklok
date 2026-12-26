@@ -34,7 +34,7 @@ function shield() {
       }`, transparent: true, depthWrite: false,
   });
   const shell = new T.Mesh(new T.SphereGeometry(1, 24, 16), mat);
-  shell.name = 'combat-aegis'; shell.renderOrder = 7; shell.visible = false;
+  shell.name = 'combat-aegis'; shell.userData.first = true; shell.renderOrder = 7; shell.visible = false;
   return shell;
 }
 

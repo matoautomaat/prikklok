@@ -6,7 +6,8 @@
 //   drawing      dress(B, id, w): the loose parts, fetched when they are needed; undress(B)      createBrood(w): .see(list) .draw(dt, show) .dispose()
 import { SMALL, marksOf as hers } from '../combat/rt_empress.js';
 import { marksOf as theirs } from '../combat/rt_autumn.js'; // AUTUMN: Bellhart and Maple Plough
-export const marksOf = (id, o) => hers(id, o) || theirs(id, o);
+import { marksOf as high } from '../combat/rt_mountain.js'; // MOUNTAIN
+export const marksOf = (id, o) => hers(id, o) || theirs(id, o) || high(id, o);
 const num = (v, a, b) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : null), r = (v, k) => Math.round((Number.isFinite(v) ? v : 0) * k) / k || 0;
 const { sin, cos, atan2 } = Math, wrap = a => atan2(sin(a), cos(a));
 export const BROODS = 4; // small ones of one friend at once, at most

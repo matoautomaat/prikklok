@@ -10,16 +10,18 @@
 //   a front over the ground       the front itself, exactly as wide as it hurts
 //   anything a giant does         its whole place, in one warm colour, filling up until it comes down
 // Who chose clear signs in the options gets the big coloured shapes (strong).
+// RED: the owner wants to see of EVERY blow of an animal where it lands: its whole place in red, filling up until it comes down (version c, what
+// everybody gets). It is still exactly the shape of the rules. The quieter a and b above stay to lay next to it: ?signs=a, ?signs=b.
 import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
 import { INK } from './view_ink.js';
 import { BY_ID } from '../echo/rules/species.js';
 
-export const VERSION = 'b';
-const LAST = .24, EARTH = 0xffe2b0, DANGER = 0xff4a1e; // seconds before it goes in which a shows its small sign
+export const VERSION = 'c';
+const LAST = .24, EARTH = 0xffe2b0, DANGER = 0xff2414; // seconds before it goes in which a shows its small sign
 const { min, max, hypot, sin, cos } = Math, clamp = x => min(1, max(0, x));
 // ?signs=a, ?signs=b in the address: to lay the two next to each other.
 export function signsOf(settings, query = globalThis.location?.search || '') {
-  return settings?.signs === 'strong' ? 'strong' : /[?&]signs=([ab])\b/.exec(query)?.[1] || VERSION;
+  return settings?.signs === 'strong' ? 'strong' : /[?&]signs=([abc])\b/.exec(query)?.[1] || VERSION;
 }
 
 // s: one of F.warnings. -> null: nothing on the ground. big: the coloured shape. Else what view_marks.js draws.
@@ -27,7 +29,7 @@ export function groundOf(s, version = VERSION, own = false) {
   const q = s.source?.cue, quick = !!q?.light, move = s.move;
   if (move === 'wave' && s.started) return version === 'strong' ? { big: true } : { look: 'front', power: 1, edge: .8 };
   if (s.lies) return s.started ? { look: 'burn', power: min(1, (s.at + s.life - s.t) * 1.4), edge: .9 } : { look: 'zone', power: 1, edge: .8, grown: s.progress }; // PERIL: it stays there, whatever the giant does meanwhile
-  if (version === 'strong') return quick && !own ? null : { big: true };
+  if (version === 'strong') { if (!quick || own) return { big: true }; version = 'c'; } // RED: a quick blow too
   if (s.bead) return { look: 'shadow', power: .55 + .45 * s.progress, edge: .35 + .65 * s.progress }; // PEARL CROAKER: a bead on its way
   if (s.toll) return { look: 'cracks', power: .5 + .5 * s.progress, edge: .7 + .3 * s.progress, grown: 1, glow: true }; // BELLHART: the ring of a bell, whatever it does meanwhile
   if (s.move === 'tide') return null; // SKERROK: its own sea shows where it is (view_giant_sker.js)
@@ -39,6 +41,10 @@ export function groundOf(s, version = VERSION, own = false) {
   if (BY_ID[s.source?.species]?.demon) { const small = s.source.species === 'wickimp', on = s.started && move !== 'pool' && !s.beam; return on ? null : { look: 'zone', power: small ? .9 : 1, edge: s.locked || s.started ? 1.05 : 1.02, grown: s.started ? 1 : clamp(q.t / Math.max(.05, s.at)) }; } // WICKS: in the dark every blow shows its whole place in red; a small bite softer
   if (move === 'star' && s.started) return { look: 'burn', power: .8, edge: 1 }; // PERIL: it is lit now
   if (s.source?.boss) return s.started && move !== 'pool' && move !== 'star' ? null : { look: 'zone', power: s.started ? 1 : quick ? .72 : 1, edge: s.locked || s.started ? 1 : .6, grown: s.started ? 1 : clamp((q.t - (s.wait || 0)) / Math.max(.05, s.at - (s.wait || 0))) };
+  if (version === 'c' && s.source?.side !== 'friend') { // RED
+    if (s.started) { if (move === 'pool') return { look: 'water', power: 1, edge: 1, grown: 1 }; if (move !== 'charge') return null; }
+    return { look: 'zone', power: quick ? .85 : 1, edge: s.locked || s.started ? 1 : .75, grown: s.started ? 1 : clamp(q.t / max(.05, s.at)) };
+  }
   const t = q.t, left = s.at - t, stands = q.duration * q.lock, since = t - stands, b = version === 'b', grown = clamp(t / stands);
   // The edge comes when the line stands still, within a tenth of a second, and is brightest just before the blow.
   const edge = clamp(since / .1) * (.55 + .45 * clamp(1.6 - left / LAST));
@@ -60,7 +66,7 @@ const V = () => new T.Vector3();
 export function createGround({ marks, ink, camera, floor }) {
   const scars = Array.from({ length: 5 }, () => ({ left: 0, s: null })), p = V(), q = V(), r = V(), x = V(), y = V(), z = V(), shown = new Map();
   let next = 0;
-  const colorOf = s => BY_ID[s.source?.species]?.demon ? DANGER /* WICKS: in the dark halls every warning is red, the brightest thing there is */ : (s.lies || s.move === 'star') && s.started ? INK[s.element] : s.source?.boss && !s.toll && s.move !== 'tide' ? DANGER : s.element === 'physical' || !INK[s.element] ? EARTH : INK[s.element];
+  const colorOf = (s, red = false) => red && s.source?.cue && s.source.side !== 'friend' && !(s.started && s.move !== 'charge') && !s.lies && !s.toll && s.move !== 'tide' ? DANGER /* RED */ : BY_ID[s.source?.species]?.demon ? DANGER /* WICKS: in the dark halls every warning is red, the brightest thing there is */ : (s.lies || s.move === 'star') && s.started ? INK[s.element] : s.source?.boss && !s.toll && s.move !== 'tide' ? DANGER : s.element === 'physical' || !INK[s.element] ? EARTH : INK[s.element];
   function under(v) { const h = floor(v.x, v.z, v.y + .3); if (Number.isFinite(h) && Math.abs(h - v.y) < 1.2) v.y = h; v.y += .08; return v; }
   // One small arrow of dust before its feet: this way, now.
   function arrow(s, o) {
@@ -94,7 +100,7 @@ export function createGround({ marks, ink, camera, floor }) {
         if (c && !s.started) shown.set(s.source, max(shown.get(s.source) || 0, c.t / c.duration));
         if (!o) continue;
         if (o.big) marks.paint(s, age); else if (o.arrow) arrow(s, o.arrow);
-        else marks.paint(s, age, 0, colorOf(s), s.progress || 0, o);
+        else marks.paint(s, age, 0, colorOf(s, (version === 'c' || version === 'strong') && o.look === 'zone'), s.progress || 0, o);
       }
       for (const k of scars) { if (k.left <= 0) continue; const u = k.left / k.life; marks.paint(k.s, age, 3, colorOf(k.s), u, { look: 'cracks', power: .9 * u, edge: 0, grown: .8 + .2 * (1 - u), glow: k.s.element !== 'physical' }); k.left -= dt; }
       for (const [e, t] of shown) if (e.hp > 0) outside(e, t, t);
