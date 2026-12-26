@@ -20,7 +20,7 @@ const id = 'skerrok', C = makeCourse(), g = C.guards.find(q => q.id === id), cod
 import { load } from './tools/hunt-giants.mjs';
 const R = await load();
 const at = (away = 0) => { const s = lairSpot(g), d = Math.hypot(g.stand.x - s.x, g.stand.z - s.z), k = away ? away / d : 1; return Object.assign(newRunner('me'), { x: s.x + (g.stand.x - s.x) * k, y: g.stand.y, z: s.z + (g.stand.z - s.z) * k, yaw: g.stand.yaw, ground: true }); };
-async function account({ level = 28, team = false } = {}) {
+async function account({ level = 38, team = false } = {}) {
   const db = memoryDb(), core = createCore(db, undefined, async () => ({ ...engine })); let n = 0;
   const s = { t: 1760000000000, state: emptyState(), db, async do(action, args = {}) {
     s.t += action === 'huntEnd' ? 121000 : 50; s.last = JSON.parse(JSON.stringify({ rid: 'sker-' + ++n, ...args }));
@@ -44,7 +44,7 @@ export function play(d, { fight = true, careful = .86, every = 16, skills = fals
 }
 
 test('it is no part of the five of the dark mountain, and it only fights in real time', async () => {
-  assert.ok(!GIANTS.some(q => q.id === id)); assert.equal(GIANT[id].level, 28); assert.ok(OPEN_GIANTS.includes(id));
+  assert.ok(!GIANTS.some(q => q.id === id)); assert.equal(GIANT[id].level, 38); assert.ok(OPEN_GIANTS.includes(id));
   const s = await account(); await assert.rejects(ask(s), code('far')); await s.do('lair', { id });
   await assert.rejects(ask(s, 'peak'), code('bad')); await assert.rejects(s.do('fight', { giant: id })); assert.ok((await ask(s)).ready);
   assert.deepEqual((await ask(s)).setup.companions || [], []); // only you fight
@@ -56,14 +56,14 @@ test('a win: the service sees the same fight, the core of the tide comes with ev
   const dust = s.state.hero.dust, again = await s.do('huntEnd', { ...sent, rid: 'once-more' }); assert.ok(again.again); assert.equal(s.state.hero.dust, dust); assert.equal(s.state.giants[id].n, 1);
 });
 test('its blows: out from under its weight, in to its chest for the tail, and the slide stands still before it goes', async () => {
-  const s = await account(), d = await begin(s), n = { flop: 0, lash: 0, slide: 0, maw: 0 }; let cue = null, yaw = null, since = 0;
-  play(d, { every: 26, see(F) {
+  const s = await account(), n = { flop: 0, lash: 0, slide: 0, maw: 0 };
+  for (let k = 0; k < 6 && !(n.lash && n.flop && n.slide && n.maw); k++) { const d = await begin(s, 7 - k * .4); let cue = null, yaw = null, since = 0; /* no fight has every blow: a few of them */ play(d, { every: 26, see(F) {
     const e = F.primary, c = e.cue, m = c?.marks[0]; if (!c) return; if (c !== cue) { cue = c; yaw = null; if (!c.light) n[c.id]++; } if (m.started) return;
     const q = (r, a = 0) => ({ x: e.x + Math.sin(m.yaw ?? e.yaw + a) * r, y: e.y, z: e.z + Math.cos(m.yaw ?? e.yaw + a) * r });
     if (c.id === 'lash') for (const a of [0, 1.5, 3, -1.5]) { assert.ok(!contains(m, q(INNER - .3, a))); assert.ok(contains(m, q(INNER + .3, a))); assert.ok(contains(m, q(9, a))); assert.ok(!contains(m, q(10, a))); }
     if (c.id === 'flop') { assert.ok(contains(m, q(4))); assert.ok(!contains(m, q(5.2))); }
     if (c.id === 'slide') { if (m.yaw !== yaw) { yaw = m.yaw; since = c.t; } if (c.t + 1 / 50 > c.duration) assert.ok(c.duration - since > .3, 'slide ' + (c.duration - since)); }
-  } });
+  } }); }
   assert.ok(n.lash && n.flop && n.slide && n.maw, JSON.stringify(n));
 });
 // the sea alone: the giant in one part of its fight, you at one place, doing one thing
