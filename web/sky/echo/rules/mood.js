@@ -5,11 +5,13 @@
 //   groupOf(level, area, land) -> how many real neighbours may fight at once (jobs() of the fight says what each of them does)
 //   shareOf(n) -> what each of n beaten animals is worth in experience
 export const PEACE = 40, NEW = { level: 3, wins: 2 }, ABOVE = 8;
+export const LANDING = { r: 72, hero: 12, wild: 20 }; // the first 60 m of road from any landing (and the homes beside it): who is 20 or more waits there until a player of 12 or lower strikes; its level still stands in red
 const soft = area => area === 'meadow' || area === 'camp';
 export function moodOf(wild, home, hero, start) {
   if (!wild || !home) return 'yellow';
   if (start && (home.x - start.x) * (home.x - start.x) + (home.z - start.z) * (home.z - start.z) < PEACE * PEACE) return 'yellow';
   if (!(hero?.level >= NEW.level) || !(hero.wins >= NEW.wins)) return 'yellow';
+  if (start && hero.level <= LANDING.hero && wild.level >= LANDING.wild && (home.x - start.x) * (home.x - start.x) + (home.z - start.z) * (home.z - start.z) < LANDING.r * LANDING.r) return 'yellow'; // before `fierce`
   if (hero.level - wild.level >= ABOVE && !home.fierce && !wild.elder && wild.temper !== 'brave') return 'yellow'; // the bold ones come at anybody, however strong: a strong player also has somebody to fight
   if (home.fierce) return 'red'; // a home where somebody bad-tempered lives, whoever it is (places/peak.js)
   if (home.fierce === false) return 'yellow'; // and one where everybody leaves you alone

@@ -45,6 +45,12 @@ test('for a player of level 10: enough of the right level not far from where you
     const right = C.homes.filter(h => bandOf(h.id)[0] <= 11 && bandOf(h.id)[1] >= 9 && Math.hypot(h.x - C.start.x, h.z - C.start.z) < far).reduce((n, h) => n + h.slots, 0); assert.ok(right >= 6, `${k}: ${right} animals`);
     for (let i = 0; i < 120; i++) for (const w of wildsAt(T0 + i * 300000, C.homes)) { const h = H.get(w.home); if (w.level >= 20 && moodOf(w, h, hero, C.start) === 'red') assert.ok(road(h) > 10 && Math.hypot(h.x - C.start.x, h.z - C.start.z) > 40, `${w.home} ${w.level}, ${road(h).toFixed(1)} m from the road`); } }
 });
+test('the first 60 m of road from the landing of the mountain, Ebbstone and the castle: nobody of 20 or more attacks a player of 12 or lower first; from 13 on they do', async () => {
+  let later = 0; for (const k of ['peak', 'skerry', 'castle']) { const C = await course(k), H = new Map(C.homes.map(h => [h.id, h])), near = [];
+    for (const l of [...(C.trails || []).map(t => t.pts.map(([x, , z]) => [x, z])), ...(C.paths || []).map(q => q.pts)]) for (let i = 1; i < l.length; i++) for (let j = 0; j <= 8; j++) { const x = l[i - 1][0] + (l[i][0] - l[i - 1][0]) * j / 8, z = l[i - 1][1] + (l[i][1] - l[i - 1][1]) * j / 8; if (Math.hypot(x - C.start.x, z - C.start.z) <= 60) near.push([x, z]); } assert.ok(near.length > 5, k);
+    for (let i = 0; i < 120; i++) for (const w of wildsAt(T0 + i * 300000, C.homes)) { const h = H.get(w.home); if (!near.some(([x, z]) => Math.hypot(h.x - x, h.z - z) < 12)) continue; for (const level of [3, 10, 12]) assert.equal(moodOf(w, h, { level, wins: 20 }, C.start), 'yellow', `${w.home} ${w.level} for level ${level}`); if (moodOf(w, h, { level: 13, wins: 20 }, C.start) === 'red') later++; } }
+  assert.ok(later > 100, String(later));
+});
 test('an animal does not stroll onto a road, and the same numbers give the same place', async () => {
   const C = await course('isles'), nav = createNav(C), off = createOff(C, nav); let a = 0, b = 0; const R = s => () => (s = s * 16807 % 2147483647) / 2147483647;
   for (const h of C.homes) for (let i = 1; i <= 40; i++) { const ask = [h.x, h.y, h.z, .4, 0, h.r * 1.7 + 1.5], p = nav.find(...ask, R(i * 77)); if (p && off.on(p.x, p.y, p.z)) a++; const q = off(...ask, R(i * 77)), x = q?.x; if (q && off.on(q.x, q.y, q.z)) b++; assert.equal(off(...ask, R(i * 77))?.x, x); } assert.ok(a > 60 && b < a / 6, `${a} -> ${b}`);
