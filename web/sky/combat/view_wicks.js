@@ -1,0 +1,60 @@
+// THE HUNDRED WICKS: what you see of the crowd besides the bodies: round shadows, eyes in the dark, the flame on a skull, the floor that
+// melts where they will stand up, wax that pops, pools. Everything goes into the two batches of the hall (echo/wicks/light.js), so forty
+// demons cost two strokes. It only reads the fight.
+//   const V = createWicks({ hall, beast, floor, camera, sound })   V.cue(event, F)   V.draw(F, dt, { low, reduced })   V.busy(e): its body is still going
+import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
+import { FLAT, SPRITE } from '../echo/wicks/light.js';
+import { INK } from './view_ink.js';
+
+const { sin, cos, PI, min, max, random, hypot } = Math, TAU = PI * 2;
+// where it glows, at rest, in the measures of its pack: [bone, x, y, z]; both eyes are mirrored. wax: what is left of it.
+export const FACES = {
+  wickimp: { bone: 'head', eye: [.04, .79, .22], size: .034, tilt: .42, color: '#ff5a14', flame: [0, .86, .165, .085], wax: '#4a3a40', shadow: .42 },
+};
+const SAME = { wickblister: 'wickimp', wickpurse: 'wickimp', wicktwin: 'wickimp' }, NONE = { shadow: .5, wax: '#4a3a40' };
+export const faceOf = id => FACES[id] || FACES[SAME[id]] || NONE;
+const DROPS = 90, STAINS = 14, GOING = .62;
+
+export function createWicks({ hall, beast, floor = () => 0, camera, audio = null, ink = null }) {
+  const { sprites, flats } = hall, v = new T.Vector3(), m = new T.Matrix4(), drops = Array.from({ length: DROPS }, () => ({ left: 0 })), stains = [], births = [], rings = [], gone = new Map(); let age = 0, next = 0, prev = null, few = false;
+  const voice = null;
+  const ground = p => { const y = floor(p.x, p.z, p.y || 0); return Number.isFinite(y) ? y : p.y || 0; };
+  // a place of the resting body, where it is now
+  function spot(B, bone, x, y, z) { const b = B.body, i = b.form.rig.by[bone]; if (i === undefined) return null; m.fromArray(b.frame.boneMatrices, i * 16); return b.mesh.localToWorld(v.set(x, y, z).applyMatrix4(m)); }
+  function drop(x, y, z, vx, vy, vz, size, color, life) { const d = drops[next++ % DROPS]; Object.assign(d, { x, y, z, vx, vy, vz, size, color, left: life, life, base: y - 9 }); return d; }
+  function pop(e, from, power = 1) { // soft wax: it bursts away from the blow, and stays where it lands
+    const f = faceOf(e.species), h = (beast(e)?.h || 1) * .55, y0 = ground(e), way = from ? Math.atan2(e.x - from.x, e.z - from.z) : random() * TAU, n = few ? 4 : 8;
+    for (let i = 0; i < n; i++) { const a = way + (random() - .5) * 2.4, s = (1.2 + random() * 2.6) * power, d = drop(e.x, y0 + h * (.6 + random() * .8), e.z, sin(a) * s, 1.6 + random() * 2.6, cos(a) * s, .05 + random() * .07, f.wax, .8 + random() * .5); d.base = y0; }
+    for (let i = 0; i < (few ? 2 : 5); i++) { const a = random() * TAU, d = drop(e.x, y0 + h, e.z, sin(a) * 1.4, 2 + random() * 2, cos(a) * 1.4, .035, '#ffb050', .5); d.hot = true; d.base = y0; }
+    stains.push({ x: e.x, z: e.z, y: y0, r: .5 + .25 * random() + (f.shadow || .4) * .5, t: 0, color: f.wax }); if (stains.length > STAINS) stains.shift();
+  }
+  // -> true: this event is ours, the general picture need not show it
+  function cue(e) {
+    switch (e.type) {
+      case 'arrive': for (const q of e.list) births.push({ x: q.x, z: q.z, y: ground(q), t: 0, time: e.time || .8, r: q.id === 'wickimp' ? .75 : 1.15 }); voice?.arrive(e); return true;
+      case 'death': if (!e.to?.species?.startsWith?.('wick')) return false; if (!gone.has(e.to)) { gone.set(e.to, 0); pop(e.to, e.from || prev?.player); beast(e.to)?.do('faint'); voice?.pop(e); } return true;
+      case 'burst': rings.push({ x: e.x, z: e.z, y: ground(e), t: 0, range: e.range, color: INK[e.element] || '#ff7a1e', life: .32, full: true }); voice?.burst?.(e); return true;
+      case 'ring': rings.push({ x: e.x, z: e.z, y: ground(e), t: 0, range: e.range, color: INK[e.element] || '#ff9a3c', life: .45 }); return true;
+    }
+    return false;
+  }
+  const busy = e => gone.has(e) && gone.get(e) < GOING;
+  function draw(F, dt, { low = false, reduced = false } = {}) {
+    age += dt; few = low; if (F !== prev) { prev = F; births.length = stains.length = rings.length = 0; gone.clear(); for (const d of drops) d.left = 0; } if (!F) return;
+    for (let i = births.length - 1; i >= 0; i--) { const b = births[i]; b.t += dt; const u = b.t / b.time; if (u > 1.7) { births.splice(i, 1); continue; } const k = u < 1 ? 1 - (1 - u) ** 3 : max(0, 1 - (u - 1) / .7); flats.put(FLAT.birth, b.x, b.y, b.z, b.r * 1.35, '#ff6a1e', min(1, k * 1.1), min(1, .25 + .75 * k)); if (u < 1 && !low) sprites.put(SPRITE.soft, b.x, b.y + .15, b.z, .8 * k, '#ff6a1e', .3 * k); }
+    for (let i = stains.length - 1; i >= 0; i--) { const s = stains[i]; s.t += dt; if (s.t > 3.2) { stains.splice(i, 1); continue; } flats.put(FLAT.stain, s.x, s.y, s.z, s.r, s.color, min(1, (3.2 - s.t) * 1.6), min(1, .35 + s.t * 5)); }
+    for (let i = rings.length - 1; i >= 0; i--) { const r = rings[i]; r.t += dt; const u = r.t / r.life; if (u > 1) { rings.splice(i, 1); continue; } flats.put(FLAT.pool, r.x, r.y, r.z, r.range * (1 - (1 - u) ** 3), r.color, (1 - u) * .8); if (r.full) sprites.put(SPRITE.soft, r.x, r.y + .6, r.z, r.range * .8 * (1 - u), r.color, 1 - u); }
+    for (const p of F.horde?.pools || []) flats.put(FLAT.pool, p.x, ground(p), p.z, p.range, INK[p.element] || '#ff7a1e', min(1, (p.left ?? 1) * 2));
+    for (const [e, t] of gone) { if (t > GOING + 1) { gone.delete(e); continue; } gone.set(e, t + dt); const B = beast(e); if (B) B.fade(1 - max(0, (t - GOING * .55) / (GOING * .45))); }
+    for (const e of F.enemies) {
+      const B = beast(e); if (!B?.body || !B.root.visible) continue; const f = faceOf(e.species), dead = !(e.hp > 0), k = dead ? max(0, 1 - (gone.get(e) ?? 1) / .4) : 1, p = B.root.position, up = e.lift || 0, big = B.size / 1.1;
+      if (!(e.born > 0)) flats.put(FLAT.shadow, p.x, ground(p), p.z, (f.shadow || .5) * big * 1.5 * (1 - min(.5, up * .2)), '#000', .62 * k);
+      if (!f.eye || k <= 0) continue; const s = f.eye, hot = 1 + (e.blow && !(e.stun > 0) ? .5 : 0), shut = e.stun > 0 ? .25 : 1; // eyes first: they are seen where the body is still dark
+      const far = camera ? min(2.1, max(1, camera.position.distanceTo(p) / 9)) : 1;
+      for (const q of [-1, 1]) { const at = spot(B, f.bone, s[0] * q, s[1], s[2]); if (at) sprites.put(SPRITE.eye, at.x, at.y, at.z, f.size * big * hot * far, f.color, k * shut, q * f.tilt * (B.facing ?? 1)); }
+      if (f.flame && !dead) { const at = spot(B, f.bone, f.flame[0], f.flame[1], f.flame[2]); if (at) sprites.put(SPRITE.flame, at.x, at.y, at.z, f.flame[3] * big * (1 + (hot - 1) * .8), f.color, .95 * shut); }
+    }
+    for (const d of drops) { if (!(d.left > 0)) continue; d.left -= dt; d.vy -= 11 * dt; d.x += d.vx * dt; d.y += d.vy * dt; d.z += d.vz * dt; if (d.y < d.base + d.size * .4) { d.y = d.base + d.size * .4; d.vx = d.vz = d.vy = 0; } sprites.put(d.hot ? SPRITE.soft : SPRITE.wax, d.x, d.y, d.z, d.size * (d.hot ? 2 : 1) * min(1, d.left * 4), d.color, 1); }
+  }
+  return { cue, draw, busy, spot, mine: e => gone.has(e), dispose() { gone.clear(); } };
+}

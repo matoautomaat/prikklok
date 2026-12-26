@@ -2,6 +2,7 @@
 // combat/rt_demons.js: 0 the sign begins, 1 it lands, after that seconds (combat/view_tells.js). Silent and low: it never hops about.
 const low = { y: -.09, bend: 16, np: -10, hp: -14 }; // how it always stands: bent, head up at you
 export default {
+  horde: true,
   grown: {
     gait: { stride: 1.15, lean: 1.5, arms: 1.5, bob: 1.3 }, stance: { y: -.05, bend: 8, np: -6, hp: -8, als: 8, ale: 14, alp: 12 }, glow: .6, flicker: .5, breath: 1.4,
     loose: { x_flap: { stiff: 1.6, drag: .2, wind: .4, max: 50 }, x_rag: { stiff: 1.4, drag: .2, wind: .5, max: 55 } },
