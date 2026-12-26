@@ -1,9 +1,9 @@
-// The far scenery rests during a fight (web/sky/quiet.js), and loose pieces of one paint are one drawing (web/sky/gather.js)
+// The far scenery rests during a fight (web/sky/echo/quiet.js), and loose pieces of one paint are one drawing (web/sky/echo/gather.js)
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from '../../web/vendor/three-0.188.0/three-wok.min.js';
-import { createQuiet, REST, GOAL } from '../../web/sky/quiet.js';
-import { createGather, paintOf, LEAST } from '../../web/sky/gather.js';
+import { createQuiet, REST, GOAL } from '../../web/sky/echo/quiet.js';
+import { createGather, paintOf, LEAST } from '../../web/sky/echo/gather.js';
 
 const me = { x: 0, y: 0, z: 0 }, DT = 1 / 60;
 function stage(calls = 90) {

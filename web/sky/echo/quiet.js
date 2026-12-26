@@ -6,11 +6,11 @@
 //   By its layer, so whoever owns a thing may go on showing, hiding and moving it.
 // const Q = createQuiet({ scene, camera, nature, seen });   Q.step(dt, level, me)   once a picture, after the lens stands: level 0: no fight, 1: a fight, 2: a great spell
 // Q.off = true: never (for measuring)                        Q.clear(): everything back at once (another land)
-import * as THREE from '../vendor/three-0.188.0/three-wok.min.js';
+import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 
 // near: closer than this (metres from you, to its edge) nothing rests; size: how large (radius / distance) a thing may be and still rest, out of the picture and in it; grass: how much of the usual distance it keeps
 // shade: from here nothing but your foe throws a shadow. most, less, dark: how far the budget may stretch the size in the picture, the grass, and the shadows
-export const REST = [null, { near: 11, out: .06, in: .024, most: .2, line: 13, grass: .5, less: .34, shade: 9, dark: 6 }, { near: 8, out: .5, in: .04, most: .4, line: 4, grass: .36, less: .3, shade: 6, dark: 4 }];
+export const REST = [null, { near: 11, out: .06, in: .024, most: .2, line: 13, grass: .5, less: .34, shade: 9, dark: 6 }, { near: 8, out: .5, in: .04, most: .5, line: 4, grass: .36, less: .3, shade: 6, dark: 4 }];
 export const GOAL = 98, EASE = 14; // the phone's budget is 120 drawings: above the goal more goes to rest, a good deal below it things come back
 const SOFT = .32, LOOK = .25, FAST = .1, AGAIN = 1.1; // seconds: to shrink or grow · between two rounds, and during a film, where the lens jumps · after a film before the first round back
 const KEEP = /^(sky|nature|herd|veil|gathered|combat|spell|fx_|own|feet|homeshell)/;

@@ -4,8 +4,8 @@
 // the same shapes at the same places. A piece stays its owner's: he moves, shows and hides it as before, and here that is followed in every picture. Does he give it another paint
 // or shape, then it is drawn by itself again.
 // const A = createGather({ scene, renderer, camera, dress });   A.step(dt) once a picture;   A.clear() when the land goes;   A.off = true: by themselves again (for measuring)
-import * as THREE from '../vendor/three-0.188.0/three-wok.min.js';
-import { handOver, slim, bright } from './herd.js';
+import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
+import { handOver, slim, bright } from '../herd.js';
 
 export const LEAST = 4, EVERY = 2.5; // so many of one paint before it is worth it · seconds between two looks for new ones
 const kind = a => a.itemSize + a.array.constructor.name + (a.normalized ? 'n' : '');
