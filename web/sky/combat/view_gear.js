@@ -1,5 +1,6 @@
 // Faceted metal and folded silk, one batch per moving piece. Distances use rig.py's metres.
 import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
+import { carve } from './view_wand.js';
 
 const { sin, cos, PI } = Math;
 const ink = 0x18223d, gold = 0xf0ac4e, glint = 0xffec98, dark = 0x293d66, white = 0xf6ffff;
@@ -134,6 +135,7 @@ export function weapon(kind, tint) {
     bar([[-.02, .070, .068], [.03, .078, .074], [.07, .066, .062], [.088, .03, .03]], 0x4c6590, 10);
     for (let i = 0; i < 4; i++) gem((i - 1.5) * .032, .07, .050, .016, .028, gold);
     gem(0, -.075, .078, .03, .045, tint); top = .13;
+  } else if (kind === 'wand') { top = carve({ loft, gem }, tint, { gold, dark, glint });
   } else if (kind === 'book') {
     // an open book: two leather covers with golden corners, a round back, and on them two soft hills of pages
     const quad = (a, b, c, d, col, l) => { tri(a, b, c, col, l); tri(a, c, d, col, l); }, at = (d, u, y, z = 0) => [d * u * .25, y, -.052 + .115 * u + z];

@@ -2,6 +2,7 @@
 // Contact is the clock for every cut, including accelerated swings. The authored
 // recovery pose becomes the first key of a buffered follow-up or a dodge cancel.
 import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
+import { flick, holdWand } from './view_wand.js';
 import { SHAFT } from '../moves.js';
 import { DT } from './rt_space.js';
 import { TIMING } from './rt_hero.js';
@@ -132,7 +133,7 @@ export function createPose() {
   let fight, options, time = 0, yaw, drift, elapsed, mode, age;
   const stood = { x: 0, z: 0 }; let moved = 0; // DODGE: how fast the rules really move you, also in a blow
   let amount, planted, hover, rush, draw, kick, stop, recoil, gliding, dive, cover, cloud = 0, ridden = false, rider = null; // cloud: you stand on one (19)
-  let action = null, still = 0, after = 0, stoop = 0, push = 1, tilt = 0, weight = 1;
+  let action = null, still = 0, after = 0, stoop = 0, lofty = 0, push = 1, tilt = 0, weight = 1;
   // Stand still with the blade in it, then catch up: the length depends on the blow (view_impact.js).
   function clockOf(a) { if (stop < 0) return elapsed; const x = max(0, elapsed - stop), rest = max(.02, a.duration - stop), hold = min(still, rest * .5); return stop + x * (.05 + .95 * smooth((x - hold) / min(.1, rest - hold))); }
   const phaseOf = (a, t) => t < a.contact ? t / a.contact : 1 + 2.6 * (t - a.contact) / (a.duration - a.contact);
@@ -166,7 +167,7 @@ export function createPose() {
     current[9] += .015 * sin(time * 2.67);
     current[10] += .009 * breathe;
     current[13] -= .046 * breathe;
-    if (bow) current[2] = 1.23 + .046 * breathe;
+    if (family === 'wand') holdWand(current, breathe); else if (bow) current[2] = 1.23 + .046 * breathe;
     if (shield && !own) { current[12] = -.05; current[13] = -.15; current[14] = .45; }
     let pull = 0;
     if (a) {
@@ -177,6 +178,8 @@ export function createPose() {
         if (POSE[a.skill]) POSE[a.skill](current, a, t, tools); else casting(current, a, t); // SPELLS-1
         if (staff || family === 'spear') if (a.skill !== 21 && a.skill !== 40) { current[1] = mix(current[1], -.5, .5); current[2] = 1.28 + .06 * sin(t * 5); } // ARMS: a long shaft stands beside you in the hand that does not cast
         blend(current, from, smooth(t / min(.075, max(.046, a.contact * .68))));
+      } else if (a.bolt) {
+        pull = flick(current, a, t); blend(current, from, smooth(t / (a.contact * .4))); // WAND
       } else if (bow || book) {
         pull = shoot(current, family, a, t); // SPELLS-TWO; ARMS: a staff keeps its own two-handed blows
         blend(current, from, smooth(t / (a.contact * .81)));
@@ -186,6 +189,7 @@ export function createPose() {
         // Most animals come up to your knee. Go down to it, so the edge passes through what it hits.
         const reach = (staff || pair ? 0 : stoop) * smooth((phase - .35) / .5) * (1 - .8 * smooth((phase - 1.25) / 1.1));
         current[2] -= .4 * reach; current[4] -= .34 * reach; current[7] += .2 * reach; current[10] += .07 * reach; current[18] -= .13 * reach;
+        const high = lofty * smooth((phase - .2) / .6) * (1 - smooth((phase - 1.3) / 1.2)); current[2] += .5 * high; current[4] += .75 * high; current[7] -= .16 * high; current[13] += .3 * high; // SKYHOLD: hands up to one that hangs in the air
       }
     } else if (sliding) {
       sample(current, from, S.slide, elapsed / TIMING.dodge);
@@ -193,7 +197,7 @@ export function createPose() {
     } else {
       blend(current, from, smooth(age / .193));
     }
-    arms.step(family, a, clock, current, age, time, dt, stoop, !sliding && !(a && !swinging)); // ARMS
+    arms.step(family, a, clock, current, age, time, dt, stoop - lofty, !sliding && !(a && !swinging)); // ARMS
     for (const f of LASTING) f(fight, current, time, dt); // SPELLS-1
     draw = mix(draw, pull, 1 - exp(-dt * (pull > draw ? 69 : 32)));
 
@@ -290,6 +294,7 @@ export function createPose() {
     moved = f === fight && dt > 0 ? hypot(p.x - stood.x, p.z - stood.z) / dt : 0; stood.x = p.x; stood.z = p.z; // DODGE
     fight = f; options = o; time += dt;
     const foe = f.target?.hp ? f.target : f.primary, tall = foe?.boss ? 1.6 : BY_ID[foe?.species]?.stages[foe.stage ? 1 : 0].size ?? 1;
+    lofty = foe?.aloft && !foe.aloft.brief ? clamp((foe.lift + tall * .5 + (foe.y || 0) - p.y - .9) / .8) : 0; // SKYHOLD
     stoop = foe ? clamp((1.15 - tall * .6 - ((foe.y || 0) + (foe.lift || 0) - p.y)) / .85) : 0;
     // A hit is already audible on the resolving picture. Do not let a
     // fractional render clock leave the blade one tick before contact.

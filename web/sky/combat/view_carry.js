@@ -30,7 +30,7 @@ export const FIT = {
   masker: { flat: .045, wide: 0.16, hip: [.235, .015, .11], lean: .19, back: .300, fore: .065 },
 };
 // How large at rest (in the hand: view_hold.js)
-const REST = { sword: .76, katana: .76, dual: .72, greatsword: .78, spear: .70, staff: .70, hammer: .76, bow: .74, gauntlets: .66, book: .62 };
+const REST = { sword: .76, katana: .76, dual: .72, greatsword: .78, spear: .70, staff: .70, hammer: .76, bow: .74, gauntlets: .66, book: .62, wand: .86 };
 const ONBACK = { greatsword: 1, spear: 1, staff: 1, hammer: 1, bow: 1 };
 const BOTH = { greatsword: 1, katana: 1, hammer: 1, spear: 1, staff: 1, bow: 1 }; // no hand is left for a shield: it stays on your back
 const MIDDLE = { greatsword: .42, spear: .34, staff: .30, hammer: .33, bow: 0 }; // what lies on the middle of the back
