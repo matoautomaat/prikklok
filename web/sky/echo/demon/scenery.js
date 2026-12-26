@@ -13,7 +13,7 @@ export function extras(D) {
   const [knell, ozmarel, vhorrak, vesper] = COURTS, big = q => q.half + 10;
 
   // the road out of the green: it warns you. Skulls on stakes, fires, and a dead tree with pale lights
-  { const g = D.pier, side = (u, s, d) => [[g.x + u, g.z + s * (g.hz + d), s < 0 ? PI / 2 - .5 : PI / 2 + .5]]; for (const s of [-1, 1]) { post('dk_stake', .8, g.y - .2, side(5.5, s, 5)); post('kp_brazier', .8, g.y, side(.5, s, 5)); post('dk_stake', .8, g.y - .2, side(-3.5, s, 6.5)); } first(3, side(-8, 1, 10), (x, z, yaw) => { put('dk_pillar', x, g.y - 1, z, { r: 2.4, h: g.y - LAVA }); put('dk_thorn', x, g.y - 1, z, { yaw, k: .85 }); }); }
+  { const g = D.pier, side = (u, s, d) => [[g.x + u, g.z + s * (g.hz + d), s < 0 ? PI / 2 - .5 : PI / 2 + .5]]; for (const s of [-1, 1]) { post('dk_stake', .8, g.y - .2, side(5.5, s, 5)); post('kp_brazier', .8, g.y, side(.5, s, 5)); } first(3, side(-8, 1, 10), (x, z, yaw) => { put('dk_pillar', x, g.y - 1, z, { r: 2.4, h: g.y - LAVA }); put('dk_thorn', x, g.y - 1, z, { yaw, k: .85 }); }); }
   YARDS.slice(0, 2).forEach(y => { for (const s of [-1, 1]) post('dk_lord', 1.5, y.y + .6, [[y.x, y.z + s * (y.half + 8), s < 0 ? 0 : PI]]); }); // hooded lords look at who walks to the first court
 
   // Old Knell: where bells are poured
@@ -27,10 +27,14 @@ export function extras(D) {
   // Vhorrak: the great kiln stands in the lava and reaches up to his court
   first(6, round(vhorrak, big(vhorrak) + 2, deg(90, 60, 120, 180, 150)), (x, z, yaw) => put('dk_kiln', x, vhorrak.y, z, { yaw }));
   // Pale Vesper: thorn trees on the wall behind her throne. Her court lies on the keep: they stand between its edge and the parapet
-  for (const s of [-1, 1]) { put('dk_thorn', vesper.x - vesper.half - 2.2, vesper.y, vesper.z + s * 8.6, { yaw: PI / 2 + s * .5, k: s < 0 ? 1 : .92 }); put('dk_light', vesper.x - vesper.half + .7, vesper.y, vesper.z + s * 5.2); }
+  for (const s of [-1, 1]) { put('dk_thorn', vesper.x - vesper.half - 2.2, vesper.y, vesper.z + s * 8.6, { yaw: PI / 2 + s * .5, k: s < 0 ? 1 : .92 }); put('dk_light', vesper.x - vesper.half - 1.2, vesper.y, vesper.z + s * 4.4); }
 
   for (const q of [knell, ozmarel]) for (const s of [-1, 1]) post('dk_banner', .9, q.y + .4, [-8, 8, 0].map(u => [q.x + u, q.z + s * (q.half + 7), s < 0 ? 0 : PI]));
   first(1, [-11, -14].map(d => [knell.x + 4, knell.z - knell.half + d, 0]).filter(([x, z]) => [-15, -8, 8, 15].every(u => free(x + u, z, 5))), (x, z) => put('dk_wall', x, LAVA, z, { n: 4 }));
+  // every yard one small thing of its own, beside it, turned to it
+  const THINGS = { dc1: ['dk_bones', 1.9], dc2: ['dk_ribs', 3.2, 2], dc3: ['dk_armoury', 1.8], dc4: ['dk_ram', 3.6, 3], dc6: ['dk_kennel', 1.8], dc7: ['dk_kitchen', 2.1], dc8: ['dk_flag', 1.9], dc9: ['dk_chapel', 1.6], dc10: ['dk_cage', 1.3], dc12: ['dk_flag', 1.9] };
+  for (const y of YARDS) { const [look, r] = THINGS[y.id] || []; if (!look || y.y > 10) continue; first(r, [7.5, 9.5, 12].flatMap(d => round(y, y.half + d - 3 + r, deg(200, 160, 180, 270, 90, 240, 120, 45, 315, 0))), (x, z, yaw) => { const h = look === 'dk_cage' ? y.y + 7.5 : y.y - .3; if (look === 'dk_cage') put('kp_spike', x - 1.8, LAVA - .5, z, { r: 3, h: 13 }); else put('dk_pillar', x, h, z, { r: r * .95, h: h - LAVA + .6 }); put(look, x, h, z, { yaw }); }, 2.6); }
+  COURTS.forEach(q => put('dk_sign', q.x, q.y, q.z, { n: q.n, yaw: q.yaw }));
   // far off: ruins on the edge of the lake, more of them behind that in the haze, and the mountain it all comes from
   const far = []; for (let i = 0; i < 40; i++) { const a = i * 2.39996, k = (i * 37 % 21) / 21, out = i % 3 === 2, d = out ? 1.22 + .22 * k : .95 + .1 * k, x = cos(a) * LAKE.hx * d, z = sin(a) * LAKE.hz * d; if (LAKE.x + x < -84 && free(LAKE.x + x, LAKE.z + z, 15)) far.push({ x, z, out, r: (out ? 3.4 : 2.1) + 1.7 * k, h: (out ? 20 : 9) + 17 * (1 - k), kind: i % 4 }); }
   put('dk_ruins', LAKE.x, LAVA, LAKE.z, { far, own: 'far' }); put('dk_volcano', KEEP.x - 150, LAVA - 8, KEEP.z - 75, { k: 4, yaw: .6, own: 'volcano' }); put('dk_ash', KEEP.x - 150, LAVA + 92, KEEP.z - 75, { k: 4, yaw: PI / 2, own: 'volcano' });

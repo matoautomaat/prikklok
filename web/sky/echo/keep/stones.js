@@ -3,6 +3,7 @@
 //   const A = await loadArt(w)  -> { map, low, parts(name) } or null        dress(M, item, R, A) -> true when it has drawn this item
 // What you stand on has its top exactly at y = 0 and its edge exactly where the ground ends.
 import { TILES } from '../demon/tiles.js';
+import { draw as plain } from './pieces.js';
 const { PI, sin, cos, min, max, hypot, round, sqrt, abs, floor } = Math, TAU = PI * 2, WHITE = [1, 1, 1];
 
 export async function loadArt(w) {
@@ -11,7 +12,7 @@ export async function loadArt(w) {
   return { map, low, has: n => w.pieces.has(n), few /* what there is a lot of, or stands far off, in its light form */, parts: (name, lo = low) => w.pieces.parts(lo && w.pieces.has(name + '_lo') ? name + '_lo' : name) };
 }
 const TOPS = [[0, 0, .98, .13], [.28, .1, .64, .11], [-.26, .16, .72, .12], [.08, -.32, .52, .11], [-.2, -.24, .38, .1], [.36, -.25, .3, .09], [.05, .38, .36, .1], [-.46, -.02, .26, .09]]; // the candles of kp_candles: x, z, height, radius (art/sky/demon.py)
-const FINE = /^(dk_edge|dk_light|dk_skull|kp_candles|kp_brazier)/; // small things: a stroke of their own beside the walls, so from far off they are not drawn (look.js)
+const FINE = /^(dk_edge|dk_light|dk_skull|dk_thorn|dk_lord|dk_cage|dk_ribs|dk_ram|dk_flag|dk_kennel|dk_armoury|dk_chapel|dk_kitchen|dk_bones|dk_bellows|dk_pots|dk_sign|kp_candles|kp_brazier)/; // small things: a stroke of their own beside the walls, so from far off they are not drawn (look.js)
 const model = (M, A, name, o = {}, lo) => { const to = M.fine && FINE.test(name) ? M.fine : M; for (const p of A.parts(name, lo)) to.model(p.geometry, o); };
 
 // ---- floors: strips of the sheet beside each other; along a strip the picture goes on for ever, and a strip begins and ends in a joint
@@ -48,8 +49,8 @@ function worn(M, h, R) {
 
 const DRESS = {
   slab(M, o, R, A) { const { hx, hz, h = 1 } = o, big = min(hx, hz) > 9, wide = o.what === 'pier' || o.what === 'yard' || big;
-    strips(M, big ? TILES.flag : TILES.ember, big ? 1.9 : 1.6, -hz, hz, () => hx, R, big ? CALM : o.what === 'pier' ? [.72, .66, .72] : WHITE, 0, 1, wide || big ? edgy(hx, hz) : null); if (big) { sigil(M, min(hx, hz) * .62); worn(M, hx, R); } under(M, square(hx, hz), h, R); if (wide || min(hx, hz) > 2) edges(M, A, R, hx, hz); },
-  round(M, o, R, A) { const { r, h = 1 } = o, n = r > 6 ? 48 : 24; strips(M, r > 6 ? TILES.flag : TILES.ember, r > 6 ? 1.9 : 1.35, -r, r, z => sqrt(max(0, r * r - z * z)), R, r > 6 ? CALM : WHITE, 0, r > 6 ? 5 : 6); if (r > 6 && o.what) sigil(M, r * .62); under(M, circle(r, n), h, R, .16); },
+    strips(M, big ? TILES.flag : TILES.ember, big ? 1.9 : 1.6, -hz, hz, () => hx, R, big ? CALM : o.what === 'pier' ? [.72, .66, .72] : WHITE, 0, 1, wide || big ? edgy(hx, hz) : null); if (big) { if (!A.has?.('dk_sign_a')) sigil(M, min(hx, hz) * .62); worn(M, hx, R); } under(M, square(hx, hz), h, R); if (wide || min(hx, hz) > 2) edges(M, A, R, hx, hz); },
+  round(M, o, R, A) { const { r, h = 1 } = o, n = r > 6 ? 48 : 24; strips(M, r > 6 ? TILES.flag : TILES.ember, r > 6 ? 1.9 : 1.35, -r, r, z => sqrt(max(0, r * r - z * z)), R, r > 6 ? CALM : WHITE, 0, r > 6 ? 5 : 6); if (r > 6 && o.what && !A.has?.('dk_sign_a')) sigil(M, r * .62); under(M, circle(r, n), h, R, .16); },
   sink(M, o, R) { const { r, h = 1 } = o, T = TILES.coals; strips(M, TILES.ember, 1.35, -r, r, z => sqrt(max(0, r * r - z * z)), R, WHITE, 0, 6); under(M, circle(r, 24), h, R, .16);
     for (let i = 0; i < 24; i++) { const at = (q, k) => ({ p: [cos(k / 24 * TAU) * r * q, .02, -sin(k / 24 * TAU) * r * q], uv: [T[0] + (T[2] - T[0]) * (.1 + (k % 2) * .8), T[1] + (T[3] - T[1]) * (q < .75 ? .3 : .6)] }); if (i % 4 < 3) M.face([at(.7, i), at(.79, i), at(.79, i + 1), at(.7, i + 1)], WHITE); } },
   way(M, o, R, A) { const { hx, hz, h = 1 } = o, long = hz >= hx, L = long ? hz : hx, W = long ? hx : hz;
@@ -59,6 +60,8 @@ const DRESS = {
   gate(M, o, R, A) { model(M, A, 'kp_gate'); },
   leaf(M, o, R, A) { model(M, A, 'kp_leaf'); },
   keepout(M, o, R, A) { model(M, A, 'kp_keep', { k: 2, ink: 1.35 }); },
+  keepin(M, o, R, A) { // twelve bays round, one storey on the other; none where a door is (south below, north above)
+    const own = !!A.has?.('dk_inner'); plain(M, { ...o, bare: own }, R); if (!own) return; const k = o.r / 14 * .99, H = 7.6; for (let j = 0; j * H < o.h - 3; j++) { const y = j * H, top = min(1, (o.h - y) / H); for (let i = 0; i < 12; i++) { if (i === 3 && y < 4.3 || i === 9 && y + H > 22.5 && y < 27.2) continue; model(M, A, (i + j * 2) % 6 === 1 ? 'dk_inner_b' : 'dk_inner', { y, ry: i / 12 * TAU, k: [k, top, k] }, A.few); } } },
   tower(M, o, R, A) { const [n, r, h] = o.r < 2.4 ? ['kp_tower_b', 2.2, 36] : o.r > 2.7 ? ['kp_tower_c', 2.8, 50] : ['kp_tower', 2.6, 44]; model(M, A, n, { k: [o.r * 2 / r, o.h * 2 / h, o.r * 2 / r], ry: floor(R() * 4) * PI / 2, ink: 1.3 }, A.few); }, // half size in the pack
   candles(M, o, R, A) { const k = (o.r || .7) / .7; model(M, A, 'kp_candles', { k }); for (const [x, z, h, r] of TOPS) M.fire(x * k, h * k + .04, z * k, r * 1.9 * k); },
   lord(M, o, R, A) { model(M, A, 'dk_lord', {}, A.few); }, banner(M, o, R, A) { model(M, A, 'dk_banner', {}, A.few); }, wall(M, o, R, A) { for (let i = 0; i < o.n; i++) model(M, A, 'dk_wall', { x: (i - (o.n - 1) / 2) * 8 }, true); },
@@ -66,6 +69,7 @@ const DRESS = {
   spike(M, o, R, A) { const h = o.h || 8, [n, H] = h < 10.5 ? ['a', 8] : h < 17.5 ? ['b', 13] : ['c', 22], k = min(1.2, max(.85, h / H)); model(M, A, 'kp_spike_' + n, { ry: R() * TAU, k }, A.few); },
   brazier(M, o, R, A) { model(M, A, 'kp_brazier'); M.fire(0, 1.45, 0, .62); },
   stake(M, o, R, A) { M.beam('#4a3630', [0, -.2, 0], [.12, 2.5, .05], .16); M.beam('#4a3630', [-.45, 1.9, .05], [.6, 2.05, .05], .1); model(M, A, 'dk_skull', { x: .1, y: 2.45, z: .1, k: .24 }, true); },
+  sign(M, o, R, A) { const n = 'dk_sign_' + 'abcd'[o.n - 1]; if (A.has?.(n)) model(M, A, n, { y: .008 }, A.few); },
   ruins(M, o, R) { for (const q of o.far) ruin(M, q, R); },
 };
 // far off: a broken round tower, some with a roof or a window that still burns, some with a piece of wall. out: the row behind, in the colour of the haze
