@@ -37,6 +37,7 @@ test('each has a small voice of its own; not twice within 25 seconds, a new act 
     let t = 0; const V = createGiantVoice(null, { get: async () => new ArrayBuffer(0), now: () => t, page: null });
     assert.ok(V.roar(id, 'start')); t = 5; assert.equal(V.roar(id, 'start'), null, 'an entrance has roared already'); assert.equal(V.roar(id, 'great'), null); assert.ok(V.roar(id, 'act2')); t = 5 + GAP - 1; assert.equal(V.roar(id, 'great'), null); t = 5 + GAP; assert.ok(V.roar(id, 'great'));
   }
+  { let t = 0; const V = createGiantVoice(null, { get: async () => new ArrayBuffer(0), now: () => t, page: null }); assert.equal(V.greeted('nian'), false); V.came('nian'); t = 2; assert.equal(V.greeted('nian'), true, 'no second roar after an entrance'); assert.equal(V.greeted('nian'), false, 'only once'); V.came('nian'); t = 40; assert.equal(V.greeted('nian'), false); V.came('nian'); assert.equal(V.greeted('krakel'), false); }
   assert.equal(whyOf({ why: 'act', phase: 3 }), 'act3'); assert.equal(Object.keys(ROARS).length, IDS.length);
   for (const id of ['ashyoke', 'empress', 'holle']) for (const l of Object.values(WORDS[id])) { assert.equal(l.length, 3); assert.match(l[1], /^[\x20-\x7e’]+$/); assert.match(l[2], /[\u4e00-\u9fff]/); }
 });
