@@ -15,8 +15,8 @@ export const FILM = {
   // ahead: it looks at a place so many metres before you. On a tall picture it stands more behind you, or one of the two would fall off the side.
   53: [[0, { yaw: 1, dist: 2.7, high: .5, at: 1, ahead: 1.05, flank: true }], [44, { yaw: .9, dist: 4.9, high: 1.25, at: .9, ahead: 2.6, flank: true }], [104, null]],
   // Hound of the Deep: near you while you dance, a look down at the sign, then low behind you on the side away from the hound. trio: [you, the hound, who is before it], how much
-  // each of the three pulls the middle of the picture; grow: how much further off beside a giant. It goes on by itself; do you step aside, then the lens is yours again.
-  57: [[0, { yaw: .75, dist: 3.4, high: .7, at: 1, ahead: .6, flank: true, grow: 1.2 }], [40, { yaw: .45, dist: 4.8, high: 2.9, at: .3, flank: true, grow: 1.3, trio: [.4, .6, 0] }], [77, { yaw: .08, dist: 6.9, high: 1, at: 1.7, flank: true, grow: 1.25, trio: [.1, .7, .2] }],
+  // each of the three pulls the middle of the picture; grow: how much further off beside a giant, wide: and how much further aside. It goes on by itself; do you step aside, then the lens is yours again.
+  57: [[0, { yaw: .75, dist: 3.4, high: .7, at: 1, ahead: .6, flank: true, grow: 1.2 }], [40, { yaw: .45, dist: 4.8, high: 2.9, at: .3, flank: true, grow: 1.3, trio: [.4, .6, 0] }], [77, { yaw: .08, wide: .5, dist: 6.9, high: 1, at: 1.7, flank: true, grow: 1.25, trio: [.1, .7, .2] }],
     [163, { yaw: .62, slim: .95, dist: 7, high: 1.8, at: 1.2, flank: true, grow: 1.35, trio: [.1, .45, .45] }], [225, { yaw: .2, dist: 6.3, high: 1.4, at: 1.7, flank: true, grow: 1.4, trio: [.15, .75, .1] }], [262, null]],
 };
 const HUGE = 1.9; // beside a giant the lens stands so much further off
@@ -62,7 +62,7 @@ export function createFilm({ camera, C, cam, near = () => [] }) {
       eye.copy(camera.position); if (beat?.flank && a && a === last) front = a.yaw; const flat = hypot(eye.x - p.x, eye.z - p.z), usual = atan2(eye.x - p.x, eye.z - p.z), own = eye.y - p.y;
       now.k += ((beat ? 1 : 0) - now.k) * (1 - exp(-(beat ? 9 : 4.2) * dt)); if (!beat && now.k < .012) { film = null; now.k = 0; return; }
       if (now.yaw === null) Object.assign(now, { yaw: usual, dist: flat, high: own, at: 1.2 });
-      const ease = 1 - exp(-min(9, 3.2 + fresh * 9) * dt), tall = camera.aspect < .85, goal = !beat ? usual : beat.flank ? front + PI + side * beat.yaw * (tall ? beat.slim || .5 : 1) : front + PI + beat.yaw + (beat.dist < 7 ? aside : 0);
+      const ease = 1 - exp(-min(9, 3.2 + fresh * 9) * dt), tall = camera.aspect < .85, goal = !beat ? usual : beat.flank ? front + PI + side * (huge && beat.wide || beat.yaw) * (tall ? beat.slim || .5 : 1) : front + PI + beat.yaw + (beat.dist < 7 ? aside : 0);
       now.yaw += turn(goal - now.yaw) * ease; now.dist += ((beat ? beat.dist * (beat.flank ? (huge ? beat.grow || HUGE : 1) * (tall ? 1.2 : 1) : tall && beat.dist > 7 ? 1.15 : 1) : flat) - now.dist) * ease; now.high += ((beat?.high ?? own) - now.high) * ease; now.at += ((beat ? beat.at + (beat.flank && huge ? 1.5 : 0) : 1.2) - now.at) * ease; now.ahead += ((beat?.ahead || 0) - now.ahead) * ease;
       if (!beat?.hold) mid.lerp(beat?.trio ? three(F, p, beat.trio) : me.set(p.x, p.y, p.z), 1 - exp(-(beat?.trio ? 5 : 7) * dt));
       // never through a wall or a hill: the arm gets shorter, as with cam.follow

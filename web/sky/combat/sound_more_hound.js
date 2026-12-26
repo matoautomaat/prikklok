@@ -13,6 +13,6 @@ export default { ids: [57], make: { 57: {
 } }, cue(ev, F, S) {
   const s = ev.stage, big = ev.big ? .88 : 1;
   if (s === 'start') { S.play(57, 'turn', .4); S.play(57, 'heel', .8, { lag: 34 / 60 }); S.play(57, 'crack', .75, { lag: 62 / 60 }); }
-  if (s === 'pulse') { if (ev.n === 3) S.play(57, 'roar', .95, { rate: big }); else S.play(57, 'paw', .8, { rate: ev.n === 1 ? 1 : .9 }); if (ev.n === 3) S.play(57, 'breath', .55, { lag: 32 / 60 }); }
-  if (s === 'peak') S.play(57, 'beam', .95); if (s === 'break') S.play(57, 'shut', .75);
+  if (s === 'pulse') { if (ev.n === 4) S.play(57, 'shut', .75); else if (ev.n === 3) S.play(57, 'roar', .95, { rate: big }); else S.play(57, 'paw', .8, { rate: ev.n === 1 ? 1 : .9 }); if (ev.n === 3) S.play(57, 'breath', .55, { lag: 32 / 60 }); }
+  if (s === 'peak') S.play(57, 'beam', .95);
 } };

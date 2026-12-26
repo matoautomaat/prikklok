@@ -61,7 +61,7 @@ function always(F, T) {
       T.blow(F, e, 57, s.power, { heavy: last, from }); if (last && T.alive(e)) { q.burn = n; T.send(F, e, 57, T.yawTo(at, e), .8); }
     } else if (q.burn && q.done < 3 + s.burns && n >= q.burn + (q.done - 2) * s.every) { q.done++; T.blow(F, e, 57, s.burn, { secondary: true, from }); } // and what it touched burns on
   }
-  if (n === s.sink) tell('break');
+  if (n === s.sink) tell('pulse', { n: 4 }); // it is pulled back
   if (n === s.gone) tell('end');
   if (n > s.gone && !o.list.some(q => q.burn && T.alive(q.e) && q.done < 3 + s.burns)) F.hero.hound = null;
 }

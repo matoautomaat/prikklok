@@ -4,19 +4,20 @@
 import { Vector3 } from '../../vendor/three-0.188.0/three-wok.min.js';
 import { createHound, TIMES as N } from '../combat/hound_body.js';
 const { sin, cos, atan2, abs, exp, min, max, hypot, PI } = Math, TAU = PI * 2, LAVA = 0xff5a12, HOT = 0xffd27a, WHITE = 0xfff6e0, DARK = 0x1a0a0c, a = new Vector3(), b = new Vector3(), c = new Vector3(), turn = x => atan2(sin(x), cos(x)), part = (n, p, q) => { const x = min(1, max(0, (n - p) / (q - p))); return x * x * (3 - 2 * x); };
+const WAIT = 4; // seconds: his phone or the line may lag, the beast holds its breath until he tells that the beam begins
 export function createHounds(w, ink) {
   const all = new Map();
   function drop(F) { const q = all.get(F); if (!q) return; q.H.dispose(); all.delete(F); }
   function event(F, e, foes = []) {
     let q = all.get(F); const s = e.stage; if (s === 'wind') return;
-    if (s === 'start') { if (!q) all.set(F, q = { H: createHound(w.scene) }); const big = foes.some(f => f?.boss && f.life > 0) ? 1.5 : 1; Object.assign(q, { n: 8, t: 0, x: e.x, y: e.y, z: e.z, yaw: e.yaw, big, aim: 0, lo: e.yaw, sweep: 0, far: 6, fire: false, scar: [] }); return; }
-    if (!q) return; if (s === 'pulse') q.yaw = e.yaw; if (s === 'break') q.n = max(q.n, N.sink); if (s !== 'peak') return;
+    if (s === 'start') { if (!q) all.set(F, q = { H: createHound(w.scene) }); const big = foes.some(f => f?.boss && f.life > 0) ? 1.5 : 1; Object.assign(q, { n: 8, wait: 0, t: 0, x: e.x, y: e.y, z: e.z, yaw: e.yaw, big, aim: 0, lo: e.yaw, sweep: 0, far: 6, fire: false, scar: [] }); return; }
+    if (!q) return; if (s === 'pulse') q.yaw = e.yaw; if (s !== 'peak') return;
     q.n = max(q.n, N.beam - 2); q.fire = true; q.lo = e.yaw; q.sweep = .6; const hit = foes.filter((f, i) => f && (e.targets >> i) & 1 && Number.isFinite(f.x)); let far = 0; // he tells where it begins; how far it goes follows from whom it finds
     for (const f of hit) { const o = turn(atan2(f.x - q.x, f.z - q.z) - q.lo), to = o + (o < 0 ? -.3 : .3); if (abs(to) > abs(q.sweep) || q.sweep * to < 0) q.sweep = to; far += hypot(f.x - q.x, f.z - q.z); } if (hit.length) q.far = far / hit.length;
   }
   function draw(dt, shown, low) {
     for (const [F, q] of all) {
-      q.n += dt * 60; q.t += dt; const n = q.n, g = q.big; if (n > N.gone + 100) { drop(F); continue; } if (!shown(F)) { q.H.hide(); continue; }
+      q.n += dt * 60; q.t += dt; if (!q.fire && q.n > N.beam - 3 && (q.wait = (q.wait || 0) + dt) < WAIT) q.n = N.beam - 3; const n = q.n, g = q.big; if (n > N.gone + 100) { drop(F); continue; } if (!shown(F)) { q.H.hide(); continue; }
       const u = min(1, max(0, (n - N.beam) / (N.over - N.beam))), yaw = q.lo + q.sweep * u; q.aim += ((q.fire && n > N.beam - 4 && n < N.over + 6 ? turn(yaw - q.yaw) : 0) - q.aim) * (1 - exp(-dt * 12)); q.H.pose(n, { x: q.x, y: q.y, z: q.z, yaw: q.yaw, big: g, aim: q.aim, dip: .1, time: q.t });
       const open = part(n, 42, 62) * (1 - part(n, N.sink + 10, N.gone)), r = 2.6 * g * open, spin = q.yaw + q.t * .22, at = i => [sin(spin + i / 5 * TAU), cos(spin + i / 5 * TAU)];
       if (open > .02) for (const [k, wide, col, o] of low ? [[1, .16, LAVA, .9]] : [[.98, .5, DARK, .7], [1, .16, LAVA, .9], [.55, .1, HOT, .7]]) for (let i = 0; i < 5; i++) { const [x, z] = at(i), [X, Z] = at(i + 1); ink.stroke(a.set(q.x + x * r * k, q.y + .08, q.z + z * r * k), b.set(q.x + X * r * k, q.y + .08, q.z + Z * r * k), wide * g, col, o); }
