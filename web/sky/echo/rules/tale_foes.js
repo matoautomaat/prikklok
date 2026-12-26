@@ -6,9 +6,9 @@
 export const FOES = {
   apple: { 1: { land: 'bellwater', area: 'grove', at: [50.6, 0, 30.4], r: 2.6, who: [['bambas', 9], ['mosso', 9], ['lotil', 11]] } },
   soldier: {
-    1: { land: 'peak', area: 'meadow', at: [-24.2, 0.1, 45.4], r: 2.2, who: [['bambas', 5]] },
-    2: { land: 'peak', area: 'meadow', at: [-24.2, 0.1, 45.4], r: 2.4, who: [['snippo', 6], ['vonkel', 6]] },
-    3: { land: 'peak', area: 'meadow', at: [-24.2, 0.1, 45.4], r: 2.4, who: [['zegella', 8], ['trommo', 8]] },
+    1: { land: 'peak', area: 'meadow', at: [44.8, 0, -6.6], r: 2.2, who: [['bambas', 17, 1]] },
+    2: { land: 'peak', area: 'meadow', at: [44.8, 0, -6.6], r: 2.4, who: [['snippo', 17, 1], ['vonkel', 17, 1]] },
+    3: { land: 'peak', area: 'meadow', at: [44.8, 0, -6.6], r: 2.4, who: [['zegella', 19, 1], ['trommo', 19, 1]] },
   },
   ice: { 1: { land: 'skerry', area: 'rime', at: [-45, 0, -28.8], r: 2, who: [['sleet', 25, 1]] } },
 };

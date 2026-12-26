@@ -487,7 +487,7 @@ export function createCore(db, world = WORLD, realtime = null, { turns = false }
       if (r.lamps) { p.lamps = r.lamps; x.part('lamps'); }
       return { ...(use === 'lead' && take === undefined ? { lit: lantern } : { id: r.id }), ...(r.back ? { back: r.back } : {}) };
     },
-    scan(x) { // { wild } or { id } (one of your own): a look at it, for its study page
+    async scan(x) { // { wild } or { id } (one of your own): a look at it, for its study page
       const { p, now } = x;
       if (x.args.id !== undefined) {
         const c = x.mine(x.args.id);
@@ -495,7 +495,7 @@ export function createCore(db, world = WORLD, realtime = null, { turns = false }
         return { species: c.species };
       }
       if (!isId(x.args.wild)) no('bad');
-      const w = wildFor(p, x.args.wild, now), was = w ? null : among(l => wildThen(x.args.wild, now, l)); // was: met without a connection, told later
+      const w = (await withTales())(p, x.args.wild, now), was = w ? null : among(l => wildThen(x.args.wild, now, l)); // was: met without a connection, told later
       if (!w && !was) no('gone');
       x.star((w ?? was).species, 'seen', ...meetingStars(w ? now : was.since), ...((w ?? was).stage ? ['big'] : []));
       return { species: (w ?? was).species };

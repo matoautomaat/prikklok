@@ -3,7 +3,7 @@
 // What you get: a page in the story book. Pure: the browser, the server and the tests run this same file. The picture: ../tales.js and ../tales/<id>.js.
 //   id     the page          land   'isles' or the key of a land          at, r   [x, z] the middle and how far it reaches (its picture comes when you are near)
 //   far    [[x, z], ...]     other places of the same tale                who     [name, name] (nobody hears a name before the page is there)
-//   title, text              the page, [en, zh]                            clue    [en, zh]: one line somebody of that land says, as long as you have not found her
+//   title, text              the page, [en, zh]                            clue    [en, zh]: one line somebody of that land says, as long as you have not found her; heard: the land where they say it, if not her own
 //   steps  in order, each as a step of a home (habitat.js: turn, repeat, place, light, route) + { say: [en, zh] | null when it is done, label, keeps, by }
 //          route + { tops: how high each stone is, tide: true (the low ones go under now and then), clock: s from the first to the last }
 //          fight: who stands there is in tale_foes.js; the service saw them fall
@@ -42,9 +42,10 @@ export const TALES = [
     later: [['What is this one for? ... Soup? No. Truly?', '这个是做什么用的？……喝汤？不会吧，真的吗？'], ['My sisters wave at high tide. Look, there!', '涨潮时姐姐们会朝我挥手。看，那边！'], ['Stairs are the strangest thing you people made.', '你们造的东西里，楼梯最奇怪。']],
   },
   {
-    id: 'soldier', land: 'peak', at: [-25, 42], r: 11, who: ['Lin Shuo', '林朔'], title: ['Under the Helmet', '头盔之下'],
+    id: 'soldier', land: 'peak', at: [44, -10], r: 11, who: ['Lin Shuo', '林朔'], title: ['Under the Helmet', '头盔之下'],
+    heard: 'bellwater', clue: ['We sailed past the giants\' mountain before breakfast. Somebody drums there, at its foot, where the sun comes up.', '天没亮，我们的船经过巨兽山。山脚下太阳升起的那一边，有人在打鼓。'],
     steps: [
-      { kind: 'route', order: true, tops: [0.5, 0.8, 1.1, 1.4, 1.1, 1.5], points: [[-19.6, 40.9], [-21.6, 39.1], [-24, 38.3], [-26.4, 39.1], [-28.4, 40.9], [-29.4, 43.3]], r: 1.1, keeps: 'posts', ask: ['Six posts. The ground is lava, says the sergeant. Go!', '六根木桩。教头说，地上是岩浆。跑！'], say: ['Not bad. Now they come from the pass. Three waves. Ready?', '不错。现在它们从山口来了，一共三拨。准备好了吗？'] },
+      { kind: 'route', order: true, tops: [0.5, 0.8, 1.1, 1.4, 1.1, 1.5], points: [[49.4, -11.1], [47.4, -12.9], [45, -13.7], [42.6, -12.9], [40.6, -11.1], [39.6, -8.7]], r: 1.1, keeps: 'posts', ask: ['Six posts. The ground is lava, says the sergeant. Go!', '六根木桩。教头说，地上是岩浆。跑！'], say: ['Not bad. Now they come from the pass. Three waves. Ready?', '不错。现在它们从山口来了，一共三拨。准备好了吗？'] },
       { kind: 'fight', say: ['That was only the scout. Two more waves!', '那只是探路的，还有两拨！'] },
       { kind: 'fight', say: ['Breathe. Shoulders down. The last ones are the strong ones.', '喘口气，肩膀放松。最后来的才厉害。'] },
       { kind: 'fight', keeps: 'helm', say: null },
@@ -82,7 +83,7 @@ export const TALES = [
 export const TALE = Object.fromEntries(TALES.map(q => [q.id, q]));
 export const stepOf = (tales, id) => { const n = tales?.[id]; return Number.isInteger(n) && n > 0 ? Math.min(n, TALE[id]?.steps.length ?? 0) : 0; };
 export const isDone = (tales, id, told = null) => { const q = TALE[id]; return !!q && (q.told ? !!told?.(q.told) : stepOf(tales, id) >= q.steps.length); };
-export const clueOf = (land, tales) => TALES.filter(q => q.land === land && q.clue && !isDone(tales, q.id)).map(q => q.clue); // what somebody of that land may let slip
+export const clueOf = (land, tales) => TALES.filter(q => (q.heard ?? q.land) === land && q.clue && !isDone(tales, q.id)).map(q => q.clue); // what somebody of that land may let slip
 // Where you have to be for a step: a fight is at its own home, the others as at the home of a visitor
 const isThere = (row, i, at) => { const h = row.steps[i].kind === 'fight' ? HOMES[`t_${row.id}${i}`] : null; return h ? Array.isArray(at) && at.every(Number.isFinite) && (at[0] - h.x) * (at[0] - h.x) + (at[1] - h.z) * (at[1] - h.z) < 1600 : nearStep(row.steps[i], at); };
 
