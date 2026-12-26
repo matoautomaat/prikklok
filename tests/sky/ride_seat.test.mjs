@@ -97,11 +97,31 @@ test('Tingel: its parasol is thin before your way while you glide, and whole aga
   Object.assign(R.p, { ground: null, glide: true, vy: -1 }); R.step(50); assert.ok(u.ebHole.value.w > 5 && u.ebLeft.value < 0.3); const mid = here(R.b.body.mesh).set(0, 1.8, 0.4).applyMatrix4(R.b.root.matrixWorld).project(LENS); assert.ok(Math.hypot(mid.x * LENS.aspect - u.ebHole.value.x, mid.y - u.ebHole.value.y) < u.ebHole.value.z * 0.5, 'round the parasol');
   Object.assign(R.p, { ground: {}, glide: false, y: 0, vy: 0 }); R.step(60); assert.equal(u.ebHole.value.w, 0); Object.assign(R.p, { ground: null, glide: true }); R.step(40); R.ride.stop(); assert.equal(u.ebHole.value.w + u.ebLeft.value, 0); R.done();
 });
-test('through the doors of the castle: you touch no wall on any of them, and of the animal no more than the tips of what is wider than the door', () => {
+test('through the doors of the castle: you touch no wall on any of them, and neither does the animal: what is wider than the door folds its wings', () => {
   const C = castle(), { F0, DZ } = { F0: C.plan.F0, DZ: C.plan.Z0 + 17 }, IN = (q, s) => { if (q.y > s.cy || q.y < s.cy - s.h) return 0; return Math.max(0, Math.min(s.hx - Math.abs(q.x - s.cx), s.hz - Math.abs(q.z - s.cz))); }, bad = [], table = [];
   for (const k of ALL) for (const [name, x, z, yaw, w] of [['gate', 0, -17 + DZ, Math.PI, 3.4], ['hall', 0, -26 + DZ, Math.PI, 3], ['side', 7, -39 + DZ, Math.PI / 2, 2.4]]) {
     const R = rig(k, 1, C), p = R.p, sx = Math.sin(yaw), cz = Math.cos(yaw), v = P.RUN * RIDES[k].speed; let you = 0, deep = 0, part = 0, broad = 0; Object.assign(p, { x: x - sx * 3, y: F0, z: z - cz * 3, yaw }); R.step(50); p.vx = sx * v; p.vz = cz * v;
     for (let i = 0; i < 6 / v / DT; i++) { R.step(1); if (i % 3) continue; const l = C.near(p.x, p.z).filter(s => s.wall && s.kind === 'box'), S = skin(R.b).out; let n = 0; for (const q of S) { let d = 0; for (const s of l) d = Math.max(d, IN(q, s)); if (d > 0.02) n++; deep = Math.max(deep, d); } part = Math.max(part, n / S.length); for (const b of Object.values(R.c.bones)) for (const s of l) you = Math.max(you, IN(here(b), s)); const u = S.map(q => Math.abs(sx) > 0.5 ? q.z - p.z : q.x - p.x).filter(d => Math.abs(d) < 3); broad = Math.max(broad, Math.max(...u) - Math.min(...u)); }
-    table.push({ k, name, door: w, broad: +broad.toFixed(2), you: +you.toFixed(2), deep: +deep.toFixed(2), part: +part.toFixed(3) }); if (you > 0) bad.push(`${k} ${name}: you are in the wall, ${you.toFixed(2)}`); if (part > (broad > w - 0.3 ? 0.06 : 0.004)) bad.push(`${k} ${name}: ${(part * 100).toFixed(1)}% of it in the wall, ${broad.toFixed(2)} wide`); R.done();
+    table.push({ k, name, door: w, broad: +broad.toFixed(2), you: +you.toFixed(2), deep: +deep.toFixed(2), part: +part.toFixed(3) }); if (you > 0) bad.push(`${k} ${name}: you are in the wall, ${you.toFixed(2)}`); if (part > 0) bad.push(`${k} ${name}: ${(part * 100).toFixed(1)}% of it in the wall, ${broad.toFixed(2)} wide`); R.done();
   } if (SHOW) console.table(table.filter(r => r.part > 0)); assert.deepEqual(bad, []);
+});
+
+test('wide wings: open in the field, folded beside a wall and open again behind it, softly, never into you, and the animal keeps its size', () => {
+  const wide = ALL.filter(k => seatOf(k).fold), C = castle(), bad = []; assert.deepEqual(wide.sort(), ['oeli', 'sleet', 'theepo', 'vliero', 'zijdra']);
+  const half = R => Math.max(...skin(R.b).out.map(q => Math.abs(q.z - R.p.z)));
+  for (const k of wide) {
+    const R = rig(k, 1, C), p = R.p, v = P.RUN * RIDES[k].speed, x = 7, z = -39 + C.plan.Z0 + 17; Object.assign(p, { x: x - 3.4, y: C.plan.F0, z, yaw: Math.PI / 2 }); R.step(60); const size = R.b.size; let was = R.ride.go.wings.k, jump = 0, most = 0, body = '', deep = 0, slim = 9; p.vx = v;
+    R.step(Math.round(6.8 / v / DT), i => { const f = R.ride.go.wings.k; jump = Math.max(jump, Math.abs(f - was)); was = f; most = Math.max(most, f); if (i % 4 === 0) { const m = measure(R); deep = Math.max(deep, m.deep); body ||= m.body.join(); if (f > 0.95) slim = Math.min(slim, half(R)); } });
+    if (most < 0.95) bad.push(`${k} folds only ${most.toFixed(2)}`); if (jump > 0.13) bad.push(`${k} folds with a jerk, ${jump.toFixed(2)} in a picture`); if (body || deep > LIMIT.deep) bad.push(`${k} folded: ${body} ${deep.toFixed(2)} in you`); if (slim > 1.15) bad.push(`${k} is still ${slim.toFixed(2)} to a side`); if (R.b.size !== size) bad.push(k + ' changed its size');
+    Object.assign(p, { vx: 0, yaw: -Math.PI / 2 }); R.step(20); p.vx = -v; R.step(Math.round(6.8 / v / DT)); p.vx = 0; was = R.ride.go.wings.k; jump = 0; R.step(100, () => { const f = R.ride.go.wings.k; jump = Math.max(jump, Math.abs(f - was)); was = f; }); if (was > 0.02) bad.push(`${k} back in the hall is still ${was.toFixed(2)} folded`); if (jump > 0.13) bad.push(`${k} opens with a jerk`); R.done();
+    const F = rig(k); F.step(60); assert.equal(F.ride.go.wings.k, 0, k + ' in the field'); F.done();
+  } assert.deepEqual(bad, []);
+});
+
+test('astride your legs hang down on everybody: arms, wings and a cape are no back', () => {
+  const bad = []; for (const k of ALL.filter(k => seatOf(k).sit === 'astride')) { const R = rig(k); for (const v of [0, 8]) { R.p.vz = v; R.step(75); for (const n of ['l', 'r']) { const a = here(R.c.bones['thigh_' + n]), d = here(R.c.bones['shin_' + n]).sub(a).normalize().y; if (d > -0.2) bad.push(`${k} ${v} ${n}: ${d.toFixed(2)}`); } } const m = measure(R); if (m.deep > LIMIT.deep) bad.push(`${k} ${m.where} ${m.deep.toFixed(2)}`); R.done(); } assert.deepEqual(bad, []);
+});
+
+test('the head of Inkra, Vonkel, Lumi and Oeli stays under your face, standing and running', () => {
+  const bad = []; for (const k of ['inkra', 'vonkel', 'lumi', 'oeli']) { const R = rig(k); for (const v of [0, 9]) { R.p.vz = v; R.step(75); const l = []; for (let i = 0; i < 11; i++) { R.step(16); const h = here(R.c.bones.head); l.push(Math.max(-9, ...skin(R.b).out.filter(q => q.z > h.z + 0.05 && Math.abs(q.x - h.x) < 0.09).map(q => q.y)) - h.y); } const top = l.sort((a, b) => a - b)[5]; /* the middle one: now and then it looks up or round */ if (process.env.TOP) console.log(k, v, l.map(q => q.toFixed(2)).join(' ')); if (top > 0.1) bad.push(`${k} ${v}: ${top.toFixed(2)} over your chin`); } R.done(); } assert.deepEqual(bad, []);
 });
