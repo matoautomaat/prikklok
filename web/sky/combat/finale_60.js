@@ -88,6 +88,6 @@ export default { id: 60, long: LONG, late: STILL - .35, files: {},
       if (t > OPEN) K.light(HOT, .5 * exp(-(t - OPEN)), S.to('foe', 0, 3, 0, c), 0); if (t > 2 && t < OPEN) S.wind(.1, .1, -1, .15);
     }, dispose() {
       sheet.clear(); sheet.dispose(); brush.dispose(); ground.dispose(); cuts.dispose(); const B = f.body; if (B) { B.white = 0; B.ink?.(); }
-      if (hid) { const [m, mask] = hid, e = f.e, back = () => { m.layers.mask = mask; }; if (S.t < OPEN || !(e?.hp <= 0) && !S.late && S.t < LONG - .5) back(); else setTimeout(back, 5200); } // skipped before he fell: he falls in his own way
+      if (hid) { const [m, mask] = hid, back = () => { m.layers.mask = mask; }; if (S.t < OPEN || !K.F) back(); /* a friend's film: your own giant still stands */ else setTimeout(back, 5200); } // skipped before he fell: he falls in his own way
     } };
   } };
