@@ -6,6 +6,7 @@ import { GIFTS } from '../echo/rules/wicks_gifts.js';
 import { FIELDS } from './rt_horde.js';
 import { cone, contains, disc, dist, emit, lane, spot, trace, turn, yawTo } from './rt_space.js';
 import { field, hit, hold } from './rt_hits.js';
+import { giftsTwo } from './rt_gifts_two.js';
 
 const N = 16.5; // the middle blow of the stick; your attack comes on top in hit()
 const WAVE = { far: 6, speed: 15, r: 1.05, fan: .5 }, BURST = { r: 2.4, wait: .09 }, RING = { r: 2, r2: 3.4, turn: 2.7, touch: .5, again: .8, n: 3 }, DRUM = { jump: 5.5, n: 3 }, RIME = { need: [3, 2, 2], time: 1.2, near: 2 }, HOOK = { far: 5, angle: 1.7, to: 1.55, time: .2 };
@@ -43,7 +44,7 @@ export function gifts(F) {
     const s = r === 3 ? disc(p, HOOK.far) : cone(p, yaw, HOOK.far, HOOK.angle); say('hook', r, p, s);
     around(s, e => { const d = dist(e, p); strike(e, 'hook', r, 'physical', { still: true }); if (e.hp > 0 && !e.boss && d > HOOK.to + .2) e.shove = { yaw: yawTo(e, p), left: Math.min(d - HOOK.to, 3.6), time: HOOK.time }; });
   }
-  const G = F.gifts = { candles: [] };
+  const G = F.gifts = { candles: [], late: [] };
   function candles(r) {
     G.candles.length = 0; const h = F.hero; if (!h.hp) return;
     for (let k = 0; k < (r === 3 ? 2 : 1); k++) for (let i = 0; i < RING.n; i++) {
@@ -67,7 +68,7 @@ export function gifts(F) {
     const low = F.hero.hp > 0 && F.hero.hp < F.hero.max * LOW.life; if (last && low) { k *= LOW.more; if (!G.low) { say('last', last, p, null); if (last > 1) F.hero.dodgeCd = 0; } } G.low = low; if (F.t < G.double) k *= 2; G.heat = k;
   }
   function frost(r) { const s = disc(p, COLD.r); say('coldring', r, p, s); around(s, e => { strike(e, 'coldring', r, 'ice', { state: 'chill' }); push(e, yawTo(p, e), COLD.away); }); }
-  function shards(r, yaw) { if (F.frame === G.shot) return; G.shot = F.frame; say('shards', r, p, lane(p, yaw, SHARD.far, SHARD.w)); for (const a of [-SHARD.fan, 0, SHARD.fan]) { const s = lane(p, yaw + a, SHARD.far, SHARD.w), l = []; around(s, e => l.push(e)); l.sort((a, b) => dist(a, p) - dist(b, p) || (a.index || 0) - (b.index || 0)); for (const e of l.slice(0, r === 3 ? SHARD.through : 1)) strike(e, 'shards', r, 'physical', { still: true }); } }
+  function shards(r, yaw) { if (F.frame === G.shot) return; G.shot = F.frame; say('shards', r, p, lane(p, yaw, SHARD.far, SHARD.w)); for (const a of [-SHARD.fan, 0, SHARD.fan]) { const s = lane(p, yaw + a, SHARD.far, SHARD.w), l = []; around(s, e => l.push(e)); l.sort((a, b) => dist(a, p) - dist(b, p) || (a.index || 0) - (b.index || 0)); for (const e of l.slice(0, r === 3 ? SHARD.through : 1)) { strike(e, 'shards', r, 'physical', { still: true }); if (own('needle')) two.needle(e, l); } } }
   function wide(r, yaw) { const s = cone(p, yaw, WIDE.r, WIDE.angle); say('heavy', r, p, s); around(s, e => { strike(e, 'heavy', r, 'physical'); push(e, yawTo(p, e), 1); }); if (r === 3) { const q = disc(p, WIDE.wave); say('heavy', 3, p, q); around(q, e => hit(F, e, N, 'physical', 0, { secondary: true, gift: 'heavy' })); } }
   function rot(e, n, r) { if (!(e.hp > 0)) return; const b = e.blight; if (b) { b.n = Math.min(ROT.most, b.n + n); b.end = F.t + ROT.lasts; } else { e.blight = { n: Math.min(ROT.most, n), end: F.t + ROT.lasts, next: F.t + ROT.beat }; say('blight', r, e, disc(e, .6), e); } }
   function rotting(r) { for (const e of F.enemies) { const b = e.blight; if (!b || !(e.hp > 0)) continue; if (F.t > b.end) { e.blight = null; continue; } if (F.t >= b.next) { b.next += ROT.beat; if (H.may('hit')) hit(F, e, N * GIFTS.blight.power[r - 1] * b.n * ROT.beat, 'physical', 0, { secondary: true, gift: 'blight', still: true }); } } }
@@ -97,11 +98,14 @@ export function gifts(F) {
     const s = disc(p, MILL.far); say('grinder', 1, p, s); around(s, e => push(e, yawTo(e, p), Math.min(dist(e, p) - MILL.to, 4), MILL.wait)); if (full()) return;
     field(F, { ...disc(p, MILL.r), gift: 'grinder' }, 'physical', 0, MILL.wait, q => around(q, e => strike(e, 'grinder', 1, 'physical', { from: q })));
   }
+  const two = giftsTwo(F, G, { own, power, strike, say, around, closest, push, ice, rot, full }), or = (id, u, r) => own(id) || (own(u) ? r : 0); // a union keeps what its halves did
   return () => {
     if (F.result === 'lose') return;
-    const list = F.events.slice(), blade = own('wickblade'), cinder = own('cinder'), ring = own('ring'), third = own('drum'), rime = own('rime'), pull = own('hook'); let drummed = false;
-    const hot = own('hotstep'), bolt = own('boltstep'), step = own('second'), quick = own('quick'), blight = own('blight'), bone = own('shards'), hand = own('heavy'), skin = own('skin'), last = own('last'), cold = own('coldring'), lamp = own('lamp'), rotten = own('pool'), marsh = own('swamp'), king = own('crown'), grind = own('grinder');
+    const heard = F.events.length, list = [...G.late, ...F.events], // late: what the gifts themselves struck and felled a step ago, or nobody would hear of it
+      blade = own('wickblade'), cinder = own('cinder'), ring = own('ring'), third = own('drum'), rime = or('rime', 'winterbell', 2), pull = own('hook'); let drummed = false;
+    const hot = own('hotstep'), bolt = own('boltstep'), step = own('second'), quick = own('quick'), blight = or('blight', 'plague', 2), bone = or('shards', 'needle', 2), hand = own('heavy'), skin = own('skin'), last = own('last'), cold = or('coldring', 'still', 2), lamp = own('lamp'), rotten = own('pool'), marsh = own('swamp'), king = own('crown'), grind = own('grinder');
     for (const v of list) {
+      two.event(v);
       if (v.type === 'swing' && v.to === p && !v.echo) {
         if (v.combo === 3 && blade) { const yaw = v.shape?.yaw ?? p.yaw; wave(blade, yaw); if (blade === 3) { wave(3, yaw + WAVE.fan); wave(3, yaw - WAVE.fan); } }
         const yaw = v.shape?.yaw ?? p.yaw; G.twice = false; if (quick && ++G.blows % (quick === 3 ? 2 : 4) === 0) G.twice = true; if (bone) shards(bone, yaw);
@@ -118,7 +122,8 @@ export function gifts(F) {
       } else if (v.type === 'death' && v.to !== p && (rotten && pool({ x: v.to.x, y: v.to.y, z: v.to.z }, rotten), marsh && swamp({ x: v.to.x, y: v.to.y, z: v.to.z }), last === 3 && G.low && F.hero.hp > 0 && (F.hero.hp = Math.min(F.hero.max, F.hero.hp + Math.max(1, Math.round(F.hero.max * .01)))), blight && v.to.blight && spread(v.to, blight), cinder) && (!v.gift || cinder === 3 && v.gift === 'cinder' && !v.again)) burst({ x: v.to.x, y: v.to.y, z: v.to.z }, cinder, v.gift === 'cinder');
     }
     if (king) crown(); else if (ring) candles(ring); else G.candles.length = 0;
-    dodging(hot, bolt); heat(own('furnace'), last); if (blight) rotting(blight); if (lamp) lamps(lamp); else G.lamps.length = 0; if (own('storm')) storm(); else G.storm = null;
+    two.step(); dodging(hot, bolt); heat(own('furnace'), last); if (blight) rotting(blight); if (lamp) lamps(lamp); else G.lamps.length = 0; if (own('storm')) storm(); else G.storm = null;
     if (cold) { if (G.again && F.t >= G.again) { G.again = 0; frost(cold); } if (F.t >= G.cold && near(COLD.r)) { G.cold = F.t + COLD.every; frost(cold); if (cold === 3) G.again = F.t + .45; } }
+    G.late = F.events.slice(heard).filter(v => (v.type === 'hit' || v.type === 'death') && v.gift);
   };
 }

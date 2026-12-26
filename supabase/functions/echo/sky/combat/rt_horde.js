@@ -49,7 +49,7 @@ import { hash, pick, rng } from '../echo/rules/rand.js';
 import { XP } from '../echo/rules/wicks.js';
 import { GIFTS, choose, costOf, offer } from '../echo/rules/wicks_gifts.js';
 import { strengthOf } from '../echo/rules/wicks.js';
-import { DT, clamp, dist, emit, turn, yawTo } from './rt_space.js';
+import { DT, clamp, dist, emit, spot, turn, yawTo } from './rt_space.js';
 import { hit, hold, tickStatuses } from './rt_hits.js';
 import { enemy } from './rt_threats.js';
 import { rate } from './rt_walk.js';
@@ -92,6 +92,7 @@ export function openHorde(F, T) {
       e.points = points; e.great = heavy; e.afar = far; ready = F.t + CROWD.gap[points > 1 ? 1 : 0]; return true;
     },
     place(e) {
+      if (e.lure) { const s = spot(e.lure, (e.index || 0) * .785, 1); return { x: s.x, z: s.z }; } // an ice figure draws it (rt_gifts_two.js)
       const s = e.seat; if (!s) return { x: e.x, z: e.z };
       const p = F.player, most = half - .8; return { x: clamp(p.x + Math.sin(s.yaw) * s.far, at.x - most, at.x + most), z: clamp(p.z + Math.cos(s.yaw) * s.far, at.z - most, at.z + most) };
     },

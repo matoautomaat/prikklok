@@ -26,11 +26,25 @@ export const GIFTS = {
   heavy: { family: 'bone', power: [1, 1.5, 1.5], name: ['Heavy Hand', '重手'], text: [['Your third blow reaches much wider.', '第三击范围大大增加。'], ['The wide blow hits much harder.', '宽幅一击威力大增。'], ['A shock wave goes all round.', '冲击波向四周扩散。']] },
   second: { family: 'bone', dodge: true, power: [1, 1, 1], name: ['Second Step', '第二步'], text: [['Dodge twice in a row.', '可以连续闪避两次。'], ['The blow after a dodge counts double.', '闪避后的一击伤害翻倍。'], ['Dodge three times in a row.', '可以连续闪避三次。']] },
   last: { family: 'free', power: [1, 1, 1], name: ['Last Candle', '残烛'], text: [['Almost out? Then you hit much harder.', '生命垂危时，你打得更痛。'], ['Then your dodge is ready at once.', '此时闪避立即就绪。'], ['Then everyone who falls heals you a little.', '此时每击倒一个敌人都会回血。']] },
+  // needs: only offered when you hold one of these
+  slowburn: { family: 'fire', power: [.2, .35, .35], name: ['Slow Burn', '慢燃'], text: [['Whoever you hit burns, and lights the next one.', '被你打中的敌人会燃烧，并点燃旁边的。'], ['The fire burns much harder.', '燃烧威力大增。'], ['Burning ones burst when they fall.', '燃烧的敌人倒下时会爆开。']] },
+  shatter: { family: 'frost', needs: ['rime', 'coldring', 'skin', 'still'], power: [.6, 1, 1], name: ['Shatter', '碎冰'], text: [['A cold one that falls shoots splinters of ice.', '受寒的敌人倒下时射出冰片。'], ['The splinters hit much harder.', '冰片威力大增。'], ['The splinters chill as well.', '冰片也会附寒。']] },
+  mirror: { family: 'frost', dodge: true, power: [1, 1.5, 1.5], name: ['Ice Double', '冰影'], text: [['Dodge at the last moment: an ice figure draws them away, then bursts.', '最后一刻闪避：冰影引开敌人，然后爆开。'], ['The burst hits much harder.', '爆炸威力大增。'], ['Two figures.', '留下两个冰影。']] },
+  fork: { family: 'thunder', power: [.6, 1, 1], name: ['Fork', '分叉'], text: [['Every spell also jumps to two more.', '每个技能还会跳向另外两个敌人。'], ['The jump hits much harder.', '跳跃的威力大增。'], ['It jumps to five.', '会跳向五个敌人。']] },
+  over: { family: 'thunder', power: [1, 1, 1], name: ['Overflow', '溢流'], text: [['A critical blow charges your spells faster.', '暴击让技能更快充能。'], ['Twice as fast.', '充能速度翻倍。'], ['It also strikes the one beside.', '还会击中旁边的敌人。']] },
+  pull: { family: 'rot', power: [.3, .6, .6], name: ['Undertow', '暗流'], text: [['A spell first pulls them together.', '施放技能时先把敌人聚到一起。'], ['The pull hurts twice as much.', '拉扯伤害翻倍。'], ['It holds them for a moment.', '还会把他们定住片刻。']] },
+  cloud: { family: 'rot', power: [.3, .5, .5], name: ['Choke Cloud', '窒雾'], text: [['Where you cast hangs a cloud. In it they lose you.', '施法处升起毒雾，雾中的敌人找不到你。'], ['The cloud bites much harder.', '毒雾威力大增。'], ['The cloud follows you.', '毒雾会跟着你。']] },
+  vine: { family: 'rot', needs: ['blight', 'pool', 'cloud', 'plague', 'swamp'], power: [1, 1, 1], name: ['Red Vine', '血藤'], text: [['Your poison heals you.', '你的毒会为你回血。'], ['It heals you faster.', '回血更快。'], ['What is too much becomes a shield.', '多余的治疗变成护盾。']] },
+  rattle: { family: 'bone', power: [.6, 1, 1], name: ['Rattle Guard', '骨卫'], text: [['Blows and kills call a bone mask that bites.', '攻击和击倒会召来一张会咬人的骨面具。'], ['The mask bites much harder.', '骨面具威力大增。'], ['Up to three masks.', '最多三张骨面具。']] },
   // Unions: two gifts become one and free a place. union: its halves; one at rank II and the other at rank I are enough.
   crown: { family: 'fire', union: ['ring', 'wickblade'], power: [1.5], name: ['Crown of Candles', '百烛冠'], text: [['Six candles. Your third blow sends them out and back.', '六支蜡烛，第三击让它们飞出再飞回。']] },
   swamp: { family: 'rot', union: ['cinder', 'pool'], power: [2], name: ['Swamp Fire', '沼火'], text: [['Whoever falls leaves a pool, and the pools explode.', '倒下的敌人留下腐池，腐池接连爆炸。']] },
   storm: { family: 'thunder', union: ['drum', 'lamp'], power: [1.2], name: ['Black Storm', '黑雷云'], text: [['A cloud walks with you and strikes all the time.', '一朵雷云随你而行，不停落雷。']] },
   grinder: { family: 'bone', union: ['hook', 'heavy'], power: [3], name: ['The Grinder', '磨盘'], text: [['Your third blow pulls all of them in and slams them.', '第三击把所有敌人拉到一起，再重重砸下。']] },
+  winterbell: { family: 'frost', union: ['rime', 'shatter'], power: [1.5], name: ['Winter Bell', '冬钟'], text: [['A cold one that falls freezes everybody close to it.', '受寒的敌人倒下时，冰冻身边所有敌人。']] },
+  plague: { family: 'rot', union: ['rattle', 'blight'], power: [2], name: ['Plague Court', '瘟廷'], text: [['Four bone masks carry your poison, and burst at the end.', '四张骨面具传播你的毒，最后爆开。']] },
+  needle: { family: 'bone', union: ['shards', 'fork'], power: [.8], name: ['Needle Storm', '针雨'], text: [['Splinters fly on from one to the next.', '骨刺在敌人之间不断弹跳。']] },
+  still: { family: 'frost', union: ['pull', 'coldring'], power: [1], name: ['Still Point', '静点'], text: [['Every spell pulls them in and freezes them.', '每个技能都会聚拢并冰冻敌人。']] },
 };
 export const UNIONS = Object.keys(GIFTS).filter(id => GIFTS[id].union), mostOf = id => GIFTS[id].union ? 1 : MOST;
 export const partOf = id => UNIONS.find(u => GIFTS[u].union.includes(id)) || null, otherOf = id => { const u = partOf(id); return u && GIFTS[u].union.find(q => q !== id); }; // the union it is a half of, and the other half
@@ -59,7 +73,7 @@ export function offer(run, number = run.offers, only = '') { // only: 'spell' or
   if (!run.skills.length && only !== 'gift') return shuffle(R, ids.filter(id => CAST[id].first)).slice(0, 3).map(id => ({ kind: 'spell', id, rank: 1 }));
   const spells = only === 'gift' ? [] : ids.filter(id => run.skills.includes(id) ? run.ranks[id] < RANK : !full(run) && !(CAST[id].deep && !(run.stage > 1)) && !(CAST[id].great && great(run))).map(id => ({ kind: 'spell', id, rank: (run.ranks[id] || 0) + 1, family: CAST[id].family }));
   const held = Object.keys(run.gifts), room = held.length < ROOM, dodge = held.some(id => GIFTS[id].dodge), one = only === 'spell' ? [] : ready(run);
-  const gifts = only === 'spell' ? [] : Object.keys(GIFTS).filter(id => !GIFTS[id].union && (run.gifts[id] ? run.gifts[id] < MOST : room && !used(run, id) && !(GIFTS[id].dodge && dodge))).map(id => ({ kind: 'gift', id, rank: (run.gifts[id] || 0) + 1, family: GIFTS[id].family }));
+  const gifts = only === 'spell' ? [] : Object.keys(GIFTS).filter(id => !GIFTS[id].union && (run.gifts[id] ? run.gifts[id] < MOST : room && !used(run, id) && !(GIFTS[id].dodge && dodge) && (!GIFTS[id].needs || GIFTS[id].needs.some(n => run.gifts[n])))).map(id => ({ kind: 'gift', id, rank: (run.gifts[id] || 0) + 1, family: GIFTS[id].family }));
   const have = new Set([...Object.keys(run.gifts).map(id => GIFTS[id].family)]);
   const add = (list, weight = () => 1) => { const c = pick(R, list.filter(c => !out.some(o => key(o) === key(c))), weight); if (c) out.push(c); };
   if (one.length) out.push({ kind: 'gift', id: one[number % one.length], rank: 1 }); // two of yours can become one: it is always there

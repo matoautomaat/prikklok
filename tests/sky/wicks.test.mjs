@@ -35,7 +35,7 @@ test('chests, drops and doors', () => {
   }
 });
 test('it grows with every stage, also far down', () => { let was = 0; for (let stage = 1; stage < 30; stage++) { const T = hallOf({ ...newRun(4), stage, hall: 2 }); assert.ok(T.life.small >= was && T.expect > 0 && T.waves[0].small + T.waves[0].other <= T.load.total); was = T.life.small; } });
-test('no clock, no chance and no power sign in the rules', () => { for (const f of ['echo/rules/wicks.js', 'echo/rules/wicks_gifts.js', 'echo/rules/wicks_loot.js', 'combat/rt_horde.js', 'combat/rt_gifts.js', 'combat/profile_wicks.js']) { const s = readFileSync(new URL('../../web/sky/' + f, import.meta.url), 'utf8').replace(/\/\/.*$/gm, ''); assert.doesNotMatch(s, /Math\.random|Date\.|performance|\*\*/, f); } });
+test('no clock, no chance and no power sign in the rules', () => { for (const f of ['echo/rules/wicks.js', 'echo/rules/wicks_gifts.js', 'echo/rules/wicks_loot.js', 'combat/rt_horde.js', 'combat/rt_gifts.js', 'combat/rt_gifts_two.js', 'combat/profile_wicks.js']) { const s = readFileSync(new URL('../../web/sky/' + f, import.meta.url), 'utf8').replace(/\/\/.*$/gm, ''); assert.doesNotMatch(s, /Math\.random|Date\.|performance|\*\*/, f); } });
 test('the book keeps the record of before beside the new one, and says nothing to who has neither', async () => {
   const { createFinds } = await import('../../web/sky/echo/book_finds.js'); const page = (state, lang) => createFinds({ store: { state, now: () => 0 }, t: Object.assign(k => k, { lang, of: q => q[0] }), icon: () => '' }).html();
   const both = { wicks: { best: { depth: 5 } }, depths: { best: 12 } }; assert.match(page(both, 'en'), /Best: stage 2, hall 2.*Before, Lantern Deep: floor 12/s); assert.match(page(both, 'zh'), /第2层第2厅.*从前，灯笼深境: 第12层/s); assert.doesNotMatch(page({}, 'en'), /Hundred Wicks/);
@@ -62,7 +62,7 @@ test('beside a long wall the lens keeps off it; and it turns to the doors once, 
 });
 test('every gift and every union works in a hall, at every rank, and the same recording gives the same again', () => {
   for (const id of Object.keys(GIFTS)) for (let r = 1; r <= GIFTS[id].power.length; r++) {
-    const run = { ...newRun(11), stage: 2, hall: 2, hp: 90, gifts: { [id]: r } }; let did = 0, dodged = 0;
+    const run = { ...newRun(11), stage: 2, hall: 2, hp: 90, gifts: { [id]: r, ...(GIFTS[id].needs && { [GIFTS[id].needs[0]]: 1 }) }, skills: [1], ranks: { 1: 1 } }; let did = 0, dodged = 0;
     const { T, F, tape, picks } = playHall(run, { load: 'safe', act: F => { const h = hand(F); if (GIFTS[id].dodge && F.frame % 40 === 0) h.dodge = true; if (id === 'last') F.hero.hp = Math.min(F.hero.hp, 30); return h; }, choose: w => w.cards.length - 1, look: F => { for (const v of F.events) { if (v.gift === id || v.type === 'gift' && v.id === id) did++; if (v.type === 'dodge') dodged++; } } });
     if (id === 'last') { assert.ok(F.gifts); continue; } // the robot was held low by hand: no recording to compare
     if (id === 'furnace' && r < 3) assert.ok(F.gifts.heat >= 1); else assert.ok(did > 0, `${id} ${r} did nothing (${dodged} dodges, ${F.t} s)`);
@@ -87,4 +87,12 @@ test('the lens never climbs over the walls, and both doors fit in an upright pic
   const { place } = await import('../../web/sky/echo/wicks/lens.js'), at = { x: 0, y: 2, z: 0 };
   for (let x = -11.4; x <= 11.4; x += 1.9) for (let z = -11.4; z <= 11.4; z += 1.9) for (let a = 0; a < 6.28; a += .3) for (const d of [8, 14, 19]) { const o = place({ x: x + Math.sin(a) * d * .8, y: 3.35 + d * .58, z: z + Math.cos(a) * d * .8 }, at, 12, { x, y: 2, z }); assert.ok(o.y - at.y < 7.2); }
   const { CROWD } = await import('../../web/sky/combat/rt_horde.js'); assert.ok(CROWD.apart > CROWD.door + .8 && CROWD.apart + 1.5 < 20 * Math.tan(25 * Math.PI / 180) * 390 / 844 + .3);
+});
+
+test('a gift that needs another one is only offered when you hold it', () => {
+  for (let s = 1; s < 60; s++) for (let i = 0; i < 8; i++) {
+    for (const c of offer({ ...newRun(s), stage: 2, skills: [1], ranks: { 1: 1 }, gifts: { ring: 1 } }, i)) assert.ok(!GIFTS[c.id]?.needs, c.id);
+  }
+  let seen = 0; for (let s = 1; s < 60; s++) for (let i = 0; i < 8; i++) if (offer({ ...newRun(s), stage: 2, skills: [1], ranks: { 1: 1 }, gifts: { rime: 1 } }, i).some(c => c.id === 'shatter')) seen++;
+  assert.ok(seen > 20);
 });
