@@ -24,7 +24,7 @@ test('the first fight: get away when it winds up, strike back at once, then a sp
   run(20, [{ type: 'dodge' }]); assert.equal(l.now, null); foe.cue = null; F.hero.answer = 1.4; run(1); assert.equal(l.now.k, 'back', 'while the answer counts');
   F.hero.answer = 0; run(1); assert.equal(l.now, null, 'not a moment longer'); F.hero.answer = 1.4; run(1); assert.equal(l.now.k, 'back', 'the next chance, as long as it was not done');
   run(2, [{ type: 'hit', answer: true }]); assert.equal(l.now, null); assert.ok(kept.has('rt.back')); F.hero.answer = 0;
-  F.hero.charge[21] = 99; run(200); assert.equal(new Set(seen).size, MOST); assert.deepEqual([...new Set(seen)], ['swipe', 'back', 'full']);
+  F.hero.charge[21] = 400; run(200); assert.equal(new Set(seen).size, MOST); assert.deepEqual([...new Set(seen)], ['swipe', 'back', 'full']);
   run(1, [{ type: 'cast', skill: 21 }]); run(900); assert.equal(new Set(seen).size, MOST, 'no fourth one');
   l.end(); l.begin(); assert.equal(l.first, false); const n = seen.length; run(300); F.hero.charge = {}; foe.cue = {}; F.hero.answer = 1.4; run(300); assert.deepEqual(seen.slice(n), [], 'never again');
 });
