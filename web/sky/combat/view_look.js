@@ -10,6 +10,7 @@
 //   L.slash({ ..., hand: 'left', late: .04 }) the trail of a second blade: the same cut mirrored and a little smaller, or way.left when that blow has its own; late = seconds after the first
 //   L.hit(at, dir, size, el, { roll })        star, long sparks, small ring. size 0 light, 1 heavy, 2 great
 //   L.release(at, dir, el, size)              the one bright picture in which a spell leaves the hand
+//   L.strike({ at, yaw, way, el })            a whole blow as WAYS says it: arc or thrust, one hand or both. L.thrust(same) is the thrust alone
 //   L.burst(el, at, { n, r, up, dir })        what the element throws: tongues, drops, facets, leaves, petals, ink, stones, dust
 //   L.ground(kind, at, r, el, life)           'crack' 'frost' 'scorch' 'ripple' 'shock' 'glow': lies down and fades
 //   L.floor(at, r, el, life)                  the thin drawing of the element on the floor: draws itself in .15 s, stays, fades (a burst spell; 1 to 4 s)
@@ -54,6 +55,13 @@ export const WAYS = {
   sword: [null, cut(.34, -1.95, 1.35, 2.1, .5, .066, .19), cut(.66, 1.9, -1.6, 2.2, .54, .072, .2), cut(1.02, -2.35, 1.35, 2.7, .66, .092, .27, { big: true })],
 };
 WAYS.katana = [null, cut(.2, -2, 1.5, 2.4, .27, .06, .16), cut(.8, 1.95, -1.6, 2.5, .3, .064, .17), cut(.62, -2.5, 1.55, 3.3, .36, .084, .27, { big: true })];
+WAYS.greatsword = [null, cut(.24, -2.1, 1.5, 2.15, .66, .08, .22), cut(.5, 2.05, -1.6, 2.2, .68, .084, .23), cut(.14, -2.7, 1.9, 2.7, .72, .098, .29, { big: true })]; // level and wide, a broad tail
+WAYS.hammer = [null, cut(.8, -1.7, 1.1, 2.1, .84, .08, .2), cut(.95, 1.7, -1.1, 2.15, .84, .084, .2), cut(1.12, -2.2, 1.2, 2.75, .95, .098, .28, { big: true })]; // short and thick, from above
+// Two blades: one after the other, the great one crossed. both = seconds the left one is later.
+WAYS.dual = [null, cut(.42, -1.8, 1.3, 1.95, .34, .056, .15, { both: .045 }), cut(.7, 1.8, -1.4, 2, .36, .058, .15, { both: .045 }), cut(.86, -2.3, 1.5, 2.6, .46, .082, .25, { big: true, both: .02 })];
+// No arc but a thrust: r = how far it goes, w = how thick. hand: which one strikes.
+WAYS.spear = [null, cut(0, 0, 0, 3.2, .27, .058, .17, { thrust: true }), cut(0, 0, 0, 3.4, .29, .058, .17, { thrust: true }), cut(0, 0, 0, 4.4, .36, .082, .26, { thrust: true, big: true })];
+WAYS.gauntlets = [null, cut(0, 0, 0, 1.75, .26, .056, .14, { thrust: true }), cut(0, 0, 0, 1.75, .3, .056, .13, { thrust: true, hand: 'left' }), cut(0, 0, 0, 2.3, .46, .08, .24, { thrust: true, big: true, both: .02 })];
 
 const K = { slash: 0, star: 1, streak: 2, ring: 3, flame: 4, drop: 5, shard: 6, leaf: 7, ink: 8, glow: 9, mist: 10, crack: 11, frost: 12, scorch: 13, ripple: 14, stone: 15, line: 16, shade: 17, floor: 18, sheet: 19 };
 const vertexShader = `
@@ -193,7 +201,7 @@ export function createLook({ scene, camera, floor = (x, z, y) => y }) {
   const flat = low_.clone(); flat.uniforms = mat.uniforms; flat.depthTest = false; flat.forceSinglePass = true;
   const under = batch(scene, low_, 'look-ground', 3.6), over = batch(scene, mat, 'look-air', 6.4), glass = batch(scene, flat, 'look-glass', 3.4);
   const cuts = Array.from({ length: CUTS }, () => ({ on: false, at: V(), front: V(), side: V() })), loose = Array.from({ length: LOOSE }, () => ({ left: 0, at: V(), v: V() }));
-  const right = V(), up = V(), back = V(), UP = new T.Vector3(0, 1, 0), a = V(), b = V(), c = V(), d = V(), ax = V(), ay = V();
+  const right = V(), up = V(), back = V(), UP = new T.Vector3(0, 1, 0), a = V(), b = V(), c = V(), d = V(), ax = V(), ay = V(), e = V();
   let nc = 0, nl = 0, struck = 0, low = false, reduced = false, step = 0, still = 0, dark = null, lined = null, age = 0;
   const id = el => max(0, EL.indexOf(elementOf(el)));
 
@@ -235,6 +243,19 @@ export function createLook({ scene, camera, floor = (x, z, y) => y }) {
     s.t += still > 0 && s.t >= w.lead ? step * .12 : step; if (u >= 1) s.on = false;
   }
 
+  // A thrust. The lens stands behind you, so a straight line would be a dot: it starts low beside you, rises to where the point is, and opens there in a fan.
+  function thrust({ at, yaw, way, el = 'physical', hand = 'right', late = 0, height = 1.05 }) {
+    const m = hand === 'left' ? 1 : -1, sx = cos(yaw), sz = -sin(yaw), r = way.r * (reduced ? .85 : 1), life = way.fade + way.lead, out = way.big ? .62 : .5; el = elementOf(el);
+    e.set(at.x + sin(yaw) * r, at.y + height + .4, at.z + cos(yaw) * r); b.set(at.x + sx * out * m - sin(yaw) * .1, at.y + height - .4, at.z + sz * out * m - cos(yaw) * .1); d.copy(e).sub(b); const long = d.length(); d.multiplyScalar(1.6 / long);
+    throw_('streak', b, d, el, long, way.w, life, { along: true, drag: 7, wait: late });
+    for (let i = -1; i <= 1; i += 2) { a.copy(b); a.x += sx * way.w * .9 * i; a.z += sz * way.w * .9 * i; a.y += way.w * .5; throw_('streak', a, d, el, long * .8, way.w * .2, life * .85, { along: true, drag: 5, wait: late + .015, power: .85 }); }
+    const n = way.big ? few(9) : few(5), size = way.w * (way.big ? 3 : 3.4); a.copy(e).sub(b).normalize();
+    for (let i = 0; i < n; i++) { const g = (i + .5) / n * TAU + random() * .3; d.copy(right).multiplyScalar(cos(g)).addScaledVector(up, sin(g)).addScaledVector(a, .35).multiplyScalar(3.4); c.copy(e).addScaledVector(d, .03); throw_('streak', c, d, el, size * (.8 + random() * .5), .06 + way.w * .12, life * .75, { along: true, drag: 7, wait: late + .02 }); }
+    if (way.big) throw_('ring', e, null, el, way.w * 1.7, way.w * 1.7, life, { grow: .9, wait: late + .03 });
+  }
+  // One blow of any weapon, as WAYS says it: an arc or a thrust, one hand or both.
+  function strike(o) { const { way } = o, go = way.thrust ? thrust : slash; go({ ...o, hand: way.hand }); if (way.both !== undefined) go({ ...o, hand: 'left', late: way.both }); }
+
   // ---- what an element throws off: each its own shape, speed and weight
   function burst(el, at, { n = 6, r = .3, up: rise = 1, dir = null, size = 1, flat: over_ = false } = {}) {
     el = elementOf(el); n = few(n);
@@ -256,7 +277,7 @@ export function createLook({ scene, camera, floor = (x, z, y) => y }) {
   }
 
   // ---- a blow lands
-  const HIT = [{ star: .8, n: 5, long: .7, fast: 9, ring: 0, life: .075 }, { star: 1.1, n: 8, long: 1, fast: 11, ring: .28, life: .09 }, { star: 1.6, n: 13, long: 1.5, fast: 14, ring: .42, life: .11 }];
+  const HIT = [{ star: .8, n: 5, long: .7, fast: 9, ring: 0, life: .075 }, { star: 1.1, n: 8, long: 1, fast: 11, ring: .28, life: .09 }, { star: 1.25, n: 13, long: 1.5, fast: 14, ring: .42, life: .11 }];
   function hit(at, dir, size = 0, el = 'physical', { roll = random() * TAU, scale = 1, across = 0 } = {}) {
     const q = HIT[clamp(size, 0, 2) | 0], k = scale * (reduced ? .7 : 1) * (struck++ ? .68 : 1); el = elementOf(el); // the first one is the one you meant, who stands beside it gets a smaller one
     at = c.copy(at).addScaledVector(d.copy(camera.position).sub(at).normalize(), .22 + .1 * size).clone(); // before the skin, never half in it
@@ -309,7 +330,7 @@ export function createLook({ scene, camera, floor = (x, z, y) => y }) {
     if (lined) { const u = lined.t / lined.life, n = low ? 18 : 30; for (let i = 0; i < n; i++) { const h = i / n * TAU + (Math.floor(age * 24) * 1.7 + i * 7.1) % .2, x = cos(h), y = sin(h), i0 = .62 + .24 * ((i * 37 % 11) / 11), w = .018, q = (l, s, t) => glass.v(x * l - y * w * s, y * l + x * w * s, .5, t, s, K.line, 6, u, i, lined.power, 0); q(i0, -1, 0); q(1.6, -1, 1); q(1.6, 1, 1); q(i0, -1, 0); q(1.6, 1, 1); q(i0, 1, 0); } if ((lined.t += step) >= lined.life) lined = null; }
     under.finish(); over.finish(); glass.finish();
   }
-  return { own(ramp) { [4, 3, 2, 1].forEach((k, i) => paint[EL.indexOf('own') * 4 + i].set(ramp[k])); }, tint: null, /* the element of the cut that is on its way: its star and sparks take the same colour */ slash, hit, burst, ground, floor: drawing, column, fog, glitter, gather, release, put, throw: throw_, start, finish, hold(s) { still = max(still, s); },
+  return { own(ramp) { [4, 3, 2, 1].forEach((k, i) => paint[EL.indexOf('own') * 4 + i].set(PALETTE.own[i] = ramp[k])); }, tint: null, /* the element of the cut that is on its way: its star and sparks take the same colour */ slash, thrust, strike, hit, burst, ground, floor: drawing, column, fog, glitter, gather, release, put, throw: throw_, start, finish, hold(s) { still = max(still, s); },
     dim(power, at, life = .8) { dark = { power, at: at.clone(), life, t: 0 }; }, lines(power = 1, life = .35) { if (!reduced) lined = { power, life, t: 0 }; },
     get busy() { return cuts.some(s => s.on) || loose.some(m => m.left > 0) || !!dark || !!lined; }, get size() { return over.count + under.count + glass.count; },
     waiting: look => [under, over, glass].some(q => look?.isWaiting?.(q.mesh)),
