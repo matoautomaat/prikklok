@@ -34,6 +34,10 @@ test('the very first example does not begin before its straw has been in a pictu
   const { G, W } = fresh(); const known = new Set(); W.w.look.isWaiting = root => known.has(root); const draw = W.w.look.render; W.w.look.render = dt => { draw(dt); if (W.w.log.renders === 1) for (const o of W.w.scene.children) known.add(o); if (W.w.log.renders === 20) known.clear(); };
   G.enter(); G.show('8', setup('8', 1)); for (let i = 0; i < 19; i++) { G.frame(1 / 60, i / 60, R, { low: true }); assert.equal(G.debug.show.t, 0, 'picture ' + i); } for (let i = 19; i < 60; i++) G.frame(1 / 60, i / 60, R, { low: true }); assert.ok(G.debug.show.t > .3);
 });
+test('you tapped a skill: it is cast at once, on a slow phone at its real speed, and a spell with a model of its own waits for that, never for ever', () => {
+  const { G } = fresh(); G.enter(); G.show('8', setup('8', 1)); let t = 0, n = 0; const d = G.debug.show; while (!d.did.size && n < 60) { G.frame(.1, t += .1, R, { low: true }); n++; } assert.ok(n <= 3, n + ' pictures of a tenth of a second'); const was = d.t; for (let i = 0; i < 10; i++) G.frame(.1, t += .1, R, { low: true }); assert.ok(Math.abs(d.t - was - 1) < .05, 'a second is a second: ' + (d.t - was));
+  const b = fresh(); b.G.enter(); b.G.show('58', setup('58', 1)); const e = b.G.debug.show; for (let i = 0; i < 30; i++) b.G.frame(1 / 60, i / 60, R, { low: true }); assert.equal(e.t, 0); for (let i = 0; i < 180; i++) b.G.frame(1 / 60, i / 60, R, { low: true }); assert.ok(e.t > .3);
+});
 test('what a gift or a lesson adds is a real difference in the number you see', () => {
   const { G } = fresh(); G.enter();
   for (const k of [...Object.keys(GIFTS), ...BRANCHES.map(b => 'root.' + b.id)]) { if (!SHOWS[k].two) continue; assert.ok(G.show(k, setup(k, GIFTS[k] ? 3 : 1))); const q = run(G); assert.notEqual(q.after, null, k + ' has no number'); assert.notEqual(q.before, q.after, `${k}: ${q.before} stays ${q.after}`); }
