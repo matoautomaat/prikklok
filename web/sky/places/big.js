@@ -2,11 +2,13 @@
 // harbour and turtle from here. No picture in this file: the service uses it as well. The plan, the maps and all fields: docs/world/PLAN.md, section 5.
 //
 //   const B = bigLand(C, K, { key, edition, size, extra, hills, ridges, regions, passes, roads, mark, mains, moved })
+//     mid     [x, z] the middle of the turtle (0, 0)      wharf  [x, z] where you start (the rim south of the middle); quay, gate, signs and ship go along. All numbers are places in the world
 //     extra   [[x, z, r]]                   ground beside the lawn of the turtle          hills  [[x, z, r, h]]   soft hills; h below 0: a hollow
 //     ridges  [{ pts, w, h, look }]         rock with steep sides that you go round (w: how wide, h: how high)
 //     regions [{ key, x, z, r, mood, name: [en, zh], light, sound }]      passes [{ key, from, to, x, z, r, name }]: where you go from one to the other
 //     roads   [{ from, to, w, pts }]        mark  { key, x, z, h, name }  the one thing you see from everywhere      mains [{ key, x, z }]
 //     moved   [{ key, from: [x, z], r, to: [x, z] }]   an old piece that lies somewhere else now: everything on it goes along, and so do old saves
+//   High ground of your own: K.land(...) as always; give it .vast = true when it is wider than about 60 m, then it too is light further on.
 //   B.at(x, z) the ground   B.go(key, x, z) -> [x, z]  where an old spot of that piece lies   B.regionAt(x, z)   B.blend(x, z) -> [{ region, k }], together 1
 //   settle(C, was)          where somebody who was saved at `was` stands now: { x, y, z, yaw }, never in the air, in rock or in water
 import { Math } from '../combat/rt_exact.js'; // the same last digit on every phone and on the service
@@ -20,8 +22,8 @@ export const RIM = 54;        // how far the lawn of a turtle of size 1 goes at 
 const smooth = k => { k = max(0, min(1, k)); return k * k * (3 - 2 * k); };
 
 export function bigLand(C, K, o) {
-  const { key, size = 3, edition = 2, extra = [], hills = [], ridges = [], regions = [], passes = [], roads = [], mains = [], moved = [], mark = null, yaw = 0, h = 7 } = o;
-  const land = K.land({ x: 0, y: 0, z: 0, blobs: [...lawn(size), ...extra], h, ragged: .5, hills: hills.map(q => [...q]) }); land.vast = true; /* nature.js: near and far form for each piece of 24 m */ land.area = regions[0]?.key; land.top = quick(land);
+  const { key, size = 3, edition = 2, extra = [], hills = [], ridges = [], regions = [], passes = [], roads = [], mains = [], moved = [], mark = null, yaw = 0, h = 7, mid: [mx, mz] = [0, 0] } = o, dz = RIM * (size - 1), [wx, wz] = o.wharf || [mx, mz + 40 + dz];
+  const land = K.land({ x: mx, y: 0, z: mz, blobs: [...lawn(size), ...extra.map(([x, z, r]) => [x - mx, z - mz, r])], h, ragged: .5, hills: hills.map(([x, z, ...q]) => [x - mx, z - mz, ...q]) }); land.vast = true; /* nature.js: near and far form for each piece of 24 m */ land.area = regions[0]?.key; land.top = quick(land);
   const at = (x, z) => land.top(x, z);
   // a ridge: a row of round blocks that melt together, its top a little up and down, its foot in the ground
   C.ridges = ridges.map(q => { const l = beads(q.pts, q.w * .42), [x, z] = l[l.length >> 1], low = min(...l.map(p => at(...p))), s = K.land({ x, y: low + q.h, z, h: q.h + 1.5, blobs: l.map(([a, b], i) => [a - x, b - z, q.w * (.5 + .07 * sin(i * 2.3))]), ragged: .6, look: q.look || 'grass', hills: l.filter((_, i) => i % 5 === 2).map(([a, b], i) => [a - x, b - z, q.w * .7, i % 2 ? .9 : .4]) }); s.ridge = true; s.name = 'ridge'; return s; });
@@ -35,9 +37,9 @@ export function bigLand(C, K, o) {
   const blend = (x, z) => { let d = 1e9; for (const a of C.areas) d = min(d, away(a, x, z)); const l = []; let sum = 0; for (const a of C.areas) { const k = smooth(1 - (away(a, x, z) - d) / SOFT); if (k > 0) { l.push({ region: a, k }); sum += k; } } for (const q of l) q.k /= sum; return l; };
 
   // ---- where the ship lies: as it was, at the new rim
-  const dz = RIM * (size - 1); C.start = { x: 0, y: at(0, 40 + dz), z: 40 + dz, yaw: PI }; C.jetty = { x: 0, y: 0, z: 50 + dz, yaw: 0 };
-  { const H = harbour(C, key); H.z += dz; H.gate.z += dz; H.ship.z += dz; for (const s of H.signs) s.z += dz; }
-  turtle(C, { x: 0, y: 0, z: 0, size, yaw });
+  C.start = { x: wx, y: at(wx, wz), z: wz, yaw: PI }; C.jetty = { x: wx, y: 0, z: wz + 10, yaw: 0 };
+  { const H = harbour(C, key); for (const q of [H, H.gate, H.ship, ...H.signs]) { q.x += wx; q.z += wz - 40; } }
+  turtle(C, { x: mx, y: 0, z: mz, size, yaw });
 
   const go = (k, x, z) => { const m = moved.find(q => q.key === k); return [x + m.to[0] - m.from[0], z + m.to[1] - m.from[1]]; };
   C.edition = edition; C.moved = moved; C.big = { key, size, regions: C.areas, passes, mains, mark, blend };
@@ -57,7 +59,7 @@ function quick(s) {
 }
 
 // ------------------------------------------------------------------ old saves
-const inside = (C, x, z, y, room = .5) => { for (const s of C.near(x, z)) { if (s.gone || s.kind === 'land' && !s.wall && !s.ridge) continue; const top = s.kind === 'land' ? s.top(x, z) : s.kind === 'ramp' ? min(s.y0, s.y1) : s.cy; if (top <= y + P.STEP || top - s.h >= y + P.H) continue;
+const inside = (C, x, z, y, room = .5) => { for (const s of C.near(x, z)) { if (s.gone) continue; /* also ground: who was saved where a hill with cliffs stands now is in it */ const top = s.kind === 'land' ? s.top(x, z) : s.kind === 'ramp' ? min(s.y0, s.y1) : s.cy; if (top <= y + P.STEP || top - s.h >= y + P.H) continue;
   if (s.kind === 'land') { if (s.sd(x, z, y) < room) return true; continue; } const dx = x - s.cx, dz = z - s.cz, c = cos(s.cyaw || 0), q = sin(s.cyaw || 0); if (s.kind === 'cyl' ? hypot(dx, dz) < s.r + room : abs(dx * c - dz * q) < s.hx + room && abs(dx * q + dz * c) < s.hz + room) return true; } return false; };
 const drowned = (C, x, z, y) => { if (C.bay?.(x, z)) return true; for (const w of C.water || []) if (y < w.y + .1) for (const [a, b, r] of w.blobs) if (hypot(w.x + a - x, w.z + b - z) < r) return true; return false; };
 // a floor at about y where you can stand: not in something, not in water, level enough, and not in the den of a giant
