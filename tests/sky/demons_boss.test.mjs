@@ -30,7 +30,7 @@ for (const id of Object.keys(BOSSES)) {
 }
 test('Death Knell: from a thousand places there is a gap you can walk to in time', () => {
   let worst = 0; for (let i = 0; i < 1000; i++) {
-    const phase = i % 2, F = boss('knell', { seed: i + 1 }), e = F.enemies[0]; F.player.x = 26 * ((i * .618) % 1) - 13; F.player.z = 26 * ((i * .414) % 1) - 13; e.reign = { phase, i: 1, move: null, step: 0, enter: 0, change: 0, far: 0, wide: 0, bells: 0 }; e.x = 5 * Math.sin(i); e.z = 5 * Math.cos(i); e.rest = 0; F.step();
+    const phase = i % 3, F = boss('knell', { seed: i + 1 }), e = F.enemies[0]; F.player.x = 26 * ((i * .618) % 1) - 13; F.player.z = 26 * ((i * .414) % 1) - 13; e.reign = { phase, i: 1, move: null, step: 0, enter: 0, change: 0, far: 0, wide: 0, bells: 0 }; e.x = 5 * Math.sin(i); e.z = 5 * Math.cos(i); e.rest = 0; F.step();
     const rings = F.warnings.filter(s => s.gaps); assert.equal(rings.length, phase + 1);
     F.run(6, f => { const l = f.warnings.filter(s => s.gaps && !s.tagged && (s.t < s.at || s.range - 1 < dist(s, f.player))).sort((a, b) => a.at - b.at)[0]; if (!l) return; // walks to the middle of the next gap, at 5 m a second
       const p = f.player, r = Math.max(2.2, dist(l, p)), y = l.gap.yaw, x = l.x + Math.sin(y) * r, z = l.z + Math.cos(y) * r, d = Math.hypot(x - p.x, z - p.z), k = Math.min(1, 5 * DT / Math.max(1e-6, d)); let nx = p.x + (x - p.x) * k, nz = p.z + (z - p.z) * k; p.x = Math.max(-13.6, Math.min(13.6, nx)); p.z = Math.max(-13.6, Math.min(13.6, nz)); });

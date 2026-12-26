@@ -19,7 +19,8 @@ const slap = { move: 'tail', element: 'physical', tell: 1, share: .13, rest: .8,
 const DOOM = [[0, 2, 4, 6], [1, 2, 4, 5, 7]];
 function judge(F, e, q) {
   const S = e.reign, m = middle(F), far = F.horde.half * 1.5; let l;
-  if (q.id === 'verdict2') l = [0, 1, 2, 3, 4, 5, 6, 7].filter(i => !S.guilty.includes(i)); else { const k = Math.floor(F.rand() * 8); l = DOOM[Math.min(1, S.phase)].map(i => (i + k) % 8); }
+  if (q.id === 'verdict3' || q.id === 'verdict4' || q.id === 'verdict5') { S.free = q.id === 'verdict3' ? Math.floor(F.rand() * 4) : (S.free + (F.rand() < .5 ? 1 : 3)) % 4; l = [0, 1, 2, 3, 4, 5, 6, 7].filter(i => i % 4 !== S.free); } // two free, opposite; the next one lies beside it
+  else if (q.id === 'verdict2') l = [0, 1, 2, 3, 4, 5, 6, 7].filter(i => !S.guilty.includes(i)); else { const k = Math.floor(F.rand() * 8); l = DOOM[Math.min(1, S.phase)].map(i => (i + k) % 8); }
   S.guilty = l; for (const i of l) q.marks.push(mark(F, e, cone(m, turn(i * SLICE), far, SLICE), q, q.duration, { damage: q.damage, locked: true, low: true, slices: l, free: false }));
 }
 function toMiddle(F, e, q, dt) { const m = middle(F), d = dist(e, m), left = q.duration * .4 - q.t; for (const s of q.marks) { s.t = q.t; s.progress = Math.min(1, q.t / q.duration); } if (d > .1 && left > 0) go(F, e, yawTo(e, m), Math.min(9, d / left)); }
@@ -46,9 +47,9 @@ export function edge(F, e, less, share) {
 }
 
 // ------------------------------------------------------------------ Vhorrak: heat. The Kiln Breath: it draws you in, then it burns from one side to the other.
-function pull(F, e, q, dt) { const p = F.player, s = q.marks[0], d = dist(e, p); if (d > 2.4) move(F, yawTo(p, e), BREATH.pull * dt); if (s) s.side = q.side; }
+export function pull(F, e, q, dt) { const p = F.player, s = q.marks[0], d = dist(e, p); if (d > 2.4) move(F, yawTo(p, e), BREATH.pull * dt); if (s) s.side = q.side; }
 function move(F, yaw, d) { const p = F.player, n = trace(F, p, yaw, d); p.x = n.x; p.y = n.y; p.z = n.z; }
-function inhale(F, e, q) { q.side = F.rand() < .5 ? 1 : -1; if (F.horde.pools) for (const o of [...e.after || []]) if (o.pool && !o.pool.sea) o.pool.time = Math.min(o.pool.time, o.pool.t); } // his fire on the floor is drawn in as well
+export function inhale(F, e, q) { q.side = F.rand() < .5 ? 1 : -1; if (F.horde.pools) for (const o of [...e.after || []]) if (o.pool && !o.pool.sea) o.pool.time = Math.min(o.pool.time, o.pool.t); } // his fire on the floor is drawn in as well
 function burn(F, e, q, dt) {
   if (!q.beam) { q.held = 0; for (const s of q.marks) wipe(F, s); q.beam = mark(F, e, lane(e, q.yaw, BREATH.far, BREATH.wide), q, 0, { damage: q.damage, locked: true, started: true, progress: 1, beam: true, low: false }); q.marks = [q.beam]; emit(F, 'breath', e, { from: e, seconds: BREATH.time }); }
   q.held += dt; const s = q.beam, u = clamp(q.held / BREATH.time, 0, 1); s.yaw = e.yaw = turn(q.yaw + q.side * BREATH.turn * (u - .5)); s.t += dt; F.blow = { e, t: F.t };
@@ -84,11 +85,13 @@ export const COURT = {
 };
 export const JUDGES = {
   ozmarel: { speed: 2.6, near: 2.8, far: 'grab', call: 'wickimp', phases: [
-    { until: .5, row: [['palm1', 'palmr', 'half'], ['verdict'], ['waxrain'], [['grab'], ['stampring'], '?']] },
-    { until: 0, arena: 'edge', less: 2.5, share: .08, row: [['palm1', 'palmr', 'palms', 'stamp'], ['verdict1', 'verdict2'], ['waxcross'], ['grab1', 'grab']] },
+    { until: .7, row: [['palm1', 'palmr', 'half'], ['verdict'], ['waxrain'], [['grab'], ['stampring'], '?']] },
+    { until: .35, arena: 'edge', less: 2.5, share: .08, row: [['palm1', 'palmr', 'palms', 'stamp'], ['verdict1', 'verdict2'], ['waxcross'], ['grab1', 'grab']] },
+    { until: 0, arena: 'last', less: 4, share: .08, quick: 1.25, row: [['palmq', 'palmr3', 'palml3', 'palms3', 'gavel'], ['verdict3', 'verdict4', 'verdict5'], ['sink'], ['waxcross']] },
   ] },
   vhorrak: { speed: 2.8, near: 3, far: 'horns', call: 'wickimp', phases: [
-    { until: .5, row: [['claw', 'clawback'], ['breath'], ['tailsweep'], [['hoof'], ['horns'], '?']] },
-    { until: 0, arena: 'edge', less: 2, share: .08, up: true, row: [['takeoff'], ['airbreath'], ['dive1', 'dive2', 'dive3'], ['coals'], ['landing']] },
+    { until: .7, row: [['claw', 'clawback'], ['breath'], ['tailsweep'], [['hoof'], ['horns'], '?']] },
+    { until: .35, arena: 'edge', less: 2, share: .08, up: true, row: [['takeoff'], ['airbreath'], ['dive1', 'dive2', 'dive3'], ['coals'], ['landing']] },
+    { until: 0, arena: 'last', stripes: true, quick: 1.2, row: [['claw3', 'clawback3', 'tail3'], ['breath3'], ['star'], ['horns1', 'horns2'], ['quake']] },
   ] },
 };

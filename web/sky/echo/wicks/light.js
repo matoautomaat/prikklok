@@ -5,7 +5,7 @@
 //   const N = createNight(w, layer)       N.set(theme, lamps) N.on() N.off()
 import * as THREE from '../../../vendor/three-0.188.0/three-wok.min.js';
 
-export const SPRITE = { soft: 0, flame: 1, eye: 2, wax: 3, star: 4, column: 5, mark: 6, bolt: 7 }, FLAT = { shadow: 0, birth: 1, pool: 2, stain: 3, light: 4, knell: 5, verdict: 6, cross: 7, edge: 8, front: 9 };
+export const SPRITE = { soft: 0, flame: 1, eye: 2, wax: 3, star: 4, column: 5, mark: 6, bolt: 7 }, FLAT = { shadow: 0, birth: 1, pool: 2, stain: 3, light: 4, knell: 5, verdict: 6, cross: 7, edge: 8, front: 9, stripes: 10, star: 11, round: 12 };
 const colors = new Map(), rgb = c => { let v = colors.get(c); if (!v) colors.set(c, v = new THREE.Color(c)); return v; };
 
 function batch(scene, max, order, vertexShader, fragmentShader, name) {
@@ -75,7 +75,17 @@ void main() {
   } else if ( kind < 3.5 ) { // cold wax that stays lying
     float k = edge * grown, in1 = smoothstep( k, k - 0.05, r ); cover = in1 * 0.75; a = in1 * ( 0.5 + 0.5 * smoothstep( 0.2, 0.0, abs( r - k + 0.11 ) ) ) * 0.5;
   } else if ( kind < 4.5 ) { a = pow( 1.0 - r, 2.0 ); }
-  else if ( kind > 8.5 ) { // a front of your own that runs over the floor. grown: how far, plus twice ten times half its angle, plus a hundred times its style
+  else if ( kind > 11.5 ) { // the breath that goes all the way round. way = where its line lies, the sign of grown = which way it turns: bright where it comes, dark behind it
+    float side = sign( grown ), to = atan( v.x, - v.y ), an = mod( side * ( to - way ) + 6.283185, 6.283185 ), d = r * size, sd = abs( d * sin( to - way ) ), on = step( cos( to - way ), 0.0 ), beam = ( 1.0 - on ) * step( sd, 1.75 ), line = ( 1.0 - on ) * smoothstep( 0.12, 0.03, abs( sd - 1.75 ) );
+    float u = 1.0 - an / 6.283185, run = smoothstep( 0.45, 0.0, abs( fract( an * 1.9 - time * 0.9 + r * 0.6 ) - 0.5 ) - 0.02 ), rim = smoothstep( 0.965, 0.99, r ), late = smoothstep( 0.24, 0.42, u ); a = late * ( 0.12 + 0.3 * u * u + 0.2 * run * u ) + beam * ( 0.25 + 0.5 * step( r, abs( grown ) ) ) + line * 0.9 + rim * 0.5 * late; c = mix( c, vec3( 1.0, 0.82, 0.6 ), line * 0.6 ); cover = late * 0.25;
+  } else if ( kind > 10.5 ) { // the star: five arms from him outward. grown below 1: where they turn already, pale; else coals that run along them
+    float to = atan( v.x, - v.y ), st = 1.256637, o = mod( to - way + st * 0.5, st ) - st * 0.5, al = r * size * cos( o ), sd = r * size * sin( o ); if ( abs( sd ) > 0.65 || al < 1.6 ) discard; float l = smoothstep( 0.5, 0.62, abs( sd ) );
+    if ( grown < 1.0 ) { a = 0.16 + 0.35 * step( ( al - 1.6 ) / size, grown ) + l * 0.75; cover = 0.3; } else { float f = fract( al * 0.42 - time * 2.4 ), h = length( vec2( ( f - 0.5 ) * 2.0, sd * 1.5 ) ); a = 0.55 + l * 0.5 + 1.1 * smoothstep( 0.95, 0.2, h ); c = mix( c, vec3( 1.0, 0.88, 0.55 ), smoothstep( 0.7, 0.1, h ) ); cover = 0.65; }
+  } else if ( kind > 9.5 ) { // three of six stripes of the floor. way: the even or the odd ones, grown below 1: they begin to glow, from 1 on they burn
+    vec2 p = vec2( v.x, - v.y ) * size; float h = size / 1.4143; if ( max( abs( p.x ), abs( p.y ) ) > h ) discard; float q = ( p.x + h ) / ( h / 3.0 ), i = floor( q ), f = fract( q ) * h / 3.0; if ( abs( mod( i, 2.0 ) - way ) > 0.5 ) discard;
+    float m = min( f, h / 3.0 - f ), l = smoothstep( 0.2, 0.04, m ), n = noise( p * 1.1 + vec2( time * 0.3, -time * 0.24 ) ), c1 = smoothstep( 0.46, 0.74, n );
+    if ( grown < 1.0 ) { a = l * ( 0.3 + 0.7 * grown ) + grown * ( 0.1 + 0.3 * c1 ) + 0.12 * step( abs( p.y ) / h, grown ); cover = 0.2 * grown; } else { a = 0.3 + 0.6 * c1 + l * 0.9; cover = 0.68; } c = mix( c, vec3( 1.0, 0.9, 0.62 ), l * 0.5 );
+  } else if ( kind > 8.5 ) { // a front of your own that runs over the floor. grown: how far, plus twice ten times half its angle, plus a hundred times its style
     float st = floor( grown / 100.0 ), rest = grown - st * 100.0, ten = floor( rest * 0.5 ), k = rest - ten * 2.0, to = atan( v.x, - v.y ), off = abs( atan( sin( to - way ), cos( to - way ) ) ), half1 = ten * 0.1; if ( off > half1 + 0.04 ) discard;
     float n = noise( vec2( to * 5.0, r * 4.0 - time * 3.0 ) ), spike = abs( fract( to * 3.5 + 0.13 ) - 0.5 ) * 2.0, claw = smoothstep( 0.62, 0.95, abs( fract( to * 5.6 ) - 0.5 ) * 2.0 );
     float w = st < 0.5 ? 0.2 + 0.16 * n : st < 1.5 ? 0.1 + 0.3 * spike : 0.5, u = ( r - k + w ) / w; if ( u < 0.0 || u > 1.0 ) discard;

@@ -76,7 +76,7 @@ export function createWicksSound(audio) {
     gift(e) { if (e.type === 'union') return void play('union', .5, 1, 'you'); const k = LOOKS[e.type === 'burst' ? 'cinder' : e.id]?.of, n = k === 'free' ? 'fire' : k; if (!n || e.id === 'ring' || now - (heard[n] ?? -1) < .1) return; heard[n] = now; play(n, e.type === 'burst' ? .34 : .26, .94 + random() * .12, 'small'); },
     // how good it is, as one to four notes that climb
     drop(e) { const n = max(1, min(4, e?.item?.q | 0 || 1)); for (let i = 0; i < n; i++) play('note', .3, [1, 1.2, 1.5, 2][i], 'you', i * .1); }, take(e) { play('note', .34, 1.5, 'you'); play('note', .3, e?.item?.q > 2 ? 2 : 1.8, 'you', .07); },
-    phase() { play('crash', .55, 1.25); play('roar', .9, .9, 'hit', .15); }, arena(e) { play('crash', .9, 1, 'hit', e?.change === 'bell' ? .5 : 0); if (e?.change === 'bell') play('knell', .7, 1.2, 'hit', .52); },
+    phase() { play('crash', .55, 1.25); play('roar', .9, .9, 'hit', .15); }, arena(e) { play('crash', .9, 1, 'hit', e?.change === 'bell' ? .5 : 0); if (e?.change === 'bell') play('knell', .7, 1.2, 'hit', .52); if (e?.change === 'last') { play('knell', .6, .72, 'hit', .1); play('knell', .4, .77, 'hit', .1); } }, /* the last act: a bell that is out of tune with itself */ stripes() { play('burst', .34, .6, 'small'); },
     fallen() { play('knell', .6, .8); play('crash', .6, .8, 'hit', .9); }, quiet, stop() { quiet(); pops.length = 0; try { bus?.disconnect(); under?.disconnect(); } catch { /* gone already */ } home = null; },
   };
 }

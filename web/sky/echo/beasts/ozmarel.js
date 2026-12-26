@@ -8,6 +8,7 @@ const grab = { dur: 2.4, at: 1, mood: 'keen', keys: [[.4, { yaw: 14, bend: -10, 
 // The Verdict: all four hands rise, the head goes back; then they come down together.
 const doom = (dur, hold) => ({ dur, at: 1, mood: 'keen', keys: [[.3, { y: .02, bend: -8, as: 50, ap: 20, w: 20, np: -10, hp: -14, glow: .8 }, 'out'], [.6, { y: .06, bend: -14, as: 96, ap: 30, ae: 20, w: 54, np: -16, hp: -20, glow: 1.6 }, 'io'], [.94, { as: 112, w: 66, bend: -18, y: .08, hr: 4, glow: 2.4 }, 'lin'], [1, { as: 14, ap: 60, ae: 10, w: -20, wt: 40, bend: 28, y: -.12, hp: 10, sq: -.05, glow: 2.4 }, 'in'], [1.3, { y: -.16, bend: 32, hp: 20, np: 10, ap: 30, as: 10, w: -24, wt: 10, glow: -.2 }, 'io'], [1 + hold, { y: -.16, bend: 34, hp: 22, ap: 26, w: -26, glow: -.3 }, 'io'], [dur, {}, 'io']] });
 const raise = (dur, hold) => ({ dur, at: 1, mood: 'keen', keys: [[.3, { ap: 60, as: 30, ae: 40, w: 20, wt: 20, bend: -6, glow: .8 }, 'out'], [.9, { ap: 50, as: 76, ae: 10, w: 44, wt: 30, bend: -14, hp: -14, y: .04, glow: 2 }, 'io'], [1 + hold, { ap: 46, as: 82, w: 48, bend: -12, hr: 5, glow: 1.6 }, 'io'], [dur, {}, 'io']] });
+const both = { dur: 2, at: 1, mood: 'keen', keys: [[.45, { bend: -14, as: 76, ap: -10, ae: 30, w: 34, z: -.06, glow: .8 }, 'out'], [.87, { bend: -20, as: 96, w: 46, glow: 1.5 }, 'io'], [1, { bend: 24, as: -16, ap: 88, ae: 10, w: 0, wt: 66, z: .12, y: -.1, sq: -.04, glow: 1.6 }, 'in'], [1.25, { as: -20, ap: 80 }, 'out'], [2, {}, 'io']] };
 export default {
   both: true, // the torn skirt is one layer
   grown: {
@@ -16,8 +17,11 @@ export default {
     do: {
       blow_palm1: palm(1, 'l'), blow_palml: palm(1, 'l'), blow_palmr: palm(-1, 'r'), blow_stamp: stamp, blow_stampring: stamp, blow_grab: grab, blow_grab1: grab,
       blow_half: { dur: 2, at: 1, mood: 'keen', keys: [[.4, { yaw: 40, twist: 30, as: 60, ap: 0, w: 30, y: -.05, glow: .6 }, 'out'], [.86, { yaw: 60, twist: 40, as: 84, w: 40, glow: 1.4 }, 'io'], [1, { yaw: -40, twist: -34, as: 70, ap: 40, w: 20, wt: 30, bend: 14, y: -.1, glow: 1.2 }, 'in'], [1.16, { yaw: -74, twist: -44, glow: .4 }, 'out'], [2, {}, 'io']] },
-      blow_palms: { dur: 2, at: 1, mood: 'keen', keys: [[.45, { bend: -14, as: 76, ap: -10, ae: 30, w: 34, z: -.06, glow: .8 }, 'out'], [.87, { bend: -20, as: 96, w: 46, glow: 1.5 }, 'io'], [1, { bend: 24, as: -16, ap: 88, ae: 10, w: 0, wt: 66, z: .12, y: -.1, sq: -.04, glow: 1.6 }, 'in'], [1.25, { as: -20, ap: 80 }, 'out'], [2, {}, 'io']] },
+      blow_palms: both, blow_palms3: both,
       blow_verdict: doom(4.2, 2.6), blow_verdict1: doom(1.9, .5), blow_verdict2: doom(4.2, 2.6), blow_waxrain: raise(2, .4), blow_waxcross: raise(5, 3.2),
+      blow_palmq: palm(1, 'l'), blow_palmr3: palm(-1, 'r'), blow_palml3: palm(1, 'l'), blow_gavel: { ...stamp, dur: 3 }, blow_verdict3: doom(1.9, .5), blow_verdict4: doom(1.9, .5), blow_verdict5: doom(4.2, 2.6),
+      // He melts into the floor with all hands up, and shoots out of it in the same way (e.lift, rt_demon_last.js).
+      blow_sink: { dur: 2.6, at: 1, mood: 'keen', keys: [[.1, { y: -.1, bend: 20, as: 70, ap: 20, w: 40, hp: 16, glow: 1.2 }, 'in'], [.5, { bend: 0, as: 108, ap: 40, w: 66, hp: -10, glow: 1.6 }, 'io'], [.9, { bend: -10, as: 116, ap: 60, w: 70, hp: -20, np: -14, glow: 2.6 }, 'io'], [1.08, { bend: 26, as: 20, ap: 60, w: -16, wt: 40, y: -.14, sq: -.05, glow: 2.2 }, 'in'], [1.9, { bend: 28, y: -.14, hp: 14, ap: 30, w: -20, glow: 0 }, 'io'], [2.6, {}, 'io']] },
       hit: { dur: .3, mood: 'keen', keys: [[.05, { bend: -4, hp: 8, twist: 4, glow: .4 }, 'snap'], [.3, {}, 'out']] },
       call: { dur: 2.1, at: .6, keys: [[.4, { bend: 12, ap: 40, ae: 60, wt: 30, hp: 14 }, 'out'], [.75, { y: .05, bend: -18, as: 92, ap: 10, w: 56, np: -18, hp: -22, glow: 2.2 }, 'out'], [1.5, { as: 98, w: 60, hr: 5, glow: 1.8 }, 'io'], [2.1, {}, 'io']] },
       sit: { dur: .6, hold: true, blend: .15, keys: [[.3, { y: -.2, bend: 26, pitch: 4, ap: 30, w: -20, hp: 18 }, 'in'], [.6, { y: -.18, bend: 30, hp: 22 }, 'out']] },
