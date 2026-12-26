@@ -14,15 +14,18 @@ const blobs = (x, z, l, c, g = 0) => l.map(([a, b, r]) => `<circle cx="${n1(x + 
 const cliff = (x, z, l, c, h) => blobs(x, z + Math.min(5, h * .22), l, '#7d6a55', 1.2) + blobs(x, z, l, c);
 const mark = { main: '#fff6dd', giant: '#d8442f', princess: '#e58bc0' }, dot = (x, z, k, s = 1) => `<circle cx="${x}" cy="${z}" r="${3.6 * s}" fill="${mark[k]}" stroke="#2d2a26" stroke-width="${1.1 * s}"/>`;
 const text = (x, z, t, s = 8.4, a = 'middle', c = '#2b2a28') => `<text x="${x}" y="${z}" font-size="${s}" text-anchor="${a}" fill="${c}" stroke="#fffbea" stroke-width="${s * .26}" paint-order="stroke" stroke-linejoin="round">${t}</text>`;
-const TINT = { heron: '#a9b96a', fox: '#b98f55', orchard: '#e6b3b6', field1: '#cfc35e', field2: '#dccb62', village: '#dcae74', gorgeE: '#9fb29b', gorgeW: '#9fb29b', gorgeN: '#8ba39b', eyrie: '#c8d2d4', moor: '#a7a0bb' };
-const C = L.MID, REG = [[-128, 6, 'REED LAKES 芦苇湖'], [0, -4, 'PASTURES 钟铃牧场'], [-160, -118, 'TERRACES 梯田'], [-22, -66, 'BELL ORCHARDS 铃花果园'], [124, -44, 'MOSSY WOOD 苔根老林'], [152, -206, 'WATERFALL GORGE 飞瀑峡'], [-52, -250, 'HIGH MOORS 雾原']];
-const now = `<g>${blobs(C.x, C.z + 8, lawn(L.SIZE), '#6d5a45', 3)}${blobs(C.x, C.z, lawn(L.SIZE), '#8fbb62')}<g opacity=".55">${blobs(130, -50, [[0, 0, 46], [30, 20, 30], [-20, 30, 34], [40, -30, 30]], '#5b8f58')}${blobs(-140, -30, [[0, 0, 46], [-30, -20, 34], [26, -10, 30]], '#79b58d')}</g>
- ${line(L.RIVER, '#4fa3b8', 9)}${L.LAKES.map(([x, z, r]) => blobs(x, z, [[0, 0, r]], '#4fa3b8')).join('')}
- ${['heron', 'fox', 'field1', 'orchard', 'field2', 'village', 'gorgeE', 'gorgeW', 'gorgeN', 'moor', 'eyrie'].map(k => { const [y, , x, z, b] = L.HIGHLAND[k]; return cliff(x, z, b, TINT[k], y); }).join('')}
- <circle cx="0" cy="-101" r="12" fill="#5aa7b4" stroke="#8d8577" stroke-width="3"/>${line([[121, -203], [120, -192]], '#e9fbff', 9)}
- ${L.LEGS.map(l => line(l.pts, '#6a5136', 5.4) + line(l.pts, '#f4e3b8', 3.6)).join('')}${line([[137, -168], [102, -168]], '#a5522f', 3.4)}
- ${line([[21.5, 48], [27, 84]], '#b98', 2.4)}${blobs(30, 92, [[0, 0, 13]], '#9a8c79')}
- ${L.SHORT.map(([, how, , p]) => line(p, { rail: '#c02f2f', glide: '#7a4fc4', lift: '#19a0a8', boat: '#0f5f9e', gate: '#d07a12' }[how], 2, 'stroke-dasharray="4 3.6"')).join('')}
+const TINT = { field1: '#cfc35e', field2: '#dccb62', village: '#dcae74', upper: '#e6b9b4', gorgeE: '#9fb29b', gorgeW: '#9fb29b', gorgeN: '#8ba39b', eyrie: '#c8d2d4', moor: '#a7a0bb' }, SUN = { heron: '#a9b96a', dyke: '#a9b96a', otter: '#a9b96a', fox: '#a9b96a', drum: '#a9b96a', gull: '#a9b96a', root1: '#7f9a58', root2: '#7f9a58' };
+const C = L.MIDDLE, high = (y, b, c) => cliff(0, 0, b, c, y), REG = [[-128, 22, 'REED LAKES 芦苇湖'], [-18, -26, 'PASTURES 钟铃牧场'], [-160, -128, 'TERRACES 梯田'], [-30, -144, 'BELL ORCHARDS 铃花果园'], [152, -100, 'MOSSY WOOD 苔根老林'], [150, -206, 'WATERFALL GORGE 飞瀑峡'], [-44, -238, 'HIGH MOORS 雾原'], [196, -4, 'SPIRE BAY 钟石湾']];
+const ridge = ([, ...p], c) => `<g transform="translate(0 2)">${line(p, '#7d6a55', 17.4)}</g>${line(p, c, 16)}`;
+const now = `<g>${blobs(C.x, C.z + 8, lawn(L.SIZE), '#6d5a45', 3)}${blobs(C.x, C.z, lawn(L.SIZE), '#8fbb62')}
+ ${line(L.RIVERS.lower, '#4fa3b8', 8)}${L.LAKES.map(([x, z, r]) => blobs(x, z, [[0, 0, r]], '#4fa3b8')).join('')}
+ ${['field1', 'field2', 'village', 'upper'].map(k => { const [y, , b] = L.HIGHLAND[k]; return high(y, b, TINT[k]); }).join('')}${line(L.RIVERS.upper, '#4fa3b8', 8)}
+ ${Object.entries(L.RIDGES).map(([k, r]) => ridge(r, SUN[k])).join('')}
+ ${['gorgeE', 'gorgeW', 'gorgeN', 'moor', 'eyrie'].map(k => { const [y, , b] = L.HIGHLAND[k]; return high(y, b, TINT[k]); }).join('')}
+ <circle cx="${L.TEMPLE.x}" cy="${L.TEMPLE.z}" r="${L.TEMPLE.r}" fill="#5aa7b4" stroke="#8d8577" stroke-width="3"/>${line([[121, -203], [121, -196]], '#e9fbff', 9)}${line([[69, -71], [69, -64]], '#e9fbff', 8)}
+ ${blobs(L.MOVED.spire[2][0], L.MOVED.spire[2][1], [[0, 0, 13]], '#9a8c79')}
+ ${L.LEGS.map(l => line(l.pts, '#6a5136', 5.4) + line(l.pts, '#f4e3b8', 3.6)).join('')}${line([[141, -172], [103, -172]], '#a5522f', 3.4)}
+ ${L.SHORT.map(([, how, p]) => line(p, { rail: '#c02f2f', glide: '#7a4fc4', lift: '#19a0a8', boat: '#0f5f9e', gate: '#d07a12' }[how], 2.2, 'stroke-dasharray="4 3.6"')).join('')}
  ${L.PLACES.map(([n, x, z, k]) => dot(x, z, k) + text(x, n[0] === 'Trader from the Palace' ? z + 12 : z - 6.4, n[0], 7.4)).join('')}${REG.map(([x, z, t]) => text(x, z, t, 9.6, 'middle', '#3c4a2c')).join('')}
  ${times.map((t, i) => { const p = L.LEGS[i].pts, m = p[Math.floor(p.length * .5)]; return `<circle cx="${m[0]}" cy="${m[1]}" r="8.4" fill="#26435a"/><text x="${m[0]}" y="${m[1] + 2.8}" font-size="8" text-anchor="middle" fill="#fff">${t.seconds}s</text>`; }).join('')}</g>`;
 const was = `<g>${blobs(0, 4, lawn(1), '#6d5a45', 2)}${blobs(0, 0, lawn(1), '#8fbb62')}${line(OLD.river, '#4fa3b8', 7)}${OLD.pool.map(([x, z, r]) => blobs(x, z, [[0, 0, r]], '#4fa3b8')).join('')}${OLD.high.map(([x, z, b]) => cliff(x, z, b, '#b4b9a0', 8)).join('')}${line(OLD.road, '#6a5136', 4)}${line(OLD.road, '#f4e3b8', 2.6)}${blobs(30, 92, [[0, 0, 13]], '#9a8c79')}${OLD.places.map(([n, x, z, k]) => dot(x, z, k, .8) + text(x, z - 5, n, 6)).join('')}</g>`;

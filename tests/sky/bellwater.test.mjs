@@ -1,19 +1,20 @@
 // Bellwater Reach: the whole road can be walked, both ways home work without any help, and the lift only blows when the chime has rung.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { makeCourse, ROAD, OUTER, ROOFS, ROOF, RAIL, TOP, TOWER, HOIST, LIFT, SHELF, BELLS, STAG, TEXTS } from '../../web/sky/places/bellwater.js';
+import { LEGS } from '../../web/sky/places/bellwater_land.js';
+import { makeCourse, ROAD, BAY, OUTER, ROOFS, ROOF, RAIL, TOP, TOWER, HOIST, LIFT, SHELF, BELLS, STAG, TEXTS } from '../../web/sky/places/bellwater.js';
 import { newRunner, createRace, DT, floorAt } from '../../web/sky/sim.js';
 const C = makeCourse(), far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const world = o => { const p = newRunner('me'), W = createRace({ seed: 1, level: 1, runners: [p], countdown: 0, course: C }); W.online = true; Object.assign(p, o); return { p, step: q => { W.step({ me: q }); const e = W.ev.slice(); W.ev.length = 0; return e; } }; };
 function walk(pts, from = pts[0], y = C.ground(...from)) {
   const { p, step } = world({ x: from[0], y: y + .05, z: from[1] }); let i = 1, n = 0, stuck = 0, len = 0;
-  while (i < pts.length && n < 9000) { const [x, z] = pts[i], d = Math.hypot(x - p.x, z - p.z); if (d < 1) { i++; stuck = 0; continue; } const a = p.x, b = p.z, k = 1 / d; step({ x: (x - p.x) * k, z: (z - p.z) * k }); n++; const m = Math.hypot(p.x - a, p.z - b); len += m; if (m < .02 && ++stuck > 40) return { ok: false, at: [p.x, p.y, p.z].map(v => +v.toFixed(1)), i, to: pts[i] }; }
+  while (i < pts.length && n < 30000) { const [x, z] = pts[i], d = Math.hypot(x - p.x, z - p.z); if (d < 1) { i++; stuck = 0; continue; } const a = p.x, b = p.z, k = 1 / d; step({ x: (x - p.x) * k, z: (z - p.z) * k }); n++; const m = Math.hypot(p.x - a, p.z - b); len += m; if (m < .02 && ++stuck > 40) return { ok: false, at: [p.x, p.y, p.z].map(v => +v.toFixed(1)), i, to: pts[i] }; }
   return { ok: i >= pts.length, s: n * DT, len, y: p.y, at: [p.x, p.y, p.z].map(v => +v.toFixed(1)), i };
 }
 test('from the wharf to the bells on foot, and back again', () => {
-  const r = walk(ROAD); assert.ok(r.ok, JSON.stringify(r)); assert.ok(r.len > 290 && r.len < 380, r.len + ' m'); assert.ok(Math.abs(r.y - BELLS) < .3); assert.ok(r.s > 38 && r.s < 62, r.s + ' s'); console.log('road', r.len.toFixed(0), 'm', r.s.toFixed(0), 's');
+  const r = walk(ROAD); assert.ok(r.ok, JSON.stringify(r)); assert.ok(r.len > 1700 && r.len < 2000, r.len + ' m'); assert.ok(Math.abs(r.y - BELLS) < .3); assert.ok(r.s > 240 && r.s < 300, r.s + ' s'); console.log('road', r.len.toFixed(0), 'm', r.s.toFixed(0), 's');
   const b = walk([...ROAD].reverse()); assert.ok(b.ok, JSON.stringify(b));
-  const o = walk(OUTER); assert.ok(o.ok, JSON.stringify(o));
+  const o = walk(OUTER); assert.ok(o.ok, JSON.stringify(o)); const y = walk(BAY); assert.ok(y.ok && y.s > 45, JSON.stringify(y)); assert.ok(walk([...BAY].reverse()).ok); assert.equal(LEGS.length, 8);
 });
 test('the draught by the tower brings you up; the rail and every roof can be reached with only an umbrella', () => {
   const { p, step } = world({ x: HOIST.x, y: BELLS + .1, z: HOIST.z }); let top = 0; for (let i = 0; i < 60 * 9 && !(p.ground && p.y > TOP - .5); i++) { const up = p.y > TOP + .3; step({ x: up ? (TOWER.x + 3 - p.x > 0 ? 1 : -1) : (HOIST.x - p.x) * .5, z: up ? (TOWER.z - p.z) * .3 : (HOIST.z - p.z) * .5, jump: true }); top = Math.max(top, p.y); }
@@ -23,13 +24,13 @@ test('the draught by the tower brings you up; the rail and every roof can be rea
     for (let n = 0; n < 420; n++) { const d = far([q.x, q.z], b), k = Math.min(1, d / .8) / (d || 1), off = i === 1 ? q.x > TOWER.x + 6 : Math.max(Math.abs(q.x - a[0]), Math.abs(q.z - a[1])) > ROOF - .45; if (off && !jump) jump = n; const j = jump > 0 && (n - jump < 14 || n - jump > 18); w.step({ x: (b[0] - q.x) * k, z: (b[1] - q.z) * k, jump: j }); if (q.ground && jump && Math.abs(q.y - b[2]) < .4) { ok = true; break; } if (q.y < b[2] - 2) break; }
     assert.ok(ok, `roof ${i}: ${JSON.stringify([q.x, q.y, q.z].map(v => +v.toFixed(1)))} to ${b}`); }
 });
-test('the rail down the back of the tower: 55 m at 11 m a second, and you land on your feet', () => {
-  const { p, step } = world({ x: RAIL.x, y: RAIL.y1 + 1, z: RAIL.z1 + .6, vz: 3 }); let on = 0, best = 0; for (let i = 0; i < 60 * 12; i++) { step({ x: 0, z: on && !p.rail ? 0 : 1 }); if (p.rail) { on++; best = Math.max(best, Math.hypot(p.vx, p.vz)); } else if (on && p.ground) break; }
-  assert.ok(on > 200, 'on the rail ' + on * DT + ' s'); assert.ok(p.ground && p.y < 1.5 && p.z > 5, JSON.stringify([p.x, p.y, p.z])); assert.ok(Math.abs(RAIL.z0 - RAIL.z1) === 55);
+test('the rail down the back of the tower: 200 m at 11 m a second, and you land on your feet', () => {
+  const { p, step } = world({ x: RAIL.x, y: RAIL.y1 + 1, z: RAIL.z1 + .6, vz: 3 }); let on = 0, best = 0; for (let i = 0; i < 60 * 26; i++) { step({ x: 0, z: on && !p.rail ? 0 : 1 }); if (p.rail) { on++; best = Math.max(best, Math.hypot(p.vx, p.vz)); } else if (on && p.ground) break; }
+  assert.ok(on > 200, 'on the rail ' + on * DT + ' s'); assert.ok(p.ground && p.y < 1.5 && p.z > RAIL.z0 - 4, JSON.stringify([p.x, p.y, p.z])); assert.ok(Math.abs(RAIL.z0 - RAIL.z1) === 200);
 });
-test('the lift from the marsh to the bells: still until the chime has rung, then it carries you', () => {
-  const up = () => { const { p, step } = world({ x: LIFT.x, y: .1, z: LIFT.z }); let m = 0; for (let i = 0; i < 300; i++) { step({ x: (LIFT.x - p.x) * .5, z: (LIFT.z - p.z) * .5, jump: true }); m = Math.max(m, p.y); } return m; };
-  C.risen = false; assert.ok(up() < 4); C.risen = true; assert.ok(up() > BELLS + 1.5, up()); C.risen = false;
+test('the lift from the village to the bells: still until the chime has rung, then it carries you', () => {
+  const up = () => { const { p, step } = world({ x: LIFT.x, y: LIFT.y + .1, z: LIFT.z }); let m = 0; for (let i = 0; i < 300; i++) { step({ x: (LIFT.x - p.x) * .5, z: (LIFT.z - p.z) * .5, jump: true }); m = Math.max(m, p.y); } return m; };
+  C.risen = false; assert.ok(up() < LIFT.y + 4); C.risen = true; assert.ok(up() > BELLS + 1.5, up()); C.risen = false;
 });
 test('homes, finds and the ground of the stag lie on solid ground; every text is there twice', () => {
   C.late(); for (const q of [...C.homes, ...C.finds]) assert.ok(Math.abs(floorAt(C, q.x, q.z, q.y + .3) - q.y) < .3, q.id); // the real floor: on the Bell Spire the road lies above itself

@@ -61,17 +61,17 @@ export function createBellwater(X) {
   function wharf(dt) { const u = (T % 26) / 26, k = u < .55 ? u / .55 : u < .85 ? 1 : 1 - (u - .85) / .15, pull = u < .55 ? .5 + .5 * sin(T * 3.4) : 0; L.hoist = .16 + .84 * min(1, max(0, k + pull * .015)); if (F) F.group.visible = hypot(me.x + 6.6, me.z - 47) < 46; /* two people that far away are a few dots */ if (F?.group.visible) { crew.forEach((c, i) => { c.a.set(c.x, C.ground(c.x, c.z), c.z + .1 * pull * (i ? 1 : -1), c.yaw); const d = hypot(me.x - c.x, me.z - c.z); d < 5 ? c.a.look(me.x, me.y + 1.5, me.z) : c.a.look(-6.6, 4 + 3 * k, 48.5); }); if (hypot(me.x, me.z - 44) < 45) F.update(dt); } }
   // ------------------------------------------------------------ what you see and hear on the way
   function road(dt) {
-    if ((ringing -= dt) < 0) { ringing = 24 + random() * 16; if (!fighting && away <= T && hypot(me.x - STAG.x, me.z - STAG.z) > 22) play('bigbell', at(.5, 150)); }
+    if ((ringing -= dt) < 0) { ringing = 24 + random() * 16; if (!fighting && away <= T && hypot(me.x - STAG.x, me.z - STAG.z) > 22) play('bigbell', at(.5, 330)); }
     if (!heard && me.z < 34) { heard = true; ringing = 30; play('bigbell', { vol: .55 }); if (!told('bell')) { tell('bell'); ui.say(t('bw.bell'), { icon: 'bell', ms: 3200 }); } }
     if (!told('tracks') && hypot(me.x - TRACKS[2][0], me.z - TRACKS[2][1]) < 4) { tell('tracks'); ui.say(t('bw.tracks'), { icon: 'paw', ms: 3200 }); }
     if (!told('pool') && hypot(me.x - POOL.x, me.z - POOL.z) < 15 && !busy()) { tell('pool'); ui.say(t('bw.pool'), { icon: 'paw', ms: 3400 }); }
     const d = hypot(me.x - GROVE.x, me.z - GROVE.z); if (d < 15 && birds < T) { birds = T + 90; L.fly(); play('wings', { vol: .3 }); }
-    if (d > 15 && d < 30 && me.x < 32 && me.x > 12 && !told('grove')) { tell('grove'); ui.say(t('bw.grove'), { icon: 'paw', ms: 3000 }); }
+    if (d > 15 && d < 30 && me.x < GROVE.x - 13 && me.x > GROVE.x - 33 && !told('grove')) { tell('grove'); ui.say(t('bw.grove'), { icon: 'paw', ms: 3000 }); }
   }
   let asked = 0;
   function offers() {
     near = null; if (busy() || !p.ground) return; const [cx, cz] = LIFT.chime, d = hypot(me.x - cx, me.z - cz);
-    if (d < 2.6 && abs(me.y - BELLS) < 1.5) { near = { id: 'chime', d, x: cx, z: cz, icon: 'bell', label: t('bw.ring'), name: t('bw.chime'), use() { play('bigbell', { vol: .4, pitch: 2 }); X.fx?.burst?.('sparkle', cx, BELLS + 2, cz); if (!C.risen) { C.risen = true; tell('lift'); X.fx?.burst?.('glow', LIFT.x, 1, LIFT.z); ui.say(t('bw.lift'), { icon: 'breeze', ms: 4200 }); } } }; return; }
+    if (d < 2.6 && abs(me.y - BELLS) < 1.5) { near = { id: 'chime', d, x: cx, z: cz, icon: 'bell', label: t('bw.ring'), name: t('bw.chime'), use() { play('bigbell', { vol: .4, pitch: 2 }); X.fx?.burst?.('sparkle', cx, BELLS + 2, cz); if (!C.risen) { C.risen = true; tell('lift'); X.fx?.burst?.('glow', LIFT.x, LIFT.y + 1, LIFT.z); ui.say(t('bw.lift'), { icon: 'breeze', ms: 4200 }); } } }; return; }
     for (const c of crew) { const e = hypot(me.x - c.x, me.z - c.z); if (e < 2.6 && (!near || e < near.d)) near = { id: 'crew', d: e, x: c.x, z: c.z, icon: 'person', label: t('bw.talk'), name: t('bw.crewname'), use() { c.a.play?.('wave', { once: true }); const l = TALES_ON ? clueOf('bellwater', store?.state.tales) : [], n = asked++; ui.say(l.length && n % 2 ? t.of(l[(n >> 1) % l.length]) : t(c === crew[0] ? 'bw.crew' : 'bw.crew2'), { icon: 'person', ms: 3600 }); } }; }
   }
   return {
