@@ -14,7 +14,7 @@ import { createHomeShell } from './homeshell.js';
 import { createTurtleVoice } from './turtle_voice.js';
 import { skyline } from './park/skyline.js';
 import { createBerth, SHIP } from './berth.js';
-import { HERD } from '../places/turtle.js';
+import { HERD, grown } from '../places/turtle.js';
 import { LANDS, openPlace, placeOf } from '../courses.js';
 import { LIMIT } from '../fetch.js';
 import { addHouses } from './houses.js'; // HOUSE
@@ -149,7 +149,7 @@ export async function createTravel(o) {
   // the others in the sky: they stay as far as they are, whichever way you walk, and have a haze of their own
   const hazed = { id: 1, value: { value: new THREE.Vector4(40, 2600, -400, -900) } }, seat = new THREE.Vector3();
   const aim = (f, a = f.slot.a) => { const q = J.yaw + a, { d, h, i } = f.slot; f.off = [Math.sin(q) * d, h, Math.cos(q) * d]; f.group.rotation.y = q + (i % 2 ? 0.45 : -0.35) + (i % 3 === 2 ? Math.PI : 0); }; // turned a little, so you see its side and its face
-  FAN(here).forEach((o, i) => { const f = T.far(HERD[o.key]?.far || o.key, hazed); f.key = o.key; if (o.key === 'park') clean.push(skyline(f.body)); f.slot = { ...o, i, a: turnOf(o, J, C.start) }; aim(f); scene.add(f.group); far.push(f); });
+  FAN(here).forEach((o, i) => { const f = T.far(HERD[o.key]?.far || o.key, hazed); f.key = o.key; const G = grown(HERD[o.key]?.size); f.group.scale.setScalar(G); if (o.key === 'park') clean.push(skyline(f.body)); f.slot = { ...o, i, d: o.d * (1 + (G - 1) * 0.3), a: turnOf(o, J, C.start) }; aim(f); scene.add(f.group); far.push(f); });
   look.part?.(far.map(f => f.group)); clean.push(() => look.part?.([])); // the clouds stay under them
   const mist = here === 'haunt' ? 2000 : 3400;
 
