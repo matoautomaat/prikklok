@@ -54,7 +54,7 @@ export function joints(F, e) {
 // Nobody stands inside a giant: you step out, it does not move for you. Rolling and leaping through stays free.
 function aside(F, e) {
   const p = F.player, h = F.hero, d = dist(e, p);
-  if (d >= ROOM || !h.hp || h.dodge || h.flight || h.hidden || h.hover || !p.ground || Math.abs(p.y - e.y) > 2) return;
+  if (e.under || d >= ROOM || !h.hp || h.dodge || h.flight || h.hidden || h.hover || !p.ground || Math.abs(p.y - e.y) > 2) return;
   const q = trace(F, p, d < .05 ? e.yaw : yawTo(e, p), Math.min(ROOM - d, STEP * DT));
   p.x = q.x; p.z = q.z; p.y = q.y;
 }

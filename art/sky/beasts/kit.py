@@ -32,7 +32,7 @@ unit = lambda a: a/np.maximum(np.linalg.norm(a, axis=-1, keepdims=True), 1e-9)
 # ------------------------------------------------------------------ the raw shape
 class Shape:
     """V places (y from the ground, middle in x and z), U where on the picture, F triangles, W: which point is the same place, img the picture"""
-    def __init__(self, name, turn=0, tip=0):
+    def __init__(self, name, turn=0, tip=0, warp=None):
         b = open(f'{RAW}/{name}.glb', 'rb').read(); n = struct.unpack('<I', b[12:16])[0]; g = json.loads(b[20:20+n]); B = b[28+n:]
         view = lambda i: (lambda v: B[v.get('byteOffset', 0):v.get('byteOffset', 0)+v['byteLength']])(g['bufferViews'][i])
         def acc(i):
@@ -41,7 +41,7 @@ class Shape:
         p = g['meshes'][0]['primitives'][0]; V = acc(p['attributes']['POSITION']).astype(float); self.U = acc(p['attributes']['TEXCOORD_0']).astype(float); self.F = acc(p['indices']).astype(np.int64).reshape(-1, 3)
         for a, i, j in ((turn, 0, 2), (tip, 2, 1)):                     # turned round the upright axis; tipped with the nose up
             c, s = np.cos(np.radians(a)), np.sin(np.radians(a)); V[:, [i, j]] = np.c_[V[:, i]*c+V[:, j]*s, V[:, j]*c-V[:, i]*s]
-        lo, hi = V.min(0), V.max(0); self.V = V-[(lo[0]+hi[0])/2, lo[1], (lo[2]+hi[2])/2]; self.h = hi[1]-lo[1]
+        lo, hi = V.min(0), V.max(0); self.V = V-[(lo[0]+hi[0])/2, lo[1], (lo[2]+hi[2])/2]; self.h = hi[1]-lo[1]; self.V = self.V if warp is None else warp(self.V) # warp: moves the points, before anything is measured
         self.img = Image.open(io.BytesIO(view(g['images'][g['textures'][0]['source'] if 'textures' in g else 0]['bufferView']))).convert('RGB'); self.pix = np.asarray(self.img, float)/255
         _, at, self.W = np.unique(np.round(self.V*8192).astype(int), axis=0, return_index=True, return_inverse=True); self.W = self.W.ravel(); self.P = self.V[at]; self.FW = self.W[self.F]; self.F = self.F[(self.FW[:, 0] != self.FW[:, 1]) & (self.FW[:, 1] != self.FW[:, 2]) & (self.FW[:, 0] != self.FW[:, 2])]; self.FW = self.W[self.F]
         a, b2, c = (self.P[self.FW[:, i]] for i in range(3)); N = np.zeros_like(self.P); cr = np.cross(b2-a, c-a)
@@ -121,7 +121,7 @@ def weights(sh, B, stiff, eyes, soft, fat, cells=84):
     for k, f in (stiff or {}).items(): hold[np.asarray(f(sh.P, Cw), bool)] = by[k]
     h = hold >= 0; W[h] = np.eye(len(B))[hold[h]]
     for _ in range(7): W = 0.35*W+0.65*(sh.near @ W); W[h] = np.eye(len(B))[hold[h]]
-    J = np.argsort(-W, 1)[:, :3]; w = np.take_along_axis(W, J, 1); w[w < 0.03] = 0; w /= w.sum(1, keepdims=True); J[w == 0] = 0; return J, w, W
+    J = np.argsort(-W, 1)[:, :3]; w = np.take_along_axis(W, J, 1); w[w < 0.03] = 0; w[w.sum(1) <= 0, 0] = 1; w /= w.sum(1, keepdims=True); J[w == 0] = 0; return J, w, W
 
 # ------------------------------------------------------------------ the eyes: where exactly, how big, which way, what colour a lid has
 def find_eyes(sh, eye, eyew, lid=None, bone='head', right=None):
@@ -139,10 +139,10 @@ def find_eyes(sh, eye, eyew, lid=None, bone='head', right=None):
     return out
 
 # ------------------------------------------------------------------ the picture: painted shadows out, a little lighter and cleaner
-def clean(sh, light, vivid, lift, size=512, quality=80):
+def clean(sh, light, vivid, lift, size=512, quality=80, paint=None):
     im = sh.img.filter(ImageFilter.MedianFilter(3)); a = np.asarray(im, float)/255; l = (a @ [0.299, 0.587, 0.114])[..., None]; wide = np.stack([nd.gaussian_filter(l[..., 0], 26)], -1)
     g = l**(1-0.28*lift); g = g*(1+0.35*lift*np.clip(0.5-wide, 0, 0.5)); g = np.where(l < 0.12, l+(g-l)*np.clip(l/0.12, 0, 1)**2, g)*light     # black stays black: pupils, claws
-    a = np.clip(g+(a-l)*(g/np.maximum(l, 1e-3))*vivid, 0, 1); im = Image.fromarray((a*255).astype('u1')).resize((size, size), Image.LANCZOS).filter(ImageFilter.UnsharpMask(1.0, 55, 2)); b = io.BytesIO(); im.save(b, 'WEBP', quality=quality, method=6); return b.getvalue(), im
+    a = np.clip(g+(a-l)*(g/np.maximum(l, 1e-3))*vivid, 0, 1); a = a if paint is None else np.clip(paint(a), 0, 1); im = Image.fromarray((a*255).astype('u1')).resize((size, size), Image.LANCZOS).filter(ImageFilter.UnsharpMask(1.0, 55, 2)); b = io.BytesIO(); im.save(b, 'WEBP', quality=quality, method=6); return b.getvalue(), im
 
 # ------------------------------------------------------------------ three levels of detail that share their points
 def levels(sh, targets):
@@ -160,10 +160,10 @@ def levels(sh, targets):
 # ------------------------------------------------------------------ all of it, written down
 def small(a): a = np.asarray(a).astype(int); return ((a-np.r_[0, a[:-1]]) & 255).astype('u1').tobytes()
 def large(a): a = np.asarray(a).astype(int); d = (a-np.r_[0, a[:-1]]) & 65535; return (d & 255).astype('u1').tobytes()+(d >> 8).astype('u1').tobytes()
-def form(name, tall, bones, turn=0, tip=0, eye=None, eyew=(0.04, 0.05), eyeright=None, eyebone='head', lid=None, stiff=None, shine=None, glow=None, light=1.06, vivid=1.1, lift=0.6, soft=5, fat={}, near=5200, middle=2400, far=1100, quality=80, mid=0, more=None):
-    sh = Shape(name, turn, tip); B = read_bones(bones); k = tall/sh.h; here = lambda a: (np.asarray(a, float)-[0, 0, mid])*k; eyes = find_eyes(sh, eye, eyew, bone=eyebone, right=eyeright) if eye is not None else []; assert len(B) <= 26, f'{len(B)} bones'
+def form(name, tall, bones, turn=0, tip=0, eye=None, eyew=(0.04, 0.05), eyeright=None, eyebone='head', lid=None, stiff=None, shine=None, glow=None, light=1.06, vivid=1.1, lift=0.6, soft=5, fat={}, near=5200, middle=2400, far=1100, quality=80, mid=0, more=None, size=512, paint=None, warp=None):
+    sh = Shape(name, turn, tip, warp); B = read_bones(bones); k = tall/sh.h; here = lambda a: (np.asarray(a, float)-[0, 0, mid])*k; eyes = find_eyes(sh, eye, eyew, bone=eyebone, right=eyeright) if eye is not None else []; assert len(B) <= 26, f'{len(B)} bones'
     J, w, full = weights(sh, B, stiff, eyes, soft, fat); lod = levels(sh, (near, middle, far)); I = np.concatenate(lod); used, first = np.unique(I, return_index=True); order = used[np.argsort(first)]; new = np.zeros(len(sh.V), int); new[order] = np.arange(len(order)); I = new[I]; W = sh.W[order]
-    web, im = clean(sh, light, vivid, lift, quality=quality); C = sh.C[order]; P = sh.V[order]; step = tall/4000; Q = np.round((here(P)-(low := here(P).min(0)))/step).astype(int); N = sh.N[W]; a = np.abs(N).sum(1, keepdims=True); o = N[:, :2]/a
+    web, im = clean(sh, light, vivid, lift, size, quality, paint); C = sh.C[order]; P = sh.V[order]; step = tall/4000; Q = np.round((here(P)-(low := here(P).min(0)))/step).astype(int); N = sh.N[W]; a = np.maximum(np.abs(N).sum(1, keepdims=True), 1e-9); o = N[:, :2]/a
     o = np.where(N[:, 2:] < 0, (1-np.abs(o[:, ::-1]))*np.where(o < 0, -1, 1), o); o = np.round((o+1)*127.5).astype(int); uv = np.clip(np.round(sh.U[order]*4096), 0, 4095).astype(int); w8 = np.round(w[W][:, 1:]*32).astype(int)*8; w8 = np.minimum(w8, 255)
     m = lambda f: np.zeros(len(P), int) if f is None else np.clip(np.round(np.asarray(f(P, C), float)*255), 0, 255).astype(int); r, y = lambda a: [round(float(x), 4) for x in a], []
     at = 0
@@ -179,7 +179,7 @@ def form(name, tall, bones, turn=0, tip=0, eye=None, eyew=(0.04, 0.05), eyeright
     pal = np.array([np.array(__import__("colorsys").hsv_to_rgb((i*0.381) % 1, 0.62+0.3*(i % 2), 0.95-0.25*(i % 3 == 0))) for i in range(len(B))]); Dp, Dn, Dc, f, b = sh.dots(0.004); Dw = ((full[sh.FW[f]]*b[..., None]).sum(1)) @ pal; seg = [s for S in segments(B) for s in S]
     sheet = row([picture(Dp, Dn, Dw, v, 360, bones=seg) for v in ('front', 'side')]); return words, data, web, sheet
 def make(id, a=None, b=None):
-    got = [None if f is None else form(f'{id}_{s}', **f) for s, f in (('a', a), ('b', b))]; js = json.dumps({'forms': [g and g[0] for g in got]}, separators=(',', ':')).encode(); js += b' '*(-len(js) % 4)
+    got = [None if f is None else form(f"{f.pop('raw', id)}_{s}", **f) for s, f in (('a', a), ('b', b))]; js = json.dumps({'forms': [g and g[0] for g in got]}, separators=(',', ':')).encode(); js += b' '*(-len(js) % 4)
     raw = b'EIB2'+struct.pack('<I', len(js))+js+b''.join(g[1]+g[2] for g in got if g); z = gzip.compress(raw, 9, mtime=0); dst = f'{ROOT}/web/sky/assets/beasts/{id}.pack'; os.makedirs(os.path.dirname(dst), exist_ok=True); open(dst, 'wb').write(z)
     row([g[3] for g in got if g]).save(f'{OUT}/{id}_bones.jpg', quality=85); print(f'{dst} {len(z)//1024} kB', '! too big' if len(z) > 205000 else '', f'-> {OUT}/{id}_bones.jpg')
 def look(id, turn=0):

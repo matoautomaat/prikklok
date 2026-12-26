@@ -125,7 +125,7 @@ const MOST = .5; // no single blow takes more than half the life of a wild anima
 // All damage to enemies goes through this function, including finishing ticks, chain
 // jumps, companions and reflected attacks.
 export function hit(F, e, amount, element = 'physical', skill = 0, flags = {}) {
-  if (!e?.hp || e.peaceful || F.result) return false;
+  if (!e?.hp || e.peaceful || F.result || e.under) return false; // under: the empress below the floor
   const h = F.hero, st = F.stats, { secondary, heavy, combo = 0, from = F.player } = flags;
   const crit = !secondary && F.rand() < st.crit;
   let scale = st.attack * (crit ? st.critDamage : 1) * (e.vulnerable || e.broken ? 1.3 : 1);

@@ -25,7 +25,7 @@ export async function togetherToday({ secret, name, now, staff = null }) {
 // An explicit null provider is the server rollback switch.
 // bosses: which of the big ones fight in real time (rules/hunt.js). Each only after its longest fight was measured (tests/sky/giants-open.test.mjs);
 // who is not in the list stays turn by turn (duel.js).
-export const OPEN_GIANTS = ['nian', 'krakel', 'diepbek', 'donderwiek', 'holle', 'bellhart', 'skerrok', 'croaker', 'plough'];
+export const OPEN_GIANTS = ['nian', 'krakel', 'diepbek', 'donderwiek', 'holle', 'bellhart', 'skerrok', 'croaker', 'plough', 'empress'];
 export const verifiedHunts = async () => ({ ...(await import('./sky/combat/profile_server.js')).serverEngine, bosses: OPEN_GIANTS });
 /** @param {{sql: import('npm:postgres@3.4.5').Sql, roll?: typeof dice, secret?: string, realtime?: typeof verifiedHunts | null}} options */
 export function makeEcho({ sql, roll = dice, secret = '', realtime = verifiedHunts }) {
