@@ -61,6 +61,9 @@ Anything else from outside: CC0 only, and write source and licence here.
 - A blade is drawn by hand (`cleaver()` in `mooguard.py`): the reducer eats a flat shape. The face must be one true plane with corners of its own, or it shades with a fold.
 - A regular pattern in the paint (a sine for grinding lines) looks like a fault of the shadow on a phone. Use noise.
 - `hold=` keeps flat pieces (blade, apron) in the far levels.
+- An angry face is made of three things: a brow in real clay that cuts off the inner top of the eye, an eye half as high as you think, and mouth corners that hang. Corners pulled up over a round row of teeth smile, whatever the brow does.
+- `B.glow` on the eyes and a thin rim under them is what survives at phone size. Black nostrils that are too large read there as a second pair of eyes.
+- A strap must take its direction from the skin below it (`strip(..., skin=)`), not from the plane it goes round in, or one edge stands off the body.
 
 ## Known limits
 
