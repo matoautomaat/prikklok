@@ -270,7 +270,8 @@ async function begin({ root, lang = 'en', me = {}, onExit = () => {}, opts = {},
   // ------------------------------------------------------------ one small wish, and a light that shows the way
   const way = createWay(C), aim = { x: 0, y: 0, z: 0, far: 0 }; let wish = null, goal = null;
   let bands = null, chip = null; import('./echo/bands_show.js').then(m => { if (!closed) { chip = m.chip; bands = m.createBands(C, key); } }, () => {}); // the levels of the areas, after the first picture
-  const myLevel = () => store.state.hero?.level || 1, bandChip = q => (q ? chip(q.band, myLevel()) : ''), areaName = a => t('area.' + a.key), told = k => save.told(k);
+  const myLevel = () => store.state.hero?.level || 1, sayBand = q => ui.place(q.name ? t.of(q.name) : t('area.' + q.key), chip(q.band, myLevel())), // name and levels of the SAME area
+     areaName = a => t('area.' + a.key), told = k => save.told(k);
   function dream(dt) {
     if ((G.wishT = (G.wishT ?? 1.5) - dt) > 0) return; G.wishT = 0.7; const s = store.state; if (goal && G.area?.key === goal) goal = null;
     const R = parts.resto, q = R?.inside > 0 && !goal ? null : wishOf(s, { at, now: store.now(), C, wilds, areas: save.areas, told, goal, area: areaName, zh, first: starters[1] || C.start, home: guard('habitat', o => o.nearest()) }), n = C.live ? guard('resto', o => o.wish) || null : q && R?.home && /^(friend|rare|find)\./.test(q.key) ? null : q; // at the table nobody tells you about creatures
@@ -355,8 +356,8 @@ async function begin({ root, lang = 'en', me = {}, onExit = () => {}, opts = {},
     const o = lights.near(p, 1.5); if (!o || o.f.kind === 'chest') return; lights.take(o); audio.play?.('find'); buzz(12); w.fx.burst?.('sparkle', o.f.x, o.f.y + 0.7, o.f.z); bagged.push(o.f.id); bagT = 1; if (o.f.kind === 'crystal') G.wishT = 0;
   }
   function now_() { // now and then: the hour, the weather, where you are, who is out there
-    sky = heaven(); w.look.time?.(sky); audio.sky?.(sky); around(); const a = C.areaAt?.(at.x, at.z); if (a && a !== G.area && p.ground) { const first = G.area; G.area = a; const n = C.zones.indexOf(a); audio.zone?.(n < 0 ? 0 : n % 4, a.key); if (!w.look.open) w.look.mood(a.mood); save.visit(a.key); if (first) { G.band = bands?.at(at.x, at.y, at.z); ui.place(G.band?.name ? t.of(G.band.name) : areaName(a), bandChip(G.band)); } G.wishT = 0; }
-    else if (bands && p.ground && G.area && !parts.combat?.on) { const q = bands.at(at.x, at.y, at.z), was = G.band; if (q !== was) { G.band = q; if (q) ui.place(q.name ? t.of(q.name) : t('area.' + q.key), bandChip(q)); } } // the animals of another area: its name and its levels
+    sky = heaven(); w.look.time?.(sky); audio.sky?.(sky); around(); const a = C.areaAt?.(at.x, at.z); if (a && a !== G.area && p.ground) { const first = G.area; G.area = a; const n = C.zones.indexOf(a); audio.zone?.(n < 0 ? 0 : n % 4, a.key); if (!w.look.open) w.look.mood(a.mood); save.visit(a.key); if (first) { const was = G.band; G.band = bands?.at(at.x, at.y, at.z); if (!G.band) ui.place(areaName(a)); else if (G.band !== was) sayBand(G.band); } G.wishT = 0; }
+    else if (bands && p.ground && G.area && !parts.combat?.on) { const q = bands.at(at.x, at.y, at.z), was = G.band; if (q !== was) { G.band = q; if (q) sayBand(q); } } // the animals of another area: its name and its levels
     if (p.ground && !scene) stand();
     if (G.area?.key === 'camp' && play() && real > (G.rested || 0) && store.state.creatures.some(c => c.left !== undefined || c.used)) { G.rested = real + 20; store.do('rest').then(() => { ui.say(t('say.rested'), { icon: 'heart' }); guard('pack', o => o.greet?.()); }).catch(() => {}); } // the camp makes everybody well again after a fight
   }
