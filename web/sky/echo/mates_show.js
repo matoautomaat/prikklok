@@ -24,6 +24,9 @@ import { statsFor, threeOf } from './mates_say.js';
 import { createMateSound } from './mates_sound.js';
 import { createWalk } from './mates_walk.js';
 import { createSpirit } from '../combat/spirit_bear.js';
+import { createLong } from '../combat/view_long.js'; // LONG
+import { hueOf, dyeOf } from '../combat/own_colour.js';
+import { SPELLS } from './rules/spells.js';
 import { createPhoenix, RISE, DIVE } from '../combat/spirit_phoenix.js';
 import { rose } from '../combat/view_more_air.js';
 
@@ -55,7 +58,13 @@ export function createShow({ w, C, me, audio, beasts = () => null, arms = () => 
     const land = S.down === undefined; if (land) { S.down = now; rose.set(S.f, 0); } const gone = (now - S.down) / 260; S.bird.step(dt, at, { age: 1, left: 0, gone: Math.min(1, gone) }); if (gone >= 1) S.flew = S.sky = S.down = undefined; if (!land) return;
     magic?.event(S, { type: 'spell', skill: 9, stage: 'peak', rank: 3, x: F.x, y: F.y, z: F.z, yaw: S.yaw }, now, from.set(F.x, F.y + 1, F.z));
   }
-  function put(S) { S.gear?.dispose(); S.suit?.dispose(); S.armour?.dispose(); S.gear = S.suit = S.armour = null; }
+  // 52 Long Blue Light: what a friend holds is long and blue too, in the shape of his own weapon. As long as he says, and never longer than the spell can last
+  function grown(S, F, m, dt, now) {
+    const on = S.blue > now && S.full && S.busy && !!m; if (!on && !(S.long > 0)) { S.light?.hide(); return 0; }
+    if (on) { S.long = Math.min(1, (S.long || 0) + dt / 0.32); S.gone = 0; } else if ((S.gone = (S.gone || 0) + dt / 0.55) >= 1 || !m || !S.full) { S.long = 0; S.light?.hide(); return 0; }
+    const u = S.long * S.long * (3 - 2 * S.long); return (S.light ||= createLong(w.scene)).show(m, { grow: u, melt: S.gone, time, ramp: dyeOf(S.who, 52) }) ? parseInt((hueOf(S.who, 52) || '#1c6cf0').slice(1), 16) : 0;
+  }
+  function put(S) { S.light?.dispose(); S.light = null; S.gear?.dispose(); S.suit?.dispose(); S.armour?.dispose(); S.gear = S.suit = S.armour = null; }
   function drop(F) { const S = all.get(F); if (!S) return; put(S); S.bear?.dispose(); S.bird?.dispose(); if (F.X) F.X.body = null; ears.drop(F.P.id); mirrors?.drop(F); hounds?.drop(F); wyrms?.drop(F); couriers?.drop(F); all.delete(F); }
 
   // ------------------------------------------------------------ what happened since the last picture
@@ -65,6 +74,7 @@ export function createShow({ w, C, me, audio, beasts = () => null, arms = () => 
       if (t === 'swing' || t === 'cast') { S.begun = e.t; h.action = { kind: t === 'swing' ? 'swing' : f.hero.channel ? 'channel' : 'cast', combo: e.combo || 0, skill: e.skill || 0, rank: e.rank || 1, yaw: e.yaw, t: 0, ...(t === 'swing' && S.stats?.family === 'wand' && { bolt: e.combo === 3 ? 4 : e.combo || 1 }), contact: Math.max(0.03, e.contact / 1000), duration: Math.max(0.08, e.duration / 1000, e.contact / 1000 + 0.05), pulses: 0, charge: 0 }; }
       else if (t === 'stop') { if (h.action?.kind !== 'swing') h.action = null; } else if (t === 'dodge') { S.dodged = e.t; h.direction = e.yaw; h.action = null; }
       else if (t === 'hurt') S.pose?.hurt(foe ? { from: foe } : null); else if (t === 'fallen') S.fell ??= e.t; else if (t === 'hit' && e.combo) S.pose?.hit(e.tier === 'light' ? 0.05 : 0.09);
+      if (t === 'spell' && e.skill === 52) S.blue = e.stage === 'start' ? e.t + Math.max(...[SPELLS[52].lasts].flat()) * 1000 / 60 + 400 : e.stage === 'end' ? e.t : S.blue; // LONG
       if (t === 'spell' && e.skill === 19) S.ride = e.stage === 'start' ? e.t + 8000 : e.stage === 'peak' || e.stage === 'end' ? 0 : S.ride; // he rides a cloud
       if (t === 'spell' && e.skill === 55) mirrors?.event(F, e, foe); /* MIRROR: his reflection */ if (t === 'spell' && e.skill === 57) hounds?.event(F, e, f.foes); /* his lava hound */ if (t === 'spell' && e.skill === 59) couriers?.event(F, e, foe); /* COURIER */ if (!S.full) continue; if (t === 'spell' && e.skill === 58) wyrms?.event(F, e, foe); /* THUNDER: his dragon */ if (t === 'cast' && e.skill === 9) S.flew = e.t, S.sky = S.down = undefined; if (magic && !(t === 'spell' && (e.skill === 9 || e.skill === 55 || e.skill === 57 || e.skill === 59))) magic.event(S, e, now, from);
       if (t === 'swing' || t === 'dodge' || t === 'perfect' || t === 'heal') ears.cue(F.P.id, { type: t, combo: e.combo }); else if (t === 'block') ears.cue(F.P.id, { type: 'shield' }); else if (t === 'cast') ears.cue(F.P.id, { type: 'cast', skill: 0, element: elementOf(e.skill) });
@@ -97,14 +107,14 @@ export function createShow({ w, C, me, audio, beasts = () => null, arms = () => 
       time += dt; own = !!fight; list.length = 0; const tier = w.look?.tier || 'medium', low = tier === 'low', n = Math.max(more, most(tier)), W = WALKS[tier] || WALKS.medium; let i = 0, up = MOUNTS[tier] || MOUNTS.medium; if (ink) ink.start(low);
       for (const F of L) {
         const S = all.get(F); if (!S) continue; const seen = !!F.c?.root.visible; S.rank = seen ? i++ : 9; S.full = seen && S.rank < n && F.d < FULL; if (F.c) F.c.lightAt = Math.max(SOFT, own ? 0 : (SHARP[tier] || SHARP.medium)[S.rank] || 0); F.ride = !!F.c && !busy(F) && F.riding && up-- > 0; if (F.ride) list.push({ F, n: 1 }); else if (F.c && S.rank < 2 && F.d < FULL + 6 && W[S.rank] && F.P.mates?.length && F.fight?.kind !== 'giant' /* against a giant only people fight: his animals are not shown */) list.push({ F, n: W[S.rank] });
-        if (S.full) ears.place(F.P.id, F, me, own); else ears.drop(F.P.id); spirit(S, F, dt, S.full && real(F)); bird(S, F, dt, S.full && real(F), when(F)); if (!ink || !S.full || !real(F)) { S.spells.length = 0; S.trail?.reset(); continue; }
-        const h = S.f.hero, A = h.action, m = S.gear && S.blade, fam = S.stats?.family, now = when(F), thin = own ? 0.4 : 0.85; F.c.bones.hand_l.getWorldPosition(hand);
-        if (m && S.busy && fam !== 'bow' && fam !== 'book' && fam !== 'staff' && fam !== 'wand') { const m2 = m.userData.cuts === 2 && m.userData.twin || m; /* ARMS: the left of two swords */ m2.updateWorldMatrix(true, false); a.set(0, 0.13, 0).applyMatrix4(m2.matrixWorld); b.set(0, m2.userData.length || 1, 0).applyMatrix4(m2.matrixWorld); (S.trail ||= bladeTrail(ink)).draw(a, b, F.c.root.position, h, now / 1000, S.stats.perk === 'infernal', low || calm || own); }
-        else if (m && S.busy) magic.ranged(m, fam, A, hand, S.f.target, thin, low || own, F.P.look?.who);
+        if (S.full) ears.place(F.P.id, F, me, own); else ears.drop(F.P.id); spirit(S, F, dt, S.full && real(F)); bird(S, F, dt, S.full && real(F), when(F)); if (!ink || !S.full || !real(F)) { S.spells.length = 0; S.trail?.reset(); if (S.long) grown(S, F, null, dt, 0); continue; }
+        const h = S.f.hero, A = h.action, m = S.gear && S.blade, fam = S.stats?.family, now = when(F), thin = own ? 0.4 : 0.85; F.c.bones.hand_l.getWorldPosition(hand); const blue = S.blue || S.long ? grown(S, F, S.gear && S.blade, dt, now) : 0;
+        if (m && S.busy && fam !== 'bow' && fam !== 'book' && fam !== 'staff' && fam !== 'wand') { const m2 = m.userData.cuts === 2 && m.userData.twin || m; /* ARMS: the left of two swords */ m2.updateWorldMatrix(true, false); a.set(0, 0.13, 0).applyMatrix4(m2.matrixWorld); b.set(0, m2.userData.length || 1, 0).applyMatrix4(m2.matrixWorld); if (blue) S.light.tip(b, m2 !== m); (S.trail ||= bladeTrail(ink)).draw(a, b, F.c.root.position, h, now / 1000, S.stats.perk === 'infernal', low || calm || own); }
+        else if (m && S.busy) magic.ranged(m, fam, A, hand, S.f.target, thin, low || own, F.P.look?.who, blue);
         const f = F.fight; if (f || S.spells.length) magic.draw(S, now, { x: F.x, y: F.y, z: F.z, yaw: S.yaw, hero: f && !f.over ? { ...f.hero, dodge: h.dodge > 0, channel: (f.hero.channel || A?.kind === 'channel') && !(A?.t < A?.contact) } : {}, hand, foe: S.f.target, skill: A?.skill || 0, load: A?.skill && A.t < A.contact ? Math.min(1, A.t / A.contact) : 0, thin, low: low || own });
       }
       mirrors?.draw(dt, F => !!all.get(F)?.full && real(F), low || own, L); hounds?.draw(dt, F => !!all.get(F)?.full && real(F), low || own); wyrms?.draw(dt, F => !!all.get(F)?.full && real(F)); couriers?.draw(dt, F => !!all.get(F)?.full && real(F), low || own); if (ink) ink.finish(dt); walk.update(list, dt, own); if (!guests.p && L.some(F => F.P.guest)) guests.p = import('./mates_guest.js').then(m => { guests.o = guests.p === 0 ? null : m.createMatesGuest({ C, w }); }).catch(() => {}); guests.o?.update(L, dt, own);
     }); },
-    hide() { ink?.clear(); for (const S of all.values()) S.bear?.clear(), S.bird?.clear(); mirrors?.hide(); hounds?.hide(); wyrms?.hide(); couriers?.hide(); walk.hide(); guests.o?.hide(); for (const F of all.keys()) ears.drop(F.P.id); }, drop, dispose() { for (const F of [...all.keys()]) drop(F); walk.dispose(); guests.o?.dispose(); guests.o = null; ears.dispose(); mirrors?.dispose(); hounds?.dispose(); wyrms?.dispose(); couriers?.dispose(); ink?.dispose(); ink = magic = mirrors = hounds = wyrms = couriers = null; },
+    hide() { ink?.clear(); for (const S of all.values()) S.bear?.clear(), S.bird?.clear(), S.light?.hide(); mirrors?.hide(); hounds?.hide(); wyrms?.hide(); couriers?.hide(); walk.hide(); guests.o?.hide(); for (const F of all.keys()) ears.drop(F.P.id); }, drop, dispose() { for (const F of [...all.keys()]) drop(F); walk.dispose(); guests.o?.dispose(); guests.o = null; ears.dispose(); mirrors?.dispose(); hounds?.dispose(); wyrms?.dispose(); couriers?.dispose(); ink?.dispose(); ink = magic = mirrors = hounds = wyrms = couriers = null; },
   };
 }
