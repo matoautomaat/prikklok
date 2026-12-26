@@ -20,4 +20,4 @@ export const dip = (top, back = 0) => (x, z) => {
 // for the map, the sound and whoever looks for water: round pieces that run together
 export const PIECES = [[0, -2, 21], [14, 0, 17], [-14, 0, 17], [0, -14, 18], [15, -13, 13], [-15, -13, 13], [-22, 10, 10], [19, 8, 7]];
 // own: its picture is made in echo/snow/bay.js. drawn: the lawn is drawn in squares of a metre and a half, so under the edge of the shore it steps back; snow and ice hang over it
-export function layBay(K, C, g) { const top = g.top; g.top = dip(top); g.drawn = dip(top, 2.2); K.water(BAY.x, LEVEL, BAY.z, PIECES); C.water[C.water.length - 1].own = true; C.bay = BAY; C.bare = [{ x: BAY.x, z: BAY.z, r: 52 }]; }
+export function layBay(K, C, g) { const top = g.top; g.top = dip(top); g.drawn = dip(top, 2.2); K.water(BAY.x, LEVEL, BAY.z, PIECES); C.water[C.water.length - 1].own = true; C.bare = [{ x: BAY.x, z: BAY.z, r: 52 }]; }
