@@ -10,7 +10,7 @@ import { lairSpot } from './profile_open.js';
 export const NOTICE = 7.5, SIGN = .9, KEEPS = 11, ASK = 24, BODY = 2.8; // metres it sees you; seconds of its sign; you are out of it again; a ticket is asked; half of its body
 export const AGAIN = 600; // seconds a beaten one stays away or leaves you alone; whoever sails off and comes back finds it there again
 export const FAR_TOO_STRONG = 10; // so many levels above you it leaves the first blow to you
-export function createLair({ C, p, land, tickets, hero, sees, reach, clock }) {
+export function createLair({ C, p, land, tickets, hero, sees, reach, clock, enters = () => false }) { // enters(id): it has an entrance of its own (entrance.js): no sign first, it sleeps until that begins
   const all = (C.guards || []).filter(g => g.giant).map(g => ({ ...g, at: lairSpot(g) }));
   let eye = null, still = 0, asked = 0, T = 0; const beaten = new Map(); // id -> when it may fight again
   const keeps = g => g.notice ? g.notice + 3 : KEEPS; // a guard of a land can bring its own notice and begins (places/bellwater.js)
@@ -30,13 +30,13 @@ export function createLair({ C, p, land, tickets, hero, sees, reach, clock }) {
   function update(dt, may) {
     T += dt; still = Math.max(0, still - dt);
     const n = near(true), L = land();
-    if (L) L.realtime = id => !turns(id);
+    if (L) { L.realtime = id => !turns(id); L.enters = enters; }
     if (!n) { if (eye) { L?.calm?.(eye.g.id); eye = null; } return null; }
     if ((asked -= dt) <= 0) { asked = .25; if (L.heard(n.g.id)) tickets.want(n.g.id, [n.g.id], clock()); }
     if (eye && (eye.g !== n.g || !may || n.d > keeps(n.g))) { L.calm(eye.g.id); eye = null; } // you walked back out in time
     if (!L.body(n.g.id)) { eye = null; return null; } // a friend fights it: joining is your own choice, it never begins by itself
     if (!may || still || !ticket(n.g) || !sees(p, n.g.at)) return null;
-    if (!eye) { if (n.d < (L.fresh?.(n.g.id) ? keeps(n.g) : n.g.notice || NOTICE) && L.awake(n.g.id) && mood(n.g.id) === 'red') { eye = { g: n.g, t: 0 }; L.notice(n.g.id); } return null; }
+    if (!eye) { if (n.d < (L.fresh?.(n.g.id) ? keeps(n.g) : n.g.notice || NOTICE) && L.awake(n.g.id) && mood(n.g.id) === 'red') { eye = { g: n.g, t: 0 }; if (enters(n.g.id)) eye.t = SIGN; else L.notice(n.g.id); } return null; }
     return (eye.t += dt) >= SIGN && !(n.g.begins && n.d > n.g.begins) ? n : null; // BELLHART: it only looks until you come this near
   }
   return { near, hand, arm, update, mood, turns, ticket, won(id) { beaten.set(id, T + AGAIN); eye = null; }, rest(s) { still = Math.max(still, s); eye = null; }, begun() { eye = null; }, get eye() { return eye?.g.id || null; }, all };

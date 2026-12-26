@@ -2,7 +2,7 @@
 //   word(K, B, line)    line: [second, word, ...]
 //   voiced(tap, id)     the roar itself, a file of its own; `call(id)` fetches it as soon as you come near, so it is there in time
 import { desk } from './sound_level.js';
-const { sin, cos, PI, random } = Math, SLAG = 0x4a3f3c, GOLD = 0xffc24a, LAVA = 0xff7a2a, STONE = 0xb7aec2, WATER = 0xbfe9f2, SAND = 0xd9c39a, LEAVES = [0xe2622a, 0xf0a63a, 0xc23b2a], EARTH = { ashyoke: SLAG, empress: STONE, skerrok: SAND, bellhart: 0xa9b87a, plough: 0x8a6a4a };
+const { sin, cos, PI, random } = Math, SLAG = 0x4a3f3c, GOLD = 0xffc24a, LAVA = 0xff7a2a, STONE = 0xb7aec2, WATER = 0xbfe9f2, SAND = 0xd9c39a, LEAVES = [0xe2622a, 0xf0a63a, 0xc23b2a], EARTH = { nian: SLAG, krakel: 0x5f7f74, diepbek: WATER, donderwiek: 0x8a8fa6, holle: 0x7f86a8, ashyoke: SLAG, empress: STONE, skerrok: SAND, bellhart: 0xa9b87a, plough: 0x8a6a4a };
 const few = (K, n) => Math.ceil(n * (K.low ? .5 : 1)), some = l => l[random() * l.length | 0];
 const WORDS = {
   say: (K, B, name, vol = 1, rate = 1) => K.sound.play(name, vol, 0, rate),
@@ -19,6 +19,13 @@ const WORDS = {
   sand(K, B) { for (const b of ['chest', 'hips']) { K.bone(K.p, B, b); K.p.y += .6; for (let i = few(K, 6); i--;) K.feather(K.p, 1.8, SAND, 1.1, .26, .4); K.dust(K.p, 4, 1.4, 1.2, SAND); } },
   surf(K, B) { K.sound.play('surf', .7, .3, .8); },
   ring(K, B, k) { B.bells?.ring('l', k); B.bells?.ring('r', k * .8); K.sound.play('clank', .35 * k, 0, 1.3); },
+  // the five of the mountain (entrance_peak.js), and the breath of every roar
+  embers(K, B, n) { for (let i = few(K, n); i--;) { K.bone(K.p, B, 'chest', (random() - .5) * 3, random() * 2 - 1, random() * 2); K.feather(K.p, 2.6, some([GOLD, LAVA]), 2, .16, 1.9); } },
+  tiles(K, B, n) { for (let i = few(K, n); i--;) { K.bone(K.p, B, i % 2 ? 'spine' : 'chest', (random() - .5) * 3, random(), (random() - .5) * 2); K.feather(K.p, 2.2, some([0x4f7a6c, 0x35564e, 0x9fc4b4]), 1.2, .32, .7); } },
+  feathers(K, B, n) { for (let i = few(K, n); i--;) { K.bone(K.p, B, 'chest', (random() - .5) * 7, random() * 2, (random() - .5) * 2); K.feather(K.p, 3, i % 2 ? 0x20263c : 0x4a5890, 3, .5); } },
+  light(K, B, n) { for (let i = few(K, n); i--;) { K.bone(K.p, B, 'chest', (random() - .5) * 3, random() * 2 - 1, .6); K.feather(K.p, 1.9, some([0xcfe0ff, 0x9fb8ff, 0xffffff]), 1.8, .15, 1.6); } },
+  gust(K, B, k) { const R = B.root.position; K.p.set(R.x, R.y, R.z); K.dust(K.p, 14, B.h * .5, 6 * k, EARTH[B.id], .8); K.sound.play('swish', .6, 0, .6); },
+  wind(K, B, k) { const R = B.root.position; K.p.set(R.x, R.y, R.z); K.dust(K.p, 12, B.h * .35, 5 * k, EARTH[B.id], .7); },
   throat: (K, B, k) => B.throat?.set(k),
   bristles(K, B, k, hop) { B.bristles?.rise(k); if (hop) B.bristles?.shake(); },
 };

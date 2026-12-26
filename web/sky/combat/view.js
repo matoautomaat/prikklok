@@ -56,7 +56,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
   const tricks = createTricks({ ink, camera: w.camera }); // HIT
   const wicks = w.hall ? w.hall.paint({ hall: w.hall, beast, floor, camera: w.camera, cam, audio, ink }) : null; // WICKS: only in the dark halls; echo/wicks/enter.js brings combat/view_wicks.js
   const flashes = Array.from({ length: 48 }, () => ({ time: 0, event: null }));
-  let age = 0, prev = null, next = 0, extra, low, reduced, signs = 'b';
+  let age = 0, prev = null, risen = false, next = 0, extra, low, reduced, signs = 'b';
   function pose(fight, X, dt, options = {}) {
     extra = X;
     player.pose(fight, X, dt, options);
@@ -359,16 +359,16 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
   function frame(F, dt, events = [], options = {}) {
     const dying = impact.deaths.active; // DEATHS: they finish their fall, also when nobody fights any more
     if (!dt && F === prev && !events.length && !drop.active) { music.update(F, true); return; }
-    whose = (F?.stats || options.stats)?.who || null; age += dt; low = !!options.low; reduced = !!options.reduced; signs = options.signs || 'b';
+    const air = !F && !!options.rising; /* ENTRANCE */ whose = (F?.stats || options.stats)?.who || null; age += dt; low = !!options.low; reduced = !!options.reduced; signs = options.signs || 'b';
     const m = you.bones && gear.update(F, options, age);
     music.update(F, !dt); costume.show(F, age, options.stats); worn.show(options.stats);
     if (prev !== F) {
       for (const f of flashes) f.event = null;
       steps.reset(); judge.reset(); // DODGE
-      trail.reset(); ground.clear(); tells.clear(); tells.rest(); ink.clear(); look.clear(); cutting = charged = look.tint = null; glow.k = 0; impact.clear(); giants.clear(); tricks.clear(); prev = F; knock.ready(F);
+      trail.reset(); ground.clear(); tells.clear(); tells.rest(); ink.clear(); look.clear(); cutting = charged = look.tint = null; glow.k = 0; impact.clear(); giants.clear(risen); tricks.clear(); prev = F; knock.ready(F);
     }
-    marks.start();
-    if (F || drop.active || dying) { ink.start(low); look.start(dt, { low, reduced }); }
+    risen = air; marks.start();
+    if (F || drop.active || dying || air) { ink.start(low); look.start(dt, { low, reduced }); }
     magic.show(F, age, dt, events, low, reduced);
     if (F) {
       giants.frame(F, dt, { low, reduced }); // GIANT
@@ -387,15 +387,15 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
       tells.draw(dt); tricks.draw(F, dt, { low, reduced }); // HIT
       impact.draw(F, dt, options);
       if (!giants.ending(F.primary)) farewell.draw(F, dt, { low, reduced, height, chest: to(end, F.player, .96), leaves: e => !giants.is(e) && impact.deaths.leaving(e) });
-    } else if (dying) impact.linger(dt, options);
+    } else if (dying) impact.linger(dt, options); if (air) giants.air(dt, { low, reduced });
     if (!F) wicks?.draw(null, dt || 1 / 60, { low, reduced }); // WICKS: its music fades out when nobody fights any more
-    if (F || drop.active || dying) {
+    if (F || drop.active || dying || air) {
       drop.draw(dt || (!F ? 1 / 60 : 0), ink, { low, reduced, calm: !!F && !F.result && F.enemies.some(e => !e.dummy && e.hp > 0) }); /* FINDS */ wand.step(dt, low); ink.finish(dt);
-      if (!F && !drop.active && !impact.deaths.active) { ink.clear(); look.clear(); }
+      if (!F && !air && !drop.active && !impact.deaths.active) { ink.clear(); look.clear(); }
     }
     marks.finish(); knock.update(F, !dt);
     if (F) impact.look();
-    spells.draw(F, dt, events, { low, reduced, weapon: m || null, stats: options.stats, glow }); if (F || drop.active || dying) look.finish(); /* after the spells: they draw with it too */ glow.k = glow.k > .03 ? glow.k * Math.exp(-dt * 11) : 0; voices.update(F, dt, events, !dt); // SPELLS-1
+    spells.draw(F, dt, events, { low, reduced, weapon: m || null, stats: options.stats, glow }); if (F || drop.active || dying || air) look.finish(); /* after the spells: they draw with it too */ glow.k = glow.k > .03 ? glow.k * Math.exp(-dt * 11) : 0; voices.update(F, dt, events, !dt); // SPELLS-1
   }
   return { pose, frame, impact, giants, mine: spells.mine, warm: k => { spells.warm(); return knock.warm(k); }, /* SCREEN */ waiting: () => ink.waiting(w.look) || look.waiting(w.look) || spells.waiting(w.look) || marks.waiting(w.look), fading: e => wicks?.mine(e) ? !wicks.busy(e) : e.hp <= 0 && !giants.is(e) && impact.over(e), drop: drop.show, sound: e => music.cue(e), // GROW
    

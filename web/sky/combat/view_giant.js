@@ -166,6 +166,9 @@ export function createGiants({ ink, look, camera, cam, floor, beast, audio }) {
     top(e) { const B = beast(e), h = giantOf(e).tall; if (!B?.body) return h; K.bone(r, B, 'head'); return max(h * .95, min(h * 1.5, r.y - e.y + h * .1)); },
     frame(F, dt, o) { now = F; age += dt; habits.step(dt); ax.setFromMatrixColumn(camera.matrixWorld, 0); ay.setFromMatrixColumn(camera.matrixWorld, 1); low = !!o.low; reduced = !!o.reduced; sound.update(F, KINDS); flakesDraw(dt); perils.frame(o.others || F, dt, beast); /* PERIL */ },
     ending: e => { const s = states.get(beast(e)); return giantOf(e) && (!s || s.end < giantOf(e).endTime); },
-    clear() { for (const h of open_) h.w = 0; open_.clear(); for (const u of cuts) u.value = 0; cuts.clear(); habits.clear(); perils.clear(); states.clear(); for (const f of flakes) f.left = 0; for (const f of puffs) f.left = 0; now = null; },
+    // ENTRANCE: only what flies and lies in the air, while a giant rises and nobody fights yet (entrance.js)
+    ready(id) { sound.update({ enemies: [{ boss: id }] }, KINDS); }, // its sounds are made while you walk up to it
+    air(dt, o) { age += dt; ax.setFromMatrixColumn(camera.matrixWorld, 0); ay.setFromMatrixColumn(camera.matrixWorld, 1); low = !!o.low; reduced = !!o.reduced; flakesDraw(dt); },
+    clear(keep = false) { for (const h of open_) h.w = 0; open_.clear(); for (const u of cuts) u.value = 0; cuts.clear(); habits.clear(); perils.clear(); states.clear(); if (!keep) { for (const f of flakes) f.left = 0; for (const f of puffs) f.left = 0; } now = null; },
   };
 }
