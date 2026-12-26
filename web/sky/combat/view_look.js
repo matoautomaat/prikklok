@@ -83,7 +83,8 @@ varying vec2 p; flat varying float vKind; flat varying float vEl; flat varying f
 flat varying vec3 c0; flat varying vec3 c1; flat varying vec3 c2; flat varying vec3 c3;
 float hash(vec2 q){ q=fract(q*vec2(.1031,.1130)+seed*.37); q+=dot(q,q.yx+33.33); return fract((q.x+q.y)*q.y*7.13); }
 float noise(vec2 q){ vec2 i=floor(q),f=fract(q); f=f*f*(3.-2.*f); return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y); }
-float is(float a){ return step(abs(vEl-a),.5); }
+uniform float like; // the own colour of a character on a spell of this element: its shapes are those of the element
+float is(float a){ return step(abs((vEl>9.5?like:vEl)-a),.5); }
 void main(){
   int k=int(vKind+.5); float a=0., add=0.; vec3 c=c2; float r=length(p);
   if(k==0){
@@ -198,14 +199,14 @@ export function planeOf(way, yaw, at, camera, front = V(), side = V()) {
 
 export function createLook({ scene, camera, floor = (x, z, y) => y }) {
   const paint = []; for (const e of EL) for (const c of PALETTE[e]) paint.push(new T.Color(c));
-  const mat = new T.ShaderMaterial({ uniforms: { paint: { value: paint } }, vertexShader, fragmentShader, transparent: true, depthWrite: false, side: T.DoubleSide, toneMapped: false,
+  const mat = new T.ShaderMaterial({ uniforms: { paint: { value: paint }, like: { value: -1 } }, vertexShader, fragmentShader, transparent: true, depthWrite: false, side: T.DoubleSide, toneMapped: false,
     blending: T.CustomBlending, blendEquation: T.AddEquation, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor }); mat.forceSinglePass = true;
   const low_ = mat.clone(); low_.uniforms = mat.uniforms; low_.polygonOffset = true; low_.polygonOffsetFactor = -2; low_.polygonOffsetUnits = -2; low_.forceSinglePass = true;
   const flat = low_.clone(); flat.uniforms = mat.uniforms; flat.depthTest = false; flat.forceSinglePass = true;
   const under = batch(scene, low_, 'look-ground', 3.6), over = batch(scene, mat, 'look-air', 6.4), glass = batch(scene, flat, 'look-glass', 3.4);
   const cuts = Array.from({ length: CUTS }, () => ({ on: false, at: V(), front: V(), side: V() })), loose = Array.from({ length: LOOSE }, () => ({ left: 0, at: V(), v: V() }));
   const right = V(), up = V(), back = V(), UP = new T.Vector3(0, 1, 0), a = V(), b = V(), c = V(), d = V(), ax = V(), ay = V(), e = V();
-  let nc = 0, nl = 0, struck = 0, low = false, reduced = false, step = 0, still = 0, dark = null, lined = null, age = 0;
+  let nc = 0, nl = 0, struck = 0, low = false, reduced = false, step = 0, still = 0, dark = null, lined = null, age = 0, likes = null; // likes: whose shapes 'own' has
   const id = el => max(0, EL.indexOf(elementOf(el)));
 
   function quad(to, x, ex, ey, w, h, k, el, u, seed, power, e = 0, along = false) { // along: the shape runs from 0 to 1 in x
@@ -265,7 +266,7 @@ export function createLook({ scene, camera, floor = (x, z, y) => y }) {
     el = elementOf(el); n = few(n);
     for (let i = 0; i < n; i++) {
       const h = dir ? atan2(dir.x, dir.z) + (random() - .5) * 2.1 : i / n * TAU + random(), q = .6 + random() * .8, x = sin(h), z = cos(h), s = size * (.7 + random() * .6); b.set(at.x + x * r * random(), at.y + (random() - .5) * r, at.z + z * r * random());
-      switch (el) {
+      switch (el === 'own' && likes || el) {
         case 'fire': throw_('flame', b, a.set(x * 1.1 * q, (1.2 + random()) * rise, z * 1.1 * q), el, .15 * s, .27 * s, .3 + random() * .2, { turn: (random() - .5) * .7, drag: 2, grow: .3 }); if (i % 2) throw_('star', b, a.set(x * 2 * q, 2.4 * q * rise, z * 2 * q), el, .05 * s, .05 * s, .5, { g: -1, drag: 2.4 }); break;
         case 'water': throw_('drop', b, a.set(x * 2.4 * q, (2 + random() * 1.4) * rise, z * 2.4 * q), el, .065 * s, .085 * s, .5, { g: 11, turn: 0 }); break;
         case 'ice': throw_('shard', b, a.set(x * 3 * q, (1.5 + random()) * rise, z * 3 * q), el, .07 * s, .15 * s, .42, { g: 9, spin: (random() - .5) * 12 }); if (i % 3 === 0) throw_('mist', b, a.set(x * .6, .3, z * .6), el, .3 * s, .3 * s, .5, { grow: .6, drag: 2 }); break;
@@ -334,7 +335,7 @@ export function createLook({ scene, camera, floor = (x, z, y) => y }) {
     if (lined) { const u = lined.t / lined.life, n = low ? 18 : 30; for (let i = 0; i < n; i++) { const h = i / n * TAU + (Math.floor(age * 24) * 1.7 + i * 7.1) % .2, x = cos(h), y = sin(h), i0 = .62 + .24 * ((i * 37 % 11) / 11), w = .018, q = (l, s, t) => glass.v(x * l - y * w * s, y * l + x * w * s, .5, t, s, K.line, 6, u, i, lined.power, 0); q(i0, -1, 0); q(1.6, -1, 1); q(1.6, 1, 1); q(i0, -1, 0); q(1.6, 1, 1); q(i0, 1, 0); } if ((lined.t += step) >= lined.life) lined = null; }
     under.finish(); over.finish(); glass.finish();
   }
-  return { own(ramp) { [4, 3, 2, 1].forEach((k, i) => paint[EL.indexOf('own') * 4 + i].set(PALETTE.own[i] = ramp[k])); }, tint: null, /* the element of the cut that is on its way: its star and sparks take the same colour */ slash, thrust, strike, hit, burst, ground, floor: drawing, column, fog, glitter, gather, release, put, throw: throw_, start, finish, hold(s) { still = max(still, s); },
+  return { own(ramp, as = null) { likes = as && elementOf(as) !== 'own' ? elementOf(as) : null; mat.uniforms.like.value = likes ? id(likes) : -1; [4, 3, 2, 1].forEach((k, i) => paint[EL.indexOf('own') * 4 + i].set(PALETTE.own[i] = ramp[k])); }, tint: null, /* the element of the cut that is on its way: its star and sparks take the same colour */ slash, thrust, strike, hit, burst, ground, floor: drawing, column, fog, glitter, gather, release, put, throw: throw_, start, finish, hold(s) { still = max(still, s); },
     dim(power, at, life = .8) { dark = { power, at: at.clone(), life, t: 0 }; }, lines(power = 1, life = .35) { if (!reduced) lined = { power, life, t: 0 }; },
     get busy() { return cuts.some(s => s.on) || loose.some(m => m.left > 0) || !!dark || !!lined; }, get size() { return over.count + under.count + glass.count; },
     waiting: look => [under, over, glass].some(q => look?.isWaiting?.(q.mesh)),

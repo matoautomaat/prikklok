@@ -62,7 +62,7 @@ test('half way it changes once, loudly, not for the first animals, not in a grou
 
 test('a stronger animal hits harder, a beginner notices nothing of it, giants have their own measure', () => {
   const at = (mine, foe, more = {}) => weightOf({ stats: { level: mine } }, { level: foe, ...more });
-  assert.equal(at(1, 1), 1); assert.equal(at(1, 4), 1); assert.ok(at(8, 8) > 1 && at(8, 8) < 1.15); assert.ok(at(8, 11) > at(8, 8) && at(8, 40) === at(8, 60)); assert.ok(at(20, 20) > 1.3 && at(35, 35) > at(20, 20) && at(35, 35) < 2.6); // harder since 25-12-2026, the owner's wish
+  assert.equal(at(1, 1), 1); assert.equal(at(1, 2), 1); assert.ok(at(3, 3) < 1.3); assert.ok(at(8, 8) > 1.5 && at(8, 8) < 2.6); assert.ok(at(8, 11) > at(8, 8) && at(8, 40) > 3); assert.ok(at(20, 20) > 1.3 && at(35, 35) > 1.8 && at(35, 35) < 4.5); // harder since 25-12-2026, and again 26-12 (rt_keen.js), the owner's wish
   assert.ok(at(35, 35, { pack: 3 }) < at(35, 35), 'one of a group hits less hard'); assert.equal(at(20, 20, { life: 1 }), at(20, 20, { life: 1, level: 20 })); assert.ok(at(20, 20, { life: 1 }) < at(20, 20), 'Lantern Deep has its own measure');
   for (const boss of Object.keys(HARDER.giant)) { const k = HARDER.giant[boss];
     if (!Array.isArray(k)) { assert.equal(at(8, 40, { boss }), k); assert.ok(k > 1 && k <= 1.7); continue; }
@@ -93,8 +93,9 @@ const mean = l => l.reduce((a, b) => a + b, 0) / l.length;
 test('reading pays: whoever answers is at least a tenth faster and loses less than half; whoever only strikes wins as a beginner, and later no longer always', () => {
   for (const level of [1, 8, 20]) {
     const all = reads => Object.keys(KITS).flatMap(s => [1, 2].map(seed => play(s, level, level, seed, reads))), stand = all(false), read = all(true), say = JSON.stringify([level, mean(stand.map(r => r.t)), mean(read.map(r => r.t)), mean(stand.map(r => r.lost)), mean(read.map(r => r.lost))]);
-    assert.ok((level > 8 || stand.every(r => r.win)) && read.every(r => r.win), say); // the owner, 25-12: "way too easy"
-    assert.ok(mean(read.map(r => r.t)) < .9 * mean(stand.map(r => r.t)), say); assert.ok(mean(read.map(r => r.lost)) < .5 * mean(stand.map(r => r.lost)), say);
+    assert.ok((level > 1 || stand.every(r => r.win)) && read.filter(r => r.win).length >= read.length * .97, say); // the owner, 25-12 and 26-12: "way too easy"
+    if (level > 1) assert.ok(stand.filter(r => r.win).length < stand.length * .9, say); else assert.ok(mean(read.map(r => r.t)) < .9 * mean(stand.map(r => r.t)), say); // later it goes down before it is done
+    assert.ok(mean(read.map(r => r.lost)) < .5 * mean(stand.map(r => r.lost)), say);
   }
 });
 test('the same keys give the same fight, to the last number', () => {
