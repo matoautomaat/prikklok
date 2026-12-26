@@ -13,7 +13,7 @@ function crop(l, n, h) { const a = [], N = []; for (let i = 0; i < n; i++) { con
 
 export function country({ C, w, look, low, part: lay, glow, COL, root, lathe }) {
   const BIG = ['house', 'stilt', 'temple'], part = (name, f, far) => lay(name, f, low && !BIG.includes(name) ? far * .62 : far); // on a phone only what stands out against the sky is drawn from far
-  const O = C.country, g = C.ground, blob = low ? new T.IcosahedronGeometry(1, 1) : new T.IcosahedronGeometry(1, 2);
+  const O = C.country, g = C.ground, blob = low ? new T.IcosahedronGeometry(1, 1) : new T.IcosahedronGeometry(1, 2), tuft = low ? new T.IcosahedronGeometry(1, 0) : blob;
   const put = (M, c, x, y, z, s, yaw = 0) => M.put(blob, c, x, y, z, { s, yaw });
   // ---- the village: cream walls on a stone foot, dark beams, roofs of clay, a porch
   const house = (M, { x, y, z, q, w: W = 1.9, d: D = 1.9, f }, G = null, H = 2.7) => {
@@ -40,16 +40,16 @@ export function country({ C, w, look, low, part: lay, glow, COL, root, lathe }) 
   // ---- the temple under water
   part('temple', M => {
     const { x, z, r } = TEMPLE; for (let i = 0; i < 6; i++) { const e = r + 3.2 - i * 1.7, n = 9; for (let k = 0; k < n; k++) { const a = PI + (k - (n - 1) / 2) * 1.7 / e, u = x + sin(a) * e, v = z + cos(a) * e; M.slab(i % 2 ? COL.stone : COL.stone2, u, g(u, v) + .16, v, 1.72, .5, 1.6, { yaw: a, r: .1 }); } } // stairs that go on under the water
-    for (const [a, y, b, h] of O.columns) { M.put(lathe([[.56, 0], [.5, .4], [.44, h + .3]], 9), 0xe9e0cc, a, y - .3, b); M.slab(COL.stone2, a, y + .3, b, 1.5, .5, 1.5, { r: .15 }); if (h > 4) M.slab(COL.stone2, a, y + h + .3, b, 1.4, .4, 1.4, { r: .15 }); else M.slab(COL.stone2, a + 1.6, y + .5, b + .7, .9, .9, 1.7, { r: .3, yaw: h }); put(M, MOSS[1], a + .3, y + h * .55, b + .3, [.32, .5, .32]); }
+    for (const [a, y, b, h] of O.columns) { M.put(lathe([[.56, 0], [.5, .4], [.44, h + .3]], 9), 0xe9e0cc, a, y - .3, b); M.slab(COL.stone2, a, y + .3, b, 1.5, .5, 1.5, { r: .15 }); if (h > 4) M.slab(COL.stone2, a, y + h + .3, b, 1.4, .4, 1.4, { r: .15 }); else M.slab(COL.stone2, a + 1.6, y + .5, b + .7, .9, .9, 1.7, { r: .3, yaw: h }); M.put(tuft, MOSS[1], a + .3, y + h * .55, b + .3, { s: [.32, .5, .32] }); }
     M.slab(COL.cream, x, UP + .1, z, 3.8, 3.4, 3.8, { r: .2 }); for (const a of [-1.8, 1.8]) for (const b of [-1.8, 1.8]) M.beam(COL.red, [x + a, UP - 3.3, z + b], [x + a, UP + .4, z + b], .2); M.roof(x, UP + .15, z, 3.4, 3.4, 2, { up: .7, top: .1 }); M.ball(COL.ridge, x, UP + 2.3, z, .3);
-  }, 190);
+  }, low ? 130 : 190);
   // ---- blossom, round gates with a wind bell
   part('petals', M => O.blossoms.forEach(([x, z], j) => { for (let i = 0; i < 9; i++) { const a = i * 2.4 + j, r = .8 + (i * 5 % 9) * .3, u = x + sin(a) * r, v = z + cos(a) * r; M.put(new T.CircleGeometry(.13, 4).rotateX(-PI / 2), PINK[i % 3], u, g(u, v) + .05, v, { yaw: a }); } }), 34);
   part('gates', M => { for (const [x, y, z, a] of O.gates) { M.put(new T.TorusGeometry(3, .38, low ? 5 : 8, 20).translate(0, 2.3, 0), COL.cream, x, y, z, { yaw: a }); const at = e => [x + cos(a) * e, z - sin(a) * e]; for (const e of [-1, 1]) { const [u, v] = at(e * 4.3); M.box(COL.cream, u, y + 1.1, v, 2.4, 2.4, .5, { yaw: a }); M.box(CLAY, u, y + 2.4, v, 2.6, .22, .9, { yaw: a }); } M.bell(x, y + 5, z, .38); } }, 130);
   part('walls', M => { for (const [x, z, l, q] of O.walls) for (let i = 0; i < l * 2; i++) { const u = q ? x : x - l + i + .5, v = q ? z - l + i + .5 : z; M.slab(i % 3 ? COL.stone : COL.stone2, u, g(u, v) + .68 + (i * 5 % 3) * .06, v, q ? .7 : .98, .95, q ? .98 : .7, { r: .2 }); } for (const [x, z, s, a] of O.hay) M.put(new T.CylinderGeometry(.95, .95, 1.4, low ? 9 : 14).rotateZ(PI / 2), 0xe3c264, x, g(x, z) + .85, z, { yaw: a }); }, 95);
   // ---- the old wood
   // only the foot of it: the crown is a tree of nature.js (tree_elder), many times as large
-  O.elders.forEach(([x, z, s, a]) => part('elder', M => { const y = g(x, z), r = 1.35 + .4 * s; M.put(lathe([[r * 1.7, 0], [r * 1.14, 1.3], [r * .92, 3.4], [r * .74, 7.5]], low ? 9 : 13), BARK, x, y - .3, z); for (let k = 0; k < 6; k++) { const b = a + k * 1.047 + (k % 2) * .2, e = r * (2.3 + k % 3 * .4), at = (d, h) => [x + sin(b) * d, y + h, z + cos(b) * d]; M.beam(k % 2 ? BARK : 0x7a5f48, at(r * .7, 2.3), at(e * .7, .55), .4, true); M.beam(k % 2 ? BARK : 0x7a5f48, at(e * .7, .55), at(e * 1.15, -.35), .3, true); put(M, MOSS[k % 3], ...at(r * 1.02, 1.1 + k * .5), [.5, .3, .5], b); } }, 150));
+  O.elders.forEach(([x, z, s, a]) => part('elder', M => { const y = g(x, z), r = 1.35 + .4 * s; M.put(lathe([[r * 1.7, 0], [r * 1.14, 1.3], [r * .92, 3.4], [r * .74, 7.5]], low ? 9 : 13), BARK, x, y - .3, z); for (let k = 0; k < 6; k++) { const b = a + k * 1.047 + (k % 2) * .2, e = r * (2.3 + k % 3 * .4), at = (d, h) => [x + sin(b) * d, y + h, z + cos(b) * d]; M.beam(k % 2 ? BARK : 0x7a5f48, at(r * .7, 2.3), at(e * .7, .55), .4, true); M.beam(k % 2 ? BARK : 0x7a5f48, at(e * .7, .55), at(e * 1.15, -.35), .3, true); M.put(tuft, MOSS[k % 3], ...at(r * 1.02, 1.1 + k * .5), { s: [.5, .3, .5], yaw: b }); } }, low ? 95 : 150));
   part('ferns', M => { const leaf = new T.BufferGeometry(), P = []; for (const [x, y, z, w] of [[0, .42, .4, .1], [0, .52, .75, .08]]) P.push(-w, y - .3, z - .35, w, y - .3, z - .35, 0, y, z, w, y - .3, z - .35, -w, y - .3, z - .35, 0, y, z); leaf.setAttribute('position', new T.Float32BufferAttribute(P, 3)); leaf.setAttribute('normal', new T.Float32BufferAttribute(P.map((_, i) => (i % 3 === 1 ? 1 : .2)), 3)); O.ferns.forEach(([x, z, s, a]) => { for (let k = 0; k < 9; k++) M.put(leaf, MOSS[k % 3], x, g(x, z) - .1, z, { yaw: a + k * .698, s: .8 + s * .6 }); }); }, 52);
   part('stalks', M => O.shrooms.forEach(([x, z, s, a]) => { for (let k = 0; k < 3; k++) { const u = x + sin(a + k * 2) * .35 * k, v = z + cos(a + k * 2) * .35 * k, h = .35 + s * .4 - k * .1; M.beam(0xe8dcc4, [u, g(u, v) - .1, v], [u, g(u, v) + h, v], .06); } }), 44); glow('caps', G => O.shrooms.forEach(([x, z, s, a]) => { for (let k = 0; k < 3; k++) { const u = x + sin(a + k * 2) * .35 * k, v = z + cos(a + k * 2) * .35 * k, h = .35 + s * .4 - k * .1; G.put(lathe([[.24, 0], [.2, .1], [0, .2]], 7), 0x8fe0d2, u, g(u, v) + h, v); } }), 60);
   // ---- the moor: standing stones, heather
@@ -67,6 +67,6 @@ export function country({ C, w, look, low, part: lay, glow, COL, root, lathe }) 
         o.position.set(q.x, g(q.x, q.z) + (q.go ? abs(sin(time * 9 + q.s * 30)) * .05 : 0), q.z); o.rotation.set(q.go ? 0 : .13 + .04 * sin(time * 3 + q.s * 20), q.a, 0); o.scale.setScalar(q.s); o.updateMatrix(); sheep.setMatrixAt(n++, o.matrix); }
       sheep.count = n; sheep.visible = n > 0; if (n) sheep.instanceMatrix.needsUpdate = true;
     },
-    dispose() { blob.dispose(); },
+    dispose() { blob.dispose(); tuft.dispose(); },
   };
 }

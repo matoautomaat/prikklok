@@ -98,7 +98,7 @@ export function makeCourse({ level = 2 } = {}) {
   C.late = () => { if (C.late.done) return; C.late.done = true; raise(C); }; // SPIRE
 
   // ---- where you begin, and where you stand again after a fall
-  C.start = { x: 0, y: 0, z: 40, yaw: PI }; C.jetty = { x: 0, y: 0, z: 50, yaw: 0 }; harbour(C, 'bellwater'); turtle(C, { ...L.MIDDLE, y: 0, size: L.SIZE, yaw: 0 });
+  C.start = { x: 0, y: 0, z: 40, yaw: PI }; C.jetty = { x: 0, y: 0, z: 50, yaw: 0 }; harbour(C, 'bellwater'); turtle(C, { ...L.MIDDLE, y: 0, size: L.SIZE, yaw: 0, rim: .43 });
   for (const [x, z] of [[0, 40], ...L.LEGS.filter(l => l.id !== 'bay' && l.id !== 'bells').map(l => l.pts.at(-1)), [54.5, -223.5], [STAND.x, STAND.z]]) K.checkpoint({ x, y: x === L.HANGING.x ? GORGE : at(x, z), z, hx: 3, hz: 3 });
   const AREA = [['bw_wharf', 0, 30, 'meadow'], ['bw_marsh', -134, -34, 'mist'], ['bw_village', -154, -166, 'golden'], ['bw_orchard', -20, -112, 'morning'], ['bw_grove', 166, -112, 'dusk'], ['bw_gorge', 120, -158, 'mist'], ['bw_bridge', 122, -174, 'windy'], ['bw_shelf', 50, -228, 'windy'], ['bw_bells', STAG.x, STAG.z, 'mist'], ['bw_spire', MID.x, MID.z - 20, 'windy']];
   const TUNE = { bw_wharf: 'camp', bw_marsh: 'falls', bw_village: 'ember', bw_orchard: 'meadow', bw_grove: 'grove', bw_gorge: 'falls', bw_bridge: 'crags', bw_shelf: 'crags', bw_bells: 'moon', bw_spire: 'crags' }; // which of the tunes of echo/music.js, with its birds and leaves
