@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, statSync } from 'node:fs';
 import * as THREE from '../../web/vendor/three-0.188.0/three-wok.min.js';
-import { DANCES, SIX, fresh, poseOf } from '../../web/sky/echo/dances.js';
+import { DANCES, SIX, beatOf, fresh, poseOf, tempo } from '../../web/sky/echo/dances.js';
 import { createDancer } from '../../web/sky/echo/dance_body.js';
 import { ALONE, BESIDE, places } from '../../web/sky/echo/dance_fan.js';
 import { lengthOf, LEAD } from '../../web/sky/echo/dance_song.js';
@@ -38,4 +38,7 @@ test('nobody changes places in the middle of the pose, and only this dance has p
 test('the song: small, in the list, long enough, and the parts of the dance are the beats of the drum', () => {
   const file = new URL('../../web/sky/assets/song/fan.mp3', import.meta.url), b = readFileSync(file); assert.ok(statSync(file).size < 200000); assert.ok(FILES['song/fan.mp3']); let i = 0, n = 0; while (i + 4 < b.length) { assert.equal(b[i], 0xff); i += Math.floor(144000 * [0, 32, 40, 48, 56, 64, 80, 96, 112, 128][b[i + 2] >> 4] / 44100) + (b[i + 2] >> 1 & 1); n++; }
   assert.equal(Math.round(lengthOf(K) * 44100 * 1e6) / 1e6, 756000); assert.ok((n - 1) * 1152 / 44100 >= lengthOf(K) + 2 * LEAD); for (const q of [1, 2, 3, 5]) assert.ok(Math.min(at(q).L[1], at(q).R[1]) < 1.03, 'a fist is down on ' + q);
+});
+test('where a DJ plays a dance with its own song keeps its own beat, the others go on his', () => {
+  const ms = 1.8e12 + 4321; try { tempo.bpm = 96; for (const k of Object.keys(DANCES)) { const d = DANCES[k], b = ms / 60000 * (d.song ? d.bpm : 96) % d.beats; assert.ok(Math.abs(beatOf(d, ms) - b) < 1e-6, k); } } finally { tempo.bpm = 0; }
 });

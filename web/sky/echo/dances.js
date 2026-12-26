@@ -71,8 +71,8 @@ export const DANCES = {
 };
 export const NAMES = Object.keys(DANCES), SIX = NAMES.filter(k => !DANCES[k].song), WORD = 'dance.';
 export const danceOf = w => { const k = typeof w === 'string' && w.startsWith(WORD) ? w.slice(WORD.length) : ''; return Object.hasOwn(DANCES, k) ? k : ''; }; // what a friend's page says he does: one of ours, or nothing
-export const tempo = { bpm: 0 }; // where a DJ plays, every dance goes on his beat (beach/dj.js); 0: on its own
-export const beatOf = (d, ms) => { const b = ms / 60000 * (tempo.bpm || d.bpm) % d.beats; return b < 0 ? b + d.beats : b; };
+export const tempo = { bpm: 0 }; // where a DJ plays, every dance goes on his beat (beach/dj.js), but not one with a song of its own; 0: on its own
+export const beatOf = (d, ms) => { const b = ms / 60000 * (!d.song && tempo.bpm || d.bpm) % d.beats; return b < 0 ? b + d.beats : b; };
 // between two parts of a dance the hands are somewhere else: the body goes there in a twentieth of a second instead of at once. The dance is asked that much earlier, so it stays on the beat
 export const LAG = 0.045; export function follow(P, to, dt) { const k = 1 - Math.exp(-dt / LAG); for (const n in P) if (n === 'spin') P.spin = to.spin; else if (Array.isArray(P[n])) for (let i = 0; i < P[n].length; i++) P[n][i] += (to[n][i] - P[n][i]) * k; else P[n] += (to[n] - P[n]) * k; return P; }
 const P0 = fresh(); export const poseOf = (k, b, P = P0, G = undefined) => { DANCES[k].pose(b, clear(P), G); return P; };

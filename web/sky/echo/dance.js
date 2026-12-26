@@ -3,11 +3,7 @@
 // Your friends hear of it by the one word that already tells them what you do (mates_say.js, `doing`): 'dance.sunny'. An older page simply sees you stand.
 //   const D = createDance({ root, ui, t, X, p, w, same, audio, mates, may, pals })     mates() friends.js or null     may() you stand free     pals() your animals that walk along
 //     D.word for `busy` of friends.js     D.mate(F, V, dt) from friends.js, before a friend is drawn     D.offer(F) the button "Dance along", or null     D.start(k) D.stop()
-<<<<<<< HEAD
-import { DANCES, NAMES, SIX, WORD, danceOf, beatOf } from './dances.js';
-=======
-import { DANCES, NAMES, WORD, danceOf, beatOf, tempo } from './dances.js';
->>>>>>> origin/main
+import { DANCES, NAMES, SIX, WORD, danceOf, beatOf, tempo } from './dances.js';
 import { createDancer } from './dance_body.js';
 import { doingOf } from './mates_say.js';
 import { popOf, sheet } from './online.js';
@@ -38,12 +34,8 @@ export function createDance({ root, ui, t, X, p, w, same, audio, mates = () => n
   }
   function stop() { if (!dance) return; dance = ''; me.set(''); if (X.anim === 'idle') X.anim = null; X.face = undefined; if (X.look === me.eyes) X.look = undefined; icon(false); }
   function music(k, vol) { // an eighth is written a moment before it sounds, so a slow picture does not make it stumble
-<<<<<<< HEAD
-    const M = !!k; if (M !== hush) { hush = M; audio.music?.(M ? 'off' : 'walk'); } if (k !== tune) { tune = k; beat = -1; } const rec = k && DANCES[k].song && !song.failed(DANCES[k]); song.play(rec ? DANCES[k] : null, vol); if (!k || rec) return;
-=======
-    if (tempo.bpm) { hush = false; tune = ''; return; } // the DJ plays: you dance on that
-    const M = !!k; if (M !== hush) { hush = M; audio.music?.(M ? 'off' : 'walk'); } if (k !== tune) { tune = k; beat = -1; } if (!k) return;
->>>>>>> origin/main
+    const rec = k && DANCES[k].song && !song.failed(DANCES[k]); if (tempo.bpm && !DANCES[k]?.song) { if (hush && !audio.quiet) audio.music?.('walk'); hush = false; tune = ''; return song.play(null); } // the DJ plays: you dance on that, but a dance with a song of its own keeps it (the DJ waits)
+    const M = !!k; if (M !== hush) { hush = M; audio.music?.(M ? 'off' : 'walk'); } if (k !== tune) { tune = k; beat = -1; } song.play(rec ? DANCES[k] : null, vol); if (!k || rec) return;
     const d = DANCES[k], len = 30000 / d.bpm, ahead = 160, i = Math.floor((clock() + ahead) / len); if (i === beat) return; const late = beat < 0 || i - beat > 2 || i < beat; beat = i; if (late) return; const n = d.beats * 2; audio.play?.('dance_beat', { dance: k, i: ((i % n) + n) % n, at: Math.max(0, (i * len - clock()) / 1000), vol });
   }
   function together(figs) { // the places in a pose that they make together: everybody works it out for everybody
