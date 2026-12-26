@@ -201,6 +201,8 @@ export const LANDS = {
     { id: 'bw_wreck', kind: 'wreck', level: 9 },
     { id: 'bw_ruin', kind: 'ruin', level: 12 },
     { id: 'bw_tree', kind: 'tree', level: 13 },
+    { id: 'bw_gate_orchard', kind: 'gate', level: 10 },
+    { id: 'bw_gate_root', kind: 'gate', level: 16 },
   ] },
   skerry: { HOMES: [
     { id: 'sk_dune', area: 'meadow', x: -34, y: 0, z: 28, r: 2.6, slots: 2, kind: 'grass', busy: 1 },

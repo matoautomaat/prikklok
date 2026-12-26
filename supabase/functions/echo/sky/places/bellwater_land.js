@@ -29,6 +29,7 @@ export const RIDGES = {
 };
 export const SLOPES = { // foot [x, z, y], head [x, z, y]
   field1: [[-200, -75, 0], [-200, -89.6, FIELDS[0]]], field2: [[-124, -107, FIELDS[0]], [-124, -121.5, FIELDS[1]]], village: [[-190, -128, FIELDS[1]], [-190, -142.6, VILLAGE]], down: [[-86, -158, UP], [-109.6, -162, VILLAGE]],
+  orchard: [[-10, -53.6, 0], [-10, -71.1, UP]], root: [[186, -52.2, 0], [186, -69.7, UP]], // through the cliff; a gate at the head of each opens from above (bellwater_country.js)
   ledge1: [[133.4, -155, UP], [133.4, -184, 14]], ledge2: [[137.8, -184, 14], [137.8, -156, GORGE]], shelf: [[69.5, -199.2, GORGE], [69.5, -221, EYRIE]], bells: [[9.5, -225, MOOR], [31, -225, EYRIE]],
 };
 export const HANGING = { x: 122, z: -172, y: GORGE, hx: 19, w: 1.7 }, TEMPLE = { x: 0, z: -104, r: 13, deep: 3.4 };
@@ -45,9 +46,12 @@ export const LEGS = [
 export const ROADS = Object.fromEntries(LEGS.map(l => [l.id, l.pts]));
 export const RIVERS = { upper: [[121, -199], [118, -180], [112, -160], [100, -141], [84, -124], [74, -108], [72, -92], [70, -75]], lower: [[67, -62], [54, -52], [42, -42], [28, -32], [14, -18], [6, -4], [5, 8], [10, 18], [20, 27], [32, 36], [42, 46]] };
 export const LAKES = [[-94, 4, 10], [-134, -58, 10], [-136, -20, 9], [-176, -14, 9], [-100, -52, 8]]; // broad and shallow; the pool of the Croaker is POOL
+// the reed boat: down the river from under the waterfall to the ford by the wharf, and back; its corners cut twice, so that it goes in bends
+const round = l => [l[0], ...l.slice(1).flatMap(([c, d], i) => { const [a, b] = l[i]; return [[a + (c - a) / 4, b + (d - b) / 4], [a + (c - a) * .75, b + (d - b) * .75]]; }), l.at(-1)];
+export const BOAT = round(round([[60, -57], ...RIVERS.lower.slice(1, -2), [27, 32]]));
 export const SHORT = [
   [['Bell rail', '钟塔滑轨'], 'rail', [[-100, -234], [-100, -34]]], [['Over the roofs', '屋顶小路'], 'glide', [[-66, -234], [-46.5, -214.5], [-44.6, -187.4], [-50, -161]]], [['Wind chime lift', '风铃升风'], 'lift', [[-128, -182], [-112, -198]]],
-  [['Orchard gate', '果园小门'], 'gate', [[-10, -56], [-8, -78]]], [['Root gate', '树根小门'], 'gate', [[186, -62], [186, -80]]], [['Reed boat', '芦苇小船'], 'boat', [[-88, 14], [-104, -46], [-128, -50], [-136, -8], [-172, -16]]],
+  [['Orchard gate', '果园小门'], 'gate', [[-10, -53.6], [-10, -78]]], [['Root gate', '树根小门'], 'gate', [[186, -52.2], [186, -77]]], [['Reed boat', '芦苇小船'], 'boat', BOAT],
 ];
 export const PLACES = [
   [['Bellwater Wharf', '钟水码头'], 0, 40, 'main'], [['Bell Spire', '钟石峰'], 190, 18.5, 'main'], [['Pearl Croaker', '珠蟾'], -190, -58, 'giant'], [['Terrace Village', '梯田村'], -154, -168, 'main'], [['Drowned Temple', '沉水寺'], 0, -104, 'main'], [['Seven Small Beds', '七张小床'], -70, -118, 'princess'],

@@ -53,7 +53,8 @@ Each row one region, at noon, in the evening and at night, at the low setting: v
 
 ## Quick ways and the loop
 - Works: the bell rail, from the tower over the whole west down to the lakes, 200 m. The roofs, from the tower down to the orchards. The wind chime lift between village and moor: it opens from above, so it closes the loop and never skips the levels the first time.
-- Planned: the orchard gate and the root gate, stairs through the cliff that open from above; a reed boat over the lakes.
+- Works: two stairs through the cliff, from the pastures to the orchards and from the bay to the old wood. A gate stands at the head of each and its bar is on the upper side: it opens from above, once, for good.
+- Works: the reed boat, on the river from under the waterfall to the ford by the wharf, 121 m, both ways. Step on and it goes; wait on the bank and it comes to you. It goes on the river and not over the lakes, because the lakes are ponds with land between them.
 
 ## What stays where it was, and what moves
 Stays: harbour, start and jetty. Everything else moved as whole pieces (`MOVED`), with the same ids: giants, tower, spire, both princesses with their steps, animals, finds. Saves keep ids and steps, so nothing found or beaten is lost.

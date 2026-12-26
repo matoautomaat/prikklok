@@ -1,7 +1,8 @@
 // Bellwater Reach: the whole road can be walked, both ways home work without any help, and the lift only blows when the chime has rung.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { LEGS } from '../../web/sky/places/bellwater_land.js';
+import * as L from '../../web/sky/places/bellwater_land.js';
+const { LEGS } = L;
 import { makeCourse, ROAD, BAY, OUTER, ROOFS, ROOF, RAIL, TOP, TOWER, HOIST, LIFT, SHELF, BELLS, STAG, TEXTS } from '../../web/sky/places/bellwater.js';
 import { safe, settle } from '../../web/sky/places/big.js';
 import { newRunner, createRace, DT, floorAt } from '../../web/sky/sim.js';
@@ -56,4 +57,16 @@ test('every region has a light and a tune that exist', async () => {
 test('the things to discover leave the corners of the princesses and each other alone', async () => {
   const { TALES } = await import('../../web/sky/echo/rules/tales.js'), { ROOM } = await import('../../web/sky/places/discover.js'); assert.ok(C.discover.length >= 9);
   for (const q of C.discover) { for (const t of TALES) if (t.land === 'bellwater') assert.ok(far([q.x, q.z], t.at) > t.r + ROOM[q.kind], `${q.id} stands in the corner of ${t.id}`); for (const o of C.discover) if (o !== q) assert.ok(far([q.x, q.z], [o.x, o.z]) > ROOM[q.kind] + ROOM[o.kind], `${q.id} ${o.id}`); }
+});
+test('two stairs go through the cliff, each with a gate at its head that shuts it', () => {
+  for (const [id, stair] of [['bw_gate_orchard', L.SLOPES.orchard], ['bw_gate_root', L.SLOPES.root]]) {
+    const q = C.discover.find(e => e.id === id), [[x, z, low], [u, v, high]] = stair; assert.ok(q?.door, id); assert.ok(Math.abs(C.ground(x, z + 1) - low) < .4 && Math.abs(C.ground(u, v - 2) - high) < .4, id + ' starts and ends on the ground');
+    assert.ok(q.z < v && v - q.z < 8 && Math.abs(q.x - u) < 1 && q.yaw === 0, id + ' stands above its stairs and looks down them'); for (const s of [-1, 1]) assert.ok(C.solids.filter(e => e.name === 'rock' && Math.sign(e.x - q.x) === s && far([e.x, e.z], [q.x, q.z]) < 8).length >= 3, id + ' has rocks beside it');
+  }
+});
+test('the reed boat stays on the water, touches nothing, and you can step on it at both ends', () => {
+  const wet = (x, z) => C.water.some(q => q.y < 0 && q.blobs.some(([a, b, r]) => far([q.x + a, q.z + b], [x, z]) < r)), B = L.BOAT, r = C.raft; let long = 0;
+  for (let i = 1; i < B.length; i++) { const n = far(B[i - 1], B[i]); long += n; for (let d = 0; d <= n; d += 1) { const x = B[i - 1][0] + (B[i][0] - B[i - 1][0]) * d / n, z = B[i - 1][1] + (B[i][1] - B[i - 1][1]) * d / n; assert.ok(wet(x, z), `dry at ${x} ${z}`); assert.ok(C.ground(x, z) < r.y - .3, `it scrapes at ${x} ${z}`);
+    for (const s of C.solids) if (['box', 'cyl'].includes(s.kind) && s !== r.solid && s.y > r.y - .3 && s.y - s.h < 2.4) { const c = Math.cos(s.yaw || 0), k = Math.sin(s.yaw || 0), u = x - s.x, v = z - s.z, X = Math.abs(u * c - v * k), Z = Math.abs(u * k + v * c); /* in its own turn */ assert.ok(Math.hypot(Math.max(0, X - (s.hx || s.r)), Math.max(0, Z - (s.hz || s.r))) > r.r, `${s.name} in its way at ${x} ${z}`); } } }
+  assert.ok(long > 110, `${long}`); for (const e of [B[0], B.at(-1)]) assert.ok(C.solids.some(s => s.name === 'planks' && far([s.x + s.ux * s.lhz, s.z + s.uz * s.lhz], e) < r.r + .6), 'a stage at ' + e);
 });

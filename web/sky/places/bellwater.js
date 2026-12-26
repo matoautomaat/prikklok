@@ -88,7 +88,7 @@ export function makeCourse({ level = 2 } = {}) {
   const post = (x, z, r, h, name) => K.cyl(x, at(x, z) + h, z, r, { ...none, h: h + .4, name });
   for (const [name, x, z, s, a] of [...TREES, ...HIGH, ...RIM]) { K.decor(name, x, at(x, z) - .05, z, a, s); post(x, z, .36 * s, 3, 'tree'); }
   for (const [x, z] of LAMPS) if (!C.solids.some(q => (q.name === 'slope' || q.name === 'ledge' || q.name === 'hanging') && hypot(q.x - x, q.z - z) < Math.max(q.hx, q.hz) + 2) && !C.water.some(q => q.blobs.some(([a, b, e]) => hypot(q.x + a - x, q.z + b - z) < e + 1))) K.lantern(x, at(x, z), z, { yaw: 0, lit: true });
-  for (const [n, x, z, s, a] of [['rock_a', -84, -30, 1, 0], ['rock_b', 90, -58, 1.2, 1], ['rock_c', 22, -26, 1.1, 2], ['rock_a', -36, -12, 1.2, 3], ['rock_b', 16, 33, .9, 4], ['rock_a', -30, -198, 1.2, 1], ['rock_b', -4, -216, 1.3, 2]]) { K.decor(n, x, at(x, z) - .1, z, a, s); post(x, z, .9 * s, .9, 'rock'); }
+  for (const [n, x, z, s, a] of [['rock_a', -84, -30, 1, 0], ['rock_b', 90, -58, 1.2, 1], ['rock_c', 29, -22, 1.1, 2], ['rock_a', -36, -12, 1.2, 3], ['rock_b', 16, 33, .9, 4], ['rock_a', -30, -198, 1.2, 1], ['rock_b', -4, -216, 1.3, 2]]) { K.decor(n, x, at(x, z) - .1, z, a, s); post(x, z, .9 * s, .9, 'rock'); }
   for (const [x, z] of [[-17, 30], [-24, 24], [-6, 33], [6, 33], [34, -2], [-14, -1], [-40, -20], [-52, 4]]) K.decor('flowers', x, at(x, z), z, x, 1);
   for (const [x, z, hx, hz, h] of [[-7.5, 44.5, 1.1, 1.1, 1.2], [-9.6, 42.6, .8, .8, .9], [8.6, 45, 1.6, .8, .8]]) K.box(x, h, z, hx, hz, { ...none, h: h + .3, name: 'crate' });
   for (const [x, z, r] of ROOTS) post(x, z, r, .52, 'root');
@@ -134,7 +134,7 @@ export const TEXTS = {
   ...SPIRE,
   'area.bw_wharf': ['Bellwater Wharf', '钟水码头'], 'area.bw_marsh': ['Reed Lakes', '芦苇湖'], 'area.bw_bridge': ['Hanging Bridge', '悬桥'], 'area.bw_village': ['Terrace Village', '梯田村'], 'area.bw_orchard': ['Bell Orchards', '铃花果园'], 'area.bw_gorge': ['Waterfall Gorge', '飞瀑峡'], 'area.bw_grove': ['Maple Scar', '枫痕林'], 'area.bw_shelf': ['The Eyrie', '云崖'], 'area.bw_bells': ['Twin Bells', '双钟台'],
   'bw.tracks': ['Hoofprints. Very big ones.', '蹄印，好大的蹄印。'], 'bw.bell': ['A bell rings behind the cliffs', '崖后传来钟声'], 'bw.grove': ['The broken branches point this way', '折断的树枝指向这边'],
-  'bw.villager': ['Someone from Bellwater', '钟水乡人'], 'bw.v1': ['The barley is nearly ripe. You can smell it from the lakes.', '大麦快熟了，在湖边都能闻到。'], 'bw.v1b': ['The stairs behind the orchard take you up to the moor.', '果园后面的石阶能上到高原。'],
+  'bw.villager': ['Someone from Bellwater', '钟水乡人'], 'bw.v1': ['The barley is nearly ripe. You can smell it from the lakes.', '大麦快熟了，在湖边都能闻到。'], 'bw.v1b': ['Behind the orchard is a gate with stairs down to the pastures. The bar is on our side.', '果园后头有道门，下去就是牧场。门闩在我们这一边。'],
   'bw.v2': ['Mind the well, the bucket has a will of its own.', '小心那口井，水桶脾气大。'], 'bw.v2b': ['In the old wood the mushrooms glow. Nobody needs a lamp there.', '老林子里的蘑菇会发光，不用点灯。'], 'bw.v3': ['And then the bell sounded, all by itself!', '然后钟就自己响了！'], 'bw.v3b': ['When the mist hangs low, you hear the stag before you see him.', '雾低的时候，先听见鹿，才看得见它。'],
   'bw.v4': ['You tell that story every day.', '这故事你天天讲。'], 'bw.v4b': ['My grandmother remembers the temple when it was dry.', '我奶奶还记得神殿没被淹的时候。'], 'bw.v5': ['Shh. The big frog is asleep, further along.', '嘘，前面那只大蛙在睡觉。'], 'bw.v5b': ['Living on the water, your feet are never bored.', '住在水上，脚丫子从不无聊。'],
   'bw.v6': ['They follow whoever walks slowly.', '谁走得慢，它们就跟着谁。'], 'bw.v6b': ['Twenty feet of wool and not one thought. Lovely animals.', '一身厚毛，什么都不想，真可爱。'],

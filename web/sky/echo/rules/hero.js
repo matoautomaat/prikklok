@@ -1,6 +1,6 @@
 // Wolkentuin: the traveller's own page. Equipment belongs here, never in the creatures' bag.
 // The browser and the Echo function use these same tables for comparisons and actual combat.
-import { TWO, HEAVY, HANDS, KINDS, PLACES, holds, keep, playKit, swapKit, fits, gifts, judge, rankIn, upsOf, AFFINITY, PERSONS, setFor, startFor } from './spells.js'; // BAG
+import { FORCE, TWO, HEAVY, HANDS, KINDS, PLACES, holds, keep, playKit, swapKit, fits, gifts, judge, rankIn, upsOf, AFFINITY, PERSONS, setFor, startFor } from './spells.js'; // BAG
 export { AFFINITY, PERSONS, ownerOf, mayUse, setFor } from './spells.js';
 import { nextXP, worthOf, heldOf, reachOf, rebase, MARK } from './mood.js'; // LEVELS
 import { SPELLS, STARTER_SETS, mayCarry, opensAt, ownsSpell, rankOf, usesOf } from './spells.js';
@@ -20,13 +20,13 @@ export const SPECS = [
   { name: ['Art of Life', '生息'], stats: { leech: 0.045 } },
 ];
 const TIERS = [
-  ['Bamboo', '青竹', '#afe6bd', 'hp', 4],
-  ['Coral', '珊瑚', '#ff977c', 'attack', 0.02],
-  ['Jade', '翠玉', '#52eedb', 'resist', 0.035],
-  ['Crystal', '水晶', '#9dcdff', 'crit', 0.04],
-  ['Stardust', '星尘', '#f7d787', 'elemental', 0.075],
-  ['Dawn', '破晓', '#ff4168', 'leech', 0.015],
-  ['Moonlight', '月辉', '#8bdeff', 'cdr', 0.05],
+  ['Bamboo', '青竹', '#afe6bd', 'hp', 2],
+  ['Coral', '珊瑚', '#ff977c', 'attack', 0.012],
+  ['Jade', '翠玉', '#52eedb', 'resist', 0.02],
+  ['Crystal', '水晶', '#9dcdff', 'crit', 0.022],
+  ['Stardust', '星尘', '#f7d787', 'elemental', 0.024],
+  ['Dawn', '破晓', '#ff4168', 'leech', 0.004],
+  ['Moonlight', '月辉', '#8bdeff', 'cdr', 0.024],
 ];
 // Family determines handling, the forge determines the secondary stat. A bow is always a bow.
 const BASES = {
@@ -75,7 +75,9 @@ const HANDLING = {
 };
 // BEAT: the three highest grades give something every fighter feels, not only who casts spells: a blade cuts harder, everything else gives life.
 // Not for the weapons that already win fastest (staff, book, bow and most weapons with a power of their own). Nothing became weaker.
-const EDGE = [0, 0, 0, 0, .14, .21, .3], BODY = [0, 0, 0, 0, 2, 3, 5], QUICK = ['staff', 'book', 'bow'], KEEN = ['void', 'phoenix', 'blood', 'celestial'];
+// The owner, 26-12-2026: good things matter, your level matters more. The best set there is, fully improved, makes you about a third stronger than a plain one, attack and
+// life together (tests/sky/spell-force.test.mjs). CUT: the two highest grades and a weapon with a power of its own give back a part of what a plain cut lost (FORCE in spells.js).
+const GROWN = .03, CUT = [0, 0, 0, 0, 0, .05, .08], EDGE = [0, 0, 0, 0, .015, .025, .035], BODY = [0, 1, 1, 1, 1, 1, 2], QUICK = ['staff', 'book', 'bow'], KEEN = ['void', 'phoenix', 'blood', 'celestial'];
 const plus3 = (a, b) => Math.round(1000 * ((a || 0) + b)) / 1000;
 export const ITEMS = {};
 for (const [key, [nl, zh, base]] of Object.entries(BASES)) {
@@ -83,17 +85,18 @@ for (const [key, [nl, zh, base]] of Object.entries(BASES)) {
   TIERS.forEach(([forge, cn, tint, stat, val], rarity) => {
     const id = key + rarity, stats = {};
     if (slot !== 'cloak') {
-      for (const [k, v] of Object.entries(base)) stats[k] = v < 0 ? v : Math.round(1000 * v * (1 + rarity * 0.1)) / 1000;
+      for (const [k, v] of Object.entries(base)) stats[k] = v < 0 ? v : Math.round(1000 * v * (1 + rarity * GROWN)) / 1000;
     }
     stats[stat] = (stats[stat] || 0) + val; // a cloak too: until 24-12-2026 the gift of every tenth level did nothing at all, whatever its text said
     if (slot !== 'weapon') { if (BODY[rarity]) stats.hp = (stats.hp || 0) + BODY[rarity]; } else if (EDGE[rarity] && !QUICK.includes(key)) stats.attack = plus3(stats.attack, EDGE[rarity]);
+    if (slot === 'weapon' && CUT[rarity]) stats.cut = CUT[rarity];
     ITEMS[id] = { id, slot, family, name: [nl + ' · ' + forge, cn + zh], rarity, stats, tint, perk: null, info: HANDLING[key] };
   });
 }
 function special(id, family, name, info, tint, rarity = 4, extra = {}) {
   const base = ITEMS[family + 4];
   const stats = { ...base.stats, ...extra };
-  if (base.slot === 'weapon') { stats.attack = plus3(stats.attack, (KEEN.includes(id) ? EDGE[rarity] : 0) - EDGE[4]); if (!stats.attack) delete stats.attack; }
+  if (base.slot === 'weapon') { stats.attack = plus3(stats.attack, (KEEN.includes(id) ? EDGE[rarity] : 0) - EDGE[4]); if (!stats.attack) delete stats.attack; stats.cut = plus3(CUT[rarity], .05); }
   ITEMS[id] = { ...base, id, name, info, tint, rarity, stats, perk: base.slot === 'weapon' ? id : null };
 }
 special('infernal', 'greatsword', ['Flame Fang', '狱炎牙'], ['Always on fire. A heavy strike sends a sea of fire forward.', '剑刃常燃，重击掀起火浪。'], '#ff7b32');
@@ -126,12 +129,12 @@ export function heroOf(state) {
     tree: {}, kits: {}, v: 2, lv: MARK, // LEVELS: began after the great levelling, so it is never set back
   };
 }
-const GROWS = .2; // every step makes what is good about a thing a fifth better; what is slow about it stays as it was
+const GROWS = .08; // every step makes what is good about a thing a twelfth better; what is slow about it stays as it was
 // ---- dust: what it is for (prices: forge.js). A save from before has no `plus` and no `goal`: that reads as nothing done, nothing chosen.
 export const dustOf = id => ITEMS[id].rarity + 1; // what a double becomes, what taking apart gives and what bringing back costs
 export const plusOf = (h, id) => Math.min(STEPS, h.plus?.[id] | 0);
 export const statsOfItem = (h, id, plus = plusOf(h, id)) => Object.fromEntries(Object.entries(ITEMS[id].stats).map(([k, v]) =>
-  [k, v > 0 && plus ? k === 'hp' ? Math.max(v + plus, Math.round(v * (1 + GROWS * plus))) : Math.round(1000 * v * (1 + GROWS * plus)) / 1000 : v]));
+  [k, v > 0 && plus ? k === 'hp' ? Math.max(v + plus * .5, Math.round(2 * v * (1 + GROWS * plus)) / 2) : Math.round(1000 * v * (1 + GROWS * plus)) / 1000 : v]));
 export const improveCost = (h, id) => !h.bag.includes(id) || plusOf(h, id) >= STEPS ? null : improvePrice(ITEMS[id].rarity, plusOf(h, id) + 1);
 // What a thing you never had costs. null: it is only won (a giant's own thing), or you had it already.
 export const makeCost = (h, id) => h.found.includes(id) || SPOIL_OF[id] || id === 'titan' || ITEMS[id].slot === 'cloak' ? null : makePrice(ITEMS[id].rarity, !!ITEMS[id].perk);
@@ -171,7 +174,7 @@ export function statsOf(h) {
   const blade = ITEMS[h.gear.weapon] || ITEMS.sword0;
   const stats = {
     level: h.level, hp: 100 + 3 * (h.level - 1), attack: 1 + 0.015 * (h.level - 1), defence: 0, crit: 0.05, critDamage: 1.5,
-    attackSpeed: 1, speed: 1, cdr: 0, elemental: 0, resist: 0, leech: 0, staggerResist: 0,
+    attackSpeed: 1, cut: FORCE.cut, speed: 1, cdr: 0, elemental: 0, resist: 0, leech: 0, staggerResist: 0,
     family: blade.family, perk: blade.perk, tint: blade.tint, shield: held.shield, hands: HANDS[held.kind], guard: 0, charge: 0, calm: 0, start: 0, wing: !!h.gear.cloak,
     shieldTint: ITEMS[h.gear.offhand]?.tint ?? null, wingTint: ITEMS[h.gear.cloak]?.tint ?? null,
     form: h.form, mastery: { ...h.mastery }, skills, ranks: Object.fromEntries(skills.map(id => [id, rankIn(h, id)])), up: upsOf(h, skills),

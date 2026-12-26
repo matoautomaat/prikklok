@@ -34,6 +34,7 @@ export function country({ C, w, look, low, part: lay, glow, COL, root, lathe }) 
   // ---- the lakes: planks on poles, and houses that stand in the water
   part('planks', M => {
     for (const s of O.decks) { const n = Math.ceil(s.lhz * 2 / .8), yaw = atan2(s.ux, s.uz), at = (k, a) => [s.x + s.ux * (k * 2 - 1) * s.lhz + s.uz * a, s.z + s.uz * (k * 2 - 1) * s.lhz - s.ux * a]; for (let i = 0; i < n; i++) { const [x, z] = at((i + .5) / n, 0); M.box(i % 3 ? COL.plank : 0xb47f52, x, .09, z, s.lhx * 2 + (i * 7 % 3) * .12, .13, .72, { yaw }); } for (let i = 0; i <= n; i += 4) for (const e of [-1, 1]) { const [x, z] = at(i / n, e * (s.lhx + .1)); M.beam(COL.dark, [x, -1.3, z], [x, .75, z], .11); } }
+    for (const [x, y, z] of O.sills) for (let i = 0; i < 4; i++) M.box(i % 2 ? COL.plank : 0xb47f52, x, y - .06, z - .78 + i * .53, 4.6, .12, .48);
     for (const [x, z] of O.joints) M.put(lathe([[0, 0], [1.75, 0], [1.75, .14], [0, .15]], 9), COL.plank, x, .02, z);
   }, 120);
   for (const h of O.stilts) { part('stilt', M => { M.slab(COL.plank, h.x, h.y, h.z, 6.2, .26, 6.2, { r: .2 }); for (const a of [-2.7, 0, 2.7]) for (const b of [-2.7, 2.7]) M.beam(COL.dark, [h.x + a, -1.4, h.z + b], [h.x + a, h.y - .1, h.z + b], .16); house(M, { ...h, w: 2, d: 2 }); M.slab(COL.wood, h.x - 2, .02, h.z + 5.4, 3.4, .5, 1.2, { r: .5, yaw: .4 }); M.box(COL.dark, h.x - 2, .06, h.z + 5.4, .9, .1, 1, { yaw: .4 }); }, 170); glow('stilt', G => house(null, { ...h, w: 2, d: 2 }, G), 100); } // and its little boat

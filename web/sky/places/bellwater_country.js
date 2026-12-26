@@ -3,8 +3,8 @@
 //   country(K, C, { at, near })   at(x, z): the ground, near(x, z): metres to the nearest road. After the homes and finds, before K.seal
 import { Math } from '../combat/rt_exact.js';
 import { ROOM, lay } from './discover.js';
-import { LAKES, TEMPLE, UP } from './bellwater_land.js';
-const { PI, hypot, sin, cos, sqrt } = Math, TAU = PI * 2, none = { look: 'none' };
+import { BOAT, LAKES, TEMPLE, UP } from './bellwater_land.js';
+const { PI, hypot, sin, cos, sqrt, atan2 } = Math, TAU = PI * 2, none = { look: 'none' };
 const dice = s => () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
 // houses: x, z, turned a quarter (1: its front looks east or west), half wide, half deep, front (+1 or -1)
 const HOUSES = [[-166, -178, 0, 3.2, 2.7, 1], [-148, -185, 0, 3.6, 2.8, 1], [-160, -194, 0, 3, 2.6, 1], [-141, -158, 0, 3.2, 2.6, -1], [-162, -152, 0, 3.4, 2.7, -1], [-180, -170, 1, 3, 2.7, 1], [-138, -188, 1, 3, 2.6, -1], [-128, -152, 0, 2.8, 2.5, -1]];
@@ -16,7 +16,9 @@ const WALLS = [[-24, 6, 9, 0], [-38, -18, 7, 1], [18, -34, 8, 0], [-12, -40, 10,
 const HERDS = [[-16, -8, 5], [-34, -44, 4], [28, -50, 4], [94, -48, 3], [-168, -82, 5]]; // woolly ones that graze: x, z, how many
 
 // things to discover, off the road and in sight of it (docs/echo-isles/DISCOVER.md): kind, x, z, hue, level, and the front's turn when it does not look at the road
-export const FOUND = [['bench', -60, -236, 'basalt', 22, PI], ['nest', -136, 14, 'moss', 8], ['flock', 44, 8, 'moss', 6], ['cave', 160, -156, 'moss', 14], ['wreck', 123, 33, 'sand', 9], ['harp', -28, -232, 'basalt', 23], ['ruin', 36, -114, 'moss', 12], ['spring', 138, -206, 'basalt', 16], ['tree', -204, -144, 'moss', 13]];
+export const FOUND = [['bench', -60, -236, 'basalt', 22, PI], ['nest', -136, 14, 'moss', 8], ['flock', 44, 8, 'moss', 6], ['cave', 160, -156, 'moss', 14], ['wreck', 123, 33, 'sand', 9], ['harp', -28, -232, 'basalt', 23], ['ruin', 36, -114, 'moss', 12], ['spring', 138, -206, 'basalt', 16], ['tree', -204, -144, 'moss', 13],
+  ['gate', -10, -78.4, 'moss', 10, 0, 'bw_gate_orchard'], ['gate', 186, -77.4, 'moss', 16, 0, 'bw_gate_root']]; // they look south, down their stairs: you lift the bar from the north, above
+export const RAFT = { r: 1.7, y: -.2 }; // the reed boat: half as wide as it is, and its floor
 
 export function country(K, C, { at, near }) {
   const R = dice(20261226), slopes = C.solids.filter(q => q.kind === 'ramp' || ['ledge', 'hanging', 'bridge'].includes(q.name)), things = [];
@@ -28,16 +30,22 @@ export function country(K, C, { at, near }) {
   // a few of a kind somewhere in a round: [x, z, size, turn]
   const strew = (n, spots, r, road, f, tries = 14) => { const l = []; for (let i = 0; i < n * tries && l.length < n; i++) { const [a, b, e] = spots[i % spots.length], u = R() * TAU, k = sqrt(R()) * e, x = a + sin(u) * k, z = b + cos(u) * k; const s = R(), t = R() * TAU; if (!free(x, z, r, road)) continue; keep(x, z, r); l.push([x, z, s, t]); f?.(x, z, s, t); } return l; };
   const tree = (name, lo, more) => (x, z, s, a) => { const k = lo + more * s; K.decor(name, x, at(x, z) - .05, z, a, k); post(x, z, .36 * k, 3, 'tree'); }, small = (name, lo, more) => (x, z, s, a) => { K.decor(name, x, at(x, z) - .04, z, a, lo + more * s); };
-  const O = C.country = { houses: [], stilts: [], decks: [], gates: [], walls: [], herds: HERDS, elders: [], blossoms: [], columns: [], stones: [], heather: [], hay: [], ferns: [], shrooms: [], shells: [] };
+  const O = C.country = { houses: [], stilts: [], decks: [], gates: [], walls: [], herds: HERDS, elders: [], blossoms: [], columns: [], stones: [], heather: [], hay: [], sills: [], ferns: [], shrooms: [], shells: [] };
 
   const front = (x, z) => { let best = 1e9, yaw = 0; for (let i = 0; i < 32; i++) { const a = i / 32 * TAU, d = near(x + sin(a) * 6, z + cos(a) * 6); if (d < best) { best = d; yaw = a; } } return yaw; };
-  for (const [kind, x, z, hue, level, yaw = front(x, z)] of FOUND) { lay(K, C, kind, { id: 'bw_' + kind, x, z, yaw, hue, level }); keep(x, z, ROOM[kind] + 1); if (kind === 'nest') for (const d of [5, 9, 13]) keep(x + sin(yaw) * d, z + cos(yaw) * d, 2); }
+  for (const [kind, x, z, hue, level, yaw = front(x, z), id = 'bw_' + kind] of FOUND) { lay(K, C, kind, { id, x, z, yaw, hue, level }); keep(x, z, ROOM[kind] + 1); if (kind === 'nest') for (const d of [5, 9, 13]) keep(x + sin(yaw) * d, z + cos(yaw) * d, 2);
+    if (kind === 'gate') for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { const a = x + s * (5.9 - i * .5), b = z + .4 + i * 2.3; K.decor(['rock_b', 'rock_a', 'rock_c'][i], a, at(a, b) - .3, b, i * 1.7 + s, 2.2); post(a, b, 1.75, 3, 'rock'); } } // rocks from the gate to the edge: who comes up the stairs stands before it
+  for (const [x, z] of [[-10, -72.1], [186, -70.7]]) { K.box(x, UP + .04, z, 2.3, 1.05, { ...none, h: .5, name: 'ledge' }); O.sills.push([x, UP + .04, z]); } // from the last step onto the grass: the edge of the cliff is not straight
+  { const s = K.cyl(BOAT[0][0], RAFT.y, BOAT[0][1], RAFT.r, { ...none, h: .4, name: 'raft', reach: 150 }), p = { x: s.x, z: s.z }; s.move = (t, o) => { o.x = p.x; o.z = p.z; }; C.raft = Object.assign(p, { solid: s, way: BOAT, y: RAFT.y, r: RAFT.r }); } // where it is: echo/bellwater/boat.js
 
   // ---- the village and the lakes
   for (const [x, z, q, w, d, f] of HOUSES) { const [hx, hz] = q ? [d, w] : [w, d]; if (!free(x, z, Math.max(w, d) + .4, .4)) continue; keep(x, z, Math.max(w, d) + 1.2); K.box(x, at(x, z) + 3.5, z, hx, hz, { ...none, h: 4.2, wall: true, name: 'house' }); O.houses.push({ x, y: at(x, z), z, q, w, d, f }); }
   { const x = -156, z = -176; if (free(x, z, 1.3, .6)) { keep(x, z, 2); post(x, z, 1.05, .9, 'well'); O.well = [x, at(x, z), z]; } }
   for (const [x, z, q, f] of STILTS) { K.box(x, 1.3, z, 3.1, 3.1, { ...none, h: .3, name: 'deck' }); K.box(x, 4.4, z, 2.1, 2.1, { ...none, h: 3.1, wall: true, name: 'house' }); O.stilts.push({ x, y: 1.3, z, q, f }); keep(x, z, 3.6); }
   for (const l of DECKS) { for (let i = 1; i < l.length; i++) { const [a, b] = l[i - 1], [c, e] = l[i], n = hypot(c - a, e - b), dx = c - a, dz = e - b, s = K.ramp((a + c) / 2, (b + e) / 2, Math.abs(dx) / 2 + Math.abs(dz / n) * 1.5, Math.abs(dz) / 2 + Math.abs(dx / n) * 1.5, .16, .16, { ...none, h: .3, name: 'planks' }); s.lhx = 1.5; s.lhz = n / 2; s.ux = dx / n; s.uz = dz / n; O.decks.push(s); if (i > 1) K.cyl(a, .16, b, 1.7, { ...none, h: .3, name: 'planks' }); } O.joints = (O.joints || []).concat(l.slice(1, -1)); }
+
+  // the two landing stages of the reed boat: straight across the river, so that it never touches them
+  for (const [i, j, e] of [[0, 1, -1], [BOAT.length - 1, BOAT.length - 2, 1]]) { const [a, b] = BOAT[i], [c, d] = BOAT[j], n = hypot(c - a, d - b), ux = (d - b) / n * e, uz = -(c - a) / n * e, x = a + ux * 4.35, z = b + uz * 4.35; O.decks.push(Object.assign(K.box(x, .16, z, 1.3, 2.35, { ...none, h: .3, name: 'planks', yaw: atan2(ux, uz), turns: true }), { ux: -ux, uz: -uz, lhx: 1.3, lhz: 2.35 })); keep(x, z, 3); }
 
   // ---- the drowned temple: a court with a ring of columns, some of them broken, and a roof that still stands out of the water
   for (let i = 0; i < 12; i++) { const a = i / 12 * TAU + .13, x = TEMPLE.x + sin(a) * 17.6, z = TEMPLE.z + cos(a) * 17.6, h = [4.6, 4.6, 1.7, 4.6, 3, 4.6][i % 6]; if (!free(x, z, .6, 1.2)) continue; keep(x, z, 1.4); post(x, z, .55, h, 'column'); O.columns.push([x, at(x, z), z, h]); }
