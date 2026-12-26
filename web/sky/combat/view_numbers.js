@@ -28,6 +28,9 @@ export function createNumbers({ field, camera, settings, clock = () => performan
     const same = (kind === 'tick' || !kind && e.combo) && list.find(m => m.id === id && m.kind === kind && now - m.start < (kind ? 420 : JOIN));
     const heap = tens && e.type === 'hit' && list.find(m => m.id === id && now - m.start < HEAP); // WICKS
     if (heap) { heap.sum += e.amount; if (kind && kind !== 'tick' && heap.kind !== 'last') { heap.kind = kind; heap.el.className = 'rt-number hit ' + kind; if (BIG.has(kind)) { heap.life = LIFE; heap.el.style.color = ''; } } heap.el.textContent = text(heap.sum); return; }
+    // SUMMON ENLIGHTENMENT (61): a hundred palms, one number. It counts on while they fall, and jumps out big once more at the last.
+    const palms = e.skill === 61 && e.type === 'hit' && list.find(m => m.id === id && m.palms && now - m.start < m.life);
+    if (palms) { palms.sum += e.amount; palms.el.textContent = text(palms.sum); if (kind !== 'tick') { palms.kind = kind || 'heavy'; palms.el.className = 'rt-number hit ' + palms.kind; palms.start = now; palms.life = LIFE * 1.5; } else palms.start = now - palms.life * .3; Object.assign(palms, { x: e.x, z: e.z }); return; }
     if (same) { same.sum += e.amount; if (!kind) same.start = now - same.life * .07; same.el.textContent = text(same.sum); return; }
     // Which one makes room: one that is over, else the oldest small one of this body (four is enough), else the oldest small one, a big one last.
     const lives = o => now - o.start < o.life, left = o => BIG.has(o.kind) && lives(o) ? 1 : 0, first = l => l.reduce((a, b) => (left(a) - left(b) || a.start - b.start) <= 0 ? a : b), own = list.filter(o => o.id === id && lives(o)), all = list.filter(lives);
@@ -38,7 +41,7 @@ export function createNumbers({ field, camera, settings, clock = () => performan
     m.el.className = 'rt-number ' + e.type + (kind ? ' ' + kind : '');
     m.el.textContent = (e.type === 'heal' ? '+' : e.type === 'shield' ? '◇' : '') + text(e.amount);
     m.el.style.color = e.type === 'hit' && !BIG.has(kind) && HUE[e.element] || '';
-    Object.assign(m, { id, kind, side, life: BIG.has(kind) || e.type !== 'hit' ? LIFE : SHORT, slip: null, bx: -1e4, by: 0, sum: e.amount, start: now, up: 0, lift: 0, under: 0, x: e.x, y: e.y + (e.type === 'hit' ? (e.boss ? 1.3 : (s?.size || 1) * .62) : 1.2), z: e.z, r: e.type === 'hit' ? e.to?.boss ? 1.1 : s?.r || .5 : .42 });
+    Object.assign(m, { id, kind, side, life: BIG.has(kind) || e.type !== 'hit' ? LIFE : SHORT, palms: e.skill === 61, slip: null, bx: -1e4, by: 0, sum: e.amount, start: now, up: 0, lift: 0, under: 0, x: e.x, y: e.y + (e.type === 'hit' ? (e.boss ? 1.3 : (s?.size || 1) * .62) : 1.2), z: e.z, r: e.type === 'hit' ? e.to?.boss ? 1.1 : s?.r || .5 : .42 });
   }
   function draw(cw, ch, busy) {
     const now = clock(), P = camera.projectionMatrix.elements[5];

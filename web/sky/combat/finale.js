@@ -24,7 +24,8 @@
 //     S.to(on, x, y, z, out) a place in the numbers of a shot, in the world · S.ground(x, z)
 //     S.kit  brushes, all of it one draw: style board beam ribbon hoop flat fly light (spell_kit.js)
 //     S.beam(a, b, wide, k, [edge, mid, core]) · S.bolt(a, b, wide, seed, k, [edge, core]) · S.ring(p, radius, wide, colour, k) a hoop turned to the lens · S.dust(p, n, wide, colour) · S.glow(p, size, colour, k) · S.sparks(p, n, speed, colour)
-//     S.space a THREE.Group: only drawn in shots on 'space'      S.play(name, loud)
+//     S.space a THREE.Group: only drawn in shots on 'space'      S.near a THREE.Group in the numbers of the world, for the other shots (pieces of a giant); the director clears both away      S.play(name, loud)
+//     S.foe.gone = true: the giant is not drawn this picture (say it every picture) · S.foe.body {root, body}: how it is drawn, to copy its shape and its colours from; never change it
 // A phone (S.low): at most 90 things to draw and 130,000 triangles in every shot. Test: node tests/sky/tools/finale.cjs <id> --strip.
 import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
 import { createKit, clamp, smooth, mix, noise } from './spell_kit.js';
@@ -62,13 +63,13 @@ export function createFinale({ root, w, C, zh = false, audio, floor, beast, cam,
   // ------------------------------------------------------------ what the makers of a film get
   function stage(def, o) { // o: { me: { root, bones, skeleton, away }, p, e, B, yaw, late, F }
     const kit = createKit({ scene: w.scene, camera: w.camera, you: o.me, beast: at_, floor, cam, input }), mesh = w.scene.children.findLast(m => m.name === 'spell-marks'); mesh.layers.enable(LAYER); mesh.renderOrder = 9; kit.warm(); kit.F = o.F; kit.H = o.F?.hero; kit.p = o.p; kit.stats = o.stats; kit.age = 0; kit.events = [];
-    const group = new T.Group(); space.add(group); const S = {
-      def, kit, brush: mesh, space: group, late: !!o.late, long: def.long, t: 0, was: 0, low: false, reduced: false, dist: 5, sideways: 1, speed: 1, rock: 0, veil: [0, 0], w,
+    const group = new T.Group(), near = new T.Group(); near.name = 'combat-finale-near'; near.userData.always = true; space.add(group); w.scene.add(near); const S = {
+      def, kit, brush: mesh, space: group, near, late: !!o.late, long: def.long, t: 0, was: 0, low: false, reduced: false, dist: 5, sideways: 1, speed: 1, rock: 0, veil: [0, 0], w, C,
       at: s => S.was < s && S.t >= s, lin: (a, b) => clamp((S.t - a) / (b - a || 1)), span: (a, b) => smooth((S.t - a) / (b - a || 1)),
       dark(k, hot = 0) { S.veil[0] = max(S.veil[0], k); S.veil[1] = max(S.veil[1], hot); }, flash(k, colour = '#fff') { S.white = max(S.white || 0, k * (S.reduced ? .35 : 1)); white.style.background = typeof colour === 'number' ? '#' + colour.toString(16).padStart(6, '0') : colour; }, shake(m) { S.rock = max(S.rock, m); }, slow(k) { S.speed = k; },
       me: { p: o.p, yaw: o.yaw, bones: o.me.bones, hand: (out, l = 'l') => kit.palm(out, l), chest: out => kit.chest(out, null) },
       wind(x, y, z, k = 1) { const h = o.me.whip ||= { x: 0, y: 0, z: 0, k: 0 }; const X = cos(o.yaw) * S.sideways, Z = -sin(o.yaw) * S.sideways; h.x = X * x + sin(o.yaw) * z; h.z = Z * x + cos(o.yaw) * z; h.y = y; h.k = max(h.k, k); },
-      foe: { e: o.e, p: V().set(o.e.x, o.e.y, o.e.z), tall: 5, k: 1, now: 'stand', back: 0, chest(out) { const B = at_(o.e); kit.chest(out, o.e); if (!B?.body) out.set(o.e.x, o.e.y + S.foe.tall * .55, o.e.z); return out; }, mood(m) { S.foe.now = m; }, push(m) { S.foe.back = m; }, tint(c, k) { kit.tint(o.e, c, min(1, k)); } },
+      foe: { e: o.e, p: V().set(o.e.x, o.e.y, o.e.z), tall: 5, k: 1, now: 'stand', back: 0, gone: false, get body() { return at_(o.e) || null; }, chest(out) { const B = at_(o.e); kit.chest(out, o.e); if (!B?.body) out.set(o.e.x, o.e.y + S.foe.tall * .55, o.e.z); const f = S.foe.moved || 0; out.x += sin(S.me.yaw) * f; out.z += cos(S.me.yaw) * f; /* where push() has him by now */ return out; }, mood(m) { S.foe.now = m; }, push(m) { S.foe.back = m; }, tint(c, k) { kit.tint(o.e, c, min(1, k)); } },
       ground: (x, z) => { const y = floor(x, z, o.p.y + 1); return Number.isFinite(y) && abs(y - o.p.y) < 6 ? y : o.p.y; },
       to(on, x, y, z, out = V()) {
         if (on === 'space') return out.set(x, y, z).add(space.position); const fx = sin(o.yaw), fz = cos(o.yaw), s = S.sideways, rx = fz * s, rz = -fx * s;
@@ -102,7 +103,7 @@ export function createFinale({ root, w, C, zh = false, audio, floor, beast, cam,
   function veil(on, S) { if (on) { for (const o of w.scene.children) if (o !== S.mesh && MARKS.test(o.name) && !hidden.has(o)) { hidden.set(o, o.layers.mask); o.layers.mask = 0; } } else { for (const [o, m] of hidden) if (!o.layers.mask) o.layers.mask = m; hidden.clear(); } }
   function finish() {
     if (!going) return; const { S, it, done, o } = going; root.classList.remove('rt-film'); try { it?.dispose?.(); } catch (e) { console.error('sky: a film', e); } for (const v of put.splice(0)) try { v.g.gain.setTargetAtTime(0, v.ctx.currentTime, .12); v.s.stop(v.ctx.currentTime + .6); } catch { /* already over */ }
-    veil(false); S.kit.dispose(); S.space.traverse(m => { m.geometry?.dispose(); for (const x of [].concat(m.material || [])) x.dispose(); }); S.space.removeFromParent(); space.visible = false; const c = w.camera; c.layers.mask = lens.layers; c.fov = lens.fov; c.updateProjectionMatrix(); if (o.e && o.back) o.back();
+    veil(false); S.kit.dispose(); for (const q of [S.space, S.near]) { q.traverse(m => { m.geometry?.dispose(); for (const x of [].concat(m.material || [])) x.dispose(); }); q.removeFromParent(); } space.visible = false; const c = w.camera; c.layers.mask = lens.layers; c.fov = lens.fov; c.updateProjectionMatrix(); const body = beast(o.e); if (body?.root) body.root.visible = true; if (o.e && o.back) o.back();
     root.classList.remove('rt-film'); box.classList.remove('on', 'may'); white.style.opacity = 0; audio?.hush?.(1, .8); going = now = null; done?.();
   }
   const skip = e => { if (!going) return; e?.preventDefault?.(); e?.stopImmediatePropagation?.(); if (going.real > SKIP) finish(); };
@@ -115,21 +116,22 @@ export function createFinale({ root, w, C, zh = false, audio, floor, beast, cam,
       if (going) return false; const def = defs.get(id); if (!def || !o.e) { load(id); return false; } making = o;
       const S = stage(def, o), B = at_(o.e, o); S.mesh = S.brush; S.dist = max(2.5, hypot(o.e.x - o.p.x, o.e.z - o.p.z)); const tall = B?.h ? B.h * B.size / B.tall : 3; S.foe.tall = max(1.6, o.tall || tall); S.foe.k = clamp(S.foe.tall / 7, .32, 1.7);
       if (B?.root) S.foe.p.set(B.root.position.x, o.e.y, B.root.position.z); S.dist = max(S.dist, hypot(S.foe.p.x - o.p.x, S.foe.p.z - o.p.z)); space.position.set(o.p.x, o.p.y + 60, o.p.z);
-      S.t = S.was = o.late ? def.late || 0 : 0; lens.fov = w.camera.fov; lens.layers = w.camera.layers.mask; S.low = w.tier === 'low' || settings.particles === 'low'; let it = null; try { it = def.make(S); } catch (e) { console.error('sky: a film', e); S.kit.dispose(); S.space.removeFromParent(); making = null; return false; } S.space.traverse(m => { m.layers.set(LAYER); m.userData.always = true; /* never left out: echo/unseen.js */ });
+      S.t = S.was = o.late ? def.late || 0 : 0; lens.fov = w.camera.fov; lens.layers = w.camera.layers.mask; S.low = w.tier === 'low' || settings.particles === 'low'; let it = null; try { it = def.make(S); } catch (e) { console.error('sky: a film', e); S.kit.dispose(); S.space.removeFromParent(); S.near.removeFromParent(); making = null; return false; } S.space.traverse(m => { m.layers.set(LAYER); m.userData.always = true; /* never left out: echo/unseen.js */ }); S.near.traverse(m => { m.userData.always = true; });
       going = { S, it, done, o, real: 0, clock: performance.now(), shot: null, ahead: min(3, max(0, o.since || 0)) }; now = { def, S, get t() { return S.t; } }; veil(true, S); root.classList.add('rt-film'); box.classList.add('on'); audio?.hush?.(.35, .3); if (o.own !== false) audio?.speak?.say?.(id); making = null; return true;
     },
     // once a picture, after the bodies have their place. hold: the pause menu is open
     frame(hold = false) {
       if (!going) return; const g = going, S = g.S, at = performance.now(), dt = hold ? 0 : min(1, max(0, (at - g.clock) / 1000)); g.clock = at; g.real += dt; if (g.real > SKIP) box.classList.add('may');
-      S.low = w.tier === 'low' || settings.particles === 'low'; S.reduced = !!settings.reduced; S.was = S.t; S.t += dt * S.speed + g.ahead; g.ahead = 0; S.speed = 1; S.white = (S.white || 0) * Math.exp(-dt * 7.5); S.veil[0] = S.veil[1] = 0; S.foe.back = 0; S.foe.now = 'stand';
+      S.low = w.tier === 'low' || settings.particles === 'low'; S.reduced = !!settings.reduced; S.was = S.t; S.t += dt * S.speed + g.ahead; g.ahead = 0; S.speed = 1; S.white = (S.white || 0) * Math.exp(-dt * 7.5); S.veil[0] = S.veil[1] = 0; S.foe.moved = S.foe.back; S.foe.back = 0; S.foe.now = 'stand'; S.foe.gone = false;
       if (S.t >= S.def.long) return finish(); const shot = S.def.shots.find(s => S.t < s.to) || S.def.shots.at(-1); if (shot !== g.shot) { g.shot = shot; choose(S, shot); }
       shoot(S, shot, dt); const K = S.kit; K.dt = min(.1, dt); K.age += dt; K.low = S.low; K.reduced = S.reduced; K.start(); K.as?.(typeof S.def.id === 'number' ? S.def.id : 0); S.dark(shot.dark || 0, shot.hot || 0);
       try { g.it?.step?.(S.t, dt); } catch (e) { if (!g.told) { g.told = true; console.error('sky: a film', e); } } K.finish(min(.1, dt)); w.look.eclipse?.(S.veil[0], S.veil[1]); white.style.opacity = min(1, S.white).toFixed(3); const B = at_(S.foe.e); if (B?.root && S.foe.back) { const f = S.foe.back; B.root.position.x += sin(S.me.yaw) * f; B.root.position.z += cos(S.me.yaw) * f; }
       const h = shot.hide || ''; if (h === 'me' || h === 'both') g.o.me.root.visible = false;
+      if (B?.root) { B.root.visible = h !== 'foe' && h !== 'both' && !S.foe.gone; const u = B.body?.mat?.eb; if (u?.ebHole) u.ebHole.value.w = 0; if (u?.ebCut) u.ebCut.value = 0; if (S.foe.e.hp > 0 && B.veil < 1) B.fade(1); } // in a film the giant never opens round you or goes thin: view_giant.js did that a moment ago for the lens of a fight
     },
     // How the giant stands in the film: for the one moment that it is drawn. -> gives everything back
     foe() { const e = going?.S.foe.e, m = going?.S.foe.now; if (!e || m === 'stand') return () => {}; const was = [e.broken, e.weak, e.cue]; if (m === 'daze') { e.broken = max(e.broken || 0, 1); e.cue = null; } else if (m === 'hit') e.weak = max(e.weak || 0, 1); return () => { [e.broken, e.weak, e.cue] = was; }; },
-    act: { kind: 'cast', skill: 'finale', t: 0, contact: .3, duration: 99, yaw: 0, paid: true, pulses: 0, rank: 1 }, // the action the body plays; its rows come from pose()
+    act: { kind: 'cast', skill: 'finale', t: 1, contact: .3, duration: 99, yaw: 0, paid: true, pulses: 0, rank: 1 }, // the action the body plays; its rows come from pose(). t stays past the contact: at 0 the body never leaves the pose it had
     dispose() { finish(); skipB.removeEventListener('click', skip); win.removeEventListener('keydown', key, true); space.removeFromParent(); box.remove(); },
   };
 }

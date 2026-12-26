@@ -9,3 +9,5 @@ export const LINES = {
   masker: { go: [0.1, 2.08], u37: [2.3, 3.051], u8: [5.471, 4.819], u40: [10.41, 4.326], u47: [14.857, 2.411], u48: [19.607, 2.145], u49: [21.872, 3.905], go2: [25.897, 2.882], u53: [28.899, 5.453], u55: [34.472, 4.874], u57: [39.627, 2.08], u58: [42.004, 2.08], u59: [44.378, 2.08], u60: [46.622, 2.08] },
   blade: { b1: [0.1, 0.22], b2: [0.44, 0.38], b3: [0.94, 0.18], b4: [1.24, 0.18] }, // four strokes of a sword through the air
 };
+// u61 (Summon Enlightenment) has no words yet either, and the files of bo and masker are full: until its own lines are recorded it says `go` itself, without a copy. Take this line away then.
+for (const who in LINES) if (LINES[who].go && !LINES[who].u61) Object.defineProperty(LINES[who], 'u61', { get() { return this.go; }, enumerable: false });
