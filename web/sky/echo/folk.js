@@ -26,8 +26,8 @@ const STD = { x: 0.132, y: 1.16, z: -0.01, arm: 0.426, leg: 0.759, hip: 0.865 };
 export async function createFolk(o) { // without them there is no story in a land, so a bad connection gets a few more chances
   for (let i = 0; ; i++) try { return await folk_(o); } catch (e) { if (i > 4) throw e; await new Promise(r => setTimeout(r, 1500 * (i + 1))); }
 }
-async function folk_({ w, look = w.look, kinds = KINDS }) {
-  const keys = [...new Set(kinds.flatMap(k => (k === 'visitor' || LOOKS[k]?.more ? LOOKS[k].each.map((_, i) => keyOf(k, i)) : [k])))], D = await createDrawing({ w, look, kinds: keys }), group = D.group, all = []; w.scene.add(group);
+async function folk_({ w, look = w.look, kinds = KINDS, pack }) {
+  const keys = [...new Set(kinds.flatMap(k => (k === 'visitor' || LOOKS[k]?.more ? LOOKS[k].each.map((_, i) => keyOf(k, i)) : [k])))], D = await createDrawing({ w, look, kinds: keys, pack }), group = D.group, all = []; w.scene.add(group);
   const NAMES = D.extras.bones.human.map(b => b[0]), UP = D.extras.bones.human.map(b => b[1]), I = Object.fromEntries(NAMES.map((n, i) => [n, i])), c3 = new THREE.Color();
   // what is measured once for every kind
   const bodies = new Map();
@@ -48,6 +48,10 @@ async function folk_({ w, look = w.look, kinds = KINDS }) {
   }
   function write(P, b, sx = 1, sy = sx, sz = sx) { // the turn about the resting place, then to its place; then the figure: size, turn, place
     const r = R[b], x = X[b], a = REST[b], s = P.size, c0 = P.co, s0 = P.si, o = at0 + b * 16, k0 = r[0] * sx, k1 = r[1] * sx, k2 = r[2] * sx, k3 = r[3] * sy, k4 = r[4] * sy, k5 = r[5] * sy, k6 = r[6] * sz, k7 = r[7] * sz, k8 = r[8] * sz, tx = x[0] - (k0 * a[0] + k3 * a[1] + k6 * a[2]), ty = x[1] - (k1 * a[0] + k4 * a[1] + k7 * a[2]), tz = x[2] - (k2 * a[0] + k5 * a[1] + k8 * a[2]);
+    if (P.lie) { // on her back: her head points away from where she would look, her face to the sky (P.lie: how high her back lies)
+      const u = (j, a, b, c) => { M[o + j] = s * (c0 * a - s0 * b); M[o + j + 1] = s * c; M[o + j + 2] = s * (-s0 * a - c0 * b); }; u(0, k0, k1, k2); u(4, k3, k4, k5); u(8, k6, k7, k8);
+      const q = 0.86 - ty; M[o + 12] = P.x + s * (c0 * tx + s0 * q); M[o + 13] = P.y + P.lie + s * tz; M[o + 14] = P.z + s * (-s0 * tx + c0 * q); M[o + 15] = 1; return;
+    }
     M[o] = s * (c0 * k0 + s0 * k2); M[o + 1] = s * k1; M[o + 2] = s * (-s0 * k0 + c0 * k2); M[o + 4] = s * (c0 * k3 + s0 * k5); M[o + 5] = s * k4; M[o + 6] = s * (-s0 * k3 + c0 * k5); M[o + 8] = s * (c0 * k6 + s0 * k8); M[o + 9] = s * k7; M[o + 10] = s * (-s0 * k6 + c0 * k8);
     M[o + 12] = P.x + s * (c0 * tx + s0 * tz); M[o + 13] = P.y + s * ty; M[o + 14] = P.z + s * (-s0 * tx + c0 * tz); M[o + 15] = 1;
   }
@@ -151,7 +155,7 @@ async function folk_({ w, look = w.look, kinds = KINDS }) {
       tick(dt) { pose(P, dt); P.spot = [...X[I.head]]; },
     }); P.set(0, 0, 0, 0); P.born = true; all.push(P); return P;
   }
-  const dragons = createDragons({ D, w, look });
+  const dragons = D.extras.bones.dragon ? createDragons({ D, w, look }) : { make() { return null; }, update() {}, dispose() {} };
 
   // ---------------------------------------------------------------- the long braid that carries you
   const braids = new Set();

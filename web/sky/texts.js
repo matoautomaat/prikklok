@@ -29,6 +29,7 @@ const S = {
   'do.pet': ['Pet', '摸摸'],
   'do.feed': ['Feed', '喂食'],
   'do.duel': ['Challenge', '挑战'],
+  'tl.talk': ['Talk', '聊聊'], 'tl.book': ['Story book', '故事书'], 'tl.prev': ['Page before', '上一页'], 'tl.next': ['Next page', '下一页'],
   'do.puzzle': ['Solve a puzzle', '猜谜题'],
   'do.camp': ['Go home', '回家园岛'],
   'do.fight': ['Challenge', '挑战'],
