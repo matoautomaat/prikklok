@@ -13,7 +13,13 @@ node tests/sky/snow/record.cjs out.mp4 [--song song.wav] [--jobs 4]             
 ## Please (files that are not E's)
 1. Decided by the lead: the old ice hill of "Two Sisters" goes (A), the golden tree of the coast moves to (-74, -2) (B). The test pictures already show it so.
 2. **K.night**: during the film nobody else may set the hour (`main.js` sets it from time to time).
-3. While the film is on, `w.look.torch` and `w.render` are wrapped (a warm light between her and the lens; a night that is a third brighter, stronger edges). Both are given back at the end.
+3. While the film is on, `w.look.torch` and `w.renderer.render` are wrapped (a warm light between her and the lens; a brighter night with more light from everywhere, only as far as it is dark). Both are given back at the end.
+
+4. D: the terrace box in castle.js draws its top over the round opening (`'bt'` as last argument cures it). The test page patches it until then.
+5. The ribbons and the ice have shaders of their own: draw one hidden picture of the film before it starts (`film.pose(13)` behind the veil), or the first ribbons are missing for some pictures.
+
+## The air (fx.js)
+Ribbons of light run from her hands to the edge that grows, snowflakes are carried along in them; light stays behind her moving fingers and snow falls out of it; the growing edge glitters; every sung word is a breath in the cold; after 83.4 sparks fall slowly round the whole palace. Points: 760 low, 1300 above that (the brief said 420/700: more was asked). 3 calls. The height of the palace is read from `castle.part('finial').box`, the times from cues.js.
 
 ## Shots now (seconds)
 0-12 round the player to her face (large at 7.6), the palm, the light that runs | 12-22.8 the stair | 22.8-26 face and throwing arm | 26-30.6 low beside her, the ice climbs | 30.6-36 all of it, the lens goes in | 36-48 gates | 48-51 she large, the ice shoots up behind her, the lens rises | 51-54 wide, from behind | 54-62 come in | 62-66 the moon lifts them | 66-72 from above through the round opening | 72-75.4 half circle, the feather | 75.4-78 from hem to face | 78-90 open arms, then round and away | 90-93 the coast | 93-96 to you
