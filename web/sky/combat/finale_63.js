@@ -23,7 +23,7 @@ const ME = 11, FAR = 58, SHOTS = [
   { from: FACE, to: FRONT, face: 1, keys: [[FACE, [1.7, -.9, 5.4], [0, -.15, 0], 40, .06], [FRONT, [1.1, -.7, 4.3], [0, -.1, 0], 38, .02]] },
   { from: FRONT, to: HE, keys: [[FRONT, [5.5, 1.5, 14.5], [0, 3.4, 0], 46, -.02], [LINE, [5.2, 1.5, 14], [0, 3.4, 0], 46, -.02], [SLIDE, [5, 1.5, 13.6], [0, 3.4, 0], 46, -.02], [HE, [2.4, 1.1, 14.6], [0, 3.3, 0], 48, .02]] },
   { from: HE, to: WALL, he: 1, keys: [[HE, [.95, 1.28, 2.3], [-.25, 1.2, 0], 40, .03], [WALL, [.75, 1.22, 2.0], [-.22, 1.2, 0], 40, .02]] },
-  { from: WALL, to: SINK, keys: [[WALL, [1.2, .9, 17.2], [0, 3.2, 4], 50, 0], [22.7, [1.4, 1.0, 19.5], [0, 4.2, 4], 52, 0], [22.72, [-66, 8, 24], [0, 13, 32], 42, 0], [SINK, [-72, 9, 26], [0, 13.5, 32], 42, 0]], ease: 'line' },
+  { from: WALL, to: SINK, keys: [[WALL, [1.2, .9, 17.2], [0, 3.2, 4], 50, 0], [22.7, [1.4, 1.0, 19.5], [0, 4.2, 4], 52, 0], [22.72, [-62, 7, 20], [0, 12.5, 26.5], 45, 0], [SINK, [-67, 8, 22], [0, 13, 26.5], 45, 0]], ease: 'line' },
   { from: SINK, to: BACK, keys: [[SINK, [1.6, 1.3, 3], [0, 9, 40], 52, 0], [BACK, [1.2, 1.2, 4.5], [0, 3.5, 40], 48, 0]] },
   { from: BACK, to: LONG, real: 1, keys: [[BACK, [1.6, .8, -4.2], [.2, 1.5, 0], 46, 0], [LONG, [1.5, 1.0, -3.6], [.15, 1.4, 0], 44, 0]] },
 ];
@@ -77,7 +77,7 @@ export default { id: 63, long: LONG, late: SIGN, files: {}, sounds: {},
       // the giant
       if (B?.root) { const r = B.root; r.position.set(0, 0, 0).add(O); r.rotation.y = 0; const shake = t > EYES && t < STILL ? .05 * k * S.span(EYES, FACE) * (1 - S.lin(STILL - .15, STILL)) * calm : 0; r.position.x += sin(t * 63) * shake; r.position.z += sin(t * 51 + 1) * shake * .6; r.updateMatrixWorld(true); show(r, true); F.mood('stand'); if (!here || t > STILL && took || t >= CANDLES && t < FACE) F.gone = true; if (t > EYES) K.light?.(VIOLET, .5 * S.span(EYES, FACE), a.copy(O).setY(O.y + 6 * k)); }
       if (t > STILL && !took && B?.body) { took = true; globalThis.__cut = [performance.now()]; cut.take(B.body, a.set(1, .16, -.22).normalize(), k, m4.makeTranslation(-O.x, -O.y, -O.z)); globalThis.__cut = performance.now() - globalThis.__cut[0]; }
-      cut.mesh.visible = took && t > STILL && t < SINK + .3;
+      cut.mesh.visible = took && t > STILL && t < SINK;
       if (took) { const u = S.t - SLIDE, U = cut.U; U.line.value = (1 - S.span(SLIDE + .9, SLIDE + 1.6) * .6) * S.span(LINE, LINE + .1) * (t < SLIDE ? .85 + .25 * exp(-(t - LINE) * 6) : 1); U.burn.value = t > WALL ? -.1 + 1.3 * S.lin(WALL + .9, SINK + .1) : -1;
         for (let i = 0; i < N; i++) { const s = i - (N - 1) / 2, go = u > 0 ? smooth((u - Math.abs(s) * .07) / 1.5) : 0, p = cut.middles[i], fold = (i % 2 ? 1 : -1) * .42 * go, M = cut.U.at.value[i]; a.copy(cut.U.dir.value).setY(0).normalize().multiplyScalar(s * .95 * k * go); a.z += (i % 2 ? .5 : -.35) * k * go; a.y -= .0; M.makeTranslation(p.x + a.x, 0, p.z + a.z).multiply(M7[i].makeRotationY(fold)).multiply(m4.makeTranslation(-p.x, 0, -p.z)); }
         if (t > LINE && t < LINE + .22) { const v = (t - LINE) / .16; a.set(-9 * k, 1.2 * k, 3 * k).add(O); b.set(9 * k, 6.4 * k, 3 * k).add(O); c.copy(a).lerp(b, clamp(v)); K.style(VIOLET, 0xffffff, 1 - clamp(v - .8), .9).beam('line', c.clone().lerp(a, .55), c, .02 * k, .10 * k); } }
@@ -88,7 +88,7 @@ export default { id: 63, long: LONG, late: SIGN, files: {}, sounds: {},
         if (S.at(SNAP)) { S.flash(.12, '#c9a0ff'); const h = S.me.hand(a, 'r') || a; S.sparks(h, 14, 3, VIOLET, .5, .07); } if (t > SNAP && t < SNAP + .25) S.glow(S.me.hand(a, 'r') || a, .5, VIOLET, 1 - (t - SNAP) * 4); } }
       void past;
       // the fire
-      flame.mesh.visible = t > SNAP + .1 && t < SINK + .5; flame.U.t.value = t; const up = S.span(SNAP + .1, SNAP + .7) * .16 + S.span(WALL - .2, WALL + .75) * .94; flame.U.up.value = up * (1 - S.span(SINK - .35, SINK + .4)); flame.U.wide.value = .28 + .72 * S.span(WALL - .1, WALL + .8); if (S.at(WALL)) { S.shake(.16 * k * calm); }
+      flame.mesh.visible = t > SNAP + .1 && t < SINK; flame.U.t.value = t; const up = S.span(SNAP + .1, SNAP + .7) * .16 + S.span(WALL - .2, WALL + .75) * .94; flame.U.up.value = up * (1 - S.span(SINK - .35, SINK + .4)); flame.U.wide.value = .28 + .72 * S.span(WALL - .1, WALL + .8); if (S.at(WALL)) { S.shake(.16 * k * calm); }
       if (flame.mesh.visible && dt) for (let i = 0; i < (low ? 2 : 5); i++) { a.set((random() - .5) * 18 * k, (.3 + random() * 5) * k * up, (random() - .5) * 8 * k).add(O); K.fly({ cell: 'dot', at: a, v: b.set((random() - .5) * 3 * k, (4 + random() * 7) * k * up, (random() - .3) * 3 * k), life: 1 + random(), size: (.05 + .1 * random()) * k, to: .01, edge: random() < .4 ? ROSE : VIOLET, core: PALE, add: .9, drag: .5, long: .03 }); }
     }, dispose() { words.remove(); bare(false); for (const o of lit) o.layers.disable(LAYER); for (const l of lamps) l.layers.disable(LAYER); for (const x of [pond, tow, sign, cut, flame]) x.dispose?.(); void floor; void TAU; void near; } };
   } };
