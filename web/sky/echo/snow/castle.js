@@ -6,6 +6,7 @@ import { GROW, LIFT } from './cues.js';
 import { H as MID } from './places.js';
 import { builder, mix, clamp, smooth, dice, EXTRA } from './shapes.js';
 import { TAU, D, SIDES, FINE, PALE, RAW, FLOOR, WARM, GOLD, holed, gateWall, lotus, lanterns, ROOF, side, windowed, pagoda } from './castle_kit.js';
+import { halos, breath } from './halo.js';
 import { INSIDE } from './castle_inside.js';
 import { createIce } from './ice.js';
 import { solids, place, AXIS, WELL, GATE, SLIDE, POINTS, LEVEL } from './castle_plan.js';
@@ -14,7 +15,7 @@ const { sin, cos, PI, abs, min, max, hypot, floor } = Math;
 // ---------------------------------------------------------------- the zones. Each is a row of small works, so that building never holds up a picture
 const ZONES = { ...INSIDE,
   foot(m) { return [
-    () => { m.ink(RAW).fx(0, 1).piece('seam', 0, [0, -1.2, 0]); m.lathe(0, 0, 30, [[20.4, -6], [20, -2.2], [19.3, -.4], [18.6, .05], [15, .09], [0, .1]], { wave: a => 1 + .018 * sin(a * 7) + .012 * sin(a * 17 + 1) }); },
+    () => { m.ink(RAW).fx(0, 1).piece('seam', 0, [0, -1.2, 0]); const L = [[17.4, -6], [19.8, -2.6], [19.4, -.4], [18.6, .05], [15, .09], [0, .1]]; m.grid(30, 5, (u, w) => { const a = u * TAU, k = min(4, floor(w * 5 + 1e-6)), f = w * 5 - k, r = mix(L[k][0], L[k + 1][0], f) * (1 + .018 * sin(a * 7) + .012 * sin(a * 17 + 1)), y = mix(L[k][1], L[k + 1][1], f), front = smooth(-.55, .1, cos(a)); return [sin(a) * r, y < -.4 ? mix(y, -.4 + (y + .4) * .09, front) : y, cos(a) * r]; }); },
     () => { m.ink(PALE).fx(0, .3); for (let i = 0; i < 14; i++) { const z = 15 - i * .5, y = i * .3; for (const s of SIDES) { const a = s < 0 ? -5 : 1.2, b = s < 0 ? -1.2 : 5; m.piece('stair', i / 13, [s * 3.1, y - .3, z + .5]); m.quad([a, y, z], [b, y, z], [b, y + .3, z], [a, y + .3, z], { flat: true }); m.quad([a, y + .3, z], [b, y + .3, z], [b, y + .3, z - .5], [a, y + .3, z - .5], { flat: true }); } } },
     () => { m.ink(PALE).fx(0, .1, 'frost'); for (let i = 0; i < 7; i++) { const f = t => [15.05 - t * 7, t * 4.2 + .33]; m.piece('stair', i / 7, [0, i / 7 * 4.2 - .1, 15.4 - i]); m.grid(4, 2, (u, w) => { const t = (i + w) / 7, [z, y] = f(t); return [mix(-1.2, 1.2, u), y + .07 * sin(u * PI) + .035 * sin(t * 44 + u * 5), z]; }); if (!i) m.quad([-1.2, 0, 15.1], [1.2, 0, 15.1], [1.2, .36, 15.05], [-1.2, .36, 15.05], { flat: true }); } }, // the carved slab in the middle
     () => { m.ink(PALE).fx(0, .35); for (const s of SIDES) for (let i = 0; i < 8; i++) { m.piece('stair', i / 7.5, [s * 5.4, i / 8 * 4.2 - .2, 15.3 - i * .875]); const S = [[5.95, -.1, 1], [5.78, .45, 0], [5.62, .82, 0], [5.3, 1, 0], [5.02, .82, 0], [5.06, .5, 0], [5, -.1, 0]]; // like a lip of water that froze
@@ -80,28 +81,31 @@ export function build(zone) { const m = builder(); for (const f of ZONES[zone](m
 export const NAMES = Object.keys(ZONES);
 const SHOW = { out: ['foot', 'rock', 'front', 'roofs', 'deck', 'spiral', 'crown'], in: ['foot', 'hall', 'spiral'], film: NAMES };
 
+// where the light hangs in the air: [x, y, z, size, strength]
+const HALO = [[0, 60, -4.3, 4, .8], [0, 24.1, -1.5, 2.6, .6], ...SIDES.flatMap(s => [[s * 11.6, 13.7, 8.6, 1.3, .5], [s * 6.4, 13, 9.3, 1.3, .5], [s * 11.9, 13, -1.5, 1.3, .5], [s * 4.6, 8.7, 8.6, 1.2, .55], [s * 6.75, 6.9, 7.1, 2.7, .34], [s * 13.5, 5.6, 8.4, 2.2, .26], [s * 13.5, 11.8, 8, 2, .26]]), [0, 36, -2.3, 3.2, .3], [0, 40.6, -2.6, 2.8, .3], [0, 44.4, -3, 2.4, .3], [0, 47.8, -3.4, 2, .3]];
 export function createCastle(K) {
-  const H = K.places?.H || MID, root = new THREE.Group(), ice = createIce(K.look), mesh = {}, parts = {}; root.name = 'palace of ice'; root.position.set(H.x, 0, H.z); let T = 999, mode = 'film', gone = false, casts = null, disc = null, made = null;
+  const H = K.places?.H || MID, root = new THREE.Group(), ice = createIce(K.look), mesh = {}, parts = {}; root.name = 'palace of ice'; root.position.set(H.x, 0, H.z); let T = 999, mode = 'film', gone = false, casts = null, disc = null, made = null, up = 0, melted = 0; const glow = [];
   const hang = (name, g) => { const o = new THREE.Mesh(g, ice.solid); o.name = g.name; o.frustumCulled = false; o.userData.always = true; o.castShadow = false; o.receiveShadow = !K.low; root.add(o); mesh[name] = o; return o; };
   async function make() {
     const wait = () => new Promise(r => (typeof requestAnimationFrame === 'function' ? requestAnimationFrame(() => r()) : setTimeout(r)));
     for (const name of NAMES) { const m = builder(); let t = performance.now(); for (const f of ZONES[name](m)) { f(); if (performance.now() - t > 4) { await wait(); t = performance.now(); if (gone) return; } } const g = m.done('snow ' + name); for (const [id, p] of Object.entries(m.parts)) { const b = (parts[id] ||= { box: p.box.slice() }).box; for (let k = 0; k < 3; k++) { b[k] = min(b[k], p.box[k]); b[k + 3] = max(b[k + 3], p.box[k + 3]); } } hang(name, g).visible = false; await wait(); if (gone) return; }
     { const m = builder(); m.ink(WARM).fx(.2, .2).piece('floor', 0, [0, 0, 0], { t0: 54, sec: 2.4 }); m.lathe(0, 0, 28, [[0, -.22], [2.6, -.2], [2.8, -.08], [2.8, .03], [1.4, .035], [0, .035]]); disc = hang('disc', m.done('snow disc')); disc.position.z = AXIS.z; }
     if (!K.low) { const m = builder(); m.piece('shell', 0, [0, 0, 0]); m.box(-13, 0, -13, 13, 4.2, 8); m.box(-10.4, 4, -10, 10.4, 13.5, 6.4); m.box(-7, 13, -9.3, 7, 17.5, 5); for (const s of SIDES) { m.lathe(s * 13.5, 6, 6, [[1.7, 0], [1.4, 20], [0, 21]]); m.lathe(s * 12, -10, 6, [[2.2, 0], [1.6, 26], [0, 27]]); } casts = hang('casts', m.done('snow shadow')); casts.castShadow = true; casts.receiveShadow = false; casts.material = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }); }
-    await ice.ready; if (gone) return; K.w.scene.add(root); time(T); view(mode);
+    await ice.ready; if (gone) return; glow.push(halos(K, root, HALO), breath(K, root)); K.w.scene.add(root); time(T); view(mode);
   }
   // how much of a zone is there yet: the triangles stand in the order of their birth
   const upTo = (g, t) => { const w = g.userData.when; let a = 0, b = w.length; while (a < b) { const m = (a + b) >> 1; if (w[m] < t) a = m + 1; else b = m; } return a; };
   function where(t) { const k = clamp((t - LIFT.t0) / (LIFT.t1 - LIFT.t0)); return LIFT.y0 + (LIFT.y1 - LIFT.y0) * k * k * (3 - 2 * k); }
-  function time(t) { T = t; ice.u.uT.value = t; ice.u.uOpen.value = smooth(63.9, 64.6, t) * (1 - smooth(66.2, 67.5, t)); for (const n of NAMES) { const o = mesh[n]; if (!o) continue; const c = upTo(o.geometry, t); o.geometry.setDrawRange(0, c * 3); o.visible = c > 0 && SHOW[mode].includes(n); } if (disc) { disc.position.y = where(t); disc.visible = t > 54 && t < LIFT.t1 && mode !== 'out'; } if (casts) casts.visible = t > 50; }
-  function view(v) { mode = v; time(T); }
+  function time(t) { T = t; ice.u.uT.value = t; ice.u.uOpen.value = smooth(63.9, 64.6, t) * (1 - smooth(66.2, 67.5, t)); for (const n of NAMES) { const o = mesh[n]; if (!o) continue; const c = upTo(o.geometry, t); o.geometry.setDrawRange(0, c * 3); o.visible = c > 0 && SHOW[mode].includes(n); } if (disc) { disc.position.y = where(t); disc.visible = t > 54 && t < LIFT.t1 && mode !== 'out'; } if (casts) casts.visible = t > 50; shine(); }
+  function shine() { for (const g of glow) g.set(up * 65, melted, mode === 'in' ? 0 : clamp((T - 76) / 3)); }
+  function view(v) { if (v === mode && glow.length) return; mode = v; time(T); }
   const at = p => ({ x: H.x + p[0], y: p[1], z: H.z + p[2], yaw: p[3] || 0 });
   return {
-    root, build: () => (made ||= make()), time, view, melt(k) { ice.u.uMelt.value = clamp(k); }, lit(k) { ice.u.uLit.value = clamp(k) * 65; },
+    root, build: () => (made ||= make()), time, view, melt(k) { melted = ice.u.uMelt.value = clamp(k); shine(); }, lit(k) { up = clamp(k); ice.u.uLit.value = up * 65; shine(); },
     disc: () => ({ x: H.x, y: where(T), z: H.z + AXIS.z }), solids: () => place(H, solids()), point: n => at(POINTS[n]),
     inside(x, y, z) { const a = x - H.x, b = z - H.z; if (hypot(a - WELL.x, b - WELL.z) < WELL.r && y > 4 && y < 26) return 1; if (y < 4 || y > 13.4 || abs(a) > 9.8) return 0; return smooth(6.6, 5.4, b) * smooth(-10.4, -9.4, b); },
     part(id) { const p = parts[id]; if (!p) return null; const b = p.box, q = GROW.find(g => g[0] === id); return { box: { min: at(b), max: at(b.slice(3)) }, front: t => { const k = clamp((t - q[1]) / q[2]); return id === 'slide' ? at(SLIDE[Math.round(k * (SLIDE.length - 1))]) : { x: H.x + (b[0] + b[3]) / 2, y: mix(b[1], b[4], k), z: H.z + b[5] }; } }; },
-    get calls() { return Object.values(mesh).filter(o => o.visible).length; }, get tris() { return Object.values(mesh).reduce((n, o) => n + (o.visible ? min(o.geometry.index.count, o.geometry.drawRange.count) / 3 : 0), 0); }, mesh,
-    update() {}, dispose() { gone = true; K.w.scene.remove(root); for (const o of Object.values(mesh)) o.geometry.dispose(); casts?.material.dispose(); ice.dispose(); },
+    get calls() { return Object.values(mesh).filter(o => o.visible).length + glow.reduce((n, g) => n + g.on, 0); }, get tris() { return Object.values(mesh).reduce((n, o) => n + (o.visible ? min(o.geometry.index.count, o.geometry.drawRange.count) / 3 : 0), 0); }, mesh,
+    update() {}, dispose() { gone = true; K.w.scene.remove(root); for (const o of Object.values(mesh)) o.geometry.dispose(); for (const g of glow) g.dispose(); casts?.material.dispose(); ice.dispose(); },
   };
 }

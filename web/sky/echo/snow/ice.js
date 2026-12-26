@@ -43,19 +43,24 @@ const AFTER = `
     col += vec3( .16, .62, .95 ) * vEdge * .55; // where it is growing it shines
     col = mix( col, vec3( .10, .34, .50 ) * ( day + .15 ), vWet * .6 ); }`;
 
-export function createIce(look) {
-  const blank = new THREE.DataTexture(new Uint8Array([40, 90, 130, 128]), 1, 1), u = { uT: { value: 999 }, uLit: { value: 0 }, uMelt: { value: 0 }, uOpen: { value: 0 }, uIce: { value: blank } }; let gone = false, tex = null; blank.needsUpdate = true;
+// o.far: the palace from far away. No sheet; it can stand there half (uShow, a fine sieve), and its lamps shine through the haze
+export function createIce(look, o = {}) {
+  const blank = new THREE.DataTexture(new Uint8Array(o.far ? [40, 135, 150, 128] : [40, 90, 130, 128]), 1, 1), u = { uT: { value: 999 }, uLit: { value: 0 }, uMelt: { value: 0 }, uOpen: { value: 0 }, uIce: { value: blank }, uShow: { value: 1 } }; let gone = false, tex = null; blank.needsUpdate = true;
   const base = look.toon({ vertexColors: true, kind: 'plain', gloss: 2.6 }), solid = base.clone(); solid.name = 'snow ice'; // a clone of its own: nobody else's plain things grow
   solid.onBeforeCompile = function (s, r) {
     base.onBeforeCompile.call(this, s, r); Object.assign(s.uniforms, u); const put = (from, to) => { if (!s.fragmentShader.includes(from)) throw new Error('snow ice: look.js changed at ' + from); s.fragmentShader = s.fragmentShader.replace(from, to); };
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aAnchor, aBirth; attribute vec4 aFx; uniform float uT, uMelt, uOpen; varying float vEdge, vY, vWet; varying vec4 vFx; varying vec2 vQ;').replace('#include <begin_vertex>', '#include <begin_vertex>\n' + GROWTH);
-    put('#include <common>', '#include <common>\nuniform float uLit; uniform sampler2D uIce; varying float vEdge, vY, vWet; varying vec4 vFx; varying vec2 vQ;'); put(MARKS[0], MARKS[0] + BEFORE); put(MARKS[1], AFTER + '\n' + MARKS[1]);
+    put('#include <common>', '#include <common>\nuniform float uLit; uniform sampler2D uIce; varying float vEdge, vY, vWet; varying vec4 vFx; varying vec2 vQ;'); put(MARKS[0], MARKS[0] + BEFORE); put(MARKS[1], AFTER + '\n' + MARKS[1] + (o.far ? FAR : ''));
+    if (o.far) { put('#include <common>', '#include <common>\nuniform float uShow;'); }
   };
-  solid.customProgramCacheKey = function () { return base.customProgramCacheKey.call(this) + '|ice'; };
+  solid.customProgramCacheKey = function () { return base.customProgramCacheKey.call(this) + (o.far ? '|ice far' : '|ice'); };
   // four grey squares on one sheet become the four channels of one texture that repeats: one read gives everything
-  const ready = (async () => { if (typeof document === 'undefined') return; const i = await picture(new URL('../../assets/snow_ice.webp', import.meta.url).href), n = 256, c = document.createElement('canvas'); c.width = c.height = 512; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(i, 0, 0, 512, 512); const d = x.getImageData(0, 0, 512, 512).data, o = new Uint8Array(n * n * 4);
-    for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) { const to = ((n - 1 - a) * n + b) * 4; o[to] = d[(a * 512 + b) * 4]; o[to + 1] = d[(a * 512 + b + n) * 4]; o[to + 2] = d[((a + n) * 512 + b) * 4]; o[to + 3] = d[((a + n) * 512 + b + n) * 4]; } i.close?.(); c.width = c.height = 0; if (gone) return;
-    tex = new THREE.DataTexture(o, n, n); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.magFilter = THREE.LinearFilter; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.generateMipmaps = true; tex.anisotropy = 4; tex.needsUpdate = true; u.uIce.value = tex; blank.dispose(); })().catch(() => {}); // without the sheet it is plain ice
+  const ready = (async () => { if (o.far || typeof document === 'undefined') return; const i = await picture(new URL('../../assets/snow_ice.webp', import.meta.url).href), n = 256, c = document.createElement('canvas'); c.width = c.height = 512; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(i, 0, 0, 512, 512); const d = x.getImageData(0, 0, 512, 512).data, px = new Uint8Array(n * n * 4);
+    for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) { const to = ((n - 1 - a) * n + b) * 4; px[to] = d[(a * 512 + b) * 4]; px[to + 1] = d[(a * 512 + b + n) * 4]; px[to + 2] = d[((a + n) * 512 + b) * 4]; px[to + 3] = d[((a + n) * 512 + b + n) * 4]; } i.close?.(); c.width = c.height = 0; if (gone) return;
+    tex = new THREE.DataTexture(px, n, n); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.magFilter = THREE.LinearFilter; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.generateMipmaps = true; tex.anisotropy = 4; tex.needsUpdate = true; u.uIce.value = tex; blank.dispose(); })().catch(() => {}); // without the sheet it is plain ice
   return { u, solid, ready, dispose() { gone = true; solid.dispose(); tex?.dispose(); blank.dispose(); } };
 }
+const FAR = `
+  if ( uShow < .995 && fract( 52.98 * fract( dot( floor( gl_FragCoord.xy ), vec2( .0671, .00584 ) ) ) ) > uShow ) discard;
+  { float f = smoothstep( .6, .9, vFx.x ) * smoothstep( 0., 2.5, uLit - vY ); outgoingLight = mix( outgoingLight, vec3( 1.15, .66, .26 ), f * .55 ); }`;
 export const MARKS = ['br = 0.0;', 'vec3 outgoingLight = skFog( col, skW );'];
