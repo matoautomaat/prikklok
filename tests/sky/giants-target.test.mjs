@@ -8,7 +8,7 @@ import { load } from './tools/hunt-giants.mjs';
 import { HARDER, MOST } from '../../web/sky/combat/rt_beat.js';
 
 const R = await load();
-for (const id of ['nian', 'donderwiek']) test(id + ': the whole fight stays in its target, and no single blow decides it', () => {
+for (const id of ['nian', 'donderwiek', 'skerrok', 'croaker']) test(id + ': the whole fight stays in its target, and no single blow decides it', () => {
   let worst = 0, what = ''; const watch = F => { for (const v of F.events) if (v.type === 'hurt' && v.amount / F.hero.max > worst) { worst = v.amount / F.hero.max; what = v.shape?.id || F.primary.cue?.id; } };
   const many = (kind, n) => { const l = Array.from({ length: n }, (_, i) => R.fight(id, kind, { seed: i + 1, live: true, watch })), w = l.filter(q => q.result === 'win'); return { l, share: w.length / n, middle: w.map(q => q.seconds).sort((a, b) => a - b)[w.length >> 1] }; };
   const good = many('good', 32), normal = many('normal', 32), careless = many('careless', 16), all = `good ${good.share}, normal ${normal.share}, careless ${careless.share}, ${normal.middle} s`;

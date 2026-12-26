@@ -12,12 +12,12 @@ import { hurt } from './rt_hits.js';
 
 export const ID = 'skerrok';
 export const INNER = 3.9; // metres: within this the tail does not come
-export const TIDE = { first: 1, again: [0, 24, 18], sign: 3.4, speed: 19, power: 25, dry: .62, far: 23, pause: 1.1, thick: 2.4 }; // seconds after each new part, and after that; metres a second; strength; metres above the shore; metres from the middle to where it begins and ends; seconds between two waves; metres of water a roll goes through
+export const TIDE = { first: 1, again: [0, 24, 18], sign: 3.4, speed: 19, power: 17, dry: .62, far: 23, pause: 1.1, thick: 2.4 }; // seconds after each new part, and after that; metres a second; strength; metres above the shore; metres from the middle to where it begins and ends; seconds between two waves; metres of water a roll goes through
 export const BREATH = { dry: 4.4, wet: 2.6 }, CHOKE = .085, DOWN = 1.8, QUIET = 20; // seconds its throat stays open; share of its life; seconds; seconds
 export const HUMPS = [[-10.5, 5.5], [11, 4], [-1, -12]], HUMP = { r: 4.3, h: 1.35 }; // seen from the middle of its shore
 export const sker = e => e?.boss === ID;
 export const calls = e => !!e.tide || sker(e) && due(e); // it stands still: the sea comes now, before anything else
-const due = e => e.phase > 1 && e.ebb <= 0 && !(e.choked > 0) && !e.cue && !e.string && !e.habit;
+const due = e => e.phase > 1 && e.ebb <= 0 && !(e.choked > 0) && !e.cue && !e.string && !e.habit && !(e.open > 0);
 export const wide = (e, q, s) => { if (sker(e) && q.id === 'lash') { s.kind = 'ring'; s.inner = INNER; } };
 
 const drop = (F, s) => { const i = F.warnings.indexOf(s); if (i >= 0) F.warnings.splice(i, 1); };
@@ -36,7 +36,7 @@ export function tides(F, e) {
     if (e.phase < 2 || e.choked > 0) return 0;
     e.ebb = (e.ebb ?? TIDE.first) - DT;
     if (!due(e) || e.stun > 0) return 0;
-    e.open = 0; t = e.tide = wave(F, e, false); emit(F, 'tide', e, { from: e, time: TIDE.sign, shape: t.shape }); return 0;
+    e.open = 0; for (const s of e.lies || []) { s.done = true; drop(F, s); } if (e.lies) e.lies = []; /* the whole shore is the sea's now */ t = e.tide = wave(F, e, false); emit(F, 'tide', e, { from: e, time: TIDE.sign, shape: t.shape }); return 0;
   }
   if (e.stun > 0 && !t.gone && !t.back) { calm(F, e); e.ebb = TIDE.again[e.phase - 1]; return 0; }
   t.t += DT; const s = t.shape, p = F.player, along = t.back ? s.z - p.z : p.z - s.z;
