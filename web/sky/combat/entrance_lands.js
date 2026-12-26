@@ -3,8 +3,8 @@
 //   rest    a clip that goes round while it is alone
 //   wake    one clip from that rest to its own feet, with the roar in it. Its first pose is the rest, its last is nothing (the fight takes over)
 //   quick   the same roar alone, for who has seen the long one already
-//   voice   its roar (sound_entrance.js)      sees, up, roar, end: seconds in `wake` it opens its eyes, stands, roars and is done
-//   does    [[second, what, ...], ...] what else happens at that moment (stage_entrance.js knows the words)
+//   voice   its roar (entrance_words.js, `voiced`)      sees, up, roar, end: seconds in `wake` it opens its eyes, stands, roars and is done
+//   does    [[second, what, ...], ...] what else happens at that moment (entrance_words.js knows the words)
 import { compile } from '../echo/beasts/_move.js';
 const zero = keys => { const o = {}; for (const [, p] of keys) for (const k in p) o[k] = 0; return o; };
 const REST = {
@@ -22,9 +22,12 @@ const REST = {
   skerrok: { y: -.18, np: 12, hp: 2, ny: 26, hy: 14, tail: -12, taily: 34, fx: .04, hx: .04 },
 };
 const breathe = (id, dur, there, slow = .5) => ({ dur: dur + 1, loop: [1, dur + 1], blend: .5, mood: 'closed', slow, keys: [[1, { ...zero([[0, there]]), ...REST[id] }, 'io'], [1 + dur * .45, there, 'io'], [1 + dur, { ...zero([[0, there]]), ...REST[id] }, 'io']] });
+// A channel moves only between two keys that name it. So one that is named for the first time at some second would creep there from second 0 (a leap became a slow
+// drift upward, a mouth stood half open long before the roar): it is held as it was until the key before.
+const held = keys => { const out = keys.map(([t, p, e]) => [t, { ...p }, e]), known = { ...out[0][1] }; for (let i = 1; i < out.length; i++) for (const c in keys[i][1]) { if (i > 1 && !out.slice(1, i).some(k => c in k[1])) out[i - 1][1][c] = known[c] || 0; } return out; };
 // Asleep, then awake: the clip starts in the rest (second 0) and ends in nothing.
-const wake = (id, dur, keys) => ({ dur, blend: .12, mood: 'keen', keys: [[0, REST[id]], ...keys, [dur, { ...zero(keys), ...zero([[0, REST[id]]]) }, 'io']] });
-const quick = (keys, dur = 1.5) => ({ dur, blend: .16, mood: 'keen', keys: [...keys, [dur, zero(keys), 'io']] });
+const wake = (id, dur, keys) => ({ dur, blend: .12, mood: 'keen', keys: [...held([[0, REST[id]], ...keys]), [dur, { ...zero(keys), ...zero([[0, REST[id]]]) }, 'io']] });
+const quick = (keys, dur = 1.5) => ({ dur, blend: .16, mood: 'keen', keys: [...held([[0, {}], ...keys]), [dur, zero(keys), 'io']] });
 
 const ALL = {
   // The ox sleeps, awakens and roars. Slow: one fist, the other fist, and then all that weight goes up.

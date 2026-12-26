@@ -46,3 +46,8 @@ test('the roar waits for nobody: not there yet is a no, and a failed one is aske
 test('a body lies down with its own pose; one without a shape yet does not', () => {
   const said = [], B = { body: { form: { acts: {} } }, do(n) { said.push(n); } }; assert.equal(repose(B, 'croaker'), true); assert.deepEqual(said, ['repose']); assert.ok(B.body.form.acts.repose.tracks); assert.equal(repose({}, 'croaker'), false); assert.equal(repose(B, 'nobody'), false);
 });
+test('nothing creeps: what comes later in the film does not begin at its first second', () => {
+  const v = (id, c, t) => at(ENTRANCE[id].wake, t)[CH.indexOf(c)];
+  for (const t of [.6, 1.2, 1.9]) assert.ok(Math.abs(v('croaker', 'up', t)) < 1e-6, `the toad lies in the water until it leaps (${t} s)`); assert.ok(v('croaker', 'up', 2.4) > 1);
+  assert.ok(Math.abs(v('plough', 'open', 3)) < 1e-6 && Math.abs(v('skerrok', 'open', 2.9)) < 1e-6, 'a mouth stays shut until the roar'); assert.ok(v('plough', 'open', 3.45) > 1);
+});
