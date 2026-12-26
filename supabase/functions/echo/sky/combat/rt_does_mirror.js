@@ -9,12 +9,14 @@
 //   again. So a copied spell is the very same spell, and nothing of it reaches you: no charge, no life, no shield, no move. Only the animals are shared.
 //   What it tells goes out as `mirror` ({ what, ev }), so nobody takes its spells for yours; what happens to an animal (hit, death ...) stays as it is, with mirror: true.
 //   Never an ultimate, so never a copy of a copy.
+//   When the fight ends before their time does, they stay with you (mirror_walk.js, only a picture) and join the next fight with what is left: leftOf(F) in rt_carry.js is the
+//   moment in the time of the world at which they go, it stands beside your charges, and bring(F, seconds) sets them down again. The service counts both itself.
 import { Math } from './rt_exact.js';
 import { DT, clamp, dist, emit, spot, trace, turn, yawTo } from './rt_space.js';
 import { hit, runFields } from './rt_hits.js';
 import { flight } from './rt_magic.js';
 import { lightOf } from './rt_wand.js';
-import { classOf } from '../echo/rules/spells.js';
+import { SPELLS, classOf } from '../echo/rules/spells.js';
 
 export const COPIES = 3, EACH = .2, LATE = 14, WAITS = 3, ROLL = 7; // how many · how strong a copied spell is · ticks after you · how many can wait their turn · ticks from one copy to the next
 const ONLY_YOU = new Set([23, 25, 46]); // a shield, a globe of life, making friends: there is nothing to strike, it only makes the gesture
@@ -148,6 +150,7 @@ function begin(F, m, T) {
 
 function always(F, T) {
   const first = F.hero.mirror; if (!first || F.result) return;
+  if (first.pool.again) { first.pool.again = false; for (const m of first.all) tell55(F, m, 'start', { time: first.pool.until, again: true }); } // for who looks on: here they stand
   for (const m of first.all) { if (!m.over) one(F, m, T); if (F.result) return; }
   if (first.all.every(m => m.over)) F.hero.mirror = null;
 }
@@ -187,14 +190,22 @@ function one(F, m, T) {
 
 export default { id: 55, stays: true, always, step(F, a, n, s, T) {
   a.pace = .3; if (n !== s.wind) return;
-  const h = F.hero, at = doors(F, a.yaw);
-  T.works(F, a);
-  const time = s.lasts * DT, pool = { until: F.t + time, spent: false, free: 0, dealt: new Map(), held: new Map() }, all = [];
+  T.works(F, a); set(F, a.yaw, a.rank, s, s.lasts * DT);
+  for (const m of F.hero.mirror.all) tell55(F, m, 'start', { time: s.lasts * DT });
+} };
+// The three round you, for so many seconds.
+function set(F, yaw, rank, s, time) {
+  const h = F.hero, at = doors(F, yaw), pool = { until: F.t + time, spent: false, again: false, free: 0, dealt: new Map(), held: new Map() }, all = [];
   for (let n = 0; n < COPIES; n++) {
     const stats = Object.create(F.stats, { attack: { value: F.stats.attack * EACH }, leech: { value: 0 }, perk: { value: null }, shield: { value: F.stats.shield } });
-    all.push({ n, all, pool, rank: a.rank, s, stats, most: time, get until() { return pool.until; }, next: F.t + .5 + ROLL * n * DT, stuck: 0, goal: null, foe: null, wait: [], saw: null, cue: null, last: -9, fields: [], aids: [], events: [], gone: false, over: false,
-      p: { x: even(at[n].x), y: at[n].y, z: even(at[n].z), yaw: a.yaw, vx: 0, vz: 0, ground: true },
+    all.push({ n, all, pool, rank, s, stats, most: time, get until() { return pool.until; }, next: F.t + .5 + ROLL * n * DT, stuck: 0, goal: null, foe: null, wait: [], saw: null, cue: null, last: -9, fields: [], aids: [], events: [], gone: false, over: false,
+      p: { x: even(at[n].x), y: at[n].y, z: even(at[n].z), yaw, vx: 0, vz: 0, ground: true },
       h: { copy: true, /* BAG: its crumbs are not yours */ hp: h.max, max: h.max, shield: 0, shieldMax: 0, action: null, combo: 0, comboTime: 0, dodge: 0, dodgeCd: 0, protection: 0, hover: 0, flight: null, safe: 0, speed: 1, cd: {}, overcharge: 0, answer: 0, charge: {}, full: {}, prime: {}, ward: null, rage: null, still: null, storm: null, cloud: null, hidden: 0, gust: 0 } });
   }
-  h.mirror = all[0]; for (const m of all) tell55(F, m, 'start', { time });
-} };
+  h.mirror = all[0];
+}
+const LEAST = .5; // seconds: with less than that they do not begin another fight
+export function bring(F, left) { // never longer than the spell itself, and only who carries it
+  if (!F.stats.skills.includes(55) || !(left > LEAST)) return false; const rank = F.stats.ranks?.[55] || 1, s = { rank }; for (const [k, v] of Object.entries(SPELLS[55])) s[k] = Array.isArray(v) ? v[rank - 1] : v;
+  set(F, even(F.player.yaw || 0), rank, s, Math.min(left, s.lasts * DT)); F.hero.mirror.pool.again = true; return true;
+}

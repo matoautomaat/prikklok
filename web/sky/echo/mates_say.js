@@ -6,6 +6,7 @@
 //     S.wear(state)                 what you hold, wear and who walks along, from store.state. Goes with the greeting, again when it changes
 //     S.doing(what, anim)           '' or a short word: 'coaster', 'swing', 'book' ... and the pose of your figure ('sit', 'cheer' ...)
 //     S.watch(tale, fell)           after every step of the rules; tale: parts.combat.tale -> { F, kind, on } or null. It looks and never touches F
+//     S.mirror(ms)                  MIRROR: your three copies walk with you for so long after a fight; 0: not any more
 //   hearing:   P.gear, P.mates, P.doing, fightOf(P)     as they were at the moment you see P at (a little ago), see createTale below
 //   doingOf(P)                      { what, anim, since, for } as you see him now; for: ms since he began
 //   statsFor(P.gear)                what the drawing of a weapon, a shield and armour asks for (combat/view_carry.js: options.stats)
@@ -69,7 +70,7 @@ const drawn = o => ({ kind: o.kind, x: o.x, y: o.y, z: o.z, yaw: o.yaw, range: o
 // In a message `s` goes: d [what, anim, since]; f [{ n, k, b, h, e, v, z }, ...]: which fight, its kind, b [since, [[id, species, stage, level, 1 giant or boss, 2 its Echo, 4 leads], ...]],
 // h [[t, life, shield, marks, whom]], e [[t, who, x, y, z, yaw, lift, life, marks]], v what happened, z [t, how it ended]. Life is a share of 100, t the clock of the places.
 export function createTeller() {
-  let clock = () => 0, gear = [], mates = [], guest = '', doing = ['', '', 0], fresh = false, N = 0, A = null, seen = -1, act = null, old = null, wild = null; let laid = 0; const small = new Map(), brood = [], grips = new Set(), floors = new Map(), cues = new Map(), foes = [], rows = [], hero = [], ev = [], end = [], held = [], last = [];
+  let clock = () => 0, gear = [], mates = [], guest = '', doing = ['', '', 0], fresh = false, three = null, news = false /* MIRROR */, N = 0, A = null, seen = -1, act = null, old = null, wild = null; let laid = 0; const small = new Map(), brood = [], grips = new Set(), floors = new Map(), cues = new Map(), foes = [], rows = [], hero = [], ev = [], end = [], held = [], last = [];
   const share = (v, m) => (v > 0 ? Math.max(1, Math.round(100 * Math.min(1, v / (m || 1)))) : 0), note = (type, who, o) => { ev.push(packEvent(type, clock(), who, o)); if (ev.length > 60) ev.shift(); };
   function begin(F, kind, group = '') { if (A) finish('away'); A = { F, n: ++N, kind, group: word(group), at: clock(), told: -1e9, sent: -1e9, said: false }; foes.length = rows.length = hero.length = ev.length = held.length = last.length = 0; cues.clear(); floors.clear(); small.clear(); grips.clear(); brood.length = 0; act = null; old = null; wild = {}; if (kind !== 'air') join(F); }
   function join(F) { for (const e of F.enemies) if (!e.dummy || A.kind === 'yard') if (!foes.includes(e) && foes.length < FOES && e.species !== 'skitter') { foes.push(e); A.told = -1e9; } }
@@ -116,17 +117,18 @@ export function createTeller() {
       if (!F || F.result && tale.on && !A) return; if (!A) { if (tale.on) { begin(F, kind, tale.group); seen = -1; } else if (F.hero.action && F.hero.action !== act) { begin(F, 'air'); seen = -1; } else return; }
       if (F.frame === seen) return; seen = F.frame; if (A.kind !== 'air') join(F); events(F); if (F.result && tale.on) { sample(); finish({ escape: 'away' }[F.result] || F.result); }
     },
+    mirror(ms) { three = ms > 0 ? [Math.round(clock()), Math.round(clock() + Math.min(ms, 60000))] : three && [Math.round(clock()), 0]; news = !!three; }, // MIRROR: from when, until when, in the clock of the places
     // for together.js
-    start(f) { clock = f; brood.length = ev.length = rows.length = hero.length = end.length = held.length = last.length = 0; old = null; wild = {}; gap = -1e9; fresh = true; doing[2] = 0; if (A) { A.at = 0; A.told = A.sent = -1e9; A.said = false; } }, renew() { if (A) A.told = -1e9; },
-    get dress() { return JSON.stringify([gear, mates, guest]); }, hi: () => { const t = Date.now(), b = beaten.filter(q => t - q[1] < BEATEN).map(q => q[0]).slice(-8); return { e: gear, m: mates, d: doing, ...(b.length && { b }), ...(guest ? { u: guest } : {}) }; /* u: the princess who walks with you (guest.js) */ }, beat(id) { beaten.push([String(id).slice(0, 40), Date.now()]); if (beaten.length > 8) beaten.shift(); },
+    start(f) { clock = f; three = null; news = false; brood.length = ev.length = rows.length = hero.length = end.length = held.length = last.length = 0; old = null; wild = {}; gap = -1e9; fresh = true; doing[2] = 0; if (A) { A.at = 0; A.told = A.sent = -1e9; A.said = false; } }, renew() { if (A) A.told = -1e9; },
+    get dress() { return JSON.stringify([gear, mates, guest]); }, hi: () => { const t = Date.now(), b = beaten.filter(q => t - q[1] < BEATEN).map(q => q[0]).slice(-8); return { e: gear, m: mates, d: doing, ...(b.length && { b }), ...(guest ? { u: guest } : {}), ...(three?.[1] > clock() ? { c: three } : {}) }; /* u: the princess who walks with you (guest.js) */ }, beat(id) { beaten.push([String(id).slice(0, 40), Date.now()]); if (beaten.length > 8) beaten.shift(); },
     tick(period) { if (!A) return; const t = clock(); if (t - gap >= (period > 1000 ? 480 : 230)) { gap = t; sample(); } },
-    get waits() { return fresh || end.length > 0 || !!A && (hero.length + rows.length + brood.length + ev.length > 0 || clock() - Math.max(A.told, A.sent) > 1500); },
+    get waits() { return fresh || news || end.length > 0 || !!A && (hero.length + rows.length + brood.length + ev.length > 0 || clock() - Math.max(A.told, A.sent) > 1500); },
     show() { // what goes along with this message; sent() when it is really gone
-      sent = {}; if (fresh) sent.d = doing; const f = end.map(e => ({ ...(e.f || { n: e.n, k: KINDS.indexOf(e.k) }), z: e.z }));
+      sent = {}; if (fresh) sent.d = doing; if (news) sent.c = three; const f = end.map(e => ({ ...(e.f || { n: e.n, k: KINDS.indexOf(e.k) }), z: e.z }));
       if (A) f.push(body(!A.said || clock() - A.told >= TOLD)); if (f.length) sent.f = f; return sent;
     },
-    sent() { if (!sent) return; if (sent.d) fresh = false; for (const e of end) { e.times--; e.f = null; } while (end[0]?.times <= 0) end.shift(); if (A) { if (sent.f?.at(-1).b) A.told = clock(); A.sent = clock(); hero.length = rows.length = brood.length = ev.length = 0; A.said = true; } sent = null; },
-    quiet() { if (!A) { end.length = 0; fresh = false; } hero.length = rows.length = brood.length = ev.length = 0; old = null; last.length = held.length = 0; if (A) { A.told = -1e9; A.said = false; } }, // nobody is there
+    sent() { if (!sent) return; if (sent.d) fresh = false; if (sent.c === three) news = false; for (const e of end) { e.times--; e.f = null; } while (end[0]?.times <= 0) end.shift(); if (A) { if (sent.f?.at(-1).b) A.told = clock(); A.sent = clock(); hero.length = rows.length = brood.length = ev.length = 0; A.said = true; } sent = null; },
+    quiet() { if (!A) { end.length = 0; fresh = news = false; } hero.length = rows.length = brood.length = ev.length = 0; old = null; last.length = held.length = 0; if (A) { A.told = -1e9; A.said = false; } }, // nobody is there
   };
 }
 
@@ -189,8 +191,13 @@ export function doingOf(P) { const when = P.track.when, d = P.doing && P.doing.s
 export const RIDE = 'ride.';
 export const rides = P => { const m = P.mates?.[0]; return !!rideOf(m) && P.tale && P.track ? doingOf(P).what === RIDE + m.species : false; };
 
+// MIRROR: his three copies after a fight. -> [from, until] in his clock, or null
+export const cleanThree = v => { if (!Array.isArray(v) || v.length !== 2) return null; const a = num(v[0], 0, 1e10), b = num(v[1], 0, 1e10); return a == null || b == null || b > a + 60000 ? null : [a, b]; };
+export const threeOf = P => { const when = P.track?.when ?? 0, q = P.three; if (!q) return 0; const v = q[0] > when ? P.threes : q; return v && when >= v[0] && when < v[1] ? v[1] - when : 0; }; // ms they still have, as you see him now
+const three = (P, v) => { const q = cleanThree(v); if (!q || P.three && q[0] < P.three[0]) return; P.threes = P.three || null; P.three = q; };
+
 // ------------------------------------------------------------ for together.js: what came in with a greeting or with the steps
-export function meet(P, m) { const was = JSON.stringify([P.gear, P.mates, P.guest || '']); P.tale ||= createTale(); P.gear = cleanGear(m.e); P.mates = cleanMates(m.m); P.guest = word(m.u); if (Array.isArray(m.b)) P.beaten = m.b.slice(0, 8).filter(id => typeof id === 'string' && /^(?!t_)[a-z0-9_.:-]{1,40}$/i.test(id)); const d = cleanDoing(m.d); if (d) does(P, d); else P.doing ||= { what: '', anim: '', since: 0 }; return JSON.stringify([P.gear, P.mates, P.guest]) !== was; } // true: something else on, or somebody else along
-export function hear(P, m, now, period) { if (m.d !== undefined) { const d = cleanDoing(m.d); if (d) does(P, d); } if (!Array.isArray(m.f)) return;
+export function meet(P, m) { const was = JSON.stringify([P.gear, P.mates, P.guest || '']); P.tale ||= createTale(); P.gear = cleanGear(m.e); P.mates = cleanMates(m.m); P.guest = word(m.u); if (Array.isArray(m.b)) P.beaten = m.b.slice(0, 8).filter(id => typeof id === 'string' && /^(?!t_)[a-z0-9_.:-]{1,40}$/i.test(id)); const d = cleanDoing(m.d); if (d) does(P, d); else P.doing ||= { what: '', anim: '', since: 0 }; if (m.c) three(P, m.c); return JSON.stringify([P.gear, P.mates, P.guest]) !== was; } // true: something else on, or somebody else along
+export function hear(P, m, now, period) { if (m.d !== undefined) { const d = cleanDoing(m.d); if (d) does(P, d); } if (m.c) three(P, m.c); if (!Array.isArray(m.f)) return;
   P.room = Math.min(12, (P.room ?? 12) + (now - (P.spoke ?? now)) / 120); P.spoke = now; if (P.room < 1) return; P.room--; for (const f of m.f.slice(0, 4)) P.tale?.hear(f, now, period); // a phone that shouts is not heard; a line that stood still may bring a few at once
 }

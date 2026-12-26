@@ -235,7 +235,7 @@ export async function beginHunt(x, { wildFor, engine }) {
   if (!start || !Array.isArray(foes) || !foes.length) no('old');
   const seed = Math.floor(x.roll() * 4294967296) >>> 0;
   const companions = NOBODY;
-  const setup = { version, map, clock, start, seed, enemies: foes, stats: aloneStats(statsOf(hero)), companions, nonlethal: false, ...having(p), ...(open ? { open } : {}) };
+  const setup = { version, map, clock, start, seed, enemies: foes, stats: aloneStats(statsOf(hero)), companions, nonlethal: false, ...having(p), at: now /* MIRROR: who still walks with you comes along */, ...(open ? { open } : {}) };
   shelve(p, now);
   p.fight = await x.t.addFight({ kind: boss ? 'trainer' : 'wild', vs: id, seed, at: now, realtime: true, setup, land, start });
   p.hunt = { id: p.fight, at: now };
