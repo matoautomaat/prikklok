@@ -9,6 +9,7 @@
 //   G.at(id) -> { B, x, y, z, yaw, state }     G.update(dt, t)     G.dispose()
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { clearOf } from '../lens.js';
+import { rest } from '../combat/entrance_peak.js'; // ENTRANCE: how it rests
 const { PI, sin, cos, min, max, random, hypot } = Math, mix = (a, b, k) => a + (b - a) * k, soft = k => { k = min(1, max(0, k)); return k * k * (3 - 2 * k); }, fall = k => min(1, max(0, k)) ** 2;
 const HEIGHT = { krakel: 15 }, MANY = 110; export const FILM = 3.6;
 
@@ -55,7 +56,7 @@ export function createGiants(X) {
 
   // how a giant you have not met waits: you see nothing, or something that could be a rock
   const WAIT = { nian: o => o.B.fade(0), krakel: o => o.B.fade(0), diepbek: o => { place(o, o.g.x, o.g.y - o.B.h * 1.5, o.g.z); o.B.fade(0); }, donderwiek: o => o.B.fade(0), holle: o => { act(o.B, 'heap'); o.B.glow(-0.4); } };
-  function settle(o) { home(o); o.B.fade(1).glow(0); if (bowed(o.g.id)) { o.state = 'bow'; act(o.B, 'bow'); } else if (met(o.g.id) || o.seen) { o.state = 'idle'; o.B.do('idle'); } else { o.state = 'wait'; WAIT[o.g.id]?.(o); } }
+  function settle(o) { home(o); o.B.fade(1).glow(0); if (bowed(o.g.id)) { o.state = 'bow'; act(o.B, 'bow'); } else if (X.rests?.(o.g.id) && rest(o.B, o.g.id)) { o.state = 'rest'; o.B.lookAt(null); } /* ENTRANCE: asleep until you come (combat/entrance.js) */ else if (met(o.g.id) || o.seen) { o.state = 'idle'; o.B.do('idle'); } else { o.state = 'wait'; WAIT[o.g.id]?.(o); } }
   function show(id, on = true) {
     const g = by[id]; if (!g || gone) return null; const o = O[id] ||= { g, B: null, state: '', busy: null, breath: 4, x: g.x, y: g.y, z: g.z, yaw: g.yaw };
     if (!on) { if (o.B && !o.busy) { crowd()?.free(o.B); o.B = null; o.state = ''; } return o; }
@@ -116,7 +117,8 @@ export function createGiants(X) {
 
   function update(dt, t) {
     if (gone || !(dt > 0)) return; T = t ?? T + dt; for (let i = naps.length - 1; i >= 0; i--) if ((naps[i][0] -= dt) <= 0) naps.splice(i, 1)[0][1](); for (const r of [...runs]) { r.t += dt; r.f(min(1, r.t / r.sec)); if (r.t >= r.sec) { runs.delete(r); r.r(); } }
-    for (const id in O) { const o = O[id]; if (o.B?.body && o.posed !== o.B) { o.posed = o.B; if (!o.busy && o.state !== 'away') settle(o); } /* its pack comes later than its place: only now it can lie down, or sit there like a statue */ const B = o.B; if (B?.body && w.camera && !o.busy && (o.state === 'idle' || o.state === 'bow')) { const to = hypot(me.x - o.x, me.z - o.z) < 16 && Math.abs(me.y - o.y) < 12 ? thinFor(o, me, w.camera.position) : 1, v = B.veil + (to - B.veil) * (1 - Math.exp(-(to < B.veil ? 16 : 6) * dt)); if (B.veil !== to) B.fade(Math.abs(v - to) < 0.01 ? to : v); }
+    for (const id in O) { const o = O[id]; if (o.B?.body && o.posed !== o.B) { o.posed = o.B; if (!o.busy && o.state !== 'away') settle(o); } /* its pack comes later than its place: only now it can lie down, or sit there like a statue */ const B = o.B; if (B?.body && w.camera && !o.busy && (o.state === 'idle' || o.state === 'rest' || o.state === 'bow')) { const to = hypot(me.x - o.x, me.z - o.z) < 16 && Math.abs(me.y - o.y) < 12 ? thinFor(o, me, w.camera.position) : 1, v = B.veil + (to - B.veil) * (1 - Math.exp(-(to < B.veil ? 16 : 6) * dt)); if (B.veil !== to) B.fade(Math.abs(v - to) < 0.01 ? to : v); }
+      if (B?.body && !o.busy && (o.state === 'idle' || o.state === 'wait') && !bowed(id) && X.rests?.(id)) settle(o); /* the fights came later than the land */ if (o.state === 'rest') { if (B?.body && B.what !== 'repose' && B.what !== 'enter') rest(B, id); if (hypot(me.x - o.x, me.z - o.z) < 24 && (o.breath -= dt) < 0) { o.breath = 6 + random() * 2; play('breath', 0.45, [o.x, o.y + 2, o.z]); } }
       if (!o.B || o.state !== 'idle') continue; const d = hypot(me.x - o.x, me.y - o.y, me.z - o.z); if (d < 30) o.B.lookAt(me.x, me.y + 1.2, me.z); else o.B.lookAt(null); if (d < 24 && (o.breath -= dt) < 0) { o.breath = 7 + random() * 5; play('breath', 0.5, [o.x, o.y + 2, o.z]); } }
     M.update(dt);
   }
