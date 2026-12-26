@@ -19,7 +19,7 @@ export const TEMPER = {
 };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const keen = (F, e) => {
-  if (F.stage || e.boss || e.helper || e.dummy || e.drill || e.life !== undefined) return null;
+  if (F.stage || e.boss || e.helper || e.dummy || e.drill || e.demon || e.life !== undefined) return null;
   const k = clamp((e.level - KEEN.from) / (KEEN.full - KEEN.from), 0, 1) * (e.pack > 1 || e.index ? KEEN.group : 1);
   return { k, up: k * clamp((e.level - F.stats.level) / KEEN.red, 0, KEEN.most) * clamp((F.stats.level - 1) / KEEN.new, 0, 1) };
 };

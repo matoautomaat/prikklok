@@ -20,7 +20,7 @@ export const PLACE = { nian: 'horns', krakel: 'bend', diepbek: 'lure', donderwie
 export const BARE = { damage: 1.5, stagger: 1.6 }; // what a blow on the bare place is worth
 export const STUCK = [60, 60, 75], BEND = 66, LANDED = 72; // ticks: in the rock in each part, a bend after a heavy blow, after a great landing
 export const BACK = { near: 4.2, chance: .45, time: .5 }; // metres, how often, seconds
-export const MIGHT = { holle: .68, bellhart: .36, skerrok: .92, ...Object.fromEntries(Object.entries(WILDS).map(([id, W]) => [id, W.might])) }; // the last one has more blows of its own: each a little lighter
+export const MIGHT = { holle: .68, bellhart: 1, skerrok: .92, ...Object.fromEntries(Object.entries(WILDS).map(([id, W]) => [id, W.might])) }; // the last one has more blows of its own: each a little lighter
 export const ROOM = 2.4, STEP = 5; // metres between you and the middle of a giant; how fast you step out, m/s
 export const RUSH = 16; // metres
 export const CLASP = .5, VEIL = .55, DRY = 1.4, CURVE = 1.05; // share of a whole shield; what an ordinary cut does to it; metres of dry floor; how wide the dry curve is, radians
