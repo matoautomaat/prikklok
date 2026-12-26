@@ -11,8 +11,8 @@ export const YARDS = [
   { id: 'dc6', land: 'castle', x: -152.2, y: -2.4, z: 15.3, half: 5, level: 28, role: 'mixed' },
 ];
 export const COURTS = [
-  { id: 'knell', n: 1, land: 'castle', x: -112, y: -3, z: -8, yaw: 1.571, half: 12, level: 13, stand: { x: -104, y: -3, z: -8, yaw: -1.571 } },
-  { id: 'ozmarel', n: 2, land: 'castle', x: -186.8, y: -2, z: -48.85, yaw: 1.571, half: 12, level: 24, stand: { x: -178.8, y: -2, z: -48.85, yaw: -1.571 } },
-  { id: 'vhorrak', n: 3, land: 'castle', x: -186.8, y: 22, z: 38.35, yaw: 3.142, half: 12, level: 38, stand: { x: -186.8, y: 22, z: 30.35, yaw: 0 } },
-  { id: 'vesper', n: 4, land: 'castle', x: -186.8, y: 30.2, z: 5.75, yaw: 1.571, half: 12, level: 43, stand: { x: -178.8, y: 30.2, z: 5.75, yaw: -1.571 } },
+  { id: 'knell', n: 1, land: 'castle', x: -112, y: -3, z: -8, yaw: 1.571, half: 12, level: 16, stand: { x: -104, y: -3, z: -8, yaw: -1.571 } },
+  { id: 'ozmarel', n: 2, land: 'castle', x: -186.8, y: -2, z: -48.85, yaw: 1.571, half: 12, level: 30, stand: { x: -178.8, y: -2, z: -48.85, yaw: -1.571 } },
+  { id: 'vhorrak', n: 3, land: 'castle', x: -186.8, y: 22, z: 38.35, yaw: 3.142, half: 12, level: 43, stand: { x: -186.8, y: 22, z: 30.35, yaw: 0 } },
+  { id: 'vesper', n: 4, land: 'castle', x: -186.8, y: 30.2, z: 5.75, yaw: 1.571, half: 12, level: 47, stand: { x: -178.8, y: 30.2, z: 5.75, yaw: -1.571 } },
 ];
