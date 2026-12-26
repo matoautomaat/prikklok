@@ -38,6 +38,6 @@ test('the fights in which it happened: nobody is put down somewhere else', async
   const { fight } = await load();
   for (const [seed, above, gear] of [[13, 3, 0], [1, 6, 1], [1, 3, 4]]) {
     let was = null, far = 0; fight('skerrok', 'good', { seed, above, gear, watch: F => { const p = F.player; if (was) far = Math.max(far, Math.hypot(p.x - was.x, p.z - was.z)); was = { x: p.x, z: p.z }; } });
-    assert.ok(far < 1.9, `fight ${seed} ${above} ${gear}: ${far.toFixed(1)} m in one step`);
+    assert.ok(far < 2.2, /* Cold Lines runs up to 2.03 m a step in one straight line past a giant that stands far off; a jump elsewhere is more */ `fight ${seed} ${above} ${gear}: ${far.toFixed(1)} m in one step`);
   }
 });

@@ -24,7 +24,7 @@ import { HUNT_VERSION } from '../../web/sky/combat/profile_version.js';
 import { theirs } from '../../web/sky/combat/rt_gap.js';
 import { HARDER, weightOf } from '../../web/sky/combat/rt_beat.js';
 import { enemy } from '../../web/sky/combat/rt_threats.js';
-import { behind, forceOn, keen, mostOn } from '../../web/sky/combat/rt_keen.js';
+import { KEEN, behind, forceOn, keen, mostOn } from '../../web/sky/combat/rt_keen.js';
 import { stepsOf } from '../../web/sky/combat/rules.js';
 import { playHall } from './tools/wicks-robot.mjs';
 
@@ -43,7 +43,7 @@ function near(C, w, use) {
 function on(F, e, say) {
   assert.equal(e.life, undefined, say); assert.ok(keen(F, e)?.k > 0, say + ' KEEN'); assert.ok(mostOn(F, e) < F.hero.max, say);
   const hp = F.hero.hp; F.hero.hp = F.hero.max * .3; assert.ok(behind(F, e) > 0, say + ' EASE'); assert.ok(forceOn(F, e) < (F.hero.hp = hp, forceOn(F, e)), say + ' EASE helps');
-  const deeper = { ...e, life: 1 }, own = weightOf(F, e) / forceOn(F, e), there = weightOf(F, deeper) / forceOn(F, deeper);
+  const deeper = { ...e, life: 1 }, own = weightOf(F, e) / forceOn(F, e) / KEEN.mild(e) /* FORCE: a little less hard, on top of the rest */, there = weightOf(F, deeper) / forceOn(F, deeper);
   if (e.level > HARDER.from) assert.ok(own > there + .001, `${say} HARDER.wild ${own} ${there}`);
   if (e.level > 14 && !e.lives) { const raw = { species: e.species, level: e.level, ...(e.pack ? { pack: e.pack } : {}) }; assert.equal(e.max, enemy(raw, 0).max, say); assert.ok(e.max > enemy({ ...raw, life: 1 }, 0).max, say + ' HIGH'); }
 }
@@ -97,7 +97,7 @@ test('a room of Lantern Deep keeps its own measure', () => {
   for (const floor of [3, 9, 17]) {
     const room = roomAt({ seed: 5, base: 20, floor, room: 0 }), stats = { ...aloneStats({ attack: 1, hp: 900, speed: 1, level: 20, skills: [], defence: 0, resist: 0, crit: 0, critDamage: 1.5, cdr: 0, attackSpeed: 1, elemental: 0 }) }, t = { version: HUNT_VERSION, map: deep.mapOf(room.layout), stats, room, boons: [], hp: 900 };
     const { F } = fightPath(deep.courseOf(room.layout), deep.setupOf(t)); assert.ok(F.enemies.length);
-    for (const e of F.enemies) { assert.ok(e.life > 0); assert.equal(keen(F, e), null); assert.equal(forceOn(F, e), 1); assert.equal(behind(F, e), 0); assert.equal(mostOn(F, e), Infinity); const wild = { ...e, life: undefined }; if (e.level > 8) assert.ok(weightOf(F, e) < weightOf(F, wild) / forceOn(F, wild) / theirs(F, wild)); }
+    for (const e of F.enemies) { assert.ok(e.life > 0); assert.equal(keen(F, e), null); assert.equal(forceOn(F, e), 1); assert.equal(behind(F, e), 0); assert.equal(mostOn(F, e), Infinity); const wild = { ...e, life: undefined }; if (e.level > 8) assert.ok(weightOf(F, e) < weightOf(F, wild) / forceOn(F, wild) / KEEN.mild(wild) / theirs(F, wild)); }
   }
 });
 test('and so do the Hundred Wicks', () => {
