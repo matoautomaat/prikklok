@@ -11,6 +11,7 @@ import { apart, coast } from './rt_walk.js';
 import { LIFE as DEER, hart, raise } from './rt_bellhart.js'; // BELLHART
 import { WILDS, kept, wild } from './rt_wilds.js'; // WILDS
 import { calls, calm, sker, wide } from './rt_skerrok.js'; // SKERROK
+import { demon } from './rt_horde.js'; // WICKS
 
 // The long, heavy moves. Different species share silhouettes, not timings. The quick blows are in rt_kits.js; which
 // comes when is decided in rt_brain.js. Only the masked king and his helpers still go through a fixed list.
@@ -444,6 +445,7 @@ export function foes(F) {
   for (const e of F.enemies) { e.x = even(e.x); e.z = even(e.z); e.yaw = even(e.yaw); e.lift = even(e.lift); }
 }
 function act(F, e) {
+  if (e.demon) return demon(F, e); // WICKS
   const p = F.player;
   if (e.hp) tickStatuses(F, e);
   if (!e.hp || e.peaceful || e.stun || F.result || e.dummy || e.side === 'friend') {

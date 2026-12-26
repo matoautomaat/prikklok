@@ -27,6 +27,9 @@ export function beginOpen(store, { C, W, player, ticket, animals, startled, at }
   C.apart?.(true);
   try { return record(store, fightPath(C, openSetup(C, { ...ticket.setup, charge: had.v }, open), player, W), ticket.hunt, open, had); } catch (e) { C.apart?.(false); throw e; }
 }
+// WICKS: one hall of the Hundred Wicks. The ticket is here already, nobody stands there yet, and what you chose goes along with the recording. Its charges
+// stay in the run (nothing is told to rt_carry.js).
+export const beginHall = (store, { C, W, player, setup, hunt }) => record(store, fightPath(C, setup, player, W), hunt, null, null);
 function record(store, path, hunt, open, had) {
   const { F } = path, recording = createTape(), first = JSON.stringify(carryOut(F));
   let pending = null, staged = null, cut = null, left = null; // left: the charges at the end; cut: the recording up to the last animal that fell, for when the fight breaks off halfway
@@ -47,8 +50,8 @@ function record(store, path, hunt, open, had) {
   // The store keeps the whole recording on the phone until the service has answered, and cuts a long one in parts.
   function finish() {
     if (pending) return pending;
-    pending = store.do('huntEnd', { hunt, ...(open ? { open } : {}), tape: recording.encode() }).catch(error => { pending = null; throw error; });
-    if (F.result) sent(store, pending, hunt, had, left); // CARRY
+    pending = store.do('huntEnd', { hunt, ...(open ? { open } : {}), ...(F.horde ? { picks: F.picks } : {}), tape: recording.encode() }).catch(error => { pending = null; throw error; });
+    if (F.result && !F.horde) sent(store, pending, hunt, had, left); // CARRY
     return pending;
   }
   // Nobody fell, so there is nothing to pay. But your spells filled, or you used one: that counts for the next fight (CARRY).

@@ -44,6 +44,7 @@ const FULL = [4, 8], MORE = 1.08, ABOVE = .09, TOP = 8;
 // HARDER (the owner, 25-12: "way too easy"): from level 8 to 32 a wild animal comes to hit so much harder, and the giants too. Lantern Deep has its own measure (depths.js).
 export const HARDER = { from: 8, to: 32, wild: .9, pack: .5, giant: { nian: 1.45, krakel: 1.5, diepbek: 1.4, donderwiek: 1.6, holle: 1.1, bellhart: 1.3 } };
 export function weightOf(F, e) {
+  if (e.demon) return 1; // WICKS
   const deep = e.life !== undefined; // a room of Lantern Deep
   if (e.boss && !deep) return HARDER.giant[e.boss] || 1;
   if (!wild(e)) return 1;

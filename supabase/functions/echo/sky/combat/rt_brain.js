@@ -149,7 +149,7 @@ export function hush(F, e) {
 }
 // It was hit hard in a short time: sometimes it springs back.
 export function smart(F, e, amount, strong) {
-  if (e.dummy || e.helper) return;
+  if (e.dummy || e.helper || e.demon) return;
   if (strong) hush(F, e);
   struck(F, e, F.events.findLast(v => v.type === 'hit' && v.to === e));
   e.pain = (e.pain || 0) + amount;
@@ -161,6 +161,7 @@ export function smart(F, e, amount, strong) {
 
 // One of them falls. Alone (with its Echo) the first one ends the hunt; of a group everybody has to fall.
 export function fell(F, dead) {
+  if (F.horde) return F.horde.felled(dead); // WICKS
   if (!F.pack) { if (dead === F.primary) F.result = 'win'; else if (!dead.boss && F.primary.hp > 0) F.primary.glance = true; return; }
   const next = F.enemies.find(q => q.hp && !q.helper);
   if (!next) { F.result = 'win'; return; }
@@ -173,7 +174,7 @@ export function fell(F, dead) {
     if (dead.leads) e.lost = true;
   }
 }
-export const last = (F, dead) => F.pack ? !F.enemies.some(q => q.hp && !q.helper) : dead === F.primary;
+export const last = (F, dead) => F.horde ? false : F.pack ? !F.enemies.some(q => q.hp && !q.helper) : dead === F.primary;
 
 // You walked away. A giant lets you go when it is 24 m behind you. Behind a wall, where none of them has seen you for nine seconds, it is over too.
 const LOST = 9, APART = 7;

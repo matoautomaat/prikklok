@@ -76,7 +76,7 @@ export function createDoor(X, { F0, DZ, relight = null }) {
       await X.show(async () => {
         let end; const over = new Promise(r => { end = r; }); let deep = null; const me = room = { end };
         try {
-          const { createDepths } = await import('../depths/enter.js'); if (room !== me || gone) return; deep = me.deep = createDepths(X); await Promise.race([deep.enter(), over]); if (room !== me || gone) return; me.inside = true;
+          const wicks = /[?&]wicks\b/.test(globalThis.location?.search || ''), make = wicks ? (await import('../wicks/enter.js')).createWicks : (await import('../depths/enter.js')).createDepths; /* WICKS: only with ?wicks until it is finished */ if (room !== me || gone) return; deep = me.deep = make(X); await Promise.race([deep.enter(), over]); if (room !== me || gone) return; me.inside = true;
           coming = null; await Promise.race([deep.play(), over]);
         } finally { try { await deep?.leave(); } finally { relight?.(); if (room === me) room = null; } }
       }, 1e9);

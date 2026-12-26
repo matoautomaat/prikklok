@@ -49,7 +49,7 @@ export function strikeArea(F, shape, amount, element, skill, flags = {}) {
 }
 
 function react(F, e, name, element, skill) {
-  if (e.reacts[name] > F.t) return;
+  if (e.reacts[name] > F.t || F.horde && !F.horde.may('react')) return; // WICKS
   e.reacts[name] = F.t + 2;
   emit(F, 'reaction', e, { name, element, skill });
   const splash = (s, n, k) => strikeArea(F, s, n, k, skill, { secondary: true });
@@ -84,12 +84,12 @@ export const FIRM = 5;
 // -> whether it took.
 export function hold(e, seconds) {
   if (e.boss || e.firm > 0) return false;
-  e.stun = Math.max(e.stun, seconds); if (!e.helper) e.firm = seconds + FIRM;
+  e.stun = Math.max(e.stun, seconds); if (!e.helper) e.firm = seconds + (e.demon ? e.role === 'elite' ? 4 : 1.5 : FIRM); // WICKS
   return true;
 }
 export const NERVE = 5; // after an attack that was broken off it holds on for this long
 const BODY = .35; // metres of floor there must be behind it
-const tierOf = (f, skill) => f.secondary ? 'tick' : f.answer ? 'heavy' : f.combo === 3 ? 'third' : f.heavy ? 'heavy' : skill || !f.combo ? 'spell' : 'light';
+const tierOf = (f, skill) => f.gift ? f.still ? 'light' : 'spell' : f.secondary ? 'tick' : f.answer ? 'heavy' : f.combo === 3 ? 'third' : f.heavy ? 'heavy' : skill || !f.combo ? 'spell' : 'light';
 const mass = e => { const s = BY_ID[e.species]?.stages[e.stage ? 1 : 0]?.size || .6; return e.boss ? .27 : Math.max(.4, Math.min(1, .62 / s)); };
 
 // It is moved by its own steps on the ground, never over an edge or through a wall, and never out of an attack that has
@@ -124,7 +124,7 @@ const MOST = .5; // no single blow takes more than half the life of a wild anima
 // All damage to enemies goes through this function, including finishing ticks, chain
 // jumps, companions and reflected attacks.
 export function hit(F, e, amount, element = 'physical', skill = 0, flags = {}) {
-  if (!e?.hp || e.peaceful || F.result) return false;
+  if (!e?.hp || e.peaceful || F.result || e.born > 0) return false;
   const h = F.hero, st = F.stats, { secondary, heavy, combo = 0, from = F.player } = flags;
   const crit = !secondary && F.rand() < st.crit;
   let scale = st.attack * (crit ? st.critDamage : 1) * (e.vulnerable || e.broken ? 1.3 : 1);
@@ -177,13 +177,13 @@ export function hit(F, e, amount, element = 'physical', skill = 0, flags = {}) {
       });
     }
   }
-  if (e.boss && !e.broken) scale *= .78;
+  if (e.boss && !e.broken && !e.demon) scale *= .78;
   scale *= worth(e, secondary); // GIANT: its weak place
   const boots = boost(F, e, from === F.player ? combo : 0, secondary); scale *= boots; // REWARD
   const now = worthNow(F, e, flags, !!heavy || combo === 3, boots); scale *= now.k; // BEAT: the answer, an opening, its armour
   const plate = secondary ? 1 : guarded(F, e, from, combo);
   scale *= plate;
-  const exact = Math.min(amount * scale + (h.copy ? 0 : e.crumb || 0), e.boss || e.dummy || e.helper ? Infinity : e.max * MOST), total = Math.max(1, Math.round(exact)); if (!h.copy) e.crumb = rest(exact - total); // BAG
+  const exact = Math.min(amount * scale + (h.copy ? 0 : e.crumb || 0), e.boss || e.dummy || e.helper || e.demon ? Infinity : e.max * MOST), total = Math.max(1, Math.round(exact)); if (!h.copy) e.crumb = rest(exact - total); // BAG
   touched(F, e, total, secondary); /* GIANT */
   const blocked = Math.min(e.shield, total);
   if (blocked) {
@@ -193,6 +193,7 @@ export function hit(F, e, amount, element = 'physical', skill = 0, flags = {}) {
   const barrier = e.boss && e.phase < 3 ? Math.floor(e.max * partsOf(e)[e.phase - 1]) : 0;
   const dmg = Math.min(Math.max(0, e.hp - barrier), total - blocked);
   const added = flags.added || !secondary && skill && st.up?.[skill]?.added; // BAG
+  if (flags.state === 'burn') { if (!e.burn) e.ember = .55; e.burn = 3; e.burnSkill = 0; } else if (flags.state === 'chill') { e.frost = Math.max(e.frost || 0, 1); e.slow = 2; } // WICKS: a gift sets the state and wakes nothing
   if (dmg > 0) {
     e.hp -= dmg;
     e.flinch = heavy ? .19 : .11;
@@ -200,7 +201,7 @@ export function hit(F, e, amount, element = 'physical', skill = 0, flags = {}) {
     const tier = tierOf(flags, skill), q = e.cue, busy = !!q && q.t >= q.duration * .5 && q.t < q.duration && !e.stun;
     const strong = tier === 'third' || tier === 'heavy', tears = !!q?.light && (flags.tear || h.rage && combo > 0) && q.t < q.duration && !e.stun, // SPELLS: 1 and 40 stop a light blow
       broke = (tears || busy && strong && !q.light && !firm(e, from, tier === 'heavy')) && !e.boss && e.hp > 0 && !(e.nerve > 0);
-    emit(F, 'hit', e, { amount: dmg, from, element, skill, combo, crit, heavy: !!heavy, tier, braced: (busy || now.kind === 'armour') && !broke, broke, ...(added && { added }), ...(flags.answer && { answer: true }), ...(now.kind && now.kind !== 'answer' && { [now.kind]: true }) });
+    emit(F, 'hit', e, { amount: dmg, from, element, skill, combo, crit, heavy: !!heavy, tier, braced: (busy || now.kind === 'armour') && !broke, broke, ...(added && { added }), ...(flags.gift && { gift: flags.gift }), ...(flags.answer && { answer: true }), ...(now.kind && now.kind !== 'answer' && { [now.kind]: true }) });
     if (broke) {
       e.nerve = NERVE; e.stun = Math.max(e.stun, tears ? .3 : .55);
       emit(F, 'interrupt', e, { from, element, skill, combo });
@@ -212,7 +213,7 @@ export function hit(F, e, amount, element = 'physical', skill = 0, flags = {}) {
     if (added && !secondary) also(F, e, skill, added); // BAG
     if (!e.hp) {
       // BRAIN. How it was felled: yaw = the way of the blow, force 0..1, leads = the strongest of its group, last = the hunt is over.
-      emit(F, 'death', e, { from, element, skill, combo, heavy: !!heavy, yaw: dist(from, e) > .05 ? yawTo(from, e) : e.yaw + Math.PI, force: Math.min(1, total / (e.max * .2)), leads: !!e.leads, last: last(F, e) });
+      emit(F, 'death', e, { from, element, skill, combo, heavy: !!heavy, yaw: dist(from, e) > .05 ? yawTo(from, e) : e.yaw + Math.PI, force: Math.min(1, total / (e.max * .2)), leads: !!e.leads, last: last(F, e), ...(flags.gift && { gift: flags.gift, again: !!flags.again }) });
       if (st.perk === 'void') well(F, e, 3, 0, 1.3);
       fell(F, e); // BRAIN
     } else if (!e.broken) {
