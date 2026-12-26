@@ -1,7 +1,7 @@
 # The film of the snow quest: how it is made, what is asked
 
 `web/sky/echo/snow/film.js` (shots, places, light, words, clock), `moves.js` (her 20 gestures and the score of them), `fx.js` (the air: one call of points, one of feathers), `cues.js` (stub of the shared text; F owns it).
-Everything is a function of T: `film.pose(T)`. Stand-ins for castle, snowman, cover and song: `tests/sky/snow/stubs.js`.
+Everything is a function of T: `film.pose(T)`. The test page (`tests/sky/snow/stubs.js`) puts the real palace, snowman and rags in it; stand-ins for the song and the snow yard are there too.
 
 ```sh
 python3 -m http.server 8093 -d web &
@@ -33,4 +33,5 @@ Ribbons of light run from her hands to the edge that grows, snowflakes are carri
 
 ## Tested
 `tests/sky/snow_film.test.mjs` (8 tests, the last one in Chromium): no holes, 21 beats of the hands within .1 s (springs included), every growth is called, the lens outside the (grey) ice, disc and both figures together, `pose(T)` the same from 0, from 96 and played, skip at 1, 40, 50, 95.
-Not tried: a real phone, the running game (conductor, `K.night`, replay), `K.still` seen, real castle, figures and song.
+Not tried: a real phone, the running game (conductor, `K.night`, replay), `K.still` seen, the guests' far form of the palace, the snow land of builder B.
+Real in the test page now: the palace with its ice, Eira's rags, Tuantuan. He runs on the film's own 1/60 s clock with his habits off; his little list of acts is `HIS` in film.js. `SNOW_CUES=file.js` gives sheet and recorder another cues.js.
