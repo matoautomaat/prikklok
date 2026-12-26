@@ -1,0 +1,132 @@
+"""WOLKENTUIN - the hidden princesses as real models. In: one standing figure each (glTF, one picture, no bones), made with a 3D generator for this game
+and kept outside this repository. Out: web/sky/assets/tales_<who>.pack + .webp + _s.webp in the shape folk_draw.js reads: our own bones, so she walks, runs,
+sits, waves and talks as everybody else does, a lid over each eye for a blink and a mouth that opens.
+    MESHOPT=<folder of the npm package meshoptimizer> python3 art/sky/tales3d.py <folder with sable.glb ...> [who ...]
+Everything below is measured in a picture of the figure that is 760 high: x from the middle, y from the top, z towards you."""
+import sys, os, json, struct, io, math, subprocess, colorsys, numpy as np
+sys.path[:0] = [os.path.dirname(os.path.abspath(__file__)), os.path.join(os.path.dirname(os.path.abspath(__file__)), 'folk_parts')]
+from PIL import Image; from folk_bones import NAMES as FB, UP, REST as FR, HUMAN
+A = lambda *a: np.array(a, float); HERE = os.path.dirname(os.path.abspath(__file__)); DST = os.path.join(HERE, '../../web/sky/assets'); PX = 760; K = .96 / PX
+TALL = dict(sable=1.66, neris=1.71, shuo=1.72, juno=1.70, eira=1.80)
+JOINT = dict(
+    sable=dict(head=(0, 126, 4), chest=(0, 200, 12), spine=(0, 262, 12), hips=(0, 315, 10), ual=(47, 166, 2), fal=(103, 250, 14), hal=(158, 322, 42), fil=(176, 350, 52), thl=(30, 330, 0), shl=(56, 520, -10), ftl=(84, 700, -20), thr=(-24, 330, 0), shr=(-28, 520, -8), ftr=(-39, 700, -10)),
+    neris=dict(head=(0, 128, 52), chest=(0, 195, 66), spine=(0, 250, 66), hips=(0, 300, 60), ual=(55, 166, 46), fal=(105, 262, 46), hal=(165, 335, 48), fil=(188, 365, 54), thl=(28, 330, 50), shl=(42, 520, 42), ftl=(54, 695, 32)),
+    shuo=dict(head=(-12, 120, 34), chest=(-20, 195, 42), spine=(-24, 250, 42), hips=(-26, 300, 36), ual=(42, 165, 24), fal=(118, 240, 10), hal=(100, 300, 46), fil=(82, 312, 62), uar=(-76, 165, 24), far=(-124, 250, 20), har=(-172, 345, 42), fir=(-190, 380, 52), thl=(12, 330, 20), shl=(50, 560, 6), ftl=(82, 712, -10), thr=(-52, 330, 20), shr=(-66, 560, 26), ftr=(-84, 712, 26)),
+    juno=dict(head=(8, 125, 18), chest=(8, 195, 26), spine=(4, 250, 22), hips=(4, 300, 14), ual=(66, 168, 8), fal=(112, 270, 8), hal=(154, 350, 22), fil=(166, 375, 30), uar=(-60, 168, 8), far=(-104, 270, 8), har=(-146, 350, 22), fir=(-160, 375, 30), thl=(34, 320, 6), shl=(56, 530, 0), ftl=(94, 700, -18), thr=(-28, 320, 6), shr=(-48, 530, 4), ftr=(-68, 700, 0)),
+    eira=dict(head=(0, 122, 74), chest=(0, 190, 74), spine=(0, 240, 68), hips=(0, 290, 58), ual=(50, 170, 36), fal=(98, 238, 32), hal=(172, 298, 43), fil=(196, 325, 54), thl=(24, 310, 50), shl=(34, 520, 40), ftl=(40, 715, 30)))
+EYES = dict(sable=[(-29, 83, 10.5, 8.5), (10, 78, 11, 8)], neris=[(-26, 81, 10.5, 7.5), (15, 76, 10.5, 7.5)], shuo=[(-37, 90, 8, 5.5), (-8, 86, 9, 5.5)], juno=[(-22, 78, 9.5, 7), (14, 73, 9.5, 7)], eira=[(-14, 85.5, 9, 5.5), (14, 85.5, 9, 5.5)])
+MOUTH = dict(sable=(-7, 107.5), neris=(-2, 107.5), shuo=(-20, 112.5), juno=(-2, 103.5), eira=(0, 110))
+step = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
+
+def read(f):
+    b = open(f, 'rb').read(); n = struct.unpack_from('<I', b, 12)[0]; J = json.loads(b[20:20 + n]); B = b[28 + n:]; T = {5121: 'u1', 5123: 'u2', 5125: 'u4', 5126: 'f4'}; C = dict(SCALAR=1, VEC2=2, VEC3=3)
+    def acc(i): a = J['accessors'][i]; v = J['bufferViews'][a['bufferView']]; c = C[a['type']]; return np.frombuffer(B, T[a['componentType']], a['count'] * c, v.get('byteOffset', 0) + a.get('byteOffset', 0)).reshape(-1, c)
+    P = J['meshes'][0]['primitives'][0]; m = J['materials'][P['material']]['pbrMetallicRoughness']['baseColorTexture']['index']; v = J['bufferViews'][J['images'][J['textures'][m]['source']]['bufferView']]; o = v.get('byteOffset', 0)
+    return acc(P['attributes']['POSITION']).astype(float), acc(P['indices']).reshape(-1, 3).astype(int), acc(P['attributes']['TEXCOORD_0']).astype(float), Image.open(io.BytesIO(B[o:o + v['byteLength']])).convert('RGB')
+def weld(V): u, inv = np.unique(np.round(V * 20000).astype(int), axis=0, return_inverse=True); return len(u), inv.ravel()
+def near(P, a, b): d = b - a; t = np.clip((P - a) @ d / (d @ d), 0, 1); return np.linalg.norm(P - a - t[:, None] * d, axis=1)
+
+def bones(who, Q, F, col): # Q: the points in pixels. For every point: how much each bone holds it
+    J = {k: A(*v) for k, v in JOINT[who].items()}; W = {b: np.zeros(len(Q)) for b in FB}; X, Y, Z = Q.T; R, G, B = col.T / 255; hsv = np.array([colorsys.rgb_to_hsv(*c) for c in col / 255]); hue, sat, val = hsv[:, 0] * 360, hsv[:, 1], hsv[:, 2]
+    m, inv = weld(Q * K); E = np.unique(np.sort(np.concatenate([inv[F][:, [0, 1]], inv[F][:, [1, 2]], inv[F][:, [2, 0]]]), 1), axis=0); import scipy.sparse as sp, scipy.sparse.csgraph as cg
+    net = sp.coo_matrix((np.ones(len(E)), (E[:, 0], E[:, 1])), (m, m)); net = net + net.T; part = cg.connected_components(net, False)[1][inv]; size = np.bincount(part)[part]
+    def box(p): q = Q[part == p]; return q.min(0), q.max(0)
+    # the trunk
+    hy, cy, sy, py = J['head'][1], J['chest'][1], J['spine'][1], J['hips'][1]; h = step(hy + 7, hy - 6, Y); c = step(cy + 34, cy - 6, Y); s = step(sy + 26, sy - 14, Y); trunk = dict(head=h, chest=(1 - h) * c, spine=(1 - c) * s, hips=1 - s)
+    for b, w in trunk.items(): W[b] = w.copy()
+    def give(mask, w): # these points belong to other bones: w gives them
+        for b in W: W[b] = np.where(mask, w.get(b, 0.), W[b])
+    # the arms: who is nearer to an arm than to the trunk
+    low = np.stack([J['hips'], J['spine'], J['chest'], J['head']]); dt = np.min([near(Q * [1, 1, .8], a * [1, 1, .8], b * [1, 1, .8]) for a, b in zip(low, low[1:])], 0) / dict(sable=42, neris=44, shuo=54, juno=54, eira=40)[who]; arms = np.zeros(len(Q))
+    for side in 'lr':
+        a, e, w, f = J['ua' + side], J['fa' + side], J['ha' + side], J['fi' + side]; da = np.min([near(Q, a, e), near(Q, e, w), near(Q, w, w + (f - w) * 2.6)], 0) / dict(sable=30, neris=28, shuo=34, juno=34, eira=26)[who]
+        m1 = 1 if side == 'l' else -1; k = step(1.12, .88, da / np.maximum(dt, .05)) * step(1.9, 1.35, da) * step(-10, 16, (Q - a) @ ((e - a) / np.linalg.norm(e - a)) + 4) * (m1 * (X - J['chest'][0]) > 18) * (Y < f[1] + 60)
+        u = (e - a) / np.linalg.norm(e - a); v = (w - e) / np.linalg.norm(w - e); g = (f - w) / np.linalg.norm(f - w); el = step(-14, 14, (Q - e) @ ((u + v) / np.linalg.norm(u + v))); wr = step(-7, 7, (Q - w) @ ((v + g) / np.linalg.norm(v + g))); fi = step(-5, 8, (Q - f) @ g)
+        for b in W: W[b] = W[b] * (1 - k)
+        for b, q in (('ua', 1 - el), ('fa', el * (1 - wr)), ('ha', el * wr * (1 - fi)), ('fi', el * wr * fi)): W[b + side] = W[b + side] + k * q
+        arms = np.maximum(arms, k)
+    # below the belt: legs, or cloth that hangs on four hinges
+    side = step(-6, 6, X - np.interp(Y, [J['thl'][1], J['shl'][1], J['ftl'][1]], [(J[b + 'l'][0] + J[b + 'r'][0]) / 2 for b in ('th', 'sh', 'ft')]))
+    def legs(mask):
+        w = {b: np.zeros(len(Q)) for b in W}; w['hips'] = step(J['thl'][1] + 34, J['thl'][1] - 6, Y)
+        for q, l in (('l', side), ('r', 1 - side)): kn = step(J['sh' + q][1] - 18, J['sh' + q][1] + 18, Y); an = step(J['ft' + q][1] - 12, J['ft' + q][1] + 10, Y); w['th' + q] = l * (1 - w['hips']) * (1 - kn); w['sh' + q] = l * kn * (1 - an) * (1 - w['hips']); w['ft' + q] = l * kn * an
+        give(mask, w)
+    def skirt(mask, top, soft=70):
+        t = step(top, top + soft, Y); a = np.arctan2(X - np.interp(Y, [py, 760], [J['hips'][0], 0]), Z - J['hips'][2]); q = [np.maximum(np.cos(a - c), 0) ** 2 for c in (0, math.pi, math.pi / 2, -math.pi / 2)]; s = sum(q); give(mask, dict(hips=1 - t, **{n: t * k / s for n, k in zip(('skf', 'skb', 'skl', 'skr'), q)}))
+    def hang(mask, ys, first='head', soft=24): # a row of hair bones from high to low
+        t = np.interp(Y, [ys[0] - soft, *ys], [0, 1, 2, 3, 4]); give(mask, {b: np.clip(1 - np.abs(t - i), 0, 1) for i, b in enumerate((first, 'h1', 'h2', 'h3', 'h4'))})
+    under = (Y > py + 8) & (arms < .3); fixed = np.zeros(len(Q), bool); hair = np.zeros(len(Q), bool); brown = lambda: (hue < 32) & (sat > .5)
+    if who == 'sable':
+        skirt(under, py + 4); legs((Y > 622) & (arms < .3)); cloak = (hue < 24) & (sat > .55) & (val < .62) & (R > 1.7 * G) & (Y > 124) & (Y < 460) & ((np.abs(X) > 28) | (Z < 0) | (Y < 190)) & ~((Y > 255) & (Y < 300) & (Z > 8)); fall = step(230, 440, Y) * .75
+        shoulder = step(30, 62, np.abs(X)) * step(140, 175, Y) * step(300, 220, Y) * .55; give(cloak, dict(chest=(1 - fall) * (1 - shoulder), skb=fall, ual=(1 - fall) * shoulder * (X > 0), uar=(1 - fall) * shoulder * (X < 0)))
+        for p in np.unique(part): # the basket on her belt
+            a, b = box(p)
+            if a[0] > 38 and b[0] < 118 and a[1] > 270 and b[1] < 392 and b[2] > 60: give(part == p, dict(hips=1.)); fixed |= part == p
+        hair |= (val < .22) & (Y < 135)
+    if who == 'neris':
+        skirt(under, py + 6); grey = (sat < .22) & (Y > 470) & (Y < 690); legs((grey | (Y > 640)) & (arms < .3)); red = (hue < 26) & (sat > .62) & (R > .28) & (G < .52 * R) & (B < .4 * R); hair = red & ~((Y > 262) & (Z > 40) & (np.abs(X) < 90)) & ~((Y < 122) & (Z > 60) & (np.abs(X) < 40)); shell = np.isin(part, [p for p in np.unique(part) if (part == p).sum() < 90 and Y[part == p].mean() < 265 and (hair[part == p].any() or np.abs(X[part == p]).mean() > 38 or Z[part == p].mean() < 30) and arms[part == p].mean() < .5]); hair |= shell
+        hang(hair & (Y > 112), (150, 225, 300, 375)); lock = hair & (Z > 62) & (Y > 130); t = step(130, 190, Y) * .7
+        for b in W: W[b] = np.where(lock, W[b] * (1 - t) + (t if b == 'chest' else 0), W[b])
+    if who == 'shuo':
+        skirt(under, py + 20); legs((Y > 560) & (arms < .3) & ~((sat < .3) & (val > .45) & (Y < 600))); blue = (hue > 190) & (hue < 230) & (sat > .4); cape = blue & (Y > 118) & (Z < 34) & ~((Y > 262) & (Y < 300) & (np.abs(X + 24) < 70)); fall = step(230, 480, Y) * .8; give(cape, dict(chest=1 - fall, skb=fall)); give(blue & (Y < 255) & (Z >= 34), dict(chest=1.))
+        for p in np.unique(part):
+            a, b = box(p); n = (part == p).sum()
+            if a[0] > 20 and a[1] > 160 and b[1] < 330 and n > 400: give(part == p, dict(hal=1.)); fixed |= part == p # the helmet, in her left hand
+            if n > 120 and a[1] > 270 and b[1] < 510 and b[2] - a[2] > 220: give(part == p, dict(hips=1.)); fixed |= part == p # the sword on her belt
+        hair |= (val < .24) & (Y < 125) & (sat < .6)
+    if who == 'juno':
+        skirt(under, py + 4); dark = brown() & (val < .42) & (Y > 330); legs((dark | (Y > 552)) & (arms < .3)); give((hue > 32) & (hue < 52) & (sat > .4) & (Y < 176) & (np.abs(X) > 14), dict(head=1.)); give((Z < -20) & (Y < 120), dict(head=1.)); hair |= (val < .2) & (Y < 120)
+    if who == 'eira':
+        skirt(under, py + 2); shoe = np.isin(part, [p for p in np.unique(part) if box(p)[0][1] > 590 and abs(box(p)[0][0]) < 70 and abs(box(p)[1][0]) < 70 and (part == p).sum() > 90]); legs(shoe)
+        hair = (sat < .2) & (val > .3) & (Y > 20) & (Y < 300) & (((Z < 30) & (np.abs(X) < 70)) | (Z < 4) | ((np.abs(X) > 34) & (Y < 134)) | ((dt > 1.3) & (arms < .5) & (np.abs(X) > 60) & (Y < 240))) & ~((Z > 30) & (Y > 130) & (np.abs(X) < 60)); hang(hair & (Y > 105), (140, 190, 240, 290)); hair |= (sat < .2) & (Y < 122) & ~((Z > 95) & (np.abs(X) < 28) & (Y > 66))
+        for b in W: W[b] = np.where(hair, W[b], W[b])
+    # soft from bone to bone, over the net of the shape
+    M = np.stack([W[b] for b in FB], 1); cnt = np.bincount(inv, minlength=m)[:, None]; U = np.stack([np.bincount(inv, M[:, i], m) for i in range(len(FB))], 1) / cnt; deg = np.asarray(net.sum(1)); stay = np.zeros(m, bool); stay[inv[fixed | ((Y < hy - 8) & ~hair)]] = True
+    for _ in range(5): N = (net @ U) / np.maximum(deg, 1); U = np.where(stay[:, None], U, U * .4 + N * .6)
+    M = U[inv]; skin = (hue > 4) & (hue < 34) & (sat > .18) & (sat < .72) & (val > .42 if who != 'juno' else val > .14) & (((Y < hy + 6) & (Z > J['head'][2] + 14)) | (np.sum(M[:, [FB.index(b) for b in ('hal', 'har', 'fil', 'fir')]], 1) > .4) | (who == 'neris') & ((Y > 690) | (arms > .5) & (G > .45)) | (who == 'juno') & (arms > .4)) & ~hair & ~fixed
+    return M / M.sum(1, keepdims=True), skin, hair
+
+def shade(V, F, N, dist=.3, strong=.5): # how much sky every point sees: a look from forty sides at the shape, each a small picture of depths
+    r = np.random.default_rng(5); a, b = np.sqrt(r.random((2, len(F) * 14))); f = np.tile(F, (14, 1)); b = r.random(len(f)); S = V[f[:, 0]] * (1 - a)[:, None] + V[f[:, 1]] * (a * (1 - b))[:, None] + V[f[:, 2]] * (a * b)[:, None]; S = np.concatenate([S, V]); D = r.normal(size=(40, 3)); D /= np.linalg.norm(D, axis=1, keepdims=True); hit = np.zeros(len(V)); al = np.zeros(len(V))
+    for d in D:
+        x = np.cross(d, [0, 1, .01]); x /= np.linalg.norm(x); y = np.cross(d, x); px = lambda P: ((P @ x + 1.5) * 90).astype(int) * 400 + ((P @ y + 2.2) * 90).astype(int); z = np.full(160000, -9.); np.maximum.at(z, px(S), S @ d); w = np.maximum(N @ d, 0); P = V + N * .012; gap = z[px(P)] - P @ d; hit += w * ((gap > .018) & (gap < dist)) * (1 - np.clip(gap / dist, 0, 1)) ** .5; al += w
+    return 1 - strong * hit / np.maximum(al, 1e-6)
+def one(src, who):
+    V, F, U, tex = read(f'{src}/{who}.glb'); Q = np.stack([V[:, 0] / K, (.48 - V[:, 1]) / K, V[:, 2] / K], 1); small = np.asarray(tex.resize((512, 512), Image.BOX), float); ix = np.clip((U * 512).astype(int), 0, 511); col = small[ix[:, 1], ix[:, 0]]; J = {k: A(*v) for k, v in JOINT[who].items()}
+    for b in list(J):
+        if b.endswith('l') and b[:-1] + 'r' not in J: J[b[:-1] + 'r'] = J[b] * [-1, 1, 1]; JOINT[who][b[:-1] + 'r'] = tuple(J[b[:-1] + 'r'])
+    W, skin, hair = bones(who, Q, F, col); made = np.where(skin, .6, np.where(hair, .8, 1.))
+    # a lid over each eye and a mouth that opens: small pieces a hair's breadth before the face
+    front = [i for i, f in enumerate(F) if Q[f, 1].mean() < 130 and Q[f, 1].mean() > 40 and Q[f, 2].mean() > J['head'][2]]; T = F[front]; a, b, c = Q[T[:, 0]], Q[T[:, 1]], Q[T[:, 2]]
+    def face(x, y): # the face at this place: how far forward, and where in the picture
+        d = (b[:, 1] - c[:, 1]) * (a[:, 0] - c[:, 0]) + (c[:, 0] - b[:, 0]) * (a[:, 1] - c[:, 1]); d = np.where(np.abs(d) < 1e-9, 1e-9, d); u = ((b[:, 1] - c[:, 1]) * (x - c[:, 0]) + (c[:, 0] - b[:, 0]) * (y - c[:, 1])) / d; v = ((c[:, 1] - a[:, 1]) * (x - c[:, 0]) + (a[:, 0] - c[:, 0]) * (y - c[:, 1])) / d; w = 1 - u - v; ok = np.where((u > -.01) & (v > -.01) & (w > -.01))[0]; z = u * a[:, 2] + v * b[:, 2] + w * c[:, 2]; i = ok[np.argmax(z[ok])]; return z[i], u[i] * U[T[i, 0]] + v[i] * U[T[i, 1]] + w[i] * U[T[i, 2]]
+    P, N_, UV, WW, MM, FF = [], [], [], [], [], []; n = len(Q)
+    def piece(pts, tris, uv, bone, m): nonlocal n; w = np.zeros((len(pts), len(FB))); w[:, FB.index(bone)] = 1; P.append(np.array(pts)); UV.append(np.broadcast_to(uv, (len(pts), 2))); WW.append(w); MM.append(np.full(len(pts), m)); FF.append(np.array(tris) + n); n += len(pts)
+    texel = lambda uv: np.asarray(tex, float)[min(2047, int(uv[1] * 2048)), min(2047, int(uv[0] * 2048))].mean()
+    for x, y, w, h in EYES[who]:
+        lid = max((face(x + dx, y - h * s)[1] for dx in (-3, 0, 3) for s in (1.35, 1.6, 1.85)), key=texel); lash = min((face(x + dx, y - h * s)[1] for dx in (-3, 0, 3) for s in (.7, .85, 1.)), key=texel); n0 = 7; row = []
+        for j, t in enumerate(np.linspace(-1, 1, 5)): row.append([(x + w * u, y + h * t * math.sqrt(max(0, 1 - u * u * .94)) + (1.2 if t > 0 else 0) * u * u, 0) for u in np.linspace(-1.08, 1.08, n0)])
+        grid = [(px, py, max(face(px, py)[0], face(x, y)[0] - abs(px - x) * .55) + 1.5) for r in row for px, py, _ in r]; tri = [q for j in range(4) for i in range(n0 - 1) for q in ((j * n0 + i, (j + 1) * n0 + i, (j + 1) * n0 + i + 1), (j * n0 + i, (j + 1) * n0 + i + 1, j * n0 + i + 1))]; piece(grid, tri, lid, 'eyes', .6)
+        edge = [(px, py + d, pz + .7) for d in (-.9, 1.0) for px, py, pz in grid[3 * n0:4 * n0]]; piece([(px, py + h * .30, pz) for px, py, pz in edge], [q for i in range(n0 - 1) for q in ((i, n0 + i, n0 + i + 1), (i, n0 + i + 1, i + 1))], lash, 'eyes', 1.)
+    x, y = MOUTH[who]; dark = min((face(ex, ey - eh * s)[1] for ex, ey, _, eh in EYES[who] for s in (.7, .85, 1.)), key=texel); ring = [(x, y, face(x, y)[0] + 1.6)] + [(x + 6.5 * math.cos(q), y + 4.6 * math.sin(q), face(x + 6.5 * math.cos(q), y + 4.6 * math.sin(q))[0] + 1.3) for q in np.linspace(0, 2 * math.pi, 12, endpoint=False)]; piece(ring, [(0, 1 + (i + 1) % 12, 1 + i) for i in range(12)], dark, 'talk', 1.)
+    Q0 = np.concatenate([Q, *P]); F0 = np.concatenate([F, *FF]); U0 = np.concatenate([U, *UV]); W0 = np.concatenate([W, *WW]); M0 = np.concatenate([made, *MM])
+    # straight: her middle on one line, her feet left and right of it; then metres
+    s = TALL[who] * K / .96 / (1 if who not in ('eira', 'shuo') else .985); ys = [J['head'][1], J['chest'][1], J['hips'][1], J['ftl'][1]]; xs = [J['head'][0], J['chest'][0], J['hips'][0], (J['ftl'][0] + J['ftr'][0]) / 2]; mid = lambda y: np.interp(y, ys, xs); zf = lambda y: np.interp(y, [J['head'][1], J['hips'][1], J['ftl'][1]], [J['head'][2] * .5 + J['hips'][2] * .5, J['hips'][2], (J['ftl'][2] + J['ftr'][2]) / 2 + 10])
+    metre = lambda q: np.stack([(q[:, 0] - mid(q[:, 1])) * s, (760 - q[:, 1]) * s, (q[:, 2] - zf(q[:, 1])) * s], 1); V0 = metre(Q0); at = {k: metre(v[None])[0] for k, v in J.items()}
+    fn = np.cross(V0[F0[:, 1]] - V0[F0[:, 0]], V0[F0[:, 2]] - V0[F0[:, 0]]); m, inv = weld(V0 / 2); N = np.zeros((m, 3)); [np.add.at(N, inv[F0[:, i]], fn) for i in range(3)]; N = N[inv]; N /= np.linalg.norm(N, axis=1, keepdims=True) + 1e-12
+    if (fn[len(F):, 2] < 0).mean() > .5: F0[len(F):] = F0[len(F):, ::-1]
+    N[len(Q):] = A(0, .15, .99)
+    rest = np.zeros((len(FB), 3)); ky = at['hips'][1] / FR[0][1]; e0 = metre(np.array([[(EYES[who][0][0] + EYES[who][1][0]) / 2, (EYES[who][0][1] + EYES[who][1][1]) / 2, face(*EYES[who][1][:2])[0]]]))[0]; m0 = metre(np.array([[*MOUTH[who], ring[0][2]]]))[0]
+    hairs = dict(neris=(150, 225, 300, 375), eira=(140, 190, 240, 290)).get(who)
+    for i, b in enumerate(FB): rest[i] = at[b] if b in at else e0 if b in ('eyes', 'joy', 'brow') else m0 if b in ('smile', 'talk') else rest[UP[i]] + (np.array(FR[i]) - np.array(FR[UP[i]])) * ky
+    if hairs:
+        for i, y in enumerate(hairs): rest[FB.index(f'h{i + 1}')] = [0, (760 - y) * s, at['head'][2] - .07 - .012 * i]
+    C = np.stack([np.ones(len(V0)), np.full(len(V0), .6), np.zeros(len(V0)), M0], 1); g = shade(V0, F0[:len(F)], N); g[len(Q):] = 1; g = np.clip((-.55 + np.sqrt(.3025 + 1.8 * g)) / .9, 0, 1); C[:, 0] = g
+    # near and far
+    keep = ((Q[:, 1] < 128) & (Q[:, 1] > 45) & (Q[:, 2] > J['head'][2] + 14)) | (W[:, [FB.index(b) for b in ('hal', 'har', 'fil', 'fir')]].sum(1) > .6); got = json.loads(subprocess.run(['node', f'{HERE}/tales_simplify.mjs'], input=json.dumps(dict(V=V0[:len(Q)].round(5).tolist(), A=np.c_[N[:len(Q)], U].round(4).tolist(), F=F.tolist(), lock=keep.astype(int).tolist(), targets=[[6200, .02]])), capture_output=True, text=True, check=True).stdout)
+    far = json.loads(subprocess.run(['node', f'{HERE}/tales_simplify.mjs'], input=json.dumps(dict(V=V0[:len(Q)].round(5).tolist(), A=np.c_[N[:len(Q)], U].round(4).tolist(), F=F.tolist(), lock=[0] * len(Q), targets=[[2600, .08]])), capture_output=True, text=True, check=True).stdout); extra = F0[len(F):]
+    import folk; whole = lambda f, more: folk.tidy(dict(V=V0, N=N, U=np.clip(U0, 0, 1), C=C, W=W0, F=np.concatenate([np.array(f).reshape(-1, 3), extra]) if more else np.array(f).reshape(-1, 3))); parts = [whole(got[0], True) | dict(name=who), whole(far[0], True) | dict(name=who + '~')]
+    folk.write(parts, dict(bones=dict(human=[[b[0], b[1]] for b in HUMAN]), folk={who: dict(rig='human', rest=[[round(float(v), 4) for v in r] for r in rest], face=True, lids=True, wide=round(min(.105, abs(float(at['ftl'][0]))), 3))}), f'{DST}/tales_{who}.pack'); print(who, len(parts[0]['F']), len(parts[1]['F']), 'triangles')
+    for n, k, ql in ((f'tales_{who}', 1024, 80), (f'tales_{who}_s', 640, 74)): tex.resize((k, k), Image.LANCZOS).save(f'{DST}/{n}.webp', 'WEBP', quality=ql, method=6); print(n, os.path.getsize(f'{DST}/{n}.webp') // 1000, 'kB')
+if __name__ == '__main__':
+    for w in sys.argv[2:] or TALL: one(sys.argv[1], w)

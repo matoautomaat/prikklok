@@ -52,7 +52,7 @@ export function createTales(X) {
   const L = (s, k, d) => t.of(s[k] ?? d);
   function touch(o, i, what) {
     const s = o.step, r = o.play.touch(i, what); if (r === 'no') return; const q = s.kind === 'place' ? (what === 'hole' ? s.holes[i] : s.things[i]) : s.kind === 'turn' ? s.parts[i] : s.spots[i], [x, z] = q.at;
-    if (s.kind === 'place') { const m = o.art.things.place; if (what === 'hole') { if (r !== 'wrong') { put(o, s, m[o.held], o.held, i); o.held = -1; sound('put', { vol: .7 }, x, z); fx?.burst?.('puff', x, m[0].position.y + .1, z); } } else { if (o.held >= 0) put(o, s, m[o.held], o.held, -1); o.held = i; sound('pick', { vol: .6 }, x, z); } }
+    if (s.kind === 'place') { const m = o.art.things.place; if (what === 'hole') { if (r !== 'wrong') { put(o, s, m[o.held], o.held, i); o.held = -1; sound('check', { vol: .7 }, x, z); fx?.burst?.('puff', x, m[0].position.y + .1, z); } } else { if (o.held >= 0) put(o, s, m[o.held], o.held, -1); o.held = i; sound('pick', { vol: .6 }, x, z); } }
     else if (s.kind === 'repeat') { sound('note', { n: q.note, on: 'bl', vol: .8 }, x, z); (o.bump ??= {})[i] = 1; if (r === 'wrong') { o.demo = 1.1; } }
     else if (s.kind === 'turn') sound('note', { n: 3 + i * 2 + (o.play.state[i] === s.parts[i].goal ? 7 : 0), on: 'gz', vol: .6 }, x, z);
     if (r === 'done') over(o, [x, z]);
@@ -75,8 +75,8 @@ export function createTales(X) {
   // ------------------------------------------------------------ a corner comes when you are near
   async function load(o) {
     o.coming = true; try {
-      const [m, f] = await Promise.all([import(`./tales/${o.id}.js`), import('./folk.js'), import('./tales/looks.js')]); if (closed) return; const A = await m.build({ row: o.row, look, U: look.U, C, w, fx, low, ground, solid: q => { const s = C.more({ kind: 'cyl', look: 'none', ...q }); o.solids.push(s); return s; }, B: bench({ row: o.row, look, ground }), THREE });
-      const F = await f.createFolk({ w, look, kinds: A.kinds, pack: 'tales' }); if (closed) { F.dispose(); A.dispose?.(); return; } o.F = F; for (const k of A.kinds) { o.A[k] = F.make(k); o.A[k].show(false); } o.art = A; for (const s of o.row.steps) if (s.keeps) { o.k[s.keeps] = kept(o, s.keeps) ? 1 : 0; A.keep?.[s.keeps]?.(o.k[s.keeps]); } w.scene.add(A.group); lay(o); A.cast(F, o.A, done(o) ? 'done' : o.i);
+      const [m, f, l] = await Promise.all([import(`./tales/${o.id}.js`), import('./folk.js'), import('./tales/looks.js')]); if (closed) return; const A = await m.build({ row: o.row, look, U: look.U, C, w, fx, low, ground, solid: q => { const s = C.more({ kind: 'cyl', look: 'none', ...q }); o.solids.push(s); return s; }, B: bench({ row: o.row, look, ground }), THREE });
+      const F = await l.people({ createFolk: f.createFolk, w, look, kinds: A.kinds }); if (closed) { F.dispose(); A.dispose?.(); return; } o.F = F; for (const k of A.kinds) { o.A[k] = F.make(k); o.A[k].show(false); } o.art = A; for (const s of o.row.steps) if (s.keeps) { o.k[s.keeps] = kept(o, s.keeps) ? 1 : 0; A.keep?.[s.keeps]?.(o.k[s.keeps]); } w.scene.add(A.group); lay(o); A.cast(F, o.A, done(o) ? 'done' : o.i);
     } catch (e) { console.warn('sky: without the tale of ' + o.id, e?.message); o.sad = T + 30; } o.coming = false;
   }
   for (const o of all) sync(o); const off = store.on(() => { if (!closed) for (const o of all) sync(o); });
@@ -86,7 +86,7 @@ export function createTales(X) {
       T += dt; near = null; const free = !busy();
       for (const o of all) {
         let d = 1e9; for (const q of o.places) { const e = hypot(q[0] - me.x, q[1] - me.z); if (e < d) { d = e; o.at = q; } } o.d = d; if (!o.art) { if (d < NEAR && !o.coming && !(o.sad > T)) load(o); continue; }
-        const on = d < GONE; if (o.art.group.visible !== on) o.art.group.visible = o.F.group.visible = on; if (!on) continue; if (o.wait > 0 && (o.wait -= dt) <= 0) send(o);
+        const on = d < GONE; if (o.art.group.visible !== on) { o.art.group.visible = on; o.F.show(on); } if (!on) continue; if (o.wait > 0 && (o.wait -= dt) <= 0) send(o);
         for (const k in o.k) { const to = kept(o, k) ? 1 : 0; if (o.k[k] !== to) { o.k[k] = to ? min(1, o.k[k] + dt / (o.art.time?.[k] ?? 1.2)) : 0; o.art.keep?.[k]?.(o.k[k]); } }
         if (o.held >= 0) { const m = o.art.things.place[o.held]; m.position.set(me.x + sin(me.yaw) * .42, me.y + .95, me.z + cos(me.yaw) * .42); m.rotation.y = me.yaw; if (d > o.row.r + 16) { put(o, o.step, m, o.held, -1); o.play.held = null; o.held = -1; } }
         if (o.step?.kind === 'route') route(o); if (o.step?.kind === 'repeat') { demo(o, dt); if (o.again > 0 && (o.again -= dt) <= 0 && !o.play.state.length) { o.demo = undefined; } }
