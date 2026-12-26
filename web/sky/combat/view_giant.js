@@ -53,7 +53,7 @@ export function createGiants({ ink, look, camera, cam, floor, beast, audio }) {
     quake(k) { if (!reduced) cam?.kick?.(13 + 12 * clamp(k)); },
   };
 
-  const perils = createPerils(K, look); // PERIL
+  const perils = createPerils(K, look, !cam); // PERIL
   const act = (G, name) => { const c = G.clips[name] || G.clips[G.like?.[name]] || G[name]; return c && (c.tracks ? c : compile(c)); };
   function state(B, e) {
     let s = states.get(B); if (!s) states.set(B, s = { clip: null, cue: null, open: 0, end: -1, strikes: [], x: e.x, z: e.z, walk: 0, side: 1, phase: e.phase, storm: 0, jolt: 0 }); return s;
@@ -120,7 +120,7 @@ export function createGiants({ ink, look, camera, cam, floor, beast, audio }) {
     room: e => giantOf(e).room, // never drawn closer to you than this (creature)
     // how high it reaches now, for the lens
     top(e) { const B = beast(e), h = giantOf(e).tall; if (!B?.body) return h; K.bone(r, B, 'head'); return max(h * .95, min(h * 1.5, r.y - e.y + h * .1)); },
-    frame(F, dt, o) { now = F; age += dt; habits.step(dt); ax.setFromMatrixColumn(camera.matrixWorld, 0); ay.setFromMatrixColumn(camera.matrixWorld, 1); low = !!o.low; reduced = !!o.reduced; sound.update(F, KINDS); flakesDraw(dt); perils.frame(F, dt, beast); /* PERIL */ },
+    frame(F, dt, o) { now = F; age += dt; habits.step(dt); ax.setFromMatrixColumn(camera.matrixWorld, 0); ay.setFromMatrixColumn(camera.matrixWorld, 1); low = !!o.low; reduced = !!o.reduced; sound.update(F, KINDS); flakesDraw(dt); perils.frame(o.others || F, dt, beast); /* PERIL */ },
     ending: e => { const s = states.get(beast(e)); return giantOf(e) && (!s || s.end < giantOf(e).endTime); },
     clear() { habits.clear(); perils.clear(); states.clear(); for (const f of flakes) f.left = 0; for (const f of puffs) f.left = 0; now = null; },
   };

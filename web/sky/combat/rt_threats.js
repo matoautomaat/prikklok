@@ -97,7 +97,7 @@ const patterns = {
   slide: ['charge', 'physical', 1.16, 22, 14, 3, 1.5, { open: 1, lock: .68 }],
   // PERIL. The great blows (their free slices: rt_peril.js), and a leap over you that comes down behind you: its shadow is there first
   embers: ['burst', 'fire', 3.4, 34, 26, 0, 1.5, { open: 1.6, lock: .02 }],
-  wheel: ['star', 'lightning', 1.9, 15, 26, 0, 1.5, { open: 1.6, lock: .02 }],
+  wheel: ['star', 'lightning', 1.9, 8, 26, 0, 1.5, { open: 1.6, lock: .02 }],
   over: ['dive', 'physical', 1.1, 17, 2.7, 0, 1.3, { open: .7 }],
 };
 export const SHOULDER = .45, DASH = RUN; // how far the shoulder is before the middle of the body; metres a second of a charge

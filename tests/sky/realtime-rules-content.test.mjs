@@ -1,3 +1,4 @@
+import { ACTS } from '../../web/sky/combat/rt_peril.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createCombat, REACTIONS, contains } from '../../web/sky/combat/rules.js';
@@ -93,7 +94,7 @@ test('all species and seven boss rotations warn before impact, staggered marks n
         const was = { ...F.player }; F.step(); // a giant moves you out of its middle right after the blow, so where you stood counts too
         for (const s of F.warnings) {
           announced.add(s);
-          if (s.source === F.primary) patterns.add(F.primary.cue.id);
+          if (s.source === F.primary) if (!s.lies) patterns.add(F.primary.cue.id); // PERIL: floor stays dangerous after its blow
           assert.ok(s.progress >= 0 && s.progress <= 1);
         }
         for (const e of F.events.filter(e => e.type === 'hurt')) {
@@ -109,7 +110,7 @@ test('all species and seven boss rotations warn before impact, staggered marks n
   assert.equal(patterns.size, 57);
 });
 
-test('a level-one defensive kit can defeat all seven bosses, while attacking in place is risky', async () => {
+test('a level-one defensive kit can defeat the old bosses, a giant in three acts asks more (the owner, 26-12-2026), while attacking in place is risky', async () => {
   const { heroOf, statsOf } = await import('../../web/sky/echo/rules/hero.js');
   const h = heroOf({}); h.skills = [1, 16, 38, 23]; h.gear.weapon = 'bow0'; h.gear.offhand = 'offhand0';
   let losses = 0;
@@ -117,12 +118,12 @@ test('a level-one defensive kit can defeat all seven bosses, while attacking in 
     for (const evade of [true, false]) {
       const F = createCombat({
         player: { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, ground: true },
-        seed: 3, stats: statsOf(h), enemies: [{ boss: id, level, species: id, x: 0, y: 0, z: 2 }],
+        seed: 3, stats: ACTS[id] && evade ? { ...statsOf({ ...h, level: 45 }), hp: 20000 } : statsOf(h) /* PERIL: this program walks through fire; here only that it can be beaten and what it does */, enemies: [{ boss: id, level, species: id, x: 0, y: 0, z: 2 }],
         floor: () => 0, companions: [{ species: 'porsela' }],
       });
       const phases = [], moves = [];
-      while (!F.result && F.frame < 7200) {
-        const s = F.warnings[0], p = F.player, e = F.primary, a = F.hero;
+      while (!F.result && F.frame < 10800) {
+        const s = F.warnings.find(w => !w.lies), p = F.player, e = F.primary, a = F.hero;
         const dodge = evade && s && s.progress > .89 && !a.dodgeCd && !s.started;
         const skill = a.action || a.dodge ? 0 : [1, 16].find(id => usesNow(F, id) > 0) || 0;
         F.step({ attack: F.frame % 7 === 0, skill, held: 1, dodge, move: Math.atan2(e.x - p.x, e.z - p.z) + Math.PI / 2 });

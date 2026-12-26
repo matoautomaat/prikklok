@@ -8,7 +8,7 @@ const { sin, cos, PI, min, max, floor, sqrt, abs } = Math, TAU = PI * 2;
 const HOT = { fire: [0xff5a14, 0xffc24a, 0xfff3c4], lightning: [0x2f7dff, 0x8fdcff, 0xf2fbff] }, of = s => HOT[s.element] || HOT.fire, FREE = 0xb8ffd9;
 const NEAR = 3.2; // nothing burns closer to the lens than this
 
-export function createPerils(K, look) {
+export function createPerils(K, look, others = false) { // others: a friend's fight. The same dangers, with a thin edge on the floor in place of the full marks, and the world stays as it is
   const { ink, p, q, u, v, clamp, smooth } = K, waves = [];
   // One tongue of fire on the floor: high metres, n its own number.
   function tongue(x, y, z, high, wide, n, a, el = 'fire') {
@@ -58,12 +58,16 @@ export function createPerils(K, look) {
     o.t += dt; const s = o.s, f = o.t / o.life, a = 1 - f * f, R = 1.5 + 17 * (1 - (1 - f) * (1 - f)), n = K.low ? 34 : 56, y = K.ground(s.x, s.z, s.y);
     for (let i = 0; i < n; i++) { const b = i * TAU / n; if (s.gap && abs(offGap(s.gap, b)) <= s.gap.angle / 2) continue; for (const d of K.low ? [0] : [0, 2.6]) { const l = R - d; if (l < 1.5) continue; const x = s.x + sin(b) * l, z = s.z + cos(b) * l; tongue(x, y, z, (3.6 - d * .5) * a + .4, .5 + l * .22, i, a, s.element); } }
   }
+  function edge(s, col, a) {
+    if (s.kind !== 'lane') { ink.loop(q.set(s.x, K.ground(s.x, s.z, s.y) + .08, s.z), 0, s.kind === 'ring' ? s.inner : s.range, .14, col, a); return; }
+    for (const w of [-1, 1]) { const x = s.x + cos(s.yaw) * w * s.width / 2, z = s.z - sin(s.yaw) * w * s.width / 2, X = x + sin(s.yaw) * s.range, Z = z + cos(s.yaw) * s.range; p.set(x, K.ground(x, z, s.y) + .08, z); q.set(X, K.ground(X, Z, s.y) + .08, Z); ink.stroke(p, q, .12, col, a); }
+  }
   return {
     frame(F, dt, beast) {
-      for (const s of F.warnings) if (s.lies) lying(s);
+      for (const s of F.warnings || []) if (s.lies) { if (others) edge(s, s.started ? of(s)[1] : 0xff6a3c, s.started ? .7 : .35 + .4 * s.progress); lying(s); }
       for (const e of F.enemies) {
         const c = e.cue; if (!(e.hp > 0) || !c || c.move !== 'burst' && c.move !== 'star') continue; const s = c.marks[0], g = s?.gap || c.gap; if (!s) continue;
-        if (g?.n) free(e, g, c.t < c.duration ? .9 * smooth(c.t * 3) : c.move === 'star' ? .9 : 0);
+        if (g?.n && !others) free(e, g, c.t < c.duration ? .9 * smooth(c.t * 3) : c.move === 'star' ? .9 : 0);
         if (c.t < c.duration) gather(e, c, beast(e)); else if (c.move === 'star' && g) star(e, s);
       }
       for (let i = waves.length - 1; i >= 0; i--) { wave(waves[i], dt); if (waves[i].t >= waves[i].life) waves.splice(i, 1); }
@@ -71,8 +75,8 @@ export function createPerils(K, look) {
     cue(ev, e) { // the sound and the weight of it, and the world that goes darker
       const s = ev.shape, on = s?.move === 'burst' || s?.move === 'star', from = p.set(e.x, (e.y || 0) + 3, e.z);
       if (ev.type === 'warn' && on) { look.dim(.55, from, (e.cue?.duration || 3) + (great(e.cue?.id)?.last || 0) + .4); K.sound.play('roar', .9, 0, .9); K.sound.play('charge', .8, .4); }
-      if (ev.type === 'impact' && s?.move === 'burst') { waves.push({ s: { ...s }, t: 0, life: .8 }); look.lines(1, .3); K.quake(1); K.sound.play('land', 1); K.sound.play('thunder', .9, 0, .8); }
-      if (ev.type === 'impact' && s?.move === 'star') { look.lines(.7, .25); K.quake(.6); K.sound.play('thunder', .9); }
+      if (ev.type === 'impact' && s?.move === 'burst') { waves.push({ s: { ...s }, t: 0, life: .8 }); if (!others) look.lines(1, .3); K.quake(1); K.sound.play('land', 1); K.sound.play('thunder', .9, 0, .8); }
+      if (ev.type === 'impact' && s?.move === 'star') { if (!others) look.lines(.7, .25); K.quake(.6); K.sound.play('thunder', .9); }
       if (ev.type === 'lies' && s) K.sound.play(s.element === 'fire' ? 'crackle' : 'charge', .4);
       if (ev.type === 'act') { const el = ev.element && HOT[ev.element] ? ev.element : HOT[e.element] ? e.element : 'fire', y = yardOf(e); look.dim(ev.arena ? .7 : .5, from, ev.arena ? 2.4 : 1.3); look.fog(from, 5, el, .8); if (ev.arena) { look.lines(.6, .4); K.quake(.8); K.sound.play('thunder', .7, .5, .7); look.ground('shock', q.set(y.x, e.home?.y ?? e.y, y.z), 6, el, .8); } }
     },
