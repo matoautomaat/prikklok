@@ -1,7 +1,7 @@
 // WOLKENTUIN, playing together: the princess who walks with a friend, as his own page has it (guest.js). One at a time, that of the nearest friend; on a small
 // phone not beside your own. She goes the way he went, floats when he glides and steps out of the picture when somebody fights. Nothing here is kept.
 import { floorAt } from '../sim.js';
-const { hypot, sin, cos, atan2, min, max, PI } = Math, wrap = a => a - PI * 2 * Math.round(a / (PI * 2)), KNOWN = /^(braid|apple|sea|soldier|frog|ice)$/;
+const { hypot, sin, cos, atan2, min, max, PI } = Math, wrap = a => a - PI * 2 * Math.round(a / (PI * 2)), KNOWN = /^(braid|apple|sea|soldier|frog|ice|thorn|reader|carpet|archer)$/;
 export function createMatesGuest({ C, w }) {
   let B = null, key = '', coming = '', closed = false, k = 0; const s = { x: 0, y: 0, z: 0, yaw: 0 }; const drop = () => { B?.end(); B = null; key = ''; };
   async function come(F, id) { coming = F.P.id + id; try { const f = await (await import('./tales/figure.js')).createFigure({ w, id }); if (closed || coming !== F.P.id + id) return f.end(); drop(); B = f; key = coming; k = 0; s.x = NaN; } catch { /* he walks alone, then */ } finally { coming = ''; } }
