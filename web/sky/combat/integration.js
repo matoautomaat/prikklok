@@ -593,6 +593,7 @@ export function createHunt(context) {
     framing.watch(seen && models.get(seen.id)?.root.position, seen?.yaw || 0, danger ? .45 * (danger.size || 1) : 0, !!seen?.boss, dt);
     if (huge) tallLens.aim(framing, dt, d, view.giants.top(F.primary), quiet > 0, me); else framing.look = 0; // GIANT: you and the whole giant in one picture
     framing.through = huge && !!C.under; // GIANT: in a cave the lens may stand in the rock behind you (camera.js)
+    framing.room = F.hero.flight === 'dive' ? .9 : Math.max(0, (framing.room || 0) - dt * 1.8); // SPELLS: the whole bird of fire stays in the picture
     cam.view = framing; follow.lookX = L.lookX; follow.lookY = L.lookY; follow.zoom = L.zoom || 0;
     const walls = cam.walls; if (huge && !C.under) cam.walls = null; /* GIANT: it knows the rock from C and has looked for a free side; between walls camera.js would climb until it saw only your crown */
     cam.follow(me, dt, follow); cam.walls = walls; film.step(F, dt, settings.reduced); /* SPELLS-TWO */ scene.step(dt); scene.lens(me);

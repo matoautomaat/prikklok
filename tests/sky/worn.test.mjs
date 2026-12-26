@@ -22,16 +22,16 @@ const P = people(), WHO = Object.keys(EYE), body = who => bodyOf({ bones: P[who]
 const pieces = slot => Object.keys(ITEMS).filter(k => ITEMS[k].slot === slot);
 
 test('every helmet and every harness in the rules has a look of its own', () => {
-  for (const slot of ['helmet', 'chest']) { const ids = pieces(slot), seen = new Set(); assert.ok(ids.length >= 7); for (const id of ids) { const k = styleOf(id); assert.notEqual(k, null, id); assert.ok(LOOKS[k], id); assert.ok(!seen.has(k), `${id}: the look of another`); seen.add(k); } }
+  for (const slot of ['helmet', 'chest', 'gloves', 'boots']) { const ids = pieces(slot), seen = new Set(); assert.ok(ids.length >= 7); for (const id of ids) { const k = styleOf(id); assert.notEqual(k, null, id); assert.ok(LOOKS[k], id); assert.ok(!seen.has(k), `${id}: the look of another`); seen.add(k); } }
   assert.equal(styleOf('helmet9'), null); assert.equal(styleOf('__proto__'), null); assert.equal(styleOf(undefined), null);
 });
 
 test('it fits everybody: light enough, sound numbers, tied to bones that are there', () => {
   assert.deepEqual([...WHO].sort(), ['asami', 'bo', 'lan', 'masker', 'xin']);
-  for (const who of WHO) { const B = body(who), n = P[who].bones.length; for (const chest of pieces('chest')) { const k = styleOf(chest), helmet = `helmet${k === 'titan' ? 6 : k}`, s = build(B, { helmet, chest });
+  for (const who of WHO) { const B = body(who), n = P[who].bones.length; for (const chest of pieces('chest')) { const k = styleOf(chest), n_ = k === 'titan' ? 6 : k, helmet = `helmet${n_}`, s = build(B, { helmet, chest, gloves: `gloves${n_}`, boots: `boots${n_}` });
     assert.ok(s.tris > 300 && s.tris <= 2500, `${who} ${chest}: ${s.tris}`); assert.equal(s.position.length, s.tris * 9);
     assert.ok(s.position.every(Number.isFinite) && s.normal.every(Number.isFinite) && s.color.every(v => v >= 0 && v < 4), `${who} ${chest}`);
-    for (let i = 0; i < s.tris * 3; i++) { let w = 0; for (let j = 0; j < 4; j++) { w += s.skinWeight[i * 4 + j]; assert.ok(s.skinIndex[i * 4 + j] < n); } assert.ok(Math.abs(w - 1) < 1e-3, `${who} ${chest} ${i}: ${w}`); assert.ok(Math.abs(s.position[i * 3]) < 0.5 && s.position[i * 3 + 1] > 0.7 && s.position[i * 3 + 1] < 1.95, `${who} ${chest}`); } } }
+    for (let i = 0; i < s.tris * 3; i++) { let w = 0; for (let j = 0; j < 4; j++) { w += s.skinWeight[i * 4 + j]; assert.ok(s.skinIndex[i * 4 + j] < n); } assert.ok(Math.abs(w - 1) < 1e-3, `${who} ${chest} ${i}: ${w}`); assert.ok(Math.abs(s.position[i * 3]) < 0.55 && s.position[i * 3 + 1] > -0.03 && s.position[i * 3 + 1] < 1.95, `${who} ${chest}`); } } }
 });
 
 test('you know a helmet by its outline', () => {
@@ -57,4 +57,10 @@ test('the switch hides your helmet for you and for your friends, and nobody else
     helm.shown = false; assert.equal(wornOf(w), ',chest2,,'); assert.equal(wornOf({ gear: open }, false), 'helmet2,chest2,,', 'a friend has a switch of his own');
     const shut = cleanGear(packGear(hero)); assert.equal(shut.bare, true); assert.equal(shut.helmet, 'helmet2', 'it still counts'); helm.shown = true; assert.equal(wornOf({ gear: shut }, false), ',chest2,,'); } finally { helm.shown = true; }
   assert.equal(cleanGear(['helmet99', '__proto__', { a: 1 }, 7]), null);
+});
+
+test('gloves and boots are where the hands and feet are, left and right alike', () => {
+  for (const who of WHO) { const B = body(who), names = P[who].bones.map(b => b[0]); for (let k = 0; k < 7; k++) for (const [slot, on] of [['gloves', /^(forearm|hand)_[lr]$/], ['boots', /^(shin|foot|toe)_[lr]$/]]) {
+    const s = build(B, { [slot]: slot + k }), used = new Set(); let left = 0; for (let i = 0; i < s.tris * 3; i++) for (let j = 0; j < 4; j++) if (s.skinWeight[i * 4 + j] > 0) { const n = names[s.skinIndex[i * 4 + j]]; used.add(n); assert.match(n, on); if (n.endsWith('_l')) left++; }
+    assert.ok(s.tris > 100 && s.tris <= 240, `${who} ${slot}${k}: ${s.tris}`); assert.equal(left * 2, s.tris * 3, `${who} ${slot}${k}`); assert.equal(used.size, slot === 'gloves' ? 4 : 6); } }
 });

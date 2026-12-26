@@ -41,7 +41,7 @@ const skills = [
     ['6 s on your side', '助战 6 秒'], ['8 s', '8 秒'], ['10 s', '10 秒'], ['13 s', '13 秒']],
   [19, 'wind', 0, 'Cloud walk', '踏云步', 'Ride a small cloud, fast and light. Each dodge leaves a storm cloud that strikes what comes near. At the end your own cloud bursts.', '乘上一朵小云，又快又轻。每次闪避留下一朵雷云，劈向靠近的敌人；最后脚下的云也会炸开。',
     ['6 s, 3 storm clouds', '6 秒，3 朵雷云'], ['6.5 s, 4 storm clouds', '6.5 秒，4 朵'], ['7 s, 5 storm clouds', '7 秒，5 朵'], ['8 s, 6 storm clouds', '8 秒，6 朵']],
-  [9, 'fire', 7, 'Phoenix Dive', '凤凰俯冲', 'Rise up and land in a ring of fire.', '展翅升空，俯冲落地时掀起火环。'],
+  [9, 'fire', 7, 'Phoenix Dive', '凤凰俯冲', 'Become a phoenix, rise and dive into a ring of fire. Out of the flames you stand up as yourself.', '化身凤凰，升空俯冲，掀起火环，再从火中变回自己。'],
   [20, 'wind', 0, 'Skyflight', '天翔', 'Glide faster and faster. Attack to dive.', '加速滑翔，攻击时俯冲。'],
   [28, 'gravity', 0, 'Magnet Float', '磁悬浮', 'Float for 7 s behind a thin shield.', '带着护盾悬浮七秒。'],
   [33, 'shadow', 6, 'Short Leap', '瞬移', 'Be at once on safe ground where you are going.', '瞬移到前方的安全地面。'],
