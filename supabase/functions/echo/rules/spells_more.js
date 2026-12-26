@@ -45,7 +45,7 @@ export const MORE = [
     ranks: [['3.5 s, 25% harder', '3.5 秒，伤害 +25%'], ['3.8 s, 28%', '3.8 秒，+28%'], ['4.1 s, 31%', '4.1 秒，+31%'], ['4.5 s, 35%', '4.5 秒，+35%']],
     numbers: { wind: 18, busy: 24, breaks: 0, around: true, reach: 9, lasts: [210, 228, 246, 270], harder: [1.25, 1.28, 1.31, 1.35], power: [18, 19, 20, 22], targets: 2 } },
   { id: 59, class: 'ultimate', opens: 7, element: 'physical', name: ['Iron Courier', '铁甲快递'], // combat/rt_does_courier.js
-    text: ['Ultimate. You whistle and an old delivery van races in, stands up as a lion of iron and fights beside you with its cannon.', '终极：一声口哨，老旧的送货车疾驰而来，变身为钢铁狮卫，用巨炮与你并肩作战。'],
+    text: ['Ultimate. You whistle and an old delivery truck races in, stands up as a lion of iron and fights beside you with its cannon.', '终极：一声口哨，老旧的送货车疾驰而来，变身为钢铁狮卫，用巨炮与你并肩作战。'],
     ranks: [['12 s, 2.5 m blast', '12 秒，爆炸 2.5 米'], ['13.5 s, 2.6 m', '13.5 秒，2.6 米'], ['15 s, 2.7 m', '15 秒，2.7 米'], ['16.5 s, 2.8 m', '16.5 秒，2.8 米']],
     numbers: { wind: 8, busy: 212, free: 204, breaks: 0, whole: true, around: true, reach: 12, in: 24, post: 72, up: 156, roar: 168, loud: 7, rush: 10, shout: 6, lasts: [720, 810, 900, 990], every: 90, power: 13.5, blast: [2.5, 2.6, 2.7, 2.8], targets: [5, 6, 7, 8], feet: 2.6, stamp: 24, again: 240, tread: 14 } },
 ];
