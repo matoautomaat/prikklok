@@ -73,7 +73,17 @@ export function createHall(X) {
     for (const y of [.55, 1.35, 2.1]) l.push([new THREE.TorusGeometry(y < 1 ? 1.3 : y < 2 ? 1.08 : .96, .05, 4, 14).rotateX(PI / 2), T.trim, [0, y, 0]]); for (let i = 0; i < 4; i++) { const g = box(.07, .5, .06); g.rotateZ(i % 2 ? .5 : -.5); l.push([g, '#ffb050', [.1 * (i % 2), 2.2 - i * .45, .92 + i * .085]]); }
     return fuse(l);
   }
-  function drop() { if (bell) { bell.removeFromParent(); bell.geometry.dispose(); bell = null; } if (!made) return; for (const m of made.list) { m.removeFromParent(); m.geometry.dispose(); } for (const d of made.doors) { d.sign?.material.map?.dispose(); d.sign?.material.dispose(); } made = null; }
+  // The chest: black iron and dark wood, a lid that swings open, light in it. chest(o, dt): o = { x, y, z, yaw, open } or null
+  let box0 = null; function chest(o, dt = 0) {
+    if (!o || !made) { if (box0) { box0.g.removeFromParent(); box0.a.geometry.dispose(); box0.b.geometry.dispose(); box0 = null; } return; }
+    if (!box0) {
+      const T = made.T, l = [[box(1.3, .56, .8), '#3a2622', [0, .3, 0]]], c = [[box(1.34, .1, .84), T.trim, [0, .05, .42]]]; for (const x of [-.5, 0, .5]) { l.push([box(.12, .62, .86), T.trim, [x, .31, 0]]); const q = new THREE.CylinderGeometry(.455, .455, .13, 8, 1, false, 0, PI).rotateZ(PI / 2).rotateX(-PI / 2 + PI / 2); c.push([q, T.trim, [x, .06, .42]]); }
+      c.push([new THREE.CylinderGeometry(.42, .42, 1.3, 8, 1, false, 0, PI).rotateZ(PI / 2), '#3a2622', [0, .06, .42]]); l.push([box(.26, .3, .06), '#c8983a', [0, .5, .44]]); for (const x of [-.72, .72]) { const s = new THREE.ConeGeometry(.09, .4, 4); s.rotateZ(x < 0 ? .5 : -.5); l.push([s, T.trim, [x, .7, .3]]); }
+      const g = new THREE.Group(), a = new THREE.Mesh(fuse(l), M.stone), b = new THREE.Mesh(fuse(c), M.leaf); b.position.set(0, .58, -.42); g.add(a, b); g.name = 'chest'; root.add(g); box0 = { g, a, b, k: 0 };
+    }
+    const q = box0; q.k += ((o.open ? 1 : 0) - q.k) * min(1, dt * 7); q.g.position.set(o.x - at.x, (o.y || 0) - (at.y || 0), o.z - at.z); q.g.rotation.y = o.yaw || 0; q.b.rotation.x = -1.9 * q.k; if (q.k > .1) sprites.put(SPRITE.soft, o.x, (o.y || 0) + .7, o.z, 1.3 * q.k, '#ffcf7a', .8 * q.k);
+  }
+  function drop() { chest(null); if (bell) { bell.removeFromParent(); bell.geometry.dispose(); bell = null; } if (!made) return; for (const m of made.list) { m.removeFromParent(); m.geometry.dispose(); } for (const d of made.doors) { d.sign?.material.map?.dispose(); d.sign?.material.dispose(); } made = null; }
   function leaf(T) { const l = [[box(WIDE, HIGH, .16), T.low, [0, HIGH / 2, 0]]]; for (const y of [.5, 1.8, 3.1]) l.push([box(WIDE - .06, .14, .2), T.trim, [0, y, 0]]); for (const x of [-.45, 0, .45]) l.push([box(.05, HIGH, .19), T.beam, [x, HIGH / 2, 0]]); return fuse(l); }
   return {
     scene: own, root, sprites, flats, night, add: o => mark.add(o), get theme() { return made?.T; }, get doors() { return made?.doors || []; }, get at() { return at; },
@@ -92,7 +102,7 @@ export function createHall(X) {
     },
     won(k) { fallen = max(0, min(1, k)); }, gate(open, i) { for (const d of made?.doors || []) if (i === undefined || d.i === i) d.want = open ? 1 : 0; },
     shadow(side = 1) { if (made && !pass) pass = { side, t: 0 }; },
-    fell(kind) { if (kind !== 'bell' || bell || !made) return; bell = new THREE.Mesh(roofBell(made.T), M.stone); bell.name = 'bell'; bell.userData.t = 0; root.add(bell); },
+    chest, fell(kind) { if (kind !== 'bell' || bell || !made) return; bell = new THREE.Mesh(roofBell(made.T), M.stone); bell.name = 'bell'; bell.userData.t = 0; root.add(bell); },
     // before what the fight puts on the floor and in the air: starts the two batches. finish() after it.
     update(dt, t, you) {
       if (!made) return; const { T, fires, life, doors, half: h } = made, y0 = at.y || 0; shown += (fallen - shown) * min(1, dt * 2.5); sprites.start(t); flats.start(t);

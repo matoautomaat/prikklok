@@ -23,6 +23,7 @@ export const RECIPES = {
   roar: () => { const a = throat(74, u => 1 + .5 * sin(PI * min(1, u * 1.15)) - .15 * u, 2.2, .8, 10), b = throat(187, u => .95 + .4 * sin(PI * u), 2.2, .65, 11), c = air(12, .1); return make(2.2, t => a(t) + b(t) * .55 + 2.4 * c(1) * sin(PI * min(1, t / 2.2)), .95); },
   crash: () => { const a = air(13, .13), b = air(14, .7), c = grain(15); let g = 1; return make(1.9, (t, i) => { if (i % 1100 === 0) g = .35 + .65 * abs(c()); return 1.3 * fall(150, 42, 9, t) * exp(-t * 4) + 4.6 * a(1) * g * exp(-t * 2.8) + 1.9 * b(1) * exp(-t * 14); }, .95); },
   open: () => make(1.1, t => { let s = 0; [440, 659.3, 880, 1318.5].forEach((f, i) => { const q = t - i * .06; if (q > 0) s += sin(TAU * f * q) * exp(-q * 4) * .34; }); return s; }, .42),
+  note: () => make(.8, t => (sin(TAU * 587.3 * t) + .45 * sin(TAU * 1180 * t) * exp(-t * 4) + .25 * sin(TAU * 1621 * t) * exp(-t * 9)) * exp(-t * 6) * min(1, t * 500), .5),
   heart: () => { const a = air(16, .1); return make(LOOP.heart, t => { let s = 0; for (const [q, g] of [[.04, 1], [.34, .62]]) { const u = t - q; if (u > 0) s += g * (1.1 * fall(118, 46, 24, u) * exp(-u * 13) + .95 * fall(430, 215, 26, u) * exp(-u * 24) + 1.4 * a(1) * exp(-u * 22)) * min(1, u * 260); } return s; }, .8, true); },
   choir: () => make(LOOP.choir, t => { let s = 0; for (const [f, g] of [[110, .5], [130.833, .42], [164.833, .36], [155.5, .22], [220, .22]]) { const v = f * LOOP.choir | 0; for (let h = 1; h < 5; h++) { const z = (f * h - 520) / 260; s += g * (.12 + exp(-z * z)) * sin(TAU * v * h * t / LOOP.choir + 1.6 * sin(TAU * (h + 1) * t / LOOP.choir) * .6) / h; } } return s * (.72 + .28 * sin(TAU * t / LOOP.choir)); }, .5, true, SLOW.choir),
   bronze: () => make(LOOP.bronze, t => { let s = 0; for (const [f, g] of [[49, .9], [49.5, .7], [98, .55], [147.25, .35], [233, .4], [234, .4], [294, .25]]) s += g * sin(TAU * f * t); return s * (.6 + .4 * sin(TAU * t / LOOP.bronze)); }, .6, true, SLOW.bronze),
@@ -61,6 +62,8 @@ export function createWicksSound(audio) {
     },
     arrive() { play('come', .4, .92 + random() * .16, 'small'); }, burst() { play('burst', .7, .95 + random() * .1); },
     bell(e) { if (e?.loud) play('knell', 1, 1, 'warn'); else play('bell', .42, .97 + random() * .06, 'warn'); }, roar() { play('roar', .85); }, open() { play('open', .32); },
+    // how good it is, as one to four notes that climb
+    drop(e) { const n = max(1, min(4, e?.item?.q | 0 || 1)); for (let i = 0; i < n; i++) play('note', .3, [1, 1.2, 1.5, 2][i], 'you', i * .1); }, take(e) { play('note', .34, 1.5, 'you'); play('note', .3, e?.item?.q > 2 ? 2 : 1.8, 'you', .07); },
     phase() { play('crash', .55, 1.25); play('roar', .9, .9, 'hit', .15); }, arena(e) { play('crash', .9, 1, 'hit', e?.change === 'bell' ? .5 : 0); if (e?.change === 'bell') play('knell', .7, 1.2, 'hit', .52); },
     fallen() { play('knell', .6, .8); play('crash', .6, .8, 'hit', .9); }, quiet, stop() { quiet(); pops.length = 0; try { bus?.disconnect(); under?.disconnect(); } catch { /* gone already */ } home = null; },
   };

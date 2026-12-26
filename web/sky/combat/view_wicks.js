@@ -5,6 +5,7 @@
 import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
 import { FLAT, SPRITE } from '../echo/wicks/light.js';
 import { INK } from './view_ink.js';
+import { createDrops, qualityOf } from '../echo/wicks/drops.js';
 import { createWicksSound } from './sound_wicks.js';
 import { BY_ID } from '../echo/rules/species.js';
 
@@ -19,6 +20,7 @@ export const FACES = {
   wickpurse: { bone: 'head', eye: [.046, .9, .25], size: .045, tilt: -.3, color: '#ffe27a', flame: [0, .98, .19, .07], wax: '#a8842c', shadow: .45 },
   wickcantor: { bone: 'head', eye: [.045, 1.3, .22], size: .05, tilt: .3, color: '#8dff6a', wax: '#4a3a58', shadow: .5 },
   wicklamp: { bone: 'head', eye: [.06, 1.75, .3], size: .066, tilt: .3, color: '#8dff6a', wax: '#4a3a58', shadow: .62 },
+  wickslag: { bone: 'head', eye: [.07, 1.55, .22], size: .05, tilt: .4, color: '#ffa030', wax: '#2a2426', shadow: .8 },
 };
 const SAME = { wicktwin: 'wickimp', wickwarden: 'wicktoller', vesper: 'wicklamp' }, NONE = { shadow: .5, wax: '#4a3a40' };
 export const faceOf = id => FACES[id] || FACES[SAME[id]] || NONE;
@@ -26,7 +28,7 @@ const DROPS = 90, STAINS = 14, GOING = .62;
 
 export function createWicks({ hall, beast, floor = () => 0, camera, cam = null, audio = null, ink = null }) {
   const { sprites, flats } = hall, v = new T.Vector3(), m = new T.Matrix4(), drops = Array.from({ length: DROPS }, () => ({ left: 0 })), stains = [], births = [], rings = [], gone = new Map(); let age = 0, next = 0, prev = null, few = false, calm = false, white = null; const chimes = [], shine = new Map();
-  const voice = audio ? createWicksSound(audio) : null;
+  const things = createDrops({ hall, beast, floor }), voice = audio ? createWicksSound(audio) : null;
   const ground = p => { const y = floor(p.x, p.z, p.y || 0); return Number.isFinite(y) ? y : p.y || 0; };
   // a place of the resting body, where it is now
   function spot(B, bone, x, y, z) { const b = B.body, i = b.form.rig.by[bone]; if (i === undefined) return null; m.fromArray(b.frame.boneMatrices, i * 16); return b.mesh.localToWorld(v.set(x, y, z).applyMatrix4(m)); }
@@ -48,6 +50,10 @@ export function createWicks({ hall, beast, floor = () => 0, camera, cam = null, 
       case 'arena': hall.fell?.(e.change); if (e.change === 'pillar') for (let i = 0; i < 22; i++) { const a = random() * TAU, q = 1 + random() * 4, d = drop(e.x, ground(e) + random() * 4, e.z, sin(a) * q, random() * 4, cos(a) * q, .08 + random() * .16, '#2c2838', 1.6); d.base = ground(e); } voice?.arena(e); return true;
       case 'roar': beast(e.to)?.do('call'); shake(.3); voice?.roar(e); return true;
       case 'open': shine.set(e.to, e.seconds); voice?.open(e); return true;
+      case 'dome': if (!e.up) { for (let i = 0; i < 16; i++) { const a = random() * TAU, q = 1.5 + random() * 3, d = drop(e.x + sin(a) * .8, ground(e) + .4 + random() * 1.6, e.z + cos(a) * .8, sin(a) * q, 1 + random() * 4, cos(a) * q, .06 + random() * .1, i % 3 ? '#4c5038' : '#ffc86a', 1.3); d.base = ground(e); } shake(.18); voice?.arena(e); } else voice?.bell(e); return true;
+      case 'drop': voice?.drop(e); return true;
+      case 'take': rings.push({ x: e.x, z: e.z, y: ground(e), t: 0, range: 1.3, color: qualityOf(e.item?.q).color, life: .4 }); voice?.take(e); return true;
+      case 'chest': voice?.open(e); return true;
       case 'ring': rings.push({ x: e.x, z: e.z, y: ground(e), t: 0, range: e.range, color: INK[e.element] || '#ff9a3c', life: .45 }); return true;
     }
     return false;
@@ -55,7 +61,8 @@ export function createWicks({ hall, beast, floor = () => 0, camera, cam = null, 
   const long = e => e.boss ? 2.6 : GOING, busy = e => gone.has(e) && gone.get(e) < long(e), shake = k => { if (cam?.shake && !calm) cam.dipV -= k * 3; }; // the camera's own spring (camera.js: kick); cam.shake is the player's setting, not a function
   function draw(F, dt, { low = false, reduced = false } = {}) {
     calm = reduced; voice?.update(F, dt);
-    age += dt; few = low; if (F !== prev) { prev = F; births.length = stains.length = rings.length = chimes.length = 0; white = null; shine.clear(); gone.clear(); for (const d of drops) d.left = 0; } if (!F) return;
+    age += dt; few = low; if (F !== prev) { prev = F; births.length = stains.length = rings.length = chimes.length = 0; white = null; shine.clear(); gone.clear(); things.clear(); for (const d of drops) d.left = 0; } if (!F) return;
+    things.draw(F, dt, reduced);
     for (let i = births.length - 1; i >= 0; i--) { const b = births[i]; b.t += dt; const u = b.t / b.time; if (u > 1.7) { births.splice(i, 1); continue; } const k = u < 1 ? 1 - (1 - u) ** 3 : max(0, 1 - (u - 1) / .7); flats.put(FLAT.birth, b.x, b.y, b.z, b.r * 1.35, '#ff6a1e', min(1, k * 1.1), min(1, .25 + .75 * k)); if (u < 1 && !low) sprites.put(SPRITE.soft, b.x, b.y + .15, b.z, .8 * k, '#ff6a1e', .3 * k); }
     for (let i = stains.length - 1; i >= 0; i--) { const s = stains[i]; s.t += dt; if (s.t > 3.2) { stains.splice(i, 1); continue; } flats.put(FLAT.stain, s.x, s.y, s.z, s.r, s.color, min(1, (3.2 - s.t) * 1.6), min(1, .35 + s.t * 5)); }
     for (let i = rings.length - 1; i >= 0; i--) { const r = rings[i]; r.t += dt; const u = r.t / r.life; if (u > 1) { rings.splice(i, 1); continue; } flats.put(FLAT.pool, r.x, r.y, r.z, r.range * (1 - (1 - u) ** 3), r.color, (1 - u) * .8); if (r.full) sprites.put(SPRITE.soft, r.x, r.y + .6, r.z, r.range * .8 * (1 - u), r.color, 1 - u); }
@@ -76,5 +83,5 @@ export function createWicks({ hall, beast, floor = () => 0, camera, cam = null, 
     if (white?.B?.body) { white.t += dt; const k = white.t < 2.2 ? (reduced ? .25 : .5 + .3 * cos(white.t * 9)) * min(1, (2.2 - white.t) * 3) : 0; white.B.body.mat.eb.ebFlash.value.set(1, .93, .82, k); white.B.white = k; if (!k) white = null; } // it changes: nothing hurts it now
     for (const d of drops) { if (!(d.left > 0)) continue; d.left -= dt; d.vy -= 11 * dt; d.x += d.vx * dt; d.y += d.vy * dt; d.z += d.vz * dt; if (d.y < d.base + d.size * .4) { d.y = d.base + d.size * .4; d.vx = d.vz = d.vy = 0; } sprites.put(d.hot ? SPRITE.soft : SPRITE.wax, d.x, d.y, d.z, d.size * (d.hot ? 2 : 1) * min(1, d.left * 4), d.color, 1); }
   }
-  return { cue, draw, busy, spot, mine: e => gone.has(e), dispose() { gone.clear(); voice?.stop(); } };
+  return { cue, draw, busy, spot, mine: e => gone.has(e), dispose() { gone.clear(); things.dispose(); voice?.stop(); } };
 }

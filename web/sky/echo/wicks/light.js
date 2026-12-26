@@ -5,7 +5,7 @@
 //   const N = createNight(w, layer)       N.set(theme, lamps) N.on() N.off()
 import * as THREE from '../../../vendor/three-0.188.0/three-wok.min.js';
 
-export const SPRITE = { soft: 0, flame: 1, eye: 2, wax: 3, star: 4, column: 5 }, FLAT = { shadow: 0, birth: 1, pool: 2, stain: 3, light: 4, knell: 5 };
+export const SPRITE = { soft: 0, flame: 1, eye: 2, wax: 3, star: 4, column: 5, mark: 6 }, FLAT = { shadow: 0, birth: 1, pool: 2, stain: 3, light: 4, knell: 5 };
 const colors = new Map(), rgb = c => { let v = colors.get(c); if (!v) colors.set(c, v = new THREE.Color(c)); return v; };
 
 function batch(scene, max, order, vertexShader, fragmentShader, name) {
@@ -25,7 +25,7 @@ export const createSprites = (scene, max = 220) => batch(scene, max, 8, `
 attribute vec4 iAt, iInk; attribute vec3 iHow; uniform float time; varying vec2 v; varying vec4 ink; varying float kind, own, turn;
 void main() {
   kind = iHow.x; turn = iHow.y; ink = iInk; own = fract( dot( iAt.xz, vec2( 12.98, 78.23 ) ) ); vec2 q = position.xy; vec4 p = modelViewMatrix * vec4( iAt.xyz, 1.0 );
-  if ( kind > 4.5 ) { v = q; vec4 u = modelViewMatrix * vec4( iAt.xyz + vec3( 0.0, ( q.y * 0.5 + 0.5 ) * iAt.w * 5.0, 0.0 ), 1.0 ); u.x += q.x * iAt.w; gl_Position = projectionMatrix * u; return; } // a column of light stands upright
+  if ( kind > 4.5 && kind < 5.5 ) { v = q; vec4 u = modelViewMatrix * vec4( iAt.xyz + vec3( 0.0, ( q.y * 0.5 + 0.5 ) * iAt.w * 5.0, 0.0 ), 1.0 ); u.x += q.x * iAt.w; gl_Position = projectionMatrix * u; return; } // a column of light stands upright
   v = q; if ( kind > 1.5 && kind < 2.5 ) { float c = cos( turn ), s = sin( turn ); q = vec2( c * q.x - s * q.y, s * q.x + c * q.y ); } if ( kind > 0.5 && kind < 1.5 ) { q.y = q.y * 1.7 + 0.9; }
   p.xy += q * iAt.w; p.z += kind > 1.5 && kind < 2.5 ? 0.14 : 0.03; gl_Position = projectionMatrix * p;
 }`, `
@@ -41,6 +41,12 @@ void main() {
   } else if ( kind < 3.5 ) { // a drop of wax: solid
     if ( r > 1.0 ) discard; float up = sqrt( 1.0 - r * r ), l = 0.45 + 0.75 * max( 0.0, dot( vec3( v, up ), vec3( 0.35, 0.7, 0.62 ) ) ); c *= l; c += pow( max( 0.0, dot( vec3( v, up ), normalize( vec3( 0.3, 0.75, 0.6 ) ) ) ), 24.0 ) * 0.5; solid = a = smoothstep( 1.0, 0.86, r );
   } else if ( kind < 4.5 ) { float s = max( 0.0, 1.0 - abs( v.x ) * 9.0 * ( abs( v.y ) + 0.12 ) ) * max( 0.0, 1.0 - abs( v.y ) ) + max( 0.0, 1.0 - abs( v.y ) * 9.0 * ( abs( v.x ) + 0.12 ) ) * max( 0.0, 1.0 - abs( v.x ) ); a = s + 0.5 * pow( max( 0.0, 1.0 - r ), 3.0 ); }
+  else if ( kind > 5.5 ) { // how good it is, as a shape: 1 dot, 2 diamond, 3 star, 4 crown
+    float d, x = abs( v.x ); if ( turn < 1.5 ) d = r - 0.42; else if ( turn < 2.5 ) d = ( x * 1.25 + abs( v.y ) - 0.74 ) * 0.7;
+    else if ( turn < 3.5 ) { float g = atan( v.x, v.y ), f = abs( fract( g * 0.79577 + 0.5 ) - 0.5 ) * 2.0; d = r - 1.0 / mix( 1.12, 2.7, f ); }
+    else { float t = v.y < -0.42 ? 9.0 : ( x < 0.24 ? 0.66 - x * 3.2 : -0.1 + ( x - 0.24 ) * 1.5 ); d = max( max( v.y - t, x - 0.72 - v.y * 0.12 ), - 0.42 - v.y ) * 0.6; if ( v.y < -0.42 ) d = max( - 0.42 - v.y, x - 0.67 ); }
+    solid = smoothstep( 0.05, 0.0, d - 0.07 ) * 0.75; float f = smoothstep( 0.04, 0.0, d ); a = f + 0.3 * pow( max( 0.0, 1.0 - r ), 2.0 ) * ( 1.0 - solid ); c = mix( c, vec3( 1.0 ), 0.45 * smoothstep( -0.08, -0.25, d ) );
+  }
   else { float h = v.y * 0.5 + 0.5, w = 1.0 - abs( v.x ); a = pow( max( 0.0, w ), 2.0 ) * ( 1.0 - h ) * ( 1.0 - h ) + 0.8 * smoothstep( 0.86, 1.0, w ) * ( 1.0 - h ); a *= 0.85 + 0.15 * sin( h * 22.0 - time * 5.0 ); }
   a *= ink.a; if ( a < 0.004 ) discard; gl_FragColor = vec4( c, 1.0 ); 
   #include <colorspace_fragment>

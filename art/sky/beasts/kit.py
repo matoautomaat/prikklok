@@ -121,7 +121,7 @@ def weights(sh, B, stiff, eyes, soft, fat, cells=84):
     for k, f in (stiff or {}).items(): hold[np.asarray(f(sh.P, Cw), bool)] = by[k]
     h = hold >= 0; W[h] = np.eye(len(B))[hold[h]]
     for _ in range(7): W = 0.35*W+0.65*(sh.near @ W); W[h] = np.eye(len(B))[hold[h]]
-    J = np.argsort(-W, 1)[:, :3]; w = np.take_along_axis(W, J, 1); w[w < 0.03] = 0; w /= w.sum(1, keepdims=True); J[w == 0] = 0; return J, w, W
+    J = np.argsort(-W, 1)[:, :3]; w = np.take_along_axis(W, J, 1); w[w < 0.03] = 0; w[w.sum(1) <= 0, 0] = 1; w /= w.sum(1, keepdims=True); J[w == 0] = 0; return J, w, W
 
 # ------------------------------------------------------------------ the eyes: where exactly, how big, which way, what colour a lid has
 def find_eyes(sh, eye, eyew, lid=None, bone='head', right=None):
@@ -163,7 +163,7 @@ def large(a): a = np.asarray(a).astype(int); d = (a-np.r_[0, a[:-1]]) & 65535; r
 def form(name, tall, bones, turn=0, tip=0, eye=None, eyew=(0.04, 0.05), eyeright=None, eyebone='head', lid=None, stiff=None, shine=None, glow=None, light=1.06, vivid=1.1, lift=0.6, soft=5, fat={}, near=5200, middle=2400, far=1100, quality=80, mid=0, more=None, size=512, paint=None, warp=None):
     sh = Shape(name, turn, tip, warp); B = read_bones(bones); k = tall/sh.h; here = lambda a: (np.asarray(a, float)-[0, 0, mid])*k; eyes = find_eyes(sh, eye, eyew, bone=eyebone, right=eyeright) if eye is not None else []; assert len(B) <= 26, f'{len(B)} bones'
     J, w, full = weights(sh, B, stiff, eyes, soft, fat); lod = levels(sh, (near, middle, far)); I = np.concatenate(lod); used, first = np.unique(I, return_index=True); order = used[np.argsort(first)]; new = np.zeros(len(sh.V), int); new[order] = np.arange(len(order)); I = new[I]; W = sh.W[order]
-    web, im = clean(sh, light, vivid, lift, size, quality, paint); C = sh.C[order]; P = sh.V[order]; step = tall/4000; Q = np.round((here(P)-(low := here(P).min(0)))/step).astype(int); N = sh.N[W]; a = np.abs(N).sum(1, keepdims=True); o = N[:, :2]/a
+    web, im = clean(sh, light, vivid, lift, size, quality, paint); C = sh.C[order]; P = sh.V[order]; step = tall/4000; Q = np.round((here(P)-(low := here(P).min(0)))/step).astype(int); N = sh.N[W]; a = np.maximum(np.abs(N).sum(1, keepdims=True), 1e-9); o = N[:, :2]/a
     o = np.where(N[:, 2:] < 0, (1-np.abs(o[:, ::-1]))*np.where(o < 0, -1, 1), o); o = np.round((o+1)*127.5).astype(int); uv = np.clip(np.round(sh.U[order]*4096), 0, 4095).astype(int); w8 = np.round(w[W][:, 1:]*32).astype(int)*8; w8 = np.minimum(w8, 255)
     m = lambda f: np.zeros(len(P), int) if f is None else np.clip(np.round(np.asarray(f(P, C), float)*255), 0, 255).astype(int); r, y = lambda a: [round(float(x), 4) for x in a], []
     at = 0
