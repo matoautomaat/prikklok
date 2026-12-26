@@ -163,6 +163,7 @@ export function createFoes({ w, C, me, crowd = () => null, wild = () => null, la
   }
 
   return {
+    body(P, i) { const q = all.get(P.id)?.L[i]; return q && { e: q.E, B: q.B, giant: q.giant }; }, // FINALE: the one that his great spell ends
     get ink() { brush(); return ink; }, get kit() { brush(); return kit; }, get deaths() { return deaths; }, all, away,
     get count() { let n = 0; for (const S of all.values()) for (const q of S.L) if (q.B) n++; return n; },
     see(P, F, o) {
