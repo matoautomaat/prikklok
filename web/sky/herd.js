@@ -49,6 +49,26 @@ export class Field extends THREE.BatchedMesh {
   }
   onBeforeRender() {} onBeforeShadow() {}
 }
+
+// The meadow: every square of grass kept its own drawing, twenty to thirty in one picture. Now the squares you see lie one after the other in one row
+// and go in one stroke, one row for each form a blade has (full, seven blades, four blades). A square: { n, count, on, light, d, ball, A, B, D }.
+export class Meadow {
+  constructor(group, name, mat, shape, cuts) {
+    this.cells = []; this.rows = [0, 1, 2].map(k => { const g = new THREE.InstancedBufferGeometry(); for (const n of ['position', 'normal', 'color', 'uv']) if (shape[n]) g.setAttribute(n, shape[n].clone()); g.setIndex(shape.index.clone()); /* of its own: a row that gets longer gives everything back */ g.setDrawRange(cuts[k * 2], cuts[k * 2 + 1]); g.instanceCount = 0;
+      const o = new THREE.Mesh(g, mat); o.name = name; o.receiveShadow = true; o.matrixAutoUpdate = false; o.frustumCulled = false; o.visible = false; group.add(o); return { o, g, l: [], room: 0, sum: -1 }; });
+  }
+  room(r, n) { // more than there was ever room for: a longer row. The old one is given back
+    let k = r.room || 1024; while (k < n) k *= 2; if (k === r.room) return; if (r.room) r.g.dispose(); r.room = k; for (const [name, T, norm] of [['aA', Float32Array, false], ['aB', Uint8Array, true], ['aC', this.cells[0].D.constructor, true]]) r.g.setAttribute(name, new THREE.InstancedBufferAttribute(new T(k * 4), 4, norm).setUsage(THREE.DynamicDrawUsage)); r.sum = -1;
+  }
+  cull(planes, every) {
+    for (const r of this.rows) r.l.length = 0; for (const c of this.cells) if (c.on && (every || inside(planes, c.ball))) this.rows[c.light].l.push(c);
+    for (const r of this.rows) { let n = 0, sum = 7; for (const c of r.l) { n += c.count; sum = (Math.imul(sum, 31) + c.id * 4099 + c.count) | 0; } r.o.visible = n > 0; if (!n || sum === r.sum) continue; this.room(r, n); r.sum = sum; // the same squares as in the last picture: nothing to do
+      const { aA, aB, aC } = r.g.attributes; let at = 0; r.l.sort((a, b) => a.d - b.d); /* the nearest first: what is behind it costs nothing */ for (const c of r.l) { const m = c.count * 4; aA.array.set(m < c.A.length ? c.A.subarray(0, m) : c.A, at); aB.array.set(m < c.B.length ? c.B.subarray(0, m) : c.B, at); aC.array.set(m < c.D.length ? c.D.subarray(0, m) : c.D, at); at += m; }
+      for (const a of [aA, aB, aC]) { a.clearUpdateRanges(); a.addUpdateRange(0, at); a.needsUpdate = true; } r.g.instanceCount = n; }
+  }
+  dispose() { for (const r of this.rows) r.g.dispose(); this.cells.length = 0; }
+}
+const inside = (P, b) => { for (let i = 0; i < 6; i++) { const p = P[i], n = p.normal; if (n.x * b[0] + n.y * b[1] + n.z * b[2] + p.constant < -b[3]) return false; } return true; };
 const holds = (a, b) => b[0] >= a[0] && b[1] >= a[1] && b[2] >= a[2] && b[3] <= a[3] && b[4] <= a[4] && b[5] <= a[5];
 const within = (P, b) => { for (let i = 0; i < 6; i++) { const p = P[i], n = p.normal; if (n.x * (n.x > 0 ? b[3] : b[0]) + n.y * (n.y > 0 ? b[4] : b[1]) + n.z * (n.z > 0 ? b[5] : b[2]) + p.constant < 0) return false; } return true; };
 const tris = l => l.reduce((a, p) => a + (p.geometry.index?.count || p.geometry.attributes.position.count) / 3, 0);
