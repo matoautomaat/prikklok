@@ -3,7 +3,7 @@
 // Your friends hear of it by the one word that already tells them what you do (mates_say.js, `doing`): 'dance.sunny'. An older page simply sees you stand.
 //   const D = createDance({ root, ui, t, X, p, w, same, audio, mates, may, pals })     mates() friends.js or null     may() you stand free     pals() your animals that walk along
 //     D.word for `busy` of friends.js     D.mate(F, V, dt) from friends.js, before a friend is drawn     D.offer(F) the button "Dance along", or null     D.start(k) D.stop()
-import { DANCES, NAMES, WORD, danceOf, beatOf } from './dances.js';
+import { DANCES, NAMES, SIX, WORD, danceOf, beatOf } from './dances.js';
 import { createDancer } from './dance_body.js';
 import { doingOf } from './mates_say.js';
 import { popOf, sheet } from './online.js';
@@ -25,7 +25,7 @@ export function createDance({ root, ui, t, X, p, w, same, audio, mates = () => n
   const doc = root.ownerDocument, zh = t.lang === 'zh' ? 1 : 0, clock = () => same.now(), me = createDancer(clock), song = createSong({ audio, clock }), layer = ui.layer('da-layer'), btn = doc.createElement('button'); sheet(doc); btn.type = 'button'; btn.className = 'sky-round da-btn'; btn.hidden = true; layer.append(btn);
   const SVG = '<svg class="sky-i" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.500 23.500V8l12-2.500V21"/><path d="M12.500 12.500l12-2.500"/><circle cx="9" cy="23.500" r="3.500"/><circle cx="21" cy="21" r="3.500"/></svg>';
   const pop = popOf(root, layer, btn), icon = v => { btn.innerHTML = v ? ui.icon('pause') : SVG; btn.setAttribute('aria-label', WORDS[v ? 'stop' : 'dance'][zh]); btn.title = btn.getAttribute('aria-label'); }; icon(false); let dance = '', near = false, tick = 0, tune = '', beat = -1, hush = false, dead = false, body = null;
-  for (const k of NAMES) { const b = doc.createElement('button'); b.type = 'button'; b.className = 'da-row'; b.dataset.dance = k; b.innerHTML = ui.icon(DANCES[k].icon) + '<span></span>'; b.lastChild.textContent = DANCES[k].name[zh]; b.onclick = () => { pop.show(false); start(k); }; pop.e.append(b); }
+  for (const k of [...NAMES.filter(k => DANCES[k].song), ...SIX]) /* the one with a song on top */ { const b = doc.createElement('button'); b.type = 'button'; b.className = 'da-row'; b.dataset.dance = k; b.innerHTML = ui.icon(DANCES[k].icon) + '<span></span>'; b.lastChild.textContent = DANCES[k].name[zh]; b.onclick = () => { pop.show(false); start(k); }; pop.e.append(b); }
   btn.addEventListener('click', () => { if (dance) return stop(); audio.play?.('tap', { vol: 0.5 }); pop.show(!pop.open); });
   const free = () => may() && !!p.ground && Math.hypot(p.vx, p.vz) < 1.2 && !(p.dead > 0) && !p.rail && !p.vine;
   function start(k) {
