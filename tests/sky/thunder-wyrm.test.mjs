@@ -62,3 +62,10 @@ test('a friend sees the dragon above who called it, never above himself, and the
   const M = createMagic(pen), Q = { spells: [], yaw: 0 }; M.event(Q, { ...at, stage: 'start' }, 0, at); assert.equal(Q.spells.length, 0); M.event(Q, { ...at, stage: 'peak' }, 0, at); assert.equal(Q.spells[0].form, 'bolt'); D.event(F, { ...at, stage: 'peak' }); assert.equal(D.on, null); assert.equal(D.wyrm.k, 0);
   D.event(F, { ...at, stage: 'start' }); for (let i = 0; i < 240; i++) D.draw(1 / 60, () => true); assert.equal(D.on, null, 'also when nobody told us'); D.dispose();
 });
+test('Mirror Self (55) and Thunder Wyrm in one fight: the reflection never calls a dragon of its own, and the service plays the same', () => {
+  const run = (make, first, second) => { const F = world(make); F.stats.skills = [55, 58]; F.stats.ranks[55] = 2; F.hero.charge[55] = 99; let peaks = 0; const seen = [];
+    for (let i = 0; i < 900; i++) { const at = i < 5 ? first : i > 200 && !F.hero.action && !seen.includes(second) ? second : 0; F.hero.charge[58] = Math.max(F.hero.charge[58] || 0, 99); F.step({ skill: at });
+      for (const e of F.events) { const v = e.type === 'mirror' ? e.ev : e; if (v.type !== 'spell') continue; if (v.stage === 'start') seen.push(v.skill); if (v.skill === 58 && v.stage === 'peak') { peaks++; assert.notEqual(e.type, 'mirror'); } } }
+    assert.ok(seen.includes(55) && seen.includes(58), 'both were cast: ' + seen); assert.equal(peaks, seen.filter(v => v === 58).length); assert.ok([F.hero.hp, F.player.x, F.player.y, F.player.z, ...F.enemies.flatMap(e => [e.hp, e.x, e.z])].every(Number.isFinite)); return JSON.stringify([F.hero.hp, F.player, F.enemies.map(e => [e.hp, e.x, e.z])]); };
+  for (const [a, b] of [[55, 58], [58, 55]]) assert.equal(run(createCombat, a, b), run(server.createCombat, a, b));
+});
