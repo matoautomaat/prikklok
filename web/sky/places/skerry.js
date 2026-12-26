@@ -28,7 +28,7 @@ export const HUTS = [[150, 30, .5], [143, 39, .2], [192, 30, -.4], [200, 18, -.9
 export const HOUSE = { x: LAMP.x, z: LAMP.z, r: 3.1, h: 24 }; // the lighthouse
 export const WALK = { x0: 90, z0: -16, x1: 40, z1: 30, w: 1.1, y: .28 }; // planks over the lagoon: the short way for who sees it
 // lanterns: one on each second bend, on the outer side
-const lamps = () => { const l = []; for (const w of [...Object.values(WAYS), SPOKES.lampWest, SPOKES.lampEast, SPOKES.lampNorth, SPOKES.climb]) for (let i = 2; i < w.length - 1; i += w === SPOKES.climb ? 4 : 2) { const [ax, az] = w[i - 1], [x, z] = w[i], [bx, bz] = w[i + 1], d = hypot(bx - ax, bz - az), s = (x - ax) * (bz - z) - (z - az) * (bx - x) > 0 ? 1 : -1, X = x + (bz - az) / d * 2.6 * s, Z = z - (bx - ax) / d * 2.6 * s; if (hypot(X - DEN.x, Z - DEN.z) > 17 && !(X < -31 && Z > 30) && hypot(X - (-54 + SX), Z - (-43 + SZ)) > 24) l.push([X, Z]); } return l; };
+const lamps = () => { const l = []; for (const w of [...Object.values(WAYS), SPOKES.lampWest, SPOKES.lampEast, SPOKES.lampNorth, SPOKES.climb]) for (let i = 2; i < w.length - 1; i += w === SPOKES.climb ? 4 : 2) { const [ax, az] = w[i - 1], [x, z] = w[i], [bx, bz] = w[i + 1], d = hypot(bx - ax, bz - az), s = (x - ax) * (bz - z) - (z - az) * (bx - x) > 0 ? 1 : -1, X = x + (bz - az) / d * 2.6 * s, Z = z - (bx - ax) / d * 2.6 * s; if (hypot(X - DEN.x, Z - DEN.z) > 17 && !(X < -31 && Z > 30) && hypot(X - (-54 + SX), Z - (-43 + SZ)) > 39) l.push([X, Z]); } return l; };
 const TREES = [ // [kind, x, z, size, turn]; the pine wood is echo/skerry/wood.js, its trunks stand in PINES
   ['tree_round', 181, 33, 1.2, 0], ['tree_round', 136, 20, 1.3, 1], ['tree_gold', 122, 26, 1.1, 2], ['tree_round', 206, 40, 1.25, 3], ['tree_round', 18, 14, 1.2, 4], ['tree_gold', 48, -36, 1.15, 5], ['tree_round', 112, -52, 1.2, 0], ['tree_round', -14, 20, 1.1, 1], ['tree_gold', -22, -10, 1, 2], ['tree_round', 146, -30, 1.1, 3],
   ['tree_round', 4, -56, 1.2, 1], ['tree_gold', 26, -66, 1.1, 2], ['tree_round', 150, -106, 1.2, 3], ['tree_gold', 172, -100, 1.1, 4], ['tree_round', 126, -62, 1.1, 5], ['tree_round', 218, -98, 1, 0], ['tree_gold', 10, -84, 1.1, 1], ['tree_round', 30, -150, 1.2, 2], ['tree_round', 108, -174, 1, 3]];
@@ -39,7 +39,7 @@ export const PINES = (() => {
   const rock = WALLS.map(q => q.pts), wall = (x, z) => { let d = 99; for (const w of rock) for (let i = 1; i < w.length; i++) { const [a, b] = w[i - 1], dx = w[i][0] - a, dz = w[i][1] - b, t = Math.max(0, Math.min(1, ((x - a) * dx + (z - b) * dz) / (dx * dx + dz * dz))); d = Math.min(d, hypot(x - a - dx * t, z - b - dz * t)); } return d; };
   const clear = [[-110, -84, 11], [-46, -118, 7], [-44, -138, 7], [-48, -160, 9], [-118, -120, 6], [-80, -96, 6], [-40, -136, 6], [-53, -144, 5]]; // for what is there to find and who lives there
   let n = 0; for (let z = -76; z > -196; z -= 7.6) for (let x = -138; x < -16; x += 7.6) { n++; const X = x + (some(n) - .5) * 5.6, Z = z + (some(n + 500) - .5) * 5.6, thin = Math.max(0, Z + 92) / 26 + Math.max(0, X + 34) / 26; if (some(n + 900) < .12 + thin) continue;
-    if (road(X, Z) < 3.6 || wall(X, Z) < 5.6 || clear.some(([a, b, r]) => hypot(X - a, Z - b) < r) || hypot(X - 75 + 123, Z + 99) > 103 && X < -48 || hypot(X - (-54 + SX), Z - (-43 + SZ)) < 34 || X > -88 && X < -46 && Math.abs(X - (-54 + SX) - (Z - (-43 + SZ)) * .385) < 4.4) continue; // the last one: the film looks through here
+    if (road(X, Z) < 3.6 || wall(X, Z) < 5.6 || clear.some(([a, b, r]) => hypot(X - a, Z - b) < r) || hypot(X - 75 + 123, Z + 99) > 103 && X < -48 || hypot(X - (-54 + SX), Z - (-43 + SZ)) < 38 || X > -88 && X < -46 && Math.abs(X - (-54 + SX) - (Z - (-43 + SZ)) * .385) < 4.4) continue; // the last one: the film looks through here
     l.push([X, Z, .85 + .5 * some(n + 1300), Math.max(0, Math.min(1, (-104 - Z) / 46))]); } return l;
 })();
 
@@ -48,12 +48,12 @@ export function makeCourse({ level = 2 } = {}) {
   Object.assign(C, { seed: WORLD, open: true, live: ['./echo/skerry.js', 'createSkerry'], texts: TEXTS, homes: [], finds: [], stones: [], perches: [], spots: [], wonders: [], trails: [], guards: [], cats: [], treasures: [] });
   // ---- the ground: one lawn as wide as the turtle, and Coral Beach beside it; the three humps of the giant are the only hills of the kit, all else is heightOf
   const g = K.land({ x: 0, y: 0, z: 0, blobs: widen([...lawn(TURTLE.size).map(([x, z, r]) => [x + TURTLE.x, z + TURTLE.z, r]), [-86, 24, 19], [-102, 10, 18], [-68, 26, 16]]), h: 7, ragged: .5, hills: ROCKS.map(q => [q.x, q.z, q.r, HUMP.h]) }); g.area = 'sk_wharf';
-  g.vast = true; // near and far form for each piece of 24 m (nature.js)
+  C.big = { key: 'skerry', size: TURTLE.size }; g.vast = true; // near and far form for each piece of 24 m (nature.js)
   { const humps = g.top; g.top = (x, z) => (x > DEN.x - 20 && x < DEN.x + 20 && z > DEN.z - 20 && z < DEN.z + 20 ? humps(x, z) : 0) + heightOf(x, z); } dig(g);
   const at = (x, z) => g.top(x, z); C.ground = at; Object.assign(C, { toneAt, tones: TONES, fields: FIELDS });
   for (const [x, z, r] of POOLS) K.water(x, -.4, z, [[0, 0, r]]);
   K.water(0, -.5, 0, SEA.map(([x, z]) => [x, z, 6])); K.water(0, -.42, 0, LAGOON);
-  C.bare = [{ x: -54 + SX, z: -38 + SZ, r: 23 }]; // no grass, flowers or stones where the palace of ice comes up (echo/snow/places.js H)
+  C.bare = [{ x: -54 + SX, z: -43 + SZ, r: 40 }]; // no grass, flowers or stones where the palace of ice comes up (echo/snow/places.js H)
   C.shore = [{ x: 0, y: 0, z: 0, blobs: [[DEN.x, DEN.z, 16.5], [DEN.x - 9, DEN.z - 5, 13], [DEN.x + 9, DEN.z - 5, 13], [DEN.x - 5, DEN.z + 8, 10], [DEN.x + 7, DEN.z + 7, 11], // sand without grass: where the sea was,
     [160, 38, 9], [178, 40, 9], [168, 24, 7], [192, 34, 8], // by the boats,
     [-90, 22, 15], [-72, 10, 13], [-88, -8, 17], [-112, -8, 15], [-124, -30, 19], [-104, -34, 16], [-84, -30, 15], [-70, -20, 13], [-108, -54, 15], [-88, -52, 13], [-68, -42, 12], // in the dunes,
