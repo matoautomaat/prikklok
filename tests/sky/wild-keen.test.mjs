@@ -26,8 +26,8 @@ test('an animal of your own level: won if you mind the signs, but it costs you s
   assert.ok(first.wins === 100 && first.left > 85, JSON.stringify(first)); assert.ok(n.wins >= 93 && n.left <= 80 && n.left >= 60, JSON.stringify(n)); assert.ok(g.wins >= 98 && g.left > n.left, JSON.stringify(g)); assert.ok(n.sec >= 10 && n.sec <= 20, JSON.stringify(n));
 });
 test('a red one, five levels above you: hard, not hopeless; careless players mostly lose', () => {
-  const n = row('normal', [12, 20, 32], 5), g = row('good', [12, 20, 32], 5), c = row('careless', [12, 20, 32], 5);
-  assert.ok(n.wins >= 62 && n.wins <= 88, JSON.stringify(n)); assert.ok(g.wins >= 85, JSON.stringify(g)); assert.ok(c.wins <= 60 && c.wins < n.wins - 20, JSON.stringify(c));
+  const n = row('normal', [14, 20, 32], 5), g = row('good', [14, 20, 32], 5), c = row('careless', [14, 20, 32], 5), young = row('careless', [6, 9], 5);
+  assert.ok(n.wins >= 62 && n.wins <= 88, JSON.stringify(n)); assert.ok(g.wins >= 85, JSON.stringify(g)); assert.ok(c.wins <= 35, JSON.stringify(c)); assert.ok(young.wins <= 75, 'up to level 10 it still gives air: ' + JSON.stringify(young));
 });
 test('whoever is losing gets air; whoever is ahead meets the whole animal', () => {
   const e = { level: 20, species: 'bambas', cue: { light: false } }, whole = forceOn(F(20), e), wait = paceOf(F(20), e);
@@ -35,7 +35,14 @@ test('whoever is losing gets air; whoever is ahead meets the whole animal', () =
   const some = F(20, 1000, .7, .8), far = F(20, 1000, .35, .7); assert.ok(forceOn(some, e) < whole && forceOn(far, e) < forceOn(some, e) && paceOf(far, e) > paceOf(some, e) && paceOf(some, e) > wait); assert.ok(forceOn(far, e) > .3);
   for (const more of [{ boss: 'nian' }, { life: 1 }, { dummy: true }]) { const x = { ...e, ...more }; assert.equal(behind(F(20, 1000, .2, 1), x), 0); assert.equal(paceOf(F(20, 1000, .2, 1), x), 1); }
 });
-test('a clumsy player with weak gear and hardly a spell still wins at home, and now and then from a red one', () => {
-  const a = row('clumsy', [1, 3, 6, 9], 0, 2), b = row('clumsy', [20, 30, 38], 0, 2), red = row('clumsy', [6, 12, 20, 30], 5, 2);
-  assert.ok(a.wins >= 85, JSON.stringify(a)); assert.ok(b.wins >= 75, JSON.stringify(b)); assert.ok(red.wins >= 28 && red.wins <= 60, JSON.stringify(red));
+test('a clumsy player with weak gear and hardly a spell still wins at home, and up to level 10 now and then from a red one', () => {
+  const a = row('clumsy', [1, 3, 6, 9], 0, 2), b = row('clumsy', [20, 30, 38], 0, 2), red = row('clumsy', [3, 6, 9], 5, 2);
+  assert.ok(a.wins >= 85, JSON.stringify(a)); assert.ok(b.wins >= 75, JSON.stringify(b)); assert.ok(red.wins >= 35 && red.wins <= 75, JSON.stringify(red));
+});
+test('red stays red: from level 14 on no air against five levels more, still all of it at your own level', () => {
+  const at = (mine, up) => behind(F(mine, 1000, .4, .8), { level: mine + up, species: 'bambas' });
+  assert.ok(at(9, 5) > .9 && at(10, 5) > .9 && at(12, 5) > .3 && at(12, 5) < .7); for (const mine of [14, 20, 40]) { assert.equal(at(mine, 5), 0); assert.equal(at(mine, 9), 0); assert.ok(at(mine, 0) > .9 && at(mine, -3) > .9); }
+});
+test('and you can always walk away from it: at once, or with not half your life left, also clumsy', () => {
+  for (const leave of [2, .45]) { let n = 0, off = 0; for (const level of [9, 20, 35]) for (const s of all) for (const seed of [1, 2]) { const f = R.fight(s, 'clumsy', { level, above: 5, seed, leave }); if (f.at === undefined) continue; n++; if (f.result === 'escape') { off++; assert.ok(f.seconds - f.at < 15, s); } } assert.ok(n > 40 && off >= n * (leave > 1 ? 1 : .85), `${leave}: ${off} of ${n}`); }
 });
