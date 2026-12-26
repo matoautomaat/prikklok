@@ -12,7 +12,7 @@ import { force } from './tools/wand-force.mjs';
 const make = (more = {}, enemies = [{ z: 4 }], create = createCombat) => {
   const F = create({ player: { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, ground: true }, floor: () => 0, seed: 7,
     stats: { hp: 1000, crit: 0, family: 'wand', skills: [56, 38, 1, 48], ...more }, enemies: enemies.map((e, i) => ({ species: 'dakko', id: 'e' + i, level: 1, x: 0, y: 0, yaw: Math.PI, ...e })) });
-  for (const e of F.enemies) { e.hp = e.max = 5000; e.rest = 999; } for (const id of F.stats.skills) F.hero.charge[id] = 99; return F;
+  for (const e of F.enemies) { e.hp = e.max = 5000; e.rest = 999; } for (const id of F.stats.skills) F.hero.charge[id] = 400; return F;
 };
 const run = (F, n, I = () => ({})) => { const all = []; for (let i = 0; i < n; i++) { F.step(I(i)); all.push(...F.events.map(e => ({ ...e, t: F.t }))); } return all; };
 const hold = i => ({ attack: i % 3 === 0 });
@@ -69,7 +69,7 @@ test('everything of yours lands a quarter harder on it and keeps it up a little,
 });
 test('a giant, an old one and a heavy one do not float: only a short shake; and nobody hangs twice in a row', () => {
   for (const e of [{ z: 4, boss: true, species: 'nian' }, { z: 4, elder: true }]) { const F = make({}, [e]); let top = 0; for (let i = 0; i < 120; i++) { F.step(cast(i)); top = Math.max(top, F.enemies[0].lift); assert.ok(!F.enemies[0].aloft || F.enemies[0].aloft.brief); } assert.ok(top <= ALOFT.hop + .01, top); assert.ok(!F.enemies[0].lift && F.enemies[0].stagger > 0); }
-  const F = make({}, [{ z: 4 }]); run(F, 300, cast); F.hero.charge[56] = 99; let again = false; for (let i = 0; i < 100; i++) { F.step(cast(i)); again ||= F.enemies[0].aloft && !F.enemies[0].aloft.brief; } assert.ok(!again);
+  const F = make({}, [{ z: 4 }]); run(F, 300, cast); F.hero.charge[56] = 400; let again = false; for (let i = 0; i < 100; i++) { F.step(cast(i)); again ||= F.enemies[0].aloft && !F.enemies[0].aloft.brief; } assert.ok(!again);
 });
 test('with nobody near it costs nothing', () => { const F = make({}, [{ z: 20 }]), was = F.hero.charge[56]; run(F, 60, cast); assert.ok(F.hero.charge[56] >= was && !F.hero.action); });
 test('fire bursts, ice holds on, lightning jumps to the other one: once each', async () => {

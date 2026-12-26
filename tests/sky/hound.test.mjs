@@ -12,7 +12,7 @@ import { createTeller } from '../../web/sky/echo/mates_say.js';
 const S = SPELLS[57], body = readFileSync(new URL('../../web/sky/combat/hound_body.js', import.meta.url), 'utf8');
 const world = ({ skill = 57, rank = 1, at = [[0, 3]], make = createCombat, floor = () => 0, visible, boss, hp = 5e4, rest = 999 } = {}) => {
   const F = make({ player: { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, ground: true }, floor, visible, enemies: at.map(([x, z], i) => ({ species: 'dakko', id: 'e' + i, level: 1, x, y: 0, z, yaw: Math.PI, ...(boss && { boss }) })), stats: { hp: 1000, crit: 0, shield: true, skills: [skill], ranks: { [skill]: rank } } });
-  for (const e of F.enemies) { e.hp = e.max = hp; e.rest = rest; } F.hero.charge[skill] = 99; return F;
+  for (const e of F.enemies) { e.hp = e.max = hp; e.rest = rest; } F.hero.charge[skill] = 400; return F;
 };
 const play = (F, n, input = i => ({ skill: i ? 0 : 57 }), each = () => {}) => { const all = []; for (let i = 0; i < n; i++) { F.step(input(i)); for (const e of F.events) all.push({ ...e, tick: i }); each(F, i, F.events); } return all; };
 const told = (all, stage) => all.filter(e => e.type === 'spell' && e.skill === 57 && e.stage === stage), sum = (all, id) => all.filter(e => e.type === 'hit' && e.skill === 57 && (id == null || e.target === id || e.to?.id === id)).reduce((n, e) => n + e.amount, 0);

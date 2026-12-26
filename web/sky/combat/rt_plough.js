@@ -1,7 +1,7 @@
 // Maple Plough, the boar of the Maple Grove: what is only true of it. Its blows stand in rt_threats.js, its strings in rt_kits.js, its body in view_giant_boar.js.
 //   furrow  its bristles rise from tail to head, and a straight line shows where it will run. The line stands still early: step aside late.
 //           From its second act on it draws a second line before it turns round to look for you
-//   root    whoever stands in front of a root (or a tree) and steps aside lets it run its tusks into the wood: it hangs there for 1,4 s with its side open
+//   root    whoever stands in front of a root (or a tree) and steps aside lets it run its tusks into the wood: it hangs there for 2,4 s with its side open
 //   gash    a quick cut upward with the tusks, in front · rootstomp  it comes down with all its weight: get out
 // Its hide is thick: a blow that is not on the open side only shakes leaves out of it (a picture, view_giant_boar.js; the numbers are those of every giant).
 //   acre, harvest, and the two furrows that lie open in the last part: rt_autumn.js, rt_peril.js
@@ -11,7 +11,7 @@ import { Math } from './rt_exact.js';
 import { dist, emit, spot, trace } from './rt_space.js';
 import { shown, sow } from './rt_autumn.js'; // AUTUMN
 
-export const ID = 'plough', HANG = 1.4, KEEPS = 13, LEAST = 4;
+export const ID = 'plough', HANG = 2.4, KEEPS = 13, LEAST = 4;
 // How far it may run on this line before it leaves its own ground.
 export function way(e, yaw, range, keeps = KEEPS) {
   let n = LEAST; const h = e.home;

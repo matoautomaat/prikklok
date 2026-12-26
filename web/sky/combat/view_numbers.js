@@ -2,10 +2,11 @@
 // pushes the older ones up. Its own clock: the last number of a fight also gets to fly.
 import { BY_ID } from '../echo/rules/species.js';
 import { PALETTE } from './view_look.js';
+import { greatOf } from './view_force.js';
 
 const LIFE = 820, SHORT = 600, SLOTS = 16, EACH = 4, KEEP = 19, WIDE = 32, JOIN = 520; // ms, for a big one and a small one; how many at once, and beside one body; pixels between two of a stack, small and big; light cuts so close together count on in one number
-const BIG = new Set(['crit', 'answer', 'last', 'heavy']), HUE = Object.fromEntries(Object.entries(PALETTE).filter(([k]) => k !== 'physical' && k !== 'shadow' && k !== 'gravity').map(([k, p]) => [k, '#' + p[1].toString(16).padStart(6, '0')])); // the dark elements stay pale: they must be read on grass too
-export const classOf = e => e.type !== 'hit' ? '' : e.to?.hp <= 0 && e.combo && e.to.id !== 'echo' ? 'last' : e.answer && !e.braced ? 'answer' : e.crit ? 'crit' : e.broke || e.tier === 'heavy' ? 'heavy' : e.tier === 'third' ? 'third' : e.tier === 'tick' ? 'tick' : e.braced ? 'braced' : '';
+const BIG = new Set(['crit', 'answer', 'last', 'heavy', 'mighty', 'grand']), HUE = Object.fromEntries(Object.entries(PALETTE).filter(([k]) => k !== 'physical' && k !== 'shadow' && k !== 'gravity').map(([k, p]) => [k, '#' + p[1].toString(16).padStart(6, '0')])); // the dark elements stay pale: they must be read on grass too
+export const classOf = e => e.type !== 'hit' ? '' : e.to?.hp <= 0 && e.combo && e.to.id !== 'echo' ? 'last' : e.answer && !e.braced ? 'answer' : greatOf(e) > 1 ? 'grand' : e.crit ? 'crit' : greatOf(e) ? 'mighty' : e.broke || e.tier === 'heavy' ? 'heavy' : e.tier === 'third' ? 'third' : e.tier === 'tick' ? 'tick' : e.braced ? 'braced' : '';
 // How big at this moment (0..1 of its life): out in one jump, a little too far, then it stands.
 export const pop = u => u < .06 ? .4 + 1.2 * (u / .06) : u < .19 ? 1.6 - .6 * (u - .06) / .13 : 1;
 

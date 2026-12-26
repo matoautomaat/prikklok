@@ -26,8 +26,8 @@ export const MORE = [
     numbers: { gear: 'close', wind: 8, busy: 104, breaks: 0, around: true, reach: [2.6, 2.8, 3, 3.3], every: 18, turns: 4, power: [7.6, 8, 8.4, 9], last: [14, 15, 16, 18], targets: [4, 5, 6, 8] } },
   { id: 52, class: 'medium', opens: 6, element: 'water', name: ['Long Blue Blade', '苍蓝长刃'],
     text: ['Only with a close weapon. A great blade of light grows from your grip: wider and stronger blows.', '需要近战武器：光之巨刃自手中生长，攻击更广更强。'],
-    ranks: [['7 s, 30% stronger', '7 秒，强 30%'], ['7.7 s, 34%', '7.7 秒，强 34%'], ['8.3 s, 38%', '8.3 秒，强 38%'], ['9.3 s, 44%', '9.3 秒，强 44%']],
-    numbers: { gear: 'close', wind: 18, busy: 30, breaks: 0, lasts: [420, 460, 500, 560], longer: 1.5, wider: 3.6, others: .2, harder: [1.3, 1.34, 1.38, 1.44] } },
+    ranks: [['7 s, blows twice as strong', '7 秒，攻击威力 2 倍'], ['7.7 s, 2.1 times', '7.7 秒，2.1 倍'], ['8.3 s, 2.2 times', '8.3 秒，2.2 倍'], ['9.3 s, 2.35 times', '9.3 秒，2.35 倍']],
+    numbers: { gear: 'close', wind: 18, busy: 30, breaks: 0, lasts: [420, 460, 500, 560], longer: 1.5, wider: 3.6, others: .3, harder: [2, 2.1, 2.2, 2.35] } },
   { id: 53, class: 'ultimate', opens: 5, element: 'light', name: ['Blue River', '沧澜光'],
     text: ['Ultimate. Gather light at your hip, then push a huge blue beam through everyone before you.', '终极：在腰间聚光，双手推出巨大的蓝色光河，贯穿前方所有敌人。'],
     ranks: [['13 m far, 4 animals', '13 米，4 只'], ['14 m, 5 animals', '14 米，5 只'], ['15 m, 7 animals', '15 米，7 只'], ['16 m, 9 animals', '16 米，9 只']],
@@ -39,7 +39,7 @@ export const MORE = [
   { id: 55, class: 'ultimate', opens: 6, element: 'light', name: ['Mirror Self', '镜中我'], // combat/rt_does_mirror.js
     text: ['Ultimate. Three copies who look exactly like you step out of mirrors and fight beside you. One after another they repeat your spells, each at a fifth of the strength, never an ultimate, until their light is spent.', '终极：三个和你一模一样的分身走出镜子，与你并肩作战。它们依次重复你的法术，每个分身的威力为五分之一，但不会重复终极技，直到光芒耗尽。'],
     ranks: [['17 s', '17 秒'], ['20 s', '20 秒'], ['23 s', '23 秒'], ['26 s', '26 秒']],
-    numbers: { need: 66, wind: 20, busy: 34, breaks: 0, lasts: [1020, 1200, 1380, 1560], every: 44, share: .12, light: [396, 420, 446, 473] } },
+    numbers: { need: 260, wind: 20, busy: 34, breaks: 0, lasts: [1020, 1200, 1380, 1560], every: 44, share: .12, light: [1780, 1890, 2010, 2130] } },
   { id: 56, class: 'medium', opens: 5, element: 'gravity', name: ['Skyhold', '悬空咒'], // combat/rt_does_sky.js, rt_aloft.js
     text: ['Up to two animals hang in the air, cannot act and take harder hits. Fire, ice and lightning do something extra to them. Heavy ones and giants are only shaken.', '让最多两只动物悬在空中，无法行动，受到的伤害更高。火、冰、雷法术会触发额外效果。沉重的动物和巨兽只会被短暂掀起。'],
     ranks: [['3.5 s, 25% harder', '3.5 秒，伤害 +25%'], ['3.8 s, 28%', '3.8 秒，+28%'], ['4.1 s, 31%', '4.1 秒，+31%'], ['4.5 s, 35%', '4.5 秒，+35%']],

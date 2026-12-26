@@ -60,9 +60,15 @@ export const classOf = id => SPELLS[id]?.class || 'medium';
 
 // Charging. A spell fills by hitting with your weapon and by nothing else: no waiting, no spell that fills another.
 // cut, third: points for a blow that lands; more: for every further body in it, at most `extra` of them; perfect: a dodge at the last moment.
-export const POINTS = { cut: 1, third: 1.5, more: .5, extra: 2, perfect: 3 };
+export const POINTS = { cut: 1, third: 1.5, more: .3, extra: 2, perfect: 6 };
 // need: points for one use · store: uses that wait for you · start: uses you begin a fight with
-export const CHARGE = { basic: { need: 7, store: 3, start: 1 }, medium: { need: 16, store: 1, start: 0 }, ultimate: { need: 40, store: 1, start: 0 } };
+// The owner, 26-12-2026: "you build up into a spell". About nine seconds of cutting for a basic one, eighteen for a medium one, a minute for an ultimate.
+export const CHARGE = { basic: { need: 26, store: 3, start: 1 }, medium: { need: 54, store: 1, start: 0 }, ultimate: { need: 168, store: 1, start: 0 } };
+// FORCE: what a blow counts for, times the power in the tables: a cut of your weapon, and a spell of each class. claws: the cuts of the bear (40), its whole force.
+// crowd, soon: in the Hundred Wicks, where hundreds come at you, a cut keeps nearly all it had and a spell fills so much sooner.
+// tests/sky/tools/spell-force.mjs measures it: six or seven tenths of what you do comes from spells.
+export const FORCE = { cut: .6, crowd: .9, soon: 1.6, claws: 1.7, basic: 2.4, medium: 3.3, ultimate: 5.6 };
+export const forceOf = id => (SPELLS[id] ? FORCE[classOf(id)] : 1);
 // up: what you improved about this one spell, { need: times (.8 fills faster), store: uses that can wait }. It stands in stats.up[id]; without it: as above
 export const needOf = (id, cdr = 0, up = null) => Math.round((SPELLS[id]?.need ?? CHARGE[classOf(id)].need) * (up?.need ?? 1) * (1 - Math.min(.4, cdr) / 2) * 10) / 10;
 export const storeOf = (id, up = null) => up?.store ?? CHARGE[classOf(id)].store;
@@ -115,11 +121,11 @@ export const STARTER_SETS = [[1, 38, 23, 16], [38, 16, 19, 1], [16, 1, 19, 23]];
 // that are his own: basic, medium, ultimate. Cast by himself they have his own colour (combat/own_colour.js) and count as his element, cast by anybody else
 // the plain colour. A traveller you made yourself ('own') has no element. Who you play stands in the save (h.who); a save from before has none.
 export const PERSONS = {
-  lan: { of: ['wind'], spells: [42, 20, 47], force: { 47: 1.3, 42: 1.1 }, name: ['Wind', '风'] },
-  asami: { of: ['water', 'ice'], spells: [25, 52, 48], force: { 48: .7 }, name: ['Water', '水'] },
-  xin: { of: ['fire'], spells: [38, 39, 8], name: ['Fire', '火'] },
-  bo: { of: ['physical', 'gravity'], spells: [50, 41, 40], force: { 50: 1.4, 41: 1.8 }, name: ['Earth', '土'] },
-  masker: { of: ['shadow'], spells: [15, 43, 37], force: { 15: 1.1, 43: 1.16, 37: 1.2 }, name: ['Shadow', '影'] },
+  lan: { of: ['wind'], spells: [42, 20, 47], force: { 47: 1.1, 42: 1.5, 20: 1.7 }, name: ['Wind', '风'] },
+  asami: { of: ['water', 'ice'], spells: [25, 52, 48], force: { 48: 1.1 }, name: ['Water', '水'] },
+  xin: { of: ['fire'], spells: [38, 39, 8], force: { 38: .93 }, name: ['Fire', '火'] },
+  bo: { of: ['physical', 'gravity'], spells: [50, 41, 40], force: { 50: 1.35, 41: 1.4 }, name: ['Earth', '土'] },
+  masker: { of: ['shadow'], spells: [15, 43, 37], force: { 15: 1.15, 43: 1.2, 37: 1.1 }, name: ['Shadow', '影'] },
 };
 // force: what a spell of his does more or less, so that nobody is much stronger than somebody else (tests/sky/tools/own-force.mjs measures it).
 export const AFFINITY = .15; // so much more a spell of your own element does; your own three always count as yours
@@ -204,9 +210,9 @@ export const GIFTS = {
   eye: { name: ['Sharp eye', '锐眼'], add: { crit: .01 } },
   gap: { after: 'eye', name: ['Weak spot', '破绽'], add: { critDamage: .05 } },
   string: { after: 'eye', name: ['Tight string', '紧弦'], add: { attackSpeed: .02, crit: .005 }, kinds: ['bow'] },
-  calm: { after: 'gap', name: ['Cool head', '冷静'], add: { calm: 1 } },
+  calm: { after: 'gap', name: ['Cool head', '冷静'], add: { calm: 2 } },
   feet: { name: ['Light feet', '轻足'], add: { speed: .02 } },
-  start: { after: 'feet', name: ['Head start', '先机'], add: { start: 1.5 } },
+  start: { after: 'feet', name: ['Head start', '先机'], add: { start: 5 } },
   skin: { name: ['Soft strength', '柔劲'], add: { defence: .015 } },
   drink: { after: 'skin', name: ['Dew of life', '甘露'], add: { leech: .005 } },
   long: { after: 'skin', name: ['Quick spirit', '灵动'], add: { charge: .05 } },

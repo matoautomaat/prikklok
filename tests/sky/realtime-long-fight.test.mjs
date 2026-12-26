@@ -139,7 +139,7 @@ async function run(t, noisy) {
   assert.ok(F.t > 119.9 && F.t < 120);
   assert.equal(F.player.dead, 0);
   assert.ok(moving >= 6900 && distance > 500, 'continuous movement on the island');
-  assert.ok(counts.swing > 35 && counts.dodge > 25 && counts.cast > 12);
+  assert.ok(counts.swing > 35 && counts.dodge > 25 && counts.cast > 5) /* CHARGE: a spell takes more than twice as long to fill */;
   assert.deepEqual(casts, new Set([1, 19, 23])); // three of your own; the fourth waits
   assert.equal(counts.phase, 2); assert.equal(helped, 0, 'no animal of yours does anything in the fight'); // it used to be the water friend that made the boss wet
   assert.equal(F.primary.phase, 3);

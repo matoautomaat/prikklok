@@ -37,7 +37,7 @@ test('the lines for a new player come one at a time, and never again once learne
   const kept = new Set(), l = createLessons({ told: k => kept.has(k), tell: k => kept.add(k) }), key = () => l.now?.k || null;
   l.open(true, .1); assert.equal(key(), 'tap'); l.open(false, .1); assert.equal(key(), null, 'gone when you walk on');
   l.begin(); assert.ok(kept.has('rt.tap'));
-  const foe = { hp: 10, cue: null }, F = { stats: { skills: [38, 21, 8] }, hero: { charge: { 21: 99 }, action: null }, enemies: [foe], result: null }, run = (n, ev = []) => { for (let i = 0; i < n; i++) l.fight(F, i ? [] : ev, 1 / 60); };
+  const foe = { hp: 10, cue: null }, F = { stats: { skills: [38, 21, 8] }, hero: { charge: { 21: 400 }, action: null }, enemies: [foe], result: null }, run = (n, ev = []) => { for (let i = 0; i < n; i++) l.fight(F, i ? [] : ev, 1 / 60); };
   run(40); assert.equal(key(), 'full', 'a spell is ready'); foe.cue = {}; run(1); assert.equal(key(), 'swipe', 'a blow is coming: that goes first');
   run(1, [{ type: 'dodge' }]); assert.equal(key(), null); assert.ok(kept.has('rt.swipe')); foe.cue = null; run(90); assert.equal(key(), 'full');
   run(1, [{ type: 'cast', skill: 21 }]); run(90); assert.equal(key(), 'charge', 'then where the next use comes from'); run(900); assert.equal(key(), null);

@@ -63,15 +63,15 @@ test('half way it changes once, loudly, not for the first animals, not in a grou
 test('a stronger animal hits harder, a beginner notices nothing of it, giants have their own measure', () => {
   const at = (mine, foe, more = {}) => weightOf({ stats: { level: mine }, hero: { hp: 1, max: 1 }, enemies: [{ hp: 1, max: 1 }] }, { level: foe, ...more });
   assert.equal(at(1, 1), 1); assert.equal(at(1, 2), 1); assert.ok(at(3, 3) < 1.4); assert.ok(at(8, 8) > 1.5 && at(8, 8) < 3.4); assert.ok(at(8, 11) > at(8, 8) && at(8, 40) > 3); assert.ok(at(20, 20) > 1.3 && at(35, 35) > 1.8 && at(35, 35) < 6); // harder since 25-12-2026, and again 26-12 (rt_keen.js), the owner's wish
-  assert.ok(at(35, 35, { pack: 3 }) < at(35, 35), 'one of a group hits less hard'); assert.equal(at(20, 20, { life: 1 }), at(20, 20, { life: 1, level: 20 })); assert.ok(at(20, 20, { life: 1 }) < at(20, 20), 'Lantern Deep has its own measure');
+  assert.ok(at(35, 35, { pack: 2 }) < at(35, 35), 'one of two hits less hard'); assert.ok(.74 * at(35, 35, { pack: 3 }) < at(35, 35), 'and one of three as well, with its share (PACK in rt_threats.js); since SWARM its blow is no longer softened on top'); assert.equal(at(20, 20, { life: 1 }), at(20, 20, { life: 1, level: 20 })); assert.ok(at(20, 20, { life: 1 }) < at(20, 20), 'Lantern Deep has its own measure');
   for (const boss of Object.keys(HARDER.giant)) { const k = HARDER.giant[boss];
     if (!Array.isArray(k)) { assert.equal(at(40, 40, { boss }), k); assert.ok(at(8, 40, { boss }) > k && at(60, 40, { boss }) < k, 'GAP: with your level'); assert.ok(k > 1 && k <= 1.7); continue; }
-    assert.equal(k.length, 3); k.forEach((v, i) => { assert.equal(at(40, 40, { boss, phase: i + 1 }), v); assert.ok(v > (k[i - 1] || (MOST[boss] ? .15 : 1)) && v <= (MOST[boss] ? 7 : 3.6), /* a giant whose blows are capped (MOST) may teach mildly and press harder at the end; giants-target.test.mjs keeps the whole fight in its target */ `${boss}: each act asks more than the one before`); }); } // 26-12-2026, the owner's wish: giants in three acts
+    assert.equal(k.length, 3); k.forEach((v, i) => { assert.equal(at(40, 40, { boss, phase: i + 1 }), v); assert.ok(v > (k[i - 1] || (MOST[boss] ? .15 : 1)) && v <= (MOST[boss] ? 9.5 : 5.5), /* a giant whose blows are capped (MOST) may teach mildly and press harder at the end; giants-target.test.mjs keeps the whole fight in its target */ `${boss}: each act asks more than the one before`); }); } // 26-12-2026, the owner's wish: giants in three acts
 });
 
 test('things of a high grade: nothing lost against the lower one of its kind, and a whole set of the highest strikes harder than the middle one', () => {
   const set = g => ({ weapon: 'sword' + g, ...Object.fromEntries(['offhand', 'helmet', 'chest', 'gloves', 'boots', 'necklace', 'ring', 'artifact'].map(k => [k, k + g])) }), of = g => statsOf({ ...heroOf({}), level: 25, gear: set(g) });
-  const s = [3, 4, 5, 6].map(of), force = q => q.attack * (1 + q.crit * (q.critDamage - 1)); assert.ok(force(s[3]) > force(s[0]) && force(s[3]) > force(s[2]) && force(s[2]) > force(s[1])); assert.ok(s[3].hp > s[0].hp + 25);
+  const s = [3, 4, 5, 6].map(of), force = q => q.attack * q.cut * (1 + q.crit * (q.critDamage - 1)) /* what one plain strike does */; assert.ok(force(s[3]) > force(s[0]) && force(s[3]) > force(s[2]) && force(s[2]) > force(s[1])); assert.ok(s[3].hp > s[0].hp); assert.ok(s[2].cut > s[1].cut && s[3].cut > s[2].cut, 'FORCE: the two highest grades give back a part of a plain cut');
   for (const id of ['staff6', 'book6', 'bow6', 'infernal']) assert.ok((ITEMS[id].stats.attack || 0) < .3, id + ': already the fastest');
 });
 

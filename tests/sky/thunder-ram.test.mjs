@@ -27,7 +27,7 @@ const one = () => [{ id: 'a', x: 1, y: 0, z: 4, hp: 9 }];
 
 test('the blow falls in the tick of the ram, after the dive', () => {
   assert.ok(S.quiet < S.dive && S.dive < S.strike && S.strike < S.busy); const F = createCombat({ player: { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, ground: true }, floor: () => 0, enemies: [{ species: 'dakko', id: 'a', level: 1, x: 0, y: 0, z: 4, yaw: Math.PI }], stats: { hp: 1000, crit: 0, skills: [58], ranks: { 58: 1 } } });
-  const e = F.enemies[0]; e.hp = e.max = 5000; e.rest = 999; F.hero.charge[58] = 99; let hurt = -1, t = 0; for (let i = 0; i < 400 && hurt < 0; i++) { F.step({ skill: i ? 0 : 58 }); if (F.hero.action) t = Math.round(F.hero.action.t * 60); if (e.hp < 5000) hurt = t; } assert.ok(Math.abs(hurt - S.strike) <= 1, 'hurt at ' + hurt);
+  const e = F.enemies[0]; e.hp = e.max = 5000; e.rest = 999; F.hero.charge[58] = 400; /* FORCE: an ultimate asks 168 points now */ let hurt = -1, t = 0; for (let i = 0; i < 400 && hurt < 0; i++) { F.step({ skill: i ? 0 : 58 }); if (F.hero.action) t = Math.round(F.hero.action.t * 60); if (e.hp < 5000) hurt = t; } assert.ok(Math.abs(hurt - S.strike) <= 1, 'hurt at ' + hurt);
 });
 for (const wide of [844 / 390, 390 / 844]) for (const reduced of [false, true]) test(`it hangs high, comes down faster and faster and is whole until its nose is on its prey (${wide > 1 ? 'landscape' : 'portrait'}${reduced ? ', calm' : ''})`, () => {
   const foes = one(), falls = []; let was = null, last = 0; play({ foes, wide, reduced, look(i, W) {

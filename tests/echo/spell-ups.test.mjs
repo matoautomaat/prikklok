@@ -1,14 +1,14 @@
 // What you improve about one spell: more uses that wait, faster, an added element. The service judges it, the fight reads it from stats.up.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SPELLS, NEEDS, GROUP, UP, judge, costOf, storeOf, needOf, topUp, elementsOf, upsOf, isSpell } from '../../web/sky/echo/rules/spells.js';
+import { SPELLS, CHARGE, NEEDS, GROUP, UP, judge, costOf, storeOf, needOf, topUp, elementsOf, upsOf, isSpell } from '../../web/sky/echo/rules/spells.js';
 import { PERSONS, heroOf, statsOf, changeHero, unlocked } from '../../web/sky/echo/rules/hero.js';
 import { createCombat } from '../../web/sky/combat/rules.js';
 const hero = o => Object.assign(heroOf({}), { level: 30, sovereign: true }, o), ids = Object.keys(SPELLS).map(Number);
 
 test('nobody has less than before, nobody holds more than four', () => {
   for (const id of ids) { assert.ok(storeOf(id) + topUp(id, 'c') === 4, id); assert.equal(statsOf(hero({ skills: [id, 16, 38, 1].filter((q, i, l) => l.indexOf(q) === i) })).up[id], undefined); }
-  assert.equal(storeOf(1), 3); assert.equal(storeOf(1, upsOf(hero({ tree: { '1c': 1 } }), [1])[1]), 4); assert.equal(needOf(37, 0, upsOf(hero({ tree: { '37f': 3 } }), [37])[37]), 28);
+  assert.equal(storeOf(1), 3); assert.equal(storeOf(1, upsOf(hero({ tree: { '1c': 1 } }), [1])[1]), 4); assert.equal(needOf(37, 0, upsOf(hero({ tree: { '37f': 3 } }), [37])[37]).toFixed(6), (CHARGE.ultimate.need * .7).toFixed(6));
 });
 test('invented wishes are refused, and each step costs one point', () => {
   const h = hero(), no = t => assert.notEqual(judge(h, t), '', JSON.stringify(t));

@@ -6,6 +6,7 @@ import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
 import { compile } from '../echo/beasts/_move.js';
 import { DT } from './rt_space.js';
 import { giantSound } from './sound_giant.js';
+import { giantVoice, whyOf } from './giant_voice.js'; // RHYTHM
 import wing from './view_giant_wing.js';
 import four from './view_giant_four.js';
 import hart from './view_giant_hart.js'; // BELLHART
@@ -27,9 +28,9 @@ const MORE = 2.4; // so many metres more than its own `room` at the most
 const SEEN = .62; // how much is left of a giant that stands between the lens and you
 
 export function createGiants({ ink, look, camera, cam, floor, beast, audio }) {
-  const habits = createHabits(), states = new Map(), sound = giantSound(audio), p = V(), q = V(), r = V(), u = V(), v = V(), w = V(), ax = V(), ay = V();
+  const habits = createHabits(), states = new Map(), voice = audio ? giantVoice(audio) : null, sound = giantSound(audio), made = sound.play, p = V(), q = V(), r = V(), u = V(), v = V(), w = V(), ax = V(), ay = V();
   const flakes = Array.from({ length: 72 }, () => ({ left: 0, at: V(), v: V() })), puffs = Array.from({ length: 22 }, () => ({ left: 0, at: V(), v: V() }));
-  const view = [ax, ay];
+  const view = [ax, ay]; let own = -9; sound.play = (k, ...a) => { if (k !== 'roar' || age - own > 1.2) made(k, ...a); }; // RHYTHM: its own voice (giant_voice.js) in the place of the roar they all shared
   let age = 0, nf = 0, np = 0, low = false, reduced = false, now = null;
 
   // ---- tools for the files of the giants
@@ -141,7 +142,8 @@ export function createGiants({ ink, look, camera, cam, floor, beast, audio }) {
   function cue(ev) {
     // -> true: nothing else has to answer this
     const e = [ev.from, ev.source, ev.to, ev].find(q => q?.boss && giantOf(q)), G = giantOf(e); if (!G) return false; const B = beast(e); if (!B?.body) return false; const s = state(B, e);
-    if (ev.type === 'phase') s.roar = 1.7;
+    if (ev.type === 'roar') { if (ev.why === 'start' && voice?.greeted(e.boss)) return true; /* it roared in its entrance */ s.roar = ev.why === 'great' ? 0 : ev.why === 'act' ? 2 : 1.7; const r = now?.practice ? null : voice?.roar(e.boss, whyOf(ev)); if (r) { own = age; voice.under(r.words, document.querySelector('.sky')?.lang === 'zh', r.seconds); } if (ev.why === 'start') { K.quake(.5); K.dust(e, 10, 2, 4); } return true; } // RHYTHM
+    if (ev.type === 'phase') s.roar = 2;
     if (ev.type === 'impact' && ev.from === e && ev.shape) { const k = { id: e.cue?.id, shape: ev.shape, t: 0, life: .55, seed: random() * 9, n: s.strikes.length }; s.strikes.push(k); G.lands?.(K, B, e, s, k); }
     if (ev.type === 'weakhit') s.jolt = 1;
     G.cue?.(K, B, e, s, ev); perils.cue(ev, e); // PERIL
@@ -163,8 +165,8 @@ export function createGiants({ ink, look, camera, cam, floor, beast, audio }) {
     room: e => states.get(beast(e))?.room || giantOf(e).room, // never drawn closer to you than this (creature)
     // how high it reaches now, for the lens
     top(e) { const B = beast(e), h = giantOf(e).tall; if (!B?.body) return h; K.bone(r, B, 'head'); return max(h * .95, min(h * 1.5, r.y - e.y + h * .1)); },
-    frame(F, dt, o) { now = F; age += dt; habits.step(dt); ax.setFromMatrixColumn(camera.matrixWorld, 0); ay.setFromMatrixColumn(camera.matrixWorld, 1); low = !!o.low; reduced = !!o.reduced; sound.update(F, KINDS); flakesDraw(dt); perils.frame(o.others || F, dt, beast); /* PERIL */ },
+    frame(F, dt, o) { now = F; age += dt; habits.step(dt); ax.setFromMatrixColumn(camera.matrixWorld, 0); ay.setFromMatrixColumn(camera.matrixWorld, 1); low = !!o.low; reduced = !!o.reduced; sound.update(F, KINDS); if (voice && F.t < 3) for (const e of F.enemies) if (e.boss) voice.load(e.boss); /* RHYTHM */ flakesDraw(dt); perils.frame(o.others || F, dt, beast); /* PERIL */ },
     ending: e => { const s = states.get(beast(e)); return giantOf(e) && (!s || s.end < giantOf(e).endTime); },
-    clear() { for (const h of open_) h.w = 0; open_.clear(); for (const u of cuts) u.value = 0; cuts.clear(); habits.clear(); perils.clear(); states.clear(); for (const f of flakes) f.left = 0; for (const f of puffs) f.left = 0; now = null; },
+    clear() { for (const h of open_) h.w = 0; open_.clear(); for (const u of cuts) u.value = 0; cuts.clear(); habits.clear(); perils.clear(); states.clear(); voice?.hush(); for (const f of flakes) f.left = 0; for (const f of puffs) f.left = 0; now = null; },
   };
 }

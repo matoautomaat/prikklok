@@ -18,7 +18,7 @@ import air from '../../web/sky/combat/view_more_air.js';
 import * as T from '../../web/vendor/three-0.188.0/three-wok.min.js';
 
 const SETS = [one, two, three, four, ...SOUNDS], LONG = 2.6, made = {}, get = (id, n) => made[id + n] ??= SETS.find(s => s.make[id]?.[n]).make[id][n]();
-const start = id => { const F = createCombat({ player: { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, ground: true }, floor: () => 0, enemies: [[0, 2.4], [1.4, 3], [-1.6, 3.4]].map(([x, z], i) => ({ species: 'dakko', id: 'e' + i, level: 1, x, y: 0, z, yaw: Math.PI })), stats: { hp: 1000, crit: 0, skills: [id], ranks: { [id]: 2 }, shield: true } }); for (const e of F.enemies) { e.hp = e.max = 9000; e.rest = 999; } F.hero.charge[id] = 99; F.hero.hp = 600; return F; };
+const start = id => { const F = createCombat({ player: { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, ground: true }, floor: () => 0, enemies: [[0, 2.4], [1.4, 3], [-1.6, 3.4]].map(([x, z], i) => ({ species: 'dakko', id: 'e' + i, level: 1, x, y: 0, z, yaw: Math.PI })), stats: { hp: 1000, crit: 0, skills: [id], ranks: { [id]: 2 }, shield: true } }); for (const e of F.enemies) { e.hp = e.max = 9000; e.rest = 999; } F.hero.charge[id] = 400; F.hero.hp = 600; return F; };
 const loops = new Map();
 function hear(id) {
   const F = start(id), mix = new Float32Array(RATE * (LONG + 3)), live = new Set(); let t = 0, open = 0;

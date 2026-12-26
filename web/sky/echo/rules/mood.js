@@ -62,7 +62,7 @@ export function worthOf({ level, boss, mine, share = 1 }) {
 
 // What you wear together may be stronger than your level: up to this much of each it counts in full, above it for a part. So nobody is naked, nothing is
 // refused or taken off, a better thing stays the better one, and it grows into its full force with you. From FREE on there is no limit at all.
-export const WORN = { attack: .45, elemental: .5, crit: .42, critDamage: .3, cdr: .2, leech: .06, hp: 60, defence: .12, resist: .42 }, FREE = 36, REST = .3;
+export const WORN = { attack: .45, elemental: .16, crit: .2, critDamage: .12, cdr: .14, leech: .06, hp: 60, defence: .1, resist: .12, cut: .05 }, FREE = 36, REST = .3;
 const roomOf = (level, k) => !(level > 0) || level >= FREE ? Infinity : (WORN[k] ?? Infinity) * (1 + Math.max(0, level - 10) / 13);
 export const heldOf = (level, sum) => Object.fromEntries(Object.entries(sum).map(([k, v]) => [k, (v - roomOf(level, k)) * (1 - REST)]).filter(([, v]) => v > 1e-9)); // what comes off
 
