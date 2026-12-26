@@ -10,6 +10,7 @@ import { OWN, ownClip, shapeOf, sideOf } from './view_own.js';
 import { createMoves, leapOf } from './view_moves.js';
 import { createSigns } from './view_signs.js';
 import { createOmens } from './view_omens.js';
+import { createStrikes } from './view_strike.js';
 
 const dust = 0xe9c69a, flame = 0xffb13d, water = INK.water;
 const SCRAPE = [.12, .27, .42]; // the paw goes back over the ground
@@ -74,6 +75,7 @@ export function createTells(ink, music, floor, camera = null) {
       ink.speck(p, v.set(Math.sin(h) * r, up * (.5 + Math.random() * 1.1), Math.cos(h) * r), color, .24 + Math.random() * .22, .05 + Math.random() * .05, 5);
     }
   }
+  const strikes = createStrikes({ ink, bone, right: () => right, up: () => up }); // STRIKES
   const k = { bone, ground, kick, right: () => right, up: () => up, foot: e => { const y = floor(e.x, e.z, e.y || 0); return v2.set(e.x, (Number.isFinite(y) && Math.abs(y - (e.y || 0)) < 1 ? y : e.y || 0) + .05, e.z); },
     wave(at, r, col) { const w = waves[wave++ % waves.length]; w.at.copy(at); w.r = r; w.col = col; w.left = 1; } };
   const moves = createMoves(), signs = createSigns(ink, music, k), omens = createOmens(ink, k);
@@ -149,7 +151,8 @@ export function createTells(ink, music, floor, camera = null) {
   }
   // The water on its way from the vase to the ground.
   function draw(dt) {
-    age += dt; moves.step(dt); signs.draw(dt); if (camera) { right.setFromMatrixColumn(camera.matrixWorld, 0); up.setFromMatrixColumn(camera.matrixWorld, 1); }
+    age += dt; moves.step(dt); signs.draw(dt); strikes.draw(dt); // STRIKES
+    if (camera) { right.setFromMatrixColumn(camera.matrixWorld, 0); up.setFromMatrixColumn(camera.matrixWorld, 1); }
     for (const w of waves) { if (w.left <= 0) continue; const u = 1 - w.left, R = w.r * (.25 + .75 * (1 - w.left * w.left)), t = .16 * w.left + .02; w.left -= dt / .3; let px, py; for (let i = 0; i <= 20; i++) { const s = i * Math.PI / 10, X = Math.cos(s), Y = Math.sin(s); if (i) { const at = (x, y, r, o) => o.copy(w.at).addScaledVector(right, x * r).addScaledVector(up, y * r); ink.quad(at(px, py, R, w1), at(X, Y, R, w2), at(X, Y, R * (1 - t), w3), at(px, py, R * (1 - t), w4), w.col, .9 * (1 - u), .1); } px = X; py = Y; } }
     for (let i = pours.length - 1; i >= 0; i--) {
       const p = pours[i], { e, B } = p; p.t += dt;
@@ -166,5 +169,5 @@ export function createTells(ink, music, floor, camera = null) {
       if (head === 1 && !p.wet) { p.wet = true; v.set(e.x, e.y + .08, e.z); ink.burst(v, water, 14, .8, 7); }
     }
   }
-  return { show, pour, draw, answer, heard, small: signs.small, rest: moves.clear, clear() { pours.length = 0; signs.clear(); for (const w of waves) w.left = 0; } };
+  return { show, pour, draw, strikes, answer, heard, small: signs.small, rest: moves.clear, clear() { strikes.clear(); pours.length = 0; signs.clear(); for (const w of waves) w.left = 0; } };
 }
