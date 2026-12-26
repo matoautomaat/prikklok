@@ -75,6 +75,7 @@ function figure(kit, n) {
     return true;
   }
   function polishOn() {
+    for (const m of [me.body, me.hair, me.head, me.umb]) { const e = m?.userData.edge; if (e?.layers.mask) e.layers.mask = 0; } // SPEED: it shines at its rim, four more drawings for a dark line are not needed
     if (coat && coat.skeleton !== me.skeleton) { coat.removeFromParent(); coat.material.dispose(); coat = null; }
     if (!coat && me.away?.geometry && me.skeleton) { coat = new SkinnedMesh(me.away.geometry, new ShaderMaterial({ uniforms: { k: { value: 0 }, t: { value: 0 }, burst: { value: 0 }, foot: { value: 0 } }, vertexShader: shell, fragmentShader: polish, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1, blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor, toneMapped: false })); coat.name = 'mirror-glass'; coat.bindMode = DetachedBindMode; coat.bind(me.skeleton, new Matrix4()); coat.frustumCulled = false; coat.boundingSphere = new Sphere(); coat.renderOrder = 6; coat.userData.first = true; coat.visible = false; kit.scene.add(coat); }
     if (coat && coat.geometry !== me.away.geometry) coat.geometry = me.away.geometry;
