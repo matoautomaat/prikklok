@@ -34,3 +34,10 @@ test('bell: at the gate of the rain, not on the wheel; ends in time, small, the 
   for (const n of [2, 3, 4]) for (let k = 0; k < 10; k++) assert.deepEqual(whole(k * 77, n), whole(k * 77, n));
   assert.equal(whole(5, 4, still, [0, 1, 1, 1]).pts[0], 0, 'who only stands there trips'); let last = -1; const s = whole(5, 4, (s, i) => { if (i || s.k === last || s.a < 0.5 || (1 - s.a) / s.v > 8) return NO; last = s.k; return TAP; }, [0, 1, 1, 1]); assert.equal(s.l[0], s.k, 'who jumps in time never trips'); assert.ok(s.pts[0] >= s.k * 2);
 });
+test('race: at the gate of the parcels; everybody stays on the road, the strips push, a dash spins the other round, standing still wins nothing', async () => {
+  const race = await import('../../web/sky/echo/party/rules/race.js'), { write, read } = await import('../../web/sky/echo/party/match.js'), whole = (seed, n, bots) => { const s = race.start(seed, n); while (!s.over) { advance(race, s, still, bots); assert.ok(write(s).length < 1500); if (s.t % 50 === 0) assert.ok(read(write(s), s)); for (const p of s.p) { assert.ok(H(p.x / race.OUT[0], p.z / race.OUT[1]) < 1); assert.ok(H(p.x / race.IN[0], p.z / race.IN[1]) > 1); } } assert.equal(s.t, race.secs * 30); return s; };
+  for (const n of [2, 3, 4]) for (let k = 0; k < 6; k++) { const a = whole(k * 91, n, [1, 1, 1, 1]); assert.deepEqual(a, whole(k * 91, n, [1, 1, 1, 1])); assert.ok(Math.min(...a.pts) > 20); }
+  const s = whole(4, 4, [0, 1, 1, 1]); assert.ok(race.places(s.pts, s)[0] === 4); const won = [0, 0, 0, 0]; for (let k = 0; k < 60; k++) { const q = whole(k * 1237 + 5, 4, [1, 1, 1, 1]); race.places(q.pts, q).forEach((p, i) => { if (p === 1) won[i]++; }); } for (const w of won) assert.ok(w > 5 && w < 40, won.join());
+  const c = race.start(1, 2); Object.assign(c.p[0], { x: -2, z: 4, a: Math.PI / 2 }); Object.assign(c.p[1], { x: -0.3, z: 4 }); for (let k = 0; k < 6; k++) advance(race, c, i => (i ? NO : { ...NO, x: 1, tap: !k }), none); assert.ok(c.p[1].h > 0 && !c.p[0].h);
+  const z = race.start(1, 2), [x, y] = race.spot(...race.STRIPS[0]); Object.assign(z.p[0], { x, z: y }); advance(race, z, still, none); assert.ok(z.z[0] > 0);
+});

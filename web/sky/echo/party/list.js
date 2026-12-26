@@ -17,6 +17,7 @@ export const PARTY = {
 // games for four at another gate of the park, not on the wheel: PARTY knows them, ORDER (the twelve gates of the plaza) does not
 export const ORDER = Object.keys(PARTY), MORE = {
   bell: { on: 1, at: 'rain', name: ['Bell Skip', '踏铃跳绳'], line: ['Tap to jump over the rope. Gold counts most!', '点一下跳过绳子，金色的分最多！'] },
+  race: { on: 1, at: 'parcel', name: ['Shell Dash', '龟壳赛车'], line: ['Race round the island. Bump them off the road!', '绕着小岛跑，把别人撞歪！'], act: ['Dash', '冲'] },
 }; Object.assign(PARTY, MORE);
 export const READY = ORDER.filter(k => PARTY[k].on), ROUNDS = 3, COLOURS = ['#e8452f', '#2f8fe0', '#ffc93a', '#46b85a'];
 export const NAME = ['Party!', '派对！'];

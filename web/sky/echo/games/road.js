@@ -14,8 +14,8 @@ const LOOK = {
 export const need = ['lily', 'lantern_float', 'pagoda', 'moongate', 'fence', 'lantern_stone', 'arch_small'];
 
 // what you sit in: a boat of folded paper, or a turtle shell on wheels. Your own figure sits in yours
-function cart(h, i, water) {
-  const c = water ? PAPER[i % 4] : SHELL[i % 4];
+export function cart(h, i, water, own) {
+  const c = own || (water ? PAPER[i % 4] : SHELL[i % 4]);
   if (water) {
     const q = '#e6d3a6', r = SHELL[i % 4], A = [0, 1.0, -2.1], B = [0, 0.95, 1.9], k = 0.42, two = (a, b, d, o, n) => h.tri(a, b, d, o).tri([a[0] * 0.94, a[1], a[2]], [d[0] * 0.94, d[1], d[2]], [b[0] * 0.94, b[1], b[2]], n);
     for (const s of [-1, 1]) { const L = [s * 0.95, 0.72, -0.1], l = [s * k, 0, -0.75], m = [s * k, 0, 0.75], T = (a, b, d) => (s > 0 ? two(a, b, d, c, q) : two(a, d, b, c, q)); T(A, L, l); T(L, m, l); T(L, B, m); h.quad(...(s > 0 ? [[s * k, 0.02, -0.75], [s * k, 0.02, 0.75], [0, 0.02, 0.75], [0, 0.02, -0.75]] : [[0, 0.02, -0.75], [0, 0.02, 0.75], [s * k, 0.02, 0.75], [s * k, 0.02, -0.75]]), q); for (const [a, b, d] of [[[0, 0.02, -0.75], l, A], [[0, 0.02, 0.75], B, m]]) h.tri(a, b, d, s > 0 ? c : q).tri(a, d, b, s > 0 ? q : c); const e = (a, b) => h.quad([a[0], a[1], a[2]], [b[0], b[1], b[2]], [b[0], b[1] + 0.07, b[2]], [a[0], a[1] + 0.07, a[2]], r).quad([b[0], b[1], b[2]], [a[0], a[1], a[2]], [a[0], a[1] + 0.07, a[2]], [b[0], b[1] + 0.07, b[2]], r); e(A, L); e(L, B); }
