@@ -72,10 +72,10 @@ export const isKeep = id => typeof id === 'string' && id.startsWith('keep.'); //
 const mostOf = id => (isKeep(id) ? KEEP_MAX : NEAR_MAX);
 const AGAIN = 60000, EARLY = 300; // so long the same question gets the same ticket; the clock of a phone may be a little behind
 // TOGETHER: an animal whose visit is over, while somebody else is still fighting it. Who joins him may fight it too. Nothing a page says counts for this:
-// the ticket of the other one lies here, made by this service when the animal was there, and the animal is taken from it. Never one of a tale, that is his own, and no demon of the castle (keep.js).
+// the ticket of the other one lies here, made by this service when the animal was there, and the animal is taken from it. Never one of a tale, that is his own.
 async function stillFought(x, ids) {
   const l = ids.length && x.t.running ? await x.t.running(ids) : [], out = new Map();
-  for (const w of l) if (ids.includes(w?.id) && !w.tale && !w.demon && !w.boss && Object.hasOwn(BY_ID, w.species) && x.now >= w.since && x.now < w.until + STILL) out.set(w.id, w);
+  for (const w of l) if (ids.includes(w?.id) && !w.tale && !w.boss && Object.hasOwn(BY_ID, w.species) && x.now >= w.since && x.now < w.until + STILL) out.set(w.id, w);
   return out;
 }
 export async function readyHunt(x, { wildFor, engine }) {
