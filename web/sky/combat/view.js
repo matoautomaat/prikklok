@@ -369,7 +369,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
       if (judge.read(F, events, dt) === 'clear') { steps.clear(F.player); music.cue({ type: 'clear' }); } // DODGE
       impact.settle(F, dt);
       ground.show(F, age, dt, signs, giants.is); // MARKS: what a blow shows on the ground
-      for (const s of F.fields) if (s.range > .35 && !s.kind2 && !OWN.has(s.skill)) marks.paint(s, age, 2, INK[s.element] || ice, undefined, signs === 'strong' ? null : s.move === 'pool' ? { look: 'water' } : s.kind === 'moon' ? { look: 'water', power: .62, edge: .35 } : null); // MARKS, PLAY: a companion's water lies on the grass as water, it was a big drawn shape over half the picture
+      for (const s of F.fields) if (s.range > .35 && !s.kind2 && !s.gift && !OWN.has(s.skill)) marks.paint(s, age, 2, INK[s.element] || ice, undefined, signs === 'strong' ? null : s.move === 'pool' ? { look: 'water' } : s.kind === 'moon' ? { look: 'water', power: .62, edge: .35 } : null); // MARKS, PLAY: a companion's water lies on the grass as water, it was a big drawn shape over half the picture
       if (options.aim && !(F.hero.action?.kind === 'channel' && F.hero.action.pulses)) marks.paint(options.aim, age, 1, 0x1af1dd);
       courier(F, m, options);
       steps.draw(F, dt, { low, reduced, weapon: m, height: F.player.y + .7 }); // DODGE

@@ -5,7 +5,7 @@
 //   const N = createNight(w, layer)       N.set(theme, lamps) N.on() N.off()
 import * as THREE from '../../../vendor/three-0.188.0/three-wok.min.js';
 
-export const SPRITE = { soft: 0, flame: 1, eye: 2, wax: 3, star: 4, column: 5, mark: 6 }, FLAT = { shadow: 0, birth: 1, pool: 2, stain: 3, light: 4, knell: 5, verdict: 6, cross: 7, edge: 8 };
+export const SPRITE = { soft: 0, flame: 1, eye: 2, wax: 3, star: 4, column: 5, mark: 6, bolt: 7 }, FLAT = { shadow: 0, birth: 1, pool: 2, stain: 3, light: 4, knell: 5, verdict: 6, cross: 7, edge: 8, front: 9 };
 const colors = new Map(), rgb = c => { let v = colors.get(c); if (!v) colors.set(c, v = new THREE.Color(c)); return v; };
 
 function batch(scene, max, order, vertexShader, fragmentShader, name) {
@@ -25,7 +25,7 @@ export const createSprites = (scene, max = 220) => batch(scene, max, 8, `
 attribute vec4 iAt, iInk; attribute vec3 iHow; uniform float time; varying vec2 v; varying vec4 ink; varying float kind, own, turn;
 void main() {
   kind = iHow.x; turn = iHow.y; ink = iInk; own = fract( dot( iAt.xz, vec2( 12.98, 78.23 ) ) ); vec2 q = position.xy; vec4 p = modelViewMatrix * vec4( iAt.xyz, 1.0 );
-  if ( kind > 4.5 && kind < 5.5 ) { v = q; vec4 u = modelViewMatrix * vec4( iAt.xyz + vec3( 0.0, ( q.y * 0.5 + 0.5 ) * iAt.w * 5.0, 0.0 ), 1.0 ); u.x += q.x * iAt.w; gl_Position = projectionMatrix * u; return; } // a column of light stands upright
+  if ( kind > 4.5 && kind < 5.5 || kind > 6.5 ) { v = q; vec4 u = modelViewMatrix * vec4( iAt.xyz + vec3( 0.0, ( q.y * 0.5 + 0.5 ) * iAt.w * 5.0, 0.0 ), 1.0 ); u.x += q.x * iAt.w; gl_Position = projectionMatrix * u; return; } // a column of light stands upright
   v = q; if ( kind > 1.5 && kind < 2.5 ) { float c = cos( turn ), s = sin( turn ); q = vec2( c * q.x - s * q.y, s * q.x + c * q.y ); } if ( kind > 0.5 && kind < 1.5 ) { q.y = q.y * 1.7 + 0.9; }
   p.xy += q * iAt.w; p.z += kind > 1.5 && kind < 2.5 ? 0.14 : 0.03; gl_Position = projectionMatrix * p;
 }`, `
@@ -41,6 +41,10 @@ void main() {
   } else if ( kind < 3.5 ) { // a drop of wax: solid
     if ( r > 1.0 ) discard; float up = sqrt( 1.0 - r * r ), l = 0.45 + 0.75 * max( 0.0, dot( vec3( v, up ), vec3( 0.35, 0.7, 0.62 ) ) ); c *= l; c += pow( max( 0.0, dot( vec3( v, up ), normalize( vec3( 0.3, 0.75, 0.6 ) ) ) ), 24.0 ) * 0.5; solid = a = smoothstep( 1.0, 0.86, r );
   } else if ( kind < 4.5 ) { float s = max( 0.0, 1.0 - abs( v.x ) * 9.0 * ( abs( v.y ) + 0.12 ) ) * max( 0.0, 1.0 - abs( v.y ) ) + max( 0.0, 1.0 - abs( v.y ) * 9.0 * ( abs( v.x ) + 0.12 ) ) * max( 0.0, 1.0 - abs( v.x ) ); a = s + 0.5 * pow( max( 0.0, 1.0 - r ), 3.0 ); }
+  else if ( kind > 6.5 ) { // lightning that comes down: a crooked line that jumps, turn = its seed, with one side branch
+    float h = ( v.y * 0.5 + 0.5 ) * 7.0 + 0.001, i = floor( h ), f = h - i; vec2 s = fract( sin( vec2( i, i + 1.0 ) * 12.9898 + floor( turn + 0.5 ) * 7.13 ) * 43758.5453 ) - 0.5; s *= min( vec2( 1.0 ), vec2( i, i + 1.0 ) * 0.6 ); float line = mix( s.x, s.y, f ) * 0.9, d = abs( v.x - line );
+    float side = i > 2.5 && i < 4.5 ? abs( v.x - line - ( h - 3.0 ) * 0.28 * sign( s.x ) ) : 9.0; a = smoothstep( 0.1, 0.03, d ) * 1.2 + 0.6 * smoothstep( 0.06, 0.01, side ) + 0.35 * max( 0.0, 1.0 - d * 2.2 ) * ( 1.0 - abs( v.x ) ); c = mix( c, vec3( 1.0 ), 0.8 * smoothstep( 0.07, 0.02, d ) );
+  }
   else if ( kind > 5.5 ) { // how good it is, as a shape: 1 dot, 2 diamond, 3 star, 4 crown
     float d, x = abs( v.x ); if ( turn < 1.5 ) d = r - 0.42; else if ( turn < 2.5 ) d = ( x * 1.25 + abs( v.y ) - 0.74 ) * 0.7;
     else if ( turn < 3.5 ) { float g = atan( v.x, v.y ), f = abs( fract( g * 0.79577 + 0.5 ) - 0.5 ) * 2.0; d = r - 1.0 / mix( 1.12, 2.7, f ); }
@@ -71,7 +75,12 @@ void main() {
   } else if ( kind < 3.5 ) { // cold wax that stays lying
     float k = edge * grown, in1 = smoothstep( k, k - 0.05, r ); cover = in1 * 0.75; a = in1 * ( 0.5 + 0.5 * smoothstep( 0.2, 0.0, abs( r - k + 0.11 ) ) ) * 0.5;
   } else if ( kind < 4.5 ) { a = pow( 1.0 - r, 2.0 ); }
-  else if ( kind > 7.5 ) { // the edge that burns: from grown metres to the wall at way metres, measured as the hall is, square
+  else if ( kind > 8.5 ) { // a front of your own that runs over the floor. grown: how far, plus twice ten times half its angle, plus a hundred times its style
+    float st = floor( grown / 100.0 ), rest = grown - st * 100.0, ten = floor( rest * 0.5 ), k = rest - ten * 2.0, to = atan( v.x, - v.y ), off = abs( atan( sin( to - way ), cos( to - way ) ) ), half1 = ten * 0.1; if ( off > half1 + 0.04 ) discard;
+    float n = noise( vec2( to * 5.0, r * 4.0 - time * 3.0 ) ), spike = abs( fract( to * 3.5 + 0.13 ) - 0.5 ) * 2.0, claw = smoothstep( 0.62, 0.95, abs( fract( to * 5.6 ) - 0.5 ) * 2.0 );
+    float w = st < 0.5 ? 0.2 + 0.16 * n : st < 1.5 ? 0.1 + 0.3 * spike : 0.5, u = ( r - k + w ) / w; if ( u < 0.0 || u > 1.0 ) discard;
+    a = st < 0.5 ? u * u * ( 0.6 + 0.6 * n ) : st < 1.5 ? 0.35 * u + smoothstep( 0.8, 1.0, u ) : claw * u * 0.9 + smoothstep( 0.9, 1.0, u ) * 0.7; c = mix( c, vec3( 1.0, 0.98, 0.92 ), 0.22 * smoothstep( 0.86, 1.0, u ) ); a *= smoothstep( half1 + 0.04, half1 - 0.02, off ) * smoothstep( 1.0, 0.96, r * step( k, 0.97 ) );
+  } else if ( kind > 7.5 ) { // the edge that burns: from grown metres to the wall at way metres, measured as the hall is, square
     vec2 p = abs( v * size ); float m = max( p.x, p.y ); if ( m < grown || m > way ) discard; float n = noise( v * size * 0.9 + vec2( time * 0.25, -time * 0.2 ) ), l = smoothstep( 0.22, 0.02, m - grown ); cover = 0.7; a = 0.25 + 0.65 * smoothstep( 0.42, 0.75, n ) + l * 0.9; c = mix( c, vec3( 1.0, 0.9, 0.62 ), l * 0.6 );
   } else if ( kind > 6.5 ) { // four walls of wax, a metre wide, open between three and five metres
     vec2 p = vec2( v.x, - v.y ) * size; float s1 = sin( way ), c1 = cos( way ), al = p.x * s1 + p.y * c1, sd = p.x * c1 - p.y * s1, m = min( abs( al ), abs( sd ) ), d = length( p ); if ( m > 0.5 || d < 0.4 || d > 3.0 && d < 5.0 ) discard; float l = smoothstep( 0.36, 0.48, m );
