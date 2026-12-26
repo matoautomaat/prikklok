@@ -13,7 +13,7 @@ const { createPeople, PEOPLE } = await import('../../web/sky/people.js');
 function toon() { const m = new T.MeshBasicMaterial(); m.sk = { u: { skQ: { value: new T.Vector4() } } }; m.clone = toon; return m; }
 const actors = await createPeople(new T.Scene(), { toon, tier: 'low', U: { wind: { value: new T.Vector3() } } });
 const V = (...a) => new T.Vector3(...a);
-const families = ['sword', 'greatsword', 'dual', 'katana', 'spear', 'staff', 'bow', 'hammer', 'gauntlets', 'book'];
+const families = ['sword', 'greatsword', 'dual', 'katana', 'spear', 'staff', 'bow', 'hammer', 'gauntlets', 'book', 'wand'];
 const cuts = [null, .083, .1, .166];
 
 async function person(who) {
@@ -56,7 +56,7 @@ for (const who of Object.keys(PEOPLE)) {
 
   test(who + ' · the grip lies in the closed fist, the edge goes first', async () => {
     const c = await person(who);
-    for (const family of ['sword', 'katana', 'greatsword', 'dual', 'hammer', 'spear', 'staff']) {
+    for (const family of ['sword', 'katana', 'greatsword', 'dual', 'hammer', 'spear', 'staff', 'wand']) {
       const s = stand(c, { family }, true); s.tick(50);
       for (const m of named(c, family)) {
         // the middle between the curled fingers and the line of the hand is where a handle can lie
@@ -87,7 +87,7 @@ for (const who of Object.keys(PEOPLE)) {
       if (family !== 'gauntlets') assert.ok(items.length, family);
       for (const m of items) { const d = outside(m, m.parent === chest); assert.ok(d > -.012, `${family} ${m.name} ${m.parent.name} speed ${vz}: ${d}`); }
       if (family === 'dual') { assert.equal(named(c, 'dual').length, 2); assert.equal(named(c, 'shield').length, 0); }
-      else if (family !== 'gauntlets') { const [m] = named(c, 'shield'); assert.equal(m.parent, c.bones.upperarm_l); assert.ok(axis(m, 0, 0, 1).x > .7, 'looks sideways: ' + axis(m, 0, 0, 1).x); assert.ok(outside(m) > -.012, 'shield ' + outside(m)); }
+      else if (family !== 'gauntlets') { const [m] = named(c, 'shield'); assert.equal(m.parent, chest, 'on the back, not on the arm (the owner, 25-12)'); assert.ok(axis(m, 0, 0, 1).z < -.7, 'looks backwards: ' + axis(m, 0, 0, 1).z); assert.ok(axis(m, 0, 1, 0).y > .75 && Math.abs(axis(m, 0, 1, 0).x) < .15, 'upright'); assert.ok(outside(m, true) > -.012, 'shield ' + outside(m, true)); }
       s.gear.dispose();
     }
   });

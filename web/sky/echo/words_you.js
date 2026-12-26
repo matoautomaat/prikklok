@@ -13,7 +13,7 @@ export const WORDS = {
   'sk.hold': ['Take {w}', '换上{w}'], 'sk.wait': ['Opens soon', '稍后开放'], 'sk.again': ['Once more', '重播'], 'sk.try': ['Try it on the straw figure', '去稻草人处试试'],
   'need.magic': ['Staff or book', '需法杖或书'], 'need.blade': ['Sword, katana or two blades', '需剑、武士刀或双刃'], 'need.melee': ['For close combat', '需近战武器'], 'need.shield': ['Sword and shield', '需剑与盾'], 'need.bow': ['With a bow', '需弓'],
   'need.any': ['With any weapon', '任何武器'], 'bag.stuff': ['Materials', '材料'], 'bag.use': ['To use', '消耗品'], 'bag.dear': ['Special', '特别'], 'bag.light': ['Light it', '点亮'], 'bag.give': ['Give to a friend', '喂给伙伴'],
-  'kind.sword': ['sword', '剑'], 'kind.greatsword': ['great sword', '巨剑'], 'kind.dual': ['two blades', '双刃'], 'kind.katana': ['katana', '武士刀'], 'kind.spear': ['spear', '长枪'], 'kind.staff': ['staff', '法杖'], 'kind.bow': ['bow', '弓'], 'kind.hammer': ['hammer', '战锤'], 'kind.gauntlets': ['gauntlets', '拳套'], 'kind.book': ['book', '魔法书'],
+  'kind.sword': ['sword', '剑'], 'kind.greatsword': ['great sword', '巨剑'], 'kind.dual': ['two blades', '双刃'], 'kind.katana': ['katana', '武士刀'], 'kind.spear': ['spear', '长枪'], 'kind.staff': ['staff', '法杖'], 'kind.bow': ['bow', '弓'], 'kind.hammer': ['hammer', '战锤'], 'kind.gauntlets': ['gauntlets', '拳套'], 'kind.book': ['book', '魔法书'], 'kind.wand': ['wand', '魔杖'],
   'up.level': ['Level {n} · 1 point', '{n} 级 · 1 点'],
   // the page Krachten (TREE)
   'sk.level': ['Level {n}', '{n} 级'],

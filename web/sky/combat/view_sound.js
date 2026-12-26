@@ -8,6 +8,7 @@ import { DODGE } from './sound_dodge.js'; // DODGE
 import { desk } from './sound_level.js';
 import { RISE } from './sound_grow.js'; // GROW
 import { FIND } from './sound_find.js'; // FINDS
+import { WAND_NOTES } from './sound_wand.js';
 import { trick } from './sound_tricks.js';
 import { createReady, habit } from './sound_ready.js';
 
@@ -77,7 +78,7 @@ export function sound(audio, where = null) {
       if (action?.kind === 'swing' && !action.pulses) {
         if (action.answer) notes(DODGE.draw); // DODGE
         const rise = action.combo === 2;
-        play(rise ? 780 : 530, rise ? 3900 : 3200, Math.max(.055, action.contact - action.t + .04), .09, 'wind');
+        if (action.bolt) notes(WAND_NOTES.flick(action.bolt, Math.max(.02, action.contact - action.t - .11))); else play(rise ? 780 : 530, rise ? 3900 : 3200, Math.max(.055, action.contact - action.t + .04), .09, 'wind');
       }
     }
     const boss = f?.primary?.boss;
@@ -100,7 +101,7 @@ export function sound(audio, where = null) {
   }
   function heard(e) {
     const V = audio?.speak, me = fight?.player; if (!V || !me) return;
-    if (e.type === 'swing' && !e.echo && !['bow', 'staff', 'book'].includes(fight.stats?.family)) V.blade(e.combo === 3 || e.heavy);
+    if (e.type === 'swing' && !e.echo && !['bow', 'staff', 'book', 'wand'].includes(fight.stats?.family)) V.blade(e.combo === 3 || e.heavy);
   }
   let warning = false;
   const notes = list => { for (const n of list) play(...n); };
@@ -123,7 +124,8 @@ export function sound(audio, where = null) {
         }
         break;
       case 'swing':
-        if (e.combo === 3) play(1700, 146, .31, .24, 'wind');
+        if (e.bolt) notes(WAND_NOTES.land(e.bolt));
+        else if (e.combo === 3) play(1700, 146, .31, .24, 'wind');
         else if (e.combo === 2) play(3000, 590, .136, .15, 'wind');
         else play(2300, 290, .174, .15, 'wind');
         break;
