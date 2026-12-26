@@ -21,7 +21,12 @@ PACK = dict(tall=1.235, near=4500, middle=1650, far=560, size=512, quality=80, b
 # ---- the snow: one soft line
 BIG, SMALL = arr([0, .330, -.004]), arr([0, .745, .004])
 EYE = arr([.090, .766, .200])                                                                  # pal.js has the same place
-def gourd(): return melt(.105, ball(BIG, (.318, .292, .302)), ball(SMALL, (.234, .208, .224)))
+# where a big hand pressed him: middle, how wide, how deep (pal.js bends the light at the same places)
+PRESS = [(arr([.205, .335, .215]), .125, .013), (arr([-.150, .215, .255]), .110, .012), (arr([-.285, .400, -.090]), .125, .013), (arr([.120, .300, -.275]), .130, .014)]
+def press(P): return [np.exp(-2*np.sum((P-c)**2, 1)/r**2) for c, r, _ in PRESS]
+def gourd(): # widest low down, and a waist that is filled: one line from under the bowl to the boots
+    g = melt(.115, ball(BIG, (.302, .278, .288)), ball((0, .284, -.003), (.314, .218, .298)), ball((0, .575, 0), (.174, .130, .166)), ball(SMALL, (.234, .208, .224)))
+    return Solid(lambda P: g.f(P)+sum(d*w for (_, _, d), w in zip(PRESS, press(P))), g.lo, g.hi)
 def body():
     cheeks = both(ball((.120, .694, .152), (.068, .052, .058)), .02); lids = both(ball(EYE-[0, 0, .012], (.036, .048, .022)), .001)
     tip = limb([[0, .915, -.01], [.004, .955, -.008], [.018, .976, .002], [.034, .970, .010]], [.050, .026, .015, .005], n=10)   # a gourd has a stem: his is a lick of snow, under the bowl
@@ -36,7 +41,7 @@ PLUMS = [(arr([.072, 1.208, -.006]), .037), (arr([-.070, 1.140, .004]), .034), (
 def rope(a, t): return .13*np.sin(3*a-t)
 def shape(s):
     S = lambda *a, **k: s.solid(*a, **k)
-    S('snow', 'snow', body(), 1500, lumps, deep=True, cell=.0055, dense=1.25, hold=lambda P: np.clip(.9*step(.25, .10, np.linalg.norm((P-[0, .73, .22]), axis=1))+.25*step(.5, .6, P[:, 1]), 0, 1))
+    S('snow', 'snow', body(), 1570, lumps, deep=True, cell=.0055, dense=1.25, hold=lambda P: np.clip(.9*step(.25, .10, np.linalg.norm((P-[0, .73, .22]), axis=1))+.25*step(.5, .6, P[:, 1]), 0, 1))
     s.wheel('bowl', 'glaze', BOWL, BAT, BAX, BR, sides=20, rows=[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14], bone='x_bowl', dense=1.5, far=(8, [1, 3, 6, 9]))
     # the plum twig stands in the foot ring: one crooked stem, one side shoot, three open flowers, two buds
     B = lambda x, y, z: arr([x-.004, 1.018+y, z-.022]); tw = dict(bone='x_twig')
@@ -47,19 +52,19 @@ def shape(s):
     for i, p in enumerate((B(.070, .150, .010), B(-.034, .090, .012))): S(f'bud{i}', 'plum', ball(p, .0115), 20, cell=.003, crumbs=8, far=(), **tw)
     # the red cord: twice round, crossing in front; one end over his shoulder down the back, one short end in front, a brass bell between
     def loop(y, R, tilt, lean, at, n=40): a = np.linspace(0, 2*np.pi, n)+at; return np.c_[np.sin(a)*R, y+tilt*np.cos(a)+lean*np.sin(a), np.cos(a)*R*.98]
-    twist = lambda t, a: rope(a, t*2*np.pi*11); s.sweep('cord', 'cord', loop(.602, .188, -.010, .014, -2.68), .0290, 6, 22, detail=twist, bone='chest', far=[0, 3, 6, 9, 12, 15, 18, 21]); s.sweep('cord2', 'cord', loop(.566, .200, -.016, -.012, -.24), .0290, 6, 22, detail=twist, bone='chest', far=())
-    S('knot', 'cord', melt(.012, ball((-.050, .560, .204), (.036, .031, .027)), ball((-.092, .588, -.186), (.036, .032, .027))), 120, lambda P, N: .003*np.sin((P[:, 0]+P[:, 1])*260), bone='chest', cell=.003)
-    s.sweep('tail', 'cord', [[-.094, .582, -.186], [-.112, .520, -.218], [-.124, .455, -.262], [-.130, .395, -.292]], [.021, .020, .019, .018], 5, 5, detail=lambda t, a: rope(a, t*9), bone='x_end', far=[0, 4]); s.sweep('tail2', 'cord', [[-.054, .556, .212], [-.080, .500, .248], [-.094, .440, .286]], [.020, .019, .017], 5, 4, detail=lambda t, a: rope(a, t*7), bone='x_bell', far=())
+    twist = lambda t, a: rope(a, t*2*np.pi*11); s.sweep('cord', 'cord', loop(.602, .205, -.010, .014, -2.68), .0290, 6, 22, detail=twist, bone='chest', far=[0, 3, 6, 9, 12, 15, 18, 21]); s.sweep('cord2', 'cord', loop(.566, .217, -.016, -.012, -.24), .0290, 6, 22, detail=twist, bone='chest', far=())
+    S('knot', 'cord', melt(.012, ball((-.050, .560, .218), (.036, .031, .027)), ball((-.092, .588, -.200), (.036, .032, .027))), 120, lambda P, N: .003*np.sin((P[:, 0]+P[:, 1])*260), bone='chest', cell=.003)
+    s.sweep('tail', 'cord', [[-.094, .582, -.200], [-.112, .520, -.234], [-.124, .455, -.262], [-.130, .395, -.292]], [.021, .020, .019, .018], 5, 5, detail=lambda t, a: rope(a, t*9), bone='x_end', far=[0, 4]); s.sweep('tail2', 'cord', [[-.054, .556, .226], [-.080, .500, .256], [-.094, .440, .286]], [.020, .019, .017], 5, 4, detail=lambda t, a: rope(a, t*7), bone='x_bell', far=())
     fringe = lambda t, a: .10*np.sin(a*7)
     s.sweep('tuft', 'cord', [[-.130, .402, -.290], [-.131, .376, -.300], [-.134, .336, -.308], [-.137, .292, -.312]], [.018, .029, .032, .037], 8, 4, detail=fringe, bone='x_end', far=[0, 3]); s.sweep('tuft2', 'cord', [[-.094, .446, .284], [-.097, .424, .293], [-.102, .394, .300], [-.106, .360, .305]], [.016, .026, .029, .033], 8, 4, detail=fringe, bone='x_bell', far=[0, 3])
-    s.wheel('bell', 'brass', [(0, .034), (.010, .034), (.014, .026), (.028, .014), (.036, -.008), (.047, -.030), (.047, -.038), (.034, -.034), (0, -.018)], (.022, .512, .246), (0, 1, .22), sides=10, bone='x_bell', dense=1.3, far=(5, [1, 6])); S('clap', 'brass', ball((.022, .473, .240), .0135), 30, cell=.003, crumbs=10, bone='x_bell', far=())
+    s.wheel('bell', 'brass', [(0, .034), (.010, .034), (.014, .026), (.028, .014), (.036, -.008), (.047, -.030), (.047, -.038), (.034, -.034), (0, -.018)], (.022, .512, .258), (0, 1, .22), sides=10, bone='x_bell', dense=1.3, far=(5, [1, 6])); S('clap', 'brass', ball((.022, .473, .252), .0135), 30, cell=.003, crumbs=10, bone='x_bell', far=())
     # arms: two short sausages of snow; hands: bamboo leaves
     arm = limb([[.150, .505, .020], [.255, .500, .046], [.330, .440, .084]], [.060, .054, .048], n=9); S('arm', 'snow', melt(.02, arm, ball((.334, .436, .086), .054)), 150, lambda P, N: .6*lumps(P+[0, .3, 0], N), both=True, deep=True, bone=None)
     H = arr([.342, .428, .094])
-    for i, (d, l, w) in enumerate((((.80, .62, .30), .150, .029), ((1., .02, .38), .175, .032), ((.72, -.66, .42), .150, .029), ((-.05, .52, .95), .100, .023))):
-        d = unit(arr(d)); n = unit(arr([.25, .1, -1.])-d*(d @ arr([.25, .1, -1.]))) if i < 3 else unit(arr([1, .1, .1])-d*(d @ arr([1, .1, .1])))
+    for i, (d, l, w) in enumerate((((.80, .62, .30), .150, .029), ((1., .02, .38), .175, .032), ((.72, -.66, .42), .150, .029))):
+        d = unit(arr(d)); n = unit(arr([.25, .1, -1.])-d*(d @ arr([.25, .1, -1.])))
         s.sweep(f'leaf{i}', 'leaf', [H+d*.030, H+d*(.05+l*.28)+n*.006, H+d*(.05+l*.62)+n*.002, H+d*(.05+l)-n*.016], [.010, w, w*.86, .002], 4, 5, .20, n, both=True, bone='pl2', twin=True, middle=[0, 2, 4], far=[0, 2, 4])
-    # felt boots, low, with a woolly rim
+    # felt boots, low, with a thick felt cuff
     b = melt(.022, ball((.120, .052, .118), (.074, .056, .092)), limb([[.116, .045, -.010], [.116, .100, .000]], [.070, .064], n=3), ball((.117, .040, .03), (.070, .046, .090))); sole = Solid(lambda P: .004-P[:, 1], (-.3, 0, -.3), (.3, .3, .3)); S('boot', 'felt', keep(b, sole, .008), 200, lambda P, N: .0012*fbm(P, 60, 4), both=True, bone='hl1', twin=True, cell=.004)
     S('wool', 'wool', ring((.116, .112, .004), .062, .026), 130, lambda P, N: .0045*dents(P, 48, 3), both=True, bone='hl1', twin=True, cell=.004, deep=True)
     # a haw berry: a little ball with its small crown in front
@@ -80,10 +85,16 @@ def whole(B):
     for p in np.unique(who):
         g, b = np.flatnonzero(good & (who == p)), np.flatnonzero(bad & (who == p))
         if len(g) > 40 and len(b): i = cKDTree(B.P[g]).query(B.P[b], k=9)[1]; [getattr(B, k).__setitem__(b, np.median(getattr(B, k)[g][i], axis=1)) for k in keys if hasattr(B, k) and np.ndim(getattr(B, k)) == 1]
+    # his arms move: under them lies no shade that would stay behind as a mark
+    m = np.flatnonzero(B.tris('snow')[B.of] & (B.piece == [q['name'] for q in B.pieces].index('snow'))); q = B.P[m]*B.h; q[:, 0] = np.abs(q[:, 0]); d = np.full(len(q), 9.)
+    for a, b in (((.150, .505, .020), (.255, .500, .046)), ((.255, .500, .046), (.330, .440, .084))): a, b = arr(a), arr(b); t = np.clip((q-a) @ (b-a)/((b-a) @ (b-a)), 0, 1); d = np.minimum(d, np.linalg.norm(q-a-t[:, None]*(b-a), axis=1))
+    w = np.clip((.150-d)/.045, 0, 1); far = (d > .150) & (d < .22)
+    for k in keys:
+        if hasattr(B, k) and np.ndim(getattr(B, k)) == 1: X = getattr(B, k); X[m] = X[m]*(1-w)+(np.median(X[m][far]) if k != 'hollow' else 0)*w
 def paint(B):
     from coat import hexa, mix, ramp, ss, shut; P, n = B.P*B.h, B.n; whole(B)
     def snow(B, m):                                                                            # white where light falls, blue where it does not; no dots
-        v = .62+.30*B.slope[m]+.22*n[m, 1]+.16*(B.fbm(5, 3, m=m)-.5)+.12*(B.wide[m]-.7); c = ramp(v, '#a9c4e4', '#d5e4f4', '#f2f7fc', '#ffffff'); c = mix(c, hexa('#8fb2dc'), .40*B.hollow[m]); low = ss(.30, .06, P[m][:, 1]); c = mix(c, hexa('#b7cfea'), .40*low); return c*shut(B, m, .16)
+        v = .62+.30*B.slope[m]+.22*n[m, 1]+.16*(B.fbm(5, 3, m=m)-.5)+.12*(B.wide[m]-.7); c = ramp(v, '#a9c4e4', '#d5e4f4', '#f2f7fc', '#ffffff'); c = mix(c, hexa('#8fb2dc'), .40*B.hollow[m]); low = ss(.30, .06, P[m][:, 1]); c = mix(c, hexa('#b7cfea'), .40*low); c = mix(c, hexa('#a3c0e4'), .34*np.clip(sum(press(P[m])), 0, 1)); return c*shut(B, m, .16)
     def glaze(B, m):                                                                           # blue-and-white: white plum flowers on cracked blue ice; inside white with one blue flower
         q = (P[m]-BAT)/BR; h = q @ BAX; f = q-h[:, None]*BAX; r = np.linalg.norm(f, axis=1); a = np.arctan2(f[:, 0], f[:, 2]); out = ((B.n[m]*f).sum(1)/np.maximum(r, .02)+.9*(B.n[m] @ BAX)) > 0
         s = np.interp(h, [0, .05, .104, .141, .154], [0, .058, .125, .18, .20]); u = a*.155; d, who = ice(np.c_[u, s], 4, 30); blue = ramp(.35+.5*who+.35*(B.fbm(18, 2, m=m)-.5), '#17317c', '#2650ad', '#4d7fd2'); c = mix(blue, hexa('#c9dcf4'), .85*ss(.10, .03, d))
@@ -97,7 +108,7 @@ def paint(B):
     def brass(B, m): return ramp(.5+.4*B.slope[m]+.3*n[m, 1]+.3*(B.fbm(20, 5, m=m)-.5), '#6b3f12', '#c08a26', '#f0c04c', '#ffe9a0')*shut(B, m, .25)
     def leaf(B, m): v = .48+.35*(B.fbm(16, 6, m=m)-.5)+.25*n[m, 1]; return ramp(v, '#23512f', '#3f8544', '#77b554', '#b9d978')*shut(B, m, .15)
     def felt(B, m): v = .45+.45*(B.fbm(30, 7, m=m)-.5)+.25*n[m, 1]+.2*B.slope[m]; return ramp(v, '#4a2a26', '#7c4a3c', '#a66b52', '#c89272')*shut(B, m, .25)
-    def wool(B, m): return mix(ramp(.6+.4*B.slope[m]+.2*n[m, 1], '#c7a984', '#ecd9b8', '#fff6e2'), hexa('#a98662'), .45*B.hollow[m])*shut(B, m, .2)
+    def wool(B, m): return mix(ramp(.5+.4*B.slope[m]+.2*n[m, 1], '#5a322b', '#8d5745', '#b57c60'), hexa('#43241f'), .45*B.hollow[m])*shut(B, m, .2)
     def haw(B, m):
         q = P[m]; v = .50+.25*n[m, 1]+.35*(B.fbm(20, 7, m=m)-.5)-.10*n[m, 0]; c = ramp(v, '#8e1210', '#d42a1c', '#f4552f', '#ff9a63'); d = dents(q, 95, 5); c = mix(c, hexa('#ffd9a8'), .55*ss(.62, .80, d)*(np.hypot(q[:, 0], q[:, 1]-.742) > .016)); return mix(c, hexa('#5a1a10'), .8*ss(.0135, .0085, np.hypot(q[:, 0], q[:, 1]-.742))*(n[m, 2] > 0))
     C = B.base(snow=snow, glaze=glaze, cord=cord, bark=bark, plum=petal, brass=brass, leaf=leaf, felt=felt, wool=wool, haw=haw, seed=3)
