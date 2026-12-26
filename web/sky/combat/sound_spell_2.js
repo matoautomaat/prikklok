@@ -31,9 +31,9 @@ export default {
       block: () => { const r = grain(413); return wave(.4, (t, s) => glass(880, t, 10) + .5 * glass(1245, t, 13) + .5 * air(s, r, .8, .4) * exp(-t * 80), .65); },
       gone: () => wave(.8, t => .9 * bell(392, t, 5) + .35 * glass(784, t - .04, 9) + .25 * glass(1046, t - .1, 12), .5, .08),
     },
-    25: { // two notes up. The high one only when somebody was really healed.
-      low: () => wave(1.1, t => warm(392, t, 3) + .5 * warm(196, t, 3.4), .5, .1),
-      high: () => wave(1.5, t => warm(587.3, t, 2.4) + .3 * warm(1174.7, t, 4) + .14 * warm(1760, t - .06, 5), .5, .12),
+    25: { // a climb. The high end only when somebody was really healed.
+      low: () => wave(1.2, t => { let v = 0; for (const [i, f] of [392, 493.9, 587.3, 784].entries()) { const q = t - i * .13; if (q > 0) v += (.7 - .08 * i) * warm(f, q, 7.5); } return v; }, .5, .06), // a small harp that climbs
+      high: () => wave(1.5, t => { let v = 0; for (const [i, f] of [987.8, 1174.7, 1568].entries()) { const q = t - i * .13; if (q > 0) v += (.7 - .12 * i) * warm(f, q, 4.6); } return v; }, .5, .08),
       leaves: () => { const r = grain(253); return wave(.8, (t, s) => air(s, r, .7, .35) * (.45 + .55 * abs(sin(t * 47 + 4 * sin(t * 13)))) * sin(PI * t / .8) ** 1.2, .22, .05); },
     },
     42: {

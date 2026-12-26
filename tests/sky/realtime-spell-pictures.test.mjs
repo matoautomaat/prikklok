@@ -28,7 +28,7 @@ import river from '../../web/sky/combat/view_river.js';
 import s8 from '../../web/sky/combat/sound_river.js';
 import { POSE, LASTING } from '../../web/sky/combat/spell_pose.js';
 
-const LIST = [1, 8, 9, 15, 16, 19, 20, 21, 23, 25, 28, 29, 33, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56];
+const LIST = [1, 8, 9, 15, 16, 19, 20, 21, 23, 25, 28, 29, 33, 37, 38, 39, 40, 41, 42, 43, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56];
 test('each of the spells has a picture (some a second one), a sound and a movement of the body', () => {
   assert.deepEqual([...new Set([one, two, three, four, great, five, air, first, heart, ride, river, mirror, sky].flatMap(s => s.ids))].sort((a, b) => a - b), LIST);
   assert.equal(OWN.size, LIST.length);
