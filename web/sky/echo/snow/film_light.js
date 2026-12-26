@@ -15,7 +15,7 @@ for (const r of Object.values(ROWS)) for (const h of HUES) r[h] = new THREE.Colo
 // 0 night, 1 dawn, 2 the sun is there
 export const stageOf = T => soft((T - 65.8) / 7) * .55 + soft((T - 76) / 4) * .45 + soft((T - 82) / 3.2);
 // her own light: beside the lens and a little above it, in every shot that is near her. [from, to, how far to the side, how high, colour, how much of it]
-const COLD = [1.0, 1.06, 1.22], GOLD = [1.22, 1.04, .88], FACE = [[9, 20, -.6, .38, COLD, .95], [33.5, 41, -.6, .55, COLD, .75], [41, 46.9, -.5, .6, COLD, .55], [46.9, 49.5, .5, .8, COLD, .6], [49.5, 50.4, .7, .32, COLD, .95], [55, 58, .3, .6, COLD, .5], [60.4, 62.4, .6, .5, COLD, .85], [62.4, 64.4, .6, .5, COLD, .9], [64.4, 65.6, .45, .36, COLD, 1.05], [72, 77.6, .55, .3, GOLD, .92], [88.6, 90.6, .6, .3, GOLD, .92]];
+const COLD = [1.0, 1.06, 1.22], GOLD = [1.22, 1.04, .88], FACE = [[9, 20, -.6, .38, COLD, .95], [33.5, 41, -.6, .55, COLD, .75], [41, 46.9, -.5, .6, COLD, .55], [46.9, 49.5, .5, .8, COLD, .6], [49.5, 50.4, .7, .32, COLD, .95], [55, 58, .3, .6, COLD, .5], [60.4, 62.4, .6, .5, COLD, .85], [62.4, 64.4, .6, .5, COLD, .9], [64.4, 65.6, .45, .36, COLD, 1.05], [72, 77.6, .55, .3, GOLD, .92], [77.6, 81, .6, .75, [1.0, .84, .92], .72], [88.6, 90.6, .6, .3, GOLD, .92]];
 export const keyOf = T => FACE.find(q => T >= q[0] && T < q[1]) || null;
 export function createLight(K) {
   const look = K.w.look, U = look.U, R = K.w.renderer, scene = K.w.scene, kept = new Map(), row = { ...ROWS.night }; for (const h of HUES) row[h] = row[h].clone();

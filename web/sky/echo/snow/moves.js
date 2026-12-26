@@ -81,7 +81,7 @@ export const SNOW = {
   stand(P, g, t, { hand }) { both(g, hand, [-.18, .92, .18], 'open', .1); g[G.hp] = -.08; P.face = 'happy'; },
 };
 // [from second, gesture, its beat, size]
-export const SCORE = [[-9, 'fold', -9], [8.9, 'fold', 9], [19.9, 'walk_on', 20], [33.3, 'cup_light', 35], [40.9, 'show_him', 43], [46.3, 'touch', 47.35], [49.2, 'gust', 49.5], [50.4, 'unfold', 52], [54.8, 'over_water', 55], [57.8, 'draw_ring', 59.2], [60.1, 'heart', 60.9], [62.2, 'one_turn', 63], [64.3, 'wake', 65], [65.5, 'rise_open', 66.6], [71.8, 'stand', 72], [77.0, 'heave', 78], [78.9, 'rise_open', 79.5, 1.35], [81, 'stand', 82], [88.4, 'home', 89]];
+export const SCORE = [[-9, 'fold', -9], [8.9, 'fold', 9], [19.9, 'walk_on', 20], [33.3, 'cup_light', 35], [40.9, 'show_him', 43], [46.3, 'touch', 47.35], [49.2, 'gust', 49.5], [50.4, 'unfold', 52], [54.8, 'over_water', 55], [57.8, 'draw_ring', 59.2], [60.1, 'heart', 60.9], [62.2, 'one_turn', 63], [64.3, 'wake', 65], [65.5, 'rise_open', 66.6], [71.8, 'stand', 72], [74, 'count', 74.75], [77.2, 'heave', 78], [78.9, 'rise_open', 79.5, 1.35], [81, 'stand', 82], [88.4, 'home', 89]];
 export const BEATS = [35, 43, 47.35, 52, 60.9, 63, 66.6, 78, 79.5]; // here a gesture is at its furthest: within .1 s
 export const turnOf = T => { let q = SCORE[0]; for (const s of SCORE) if (s[0] <= T) q = s; return q; };
 export const kneels = T => keys(T, [41.4, 0], [42.9, 1], [50.4, 1], [52.4, 0]);
