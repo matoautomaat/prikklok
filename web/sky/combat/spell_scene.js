@@ -52,7 +52,9 @@ function open(F, p, front) {
 // -> { w: which way from the machine, far, high, at }. fov in degrees; near: bodies outside the fight, [{ x, z }]
 const TALL = 4.6, BROAD = 4; // the machine, in metres, with its arms and doors out
 const thick = e => e.boss ? e.boss === 'donderwiek' ? 5 : 3 : .6; // half as wide as it is; the bird with its wings
-export function gap(e, ex, ez, m) { // metres of air between a body and the machine as the lens sees it; behind the machine: enough
+export const gap = (e, ex, ez, m) => e.boss ? min(air(e, ex, ez, m), air({ boss: e.boss, x: e.x + sin(e.yaw || 0) * AHEAD, z: e.z + cos(e.yaw || 0) * AHEAD }, ex, ez, m)) : air(e, ex, ez, m); // a giant: its head too
+const AHEAD = 3.6;
+function air(e, ex, ez, m) { // metres of air between a body and the machine as the lens sees it; behind the machine: enough
   const x = m.x - ex, z = m.z - ez, l = hypot(x, z) || 1, u = ((e.x - ex) * x + (e.z - ez) * z) / l; if (u > l + .4 || u < -thick(e)) return 9;
   return abs((e.x - ex) * z - (e.z - ez) * x) / l - thick(e) - BROAD / 2 * (m.size || 1) * clamp(u / l);
 }
@@ -88,7 +90,7 @@ export function createFilm({ camera, C, cam, near = () => [] }) {
       if (beat !== seen) { if (beat && !beat.mark && seen?.dist > 7 && beat.dist < 7 && a) { front = a.yaw; aside = open(F, p, front); } seen = beat; } // from near again: once more the free side
       // where the lens is by itself, as a place round you
       eye.copy(camera.position); if (beat?.flank && a && a === last) front = a.yaw; if (film === BIG[58]) { const g = F.enemies.find(e => e.boss && e.hp > 0); if (g && hypot(g.x - p.x, g.z - p.z) > 1.2) front = atan2(g.x - p.x, g.z - p.z); } const flat = hypot(eye.x - p.x, eye.z - p.z), usual = atan2(eye.x - p.x, eye.z - p.z), own = eye.y - p.y;
-      now.k += ((beat ? 1 : 0) - now.k) * (1 - exp(-(beat ? 9 : 4.2) * dt)); if (!beat && now.k < .6) hidden.clear(); if (!beat && now.k < .012) { film = null; now.k = 0; return; }
+      now.k += ((beat ? 1 : 0) - now.k) * (1 - exp(-(beat ? 9 : 4.2) * dt)); if (!beat && now.k < .25) hidden.clear(); if (!beat && now.k < .012) { film = null; now.k = 0; return; }
       if (now.yaw === null) Object.assign(now, { yaw: usual, dist: flat, high: own, at: 1.2 });
       const ease = 1 - exp(-min(9, 3.2 + fresh * 9) * dt), tall = camera.aspect < .85, mark = beat?.mark && view, goal = !beat ? usual : mark ? view.w + beat.yaw : beat.flank ? front + PI + side * (huge && beat.wide || beat.yaw) * (tall ? beat.slim || .5 : 1) : front + PI + beat.yaw + (beat.dist < 7 ? aside : 0);
       now.yaw += turn(goal - now.yaw) * ease; now.dist += ((mark ? view.far * beat.dist : beat ? beat.dist * (beat.flank ? (huge ? beat.grow || HUGE : 1) * (tall ? 1.2 : 1) : tall ? beat.dist > 7 ? 1.15 : 1 : 1) : flat) - now.dist) * ease; now.high += ((mark ? view.high : beat?.high ?? own) - now.high) * ease; now.at += ((mark ? view.at : beat ? beat.at + (beat.flank && huge ? 1.5 : 0) : 1.2) - now.at) * ease; now.ahead += ((beat?.ahead || 0) - now.ahead) * ease;
@@ -98,7 +100,7 @@ export function createFilm({ camera, C, cam, near = () => [] }) {
       if (C) { clear.tight = true; const u = clear(C, mid.x, mid.y + 1.2, mid.z, mid.x + x * d, mid.y + now.high, mid.z + z * d); clear.tight = false; d = max(2, d * max(.25, u - .04)); }
       to.set(mid.x + x * d, mid.y + now.high, mid.z + z * d); look.set(mid.x + sin(front) * now.ahead, mid.y + now.at, mid.z + cos(front) * now.ahead);
       if (last?.skill === 58 && d < now.dist) { const u = min(1, d / now.dist * 1.15); look.y = mid.y + 1.35 + (now.at - 1.35) * u; to.y += (1 - u) * .7; } // little room (a hill, a bush): you stay in the picture
-      if (mark) for (const e of F.enemies) if (e.hp > 0 && !hidden.has(e.id) && gap(e, to.x, to.z, view.m) < 0) hidden.add(e.id);
+      if (mark) for (const e of F.enemies) if (e.hp > 0 && !hidden.has(e.id) && gap(e, to.x, to.z, view.m) < (e.boss ? .6 : 0)) hidden.add(e.id);
       if (now.k > .995) { camera.position.copy(to); camera.position.y += cam?.dip || 0; camera.lookAt(look); return; }
       // between the two: round you, never through you
       const s = smooth(now.k), q = usual + turn(now.yaw - usual) * s, r = flat + (d - flat) * s; me.set(0, 0, -1).applyQuaternion(camera.quaternion).multiplyScalar(eye.distanceTo(look)).add(eye);
