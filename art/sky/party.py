@@ -417,6 +417,293 @@ def bit(p, c, w, h): p.skin(lambda a, b: ((a - .5) * w, (b - .5) * h, .03 * np.s
 for _i, _c in enumerate(P4): # a scrap of confetti in each player's colour: .16 x .10
     def _f(p, c=_c): bit(p, c, .10, .16)
     _f.__name__ = f'pt_bit_{_i}'; part('plaza', lo=False, reach=.1)(_f)
+# ================================================================== 5: WOK CUBE, a kitchen close by
+SPOT = ((-1.75, -.10, -1.25), (0, -.10, -1.75), (1.75, -.10, -1.25))   # the three small woks of the others: pt_wok at scale .55
+def stove(p, x, y, z, r, tint):
+    with p.at(x, y, z): p.lathe([(r * .62, .0), (r * .9, .04, 'plaster', {'tint': hue('#ff8a2a') / tint}), (r * 1.02, .0), (r * 1.08, -.18), (r * 1.08, -.40)], 24, 'plaster', b=0, soft=50, tint=tint); disc(p, r * .66, -.10, INK * 1.6, n=16)
+@part('wok', reach=.8)
+def pt_kitchen(p): # the counter lies at y -.62; the big wok (pt_wok) stands at (0, 0, 0), the small ones at SPOT; tiles, shelf and pots behind
+    p.box((0, -.72, -.55), (6.4, .20, 3.6), 'plank', b=.04, tint=HONEY * 1.15, n=3); p.box((0, -.70, 1.27), (6.4, .30, .10), 'plaster', b=.03, tint=RED)
+    stove(p, 0, -.26, 0, .66, RED); [stove(p, x, y - .16, z, .38, t) for (x, y, z), t in zip(SPOT, P4[1:])]
+    with p.at(0, 0, -2.5): wallface(p, 7.6, 3.0, hue('#8fc7c4'), 0, -.7, 9, 5)
+    for i in range(12): # a row of tiles with a dumpling or a leaf on every other one
+        x = -3.3 + i * .6; slab(p, x, .45, -2.47, .54, .54, .06, (CREAM, WHITE)[i % 2], .03)
+        if i % 2: blob(p, (x, .42, -2.43), (.15, .09, .04), (ROSE, GOLD, LEAF)[i % 3], 8, n=4)
+    p.box((0, 1.10, -2.32), (6.0, .08, .42), 'plank', b=.02, tint=HONEY)
+    for x, r, h, c in ((-2.5, .20, .36, P4[1]), (-1.95, .15, .46, P4[2]), (-1.45, .22, .30, WINE), (1.35, .20, .40, JADE), (1.9, .16, .30, P4[0]), (2.4, .22, .44, CREAM)):
+        with p.at(x, 1.14, -2.32): p.lathe([(0, h + .06), (r * .5, h + .04), (r * .55, h), (r, h * .72), (r * .95, h * .2), (r * .7, 0)], 12, 'plaster', b=0, soft=60, tint=c)
+    with p.at(-.35, 1.14, -2.3): [(p.lathe([(.25, y + .15), (.25, y)], 12, 'plaster', b=0, tint=STRAW), hoop(p, .255, y + .07, .012, .02, HONEY, n=12)) for y in (0, .16)]; p.lathe([(0, .40), (.18, .37), (.25, .31)], 12, 'plaster', b=0, soft=50, tint=STRAW)
+    for x, c in ((-2.75, .5), (2.75, -.5)): pole(p, (x, -.6, -.4), (x, -.18, -.4), .13, 'plaster', 9, tint=(P4[2], P4[3])[c < 0]); [pole(p, (x + d * .06, -.3, -.4), (x + d * .22, .25, -.42 + d * .05), .022, 'plaster', 5, tint=BARK) for d in (-1, 0, 1)]
+    garland(p, (-3.4, 2.05, -2.1), (3.4, 2.05, -2.1), 5, .22, .16)
+@part('wok', reach=.4)
+def pt_wok(p): # rim r .8 at y 0, its bottom inside at y -.30; tip and shake it round the origin
+    p.lathe([(0, -.30), (.30, -.27), (.58, -.15), (.78, .0), (.82, .015), (.84, -.01), (.62, -.20), (.32, -.34), (0, -.38)], 36, 'plaster', b=0, soft=70, tint=hue('#50566b'))
+    for s in (-1, 1): p.sweep([(s * .80, .0, -.20), (s * .98, .07, -.15), (s * 1.02, .09, 0), (s * .98, .07, .15), (s * .80, .0, .20)], [(.035 * cos(a), .035 * sin(a)) for a in np.arange(6) * TAU / 6], 'plaster', soft=80, tint=RED)
+@part('wok', reach=.15)
+def pt_tofu(p): p.box((0, 0, 0), (.45, .45, .45), 'plaster', b=.05, tint=WHITE, n=2) # the cube, middle in the origin; lay a side on each face
+def side(p, c, k):
+    p.box((0, .228, 0), (.38, .012, .38), 'plaster', b=.005, tint=c)
+    if k: [blob(p, (x, .236, z), (r, .006, r), c * (.72 if k == 2 else .84), 7, n=4) for x, z, r in ((-.09, .07, .05), (.08, -.06, .065), (.10, .10, .03), (-.10, -.10, .035))]
+for _i, _c in enumerate((hue('#fff3dc'), hue('#f2a83a'), hue('#4a2f28'))): # a side on top of the cube (y .225): 0 pale, 1 golden, 2 burnt; turn it for the other five
+    def _f(p, c=_c, k=_i): side(p, c, k)
+    _f.__name__ = f'pt_side_{_i}'; part('wok', lo=False, reach=.1)(_f)
+
+# ================================================================== 6: CLOUD HOP, nine clouds in the evening sky
+HOP = [((i % 3 - 1) * 3.2, 0, (i // 3 - 1) * 3.2) for i in range(9)]
+def puff(p, tint, sad=False): # 2.4 across, flat top at y 0
+    q = np.random.default_rng(4); B = [((cos(a) * .74, -.34 + q.uniform(-.06, .06), sin(a) * .74), q.uniform(.44, .54)) for a in np.arange(7) * TAU / 7]
+    def f(X):
+        d = ball(X, (0, -.42, 0), (.95, .55, .95))
+        for c, r in B: d = smin(d, ball(X, c, r), .12)
+        return smax(d, X[..., 1], .10)
+    soft(p, f, (-1.45, -1.2, -1.45), (1.45, .15, 1.45), .10, 620, tint)
+    for s in (-1, 1): blob(p, (s * .26, -.36, 1.20), (.07, .10, .05), INK, 7, n=4); blob(p, (s * .50, -.50, 1.12), (.11, .07, .05), ROSE, 7, n=4)
+    if sad: p.sweep([(x * .10, -.58 - .05 * x * x, 1.24) for x in np.linspace(-1, 1, 5)], [(-.02, -.02), (.02, -.02), (.02, .02), (-.02, .02)], 'plaster', up=(0, 0, 1), soft=60, tint=INK)
+    else: smile(p, 1.25, -.50, .11, INK, .02)
+@part('cloud', reach=.7)
+def pt_puff(p): puff(p, WHITE) # stand on it at y 0; nine of them at HOP
+@part('cloud', reach=.7)
+def pt_puff_grey(p): puff(p, hue('#9aa6c4'), True) # the one that will go
+def coin(p): # r .26, stands up, middle in the origin
+    with p.at(rx=PI / 2): p.lathe([(0, .02), (.15, .02), (.16, .05), (.24, .05), (.26, .03), (.26, -.03), (.24, -.05), (.16, -.05), (.15, -.02), (0, -.02)], 18, 'plaster', b=0, soft=30, tint=GOLD * 1.05)
+    for s in (-1, 1): p.box((0, 0, s * .03), (.10, .10, .02), 'plaster', b=0, tint=RED)
+@part('cloud', reach=.1)
+def pt_coin(p): coin(p)
+for _i in range(1, 6): # a pile of 1 to 5 coins, foot y 0: you count them from above
+    def _f(p, n=_i):
+        for k, (x, z) in enumerate(((0, 0),) if n == 1 else ((-.3, 0), (.3, 0)) if n == 2 else ((-.32, .2), (.32, .2), (0, -.32)) if n == 3 else ((-.32, -.3), (.32, -.3), (-.32, .3), (.32, .3)) if n == 4 else ((-.42, -.38), (.42, -.38), (0, 0), (-.42, .38), (.42, .38))):
+            with p.at(x, .0, z): p.lathe([(0, .13), (.15, .13, 'plaster', {'tint': RED}), (.16, .16), (.25, .16), (.27, .12), (.27, 0)], 16, 'plaster', b=0, soft=30, tint=GOLD * 1.05)
+    _f.__name__ = f'pt_pile_{_i}'; part('cloud', lo=False, reach=.2)(_f)
+@part('cloud')
+def pt_heaven(p): # all that lies round it: clouds far below, a moon with a night cap, a rainbow behind; nothing above y 0 within r 6
+    for i, (x, y, z, s) in enumerate(((-10, -5, -6, 3.6), (-4, -6, -10, 3.4), (4, -6, -11, 3.6), (10.5, -5, -7, 3.8), (-11, -6, 3, 3.4), (11.5, -6, 2, 3.2), (-5.5, -7, 2, 3.0), (5, -7.5, 1, 3.0), (0, -8, -3, 3.4))): cloudlump(p, x, y, z, s, 30 + i, (hue('#8fa6e0'), hue('#c9a4dc'), hue('#7f9ad8'))[i % 3], 260)
+    for i, c in enumerate((P4[0], hue('#ff9a3a'), P4[2], P4[3], P4[1], hue('#8a6ad0'))): r = 9.6 - i * .42; t = np.linspace(.12, PI - .12, 9 if p.lo else 17); p.sweep([(cos(a) * r, sin(a) * r - 4.5, -11.5) for a in t], [(-.21, -.2), (.21, -.2), (.21, .2), (-.21, .2)], 'plaster', up=(0, 0, 1), soft=40, tint=c, us=.5)
+    with p.at(-6.2, 1.8, -8.2, ry=.35): # the moon
+        blob(p, (0, 0, 0), (1.35, 1.35, .7), hue('#ffe9a0'), 20, 'lamp', 9)
+        for s in (-1, 1):
+            with p.at(s * .42, .05, .70): smile(p, .0, 0, .17, INK, .035, .6, 6)
+            blob(p, (s * .75, -.28, .52), (.17, .11, .06), ROSE, 8, n=4)
+        smile(p, .72, -.32, .18, INK, .035); horn(p, [(0, .95, 0), (.35, 1.9, 0), (1.1, 2.0, .1), (1.45, 1.3, .2)], .85, .16, 'plaster', 9, 9, tint=P4[1]); blob(p, (1.47, 1.1, .2), (.28, .28, .28), WHITE, 9, n=5)
+    for x, y, z, r in ((6.4, 2.6, -8.6, .55), (8.6, .6, -6.6, .45), (-9.4, .2, -5.2, .45), (3.4, 4.0, -9.8, .4)): lantern(p, x, y, z, r)
+
+# ================================================================== 7: PICTURE DAY, a square with a painted fair
+@part('photo')
+def pt_square(p): # floor 12 x 8, top y 0; the painted cloth stands at z -4.3, 12 wide, 5 high
+    for i in range(6):
+        for j in range(4): p.box((-5 + i * 2, -.12, -3 + j * 2), (1.96, .24, 1.96), 'plaster', b=.03, faces='xXYzZ', tint=(CREAM, hue('#ffc9b0'))[(i + j) % 2])
+    zb = -4.3
+    with p.at(0, 0, zb): wallface(p, 12, 5.2, hue('#8fd0f0'), 0, 0, 10, 5)
+    def flat(pts, c, z): n = len(pts); p.put('plaster', [(x, y, zb + z) for x, y in pts], [(0, 0, 1)] * n, uv('plaster', [.1 + .02 * (i % 5) for i in range(n)], [.1 + .4 * (i % 2) for i in range(n)]), BASE * c * np.ones((n, 3)), [[0, i, i + 1] for i in range(1, n - 1)])
+    def round_(x, y, r, c, z, n=16, a0=0., a1=TAU): flat([(x, y)] + [(x + cos(a) * r, y + sin(a) * r) for a in np.linspace(a0, a1, n + 1)], c, z)
+    round_(4.5, 4.1, .62, P4[2], .03)
+    for x, y, r in ((-4.6, 4.2, .42), (-4.1, 4.3, .5), (-3.6, 4.2, .38), (1.6, 4.4, .36), (2.05, 4.5, .44), (2.5, 4.4, .34)): round_(x, y, r, WHITE, .035)
+    for x, r, c in ((-4.4, 2.6, LEAF), (0, 2.2, LEAF * .9), (4.3, 2.7, LEAF * 1.05)): round_(x, -.4, r, c, .05, 20, 0, PI)
+    for k in range(10): a = k * TAU / 10; b = a + TAU / 10; flat([(-1.9, 2.6), (-1.9 + cos(a) * 1.5, 2.6 + sin(a) * 1.5), (-1.9 + cos(b) * 1.5, 2.6 + sin(b) * 1.5)], (P4[0], WHITE)[k % 2], .08) # a round of the fair
+    for s in (-1, 1): flat([(-1.9 + s * .05, 2.6), (-1.9 + s * 1.0, .4), (-1.9 + s * .8, .4)][::s], WINE, .10)
+    round_(-1.9, 2.6, .25, GOLD, .12); [round_(-1.9 + cos(a) * 1.5, 2.45 + sin(a) * 1.5, .2, P4[k % 4], .12, 8) for k, a in enumerate(np.arange(8) * TAU / 8)]
+    for x, w, c in ((1.4, 1.7, P4[0]), (3.7, 1.5, P4[1])): # tents
+        for k in range(5): u0, u1 = x - w / 2 + k * w / 5, x - w / 2 + (k + 1) * w / 5; flat([(x, 2.7), (u0 - (.1 if k == 0 else 0), 1.7), (u1 + (.1 if k == 4 else 0), 1.7)], (c, WHITE)[k % 2], .10); flat([(u0, .3), (u1, .3), (u1, 1.7), (u0, 1.7)], (c, WHITE)[k % 2], .09)
+        flat([(x, 2.65), (x + .5, 2.9), (x, 3.1)], GOLD, .11)
+    p.box((0, .20, zb + .14), (12, .40, .10), 'plaster', b=.02, tint=LEAF * .8)
+    for s in (-1, 1): pole(p, (s * 6.1, -.2, zb), (s * 6.1, 5.5, zb), .16, 'plaster', 9, tint=RED); blob(p, (s * 6.1, 5.65, zb), (.28, .28, .28), GOLD, 9, n=5)
+    p.box((0, 5.25, zb), (12.2, .28, .34), 'plaster', b=.06, tint=RED); garland(p, (-6, 5.05, zb + .5), (6, 5.05, zb + .5), 6, .5, .28)
+    for s in (-1, 1): # lamps on three legs
+        with p.at(s * 5.5, 0, -2.6, ry=-s * .7): [pole(p, (0, 1.5, 0), (cos(a) * .5, 0, sin(a) * .5), .045, 'plaster', 5, tint=INK * 1.6) for a in np.arange(3) * TAU / 3 + .5]; p.box((0, 1.9, 0), (.8, .8, .4), 'plaster', b=.12, tint=P4[2]); p.box((0, 1.9, .21), (.6, .6, .03), 'pane', b=0, tint=1.1)
+CAMC = hue('#3b8fd0')
+@part('photo', reach=.4)
+def pt_cam(p): # the flying camera: middle in the origin, 1.1 wide; wings at (+-.55, .1, -.05), lid at (0, -.04, .30), looks to +z
+    p.box((0, 0, 0), (1.10, .80, .50), 'plaster', b=.13, tint=CAMC, n=2); p.box((0, .0, 0), (1.12, .16, .52), 'plaster', b=.04, tint=WHITE); p.box((-.26, .46, 0), (.34, .16, .26), 'plaster', b=.05, tint=RED); blob(p, (.34, .44, 0), (.10, .08, .10), GOLD, 8, 'lamp', 4)
+    with p.at(0, -.04, .24, rx=PI / 2): p.lathe([(0, .10), (.12, .10, 'plaster', {'tint': INK}), (.26, .07, 'plaster', {'tint': hue('#8a5530')}), (.31, .04, 'plaster', {'tint': WHITE}), (.33, .10, 'plaster', {'tint': GOLD}), (.38, .08, 'plaster', {'tint': GOLD}), (.40, -.04, 'plaster', {'tint': GOLD})], 24, 'plaster', b=0, soft=40, tint=1.)
+    blob(p, (.08, .06, .35), (.05, .05, .015), WHITE, 7, n=4); [blob(p, (s * .46, -.22, .25), (.07, .045, .02), ROSE, 7, n=4) for s in (-1, 1)]
+@part('photo', reach=.2)
+def pt_cam_lid(p): # the shut eyelid: lay it at (0, -.04, .30) on the camera; y scale 0 .. 1 from its top edge (y .30) is a blink
+    None
+    with p.at(rx=PI / 2): p.lathe([(0, .13), (.18, .11), (.30, .05), (.315, 0)], 20, 'plaster', b=0, soft=80, tint=CAMC * 1.08)
+    smile(p, .125, -.08, .20, INK, .02, .4)
+def wing(p, s): [blob(p, (s * (.26 + i * .05), .16 - i * .15, 0), (.30 - i * .05, .10, .06), WHITE, 9, n=5) for i in range(3)]
+@part('photo', reach=.2)
+def pt_wing_r(p): wing(p, 1) # origin = where it sits on the camera; flap it round z
+@part('photo', reach=.2)
+def pt_wing_l(p): wing(p, -1)
+@part('photo', reach=.2)
+def pt_frame(p): # a picture frame, opening 3.2 x 2.0 with its middle in the origin; the game lays the real picture in it at z 0
+    for s in (-1, 1): p.box((0, s * 1.12, 0), (3.68, .24, .16), 'plaster', b=.06, tint=GOLD); p.box((s * 1.72, 0, 0), (.24, 2.0, .16), 'plaster', b=.06, tint=GOLD); [blob(p, (s * 1.72, t * 1.12, .05), (.22, .22, .14), P4[(s + 1) + (t + 1) // 2], 10, n=5) for t in (-1, 1)]
+    p.box((0, 0, -.06), (3.3, 2.1, .04), 'plaster', b=0, tint=BARK, faces='z'); star(p, 0, 1.30, .08, .26, GOLD)
+def star(p, x, y, z, r, c): t = np.arange(10) * TAU / 10; p.put('plaster', [(x, y, z + .08)] + [(x + sin(a) * r * (1, .45)[k % 2], y + cos(a) * r * (1, .45)[k % 2], z) for k, a in enumerate(t)], [(0, 0, 1)] * 11, uv('plaster', [.12] + [.1 + .01 * k for k in range(10)], [.3] + [.1] * 10), BASE * c * np.ones((11, 3)), [[0, (k + 1) % 10 + 1, k + 1] for k in range(10)])
+@part('photo', lo=False, reach=.1)
+def pt_star(p): star(p, 0, 0, 0, .3, GOLD) # a flash or a prize, looks to +z
+
+# ================================================================== 8: HOW MANY, a tea house and who runs past it
+@part('count')
+def pt_teahouse(p): # 14 wide; the way they run lies at z 0, from the left door (-5.6) to the right door (5.6); a low counter before it at z 1.5
+    p.box((0, -.12, .2), (15.6, .24, 5.2), 'plank', b=.03, tint=MILK * .98, n=4); zb = -2.0
+    with p.at(0, 0, zb): wallface(p, 14.6, 4.2, CREAM * 1.04, 0, 0, 12, 5)
+    for x in (-7.2, -4.0, 0, 4.0, 7.2): pole(p, (x, 0, zb + .1), (x, 4.2, zb + .1), .17, 'plaster', 9, tint=RED)
+    p.box((0, 4.75, zb), (14.6, 1.3, .2), 'plaster', b=0, tint=WINE); [blob(p, (x, 4.55, zb + .12), (.24, .24, .05), GOLD, 10, n=4) for x in np.linspace(-6, 6, 9)]
+    p.box((0, 4.1, zb + .1), (14.8, .34, .4), 'plaster', b=.06, tint=RED); p.box((0, .3, zb + .06), (14.6, .6, .14), 'plaster', b=.02, tint=JADE * .9)
+    ROOF = hue('#3f8f8a')
+    p.skin(lambda a, b: (-8 + 16 * a, 5.6 - 1.25 * b ** .8 + .5 * np.abs(2 * a - 1) ** 6 * b, zb - .4 + b * 1.7), 14 if not p.lo else 8, 4, 'rows', lambda a, b: (b * .6, a * 5), tint=ROOF * 1.3, flip=True); p.box((0, 5.62, zb - .4), (16, .24, .34), 'plaster', b=.06, tint=ROOF * .8); [blob(p, (s * 8, 5.75, zb - .4), (.26, .26, .26), GOLD, 9, n=5) for s in (-1, 1)]
+    for s in (-1, 1): # the two houses at the ends, each with a round door across the way
+        with p.at(s * 6.6, 0, 0):
+            for z in (-1.35, 1.35): p.box((0, 1.5, z), (1.5, 3.0, .5), 'plaster', b=.03, tint=CREAM * .98)
+            p.box((0, 3.1, 0), (1.7, .9, 3.3), 'plaster', b=.05, tint=RED); p.box((0, 3.62, 0), (2.1, .2, 3.7), 'plaster', b=.06, tint=ROOF * 1.1); p.box((s * .55, 1.35, 0), (.10, 2.7, 2.3), 'plaster', b=0, tint=INK * .9)
+            t = np.linspace(-.35, PI + .35, 9 if p.lo else 15); p.sweep([(-s * .74, 1.32 + sin(a) * 1.22, cos(a) * 1.22) for a in t], [(-.11, -.11), (.11, -.11), (.11, .11), (-.11, .11)], 'plaster', up=(1, 0, 0), soft=40, tint=GOLD)
+            for i in range(4): slab(p, -s * .72, 2.45 - .02 * i, -.9 + i * .6, .04, .72, .52, (P4[0], WINE)[i % 2], 0) # a short curtain
+    for x in (-2.0, 2.0): p.box((x, 2.3, zb + .06), (2.2, 1.5, .08), 'pane', b=0, faces='Z'); [p.box((x + d, 2.3, zb + .13), (.10, 1.6, .08), 'plaster', b=0, tint=RED) for d in (-1.1, -.37, .37, 1.1)]; [p.box((x, 2.3 + d, zb + .13), (2.3, .10, .08), 'plaster', b=0, tint=RED) for d in (-.75, 0, .75)]
+    p.box((0, .12, 1.95), (10.4, .24, .5), 'plaster', b=.04, tint=JADE); p.box((0, .28, 1.95), (10.8, .10, .8), 'plank', b=.03, tint=HONEY * 1.15)
+    for x, k in ((-4.4, 1), (4.5, 1.1), (3.7, .8)): # a pot of tea and cups
+        with p.at(x, .33, 1.95, k=k): p.lathe([(0, .30), (.12, .28), (.24, .16), (.20, .02), (0, 0)], 12, 'plaster', b=0, soft=70, tint=P4[1]); blob(p, (0, .32, 0), (.05, .05, .05), GOLD, 6, n=4); pole(p, (.2, .14, 0), (.36, .26, 0), .035, 'plaster', 5, tint=P4[1])
+    for x in (-3.6, -3.2, 2.9): blob(p, (x, .39, 1.95), (.10, .08, .10), WHITE, 8, n=4)
+    garland(p, (-5.8, 3.9, zb + 1.5), (5.8, 3.9, zb + 1.5), 6, .3, .28)
+def legs(p, L, c, r=.06): [pole(p, (x0, y0, z), (x1, y1, z), r, 'plaster', 6, tint=c) for x0, y0, x1, y1, z in L]
+def runner(p, kind, b): # looks to +x, foot y 0, about .9 high; b: the second pose of running
+    up = .07 if b else 0; k = -1 if b else 1
+    with p.at(0, up, 0):
+        if kind == 0: # chicken
+            blob(p, (0, .50, 0), (.36, .32, .28), WHITE, 13, n=7); blob(p, (.26, .80, 0), (.18, .19, .17), WHITE, 11, n=6); [blob(p, (.26 + d, .99, 0), (.055, .07, .04), RED, 6, n=4) for d in (-.08, 0, .08)]; blob(p, (.46, .78, 0), (.10, .045, .06), hue('#ff9a2e'), 7, n=4); blob(p, (.42, .68, 0), (.04, .07, .035), RED, 6, n=4); [blob(p, (.37, .84, s * .13), (.03, .045, .025), INK, 6, n=4) for s in (-1, 1)]
+            [blob(p, (-.36 - .03 * i, .62 + i * .09, 0), (.14, .09, .06), (CREAM, WHITE, CREAM)[i], 7, n=4) for i in range(3)]; [blob(p, (-.04, .54 + .08 * b, s * .28), (.20, .12, .06), CREAM, 8, n=4) for s in (-1, 1)]; legs(p, [(.02, .26, .02 + k * .20, .02, .11), (.02, .26, .02 - k * .22, .10, -.11)], hue('#ff9a2e'), .035)
+        elif kind == 1: # cat
+            c = hue('#f2a04a'); blob(p, (-.04, .44, 0), (.42, .23, .21), c, 13, n=7); blob(p, (.42, .66, 0), (.24, .22, .23), c, 12, n=7); blob(p, (.60, .59, 0), (.10, .08, .12), WHITE, 8, n=4); blob(p, (.69, .63, 0), (.03, .025, .035), ROSE, 6, n=4)
+            for s in (-1, 1): horn(p, [(.40, .80, s * .12), (.40, .90, s * .15), (.40, .99, s * .17)], .09, .015, 'plaster', 5, 3, tint=c); blob(p, (.61, .71, s * .11), (.03, .045, .03), INK, 6, n=4)
+            [p.box((x, .60, 0), (.06, .10, .24), 'plaster', b=.02, tint=c * .75) for x in (-.24, -.06, .12)]; horn(p, [(-.42, .50, 0), (-.68, .66 + .1 * b, 0), (-.70, .92, 0)], .06, .045, 'plaster', 6, 5, tint=c); legs(p, [(.24, .34, .24 + k * .22, .03, .12), (.24, .34, .24 - k * .16, .06, -.12), (-.28, .34, -.28 - k * .22, .03, .12), (-.28, .34, -.28 + k * .16, .06, -.12)], c, .06)
+        else: # panda
+            blob(p, (0, .46, 0), (.40, .34, .33), WHITE, 13, n=7); blob(p, (.34, .82, 0), (.29, .26, .29), WHITE, 13, n=7); blob(p, (.12, .52, 0), (.17, .33, .345), INK * 1.3, 12, n=6)
+            for s in (-1, 1): blob(p, (.24, 1.05, s * .22), (.10, .10, .07), INK * 1.3, 8, n=4); blob(p, (.57, .84, s * .13), (.05, .09, .07), INK * 1.3, 7, n=4); blob(p, (.615, .85, s * .125), (.02, .03, .025), WHITE, 5, n=4)
+            blob(p, (.63, .73, 0), (.035, .03, .05), INK, 6, n=4); legs(p, [(.14, .30, .14 + k * .24, .05, .16), (.14, .30, .14 - k * .16, .08, -.16), (-.22, .28, -.22 - k * .20, .05, .16), (-.22, .28, -.22 + k * .16, .08, -.16)], INK * 1.3, .095)
+for _k, _n in enumerate(('chicken', 'cat', 'panda')):
+    for _b in (0, 1):
+        def _f(p, k=_k, b=_b): runner(p, k, b)
+        _f.__name__ = f'pt_{_n}_{"ab"[_b]}'; part('count', reach=.3)(_f)
+
+# ================================================================== 9: PEARL MAGNET, a round basin with four bowls
+BOWL = [(cos(a) * 6.8, 0, sin(a) * 6.8) for a in (-PI * .75, -PI * .25, PI * .25, PI * .75)] # red, blue, yellow, green: back left, back right, front right, front left
+@part('pearl')
+def pt_basin(p): # floor r 8.4, y 0; edge r 9, .5 high at the back and sides alike; the four bowls are rings of .12 at BOWL, r 1.3 inside
+    n = 32 if p.lo else 60; p.lathe([(0, 0), (2.0, 0, 'plaster', {'tint': hue('#a8e0ea')}), (2.15, 0, 'plaster', {'tint': WHITE}), (5.0, 0, 'plaster', {'tint': hue('#8fd3e2')}), (5.15, 0, 'plaster', {'tint': WHITE}), (8.2, 0, 'plaster', {'tint': hue('#78c4d8')}), (8.6, .16, 'plaster', {'tint': hue('#78c4d8')}), (8.8, .5, 'plaster', {'tint': CREAM}), (9.3, .5, 'plaster', {'tint': JADE}), (9.45, .3, 'plaster', {'tint': JADE}), (9.5, -.9, 'plaster', {'tint': CREAM})], n, 'plaster', b=0, soft=40, tint=1.)
+    for (x, _, z), c in zip(BOWL, P4):
+        with p.at(x, 0, z): p.lathe([(0, .015), (1.05, .015, 'plaster', {'tint': c * .8}), (1.3, .03, 'plaster', {'tint': c}), (1.34, .12, 'plaster', {'tint': c}), (1.5, .12, 'plaster', {'tint': GOLD}), (1.58, .0, 'plaster', {'tint': GOLD})], 28, 'plaster', b=0, soft=40, tint=1.)
+    disc(p, 16, -.92, SAND * .95, n=28, r0=9.4)
+    for i, (a, r, s, t) in enumerate(((-2.75, 12.2, 1.5, hue('#ff9a8a')), (-2.1, 12.8, 1.8, hue('#ffc2cf')), (-1.05, 12.6, 1.7, hue('#ff9a8a')), (-.42, 12.0, 1.4, hue('#c9a2e8')))): # corals
+        for k in range(4): b = k * 1.6 + i; horn(p, [(cos(a) * r + cos(b) * .2, -.9, sin(a) * r + sin(b) * .2), (cos(a) * r + cos(b) * .5 * s, s * .5, sin(a) * r + sin(b) * .5 * s), (cos(a) * r + cos(b) * .6 * s, s * (.9 + .25 * k), sin(a) * r + sin(b) * .5 * s)], .30, .20, 'plaster', 6, 4, tint=t); blob(p, (cos(a) * r + cos(b) * .6 * s, s * (.9 + .25 * k), sin(a) * r + sin(b) * .5 * s), (.24, .24, .24), t * 1.1, 7, n=4)
+    with p.at(0, -.4, -12.0): # a great shell stands open behind it, a lantern pearl in it
+        for d, rx in ((-1, -1.15), (1, -.05)):
+            with p.at(0, .3, 0, rx=rx if d < 0 else 0): p.skin(lambda a, b: ((a - .5) * 2 * np.sin(PI * (.5 * b ** .7)) * 3.3 * 1.0, .20 * np.sin(PI * b) + .10 * np.cos((a - .5) * PI * 14) * b + (0 if d > 0 else 0), (.1 + 2.9 * b * np.cos((a - .5) * 1.9)) ), 28 if not p.lo else 14, 5, 'plaster', lambda a, b: (a * .6, b * .8), tint=hue('#ffb9c9') if d < 0 else hue('#ffd6dd'), both=True)
+        blob(p, (0, 1.1, 1.3), (.85, .85, .85), WHITE, 16, 'lamp', 8)
+@part('pearl', reach=.5)
+def pt_magnet(p): # you sit on it: 1.6 across, foot y 0, seat at y .52; it pulls to +z
+    t = np.linspace(PI, TAU, 7 if p.lo else 12); L = [(-.52, .30, .72), (-.52, .30, .30)] + [(.52 * cos(a), .30, .10 + .52 * sin(a)) for a in t] + [(.52, .30, .30), (.52, .30, .72)]
+    p.sweep(L, [(.26 * cos(a), .24 * sin(a)) for a in np.arange(9) * TAU / 9], 'plaster', up=(0, 1, 0), soft=80, tint=JADE)
+    for s in (-1, 1): p.box((s * .52, .30, .78), (.54, .50, .30), 'plaster', b=.07, tint=WHITE)
+    p.lathe([(0, .56), (.30, .55), (.38, .48), (.34, .30)], 16, 'plaster', b=0, soft=60, tint=RED); hoop(p, .37, .49, .025, .025, GOLD, n=16); p.box((0, .16, .0), (.8, .12, .5), 'plaster', b=.04, tint=JADE * .8)
+@part('pearl', reach=.2)
+def pt_pearl(p): blob(p, (0, 0, 0), (.3, .3, .3), WHITE, 14, n=8); blob(p, (-.10, .17, .19), (.07, .05, .04), WHITE * 1.2, 7, 'lamp', 4) # r .3, middle in the origin
+@part('pearl', reach=.2)
+def pt_pearl_gold(p): blob(p, (0, 0, 0), (.45, .45, .45), GOLD * 1.08, 16, n=9); blob(p, (-.15, .26, .28), (.10, .07, .06), WHITE * 1.2, 7, 'lamp', 4); star(p, 0, 0, .42, .20, WHITE)
+
+# ================================================================== 10: NIAN RIDE, a ring of straw and a round beast that rolls
+@part('ride')
+def pt_arena(p): # sand r 8, y 0; bales of straw 1 high round it (r 8.0 .. 9.0), the three before the camera only .45
+    p.lathe([(0, 0), (1.2, 0, 'plaster', {'tint': RED}), (1.32, 0, 'plaster', {'tint': CREAM}), (4.4, 0, 'plaster', {'tint': SAND}), (4.55, 0, 'plaster', {'tint': HONEY * 1.1}), (9.6, 0, 'plaster', {'tint': SAND * .97}), (15, -.1, 'plaster', {'tint': LEAF})], 48, 'plaster', b=0, tint=1.)
+    n = 20
+    for i in range(n):
+        a = (i + .5) * TAU / n; h = .45 if sin(a) > .86 else 1.0
+        with out(p, a, 8.5): p.box((0, h / 2, 0), (2.42, h, 1.0), 'plaster', b=.12, tint=STRAW * (.96, 1.04, 1.0)[i % 3]); [p.box((x, h / 2, 0), (.10, h + .03, 1.03), 'plaster', b=.02, tint=P4[i % 4]) for x in (-.62, .62)]
+    for i in range(9): # flags on poles round the back
+        a = PI + (i + .5) * PI / 9; x, z = cos(a) * 9.9, sin(a) * 9.9; pole(p, (x, 0, z), (x, 4.4, z), .09, 'plaster', 6, tint=RED); blob(p, (x, 4.5, z), (.17, .17, .17), GOLD, 7, n=4); c = P4[i % 4]; p.skin(lambda u, v: (x + .08 + u * 1.3, 4.25 - v * .85 * (1 - .75 * u) - .3 * u, z + .10 * np.sin(u * 5)), 5, 1, 'plaster', lambda u, v: (u * .2, v * .2), tint=c, both=True)
+    for i, (a, t) in enumerate(((-2.6, FURD), (-2.2, P4[1]), (-1.75, P4[0]), (-1.35, P4[3]), (-.95, P4[2]), (-.5, P4[1]))): # round buns look on from behind the straw
+        bun(p, cos(a) * 11.2, sin(a) * 11.2, 1.0, y=.35, ry=-PI / 2 - a, tint=(MILK, ROSE * 1.12)[i % 2]); 
+        with p.at(cos(a) * 11.2, 0, sin(a) * 11.2): p.lathe([(0, .4), (1.0, .4), (1.05, 0)], 14, 'plaster', b=.02, tint=t)
+@part('ride', reach=.6)
+def pt_roll_ball(p): # the round body: r 1.1, middle in the origin (1.1 above the sand); it rolls
+    blob(p, (0, 0, 0), (1.1, 1.1, 1.1), FUR, 24 if not p.lo else 16, n=14)
+    for x in (-.62, 0, .62): r = math.sqrt(1.1 ** 2 - x * x) + .02; p.sweep([(x, r * cos(a), r * sin(a)) for a in np.arange(14 if p.lo else 26) * TAU / (14 if p.lo else 26)], [(-.10, -.05), (.10, -.05), (.10, .05), (-.10, .05)], 'plaster', up=(1, 0, 0), closed=True, soft=60, tint=(MANE, GOLD, MANE)[int(x > -.3) + int(x > .3)])
+    for s in (-1, 1): blob(p, (s * 1.06, 0, 0), (.14, .34, .34), CREAM, 12, n=5)
+@part('ride', reach=.6)
+def pt_roll_head(p): # its face, ears and horns: same origin as the ball, does not roll; looks to +z
+    with p.at(0, .12, .86, k=.98): nianhead2(p)
+def nianhead2(p):
+    blob(p, (0, .0, .16), (.70, .56, .44), FUR * 1.08, 16, n=8); blob(p, (0, -.20, .46), (.46, .27, .24), CREAM, 13, n=6); blob(p, (0, -.02, .66), (.15, .10, .09), INK, 9, n=4); smile(p, .69, -.24, .16, INK, .025)
+    for i in range(9): a = (i - 4) * .42; bush(p, sin(a) * .74, .04 + cos(a) * .62, -.06, .27, (MANE, GOLD, MANE * 1.08)[i % 3], 60 + i, 70)
+    for s in (-1, 1): blob(p, (s * .30, .16, .52), (.17, .18, .10), WHITE, 11, n=6); blob(p, (s * .28, .15, .60), (.09, .11, .05), INK, 8, n=5); blob(p, (s * .30, .19, .645), (.03, .03, .015), WHITE, 5, n=4); blob(p, (s * .50, -.10, .46), (.12, .08, .06), ROSE, 7, n=4); horn(p, [(s * .30, .48, .10), (s * .50, .78, .10), (s * .46, 1.06, .18)], .15, .03, 'plaster', 8, 6, tint=GOLD); horn(p, [(s * .62, .28, .0), (s * .95, .30, -.08), (s * 1.12, .10, -.08)], .19, .05, 'plaster', 7, 5, flat=.5, tint=FURD)
+@part('ride', reach=.4)
+def pt_saddle(p): # on top of the ball: same origin, the seat at y 1.22, a knob to hold before it
+    p.skin(lambda a, b: ((a - .5) * 1.5 * 1.0, 1.0 * np.sqrt(np.clip(1.30 - ((a - .5) * 1.5) ** 2 - ((b - .5) * .95) ** 2, .05, 9)) + .03, (b - .5) * .95), 8, 5, 'plaster', lambda a, b: (a * .3, b * .2), tint=RED, flip=False, both=True)
+    blob(p, (0, 1.17, -.05), (.36, .11, .34), WINE, 13, n=6); blob(p, (0, 1.30, -.42), (.34, .16, .10), WINE, 11, n=5); pole(p, (0, 1.12, .36), (0, 1.42, .42), .055, 'plaster', 7, tint=GOLD); blob(p, (0, 1.46, .43), (.10, .10, .10), GOLD, 8, n=5)
+    for s in (-1, 1): [blob(p, (s * .77, .74, z), (.07, .07, .07), GOLD, 7, n=4) for z in (-.36, 0, .36)]
+@part('ride', reach=.4)
+def pt_roll_tail(p): bush(p, 0, 0, -.25, .32, MANE, 81, 120); pole(p, (0, 0, .1), (0, 0, -.15), .10, 'plaster', 6, tint=FURD) # origin = (0, .3, -1.05) from the ball's middle; wag it round y
+
+# ================================================================== 11: LANTERN NIGHT, a garden with forty lanterns
+HEDGE = [(-6.6, -3.6, 3.4, .9), (6.6, -3.6, 3.4, .9), (-6.6, 3.4, 3.4, .9), (6.6, 3.4, 3.4, .9), (-3.4, -1.0, .9, 3.0), (3.4, 1.0, .9, 3.0), (0, -4.4, 3.2, .9), (0, 4.4, 3.2, .9), (-8.0, 0, .9, 2.4), (8.0, 0, .9, 2.4)] # x, z, width, depth: solid, .9 high
+POST = [(-9.2, -6.2), (-7.0, -6.2), (-4.8, -6.2), (-2.4, -6.2), (0, -6.2), (2.4, -6.2), (4.8, -6.2), (7.0, -6.2), (9.2, -6.2), (-9.2, -4.0), (9.2, -4.0), (-9.2, -1.8), (9.2, -1.8), (-9.2, 1.8), (9.2, 1.8), (-9.2, 4.0), (9.2, 4.0), (-9.2, 6.2), (-7.0, 6.2), (-4.8, 6.2), (-2.4, 6.2), (0, 6.2), (2.4, 6.2), (4.8, 6.2), (7.0, 6.2), (9.2, 6.2),
+        (-6.4, -1.4), (-6.2, 1.2), (6.4, 1.4), (6.2, -1.2), (-3.8, -3.6), (3.8, 3.6), (-3.8, 2.4), (3.8, -2.4), (-1.9, -2.6), (1.9, 2.6), (-1.9, 2.6), (1.9, -2.6), (-4.9, .2), (4.9, -.2)]
+@part('night')
+def pt_garden(p): # grass 20 x 14, y 0; paths of sand; the hearth in the middle, r 1.1; hedges at HEDGE, lanterns (pt_post_off / pt_post_on) at POST
+    p.skin(lambda a, b: ((a - .5) * 20.6, 0 * a, (b - .5) * 14.6), 12, 12, 'mossy', lambda a, b: (a * 4, .03 + .94 * np.abs((b * 12 + 1) % 2 - 1)), tint=V3(.72, 1.12, .60), flip=False, both=True)
+    p.lathe([(0, .012), (2.3, .012), (2.4, 0)], 36, 'plaster', b=0, tint=SAND * .9)
+    for k in range(6):
+        for i in range(4): a = k * TAU / 6 + .52; r = 2.9 + i * .95; blob(p, (cos(a) * r * 1.25, .0, sin(a) * r * .85), (.34, .05, .28), MILK * .8, 8, n=4)
+    p.lathe([(.72, .34), (.80, .42), (1.08, .40), (1.16, 0)], 20, 'stone', b=0, soft=40, tint=1.05); p.lathe([(0, .10), (.74, .16), (.74, .36)], 16, 'plaster', b=0, tint=INK * 1.5); [pole(p, (cos(a) * .55, .16, sin(a) * .55), (-cos(a) * .2, .5, -sin(a) * .2), .09, 'plaster', 6, tint=BARK) for a in np.arange(5) * TAU / 5]
+    for i, (x, z, w, d) in enumerate(HEDGE):
+        n = max(2, int(max(w, d) / .62)); p.box((x, .36, z), (w - .1, .72, d - .1), 'plaster', b=.16, tint=MOSS * .92)
+        for k in range(n): t = (k + .5) / n - .5; bush(p, x + (t * w if w > d else 0), .58, z + (t * d if d > w else 0), .40, MOSS * (1.05, .95, 1.0)[k % 3], 90 + i * 5 + k, 130)
+        blob(p, (x + .2, .98, z + .28), (.09, .07, .09), (ROSE, GOLD, MILK)[i % 3], 6, n=4)
+    for s in (-1, 1): p.box((s * 10.2, .22, 0), (.26, .44, 14.8), 'plaster', b=.05, tint=CREAM * .9); p.box((s * 10.2, .48, 0), (.42, .12, 15.0), 'plaster', b=.04, tint=RED)
+    p.box((0, .7, -7.3), (20.8, 1.4, .3), 'plaster', b=.05, tint=CREAM * .9); p.box((0, 1.46, -7.3), (21.2, .18, .7), 'plaster', b=.06, tint=hue('#3f8f8a')); p.box((0, .12, 7.3), (20.8, .24, .26), 'plaster', b=.05, tint=RED)
+    for x in (-8.2, -5, 5, 8.2): pole(p, (x, 1.4, -8.6), (x + .2, 3.2, -8.6), .16, 'plaster', 6, tint=BARK); bush(p, x, 3.7, -8.6, 1.25, (ROSE, MOSS * 1.1)[int(x) % 2], int(x + 20), 140)
+def post(p, on):
+    p.lathe([(.07, .52), (.09, 0)], 7, 'plaster', b=0, tint=RED); p.box((0, .54, 0), (.34, .05, .34), 'plaster', b=.01, tint=WINE)
+    with p.at(0, .78, 0): p.lathe([(.12, .20), (.22, .12), (.25, 0), (.22, -.12), (.12, -.20)], 10, 'lamp' if on else 'plaster', b=0, soft=80, tint=V3(1.15, .98, .62) if on else hue('#6b6f8c')); [p.lathe([(0, s * .21 + .03), (.14, s * .21 + .03), (.14, s * .21 - .03), (0, s * .21 - .03)], 8, 'plaster', b=0, tint=GOLD if on else hue('#8a7a5a')) for s in (-1, 1)]
+@part('night', reach=.3)
+def pt_post_off(p): post(p, False) # foot y 0, 1.0 high, r .25
+@part('night', reach=.3)
+def pt_post_on(p): post(p, True)
+def flame(p, k):
+    with p.at(k=k):
+        for r, h, c, z in ((.42, 1.0, hue('#ff6a1f'), 0), (.27, .68, hue('#ffc13a'), .12), (.13, .38, WHITE, .22)): p.lathe([(0, h), (r * .30, h * .72), (r * .82, h * .38), (r, h * .18), (r * .5, 0)], 10, 'lamp', b=0, soft=80, tint=c * .85) if not z else blob(p, (0, h * .42, z), (r, h * .42, .16), c * .95, 9, 'lamp', 5)
+@part('night', reach=.1)
+def pt_fire(p): flame(p, 1.0) # the fire of the hearth, foot y 0: put it at y .30; 1 m high, let its y scale dance
+@part('night', reach=.2)
+def pt_torch(p): # in the hand: origin = where you hold it; the flame's foot at y .42 (pt_fire at scale .42 there)
+    pole(p, (0, -.22, 0), (0, .34, 0), .045, 'plaster', 7, tint=BARK); p.lathe([(0, .44), (.11, .44), (.07, .28), (0, .28)], 9, 'plaster', b=0, tint=GOLD); p.lathe([(.055, .06), (.055, -.06)], 7, 'plaster', b=0, tint=RED)
+
+# ================================================================== 12: TILE STEP, sixteen great tiles
+GRID = [((i % 4 - 1.5) * 2.6, -.17, (i // 4 - 1.5) * 2.6) for i in range(16)]
+@part('tiles', reach=.5)
+def pt_tile(p): p.box((0, .05, 0), (2.5, .24, 2.5), 'plaster', b=.10, tint=WHITE, n=2); p.box((0, -.11, 0), (2.5, .12, 2.5), 'plaster', b=.05, tint=JADE) # the bare tile, .34 thick, middle in the origin (put it at y -.17: then you walk on y 0); lay a suit on each face
+def suit(p, k): # on the face y .17, upright for the camera on +z
+    with p.at(0, .172, 0, rx=-PI / 2):
+        z = .012
+        if k == 0: # a little dragon, curled up
+            for a in np.arange(11) * .42 - 2.1: blob(p, (sin(a) * .62, cos(a) * .58 - .06, .010), (.20, .20, .012), (GOLD, hue('#ff8a3a'))[int(round(a / .42)) % 2], 9, n=4) # mane
+            for s in (-1, 1): p.sweep([(s * .24, .30, .02), (s * .40, .62, .02), (s * .30, .92, .02)], [(-.08, -.01), (.08, -.01), (.08, .015), (-.08, .015)], 'plaster', up=(0, 0, 1), scale=np.array([1.2, .9, .3]), soft=60, tint=GOLD * .9); p.sweep([(s * .34, -.36, .05), (s * .66, -.44, .05), (s * .88, -.26, .05), (s * .98, -.40, .05)], [(-.035, -.01), (.035, -.01), (.035, .012), (-.035, .012)], 'plaster', up=(0, 0, 1), soft=60, tint=P4[0] * .8) # horns, whiskers
+            blob(p, (0, -.02, .025), (.55, .52, .022), P4[0] * 1.05, 18, n=4); blob(p, (0, -.32, .046), (.42, .24, .014), CREAM, 14, n=4)
+            for s in (-1, 1): blob(p, (s * .23, .13, .046), (.13, .16, .014), WHITE, 10, n=4); blob(p, (s * .21, .11, .060), (.065, .09, .008), INK, 8, n=4); blob(p, (s * .12, -.24, .060), (.04, .035, .006), INK, 6, n=4)
+            smile(p, .062, -.38, .17, INK, .02)
+        elif k == 1: # lotus
+            for a in (-1.25, -.62, 0, .62, 1.25): blob(p, (sin(a) * .52, cos(a) * .52 - .15, .02), (.19 + .10 * abs(sin(a)), .30 - .05 * abs(sin(a)), .022), ROSE * (1.05 if abs(a) > .9 else .92 if abs(a) > .3 else 1.12), 10, n=4)
+            blob(p, (0, -.10, .045), (.24, .17, .015), GOLD, 10, n=4); blob(p, (0, -.52, .015), (.85, .13, .015), LEAF * .9, 12, n=4)
+        elif k == 2: # bamboo
+            for x, h in ((-.46, .62), (0, .85), (.46, .70)):
+                for i in range(3): p.box((x, -.72 + h * (.33 + i * .62), z), (.20, h * .56, .04), 'plaster', b=.02, tint=(LEAF, MOSS * 1.2)[i % 2])
+                blob(p, (x + .17, -.72 + h * 1.35, .03), (.17, .07, .015), LEAF * 1.15, 8, n=4)
+        else: # moon
+            t = np.linspace(-2.35, 2.35, 10 if p.lo else 18); p.sweep([(-.05 + .62 * cos(PI + a), .62 * sin(PI + a), z) for a in t], [(-.19, -.01), (.19, -.01), (.19, .02), (-.19, .02)], 'plaster', up=(0, 0, 1), scale=.25 + .95 * np.cos(t / 2.35 * PI / 2) ** .8, soft=60, tint=P4[1])
+            for x, y, r in ((.30, .10, .24), (.55, -.42, .14), (.52, .55, .12)):
+                a = np.arange(10) * TAU / 10; p.put('plaster', [(x, y, .03)] + [(x + sin(q) * r * (1, .42)[i % 2], y + cos(q) * r * (1, .42)[i % 2], .02) for i, q in enumerate(a)], [(0, 0, 1)] * 11, uv('plaster', [.12] + [.1 + .01 * i for i in range(10)], [.3] + [.1] * 10), BASE * GOLD * np.ones((11, 3)), [[0, (i + 1) % 10 + 1, i + 1] for i in range(10)])
+for _i, _n in enumerate(('dragon', 'lotus', 'bamboo', 'moon')): # for the under side turn it half round x
+    def _f(p, k=_i): suit(p, k)
+    _f.__name__ = f'pt_suit_{_n}'; part('tiles', reach=.1)(_f)
+@part('tiles')
+def pt_table(p): # a frame of red wood round the tiles (inside 10.6 square), clouds and great cushions far below to fall on, two racks of tiles and a tea pot behind
+    for s in (-1, 1): p.box((s * 5.62, -.10, 0), (.62, .55, 11.86), 'plaster', b=.10, tint=RED); p.box((0, -.10, s * 5.62), (10.62, .55, .62), 'plaster', b=.10, tint=RED); [blob(p, (s * 5.62, .22, q * 5.62), (.34, .22, .34), GOLD, 12, n=5) for q in (-1, 1)]; [pole(p, (s * 5.3, -.3, q * 5.3), (s * 5.3, -6, q * 5.3), .34, 'plaster', 8, tint=WINE) for q in (-1, 1)]
+    for i, (x, z, c) in enumerate(((-3.2, -3.2, P4[1]), (3.2, -3.0, P4[2]), (0, 0, P4[0]), (-3.2, 3.0, P4[3]), (3.2, 3.2, ROSE))): # cushions
+        with p.at(x, -6.0, z, ry=i * .5): soft(p, lambda X: smax(ball(X, (0, 0, 0), (2.4, .95, 2.4)), np.maximum(np.abs(X[..., 0]), np.abs(X[..., 2])) - 1.85, .5), (-2.5, -1.1, -2.5), (2.5, 1.1, 2.5), .24, 220, c); blob(p, (0, .86, 0), (.22, .10, .22), GOLD, 8, n=4)
+    for i in range(6): a = i * TAU / 6 + .3; cloudlump(p, cos(a) * 9.4, -6.4, sin(a) * 9.4, 3.2, 50 + i, WHITE, 190)
+    for x, n in ((-4.2, 4), (2.2, 3)): # tiles that stand and look on
+        for i in range(n):
+            with p.at(x + i * 1.05, .18, -7.0): p.box((0, .72, 0), (.95, 1.42, .34), 'plaster', b=.10, tint=WHITE); p.box((0, .72, -.2), (.95, 1.42, .16), 'plaster', b=.06, tint=JADE); face(p, .85, .19, .8)
+        p.box((x + (n - 1) * .525, .02, -7.0), (n * 1.05 + .4, .34, 1.2), 'plaster', b=.08, tint=BARK); [pole(p, (x + (n - 1) * .525 + s * .9, 0, -7), (x + (n - 1) * .525 + s * .9, -6, -7), .2, 'plaster', 6, tint=WINE) for s in (-1, 1)]
 if __name__ == '__main__':
     A = sys.argv[1:]; fast = ['--fast'] if '--fast' in A else []; A = [a for a in A if a != '--fast']; os.makedirs(A[0], exist_ok=True)
     for g in A[1:] or GAMES: print('----', g); make([os.path.join(A[0], f'party_{g}.pack'), '--only', ','.join(GAMES[g]), *fast])
