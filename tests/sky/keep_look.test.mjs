@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import * as THREE from '../../web/vendor/three-0.188.0/three-wok.min.js';
 import { LOOKS, draw, maker } from '../../web/sky/echo/keep/pieces.js';
 import { createKeep } from '../../web/sky/echo/keep/look.js';
+import { lightLike, lightOf } from '../../web/sky/look.js';
 import { rng } from '../../web/sky/echo/rules/rand.js';
 
 const box = (look, o) => { const M = maker(); draw(M, { look, x: 0, y: 0, z: 0, ...o }, rng(5)); const g = M.done(); g.computeBoundingBox(); return { M, g, b: g.boundingBox }; }, near = (a, b, e, m) => assert.ok(Math.abs(a - b) <= e, `${m}: ${a} is not ${b}`);
@@ -37,6 +38,10 @@ test('a whole castle is few strokes, follows what moves, and goes away without a
   const K = createKeep({ w, list, lava: [{ x: -80, y: -2.4, z: 0, hx: 90, hz: 80 }] }), me = { x: 0, y: 0, z: 0 }; let n = 0; while (!K.ready && n++ < 2000) K.update(1 / 60, n / 60, me, .5); assert.ok(K.ready); // a little every picture
   const { meshes, triangles } = K.count; assert.ok(meshes <= 40, 'strokes ' + meshes); assert.ok(triangles <= 90000, 'triangles ' + triangles);
   const q = K.root.children.find(m => m.name === 'keep-move'), m = new THREE.Matrix4(), p = new THREE.Vector3(), r = new THREE.Quaternion(), z = new THREE.Vector3(); K.update(1 / 60, 5, me, .5); q.getMatrixAt(0, m); m.decompose(p, r, z); near(p.x, 1, 1e-6, 'half way'); near(p.y, -.5, 1e-6, 'half way'); q.getMatrixAt(1, m); m.decompose(p, r, z); assert.ok(z.x < .01, 'gone'); const c = new THREE.Color(); q.getColorAt(0, c); assert.ok(c.r > 1.2, 'warns');
+  const fire = w.scene.children.find(m => m.name === 'keep-fire'), lit = () => fire.geometry.instanceCount; assert.ok(lit() > 0, 'burns'); K.root.visible = false; K.update(1 / 60, 5.1, me, 1); assert.equal(lit(), 0); K.root.visible = true; K.root.position.y = -20; K.update(1 / 60, 5.2, me, 1); assert.equal(lit(), 0, 'no fire without its candle'); K.root.position.y = 0;
   const gate = K.root.children.find(m => m.name === 'keep-gate'), y = gate.position.y; K.gate(1); K.update(1 / 60, 6, me, 1); assert.ok(gate.position.y > y + 5); const out = K.root.children.find(m => m.name === 'keep-out'); K.inside(true); assert.equal(out.visible, false); K.inside(false); assert.equal(out.visible, true);
   K.dispose(); assert.equal(w.scene.children.length, 0); K.update(1 / 60, 7, me, 1); K.dispose();
+});
+test('over the lava it is a red evening at every hour and in every weather', () => {
+  for (const hour of [0, .1, .25, .4, .55, .7, .85, .95]) for (const wet of [{}, { mist: 1 }, { rain: 1 }, { storm: 1 }]) { const o = lightLike(), d = lightLike(); lightOf(o, d, hour, { demon: 1 }, wet); for (const k of ['fog', 'low', 'cl']) assert.ok(o[k].r > o[k].b * 1.7 && o[k].r > o[k].g * 1.7, `${k} at ${hour} ${JSON.stringify(wet)} ${o[k].getHexString()}`); }
 });
