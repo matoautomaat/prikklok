@@ -55,6 +55,13 @@ Work and pictures go to `$FORGE_OUT/<id>` (else the temporary folder). Flags: `-
 Everything in `made/gong.py` is our own shape. The paint reads two scans that are already in `../paint_forge/scans`: `rust.jpg` (ambientCG Rust004) and `leather.jpg` (ambientCG Leather026), both CC0.
 Anything else from outside: CC0 only, and write source and licence here.
 
+## Lessons from the Mooguard
+
+- `small=dict(near=.., far=..)` in `PACK` changes the light pack only: the crowd size of a figure with many loose pieces needs about 2,900 triangles, at 1,800 it loses its clothes.
+- A blade is drawn by hand (`cleaver()` in `mooguard.py`): the reducer eats a flat shape. The face must be one true plane with corners of its own, or it shades with a fold.
+- A regular pattern in the paint (a sine for grinding lines) looks like a fault of the shadow on a phone. Use noise.
+- `hold=` keeps flat pieces (blade, apron) in the far levels.
+
 ## Known limits
 
 - `human()` and `skull()` are a start, not a finished figure. The face is a plain mask: every new figure needs its own head work.
