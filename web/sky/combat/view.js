@@ -359,6 +359,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
       impact.draw(F, dt, options);
       if (!giants.ending(F.primary)) farewell.draw(F, dt, { low, reduced, height, chest: to(end, F.player, .96), leaves: e => !giants.is(e) && impact.deaths.leaving(e) });
     } else if (dying) impact.linger(dt, options);
+    if (!F) wicks?.draw(null, dt || 1 / 60, { low, reduced }); // WICKS: its music fades out when nobody fights any more
     if (F || drop.active || dying) {
       drop.draw(dt || (!F ? 1 / 60 : 0), ink, { low, reduced, calm: !!F && !F.result && F.enemies.some(e => !e.dummy && e.hp > 0) }); /* FINDS */ look.finish(); ink.finish(dt);
       if (!F && !drop.active && !impact.deaths.active) { ink.clear(); look.clear(); }

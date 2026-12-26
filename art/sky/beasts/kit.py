@@ -32,7 +32,7 @@ unit = lambda a: a/np.maximum(np.linalg.norm(a, axis=-1, keepdims=True), 1e-9)
 # ------------------------------------------------------------------ the raw shape
 class Shape:
     """V places (y from the ground, middle in x and z), U where on the picture, F triangles, W: which point is the same place, img the picture"""
-    def __init__(self, name, turn=0, tip=0):
+    def __init__(self, name, turn=0, tip=0, warp=None):
         b = open(f'{RAW}/{name}.glb', 'rb').read(); n = struct.unpack('<I', b[12:16])[0]; g = json.loads(b[20:20+n]); B = b[28+n:]
         view = lambda i: (lambda v: B[v.get('byteOffset', 0):v.get('byteOffset', 0)+v['byteLength']])(g['bufferViews'][i])
         def acc(i):
@@ -41,7 +41,7 @@ class Shape:
         p = g['meshes'][0]['primitives'][0]; V = acc(p['attributes']['POSITION']).astype(float); self.U = acc(p['attributes']['TEXCOORD_0']).astype(float); self.F = acc(p['indices']).astype(np.int64).reshape(-1, 3)
         for a, i, j in ((turn, 0, 2), (tip, 2, 1)):                     # turned round the upright axis; tipped with the nose up
             c, s = np.cos(np.radians(a)), np.sin(np.radians(a)); V[:, [i, j]] = np.c_[V[:, i]*c+V[:, j]*s, V[:, j]*c-V[:, i]*s]
-        lo, hi = V.min(0), V.max(0); self.V = V-[(lo[0]+hi[0])/2, lo[1], (lo[2]+hi[2])/2]; self.h = hi[1]-lo[1]
+        lo, hi = V.min(0), V.max(0); self.V = V-[(lo[0]+hi[0])/2, lo[1], (lo[2]+hi[2])/2]; self.h = hi[1]-lo[1]; self.V = self.V if warp is None else warp(self.V) # warp: moves the points, before anything is measured
         self.img = Image.open(io.BytesIO(view(g['images'][g['textures'][0]['source'] if 'textures' in g else 0]['bufferView']))).convert('RGB'); self.pix = np.asarray(self.img, float)/255
         _, at, self.W = np.unique(np.round(self.V*8192).astype(int), axis=0, return_index=True, return_inverse=True); self.W = self.W.ravel(); self.P = self.V[at]; self.FW = self.W[self.F]; self.F = self.F[(self.FW[:, 0] != self.FW[:, 1]) & (self.FW[:, 1] != self.FW[:, 2]) & (self.FW[:, 0] != self.FW[:, 2])]; self.FW = self.W[self.F]
         a, b2, c = (self.P[self.FW[:, i]] for i in range(3)); N = np.zeros_like(self.P); cr = np.cross(b2-a, c-a)
@@ -160,8 +160,8 @@ def levels(sh, targets):
 # ------------------------------------------------------------------ all of it, written down
 def small(a): a = np.asarray(a).astype(int); return ((a-np.r_[0, a[:-1]]) & 255).astype('u1').tobytes()
 def large(a): a = np.asarray(a).astype(int); d = (a-np.r_[0, a[:-1]]) & 65535; return (d & 255).astype('u1').tobytes()+(d >> 8).astype('u1').tobytes()
-def form(name, tall, bones, turn=0, tip=0, eye=None, eyew=(0.04, 0.05), eyeright=None, eyebone='head', lid=None, stiff=None, shine=None, glow=None, light=1.06, vivid=1.1, lift=0.6, soft=5, fat={}, near=5200, middle=2400, far=1100, quality=80, mid=0, more=None, size=512, paint=None):
-    sh = Shape(name, turn, tip); B = read_bones(bones); k = tall/sh.h; here = lambda a: (np.asarray(a, float)-[0, 0, mid])*k; eyes = find_eyes(sh, eye, eyew, bone=eyebone, right=eyeright) if eye is not None else []; assert len(B) <= 26, f'{len(B)} bones'
+def form(name, tall, bones, turn=0, tip=0, eye=None, eyew=(0.04, 0.05), eyeright=None, eyebone='head', lid=None, stiff=None, shine=None, glow=None, light=1.06, vivid=1.1, lift=0.6, soft=5, fat={}, near=5200, middle=2400, far=1100, quality=80, mid=0, more=None, size=512, paint=None, warp=None):
+    sh = Shape(name, turn, tip, warp); B = read_bones(bones); k = tall/sh.h; here = lambda a: (np.asarray(a, float)-[0, 0, mid])*k; eyes = find_eyes(sh, eye, eyew, bone=eyebone, right=eyeright) if eye is not None else []; assert len(B) <= 26, f'{len(B)} bones'
     J, w, full = weights(sh, B, stiff, eyes, soft, fat); lod = levels(sh, (near, middle, far)); I = np.concatenate(lod); used, first = np.unique(I, return_index=True); order = used[np.argsort(first)]; new = np.zeros(len(sh.V), int); new[order] = np.arange(len(order)); I = new[I]; W = sh.W[order]
     web, im = clean(sh, light, vivid, lift, size, quality, paint); C = sh.C[order]; P = sh.V[order]; step = tall/4000; Q = np.round((here(P)-(low := here(P).min(0)))/step).astype(int); N = sh.N[W]; a = np.abs(N).sum(1, keepdims=True); o = N[:, :2]/a
     o = np.where(N[:, 2:] < 0, (1-np.abs(o[:, ::-1]))*np.where(o < 0, -1, 1), o); o = np.round((o+1)*127.5).astype(int); uv = np.clip(np.round(sh.U[order]*4096), 0, 4095).astype(int); w8 = np.round(w[W][:, 1:]*32).astype(int)*8; w8 = np.minimum(w8, 255)
