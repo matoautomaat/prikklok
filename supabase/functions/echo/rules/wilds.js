@@ -30,7 +30,7 @@ export const BANDS = {
     meadow: [2, 4, null, 'meadow*'], grove: [5, 7, null, 'grove*'], falls: [8, 10, null, 'falls*'], ember: [11, 13, null, 'ember*'], crags: [14, 16, null, 'crags*'], moon: [17, 19, null, 'moon*'],
   },
   bellwater: {
-    bw_wharf: [5, 7, null, 'by bank bend dune weir'], bw_marsh: [8, 10, null, 'marsh reeds edge'], bw_grove: [11, 13, null, 'maple leaves row bush'], bw_bridge: [14, 16, null, 'ford'],
+    bw_wharf: [5, 7, null, 'by bank bend dune weir'], bw_marsh: [8, 10, null, 'marsh reeds edge'], bw_spire: [8, 10, null, 'spire_sand spire_ledge'], bw_grove: [11, 13, null, 'maple leaves row bush'], bw_bridge: [14, 16, null, 'ford'],
     foot: [17, 19, ['Under the Cliff', '崖下'], 'under foot far'], bw_shelf: [20, 22, null, 'mist shelf'], bw_bells: [23, 25, null, 'north'],
   },
   haunt: {
