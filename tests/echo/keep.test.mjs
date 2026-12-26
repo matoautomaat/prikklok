@@ -95,3 +95,18 @@ test('on the real ground: every group stands whole on its slab, every lord in it
   }
   for (const q of COURTS) { const w = giantFor({ lair: { id: q.id, at: T0 }, giants: {} }, q.id, T0, {}); const F = run(openSetup(C, at([w]), { at: T0, start: q.stand, animals: [{ id: q.id, x: q.x, y: q.y, z: q.z, yaw: q.yaw }] }), q.half, q, q.id); if (process.env.TELL) console.log(q.id, F.result, Math.round(F.t)); }
 });
+test('a lord on the real ground is paid once by the real service, and a win with a life that was refilled is not', async () => {
+  const { makeCourse } = await import('../../web/sky/places/castle.js'), C = makeCourse(), { COURTS } = await import('../../web/sky/echo/rules/keep_places.js'), q = COURTS[0];
+  const gear = Object.fromEntries(['helmet', 'chest', 'gloves', 'boots', 'necklace', 'ring', 'artifact', 'cloak', 'offhand'].map(k => [k, k + 5])); gear.weapon = 'sword5';
+  const go = async cheat => {
+    const G = { now: T0, db: memoryDb() }; G.core = createCore(G.db, undefined, async () => serverEngine); G.run = (action, args = {}) => G.core.run({ staff: 'me', action, args: copy(args), now: G.now, roll: () => .4 }); const m = new Map(), store = createStore({ call: G.run, id: 'me', store: { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) }, C, clock: () => G.now, patience: [4, 8] });
+    await store.do('start', { species: 'porsela' }); await store.do('hero', { enter: true }); const me = () => G.db.S.players.me; me().hero = Object.assign(heroOf({}), { level: 60, wins: 99, ...(cheat ? {} : { gear, bag: Object.values(gear), found: Object.values(gear) }) });
+    const ticket = ids => store.do('hunt', { ready: true, land: 'castle', version: HUNT_VERSION, map: C.seed, ids });
+    await assert.rejects(ticket([q.id]), code('far')); await store.do('lair', { id: q.id }); const a = await ticket([q.id]);
+    const d = beginOpen(store, { C, player: Object.assign(newRunner('me'), { ...q.stand, vx: 0, vz: 0, ground: true }), ticket: { hunt: a.hunt, setup: a.setup }, animals: [{ id: q.id, x: q.x, y: q.y, z: q.z, yaw: q.yaw }], at: G.now }), { F } = d;
+    for (let i = 0; i < 60 * 175 && !F.result; i++) { const p = F.player, e = F.enemies.filter(o => o.hp > 0).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0], yaw = Math.atan2(e.x - p.x, e.z - p.z), far = Math.hypot(e.x - p.x, e.z - p.z) > 2; if (cheat) F.hero.hp = F.hero.max; d.step({ x: far ? Math.sin(yaw) : 0, z: far ? Math.cos(yaw) : 0, aim: yaw, attack: i % 9 === 0, dodge: i % 52 === 0 }); }
+    G.now += Math.ceil(F.frame / 60 * 1000) + 200; const xp = me().hero.xp, out = await d.finish().catch(e => ({ code: e.code })); store.close(); return { F, out, me: me(), xp };
+  };
+  const won = await go(false); assert.equal(won.F.result, 'win'); assert.ok(won.out.won && won.out.first && won.out.heroXP > 0 && won.out.core > 0, JSON.stringify(won.out)); assert.equal(won.me.giants.knell.n, 1); assert.ok(won.me.hero.wins === 100);
+  const no = await go(true); assert.equal(no.F.result, 'win'); assert.equal(no.out.code, 'bad'); assert.equal(no.me.giants.knell.n, 0); assert.equal(no.me.hero.xp, no.xp);
+});
