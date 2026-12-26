@@ -128,6 +128,7 @@ export const FILES = {
   'masker.pack': '75ee0fe84a3q9s',
   'more.pack': '44547483deew3e',
   'moves.pack': 'd6d8aa14873psi',
+  'music/coral_nights.mp3': 'c242b2f26fr57o',
   'nature/cliff.webp': 'f73be4b63811hq',
   'nature/cliff_s.webp': '4ad3399542lsq',
   'nature/grass.webp': '91e81ed5a91hj6',
