@@ -26,12 +26,12 @@ export function createNumbers({ field, camera, settings, clock = () => performan
     // Burning ticks beside a burning number: count on in the one that is still there.
     // Light cuts too: one number that grows, not three that hide the animal.
     const same = (kind === 'tick' || !kind && e.combo) && list.find(m => m.id === id && m.kind === kind && now - m.start < (kind ? 420 : JOIN));
-    const heap = tens && e.type === 'hit' && list.find(m => m.id === id && now - m.start < HEAP);
-    if (heap) { heap.sum += e.amount; if (kind && kind !== 'tick' && heap.kind !== 'last') { heap.kind = kind; heap.el.className = 'rt-number hit ' + kind; } heap.el.textContent = text(heap.sum); return; }
+    const heap = tens && e.type === 'hit' && list.find(m => m.id === id && now - m.start < HEAP); // WICKS
+    if (heap) { heap.sum += e.amount; if (kind && kind !== 'tick' && heap.kind !== 'last') { heap.kind = kind; heap.el.className = 'rt-number hit ' + kind; if (BIG.has(kind)) { heap.life = LIFE; heap.el.style.color = ''; } } heap.el.textContent = text(heap.sum); return; }
     if (same) { same.sum += e.amount; if (!kind) same.start = now - same.life * .07; same.el.textContent = text(same.sum); return; }
     // Which one makes room: one that is over, else the oldest small one of this body (four is enough), else the oldest small one, a big one last.
-    const left = o => BIG.has(o.kind) && now - o.start < o.life ? 1 : 0, first = l => l.reduce((a, b) => (left(a) - left(b) || a.start - b.start) <= 0 ? a : b), own = list.filter(o => o.id === id && now - o.start < o.life);
-    let m = own.length >= EACH ? first(own) : list.find(o => now - o.start >= o.life) || (list.length < (tens ? CROWD : SLOTS) ? null : first(list));
+    const lives = o => now - o.start < o.life, left = o => BIG.has(o.kind) && lives(o) ? 1 : 0, first = l => l.reduce((a, b) => (left(a) - left(b) || a.start - b.start) <= 0 ? a : b), own = list.filter(o => o.id === id && lives(o)), all = list.filter(lives);
+    let m = own.length >= EACH ? first(own) : all.length >= (tens ? CROWD : SLOTS) ? first(all) : list.find(o => !lives(o));
     if (!m) { const el = document.createElement('span'); field.append(el); list.push(m = { el }); }
     const s = e.to && BY_ID[e.to.species]?.stages[e.to.stage ? 1 : 0], side = e.type === 'hit' ? list.find(o => o !== m && o.id === id && now - o.start < 420)?.side || aside(e) : 1;
     for (const o of list) if (o !== m && o.id === id && o.side === side && now - o.start < o.life) o.up += room({ kind });

@@ -49,7 +49,7 @@ const SHAPE = {
 };
 export function meshOf(i) { const f = SHAPE[i.slot]; if (!f) return weapon(i.family, i.tint); const F = forge(); f(F, i.tint); return F.build('item-' + i.family); }
 // how a thing lies in its picture: turned round its length, and leaning
-const LIE = { shield: [.45, .08], helmet: [.5, 0], chest: [.4, 0], gloves: [.18, .1], boots: [.75, 0], necklace: [0, 0], ring: [.55, .12], artifact: [.35, 0], cloak: [.25, 0], bow: [PI / 2, -.62], book: [.5, -.16], gauntlets: [.5, -.35], hammer: [.35, -.72], staff: [.5, -.78], dual: [.5, -.6] };
+const LIE = { shield: [.45, .08], helmet: [.5, 0], chest: [.4, 0], gloves: [.18, .1], boots: [.75, 0], necklace: [0, 0], ring: [.55, .12], artifact: [.35, 0], cloak: [.25, 0], bow: [PI / 2, -.62], book: [.5, -.16], gauntlets: [.5, -.35], hammer: [.35, -.72], staff: [.5, -.78], dual: [.5, -.6], wand: [.5, -.7] };
 
 const kept = new Map();
 function paint(id) {

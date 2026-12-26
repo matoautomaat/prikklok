@@ -39,6 +39,7 @@ const BASES = {
   hammer: ['Hammer', '战锤', { attack: 0.12, staggerResist: 0.1, attackSpeed: -0.06 }],
   gauntlets: ['Fists', '拳套', { leech: 0.025, attackSpeed: 0.06 }],
   book: ['Spellbook', '魔典', { cdr: 0.08, elemental: 0.04 }],
+  wand: ['Wand', '魔杖', { elemental: 0.05, attackSpeed: 0.03 }], // combat/rt_wand.js
   offhand: ['Shield', '盾', { defence: 0.05 }],
   helmet: ['Helmet', '盔', { hp: 8 }],
   chest: ['Breastplate', '铠', { defence: 0.035 }],
@@ -60,6 +61,7 @@ const HANDLING = {
   hammer: ['A heavy blow up close. A blow against you shakes you less.', '近身重击，受击时不易失衡。'],
   gauntlets: ['Fight up close and win health back with fast strikes.', '贴身快攻，命中时回复生命。'],
   book: ['Fire off shadows and use your powers again sooner.', '发射暗影，缩短技能冷却时间。'],
+  wand: ['Three quick bolts, then a big one. Its light is your own element, and your other hand can carry a shield.', '三道快击后接一记重击。光芒随你的属性变化，另一只手还能持盾。'],
   offhand: ['Start with a shield. You also take less damage after it breaks.', '开战时获得护盾，护盾破碎后仍能减伤。'],
   helmet: ['Start the fight with more health.', '提高生命上限。'],
   chest: ['Every hit costs you less health.', '每次受击损失的生命减少。'],
@@ -103,6 +105,7 @@ special('storm', 'dual', ['Windcaller', '唤风者'], ['Leaves a thundercloud be
 special('blood', 'katana', ['Blood Moon', '血月'], ['The last strike of a combo heals you.', '完成连击可回复生命。'], '#e64564', 5);
 special('celestial', 'spear', ['Heaven\'s Spear', '天穹枪'], ['Attack from the air and call up ghost spears.', '空中攻击召唤幻影长枪。'], '#e8ffff', 6);
 special('echo', 'sword', ['Echo Blade', '回响剑'], ['A phantom repeats your strike once.', '幻影会重复一次斩击。'], '#89f5dc');
+special('comet', 'wand', ['Falling Star', '流星杖'], ['The big bolt breaks into two sparks that find others.', '重击会裂成两点星火，追向其他敌人。'], '#ffd27a');
 special('titan', 'chest', ['Armor of the Sovereign', '君主战甲'], ['Forged from the ring of the Iron Sovereign.', '以钢铁君主的光环铸成。'], '#984eff', 7, { defence: 0.08, staggerResist: 0.12 });
 
 export const unlockAt = opensAt;
@@ -110,7 +113,7 @@ export const unlocked = (h, id) => ownsSpell(h, id) && mayUse(h.who, id); // you
 export const nextXP = level => level >= 60 ? 0 : Math.round(40 + 15 * level + 1.25 * level * level); // the owner, 25-12: levelling went far too fast. About 2 wins of your own level at the start, 6 at level 10, 11 at 20, 20 at 35
 export function heroOf(state) {
   if (state?.hero) return state.hero;
-  const bag = ['sword0', 'staff0', 'bow0', 'offhand0', 'boots0', 'cloak0'];
+  const bag = ['sword0', 'staff0', 'bow0', 'offhand0', 'boots0', 'cloak0', 'wand0'];
   return {
     level: 1, xp: 0, next: nextXP(1), gear: { weapon: 'sword0' }, bag, found: bag.slice(), favorites: [],
     skills: STARTER_SETS[0].slice(), sets: STARTER_SETS.map(s => s.slice()), mastery: {}, uses: {},
@@ -272,7 +275,7 @@ export function gain(h, n) {
 }
 const SPOILS = { raijin: 'thunder', nian: 'infernal', krakel: 'moon', diepbek: 'winter', donderwiek: 'storm', holle: 'void', sovereign: 'celestial' };
 const SPOIL_OF = Object.fromEntries(Object.entries(SPOILS).map(([boss, id]) => [id, boss]));
-const RARE = ['echo', 'blood', 'phoenix'];
+const RARE = ['echo', 'blood', 'phoenix', 'comet'];
 const pools = TIERS.map((_, i) => Object.keys(ITEMS).filter(id => ITEMS[id].rarity === i && !ITEMS[id].perk && ITEMS[id].slot !== 'cloak'));
 // Who drops what (the owner, 25-12). An ordinary animal: now and then something green, never better. A difficult one: more often, and from blue up.
 // A giant: always, from the high kinds. Your very first win gives something green for certain.
@@ -336,7 +339,8 @@ function crown(h) {
 // A Raijin caught in those days is no victory: stage 0 stays stage 0. -> true when something changed
 export function mendHero(h) {
   if (h && h.next !== nextXP(h.level)) h.next = nextXP(h.level); // a level asks more than it did before 25-12-2026: you keep every level and every point
-  if (!h || h.quest >= 3 || !(h.quest === 2 || h.quest === 1 && h.bosses?.sovereign > 0)) return false;
+  const wand = !!h && !h.found.includes('wand0'); if (wand) { h.found.push('wand0'); if (!h.bag.includes('wand0')) h.bag.push('wand0'); } // since 26-12-2026 everybody has a first wand, also who began before; once: taken apart it stays so
+  if (!h || h.quest >= 3 || !(h.quest === 2 || h.quest === 1 && h.bosses?.sovereign > 0)) return wand;
   crown(h);
   return true;
 }

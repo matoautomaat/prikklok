@@ -10,6 +10,7 @@ import { armory } from './view_carry.js';
 import { createInk, INK } from './view_ink.js';
 import { createMarks } from './view_marks.js';
 import { createGround, signsOf } from './view_ground.js'; // MARKS
+import { createWand } from './view_wand.js';
 import { sound } from './view_sound.js';
 import { express } from './view_beast.js';
 import { createImpact } from './view_impact.js';
@@ -36,7 +37,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
   const ink = createInk(w.scene, w.camera), marks = createMarks(w.scene, floor);
   const player = createPose(), gear = armory(you), music = sound(audio, side), costume = regalia(w, you, beast);
   const drop = createDrop(w.scene, music), magic = magicView(w.scene, you, ink);
-  const muzzle = V();
+  const muzzle = V(), wand = createWand(ink, w.camera, floor);
   // Which side of the picture somebody is on. Behind: outside your half of the world, and not in the picture either.
   function side(e) {
     if (!e || !w.camera || !Number.isFinite(e.x)) return null;
@@ -51,7 +52,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
   const spells = createSpells({ w, look: w.look, scene: w.scene, camera: w.camera, you, beast, floor, ink, cam, input }), voices = createSpellSound(audio); // SPELLS-1
   const steps = createDodge({ ink, you, floor, camera: w.camera }), judge = createReader(); let countered = -1; // DODGE
   const tricks = createTricks({ ink, camera: w.camera }); // HIT
-  const wicks = w.hall ? createWicks({ hall: w.hall, beast, floor, camera: w.camera, audio, ink }) : null; // WICKS: only in the dark halls (echo/wicks)
+  const wicks = w.hall ? createWicks({ hall: w.hall, beast, floor, camera: w.camera, cam, audio, ink }) : null; // WICKS: only in the dark halls (echo/wicks)
   const flashes = Array.from({ length: 48 }, () => ({ time: 0, event: null }));
   let age = 0, prev = null, next = 0, extra, low, reduced, signs = 'b';
   function pose(fight, X, dt, options = {}) {
@@ -142,6 +143,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
       case 'shield': case 'heal': case 'protected': lookShield(e); ink.burst(a, ice, 16, .94, 1); spark(e, .41); break;
       case 'arc':
         { const B = helper(e.by, prev.player); if (B && !B.busy) B.do('call'); } // you see who it was
+        if (e.bolt) { wand.land(e, a); if (e.bolt === 4) ink.burst(a, col, reduced ? 4 : 10, 1.3, 5); break; } // WAND
         if (e.element === 'lightning') {
           ink.burst(a, 0xcbf9ff, 11, 1.14, 2);
           if (!e.combo && e.from === prev.player && you.bones) ink.burst(you.bones.hand_l.getWorldPosition(a), ice, 6, .59, 2);
@@ -309,7 +311,8 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
   function courier(F, m, options) {
     const h = F.hero, p = F.player, A = h.action;
     const family = options.stats?.family;
-    if (m && (family === 'staff' || family === 'book' || family === 'bow')) { ranged(F, m, family); if (family !== 'bow' || m.parent === you.bones?.hand_r) shot(F, options.stats); }
+    if (m && family === 'wand') { m.updateWorldMatrix(true, false); const e = F.target?.hp ? F.target : null; if (!h.rage) wand.draw(F, m, muzzle, e ? torso(end, e) : null, options.stats, low); }
+    else if (m && (family === 'staff' || family === 'book' || family === 'bow')) { ranged(F, m, family); if (family !== 'bow' || m.parent === you.bones?.hand_r) shot(F, options.stats); }
     else if (m) sword(F, m, options.stats);
     if (h.dodge) {
       for (let j = 0; j < 5; j++) {
@@ -378,8 +381,9 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
       impact.draw(F, dt, options);
       if (!giants.ending(F.primary)) farewell.draw(F, dt, { low, reduced, height, chest: to(end, F.player, .96), leaves: e => !giants.is(e) && impact.deaths.leaving(e) });
     } else if (dying) impact.linger(dt, options);
+    if (!F) wicks?.draw(null, dt || 1 / 60, { low, reduced }); // WICKS: its music fades out when nobody fights any more
     if (F || drop.active || dying) {
-      drop.draw(dt || (!F ? 1 / 60 : 0), ink, { low, reduced, calm: !!F && !F.result && F.enemies.some(e => !e.dummy && e.hp > 0) }); /* FINDS */ look.finish(); ink.finish(dt);
+      drop.draw(dt || (!F ? 1 / 60 : 0), ink, { low, reduced, calm: !!F && !F.result && F.enemies.some(e => !e.dummy && e.hp > 0) }); /* FINDS */ wand.step(dt, low); look.finish(); ink.finish(dt);
       if (!F && !drop.active && !impact.deaths.active) { ink.clear(); look.clear(); }
     }
     marks.finish(); knock.update(F, !dt);

@@ -67,6 +67,9 @@ const PAINT = `
   float ebRim = 0.0;
   if ( ebEnd.x > 0.0 ) { float f = dot( ebO, ebEndA.xyz ) + ebEndA.w; if ( ebEndC.a < 0.0 ) f = abs( f ); f += ebEnd.z * ebNoise( ebO ); if ( f < ebEnd.x ) discard; ebRim = 1.0 - smoothstep( 0.0, ebEnd.w, f - ebEnd.x ); }
   float ebClear; vec3 ebC = ebSkin( ebClear ); bool ebLine = ebM.z > 0.5;
+#ifdef DOUBLE_SIDED
+  if ( ebLine && ! gl_FrontFacing ) discard; // the dark line stays a line
+#endif
   { float l = dot( ebC, vec3( 0.2126, 0.7152, 0.0722 ) ), h = max( ebC.r, max( ebC.g, ebC.b ) ), z = ( h - min( ebC.r, min( ebC.g, ebC.b ) ) ) / max( h, 0.01 ); ebC = mix( ebC, ebTint.rgb * l, ebTint.a * smoothstep( 0.12, 0.6, z ) * ( 1.0 - ebClear ) ); } // another hue: what is white stays white
   diffuseColor.rgb = ebC;`;
 // after the light of look.js: `alb col lit sun shade N E L` are its own names
@@ -96,6 +99,7 @@ export function createSkin(look) {
       ebMc: { value: v3([0, 1e3, 0]) }, ebMr: { value: v3([1, 0, 0]) }, ebMu: { value: v3([0, 1, 0]) }, ebMn: { value: v3([0, 0, 1]) }, ebMi: { value: col(O?.color || '#5A1C24') }, ebMt: { value: col(O?.tongue || '#E8837A') },
     };
     if (O) { const a = (O.up ?? 0) * Math.PI / 180, w = O.w; U.ebMc.value.set(...O.at); U.ebMr.value.set(1 / w, 0, 0); U.ebMu.value.set(0, Math.cos(a), -Math.sin(a)).divideScalar(O.h ?? w); U.ebMn.value.set(0, Math.sin(a), Math.cos(a)).divideScalar(O.deep ?? w * 1.5); }
+    if (form.both) m.side = 2; // seen from both sides (`both` in its file): the inside of a robe, a wing of one layer
     m.onBeforeCompile = function (p) {
       base.onBeforeCompile.call(this, p); Object.assign(p.uniforms, U); const full = p.fragmentShader.includes(COMPOSE);
       p.vertexShader = p.vertexShader.replace('#include <common>', `#include <common>\n${VERT_PARS}`).replace('#include <begin_vertex>', '#include <begin_vertex>\n ebO = position; ebUv = uv; ebM = mat;').replace('#include <skinning_vertex>', '#include <skinning_vertex>\n if ( ebHand.w > 0.0 ) { vec3 kh = transformed - ebHand.xyz; transformed -= normalize( objectNormal ) * ebHand.w * exp( - dot( kh, kh ) * 260.0 ); }').replace('#include <project_vertex>', HULL);
