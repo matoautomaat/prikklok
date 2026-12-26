@@ -9,7 +9,7 @@ export const INK = { physical: 0xffe6a3, lightning: 0x168fff, water: 0x49dcff, f
 export function createInk(scene, camera) {
   const geo = new T.BufferGeometry(), pos = new T.BufferAttribute(new Float32Array(cap * 3), 3).setUsage(T.DynamicDrawUsage);
   const rgba = new T.BufferAttribute(new Float32Array(cap * 4), 4).setUsage(T.DynamicDrawUsage);
-  geo.setAttribute('position', pos); geo.setAttribute('color', rgba);
+  geo.setAttribute('position', pos); geo.setAttribute('color', rgba); geo.setDrawRange(0, 3); // nothing yet: the whole row was drawn, unseen, until the first fight
   const mat = new T.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: T.DoubleSide, toneMapped: false });
   mat.forceSinglePass = true;
   const mesh = new T.Mesh(geo, mat);
