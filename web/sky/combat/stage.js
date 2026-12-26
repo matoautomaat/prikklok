@@ -117,7 +117,7 @@ export function createStage({ w, you, at, audio, settings, beasts = null, zh = f
     const enemies = show.list.map(([x, z, k = 1], i) => ({ id: 'stage-' + i, x: at.x + x, y: at.y, z: at.z + z, yaw: PI, ...(s.foe ? { species: s.foe, level: s.level || 5, temper: 'calm' } : { species: 'strawman', family: 'straw', dummy: !s.loose, level: 1 }) }));
     if (!enemies.length) enemies.push({ id: 'stage-far', species: 'strawman', family: 'straw', dummy: true, level: 1, x: at.x, y: at.y - 40, z: at.z + FAR, yaw: PI });
     const st = { ...base, skills: [id, ...(base.skills || []).filter(k => k !== id)].slice(0, 4), ranks: { ...base.ranks, [id]: show.id ? rank : base.ranks?.[id] || 1 }, crit: s.crit === true ? 1 : 0, perk: null, form: false };
-    const F = show.F = createCombat({ player: p, enemies, floor: () => at.y, seed: 11 + show.round * 7, stats: st, companions: s.friend ? [{ id: 'stage-friend', species: s.friend, level: 7, x: at.x + 1.3, y: at.y, z: at.z - .1 }] : [] });
+    const F = show.F = createCombat({ player: p, enemies, floor: () => at.y, seed: 11 + show.round * 7, stats: st, companions: s.friend ? [{ id: 'stage-friend', species: s.friend, level: 7, x: at.x + 1.3, y: at.y, z: at.z - .1 }] : [] }); F.stage = true; // THUNDER: a small place, so a small dragon
     F.practice = true;
     for (const e of F.enemies) { e.hp = e.max = LIFE; e.rest = s.rest ?? (s.foe ? .3 : 9); if (s.still) e.stationary = true; }
     if (s.says !== 'charge') for (const k in F.hero.charge) F.hero.charge[k] = needOf(+k, st.cdr) * storeOf(+k); if (s.hp) F.hero.hp = round(F.hero.max * s.hp); if (s.friend) for (const c of F.companions) c.next = .25;
