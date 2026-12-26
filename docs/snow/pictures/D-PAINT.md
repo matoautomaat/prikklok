@@ -21,3 +21,18 @@ Files: `castle.js` outside, `castle_inside.js` inside (another builder), `castle
 `d_joined_low.jpg`: front, hall, sky terrace, noon and night. `d_melt_low.jpg`: melting at 15, 45, 62, 76, 88 and 93 %.
 `seen.js` leaves out triangles that look away from the camera, once the palace stands. Low, everything together: gate 56 calls / 97k (box of 8 m), beach 62 / 114k, hall 53 / 108k, sky terrace 66 / 123k (box of 8 m), film T 96 59 / 124k, from behind 72 / 134k (aim 130k; about 104k of it is the world around it).
 Medium not measured again after the join. Melting was looked at in still pictures, not as it runs.
+
+## With the newer inside (31e17ff9)
+
+`d_inside_film.jpg`: left low by noon, right medium at night: hall, great lamp, spiral, sky terrace, slide; then the film at T 58, 64, 66.6 and 70. The plants through the hall floor are the old land of this test page.
+
+| calls / triangles, everything together | low | medium |
+|---|---|---|
+| hall | 53 / 104k | 77 / 182k |
+| spiral | 49 / 98k | 73 / 176k |
+| sky terrace | 66 / 120k | 92 / 200k |
+| gate | 56 / 95k | 80 / 173k |
+| from behind | 71 / 134k | 97 / 213k |
+| film T 66 / T 70 | 124k / 132k | 203k / 210k |
+
+On medium the test page once reloaded itself after eleven pictures; the cause is not known, two pictures were made again in a new page.
