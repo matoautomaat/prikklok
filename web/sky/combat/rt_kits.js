@@ -68,10 +68,10 @@ export const GIANTS = {
     [[2, 12, 'C', 'pounce32 24 swoop!', 60], [0, 5.4, '', 'claw30 20 back28', 52], [3, 14, 'S', 'spit30 24 gale!', 58], [3, 14, 'L', 'lob30 26 hail!', 62]],
     [[2, 14, 'S', 'line28 20 line26 26 flash!', 60], [2, 12, 'C', 'pounce28 26 plunge!', 66], [3, 14, 'H', 'storm! 30 swoop!', 70], [0, 9, 'L', 'gale! 28 plunge!', 70], [0, 5.4, '', 'claw26 16 back26 24 thump28', 52]],
     [[2, 14, 'H', 'thunder! 30 swoop!', 70], [2, 12, 'C', 'pounce28 24 pounce28 28 plunge!', 72], [3, 14, 'S', 'hail! 28 flash!', 66], [0, 9, 'L', 'final! 34 over!', 78], [0, 5.4, '', 'claw26 16 back24 22 claw26', 50]]),
-  holle: g(3.6, 2.2,
+  holle: g(3.6, 2.2, // MOUNTAIN: act 1 its glaive, one blow at a time; act 2 its moon; act 3 all of it, faster (rt_mountain.js)
     [[0, 6, '', 'claw30 22 back28', 54], [0, 6.5, 'H', 'claw30 24 scythe!', 66], [3, 14, 'S', 'line32 26 ray!', 58], [0, 5, 'L', 'shove32 24 quake!88', 64]],
-    [[3, 14, 'S', 'spit30 24 lance!', 60], [0, 6, 'L', 'claw30 24 void!88', 74], [0, 6, 'H', 'back30 24 crush!', 66], [3, 12, 'C', 'dash32 24 claw30', 56]],
-    [[3, 14, 'S', 'line30 24 line28 28 ray!', 60], [0, 6.5, 'H', 'claw28 20 back28 28 scythe!', 70], [3, 14, 'L', 'lob30 26 orbit!', 66], [0, 6, '', 'shove30 26 void!', 74]]),
+    [[2, 14, 'S', 'crosses!', 72], [0, 9, 'H', 'halves!', 74], [3, 14, 'S', 'spit30 22 lance!', 60], [0, 6, 'L', 'claw28 18 back26 26 void!88', 74], [3, 14, 'C', 'dash32 22 claw28 26 orbit!', 70], [0, 6, '', 'claw28 16 back26 16 claw26 18 shove28', 58]],
+    [[2, 14, 'S', 'crosses! 28 dash30 18 claw24', 78], [0, 9, 'H', 'halves! 26 claw26 16 back24', 76], [3, 14, 'S', 'line28 20 line26 26 ray!', 66], [0, 6.5, 'H', 'claw26 16 back24 16 claw24 26 scythe!', 74], [3, 14, 'L', 'lob28 24 orbit!', 68], [0, 6, 'L', 'back26 16 shove26 26 void!', 74]]),
   plough: g(3.8, 2.3, // MAPLE PLOUGH: far it runs, close it cuts and stamps; from act 2 on every blow brings the next one with it (HARDER)
     [[3, 20, 'C', 'furrow!', 62], [0, 5, 'H', 'gash! 32 gash!', 62], [0, 4.8, '', 'nip32 28 rootstomp!', 64], [2, 14, 'L', 'furrow! 34 rootstomp!', 72]],
     [[3, 20, 'C', 'furrow! 26 furrow! 30 gash!', 74], [0, 5, 'H', 'gash! 28 gash! 32 rootstomp!', 68], [0, 6, 'L', 'nip30 24 rootstomp! 32 furrow!', 70], [0, 12, 'S', 'acre! 34 gash!', 74]], // AUTUMN
@@ -105,6 +105,6 @@ const STYLE = {
   croaker: [{ keep: 5.2, gait: 1.7, wait: [56, 86] }, { keep: 5.6, gait: 2, wait: [48, 76] }, { keep: 5, gait: 2.3, wait: [42, 66] }], // PEARL CROAKER
   bellhart: [{ keep: 4.6, gait: 2.7, wait: [46, 70] }, { keep: 5.4, gait: 3, wait: [28, 46] }, { keep: 6, gait: 3.4, wait: [18, 34] }], // BELLHART
   skerrok: [{ keep: 4.4, gait: 2.1, wait: [56, 88] }, { keep: 4.8, gait: 2.4, wait: [48, 78] }, { keep: 5, gait: 2.8, wait: [40, 64] }], // SKERROK
-  holle: [{ keep: 3.4, gait: 1.8, wait: [56, 88] }, { keep: 5.4, gait: 2.8 }, { keep: 3.4, gait: 2.2, wait: [40, 66] }],
+  holle: [{ keep: 3.4, gait: 1.8, wait: [44, 68] }, { keep: 4.6, gait: 2.8, wait: [26, 42] }, { keep: 3.4, gait: 2.8, wait: [14, 26] }],
 };
 for (const [id, l] of Object.entries(STYLE)) l.forEach((s, i) => Object.assign(GIANTS[id][i], s));
