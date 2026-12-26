@@ -121,6 +121,7 @@ export function createLand(K) {
   const pg = own(new THREE.InstancedBufferGeometry()); pg.setAttribute('position', new THREE.Float32BufferAttribute([-1.3, 0, -1.3, 1.3, 0, -1.3, 1.3, 0, 1.3, -1.3, 0, 1.3], 3)); pg.setIndex([0, 2, 1, 0, 3, 2]); const iP = new THREE.InstancedBufferAttribute(new Float32Array(PRINTS * 4), 4).setUsage(THREE.DynamicDrawUsage), iS = new THREE.InstancedBufferAttribute(new Float32Array(PRINTS * 3).fill(-99), 3).setUsage(THREE.DynamicDrawUsage); pg.setAttribute('iP', iP); pg.setAttribute('iS', iS); pg.instanceCount = PRINTS;
   const now = { value: 0 }, feet = new THREE.Mesh(pg, own(new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { now, night: LU.night }, ...PRINT }))); feet.name = 'footprints'; feet.frustumCulled = false; feet.renderOrder = 3; G.add(feet);
   const N = 18, L = lights(B, LU, N); L.mesh.name = 'frost light'; L.mesh.renderOrder = 6; w.scene.add(G);
+  let below = null, under = false; const deep = on => { if (on === under) return; under = on; if (!below?.length) { below = []; const t = w.scene.getObjectByName('turtle'); for (const k of ['lt_limbs', 'lt_head']) { const o = t?.getObjectByName(k); if (o) below.push(o); } } for (const o of below) o.visible = !on; }; // on the shore of the bay the turtle's head and legs lie under the land: not drawn
   const rim = lower(w.scene), solid = K.solids?.add(solidsOf(at));
 
   // Tove on her dune, with the few things she has there
@@ -142,7 +143,7 @@ export function createLand(K) {
     },
     update(dt) {
       if (dead) return; T += dt; now.value = T; const x = me.x - H.x, z = me.z - H.z, d = hypot(x, z), far = d > 52, night = LU.night.value, near = d < 46, dT = hypot(me.x - dune.x, me.z - dune.z);
-      snow.far(far); bay.update(dt, T, d); trees.far(far); stone.visible = d < 60; drift.visible = near && !K.still; feet.visible = d < 40 && next > 0; trees.o.castShadow = !low && !far; things.visible = dT < 46;
+      deep(d < 42 && me.y > -.5 && me.y < 26); snow.far(far); bay.update(dt, T, d); trees.far(far); stone.visible = d < 60; drift.visible = near && !K.still; feet.visible = d < 40 && next > 0; trees.o.castShadow = !low && !far; things.visible = dT < 46;
       auTo = max(wideTo, night > .35 ? 1 : 0); au += (auTo - au) * min(1, dt * .5); U.aurora.value = au * (K.still ? .8 : 1); wide.value += (wideTo - wide.value) * min(1, dt * .4); sky.visible = au * night > .02 && (d < 150 || wideTo > 0);
       U.castle.value += (castle - U.castle.value) * min(1, dt * 1.5); U.up.value = up; U.wet.value = wet; U.glow.value = gl; seam.visible = gl > .001 && d < 70;
       if (d < 38 || me.y > -3) A.prints(0, me.x, me.z, me.yaw ?? 0, dt);
@@ -154,7 +155,7 @@ export function createLand(K) {
       if (dT < 44 && !figures.tove && !coming) coming = people().catch(e => { console.warn('sky: snow, she is not there', e?.message); }); const v = figures.tove; if (v) { v.show(dT < 50); if (dT < 50) { if (dT < 9) v.look(me.x, me.y + 1.5, me.z); else v.look(null); if ((wave_ -= dt) < 0) { wave_ = stage === 'castle' ? 7 : 24; if (dT < 22 || stage === 'castle') v.play('wave', { once: true }); } folk.update(dt); } }
       if (count-- > 0) return; count = 20; let c = 0, t = 0; G.traverseVisible(o => { if (o.isMesh || o.isPoints) { c++; if (o.isMesh) t += (o.geometry.index?.count ?? 0) / 3 * (o.geometry.isInstancedBufferGeometry ? o.geometry.instanceCount : 1); } }); A.calls = c; A.tris = t; void calls;
     },
-    dispose() { if (dead) return; dead = true; if (solid !== undefined) K.solids.drop(solid); for (const f of rim) f(); if (figures.tove) { figures.tove.show(false); folk.dispose(); figures.tove = null; } G.removeFromParent(); L.mesh.dispose?.(); B.dispose(); },
+    dispose() { if (dead) return; dead = true; deep(false); if (solid !== undefined) K.solids.drop(solid); for (const f of rim) f(); if (figures.tove) { figures.tove.show(false); folk.dispose(); figures.tove = null; } G.removeFromParent(); L.mesh.dispose?.(); B.dispose(); },
   };
   A.update(0); return A;
 }
