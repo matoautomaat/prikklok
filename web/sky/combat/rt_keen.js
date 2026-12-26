@@ -3,7 +3,7 @@
 //   heavy   more often a string with its clear, heavy blow in it
 //   force   what a blow does to you
 // k: grows from level FROM to FULL, the very first animals notice nothing. up: 0 at your own level, 1 when it is five levels above you (the red number on its name); it counts in full from your own level NEW + 1.
-// Not for giants, helpers, practice and Lantern Deep: they have their own measure. No clock, no chance of its own.
+// Not for giants, helpers, practice, the examples of the skill page and Lantern Deep: they have their own measure. No clock, no chance of its own.
 import { Math } from './rt_exact.js';
 export const KEEN = { from: 2, full: 12, red: 5, new: 6, most: 1.6, group: .5,
   pace: [.1, .3], heavy: [.6, 6], quick: [1.6, 1], great: [3.2, 10], less: .6, till: [14, 36], blow: [.55, .2] }; // each: at your own level, and so much more when it is red
@@ -14,7 +14,7 @@ export const TEMPER = {
 };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const keen = (F, e) => {
-  if (e.boss || e.helper || e.dummy || e.drill || e.life !== undefined) return null;
+  if (F.stage || e.boss || e.helper || e.dummy || e.drill || e.life !== undefined) return null;
   const k = clamp((e.level - KEEN.from) / (KEEN.full - KEEN.from), 0, 1) * (e.pack > 1 || e.index ? KEEN.group : 1);
   return { k, up: k * clamp((e.level - F.stats.level) / KEEN.red, 0, KEEN.most) * clamp((F.stats.level - 1) / KEEN.new, 0, 1) };
 };
