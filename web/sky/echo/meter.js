@@ -25,7 +25,7 @@ export function createMeter({ about = () => ({}) } = {}) {
       return { v: 1, fps: round(T.n / T.sum, 10), low: round(T.low, 10), late: round(T.late / T.n, 1000), long: Math.round(T.long * 1000), at: T.at, lost: T.lost, fault: T.fault, slow: T.slow, load: round(T.load, 10), mb: round(mb, 10), files, min: round(T.sum / 60, 10), calm: round(T.calm / T.sum, 100), js: round(T.work / T.n, 10), ...a };
     },
     // what happened since the last time, in numbers only: how smooth a fight is and how smooth walking is stand apart
-    lap() { const r = this.report(), n = T.n - L.n, s = T.sum - L.sum; if (!r || n < 60) return null; const o = { fps: round(n / s, 10), late: round((T.late - L.late) / n, 1000), js: round((T.work - L.work) / n, 10), long: r.long, step: r.step, tier: r.tier, px: r.px, sec: Math.round(T.sum) }; L = { n: T.n, sum: T.sum, late: T.late, work: T.work }; T.long = 0; T.at = ''; return o; },
+    lap() { const r = this.report(), n = T.n - L.n, s = T.sum - L.sum; if (!r || n < 60) return null; const o = { fps: round(n / s, 10), late: round((T.late - L.late) / n, 1000), js: round((T.work - L.work) / n, 10), long: r.long, step: r.step, tier: r.tier, px: r.px, mode: r.mode, rate: r.rate, saves: r.saves, sec: Math.round(T.sum) }; L = { n: T.n, sum: T.sum, late: T.late, work: T.work }; T.long = 0; T.at = ''; return o; },
     words() { return [T.sum ? Math.round(T.n / T.sum) : 0, round(fetched()[0], 10)]; },
   };
 }
