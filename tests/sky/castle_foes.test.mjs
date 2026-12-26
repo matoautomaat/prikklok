@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import '../../web/sky/combat/rt_castle.js';
 import { BLOWS } from '../../web/sky/combat/rt_demons.js';
+import { YARDS } from '../../web/sky/echo/rules/keep_places.js';
 import { hall } from './demons_hall.mjs';
 
 const KIT = { halberdier: ['thrust', 'hew', 'reap'], wickcrawl: ['claw', 'pounce', 'spit'], wickstilt: ['stab', 'swing', 'drip'] };
@@ -29,4 +30,12 @@ test('a normal blow lands on who stays in its reach, a dodge does not stop it, w
 test('played twice it is the same, and the rule files are safe for the service', () => {
   const run = () => { const F = hall([{ species: 'halberdier', z: 4 }, { species: 'wickcrawl', z: 7 }, { species: 'wickstilt', x: 5 }]); F.run(20); return JSON.stringify(F.enemies.map(e => [e.x, e.y, e.z, e.yaw, e.hp])); }; const a = run(); assert.equal(a, run()); assert.ok(!/null/.test(a));
   for (const f of ['rt_castle', 'rt_late']) { const s = readFileSync(new URL(`../../web/sky/combat/${f}.js`, import.meta.url), 'utf8').replace(/\/\/.*$/gm, ''); assert.ok(!/\*\*|Math\.random|Date|performance|Math\.pow/.test(s), f); assert.match(s, /import \{ Math \} from '.\/rt_exact.js'/); }
+});
+
+test('every way in is really there: its door or perch stands on a side where no road goes, and never on the ground you walk on', async () => {
+  const { WAYS } = await import('../../web/sky/echo/rules/keep_groups.js'), { makeCourse } = await import('../../web/sky/places/castle.js'), D = makeCourse().demon;
+  for (const y of YARDS) {
+    const w = WAYS[y.id]; assert.ok(w?.how.length, y.id + ' has no way in'); if (w.how.includes('gate')) assert.ok(w.door, y.id + ' opens a door that is not there');
+    for (const d of [w.door, w.perch]) { if (!d) continue; const x = y.x + d[0] * (y.half + 2), z = y.z + d[1] * (y.half + 2); for (const { what, s } of D.parts) { if (Math.hypot(s.x - y.x, s.z - y.z) < 1 || Math.abs(s.y - y.y) > 4) continue; const hx = s.hx ?? s.r, hz = s.hz ?? s.r; assert.ok(Math.abs(s.x - x) > hx + 1.2 || Math.abs(s.z - z) > hz + 1.2, `${y.id}: ${what} is in the way of its ${d === w.door ? 'door' : 'perch'}`); } }
+  }
 });

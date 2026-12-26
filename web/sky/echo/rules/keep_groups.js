@@ -8,8 +8,10 @@
 export const GROUP = 8;
 // which ways in there are at a yard: only what is really there. door, perch: on which side of it they stand (x, z), a side where no road goes. A yard's own words go before these
 export const WAYS = {
-  dc1: { how: ['lava', 'drop'], perch: [0, -1] }, dc2: { how: ['gate', 'lava', 'drop'], door: [0, 1], perch: [0, -1] }, dc3: { how: ['lava'] }, dc4: { how: ['gate', 'lava', 'drop'], door: [1, 0], perch: [0, -1] },
-  dc5: { how: ['drop'] }, dc6: { how: ['gate', 'lava', 'drop'], door: [-1, 0], perch: [0, 1] }, // dc5 lies in the keep: there they fall from the dark above
+  dc1: { how: ['lava', 'drop'], perch: [0, 1] }, dc2: { how: ['gate', 'lava', 'drop'], door: [0, -1], perch: [0, 1] }, dc3: { how: ['lava'] }, dc4: { how: ['gate', 'lava', 'drop'], door: [0, 1], perch: [0, -1] },
+  dc6: { how: ['gate', 'lava', 'drop'], door: [-1, 0], perch: [0, 1] }, dc7: { how: ['gate', 'lava', 'drop'], door: [-1, 0], perch: [0, 1] }, dc8: { how: ['gate', 'lava', 'drop'], door: [1, 0], perch: [-1, 0] },
+  dc9: { how: ['gate', 'lava', 'drop'], door: [0, -1], perch: [-1, 0] }, dc10: { how: ['gate', 'lava', 'drop'], door: [-1, 0], perch: [0, 1] },
+  dc5: { how: ['drop'] }, dc11: { how: ['drop'] }, dc12: { how: ['drop'], perch: [-1, 0] }, // dc5 and dc11 lie in the keep: there they fall from the dark above
 };
 export const wayOf = y => ({ ...WAYS[y.id], ...(y.how ? { how: y.how } : {}), ...(y.door ? { door: y.door } : {}), ...(y.perch ? { perch: y.perch } : {}) });
 const imps = n => Array.from({ length: n }, () => 'wickimp'), late = (how, who, left = 1, after = 14) => ({ how, who, left, after }), stone = (id, props = null) => [id, props, true];

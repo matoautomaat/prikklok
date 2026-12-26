@@ -4,6 +4,7 @@
 // A colour above 1 is light: look.js of this folder shines it (color - 1) without lamp or shadow. So stone, iron and light are one stroke.
 import * as THREE from '../../../vendor/three-0.188.0/three-wok.min.js';
 import { DEN } from './pieces_den.js';
+import { course } from './pieces_course.js';
 const { PI, sin, cos, abs, min, max, hypot, round, floor, ceil, atan2, sqrt } = Math, TAU = PI * 2;
 export const INK = { top: ['#3e3c4c', '#353443', '#474555'], side: '#343142', low: '#201d2a', joint: '#110f16', edge: '#77707c', iron: '#4a4550', iron2: '#6b6168', wax: '#c2a88a', cloth: '#94201f', cloth2: '#5c1218', gold: '#a8783a', dial: '#6a5140', rust: '#5e2a26' };
 const tones = new Map(), ink = c => { if (c.isColor) return c; let v = tones.get(c); if (!v) tones.set(c, v = new THREE.Color(c)); return v; };
@@ -164,5 +165,6 @@ const DRAW = {
   leaf(M) { for (let i = 0; i < 9; i++) { const x = -2.4 + i * .6; M.box(INK.iron, x, 3.2, 0, .15, 5.7, .15); M.cone(INK.iron2, x, .2, 0, .13, .5, 4, { rx: PI }); } for (const y of [1, 2.4, 3.8, 5.2]) M.box(INK.iron2, 0, y, 0, 5.05, .17, .22); for (const x of [-1.2, 1.2]) for (const y of [2.4, 3.8]) M.box(LIT.dim, x, y, 0, .22, .22, .3, { rz: PI / 4 }); },
 };
 Object.assign(DRAW, DEN({ INK, LIT })); // where they come from (pieces_den.js)
+Object.assign(DRAW, course({ INK, LIT, slab, disc, crack })); // what turns, swings and comes and goes on the road
 export const LOOKS = Object.keys(DRAW).filter(k => !['leaf', 'denleaf', 'tread', 'keepin', 'keepout'].includes(k)).map(k => 'kp_' + k).concat('kp_keep');
 export function draw(M, o, R) { const f = DRAW[(o.look || '').replace(/^kp_/, '')]; if (!f) throw new Error('no such piece: ' + o.look); f(M, o, R); return M; }

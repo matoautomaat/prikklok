@@ -61,7 +61,7 @@ export const FILES = {
   'beasts/waggelboot.pack': 'e1108eca9e3z6o',
   'beasts/wickblister.pack': 'fa4d19f64f10mq',
   'beasts/wickcantor.pack': '349066bbef158e',
-  'beasts/wickcrawl.pack': 'b491798b7f1q0m',
+  'beasts/wickcrawl.pack': 'acddb3913e1p82',
   'beasts/wickimp.pack': 'a6f7c0a40ey54',
   'beasts/wickkite.pack': '6e7611d1e3vrm',
   'beasts/wicklamp.pack': '7144ea08871el5',
