@@ -6,7 +6,7 @@ const KIND = ['chicken', 'cat', 'panda'];
 export function create(St, env) {
   St.put('pt_teahouse', [[0, 0, 0]], { lo: env.low }); const run = KIND.map((k, i) => ['a', 'b'].map(b => St.crowd(`pt_${k}_${b}`, i ? 13 : 16, true, { cast: !env.low }))), sign = numbers(St, 5), mood = moods(); let told = 0;
   return {
-    box: { x: 6.3, back: -1.6, front: 2.3, high: 4.0 }, tilt: 0.3, above: 2.75,
+    box: { get x() { return innerWidth < innerHeight ? 4.95 : 6.3; }, back: -1.6, front: 2.3, high: 4.0 }, tilt: 0.3, flat: true, // on a phone held upright the two houses stay outside the picture, and it is not seen from above above: 2.75,
     draw(s, t, dt, act) {
       const u = t - s.w; for (const k of run) for (const m of k) m.clear();
       for (const q of s.d) { const [x, v, look] = where(q, t); if (v <= 0 || v >= 1) continue; const b = Math.floor(t / 4 + q[1]) % 2; run[q[0]][b].add(x, Math.abs(Math.sin(t * 0.4 + q[1])) * 0.12, 0.15 + q[3], look > 0 ? 0 : Math.PI, q[4]); }

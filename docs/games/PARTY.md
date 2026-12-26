@@ -26,7 +26,7 @@ export function create(St, env) {
   St.put('pt_steamer', [[x, y, z, yaw, size]], { lo: env.low });      // what stands still
   const mark = St.crowd('pt_mark', 16, true);                         // many of one thing that move: clear(), add(x, y, z, yaw, size, roll, pitch), done()
   return {
-    box: { x: 7, back: -6, front: 6.7, high: 2.4 }, tilt: 0.8,         // what must always be in the picture (metres); how steeply it looks down (radians)
+    box: { x: 7, back: -6, front: 6.7, high: 2.4 }, tilt: 0.8,         // (flat: true keeps this tilt on an upright phone too) what must always be in the picture (metres); how steeply it looks down (radians)
     draw(s, t, dt, act) {},                                            // every picture. t: the step with its fraction. act[i]: { x, y, z, yaw, s, anim, face, roll, pitch, on, ring, lift }, already standing where the rules say: change what you like
     on(word, i, x, z) {},                                              // what emit() said
     pick(x, y, s, cam) { return 3; },                                  // hands 'tap' only, when it matters where: a number 0..99 that comes back as I[i].c; null: that tap is nothing
