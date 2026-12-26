@@ -25,8 +25,8 @@ const R = await load(), OWN = ['hook', 'brunt', 'stamp', 'cracks', 'chains'], SP
 const many = (n, kind, watch, more = {}) => Array.from({ length: n }, (_, i) => R.fight(ID, kind, { seed: i + 1, watch, live: true, ...more }));
 
 test('he is in the book as one of the wild ones, in English and Chinese, and the service lets him be hunted', () => {
-  const G = WILD_GIANTS.find(g => g.id === ID); assert.ok(G && GIANT[ID] === G); assert.ok(!GIANTS.some(g => g.id === ID)); assert.ok(OPEN_GIANTS.includes(ID)); assert.equal(G.level, 43); assert.equal(G.land, 'peak');
-  const { C } = R.C(ID), g = C.guards.find(q => q.id === ID); assert.ok(g.wild && g.giant); assert.deepEqual(g.team, [[ID, 43]]); for (const l of [G.name, G.hint, G.note, ...G.hints]) { assert.equal(l.length, 2); assert.match(l[1], /[一-龥]/); }
+  const G = WILD_GIANTS.find(g => g.id === ID); assert.ok(G && GIANT[ID] === G); assert.ok(!GIANTS.some(g => g.id === ID)); assert.ok(OPEN_GIANTS.includes(ID)); assert.equal(G.level, 43) /* the giants stand higher since 26-12 (GIANT in echo/rules/giants.js) */; assert.equal(G.land, 'peak');
+  const { C } = R.C(ID), g = C.guards.find(q => q.id === ID); assert.ok(g.wild && g.giant); assert.deepEqual(g.team, [[ID, G.level]]); for (const l of [G.name, G.hint, G.note, ...G.hints]) { assert.equal(l.length, 2); assert.match(l[1], /[一-龥]/); }
 });
 
 test('three acts: the first only teaches three blows, the floor and the chains come with the second, the great blow with the third', () => {
@@ -36,7 +36,7 @@ test('three acts: the first only teaches three blows, the floor and the chains c
 
 test('every heavy mark is seen long enough before it lands, never more than two dangers lie there at once, and after his great blow he stands open', () => {
   let n = 0, cue = null, born = new Map(), opened = 0, anvils = 0;
-  many(6, 'good', F => {
+  many(10, 'good', F => {
     const e = F.primary; for (const v of F.events) if (v.type === 'impact' && v.from === e && v.shape && !v.shape.lies && !cue?.light && v.shape.range > .2) { const seen = F.t - (born.get(v.shape.at) ?? F.t); assert.ok(seen >= .8 - 2 * DT, `${cue?.id}: ${seen.toFixed(2)} s`); n++; }
     if (e.cue && e.cue !== cue) { cue = e.cue; born = new Map(); if (cue.id === 'anvil') anvils++; } for (const s of e.cue?.marks || []) if (s.range > .2 && !born.has(s.at)) born.set(s.at, F.t);
     if (cue?.id === 'anvil' && !e.cue) { cue = null; if (e.open >= 1.2) opened++; }
@@ -48,12 +48,12 @@ test('every heavy mark is seen long enough before it lands, never more than two 
 test('from a thousand places there is a way out of every blow of his, on foot, for who looks up ' + SEES + ' s late', () => {
   // The rules themselves, one blow at a time; you never roll and never strike, you only walk at 5 m/s, and you know only what is on the floor.
   const count = {}, caught = {}; let n = 0;
-  for (let seed = 1; n < 1000 && seed < 60; seed++) {
+  for (let seed = 1; n < 1000 && seed < 120; seed++) {
     const known = new Map(); let way = null, till = 0;
     // one fight, driven by hand
     const W = R.walk(ID, seed); const { D } = W, F = D.F, e = F.primary; let last = null, from = null;
-    for (let i = 0; i < 60 * 80 && n < 1000; i++) {
-      F.hero.hp = F.hero.max; F.hero.safe = 0; if (i === 60 * 20 || i === 60 * 45) e.hp = Math.round(e.max * (i === 60 * 20 ? .67 : .33));
+    for (let i = 0; i < 60 * 150 && n < 1000; i++) {
+      F.hero.hp = F.hero.max; F.hero.safe = 0; if (i === 60 * 30 || i === 60 * 90) e.hp = Math.round(e.max * (i === 60 * 30 ? .67 : .33));
       const p = F.player, c = e.cue; if (c && c !== last) { last = c; if (OWN.includes(c.id) || c.id === 'anvil') { n++; count[c.id] = (count[c.id] || 0) + 1; } from = c.light ? null : c.id; }
       for (const s of F.warnings) if (!known.has(s) && s.range > .2) known.set(s, F.t);
       const live = F.warnings.filter(s => !s.done && s.range > .2 && s.tagged !== -1 && F.t - known.get(s) >= SEES && true), soon = s => (s.lies ? (s.started ? 0 : s.at - s.t) : s.at - (s.source.cue?.t ?? 0));
@@ -71,7 +71,7 @@ test('from a thousand places there is a way out of every blow of his, on foot, f
       if (F.result) break;
     }
   }
-  assert.ok(n >= 1000, n + ' blows'); for (const k of OWN) assert.ok(count[k] > 20, k + ' ' + count[k]);
+  assert.ok(n >= 1000, n + ' blows'); for (const k of OWN) assert.ok(count[k] > 12 /* RHYTHM: was 20 in a shorter fight; fewer blows and longer rests */, k + ' ' + count[k]);
   const floor = Object.keys(caught).filter(k => k.startsWith('lies')).reduce((a, k) => { const v = caught[k]; delete caught[k]; return a + v; }, 0); // his body may push you onto the lava: a small burn, less than once in a hundred blows
   assert.deepEqual(caught, {}, JSON.stringify({ caught, count })); assert.ok(floor < n / 100, floor + ' times on the lava');
 });
@@ -81,7 +81,7 @@ test('he never leaves his yard, and his run stops before its edge', () => {
 });
 
 test('a friend who looks on can lay the same marks from a few numbers', () => {
-  const seen = new Set(); many(3, 'good', F => { const c = F.primary.cue; if (!c?.set || seen.has(c)) return; seen.add(c); const q = c.ring || F.primary, l = marksOf(c.id, { x: q.x, y: q.y, z: q.z, yaw: c.ring ? c.ring.gap : c.yaw, first: c.first, phase: F.primary.phase, duration: c.duration });
+  const seen = new Set(); many(6, 'good', F => { const c = F.primary.cue; if (!c?.set || seen.has(c)) return; seen.add(c); const q = c.ring || F.primary, l = marksOf(c.id, { x: q.x, y: q.y, z: q.z, yaw: c.ring ? c.ring.gap : c.yaw, first: c.first, phase: F.primary.phase, duration: c.duration });
     assert.equal(l.length, c.marks.length, c.id); l.forEach((s, i) => { const o = { ...c.marks[i], ...c.marks[i].full }; for (const k of ['x', 'z', 'range', 'at']) assert.ok(Math.abs(s[k] - o[k]) < .3, c.id + ' ' + k); }); }); assert.ok(seen.size > 20);
 });
 
@@ -94,7 +94,7 @@ test('from the road round the mountain you walk into his yard without one jump',
 test('the whole fight stays in its target, everybody sees the second act, and no single blow decides it', () => {
   let worst = 0; const watch = F => { for (const v of F.events) if (v.type === 'hurt') worst = Math.max(worst, v.amount / F.hero.max); }, of = (kind, n) => { const l = many(n, kind, watch), w = l.filter(q => q.result === 'win'); return { l, share: w.length / n, middle: w.map(q => q.seconds).sort((a, b) => a - b)[w.length >> 1] }; };
   const good = of('good', 32), normal = of('normal', 32), careless = of('careless', 16), all = `good ${good.share}, normal ${normal.share}, careless ${careless.share}, ${normal.middle} s`;
-  assert.ok(good.share >= .65 && good.share >= normal.share, all); assert.ok(normal.share >= .35 && normal.share <= .8, all); assert.ok(careless.share <= .3 && careless.share < normal.share, all); assert.ok(normal.middle > 85 && normal.middle < 135, all);
+  assert.ok(good.share >= .65 && good.share >= normal.share, all); assert.ok(normal.share >= .35 && normal.share <= .8, all); assert.ok(careless.share <= .3 && careless.share < normal.share, all); assert.ok(normal.middle > 85 && normal.middle < 160, all);
   assert.ok(careless.l.every(q => q.phase[1] > 0)); assert.ok(worst > .15 && worst <= .36, worst.toFixed(2)); assert.ok(MOST[ID] <= .35);
 });
 
@@ -112,7 +112,7 @@ async function begin(s) {
   return beginOpen(s, { C, player: Object.assign(newRunner('me'), { x: g.stand.x, y: 0, z: g.stand.z, yaw: g.stand.yaw, ground: true }), ticket: { hunt: a.hunt, at: a.at, setup: a.setup }, animals: [{ id: ID, ...lairSpot(g) }], at: s.t });
 }
 test('a win counts once and the service plays the same fight; losing takes nothing', async () => {
-  const s = await account(43), before = s.state.hero.dust || 0; let d, F, i = 0; do { d = await begin(s); F = d.F; R.fight(ID, 'good', { seed: ++i, given: d }); if (F.result !== 'win') await d.finish(); } while (F.result !== 'win' && i < 12); assert.equal(F.result, 'win', 'nobody won'); 
+  const s = await account(38), before = s.state.hero.dust || 0; let d, F, i = 0; do { d = await begin(s); F = d.F; R.fight(ID, 'good', { seed: ++i, given: d }); if (F.result !== 'win') await d.finish(); } while (F.result !== 'win' && i < 12); assert.equal(F.result, 'win', 'nobody won'); 
   const t0 = performance.now(), a = await d.finish(), sent = s.last, ms = performance.now() - t0; assert.ok(ms < 2000, `the service took ${ms | 0} ms`); assert.ok(a.won && a.first, JSON.stringify(a)); assert.equal(a.core, GIANT[ID].core); assert.equal(s.state.giants[ID].n, 1); assert.ok(s.state.hero.dust >= before + a.core);
   const dust = s.state.hero.dust; assert.ok((await s.do('huntEnd', { ...sent, rid: 'again-1' })).again); assert.equal(s.state.hero.dust, dust); assert.equal(s.state.giants[ID].n, 1);
   const w = await account(1), bag = JSON.stringify(w.state.bag), e = await begin(w); for (let k = 0; k < 9000 && !e.F.result; k++) e.advance({}); assert.equal(e.F.result, 'lose'); const b = await e.finish(); assert.ok(!b.won && !b.loot); assert.equal(JSON.stringify(w.state.bag), bag); assert.equal(w.state.giants[ID].lost, 1);

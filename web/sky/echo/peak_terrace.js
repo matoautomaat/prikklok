@@ -42,7 +42,7 @@ export function createTerrace(X, { tell, told, play }) {
   const all = [...list, ...way], shells = new THREE.InstancedMesh(ring(1), w.look.toon({ kind: 'stone', vertexColors: true, side: THREE.DoubleSide }), all.length), m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YXZ');
   all.forEach(([x, y, z, yaw, s, lean], i) => shells.setMatrixAt(i, m.compose(new THREE.Vector3(x, y - .05, z), q.setFromEuler(e.set(lean * .4, yaw, lean)), new THREE.Vector3(s, s * .82, s)))); shells.frustumCulled = false; group.add(shells); w.scene.add(group);
   const rim = lower(w.scene);
-  const queen = createWild(X, { id: 'empress', g, rest: 'sit', key: 'links', make: B => createLinks(B, w.look, w.scene),
+  const queen = createWild(X, { id: 'empress', g, key: 'links', make: B => createLinks(B, w.look, w.scene),
     notice() { play('growl', { vol: .8, pitch: 1.5, at: [g.x, 4, g.z], reach: 30 }); play('rustle', { vol: .7, pitch: 1.4, at: [g.x, 1, g.z], reach: 30 }); },
     won(r) { ui.say(r ? t('pk.queen', { n: r.core || 0 }) : t('pk.notyet'), { icon: r ? 'crystal' : 'offline', ms: 4200 }); } });
   return {
