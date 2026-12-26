@@ -50,7 +50,7 @@ export default { ids: [16, 23, 42], make(kit) {
       if (ev.skill !== 16 || ev.stage !== 'pulse') return; const e = kit.byId(ev.targets?.[0]) || ev.at, p = kit.p; if (!e) return;
       const w = twins[(ev.n || 1) % 2 ? 0 : 1], x = e.x - p.x, z = e.z - p.z, l = Math.hypot(x, z); w.go = .3; w.yaw = atan2(x, z) + w.side * .5; w.far = min(1.7, max(.7, l - .7));
     },
-    step(F, dt) { pair(F, dt); plates(F, dt); swallows(F, dt); },
+    step(F, dt) { kit.as(16); pair(F, dt); kit.as(23); plates(F, dt); kit.as(42); swallows(F, dt); },
     clear() { for (const w of twins) { w.D.clear(); w.out = w.go = 0; } shut = open = 0; }, dispose() { for (const w of twins) w.D.dispose(); },
   };
 } };

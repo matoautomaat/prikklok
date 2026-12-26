@@ -52,7 +52,7 @@ test('the list is whole: eighteen with four ranks, two languages and a charge, a
 for (const id of Object.keys(SPELLS).map(Number)) test(`${id} ${SKILLS[id].name}: is seen from the first tick, pays once, ends, and leaves you free`, () => {
   const F = world(id, { at: [[0, 2.4], [1.4, 3]], stats: { shield: SPELLS[id].gear === 'shield' } });
   F.hero.hp = 500;
-  const all = run(F, 900, i => ({ ...press(id, 160)(i), attack: i === 60 || i === 100 || i === 140 }));
+  const all = run(F, id === 55 ? 1200 : 900 /* the copy stays 17 s */, i => ({ ...press(id, 160)(i), attack: i === 60 || i === 100 || i === 140 }));
   const told = of(all, 'spell', id);
   assert.equal(told[0].stage, 'wind'); assert.equal(told[0].tick, 0);
   assert.ok(told.every(e => STAGES.includes(e.stage) && e.rank === 1 && Array.isArray(e.targets) && e.at));
