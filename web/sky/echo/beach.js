@@ -12,7 +12,7 @@ export function createBeach(X) {
   async function come() {
     busy = true; try {
       const [b, y, z, e] = await Promise.all([import('./beach/build.js'), import('./beach/play.js'), import('./beach/party.js'), import('./beach/pier.js')]); if (dead) return; L = b.createThings({ C, w, plate }); Y = y.createPlay({ X, L, S, crowd: () => crowd, dj: () => Z?.dj, match: () => M }); E = e.createEve(w); Z = z.createParty({ X, L, S, crowd: () => crowd });
-      const q = await import('./beach/people.js'); if (dead) return; const n = await q.createPeople({ C, w, L, t: X.t, ui: X.root, quiet: () => !!(Y?.busy || X.sit), now: () => X.same?.now?.() ?? Date.now() }); if (dead) return n.dispose(); crowd = n; Z.join(n); const v = await import('./beach/volley_play.js'); if (dead) return; M = v.createMatch({ X, L, crowd: () => crowd }); n.match = M; if (table) M.join(table); /* the match over the net */
+      const q = await import('./beach/people.js'); if (dead) return; const n = await q.createPeople({ C, w, L, t: X.t, ui: X.root, quiet: () => !!(Y?.busy || X.sit), now: () => X.same?.now?.() ?? Date.now() }); if (dead) return n.dispose(); const v = await import('./beach/volley_play.js'); if (dead) return n.dispose(); crowd = n; Z.join(n); M = v.createMatch({ X, L, crowd: () => crowd }); n.match = M; if (table) M.join(table); /* the match over the net */
     } catch (e) { console.warn('sky: the beach stays empty', e?.message); wait = 20; } busy = false;
   }
   return {
