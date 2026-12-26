@@ -11,9 +11,9 @@ import { newRun } from '../rules/wicks.js';
 import { HUNT_VERSION } from '../../combat/profile_version.js';
 import { costOf } from '../rules/wicks_gifts.js';
 import { createHall } from './hall.js';
+import { seeThrough } from './see.js';
 import { WORDS } from './words.js';
 import { CSS as CARDS, cards } from './cards.js';
-import { createStandView } from './stand_view.js';
 
 const nap = ms => new Promise(r => setTimeout(r, ms)), hush = () => {}, esc = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
 const CSS = CARDS + `.wicks{position:absolute;inset:0;pointer-events:none;color:var(--ivory);font:500 15px/1.35 var(--sans)}.wicks [hidden]{display:none!important}.wk-top{position:absolute;top:calc(var(--t) + 2px);left:50%;transform:translateX(-50%);text-align:center;font:600 13px/1.2 var(--sans);white-space:nowrap;text-shadow:0 1px 4px #000c}.wk-top b{font:700 15px/1 var(--serif);color:#ffd98a}.wk-xp{display:block;width:150px;height:6px;margin:5px auto 0;border-radius:3px;background:#0008;overflow:hidden}.wk-xp i{display:block;height:100%;width:100%;transform-origin:left;background:linear-gradient(90deg,#ff8a3a,#ffe08a)}
@@ -23,8 +23,8 @@ const CSS = CARDS + `.wicks{position:absolute;inset:0;pointer-events:none;color:
 .wk-veil{position:absolute;inset:0;background:#120a10;opacity:0;transition:opacity .14s;pointer-events:none}.sky.is-deep .sky-pad{opacity:1;visibility:visible;pointer-events:auto!important}.sky.is-deep .sky-hud,.sky.is-deep .sky-btns,.sky.is-deep .rt-won,.sky.rt-horde .rt-enemy,.sky.rt-horde .rt-label strong{display:none!important}`;
 
 export function createWicks(X) {
-  X.t.add?.(WORDS); const { w, cam, ui, t, p, store, input } = X, look = X.parts, zh = t.lang === 'zh', me2 = newRunner('me', { look: p.look }), I2 = {}, dir = {}, room = createHall({ w, faces: look.faces }), flash = [];
-  let C = null, W = null, hunt = null, D = null, snap_ = null, inside = false, gone = false, layer = null, css = null, top, veil, stand_ = null, still = true, quit = null, cut = false, sent = null, light = null, open = null, run = null;
+  X.t.add?.(WORDS); const { w, cam, ui, t, p, store, input } = X, look = X.parts, zh = t.lang === 'zh', me2 = newRunner('me', { look: p.look }), I2 = {}, dir = {}, room = createHall({ w, faces: look.faces });
+  let C = null, W = null, hunt = null, D = null, snap_ = null, inside = false, gone = false, layer = null, css = null, top, veil, stand_ = null, still = true, quit = null, cut = false, sent = null, see = null, open = null, run = null;
   const over = new Promise(r => { quit = r; }), ground = new Proxy({}, { get: (_, k) => C[k], set: (_, k, v) => { C[k] = v; return true; }, has: (_, k) => k in C });
   const land = { list: new Map(), hold: hush, flee: hush, fell: hush, take: hush, nav: { put: hush } }, world = Object.create(w, { scene: { value: room.scene }, hall: { value: room } });
   function put(x, z, yaw) { Object.assign(me2, { x: AT.x + x, y: AT.y, z: AT.z + z, yaw, vx: 0, vz: 0, vy: 0, ground: null, dead: 0, slide: 0, jumps: 0 }); }
@@ -36,14 +36,14 @@ export function createWicks(X) {
       Object.assign(p, snap_); I.x = I.z = 0; I.jump = I.slide = I.use = false; I.runScale = 1; if (hunt?.on) return hunt.move(r, I2);
       I2.x = I2.z = 0; I2.jump = I2.slide = I2.use = false; I2.runScale = 1; if (still) return; heading(cam.now?.yaw ?? cam.yaw, r.x, r.z, dir); I2.x = dir.x; I2.z = dir.z;
     },
-    step() { W.step({ me: I2 }); W.ev.length = 0; if (hunt?.on) { hunt.step(); const F = hunt.tale?.F; if (F?.horde) { flash.push(...F.events); told(F); if (F.wait) choice(F); } } Object.assign(p, me2); },
+    step() { W.step({ me: I2 }); W.ev.length = 0; if (hunt?.on) { hunt.step(); const F = hunt.tale?.F; if (F?.horde) { told(F); if (F.wait) choice(F); } } Object.assign(p, me2); },
     pose(o, dt, a) { hunt?.pose(o, dt, a); },
     frame(dt, a, L) {
-      age += dt; room.update(dt, age, me2); /* starts the batches of light; the fight and the spoils fill them, finish() sends them */ hunt?.frame(dt, a, L); if (cam.view) cam.view.clearance = null;
+      age += dt; see?.at(me2); room.update(dt, age, me2); /* starts the batches of light; the fight and the spoils fill them, finish() sends them */ hunt?.frame(dt, a, L); if (cam.view) cam.view.clearance = null;
       if (!hunt?.on || cut) { cam.near = null; cam.view = { dist: 9.5, look: 0 }; if (cut) { cam.yaw = Math.PI; cam.pitch = .62; } cam.follow(X.me, dt, { C: ground, lookX: L.lookX, lookY: L.lookY, zoom: L.zoom || 0, snap: cut }); cut = false; }
       const F = hunt?.tale?.F; if (F?.horde) { head(F); scene(F); }
     },
-    presented() { const F = hunt?.tale?.F; light?.frame(F, hunt?.paused ? 0 : 1 / 60, flash); flash.length = 0; if (F?.horde) spoils(F); hunt?.presented(); room.finish(); }, stop() { hunt?.stop(); }, dispose() { api.leave(); },
+    presented() { const F = hunt?.tale?.F; if (F?.horde) spoils(F); hunt?.presented(); room.finish(); }, stop() { hunt?.stop(); }, dispose() { api.leave(); },
   };
   // ---- what stands and lies in the hall: the chest, the doors, what fell
   let age = 0, doors = null;
@@ -76,7 +76,7 @@ export function createWicks(X) {
     await Promise.all([fade(1), X.arms?.()]); if (gone) return;
     snap_ = { ...p }; stand_ = X.save.stand; X.save.stand?.call(X.save, X.C.key || 'castle', p, store.now()); X.save.stand = hush;
     const old = look.combat; look.combat = null; old?.dispose();
-    run = newRun(1); room.enter(); build(ticketOf(run)); Object.assign(p, me2); inside = true; room.add(X.you.root); light = createStandView(room.scene);
+    run = newRun(1); room.enter(); build(ticketOf(run)); see = seeThrough(room.root.getObjectByName('stone').material); Object.assign(p, me2); inside = true; room.add(X.you.root);
     const shop = Object.create(store, { do: { value: (a, b) => { const q = store.do(a, b); if (a === 'huntEnd') { sent = q; q.catch(hush); } return q; } } }); // what the service says about a hall is read here
     hunt = createHunt({ ...X, C: ground, get W() { return W; }, w: world, p: me2, beasts: look.beasts, store: shop, parts: { wild: land }, land: 'depths', bosses: false, available: () => false, peace: () => true, ready: () => true, live: hush, idle: () => 0, hunt: hush, refused: hush, interact: hush, name: '', set: (x, y, z, yaw) => put(x - AT.x, z - AT.z, yaw) });
     look.combat = D = driver; X.root.classList.add('is-deep'); cut = true; X.audio?.music?.('battle'); await nap(120); fade(0);
@@ -107,7 +107,7 @@ export function createWicks(X) {
   async function leave() {
     if (gone) return; const was = inside; if (veil) await Promise.race([fade(1), nap(200)]); if (gone) return; gone = true; inside = false; quit();
     if (was) {
-      hunt?.dispose(); light?.dispose(); if (look.combat === D) look.combat = null; room.leave(); Object.assign(p, snap_); if (stand_) X.save.stand = stand_; X.audio?.music?.(null); input.surface(null); input.reset(); X.root.classList.remove('is-deep', 'rt-live', 'rt-gone', 'rt-horde'); cam.view = null; Object.assign(X.me, { x: p.x, y: p.y, z: p.z, yaw: p.yaw }); cam.yaw = p.yaw; cam.follow(X.me, 0, { C: X.C, snap: true }); X.arms?.();
+      hunt?.dispose(); if (look.combat === D) look.combat = null; room.leave(); Object.assign(p, snap_); if (stand_) X.save.stand = stand_; X.audio?.music?.(null); input.surface(null); input.reset(); X.root.classList.remove('is-deep', 'rt-live', 'rt-gone', 'rt-horde'); cam.view = null; Object.assign(X.me, { x: p.x, y: p.y, z: p.z, yaw: p.yaw }); cam.yaw = p.yaw; cam.follow(X.me, 0, { C: X.C, snap: true }); X.arms?.();
     } else room.leave();
     if (veil) { veil.style.opacity = 0; setTimeout(() => { layer?.remove(); css?.remove(); }, 220); }
   }
