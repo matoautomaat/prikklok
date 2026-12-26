@@ -50,10 +50,10 @@ export function createRun(X, { land, busy, state, eira = her, filmOf = film_ }) 
   function count(f) { // seconds you really walked together, told now and then; the service never takes more than has passed
     if (f.spent < 1 || f.sent) return; const s = round(f.spent); f.sent = true; f.spent -= s; f.out = s; K.call('spent', { who: f.k, s }).then(r => { if (!r.ok && r.why !== 'bad') f.spent += s; }).finally(() => { f.sent = false; f.out = 0; });
   }
-  async function goodbye(f, k) { if (f.bye) return; f.bye = true; K.say(f.B, k); await f.follow?.leave?.(f.k === 'e' ? PLACES.eira : PLACES.pal); }
+  async function goodbye(f) { if (f.bye) return; f.bye = true; await f.follow?.leave?.(f.k === 'e' ? PLACES.eira : PLACES.pal); }
   function follows(f, s, dt, still) {
     const on = s[f.k] === 1, B = on && body(f, left(f, s) > TIRED || !!f.B); if (!on) { if (f.mode === 'follow') { f.mode = ''; f.follow.stop(); } f.bye = false; return; } if (!still) { f.spent += dt; if ((f.every -= dt) <= 0 || left(f, s) <= 0) { f.every = left(f, s) <= 0 ? 3 : TICK; count(f); } }
-    if (!B || doing && (f.mode === 'cage' || f.mode === 'hide')) return; if (f.mode !== 'follow') { const from = f.from; put(f, 'follow', from); f.follow.start(from); f.from = null; if (f.held) f.follow.hold(f.held); } if (left(f, s) <= TIRED) return goodbye(f, f.k === 'e' ? 'tired_e' : 'tired_b');
+    if (!B || doing && (f.mode === 'cage' || f.mode === 'hide')) return; if (f.mode !== 'follow') { const from = f.from; put(f, 'follow', from); f.follow.start(from); f.from = null; if (f.held) f.follow.hold(f.held); } if (left(f, s) <= TIRED) return goodbye(f); // follow.js says the words
   }
   // ------------------------------------------------------------ one button at a time
   const N = {}; function offer(id, q, r, icon, label, name, use, up = 1.7) { const d = away(q); if (d > r || abs((q.y ?? me.y) - me.y) > up || near && near.d <= d) return; near = Object.assign(N, { id, d, x: q.x, y: q.y ?? me.y, z: q.z, icon, label, name, use: () => { if (doing || busy()) return; doing = true; Promise.resolve(use()).catch(e => console.warn('sky: snow', e?.message)).finally(() => { doing = false; }); } }); }
@@ -123,7 +123,7 @@ export function createRun(X, { land, busy, state, eira = her, filmOf = film_ }) 
   const voiceAt = q => ({ on: true, x: q.x, y: q.y, z: q.z, at: () => ({ x: q.x, y: q.y + 1.6, z: q.z }) });
   function lives(f, s, up, c, o) { // who waits, or is at home in the palace
     if (up && f.k === 'e' && parts.guest?.out === 'ice') { if (f.B) drop(f); return; } if (up && !c && o < 60) return; if (!body(f, o < 60 + (f.B ? FARTHER : 0))) return; const mode = up ? 'palace' : 'home', q = up ? c?.point(f.k === 'e' ? 'eira' : 'pal') : f.k === 'e' ? PLACES.eira : PLACES.pal; if (!q) return;
-    if (f.mode === 'follow' && f.follow.on) f.follow.leave(q); if (f.mode !== mode) { put(f, mode, q, null); f.mode = mode; rags(f, !up); f.B.sad?.(0); } if (o < 24) f.B.lookAt(me.x, me.y + 1.4, me.z); if (up) offer('in_' + f.k, q, 2.4, 'person', X.t('tl.talk'), f.k === 'e' ? word('name') : '', () => { const k = f.k === 'e' ? ['after_1', 'after_tea', 'after_2'][Q.words++ % 3] : 'after_slide'; return K.say(f.B, k); });
+    if (f.mode !== mode) { put(f, mode, q, null); f.mode = mode; rags(f, !up); f.B.sad?.(0); } if (o < 24) f.B.lookAt(me.x, me.y + 1.4, me.z); if (up) offer('in_' + f.k, q, 2.4, 'person', X.t('tl.talk'), f.k === 'e' ? word('name') : '', () => { const k = f.k === 'e' ? ['after_1', 'after_tea', 'after_2'][Q.words++ % 3] : 'after_slide'; return K.say(f.B, k); });
   }
   async function arrive(f) { // the salt, the snow: she is home
     f.home = true; const r = await K.call('home', { who: f.k, at: at() }); if (gone) return; if (!r.ok) { setTimeout(() => { f.home = false; }, 4000); return; } f.home = false; f.spent = 0; if (f.k === 'e' && f.B) { await K.say(f.B, 'at_home_1'); if (!gone && f.B) await atHome(f, false); }
