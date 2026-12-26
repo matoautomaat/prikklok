@@ -13,7 +13,6 @@
 //   events: rise { shape } · under { time } · caught { time } · squeeze { left } · loose { how: 'dodge' | 'thrown' } · brood { n }
 import { Math } from './rt_exact.js';
 import { DT, clamp, cone, disc, dist, emit, lane, spot, trace, turn, yawTo } from './rt_space.js';
-import { hurt } from './rt_hits.js';
 
 export const ID = 'empress', SMALL = 'skitter';
 export const SIGN = .85, WAIT = 1.6, KEEPS = 11.5; // seconds a mark is seen at least; before she skips one; metres from her home, further she never goes
@@ -45,13 +44,13 @@ function rings(at, yaw) {
   return Array.from({ length: COIL.n }, (_, i) => { const inner = Math.max(0, COIL.from - i * COIL.step), r = inner + COIL.thick / 2;
     return { ...disc(at, inner + COIL.thick), kind: 'ring', inner, gap: { yaw, angle: 2 * Math.asin(Math.min(.95, COIL.way / 2 / Math.max(1.32, r))) } }; });
 }
-// Which way out: one that ends on her own floor, never right through her.
+// Which way out: beside you or behind you as you look at her, never right through her, and one that ends on her own floor.
+const WAYS = [2, -2, 3, -3, 4, 1, -1];
 function outOf(F, e, at) {
-  const first = F.rand() * 2 * Math.PI, far = COIL.from + COIL.thick + 1;
-  const most = e.phase === 3 ? RIM - 1 : 13, past = yaw => { const x = e.x - at.x, z = e.z - at.z, l = clamp(x * Math.sin(yaw) + z * Math.cos(yaw), 0, far); return Math.hypot(x - Math.sin(yaw) * l, z - Math.cos(yaw) * l) > Math.min(2.4, dist(e, at) - .02); };
-  let best = yawTo(at, e.home), least = 99;
-  for (let i = 0; i < 16; i++) {
-    const yaw = turn(first + i * 2.4), out = dist(spot(at, yaw, far), e.home); if (!past(yaw)) continue;
+  const sign = F.rand() < .5 ? 1 : -1, skip = F.rand() < .5 ? 0 : 2, look = yawTo(at, e), far = COIL.from + COIL.thick + 1, most = e.phase === 3 ? RIM - 1 : 13;
+  let best = look + Math.PI, least = 99;
+  for (let i = 0; i < WAYS.length; i++) {
+    const yaw = turn(look + sign * WAYS[i < 4 ? (i + skip) % 4 : i] * Math.PI / 4), out = dist(spot(at, yaw, far), e.home);
     if (out < most && dist(at, trace(F, at, yaw, far)) > far - .3) return yaw;
     if (out < least) { least = out; best = yaw; }
   }
@@ -75,7 +74,7 @@ function free(F, e, how, bare) {
   drop(F, e); emit(F, 'loose', F.player, { from: e, how });
   if (how === 'dodge') { e.open = Math.max(e.open, CLASP.open); e.rest = Math.max(e.rest, CLASP.open); bare(F, e, CLASP.open); } else { e.open = 0; e.rest = Math.max(e.rest, .9); }
 }
-function held(F, e, bare) {
+function held(F, e, bare, hurt) {
   const k = e.holds, h = F.hero, p = F.player;
   if (!h.hp || F.result || e.stun > 0) { drop(F, e); return; }
   if (h.dodge > 0 || h.hidden > 0 || h.flight || h.hover > 0) { free(F, e, 'dodge', bare); return; }
@@ -90,7 +89,7 @@ function held(F, e, bare) {
 }
 
 export const empress = {
-  place: 'heart', parts: [.68, .34], life: 1, might: 1, ground: 21, keeps: KEEPS, small: SMALL,
+  place: 'heart', parts: [.68, .34], life: 1, might: 1.1, ground: 21, keeps: KEEPS, small: SMALL,
   lay(F, e, q) { return SETS[q.id]?.(F, e, q) || null; },
   // Until its line stands still a set turns after you, all of it together.
   track(F, e, q) {
@@ -123,12 +122,12 @@ export const empress = {
     if (q.id === 'brood') { q.hatch = (q.nests || []).map((at, i) => ({ x: at.x, y: at.y, z: at.z, id: SMALL + '-' + (F.enemies.length + i), yaw: yawTo(at, F.player), species: SMALL, level: e.level, family: 'dusk', max: Math.max(20, Math.round(e.max * .011)) })); emit(F, 'brood', e, { from: e, n: q.nests?.length || 0 }); return true; }
     return false;
   },
-  step(F, e, bare) {
+  step(F, e, bare, hurt) { // hurt: from rt_threats.js, or the files would ask for each other in a circle
     if (!e.hp || F.result) { this.hush(F, e); return; }
     if (e.turned !== e.phase) { e.turned = e.phase; e.turn = 0; e.late = 0; } // a new act, a new order, from its beginning
     const q = e.cue; if (e.under && q?.id !== 'burrow') e.under = false;
     if (q?.set) for (const s of q.marks) { if (s.full && q.t + 1e-8 >= s.wait) { const f = q.id === 'burrow' ? disc(e, BURROW.range) : s.full; s.full = null; Object.assign(s, f, { y: e.home.y }); if (q.id === 'burrow') emit(F, 'rise', e, { from: e, shape: s }); } if (s.wait) s.progress = clamp((q.t - s.wait) / (s.at - s.wait), 0, 1); }
-    if (e.holds) held(F, e, bare);
+    if (e.holds) held(F, e, bare, hurt);
   },
   hush(F, e) { e.under = false; if (e.holds) drop(F, e); },
 };
