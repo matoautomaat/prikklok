@@ -3,6 +3,7 @@
 import { createRace, newRunner } from '../../sim.js';
 import { heading } from '../../camera.js';
 import { createHunt } from '../../combat/integration.js';
+import { createWicks as paint } from '../../combat/view_wicks.js';
 import { AT, PLANS, START, courseOf, setupOf, ticketOf } from '../../combat/profile_wicks.js';
 import { BY_ID } from '../rules/species.js';
 import { TABLE } from '../rules/wicks_loot.js';
@@ -28,7 +29,7 @@ const CSS = CARDS + `.wicks{position:absolute;inset:0;pointer-events:none;color:
 .wk-veil{position:absolute;inset:0;background:#120a10;opacity:0;transition:opacity .14s;pointer-events:none}.sky.is-deep .sky-pad{opacity:1;visibility:visible;pointer-events:auto!important}.sky.is-deep .sky-hud,.sky.is-deep .sky-btns,.sky.is-deep .rt-won,.sky.rt-horde .rt-enemy,.sky.rt-horde .rt-label strong{display:none!important}`;
 
 export function createWicks(X) {
-  X.t.add?.(WORDS); const { w, cam, ui, t, p, store, input } = X, look = X.parts, zh = t.lang === 'zh', me2 = newRunner('me', { look: p.look }), I2 = {}, dir = {}, room = createHall({ w, faces: look.faces });
+  X.t.add?.(WORDS); const { w, cam, ui, t, p, store, input } = X, look = X.parts, zh = t.lang === 'zh', me2 = newRunner('me', { look: p.look }), I2 = {}, dir = {}, room = createHall({ w, faces: look.faces }); room.paint = paint;
   let C = null, W = null, hunt = null, D = null, snap_ = null, inside = false, gone = false, layer = null, css = null, top, veil, stand_ = null, still = true, quit = null, cut = false, sent = null, see = null, open = null, run = null;
   const over = new Promise(r => { quit = r; }), ground = new Proxy({}, { get: (_, k) => C[k], set: (_, k, v) => { C[k] = v; return true; }, has: (_, k) => k in C });
   const land = { list: new Map(), hold: hush, flee: hush, fell: hush, take: hush, nav: { put: hush } }, world = Object.create(w, { scene: { value: room.scene }, hall: { value: room } });

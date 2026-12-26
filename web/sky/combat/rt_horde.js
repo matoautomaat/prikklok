@@ -58,6 +58,7 @@ import { KINDS, blow, fall, think } from './rt_demons.js';
 import { bossStep, border, worth } from './rt_demon_boss.js';
 import { better, chestOf, coinsOf, doorsOf, dropOf, onward, wear } from '../echo/rules/wicks_loot.js';
 import { gifts } from './rt_gifts.js';
+import { guests } from './rt_guests.js';
 
 export const CROWD = {
   points: [3, 5, 7, 9, 10], far: 2, // attack points at a time in stage 1, 2 ...; how many may strike from far away
@@ -236,3 +237,4 @@ export function demon(F, e) {
   if (KINDS[e.species].role === 'boss') bossStep(F, e); else if (e.blow) blow(F, e); else think(F, e);
   if (!e.blow) e.points = 0;
 }
+guests.openHorde = openHorde; guests.demon = demon;
