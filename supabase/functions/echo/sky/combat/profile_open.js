@@ -56,7 +56,8 @@ export function placeOpen(C, { animals, stats, land }, open) {
     const at = grounded(position(a)), first = enemies[0] || at;
     if (distance(home, at) > REACH.home || distance(first, at) > REACH.first || !visible(first, at)) bad('far');
     if (at === first && (distance(start, at) > REACH.you || !visible(start, at))) bad('far');
-    enemies.push({ ...w, ...at, ...(beside ? { level: partOf(stats.level, w.level), lives: w.level } : {}), startled, ...(real.length > 1 ? { pack: real.length } : {}) });
+    const { life: visit, ...who } = w; // BUSY: which visit it is (wilds.js). In a fight `life` says: a room of Lantern Deep; so it stays out, or all that makes a wild one harder is off
+    enemies.push({ ...who, ...at, ...(beside ? { level: partOf(stats.level, w.level), lives: w.level } : {}), startled, ...(real.length > 1 ? { pack: real.length } : {}) });
   }
   if (echo) {
     const at = grounded(position(echo));
