@@ -319,6 +319,8 @@ export const FILES = {
   'snow_ice.webp': '900aca90c2nns',
   'snow_pal.pack': '98ed6726eb1hcn',
   'snow_rags.pack': 'a9f11cd4d517a6',
+  'song/fan.mp3': 'fd0988269d3abf',
+  'song/kite.mp3': '6bba313a863m0a',
   'spell/bear_roar.mp3': 'e99b008e74ah4',
   'spell/bear_snarl.mp3': '3a65f35ce34js',
   'spell/dragon_roar.mp3': 'f2ce41396cjna',
