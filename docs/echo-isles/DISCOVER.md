@@ -1,14 +1,16 @@
 # Things to discover: ready building blocks
 
-Twenty ideas in three sizes. **Bold** = in the first ten, built in the order of the number in front. They give joy by themselves: no list, no timer, no pop-up, no duty. Found is found, for ever.
+![eight of the ten, day and night, on the lowest quality](discover.jpg)
+
+Twenty ideas in three sizes. **Bold** = the first ten: **these are built and can be laid down**; the other ten are ideas. They give joy by themselves: no list, no timer, no pop-up, no duty. Found is found, for ever.
 `r` = the free, flat round piece of ground it needs, in metres. `gives` is once and for ever; "nothing" is on purpose, the thing itself is the present.
 
 ## Small (10 to 40 seconds)
 | # | block | what happens | r | gives |
 |---|---|---|---|---|
-| **1** | `bench` a view with a bench | You sit, the lens slowly looks where the bench looks. Stay a moment and a flock comes over. | 3 | nothing |
-| **2** | `nest` tracks that lead to a nest | Little prints in the ground, a broken twig, one blue feather, and behind a bush a nest. The chicks look up at you. | 14 long | nothing |
-| **3** | `flock` birds that fly up | Forty white birds on the ground. They all go up at once when you run, and stay when you walk. | 6 | nothing |
+| **1** | `bench` a view with a bench | You sit, the lens slowly looks where the bench looks. Stay, and soft notes play along. | 3 | nothing |
+| **2** | `nest` tracks that lead to a nest | Little prints in the ground, and at the end a nest. Three chicks look up at you, hop when you come close, and like to be stroked. | 14 long | nothing |
+| **3** | `flock` birds that fly up | Forty white birds on the ground. They all go up when you run at them, circle over you and come back when you are calm. | 6 | nothing |
 | 11 | `cat` a hidden cat | You hear it before you see it: in a barrel, on a beam, in somebody's hat. It is asleep. It opens one eye. | 1 | nothing |
 | 12 | `bottle` a message in a bottle | Two sentences from somebody who sat here too. The next bottle, in another land, is the answer. | 1 | the letter |
 | 13 | `scarecrow` that is not where it was | It stands still as long as you look at it. | 5 | a small laugh |
@@ -18,18 +20,18 @@ Twenty ideas in three sizes. **Bold** = in the first ten, built in the order of 
 | # | block | what happens | r | gives |
 |---|---|---|---|---|
 | **4** | `cave` a cave with light and an echo | Dark, one shaft of light, crystals. Knock on a crystal and the cave sings it back, lower and later. Three in a row and the whole roof lights up like stars. | 11 | crystals |
-| **5** | `wreck` a stranded boat to climb | Up the slanted deck, along the mast, into the crow's nest. The ship's log says how it came here. | 13 | log + stone |
-| **6** | `harp` a wind harp | A big arch with strings. It plays when the wind blows, and when you walk through it. | 5 | nothing |
-| **7** | `ruin` a picture puzzle | Three stones that turn, with a sun, a fish and a mountain. What is right you see in the painted wall behind them, and only there. A stone door sinks. | 10 | stone |
-| **8** | `spring` a hot spring | Steam, warm lamps, a stone ledge to sit on. Sit, and a small animal comes to sit beside you. | 7 | nothing |
-| **9** | `gate` a shortcut that opens from the other side | A barred door in a wall: "Not from this side." Walk round, lift the bar, and it is open for ever. | 5 | the shortcut |
+| **5** | `wreck` a stranded boat to climb | Up the slanted deck, from yard to yard, into the crow's nest with its little chest. You may take the wheel. The ship's log says how it came here. | 9 | log + stone |
+| **6** | `harp` a wind harp | A big arch with strings. It plays when the wind blows, when you walk through it, and when you pluck it. | 5 | nothing |
+| **7** | `ruin` a picture puzzle | Three stones that turn, with a sun, a fish and a mountain. What is right you see on the door behind them, from left to right. The door sinks into the ground. | 8 | stone |
+| **8** | `spring` a hot spring | Steam, a stone lantern, towels, and two seats in the water. | 5 | nothing |
+| **9** | `gate` a shortcut that opens from the other side | A barred door in a wall. Walk round, lift the bar, and it is open for ever. Its walls are 2.5 m high: who jumps twice gets over, so set it between rocks. | 5.5 | the shortcut |
 | 15 | `slide` a rope slide | Hang on, and fly over everything you walked past. | 2 ends | the ride |
 | 16 | `pedlar` a merchant who is each time elsewhere | One lamp in the distance. Trades one odd thing for a story. | 4 | a story |
 
 ## Large (2 to 4 minutes)
 | # | block | what happens | r | gives |
 |---|---|---|---|---|
-| **10** | `tree` a tree you climb from inside | A door between the roots, a stair of fungus round and round, small windows with a view, somebody's tea still warm, a balcony in the crown. | 9 | story + stone |
+| **10** | `tree` a tree you climb from inside | A room between the roots with somebody's tea on the table, a stair of mushrooms round the outside, a balcony with a bench. | 7 | story + stone |
 | 17 | `shrine` a sunken shrine | Three bells let the water sink, step by step. Each step shows more of who sleeps down there. | 14 | to wear |
 | 18 | `den` a smugglers' cave | Two ways in, a boat on a rope inside, a wall that is only a curtain. | 16 | to wear |
 | 19 | `bridge` a bridge you repair together | Four planks lie around it. Alone you can do it too, with two it is faster and funnier. | 14 long | the crossing |
@@ -49,3 +51,17 @@ lay(K, C, 'cave', { id: 'sk_cave', x: -30, z: 12, yaw: 1.2, size: 1, hue: 'basal
 One line gives the picture, what you stand on, the button, the sound, the words and the gift. `yaw` is where its front looks (0 = south, +z). `hue`: `basalt`, `moss` or `sand`. `level` decides how good the gift is.
 After that: `node tests/sky/lands.test.mjs --write`, then `node tests/echo/copy.mjs`, so the service knows it too.
 Keep the round piece of ground free and nearly flat: no wild home, lamp, tree or road through it. A road to its front is welcome.
+- `door` kinds (`ruin`, `gate`): no monsters within 14 m. The service walks a fight again with the door shut. `tests/sky/discover.test.mjs` checks this, the level ground and the ids for Ebbstone Coast and Bellwater.
+- Extra: `y` when it should not stand on `C.ground(x, z)`; `hue` may also be three numbers.
+
+## How it is made
+| what | where |
+|---|---|
+| models: near, light and far, a file for every kind | `art/sky/discover.py` -> `web/sky/assets/discover/*.pack`, then `node art/sky/files.mjs` |
+| what you stand on and bump into | `web/sky/places/discover.js` (also on the service) |
+| picture, button, sitting, gift | `web/sky/echo/discover.js` |
+| what each kind does; its words | `web/sky/echo/discover/life.js`, `words.js` |
+| gifts, and the answer of a ruin | `web/sky/echo/rules/treasures.js`, action `discover`, kept in `discovered` |
+
+Going live: the function first, then the web. A page that asks an older service gets a refusal: the place still works, only the gift does not come.
+Cost on the lowest quality, measured in the page: at most 8 drawings and 10,600 triangles near, one drawing from 46 m on. A kind is fetched only when one of it is within 210 m.
