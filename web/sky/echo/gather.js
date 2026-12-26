@@ -7,12 +7,13 @@
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { handOver, slim, bright } from '../herd.js';
 
-export const LEAST = 4, EVERY = 2.5; // so many of one paint before it is worth it · seconds between two looks for new ones
+export const LEAST = 4, EVERY = 2.5, HEAVY = 1500; // so many of one paint before it is worth it · seconds between two looks for new ones · triangles from which a piece stays by itself
 const kind = a => a.itemSize + a.array.constructor.name + (a.normalized ? 'n' : '');
 // the paint and the make of a piece, or null: it stays by itself
 export function paintOf(o) {
   if (!o.isMesh || o.isSkinnedMesh || o.isInstancedMesh || o.isBatchedMesh || !o.layers.mask || !o.frustumCulled || o.customDepthMaterial || Object.hasOwn(o, 'onBeforeRender')) return null;
   const m = o.material, g = o.geometry; if (Array.isArray(m) || m.transparent || m.isShaderMaterial || g.isInstancedBufferGeometry || !g.index || !g.attributes.position?.array.length || Object.keys(g.morphAttributes).length || g.drawRange.count !== Infinity) return null;
+  if (g.index.count / 3 >= HEAVY && !m.alphaTest && (!m.map || g.attributes.uv)) return null; // a heavy one does better alone: from afar it gets a simpler form, and behind a hill it is left out (unseen.js)
   for (const a of Object.values(g.attributes)) if (a.isInterleavedBufferAttribute || !a.array.length) return null;
   return [m.uuid, o.castShadow ? 1 : 0, o.receiveShadow ? 1 : 0, o.renderOrder, ...Object.keys(g.attributes).sort().map(k => k + kind(g.attributes[k]))].join('|');
 }

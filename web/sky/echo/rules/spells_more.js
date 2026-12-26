@@ -37,7 +37,7 @@ export const MORE = [
     ranks: [['2.6 m wide, 3 animals', '2.6 米，3 只'], ['2.9 m, 4 animals', '2.9 米，4 只'], ['3.2 m, 5 animals', '3.2 米，5 只'], ['3.6 m, 6 animals', '3.6 米，6 只']],
     numbers: { wind: 28, busy: 66, breaks: .1, reach: [8, 9, 10, 11], run: 26, blast: [2.6, 2.9, 3.2, 3.6], power: [88, 91, 95, 99], targets: [3, 4, 5, 6], others: .75, down: .9 } },
   { id: 55, class: 'ultimate', opens: 6, element: 'light', name: ['Mirror Self', '镜中我'], // combat/rt_does_mirror.js
-    text: ['Ultimate. Three copies who look exactly like you step out of mirrors and fight beside you. One after another they repeat your spells, each at a fifth of the strength, never an ultimate, until their light is spent.', '终极：三个和你一模一样的分身走出镜子，与你并肩作战。它们依次重复你的法术，每个分身的威力为五分之一，但不会重复终极技，直到光芒耗尽。'],
+    text: ['Ultimate. Three copies who look exactly like you step out of mirrors and fight beside you. One after another they repeat your spells, each at a fifth of the strength, never an ultimate, until their light is spent. After a fight they stay with you until their time is over.', '终极：三个和你一模一样的分身走出镜子，与你并肩作战。它们依次重复你的法术，每个分身的威力为五分之一，但不会重复终极技，直到光芒耗尽。战斗结束后，它们会一直陪着你，直到时间结束。'],
     ranks: [['17 s', '17 秒'], ['20 s', '20 秒'], ['23 s', '23 秒'], ['26 s', '26 秒']],
     numbers: { need: 66, wind: 20, busy: 34, breaks: 0, lasts: [1020, 1200, 1380, 1560], every: 44, share: .12, light: [396, 420, 446, 473] } },
   { id: 56, class: 'medium', opens: 5, element: 'gravity', name: ['Skyhold', '悬空咒'], // combat/rt_does_sky.js, rt_aloft.js
