@@ -6,6 +6,9 @@
 import { YARDS, foesAt } from '../rules/keep.js';
 import { GIANT } from '../rules/giants.js';
 import { createWild } from '../bellwater/wilds.js';
+import { fought } from '../same_fight.js';
+import { LIFE, STILL } from '../rules/wilds.js';
+import { BY_ID } from '../rules/species.js';
 
 const { hypot, min, max, abs } = Math, NEAR = 80, still = { update() {}, reset() {}, dispose() {} };
 export function createFoes(X) {
@@ -20,12 +23,20 @@ export function createFoes(X) {
       const view = V.createWicks({ ...o, beast: e => e?.o ? e.o.B : o.beast(e) });
       return { ...view, draw(F, dt, how) {
         age += dt; sprites.start(age); flats.start(age);
-        if (!F) { calm.enemies.length = 0; for (const q of X.parts?.wild?.list.values() || []) if (q.wild.demon && q.B && q.fade > .3) calm.enemies.push(q.lit ||= { id: q.wild.id, species: q.wild.species, hp: 1, o: q }); }
+        if (!F) { calm.enemies.length = 0; for (const q of X.parts?.wild?.list.values() || []) if (q.wild.demon && q.B && q.fade > .3) calm.enemies.push(q.lit ||= { id: q.wild.id, species: q.wild.species, hp: 1, o: q });
+          for (const S of X.parts?.friends?.foes.all.values() || []) for (const q of S.L) if (q.B?.body && !q.dead && q.fade > .3 && BY_ID[q.f.species]?.demon) calm.enemies.push(q.lit ||= { id: q.id, species: q.f.species, hp: 1, o: q }); /* those of a friend burn too */ }
         if (F || calm.enemies.length) view.draw(F || calm, dt, how); sprites.finish(); flats.finish();
       } };
     } };
   }
   const place = new Map(yards.map(y => [y.id, { id: y.id, area: 'keep', x: y.x, y: y.y, z: y.z, r: min(2.4, max(1, y.half - 2)), kind: 'grass', busy: 1, fierce: true, enter: y.enter, half: y.half }]));
+  // TOGETHER: a yard is taken again every 90 seconds; while a friend still fights the ones from before, they stay for you too and the next ones wait.
+  // The service gives you a ticket for them because of his (rules/hunt.js, stillFought).
+  function there(now) {
+    let l = foesAt(now, land); const had = fought(X.parts?.friends?.foes.all).filter(id => id.startsWith('keep.') && !l.some(q => q.id === id)); if (!had.length) return l;
+    const old = []; for (let t = now - LIFE; t > now - STILL - LIFE && old.length < had.length; t -= LIFE) for (const q of foesAt(t, land)) if (had.includes(q.id) && now < q.until + STILL) old.push(q);
+    const homes = new Set(old.map(q => q.home)); return l.filter(q => !homes.has(q.home)).concat(old);
+  }
   // ---- the lords: the same promises to combat/lair.js as the big ones of Bellwater Reach
   const lords = new Map(courts.map(g => [g.id, createWild(X, { id: g.id, g, rest: 'idle', key: 'still', make: () => still, won(r) { ui.say(r ? (zh ? `${GIANT[g.id].name[1]}倒下了 · +${r.core || 0}星屑` : `${GIANT[g.id].name[0]} has fallen · +${r.core || 0} dust`) : zh ? '奖励稍后送到' : 'Your reward follows a little later', { icon: r ? 'crystal' : 'offline', ms: 4200 }); } })]));
   const lair = { realtime: null, bowed: () => false, fresh: () => false };
@@ -34,7 +45,7 @@ export function createFoes(X) {
     if (f === 'heard') for (const [k, o] of lords) if (k !== id) o.lair.forget(); return q.lair[f](...a);
   };
   return {
-    lair: courts.length ? lair : null, lords, get ready() { return ready; }, get foes() { return ready ? foesAt(store.now(), land).map(q => ({ ...q, stage: 1, place: place.get(q.home) })) : []; },
+    lair: courts.length ? lair : null, lords, get ready() { return ready; }, get foes() { return ready ? there(store.now()).map(q => ({ ...q, stage: 1, place: place.get(q.home) })) : []; },
     update(dt) { if (!asked && (again -= dt) <= 0) { again = .5; if (near()) load(); } if (ready) for (const q of lords.values()) q.update(dt); },
     dispose() { gone = true; for (const q of lords.values()) q.dispose(); if (hall) { hall.sprites.dispose(); hall.flats.dispose(); if (w.hall === hall) w.hall = null; } },
   };
