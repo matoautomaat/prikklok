@@ -561,6 +561,11 @@ function createPost(renderer, scene, camera, U) {
   };
 }
 
+// Scenery is what stood in the land when the fight began (land), and what says so itself (userData.scenery). Whatever comes after that belongs to the
+// fight, marked or not, and an animal is never scenery during a fight: so nobody can stay unseen because somebody forgot a mark.
+const SCENERY = /^(habitat|boat|lt_|practice)/;
+export const isScenery = (root, fight, land = null) => !!root.userData.scenery || SCENERY.test(root.name) || !root.userData.first && (!fight || !/^beast/.test(root.name) && (!land || land.has(root)));
+
 // ================================================================== the look
 const BODIES = 6, GLOWS = 256;
 export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0 } = {}) {
@@ -739,7 +744,7 @@ export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0 
   // paints: which kinds of mesh a material has been drawn on (that makes another program). meet(true) once, when the curtain opens.
   let open_ = false, making = null; const paints = new WeakMap(), met = new WeakMap(), waits = [], sent = new WeakSet(), one = { l: [], traverse(f) { this.l.forEach(f); }, traverseVisible() {} };
   // QUIET: during a fight what is only scenery takes its turn in a quiet moment, one thing at a time; without such a moment after six seconds. What the fight itself needs (first) goes on
-  let quiet = null, gave = 0; const pretty = r => !r.userData.first || /^(habitat|boat|lt_|practice)/.test(r.name), later = w => !!quiet && pretty(w.root) && !(performance.now() - gave > (quiet() ? 1200 : 6000));
+  let quiet = null, gave = 0, land = null; const pretty = r => isScenery(r, !!quiet, land), later = w => !!quiet && pretty(w.root) && !(performance.now() - gave > (quiet() ? 1200 : 6000));
   const kind = o => 1 << ((o.isSkinnedMesh ? 1 : o.isBatchedMesh ? 2 : o.isInstancedMesh ? (o.instanceColor ? 4 : 3) : o.isPoints ? 5 : 0) + (o.receiveShadow ? 6 : 0)), listOf = m => (Array.isArray(m) ? m : [m]);
   const knows = o => { const k = kind(o); if (!Array.isArray(o.material)) return !!((paints.get(o.material) || 0) & k); return o.material.every(m => (paints.get(m) || 0) & k); }, learn = o => { const k = kind(o); for (const m of listOf(o.material)) paints.set(m, (paints.get(m) || 0) | k); };
   const look_ = o => { if (!o.material || met.get(o) === o.material) return; const first = !met.has(o); met.set(o, o.material); if (knows(o)) return; if (!open_ || !first) { learn(o); return; } let root = o; while (root.parent && root.parent !== scene) root = root.parent; waits.push({ o, root, mask: o.layers.mask || 1 /* SPEED: a fight may have hidden it just now (world.js) */, pics: null, ok: false }); o.layers.mask = 0; };
@@ -753,7 +758,7 @@ export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0 
       const had = renderer.info?.programs?.length; let p; if (post) renderer.setRenderTarget(post.full); try { p = renderer.compileAsync(one, camera, scene).catch(() => {}); } catch { /* it is made when it is drawn */ } finally { renderer.setRenderTarget(null); }
       if (p && !(had >= 0 && renderer.info.programs.length === had)) { making = p.then(() => { making = null; }); return; } }
     while (q.pics.length) { const t = q.pics.pop(); if (sent.has(t) || t.isRenderTargetTexture || !t.image || !t.version) continue; sent.add(t); try { renderer.initTexture(t); } catch { /* it goes over when it is drawn */ } return; }
-    learn(q.o); const drawn = !!q.root.userData.first && taste(q.o); show(); if (waits.length && !drawn) ready_(); // the next one starts in the same picture
+    learn(q.o); const drawn = !pretty(q.root) && taste(q.o); show(); if (waits.length && !drawn) ready_(); // the next one starts in the same picture
   }
   function show() { // what belongs together appears together: never a creature without its eyes
     for (const w of waits) if (!w.ok && knows(w.o)) w.ok = true; const busy = new Set(); for (const w of waits) if (!w.ok) busy.add(w.root);
@@ -783,5 +788,5 @@ export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0 
   }
   shadows(); mood(0, 1, true);
   const glsl = { pars: PARS, uniforms: shared.u, end: '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n' };
-  return { U, toon, outline, sky, sun, hemi, places, time, tint, press, air, share, get hour() { return hour; }, get weather() { return wet; }, get open() { return !!open; }, mood, daylight, eclipse, sink, part: S.part, follow, setTier, resize, render, compile, isWaiting: root => waits.some(q => q.root === root), dispose, glsl, lamps, glows, torch, stars, get dusk() { return open ? day.dark ?? 0 : 0; }, rays: S.rays, ready: S.ready, shades, set figures(v) { figures = v; }, set quiet(f) { quiet = f; gave = performance.now(); }, meet, paint, get waiting() { return waits.length; }, get own() { let n = 0; for (const w of waits) if (!w.ok && !pretty(w.root)) n++; return n; }, get tier() { return T.name; }, get post() { return !!post; }, lean, get Q() { return T; } };
+  return { U, toon, outline, sky, sun, hemi, places, time, tint, press, air, share, get hour() { return hour; }, get weather() { return wet; }, get open() { return !!open; }, mood, daylight, eclipse, sink, part: S.part, follow, setTier, resize, render, compile, isWaiting: root => waits.some(q => q.root === root), dispose, glsl, lamps, glows, torch, stars, get dusk() { return open ? day.dark ?? 0 : 0; }, rays: S.rays, ready: S.ready, shades, set figures(v) { figures = v; }, set quiet(f) { quiet = f; gave = performance.now(); land = f?.fight ? new WeakSet(scene.children) : null; }, meet, paint, get waiting() { return waits.length; }, get own() { let n = 0; for (const w of waits) if (!w.ok && !pretty(w.root)) n++; return n; }, get tier() { return T.name; }, get post() { return !!post; }, lean, get Q() { return T; } };
 }
