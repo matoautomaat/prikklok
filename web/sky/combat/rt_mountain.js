@@ -11,6 +11,11 @@
 //   gulp       from act 2: it draws the water in, and you with it. Get away from its mouth, and then out of the line in which it all comes back
 //   maelstrom  its great blow: the lake turns over the island in three gusts, and the free ways turn on with it each time. Go along with the water
 //   lake       the changed arena of act 3: the lake breathes. It comes up over the edge of the island, goes back, and comes up further
+// HOLLE, an empty armour under a moon of its own
+//   crosses    from act 2: two lines of light that cross where you stand; the cross turns an eighth, and another eighth. Stand between them, and step over
+//   halves     from act 2: the moon over it lights one half of the hall, then the other, then the first again. Step across the line it stands on
+//   eclipse    its great blow, three answers in a row: into a free way, then close to it, then away from it
+//   seam       the changed hall of act 3: one line of light lies across the middle, every time turned on a little
 // Part of what the service plays again: no clock, no chance of its own but F.rand.
 import { Math } from './rt_exact.js';
 import { clamp, cone, disc, dist, lane, spot, trace, turn, yawTo } from './rt_space.js';
@@ -22,7 +27,11 @@ export const CAVE = { range: 26, beams: 13, again: 1.35 }; // seconds until the 
 export const LAMP = { light: 2.3, dark: 10, step: 3.5, bend: 1.5, every: 1.2, from: 3.7 }; // metres of light, how far the dark reaches round it, from one to the next, how far its way bends each time, seconds; never nearer to its own middle than this
 export const GULP = { range: 5.2, pull: 2.5, back: 1.15, far: 15, wide: 1.15 }; // metres; metres a second; seconds until it comes back
 export const WHIRL = { range: 26, every: 1.2, turn: .62 }; // how far the free ways turn on, radians
-export const GAP = { cavein: .84, maelstrom: .9 }; // how wide a free slice is, radians: rt_peril.js takes them from here
+export const HALL = 13; // metres from the middle of its hall
+export const CROSS = { long: 18, wide: 1.7, every: .95 };
+export const HALF = { range: 20, every: 1 };
+export const DARK = { range: 26, near: 5.4, away: 6.8, every: 1.5 }; // closer than `near` it is safe the second time, further than `away` the third time
+export const GAP = { cavein: .84, maelstrom: .9, eclipse: 1 }; // how wide a free slice is, radians: rt_peril.js takes them from here
 
 const TAU = Math.PI * 2, mark = (shape, at, more) => ({ ...shape, at, ...more });
 const later = (shape, at, more) => ({ ...shape, range: 0, full: shape, at, wait: Math.max(0, at - SIGN), ...more });
@@ -51,9 +60,14 @@ function lit(F, e, y, keeps) {
   return best;
 }
 
+// HOLLE. o: where the cross has its middle
+const crosses = (o, yaw, first, at) => [0, 1, 2].flatMap(i => [0, 1].map(k => { const w = turn(yaw + first * i * TAU / 8 + k * TAU / 4); return put(i, lane(spot({ x: o.x, y: o.y, z: o.z }, w + TAU / 2, CROSS.long / 2), w, CROSS.long, CROSS.wide), at + i * CROSS.every); }));
+const halves = (e, yaw, first, at) => [0, 1, 2].map(i => put(i, cone(e, turn(yaw + first * (i % 2 ? -1 : 1) * TAU / 4), HALF.range, TAU / 2), at + i * HALF.every));
+const eclipse = (e, g, at) => [mark(disc(e, DARK.range), at, { gap: g, move: 'burst' }), later({ ...disc(e, DARK.range), kind: 'ring', inner: DARK.near }, at + DARK.every), later(disc(e, DARK.away), at + 2 * DARK.every)];
+
 // What a friend who looks on has to know to lay the same marks: echo/mates_wild.js.
 export function marksOf(id, o) {
-  const at = o.duration, l = id === 'rows' ? rows(o, o.yaw, o.first, at) : id === 'reel' ? reel(o, o.yaw, o.first, at) : id === 'cavein' ? cavein(o, { yaw: o.yaw, angle: GAP[id], n: 3 }, at) : id === 'lamp' ? lamp(o, o.yaw, o.first * (BENDS[(o.phase || 1) - 1] || LAMP.bend), at) : id === 'gulp' ? gulp(o, o.yaw, at) : id === 'maelstrom' ? whirl(o, { yaw: o.yaw, angle: GAP[id], n: 3 }, o.first, at) : null;
+  const at = o.duration, l = id === 'rows' ? rows(o, o.yaw, o.first, at) : id === 'reel' ? reel(o, o.yaw, o.first, at) : id === 'cavein' ? cavein(o, { yaw: o.yaw, angle: GAP[id], n: 3 }, at) : id === 'lamp' ? lamp(o, o.yaw, o.first * (BENDS[(o.phase || 1) - 1] || LAMP.bend), at) : id === 'gulp' ? gulp(o, o.yaw, at) : id === 'maelstrom' ? whirl(o, { yaw: o.yaw, angle: GAP[id], n: 3 }, o.first, at) : id === 'crosses' ? crosses(o, o.yaw, o.first, at) : id === 'halves' ? halves(o, o.yaw, o.first, at) : id === 'eclipse' ? eclipse(o, { yaw: o.yaw, angle: GAP[id], n: 3 }, at) : null;
   return l && l.map(s => ({ ...s, ...s.full, full: null }));
 }
 
@@ -82,6 +96,17 @@ export const MOUNT = {
       const q = e.cue, p = F.player, h = F.hero; if (q?.id !== 'gulp' || q.t < .35 || q.t >= q.duration || !h.hp || h.dodge || h.flight || h.hidden || h.hover || !p.ground || Math.abs(p.y - e.y) > 2) return;
       const d = dist(e, p); if (d < 2.6 || d > GULP.range + 2.5) return; const to = trace(F, p, yawTo(p, e), Math.min(d - 2.6, GULP.pull * dt)); p.x = to.x; p.z = to.z; p.y = to.y;
     },
+    track() {},
+  },
+  holle: {
+    lay(F, e, q) {
+      if (q.id === 'crosses') { const p = F.player, yaw = turn(q.yaw + (F.rand() - .5) * .5); q.first = side(F); q.ring = { x: p.x, y: e.y, z: p.z, gap: yaw }; return crosses(q.ring, yaw, q.first, q.duration); }
+      if (q.id === 'halves') { q.first = turn(yawTo(e, F.player) - q.yaw) < 0 ? -1 : 1; return halves(e, q.yaw, q.first, q.duration); }
+      if (q.id === 'eclipse') { ringed(e, q); return eclipse(e, q.gap, q.duration); }
+      return null;
+    },
+    // It never comes nearer to the way out than this: who leaps over it there would land outside.
+    step(e) { const y = e.yard; if (!y) return; const d = dist(e, y); if (d > HALL) { e.x = y.x + (e.x - y.x) * HALL / d; e.z = y.z + (e.z - y.z) * HALL / d; } },
     track() {},
   },
 };
