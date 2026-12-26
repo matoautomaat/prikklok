@@ -32,6 +32,7 @@ const target = (map, skip = []) => {
   const { x, y, z } = map.homes.find(h => h.id === wild.home);
   return { id: wild.id, x, y, z, yaw: 0 };
 };
+const levelOf = (map, e) => wildsAt(now, map.homes).find(w => w.id === e.id).level;
 // The lake guardian floats over open water. The player starts on the bank.
 const avatar = e => Object.assign(newRunner('me'), { x: e.id === 'diepbek' ? 30.7 : e.x,
   y: e.id === 'diepbek' ? -44 : e.y, z: e.id === 'diepbek' ? 8 : e.z + 1.8, ground: true });
@@ -397,8 +398,8 @@ test('actual movement steps, cloud walk, dodge and lightning replay into a win i
     const db = memoryDb(), core = createCore(db, { HOMES: map.homes }, async () => engine); let t = now, n = 0;
     const s = createStore({ id: land, C: map, clock: () => now, call: (action, args) => core.run({ staff: 'me', action, args: JSON.parse(JSON.stringify({ rid: `move-${++n}`, ...args })), now: t += action === 'huntEnd' ? 90000 : 100, roll: .3 }) });
     await s.do('start', { species: 'porsela' }); await s.do('hero', { enter: true });
-    // the animals of the mountain are of level 24: a beginner who never dodges loses there, and should
-    await db.tx('me', async q => { const o = await q.player(); o.hero.level = 25; o.hero.skills = [1, 16, 19, 23]; await q.savePlayer(o); });
+    // the animals of the mountain are of level 24: a beginner who never dodges loses there, and should. Somebody far above them ends it with one blow (GAP): so one level more than who stands there
+    await db.tx('me', async q => { const o = await q.player(); o.hero.level = levelOf(map, target(map)) + 1; o.hero.skills = [1, 16, 19, 23]; await q.savePlayer(o); });
     const e = target(map), p = newRunner('me'), W = createRace({ course: map, runners: [p], countdown: 0 });
     Object.assign(p, { x: e.x, y: e.y, z: e.z + 1.6, yaw: Math.PI });
     const I = { x: 0, z: 0, jump: false, slide: false }, hands = { me: I };

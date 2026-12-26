@@ -8,6 +8,7 @@
 import { Math } from './rt_exact.js';
 import { DT, emit } from './rt_space.js';
 import { forceOn } from './rt_keen.js';
+import { theirs } from './rt_gap.js'; // GAP
 
 export const ANSWERED = { power: 2, force: 30, most: 2.2, stop: .3, open: .4 }; // most: together with what your boots add (rt_tricks.js)
 export const OPENING = { power: 1.4, force: 1.8, longer: 1.35 };
@@ -52,12 +53,12 @@ const SMALL = { krakel: .55, diepbek: .55 }; // MOUNTAIN
 export function weightOf(F, e) {
   if (e.demon) return 1; // WICKS
   const deep = e.life !== undefined; // a room of Lantern Deep
-  if (e.boss && !deep) { const k = HARDER.giant[e.boss] || 1; return Array.isArray(k) ? k[e.phase - 1] : k; } // PERIL: one number, or one for each act: the first teaches
+  if (e.boss && !deep) { const k = HARDER.giant[e.boss] || 1; return (Array.isArray(k) ? k[e.phase - 1] : k) * theirs(F, e); } // PERIL: one number, or one for each act: the first teaches
   if (e.boss) return SMALL[e.boss] || 1; // MOUNTAIN
   if (!wild(e)) return 1;
   const l = Math.max(0, Math.min(1, (e.level - FULL[0]) / (FULL[1] - FULL[0])));
   const far = deep ? 0 : HARDER.wild * (e.pack ? HARDER.pack : 1) * Math.max(0, Math.min(1, (e.level - HARDER.from) / (HARDER.to - HARDER.from)));
-  return (1 + (MORE - 1) * l + far) * (1 + ABOVE * l * Math.max(0, Math.min(TOP, e.level - F.stats.level))) * forceOn(F, e); // KEEN
+  return (1 + (MORE - 1) * l + far) * (1 + ABOVE * l * Math.max(0, Math.min(TOP, e.level - F.stats.level))) * forceOn(F, e) * theirs(F, e); // KEEN, GAP
 }
 
 // A heavy blow that reaches you breaks your row of cuts: the strong third one starts again from the first. Quick blows do not.

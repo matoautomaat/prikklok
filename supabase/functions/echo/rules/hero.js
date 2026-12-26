@@ -2,6 +2,7 @@
 // The browser and the Echo function use these same tables for comparisons and actual combat.
 import { TWO, HEAVY, HANDS, KINDS, PLACES, holds, keep, playKit, swapKit, fits, gifts, judge, rankIn, upsOf, AFFINITY, PERSONS, setFor, startFor } from './spells.js'; // BAG
 export { AFFINITY, PERSONS, ownerOf, mayUse, setFor } from './spells.js';
+import { nextXP, worthOf, heldOf, reachOf, rebase, MARK } from './mood.js'; // LEVELS
 import { SPELLS, STARTER_SETS, mayCarry, opensAt, ownsSpell, rankOf, usesOf } from './spells.js';
 import { TRICKS, STEPS, improvePrice, makePrice, winDust } from './forge.js';
 export const SLOTS = {
@@ -110,7 +111,7 @@ special('titan', 'chest', ['Armor of the Sovereign', '君主战甲'], ['Forged f
 
 export const unlockAt = opensAt;
 export const unlocked = ownsSpell; // yours to choose: open at your level, whoever you are
-export const nextXP = level => level >= 60 ? 0 : Math.round(40 + 15 * level + 1.25 * level * level); // the owner, 25-12: levelling went far too fast. About 2 wins of your own level at the start, 6 at level 10, 11 at 20, 20 at 35
+export { nextXP }; // what a level costs: mood.js
 export function heroOf(state) {
   if (state?.hero) return state.hero;
   const bag = ['sword0', 'staff0', 'bow0', 'offhand0', 'boots0', 'cloak0', 'wand0'];
@@ -122,7 +123,7 @@ export function heroOf(state) {
     spec: 0, form: false, sovereign: false, quest: 0, dust: 0, wins: 0, catches: 0, friends: Object.values(state?.homes ?? {}).reduce((n, h) => n + (h?.n | 0), 0), raijinCaught: false, bosses: {}, discoveries: [], goal: null, plus: {},
     // BAG. tree: what you learned (spells.js), kits: the spells of every kind of weapon you do not hold. An older save
     // has neither: read h.tree || {} and h.kits || {}. v: the service that saved it last knows them.
-    tree: {}, kits: {}, v: 2,
+    tree: {}, kits: {}, v: 2, lv: MARK, // LEVELS: began after the great levelling, so it is never set back
   };
 }
 const GROWS = .2; // every step makes what is good about a thing a fifth better; what is slow about it stays as it was
@@ -161,6 +162,9 @@ function become(h, who) {
   if (tree) h.tree = { ...tree };
   if (mine?.kind) swapKit(h, mine.kind, kind);
 }
+// What everything you wear gives together.
+const wornOf = (h, shield) => { const sum = {}; for (const [k, id] of Object.entries(h.gear)) if (k !== 'offhand' || shield) for (const [q, v] of Object.entries(statsOfItem(h, id))) if (v > 0) sum[q] = (sum[q] || 0) + v; return sum; };
+export const fullFrom = h => { const sum = wornOf(h, holds(h, ITEMS).shield); let l = h.level; while (Object.keys(heldOf(l, sum)).length) l++; return l; }; // the level from which all of it counts
 // skills: what the saved set plays as now, ranks: how well you know each of them.
 export function statsOf(h) {
   const held = holds(h, ITEMS), skills = playKit(h.skills, h, held); // BAG
@@ -179,13 +183,14 @@ export function statsOf(h) {
   for (const bonus of [SPECS[h.spec].stats, gifts(h, held), HANDS[held.kind] === 2 ? TWO : {}, ...Object.entries(h.gear).filter(([k]) => k !== 'offhand' || held.shield).map(([, id]) => statsOfItem(h, id))]) {
     for (const [k, v] of Object.entries(bonus)) stats[k] += v;
   }
+  for (const [k, v] of Object.entries(heldOf(h.level, wornOf(h, held.shield)))) stats[k] -= v; // LEVELS: what is worn above your level works partly
   stats.attack *= 1 - (HEAVY[held.kind] || 0); // BAG
   for (const [k, cap] of Object.entries({ defence: 0.45, crit: 0.75, cdr: 0.4, speed: 1.25, leech: 0.18, resist: 0.45, staggerResist: 0.6 })) stats[k] = Math.min(cap, stats[k]);
   stats.hp = Math.round(stats.hp);
   return stats;
 }
 export function titleOf(h) {
-  return h.sovereign ? ['Iron Sovereign', '钢铁君主'] : h.level === 60 ? ['Sky Master', '天界大师'] : h.quest ? ['Storm Tamer', '驭雷者'] : h.catches + (h.friends || 0) >= 3 ? ['Animal Friend', '灵兽之友'] : h.wins >= 5 ? ['Sword Master', '剑术师'] : ['Traveler', '旅者'];
+  return h.sovereign ? ['Iron Sovereign', '钢铁君主'] : reachOf(h) === 60 ? ['Sky Master', '天界大师'] : h.quest ? ['Storm Tamer', '驭雷者'] : h.catches + (h.friends || 0) >= 3 ? ['Animal Friend', '灵兽之友'] : h.wins >= 5 ? ['Sword Master', '剑术师'] : ['Traveler', '旅者'];
 }
 const no = (code = 'bad') => { throw Object.assign(new Error(code), { code }); };
 export function changeHero(h, a) {
@@ -267,14 +272,14 @@ function give(h, id) {
 }
 // -> what the new levels brought: { levels, gained, opened }, only what there is.
 export function gain(h, n) {
-  const was = h.level, gained = [], out = {};
+  const was = h.level, had = reachOf(h), gained = [], out = {};
   h.xp += n;
   while (h.next && h.xp >= h.next) {
     h.xp -= h.next; h.next = nextXP(++h.level);
-    if (h.level % 10 === 0) gained.push({ ...give(h, 'cloak' + h.level / 10), level: h.level });
+    if (h.level % 10 === 0 && h.level > had) gained.push({ ...give(h, 'cloak' + h.level / 10), level: h.level });
   }
   if (!h.next) h.xp = 0;
-  const opened = Object.keys(SPELLS).map(Number).filter(id => opensAt(id) > was && opensAt(id) <= h.level && !h.sovereign);
+  const opened = Object.keys(SPELLS).map(Number).filter(id => opensAt(id) > had && opensAt(id) <= h.level && !h.sovereign);
   if (h.level > was) out.levels = h.level - was;
   if (gained.length) out.gained = gained;
   if (opened.length) out.opened = opened;
@@ -304,7 +309,7 @@ function loot(h, boss, hard, roll) {
 // Called once, only after the outcome and casts have been recomputed from the fight.
 // plain: a fight from before an update that nobody can recompute: experience, no equipment.
 export function reward(h, { boss, level, hard = false, casts, reactions, plain, share = 1, more = 0 }, roll) {
-  const out = { heroXP: Math.round(((boss ? 115 : 35) + level * (boss ? 4 : 2)) * share) }; // OPEN: share, one of several beaten together
+  const out = { heroXP: worthOf({ level, boss, mine: h.level, share }) }; // OPEN: share, one of several beaten together
   const was = h.level; // before this win
   Object.assign(out, gain(h, out.heroXP));
   const mastery = [];
@@ -344,10 +349,11 @@ function crown(h) {
 }
 // Until 24-12-2026 the last step (stage 2 to 3) asked for a caught animal. Whoever stood there has beaten the Sovereign already.
 // A Raijin caught in those days is no victory: stage 0 stays stage 0. -> true when something changed
-export function mendHero(h) {
+export function mendHero(h, shown = false) {
+  const eased = rebase(h, shown); // LEVELS: once
   if (h && h.next !== nextXP(h.level)) h.next = nextXP(h.level); // a level asks more than it did before 25-12-2026: you keep every level and every point
   const wand = !!h && !h.found.includes('wand0'); if (wand) { h.found.push('wand0'); if (!h.bag.includes('wand0')) h.bag.push('wand0'); } // since 26-12-2026 everybody has a first wand, also who began before; once: taken apart it stays so
-  if (!h || h.quest >= 3 || !(h.quest === 2 || h.quest === 1 && h.bosses?.sovereign > 0)) return wand;
+  if (!h || h.quest >= 3 || !(h.quest === 2 || h.quest === 1 && h.bosses?.sovereign > 0)) return wand || eased ? 'more' : false;
   crown(h);
   return true;
 }

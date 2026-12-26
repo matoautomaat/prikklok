@@ -49,7 +49,7 @@ test('three beads, each to where you were at that moment: who walks on is not hi
   }
 });
 test('a heavy blow while it swells: it swallows one bead, no more, and its throat hangs slack after the last', async () => {
-  const d = await begin(await account(12)); let n = 0, gulped = 0, volley = null; const seen = [], slack = [];
+  const d = await begin(await account(8)); let n = 0, gulped = 0, volley = null; const seen = [], slack = [];
   human(d, { seed: 3, tap: 20, see(F) { const e = F.primary; F.hero.hp = F.hero.max; for (const v of F.events) { if (v.type === 'gulp') gulped++; if (v.type === 'spit') n++; if (v.type === 'phase') { n = gulped = 0; volley = null; } } if (e.spit && !volley) volley = {}; if (!e.spit && volley) { seen.push([n, gulped]); slack.push(e.weak); n = gulped = 0; volley = null; } } });
   assert.ok(seen.length > 2, JSON.stringify(seen)); for (const [a, b] of seen) { assert.ok(b <= GULPS); assert.equal(a + b, BEADS, JSON.stringify(seen)); } assert.ok(seen.some(q => q[1] === 1)); assert.ok(slack.every(q => q >= .85) && slack.some(q => q > SLACK - .05), JSON.stringify(slack));
 });

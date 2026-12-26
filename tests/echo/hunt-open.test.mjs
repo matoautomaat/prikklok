@@ -7,7 +7,7 @@ import { memoryDb } from '../../web/sky/echo/rules/memory.js';
 import { createStore } from '../../web/sky/echo/store.js';
 import { wildsAt } from '../../web/sky/echo/rules/wilds.js';
 import { heroOf } from '../../web/sky/echo/rules/hero.js';
-import { moodOf, groupOf } from '../../web/sky/echo/rules/mood.js';
+import { worthOf, moodOf, groupOf } from '../../web/sky/echo/rules/mood.js';
 import { makeCourse } from '../../web/sky/places/isles.js';
 import { newRunner, floorAt } from '../../web/sky/sim.js';
 import { clear } from '../../web/sky/camera.js';
@@ -19,7 +19,7 @@ import { HUNT_PART, TICKET, NEAR_MAX } from '../../web/sky/echo/rules/hunt.js';
 const C = makeCourse(), code = c => e => e.code === c, copy = o => JSON.parse(JSON.stringify(o)), T0 = 1760000000000;
 const nap = ms => new Promise(r => setTimeout(r, ms));
 const box = () => { const m = new Map(); return { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), m }; };
-async function world({ level = 45, engine = serverEngine } = {}) {
+async function world({ level = 9, engine = serverEngine } = {}) {
   const G = { now: T0, db: memoryDb(), core: null };
   G.core = createCore(G.db, undefined, async () => engine);
   G.run = (action, args = {}) => G.core.run({ staff: 'me', action, args: copy(args), now: G.now, roll: () => .4 });
@@ -70,7 +70,7 @@ test('the first blow is on the recording, the service sees the same end, and the
 test('two neighbours together: both fall, both are paid, the group is not twice one alone', async () => {
   const G = await world(), s = G.phone(), spot = spots(G.now, 2)[0]; assert.ok(spot, 'somebody lives together'); const a = await ask(s, spot), d = begin(G, s, a, spot);
   assert.ok(d.F.pack && d.F.enemies.length === 2); assert.equal(fight(G, d), 'win'); const out = await d.finish();
-  assert.equal(out.fallen.length, 2); for (const e of spot.list) assert.ok(G.me().gone.includes(e.id)); const lone = 35 + 2 * d.F.enemies[0].level; assert.ok(out.fallen[0].xp < lone && out.heroXP > lone, JSON.stringify(out.fallen)); s.close();
+  assert.equal(out.fallen.length, 2); for (const e of spot.list) assert.ok(G.me().gone.includes(e.id)); const lone = worthOf({ level: d.F.enemies[0].level, mine: 9 }); assert.ok(out.fallen[0].xp < lone && out.heroXP > lone, JSON.stringify(out.fallen)); s.close();
 });
 test('you run off after one has fallen: that one is paid', async () => {
   const G = await world(), s = G.phone(), spot = spots(G.now, 2)[0], a = await ask(s, spot), d = begin(G, s, a, spot), { F } = d;
@@ -136,7 +136,7 @@ test('red and yellow: nobody red near the start or for somebody new, and most of
 });
 
 test('the start of a fight fits in one picture, alone and with four', async () => {
-  const G = await world(), s = G.phone(), ms = [];
+  const G = await world({ level: 12 }), s = G.phone(), ms = [];
   for (const n of [1, 2, 3, 4]) { const spot = spots(G.now, n).find(q => !['meadow', 'camp'].includes(C.homes.find(h => h.id === q.home).area)); if (!spot) continue; G.now += 61000; const a = await ask(s, { ...spot, wild: spot.wild.slice(0, n) }), t = performance.now(), d = begin(G, s, a, spot); d.step({ attack: true }); ms.push([n, +(performance.now() - t).toFixed(1)]); d.F.result = 'escape'; C.apart?.(false); }
   console.log('start in ms (animals, ms):', JSON.stringify(ms)); assert.ok(ms.length >= 2 && ms.every(q => q[1] < 50), JSON.stringify(ms)); s.close();
 });

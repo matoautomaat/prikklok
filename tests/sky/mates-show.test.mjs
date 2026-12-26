@@ -16,7 +16,7 @@ globalThis.createImageBitmap = async () => ({ width: 4, height: 4, close() {} })
 const { createPeople } = await import('../../web/sky/people.js'), { createBeasts } = await import('../../web/sky/echo/beasts.js'), { createShow, aside, most, LIE } = await import('../../web/sky/echo/mates_show.js');
 const { heard, LOUD, EAR } = await import('../../web/sky/echo/mates_sound.js'), { createMagic, MOST } = await import('../../web/sky/echo/mates_magic.js');
 function toon() { const m = new T.MeshBasicMaterial(); m.sk = { u: { skQ: { value: new T.Vector4() } } }; m.clone = toon; return m; }
-const HERO = { level: 30, xp: 0, gear: { weapon: 'katana3', offhand: 'offhand2', chest: 'chest1' }, skills: [1, 16, 38, 23], spec: 0, form: false, mastery: {}, uses: {}, sovereign: false };
+const HERO = { level: 12, xp: 0, gear: { weapon: 'katana3', offhand: 'offhand2', chest: 'chest1' }, skills: [1, 16, 38, 23], spec: 0, form: false, mastery: {}, uses: {}, sovereign: false };
 const STATE = { hero: HERO, creatures: [{ id: 'c1', species: 'vonkel', stage: 1, hue: 'jade' }, { id: 'c2', species: 'theepo', stage: 0 }], team: { walk: ['c1', 'c2'] } };
 const C = { near: () => [], homes: [] }; const { floorAt } = await import('../../web/sky/sim.js'); assert.ok(floorAt(C, 0, 0, 1) < -1e8, 'no ground here: everybody stays at the height he says');
 
@@ -103,7 +103,7 @@ test('Bear heart: a friend has the same bear of light behind him as long as it l
 // 55 Mirror Self: the copy looks exactly like the one it is a copy of, solid, beside you and beside a friend. (The mirror itself, and the light at the end, are not looked at here.)
 const same = (one, two, say) => { for (const k of ['body', 'hair', 'head', 'away']) { const a = one[k], b = two[k]; assert.equal(a.geometry, b.geometry, say + ' ' + k); assert.equal(a.visible, b.visible, say + ' ' + k); assert.ok(!b.material.transparent && b.material.opacity === 1, say + ' ' + k + ' is solid'); if (k !== 'head') assert.equal(a.material, b.material, say + ' ' + k + ': the same paint'); } assert.deepEqual(two.look, one.look, say); };
 test('the copy of a friend has his own body, clothes and weapon, solid, and goes when the fight is over', async () => {
-  const R = await rig({ state: { ...STATE, hero: { ...HERO, level: 60, sovereign: true, skills: [55, 16, 38, 23] } } }), q = R.L[0]; let seen = 0, both = 0; R.fight(q, { skills: [55, 16, 38, 23], level: 60 }, (n, G) => { G.hero.charge[55] = 999; return { skill: n === 20 ? 55 : 0 }; });
+  const R = await rig({ state: { ...STATE, hero: { ...HERO, level: 60, sovereign: true, skills: [55, 16, 38, 23] } } }), q = R.L[0]; let seen = 0, both = 0; R.fight(q, { skills: [55, 16, 38, 23], level: 12 }, (n, G) => { G.hero.charge[55] = 999; return { skill: n === 20 ? 55 : 0 }; });
   R.go(8, () => { const m = [...R.w.people.list.values()].find(c => String(c.id).startsWith('mirror-')); if (!m?.root.visible) return; seen++; same(q.F.c, m, 'friend'); both = Math.max(both, R.named('katana').length); }); assert.ok(seen > 90, 'seen ' + seen); assert.equal(both, 2, 'both hold it');
   q.G = null; R.go(7); assert.ok(![...R.w.people.list.keys()].some(k => String(k).startsWith('mirror-'))); assert.equal(R.named('katana').length, 1); R.V.dispose();
 });
