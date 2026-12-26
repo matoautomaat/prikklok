@@ -31,7 +31,7 @@ export const MORE = [
   { id: 53, class: 'ultimate', opens: 5, element: 'light', name: ['Blue River', '沧澜光'],
     text: ['Ultimate. Draw one line of light. It opens, and a blue river runs through everyone before you and carries them away.', '终极：划出一道光痕。光痕裂开，蓝色长河奔涌而出，贯穿并卷走前方的敌人。'],
     ranks: [['11 m far, 4 animals', '11 米，4 只'], ['12 m, 5 animals', '12 米，5 只'], ['13 m, 7 animals', '13 米，7 只'], ['14 m, 9 animals', '14 米，9 只']],
-    numbers: { wind: 8, busy: 124, free: 108, breaks: 0, whole: true, reach: [11, 12, 13, 14], width: [2.4, 2.6, 2.8, 3], open: 48, every: 9, beats: 5, shut: 98, carry: 3.2, power: [26, 27.5, 29, 31], last: [61, 65, 70, 74], targets: [4, 5, 7, 9], down: .9 } },
+    numbers: { wind: 8, busy: 124, free: 108, breaks: 0, whole: true, reach: [11, 12, 13, 14], width: [2.4, 2.6, 2.8, 3], open: 48, every: 9, beats: 5, shut: 98, carry: 3.2, power: [32, 34, 36, 38], last: [75, 80, 86, 92], targets: [4, 5, 7, 9], down: .9 } },
   { id: 54, class: 'medium', opens: 7, element: 'light', name: ['Twin Star', '双影星'],
     text: ['You and your double of light carry a turning star to your target. It bursts wide.', '你与光之分身托着旋转的星冲向目标，星光炸开。'],
     ranks: [['2.6 m wide, 3 animals', '2.6 米，3 只'], ['2.9 m, 4 animals', '2.9 米，4 只'], ['3.2 m, 5 animals', '3.2 米，5 只'], ['3.6 m, 6 animals', '3.6 米，6 只']],

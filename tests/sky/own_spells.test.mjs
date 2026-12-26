@@ -70,9 +70,12 @@ test('your own element hits 15 % harder as a spell, a blow of the weapon does no
     assert.ok(Math.abs(dealt(who, el, 16) / dealt('own', el, 16) - (q.of.includes(el) || q.spells.includes(16) ? 1 + AFFINITY : 1)) < .012, who + ' ' + el); assert.equal(dealt(who, el, 0), dealt('own', el, 0));
   }
 });
+// At level 5 only xin has an own ultimate that is open; the others would be measured with Blue River in the place of a stronger basic spell. Everybody may choose
+// everything now, so there the strongest three of each are compared (node tests/sky/tools/own-force.mjs 6 best).
+const FIVE = { lan: [42, 38, 15, 16], asami: [39, 56, 15, 16], xin: [38, 15, 42, 16], bo: [56, 39, 15, 16], masker: [15, 56, 8, 16] };
 test('nobody is much stronger than somebody else: a simple player, one giant and three animals together', () => {
   for (const level of [1, 5, 8, 12, 20]) {
-    const all = Object.keys(PERSONS).map(who => { let s = 0; for (const many of [false, true]) for (let i = 1; i <= 6; i++) s += force(who, level, many, i * 7919).sum; return s; }), mean = all.reduce((a, b) => a + b) / 5;
+    const all = Object.keys(PERSONS).map(who => { let s = 0; for (const many of [false, true]) for (let i = 1; i <= 6; i++) s += force(who, level, many, i * 7919, false, false, level === 5 ? FIVE[who] : null).sum; return s; }), mean = all.reduce((a, b) => a + b) / 5;
     all.forEach((s, i) => assert.ok(Math.abs(s / mean - 1) < (level === 1 ? .13 : .1) /* 30 fights each instead of 6: xin at level 1 is 110 without and 111 with the first leap (rt_reach.js) */, `${Object.keys(PERSONS)[i]} at ${level}: ${(100 * s / mean).toFixed(0)}`));
   }
 });
