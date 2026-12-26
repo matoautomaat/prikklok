@@ -30,7 +30,7 @@ test('two animals and a phone held upright: the second one is in the picture nea
   assert.ok(one / n > .985, 'the one you fight: ' + (one / n).toFixed(3)); assert.ok(two / n > .94, 'the second: ' + (two / n).toFixed(3)); // it was .79
 });
 test('whole fights with groups by the real rules, a phone held upright: the others are in the picture, above all who strikes', async () => {
-  // a program plays, not a person; no land in the way. Before: the others 56 %, who strikes 67 % (24 fights). The one you fight: 97.2 % before the smart dodge, 96.9 % with it (it goes to the side more often). The walking animals of the scene above are far too kind.
+  // a program plays, not a person; no land in the way. Before: the others 56 %, who strikes 67 % (24 fights). The one you fight: 97.2 % before the smart dodge, 96.9 % with it (it goes to the side more often). Six rows of fights, the same limits: one row alone moves by a hundredth. The walking animals of the scene above are far too kind.
   const DT = 1 / 60, R = { ...await rulesOf() }, v = new Vector3(), sum = { it: [0, 0], rest: [0, 0], blow: [0, 0], turn: [0, 0] }, add = (k, x) => { sum[k][0] += x; sum[k][1]++; }, create = R.createCombat;
   R.createCombat = o => {
     const F = create(o), step = F.step.bind(F), me = F.player, C = { near: () => [], ground: () => 0 }, camera = new PerspectiveCamera(50, 390 / 844, .2, 900), cam = createCamera(camera), view = combatFraming(), lens = createFightLens({ C, cam, camera, view });
@@ -42,7 +42,7 @@ test('whole fights with groups by the real rules, a phone held upright: the othe
       return r;
     }; return F;
   };
-  for (const n of [2, 3]) for (const l of GROUPS[n]) play(R, l, 1, { team: false, group: true, dodge: .5 });
+  for (const seed of [1, 2, 3, 4, 5, 6]) for (const n of [2, 3]) for (const l of GROUPS[n]) play(R, l, seed, { team: false, group: true, dodge: .5 });
   const part = k => sum[k][0] / sum[k][1], say = JSON.stringify(Object.fromEntries(Object.keys(sum).map(k => [k, +part(k).toFixed(3)])));
   assert.ok(part('it') > .965, say); assert.ok(part('rest') > .8, say); assert.ok(part('blow') > .9, say); assert.ok(part('turn') < .6, say); // and it does not turn more than it did
 });

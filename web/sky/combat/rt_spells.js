@@ -8,6 +8,7 @@ import { DT, clamp, contains, disc, dist, emit, lane, spot, tick, trace, turn, y
 import { field, heal, hit, hold } from './rt_hits.js';
 import { blink, takeOff } from './rt_magic.js';
 import { DOES } from './rt_more.js';
+import { answer } from './rt_added.js'; // BAG
 import { refusedTwo } from './rt_does_two.js'; // SPELLS-TWO
 export * from '../echo/rules/spells.js';
 
@@ -39,7 +40,7 @@ export function charge(F, points) {
   const h = F.hero;
   for (const id of F.stats.skills) if (SPELLS[id]) h.charge[id] = Math.min(needOf(id, F.stats.cdr, F.stats.up?.[id]) * storeOf(id, F.stats.up?.[id]), (h.charge[id] || 0) + points);
 }
-export const chargeStart = (skills, cdr = 0) => Object.fromEntries(skills.filter(id => SPELLS[id]).map(id => [id, needOf(id, cdr) * CHARGE[SPELLS[id].class].start]));
+export const chargeStart = (skills, cdr = 0, more = 0) => Object.fromEntries(skills.filter(id => SPELLS[id]).map(id => [id, Math.min(needOf(id, cdr) * storeOf(id), needOf(id, cdr) * CHARGE[SPELLS[id].class].start + more)])); // BAG: more
 const spend = (F, id) => { F.hero.charge[id] = Math.max(0, (F.hero.charge[id] || 0) - needOf(id, F.stats.cdr, F.stats.up?.[id])); };
 export const nearly = (F, id) => !F.hero.rage && (F.hero.charge[id] || 0) + POINTS.third >= needOf(id, F.stats.cdr, F.stats.up?.[id]); // a cut away from it
 
@@ -147,11 +148,12 @@ function done(F, a) {
 }
 export function jolted(F, amount) {
   const h = F.hero, a = h.action;
-  if (!a?.skill || !a.s.breaks || a.kind === 'cast' && a.paid || amount < a.s.breaks * h.max) return;
+  if (!a?.skill || !a.s.breaks || a.kind === 'cast' && a.paid || amount < a.s.breaks * h.max * (1 + 2 * (F.stats.staggerResist || 0))) return; // BAG: who stands firm is not so soon interrupted
   stopSpell(F);
 }
 // How fast you may walk while it is busy.
-export function paceOf(h) {
+export const paceOf = h => paced(h) * (h.cloud ? h.cloud.s.pace : 1);
+function paced(h) {
   const a = h.action; if (!a?.skill) return 1;
   if (a.skill === 38 || a.skill === 29 && !a.paid) return .6;
   if (a.skill > 46) return a.pace ?? 1; // SPELLS-TWO: its own step may say how fast you walk meanwhile
@@ -502,7 +504,7 @@ const spent = (F, id, used) => { delete F.hero.prime[id]; tell(F, id, 'end', F.p
 // Every swing and shot of your weapon comes past here at the moment it cuts. targets: whom it touched.
 export function followed(F, a, targets) {
   const h = F.hero, twin = h.prime[16], birds = h.prime[42];
-  if (targets.length) charge(F, (a.combo === 3 ? POINTS.third : POINTS.cut) + Math.min(POINTS.extra, targets.length - 1) * POINTS.more);
+  if (targets.length) charge(F, ((a.combo === 3 ? POINTS.third : POINTS.cut) + Math.min(POINTS.extra, targets.length - 1) * POINTS.more) * (1 + (F.stats.charge || 0))); // BAG: a gift fills them faster
   const e = targets.find(alive) || null;
   if (twin && e) {
     let n = 0; const from = { x: F.player.x, y: F.player.y, z: F.player.z };
@@ -572,23 +574,31 @@ export function caught(F, amount) {
 // -> what is left of the blow for your life.
 export function warded(F, amount, from) {
   const h = F.hero, w = h.ward; if (!w) return amount;
-  const yaw = yawTo(F.player, from);
+  const yaw = yawTo(F.player, from); answer(F, from); // BAG: a shield of fire or lightning
   if (amount < w.left) { w.left -= amount; tell(F, 23, 'pulse', F.player, { amount, yaw }); return 0; }
   const rest = Math.round(amount - w.left);
   h.ward = null; tell(F, 23, 'break', F.player, { yaw, amount: amount - rest });
   return rest;
 }
-// The place where a dodge began (rt_hero.js): a cloud that bursts a moment later.
+// The place where a dodge began (rt_hero.js): a storm cloud that waits for somebody.
 export function clouded(F, from) {
-  const c = F.hero.cloud; if (!c) return;
-  F.hero.dodgeCd = c.s.ready;
-  if (c.left <= 0) return;
-  c.left--; const s = c.s;
+  const c = F.hero.cloud; if (!c || c.left <= 0) return;
+  const s = c.s; F.hero.dodgeCd = s.ready; c.left--;
   tell(F, 19, 'pulse', from, { left: c.left, radius: s.blast, time: s.fuse * DT });
-  field(F, disc(from, s.blast), 'wind', 19, s.fuse * DT, q => {
+  Object.assign(field(F, disc(from, s.blast), 'lightning', 19, s.fuse * DT, q => {
     const list = within(F, q, 6, null); tell(F, 19, 'land', q, { radius: s.blast, targets: ids(list) });
-    for (const e of list) { send(F, e, 19, yawTo(q, e), .8); blow(F, e, 19, s.power, { from: q }); }
-  }).kind2 = 'cloud';
+    for (const e of list) { send(F, e, 19, yawTo(q, e), .8); spark(F, e, s.power, q); }
+  }), { kind2: 'cloud', s });
+}
+const spark = (F, e, power, from) => hit(F, e, power, 'lightning', 19, { stagger: clamp(power * .3, 1, 24), from });
+// A storm cloud strikes as soon as a body is near; when the ride is over the cloud under you bursts.
+function clouds(F) {
+  for (const q of F.fields) if (q.kind2 === 'cloud' && q.remaining > DT && q.duration - q.remaining >= q.s.arm * DT - 1e-6 && within(F, q, 1, null).length) q.next = q.remaining = 0;
+  const h = F.hero, c = h.cloud; if (!c || c.until > F.t) return;
+  const s = c.s, p = F.player, at = { x: p.x, y: h.land ?? p.y, z: p.z }, list = within(F, disc(at, s.wide), 8, null); h.cloud = null;
+  tell(F, 19, 'peak', at, { radius: s.wide, targets: ids(list) });
+  for (const e of list) { send(F, e, 19, yawTo(at, e), 1.5); spark(F, e, s.last, at); }
+  tell(F, 19, 'end', p);
 }
 // A row of bolts, one after the other, wherever you are by then.
 function storming(F) {
@@ -638,7 +648,7 @@ function kept(F) {
   for (const id of [16, 42]) if (h.prime[id]?.until <= F.t) spent(F, id, false);
   if (h.rage && h.rage.until <= F.t) { h.rage = null; tell(F, 40, 'end', F.player); }
   if (h.ward && h.ward.until <= F.t) { h.ward = null; tell(F, 23, 'end', F.player); }
-  if (h.cloud && (h.cloud.until <= F.t || !h.cloud.left)) { h.cloud = null; tell(F, 19, 'end', F.player); }
+  clouds(F);
   storming(F);
 }
 // ---- once a step, after the hero and before the animals ----

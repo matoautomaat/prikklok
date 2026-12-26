@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { makeCourse } from '../../web/sky/places/skerry.js';
-import { BEDS, BOX, CART, COURT, DEEP, FIRE, FLOOR, GRILL, HAMMOCK, OUT, SEA_Y, STAGE, TOWELS, TOWER, WAY, BEACH_TEXTS, shoreOf } from '../../web/sky/places/skerry_beach.js';
+import { BEDS, BOX, CART, COURT, DEEP, FIRE, FLOOR, GRILL, HAMMOCK, OUT, PIER, SEA_Y, STAGE, TOWELS, TOWER, WAY, BEACH_TEXTS, shoreOf } from '../../web/sky/places/skerry_beach.js';
 import { createRally } from '../../web/sky/echo/beach/rally.js';
 import { lying, swimming } from '../../web/sky/echo/beach/play.js';
 import { fresh } from '../../web/sky/echo/dances.js';
@@ -25,6 +25,11 @@ test('from the sand into the sea: softly down, never a step, deep enough to swim
 test('nothing stands in the water, in the way or over the edge', () => {
   for (const q of [CART, GRILL, STAGE, FIRE, FLOOR, TOWER, HAMMOCK, ...[...BEDS, ...TOWELS].map(([x, z]) => ({ x, z }))]) { assert.ok(land.sd(q.x, q.z) < -3, `${q.x} ${q.z} on the land`); assert.ok(q.z < shoreOf(q.x) - 2.4, `${q.x} ${q.z} dry`); assert.ok(!(Math.abs(q.x - COURT.x) < COURT.hx && Math.abs(q.z - COURT.z) < COURT.hz), 'the court is free'); }
   for (const h of C.homes || []) assert.ok(!(h.x > BOX.x0 && h.x < BOX.x1 && h.z > BOX.z0 && h.z < BOX.z1), 'no home on the beach'); for (const h of C.finds || []) assert.ok(!(h.x > BOX.x0 && h.x < BOX.x1 && h.z > BOX.z0 && h.z < BOX.z1), 'no find on the beach');
+});
+
+test('the pier: dry from the sand to its end, no step on the way, open water to jump into and to swim under', () => {
+  let y = C.ground(PIER.x, PIER.ramp - 1); for (let z = PIER.ramp - 1; z < PIER.z0; z += .2) { const k = Math.max(0, (z - PIER.ramp) / (PIER.z0 - PIER.ramp)), a = C.ground(PIER.x, PIER.ramp), q = Math.max(C.ground(PIER.x, z), a + (PIER.y - a) * k * (z > PIER.ramp)); assert.ok(Math.abs(q - y) < .2, `${z}`); y = q; }
+  assert.ok(PIER.y > SEA_Y + .5); const far = PIER.z1 + PIER.end * 2 + 1.2; assert.ok(C.ground(PIER.x, far) < -1.4, `${C.ground(PIER.x, far)}`); assert.ok(land.sd(PIER.x, far) < 0, 'ground under who jumps'); assert.ok(land.sd(PIER.x, PIER.z1 + PIER.end * 2) < -1);
 });
 
 const run = (G, s, each = () => {}, me) => { for (let t = 0; t < s; t += 1 / 60) { G.update(1 / 60, me); each(t); } };
