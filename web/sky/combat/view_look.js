@@ -229,11 +229,12 @@ export function createLook({ scene, camera, floor = (x, z, y) => y }) {
   function slash({ at, yaw, way, el = 'physical', age: gone = 0, height = 1.02, hand = 'right', late = 0 }) {
     if (hand === 'left') way = leftOf(way);
     const s = cuts[nc++ % CUTS]; s.on = true; s.root = at; s.at.copy(at); s.at.y += height; s.height = height; s.way = way; s.el = id(el); s.t = gone - late; s.seed = random() * 40; s.stay = way.big ? .05 : .02;
+    s.fit = clamp(s.at.distanceTo(camera.position) / camera.projectionMatrix.elements[0] * .9 / (way.r * 1.1), .6, 1); // on an upright phone a wide cut stays inside the picture
     planeOf(way, yaw, s.at, camera, s.front, s.side); return s;
   }
   function drawCut(s) {
     const { way: w } = s, grow = clamp(s.t / w.lead), out = 1 - (1 - grow) * (1 - grow), u = clamp((s.t - w.lead - s.stay) / w.fade); if (s.t < w.lead) { s.at.copy(s.root); s.at.y += s.height; } // it goes with you until it lands
-    const head = w.from + (w.to - w.from) * (out + .05 * u), tail = w.from + (w.to - w.from) * .32 * smooth(u * 1.4), n = low ? 16 : 26, r = w.r * (.93 + .07 * out + .07 * u), in_ = 1 - w.w, top = r * 1.1;
+    const head = w.from + (w.to - w.from) * (out + .05 * u), tail = w.from + (w.to - w.from) * .32 * smooth(u * 1.4), n = low ? 16 : 26, r = w.r * s.fit * (.93 + .07 * out + .07 * u), in_ = 1 - w.w, top = r * 1.1;
     const power = reduced ? .75 : 1; let px, py, pz, qx, qy, qz;
     for (let i = 0; i <= n; i++) {
       const x = i / n, t = tail + (head - tail) * x, cs = cos(t), sn = sin(t), X = s.front.x * cs + s.side.x * sn, Y = s.front.y * cs + s.side.y * sn, Z = s.front.z * cs + s.side.z * sn, i0 = r * in_, ox = s.at.x + X * i0, oy = s.at.y + Y * i0, oz = s.at.z + Z * i0, ux = s.at.x + X * top, uy = s.at.y + Y * top, uz = s.at.z + Z * top, k = (1.1 - in_) / w.w;
