@@ -98,14 +98,19 @@ void main() {
   gl_FragColor = vec4( gl_FragColor.rgb * a * ink.a, cover * ink.a );
 }`, 'wick-floor');
 
-// ------------------------------------------------------------------ the five nights, one a stage. Stone is a fifth to a quarter as bright as day.
+// ------------------------------------------------------------------ the five nights, one a stage. These are the hues; how bright they are stands in LIFT below.
 export const NIGHTS = [
   { name: 'ember', floor: ['#322e3d', '#2b2836', '#3a3445'], joint: '#14121b', wall: '#2c2838', low: '#1a1722', beam: '#15121a', trim: '#4a3530', cloth: '#5e1f22', wax: '#8c7a66', window: '#40547e', fire: '#ff9a3c', sun: '#a9b2e4', shade: '#565c8e', up: '#8f94c8', down: '#4a3448', rim: '#ffb98c', back: '#08070c' },
-  { name: 'moss', floor: ['#28332f', '#232e2a', '#303d36'], joint: '#101815', wall: '#25302e', low: '#151d1b', beam: '#111816', trim: '#5e6a3e', cloth: '#23483a', wax: '#7d8168', window: '#3e7a6a', fire: '#9dff7a', sun: '#a4c8c0', shade: '#4d7074', up: '#86b0a4', down: '#364a3c', rim: '#c4ffb0', back: '#060a09' },
+  { name: 'moss', floor: ['#28332f', '#232e2a', '#303d36'], joint: '#101815', wall: '#25302e', low: '#151d1b', beam: '#111816', trim: '#4c5638', cloth: '#23483a', wax: '#7d8168', window: '#3e7a6a', fire: '#9dff7a', sun: '#a4c8c0', shade: '#4d7074', up: '#86b0a4', down: '#364a3c', rim: '#c4ffb0', back: '#060a09' },
   { name: 'gold', floor: ['#2c2a30', '#252329', '#353138'], joint: '#111014', wall: '#28252c', low: '#17151a', beam: '#121014', trim: '#6e5630', cloth: '#6a1c1c', wax: '#8a7550', window: '#7a5a34', fire: '#ffc860', sun: '#c4b8c8', shade: '#62587a', up: '#a498a8', down: '#54402c', rim: '#ffd88c', back: '#090807' },
-  { name: 'furnace', floor: ['#38282a', '#302224', '#433033'], joint: '#1a0f10', wall: '#34262a', low: '#1f1416', beam: '#180f11', trim: '#552a20', cloth: '#7a2018', wax: '#8a6050', window: '#8c3420', fire: '#ff6a2a', sun: '#d0a8b4', shade: '#6e4a6c', up: '#a87a8c', down: '#64302a', rim: '#ff9a68', back: '#0c0505' },
-  { name: 'white', floor: ['#46444c', '#3d3b44', '#514e58'], joint: '#201f26', wall: '#45434c', low: '#28262e', beam: '#1c1a22', trim: '#8c8478', cloth: '#4a4450', wax: '#b4aa9a', window: '#8c94a4', fire: '#fff0c8', sun: '#c8ccdc', shade: '#666a8c', up: '#a8acc4', down: '#565060', rim: '#fff4dc', back: '#0b0b10' },
+  { name: 'furnace', floor: ['#2d282c', '#262226', '#37303a'], joint: '#1a0f10', wall: '#30262a', low: '#1f1416', beam: '#180f11', trim: '#5a4024', cloth: '#7a2018', wax: '#8a6050', window: '#8c3420', fire: '#ff6a2a', sun: '#c8b0b4', shade: '#665270', up: '#a87a8c', down: '#64302a', rim: '#ff9a68', back: '#0c0505' },
+  { name: 'white', floor: ['#3e3c44', '#36343c', '#484650'], joint: '#201f26', wall: '#45434c', low: '#28262e', beam: '#1c1a22', trim: '#8c8478', cloth: '#4a4450', wax: '#b4aa9a', window: '#8c94a4', fire: '#fff0c8', sun: '#c8ccdc', shade: '#666a8c', up: '#a8acc4', down: '#565060', rim: '#fff4dc', back: '#0b0b10' },
 ];
+// On a phone in daylight a dark floor is a black screen: the floor and what lights it are lifted here, all five in the same measure. The floor
+// gets the most, walls less, so that bodies still stand out dark with a bright rim, and a red sign still is the brightest thing on the ground.
+const LIFT = { floor: 3.1, joint: 2.6, wall: 2.6, low: 2.2, beam: 1.8, trim: 1.9, cloth: 1.7, shade: 1.55, up: 1.45, down: 1.5, window: 1.35 };
+const lift = (hex, k) => '#' + new THREE.Color(hex).multiplyScalar(k).getHexString();
+for (const T of NIGHTS) for (const k in LIFT) T[k] = Array.isArray(T[k]) ? T[k].map(c => lift(c, LIFT[k])) : lift(T[k], LIFT[k]);
 export const nightOf = stage => NIGHTS[(Math.max(1, stage) - 1) % NIGHTS.length];
 
 const KEYS = ['shade', 'up', 'down', 'rim', 'fogCol', 'glow'];
