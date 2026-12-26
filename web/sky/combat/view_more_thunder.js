@@ -31,7 +31,7 @@ POSE[58] = (row, a, t) => {
 const spot = (B, name, out) => { out.set(0, 0, 0); for (let b = B[name]; b?.isBone; b = b.parent) out.applyQuaternion(b.quaternion).add(b.position); return out; };
 let v1, v2, v3, v4, v5;
 export function reach(B, side, to, w, q, palm) { // the hand to a place: shoulder and elbow follow, the elbow low and outward
-  const up = B['upperarm_' + side], fore = B['forearm_' + side], hand = B['hand_' + side]; if (!up || !fore || !hand) return; const s = side === 'l' ? 1 : -1, l1 = fore.position.length(), l2 = hand.position.length();
+  const up = B['upperarm_' + side], fore = B['forearm_' + side], hand = B['hand_' + side]; if (!up || !fore || !hand) return; v1 ||= q.V.clone(); v2 ||= q.V.clone(); v3 ||= q.V.clone(); v4 ||= q.V.clone(); const s = side === 'l' ? 1 : -1, l1 = fore.position.length(), l2 = hand.position.length();
   spot(B, 'upperarm_' + side, v1); v2.subVectors(to, v1); const d = min(l1 + l2 - .001, max(.08, v2.length())); v2.normalize(); v3.set(.75 * s, -.8, -.1); v3.addScaledVector(v2, -v3.dot(v2)).normalize(); const x = (d * d + l1 * l1 - l2 * l2) / (2 * d);
   v4.copy(v2).multiplyScalar(x).addScaledVector(v3, sqrt(max(0, l1 * l1 - x * x))); q.align(up, fore.position, v4, w); q.align(fore, hand.position, v2.multiplyScalar(d).sub(v4), w); if (B['fingers_' + side]) q.align(hand, B['fingers_' + side].position, palm, w);
 }

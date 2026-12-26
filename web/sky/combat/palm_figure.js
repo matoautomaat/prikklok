@@ -51,7 +51,7 @@ void main(){ vec3 v = normalize(cameraPosition - vP), n = normalize(vN); float f
   vec3 c = mix(vec3(1., .56, .13), vec3(1., .88, .56), clamp(vC.b + f * f * .9, 0., 1.)) * (.34 + .55 * f + .45 * vC.b);
   gl_FragColor = vec4(min(c, 1.), 1.);
   #include <colorspace_fragment>
-  gl_FragColor = vec4(gl_FragColor.rgb * a, a * .62); }`;
+  gl_FragColor = vec4(gl_FragColor.rgb * a, a * .52); }`;
 const skyVertex = `varying vec3 vD; ${DEPTH} void main(){ vD = position; gl_Position = seen(cameraPosition + position * 90., 15.); }`;
 const skyFragment = `
 varying vec3 vD; uniform float sky, glow, time; uniform vec3 to;
@@ -67,7 +67,7 @@ const blend = { transparent: true, blending: T.CustomBlending, blendEquation: T.
 
 export function createFigure(kit) {
   const own = { place: { value: new T.Matrix4() }, key: { value: V(0, .6, .8) }, to: { value: V(0, 0, 1) }, wrist: { value: .745 } }; for (const n of ['k', 'lit', 'glow', 'sky', 'time', 'near_']) own[n] = { value: 0 };
-  let body = null, arms = null, rays = null, dome = null, asked = null, dead = false, a = 0, p = 0; const list = [], q = new T.Quaternion(), Y = V(0, 1, 0), v = V(), s = V();
+  let fine = null, plain = null, body = null, arms = null, rays = null, dome = null, asked = null, dead = false, a = 0, p = 0; const list = [], q = new T.Quaternion(), Y = V(0, 1, 0), v = V(), s = V();
   const put = (m, order) => { m.name = 'spell-palms'; m.frustumCulled = false; m.renderOrder = order; m.visible = false; m.userData.first = true; m.matrixAutoUpdate = false; kit.scene.add(m); list.push(m); return m; };
   const paint = (fragmentShader, defines, more = {}) => new T.ShaderMaterial({ uniforms: own, defines, vertexShader, fragmentShader, side: T.DoubleSide, depthWrite: true, ...blend, ...more });
   const many = (geo, mat, order) => { const g = geo.clone(), m = new T.InstancedMesh(g, mat, MOST); g.setAttribute('more', new T.InstancedBufferAttribute(new Float32Array(MOST * 3), 3).setUsage(T.DynamicDrawUsage)); m.instanceMatrix.setUsage(T.DynamicDrawUsage); m.count = 0; return put(m, order); };
@@ -76,13 +76,13 @@ export function createFigure(kit) {
   const G = { chest: V(0, .545, -.085), near: 8, get wrist() { return own.wrist.value; }, get ready() { return !!body; }, get meshes() { return list; }, get counts() { return [a, p]; },
     load() { return asked ||= import('../look.js').then(m => m.loadPack(PACK)).then(g => { if (dead) return; const got = {}; g.scene.traverse(o => { if (o.isMesh) got[o.name] = o.geometry; }); const E = g.scene.userData || {}; if (E.chest) G.chest.fromArray(E.chest); if (E.wrist) own.wrist.value = E.wrist;
       dome = put(new T.Mesh(new T.SphereGeometry(1, 24, 14), new T.ShaderMaterial({ uniforms: own, vertexShader: skyVertex, fragmentShader: skyFragment, side: T.BackSide, depthWrite: false, ...blend })), 4);
-      arms = many(got[kit.low ? 'arm_light' : 'arm'], paint(gold, { ARM: 1 }), 5); body = put(new T.Mesh(got.body, paint(gold, {})), 5); rays = many(got.arm_light, paint(light, { ARM: 1, LIGHT: 1 }, { depthWrite: false }), 6);
+      arms = many(got[kit.low ? 'arm_light' : 'arm'], paint(gold, { ARM: 1 }), 5); fine = got.body; plain = kit.low && got.body_light || fine; body = put(new T.Mesh(fine, paint(gold, {})), 5); rays = many(got.arm_light, paint(light, { ARM: 1, LIGHT: 1 }, { depthWrite: false }), 6);
     }).catch(e => { asked = null; if (!dead) console.warn('the golden figure did not come', e?.message || e); }); },
-    show(o) { a = p = 0; G.x = o.x; G.y = o.y; G.z = o.z; G.yaw = o.yaw; G.size = o.size; own.place.value.compose(v.set(o.x, o.y, o.z), q.setFromAxisAngle(Y, o.yaw), s.setScalar(o.size)); own.k.value = o.k; own.lit.value = o.lit; own.sky.value = o.sky; own.glow.value = o.glow; own.time.value = o.time || 0; own.near_.value = G.near;
+    show(o) { a = p = 0; if (body) body.geometry = o.plain ? plain : fine; G.x = o.x; G.y = o.y; G.z = o.z; G.yaw = o.yaw; G.size = o.size; own.place.value.compose(v.set(o.x, o.y, o.z), q.setFromAxisAngle(Y, o.yaw), s.setScalar(o.size)); own.k.value = o.k; own.lit.value = o.lit; own.sky.value = o.sky; own.glow.value = o.glow; own.time.value = o.time || 0; own.near_.value = G.near;
       own.key.value.set(-.35, .75, .8).applyQuaternion(q).normalize(); own.to.value.copy(v).setY(o.y + o.size * .72).sub(kit.camera.position).normalize(); },
     spot(out, x, y, z) { return out.set(x, y, z).applyMatrix4(own.place.value); }, // a place on the figure, in its heights
     arm(M, bend = 0, k = 1) { if (arms && a < MOST) lay(arms, a++, M, bend, k, 0); }, palm(M, bend = 0, k = 1, heat = 0) { if (rays && p < MOST) lay(rays, p++, M, bend, k, heat); },
-    done() { if (!body) return; body.visible = own.k.value > .01; dome.visible = own.sky.value > .01; send(arms, own.k.value > .01 ? a : 0); send(rays, p); },
+    done() { if (!body) return;  body.visible = own.k.value > .01; dome.visible = own.sky.value > .01; send(arms, own.k.value > .01 ? a : 0); send(rays, p); },
     hide() { for (const m of list) m.visible = false; a = p = 0; },
     dispose() { dead = true; for (const m of list) { m.removeFromParent(); m.material.dispose(); if (m.isInstancedMesh || m === dome) m.geometry.dispose(); m.dispose?.(); } list.length = 0; body = arms = rays = dome = null; } };
   return G;

@@ -1,7 +1,7 @@
 """WOLKENTUIN - the golden figure of spell 61, Summon Enlightenment: seated on a lotus, eyes half closed, two hands joined, and ONE open arm, which the page lays out a hundred times.
 Own work, modelled here from soft masses after the thousand-armed figure of temple sculpture in general; no scan, no picture, no other game.
     python3 art/sky/spells/palms.py            (numpy, scipy, meshoptimizer)   ->   web/sky/assets/spell/palms.pack   (combat/palm_figure.js reads it)
-THE PACK, also for a finer figure that takes this place: meshes `body` (1 high from the floor under the lotus, looks to +z), `arm`, `arm_light`, `arm_least` (shoulder in the origin, along +y,
+THE PACK, also for a finer figure that takes this place: meshes `body`, `body_light` (1 high from the floor under the lotus, looks to +z), `arm`, `arm_light`, `arm_least` (shoulder in the origin, along +y,
 palm to +z, 1 long, wrist at WRIST). Colour of a point: r = how much sky it sees, g = 1 on hair, b = 1 on what shines by itself. Extras: chest (where the wheel of arms turns, in heights), wrist."""
 import os, sys, numpy as np
 from scipy.ndimage import map_coordinates
@@ -86,9 +86,9 @@ def face(p):
     f = melt(f, egg(p, (0, 14.80, 1.60), (.085, .085, .085)), .02)                                                                                              # the mark between the brows
     return f
 def head(p): return melt(face(p), hair(p), .035)
-def lotus():
+def lotus(n=7, m=4):
     V, F = [], []
-    def petal(a, r0, r1, y0, y1, w, up, cup, n=7, m=4):
+    def petal(a, r0, r1, y0, y1, w, up, cup, n=n, m=m):
         u, v = np.meshgrid(np.linspace(0, 1, n), np.linspace(-1, 1, 2*m+1), indexing='ij'); wide = w*np.sin(np.pi*np.clip(u*.80+.20, 0, 1))**.62*(1-u**6*.75); s = v*wide; r = r0+(r1-r0)*(1-(1-u)**1.7 if up else u); y = y0+(y1-y0)*(u**1.9 if up else u**.8)
         out = cup*(1-v*v)*np.sin(np.pi*u*.9+.2); b = a+s/np.maximum(r, 1); r = r+out; P = np.stack([np.sin(b)*r, y+.12*u**4*(1 if up else -1), np.cos(b)*r], -1).reshape(-1, 3); k = sum(map(len, V)); i, j = np.meshgrid(np.arange(n-1), np.arange(2*m), indexing='ij'); q = (i*(2*m+1)+j).ravel()+k; V.append(P); F.extend([np.c_[q, q+1, q+2*m+2], np.c_[q, q+2*m+2, q+2*m+1]])
     for i in range(16): petal(i/16*2*np.pi, 4.4, 6.35, 1.9, 3.35, 1.18, True, .35)
@@ -110,11 +110,13 @@ def arm(p):
 def shade(V, F, N, size): import _raw; q = V/size; return np.clip(_raw.sky(q, F, N, cell=.012)[0]*1.25, 0, 1)
 def mesh(f, lo, hi, cell, n): V, F = skin(f, lo, hi, cell); V, F = fewer(V, F, n); return V, F, normals(V, F, f)
 if __name__ == '__main__':
-    parts = [mesh(body, (-6.4, 2.6, -2.9), (6.4, 12.5, 5.2), .075, 5200), mesh(hands, (-1.1, 7.6, 1.8), (1.1, 11.6, 4.6), .035, 1700), mesh(lambda p: np.maximum(head(p), p[..., 1]-15.0+.0*p[..., 0]), (-1.9, 12.0, -2.0), (1.9, 15.1, 2.4), .026, 6200), mesh(lambda p: np.maximum(head(p), 14.96-p[..., 1]), (-1.9, 14.8, -2.0), (1.9, 17.4, 2.4), .035, 2600)]; V, F = lotus(); parts.append((V, F, normals(V, F)))
-    V, F, N, k = [], [], [], 0
-    for v, f, n in parts: V.append(v); F.append(f+k); N.append(n); k += len(v)
-    V, F, N = map(np.concatenate, (V, F, N)); lot = V[:, 1] < 3.4; o = shade(V, F, N, TALL); C = np.c_[o, 1.*((V[:, 1] > 12.4) & (hair(V.astype('f4')) < face(V.astype('f4'))+.0)), 1.*(np.linalg.norm(V-[0, 14.8, 1.62], axis=1) < .13), np.ones(len(V))]
-    out = [dict(name='body', V=V/TALL, N=N, U=np.c_[1.*lot, robe(V.astype('f4'))*~lot], F=F, C=C)]
+    def figure(name, a, b, c, d, petals):
+        parts = [mesh(body, (-6.4, 2.6, -2.9), (6.4, 12.5, 5.2), .075, a), mesh(hands, (-1.1, 7.6, 1.8), (1.1, 11.6, 4.6), .035, b), mesh(lambda p: np.maximum(head(p), p[..., 1]-15.0), (-1.9, 12.0, -2.0), (1.9, 15.1, 2.4), .026, c), mesh(lambda p: np.maximum(head(p), 14.96-p[..., 1]), (-1.9, 14.8, -2.0), (1.9, 17.4, 2.4), .035, d)]; V, F = lotus(*petals); parts.append((V, F, normals(V, F)))
+        V, F, N, k = [], [], [], 0
+        for v, f, n in parts: V.append(v); F.append(f+k); N.append(n); k += len(v)
+        V, F, N = map(np.concatenate, (V, F, N)); lot = V[:, 1] < 3.4; o = shade(V, F, N, TALL); C = np.c_[o, 1.*((V[:, 1] > 12.4) & (hair(V.astype('f4')) < face(V.astype('f4')))), 1.*(np.linalg.norm(V-[0, 14.8, 1.62], axis=1) < .13), np.ones(len(V))]
+        return dict(name=name, V=V/TALL, N=N, U=np.c_[1.*lot, robe(V.astype('f4'))*~lot], F=F, C=C)
+    out = [figure('body', 5200, 1700, 6200, 2600, (7, 4)), figure('body_light', 2000, 700, 2200, 700, (4, 2))]               # the light one: a phone, while the palms fall and the figure is no longer what you look at
     for name, n in (('arm', 620), ('arm_light', 260), ('arm_least', 110)):
         v, f, n = mesh(arm, (-.09, -.07, -.09), (.11, 1.03, .09), .0042, n); out.append(dict(name=name, V=v, N=n, U=np.c_[v[:, 1].clip(0, 1), v[:, 0]*0], F=f, C=np.c_[shade(v, f, n, 1).clip(.35, 1), v[:, :1]*0, v[:, :1]*0, v[:, :1]*0+1]))
     print({p['name']: (len(p['V']), len(p['F']), p['V'].min(0).round(3).tolist(), p['V'].max(0).round(3).tolist()) for p in out}); pack(out, {'chest': [0, round(9.6/TALL, 4), round(-1.5/TALL, 4)], 'wrist': WRIST}, DST)

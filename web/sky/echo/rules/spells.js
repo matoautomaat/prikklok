@@ -188,7 +188,7 @@ export const BRANCHES = [
   { id: 'guard', spec: 2, spells: [23, 29, 50, 59], gifts: ['tough', 'stand', 'arm', 'thick'] },
   { id: 'shade', spec: 3, spells: [16, 42, 45, 54, 57], gifts: ['eye', 'gap', 'string', 'calm'] },
   { id: 'wind', spec: 4, spells: [19, 9, 20, 28, 33, 47, 56], gifts: ['feet', 'start'] },
-  { id: 'life', spec: 5, spells: [25, 43, 46, 53, 55], gifts: ['skin', 'long', 'drink'] },
+  { id: 'life', spec: 5, spells: [25, 43, 46, 53, 55, 61], gifts: ['skin', 'long', 'drink'] },
 ];
 // what one rank adds. kinds: only with these weapons. shield: only with a shield on your arm
 export const GIFTS = {

@@ -11,7 +11,7 @@ import { short, LONG, state, palms, PALMS, landsAt, WHEEL, armAt } from '../../w
 import { at as lens, SHOTS, film } from '../../web/sky/combat/palms_film.js';
 import picture from '../../web/sky/combat/view_more_palms.js';
 import { PACK } from '../../web/sky/combat/palm_figure.js';
-import { FILM, BIG } from '../../web/sky/combat/spell_scene.js';
+import { FILM, BIG, roomy } from '../../web/sky/combat/spell_scene.js';
 import '../../web/sky/combat/sound_spells.js';
 import { createPalms } from '../../web/sky/echo/mates_palms.js';
 import { createNumbers } from '../../web/sky/combat/view_numbers.js';
@@ -80,4 +80,7 @@ test('a hundred palms are one number, and it jumps out big at the last', () => {
   try { const camera = new T.PerspectiveCamera(50, 2, .1, 100); camera.position.set(0, 3, 8); camera.lookAt(0, 0, 0); camera.updateMatrixWorld(); const N = createNumbers({ field: { append: el => made.push(el) }, camera, settings: {}, clock: () => now }), hit = (amount, tier, id = 'a') => ({ type: 'hit', skill: 61, amount, tier, x: 0, y: 0, z: 0, to: { id, species: 'dakko', stage: 0, hp: 5 } });
     N.add(hit(60, 'heavy')); N.add(hit(30, 'heavy', 'b')); for (let i = 0; i < 8; i++) { now += i ? 167 : 366; N.add(hit(7, 'tick')); N.draw(844, 390); } now += 400; N.add(hit(80, 'heavy')); assert.equal(made.length, 2); assert.equal(+made[0].textContent, 60 + 56 + 80); assert.match(made[0].className, /heavy/); N.draw(844, 390); assert.equal(made[0].hidden, false);
   } finally { globalThis.document = was; }
+});
+test('the lens of the falling palms goes to the side that has room', () => {
+  const b = FILM[61].map(f => f[1]).find(q => q?.sides), p = { x: 0, y: 0, z: 0 }; assert.ok(b); assert.equal(roomy(null, p, 0, b), b.sides[0]); assert.ok(b.sides.includes(b.yaw));
 });

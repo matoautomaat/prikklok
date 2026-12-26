@@ -17,7 +17,7 @@ export function createPalms(w, ink) {
   }
   function draw(dt, shown, col = () => PALE) {
     if (!on) return; const t = on.t += dt, o = on; if (t > B.end || !o.F.fight || o.F.fight.over && t < B.first) return stop(); if (!shown(o.F)) return G.hide();
-    const s = state(t, B), hue = col(o.F) ?? PALE; G.show({ x: o.me.x - sin(o.yaw) * BACK, y: o.me.y - .4, z: o.me.z - cos(o.yaw) * BACK, yaw: o.yaw, size: TALL, k: s.k, lit: s.lit, sky: 0, glow: s.k * s.lit, time: t }); turnWheel(G, s, t, B, o.yaw);
+    const s = state(t, B), hue = col(o.F) ?? PALE; G.show({ x: o.me.x - sin(o.yaw) * BACK, y: o.me.y - .4, z: o.me.z - cos(o.yaw) * BACK, yaw: o.yaw, size: TALL, plain: true, k: s.k, lit: s.lit, sky: 0, glow: s.k * s.lit, time: t }); turnWheel(G, s, t, B, o.yaw);
     const ring = s.sky * (1 - s.gone); if (ring > .02) { ink.loop(c.set(o.me.x, o.me.y, o.me.z), .07, 1.5, .10, hue, .7 * ring, t * .4); ink.loop(c, .08, 1.05, .05, PALE, .7 * ring, -t * .4); }
     if (o.foe) { const f = o.foe, r = o.reach; if (s.first?.k > .02) pressPalm(G, c.set(f.x, f.y + .1, f.z), o.yaw, r * 3.2, .16, s.first.y * 16, true, s.first.k);
       for (let i = 0; i < PALMS; i += 2) { const q = palms[i], h = t - landsAt(B, i); if (h < -FALL || h > GONE) continue; pressPalm(G, c.set(f.x + q.x * r, f.y + .08, f.z + q.z * r), o.yaw + q.turn, r * 1.7 * q.size, q.lean, h < 0 ? (-h / FALL) ** 1.4 * 12 : 0, false, (h < 0 ? min(1, (h + FALL) / .07) : 1 - h / GONE) * .7, 0); }
