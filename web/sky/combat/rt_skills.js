@@ -5,7 +5,7 @@ import { MORE } from '../echo/rules/spells_more.js';
 export const STARTER = STARTER_SETS[0];
 const skills = [
   // id, element, reach (m) at rank I, name (English, Chinese), what it does (English, Chinese), what every rank adds
-  [1, 'lightning', 11, 'Lightning row', '连环闪电', 'Bolts strike one after the other while you keep walking and dodging.', '闪电接连落下，你可以继续走动和闪避。',
+  [1, 'lightning', 11, 'Lightning row', '连环闪电', 'Blue lightning shoots from your hands while you keep walking and dodging.', '蓝色闪电从双手接连射出，你可以继续走动和闪避。',
     ['8 bolts, 1 target', '8 道，1 只'], ['9 bolts, leaps to a second', '9 道，跳向第 2 只'], ['10 bolts, leaps to a third', '10 道，跳向第 3 只'], ['11 bolts, leaps to a fourth', '11 道，跳向第 4 只']],
   [15, 'shadow', 8, 'Phantom Strike', '幻袭', 'Vanish and strike from behind. It is still looking for you.', '隐身闪到目标背后并给它一击，它还在找你。',
     ['7 m far', '距离 7 米'], ['8 m far', '距离 8 米'], ['9 m far, also past others', '距离 9 米，可穿过其他动物'], ['10 m far', '距离 10 米']],

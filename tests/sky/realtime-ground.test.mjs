@@ -52,13 +52,27 @@ test('a giant shows the whole place of everything it does, from the first moment
   }
 });
 
+test('RED: everybody sees the whole place of every blow of every animal, quick ones too, from its first moment until it comes down', () => {
+  const s = signsOf(loadPrefs({ getItem: () => null }), ''), kinds = new Set(), quick = new Set(); let n = 0;
+  each((w, q, F) => {
+    if (!q || w.started && w.move !== 'charge' || w.lies) return; const o = groundOf(w, s); n++; kinds.add(w.move); if (q.light) quick.add(w.move);
+    assert.equal(o?.look, 'zone', `${q.id} ${w.move}`); assert.ok(o.power > .8 && o.edge >= .75 && o.grown >= 0 && o.grown <= 1);
+    assert.equal(groundOf(w, 'strong')?.big || groundOf(w, 'strong')?.look === 'zone', true);
+  });
+  assert.ok(n > 3000 && kinds.size >= 8 && quick.size >= 3, [n, ...kinds, '|', ...quick].join(' '));
+  const seen = [], ground = createGround({ marks: { paint: (s, age, side, color, fill, o) => seen.push([color, o.look]) }, ink: { quad() {} }, camera: new PerspectiveCamera(), floor: () => 0 });
+  const blow = side => ({ source: { x: 0, y: 0, z: 0, hp: 9, side, cue: { t: .3, duration: .6, light: true, lock: .5 } }, move: 'tail', at: .6, x: 0, y: 0, z: 0, yaw: 0, element: 'ice' });
+  ground.show({ warnings: [blow()] }, 0, 1 / 60, s); assert.deepEqual(seen.pop(), [0xff2414, 'zone']); // the same red for every element
+  ground.show({ warnings: [blow('friend')] }, 0, 1 / 60, s); assert.equal(seen.length, 0); // who fights for you never lays red under you
+});
+
 test('what stays dangerous keeps its clear edge until it is over', () => {
   let n = 0; each((w, q) => { if (w.move === 'pool' && w.started) { const o = groundOf(w, 'a'); n++; assert.ok(o.edge === 1 && o.power === 1 && o.grown === 1); } }); assert.ok(n > 1.5 / DT);
 });
 
 test('clear signs are only there for who chose them, and are kept', () => {
   const box = {}, store = { getItem: k => box[k] ?? null, setItem: (k, v) => { box[k] = v; } }, s = loadPrefs(store);
-  assert.equal(s.signs, 'calm'); assert.match(signsOf(s, ''), /^[ab]$/); assert.equal(signsOf(s, '?signs=a'), 'a'); s.signs = 'strong'; savePrefs(s, store); assert.equal(signsOf(loadPrefs(store), '?signs=a'), 'strong');
+  assert.equal(s.signs, 'calm'); assert.match(signsOf(s, ''), /^[abc]$/); assert.equal(signsOf(s, '?signs=a'), 'a'); s.signs = 'strong'; savePrefs(s, store); assert.equal(signsOf(loadPrefs(store), '?signs=a'), 'strong');
   each((w, q) => { if (!q?.light && w.source.cue) assert.ok(groundOf(w, 'strong').big); });
 });
 

@@ -54,8 +54,8 @@ const g = (keep, gait, ...parts) => parts.map(p => { const q = k('close', keep, 
 export const GIANTS = {
   nian: g(3.4, 2.4, // PERIL: act 1 teaches, act 2 burns behind its run and under its stones, act 3 has fire all round and its great blow (rt_peril.js)
     [[0, 5, '', 'claw30 20 back28', 52], [0, 5.5, 'H', 'nip30 22 sweep!', 62], [4, 14, 'C', 'dash32 26 horns!', 60], [2, 8, 'L', 'nip30 20 flare!84', 60]],
-    [[0, 5, '', 'claw28 18 back26 24 claw28', 52], [0, 8, 'H', 'sweep! 30 horns!', 70], [4, 14, 'C', 'pounce30 22 horns!', 60], [2, 14, 'S', 'lob28 24 flames!', 62], [2, 12, 'L', 'over! 26 sweep!', 66], [0, 8, 'H', 'puff30 24 furnace!', 80]],
-    [[0, 5, '', 'claw26 16 back26 30 thump28', 54], [4, 14, 'C', 'dash28 24 horns! 32 flare!', 78], [0, 8, 'H', 'quake! 30 sweep!', 70], [2, 14, 'L', 'over! 28 quake!', 70], [2, 14, 'S', 'leap! 26 leap!', 66]]),
+    [[0, 5, '', 'claw28 18 back26 22 sweep!', 50], [0, 8, 'H', 'sweep! 30 horns! 32 over!', 62], [4, 16, 'C', 'pounce30 22 horns! 30 sweep!', 58], [2, 16, 'S', 'lob28 24 flames! 30 leap!', 58], [2, 14, 'L', 'over! 26 sweep! 30 quake!', 62], [0, 9, 'H', 'puff30 24 furnace! 32 horns!', 72]],
+    [[0, 5, '', 'claw26 16 back26 20 sweep! 28 thump28', 48], [4, 18, 'C', 'dash28 22 horns! 30 flare! 28 sweep!', 64], [0, 9, 'H', 'quake! 30 sweep! 28 horns!', 60], [2, 16, 'L', 'over! 28 quake! 30 over!', 60], [2, 18, 'S', 'leap! 26 leap! 26 leap! 30 quake!', 64]]),
   krakel: g(3.6, 2, // MOUNTAIN: act 1 teaches the dry curve; act 2 rains, and the rows change over; act 3 hunts, and its body goes round (rt_mountain.js)
     [[0, 5.4, '', 'back30 22 claw30', 56], [0, 6, 'H', 'nip30 24 sweep!', 66], [2, 9, 'C', 'ripple32 28 tremor!', 60], [0, 5, 'L', 'back30 22 quake!92', 66]],
     [[0, 14, 'S', 'rows! 30 back26 18 claw26', 72], [2, 14, 'S', 'lob30 24 hail!', 66], [0, 6, 'H', 'claw28 18 back26 18 claw26 28 scythe!', 72], [2, 12, 'L', 'spit30 26 poison! 30 tremor!', 72], [3, 14, 'C', 'rush! 28 quake!', 70]],
@@ -66,8 +66,8 @@ export const GIANTS = {
     [[3, 14, 'S', 'spit28 18 spit26 26 dart!', 66], [0, 7, 'H', 'gulp! 26 nip26 16 back24', 76], [2, 9, 'C', 'puff28 22 tide!', 66], [0, 6, 'H', 'nip26 16 back24 16 claw24 26 scythe!', 74], [3, 14, 'C', 'plunge! 28 scythe!', 74], [0, 6, 'L', 'claw26 18 back26 28 crush!', 72]]),
   donderwiek: g(5, 3.4, // PERIL: act 2 leaves charged floor where it comes down, act 3 has a storm cloud that wanders and the turning star
     [[2, 12, 'C', 'pounce32 24 swoop!', 60], [0, 5.4, '', 'claw30 20 back28', 52], [3, 14, 'S', 'spit30 24 gale!', 58], [3, 14, 'L', 'lob30 26 hail!', 62]],
-    [[2, 14, 'S', 'line28 20 line26 26 flash!', 60], [2, 12, 'C', 'pounce28 26 plunge!', 66], [3, 14, 'H', 'storm! 30 swoop!', 70], [0, 9, 'L', 'gale! 28 plunge!', 70], [0, 5.4, '', 'claw26 16 back26 24 thump28', 52]],
-    [[2, 14, 'H', 'thunder! 30 swoop!', 70], [2, 12, 'C', 'pounce28 24 pounce28 28 plunge!', 72], [3, 14, 'S', 'hail! 28 flash!', 66], [0, 9, 'L', 'final! 34 over!', 78], [0, 5.4, '', 'claw26 16 back24 22 claw26', 50]]),
+    [[2, 16, 'S', 'line28 20 line26 24 flash! 30 swoop!', 58], [2, 14, 'C', 'pounce28 24 plunge! 30 gale!', 60], [3, 16, 'H', 'storm! 30 swoop! 30 plunge!', 66], [0, 9, 'L', 'gale! 28 plunge! 30 flash!', 64], [0, 5.4, '', 'claw26 16 back26 24 gale!', 50]],
+    [[2, 16, 'H', 'thunder! 30 swoop! 28 swoop!', 60], [2, 14, 'C', 'pounce28 22 pounce28 26 plunge! 30 gale!', 62], [3, 16, 'S', 'hail! 28 flash! 30 swoop!', 60], [0, 9, 'L', 'final! 34 over! 30 plunge!', 66], [0, 5.4, '', 'claw26 16 back24 20 gale! 28 over!', 48]]),
   holle: g(3.6, 2.2, // MOUNTAIN: act 1 its glaive, one blow at a time; act 2 its moon; act 3 all of it, faster (rt_mountain.js)
     [[0, 6, '', 'claw30 22 back28', 54], [0, 6.5, 'H', 'claw30 24 scythe!', 66], [3, 14, 'S', 'line32 26 ray!', 58], [0, 5, 'L', 'shove32 24 quake!88', 64]],
     [[2, 14, 'S', 'crosses!', 72], [0, 9, 'H', 'halves!', 74], [3, 14, 'S', 'spit30 22 lance!', 60], [0, 6, 'L', 'claw28 18 back26 26 void!88', 74], [3, 14, 'C', 'dash32 22 claw28 26 orbit!', 70], [0, 6, '', 'claw28 16 back26 16 claw26 18 shove28', 58]],
@@ -96,10 +96,10 @@ export const GIANTS = {
 // Each part of a giant's fight is another fight: how far it stays, how fast it walks, how long it waits (ticks) between two strings.
 // What it does in between stands in rt_habits.js (PHASES).
 const STYLE = {
-  nian: [{ keep: 5, gait: 2.4, wait: [56, 88] }, { keep: 6.4, gait: 2.7 }, { keep: 3.2, gait: 3.3, wait: [24, 44] }],
+  nian: [{ keep: 5, gait: 2.4, wait: [56, 88] }, { keep: 6.4, gait: 2.7, wait: [30, 48] }, { keep: 3.2, gait: 3.3, wait: [12, 24] }],
   krakel: [{ keep: 3.8, gait: 2.6, wait: [44, 68] }, { keep: 5, gait: .5, wait: [26, 42] }, { keep: 3.4, gait: 3.3, wait: [14, 26] }],
   diepbek: [{ keep: 4.8, gait: 1.2, wait: [46, 70] }, { keep: 6, gait: 2.6, wait: [26, 42] }, { keep: 4.6, gait: 3, wait: [14, 26] }],
-  donderwiek: [{ keep: 6.6, gait: 3.8 }, { keep: 6, gait: 1, wait: [40, 70] }, { keep: 4.4, gait: 3.6, wait: [36, 56] }],
+  donderwiek: [{ keep: 6.6, gait: 3.8 }, { keep: 6, gait: 1, wait: [30, 48] }, { keep: 4.4, gait: 3.6, wait: [12, 24] }],
   plough: [{ keep: 4.6, gait: 2.4, wait: [46, 70] }, { keep: 5.2, gait: 2.8, wait: [28, 46] }, { keep: 4.4, gait: 3.3, wait: [18, 34] }], // MAPLE PLOUGH
   empress: [{ keep: 4.4, gait: 2.5, wait: [40, 60] }, { keep: 5, gait: 2.9, wait: [28, 44] }, { keep: 4.4, gait: 3.3, wait: [18, 34] }], // THE EMPRESS
   croaker: [{ keep: 5.2, gait: 1.7, wait: [56, 86] }, { keep: 5.6, gait: 2, wait: [48, 76] }, { keep: 5, gait: 2.3, wait: [42, 66] }], // PEARL CROAKER
