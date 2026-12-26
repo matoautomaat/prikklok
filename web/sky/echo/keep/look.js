@@ -65,7 +65,7 @@ export function createKeep({ w, list, lava = [], art = null, falls = [] }) { // 
   return {
     root, stone, get ready() { return ready; }, get count() { let n = 0; for (const q of made) n += q.geometry.attributes.position.count / 3 * (q.count ?? 1); return { meshes: made.length + (L ? 1 : 0) + 1, triangles: n + lava.length * 2 }; },
     build() { work(1e9); return this; }, inside(on) { inside = !!on; for (const q of outer) q.visible = !inside; }, gate(k) { up = max(0, min(1, k)); },
-    update(dt, t, me, alpha = 1) { if (over) return; if (!ready) work(SLICE); L?.update(t); for (const f of fine) { const b = f.geometry.boundingSphere; f.visible = hypot(b.center.x - me.x, b.center.z - me.z) < b.radius + 62; } for (const [q, o] of inner) q.visible = hypot(o.x - me.x, o.z - me.z) < (art ? 45 : 90); /* from far off you see nothing through its door */ move(alpha, t); if (leaf?.isMesh && was !== up) { was = up; leaf.position.y = leaf.userData.y + up * 5.4; } burn(dt, t, me); },
+    update(dt, t, me, alpha = 1) { if (over) return; if (!ready) work(SLICE); L?.update(t); for (const f of fine) { const b = f.geometry.boundingSphere; f.visible = hypot(b.center.x - me.x, b.center.z - me.z) < b.radius + (art?.low ? 44 : 62); } for (const [q, o] of inner) q.visible = hypot(o.x - me.x, o.z - me.z) < (art ? 45 : 90); /* from far off you see nothing through its door */ move(alpha, t); if (leaf?.isMesh && was !== up) { was = up; leaf.position.y = leaf.userData.y + up * 5.4; } burn(dt, t, me); },
     dispose() { over = true; jobs.length = 0; for (const q of made) { q.geometry.dispose(); q.dispose?.(); } root.removeFromParent(); stone.dispose(); clear?.dispose(); L?.dispose(); S.dispose(); },
   };
 }

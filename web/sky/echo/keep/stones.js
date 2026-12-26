@@ -7,7 +7,7 @@ import { draw as plain } from './pieces.js';
 const { PI, sin, cos, min, max, hypot, round, sqrt, abs, floor } = Math, TAU = PI * 2, WHITE = [1, 1, 1];
 
 export async function loadArt(w) {
-  if (!w.pieces?.add) return null; try { await Promise.all([w.pieces.add('demon'), w.pieces.add('demon2', {}, false).catch(e => console.warn('sky: the courts of the demon castle did not come', e))]); } catch (e) { console.warn('sky: the stone of the demon castle did not come', e); return null; }
+  if (!w.pieces?.add) return null; try { await Promise.all([w.pieces.add('demon'), ...['demon2', 'demon3'].map(n => w.pieces.add(n, {}, false).catch(e => console.warn('sky: a part of the demon castle did not come', n, e)))]); } catch (e) { console.warn('sky: the stone of the demon castle did not come', e); return null; }
   const map = w.pieces.parts('kp_gate')[0]?.material.map, tier = w.look.tier?.name || w.look.tier, low = tier === 'low', few = tier !== 'high'; if (!map) return null;
   return { map, low, has: n => w.pieces.has(n), few /* what there is a lot of, or stands far off, in its light form */, parts: (name, lo = low) => w.pieces.parts(lo && w.pieces.has(name + '_lo') ? name + '_lo' : name) };
 }
@@ -36,7 +36,7 @@ const circle = (r, n) => Array.from({ length: n }, (_, i) => [cos(i / n * TAU) *
 
 // the edge of a platform: corbels all round, here and there a broken one with a chain, a post on every corner
 function edges(M, A, R, hx, hz) {
-  const side = (l, ry, d) => { const n = max(1, round(l * 2 / (A.low ? 3.4 : A.few ? 2.5 : 2))), k = l / n; for (let i = 0; i < n; i++) { const u = -l + (i * 2 + 1) * k; model(M, A, R() < .14 ? 'dk_edge_b' : 'dk_edge', { x: cos(ry) * u + sin(ry) * d, z: -sin(ry) * u + cos(ry) * d, ry, k: [k, 1, 1] }, A.few || l > 9); } };
+  const side = (l, ry, d) => { const n = max(1, round(l * 2 / (A.low ? 4.6 : A.few ? 2.5 : 2))), k = l / n; for (let i = 0; i < n; i++) { const u = -l + (i * 2 + 1) * k; model(M, A, R() < .14 ? 'dk_edge_b' : 'dk_edge', { x: cos(ry) * u + sin(ry) * d, z: -sin(ry) * u + cos(ry) * d, ry, k: [k, 1, 1] }, A.few || l > 9); } };
   side(hx, 0, hz); side(hx, PI, hz); side(hz, PI / 2, hx); side(hz, -PI / 2, hx); [[1, 1, 0], [1, -1, PI / 2], [-1, -1, PI], [-1, 1, -PI / 2]].forEach(([a, b, ry]) => model(M, A, 'dk_edge_c', { x: a * hx, z: b * hz, ry }));
 }
 function sigil(M, r) { const T = TILES.sigil, n = 40, at = (q, a) => ({ p: [cos(a) * q * r, .02, -sin(a) * q * r], uv: [(T[0] + T[2]) / 2 + cos(a) * q * (T[2] - T[0]) * .485, (T[1] + T[3]) / 2 - sin(a) * q * (T[3] - T[1]) * .485] }); for (let i = 0; i < n; i++) M.face([at(0, 0), at(1, i / n * TAU), at(1, (i + 1) / n * TAU)], [1.02, .88, .92]); }
@@ -50,7 +50,7 @@ function worn(M, h, R) {
 const DRESS = {
   slab(M, o, R, A) { const { hx, hz, h = 1 } = o, big = min(hx, hz) > 9, wide = o.what === 'pier' || o.what === 'yard' || big;
     strips(M, big ? TILES.flag : TILES.ember, big ? 1.9 : 1.6, -hz, hz, () => hx, R, big ? CALM : o.what === 'pier' ? [.72, .66, .72] : WHITE, 0, 1, wide || big ? edgy(hx, hz) : null); if (big) { if (!A.has?.('dk_sign_a')) sigil(M, min(hx, hz) * .62); worn(M, hx, R); } under(M, square(hx, hz), h, R); if (wide || min(hx, hz) > 2) edges(M, A, R, hx, hz); },
-  round(M, o, R, A) { const { r, h = 1 } = o, n = r > 6 ? 48 : 24; strips(M, r > 6 ? TILES.flag : TILES.ember, r > 6 ? 1.9 : 1.35, -r, r, z => sqrt(max(0, r * r - z * z)), R, r > 6 ? CALM : WHITE, 0, r > 6 ? 5 : 6); if (r > 6 && o.what && !A.has?.('dk_sign_a')) sigil(M, r * .62); under(M, circle(r, n), h, R, .16); },
+  round(M, o, R, A) { if (o.what === 'glide' && A.has?.('dk_lift')) { const k = o.r / 1.6; model(M, A, 'dk_lift', { k: [k, 1, k], not: (x, y, z) => z < -o.r - .06 || z < -o.r * .85 && abs(x) < .8 && y < -.02 && y > -.7 /* its arm holds a rail; this one glides free */ }); return; } const { r, h = 1 } = o, n = r > 6 ? 48 : 24; strips(M, r > 6 ? TILES.flag : TILES.ember, r > 6 ? 1.9 : 1.35, -r, r, z => sqrt(max(0, r * r - z * z)), R, r > 6 ? CALM : WHITE, 0, r > 6 ? 5 : 6); if (r > 6 && o.what && !A.has?.('dk_sign_a')) sigil(M, r * .62); under(M, circle(r, n), h, R, .16); },
   sink(M, o, R) { const { r, h = 1 } = o, T = TILES.coals; strips(M, TILES.ember, 1.35, -r, r, z => sqrt(max(0, r * r - z * z)), R, WHITE, 0, 6); under(M, circle(r, 24), h, R, .16);
     for (let i = 0; i < 24; i++) { const at = (q, k) => ({ p: [cos(k / 24 * TAU) * r * q, .02, -sin(k / 24 * TAU) * r * q], uv: [T[0] + (T[2] - T[0]) * (.1 + (k % 2) * .8), T[1] + (T[3] - T[1]) * (q < .75 ? .3 : .6)] }); if (i % 4 < 3) M.face([at(.7, i), at(.79, i), at(.79, i + 1), at(.7, i + 1)], WHITE); } },
   way(M, o, R, A) { const { hx, hz, h = 1 } = o, long = hz >= hx, L = long ? hz : hx, W = long ? hx : hz;
@@ -66,6 +66,10 @@ const DRESS = {
   candles(M, o, R, A) { const k = (o.r || .7) / .7; model(M, A, 'kp_candles', { k }); for (const [x, z, h, r] of TOPS) M.fire(x * k, h * k + .04, z * k, r * 1.9 * k); },
   lord(M, o, R, A) { model(M, A, 'dk_lord', {}, A.few); }, banner(M, o, R, A) { model(M, A, 'dk_banner', {}, A.few); }, wall(M, o, R, A) { for (let i = 0; i < o.n; i++) model(M, A, 'dk_wall', { x: (i - (o.n - 1) / 2) * 8 }, true); },
   pillar(M, o, R) { const q = (k, y) => square(o.r * k, o.r * k, 9).map(([x, z]) => [x, y, z]), T = TILES.plain; rock(M, [q(1.12, 0), q(1.12, -.35)], T, 1, RIM); rock(M, [q(1.12, -.35), q(1, -.5)], T, 1, LOW); rock(M, [q(1, -.5), q(1, -o.h * .5), q(1.35, -o.h)], TILES.basalt, 2.4, SIDE); strips(M, TILES.flag, 1.2, -o.r * 1.12, o.r * 1.12, () => o.r * 1.12, R); },
+  // the hammers of the road are axes here: as deep as the ball that hits (L + r), hardly wider; they swing in their own y and z
+  hammer(M, o, R, A) { if (!A.has?.('dk_axe')) return plain(M, o, R); model(M, A, 'dk_axe', { ry: PI / 2, k: [.9, (o.L + o.r) / 5.6, 1] }); },
+  gallows(M, o, R, A) { if (!A.has?.('dk_axe_frame')) return plain(M, o, R); const k = o.w / 3.25; model(M, A, 'dk_axe_frame', { y: o.h, k: [k, (o.h + .5) / 7.4, .95] }); for (const s of [-1, 1]) for (const z of [-1, 1]) M.beam('#3a3340', [s * o.w, -4.5, z * 1.1], [s * o.w, -.3, z * 1.1], .5); },
+  bearing(M, o, R, A) { if (!A.has?.('dk_roller_end')) return plain(M, o, R); const q = (k, y) => square(.55 * k, .8 * k, 9).map(([x, z]) => [x - .22, y, z]); model(M, A, 'dk_roller_end', { y: o.h }); rock(M, [q(1, o.h - 1.05), q(1.5, 0)], TILES.basalt, 2.4, SIDE); },
   spike(M, o, R, A) { const h = o.h || 8, [n, H] = h < 10.5 ? ['a', 8] : h < 17.5 ? ['b', 13] : ['c', 22], k = min(1.2, max(.85, h / H)); model(M, A, 'kp_spike_' + n, { ry: R() * TAU, k }, A.few); },
   brazier(M, o, R, A) { model(M, A, 'kp_brazier'); M.fire(0, 1.45, 0, .62); },
   stake(M, o, R, A) { M.beam('#4a3630', [0, -.2, 0], [.12, 2.5, .05], .16); M.beam('#4a3630', [-.45, 1.9, .05], [.6, 2.05, .05], .1); model(M, A, 'dk_skull', { x: .1, y: 2.45, z: .1, k: .24 }, true); },
