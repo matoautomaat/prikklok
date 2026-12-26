@@ -51,6 +51,7 @@ export const WORDS = {
   'how.keys2': ['Tab chooses another target · Q holds it · I opens Equipment, K your skills.', 'Tab 切换目标 · Q 锁定 · I 打开角色，K 打开技能。'],
   'quest.0': ['Defeat Raijin, north-west of the crystal temple.', '击败水晶神殿西北的雷神。'], 'quest.1': ['Challenge the Iron Sovereign in the same place.', '在同一地点挑战钢铁君主。'], 'quest.3': ['You have defeated the Iron Sovereign. His powers are yours too now.', '你战胜了钢铁君主，他的力量也属于你了。'],
   // the two pages apart: Equipment and Skills
+  'you.best': ['Wear the best', '穿上最好的'], 'you.better': ['better in your bag', '背包里有更好的'],
   'you.hint': ['Tap a place beside you to change what you wear.', '点击两侧的格子更换装备。'], 'you.kinds': ['Show one kind of weapon', '只看一种武器'],
   'sk.bar': ['Your three skills in a fight', '战斗中的三个技能'], 'sk.pick.basic': ['Basic skills', '基础技能'], 'sk.pick.medium': ['Medium skills', '进阶技能'], 'sk.pick.ultimate': ['Ultimate skills', '终极技能'],
   'sk.tree': ['Skill tree', '技能树'], 'sk.lv': ['Lv {n}', '{n}级'], 'sk.in': ['in your bar', '已装入'], 'sk.here': ['Put here', '放在这里'], 'sk.out': ['Take out', '取下'], 'sk.look': ['See this skill', '查看技能'],
