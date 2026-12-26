@@ -8,5 +8,6 @@ import first from './view_more_first.js';
 import heart from './view_bear_heart.js';
 import ride from './view_cloud_ride.js';
 import river from './view_river.js';
+import sky from './view_more_sky.js';
 import courier from './view_more_courier.js';
-export const PICTURES = [great, five, air, first, heart, ride, river, mirror, courier];
+export const PICTURES = [great, five, air, first, heart, ride, river, mirror, sky, courier];
