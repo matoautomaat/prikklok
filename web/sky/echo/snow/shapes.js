@@ -3,7 +3,7 @@
 //   m.piece('gate', rank, anchor)     what follows belongs to this part. rank 0..1: how late in the time of that part. anchor: [x, y, z], or p => [x, y, z] (then what is not born yet has to lie flat)
 //   m.ink((x, y, z, ny) => [r, g, b]) colours 0..1     m.fx(glow, deep) 0..1: how much honey light it gives when it is lit; how deep the ice is
 //   m.grid(nu, nv, (u, v) => [x, y, z], o)     m.box(...)  m.lathe(...)  m.shard(...)  m.eave(...)  m.round(...)  m.feather(...)  m.rail(...)
-//   m.done() -> BufferGeometry, with position, normal, color, uv, aAnchor, aBirth (t0, seconds, burst?), aFx
+//   m.done() -> BufferGeometry, with position, normal, color, uv, aAnchor, aBirth (t0, seconds, how far the piece reaches from its anchor in m; below 0: it climbs, above 0: a burst), aFx
 import * as THREE from '../../../vendor/three-0.188.0/three-wok.min.js';
 import { GROW } from './cues.js';
 
@@ -18,14 +18,14 @@ export function birth(id, rank = 0) { const c = CUE[id]; if (!c) throw new Error
 
 export const KIND = { ice: 0, frost: 1, feather: 2, lattice: 3 };
 export function builder() {
-  const P = [], N = [], C = [], U = [], A = [], B = [], F = [], O = [], W = [], I = [], parts = {}; let id = '', at = null, b = [0, 1, 0], ink = () => [.6, .7, .8], glow = 0, deep = 0, kind = 0, box_ = null;
+  const P = [], N = [], C = [], U = [], A = [], B = [], F = [], O = [], W = [], S_ = [], I = [], parts = {}; let id = '', at = null, b = [0, 1, 0], ink = () => [.6, .7, .8], glow = 0, deep = 0, kind = 0, part_ = 0, box_ = null;
   const v = (p, n, u = 0, w = 0) => { // one corner
-    const a = typeof at === 'function' ? at(p) : at; P.push(p[0], p[1], p[2]); N.push(n[0], n[1], n[2]); A.push(a[0], a[1], a[2]); B.push(b[0], b[1], b[2]); F.push(glow, m.core ?? deep); O.push(m.open === 'ring' ? .4 : m.open ? w : 0); W.push(kind); if (!m.own) { const f = abs(n[1]) > .75; u = f ? p[0] : (p[0] * n[2] - p[2] * n[0]) / (hypot(n[0], n[2]) || 1); w = f ? -p[2] : p[1]; } U.push(u, w); const c = ink(p[0], p[1], p[2], n[1], u, w); C.push(c[0], c[1], c[2]);
+    const a = typeof at === 'function' ? at(p) : at; P.push(p[0], p[1], p[2]); N.push(n[0], n[1], n[2]); A.push(a[0], a[1], a[2]); B.push(b[0], b[1], b[2]); F.push(glow, m.core ?? deep); O.push(m.open === 'ring' ? .4 : m.open ? w : 0); W.push(kind); S_.push(part_); if (!m.own) { const f = abs(n[1]) > .75; u = f ? p[0] : (p[0] * n[2] - p[2] * n[0]) / (hypot(n[0], n[2]) || 1); w = f ? -p[2] : p[1]; } U.push(u, w); const c = ink(p[0], p[1], p[2], n[1], u, w); C.push(c[0], c[1], c[2]);
     for (let k = 0; k < 3; k++) { if (p[k] < box_[k]) box_[k] = p[k]; if (p[k] > box_[k + 3]) box_[k + 3] = p[k]; } return P.length / 3 - 1;
   };
   const m = {
     parts, roof: null, open: false, own: false, core: null, get tris() { return I.length / 3; }, get corners() { return P.length / 3; },
-    piece(name, rank = 0, anchor = [0, 0, 0], time = null) { id = name; at = anchor; b = time ? [time.t0, time.sec, time.burst ? 1 : 0] : birth(name, clamp(rank)); box_ = (parts[id] ||= { box: [1e9, 1e9, 1e9, -1e9, -1e9, -1e9] }).box; return m; },
+    piece(name, rank = 0, anchor = [0, 0, 0], time = null) { part_++; id = name; at = anchor; b = time ? [time.t0, time.sec, time.burst ? 1 : 0] : birth(name, clamp(rank)); box_ = (parts[id] ||= { box: [1e9, 1e9, 1e9, -1e9, -1e9, -1e9] }).box; return m; },
     ink(f) { ink = f; return m; }, fx(g = 0, d = 0, k = 'ice') { glow = g; deep = d; kind = KIND[k]; return m; },
     // a sheet; its front is where u x v points
     grid(nu, nv, f, { flat = false, flip = false, uv = null, both = false } = {}) {
@@ -99,6 +99,7 @@ export function builder() {
     done(name = '') {
       const n3 = I.length / 3, when = new Float32Array(n3), order = Array.from({ length: n3 }, (_, i) => i); for (let i = 0; i < n3; i++) when[i] = B[I[i * 3] * 3]; order.sort((a, b_) => when[a] - when[b_] || a - b_); { const J = I.slice(); order.forEach((from, to) => { for (let k = 0; k < 3; k++) I[to * 3 + k] = J[from * 3 + k]; }); } // in the order in which they are born: what is not there yet is not asked of the card at all
       const g = new THREE.BufferGeometry(), n = P.length / 3, i8 = new Int8Array(n * 4), c8 = new Uint8Array(n * 4), f8 = new Uint8Array(n * 4); for (let i = 0; i < n; i++) { for (let k = 0; k < 3; k++) { i8[i * 4 + k] = N[i * 3 + k] * 127; c8[i * 4 + k] = clamp(C[i * 3 + k]) ** 2.2 * 255; } c8[i * 4 + 3] = 255; f8[i * 4] = clamp(F[i * 2]) * 255; f8[i * 4 + 1] = clamp(F[i * 2 + 1]) * 255; f8[i * 4 + 2] = O[i] * 255; f8[i * 4 + 3] = W[i] * 85; }
+      { const far = new Map(), r = i => hypot(P[i * 3] - A[i * 3], P[i * 3 + 1] - A[i * 3 + 1], P[i * 3 + 2] - A[i * 3 + 2]); for (let i = 0; i < S_.length; i++) far.set(S_[i], max(far.get(S_[i]) || .1, r(i))); for (let i = 0; i < S_.length; i++) B[i * 3 + 2] = B[i * 3 + 2] > .5 ? max(.6, far.get(S_[i])) : -far.get(S_[i]); }
       g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(P), 3)); g.setAttribute('normal', new THREE.BufferAttribute(i8, 4, true)); g.setAttribute('color', new THREE.BufferAttribute(c8, 4, true)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(U), 2)); g.setAttribute('aAnchor', new THREE.BufferAttribute(new Float32Array(A), 3)); g.setAttribute('aBirth', new THREE.BufferAttribute(new Float32Array(B), 3)); g.setAttribute('aFx', new THREE.BufferAttribute(f8, 4, true));
       g.setIndex(new THREE.BufferAttribute(n > 65535 ? new Uint32Array(I) : new Uint16Array(I), 1)); g.userData.lite = { full: I.length, forms: [] }; g.userData.when = order.map(i => when[i]); g.userData.order = order; g.userData.parts = parts; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 22, 0), 40); g.name = name; return g;
     },
