@@ -1,0 +1,71 @@
+// Coral Beach, the match: what you see of it. The lens behind your own side, the ring where the ball comes down, the trail of a hard ball, the score in two colours, the look back from the side.
+//   const W = createView({ X, L, court })    W.frame(V, dt, i)  the numbers of this moment (or of the look back) -> W.now { b, hot, s: [{ x, z, y, yaw, act, at }] }    W.lens(V, i, dt, on)    W.hud(...)
+import * as THREE from '../../../vendor/three-0.188.0/three-wok.min.js';
+const { sin, cos, min, max, hypot, atan2, PI, abs, tan } = Math, clamp = (v, a = 0, b = 1) => max(a, min(b, v)), mix = (a, b, k) => a + (b - a) * k, soft = k => { k = clamp(k); return k * k * (3 - 2 * k); };
+export const LOOK = 2.4, WARM = '#ff9d4d', COOL = '#59c7d6'; // seconds of a look back; your side, the other side
+const CSS = `.is-volley .sky-hud,.is-volley .sky-btns,.is-volley .sky-hint{visibility:hidden!important;opacity:0!important}.vb{pointer-events:none;color:#fff9ec;font:700 15px/1.1 inherit;text-shadow:0 1px 3px rgba(20,34,44,.7)}.vb[hidden],.vb [hidden]{display:none!important}
+.vb-n{position:absolute;top:calc(env(safe-area-inset-top,0px) + 10px);min-width:42px;height:38px;padding:0 9px;border-radius:12px;display:grid;place-items:center;font-size:24px;font-variant-numeric:tabular-nums;text-shadow:none;color:#23313a;box-shadow:0 2px 6px rgba(20,34,44,.28)}.vb-n.a{left:calc(env(safe-area-inset-left,0px) + 12px);background:${WARM}}.vb-n.b{right:calc(env(safe-area-inset-right,0px) + 12px);background:${COOL}}.vb-n.is-serve::after{content:'';position:absolute;bottom:-9px;left:50%;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:#fff9ec}.vb-n.is-up{animation:vb-up .5s ease-out}@keyframes vb-up{35%{transform:scale(1.45)}}
+.vb-x{position:absolute;top:calc(env(safe-area-inset-top,0px) + 8px);left:calc(env(safe-area-inset-left,0px) + 66px);width:44px;height:44px;padding:0;border:0;background:radial-gradient(circle,rgba(22,70,72,.6) 0 16px,transparent 16.6px);color:#fff9ec;pointer-events:auto;font:600 17px/44px inherit;text-align:center}
+.vb-w{position:absolute;left:0;right:0;top:19%;text-align:center;font-size:30px;opacity:0;letter-spacing:.01em}.vb-w.is-on{animation:vb-w 1.5s ease-out both}@keyframes vb-w{0%{opacity:0;transform:scale(.6)}14%{opacity:1;transform:scale(1.1)}24%,72%{opacity:1;transform:none}100%{opacity:0}}
+.vb-j{position:absolute;font-size:16px;opacity:0;right:calc(12% + 40px);translate:50% 0;padding:4px 11px;border-radius:12px;background:rgba(22,70,72,.74);text-shadow:none;bottom:calc(27% + 66px)}.vb-j.is-on{animation:vb-j .75s ease-out both}@keyframes vb-j{0%{opacity:0;transform:translateY(8px)}20%{opacity:1}65%{opacity:1}100%{opacity:0;transform:translateY(-14px)}}
+.vb-h{position:absolute;right:12%;bottom:27%;width:80px;height:58px;display:grid;justify-items:center;align-items:center}.vb-h::before{content:'';position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px;border-radius:50%;background:rgba(22,70,72,.74)}.vb-h i{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px;border-radius:50%;border:3px solid rgba(255,249,236,.9);box-shadow:0 0 0 1px rgba(20,34,44,.35)}.vb-h i.r{border-width:2px;border-color:#ffd34d}.vb-h.is-now i.r{border-width:5px}.vb-h svg{position:relative;width:30px;height:30px;fill:none;stroke:#fff9ec;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 1px rgba(20,34,44,.6))}.vb-h span{position:absolute;top:63px;font-size:14px;white-space:nowrap;padding:3px 9px;border-radius:10px;background:rgba(22,70,72,.74);text-shadow:none}
+.vb-e{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 26px);transform:translateX(-50%);display:flex;align-items:center;gap:12px}.vb-e button{min-height:46px;padding:0 22px;border:0;border-radius:23px;background:#fff4dc;color:#2b3a3f;font:700 16px/1 inherit;pointer-events:auto;box-shadow:0 2px 8px rgba(20,34,44,.3)}.vb-r{padding:6px 12px;border-radius:14px;background:rgba(22,70,72,.66);white-space:nowrap;position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 20px);font-size:14px;opacity:.9}
+@media (orientation:portrait){.vb-h{bottom:22%}.vb-j{bottom:calc(22% + 66px)}}@media (prefers-reduced-motion:reduce){.vb-n.is-up{animation:none}}`;
+const PATH = { up: 'M15 25V6M7 13l8-8 8 8', down: 'M15 5v19M7 17l8 8 8-8', left: 'M25 15H6M13 7l-8 8 8 8', right: 'M5 15h19M17 7l8 8-8 8', tap: 'M15 12v.1M9 15a6 6 0 0 1 12 0M5 15a10 10 0 0 1 20 0' };
+export function createView({ X, L, court: K }) {
+  const { w, C, ui, t, cam } = X, g = C.ground, doc = X.root.ownerDocument, root = new THREE.Group(), cam3 = w.camera, calm = doc.defaultView.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches; root.name = 'beach-match'; root.visible = false; w.scene.add(root);
+  if (!doc.getElementById('vb-css')) { const e = doc.createElement('style'); e.id = 'vb-css'; e.textContent = CSS; doc.head.append(e); }
+  const layer = ui.layer('vb'); layer.hidden = true; const mk = (tag, cls, html = '') => { const e = doc.createElement(tag); e.className = cls; e.innerHTML = html; layer.append(e); return e; };
+  const na = mk('b', 'vb-n a'), nb = mk('b', 'vb-n b'), x = mk('button', 'vb-x', '✕'), word = mk('div', 'vb-w'), jd = mk('div', 'vb-j'), hint = mk('div', 'vb-h', '<i></i><i class="r"></i><svg viewBox="0 0 30 30"><path/></svg><span></span>'), end = mk('div', 'vb-e', '<button type="button"></button>'), rep = mk('div', 'vb-r'); x.type = 'button'; x.setAttribute('aria-label', t('vb.leave')); rep.textContent = t('vb.look'); end.firstChild.textContent = t('vb.again'); hint.hidden = end.hidden = rep.hidden = true;
+  const ringO = hint.children[1], path = hint.querySelector('path'), hintT = hint.lastChild;
+  // ---- on the sand
+  const basic = o => new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, fog: false, ...o }), flat = (a, b) => new THREE.RingGeometry(a, b, 28).rotateX(-PI / 2), ring = new THREE.Mesh(flat(.42, .5), basic({ color: 0xffffff, opacity: .85 })), close = new THREE.Mesh(flat(.93, 1), basic({ color: 0xffd34d, opacity: .95 })), blob = new THREE.Mesh(new THREE.CircleGeometry(.17, 16).rotateX(-PI / 2), basic({ color: 0x3a3226, opacity: .42 }));
+  const N = 15, tp = new Float32Array(N * 6), tc = new Float32Array(N * 8), tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.BufferAttribute(tp, 3)); tg.setAttribute('color', new THREE.BufferAttribute(tc, 4)); { const l = []; for (let i = 0; i < N - 1; i++) l.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); tg.setIndex(l); }
+  const trail = new THREE.Mesh(tg, basic({ vertexColors: true, side: THREE.DoubleSide })); trail.frustumCulled = false; for (const m of [blob, ring, close, trail]) { m.renderOrder = 3; root.add(m); }
+  const T = []; let heat = 0, tone = [1, .62, .3]; const v = new THREE.Vector3(), d1 = new THREE.Vector3(), sd = new THREE.Vector3();
+  function draw(b, hot, dt) { // the last places of the ball, as a band that gets thin
+    heat = hot ? min(1, heat + dt * 8) : max(0, heat - dt * 3.2); T.unshift([b[0], b[1], b[2]]); if (T.length > N) T.pop(); trail.visible = heat > .02; if (!trail.visible) { T.length = min(T.length, 1); return; }
+    for (let i = 0; i < N; i++) { const p = T[min(i, T.length - 1)], q = T[min(i + 1, T.length - 1)]; d1.set(p[0] - q[0], p[1] - q[1], p[2] - q[2]); v.set(cam3.position.x - p[0], cam3.position.y - p[1], cam3.position.z - p[2]); sd.crossVectors(d1, v); const l = sd.length() || 1, w0 = .125 * (1 - i / (N - 1)) / l; for (const e of [0, 1]) { const o = i * 6 + e * 3, k = e ? -w0 : w0; tp[o] = p[0] + sd.x * k; tp[o + 1] = p[1] + sd.y * k; tp[o + 2] = p[2] + sd.z * k; const c = i * 8 + e * 4; tc[c] = tone[0]; tc[c + 1] = tone[1]; tc[c + 2] = tone[2]; tc[c + 3] = heat * .8 * (1 - i / (N - 1)); } } tg.attributes.position.needsUpdate = tg.attributes.color.needsUpdate = true;
+  }
+  // ---- the last seconds, for the look back
+  const make = () => ({ b: [0, 0, 0], hot: 0, spin: 0, s: [0, 1, 2, 3].map(() => ({ x: 0, z: 0, y: 0, yaw: 0, vx: 0, vz: 0, act: 'ready', at: 0 })) }), buf = Array.from({ length: 150 }, make), now = make(); let head = 0, full = 0, stop = 0, tick = 0, back = 0; const KEYS = ['x', 'z', 'y', 'yaw', 'vx', 'vz', 'act', 'at'];
+  const copy = (o, V) => { const b = V.ball, p = V.slip; o.b[0] = b.x + p[0]; o.b[1] = b.y + p[1]; o.b[2] = b.z + p[2]; o.hot = V.flight?.hard ? 1 : 0; o.spin = b.spin; for (let i = 0; i < 4; i++) for (const k of KEYS) o.s[i][k] = V.seats[i][k]; };
+  const between = (a, b, k) => { for (let i = 0; i < 3; i++) now.b[i] = mix(a.b[i], b.b[i], k); now.hot = a.hot; now.spin = mix(a.spin, b.spin, k); for (let i = 0; i < 4; i++) { const p = a.s[i], q = b.s[i], o = now.s[i]; for (const n of ['x', 'z', 'y', 'vx', 'vz']) o[n] = mix(p[n], q[n], k); o.yaw = p.yaw + atan2(sin(q.yaw - p.yaw), cos(q.yaw - p.yaw)) * k; o.act = p.act; o.at = q.act === p.act && q.at > p.at ? mix(p.at, q.at, k) : p.at; } };
+  let was = false;
+  function frame(V, dt, i) {
+    root.visible = true; back = 0; const e = V.phase === 'point' && V.wait > 3 && V.T > V.wait - LOOK && i >= 0 && full > 60;
+    if (e) { if (!was) { stop = head; T.length = 0; } back = V.T - (V.wait - LOOK); const m = 1.95, u = back * .82, n = min(full - 2, (m - u) * 60), a = Math.floor(n), k = n - a, id = q => (stop - 1 - q + 300) % 150; between(buf[id(max(0, a + 1))], buf[id(max(0, a))], 1 - k); }
+    else { copy(now, V); tick += dt; if (!(V.phase === 'point' && V.T > .32)) while (tick >= 1 / 60) { tick -= 1 / 60; const o = buf[head]; copy(o, V); head = (head + 1) % 150; full = min(150, full + 1); } else tick = 0; }
+    was = e; draw(now.b, now.hot, dt); blob.visible = true; blob.position.set(now.b[0], g(now.b[0], now.b[2]) + .05, now.b[2]); blob.scale.setScalar(clamp(1.25 - (now.b[1] - blob.position.y) * .12, .5, 1.2));
+    const f = V.flight, my = i >= 0 && !e && f && f.to === i && V.phase === 'rally'; ring.visible = close.visible = !!my && f.t < f.T + .2; if (my) { const l = max(0, f.T - f.t), y = g(f.b[0], f.b[2]) + .07; ring.position.set(f.b[0], y, f.b[2]); close.position.copy(ring.position); close.scale.setScalar(.5 + l * 1.15); const hot = l < .17; ring.material.color.set(hot ? 0xffd34d : 0xffffff); close.material.color.set(hot ? 0xffffff : 0xffd34d); }
+    return now;
+  }
+  // ---- the lens
+  const eye = new THREE.Vector3(), aim = new THREE.Vector3(), e0 = new THREE.Vector3(), q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(), m4 = new THREE.Matrix4(); let on = 0, side = -1, sway = 0, shake = 0, fov = 50, cut = 0, look = 0, far = 12;
+  function lens(V, i, dt, want) {
+    on = clamp(on + (want ? dt : -dt * 1.4) / .8); if (!on) return false; const tall = cam3.aspect < 1; if (i >= 0) side = V.seats[i].side; const s = side;
+    if (back > 0) { const u = back / LOOK; eye.set(K.x + s * 1.2 + (u - .5) * 1.6, g(K.x, K.z - 7) + (tall ? 2.5 : 2.0), K.z - (tall ? 14 : 8.6)); aim.set(mix(K.x, now.b[0], .35), g(K.x, K.z) + 1.35, K.z); fov = tall ? 58 : 50; cut = 1; }
+    else {
+      const me = i >= 0 ? now.s[i] : null, zz = me ? (me.z - K.z) * (tall ? .62 : .42) + (now.b[2] - K.z) * .12 : 0; if (cut) { cut = 0; sway = zz; } sway += (zz - sway) * min(1, dt * 3.2); const y = g(K.x + s * 7, K.z);
+      far += (max(tall ? 12 : 9.9, me ? (me.x - K.x) * s + (tall ? 7.4 : 5.6) : 0) - far) * min(1, dt * 2.4); eye.set(K.x + s * far, y + (tall ? 4.2 : 3.35), K.z + sway); aim.set(K.x - s * (tall ? 1.6 : 2.4), y + (tall ? 1.05 : .95), K.z + sway * .72); fov = tall ? 62 : 45;
+      look += ((V.phase === 'over' || V.phase === 'point' && V.T < V.wait ? 1 : 0) - look) * min(1, dt * 2.2); eye.x -= s * look * 1.7; eye.y -= look * .55; 
+    }
+    if (shake > 0) { shake = max(0, shake - dt * 3.6); if (!calm) { const a = shake * shake * .09, q = performance.now() / 1000; eye.y += a * sin(q * 71); eye.z += a * sin(q * 57); } }
+    const k = soft(on); m4.lookAt(eye, aim, cam3.up); q1.setFromRotationMatrix(m4); if (k < 1) { e0.copy(cam3.position); q0.copy(cam3.quaternion); cam3.position.lerpVectors(e0, eye, k); cam3.quaternion.slerpQuaternions(q0, q1, k); } else { cam3.position.copy(eye); cam3.quaternion.copy(q1); }
+    if (cam3.view?.enabled) cam3.clearViewOffset(); cam3.fov = mix(cam.now?.fov || 50, fov, k); cam3.updateProjectionMatrix(); cam3.updateMatrixWorld(); return true;
+  }
+  // ---- the signs
+  const again = (e, c = 'is-on') => { e.classList.remove(c); void e.offsetWidth; e.classList.add(c); }; let last = ['', '', '', ''];
+  const set = (k, v, f) => { if (last[k] !== v) { last[k] = v; f(v); } };
+  return {
+    root, layer, now, x, end, get back() { return back; }, get on() { return on; }, frame, lens,
+    shake(k = 1) { shake = max(shake, k); }, color(own) { tone = own ? [1, .66, .28] : [.42, .88, 1]; }, sign(txt) { word.textContent = txt; again(word); }, judge(txt, c) { jd.textContent = txt; jd.style.color = c; again(jd); },
+    hud(V, i, gesture, name, l) { // l: seconds until it is there
+      const s = V.seats[i].side < 0 ? 0 : 1, a = String(V.score[s]), b = String(V.score[1 - s]); set(0, a, v => { na.textContent = v; if (+v) again(na, 'is-up'); }); set(1, b, v => { nb.textContent = v; if (+v) again(nb, 'is-up'); }); const sv = V.phase === 'serve' ? (V.seats[V.server].side === V.seats[i].side ? 'a' : 'b') : ''; set(2, sv, v => { na.classList.toggle('is-serve', v === 'a'); nb.classList.toggle('is-serve', v === 'b'); });
+      hint.hidden = !gesture; if (gesture) { set(3, gesture + name, () => { path.setAttribute('d', PATH[gesture]); hintT.textContent = name; }); const k = clamp(l, 0, 1.2); ringO.style.transform = `scale(${(1 + k * 1.5).toFixed(3)})`; hint.classList.toggle('is-now', l < .16); hint.style.opacity = l > 1.1 ? .35 : 1; }
+      end.hidden = V.phase !== 'over' || V.T < 1.2; rep.hidden = !(back > 0);
+    },
+    show(v) { layer.hidden = !v; X.root.classList.toggle('is-volley', v); if (!v) hint.hidden = true; last = ['', '', '', '']; }, hide() { root.visible = false; T.length = 0; heat = 0; }, reset() { full = 0; },
+    dispose() { X.root.classList.remove('is-volley'); layer.remove(); root.removeFromParent(); for (const m of [ring, close, blob, trail]) { m.geometry.dispose(); m.material.dispose(); } },
+  };
+}
