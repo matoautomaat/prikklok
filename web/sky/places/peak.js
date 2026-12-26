@@ -213,6 +213,7 @@ export function makeCourse({ level = 2 } = {}) {
   const slideA = line([[-41, 0, -26], [-41, 0, 5]], WAYS.slide_a.w), slideB = line([[-37, 0, 9], [-14, 0, 9]], WAYS.slide_b.w), dig = {
     A2: { y: 6, h: 4.8, box: [-50, 50, -62, 38], u: all([(x, z) => (hypot(x - 36, z - 13.6) < 9 ? outside1(x, z) : outside2(x, z)), W('crack')]) } /* beside the cave mouth as wide as the storey below it: no step at 1.4 to stand on, inside the rock */,
     A: { y: 1.4, h: 14.4, box: [-50, 50, -62, 38], u: all([outside1, W('crack'), O('hall_a'), W('gap'), O('hall_b'), W('down_a'), O('heart'), W('descent'), W('stairs')]) },
+    L: { y: -5.5, h: 7.5, box: [-78, 24, -116, 47], u: all([(x, z) => 0.6 - outside1(x, z), W('descent'), O('heart'), O('krakel'), O('holle'), W('stairs')]) } /* the lid on what sticks out from under the mountain: from the top of a wall in the maze you walked on, behind everything, in the dark */,
     B: { y: -12.6, h: 16, box: [-78, 24, -116, 8], u: all([W('descent'), rect(H.maze.x, H.maze.z, H.maze.hx, H.maze.hz), W('den'), O('krakel'), W('slide_0'), slideA, W('stairs'), O('holle')]) },
     C: { y: -26.8, h: 30, box: [-52, 58, -30, 46], u: all([slideA, O('bowl'), slideB, O('lake')]) } };
   C.rock = {}; for (const k in dig) { const { y, h, box: [x0, x1, z0, z1], u } = dig[k]; C.rock[k] = later({ kind: 'land', look: 'none', wall: true, name: 'high', storey: k, x: (x0 + x1) / 2, z: (z0 + z1) / 2, hx: (x1 - x0) / 2, hz: (z1 - z0) / 2, y, h, sd: (x, z) => -u(x, z), top: () => y }); }
