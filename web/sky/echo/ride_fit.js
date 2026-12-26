@@ -29,7 +29,8 @@ export function fitOf(form, seat = NONE, tall = 1.1) {
   for (let i = 0; i < n; i++) { const u = (Y[i] - y) * tall, w = (Z[i] - z) * tall; if (u > ROOM.low && u < ROOM.high && w < ROOM.front && w > -ROOM.back && Math.abs(X[i] - x) * tall < ROOM.side) hit++; } // what stands where your body is
   // half its width in every little square seen from the side
   const nz = Math.ceil((z1 - z0) / CELL) + 1, ny = Math.ceil(y1 / CELL) + 1, W = new Float32Array(nz * ny);
-  for (let i = 0; i < n; i++) { const a = Math.floor((Z[i] - z0) / CELL), b = Math.floor(Math.max(0, Y[i]) / CELL); if (a < nz && b < ny) W[a * ny + b] = Math.max(W[a * ny + b], Math.abs(X[i])); }
+  const part = seat.aside ? form.rig.names.map(k => seat.aside.some(q => k.startsWith(q))) : null, J = form.geometry.attributes.skinIndex; // arms, wings, a cape: they are no back, your legs hang past them
+  for (let i = 0; i < n; i++) { if (part?.[J.getX(i)]) continue; const a = Math.floor((Z[i] - z0) / CELL), b = Math.floor(Math.max(0, Y[i]) / CELL); if (a < nz && b < ny) W[a * ny + b] = Math.max(W[a * ny + b], Math.abs(X[i])); }
   const wide = (y, z) => { const a = Math.floor((z - z0) / CELL), b = Math.floor(y / CELL); let w = 0; for (let i = a - 1; i <= a + 1; i++) for (let j = b - 1; j <= b + 1; j++) if (i >= 0 && i < nz && j >= 0 && j < ny && (i === a || j === b)) w = Math.max(w, W[i * ny + j]); return w; };
   // some points of the skin right under you: its own bones carry them, so you go along with its back
   const l = []; for (let i = 0; i < n; i++) if (Math.abs(X[i] - x) < 0.17 && Math.abs(Z[i] - z) < 0.12 && Math.abs(Y[i] - y) < 0.09) l.push(i); const far = i => Math.abs(Y[i] - y) + Math.abs(X[i] - x) * 0.2; l.sort((i, j) => far(i) - far(j));
