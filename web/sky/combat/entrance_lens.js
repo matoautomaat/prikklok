@@ -14,11 +14,11 @@ export const PATHS = {
   krakel: [[0, 'up-1.1', 'it', [.55, .75, .75], [.95, .3, .5], [.1, .22, 0], 50], you(-1.7, 4.6, .6, [0, .6, 0]), ['roar-.25', 'end', 'it', [.95, .1, .75], [.8, .1, .5], 'head', 58]],
   diepbek: [[0, 'up-1.3', 'you', [1.2, 1.25, .8], [-.6, .95, .3], [.35, .12, 0], 44], you(1.2, 5.2, .7, [0, .5, 0]), ['roar-.25', 'end', 'it', [1.7, .2, .45], [1.4, .24, .2], [.1, .5, 0], 56]],
   donderwiek: [[0, 'up-1.1', 'it', [.95, .2, -.7], [.95, .5, -.1], 'head', 46], you(-1.4, 5.4, .55, [0, .6, 0]), ['roar-.25', 'end', 'it', [1.9, .1, 0], [1.55, .14, .1], [0, .6, 0], 62]],
-  holle: [[0, 'up-1.1', 'it', [.75, .5, .12], [.95, .34, 0], 'head', 42], you(1.9, 5.4, .5, [0, .55, 0]), ['roar-.25', 'end', 'it', [1.2, .3, -.6], [1.15, .36, -.2], 'head', 56]],
-  ashyoke: [[0, 'up-1.1', 'it', [1.1, .1, -.45], [.85, .16, -.1], 'head', 46], you(1.8, 5.2, .6), ['roar-.25', 'end', 'it', [1.35, .1, .2], [1.1, .14, 0], 'head', 56]],
-  empress: [[0, 'up-1.2', 'it', [-1.1, .28, .5], [-.9, .4, .15], 'head', 46], you(-1.6, 5, .6, [0, .6, 0]), ['roar-.25', 'end', 'it', [1.45, .16, -.4], [1.2, .2, -.1], [0, .62, 0], 60]],
+  holle: [[0, 'up-1.1', 'it', [.75, .5, .12], [.95, .34, 0], 'head', 42], you(1.9, 5.4, .5, [0, .55, 0]), ['roar-.25', 'end', 'it', [.9, .32, -.45], [.85, .4, -.15], 'head', 56]],
+  ashyoke: [[0, 'up-1.1', 'it', [1.1, .1, -.45], [.85, .16, -.1], 'head', 46], you(1.8, 5.2, .6), ['roar-.25', 'end', 'it', [.95, .12, .25], [.8, .18, .05], 'head', 56]],
+  empress: [[0, 'up-1.2', 'it', [-1.1, .28, .5], [-.9, .4, .15], 'head', 46], you(-1.6, 5, .6, [0, .6, 0]), ['roar-.25', 'end', 'it', [1.1, .18, -.35], [.92, .24, -.1], [0, .72, 0], 58]],
   bellhart: [[0, 'up-1.1', 'it', [.9, .35, .9], [1.05, .4, .5], 'head', 44], you(1.4, 4.8, .8), ['roar-.25', 'end', 'it', [1.35, .12, -.55], [1.3, .14, -.4], [.05, .7, 0], 60]],
-  croaker: [[0, 'up-1.1', 'it', [2, .22, .2], [1.55, .16, 0], 'head', 42], you(1.5, 4.6, .8, [0, .8, 0]), ['roar-.25', 'end', 'it', [2, .2, -.5], [1.7, .16, -.25], [0, .5, 0], 54]],
+  croaker: [[0, 'up-1.1', 'it', [2.3, .6, .75], [2.1, .5, .5], 'head', 46], you(2, 7, .9, 'head'), ['roar-.25', 'end', 'it', [2.5, .5, -.8], [2.1, .45, -.5], [0, .62, 0], 52]],
   plough: [[0, 'up-1', 'it', [1.2, .2, .9], [1.2, .24, .5], 'head', 46], ['up-1', 'roar-.25', 'you', [4.4, .7, 1.4], [5, .6, .9], [0, .5, 0], 54], ['roar-.25', 'end', 'it', [1.7, .16, -.25], [1.4, .18, -.1], 'head', 54]],
   skerrok: [[0, 'up-1.1', 'it', [1.5, .2, 1], [1.3, .24, .6], 'head', 44], you(-1.6, 5, .6), ['roar-.25', 'end', 'it', [1.8, .1, .4], [1.5, .12, .15], 'head', 58]],
 };
@@ -45,7 +45,8 @@ export function createLens({ C, camera, cam, me, K }) {
       if (!shots) return; T += dt; let s = shots[0]; for (const q of shots) if (t >= q.a) s = q; const cut = s !== now; now = s; const tall = camera.aspect < .85, k = soft((t - s.a) / max(.1, s.b - s.a)), e = s.e0.map((v, i) => v + (s.e1[i] - v) * k);
       const want = typeof s.look === 'string' ? K.bone(K.q, B, s.look) : place(K.q, 'it', s.look, 1), g = cut ? 1 : 1 - exp(-9 * dt); L.x += (want.x - L.x) * g; L.y += (want.y - L.y) * g; L.z += (want.z - L.z) * g;
       place(E, s.whose, e, tall ? 1.1 : 1); if (tall && s.whose === 'it') { E.x = L.x + (E.x - L.x) * TALL; E.z = L.z + (E.z - L.z) * TALL; }
-      if (s.whose === 'it') { const H = K.bone(K.r, B, 'head'), d = hypot(E.x - H.x, E.y - H.y, E.z - H.z) || 1, w = B.h * HEAD; if (d < w) { E.x = H.x + (E.x - H.x) / d * w; E.y = H.y + (E.y - H.y) / d * w; E.z = H.z + (E.z - H.z) / d * w; } } // it turns its head towards you: the lens gives way s.whose === 'you' ? free({ x: me.x, y: me.y + 1.5, z: me.z }) : free(L);
+      if (s.whose === 'it') { const H = K.bone(K.r, B, 'head'), d = hypot(E.x - H.x, E.y - H.y, E.z - H.z) || 1, w = B.h * HEAD; if (d < w) { E.x = H.x + (E.x - H.x) / d * w; E.y = H.y + (E.y - H.y) / d * w; E.z = H.z + (E.z - H.z) / d * w; } } /* it turns its head towards you: the lens gives way */
+      s.whose === 'you' ? free({ x: me.x, y: me.y + 1.5, z: me.z }) : free(L);
       if (cam.dipV < 0) { jolt = max(jolt, min(1, -cam.dipV / 2.2)); } cam.dip = cam.dipV = 0; jolt *= exp(-3.2 * dt); wave *= exp(-2.6 * dt); const j = reduced ? 0 : jolt * jolt * .13; E.x += j * sin(T * 47); E.y += j * sin(T * 53 + 1); E.z += j * sin(T * 41 + 2);
       const dx = L.x - E.x, dy = L.y - E.y, dz = L.z - E.z, fov = (s.fov + (tall ? 12 : 0)) * (reduced ? 1 : 1 + .035 * wave * sin(T * 34));
       // the numbers of camera.js: a lens that stands in its own point (dist 0), so that it can glide on from here to the lens of the fight
