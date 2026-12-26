@@ -4,6 +4,7 @@
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { YARD } from '../places/peak.js';
 import { createWild } from './bellwater/wilds.js';
+import { fresh } from './rules/snow.js';
 const { sin, cos, PI, hypot, max, min, floor } = Math, TAU = PI * 2, some = n => (n = sin(n * 127.1) * 43758.5453, n - floor(n));
 const LAVA = 0xff6a1f, HOT = 0xffc24a;
 // One mesh of coloured triangles: plates of cinder with light between them, its broken edge, the rock under it, and the heaps of slag round it.
@@ -38,9 +39,9 @@ export function createYard(X, { tell, told, play }) {
   const { C, w, ui, t } = X, me = X.me, g = C.guards.find(q => q.id === 'ashyoke'), group = new THREE.Group(); group.position.set(YARD.x, 0, YARD.z); group.name = 'yard';
   const geo = yardOf(), bed = bedOf(), stone = new THREE.Mesh(geo, w.look.toon({ kind: 'stone', vertexColors: true, side: THREE.DoubleSide })), glow = new THREE.MeshBasicMaterial({ vertexColors: true, fog: true }), fire = new THREE.Mesh(bed, glow); stone.receiveShadow = true; group.add(stone, fire); w.scene.add(group);
   const rim = lower(w.scene); let T = 0, dim = 1;
-  const lord = createWild(X, { id: 'ashyoke', g, rest: 'sit', key: 'yoke', make: () => ({ update() {}, reset() {}, dispose() {} }),
+  const lord = createWild(X, { id: 'ashyoke', g, rest: 'sit', key: 'yoke', make: () => ({ update() {}, reset() {}, dispose() {} }), hold: () => (X.parts?.snow ? X.parts.snow.holds() : fresh(X.store?.state.tales?.snow, X.store?.now() ?? 0).key === 1), // while you hold the key of the cage above his yard
     notice() { play('growl', { vol: .9, pitch: .6, at: [g.x, 4, g.z], reach: 30 }); },
-    won(r) { ui.say(r ? t('pk.ashyoke', { n: r.core || 0 }) : t('pk.notyet'), { icon: r ? 'crystal' : 'offline', ms: 4200 }); } });
+    won(r) { ui.say(r ? t('pk.ashyoke', { n: r.core || 0 }) : t('pk.notyet'), { icon: r ? 'crystal' : 'offline', ms: 4200 }); X.parts?.snow?.fell(r); } });
   return {
     lair: lord.lair, get fighting() { return lord.fighting; }, get body() { return lord.body; }, group,
     update(dt, room) {

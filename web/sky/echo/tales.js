@@ -16,7 +16,7 @@ const { hypot, sin, cos, min, max, abs, PI } = Math, clamp = (x, a, b) => (x < a
 const createPlay = s => (s.kind === 'fight' ? { state: [], touch: () => 'no', answer: () => null } : playOf(s));
 
 export function createTales(X) {
-  const { C, w, me, p, ui, fx, look, store, save, t, land = 'isles', busy = () => false } = X, low = look.tier === 'low', told = k => save.told(k), rows = TALES.filter(q => q.land === land && q.steps.length);
+  const { C, w, me, p, ui, fx, look, store, save, t, land = 'isles', busy = () => false } = X, low = look.tier === 'low', told = k => save.told(k), rows = TALES.filter(q => q.land === land && q.steps.length && !q.closed);
   const all = rows.map(row => ({ id: row.id, row, places: [row.at, ...(row.far ?? [])], art: null, F: null, A: {}, coming: false, out: [], wait: 0, k: {}, held: -1, talk: 0, hi: 0, solids: [], shown: false })); let near = null, closed = false, T = 0, story_ = null; const talk = createTalk({ ui, t, w, me }), guest = () => X.parts?.guest ?? null, walks = o => guest()?.out === o.id;
   const bare = (x, z) => { if (C.ground) return C.ground(x, z); let y = -99; for (const s of C.near(x, z)) if (s.kind === 'land' && !s.gone && s.sd(x, z) < 0) { const h = s.top(x, z); if (h < 9 && h > y) y = h; } return y > -50 ? y : 0; }; // the bare ground: what stands on it does not count
   const ground = (x, z) => { const y = bare(x, z); for (const r of rows) if (r.lift && hypot(x - r.at[0], z - r.at[1]) < r.lift.r) return y + r.lift.h; return y; };
