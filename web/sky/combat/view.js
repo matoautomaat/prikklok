@@ -27,7 +27,6 @@ import { createTricks } from './view_tricks.js'; // HIT
 import { createReader } from './dodge_read.js'; // DODGE
 import { nextOf } from './rt_target.js'; // CAMERA
 import { createLook, elementOf, WAYS, waysOf } from './view_look.js'; // LOOK
-import { createWicks } from './view_wicks.js'; // WICKS
 import { inkOf, rampOf } from './own_colour.js';
 
 const { sin, cos, PI, min, max, random } = Math, TAU = PI * 2;
@@ -55,7 +54,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
   const spells = createSpells({ w, look: w.look, art: look, scene: w.scene, camera: w.camera, you, beast, floor, ink, cam, input }), voices = createSpellSound(audio); // SPELLS-1
   const steps = createDodge({ ink, you, floor, camera: w.camera }), judge = createReader(); let countered = -1; // DODGE
   const tricks = createTricks({ ink, camera: w.camera }); // HIT
-  const wicks = w.hall ? createWicks({ hall: w.hall, beast, floor, camera: w.camera, cam, audio, ink }) : null; // WICKS: only in the dark halls (echo/wicks)
+  const wicks = w.hall ? w.hall.paint({ hall: w.hall, beast, floor, camera: w.camera, cam, audio, ink }) : null; // WICKS: only in the dark halls; echo/wicks/enter.js brings combat/view_wicks.js
   const flashes = Array.from({ length: 48 }, () => ({ time: 0, event: null }));
   let age = 0, prev = null, next = 0, extra, low, reduced, signs = 'b';
   function pose(fight, X, dt, options = {}) {
