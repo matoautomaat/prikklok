@@ -69,7 +69,7 @@ export function createGiants({ ink, look, camera, cam, floor, beast, audio }) {
     const G = giantOf(e), B = beast(e); if (!B?.body) return; if (G.build && !G.built) { G.build(B.body.form.acts); G.built = true; } const s = state(B, e);
     // so big a body needs room: it is drawn a little further back when it stands on top of you, so you always see yourself (the rules know nothing of it)
     const to = F.player, ry = B.root.rotation.y, dx = e.x - to.x, dz = e.z - to.z, d = hypot(dx, dz), near_ = d > .6; if (e.hp > 0) room_(G, s, B, e, to, dt);
-    if (e.hp > 0) { const off = e.lift > 1.2 || e.cue?.move === 'charge' && e.cue.t > e.cue.duration ? 0 : max(0, s.room - d), k = 1 - Math.exp(-7 * dt); s.sx += ((near_ ? dx / d : -sin(ry)) * off - s.sx) * k; s.sz += ((near_ ? dz / d : -cos(ry)) * off - s.sz) * k; } // away from you, whichever way it looks: along its own back it once came to stand right on you
+    if (e.hp > 0) { const off = e.lift > 1.2 || (e.cue?.move === 'charge' || e.cue?.id === 'acre') && e.cue.t > e.cue.duration ? 0 : max(0, s.room - d), k = 1 - Math.exp(-7 * dt); s.sx += ((near_ ? dx / d : -sin(ry)) * off - s.sx) * k; s.sz += ((near_ ? dz / d : -cos(ry)) * off - s.sz) * k; } // away from you, whichever way it looks: along its own back it once came to stand right on you
     B.root.position.x += s.sx; B.root.position.z += s.sz;
     if (e.hp <= 0) return dying(G, s, B, e, dt);
     const c = e.cue, wind = c ? c.t / c.duration : 0, clip = c && act(G, G.pick?.(c) || c.id);

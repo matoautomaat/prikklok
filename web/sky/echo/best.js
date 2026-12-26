@@ -1,4 +1,4 @@
-// The best of what is in your bag, for the green arrows round you and the one button that puts it all on (you.js). Only a picture of what
+// The best of what is in your bag, for the green arrows round you (you.js). Only a picture of what
 // could be: every piece goes on by the same request as before and the service decides.
 //   bestOf(h)  -> [{ id, slot, d }]  what is better than what you wear, in the order it goes on; d: how much
 // Your kind of weapon stays yours: only a better one of the same kind. A named weapon with a power of its own is never changed for numbers.

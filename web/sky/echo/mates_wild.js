@@ -2,10 +2,11 @@
 // Its own loose parts (rings, bells, a throat, bristles), the small ones it calls, all the marks of a set of blows, and that it holds somebody.
 // Only a picture: nothing here is part of anybody's fight. mates_say.js tells and hears it, mates_foes.js draws it.
 //   small ones   packSmall(F, told, t) -> rows for a message, cleanSmall(v) -> one row or null; a row: [t, which one, x, y, z, yaw, life in 100]
-//   sets         tellSet(e, q) -> what the others need to lay the same marks; marksOf(id, o) -> [{ kind, x, z, ..., at (s), wait }] (combat/rt_empress.js lays them, for both)
+//   sets         tellSet(e, q) -> what the others need to lay the same marks; marksOf(id, o) -> [{ kind, x, z, ..., at (s), wait }] (combat/rt_empress.js and rt_autumn.js lay them, for both)
 //   drawing      dress(B, id, w): the loose parts, fetched when they are needed; undress(B)      createBrood(w): .see(list) .draw(dt, show) .dispose()
-import { SMALL, marksOf } from '../combat/rt_empress.js';
-export { marksOf };
+import { SMALL, marksOf as hers } from '../combat/rt_empress.js';
+import { marksOf as theirs } from '../combat/rt_autumn.js'; // AUTUMN: Bellhart and Maple Plough
+export const marksOf = (id, o) => hers(id, o) || theirs(id, o);
 const num = (v, a, b) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : null), r = (v, k) => Math.round((Number.isFinite(v) ? v : 0) * k) / k || 0;
 const { sin, cos, atan2 } = Math, wrap = a => atan2(sin(a), cos(a));
 export const BROODS = 4; // small ones of one friend at once, at most
@@ -29,7 +30,7 @@ export function smallAt(rows, when, out = []) {
 }
 
 // ------------------------------------------------------------ sets of blows
-export const tellSet = (e, q) => ({ x: q.ring ? q.ring.x : e.x, y: q.ring ? q.ring.y : e.y, z: q.ring ? q.ring.z : e.z, yaw: wrap(q.ring ? q.ring.gap : q.yaw), first: q.first < 0 ? -1 : 1, phase: e.phase || 1 });
+export const tellSet = (e, q) => ({ x: q.ring ? q.ring.x : e.x, y: q.ring ? q.ring.y : e.y, z: q.ring ? q.ring.z : e.z, yaw: wrap(q.ring ? q.ring.gap : q.yaw), first: q.first < 0 ? -1 : 1, phase: q.tell || e.phase || 1 }); // tell: a number of its own (rt_autumn.js)
 
 // ------------------------------------------------------------ drawing
 const PARTS = {
