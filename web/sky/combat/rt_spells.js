@@ -327,7 +327,7 @@ const STEPS = {
     const g = field(F, { ...disc(q, s.near), globe: id, rank: a.rank, born: F.t }, 'water', 25, .25, g => {
       const h = F.hero, p = F.player;
       const taken = (who, x) => { g.remaining = 0; tell(F, 25, 'peak', x, { globe: id, by: who, at: { x: g.x, y: g.y, z: g.z }, reach: s.near, targets: who === 'you' ? [] : [who] }); end(g, who); };
-      if (h.hp < h.max && dist(g, p) <= s.near && Math.abs(p.y - g.y) < 2.5) { heal(F, h.max * s.heals, 25); return taken('you', p); }
+      if (h.hp < h.max && dist(g, p) <= s.near && Math.abs(p.y - g.y) < 2.5) { heal(F, h.max * s.heals, 25); taken('you', p); for (const e of within(F, disc(p, s.splash), s.targets)) blow(F, e, 25, s.power); return; } // and what stands near you gets the water
       for (const c of F.companions) if (c.max && c.hp < c.max && Number.isFinite(c.x) && dist(g, c) <= s.near) { c.hp = Math.min(c.max, c.hp + Math.ceil(c.max * s.heals)); return taken(c.id, c); }
       if (g.remaining < DT * 1.5) end(g, null);
     }, s.lasts * DT, DT);

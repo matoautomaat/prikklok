@@ -7,6 +7,7 @@
 // Nobody has to dodge to win. No clock and no chance of its own: the same calls replay on the server.
 import { Math } from './rt_exact.js';
 import { DT, emit } from './rt_space.js';
+import { forceOn } from './rt_keen.js';
 
 export const ANSWERED = { power: 2, force: 30, most: 2.2, stop: .3, open: .4 }; // most: together with what your boots add (rt_tricks.js)
 export const OPENING = { power: 1.4, force: 1.8, longer: 1.35 };
@@ -49,7 +50,7 @@ export function weightOf(F, e) {
   if (!wild(e)) return 1;
   const l = Math.max(0, Math.min(1, (e.level - FULL[0]) / (FULL[1] - FULL[0])));
   const far = deep ? 0 : HARDER.wild * (e.pack ? HARDER.pack : 1) * Math.max(0, Math.min(1, (e.level - HARDER.from) / (HARDER.to - HARDER.from)));
-  return (1 + (MORE - 1) * l + far) * (1 + ABOVE * l * Math.max(0, Math.min(TOP, e.level - F.stats.level)));
+  return (1 + (MORE - 1) * l + far) * (1 + ABOVE * l * Math.max(0, Math.min(TOP, e.level - F.stats.level))) * forceOn(F, e); // KEEN
 }
 
 // A heavy blow that reaches you breaks your row of cuts: the strong third one starts again from the first. Quick blows do not.

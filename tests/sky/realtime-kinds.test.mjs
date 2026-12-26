@@ -12,7 +12,7 @@ const R = await rulesOf();
 const fights = (kind, level, points, seed = 1) => {
   const h = heroOf({}); h.level = level; h.gear = { weapon: kind + 1, offhand: 'offhand1' }; h.skills = FOUR[kind]; for (const id of h.skills) h.uses[id] = 4;
   if (points) { h.tree = learn(h, force(kind, FOUR[kind])); assert.equal(freeOf(h), 0, 'every point is spent'); }
-  const stats = statsOf(h), Q = { ...R, stats: () => stats, createCombat: a => R.createCombat({ ...a, stats }) };
+  const stats = statsOf(h); stats.hp *= 8; /* KEEN: this one never dodges; here only how long a fight takes. Who wins: wild-keen.test.mjs */ const Q = { ...R, stats: () => stats, createCombat: a => R.createCombat({ ...a, stats }) };
   return R.species.map(s => play(Q, [s, s], seed, { hero: level, foe: level }));
 };
 test('ten kinds of weapon at level 11, bare and with every point on force: 9.5 to 16 seconds in the middle, hardly ever lost, no spell above a third', () => {

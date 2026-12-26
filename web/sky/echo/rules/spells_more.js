@@ -35,7 +35,7 @@ export const MORE = [
   { id: 54, class: 'medium', opens: 7, element: 'light', name: ['Twin Star', '双影星'],
     text: ['You and your double of light carry a turning star to your target. It bursts wide.', '你与光之分身托着旋转的星冲向目标，星光炸开。'],
     ranks: [['2.6 m wide, 3 animals', '2.6 米，3 只'], ['2.9 m, 4 animals', '2.9 米，4 只'], ['3.2 m, 5 animals', '3.2 米，5 只'], ['3.6 m, 6 animals', '3.6 米，6 只']],
-    numbers: { wind: 30, busy: 70, breaks: .1, reach: [8, 9, 10, 11], run: 26, blast: [2.6, 2.9, 3.2, 3.6], power: [70, 73, 76, 80], targets: [3, 4, 5, 6], others: .75, down: .9 } },
+    numbers: { wind: 28, busy: 66, breaks: .1, reach: [8, 9, 10, 11], run: 26, blast: [2.6, 2.9, 3.2, 3.6], power: [88, 91, 95, 99], targets: [3, 4, 5, 6], others: .75, down: .9 } },
   { id: 55, class: 'ultimate', opens: 6, element: 'light', name: ['Mirror Self', '镜中我'], // combat/rt_does_mirror.js
     text: ['Ultimate. Somebody who looks exactly like you steps out of a mirror and fights beside you. The copy repeats your spells at half strength, never an ultimate, until its light is spent.', '终极：一个和你一模一样的分身走出镜子，与你并肩作战，以一半威力重复你的法术，但不会重复终极技，直到光芒耗尽。'],
     ranks: [['17 s', '17 秒'], ['20 s', '20 秒'], ['23 s', '23 秒'], ['26 s', '26 秒']],
