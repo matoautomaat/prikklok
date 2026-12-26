@@ -26,6 +26,8 @@ const PROFILE = [[-14, 48], [0, 44], [12, 39.6], [24, 35], [38, 30.4], [50, 27],
 export const RAD = y => { let i = 1; while (i < PROFILE.length - 1 && PROFILE[i][0] < y) i++; const [a, b] = PROFILE[i - 1], [c, d] = PROFILE[i]; return mix(b, d, clamp((y - a) / (c - a))); };
 // The empress's floor: its middle, how large, and at which angles the shed shells stand that close it off (open towards the mountain: 0 = south)
 export const TERRACE = { x: -4, z: -83, r: 15, shells: Array.from({ length: 27 }, (_, i) => .72 + i * (TAU - 1.44) / 26) };
+// Warlord Ashyoke's yard: over the west edge of the land, a few steps off the road round the mountain. slag: the angles of the heaps that close it off (open to the east)
+export const YARD = { x: -68, z: -14, r: 15, slag: Array.from({ length: 25 }, (_, i) => PI / 2 + .74 + i * (TAU - 1.48) / 24) };
 const near = (a, b, w) => { const d = ((a - b) - TAU * Math.round((a - b) / TAU)) / w; return d > 5.3 || d < -5.3 ? 0 : Math.exp(-(d * d * d * d)); }, tall = (y, b, w) => { const d = (y - b) / w; return Math.exp(-(d * d * d * d)); };
 // two ravines, where the bridges hang; the rest is a slow wobble
 export const R = (a, y) => RAD(y) * (1 + 0.035 * sin(3 * a + 1.3 + y * 0.03) + 0.022 * sin(7 * a + y * 0.07)) * (1 - 0.055 * near(a, 0, 0.5)) - 9 * near(a, PI / 2, 0.21) * tall(y, 15, 15) - 6.5 * near(a, PI / 2, 0.42) * tall(y, 86, 11);
@@ -97,6 +99,7 @@ export const TEXTS = {
   'pk.camp': ['The mountain is not asleep', '山，没有睡着'], 'pk.up': ['Up, to the clouds', '往上，穿过云层'], 'pk.down': ['It is dark here. Your lantern lights up', '好暗，灯笼亮了'], 'pk.again': ['Back to your resting place', '回到休息的地方'], 'pk.rest': ['You can rest here', '在这里歇一歇'], 'pk.crack': ['A crack in the rock', '岩石上有一道裂缝'],
   'pk.none': ['No rope lift anywhere yet', '还没找到别的绳梯'], 'pk.door': ['Closed door', '紧闭的门'], 'pk.door2': ['{n} more lights', '还差 {n} 盏光'], 'pk.open': ['The four lights are lit. The door opens', '四盏光都亮了，大门开了'], 'pk.lift': ['A rope lift: now you get back here fast', '绳梯好了，以后很快就能回来'], 'pk.liftgo': ['Rope lift', '绳梯'], 'pk.where': ['Where to?', '去哪里？'],
   'pk.to.camp': ['Last Campfire', '最后的营火'], 'pk.to.high': ['Your highest resting place', '你到过的最高处'], 'pk.to.nian': ['Old Quarry', '老采石场'], 'pk.to.krakel': ['Below the Temple', '残庙深处'], 'pk.to.diepbek': ['Black Lake', '黑湖'], 'pk.to.donderwiek': ['The Nest', '雷巢'], 'pk.to.holle': ['The Great Door', '大门'], 'pk.quiet': ['Suddenly it is very quiet', '忽然，一片寂静'], 'pk.go': ['Come closer', '走近它'],
+  'pk.yard': ['Black cinder, still warm. Somebody works here.', '黑色的矿渣，还是热的。有谁在这里打铁。'], 'pk.ashyoke': ['The furnace is cold. Heart of the warlord: +{n} dust', '炉火熄了。牛将之心：+{n} 星尘'],
   'pk.shells': ['Old shells everywhere. Whatever wore them is still growing.', '满地旧壳。穿过它们的东西，还在长大。'], 'pk.queen': ['The terrace is quiet. Shell of the empress: +{n} dust', '石台安静了。女皇之壳：+{n} 星尘'], 'pk.notyet': ['Not counted yet. It is waiting for the connection.', '还没有记录，正在等待网络。'],
   'pk.yours': ['{n} bows to you', '{n}向你低头了'], 'pk.five': ['All five bow. Someone with a mask saw it', '五只巨兽都低头了，有个戴面具的人看见了'], 'pk.w': ['Five giants, high and deep · {n}/{m}', '五只巨兽，在高处，在深处 · {n}/{m}'], 'pk.w4': ['The last one waits behind the great door', '大门后面，等着最后一只'],
 };
@@ -234,7 +237,11 @@ export function makeCourse({ level = 2 } = {}) {
   // THE EMPRESS: a round floor of old stone that hangs over the edge behind the mountain. wild: she is none of the five (echo/peak.js, echo/peak_terrace.js)
   { const { x, z, r } = TERRACE, edge = (a, n, h) => K.cyl(x + n * sin(a), h, z + n * cos(a), 1.35, { look: 'none', h: h + 1 }); K.cyl(x, 0, z, r, { look: 'none', h: 2.6 });
     for (let i = 0; i < TERRACE.shells.length; i++) { const a = TERRACE.shells[i]; edge(a, r - .5, 1.5 + .5 * sin(i * 2.3)); }
-    C.guards.push({ id: 'empress', giant: true, wild: true, x, y: 0, z, yaw: 0, stand: { x, y: 0, z: z + 8.4, yaw: PI }, r, name: ['Empress Ithrassa', '千足女皇'], team: [['empress', 45]], notice: 12 }); }
+    C.guards.push({ id: 'empress', giant: true, wild: true, x, y: 0, z, yaw: 0, stand: { x, y: 0, z: z + 8.4, yaw: PI }, r, name: ['Empress Ithrassa', '千足女皇'], team: [['empress', 45]], notice: 8.5 }); }
+  // WARLORD ASHYOKE: the Slag Yard (echo/peak_yard.js)
+  { const { x, z, r } = YARD; K.cyl(x, 0, z, r, { look: 'none', h: 2.6 }); for (const [i, a] of YARD.slag.entries()) { const h = 1.7 + .5 * sin(i * 2.7); K.cyl(x + (r - .5) * sin(a), h, z + (r - .5) * cos(a), 1.35, { look: 'none', h: h + 1 }); }
+    K.path(1.7, [-49.2, -12], [-53, -13.4], [-57, -14]);
+    C.guards.push({ id: 'ashyoke', giant: true, wild: true, x, y: 0, z, yaw: PI / 2, stand: { x: x + 8.4, y: 0, z, yaw: -PI / 2 }, r, name: ['Warlord Ashyoke', '烬轭牛将'], team: [['ashyoke', 38]], notice: 8.5 }); }
   // ---------------------------------------------------------- off the road: springs that throw you up to a shelf, ten small cats, two chests. Only the places; echo/finds.js makes what stands there
   plan.pads = []; plan.shelves = []; C.cats = []; C.treasures = []; C.roads.pads = []; const nq = C.guards[0], qx = ROOM.quarry.x, qz = ROOM.quarry.z, vx = sin(nq.stand.yaw), vz = cos(nq.stand.yaw);
   const spring = (x, y, z, sx, sy, sz, v, inn, r = 1.5) => { const s = K.cyl(x, y + 0.55, z, 1.05, { look: 'none', h: 0.7, bounce: v }), q = K.cyl(sx, sy, sz, r, { look: 'none', h: sy - y + 0.4 }); plan.pads.push({ x, y: y + 0.55, z, r: 1.05, inn }); plan.shelves.push({ x: sx, y: sy, z: sz, r, h: sy - y + 0.4, inn }); C.roads.pads.push({ from: [x, y + 0.55, z], to: [sx, sy, sz], s, q }); };
@@ -250,16 +257,16 @@ export function makeCourse({ level = 2 } = {}) {
   const onWay = a => { let b = plan.way[0]; for (const q of plan.way) if (abs(q[4] - a) < abs(b[4] - a)) b = q; return [b[0], b[1], b[2]]; };
   const cnt = {}, id = (k, a) => { cnt[k + a] = (cnt[k + a] || 0) + 1; return 'pk_' + k + a + cnt[k + a]; }, home = (kind, area, x, y, z, r = 2.2, slots = 1) => C.homes.push({ id: id('', area), area, x, y, z, r, slots, kind }), KIND = { c: 'crystal', d: 'dumpling', s: 'shard', x: 'chest' }, find = (k, x, y, z) => C.finds.push({ id: id('f_', 'peak'), area: 'camp', kind: KIND[k], x, y, z });
   // the strong ones live round the back; on the open ground in front, where everybody arrives, small ones to learn on (area 'meadow': level 2 to 4, almost all of them only fight back)
-  for (const [x, z] of [[-29, -56], [16, -62], [46, -20], [-46, -30], [30, -50]]) home('grass', 'moon', x, top(x, z), z, 3, 2);
-  for (const [x, z, n] of [[-11, 55, 2], [12, 56, 1], [-25, 54, 2], [26, 48, 2], [37, 35, 2], [-34, 34, 1], [42, 21, 2]]) home('grass', 'meadow', x, top(x, z), z, 3, n);
+  for (const [x, z] of [[-18, -55], [16, -62], [46, -20], [-41, -35], [30, -50]]) home('grass', 'moon', x, top(x, z), z, 3, 2);
+  for (const [x, z, n] of [[-11, 55, 2], [12, 56, 1], [-25, 54, 2], [26, 48, 2], [37, 35, 2], [-38, 37, 1], [37, 21, 2]]) home('grass', 'meadow', x, top(x, z), z, 3, n);
   C.homes.find(h => h.id === 'pk_meadow6').fierce = true; C.homes.find(h => h.id === 'pk_meadow5').fierce = false; // the first does come at you, once you have learned to fight; at the second nobody does (rules/mood.js): so one or two red ones at a time
   for (const [a, y] of [[2.68, 25.8], [3.78, 36], [L2 + 3.11, 86.4]]) { const q = onWay(a); home('ledge', y > 60 ? 'crown' : 'moon', q[0], q[1], q[2], 1, 1); }
   for (const [k, x, z, n] of [['hall_a', 9, -10, 2], ['hall_a', 6, 3, 1], ['hall_b', -22, -12, 2], ['heart', 8, -40, 1]]) home('ledge', 'moon', x, ROOM[k].y, z, 2.4, n);
-  for (const [i, j] of [[0, 0], [1, 5], [1, 2], [3, 3]]) { const [x, z] = cell(i, j); home('ledge', 'crown', x, -19, z, 1.6, 1); } home('ledge', 'crown', -43, -33, 11, 1.4, 1);
+  for (const [i, j] of [[0, 0], [1, 5], [1, 2], [3, 3]]) { const [x, z] = cell(i, j); home('ledge', 'crown', x, -19, z, 1.6, 1); } home('ledge', 'crown', -42, -33, 10, 1.4, 1);
   for (const [k, x, y, z] of [['d', 40, 0.1, 6], ['c', 4.6, -5, 4.4], ['s', -26, -9, -8], ['x', 13.6, -8.1, -32.6], ['c', ...(q => [q[0], -19, q[1]])(cell(0, 6))], ['d', ...(q => [q[0], -19, q[1]])(cell(6, 6))], ['x', ...(q => [q[0], -19, q[1]])(cell(0, 1))], ['c', -45, -33, 7], ['x', 30, -44, 12.6], ['s', ...onWay(2.3)], ['c', ...onWay(4.6)], ['d', -3.4, 58.2, C.top3 + 4.6], ['s', ...onWay(L2 + 0.6)], ['x', -9, 126, M[1] - 6], ['c', Q.x + 1, 46, Q.z + 7]]) find(k, x, y + 0.05, z);
 
   // MONSTERS: more of them at the foot, on the path, and in the halls between the giants; never at a resting place, a spring or a lair
-  for (const [area, x, z, n] of [['meadow', -14, 37, 2], ['meadow', -37, 47, 2], ['meadow', 38, 47, 2], ['meadow', 24, 62, 1], ['grove', -26, 24, 2], ['grove', -47, 27, 3], ['grove', -37, 15, 2], ['ember', 51, 1, 3], ['crags', -51, 4, 3], ['crags', -40, -45, 2], ['crags', 43, -38, 2], ['moon', -21, -65, 3], ['moon', -5, -55, 2]]) home('grass', area, x, top(x, z), z, 2.8, n);
+  for (const [area, x, z, n] of [['meadow', -14, 37, 2], ['meadow', -37, 47, 2], ['meadow', 38, 47, 2], ['meadow', 24, 62, 1], ['grove', -26, 24, 2], ['grove', -47, 27, 3], ['grove', -37, 15, 2], ['ember', 51, 1, 3], ['crags', -48, 17, 3], ['crags', -27, -51, 2], ['crags', 43, -38, 2], ['moon', -21, -65, 3], ['moon', -5, -55, 2]]) home('grass', area, x, top(x, z), z, 2.8, n);
   for (const [area, a, n] of [['ember', .75, 1], ['ember', 2.15, 1], ['crags', 3.2, 2], ['crags', 4.25, 1], ['crags', L1 + 1.2, 1], ['moon', L1 + 2.9, 2], ['moon', L1 + 4.2, 1], ['moon', L1 + 5.4, 1], ['moon', L2 + 2.5, 1], ['crown', L2 + 4.1, 2], ['crown', L2 + 5.1, 1], ['crown', L3 + .8, 1], ['crown', L3 + 2.2, 1]]) { const q = onWay(a); home('ledge', area, q[0], q[1], q[2], 1, n); }
   for (const [area, x, y, z, n] of [['crags', 21, -5, 3, 2], ['crags', -14, -9, 0, 2], ['moon', 1, -12, -21, 1], ['moon', -14, -12, -33, 2], ['moon', -7, -12, -46, 1], ['crown', -34, -19, -37, 1], ['crown', -52, -19, -70, 1], ['crown', -34, -19, -60, 1], ['crown', -53, -19, -36, 1]]) home('ledge', area, x, y, z, 1.8, n);
   for (const k of [8, 9, 10, 11]) C.homes.find(h => h.id === 'pk_meadow' + k).fierce = false; // more to learn on, not more that come at you

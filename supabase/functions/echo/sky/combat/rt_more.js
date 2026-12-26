@@ -6,4 +6,5 @@ import thunder from './rt_does_thunder.js';
 import hound from './rt_does_hound.js';
 import sky from './rt_does_sky.js';
 import courier from './rt_does_courier.js';
-export const DOES = [...DOES_TWO, mirror, sky, hound, thunder, courier];
+import hotlines from './rt_does_hotlines.js';
+export const DOES = [...DOES_TWO, mirror, sky, hound, thunder, courier, hotlines];
