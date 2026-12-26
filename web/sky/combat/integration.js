@@ -328,7 +328,7 @@ export function createHunt(context) {
   const reach = o => DRAW[options.stats.family] ? DRAW[options.stats.family] + (o.b.r || .4) + .9 : WEAPON + (o.b.r || .4) + 2.4; // REACH: with a sword the first blow brings you there (rt_reach.js)
   const blow = () => (DRAW[options.stats.family] ? DRAW[options.stats.family] + .9 : WEAPON + 2.4); // the same for what a friend fights
   // TOGETHER: your own part of a friend's fight begins at once, with a blow (mine) or with the small sign. ask: only whether it could
-  let coming = 0;
+  let coming = 0, doneFor = null;
   function along(ask, hit = beside.hit(8.5), mine = false) {
     if (active || disposed || !hit || blocked() || !p.ground || p.rail || p.vine || cooldown > 0) return false; if (ask) return true;
     const go = () => { if (!settled() || !tickets.get([hit.q.f.id === 'echo' ? beside.ids(hit)[0] : hit.q.id], store.now())) return false; const w = beside.ready(hit); return !!w && engage(w.list[0], mine, w); };
@@ -350,7 +350,7 @@ export function createHunt(context) {
     if (big) { if (big_() && lair.ticket(big.g)) { if (!rouse(big, true)) air(); } else { air(); if (store.offline) lost(); else kept.press(big); } return; } // GIANT
     const n = nearby();
     if (n?.boss) { hunt({ boss: n.boss }); return; }
-    if (!n?.wild || distance(p, n.b) > reach(n)) { air(); return; }
+    if (!n?.wild || distance(p, n.b) > reach(n)) { air(); const d = beside.done(blow(), store.state.gone); if (d && doneFor !== d.S) { doneFor = d.S; ui.say(word('Your part is done! ' + d.S.P.name + ' is still fighting', '你的部分完成了！' + d.S.P.name + '还在打'), { icon: 'heart' }); } return; } // TOGETHER
     if (settled() && seen.shown(n.B) && engage(n, true)) return;
     air(); surprise(n);
   }
@@ -646,7 +646,7 @@ export function createHunt(context) {
     if (!active) {
       if ((slow -= dt) <= 0) { slow = .12; cursor = nearby(); armed.look(); view.mine?.(options.stats.skills); if (owed && !store.unsettled) owed = false; if (!active) line.saved(owed); }
       if (cursor && !cursor.boss && !cursor.B) cursor = null; // it was put away since the last look
-      const near = yard?.near(p, DRAW[options.stats.family] || WEAPON) || lair?.hand() || beside.hit(blow()) || /* GIANT, TOGETHER */ cursor && (cursor.boss || distance(p, cursor.b) < reach(cursor)); hud.explore(!blocked(), near ? cursor || near : null, !(armed.on || cursor || near) || !cursor && !near && root.classList.contains('has-act'), rolled / TIMING.dodgeCd, parts.resto?.near?.id === 'cards'); controller.idle();
+      const near = yard?.near(p, DRAW[options.stats.family] || WEAPON) || lair?.hand() || beside.hit(blow()) || /* GIANT, TOGETHER */ cursor && (cursor.boss || distance(p, cursor.b) < reach(cursor)); hud.explore(!blocked(), near ? cursor || near : null, !(armed.on || cursor || near) || !cursor && !near && root.classList.contains('has-act') && !beside.near(), rolled / TIMING.dodgeCd, parts.resto?.near?.id === 'cards'); controller.idle();
     }
     if (F) {
       if (F.horde) sweepFallen(); // WICKS
