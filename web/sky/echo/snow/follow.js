@@ -72,7 +72,7 @@ export function createFollow(K, figure, { r = 1.7, side = -1, who = side < 0 ? '
   const F = {
     on: false, who, get state() { return state; }, get shown() { return shown; }, get b() { return b; }, get hidden() { return hidden; }, calls: 0, tris: 0,
     start(from = null) {
-      if (dead) return F; if (state === 'leave' && end) { const f = end; end = null; f(false); } const p = from || figure.root?.position || me; state = 'follow'; F.on = true; held = still = lost = 0; stay = null; want = 1; goal = null;
+      if (dead) return F; if (state === 'leave' && end) { const f = end; end = null; f(false); } const p = from || figure.root?.position || me; state = 'follow'; F.on = true; held = still = lost = after = 0; stay = null; want = 1; goal = null;
       if (!b) { b = nav.join({ r: size, h: figure.h || 1.6, walk: 1.5, run: 8, tag: 'guest', x: p.x, y: p.y, z: p.z, yaw: from?.yaw ?? figure.yaw ?? figure.root?.rotation?.y ?? 0 }); nav.put(b, p.x, p.y, p.z); shown = 1; drawn = -1; hidden = false; if (!nav.free(b.x, b.y + .2, b.z, b.r, b)) hide(); }
       return F;
     },
@@ -80,7 +80,7 @@ export function createFollow(K, figure, { r = 1.7, side = -1, who = side < 0 ? '
     away(on) { quiet = !!on; return F; },
     leave(to = null) {
       if (!b) { figure.fade?.(0); drawn = 0; shown = 0; return Promise.resolve(true); } if (state === 'leave') return new Promise(ok => { const f = end; end = v => { f?.(v); ok(v); }; });
-      state = 'leave'; t = 0; const h = to || K.places?.skerry?.eira || { x: b.x, z: b.z + 9 }, [hx, hz] = Array.isArray(h) ? [h[0], h.length > 2 ? h[2] : h[1]] : [h.x, h.z], a = atan2(hx - b.x, hz - b.z); slot = null; nav.stop(b);
+      state = 'leave'; t = after = 0; const h = to || K.places?.skerry?.eira || { x: b.x, z: b.z + 9 }, [hx, hz] = Array.isArray(h) ? [h[0], h.length > 2 ? h[2] : h[1]] : [h.x, h.z], a = atan2(hx - b.x, hz - b.z); slot = null; nav.stop(b);
       if (!hidden) { for (const o of [0, .4, -.4, .8, -.8, 1.3, -1.3, 1.9, -1.9, 2.6, -2.6]) { const x = b.x + sin(a + o) * 6, z = b.z + cos(a + o) * 6; if (nav.straight(b, x, z, 7) && hypot(x - me.x, z - me.z) > 1.2) { slot = { x, z }; break; } } nav.turn(b, slot ? slot.x : hx, slot ? slot.z : hz); figure.lookAt?.(hx, b.y + 1.6, hz); K.say?.(who, who === 'pal' ? 'tired_b' : 'tired_e', 4); if (who === 'pal') figure.voice?.('tired'); }
       return new Promise(ok => { end = ok; });
     },
@@ -103,7 +103,7 @@ export function createFollow(K, figure, { r = 1.7, side = -1, who = side < 0 ? '
       if (!hidden) { const w0 = shown; shown = clamp(shown + (want ? dt * 2.4 : -dt * (state === 'leave' ? 1.1 : 3.2))); if (w0 < .02 && shown > w0) last = 1; if (last && shown > .3) { last = 0; snow(4); } nav.move(b, dt, me); apart(); if (state !== 'leave') sight(dt); }
       draw();
     },
-    stop() { if (!b) return F; end?.(false); end = null; nav.leave(b); b = null; state = ''; F.on = false; shown = 0; hidden = false; figure.lookAt?.(null); return F; },
+    stop() { if (!b) return F; end?.(false); end = null; nav.leave(b); b = null; state = ''; F.on = false; shown = after = 0; hidden = false; figure.lookAt?.(null); return F; },
     dispose() { F.stop(); dead = true; crumbs.length = 0; },
   }; return F;
 }

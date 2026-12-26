@@ -1,4 +1,4 @@
-// The snow quest, the cage and the frost headland: the way up over the seven shields can be jumped by anybody, nothing of ours stands in the yard before the key is
+// The snow quest, the cage and the frost headland: the way up over the eight shields can be jumped by anybody, nothing of ours stands in the yard before the key is
 // yours, the headland has no gap, and when a part goes away every point of the turtle's shell is back where it was.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -18,11 +18,11 @@ function partOf(C, { low = true, scene = new THREE.Scene(), me = { x: 0, y: 0, z
 
 test('up over the shields: one short press at each edge, from the floor of the yard to the ledge', () => {
   const C = peak(), K = partOf(C), G = createCage(K); G.set({ held: true, key: 1, open: false });
-  const way = [...SHIELDS.map(([x, z, y, r]) => ({ x, z, y, r })), { x: LEDGE.x, z: LEDGE.z, y: LEDGE.y, r: LEDGE.half }], { p, step } = world(C, { x: -57.6, y: .05, z: -18.4 }); for (let i = 0; i < 20; i++) step({ x: 0, z: 0 });
+  const way = [...SHIELDS.map(([x, z, y, r]) => ({ x, z, y, r })), { x: LEDGE.x, z: LEDGE.z, y: LEDGE.y, r: LEDGE.half }], { p, step } = world(C, { x: -60.2, y: .05, z: -20.2 }); for (let i = 0; i < 20; i++) step({ x: 0, z: 0 });
   let i = 0, n = 0, wait = 0; const got = []; while (i < way.length && n < 4000) { const t = way[i], f = i ? way[i - 1] : null, d = hypot(t.x - p.x, t.z - p.z), X = (t.x - p.x) / (d || 1), Z = (t.z - p.z) / (d || 1);
     if (p.ground && Math.abs(p.y - t.y) < .1 && d < t.r + .3) { if (d < .35) { got.push(i); i++; wait = 0; } else step({ x: X * .6, z: Z * .6 }); n++; continue; }
     const edge = f ? f.r - hypot(p.x - f.x, p.z - f.z) : d - t.r - 1.5, press = p.ground && edge < .35 && !wait; if (press) wait = 30; else if (wait) wait--; step({ x: X, z: Z, jump: press, hold: false }); n++; assert.ok(p.y > (f ? f.y - 1.2 : -.5), `fell before ${i}: ${p.x.toFixed(2)} ${p.y.toFixed(2)} ${p.z.toFixed(2)}`); }
-  assert.deepEqual(got, [0, 1, 2, 3, 4, 5, 6, 7]); assert.ok(n * DT < 25, n * DT + ' s'); G.dispose();
+  assert.deepEqual(got, way.map((_, i) => i)); assert.ok(n * DT < 25, n * DT + ' s'); G.dispose();
 });
 test('nothing hangs in the way over your head, and each step is no more than one and a half metres', () => {
   const C = peak(), K = partOf(C), G = createCage(K); G.set({ key: 1 }); const all = [...SHIELDS.map(([x, z, y]) => [x, z, y]), [LEDGE.x, LEDGE.z, LEDGE.y]]; let py = 0;
@@ -30,7 +30,7 @@ test('nothing hangs in the way over your head, and each step is no more than one
 });
 test('before the key nothing of ours stands in the yard; after it goes away nothing is left', () => {
   const C = peak(), before = C.solids.length, scene = new THREE.Scene(), K = partOf(C, { scene, me: { x: -60, y: 0, z: -14, yaw: 0 } }), G = createCage(K); G.set({ held: true, key: 0, open: false }); assert.equal(C.solids.length, before); assert.equal(G.near, null); G.update(.05); assert.ok(G.calls > 0 && G.calls <= 7, G.calls + ' draws'); assert.ok(G.tris <= 14000, G.tris + ' triangles');
-  G.fall(); assert.equal(C.solids.length, before + wayUp().length); for (let i = 0; i < 120; i++) G.update(.05); G.set({ key: 1 }); assert.equal(C.solids.length, before + 8, 'the way hangs once'); G.update(.05); assert.ok(G.calls <= 7, G.calls + ' draws'); Object.assign(K.me, { x: LEDGE.x, y: LEDGE.y, z: LEDGE.z }); assert.equal(G.near?.id, 'open');
+  G.fall(); assert.equal(C.solids.length, before + wayUp().length); for (let i = 0; i < 120; i++) G.update(.05); G.set({ key: 1 }); assert.equal(C.solids.length, before + wayUp().length, 'the way hangs once'); G.update(.05); assert.ok(G.calls <= 7, G.calls + ' draws'); Object.assign(K.me, { x: LEDGE.x, y: LEDGE.y, z: LEDGE.z }); assert.equal(G.near?.id, 'open');
   G.set({ key: 0 }); assert.equal(C.solids.length, before); G.set({ key: 1 }); G.dispose(); assert.equal(C.solids.length, before); assert.equal(scene.children.length, 0); G.update(.05); G.dispose();
 });
 test('opening: done after the turn of the key, the cage stays open; thrown away in the middle it still answers', async () => {

@@ -78,7 +78,7 @@ export function makeCourse({ level = 2 } = {}) {
   layBeach(K, C, at);
 
   // ---- where you begin, and where you stand again after a fall
-  C.start = { x: WX, y: 0, z: 40 + WZ, yaw: PI }; C.jetty = { x: WX, y: 0, z: 52 + WZ, yaw: 0 }; { const H = harbour(C, 'skerry'); for (const q of [H, H.gate, H.ship, ...H.signs]) { q.x += WX; q.z += WZ; } for (const q of [H, H.gate, H.ship]) q.z += 2; } turtle(C, { ...TURTLE, rim: .43 });
+  C.start = { x: 0, z: 40 }; { const H = harbour(C, 'skerry'); /* a signpost looks at where you start: worked out in the old numbers, then moved as a whole */ for (const q of [H, H.gate, H.ship, ...H.signs]) { q.x += WX; q.z += WZ; } for (const q of [H, H.gate, H.ship]) q.z += 2; } C.start = { x: WX, y: 0, z: 40 + WZ, yaw: PI }; C.jetty = { x: WX, y: 0, z: 52 + WZ, yaw: 0 }; turtle(C, { ...TURTLE, rim: .43 }); // a low rim: the land looks out over it
   for (const [x, z] of [[WX, 40 + WZ], [88, -39], [35, -26], [-24, 41], [-117, -32], [-102, -95], [-65, -152], [-10, -188], [61, -226], [112, -180], [174, -180], [240, -152], [268, -88], [219, 10], [80, -61.5]]) K.checkpoint({ x, y: at(x, z), z, hx: 3, hz: 3 });
   const MOOD = { sk_wharf: 'meadow', sk_salt: 'salt', sk_beach: 'meadow', sk_dunes: 'dune', sk_pines: 'pine', sk_snow: 'snow', sk_rime: 'rime', sk_shore: 'basalt', sk_stones: 'basalt', sk_cliffs: 'windy', sk_pools: 'mist', sk_lamp: 'heath' };
   // old saves (places/big.js, settle): who stood on a piece of the old coast stands on the same piece again
