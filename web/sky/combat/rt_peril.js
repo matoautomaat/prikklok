@@ -20,26 +20,26 @@ export const BEAT = 1.05; // seconds between two times that the same floor hurts
 export const CHANGE = 1.15; // seconds it stands there when a new act begins
 export const ACTS = {
   nian: {
-    life: 2.25, open: 1.6, yard: 5, keeps: 17.2,
+    life: 2.25, open: 2.8, yard: 5, keeps: 17.2,
     trail: { of: ['horns'], phase: 2, width: 2.1, sign: .4, life: 4.6, power: 5, element: 'fire' },
     pools: { of: ['flames', 'leap'], phase: 2, range: 1.9, sign: .3, life: 4.6, power: 5, element: 'fire' },
     arena: { kind: 'rim', inner: 9.6, sign: 2.4, power: 3, element: 'fire' },
     great: { id: 'embers', phase: 3, first: 5, again: 15 },
   },
   donderwiek: {
-    life: 2.3, open: 1.6, yard: 6,
+    life: 2.3, open: 2.8, yard: 6,
     pools: { of: ['plunge', 'storm'], phase: 2, range: 2, sign: .35, life: 4.6, power: 8, element: 'lightning' },
     arena: { kind: 'cloud', range: 2.7, round: 6.2, speed: .42, sign: 2, power: 6, element: 'lightning' },
     great: { id: 'wheel', phase: 3, first: 5, again: 12 },
   },
   empress: { // THE EMPRESS (rt_empress.js): venom that stays where two of her lines ended, venom along the edge, a hundred legs at once
-    life: 2.65, open: 1.7,
+    life: 2.65, open: 2.8,
     pools: { of: ['venom'], phase: 2, range: 1.9, sign: .85, life: 2.4, power: 14, element: 'poison' },
     arena: { kind: 'rim', inner: 10.5, sign: 2.4, power: 15, element: 'poison' },
     great: { id: 'hundred', phase: 3, first: 6, again: 21 },
   },
   ashyoke: { // rt_ashyoke.js: lava where he ran and where the cracks crossed; a part of the yard glows, and then another; three hammer blows
-    life: 2.5, open: 1.6,
+    life: 2.5, open: 2.8,
     trail: { of: ['brunt'], phase: 2, width: 2.1, sign: .9, life: 4.4, power: 8, element: 'fire' },
     pools: { of: ['cracks'], phase: 2, range: 2, sign: .9, life: 4, power: 8, element: 'fire' },
     arena: { kind: 'slab', range: 15, angle: 1.25, sign: 2.8, life: 3, power: 8, element: 'fire' },
@@ -47,32 +47,32 @@ export const ACTS = {
   },
   // AUTUMN (rt_autumn.js)
   bellhart: { // the line it ran goes on humming; the great bell that swings over the shelf; everything rings, twice
-    life: 2.2, open: 1.6,
+    life: 2.2, open: 2.8,
     trail: { of: ['gore'], phase: 2, width: 2, sign: .4, life: 6, power: 30, element: 'lightning' },
     arena: { kind: 'swing', range: 2.5, reach: 8.4, every: 7, sign: 2.2, power: 37, element: 'lightning' },
     great: { id: 'knell', phase: 3, first: 6, again: 13 },
   },
   plough: { // the furrow it ran stays open; two of them lie across the grove; roots all round
-    life: 2.5, open: 1.6,
+    life: 2.5, open: 2.8,
     trail: { of: ['furrow'], phase: 2, width: 2.1, sign: .4, life: 4.4, power: 26, element: 'physical' },
     arena: { kind: 'field', range: 21, width: 1.7, apart: 3.7, sign: 1.7, life: 6.5, power: 30, element: 'physical' },
     great: { id: 'harvest', phase: 3, first: 4, again: 13 },
   },
   // MOUNTAIN (rt_mountain.js)
   krakel: { // shards stay where its hail fell; the roof over you is loose; the roof comes down, and then the beams
-    life: 2.35, open: 1.6,
+    life: 2.35, open: 2.8,
     pools: { of: ['hail'], phase: 2, range: 1.7, sign: .4, life: 5, power: 14, element: 'physical' },
     arena: { kind: 'loose', range: 1.8, sign: 1.5, life: 1.1, power: 13, element: 'physical' },
     great: { id: 'cavein', phase: 3, first: 5, again: 13 },
   },
   diepbek: { // cold water stays where it shot past; the lake breathes over the edge of its island; the lake turns round
-    life: 2.3, open: 1.6, yard: 8,
+    life: 2.3, open: 2.8, yard: 8,
     trail: { of: ['rush'], phase: 2, width: 2.2, sign: .4, life: 5, power: 18, element: 'water' },
     arena: { kind: 'lake', inner: 7.4, less: 1.4, sign: 1.8, life: 3.6, power: 19, element: 'water' },
     great: { id: 'maelstrom', phase: 3, first: 5, again: 14 },
   },
   holle: { // moonlight stays where its stars fell; one line of light across the hall; the eclipse
-    life: 2.05, open: 1.6, yard: 6,
+    life: 2.05, open: 2.8, yard: 6,
     pools: { of: ['orbit'], phase: 2, range: 1.8, sign: .4, life: 4.6, power: 18, element: 'shadow' },
     arena: { kind: 'seam', range: 30, width: 1.8, sign: 1.8, life: 4, power: 20, element: 'shadow' },
     great: { id: 'eclipse', phase: 3, first: 5, again: 14 },

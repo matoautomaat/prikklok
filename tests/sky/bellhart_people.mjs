@@ -2,7 +2,7 @@
 // (which has its pause), otherwise cuts, now and then a spell. react, spread: seconds; miss: share of the warnings never seen; tap, skill: ticks.
 import { contains as C } from '../../web/sky/combat/rt_space.js';
 export const PEOPLE = { good: { react: .28, miss: .08, tap: 20 }, normal: {}, slow: { react: .5, miss: .28, tap: 30, skill: 700 }, beginner: { react: .6, miss: .4, tap: 36, skill: 0 } };
-export function human(d, { seed = 1, react = .38, spread = .16, miss = .18, tap = 24, skill = 420, max = 7200, see = () => {} } = {}) {
+export function human(d, { seed = 1, react = .38, spread = .16, miss = .18, tap = 24, skill = 420, max = 14400, see = () => {} } = {}) {
   let r = seed * 7919 + 13; const rnd = () => (r = (r * 1103515245 + 12345) % 2147483648) / 2147483648;
   const seen = new Map(); let n = 0;
   for (let i = 0; i < max && !d.F.result; i++) {

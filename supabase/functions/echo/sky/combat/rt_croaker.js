@@ -2,7 +2,7 @@
 //   beads   its throat swells twice; then it spits three slow beads, each to where it last saw you at that moment. Who keeps walking is never there any more
 //   gulp    a heavy blow (the third cut, a spell that lands well) while it swells or spits makes it swallow one bead, once each time
 //   slack   after the last bead its throat hangs slack: the weak place
-//   pondfall  a leap onto you, out of the water onto the bank; whatever it hit, it then lies there for 1,1 s
+//   pondfall  a leap onto you, out of the water onto the bank; whatever it hit, it then lies there for 2 s
 // Part of what the service plays again: no clock, no chance of its own.
 //   keeps   it never leaps further from its pool than 8,5 m: who stands beyond that is out of its reach, and is not driven off its ground
 //   events: spit { shape, n } a bead is on its way · gulp { left } · impact { shape.bead } it came down
@@ -12,7 +12,7 @@ import { hurt } from './rt_hits.js';
 
 export const ID = 'croaker', BEADS = 3, GULPS = 1;
 export const BEAD = { range: 1.7, speed: 7, least: .85, every: .42, mouth: 1.2 }; // metres; metres a second; seconds in the air at least; seconds between two; metres before its middle
-export const REST = 1.1, SLACK = 1.5, HARD = .035; // seconds on the bank; seconds slack; the share of its life that makes a spell a heavy blow
+export const REST = 2, SLACK = 2.2, HARD = .035; // seconds on the bank; seconds slack; the share of its life that makes a spell a heavy blow
 const drop = (F, s) => { const i = F.warnings.indexOf(s); if (i >= 0) F.warnings.splice(i, 1); };
 const strong = (F, e) => F.events.find(v => v.type === 'hit' && v.to === e && (v.tier === 'third' || v.tier === 'heavy' || v.tier === 'spell' && v.amount >= e.max * HARD));
 

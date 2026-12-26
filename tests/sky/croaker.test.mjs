@@ -18,7 +18,7 @@ const id = 'croaker', C = makeCourse(), g = C.guards.find(q => q.id === id), cod
 async function account(level = 9) {
   const db = memoryDb(), core = createCore(db, undefined, async () => ({ ...engine })); let n = 0;
   const s = { t: 1760000000000, state: emptyState(), async do(action, args = {}) {
-    s.t += action === 'huntEnd' ? 121000 : 50; s.last = JSON.parse(JSON.stringify({ rid: 'toad-' + ++n, ...args }));
+    s.t += action === 'huntEnd' ? 241000 : 50; s.last = JSON.parse(JSON.stringify({ rid: 'toad-' + ++n, ...args }));
     const out = await core.run({ staff: 'me', action, args: s.last, now: s.t, roll: s.roll ?? .1 }); s.state = applyAnswer(s.state, out); return out;
   } };
   await s.do('start', { species: 'porsela' }); await s.do('hero', { enter: true });
@@ -53,15 +53,15 @@ test('a heavy blow while it swells: it swallows one bead, no more, and its throa
   human(d, { seed: 3, tap: 20, see(F) { const e = F.primary; F.hero.hp = F.hero.max; for (const v of F.events) { if (v.type === 'gulp') gulped++; if (v.type === 'spit') n++; if (v.type === 'phase') { n = gulped = 0; volley = null; } } if (e.spit && !volley) volley = {}; if (!e.spit && volley) { seen.push([n, gulped]); slack.push(e.weak); n = gulped = 0; volley = null; } } });
   assert.ok(seen.length > 2, JSON.stringify(seen)); for (const [a, b] of seen) { assert.ok(b <= GULPS); assert.equal(a + b, BEADS, JSON.stringify(seen)); } assert.ok(seen.some(q => q[1] === 1)); assert.ok(slack.every(q => q >= .85) && slack.some(q => q > SLACK - .05), JSON.stringify(slack));
 });
-test('after its leap it lies still for 1.1 seconds, also when it hit you', async () => {
+test('after its leap it lies still for two seconds, also when it hit you', async () => {
   const d = await begin(await account()); let n = 0, was = null; run(d, 5400, null, F => { const e = F.primary; if (e.cue?.id === 'pondfall') was = e.cue; else if (was) { if (!e.string) { n++; assert.ok(e.weak > REST - .05 && e.open > REST - .05, JSON.stringify([e.weak, e.open])); } was = null; } });
   assert.ok(n > 0);
 });
 test('it stays with its pool: who only stands there and dodges is not driven off its ground', async () => {
-  for (const every of [0, 90]) { const d = await begin(await account()); let far = 0; run(d, 5400, null, F => { far = Math.max(far, flat(F.primary, g)); if (every && F.frame % every === 0) { const y = Math.atan2(F.player.x - F.primary.x, F.player.z - F.primary.z) + (F.frame % 180 < 90 ? 1.7 : -1.7); d.advance({ x: Math.sin(y), z: Math.cos(y), dodge: true, move: y }); } }); assert.notEqual(d.F.result, 'escape', every + ' ' + d.F.frame / 60); assert.ok(far < 12, far); }
+  for (const every of [0, 90]) { const d = await begin(await account()); let far = 0; run(d, 5400, null, F => { far = Math.max(far, flat(F.primary, g)); if (every && F.frame % every === 0) { const y = Math.atan2(F.player.x - g.x, F.player.z - g.z) + (F.frame % 180 < 90 ? 1.7 : -1.7); d.advance({ x: Math.sin(y), z: Math.cos(y), dodge: true, move: y }); } }); assert.notEqual(d.F.result, 'escape', every + ' ' + d.F.frame / 60); assert.ok(far < 12, far); }
 });
 test('a win counts once, with its wet pearl every time; the service plays the same fight', async () => {
-  const s = await account(), before = s.state.hero.dust || 0, d = await begin(s), F = human(d, { seed: 2 }); assert.equal(F.result, 'win'); const a = await d.finish(), sent = s.last;
+  const s = await account(), before = s.state.hero.dust || 0, d = await begin(s), F = human(d, { ...PEOPLE.good, seed: 1 }); assert.equal(F.result, 'win'); const a = await d.finish(), sent = s.last;
   assert.ok(a.won && a.first, JSON.stringify(a)); assert.equal(a.core, GIANT[id].core); assert.ok(!a.trophy); assert.equal(s.state.giants[id].n, 1); assert.ok(s.state.hero.dust >= before + a.core);
   const dust = s.state.hero.dust; assert.ok((await s.do('huntEnd', { ...sent, rid: 'again-1' })).again); assert.equal(s.state.hero.dust, dust); assert.equal(s.state.giants[id].n, 1);
 });
@@ -69,8 +69,8 @@ test('who runs away is let go: no win, no loss', async () => {
   const s = await account(), d = await begin(s); for (let i = 0; i < 1500 && !d.F.result; i++) { const p = d.F.player, y = p.z < 21 ? .1 : 1.45; d.advance({ x: Math.sin(y), z: Math.cos(y) }); d.F.hero.hp = d.F.hero.max; }
   assert.equal(d.F.result, 'escape');
 });
-test('an ordinary player of about its level wins well within the time, a slow one too', async () => {
-  for (const level of [7, 9, 12]) for (const who of ['normal', 'slow']) { let won = 0; for (const seed of [1, 2, 3, 4]) { const F = human(await begin(await account(level)), { ...PEOPLE[who], seed }); if (F.result === 'win') { won++; assert.ok(F.frame < 90 * 60 && F.frame > 25 * 60, who + ' ' + F.frame / 60); } } assert.ok(won >= 3, `${level} ${who} ${won}/4`); }
+test('of its own level, with bare hands: who plays well wins, an ordinary player now and then; a few levels more and it is a sure win', async () => {
+  for (const [level, who, least] of [[9, 'good', 6], [9, 'normal', 2], [12, 'normal', 3], [15, 'normal', 6]]) { let won = 0; for (let seed = 1; seed <= 8; seed++) { const F = human(await begin(await account(level)), { ...PEOPLE[who], seed }); if (F.result === 'win') { won++; assert.ok(F.frame < 200 * 60 && F.frame > 60 * 60, who + ' ' + F.frame / 60); } } assert.ok(won >= least, `${level} ${who} ${won}/8`); }
 });
 test('its longest fight stays cheap for the service', async () => {
   const s = await account(); await s.do('lair', { id }); const a = await ask(s), setup = { ...a.setup, stats: { ...a.setup.stats, maxHP: 1e7, max: 1e7, health: 1e7, hp: 1e7, attack: .02 } }; let sent;
