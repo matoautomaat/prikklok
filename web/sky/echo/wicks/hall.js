@@ -65,7 +65,7 @@ export function createHall(X) {
   const plain = o => new THREE.MeshBasicMaterial({ fog: false, toneMapped: false, ...o }), M = { stone: look.toon({ kind: 'stone', vertexColors: true }), leaf: look.toon({ kind: 'stone', vertexColors: true }), window: plain({ color: '#40547e' }), huge: plain({ color: '#04040a', side: THREE.DoubleSide }) };
   const back = new THREE.Mesh(new THREE.SphereGeometry(70, 12, 8), plain({ color: '#08070c', side: THREE.BackSide })); back.frustumCulled = false; root.add(back);
   const huge = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(HUGE.map(p => new THREE.Vector2(...p)))), M.huge); huge.visible = false; root.add(huge); const own = Object.create(scene, { add: { value: (...l) => { for (const o of l) mark.add(o); scene.add(...l); return own; } }, remove: { value: (...l) => { for (const o of l) mark.delete(o); scene.remove(...l); return own; } } });
-  const sprites = createSprites(own, 260), flats = createFlats(own, 110); let made = null, on = false, gone = false, fallen = 0, shown = 0, pass = null, at = { x: 0, y: 0, z: 0 };
+  const sprites = createSprites(own, 480), flats = createFlats(own, 150); let made = null, on = false, gone = false, fallen = 0, shown = 0, pass = null, at = { x: 0, y: 0, z: 0 };
   const mine = o => { if (o.layers.mask === 1) o.layers.mask = MASK; }, yours = o => { if (o.layers.mask === MASK) o.layers.mask = 1; }; // look.js hides what is new until its paint is ready and then gives back what it found: so ask again in every picture
   // The bell of the roof: it comes down in half a second, cracked, and melts.
   let bell = null; function roofBell(T) {
