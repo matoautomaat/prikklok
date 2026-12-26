@@ -24,7 +24,7 @@ function saint(out, fires, R, T, x, z, ry, s = 1) {
 }
 
 export function shapes({ half: h, pillars = [], doors = [], seed = 1, stage = 1 }) {
-  const T = nightOf(stage), R = rng(seed + 77), stone = [], light = [], fires = [], N = Math.round(h * .8), t = h * 2 / N;
+  const T = nightOf(stage), R = rng(seed + 77), floor0 = [], sides = [[], [], [], []], shafts = [], fires = []; let stone = floor0; const N = Math.round(h * .8), t = h * 2 / N;
   // the floor: large slabs, some broken, some sunk
   for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) { const x = -h + (i + .5) * t, z = -h + (j + .5) * t, c = T.floor[floor(R() * 3)]; if (R() < .16) { const k = .3 + R() * .4; stone.push(flat(t * k - .05, t - .06, [x - t * (1 - k) / 2, 0, z], c), flat(t * (1 - k) - .05, t - .06, [x + t * k / 2, 0, z], T.floor[floor(R() * 3)])); } else stone.push(flat(t - .06, t - .06, [x, 0, z], c)); }
   stone.push(flat(h * 2, h * 2, [0, -.03, 0], T.joint));
@@ -41,21 +41,22 @@ export function shapes({ half: h, pillars = [], doors = [], seed = 1, stage = 1 
       put(from, to, 0, .9, .1, T.low); put(from, to, .84, .92, .13, T.trim); } from = u === null ? from : u + WIDE; }
     for (const u of cut) { put(u - WIDE, u + WIDE, HIGH, TALL, 0, T.wall); for (const k of [-1, 1]) stone.push([box(.5, HIGH + .5, .6), T.beam, at(u + k * (WIDE + .2), HIGH / 2 + .2, .15), ry]); stone.push([box(WIDE * 2 + 1.5, .6, .8), T.beam, at(u, HIGH + .3, .2), ry], [box(WIDE * 2 + .7, .1, .84), T.trim, at(u, HIGH + .05, .22), ry]); for (const k of [-1, 1]) { const g = new THREE.ConeGeometry(.16, 1.3, 5); g.rotateZ(-k * .6); stone.push([g, T.wax, at(u + k * (WIDE + .55), HIGH + 1.05, .2), ry]); }
       for (const k of [-1, 1]) stone.push(quad(2.9, HIGH, at(u + k * WIDE, HIGH / 2, -1.45), ry - k * PI / 2, T.low)); const g = new THREE.PlaneGeometry(WIDE * 2, 2.9).rotateX(-PI / 2); stone.push([g, T.floor[1], at(u, 0, -1.45), ry], quad(WIDE * 2, HIGH, at(u, HIGH / 2, -2.85), ry, '#030204')); }
-    put(-len / 2, len / 2, TALL - .5, TALL, .14, T.beam);
+    put(-len / 2, len / 2, TALL - .5, TALL, .14, T.beam); for (const k of [-1, 1]) stone.push(quad(12, TALL, at(k * (len / 2 + 6), TALL / 2, 0), ry, '#040306')); // past the corner: seen from outside, the light behind the windows must not stand there on its own
   };
   const on = (x, z) => doors.filter(d => hypot(d.x - x * h, d.z - z * h) < h && Math.abs(x ? d.x - x * h : d.z - z * h) < .8);
-  for (const [x, z, ry] of [[-1, 0, PI / 2], [1, 0, -PI / 2], [0, -1, 0], [0, 1, PI]]) wall(h * 2, x * h, z * h, ry, on(x, z).map(d => ({ u: (d.x - x * h) * cos(ry) - (d.z - z * h) * sin(ry) })));
+  for (const [x, z, ry] of [[-1, 0, PI / 2], [1, 0, -PI / 2], [0, -1, 0], [0, 1, PI]]) { stone = sides[x ? (x < 0 ? 0 : 1) : z < 0 ? 2 : 3]; wall(h * 2, x * h, z * h, ry, on(x, z).map(d => ({ u: (d.x - x * h) * cos(ry) - (d.z - z * h) * sin(ry) }))); } stone = floor0;
   const free = (x, z, r) => doors.every(d => hypot(d.x - x, d.z - z) > WIDE + r + .6) && pillars.every(p => hypot(p[0] - x, p[1] - z) > p[2] + r);
   // pillars: eight sides, a chain of wax round them, candles at the foot
   for (const [x, z, r] of pillars) {
-    stone.push([new THREE.CylinderGeometry(r * .78, r * .9, TALL + 1, 8, 1, true), T.wall, [x, TALL / 2 + .5, z]], [new THREE.CylinderGeometry(r * 1.12, r * 1.24, .5, 8), T.low, [x, .25, z]], [new THREE.CylinderGeometry(r, r, .1, 8), T.trim, [x, .56, z]], [new THREE.CylinderGeometry(r * .95, r * .95, .16, 8), T.trim, [x, 3.4, z]]);
-    for (let i = 0; i < 4; i++) { const a = R() * TAU; stone.push([new THREE.ConeGeometry(.09, 1 + R(), 4).rotateX(PI), T.wax, [x + sin(a) * r * .88, 2.7 - R() * .4, z + cos(a) * r * .88]]); } for (let i = 0; i < 5; i++) { const a = i * 1.3 + R(); candle(stone, fires, R, T, x + sin(a) * (r * 1.12 + .12), z + cos(a) * (r * 1.12 + .12), 0, .22 + R() * .5, .07 + R() * .04); }
+    const up = []; shafts.push({ x, z, r, up }); up.push([new THREE.CylinderGeometry(r * .78, r * .9, TALL + 1, 8, 1, true), T.wall, [0, TALL / 2 + .5, 0]]); stone.push([new THREE.CylinderGeometry(r * 1.12, r * 1.24, .5, 8), T.low, [x, .25, z]], [new THREE.CylinderGeometry(r, r, .1, 8), T.trim, [x, .56, z]]); up.push([new THREE.CylinderGeometry(r * .95, r * .95, .16, 8), T.trim, [0, 3.4, 0]]);
+    for (let i = 0; i < 4; i++) { const a = R() * TAU; up.push([new THREE.ConeGeometry(.09, 1 + R(), 4).rotateX(PI), T.wax, [sin(a) * r * .88, 2.7 - R() * .4, cos(a) * r * .88]]); } for (let i = 0; i < 5; i++) { const a = i * 1.3 + R(); candle(stone, fires, R, T, x + sin(a) * (r * 1.12 + .12), z + cos(a) * (r * 1.12 + .12), 0, .22 + R() * .5, .07 + R() * .04); }
   }
   // along the walls: saints, and heaps of candles in the corners
-  for (const [x, z, ry] of [[-1, -.5, PI / 2], [-1, .5, PI / 2], [1, -.5, -PI / 2], [1, .5, -PI / 2], [-.52, -1, 0], [.52, -1, 0]]) { const a = x * (h - (Math.abs(x) === 1 ? .7 : 0)), b = z * (h - (Math.abs(z) === 1 ? .7 : 0)); if (free(a, b, .5)) saint(stone, fires, R, T, a, b, ry, 1.12); }
-  for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const cx = x * (h - .5), cz = z * (h - .5); stone.push([new THREE.CylinderGeometry(.7, 1.25, .16, 9), T.wax, [cx, .08, cz]]); for (let i = 0; i < 9; i++) { const a = R() * 1.6, q = .1 + R() * 1.25; candle(stone, fires, R, T, cx - x * cos(a) * q, cz - z * sin(a) * q, .05, .2 + R() * (1.3 - q * .7), .07 + R() * .05); } }
+  for (const [x, z, ry] of [[-1, -.5, PI / 2], [-1, .5, PI / 2], [1, -.5, -PI / 2], [1, .5, -PI / 2], [-.52, -1, 0], [.52, -1, 0]]) { const a = x * (h - (Math.abs(x) === 1 ? .7 : 0)), b = z * (h - (Math.abs(z) === 1 ? .7 : 0)); if (free(a, b, .5)) saint(sides[Math.abs(x) === 1 ? (x < 0 ? 0 : 1) : z < 0 ? 2 : 3], fires, R, T, a, b, ry, 1.12); }
+  for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const cx = x * (h - .5), cz = z * (h - .5); stone = sides[z < 0 ? 2 : 3]; stone.push([new THREE.CylinderGeometry(.7, 1.25, .16, 9), T.wax, [cx, .08, cz]]); for (let i = 0; i < 9; i++) { const a = R() * 1.6, q = .1 + R() * 1.25; candle(stone, fires, R, T, cx - x * cos(a) * q, cz - z * sin(a) * q, .05, .2 + R() * (1.3 - q * .7), .07 + R() * .05); } }
+  stone = floor0;
   for (const d of doors) for (const k of [-1, 1]) for (let i = 0; i < 3; i++) { const u = k * (WIDE + .75 + i * .22), v = .35 + R() * .3; candle(stone, fires, R, T, d.x + cos(d.yaw) * u + sin(d.yaw) * v, d.z - sin(d.yaw) * u + cos(d.yaw) * v, 0, .3 + R() * .6, .07); }
-  return { T, stone: fuse(stone), fires };
+  return { T, stone: fuse(floor0), sides: sides.map(l => fuse(l)), shafts: shafts.map(o => ({ ...o, up: fuse(o.up) })), fires };
 }
 
 // What passes behind the windows: only a shape. Horns, a neck that bends, shoulders, one long arm.
@@ -92,11 +93,11 @@ export function createHall(X) {
       const F = X.faces; if (F?.pump) { const f = F.pump; kept.push(() => { F.pump = f; }); F.pump = function (...a) { camera.layers.mask = kept[0]; try { return f.apply(this, a); } finally { if (on) camera.layers.mask = MASK; } }; } // the round portraits are painted in the world outside, with this same camera
     },
     build(o) {
-      drop(); at = o.at || at; root.position.set(at.x, at.y || 0, at.z); const S = shapes(o), T = S.T, h = o.half, list = [], add = (g, m, n) => { const q = new THREE.Mesh(g, m); q.name = n; root.add(q); list.push(q); return q; }; add(S.stone, M.stone, 'stone').receiveShadow = true;
+      drop(); at = o.at || at; root.position.set(at.x, at.y || 0, at.z); const S = shapes(o), T = S.T, h = o.half, list = [], add = (g, m, n) => { const q = new THREE.Mesh(g, m); q.name = n; root.add(q); list.push(q); return q; }; add(S.stone, M.stone, 'stone').receiveShadow = true; const walls = S.sides.map((g, i) => { const q = add(g, M.stone, 'wall'); q.receiveShadow = true; q.userData.side = i; return q; }), shafts = S.shafts.map(o => { const q = add(o.up, M.stone, 'pillar'); q.position.set(o.x, 0, o.z); q.receiveShadow = true; q.userData.r = o.r; return q; });
       // the light behind the windows: one band all round, three metres outside
-      M.window.color.set(T.window); back.material.color.set(T.back); const W = []; for (const [x, z, ry] of [[-1, 0, PI / 2], [1, 0, -PI / 2], [0, -1, 0], [0, 1, PI]]) W.push(quad(h * 2 + 6, 4.4, [x * (h + 3), 4.2, z * (h + 3)], ry, '#ffffff')); { const g = fuse(W), y = g.attributes.position, c = g.attributes.color; for (let i = 0; i < y.count; i++) { const k = y.getY(i) > 4 ? .22 : 1; c.setXYZ(i, k, k, k); } M.window.vertexColors = true; add(g, M.window, 'window'); }
+      M.window.color.set(T.window); back.material.color.set(T.back); M.window.vertexColors = true; for (const [x, z, ry] of [[-1, 0, PI / 2], [1, 0, -PI / 2], [0, -1, 0], [0, 1, PI]]) { const g = fuse([quad(h * 2 + 6, 4.4, [x * (h + 3), 4.2, z * (h + 3)], ry, '#ffffff')]), y = g.attributes.position, c = g.attributes.color; for (let i = 0; i < y.count; i++) { const k = y.getY(i) > 4 ? .22 : 1; c.setXYZ(i, k, k, k); } const q = add(g, M.window, 'window'); q.userData.side = x ? (x < 0 ? 0 : 1) : z < 0 ? 2 : 3; walls.push(q); }
       const doors = (o.doors || []).map((d, i) => { const g = leaf(T), l = [-1, 1].map(k => { const q = add(g, M.leaf, 'leaf'); q.rotation.y = d.yaw; q.userData.k = k; return q; }), s = signOf(d.sign, T), sign = s && add(new THREE.PlaneGeometry(1.7, 1.7), s, 'sign'); if (sign) { sign.position.set(d.x + sin(d.yaw) * .7, HIGH + 1.7, d.z + cos(d.yaw) * .7); sign.rotation.y = d.yaw; } return { ...d, i: d.i ?? i, l, sign, now: 0, want: 0 }; });
-      made = { T, list, doors, fires: S.fires, half: h }; // the far candles go out first, those near the doors last
+      made = { T, list, walls, shafts, doors, fires: S.fires, half: h }; // the far candles go out first, those near the doors last
       const near = f => doors.length ? min(...doors.map(d => hypot(d.x - f[0], d.z - f[2]))) : -f[2]; made.fires.sort((a, b) => near(b) - near(a)); made.life = made.fires.map(() => 1); fallen = shown = 0; pass = null; huge.visible = false; night.set(T, o.bright ?? 1);
       const c = [[-h + 1, 1, -h + 1], [h - 1, 1, -h + 1], doors[0] ? [doors[0].x, 2, doors[0].z] : [0, 1, h - 1]]; c.forEach((q, i) => night.L.lamps[i].set(at.x + q[0], (at.y || 0) + q[1], at.z + q[2], 1.1));
     },
@@ -116,6 +117,11 @@ export function createHall(X) {
         bell.position.y = (1 - u * u) * 9 - .25 * u - .3 * m; bell.rotation.set(.2 * u + .16 * sin(v * 13) * k, .6, -.16 * u + .1 * cos(v * 11) * k - .1); bell.scale.set(1 + .3 * m, 1 - .97 * m * m, 1 + .3 * m); bell.visible = m < 1;
         if (v > 0) sprites.put(SPRITE.soft, at.x, y0 + .7 - .4 * m, at.z, 2.6 + m, '#ff7a28', .3 + .06 * sin(t * 4) + Math.exp(-v * 2) + .5 * m * (1 - m)); }
       if (you) night.torch(you.x, (you.y || 0) + 1.7, you.z, .95 + .05 * sin(t * 6.3) + .03 * sin(t * 15.1));
+    },
+    // The lens stands behind you, often outside the hall: the wall it looks through is not drawn, and a pillar right between you and it sinks away.
+    clear(dt, you) {
+      if (!made) return; const h = made.half - .4, c = camera.position, x = c.x - at.x, z = c.z - at.z; for (const q of made.walls) { const i = q.userData.side; q.visible = !(i < 2 ? (i ? x > h : x < -h) : i > 2 ? z > h : z < -h); }
+      const px = you ? you.x - at.x : 0, pz = you ? you.z - at.z : 0, dx = px - x, dz = pz - z, l = dx * dx + dz * dz || 1; for (const q of made.shafts) { const a = q.position.x - x, b = q.position.z - z, u = (a * dx + b * dz) / l, off = hypot(a - dx * u, b - dz * u), hide = you && u > -.2 && u < .97 && off < q.userData.r + .75; q.scale.y += ((hide ? .001 : 1) - q.scale.y) * min(1, dt * 12); q.visible = q.scale.y > .02; }
     },
     finish() { sprites.finish(); flats.finish(); for (const o of mark) o.traverse?.(mine); if (on) camera.layers.mask = MASK; },
     leave() {

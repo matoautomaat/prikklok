@@ -28,6 +28,7 @@ export const FACES = {
 };
 const SAME = { wicktwin: 'wickimp', wickwarden: 'wicktoller', vesper: 'wicklamp' }, NONE = { shadow: .5, wax: '#4a3a40' };
 export const faceOf = id => FACES[id] || FACES[SAME[id]] || NONE;
+const HALO = { '#8dff6a': '#7fe070', '#ffe27a': '#ffd870' }; // the light of its own fire on the floor: amber, never the red of a warning
 const DROPS = 90, STAINS = 14, GOING = .62;
 
 export function createWicks({ hall, beast, floor = () => 0, camera, cam = null, audio = null, ink = null }) {
@@ -84,7 +85,11 @@ export function createWicks({ hall, beast, floor = () => 0, camera, cam = null, 
     for (const [e, t] of gone) { if (t > long(e) + 1) { gone.delete(e); continue; } gone.set(e, t + dt); const B = beast(e); if (B) B.fade(1 - max(0, (t - long(e) * .7) / (long(e) * .3))); }
     for (const e of F.enemies) {
       const B = beast(e); if (!B?.body || !B.root.visible) continue; const f = faceOf(e.species), dead = !(e.hp > 0), k = dead ? max(0, 1 - (gone.get(e) ?? 1) / .4) : 1, p = B.root.position, up = e.lift || 0, big = B.size / 1.1;
-      if (!(e.born > 0)) flats.put(FLAT.shadow, p.x, ground(p), p.z, (f.shadow || .5) * big * 1.5 * (1 - min(.5, up * .2)), '#000', .62 * k);
+      if (!(e.born > 0)) flats.put(FLAT.shadow, p.x, ground(p), p.z, (f.shadow || .5) * big * 1.5 * (1 - min(.5, up * .2)), '#000', .5 * k);
+      if (!e.boss) { // dark wax on a dark floor: its own fire lights the ground round it and a little of its skin, so that you can count them from nine metres away
+        flats.put(FLAT.light, p.x, ground(p), p.z, 1.1 + (f.shadow || .5) * 1.6, HALO[f.color] || '#ffa648', .3 * k); if (!dead && !(e.born > 0)) sprites.put(SPRITE.soft, p.x, ground(p) + B.h * .5, p.z, B.h * .62, HALO[f.color] || '#ffa648', .14);
+        const u = B.body.mat.eb.ebFlash.value; if (B.flash > .05 || dead) { u.x = u.y = u.z = 1; B.white = 0; } else { u.x = .66; u.y = .4; u.z = .36; B.white = .13 * min(1, 1.4 / B.h); }
+      }
       if (!f.eye || k <= 0) continue; const s = f.eye, hot = 1 + (e.blow && !(e.stun > 0) ? .5 : 0), shut = e.stun > 0 ? .25 : 1; // eyes first: they are seen where the body is still dark
       const far = camera ? min(2.1, max(1, camera.position.distanceTo(p) / 9)) : 1;
       for (const q of [-1, 1]) { const at = spot(B, f.bone, s[0] * q, s[1], s[2]); if (at) sprites.put(SPRITE.eye, at.x, at.y, at.z, f.size * big * hot * far, f.color, k * shut, q * f.tilt * (B.facing ?? 1)); }

@@ -50,7 +50,7 @@ vec4 believable(float d,float edge,float u,float aa){
     // Lies on the grass as light, not as paint: thin inside, a clear front that runs outwards, a line where it ends.
     float v=shape==1?clamp(point.y/r,0.,1.):u, front=1.-smoothstep(0.,.05+aa/r,abs(v-how.z)), in6=1.-smoothstep(how.z-.02,how.z+.02,v), wide=.05+aa*.7;
     float rim=1.-smoothstep(wide,wide+aa+.03,edge), dim=smoothstep(wide*2.6+aa,wide+aa,edge);
-    a=max(max(.13+.2*in6*(.55+.45*v),.5*front),max(rim*.95*how.y,dim*.4*how.y))*how.x; c=mix(ink,vec3(1.,.93,.8),max(rim*.55,front*.35)); c=mix(c,vec3(.16,.02,.01),clamp(dim-rim,0.,1.)*.6); return vec4(c,a);
+    a=max(max(.13+.2*in6*(.55+.45*v),.5*front),max(rim*.95*how.y,dim*.4*how.y))*how.x; c=mix(ink,vec3(1.,.93,.8),max(rim*(how.y>1.01?.16:.55),front*.35)); c=mix(c,vec3(.16,.02,.01),clamp(dim-rim,0.,1.)*.6); return vec4(c,a);
   }
   if(look==2){
     float q=t*max(4.,r*2.6), nick=.42+.58*smoothstep(.25,.75,mix(hash(floor(q)),hash(floor(q)+1.),smoothstep(0.,1.,fract(q)))); bright*=nick; dark*=nick; // the edge crumbles, but stands exactly where it ends
