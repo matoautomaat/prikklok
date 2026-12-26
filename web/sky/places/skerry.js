@@ -18,7 +18,7 @@ export const ROCKS = HUMPS.map(([x, z]) => ({ x: DEN.x + x, z: DEN.z + z, r: HUM
 export const STACKS = [[-27, 5.5, 3, 5.4, 9], [-39.5, 4, 2.6, 4.2, 7], [-42, 17, 3, 6.4, 10], [-15.5, -14.5, 2.6, 7.2, 9], [-17, .6, 2, 4.6, 6], [-23, -23, 3.4, 9, 11], [27, -14.5, 2.2, 5.6, 7], [31.5, -22, 3, 8.4, 10], [40, 12, 2.6, 4.4, 7], [14, 9, 2, 2.6, 5], [-48, -8, 3.4, 7.4, 9], [48, -16, 3, 5.2, 7]];
 export const PRINTS = [[-8.5, 28.6], [-11.4, 26.6], [-14.6, 25.2], [-18, 23.6], [-21.4, 22.4]]; // where it once walked: five feet deep in the sand
 const LAMPS = [[2.6, 36], [-6.6, 27.6], [-24.6, 23.4], [-38.4, 13.4], [-30, -4.4], [12, 33.2], [35.8, 21], [37, 4], [-13.2, -4.6]];
-const PALMS = [['tree_round', 11, 41, 1.2, 0], ['tree_round', -12, 38, 1.3, 1], ['tree_gold', -28, 34, 1.1, 2], ['tree_round', 27, 37, 1.25, 3], ['tree_round', -56, 6, 1.2, 4], ['tree_gold', 46, 24, 1.15, 5], ['tree_round', 58, 6, 1.2, 0], ['tree_round', -44, 28, 1.1, 1], ['tree_gold', -58, -14, 1, 2], ['tree_round', 60, -10, 1.1, 3]];
+const PALMS = [['tree_round', 11, 41, 1.2, 0], ['tree_round', -12, 38, 1.3, 1], ['tree_gold', -28, 34, 1.1, 2], ['tree_round', 27, 37, 1.25, 3], ['tree_round', -56, 6, 1.2, 4], ['tree_gold', 46, 24, 1.15, 5], ['tree_round', 58, 6, 1.2, 0], ['tree_round', -44, 28, 1.1, 1], ['tree_gold', -74, -2, 1, 2], ['tree_round', 60, -10, 1.1, 3]];
 
 export function makeCourse({ level = 2 } = {}) {
   const K = createKit({ seed: 57 + (.5 - level) / 7919, level }), { C } = K, none = { look: 'none' };
