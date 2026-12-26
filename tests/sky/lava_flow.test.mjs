@@ -33,3 +33,9 @@ test('one stream from the crater to the lake: the river only goes down, ends in 
   for (let i = 1; i < RIVER.length; i++) assert.ok(RIVER[i][1] < RIVER[i - 1][1]); const end = RIVER.at(-1); assert.ok(end[1] < LAVA && Math.hypot(end[0] - SPRING.x, end[2] - SPRING.z) < SPRING.r && Math.abs(end[0] - LAKE.x) < LAKE.hx && Math.abs(end[2] - LAKE.z) < LAKE.hz); assert.ok(Math.hypot(RIVER[0][0] - VOLCANO.x, RIVER[0][2] - VOLCANO.z) < 20);
   const v = { value: 0 }, L = createLava({ U: { fogN: v, fogCol: v, glow: v, sunDir: v } }, [{ ...LAKE, y: LAVA }], [], { rivers: [RIVER] }), F = L.mesh.geometry.attributes.fall; let late = 0, n = 0; for (let i = 0; i < F.count; i++) { if (F.getY(i) !== 3) continue; n++; assert.ok(F.getZ(i) >= late - 1e-6); late = F.getZ(i); } assert.ok(n > 100 && late > 10 && late < 60); L.dispose();
 });
+
+test('the Slag Yard: a flat floor to stand on, lava between the slabs, and every stream begins inside the rock', async () => {
+  const { stoneOf, STREAMS } = await import('../../web/sky/echo/peak_yard_art.js'), { YARD } = await import('../../web/sky/places/peak.js');
+  for (const low of [true, false]) { const g = stoneOf(low), p = g.attributes.position; assert.ok(p.count / 3 < (low ? 4600 : 5400), String(p.count / 3)); for (let i = 0; i < p.count; i++) { assert.ok(Number.isFinite(p.getX(i) + p.getY(i) + p.getZ(i))); if (Math.hypot(p.getX(i), p.getZ(i)) < 12.4) assert.ok(p.getY(i) < .06, 'nothing stands in the way on the floor'); } }
+  assert.equal(STREAMS.length, 6); for (const l of STREAMS) { const r = l.map(q => Math.hypot(q[0] - YARD.x, q[2] - YARD.z)); assert.ok(r[0] > 12.9 && Math.min(...r) > 12.8, 'not over the floor you fight on'); assert.ok(l.at(-1)[3] > l[0][3], 'it widens'); }
+});
