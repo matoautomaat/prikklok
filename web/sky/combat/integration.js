@@ -18,7 +18,7 @@ import { createHud } from './interface.js';
 import { createPause } from '../echo/settings.js'; // BAG
 import { createPadMenu } from './pad_menu.js'; // SCREEN
 import { createWaiting } from './waiting.js';
-import { createCombat, MAX_STEPS, TIMING } from './rules.js';
+import { createCombat, stepsOf, TIMING } from './rules.js';
 import { createTickets } from './tickets.js';
 import { createArmed } from './armed.js';
 import { createAggro, REST } from './aggro.js';
@@ -491,7 +491,7 @@ export function createHunt(context) {
   async function finish(result) {
     ending = true; controller.reset(); input.reset();
     if (result === 'escape') {
-      if (F.frame >= MAX_STEPS) ui.say(word('The creature goes on its way. Try again in a bit', '它悠闲地走开了，待会儿再试试吧'), { icon: 'paw' });
+      if (F.frame >= stepsOf(F)) ui.say(word('The creature goes on its way. Try again in a bit', '它悠闲地走开了，待会儿再试试吧'), { icon: 'paw' });
       return resolve({ how: 'left' });
     }
     const lost = result === 'lose', battle = F, mine = hero().level;
@@ -546,12 +546,12 @@ export function createHunt(context) {
     }
     duel.step(); next = null;
     for (const event of F.events) {
-      const more = event.type === 'death' && open && !open.giant && passes(event.to); if (!more) events.push(event); /* TOGETHER: your part of it is done, a friend's is not: it does not fall yet */ if (active && worth(event) && !FILM[event.skill] /* SPELLS-TWO: these have their front view in the spell itself */) scene.begin(event.skill, event.skill === 55 ? door(F, event.yaw) : null);
+      const more = event.type === 'death' && open && !open.giant && passes(event.to); if (!more) events.push(event); /* TOGETHER: your part of it is done, a friend's is not: it does not fall yet */ if (active && worth(event) && !FILM[event.skill] /* SPELLS-TWO: these have their front view in the spell itself */) scene.begin(event.skill, event.skill === 55 ? door(F, event.yaw) : null, F.stats.who);
       if (event.type === 'perfect' || event.type === 'hurt') input.tick(18);
       if (open && event.type === 'death' && event.to?.id !== 'echo' && F.pack && !F.result) hud.notice(hud.name(event.to) + '  ·  +' + Math.round((35 + event.to.level * 2) * shareOf(open.list.length) * (event.to.leads ? 1.5 : 1)) + ' XP');
       if (event.type === 'splash' || event.type === 'heal' || event.type === 'reaction') parts.pack?.greet?.();
     }
-    if (F.frame === MAX_STEPS - LAST && !F.result && !open?.practice) hud.notice(word('Twenty more seconds, then the creature moves on', '还有二十秒，它就要走了'));
+    if (F.frame === stepsOf(F) - LAST && !F.result && !open?.practice) hud.notice(word('Twenty more seconds, then the creature moves on', '还有二十秒，它就要走了'));
     if (F.result) { open ? over(F.result) : finish(F.result); return; }
     if (!open?.practice && (lone = apart(F, lone)) >= APART) { lone = 0; ui.say(word('You fell too far down. The creature is still there', '你掉得太远了，它还在原地'), { icon: 'paw' }); open ? controller.escape() : resolve({ how: 'left' }); }
   }

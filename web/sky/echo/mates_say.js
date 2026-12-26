@@ -9,6 +9,8 @@
 //   hearing:   P.gear, P.mates, P.doing, fightOf(P)     as they were at the moment you see P at (a little ago), see createTale below
 //   doingOf(P)                      { what, anim, since, for } as you see him now; for: ms since he began
 //   statsFor(P.gear)                what the drawing of a weapon, a shield and armour asks for (combat/view_carry.js: options.stats)
+import { helm } from './helm.js'; // WORN
+import { actsOf, GREAT } from '../combat/rt_peril.js';
 import { ITEMS } from './rules/hero.js';
 import { BY_ID, HUES } from './rules/species.js';
 import { canShield, isSpell, LAST } from './rules/spells.js';
@@ -22,10 +24,10 @@ export const TOLD = 4000, SILENT = 7000, STALE = 2500, FOES = 6; // ms between t
 // ------------------------------------------------------------ what you hold and wear, and who walks along
 // said as `e`: [item, ...] with 1 at the end for the other shape; `m`: [[species, stage, hue], ...]
 const PUT = ['weapon', 'offhand', 'helmet', 'chest', 'gloves', 'boots', 'necklace', 'ring', 'ring2', 'artifact', 'cloak'];
-export const packGear = hero => { const g = hero?.gear; if (!isObj(g)) return []; const l = PUT.map(k => g[k]).filter(id => has(ITEMS, id)); if (hero.form) l.push(1); return l; };
+export const packGear = hero => { const g = hero?.gear; if (!isObj(g)) return []; const l = PUT.map(k => g[k]).filter(id => has(ITEMS, id)); if (hero.form) l.push(1); if (g.helmet && !helm.shown) l.push(2); /* his helmet is off to look at */ return l; };
 export function cleanGear(v) { // -> { weapon: id, offhand: id ..., form } or null: a page that does not say it, or nothing on
   if (!Array.isArray(v) || !v.length) return null; const o = { form: false }; let n = 0;
-  for (const id of v.slice(0, 12)) { if (id === 1) { o.form = true; continue; } if (!has(ITEMS, id)) continue; let k = ITEMS[id].slot; if (k === 'ring' && o.ring) k = 'ring2'; if (!o[k]) { o[k] = id; n++; } } return n ? o : null;
+  for (const id of v.slice(0, 13)) { if (id === 1) { o.form = true; continue; } if (id === 2) { o.bare = true; continue; } if (!has(ITEMS, id)) continue; let k = ITEMS[id].slot; if (k === 'ring' && o.ring) k = 'ring2'; if (!o[k]) { o[k] = id; n++; } } return n ? o : null;
 }
 export function statsFor(g) { const a = ITEMS[g?.weapon], b = ITEMS[g?.offhand], c = ITEMS[g?.cloak]; return { family: a?.family || 'sword', perk: a?.perk || null, tint: a?.tint || null, shield: !!b && canShield(a?.family || 'sword'), shieldTint: b?.tint ?? null /* BAG: it rests in the bag with every other weapon */, wing: !!c, wingTint: c?.tint ?? null, form: !!g?.form, armed: !!a, gear: g || {} }; }
 export const packMates = s => (s?.team?.walk || []).map(id => s.creatures?.find(c => c.id === id)).filter(c => c && has(BY_ID, c.species)).slice(0, 3).map(c => [c.species, c.stage ? 1 : 0, has(HUES, c.hue) ? c.hue : 'plain']);
@@ -35,7 +37,7 @@ export const cleanDoing = v => (Array.isArray(v) && num(v[2], 0, 1e10) != null ?
 
 // ------------------------------------------------------------ the words of a fight
 export const KINDS = ['wild', 'giant', 'boss', 'yard', 'air'], ENDS = ['win', 'lose', 'away', 'fall', 'gone'], ELEMENTS = ['physical', 'fire', 'water', 'lightning', 'shadow', 'ice', 'wind', 'poison', 'gravity', 'light'];
-export const MOVES = ['charge', 'dive', 'breath', 'beam', 'bolt', 'tail', 'slam', 'blast', 'meteor', 'pool', 'wave'], SHAPES = ['disc', 'lane', 'cone', 'ring'], STAGES = ['wind', 'start', 'pulse', 'peak', 'land', 'break', 'end'], TIERS = ['light', 'third', 'spell', 'heavy'];
+export const MOVES = ['charge', 'dive', 'breath', 'beam', 'bolt', 'tail', 'slam', 'blast', 'meteor', 'pool', 'wave', 'burst', 'star'], SHAPES = ['disc', 'lane', 'cone', 'ring'], STAGES = ['wind', 'start', 'pulse', 'peak', 'land', 'break', 'end'], TIERS = ['light', 'third', 'spell', 'heavy'];
 export const REACTS = ['slick', 'dark', 'eclipse', 'fracture', 'ignite', 'orbit', 'pulse', 'shatter', 'steam', 'surge', 'tempest', 'vortex'];
 export const HERO = { dodge: 1, hover: 2, hidden: 4, rage: 8, channel: 16, ward: 32, still: 64 }, FOE = { stun: 1, broken: 2, open: 4, shield: 8, frost: 16, burn: 32, shock: 64, wet: 128, poison: 256, slow: 512 };
 // each word: who it is about (0: you, 1: an animal, 2: either) and what follows. A list: one of these; [lowest, highest, how fine]: a number; 'id': a short name
@@ -47,6 +49,8 @@ export const SAY = {
   stop: [0, {}], hurt: [0, { element: ELEMENTS }], perfect: [0, {}], block: [0, {}], heal: [0, {}], fallen: [0, {}],
   warn: [1, { id: 'id', move: MOVES, element: ELEMENTS, duration: ms, lock: ms, yaw, light: one, side: [-1, 1, 1], n: [1, 3, 1], ...SHAPE }], aim: [1, { i: [0, 2, 1], ...SHAPE }], go: [1, {}], calm: [1, {}],
   hit: [1, { tier: TIERS, element: ELEMENTS, crit: one, combo: [0, 3, 1], skill: [0, LAST, 1] }], death: [1, { yaw, force: [0, 1, 100] }], down: [1, {}], break: [1, {}], phase: [1, { phase: [1, 3, 1] }], call: [1, {}], react: [1, { name: REACTS }], help: [1, { mate: [0, 2, 1], element: ELEMENTS }],
+  // PERIL (combat/rt_peril.js): the free slices of a great blow; floor that stays dangerous (life 0: until it is gone; round: metres it wanders round mx, mz); and that it is gone. New words only at the end: an older page drops them
+  gaps: [1, { n: [1, 8, 1], yaw, angle: [0, 6.3, 100], turn: [-4, 4, 100], last: ms }], lies: [1, { i: [0, 63, 1], element: ELEMENTS, sign: ms, life: ms, speed: [-4, 4, 100], round: [0, 30, 10], mx: X, mz: X, way: yaw, ...SHAPE }], gone: [1, { i: [0, 63, 1] }],
 };
 const CODES = Object.keys(SAY), ID = /^[a-z][a-z0-9]{0,15}$/;
 export function packEvent(type, t, who, o = {}) { const c = CODES.indexOf(type), l = [Math.round(t), c, who]; for (const [k, d] of Object.entries(SAY[type][1])) l.push(d === 'id' ? String(o[k]) : typeof d[0] === 'string' ? Math.max(0, d.indexOf(o[k])) : r(Math.min(d[1], Math.max(d[0], Number.isFinite(o[k]) ? o[k] : 0)), d[2])); return l; }
@@ -62,9 +66,9 @@ const drawn = o => ({ kind: o.kind, x: o.x, y: o.y, z: o.z, yaw: o.yaw, range: o
 // In a message `s` goes: d [what, anim, since]; f [{ n, k, b, h, e, v, z }, ...]: which fight, its kind, b [since, [[id, species, stage, level, 1 giant or boss, 2 its Echo, 4 leads], ...]],
 // h [[t, life, shield, marks, whom]], e [[t, who, x, y, z, yaw, lift, life, marks]], v what happened, z [t, how it ended]. Life is a share of 100, t the clock of the places.
 export function createTeller() {
-  let clock = () => 0, gear = [], mates = [], doing = ['', '', 0], fresh = false, N = 0, A = null, seen = -1, act = null, old = null, wild = null; const cues = new Map(), foes = [], rows = [], hero = [], ev = [], end = [], held = [], last = [];
+  let clock = () => 0, gear = [], mates = [], doing = ['', '', 0], fresh = false, N = 0, A = null, seen = -1, act = null, old = null, wild = null; let laid = 0; const floors = new Map(), cues = new Map(), foes = [], rows = [], hero = [], ev = [], end = [], held = [], last = [];
   const share = (v, m) => (v > 0 ? Math.max(1, Math.round(100 * Math.min(1, v / (m || 1)))) : 0), note = (type, who, o) => { ev.push(packEvent(type, clock(), who, o)); if (ev.length > 60) ev.shift(); };
-  function begin(F, kind, group = '') { if (A) finish('away'); A = { F, n: ++N, kind, group: word(group), at: clock(), told: -1e9, sent: -1e9, said: false }; foes.length = rows.length = hero.length = ev.length = held.length = last.length = 0; cues.clear(); act = null; old = null; wild = {}; if (kind !== 'air') join(F); }
+  function begin(F, kind, group = '') { if (A) finish('away'); A = { F, n: ++N, kind, group: word(group), at: clock(), told: -1e9, sent: -1e9, said: false }; foes.length = rows.length = hero.length = ev.length = held.length = last.length = 0; cues.clear(); floors.clear(); act = null; old = null; wild = {}; if (kind !== 'air') join(F); }
   function join(F) { for (const e of F.enemies) if (!e.dummy || A.kind === 'yard') if (!foes.includes(e) && foes.length < FOES) { foes.push(e); A.told = -1e9; } }
   function finish(how) { if (!A) return; end.push({ n: A.n, k: A.kind, z: [Math.round(clock()), Math.max(0, ENDS.indexOf(how))], f: body(!A.said), times: 2 }); if (end.length > 2) end.shift(); act = A.F.hero.action; A = null; hero.length = rows.length = ev.length = 0; }
   function events(F) {
@@ -82,9 +86,11 @@ export function createTeller() {
       else if (k === 'death') note('death', who, { yaw: wrap(e.yaw || 0), force: e.force }); else if (k === 'stagger') note('down', who); else if (k === 'interrupt') note('break', who); else if (k === 'phase') note('phase', who, { phase: e.phase }); else if (k === 'call') note('call', who);
       else if (k === 'reaction') note('react', who, { name: e.name }); else if (e.by && F.companions.includes(e.by)) note('help', who, { mate: F.companions.indexOf(e.by), element: e.element });
     }
+    for (const [s, v] of floors) if (s.done || !foes[v.i]?.lies?.includes(s)) { floors.delete(s); if (!(s.t >= s.at + s.life)) note('gone', v.i, { i: v.n }); }
     foes.forEach((e, i) => { // what it is busy with: the tell, where it will land once that stands still, and that it lands
-      const q = e.cue, c = cues.get(e); if (q !== c?.q) { if (c) note('calm', i); if (!q) { cues.delete(e); return; } cues.set(e, { q, lock: false, go: false }); note('warn', i, { id: q.id, move: q.move, element: q.element, duration: q.duration * 1000, lock: q.duration * q.lock * 1000, yaw: wrap(q.yaw), light: q.light ? 1 : 0, side: q.side, n: q.marks.length, ...shapeOf(q.marks[0]) }); }
+      const q = e.cue, c = cues.get(e); if (q !== c?.q) { if (c) note('calm', i); if (!q) { cues.delete(e); return; } cues.set(e, { q, lock: false, go: false }); note('warn', i, { id: q.id, move: q.move, element: q.element, duration: q.duration * 1000, lock: q.duration * q.lock * 1000, yaw: wrap(q.yaw), light: q.light ? 1 : 0, side: q.side, n: q.marks.length, ...shapeOf(q.marks[0]) }); const g = q.marks[0].gap; if (g?.n) { const G = GREAT[q.id]; note('gaps', i, { n: g.n, yaw: wrap(g.yaw), angle: g.angle, turn: (G?.turn || 0) * q.side, last: (G?.last || 0) * 1000 }); } }
       else if (q) { if (!c.lock && q.t >= q.duration * q.lock) { c.lock = true; q.marks.slice(0, 3).forEach((s, n) => note('aim', i, { i: n, ...shapeOf(s) })); } if (!c.go && q.t + 1e-8 >= q.duration) { c.go = true; note('go', i); } }
+      for (const s of e.lies || []) if (!floors.has(s)) { floors.set(s, { i, n: laid = (laid + 1) % 64 }); note('lies', i, { i: laid, element: s.element, sign: (s.at - s.t) * 1000, life: s.life < 60 ? s.life * 1000 : 0, speed: s.mid ? actsOf(e)?.arena.speed : 0, round: s.mid ? actsOf(e)?.arena.round : 0, mx: s.mid?.x || 0, mz: s.mid?.z || 0, way: wrap(s.way || 0), ...shapeOf(s) }); }
     });
   }
   function sample() { // where everybody in it is now; only what changed, and the last place before it began to move
@@ -140,17 +146,18 @@ export function createTale() {
     }
     while (D.ev.length && D.ev[0].t <= when) {
       const e = D.ev.shift(), o = e.who < 0 ? null : O.foes[e.who]; if (e.who >= 0 && !o) continue; e.foe = o;
-      if (e.type === 'warn') o.cue = { id: e.id, move: e.move, element: e.element, duration: e.duration / 1000, lock: e.duration ? e.lock / e.duration : 0, light: !!e.light, side: e.side, yaw: e.yaw, n: e.n, marks: [drawn(e)], at: e.t, t: 0, gone: false }; else if (e.type === 'aim') { if (o.cue && e.i <= o.cue.marks.length) { o.cue.marks[e.i] = drawn(e); if (!e.i) o.cue.yaw = e.yaw; } } else if (e.type === 'go') { if (o.cue) o.cue.gone = true; } else if (['calm', 'break', 'down', 'death'].includes(e.type)) o.cue = null;
+      if (e.type === 'warn') o.cue = { id: e.id, move: e.move, element: e.element, duration: e.duration / 1000, lock: e.duration ? e.lock / e.duration : 0, light: !!e.light, side: e.side, yaw: e.yaw, n: e.n, marks: [drawn(e)], at: e.t, t: 0, gone: false, last: 0 }; else if (e.type === 'gaps') { if (o.cue) { o.cue.last = e.last / 1000; Object.assign(o.cue.marks[0], { move: o.cue.move, element: o.cue.element, gap: { n: e.n, yaw: e.yaw, angle: e.angle }, from: e.yaw, turn: e.turn }); } } else if (e.type === 'lies') { o.lies = o.lies.filter(s => s.i !== e.i).slice(-7); o.lies.push({ ...drawn(e), i: e.i, id: e.round ? 'cloud' : 'floor', lies: true, element: e.element, born: e.t, at: Math.max(.01, e.sign / 1000), life: e.life ? e.life / 1000 : Infinity, t: 0, progress: 0, started: false, way: e.way, speed: e.speed, round: e.round, mx: e.mx, mz: e.mz }); } else if (e.type === 'gone') o.lies = o.lies.filter(s => s.i !== e.i); else if (e.type === 'aim') { if (o.cue && e.i <= o.cue.marks.length) { o.cue.marks[e.i] = e.i || !o.cue.marks[0].gap ? drawn(e) : { ...o.cue.marks[0], ...drawn(e) }; if (!e.i) o.cue.yaw = e.yaw; } } else if (e.type === 'go') { if (o.cue) o.cue.gone = true; } else if (['calm', 'break', 'down', 'death'].includes(e.type)) o.cue = null;
       if (when - e.t < STALE) O.events.push(e);
     }
-    for (const o of O.foes) if (o.cue) { o.cue.t = (when - o.cue.at) / 1000; if (o.cue.t > o.cue.duration + 2.5) o.cue = null; }
+    for (const o of O.foes) if (o.cue) { o.cue.t = (when - o.cue.at) / 1000; const s = o.cue.marks[0], on = o.cue.t - o.cue.duration; if (s.turn && on > 0) s.gap.yaw = wrap(s.from + s.turn * Math.min(on, o.cue.last)); if (on > 2.5 + o.cue.last) o.cue = null; }
+    for (const o of O.foes) if (o.lies.length) o.lies = !o.life || D.z && when >= D.z.t ? [] : o.lies.filter(s => { s.t = Math.max(0, (when - s.born) / 1000); s.progress = Math.min(1, s.t / s.at); s.started = s.t >= s.at; if (s.round) { const a = s.way + s.speed * s.t; s.x = s.mx + Math.sin(a) * s.round; s.z = s.mz + Math.cos(a) * s.round; } return s.t < s.at + s.life; });
     return O;
   }
   return {
     hear(f, now, period = 250) {
       if (!isObj(f)) return; const n = whole(f.n, 1, 1e6), kind = KINDS[whole(f.k, 0, KINDS.length - 1)]; if (n == null || !kind || n < top) return; let D = L.find(q => q.n === n);
       if (!D) { if (!Array.isArray(f.b) || L.some(q => q.n > n)) return; const since = num(f.b[0], 0, 1e10); if (since == null) return; if (L.length > 2) L.shift(); D = { n, rows: [], hero: [], ev: [], z: null, heard: now, silent: SILENT, out: { n, kind, group: word(f.g), since, over: null, hero: { life: 1, shield: 0, target: -1 }, foes: [], events: [] } }; for (const k in HERO) D.out.hero[k] = false; L.push(D); top = n; }
-      D.heard = now; D.silent = Math.max(SILENT, 3 * period); if (Array.isArray(f.b) && Array.isArray(f.b[1])) f.b[1].slice(0, FOES).forEach((v, i) => { if (i !== D.out.foes.length) return; const q = cleanFoe(v); if (q) D.out.foes.push({ i, ...q, x: 0, y: 0, z: 0, yaw: 0, lift: 0, life: 1, seen: false, cue: null }); });
+      D.heard = now; D.silent = Math.max(SILENT, 3 * period); if (Array.isArray(f.b) && Array.isArray(f.b[1])) f.b[1].slice(0, FOES).forEach((v, i) => { if (i !== D.out.foes.length) return; const q = cleanFoe(v); if (q) D.out.foes.push({ i, ...q, x: 0, y: 0, z: 0, yaw: 0, lift: 0, life: 1, seen: false, cue: null, lies: [] }); });
       for (const q of list(f.h, 30, youOf)) if (q.t > (D.hero.at(-1)?.t ?? -1)) D.hero.push(q); for (const q of list(f.e, 80, rowOf)) { const l = D.rows[q.i] ||= []; if (q.t > (l.at(-1)?.t ?? -1)) l.push(q); while (l.length > 40) l.shift(); }
       for (const e of list(f.v, 60, unpackEvent)) if (e.t >= (D.ev.at(-1)?.t ?? D.past ?? 0)) { D.ev.push(e); D.past = e.t; } while (D.hero.length > 60) D.hero.shift(); while (D.ev.length > 150) D.ev.shift();
       if (Array.isArray(f.z) && !D.z) { const t = num(f.z[0], 0, 1e10), how = ENDS[whole(f.z[1], 0, ENDS.length - 1)]; if (t != null && how) D.z = { t, how }; }

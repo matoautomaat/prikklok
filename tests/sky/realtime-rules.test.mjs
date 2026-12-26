@@ -159,11 +159,11 @@ test('no ledge pull from a sprint, no crossing a hole via blink or a wall via da
   }
 });
 
-test('two active minutes bound the recording', async () => {
-  const { MAX_STEPS } = await import('../../web/sky/combat/rules.js');
+test('two active minutes bound the recording, three with a giant that fights in three acts', async () => {
+  const { SHORT, MAX_STEPS, stepsOf } = await import('../../web/sky/combat/rules.js');
   const F = make({ stats: { hp: 100000 } });
-  assert.equal(MAX_STEPS, 7200);
-  for (let i = 0; i < MAX_STEPS - 1; i++) F.step();
+  assert.equal(SHORT, 7200); assert.equal(MAX_STEPS, 10800); assert.equal(stepsOf(F), SHORT); assert.equal(stepsOf({ primary: { boss: 'nian' } }), MAX_STEPS); assert.equal(stepsOf({ primary: { boss: 'nian', life: 900 } }), SHORT, 'a room of Lantern Deep keeps its own measure');
+  for (let i = 0; i < SHORT - 1; i++) F.step();
   assert.equal(F.result, null);
   assert.equal(F.step(), 'escape');
   assert.equal(F.warnings.length + F.fields.length, 0);

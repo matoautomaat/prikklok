@@ -56,7 +56,7 @@ test('what goes on while you fly stops when you are down or the fight is over', 
 
 function paper() { // a kit that only counts
   const drawn = [], v = () => new T.Vector3();
-  const spots = l => l.forEach(p => assert.ok([p.x, p.y, p.z].every(Number.isFinite), 'a mark nowhere')), kit = { V: v, scene: new T.Scene(), you: {}, drawn, age: 0, low: true, p: { x: 0, y: 0, z: 0 }, right: v().set(1, 0, 0), up: v().set(0, 1, 0), back: v().set(0, 0, 1), ground: (x, z, y) => 0, chest: (o, e) => o.set(e.x, 1, e.z), bone: o => o.set(kit.p.x, kit.p.y + 1, kit.p.z), palm: o => o.set(kit.p.x, kit.p.y + 1, kit.p.z), tall: () => 1, broad: () => .5, light() {}, tint() {}, style: () => kit, fly(o) { spots([o.at, o.v]); drawn.push('fly'); } };
+  const spots = l => l.forEach(p => assert.ok([p.x, p.y, p.z].every(Number.isFinite), 'a mark nowhere')), kit = { V: v, scene: new T.Scene(), you: {}, drawn, age: 0, low: true, p: { x: 0, y: 0, z: 0 }, right: v().set(1, 0, 0), up: v().set(0, 1, 0), back: v().set(0, 0, 1), ground: (x, z, y) => 0, chest: (o, e) => o.set(e.x, 1, e.z), bone: o => o.set(kit.p.x, kit.p.y + 1, kit.p.z), palm: o => o.set(kit.p.x, kit.p.y + 1, kit.p.z), tall: () => 1, broad: () => .5, light() {}, tint() {}, as: () => kit, style: () => kit, fly(o) { spots([o.at, o.v]); drawn.push('fly'); } };
   for (const n of ['board', 'beam', 'ribbon', 'flat', 'hoop', 'stand']) kit[n] = (name, p, q) => { if (n === 'beam') spots([p, q]); if (n === 'board') spots([p]); if (n === 'ribbon') spots(p); drawn.push(n + ':' + name); return kit; }; return kit;
 }
 test('the four that carry you: something to see from the first moment until you stand again, then nothing stays', () => {

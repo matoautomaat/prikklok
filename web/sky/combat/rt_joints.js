@@ -13,6 +13,7 @@ import { DT, dist, emit, spot, turn, trace, yawTo } from './rt_space.js';
 import { PARTS, bells, hart, hush as quiet, onNeck, stomped } from './rt_bellhart.js'; // BELLHART
 import { WILDS, wild } from './rt_wilds.js'; // WILDS
 import { onThroat, sker, tides } from './rt_skerrok.js'; // SKERROK
+import { great, perils } from './rt_peril.js'; // PERIL
 
 export const PLACE = { nian: 'horns', krakel: 'bend', diepbek: 'lure', donderwiek: 'chest', holle: 'clasp', bellhart: 'neck', skerrok: 'throat', ...Object.fromEntries(Object.entries(WILDS).map(([id, W]) => [id, W.place])) };
 export const BARE = { damage: 1.5, stagger: 1.6 }; // what a blow on the bare place is worth
@@ -35,6 +36,7 @@ function bare(F, e, time) {
 // Once a step, after everything else of this giant.
 export function joints(F, e) {
   if (!giant(e)) return;
+  perils(F, e); // PERIL
   if (hart(e)) bells(F, e); // BELLHART
   wild(e)?.step(F, e, bare); // WILDS
   if (sker(e)) { const time = tides(F, e); if (time) { e.open = Math.max(e.open, time); e.rest = Math.max(e.rest, time); bare(F, e, time); } } // SKERROK: the wave is over, it is out of breath
@@ -71,7 +73,7 @@ export function ended(F, e, q, whole) {
   if (wild(e)?.ended(F, e, q, whole, bare)) return; // WILDS
   if (e.boss === 'krakel' && !q.light && ['tail', 'wave', 'slam'].includes(q.move)) { e.open = whole ? Math.max(e.open, BEND * DT) : e.open; bare(F, e, BEND * DT); }
   if (e.boss === 'donderwiek' && !q.light && q.move === 'dive' && whole) { e.open = Math.max(e.open, LANDED * DT); bare(F, e, e.open); return; } // it came down out of the sky: also when it touched you
-  if (whole && e.soft) bare(F, e, e.open);
+  if (whole && (e.soft || great(q.id))) bare(F, e, e.open); // PERIL: a great blow always leaves it open
 }
 // Its run ended before it had come as far as it wanted. -> seconds it hangs there, or 0
 export function rammed(F, e, q, s) {

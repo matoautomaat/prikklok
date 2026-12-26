@@ -22,7 +22,7 @@ export function createGrowBar({ root, plate, word, settings, name, hero }) {
     if (el.hidden === !!b) { el.hidden = !b; if (b) who.textContent = name(); }
     if (b) { const t = text(b); if (said.textContent !== t) said.textContent = t; fill.style.transform = `scaleX(${b.k.toFixed(4)})`; el.style.opacity = b.fade; }
     if (now.rang) {
-      big.innerHTML = `<b>${now.up.level}</b><i></i><small>${now.up.full ? 'MAX' : word('Level up', '升级')}</small>${now.up.opened.length ? `<p>${now.up.opened.slice(0, 6).map(id => SKILLS[id] ? `<em>${skillArt(SKILLS[id])}<span>${safe(word(SKILLS[id].name, SKILLS[id].zh))}</span></em>` : '').join('')}</p>` : ''}`;
+      big.innerHTML = `<b>${now.up.level}</b><i></i><small>${now.up.full ? 'MAX' : word('Level up', '升级')}</small>${now.up.opened.length ? `<p>${now.up.opened.slice(0, 6).map(id => SKILLS[id] ? `<em>${skillArt(SKILLS[id], h.who)}<span>${safe(word(SKILLS[id].name, SKILLS[id].zh))}</span></em>` : '').join('')}</p>` : ''}`;
       big.classList.toggle('is-calm', !!settings.reduced); big.hidden = false;
     }
     if (now.up) big.style.opacity = now.up.fade; else if (shown) big.hidden = true;

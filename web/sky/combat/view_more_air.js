@@ -55,12 +55,12 @@ export default { ids: [9, 20, 28, 33], make(kit) {
     event(ev) { if (ev.skill === 33 && ev.stage === 'wind') near = true; if (ev.skill === 28 && ev.stage === 'wind') gusts.push({ t: 0, x: ev.to?.x ?? kit.p.x, y: kit.p.y, z: ev.to?.z ?? kit.p.z, pull: true }); },
     step(F, dt, H) {
       const p = kit.p, now = H.flight || null; if (rose.has(F)) rose.set(F, rose.get(F) + dt);
-      if (near) { const d = hypot(p.x - was.x, p.z - was.z); if (d > .5) { door(was, false); door(p, true); near = false; } else if (H.action?.skill !== 33) near = false; }
+      kit.as(33); if (near) { const d = hypot(p.x - was.x, p.z - was.z); if (d > .5) { door(was, false); door(p, true); near = false; } else if (H.action?.skill !== 33) near = false; }
       was.set(p.x, p.y, p.z);
-      if (now !== flight) { if (!now && flight !== 'hover' && (flight === 'dive' || slam)) { if (flight === 'dive') rose.set(F, 0); land(p, flight === 'dive' ? 'fire' : 'wind'); } if (now) age = 0; flight = now; slam = false; } else if (now) age += dt; if (H.slam) slam = true;
-      if (now === 'hover') force(p, H, dt);
-      if (now === 'glide') { if (H.slam) { a.set(p.x, p.y + 2.4, p.z); b.set(p.x, p.y, p.z); style(JADE, FOAM, .9, .3).beam('streak', a, b, .3, 1.3, 0, 1, 1, 0); } whirl(p, H, dt); trails(dt); }
-      const A = H.action; if (A?.skill === 9 && !A.paid && !now) { const u = clamp(A.t / max(.01, A.contact)), n = kit.low ? 5 : 9; for (let i = 0; i < n; i++) { const h = i / n * TAU + kit.age * 5, q = (kit.age * 4 + i * .37) % 1; a.set(p.x + sin(h) * .4, p.y + 1.1 * q * u, p.z + cos(h) * .4); fire.tongue(i, a, .75 * u, q * .8, u, null); } } // flames close round you
+      kit.as(flight === 'dive' ? 9 : 20); if (now !== flight) { if (!now && flight !== 'hover' && (flight === 'dive' || slam)) { if (flight === 'dive') rose.set(F, 0); land(p, flight === 'dive' ? 'fire' : 'wind'); } if (now) age = 0; flight = now; slam = false; } else if (now) age += dt; if (H.slam) slam = true;
+      kit.as(28); if (now === 'hover') force(p, H, dt);
+      kit.as(20); if (now === 'glide') { if (H.slam) { a.set(p.x, p.y + 2.4, p.z); b.set(p.x, p.y, p.z); style(JADE, FOAM, .9, .3).beam('streak', a, b, .3, 1.3, 0, 1, 1, 0); } whirl(p, H, dt); trails(dt); }
+      kit.as(9); const A = H.action; if (A?.skill === 9 && !A.paid && !now) { const u = clamp(A.t / max(.01, A.contact)), n = kit.low ? 5 : 9; for (let i = 0; i < n; i++) { const h = i / n * TAU + kit.age * 5, q = (kit.age * 4 + i * .37) % 1; a.set(p.x + sin(h) * .4, p.y + 1.1 * q * u, p.z + cos(h) * .4); fire.tongue(i, a, .75 * u, q * .8, u, null); } } // flames close round you
       if (F.stats?.skills?.includes(9) || now === 'dive') phoenix ||= createPhoenix(kit.scene);
       if (now === 'dive' && phoenix) { // you are the bird: nobody else is to be seen
         phoenix.step(dt, { x: p.x, y: p.y, z: p.z, yaw: p.yaw }, { age, left: H.hover, fore: F.primary?.boss ? 2.6 : 0 }); if (kit.you.root && !kit.w?.look?.isWaiting?.(phoenix.mesh)) kit.you.root.visible = false;
@@ -75,10 +75,10 @@ export default { ids: [9, 20, 28, 33], make(kit) {
         const r = 2.8 * (1 - (1 - min(1, o.t / .2)) ** 2), off = clamp((o.t - .16) / .5), n = kit.low ? 14 : 24; if (off < 1) for (let i = 0; i < n; i++) { const s = noise(i * 3.7), h = (i + s * .6) / n * TAU, d = r - s * .3; a.set(o.x + sin(h) * d, 0, o.z + cos(h) * d); a.y = kit.ground(a.x, a.z, o.y) - .05; fire.tongue(i, a, .5 + .3 * s, clamp(.1 + off * .85), 1, null); }
         style(HEAT.red, HEAT.orange, .55 * max(0, 1 - u), .4).flat('glow', o.x, o.y, o.z, 3.1); }
       birds = birds.filter(o => o.t < .85);
-      for (const o of gusts) { o.t += dt; const u = o.t / .4; if (o.pull) { style(FORCE, PULL, 1 - u, .5).flat('ring', o.x, o.y, o.z, .3 + 1.6 * (1 - u), 0, .06); continue; }
+      for (const o of gusts) { o.t += dt; const u = o.t / .4; kit.as(o.pull ? 28 : 20); if (o.pull) { style(FORCE, PULL, 1 - u, .5).flat('ring', o.x, o.y, o.z, .3 + 1.6 * (1 - u), 0, .06); continue; }
         const r = 2.8 * (1 - (1 - min(1, u)) ** 2.4); for (let i = 0; i < 2; i++) style(JADE, FOAM, 1 - u, .3).hoop('air', o.x, o.y, o.z, max(.05, r * (1 - i * .35) - .7), r * (1 - i * .35), { times: 3, from: kit.age * (i ? -5 : 5), h0: .06, h1: .3 }); }
       gusts = gusts.filter(o => o.t < .4);
-      for (const o of doors) { o.t += dt; const u = o.t / .34, wide = o.open ? (u < .3 ? smooth(u / .3) : 1 - smooth((u - .3) / .7)) : 1 - smooth(u), h = 2.15; a.set(o.x, o.y + 1, o.z);
+      kit.as(33); for (const o of doors) { o.t += dt; const u = o.t / .34, wide = o.open ? (u < .3 ? smooth(u / .3) : 1 - smooth((u - .3) / .7)) : 1 - smooth(u), h = 2.15; a.set(o.x, o.y + 1, o.z);
         style(NIGHT, 0x3a2a86, .95, 0).board('dot', a, 1.25 * wide + .05, h); style(DOOR, 0xffffff, 1, .4).board('ring', a, 1.35 * wide + .07, h * 1.08); if (!o.open) style(DOOR, 0xffffff, u, .7).board('dot', a, .07, h * 1.2 * (1 - max(0, u - .6) * 2.4)); }
       doors = doors.filter(o => o.t < .34);
     },
