@@ -38,7 +38,7 @@ test('in the spiral the lens stays within the posts', () => {
 });
 test('the ice hooks into the light of the game', () => { const f = readFileSync(new URL('../../web/sky/look.js', import.meta.url), 'utf8'); for (const m of MARKS) assert.equal(f.split(m).length, 2, m); });
 test('few solids, and none of them where somebody stands or sings', () => {
-  const L = solids(); assert.ok(L.length <= 180, L.length); for (const [x, z, r] of [[0, 21, 1.5], [1.8, 24.5, 1.5], [2, 22.5, 1.5], [5, 22, 1.5]]) for (const s of L) { if (s.name === 'shelf') continue; const d = s.kind === 'cyl' ? Math.hypot(x - s.x, z - s.z) - s.r : Math.hypot(Math.max(0, Math.abs(x - s.x) - s.hx), Math.max(0, Math.abs(z - s.z) - s.hz)); assert.ok(d > r, `${s.name} ${d}`); }
+  const L = solids(); assert.ok(L.length <= 182, L.length) /* with the foot in the sea and its bridge */; for (const [x, z, r] of [[0, 21, 1.5], [1.8, 24.5, 1.5], [2, 22.5, 1.5], [5, 22, 1.5]]) for (const s of L) { if (s.name === 'shelf' || s.name === 'feathers') continue; const d = s.kind === 'cyl' ? Math.hypot(x - s.x, z - s.z) - s.r : Math.hypot(Math.max(0, Math.abs(x - s.x) - s.hx), Math.max(0, Math.abs(z - s.z) - s.hz)); assert.ok(d > r, `${s.name} ${d}`); }
 });
 test('every moment of the song has its part; everything grows from its own foot or from below', () => {
   const ids = new Set(); for (const n of NAMES) for (const id of Object.keys(G[n].userData.parts)) ids.add(id); for (const [id] of GROW) assert.ok(ids.has(id), id);

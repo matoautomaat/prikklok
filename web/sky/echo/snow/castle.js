@@ -9,6 +9,7 @@ import { TAU, D, SIDES, FINE, PALE, RAW, FLOOR, WARM, GOLD, holed, gateWall, lot
 import { halos, breath } from './halo.js';
 import { createSeen } from './seen.js';
 import { INSIDE, SKYLAMPS, discZone, createInside } from './castle_inside.js';
+import { seaWorks } from './castle_sea.js';
 import { createIce } from './ice.js';
 import { solids, place, AXIS, WELL, GATE, SLIDE, POINTS, LEVEL } from './castle_plan.js';
 
@@ -16,7 +17,7 @@ const { sin, cos, PI, abs, min, max, hypot, floor } = Math;
 // ---------------------------------------------------------------- the zones. Each is a row of small works, so that building never holds up a picture
 const ZONES = { ...INSIDE,
   foot(m) { return [
-    () => { m.ink(RAW).fx(0, 1).piece('seam', 0, [0, -1.2, 0]); const L = [[17.4, -6], [19.8, -2.6], [19.4, -.4], [18.6, .05], [15, .09], [0, .1]]; m.grid(30, 5, (u, w) => { const a = u * TAU, k = min(4, floor(w * 5 + 1e-6)), f = w * 5 - k, r = mix(L[k][0], L[k + 1][0], f) * (1 + .018 * sin(a * 7) + .012 * sin(a * 17 + 1)), y = mix(L[k][1], L[k + 1][1], f), front = smooth(-.55, .1, cos(a)); return [sin(a) * r, y < -.4 ? mix(y, -.4 + (y + .4) * .09, front) : y, cos(a) * r]; }); },
+    ...seaWorks(m), // it stands in the water (castle_sea.js)
     () => { m.ink(PALE).fx(0, .3); for (let i = 0; i < 14; i++) { const z = 15 - i * .5, y = i * .3; for (const s of SIDES) { const a = s < 0 ? -5 : 1.2, b = s < 0 ? -1.2 : 5; m.piece('stair', i / 13, [s * 3.1, y - .3, z + .5]); m.quad([a, y, z], [b, y, z], [b, y + .3, z], [a, y + .3, z], { flat: true }); m.quad([a, y + .3, z], [b, y + .3, z], [b, y + .3, z - .5], [a, y + .3, z - .5], { flat: true }); } } },
     () => { m.ink(PALE).fx(0, .1, 'frost'); for (let i = 0; i < 7; i++) { const f = t => [15.05 - t * 7, t * 4.2 + .33]; m.piece('stair', i / 7, [0, i / 7 * 4.2 - .1, 15.4 - i]); m.grid(4, 2, (u, w) => { const t = (i + w) / 7, [z, y] = f(t); return [mix(-1.2, 1.2, u), y + .07 * sin(u * PI) + .035 * sin(t * 44 + u * 5), z]; }); if (!i) m.quad([-1.2, 0, 15.1], [1.2, 0, 15.1], [1.2, .36, 15.05], [-1.2, .36, 15.05], { flat: true }); } }, // the carved slab in the middle
     () => { m.ink(PALE).fx(0, .35); for (const s of SIDES) for (let i = 0; i < 8; i++) { m.piece('stair', i / 7.5, [s * 5.4, i / 8 * 4.2 - .2, 15.3 - i * .875]); const S = [[5.95, -.1, 1], [5.78, .45, 0], [5.62, .82, 0], [5.3, 1, 0], [5.02, .82, 0], [5.06, .5, 0], [5, -.1, 0]]; // like a lip of water that froze
@@ -104,7 +105,7 @@ export function createCastle(K) {
   const at = p => ({ x: H.x + p[0], y: p[1], z: H.z + p[2], yaw: p[3] || 0 });
   return {
     root, build: () => (made ||= make()), time, view, melt(k) { melted = ice.u.uMelt.value = clamp(k); shine(); }, lit(k) { up = clamp(k); ice.u.uLit.value = up * 65; shine(); },
-    disc: () => ({ x: H.x, y: where(T), z: H.z + AXIS.z }), solids: () => place(H, solids()), point: n => at(POINTS[n]),
+    grown: () => (T < 10 ? 0 : 61 * smooth(10, 88, T) * (1 - melted)), disc: () => ({ x: H.x, y: where(T), z: H.z + AXIS.z }), solids: () => place(H, solids()), point: n => at(POINTS[n]),
     inside(x, y, z) { const a = x - H.x, b = z - H.z; if (hypot(a - WELL.x, b - WELL.z) < WELL.r && y > 4 && y < 26) return 1; if (y < 4 || y > 13.4 || abs(a) > 9.8) return 0; return smooth(6.6, 5.4, b) * smooth(-10.4, -9.4, b); },
     part(id) { const p = parts[id]; if (!p) return null; const b = p.box, q = GROW.find(g => g[0] === id); return { box: { min: at(b), max: at(b.slice(3)) }, front: t => { const k = clamp((t - q[1]) / q[2]); return id === 'slide' ? at(SLIDE[Math.round(k * (SLIDE.length - 1))]) : { x: H.x + (b[0] + b[3]) / 2, y: mix(b[1], b[4], k), z: H.z + b[5] }; } }; },
     get calls() { return Object.values(mesh).filter(o => o.visible).length + glow.reduce((n, g) => n + g.on, 0); }, get tris() { return Object.values(mesh).reduce((n, o) => n + (o.visible ? min(o.geometry.index.count, o.geometry.drawRange.count) / 3 : 0), 0); }, mesh,

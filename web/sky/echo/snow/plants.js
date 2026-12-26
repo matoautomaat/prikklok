@@ -1,10 +1,11 @@
 // WOLKENTUIN, the snow quest: what grows on the frost headland. Nine ice plums: bent, white, with small blossoms of ice; and grass with frost on it where the
 // snow runs out. All of it one drawing; `far` is the same for who looks from the beach.
+import { shore } from '../../places/skerry_bay.js';
 import * as THREE from '../../../vendor/three-0.188.0/three-wok.min.js';
 import { maker, hex, blend, clamp } from '../tales/shapes.js';
 const { sin, cos, PI, max, hypot, floor } = Math, TAU = PI * 2, some = n => (n = sin(n * 91.7) * 43758.5453, n - floor(n));
 // where they stand, local to the castle: [x, z, turn, size, which of the three]. In an arc behind the open place and beside the walls; none before the stair or the slide
-export const PLUMS = [[-14.5, 23.5, .5, 1.1, 0], [-22, 17.5, 1.1, .95, 1], [13.5, 25.5, -.9, 1.05, 2], [22.5, 20.5, -1.5, .9, 0], [24.5, 8, -1.9, 1.15, 1], [23, -4, -2.3, .95, 2], [-20.5, 26.5, .2, .8, 2], [28.5, 15, -1.2, .8, 0], [18, -15, -2.6, .85, 1]];
+export const PLUMS = [[-9, 26.8, .5, 1.1, 0], [-12.5, 33, 1.1, .95, 1], [13.5, 25.5, -.9, 1.05, 2], [22.5, 20.5, -1.5, .9, 0], [29, 10.5, -1.9, 1.1, 1], [8.5, 34, -2.3, .95, 2], [-17, 39, .2, .8, 2], [28.5, 16.5, -1.2, .8, 0], [18, 33, -2.6, .85, 1]];
 const BARK = hex('#e9f1f7'), SHADE = hex('#8ea6c4'), CORE = hex('#6c7f9e'), PETAL = hex('#fbeef4'), PINK = hex('#ee9dbd'), ICE = hex('#bfe6f7');
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 function limb(m, pts, r, r2, M, seg, n) { // one bent branch, white on top and blue below
@@ -34,6 +35,6 @@ function plum(m, [x, z, yaw, s, k], y, i, far, low) {
 export function plumsOf({ ground, H, heightAt, low }) {
   const near = maker(), far = maker(), y = (x, z) => heightAt(ground, x, z); PLUMS.forEach((q, i) => { plum(near, q, y(q[0], q[1]), i, false, low); plum(far, q, y(q[0], q[1]), i, true, low); });
   // tufts of grass with frost on them, thicker where the snow is thin
-  const n = low ? 190 : 300, a1 = hex('#6f9aa4'), a2 = hex('#e4f1f6'); for (let i = 0; i < n; i++) { const a = (some(i) - .5) * 2.7 + .35, r = 23 + 17 * some(i + 300) ** .8, x = sin(a) * r, z = cos(a) * r; if (Math.abs(x) < 19 && z < 24 || PLUMS.some(q => hypot(q[0] - x, q[1] - z) < .7)) continue; const g = new THREE.BufferGeometry(), pos = [], h = .32 + .34 * some(i + 77); for (let b = 0; b < 5; b++) { const t = i * 2.4 + b * 1.26, w = .035, l = .13 + .12 * some(i * 5 + b), c = cos(t), d = sin(t); pos.push(c * w, 0, -d * w, -c * w, 0, d * w, d * l, h * (.7 + .5 * some(i + b * 9)), c * l); } g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(pos.map((_, k) => (k % 3 === 1 ? 1 : 0)), 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(30), 2)); near.add(g, (X, Y, Z, R) => blend(a1, a2, clamp(R.y * 2.6)), { at: [x, max(-.2, ground(x + H.x, z + H.z)) + (r < 27 ? .12 : 0), z] }); }
+  const n = low ? 190 : 300, a1 = hex('#6f9aa4'), a2 = hex('#e4f1f6'); for (let i = 0; i < n; i++) { const a = (some(i) - .5) * 2.7 + .35, r = 23 + 17 * some(i + 300) ** .8, x = sin(a) * r, z = cos(a) * r; if (r < shore(a) + .9 || PLUMS.some(q => hypot(q[0] - x, q[1] - z) < .7)) continue; const g = new THREE.BufferGeometry(), pos = [], h = .32 + .34 * some(i + 77); for (let b = 0; b < 5; b++) { const t = i * 2.4 + b * 1.26, w = .035, l = .13 + .12 * some(i * 5 + b), c = cos(t), d = sin(t); pos.push(c * w, 0, -d * w, -c * w, 0, d * w, d * l, h * (.7 + .5 * some(i + b * 9)), c * l); } g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(pos.map((_, k) => (k % 3 === 1 ? 1 : 0)), 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(30), 2)); near.add(g, (X, Y, Z, R) => blend(a1, a2, clamp(R.y * 2.6)), { at: [x, max(-.2, ground(x + H.x, z + H.z)) + (r < 27 ? .12 : 0), z] }); }
   return { near: near.done(), far: far.done() };
 }

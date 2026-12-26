@@ -11,6 +11,7 @@ import { BEACH_TEXTS, dig, layBeach, widen } from './skerry_beach.js'; // Coral 
 import { LAMP, MOVE, REGIONS, SKIN, SPOKES, TURTLE, WALLS, WAYS, moved } from './skerry_plan.js';
 import { FIELDS, LAGOON, POOLS, SEA, TONES, heightOf, toneAt } from './skerry_ground.js';
 import { layFinds } from './skerry_discover.js';
+import { layBay, wet as inBay } from './skerry_bay.js'; // the round water of the Rime Flats, in the north-west
 import { GIANT } from '../echo/rules/giants.js';
 
 const { PI, hypot, atan2 } = Math;
@@ -39,7 +40,7 @@ export const PINES = (() => {
   const rock = WALLS.map(q => q.pts), wall = (x, z) => { let d = 99; for (const w of rock) for (let i = 1; i < w.length; i++) { const [a, b] = w[i - 1], dx = w[i][0] - a, dz = w[i][1] - b, t = Math.max(0, Math.min(1, ((x - a) * dx + (z - b) * dz) / (dx * dx + dz * dz))); d = Math.min(d, hypot(x - a - dx * t, z - b - dz * t)); } return d; };
   const clear = [[-110, -84, 11], [-46, -118, 7], [-44, -138, 7], [-48, -160, 9], [-118, -120, 6], [-80, -96, 6], [-40, -136, 6], [-53, -144, 5]]; // for what is there to find and who lives there
   let n = 0; for (let z = -76; z > -196; z -= 7.6) for (let x = -138; x < -16; x += 7.6) { n++; const X = x + (some(n) - .5) * 5.6, Z = z + (some(n + 500) - .5) * 5.6, thin = Math.max(0, Z + 92) / 26 + Math.max(0, X + 34) / 26; if (some(n + 900) < .12 + thin) continue;
-    if (road(X, Z) < 3.6 || wall(X, Z) < 5.6 || clear.some(([a, b, r]) => hypot(X - a, Z - b) < r) || hypot(X - 75 + 123, Z + 99) > 103 && X < -48 || hypot(X - (-54 + SX), Z - (-43 + SZ)) < 38 || X > -88 && X < -46 && Math.abs(X - (-54 + SX) - (Z - (-43 + SZ)) * .385) < 4.4) continue; // the last one: the film looks through here
+    if (road(X, Z) < 3.6 || wall(X, Z) < 5.6 || clear.some(([a, b, r]) => hypot(X - a, Z - b) < r) || hypot(X - 75 + 123, Z + 99) > 103 && X < -48 || hypot(X - (-54 + SX), Z - (-43 + SZ)) < 47 || X > -88 && X < -46 && Math.abs(X - (-54 + SX) - (Z - (-43 + SZ)) * .385) < 4.4) continue; // the last one: the film looks through here
     l.push([X, Z, .85 + .5 * some(n + 1300), Math.max(0, Math.min(1, (-104 - Z) / 46))]); } return l;
 })();
 
@@ -53,7 +54,7 @@ export function makeCourse({ level = 2 } = {}) {
   const at = (x, z) => g.top(x, z); C.ground = at; Object.assign(C, { toneAt, tones: TONES, fields: FIELDS });
   for (const [x, z, r] of POOLS) K.water(x, -.4, z, [[0, 0, r]]);
   K.water(0, -.5, 0, SEA.map(([x, z]) => [x, z, 6])); K.water(0, -.42, 0, LAGOON);
-  C.bare = [{ x: -54 + SX, z: -43 + SZ, r: 40 }]; // no grass, flowers or stones where the palace of ice comes up (echo/snow/places.js H)
+  layBay(K, C, g); // the bay of the ice palace, cut out of the ground; round it no grass, flowers or stones (C.bare)
   C.shore = [{ x: 0, y: 0, z: 0, blobs: [[DEN.x, DEN.z, 16.5], [DEN.x - 9, DEN.z - 5, 13], [DEN.x + 9, DEN.z - 5, 13], [DEN.x - 5, DEN.z + 8, 10], [DEN.x + 7, DEN.z + 7, 11], // sand without grass: where the sea was,
     [160, 38, 9], [178, 40, 9], [168, 24, 7], [192, 34, 8], // by the boats,
     [-90, 22, 15], [-72, 10, 13], [-88, -8, 17], [-112, -8, 15], [-124, -30, 19], [-104, -34, 16], [-84, -30, 15], [-70, -20, 13], [-108, -54, 15], [-88, -52, 13], [-68, -42, 12], // in the dunes,
@@ -75,7 +76,7 @@ export function makeCourse({ level = 2 } = {}) {
   post(HOUSE.x, HOUSE.z, HOUSE.r, HOUSE.h, 'lighthouse');
   { const { x0, z0, x1, z1, w, y } = WALK, l = hypot(x1 - x0, z1 - z0); K.box((x0 + x1) / 2, y, (z0 + z1) / 2, w, l / 2, { ...none, yaw: atan2(x1 - x0, z1 - z0), h: .3, name: 'planks' }); }
 
-  layBeach(K, C, at);
+  layBeach(K, C, at); { const sea = C.bay; C.bay = (x, z) => sea(x, z) || inBay(x, z); } // two seas: the beach and the bay of the ice palace
 
   // ---- where you begin, and where you stand again after a fall
   C.start = { x: 0, z: 40 }; { const H = harbour(C, 'skerry'); /* a signpost looks at where you start: worked out in the old numbers, then moved as a whole */ for (const q of [H, H.gate, H.ship, ...H.signs]) { q.x += WX; q.z += WZ; } for (const q of [H, H.gate, H.ship]) q.z += 2; } C.start = { x: WX, y: 0, z: 40 + WZ, yaw: PI }; C.jetty = { x: WX, y: 0, z: 52 + WZ, yaw: 0 }; turtle(C, { ...TURTLE, rim: .43 }); // a low rim: the land looks out over it

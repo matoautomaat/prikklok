@@ -4,11 +4,12 @@
 import * as T from '../../../vendor/three-0.188.0/three-wok.min.js';
 import { MOVE } from '../../places/skerry_plan.js';
 const { PI, sin, cos, hypot, min, max, abs } = Math, soft = (a, b, v) => { v = max(0, min(1, (v - a) / (b - a))); return v * v * (3 - 2 * v); };
-export const MID = { x: -54 + MOVE.snow[0], z: -43 + MOVE.snow[1] }, LEVEL = -1.16, FROM = 31, TO = 205; // the middle of the palace; from there, in metres
+export const MID = { x: -54 + MOVE.snow[0], z: -43 + MOVE.snow[1] }, LEVEL = -1.2, FROM = 24, TO = 205; // the middle of the palace; from there, in metres (it begins under the water of the bay)
 export function createNorthSea({ C, w }) {
   const look = w.look, land = C.solids[0], low = w.tier === 'low', na = low ? 44 : 64, nr = low ? 9 : 14, P = [], K = [], I = [], out = [];
   for (let j = 0; j <= nr; j++) for (let i = 0; i <= na; i++) { const a = PI + (i / na * 2 - 1) * 2.5, u = j / nr, r = FROM + (TO - FROM) * u * u, x = MID.x + sin(a) * r, z = MID.z + cos(a) * r, side = abs(a - PI); // a = PI is north
     P.push(x, LEVEL, z); K.push(r, max(1 - soft(1.45, 1.95, side), 1 - soft(42, 84, r))); out.push(land.sd(x, z) > -4); }
+  { const m = P.length / 3; P.push(MID.x, LEVEL, MID.z); K.push(0, 1); out.push(true); for (let i = 0; i < na; i++) I.push(m, i + 1, i); const s0 = m + 1; for (let i = 0; i <= 8; i++) { const a = PI + 2.5 + i / 8 * (2 * PI - 5); P.push(MID.x + sin(a) * FROM, LEVEL, MID.z + cos(a) * FROM); K.push(FROM, 1); out.push(true); if (i) I.push(m, s0 + i, s0 + i - 1); } }
   for (let j = 0; j < nr; j++) for (let i = 0; i < na; i++) { const p = j * (na + 1) + i, q = [p, p + 1, p + na + 1, p + na + 2]; if (q.some(v => out[v] && K[v * 2 + 1] > 0)) I.push(p, p + 1, p + na + 1, p + 1, p + na + 2, p + na + 1); }
   const g = new T.BufferGeometry(); g.setIndex(I); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('aK', new T.Float32BufferAttribute(K, 2));
   const col = new T.Color(), lin = h => { col.set(h); return `vec3(${col.r.toFixed(4)},${col.g.toFixed(4)},${col.b.toFixed(4)})`; }, U = { uT: { value: 0 } };
