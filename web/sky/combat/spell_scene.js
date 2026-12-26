@@ -12,7 +12,7 @@ export const FILM = {
   48: [[0, { yaw: PI - .55, dist: 3.9, high: .9, at: 1.35 }], [30, { yaw: PI + .3, dist: 4.4, high: 1.2, at: 1.35 }], [60, { yaw: .55, dist: 9.4, high: 3.6, at: 1.3 }], [150, null]],
   49: [[0, { yaw: PI - .5, dist: 3.7, high: .55, at: .8 }], [30, { yaw: PI - .2, dist: 3.1, high: .5, at: .8 }], [48, { yaw: .35, dist: 7.9, high: 3.7, at: .7, hold: true }], [148, { yaw: PI - .7, dist: 4.6, high: 1, at: .85 }], [196, null]],
   // Hot Lines: low beside the blade while it starts to glow, then behind you and high, so that every line hangs in the picture; it hardly moves until they have snapped.
-  60: [[0, { yaw: PI - .95, dist: 3.5, high: .5, at: .75 }], [26, { yaw: 1.2, dist: 5, high: 1.3, at: .8, ahead: .6 }], [38, { yaw: .42, dist: 7.6, high: 5.2, at: .7, ahead: 1.9 }], [112, { yaw: .3, dist: 7.1, high: 4.4, at: .8, ahead: 1.8 }], [180, null]],
+  60: [[0, { yaw: PI - .95, dist: 3.5, high: .5, at: .75 }], [26, { yaw: 1.2, dist: 5, high: 1.3, at: .8, ahead: .6 }], [38, { yaw: .42, dist: 7.6, high: 5.2, at: .7, ahead: 1.9 }], [112, { yaw: .3, dist: 7.1, high: 4.4, at: .8, ahead: 1.8 }], [190, null]],
   // Iron Courier: you whistle, the van races through, then low before the machine while it stands up and roars, whole from head to foot.
   // mark: round the machine, from the one place shot() chose, so many times as far off as it needs to be in the picture whole; yaw: how far the lens drifts round it.
   59: [[0, { yaw: PI - .5, dist: 3.9, high: 1.1, at: 1.3 }], [22, { yaw: .25, dist: 8.2, high: 2.5, at: 1, hold: true }], [70, { yaw: .1, dist: 1, mark: true }], [112, { yaw: 0, dist: 1, mark: true }], [160, { yaw: -.08, dist: .9, mark: true }], [204, null]],
@@ -27,7 +27,7 @@ export const FILM = {
   // Summon Enlightenment: near for the joined palms; low before you, so that the figure rises behind you and unfolds its arms; its face; then wide, you, the figure and the one it comes down on together.
   61: [[0, { yaw: PI - .4, dist: 2.7, high: 1.15, at: 1.25 }], [30, { yaw: PI - .16, dist: 8.6, high: .5, at: 5.4 }], [122, { yaw: PI - .08, dist: 7.2, high: 8.2, at: 10.9 }], [154, { yaw: PI - .74, sides: [PI - .74, .74 - PI, PI - 1.15, 1.15 - PI, PI - .35, .35 - PI, 1.4, -1.4], dist: 15, high: 3.4, at: 5.2, ahead: 1.2, hold: true }], [262, null]],
   // Thunder Wyrm: close for the two signs; then low before you, so that you stand small under a black sky and it opens its eyes behind you; round you while it winds over the field;
-  // and from behind while it hangs there, dives and rams, with everybody in the picture.
+  // and from behind while it hangs there, dives and rams, with everybody in the picture.@@1@@
   58: [[0, { yaw: PI - .5, dist: 2.7, high: 1.25, at: 1.2 }], [36, { yaw: PI - .35, dist: 7.4, high: .5, at: 2.55 }], [112, { yaw: .55, dist: 9, high: 1.1, at: 2.7 }], [150, { yaw: .5, dist: 10.6, high: 2.2, at: 3.2, hold: true }], [190, { yaw: .42, dist: 10.8, high: 3.2, at: 2, hold: true }], [268, null]],
 };
 // Before a giant there is no room in front of you: then the whole film from beside and behind, and always with you between the lens and the giant, also when it runs past you.
