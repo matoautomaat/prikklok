@@ -18,7 +18,7 @@ export function createSpells(o) {
     kit, added,
     draw(F, dt, events, { low, reduced, weapon, stats }) {
       if (F !== fight) { kit.clear(); added.clear(); for (const s of sets) safe(() => s.it.clear?.()); fight = F; }
-      if (!F) { if (!asleep) { kit.start(); for (const s of sets) safe(() => s.it.clear?.()); kit.finish(0); asleep = true; } return; } asleep = false;
+      if (!F) { if (!asleep) { kit.start(); for (const s of sets) safe(() => s.it.clear?.()); kit.finish(0); asleep = true; } /* COURIER: who still drives off when the fight is over */ if (sets.some(s => s.it.busy)) { kit.dt = dt; kit.age += dt; kit.low = low; kit.reduced = reduced; kit.start(); for (const s of sets) if (s.it.busy) safe(() => s.it.after(dt)); kit.finish(dt); } return; } asleep = false;
       kit.F = F; kit.H = F.hero; kit.p = F.player; kit.dt = dt; kit.age += dt; kit.low = low; kit.reduced = reduced; kit.weapon = weapon; kit.stats = stats; kit.events = events; kit.hidden = F.hero.hidden || 0;
       kit.start();
       for (const ev of events) if (ev.type === 'spell') for (const s of sets) if (s.ids.has(ev.skill)) safe(() => s.it.event?.(ev, F));

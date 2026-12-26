@@ -19,7 +19,8 @@ export default { ids: [59], make(kit) {
   const spark = (at, n, wide = 3, size = .09) => { for (let i = 0; i < n; i++) { const w = noise(i * 3.1 + clock * 7) * TAU, q = .4 + noise(i + clock); kit.fly({ cell: 'dot', at, v: d.set(sin(w) * wide * q, 1 + 3 * noise(i * 1.7 + clock), cos(w) * wide * q), life: .28 + .25 * q, size, to: .02, edge: FIRE, core: HOT, add: .9, g: 9, long: .05 }); } };
   function ringOfDust(x, y, z, r, n, fast = 4) { for (let i = 0; i < few(n); i++) { const w = i / few(n) * TAU + noise(i) * .4; puff(a.set(x + sin(w) * r, y + .15, z + cos(w) * r), b.set(sin(w) * fast, .5, cos(w) * fast), .5, 1.7, .75, { drag: 3 }); } }
   function hide() { B?.hide(); S = null; }
-  function begin(m, F) { S = { m, road: m.road, t: K * R.wind, x: m.p.x, y: m.p.y, z: m.p.z, yaw: m.p.yaw, wheel: 0, speed: 0, walk: 0, go: 0, kick: 0, aim: 0, up: .35, raise: 0, stomp: 0, roar: 0, land: 0, heat: 0, k: 0, fire: 0, leave: -1, out: 0, trail: 0, step: 0, size: F.enemies.some(e => e.boss && e.hp > 0) ? 1.3 : 1, look: 0 }; clicked = 0; skid = []; shells = []; }
+  const go = () => { S.leave = S.form < 1 ? (1 - S.form) * FOLD : 0; }; // it goes: from the van or from halfway the change as well
+  function begin(m, F) { S = { m, road: m.road, t: K * R.wind, x: m.p.x, y: m.p.y, z: m.p.z, yaw: m.p.yaw, wheel: 0, speed: 0, walk: 0, go: 0, kick: 0, aim: 0, up: .35, raise: 0, stomp: 0, roar: 0, form: 0, F, land: 0, heat: 0, k: 0, fire: 0, leave: -1, out: 0, trail: 0, step: 0, size: F.enemies.some(e => e.boss && e.hp > 0) ? 1.3 : 1, look: 0 }; clicked = 0; skid = []; shells = []; }
 
   // ---- rubber on the road: two lines that stay a while
   function marks(dt) { for (let i = skid.length - 1; i >= 0; i--) { const q = skid[i]; if ((q.left -= dt) <= 0) { skid.splice(i, 1); continue; } style(0x1d1a18, 0x1d1a18, .62 * min(1, q.left / 2) * q.k, 0); kit.quad('line', a.set(q.x0 - q.sx, q.y0, q.z0 - q.sz), b.set(q.x0 + q.sx, q.y0, q.z0 + q.sz), c.set(q.x1 + q.sx, q.y1, q.z1 + q.sz), d.set(q.x1 - q.sx, q.y1, q.z1 - q.sz), 0, 1); } }
@@ -31,13 +32,13 @@ export default { ids: [59], make(kit) {
     for (const q of shells) {
       q.t += dt; const u = clamp(q.t / q.time), e = q.id && kit.byId(q.id); if (e && e.hp > 0) { q.x = e.x + q.off; q.y = e.y; q.z = e.z; }
       const high = 1.1 + q.far * .2, on = (k, o) => o.set(mix(q.from.x, q.x, k), mix(q.from.y, q.y + .3, k) + 4 * high * k * (1 - k), mix(q.from.z, q.z, k)); on(u, a); on(max(0, u - .07), b); if (u >= 1) continue;
-      style(FIRE, HOT, 1, .8).beam('streak', a, b, .5, .18); style(0x2b2622, 0x5a5048, 1, 0).board('b_rock', a, .42, .42, q.t * 9); style(FIRE, HOT, .7, .9).board('glow', a, 1.1);
+      style(FIRE, HOT, 1, .8).beam('streak', a, b, .5, .18); style(0x2b2622, 0x5a5048, 1, 0).board('b_rock', a, .42, .42, q.t * 9); style(FIRE, HOT, .5, .9).board('glow', a, .8);
       if (dt && (q.smoke -= dt) <= 0) { q.smoke = kit.low ? .05 : .026; puff(b, c.set(noise(q.t * 50) - .5, .5, noise(q.t * 31) - .5), .26, .85, .7, { edge: SMOKE, core: ASH, alpha: .5 }); }
     }
     shells = shells.filter(q => q.t < q.time + .1);
     for (const q of boom) { // the ball of fire, eaten away from its edge; a ring over the ground; a burnt spot
       q.t += dt; const u = q.t / .5, s = q.size, r = q.r; if (u < 1) {
-        const w = 1 - (1 - u) * (1 - u); a.set(q.x, q.y + .55 * s + .7 * u, q.z); if (u < .16) { style(HOT, 0xffffff, 1, .95).board('star', a, 3.6 * s, undefined, q.n); style(FIRE, HOT, .9, .9).board('glow', a, 5.2 * s); }
+        const w = 1 - (1 - u) * (1 - u); a.set(q.x, q.y + .55 * s + .7 * u, q.z); if (u < .16) { style(HOT, 0xffffff, 1, .95).board('star', a, 2.9 * s, undefined, q.n); style(FIRE, HOT, .6, .9).board('glow', a, 3.6 * s); }
         for (let i = 0; i < (kit.low ? 4 : 7); i++) { const v = i * 2.4 + q.n, k = .25 + .5 * noise(i + q.n); b.copy(a); b.x += sin(v) * k * w * 1.6 * s; b.z += cos(v) * k * w * 1.6 * s; b.y += (noise(i * 3 + q.n) - .25) * 1.5 * w * s; style(i % 3 ? FIRE : 0xd8320a, HOT, 1 - u * u, .55 - .3 * u, u * .75).board(i % 2 ? 'puff' : 'flame', b, (1 + 1.1 * w) * s, (1 + 1.2 * w) * s, i % 2 ? v : 0); }
         style(PALE, 0xffffff, .75 * (1 - u), .3).hoop('wave', q.x, q.y, q.z, r * w * .72, r * w + .1, { h1: .3 * (1 - u) + .08, times: 5 }); style(FIRE, HOT, .6 * (1 - u), .8).flat('glow', q.x, q.y, q.z, r * 1.1);
       }
@@ -48,28 +49,30 @@ export default { ids: [59], make(kit) {
   function burst(x, y, z, r, n, big = 1) {
     boom.push({ x, y, z, r, n: n * 1.7 + 3, t: 0, size: big }); if (boom.length > 6) boom.shift(); a.set(x, y + .4, z); spark(a, few(10), 6, .13);
     for (let i = 0; i < few(9); i++) { const w = i * 2.399 + n, q = .5 + noise(i + n); kit.fly({ cell: 'b_rock', at: a, v: b.set(sin(w) * 4 * q, 4 + 4 * noise(i * 3 + n), cos(w) * 4 * q), life: .9, size: .3 * q, to: .12, edge: 0x4a3c30, core: 0x9c8668, add: 0, g: 15, spin: 8, floor: y + .05 }); }
-    for (let i = 0; i < few(7); i++) { const w = i * TAU / few(7); puff(c.set(x + sin(w) * .4, y + .5, z + cos(w) * .4), b.set(sin(w) * 1.6, 1.8 + noise(i) * 1.6, cos(w) * 1.6), .7, 2.1, 1.15, { edge: SMOKE, core: ASH, alpha: .5, wait: .12 }); }
+    for (let i = 0; i < few(7); i++) { const w = i * TAU / few(7); puff(c.set(x + sin(w) * .4, y + .5, z + cos(w) * .4), b.set(sin(w) * 1.6, 1.8 + noise(i) * 1.6, cos(w) * 1.6), .7, 2.1, 1.15, { edge: SMOKE, core: ASH, alpha: .45, wait: .2 }); }
   }
 
   // ---- does it stand between the lens and what you must see? Then you look through it
   function clearly(F, dt) {
     const e = kit.camera.position, foe = F.target || F.primary; let hidden = 0; const r = 1.45 * S.size;
     for (const q of [F.player, foe]) { if (!q) continue; const x = q.x - e.x, z = q.z - e.z, l = x * x + z * z || 1, u = ((S.x - e.x) * x + (S.z - e.z) * z) / l; if (u < .02 || u > .97) continue; const off = hypot(e.x + x * u - S.x, e.z + z * u - S.z), h = mix(e.y, q.y + 1, u) - S.y; if (h < 4.7 * S.size) hidden = max(hidden, clamp((r + .5 - off) / .7)); }
-    hidden = max(hidden, clamp((3.1 - hypot(e.x - S.x, e.z - S.z)) / 1.2)); S.hidden = mix(S.hidden || 0, hidden, 1 - exp(-7 * dt)); return 1 - .74 * S.hidden;
+    hidden = max(hidden, clamp((3.1 - hypot(e.x - S.x, e.z - S.z)) / 1.2)); S.hidden = mix(S.hidden || 0, hidden, 1 - exp(-7 * dt)); const near = clamp((3.4 - hypot(e.x - S.x, e.z - S.z)) / 1.4); return max(.07, 1 - .72 * S.hidden - .24 * near);
   }
+
+  const glass = () => clamp((4.2 - hypot(kit.camera.position.x - S.x, kit.camera.position.z - S.z)) / 1.6); // 1: right before the lens
 
   function drive(dt) { // as a van: S.x .. S.yaw are set; what a van does when it goes fast and brakes
     B.at('pelvis', c); const n = S.speed > 3 ? few(2) : 0; if (dt && clock * 30 % 1 < dt * 30) for (let i = 0; i < n; i++) { B.at(i ? 'wheel_br' : 'wheel_bl', a); a.y = S.y + .2; puff(a, b.set((noise(clock * 9 + i) - .5) * 2, .8, (noise(clock * 7 + i) - .5) * 2), .45, 1.9, .9); }
     for (const s of [.6, -.6]) { B.at('pelvis', a, s, .03, .5); B.at('pelvis', b, s * 1.5, -.5, 6.5); style(0xffe2a0, 0xfff6dc, .5 * S.k, .9).beam('streak', a, b, .35, 1.5, 0, 1); style(0xffd98a, 0xffffff, S.k, .9).board('star', a, 1.1 + .2 * sin(clock * 30)); }
   }
   function show(dt, form, k) {
-    Object.assign(now, S, { form, k, time: clock, wheel: S.wheel, bob: form < 1 ? .02 * sin(clock * 38) + (S.dip || 0) : 0, lamp: 1, fire: S.fire }); const seen = B.show(now);
+    S.form = form;    Object.assign(now, S, { form, k, time: clock, wheel: S.wheel, bob: form < 1 ? .02 * sin(clock * 38) + (S.dip || 0) : 0, lamp: 1, fire: S.fire }); const seen = B.show(now);
     if (seen) style(0x0b1016, 0x0b1016, .5 * k, 0).flat('glow', S.x, S.y, S.z, (form < .5 ? 2.5 : 2) * S.size); return seen;
   }
 
   function scene(F, dt, m) { // the first 3.4 seconds
     const n = S.t / K; if (n < R.post) {
-      const k = clamp((n - R.in) / (R.post - R.in)), q = along(S.road, k), ox = S.x, oz = S.z; S.x = q.x; S.z = q.z; S.y = kit.ground(q.x, q.z, S.y); S.speed = dt ? hypot(S.x - ox, S.z - oz) / dt : S.speed; S.yaw = q.yaw; S.wheel += S.speed * dt / .44 * (k > .7 ? .3 : 1); S.lean = .1 * smooth((k - .55) / .3) * (1 - smooth((k - .9) / .1)) - .04 * (1 - k); S.dip = -.1 * smooth((k - .6) / .3); S.tilt = turn(q.yaw - q.way) * -.12 * (1 - smooth((k - .85) / .15)); S.steer = turn(q.way - q.yaw) * .5; S.k = clamp((n - R.wind) / 10);
+      const k = clamp((n - R.in) / (R.post - R.in)), q = along(S.road, k), ox = S.x, oz = S.z; S.x = q.x; S.z = q.z; S.y = kit.ground(q.x, q.z, S.y); S.speed = dt ? hypot(S.x - ox, S.z - oz) / dt : S.speed; S.yaw = q.yaw; S.wheel += S.speed * dt / .44 * (k > .7 ? .3 : 1); S.lean = .1 * smooth((k - .55) / .3) * (1 - smooth((k - .9) / .1)) - .04 * (1 - k); S.dip = -.1 * smooth((k - .6) / .3); S.tilt = turn(q.yaw - q.way) * -.12 * (1 - smooth((k - .85) / .15)); S.steer = turn(q.way - q.yaw) * .5; S.k = clamp((n - R.wind) / 10) * mix(1, .1, glass());
       if (show(dt, 0, S.k)) { drive(dt); if (k > .35 && dt) drag(clamp((k - .35) * 2.5)); } return;
     }
     const u = clamp((n - R.post) / (R.up - R.post)), q = S.road; S.k = 1; if (u <= 0 || u < .06) { S.x = q.post.x; S.z = q.post.z; S.yaw = q.face; } S.y = kit.ground(S.x, S.z, S.y); S.lean = S.dip = S.tilt = S.steer = 0; S.speed = 0;
@@ -77,7 +80,7 @@ export default { ids: [59], make(kit) {
     while (clicked < CLICKS.length && u >= CLICKS[clicked]) { const names = ['screen', 'foot_l', 'cab', 'sill_r', 'roof', 'shin_r', 'side_l', 'thigh_l', 'wheel_br', 'core', 'hood_l', 'lantern', 'wheel_fr', 'arm_l', 'breech', 'fist_l', 'back_r', 'barrel', 'door_l', 'head']; B.at(names[clicked % names.length], a); spark(a, few(6), 2.6); if (clicked % 3 === 0) puff(a, b.set(0, 1.6, 0), .25, 1.1, .7, { edge: 0xc9d4da, core: 0xffffff, alpha: .45 }); clicked++; if (!kit.reduced && clicked % 4 === 0) kit.cam?.kick?.(13.7); }
     if (u > 0 && u < 1 && dt && clock * 14 % 1 < dt * 14) { const s = clock % .2 < .1 ? 1 : -1; B.at('core', a, s * .7, .9, -.5); puff(a, b.set(s * 1.4, 2.2, -.4), .3, 1.4, .9, { edge: 0xc9d4da, core: 0xffffff, alpha: .5 }); }
     if (S.roar > .05) { // a wave of air out of its mouth, and the dust it takes along
-      B.at('jaw', a, 0, .1, .5); const w = (r * 3.2) % 1; for (let i = 0; i < 3; i++) { const v = (w + i / 3) % 1; b.set(sin(S.yaw), 0, cos(S.yaw)).multiplyScalar(v * 1.6).add(a); style(PALE, 0xffffff, .5 * S.roar * (1 - v), .4).board('ring', b, .5 + 3 * v); }
+      B.at('jaw', a, 0, .1, .5); const w = (r * 3.2) % 1; for (let i = 0; i < 3; i++) { const v = (w + i / 3) % 1; b.set(sin(S.yaw), 0, cos(S.yaw)).multiplyScalar(v * 1.6).add(a); style(PALE, 0xffffff, .8 * S.roar * (1 - v), .35).board('ring', b, .5 + 3.6 * v); }
       style(FIRE, BRASS, .5 * S.roar, .9).board('glow', a, 1.3); for (const s of [1, -1]) { B.at('head', c, s * .23, .5, .56); style(0xff1c08, 0xffb0a0, S.heat, .9).board('glow', c, .7); }
     }
   }
@@ -109,19 +112,20 @@ export default { ids: [59], make(kit) {
         c.copy(b).sub(from).normalize(); kit.fly({ cell: 'star', at: a.copy(from).addScaledVector(c, .3), life: .12, size: 2.2, to: 3, edge: FIRE, core: 0xffffff, add: .95 }); kit.fly({ cell: 'glow', at: a, life: .2, size: 3.4, to: 1, edge: FIRE, core: HOT, add: .95 }); for (let i = 0; i < few(8); i++) puff(from, b.copy(c).multiplyScalar(5 - i * .4).add(d.set(noise(i) - .5, noise(i + 4) * .8, noise(i + 8) - .5).multiplyScalar(2.4)), .35, 1.5, .8, { edge: SMOKE, core: ASH, drag: 4 }); spark(from, few(7), 4); ringOfDust(S.x, S.y, S.z, .9, 7, 2.4); if (!kit.reduced) kit.cam?.kick?.(14);
       }
       if (s === 'peak') { const big = ev.what === 'roar'; if (ev.what === 'step') { S.land = 1; S.t = max(S.t, K * R.up); } ringOfDust(S.x, S.y, S.z, .8, big ? 16 : 14, big ? 8 : 5); if (!kit.reduced) kit.cam?.kick?.(big ? 16 : ev.what === 'stomp' ? 16 : 20); S.wave = { t: 0, r: big ? 7 : 3.2 }; }
-      if (s === 'end') { S.leave = 0; }
+      if (s === 'end' && S.leave < 0) go();
     },
     step(F, dt, H) {
       clock += dt; const mine = F.stats.skills?.includes(59); if (!B && (mine || H.courier)) { B = createCourier(kit.w || { scene: kit.scene, look: kit.look }, { low: kit.low }); B.warm(); }
       const m = H.courier; if (m && !S && !m.gone && B?.ready) begin(m, F); // the pack came in later than the spell
       if (S && B?.ready) {
-        if (S.leave < 0 && (F.result || !m && S.m !== m)) S.leave = 0; if (S.leave >= 0) leave(F, dt);
+        if (S.leave < 0 && (F.result || !m || S.m !== m)) go(); if (S.leave >= 0) leave(F, dt);
         else { const n = m ? m.n : 0; S.t = max(K * (n - 1), min(K * (n + 1.5), S.t + dt)); if (n < R.free) scene(F, dt, m); else fight(F, dt, m); }
         if (S?.wave) { const q = S.wave, u = (q.t += dt) / .55; if (u >= 1) S.wave = null; else { const w = 1 - (1 - u) * (1 - u); style(PALE, 0xffffff, .8 * (1 - u), .35).hoop('wave', S.x, S.y, S.z, q.r * w * .75, q.r * w + .15, { h1: .5 * (1 - u) + .08, times: 6 }); } }
       }
       marks(dt); fly(dt);
     },
-    clear() { hide(); skid = []; shells = []; boom = []; }, get courier() { return B; }, get now() { return S; },
+    clear() { if (S && S.leave < 0) go(); skid = []; shells = []; boom = []; },
+    get busy() { return !!S && !!B?.ready; }, after(dt) { clock += dt; leave(S.F, dt); marks(dt); }, // the fight is over, it still has to go get courier() { return B; }, get now() { return S; },
     dispose() { B?.dispose(); B = null; S = null; },
   };
 } };

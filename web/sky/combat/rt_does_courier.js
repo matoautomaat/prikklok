@@ -9,16 +9,16 @@ import { DT, clamp, disc, dist, emit, spot, trace, turn, yawTo } from './rt_spac
 
 const even = v => (Math.round(v * 65536) || 0) / 65536, ease = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
 const alive = e => !!e && e.hp > 0 && !e.peaceful;
-const NEAR = 5.4, WIDE = 1.9, FAR = 15, SPEED = 2.3, STUCK = 50;
+const NEAR = 5.2, WIDE = 1.9, FAR = 15, SPEED = 2.8, STUCK = 50, SIDES = [1.95, -1.95, 1.6, -1.6, 2.35, -2.35, 1.2, -1.2], GIANT = [1.45, -1.45, 1.15, -1.15, 1.8, -1.8, .8, -.8];
 const tell = (F, m, stage, more = {}) => emit(F, 'spell', more.to || m.p, { skill: 59, rank: m.rank, stage, element: 'physical', yaw: m.p.yaw, targets: [], at: { x: m.p.x, y: m.p.y, z: m.p.z }, ...more });
 const ground = (F, x, z, y) => { const f = F.floor(x, z, y); return Number.isFinite(f) && Math.abs(f - y) < 2 ? f : y; };
 
-// Where it stops and which way it comes: beside you, on the side with the most room; through the animals and round to its place. Before a giant it comes from behind you.
+// Where it stops and which way it comes: beside you, on the side with the most room; through the animals and round to its place. Before a giant it comes from beside and behind you, never through the lens.
 export function road(F, yaw) {
   const p = F.player, y = F.hero.land ?? p.y, big = F.enemies.some(e => alive(e) && e.boss); let post = null, side = 1, most = -1;
-  for (const o of [1.25, -1.25, 1.75, -1.75, .8, -.8, 2.4, -2.4]) { const q = trace(F, p, yaw + o, 3.9, y), room = dist(p, q); if (room > most + .3) { most = room; post = q; side = o > 0 ? 1 : -1; } if (room > 3.6) break; }
+  for (const o of [.95, -.95, 1.3, -1.3, 1.75, -1.75, 2.4, -2.4]) { const q = trace(F, p, yaw + o, 3.9, y), room = dist(p, q); if (room > most + .3) { most = room; post = q; side = o > 0 ? 1 : -1; } if (room > 3.6) break; }
   const e = alive(F.target) ? F.target : F.enemies.filter(alive).sort((a, b) => dist(p, a) - dist(p, b))[0], c = spot(p, e ? yawTo(p, e) : yaw, clamp(e ? dist(p, e) : 4, 2.9, 6));
-  const from = big ? trace(F, p, yaw + Math.PI - side * .3, 13, y) : trace(F, { x: c.x, y: ground(F, c.x, c.z, y), z: c.z }, yaw - side * 1.3, 13), mid = big ? spot(p, yaw + side * 1.75, 3.6) : { x: 2 * c.x - (from.x + post.x) / 2, z: 2 * c.z - (from.z + post.z) / 2 };
+  const from = big ? trace(F, p, yaw + side * 2.05, 13, y) : trace(F, { x: c.x, y: ground(F, c.x, c.z, y), z: c.z }, yaw - side * 1.3, 13), mid = big ? spot(p, yaw + side * 1.55, 5.2) : { x: 2 * c.x - (from.x + post.x) / 2, z: 2 * c.z - (from.z + post.z) / 2 };
   return { from, mid, post, side, face: yawTo(post, e || spot(p, yaw, 5)), big };
 }
 export function along(r, k) { // k 0..1 of the drive: fast in, and it brakes
@@ -36,14 +36,14 @@ function drive(F, m, a, n, s, T) {
 }
 
 const away = e => NEAR + (e.boss ? WIDE : 0);
-function place(F, m, e) { // beside the line from you to the animal, never on it: you keep seeing both
+function place(F, m, e) { // to the side and a little past the animal, seen from you: never on the line between you, never at your back where the lens hangs
   const you = yawTo(e, F.player), y = ground(F, e.x, e.z, e.y); let best = null, most = -1;
-  for (const k of [.95, -.95, 1.3, -1.3, .7, -.7, 1.8, -1.8]) { const q = trace(F, e, you + k * m.side, away(e), y), room = dist(q, e); if (dist(q, F.player) < 2.6) continue; if (room > most + .6) { most = room; best = { ...q, k }; } if (room > away(e) - .5) break; }
+  for (const k of e.boss ? GIANT : SIDES) { const q = trace(F, e, you + k * m.side, away(e), y), room = dist(q, e); if (dist(q, F.player) < 2.6) continue; if (room > most + .6) { most = room; best = { ...q, k }; } if (room > away(e) - .5) break; }
   return best;
 }
 function walk(F, m) {
   const p = m.p, e = m.foe; p.go = 0;
-  if (e) { const g = m.goal; if (!g || g.e !== e || Math.hypot(g.ex - e.x, g.ez - e.z) > 2.2 || dist(g, F.player) < 2.2) { const q = place(F, m, e); m.goal = q && { ...q, e, ex: e.x, ez: e.z }; } } else if (!m.goal || dist(m.goal, F.player) > 7) m.goal = { ...trace(F, F.player, F.player.yaw + 1.5 * m.side, 3.6, F.hero.land ?? F.player.y), ex: 1e9, ez: 1e9 };
+  if (e) { const g = m.goal; if (!g || g.e !== e || Math.hypot(g.ex - e.x, g.ez - e.z) > 2.2 || dist(g, F.player) < 2.2 || !m.on && dist(p, F.player) < 9 && Math.abs(turn(yawTo(F.player, p) - yawTo(F.player, e))) > 1.25 /* you went round: it stands at your back now */) { const q = place(F, m, e); m.goal = q && { ...q, e, ex: e.x, ez: e.z }; } } else if (!m.goal || dist(m.goal, F.player) > 7) m.goal = { ...trace(F, F.player, F.player.yaw + 1.5 * m.side, 3.6, F.hero.land ?? F.player.y), ex: 1e9, ez: 1e9 };
   const goal = m.goal; if (e) p.yaw = even(p.yaw + clamp(turn(yawTo(p, e) - p.yaw), -.05, .05)); if (!goal) return;
   const left = dist(p, goal); if (left < (m.on ? .15 : .9)) { m.on = false; m.stuck = 0; return; } m.on = true;
   let to = yawTo(p, goal); const me = F.player, gap = dist(p, me), ahead = turn(yawTo(p, me) - to); if (gap < 2.4 && Math.abs(ahead) < 1.4) to = yawTo(p, me) + (ahead > 0 ? -1 : 1) * 1.5; // round you, never through you

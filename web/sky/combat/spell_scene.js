@@ -12,7 +12,7 @@ export const FILM = {
   48: [[0, { yaw: PI - .55, dist: 3.9, high: .9, at: 1.35 }], [30, { yaw: PI + .3, dist: 4.4, high: 1.2, at: 1.35 }], [60, { yaw: .55, dist: 9.4, high: 3.6, at: 1.3 }], [150, null]],
   49: [[0, { yaw: PI - .5, dist: 3.7, high: .55, at: .8 }], [30, { yaw: PI - .2, dist: 3.1, high: .5, at: .8 }], [48, { yaw: .35, dist: 7.9, high: 3.7, at: .7, hold: true }], [148, { yaw: PI - .7, dist: 4.6, high: 1, at: .85 }], [196, null]],
   // Iron Courier: you whistle, the van races through, then low before the machine while it stands up, and close on its head for the roar. mark: round the machine instead of you.
-  59: [[0, { yaw: PI - .5, dist: 3.9, high: 1.1, at: 1.3 }], [22, { yaw: .25, dist: 8.2, high: 2.5, at: 1, hold: true }], [70, { yaw: PI - .5, dist: 6.6, high: .6, at: 1.7, mark: true }], [112, { yaw: PI - .3, dist: 6.9, high: .7, at: 2.6, mark: true }], [160, { yaw: PI - .22, dist: 3.9, high: 2.9, at: 3.9, mark: true }], [204, null]],
+  59: [[0, { yaw: PI - .5, dist: 3.9, high: 1.1, at: 1.3 }], [22, { yaw: .25, dist: 8.2, high: 2.5, at: 1, hold: true }], [70, { yaw: PI - .5, dist: 6.6, high: .6, at: 1.7, mark: true }], [112, { yaw: PI - .3, dist: 6.9, high: .7, at: 2.6, mark: true }], [160, { yaw: PI - .22, dist: 4.3, high: 3.1, at: 4.45, mark: true }], [204, null]],
   // Blue River: low beside you, both you and the one before you in the picture from the first tick to the last. flank: whichever side is free;
   // ahead: it looks at a place so many metres before you. On a tall picture it stands more behind you, or one of the two would fall off the side.
   53: [[0, { yaw: 1, dist: 2.7, high: .5, at: 1, ahead: 1.05, flank: true }], [44, { yaw: .9, dist: 4.9, high: 1.25, at: .9, ahead: 2.6, flank: true }], [104, null]],
@@ -56,7 +56,7 @@ export function createFilm({ camera, C, cam, near = () => [] }) {
       now.k += ((beat ? 1 : 0) - now.k) * (1 - exp(-(beat ? 9 : 4.2) * dt)); if (!beat && now.k < .012) { film = null; now.k = 0; return; }
       if (now.yaw === null) Object.assign(now, { yaw: usual, dist: flat, high: own, at: 1.2 });
       const ease = 1 - exp(-min(9, 3.2 + fresh * 9) * dt), tall = camera.aspect < .85, goal = !beat ? usual : beat.flank ? front + PI + side * beat.yaw * (tall ? .5 : 1) : front + PI + beat.yaw + (beat.dist < 7 ? aside : 0);
-      now.yaw += turn(goal - now.yaw) * ease; now.dist += ((beat ? beat.dist * (beat.flank ? (huge ? HUGE : 1) * (tall ? 1.2 : 1) : tall && beat.dist > 7 ? 1.15 : 1) : flat) - now.dist) * ease; now.high += ((beat?.high ?? own) - now.high) * ease; now.at += ((beat ? beat.at + (beat.flank && huge ? 1.5 : 0) + (beat.mark && huge ? .3 * beat.at : 0) : 1.2) - now.at) * ease; now.ahead += ((beat?.ahead || 0) - now.ahead) * ease;
+      now.yaw += turn(goal - now.yaw) * ease; now.dist += ((beat ? beat.dist * (beat.flank ? (huge ? HUGE : 1) * (tall ? 1.2 : 1) : tall ? beat.mark ? 1.3 : beat.dist > 7 ? 1.15 : 1 : 1) : flat) - now.dist) * ease; now.high += ((beat?.high ?? own) - now.high) * ease; now.at += ((beat ? beat.at + (beat.flank && huge ? 1.5 : 0) + (beat.mark && huge ? .3 * beat.at : 0) : 1.2) - now.at) * ease; now.ahead += ((beat?.ahead || 0) - now.ahead) * ease;
       if (!beat?.hold) mid.lerp(beat?.mark && road ? me.set(road.post.x, road.post.y, road.post.z) : me.set(p.x, p.y, p.z), 1 - exp(-7 * dt));
       // never through a wall or a hill: the arm gets shorter, as with cam.follow
       let d = now.dist; const x = sin(now.yaw), z = cos(now.yaw);
