@@ -106,7 +106,7 @@ export function refused(F, id, aim) {
   if (!usesNow(F, id)) return 'short';
   const two = refusedTwo(F, id, s, within); if (two) return two; // SPELLS-TWO
   if ([1, 43, 46].includes(id) && !reachable(F, e, s.reach)) return 'far';
-  if (id === 55 && h.mirror && !h.mirror.gone) return 'again'; // MIRROR: exactly one
+  if (id === 55 && h.mirror?.all.some(m => !m.gone)) return 'again'; // MIRROR: three, never more
   if (id === 59 && h.courier) return 'again'; // COURIER: exactly one
   if (id === 46 && e.again > F.t || id === 19 && h.cloud || id === 1 && h.storm) return 'again';
   if ((id === 20 || id === 28 || id === 9) && h.hover) return 'again';
@@ -225,7 +225,7 @@ const STEPS = {
       const road = lane(a.from, a.yaw, far + .6, s.width);
       a.list = foesOf(F).filter(e => contains(e.boss ? { ...road, range: far + BIG, width: s.width + BIG } : road, e) && F.visible(a.from, e))
         .sort((x, y) => dist(a.from, x) - dist(a.from, y)).slice(0, s.targets);
-      a.met = 0;
+      a.met = 0; a.been = [];
       tell(F, 21, 'start', p, { reach: far, yaw: a.yaw });
       emit(F, 'dodge', p, { element: 'wind', skill: 21, yaw: a.yaw });
     }
@@ -241,8 +241,8 @@ const STEPS = {
     p.x = q.x; p.z = q.z; p.vx = p.vz = 0; if (p.ground) p.y = q.y;
     const gone = dist(a.from, p);
     for (const e of a.list) {
-      if (e.met21 === a || !alive(e) || dist(a.from, e) > gone + .7) continue;
-      e.met21 = a;
+      if (a.been.includes(e) || !alive(e) || dist(a.from, e) > gone + .7) continue;
+      a.been.push(e); // on the blow, not on the animal: you and your copies (55) can run through it at the same time
       const off = Math.sin(turn(yawTo(a.from, e) - a.yaw)) * dist(a.from, e), middle = Math.abs(off) <= .45 + (e.boss ? BIG / 2 : 0);
       tell(F, 21, 'pulse', e, { targets: [e.id], middle, yaw: a.yaw });
       const power = s.power * (a.met++ ? s.others : 1) * (middle ? 1 : .5);
