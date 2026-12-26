@@ -45,6 +45,11 @@ export function createFinds({ store, t, icon, save }) {
     const see = q.area !== 'moon' || !save?.areas || save.areas.includes(q.area) || q.push || q.run, key = 't.' + q.area, n = q.push + q.run;
     return `<button type="button" class="fd-row ${n === 2 ? 'is-full' : ''}" data-fd="${key}" aria-expanded="${sel === key}"><b>${esc(see ? t('area.' + q.area) : t('hidden'))}</b><span class="fd-bar"><i style="width:${n * 50}%"></i></span><em>${n}/2</em><span class="fd-ch"><i class="${q.push ? 'is-on' : ''}">${icon('hand')}</i><i class="${q.run ? 'is-on' : ''}">${icon('flag')}</i></span></button>${sel === key && see ? `<p class="fd-note">${icon(q.push ? 'check' : 'hand')}<span>${esc(t('trial.boards') + ': ' + t(q.push ? 'trial.done' : 'trial.wait'))}</span></p><p class="fd-note">${icon(q.run ? 'check' : 'flag')}<span>${esc(t('trial.runs') + ': ' + (q.best ? t('trial.mine', { s: time(q.best) }) : t('trial.wait')))}</span></p>` : ''}`;
   }
+  // the castle: how deep you came in The Hundred Wicks, and before that in the Lantern Deep
+  function castle(s) {
+    const d = s.wicks?.best?.depth | 0, old = s.depths?.best | 0, zh = t.lang === 'zh', line = (a, b) => `<p class="fd-note">${icon('lantern')}<span>${esc(a)}: ${esc(b)}</span></p>`; if (!d && !old) return '';
+    return `<h2 class="dx-h">${zh ? '百烛城' : 'The Hundred Wicks'}</h2>${d ? line(zh ? '最佳' : 'Best', zh ? `第${Math.floor(d / 4) + 1}层第${d % 4 + 1}厅` : `stage ${Math.floor(d / 4) + 1}, hall ${d % 4 + 1}`) : ''}${old ? line(zh ? '从前，灯笼深境' : 'Before, Lantern Deep', zh ? `第${old}层` : `floor ${old}`) : ''}`;
+  }
   function wearNote(q) { return q.got ? t('find.mine') : q.trophy ? trophyNote(t, q) : q.cats ? t('find.at', { n: q.cats }) : q.who ? t('find.of', { name: of(PERSON[q.who].name) }) : t('find.in', { area: known(q.area, areaOf(S(), q.area)) ? t('area.' + q.area) : t('hidden') }); }
   return {
     count: () => countFinds(S()),
@@ -58,7 +63,7 @@ export function createFinds({ store, t, icon, save }) {
         <h2 class="dx-h">${esc(t('clothes'))}<small>${W.filter(x => x.got).length}/${W.length}</small></h2><div class="fd-grid">${W.map(x => cell('w.' + x.id, x.got, shapeOf(x.id), x.got ? of(wearName(x.id)) : '?')).join('')}</div>${w ? note((w.got ? of(wearName(w.id)) + '. ' : '') + wearNote(w), 'is-pick') : ''}
         ${P.length ? `<h2 class="dx-h">${esc(t('find.people'))}<small>${P.filter(x => x.got).length}/${P.length}</small></h2><div class="fd-grid">${P.map(x => cell('p.' + x.id, x.got, x.secret && !x.got ? '' : bustOf(x.id), x.got ? of(PERSON[x.id].name) : x.secret ? '???' : '?')).join('')}</div>${q ? note(q.got ? t('find.play', { name: of(PERSON[q.id].name) }) : q.secret ? '???' : of(MEET[q.id]) || of(CHEST[TREASURES.find(c => c.people === q.id)?.id]), 'is-pick') : ''}` : ''}
         <h2 class="dx-h">${esc(t('temples'))}<small>${TM.filter(x => x.lit).length}/${TM.length}</small></h2>${TM.map(temple).join('')}
-        <h2 class="dx-h">${esc(t('trial.list'))}<small>${TR.reduce((k, q) => k + q.push + q.run, 0)}/${TR.length * 2}</small></h2>${TR.map(trial).join('')}</div>`;
+        <h2 class="dx-h">${esc(t('trial.list'))}<small>${TR.reduce((k, q) => k + q.push + q.run, 0)}/${TR.length * 2}</small></h2>${TR.map(trial).join('')}${castle(s)}</div>`;
     },
     tap(e) { const k = (e?.target ?? e)?.closest?.('[data-fd]')?.dataset.fd ?? e?.fd; if (!k) return false; sel = sel === k ? null : k; return true; },
   };

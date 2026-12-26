@@ -53,6 +53,7 @@ const four = B => B.body?.form.rig.by.fr1 !== undefined;
 export function clipOf(B, e) {
   const id = e.cue?.id;
   if (id === 'snap') return snap;
+  const mine = id && B.body?.form.acts?.['blow_' + id]; if (mine) return mine; // WICKS: the demons carry their own clips in echo/beasts/<id>.js
   if (id !== 'wick' && id !== 'ram') return ownClip(B, e);
   const foot = four(B) ? 'f' : 'h', lock = e.cue.lock;
   return clips[foot + lock] ||= scrape(foot, lock);
