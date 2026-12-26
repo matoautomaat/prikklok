@@ -12,6 +12,10 @@
   Made small and put on our own skeleton by `art/sky/beach_men.py`.
 - **Thunder Wyrm** (`web/sky/assets/spell/wyrm.pack`, `wyrm.webp`): the head was made with a 3D generator for this game and then simplified and repainted
   by `art/sky/thunder_wyrm.py`, which also makes the body. Its strike also plays two recordings of Arc Lightning (above); all other sounds are worked out in the game.
+- **Kite Weather** (`web/sky/assets/song/kite.mp3`): the song of the dance of that name. Melody, chords, drums and the wordless voice were written for this game and are worked out as numbers by
+  `art/sky/kite_song.py` (numpy, scipy, ffmpeg); no recording, no sample. The steps (`web/sky/echo/dance_kite.js`) are our own too.
+- **Big Fan** (`web/sky/assets/song/fan.mp3`): the song of that dance. Tune, drums, plucked strings and the shout were written for this game and are worked out as numbers by `art/sky/fan_song.py`;
+  no recording, no sample. The steps (`web/sky/echo/dance_fan.js`) are our own.
 - **Coral Nights** (`web/sky/assets/music/coral_nights.mp3`), the track of the DJ on Coral Beach: our own melody, chords, rhythm and sounds, all worked out
   by `art/sky/music/coral_nights.py` (Python with numpy and scipy, packed with ffmpeg). No recordings, no samples and nothing of an existing song; the voices are made by the script too and sing no words.
   `art/sky/music/listen.py` measures it: loudness, spectrum, a small speaker, the seam of the loop.
