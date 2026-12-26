@@ -8,7 +8,7 @@ import { assist, companion } from './rt_assist.js';
 import { enemy, foes } from './rt_threats.js';
 import { away, jobs } from './rt_brain.js'; // BRAIN
 import { runFields } from './rt_hits.js';
-import { stepSpells, chargeStart } from './rt_spells.js'; // SPELLS
+import { stepSpells, chargeStart, finish } from './rt_spells.js'; // SPELLS
 import { needOf, storeOf } from '../echo/rules/spells.js'; // BAG
 import { carryIn } from './rt_carry.js'; // CARRY
 import { tricks } from './rt_tricks.js'; // REWARD
@@ -53,6 +53,7 @@ export function createCombat({ player, enemies, companions = [], stats = {}, see
       F.events.length = 0;
       if (F.result) return F.result;
       F.t = ++F.frame * DT;
+      if (F.finale) { finish(F); if (F.result) { F.warnings.length = F.fields.length = 0; return F.result; } } // FINALE (rt_finale.js): its film is over, the last blow falls
       if (input.escape || F.frame >= stepsOf(F) && !F.practice || !F.practice && !horde && away(F, input)) { // HANDS: the practice figure (practice.js) has no end of its own
         F.warnings.length = F.fields.length = 0;
         F.result = 'escape';
@@ -60,12 +61,12 @@ export function createCombat({ player, enemies, companions = [], stats = {}, see
       }
       seek(F, input);
       assist(F, input);
-      playHero(F, input);
-      stepSpells(F);
-      runFields(F);
-      foes(F);
+      playHero(F, input); if (F.finale) return null; // FINALE: from here nothing moves until its film is over
+      stepSpells(F); if (F.finale) return null;
+      runFields(F); if (F.finale) return null;
+      foes(F); if (F.finale) return null;
       rhythm(F); // BEAT
-      tricks(F); // REWARD
+      tricks(F); if (F.finale) return null; // REWARD
       if (horde) { F.horde.gifts(); F.horde.step(); } // WICKS
       if (F.result) F.warnings.length = F.fields.length = 0;
       return F.result;
