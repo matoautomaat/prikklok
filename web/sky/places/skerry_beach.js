@@ -50,6 +50,6 @@ export const BEACH_TEXTS = {
   'area.sk_beach': ['Coral Beach', '珊瑚海滩'], 'bc.sign': ['Coral Beach', '珊瑚海滩'],
   'bc.ice': ['Ice cream', '冰淇淋'], 'bc.ice1': ['Strawberry', '草莓'], 'bc.ice2': ['Mango', '芒果'], 'bc.ice3': ['Coconut', '椰子'], 'bc.stick': ['Take a skewer', '拿一串烤串'], 'bc.lie': ['Lie down', '躺下'], 'bc.up': ['Get up', '起来'],
   'bc.dance': ['Dance along', '一起跳'], 'bc.hit': ['Hit!', '击球！'], 'bc.row': ['{n} in a row!', '连续 {n} 球！'], 'bc.court': ['The ball comes to you: tap when it is there', '球会飞向你，到了就点一下'], 'bc.back': ['Far enough! The waves bring you back.', '够远啦！海浪把你送回来。'],
-  'bc.yum': ['Mmm!', '真好吃！'], 'bc.guard': ['Lifeguard', '救生员'], 'bc.talk': ['Talk', '聊聊'], 'bc.g1': ['The sea is warm today. Up to the buoys is fine!', '今天海水很暖，游到浮标那里没问题！'], 'bc.g2': ['Best view of the beach is up here.', '这里看海滩最美。'],
+  'bc.yum': ['Yum!', '真好吃！'], 'bc.light': ['Light feet on the sand!', '踩沙滩更轻快啦！'], 'bc.eat': ['Eat', '吃'], 'bc.sit': ['Sit down', '坐下'], 'bc.guard': ['Lifeguard', '救生员'], 'bc.talk': ['Talk', '聊聊'], 'bc.g1': ['The sea is warm today. Up to the buoys is fine!', '今天海水很暖，游到浮标那里没问题！'], 'bc.g2': ['Best view of the beach is up here.', '这里看海滩最美。'],
   'bc.m0': ['Hey! Enjoy the sun!', '嗨！好好晒太阳！'], 'bc.m1': ['Come and play with us!', '来跟我们一起打球吧！'], 'bc.m2': ['Hungry? The skewers are ready!', '饿了吗？烤串好啦！'], 'bc.m3': ['What a sunset, right?', '夕阳真美，对吧？'], 'bc.m4': ['Dance with us!', '一起跳舞吧！'],
 };
