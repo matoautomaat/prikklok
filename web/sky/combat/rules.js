@@ -22,7 +22,7 @@ export { contains } from './rt_space.js';
 export { STARTER, SKILLS, REACTIONS } from './rt_skills.js';
 
 export const MAX_STEPS = 4 * 60 * 60, SHORT = 2 * 60 * 60; // Four active minutes with a giant that fights in three acts (RHYTHM: it rests, so it takes longer) or a lord of the Demon Castle, two with any other animal: what the service can check quickly, also on the mountain.
-export const stepsOf = F => F.horde?.keep && F.horde.boss ? MAX_STEPS : (GIANTS[F.primary?.boss] || actsOf(F.primary)) && F.primary.life === undefined ? MAX_STEPS : SHORT; // life: a room of Lantern Deep
+export const stepsOf = F => F.horde?.keep && F.horde.boss ? MAX_STEPS : GIANTS[F.primary?.boss] && F.primary.life === undefined ? MAX_STEPS : SHORT; // life: a room of Lantern Deep
 
 const defaults = {
   hp: 100, level: 1, attack: 1, defence: 0, crit: .05, critDamage: 1.5, attackSpeed: 1, speed: 1, cdr: 0, elemental: 0,
