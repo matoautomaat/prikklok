@@ -9,6 +9,8 @@ export function createAir(kit) {
     if (k < .01) return; f.copy(kit.back).negate(); f.y = 0; f.normalize(); r.set(-f.z, 0, f.x); const p = kit.p, e = kit.camera.position, far = Math.hypot(e.x - p.x, e.z - p.z) + 9;
     kit.style(high, high, .66 * k, 0); wall(far, p.y - .5, p.y + 5, 70, 0, .8); wall(far, p.y + 5, p.y + 60, 70, .8, 1);
     kit.style(low, low, .3 * k, .85); wall(far - 1, p.y - 1, p.y + 5, 70, 0, 1); wall(far - 1, p.y + 5, p.y + 22, 70, 1, 0);
-    kit.style(high, high, .5 * k * earth, 0).flat('glow', x, y, z, r0 * 2, 0, .035); kit.flat('glow', x, y, z, r0 * 4.2, 1, .03); // the ground round them darkens, so that light on it shows
+    // The ground round them darkens, so that light on it shows; only a little where a slope or a ravine would cut it off with a hard edge.
+    const wide = r0 * 1.7; let flat = 1; for (let i = 0; i < 8; i++) { const t = i * Math.PI / 4; if (!kit.solid(x + Math.sin(t) * wide, z + Math.cos(t) * wide, y)) flat = .25; }
+    kit.style(high, high, .6 * k * earth * flat, 0).flat('glow', x, y, z, wide, 0, .07);
   };
 }

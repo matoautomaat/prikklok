@@ -45,11 +45,11 @@ test('everybody has a first wand: a new save, and an old one once, also not agai
 test('Falling Star: the great bolt breaks into sparks for two others', () => {
   const l = run(make({ perk: 'comet' }, [{ z: 3 }, { z: 4, x: 4 }, { z: 4, x: -4 }]), 120, hold), s = hits(l).filter(e => e.to.id !== 'e0'); assert.deepEqual(new Set(s.map(e => e.to.id)), new Set(['e1', 'e2']));
 });
-test('as strong as a sword and a staff: with the weapon alone within a tenth, for every person', () => {
+test('as strong as a sword within a tenth, with the weapon alone, for every person, and not behind a staff', () => {
+  // A staff hits a little softer since HEAVY (spells.js), because its fights end soonest; whole fights: tools/tree-force.mjs and realtime-kinds.test.mjs.
   for (const [level, tier] of [[1, 0], [25, 3], [45, 5]]) for (const who of ['own', 'lan', 'xin', 'bo']) {
     const o = { spells: false, seed: 11 }, w = force('wand' + tier, who, level, o), sword = force('sword' + tier, who, level, o), staff = force('staff' + tier, who, level, o);
-    const mid = (sword + staff) / 2; assert.ok(w / sword > .9 && w / sword < 1.1 && w / mid > .9 && w / mid < 1.1, // a staff itself falls a tenth behind a sword at the top
-       [who, level, w / sword, w / staff].join(' '));
+    assert.ok(w / sword > .9 && w / sword < 1.1 && w / staff > .9, [who, level, w / sword, w / staff].join(' '));
   }
 });
 

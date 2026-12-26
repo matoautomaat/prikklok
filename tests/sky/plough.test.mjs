@@ -69,8 +69,9 @@ test('who runs away is let go: no win, no loss', async () => {
   const s = await account(), d = await begin(s); for (let i = 0; i < 1800 && !d.F.result; i++) { const p = d.F.player, y = Math.atan2(16 - p.x, 5 - p.z); d.advance({ x: Math.sin(y), z: Math.cos(y) }); d.F.hero.hp = d.F.hero.max; }
   assert.equal(d.F.result, 'escape');
 });
+// 40 seeds, not 4: any change of rounding moves the luck. Before the skill tree came in a slow player won 28, 32 and 37 of 40, an ordinary one all.
 test('an ordinary player of about its level wins well within the time, a slow one too', async () => {
-  for (const level of [10, 12, 15]) for (const who of ['normal', 'slow']) { let won = 0; for (const seed of [1, 2, 3, 4]) { const F = human(await begin(await account(level)), { ...PEOPLE[who], seed }); if (F.result === 'win') { won++; assert.ok(F.frame < 100 * 60 && F.frame > 30 * 60, who + ' ' + F.frame / 60); } } assert.ok(won >= 3, `${level} ${who} ${won}/4`); }
+  for (const level of [10, 12, 15]) for (const who of ['normal', 'slow']) { let won = 0; for (let seed = 1; seed <= 40; seed++) { const F = human(await begin(await account(level)), { ...PEOPLE[who], seed }); if (F.result === 'win') { won++; assert.ok(F.frame < 100 * 60 && F.frame > 30 * 60, who + ' ' + F.frame / 60); } } assert.ok(won >= (who === 'normal' ? 39 : 27), `${level} ${who} ${won}/40`); }
 });
 test('its longest fight stays cheap for the service', async () => {
   const s = await account(); await s.do('lair', { id }); const a = await ask(s), setup = { ...a.setup, stats: { ...a.setup.stats, maxHP: 1e7, max: 1e7, health: 1e7, hp: 1e7, attack: .02 } }; let sent;

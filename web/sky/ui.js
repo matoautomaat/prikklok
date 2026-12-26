@@ -78,7 +78,7 @@ export function createUI(root, t) {
   const cloud = mk('sky-cloud'), views = { load, wrong }, layers = mk('sky-layers'); root.append(hud, hint, layers, cloud, load, wrong, turn); let at = null;
 
   // ------------------------------------------------------------ taps
-  const click = e => { const b = e.target.closest?.('[data-do]'); if (!b || !root.contains(b)) return; on.tap(); on[b.dataset.do](b.dataset.v, b); };
+  const click = e => { const b = e.target.closest?.('[data-do]'); if (!b || !root.contains(b)) return; on.tap(); on[b.dataset.do]?.(b.dataset.v, b); };
   root.addEventListener('click', click);
 
   const api = {

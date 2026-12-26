@@ -21,7 +21,7 @@ function pilot(F) {
   const { frame, player, primary, hero } = F;
   const dx = player.x - 53.5, dz = player.z + 19.5;
   const sign = Math.floor(frame / 1100) % 2 ? -1 : 1;
-  const radius = 3.1 + .52 * Math.cos(frame / 145);
+  const radius = 3.3 + .52 * Math.cos(frame / 145);
   const inward = Math.atan2(Math.hypot(dx, dz) - radius, 1.4);
   const w = F.warnings[0];
   const dodge = !!w && !w.started && w.progress >= .91 && w.progress < .94 && !hero.dodgeCd;
@@ -33,8 +33,7 @@ function pilot(F) {
   let skill = 0;
   if (frame % 1200 === 33 || frame % 1200 === 160) skill = 23; // the line round you, on and off again
   else if (frame % 800 === 265) skill = 19;                   // levitate
-  else if (fire && frame % 850 === 179) skill = 1;            // electrocute
-  else if (fire && frame % 1200 === 567) skill = 16;          // a cut that repeats itself
+  else if (frame % 850 === 179 || frame % 425 === 390) skill = 1; // lightning, also where the cut that repeats itself was
   return {
     x: Math.sin(angle) * strength, z: Math.cos(angle) * strength, dodge, skill,
     // Start locked on, then track the moving boss independently of the left stick.
@@ -99,7 +98,7 @@ async function run(t, noisy) {
   });
   t.after(() => store.close());
   await store.do('start', { species:'porsela' });
-  for (const choice of [{ equip:'offhand0' }, { equip:'bow0' }, { spec:5 }, { skills:[1,23,19,16] }]) {
+  for (const choice of [{ equip:'offhand0' }, { equip:'bow0' }, { spec:5 }, { skills:[1,23,19] }]) {
     await store.do('hero', choice);
   }
   const { floor } = combatGround(C);
@@ -139,7 +138,7 @@ async function run(t, noisy) {
   assert.equal(F.player.dead, 0);
   assert.ok(moving >= 6900 && distance > 500, 'continuous movement on the island');
   assert.ok(counts.swing > 35 && counts.dodge > 25 && counts.cast > 12);
-  assert.deepEqual(casts, new Set([1, 16, 19, 23]));
+  assert.deepEqual(casts, new Set([1, 19, 23])); // three of your own; the fourth waits
   assert.equal(counts.phase, 2); assert.equal(helped, 0, 'no animal of yours does anything in the fight'); // it used to be the water friend that made the boss wet
   assert.equal(F.primary.phase, 3);
   assert.ok(F.primary.hp > 0 && F.hero.hp > 0);

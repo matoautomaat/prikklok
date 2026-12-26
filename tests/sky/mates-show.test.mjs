@@ -46,8 +46,9 @@ async function rig({ tier = 'medium', state = STATE, friends = 1 } = {}) {
 }
 
 test('he carries his own weapon and shield: at rest on hip and arm, in a fight in the hand, and another one when he changes', async () => {
-  const R = await rig(), q = R.L[0], B = q.F.c.bones; R.go(0.5); assert.equal(R.named('scabbard')[0].parent, B.hips); assert.equal(R.named('shield')[0].parent, B.upperarm_l); assert.equal(R.named('katana')[0].parent, B.hips);
-  R.fight(q); R.go(1.5); assert.equal(R.named('katana')[0].parent, B.hand_r); assert.equal(R.named('shield')[0].parent, B.forearm_l); q.G = null; R.go(5); assert.equal(R.named('katana')[0].parent, B.hips, 'and back again');
+  const R = await rig({ state: { ...STATE, hero: { ...HERO, gear: { ...HERO.gear, weapon: 'sword3' } } } }), q = R.L[0], B = q.F.c.bones; R.go(0.5); assert.equal(R.named('scabbard')[0].parent, B.hips); assert.equal(R.named('shield')[0].parent, B.upperarm_l); assert.equal(R.named('sword')[0].parent, B.hips);
+  R.fight(q); R.go(1.5); assert.equal(R.named('sword')[0].parent, B.hand_r); assert.equal(R.named('shield')[0].parent, B.forearm_l); q.G = null; R.go(5); assert.equal(R.named('sword')[0].parent, B.hips, 'and back again');
+  q.S.wear(STATE); meet(q.F.P, q.S.hi()); R.go(0.5); assert.equal(R.named('katana')[0].parent, B.hips); assert.equal(R.named('shield').length, 0, 'BAG: a katana needs both hands, his shield rests in his bag');
   q.S.wear({ ...STATE, hero: { ...HERO, gear: { weapon: 'bow2' } } }); meet(q.F.P, q.S.hi()); R.go(0.5); assert.equal(R.named('katana').length + R.named('shield').length, 0); assert.equal(R.named('bow')[0].parent, B.chest); q.F.P.gear = null; R.go(0.1); assert.equal(R.named('bow').length, 0, 'an old page says nothing: empty hands');
   R.V.dispose();
 });
@@ -91,4 +92,10 @@ test('every spell there is, every weapon, and one that nobody knows yet: always 
 
 test('it can touch no fight, no save and no line', () => {
   for (const f of ['show', 'magic', 'walk', 'sound']) { const s = readFileSync(new URL(`../../web/sky/echo/mates_${f}.js`, import.meta.url), 'utf8'), im = s.split('\n').filter(l => /^import/.test(l)).join(); for (const k of ['rules.js', 'store', 'save', 'integration', 'together.js', 'rt_hits']) assert.ok(!im.includes(k), f + ' ' + k); assert.ok(!/localStorage|\bfetch\(|W\.ev\b/.test(s), f); }
+});
+
+test('Bear heart: a friend has the same bear of light behind him as long as it lasts, one figure, and it goes with him', async () => {
+  const R = await rig({ tier: 'low' }), q = R.L[0], bear = () => R.w.scene.getObjectByName('spirit-bear'); R.go(0.3); assert.ok(!bear(), 'nothing is made before it is needed');
+  R.fight(q, { skills: [40], ranks: { 40: 1 } }, (n, G) => { if (n === 1) G.hero.charge[40] = 999; return { skill: n === 20 ? 40 : 0 }; }); let up = 0; R.go(6, () => { if (bear()?.visible && q.F.fight?.hero.rage) up++; }); assert.ok(up > 90, 'seen ' + up);
+  R.V.hide(); assert.ok(!bear().visible); R.go(0.5); assert.ok(bear().visible); R.V.drop(q.F); assert.ok(!bear(), 'gone with him'); R.V.dispose();
 });

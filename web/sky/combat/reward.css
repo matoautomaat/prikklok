@@ -100,6 +100,7 @@
 .sky .rt .rt-won.rt-won .rt-won-wear { position:relative; grid-column:2; grid-row:1/span 2; min-height:28px; min-width:58px; padding:0 11px; font-size:12px }
 .rt-won.rt-won .rt-won-others .rw-gem { width:20px; height:20px } .rt-won.rt-won .rt-won-others q,.rt-won.rt-won .rt-won-others s { display:none !important }
 .rt-won.rt-won .rw-next { padding-top:4px } .sky .rt .rt-won.rt-won .rt-won-go { min-height:28px; font-size:12px }
+.sky .rt .rt-won.rt-won .rt-won-go[data-learn] { min-width:62px; position:relative } .rt-won .rt-won-go[data-learn]::after { content:''; position:absolute; inset:-8px -4px } /* BAG */
 
 /* The same pieces in the journal. */
 .rw-top { display:flex; flex-wrap:wrap; align-items:center; gap:4px 14px; margin-bottom:12px; font:600 14px/1.35 var(--sans) } .sky .rt-sheet .rw-top p { flex:1 1 230px; margin:0 } .rw-top small { flex-basis:100% }

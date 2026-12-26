@@ -5,7 +5,7 @@ import { Math } from '../combat/rt_exact.js'; // the same last digit on every ph
 const { PI, max, min } = Math;
 export const SEA_Y = -.5, DEEP = -1.72, OUT = 17; // how high the sea lies, its flat bed, and how far out you can swim (metres from the shore)
 export const BOX = { x0: -92, x1: -31, z0: 39, z1: 86 }; // the peaceful place: no wild animal comes in here
-export const BLOBS = [[-60, 52, 28], [-42, 56, 19], [-79, 54, 18], [-60, 66, 22], [-44, 68, 16], [-76, 68, 16]];
+export const BLOBS = [[-60, 52, 28], [-42, 56, 19], [-79, 54, 18], [-60, 66, 22], [-44, 68, 16], [-76, 68, 16], [-80, 71, 15]];
 export const WAY = [[-1, 40.4], [-9, 41.6], [-18, 41.8], [-28, 42], [-36, 43.2], [-41, 45]];
 export const SIGN = { x: -3.6, z: 37.7, yaw: .75 }; // the board at the wharf
 export const shoreOf = x => { const u = (x + 60) / 28; return 63 + 4 * u * u; }; // the line of the water: a bay
@@ -13,7 +13,9 @@ export const COURT = { x: -60, z: 52, hx: 7, hz: 3.6 }; // the net stands across
 export const CART = { x: -46, z: 45.6, yaw: .3 }, GRILL = { x: -72.5, z: 45.4, yaw: .25 }, STAGE = { x: -84, z: 49.5, yaw: PI / 2 - .25, y: .5 }, FIRE = { x: -76.5, z: 57.6 }, TOWER = { x: -51, z: 59, yaw: 0, y: 2.6 }, RACK = { x: -37.4, z: 51, yaw: -1.2 }, CASTLE = { x: -56.4, z: 60.4 };
 export const FLOOR = { x: -78.4, z: 51.2, r: 4.2 }; // where people dance
 export const BEDS = [[-46.4, 59.4, .1], [-44, 59.7, .06], [-39.6, 60, -.1], [-66.4, 59.2, 0], [-68.9, 59.3, .05]]; // x, z, yaw: the foot end looks at the sea
-export const TOWELS = [[-55.2, 57.6, .15, 0], [-63.4, 58.7, -.12, 1], [-71.8, 60.2, .1, 2], [-34.8, 58.8, .12, 1]];
+export const TOWELS = [[-55.2, 57.6, .15, 0], [-63.4, 58.7, -.12, 1], [-71.8, 60.2, .1, 2], [-34.8, 58.8, .12, 1], [-47.6, 54.4, .25, 0], [-42.6, 51.8, -.2, 3], [-70.2, 52.6, .1, 4], [-73.6, 60.9, -.1, 0], [-60.4, 58.9, .2, 2]];
+export const PIER = { x: -81.4, hx: 1.1, ramp: 60.6, z0: 63, z1: 75, end: 1.7, y: .3 }; // from the sand over the water, a square with a roof at its end
+export const STALLS = [[-56.2, 40.6, 0], [-77.4, 40.7, .1]], FENCES = [[-57.5, 46.1, -52.6, 46.1], [-68.4, 45.9, -63.8, 45.9]], RESCUE = [-48.6, 58.2, .5]; // stalls and fences: [x, z, yaw], [x0, z0, x1, z1]
 export const HAMMOCK = { x: -39.2, z: 55.6, yaw: .1, hx: 1.9 }, PALMS = [['tree_round', -37.3, 55.4], ['tree_round', -41.1, 55.8], ['tree_round', -88, 55], ['tree_round', -86.5, 44.5], ['tree_round', -35.5, 46.4], ['tree_round', -66.5, 42], ['tree_round', -53, 41.6]];
 const smooth = k => { k = max(0, min(1, k)); return k * k * (3 - 2 * k); };
 // how much lower the ground lies than the grass: from the boulevard softly down to the water, and on down to the bed
@@ -34,6 +36,11 @@ export function layBeach(K, C, at) {
   for (const [q, hx, hz, h, name] of [[CART, 1.05, .55, 1.1, 'cart'], [GRILL, .95, .4, .95, 'grill']]) K.box(q.x, at(q.x, q.z) + h, q.z, hx, hz, { ...none, yaw: q.yaw, h: h + .3, name });
   for (const s of [-1, 1]) post(COURT.x, COURT.z + s * (COURT.hz + .5), .12, 2.5, 'net'); // the net itself lets you through: nobody gets stuck in it
   K.box(STAGE.x, STAGE.y, STAGE.z, 3, 1.9, { ...none, yaw: STAGE.yaw, h: STAGE.y + .6, name: 'stage' });
+  // the pier: you walk to its end and jump in; under it you can swim
+  { const P = PIER; Object.assign(K.ramp(P.x, (P.ramp + P.z0) / 2, P.hx, (P.z0 - P.ramp) / 2, at(P.x, P.ramp), P.y, { ...none, h: .3, name: 'pier' }), { ux: 0, uz: 1 }); K.box(P.x, P.y, (P.z0 + P.z1) / 2, P.hx, (P.z1 - P.z0) / 2, { ...none, h: .2, name: 'pier' }); K.box(P.x, P.y, P.z1 + P.end, P.end, P.end, { ...none, h: .2, name: 'pier' }); }
+  for (const [x, z, yaw] of STALLS) K.box(x, at(x, z) + 1.1, z, 1.35, .75, { ...none, yaw, h: 1.4, name: 'stall' });
+  for (const [x0, z0, x1, z1] of FENCES) K.box((x0 + x1) / 2, at((x0 + x1) / 2, z0) + .6, z0 - .2, (x1 - x0) / 2, .3, { ...none, h: .9, name: 'fence' });
+  post(RESCUE[0], RESCUE[1], .3, 1.5, 'rescue');
   post(SIGN.x, SIGN.z, .12, 1.8, 'sign');
   // the tower: a floor on legs, and a broad stair behind it
   K.box(TOWER.x, TOWER.y + at(TOWER.x, TOWER.z), TOWER.z, 1.35, 1.35, { ...none, h: .3, name: 'tower' }); C.towerY = TOWER.y + at(TOWER.x, TOWER.z);

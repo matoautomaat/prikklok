@@ -1,6 +1,8 @@
 // Wolkentuin: the traveller's own page. Equipment belongs here, never in the creatures' bag.
 // The browser and the Echo function use these same tables for comparisons and actual combat.
-import { CLASSES, SPELLS, STARTER_SETS, classOf, mayCarry, opensAt, ownsSpell, playSet, rankOf, usesOf } from './spells.js';
+import { TWO, HEAVY, HANDS, KINDS, PLACES, holds, keep, playKit, swapKit, fits, gifts, judge, rankIn, upsOf, forWho, AFFINITY, PERSONS, mayUse, setFor } from './spells.js'; // BAG
+export { AFFINITY, PERSONS, ownerOf, mayUse, setFor } from './spells.js';
+import { SPELLS, STARTER_SETS, mayCarry, opensAt, ownsSpell, rankOf, usesOf } from './spells.js';
 import { TRICKS, STEPS, improvePrice, makePrice, winDust } from './forge.js';
 export const SLOTS = {
   weapon: ['Weapon', '主手'], offhand: ['Shield', '副手'], helmet: ['Helmet', '头盔'], chest: ['Armor', '胸甲'],
@@ -54,7 +56,7 @@ const HANDLING = {
   dual: ['Follow up your first hit right away. Each strike alone is lighter.', '出招更快，单次伤害较低。'],
   katana: ['Critical hits come more often and hit harder.', '更容易打出暴击，暴击伤害也更高。'],
   spear: ['Keep your distance with the long point and walk around an attack faster.', '长枪可拉开距离，移速提升方便绕开攻击。'],
-  staff: ['Your normal attacks shoot lightning. Try it with a water friend.', '普通攻击发射雷电。试试带上水系伙伴。'],
+  staff: ['Your strikes shoot lightning from far away.', '普通攻击会从远处射出雷电。'],
   bow: ['Hit several targets in one line, up to ten meters away.', '箭矢可同时击中十米内同一直线上的目标。'],
   hammer: ['A heavy blow up close. A blow against you shakes you less.', '近身重击，受击时不易失衡。'],
   gauntlets: ['Fight up close and win health back with fast strikes.', '贴身快攻，命中时回复生命。'],
@@ -118,6 +120,9 @@ export function heroOf(state) {
     // catches and raijinCaught: how it went before the wild hunts, kept as they are. friends: who came along by itself since then,
     // also before there was a page like this (habitat.js).
     spec: 0, form: false, sovereign: false, quest: 0, dust: 0, wins: 0, catches: 0, friends: Object.values(state?.homes ?? {}).reduce((n, h) => n + (h?.n | 0), 0), raijinCaught: false, bosses: {}, discoveries: [], goal: null, plus: {},
+    // BAG. tree: what you learned (spells.js), kits: the spells of every kind of weapon you do not hold. An older save
+    // has neither: read h.tree || {} and h.kits || {}. v: the service that saved it last knows them.
+    tree: {}, kits: {}, v: 2,
   };
 }
 const GROWS = .2; // every step makes what is good about a thing a fifth better; what is slow about it stays as it was
@@ -142,60 +147,38 @@ export function goalFor(h, id) {
 export const goalOf = h => goalFor(h, h.goal);
 // Which small effects are awake: on what you wear, from the first step on.
 export const tricksOf = h => Object.values(h.gear).filter(id => plusOf(h, id) > 0 && TRICKS[ITEMS[id].slot]).map(id => TRICKS[ITEMS[id].slot].id).sort();
-// ---- OWN SPELLS. Each of the drawn travellers has an element and three spells nobody else can choose or cast: basic, medium, ultimate.
-// What is not in here is for everybody. A traveller you made yourself ('own') has no element and no spells of its own.
-// Who you play stands in the save (h.who). A save from before has none: until the phone has said who it is, everything stays as it was.
-export const PERSONS = {
-  lan: { of: ['wind'], spells: [42, 20, 47], force: { 47: 1.3, 42: 1.1 }, name: ['Wind', '风'] },
-  asami: { of: ['water', 'ice'], spells: [25, 52, 48], force: { 48: .7 }, name: ['Water', '水'] },
-  xin: { of: ['fire'], spells: [38, 39, 8], name: ['Fire', '火'] },
-  bo: { of: ['physical', 'gravity'], spells: [50, 41, 40], force: { 50: 1.4, 41: 1.8 }, name: ['Earth', '土'] },
-  masker: { of: ['shadow'], spells: [15, 43, 37], force: { 15: 1.1, 43: 1.4, 37: 1.2 }, name: ['Shadow', '影'] },
-};
-// force: what a spell of his does more or less, so that nobody is much stronger than somebody else (tests/sky/tools/own-force.mjs measures it).
-export const AFFINITY = .15; // so much more a spell of your own element does; your own three always count as yours
-const OWNER = Object.fromEntries(Object.entries(PERSONS).flatMap(([who, q]) => q.spells.map(id => [id, who])));
-export const ownerOf = id => OWNER[id] ?? null; // null: for everybody
-export const mayUse = (who, id) => !who || !OWNER[id] || OWNER[id] === who;
-// For everybody, the best first. The last list is open at level 1, so there are always four.
-const BEST = { basic: [21, 1, 16], medium: [54, 53, 29, 23, 19], ultimate: [49, 53] }, REST = [1, 16, 23, 19];
-// A saved set -> the four this person plays: another person's spell becomes your own of that class, else the best free one of that class.
-export function setFor(h, set = h.skills) {
-  const all = playSet(set, h.level, h.sovereign); if (!h.who) return all;
-  const used = new Set(all.filter(id => mayUse(h.who, id)));
-  return all.map(id => {
-    if (mayUse(h.who, id)) return id;
-    const c = classOf(id), same = BEST[c].filter(k => classOf(k) === c), mine = PERSONS[h.who]?.spells[CLASSES.indexOf(c)];
-    const k = [mine, ...same, ...REST].find(k => k && !used.has(k) && ownsSpell(h, k)); used.add(k); return k;
-  });
-}
 // Everybody keeps the spells he had (h.per), so going back gives your old bar back. The first time he takes over yours.
 // How well you know a spell stays with you, whoever you are.
+// So do your sets for the other weapons and what you learned: a point in a spell that he cannot use comes back to him.
 function become(h, who) {
   if (h.who === who) return;
-  const mine = h.per?.[who], per = { ...h.per }; delete per[who];
-  if (h.who) per[h.who] = { skills: h.skills, sets: h.sets };
+  const kind = ITEMS[h.gear.weapon]?.family || 'sword', mine = h.per?.[who], per = { ...h.per }; delete per[who];
+  if (h.who) per[h.who] = { skills: h.skills, sets: h.sets, kind, ...(h.kits && { kits: h.kits }), ...(h.tree && { tree: h.tree }) };
   h.per = per; h.who = who;
-  const next = mine || { skills: setFor(h), sets: h.sets.map(s => setFor(h, s)) };
+  const next = mine || { skills: setFor(h), sets: h.sets.map(s => setFor(h, s)) }, kits = mine ? mine.kits : h.kits && Object.fromEntries(Object.entries(h.kits).map(([k, s]) => [k, setFor(h, s)])), tree = mine?.tree || h.tree;
   h.skills = next.skills.slice(); h.sets = next.sets.map(s => s.slice());
+  if (kits) h.kits = { ...kits }; else delete h.kits;
+  if (tree) h.tree = forWho(who, tree);
+  if (mine?.kind) swapKit(h, mine.kind, kind);
 }
 // skills: what the saved set plays as now, ranks: how well you know each of them.
 export function statsOf(h) {
-  const skills = setFor(h);
+  const held = holds(h, ITEMS), skills = playKit(h.skills, h, held); // BAG
   const blade = ITEMS[h.gear.weapon] || ITEMS.sword0;
   const stats = {
     level: h.level, hp: 100 + 3 * (h.level - 1), attack: 1 + 0.015 * (h.level - 1), defence: 0, crit: 0.05, critDamage: 1.5,
     attackSpeed: 1, speed: 1, cdr: 0, elemental: 0, resist: 0, leech: 0, staggerResist: 0,
-    family: blade.family, perk: blade.perk, tint: blade.tint, shield: !!h.gear.offhand, wing: !!h.gear.cloak,
+    family: blade.family, perk: blade.perk, tint: blade.tint, shield: held.shield, hands: HANDS[held.kind], guard: 0, charge: 0, calm: 0, start: 0, wing: !!h.gear.cloak,
     shieldTint: ITEMS[h.gear.offhand]?.tint ?? null, wingTint: ITEMS[h.gear.cloak]?.tint ?? null,
-    form: h.form, mastery: { ...h.mastery }, skills, ranks: Object.fromEntries(skills.map(id => [id, rankOf(usesOf(h, id))])),
+    form: h.form, mastery: { ...h.mastery }, skills, ranks: Object.fromEntries(skills.map(id => [id, rankIn(h, id)])), up: upsOf(h, skills),
   };
   if (h.who) stats.who = h.who;
   if (PERSONS[h.who]) stats.affinity = { of: PERSONS[h.who].of, more: AFFINITY, own: Object.fromEntries(PERSONS[h.who].spells.map(id => [id, PERSONS[h.who].force?.[id] ?? 1])) }; // combat/rt_hits.js
   const tricks = tricksOf(h); if (tricks.length) stats.tricks = tricks;
-  for (const bonus of [SPECS[h.spec].stats, ...Object.values(h.gear).map(id => statsOfItem(h, id))]) {
+  for (const bonus of [SPECS[h.spec].stats, gifts(h, held), HANDS[held.kind] === 2 ? TWO : {}, ...Object.entries(h.gear).filter(([k]) => k !== 'offhand' || held.shield).map(([, id]) => statsOfItem(h, id))]) {
     for (const [k, v] of Object.entries(bonus)) stats[k] += v;
   }
+  stats.attack *= 1 - (HEAVY[held.kind] || 0); // BAG
   for (const [k, cap] of Object.entries({ defence: 0.45, crit: 0.75, cdr: 0.4, speed: 1.25, leech: 0.18, resist: 0.45, staggerResist: 0.6 })) stats[k] = Math.min(cap, stats[k]);
   stats.hp = Math.round(stats.hp);
   return stats;
@@ -208,17 +191,28 @@ export function changeHero(h, a) {
   const slot = s => typeof s === 'string' && Object.hasOwn(SLOTS, s);
   const own = id => { if (!h.bag.includes(id)) no('not_yours'); return ITEMS[id]; };
   const set = i => { if (!Number.isInteger(i) || i < 0 || i > 2) no(); return i; };
+  const choice = l => { // BAG: three from a new page, four from an older one
+    if (!Array.isArray(l) || l.length !== PLACES && l.length !== PLACES + 1 || new Set(l).size !== l.length) no();
+    if (!l.every(id => unlocked(h, id))) no('locked');
+    if (!mayCarry(l)) no();
+  };
   if (a.who !== undefined) { // whether he came along already is asked in core.js
     if (a.who !== 'own' && !(typeof a.who === 'string' && Object.hasOwn(PERSONS, a.who))) no();
     become(h, a.who);
+  } else if (a.tree !== undefined) { // BAG: the whole tree as you want it
+    const why = judge(h, a.tree); if (why) no(why === 'bad' ? undefined : why); h.tree = { ...a.tree };
+  } else if (a.kit !== undefined) {
+    if (!KINDS.includes(a.kit)) no();
+    choice(a.skills); if (!a.skills.slice(0, PLACES).every(id => fits(id, { ...holds(h, ITEMS), kind: a.kit, shield: true }))) no('locked'); // the fourth only fills in
+    if (ITEMS[h.gear.weapon].family === a.kit) h.skills = keep(a.skills, h.skills, h.who); else h.kits = { ...h.kits, [a.kit]: keep(a.skills, h.kits?.[a.kit], h.who) };
   } else if (a.equip !== undefined) {
     const item = own(a.equip), k = a.slot ?? item.slot;
     if (!slot(k) || k !== item.slot && !(item.slot === 'ring' && k === 'ring2')) no();
     if (item.slot === 'ring') for (const s of ['ring', 'ring2']) if (h.gear[s] === item.id) delete h.gear[s];
-    h.gear[k] = item.id;
+    const was = ITEMS[h.gear.weapon].family; h.gear[k] = item.id; swapKit(h, was, ITEMS[h.gear.weapon].family); // BAG
   } else if (a.remove !== undefined) {
     if (!slot(a.remove)) no();
-    if (a.remove === 'weapon') h.gear.weapon = 'sword0'; else delete h.gear[a.remove];
+    if (a.remove === 'weapon') { const was = ITEMS[h.gear.weapon].family; h.gear.weapon = 'sword0'; swapKit(h, was, 'sword'); } else delete h.gear[a.remove];
   } else if (a.favorite !== undefined) {
     own(a.favorite);
     h.favorites = h.favorites.includes(a.favorite) ? h.favorites.filter(id => id !== a.favorite) : [...h.favorites, a.favorite];
@@ -228,10 +222,7 @@ export function changeHero(h, a) {
     h.bag = h.bag.filter(id => id !== item.id);
     h.dust += dustOf(item.id);
   } else if (a.skills !== undefined) {
-    if (!Array.isArray(a.skills) || a.skills.length !== 4 || new Set(a.skills).size !== 4) no();
-    if (!a.skills.every(id => unlocked(h, id))) no('locked');
-    if (!mayCarry(a.skills)) no();
-    h.skills = a.skills.slice();
+    choice(a.skills); h.skills = keep(a.skills, h.skills, h.who); // BAG
   } else if (a.save !== undefined) h.sets[set(a.save)] = h.skills.slice();
   else if (a.load !== undefined) h.skills = h.sets[set(a.load)].slice();
   else if (a.spec !== undefined) {

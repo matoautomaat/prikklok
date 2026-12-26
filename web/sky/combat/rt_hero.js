@@ -7,6 +7,7 @@ import { flight } from './rt_magic.js';
 import { order } from './rt_nature.js';
 import { dodged } from './rt_beat.js'; // BEAT
 import { freeze, rolled, wayOut } from './rt_evade.js'; // EVADE
+import { LEAP, beside, closeIn, leapOf } from './rt_reach.js'; // REACH
 
 // All times are seconds. The clock advances in steps of DT, independently of drawing.
 export const TIMING = {
@@ -43,7 +44,7 @@ function strike(F, a) {
   emit(F, 'swing', p, { shape, combo, element, heavy, ...(a.bolt && { bolt: a.bolt }), ...(a.answer && { answer: true }) });
   let targets = F.enemies.filter(e => e.hp && !e.peaceful && contains(shape, e) && F.visible(p, e));
   if (a.bolt && a.bolt < 4 && targets.length > 1) targets = [targets.includes(F.target) ? F.target : targets.reduce((a, b) => (dist(p, b) < dist(p, a) ? b : a))]; // a small bolt finds one, the great one goes through all
-  const dmg = power * (lit ? 1.22 : 1) * (a.air || a.sprint ? 1.16 : 1) * (h.edge?.harder || 1); // SPELLS-TWO: the long blue sword
+  const dmg = power * (lit ? 1.22 : 1) * (a.air || a.sprint ? 1.16 : 1) * (h.edge?.harder || 1) * (a.far ? LEAP.force : 1); // SPELLS-TWO: the long blue sword; REACH
   if (a.answer) h.answer = 0; // DODGE: one blow only, and only when it is really struck
   const first = h.edge && targets.length > 1 ? targets.reduce((a, b) => (Math.hypot(b.x - p.x, b.z - p.z) < Math.hypot(a.x - p.x, a.z - p.z) ? b : a)) : null; // the wide blade: the nearest gets it all
   for (const e of targets) {
@@ -80,9 +81,12 @@ function start(F, key, aim) {
   if (key) { openSpell(F, key, aim); return; }
   // DODGE: the first blow after a perfect dodge is at once the strong third one, with a longer step to the animal.
   const answer = h.answer > 0, wand = wandOf(F), chain = answer ? wand ? WAND.chain : 3 : nextCombo(h, wand ? WAND.chain : 3), speed = st.attackSpeed * (h.overcharge ? 1.3 : 1);
-  const contact = Math.max(answer ? ANSWER.contact : 0, (wand ? answer ? WAND.quick : WAND.contact[chain] : [0, .083, .1, .166][chain]) / speed), duration = (wand ? WAND.time : [0, .32, .34, .48])[chain] / speed, was = answer ? h.combo : chain - 1;
+  // REACH: who stands beside you goes first; and the blow brings you to an animal a few steps off.
+  const near = !ranged[st.family], first = !h.comboTime, prey = F.target; if (near) { F.target = beside(F, preview(F, 0, aim, chain).range, first); if (F.target !== prey) aim = yawTo(p, F.target); }
+  const leap = near && !answer ? leapOf(F, aim, preview(F, 0, aim, chain).range, first) : 0, late = Math.min(LEAP.late, leap / LEAP.speed);
+  const contact = late + Math.max(answer ? ANSWER.contact : 0, (wand ? answer ? WAND.quick : WAND.contact[chain] : [0, .083, .1, .166][chain]) / speed), duration = late + (wand ? WAND.time : [0, .32, .34, .48])[chain] / speed, was = answer ? h.combo : chain - 1;
   h.action = { kind: 'swing', skill: 0, t: 0, duration, contact, yaw: aim, answer, was,
-    combo: wand ? comboOf(chain) : chain, bolt: wand ? chain : 0, next: contact, pulses: 0, air: !!(h.hover || p.ground === false || p.ground === null), sprint: Math.hypot(p.vx, p.vz) > 5 };
+    combo: wand ? comboOf(chain) : chain, bolt: wand ? chain : 0, next: contact, pulses: 0, leap, far: leap > 0, prey: F.target, air: !!(h.hover || p.ground === false || p.ground === null), sprint: Math.hypot(p.vx, p.vz) > 5 };
   h.combo = chain; h.comboTime = duration + TIMING.combo;
 }
 
@@ -90,6 +94,7 @@ function action(F, input) {
   const h = F.hero, a = h.action, p = F.player;
   if (a.skill) return castSpell(F, input);
   a.t += DT;
+  if (a.leap > 0 && a.t <= a.contact) closeIn(F, a, preview(F, 0, a.yaw).range); // REACH
   p.yaw = a.yaw;
   if (a.bolt) lunge(F, a);
   if (a.t <= a.contact && p.ground && !ranged[F.stats.family] && F.target) {
