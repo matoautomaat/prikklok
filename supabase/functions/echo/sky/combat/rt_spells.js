@@ -9,6 +9,7 @@ import { field, heal, hit, hold } from './rt_hits.js';
 import { blink, takeOff } from './rt_magic.js';
 import { DOES } from './rt_more.js';
 import { WAND } from './rt_wand.js';
+import { broad } from './rt_broad.js';
 import { answer } from './rt_added.js'; // BAG
 import { refusedTwo } from './rt_does_two.js'; // SPELLS-TWO
 export * from '../echo/rules/spells.js';
@@ -47,8 +48,7 @@ export const nearly = (F, id) => !F.hero.rage && (F.hero.charge[id] || 0) + POIN
 
 // Who stands in this shape, nearest first, the one you look at before all. Never through a wall.
 function within(F, s, n = Infinity, first = F.target) {
-  const wide = { ...s, range: s.range + BIG };
-  return foesOf(F).filter(e => contains(e.boss ? wide : s, e) && Math.abs(e.y - s.y) < 3 && F.visible(s, e))
+  return foesOf(F).filter(e => contains(e.boss ? { ...s, range: s.range + broad(e) } : s, e) && Math.abs(e.y - s.y) < 3 && F.visible(s, e))
     .sort((a, b) => (b === first) - (a === first) || dist(s, a) - dist(s, b)).slice(0, n);
 }
 const reachable = (F, e, far) => alive(e) && dist(F.player, e) <= far + (e.boss ? BIG : 0) && F.visible(F.player, e);
@@ -439,7 +439,7 @@ function ring(F, id, kind2, from, reach, ticks, list, touch, more = {}) {
   let k = 0;
   const wait = new Set(list), s = field(F, { ...disc(from, .1) }, SKILLS[id].element, id, DT, q => {
     q.range = reach * Math.min(1, ++k / ticks);
-    for (const e of wait) if (dist(from, e) - (e.boss ? BIG : 0) <= q.range + .01 || k === ticks) {
+    for (const e of wait) if (dist(from, e) - broad(e) <= q.range + .01 || k === ticks) {
       wait.delete(e); if (!alive(e)) continue;
       tell(F, id, 'pulse', e, { targets: [e.id], yaw: yawTo(from, e), ...more });
       touch(e);
