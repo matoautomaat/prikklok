@@ -12,5 +12,5 @@ test('while you fight nothing else is built, and a part is made once', () => {
   assert.match(code, /hold = async \(\) => \{ while \(!closed && parts\.combat\?\.on\) await nap\(300\); \}/); assert.match(code, /await living_\(k\); if \(closed\) return; await hold\(\);/); assert.match(code, /living_ = async k => \{[^\n]*\n\s+if \(parts\[k\]\) return;/);
 });
 test('the time a coming world may hold a blow begins when the fight is there, not when everything is', () => {
-  assert.match(code, /if \(fight\) G\.armed \|\|= performance\.now\(\); return fight;/); assert.match(code, /settled = \(\) => G\.armed \? [^:]*G\.armed > 4500 :/);
+  assert.match(code, /if \(fight\) G\.armed \|\|= performance\.now\(\); return fight;/); assert.match(code, /settled = \(\) => G\.armed \? [^:]*G\.armed > 3000 :/);
 });

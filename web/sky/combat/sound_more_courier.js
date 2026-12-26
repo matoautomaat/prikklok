@@ -1,7 +1,7 @@
 // The sounds of 59 Iron Courier: a whistle and a horn, an engine that howls in and brakes, the clicking of the change, heavy steps, a mortar, its shell, and a metal ROAR.
 // Everything from formulas, no recordings; tools: sound_spells.js. The clicks come at the moments the parts arrive (CLICKS of courier_body.js).
-import { wave, air, grain, fall } from './sound_spells.js';
-import { CLICKS } from './courier_body.js';
+import { wave, air, grain, fall } from './sound_wave.js';
+import { CLICKS } from './courier_when.js';
 import { SPELLS } from '../echo/rules/spells.js';
 const { sin, exp, min, max, PI, abs, tanh } = Math, TAU = PI * 2, R = SPELLS[59], HZ = 32000, CHANGE = (R.up - R.post) / 60, DRIVE = (R.post - R.wind) / 60;
 const clank = (f, t, k) => t > 0 ? min(1, t / .0012) * exp(-t * k) * (.5 * sin(TAU * f * t) + .34 * sin(TAU * f * 1.51 * t + 1) + .26 * sin(TAU * f * 2.83 * t) * exp(-t * k) + .2 * sin(TAU * f * 4.17 * t) * exp(-t * k * 2)) : 0; // iron on iron: tones that do not fit each other
