@@ -13,4 +13,5 @@ import river from './view_river.js';
 import sky from './view_more_sky.js';
 import courier from './view_more_courier.js';
 import hotlines from './view_more_hotlines.js';
-export const PICTURES = [great, five, air, first, heart, ride, river, mirror, sky, hound, thunder, courier, hotlines];
+import palms from './view_more_palms.js';
+export const PICTURES = [great, five, air, first, heart, ride, river, mirror, sky, hound, thunder, courier, hotlines, palms];
