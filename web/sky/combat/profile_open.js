@@ -9,6 +9,7 @@ import { combatGround } from './profile_ground.js';
 import { bad } from './profile_path.js';
 import { poseCourse } from '../kit.js';
 import { groupOf, partOf } from '../echo/rules/mood.js';
+import { HOMES } from '../echo/rules/tale_foes.js'; // who stands before a hidden princess lives nowhere else
 import { yardAt } from './rt_peril.js'; // PERIL
 
 export const TICKET = 180000; // so long a ticket is good, ms
@@ -22,6 +23,9 @@ function position(p) {
   return { x: p.x, y: p.y, z: p.z, yaw: p.yaw };
 }
 export const clockOf = at => at % 1440000 / 1000;
+
+// BUSY: `life` of a wild animal says which visit it is (wilds.js). In a fight `life` says: a room of Lantern Deep; so it stays out, or all that makes a wild one harder is off.
+export const fighter = ({ life: visit, ...who }) => who;
 
 export function placeOpen(C, { animals, stats, land }, open) {
   if (!open || !Number.isSafeInteger(open.at) || !Array.isArray(open.animals) || !open.animals.length || open.animals.length > 4) bad();
@@ -51,12 +55,12 @@ export function placeOpen(C, { animals, stats, land }, open) {
     return { start, enemies: [{ ...lead, ...at, yard: yardAt(lead.boss, at, g.stand), yaw: Math.atan2(start.x - at.x, start.z - at.z) }], clock };
   }
   for (const a of real) {
-    const w = animals.find(q => q.id === a.id), home = w && C.homes.find(h => h.id === w.home);
+    const w = animals.find(q => q.id === a.id), home = w && (C.homes.find(h => h.id === w.home) ?? HOMES[w.home]);
     if (!w || !home || w.home !== lead.home) bad();
     const at = grounded(position(a)), first = enemies[0] || at;
     if (distance(home, at) > REACH.home || distance(first, at) > REACH.first || !visible(first, at)) bad('far');
     if (at === first && (distance(start, at) > REACH.you || !visible(start, at))) bad('far');
-    enemies.push({ ...w, ...at, ...(beside ? { level: partOf(stats.level, w.level), lives: w.level } : {}), startled, ...(real.length > 1 ? { pack: real.length } : {}) });
+    enemies.push({ ...fighter(w), ...at, ...(beside ? { level: partOf(stats.level, w.level), lives: w.level } : {}), startled, ...(real.length > 1 ? { pack: real.length } : {}) });
   }
   if (echo) {
     const at = grounded(position(echo));

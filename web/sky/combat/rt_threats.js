@@ -9,8 +9,9 @@ import { kitOf, rate, read, choose, free, take, finish, clash, mend, hush, roam,
 import { act as doing, answer, begin as habit, due, open as opening, patient, spent, stop } from './rt_habits.js'; // the one habit of every kind
 import { apart, coast } from './rt_walk.js';
 import { LIFE as DEER, hart, raise } from './rt_bellhart.js'; // BELLHART
-import { WILDS, kept, wild } from './rt_wilds.js'; // WILDS
+import { WILDS, kept, laid, wild } from './rt_wilds.js'; // WILDS
 import { calls, calm, sker, wide } from './rt_skerrok.js'; // SKERROK
+import { guests } from './rt_guests.js'; // WICKS
 import { act as newAct, actsOf, fell as leaves, greatNow, openings, ran, wheel, within } from './rt_peril.js'; // PERIL
 
 // The long, heavy moves. Different species share silhouettes, not timings. The quick blows are in rt_kits.js; which
@@ -79,35 +80,52 @@ const patterns = {
   tassel: ['tail','water',0.9,12,3.6,1.7,1.2,{open: 0.7,lock: 0.4}],
   ram: ['charge', 'physical', 1.05, 19, 8, 1.7, 1.5, { open: .75 }],
   // BELLHART. Its line stands still 0,32 s before it goes (lock); in the sweep one side is free (rt_bellhart.js raise)
-  antlers: ['tail', 'physical', .8, 17, 5.6, 3.7, 1.3, { open: .8, lock: .5 }],
-  gore: ['charge', 'physical', 1.1, 22, 13, 2.3, 1.5, { open: .9, lock: .709 }],
-  stomp: ['slam', 'physical', 1, 19, 3.9, 0, 1.4, { open: .85 }],
+  antlers: ['tail', 'physical', .8, 13, 5.6, 3.7, 1.3, { open: .8, lock: .5 }],
+  gore: ['charge', 'physical', 1.1, 38, 13, 2.3, 1.5, { open: .9, lock: .709 }],
+  stomp: ['slam', 'physical', 1, 37, 3.9, 0, 1.4, { open: .85 }],
   // PEARL CROAKER (rt_croaker.js). beads: only the swelling of its throat, the beads come after it
   beads: ['blast', 'water', 1.3, 13, .1, 0, 1.2],
   tongue: ['beam', 'physical', .85, 13, 6.8, 1.2, 1.2, { open: .7, lock: .5 }],
   pondfall: ['dive', 'water', 1.15, 17, 2.5, 0, 1.5, { open: .9 }],
   // MAPLE PLOUGH (rt_plough.js)
-  furrow: ['charge', 'physical', 1.2, 20, 15, 2.7, 1.55, { open: .9, lock: .55 }],
-  gash: ['tail', 'physical', .86, 14, 4.4, 1.25, 1.3, { open: .7, lock: .55 }],
-  rootstomp: ['slam', 'physical', 1.02, 17, 4.3, 0, 1.5, { open: .85 }],
+  furrow: ['charge', 'physical', 1.2, 36, 15, 2.7, 1.55, { open: .9, lock: .55 }],
+  gash: ['tail', 'physical', .86, 11, 4.4, 1.25, 1.3, { open: .7, lock: .55 }],
+  rootstomp: ['slam', 'physical', 1.02, 36, 4.3, 0, 1.5, { open: .85 }],
+  // AUTUMN (rt_autumn.js): the sound of two bells in bands, and twice over the whole shelf; three furrows at once, and roots all round
+  peal: ['set', 'lightning', 1.3, 38, 9.9, 0, 1.4, { open: 1, lock: .02 }],
+  knell: ['burst', 'lightning', 3.2, 38.5, 26, 0, 1.5, { open: 1.6, lock: .02 }],
+  acre: ['set', 'physical', 1.45, 36, 9, 0, 1.4, { open: 1.2, lock: .02 }],
+  harvest: ['burst', 'physical', 3.1, 37, 26, 0, 1.5, { open: 1.6, lock: .02 }],
+  // MOUNTAIN (rt_mountain.js). KRAKEL: rows of tiles, its body a quarter at a time, the roof and then the beams
+  rows: ['set', 'physical', 1.2, 19, 15, 0, 1.4, { open: 1.1, lock: .02 }],
+  reel: ['set', 'physical', 1.15, 20, 9, 0, 1.4, { open: 1.2, lock: .02 }],
+  cavein: ['burst', 'physical', 2.9, 22, 26, 0, 1.5, { open: 1.6, lock: .02 }],
+  // DIEPBEK: the lamp in the dark, what it draws in, the whole lake
+  lamp: ['set', 'water', 1.5, 24, 10, 0, 1.4, { open: 1.2, lock: .02 }],
+  gulp: ['set', 'water', 1.55, 25, 15, 0, 1.4, { open: 1.2, lock: .02 }],
+  maelstrom: ['burst', 'water', 3, 27, 26, 0, 1.5, { open: 1.6, lock: .02 }],
+  // HOLLE: a cross that turns, its moon, the eclipse
+  crosses: ['set', 'shadow', 1.25, 25, 18, 0, 1.4, { open: 1.2, lock: .02 }],
+  halves: ['set', 'shadow', 1.35, 26, 20, 0, 1.4, { open: 1.2, lock: .02 }],
+  eclipse: ['burst', 'shadow', 3, 29, 26, 0, 1.5, { open: 1.6, lock: .02 }],
   // SKERROK. A bite ahead, its weight round itself (get out), its tail all round but not at its chest (get in), its belly over the shore (rt_skerrok.js)
   maw: ['tail', 'physical', .86, 18, 5.6, 1.45, 1.3, { open: .85, lock: .6 }],
   flop: ['slam', 'physical', 1.08, 20, 4.8, 0, 1.4, { open: .85 }],
   lash: ['slam', 'physical', 1.12, 18, 9.6, 0, 1.4, { open: .95 }],
   slide: ['charge', 'physical', 1.16, 22, 14, 3, 1.5, { open: 1, lock: .68 }],
   // THE EMPRESS (rt_empress.js). A 'set' lays its own marks: here only when the first lands, how strong, how far
-  venom: ['set', 'poison', 1, 15, 13, 0, 1.3, { open: .8, lock: .45 }],
-  shears: ['set', 'physical', .95, 18, 6.4, 0, 1.3, { open: .85, lock: .5 }],
+  venom: ['set', 'poison', 1.1, 16, 13, 0, 1.3, { open: .8, lock: .45 }],
+  shears: ['set', 'physical', .95, 16.5, 6.4, 0, 1.3, { open: .85, lock: .5 }],
   legs: ['set', 'physical', 1, 16, 12, 0, 1.3, { open: .8, lock: .4 }],
-  burrow: ['set', 'physical', 3.5, 21, 2.75, 0, 1.5, { open: 1.4 }],
-  coil: ['set', 'physical', 1.35, 13, 8.2, 0, 1.4, { open: 1.1 }],
+  burrow: ['set', 'physical', 3.5, 16, 2.75, 0, 1.5, { open: 1.4 }],
+  coil: ['set', 'physical', 1.35, 16, 8.2, 0, 1.4, { open: 1.1 }],
   clasp: ['set', 'physical', 1.05, 12, 8.6, 0, 1.4, { open: 1, lock: .5 }],
   brood: ['set', 'shadow', 1.3, 0, .1, 0, 1.2],
-  hundred: ['burst', 'poison', 3.2, 34, 26, 0, 1.5, { open: 1.6, lock: .02 }],
-  nibble: ['charge', 'physical', .9, 7, 4.6, 1.1, 1.3, { open: .8 }],
+  hundred: ['burst', 'poison', 3.2, 16.5, 26, 0, 1.5, { open: 1.6, lock: .02 }],
+  nibble: ['charge', 'physical', .9, 14, 4.6, 1.1, 1.3, { open: .8 }],
   // PERIL. The great blows (their free slices: rt_peril.js), and a leap over you that comes down behind you: its shadow is there first
-  embers: ['burst', 'fire', 3.4, 34, 26, 0, 1.5, { open: 1.6, lock: .02 }],
-  wheel: ['star', 'lightning', 1.9, 8, 26, 0, 1.5, { open: 1.6, lock: .02 }],
+  embers: ['burst', 'fire', 4.2, 34, 26, 0, 1.5, { open: 1.6, lock: .02 }],
+  wheel: ['star', 'lightning', 2.8, 8, 26, 0, 1.5, { open: 1.6, lock: .02 }],
   over: ['dive', 'physical', 1.1, 17, 2.7, 0, 1.3, { open: .7 }],
 };
 export const SHOULDER = .45, DASH = RUN; // how far the shoulder is before the middle of the body; metres a second of a charge
@@ -178,7 +196,7 @@ function lifeAt(raw, i, boss, level, species) {
   return plain * (second ? 1 : EXTRA) * (1 + LONGER * Math.min(1, level / 8) - .01 * clamp(level - 8, 0, 20) + (raw.life === undefined ? HIGH * (raw.pack > 1 ? .4 : 1) * clamp(level - 14, 0, 30) : 0) /* HARDER */) * (raw.pack ? SHARE[raw.pack - 1] * (raw.leads ? LEADER : 1) : 1);
 }
 // SPEED: every field an animal can ever get stands there from the beginning, so that all animals have one shape and the engine finds them quickly.
-const BLANK = { turn: undefined, turned: undefined, late: undefined, under: undefined, holds: undefined, /* THE EMPRESS */ aloft: undefined, hung: undefined, /* SKYHOLD */ lies: undefined, great: undefined, yard: undefined, /* PERIL */ also: undefined, /* BAG */ eyed: undefined, beads: undefined, spit: undefined, gulps: undefined, /* WILDS */ known: undefined, /* JOIN */ tide: undefined, ebb: undefined, gorge: undefined, choked: undefined, /* SKERROK */ mute: undefined, neck: undefined, knee: undefined, tolls: undefined, stomp: undefined, /* BELLHART */ mood: undefined, was: undefined, /* BEAT */ habit: undefined, next: undefined, nextTill: undefined, hab: undefined, whole: undefined, done: undefined, shown: undefined, angry: undefined, chase: undefined, leaves: undefined, countTill: undefined, sips: undefined, pace: undefined, strode: undefined, head: undefined, detour: undefined, around: undefined, wide: undefined, cue: undefined, string: undefined, queue: undefined, last: undefined, fly: undefined, shove: undefined, skid: undefined, round: undefined, leap: undefined, back: undefined, weak: undefined, stuck: undefined, gap: undefined, part: undefined, bend: undefined, struck: undefined, beat: undefined, landed: undefined, soft: undefined, count: undefined, twice: undefined, wheel: undefined, mend: undefined, mendAt: undefined, calling: undefined, called: undefined, spur: undefined, sees: undefined, limp: undefined, rattle: undefined, shaken: undefined, held: undefined, glance: undefined, met: undefined, met21: undefined, lost: undefined, sprang: undefined, wary: undefined, pain: undefined, firm: undefined, nerve: undefined, gravity: undefined, wind: undefined, shadow: undefined, frost: undefined, shock: undefined, vulnerable: undefined, ember: undefined, burnSkill: undefined, drained: undefined, down: undefined, idle: undefined, rate: undefined, side: undefined, bite: undefined, again: undefined, puddle: undefined, move: undefined, leads: undefined, job: undefined, pack: undefined, temper: undefined, stationary: undefined, dummy: undefined, startled: undefined, drill: undefined, elder: undefined, home: undefined, saw: undefined };
+const BLANK = { turn: undefined, turned: undefined, late: undefined, under: undefined, holds: undefined, /* THE EMPRESS */ aloft: undefined, hung: undefined, /* SKYHOLD */ lies: undefined, plot: undefined, /* AUTUMN */ great: undefined, yard: undefined, /* PERIL */ also: undefined, /* BAG */ eyed: undefined, beads: undefined, spit: undefined, gulps: undefined, /* WILDS */ known: undefined, /* JOIN */ tide: undefined, ebb: undefined, gorge: undefined, choked: undefined, /* SKERROK */ mute: undefined, neck: undefined, knee: undefined, tolls: undefined, stomp: undefined, /* BELLHART */ mood: undefined, was: undefined, /* BEAT */ habit: undefined, next: undefined, nextTill: undefined, hab: undefined, whole: undefined, done: undefined, shown: undefined, angry: undefined, chase: undefined, leaves: undefined, countTill: undefined, sips: undefined, pace: undefined, strode: undefined, head: undefined, detour: undefined, around: undefined, wide: undefined, cue: undefined, string: undefined, queue: undefined, last: undefined, fly: undefined, shove: undefined, skid: undefined, round: undefined, leap: undefined, back: undefined, weak: undefined, stuck: undefined, gap: undefined, part: undefined, bend: undefined, struck: undefined, beat: undefined, landed: undefined, soft: undefined, count: undefined, twice: undefined, wheel: undefined, mend: undefined, mendAt: undefined, calling: undefined, called: undefined, spur: undefined, sees: undefined, limp: undefined, rattle: undefined, shaken: undefined, held: undefined, glance: undefined, met: undefined, met21: undefined, lost: undefined, sprang: undefined, wary: undefined, pain: undefined, firm: undefined, nerve: undefined, gravity: undefined, wind: undefined, shadow: undefined, frost: undefined, shock: undefined, vulnerable: undefined, ember: undefined, burnSkill: undefined, drained: undefined, down: undefined, idle: undefined, rate: undefined, side: undefined, bite: undefined, again: undefined, puddle: undefined, move: undefined, leads: undefined, job: undefined, pack: undefined, temper: undefined, stationary: undefined, dummy: undefined, startled: undefined, drill: undefined, elder: undefined, home: undefined, saw: undefined };
 export function enemy(raw, i) {
   const { level = 1, species } = raw, kind = BY_ID[species], boss = raw.boss === true ? species : raw.boss;
   const max = raw.max || Math.round(lifeAt(raw, i, boss, level, species) * (raw.elder ? 1.35 : 1));
@@ -220,7 +238,7 @@ function begin(F, e, blow) {
     own, light, step: light && !e.stationary ? LIGHT[id][4] : 0, lock: more?.lock || (light ? .5 : .37), arc: e.stationary ? 0 : more?.arc || 0, side: more?.arc && F.rand() < .5 ? -1 : 1, open: more?.open || 0 };
   e.move = move;
   q.gap = openings(F, e, q) || curve(e, q); // GIANT: the dry curve. PERIL: the free slices
-  const set = move === 'set' && wild(e)?.lay(F, e, q); q.set = !!set; // THE EMPRESS
+  const set = laid(e)?.lay?.(F, e, q); q.set = !!set; // THE EMPRESS
   if (set) for (const o of set) { const s = { source: e, element, move: 'blast', damage, progress: 0, locked: false, ...o }; q.marks.push(s); F.warnings.push(s); }
   const count = set ? 0 : move === 'meteor' && !light ? DROPS : 1;
   for (let i = 0; i < count; i++) {
@@ -233,7 +251,7 @@ function begin(F, e, blow) {
 }
 
 function track(F, e, q) {
-  if (q.set) { wild(e).track(F, e, q); return; } // THE EMPRESS
+  if (q.set) { laid(e).track(F, e, q); return; } // THE EMPRESS
   const { range, size, move } = q, p = F.player, yaw = yawTo(e, p);
   e.yaw = q.yaw = yaw;
   for (const [i, s] of q.marks.entries()) {
@@ -330,7 +348,7 @@ function advance(F, e, q) {
     s.locked = lock; s.progress = Math.min(1, q.t / s.at);
     if (q.t + 1e-8 < s.at) { live = true; continue; }
     if (!s.started) {
-      s.started = true; F.blow = { e, t: F.t };
+      s.started = true; F.blow = { e, t: F.t, big: !q.light };
       // A charge has only set off: it lands where and when the shoulder arrives.
       emit(F, move === 'charge' ? 'dash' : 'impact', s, { shape: { ...s }, element, from: e });
       if (move === 'charge') { s.route = lane(e, s.yaw, s.range, s.width); q.from = { x: e.x, y: e.y, z: e.z }; } else leaves(F, e, q, s); // PERIL
@@ -438,7 +456,7 @@ function think(F, e, d, sees) {
   if (mend(F, e)) return;
   if (e.string) { // the next blow of its string
     const b = e.string.steps[e.beat];
-    if (e.rest <= 0) { if (!clash(F, e, hurtsAt(F, e, b))) begin(F, e, b); else if (e.rest < -.9) finish(F, e); }
+    if (e.rest <= 0) { if (!clash(F, e, hurtsAt(F, e, b), b.heavy)) begin(F, e, b); else if (e.rest < -.9) finish(F, e); }
     else if (d > 1.8 && !e.stationary) Object.assign(e, trace(F, e, e.yaw, 2.2 * rate(e)));
     return;
   }
@@ -450,7 +468,7 @@ function think(F, e, d, sees) {
     if (e.next && F.t > e.nextTill) e.next = null;
     // the string of its habit first; it waits its turn for that, and never strikes while you cannot roll yet
     const s = e.next ? e.next.from <= d && d <= e.next.to && free(F, e, e.next) ? e.next : null : wild(e)?.choose ? wild(e).choose(F, e, d, kitOf(e).strings) /* THE EMPRESS */ : choose(F, e, d, actionsOf(e)[0]);
-    if (s && !patient(F, soonest(hurtsAt(F, e, s.steps[0]))) && !clash(F, e, hurtsAt(F, e, s.steps[0]))) { e.next = null; take(F, e, s); begin(F, e, s.steps[0]); return; }
+    if (s && !patient(F, soonest(hurtsAt(F, e, s.steps[0]))) && !clash(F, e, hurtsAt(F, e, s.steps[0]), s.steps[0].heavy)) { e.next = null; take(F, e, s); begin(F, e, s.steps[0]); return; }
   }
   if (e.stationary) return;
   if (!sees && e.rest < .3) around(F, e); else roam(F, e, d);
@@ -471,6 +489,7 @@ export function foes(F) {
 // Nothing else is coming. A small one of the empress does not wait for the ring that stays along the edge, or she would have none in the last act.
 const still = (F, e) => e.species !== 'skitter' ? !F.warnings.length : !F.primary.cue && !F.primary.string && !F.primary.holds && F.warnings.every(s => s.arena);
 function act(F, e) {
+  if (e.demon) return guests.demon(F, e); // WICKS
   const p = F.player;
   if (e.hp) tickStatuses(F, e);
   if (!e.hp || e.peaceful || e.stun || F.result || e.dummy || e.side === 'friend') {

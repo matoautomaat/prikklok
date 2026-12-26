@@ -1,6 +1,6 @@
 // Sounds that came with the new form of some spells: the clouds (19), the red globe (25), the bear (40).
 // All from formulas; tools: sound_spells.js.
-import { wave, air, grain, fall } from './sound_spells.js';
+import { wave, air, grain, fall } from './sound_wave.js';
 const { sin, exp, min, max, PI } = Math, TAU = PI * 2, on = (t, s = .004) => t > 0 ? min(1, t / s) : 0;
 const drop = (f, t, k) => t > 0 ? on(t, .003) * sin(TAU * (f * t + f * .9 * t * t)) * exp(-t * k) : 0;
 let blows = null;
@@ -26,5 +26,5 @@ export default {
     if (ev.skill === 19) { if (s === 'start') S.play(19, 'puff', .5); if (s === 'pulse') S.play(19, 'step', .32); if (s === 'land') S.play(19, 'burst', .55); if (s === 'peak') S.play(19, 'wave', .6); }
     if (ev.skill === 25) { if (s === 'start') S.play(25, 'lay', .45); if (s === 'peak') S.play(25, 'take', .55); }
   },
-  step(F, dt, S) { const a = F.hero.action; if (F.hero.rage && a?.kind === 'swing' && a.pulses && blows !== a) { blows = a; S.play(40, 'claw', .55, { rate: a.combo === 3 ? .85 : 1 + a.combo * .05 }); } },
+  step(F, dt, S) { const a = F.hero.action; if (F.hero.rage && a?.kind === 'swing' && a.pulses && blows !== a) { blows = a; S.play(40, 'claw', .55, { rate: a.combo === 3 ? .85 : 1 + a.combo * .05 }); if (a.combo === 3) S.play(40, 'snarl', .7, { rate: .95 + .1 * Math.random() }); } },
 };

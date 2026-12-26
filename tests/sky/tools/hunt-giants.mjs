@@ -1,5 +1,5 @@
 // Whole fights with a giant, in its real place, with the real walking and the real rules, by players of different skill: who wins, how long, how much life is left.
-//   node tests/sky/tools/hunt-giants.mjs [giants, or all] [--n fights each] [--above 0,10] [--gear rarity 0..6] [--rules <folder like web/sky/>] [--tell]
+//   node tests/sky/tools/hunt-giants.mjs [giants, or all] [--n fights each] [--above 0,10] [--gear rarity 0..6] [--rules <folder like web/sky/>] [--tell] [--live: with the ticket of the service]
 // Programs, not people: they see a sign late, forget some of them, and walk or roll out of it. A comparison, never a promise.
 import { pathToFileURL, fileURLToPath } from 'node:url';
 
@@ -13,7 +13,7 @@ const roll = s => () => (s = s * 16807 % 2147483647) / 2147483647;
 const to = (a, b) => Math.atan2(b.x - a.x, b.z - a.z), far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 export async function load(from = new URL('../../../web/sky/', import.meta.url).href) {
   const at = p => import(new URL(p, from).href);
-  const [peak, sim, rec, open, hero, spells, uses, evade, version, bell, sker, giants] = await Promise.all(['places/peak.js', 'sim.js', 'combat/profile_record.js', 'combat/profile_open.js', 'echo/rules/hero.js', 'echo/rules/spells.js', 'combat/rt_spells.js', 'combat/rt_evade.js', 'combat/profile_version.js', 'places/bellwater.js', 'places/skerry.js', 'echo/rules/giants.js'].map(at));
+  const [peak, sim, rec, open, hero, spells, uses, evade, version, bell, sker, giants, hunt] = await Promise.all(['places/peak.js', 'sim.js', 'combat/profile_record.js', 'combat/profile_open.js', 'echo/rules/hero.js', 'echo/rules/spells.js', 'combat/rt_spells.js', 'combat/rt_evade.js', 'combat/profile_version.js', 'places/bellwater.js', 'places/skerry.js', 'echo/rules/giants.js', 'echo/rules/hunt.js'].map(at));
   const courses = {}, land = { bellhart: 'bellwater', croaker: 'bellwater', plough: 'bellwater', skerrok: 'skerry' }, mods = { peak, bellwater: bell, skerry: sker };
   const place = id => { const k = land[id] || 'peak'; if (!courses[k]) { const C = courses[k] = mods[k].makeCourse(); C.late?.(); } return { C: courses[k], land: k }; };
   const { reached } = evade;
@@ -22,10 +22,12 @@ export async function load(from = new URL('../../../web/sky/', import.meta.url).
     const pick = (...l) => l.find(id => hero.unlockAt(id) <= level && !h.skills.includes(id)); for (const l of [[21, 1, 16], [54, 29, 23, 19], [49, 23, 19], [1, 16, 23, 19]]) { const id = pick(...l, 1, 16, 19, 23); if (id) h.skills.push(id); }
     return hero.statsOf({ ...h, gear: G });
   }
-  function fight(id, kind, { seed = 1, above = 0, gear = 2, watch = null, most = 10800, given = null } = {}) { // given: a fight that was opened elsewhere (with a ticket of the service)
+  // LIVE: what the service writes on a ticket for this giant (echo/rules/hunt.js): the same animal, and who fights alone has more strength and life
+  const NOW = 1760000000000, ticket = id => hunt.giantFor({ lair: { id, at: NOW }, giants: Object.fromEntries(Object.keys(giants.GIANT).map(k => [k, { n: 1 }])) }, id, NOW, {});
+  function fight(id, kind, { seed = 1, above = 0, gear = 2, watch = null, most = 10800, given = null, live = false } = {}) { // given: a fight that was opened elsewhere (with a ticket of the service)
     const { C, land: l } = place(id), g = C.guards.find(q => q.id === id), level = g.team[0][1], s = open.lairSpot(g), d = Math.hypot(g.stand.x - s.x, g.stand.z - s.z), k = 9 / d;
     const p = given ? given.F.player : Object.assign(sim.newRunner('me'), { x: s.x + (g.stand.x - s.x) * k, z: s.z + (g.stand.z - s.z) * k, y: g.stand.y, yaw: g.stand.yaw, ground: true });
-    const setup = { version: version.HUNT_VERSION, map: C.seed, land: l, seed: seed * 7919 + 11, stats: stats(level + above, gear), charge: {}, animals: [{ id, species: id, boss: id, level, family: undefined }] };
+    const setup = { version: version.HUNT_VERSION, map: C.seed, land: l, seed: seed * 7919 + 11, stats: (live ? hunt.aloneStats : q => q)(stats(level + above, gear)), charge: {}, animals: [live ? ticket(id) : { id, species: id, boss: id, level, family: undefined }] };
     const D = given || rec.beginOpen({ do: async () => ({}) }, { C, player: p, ticket: { hunt: 'h', at: 1760000000000, setup }, animals: [{ id, ...s }], at: 1760000000000 }), F = D.F, q = WHO[kind], rand = roll(seed * 104729 + 7), r = (a, b) => a + (b - a) * rand();
     const seen = new Map(), out = { hits: {}, lost: 0, perfect: 0, phase: [0, 0, 0], two: 0, three: 0 }; let next = 0, grip = 0, way = null, till = 0, tried = 0, turnTo = rand() < .5 ? 1 : -1;
     const home = F.primary.home, ground = (x, z) => { const y = F.floor(x, z, p.y); return Number.isFinite(y) && Math.abs(y - p.y) < 1.2; };
@@ -72,10 +74,10 @@ export async function load(from = new URL('../../../web/sky/', import.meta.url).
 }
 export const ALL = ['nian', 'krakel', 'diepbek', 'donderwiek', 'holle', 'bellhart', 'croaker', 'plough', 'skerrok', 'empress'];
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf(k); return i < 0 ? d : args.splice(i, 2)[1]; }, tell = args.includes('--tell');
+  const args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf(k); return i < 0 ? d : args.splice(i, 2)[1]; }, tell = args.includes('--tell'), live = args.includes('--live');
   const n = +opt('--n', 20), above = opt('--above', '0').split(',').map(Number), gear = +opt('--gear', 2), from = opt('--rules', null), R = await load(from ? pathToFileURL(from + '/').href : undefined), who = opt('--who', 'good,normal,careless').split(','), list = args.filter(a => !a.startsWith('-'));
   for (const id of !list.length || list[0] === 'all' ? ALL : list) for (const up of above) for (const kind of who) {
-    const l = Array.from({ length: n }, (_, i) => R.fight(id, kind, { seed: i + 1, above: up, gear })), w = l.filter(q => q.result === 'win'), s = w.map(q => q.seconds).sort((a, b) => a - b), mean = f => l.reduce((a, q) => a + f(q), 0) / n, by = {}; for (const q of l) for (const [k, v] of Object.entries(q.hits)) by[k] = (by[k] || 0) + v / n;
+    const l = Array.from({ length: n }, (_, i) => R.fight(id, kind, { seed: i + 1, above: up, gear, live })), w = l.filter(q => q.result === 'win'), s = w.map(q => q.seconds).sort((a, b) => a - b), mean = f => l.reduce((a, q) => a + f(q), 0) / n, by = {}; for (const q of l) for (const [k, v] of Object.entries(q.hits)) by[k] = (by[k] || 0) + v / n;
     console.log(id.padEnd(10), ('+' + up).padEnd(4), kind.padEnd(9), 'wins', String(Math.round(100 * w.length / n)).padStart(3) + '%', ' seconds', s.length ? `${s[0].toFixed(0)}..${s[s.length >> 1].toFixed(0)}..${s.at(-1).toFixed(0)}` : '-', ' life left when won', w.length ? Math.round(100 * w.reduce((a, q) => a + q.left, 0) / w.length) + '%' : '-', ' lost after', (l.filter(q => q.result === 'lose').reduce((a, q) => a + q.seconds, 0) / Math.max(1, l.filter(q => q.result === 'lose').length)).toFixed(0) + 's', ' giant left then', Math.round(100 * l.filter(q => q.result !== 'win').reduce((a, q) => a + q.boss, 0) / Math.max(1, n - w.length)) + '%', ' none', l.filter(q => !['win', 'lose'].includes(q.result)).length, ' phases', [0, 1, 2].map(i => mean(q => q.phase[i] / 60).toFixed(0)).join('/'), ' >2 dangers', mean(q => q.three / 60).toFixed(1) + 's', tell ? JSON.stringify(Object.fromEntries(Object.entries(by).map(([k, v]) => [k, +v.toFixed(1)]))) : '');
   }
 }

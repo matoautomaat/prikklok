@@ -145,24 +145,27 @@ def clean(sh, light, vivid, lift, size=512, quality=80, paint=None):
     a = np.clip(g+(a-l)*(g/np.maximum(l, 1e-3))*vivid, 0, 1); a = a if paint is None else np.clip(paint(a), 0, 1); im = Image.fromarray((a*255).astype('u1')).resize((size, size), Image.LANCZOS).filter(ImageFilter.UnsharpMask(1.0, 55, 2)); b = io.BytesIO(); im.save(b, 'WEBP', quality=quality, method=6); return b.getvalue(), im
 
 # ------------------------------------------------------------------ three levels of detail that share their points
-def levels(sh, targets):
+def levels(sh, targets, loose=0, hold=None):
     import ctypes as ct, meshoptimizer as mo
     from meshoptimizer.simplifier import lib                            # called straight: the wrapper passes numbers in the wrong size
     run = lib.meshopt_simplifyWithAttributes; z, vp = ct.c_size_t, ct.c_void_p; run.restype = z; run.argtypes = [vp, vp, z, vp, z, z, vp, z, vp, z, vp, z, ct.c_float, ct.c_uint, vp]
     V, A = np.ascontiguousarray(sh.V, 'f4'), np.ascontiguousarray(np.c_[sh.U, sh.N[sh.W]], 'f4'); aw = np.array([0.6, 0.6, 0.12, 0.12, 0.12], 'f4'); F = np.ascontiguousarray(sh.F.ravel(), 'u4'); out = []
-    def less(F, t, options): d = np.zeros(len(F), 'u4'); n = run(d.ctypes.data, F.ctypes.data, len(F), V.ctypes.data, len(V), 12, A.ctypes.data, 20, aw.ctypes.data, 5, None, t*3, 1.0, options, None); return d[:n].copy()
+    def less(F, t, options, far=1.0): d = np.zeros(len(F), 'u4'); n = run(d.ctypes.data, F.ctypes.data, len(F), V.ctypes.data, len(V), 12, A.ctypes.data, 20, aw.ctypes.data, 5, None, t*3, far, options, None); return d[:n].copy()
+    hand = np.zeros(0, 'u4')
+    if hold is not None: T = F.reshape(-1, 3); m = hold(sh.U)[T].all(1); hand = T[m].ravel(); F = np.ascontiguousarray(T[~m].ravel()); targets = [t-len(hand)//3 for t in targets] # hold(places on the picture): made by hand, stays as it is; the rest gives way
     for t in targets:
         d = less(F, t, 0)
         if len(d) > t*3*1.12: d = min(d, less(F, t, 32), key=len)      # the borders in the picture stop it early: they give way
-        F = np.zeros_like(d); mo.optimize_vertex_cache(F, d, vertex_count=len(V)); out.append(F.astype(np.int64))
+        if loose and len(d) > t*3*1.12: d = min(d, less(F, t, 40, loose), key=len) # many loose pieces (wick_make.py): the smallest, up to this size, may go
+        F = np.zeros_like(d); mo.optimize_vertex_cache(F, d, vertex_count=len(V)); out.append(np.r_[F, hand].astype(np.int64))
     return out
 
 # ------------------------------------------------------------------ all of it, written down
 def small(a): a = np.asarray(a).astype(int); return ((a-np.r_[0, a[:-1]]) & 255).astype('u1').tobytes()
 def large(a): a = np.asarray(a).astype(int); d = (a-np.r_[0, a[:-1]]) & 65535; return (d & 255).astype('u1').tobytes()+(d >> 8).astype('u1').tobytes()
-def form(name, tall, bones, turn=0, tip=0, eye=None, eyew=(0.04, 0.05), eyeright=None, eyebone='head', lid=None, stiff=None, shine=None, glow=None, light=1.06, vivid=1.1, lift=0.6, soft=5, fat={}, near=5200, middle=2400, far=1100, quality=80, mid=0, more=None, size=512, paint=None, warp=None):
+def form(name, tall, bones, turn=0, tip=0, eye=None, eyew=(0.04, 0.05), eyeright=None, eyebone='head', lid=None, stiff=None, shine=None, glow=None, light=1.06, vivid=1.1, lift=0.6, soft=5, fat={}, near=5200, middle=2400, far=1100, quality=80, mid=0, more=None, size=512, paint=None, warp=None, loose=0, hold=None):
     sh = Shape(name, turn, tip, warp); B = read_bones(bones); k = tall/sh.h; here = lambda a: (np.asarray(a, float)-[0, 0, mid])*k; eyes = find_eyes(sh, eye, eyew, bone=eyebone, right=eyeright) if eye is not None else []; assert len(B) <= 26, f'{len(B)} bones'
-    J, w, full = weights(sh, B, stiff, eyes, soft, fat); lod = levels(sh, (near, middle, far)); I = np.concatenate(lod); used, first = np.unique(I, return_index=True); order = used[np.argsort(first)]; new = np.zeros(len(sh.V), int); new[order] = np.arange(len(order)); I = new[I]; W = sh.W[order]
+    J, w, full = weights(sh, B, stiff, eyes, soft, fat); lod = levels(sh, (near, middle, far), loose, hold); I = np.concatenate(lod); used, first = np.unique(I, return_index=True); order = used[np.argsort(first)]; new = np.zeros(len(sh.V), int); new[order] = np.arange(len(order)); I = new[I]; W = sh.W[order]
     web, im = clean(sh, light, vivid, lift, size, quality, paint); C = sh.C[order]; P = sh.V[order]; step = tall/4000; Q = np.round((here(P)-(low := here(P).min(0)))/step).astype(int); N = sh.N[W]; a = np.maximum(np.abs(N).sum(1, keepdims=True), 1e-9); o = N[:, :2]/a
     o = np.where(N[:, 2:] < 0, (1-np.abs(o[:, ::-1]))*np.where(o < 0, -1, 1), o); o = np.round((o+1)*127.5).astype(int); uv = np.clip(np.round(sh.U[order]*4096), 0, 4095).astype(int); w8 = np.round(w[W][:, 1:]*32).astype(int)*8; w8 = np.minimum(w8, 255)
     m = lambda f: np.zeros(len(P), int) if f is None else np.clip(np.round(np.asarray(f(P, C), float)*255), 0, 255).astype(int); r, y = lambda a: [round(float(x), 4) for x in a], []

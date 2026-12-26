@@ -8,11 +8,13 @@ import { SKILLS } from './rt_skills.js';
 import { isOwn } from './own_colour.js';
 
 const MARK = { fire: 'scorch', ice: 'frost', water: 'ripple', lightning: 'scorch', physical: 'crack', gravity: 'crack' }, MOST = 4;
+const PICTURE = { 37: 'light', 53: 'water' }; // the rule says gravity and light, but what you see is a golden judge and a blue river
+const PEARL = new Set([25, 48, 52]); // in the colour of pearl a tall column is only a white wall: lower and shorter
 export function createBurst(kit) {
   const list = [], worn = new Map(), p = kit.V(), chest = kit.V();
-  const plain = id => elementOf(SKILLS[id]?.element), el = id => (isOwn((kit.F?.stats || kit.stats)?.who, id) ? 'own' : plain(id));
+  const plain = id => PICTURE[id] || elementOf(SKILLS[id]?.element), el = id => (isOwn((kit.F?.stats || kit.stats)?.who, id) ? 'own' : plain(id));
   function open(id, at, r, { h = 2.2, mark = MARK[plain(id)], life = 2.6, bits = 6, flash = .26, inner = .8 } = {}) {
-    const art = kit.art; if (!art) return; if (list.length >= MOST) list.shift(); const e = el(id), o = { t: 0, at: kit.V().set(at.x, kit.ground(at.x, at.z, at.y), at.z), r, h, e, bits, flash, inner, life, shone: false, rest: false };
+    const art = kit.art; if (!art) return; if (list.length >= MOST) list.shift(); const e = el(id); if (e === 'own' && PEARL.has(id)) { h *= .4; inner *= .75; flash = Math.min(flash, .16); } const o = { t: 0, at: kit.V().set(at.x, kit.ground(at.x, at.z, at.y), at.z), r, h, e, bits, flash, inner, life, shone: false, rest: false };
     list.push(o); art.floor(o.at, r, e, life); if (mark) art.ground(mark, o.at, r * .82, e, life + .6); art.ground('shock', o.at, r, e, .34); art.fog(o.at, r * .8, e, .5);
   }
   return {

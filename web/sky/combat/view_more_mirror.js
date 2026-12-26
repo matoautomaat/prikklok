@@ -62,7 +62,7 @@ export default { ids: [55], make(kit) {
     if (me && sum === now) return true;
     if (me) { people.dress(me, L); sum = now; return true; }
     sum = now; me = people.make('mirror', L, { me: true }); /* me: the same fine pictures as you */ me.root.visible = false; me.busy = true;
-    pose = createPose(); gear = armory(me); trail = bladeTrail(kit.ink);
+    pose = createPose(); gear = armory(me, { bare: true }); trail = bladeTrail(kit.ink);
     cast = kit.again({ you: me, cam: null, input: null, copy: true }); cast.warm();
     return true;
   }

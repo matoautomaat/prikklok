@@ -53,7 +53,7 @@ function rowOf(paint) { const t = new THREE.DataTexture(paint, 32, 1); t.colorSp
 
 // A kind costs a phone about five megabytes for as long as it is there. So only the HOLD used last stay; the others are let go when
 // nobody of that kind is about and nobody asked for it for REST milliseconds. It comes back by itself for who asks again.
-export const HOLD = 12, REST = 20000;
+export const HOLD = 12, REST = 20000, CROWD = 16; // CROWD: spare bodies of a kind that comes in crowds (`horde` in its file: no outline, no shadow of its own, simple when it is not one of the nearest)
 const BIG = [1.35, 1.1]; // they are what you come for, and a phone is small: a little larger than species.js says
 export async function createBeasts(look, { hold = HOLD, now = () => performance.now() } = {}) {
   const skin = createSkin(look), kinds = new Map(), gone = new Map(), live = [], pool = new Map(), U = look.U || {}, wind = U.wind?.value, eye = new THREE.Vector3(), quat = new THREE.Quaternion(), turn = new THREE.Quaternion(), E3 = new THREE.Euler(0, 0, 0, 'YXZ'), piv = new THREE.Vector3(), pic = new THREE.Vector2(); let count = 0, frame = 0, swept = now();
@@ -62,7 +62,7 @@ export async function createBeasts(look, { hold = HOLD, now = () => performance.
   function build(id, stage, f, own) {
     const s = BY_ID[id], st = s.stages[stage], [gait, set] = RIG[s.rig][stage], mine = merge(own || {}, own?.[stage ? 'grown' : 'young']);
     if (f.stand) { delete mine.face; delete mine.loose; delete mine.pad; delete mine.turn; } const o = { ...f, id, stage, picture: f.stand ? rowOf(f.paint) : f.picture, size: st.size, r: st.r, h: f.h ?? st.size * 1.1, gait: { type: gait, ...f.gait, ...mine.gait }, face: merge(f.face, mine.face) };
-    for (const k of ['loose', 'breath', 'puff', 'stance', 'knee', 'pad', 'fold', 'glow', 'line', 'flicker', 'wag', 'soul', 'arm', 'turn']) if (mine[k] !== undefined) o[k] = mine[k];
+    for (const k of ['loose', 'breath', 'puff', 'stance', 'knee', 'pad', 'fold', 'glow', 'line', 'flicker', 'wag', 'soul', 'arm', 'turn', 'horde', 'both']) if (mine[k] !== undefined) o[k] = mine[k];
     if (mine.wag !== undefined) o.gait.wag = mine.wag; const base = ACTS[f.stand ? f.acts : mine.acts || set]; o.acts = { ...base, ...mine.do }; for (const k in o.acts) if (k !== 'idles') o.acts[k] = compile({ ...o.acts[k] }); o.idles = Object.values({ ...base.idles, ...mine.idles }).filter(Boolean).map(a => compile({ ...a })); // a copy: the one in the file stays as it was written, both forms are made from it
     o.rig = rigOf(o); o.geometry = shapeOf({ ...o.geo, h: o.h, r: o.r }); o.ranges = o.geometry.userData.ranges; o.geo = null; return o;
   }
@@ -151,7 +151,7 @@ export async function createBeasts(look, { hold = HOLD, now = () => performance.
   }
 
   function make(id, stage = 0, { hue = 'plain', me = false } = {}) { if (!BY_ID[id]) throw new Error(`beasts: no ${id}`); const b = new Beast(id, stage ? 1 : 0, hue, me); live.push(b); return b; }
-  function free(b) { const i = live.indexOf(b); if (i < 0) return; live.splice(i, 1); b.root.removeFromParent(); b.now = b.then = b.at = b.over = null; const o = b.body; b.body = null; if (!o) return; o.mesh.removeFromParent(); const l = pool.get(o.form) || pool.set(o.form, []).get(o.form); if (l.length < 3) l.push(o); else drop(o); const k = kinds.get(b.id); if (k) k.used = now(); }
+  function free(b) { const i = live.indexOf(b); if (i < 0) return; live.splice(i, 1); b.root.removeFromParent(); b.now = b.then = b.at = b.over = null; const o = b.body; b.body = null; if (!o) return; o.mesh.removeFromParent(); const l = pool.get(o.form) || pool.set(o.form, []).get(o.form); if (l.length < (o.form.horde ? CROWD : 3)) l.push(o); else drop(o); const k = kinds.get(b.id); if (k) k.used = now(); }
 
   // ---------------------------------------------------------------- everybody, once a picture. Far away: less often, simpler
   const order = [];
@@ -160,8 +160,8 @@ export async function createBeasts(look, { hold = HOLD, now = () => performance.
     for (let i = 0; i < live.length; i++) { const b = live[i]; if (!b.body || !b.root.parent) continue; const d = camera ? eye.distanceTo(b.root.position) : 5; b.big = b.h * b.size / b.tall / Math.max(0.3, d) * half; b.dist = d; order.push(b); }
     for (let i = 1; i < order.length; i++) { const b = order[i]; let j = i - 1; while (j >= 0 && order[j].big < b.big) { order[j + 1] = order[j]; j--; } order[j + 1] = b; }
     for (let i = 0; i < order.length; i++) {
-      const b = order[i], o = b.body, was = o.level, k = i < 5 ? 1 : 1.6; o.level = b.big > (was === 0 ? 0.075 : 0.09) * k ? 0 : b.big > (was <= 1 ? 0.034 : 0.042) ? 1 : 2; o.line = Q.outline !== false && o.level < 2; o.mesh.castShadow = !!Q.shadow && b.dist < Math.min(24, (Q.box || 20) * 0.9);
-      b.rest += dt; const every = o.level < 2 ? 1 : b.big > 0.02 ? 2 : 3; if (every > 1 && (frame + b.skip) % every) continue; b.tick(Math.min(b.rest, 0.12), i === 0, o.level === 2 && b.big < 0.025); b.rest = 0;
+      const b = order[i], o = b.body, was = o.level, k = look.fighting ? i < 2 ? 1 : 2.2 : i < 5 ? 1 : 1.6; /* LIGHT: in a fight only the two nearest carry every hair */ o.level = b.big > (was === 0 ? 0.075 : 0.09) * k ? 0 : b.big > (was <= 1 ? 0.034 : 0.042) ? 1 : 2; if (o.form.horde && i > 5) o.level = Math.max(o.level, i > 11 ? 2 : 1); o.line = Q.outline !== false && o.level < 2 && !o.form.horde; o.mesh.castShadow = !!Q.shadow && !o.form.horde && b.dist < Math.min(24, (Q.box || 20) * 0.9);
+      b.rest += dt; const every = o.form.horde && i > 5 ? i > 11 ? 3 : 2 : o.level < 2 ? 1 : b.big > 0.02 ? 2 : 3; if (every > 1 && (frame + b.skip) % every) continue; b.tick(Math.min(b.rest, 0.12), i === 0, o.level === 2 && b.big < 0.025); b.rest = 0;
     }
   }
   function dispose() { for (const b of [...live]) free(b); for (const k of kinds.values()) clear(k); kinds.clear(); gone.clear(); for (const l of pool.values()) l.forEach(drop); pool.clear(); }

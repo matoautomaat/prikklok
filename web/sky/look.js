@@ -76,6 +76,8 @@ const AREA = {
   // the mountain of the giants: heavy clouds, cold light from one side; and deep under it, where only your lantern and what glows is
   storm: { sun: '#B9C6E2', pow: 0.74, shade: '#4A5688', deep: 0.66, up: '#5E719E', down: '#3C444E', rim: '#CFE0F6', top: '#0E1430', mid: '#2B3860', low: '#6C7A92', fog: '#4B587A', glow: '#A9B6CE', near: 20, far: 300, cl: '#8E9BB8', cm: '#4C5A7C', cs: '#1E2746', ce: '#C2CFE6', sl: '#74839F', ss: '#28324E', rays: 0.5, stars: 0.6, moon: 0.7, lamp: 1.25, disc: 0, wind: 1.6, night: 0.9, dim: 0.35 },
   cave: { sun: '#6E86B4', pow: 0.20, shade: '#2A3260', deep: 0.6, up: '#2E3C66', down: '#1C2434', rim: '#8FD8E0', top: '#05070F', mid: '#080C18', low: '#0C1220', fog: '#0A0F1C', glow: '#16283A', near: 6, far: 62, cl: '#1A2236', cm: '#121828', cs: '#0A0E1A', ce: '#22304A', sl: '#141C2E', ss: '#0A0E1A', rays: 0, stars: 0, moon: 0, lamp: 1.3, disc: 0, wind: 0.1, night: 1, dim: 0.1 },
+  // the Demon Castle: always a red evening, dark above, burning low
+  demon: { sun: '#FFC2A4', pow: 0.90, shade: '#66609E', deep: 0.66, up: '#8A6E9C', down: '#8A4A4A', rim: '#FF9A62', top: '#0C0514', mid: '#380F20', low: '#B03A1C', fog: '#4E1A22', glow: '#F0682C', near: 34, far: 330, cl: '#8C3A30', cm: '#4C1A2A', cs: '#160818', ce: '#F08A48', sl: '#7A3026', ss: '#260C20', rays: 0.5, stars: 0.15, lamp: 1.2, disc: 0.5, wind: 0.8, night: 0.75, dark: 0.2, dim: 0.2 },
 };
 // ... of the hours of a day, 0..1 (rules/clock.js): morning till 0.29, noon till 0.54, dusk till 0.75, then night. In the morning the light is long and
 // fresh, at noon it stands high. At dusk the colours go: first gold, then red, then the blue hour with the first star, and then it is really dark ...
@@ -103,10 +105,10 @@ const WEATHER = {
 };
 // how much an area keeps its own light: by day, at night
 const BYKEY = { camp: 'morning', meadow: 'clear', grove: 'dusk', falls: 'mist', ember: 'golden', crags: 'windy', moon: 'moon' };
-const OWN = { morning: [0.55, 0.15], clear: [0.30, 0.08], dusk: [0.80, 0.62], mist: [0.60, 0.25], golden: [0.76, 0.34], windy: [0.55, 0.25], moon: [0.94, 0.70], high: [0.45, 0.2], haunted: [0.97, 0.9], evening: [0.95, 0.72], storm: [0.95, 0.82], cave: [1, 1] };
+const OWN = { morning: [0.55, 0.15], clear: [0.30, 0.08], dusk: [0.80, 0.62], mist: [0.60, 0.25], golden: [0.76, 0.34], windy: [0.55, 0.25], moon: [0.94, 0.70], high: [0.45, 0.2], haunted: [0.97, 0.9], evening: [0.95, 0.72], storm: [0.95, 0.82], cave: [1, 1], demon: [0.97, 0.94] };
 // what is in the air of an area: fireflies, petals, seeds, steam, dust of crystal, ink. [by day, at night]
 const AIR = ['fire', 'petal', 'seed', 'steam', 'dust', 'ink'];
-const INAIR = { morning: [[0, 0.7, 0.3, 0, 0, 0], [0.5, 0.2, 0.1, 0, 0, 0]], clear: [[0, 0.5, 0.9, 0, 0, 0], [0.8, 0.1, 0.4, 0, 0, 0]], dusk: [[1, 0.1, 0.25, 0, 0.1, 0], [1, 0.1, 0.2, 0, 0.1, 0]], mist: [[0, 0.3, 0.3, 0.45, 0.15, 0], [0.5, 0.1, 0.1, 0.5, 0.2, 0]], golden: [[0, 0.9, 0.3, 0.35, 0, 0], [0.4, 0.5, 0, 0.3, 0, 0]], windy: [[0, 0.25, 0.35, 0, 0.8, 0], [0, 0.1, 0.1, 0, 1, 0]], moon: [[0.15, 0, 0.1, 0.25, 0.4, 0.9], [0.2, 0, 0.1, 0.25, 0.45, 1]], high: [[0, 0.4, 0.5, 0, 0.3, 0], [0.3, 0.1, 0.2, 0, 0.4, 0]], haunted: [[0.35, 0, 0.1, 0.5, 0.1, 0.35], [0.35, 0, 0.1, 0.5, 0.1, 0.35]], evening: [[0.7, 0.3, 0.1, 0, 0.1, 0], [0.8, 0.2, 0.1, 0, 0.1, 0]], storm: [[0, 0, 0, 0.35, 0.8, 0], [0, 0, 0, 0.35, 0.8, 0.1]], cave: [[0.5, 0, 0, 0.12, 0, 0], [0.5, 0, 0, 0.12, 0, 0]] };
+const INAIR = { morning: [[0, 0.7, 0.3, 0, 0, 0], [0.5, 0.2, 0.1, 0, 0, 0]], clear: [[0, 0.5, 0.9, 0, 0, 0], [0.8, 0.1, 0.4, 0, 0, 0]], dusk: [[1, 0.1, 0.25, 0, 0.1, 0], [1, 0.1, 0.2, 0, 0.1, 0]], mist: [[0, 0.3, 0.3, 0.45, 0.15, 0], [0.5, 0.1, 0.1, 0.5, 0.2, 0]], golden: [[0, 0.9, 0.3, 0.35, 0, 0], [0.4, 0.5, 0, 0.3, 0, 0]], windy: [[0, 0.25, 0.35, 0, 0.8, 0], [0, 0.1, 0.1, 0, 1, 0]], moon: [[0.15, 0, 0.1, 0.25, 0.4, 0.9], [0.2, 0, 0.1, 0.25, 0.45, 1]], high: [[0, 0.4, 0.5, 0, 0.3, 0], [0.3, 0.1, 0.2, 0, 0.4, 0]], haunted: [[0.35, 0, 0.1, 0.5, 0.1, 0.35], [0.35, 0, 0.1, 0.5, 0.1, 0.35]], evening: [[0.7, 0.3, 0.1, 0, 0.1, 0], [0.8, 0.2, 0.1, 0, 0.1, 0]], storm: [[0, 0, 0, 0.35, 0.8, 0], [0, 0, 0, 0.35, 0.8, 0.1]], cave: [[0.5, 0, 0, 0.12, 0, 0], [0.5, 0, 0, 0.12, 0, 0]], demon: [[0.5, 0, 0, 0.2, 0.2, 0.1], [0.5, 0, 0, 0.2, 0.2, 0.1]] };
 const PLUS = { stars: 0, expo: 1, moon: 0, disc: 1, wind: 1, dark: 0, dim: 1 }; // what a light does not say. dim: how much of the night comes to an area that has its own light
 const HUES = ['sun', 'shade', 'up', 'down', 'rim', 'top', 'mid', 'low', 'fog', 'glow', 'cl', 'cm', 'cs', 'ce', 'sl', 'ss'];
 for (const m of new Set([...MOODS, ...Object.values(AREA), ...HOURS.map(h => h[1]), ...Object.values(WEATHER)])) { for (const k of HUES) m[k] = new Color(m[k]); for (const k in PLUS) m[k] ??= PLUS[k]; m.az ??= 0; m.el ??= 30; m.li ??= 36; m.lamp ??= 0.26 + 0.9 * (m.stars || 0); }
@@ -561,6 +563,11 @@ function createPost(renderer, scene, camera, U) {
   };
 }
 
+// Scenery is what stood in the land when the fight began (land), and what says so itself (userData.scenery). Whatever comes after that belongs to the
+// fight, marked or not, and an animal is never scenery during a fight: so nobody can stay unseen because somebody forgot a mark.
+const SCENERY = /^(habitat|boat|lt_|practice)/;
+export const isScenery = (root, fight, land = null) => !!root.userData.scenery || SCENERY.test(root.name) || !root.userData.first && (!fight || !/^beast/.test(root.name) && (!land || land.has(root)));
+
 // ================================================================== the look
 const BODIES = 6, GLOWS = 256;
 export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0 } = {}) {
@@ -737,22 +744,37 @@ export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0 
   // Something new in the world is not drawn before the graphics card is ready for it: its program is made in the background, its pictures go
   // over one at a time, and only then you see it. It also works for what stands there unseen: that is ready long before it is needed.
   // paints: which kinds of mesh a material has been drawn on (that makes another program). meet(true) once, when the curtain opens.
-  let open_ = false, making = null; const paints = new WeakMap(), met = new WeakMap(), waits = [], sent = new WeakSet(), one = { o: null, traverse(f) { f(this.o); }, traverseVisible() {} };
+  let open_ = false, making = null; const paints = new WeakMap(), met = new WeakMap(), waits = [], sent = new WeakSet(), one = { l: [], traverse(f) { this.l.forEach(f); }, traverseVisible() {} };
+  // QUIET: during a fight what is only scenery takes its turn in a quiet moment, one thing at a time; without such a moment after six seconds. What the fight itself needs (first) goes on
+  let quiet = null, gave = 0, land = null; const pretty = r => isScenery(r, !!quiet, land), later = w => !!quiet && pretty(w.root) && !(performance.now() - gave > (quiet() ? 1200 : 6000));
   const kind = o => 1 << ((o.isSkinnedMesh ? 1 : o.isBatchedMesh ? 2 : o.isInstancedMesh ? (o.instanceColor ? 4 : 3) : o.isPoints ? 5 : 0) + (o.receiveShadow ? 6 : 0)), listOf = m => (Array.isArray(m) ? m : [m]);
   const knows = o => { const k = kind(o); if (!Array.isArray(o.material)) return !!((paints.get(o.material) || 0) & k); return o.material.every(m => (paints.get(m) || 0) & k); }, learn = o => { const k = kind(o); for (const m of listOf(o.material)) paints.set(m, (paints.get(m) || 0) | k); };
   const look_ = o => { if (!o.material || met.get(o) === o.material) return; const first = !met.has(o); met.set(o, o.material); if (knows(o)) return; if (!open_ || !first) { learn(o); return; } let root = o; while (root.parent && root.parent !== scene) root = root.parent; waits.push({ o, root, mask: o.layers.mask || 1 /* SPEED: a fight may have hidden it just now (world.js) */, pics: null, ok: false }); o.layers.mask = 0; };
   function meet(start) { if (start) open_ = true; else if (!open_) return; if (start) { open_ = false; scene.traverse(look_); open_ = true; return; } scene.traverse(look_); if (!making && waits.length) ready_(); }
+  const pics_ = q => { q.pics = []; for (const m of listOf(q.o.material)) { for (const k in m) if (m[k]?.isTexture) q.pics.push(m[k]); for (const k in m.uniforms) { const t = m.uniforms[k]?.value; if (t?.isTexture) q.pics.push(t); } } };
   function ready_() { // a little of the work for the first that is not ready
     for (const w of waits) if (!w.ok && knows(w.o)) w.ok = true;
-    let q = null, k = -1; for (const w of waits) { const f = +w.root.userData.first || 0; if (!w.ok && f > k) { q = w; k = f; } } if (!q) return show(); // yourself before anybody else (first: true), and before that who fights you (2)
-    if (!q.pics) { q.pics = []; for (const m of listOf(q.o.material)) { for (const k in m) if (m[k]?.isTexture) q.pics.push(m[k]); for (const k in m.uniforms) { const t = m.uniforms[k]?.value; if (t?.isTexture) q.pics.push(t); } }
-      if (post) renderer.setRenderTarget(post.full); one.o = q.o; try { making = renderer.compileAsync(one, camera, scene).catch(() => {}).then(() => { making = null; }); } catch { making = null; } finally { renderer.setRenderTarget(null); } return; }
+    let q = null, k = -1; for (const w of waits) { const f = (+w.root.userData.first || 0) * (pretty(w.root) ? .5 : 1); if (!w.ok && f > k && !later(w)) { q = w; k = f; } } if (!q) return show(); // yourself before anybody else (first: true), and before that who fights you (2)
+    if (!q.pics) { // what a fight needs goes three at a time; a program that is there already (another thing uses it) needs no waiting at all
+      one.l = [q.o]; pics_(q); if (!pretty(q.root)) for (const w of waits) { if (one.l.length >= 3) break; if (!w.ok && !w.pics && !pretty(w.root)) { one.l.push(w.o); pics_(w); } }
+      const had = renderer.info?.programs?.length; let p; if (post) renderer.setRenderTarget(post.full); try { p = renderer.compileAsync(one, camera, scene).catch(() => {}); } catch { /* it is made when it is drawn */ } finally { renderer.setRenderTarget(null); }
+      if (p && !(had >= 0 && renderer.info.programs.length === had)) { making = p.then(() => { making = null; }); return; } }
     while (q.pics.length) { const t = q.pics.pop(); if (sent.has(t) || t.isRenderTargetTexture || !t.image || !t.version) continue; sent.add(t); try { renderer.initTexture(t); } catch { /* it goes over when it is drawn */ } return; }
-    learn(q.o); show(); if (waits.length) ready_(); // the next one starts in the same picture
+    learn(q.o); const drawn = !pretty(q.root) && taste(q.o); show(); if (waits.length && !drawn) ready_(); // the next one starts in the same picture
   }
   function show() { // what belongs together appears together: never a creature without its eyes
     for (const w of waits) if (!w.ok && knows(w.o)) w.ok = true; const busy = new Set(); for (const w of waits) if (!w.ok) busy.add(w.root);
-    for (let i = waits.length - 1; i >= 0; i--) if (!busy.has(waits[i].root)) { waits[i].o.layers.mask = waits[i].mask; waits.splice(i, 1); }
+    let one = null; for (let i = waits.length - 1; i >= 0; i--) { const { o, root, mask } = waits[i]; if (busy.has(root)) continue; if (quiet && pretty(root) && root !== one) { if (one || later(waits[i])) continue; one = root; gave = performance.now(); } o.layers.mask = mask; waits.splice(i, 1); }
+  }
+  // The very first drawing of a thing costs a phone as much as making its program: a spell stood still at its first cast. So what lies ready unseen is
+  // drawn once into a single dot, right before the real picture wipes it. Not with the after-work (high): that draws elsewhere, and those are fast.
+  const TASTE = 30, lit = [sun, hemi];
+  function taste(o) {
+    if (post || !renderer.setScissorTest || o.isPoints && !o.geometry) return false; const chain = []; let seen = o.count !== 0; for (let q = o; q; q = q.parent) if (!q.visible) { seen = false; chain.push(q); } if (seen) return false; // it is about to be drawn anyway
+    const g = o.geometry, range = g.drawRange.count, count = o.count, many = g.instanceCount, mask = o.layers.mask, cull = o.frustumCulled, cam = camera.layers.mask, auto = renderer.autoClear, turn = sun.shadow.autoUpdate, need = sun.shadow.needsUpdate, grow = scene.matrixWorldAutoUpdate;
+    try { for (const q of chain) q.visible = true; if (!range) g.drawRange.count = 3; if (o.isInstancedMesh && !count) o.count = 1; if (many === 0) g.instanceCount = 1; o.frustumCulled = false; o.layers.set(TASTE); for (const l of lit) l.layers.enable(TASTE); camera.layers.set(TASTE); renderer.autoClear = sun.shadow.autoUpdate = sun.shadow.needsUpdate = scene.matrixWorldAutoUpdate = false; renderer.setScissor(0, 0, 1, 1); renderer.setScissorTest(true); renderer.render(scene, camera); } catch { /* then it is drawn when it is needed */ } finally {
+      renderer.setScissorTest(false); renderer.autoClear = auto; sun.shadow.autoUpdate = turn; sun.shadow.needsUpdate = need; scene.matrixWorldAutoUpdate = grow; camera.layers.mask = cam; for (const l of lit) l.layers.disable(TASTE); o.layers.mask = mask; o.frustumCulled = cull; if (many === 0) g.instanceCount = 0; if (o.isInstancedMesh) o.count = count; g.drawRange.count = range; for (const q of chain) q.visible = false;
+    } return true;
   }
   // every program for this quality, before the first picture; use it instead of renderer.compileAsync (high draws into its own picture and needs other programs)
   async function compile() { if (post) renderer.setRenderTarget(post.full); let p; try { p = renderer.compileAsync(scene, camera); } finally { renderer.setRenderTarget(null); } await p; }
@@ -768,5 +790,5 @@ export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0 
   }
   shadows(); mood(0, 1, true);
   const glsl = { pars: PARS, uniforms: shared.u, end: '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n' };
-  return { U, toon, outline, sky, sun, hemi, places, time, tint, press, air, share, get hour() { return hour; }, get weather() { return wet; }, get open() { return !!open; }, mood, daylight, eclipse, sink, part: S.part, follow, setTier, resize, render, compile, isWaiting: root => waits.some(q => q.root === root), dispose, glsl, lamps, glows, torch, stars, get dusk() { return open ? day.dark ?? 0 : 0; }, rays: S.rays, ready: S.ready, shades, set figures(v) { figures = v; }, meet, paint, get waiting() { return waits.length; }, get tier() { return T.name; }, get post() { return !!post; }, lean, get Q() { return T; } };
+  return { U, toon, outline, sky, sun, hemi, places, time, tint, press, air, share, get hour() { return hour; }, get weather() { return wet; }, get open() { return !!open; }, mood, daylight, eclipse, sink, part: S.part, follow, setTier, resize, render, compile, isWaiting: root => waits.some(q => q.root === root), dispose, glsl, lamps, glows, torch, stars, get dusk() { return open ? day.dark ?? 0 : 0; }, rays: S.rays, ready: S.ready, shades, set figures(v) { figures = v; }, get fighting() { return !!land; }, set quiet(f) { quiet = f; gave = performance.now(); land = f?.fight ? new WeakSet(scene.children) : null; }, meet, paint, get waiting() { return waits.length; }, get own() { let n = 0; for (const w of waits) if (!w.ok && !pretty(w.root)) n++; return n; }, get tier() { return T.name; }, get post() { return !!post; }, lean, get Q() { return T; } };
 }

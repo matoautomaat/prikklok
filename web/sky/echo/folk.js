@@ -33,7 +33,7 @@ async function folk_({ w, look = w.look, kinds = KINDS, pack }) {
   const bodies = new Map();
   function body(key) {
     let K = bodies.get(key); if (K) return K; const REST = D.extras.folk[key].rest, dist = (a, b) => hypot(...[0, 1, 2].map(i => REST[I[b]][i] - REST[I[a]][i])), sub = (a, b) => [0, 1, 2].map(i => REST[I[a]][i] - REST[I[b]][i]), cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-    K = { REST, parts: !!D.extras.folk[key].face, L1: dist('ual', 'fal'), L2: dist('fal', 'hal'), K1: dist('thl', 'shl'), K2: dist('shl', 'ftl'), LIMB: {}, LEG: {}, hip: REST[0][1], ankle: REST[I.ftl][1], wide: REST[I.ftl][0] }; K.arm = (K.L1 + K.L2) / STD.arm; K.leg = (K.K1 + K.K2) / 0.761; K.up = REST[I.head][1] / 1.225;
+    K = { REST, parts: !!D.extras.folk[key].face, lids: D.extras.folk[key].face === 'lids' ? 2 : D.extras.folk[key].lids ? 1 : 0 /* painted eyes: a piece of skin comes over them (1: tales3d.py; 2: a somewhat wider mouth too) */, L1: dist('ual', 'fal'), L2: dist('fal', 'hal'), K1: dist('thl', 'shl'), K2: dist('shl', 'ftl'), LIMB: {}, LEG: {}, hip: REST[0][1], ankle: REST[I.ftl][1], wide: D.extras.folk[key].wide ?? REST[I.ftl][0] }; K.arm = (K.L1 + K.L2) / STD.arm; K.leg = (K.K1 + K.K2) / 0.761; K.up = REST[I.head][1] / 1.225;
     for (const [s, m] of [['l', 1], ['r', -1]]) { const d = sub('fa' + s, 'ua' + s), e = sub('ha' + s, 'fa' + s); K.LIMB[s] = [back(mat(), frame(mat(), ...d, ...cross(d, [0, 0, 1]))), back(mat(), frame(mat(), ...e, ...cross(e, [0, 0, 1]))), back(mat(), frame(mat(), ...e, -0.766 * m, -0.643, 0))]; K.LEG[s] = [['shl', 'thl'], ['ftl', 'shl']].map(([a, b]) => { const q = sub(a.slice(0, 2) + s, b.slice(0, 2) + s); return back(mat(), frame(mat(), ...q, ...cross([0, 0, 1], q))); }); }
     bodies.set(key, K); return K;
   }
@@ -48,6 +48,10 @@ async function folk_({ w, look = w.look, kinds = KINDS, pack }) {
   }
   function write(P, b, sx = 1, sy = sx, sz = sx) { // the turn about the resting place, then to its place; then the figure: size, turn, place
     const r = R[b], x = X[b], a = REST[b], s = P.size, c0 = P.co, s0 = P.si, o = at0 + b * 16, k0 = r[0] * sx, k1 = r[1] * sx, k2 = r[2] * sx, k3 = r[3] * sy, k4 = r[4] * sy, k5 = r[5] * sy, k6 = r[6] * sz, k7 = r[7] * sz, k8 = r[8] * sz, tx = x[0] - (k0 * a[0] + k3 * a[1] + k6 * a[2]), ty = x[1] - (k1 * a[0] + k4 * a[1] + k7 * a[2]), tz = x[2] - (k2 * a[0] + k5 * a[1] + k8 * a[2]);
+    if (P.lie) { // on her back: her head points away from where she would look, her face to the sky (P.lie: how high her back lies)
+      const u = (j, a, b, c) => { M[o + j] = s * (c0 * a - s0 * b); M[o + j + 1] = s * c; M[o + j + 2] = s * (-s0 * a - c0 * b); }; u(0, k0, k1, k2); u(4, k3, k4, k5); u(8, k6, k7, k8);
+      const q = 0.86 - ty; M[o + 12] = P.x + s * (c0 * tx + s0 * q); M[o + 13] = P.y + P.lie + s * tz; M[o + 14] = P.z + s * (-s0 * tx + c0 * q); M[o + 15] = 1; return;
+    }
     M[o] = s * (c0 * k0 + s0 * k2); M[o + 1] = s * k1; M[o + 2] = s * (-s0 * k0 + c0 * k2); M[o + 4] = s * (c0 * k3 + s0 * k5); M[o + 5] = s * k4; M[o + 6] = s * (-s0 * k3 + c0 * k5); M[o + 8] = s * (c0 * k6 + s0 * k8); M[o + 9] = s * k7; M[o + 10] = s * (-s0 * k6 + c0 * k8);
     M[o + 12] = P.x + s * (c0 * tx + s0 * tz); M[o + 13] = P.y + s * ty; M[o + 14] = P.z + s * (-s0 * tx + c0 * tz); M[o + 15] = 1;
   }
@@ -68,10 +72,10 @@ async function folk_({ w, look = w.look, kinds = KINDS, pack }) {
   const FB = ['eyes', 'joy', 'smile', 'talk', 'brow'];
   function mimic(P, face, dt, big, sq) {
     const to = MOODS[face] || MOODS.open, f = P.mien ||= Float64Array.from(MOODS.open), u = min(1, dt * 13); for (let i = 0; i < 7; i++) f[i] += (to[i] - f[i]) * (i === 0 || i === 5 ? min(1, dt * 24) : u);
-    const arch = f[1] > 0.5, open = f[5] > 0.14, lid = P.blink < 0.11 ? 0.05 : clamp(f[0], 0.05, 1.2), h = I.head, r = R[h], a = REST[h], s = X[h], kx = big * (1 + sq * 0.10), ky = big * (1 - sq * 0.16);
+    const lids = P.K.lids, arch = f[1] > 0.5, open = f[5] > 0.14, lid = P.blink < 0.11 ? 0.05 : clamp(f[0], 0.05, 1.2), h = I.head, r = R[h], a = REST[h], s = X[h], kx = big * (1 + sq * 0.10), ky = big * (1 - sq * 0.16);
     for (const n of FB) {
       const b = I[n], q = REST[b], dx = (q[0] - a[0]) * kx, dy = (q[1] - a[1]) * ky + (n === 'brow' ? f[6] * 0.007 : 0), dz = (q[2] - a[2]) * kx, o = X[b]; o[0] = s[0] + r[0] * dx + r[3] * dy + r[6] * dz; o[1] = s[1] + r[1] * dx + r[4] * dy + r[7] * dz; o[2] = s[2] + r[2] * dx + r[5] * dy + r[8] * dz; R[b].set(r);
-      const [x, y] = n === 'eyes' ? (arch ? [0, 0] : [1, lid]) : n === 'joy' ? (arch ? [1, clamp(f[1], 0.6, 1)] : [0, 0]) : n === 'smile' ? (open ? [0, 0] : [f[2], f[3]]) : n === 'talk' ? (open ? [f[4], f[5]] : [0, 0]) : [1, 1]; write(P, b, kx * x, ky * y, kx * (y ? 1 : 0));
+      const [x, y] = lids ? /* a painted face: lids over the eyes, an open mouth over the smile */ (n === 'eyes' ? (P.blink < 0.11 || f[0] < 0.3 ? [1, 1] : [0, 0]) : n === 'talk' && open ? (lids === 2 ? [f[4] + 0.12, f[5] + 0.1] : [f[4], f[5]]) : [0, 0]) : n === 'eyes' ? (arch ? [0, 0] : [1, lid]) : n === 'joy' ? (arch ? [1, clamp(f[1], 0.6, 1)] : [0, 0]) : n === 'smile' ? (open ? [0, 0] : [f[2], f[3]]) : n === 'talk' ? (open ? [f[4], f[5]] : [0, 0]) : [1, 1]; write(P, b, kx * x, ky * y, kx * (y ? 1 : 0));
     }
   }
   // ---------------------------------------------------------------- one figure, one moment
@@ -88,10 +92,10 @@ async function folk_({ w, look = w.look, kinds = KINDS, pack }) {
     // 2 it goes there like on a spring
     if (P.fresh) { k.set(g); v.fill(0); P.fresh = false; }
     const n = min(4, Math.ceil(dt / 0.02)), h = dt / n; for (let j = 0; j < n; j++) for (let i = 0; i < NG; i++) { const q = FIRM[i] * (i >= G.R || i < 3 ? P.quick : 1) * (L.heavy || 1); v[i] += ((g[i] - k[i]) * q - v[i] * 1.8 * sqrt(q)) * h; k[i] += v[i] * h; }
-    P.co = cos(P.yaw + k[G.spin]); P.si = sin(P.yaw + k[G.spin]); const sit = clamp(k[G.sit], 0, 1), st = 1 - sit, s = P.size, sp = hypot(P.vx, P.vz), legs = !L.floats, run = min(1, sp / 1.2) * st, big = k[G.big];
+    P.co = cos(P.yaw + k[G.spin]); P.si = sin(P.yaw + k[G.spin]); const sit = clamp(k[G.sit], 0, 1), st = 1 - sit, s = P.size, sp = hypot(P.vx, P.vz), legs = !L.floats, run = P.aloft ? 0 : min(1, sp / 1.2) * st, big = k[G.big];
     const fwd = (P.vx * P.si + P.vz * P.co), side = (P.vx * P.co - P.vz * P.si), gait = legs ? run : 0; // how fast ahead and to the side, seen from itself
     // 3 the feet
-    let za = 0, zb = 0, la = 0, lb = 0; const FT = P.FT; if (legs) { feet(P, dt); for (let i = 0; i < 2; i++) { const q = P.F[i], dx = (q.x - P.x) / s, dz = (q.z - P.z) / s; FT[i][0] = dx * P.co - dz * P.si; FT[i][2] = dx * P.si + dz * P.co; FT[i][1] = (q.y - P.y) / s; } za = FT[0][2]; zb = FT[1][2]; la = P.F[0].t >= 0 ? sin(PI * P.F[0].t) : 0; lb = P.F[1].t >= 0 ? sin(PI * P.F[1].t) : 0; }
+    let za = 0, zb = 0, la = 0, lb = 0; const FT = P.FT; if (legs && P.aloft) for (let i = 0; i < 2; i++) { const q = P.F[i], b = FT[i]; b[0] = (i ? -1 : 1) * 0.075; b[1] = 0.03 + i * 0.05 + sin(P.life * 1.3 + i * 1.9) * 0.02; b[2] = -0.10 - i * 0.07 + sin(P.life * 1.1 + i * 2.4) * 0.05; q.x = P.x; q.y = P.y; q.z = P.z; q.yaw = P.yaw; q.t = -1; } /* under an umbrella (tales/figure.js): they hang */ else if (legs) { feet(P, dt); for (let i = 0; i < 2; i++) { const q = P.F[i], dx = (q.x - P.x) / s, dz = (q.z - P.z) / s; FT[i][0] = dx * P.co - dz * P.si; FT[i][2] = dx * P.si + dz * P.co; FT[i][1] = (q.y - P.y) / s; } za = FT[0][2]; zb = FT[1][2]; la = P.F[0].t >= 0 ? sin(PI * P.F[0].t) : 0; lb = P.F[1].t >= 0 ? sin(PI * P.F[1].t) : 0; }
     // 4 hips, back, head
     P.beat += (max(la, lb) - P.beat) * min(1, dt * 14); const br = sin(P.life * 1.9) * 0.012 * (L.breath ?? 1), sway = (la - lb) * 0.018 * gait, hip = X[0], stepz = (za - zb) * 0.5; let hy = K.hip * st + (P.seat / s + 0.088) * sit + k[G.up] * K.up + (P.beat - 0.6) * 0.028 * gait * K.leg;
     hip[0] = k[G.side] * K.up - sway; hip[2] = k[G.fz] * K.up;
@@ -151,7 +155,7 @@ async function folk_({ w, look = w.look, kinds = KINDS, pack }) {
       tick(dt) { pose(P, dt); P.spot = [...X[I.head]]; },
     }); P.set(0, 0, 0, 0); P.born = true; all.push(P); return P;
   }
-  const dragons = D.extras.folk.dragon ? createDragons({ D, w, look }) : { frame() {} }; // a pack of its own may have no dragon
+  const dragons = D.extras.folk.dragon ? createDragons({ D, w, look }) : { make() { return null; }, update() {}, frame() {}, dispose() {} }; // a pack of its own may have no dragon
 
   // ---------------------------------------------------------------- the long braid that carries you
   const braids = new Set();

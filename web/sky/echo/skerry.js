@@ -4,6 +4,8 @@
 import { DEN, PRINTS } from '../places/skerry.js';
 import { build } from './skerry/build.js';
 import { createFolk } from './folk.js';
+import { TALES_ON } from './habitat/ground.js';
+import { clueOf } from './rules/tales.js'; // the second time you ask, they let something slip
 import { createBeach } from './beach.js'; // Coral Beach
 const { sin, cos, hypot, atan2, min, max } = Math, ID = 'skerrok', GONE = 75, CREW = [[-9.2, 34.6, 1.3], [9.9, 43, -2.6]]; // GONE: seconds until it lies on its shore again
 const BODY = [[2.9, 1.7], [0, 2.7], [-3, 2.7], [-5.8, 1.9], [-8.4, 1.3]]; // metres along it from its middle, and how broad it is there: nobody walks through a sleeping one
@@ -25,18 +27,19 @@ export function createSkerry(X) {
   }
   const calm = () => { state = 'sleep'; next = 0; if (S) { S.stop(); S.glow(0).walk(0); lay(); } };
   const LAIR = {
-    realtime: null, bowed: () => false, lend(id, on) { lent = !!on; }, body: () => (S?.body && !lent && away <= T && !gone && S.in >= 1 ? S : null), awake: () => !fighting && !!S?.body && away <= T, fresh: () => false,
+    realtime: null, bowed: () => false, lend(id, on) { lent = !!on; }, lent: () => (S?.body && lent && !fighting && away <= T && !gone && S.in >= 1 ? S : null), /* TOGETHER: to join in with */ body: () => (S?.body && !lent && away <= T && !gone && S.in >= 1 ? S : null), awake: () => !fighting && !!S?.body && away <= T, fresh: () => false,
     heard(id) { call ||= { at: -1e9, ok: false, on: false }; const n = clock(); if (call.ok && n - call.at < 1500 || call.on || n - call.at < 4) return call.ok; call.at = n; call.on = true; Promise.resolve(store?.do?.('lair', { id })).then(() => { call.ok = true; }, () => { call.ok = false; }).finally(() => { call.on = false; }); return call.ok; },
     notice() { if (!S) return; state = 'alert'; S.do('alert'); S.mood('keen').glow(.4); play('roar', { ...at(.6), pitch: .6 }); play('quake', at(.5)); X.fx?.burst?.('dust', DEN.x, .4, DEN.z); }, calm() { calm(); },
-    take() { fighting = true; near = null; S.stop(); return S; }, back() { fighting = false; if (!gone) { S?.fade(1); calm(); } },
+    take() { fighting = true; lent = false; near = null; S.stop(); return S; }, back() { fighting = false; if (!gone) { S?.fade(1); calm(); } },
     won(id, r) { fighting = false; away = T + GONE; if (gone) return; calm(); if (S) { S.fade(0); S.in = 0; } if (!r) return ui.say(t('sk.later'), { icon: 'offline', ms: 3600 }); ui.say(t('sk.won', { n: r.core || 0 }), { icon: 'crystal', ms: 4200 }); },
   };
   const ready = createFolk({ w, look: w.look, kinds: ['visitor'] }).then(f => { if (gone) return f.dispose(); F = f; crew = CREW.map(([x, z, yaw], i) => { const a = f.make('visitor', { variant: 7 + i * 4 }); a.set(x, C.ground(x, z), z, yaw); return { a, x, z, yaw }; }); }, () => {});
   function folk(dt) { if (!F || hypot(me.x, me.z - 40) > 45) return; for (const c of crew) { if (hypot(me.x - c.x, me.z - c.z) < 5) c.a.look(me.x, me.y + 1.5, me.z); else c.a.look(c.x + sin(c.yaw) * 3, C.ground(c.x, c.z) + 1, c.z + cos(c.yaw) * 3); } F.update(dt); }
+  let asked = 0;
   function offers() {
     if (!told('prints') && hypot(me.x - PRINTS[2][0], me.z - PRINTS[2][1]) < 4.5) { tell('prints'); ui.say(t('sk.prints'), { icon: 'paw', ms: 3400 }); }
     near = null; if (fighting || !p.ground) return;
-    for (const c of crew) { const e = hypot(me.x - c.x, me.z - c.z); if (e < 2.6 && (!near || e < near.d)) near = { id: 'crew', d: e, x: c.x, z: c.z, icon: 'person', label: t('sk.talk'), name: t('sk.crewname'), use() { c.a.play?.('wave', { once: true }); ui.say(t(c === crew[0] ? 'sk.crew' : 'sk.crew2'), { icon: 'person', ms: 3800 }); } }; }
+    for (const c of crew) { const e = hypot(me.x - c.x, me.z - c.z); if (e < 2.6 && (!near || e < near.d)) near = { id: 'crew', d: e, x: c.x, z: c.z, icon: 'person', label: t('sk.talk'), name: t('sk.crewname'), use() { c.a.play?.('wave', { once: true }); const l = TALES_ON ? clueOf('skerry', store?.state.tales) : [], n = asked++; ui.say(l.length && n % 2 ? t.of(l[(n >> 1) % l.length]) : t(c === crew[0] ? 'sk.crew' : 'sk.crew2'), { icon: 'person', ms: 3800 }); } }; }
   }
   return {
     lair: LAIR, L, get stag() { return S; }, get near() { return near || sands.near; }, get busy() { return sands.busy; }, get view() { return sands.view; }, get word() { return sands.word; }, sands, mate: (F, V, dt) => sands.mate?.(F, V, dt), first: () => ready, where: k => (k === 'shore' ? { ...g.stand } : C.start),

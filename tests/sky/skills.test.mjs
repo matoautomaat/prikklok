@@ -92,8 +92,8 @@ test('a new level: the points and what opened', () => {
   assert.equal(brings(3, 5).points, 2); const n = nextUp(1); assert.ok(n.level > 1 && n.spells.length); assert.deepEqual(brings(n.level - 1, n.level).spells, n.spells); assert.equal(nextUp(60), null); const l = lineOf(n.level - 1, n.level, true); assert.equal(l.names.length, n.spells.length); assert.match(l.pts, /1/);
   assert.ok(statsOf(make().h).skills); assert.equal(topOf(20), 1); assert.equal(topOf(19), 4); assert.equal(topOf('hand'), 3); assert.ok(SKILLS[1]);
 });
-test('a skill says how many hits fill it and how many uses wait, a gift says nothing of the kind', () => {
-  const { P } = make({ level: 60 }); P.open({ skill: 1 }); assert.match(P.html(), /Every 7 hits · up to 3/); assert.match(P.html(), /sk-class is-basic/); P.open({ skill: 37 }); assert.match(P.html(), /Every 40 hits/); assert.match(P.html(), /sk-class is-ultimate/);
+test('a skill says how many uses wait in three small figures, without the line about hits (the owner took it out); a gift says nothing of the kind', () => {
+  const { P } = make({ level: 60 }); P.open({ skill: 1 }); assert.match(P.html(), /<b>3<\/b><small>Charges/); assert.doesNotMatch(P.html(), /Every \d+ hits/); assert.match(P.html(), /sk-class is-basic/); P.open({ skill: 37 }); assert.match(P.html(), /<b>1<\/b><small>Charges/); assert.doesNotMatch(P.html(), /Every \d+ hits|more times/); assert.match(P.html(), /sk-class is-ultimate/);
   P.open({ skill: 'hand' }); assert.doesNotMatch(P.html(), /sk-class|Every \d/);
 });
 test('one spell, four rows: charges, stronger, faster and an added element, each for a point and back again', async () => {
@@ -102,6 +102,6 @@ test('one spell, four rows: charges, stronger, faster and an added element, each
   P.tap({ up: '38c' }); await soon(); assert.deepEqual(sent.at(-1), { tree: { '38c': 1 } }); assert.match(P.html(), /4 at once/); assert.doesNotMatch(P.html(), /data-up="38c"/, 'four at the most');
   P.tap({ up: '38f' }); await soon(); P.tap({ up: '38' }); await soon(); P.tap({ el: '2' }); await soon(); assert.deepEqual(h.tree, { 38: 2, '38c': 1, '38f': 1, '38e': 2 }); assert.equal(freeOf(h), free - 4); assert.match(P.html(), /jumps to a second/);
   assert.doesNotMatch(P.html(), /data-el="1"/, 'fire has fire already'); assert.deepEqual(statsOf(h).up[38], { need: .9, store: 4, added: 'lightning' }); assert.equal(shown.at(-1)[1].stats.up[38]?.added, 'lightning');
-  P.tap({ el: '2' }); await soon(); P.tap({ down: '38f' }); await soon(); assert.deepEqual(h.tree, { 38: 2, '38c': 1 }); assert.equal(freeOf(h), free - 2); assert.equal(P.back(), true); assert.match(P.html(), /Every 7 hits · up to 4/); assert.equal(P.branch, 'storm');
+  P.tap({ el: '2' }); await soon(); P.tap({ down: '38f' }); await soon(); assert.deepEqual(h.tree, { 38: 2, '38c': 1 }); assert.equal(freeOf(h), free - 2); assert.equal(P.back(), true); assert.match(P.html(), /<b>4<\/b><small>Charges/); assert.equal(P.branch, 'storm');
 });
 test('no page of a spell to improve has a hole in it', () => { for (const zh of [false, true]) { const { P, h } = make({ level: 60, zh }); h.sovereign = true; for (const b of BRANCHES) for (const id of b.spells) { P.open({ skill: id }); P.tap({ do: 'raise' }); assert.doesNotMatch(P.html(), /undefined|NaN|\[object|null/, id); assert.match(P.html(), /sk-ups/); } } });

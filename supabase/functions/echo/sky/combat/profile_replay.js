@@ -1,6 +1,7 @@
 // No browser coordinates, health totals, clocks or claimed outcomes in the tape.
 // The verifier recreates movement on a private course. A course contains mutable
 // platforms and hazards, so concurrent fights never share their simulation state.
+import { endHall, ticketOf } from './profile_wicks.js';
 import { setupOf, endRoom } from './profile_depths.js'; // the endless rooms
 import { Math } from './rt_exact.js'; // SPEED: the same last digit on every phone
 import { combatGround } from './profile_ground.js';
@@ -10,7 +11,7 @@ import { poseCourse } from '../kit.js';
 import { moor } from '../places/wharf.js';
 import { MAX_STEPS } from './rules.js';
 import { order } from './rt_nature.js';
-import { openSetup } from './profile_open.js';
+import { fighter, openSetup } from './profile_open.js';
 import { carryOut } from './rt_carry.js';
 export { MAX_STEPS };
 
@@ -37,6 +38,7 @@ export function localEngine(C) {
     spawn: (args, target, now) => spawn(args, target, now, C),
     replay: (f, tape, max) => replay(f, tape, max, true),
     open: (ticket, begin, tape, max) => replayOpen(ticket, begin, tape, max, true),
+    wick: ticketOf, endWick: (ticket, tape, picks, max) => endHall(ticket, tape, picks, max),
     room: setupOf, endRoom: (ticket, tape, max) => endRoom(ticket, tape, max),
   };
 }
@@ -71,7 +73,7 @@ export async function spawn({ land, player, enemies, version, map, open }, targe
   const at = grounded(first);
   if (distance(start, at) > (home.giant ? 24 : 10.5) || !visible(start, at)) bad('far');
   at.yaw = Math.atan2(start.x - at.x, start.z - at.z);
-  const list = [{ ...target, ...at }];
+  const list = [{ ...fighter(target), ...at }];
   if (enemies.length > 1) {
     const echo = grounded(position(enemies[1]));
     if (target.boss || enemies[1].id !== 'echo' || distance(at, echo) > 3.5 || !visible(at, echo)) bad();

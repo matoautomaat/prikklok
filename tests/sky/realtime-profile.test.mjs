@@ -1,6 +1,8 @@
 import { ACTS } from '../../web/sky/combat/rt_peril.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { load } from './tools/hunt-giants.mjs';
+import { MOST } from '../../web/sky/combat/rt_beat.js';
 import { createStore } from '../../web/sky/echo/store.js';
 import { createCore, applyAnswer, emptyState } from '../../web/sky/echo/rules/core.js';
 import { memoryDb } from '../../web/sky/echo/rules/memory.js';
@@ -286,7 +288,8 @@ test('each signature item carries its own effect into a real combat step', () =>
   assert.ok(check('echo').events.some(e => e.echo));
 });
 
-test('a retreat returns the visitor safely and a new phone still sees the same travellers after fights and new friends', async () => {
+test('a retreat returns the visitor safely and a new phone still sees the same travellers after fights and new friends', async t => {
+  const dice = rng(7); t.mock.method(Math, 'random', () => dice()); // here the store rolls by itself. Whoever cuts below stands still, and about one seed in 250 the animal was driven off or outlasted it: the seed, not the save
   const data = new Map(), box = { getItem: k => data.get(k), setItem: (k, v) => data.set(k, v) };
   const time = { value: now };
   const open = map => createStore({ id: 'traveller', store: box, C: map, clock: () => time.value });
@@ -327,9 +330,10 @@ function fightBoss(duel) {
     const { player, primary, warnings, hero } = duel.F;
     const dodge = !hero.dodgeCd && warnings.some(s => s.progress > .89 && !s.started);
     const toward = Math.atan2(primary.x - player.x, primary.z - player.z);
-    const move = dodge ? toward + Math.PI / 2 : toward;
+    const dry = warnings.find(s => s.kind === 'ring' && Math.hypot(player.x - s.x, player.z - s.z) > s.inner - .6); // MOUNTAIN: what comes everywhere but in one round place: go there
+    const move = dry ? Math.atan2(dry.x - player.x, dry.z - player.z) : dodge ? toward + Math.PI / 2 : toward;
     const ahead = duel.F.floor(player.x + Math.sin(move) * 1.4, player.z + Math.cos(move) * 1.4, player.y); // not over the edge
-    const run = Number.isFinite(ahead) && (dodge || Math.hypot(player.x - primary.x, player.z - primary.z) > 3.2);
+    const run = Number.isFinite(ahead) && (dry || dodge || Math.hypot(player.x - primary.x, player.z - primary.z) > 3.2);
     const skill = hero.action?.skill ? 0 : [1, 16].find(id => usesNow(duel.F, id) > 0) || 0;
     const wait = warnings.some(s => s.progress > .67 && !s.started);
     duel.advance({ dodge, x: run ? Math.sin(move) : 0, z: run ? Math.cos(move) : 0, attack: !wait && !skill, skill: wait ? 0 : skill, held: duel.F.stats.skills.includes(1) ? 1 : 0 }); // only what you carry
@@ -363,7 +367,7 @@ test('all seven bosses on their own maps award the correct equipment and unlock 
       if (ACTS[g.id]) await s.db.tx('me', async q => { const o = await q.player(); o.hero.level = Math.max(o.hero.level, 40); await q.savePlayer(o); }); // PERIL: this program is no match for three acts at a low level (the owner's wish, 26-12-2026)
       const duel = await battle(g);
       assert.ok(!duel.F.primary.capturable && !duel.F.nonlethal);
-      fightBoss(duel);
+      if (MOST[g.id]) (await load()).fight(g.id, 'good', { given: duel, seed: 3 }); else fightBoss(duel); // chains and a turning star: this test is about what you win, so the good player of the tool fights
       assert.equal(duel.F.result, 'win', JSON.stringify([g.id, duel.F.frame, duel.F.primary.hp, duel.F.hero.hp]));
       const out = await duel.finish();
       assert.equal(out.hero.bosses[g.id], 1); assert.ok(ITEMS[out.loot].perk);

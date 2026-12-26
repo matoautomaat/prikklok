@@ -37,7 +37,7 @@ export function aside(at, eye, me, foe, room = 1.35) {
 }
 
 export function createShow({ w, C, me, audio, beasts = () => null, arms = () => true, calm = false }) {
-  const all = new Map(), a = new Vector3(), b = new Vector3(), hand = new Vector3(), from = new Vector3(), walk = createWalk({ C, w, beasts }), ears = createMateSound(audio, w), list = []; let ink = null, magic = null, mirrors = null, hounds = null, wyrms = null, couriers = null, time = 0, own = false, broken = 0;
+  const all = new Map(), a = new Vector3(), b = new Vector3(), hand = new Vector3(), from = new Vector3(), walk = createWalk({ C, w, beasts }), guests = { p: null, o: null }, ears = createMateSound(audio, w), list = []; let ink = null, magic = null, mirrors = null, hounds = null, wyrms = null, couriers = null, time = 0, own = false, broken = 0;
   const real = F => !!F.c?.bones?.hand_r && !!F.c.motion;
   function of(F) {
     let S = all.get(F); if (S) return S; const hero = { action: null, dodge: 0, direction: 0, hover: 0, flight: '', hidden: 0, rage: 0, ward: 0, cloud: 0, still: 0, hp: 1, max: 1 };
@@ -103,8 +103,8 @@ export function createShow({ w, C, me, audio, beasts = () => null, arms = () => 
         else if (m && S.busy) magic.ranged(m, fam, A, hand, S.f.target, thin, low || own, F.P.look?.who);
         const f = F.fight; if (f || S.spells.length) magic.draw(S, now, { x: F.x, y: F.y, z: F.z, yaw: S.yaw, hero: f && !f.over ? { ...f.hero, dodge: h.dodge > 0, channel: (f.hero.channel || A?.kind === 'channel') && !(A?.t < A?.contact) } : {}, hand, foe: S.f.target, skill: A?.skill || 0, load: A?.skill && A.t < A.contact ? Math.min(1, A.t / A.contact) : 0, thin, low: low || own });
       }
-      mirrors?.draw(dt, F => !!all.get(F)?.full && real(F), low || own); hounds?.draw(dt, F => !!all.get(F)?.full && real(F), low || own); wyrms?.draw(dt, F => !!all.get(F)?.full && real(F)); couriers?.draw(dt, F => !!all.get(F)?.full && real(F), low || own); if (ink) ink.finish(dt); walk.update(list, dt, own);
+      mirrors?.draw(dt, F => !!all.get(F)?.full && real(F), low || own); hounds?.draw(dt, F => !!all.get(F)?.full && real(F), low || own); wyrms?.draw(dt, F => !!all.get(F)?.full && real(F)); couriers?.draw(dt, F => !!all.get(F)?.full && real(F), low || own); if (ink) ink.finish(dt); walk.update(list, dt, own); if (!guests.p && L.some(F => F.P.guest)) guests.p = import('./mates_guest.js').then(m => { guests.o = guests.p === 0 ? null : m.createMatesGuest({ C, w }); }).catch(() => {}); guests.o?.update(L, dt, own);
     }); },
-    hide() { ink?.clear(); for (const S of all.values()) S.bear?.clear(), S.bird?.clear(); mirrors?.hide(); hounds?.hide(); wyrms?.hide(); couriers?.hide(); walk.hide(); for (const F of all.keys()) ears.drop(F.P.id); }, drop, dispose() { for (const F of [...all.keys()]) drop(F); walk.dispose(); ears.dispose(); mirrors?.dispose(); hounds?.dispose(); wyrms?.dispose(); couriers?.dispose(); ink?.dispose(); ink = magic = mirrors = hounds = wyrms = couriers = null; },
+    hide() { ink?.clear(); for (const S of all.values()) S.bear?.clear(), S.bird?.clear(); mirrors?.hide(); hounds?.hide(); wyrms?.hide(); couriers?.hide(); walk.hide(); guests.o?.hide(); for (const F of all.keys()) ears.drop(F.P.id); }, drop, dispose() { for (const F of [...all.keys()]) drop(F); walk.dispose(); guests.o?.dispose(); guests.o = null; ears.dispose(); mirrors?.dispose(); hounds?.dispose(); wyrms?.dispose(); couriers?.dispose(); ink?.dispose(); ink = magic = mirrors = hounds = wyrms = couriers = null; },
   };
 }
