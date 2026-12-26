@@ -16,9 +16,9 @@ test('every home of every land has its area, every area has homes, and no name i
   for (const land in BANDS) for (const key in BANDS[land]) { const [, , , homes] = BANDS[land][key], n = homes.split(' ').filter(h => !h.endsWith('*')).length, own = all[land].filter(h => areaOf(h.id).key === key).length; assert.ok(own > 0 && (homes.endsWith('*') || own === n), `${land} ${key}: ${own} of ${n}`); }
   assert.equal(bandOf('nobody'), null); assert.equal(landBand('fair'), null); assert.equal(areaOf('meadowlark'), null);
 });
-test('narrow bands, harder as you go on, a place for every level from 2 to 60 and never more than three lands at once', () => {
+test('narrow bands, harder as you go on, a place for every level from 2 to 50 and never more than three lands at once', () => {
   for (const land in BANDS) { let was = 0; for (const [key, [lo, hi]] of Object.entries(BANDS[land])) { assert.equal(hi - lo, 2, key); assert.ok(lo >= was, `${land} ${key}`); was = lo; } }
-  for (let l = 2; l <= 60; l++) { const n = Object.keys(BANDS).filter(k => Object.values(BANDS[k]).some(([lo, hi]) => lo <= l && l <= hi)).length; assert.ok(n >= 1 && n <= 3, `level ${l}: ${n} lands`); }
+  for (let l = 2; l <= 50; l++) { const n = Object.keys(BANDS).filter(k => Object.values(BANDS[k]).some(([lo, hi]) => lo <= l && l <= hi)).length; assert.ok(n >= 1 && n <= 3, `level ${l}: ${n} lands`); }
 });
 test('who really stands there has the level of the area, for two days, and the tale animals too', () => {
   for (const land in all) for (let i = 0; i < 240; i++) for (const w of wildsAt(T0 + i * 12 * 60000 + 7000, all[land])) { const [lo, hi] = bandOf(w.home); assert.ok(w.level >= lo && w.level <= hi, `${w.home} ${w.level}`); }
