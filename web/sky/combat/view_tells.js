@@ -75,7 +75,7 @@ export function createTells(ink, music, floor, camera = null) {
       ink.speck(p, v.set(Math.sin(h) * r, up * (.5 + Math.random() * 1.1), Math.cos(h) * r), color, .24 + Math.random() * .22, .05 + Math.random() * .05, 5);
     }
   }
-  const strikes = createStrikes({ ink, bone, right: () => right, up: () => up }); // STRIKES
+  const strikes = createStrikes({ ink, bone, right: () => right, up: () => up, lens: camera }); // STRIKES
   const k = { bone, ground, kick, right: () => right, up: () => up, foot: e => { const y = floor(e.x, e.z, e.y || 0); return v2.set(e.x, (Number.isFinite(y) && Math.abs(y - (e.y || 0)) < 1 ? y : e.y || 0) + .05, e.z); },
     wave(at, r, col) { const w = waves[wave++ % waves.length]; w.at.copy(at); w.r = r; w.col = col; w.left = 1; } };
   const moves = createMoves(), signs = createSigns(ink, music, k), omens = createOmens(ink, k);

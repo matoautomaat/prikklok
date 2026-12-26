@@ -56,16 +56,17 @@ const KIND = {
   geodor: { butt: { c: { fry: .1, frp: 24, np: 24 }, m: { fry: .14, np: 34 }, h: { np: 34, hp: 26 }, f: { np: -8, hp: -10 } } },
   trommo: { slap: { c: { bend: -4 }, h: { are: 6 } } },
   wickimp: { claw: { c: { bend: -12, arp: 128, are: 30 }, h: { bend: 30, arp: 44, up: 0 }, f: { bend: 26 } } }, wickkite: { claw: { c: { up: .2, hz: .1 }, h: { up: -.1, hz: .26, hfy: .08, spin: 0 }, f: { hz: 0, hfy: 0 } } },
+  wicktoller: { slap: { h: { arp: 46, are: 4, bend: 34, up: -.06 }, f: { arp: 30, bend: 26 } } }, // it is twice your height: down on you
   wickslag: { butt: { c: { bend: 26 }, m: { bend: 34, np: 14 }, h: { bend: 10, np: -8, hp: -12, pitch: 6 } } }, wickcantor: { shot: { c: { alp: 60, arp: 60, bend: -8 }, h: { ap: 88, ae: 0, bend: 10 } } }, wicklamp: { shot: { c: { arp: 70, are: 70, twist: -12 }, h: { arp: 92, are: 0, twist: 12 }, f: { arp: 60 } } },
 };
 // How far the part that touches you comes in front of its middle at the contact, in metres (young, grown): measured on the drawn body, art/sky/beasts/strikes.cjs ... reach.
 export const REACH = {
   vonkel: [0.67, 0.77], porsela: [0.56, 1.28], bambas: [0.9, 0.82], mosso: [0.59, 1.1], vliero: [0.44, 0.68], dakko: [0.59, 1.06], geodor: [0.8, 1.24], lumi: [0.43, 0.52], inkra: [0.82, 1.23], kwaki: [0.49, 0.83], zegella: [0.74, 1.12], lotil: [0.96, 1.82], snippo: [0.58, 0.99], trommo: [0.42, 0.95], oeli: [0.49, 0.99], sleet: [0.66, 1.67], lampio: [0.52, 0.79],
-  wickimp: [1.08, 0.37], wickblister: [2.05, 0.55], wickslag: [1.77, 0.86], wicktoller: [2.43, 0.75], wickpurse: [1.04, 0.37], wickwarden: [1.91, 0.89], wicktwin: [1.73, 0.83], wickkite: [0.95, 1.06],
+  wickimp: [1.08, 0.37], wickblister: [2.05, 0.55], wickslag: [1.77, 0.86], wicktoller: [2.43, 0.79], wickpurse: [1.04, 0.37], wickwarden: [1.91, 0.89], wicktwin: [1.73, 0.83], wickkite: [0.95, 1.06],
 };
 const front = (B, kind) => (KIND_OF[B.id] === kind && REACH[B.id]?.[B.stage] ? REACH[B.id][B.stage] * B.size / B.tall : B.r * (B.size / B.tall) * 1.1);
 // What it still has to step to reach your side from there; below nothing: it stands so close that it leans back.
-export const stepOf = (B, kind, far) => max(-.3, min(.9, far - .2 - front(B, kind)));
+export const stepOf = (B, kind, far) => max(-.3, min(1.2, far - .2 - front(B, kind)));
 const GAIN = { c: 1.25, m: 1.1, h: 1.2, f: 1 }, WHOLE = new Set(['open', 'glow', 'lid', 'wide', 'wf', 'spin', 'roll']);
 export function strikeClip(B, kind, left = false) {
   const form = B.body.form, known = form.strikes ||= {}, key = kind + (left ? 'l' : 'r'); if (known[key]) return known[key];
@@ -90,7 +91,7 @@ export const FLIES = {
 const FLY = [0xf2dfb0, 0xffffff, 'ball', .12], BONE = 0xfff3d8, DUST = 0xdcc7a0, LIFE = { bite: .17, claw: .19, butt: .2, peck: .13, slap: .18, shot: .19 };
 const HEAD = ['head', 'neck', 'chest', 'hips'], paw = s => ['f' + s + '3', 'p' + s + '3', 'a' + s + '3', 'f' + s + '2', 'p' + s + '2', 'a' + s + '2', 'w' + s + '2', 'head', 'chest'];
 
-export function createStrikes({ ink, bone, right, up }) {
+export function createStrikes({ ink, bone, right, up, lens = null }) { // lens: the camera; from far the mark is drawn a little larger, so a phone shows it too
   const V = () => new T.Vector3(), a = V(), b = V(), c = V(), d = V(), hits = Array.from({ length: 6 }, () => ({ left: 0, at: V() })), shots = Array.from({ length: 6 }, () => ({ left: 0, from: V(), pos: V(), old: V() })); let next = 0, fly = 0, age = 0;
   // The part of it that touches you, as it is now.
   function limb(out, B, kind, left) {
@@ -101,7 +102,7 @@ export function createStrikes({ ink, bone, right, up }) {
   function land(B, e, kind, you, left = false) {
     const h = hits[next++ % hits.length], y = you.y || 0; if (B?.body) limb(a, B, kind, left); else a.set(e.x, (e.y || 0) + .6, e.z);
     let x = a.x - you.x, z = a.z - you.z, l = hypot(x, z); if (l < .12) { x = e.x - you.x; z = e.z - you.z; l = hypot(x, z) || 1; }
-    h.at.set(you.x + x / l * .3, min(y + 1.35, max(y + .38, a.y)), you.z + z / l * .3); const R = right(), side = h.at.x * R.x + h.at.z * R.z - you.x * R.x - you.z * R.z; if (Math.abs(side) < .24) h.at.addScaledVector(R, (side || (left ? -.01 : .01)) > 0 ? .24 - side : -.24 - side); /* straight before you your own back would hide it: then beside your ribs */ Object.assign(h, { left: 1, kind, turn: left ? -1 : 1, col: kind === 'shot' ? FLIES[e.species] || FLY : null, size: min(1.25, max(.85, .75 + (B?.h || .8) * .25)) });
+    h.at.set(you.x + x / l * .3, min(y + 1.35, max(y + .38, a.y)), you.z + z / l * .3); const R = right(), side = h.at.x * R.x + h.at.z * R.z - you.x * R.x - you.z * R.z; if (Math.abs(side) < .24) h.at.addScaledVector(R, (side || (left ? -.01 : .01)) > 0 ? .24 - side : -.24 - side); /* straight before you your own back would hide it: then beside your ribs */ Object.assign(h, { left: 1, kind, turn: left ? -1 : 1, col: kind === 'shot' ? FLIES[e.species] || FLY : null, size: min(1.25, max(.85, .75 + (B?.h || .8) * .25)) * (lens ? min(2, max(1, lens.position.distanceTo(h.at) / 4.2)) : 1) });
     return h.at;
   }
   function shot(e, B, you, time) { const s = shots[fly++ % shots.length]; if (B?.body) { bone(s.from, B, ...HEAD); const h = B.root.rotation.y; s.from.x += sin(h) * B.r * .5; s.from.z += cos(h) * B.r * .5; } else s.from.set(e.x, (e.y || 0) + .7, e.z); s.old.copy(s.from); Object.assign(s, { left: 1, t: 0, time: max(.08, time), you, look: FLIES[e.species] || FLY }); }

@@ -34,7 +34,7 @@ export function createNumbers({ field, camera, settings, clock = () => performan
     const lives = o => now - o.start < o.life, left = o => BIG.has(o.kind) && lives(o) ? 1 : 0, first = l => l.reduce((a, b) => (left(a) - left(b) || a.start - b.start) <= 0 ? a : b), own = list.filter(o => o.id === id && lives(o)), all = list.filter(lives);
     let m = own.length >= EACH ? first(own) : all.length >= (tens ? CROWD : SLOTS) ? first(all) : list.find(o => !lives(o));
     if (!m) { const el = document.createElement('span'); field.append(el); list.push(m = { el }); }
-    const s = e.to && BY_ID[e.to.species]?.stages[e.to.stage ? 1 : 0], side = e.type === 'hit' ? list.find(o => o !== m && o.id === id && now - o.start < 420)?.side || aside(e) : 1;
+    const s = e.to && BY_ID[e.to.species]?.stages[e.to.stage ? 1 : 0], side = e.type === 'hit' ? list.find(o => o !== m && o.id === id && now - o.start < 420)?.side || aside(e) : kind === 'plain' ? aside(e) : 1;
     for (const o of list) if (o !== m && o.id === id && o.side === side && now - o.start < o.life) o.up += room({ kind });
     m.el.className = 'rt-number ' + e.type + (kind ? ' ' + kind : '');
     m.el.textContent = (e.type === 'heal' ? '+' : e.type === 'shield' ? '◇' : '') + text(e.amount);
