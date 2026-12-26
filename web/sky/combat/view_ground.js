@@ -35,7 +35,7 @@ export function groundOf(s, version = VERSION, own = false) {
   if (q.id === 'lash') return { look: 'front', power: .3 + .6 * s.progress, edge: .3 + .6 * s.progress }; // SKERROK: a ring, free in its middle
   // A giant is too large to read by its body alone: you stand under it. Everything it does shows where it lands, from the first moment on; the
   // light grows from the middle to the edge, and the edge is brightest once it can no longer turn. Its own blow in full, a quick one thinner.
-  if (s.gaps || s.slices || s.cross || s.star || s.round && !s.beam) return null; // WICKS: view_wicks.js draws the rings of the bell, the slices of the Verdict and the cross
+  if (s.dark || s.gaps || s.slices || s.cross || s.star || s.round && !s.beam) return null; // WICKS: view_wicks.js draws the rings of the bell, the slices of the Verdict and the cross
   if (BY_ID[s.source?.species]?.demon) { const small = s.source.species === 'wickimp', on = s.started && move !== 'pool' && !s.beam; return on ? null : { look: 'zone', power: small ? .9 : 1, edge: s.locked || s.started ? 1.05 : 1.02, grown: s.started ? 1 : clamp(q.t / Math.max(.05, s.at)) }; } // WICKS: in the dark every blow shows its whole place in red; a small bite softer
   if (move === 'star' && s.started) return { look: 'burn', power: .8, edge: 1 }; // PERIL: it is lit now
   if (s.source?.boss) return s.started && move !== 'pool' && move !== 'star' ? null : { look: 'zone', power: s.started ? 1 : quick ? .72 : 1, edge: s.locked || s.started ? 1 : .6, grown: s.started ? 1 : clamp((q.t - (s.wait || 0)) / Math.max(.05, s.at - (s.wait || 0))) };

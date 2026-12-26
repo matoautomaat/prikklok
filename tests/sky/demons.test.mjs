@@ -4,8 +4,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { BY_ID, SPECIES } from '../../web/sky/echo/rules/species.js';
 import { DEMON_KINDS } from '../../web/sky/echo/rules/giants.js';
-import { BLOWS, KINDS } from '../../web/sky/combat/rt_demons.js';
+import { BLOWS, KINDS, SHUT, past } from '../../web/sky/combat/rt_demons.js';
 import { hit } from '../../web/sky/combat/rt_hits.js';
+import { worth } from '../../web/sky/combat/rt_demon_boss.js';
+import { dist, spot, yawTo } from '../../web/sky/combat/rt_space.js';
 import { hall, trail } from './demons_hall.mjs';
 
 const IDS = 'wickimp wickblister wickcantor wickslag wicktoller wicklamp wickpurse wickwarden wicktwin wickkite knell ozmarel vhorrak vesper'.split(' ');
@@ -52,13 +54,29 @@ test('a gravelamp calls the fallen back, they fall with it', () => {
 test('a gremlin never strikes, trips three times and is gone after twelve seconds', () => {
   const F = hall([{ species: 'wickpurse', z: 4 }]); F.run(5, f => { if (f.frame === 60) hit(f, f.enemies[0], 60, 'physical', 0, {}); }); assert.equal(count(F, 'warn'), 0); assert.equal(count(F, 'trip'), 1); F.run(9); assert.ok(F.enemies[0].gone);
 });
+test('a warden: its bell stops the front; it turns slowly, so you get behind it; its shove throws you back', () => {
+  const F = hall([{ species: 'wickwarden', z: 4, yaw: Math.PI }]), e = F.enemies[0]; F.run(1); assert.equal(past(F, e, F.player), SHUT.left); assert.equal(past(F, e, { x: e.x - Math.sin(e.yaw), z: e.z - Math.cos(e.yaw) }), 1); assert.equal(worth(F, e, F.player), SHUT.left);
+  F.run(5, f => { if (!f.seen.some(v => v.type === 'hurt')) f.player.z = 0; }); const v = F.seen.find(v => v.type === 'hurt'); assert.equal(v.amount, 9); assert.ok(dist(F.player, { x: 0, z: 0 }) > 2.5, 'thrown back');
+  const G = hall([{ species: 'wickwarden', z: 3, yaw: Math.PI, rest: 99 }]), w = G.enemies[0]; let behind = 0; G.run(3, f => { const p = f.player, a = yawTo(w, p) + 5 / 60 / 2; const q = spot(w, a, 2); p.x = q.x; p.z = q.z; if (past(f, w, p) === 1) behind++; }); assert.ok(behind > 60, 'behind ' + behind);
+  const H = hall([{ species: 'wickwarden', z: 2, yaw: Math.PI }]); let open = 0; H.run(4, f => { if (f.enemies[0].open > 0 && past(f, f.enemies[0], f.player) === 1) open++; }); assert.ok(open > 30);
+});
+test('a twincast sweeps half a circle, tears in two; fire closes it', () => {
+  const F = hall([{ species: 'wicktwin', z: 4 }]); F.run(5); assert.ok(F.seen.some(v => v.type === 'hurt' && v.amount === 10));
+  const G = hall([{ species: 'wicktwin', z: 4 }]); G.run(6, f => { const e = f.enemies[0]; if (e.blow?.t > .42) { const q = spot(e, e.yaw + Math.PI, 1.2); f.player.x = q.x; f.player.z = q.z; } }); assert.ok(count(G, 'warn') > 0); assert.equal(count(G, 'hurt'), 0, 'behind it you are safe');
+  const kill = (o, el) => { while (o.enemies[0].hp > 0) hit(o, o.enemies[0], 30, el, 0, {}); o.run(.05); }; const A = hall([{ species: 'wicktwin', z: 3 }]); A.run(.2); kill(A, 'physical'); assert.equal(A.enemies.length, 3); assert.ok(A.enemies.slice(1).every(e => e.half && e.hp === 40 && e.stun > .5)); A.enemies[1].hp = 0; A.run(1); assert.equal(A.enemies.length, 3);
+  const B = hall([{ species: 'wicktwin', z: 3 }]); B.run(.2); kill(B, 'fire'); assert.equal(B.enemies.length, 1); assert.equal(count(B, 'seared'), 1);
+});
+test('a kite hangs in the air, its shadow stops before it falls; then it lies there', () => {
+  const F = hall([{ species: 'wickkite', z: 6 }]), e = F.enemies[0]; F.run(.45); assert.ok(e.lift > .5); F.run(8); assert.ok(F.seen.some(v => v.type === 'hurt' && v.amount === 9)); assert.ok(count(F, 'cry') > 0);
+  const G = hall([{ species: 'wickkite', z: 6 }]), k = G.enemies[0]; let low = 0; G.run(10, f => { if (k.blow?.t > .5) f.player.x += 5 / 60; if (k.open > 0 && k.lift === 0) low++; f.player.x = Math.min(8, f.player.x); }); assert.ok(count(G, 'warn') > 0); assert.equal(count(G, 'hurt'), 0, 'walk on and it misses'); assert.ok(low > 50);
+});
 test('elites: fire behind them, a dome that breaks, three circles', () => {
   const F = hall([{ species: 'wickslag', z: 8, props: ['smoulder'] }]); F.run(8); assert.ok(F.horde.pools.length > 0); F.enemies[0].hp = 0; F.run(.1); assert.equal(F.horde.pools.length, 0);
   const G = hall([{ species: 'wicktoller', z: 6, props: ['dome'] }]); G.run(.1); assert.equal(G.enemies[0].shield, 78); hit(G, G.enemies[0], 90, 'physical', 0, {}); G.run(.1); assert.ok(G.enemies[0].stun > 1); G.run(9); assert.ok(G.enemies[0].shield > 0);
   const H = hall([{ species: 'wickcantor', z: 8, props: ['toll'] }]); H.run(5.1); let most = 0; H.run(3, f => { most = Math.max(most, f.warnings.filter(s => s.move === 'meteor').length); }); assert.ok(most >= 2);
 });
 test('the same dice, the same end; no red is left when all have fallen', () => {
-  const list = () => ['wickimp', 'wickimp', 'wickblister', 'wickcantor', 'wickslag', 'wicktoller', 'wicklamp', 'wickpurse'].map((species, i) => ({ species, x: 7 * Math.sin(i * .8), z: 7 * Math.cos(i * .8), props: i > 4 && i < 7 ? ['smoulder', 'toll'] : undefined }));
+  const list = () => ['wickimp', 'wickimp', 'wickblister', 'wickcantor', 'wickslag', 'wicktoller', 'wicklamp', 'wickpurse', 'wickwarden', 'wicktwin', 'wickkite'].map((species, i) => ({ species, x: 7 * Math.sin(i * .8), z: 7 * Math.cos(i * .8), props: i > 4 && i < 7 ? ['smoulder', 'toll'] : undefined }));
   for (const seed of [1, 2, 3]) {
     const walk = f => { f.player.x = 5 * Math.sin(f.t * .7); f.player.z = 4 * Math.cos(f.t * .9); }, a = hall(list(), { seed }).run(30, walk), b = hall(list(), { seed }).run(30, walk);
     assert.equal(trail(a), trail(b)); assert.ok(a.enemies.every(e => Number.isFinite(e.x + e.z + e.yaw + e.hp)));
