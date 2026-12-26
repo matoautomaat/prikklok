@@ -26,7 +26,7 @@ export async function togetherToday({ secret, name, now, staff = null }) {
 // An explicit null provider is the server rollback switch.
 // bosses: which of the big ones fight in real time (rules/hunt.js). Each only after its longest fight was measured (tests/sky/giants-open.test.mjs);
 // who is not in the list stays turn by turn (duel.js).
-export const OPEN_GIANTS = ['nian', 'krakel', 'diepbek', 'donderwiek', 'holle', 'bellhart', 'skerrok', 'croaker', 'plough', 'empress'];
+export const OPEN_GIANTS = ['nian', 'krakel', 'diepbek', 'donderwiek', 'holle', 'bellhart', 'skerrok', 'croaker', 'plough', 'empress', 'ashyoke'];
 // How smooth the game runs on a phone (web/sky/main.js, every minute): only these numbers and two small words, never who it is.
 export const speedOf = a => JSON.stringify(Object.fromEntries(['fps', 'late', 'js', 'long', 'step', 'tier', 'px', 'sec', 'land', 'ph', 'calls', 'tri', 'geo', 'tex', 'prog', 'lean', 'mode', 'rate', 'saves'].map(k => [k, a?.[k]]).filter(([, v]) => Number.isFinite(v) || typeof v === 'string' && /^[a-z]{1,12}$/.test(v))));
 export const verifiedHunts = async () => ({ ...(await import('./sky/combat/profile_server.js')).serverEngine, bosses: OPEN_GIANTS });

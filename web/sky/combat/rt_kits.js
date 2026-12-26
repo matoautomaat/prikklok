@@ -80,6 +80,10 @@ export const GIANTS = {
     [[2, 14, 'S', 'venom!', 66], [0, 6.6, 'H', 'shears!', 66], [0, 11, 'L', 'legs!', 70], [0, 18, 'C', 'burrow!', 88]],
     [[2, 14, 'S', 'venom!', 62], [0, 12, 'L', 'coil!', 74], [0, 6.6, 'H', 'shears!', 62], [0, 18, 'S', 'brood!', 40], [0, 18, 'C', 'burrow!', 86], [1, 9, 'H', 'clasp!', 72], [0, 11, 'L', 'legs!', 66]],
     [[0, 18, 'C', 'burrow! 34 shears!', 84], [0, 12, 'L', 'coil! 40 legs!', 82], [1, 9, 'H', 'clasp!', 70], [2, 14, 'S', 'venom! 34 burrow!', 86], [0, 18, 'S', 'brood!', 40], [0, 11, 'H', 'legs! 32 shears!', 78]]),
+  ashyoke: g(4.2, 2.4, // WARLORD ASHYOKE: act 1 one thing at a time; act 2 out to the chains and in again, cracks and then the run; act 3 the run comes twice
+    [[0, 6.6, 'H', 'hook!', 64], [4.5, 18, 'C', 'brunt!', 66], [0, 9, 'L', 'stamp!', 70], [0, 5.6, '', 'claw30 22 hook!', 62]],
+    [[2, 18, 'S', 'cracks! 30 brunt!', 64], [0, 7, 'H', 'hook! 28 hook! 32 stamp!', 62], [0, 12, 'L', 'chains! 32 stamp!', 66], [4, 18, 'C', 'brunt! 28 hook! 30 chains!', 66], [0, 5.6, '', 'claw28 18 back26 24 hook!', 50]],
+    [[0, 18, 'C', 'brunt! 26 brunt! 30 stamp!', 66], [0, 16, 'S', 'cracks! 30 chains! 28 hook!', 66], [0, 7, 'H', 'hook! 26 hook! 28 brunt!', 60], [0, 12, 'L', 'stamp! 30 chains! 30 cracks!', 70], [0, 5.6, '', 'claw26 16 back26 22 hook! 28 stamp!', 52]]),
   croaker: g(5, 2, // PEARL CROAKER: beads from anywhere, the tongue when you are near, a leap to get to you
     [[0, 18, 'S', 'beads!', 70], [0, 6, 'H', 'tongue!', 62], [3.5, 16, 'C', 'pondfall!', 66]],
     [[0, 18, 'S', 'beads! 104 pondfall!', 72], [0, 6, 'H', 'tongue! 34 tongue!', 66], [0, 16, 'C', 'pondfall! 40 tongue!', 66], [0, 5, '', 'thump32 28 tongue!', 60]],
@@ -102,6 +106,7 @@ const STYLE = {
   donderwiek: [{ keep: 6.6, gait: 3.8 }, { keep: 6, gait: 1, wait: [30, 48] }, { keep: 4.4, gait: 3.6, wait: [12, 24] }],
   plough: [{ keep: 4.6, gait: 2.4, wait: [46, 70] }, { keep: 5.2, gait: 2.8, wait: [28, 46] }, { keep: 4.4, gait: 3.3, wait: [18, 34] }], // MAPLE PLOUGH
   empress: [{ keep: 4.4, gait: 2.5, wait: [40, 60] }, { keep: 5, gait: 2.9, wait: [28, 44] }, { keep: 4.4, gait: 3.3, wait: [18, 34] }], // THE EMPRESS
+  ashyoke: [{ keep: 4.6, gait: 2.3, wait: [48, 74] }, { keep: 5.4, gait: 2.6, wait: [30, 48] }, { keep: 4.2, gait: 3.2, wait: [14, 28] }], // WARLORD ASHYOKE
   croaker: [{ keep: 5.2, gait: 1.7, wait: [56, 86] }, { keep: 5.6, gait: 2, wait: [48, 76] }, { keep: 5, gait: 2.3, wait: [42, 66] }], // PEARL CROAKER
   bellhart: [{ keep: 4.6, gait: 2.7, wait: [46, 70] }, { keep: 5.4, gait: 3, wait: [28, 46] }, { keep: 6, gait: 3.4, wait: [18, 34] }], // BELLHART
   skerrok: [{ keep: 4.4, gait: 2.1, wait: [56, 88] }, { keep: 4.8, gait: 2.4, wait: [48, 78] }, { keep: 5, gait: 2.8, wait: [40, 64] }], // SKERROK

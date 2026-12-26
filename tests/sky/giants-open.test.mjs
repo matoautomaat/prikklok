@@ -9,7 +9,7 @@ import { makeCourse } from '../../web/sky/places/peak.js';
 import { newRunner } from '../../web/sky/sim.js';
 import { beginOpen } from '../../web/sky/combat/profile_record.js';
 import { lairSpot } from '../../web/sky/combat/profile_open.js';
-import { createLair, inItsPlace, SIGN, NOTICE } from '../../web/sky/combat/lair.js';
+import { AGAIN, createLair, inItsPlace, SIGN, NOTICE } from '../../web/sky/combat/lair.js';
 import { serverEngine as engine } from '../../web/sky/combat/profile_server.js';
 import { stepsOf } from '../../web/sky/combat/rules.js';
 import { load } from './tools/hunt-giants.mjs';
@@ -112,11 +112,20 @@ test('it sees you when you come near and gives a clear sign first; one that bowe
   const go = d => Object.assign(p, at(g, d)), run = s => { let r = null; for (let i = 0; i < s * 60 && !r; i++) r = lair.update(1 / 60, true); return r; };
   go(NOTICE + 1); assert.equal(run(3), null); assert.deepEqual(said, []);
   go(NOTICE - 1); assert.equal(run(SIGN - .1), null); assert.deepEqual(said, ['notice']); assert.equal(run(.3).g.id, 'donderwiek');
-  lair.rest(0); go(9); run(.2); go(16); assert.equal(run(2), null); assert.equal(said.at(-1), 'calm'); // walked away in time
-  lair.rest(3); go(8); assert.equal(run(2.8), null); assert.ok(run(3)); lair.rest(0); // after losing you get a breath
+  lair.rest(0); go(7); run(.2); go(16); assert.equal(run(2), null); assert.equal(said.at(-1), 'calm'); // walked away in time
+  lair.rest(3); go(7); assert.equal(run(2.8), null); assert.ok(run(3)); lair.rest(0); // after losing you get a breath
   bows = true; assert.equal(run(3), null); assert.equal(lair.mood('donderwiek'), 'yellow'); assert.ok(lair.hand()); bows = false;
-  level = 5; assert.equal(run(3), null); assert.equal(lair.hand(), null); go(4); assert.ok(lair.hand()); level = 25; go(8);
+  level = 5; assert.equal(run(3), null); assert.equal(lair.hand(), null); go(4); assert.ok(lair.hand()); level = 25; go(7);
   has = false; assert.equal(run(3), null); has = true; no = 'asleep'; assert.equal(lair.mood('donderwiek'), null); assert.equal(lair.hand(), null);
+});
+
+test('a beaten one does not fight again at once: ten minutes of peace, except beside a friend who fights it', () => {
+  const g = guard('donderwiek'), p = at(g, 4), B = {}; let friend = false;
+  const L = { body: () => (friend ? null : B), lent: () => (friend ? B : null), bowed: () => false, heard: () => true, awake: () => true, notice() {}, calm() {} };
+  const lair = createLair({ C, p, land: () => L, tickets: { why: () => '', get: () => ({}), want() {} }, hero: () => ({ level: 25 }), sees: () => true, reach: () => 2.75, clock: () => 0 });
+  const run = s => { let r = null; for (let i = 0; i < s * 10 && !r; i++) r = lair.update(.1, true); return r; };
+  assert.ok(lair.hand()); lair.won('donderwiek'); assert.equal(lair.hand(), null); assert.equal(run(AGAIN - 5), null); assert.equal(lair.hand(), null);
+  friend = true; assert.ok(lair.hand(), 'beside a friend you may always join in'); friend = false; assert.ok(run(10), 'and then it is there again');
 });
 
 test('won again: whoever stands where the giant lies down is set a few steps back, whoever stands clear stays', () => {

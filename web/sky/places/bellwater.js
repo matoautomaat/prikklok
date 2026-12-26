@@ -96,11 +96,11 @@ export function makeCourse({ level = 2 } = {}) {
   [['dumpling', 10, 37], ['shard', -42, 3], ['crystal', -14, -4], ['dumpling', 52, 19], ['crystal', 47, -36], ['shard', -33, -38]].forEach(([kind, x, z], i) => C.finds.push({ id: 'bw_f' + (i + 1), area: 'camp', kind, x, y: at(x, z) + .05, z })); extra.forEach((f, i) => C.finds.push({ ...f, id: 'bw_f' + (7 + i) }));
 
   // ---- Bellhart. notice, begins: metres at which it lifts its head, and at which it comes (combat/lair.js)
-  C.guards.push({ id: 'bellhart', giant: true, x: STAG.x, y: STAG.y, z: STAG.z, yaw: PI, stand: { ...STAND, yaw: atan2(STAG.x - STAND.x, STAG.z - STAND.z) }, r: STAG.r, name: ['Bellhart', '钟鹿'], team: [['bellhart', 25]], notice: 14, begins: 8 });
+  C.guards.push({ id: 'bellhart', giant: true, x: STAG.x, y: STAG.y, z: STAG.z, yaw: PI, stand: { ...STAND, yaw: atan2(STAG.x - STAND.x, STAG.z - STAND.z) }, r: STAG.r, name: ['Bellhart', '钟鹿'], team: [['bellhart', 25]], notice: 10, begins: 6 });
   // ---- Pearl Croaker, at the east side of its pool: clear of the rail. The road goes round it: it only comes when you wade in
-  { const { x, z } = TOAD, sx = x - 3, sz = z + 8.6; C.guards.push({ id: 'croaker', giant: true, x, y: at(x, z), z, yaw: 0, stand: { x: sx, y: at(sx, sz), z: sz, yaw: atan2(x - sx, z - sz) }, r: 15, name: ['Pearl Croaker', '珠蟾'], team: [['croaker', 9]], notice: 11, begins: 7 }); }
+  { const { x, z } = TOAD, sx = x - 3, sz = z + 8.6; C.guards.push({ id: 'croaker', giant: true, x, y: at(x, z), z, yaw: 0, stand: { x: sx, y: at(sx, sz), z: sz, yaw: atan2(x - sx, z - sz) }, r: 15, name: ['Pearl Croaker', '珠蟾'], team: [['croaker', 9]], notice: 8, begins: 5.2 }); }
   // ---- Maple Plough, north of the road through the grove: who keeps to the road is left alone, and past the grove goes the outer road
-  { const { x, z } = BOAR, sx = x - 4.6, sz = z + 6.6; C.guards.push({ id: 'plough', giant: true, x, y: at(x, z), z, yaw: 0, stand: { x: sx, y: at(sx, sz), z: sz, yaw: atan2(x - sx, z - sz) }, r: 15, name: ['Maple Plough', '枫犁'], team: [['plough', 12]], notice: 9, begins: 4.8 }); }
+  { const { x, z } = BOAR, sx = x - 4.6, sz = z + 6.6; C.guards.push({ id: 'plough', giant: true, x, y: at(x, z), z, yaw: 0, stand: { x: sx, y: at(sx, sz), z: sz, yaw: atan2(x - sx, z - sz) }, r: 15, name: ['Maple Plough', '枫犁'], team: [['plough', 12]], notice: 7, begins: 4 }); }
   K.seal({ finish: { x: 0, y: 1e9, z: -500 }, sea: () => -45, wide: 200, zones: [{ key: 'bellwater', z1: 200, z0: -200 }] });
   return C;
 }

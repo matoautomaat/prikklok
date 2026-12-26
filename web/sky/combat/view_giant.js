@@ -13,12 +13,13 @@ import toad from './view_giant_toad.js'; // PEARL CROAKER
 import boar from './view_giant_boar.js'; // MAPLE PLOUGH
 import sker from './view_giant_sker.js'; // SKERROK
 import queen from './view_giant_empress.js'; // THE EMPRESS
+import lord from './view_giant_ashyoke.js'; // WARLORD ASHYOKE
 import { createHabits } from './view_habits.js'; // what it does between its strings
 import { before, cutDepth } from './view_giant_cam.js';
 import { createPerils } from './view_peril.js'; // PERIL
 
 const { sin, cos, PI, min, max, abs, random, hypot } = Math, TAU = PI * 2, V = () => new T.Vector3();
-const KINDS = { donderwiek: wing, ...four, ...hart, ...sker, ...toad, ...boar, ...queen }, OWN = new Set(['phase', 'death', 'impact', 'weak', 'weakhit', 'shut', 'stuck', 'clasp', 'bonk', 'guard', 'seam', 'shaken', 'bell', 'knee', 'toll', 'regrow', 'tide', 'surge', 'ebb', 'choke', 'spit', 'gulp', 'lies', 'act', 'under', 'rise', 'caught', 'squeeze', 'loose', 'brood']);
+const KINDS = { donderwiek: wing, ...four, ...hart, ...sker, ...toad, ...boar, ...queen, ...lord }, OWN = new Set(['phase', 'death', 'impact', 'weak', 'weakhit', 'shut', 'stuck', 'clasp', 'bonk', 'guard', 'seam', 'shaken', 'bell', 'knee', 'toll', 'regrow', 'tide', 'surge', 'ebb', 'choke', 'spit', 'gulp', 'lies', 'act', 'under', 'rise', 'caught', 'squeeze', 'loose', 'brood']);
 export const giantOf = e => KINDS[e?.boss];
 const clamp = x => min(1, max(0, x)), smooth = x => { x = clamp(x); return x * x * (3 - 2 * x); };
 export const HOLE = { r: 1.3, up: .95, near: .45 }; // the opening round you in what stands before you: metres wide, its middle above your feet, how far in front of you it ends
