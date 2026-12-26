@@ -44,7 +44,7 @@ export async function createBook({ w, C, me, p, you, beasts, ui, audio, store, s
     store, save, t, zh, icon, glyph, audio, hooks, faces, beasts, w, C, say, again, whisper, get stage() { return live || EMPTY; }, hero: () => heroOf(store.state), touch: () => ui.root.classList.contains('is-touch'), coming: () => coming, bosses: () => !!hooks.fight?.()?.bosses,
     go(to, focus) { turnTo(to, focus); audio.play?.('tap'); },
     async send(args) { if (busy) return false; busy = true; try { await store.do('hero', args); return true; } catch (e) { whisper(t(e?.code === 'network' ? 'say.offline' : 'say.later')); return false; } finally { busy = false; } },
-    figure(o) { if ('stats' in o) now.stats = o.stats; now.slot = o.focus || ''; if (live) live.figure({ stats: now.stats, focus: o.focus || null, hold: !!o.hold, face: o.face }); },
+    figure(o) { if ('stats' in o) now.stats = o.stats; now.slot = o.focus || ''; if (live) live.figure({ stats: now.stats, focus: o.focus || null, hold: !!o.hold, face: o.face, soon: o.soon }); },
     come(who) { const k = Promise.all((you?.pics || []).map(q => q.ready)); coming = who; const done = () => { if (coming === who) { coming = null; if (on) { now.spin = 420; live?.turn?.(60); draw(false); } } }; k.then(done, done); }, // somebody else has to come first: his name breathes until he stands there
   };
   const PAGES = { you: createYou(ctx), bag: createBag(ctx), set: createSettings(ctx), skills: null };
