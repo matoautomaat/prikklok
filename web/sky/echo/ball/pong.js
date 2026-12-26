@@ -10,7 +10,7 @@
 import { judge, windowOf } from './swing.js';
 const { abs, max, min, sqrt, hypot, sign, round } = Math, clamp = (v, a = 0, b = 1) => max(a, min(b, v)), mix = (a, b, k) => a + (b - a) * k;
 
-export const TABLE = { half: 1.37, wide: 0.7625, h: 0.76, net: 0.1525 }, R = 0.024, TO = 7, G = 9.8, HOME = -1.98, LINE = -1.6, BATH = 0.98; // LINE: where the ball is met, HOME: where you stand
+export const TABLE = { half: 1.37, wide: 0.7625, h: 0.76, net: 0.1525 }, R = 0.024, TO = 5, G = 9.8, HOME = -1.98, LINE = -1.6, BATH = 0.98; // LINE: where the ball is met, HOME: where you stand
 const TOP = TABLE.h + R;
 // how strong they are. feet m/s, eye: s before he runs, arm: how far he reaches, miss: how often a plain ball goes wrong, fast: how much a hard one troubles him, aim: how often he places it away from you, hard: power, spin
 export const FOES = {
