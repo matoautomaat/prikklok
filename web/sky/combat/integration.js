@@ -29,6 +29,7 @@ import { signsOf } from './view_ground.js'; // MARKS
 import { createPractice } from './practice.js'; // HANDS
 import { createLair } from './lair.js'; // GIANT
 import { createKept } from './kept_blow.js'; // GIANT
+import { createSeen } from './seen_first.js'; // SEEN
 import { createAlongside } from './along.js'; // TOGETHER
 import { giantLens } from './view_giant_cam.js'; // GIANT
 import { createScene, worth } from './scene.js';
@@ -333,18 +334,21 @@ export function createHunt(context) {
     tickets.soon(ids, 2500).then(got => { if (coming !== id) return; coming = 0; if (got && !disposed && !active && !blocked() && p.ground && !hit.S.over && Math.hypot(hit.q.E.x - p.x, hit.q.E.z - p.z) < 10) go(); }); return false;
   }
   const lost = () => ui.say(word('No connection for a moment', '暂时没有网络'), { icon: 'offline' }), soon = () => { if (!told) { told = true; ui.say(word('The world is just coming in. Your fight starts soon', '世界正在载入，战斗马上开始'), { icon: 'paw', ms: 2600 }); } };
+  // SEEN: who is near you is drawn before the scenery, and a fight waits for the one it begins with (seen_first.js)
+  const seen = createSeen({ look: w.look }), giant = () => parts.resto?.lair?.body(lair?.near(true)?.g.id), close = () => { const l = [...parts.wild?.list.values() || []].filter(o => o.B && o.b && distance(p, o.b) < 16).sort((a, b) => distance(p, a.b) - distance(p, b.b)).map(o => o.B), g = giant(); return g ? [g, ...l] : l; };
+  const big_ = () => settled() && seen.shown(giant());
   // GIANT: a blow that came too early for the world or for the ticket begins the fight a moment later (kept_blow.js)
-  const kept = lair && createKept({ near: () => lair.near(true), reach: lair.arm, free: () => !blocked() && !(p.dead > 0) && !lair.turns(lair.near(true)?.g.id), ready: settled, ticket: g => p.ground && lair.ticket(g), begin: n => rouse(n, true), early: soon, none: id => { if (tickets.why(id) === 'old') line.renew(); else lost(); },
+  const kept = lair && createKept({ near: () => lair.near(true), reach: lair.arm, free: () => !blocked() && !(p.dead > 0) && !lair.turns(lair.near(true)?.g.id), ready: big_, ticket: g => p.ground && lair.ticket(g), begin: n => rouse(n, true), early: soon, none: id => { if (tickets.why(id) === 'old') line.renew(); else lost(); },
     sign: id => { if (parts.resto?.lair?.body(id)) parts.resto.lair.notice(id); }, calm: id => { if (!active) parts.resto?.lair?.calm(id); } });
   function start() {
     if (blocked() || cooldown > 0) return;
     if (yard?.near(p, DRAW[options.stats.family] || WEAPON) && p.ground) { exercise(); return; } // HANDS
     const big = lair?.hand(), own = nearby(), his = !big && beside.hit(blow()), mate = his && !(own?.wild && distance(p, own.b) <= reach(own) && distance(p, own.b) < his.d - 1.2) && his; if (mate) { along(false, mate, true); return; } // TOGETHER: a friend fights here, and so do you; only one of your own that is clearly nearer goes first
-    if (big) { if (settled() && lair.ticket(big.g)) { if (!rouse(big, true)) air(); } else { air(); if (store.offline) lost(); else kept.press(big); } return; } // GIANT
+    if (big) { if (big_() && lair.ticket(big.g)) { if (!rouse(big, true)) air(); } else { air(); if (store.offline) lost(); else kept.press(big); } return; } // GIANT
     const n = nearby();
     if (n?.boss) { hunt({ boss: n.boss }); return; }
     if (!n?.wild || distance(p, n.b) > reach(n)) { air(); return; }
-    if (settled() && engage(n, true)) return;
+    if (settled() && seen.shown(n.B) && engage(n, true)) return;
     air(); surprise(n);
   }
   // The blow has landed, but the ticket is still on its way: it jumps up, and when the ticket comes in time the fight begins with that same blow.
@@ -352,8 +356,8 @@ export function createHunt(context) {
     if (waitFor) return;
     o.B.do?.('hop'); cry(o, 'notice'); parts.wild.hold(o.wild.id); const mine = waitFor = performance.now(), ids = [o.wild.id];
     // Just after loading the last pictures still come in: the blow is kept and begins the fight as soon as they are there, and a line says why it waits.
-    if (!settled()) soon();
-    const full = async () => { while (!settled() && !disposed && waitFor === mine && performance.now() - mine < 9000) await wait(80); };
+    if (!settled() || !seen.shown(o.B)) soon();
+    const full = async () => { while ((!settled() || !seen.shown(o.B)) && !disposed && waitFor === mine && performance.now() - mine < 9000) await wait(80); };
     if (!store.offline) tickets.want(o.home.id, [o.wild.id], store.now());
     (store.offline ? Promise.resolve(null) : full().then(() => tickets.soon(ids, 1200))).then(got => {
       if (disposed) return;
@@ -391,9 +395,9 @@ export function createHunt(context) {
   function look(dt) {
     if (Math.hypot(p.x - was.x, p.z - was.z) > 6) { aggro.calm(REST.enter); if (loose) settle(true); } // you were put somewhere else
     was.x = p.x; was.z = p.z;
-    if ((looked -= dt) <= 0) { looked = .1; ahead(); }
-    if (lair) { if (!active) power = strength(); if (kept.step()) return; const g = lair.update(dt, mayAttack()); if (g && !blocked()) { rouse(g, false); return; } } // GIANT
-    const o = aggro.update(dt, mayAttack(), q => !!tickets.get([q.wild.id], store.now()));
+    if ((looked -= dt) <= 0) { looked = .1; seen.step(active ? open?.list?.map(o => o.B).filter(Boolean) || [] : close()); ahead(); }
+    if (lair) { if (!active) power = strength(); if (kept.step()) return; const g = lair.update(dt, mayAttack() && seen.shown(giant())); if (g && !blocked()) { rouse(g, false); return; } } // GIANT
+    const o = aggro.update(dt, mayAttack(), q => !!tickets.get([q.wild.id], store.now()) && seen.shown(q.B));
     if (o && !blocked() && !engage(o, false) && tickets.get([o.wild.id], store.now())) { aggro.home(o); aggro.calm(REST.fled, o.home.id); } // no fight can stand here (you are on the deck of the boat, or on a visitor's table): it does not stay and stare at you, it goes home
   }
   // An isolated browser profile for the review links, using the same spawn clock and collection.
@@ -647,6 +651,6 @@ export function createHunt(context) {
       posed(() => view.pose(F, X, dt, options));
     },
     stop() { if (open) halfway(); resolve?.({ how: 'left' }); },
-    dispose() { disposed = true; w.brawl = brawl = 0; this.stop(); if (spare) beasts.free(spare.B); off(); controller.dispose(); padMenu.dispose(); pause.dispose(); moods.dispose(); grow.dispose(); scene.dispose(); hud.dispose(); yard?.dispose(); view.dispose(); line.dispose(); },
+    dispose() { disposed = true; seen.dispose(); w.brawl = brawl = 0; this.stop(); if (spare) beasts.free(spare.B); off(); controller.dispose(); padMenu.dispose(); pause.dispose(); moods.dispose(); grow.dispose(); scene.dispose(); hud.dispose(); yard?.dispose(); view.dispose(); line.dispose(); },
   };
 }
