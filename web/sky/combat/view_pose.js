@@ -129,7 +129,7 @@ export function createPose() {
   let stride = 0;
   let fight, options, time = 0, yaw, drift, elapsed, mode, age;
   const stood = { x: 0, z: 0 }; let moved = 0; // DODGE: how fast the rules really move you, also in a blow
-  let amount, planted, hover, rush, draw, kick, stop, recoil, gliding, dive, cover;
+  let amount, planted, hover, rush, draw, kick, stop, recoil, gliding, dive, cover, cloud = 0, ridden = false, rider = null; // cloud: you stand on one (19)
   let action = null, still = 0, after = 0, stoop = 0, push = 1, tilt = 0, weight = 1;
   function body(c, dt) {
     const B = c.bones, H = fight.hero, p = fight.player, a = action;
@@ -139,7 +139,8 @@ export function createPose() {
     const sliding = !a && H.dodge > 0, state = a || (sliding ? 'slide' : null);
     const blendIn = 1 - exp(-dt * 22);
     const gait = p.ground && !p.rail && !p.glide && !p.slide && !p.belly;
-    const settle = gait ? 1 - smooth((hypot(p.vx || 0, p.vz || 0) - .18) / 1.7) : 0;
+    cloud = mix(cloud, H.cloud ? 1 : 0, 1 - exp(-dt * 11)); if (cloud > .004) (rider = c).hover = cloud * (.3 + .025 * sin(time * 3.1)); else if (cloud) { c.hover = cloud = 0; rider = null; }
+    const settle = gait ? H.cloud ? 1 : 1 - smooth((hypot(p.vx || 0, p.vz || 0) - .18) / 1.7) : 0;
     planted = mix(planted, settle, blendIn);
     hover = mix(hover, H.hover > 0 ? 1 : 0, blendIn);
     gliding = mix(gliding, H.flight === 'glide' ? 1 : 0, blendIn);
@@ -262,6 +263,7 @@ export function createPose() {
     if (extra.look === look) extra.look = null;
     if (!f?.hero || extra.body && extra.body !== body) {
       if (extra.body === body) extra.body = null;
+      if (rider) { rider.hover = cloud = 0; rider = null; if (ridden) extra.gx = extra.gz = 0; ridden = false; } // the fight is over: back on your feet
       fight = null;
       return;
     }
@@ -271,6 +273,7 @@ export function createPose() {
     if (f.result) after += dt * (after < .23 ? .45 : 1);
     action = f.result && H.action && H.action.t + after >= H.action.duration ? null : H.action;
     const a = action;
+    if (H.cloud) { extra.gx = p.vx || 0; extra.gz = p.vz || 0; ridden = true; } else if (ridden) { extra.gx = extra.gz = 0; ridden = false; } // what you stand on moves, not your legs
     const offset = f.result ? -after : (1 - clamp(o.alpha ?? 1)) * DT;
     const target = a?.yaw ?? (H.dodge ? H.hop ? H.direction + PI : H.direction : extra.yaw) ?? p.yaw ?? 0;
     if (f !== fight) {

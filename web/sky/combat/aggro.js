@@ -7,10 +7,11 @@
 import { moodOf } from '../echo/rules/mood.js';
 import { act, drop, gaze, plan, live } from '../echo/nav.js';
 import { notice as startle, threat } from './view_moves.js'; // MOVES
+import { ALARM, LOOK, attend, senses, warn } from './notice.js'; // NOTICE
 
 export const REST = { lost: 60, won: 6, enter: 10, fled: 20 }; // seconds without red ones
 const NOTICE = { grove: 7, falls: 7, meadow: 7, camp: 7, ember: 8, crags: 8, moon: 9, crown: 9, rime: 9 };
-export const SEE = .4, SIGN = .6, BEGIN = 5, LOST = { you: 14, home: 18, time: 6 };
+export const SIGN = .6, BEGIN = 5, LOST = { you: 14, home: 18, time: 6 };
 export const noticeOf = o => o.pose === 'sleep' ? 3 : NOTICE[o.wild.area] ?? 7;
 export const paceOf = b => Math.max(2.6, Math.min(4.6, (b.run || 4) * .8));
 
@@ -20,7 +21,8 @@ export function createAggro({ C, p, wilds, hero, sees, say = () => {} }) {
   const still = o => rest > 0 || (quiet.get(o.home.id) || 0) > clock;
   const own = o => moodOf(o.wild, o.home, hero(), C.start); // what it is, also while it is calm for a moment
   const mood = o => still(o) ? 'yellow' : own(o);
-  const fit = o => o.B && !o.out && !o.bye && !o.gift && o.here && !o.inCombat && !(o.held && !o.anger) && o.fade > .45;
+  const fit = o => o.B && !o.out && !o.bye && !o.gift && o.here && !o.inCombat && !(o.held && !o.anger && !o.alarm?.till) && o.fade > .45;
+  const calm = o => { o.alarm = null; o.held = false; }; // NOTICE
   const loose = o => { if (o.B?.what === 'notice') o.B.do('idle'); }; // MOVES
   const let_go = o => { loose(o); o.anger = null; o.eye = 0; o.held = false; o.told = 1; o.next = 1.5; drop(o); wilds()?.nav?.stop(o.b); };
   function back(o) { loose(o); // it gives up: home at an easy run, and it forgets you
@@ -30,18 +32,29 @@ export function createAggro({ C, p, wilds, hero, sees, say = () => {} }) {
   function notice(o) {
     wilds().hold(o.wild.id, true); o.anger = { k: 'see', t: 0 };
     const slept = !!o.pose; if (slept) act(o, 'wake'); plan(o, 'turn', p.x, 0, p.z, .6); o.B.mood?.('keen'); if (!slept) startle(o.B); say(o, 'notice'); // MOVES: up with everything, then low and ready
+    warn(o, wilds().list.values(), clock, fit, sees); // NOTICE
   }
   function update(dt, may, armed = () => true) {
     clock += dt; if (may || rest < REST.enter) rest = Math.max(0, rest - dt);
     const W = wilds(); let ready = null, near = Infinity;
     if (!W) return null;
     for (const o of W.list.values()) {
-      if (!fit(o)) { if (o.anger && !o.inCombat) { o.anger = null; o.held = false; } continue; }
+      if (!fit(o)) { if (o.alarm) o.alarm = null; if (o.anger && !o.inCombat) { o.anger = null; o.held = false; } continue; }
       const b = o.b, d = flat(b, p), a = o.anger;
       if (!a) {
-        const on = may && d < noticeOf(o) && mood(o) === 'red' && Math.abs((b.base ?? b.y) - p.y) < 2.5 && sees(p, b);
-        o.eye = on ? (o.eye || 0) + dt : 0;
-        if (o.eye >= SEE) notice(o);
+        // NOTICE: a neighbour has seen you. It gets up, turns its whole body and looks; a red one then comes by itself.
+        const q = o.alarm;
+        if (q && !may) { if (q.till) calm(o); else o.alarm = null; }
+        else if (q && clock >= q.at) {
+          if (mood(o) === 'red' && d < ALARM.reach && Math.abs((b.base ?? b.y) - p.y) < 2.5 && sees(p, b)) { calm(o); notice(o); continue; }
+          if (!q.till) { q.till = clock + ALARM.stare; W.hold(o.wild.id, true); drop(o); if (o.pose) act(o, 'wake'); plan(o, 'turn', p.x, 0, p.z, .6); o.B.mood?.('keen'); say(o, 'call'); }
+          gaze(o, p.x, p.y + 1.1, p.z); if (clock > q.till) { calm(o); o.next = 1; }
+          continue;
+        }
+        const red = may && mood(o) === 'red', range = red ? senses(o, p, noticeOf(o)) : 0;
+        attend(o, red && d < range && Math.abs((b.base ?? b.y) - p.y) < 2.5 && sees(p, b), d, range, dt);
+        if (o.eye > LOOK && o.pose !== 'sleep') gaze(o, p.x, p.y + 1.1, p.z); // the head first
+        if (o.eye >= 1) notice(o);
         continue;
       }
       a.t += dt;
@@ -65,5 +78,5 @@ export function createAggro({ C, p, wilds, hero, sees, say = () => {} }) {
   return { update, mood, own, home: back,
     calm(s, home) { if (home) quiet.set(home, Math.max(quiet.get(home) || 0, clock + s)); else rest = Math.max(rest, s); },
     get resting() { return rest; },
-    clear() { for (const o of wilds()?.list.values() || []) if (o.anger && !o.inCombat) let_go(o); } };
+    clear() { for (const o of wilds()?.list.values() || []) if (!o.inCombat) { if (o.anger) let_go(o); else if (o.alarm) { if (o.alarm.till) calm(o); else o.alarm = null; } } } };
 }
