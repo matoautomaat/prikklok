@@ -57,11 +57,14 @@ export const WAYS = {
 WAYS.katana = [null, cut(.2, -2, 1.5, 2.4, .27, .06, .16), cut(.8, 1.95, -1.6, 2.5, .3, .064, .17), cut(.62, -2.5, 1.55, 3.3, .36, .084, .27, { big: true })];
 WAYS.greatsword = [null, cut(.24, -2.1, 1.5, 2.15, .66, .08, .22), cut(.5, 2.05, -1.6, 2.2, .68, .084, .23), cut(.14, -2.7, 1.9, 2.7, .72, .098, .29, { big: true })]; // level and wide, a broad tail
 WAYS.hammer = [null, cut(.8, -1.7, 1.1, 2.1, .84, .08, .2), cut(.95, 1.7, -1.1, 2.15, .84, .084, .2), cut(1.12, -2.2, 1.2, 2.75, .95, .098, .28, { big: true })]; // short and thick, from above
-// Two blades: one after the other, the great one crossed. both = seconds the left one is later.
-WAYS.dual = [null, cut(.42, -1.8, 1.3, 1.95, .34, .056, .15, { both: .045 }), cut(.7, 1.8, -1.4, 2, .36, .058, .15, { both: .045 }), cut(.86, -2.3, 1.5, 2.6, .46, .082, .25, { big: true, both: .02 })];
+// Two blades (view_arms.js): the right one, then the left one, each from high outside to low across you; the great one crossed. both = seconds the left one is later.
+WAYS.dual = [null, cut(.42, -1.8, 1.3, 1.95, .34, .056, .15), cut(.6, -1.8, 1.4, 2.15, .36, .058, .15, { hand: 'left' }), cut(.86, -2.3, 1.5, 2.6, .46, .082, .25, { big: true, both: .02 })];
 // No arc but a thrust: r = how far it goes, w = how thick. hand: which one strikes.
 WAYS.spear = [null, cut(0, 0, 0, 3.2, .27, .058, .17, { thrust: true }), cut(0, 0, 0, 3.4, .29, .058, .17, { thrust: true }), cut(0, 0, 0, 4.4, .36, .082, .26, { thrust: true, big: true })];
 WAYS.gauntlets = [null, cut(0, 0, 0, 1.75, .26, .056, .14, { thrust: true }), cut(0, 0, 0, 1.75, .3, .056, .13, { thrust: true, hand: 'left' }), cut(0, 0, 0, 2.3, .46, .08, .24, { thrust: true, big: true, both: .02 })];
+// Behind a shield: two cuts, then the shield pushes and the point goes straight through (view_stance.js).
+WAYS.shield = [null, WAYS.sword[1], WAYS.sword[2], cut(0, 0, 0, 2.7, .34, .082, .25, { thrust: true, big: true })];
+export const waysOf = stats => WAYS[stats?.family === 'sword' && stats.shield ? 'shield' : stats?.family];
 
 const K = { slash: 0, star: 1, streak: 2, ring: 3, flame: 4, drop: 5, shard: 6, leaf: 7, ink: 8, glow: 9, mist: 10, crack: 11, frost: 12, scorch: 13, ripple: 14, stone: 15, line: 16, shade: 17, floor: 18, sheet: 19 };
 const vertexShader = `
@@ -229,11 +232,12 @@ export function createLook({ scene, camera, floor = (x, z, y) => y }) {
   function slash({ at, yaw, way, el = 'physical', age: gone = 0, height = 1.02, hand = 'right', late = 0 }) {
     if (hand === 'left') way = leftOf(way);
     const s = cuts[nc++ % CUTS]; s.on = true; s.root = at; s.at.copy(at); s.at.y += height; s.height = height; s.way = way; s.el = id(el); s.t = gone - late; s.seed = random() * 40; s.stay = way.big ? .05 : .02;
+    s.fit = clamp(s.at.distanceTo(camera.position) / camera.projectionMatrix.elements[0] * .9 / (way.r * 1.1), .6, 1); // on an upright phone a wide cut stays inside the picture
     planeOf(way, yaw, s.at, camera, s.front, s.side); return s;
   }
   function drawCut(s) {
     const { way: w } = s, grow = clamp(s.t / w.lead), out = 1 - (1 - grow) * (1 - grow), u = clamp((s.t - w.lead - s.stay) / w.fade); if (s.t < w.lead) { s.at.copy(s.root); s.at.y += s.height; } // it goes with you until it lands
-    const head = w.from + (w.to - w.from) * (out + .05 * u), tail = w.from + (w.to - w.from) * .32 * smooth(u * 1.4), n = low ? 16 : 26, r = w.r * (.93 + .07 * out + .07 * u), in_ = 1 - w.w, top = r * 1.1;
+    const head = w.from + (w.to - w.from) * (out + .05 * u), tail = w.from + (w.to - w.from) * .32 * smooth(u * 1.4), n = low ? 16 : 26, r = w.r * s.fit * (.93 + .07 * out + .07 * u), in_ = 1 - w.w, top = r * 1.1;
     const power = reduced ? .75 : 1; let px, py, pz, qx, qy, qz;
     for (let i = 0; i <= n; i++) {
       const x = i / n, t = tail + (head - tail) * x, cs = cos(t), sn = sin(t), X = s.front.x * cs + s.side.x * sn, Y = s.front.y * cs + s.side.y * sn, Z = s.front.z * cs + s.side.z * sn, i0 = r * in_, ox = s.at.x + X * i0, oy = s.at.y + Y * i0, oz = s.at.z + Z * i0, ux = s.at.x + X * top, uy = s.at.y + Y * top, uz = s.at.z + Z * top, k = (1.1 - in_) / w.w;

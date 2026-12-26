@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from '../../web/vendor/three-0.188.0/three-wok.min.js';
-import { EL, PALETTE, WAYS, createLook, elementOf, leftOf, planeOf } from '../../web/sky/combat/view_look.js';
+import { EL, PALETTE, WAYS, waysOf, createLook, elementOf, leftOf, planeOf } from '../../web/sky/combat/view_look.js';
 import { TIMING } from '../../web/sky/combat/rt_hero.js';
 
 const V = (...a) => new T.Vector3(...a);
@@ -70,7 +70,17 @@ test('eight struck in one tick by a great blow stay within what one drawing can 
   assert.ok(calls <= 3, 'drawings ' + calls); assert.ok(top <= 3 * 6144, 'corners ' + top); console.log('horde: corners ' + top + ', drawings ' + calls + ', ms per tick ' + ((performance.now() - t0) / 84).toFixed(2));
 });
 test('every weapon has its own three blows, each draws something, and all of it is over soon', () => {
-  for (const family of ['sword', 'katana', 'greatsword', 'hammer', 'dual', 'spear', 'gauntlets']) for (let c = 1; c < 4; c++) {
+  for (const family of ['sword', 'katana', 'greatsword', 'hammer', 'dual', 'shield', 'spear', 'gauntlets']) for (let c = 1; c < 4; c++) {
     const { L } = setup(); let n = 0, top = 0; step(L, { ask() { L.strike({ at: V(), yaw: .4, way: WAYS[family][c], el: 'ice' }); } }); while (L.busy && n++ < 99) top = Math.max(top, step(L)); assert.ok(top > 0, family + c); assert.ok(n < 45, family + c + ' takes ' + n);
   }
+});
+test('on an upright phone a wide cut stays inside the picture, on a lying one it keeps its size', () => {
+  const wide = aspect => { const scene = new T.Scene(), camera = new T.PerspectiveCamera(50, aspect, .1, 100); camera.position.set(0, 4, -7); camera.lookAt(0, 1, 1); camera.updateMatrixWorld(true); const L = createLook({ scene, camera, floor: () => 0 }); return L.slash({ at: V(), yaw: 0, way: WAYS.greatsword[3] }).fit; };
+  assert.equal(wide(844 / 390), 1); assert.ok(wide(390 / 844) < .9 && wide(390 / 844) >= .6);
+});
+test('behind a shield the third blow is a thrust; of two swords only the one that cuts is lit, the third time both', () => {
+  assert.ok(waysOf({ family: 'sword', shield: 1 })[3].thrust && !waysOf({ family: 'sword' })[3].thrust); assert.equal(waysOf({ family: 'staff', shield: 1 }), undefined);
+  const lit = c => { const { L } = setup(); return step(L, { ask() { L.strike({ at: V(), yaw: 0, way: WAYS.dual[c], age: .05 }); } }); };
+  assert.equal(lit(1), lit(2)); assert.equal(lit(3), lit(1) * 2);
+  const left = leftOf(WAYS.dual[2]); assert.ok(WAYS.dual[2].hand === 'left' && left.from > 1 && left.to < -1 && left.roll < 0, 'from high on the left to low on the right');
 });

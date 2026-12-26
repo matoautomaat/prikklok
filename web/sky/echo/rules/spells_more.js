@@ -48,4 +48,8 @@ export const MORE = [
     text: ['Ultimate. A short dance, a stamp, and a giant hound of lava breaks through the floor beside you. One beam sweeps over everyone before it, then the deep takes it back.', '终极：一段短舞，一记顿足，熔岩巨犬自你身旁破土而出，一道光束横扫前方敌人，随后重归深渊。'],
     ranks: [['11 m, 4 animals', '11 米，4 只'], ['12 m, 5 animals', '12 米，5 只'], ['13 m, 7 animals', '13 米，7 只'], ['14 m, 9 animals', '14 米，9 只']],
     numbers: { wind: 8, busy: 104, free: 84, breaks: 0, whole: true, around: true, reach: [11, 12, 13, 14], stamp: 42, crack: 72, paw: 84, second: 96, up: 108, breath: 138, beam: 168, over: 222, look: 228, sink: 240, gone: 276, slam: [11, 11.7, 12.4, 13.2], power: [40, 42.4, 45, 48], burn: [5.8, 6.1, 6.5, 7], burns: 4, every: 20, targets: [4, 5, 7, 9] } },
+  { id: 58, class: 'ultimate', opens: 9, element: 'lightning', name: ['Thunder Wyrm', '天雷龙'], // combat/rt_does_thunder.js
+    text: ['Ultimate. A hand sign turns the sky black and wakes a storm dragon above you. Bring your arm down and it strikes everyone at once.', '终极：结印之后，天色骤黑，雷龙在云中睁眼。挥臂落下，天雷同时劈中所有敌人。'],
+    ranks: [['12 m around, 10 animals', '12 米，10 只'], ['13 m, 12 animals', '13 米，12 只'], ['14 m, 14 animals', '14 米，14 只'], ['15 m, 16 animals', '15 米，16 只']],
+    numbers: { wind: 8, busy: 288, free: 182, breaks: 0, whole: true, around: true, reach: [12, 13, 14, 15], quiet: 156, strike: 177, stun: .9, every: 14, beats: 3, after: [7, 7.4, 7.8, 8.3], power: [166, 176, 187, 199], targets: [10, 12, 14, 16] } },
 ];

@@ -85,3 +85,18 @@ test('the server sees the same fight to the last digit', () => {
   const play = create => { const F = make({ who: 'xin', perk: 'comet' }, [{ z: 4 }, { z: 5, x: 1.4 }, { z: 6, x: -2 }], create); for (const e of F.enemies) e.rest = .5; run(F, 1500, i => ({ attack: i % 4 === 0, skill: i % 400 === 5 ? 56 : i % 400 === 120 ? 38 : 0, x: i % 90 < 20 ? .4 : 0 })); return JSON.stringify([F.hero.hp, F.player, F.enemies.map(e => [e.hp, e.x, e.y, e.z, e.lift, e.stun])]); };
   assert.equal(play(createCombat), play(server.createCombat)); assert.equal(S.class, 'medium');
 });
+
+// ---- the picture
+test('the attack button has another sign for every kind of weapon', async () => {
+  const { glyph } = await import('../../web/sky/combat/glyph.js'), { KINDS } = await import('../../web/sky/echo/rules/spells.js'); assert.equal(new Set(KINDS.map(k => glyph(k))).size, KINDS.length);
+});
+test('one too heavy to float shakes for a moment, for everybody the same short time, and then stands still again', async () => {
+  const { quake, quaked } = await import('../../web/sky/combat/view_quake.js'), { CH } = await import('../../web/sky/echo/beasts/_move.js'), e = { hp: 9 }, pose = () => new Float32Array(CH.length + 8); assert.equal(quaked(e, pose(), 1, .016, 0), false);
+  quake(e); let n = 0, most = 0; for (let i = 0; i < 200; i++) { const A = pose(); if (!quaked(e, A, 1, 1 / 60, i / 60)) break; assert.ok(A.every(Number.isFinite)); most = Math.max(most, ...A.map(Math.abs)); n++; } assert.ok(n > 50 && n < 80, n); assert.ok(most > 5, most); assert.equal(quaked(e, pose(), 1, .016, 9), false);
+});
+test('the light lands on the front of a giant, and one that is too far away is not reached by it either', async () => {
+  const { createWand } = await import('../../web/sky/combat/view_wand.js'), T = await import('../../web/vendor/three-0.188.0/three-wok.min.js'); const camera = new T.PerspectiveCamera(); camera.position.set(0, 4, -8); camera.lookAt(0, 1, 6); camera.updateMatrixWorld();
+  const far = (z, boss) => { let most = -99; const see = v => { most = Math.max(most, v.z); }, ink = { stroke(a, b) { see(a); see(b); }, loop() {} }, m = new T.Object3D(); m.userData.length = .6; m.position.set(0, 1, .4); m.updateMatrixWorld();
+    const w = createWand(ink, camera), target = { x: 0, y: 0, z, hp: 9, boss }; w.draw({ player: { x: 0, y: 0, z: 0, yaw: 0 }, target, hero: { action: { kind: 'swing', bolt: 1, t: .19, contact: .19, duration: .42, yaw: 0 } } }, m, new T.Vector3(), new T.Vector3(0, 1.7, z), {}, true); return most; };
+  assert.ok(far(6) > 5 && far(6) < 7, far(6)); assert.ok(far(6, 'nian') < 5, 'before its body'); assert.ok(far(12) < 8, 'it goes out on the way');
+});

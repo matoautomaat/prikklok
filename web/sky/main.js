@@ -237,7 +237,7 @@ async function begin({ root, lang = 'en', me = {}, onExit = () => {}, opts = {},
   // The one quiet button. It looks round ten times a second and offers the nearest thing.
   let offer = null; const O = { d: 0 };
   const put = (d, key, o) => { if (!offer || d < O.d) { O.d = d; offer = o; offer.key = key; } };
-  const settled = () => G.full ? (w.look.waiting || 0) < 3 || performance.now() - (G.fullAt ??= performance.now()) > 4500 : real > 60; // a battle while the world is still being built was too much for a phone: the button waits those seconds
+  const settled = () => G.full ? (w.look.waiting || 0) < 3 || performance.now() - G.fullAt > 4500 : performance.now() - G.playAt > 60000 /* by the clock: on a slow phone the time of the game runs behind */; // a battle while the world is still being built was too much for a phone: the button waits those seconds
   function look() {
     offer = null; const s = store.state; if (!play() || ui.root.classList.contains('pz-on') || p.dead > 0 || G.leaving || parts.trials?.run) return ui.act(null); /* trials: no button in the way of a run */ const slow = Math.hypot(p.vx, p.vz) < 2.5, R = guard('resto', o => o.near), thing = (n, k) => ({ icon: n.icon || 'hand', label: n.label || t('do.wonder'), name: n.name, do: () => { if (!parts.resto?.busy && n.at !== null) face(n.at || n); n.use(); } });
     if (parts.resto?.busy) { if (R) put(0, 'resto.' + R.id, thing(R)); return ui.act(offer?.key || null, offer); }
@@ -384,7 +384,7 @@ async function begin({ root, lang = 'en', me = {}, onExit = () => {}, opts = {},
     if (opts.from && !parts.travel) throw new Error('sky: missing arrival jetty');
     loading(0.98); warming = true; await w.warm(k => { came = Date.now(); drawn = k; bar(); });
   } catch (e) { return broken(e); } finally { warming = false; }
-  if (closed) return gone; ui.loading(1); leave(); last = win.performance.now(); meter.loaded((Date.now() - began) / 1000); state = 'play'; raf = win.requestAnimationFrame(frame); awake(); audio.music?.('race'); await nap(60); if (closed) return gone; go('play'); const here = C.areaAt?.(at.x, at.z); if (opts.from && parts.travel) guard('travel', o => o.land()); else if (here) ui.place(areaName(here)); // you play at once: where you are is only a name at the top
+  if (closed) return gone; ui.loading(1); leave(); last = win.performance.now(); meter.loaded((Date.now() - began) / 1000); state = 'play'; G.playAt = performance.now(); raf = win.requestAnimationFrame(frame); awake(); audio.music?.('race'); await nap(60); if (closed) return gone; go('play'); const here = C.areaAt?.(at.x, at.z); if (opts.from && parts.travel) guard('travel', o => o.land()); else if (here) ui.place(areaName(here)); // you play at once: where you are is only a name at the top
   if (C.harbour) need_('mirror', './own/wharf.js', 'createWharfMirror', { scene: w.scene, open: () => openBook('me', 'mirror') }); // your own hero: the mirror beside the gate of the wharf
   need_('sight', './sight.js', 'createSight'); hub(); need_('minimap', './echo/minimap.js', 'createMinimap', { goal: () => (wish && wish.x != null && !wish.soft ? wish : null), friends: () => parts.friends?.figs || null, boat: () => C.harbour?.ship || C.harbour || C.jetty || null, night: () => w.look.U.night.value, hide: () => { const R = parts.resto, z = R?.house?.zone; return !!scene || R?.inside > 0.5 || !!R?.busy || C.live && !!R?.room || !!(z && z !== 'out') || !!parts.travel?.busy || el.classList.contains('is-ride') || el.classList.contains('rt-live'); /* a fight: the bars of who you fight stand there */ } }); // map: the small one, at the top left
   (async () => { // the living part, one after another so no picture has to wait
@@ -401,7 +401,7 @@ async function begin({ root, lang = 'en', me = {}, onExit = () => {}, opts = {},
     { const mode = await arms();
       if (mode && opts.training && key === 'isles' && !opts.from && !opts.back) await mode.train(opts.training);
     }
-    G.full = true; for (let n = 0; n < 60 && !closed; n++) { await nap(3000); if (closed || state === 'book') break; if (state === 'play' && !scene && !parts.combat?.on) { (await book_())?.warm(); break; } } // the book lies ready, so it opens at once
+    G.full = true; G.fullAt = performance.now(); for (let n = 0; n < 60 && !closed; n++) { await nap(3000); if (closed || state === 'book') break; if (state === 'play' && !scene && !parts.combat?.on) { (await book_())?.warm(); break; } } // the book lies ready, so it opens at once
   })().catch(e => console.error(e));
   return { close: () => close(false), pop: back, debug: { feel, w, C, cam, ui, input, save, store, parts, lights, way, G, W, p, at, t, get state() { return state; }, get scene() { return scene; }, get wish() { return wish; }, get offer() { return offer; }, get resto() { return parts.resto; }, get wilds() { return wilds; }, get starters() { return starters; }, set, step, go, openBook, closeBook, photo, act: () => ui.on.act(), look, choose, ask, giant: giantFight, grow, pet, sync, around, set goal(k) { goal = k; G.wishT = 0; } } };
 }

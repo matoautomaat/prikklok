@@ -188,7 +188,7 @@ export async function createPeople(scene, look) {
 
   // everybody has their own window on the sheet of faces; it is one picture for the graphics chip
   function faceOf(who) { const t = free[who].pop() || base[who].clone(); t.repeat.set(0.25, 0.5); t.offset.set(0, 0); t.needsUpdate = t.version === 0; return t; }
-  const worn = createWear(look, { info, geo }); let mine = null, making = null; const need = L => (!L.own || mine?.ready() ? null : (making ||= import('./own/figure.js').then(m => { mine ||= m.createOwn(look, { info, geo, unpack }); }).catch(e => { making = null; console.warn('sky: no hero of your own', e?.message || e); })).then(() => mine?.need(L)));
+  const worn = createWear(look, { info, geo }); let armour = null, mine = null, making = null; const need = L => (!L.own || mine?.ready() ? null : (making ||= import('./own/figure.js').then(m => { mine ||= m.createOwn(look, { info, geo, unpack }); }).catch(e => { making = null; console.warn('sky: no hero of your own', e?.message || e); })).then(() => mine?.need(L)));
   const sight = who => ({ skEye: { value: EYE[who] }, skEyes: { value: new THREE.Vector4(...EYES[who]) }, skMouth: { value: EYES[who][4] }, skCell: { value: new THREE.Vector4(0, 0, 0, 0) }, skLook: { value: new THREE.Vector2() } });
   const setFace = (c, k, m = k) => { if (c.cell === k && c.lips === m) return; c.cell = k; c.lips = m; c.face.offset.set((k & 3) * 0.25, k > 3 ? 0.5 : 0); c.sight.skCell.value.set(k & 3, k >> 2, ((m & 3) - (k & 3)) * 0.25, ((m >> 2) - (k >> 2)) * 0.5); };
 
@@ -272,6 +272,7 @@ export async function createPeople(scene, look) {
       let want = Math.max(0, top - 0.02) * 1.02 + Math.min(0, top) * 0.12; want += clamp(-(s1.x * f.out.x + s1.z * f.out.z) * 0.022, -0.05, 0.22) + clamp(-s1.y * 0.03, -0.04, 0.42) + Math.sin(t * 2.3 + f.ph) * 0.018;
       if (jump) { f.x = want; f.v = 0; } f.v += ((want - f.x) * 210 - f.v * 19) * h; f.x = clamp(f.x + f.v * h, Math.max(-0.1, top - 0.16), 1.5); f.q.quaternion.setFromAxisAngle(f.axis, f.x); const co = Math.cos(f.x), si = Math.sin(f.x), lift = Math.max(0, c.leg + 0.012 - f.far * co - f.up * si - f.free); f.q.position.copy(f.at).addScaledVector(f.out, lift * co); f.q.position.y += lift * si; // the hinge moves up when the leg would come through the cloth
     }
+    const blown = c.whip?.k > 0.02 ? c.whip : null, puff = blown ? blown.k * h : 0; if (blown) blown.k *= Math.exp(-h * 12); // the wind of your own blow (combat/view.js): it runs on while the body stands still on the hit
     for (const s of c.solid) { s.a.copy(s.x).applyMatrix4(s.p.matrixWorld); s.b.copy(s.y).applyMatrix4(s.q.matrixWorld); }
     const low = LOW.has(c.motion.kind) ? c.root.position.y : -1e9; // OWN MOVES: close to the ground the cloak and the sash lie on it, not in it
     for (const s of c.loose) {
@@ -280,7 +281,7 @@ export async function createPeople(scene, look) {
       if (jump) { s.cur.copy(o1).addScaledVector(e, s.len); s.was.copy(s.cur); }
       s.cur.x += cx; s.cur.y += cy; s.cur.z += cz; s.was.x += cx; s.was.y += cy; s.was.z += cz;
       const keep = Math.pow(1 - s.drag, k60), gust = s.wind * (0.32 + 0.26 * Math.sin(t * 1.9 + s.ph * 0.6) + 0.16 * Math.sin(t * 5.3 + s.ph)) * h;
-      b.copy(s.cur).sub(s.was).multiplyScalar(keep); s.was.copy(s.cur); s.cur.add(b).addScaledVector(e, s.stiff * h); s.cur.x += wx * gust; s.cur.z += wz * gust; n.set(0, -1, 0).applyQuaternion(q1); s.cur.addScaledVector(n, -s.g * h).y -= s.g * h; // the weight as drawn is in the shape already: only what is different counts
+      b.copy(s.cur).sub(s.was).multiplyScalar(keep); s.was.copy(s.cur); s.cur.add(b).addScaledVector(e, s.stiff * h); s.cur.x += wx * gust; s.cur.z += wz * gust; if (blown) { const p = puff * (0.35 + s.wind); s.cur.x += blown.x * p; s.cur.y += blown.y * p; s.cur.z += blown.z * p; } n.set(0, -1, 0).applyQuaternion(q1); s.cur.addScaledVector(n, -s.g * h).y -= s.g * h; // the weight as drawn is in the shape already: only what is different counts
       for (const x of s.hit) { // out of the body
         n.copy(x.b).sub(x.a); const l = n.lengthSq(), k = l > 1e-8 ? clamp(d.copy(s.cur).sub(x.a).dot(n) / l, 0, 1) : 0; n.multiplyScalar(k).add(x.a); d.copy(s.cur).sub(n); const far = d.length(), r = x.r + s.r; if (far < r && far > 1e-5) s.cur.addScaledVector(d, (r - far) / far);
       }
@@ -336,7 +337,7 @@ export async function createPeople(scene, look) {
   // ---------------------------------------------------------------- the contract
   function make(id, l = {}, { label = null, me = false } = {}) {
     remove(id);
-    const c = { id, me, root: new THREE.Group(), tilt: new THREE.Group(), look: null, isFar: false, clip: null, fade: 0.2, squash: 0, squashV: 0, label: null, blink: 2, eyes: 0, lid2: 0, gaze: { x: 0, y: 0, wx: 0, wy: 0, t: 1 }, seed: 7 + list.size * 911, gone: false, mist: id === 'ghost' }; // 'ghost': your best run, drawn thin (main.js fades it); the light shape is enough
+    const c = { id, me, root: new THREE.Group(), tilt: new THREE.Group(), look: null, isFar: false, clip: null, fade: 0.2, squash: 0, squashV: 0, label: null, blink: 2, eyes: 0, lid2: 0, gaze: { x: 0, y: 0, wx: 0, wy: 0, t: 1 }, seed: 7 + list.size * 911, gone: false, mist: id === 'ghost', frame: () => ({ bones: info[c.who].bones, eye: c.sight.skEye.value, paint: armour ||= look.toon({ kind: 'metal', vertexColors: true, side: THREE.DoubleSide, rim: 0.8 }), outline: look.outline, waiting: () => !!look.isWaiting?.(c.root), far: () => worn.far(c) }), helmet: f => worn.helmet(c, f) }; // 'ghost': your best run, drawn thin (main.js fades it); the light shape is enough
     c.root.userData.first = !!c.me; c.root.add(c.tilt); scene.add(c.root); dress(c, l); // first: look.js makes the paint of this one before any other
     if (label) { c.label = nameTag(label); c.root.add(c.label); }
     list.set(id, c); return c;
