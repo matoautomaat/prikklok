@@ -25,9 +25,15 @@ export const FACES = {
   ozmarel: { bone: 'head', eye: [.13, 4.36, .4], size: .1, tilt: .4, color: '#ff4a10', wax: '#7a1c1c', shadow: 1.5, crown: [['head', 0, 5.12, .2, .17], ['head', .32, 4.92, .18, .15], ['head', -.32, 4.92, .18, .15], ['chest', .8, 4.72, -.18, .15], ['chest', -.8, 4.72, -.18, .15]] },
   vhorrak: { bone: 'head', eye: [.22, 4.84, .69], size: .16, tilt: .4, color: '#ffa030', wax: '#2a2426', shadow: 2 },
   wickslag: { bone: 'head', eye: [.07, 1.55, .22], size: .05, tilt: .4, color: '#ffa030', wax: '#2a2426', shadow: .8 },
+  wickkite: { bone: 'head', eye: [.054, 1.197, .335], size: .05, tilt: .42, color: '#ff5a14', flame: [0, 1.29, .26, .11], wax: '#3a3234', shadow: .7 },
+  wickwarden: { bone: 'head', eye: [.078, 1.613, .245], size: .062, tilt: .3, color: '#ff7a20', wax: '#3a2a28', shadow: .85 },
+  // two heads: each its own eyes and its own flame (more: [bone, x, y, z, side or size])
+  wicktwin: { bone: 'head', size: .055, tilt: .42, color: '#ff6a18', eyes: [['head', .57, 1.232, .231, 1], ['head', .457, 1.27, .281, -1], ['x_head', -.57, 1.232, .231, -1], ['x_head', -.457, 1.27, .281, 1]], flames: [['head', .508, 1.36, .161, .14], ['x_head', -.508, 1.36, .161, .14]], wax: '#d8c4a0', shadow: .8 },
+  vesper: { bone: 'head', eye: [.107, 2.967, .49], size: .1, tilt: .34, color: '#8dff6a', flames: [['head', .644, 4.44, .116, .13], ['head', -.644, 4.44, .116, .13], ['head', 1.763, 3.93, .252, .13], ['head', -1.763, 3.93, .252, .13], ['head', 1.254, 3.25, .218, .13], ['head', -1.254, 3.25, .218, .13]], wax: '#4a3a58', shadow: 1.3 },
 };
-const SAME = { wicktwin: 'wickimp', wickwarden: 'wicktoller', vesper: 'wicklamp' }, NONE = { shadow: .5, wax: '#4a3a40' };
-export const faceOf = id => FACES[id] || FACES[SAME[id]] || NONE;
+for (const f of Object.values(FACES)) { f.eyes ||= [-1, 1].map(q => [f.bone, f.eye[0] * q, f.eye[1], f.eye[2], q]); f.flames ||= f.flame ? [[f.bone, ...f.flame]] : []; }
+const NONE = { shadow: .5, wax: '#4a3a40' };
+export const faceOf = id => FACES[id] || NONE;
 const HALO = { '#8dff6a': '#7fe070', '#ffe27a': '#ffd870' }; // the light of its own fire on the floor: amber, never the red of a warning
 const DROPS = 90, STAINS = 14, GOING = .62;
 
@@ -102,11 +108,11 @@ export function createWicks({ hall, beast, floor = () => 0, camera, cam = null, 
         flats.put(FLAT.light, p.x, ground(p), p.z, 1.1 + (f.shadow || .5) * 1.6, HALO[f.color] || '#ffa648', .3 * k); if (!dead && !(e.born > 0)) sprites.put(SPRITE.soft, p.x, ground(p) + B.h * .5, p.z, B.h * .62, HALO[f.color] || '#ffa648', .14);
         const u = B.body.mat.eb.ebFlash.value; if (B.flash > .05 || dead) { u.x = u.y = u.z = 1; B.white = 0; } else { u.x = .66; u.y = .4; u.z = .36; B.white = .13 * min(1, 1.4 / B.h); }
       }
-      if (!f.eye || k <= 0) continue; const s = f.eye, hot = 1 + (e.blow && !(e.stun > 0) ? .5 : 0), shut = e.stun > 0 ? .25 : 1; // eyes first: they are seen where the body is still dark
+      if (!f.eyes || k <= 0) continue; const hot = 1 + (e.blow && !(e.stun > 0) ? .5 : 0), shut = e.stun > 0 ? .25 : 1; // eyes first: they are seen where the body is still dark
       const far = camera ? min(2.1, max(1, camera.position.distanceTo(p) / 9)) : 1;
-      for (const q of [-1, 1]) { const at = spot(B, f.bone, s[0] * q, s[1], s[2]); if (at) sprites.put(SPRITE.eye, at.x, at.y, at.z, f.size * big * hot * far, f.color, k * shut, q * f.tilt * (B.facing ?? 1)); }
+      for (const s of f.eyes) { const q = s[4], at = spot(B, s[0], s[1], s[2], s[3]); if (at) sprites.put(SPRITE.eye, at.x, at.y, at.z, f.size * big * hot * far, f.color, k * shut, q * f.tilt * (B.facing ?? 1)); }
       if (f.crown && !dead) for (let i = 0; i < min(5, e.reign?.left || 0); i++) { const c = f.crown[i], q = spot(B, c[0], c[1], c[2], c[3]), z = c[4] * min(1.5, far); if (q) { sprites.put(SPRITE.flame, q.x, q.y, q.z, z, '#ffb050', 1); sprites.put(SPRITE.soft, q.x, q.y + .1, q.z, z * 2.4, '#ff8a30', .4); } }
-      if (f.flame && !dead) { const at = spot(B, f.bone, f.flame[0], f.flame[1], f.flame[2]); if (at) sprites.put(SPRITE.flame, at.x, at.y, at.z, f.flame[3] * big * (1 + (hot - 1) * .8), f.color, .95 * shut); }
+      if (!dead) for (const s of f.flames) { const at = spot(B, s[0], s[1], s[2], s[3]); if (at) sprites.put(SPRITE.flame, at.x, at.y, at.z, s[4] * big * (1 + (hot - 1) * .8), f.color, .95 * shut); }
     }
     for (let i = chimes.length - 1; i >= 0; i--) { const q = chimes[i]; q.t += dt; const u = q.t / .5; if (u > 1) { chimes.splice(i, 1); continue; } sprites.put(SPRITE.star, q.x, q.y, q.z, q.r * (.3 + .7 * u), '#ffd28a', (1 - u) * 1.3); sprites.put(SPRITE.soft, q.x, q.y, q.z, q.r * .5, '#ffb050', (1 - u) * .8); }
     for (const [e, left] of shine) { if (left <= 0 || !(e.hp > 0)) { shine.delete(e); continue; } shine.set(e, left - dt); const B = beast(e), b = B?.body?.form.rig.by, i = b?.x_bell ?? b?.chest; if (i === undefined) continue; const p = B.body.mesh.localToWorld(v.fromArray(B.body.move.gp, i * 3)); sprites.put(SPRITE.star, p.x, p.y - .2, p.z, 1.1 + .22 * sin(age * 6), '#fff0b0', .9); sprites.put(SPRITE.soft, p.x, p.y - .2, p.z, 1.3, '#ffd070', .45); } // open: strike now
