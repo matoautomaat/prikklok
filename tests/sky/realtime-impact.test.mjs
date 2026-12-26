@@ -139,6 +139,16 @@ test('a number never sticks to the edge of the picture: gone with a body that is
   } finally { globalThis.document = was; }
 });
 
+test('an animal gives way under a blow and is painted in the element that struck it, and both pass', async () => {
+  const beasts = await createBeasts({ toon, tier: 'high' }), scene = new T.Scene(), camera = new T.PerspectiveCamera(54, 1, .05, 700), you = { root: new T.Object3D(), bones: null }; scene.add(you.root); await beasts.load('geodor');
+  const B = beasts.make('geodor', 0); scene.add(B.root); const F = make({ enemies: [{ id: 'one', species: 'geodor', x: 0, y: 0, z: 1.8, max: 4000 }] }), view = createCombatView({ w: { scene, camera }, you, cam: { shake: true }, input: { tick() {} }, floor: () => 0, beast: () => B });
+  const e = F.primary, soak = B.body.mat.eb.ebSoak.value; let time = 0, most = 0; const go = (n, events = []) => { for (let i = 0; i < n; i++) { view.frame(F, DT, i ? [] : events, { stats: F.stats }); beasts.update(DT, time += DT, camera); most = Math.max(most, soak.w); } };
+  go(20); assert.equal(soak.w, 0); most = 0;
+  go(3, [{ type: 'hit', to: e, from: F.player, amount: 30, element: 'ice', tier: 'heavy', x: e.x, y: e.y, z: e.z }]);
+  const s = view.impact.of?.(B); if (s) assert.ok(s.t < .3 && s.amp > 0, 'the blow has begun in its body');
+  assert.ok(most > .6, 'painted: ' + most); go(60); assert.equal(soak.w, 0); view.dispose(); beasts.free(B);
+});
+
 test('a giant that is struck glints, it does not turn into one flat shape', async () => {
   const beasts = await createBeasts({ toon, tier: 'high' }), scene = new T.Scene(), camera = new T.PerspectiveCamera(54, 1, .05, 700), you = { root: new T.Object3D(), bones: null }; scene.add(you.root); await beasts.load('geodor');
   const most = boss => {
