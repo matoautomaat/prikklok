@@ -1,10 +1,10 @@
 // The page of your skills, without a screen: every skill has a place, a picture and words in both languages, and every tap asks the service the right thing.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createSkills, GRID, put, bestOf, kindsOf, setOf, topOf } from '../../web/sky/echo/skills.js';
+import { createSkills, GRID, put, rolesOf, fill, powerOf, bestOf, kindsOf, setOf, topOf } from '../../web/sky/echo/skills.js';
 import { brings, nextUp, lineOf } from '../../web/sky/echo/level_up.js';
 import { MORE_ART } from '../../web/sky/combat/glyph_spells_more.js';
-import { BRANCHES, GIFTS, freeOf } from '../../web/sky/echo/rules/spells.js';
+import { BRANCHES, GIFTS, SPELLS, classOf, freeOf } from '../../web/sky/echo/rules/spells.js';
 import { heroOf, changeHero, statsOf } from '../../web/sky/echo/rules/hero.js';
 import { PLACES } from '../../web/sky/echo/rules/spells.js';
 import { SKILLS } from '../../web/sky/combat/rt_skills.js';
@@ -16,10 +16,10 @@ import { WORDS, say } from '../../web/sky/echo/words_you.js';
 const ALL = BRANCHES.flatMap(b => [...b.spells, ...b.gifts].map(String)), soon = () => new Promise(r => setTimeout(r, 0));
 function make({ level = 14, zh = false, old = false, weapon = 'sword0', bag = ['staff2', 'bow1', 'offhand0'], tree = {} } = {}) {
   const h = structuredClone(heroOf({})); Object.assign(h, { level, tree, v: old ? undefined : 2 }); h.bag = [...new Set([...h.bag, ...bag, weapon])]; h.gear.weapon = weapon;
-  const sent = [], shown = [], G = { ready: true, playing: null, rankNow: 0, show(k, o) { shown.push([k, o]); this.playing = k; return true; }, stop() { this.playing = null; }, warm() {}, shine() { sent.shone = (sent.shone || 0) + 1; }, again() {} };
-  const ctx = { t: Object.assign(k => k, { of: q => (Array.isArray(q) ? q[zh ? 1 : 0] : q) }), zh, icon: k => `<svg data-i="${k}"></svg>`, audio: { play() {} }, say: (k, o) => { assert.ok(WORDS[k]?.[1], 'no words for ' + k); return say(zh, k, o); }, hero: () => h, stage: G, again() {}, figure() {},
+  const sent = [], shown = [], went = [], G = { ready: true, playing: null, rankNow: 0, show(k, o) { shown.push([k, o]); this.playing = k; return true; }, stop() { this.playing = null; }, warm() {}, shine() { sent.shone = (sent.shone || 0) + 1; }, again() {} };
+  const ctx = { t: Object.assign(k => k, { of: q => (Array.isArray(q) ? q[zh ? 1 : 0] : q) }), zh, icon: k => `<svg data-i="${k}"></svg>`, audio: { play() {} }, say: (k, o) => { assert.ok(WORDS[k]?.[1], 'no words for ' + k); return say(zh, k, o); }, hero: () => h, stage: G, again() {}, figure() {}, go: (...a) => went.push(a),
     async send(a) { sent.push(a); if (old) return false; const n = structuredClone(h); try { changeHero(n, a); } catch (e) { sent.refused = e.code || e.message; return false; } for (const k in h) delete h[k]; Object.assign(h, n); return true; } };
-  return { P: createSkills(ctx), h, sent, shown, G };
+  return { P: createSkills(ctx), h, sent, shown, went, G };
 }
 test('every skill hangs in the tree once, with its own picture and an example', () => {
   const at = Object.values(GRID).flat(2).filter(Boolean).map(String); assert.deepEqual([...at].sort(), [...ALL].sort()); assert.equal(new Set(at).size, at.length);
@@ -29,7 +29,7 @@ test('every skill hangs in the tree once, with its own picture and an example', 
 });
 for (const zh of [false, true]) test('every page can be written, ' + (zh ? 'Chinese' : 'Dutch'), () => {
   for (const o of [{}, { level: 1 }, { level: 60, weapon: 'staff2' }, { old: true }]) {
-    const { P, shown } = make({ zh, ...o }), whole = s => { assert.doesNotMatch(s, /undefined|NaN|\[object|null/); return s; }; P.open(); assert.match(whole(P.html()), /data-branch="life"/); P.tap({ four: '1' }); assert.match(whole(P.html()), /data-choose/); P.back();
+    const { P, shown } = make({ zh, ...o }), whole = s => { assert.doesNotMatch(s, /undefined|NaN|\[object|null/); return s; }; P.open(); for (const i of '012') { P.tap({ four: i }); assert.match(whole(P.html()), /data-choose/); } for (const id of Object.keys(SPELLS)) { P.tap({ choose: id }); assert.match(whole(P.html()), /sk-det/); if (zh) assert.doesNotMatch(P.html().replace(/<svg[^]*?<\/svg>/g, '').replace(/<[^>]*>/g, ' '), /[a-z]{4}/i, id); assert.equal(P.back(), true); } P.tap({ do: 'tree' }); assert.match(whole(P.html()), /data-branch="life"/);
     for (const b of BRANCHES) { P.tap({ branch: b.id }); whole(P.html()); P.tap({ node: 'root' }); whole(P.html()); for (const k of [...b.spells, ...b.gifts]) { P.tap({ node: String(k) }); assert.match(whole(P.html()), new RegExp(`data-node="${k}" aria-pressed="true"`)); assert.equal(shown.at(-1)[0], String(k)); } P.back(); }
   }
 });
@@ -46,15 +46,28 @@ test('what is not open says why, and asks nothing', async () => {
 test('taking everything back asks twice', async () => {
   const { P, h } = make({ tree: { hand: 2 } }); P.open(); P.tap({ do: 'all' }); await soon(); assert.equal(h.tree.hand, 2); P.tap({ do: 'all' }); await soon(); assert.deepEqual(h.tree, {});
 });
-test('three places for every kind of weapon, and the others stay as they were', async () => {
-  const { P, h } = make({ level: 60 }), before = structuredClone(h.skills); P.open({ kind: 'staff' }); assert.equal(P.kind, 'staff'); assert.equal((P.html().match(/data-four=/g) || []).length, PLACES);
-  P.tap({ four: '0' }); P.tap({ choose: '37' }); await soon(); assert.equal(setOf(h, 'staff')[0], 37); assert.deepEqual(h.skills, before); assert.equal(h.gear.weapon, 'sword0');
-  const staff = setOf(h, 'staff').slice(); P.tap({ choose: '21' }); await soon(); assert.deepEqual(setOf(h, 'staff'), staff, 'a staff cannot carry it');
-  P.tap({ kind: 'sword' }); P.tap({ four: '0' }); P.tap({ choose: '37' }); await soon(); assert.equal(h.skills[0], 37, 'the spells of a character go with every weapon');
+test('three places for every kind of weapon, nothing changes before the button, and the others stay as they were', async () => {
+  const { P, h, sent } = make({ level: 60 }), before = structuredClone(h.skills), old = structuredClone(setOf(h, 'staff')); P.open({ kind: 'staff' }); assert.equal(P.kind, 'staff'); assert.equal((P.html().match(/data-four=/g) || []).length, PLACES);
+  P.tap({ choose: '37' }); await soon(); assert.equal(sent.length, 0, 'looking asks nothing'); assert.deepEqual(setOf(h, 'staff'), old); assert.match(P.html(), /data-do="put"/); P.tap({ do: 'put' }); await soon(); assert.ok(setOf(h, 'staff').slice(0, 3).includes(37)); assert.deepEqual(h.skills, before); assert.equal(h.gear.weapon, 'sword0');
+  const staff = setOf(h, 'staff').slice(); P.tap({ choose: '21' }); assert.doesNotMatch(P.html(), /data-do="put"/); P.tap({ do: 'put' }); await soon(); assert.deepEqual(setOf(h, 'staff'), staff, 'a staff cannot carry it');
+  P.open({ kind: 'sword' }); P.tap({ choose: '37' }); P.tap({ do: 'put' }); await soon(); assert.ok(h.skills.slice(0, 3).includes(37), 'the spells of a character go with every weapon');
+});
+test('one place for each class: a list holds only skills of that class, and each place says which', () => {
+  const { P, h } = make({ level: 60 }); P.open(); const R = rolesOf(h.skills.slice(0, 3)); assert.deepEqual([...R].sort(), ['basic', 'medium', 'ultimate']);
+  for (let i = 0; i < 3; i++) { P.tap({ four: String(i) }); assert.equal(P.cls, R[i]); const s = P.html(), ids = [...s.matchAll(/data-choose="(\d+)"/g)].map(m => +m[1]); assert.deepEqual([...ids].sort((a, b) => a - b), Object.keys(SPELLS).map(Number).filter(id => classOf(id) === R[i]).sort((a, b) => a - b)); assert.doesNotMatch(s, /data-kind|it-art|Only (Lan|Bo|Xin)/, 'nothing about weapons, no lock of a person'); }
+});
+test('a set of old keeps its order, and the bar becomes whole when the missing class comes in', () => {
+  assert.deepEqual(rolesOf([1, 38, 23]), ['basic', 'ultimate', 'medium']); assert.deepEqual(rolesOf([8, 23, 1]), ['ultimate', 'medium', 'basic']); assert.deepEqual(rolesOf([19, 23, 9]), ['medium', 'basic', 'ultimate']);
+  assert.deepEqual(fill([8, 23, 1], 9), [8, 9, 1], 'your thumb finds it where it was'); assert.deepEqual(fill([1, 38, 23], 53), [1, 23, 53]); assert.deepEqual(fill([1, 38, 23], 16), [16, 38, 23]);
+  for (const c of ['basic', 'medium', 'ultimate']) for (const id of Object.keys(SPELLS).map(Number).filter(id => classOf(id) === c)) { const n = fill([1, 38, 23], id); assert.equal(new Set(n).size, 3); assert.ok(n.includes(id)); assert.ok(n.filter(q => classOf(q) === 'ultimate').length <= 1); }
+  assert.equal(powerOf(8), 165); assert.equal(powerOf(53), 165); assert.equal(powerOf(1), 51); assert.equal(powerOf(23), 0);
+});
+test('taking out: the bar always keeps three, and the page says who came', async () => {
+  const { P, h } = make({ level: 60 }); P.open({ skill: 53 }); P.tap({ do: 'put' }); await soon(); assert.ok(h.skills.slice(0, 3).includes(53)); assert.match(P.html(), /data-do="out"/); P.tap({ do: 'out' }); await soon(); assert.ok(!h.skills.slice(0, 3).includes(53)); assert.equal(new Set(h.skills.slice(0, 3)).size, 3); assert.match(P.html(), /takes its place/); assert.match(P.html(), /data-do="put"/);
 });
 test('two that change places stay different', () => { assert.deepEqual(put([1, 2, 3], 0, 3), [3, 2, 1]); assert.deepEqual(put([1, 2, 3], 1, 9), [1, 9, 3]); });
-test('the weapon that a skill asks for is one tap away', async () => {
-  const { P, h } = make({ level: 60 }); h.gear.weapon = 'staff2'; P.open({ skill: 21 }); assert.match(P.html(), /data-hold="sword"/); P.tap({ do: 'hold', hold: 'sword' }); await soon(); assert.equal(h.gear.weapon, bestOf(h, 'sword')); assert.equal(kindsOf(h)[0], 'sword');
+test('the weapon that a skill asks for: one tap to it, on the page Equipment', async () => {
+  const { P, h, went } = make({ level: 60 }); h.gear.weapon = 'staff2'; P.open({ skill: 21 }); assert.match(P.html(), /data-arm="sword"/); P.tap({ arm: 'sword' }); await soon(); assert.deepEqual(went, [['you', { place: 'weapon', kind: 'sword' }]]); assert.equal(h.gear.weapon, 'staff2', 'nothing changes here'); assert.equal(bestOf(h, 'staff'), 'staff2'); assert.equal(kindsOf(h)[0], 'staff');
 });
 test('an old service: everything can be seen, nothing can be learned', async () => { const { P, sent } = make({ old: true }); P.open({ gift: 'hand' }); const s = P.html(); assert.match(s, /Opens soon/); P.tap({ do: 'learn' }); await soon(); assert.ok(!sent.some(q => q.tree)); });
 test('arrows walk over the tree', () => { const { P } = make(); P.open({ branch: 'dance' }); assert.equal(P.node, '21'); P.move(1, 0); assert.equal(P.node, '40'); P.move(0, 1); assert.equal(P.node, '41'); P.move(0, -1); P.move(0, -1); assert.equal(P.node, 'root'); });
