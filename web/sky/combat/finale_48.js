@@ -8,7 +8,7 @@ const { sin, cos, exp, min, max, abs, PI, pow, hypot } = Math, TAU = PI * 2, V =
 // a character's own colour is light all through; a sea is dark. So only what shines of it takes that colour
 const sea = q => q && [0x020a1e, 0x0a3478, 0x2f78d0, q[3], q[4]], skinOf = q => q && [0x061434, 0x1f57ac, 0x7fb0f0, q[3], q[4]], once = f => { let a, b = null; return q => q === a ? b : (a = q, b = f(q)); }, seaOf = once(sea), scaleOf = once(skinOf);
 const DEEP = 0x0b5fc0, SEA = 0x2ab4f0, FOAM = 0xe8ffff;
-const DROP = 1.75, LAND = 2.3, UNDER = 3.3, EYE = 4.75, HANG = 5.7, TEAR = 7.15, HIT = 8.0, OVER = 9.3, CALM = 9.75, LAST = 11.35; // the drop leaves · the sky takes it · under water · the eye · it hangs · it tears · it strikes · the wave is over you · still · the last drop
+const DROP = 1.75, LAND = 2.3, UNDER = 3.3, EYE = 4.75, HANG = 5.7, TEAR = 7.15, HIT = 8.0, OVER = 9.3, CALM = 9.75, LAST = 10.7; // the drop leaves · the sky takes it · under water · the eye · it hangs · it tears · it strikes · the wave is over you · still · the last drop
 const NOISE = `float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);} float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
   float net(vec2 p,float t){float a=n(p+vec2(t*.35,t*.2)),b=n(p*1.7+vec2(-t*.3,t*.4)+7.);return pow(1.-abs(a+b-1.),9.);}`;
 const PTS = 16, CHAIN = `uniform vec3 body[${PTS}]; float swim(vec2 p){float d=99.;for(int i=0;i<${PTS - 1};i++){vec2 a=body[i].xy,b=body[i+1].xy,q=p-a,e=b-a;float u=clamp(dot(q,e)/max(dot(e,e),.0001),0.,1.);d=min(d,length(q-e*u)-mix(body[i].z,body[i+1].z,u));}return d;}`;
@@ -136,7 +136,7 @@ const eyelid = () => new T.ShaderMaterial({ depthWrite: false, depthTest: false,
 
 //            blade        right arm      chest          weight          left arm
 const REST = [-.2, 1.2, -.3, .75, .9, -.1, .02, 0, 0, .06, 0, .25, -.6, .5], SKY = [-.12, 1.5, -.2, 1.4, 1, -.06, -.2, .02, 0, .02, -.02, .35, -.35, .8], BRACE = [-.5, 1.1, -.45, .95, .85, -.25, .06, 0, .02, .2, -.06, .7, .3, .7], CUT = [.5, -.5, .4, -.38, 1, .5, .42, -.06, -.02, .28, .14, 1.4, -.35, .75], DOWN = [.35, -.95, .5, -.95, .85, .05, .06, 0, 0, .05, 0, .35, -1.05, .75];
-export default { id: 48, long: 12.4, late: TEAR, files: { roar: new URL('../assets/spell/dragon_roar.mp3', import.meta.url).href },
+export default { id: 48, long: 11.4, late: TEAR, files: { roar: new URL('../assets/spell/dragon_roar.mp3', import.meta.url).href },
   sounds: {
     drop: () => wave(1.1, t => exp(-t * 7) * sin(TAU * (620 * t + 900 * t * t)) * min(1, t / .003) + .28 * exp(-t * 4) * sin(TAU * 1244 * t) + .2 * exp(-t * 3) * sin(TAU * 830 * t), .7, .2),
     deep: () => { const r = grain(481); return wave(4.6, (t, s) => { const u = min(1, t / 1.6) * min(1, (4.6 - t) / .5); s.p = (s.p || 0) + (41 + 5 * sin(t * 1.3)) / 32000; const w = max(0, sin(PI * clamp((t - 1.3) / 2.2))); s.q = (s.q || 0) + (150 + 95 * sin(PI * clamp((t - 1.3) / 2.2)) + 5 * sin(t * 31)) / 32000; return u * (.62 * sin(TAU * s.p) + .3 * sin(TAU * s.p * 2.01) + 1.5 * air(s, r, .035, .006)) + w * w * (.34 * sin(TAU * s.q) + .16 * sin(TAU * s.q * 2.02) + .09 * sin(TAU * s.q * 3.01)); }, .8, .3); },
@@ -154,7 +154,7 @@ export default { id: 48, long: 12.4, late: TEAR, files: { roar: new URL('../asse
     { from: TEAR, to: HIT, on: 'foe', dark: .7, hot: .4, ease: 'in', keys: [[TEAR, [11, 6.5, 12.5], [0, 11.5, 0], 62, -.1], [HIT, [12.5, 4.6, 15.5], [0, 6.6, 0], 66, .02]] },
     { from: HIT, to: 8.75, on: 'both', dark: .6, hot: .4, ease: 'out', keys: [[HIT, [9.5, 1.6, -.35], [0, 4, .8], 60, -.05], [8.75, [11, 2.6, -.5], [0, 4.2, .72], 62, 0]] },
     { from: 8.75, to: CALM, on: 'me', dark: .6, hot: .4, ease: 'line', keys: [[8.75, [1.5, 1.15, -3.6], [0, 1.9, 3], 60, .04], [CALM, [1.2, 1.3, -3.1], [0, 2.4, 3], 58, 0]] },
-    { from: CALM, to: 12.4, on: 'me', hide: 'foe', dark: .8, hot: .25, ease: 'soft', keys: [[CALM, [2.1, 1.0, -3.1], [-.2, .9, 2.2], 52], [11.1, [2.9, 4.6, -4.6], [-.3, 0, 1.6], 54, .03], [12.4, [3, 5.6, -5], [-.3, 0, 1.3], 54, .05]] },
+    { from: CALM, to: 11.4, on: 'me', hide: 'foe', dark: .8, hot: .25, ease: 'soft', keys: [[CALM, [2.1, 1.0, -3.1], [-.2, .9, 2.2], 52], [10.6, [2.9, 4.6, -4.6], [-.3, 0, 1.6], 54, .03], [11.4, [3, 5.6, -5], [-.3, 0, 1.3], 54, .05]] },
   ],
   pose(row, t, set, S) { const k = S.span; set(row, REST, k(0, .5)); set(row, SKY, k(.35, 1.1)); if (t < TEAR) row[2] += .012 * sin(t * 29) * k(1, 2); set(row, BRACE, k(HANG - .3, HANG + .2)); set(row, SKY, k(6.5, 7)); set(row, CUT, k(TEAR + .35, TEAR + .62)); set(row, DOWN, k(CALM - .2, CALM + .25)); },
   make(S) {
@@ -203,6 +203,6 @@ export default { id: 48, long: 12.4, late: TEAR, files: { roar: new URL('../asse
       if (t >= CALM - .25) { // still
         const u = flood.material.uniforms; flood.visible = true; flood.position.set(me.x, max(me.y, F.p.y) + .16, me.z); u.time.value = t; u.k.value = 1; u.here.value.copy(me); u.foe.value.copy(F.p); u.glow.value = .22 * S.span(10.1, 11); u.ring.value = t > LAST ? t - LAST : -1; const go = t * 1.05; sideV.set(fwd.z, 0, -fwd.x); bodyOn(u.body, (q, o) => { const w = go - q * 2.9, r = 3.1 + .5 * sin(q * 7 - t * 2); o.set(me.x + fwd.x * 1.7 + sin(w) * r, 0, me.z + fwd.z * 1.7 + cos(w) * r); }, .62);
         if (t > 10) dragon.pose(K, (q, o) => { const w = go - q * 3.6, r = 3.1 + .35 * sin(q * 7 - t * 2); o.set(me.x + fwd.x * 1.7 + sin(w) * r, flood.position.y - .1 + .3 * S.span(10, 10.8) * (1 - q * .8) + .1 * sin(q * 11 - t * 2.4), me.z + fwd.z * 1.7 + cos(w) * r); }, .3, { open: .12, time: t, k: S.span(10, 10.7), flap: .4 }); // it swims round you once more, its back out of the water
-        F.mood('daze'); F.push(1.1 * F.k); F.tint(0x4a90c0, .3); if (dt && t < 11 && Math.random() < .5 * (1 - S.lin(CALM, 11))) rain(-7, 1); K.light(0x4ad4ff, .35 * S.span(10.1, 11), a.set(me.x, me.y - .3, me.z)); if (t > LAST - .45 && t < LAST) { const q = (t - LAST + .45) / .45; a.copy(tip).setY(mix(max(tip.y, me.y + .9), me.y + .16, q * q)); a.x = me.x + fwd.x * .4; a.z = me.z + fwd.z * .4; K.style(SEA, 0xffffff, 1, .9).board('dot', a, .16); } }
+        F.mood('daze'); F.push(1.1 * F.k); F.tint(0x4a90c0, .3); if (dt && t < 10.4 && Math.random() < .5 * (1 - S.lin(CALM, 11))) rain(-7, 1); K.light(0x4ad4ff, .35 * S.span(10.1, 11), a.set(me.x, me.y - .3, me.z)); if (t > LAST - .45 && t < LAST) { const q = (t - LAST + .45) / .45; a.copy(tip).setY(mix(max(tip.y, me.y + .9), me.y + .16, q * q)); a.x = me.x + fwd.x * .4; a.z = me.z + fwd.z * .4; K.style(SEA, 0xffffff, 1, .9).board('dot', a, .16); } }
     }, dispose() { for (const [o, m] of old) o.layers.mask = m; dragon.dispose(); for (const m of [sky, flood, crown, surge, pillar]) { m.geometry.dispose(); m.material.dispose(); } G.removeFromParent(); } };
   } };
