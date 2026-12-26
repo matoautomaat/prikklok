@@ -74,7 +74,7 @@ const work = (stats, on, at, rank = 1, aim = 0) => { // what the whole time of t
 };
 test('52 does as much to one single foe with every weapon in its whole time, to about a tenth', () => {
   for (const rank of [1, 2, 3, 4]) { const all = KIND.map(k => work(wears(k), true, [[0, 2]], rank)[0]), mean = all.reduce((a, b) => a + b) / all.length; for (const [i, v] of all.entries()) assert.ok(Math.abs(v / mean - 1) < .13 /* twin blades are 8 to 12 % above it: they strike faster, also without the spell */, `${KIND[i]} ${v} against ${mean}`);
-    for (const k of KIND) { const x = work(wears(k), true, [[0, 2]], rank)[0] / work(wears(k), false, [[0, 2]], rank)[0], full = SPELLS[52].harder[rank - 1]; assert.ok(Math.abs(x / full - 1) < .1, `${k}: ${x} times, not ${full}`); } }
+    for (const k of KIND) { const x = work(wears(k), true, [[0, 2]], rank)[0] / work(wears(k), false, [[0, 2]], rank)[0], full = SPELLS[52].harder[rank - 1]; assert.ok(Math.abs(x / full - 1) < (k === 'staff' ? .12 /* its own spark stays as it is */ : .1), `${k}: ${x} times, not ${full}`); } }
 });
 test('52 with every weapon: the one you aim at gets it all, also behind another, and everybody else the same small part of it', () => {
   const part = SPELLS[52].others; for (const family of KIND) for (const aim of [0, 1]) { if (aim && !['bow', 'staff', 'book', 'wand'].includes(family)) continue;
