@@ -126,7 +126,7 @@ export function lightOf(out, day, hour, share, wet = {}, over = null, overK = 0)
   if (n > 0) { if (day.dark > own_.dark) { nightly(own_, own_.dim * (day.dark - own_.dark) / (1 - own_.dark)); own_.dark = mix(own_.dark, day.dark, own_.dim); } own_.stars = Math.max(own_.stars, day.stars); own_.moon = Math.max(own_.moon, day.moon); own_.disc = Math.min(own_.disc, day.disc); own_.lamp = Math.max(own_.lamp, day.lamp); blend(out, out, own_, own); } // the colours of the area, over those of the hour
   const { rain = 0, mist = 0, storm = 0, breeze = 0 } = wet, dark = out.dark, veil = clamp(Math.max(mist * 0.9, rain, storm) * 1.25 * (1 - 0.5 * isle)); // no stars behind clouds, and of the moon only a glow
   const lay = (m, w, keep) => { for (const q in tmp) if (tmp[q].isColor) tmp[q].copy(m[q]); else tmp[q] = m[q]; if (dark > tmp.dark) { nightly(tmp, (dark - tmp.dark) * keep); tmp.dark = dark; } tmp.stars = out.stars; tmp.moon = out.moon; tmp.lamp = Math.max(out.lamp, tmp.lamp); tmp.disc = Math.min(tmp.disc, out.disc); blend(out, out, tmp, w); };
-  for (const [k, v] of [['mist', mist], ['rain', rain], ['storm', storm]]) { const w = v * (k === 'mist' ? 0.72 : 0.68) * (1 - 0.5 * isle) * (1 - 0.8 * (share.haunted || 0)); /* the haunted house has its own mist: always dusk there */ if (w > 0.004) lay(WEATHER[k], w, 1); }
+  for (const [k, v] of [['mist', mist], ['rain', rain], ['storm', storm]]) { const w = v * (k === 'mist' ? 0.72 : 0.68) * (1 - 0.5 * isle) * (1 - 0.8 * (share.haunted || 0)) * (1 - (share.demon || 0)); /* the haunted house has its own mist: always dusk there; over the lava it is always a red evening */ if (w > 0.004) lay(WEATHER[k], w, 1); }
   out.stars *= 1 - veil; out.moon *= 1 - veil * (0.88 - 0.38 * mist); out.wind = mix(out.wind, 1.45, breeze); if (over) lay(over, overK, 0.86); return out;
 }
 
@@ -580,6 +580,7 @@ export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0 
   shared = { low: T.name === 'low', u: { skSun: U.sunDir, skSunCol: U.sunCol, skShade: U.shade, skUp: U.up, skDown: U.down, skRim: U.rim, skFogCol: U.fogCol, skGlow: U.glow, skFogN: U.fogN, skTime: U.time, skWind: U.wind, skMe: U.me, skBrush: U.brush, skLamps: U.lamps, skNight: U.dark, skEve: U.eve, skMine: U.mine, skGlows: U.glows, skGlowBox: U.glowBox } };
   { const n = GLOWS, t = U.glows.value = new THREE.DataTexture(new Uint8Array(n * n * 4), n, n); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; }
   renderer.toneMapping = THREE.CustomToneMapping; renderer.toneMappingExposure = 1; renderer.outputColorSpace = THREE.SRGBColorSpace;
+  if (renderer.debug) renderer.debug.checkShaderErrors = /^(localhost|127\.|\[)/.test(globalThis.location?.hostname || 'localhost'); // to ask for the errors is to wait for the card, three times for every program: only where it is made and tested
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
   scene.fog = new THREE.Fog('#cde', 40, 600); // for simple materials of others; ours have a better one
 
@@ -645,7 +646,7 @@ export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0 
   function air_(dt, instant) { // all of it together, ten times a second
     let lit = 0; for (const k in share) { share[k] = instant ? goal[k] : calm(share[k], goal[k], dt, 1.1); if (share[k] < 0.002 && !goal[k]) share[k] = 0; lit += share[k] * (AREA[k].night || 0); } for (const k in wet) wet[k] = instant ? aim[k] : calm(wet[k], aim[k], dt, 7);
     if (over) { overK = instant ? overTo : calm(overK, overTo, dt, 0.7); if (overK < 0.004 && !overTo) over = null; } lightOf(want, day, hour, plain || share, wet, over, overK); const night = day.moon; U.night.value = Math.max(night, lit); // where it is always evening the lamps are on
-    U.rain.value = Math.max(wet.rain, wet.storm) * (1 - 0.6 * (share.moon || 0));
+    U.rain.value = Math.max(wet.rain, wet.storm) * (1 - 0.6 * (share.moon || 0)) * (1 - (share.demon || 0));
     for (let j = 0; j < AIR.length; j++) { let v = 0; for (const k in share) if (share[k] > 0) v += share[k] * mix(INAIR[k][0][j], INAIR[k][1][j], night); if (j < 3) v *= 1 - 0.8 * U.rain.value; if (j === 1 || j === 2) v *= 1 + 0.9 * wet.breeze; air[AIR[j]] = instant ? v : calm(air[AIR[j]], v, dt, 1.5); }
   }
   // the sun goes once round in a day; at night the light comes from the moon, that stands above its own isle. Its light goes over by way of the zenith: no shadow ever swings round
@@ -744,13 +745,13 @@ export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0 
   // Something new in the world is not drawn before the graphics card is ready for it: its program is made in the background, its pictures go
   // over one at a time, and only then you see it. It also works for what stands there unseen: that is ready long before it is needed.
   // paints: which kinds of mesh a material has been drawn on (that makes another program). meet(true) once, when the curtain opens.
-  let open_ = false, making = null; const paints = new WeakMap(), met = new WeakMap(), waits = [], sent = new WeakSet(), one = { l: [], traverse(f) { this.l.forEach(f); }, traverseVisible() {} };
+  let open_ = false, opened = Infinity, making = null; const paints = new WeakMap(), met = new WeakMap(), waits = [], sent = new WeakSet(), one = { l: [], traverse(f) { this.l.forEach(f); }, traverseVisible() {} };
   // QUIET: during a fight what is only scenery takes its turn in a quiet moment, one thing at a time; without such a moment after six seconds. What the fight itself needs (first) goes on
   let quiet = null, gave = 0, land = null; const pretty = r => isScenery(r, !!quiet, land), later = w => !!quiet && pretty(w.root) && !(performance.now() - gave > (quiet() ? 1200 : 6000));
   const kind = o => 1 << ((o.isSkinnedMesh ? 1 : o.isBatchedMesh ? 2 : o.isInstancedMesh ? (o.instanceColor ? 4 : 3) : o.isPoints ? 5 : 0) + (o.receiveShadow ? 6 : 0)), listOf = m => (Array.isArray(m) ? m : [m]);
   const knows = o => { const k = kind(o); if (!Array.isArray(o.material)) return !!((paints.get(o.material) || 0) & k); return o.material.every(m => (paints.get(m) || 0) & k); }, learn = o => { const k = kind(o); for (const m of listOf(o.material)) paints.set(m, (paints.get(m) || 0) | k); };
   const look_ = o => { if (!o.material || met.get(o) === o.material) return; const first = !met.has(o); met.set(o, o.material); if (knows(o)) return; if (!open_ || !first) { learn(o); return; } let root = o; while (root.parent && root.parent !== scene) root = root.parent; waits.push({ o, root, mask: o.layers.mask || 1 /* SPEED: a fight may have hidden it just now (world.js) */, pics: null, ok: false }); o.layers.mask = 0; };
-  function meet(start) { if (start) open_ = true; else if (!open_) return; if (start) { open_ = false; scene.traverse(look_); open_ = true; return; } scene.traverse(look_); if (!making && waits.length) ready_(); }
+  function meet(start) { if (start) open_ = true; else if (!open_) return; if (start) { open_ = false; scene.traverse(look_); open_ = true; opened = performance.now(); return; } scene.traverse(look_); if (!making && waits.length) ready_(); }
   const pics_ = q => { q.pics = []; for (const m of listOf(q.o.material)) { for (const k in m) if (m[k]?.isTexture) q.pics.push(m[k]); for (const k in m.uniforms) { const t = m.uniforms[k]?.value; if (t?.isTexture) q.pics.push(t); } } };
   function ready_() { // a little of the work for the first that is not ready
     for (const w of waits) if (!w.ok && knows(w.o)) w.ok = true;
@@ -760,7 +761,7 @@ export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0 
       const had = renderer.info?.programs?.length; let p; if (post) renderer.setRenderTarget(post.full); try { p = renderer.compileAsync(one, camera, scene).catch(() => {}); } catch { /* it is made when it is drawn */ } finally { renderer.setRenderTarget(null); }
       if (p && !(had >= 0 && renderer.info.programs.length === had)) { making = p.then(() => { making = null; }); return; } }
     while (q.pics.length) { const t = q.pics.pop(); if (sent.has(t) || t.isRenderTargetTexture || !t.image || !t.version) continue; sent.add(t); try { renderer.initTexture(t); } catch { /* it goes over when it is drawn */ } return; }
-    learn(q.o); const drawn = !pretty(q.root) && taste(q.o); show(); if (waits.length && !drawn) ready_(); // the next one starts in the same picture
+    learn(q.o); const drawn = quiet || performance.now() - opened > 15000 ? taste(q.o, true) : !pretty(q.root) && taste(q.o); /* a picture for each thing, or a whole house has its first drawing in one. Only in the first seconds everything may come at once */ show(); if (waits.length && !drawn) ready_(); // the next one starts in the same picture
   }
   function show() { // what belongs together appears together: never a creature without its eyes
     for (const w of waits) if (!w.ok && knows(w.o)) w.ok = true; const busy = new Set(); for (const w of waits) if (!w.ok) busy.add(w.root);
@@ -768,12 +769,13 @@ export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0 
   }
   // The very first drawing of a thing costs a phone as much as making its program: a spell stood still at its first cast. So what lies ready unseen is
   // drawn once into a single dot, right before the real picture wipes it. Not with the after-work (high): that draws elsewhere, and those are fast.
-  const TASTE = 30, lit = [sun, hemi];
-  function taste(o) {
-    if (post || !renderer.setScissorTest || o.isPoints && !o.geometry) return false; const chain = []; let seen = o.count !== 0; for (let q = o; q; q = q.parent) if (!q.visible) { seen = false; chain.push(q); } if (seen) return false; // it is about to be drawn anyway
+  const TASTE = 30, lit = [sun, hemi]; let lent = null; // lent: bones for who has none yet. Without them three breaks off half way, and from then on it makes every shadow anew
+  function taste(o, anyway = false) {
+    if (post || !renderer.setScissorTest || o.isPoints && !o.geometry) return false; const chain = []; let seen = o.count !== 0; for (let q = o; q; q = q.parent) if (!q.visible) { seen = false; chain.push(q); } if (seen && !anyway) return false; // it is about to be drawn anyway
+    const bare = o.isSkinnedMesh && !o.skeleton; if (bare) o.skeleton = lent ||= new THREE.Skeleton([new THREE.Bone()]);
     const g = o.geometry, range = g.drawRange.count, count = o.count, many = g.instanceCount, mask = o.layers.mask, cull = o.frustumCulled, cam = camera.layers.mask, auto = renderer.autoClear, turn = sun.shadow.autoUpdate, need = sun.shadow.needsUpdate, grow = scene.matrixWorldAutoUpdate;
     try { for (const q of chain) q.visible = true; if (!range) g.drawRange.count = 3; if (o.isInstancedMesh && !count) o.count = 1; if (many === 0) g.instanceCount = 1; o.frustumCulled = false; o.layers.set(TASTE); for (const l of lit) l.layers.enable(TASTE); camera.layers.set(TASTE); renderer.autoClear = sun.shadow.autoUpdate = sun.shadow.needsUpdate = scene.matrixWorldAutoUpdate = false; renderer.setScissor(0, 0, 1, 1); renderer.setScissorTest(true); renderer.render(scene, camera); } catch { /* then it is drawn when it is needed */ } finally {
-      renderer.setScissorTest(false); renderer.autoClear = auto; sun.shadow.autoUpdate = turn; sun.shadow.needsUpdate = need; scene.matrixWorldAutoUpdate = grow; camera.layers.mask = cam; for (const l of lit) l.layers.disable(TASTE); o.layers.mask = mask; o.frustumCulled = cull; if (many === 0) g.instanceCount = 0; if (o.isInstancedMesh) o.count = count; g.drawRange.count = range; for (const q of chain) q.visible = false;
+      renderer.setScissorTest(false); renderer.autoClear = auto; sun.shadow.autoUpdate = turn; sun.shadow.needsUpdate = need; scene.matrixWorldAutoUpdate = grow; camera.layers.mask = cam; for (const l of lit) l.layers.disable(TASTE); o.layers.mask = mask; o.frustumCulled = cull; if (many === 0) g.instanceCount = 0; if (o.isInstancedMesh) o.count = count; g.drawRange.count = range; for (const q of chain) q.visible = false; if (bare) o.skeleton = undefined;
     } return true;
   }
   // every program for this quality, before the first picture; use it instead of renderer.compileAsync (high draws into its own picture and needs other programs)
@@ -784,7 +786,7 @@ export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0 
     const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m), s = new THREE.Scene(), was = renderer.getRenderTarget(); q.frustumCulled = false; s.add(q); renderer.setRenderTarget(t); renderer.render(s, camera); renderer.setRenderTarget(was); q.geometry.dispose(); m.dispose(); return t;
   }
   function dispose() {
-    post?.dispose();
+    post?.dispose(); lent?.dispose();
     for (const m of [...mats.values(), ...lines.values()]) m.dispose(); mats.clear(); lines.clear(); U.brush.value.dispose(); U.glows.value.dispose(); stars.dispose();
     S.dispose(); scene.remove(sky, sun, sun.target, hemi); sun.shadow.map?.dispose(); sun.dispose();
   }

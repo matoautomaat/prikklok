@@ -5,7 +5,7 @@
 export const VIEW = { front: 1.05, side: 1.9, behind: .55, soft: 2.4, fast: 5.5 }; // radians to one side; share of the distance behind its back; metres a second
 export const FILL = { quick: .4, slow: 1.1, fall: .8 }; // seconds to notice you when you stand before it, and at the edge of its sight; how fast it forgets
 export const LOOK = .3; // from here on the head turns to you
-export const ALARM = { reach: 12, first: .5, next: .65, stare: 2.6 }; // metres; seconds until the nearest looks up, then the next one; how long who does not attack keeps looking
+export const ALARM = { reach: 7, first: .5, next: .65, stare: 2.6 }; // metres; seconds until the nearest looks up, then the next one; how long who does not attack keeps looking
 
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 // How far it notices you from here. range: how far it sees straight ahead.

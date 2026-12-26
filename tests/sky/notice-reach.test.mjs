@@ -19,7 +19,7 @@ test('near it goes fast, far slowly; the head turns first; go away in time and i
   const o = one(); for (let i = 0; i < 24; i++) attend(o, true, 6, 8, DT); assert.ok(o.eye > LOOK && o.eye < 1); for (let i = 0; i < 60; i++) attend(o, false, 20, 8, DT); assert.equal(o.eye, 0);
 });
 test('the neighbours wake one after the other, the nearest first; not from another home, not too far', () => {
-  const home = {}, first = { ...one(), home }, l = [first]; for (const [x, h] of [[7, home], [3, home], [5, {}], [20, home], [10, home]]) l.push({ ...one(), home: h, b: { x, y: 0, z: 0, yaw: 0 } });
+  const home = {}, first = { ...one(), home }, l = [first]; for (const [x, h] of [[5, home], [3, home], [4, {}], [20, home], [6.5, home]]) l.push({ ...one(), home: h, b: { x, y: 0, z: 0, yaw: 0 } });
   assert.equal(warn(first, l, 10, () => true, () => true), 3); const t = i => l[i].alarm?.at;
   assert.equal(t(2), 10 + ALARM.first); assert.equal(t(1), 10 + ALARM.first + ALARM.next); assert.equal(t(5), 10 + ALARM.first + 2 * ALARM.next); assert.equal(t(3), undefined); assert.equal(t(4), undefined);
 });
