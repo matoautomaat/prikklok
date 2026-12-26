@@ -33,6 +33,9 @@ function plates(list, front) { // all boards in one; front: the painted side
     for (const a of [-.62, .74]) { const p = P.length / 3, r = .075; for (const b of [-2.1, H + .2]) for (const [u, v] of [[-r, -r], [r, -r], [r, r], [-r, r]]) put(a + u, b, v - .13, 0, 0); for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; I.push(p + i, p + j, p + i + 4, p + j, p + j + 4, p + i + 4); } I.push(p + 4, p + 5, p + 6, p + 4, p + 6, p + 7); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); const n = g.toNonIndexed(); g.dispose(); n.computeVertexNormals(); return n;
 }
+// Her largest shell, the gate, is only a picture: the lens goes round rock, not round this. So it is not drawn while the lens stands in it, and while somebody fights
+// on the terrace with the gate between the lens and him: upright there was nothing to see but the inside of the arch.
+export const gateAway = (g, eye, me, fight) => { const s = sin(g.yaw), c = cos(g.yaw), at = p => [(p.x - g.x) * c - (p.z - g.z) * s, (p.x - g.x) * s + (p.z - g.z) * c], [ex, ez] = at(eye), [mx, mz] = at(me), wide = g.size + 1; if (Math.abs(ex) > wide || eye.y - g.y > g.size + 1.5) return false; return Math.abs(ez) < 3.4 || !!fight && Math.abs(mx) < wide && mz < 0 && ez > 0; };
 export function createWay(X, { tell, told }) {
   const { C, w, store } = X, me = X.me, Q = C.empressWay, group = new THREE.Group(); group.name = 'empress-way';
   const map = board(), face = plates(Q.signs, true), wood = plates(Q.signs, false), A = new THREE.Mesh(face, w.look.toon({ kind: 'plain', map })), B = new THREE.Mesh(wood, w.look.toon({ kind: 'wood', color: 0x3a2f42, side: THREE.DoubleSide })); B.castShadow = true;
@@ -44,7 +47,7 @@ export function createWay(X, { tell, told }) {
   (C.marks ||= []).push(mark, lord);
   return {
     group, mark,
-    update(dt, room) { group.visible = !room; if (!room) { let d = 1e9, e = 1e9; for (const q of Q.signs) d = min(d, hypot(me.x - q.x, me.z - q.z)); for (const q of all) e = min(e, hypot(me.x - q[0], me.z - q[2])); B.castShadow = d < 27; shells.castShadow = e < 27 + Q.gate.size; } /* from farther their shadow falls outside the picture of the shadows */ if (!room && me.y < 12 && me.y > -3 && !told('way') && hypot(me.x - TERRACE.x, me.z - TERRACE.z) < NEAR) tell('way'); },
+    update(dt, room, fight = false) { group.visible = !room; if (!room) shells.count = all.length - (gateAway(Q.gate, w.camera.position, me, fight) ? 1 : 0); if (!room) { let d = 1e9, e = 1e9; for (const q of Q.signs) d = min(d, hypot(me.x - q.x, me.z - q.z)); for (const q of all) e = min(e, hypot(me.x - q[0], me.z - q[2])); B.castShadow = d < 27; shells.castShadow = e < 27 + Q.gate.size; } /* from farther their shadow falls outside the picture of the shadows */ if (!room && me.y < 12 && me.y > -3 && !told('way') && hypot(me.x - TERRACE.x, me.z - TERRACE.z) < NEAR) tell('way'); },
     dispose() { group.removeFromParent(); map.dispose(); face.dispose(); wood.dispose(); shells.dispose(); C.marks = C.marks.filter(q => q !== mark && q !== lord); },
   };
 }
