@@ -92,6 +92,6 @@ export function createShow({ w, C, me, audio, beasts = () => null, arms = () => 
       }
       mirrors?.draw(dt, F => !!all.get(F)?.full && real(F), low || own); if (ink) ink.finish(dt); walk.update(list, dt, own);
     }); },
-    hide() { ink?.clear(); mirrors?.hide(); for (const S of all.values()) S.bear?.clear(); walk.hide(); for (const F of all.keys()) ears.drop(F.P.id); }, drop, dispose() { for (const F of [...all.keys()]) drop(F); walk.dispose(); ears.dispose(); mirrors?.dispose(); ink?.dispose(); ink = magic = mirrors = null; },
+    hide() { ink?.clear(); for (const S of all.values()) S.bear?.clear(); mirrors?.hide(); walk.hide(); for (const F of all.keys()) ears.drop(F.P.id); }, drop, dispose() { for (const F of [...all.keys()]) drop(F); walk.dispose(); ears.dispose(); mirrors?.dispose(); ink?.dispose(); ink = magic = mirrors = null; },
   };
 }

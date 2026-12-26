@@ -3,7 +3,7 @@
 // Hair that would come through a hat or a mask is pressed flat under it: the hair gets other places, no other shader.
 //   const W = createWear(look, { info, geo })      info: bones of everybody, geo: the shapes of people.js
 //   W.dress(c)          c.look.head / face / back, after every change of clothes; the pack is only fetched when somebody wears something
-//   W.move(c, dt, t)    wings, the swinging lantern, the breath of the kitten
+//   W.move(c, dt, t)    the swinging lantern, the breath of the kitten
 //   W.show(id)          Promise of { group, h, r, update(t), dispose() }: one thing by itself, for a chest that opens. Its foot is 0,0,0
 import * as THREE from '../vendor/three-0.188.0/three-wok.min.js';
 import { loadPack, smoothNormals } from './look.js';
@@ -114,8 +114,7 @@ export function createWear(look, { info, geo }) {
   const far = c => { const l = c.wear?.userData.edge; if (l) l.visible = !c.isFar && look.tier !== 'low'; };
   // ---------------------------------------------------------------- what moves by itself
   function flutter(back, a, b, t, w) { // w: { speed, fall, glide }
-    if (back === 'wings') { const k = w.glide ? 0.20 + 0.16 * Math.sin(t * 5) : 0.10 * Math.sin(t * 1.7) + Math.min(0.3, w.speed * 0.035) * Math.sin(t * 11) - Math.min(0.25, w.speed * 0.03), l = Math.max(-0.2, Math.min(0.5, -w.fall * 0.05)); a.rotation.set(0, k, l); b.rotation.set(0, -k, -l); }
-    else if (back === 'kitten') { const k = 1 + 0.018 * Math.sin(t * 1.6); a.scale.set(1 + (k - 1) * 0.6, k, k); }
+    if (back === 'kitten') { const k = 1 + 0.018 * Math.sin(t * 1.6); a.scale.set(1 + (k - 1) * 0.6, k, k); }
   }
   // TROPHY: who stands still for a moment is lifted a hand above the ground; the wings open once and breathe. Only the picture: nobody jumps, walks or falls differently
   let land = null;

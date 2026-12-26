@@ -15,7 +15,7 @@ import { createFilm, FILM } from './spell_scene.js'; // SPELLS-TWO
 import { nextOf } from './rt_target.js'; // CAMERA
 import { createGrowBar } from './grow_bar.js'; // GROW
 import { createHud } from './interface.js';
-import { createJournal } from './journal.js';
+import { createPause } from '../echo/settings.js'; // BAG
 import { createPadMenu } from './pad_menu.js'; // SCREEN
 import { createWaiting } from './waiting.js';
 import { createCombat, MAX_STEPS, TIMING } from './rules.js';
@@ -24,7 +24,7 @@ import { createArmed } from './armed.js';
 import { createAggro, REST } from './aggro.js';
 import { createMoods } from './moods.js';
 import { groupOf, shareOf } from '../echo/rules/mood.js';
-import { loadPrefs, savePrefs } from './preferences.js';
+import { loadPrefs } from './preferences.js';
 import { signsOf } from './view_ground.js'; // MARKS
 import { createPractice } from './practice.js'; // HANDS
 import { createLair } from './lair.js'; // GIANT
@@ -53,7 +53,7 @@ export function createHunt(context) {
   const { root, C, w, p, me, parts, input, store, beasts, cam, ui, hunt, land, bosses = true, available, set, refused, t, audio, idle = () => 0, live = () => {}, peace = () => false, ready: settled = () => true } = context;
   const zh = t.lang === 'zh', word = (nl, cn) => zh ? cn : nl;
   const hero = () => heroOf(store.state);
-  const settings = loadPrefs(), saveSettings = () => savePrefs(settings); // HANDS: preferences.js
+  const settings = loadPrefs(); // HANDS: preferences.js
   const floor = (x, z, y) => floorAt(C, x, z, y + .15);
   const visible = (a, b) => clear(C, a.x, a.y + 1, a.z, b.x, b.y + 1, b.z) === 1;
   const models = new Map(), high = new Map(), prev = new Map(), events = [], owned = new Set();
@@ -96,27 +96,27 @@ export function createHunt(context) {
     owed = true;
     answer.then(a => { if (disposed) return; if (a.how === 'old') line.renew(); tell({ answer: a }); }, e => { if (disposed || e?.code === 'kept') return; if (e?.code === 'old') line.renew(); tell({ code: e?.code || 'refused' }); });
   }
-  const blocked = () => journal.open || !available() || active;
+  const blocked = () => pause.open || !available() || active;
   const angry = () => { for (const o of parts.wild?.list.values() || []) if (o.anger) return true; return false; }; // GROW
   const fighting = () => active ? F : null; // not a swing in the air and not the moment after the last blow
+  // BAG: your things, your skills and the settings are pages of the book. In a fight only a small sheet lies over the field.
   const menu = (tab, id) => {
-    if (active && tab !== 'settings' || !active && !available()) return;
-    input.surface('modal'); controller.reset(); journal.show(tab, id);
+    if (active) { if (tab === 'settings') { input.surface('modal'); controller.reset(); pause.show(); } return; }
+    if (available()) { controller.reset(); context.openBook?.(tab === 'settings' ? 'set' : tab, id); }
   };
   const back = () => {
-    if (journal.open) { journal.hide(); input.surface(null); controller.reset(); return; }
+    if (pause.open) { pause.hide(); input.surface(null); controller.reset(); return; }
     if (active && F && !ending) menu('settings');
   };
   const yard = land === 'isles' ? createPractice({ C, w, floor, settings }) : null; // HANDS: the straw figures
   const toYard = () => { const q = yard.stand(); set(q.x, q.y, q.z, q.yaw); }; // HANDS: from the page of a spell
-  const journal = createJournal({ ...context, settings, saveSettings, word, back, practice: yard && toYard, fighting: () => active && !!F,
-    leave: () => { back(); controller.escape(); } });
+  const pause = createPause({ root, t, settings, back, leave: () => { back(); controller.escape(); } }); // BAG
   // SCREEN: a reason to go on after a win: who is awake close by.
   const nearest = () => { let b = null, d = 45; for (const o of parts.wild?.list.values() || []) { if (!o.B || !o.here || o.bye || o.out || o.gift || o.inCombat || Math.abs(foot(o) - p.y) > 8 || o.wild.level > hero().level + 4) continue; const q = distance(o.b, p); if (q < d) { d = q; b = o; } } return b && { name: hud.name({ species: b.wild.species, stage: b.wild.stage }), level: b.wild.level }; };
   const hud = createHud({ ...context, settings, word, menu, back, start, near: nearest, shared: e => parts.friends?.pack?.bar(e) });
   const grow = createGrowBar({ root, plate: root.querySelector('.rt-player strong'), word, settings, hero, name: () => context.name || t('who.' + context.save.look.who) }); // GROW
   const padMenu = createPadMenu({ root, open: () => menu('gear'), free: () => !blocked() }); // SCREEN: a controller in the menus
-  const controller = createController({ root, input, cam, settings, skills: () => options.stats.skills, fight: fighting, available, menu, start, roll, back, pick: (x, y) => hud.pick(x, y), paused: () => journal.open });
+  const controller = createController({ root, input, cam, settings, skills: () => options.stats.skills, fight: fighting, available, menu, start, roll, back, pick: (x, y) => hud.pick(x, y), paused: () => pause.open });
   const challenge = () => {
     if (!bosses || land !== 'isles' || blocked() || !p.ground || cooldown > 0) return null;
     const x = 54, z = -20, y = floor(x, z, 2.4);
@@ -467,7 +467,7 @@ export function createHunt(context) {
       F = duel = encounter = resolve = null; ending = active = false; cooldown = .9; training = null;
       if (!disposed) {
         cam.view = null; cam.pitch = lastPitch; cam.shake = previousShake; cam.glide(.55);
-        root.classList.remove('rt-live', 'rt-gone'); hud.end(); if (journal.open) back(); input.reset(); controller.reset(); refresh();
+        root.classList.remove('rt-live', 'rt-gone'); hud.end(); if (pause.open) back(); input.reset(); controller.reset(); refresh();
       }
     }
   }
@@ -558,22 +558,26 @@ export function createHunt(context) {
     intro += dt;
     if (L.lookX || L.lookY) quiet = 1.2; else quiet = Math.max(0, quiet - dt);
     if (small) lens.step(dt, { me, F, turned: !!(L.lookX || L.lookY), reduced: settings.reduced, touch: input.touch }); // CAMERA: a little aside, so that you see both (fight_lens.js)
-    else if (!quiet) {
-      const adjust = steer({ e, danger: intro > 1 && danger, me, yaw: cam.yaw, now: cam.now, fov: w.camera.fov, aspect: w.camera.aspect, tight: F.locked || intro < 1 || e.boss && d > 5 });
+    else {
+    if (huge) tallLens.round(framing, dt, C, me, Math.atan2(e.x - me.x, e.z - me.z), Math.max(d, view.giants.room(F.primary)), quiet > 0); // GIANT: rock or a pillar behind you: round you to a side where there is room
+    if (!quiet) {
+      const adjust = steer({ e, danger: intro > 1 && danger, me, yaw: cam.yaw - (huge ? tallLens.side : 0), now: cam.now, fov: w.camera.fov, aspect: w.camera.aspect, tight: F.locked || intro < 1 || e.boss && d > 5 });
       const limit = e.boss && d > 6 ? 3 : danger && danger !== e ? 2.8 : 2.2;
       // It sets off and stops softly, never with a jerk.
       spin += ((d > 1.6 || danger && danger !== e ? Math.max(-limit, Math.min(limit, adjust * 4)) : 0) - spin) * (1 - Math.exp(-SOFT * dt));
       cam.yaw = turn(cam.yaw + spin * dt);
       if (!huge) cam.pitch += ((F.primary.boss ? .62 : .65) - cam.pitch) * (1 - Math.exp(-4 * dt));
     } else spin = 0;
+    }
     cam.shake = previousShake && settings.shake;
     // The bosses of the temple; for a small animal fight_lens.js has done it. Your own zoom counts.
     if (!small) framing.dist = ((F.primary.boss ? 12 : 6) + Math.min(d, 12) * .46 + (w.camera.aspect < .85 ? 2 : 0)) * Math.max(.8, Math.min(1.35, cam.zoom || 1));
     framing.watch(seen && models.get(seen.id)?.root.position, seen?.yaw || 0, danger ? .45 * (danger.size || 1) : 0, !!seen?.boss, dt);
-    if (huge) tallLens.aim(framing, dt, d, view.giants.top(F.primary), quiet > 0); else framing.look = 0; // GIANT: you and the whole giant in one picture
+    if (huge) tallLens.aim(framing, dt, d, view.giants.top(F.primary), quiet > 0, me); else framing.look = 0; // GIANT: you and the whole giant in one picture
     framing.through = huge && !!C.under; // GIANT: in a cave the lens may stand in the rock behind you (camera.js)
     cam.view = framing; follow.lookX = L.lookX; follow.lookY = L.lookY; follow.zoom = L.zoom || 0;
-    cam.follow(me, dt, follow); film.step(F, dt, settings.reduced); /* SPELLS-TWO */ scene.step(dt); scene.lens(me);
+    const walls = cam.walls; if (huge && !C.under) cam.walls = null; /* GIANT: it knows the rock from C and has looked for a free side; between walls camera.js would climb until it saw only your crown */
+    cam.follow(me, dt, follow); cam.walls = walls; film.step(F, dt, settings.reduced); /* SPELLS-TWO */ scene.step(dt); scene.lens(me);
   }
   function frame(dt, a, L) {
     cooldown = Math.max(0, cooldown - dt); rolled = Math.max(0, rolled - dt);
@@ -597,11 +601,11 @@ export function createHunt(context) {
       }
       if (active) { camera(dt, L); hud.update(F, events, dt); }
     }
-    if (grow.step(dt, { fight: active, danger: ending || waitFor > 0 || angry(), away: journal.open || !active && !available() })) view.sound({ type: 'level' }); // GROW
-    yard?.push(p); yard?.frame(journal.open ? 0 : dt, events, p); // HANDS
+    if (grow.step(dt, { fight: active, danger: ending || waitFor > 0 || angry(), away: pause.open || !active && !available() })) view.sound({ type: 'level' }); // GROW
+    yard?.push(p); yard?.frame(pause.open ? 0 : dt, events, p); // HANDS
     options.low = settings.particles === 'low' || settings.particles === 'auto' && w.tier === 'low';
     options.reduced = settings.reduced; options.signs = signsOf(settings) /* MARKS */; options.aim = active && F ? controller.preview : null;
-    posed(() => view.frame(F, journal.open ? 0 : dt, events, options));
+    posed(() => view.frame(F, pause.open ? 0 : dt, events, options));
     events.length = 0;
   }
   // Called after the renderer has updated both projection and layer masks.
@@ -618,13 +622,13 @@ export function createHunt(context) {
     preparing = false; controller.latest();
   }
   older();
-  return { joining, join, meet, move, step, frame, presented, train, challenge, back, bosses, get on() { return active; }, get live() { return active || !!loose; }, get paused() { return preparing || journal.open || ending || scene.on; },
+  return { menu, practice: yard && toYard /* BAG */, joining, join, meet, move, step, frame, presented, train, challenge, back, bosses, get on() { return active; }, get live() { return active || !!loose; }, get paused() { return preparing || pause.open || ending || scene.on; },
     get fight() { return fighting(); }, get tale() { return F && { F, on: active, kind: !active ? 'air' : open?.giant || encounter?.giant ? 'giant' : open?.practice ? 'yard' : F.primary.boss ? 'boss' : 'wild' }; } /* for who plays along (echo/mates_say.js): to look at, never to touch */, get open() { return !!open; }, mood: o => o?.giant ? lair?.mood(o.id.replace('giant.', '')) ?? null : aggro.mood(o), lair, aggro, tickets, get settings() { return settings; }, card: hud.card,
     pose(X, dt, alpha) {
       options.alpha = alpha;
       posed(() => view.pose(F, X, dt, options));
     },
     stop() { if (open) halfway(); resolve?.({ how: 'left' }); },
-    dispose() { disposed = true; w.brawl = brawl = 0; this.stop(); if (spare) beasts.free(spare.B); off(); controller.dispose(); padMenu.dispose(); journal.dispose(); moods.dispose(); grow.dispose(); scene.dispose(); hud.dispose(); yard?.dispose(); view.dispose(); line.dispose(); },
+    dispose() { disposed = true; w.brawl = brawl = 0; this.stop(); if (spare) beasts.free(spare.B); off(); controller.dispose(); padMenu.dispose(); pause.dispose(); moods.dispose(); grow.dispose(); scene.dispose(); hud.dispose(); yard?.dispose(); view.dispose(); line.dispose(); },
   };
 }

@@ -53,6 +53,12 @@ test('its own blows: about a third of yours, and they break nothing off and char
   const mine = world([38]), one = play(mine, 60, i => ({ attack: i === 0 })).find(e => e.type === 'hit').amount; assert.ok(blows[0].amount > one * .22 && blows[0].amount < one * .4, blows[0].amount + ' of ' + one);
 });
 
+test('do you strike, then it strikes with you: the same blow, at once after yours; it never falls in between', () => {
+  const F = world([55]); let both = 0, alone = 0, mine = -99, same = 0; play(F, 700, i => ({ skill: i ? 0 : 55, attack: i > 60 && i % 6 === 0 }), (F, i, ev) => { for (const e of ev) { if (e.type === 'hit' && !e.mirror && !e.skill) mine = i; if (e.type === 'spell' && e.skill === 55 && e.stage === 'pulse') { if (e.both) { both++; assert.ok(i - mine <= 8, 'later than ' + (i - mine)); same += e.n === F.hero.action?.combo; } else if (i > 130) alone++; } } });
+  assert.ok(both >= 7, both + ' together'); assert.equal(alone, 0); assert.ok(same >= both - 1);
+  const G = world([55]); let own = 0; play(G, 700, i => ({ skill: i ? 0 : 55 }), (F, i, ev) => { for (const e of ev) if (e.type === 'spell' && e.stage === 'pulse') { own++; assert.ok(!e.both); } }); assert.ok(own >= 10, 'by itself when you do nothing');
+});
+
 test('no animal looks at it or hits it, and what would multiply does not', () => {
   const F = world([55]); for (const e of F.enemies) e.rest = .5; let hurt = 0; play(F, 700, i => ({ skill: i ? 0 : 55 }), (F, i, ev) => { for (const e of ev) if (e.type !== 'mirror' && !(e.type === 'spell' && e.skill === 55) && F.hero.mirror && e.to === F.hero.mirror.p) hurt++; assert.ok(!F.enemies.includes(F.hero.mirror?.p) && F.enemies.every(e => !F.hero.mirror || e.target !== F.hero.mirror.p)); }); assert.equal(hurt, 0);
   for (const id of [16, 42, 45]) { const F = world([55, id], { rank: 4 }); let most = 0; play(F, 1500, i => ({ skill: i ? (i % 70 === 0 ? id : 0) : 55, attack: i % 24 === 0 }), F => { most = Math.max(most, F.aids.length + (F.hero.mirror?.aids.length || 0)); F.hero.charge[id] = 99; });

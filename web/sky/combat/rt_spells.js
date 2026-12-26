@@ -8,6 +8,7 @@ import { DT, clamp, contains, disc, dist, emit, lane, spot, tick, trace, turn, y
 import { field, heal, hit, hold } from './rt_hits.js';
 import { blink, takeOff } from './rt_magic.js';
 import { DOES } from './rt_more.js';
+import { answer } from './rt_added.js'; // BAG
 import { refusedTwo } from './rt_does_two.js'; // SPELLS-TWO
 export * from '../echo/rules/spells.js';
 
@@ -39,7 +40,7 @@ export function charge(F, points) {
   const h = F.hero;
   for (const id of F.stats.skills) if (SPELLS[id]) h.charge[id] = Math.min(needOf(id, F.stats.cdr, F.stats.up?.[id]) * storeOf(id, F.stats.up?.[id]), (h.charge[id] || 0) + points);
 }
-export const chargeStart = (skills, cdr = 0) => Object.fromEntries(skills.filter(id => SPELLS[id]).map(id => [id, needOf(id, cdr) * CHARGE[SPELLS[id].class].start]));
+export const chargeStart = (skills, cdr = 0, more = 0) => Object.fromEntries(skills.filter(id => SPELLS[id]).map(id => [id, Math.min(needOf(id, cdr) * storeOf(id), needOf(id, cdr) * CHARGE[SPELLS[id].class].start + more)])); // BAG: more
 const spend = (F, id) => { F.hero.charge[id] = Math.max(0, (F.hero.charge[id] || 0) - needOf(id, F.stats.cdr, F.stats.up?.[id])); };
 export const nearly = (F, id) => !F.hero.rage && (F.hero.charge[id] || 0) + POINTS.third >= needOf(id, F.stats.cdr, F.stats.up?.[id]); // a cut away from it
 
@@ -147,7 +148,7 @@ function done(F, a) {
 }
 export function jolted(F, amount) {
   const h = F.hero, a = h.action;
-  if (!a?.skill || !a.s.breaks || a.kind === 'cast' && a.paid || amount < a.s.breaks * h.max) return;
+  if (!a?.skill || !a.s.breaks || a.kind === 'cast' && a.paid || amount < a.s.breaks * h.max * (1 + 2 * (F.stats.staggerResist || 0))) return; // BAG: who stands firm is not so soon interrupted
   stopSpell(F);
 }
 // How fast you may walk while it is busy.
@@ -503,7 +504,7 @@ const spent = (F, id, used) => { delete F.hero.prime[id]; tell(F, id, 'end', F.p
 // Every swing and shot of your weapon comes past here at the moment it cuts. targets: whom it touched.
 export function followed(F, a, targets) {
   const h = F.hero, twin = h.prime[16], birds = h.prime[42];
-  if (targets.length) charge(F, (a.combo === 3 ? POINTS.third : POINTS.cut) + Math.min(POINTS.extra, targets.length - 1) * POINTS.more);
+  if (targets.length) charge(F, ((a.combo === 3 ? POINTS.third : POINTS.cut) + Math.min(POINTS.extra, targets.length - 1) * POINTS.more) * (1 + (F.stats.charge || 0))); // BAG: a gift fills them faster
   const e = targets.find(alive) || null;
   if (twin && e) {
     let n = 0; const from = { x: F.player.x, y: F.player.y, z: F.player.z };
@@ -573,7 +574,7 @@ export function caught(F, amount) {
 // -> what is left of the blow for your life.
 export function warded(F, amount, from) {
   const h = F.hero, w = h.ward; if (!w) return amount;
-  const yaw = yawTo(F.player, from);
+  const yaw = yawTo(F.player, from); answer(F, from); // BAG: a shield of fire or lightning
   if (amount < w.left) { w.left -= amount; tell(F, 23, 'pulse', F.player, { amount, yaw }); return 0; }
   const rest = Math.round(amount - w.left);
   h.ward = null; tell(F, 23, 'break', F.player, { yaw, amount: amount - rest });

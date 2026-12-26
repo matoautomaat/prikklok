@@ -51,7 +51,7 @@ export function createPlay({ X, L, S, crowd }) {
   function water(dt, sea) {
     const d = me.z - shoreOf(me.x), depth = me.x < -20 && me.z > 50 ? sea - me.y : 0, sp = hypot(p.vx, p.vz); swim += ((depth > SWIM && !lie ? 1 : 0) - swim) * min(1, dt * 5); go += (clamp(sp / 2.2) - go) * min(1, dt * 4); if (depth < .12) return; const slow = clamp((depth - .15) / 1.1), cap = 6.2 - 3.1 * slow; if (sp > cap && p.ground) { const k = max(cap / sp, 1 - dt * 5); p.vx *= k; p.vz *= k; }
     if (sp > 1 && (wade -= dt * min(3, sp)) < 0) { wade = depth > .8 ? 2.6 : 1.5; w.fx?.burst?.('water', p.x + sin(p.yaw) * .3, sea + .05, p.z + cos(p.yaw) * .3, { n: 4, scale: .7 }); X.audio?.play?.('splash', { vol: .16, pitch: .9 + .2 * sin(T.t * 7) }); }
-    const land = S.land, side = land.sd(p.x, p.z) + 3.2, far = max(d - OUT, side); if (far > 0) { const k = min(1, far / 2) * 5 * dt, nx = -62 - p.x, nz = shoreOf(-62) - 2 - p.z, l = hypot(nx, nz) || 1; p.x += nx / l * k; p.z += nz / l * k; p.vx *= .8; p.vz *= .8; if (T.t > told) { told = T.t + 14; ui.say(t('bc.back'), { icon: 'jump', ms: 2600 }); } }
+    const land = S.land, side = land.sd(p.x, p.z) + 3.2, far = max(d - OUT - (p.x < -76 ? 2.5 : 0), side); if (far > 0) { const k = min(1, far / 2) * 5 * dt, nx = -62 - p.x, nz = shoreOf(-62) - 2 - p.z, l = hypot(nx, nz) || 1; p.x += nx / l * k; p.z += nz / l * k; p.vx *= .8; p.vz *= .8; if (far > .5 && T.t > told) { told = T.t + 14; ui.say(t('bc.back'), { icon: 'jump', ms: 2600 }); } }
   }
   const mine = (c, dt) => { // after the clip, as a dance does
     if (lie) { const k = soft(lie.t / .7); lying(P, T.t, lie.h + (lie.sway ? .015 * sin(T.t * 1.1) : 0), lie.h > .2); if (lie.sway) P.lean = .05 * sin(T.t * 1.1); pose(c, '', 0, k, P); return; }
