@@ -13,7 +13,7 @@ export const GRIP = V(...SHAFT.dir).normalize();
 export const AT = { greatsword: .055, katana: .06, hammer: .06, staff: .18, spear: -.34 };
 export const both = family => family in AT;
 // How large in the hand: a sword as long as a leg, a spear as tall as who carries it. And where a shaft begins and ends.
-export const HAND = { sword: .9, katana: .9, dual: .92, greatsword: .95, spear: .92, staff: .92, hammer: .92, bow: .92, gauntlets: .8 };
+export const HAND = { sword: .9, katana: .9, dual: .92, greatsword: .95, spear: .92, staff: .92, hammer: .92, bow: .92, gauntlets: .8, wand: .9 };
 const ENDS = { greatsword: [-.24, 1.19], katana: [-.18, 1.02], hammer: [-.26, .86], staff: [-.5, 1.2], spear: [-.6, 1.29] };
 
 const fist = { r: FIST, l: V(-FIST.x, FIST.y, FIST.z) }, shaft = { r: GRIP, l: V(-GRIP.x, GRIP.y, GRIP.z) };
