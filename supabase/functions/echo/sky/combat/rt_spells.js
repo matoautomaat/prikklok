@@ -4,7 +4,7 @@
 import { Math } from './rt_exact.js'; // SPEED: the same last digit on every phone
 import { SPELLS, POINTS, CHARGE, needOf, storeOf } from '../echo/rules/spells.js';
 import { SKILLS } from './rt_skills.js';
-import { DT, clamp, contains, disc, dist, emit, lane, spot, tick, trace, turn, yawTo } from './rt_space.js';
+import { DT, clamp, contains, disc, dist, emit, follow, lane, spot, tick, trace, turn, yawTo } from './rt_space.js';
 import { field, heal, hit, hold } from './rt_hits.js';
 import { blink, takeOff } from './rt_magic.js';
 import { DOES } from './rt_more.js';
@@ -203,14 +203,14 @@ const STEPS = {
       const end = trace(F, p, yaw, far, h.land ?? p.y);
       if (dist(p, end) < .6) return stopSpell(F);
       works(F, a);
-      a.from = { x: p.x, y: p.y, z: p.z }; a.ghost = end; a.behind = e;
+      a.from = { x: p.x, y: p.y, z: p.z }; a.ghost = end; a.low = h.land ?? p.y; a.behind = e;
       h.safe = Math.max(6 * DT, h.safe); h.hidden = 5 * DT;
       tell(F, 15, 'start', end, { from: a.from, yaw });
     }
     if (n > s.wind && a.ghost) {
       const k = (n - s.wind) / 5, q = a.ghost, f = a.from;
       p.vx = p.vz = 0;
-      if (k < 1) { p.x = f.x + (q.x - f.x) * k; p.z = f.z + (q.z - f.z) * k; if (p.ground) p.y = f.y + (q.y - f.y) * k; } else land15(F, a);
+      if (k < 1) { const was = { x: p.x, z: p.z }; p.x = f.x + (q.x - f.x) * k; p.z = f.z + (q.z - f.z) * k; a.low = follow(F, p, was, a.low); } else land15(F, a);
     }
   },
 
