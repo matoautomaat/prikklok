@@ -130,7 +130,7 @@ export function createFinale({ root, w, C, zh = false, audio, floor, beast, cam,
     },
     // How the giant stands in the film: for the one moment that it is drawn. -> gives everything back
     foe() { const e = going?.S.foe.e, m = going?.S.foe.now; if (!e || m === 'stand') return () => {}; const was = [e.broken, e.weak, e.cue]; if (m === 'daze') { e.broken = max(e.broken || 0, 1); e.cue = null; } else if (m === 'hit') e.weak = max(e.weak || 0, 1); return () => { [e.broken, e.weak, e.cue] = was; }; },
-    act: { kind: 'cast', skill: 'finale', t: 0, contact: .3, duration: 99, yaw: 0, paid: true, pulses: 0, rank: 1 }, // the action the body plays; its rows come from pose()
+    act: { kind: 'cast', skill: 'finale', t: 1 /* past the moment in which view_pose.js still blends out of the stance before; with 0 the body never moved */, contact: .3, duration: 99, yaw: 0, paid: true, pulses: 0, rank: 1 }, // the action the body plays; its rows come from pose()
     dispose() { finish(); skipB.removeEventListener('click', skip); win.removeEventListener('keydown', key, true); space.removeFromParent(); box.remove(); },
   };
 }
