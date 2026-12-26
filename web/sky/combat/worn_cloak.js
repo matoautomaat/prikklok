@@ -83,9 +83,9 @@ export function hang(you, rig) {
     }
   }
   function step(dt) {
-    const C = at.chest.matrixWorld, size = you.skeleton.bones.length ? hypot(C.elements[0], C.elements[1], C.elements[2]) : 1, load = you.load, floor_ = you.root.position.y + 0.02; t += dt; M.copy(C).multiply(I.copy(you.skeleton.boneInverses[chestAt]));
+    const C = at.chest.matrixWorld, size = you.skeleton.bones.length ? hypot(C.elements[0], C.elements[1], C.elements[2]) : 1, load = you.load, floor_ = you.root.position.y + (you.sat || 0.02); /* sat: cross-legged on an animal, so high is what you sit on (ride_sit.js) */ t += dt; M.copy(C).multiply(I.copy(you.skeleton.boneInverses[chestAt]));
     const L = (o, k) => { p.setFromMatrixPosition(at[o].matrixWorld); q.setFromMatrixPosition(at[k].matrixWorld); return q.sub(p).normalize(); }; body(size);
-    const seat = min(L('thigh_l', 'shin_l').dot(front), L('thigh_r', 'shin_r').dot(front)) > 0.66; held = fresh ? +seat : clamp(held + (seat ? 5 : -3) * dt); const short = 1 - 0.42 * held * held * (3 - 2 * held); // who sits or rides gathers it, so that it lies on no seat and in no animal
+    const seat = min(L('thigh_l', 'shin_l').dot(front), L('thigh_r', 'shin_r').dot(front)) > 0.66 || you.sat > 0; held = fresh ? +seat : clamp(held + (seat ? 5 : -3) * dt); const short = 1 - 0.42 * held * held * (3 - 2 * held); // who sits or rides gathers it, so that it lies on no seat and in no animal
     const jump = fresh || last.distanceToSquared(you.root.position) > 9; move.copy(you.root.position).sub(last); last.copy(you.root.position);
     if (jump) { for (let i = 0; i < N; i++) { const s = (i / KNOTS | 0) * KNOTS, n = i % KNOTS; p.fromArray(rig.rest[s]).applyMatrix4(M); p.addScaledVector(up, -n * seg * size * short).addScaledVector(front, -0.012 * n); p.addScaledVector(side, (rig.rest[i][0] - rig.rest[s][0]) * size); p.toArray(cur, i * 3); p.toArray(was, i * 3); } fresh = false; }
     const parts = jump ? 6 : dt > 0.022 ? 2 : 1, h = jump ? 1 / 60 : dt / parts, W = you.whip?.k > 0.02 && !jump ? you.whip : null, fx = jump ? 0 : move.x * FELT / parts, fy = jump ? 0 : move.y * FELT / parts, fz = jump ? 0 : move.z * FELT / parts;

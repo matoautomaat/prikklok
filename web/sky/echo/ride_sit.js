@@ -54,7 +54,7 @@ export function createSit() {
       o.set(0, (S.up + S.lift) / B.root.scale.y, 0).applyQuaternion(back); p.add(o).multiplyScalar(B.root.scale.y).applyQuaternion(tilt).add(B.root.position); { const y = p.y - B.root.position.y; S.mean = S.mean ? S.mean + (y - S.mean) * (1 - Math.exp(-dt * 3)) : y; if (!air) p.y -= clamp(y - S.mean, -0.1, 0.1) * 0.55 * clamp(S.lift / 0.03, 0, 1) * 0.6; } /* in a sprint you stand in your knees and take up its rocking, so your head stays still */ out.x = p.x; out.y = p.y - HIGH; out.z = p.z; return out;
     },
     body(c, dt) { // after the pose, before hair and cloth
-      const B = c.bones; if (!S.fitted || !B.thigh_l || !B.hips) return; S.now = c; S.t += dt; const g = S.umb, h = B.hips;
+      const B = c.bones; if (!S.fitted || !B.thigh_l || !B.hips) return; S.now = c; S.t += dt; const g = S.umb, h = B.hips; c.sat = S.kind === 'cross' && S.on > 0.55 ? HIGH - S.way.up + 0.01 : 0; // cross-legged: a cloak lies on what you sit on, not over the edge of it (worn_cloak.js)
       // the hips lie as the back lies: the turn of the root without its heading, then its trunk
       e.setFromQuaternion(tilt); e.y = 0; q.setFromEuler(e); trunk.copy(q).multiply(back); if (S.fitted.seat.tip) trunk.multiply(face.setFromAxisAngle(UPX, S.fitted.seat.tip * Math.PI / 180)); h.quaternion.copy(trunk); const turn = (S.way?.turn || 0) * step(0.3, 1, S.on); if (turn) h.quaternion.multiply(face.setFromAxisAngle(UPY, turn)); h.position.set(0, HIGH, 0);
       legs(c);
@@ -78,7 +78,7 @@ export function createSit() {
       e.set(cut.bend * 0.5, 0, 0); if (B.spine) B.spine.quaternion.setFromEuler(e); if (B.chest) B.chest.quaternion.setFromEuler(e);
       for (let i = 0; i < KEEP.length; i++) { const b = B[KEEP[i]]; if (b) { q.copy(b.quaternion); b.quaternion.copy(kept[i]).slerp(q, w); } } B.hips.position.y -= 0.25 * a2 * w;
     },
-    off() { S.now?.umb?.scale.setScalar(1); S.now = null; S.fitted = S.B = null; },
+    off() { S.now?.umb?.scale.setScalar(1); if (S.now) S.now.sat = 0; S.now = null; S.fitted = S.B = null; },
   });
 }
 
