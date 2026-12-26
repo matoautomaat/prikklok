@@ -77,7 +77,7 @@ export function createRun(X, { land, busy, state, eira = her, filmOf = film_ }) 
     if (G.calm && !doing && away(PLACES.yard) > 40) G.calm = false; const d = away(PLACES.yard), cage = part('cage', (s.e === 0 || doing || G.open) && !isStanding(s, now()) && hold(d, 60, 'cage')), f = F.e; if (!cage) { if (f.mode === 'cage') drop(f); return; }
     if (s.key && !still && G.key === 0) { cage.fall?.(); note('key_drop', 'crystal'); setTimeout(() => { if (!gone && state().key) note('key_up', 'jump'); }, 4600); G.up = true; } if (!still || !s.key) G.key = s.key; if (!G.open) cage.set({ held: s.e === 0, key: s.key && !still ? 1 : 0, open: false }); cage.update(dt); if (s.e) return;
     if (!still && !talk.on && d < 55 && f.mode === 'cage') part('song', true)?.far?.(d); // her hum, on the wind
-    if (body(f, true) && !f.follow.on) put(f, 'cage', { ...cage.at, yaw: 1.57 }, d > 25 ? 'sit' : 'idle'); if (f.mode === 'cage' && d < 45) f.B.lookAt(me.x, me.y + 1.5, me.z);
+    if (body(f, true) && !f.follow.on) put(f, 'cage', { yaw: 1.57, ...cage.at }, d > 25 ? 'sit' : 'idle'); if (f.mode === 'cage' && d < 45) f.B.lookAt(me.x, me.y + 1.5, me.z);
     if (d < 34 && me.y > -3) tell('hint'); if (still) { if (!G.cry && parts.combat?.on && d < 20 && f.mode === 'cage') { G.cry = true; K.say(f.B, 'cage_fight'); } return; } G.cry = false;
     if (s.key) { if (!G.up && d < 26) { G.up = true; note('key_up', 'jump'); } } else if (!G.far && d < 30 && me.y < 6 && f.mode === 'cage') { G.far = true; K.say(f.B, 'cage_far'); }
     if (cage.near) offer('open', cage.near.at, 4, 'hand', word('b_open'), word('cage_name'), () => free(cage, f), 2.4);
@@ -155,7 +155,7 @@ export function createRun(X, { land, busy, state, eira = her, filmOf = film_ }) 
 
   function lens(dt) { // between the walls of ice
     const i = land === 'skerry' && Q.body && !scene ? P.castle.inside(me.x, me.y, me.z) : 0; if (i > .01 || indoors > .01) { indoors += (i - indoors) * min(1, dt * 4); if (indoors < .02 && !i) { indoors = 0; cam.indoors = 0; cam.walls = null; Q.own = false; } else { cam.indoors = indoors; cam.walls = Q.walls; Q.own = true; } }
-    view = i > .5 ? { dist: 3, up: 1.5 } : land === 'peak' && state().key && !busy() && me.y > 1 && away(PLACES.yard) < 17 ? { dist: 7, up: 2.2 } : null;
+    view = i > .5 ? { dist: 3, up: 1.5 } : land === 'peak' && !busy() && P.cage?.view || (land === 'peak' && state().key && !busy() && me.y > 1 && away(PLACES.yard) < 17 ? { dist: 7, up: 2.2 } : null);
   }
   function sky() { const k = land === 'peak' && P.cage && !scene && !busy() ? P.cage.sky || 0 : 0; if (k || Q.sky) { cam.sky = k; Q.sky = k > 0; } } // from the road the lens looks up at her
   return {
