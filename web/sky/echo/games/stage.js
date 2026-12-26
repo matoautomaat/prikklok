@@ -13,7 +13,7 @@ export function soften(P, sharp = 0.45) {
 }
 export function createStage(X, { figure = true } = {}) {
   const { w, me } = X, { look, scene } = w, root = new THREE.Group(), own = [], man = figure ? X.you : null, keep = new Set([root, look.sky, look.sun, look.sun.target, look.hemi]); if (man) keep.add(man.root);
-  root.name = 'game'; root.position.set(me.x, me.y + HIGH, me.z); root.visible = false; scene.add(root); const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), V = new THREE.Vector3(), W = new THREE.Vector3(), was = { p: new THREE.Vector3(), q: new THREE.Quaternion() };
+  root.name = 'game'; root.userData.first = 3; /* the picture you wait for goes before anything of the land */ root.position.set(me.x, me.y + HIGH, me.z); root.visible = false; scene.add(root); const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), V = new THREE.Vector3(), W = new THREE.Vector3(), was = { p: new THREE.Vector3(), q: new THREE.Quaternion() };
   const you = { x: 0, y: 0, z: 0, yaw: Math.PI, tilt: 0, s: 1, on: !!man, anim: 'idle' }, focus = { x: 0, y: 0, z: 0 }; // you: where your own figure stands. focus: what the light goes with
   const mine = x => { own.push(x); return x; };
   const S = {

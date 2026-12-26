@@ -4,7 +4,7 @@ import { COLOURS } from './list.js';
 const GROUND = { look: 'wood' }, CAST = ['asami', 'bo', 'masker', 'lan', 'xin'];
 export function createActors(X, seats, mine) {
   const people = X.w.people, own = X.save?.look || {}, looks = seats.map((q, i) => (i === mine ? own : q.id ? X.parts?.friends?.figs?.get(q.id)?.P.look || null : null)), used = new Set(looks.filter(Boolean).map(l => l.who || 'lan')), free = CAST.filter(k => !used.has(k)), key = 'party:';
-  const l = seats.map((q, i) => { const c = people.make(key + i, looks[i] || { who: free.shift() || 'bo', palette: i, umbrella: i }); c.busy = true; c.root.visible = false; return { c, p: { vx: 0, vy: 0, vz: 0, ground: GROUND, air: 0, stun: 0, dead: 0 }, V: { still: true }, hop: 0 }; });
+  const l = seats.map((q, i) => { const c = people.make(key + i, looks[i] || { who: free.shift() || 'bo', palette: i, umbrella: i }); c.busy = true; c.root.visible = false; c.root.userData.first = 2; return { c, p: { vx: 0, vy: 0, vz: 0, ground: GROUND, air: 0, stun: 0, dead: 0 }, V: { still: true }, hop: 0 }; });
   const act = seats.map(() => ({ x: 0, y: 0, z: 0, yaw: 0, s: 1, roll: 0, anim: null, face: undefined, hit: 0, vx: 0, vz: 0, on: true, ring: true, lift: 0 }));
   return {
     act, list: l, wobble(i, v = -0.7) { if (l[i]) l[i].c.squash = v; }, get waiting() { return l.some(a => !a.c.model?.visible); },

@@ -2,9 +2,9 @@
 // hands: 'stick' | 'drag' | 'tap' (hands.js).  act: the word on the big button.  file: view_<id>.js (picture) and rules/<id>.js (rules). A gate without `on` has no game yet.
 export const PARTY = {
   steamer: { on: 1, name: ['Dumpling Rain', '天降饺子'], line: ['Stand on the shadows and catch the dumplings!', '站到影子上，接住饺子！'], act: ['Bump', '撞'] },
-  pond: { name: ['Lotus Bump', '荷叶碰碰'], line: ['Push the others off the leaf!', '把别人撞下荷叶！'], act: ['Dash', '冲'] },
-  fizz: { name: ['Hot Lantern', '烫手灯笼'], line: ['Touch somebody to pass on the lantern!', '碰到别人，把灯笼传出去！'], act: ['Dash', '冲'] },
-  sleep: { name: ['Sleeping Nian', '别吵醒年兽'], line: ['Take buns, but do not wake the beast!', '偷包子，别吵醒年兽！'] },
+  pond: { on: 1, name: ['Lotus Bump', '荷叶碰碰'], line: ['Push the others off the leaf!', '把别人撞下荷叶！'], act: ['Dash', '冲'] },
+  fizz: { on: 1, name: ['Hot Lantern', '烫手灯笼'], line: ['Touch somebody to pass on the lantern!', '碰到别人，把灯笼传出去！'], act: ['Dash', '冲'] },
+  sleep: { on: 1, name: ['Sleeping Nian', '别吵醒年兽'], line: ['Take buns, but do not wake the beast!', '偷包子，别吵醒年兽！'] },
   wok: { name: ['Golden Tofu', '金黄豆腐'], line: ['Swing the wok until every side is golden!', '晃动炒锅，六面都煎金黄！'] },
   cloud: { name: ['Cloud Hop', '云朵抢金'], line: ['Pick a cloud. Alone on it, the coins are yours!', '选一朵云，独自落上去金币就归你！'] },
   photo: { name: ['Picture Day', '抢镜头'], line: ['Be in front when the camera flashes!', '闪光的时候，抢到最前面！'], act: ['Push', '挤'] },
@@ -17,7 +17,7 @@ export const PARTY = {
 export const ORDER = Object.keys(PARTY), READY = ORDER.filter(k => PARTY[k].on), ROUNDS = 3, COLOURS = ['#e8452f', '#2f8fe0', '#ffc93a', '#46b85a'];
 export const NAME = ['Party!', '派对！'];
 export const WORDS = {
-  you: ['YOU', '你'], again: ['Again!', '再来！'], out: ['Out', '离开'], next: ['Next game…', '下一个…'], invite: ['Invite', '邀请'], play: ['Play', '玩'], go: ['Go!', '开始！'], end: ['Finish!', '时间到！'], wins: ['{n} wins!', '{n} 赢了！'], youwin: ['You win!', '你赢了！'], both: ['Shared first!', '并列第一！'],
+  you: ['YOU', '你'], again: ['Again!', '再来！'], out: ['Out', '离开'], next: ['Next game…', '下一个…'], invite: ['Invite', '邀请'], play: ['Play', '玩'], go: ['Go!', '开始！'], end: ['Finish!', '时间到！'], wins: ['{n} wins!', '{n} 赢了！'], win: ['{n} win!', '{n} 赢了！'], youwin: ['You win!', '你赢了！'], both: ['Shared first!', '并列第一！'],
   asks: ['{n} asks you: {g}', '{n} 邀你玩：{g}'], join: ['Join', '加入'], no: ['Not now', '先不了'], asked: ['Asked…', '已邀请…'], wait: ['It begins in a moment', '马上开始'], late: ['No answer this time', '这次没有回应'], nobody: ['Nobody else is here now', '现在这里没有别人'], failed: ['No connection. Try again.', '没有网络，请再试。'], left: ['{n} left; the computer plays on', '{n} 离开了，电脑接着玩'], hurry: ['Last seconds!', '最后几秒！'], stamp: ['Stamp in your park pass', '护照已盖章'],
 };
 // which three games a party plays: the wheel turns, and it is the same on every phone
