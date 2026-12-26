@@ -7,7 +7,7 @@ import { fresh } from '../dances.js';
 import { hold, pose } from '../dance_body.js';
 import { doingOf } from '../mates_say.js';
 import { ICE } from './build.js';
-import { FOODS, createEating, heardOf, sayOf, stepsOf } from './eat.js';
+import { FOODS, WORDS, createEating, heardOf, sayOf, stepsOf } from './eat.js';
 import { BEDS, CART, COURT, DEEP, FLOOR, GRILL, HAMMOCK, OUT, STAGE, TOWELS, TOWER, shoreOf } from '../../places/skerry_beach.js';
 const { sin, cos, min, max, hypot, atan2, PI, abs } = Math, clamp = (v, a = 0, b = 1) => max(a, min(b, v)), soft = k => { k = clamp(k); return k * k * (3 - 2 * k); }, wrap = a => atan2(sin(a), cos(a)), put = (o, ...v) => { for (let i = 0; i < v.length; i++) o[i] = v[i]; };
 export { FOODS }; export const LIE = 'beach.lie', SWIM = .92, LIGHT = 60, PACE = 1.1; // SWIM: how deep the water must be; LIGHT: seconds you run PACE times as fast on the sand after eating
@@ -27,11 +27,12 @@ export function createPlay({ X, L, S, crowd, dj = () => null }) {
   const { C, w, p, ui, t, me, cam, you } = X, F = X.X, g = C.ground, root = new THREE.Group(), T = { t: 0 }; root.name = 'beach-mine'; w.scene.add(root); const doc = X.root.ownerDocument;
   if (!doc.getElementById('bc-css')) { const e = doc.createElement('style'); e.id = 'bc-css'; e.textContent = CSS; doc.head.append(e); }
   const layer = ui.layer('bc-layer'), bar = doc.createElement('div'); bar.className = 'bc-ice'; bar.hidden = true; layer.append(bar); layer.style.pointerEvents = 'none'; for (let i = 0; i < 3; i++) { const b = doc.createElement('button'); b.type = 'button'; b.innerHTML = '<i></i><span></span>'; b.firstChild.style.background = ICE[i][0]; b.lastChild.textContent = t('bc.ice' + (i + 1)); b.dataset.ice = i; b.onclick = () => take('ice' + i); bar.append(b); }
+  const say_ = k => WORDS[k][t.lang === 'zh' ? 1 : 0];
   const sound = (n, o) => X.sound?.has?.(n) && X.sound.play(n, o), P = fresh(), PS = fresh(), E = createEating({ scene: root, mat: L.plain, camera: w.camera, sound, sunny: () => !(w.look?.U?.night?.value > .5) });
   let near = null, lie = null, still = 0, swim = 0, go = 0, told = 0, wade = 0, bump = 0, say = 0, press = false, want = false, light = 0, fight = false, faced = false, body = null, last = { yaw: 0, pitch: 0 };
-  const M = E.mouthful({ bitten: () => X.input?.tick?.(9), done() { light = LIGHT; press = want = false; ui.say(t('bc.yum') + ' ' + t('bc.light'), { icon: 'heart', ms: 2600 }); X.input?.tick?.(24); } });
+  const M = E.mouthful({ bitten: () => X.input?.tick?.(9), done() { light = LIGHT; press = want = false; ui.say(say_('yum') + ' ' + say_('light'), { icon: 'heart', ms: 2600 }); X.input?.tick?.(24); } });
   // one round button above the jump: a tap is a bite, holding it eats on calmly
-  const eat = doc.createElement('button'); eat.type = 'button'; eat.className = 'bc-eat'; eat.hidden = true; eat.innerHTML = '<span></span><b></b>'; eat.lastChild.textContent = t('bc.eat'); eat.setAttribute('aria-label', t('bc.eat')); layer.append(eat); const free = () => { press = false; eat.classList.remove('is-down'); };
+  const eat = doc.createElement('button'); eat.type = 'button'; eat.className = 'bc-eat'; eat.hidden = true; eat.innerHTML = '<span></span><b></b>'; eat.lastChild.textContent = say_('eat'); eat.setAttribute('aria-label', say_('eat')); layer.append(eat); const free = () => { press = false; eat.classList.remove('is-down'); };
   eat.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); try { eat.setPointerCapture?.(e.pointerId); } catch { /* it is gone already */ } press = want = true; eat.classList.add('is-down'); }); for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) eat.addEventListener(k, free); eat.addEventListener('contextmenu', e => e.preventDefault()); eat.addEventListener('click', e => { if (!e.detail) want = true; }); // no detail: from a keyboard
   function button() { const on = !!M.food && !fight && !(swim > .4) && !(p.dead > 0) && !X.dance?.()?.dance; if (eat.hidden === on) { eat.hidden = !on; if (!on) { free(); want = false; } } if (on) eat.style.setProperty('--left', `${Math.round(M.left * 360)}deg`); return on; }
   const ring = new THREE.Mesh(new THREE.RingGeometry(.86, 1, 30).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .8, depthWrite: false })); ring.visible = false; ring.name = 'beach-ring'; root.add(ring);
@@ -59,7 +60,7 @@ export function createPlay({ X, L, S, crowd, dj = () => null }) {
     { const J = dj(); if (J && !D?.dance) add('dj', STAGE.x, STAGE.z, 3.6, { icon: 'note', far: -2, label: J.label, use() { J.next(); X.audio?.play?.('tap', { vol: .5 }); ui.say(J.name, { icon: 'note', ms: 2000 }); } }); }
     const G = crowd()?.guard; if (G && abs(me.y - G.a.y) < .6) add('guard', G.x, G.z, 2.4, { icon: 'person', label: t('bc.talk'), name: t('bc.guard'), use() { ui.say(t(say++ % 2 ? 'bc.g2' : 'bc.g1'), { icon: 'person', ms: 3600 }); G.talks = 2.8; } });
     for (const b of beds) add('lie', b.x, b.z, 1.7, { at: null, icon: 'sit', label: t('bc.lie'), use: () => down(b) });
-    if (!near && M.food && !M.biting && still > 1.1 && onSand()) near = { id: 'sit', d: 1.9, x: me.x, z: me.z, at: null, icon: 'sit', label: t('bc.sit'), use: () => down({ x: p.x, z: p.z, yaw: cam.yaw + PI - .6, h: .05, sit: 1 }) };
+    if (!near && M.food && !M.biting && still > 1.1 && onSand()) near = { id: 'sit', d: 1.9, x: me.x, z: me.z, at: null, icon: 'sit', label: say_('sit'), use: () => down({ x: p.x, z: p.z, yaw: cam.yaw + PI - .6, h: .05, sit: 1 }) };
     else if (!near && still > 1.1 && onSand()) near = { id: 'lie', d: 1.9, x: me.x, z: me.z, at: null, icon: 'sit', label: t('bc.lie'), use: () => down({ x: p.x, z: p.z, yaw: atan2(sin(cam.yaw) * .4, 1) * .5, h: .05 }) };
   }
   // ---- the water: slower the deeper you are, and past the buoys it brings you back

@@ -6,6 +6,7 @@
 import * as THREE from '../../../vendor/three-0.188.0/three-wok.min.js';
 import { hold } from '../dance_body.js';
 const { sin, cos, min, max, sqrt, hypot, PI, random } = Math, TAU = PI * 2, clamp = (v, a = 0, b = 1) => max(a, min(b, v)), soft = k => { k = clamp(k); return k * k * (3 - 2 * k); }, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+export const WORDS = { eat: ['Eat', '吃'], sit: ['Sit down', '坐下'], yum: ['Yum!', '真好吃！'], light: ['Light feet on the sand!', '踩沙滩更轻快啦！'] }; // here and not in places/: that file has a copy on the server, and eating is only of the page
 const BIG = 1.5; // drawn larger than life, or you do not see it on a phone
 export const FOODS = ['ice0', 'ice1', 'ice2', 'stick'], BITE = .95, AT = .36, WARM = 14, DRIP = 3.4; // a bite lasts BITE seconds, the teeth close at AT; after WARM seconds in the sun without a bite it drips, every DRIP seconds
 export const stepsOf = k => (k === 'stick' ? 5 : 8); // two for each ball, the rim, the cone, the point, the last crunch; a skewer: its five pieces

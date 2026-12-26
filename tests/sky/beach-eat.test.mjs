@@ -5,7 +5,6 @@ import assert from 'node:assert/strict';
 import * as THREE from '../../web/vendor/three-0.188.0/three-wok.min.js';
 import * as E from '../../web/sky/echo/beach/eat.js';
 import { cleanDoing } from '../../web/sky/echo/mates_say.js';
-import { BEACH_TEXTS } from '../../web/sky/places/skerry_beach.js';
 import { NAMES, bake } from '../../web/sky/echo/lands_sound.js';
 const DT = 1 / 60;
 function size(g) { // how much there is of it: the volume inside its skin
@@ -37,5 +36,5 @@ test('the word for friends goes over the line and comes back the same; older wor
 test('the food of somebody who went away does not stay hanging in the air', () => { const { A } = stand(), M = A.mouthful(); M.take('ice0'); M.mesh.visible = true; M.step(DT); A.update(DT); assert.ok(M.mesh.visible); for (let i = 0; i < 40; i++) A.update(DT); assert.equal(M.mesh.visible, false); });
 test('the sounds are there, soft and short, and the words in both languages', () => {
   for (const n of ['lick', 'crunch', 'munch', 'yum']) { assert.ok(NAMES.includes(n)); const it = bake(n); let r; while (!(r = it.next()).done); assert.ok(r.value.length / 32000 < .8); assert.ok(r.value.every(Number.isFinite)); assert.ok(r.value.some(v => Math.abs(v) > .5)); }
-  for (const k of ['bc.eat', 'bc.sit', 'bc.yum', 'bc.light']) assert.ok(BEACH_TEXTS[k][0] && /[\u4e00-\u9fff]/.test(BEACH_TEXTS[k][1]), k);
+  for (const k of ['eat', 'sit', 'yum', 'light']) assert.ok(E.WORDS[k][0] && /[\u4e00-\u9fff]/.test(E.WORDS[k][1]), k);
 });
