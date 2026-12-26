@@ -3,7 +3,7 @@
 //   createBot({ skill: 'learner' | 'okay' | 'good', seed, talk }) -> (S, p) => input        talk: one Map for friends who tell each other what they do
 //   nextStep(S, c) -> { s, what } | null      what: take put plate serve bin work wait toss
 import { Math } from '../../combat/rt_exact.js';
-import { T, ROOM, HZ, FOODS, DISHES, SHIFTS } from './plan.js';
+import { T, ROOM, HZ, FOODS, DISHES, SHIFTS, CART, cartAt } from './plan.js';
 import { HOT, FLAT, act, jobAt, isFree, isReady, isBurnt, nextOf, cookTime, canThrow, aimed, wrap } from './rules.js';
 
 // react: seconds before he does the next thing; wrong: how often he goes to a less useful place; lost: how often he stops 2.5 s to look what to do; ahead: how many cards he looks at; plan: he prepares food nobody asked for yet
@@ -16,11 +16,11 @@ export const SKILLS = {
 // ---------------------------------------------------------------- the way: how far every spot of the floor is from a place
 const G = 0.1, NX = Math.floor((ROOM[2] - ROOM[0]) / G) + 1, NZ = Math.floor((ROOM[3] - ROOM[1]) / G) + 1, maps = new Map(), X = i => ROOM[0] + i * G, Z = j => ROOM[1] + j * G;
 const AROUND = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.4142], [1, -1, 1.4142], [-1, 1, 1.4142], [-1, -1, 1.4142]];
-function mapOf(S) { // one for every shift, and one more after the carts have rolled
-  const key = S.shift * 2 + (S.roll >= 0.5 ? 1 : 0); let M = maps.get(key); if (M && (S.roll === 0 || S.roll === 1) === M.sure) return M; if (M && M.sure) return M;
-  const free = new Uint8Array(NX * NZ), side = new Int8Array(NX * NZ); for (let i = 0; i < NX; i++) for (let j = 0; j < NZ; j++) free[i * NZ + j] = isFree(S, X(i), Z(j), T.radius + 0.01) ? 1 : 0;
+function mapOf(S) { // one for every shift, and one more for after the carts have rolled. Always for carts that stand still, so that it is the same whoever asks first
+  const k = S.roll >= 0.5 ? 1 : 0, key = S.shift * 2 + k; let M = maps.get(key); if (M) return M; const carts = S.carts.map((c, i) => cartAt(S.shift, i, k)), Q = { shift: S.shift, carts };
+  const free = new Uint8Array(NX * NZ), side = new Int8Array(NX * NZ); for (let i = 0; i < NX; i++) for (let j = 0; j < NZ; j++) free[i * NZ + j] = isFree(Q, X(i), Z(j), T.radius + 0.01) ? 1 : 0;
   let n = 0; for (let a = 0; a < free.length; a++) if (free[a] && !side[a]) { n++; const q = [a], own = [a]; side[a] = n; while (q.length) { const b = q.pop(), i = Math.floor(b / NZ), j = b % NZ; for (const [u, v] of AROUND.slice(0, 4)) { const x = i + u, z = j + v, k = x * NZ + z; if (x >= 0 && z >= 0 && x < NX && z < NZ && free[k] && !side[k]) { side[k] = n; q.push(k); own.push(k); } } } if (own.length < 60) for (const k of own) { free[k] = 0; side[k] = 0; } } // a hole where nobody fits is no floor
-  M = { free, side, far: [], sides: [], sure: S.roll === 0 || S.roll === 1, pl: S.pl.map(q => ({ x: q.x, z: q.z, hx: q.hx, hz: q.hz })) }; maps.set(key, M); return M;
+  M = { free, side, far: [], sides: [], pl: S.pl.map(q => { const o = q.cart >= 0 ? carts[q.cart] : 0; return { x: o ? o[0] : q.x, z: o ? o[1] + CART.slots[q.id.endsWith('b') ? 1 : 0] : q.z, hx: q.hx, hz: q.hz }; }) }; maps.set(key, M); return M;
 }
 const cell = (M, x, z) => { let i = Math.max(0, Math.min(NX - 1, Math.round((x - ROOM[0]) / G))), j = Math.max(0, Math.min(NZ - 1, Math.round((z - ROOM[1]) / G))); if (M.free[i * NZ + j]) return i * NZ + j; for (let r = 1; r < 8; r++) for (let u = -r; u <= r; u++) for (let v = -r; v <= r; v++) { const a = i + u, b = j + v; if (a >= 0 && b >= 0 && a < NX && b < NZ && M.free[a * NZ + b]) return a * NZ + b; } return i * NZ + j; };
 function spread(M, from) { // from: [[cell, cost]]

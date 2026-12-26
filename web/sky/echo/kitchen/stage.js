@@ -24,6 +24,9 @@ const FI = Object.fromEntries(FOOD_IDS.map((f, i) => [f, i])), TINT = Object.fro
 // which way the room lies, and which way is out of it (there the sign goes, so it never hides a cook)
 const WAY = s => (s.cart >= 0 || s.id[0] === 't' ? [0, 0, 0] : s.id[0] === 'k' || s.id === 'bin' ? [PI, 0, 1] : s.id[0] === 'w' || s.id === 'hook' ? [PI / 2, -1, 0] : s.id === 'hatch' || s.id === 'back' ? [-PI / 2, 1, 0] : [0, 0, -1]);
 
+// New Year's Eve: red lacquer tops, a runner to the hatch, paper on the cupboards and a lantern on a post at both corners of the back wall: [thing, x, y, z, yaw]
+const FEAST_ID = 'newyear', FEAST = [['rug', -16.9, FLOOR + 0.004, -1.33, 0], ...[-23.2, -21.6, -20.0, -18.4, -16.8].map(x => ['paper', x, FLOOR + 0.5, -4.37, 0]), ['lantern', -25.2, FLOOR, -4.9, 0], ['lantern', -14.95, FLOOR, -4.75, 0]];
+
 // ---------------------------------------------------------------- the paint: two soft tones, a clear light edge, wet and metal things shine
 const END = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n';
 const SOLID_V = `attribute vec4 aC; attribute float aS; varying vec3 vC, vN, vW; varying float vK, vG;
@@ -44,7 +47,7 @@ void main() { vec3 N = normalize(vN), E = normalize(cameraPosition - vW); float 
   else if (vK > 1.5) { float b = smoothstep(0.15, 0.95, N.y * 0.6 + h * 0.5); c = vC * mix(uLow * 0.85, uHigh * 1.12, b) + vec3(0.9, 0.92, 0.95) * smoothstep(0.90, 0.99, h) * 0.45; }
   else if (vK > 0.5) c += vec3(1.0, 0.97, 0.9) * smoothstep(0.93, 0.975, h) * 0.34;
   c += vC * pow(1.0 - nv, 3.0) * 0.28;
-  if (vG > 0.0) c = mix(c, c * 1.18 + vec3(0.17, 0.115, 0.025), min(vG, 1.0)); // the place you would touch
+  if (vG > 0.0) c = mix(c, c * 1.22 + vec3(0.20, 0.14, 0.03), min(vG, 1.0)); // the place you would touch
   if (vG < 0.0) c = mix(c, vec3(0.9, 0.16, 0.02) * (0.35 + c), min(-vG, 1.0) * 0.55); // it burns
   gl_FragColor = vec4(c, 1.0);${END}}`;
 // flat on the ground. kind 0 blot, 1 ring of a cook, 2 the edge round the place you would touch, 3 where a throw lands
@@ -54,7 +57,7 @@ const FLAT_F = `uniform float uT; varying vec2 vQ; varying vec4 vD; varying floa
 void main() { float r = length(vQ), a = 0.0; vec3 c = pow(vD.rgb, vec3(2.2));
   if (vK < 0.5) a = smoothstep(1.0, 0.35, r) * 0.42;
   else if (vK < 1.5) { float in_ = vD.a, w = fwidth(r) * 1.2; a = smoothstep(1.0, 1.0 - w, r) * smoothstep(in_ - w, in_, r); float dark = smoothstep(1.0 - w * 2.5, 1.0 - w, r) + smoothstep(in_ + w * 1.5, in_, r); c *= 1.15 - 0.5 * min(dark, 1.0); a = max(a, step(r, in_) * 0.16); }
-  else if (vK < 2.5) { vec2 p = abs(vQ) * vH, b = vH - 0.075; float d = length(max(p - b, 0.0)) - 0.062, w = fwidth(d); a = smoothstep(w, -w, abs(d) - 0.026); }
+  else if (vK < 2.5) { vec2 p = abs(vQ) * vH, b = vH - 0.075; float d = length(max(p - b, 0.0)) - 0.062, w = fwidth(d); a = smoothstep(w, -w, abs(d) - 0.036); }
   else { float w = fwidth(r); a = smoothstep(w, -w, abs(r - 0.82) - 0.10) + smoothstep(w, -w, r - 0.22); a *= 0.75 + 0.25 * sin(uT * 9.0); }
   a *= vA; if (a < 0.004) discard; gl_FragColor = vec4(c, a);${END}}`;
 // cards that look at you. kind 0 puff, 1 flame, 2 star, 3 coin, 4 bubble, 5 crumb, 6 wave, 7 dot
@@ -76,7 +79,7 @@ void main() { vec3 c = pow(vD.rgb, vec3(2.2)); float a = 0.0, r = length(vQ);
   a *= vA; if (a < 0.004) discard; gl_FragColor = vec4(c, a);${END}}`;
 // signs: a size in pixels, always on top. kind 0 only the picture, 1 a white button with it, 2 the same with a ring that fills, 3 red alarm, 4 gold edge (a whole dish)
 const SIGN_V = `attribute vec4 aA, aB, aD; uniform vec4 uView; varying vec2 vQ; varying vec4 vD; varying float vK, vP, vI;
-void main() { vK = floor(aB.w); vP = fract(aB.w) / 0.99; vI = aB.z; vD = aD; vQ = position.xy * 1.2; vec4 p = projectionMatrix * viewMatrix * modelMatrix * vec4(aA.xyz, 1.0); vec2 m = p.xy / p.w + aB.xy * 2.0 * uView.xy, e = 1.0 - (aA.w * 1.1 + 4.0) * uView.xy; if (abs(p.x) < p.w * 1.1 && abs(p.y) < p.w * 1.1) m = clamp(m, -e, e); p.xy = (m + vQ * aA.w * uView.xy) * p.w; /* never half out of the screen */ p.z = -p.w * 0.98; gl_Position = p; }`;
+void main() { vK = floor(aB.w); vP = fract(aB.w) / 0.99; vI = aB.z; vD = aD; vQ = position.xy * 1.2; vec4 p = projectionMatrix * viewMatrix * modelMatrix * vec4(aA.xyz, 1.0); vec2 m = p.xy / p.w + aB.xy * 2.0 * uView.xy, e = 1.0 - (aA.w * 1.1 + 4.0) * uView.xy; if (abs(p.x) < p.w * 1.1 && abs(p.y) < p.w * 1.1) { float x = m.x; m = clamp(m, -e, e); m.y += min(abs(x - m.x) / uView.x * 0.5, aA.w * 0.9) * 2.0 * uView.y; } p.xy = (m + vQ * aA.w * uView.xy) * p.w; /* never half out of the screen */ p.z = -p.w * 0.98; gl_Position = p; }`;
 const SIGN_F = `uniform sampler2D map; varying vec2 vQ; varying vec4 vD; varying float vK, vP, vI;
 void main() { float r = length(vQ), w = fwidth(r), a, big = vK < 0.5 ? 1.0 : 0.76; vec4 c;
   vec2 u = vQ / big * vec2(0.5, -0.5) + 0.5, cell = vec2(mod(vI, 8.0), floor(vI / 8.0)); vec4 t = texture2D(map, (cell + clamp(u, 0.01, 0.99)) / 8.0); if (u.x < 0.0 || u.x > 1.0 || u.y < 0.0 || u.y > 1.0) t = vec4(0.0); t.rgb /= max(t.a, 0.01);
@@ -90,7 +93,7 @@ const ICONS = [...FOOD_IDS, 'cut', 'steam', 'wok', 'pot', 'bell', 'bin', 'dirty'
 
 export function createStage(X) {
   const { w, at = { x: 0, y: 0, z: 0, yaw: 0 }, reduced = false } = X, RING = (X.colors || RINGS).map(col), look = X.look || w.look, low = (X.tier || look?.tier) === 'low', group = new THREE.Group(), own = []; group.name = 'kitchen_game'; group.position.set(at.x, at.y, at.z); group.rotation.y = at.yaw || 0; w.scene.add(group);
-  const U = { uT: { value: 0 }, uKey: { value: new THREE.Vector3(-0.35, 0.82, 0.45).normalize() }, uLow: { value: new THREE.Vector3() }, uHigh: { value: new THREE.Vector3() }, uMove: { value: Array.from({ length: PLACES }, () => new THREE.Vector4()) }, uView: { value: new THREE.Vector4(1 / 844, 1 / 390, 0, 0) }, map: { value: null } };
+  const U = { uT: { value: 0 }, uKey: { value: new THREE.Vector3(-0.35, 0.82, 0.45).normalize() }, uLow: { value: new THREE.Vector3() }, uHigh: { value: new THREE.Vector3() }, uMove: { value: Array.from({ length: PLACES }, () => new THREE.Vector4(0, 0, 0, 0)) }, uView: { value: new THREE.Vector4(1 / 844, 1 / 390, 0, 0) }, map: { value: null } };
   const mat = (name, vertexShader, fragmentShader, o = {}) => { const m = new THREE.ShaderMaterial({ name: 'cook:' + name, vertexShader, fragmentShader, uniforms: U, ...o }); m.userData.whole = true; own.push(m); return m; };
   const thin = { transparent: true, depthWrite: false }, solid = mat('solid', SOLID_V, SOLID_F), still = mat('still', SOLID_V, SOLID_F, { defines: { STILL: 1 } });
   const hang = (g, m, name, order = 0) => { const o = new THREE.Mesh(g, m); o.name = 'cook_' + name; o.frustumCulled = false; o.castShadow = o.receiveShadow = false; o.renderOrder = order; o.layers.enable(LAYER); o.matrixAutoUpdate = false; group.add(o); own.push(g); return o; };
@@ -126,16 +129,17 @@ export function createStage(X) {
   let shift = -1, L = [], room = null, home = [], W = [], idOf = {};
   const things = {}, thing = (n, ...a) => (things[n + a] ||= THINGS[n](...a)); // every shape is made once
   function build(k) {
-    clear(); shift = k; L = stationsOf(k); idOf = Object.fromEntries(L.map((s, i) => [s.id, i])); W = L.map(WAY); home = L.map(s => [s.x, s.z]); const V = make(), ids = [], add = (S, x, y, z, yaw, id, s = 1) => { const n = V.P.length / 3; V.at(x, y, z, { yaw, s }, q => q.add(S)); for (let i = n; i < V.P.length / 3; i++) ids.push(id); };
-    for (const [x0, z0, x1, z1, y] of CUT.tops) add(make().box(x1 - x0 + 0.02, 0.075, z1 - z0 + 0.02, '#94602f', 0, { b: 0.012, top: '#b27a42', omit: '' }), (x0 + x1) / 2, y - 0.055, (z0 + z1) / 2, 0, 0);
+    clear(); shift = k; L = stationsOf(k); idOf = Object.fromEntries(L.map((s, i) => [s.id, i])); W = L.map(WAY); home = L.map(s => [s.x, s.z]); const feast = SHIFTS[k].id === FEAST_ID, V = make(), ids = [], add = (S, x, y, z, yaw, id, s = 1) => { const n = V.P.length / 3; V.at(x, y, z, { yaw, s }, q => q.add(S)); for (let i = n; i < V.P.length / 3; i++) ids.push(id); };
+    for (const [x0, z0, x1, z1, y] of CUT.tops.slice(0, 4)) add(make().box(x1 - x0 + 0.02, 0.075, z1 - z0 + 0.02, feast ? '#8e1d16' : '#94602f', 0, { b: 0.012, top: feast ? '#c0352a' : '#b27a42', omit: '' }), (x0 + x1) / 2, y - 0.055, (z0 + z1) / 2, 0, 0);
+    if (feast) for (const [n, x, y, z, yaw] of FEAST) add(thing(n), x, y, z, yaw, 0);
     L.forEach((s, i) => { const id = i + 1, [yaw] = W[i], y = s.y + TILE, foot = s.y + TILE - 0.13;
       if (['counter', 'board', 'steamer', 'wok', 'pot', 'crate', 'rack'].includes(s.kind) && s.cart < 0) add(thing('tile', s.hx * 2 - 0.03, s.hz * 2 - 0.03), s.x, foot, s.z, 0, id);
       if (s.kind === 'board') add(thing('board'), s.x, y, s.z, yaw, id); else if (s.kind === 'rack') add(thing('rack'), s.x, y, s.z, yaw, id); else if (s.kind === 'steamer') add(thing('steamer'), s.x, y, s.z, yaw, id); else if (s.kind === 'wok' || s.kind === 'pot') add(thing('ring'), s.x, y, s.z, yaw, id);
-      else if (s.kind === 'crate') { add(thing('crate'), s.x, y, s.z, yaw, id); const f = foodOf(s.food, 'raw'), l = [[-0.13, 0.1, -0.1, 0.4], [0.14, 0.11, -0.08, -0.7], [-0.11, 0.08, 0.11, 1.9], [0.13, 0.08, 0.12, 2.8], [0.0, 0.2, 0.0, 0.2]]; const big = ['fish', 'cucumber', 'scallion', 'noodle', 'duck'].includes(s.food); for (const [x, h, z, a] of big ? [[0, 0.09, -0.12, 0.1], [0, 0.09, 0.09, -0.3], [0, 0.17, -0.01, 0.15]] : l) add(f, s.x + x * cos(yaw) + z * sin(yaw), y + h - z * 0.2, s.z - x * sin(yaw) + z * cos(yaw), yaw + (big ? a - 0.45 : a), id, big ? 0.86 : 0.62); }
+      else if (s.kind === 'crate') { add(thing('crate'), s.x, y, s.z, yaw, id); if (s.food === 'rice' || s.food === 'egg') { add(thing('heap', s.food), s.x, y, s.z, yaw, id); return; } const f = foodOf(s.food, 'raw'), l = [[-0.13, 0.1, -0.1, 0.4], [0.14, 0.11, -0.08, -0.7], [-0.11, 0.08, 0.11, 1.9], [0.13, 0.08, 0.12, 2.8], [0.0, 0.2, 0.0, 0.2]]; const big = ['fish', 'cucumber', 'scallion', 'noodle', 'duck'].includes(s.food); for (const [x, h, z, a] of big ? [[0, 0.09, -0.12, 0.1], [0, 0.09, 0.09, -0.3], [0, 0.17, -0.01, 0.15]] : l) add(f, s.x + x * cos(yaw) + z * sin(yaw), y + h - z * 0.2, s.z - x * sin(yaw) + z * cos(yaw), yaw + (big ? a - 0.45 : a), id, big ? 0.86 : 0.62); }
       else if (s.kind === 'sink') { add(thing('sink'), s.x, foot, s.z, yaw, id); add(thing('tap'), s.x + sin(yaw) * -0.25, y, s.z + cos(yaw) * -0.25, yaw, id); }
       else if (s.kind === 'hatch') { add(thing('hatch'), s.x - 0.05, foot, s.z, PI / 2, id); add(thing('bell'), s.x - 0.12, y, s.z + 0.62, 0, id); }
       else if (s.kind === 'back' || s.kind === 'bin' || s.kind === 'hook') add(thing(s.kind), s.x, FLOOR, s.z, yaw, id);
-      if (s.cart >= 0) { const j = s.id.at(-1) === 'a' ? 0 : 1; add(thing('tile', s.hx * 2 + 0.05, 0.93), s.x, foot, s.z, 0, id); if (!j) { const z = s.z - CART.slots[0]; add(thing('cart', CART.half[0] * 2, CART.half[1] * 2), s.x, FLOOR + 0.14, z, 0, id); for (const a of [-1, 1]) for (const b of [-1, 1]) add(thing('wheel'), s.x + a * 0.24, FLOOR + 0.105, z + b * 0.78, 0, id); } } });
+      if (s.cart >= 0) { const j = s.id.at(-1) === 'a' ? 0 : 1; add(thing('tile', s.hx * 2 + 0.05, 0.93, 'cart'), s.x, foot, s.z, 0, id); if (!j) { const z = s.z - CART.slots[0]; add(thing('cart', CART.half[0] * 2, CART.half[1] * 2), s.x, FLOOR + 0.14, z, 0, id); for (const a of [-1, 1]) for (const b of [-1, 1]) add(thing('wheel'), s.x + a * 0.24, FLOOR + 0.105, z + b * 0.78, 0, id); } } });
     const g = new THREE.BufferGeometry(), nv = V.P.length / 3, N = new Int8Array(nv * 4), C = new Uint8Array(nv * 4); for (let i = 0; i < nv; i++) { for (let j = 0; j < 3; j++) { N[i * 4 + j] = V.N[i * 3 + j] * 127; C[i * 4 + j] = V.C[i * 4 + j]; } C[i * 4 + 3] = V.C[i * 4 + 3]; }
     g.setAttribute('position', new THREE.Float32BufferAttribute(V.P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 4, true)); g.setAttribute('aC', new THREE.BufferAttribute(C, 4, true)); g.setAttribute('aS', new THREE.BufferAttribute(new Uint8Array(ids), 1)); g.setIndex(V.I);
     if (room) { const o = room.geometry; room.geometry = g; own[own.indexOf(o)] = g; o.dispose(); } else room = hang(g, still, 'room');
@@ -241,7 +245,7 @@ export function createStage(X) {
       else if (s.kind === 'sink') { const n = q.n | 0, hand = ck.some(c => c.s === i && c.busy); if (n) { item(Q, { k: 'dirty', n }, x + (hand ? sin(time * 9) * 0.03 : 0), y + 0.015, z, yaw + (hand ? time * 1.5 : 0), 0.8, 0.8, 0, g); Q.put(thing('foam'), x, y + 0.01, z, yaw, 1, 1, 0, 0, g); } if (hand && (due[i] -= dt) < 0) { due[i] = low ? 0.16 : 0.09; bit(4, x + (rnd() - 0.5) * 0.5, y + 0.1, z + (rnd() - 0.5) * 0.35, (rnd() - 0.5) * 0.3, 0.45 + 0.4 * rnd(), 0, 0.7 + 0.5 * rnd(), 0.035, 0.075, [0.86, 0.97, 1], 0.95, -0.1); } if (n) sg('wash', px, px, q.h > 0 ? 2 : 1, q.h / T.wash, BLUE); }
       else if (s.kind === 'back') { if (q.n) { item(Q, { k: 'dirty', n: q.n }, x, FLOOR + 0.83 + lift[i], z, yaw, 0.96 * wx, 0.96 * wy, 0, g); sg('dirty', px * 0.9, px, 1); } }
       else if (s.kind === 'hook') { if (it) item(Q, it, x, FLOOR + 0.8 + lift[i], z, yaw - 0.6, wx, wy, 0, g); if (st.some(v => v?.f > 0) && it) sg('spray', px * 0.95, px * (1.15 + 0.1 * sin(time * 9)), 3, 0.5 + 0.5 * sin(time * 9), RED); }
-      else if (s.kind === 'crate') sg(s.food, px * 0.98, px, 1);
+      else if (s.kind === 'crate') { const on = lit === i; sg(s.food, px * (on ? 1.14 : 0.98), px * (on ? 1.32 : 1), on ? 4 : 1, 0, GOLD); } // the one you would take from: bigger, in gold
       if (s.kind === 'bin' && lit === i) sg('bin', px, px, 1);
       if (s.kind === 'hatch') { const a = ck.some(c => c.hold?.k === 'plate' && whole(c.hold.in)); sg('bell', px * 0.8, px * (a ? 1.12 + 0.1 * sin(time * 7) : 0.95) * (1 + bell * 0.3), a ? 4 : 1, 0, [1, 0.72, 0.1]); }
       // what a plate already has on it: small pictures beside each other
@@ -256,7 +260,7 @@ export function createStage(X) {
         if (it && (due[i] -= dt) < 0) { const dark = ph === 'burnt' || q.f > 0, c = dark ? SMOKE : warn ? GREY : STEAM; due[i] = (low ? 2 : 1) * (dark ? 0.16 : ph === 'done' ? 0.15 : 0.24); const b = bit(0, x + (rnd() - 0.5) * 0.24, y + (q.f > 0 ? 0.6 : 0.26), z + (rnd() - 0.5) * 0.2, (rnd() - 0.5) * 0.12, 0.55 + 0.3 * rnd(), 0, 0.9 + 0.4 * rnd(), 0.07, dark ? 0.27 : 0.2, c, dark ? 0.75 : ph === 'done' ? 0.6 : 0.42, -0.1, 0.6); b.spin = 0.4; }
       }
       if (q.f > 0.02) { const k = 0.55 + 0.45 * q.f; for (let j = 0; j < 4; j++) { const a = j * 1.7 + i, r = j ? 0.17 : 0; flames.push([x + cos(a) * r, y + 0.03 + (fire ? 0.1 : 0), z + sin(a) * r + 0.02 * j, 1, 0.27 * k * (j ? 0.8 : 1.2), (0.36 + 0.06 * sin(time * 9 + j * 2 + i)) * k * (j ? 0.85 : 1.25), j * 1.3 + i, 1, 1, 1, 1, 0]); } if (!fire) sg('fire', px, px * 1.1, 3, 0.5 + 0.5 * sin(time * 14), RED); if (!fire && (due[i] -= dt) < 0) { due[i] = low ? 0.35 : 0.2; bit(0, x, y + 0.6, z, 0.1 * (rnd() - 0.5), 0.7, 0, 1.1, 0.09, 0.28, SMOKE, 0.7, -0.1, 0.6); } }
-      if (glow[i] > 0.01) { const big = s.kind === 'hatch' ? [0.36, 0.86] : s.kind === 'bin' ? [0.32, 0.32] : [s.hx + 0.03, s.hz + 0.03], yy = s.kind === 'bin' ? FLOOR + 0.6 : s.kind === 'hook' || s.kind === 'back' ? FLOOR + 0.815 : y + 0.004; flat.put(x - (s.kind === 'hatch' ? 0.05 : 0), yy, z, 2, big[0], big[1], 0, min(1, glow[i] * 1.2), 1, 0.93, 0.42, 0); }
+      if (glow[i] > 0.01) { const big = s.kind === 'hatch' ? [0.36, 0.86] : s.kind === 'bin' ? [0.32, 0.32] : [s.hx + 0.03, s.hz + 0.03], yy = s.kind === 'crate' ? y + 0.27 : s.kind === 'bin' ? FLOOR + 0.6 : s.kind === 'hook' || s.kind === 'back' ? FLOOR + 0.815 : y + 0.004; flat.put(x - (s.kind === 'hatch' ? 0.05 : 0), yy, z, 2, big[0], big[1], 0, min(1, glow[i] * 1.2), 1, 0.93, 0.42, 0); }
       if (i === G.hint) { const h = reduced ? 0 : abs(sin(time * 4.2)) * 7; sign('arrow', x, y + 0.15, z, 0, px * 1.35 + h + (sy > 0.5 ? px * 0.7 : 0), px * 1.15, 0); }
     });
     // what lies on the floor, what flies

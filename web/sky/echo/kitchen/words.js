@@ -2,8 +2,8 @@
 export const WORDS = {
   title: ['Wok Together', '齐心开锅'], alone: ['Alone', '自己来'], alone2: ['Two cooks, you swap', '两个厨师，随时换'], friends: ['With friends', '和朋友'], friends2: ['2 to 4 cooks', '2 到 4 人'],
   locked: ['1 star in the shift before opens it', '上一班得 1 颗星就能开'], close: ['Close', '关闭'],
-  nobody: ['Nobody else is here now. Friends can also walk into the kitchen.', '现在没有别人。朋友走进厨房也能加入。'], ask: ['Ask', '邀请'], asked: ['Asked', '已邀请'],
-  ready: ['Ready', '准备好'], notready: ['Wait', '等一下'], start: ['Start', '开始'], isnot: ['not ready yet', '还没好'], you: ['You', '你'], free: ['Free place', '空位'],
+  nobody: ['Nobody else is here now. Friends can also walk into the kitchen.', '现在没有别人。朋友走进厨房也能加入。'], ask: ['Ask', '邀请'], asked: ['Asked', '已邀请'], a_busy: ['busy now', '现在忙着'], a_no: ['not now', '先不了'], a_none: ['no answer', '没有回应'],
+  ready: ['Ready', '准备好'], notready: ['Wait', '等一下'], start: ['Start', '开始'], isnot: ['not ready yet', '还没好'], isaway: ['away for a moment', '离开一下'], closed: ['{n} has closed the table', '{n} 收桌了'], lostq: ['The table of {n} is gone', '{n} 的桌子不在了'], again_: ['One moment, finding your friends', '稍等，正在找朋友'], you: ['You', '你'], free: ['Free place', '空位'],
   waithost: ['{n} starts when everybody is ready', '都准备好了，{n} 就开始'], waitall: ['Everybody ready? Then start', '都准备好就开始'], waitmore: ['Waiting for friends', '等朋友加入'],
   asks: ['{n} asks: cook together?', '{n} 邀你一起做菜'], yes: ['Yes', '好'], no: ['Not now', '先不了'], waits: ['{n} is waiting for you: {s}', '{n} 在等你：{s}'],
   go: ['Cook!', '开工！'], stop: ['Stop', '停下'], stopq: ['Stop cooking?', '不做了吗？'], stopyes: ['Stop', '停下'], stopno: ['Cook on', '接着做'],

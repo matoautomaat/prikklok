@@ -39,12 +39,12 @@ void main() {
   vec4 p = modelMatrix * vec4(q / k, 1.0); vW = p.xyz; vN = mat3(modelMatrix) * n; vS = (uSite * p).xyz; gl_Position = projectionMatrix * viewMatrix * p; }`;
 const n1 = v => (+v).toFixed(3);
 const FRAG = pars => `${pars}
-uniform sampler2D map; uniform vec3 uDay, uEve, uFire, uWin, uBulb, uSky; uniform float uGive, uBreath; uniform vec4 uCut, uTop[4]; uniform float uTopY[4]; uniform mat4 uSite; uniform vec4 uRF, uRD, uRN, uRB; uniform vec4 uGlow;
+uniform sampler2D map; uniform vec3 uDay, uEve, uFire, uWin, uBulb, uSky; uniform float uGive, uBreath; uniform vec4 uCut, uTop[5]; uniform float uTopY[5]; uniform mat4 uSite; uniform vec4 uRF, uRD, uRN, uRB; uniform vec4 uGlow;
 varying vec3 vDay, vEve, vW, vN, vS; varying float vFire, vKind, vLev; varying vec2 vU;
 float sg(float x, float a, float b, float s) { return smoothstep(a - s, a + s, x) * smoothstep(b + s, b - s, x); }
 vec3 sq(vec3 c) { return c * c * 2.0; }
 // the kitchen game looks in from above: no hoods and lamps, no wall in front of the lens, nothing on the counters
-bool gone(vec3 p) { if (p.y > uCut.x || p.x > uCut.y || p.z > uCut.z && p.y > uCut.w) return true; for (int i = 0; i < 4; i++) { vec4 b = uTop[i]; if (p.y > uTopY[i] && p.x > b.x && p.x < b.z && p.z > b.y && p.z < b.w) return true; } return false; }
+bool gone(vec3 p) { if (p.y > uCut.x || p.x > uCut.y || p.z > uCut.z && p.y > uCut.w) return true; for (int i = 0; i < 5; i++) { vec4 b = uTop[i]; if (p.y > uTopY[i] && p.x > b.x && p.x < b.z && p.z > b.y && p.z < b.w) return true; } return false; }
 // what a polished thing at p mirrors in the direction r: the four walls, the bright window and door, the fires, the lamps
 vec3 mirror(vec3 p, vec3 r, float s) {
   vec3 i = 1.0 / (abs(r) + 1e-4), t = (mix(vec3(${n1(X0)}, ${n1(F0)}, ${n1(Z0)}), vec3(${n1(X1)}, 3.6, ${n1(Z1)}), step(0.0, r)) - p) * sign(r) * i; float d = max(min(t.x, min(t.y, t.z)), 0.0); vec3 h = p + r * d; s += 0.03 * d;
@@ -115,7 +115,7 @@ async function shapes(look) {
 export async function createRestoKitchen(env) {
   const { w, look, at } = env, { geo, map, info } = await shapes(look), group = new THREE.Group(), garden = new THREE.Group(), own = []; group.name = 'resto_kitchen'; garden.name = 'resto_herbs';
   const [SW, SH] = info.size, reg = r => new THREE.Vector4(r[0] / SW, r[1] / SH, (r[2] - r[0]) / SW, (r[3] - r[1]) / SH), v3 = () => ({ value: new THREE.Vector3() }), v4 = (...a) => ({ value: new THREE.Vector4(...a) }), piv = Array.from({ length: 48 }, (_, i) => new THREE.Vector4(...(info.pivots[i] || [0, 0, 0, 0])));
-  const U = { map: { value: map }, uPiv: { value: piv }, uT: { value: 0 }, uWok: v4(0, 0, 0, 0), uFood: { value: 1 }, uDoor: { value: new THREE.Vector2() }, uSite: { value: new THREE.Matrix4() }, uDay: v3(), uEve: v3(), uFire: v3(), uWin: v3(), uBulb: v3(), uSky: v3(), uGive: { value: 1 }, uBreath: { value: 1 }, uRF: { value: reg(info.regions.floor) }, uRD: { value: reg(info.regions.day) }, uRN: { value: reg(info.regions.night) }, uRL: { value: reg(info.regions.fire) }, uRB: v4(X0, Z0, X1 - X0, Z1 - Z0), uPow: v4(1, 1, 1, 1), uHot: v4(0, 0, 0, 0), uNight: { value: 0 }, uSteam: v3(), uCut: v4(0, 0, 0, 0), uTop: { value: Array.from({ length: 4 }, () => new THREE.Vector4()) }, uTopY: { value: [9, 9, 9, 9] } };
+  const U = { map: { value: map }, uPiv: { value: piv }, uT: { value: 0 }, uWok: v4(0, 0, 0, 0), uFood: { value: 1 }, uDoor: { value: new THREE.Vector2() }, uSite: { value: new THREE.Matrix4() }, uDay: v3(), uEve: v3(), uFire: v3(), uWin: v3(), uBulb: v3(), uSky: v3(), uGive: { value: 1 }, uBreath: { value: 1 }, uRF: { value: reg(info.regions.floor) }, uRD: { value: reg(info.regions.day) }, uRN: { value: reg(info.regions.night) }, uRL: { value: reg(info.regions.fire) }, uRB: v4(X0, Z0, X1 - X0, Z1 - Z0), uPow: v4(1, 1, 1, 1), uHot: v4(0, 0, 0, 0), uNight: { value: 0 }, uSteam: v3(), uCut: v4(0, 0, 0, 0), uTop: { value: Array.from({ length: 5 }, () => new THREE.Vector4()) }, uTopY: { value: [9, 9, 9, 9] } };
   const mat = (name, defines = {}, more = {}) => { const m = new THREE.ShaderMaterial({ name: 'kitchen:' + name, vertexShader: VERT, fragmentShader: FRAG(look.glsl.pars), uniforms: { ...look.glsl.uniforms, ...U }, defines, ...more }); own.push(m); return m; };
   const paint = mat('paint'), out = mat('herbs', {}, { side: THREE.DoubleSide }), glass = mat('glass', { GLASS: 1 }, { transparent: true, depthWrite: false }); paint.userData.whole = false;
   const BIG = 4 / 8192, SMALL = 0.25 / 8192, add = (n, m, to) => { const o = new THREE.Mesh(geo[n], m); o.name = n; o.scale.setScalar(BIG); o.position.fromArray(info.off); o.matrixAutoUpdate = false; o.updateMatrix(); to.add(o); return o; };
@@ -224,7 +224,7 @@ export async function createRestoKitchen(env) {
     group, update, near, pose, solids: SOLIDS, lights: LIGHTS, fades: FADES, stations: KITCHEN.stations, crowd: null, show(v) { on = !!v; group.visible = on; if (on) lit = -1; else if (act.on) done(); },
     get action() { return act.on ? (act.on.out ? null : OUT) : action; }, get busy() { return act.on ? act.on.kind : ''; }, get view() { return act.on ? VIEW[act.on.kind] : null; }, get state() { return act.on; },
     hands(r) { const j = !!r.jump; if (j && !H.held) H.tap = true; H.held = j; }, use() { (act.on ? OUT : action)?.use(); }, stop() { if (act.on) done(); },
-    cut(o) { if (!o) { U.uCut.value.set(0, 0, 0, 0); return; } U.uCut.value.set(o.y, o.east, ...o.south); for (let i = 0; i < 4; i++) { const b = o.tops[i]; U.uTopY.value[i] = b ? b[4] : 99; if (b) U.uTop.value[i].set(b[0], b[1], b[2], b[3]); } },
+    cut(o) { if (!o) { U.uCut.value.set(0, 0, 0, 0); return; } U.uCut.value.set(o.y, o.east, ...o.south); for (let i = 0; i < 5; i++) { const b = o.tops[i]; U.uTopY.value[i] = b ? b[4] : 99; if (b) U.uTop.value[i].set(b[0], b[1], b[2], b[3]); } },
     layers(n, v) { const b = 1 << n; for (const o of group.children) if (o.name === 'room' || o.name === 'move' || o.name === 'fire') { const u = o.userData; /* mask: resto.js put it aside while the mesh is out of the picture */ if (u.mask) u.mask = v ? u.mask | b : u.mask & ~b; if (o.layers.mask) o.layers.mask = v ? o.layers.mask | b : o.layers.mask & ~b; } },
     dispose() { api.stop(); if (follow) held.follow = follow; group.removeFromParent(); garden.removeFromParent(); for (const n in geo) geo[n].dispose(); for (const o of own) o.dispose(); map.dispose(); },
   };

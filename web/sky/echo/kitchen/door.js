@@ -22,8 +22,8 @@ export function createDoor(X) {
   const waiting = () => (table && clock() - table.t < WAITS ? table : null);
   return {
     get near() {
-      if (closed || opening || !at.part('kitchen') || at.room !== 'kitchen' || game?.menuOpen) return null; const q = at.site(me), d = Math.hypot(Math.max(AROUND[0] - q.x, 0, q.x - AROUND[2]), Math.max(AROUND[1] - q.z, 0, q.z - AROUND[3])), t = waiting();
-      return { id: 'cook', d: t ? 0.6 : d < 1.6 ? 1.2 : 1.9, at: null, icon: 'bowl', label: X.t(t ? 'do.cook.join' : 'do.cook'), use }; // everywhere in the kitchen; what you stand right before comes first
+      if (closed || !at.part('kitchen') || at.room !== 'kitchen' || game?.menuOpen) return null; const q = at.site(me), d = Math.hypot(Math.max(AROUND[0] - q.x, 0, q.x - AROUND[2]), Math.max(AROUND[1] - q.z, 0, q.z - AROUND[3])), t = waiting();
+      return { id: 'cook', d: t ? 0.6 : d < 1.6 ? 1.2 : 1.9, at: null, icon: 'bowl', label: X.t(opening ? 'do.cook.wait' : t ? 'do.cook.join' : 'do.cook'), use }; // everywhere in the kitchen; what you stand right before comes first
     },
     get busy() { return game?.busy || ''; }, get menuOpen() { return !!game?.menuOpen; }, get game() { return game; }, get failed() { return failed; }, need,
     join(d) { if (d === line) return; off?.(); off = null; line = d; if (d) { if (d.me) was = d.me; off = d.hear(hear); } else table = null; game?.line?.(!!d); },

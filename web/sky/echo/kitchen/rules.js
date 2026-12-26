@@ -128,7 +128,9 @@ export function target(S, c) {
   const sx = Math.sin(C.yaw), sz = Math.cos(C.yaw), reach = T.reach, limit = Math.cos(T.cone); let best = 1e9, s = -1;
   for (let i = 0; i < S.pl.length; i++) {
     const q = S.pl[i]; if (q.x - q.hx - C.x > reach || C.x - q.x - q.hx > reach || q.z - q.hz - C.z > reach || C.z - q.z - q.hz > reach) continue; const d = edge(q, C.x, C.z); if (d > reach) continue;
-    const ax = clamp(C.x, q.x - q.hx * 0.5, q.x + q.hx * 0.5) - C.x, az = clamp(C.z, q.z - q.hz * 0.5, q.z + q.hz * 0.5) - C.z, l = Math.hypot(ax, az), cos = l > 1e-6 ? (ax * sx + az * sz) / l : 1; if (cos < limit) continue;
+    const ax = clamp(C.x, q.x - q.hx * 0.5, q.x + q.hx * 0.5) - C.x, az = clamp(C.z, q.z - q.hz * 0.5, q.z + q.hz * 0.5) - C.z, l = Math.hypot(ax, az); let cos = l > 1e-6 ? (ax * sx + az * sz) / l : 1;
+    if (d < T.radius + T.beside && cos > T.sideFrom && cos < T.side && (Math.abs(q.x - C.x) <= q.hx || Math.abs(q.z - C.z) <= q.hz)) cos = T.side; // you walk along a counter: what you brush past counts, not only what lies ahead
+    if (cos < limit) continue;
     const cost = d + T.aimWeight * (1 - cos) - (act(S, c, i) || jobAt(S, c, i) && C.hold === null ? T.useful : 0) - (i === C.s ? T.stay : 0); if (cost < best - 1e-9) { best = cost; s = i; }
   }
   if (!C.hold) for (const q of S.floor) { const ax = q.x - C.x, az = q.z - C.z, l = Math.hypot(ax, az); if (l > T.pick) continue; const cos = l > 0.15 ? (ax * sx + az * sz) / l : 1, cost = l * 0.7 + T.aimWeight * (1 - cos) - T.useful - (C.s === -2 - q.id ? T.stay : 0); if (cost < best - 1e-9) { best = cost; s = -2 - q.id; } }
@@ -175,11 +177,11 @@ function cards(S, guest) {
     const q = S.cards[i]; if (q.left > 1 || !guest) q.left--; if (q.left === Math.floor(q.wait / 4)) S.ev.push({ e: 'late', id: q.id });
     if (q.left <= 0 && !guest) { S.cards.splice(i--, 1); S.missed++; S.combo = 1; S.pts = Math.max(0, S.pts - POINTS.miss); S.ev.push({ e: 'missed', id: q.id, d: q.d }); }
   }
-  if (S.next > 0) S.next--; if (!guest && (!S.cards.length || S.next <= 0 && S.cards.length < POINTS.rail)) { draw(S); S.next = sec(SHIFTS[S.shift].gap[S.people - 1]); }
+  if (S.next > 0) S.next--; if (!guest && (!S.cards.length || S.next <= 0 && S.cards.length < POINTS.rail)) { draw(S); S.next = sec(S.served && S.cards.length < 2 ? Math.min(T.soon, SHIFTS[S.shift].gap[S.people - 1]) : SHIFTS[S.shift].gap[S.people - 1]); } // who is quick always has a second order to think about
 }
 function serve(S, c, s) {
   const C = S.cooks[c], d = dishOf(C.hold.in), i = d ? S.cards.findIndex(q => q.d === d) : -1; if (i < 0) { S.ev.push({ e: 'wrong', c, s }); return; }
-  const q = S.cards[i], tip = Math.round(POINTS.tipMax * q.left / q.wait) * S.combo, pay = DISHES[d].pay, combo = S.combo, first = i === 0; S.pts += pay + tip; S.tips += tip; S.served++; C.n.served++; C.hold = null; S.cards.splice(i, 1);
+  const q = S.cards[i], tip = Math.round(POINTS.tipMax * q.left / q.wait) * S.combo, pay = DISHES[d].pay, combo = S.combo, first = i === 0; S.pts += pay + tip; S.tips += tip; S.served++; C.n.served++; C.hold = null; S.cards.splice(i, 1); if (S.cards.length < 2) S.next = Math.min(S.next, sec(T.soon));
   S.combo = first ? Math.min(POINTS.combo, combo + 1) : 1; S.back.push(sec(T.plateBack)); S.ev.push({ e: 'serve', c, s, id: q.id, d, pay, tip, combo, first });
 }
 function plates(S) {

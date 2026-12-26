@@ -46,7 +46,7 @@ export function createCooks(X, stage) {
     while (list.length > l.length) { const K = list.pop(); bare(K); w.people.remove(K.id); }
     l.forEach((o, i) => { let K = list[i], look = { who: 'lan', palette: 0, umbrella: 0, ...o.look }; for (const k of OFF) delete look[k]; const s = JSON.stringify(look); if (K && K.look === s && K.color === o.color) { K.me = !!o.me; return; } if (K) { bare(K); w.people.remove(K.id); }
       const id = 'cook:' + i; let c = null; for (const q of [look, { who: 'lan', palette: i }]) { try { c = w.people.make(id, q); break; } catch (e) { console.warn('sky: a cook in plain clothes', e?.message || e); } } if (!c) return; c.root.userData.first = true; c.busy = true;
-      K = list[i] = { id, c, look: s, color: o.color || '#e8503a', me: !!o.me, on: [], model: null, front: 0.17, p: newRunner(id), was: null, k: 0, work: 0, lean: 0, l: [0.17, 1, 0.3], r: [-0.17, 1, 0.3], X: { still: true, face: undefined, look: undefined, body: null } };
+      K = list[i] = { id, c, look: s, color: o.color || '#e8503a', me: !!o.me, on: [], model: null, front: 0.17, p: newRunner(id), was: null, k: 0, work: 0, lean: 0, scare: 0, l: [0.17, 1, 0.3], r: [-0.17, 1, 0.3], X: { still: true, face: undefined, look: undefined, body: null } };
       K.X.body = () => { const by = c.bones, f = K.lean; if (abs(f) > 0.01) by.spine?.quaternion.multiply(q2.setFromAxisAngle(AX, f)); if (K.k > 0.01) { reach(by, 'l', K.l, K.k); reach(by, 'r', K.r, K.k); } };
     });
   }
@@ -64,8 +64,11 @@ export function createCooks(X, stage) {
         k = 1; const dx = q.x - d.x, dz = q.z - d.z, sy = sin(d.yaw), cy = cos(d.yaw), side = clamp(dx * cy - dz * sy, -0.2, 0.2), far = clamp(dx * sy + dz * cy, 0.25, 0.6) - 0.09; lean = 0.24;
         if (chop) { const u = abs(cos(T * 6 * PI)) ** 0.8; to(L, side + 0.13, 1.0, far); R[0] = side - 0.10; R[1] = 1.02 + 0.2 * u; R[2] = far; } else { const u = T * 9; to(L, side + 0.10 + 0.04 * cos(u), 0.98, far + 0.05 * sin(u)); to(R, side - 0.10 + 0.05 * cos(u + 2), 0.98, far + 0.05 * sin(u + 2)); }
       } else if (s.hold) { k = 1; const pl = s.hold.k === 'plate' || s.hold.k === 'dirty', wide = spray ? 0.06 : pl ? 0.17 : 0.13, y = HOLD.up + (spray ? 0.14 : pl ? 0.0 : 0.03) + (!reduced && hypot(vx, vz) > 0.5 ? abs(sin(T * 11 + i)) * 0.03 : 0); to(L, wide, y, HOLD.ahead - (spray ? 0.02 : 0.05)); to(R, -wide, y + (spray ? 0.05 : 0), HOLD.ahead - (spray ? 0.1 : 0.05)); if (spray) lean = -0.10; }
+      // a flame close by: he leans away from it, throws his arms up when they are empty, and hops
+      let near = 0, away = 0; if (hot && !s.busy) S.st.forEach((v, j) => { const f = v.f > 0 && S.pl[j]; if (!f) return; const u = hypot(f.x - d.x, f.z - d.z), n = clamp((1.9 - u) / 0.7); if (n > near) { near = n; away = ((f.x - d.x) * sin(d.yaw || 0) + (f.z - d.z) * cos(d.yaw || 0)) / (u || 1); } }); K.scare += (near - K.scare) * (1 - exp(-dt * 8));
+      if (near > 0) { lean -= 0.32 * near * away; if (!s.hold) { k = near; const u = reduced ? 0 : sin(T * 15 + i * 2) * 0.05; to(L, 0.27, 1.42 + u, 0.12); to(R, -0.27, 1.42 - u, 0.12); } } const hop = reduced ? 0 : K.scare * abs(sin(T * 8 + i)) * 0.09;
       K.k += (k - K.k) * (1 - exp(-dt * 20)); K.lean += (lean - K.lean) * e; X_.face = glad > 0 ? 'happy' : s.dash > 0 || spray ? 'firm' : hot ? 'wow' : chop || wash ? 'smile' : undefined;
-      w.people.pose(c, p, o.x, o.y, o.z, yaw, dt, t, X_); c.umb.visible = false;
+      w.people.pose(c, p, o.x, o.y + hop, o.z, yaw, dt, t, X_); c.umb.visible = false;
       c.root.traverse(n => { if (n.layers.mask) n.layers.enable(LAYER); }); // look.js hides what is not painted yet (mask 0): that comes back by itself, and then it is ours in the next picture
       if (low && !c.isFar && !K.me && list.length > 2) w.people.detail(c, true);
     });

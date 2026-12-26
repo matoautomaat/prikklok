@@ -14,6 +14,7 @@ import { createHud } from './hud.js';
 import { RINGS as COLORS } from './pictures.js';
 import { createSound, one } from './sound.js';
 import { createNet } from './net.js';
+import { word } from './words.js';
 
 const LAYER = 5;
 const GLIDE = 0.8, TURN = 0.4, READY = 4, GONE = 60, ASKED = 24, CATCH = 4; // seconds: the lens goes up, the phone turns, how long the graphics card may take, how long the phone may sleep, how long a question stays; ticks at most in one picture
@@ -48,7 +49,7 @@ export async function createRound(X, link) {
 
   // mode: '' | 'sheet' | 'lobby' | 'start' (the lens goes up, the paint gets ready) | 'round' | 'result'
   let mode = '', shift = 0, dead = false, stage = null, cooks = null, built = -1, sound = null, R = null, lens = null, undo = [], ask = null, slept = 0, visit = 0, shown = '', tick_ = 0, away = 0, team = null; // team: who cooked together just now
-  { let last = 0; SHIFTS.forEach((s, i) => { if (opens(i, stars)) last = i; }); shift = last; }
+  const newest = () => SHIFTS.reduce((a, s, i) => (opens(i, stars) ? i : a), 0); shift = newest();
   const hud = createHud(env), guard = (what, f) => { try { return f(); } catch (e) { if ((faults[what] = (faults[what] || 0) + 1) < 3) console.error('sky: cook ' + what, e); return undefined; } }, faults = {};
   // The table knows you by the name you have on the line. Another name (you were not online yet, or signed in again): a new one, never in the middle of a round
   const say = {}, nobody = { table: null, tables: [] }; let net_ = null, called = ''; const net = () => net_ || nobody;
@@ -96,43 +97,46 @@ export async function createRound(X, link) {
 
   // ---------------------------------------------------------------- the sheet, and sitting down together
   const known = () => link.list().filter(q => q.id !== link.me).map(q => ({ id: q.id, name: q.name }));
-  function sheet() { mode = 'sheet'; const o = { shift, stars: { ...stars }, line: link.on, people: known() }; shown = 'sheet' + JSON.stringify(o); hud.sheet(o); }
+  let note = null; const facts = () => ({ shift, stars: { ...stars }, line: link.on, people: known(), wait: (q => q && { name: q.name || '…', shift: q.shift })(net().tables.find(q => q.n < 4)) || null, note: note && real() < note.till ? note.text : '' });
+  function sheet() { mode = 'sheet'; if (!opens(shift, stars)) shift = newest(); const o = facts(); shown = 'sheet' + JSON.stringify(o); hud.sheet(o); }
   function lobby(force) {
     const q = net().table; if (!q) { if (mode === 'lobby') sheet(); return; } mode = 'lobby'; if (q.shift !== shift) { shift = q.shift; later(); }
-    const l = known(), t = real(), ids = q.people.map(k => k.id), o = { host: q.mine, shift, people: q.people.map(k => ({ id: k.id, name: k.id === called ? X.store?.name || '' : k.name || '…', ready: k.ready, me: k.id === called, host: k.id === q.host })), others: q.mine ? l.filter(k => !ids.includes(k.id)).map(k => ({ ...k, asked: t - (invited.get(k.id) ?? -99) < ASKED })) : [] };
+    const l = known(), t = real(), ids = q.people.map(k => k.id), said_ = k => { const a = answers.get(k.id), i = invited.get(k.id) ?? -99; return t - i > ASKED ? '' : a ? a : t - i > 9 ? 'none' : ''; }, o = { host: q.mine, shift, stars: { ...stars }, people: q.people.map(k => ({ id: k.id, name: k.id === called ? X.store?.name || '' : k.name || '…', ready: k.ready, away: k.away, me: k.id === called, host: k.id === q.host })), others: q.mine ? l.filter(k => !ids.includes(k.id)).map(k => ({ ...k, asked: t - (invited.get(k.id) ?? -99) < (said_(k) ? 5 : ASKED), say: said_(k) })) : [] };
     const u = 'lobby' + JSON.stringify(o); if (u === shown && !force) return; shown = u; hud.lobby(o);
   }
-  const invited = new Map(), invite = id => { if (net().ask?.(id)) invited.set(id, real()); };
+  const invited = new Map(), answers = new Map(), invite = id => { if (net().ask?.(id)) { invited.set(id, real()); answers.delete(id); } }; // answers: 'no' | 'busy'
   async function open(table = null) {
-    if (dead || mode || !place.part('kitchen')) return; ask = null; guard('hud', () => hud.asked(null)); screen_(); mode = 'sheet'; wire(); if (table && net().join?.(table)) { net().ready(true); lobby(true); } else sheet(); later();
+    if (dead || mode || !place.part('kitchen')) return; ask = null; guard('hud', () => hud.asked(null)); screen_(); mode = 'sheet'; wire(); if (!table || !sit(table)) sheet(); later();
   }
   const free = () => !mode && place.play() && !place.parts.combat?.on && !place.parts.combat?.paused && !root.classList.contains('is-chat') && !root.classList.contains('pz-on') && !(p.dead > 0);
+  const lone = () => { const q = net().table; return !!q?.mine && q.state === 'open' && q.people.length === 1; }, may = () => (mode ? mode === 'sheet' || mode === 'lobby' && lone() : free()); // a question may be asked now
+  const sit = id => { if (!net().join?.(id)) return false; net().ready(true); lobby(true); return true; };
   async function yes(o) { // wherever you are in this land: a cloud brings you to the kitchen
-    const v = ++visit; if (!place.part('kitchen') || place.room !== 'kitchen') { const h = plan.toWorld(-16.6, plan.FLOOR, 0.3); await place.hop?.({ ...h, yaw: -1.571 + (site.yaw || 0) }); for (let i = 0; i < 80 && !dead && !(place.part('kitchen') && place.room === 'kitchen'); i++) { await new Promise(r => setTimeout(r, 150)); if (place.part('kitchen') === null) place.come(); } }
+    if (mode) { if (may()) sit(o.table); return; } const v = ++visit; if (!place.part('kitchen') || place.room !== 'kitchen') { const h = plan.toWorld(-16.6, plan.FLOOR, 0.3); await place.hop?.({ ...h, yaw: -1.571 + (site.yaw || 0) }); for (let i = 0; i < 80 && !dead && !(place.part('kitchen') && place.room === 'kitchen'); i++) { await new Promise(r => setTimeout(r, 150)); if (place.part('kitchen') === null) place.come(); } }
     if (dead || v !== visit) return; if (!free() || !place.part('kitchen')) return; open(o.table);
   }
 
   Object.assign(hud.on, {
     shift(i) { if (!SHIFTS[i] || !opens(i, stars)) return; if (mode === 'lobby' && !net().table?.mine) return; shift = i; if (mode === 'lobby') net().set(i); later(); if (mode === 'sheet') sheet(); else lobby(); },
     alone() { if (mode === 'sheet' || mode === 'lobby') { net().leave?.(); solo(); } },
-    friends() { if (mode !== 'sheet') return; wire(); if (link.on && net().open?.(shift)) lobby(true); }, ask(id) { if (mode === 'lobby') { invite(id); lobby(); } }, ready(v = true) { net().ready?.(v); lobby(); }, start() { if (mode === 'lobby') net().start?.(); },
+    friends() { if (mode !== 'sheet') return; wire(); if (!link.on) return; const o = net().tables.find(q => q.n < 4); if (o ? sit(o.id) : net().open?.(shift)) lobby(true); }, ask(id) { if (mode === 'lobby') { invite(id); lobby(); } }, ready(v = true) { net().ready?.(v); lobby(); }, start() { if (mode === 'lobby') net().start?.(); },
     join(v = true) { const o = ask; ask = null; hud.asked(null); if (!o) return; if (v === false) net().no?.(o.table); else yes(o); },
     sound(name, n) { guard('sound', () => one(X.audio, name, n)); },
     again() { if (mode !== 'result') return; again(shift); }, next() { if (mode === 'result' && SHIFTS[shift + 1] && opens(shift + 1, stars)) again(shift + 1); }, stop,
   });
   const solo = () => begin({ shift, people: 1, seat: 0, seed: (Math.random() * 4294967296) >>> 0 });
-  // Once more. Alone: at once. With friends everybody who presses comes to one new table: whoever is first opens it, and when two did, the one of the lowest seat stays
+  // Once more. Alone: at once. With friends everybody who presses comes to one new table: whoever is first opens it, and when two did, the one with the lowest name on the line stays (net.js does the same)
   
   function again(i) {
-    const mates = R?.net && link.on ? R.ids.filter(id => id !== called && known().some(q => q.id === id)) : [], seats = R?.ids; shift = i; if (!mates.length) { net().leave?.(); solo(); return; }
-    R = null; guard('sound', () => sound?.music(false)); net().leave(); wire(); team = { mates, seats }; mode = 'lobby'; if (!gather()) { net().open(i); for (const id of mates) invite(id); } lobby(true);
+    const mates = R?.net && link.on ? R.ids.filter(id => id !== called && known().some(q => q.id === id)) : []; shift = i; if (!mates.length) { net().leave?.(); solo(); return; }
+    R = null; guard('sound', () => sound?.music(false)); net().leave(); wire(); team = { mates }; mode = 'lobby'; if (!gather()) { net().open(i); for (const id of mates) invite(id); } lobby(true);
   }
   function gather() { // true: we sit at the table of a friend of the last round
-    const q = net().table, mine = team.seats.indexOf(called); if (q && !(q.mine && q.people.length === 1 && q.state === 'open')) return false; const o = net().tables.filter(k => team.mates.includes(k.host) && k.n < 4 && (!q || team.seats.indexOf(k.host) < mine))[0]; if (!o) return false; net().join(o.id); net().ready(true); return true;
+    const q = net().table; if (q && !(q.mine && q.people.length === 1 && q.state === 'open')) return false; const o = net().tables.filter(k => team.mates.includes(k.host) && k.n < 4 && (!q || k.host < called))[0]; if (!o) return false; net().join(o.id); net().ready(true); return true;
   }
 
   Object.assign(say, {
-    asked(who, i, table) { if (mode || !SHIFTS[i]) return; ask = { table, name: who.name || '…', shift: i, till: real() + ASKED, on: false }; }, lobby() { if (mode === 'lobby' || mode === 'sheet') lobby(); },
+    asked(who, i, table) { if (!SHIFTS[i] || !may() && mode) return; ask = { table, name: who.name || '…', shift: i, till: real() + ASKED, on: false }; }, lobby(q, why, name) { if (why && mode === 'lobby') note = { text: word(why === 'closed' ? 'closed' : 'lostq', X.lang, { n: name || '…' }), till: real() + 7 }; if (mode === 'lobby' || mode === 'sheet') lobby(); }, no(who, k) { answers.set(who.id, k); if (mode === 'lobby') lobby(); },
     go(o) { if (mode === 'lobby' || mode === 'sheet') begin({ ...o, ids: net().table.people.map(q => q.id) }, true); else net().leave(); }, left(name) { if (R?.net && name && mode !== 'result') guard('hud', () => hud.said?.(name)); }, 
   });
 
@@ -161,6 +165,7 @@ export async function createRound(X, link) {
     const P = R.play, S = P.S, c = mine(), other = R.net && P.drawn ? i => (i === c ? null : P.drawn(i)) : null, L = R.drawn.draw(dt, R.going ? R.acc : 0, other);
     if (S.shift === 0 && S.served < 2 && S.ph === 'play') { if ((R.hintT -= dt) < 0) { R.hintT = 0.3; R.hint = guard('hint', () => nextStep(S, c)?.s) ?? -1; } } else R.hint = -1;
     stage.me = c; stage.hint = R.hint; stage.aim = !!R.held.aim; guard('cooks', () => cooks.pose(S, L, dt, R.t)); guard('stage', () => stage.update(S, dt, R.t, lens)); guard('sound', () => { if (sound) { sound.me = c; sound.update(S, dt); } }); if (mode !== 'result') guard('hud', () => hud.update(S, c, lens, dt));
+    if (R.net && P.waking) guard('hud', () => hud.finds?.());
     if (S.ph === 'over' && !R.told && (R.over += dt) > (R.net ? 1.1 : 0.7)) end(S);
   }
   function end(S) { // also with friends the ticks go on a little: who is behind hears the last points
@@ -171,9 +176,9 @@ export async function createRound(X, link) {
   function update(dt) {
     if (dead) return; if (!mode && link.me !== called) wire(); guard('net', () => net_?.update(dt)); if (ours) env.kitchen?.layers(LAYER, true); // a part of the room that was out of the picture comes back with its old mask
     if (mode) { if (place.parts.combat?.on || p.dead > 0 || !place.play() || !place.part('kitchen')) return stop(); }
-    else if (ask) { const t = real(); if (t > ask.till) { ask = null; hud.asked(null); } else { const f = free(); if (f !== ask.on) { ask.on = f; hud.asked(f ? { name: ask.name, shift: ask.shift } : null); if (f) X.audio?.play?.('pick'); } } }
+    if (ask) { const t = real(); if (t > ask.till) { ask = null; hud.asked(null); } else { const f = may(); if (f !== ask.on) { ask.on = f; hud.asked(f ? { name: ask.name, shift: ask.shift } : null); if (f) X.audio?.play?.('pick'); } } }
     if (mode === 'lobby' && !link.on && (away += dt) > 6) { away = 0; net().leave?.(); sheet(); } // a phone that slept for a moment gets its line back
-    if ((mode === 'sheet' || mode === 'lobby') && (tick_ -= dt) < 0) { tick_ = 0.5; if (mode === 'lobby') { if (team) gather(); lobby(); } else { const o = { shift, stars: { ...stars }, line: link.on, people: known() }; if (shown !== 'sheet' + JSON.stringify(o)) sheet(); } }
+    if ((mode === 'sheet' || mode === 'lobby') && (tick_ -= dt) < 0) { tick_ = 0.5; if (mode === 'lobby') { if (team) gather(); lobby(); } else { const o = facts(); if (shown !== 'sheet' + JSON.stringify(o)) sheet(); } }
     if (mode === 'result' && R?.net && (tick_ -= dt) < 0) { tick_ = 0.5; const o = net().tables.find(q => R.ids.includes(q.host) && q.n < 4); guard('hud', () => hud.waits(o ? { name: R.names?.[R.ids.indexOf(o.host)] || o.name || '…', shift: o.shift } : null)); } // he pressed first: say so, and "Again" brings you to him
     if (R) { try { frame(dt); bad = 0; } catch (e) { if (bad++ < 3) console.error('sky: cook', e); if (bad > 20) stop(); } } // a picture that fails is no more than that, twenty in a row and you stand in the kitchen again
   }

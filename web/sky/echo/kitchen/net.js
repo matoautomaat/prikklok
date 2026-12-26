@@ -3,16 +3,16 @@
 // Everything that comes in was written by a stranger: every number is checked, what is not right is dropped. Who says something is known from the door, never from the word.
 //   const N = createNet({ door, now, me, on })
 //   N.open(shift)  N.ask(id)  N.set(shift)  N.start()        the one who invites       N.join(tableId)  N.ready(on)        the guest       N.leave()  N.update(dt)  N.dispose()
-//   N.table  null or { id, host, mine, shift, people: [{ id, name, ready }], state: 'join' | 'open' | 'play' }       N.tables  [{ id, shift, host, name, n }] tables that wait now
-//   on: asked(who, shift, tableId)  lobby(table | null)  go({ shift, seed, people, seat, at, names })  left(name)  lead(isMe)
+//   N.table  null or { id, host, mine, shift, people: [{ id, name, ready, away }], state: 'join' | 'open' | 'play' }       N.tables  [{ id, shift, host, name, n }] tables that wait now
+//   on: asked(who, shift, tableId)  lobby(table | null, 'closed' | 'gone', name)  no(who, 'no' | 'busy')  go({ shift, seed, people, seat, at, names })  left(name)  lead(isMe)
 //   const G = N.play(S)  -> { S, seat, leads, step(input) -> events, drawn(c) -> { x, z, yaw, vx, vz } }     read G.S again after every step. Without a table it simply plays alone
-// The words: ['ask',V,shift,to] ['open',V,shift,[ids],[ready]] ['in',V] ['no'] ['ready',0|1] ['out'] ['go',V,shift,seed,at,[ids]]
+// The words: ['ask',V,shift,to] ['open',V,shift,[ids],[ready]] ['in',V] ['no'] ['busy'] ['ready',0|1] ['out'] ['go',V,shift,seed,at,[ids]]
 //   ['p',e,have,tick,flags,[places],[presses]]  a follower: where I walked, and every press the leader has not confirmed yet
 //   ['s',e,base,id,tick,[confirmed],...parts]   the leader: what changed since the whole picture number `base` that everybody has; base 0: this is a whole picture
 import { VERSION, T, HZ, ROOM, FOOD_IDS, FOODS, DISH_IDS, SHIFTS, PEOPLE, stationsOf, cartAt } from './plan.js';
 import { create, step as rule, strike, target, act, jobAt, aimed, canThrow, placeCarts, wrap, HOT, STATS, FLOOR_MOST, outOf } from './rules.js';
 
-export const MOST = 1600, EACH = 20, FULL = 3000, SILENT = 3500, GONE = 6000, LIFE = 1000; // signs in one word; ms: between two words = EACH * people * people; whole pictures; the leader is silent; somebody is gone; a sign of life
+export const MOST = 1600, EACH = 20, FULL = 3000, SILENT = 3500, GONE = 6000, LIFE = 1000, AWAY = 12000, BEHIND = 60; // signs in one word; ms: between two words = EACH * people * people; whole pictures; the leader is silent; somebody is gone; a sign of life; how long a seat at the table is kept for a guest who is not on the line; steps that an old leader is behind when he has slept
 export const pace = n => Math.max(125, EACH * n * n);
 const int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b, list = (v, n) => Array.isArray(v) && v.length <= n, person = v => typeof v === 'string' && /^[a-z0-9]{4,16}$/.test(v), R100 = v => Math.round(v * 100) || 0, X0 = R100(ROOM[0]) - 50, X1 = R100(ROOM[2]) + 50, Z0 = R100(ROOM[1]) - 50, Z1 = R100(ROOM[3]) + 50, TICKS = 1e5;
 const place = (x, z, y) => int(x, X0, X1) && int(z, Z0, Z1) && int(y, -400, 400);
@@ -92,6 +92,7 @@ export function createTrail() {
   return {
     get empty() { return !L.length; },
     add(l, now, period) { // l: [{ t (steps), x, z, yaw }] old to new
+      if (L.length && l.length && l[l.length - 1].t < L[L.length - 1].t - 12) { L.length = 0; off = played = null; } // somebody else leads now and his clock is behind: begin afresh, else he would stand still until it has caught up
       const last = L.length ? L[L.length - 1].t : -1; for (const q of l) if (!L.length || q.t > L[L.length - 1].t) L.push(q); while (L.length > 40) L.shift(); const t = L[L.length - 1].t; if (t === last) return;
       const o = now - t * 1000 / HZ; off = off === null || o < off || o > off + 3000 ? o : off + (o - off) * 0.02; const want = Math.min(900, period * 1.2 + Math.min(200, Math.max(0, o - off) * 0.6)); late += (want - late) * (want > late ? 0.5 : 0.1);
     },
@@ -107,28 +108,35 @@ export function createTrail() {
 
 const DO = ['take', 'work', 'toss'], WANT = ['', 'take', 'put', 'plate', 'serve', 'bin'];
 export function createNet({ door, now, me = door.me, on = {}, random = Math.random }) {
-  let table = null, game = null, host = null, wait = null, credit = 3, clock = now(), sent = 0, gone = false; const tables = new Map(), asks = new Map();
+  let table = null, game = null, host = null, wait = null, credit = 3, clock = now(), beat = now(), sent = 0, gone = false; const tables = new Map(), asks = new Map(), mine_ = new Map(), stray = new Map(), miss = new Map(); // asks: who asked me, mine_: whom I asked, miss: since when a guest is not on the line
   const fresh = () => Array.from({ length: 8 }, () => String.fromCharCode(97 + Math.floor(random() * 26))).join(''), nameOf = id => (id === me ? '' : door.list().find(p => p.id === id)?.name || ''), many = () => Math.max(door.list().length + 1, game ? game.ids.length : 2);
   // all together at most 50 words a second, everybody who hears one counted: a small purse that fills up slowly. A press may borrow from it
   function purse() { const t = now(), d = t - clock; clock = t; if (d > 0) credit = Math.min(1.5, credit + d / pace(many())); return credit; }
   function say(a, id = table?.id, borrow = false) { if (!id) return false; const d = JSON.stringify(a); if (d.length > MOST) return false; purse(); if (borrow && credit < -3) return false; if (!door.send({ k: 'q', id, d })) return false; credit--; sent = now(); return true; }
-  const view = () => table && ({ id: table.id, host: table.host, mine: table.host === me, shift: table.shift, state: table.state, people: table.ids.map(i => ({ id: i, name: nameOf(i), ready: !!table.ready[i] })) }), tell = () => on.lobby?.(view());
+  const view = () => table && ({ id: table.id, host: table.host, mine: table.host === me, shift: table.shift, state: table.state, people: table.ids.map(i => ({ id: i, name: nameOf(i), ready: !!table.ready[i], away: miss.has(i) })) }), tell = () => on.lobby?.(view());
 
   // ------------------------------------------------ the table
   const board = () => { if (host) { host.at = now(); say(['open', VERSION, table.shift, table.ids, table.ids.map(i => (table.ready[i] ? 1 : 0))]); } };
   function begin(shift, seed, at, ids) { const names = ids.map(nameOf); table.state = 'play'; table.ids = ids; table.shift = shift; const seat = ids.indexOf(me); game = makeGame(ids, names, seat, shift, seed); on.go?.({ shift, seed, people: ids.length, seat, at, names }); }
   function lobby(P, id, a) {
     const k = a[0], t = now();
-    if (k === 'ask') { if (a.length !== 4 || a[1] !== VERSION || !int(a[2], 0, SHIFTS.length - 1) || a[3] !== me || table && table.state === 'play' || t - (asks.get(P.id) || -1e9) < 4000) return; asks.set(P.id, t); on.asked?.({ id: P.id, name: P.name }, a[2], id); return; }
+    if (k === 'ask') { if (a.length !== 4 || a[1] !== VERSION || !int(a[2], 0, SHIFTS.length - 1) || a[3] !== me || table?.id === id || t - (asks.get(P.id)?.t ?? -1e9) < 4000) return; asks.set(P.id, { t, id });
+      if (table && (table.state === 'play' || !host || table.ids.length > 1)) { if (!game || game.S?.ph !== 'over') say(['busy'], id); return; } if (!host) { on.asked?.({ id: P.id, name: P.name }, a[2], id); return; }
+      // I sit alone at a table of my own, waiting for somebody just like him: I go to him. When we asked each other the lowest name stays, and asks once more in case his ear missed it
+      const both = t - (mine_.get(P.id) ?? -1e9) < 60000; if (both && me < P.id) { say(['ask', VERSION, table.shift, P.id]); return; } tables.set(id, { id, shift: a[2], host: P.id, name: P.name, n: 1, till: t + 6000 }); sit(id, both); return; }
     if (k === 'open') {
       if (a.length !== 5 || a[1] !== VERSION || !int(a[2], 0, SHIFTS.length - 1) || !list(a[3], PEOPLE) || !a[3].length || !a[3].every(person) || new Set(a[3]).size !== a[3].length || a[3][0] !== P.id || !list(a[4], PEOPLE) || a[4].length !== a[3].length || !a[4].every(q => int(q, 0, 1))) return;
-      if (tables.size > 12 && !tables.has(id)) return; tables.set(id, { id, shift: a[2], host: P.id, name: P.name, n: a[3].length, till: t + 6000 }); if (!table || table.id !== id || table.host === me || table.state === 'play' || table.host && table.host !== P.id) return;
-      if (table.state === 'open' && !a[3].includes(me)) { if (t - wait.since > 6000) { table = null; wait = null; on.lobby?.(null); } return; } const old = JSON.stringify(view()); table.host = P.id; table.shift = a[2]; table.ids = a[3].slice(); table.ready = Object.fromEntries(a[3].map((q, i) => [q, a[4][i]])); wait.seen = t; if (a[3].includes(me)) { table.state = 'open'; if (!!table.ready[me] !== wait.ready && t - wait.said > 900) { wait.said = t; say(['ready', wait.ready ? 1 : 0]); } } if (JSON.stringify(view()) !== old) tell(); return;
+      if (tables.size > 12 && !tables.has(id)) return; tables.set(id, { id, shift: a[2], host: P.id, name: P.name, n: a[3].length, till: t + 6000 }); if (table?.id !== id && a[3].includes(me) && t - (stray.get(id) ?? -1e9) > 1500) { stray.set(id, t); say(['out'], id); } // he thinks I still sit there
+      if (!table || table.id !== id || table.host === me || table.state === 'play' || table.host && table.host !== P.id) return;
+      if (table.state === 'open' && !a[3].includes(me)) { wait.miss ||= t; wait.seen = t; if (t - wait.miss > AWAY || a[3].length >= PEOPLE) shut('gone'); else if (t - wait.said > 900) { wait.said = t; say(['in', VERSION]); } return; } const old = JSON.stringify(view()); table.host = P.id; table.shift = a[2]; table.ids = a[3].slice(); table.ready = Object.fromEntries(a[3].map((q, i) => [q, a[4][i]])); wait.seen = t; if (a[3].includes(me)) { wait.miss = 0; table.state = 'open'; if (!!table.ready[me] !== wait.ready && t - wait.said > 900) { wait.said = t; say(['ready', wait.ready ? 1 : 0]); } } if (JSON.stringify(view()) !== old) tell(); return;
     }
     if (k === 'go') { if (!table || table.id !== id || table.host !== P.id || table.host === me || table.state === 'play' || a.length !== 6 || a[1] !== VERSION || !int(a[2], 0, SHIFTS.length - 1) || !int(a[3], 0, 4294967295) || !Number.isFinite(a[4]) || !list(a[5], PEOPLE) || a[5].length < 2 || !a[5].every(person) || new Set(a[5]).size !== a[5].length || a[5][0] !== P.id || !a[5].includes(me)) return; wait = null; begin(a[2], a[3], Math.max(t, Math.min(t + 1500, a[4])), a[5].slice()); return; } // two clocks are never quite the same
+    if (k === 'out' && tables.get(id)?.host === P.id) tables.delete(id); if (k === 'out' && table && !host && table.id === id && table.host === P.id && table.state !== 'play') { shut('closed'); return; }
     if (!host || table.id !== id || table.state === 'play') return; const has = table.ids.includes(P.id);
-    if (k === 'in' && a[1] === VERSION) { if (!has && table.ids.length < PEOPLE) { table.ids.push(P.id); table.ready[P.id] = 0; tell(); } if (t - host.at > 300) board(); } else if (k === 'ready' && has && int(a[1], 0, 1)) { if (table.ready[P.id] !== a[1]) { table.ready[P.id] = a[1]; tell(); if (t - host.at > 200) board(); } } else if ((k === 'out' || k === 'no') && has) { table.ids = table.ids.filter(q => q !== P.id); delete table.ready[P.id]; tell(); board(); } else if (k === 'no') on.no?.({ id: P.id, name: P.name });
+    if (k === 'in' && a[1] === VERSION) { if (!has && table.ids.length < PEOPLE) { table.ids.push(P.id); table.ready[P.id] = 0; tell(); } if (t - host.at > 300) board(); } else if (k === 'ready' && has && int(a[1], 0, 1)) { if (table.ready[P.id] !== a[1]) { table.ready[P.id] = a[1]; tell(); if (t - host.at > 200) board(); } } else if ((k === 'out' || k === 'no') && has) { table.ids = table.ids.filter(q => q !== P.id); delete table.ready[P.id]; miss.delete(P.id); tell(); board(); } else if (k === 'no' || k === 'busy') on.no?.({ id: P.id, name: P.name }, k);
   }
+  function shut(why) { const n = table?.host ? nameOf(table.host) || tables.get(table.id)?.name || '' : ''; table = wait = null; on.lobby?.(null, why, n); }
+  function sit(id, ready) { api.join(id); if (ready) api.ready(true); }
   const stop = door.hear((P, m) => {
     if (gone || !m || m.k !== 'q' || !P || !person(P.id) || P.id === me || typeof m.id !== 'string' || !/^[a-z]{8}$/.test(m.id)) return; const a = open(m.d); if (!a) return;
     if (game && table && m.id === table.id && (a[0] === 'p' || a[0] === 's' || a[0] === 'out')) { const seat = game.ids.indexOf(P.id); if (seat >= 0) game.word(seat, a); return; } lobby(P, m.id, a);
@@ -136,7 +144,7 @@ export function createNet({ door, now, me = door.me, on = {}, random = Math.rand
 
   // ------------------------------------------------ the round
   function makeGame(ids, names, seat, shift, seed) {
-    const n = ids.length, heard = ids.map(() => now()), out = ids.map(() => false), away = ids.map(() => false), trails = [], fulls = new Map(), have = ids.map(() => []), queue = ids.map(() => []), ack = ids.map(() => 0), pulse = ids.map(() => ({ go: 0, run: 0 })); let S = null, epoch = 0, lead = 0, seen = now(), past = [], open = [], nr = 0, went = false, ran = false, goneTick = 0, whole = 0, lastFull = -1e9, urgent = false, extra = [], gap = [], places = [], ends = 0, started = false, repeat = null, stale = false, solo = false; // solo: I took over while I heard nobody. Maybe it was my own line: then I do not lead the others when I am back
+    const n = ids.length, heard = ids.map(() => now()), out = ids.map(() => false), away = ids.map(() => false), trails = [], fulls = new Map(), have = ids.map(() => []), queue = ids.map(() => []), ack = ids.map(() => 0), pulse = ids.map(() => ({ go: 0, run: 0 })); let S = null, epoch = 0, lead = 0, seen = now(), past = [], open = [], nr = 0, went = false, ran = false, goneTick = 0, whole = 0, lastFull = -1e9, urgent = false, extra = [], gap = [], places = [], ends = 0, started = false, repeat = null, stale = false, snap = false, solo = false; // solo: I took over while I heard nobody. Maybe it was my own line: then I do not lead the others when I am back
     const alive = s => s === seat || !out[s] && now() - heard[s] < GONE, others = () => ids.some((_, s) => s !== seat && alive(s)), leads = () => lead === seat;
     const trail = c => trails[c] || (trails[c] = createTrail()), owner = s => S.at[s], every = () => pace(many());
     const spots = l => l.flatMap(q => [q.t, R100(q.x), R100(q.z), R100(q.yaw)]);
@@ -152,9 +160,10 @@ export function createNet({ door, now, me = door.me, on = {}, random = Math.rand
         return;
       }
       if (a[0] !== 's' || a.length < 7 || !int(a[1], 0, 1e4) || !int(a[2], 0, 1e6) || !int(a[3], 0, 1e6) || !int(a[4], 0, TICKS)) return; const e = a[1];
+      if (solo && e < epoch && S.t - a[4] > BEHIND) { solo = false; lastFull = -1e9; urgent = true; if (away[s]) { away[s] = false; mayTake(); } return; } // he slept while I cooked on: what I did stays, and he hears it now
       if (!solo && (e < epoch || e === epoch && s > lead) || e > epoch + 9) return; // an old leader, or two at once: the lowest seat
       if (!list(a[5], PEOPLE) || a[5].length !== n || !a[5].every(q => int(q, 0, 1e5)) || a.length !== 7 + PARTS.length) return;
-      if (e !== epoch || s !== lead) { const was = leads(); solo = false; fulls.clear(); epoch = e; lead = s; gap = []; if (was) { open = []; past = []; for (let i = 0; i < n; i++) queue[i] = []; nr = a[5][seat]; S = { ...S, t: 0 }; on.lead?.(false); } } away[s] = false;
+      if (e !== epoch || s !== lead) { const was = leads(); solo = false; fulls.clear(); epoch = e; lead = s; gap = []; goneTick = 0; if (was) { open = []; past = []; for (let i = 0; i < n; i++) queue[i] = []; nr = a[5][seat]; snap = true; on.lead?.(false); } } away[s] = false;
       const base = a[2] ? fulls.get(a[2]) : null; seen = t; if (a[2] && !base) { stale = true; return; } const P = accept(a.slice(7), base, S.shift, S.cooks.length, n); if (!P) return; if (a[3]) { fulls.set(a[3], P); while (fulls.size > 4) fulls.delete(Math.min(...fulls.keys())); stale = true; }
       const w = a[6] === 0 ? null : where(a[6]); if (a[6] !== 0 && !w) return; if (w) trail(P.at[s]).add(w, t, every()); if (a[4] < goneTick && goneTick - a[4] < 400) return; goneTick = a[4]; a[5].forEach((q, i) => { ack[i] = Math.max(i === seat ? 0 : ack[i], q); }); correct(P, a[4], a[5][seat]);
     }
@@ -162,13 +171,14 @@ export function createNet({ door, now, me = door.me, on = {}, random = Math.rand
     function correct(P, tick, done) {
       const old = S, C0 = old.cooks[old.at[seat]]; open = open.filter(q => q.nr > done); let N = round(P, tick, old);
       if (N.ph !== 'play' || old.ph === 'over') { S = N; if (old.ph !== N.ph) extra.push(...news(old, N, seat)); if (N.ph === 'over') ends ||= now(); return; }
-      const ahead = old.t - tick; gap.push(ahead); if (gap.length > 8) gap.shift(); let to = ahead < 0 || ahead > 30 ? tick : old.t; if (gap.length === 8 && Math.min(...gap) > 2 && to === old.t) { to--; gap = gap.map(q => q - 1); } const todo = open.slice(), mine = N.cooks[N.at[seat]]?.by === seat;
+      const ahead = old.t - tick; gap.push(ahead); if (gap.length > 8) gap.shift(); let to = snap || ahead < 0 || ahead > 30 ? tick : old.t; snap = false; if (gap.length === 8 && Math.min(...gap) > 2 && to === old.t) { to--; gap = gap.map(q => q - 1); } const todo = open.slice(), mine = N.cooks[N.at[seat]]?.by === seat;
       while (N.t < to) { const t = N.t + 1, l = []; while (todo.length && todo[0].tick <= t) l.push(todo.shift().press); const h = past.find(q => q.t === t) || past[past.length - 1], i = inputs(true); i[seat] = h ? { pos: [h.x, h.z, h.yaw], go: h.go, more: l } : { more: l }; rule(N, i, true); } if (todo.length) strike(N, seat, todo.map(q => q.press));
       if (mine && C0 && C0.by === seat) { const C = N.cooks[N.at[seat]]; for (const k of ['x', 'z', 'vx', 'vz', 'yaw', 'dash', 'rest', 'still', 's', 'busy']) C[k] = C0[k]; if (C.busy && !jobAt(N, N.at[seat], C.s)) C.busy = 0; if (!C.busy && C.s >= -1) C.s = target(N, N.at[seat]); if (N.roll > 0 && N.roll < 1) { const o = outOf(N, C.x, C.z); C.x = o[0]; C.z = o[1]; } }
       extra.push(...news(old, N, seat)); if (mine && C0.by === seat && code(C0.hold) !== code(N.cooks[N.at[seat]].hold) && old.at[seat] === N.at[seat] && (C0.hold || {}).k !== (N.cooks[N.at[seat]].hold || {}).k) extra.push({ e: 'no', c: N.at[seat], s: C0.s }); S = N; // a friend was first
     }
     function inputs(quiet) { const l = []; for (let s = 0; s < n; s++) { if (s === seat || away[s]) continue; const p = trail(S.cooks.length === n ? s : S.at[s]).at(now()); if (!p) continue; l[s] = { pos: [p.x, p.z, p.yaw] }; if (!quiet && leads()) { l[s].go = pulse[s].go; l[s].run = pulse[s].run; pulse[s] = { go: 0, run: 0 }; if (queue[s].length) { l[s].more = queue[s].map(q => ({ ...q, late: Math.max(1, Math.min(12, S.t - q.tick)) })); ack[s] += queue[s].length; queue[s] = []; urgent = true; } } } return l; }
     function lost(s) { if (away[s]) return; away[s] = true; on.left?.(names[s]); if (!S) return; if (s === lead && lead !== seat) { seen = now() - SILENT; } else if (leads()) mayTake(); }
+    function slept(ms) { const t = now(); seen = Math.min(t, seen + ms); heard.forEach((v, i) => { heard[i] = Math.min(t, v + ms); }); stale = true; } // it was me who heard nothing, not they who said nothing
     function takeLead() { const old = lead; solo = !ids.some((_, s) => s !== seat && !out[s] && now() - heard[s] < SILENT); epoch++; lead = seat; away[old] = true; if (!out[old] && names[old] !== undefined) on.left?.(names[old]); fulls.clear(); have.forEach((_, i) => { have[i] = []; }); whole = 0; lastFull = -1e9; open = []; past = []; for (let i = 0; i < n; i++) queue[i] = []; mayTake(); on.lead?.(true); urgent = true; }
     function watch() {
       const t = now(); if (!S || S.ph === 'over') return; for (let s = 0; s < n; s++) if (s !== seat && !away[s] && s !== lead && t - heard[s] > GONE) lost(s);
@@ -198,28 +208,29 @@ export function createNet({ door, now, me = door.me, on = {}, random = Math.rand
       }
       places = trace(places); if (extra.length) { ev.push(...extra); extra = []; } pump(); return ev;
     }
-    return { ids, word, pump, get S() { return S; }, set S(v) { S = v; }, seat, get leads() { return leads(); }, step, repeats(a) { repeat = { a, at: now() + 300, left: 12, ok: ids.map(() => false) }; const w = word; this.word = (s, m) => { if (repeat) repeat.ok[s] = true; w(s, m); }; }, get epoch() { return epoch; },
+    return { ids, word, pump, slept, get waking() { return !!S && S.ph === 'play' && !leads() && now() - seen > 1300; }, get S() { return S; }, set S(v) { S = v; }, seat, get leads() { return leads(); }, step, repeats(a) { repeat = { a, at: now() + 300, left: 12, ok: ids.map(() => false) }; const w = word; this.word = (s, m) => { if (repeat) repeat.ok[s] = true; w(s, m); }; }, get epoch() { return epoch; },
       drawn(c) { const C = S.cooks[c]; if (C.by === seat || c === S.at[seat]) return { x: C.x, z: C.z, yaw: C.yaw, vx: C.vx, vz: C.vz }; return trails[c]?.at(now()) || { x: C.x, z: C.z, yaw: C.yaw, vx: 0, vz: 0 }; }, bye() { say(['out']); } };
   }
   const alone = S => ({ S, seat: 0, leads: true, step: input => rule(S, [input]), drawn: c => { const C = S.cooks[c]; return { x: C.x, z: C.z, yaw: C.yaw, vx: C.vx, vz: C.vz }; } });
 
-  return {
+  const api = {
     get table() { return view(); }, get tables() { const t = now(); return [...tables.values()].filter(q => q.till > t && q.host !== me).map(({ id, shift, host: h, name, n }) => ({ id, shift, host: h, name, n })); }, get game() { return game; },
     open(shift = 0) { if (table) this.leave(); table = { id: fresh(), host: me, shift, ids: [me], ready: { [me]: 1 }, state: 'open' }; host = { at: 0 }; board(); tell(); return table.id; },
-    ask(id) { if (!table) this.open(0); if (table.host !== me || table.state !== 'open' || !person(id) || table.ids.length >= PEOPLE) return false; return say(['ask', VERSION, table.shift, id]); },
-    join(id) { if (typeof id !== 'string' || !/^[a-z]{8}$/.test(id)) return false; if (table) this.leave(); const k = tables.get(id); table = { id, host: k?.host || '', shift: k?.shift || 0, ids: k ? [k.host] : [], ready: {}, state: 'join' }; wait = { since: now(), seen: now(), said: now(), ready: false }; say(['in', VERSION]); tell(); return true; },
+    ask(id) { if (!table) this.open(0); if (table.host !== me || table.state !== 'open' || !person(id) || table.ids.length >= PEOPLE) return false; const t = now(), q = asks.get(id); if (q && t - q.t < 24000 && table.ids.length === 1 && tables.get(q.id)?.till > t && t - (mine_.get(id) ?? -1e9) > 60000) { sit(q.id, true); return true; } mine_.set(id, t); return say(['ask', VERSION, table.shift, id]); }, // he asked me first: then I just come
+    join(id) { if (typeof id !== 'string' || !/^[a-z]{8}$/.test(id)) return false; if (table) this.leave(); const k = tables.get(id); table = { id, host: k?.host || '', shift: k?.shift || 0, ids: k ? [k.host] : [], ready: {}, state: 'join' }; wait = { seen: now(), said: now(), miss: 0, ready: false }; say(['in', VERSION]); tell(); return true; },
     no(id) { return typeof id === 'string' && /^[a-z]{8}$/.test(id) && say(['no'], id); },
     ready(yes = true) { if (!table || table.state === 'play') return; if (table.host === me) { table.ready[me] = yes ? 1 : 0; board(); } else { wait.ready = !!yes; wait.said = now(); say(['ready', yes ? 1 : 0]); } tell(); },
     set(shift) { if (!host || table.state !== 'open' || !int(shift, 0, SHIFTS.length - 1)) return; table.shift = shift; board(); tell(); },
-    get can() { return !!host && table.state === 'open' && table.ids.length > 1 && table.ids.every(i => i === me || table.ready[i]); },
+    get can() { return !!host && table.state === 'open' && table.ids.length > 1 && table.ids.every(i => i === me || table.ready[i] && !miss.has(i)); },
     start() { if (!this.can) return false; const seed = Math.floor(random() * 4294967295), at = Math.round(now() + 1500), a = ['go', VERSION, table.shift, seed, at, table.ids.slice()]; host = null; say(a); begin(table.shift, seed, at, table.ids.slice()); game.repeats(a); return true; },
-    leave() { if (!table) return; say(['out']); table = host = wait = game = null; },
+    leave() { if (!table) return; say(['out']); table = host = wait = game = null; miss.clear(); },
     play(S) { if (!game) return alone(S); const G = game; G.S = S; return G; },
     update() { // every picture
-      if (gone) return; const t = now(); purse(); for (const [k, q] of tables) if (q.till < t) tables.delete(k); if (game) { game.pump(); return; } if (!table) return;
-      if (host && t - host.at > 2000) { const here = new Set(door.list().map(p => p.id)), n = table.ids.length; table.ids = table.ids.filter(i => i === me || here.has(i)); if (table.ids.length !== n) tell(); board(); } if (wait) { if (table.state === 'join' && t - wait.said > 1500) { wait.said = t; say(['in', VERSION]); } if (t - wait.seen > 10000) { table = wait = null; on.lobby?.(null); } }
+      if (gone) return; const t = now(), nap = t - beat; beat = t; if (nap > 1000) { if (wait) { wait.seen += nap; if (wait.miss) wait.miss += nap; } game?.slept(nap); } purse(); for (const [k, q] of tables) if (q.till < t) tables.delete(k); if (game) { game.pump(); return; } if (!table) return;
+      if (host && t - host.at > 2000) { const here = new Set(door.list().map(p => p.id)), was = JSON.stringify(view()); for (const i of table.ids) if (i !== me) { if (here.has(i)) miss.delete(i); else if (!miss.has(i)) miss.set(i, t); else if (t - miss.get(i) > AWAY) { miss.delete(i); delete table.ready[i]; table.ids = table.ids.filter(q => q !== i); } } if (JSON.stringify(view()) !== was) tell(); board(); } if (wait) { if (table.state === 'join' && t - wait.said > 1500) { wait.said = t; say(['in', VERSION]); } if (t - wait.seen > 10000) shut('gone'); }
     },
     dispose() { if (gone) return; this.leave(); gone = true; stop?.(); tables.clear(); },
   };
+  return api;
 }
 export { create };

@@ -4,6 +4,7 @@
 //   sheet({ shift, stars, people, line })      lobby({ host, shift, people: [{ id, name, ready, me, host }], others: [{ id, name, asked }] })      asked({ name, shift } | null)
 //   update(S, c, lens, dt)  c: the cook you steer      event(ev, S)      read() -> { sx, sy, take, work, dash, toss, aim, swap }  sx right, sy up on the glass
 //   result(r, { shift, names, mine, best, next, friends, host })      said(name): he left      waits({ name, shift } | null): on the result, a friend already sits at the next table      coinAt() -> [x, y]      count(n)  0: go      hide()      dispose()
+//   finds(): my phone slept and waits for the picture of the others
 //   on: shift(i) alone() friends() ask(id) ready(v) start() join(v) again() next() stop() sound(name, n)
 import * as icons from './pictures.js';
 import { CSS } from './hud_look.js';
@@ -24,7 +25,7 @@ export function places(W, H, e, touch) {
   if (wide) {
     const r = touch ? Math.max(e.r, 40) : Math.max(e.r, 14), b = Math.max(e.b, touch ? 6 : 16), cw = touch ? 98 : 136, y = H - b; o.top = [W - Math.max(e.r, touch ? 8 : 14) - cw, Math.max(6, t), cw];
     o.take = [W - r - 42, y - 43, 42]; o.work = [W - r - 42, y - 137, 30]; o.toss = [W - r - 42, y - 203, 23]; o.dash = [W - r - 113, y - 19 + (b > 6 ? 0 : -8), 27]; o.swap = [W - r - 108, y - 103, 22];
-    o.x = [o.top[0] + cw - 32, o.top[1] + (touch ? 52 : 74)]; const x0 = o.cards[0] + 5 * (c.w + c.gap) + 8; o.tip = [x0, Math.max(6, t), o.top[0] - 8 - x0]; o.rest = [l + 62, y - 82];
+    o.x = [o.top[0] + cw - 32, o.top[1] + (touch ? 52 : 74)]; const x0 = o.cards[0] + 5 * (c.w + c.gap) + 8; o.tip = touch ? [l, o.cards[1] + c.h + 12, 172] : [x0, Math.max(6, t), o.top[0] - 8 - x0]; o.rest = [l + 62, y - 82];
   } else {
     const r = Math.max(e.r, 0), y = H - e.b, x = W - r; o.take = [x - 64, y - 72, 46]; o.work = [x - 64, y - 166, 31]; o.dash = [x - 138, y - 42, 28]; o.toss = [x - 138, y - 120, 24]; o.swap = [x - 210, y - 42, 26];
     o.top = [x - 92, t + 6, 84]; o.x = [x - 40, t + 75]; o.tip = [8, t + 6 + c.h + 6, W - 56]; o.rest = [Math.max(e.l, 0) + 78, y - 92];
@@ -51,7 +52,7 @@ export function createHud(X) {
   const finger = () => X.touch ?? (!!win.matchMedia?.('(pointer: coarse)').matches || root.classList.contains('is-touch'));
   function place() {
     W = layer.clientWidth || win.innerWidth; H = layer.clientHeight || win.innerHeight; edge = inset(); touch = finger(); P = places(W, H, edge, touch); small = !touch && W < H; // a narrow window of a PC: no room for buttons, one line with the keys
-    layer.classList.toggle('is-pc', !touch); layer.classList.toggle('is-tall', W < H); put(cards, ...P.cards); cards.style.fontSize = P.card.h / 6 + 'px'; put(top, P.top[0], P.top[1]); top.style.width = P.top[2] + 'px'; put(cross, ...P.x); put(tip, P.tip[0], P.tip[1]); tip.style.width = P.tip[2] + 'px';
+    layer.classList.toggle('is-pc', !touch); layer.classList.toggle('is-tall', W < H); tip.classList.toggle('is-side', touch && W >= H); put(cards, ...P.cards); cards.style.fontSize = P.card.h / 6 + 'px'; put(top, P.top[0], P.top[1]); top.style.width = P.top[2] + 'px'; put(cross, ...P.x); put(tip, P.tip[0], P.tip[1]); tip.style.width = P.tip[2] + 'px';
     for (const k of BUTTONS) { const [x, y, r] = P[k], e = B[k].e; B[k].at = P[k]; put(e, x - r, y - r); e.style.width = e.style.height = 2 * r + 'px'; e.style.fontSize = r + 'px'; e.hidden = small; B[k].kbd.hidden = touch; } keys.hidden = !small; put(keys, 0, H - 24 - edge.b); rest();
     for (const q of deck.values()) seat(q);
   }
@@ -169,8 +170,8 @@ export function createHud(X) {
   function enter(S) { shut(); mode_('play'); clearDeck(); points = ptsShown = 0; ptsN.textContent = '0'; sec = -1; comboNow = 0; news = null; if (now) B[POINT[now]]?.e.classList.remove('is-tip'); now = null; walked = 0; write(''); two = !!S && S.cooks.filter(q => q.by === S.cooks[0].by).length > 1 && S.people === 1; for (const k of BUTTONS) for (const c of ['is-down', 'is-hit', 'is-tip']) B[k].e.classList.remove(c); place(); }
   const shut = () => { back?.remove(); back = null; sheetKey = ''; };
   let stopQ = null; const shutQ = () => { stopQ?.remove(); stopQ = null; };
-  function leave() { // the cross and Escape: only with friends one question comes first
-    if (mode === 'play' && (S0?.people || 1) > 1 && S0?.ph !== 'over') { if (stopQ) return shutQ(); stopQ = make('kt-stopq', `<b>${w('stopq')}</b><button type="button" class="kt-small is-soft" data-k="on">${w('stopno')}</button><button type="button" class="kt-small" data-k="stop">${w('stopyes')}</button>`); stopQ.style.right = W - P.x[0] - 32 + 'px'; stopQ.style.top = P.x[1] + 'px'; play.append(stopQ); return; }
+  function leave() { // the cross and Escape: one question comes first, a thumb slips easily
+    if (mode === 'play' && S0?.ph !== 'over') { if (stopQ) return shutQ(); stopQ = make('kt-stopq', `<b>${w('stopq')}</b><button type="button" class="kt-small is-soft" data-k="on">${w('stopno')}</button><button type="button" class="kt-small" data-k="stop">${w('stopyes')}</button>`); stopQ.style.right = W - P.x[0] - 32 + 'px'; stopQ.style.top = P.x[1] + 'px'; play.append(stopQ); return; }
     tell('sound', 'tap'); tell('stop');
   }
   function sheet_(m, cls, html, key_) { // a sheet that is drawn again keeps what was scrolled and what had the focus
@@ -184,16 +185,16 @@ export function createHud(X) {
   function sheet(o) {
     if (!o) { if (mode === 'sheet') hide(); return; } if (o !== O) looking = -1; O = o; const st_ = o.stars || {}, i = looking >= 0 ? looking : o.shift, ok = opens(i, st_), s = SHIFTS[i];
     sheet_('sheet', 'kt-sheet', head(w('title'), 'hat') + `<div class="kt-shifts">${SHIFTS.map((q, k) => { const open = opens(k, st_); return `<button type="button" data-k="shift" data-v="${k}" class="${k === i ? 'is-on ' : ''}${open ? '' : 'is-shut'}" aria-pressed="${k === i}" aria-label="${k + 1}. ${name(q.name)}"><span class="kt-pl">${svg(open ? SHOW[k] : 'lock')}</span>${stars_(st_[q.id] | 0)}</button>`; }).join('')}</div>
-      <div class="kt-about"><h3>${i + 1}. ${name(s.name)}</h3><p>${ok ? name(s.tip) : w('locked')}</p>${dishes(i)}</div>
-      <div class="kt-two">${btn('friends', `${w('friends')}<small>${w('friends2')}</small>`, 'kt-go', ok && o.line !== false ? '' : 'disabled')}${btn('alone', `${w('alone')}<small>${w('alone2')}</small>`, 'kt-go is-hot', ok ? 'data-main' : 'disabled')}</div>`, JSON.stringify([o, looking]));
+      <div class="kt-about">${o.note ? `<p class="kt-note" role="status">${esc(o.note)}</p>` : ''}<h3>${i + 1}. ${name(s.name)}</h3><p>${ok ? name(s.tip) : w('locked')}</p>${dishes(i)}</div>
+      <div class="kt-two">${btn('friends', `${w('friends')}<small>${o.wait ? esc(w('waits', { n: o.wait.name, s: say(SHIFTS[o.wait.shift]?.name || s.name, lang) })) : w('friends2')}</small>`, 'kt-go', (ok || o.wait) && o.line !== false ? '' : 'disabled')}${btn('alone', `${w('alone')}<small>${w('alone2')}</small>`, 'kt-go is-hot', ok ? 'data-main' : 'disabled')}</div>`, JSON.stringify([o, looking]));
   }
   function lobby(o) {
-    if (!o) { if (mode === 'lobby') hide(); return; } const l = o.people || [], me = l.find(q => q.me), all = l.length > 1 && l.every(q => q.ready || q.host), host = l.find(q => q.host)?.name || '…', s = SHIFTS[o.shift] || SHIFTS[0], seats = Array.from({ length: Math.max(l.length, 4) }, (_, i) => l[i]);
-    const row = (q, i) => (q ? `<div class="kt-line" style="--c:${colors[i]}"><i></i><b>${esc(q.me ? w('you') : q.name)}</b><small>${q.ready || q.host ? '' : w('isnot')}</small>${q.ready || q.host ? svg('tick') : svg('clock')}</div>` : `<div class="kt-line is-free"><i></i><b>${w('free')}</b></div>`);
-    const others = l.length < 4 ? (o.others || []) : [], ask = others.length ? others.map(q => `<div class="kt-line"><b>${esc(q.name)}</b>${btn('ask', q.asked ? w('asked') : w('ask'), 'kt-small' + (q.asked ? ' is-soft' : ''), `data-v="${esc(q.id)}" ${q.asked ? 'disabled' : ''}`)}</div>`).join('') : l.length < 2 ? `<p style="padding-top:9px">${w('nobody')}</p>` : '';
-    sheet_('lobby', 'kt-lobby', head(w('friends'), 'hat') + `<div class="kt-turn">${o.host ? btn('shift', '', '', `data-v="${o.shift - 1}" aria-label="${o.shift}" ${o.shift > 0 ? '' : 'disabled'}`) : ''}<div><h3>${o.shift + 1}. ${name(s.name)}</h3><p>${name(s.tip)}</p></div>${o.host ? btn('shift', '', '', `data-v="${o.shift + 1}" aria-label="${o.shift + 2}" ${SHIFTS[o.shift + 1] && (!O?.stars || opens(o.shift + 1, O.stars)) ? '' : 'disabled'}`) : ''}</div>
+    if (!o) { if (mode === 'lobby') hide(); return; } const l = o.people || [], me = l.find(q => q.me), all = l.length > 1 && l.every(q => !q.away && (q.ready || q.host)), host = l.find(q => q.host)?.name || '…', s = SHIFTS[o.shift] || SHIFTS[0], seats = Array.from({ length: Math.max(l.length, 4) }, (_, i) => l[i]);
+    const row = (q, i) => (q ? `<div class="kt-line" style="--c:${colors[i]}"><i></i><b>${esc(q.me ? w('you') : q.name)}</b><small>${q.away ? w('isaway') : q.ready || q.host ? '' : w('isnot')}</small>${!q.away && (q.ready || q.host) ? svg('tick') : svg('clock')}</div>` : `<div class="kt-line is-free"><i></i><b>${w('free')}</b></div>`);
+    const others = l.length < 4 ? (o.others || []) : [], ask = others.length ? others.map(q => `<div class="kt-line"><b>${esc(q.name)}</b>${q.say ? `<small>${w('a_' + q.say)}</small>` : ''}${btn('ask', q.asked ? w('asked') : w('ask'), 'kt-small' + (q.asked ? ' is-soft' : ''), `data-v="${esc(q.id)}" ${q.asked ? 'disabled' : ''}`)}</div>`).join('') : l.length < 2 ? `<p style="padding-top:9px">${w('nobody')}</p>` : '';
+    sheet_('lobby', 'kt-lobby', head(w('friends'), 'hat') + `<div class="kt-turn">${o.host ? btn('shift', '', '', `data-v="${o.shift - 1}" aria-label="${o.shift}" ${o.shift > 0 ? '' : 'disabled'}`) : ''}<div><h3>${o.shift + 1}. ${name(s.name)}</h3><p>${name(s.tip)}</p></div>${o.host ? btn('shift', '', '', `data-v="${o.shift + 1}" aria-label="${o.shift + 2}" ${SHIFTS[o.shift + 1] && opens(o.shift + 1, o.stars || O?.stars || {}) ? '' : 'disabled'}`) : ''}</div>
       <div class="kt-cols"><div>${seats.map(row).join('')}</div><div class="kt-ask">${ask}</div></div><p style="text-align:center;margin-top:8px">${o.host ? (l.length > 1 ? w('waitall') : w('waitmore')) : esc(w('waithost', { n: host }))}</p>
-      <div class="kt-two">${o.host ? btn('start', w('start'), 'kt-go is-hot', all ? 'data-main' : 'disabled') : btn('ready', w(me?.ready ? 'notready' : 'ready'), 'kt-go ' + (me?.ready ? 'is-soft' : 'is-hot'), `data-v="${me?.ready ? 0 : 1}" data-main`)}</div>`, JSON.stringify([o, O?.stars]));
+      <div class="kt-two">${o.host ? btn('start', w('start'), 'kt-go is-hot', all ? 'data-main' : 'disabled') : btn('ready', w(me?.ready ? 'notready' : 'ready'), 'kt-go ' + (me?.ready ? 'is-soft' : 'is-hot'), `data-v="${me?.ready ? 0 : 1}" data-main`)}</div>`, JSON.stringify(o));
   }
 
   // ---------------------------------------------------------------- after it: the coins are counted, the stars land one by one. No minus, nobody was worse
@@ -224,7 +225,7 @@ export function createHud(X) {
 
   function hide() { stopResult(); shut(); shutQ(); mode_('none'); clearTimeout(countT); count_.hidden = true; clearDeck(); write(''); news = now = null; for (const e of pops) e.classList.remove('is-on'); S0 = L0 = null; }
   return {
-    root: layer, icons, on, sheet, lobby, asked, count, update, event, read, result, waits, hide, said: n => tellAll(w('left', { n }), 'hat', 3, false), coinAt: () => (P ? [P.top[0] + 16, P.top[1] + (touch ? 34 : 45)] : [W - 60, 30]),
+    root: layer, icons, on, sheet, lobby, asked, count, update, event, read, result, waits, hide, said: n => tellAll(w('left', { n }), 'hat', 3, false), finds: () => tellAll(w('again_'), 'clock', 0.4, false), coinAt: () => (P ? [P.top[0] + 16, P.top[1] + (touch ? 34 : 45)] : [W - 60, 30]),
     get mode() { return mode; }, get screen() { return { W, H, inset: edge, touch }; }, get known() { return known; }, get aiming() { return !!aim; },
     dispose() { if (dead) return; hide(); asked(null); dead = true; for (const k of ['keydown', 'keyup']) win.removeEventListener(k, key, true); win.removeEventListener('blur', blur); win.removeEventListener('resize', sized); doc.removeEventListener('visibilitychange', blur); layer.remove(); for (const k in on) delete on[k]; },
   };
