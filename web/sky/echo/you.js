@@ -1,7 +1,7 @@
-// WOLKENTUIN: the page about you. Two sides. Gear: places round your figure, one paper beside it: what you have for a place, trying it
+// WOLKENTUIN: the page Equipment. Nothing about skills here: those have a page of their own (skills.js). Two sides. Gear: places round your figure, one paper beside it: what you have for a place, trying it
 // on at once, comparing, putting it on. Clothes: how you look. Trying on is only on this phone; the service decides what you wear.
 //   createYou(ctx) -> { html(), around(), after(sheet), tap(data), open(focus), leave(), changed(), frame(dt), dot() }   ctx: echo/book.js
-//   open({ place, item }) | open('sword3') | open('wear')      around(): the two rows of places beside the figure
+//   open({ place, item, kind }) | open('sword3') | open('wear')      around(): the two rows of places beside the figure
 import { esc, ring } from '../ui.js';
 import { PEOPLE, UMBRELLA_COLOURS } from '../people.js';
 import { PERSON, found } from './rules/treasures.js';
@@ -12,9 +12,10 @@ import { ITEMS, SLOTS, RARITY, statsOf, titleOf, changeHero, nextXP, goalFor, go
 import { STEPS, TRICKS } from './rules/forge.js';
 import { recentFinds } from '../combat/recent.js'; // FINDS
 import { GIANT } from './rules/giants.js';
-import { HANDS, canShield } from './rules/spells.js';
+import { HANDS, KINDS, canShield } from './rules/spells.js';
 import { SKILLS, REACTIONS } from '../combat/rt_skills.js';
 import { skillArt } from '../combat/glyph.js';
+import { kindSign } from './kind_art.js';
 import { itemArt, paintItems, warmItems } from './item_art.js';
 import { createMirror } from '../own/mirror.js'; // your own hero
 import { personCard, dress } from './own_spells.js'; // whose spells are whose
@@ -36,16 +37,20 @@ export function changes(before, after, most = 3) {
   return STATS.map(k => [k, after[k], after[k] - before[k]]).filter(q => Math.abs(q[2]) > 4e-4).sort((a, b) => weight(b) - weight(a)).slice(0, most);
 }
 const weight = ([k, , d]) => Math.abs(d) / (k === 'hp' ? 100 : k === 'critDamage' ? 1.5 : 1);
-// newest first, then the best; what was taken apart at the end
-export function listFor(h, place, seen) {
-  const kind = kindOf(place), n = id => (seen && !seen.includes(id) ? 1 : 0), all = [...new Set([...h.bag, ...h.found])].filter(id => ITEMS[id]?.slot === kind), at = id => h.bag.indexOf(id);
-  return all.sort((a, b) => h.bag.includes(b) - h.bag.includes(a) || n(b) - n(a) || ITEMS[b].rarity - ITEMS[a].rarity || at(b) - at(a));
+// One number for how good a thing is, by what it adds. Only for the order and the small arrows
+export const scoreOf = (h, id) => Object.entries(statsOfItem(h, id)).reduce((n, [k, v]) => n + (STATS.includes(k) ? v / (k === 'hp' ? 100 : k === 'critDamage' ? 1.5 : 1) : 0), 0);
+// Is this one better than that one? The same kind: by what it adds. A bow beside a sword cannot be measured like that: there by how rare it is
+export const better = (h, a, b) => (ITEMS[a].family === ITEMS[b].family ? scoreOf(h, a) - scoreOf(h, b) : ITEMS[a].rarity - ITEMS[b].rarity);
+// the best first; what was taken apart at the end
+export function listFor(h, place) {
+  const kind = kindOf(place), S = {}, n = id => (S[id] ??= scoreOf(h, id)), all = [...new Set([...h.bag, ...h.found])].filter(id => ITEMS[id]?.slot === kind), at = id => h.bag.indexOf(id);
+  return all.sort((a, b) => h.bag.includes(b) - h.bag.includes(a) || (kind === 'weapon' && ITEMS[b].rarity - ITEMS[a].rarity) || (Math.abs(n(b) - n(a)) > 1e-6 ? n(b) - n(a) : 0) || ITEMS[b].rarity - ITEMS[a].rarity || at(b) - at(a));
 }
 
 export function createYou(ctx) {
   const { store, save, t, zh, icon, audio, hooks, say } = ctx, S = () => store.state, H = ctx.hero, of = q => t.of(q), nl = s => s;
   const num = (k, n) => (k === 'hp' ? String(Math.round(n)) : nl(String(Math.round(n * 1000) / 10)) + '%'), kind = f => say('kind.' + f);
-  let side = 'gear', place = null, item = null, more = false, sure = false, busy = false, ask = '', shut = '', back = 0, glow = '', keepSeen = false, making = false, turned = 0;
+  let side = 'gear', place = null, item = null, more = false, sure = false, busy = false, ask = '', shut = '', back = 0, glow = '', keepSeen = false, making = false, turned = 0, only = '';
   const can = h => h.v >= 2, makes = (h, k) => (can(h) ? Object.keys(ITEMS).filter(id => ITEMS[id].slot === kindOf(k) && !h.found.includes(id) && !h.bag.includes(id) && goalFor(h, id)).sort((a, b) => ITEMS[a].rarity - ITEMS[b].rarity) : []); // what you never had and can work towards
   if (!save.seen) save.see?.(H().found); // who played before this page was there does not get a red dot on everything he has
   const fresh = id => !!save.seen && !save.seen.includes(id), worn = (h, id) => Object.keys(h.gear).find(k => h.gear[k] === id), both = h => HANDS[ITEMS[h.gear.weapon]?.family] === 2;
@@ -63,7 +68,6 @@ export function createYou(ctx) {
   const around = () => (side !== 'gear' ? '' : `<div class="you-col is-left" role="group" aria-label="${esc(say('you.places'))}">${LEFT.map(spot).join('')}</div><div class="you-col is-right" role="group">${RIGHT.map(spot).join('')}</div>`);
 
   // ------------------------------------------------------------ the paper
-  const four = l => `<div class="you-four">${l.map(id => { const s = SKILLS[id]; return s ? `<button type="button" data-skill="${id}" aria-label="${esc(zh ? s.zh : s.name)}">${skillArt(s)}</button>` : ''; }).join('')}</div>`;
   const line = (k, v, d) => `<p class="you-line"><span>${esc(say('stat.' + k))}</span><b>${esc(v)}</b>${d == null ? '' : `<em class="${d > 0 ? 'up' : 'down'}">${d > 0 ? '▲' : '▼'} ${esc(num(k, Math.abs(d)))}</em>`}</p>`;
   const tabs = () => `<div class="you-tabs" role="tablist">${[['gear', 'you.gear'], ['wear', 'you.wear']].map(([k, w]) => `<button type="button" role="tab" data-side="${k}" aria-selected="${side === k}">${esc(say(w))}</button>`).join('')}</div>`;
   // the one thing you work towards, as a thin line that fills up. Tap it and you stand before it
@@ -73,16 +77,18 @@ export function createYou(ctx) {
   function start() {
     const h = H(), s = statsOf(h), w = ITEMS[h.gear.weapon], q = !both(h) && ITEMS[h.gear.offhand], hand = (i, k) => `<button type="button" class="you-hand" data-place="${k}">${itemArt(i.id)}<span>${esc(of(i.name))}</span></button>`, quest = ctx.bosses?.() ? { 0: 'quest.0', 1: 'quest.1', 3: 'quest.3' }[h.quest] : null;
     return `${tabs()}<div class="you-in sky-roll"><div class="you-name"><div><h1>${esc(t('who.' + save.look.who))}</h1><p>${esc(of(titleOf(h)))}</p></div>${ring(h.level, h.level >= 60 ? 1 : h.xp / (h.next || nextXP(h.level) || 1), 'var(--jade)', t('level', { k: h.level }))}</div>
-      ${['hp', 'attack', 'defence'].map(k => line(k, num(k, s[k]))).join('')}
+      <p class="you-small you-hint">${esc(say('you.hint'))}</p>${['hp', 'attack', 'defence'].map(k => line(k, num(k, s[k]))).join('')}
       ${aim(h)}<h2>${esc(say('you.hands'))}${handsArt(both(h), q)}<small>${esc(say(both(h) ? 'you.two' : 'you.one'))}</small></h2><div class="you-in-hands">${hand(w, 'weapon')}${q ? hand(q, 'offhand') : ''}</div>
-      <h2>${esc(say('you.four', { w: kind(w.family) }))}</h2>${four(s.skills)}
       ${lately(h)}${h.sovereign ? `<label class="sky-line"><span>${esc(say('you.storm'))}</span><input type="checkbox" role="switch" data-form ${h.form ? 'checked' : ''}><i class="sky-switch"></i></label>` : ''}
       ${quest ? `<p class="you-small">${esc(say(quest))}</p>` : ''}${h.discoveries?.length ? `<p class="you-small">${esc(say('you.reactions'))} ${h.discoveries.length}/${Object.keys(REACTIONS).length} · ${esc(h.discoveries.filter(k => REACTIONS[k]).map(k => of(REACTIONS[k])).join(' · '))}</p>` : ''}</div>`;
   }
+  // the signs above your weapons: every kind you have (or can make) with how many. Tap one: only those. Tap it again: all of them
+  function signs(L) { const n = Object.fromEntries(KINDS.map(k => [k, L.filter(id => ITEMS[id].family === k).length])), K = KINDS.filter(k => n[k]); return K.length < 2 ? '' : `<div class="you-kinds${K.length > 7 ? ' is-many' : ''}" role="group" aria-label="${esc(say('you.kinds'))}">${K.map(k => `<button type="button" data-kind="${k}" aria-pressed="${only === k}" aria-label="${esc(kind(k))}, ${n[k]}" title="${esc(kind(k))}">${kindSign(k)}<small>${n[k]}</small></button>`).join('')}</div>`; }
+  const arrow = (h, id) => { const w = h.gear[place]; if (!w || w === id || worn(h, id) || !h.bag.includes(id)) return ''; const d = better(h, id, w); return Math.abs(d) < 1e-6 ? '' : `<i class="you-arrow ${d > 0 ? 'up' : 'down'}">${d > 0 ? '▲' : '▼'}</i>`; };
   function pick() {
-    const h = H(), W = makes(h, place); if (!W.length && !(item && ITEMS[item] && !h.found.includes(item))) making = false; const L = making ? W : listFor(h, place, save.seen), own = L.filter(id => h.bag.includes(id)).length; if (!L.includes(item)) item = h.gear[place] || L[0] || null;
+    const h = H(), W = makes(h, place); if (!W.length && !(item && ITEMS[item] && !h.found.includes(item))) making = false; const all = making ? W : listFor(h, place), row = place === 'weapon' ? signs(all) : ''; if (only && !(row && all.some(id => ITEMS[id].family === only))) only = ''; const L = only ? all.filter(id => ITEMS[id].family === only).sort((a, b) => h.bag.includes(b) - h.bag.includes(a) || better(h, b, a)) : all, on_ = L.indexOf(h.gear[place]), own = L.filter(id => h.bag.includes(id)).length; if (on_ > 0) L.unshift(...L.splice(on_, 1)); /* what you wear stands in front, then the best */ if (!L.includes(item)) item = L.includes(h.gear[place]) ? h.gear[place] : L[0] || null;
     return `<div class="you-head"><button type="button" class="you-back" data-do="back" aria-label="${esc(t('back'))}">${icon('back')}</button><h1>${esc(of(SLOTS[place]))}</h1>${W.length || making ? `<button type="button" class="you-turn" data-do="turn">${esc(say(making ? 'you.toOwn' : 'you.toMake'))}</button>` : `<small>${esc(say('you.count', { n: own }))}</small>`}</div>
-      ${L.length ? `<div class="you-tiles sky-roll">${L.map(id => { const has = h.bag.includes(id), on = worn(h, id); return tile(id, (id === item ? 'is-on' : '') + (has ? '' : ' is-gone'), `data-item="${id}" aria-pressed="${id === item}"`, `${on ? `<i class="you-ok">${icon('check')}</i>` : ''}${h.favorites.includes(id) ? '<i class="you-fav">★</i>' : ''}${has && plusOf(h, id) ? `<i class="you-plus">+${plusOf(h, id)}</i>` : ''}${has && fresh(id) ? '<u class="you-dot"></u>' : ''}`, [of(ITEMS[id].name), of(RARITY[ITEMS[id].rarity]), on && say('you.worn'), !has && !making && say('you.gone'), has && fresh(id) && say('you.new')].filter(Boolean).join(', ')); }).join('')}</div>${card(h)}` : `<p class="sky-empty">${esc(say(making ? 'you.nomake' : 'you.none'))}</p>`}`;
+      ${row}${L.length ? `<div class="you-two"><div class="you-tiles sky-roll">${L.map(id => { const has = h.bag.includes(id), on = worn(h, id); return tile(id, (id === item ? 'is-on' : '') + (has ? '' : ' is-gone'), `data-item="${id}" aria-pressed="${id === item}"`, `${on ? `<i class="you-ok">${icon('check')}</i>` : ''}${h.favorites.includes(id) ? '<i class="you-fav">★</i>' : ''}${has && plusOf(h, id) ? `<i class="you-plus">+${plusOf(h, id)}</i>` : ''}${has && fresh(id) ? '<u class="you-dot"></u>' : ''}${arrow(h, id)}`, [of(ITEMS[id].name), of(RARITY[ITEMS[id].rarity]), on && say('you.worn'), !has && !making && say('you.gone'), has && fresh(id) && say('you.new')].filter(Boolean).join(', ')); }).join('')}</div>${card(h)}</div>` : `<p class="sky-empty">${esc(say(making ? 'you.nomake' : 'you.none'))}</p>`}`;
   }
   function card(h) {
     const i = ITEMS[item], has = h.bag.includes(item), close = i.slot === 'offhand' && both(h), on = h.gear[place] === item && !close, n = on ? h : tried(h, item), a = statsOf(n), b = statsOf(h), C = on ? [] : changes(b, a), hands = i.slot === 'weapon' ? (HANDS[i.family] === 2 ? (h.gear.offhand ? 'you.twoShield' : 'you.two') : 'you.oneShield') : i.slot === 'offhand' ? 'you.oneShield' : '', fav = h.favorites.includes(item);
@@ -90,7 +96,7 @@ export function createYou(ctx) {
     const may = has && !fav && !worn(h, item) && item !== 'sword0' && i.rarity !== 7, main = boss ? `<button type="button" class="sky-bar" disabled><span>${esc(say('you.beat', { w: of(GIANT[boss].name) }))}</span></button>` : cost ? `<button type="button" class="sky-bar is-main" data-do="make" ${h.dust < cost ? 'disabled' : ''}><span>${esc(h.dust < cost ? say('you.short', { n: h.dust, m: cost }) : say('you.make', { n: cost }))}</span></button>` : !has ? `<button type="button" class="sky-bar is-main" data-do="restore" ${h.dust < i.rarity + 1 ? 'disabled' : ''}><span>${esc(say('you.back', { n: i.rarity + 1 }))}</span></button>` : on ? `<button type="button" class="sky-bar" data-do="off" ${item === 'sword0' ? 'disabled' : ''}><span>${esc(say(item === 'sword0' ? 'you.worn' : 'you.off'))}</span></button>` : `<button type="button" class="sky-bar is-main" data-do="wear"><span>${esc(say(close ? 'you.sword' : 'you.wearIt'))}</span></button>`;
     const aimed = target || mine ? `<button type="button" class="you-sq${mine ? ' is-aim' : ''}" data-do="goal" aria-pressed="${mine}" aria-label="${esc(say(mine ? 'you.goalIs' : 'you.goalSet'))}">${icon('flag')}</button>` : '';
     if (more && has) return work(h, i, plus, may, aimed);
-    return `<div class="you-card"><div class="you-top"><h1>${esc(of(i.name))}${plus ? ` +${plus}` : ''}<small class="g${i.rarity}">${esc(of(RARITY[i.rarity]))}</small></h1>${i.slot === 'weapon' ? `<span class="you-with" role="img" aria-label="${esc(say('you.four', { w: kind(i.family) }) + ': ' + a.skills.filter(q => SKILLS[q]).map(q => (zh ? SKILLS[q].zh : SKILLS[q].name)).join(', '))}">${a.skills.map(q => (SKILLS[q] ? skillArt(SKILLS[q]) : '')).join('')}</span>` : ''}</div>
+    return `<div class="you-card"><div class="you-top"><h1>${esc(of(i.name))}${plus ? ` +${plus}` : ''}<small class="g${i.rarity}">${esc(of(RARITY[i.rarity]))}</small></h1></div>
       ${hands ? `<p class="you-how">${handsArt(hands !== 'you.oneShield', true)}<span>${esc(say(hands))}</span></p>` : ''}<p class="you-info${i.perk || i.rarity === 7 ? ' is-own' : ''}">${esc(of(i.info))}</p>
       <div class="you-diff">${C.length ? C.map(([k, v, d]) => line(k, num(k, v), d)).join('') : Object.entries(statsOfItem(h, item)).slice(0, 3).map(([k, v]) => `<p class="you-line"><span>${esc(say('stat.' + k))}</span><b>${v > 0 ? '+' : '−'}${esc(num(k, Math.abs(v)))}</b></p>`).join('')}</div>
       <div class="you-do">${main}${!has ? aimed : ''}${has ? `<button type="button" class="you-sq${fav ? ' is-fav' : ''}" data-do="star" aria-pressed="${fav}" aria-label="${esc(say('you.star'))}">${icon('star')}</button>` : ''}${may || has && can(h) ? `<button type="button" class="you-sq" data-do="more" aria-expanded="${more}" aria-label="${esc(say('you.more'))}">${icon('more')}</button>` : ''}</div></div>`;
@@ -126,7 +132,7 @@ export function createYou(ctx) {
   // ------------------------------------------------------------ doing
   const stand = () => { const h = shown(H()); if (side === 'gear') ctx.figure({ stats: statsOf(h), focus: FOCUS[place] || null, hold: !!FOCUS[place] }); else if (!mirror.on) ctx.figure({ stats: statsOf(H()), focus: null, hold: false }); };
   const seen = () => { if (place && save.seen && keepSeen) { const h = H(), l = h.bag.filter(id => ITEMS[id]?.slot === kindOf(place) && fresh(id)); if (l.length) save.see(l); } keepSeen = false; };
-  function choose(k) { const h = H(); seen(); place = k; making = false; item = k ? h.gear[k] || listFor(h, k, save.seen)[0] || null : null; /* the figure and the card always show the same thing */ more = sure = false; keepSeen = !!k; }
+  function choose(k) { const h = H(); seen(); place = k; making = false; item = k ? h.gear[k] || listFor(h, k)[0] || null : null; only = ''; /* the figure and the card always show the same thing */ more = sure = false; keepSeen = !!k; }
   async function act(what) {
     if (busy) return false; const h = H(), i = ITEMS[item]; busy = true;
     try {
@@ -151,10 +157,10 @@ export function createYou(ctx) {
       if (side === 'wear' && mirror.tap(d)) { if (!mirror.on) { ctx.stage.face?.(null); stand(); } if (d.mirror || d.own) turned++; return true; }
       if (d.side) { choose(null); side = d.side; ask = shut = ''; back = 0; audio.play?.('tap'); stand(); return true; }
       if (d.place) { side = 'gear'; choose(place === d.place ? null : d.place); audio.play?.('tap'); stand(); return true; }
+      if (d.kind) { only = only === d.kind ? '' : d.kind; more = sure = false; if (only && ITEMS[item]?.family !== only) { const h = H(), L = making ? makes(h, place) : listFor(h, place); item = L.includes(h.gear[place]) && ITEMS[h.gear[place]].family === only ? h.gear[place] : L.filter(id => ITEMS[id].family === only).sort((a, b) => h.bag.includes(b) - h.bag.includes(a) || better(h, b, a))[0] || item; } audio.play?.('tap'); stand(); return true; }
       if (d.item) { item = d.item; more = sure = false; audio.play?.('tap'); if (!FOCUS[place]) glow = place; stand(); return true; }
       if (d.goal || d.find) { this.open({ item: d.goal || d.find }); audio.play?.('tap'); return true; }
       if (d.do === 'turn') { making = !making; item = making ? makes(H(), place)[0] || null : null; more = sure = false; audio.play?.('tap'); if (!making) item = H().gear[place] || null; stand(); return true; }
-      if (d.skill) { ctx.go('skills', { skill: +d.skill }); return false; }
       if ('form' in d) { ctx.send({ form: !H().form }).then(() => ctx.again()); return false; }
       if (d.do === 'back') { choose(null); audio.play?.('tap'); stand(); return true; }
       if (d.do === 'more') { more = !more; sure = false; audio.play?.('tap'); return true; }
@@ -167,9 +173,9 @@ export function createYou(ctx) {
     },
     // Esc or B: first from the tiles to the start, then the book closes
     back() { if (unmirror()) { stand(); return true; } if (side === 'gear' && place) { choose(null); stand(); return true; } return false; },
-    open(f) { choose(null); more = sure = false; ask = shut = ''; let id = f?.item || (ITEMS[f] ? f : null); const far = id && !H().bag.includes(id) && !H().found.includes(id); if (far && !(can(H()) && goalFor(H(), id))) id = null; if (f === 'wear' || f === 'mirror') side = 'wear'; else if (id && ITEMS[id]) { side = 'gear'; choose(f.place || (worn(H(), id)) || ITEMS[id].slot); item = id; making = far; more = !far && H().bag.includes(id) && H().goal === id; } else if (f?.place || SLOTS[f]) { side = 'gear'; choose(f.place || f); } stand(); if (f === 'mirror') mirror.open(); },
-    view: () => String(turned), leave() { unmirror(); seen(); place = item = null; more = sure = false; back = 0; }, changed() { stand(); },
+    open(f) { choose(null); more = sure = false; ask = shut = ''; let id = f?.item || (ITEMS[f] ? f : null); const far = id && !H().bag.includes(id) && !H().found.includes(id); if (far && !(can(H()) && goalFor(H(), id))) id = null; if (f === 'wear' || f === 'mirror') side = 'wear'; else if (id && ITEMS[id]) { side = 'gear'; choose(f.place || (worn(H(), id)) || ITEMS[id].slot); item = id; making = far; more = !far && H().bag.includes(id) && H().goal === id; } else if (f?.place || SLOTS[f]) { side = 'gear'; choose(f.place || f); if (f.kind) this.tap({ kind: f.kind }); } stand(); if (f === 'mirror') mirror.open(); },
+    wide: () => (side === 'gear' && place ? 'two' : ''), view: () => String(turned) + only, leave() { unmirror(); seen(); place = item = null; more = sure = false; back = 0; }, changed() { stand(); },
     frame(dt) { if (back > 0 && (back -= dt) <= 0) ctx.figure({ focus: null, hold: false }); }, dot: () => H().bag.some(id => ITEMS[id] && fresh(id)), warm: () => warmItems(H().found),
-    get side() { return side; }, get place() { return place; }, get item() { return item; },
+    get side() { return side; }, get place() { return place; }, get item() { return item; }, get only() { return only; },
   };
 }
