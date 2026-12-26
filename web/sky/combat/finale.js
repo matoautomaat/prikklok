@@ -52,7 +52,7 @@ POSE.finale = row => { if (now) now.def.pose?.(row, now.t, set, now.S); };
 
 export function createFinale({ root, w, C, zh = false, audio, floor, beast, cam, input, settings }) {
   const doc = root.ownerDocument, box = doc.createElement('div'); box.className = 'rt-finale'; box.innerHTML = '<i></i><i></i><u></u><button type="button"></button>'; root.append(box); const skipB = box.lastChild, white = box.children[2]; skipB.textContent = zh ? '跳过' : 'Skip';
-  const defs = new Map(), asked = new Map(), buffers = new Map(), space = new T.Group(); space.name = 'finale-space'; space.userData.first = true; space.visible = false; w.scene.add(space);
+  const defs = new Map(), asked = new Map(), buffers = new Map(), space = new T.Group(); space.name = 'combat-finale-space'; /* `combat`: echo/quiet.js lets it stand */ space.userData.first = true; space.visible = false; w.scene.add(space);
   const eye = V(), look = V(), p1 = V(), p2 = V(), q = V(), side = V(), lens = { fov: 50, layers: 1, view: null }; const put = [];
   const load = id => { if (!asked.has(id)) asked.set(id, import(`./finale_${id}.js`).then(m => m.default, () => plain(id)).then(d => { defs.set(id, d); prepare(d); return d; })); return asked.get(id); };
   function prepare(d) { const c = audio?.tap?.ctx; for (const [k, url] of Object.entries(d.files || {})) if (c && !buffers.has(d.id + k)) { buffers.set(d.id + k, null); fetch(url).then(r => r.ok ? r.arrayBuffer() : Promise.reject(new Error(r.status))).then(b => new Promise((ok, no) => c.decodeAudioData(b, ok, no))).then(b => buffers.set(d.id + k, b)).catch(() => {}); }
@@ -89,9 +89,9 @@ export function createFinale({ root, w, C, zh = false, audio, floor, beast, cam,
   const free = (a, b) => { clear.tight = true; const k = clear(C, a.x, a.y, a.z, b.x, b.y, b.z); clear.tight = false; return k; };
   function choose(S, shot) { if (shot.on === 'space') return; const was = S.sideways; let best = was, most = -1; for (const s of [was, -was]) { S.sideways = s; let k = s === was ? .15 : 0; for (const [, a, b] of shot.keys) k += free(S.to(shot.on, ...b, look), S.to(shot.on, ...a, eye)) / shot.keys.length; if (k > most) { most = k; best = s; } } S.sideways = best; }
   function shoot(S, shot, dt) {
-    const K = shot.keys, t = S.t; let i = 0; while (i + 1 < K.length && K[i + 1][0] <= t) i++; const a = K[i], b = K[min(i + 1, K.length - 1)], u = b === a ? 0 : (EASE[shot.ease] || smooth)(clamp((t - a[0]) / (b[0] - a[0]))), tall = w.camera.aspect < .85 && shot.on !== 'space';
+    const K = shot.keys, t = S.t; let i = 0; while (i + 1 < K.length && K[i + 1][0] <= t) i++; const a = K[i], b = K[min(i + 1, K.length - 1)], u = b === a ? 0 : (EASE[shot.ease] || smooth)(clamp((t - a[0]) / (b[0] - a[0]))), tall = w.camera.aspect < .85;
     S.to(shot.on, ...a[1], eye); S.to(shot.on, ...a[2], look); if (b !== a) { eye.lerp(S.to(shot.on, ...b[1], p1), u); look.lerp(S.to(shot.on, ...b[2], p1), u); }
-    if (tall) eye.sub(look).multiplyScalar(1.35).add(look); // a tall picture shows less to the side
+    if (tall) eye.sub(look).multiplyScalar(shot.on === 'space' ? 1.6 : 1.35).add(look); // a tall picture shows less to the side
     if (shot.on !== 'space') { const k = free(look, eye); if (k < 1) eye.lerpVectors(look, eye, max(.25, k * .92)); eye.y = max(eye.y, S.ground(eye.x, eye.z) + .22); }
     if (S.rock > .002) { const s = S.t * 31; eye.x += sin(s * 1.7) * S.rock; eye.y += sin(s * 2.3 + 1) * S.rock; look.x += sin(s * 1.9 + 2) * S.rock * .6; S.rock *= Math.exp(-dt * 6); }
     const c = w.camera, fov = mix(a[3] || 50, b[3] || a[3] || 50, u) * (tall ? 1.12 : 1), roll = mix(a[4] || 0, b[4] ?? a[4] ?? 0, u); if (c.view?.enabled) c.clearViewOffset(); if (abs(c.fov - fov) > .01) { c.fov = fov; c.updateProjectionMatrix(); }
@@ -115,7 +115,7 @@ export function createFinale({ root, w, C, zh = false, audio, floor, beast, cam,
       if (going) return false; const def = defs.get(id); if (!def || !o.e) { load(id); return false; } making = o;
       const S = stage(def, o), B = at_(o.e, o); S.mesh = S.brush; S.dist = max(2.5, hypot(o.e.x - o.p.x, o.e.z - o.p.z)); const tall = B?.h ? B.h * B.size / B.tall : 3; S.foe.tall = max(1.6, o.tall || tall); S.foe.k = clamp(S.foe.tall / 7, .32, 1.7);
       if (B?.root) S.foe.p.set(B.root.position.x, o.e.y, B.root.position.z); S.dist = max(S.dist, hypot(S.foe.p.x - o.p.x, S.foe.p.z - o.p.z)); space.position.set(o.p.x, o.p.y + 60, o.p.z);
-      S.t = S.was = o.late ? def.late || 0 : 0; lens.fov = w.camera.fov; lens.layers = w.camera.layers.mask; S.low = w.tier === 'low' || settings.particles === 'low'; let it = null; try { it = def.make(S); } catch (e) { console.error('sky: a film', e); S.kit.dispose(); S.space.removeFromParent(); making = null; return false; } S.space.traverse(m => m.layers.set(LAYER));
+      S.t = S.was = o.late ? def.late || 0 : 0; lens.fov = w.camera.fov; lens.layers = w.camera.layers.mask; S.low = w.tier === 'low' || settings.particles === 'low'; let it = null; try { it = def.make(S); } catch (e) { console.error('sky: a film', e); S.kit.dispose(); S.space.removeFromParent(); making = null; return false; } S.space.traverse(m => { m.layers.set(LAYER); m.userData.always = true; /* never left out: echo/unseen.js */ });
       going = { S, it, done, o, real: 0, clock: performance.now(), shot: null, ahead: min(3, max(0, o.since || 0)) }; now = { def, S, get t() { return S.t; } }; veil(true, S); root.classList.add('rt-film'); box.classList.add('on'); audio?.hush?.(.35, .3); if (o.own !== false) audio?.speak?.say?.(id); making = null; return true;
     },
     // once a picture, after the bodies have their place. hold: the pause menu is open
