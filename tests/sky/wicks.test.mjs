@@ -40,3 +40,13 @@ test('the book keeps the record of before beside the new one, and says nothing t
   const { createFinds } = await import('../../web/sky/echo/book_finds.js'); const page = (state, lang) => createFinds({ store: { state, now: () => 0 }, t: Object.assign(k => k, { lang, of: q => q[0] }), icon: () => '' }).html();
   const both = { wicks: { best: { depth: 5 } }, depths: { best: 12 } }; assert.match(page(both, 'en'), /Best: stage 2, hall 2.*Before, Lantern Deep: floor 12/s); assert.match(page(both, 'zh'), /第2层第2厅.*从前，灯笼深境: 第12层/s); assert.doesNotMatch(page({}, 'en'), /Hundred Wicks/);
 });
+test('the lens stays between the walls, climbs where there is no room, and jumps nowhere', async () => {
+  const { place } = await import('../../web/sky/echo/wicks/lens.js'), at = { x: 100, z: -50 }, H = 12; let last = null;
+  for (let x = -11.4; x <= 11.4; x += .6) for (let z = -11.4; z <= 11.4; z += .6) for (let a = 0; a < 6.28; a += .4) { const you = { x: at.x + x, y: 3, z: at.z + z }, c = { x: you.x + Math.sin(a) * 8, y: 8, z: you.z + Math.cos(a) * 8 }, o = place(c, at, H, you); assert.ok(Math.abs(o.x - at.x) < H && Math.abs(o.z - at.z) < H); assert.ok(Math.hypot(o.x - you.x, o.y - you.y, o.z - you.z) > 4.5, 'never in your neck'); }
+  for (let z = 0; z <= 11.4; z += .05) { const you = { x: at.x, y: 3, z: at.z + z }, o = place({ x: at.x, y: 8, z: you.z + 8 }, at, H, you); if (last) assert.ok(Math.hypot(o.y - last.y, o.z - last.z) < .3); last = o; }
+});
+test('every door has a word, and every card a picture of the game', async () => {
+  const { WORDS } = await import('../../web/sky/echo/wicks/words.js'), { artOf } = await import('../../web/sky/echo/wicks/cards.js'), { GIFTS, CAST } = await import('../../web/sky/echo/rules/wicks_gifts.js'), { TABLE } = await import('../../web/sky/echo/rules/wicks_loot.js');
+  for (const k of ['sword', 'coat', 'skull', 'drop', 'book', 'flame', 'bell', 'down']) assert.equal(WORDS['wk.door.' + k].length, 2);
+  for (const c of [...Object.keys(CAST).map(id => ({ kind: 'spell', id: +id })), ...Object.keys(GIFTS).map(id => ({ kind: 'gift', id })), ...Object.entries(TABLE).flatMap(([kind, l]) => Object.keys(l).map(id => ({ kind, id, q: 1 })))]) assert.match(artOf(c), /^<svg/, c.id);
+});

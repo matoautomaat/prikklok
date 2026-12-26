@@ -7,11 +7,15 @@ import { AT, PLANS, START, courseOf, setupOf, ticketOf } from '../../combat/prof
 import { BY_ID } from '../rules/species.js';
 import { TABLE } from '../rules/wicks_loot.js';
 import { SPRITE } from './light.js';
+import { SIGN_INK } from './signs.js';
 import { newRun } from '../rules/wicks.js';
 import { HUNT_VERSION } from '../../combat/profile_version.js';
 import { costOf } from '../rules/wicks_gifts.js';
 import { createHall } from './hall.js';
 import { seeThrough } from './see.js';
+import { keepIn } from './lens.js';
+import { createOrbs } from './orbs.js';
+import { plateOf } from './plates.js';
 import { WORDS } from './words.js';
 import { CSS as CARDS, cards } from './cards.js';
 
@@ -39,27 +43,27 @@ export function createWicks(X) {
     step() { W.step({ me: I2 }); W.ev.length = 0; if (hunt?.on) { hunt.step(); const F = hunt.tale?.F; if (F?.horde) { told(F); if (F.wait) choice(F); } } Object.assign(p, me2); },
     pose(o, dt, a) { hunt?.pose(o, dt, a); },
     frame(dt, a, L) {
-      age += dt; see?.at(me2); room.update(dt, age, me2); /* starts the batches of light; the fight and the spoils fill them, finish() sends them */ hunt?.frame(dt, a, L); if (cam.view) cam.view.clearance = null;
+      age += dt; if (C) see?.hall(AT, C.half); see?.at(me2); room.update(dt, age, me2); /* starts the batches of light; the fight and the spoils fill them, finish() sends them */ hunt?.frame(dt, a, L); if (cam.view) cam.view.clearance = null;
       if (!hunt?.on || cut) { cam.near = null; cam.view = { dist: 9.5, look: 0 }; if (cut) { cam.yaw = Math.PI; cam.pitch = .62; } cam.follow(X.me, dt, { C: ground, lookX: L.lookX, lookY: L.lookY, zoom: L.zoom || 0, snap: cut }); cut = false; }
-      const F = hunt?.tale?.F; if (F?.horde) { head(F); scene(F); }
+      if (C) keepIn(w.camera, AT, C.half, me2); const F = hunt?.tale?.F; if (F?.horde) { head(F); scene(F); }
     },
     presented() { const F = hunt?.tale?.F; if (F?.horde) spoils(F); hunt?.presented(); room.finish(); }, stop() { hunt?.stop(); }, dispose() { api.leave(); },
   };
   // ---- what stands and lies in the hall: the chest, the doors, what fell
-  let age = 0, doors = null;
+  let age = 0, doors = null; const orbs = createOrbs(), plates = []; const bare = () => { for (const q of plates.splice(0)) q.dispose(); };
   function scene(F) {
-    const H = F.horde; if (F !== doors?.F) doors = null;
+    const H = F.horde; if (F !== doors?.F) { doors = null; bare(); }
     if (H.boss) room.won(1 - H.boss.hp / H.boss.max); else { const all = H.fallen + H.alive + H.left; room.won(all ? H.fallen / all : 0); }
-    if (H.clear && !doors) { doors = { F }; const T = H.ticket; room.build({ half: C.half, pillars: T.pillars, at: AT, stage: T.stage, seed: T.seed, doors: H.doors.map(d => ({ i: d.i, sign: d.sign, x: d.x - AT.x, z: d.z - AT.z, yaw: 0 })), bright: 1.45 }); room.won(1); room.gate(true); { const q = once('door'); if (q) setTimeout(() => { if (!gone && !open) say(q); }, 2000); }
+    if (H.clear && !doors) { doors = { F }; const T = H.ticket; room.build({ half: C.half, pillars: T.pillars, at: AT, stage: T.stage, seed: T.seed, doors: H.doors.map(d => ({ i: d.i, sign: d.sign, x: d.x - AT.x, z: d.z - AT.z, yaw: 0 })), bright: 1.45 }); room.won(1); room.gate(true); room.root.traverse(o => { if (o.name === 'sign') o.scale.setScalar(1.55); }); for (const d of H.doors) { const q = plateOf(t('wk.door.' + (T.hall === 4 ? 'down' : d.sign)), d.sign); q.mesh.position.set(d.x - AT.x, 3.15, d.z - AT.z + .75); room.root.add(q.mesh); plates.push(q); } { const q = once('door'); if (q) setTimeout(() => { if (!gone && !open) say(q); }, 2000); }
     }
   }
   // The columns of light, the chest and its lid: view_wicks.js and drops.js. Here only the small drops of warm wax.
-  function spoils(F) { const S = room.sprites; for (const o of F.horde.wax) { const y = o.y + .45 + .08 * Math.sin(age * 4 + o.n); S.put(SPRITE.soft, o.x, y, o.z, .5, '#ff3b30', .9); S.put(SPRITE.star, o.x, y, o.z, .2, '#ffd0c0', 1); } }
+  function spoils(F) { const S = room.sprites; orbs.draw(S, age, me2); if (doors) for (const d of F.horde.doors) S.put(SPRITE.column, d.x, AT.y + .1, d.z + .5, 1.6, SIGN_INK[d.sign] || '#ffd9a0', .55 + .12 * Math.sin(age * 3)); for (const o of F.horde.wax) { const y = o.y + .45 + .08 * Math.sin(age * 4 + o.n); S.put(SPRITE.soft, o.x, y, o.z, .5, '#ff3b30', .9); S.put(SPRITE.star, o.x, y, o.z, .2, '#ffd0c0', 1); } }
   let line = null, till = 0; function say(words) { line ||= layer.appendChild(html('wk-line', '')); line.textContent = words; line.hidden = false; const n = till = performance.now() + 1900; setTimeout(() => { if (till === n) line.hidden = true; }, 1950); }
-  function told(F) { for (const v of F.events) { if (v.type === 'take') { say(t('wk.took', { n: TABLE[v.item.slot][v.item.id].name[zh ? 1 : 0] })); X.audio?.play?.('pick'); } else if (v.type === 'clear') { say(t('wk.clear')); X.audio?.play?.('level'); } } const near = F.horde.drops.find(o => o.still > .1); if (near) { const o = TABLE[near.item.slot][near.item.id]; say(o.name[zh ? 1 : 0] + ' · ' + t('wk.swap')); } }
+  function told(F) { for (const v of F.events) { if (v.type === 'death' && v.to && v.to !== F.player) orbs.fell(v.to, age); if (v.type === 'take') { say(t('wk.took', { n: TABLE[v.item.slot][v.item.id].name[zh ? 1 : 0] })); X.audio?.play?.('pick'); } else if (v.type === 'clear') { say(t('wk.clear')); X.audio?.play?.('level'); } } const near = F.horde.drops.find(o => o.still > .1); if (near) { const o = TABLE[near.item.slot][near.item.id]; say(o.name[zh ? 1 : 0] + ' · ' + t('wk.swap')); } }
   // ---- the glass
-  const html = (cls, s, tag = 'div') => { const e = document.createElement(tag); e.className = cls; e.innerHTML = s; return e; }; let shown = '';
-  function head(F) { const need = F.run.level, B = F.horde.boss, k = `${need}.${F.run.xp}.${F.run.coins}.${B ? Math.ceil(B.hp / B.max * 100) : ''}`; if (k === shown) return; shown = k; top.hidden = false; top.innerHTML = `${esc(t('wk.hall', { s: F.run.stage, h: F.run.hall }))} · <b>${esc(t('wk.level', { n: F.run.level }))}</b><span class="wk-xp"><i style="transform:scaleX(${Math.min(1, F.run.xp / costOf(F.run.level))})"></i></span>${B ? `<em>${esc(BY_ID[B.species].stages[0].name[zh ? 1 : 0])}</em><span class="wk-xp wk-boss"><i style="transform:scaleX(${Math.max(0, B.hp / B.max)})"></i></span>` : ''}`; }
+  const html = (cls, s, tag = 'div') => { const e = document.createElement(tag); e.className = cls; e.innerHTML = s; return e; }; let shown = '', was = null;
+  function head(F) { const need = F.run.level, B = F.horde.boss?.hp > 0 ? F.horde.boss : null; if (F !== was) { was = F; shown = ''; } const k = `${need}.${F.run.xp}.${F.run.coins}.${B ? Math.ceil(B.hp / B.max * 100) : ''}`; if (k === shown) return; shown = k; { const b = X.root.querySelector('.rt-player b'); if (b) b.textContent = need; } /* at your name: the level of this run */ top.hidden = false; top.innerHTML = `${esc(t('wk.hall', { s: F.run.stage, h: F.run.hall }))}<span class="wk-xp"><i style="transform:scaleX(${Math.min(1, F.run.xp / costOf(F.run.level))})"></i></span>${B ? `<em>${esc(BY_ID[B.species].stages[0].name[zh ? 1 : 0])}</em><span class="wk-xp wk-boss"><i style="transform:scaleX(${Math.max(0, B.hp / B.max)})"></i></span>` : ''}`; }
   const once = k => { if (X.save?.told?.('wk.' + k)) return ''; X.save?.tell?.('wk.' + k); return t('wk.tip.' + k); }; // one line the first time, never again
   async function choice(F) {
     if (open) return; open = F; if (line) line.hidden = true; input.reset(); input.surface('modal'); X.audio?.play?.('level');
@@ -107,7 +111,7 @@ export function createWicks(X) {
   }
   async function leave() {
     if (gone) return; const was = inside; if (veil) await Promise.race([fade(1), nap(200)]); if (gone) return; gone = true; inside = false; quit();
-    if (was) {
+    bare(); orbs.clear(); if (was) {
       hunt?.dispose(); if (look.combat === D) look.combat = null; room.leave(); Object.assign(p, snap_); if (stand_) X.save.stand = stand_; X.audio?.music?.(null); input.surface(null); input.reset(); X.root.classList.remove('is-deep', 'rt-live', 'rt-gone', 'rt-horde'); cam.view = null; Object.assign(X.me, { x: p.x, y: p.y, z: p.z, yaw: p.yaw }); cam.yaw = p.yaw; cam.follow(X.me, 0, { C: X.C, snap: true }); X.arms?.();
     } else room.leave();
     if (veil) { veil.style.opacity = 0; setTimeout(() => { layer?.remove(); css?.remove(); }, 220); }
