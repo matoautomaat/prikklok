@@ -229,6 +229,12 @@ export function changeHero(h, a) {
   else if (a.spec !== undefined) {
     if (!Number.isInteger(a.spec) || !SPECS[a.spec]) no();
     h.spec = a.spec;
+  } else if (a.open !== undefined) { // every spell open, to try them out. Who may is asked in core.js. Off: what your level does not have goes out of every set
+    if (typeof a.open !== 'boolean') no();
+    if (a.open) h.open = true; else {
+      delete h.open; const mine = l => { const used = new Set(l.filter(id => unlocked(h, id))), rest = STARTER_SETS.flat().filter(id => unlocked(h, id)); return l.map(id => { if (unlocked(h, id)) return id; const k = rest.find(q => !used.has(q)); used.add(k); return k; }); };
+      h.skills = mine(h.skills); h.sets = h.sets.map(mine); h.kits = Object.fromEntries(Object.entries(h.kits || {}).map(([k, l]) => [k, mine(l)]));
+    }
   } else if (a.form !== undefined) {
     if (!h.sovereign || typeof a.form !== 'boolean') no('locked');
     h.form = a.form;

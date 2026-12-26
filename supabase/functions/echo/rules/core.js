@@ -131,7 +131,9 @@ export function createCore(db, world = WORLD, realtime = null, { turns = false }
       if (!realtime) no('locked');
       const h = x.p.hero ??= heroOf(x.p);
       if (isId(x.args.who) && own(PERSON, x.args.who) && !x.p.owned.people.includes(x.args.who)) no('locked'); // only people who came along
+      if (x.args.open !== undefined && !x.tester) no('locked');
       if (x.args.enter !== true) changeHero(h, x.args);
+      if (x.tester) h.tester = true;
       h.v = 2; // BAG
       x.part('hero');
       return {};
@@ -583,14 +585,14 @@ export function createCore(db, world = WORLD, realtime = null, { turns = false }
     return among(l => wildThen(id, now, l)); // BUSY: a short life
   }
 
-  async function run({ staff, name = '', action, args = {}, now, roll = Math.random }) {
+  async function run({ staff, tester = false, name = '', action, args = {}, now, roll = Math.random }) {
     if (typeof action !== 'string' || (action !== 'hello' && !own(act, action))) no('bad', 'Unknown action.');
     if (!args || typeof args !== 'object' || Array.isArray(args)) no('bad');
     const rid = args.rid;
     if (rid !== undefined && (typeof rid !== 'string' || rid.length < 4 || rid.length > 40)) no('bad');
     const dice = typeof roll === 'function' ? roll : () => roll;
     return db.tx(staff, async t => {
-      const p = await t.player() ?? newPlayer(now), list = await t.creatures(), x = { t, p, list, now, args, staff, roll: dice, left: [], stars: [] };
+      const p = await t.player() ?? newPlayer(now), list = await t.creatures(), x = { t, p, list, now, args, staff, tester, roll: dice, left: [], stars: [] };
       const mended = renew(p, list);
       // the same call again: the same answer, with everything as it is now
       const before = rid && p.done.find(d => d.rid === rid);
@@ -600,6 +602,7 @@ export function createCore(db, world = WORLD, realtime = null, { turns = false }
       const parts = new Set(), touched = new Map();
       x.part = (...names) => { for (const n of names) parts.add(n); };
       if (mended) x.part('hero');
+      if (p.hero && !!p.hero.tester !== tester) { if (tester) p.hero.tester = true; else { if (p.hero.open) changeHero(p.hero, { open: false }); delete p.hero.tester; } x.part('hero'); }
       x.changed = c => { const i = list.findIndex(o => o.id === c.id); if (i < 0) list.push(c); else list[i] = c; touched.set(c.id, c); return c; };
       x.mine = id => (isId(id) && list.find(c => c.id === id)) || no('not_yours');
       x.add = async c => {
