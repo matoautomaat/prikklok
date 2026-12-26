@@ -2,6 +2,7 @@
 // for a moment (never the game, never a button), the body gives way in the direction of the blow, bits of its own family
 // fly off, the lens is nudged and the phone taps. Nothing here is ever read back by the rules, so a replay stays equal.
 // Every size, time and weight stands in WEIGH: one place to tune.
+import { PALETTE, elementOf } from './view_look.js';
 import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
 import { HUE } from './view_wand.js';
 import { CH, compile } from '../echo/beasts/_move.js';
@@ -10,6 +11,7 @@ import { INK } from './view_ink.js';
 import { dye } from './own_colour.js';
 import { REACT, REST } from './view_own.js';
 import { createDeaths, adrift, tossed } from './view_death.js';
+import { quaked } from './view_quake.js'; // SKYHOLD
 import { kindOf as moveOf } from './view_moves.js';
 
 const { sin, cos, PI, min, max, abs, exp, random, hypot, atan2 } = Math, TAU = PI * 2;
@@ -19,7 +21,7 @@ const clamp = (x, a = 0, b = 1) => min(b, max(a, x)), smooth = x => { x = clamp(
 // still: seconds the two who touch stand still · amp: how far the body gives way · cut: length of the bright line in metres
 // push: metres the lens moves along with the blow · zoom: how much closer it comes · bits: how much comes off · buzz: the phone, ms
 // PHONE: the light is added before the picture is made lighter for the glass: a fifth of white over a black giant still came out as half grey, at every blow. This much shows as a short glow.
-export const GIANT_LIGHT = .05;
+export const GIANT_LIGHT = .05, SOAK = .6; // SOAK: seconds an animal keeps the colour of the element that struck it
 export const LONGEST = .11, PUSH = .06, ONE = .25; // ONE: two heavy blows so close together move the lens once
 export const WEIGH = {
   tick:      { still: 0,    amp: .14, cut: 0,    push: 0,   zoom: 0,    bits: 1,  buzz: 0 },
@@ -97,7 +99,7 @@ export function createImpact({ ink, art = null, beast, floor, you, cam, camera, 
     B.touch = (M, dt, mood) => layer(s, M, s.was ? s.was(M, dt, mood) || mood : mood, dt);
     bodies.set(B, s); return s;
   }
-  function let_go(s) { s.B.flash = 0; if (s.tint) s.B.ink?.(); if (s.B.body && s.B.what === 'catch-breath') s.B.do('idle'); delete s.B.tick; if (s.was) s.B.touch = s.was; else delete s.B.touch; }
+  function let_go(s) { s.B.flash = 0; const q = s.B.body?.mat?.eb?.ebSoak?.value; if (q) q.w = 0; if (s.tint) s.B.ink?.(); if (s.B.body && s.B.what === 'catch-breath') s.B.do('idle'); delete s.B.tick; if (s.was) s.B.touch = s.was; else delete s.B.touch; }
 
   function layer(s, M, mood, dt = 0) {
     const A = M.act, e = s.e, yaw = s.B.root.rotation.y, k = s.amp * (reduced ? .5 : 1), m = 1 / s.unit, calm = reduced ? .6 : 1; // m: one metre in the measure of this body
@@ -131,6 +133,7 @@ export function createImpact({ ink, art = null, beast, floor, you, cam, camera, 
         }
       }
     }
+    if (quaked(e, A, m, dt, age, reduced)) mood = 'worried'; // SKYHOLD: too heavy to float, it is only shaken
     const flung = tossed(s, A, s.B.body.form, m, dt, age, reduced); // thrown, or lying where it fell (view_death.js)
     if (flung) mood = flung;
     else if (adrift(s, A, s.B.body.form, m, dt, age, reduced)) mood = 'worried'; // SKYHOLD: it hangs in the air
@@ -223,7 +226,8 @@ export function createImpact({ ink, art = null, beast, floor, you, cam, camera, 
     const still = s.quiet > 0 && w.still < .09 ? 0 : w.still;
     if (still > s.still) { s.hold.copy(s.shown); s.still = still; s.rate = .03; s.quiet = still + .09; }
     if (kind === 'tick' && s.t < .3) return s;
-    s.dx = dir.x; s.dz = dir.z; s.amp = w.amp * (.5 + .5 * s.small) * (e.boss ? 1 : heft(e)); s.air = (kind === 'third' ? .1 : w.amp > 1 ? .17 : 0) * s.small * (e.boss ? 1 : max(0, 1.5 - 1.5 * moveOf({ id: e.species }).w)); // a light one is thrown up a little, a heavy one only shakes s.t = 0; s.kind = kind; s.swing = swing; s.n = 0; s.el = ''; s.how = kind === 'tick' || kind === 'braced' || kind === 'last' || e.boss ? null : answers[e.species]?.[w.amp > .8 ? 'big' : 'light'] || null;
+    s.dx = dir.x; s.dz = dir.z; s.amp = w.amp * (.5 + .5 * s.small) * (e.boss ? 1 : heft(e)); s.air = (kind === 'third' ? .1 : w.amp > 1 ? .17 : 0) * s.small * (e.boss ? 1 : max(0, 1.5 - 1.5 * moveOf({ id: e.species }).w)); // a light one is thrown up a little, a heavy one only shakes
+    s.t = 0; s.kind = kind; s.swing = swing; s.n = 0; s.el = ''; s.how = kind === 'tick' || kind === 'braced' || kind === 'last' || e.boss ? null : answers[e.species]?.[w.amp > .8 ? 'big' : 'light'] || null;
     // Two or three pictures of light, then its own colours again. Spells give the light their colour.
     s.bright = reduced ? .3 : kind === 'tick' ? .2 : kind === 'braced' ? .22 : kind === 'light' ? .85 : 1.25; if (e.boss) s.bright *= GIANT_LIGHT; s.shine = 0; // a giant fills the picture: at full strength it turned into one flat grey shape at every blow
     const f = B.body?.mat?.eb?.ebFlash?.value; if (f && !B.dark) { light.set(col ?? 0xffffff).lerp(WHITE, col ? .45 : 1); f.x = light.r; f.y = light.g; f.z = light.b; s.tint = true; }
@@ -236,6 +240,7 @@ export function createImpact({ ink, art = null, beast, floor, you, cam, camera, 
     const E = e.to, kind = kindOf(e), w = felt(weigh(kind, e.crit), e, kind), dir = away(E, e.from).clone(), B = beast(E), hero = e.from === player || !e.from;
     const swing = e.combo === 1 ? 1 : e.combo === 2 ? -1 : 0, own_ = hero && e.skill ? ramp(e) : null, col = own_?.[2] ?? INK[e.element] ?? INK.physical, at = skin(p0, B, chest, dir);
     const took = body(E, dir, w, kind, swing, e.combo && !e.bolt ? null : e.bolt ? HUE[e.element] || col : col); if (took) took.el = e.combo || kind === 'braced' || kind === 'tick' ? '' : e.element;
+    if (took && kind !== 'braced') { const el = e.element && e.element !== 'physical' ? e.element : e.combo && art?.tint; if (el && el !== 'physical') { took.soak = max(took.soak || 0, kind === 'tick' ? .3 : kind === 'light' ? .55 : 1); took.of = elementOf(el); took.own = own_?.[2]; } } // LOOK: painted in the element for a moment
     if (hero && kind !== 'tick') { nudge(dir, w); if (w.buzz) input?.tick?.(w.buzz); }
     if (kind === 'tick') { shed(E, at, dir, 1, .6); return w; }
     const own = B ? clamp(tallOf(B), .6, 1.3) : 1, size = w.cut * own;
@@ -248,7 +253,7 @@ export function createImpact({ ink, art = null, beast, floor, you, cam, camera, 
     const best = kind === 'answer', strong = best || kind === 'third' || kind === 'heavy' || kind === 'interrupt';
     if (art && e.combo) { // LOOK: star, sparks and ring of the kit; how they lie follows the blade: down across, back up, from above
       const grade = best || kind === 'heavy' || kind === 'third' ? 2 : strong || e.crit ? 1 : 0, el = best ? 'light' : e.element === 'physical' ? art.tint || 'physical' : e.element;
-      art.hit(at, dir, grade, el, { roll: e.combo === 1 ? .42 : e.combo === 2 ? -.6 : 1.15, scale: clamp(own, .8, 1.15), across: e.combo === 1 ? .8 : e.combo === 2 ? -.8 : 0 });
+      art.hit(at, dir, grade, el, { roll: e.combo === 1 ? .42 : e.combo === 2 ? -.6 : 1.15, scale: clamp(own, .5, 1.1), across: e.combo === 1 ? .8 : e.combo === 2 ? -.8 : 0 });
       if (grade > 1 && hero) { art.ground('crack', E, best ? 1.5 : 1.15, el, .9); art.ground('shock', E, best ? 1.9 : 1.4, el, .28); art.burst('physical', a.set(E.x, (E.y || 0) + .12, E.z).clone(), { n: 7, r: .8, size: 1.5 }); }
     } else mark(at, c, size, col, { life: strong || e.crit ? .15 : .115, star: own * (best ? .66 : e.crit ? .56 : kind === 'third' ? .32 : strong ? .52 : e.combo ? .26 : .38), gold: best || !!e.crit, ring: best ? .95 * own : e.combo ? 0 : .5 * own });
     shed(E, at, dir, e.combo ? w.bits : 2, best ? 1.4 : strong ? 1.15 : .75); // a spell throws off mostly itself
@@ -302,6 +307,8 @@ export function createImpact({ ink, art = null, beast, floor, you, cam, camera, 
       const e = s.e, B = s.B, p = B.root.position; if (!B.body) continue;
       s.quiet = max(0, s.quiet - dt);
       if (s.shine < .3) { B.flash = s.bright * (s.shine < .03 ? 1 : exp(-(s.shine - .03) * 26)); s.shine += dt; }
+      const paint = B.body.mat?.eb?.ebSoak?.value; // LOOK: the element runs over it and drains away; wet, burning or charged it keeps a trace of it
+      if (paint) { const keep = e.hp > 0 ? e.burn > 0 ? 'fire' : e.shock > 0 ? 'lightning' : e.wet > 0 ? 'water' : '' : ''; s.soak = max(0, (s.soak || 0) - dt / SOAK); const k = max(smooth(min(1, s.soak * 1.5)) * .8, keep ? .22 : 0) * (e.boss ? .4 : 1) * (reduced ? .6 : 1); if (k > 0) light.set(s.soak > .12 && s.own || PALETTE[s.soak > .12 && s.of || keep || s.of][2]), paint.set(light.r, light.g, light.b, k); else paint.w = 0; }
       const was = s.still; s.still = max(0, s.still - dt);
       if (was > 0 && s.still > 0) { p.copy(s.hold); s.rate = .03; }
       else {
@@ -440,7 +447,7 @@ export function createImpact({ ink, art = null, beast, floor, you, cam, camera, 
   const over = e => { const r = deaths.of(e); return !r || r.t >= r.end; };
   // No fight any more, but somebody is still falling (view.js).
   function linger(dt, o) { slow = 0; deaths.settle(dt); draw(null, dt, o); }
-  return { hit, over, deaths, linger, daze(e, t) { dizzy.set(e, t); }, glance(e, at) { looks.set(e, { t: LOOK, at }); }, interrupt, stagger, death, hurt, settle, draw, look,
+  return { hit, of: B => bodies.get(B), over, deaths, linger, daze(e, t) { dizzy.set(e, t); }, glance(e, at) { looks.set(e, { t: LOOK, at }); }, interrupt, stagger, death, hurt, settle, draw, look,
     get slow() { return slow > 0 ? .45 : 1; },
     get busy() { return cuts.some(m => m.left > 0) || bits.some(m => m.left > 0) || puffs.some(m => m.left > 0) || rings.some(m => m.left > 0) || bodies.size > 0; },
     stateOf: B => bodies.get(B),

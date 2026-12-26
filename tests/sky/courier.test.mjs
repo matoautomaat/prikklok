@@ -1,0 +1,67 @@
+// 59 Iron Courier: one van that stands up, fights beside you for a while with its cannon, and drives off.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { statSync } from 'node:fs';
+import { createCombat } from '../../web/sky/combat/rules.js';
+import * as server from '../../supabase/functions/echo/sky/combat/rules.js';
+import { SPELLS, classOf } from '../../web/sky/echo/rules/spells.js';
+import { paceOf } from '../../web/sky/combat/rt_spells.js';
+import { WHEN, CLICKS } from '../../web/sky/combat/courier_body.js';
+import { between } from '../../web/sky/combat/fight_lens.js';
+import { createCouriers, LONGEST } from '../../web/sky/echo/mates_courier.js';
+
+const S = SPELLS[59], ALL = 1500;
+const world = ({ rank = 1, at = [[0, 4]], make = createCombat, floor = () => 0, visible, boss, hp = 5e4 } = {}) => {
+  const F = make({ player: { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, ground: true }, floor, visible, enemies: at.map(([x, z], i) => ({ species: 'dakko', id: 'e' + i, level: 1, x, y: 0, z, yaw: Math.PI, ...(boss ? { boss: 'nian', species: 'nian' } : {}) })),
+    stats: { hp: 1000, crit: 0, skills: [59], ranks: { 59: rank } } });
+  for (const e of F.enemies) { e.hp = e.max = hp; e.rest = 9999; } F.hero.hp = 600; F.hero.charge[59] = 99; return F;
+};
+const play = (F, n = ALL, input = i => ({ skill: i ? 0 : 59 }), each = () => {}) => { const all = []; for (let i = 0; i < n; i++) { F.step(input(i)); all.push(...F.events.filter(e => e.type === 'spell' && e.skill === 59).map(e => ({ ...e, tick: i }))); each(F, i); } return all; };
+
+test('an ultimate for everybody: one machine at a time, 12 to 16.5 seconds of fighting, three shells to end with, and then it goes', () => {
+  assert.equal(classOf(59), 'ultimate'); 
+  for (const rank of [1, 2, 3, 4]) {
+    const F = world({ rank }), all = play(F, ALL, i => ({ skill: 59 }), F => { F.hero.charge[59] = F.hero.courier ? 99 : 0; });
+    assert.equal(all.filter(e => e.stage === 'start').length, 1, 'only one'); const end = all.find(e => e.stage === 'end'), free = all[0].tick + S.free;
+    const long = (end.tick - free) / 60; assert.ok(long >= S.lasts[rank - 1] / 60 - .2 && long <= S.lasts[rank - 1] / 60 + 2.4, 'rank ' + rank + ': ' + long);
+    assert.equal(F.hero.courier, null); const fired = all.filter(e => e.stage === 'pulse' && e.n); assert.equal(fired.filter(e => e.n < 0).length, 3); assert.ok(fired.length >= 3 + S.lasts[rank - 1] / S.every - 3, fired.length + ' shots');
+    assert.equal(all.filter(e => e.stage === 'land').length, fired.length, 'every shell comes down');
+  }
+});
+test('it stands in no list of the fight, nothing of it touches you, and you are free after the scene', () => {
+  const F = world({ at: [[0, 3], [1.5, 4], [-2, 4]] }), n = F.enemies.length, c = F.companions.length, hp = F.hero.hp; let still = 0;
+  play(F, ALL, i => ({ skill: i ? 0 : 59, x: i > 260 ? .8 : 0, z: 0, move: i > 260 ? Math.PI / 2 : undefined }), (F, i) => { assert.equal(F.enemies.length, n); assert.equal(F.companions.length, c); if (i === S.busy + 4) assert.ok(!F.hero.action); if (i > 300 && i < 360) still = Math.max(still, paceOf(F.hero)); });
+  assert.ok(F.hero.hp >= hp, 'no blow for you'); assert.equal(still, 1, 'you walk on: ' + still);
+});
+test('who stands on its road is pushed aside once, the roar makes them reel, and it never leaves the ground or goes through a wall', () => {
+  const floor = (x, z) => x > 9 ? NaN : x * .2, F = world({ at: [[0, 3.4], [1, 4]], floor, visible: (a, b) => a.x < 9 && b.x < 9 }); let far = 0;
+  const all = play(F, ALL, undefined, (F, i) => { const p = F.hero.courier?.p; if (p && i > S.post + 9) { assert.ok(Number.isFinite(p.y)); far = Math.max(far, p.x); assert.ok(Math.abs(p.y - p.x * .2) < .6, 'on the slope ' + p.y + ' ' + p.x * .2); } });
+  assert.ok(far <= 9.1, 'not through the wall: ' + far); assert.ok(all.find(e => e.what === 'roar').targets.length >= 1);
+});
+test('beaten in the middle of it: no more shells and nothing moves on; the picture lets it drive off by itself', () => {
+  const F = world({ hp: 40 }), all = play(F, 900); assert.equal(F.result, 'win'); const last = all.at(-1)?.tick ?? 0; assert.ok(last < 700); assert.ok(!F.hero.courier || !F.hero.courier.gone);
+});
+test('the service plays exactly the same fight', () => {
+  for (const o of [{}, { rank: 4, at: [[0, 3], [2, 5], [-3, 6]] }, { boss: true, at: [[0, 6]] }]) { const run = make => { const F = world({ ...o, make }), all = play(F); return JSON.stringify([all.map(e => [e.tick, e.stage, e.n, e.what, e.at, e.targets]), F.enemies.map(e => [e.hp, e.x, e.z])]); }; assert.equal(run(createCombat), run(server.createCombat)); }
+});
+test('every part has its own time, from the ground up, and arrives; small enough for a phone', () => {
+  const l = Object.values(WHEN); for (const [a, b] of l) assert.ok(a >= 0 && b > a && b <= 1); assert.ok(new Set(l.map(w => w[0])).size > 9, 'not all at once'); assert.ok(WHEN.foot[1] < WHEN.head[0], 'feet before the head'); assert.ok(CLICKS.length > 8);
+  assert.ok(statSync(new URL('../../web/sky/assets/courier.pack', import.meta.url)).size <= 150000);
+});
+test('the lens counts it when it stands before you, and not when it stands beside or behind what you see', () => {
+  const eye = { x: 0, y: 4, z: -7 }, me = { x: 0, y: 0, z: 0 }; assert.ok(between(eye, me, { x: 0, y: 0, z: -3 }) > .9); assert.equal(between(eye, me, { x: 4, y: 0, z: -3 }), 0); assert.equal(between(eye, me, { x: 0, y: 0, z: 3 }), 0);
+});
+test('a friend sees it come, fight and go, two at most, and nothing stays', () => {
+  const made = [], fake = () => { const B = { warm() {}, show(s) { B.s = s; for (const k in s) if (typeof s[k] === 'number') assert.ok(Number.isFinite(s[k]), k); return true; }, hide() { B.s = null; }, at: (n, o, x = 0, y = 0, z = 0) => o.set(x, y + 2, z), dispose() { B.gone = true; } }; made.push(B); return B; };
+  const ink = { stroke() {}, loop() {} }, M = createCouriers({ camera: { position: { x: 0, y: 3, z: -20 } } }, ink, fake), friends = [1, 2, 3].map(() => ({ fight: { over: false } })), foe = { x: 0, y: 0, z: 4 };
+  const F = world({ at: [[0, 4], [2, 5]] }); let most = 0, forms = new Set();
+  for (let i = 0; i < 1400; i++) { F.step({ skill: i ? 0 : 59 }); for (const e of F.events) if (e.type === 'spell' && e.skill === 59) for (const f of friends) M.event(f, { stage: e.stage, yaw: e.yaw, x: (e.at || e).x, y: (e.at || e).y, z: (e.at || e).z, targets: e.targets.length }, foe); M.draw(1 / 60, () => true, true); most = Math.max(most, M.all.size); const s = made[0]?.s; if (s) forms.add(s.form === 0 ? 'van' : s.form === 1 ? 'figure' : 'between'); }
+  assert.equal(most, 2); assert.equal(forms.size, 3); assert.equal(M.all.size, 0, 'gone'); assert.ok(made.every(B => B.gone));
+  M.event(friends[0], { stage: 'start', yaw: 0, x: 0, y: 0, z: 0, targets: 0 }, foe); for (let i = 0; i < (LONGEST + 4) * 60; i++) M.draw(1 / 60, () => true, true); assert.equal(M.all.size, 0, 'also when nobody told us');
+});
+test('in a cave, a passage of three metres: it stays between the walls, still fires, and leaves in time', () => {
+  const inside = (x, z) => Math.abs(x) < 1.5 && z > -5 && z < 14, floor = (x, z) => inside(x, z) ? 0 : NaN;
+  const F = world({ at: [[0, 4], [.6, 6]], floor, visible: (a, b) => inside(a.x, a.z) && inside(b.x, b.z) }); let out = 0;
+  const all = play(F, ALL, undefined, F => { const m = F.hero.courier; if (m && !(inside(m.p.x, m.p.z) && Number.isFinite(m.p.y))) out++; });
+  assert.equal(out, 0, 'never in the rock'); assert.ok(all.filter(e => e.stage === 'land').length >= 4, 'it still helps'); assert.ok(all.some(e => e.stage === 'end')); assert.equal(F.hero.courier, null);
+});

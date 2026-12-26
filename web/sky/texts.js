@@ -372,6 +372,9 @@ const S = {
   'resto.fold': ["Fold dumplings", "包饺子"],
   'resto.fold.how': ["Swipe your thumb along the edge", "用拇指沿着边滑动"],
   'resto.fold.done': ["Five dumplings, nice and warm", "五个饺子，热腾腾"],
+  'do.cook': ['Cook!', '开工！'],
+  'do.cook.join': ['Cook together', '一起开工'],
+  'do.cook.wait': ['One moment', '马上就好'],
   'area.resto': ["Chen's Garden", '华丽宫酒楼'],
   'area.castle': ['Sky Castle', '天空城堡'], 'area.haunt': ['The Haunted House', '鬼屋'], 'area.fair': ['The Fair', '游乐园'], 'area.peak': ['Giants\' Mountain', '巨兽山'], // the lands on the other turtles, for the book
 
@@ -445,7 +448,7 @@ const S = {
   // ---- end of chat
   runs: ['This is how the game runs on your phone', '游戏在你手机上的运行情况'],
   'runs.now': ['{fps} frames per second, {mb} MB loaded', '每秒 {fps} 帧，已下载 {mb} MB'],
-  minimap: ['Show the small map', '显示小地图'],
+  minimap: ['Show the small map', '显示小地图'], helmet: ['Show my helmet', '显示头盔'],
   shake: ['Camera shakes along', '镜头震动'],
   sens: ['Look speed', '视角速度'],
   leave: ['Back to the app', '返回应用'],

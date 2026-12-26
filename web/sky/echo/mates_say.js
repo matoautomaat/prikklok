@@ -9,6 +9,7 @@
 //   hearing:   P.gear, P.mates, P.doing, fightOf(P)     as they were at the moment you see P at (a little ago), see createTale below
 //   doingOf(P)                      { what, anim, since, for } as you see him now; for: ms since he began
 //   statsFor(P.gear)                what the drawing of a weapon, a shield and armour asks for (combat/view_carry.js: options.stats)
+import { helm } from './helm.js'; // WORN
 import { actsOf, GREAT } from '../combat/rt_peril.js';
 import { ITEMS } from './rules/hero.js';
 import { BY_ID, HUES } from './rules/species.js';
@@ -23,10 +24,10 @@ export const TOLD = 4000, SILENT = 7000, STALE = 2500, FOES = 6; // ms between t
 // ------------------------------------------------------------ what you hold and wear, and who walks along
 // said as `e`: [item, ...] with 1 at the end for the other shape; `m`: [[species, stage, hue], ...]
 const PUT = ['weapon', 'offhand', 'helmet', 'chest', 'gloves', 'boots', 'necklace', 'ring', 'ring2', 'artifact', 'cloak'];
-export const packGear = hero => { const g = hero?.gear; if (!isObj(g)) return []; const l = PUT.map(k => g[k]).filter(id => has(ITEMS, id)); if (hero.form) l.push(1); return l; };
+export const packGear = hero => { const g = hero?.gear; if (!isObj(g)) return []; const l = PUT.map(k => g[k]).filter(id => has(ITEMS, id)); if (hero.form) l.push(1); if (g.helmet && !helm.shown) l.push(2); /* his helmet is off to look at */ return l; };
 export function cleanGear(v) { // -> { weapon: id, offhand: id ..., form } or null: a page that does not say it, or nothing on
   if (!Array.isArray(v) || !v.length) return null; const o = { form: false }; let n = 0;
-  for (const id of v.slice(0, 12)) { if (id === 1) { o.form = true; continue; } if (!has(ITEMS, id)) continue; let k = ITEMS[id].slot; if (k === 'ring' && o.ring) k = 'ring2'; if (!o[k]) { o[k] = id; n++; } } return n ? o : null;
+  for (const id of v.slice(0, 13)) { if (id === 1) { o.form = true; continue; } if (id === 2) { o.bare = true; continue; } if (!has(ITEMS, id)) continue; let k = ITEMS[id].slot; if (k === 'ring' && o.ring) k = 'ring2'; if (!o[k]) { o[k] = id; n++; } } return n ? o : null;
 }
 export function statsFor(g) { const a = ITEMS[g?.weapon], b = ITEMS[g?.offhand], c = ITEMS[g?.cloak]; return { family: a?.family || 'sword', perk: a?.perk || null, tint: a?.tint || null, shield: !!b && canShield(a?.family || 'sword'), shieldTint: b?.tint ?? null /* BAG: it rests in the bag with every other weapon */, wing: !!c, wingTint: c?.tint ?? null, form: !!g?.form, armed: !!a, gear: g || {} }; }
 export const packMates = s => (s?.team?.walk || []).map(id => s.creatures?.find(c => c.id === id)).filter(c => c && has(BY_ID, c.species)).slice(0, 3).map(c => [c.species, c.stage ? 1 : 0, has(HUES, c.hue) ? c.hue : 'plain']);

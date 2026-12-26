@@ -6,16 +6,16 @@ const { PI, sin, cos, min, max, hypot, atan2, sqrt } = Math, TAU = PI * 2;
 export const COL = { rock: 0x5f6472, rock2: 0x747a87, dark: 0x3f4450, top: 0x8fae66, pool: 0x7fd0cf, sand: 0xdcc793, wet: 0xa9a184, damp: 0xb59c6c, silt: 0x8d8c78, weed: 0x6f8a3c, rust: 0xa8713a, wood: 0x9a6242, plank: 0xc08a5a, net: 0xd8b98a, red: 0xc4513d, cream: 0xf4e2bf, shell: 0xf3e6da, coral: 0xe88a72 };
 const rand = s => () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
 
-export function maker() {
+export function maker(fine = 7) { // fine: how many sides a pole has
   const P = [], N = [], K = [], I = [], m = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(0, 0, 0, 'YXZ'), v = new T.Vector3(), n3 = new T.Matrix3(), c = new T.Color(), UP = new T.Vector3(0, 1, 0);
-  const cube = new T.BoxGeometry(1, 1, 1), ball = new T.SphereGeometry(1, 8, 6), pole = new T.CylinderGeometry(1, 1, 1, 7), six = new T.CylinderGeometry(.94, 1, 1, 6, 1).toNonIndexed(); six.computeVertexNormals();
+  const cube = new T.BoxGeometry(1, 1, 1), ball = fine < 7 ? new T.SphereGeometry(1, 7, 5) : new T.SphereGeometry(1, 8, 6), pole = new T.CylinderGeometry(1, 1, 1, fine), six = new T.CylinderGeometry(.94, 1, 1, 6, 1).toNonIndexed(); six.computeVertexNormals();
   function put(g, col, x, y, z, { yaw = 0, rx = 0, rz = 0, s = 1, quat = null, shade = null } = {}) {
     m.compose(new T.Vector3(x, y, z), quat || q.setFromEuler(e.set(rx, yaw, rz)), Array.isArray(s) ? new T.Vector3(...s) : new T.Vector3(s, s, s)); n3.getNormalMatrix(m); const o = P.length / 3, A = g.attributes; c.set(col);
     for (let i = 0; i < A.position.count; i++) { v.fromBufferAttribute(A.position, i); const f = shade ? shade(v) : 1; v.applyMatrix4(m); P.push(v.x, v.y, v.z); v.fromBufferAttribute(A.normal, i).applyNormalMatrix(n3); N.push(v.x, v.y, v.z); K.push(c.r * f, c.g * f, c.b * f); }
     if (g.index) for (const i of g.index.array) I.push(i + o); else for (let i = 0; i < A.position.count; i++) I.push(i + o);
   }
   return {
-    put, box: (col, x, y, z, w, h, d, o = {}) => put(cube, col, x, y, z, { ...o, s: [w, h, d] }), ball: (col, x, y, z, s, o = {}) => put(ball, col, x, y, z, { ...o, s }),
+    get count() { return I.length; }, put, box: (col, x, y, z, w, h, d, o = {}) => put(cube, col, x, y, z, { ...o, s: [w, h, d] }), ball: (col, x, y, z, s, o = {}) => put(ball, col, x, y, z, { ...o, s }),
     beam(col, a, b, r) { const A = new T.Vector3(...a), B = new T.Vector3(...b), d = B.clone().sub(A), l = d.length(); put(pole, col, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, { quat: new T.Quaternion().setFromUnitVectors(UP, d.normalize()), s: [r, l, r] }); },
     // one six-sided column with its foot at y: darker below, its head a slab of moss or a small pool
     column(x, y, z, r, h, o = {}) { put(six, o.col ?? COL.rock, x, y + h / 2, z, { yaw: o.yaw || 0, rx: o.rx || 0, rz: o.rz || 0, s: [r, h, r], shade: p => .62 + .38 * (p.y + .5) }); // lying down: y is where its middle is
@@ -74,7 +74,8 @@ export function build({ C, w }) {
   w.scene.add(root); let t = 0;
   return {
     root, parts, gulls,
-    update(dt) {
+    update(dt, me) {
+      if (me) for (const k of ['wrack', 'rime']) { const g = parts[k].geometry, b = g.boundingBox || (g.computeBoundingBox(), g.boundingBox); parts[k].visible = Math.hypot(Math.max(b.min.x - me.x, 0, me.x - b.max.x), Math.max(b.min.z - me.z, 0, me.z - b.max.z)) < 50; } if (me) foam.visible = gulls.visible = parts.wrack.visible; // low and small: from farther you do not see them
       t += dt; const m = line.length, s = 5.4 + .8 * sin(t * .55); for (let j = 0; j < 2; j++) for (let i = 0; i < m; i++) { const [x, z] = line[i], dx = DEN.x - x, dz = DEN.z - z, l = hypot(dx, dz) || 1, d = s + (j ? .28 : -.28) * (1 + .5 * sin(i * 1.7 + t)) + .4 * sin(i * .9 + t * .8), X = x + dx / l * d, Z = z + dz / l * d; fp.setXYZ(j * m + i, X, max(-.44, g(X, Z)) + .06, Z); } fp.needsUpdate = true; foam.material.opacity = .34 + .2 * sin(t * .55 + 1.2);
       for (let i = 0; i < n; i++) { const a = t * (.16 + .02 * (i % 3)) + i * 2.1, r = 13 + i * 2.4, x = DEN.x + sin(a) * r, z = DEN.z - 10 + cos(a) * r * .7, y = 13 + (i % 4) * 1.8 + sin(t * .5 + i), f = .25 + .45 * max(0, sin(t * .7 + i * 2)) * sin(t * 9 + i); for (const e of [0, 1]) { o.position.set(x, y, z); o.rotation.set(0, a + PI / 2 + (e ? PI : 0), e ? -f : f); o.scale.setScalar(1); o.updateMatrix(); gulls.setMatrixAt(i * 2 + e, o.matrix); } } gulls.instanceMatrix.needsUpdate = true;
     },

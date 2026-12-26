@@ -47,6 +47,7 @@ export const SHOWS = {
   55: { secs: r => 6 + r * .5, at: ONE, foe: 'theepo', rest: 20, still: true, level: 60, says: 'lasts', do: [[.3, { skill: 55 }], ...cuts(1.4, 6, .6)], lens: { wide: 7.4, tall: 3.2, turn: -35, mid: 2.2, floor: 4.6, up: .2 } },
   56: { secs: r => 5.4 + r * .3, foe: 'theepo', level: 60, rest: 12, at: [[0, 3.2, 1], [1.5, 4, 1], [-1.8, 4.6, 1]], says: 'hit', do: [[.3, { skill: 56 }], ...cuts(1.3, 6, .5)], lens: { wide: 6, tall: 3.6, turn: -42, mid: 2.6, floor: 4, up: .2, y: 1.3 } }, // SKYHOLD
   57: { secs: 5.4, at: COURT, do: [[.3, { skill: 57 }]], lens: { wide: 7.6, tall: 4.6, turn: -48, mid: 2.4, floor: 5.4, up: .26, y: 1.6 } },
+  59: { secs: 9.6, at: [[0, 3, 1], [-1.5, 4, .8], [1.4, 4.2, .8]], says: 'lasts', still: true, do: [[.3, { skill: 59 }]], lens: { wide: 13, tall: 6, turn: 38, mid: 5.6, floor: 7, up: .2, y: 2 } }, // the drive, the change, the roar and its first shells
   54: { secs: 2.4, at: [[0, 6.4, .9], [-1.3, 7, .72], [1.3, 7, .72], [0, 8, .72]], do: [[.3, { skill: 54 }]], lens: { wide: 6.8, tall: 3, turn: -46, mid: 4, floor: 5.4, up: .24 } },
   hand: { secs: 4.4, two: true, says: 'hit', at: CLOSE, do: cuts(.2), lens: BESIDE }, wrist: { secs: 6.4, two: true, says: 'time', until: 9, kind: 'dual', at: CLOSE, do: cuts(.2, 40, .06), lens: BESIDE },
   swing: { secs: 4.4, two: true, says: 'hit', kind: 'greatsword', at: CLOSE, do: cuts(.2), crit: true, lens: BESIDE }, spark: { secs: 4.4, two: true, says: 'hit', at: ONE, ends: [[0, 4.2, 1.3]], do: [[.2, { skill: 38 }]], lens: { wide: 5.2, mid: 1.7, floor: 2.4 } },
@@ -61,4 +62,5 @@ export const SHOWS = {
   'root.dance': { secs: 6.4, two: true, says: 'time', until: 7, at: CLOSE, do: cuts(.2, 40, .06), lens: BESIDE }, 'root.storm': { secs: 4.4, two: true, says: 'hit', at: ONE, ends: [[0, 4.2, 1.3]], do: [[.2, { skill: 38 }]], lens: { wide: 5.2, mid: 1.7, floor: 2.4 } },
   'root.guard': { ...hurt, secs: 5, says: 'left' }, 'root.shade': { secs: 3, says: 'hit', at: CLOSE, do: cuts(.3), crit: 1, lens: BESIDE },
   'root.wind': { secs: 4, two: true, says: 'far', at: [], walk: [.2, 1.2, 0, 6], do: [], lens: { wide: 7.6, tall: 2.6, turn: 0, mid: 3, floor: 4.2 } }, 'root.life': { secs: 5, two: true, says: 'heal', at: CLOSE, hp: .5, do: cuts(.2, 5, .4), lens: BESIDE },
+  58: { secs: 5, at: COURT, do: [[.3, { skill: 58 }]], lens: { wide: 7.4, tall: 5.4, turn: -42, mid: 2.8, floor: 5.4, up: .16, y: 1.9 } },
 };
