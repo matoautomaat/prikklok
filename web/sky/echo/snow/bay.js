@@ -25,9 +25,9 @@ export function edgeOf(low) {
   const g = sheet(n, L.length - 1, (u, w) => { const a = LAND.from - .03 + (LAND.to - LAND.from + .06) * u, k = Math.round(w * (L.length - 1)), [r, y] = L[k], R = shore(a) + r + (k > 2 ? .28 * (some(floor(u * n / 2) + k * 13) - .5) : .06 * sin(u * 90)); return [sin(a) * R, y + (k === 1 || k === 2 ? .07 * sin(u * 71) : 0), cos(a) * R]; }, inward).toNonIndexed(); g.computeVertexNormals();
   m.add(g, (x, y, z) => (y > -.1 ? SNOW : blend(blend(CLEAR, ICE, clamp(-y * 1.6)), PLATE2, clamp((-y - .55) * 1.3) * .8 + .15 * some(floor(x * 2) + floor(z * 2) * 7))));
   for (let i = 0; i < (low ? 26 : 44); i++) { const a = LAND.from + (LAND.to - LAND.from) * (i + some(i)) / (low ? 26 : 44), R = shore(a) - .2, l = .35 + .55 * some(i + 9) ** 2; m.add(new THREE.ConeGeometry(.07 + .06 * some(i + 4), l, 5), (x, y, z, r) => blend(ICE, CLEAR, .5 + r.y), { at: [sin(a) * R, -.05 - l / 2, cos(a) * R], turn: [PI, i, 0] }); }
-  // the rim: a breaker that froze as it fell inwards, now high, now low, dark plates of the turtle under it
+  // the rim: a breaker that froze as it fell inwards, now high, now low, behind the palace so low that the water runs on into the sky; dark plates of the turtle under it
   const A = LAND.to - 5 * RAD, E = TAU + LAND.from + 5 * RAD, N = low ? 60 : 92, S = [[-1.9, -1.7], [-.9, -.75], [-.1, .1], [.35, .8], [.1, 1.5], [-.55, 1.62], [-.95, 1.25], [-.6, 1.95], [.5, 2.05], [1.6, 1.1], [2.5, -.4], [2.9, -2.4]], top = S.length - 1;
-  const high = a => step(A, A + .22, a) * step(E, E - .25, a) * (.62 + .3 * sin(a * 5 + .4) + .26 * sin(a * 11 + 2) + .18 * sin(a * 23)) * (1 - .8 * step(FALL.from - .12, FALL.from + .04, a) * step(FALL.to + .12, FALL.to - .04, a));
+  const high = a => step(A, A + .22, a) * step(E, E - .25, a) * (.5 + .26 * sin(a * 5 + .4) + .22 * sin(a * 11 + 2) + .14 * sin(a * 23)) * (1 - .85 * step(.75, .25, Math.abs(a - 3.25))) * (1 - .8 * step(FALL.from - .12, FALL.from + .04, a) * step(FALL.to + .12, FALL.to - .04, a));
   m.add(sheet(N, top, (u, w) => { const a = A + (E - A) * u, k = Math.round(w * top), [r, y] = S[k], h = max(.12, high(a)), R = WIDE + .4 + r * (.55 + .5 * h) + .22 * sin(a * 31 + k * 1.7), Y = y > 0 ? y * h * 1.35 : y; return [sin(a) * R, Y + (k > 3 && k < 9 ? .16 * sin(a * 57 + k) * h : 0), cos(a) * R]; }, (x, y, z) => (hypot(x, z) > WIDE + 1 ? away(x, y, z) : inward(x, y, z))),
     (x, y, z) => { const r = hypot(x, z), c = blend(ICE, CLEAR, clamp(.35 + y * .5)); return y > .9 && r > WIDE ? blend(c, SNOW, .75) : y < -.6 ? blend(ICE, PLATE2, .55) : blend(c, BLUE, clamp(.5 - .5 * sin(r * 5 + y * 3)) * .4); });
   const rows = [-2.2, -4.4, -7.4, -11, -15.5], q = sheet(N / 2, 4, (u, w) => { const a = A + (E - A) * u, j = Math.round(w * 4), d = rows[j], k = floor(u * N / 7) + j * 7, R = WIDE + 2.4 + d * .5 - (d / 15) ** 2 * 5 + 1.6 * (some(k) - .5); return [sin(a) * R, d + .6 * (some(k + 3) - .5) * (j ? 1 : 0), cos(a) * R]; }, (x, y, z) => [x, -8, z]).toNonIndexed(); q.computeVertexNormals();
@@ -73,7 +73,7 @@ function floesOf() {
 
 export function createBay({ B, look, low, U, ice }) {
   const own = q => (B.own.push(q), q), G = B.G, edge = B.mesh(edgeOf(low), { mat: ice, name: 'frost edge', shadow: false }); B.still(edge); edge.receiveShadow = false;
-  const water = new THREE.Mesh(own(sheetOfWater(low)), own(waterPaint(look, U))); water.name = 'frost bay'; water.position.y = LEVEL; water.receiveShadow = false; G.add(water);
+  const water = new THREE.Mesh(own(sheetOfWater(low)), own(waterPaint(look, U))); water.name = 'snow sea'; water.position.y = LEVEL; water.receiveShadow = false; G.add(water);
   const F = floesOf(), floes = B.mesh(F.g, { mat: ice, name: 'floes', shadow: false }); floes.receiveShadow = false; const pos = floes.geometry.attributes.position; pos.setUsage(THREE.DynamicDrawUsage); let tick = 0;
   return {
     water, floes, edge,

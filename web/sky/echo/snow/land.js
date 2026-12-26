@@ -130,7 +130,7 @@ export function createLand(K) {
   async function people() { const { people } = await import('../tales/looks.js'), { createFolk } = await import('../folk.js'), F = await people({ createFolk, w, look, kinds: ['tove'] }); if (dead) return F.dispose(); const p = F.make('tove'), y = ground(dune.x, dune.z); p.show(true); p.set(dune.x, y, dune.z - .3, .2); p.mood('open'); folk = F; p.P = p; figures.tove = p; } // (P: so the conductor finds her voice)
 
   const A = {
-    calls: 0, tris: 0, group: G, figures, H,
+    calls: 0, tris: 0, group: G, figures, H, sea: { y: LEVEL, shore, mesh: bay.water }, // for the film
     set(s) { if (s.stage) { stage = s.stage; const k = s.k ?? 1; castle = stage === 'castle' ? k : 0; wet = stage === 'melt' ? sin(PI * clamp(k)) ** .7 : 0; if (figures.tove) figures.tove.mood(stage === 'castle' ? 'happy' : 'open'); } return A; },
     grown(k) { up = k; return A; }, // metres: how high the palace stands already, for the mirror in the water
     glow(k) { gl = clamp(k); return A; }, // 0..1: how far the light has run from where she kneels
