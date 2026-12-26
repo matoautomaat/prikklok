@@ -39,3 +39,9 @@ test('strength follows the level, not a run', () => {
   assert.ok(strong({ species: 'knell' }, 30).max > strong({ species: 'knell' }, 20).max * 1.2); assert.ok(expectAt(40) > expectAt(20));
   assert.equal(strong({ species: 'knell' }, 20).boss, 'knell'); assert.equal(strong({ species: 'wickimp' }, 20).boss, undefined);
 });
+test('after a win the breath that follows runs on with nobody to hit', () => { // integration.js: leave() keeps the fight for the farewell, with a stand-in
+  const p = { x: 0, y: 0, z: 4, yaw: Math.PI, ground: true, vx: 0, vz: 0 }, F = createCombat({ player: p, enemies: [{ ...strong({ species: 'wickimp', id: 'k0' }, 24), x: 0, z: -3, y: 0 }], stats: statsOf(heroOf({})), seed: 3, floor, keep: { at: { x: 0, y: 0, z: 0 }, half: HALF, level: 24 } });
+  F.enemies[0].hp = 0; F.enemies.push(createCombat({ player: p, enemies: [{ id: 'air', species: 'mosso', dummy: true, x: 9, y: -60, z: 4, yaw: 0 }], stats: F.stats, seed: 1, floor, visible: () => false }).primary);
+  for (let i = 0; i < 90; i++) { const g = F.enemies.find(e => e.dummy); g.hp = g.max; F.result = null; F.step({ assist: 0 }); }
+  assert.ok(F.enemies.some(e => e.dummy && !e.seat));
+});

@@ -67,7 +67,7 @@ export function openKeep(F, { at, half, level, load = {} }) {
     },
   };
   function seat() { // the nearest close by, the others behind them, evenly round you
-    const p = F.player, list = F.enemies.filter(e => e.hp > 0 && !(e.born > 0)).sort((a, b) => a.near - b.near || a.index - b.index); seats.length = 0;
+    const p = F.player, list = F.enemies.filter(e => e.hp > 0 && !(e.born > 0) && KINDS[e.species] /* after a win somebody who is no demon stands in for the breath that follows */).sort((a, b) => a.near - b.near || a.index - b.index); seats.length = 0;
     for (const [n, far] of KEEP.ring) for (let k = 0; k < n; k++) seats.push({ yaw: k * 2 * Math.PI / n, far, free: true });
     for (const e of list) {
       const mine = yawTo(p, e), K = KINDS[e.species]; if (K.far) { e.seat = { yaw: mine, far: K.keep || KEEP.out }; continue; }
