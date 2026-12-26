@@ -22,3 +22,8 @@ for (const [land, spots] of Object.entries(SPOTS)) test(`${land}: no step is lon
   }
   assert.ok(worst < 0.75, `${land}: thrown ${worst.toFixed(1)} m, ${where}`);
 });
+test('the mountain: on top of the hidden rock beside it there is nowhere room to walk, behind the caves in the dark', async () => {
+  const { makeCourse, M } = await import('../../web/sky/places/peak.js'), C = makeCourse({ level: 1 }); C.late(); let open = 0, seen = 0;
+  for (const k of ['B']) { const r = C.rock[k], y = r.cy ?? r.y; for (let x = r.x - r.hx + 1; x < r.x + r.hx; x += 2) for (let z = r.z - r.hz + 1; z < r.z + r.hz; z += 2) { if (r.sd(x, z) > -0.6 || Math.hypot(x - M[0], z - M[1]) < 44 /* under the mountain itself there is rock above it, and rooms */) continue; seen++; if (!C.near(x, z).some(s => { if (s === r || s.gone) return false; const top = s.kind === 'land' ? s.top(x, z) : s.cy; const over = top > y + 0.5 && top - s.h < y + P.H; return over && (s.kind === 'land' ? s.sd(x, z, y + 0.6) < 0 : s.kind === 'cyl' ? Math.hypot(x - s.cx, z - s.cz) < s.r : Math.abs(x - s.cx) < s.hx && Math.abs(z - s.cz) < s.hz); })) open++; } }
+  assert.ok(seen > 800, `${seen} places looked at`); assert.equal(open, 0, `${open} of ${seen} places where you can walk in the dark`);
+});
