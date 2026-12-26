@@ -181,9 +181,9 @@ export function live(nav, o, dt, me) { // the plan, a step further
   if (end) { b.face = false; o.s = null; }
 }
 // A demon comes into sight: up out of the lava over the edge of its yard, or down from the wall (home.enter). Only the picture: where it stands is where it stands.
-export const COMING = 1.1; const _c = { x: 0, y: 0, z: 0 };
-export function comes(o) { const h = o.home, b = o.b; if (!h?.enter) return; const dx = b.x - h.x, dz = b.z - h.z, l = Math.hypot(dx, dz), far = h.half + 1.2; o.come = COMING + (o.wild.slot || 0) * .12; o.cx = l < .2 ? far : h.x + dx / l * far - b.x; o.cz = l < .2 ? 0 : h.z + dz / l * far - b.z; }
-function coming(o, dt) { o.come = Math.max(0, o.come - dt); const u = 1 - Math.min(1, o.come / COMING), v = 1 - u; if (o.home.enter === 'wall') { _c.x = _c.z = 0; _c.y = 8 * (1 - u * u); } else { _c.x = o.cx * v; _c.z = o.cz * v; _c.y = -6.4 * v * v + 8.5 * u * v; } return _c; }
+export const COMING = 1.4; const _c = { x: 0, y: 0, z: 0 };
+export function comes(o) { const h = o.home, b = o.b; if (!h?.enter) return; const dx = b.x - h.x, dz = b.z - h.z, l = Math.hypot(dx, dz), far = h.half + 1.2; o.come = COMING + (o.wild.slot || 0) * .12; o.cd = h.y - (h.lava ?? h.y - 6) + .4; o.cx = l < .2 ? far : h.x + dx / l * far - b.x; o.cz = l < .2 ? 0 : h.z + dz / l * far - b.z; }
+function coming(o, dt) { o.come = Math.max(0, o.come - dt); const u = 1 - Math.min(1, o.come / COMING), v = 1 - u; if (o.home.enter === 'wall') { _c.x = _c.z = 0; _c.y = 8 * (1 - u * u); } else { _c.x = o.cx * v; _c.z = o.cz * v; _c.y = o.cd * v * (1.3 * u - v); } return _c; }
 export function show(o, dt) { // and that is how it looks
   const b = o.b, B = o.B, slow = Math.hypot(b.vx, b.vz); const c = o.come > 0 ? coming(o, dt) : null; B.place(b.x + (c ? c.x : 0), b.y + (c ? c.y : 0), b.z + (c ? c.z : 0), b.yaw, b.pitch); B.walk(b.J.on ? Math.min(b.run, slow) : Math.max(b.v, slow * 0.8), b.w);
   if (o.et > 0) { o.et -= dt; if (o.et > 0) { B.lookAt(o.ex, o.ey, o.ez); o.eyes = true; } else if (o.eyes) { B.lookAt(null); o.eyes = false; } }

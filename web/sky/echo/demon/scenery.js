@@ -27,7 +27,7 @@ export function extras(D) {
   // Vhorrak: the great kiln stands in the lava and reaches up to his court
   first(6, round(vhorrak, big(vhorrak) + 2, deg(90, 60, 120, 180, 150)), (x, z, yaw) => put('dk_kiln', x, vhorrak.y, z, { yaw }));
   // Pale Vesper: thorn trees on the wall behind her throne. Her court lies on the keep: they stand between its edge and the parapet
-  for (const s of [-1, 1]) { put('dk_thorn', vesper.x - vesper.half - 2.2, vesper.y, vesper.z + s * 8.6, { yaw: PI / 2 + s * .5, k: s < 0 ? 1 : .92 }); put('dk_light', vesper.x - vesper.half - 1.2, vesper.y, vesper.z + s * 4.4); }
+  for (const s of [-1, 1]) { put('dk_thorn', vesper.x - vesper.half - 2.2, vesper.y, vesper.z + s * 8.6, { yaw: PI / 2 + s * .5, k: s < 0 ? 1 : .92 }); put('dk_light', vesper.x - vesper.half - 1.6, vesper.y, vesper.z + s * 4.4); }
 
   for (const q of [knell, ozmarel]) for (const s of [-1, 1]) post('dk_banner', .9, q.y + .4, [-8, 8, 0].map(u => [q.x + u, q.z + s * (q.half + 7), s < 0 ? 0 : PI]));
   first(1, [-11, -14].map(d => [knell.x + 4, knell.z - knell.half + d, 0]).filter(([x, z]) => [-15, -8, 8, 15].every(u => free(x + u, z, 5))), (x, z) => put('dk_wall', x, LAVA, z, { n: 4 }));

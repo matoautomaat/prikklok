@@ -17,11 +17,15 @@ export const course = ({ INK, LIT, slab, disc, crack }) => {
   }
   return {
     arm(M, o) { deck(M, o); }, bar(M, o) { deck(M, o); M.tube(INK.iron2, 0, -1.1, 0, .9, 1.2, 1, 10); M.tube(INK.low, 0, -1.9, 0, .3, .5, 1, 8); M.cone(INK.iron, 0, -3, 0, .5, 1.4, 6, { rx: PI }); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU, b = (i + .6) / 8 * TAU; line(M, cos(a) * .8, sin(a) * .8, cos(b) * .8, sin(b) * .8, .05, .016, LIT.hot); } },
-    // what carries the four arms: a cogwheel under them, four posts between them and chains to every end. It turns along with them
+    // what carries the four arms: a cogwheel and a burning rim under them, four ribs that meet high over the middle, and on them a horned head with eyes of fire. It turns along, so from far you see which way.
     crown(M, o) {
-      const { arm, w } = o, r = 4.1, n = 20; M.tube(INK.iron, 0, -1.15, 0, r, r * .94, .5, 28); M.tube(INK.iron2, 0, -.86, 0, r * .84, r * .84, .12, 28); for (let i = 0; i < n; i++) { const a = i / n * TAU; M.box(INK.iron2, cos(a) * (r + .2), -1.15, -sin(a) * (r + .2), .62, .42, .6, { ry: a }); if (i % 2) M.box(LIT.ember, cos(a) * r * .97, -.9, -sin(a) * r * .97, .3, .06, .3, { ry: a }); }
-      for (let i = 0; i < 4; i++) { const a = PI / 4 + i * PI / 2, q = 3.3, x = cos(a) * q, z = -sin(a) * q; M.box(INK.side, x, -.3, z, 1.1, 1.2, 1.1, { ry: a }); M.tube(INK.side, x, .95, z, .2, .36, 1.7, 6); M.box(INK.iron2, x, 1.75, z, .56, .16, .56, { ry: a }); M.cone(INK.iron, x, 2.2, z, .24, .8, 4); M.box(LIT.hot, x, 1.4, z, .4, .26, .4, { ry: a + PI / 4 }); // low: the camera looks over them
-        for (const s of [-1, 1]) { const b = a + s * PI / 4, u = arm * .8, e = [cos(b) * u, -sin(b) * u], side = [-sin(b) * (w - .1) * -s, -cos(b) * (w - .1) * -s]; chain(M, [x, 1.75, z], [e[0] + side[0], .02, e[1] + side[1]]); } }
+      const { arm } = o, r = 4.1, n = 20, at = (a, q, y) => [cos(a) * q, y, -sin(a) * q]; M.tube(INK.iron, 0, -1.15, 0, r, r * .94, .5, 28); M.tube(INK.iron2, 0, -.86, 0, r * .84, r * .84, .12, 28); for (let i = 0; i < n; i++) { const a = i / n * TAU; M.box(INK.iron2, cos(a) * (r + .2), -1.15, -sin(a) * (r + .2), .62, .42, .6, { ry: a }); if (i % 2) M.box(LIT.ember, cos(a) * r * .97, -.9, -sin(a) * r * .97, .3, .06, .3, { ry: a }); }
+      for (let i = 0; i < 28; i++) M.beam(i % 2 ? LIT.ember : INK.iron2, at(i / 28 * TAU, arm * .8, -.75), at((i + 1) / 28 * TAU, arm * .8, -.75), .16, .16); // the rim: thin, nobody takes it for a floor
+      for (let i = 0; i < 4; i++) { const a = PI / 4 + i * PI / 2; M.box(INK.side, ...at(a, 3.5, -.3), 1, 1.2, 1, { ry: a }); M.beam(INK.side, at(a, 3.5, 0), at(a, 4.3, 4.6), .42, .42); M.beam(INK.side, at(a, 4.3, 4.5), at(a, 1, 6.5), .4, .4); M.box(INK.iron2, ...at(a, 4.3, 4.6), .7, .3, .7, { ry: a }); M.cone(INK.iron, ...at(a, 4.5, 5.2), .22, 1.1, 4); M.box(LIT.hot, ...at(a, 3.72, 1.5), .46, .3, .46, { ry: a }); }
+      M.tube(INK.iron2, 0, 6.55, 0, 1.3, 1.1, .4, 8); const y = 7.8;
+      M.box(INK.side, 0, y + .35, 0, 2, 1.7, 1.9); M.box(INK.iron, .75, y + .75, 0, .9, .4, 2.1); M.box(INK.iron, .85, y - .35, 0, 1, .5, 1.2); M.cone(INK.iron, 1.1, y - .95, 0, .4, .9, 4, { rx: PI }); // brow, jaw, beard
+      for (const s of [-1, 1]) { M.box(LIT.hot, 1.02, y + .36, s * .5, .12, .3, .56, { rx: s * .35 }); M.beam(INK.iron2, [0, y + 1, s * .8], [-.2, y + 1.7, s * 2], .42, .42); M.beam(INK.iron2, [-.2, y + 1.65, s * 1.95], [.5, y + 3, s * 2.3], .28, .28); M.box(LIT.ember, -1.01, y + .4, s * .45, .06, 1.1, .16); M.box(LIT.ember, 0, y + .3, s * .97, 1, .16, .06); }
+      for (let i = 0; i < 4; i++) M.box(LIT.hot, 1.36, y - .3, -.36 + i * .24, .06, .26, .12);
     },
     hub(M, o, R) { disc(M, o, R, { want: 1.3 }); const r = o.r; for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, b = (i + .7) / 12 * TAU; line(M, cos(a) * r * .8, sin(a) * r * .8, cos(b) * r * .8, sin(b) * r * .8, .06, .02, LIT.hot); } },
     // the pillar in the lava under a wheel. Its foot at y = 0, h high
