@@ -56,7 +56,8 @@ export function weave(D) {
       let x = vy * uz - vz * uy, y = vz * ux - vx * uz, z = vx * uy - vy * ux; const l = OUT[i] / (sqrt(x * x + y * y + z * z) || 1); V[o] = x * l; V[o + 1] = y * l; V[o + 2] = z * l;
     }
   }
-  const high = [0, 0]; // how far an arm is above her shoulder: then the shawl slips down along it and stays on her chest
+  const HAIR = new Float32Array(hood.at - shawl.at).map((_, i) => { let s = 0; for (let k = 0; k < 4; k++) if (A.knotBone[(i + shawl.at) * 4 + k] > 23 && A.knotBone[(i + shawl.at) * 4 + k] < 28) s += A.knotWeight[(i + shawl.at) * 4 + k] / 255; return s; }); // where the wool lies on her hair
+  const KEEP = new Float32Array(NB * 12), LOOSE = [[24, CHEST], [25, CHEST], [26, 1], [27, HIPS]], high = [0, 0]; // how far an arm is above her shoulder: then the shawl slips down along it and stays on her chest
   const W = new Float32Array(N * 3), h_ = new Float32Array(N), n_ = new Float32Array(N);
   function over(i) { const o = TP[i] * 3; let x = P[o], y = P[o + 1], z = P[o + 2], nx = 0, ny = 0, nz = 0; for (let k = i * 4; k < i * 4 + 4; k++) { const a = TA[k] * 3, w = TW[k]; x -= P[a] * w; y -= P[a + 1] * w; z -= P[a + 2] * w; nx += V[a] * w; ny += V[a + 1] * w; nz += V[a + 2] * w; } // how far a place of her own is outside its mesh
     const l = sqrt(nx * nx + ny * ny + nz * nz) || 1, h = (x * nx + y * ny + z * nz) / l, s2 = x * x + y * y + z * z - h * h; return h < -.10 || h > .16 || s2 > .03 ? -9 : h; }
@@ -94,19 +95,41 @@ export function weave(D) {
       const q = b * 3, x = P[o] - P[q], y = P[o + 1] - P[q + 1], z = P[o + 2] - P[q + 2]; if (b >= hood.at - shawl.c) { const u = q - shawl.c * 3; if (x * (P[q] - P[u]) + y * (P[q + 1] - P[u + 1]) + z * (P[q + 2] - P[u + 2]) > 0) continue; }
       const h = x * V[q] + y * V[q + 1] + z * V[q + 2] + .014; if (h > 0) { h_[i] = min(h, .14) * [1, 1, .8, .4][(i / wrap.c) | 0]; P[o] -= V[q] * h_[i]; P[o + 1] -= V[q + 1] * h_[i]; P[o + 2] -= V[q + 2] * h_[i]; } }
   }
+  const mid = [0, 0, 0];
+  function under(k, hem) { // she bends: whatever of the sack has come out through the wool goes back in, straight toward the middle of her; but the hem of the wool itself comes out
+    if (hem) h_.fill(0);
+    for (let i = hem ? 3 : 0; i < 6; i++) {
+      mid.fill(0); for (let j = 0; j < wrap.c; j++) for (let a = 0; a < 3; a++) mid[a] += P[(i * wrap.c + j) * 3 + a] / wrap.c;
+      for (let j = 0; j < wrap.c; j++) {
+        const o = (i * wrap.c + j) * 3, dx = P[o] - mid[0], dy = P[o + 1] - mid[1], dz = P[o + 2] - mid[2], len = sqrt(dx * dx + dy * dy + dz * dz) || 1; let t = 0, at = 0;
+        for (let q = hem ? shawl.r - 4 : 0; q < shawl.r - 1; q++) for (let w = -6; w < 6; w++) for (let half = 0; half < 2; half++) {
+          const a = k_(shawl, q + half, j + w + half + shawl.c) * 3, b = k_(shawl, q, j + w + 1 + shawl.c) * 3, c = k_(shawl, q + 1, j + w + shawl.c) * 3, ex = P[b] - P[a], ey = P[b + 1] - P[a + 1], ez = P[b + 2] - P[a + 2], fx = P[c] - P[a], fy = P[c + 1] - P[a + 1], fz = P[c + 2] - P[a + 2], hx = dy * fz - dz * fy, hy = dz * fx - dx * fz, hz = dx * fy - dy * fx, det = ex * hx + ey * hy + ez * hz; if (abs(det) < 1e-9) continue;
+          const sx = mid[0] - P[a], sy = mid[1] - P[a + 1], sz = mid[2] - P[a + 2], u = (sx * hx + sy * hy + sz * hz) / det; if (u < 0 || u > 1) continue; const gx = sy * ez - sz * ey, gy = sz * ex - sx * ez, gz = sx * ey - sy * ex, v = (dx * gx + dy * gy + dz * gz) / det; if (v < 0 || u + v > 1) continue; const l = (fx * gx + fy * gy + fz * gz) / det; if (l < 1 && l > t) { t = l; at = a; }
+        }
+        if (t > 0 && hem) { const u = min(.09, (1 - t) * len + .02); for (let m = -2; m < 3; m++) for (let r = 0; r < 3; r++) { const b = k_(shawl, shawl.r - 3 + r, (at / 3 - shawl.at) % shawl.c + m + shawl.c), g = u * (1 - abs(m) * .22) * (.6 + .2 * r); if (g > h_[b]) h_[b] = g; } }
+        else if (t > 0) { const s = max(.1, t - (i > 2 && i < 5 ? .03 : .016) / len), g = min((1 - s) * k, (i < 3 ? 9 : i < 4 ? .05 : .02) / len); P[o] -= dx * g; P[o + 1] -= dy * g; P[o + 2] -= dz * g; }
+      }
+    }
+    if (hem) for (let i = shawl.at; i < hood.at; i++) if (h_[i] > 0) for (let a = 0; a < 3; a++) P[i * 3 + a] += V[i * 3 + a] * h_[i] * k;
+  }
   function hang(M, hoodk = 1, floor = -1e9, rounds = 4) {
     for (let b = 0; b < NB; b++) { const m = b * 16, o = b * 12; for (let r = 0; r < 3; r++) { const a = M[m + r], c = M[m + 4 + r], d = M[m + 8 + r], t = M[m + 12 + r]; for (let k = 0; k < 4; k++) R[o + r * 4 + k] = a * S[o + k] + c * S[o + 4 + k] + d * S[o + 8 + k] + (k === 3 ? t : 0); } }
     for (let i = 0; i < own; i++) lay(A.own, A.ownBone, A.ownWeight, i, P, (N + i) * 3);
     [4, 8].forEach((b, s) => { const m = b * 16, x = s ? -.116 : .116, y = -.164, u = M[m + 1] * x + M[m + 5] * y, l = hypot(M[m] * x + M[m + 4] * y, u, M[m + 2] * x + M[m + 6] * y) || 1, q = high[s] = step(.05, .75, u / l); for (const c of [b, b + 1]) for (let k = 0; k < 12; k++) R[c * 12 + k] += (R[CHEST * 12 + k] - R[c * 12 + k]) * q * .82; });
-    for (let i = 0; i < hood.at; i++) lay(rest, A.knotBone, A.knotWeight, i, P, i * 3); T.set(P.subarray(0, N * 3));
+    // bent far forward: her hair hangs down beside her then. The wool does not go with it, it lies on her back
+    for (let i = 0; i < shawl.at; i++) lay(rest, A.knotBone, A.knotWeight, i, P, i * 3);
+    const c2 = CHEST * 16, tall = M[c2 + 5] / (hypot(M[c2 + 4], M[c2 + 5], M[c2 + 6]) || 1), bow = step(.18, .60, 1 - tall), lean = step(.03, .11, 1 - tall); if (bow > 0) { KEEP.set(R); for (const [b, c] of LOOSE) for (let k = 0; k < 12; k++) R[b * 12 + k] += (KEEP[c * 12 + k] - R[b * 12 + k]) * bow; }
+    for (let i = shawl.at; i < hood.at; i++) lay(rest, A.knotBone, A.knotWeight, i, P, i * 3, rest[i * 3], rest[i * 3 + 1], rest[i * 3 + 2] + HAIR[i - shawl.at] * .115 * bow); if (bow > 0) R.set(KEEP); T.set(P.subarray(0, N * 3));
     if (rounds) { ways(); for (let t = 0; t < rounds; t++) { pull(); pull(); pull(); if (t === rounds - 2) below(); push(); }
       for (let i = 0; i < hood.at; i++) if (P[i * 3 + 1] < floor + .012) P[i * 3 + 1] = floor + .012; }
     if (rounds) for (let i = wrap.c * 4; i < shawl.at; i++) { const o = i * 3, u = .012 * min(1, (i / wrap.c - 3) / 3); P[o] += V[o] * u; P[o + 1] += V[o + 1] * u; P[o + 2] += V[o + 2] * u; } // a little air over the skirt
+    if (rounds && lean > 0) { for (let i = shawl.at + shawl.c * 5; i < hood.at; i++) { const u = .028 * lean * min(1, ((i - shawl.at) / shawl.c - 4) / 3); for (let a = 0; a < 3; a++) P[i * 3 + a] += V[i * 3 + a] * u; } under(lean, true); under(lean, false); } // its hem lies loose on the sack
     cowl(1 - hoodk); h_.fill(0); normals(hood.at, N); for (let i = hood.at + hood.c; i < N; i++) { // and the hood lies over the shawl, softly
       if ((i - hood.at) % hood.c < 2 || (i - hood.at) % hood.c > hood.c - 3) continue; const o = i * 3; let b = -1, d = .014; for (let q = shawl.at; q < shawl.at + shawl.c * 5; q++) { const x = P[o] - P[q * 3], y = P[o + 1] - P[q * 3 + 1], z = P[o + 2] - P[q * 3 + 2], l = x * x + y * y + z * z; if (l < d) { d = l; b = q * 3; } }
       if (b < 0) continue; const h = .018 - ((P[o] - P[b]) * V[o] + (P[o + 1] - P[b + 1]) * V[o + 1] + (P[o + 2] - P[b + 2]) * V[o + 2]); if (h > 0) h_[i] = min(h, .09) * step(.40, .80, hoodk); }
     for (let t = 0; t < 4; t++) { n_.set(h_); for (let o = hood.at; o < N; o++) h_[o] = max(h_[o] * .9, (n_[BY[o * 4]] + n_[BY[o * 4 + 1]] + n_[BY[o * 4 + 2]] + n_[BY[o * 4 + 3]]) / 4); }
     for (let i = hood.at; i < N; i++) if (h_[i] > 0) { const o = i * 3; for (let a = 0; a < 3; a++) P[o + a] += V[o + a] * h_[i]; }
+    for (let j = 0, l = N - hood.c; j * 2 < hood.c - 1; j++) for (let a = 0; a < 3; a++) { const o = (l + j) * 3 + a, q = (l + hood.c - 1 - j) * 3 + a, m = (P[o] + P[q]) / 2, d = (rest[o] - rest[q]) / 2; P[o] = m + d; P[q] = m - d; } // both halves of the hood stay sewn together
     if (rounds && hoodk < .8) { normals(0, hood.at); for (let i = shawl.at; i < shawl.at + shawl.c * 6; i++) { // what lies under the lowered hood sinks a little into the folds
       const o = i * 3; let b = -1, d = .006; for (let q = hood.at; q < N; q++) { const x = P[o] - P[q * 3], y = P[o + 1] - P[q * 3 + 1], z = P[o + 2] - P[q * 3 + 2], l = x * x + y * y + z * z; if (l < d) { d = l; b = q * 3; } }
       if (b < 0) continue; const h = (P[o] - P[b]) * V[o] + (P[o + 1] - P[b + 1]) * V[o + 1] + (P[o + 2] - P[b + 2]) * V[o + 2] + .016; if (h > 0) { const u = min(h, .012 + .048 * step(.2, .05, hoodk)) * step(.8, .6, hoodk); P[o] -= V[o] * u; P[o + 1] -= V[o + 1] * u; P[o + 2] -= V[o + 2] * u; } } }
@@ -189,9 +212,9 @@ export function createCover(K, figure, { get = bytes } = {}) {
   function tuck(row, k) {
     if (row[24 * 16] === mine) return; for (const [b, s] of TUCK) { const o = b * 16, q = 1 - (1 - s) * k; row[o] *= q; row[o + 1] *= q; row[o + 2] *= q; } mine = row[24 * 16];
     const fx = row[8], fz = row[10], l = hypot(fx, fz) || 1, at = (o, r, x, a) => row[o + a] * x + row[o + 4 + a] * r[1] + row[o + 8 + a] * r[2] + row[o + 12 + a], hx = at(0, hip, 0, 0), hy = at(0, hip, 0, 1), hz = at(0, hip, 0, 2);
-    LEG.forEach((b, side) => { const f = (b + 2) * 16, x = (side ? -1 : 1) * foot[0], y = at(f, foot, x, 1); if (hy - y < .5) return; // who sits keeps her feet
-      const d = ((at(f, foot, x, 0) - hx) * fx + (at(f, foot, x, 2) - hz) * fz) / l, over = (d - clamp(d, BEHIND, AHEAD)) * k; for (const [o, q] of [[f, 1], [f - 16, .8], [f - 32, .3]]) { row[o + 12] -= fx / l * over * q; row[o + 14] -= fz / l * over * q; }
-      const thin = 1 - .5 * k * step(.03, .20, abs(over)); for (const o of [f, f - 16]) for (const c of [0, 1, 2, 8, 9, 10]) row[o + c] *= thin; });
+    LEG.forEach((b, side) => { const f = (b + 2) * 16, x = (side ? -1 : 1) * foot[0], y = at(f, foot, x, 1), d = ((at(f, foot, x, 0) - hx) * fx + (at(f, foot, x, 2) - hz) * fz) / l; if (hy - y >= .5) { const over = (d - clamp(d, BEHIND, AHEAD)) * k; for (const [o, q] of [[f, 1], [f - 16, .8], [f - 32, .3]]) { row[o + 12] -= fx / l * over * q; row[o + 14] -= fz / l * over * q; }
+      const thin = 1 - .5 * k * step(.03, .20, abs(over)); for (const o of [f, f - 16]) for (const c of [0, 1, 2, 8, 9, 10]) row[o + c] *= thin; }
+      const q = k * step(.74, .54, hy - y) * step(.42, .32, d) * .97; if (q > 0) for (const o of [f, f - 16, f - 32]) for (let c = 0; c < 4; c++) for (let a = 0; a < 3; a++) row[o + c * 4 + a] -= (row[o + c * 4 + a] - (c < 3 ? 0 : [hx, hy, hz][a])) * q; }); // who sits keeps her feet; who kneels has her legs folded away under her
   }
 
   const X = [0, 0, 0], Y = [0, 0, 0], Z = [0, 0, 0];

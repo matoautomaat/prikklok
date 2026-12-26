@@ -28,6 +28,25 @@ test('she stands, walks, runs, sits, bends and reaches: her own dress stays unde
   const o = await openRags(raw), C = weave(o), moves = JSON.parse(readFileSync(new URL('../../art/sky/snow/rags_moves.json', import.meta.url))); let first = null; for (const [name, d] of Object.entries(moves)) { const M = STAND(d); C.hang(M, 1); const l = C.bare(), out = l.filter(h => h > .015).length / l.length; for (const v of C.P) assert.ok(Number.isFinite(v), name); assert.ok(out < .02, `${name}: ${(out * 100).toFixed(1)} %`); if (!first) first = [M, C.P.slice()]; }
   C.hang(first[0], 1); assert.deepEqual(C.P, first[1]);
 });
+// how far a point lies outside a sheet of wool that is between it and the middle of her: seen from outside it would stick through
+function through(C, p, mid) {
+  const s = C.nets[1], d = p.map((v, a) => v - mid[a]), len = Math.hypot(...d), at = (i, j) => { const q = C.k(s, i, j) * 3; return [C.P[q], C.P[q + 1], C.P[q + 2]]; }, sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], x = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; let most = 0;
+  for (let i = 0; i < s.r - 1; i++) for (let j = 0; j < s.c; j++) for (const [a, b, c] of [[at(i, j), at(i, j + 1), at(i + 1, j)], [at(i + 1, j + 1), at(i, j + 1), at(i + 1, j)]]) { const e = sub(b, a), f = sub(c, a), h = x(d, f), det = dot(e, h); if (Math.abs(det) < 1e-9) continue; const o = sub(mid, a), u = dot(o, h) / det, g = x(o, e), v = dot(d, g) / det, l = dot(f, g) / det; if (u < 0 || v < 0 || u + v > 1 || l <= 0) continue; if (l > 1) return 0; most = Math.max(most, (1 - l) * len); } // more wool outside it: nobody sees it
+  return most;
+}
+const mids = (C, i) => { const w = C.nets[0], m = [0, 0, 0]; for (let j = 0; j < w.c; j++) for (let a = 0; a < 3; a++) m[a] += C.P[C.k(w, i, j) * 3 + a] / w.c; return m; };
+test('she bends down with a palm on the ground: no sack and no rope sticks through the shawl, and her knees stay under the skirt', async () => {
+  const bends = JSON.parse(readFileSync(new URL('../../art/sky/snow/rags_bends.json', import.meta.url))), buf = raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length); let seen = 0;
+  for (const [name, d] of Object.entries(bends)) {
+    const scene = new THREE.Scene(), figure = her(), row = figure.P.row(); row.set(STAND(d)); const cover = createCover({ THREE, w: { scene, look }, look, tier: 'low', low: true, now: () => 0 }, figure, { get: async () => buf }); await cover.ready; cover.shown(1).hood(1).fray(0).update(DT);
+    const o = await openRags(raw), C = weave(o), w = C.nets[0]; C.hang(row, 1, 0); let bad = 0, worst = 0; const look1 = (p, i) => { const h = through(C, p, mids(C, i)); if (h > .004) bad++; worst = Math.max(worst, h); };
+    for (let i = 0; i < 5; i++) for (let j = 0; j < w.c; j++) look1([0, 1, 2].map(a => C.P[C.k(w, i, j) * 3 + a]), i);
+    const pos = cover.mesh.geometry.attributes.position, n = o.at.rope.length / 3; for (let i = pos.count - n; i < pos.count; i++) if (o.at.rope[(i - pos.count + n) * 3 + 1] > 1) look1([pos.getX(i), pos.getY(i), pos.getZ(i)], 3);
+    assert.ok(bad <= 4 && worst < .08, `${name}: ${bad} points, ${(worst * 100).toFixed(1)} cm`); seen++;
+    if (name !== 'bend1') { const at = (b, p) => [0, 1, 2].map(a => row[b * 16 + a] * p[0] + row[b * 16 + 4 + a] * p[1] + row[b * 16 + 8 + a] * p[2] + row[b * 16 + 12 + a]), hip = at(0, [0, 1.082, -.017]); for (const [b, x] of [[13, .08], [16, -.08]]) assert.ok(Math.hypot(...at(b, [x, .55, 0]).map((v, a) => v - hip[a])) < .3, name + ': a knee'); }
+    cover.dispose();
+  } assert.equal(seen, 4);
+});
 test('the hood slides back beside and over her head, evenly, and never before her face', async () => {
   const o = await openRags(raw), C = weave(o), M = STAND(o.stand), h = C.nets[2]; let was = null; for (let k = 100; k >= 0; k -= 2) { C.hang(M, k / 100); const p = C.P.slice(h.at * 3, (h.at + h.r * h.c) * 3); for (let i = 0; i < p.length; i += 3) assert.ok(!(Math.abs(p[i]) < .055 && p[i + 1] > 1.55 && p[i + 1] < 1.70 && p[i + 2] > .03), `hood ${k / 100}: ${p.slice(i, i + 3)}`); if (was) { let far = 0; for (let i = 0; i < p.length; i += 3) far = Math.max(far, Math.hypot(p[i] - was[i], p[i + 1] - was[i + 1], p[i + 2] - was[i + 2])); assert.ok(far < .06, `${k}: ${far}`); } was = p; }
 });
@@ -78,6 +97,11 @@ test('wait a moment: she stays, at most three minutes; in a fight they are gone;
 test('goodbye: a word, some steps toward home, and out of sight at the end; nothing of them stays in the world', async () => {
   const was = nav.bodies.length, { E, T, me, a, b, K, step } = walk([[-60, 14], [-65, 9], [-66, 2]], 2), said = []; K.say = (who, key) => said.push(who + ' ' + key); const from = { x: E.b.x, z: E.b.z }, out = [E.leave([-66, -40]), T.leave([-66, -40])]; let far = 0; for (let i = 0; i < 60 * 12 && (E.on || T.on); i++) { step(); if (E.b) far = Math.max(far, Math.hypot(E.b.x - from.x, E.b.z - from.z)); }
   assert.deepEqual(await Promise.all(out), [true, true]); assert.deepEqual(said, ['eira tired_e', 'pal tired_b']); assert.ok(far > 4 && far < 7.5, far); assert.equal(a.k, 0); assert.equal(b.k, 0); assert.equal(E.on, false); assert.ok(me); assert.equal(nav.bodies.length, was); E.start({ x: -66, y: -2.4, z: 2 }); assert.equal(E.on, true); E.dispose(); T.dispose(); assert.equal(nav.bodies.length, was);
+});
+test('a goodbye that was cut off does not spoil the next one: again a look, all the steps and a slow end', async () => {
+  for (const cut of ['start', 'stop']) for (const wait of [.5, 1.8, 3]) { const { E, T, me, step } = walk([[-60, 14], [-65, 9], [-66, 2]], 2), run = s => { for (let i = 0; i < s * 60; i++) step(); }; T.dispose();
+    const first = E.leave([-66, -40]); run(wait); if (cut === 'stop') E.stop(); E.start(cut === 'stop' ? { x: me.x + .9, y: me.y, z: me.z } : null); assert.equal(await first, false); run(4); assert.equal(E.shown, 1); const from = { x: E.b.x, z: E.b.z }, out = E.leave([-66, -40]); let far = 0, s = 0, still = 0; for (; s < 12 && E.on; s += DT) { step(); if (E.b) { const d = Math.hypot(E.b.x - from.x, E.b.z - from.z); far = Math.max(far, d); if (s < 1.5) still = Math.max(still, d); } }
+    assert.equal(await out, true); assert.ok(still < .3, `${cut} ${wait}: she looks home first, ${still}`); assert.ok(far > 4 && far < 7.5, `${cut} ${wait}: ${far.toFixed(2)} m`); assert.ok(s > 4, `${cut} ${wait}: gone in ${s.toFixed(2)} s`); E.dispose(); }
 });
 test('together they stay small', { skip: !existsSync(A('snow_pal.pack')) }, async () => {
   const pal = statSync(A('snow_pal.pack')).size; assert.ok(pal <= 150000, pal); const { readPack } = await import('../../web/sky/echo/beasts.js'), { gunzipSync } = await import('node:zlib'), f = readPack(new Uint8Array(gunzipSync(readFileSync(A('snow_pal.pack'))))).find(Boolean); assert.ok(f.ranges[0][1] / 3 <= 4500);
