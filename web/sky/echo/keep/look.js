@@ -15,7 +15,7 @@ const seed = o => rng(floor(abs(o.x * 131.7 + o.z * 71.3 + (o.y || 0) * 17.1)) +
 
 // Stone of the look, and what is brighter than white in its colour shines by itself, slowly up and down as coals do.
 function burning(look, tag, o = {}) {
-  const m = look.toon({ kind: 'stone', vertexColors: true, ...o }).clone(), first = m.onBeforeCompile, key = m.customProgramCacheKey;
+  const m = look.toon({ kind: 'stone', vertexColors: true, ...o }).clone(); if (m.sk) m.sk.brush = false; /* the painted brush makes slanting stripes on an upright wall in low light */ const first = m.onBeforeCompile, key = m.customProgramCacheKey;
   m.onBeforeCompile = function (s, r) { first.call(this, s, r); s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
   if ( vColor.r > 1.0 ) { diffuseColor.rgb = vec3( 0.0 ); totalEmissiveRadiance += ( vColor.rgb - 1.0 ) * ( 0.84 + 0.16 * sin( skTime * 1.1 + skW.x * 0.33 + skW.z * 0.27 ) ); }`); };
   m.customProgramCacheKey = function () { return key.call(this) + '|keep'; }; m.name = tag; return m;
