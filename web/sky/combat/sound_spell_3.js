@@ -1,5 +1,5 @@
 // The sounds of 23, 43, 29, 45 and 46. All from formulas; tools: sound_spells.js.
-import { wave, air, grain, fall } from './sound_spells.js';
+import { wave, air, grain, fall } from './sound_wave.js';
 const { sin, exp, min, max, PI, abs } = Math, TAU = PI * 2;
 const on = (t, s = .004) => t > 0 ? min(1, t / s) : 0;
 // glass: partials that do not fit together, the high ones gone first

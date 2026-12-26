@@ -1,6 +1,6 @@
 // Sounds that came with the new form of some spells: the clouds (19), the red globe (25), the bear (40).
 // All from formulas; tools: sound_spells.js.
-import { wave, air, grain, fall } from './sound_spells.js';
+import { wave, air, grain, fall } from './sound_wave.js';
 const { sin, exp, min, max, PI } = Math, TAU = PI * 2, on = (t, s = .004) => t > 0 ? min(1, t / s) : 0;
 const drop = (f, t, k) => t > 0 ? on(t, .003) * sin(TAU * (f * t + f * .9 * t * t)) * exp(-t * k) : 0;
 let blows = null;

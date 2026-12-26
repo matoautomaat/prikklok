@@ -1,7 +1,7 @@
 // The sound of 58 Thunder Wyrm. Half of the spell is heard: two sparks for the two hand signs, far thunder while the day goes, the thread from the hand, the roar of the beast,
 // then nothing at all for a breath, and the stroke: a crack right on it, and thunder that rolls away for almost three seconds.
 // Worked out here; over the crack lies the storm of Arc Lightning (assets/arc, docs/CREDITS.md) as soon as it is there. A phone cannot make the deepest tones, so each has something above 200 Hz in it.
-import { wave, air, grain, fall } from './sound_spells.js';
+import { wave, air, grain, fall } from './sound_wave.js';
 import { SPELLS } from '../echo/rules/spells.js';
 const { sin, exp, min, max, PI, tanh } = Math, TAU = PI * 2, R = SPELLS[58], K = 1 / 60, at = s => max(0, s - R.wind * K), bump = (t, a, b) => t <= a || t >= b ? 0 : sin(PI * (t - a) / (b - a));
 const arc = name => new URL('../assets/arc/' + name + '.mp3', import.meta.url).href;
