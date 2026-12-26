@@ -4,6 +4,7 @@
   and Night Skies Division (<https://www.nps.gov/subjects/sound/sounds-thunder.htm>), filtered, retimed and layered with synthesized electrical sounds.
   A work of the U.S. federal government, public domain in the United States; credit as they ask. Made small by `art/sky/arc_sound.sh`.
 - **Great spells** (`web/sky/assets/spell/`: `meteor_small`, `meteor_big`, `verdict_rise`, `verdict_hit`, `river`, `dragon_roar`, `bear_roar`, `bear_snarl`, `hound_growl`, `hound_roar`): made with a sound generator for this game.
+- **Roars of six giants** (`web/sky/assets/roar/`): own work, made by formula in `art/sky/roars.py`; nothing recorded, nothing from a film or another game.
 - **Empress Ithrassa** (`web/sky/assets/beasts/empress.pack`): the body was made with a 3D generator for this game, an original creature. Made small, given bones and packed by
   `art/sky/beasts/empress.py`; the loose rings of her body, the small ones and the shed shells are our own code.
 - **Warlord Ashyoke** (`web/sky/assets/beasts/ashyoke.pack`): the body was made with a 3D generator for this game, an original creature. Made small, given bones and packed by
