@@ -40,3 +40,15 @@ test('under a roof it stays under it, and a thin trunk counts as something that 
   const a = new T.Vector3(FOE.x, FOE.y + 2, FOE.z), u = R.free(a, a.clone().add(new T.Vector3(0, 0, 16))); assert.ok(u > .35 && u < .5, 'before the trunk: ' + u); assert.equal(R.free(a, a.clone().add(new T.Vector3(16, 0, 0))), 1);
   const S = sceneOf({ foe: FOE, me: ME, ground: () => FOE.y, ...R }), p = V(), eye = V(), to = V(); for (let t = SKIN; t < HIT; t += .1) { assert.ok(S.at(headAt(t, S), p).y < FOE.y + 13.5, 'its head in the roof at ' + t); lens(t, S, .46, eye, to); assert.ok(eye.y < FOE.y + 13, 'the lens too'); }
 });
+test('the director (finale.js) gets the lens exactly where the film wants it, in both shapes, whichever side it chose; a film that begins late works; it leaves nothing', async () => {
+  const film = (await import('../../web/sky/combat/finale_58.js')).default; assert.equal(film.id, 58); assert.equal(film.long, LONG); assert.ok(film.long >= 7 && film.long <= 12 && film.late > 0 && film.late < HIT - 1); for (const k of Object.keys(film.files)) assert.match(film.files[k], /^file:|^http/);
+  film.shots.forEach((s, i) => { assert.equal(s.from, i ? film.shots[i - 1].to : 0); assert.ok(s.to > s.from); }); assert.equal(film.shots.at(-1).to, LONG);
+  for (const wide of [844 / 390, 390 / 844]) for (const sideways of [1, -1]) {
+    const camera = new T.PerspectiveCamera(50, wide, .1, 500), kit = stub({ camera, low: true }), older = new T.Mesh(); older.name = 'spell-wyrm'; kit.scene.add(older); const yaw = .7, me = { x: 1, y: 0, z: 2 }, p = new T.Vector3(1 + Math.sin(yaw) * 7, 0, 2 + Math.cos(yaw) * 7), k = .8, played = [], fx = Math.sin(yaw), fz = Math.cos(yaw);
+    const S = { kit, w: { scene: kit.scene, camera }, C: { near: () => [] }, t: film.late, was: film.late, low: true, reduced: false, sideways, me: { p: me, yaw }, foe: { p, k, tall: 5.6, mood() {}, push() {}, tint() {} }, ground: () => 0, dark() {}, flash() {}, dust() {}, wind() {}, play: n => played.push(n), at: s => S.was < s && S.t >= s, span: (a, b) => Math.min(1, Math.max(0, (S.t - a) / (b - a))) };
+    const to = ([x, y, z]) => new T.Vector3(p.x + (fz * sideways * x - fx * z) * k, p.y + y * k, p.z + (-fx * sideways * x - fz * z) * k), it = film.make(S); assert.equal(older.layers.mask, 0, 'one dragon at a time');
+    const own = sceneOf({ foe: { x: p.x, y: 0, z: p.z, r: 2.5 * 5.6 / 4.6, h: 5.6 }, me, ground: () => 0 }), eye = V(), look = V();
+    for (; S.t < LONG; S.was = S.t, S.t += .1) { const K = film.shots.find(s => S.t < s.to).keys[0], a = to(K[1]), b = to(K[2]); if (wide < .85) a.sub(b).multiplyScalar(1.35).add(b); lens(S.t, own, wide, eye, look); assert.ok(a.distanceTo(eye) < 1e-6, 'beside by ' + a.distanceTo(eye)); assert.ok(b.sub(a).normalize().angleTo(look.sub(eye).normalize()) < .08); assert.ok(K[3] > 30 && K[3] < 100); camera.position.copy(a); it.step(S.t, .1); film.pose(new Array(15).fill(0), S.t, () => {}, S); }
+    assert.ok(played.includes('crack') && played.includes('dive') && !played.includes('eyes')); it.dispose(); assert.equal(older.layers.mask, 1); assert.deepEqual(kit.scene.children, [older]);
+  }
+});

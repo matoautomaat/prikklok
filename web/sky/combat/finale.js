@@ -62,7 +62,7 @@ export function createFinale({ root, w, C, zh = false, audio, floor, beast, cam,
   function stage(def, o) { // o: { me: { root, bones, skeleton, away }, p, e, B, yaw, late, F }
     const kit = createKit({ scene: w.scene, camera: w.camera, you: o.me, beast, floor, cam, input }), mesh = w.scene.children.findLast(m => m.name === 'spell-marks'); mesh.layers.enable(LAYER); mesh.renderOrder = 9; kit.warm(); kit.F = o.F; kit.H = o.F?.hero; kit.p = o.p; kit.stats = o.stats; kit.age = 0; kit.events = [];
     const group = new T.Group(); space.add(group); const S = {
-      def, kit, brush: mesh, space: group, late: !!o.late, long: def.long, t: 0, was: 0, low: false, reduced: false, dist: 5, sideways: 1, speed: 1, rock: 0, veil: [0, 0], w,
+      def, kit, brush: mesh, space: group, late: !!o.late, long: def.long, t: 0, was: 0, low: false, reduced: false, dist: 5, sideways: 1, speed: 1, rock: 0, veil: [0, 0], w, C,
       at: s => S.was < s && S.t >= s, lin: (a, b) => clamp((S.t - a) / (b - a || 1)), span: (a, b) => smooth((S.t - a) / (b - a || 1)),
       dark(k, hot = 0) { S.veil[0] = max(S.veil[0], k); S.veil[1] = max(S.veil[1], hot); }, flash(k, colour = '#fff') { S.white = max(S.white || 0, k * (S.reduced ? .35 : 1)); white.style.background = typeof colour === 'number' ? '#' + colour.toString(16).padStart(6, '0') : colour; }, shake(m) { S.rock = max(S.rock, m); }, slow(k) { S.speed = k; },
       me: { p: o.p, yaw: o.yaw, bones: o.me.bones, hand: (out, l = 'l') => kit.palm(out, l), chest: out => kit.chest(out, null) },

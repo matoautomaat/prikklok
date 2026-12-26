@@ -36,7 +36,6 @@ import { createAlongside } from './along.js'; // TOGETHER
 import { COVER, giantLens } from './view_giant_cam.js'; // GIANT
 import { createScene, worth } from './scene.js';
 import { createFinale } from './finale.js'; // FINALE
-import { classOf } from '../echo/rules/spells.js';
 import { door } from './rt_does_mirror.js'; // MIRROR
 import { readReward, inOrder } from './reward_words.js'; // REWARD
 import { places, FAR } from './find_spot.js'; // FINDS

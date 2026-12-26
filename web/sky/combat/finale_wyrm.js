@@ -20,7 +20,7 @@ export const CUES = [[.8, 'dark', .5], [2.3, 'thread', .4], [3.4, 'thread', .45]
 
 // The way it goes, from the tip of its tail to deep under its prey: side, height, forward, seen from you (you stand at the back, minus). The first eight are how it hangs there when it is born.
 const WAY = [[-26, 20, 36], [-8, 24, 33], [12, 22, 29], [17, 16.5, 22], [5, 13, 18], [-10, 15.5, 16], [-9, 20.5, 11], [0, 18.6, 6.5],
-  [7, 13.5, 0], [6, 9, -8], [-3, 6.5, -9.5], [-9, 6.6, -3], [-8, 8.2, 5], [0, 10.5, 9], [8, 13.5, 5], [8.5, 17.5, -2], [2.5, 22, -4.5], [0, 23.2, -1.2], [0, 18, 0], [0, 8, 0], [0, 0, 0], [0, -30, 0], [0, -70, 0]];
+  [7, 13.5, 0], [6.5, 9, -6], [-2.5, 7, -7.2], [-8.6, 7, -2.6], [-8, 8.2, 5], [0, 10.5, 9], [8, 13.5, 5], [8.5, 17.5, -2], [2.5, 22, -4.5], [0, 23.2, -1.2], [0, 18, 0], [0, 8, 0], [0, 0, 0], [0, -30, 0], [0, -70, 0]];
 const HEAD = 7, PEAK = 17, PREY = 20;
 // What stands round the prey: walls and hills (as the lens knows them), and also the thin trunks it looks through in a fight; and the roof of a cave: a few rays straight up (a fight does not tell whether there is one).
 export function roomOf({ C, scene, foe }) {
@@ -53,7 +53,7 @@ const flash = q => q < 0 ? 0 : q < .05 ? q / .05 : max(exp(-(q - .05) * 13), .75
 // The lens: [from, { eye, to }] in the same measure as WAY; between two of one shot it glides, a new shot begins with cut.
 export const SHOTS = [
   [0, { cut: 1, eye: [-3.4, 1.5, -14.5], to: [.5, 5.4, 4] }], [2.3, { eye: [-2.9, 1.3, -13.6], to: [.5, 8.6, 5] }],
-  [2.3, { cut: 1, eye: [3.6, 1.6, -15.5], to: [1, 14.2, 12] }], [5.3, { eye: [1.6, 1.8, -13.6], to: [-.6, 15.6, 11] }],
+  [2.3, { cut: 1, eye: [-7.6, 1.6, -15], to: [-3, 14.4, 12] }], [5.3, { eye: [-6.4, 1.9, -13.6], to: [-2.6, 15.8, 11] }],
   [5.3, { cut: 1, eye: [-3.8, 12.6, -8.2], to: [.2, 18.3, 5.5] }], [RIDE + .1, { eye: [-3, 13.4, -6.4], to: [.4, 18.2, 5.5] }],
   [RIDE + .1, { cut: 1, eye: [7.5, 2.6, -20], to: [0, 9.6, 0] }], [TOP - .15, { eye: [3.5, 2.2, -21.5], to: [.3, 12, 0] }],
   [TOP - .15, { cut: 1, eye: [-6.8, 1.5, -13.8], to: [0, 16, -.5] }], [TOP + .2, { eye: [-6.7, 1.5, -13.9], to: [0, 14.5, 0] }], [HIT, { eye: [-6.5, 1.6, -14.2], to: [0, 4, 0] }], [LONG, { eye: [-6.2, 2, -14.9], to: [0, 4.4, 0] }]];
