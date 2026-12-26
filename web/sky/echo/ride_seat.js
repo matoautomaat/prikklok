@@ -6,13 +6,15 @@
 //   pose: how it holds itself for you, in the channels of beasts/_move.js · run: that much more or less of it at a run
 //   tip: so many degrees you sit back or forward, where it slopes · hold: how far in front of you your hands are, metres · down: so much deeper, metres · lean: so much of the bending forward in a sprint · steep: so much of its leaning in a bend is left
 //   neck: so much of what its neck does in a jump · bob: so much of its own rocking is left
+//   soft: so deep its feathers give way under your legs, metres, so they hang down instead of out
+//   bent: loose parts that make room while you sit, [bone, degrees forward, round, to its right] · thin: what stands before your way under the umbrella: its middle (on a bone), how wide, how much of it stays
 export const SEATS = {
   // four feet and a back
-  tingel: { z: -0.24, sit: 'astride', pose: { np: 12, hp: -8 } },
+  tingel: { z: -0.24, sit: 'astride', pose: { np: 12, hp: -8 }, thin: { bone: 'head', at: [0, 1.8, 0.22], r: 0.9, left: 0.25 } },
   geodor: { z: -0.22, sit: 'astride', hold: 0.27 },
   snippo: { z: -0.37, sit: 'astride', lean: 0.45, hold: 0.2, big: 1.12, pose: { np: 9, hp: -6, tail: -40 } },
   vonkel: { z: -0.02, sit: 'astride', big: 1.4, hold: 0.24, run: { tail: -22 } },
-  mosso: { z: -0.36, x: 0.1, sit: 'side', lean: 0.5 },
+  mosso: { z: -0.36, x: 0.1, sit: 'side', lean: 0.5, bent: [['x_tree', 30, 0, 34]] },
   dakko: { z: 0, x: 0.1, sit: 'side', down: -0.015, lean: 0.5 },
   kwaki: { z: -0.02, y: 1.17, sit: 'cross', bob: 0.45, lean: 0.4, tip: -14 }, // on the lily pad on its head
   lotil: { z: 0, y: 0.95, sit: 'cross', neck: 0.3, lean: 0.4 }, // in the lotus of its pond
@@ -20,7 +22,7 @@ export const SEATS = {
   trommo: { z: -0.2, sit: 'kneel', down: -0.07, tip: -16, bob: 0.5, hold: 0.36, lean: 0.5, pose: { pitch: 48, np: -26, hp: -20, alp: 44, arp: 44 } },
   bambas: { z: -0.2, sit: 'astride', down: 0.045, bob: 0.6, big: 1.4, hold: 0.3, pose: { pitch: 46, np: -26, hp: -18, alp: -20, arp: -20, tail: -20 }, run: { pitch: -14, np: 8 } },
   lumi: { z: -0.12, sit: 'astride', neck: 0.3, big: 1.45, bob: 0.3, pose: { pitch: 46, np: -26, hp: -20, tail: -14 }, run: { pitch: -10 } },
-  theepo: { z: -0.05, sit: 'astride', steep: 0.05, neck: 0.3, bob: 0.6, big: 1.3, hold: 0.26, pose: { tail: -46, np: 6 }, run: { tail: -26 } },
+  theepo: { z: 0, down: -0.015, lean: 0.7, soft: 0.055, sit: 'astride', steep: 0.05, neck: 0.3, bob: 0.6, big: 1.3, hold: 0.2, pose: { tail: -46, np: 6 }, run: { tail: -26 } },
   // a house on its back: you sit on the edge of the roof
   porsela: { z: 0.07, x: 0.11, y: 1.25, sit: 'edge', bob: 0.5, lean: 0.3 },
   zegella: { z: 0, y: 1.24, sit: 'edge', neck: 0, lean: 0.3, pose: { np: 9 } },
