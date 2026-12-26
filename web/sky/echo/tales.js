@@ -89,7 +89,7 @@ export function createTales(X) {
   }
   for (const o of all) sync(o); const off = store.on(() => { if (!closed) for (const o of all) sync(o); });
   return {
-    get near() { return near; }, all, story, get run() { return all.some(o => o.art && o.step?.kind === 'route' && o.step === o.art.way && (o.play?.state.length || hypot(o.step.points[0][0] - me.x, o.step.points[0][1] - me.z) < 3.2)); }, get foes() { return foesOf(land, tales()).filter(w => all.some(o => o.id === w.place.tale && o.i === w.place.step && o.art)); },
+    get near() { return near; }, all, story, get run() { return !busy() && all.some(o => o.art && (o.still || o.ending || done(o) && o.d < 7 && !walks(o)) /* with her it is peaceful: nobody starts a fight there */) || all.some(o => o.art && o.step?.kind === 'route' && o.step === o.art.way && (o.play?.state.length || hypot(o.step.points[0][0] - me.x, o.step.points[0][1] - me.z) < 3.2)); }, get foes() { return foesOf(land, tales()).filter(w => all.some(o => o.id === w.place.tale && o.i === w.place.step && o.art)); },
     update(dt) {
       T += dt; near = null; const free = !busy();
       for (const o of all) {

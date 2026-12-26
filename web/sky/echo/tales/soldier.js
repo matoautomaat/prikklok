@@ -23,7 +23,7 @@ export function build({ row, U, ground, solid, B, low }) {
   const p = S.at(0, 0, .2), swap = (A, off) => { const a = A.shuo1, b = A.shuo; a.show(!off); b.show(off); (off ? b : a).set(p[0], y, p[2], S.yaw); hat.visible = off; b.mood('happy'); };
   let who = 'shuo1';
   return {
-    group: B.G, kinds: ['shuo1', 'shuo'], get speaker() { return who; }, things: {}, time: { helm: .6 }, keep: { helm(k) { helm = k; } },
+    group: B.G, way: R, kinds: ['shuo1', 'shuo'], get speaker() { return who; }, things: {}, time: { helm: .6 }, keep: { helm(k) { helm = k; } },
     cast(F, A, stage) { who = stage === 'done' ? 'shuo' : 'shuo1'; swap(A, stage === 'done'); },
     async end(F, A, { nap, fx, gone }) { A.shuo1.play('bow', { once: true }); await nap(1.1); if (gone()) return; fx?.burst?.('puff', p[0], y + 1.7, p[2]); who = 'shuo'; swap(A, true); A.shuo.play('laugh', { once: true }); await nap(.3); },
     update(T, dt, { d, play, step, bump }) {
