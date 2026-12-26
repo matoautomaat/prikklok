@@ -85,7 +85,7 @@ export const FILES = {
   'crowd_s.webp': '4ed41f294d2z1o',
   'demon.pack': '68535b4520bgf3',
   'demon.webp': '17c35a5c6c66rm',
-  'demon2.pack': 'fdfcb9f8168sen',
+  'demon2.pack': '33e8fc196b8seu',
   'demon3.pack': 'cafba7157b17kl',
   'demon_s.webp': 'b409de483d2r0a',
   'dragons.pack': '297dbd6645jpo',
