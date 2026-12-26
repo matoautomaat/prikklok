@@ -28,6 +28,7 @@ export function makeCourse({ level = 2 } = {}) {
   const at = (x, z) => g.top(x, z); C.ground = at;
   for (const [x, z, r] of POOLS) K.water(x, -.4, z, [[0, 0, r]]);
   K.water(0, -.5, 0, SEA.map(([x, z]) => [x, z, 6]));
+  C.bare = [{ x: -54, z: -38, r: 23 }]; // no grass, flowers or stones where the palace of ice comes up (echo/snow/places.js H)
   C.shore = [{ x: 0, y: 0, z: 0, blobs: [[DEN.x, DEN.z, 16.5], [DEN.x - 9, DEN.z - 5, 13], [DEN.x + 9, DEN.z - 5, 13], [DEN.x - 5, DEN.z + 8, 10], [DEN.x + 7, DEN.z + 7, 11], [-18, 28, 5], [-10, 45, 5], [8, 45, 6]] }]; // sand without grass: where the sea was, and by the boats
   K.path(3.4, ...WEST); K.path(3.4, ...EAST);
   // ---- what stands in the way

@@ -70,6 +70,6 @@ test('with her beside you a boat, a door or a find goes first: her word is soft,
 test('from the road the lens looks up at her, never in a fight, and it lets go', async () => {
   const W = stand('peak', {}, { at: [-34, 0, -14] }); assert.ok(await W.go(20, () => W.X.cam.sky > .2)); W.G.busy = true; await W.go(.2); assert.equal(W.X.cam.sky, 0); W.G.busy = false; await W.go(.2); assert.ok(W.X.cam.sky > .2); W.end(); assert.equal(W.X.cam.sky, 0);
 });
-test('no grass under the palace: the row that main.js really uses', async () => {
-  const { bareOf } = await import('../../web/sky/echo/habitat/ground.js'), l = bareOf('skerry'); for (const [x, z] of [[-9, -10], [9, -10], [-13, 8], [13, 8], [0, 20]]) assert.ok(l.some(b => Math.hypot(H.x + x - b.x, H.z + z - b.z) < b.r), x + ',' + z);
+test('no grass under the palace: the circle of the coast, and main.js keeps it beside the trodden earth', async () => {
+  const l = courses.skerry.bare; assert.match((await import('node:fs')).readFileSync('web/sky/main.js', 'utf8'), /c\.bare = \[\.\.\.\(c\.bare \|\| \[\]\), /); for (const [x, z] of [[-9, -10], [9, -10], [-13, 8], [13, 8], [0, 20]]) assert.ok(l.some(b => Math.hypot(H.x + x - b.x, H.z + z - b.z) < b.r), x + ',' + z);
 });
