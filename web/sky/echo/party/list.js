@@ -14,7 +14,11 @@ export const PARTY = {
   night: { on: 1, name: ['Lantern Night', '点灯'], line: ['Together: light every lantern before the wind!', '一起来：赶在起风前点亮所有灯笼！'], act: ['Light', '点'] },
   tiles: { name: ['Tile Step', '记住砖'], line: ['Remember the picture, run to the right tile!', '记住图案，跑到对的砖上！'], act: ['Jump', '跳'] },
 };
-export const ORDER = Object.keys(PARTY), READY = ORDER.filter(k => PARTY[k].on), ROUNDS = 3, COLOURS = ['#e8452f', '#2f8fe0', '#ffc93a', '#46b85a'];
+// games for four at another gate of the park, not on the wheel: PARTY knows them, ORDER (the twelve gates of the plaza) does not
+export const ORDER = Object.keys(PARTY), MORE = {
+  bell: { on: 1, at: 'rain', name: ['Bell Skip', '踏铃跳绳'], line: ['Tap to jump over the rope. Gold counts most!', '点一下跳过绳子，金色的分最多！'] },
+}; Object.assign(PARTY, MORE);
+export const READY = ORDER.filter(k => PARTY[k].on), ROUNDS = 3, COLOURS = ['#e8452f', '#2f8fe0', '#ffc93a', '#46b85a'];
 export const NAME = ['Party!', '派对！'];
 export const WORDS = {
   you: ['YOU', '你'], again: ['Again!', '再来！'], out: ['Out', '离开'], next: ['Next game…', '下一个…'], invite: ['Invite', '邀请'], play: ['Play', '玩'], go: ['Go!', '开始！'], end: ['Finish!', '时间到！'], wins: ['{n} wins!', '{n} 赢了！'], youwin: ['You win!', '你赢了！'], both: ['Shared first!', '并列第一！'],
