@@ -6,6 +6,7 @@ import { Math } from '../combat/rt_exact.js'; // SPEED: the same last digit on e
 import { createKit } from '../kit.js';
 import { turtle, lawn } from './turtle.js';
 import { harbour } from './harbour.js';
+import { MID, TOPR, TOPY, TEXTS as SPIRE, raise, spire } from './bellspire.js'; // the climbing rock beside the harbour
 
 const { PI, hypot, atan2, sqrt } = Math;
 export const WORLD = 1, PACK = false, PIECES = {}; // no pack of its own: echo/bellwater/build.js makes its few shapes, the trees are the ones everybody has
@@ -44,7 +45,7 @@ export function makeCourse({ level = 2 } = {}) {
   const shelf = K.land({ x: 36, y: SHELF, z: -34, blobs: [[0, -1, 11], [13, 2, 8.5], [-11, 0, 8.4], [5, -4, 8]], h: 12, ragged: .3 }); shelf.area = 'bw_shelf';
   const bells = K.land({ x: STAG.x, y: BELLS, z: STAG.z, blobs: [[0, 0, 18.6], [1, -13, 9], [11, 3, 9.5]], h: 7, ragged: .25 }); bells.area = 'bw_bells';
   const at = (x, z) => (bells.sd(x, z) < 0 ? BELLS : shelf.sd(x, z) < 0 ? SHELF : g.top(x, z));
-  C.ground = at;
+  C.ground = (x, z) => (hypot(x - MID.x, z - MID.z) < TOPR ? TOPY : at(x, z)); // SPIRE: its terrace
   K.water(POOL.x, POOL.y, POOL.z, [[0, 0, POOL.r], [-4, 3, 5], [4.5, -2.5, 5]]);
   K.water(0, -.5, 0, RIVER.map(([x, z]) => [x, z, 3.5]));
   K.water(BASIN.x, BELLS + .05, BASIN.z, [[0, 0, BASIN.r]]);
@@ -75,10 +76,12 @@ export function makeCourse({ level = 2 } = {}) {
   K.cyl(-6.6, 9, 48.5, .3, { ...none, h: 9.3, name: 'mast' });
   { const [x, z] = LIFT.chime; K.cyl(x, BELLS + 2, z, .3, { ...none, h: 2.2, name: 'chime' }); }
 
+  K.path(2, [0, 41], [11, 42.4], [21.5, 43.6]); C.late = () => { if (C.late.done) return; C.late.done = true; raise(C); }; // SPIRE
+
   // ---- where you begin, and where you stand again after a fall
   C.start = { x: 0, y: 0, z: 40, yaw: PI }; C.jetty = { x: 0, y: 0, z: 50, yaw: 0 }; harbour(C, 'bellwater'); turtle(C, { x: 0, y: 0, z: 0, size: 1, yaw: 0 });
   for (const [x, z, y] of [[0, 40, 0], [-46, 14, 0], [-11, 5, 0], [30, 10, 0], [52, -31.5, SHELF], [STAND.x, STAND.z, BELLS]]) K.checkpoint({ x, y, z, hx: 3, hz: 3 });
-  C.areas = [['bw_wharf', 0, 40, 0, 'meadow'], ['bw_marsh', -46, 3, 0, 'falls'], ['bw_bridge', 4, 5, 0, 'meadow'], ['bw_grove', 46, 12, 0, 'grove'], ['bw_shelf', 36, -34, SHELF, 'falls'], ['bw_bells', STAG.x, STAG.z, BELLS, 'meadow']].map(([key, x, z, y, mood]) => ({ key, x, y, z, r: 24, mood, name: 'area_' + key }));
+  C.areas = [['bw_wharf', 0, 40, 0, 'meadow'], ['bw_marsh', -46, 3, 0, 'falls'], ['bw_bridge', 4, 5, 0, 'meadow'], ['bw_grove', 46, 12, 0, 'grove'], ['bw_shelf', 36, -34, SHELF, 'falls'], ['bw_bells', STAG.x, STAG.z, BELLS, 'meadow'], ['bw_spire', MID.x, MID.z, 4, 'crags']].map(([key, x, z, y, mood]) => ({ key, x, y, z, r: 24, mood, name: 'area_' + key }));
   C.areaAt = (x, z) => { let b = C.areas[0], d = 1e9; for (const a of C.areas) { const e = hypot(a.x - x, a.z - z); if (e < d) { d = e; b = a; } } return b; };
   C.trails.push({ from: 'bw_wharf', to: 'bw_bells', w: 2.8, pts: ROAD.map(([x, z]) => [x, at(x, z), z]) });
 
@@ -88,8 +91,9 @@ export function makeCourse({ level = 2 } = {}) {
   // MONSTERS: more of them beside the road, in the grove, on the banks and on the shelf; none on the ground of the stag
   [['by', 'meadow', 2, 24, 2.6, 2, 'grass'], ['dune', 'meadow', -29, 46, 2.6, 2, 'grass'], ['weir', 'meadow', -22, 9, 2.8, 3, 'grass'], ['bank', 'meadow', 23, 30, 2.4, 2, 'grass'], ['marsh', 'falls', -42, 19, 2.4, 2, 'grass'], ['edge', 'falls', -70, -11, 2.6, 2, 'grass'], ['ford', 'falls', 17, -6, 2.6, 3, 'grass'], ['leaves', 'grove', 44, 28, 2.6, 2, 'wood'],
     ['row', 'grove', 60, 28, 2.6, 3, 'wood'], ['foot', 'ember', 44, -22, 2.6, 2, 'grass'], ['far', 'ember', 68, -18, 2.6, 2, 'grass'], ['under', 'ember', 31, -14, 2.6, 2, 'grass'], ['shelf', 'crags', 48, -27, 2.2, 2, 'grass'], ['north', 'crags', 2, -43, 2.6, 2, 'grass'], ['bush', 'grove', 44, 42, 2.6, 2, 'grass']].forEach(q => home(...q));
+  const mine = C.finds.length; spire(K, C); const extra = C.finds.splice(mine); // SPIRE: before the seal
   for (const h of C.homes) h.busy = 1; // never empty, and always back (echo/rules/wilds.js)
-  [['dumpling', 10, 37], ['shard', -42, 3], ['crystal', -14, -4], ['dumpling', 52, 19], ['crystal', 47, -36], ['shard', -33, -38]].forEach(([kind, x, z], i) => C.finds.push({ id: 'bw_f' + (i + 1), area: 'camp', kind, x, y: at(x, z) + .05, z }));
+  [['dumpling', 10, 37], ['shard', -42, 3], ['crystal', -14, -4], ['dumpling', 52, 19], ['crystal', 47, -36], ['shard', -33, -38]].forEach(([kind, x, z], i) => C.finds.push({ id: 'bw_f' + (i + 1), area: 'camp', kind, x, y: at(x, z) + .05, z })); extra.forEach((f, i) => C.finds.push({ ...f, id: 'bw_f' + (7 + i) }));
 
   // ---- Bellhart. notice, begins: metres at which it lifts its head, and at which it comes (combat/lair.js)
   C.guards.push({ id: 'bellhart', giant: true, x: STAG.x, y: STAG.y, z: STAG.z, yaw: PI, stand: { ...STAND, yaw: atan2(STAG.x - STAND.x, STAG.z - STAND.z) }, r: STAG.r, name: ['Bellhart', '钟鹿'], team: [['bellhart', 25]], notice: 14, begins: 8 });
@@ -103,6 +107,7 @@ export function makeCourse({ level = 2 } = {}) {
 
 // ------------------------------------------------------------------ the words: English and Chinese
 export const TEXTS = {
+  ...SPIRE,
   'area.bw_wharf': ['Bellwater Wharf', '钟水码头'], 'area.bw_marsh': ['Pearl Marsh', '珍珠沼泽'], 'area.bw_bridge': ['Old Bridge', '老桥'], 'area.bw_grove': ['Maple Scar', '枫痕林'], 'area.bw_shelf': ['The Eyrie', '云崖'], 'area.bw_bells': ['Twin Bells', '双钟台'],
   'bw.tracks': ['Hoofprints. Very big ones.', '蹄印，好大的蹄印。'], 'bw.bell': ['A bell rings behind the cliffs', '崖后传来钟声'], 'bw.grove': ['The broken branches point this way', '折断的树枝指向这边'],
   'bw.ring': ['Ring', '敲钟'], 'bw.chime': ['Wind chime', '风铃'], 'bw.lift': ['The lift is open. You can always take it back up.', '升风打开了，以后可以直接上来。'], 'bw.crew': ['Heave! The sail goes up before dusk.', '用力！天黑前把帆升起来。'], 'bw.crew2': ['The bells sounded by themselves, all night.', '昨晚钟自己响了。'], 'bw.talk': ['Talk', '聊聊'], 'bw.crewname': ['Repair crew', '修船工'],
