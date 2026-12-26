@@ -23,8 +23,8 @@ export default { ids: [25, 29], make(kit) {
       if (ev.skill === 29 && s === 'start') { bubbles.push({ t: 0, x: ev.at.x, y: ev.at.y, z: ev.at.z, r: ev.reach, rank: ev.rank }); puff(ev.at, kit.low ? 6 : 12, ev.reach * 2.4, .4); }
       if (ev.skill === 25) {
         if (s === 'start') { kit.palm(a); drops.push({ id: ev.globe, t: 0, from: a.clone(), down: false }); }
-        if (s === 'peak' && ev.by === 'you' && SPELLS[25].splash) splash(F.player, SPELLS[25].splash, F);
-        if (s === 'peak') { show.open(25, ev.at, 1.15, { h: 1.5, life: 1.5, bits: 5, mark: null }); a.set(ev.at.x, ev.at.y + .2, ev.at.z); if (kit.art) for (let i = 0; i < 9; i++) { const h = i * 2.4, r = .35 + .4 * random(); kit.art.throw('drop', { x: a.x + sin(h) * r, y: a.y, z: a.z + cos(h) * r }, { x: -sin(h) * .5, y: 1.5 + random() * 1.4, z: -cos(h) * .5 }, show.el(25), .07, .2, .7 + random() * .3, { drag: .8, wait: i * .02 }); } } // drunk: it bursts, and the water goes up round you
+        if (s === 'peak' && ev.by === 'you' && SPELLS[25].splash) splash(F.player, SPELLS[25].splash, F); else if (s === 'peak') show.open(25, ev.at, 1.15, { h: 1.5, life: 1.5, bits: 5, mark: null });
+        if (s === 'peak') { a.set(ev.at.x, ev.at.y + .2, ev.at.z); if (kit.art) for (let i = 0; i < 9; i++) { const h = i * 2.4, r = .35 + .4 * random(); kit.art.throw('drop', { x: a.x + sin(h) * r, y: a.y, z: a.z + cos(h) * r }, { x: -sin(h) * .5, y: 1.5 + random() * 1.4, z: -cos(h) * .5 }, show.el(25), .07, .2, .7 + random() * .3, { drag: .8, wait: i * .02 }); } } // drunk: it bursts, and the water goes up round you
         if (s === 'peak') for (let i = 0; i < (kit.low ? 9 : 16); i++) { const h = i * 2.4; kit.fly({ at: a.set(ev.at.x + sin(h) * .2, ev.at.y + .5, ev.at.z + cos(h) * .2), v: b.set(sin(h) * 1.6, 1.6 + random() * 1.6, cos(h) * 1.6), life: .6, size: .09, edge: 0xe01f3c, core: 0xffe3e0, add: .6, g: -1.2, drag: 2 }); }
       }
     },
