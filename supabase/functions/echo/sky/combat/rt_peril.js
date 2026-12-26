@@ -17,17 +17,17 @@ export const BEAT = 1.05; // seconds between two times that the same floor hurts
 export const CHANGE = 1.15; // seconds it stands there when a new act begins
 export const ACTS = {
   nian: {
-    life: 1.6, open: 1.6, yard: 5, keeps: 17.2,
-    trail: { of: ['horns'], phase: 2, width: 2.1, sign: .4, life: 4.6, power: 5, element: 'fire' },
-    pools: { of: ['flames', 'leap'], phase: 2, range: 1.9, sign: .3, life: 4.6, power: 5, element: 'fire' },
-    arena: { kind: 'rim', inner: 9.6, sign: 2.4, power: 4, element: 'fire' },
-    great: { id: 'embers', phase: 3, first: 5, again: 19 },
+    life: 1.75, open: 1.6, yard: 5, keeps: 17.2,
+    trail: { of: ['horns'], phase: 2, width: 2.1, sign: .4, life: 4.6, power: 6, element: 'fire' },
+    pools: { of: ['flames', 'leap'], phase: 2, range: 1.9, sign: .3, life: 4.6, power: 6, element: 'fire' },
+    arena: { kind: 'rim', inner: 9.6, sign: 2.4, power: 2, element: 'fire' },
+    great: { id: 'embers', phase: 3, first: 5, again: 14 },
   },
   donderwiek: {
-    life: 1.75, open: 1.6, yard: 6,
+    life: 1.9, open: 1.6, yard: 6,
     pools: { of: ['plunge', 'storm'], phase: 2, range: 2, sign: .35, life: 4.6, power: 10, element: 'lightning' },
-    arena: { kind: 'cloud', range: 2.7, round: 6.2, speed: .42, sign: 2, power: 12, element: 'lightning' },
-    great: { id: 'wheel', phase: 3, first: 5, again: 20 },
+    arena: { kind: 'cloud', range: 2.7, round: 6.2, speed: .42, sign: 2, power: 6, element: 'lightning' },
+    great: { id: 'wheel', phase: 3, first: 5, again: 13 },
   },
   empress: { // THE EMPRESS (rt_empress.js): venom that stays where two of her lines ended, venom along the edge, a hundred legs at once
     life: 2.4, open: 1.7,
