@@ -8,7 +8,7 @@ import { maker, spot, box, pole, ball, turned, lights, gem, hex, blend, ease, cl
 import { bench } from '../habitat/shapes_a.js';
 import { plumsOf } from './plants.js';
 const { sin, cos, PI, min, max, hypot, abs, atan2, sqrt, floor } = Math, TAU = PI * 2, RAD = PI / 180;
-export const H = { x: -54, z: -43 }, SHELF = 19, CLEAR = { x: 0, z: 17, r: 7 };
+export const H = { x: -83, z: -222 }, SHELF = 19, CLEAR = { x: 0, z: 17, r: 7 };
 export const FALL = { from: 252 * RAD, to: 281 * RAD }; // the frozen fall in the west: 9 m wide
 const V = (x, y, z) => new THREE.Vector3(x, y, z), step = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); }, some = n => (n = sin(n * 127.1) * 43758.5453, n - floor(n)), turn = a => atan2(sin(a), cos(a));
 const wave = (x, z) => sin(x * .31 + z * .17) * .5 + sin(x * .13 - z * .29 + 1.7) * .5; // slow, soft, -1..1

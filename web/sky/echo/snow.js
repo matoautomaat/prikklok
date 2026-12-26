@@ -2,7 +2,7 @@
 // and its parts are fetched then. The rules: rules/snow.js, the words: snow/texts.js, the places: snow/places.js.
 //   createSnow(X) (X.land, X.busy) -> { near (for the button), view (for the camera), run (nobody starts a fight), holds() (he stays away), fell(r), stop(), update(dt), dispose() }
 import { fresh } from './rules/snow.js';
-const HERE = { peak: [-68, -14, 75], isles: [-52, 6, 62], skerry: [-54, -43, 1e9] }; // where, and from how far
+const HERE = { peak: [-68, -14, 75], isles: [-52, 6, 62], skerry: [-83, -222, 1e9] }; // where, and from how far
 export function createSnow(X) {
   const { store, me, land = 'isles', busy = () => false } = X, state = () => fresh(store.state.tales?.snow, store.now()); let R = null, M = null, coming = false, wait = 0, gone = false, left = null;
   const wanted = () => { if (R) return true; const s = state(); if (s.e === 1 || s.b === 1) return true; const h = HERE[land]; if (!h || land === 'peak' && s.e || land === 'isles' && (s.b || s.until)) return false; return Math.hypot(me.x - h[0], me.z - h[1]) < h[2]; };

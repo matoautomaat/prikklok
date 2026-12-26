@@ -3,7 +3,7 @@ import { Math } from '../combat/rt_exact.js'; // the same last digit on every ph
 const { sin, cos } = Math;
 // x east, z south, metres. Coral Beach (places/skerry_beach.js) lies where it always lay; the other old places moved as a whole, each with its own MOVE.
 export const TURTLE = { x: 75, y: 0, z: -99, size: 3, yaw: 0 }; // room for 450 x 330 m
-export const MOVE = { wharf: [170, -6], den: [199, -167], snow: [-29, -179] }; // from the old coast to this one
+export const MOVE = { wharf: [170, -6], den: [199, -167], snow: [-29, -179], sea: [261, -64], sleet: [-24, -256.6] }; // from the old coast to this one
 const by = ([a, b], l) => l.map(([x, z, ...q]) => [x + a, z + b, ...q]);
 export const moved = (group, list) => by(MOVE[group], list);
 export const LAMP = { x: 80, z: -100, r: 46, h: 13 }; // the hill in the middle, with the lighthouse on it
@@ -34,7 +34,7 @@ export const SPOTS = [
   ['bench', 182, 12, 3], ['bottle', 128, 14, 1], ['flock', 92, 4, 6], ['nest', 40, -20, 7], ['stones', 10, -14, 2],
   ['wreck', -126, -30, 13], ['bottle', -96, 8, 1], ['cat', -100, -64, 1], ['tree', -110, -84, 9], ['nest', -58, -112, 7], ['spring', -48, -160, 7],
   ['ruin', 2, -196, 10], ['bench', 48, -226, 3], ['flock', 84, -194, 6], ['harp', 134, -218, 5], ['stones', 172, -158, 2],
-  ['bell', 246, -168, 5], ['gate', 222, -122, 5], ['cave', 284, -86, 11], ['bench', 276, -118, 3], ['bottle', 246, -6, 1], ['cat', 206, 14, 1], ['flock', 210, -50, 6],
+  ['bell', 246, -168, 5], ['gate', 222, -122, 5], ['cave', 284, -86, 11], ['bench', 276, -118, 3], ['bottle', 246, -6, 1], ['cat', 206, 14, 1], ['flock', 168, -58, 6],
   ['slide', 80, -100, 2], ['bench', 62, -122, 3], ['spring', 132, -122, 7], ['harp', -8, -70, 5],
 ];
 export const MAIN = [['Ebbstone Wharf', 170, 34], ['Coral Beach', -60, 43], ['Ice palace', -83, -201], ['Skerrok', 194.5, -177.5], ['Lighthouse', 89.1, -105.4]];
