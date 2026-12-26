@@ -298,7 +298,7 @@ export function createImpact({ ink, art = null, beast, floor, you, cam, camera, 
     for (const s of bodies.values()) {
       const e = s.e, B = s.B, p = B.root.position; if (!B.body) continue;
       s.quiet = max(0, s.quiet - dt);
-      if (s.shine < .3) { B.flash = s.bright * (s.shine < .03 ? 1 : exp(-(s.shine - .03) * 42)); s.shine += dt; }
+      if (s.shine < .3) { B.flash = s.bright * (s.shine < .03 ? 1 : exp(-(s.shine - .03) * 26)); s.shine += dt; }
       const was = s.still; s.still = max(0, s.still - dt);
       if (was > 0 && s.still > 0) { p.copy(s.hold); s.rate = .03; }
       else {

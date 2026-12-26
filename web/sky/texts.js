@@ -431,7 +431,7 @@ const S = {
   'together.wait': ['Checking who is here', '正在看看有谁在'],
   'together.none': ['That does not work right now', '现在暂时不行'],
   'together.here': ['{n} is here too', '{n}也在这里'],
-  'together.fights': ['{n} is fighting here', '{n}正在这里战斗'],
+  'together.fights': ['{n} is fighting here', '{n}正在这里战斗'], 'together.along': ['Fight along', '一起打'],
   'together.time': ['{n}: {s} s', '{n}：{s} 秒'],
   // ---- chat (echo/chat.js): talking with colleagues. The phrases travel as their word (chat.q.<word>); a word that is in use never changes its meaning
   chat: ['Chat', '聊天'], 'chat.key': ['Chat (T)', '聊天（T）'], 'chat.say': ['Say something', '说点什么'], 'chat.send': ['Send', '发送'], 'chat.me': ['You', '你'],
