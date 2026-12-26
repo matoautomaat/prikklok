@@ -139,7 +139,7 @@ export function createHunt(context) {
     return pick;
   }
   // ------------------------------------------------ the open world: a blow begins it, or a red one does. No button, no wait, no other picture.
-  const free = o => o.B && !o.out && !o.bye && !o.gift && o.here && !o.inCombat && !(o.held && !o.anger) && o.fade >= .45;
+  const free = o => o.B && !o.out && !o.bye && !o.gift && o.here && !o.inCombat && !(o.held && !o.anger && !o.alarm?.till) && o.fade >= .45;
   const wilds = () => parts.wild, team = () => (store.state.team?.walk || []).map(id => store.state.creatures?.find(c => c.id === id)).filter(Boolean);
   const strength = () => JSON.stringify([options.stats, team().map(c => [c.id, c.level])]);
   const tickets = createTickets({ store, land, map: C.seed, me: () => power, old: () => line.renew() });
@@ -194,8 +194,8 @@ export function createHunt(context) {
     active = true; ending = false; F = duel.F; next = null; intro = spin = 0; framing.clear(); quiet = mine ? 1 : 0; waitFor = 0;
     lastPitch = cam.pitch; previousShake = cam.shake; cam.near = null;
     open = { list: l, first, home: first.home.id, told: 0 }; encounter = { wild: first.wild, B: first.B };
-    for (const o of l) { high.set(o.wild.id, Math.max(0, o.b.y - foot(o))); parts.wild.hold(o.wild.id); o.anger = null; o.inCombat = true; models.set(o.wild.id, o.B); o.B.lookAt(null).walk(0); o.b.off = true; }
-    for (const o of parts.wild.list.values()) if (o.home === first.home && !o.inCombat && o.B && o.pose !== 'sleep' && distance(o.b, p) < 9) { o.anger = null; o.held = false; parts.wild.flee?.(o.wild.id, 9); } // who does not fight makes room
+    for (const o of l) { high.set(o.wild.id, Math.max(0, o.b.y - foot(o))); parts.wild.hold(o.wild.id); o.anger = o.alarm = null; o.inCombat = true; models.set(o.wild.id, o.B); o.B.lookAt(null).walk(0); o.b.off = true; }
+    for (const o of parts.wild.list.values()) if (o.home === first.home && !o.inCombat && o.B && o.pose !== 'sleep' && distance(o.b, p) < 9) { o.anger = o.alarm = null; o.held = false; parts.wild.flee?.(o.wild.id, 9); } // who does not fight makes room
     const echo = F.enemies.find(e => e.id === 'echo'); if (echo) createBody(echo);
     for (const e of F.enemies) models.get(e.id).root.visible = true;
     p.slide = p.act = p.stun = p.buffer = 0;
@@ -320,7 +320,8 @@ export function createHunt(context) {
     const sent = duel.broken?.(), g = open.giant; if (sent) settleLater(sent);
     leave('escape'); settle(true); if (g) { parts.resto?.lair?.back(g.id); lair.rest(3); } // GIANT
   }
-  const reach = o => (DRAW[options.stats.family] || WEAPON) + (o.b.r || .4) + .9;
+  const reach = o => DRAW[options.stats.family] ? DRAW[options.stats.family] + (o.b.r || .4) + .9 : WEAPON + (o.b.r || .4) + 2.4; // REACH: with a sword the first blow brings you there (rt_reach.js)
+  const blow = () => (DRAW[options.stats.family] ? DRAW[options.stats.family] + .9 : WEAPON + 2.4); // the same for what a friend fights
   // TOGETHER: your own part of a friend's fight begins at once, with a blow (mine) or with the small sign. ask: only whether it could
   let coming = 0;
   function along(ask, hit = beside.hit(8.5), mine = false) {
@@ -333,7 +334,7 @@ export function createHunt(context) {
   function start() {
     if (blocked() || cooldown > 0) return;
     if (yard?.near(p, DRAW[options.stats.family] || WEAPON) && p.ground) { exercise(); return; } // HANDS
-    const big = lair?.hand(), own = nearby(), his = !big && beside.hit((DRAW[options.stats.family] || WEAPON) + .9), mate = his && !(own?.wild && distance(p, own.b) <= reach(own) && distance(p, own.b) < his.d - 1.2) && his; if (mate) { along(false, mate, true); return; } // TOGETHER: a friend fights here, and so do you; only one of your own that is clearly nearer goes first
+    const big = lair?.hand(), own = nearby(), his = !big && beside.hit(blow()), mate = his && !(own?.wild && distance(p, own.b) <= reach(own) && distance(p, own.b) < his.d - 1.2) && his; if (mate) { along(false, mate, true); return; } // TOGETHER: a friend fights here, and so do you; only one of your own that is clearly nearer goes first
     if (big && settled()) { if (!rouse(big, true)) { air(); if (!lair.ticket(big.g) && store.offline) ui.say(word('No connection for a moment', '暂时没有网络'), { icon: 'offline' }); } return; } // GIANT
     const n = nearby();
     if (n?.boss) { hunt({ boss: n.boss }); return; }
@@ -600,7 +601,7 @@ export function createHunt(context) {
     if (!active) {
       if ((slow -= dt) <= 0) { slow = .12; cursor = nearby(); armed.look(); if (owed && !store.unsettled) owed = false; if (!active) line.saved(owed); }
       if (cursor && !cursor.boss && !cursor.B) cursor = null; // it was put away since the last look
-      const near = yard?.near(p, DRAW[options.stats.family] || WEAPON) || lair?.hand() || beside.hit((DRAW[options.stats.family] || WEAPON) + .9) || /* GIANT, TOGETHER */ cursor && (cursor.boss || distance(p, cursor.b) < reach(cursor)); hud.explore(!blocked(), near ? cursor || near : null, !(armed.on || cursor || near) || !cursor && !near && root.classList.contains('has-act'), rolled / TIMING.dodgeCd); controller.idle();
+      const near = yard?.near(p, DRAW[options.stats.family] || WEAPON) || lair?.hand() || beside.hit(blow()) || /* GIANT, TOGETHER */ cursor && (cursor.boss || distance(p, cursor.b) < reach(cursor)); hud.explore(!blocked(), near ? cursor || near : null, !(armed.on || cursor || near) || !cursor && !near && root.classList.contains('has-act'), rolled / TIMING.dodgeCd); controller.idle();
     }
     if (F) {
       for (const e of F.enemies) {

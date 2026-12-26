@@ -17,6 +17,7 @@ import s4 from '../../web/sky/combat/sound_spell_4.js';
 import air from '../../web/sky/combat/view_more_air.js';
 import first from '../../web/sky/combat/view_more_first.js';
 import heart from '../../web/sky/combat/view_bear_heart.js';
+import ride from '../../web/sky/combat/view_cloud_ride.js';
 import s7 from '../../web/sky/combat/sound_more_air.js';
 import mirror from '../../web/sky/combat/view_more_mirror.js';
 import s9 from '../../web/sky/combat/sound_more_mirror.js';
@@ -27,7 +28,7 @@ import { POSE, LASTING } from '../../web/sky/combat/spell_pose.js';
 
 const LIST = [1, 8, 9, 15, 16, 19, 20, 21, 23, 25, 28, 29, 33, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55];
 test('each of the spells has a picture (some a second one), a sound and a movement of the body', () => {
-  assert.deepEqual([...new Set([one, two, three, four, great, five, air, river, mirror, first, heart].flatMap(s => s.ids))].sort((a, b) => a - b), LIST);
+  assert.deepEqual([...new Set([one, two, three, four, great, five, air, first, heart, ride, river, mirror].flatMap(s => s.ids))].sort((a, b) => a - b), LIST);
   assert.equal(OWN.size, LIST.length);
   const bare = []; for (const id of LIST) { assert.ok(HEARD.has(id) || id === 1, 'sound ' + id); if (!POSE[id]) bare.push(id); }
   assert.ok(bare.length <= LASTING.length, 'no movement: ' + bare);

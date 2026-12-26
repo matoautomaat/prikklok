@@ -26,7 +26,7 @@ export function createAlongside({ p, wilds, friends, tickets, now, floor }) {
       const W = wilds(), list = [], spots = [];
       for (const e of group(h)) { const s = spot(e, spots[0]); if (!s) { if (!spots.length) return null; continue; } if (!e.o.B && !W.bring?.(s.id)) { if (!spots.length) return null; continue; } list.push(e.o); spots.push(s); }
       if (!list.length) return null;
-      list.forEach((o, i) => { const s = spots[i]; W.lend(s.id, false); o.anger = null; W.nav.put(o.b, s.x, s.y, s.z, s.yaw); o.B.place(s.x, s.y, s.z, s.yaw); o.fade = 1; o.want = 1; o.B.fade(1); });
+      list.forEach((o, i) => { const s = spots[i]; W.lend(s.id, false); o.anger = o.alarm = null; W.nav.put(o.b, s.x, s.y, s.z, s.yaw); o.B.place(s.x, s.y, s.z, s.yaw); o.fade = 1; o.want = 1; o.B.fade(1); });
       for (const q of h.S.L) if (list.some(o => o.wild.id === q.id)) q.lent = false;
       const E = list.length === 1 ? h.S.L.find(q => q.f.id === 'echo' && q.seen && !q.dead)?.E : null; let echo = null; // his Echo of it, when it still stands
       if (E) { const f = spots[0], d = Math.max(.01, flat(E, f)), k = Math.min(1, 3 / d), x = f.x + (E.x - f.x) * k, z = f.z + (E.z - f.z) * k, y = floor(x, z, f.y); if (Number.isFinite(y) && Math.abs(y - f.y) < .7) echo = { x, y, z, yaw: E.yaw, id: 'echo', species: f.species }; }
