@@ -26,11 +26,12 @@ test('there is room at every home, and nobody lives where you arrive, rest or me
   }
 });
 
-test('no home of these lands is ever empty, with a mix of kinds; the home world and the park are as they were', () => {
+test('no home of these lands is ever empty, with a mix of kinds; in the home world only the camp stays quiet, and the park has none', () => {
   const least = { castle: 60, haunt: 40, peak: 80, bellwater: 35, skerry: 12 };
   for (const k of KEYS) { const H = LANDS[k].HOMES, slots = H.reduce((n, h) => n + h.slots, 0); assert.ok(H.every(h => h.busy)); assert.ok(slots >= least[k], `${k}: ${slots}`);
     for (let i = 0; i < 60; i++) { const l = wildsAt(T0 + i * 171000, H); assert.equal(l.length, slots, k); assert.ok(new Set(l.map(w => w.species)).size >= 6, k); assert.equal(new Set(l.map(w => w.id)).size, l.length); for (const w of l) assert.ok(BY_ID[w.species]); } }
-  assert.ok(HOMES.every(h => !h.busy)); assert.deepEqual(LANDS.park.HOMES, []); assert.ok(wildsAt(T0, HOMES).every(w => w.id.split('.').length === 3 && w.until - w.since === WINDOW));
+  assert.ok(HOMES.every(h => !!h.busy === (h.area !== 'camp'))); assert.deepEqual(LANDS.park.HOMES, []);
+  const slots = HOMES.reduce((n, h) => n + (h.busy ? h.slots : 0), 0); for (let i = 0; i < 60; i++) assert.equal(wildsAt(T0 + i * 171000, HOMES).filter(w => w.area !== 'camp').length, slots, 'every place of the home world has somebody to fight');
 });
 
 test('whoever you beat is back within a minute and a half: the same animal, a new meeting, the same for everybody', () => {

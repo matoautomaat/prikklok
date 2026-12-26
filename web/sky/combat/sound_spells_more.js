@@ -2,5 +2,7 @@
 // How: docs/spells/NEW-SPELL.md.
 import great from './sound_more_great.js';
 import five from './sound_more_five.js';
+import mirror from './sound_more_mirror.js';
 import air from './sound_more_air.js';
-export const SOUNDS = [great, five, air];
+import river from './sound_river.js';
+export const SOUNDS = [great, five, air, river, mirror];

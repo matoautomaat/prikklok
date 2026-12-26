@@ -4,11 +4,12 @@
 import { DEN, PRINTS } from '../places/skerry.js';
 import { build } from './skerry/build.js';
 import { createFolk } from './folk.js';
+import { createBeach } from './beach.js'; // Coral Beach
 const { sin, cos, hypot, atan2, min, max } = Math, ID = 'skerrok', GONE = 75, CREW = [[-9.2, 34.6, 1.3], [9.9, 43, -2.6]]; // GONE: seconds until it lies on its shore again
 const BODY = [[2.9, 1.7], [0, 2.7], [-3, 2.7], [-5.8, 1.9], [-8.4, 1.3]]; // metres along it from its middle, and how broad it is there: nobody walks through a sleeping one
 export function createSkerry(X) {
   const { C, w, p, ui, t, save, store } = X, me = X.me, g = C.guards[0], told = k => !!save.told('sk.' + k), tell = k => save.tell('sk.' + k), crowd = () => X.crowd?.() || X.beasts || null, clock = () => performance.now() / 1000;
-  const L = build({ C, w }), play = (n, o) => (X.sound?.has?.(n) ? X.sound.play(n, o) : X.audio?.play?.('check', o)), at = (vol, reach = 40) => ({ vol, at: [DEN.x, 1.5, DEN.z], reach });
+  const L = build({ C, w }), sands = createBeach(X), play = (n, o) => (X.sound?.has?.(n) ? X.sound.play(n, o) : X.audio?.play?.('check', o)), at = (vol, reach = 40) => ({ vol, at: [DEN.x, 1.5, DEN.z], reach });
   let gone = false, near = null, T = 0, S = null, fighting = false, lent = false, away = 0, state = 'sleep', next = 0, F = null, crew = [], call = null, breath = 2;
   const lay = () => S.place(DEN.x, DEN.y, DEN.z, g.yaw);
   function beast(dt) {
@@ -38,8 +39,8 @@ export function createSkerry(X) {
     for (const c of crew) { const e = hypot(me.x - c.x, me.z - c.z); if (e < 2.6 && (!near || e < near.d)) near = { id: 'crew', d: e, x: c.x, z: c.z, icon: 'person', label: t('sk.talk'), name: t('sk.crewname'), use() { c.a.play?.('wave', { once: true }); ui.say(t(c === crew[0] ? 'sk.crew' : 'sk.crew2'), { icon: 'person', ms: 3800 }); } }; }
   }
   return {
-    lair: LAIR, L, get stag() { return S; }, get near() { return near; }, get busy() { return false; }, get view() { return null; }, first: () => ready, where: k => (k === 'shore' ? { ...g.stand } : C.start),
-    update(dt) { T += dt; L.update(dt, me); folk(dt); beast(dt); offers(); },
-    pose() {}, hands() {}, stop() {}, dispose() { gone = true; F?.dispose?.(); if (S) { S.root.removeFromParent(); crowd()?.free?.(S); S = null; } L.dispose(); },
+    lair: LAIR, L, get stag() { return S; }, get near() { return near || sands.near; }, get busy() { return sands.busy; }, get view() { return sands.view; }, get word() { return sands.word; }, sands, mate: (F, V, dt) => sands.mate?.(F, V, dt), first: () => ready, where: k => (k === 'shore' ? { ...g.stand } : C.start),
+    update(dt) { T += dt; L.update(dt, me); sands.update(dt, fighting); folk(dt); beast(dt); offers(); },
+    pose(at, X) { sands.pose(at, X); }, hands(r) { sands.hands(r); }, stop() { sands.stop(); }, dispose() { gone = true; sands.dispose(); F?.dispose?.(); if (S) { S.root.removeFromParent(); crowd()?.free?.(S); S = null; } L.dispose(); },
   };
 }

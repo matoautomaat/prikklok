@@ -3,7 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createCombat } from '../../web/sky/combat/rules.js';
 import * as server from '../../supabase/functions/echo/sky/combat/rules.js';
-import { SPELLS } from '../../web/sky/echo/rules/spells.js';
+import { SPELLS, needOf, storeOf, opensAt, ownsSpell, playSet } from '../../web/sky/echo/rules/spells.js';
+import { heroOf, statsOf } from '../../web/sky/echo/rules/hero.js';
 import '../../web/sky/combat/sound_spells.js';
 import { POSE, BONES } from '../../web/sky/combat/spell_pose.js';
 import { PICTURES } from '../../web/sky/combat/view_spells_more.js';
@@ -32,8 +33,8 @@ test('49 Cold Lines: eight strokes, all of them open at once, about four seconds
   const F = world({ id: 49 }), all = play(F, 49, 300), s = SPELLS[49];
   assert.equal(told(all, 49, 'pulse').length, 8); assert.equal(told(all, 49, 'peak').length, 1); assert.ok(F.enemies.every(e => lost(e) > 0)); assert.ok(s.busy / 60 > 3.5 && s.busy / 60 < 4.3);
 });
-test('the greatest three cannot be broken off or hurt you, and are not wasted where nobody stands', () => {
-  for (const id of [47, 48, 49]) {
+test('the greatest four cannot be broken off or hurt you, and are not wasted where nobody stands', () => {
+  for (const id of [47, 48, 49, 53]) {
     const F = world({ id }), n = SPELLS[id].free - 8; let hurt = 0; play(F, id, n, (F, i) => { if (F.hero.action?.paid) { const was = F.hero.hp; hurt += was - F.hero.hp; assert.ok(F.hero.safe > 0, id + ' at ' + i); } }, { x: 1 }); play(F, 0, 2, () => {}, { dodge: true, x: 1 });
     assert.equal(F.hero.action?.skill, id, 'a dodge does not end it'); const E = world({ id, at: [[0, 40]] }), none = play(E, id, 60); assert.ok(!none.some(e => e.type === 'cast'), id + ' for nobody'); assert.equal(E.hero.charge[id], 99);
   }
@@ -55,7 +56,27 @@ test('52 makes your blows longer and stronger, and is over by itself', () => {
   const far = [[0, 3.6]], hit = on => { const F = world({ id: 52, at: far, still: true }); play(F, 52, 40, () => {}, on ? {} : { skill: 0 }); const was = F.enemies[0].hp; for (let i = 0; i < 40; i++) F.step({ attack: i === 0, assist: 0, move: Math.PI /* no leap (rt_reach.js): only the length of the blade */ }); return [was - F.enemies[0].hp, F]; };
   const [n, F] = hit(true); assert.ok(n > 0, 'reaches 3.6 m'); assert.equal(hit(false)[0], 0); for (let i = 0; i < 600; i++) F.step({}); assert.equal(F.hero.edge, null);
 });
-test('53 goes through everybody on its road and not through who stands beside it', () => { const F = world({ id: 53, at: [[0, 3], [0, 7], [6, 3]], still: true }); play(F, 53, 140); assert.ok(lost(F.enemies[0]) > 0 && lost(F.enemies[1]) > 0); assert.equal(lost(F.enemies[2]), 0); });
+test('53 Blue River goes through everybody on its road and not through who stands beside it', () => {
+  const F = world({ id: 53, at: [[0, 3], [0, 7], [6, 3]], still: true }), all = play(F, 53, 140);
+  assert.ok(lost(F.enemies[0]) > 0 && lost(F.enemies[1]) > 0); assert.equal(lost(F.enemies[2]), 0); assert.equal(told(all, 53, 'pulse').length, 5); assert.equal(told(all, 53, 'peak').length, 1);
+});
+test('53 carries them along and puts them down again', () => {
+  const F = world({ id: 53, at: [[0, 3]] }); let high = 0, at = null; const all = play(F, 53, 140, F => { const e = F.enemies[0]; high = Math.max(high, e.lift || 0); if (e.lift > 0 && at === null) at = Math.hypot(e.x, e.z); }), e = F.enemies[0];
+  assert.ok(Math.hypot(e.x, e.z) - at > 1.8, 'carried ' + (Math.hypot(e.x, e.z) - at)); assert.ok(high > .4 && !(e.lift > 0), 'up and down again'); assert.equal(told(all, 53, 'land').length, 1);
+});
+test('53 is an ultimate like the others: one use, forty points, as strong for one body; it never runs past the one you mean, takes nobody over an edge and moves no giant', () => {
+  const s = SPELLS[53]; assert.equal(s.class, 'ultimate'); assert.equal(needOf(53), 40); assert.equal(storeOf(53), 1); assert.ok(s.busy / 60 > 1.8 && s.busy / 60 < 2.4);
+  for (let r = 0; r < 4; r++) { const all = s.power[r] * (s.beats - 1) + s.last[r]; assert.ok(Math.abs(all - SPELLS[47].power[r]) < 2, 'rank ' + (r + 1) + ' ' + all); }
+  const B = world({ id: 53, at: [[3, -4]] }); play(B, 53, 140); assert.ok(lost(B.enemies[0]) > 0, 'it turns to who is there');
+  const E = world({ id: 53, at: [[0, 3]], floor: (x, z) => z > 4 ? NaN : 0 }); play(E, 53, 140); assert.ok(E.enemies[0].z <= 4 && Number.isFinite(E.enemies[0].y)); assert.ok(lost(E.enemies[0]) > 0);
+  const G = world({ id: 53, at: [[0, 4]], boss: 'nian', still: true }), z = G.enemies[0].z; play(G, 53, 140); assert.ok(lost(G.enemies[0]) > 0); assert.equal(G.enemies[0].z, z); assert.ok(!(G.enemies[0].lift > 0) && !G.enemies[0].down);
+});
+test('53 was no ultimate before: who has it keeps it, in the hand and in every saved set, and what was charged still counts; beside an ultimate that stands before it another spell plays, and it stays yours', () => {
+  assert.equal(opensAt(53), 5); assert.ok(ownsSpell({ level: 5 }, 53)); assert.ok(!ownsSpell({ level: 4 }, 53));
+  assert.deepEqual(playSet([53, 38, 1, 16], 5), [53, 38, 1, 16]); { const out = playSet([47, 53, 38, 1], 12); assert.equal(out[0], 47); assert.ok(!out.includes(53) && out.length === 4); } // at most one ultimate: one-ultimate.test.mjs
+  const h = heroOf({}); Object.assign(h, { level: 12, skills: [53, 47, 38, 1], uses: { 53: 20 } }); assert.equal(statsOf(h).skills[0], 53); assert.ok(!statsOf(h).skills.includes(47)); assert.deepEqual(h.skills, [53, 47, 38, 1]); assert.equal(statsOf(h).ranks[53], 4);
+  for (const [had, now] of [[1, 40], [.5, 20], [0, 0]]) { const F = createCombat({ player: { x: 0, y: 0, z: 0, yaw: 0, ground: true }, floor: () => 0, enemies: [{ species: 'dakko', id: 'e', level: 1, x: 0, y: 0, z: 3 }], stats: { skills: [53], ranks: {} }, charge: { 53: had } }); assert.ok(Math.abs(F.hero.charge[53] - now) < .01, had + ' ' + F.hero.charge[53]); }
+});
 test('54 brings you to the one you look at and bursts there', () => { const F = world({ id: 54, at: [[0, 7], [1.5, 7.5], [0, -6]] }), all = play(F, 54, 120); assert.equal(told(all, 54, 'peak').length, 1); assert.ok(F.player.z > 4); assert.ok(lost(F.enemies[0]) > lost(F.enemies[1]) && lost(F.enemies[1]) > 0); assert.equal(lost(F.enemies[2]), 0); });
 test('no spell of these gives another way on the server, also while you walk, dodge and hit', () => {
   for (let id = 47; id <= 54; id++) { const run = make => { const F = world({ id, rank: 3, make }); for (let i = 0; i < 700; i++) F.step({ skill: i % 260 ? 0 : id, attack: i % 31 === 0, dodge: i % 97 === 0, x: Math.round(i / 50) % 3 - 1, z: Math.round(i / 70) % 3 - 1 }); return JSON.stringify([F.hero.hp, F.hero.charge, F.player, F.enemies.map(e => [e.hp, e.x, e.y, e.z, e.lift])]); }; assert.equal(run(createCombat), run(server.createCombat), 'spell ' + id); }
@@ -63,4 +84,17 @@ test('no spell of these gives another way on the server, also while you walk, do
 test('each of the eight has a picture, a pose, a sound and a sign of its own', () => {
   const seen = PICTURES.flatMap(p => p.ids), heard = SOUNDS.flatMap(s => s.ids);
   for (let id = 47; id <= 54; id++) assert.ok(seen.includes(id) && heard.includes(id) && POSE[id] && MORE_ART[id]?.length === 2, 'spell ' + id); assert.ok(BONES[47] && BONES[49] && BONES[51]);
+});
+test('53 sounds as recorded once the file is there, and as made before that or without it', async () => {
+  const { createSpellSound } = await import('../../web/sky/combat/sound_spells.js');
+  for (const good of [true, false]) {
+    const heard = [], knob = () => ({ value: 1, setValueAtTime() {}, setTargetAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {}, cancelScheduledValues() {} });
+    const part = () => new Proxy({ connect() {}, disconnect() {}, start() { heard.push(this.buffer); }, stop() {} }, { get: (o, k) => k in o ? o[k] : (o[k] = knob()) });
+    const ctx = { currentTime: 0, sampleRate: 32000, destination: {}, createGain: part, createBufferSource: part, createDynamicsCompressor: part, createBiquadFilter: part, createStereoPanner: part,
+      createBuffer: (c, n) => { const d = new Float32Array(n); return { made: true, duration: n / 32000, getChannelData: () => d }; }, decodeAudioData: async () => ({ taken: true, duration: 3 }) };
+    const urls = [], sound = createSpellSound({ tap: { ctx, loud: true, out: part(), bus: part(), master: part() } }, { get: async u => { urls.push(u); if (!good) throw new Error('no line'); return new ArrayBuffer(8); } });
+    const F = { stats: { skills: [53] }, hero: { action: null, hp: 9 }, player: { x: 0, y: 0, z: 0 }, enemies: [], events: [] }, cast = { type: 'spell', skill: 53, stage: 'start' };
+    for (let i = 0; i < 6; i++) { sound.update(F, .016, []); await new Promise(r => setTimeout(r)); }
+    sound.update(F, .016, [cast]); assert.equal(heard.length, 1); assert.ok(good ? heard[0].taken : heard[0].made); assert.ok(urls.every(u => u.endsWith('assets/spell/river.mp3'))); assert.ok(urls.length >= 1);
+  }
 });

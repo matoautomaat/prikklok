@@ -1,7 +1,7 @@
 // Your level and the points towards the next one, and the moment you go up. Only the rules of when; what it looks like: grow_bar.js.
 // tell(r)      r: what came in, from between(). The hero in it is how you stand AFTER it.
 // step(dt, s)  s: { fight, danger, away } -> what to show now. A new level waits until the danger has passed.
-import { nextXP, unlockAt } from '../echo/rules/hero.js';
+import { mayUse, nextXP, unlockAt } from '../echo/rules/hero.js';
 import { SKILLS } from './rt_skills.js';
 
 export const FILL = .26, STAY = 3.4, SHOW = .9, FADE = .35, CALM = .45;
@@ -20,7 +20,7 @@ export const total = h => { let n = h.xp || 0; for (let l = 1; l < h.level; l++)
 export function between(a, b) {
   if (!a || !b) return null;
   const xp = total(b) - total(a), levels = b.level - a.level; if (xp <= 0 || levels < 0) return null;
-  return { xp, levels, hero: b, opened: levels && !b.sovereign ? Object.keys(SKILLS).map(Number).filter(id => unlockAt(id) > a.level && unlockAt(id) <= b.level) : [] };
+  return { xp, levels, hero: b, opened: levels && !b.sovereign ? Object.keys(SKILLS).map(Number).filter(id => unlockAt(id) > a.level && unlockAt(id) <= b.level && mayUse(b.who, id)) : [] };
 }
 
 export function createGrowth() {

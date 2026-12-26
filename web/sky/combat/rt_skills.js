@@ -17,7 +17,7 @@ const skills = [
     ['3 m round, 3 targets', '3 米，3 只'], ['3.6 m, 4 targets', '3.6 米，4 只'], ['4.3 m, 5 targets', '4.3 米，5 只'], ['5 m, 6 targets', '5 米，6 只']],
   [37, 'gravity', 7, 'Sovereign\'s Verdict', '君王裁决', 'Raise your arms. A pillar of light comes down on everyone round you.', '高举双臂，光柱落在周围每只敌人身上。',
     ['7 m, 3 pillars', '7 米，3 道'], ['8 m, 4 pillars', '8 米，4 道'], ['9 m, 6 pillars', '9 米，6 道'], ['10 m, 8 pillars', '10 米，8 道']],
-  [8, 'fire', 10, 'Meteor Rain', '流星雨', 'Strike the ground. Fire and stone burst up where they stand.', '拳击地面，火与石从敌人脚下喷涌而出。',
+  [8, 'fire', 10, 'Meteor Rain', '流星雨', 'Strike the ground. Burning rocks fall from the sky, and the last one is the biggest.', '拳击地面，燃烧的陨石从天而降，最后一颗最大。',
     ['2.6 m round, 3 targets', '2.6 米，3 只'], ['3.1 m, 4 targets', '3.1 米，4 只'], ['3.6 m, 5 targets', '3.6 米，5 只'], ['4.2 m, 6 targets', '4.2 米，6 只']],
   [16, 'physical', 0, 'Shadow Twins', '影分身', 'Your next blow that lands strikes again by itself.', '下一次命中会自动重复斩击。',
     ['1 extra cut', '多 1 击'], ['2 extra cuts', '多 2 击'], ['3 extra cuts', '多 3 击'], ['4 extra cuts', '多 4 击']],
