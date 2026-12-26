@@ -13,7 +13,9 @@ import { hurt } from './rt_hits.js';
 import { N, circle, fly, harm, lands, later, mark, wipe } from './rt_demons.js';
 
 export const VIGIL = { tell: 3.5, light: 2.2, walk: 2, out: .9, apart: 3.6, stay: 1.4 }, FOG = { range: 2, speed: 1.2, wait: 1.2, share: .05 }, GONE = { down: .3, up: .16, deep: 6 }, THREE = { far: 5.5, sign: .95, apart: 1.1, range: 8, wide: 1.8 }, SPIRAL = { time: 4, every: .36, spin: .9, speed: 5, range: 11 };
-const inside = (F, less) => (F.horde.edge?.half ?? F.horde.half) - less, middle = F => ({ x: F.horde.at.x, y: F.player.y, z: F.horde.at.z });
+const inside = (F, less) => (F.horde.edge?.half ?? F.horde.half) - less, low = F => F.horde.at.y || 0, middle = F => ({ x: F.horde.at.x, y: low(F), z: F.horde.at.z });
+// Where you are, on the floor of the court: in a jump, in a fall or down beside the court you are at another height, and whoever comes up at that height hangs in the air or stands in the floor for ever.
+export function under(F, less = 1.4) { const m = F.horde.at, w = inside(F, less), p = F.player, x = clamp(p.x, m.x - w, m.x + w), z = clamp(p.z, m.z - w, m.z + w), y = F.floor(x, z, low(F)); return { x, y: Number.isFinite(y) ? y : low(F), z }; }
 const held = (F, p, less) => { const m = F.horde.at, w = inside(F, less); return Math.abs(p.x - m.x) <= w && Math.abs(p.z - m.z) <= w; };
 // The first of twelve ways round `from`, beginning at yaw, on which you can really walk so far.
 function beside(F, from, yaw, far, less, ok) {
@@ -24,7 +26,7 @@ function beside(F, from, yaw, far, less, ok) {
 
 // ------------------------------------------------------------------ the lantern vigil
 function vigil(F, e, q) {
-  const phase = e.reign.phase, n = phase === 1 ? 2 : 3, p = F.player, l = [], a = F.rand() * 6.2832, less = VIGIL.light + .4;
+  const phase = e.reign.phase, n = phase === 1 ? 2 : 3, p = under(F, VIGIL.light + .4), l = [], a = F.rand() * 6.2832, less = VIGIL.light + .4;
   for (let i = 0; i < n; i++) {
     const far = phase === 2 ? (i ? VIGIL.apart : 2.5) : 3 + 2 * F.rand(), from = phase === 2 && i ? l[i - 1] : p;
     const c = beside(F, from, turn(phase === 2 ? a + i * .9 : a + i * 6.2832 / n), far, less, o => l.every(b => dist(b, o) > (phase === 2 ? 3 : 2.6)));
@@ -45,12 +47,12 @@ function dark(F, e, q) { emit(F, 'dark', middle(F), { from: e }); }
 
 // ------------------------------------------------------------------ away, and up again beside you
 function sink(F, e, q) {
-  const S = e.reign, t = q.t, left = q.duration - t; if (t >= GONE.down && !q.moved) { q.moved = true; if (q.id === 'gone3') shapes(F, e); else { const c = beside(F, F.player, F.rand() * 6.2832, 4, 1.4); e.x = c.x; e.y = c.y; e.z = c.z; } }
+  const S = e.reign, t = q.t, left = q.duration - t; if (t >= GONE.down && !q.moved) { q.moved = true; if (q.id === 'gone3') shapes(F, e); else { const c = beside(F, under(F), F.rand() * 6.2832, 4, 1.4); e.x = c.x; e.y = c.y; e.z = c.z; } }
   e.lift = t < GONE.down ? -GONE.deep * (t / GONE.down) * (t / GONE.down) : left < GONE.up ? -GONE.deep * clamp(left / GONE.up, 0, 1) : -GONE.deep; S.under = t > GONE.down * .5 && left > GONE.up; e.yaw = q.yaw = yawTo(e, F.player);
 }
 function up(F, e) { e.lift = 0; e.reign.under = false; emit(F, 'rise', e, { from: e }); }
 function shapes(F, e) { // of eight ways to lay the triangle round you the one with the most room
-  const p = F.player, a = F.rand() * 6.2832; let best = null, most = -1;
+  const p = under(F, .8), a = F.rand() * 6.2832; let best = null, most = -1;
   for (let k = 0; k < 8; k++) { const l = [0, 1, 2].map(i => trace(F, p, turn(a + k * .2618 + i * 2.0944), THREE.far)), room = l.every(c => held(F, c, .8)) ? Math.min(...l.map(c => dist(p, c))) : 0; if (room > most) { most = room; best = l; } }
   const i = Math.floor(F.rand() * 3), me = best[i], l = best.filter((c, k) => k !== i).map(c => ({ x: c.x, y: c.y, z: c.z, yaw: yawTo(c, p), k: 0, on: true })); e.x = me.x; e.y = me.y; e.z = me.z; F.horde.ghosts = l;
   later(e, { ghosts: true, tick() { for (const g of l) if (g.on && !(g.sign > 0)) g.yaw = yawTo(g, F.player); if (l.some(g => g.on)) return false; F.horde.ghosts = null; return true; } });
@@ -71,8 +73,8 @@ const fan = angles => ({ move: 'bolt', element: 'shadow', tell: .8, share: .08, 
   start(F, e, q) { for (const a of angles) q.marks.push(mark(F, e, lane(e, turn(q.yaw + a), 13, 1.15), q, q.duration, { damage: q.damage, locked: true, one: 'balls' })); },
   during(F, e, q) { for (const s of q.marks) { s.t = q.t; s.progress = Math.min(1, q.t / q.duration); } },
   land(F, e, q) { for (const s of q.marks) wipe(F, s); q.marks.length = 0; for (const a of angles) fly(F, e, turn(q.yaw + a), .08, 13, 7); F.blow = { e, t: F.t }; emit(F, 'shot', e, { from: e, element: 'shadow' }); } });
-function roots(F, e) { let n = 0, t = .5; later(e, { tick() { t += DT; if (t < .5) return false; t = 0; circle(F, e, { ...F.player }, { share: .1, range: 1.6, wait: 1, element: 'poison', one: 'roots' }); return ++n >= 3; } }); }
-function thorns(F, e, q) { const p = { ...F.player }, free = turn(yawTo(p, middle(F)) + (F.rand() - .5) * 2); q.free = free; for (let i = 1; i < 6; i++) q.marks.push(mark(F, e, cone(p, turn(free + i * 1.0472), 4.4, 1.0472), q, q.duration, { damage: q.damage, locked: true, low: true, one: 'thorns' })); }
+function roots(F, e) { let n = 0, t = .5; later(e, { tick() { t += DT; if (t < .5) return false; t = 0; circle(F, e, under(F, 0), { share: .1, range: 1.6, wait: 1, element: 'poison', one: 'roots' }); return ++n >= 3; } }); }
+function thorns(F, e, q) { const p = under(F, 0), free = turn(yawTo(p, middle(F)) + (F.rand() - .5) * 2); q.free = free; for (let i = 1; i < 6; i++) q.marks.push(mark(F, e, cone(p, turn(free + i * 1.0472), 4.4, 1.0472), q, q.duration, { damage: q.damage, locked: true, low: true, one: 'thorns' })); }
 const grow = (F, e, q) => { for (const s of q.marks) { s.t = q.t; s.progress = Math.min(1, q.t / q.duration); } }, doom = (F, e, q) => { for (const s of q.marks) if (lands(F, e, s)) break; };
 function wake(F, e, q) { const m = middle(F), a = F.rand() * 6.2832, l = []; for (let i = 0; i < 4; i++) { const p = spot(m, turn(a + i * 1.5708), 5); if (Number.isFinite(F.floor(p.x, p.z, m.y))) l.push({ x: p.x, z: p.z }); } if (l.length) F.horde.call('wickimp', l, e); }
 function spin(F, e, q, dt) {

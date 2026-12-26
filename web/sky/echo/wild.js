@@ -183,7 +183,7 @@ export function createWild({ W, C, w, beasts, me, sky = null, say = null, help =
       o.dt += dt; if (d > 34 && (turn + b.id) % (d > 50 ? 3 : 2)) continue; const st = Math.min(0.1, o.dt); o.dt = 0; // far away: fewer steps
       if (o.won && o.lent && o.fade <= 0) { vanish(o); continue; } // a friend beat it: it takes no place among the few that you see
       if (o.gift) { gift(o, st); if (!o.B) list.delete(id); continue; }
-      if (o.bye) { o.byeT += st; if ((!seen(b.x, b.y + 0.3, b.z, 1) || d > 26 || o.byeT > (same?.with ? 5 : 30)) && o.byeT > 0.4) o.want = 0; else if (idle(o)) away(o); live(nav, o, st, me); if (o.fade <= 0) { vanish(o); list.delete(id); continue; } }
+      if (o.bye) { o.byeT += st; if ((!seen(b.x, b.y + 0.3, b.z, 1) || d > 26 || d < 6 && o.byeT > 2.5 /* nobody can hit it any more: it does not stand before you like that */ || o.byeT > (same?.with ? 5 : 30)) && o.byeT > 0.4) o.want = 0; else if (idle(o)) away(o); live(nav, o, st, me); if (o.fade <= 0) { vanish(o); list.delete(id); continue; } }
       else if (d > GONE) { o.want = 0; if (o.fade <= 0 || !seen(b.x, b.y, b.z)) { vanish(o); continue; } }
       else {
         if (nav.song?.r && !o.held && !o.out && Math.hypot(b.x - nav.song.x, b.z - nav.song.z) < nav.song.r) { quit(o); o.out = true; away(o); } // two are playing here: it trots off and leaves them the room
