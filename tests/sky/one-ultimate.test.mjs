@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { SPELLS, BECOMES, STARTER_SETS, classOf, isUltimate, ultimatesIn, mayCarry, opensAt, ownsSpell, playSet } from '../../web/sky/echo/rules/spells.js';
 import * as server from '../../supabase/functions/echo/rules/spells.js';
 import { changeHero, heroOf, statsOf } from '../../web/sky/echo/rules/hero.js';
-import { put } from '../../web/sky/combat/skillpage.js';
+import { put } from '../../web/sky/echo/skills.js';
 
 const ALL = Object.keys(SPELLS).map(Number), GREAT = ALL.filter(isUltimate), OLD = Object.keys(BECOMES).map(Number);
 test('every pair of spells, new or old, at every level: four different ones, at most one ultimate, the same on the server', () => {
@@ -22,7 +22,7 @@ test('every pair of spells, new or old, at every level: four different ones, at 
 test('four ultimates: the first stays, the rest become strong ones that you own; the save and what you own stay as they were', () => {
   const four = GREAT.slice(0, 4), out = playSet(four, 60); assert.equal(out[0], four[0]); assert.deepEqual(ultimatesIn(out), [four[0]]); assert.equal(new Set(out).size, 4);
   assert.ok(out.slice(1).every(id => classOf(id) === 'medium' && SPELLS[id].how === 'press' && !SPELLS[id].gear), String(out));
-  const h = { ...heroOf({}), level: 60, skills: four.slice() }, was = JSON.stringify(h); assert.deepEqual(statsOf(h).skills, out); assert.equal(JSON.stringify(h), was);
+  const h = { ...heroOf({}), level: 60, skills: four.slice() }, was = JSON.stringify(h); assert.deepEqual(statsOf(h).skills, out.slice(0, 3)); assert.equal(JSON.stringify(h), was);
   for (const id of four) assert.ok(ownsSpell(h, id));
 });
 test('the service takes a set with one ultimate and refuses one with two, wherever they stand', () => {

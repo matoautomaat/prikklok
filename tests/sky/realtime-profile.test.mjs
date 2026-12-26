@@ -92,7 +92,8 @@ test('loadouts, spec, equipment and followers survive reload, unknown skills and
   for (const arg of [{ equip: 'bow0' }, { equip: 'offhand0' }, { skills: [1, 23, 7, 6] }, { spec: 5 }, { save: 2 }, { load: 0 }, { load: 2 }]) await s.do('hero', arg);
   const h = s.state.hero;
   assert.equal(SPECS.length, 6); assert.deepEqual(h.skills, [1, 23, 7, 6]);
-  assert.ok(statsOf(h).shield && statsOf(h).leech > 0);
+  assert.ok(!statsOf(h).shield && statsOf(h).leech > 0); assert.equal(h.gear.offhand, 'offhand0'); // a bow asks for both hands: the shield waits
+  assert.ok(statsOf({ ...h, gear: { ...h.gear, weapon: 'sword0' } }).shield);
   s.close(); s = createStore(opts); await s.do('hello');
   assert.deepEqual(s.state.hero, h); assert.deepEqual(s.state.creatures, original);
   const ids = C.finds.slice(0, 3).map(f => f.id);
@@ -237,9 +238,9 @@ test('all catalog entries can actually be earned, salvaged pieces can be restore
   // One of each grade at every forge, with no duplicates until a pool is exhausted.
   for (let i = 0; i < 36; i++) win(null, [0, .5], false); // the green ones, then the plain ones: from ordinary animals
   for (const gradeRoll of [.99, .2, .08, .02, .005]) {
-    for (let i = 0; i < 18; i++) win(null, [0, .99, gradeRoll, .5]);
+    for (let i = 0; i < 19; i++) win(null, [0, .99, gradeRoll, .5]);
   }
-  for (const n of [.1, .5, .9]) win(null, [0, .002, n]);
+  for (const n of [.1, .5, .9, .5]) win(null, [0, .002, n]); // the four rare ones
   for (const boss of ['raijin', 'nian', 'krakel', 'diepbek', 'donderwiek', 'holle', 'sovereign']) win(boss);
   gain(h, 500000); // to the top: a level asks more since 25-12-2026
   assert.deepEqual(h.bag.slice().sort(), Object.keys(ITEMS).sort());
@@ -329,7 +330,7 @@ function fightBoss(duel) {
     const run = Number.isFinite(ahead) && (dodge || Math.hypot(player.x - primary.x, player.z - primary.z) > 3.2);
     const skill = hero.action?.skill ? 0 : [1, 16].find(id => usesNow(duel.F, id) > 0) || 0;
     const wait = warnings.some(s => s.progress > .67 && !s.started);
-    duel.advance({ dodge, x: run ? Math.sin(move) : 0, z: run ? Math.cos(move) : 0, attack: !wait && !skill, skill: wait ? 0 : skill, held: 1 });
+    duel.advance({ dodge, x: run ? Math.sin(move) : 0, z: run ? Math.cos(move) : 0, attack: !wait && !skill, skill: wait ? 0 : skill, held: duel.F.stats.skills.includes(1) ? 1 : 0 }); // only what you carry
   }
 }
 

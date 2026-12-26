@@ -6,10 +6,12 @@
 //   M.draw(S, now, o)            o: { x, y, z, yaw, hero, hand: Vector3 | null, foe, skill, thin 0..1, low }
 import { Vector3 } from '../../vendor/three-0.188.0/three-wok.min.js';
 import { INK } from '../combat/view_ink.js';
+import { whip, HUE } from '../combat/view_wand.js';
+import { lightOf } from '../combat/rt_wand.js';
 import { SKILLS } from '../combat/rt_skills.js';
 
 export const MOST = 5, LIFE = { throw: 260, burst: 520, ring: 620, fall: 420, gust: 380 }; // spells of one friend at once; ms each shape stays
-const FORM = { 1: 'beam', 43: 'beam', 8: 'fall', 9: 'fall', 45: 'fall', 37: 'fall', 38: 'throw', 41: 'throw', 42: 'throw', 21: 'gust', 29: 'ring', 25: 'ring', 39: 'ring', 44: 'ring', 46: 'ring', 23: 'ring', 40: 'ring' }; // everything else: a throw when it goes somewhere, a ring when it stays with him
+const FORM = { 1: 'beam', 43: 'beam', 8: 'fall', 9: 'fall', 45: 'fall', 37: 'fall', 38: 'throw', 41: 'throw', 42: 'throw', 21: 'gust', 29: 'ring', 25: 'ring', 39: 'ring', 44: 'ring', 46: 'ring', 23: 'ring', 40: 'ring', 56: 'ring' }; // everything else: a throw when it goes somewhere, a ring when it stays with him
 const TINT = { ...INK, light: 0xffefad }, WHITE = 0xf6fffb, { sin, cos, max, min, PI, hypot } = Math, a = new Vector3(), b = new Vector3(), c = new Vector3(), up = new Vector3();
 export const tintOf = e => TINT[e] || TINT.physical, elementOf = id => SKILLS[id]?.element || 'physical', formOf = (id, far) => FORM[id] || (far > 1.6 ? 'throw' : 'ring');
 
@@ -37,11 +39,13 @@ export function createMagic(ink) {
     if (o.skill && o.load > 0) { ink.loop(at, 0.07, 0.45 + 0.4 * o.load, 0.1, col, 0.75 * k * o.load, t * 3, 5); if (o.hand && !o.low) { c.set(0, 0.16 * o.load, 0).add(o.hand); up.copy(o.hand); up.y -= 0.16 * o.load; ink.stroke(up, c, 0.2 * o.load, col, 0.7 * k, 1); } } // he gathers it
     if (h.channel && o.foe && FORM[o.skill || 1] === 'beam') { a.copy(o.hand || c.set(o.x, o.y + 1.2, o.z)); b.set(o.foe.x, o.foe.y + 0.6 + (o.foe.lift || 0), o.foe.z); if (a.distanceTo(b) < 30) { if (elementOf(o.skill || 1) === 'lightning') ink.bolt(a, b, t, INK.lightning, 0.85 * k, 0.8); else { up.subVectors(b, a); for (let i = 0; i < 6; i++) { c.copy(a).addScaledVector(up, i / 6); c.y += sin(t * 7 + i) * 0.1; b.copy(a).addScaledVector(up, (i + 1) / 6); b.y += sin(t * 7 + i + 1) * 0.1; ink.stroke(c, b, 0.12, col, 0.8 * k, 1); } } } }
     if (h.dodge || h.hover) { ink.loop(at, 0.16, 0.68, 0.18, INK.wind, 0.6 * k, t * 6, 4.77, 0.05); if (!o.low) ink.loop(at, 0.29, 0.72, 0.07, 0xe7fff9, 0.7 * k, -t * 4, 3.72, 0.17); }
+    if (h.cloud) for (let i = 0; i < (o.low ? 2 : 4); i++) ink.loop(at, 0.1 + i * 0.07, 0.62 - i * 0.12, 0.3, i ? WHITE : 0xb9d3ea, 0.6 * k, t * (i % 2 ? 1.5 : -1.2), 5.9); // the cloud he rides
     if (h.ward) ink.loop(at, 0.95, 0.72, 0.09, TINT.light, 0.7 * k, t * 1.4, 5.2); if (h.still) ink.loop(at, 0.05, 2.2, 0.12, INK.ice, 0.5 * k, -t * 0.5, 5.6); if (h.rage) ink.loop(at, 0.1, 0.6 + 0.05 * sin(t * PI * 2), 0.14, INK.fire, 0.6 * k, t * 2, 5);
   }
   // A bow has no string of its own in a fight (view_carry.js): it is drawn here, back to the fingers with a stroke. A staff and a book gather light instead, and what they send runs to the animal.
-  function ranged(m, family, A, hand, foe, k, low) {
+  function ranged(m, family, A, hand, foe, k, low, who) {
     m.updateWorldMatrix(true, false); const shoot = A?.kind === 'swing', near = shoot ? min(1, A.t / A.contact) : 0, gone = shoot ? A.t - A.contact : 9;
+    if (family === 'wand') { b.set(0, 0.64, 0).applyMatrix4(m.matrixWorld); if (shoot && foe && gone > -0.11 && gone < 0.1) { c.set(foe.x, foe.y + 0.6 + (foe.lift || 0), foe.z); if (b.distanceTo(c) < 20) whip(ink, b, c, A.bolt || 1, A.yaw || 0, gone / 0.11 + 1, k * (1 - max(0, gone) / 0.1), HUE[lightOf({ who })], low); } return; }
     if (family === 'bow') { c.set(0, 0, -0.19).applyMatrix4(m.matrixWorld); if (shoot && hand) c.lerp(hand, min(1, near * 1.5) * max(0, 1 - max(0, gone) / 0.037)); for (const s of [-1, 1]) { a.set(0, 0.71 * s, -0.19).applyMatrix4(m.matrixWorld); ink.stroke(a, c, 0.014, 0xffecb5, 1); } b.set(0, 0, 0).applyMatrix4(m.matrixWorld); if (shoot && gone < 0) { up.copy(b).lerp(c, -0.4); ink.stroke(c, up, 0.033, 0xfff5ac, 1, 0.3); } }
     else { b.set(0, family === 'staff' ? 1.02 : 0, 0).applyMatrix4(m.matrixWorld); if (shoot && gone < 0.1) { const t = A.t * 10; ink.loop(b, 0.02, 0.12 + 0.13 * near, 0.09, family === 'staff' ? INK.ice : INK.shadow, k, t, 4.85, 0.09); if (!low) ink.loop(b, 0.02, 0.3, 0.05, WHITE, 0.7 * k, -t, 3.61, -0.08); } }
     if (shoot && foe && gone >= 0 && gone < 0.16) { const u = gone / 0.16; c.set(foe.x, foe.y + 0.6 + (foe.lift || 0), foe.z); if (b.distanceTo(c) < 20) { a.lerpVectors(b, c, max(0, u - 0.3)); up.lerpVectors(b, c, min(1, u + 0.15)); ink.stroke(a, up, 0.09, family === 'bow' ? 0xffd9a0 : family === 'staff' ? INK.lightning : INK.shadow, k, 0.4); ink.stroke(a, up, 0.03, WHITE, k, 0.4); } }

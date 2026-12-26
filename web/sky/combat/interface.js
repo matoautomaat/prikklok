@@ -40,7 +40,7 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
       </div>
     </div>`;
   root.append(box); root.classList.add('rt-arms'); // from now on the weapon has its place on the glass
-  const card = createWinCard({ box, t, word, settings, open: id => menu('gear', id), near, hero: () => heroOf(store.state), wear: (equip, slot) => store.do('hero', { equip, slot }) }); // REWARD
+  const card = createWinCard({ box, t, word, settings, open: id => menu('gear', id), learn: id => menu('skills', id ? { skill: id } : null) /* BAG */, near, hero: () => heroOf(store.state), wear: (equip, slot) => store.do('hero', { equip, slot }) }); // REWARD
   const get = k => box.querySelector('.rt-' + k);
   const hp = get('player'), bar = get('enemy'), heroHP = hp.querySelector('i'), enemyHP = bar.querySelector('i');
   const text = hp.querySelector('span'), status = hp.querySelector('small'), enemyText = bar.querySelector('span'), stagger = get('stun').firstChild;
@@ -77,7 +77,7 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
   let shown = null;
   function plate(e) {
     const family = FAMILIES[e.family || BY_ID[e.species]?.family]; shown = e; bar.classList.toggle('boss', !!e.boss);
-    bar.querySelector('strong').textContent = name(e) + (practice ? '' : '  ·  ' + e.level) + (family && wild ? '   ' + t.of(family.name) : '');
+    bar.querySelector('strong').textContent = name(e) + (practice ? '' : '  ·  ' + (e.lives ?? e.level)) + (family && wild ? '   ' + t.of(family.name) : '');
   }
   function begin(F, n) {
     card.hold(true); // REWARD: what was not read yet comes back after this fight
@@ -89,7 +89,7 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
   }
   // The open field. n: the animal your weapon would hit now; calm: no weapon button, because there is nothing to fight
   // around you (armed.js) or because something peaceful to do here needs the room.
-  let asked = 0;
+  let asked = 0, glass = 0, glassFor = 0;
   function explore(on, n, calm = !n && root.classList.contains('has-act'), pause = 0) {
     journey.hidden = !on; diamond.size(cw, ch); diamond.rest(on, calm, pause);
     root.classList.toggle('rt-near', !!(on && n));
@@ -99,6 +99,8 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
   function update(F, events, dt = 1 / 60) {
     const h = F.hero, e = F.primary; if (e !== shown) plate(e);
     const all = shared?.(e) || null, big = all || e; // TOGETHER: everybody's part added up (echo/mates_pack.js)
+    for (const v of events) if (v.type === 'hit' && v.mirror && v.to === e) { glass = (glassFor > 0 ? glass : 0) + v.amount; glassFor = .75; } // MIRROR: what your reflection did is the silver part of what falls away
+    if (glassFor > 0) { glassFor -= dt; const q = (big.hp + glass) / big.max * 100; enemyTrail.style.background = glassFor > 0 ? `linear-gradient(90deg,#9fdcff ${q}%,#ffeec4 ${q}%)` : ''; }
     fill(heroHP, h.hp, h.max); fill(enemyHP, big.hp, big.max); fill(stagger, e.stagger, 100); fill(heroTrail, h.hp, h.max); fill(enemyTrail, big.hp, big.max); bar.classList.toggle('dazed', e.broken > 0);
     write(text, Math.ceil(h.hp) + ' / ' + h.max + (h.shield ? '  + ' + Math.round(h.shield) : ''));
     write(enemyText, Math.ceil(big.hp) + ' / ' + big.max + (e.shield ? '  + ' + Math.round(e.shield) : ''));
@@ -166,11 +168,11 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
       el.hidden = false;
       el.style.transform = 'translate(-50%,-100%) translate(' + Math.round((projection.x + 1) * cw / 2) + 'px,' + Math.round((1 - projection.y) * ch / 2) + 'px)';
       el.classList.toggle('picked', selected);
-      fill(el.lastChild.firstChild, q.hp, q.max); fill(el.lastChild.lastChild, q.hp, q.max);
+      const all = shared?.(q) || q; fill(el.lastChild.firstChild, all.hp, all.max); fill(el.lastChild.lastChild, all.hp, all.max); /* TOGETHER */
       const mark = selected ? F.locked ? '◎ ' : '▾ ' : q === after ? '▹ ' : ''; // CAMERA: the open one is the next if you choose another
       const rarity = BY_ID[q.species]?.rarity;
       if (el.firstChild.style) el.firstChild.style.color = q.level > F.stats?.level + 4 ? '#ff9a88' : q.level > F.stats?.level ? '#ffcb7a' : '';
-      write(el.firstChild, mark + (q.elder || rarity !== 'common' && rarity !== 'uncommon' ? '✦ ' : '') + q.level + (q.wet ? '  ◉' : '') + (q.burn ? '  ♨' : ''));
+      write(el.firstChild, mark + (q.elder || rarity !== 'common' && rarity !== 'uncommon' ? '✦ ' : '') + (q.lives ?? q.level) + (q.wet ? '  ◉' : '') + (q.burn ? '  ♨' : ''));
     }
   }
   return { name, explore, begin, update, project, notice, pick, won: card.show, card, end() { card.hold(false); spots.length = 0; diamond.end(); hints.end(); for (const el of labels.values()) el.remove(); labels.clear(); numbers.clear(); clearTimeout(timer); note.classList.remove('on'); }, dispose() { root.classList.remove('rt-arms', 'rt-near', 'is-pad'); diamond.dispose(); hints.dispose(); observer.disconnect(); twoThumbs(); clearTimeout(timer); card.dispose(); box.remove(); } };

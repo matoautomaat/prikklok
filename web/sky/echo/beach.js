@@ -8,10 +8,10 @@ const NEAR = 62, FAR = 95; // metres from the middle of the beach: from here eve
 
 export function createBeach(X) {
   const { C, w, me } = X, S = createSea({ C, w }), cx = (BOX.x0 + BOX.x1) / 2, cz = 54, plate = nameplate(w.look), post = wharfSign({ C, w, plate }); S.land = C.solids.find(s => s.kind === 'land');
-  let L = null, crowd = null, Y = null, Z = null, busy = false, dead = false, wait = 0;
+  let L = null, crowd = null, Y = null, Z = null, E = null, busy = false, dead = false, wait = 0;
   async function come() {
     busy = true; try {
-      const [b, y, z] = await Promise.all([import('./beach/build.js'), import('./beach/play.js'), import('./beach/party.js')]); if (dead) return; L = b.createThings({ C, w, plate }); Y = y.createPlay({ X, L, S, crowd: () => crowd }); Z = z.createParty({ X, L, S, crowd: () => crowd });
+      const [b, y, z, e] = await Promise.all([import('./beach/build.js'), import('./beach/play.js'), import('./beach/party.js'), import('./beach/pier.js')]); if (dead) return; L = b.createThings({ C, w, plate }); Y = y.createPlay({ X, L, S, crowd: () => crowd }); E = e.createEve(w); Z = z.createParty({ X, L, S, crowd: () => crowd });
       const q = await import('./beach/people.js'); if (dead) return; const n = await q.createPeople({ C, w, L, now: () => X.same?.now?.() ?? Date.now() }); if (dead) return n.dispose(); crowd = n; Z.join(n);
     } catch (e) { console.warn('sky: the beach stays empty', e?.message); wait = 20; } busy = false;
   }
@@ -20,10 +20,10 @@ export function createBeach(X) {
     get near() { return Y?.near || null; }, get busy() { return Y?.busy || ''; }, get view() { return Y?.view || null; }, get word() { return Y?.word || ''; },
     update(dt, fighting = false) {
       S.rim(); S.update(dt); const d = Math.hypot(me.x - cx, me.z - cz); if (wait > 0) wait -= dt; if (!L && !busy && d < NEAR && !(wait > 0)) come(); if (!L) return;
-      const on = d < FAR; L.root.visible = on; crowd?.show(on); if (!on) return Z?.rest(); const night = w.look.U.night.value; L.update(dt, S.t, night, S.level()); Y?.update(dt, S.level()); Z?.update(dt, night);
+      const on = d < FAR; L.root.visible = on; crowd?.show(on); if (!on) { E.sun.visible = false; return Z?.rest(); } const night = w.look.U.night.value; L.update(dt, S.t, night, S.level()); { const k = E.update(dt, X.sky?.(), me); S.eve(k, E.dir); } Y?.update(dt, S.level()); Z?.update(dt, night);
       crowd?.update(dt, S.t, { me, night, sea: S.level(), dance: X.dance?.()?.dance && Math.hypot(me.x + 78, me.z - 51) < 14 ? X.dance().dance : '', mates: [...(X.friends?.()?.figs?.values() || [])].filter(F => F.o?.x != null).map(F => ({ x: F.o.x, z: F.o.z, F })) });
     },
     pose(at, x) { Y?.pose(at, x); Y?.late(); }, hands(r) { Y?.hands(r); }, stop() { Y?.stop(); }, mate(F, V, dt) { Y?.mate(F, V, dt); },
-    dispose() { dead = true; Z?.dispose(); Y?.dispose(); crowd?.dispose(); L?.dispose(); S.dispose(); post.dispose(); plate.dispose(); },
+    dispose() { dead = true; Z?.dispose(); E?.dispose(); Y?.dispose(); crowd?.dispose(); L?.dispose(); S.dispose(); post.dispose(); plate.dispose(); },
   };
 }

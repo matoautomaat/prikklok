@@ -43,8 +43,8 @@ test('a rare thing you had, one you wear, and the cloak of a level: the sum on t
   }
 });
 
-test('the rare ones: first those you miss, a double only when you have all three', () => {
-  const h = heroOf({}); h.bag = [...h.bag, 'echo', 'blood']; assert.equal(win(h, queue(0, 0), { hard: true }).loot, 'phoenix'); assert.equal(win(h, queue(0, 0, 0), { hard: true }).gained[0].dust, dustOf('echo'));
+test('the rare ones: first those you miss, a double only when you have all four', () => { // WAND: Falling Star came in between, 26-12-2026
+  const h = heroOf({}); h.bag = [...h.bag, 'echo', 'blood', 'comet']; assert.equal(win(h, queue(0, 0), { hard: true }).loot, 'phoenix'); assert.equal(win(h, queue(0, 0, 0), { hard: true }).gained[0].dust, dustOf('echo'));
 });
 test('an ordinary animal gives now and then something green and never better, a difficult one more often and from blue up, a giant always', () => {
   const many = (o, seed) => { const h = heroOf({}), r = dice(seed), kinds = new Set(); win(h, r); let n = 0; for (let i = 0; i < 3000; i++) { const bag = h.bag.slice(); h.bag = bag.filter(id => !ITEMS[id].rarity); const a = win(h, r, o), g = a.gained?.find(q => !q.level); assert.ok(a.heroXP > 0 && (o.boss || a.dust > 0)); if (g) { n++; kinds.add(ITEMS[g.id].rarity); } else assert.ok(!a.loot && !a.reached); } return [n / 3000, [...kinds].sort()]; };
@@ -112,7 +112,7 @@ test('three cuts: one after a real last-moment dodge lands harder with the boots
   const plain = run(null), a = run(['spring']), b = run(['tailwind']);
   // BEAT 24-12-2026: the answer itself is now twice as hard for everybody; together with the boots at most 2.2 times (DESIGN.md part 2). Was: a third on top.
   const { ANSWERED } = await import('../../web/sky/combat/rt_beat.js'), more = Math.min(ANSWERED.power * TRICKS.boots.power, ANSWERED.most) / ANSWERED.power;
-  assert.ok(more > 1.09 && a.cuts[0] > plain.cuts[0]); assert.ok(Math.abs(a.cuts[0] / plain.cuts[0] - more) < .07, a.cuts + ' ' + plain.cuts); assert.equal(a.cuts[1], plain.cuts[1]); assert.deepEqual(a.tricks, ['spring']);
+  assert.ok(more > 1.09 && a.cuts[0] > plain.cuts[0]); assert.ok(Math.abs(a.cuts[0] / plain.cuts[0] - more) < .07, a.cuts + ' ' + plain.cuts); assert.ok(Math.abs(a.cuts[1] - plain.cuts[1]) <= 1, 'BAG: what rounding cut off the first goes with the second, never more than one'); assert.deepEqual(a.tricks, ['spring']);
   assert.deepEqual(b.cuts, plain.cuts); assert.deepEqual(b.tricks, ['tailwind']); assert.ok(b.fast > 0);
 });
 test('a friend’s hit, a reaction and a dazed animal each do their one thing', () => {

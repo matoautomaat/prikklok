@@ -15,22 +15,27 @@ import five from '../../web/sky/combat/view_more_five.js';
 import s5 from '../../web/sky/combat/sound_more_five.js';
 import s4 from '../../web/sky/combat/sound_spell_4.js';
 import air from '../../web/sky/combat/view_more_air.js';
+import first from '../../web/sky/combat/view_more_first.js';
+import heart from '../../web/sky/combat/view_bear_heart.js';
+import ride from '../../web/sky/combat/view_cloud_ride.js';
 import s7 from '../../web/sky/combat/sound_more_air.js';
 import mirror from '../../web/sky/combat/view_more_mirror.js';
+import sky from '../../web/sky/combat/view_more_sky.js';
+import s10 from '../../web/sky/combat/sound_more_sky.js';
 import s9 from '../../web/sky/combat/sound_more_mirror.js';
 import s6 from '../../web/sky/combat/sound_more_great.js';
 import river from '../../web/sky/combat/view_river.js';
 import s8 from '../../web/sky/combat/sound_river.js';
 import { POSE, LASTING } from '../../web/sky/combat/spell_pose.js';
 
-const LIST = [1, 8, 9, 15, 16, 19, 20, 21, 23, 25, 28, 29, 33, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55];
+const LIST = [1, 8, 9, 15, 16, 19, 20, 21, 23, 25, 28, 29, 33, 37, 38, 39, 40, 41, 42, 43, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56];
 test('each of the spells has a picture (some a second one), a sound and a movement of the body', () => {
-  assert.deepEqual([...new Set([one, two, three, four, great, five, air, river, mirror].flatMap(s => s.ids))].sort((a, b) => a - b), LIST);
+  assert.deepEqual([...new Set([one, two, three, four, great, five, air, first, heart, ride, river, mirror, sky].flatMap(s => s.ids))].sort((a, b) => a - b), LIST);
   assert.equal(OWN.size, LIST.length);
   const bare = []; for (const id of LIST) { assert.ok(HEARD.has(id) || id === 1, 'sound ' + id); if (!POSE[id]) bare.push(id); }
   assert.ok(bare.length <= LASTING.length, 'no movement: ' + bare);
 });
-for (const [name, set] of Object.entries({ one: s1, two: s2, three: s3, four: s4, five: s5, great: s6, air: s7, river: s8, mirror: s9 })) test('the sounds of file ' + name + ' are whole, short enough and not too loud', () => {
+for (const [name, set] of Object.entries({ one: s1, two: s2, three: s3, four: s4, five: s5, great: s6, air: s7, river: s8, mirror: s9, sky: s10 })) test('the sounds of file ' + name + ' are whole, short enough and not too loud', () => {
   for (const id in set.make) for (const key in set.make[id]) {
     const d = set.make[id][key](); let top = 0, sum = 0; for (const v of d) { assert.ok(Number.isFinite(v), id + ' ' + key); top = Math.max(top, Math.abs(v)); sum += v; }
     assert.ok(top > .05 && top <= 1, `${id} ${key} peak ${top}`); assert.ok(d.length < 32000 * 6, `${id} ${key} ${d.length / 32000} s`); assert.ok(Math.abs(sum / d.length) < .05, `${id} ${key} leans ${sum / d.length}`);

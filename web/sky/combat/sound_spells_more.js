@@ -5,4 +5,5 @@ import five from './sound_more_five.js';
 import mirror from './sound_more_mirror.js';
 import air from './sound_more_air.js';
 import river from './sound_river.js';
-export const SOUNDS = [great, five, air, river, mirror];
+import sky from './sound_more_sky.js';
+export const SOUNDS = [great, five, air, river, mirror, sky];

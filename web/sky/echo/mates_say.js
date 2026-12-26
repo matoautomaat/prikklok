@@ -11,11 +11,12 @@
 //   statsFor(P.gear)                what the drawing of a weapon, a shield and armour asks for (combat/view_carry.js: options.stats)
 import { ITEMS } from './rules/hero.js';
 import { BY_ID, HUES } from './rules/species.js';
-import { isSpell, LAST } from './rules/spells.js';
+import { canShield, isSpell, LAST } from './rules/spells.js';
 import { rideOf } from './rules/grow.js';
 
 const isObj = o => !!o && typeof o === 'object' && !Array.isArray(o), num = (v, a, b) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : null), whole = (v, a, b) => (Number.isInteger(v) && v >= a && v <= b ? v : null);
 const r = (v, k) => Math.round((Number.isFinite(v) ? v : 0) * k) / k || 0, TAU = Math.PI * 2, wrap = a => a - TAU * Math.round(a / TAU), has = (o, k) => typeof k === 'string' && Object.hasOwn(o, k);
+export const BEATEN = 90000; // ms: the next one stands there by then (rules/wilds.js: LIFE)
 export const TOLD = 4000, SILENT = 7000, STALE = 2500, FOES = 6; // ms between two times of saying who is in the fight, ms without a word and it is over, ms after which something that happened is not worth showing any more, animals at most
 
 // ------------------------------------------------------------ what you hold and wear, and who walks along
@@ -26,7 +27,7 @@ export function cleanGear(v) { // -> { weapon: id, offhand: id ..., form } or nu
   if (!Array.isArray(v) || !v.length) return null; const o = { form: false }; let n = 0;
   for (const id of v.slice(0, 12)) { if (id === 1) { o.form = true; continue; } if (!has(ITEMS, id)) continue; let k = ITEMS[id].slot; if (k === 'ring' && o.ring) k = 'ring2'; if (!o[k]) { o[k] = id; n++; } } return n ? o : null;
 }
-export function statsFor(g) { const a = ITEMS[g?.weapon], b = ITEMS[g?.offhand], c = ITEMS[g?.cloak]; return { family: a?.family || 'sword', perk: a?.perk || null, tint: a?.tint || null, shield: !!b, shieldTint: b?.tint ?? null, wing: !!c, wingTint: c?.tint ?? null, form: !!g?.form, armed: !!a, gear: g || {} }; }
+export function statsFor(g) { const a = ITEMS[g?.weapon], b = ITEMS[g?.offhand], c = ITEMS[g?.cloak]; return { family: a?.family || 'sword', perk: a?.perk || null, tint: a?.tint || null, shield: !!b && canShield(a?.family || 'sword'), shieldTint: b?.tint ?? null /* BAG: it rests in the bag with every other weapon */, wing: !!c, wingTint: c?.tint ?? null, form: !!g?.form, armed: !!a, gear: g || {} }; }
 export const packMates = s => (s?.team?.walk || []).map(id => s.creatures?.find(c => c.id === id)).filter(c => c && has(BY_ID, c.species)).slice(0, 3).map(c => [c.species, c.stage ? 1 : 0, has(HUES, c.hue) ? c.hue : 'plain']);
 export const cleanMates = v => (Array.isArray(v) ? v.slice(0, 3) : []).map(c => (Array.isArray(c) && has(BY_ID, c[0]) ? { species: c[0], stage: c[1] === 1 ? 1 : 0, hue: has(HUES, c[2]) ? c[2] : 'plain' } : null)).filter(Boolean);
 const WORD = /^[a-z][a-z0-9_.-]{0,23}$/i, word = v => (typeof v === 'string' && WORD.test(v) ? v : '');
@@ -96,7 +97,7 @@ export function createTeller() {
     }); while (rows.length > 60) rows.shift();
   }
   function body(all) { if (all) { last.length = held.length = 0; old = null; sample(); } const o = { n: A.n, k: KINDS.indexOf(A.kind) }; if (A.group) o.g = A.group; if (all) o.b = [Math.round(A.at), foes.map(e => [String(e.id).slice(0, 40), e.species, e.stage ? 1 : 0, Math.min(99, Math.max(1, Math.round(e.level || 1))), (e.boss ? 1 : 0) | (e.echo || e.id === 'echo' ? 2 : 0) | (e.leads ? 4 : 0)])]; if (hero.length) o.h = hero.slice(); if (rows.length) o.e = rows.slice(); if (ev.length) o.v = ev.slice(); return o; }
-  let gap = 0, sent = null;
+  let gap = 0, sent = null; const beaten = []; // [id, when]: what you beat a moment ago, for who comes now: it is away for him as well
   return {
     get fighting() { return !!A; },
     wear(s) { gear = packGear(s?.hero); mates = packMates(s); guest = word(s?.tales?.guest?.id); }, doing(what, anim) { what = word(what); anim = word(anim); if (what === doing[0] && anim === doing[1]) return; doing = [what, anim, Math.round(clock())]; fresh = true; },
@@ -107,7 +108,7 @@ export function createTeller() {
     },
     // for together.js
     start(f) { clock = f; ev.length = rows.length = hero.length = end.length = held.length = last.length = 0; old = null; wild = {}; gap = -1e9; fresh = true; doing[2] = 0; if (A) { A.at = 0; A.told = A.sent = -1e9; A.said = false; } }, renew() { if (A) A.told = -1e9; },
-    get dress() { return JSON.stringify([gear, mates, guest]); }, hi: () => ({ e: gear, m: mates, d: doing, ...(guest ? { u: guest } : {}) }), // u: the princess who walks with you (guest.js)
+    get dress() { return JSON.stringify([gear, mates, guest]); }, hi: () => { const t = Date.now(), b = beaten.filter(q => t - q[1] < BEATEN).map(q => q[0]).slice(-8); return { e: gear, m: mates, d: doing, ...(b.length && { b }), ...(guest ? { u: guest } : {}) }; /* u: the princess who walks with you (guest.js) */ }, beat(id) { beaten.push([String(id).slice(0, 40), Date.now()]); if (beaten.length > 8) beaten.shift(); },
     tick(period) { if (!A) return; const t = clock(); if (t - gap >= (period > 1000 ? 480 : 230)) { gap = t; sample(); } },
     get waits() { return fresh || end.length > 0 || !!A && (hero.length + rows.length + ev.length > 0 || clock() - Math.max(A.told, A.sent) > 1500); },
     show() { // what goes along with this message; sent() when it is really gone
@@ -176,7 +177,7 @@ export const RIDE = 'ride.';
 export const rides = P => { const m = P.mates?.[0]; return !!rideOf(m) && P.tale && P.track ? doingOf(P).what === RIDE + m.species : false; };
 
 // ------------------------------------------------------------ for together.js: what came in with a greeting or with the steps
-export function meet(P, m) { const was = JSON.stringify([P.gear, P.mates, P.guest || '']); P.tale ||= createTale(); P.gear = cleanGear(m.e); P.mates = cleanMates(m.m); P.guest = word(m.u); const d = cleanDoing(m.d); if (d) does(P, d); else P.doing ||= { what: '', anim: '', since: 0 }; return JSON.stringify([P.gear, P.mates, P.guest]) !== was; } // true: something else on, or somebody else along
+export function meet(P, m) { const was = JSON.stringify([P.gear, P.mates, P.guest || '']); P.tale ||= createTale(); P.gear = cleanGear(m.e); P.mates = cleanMates(m.m); P.guest = word(m.u); if (Array.isArray(m.b)) P.beaten = m.b.slice(0, 8).filter(id => typeof id === 'string' && /^(?!t_)[a-z0-9_.:-]{1,40}$/i.test(id)); const d = cleanDoing(m.d); if (d) does(P, d); else P.doing ||= { what: '', anim: '', since: 0 }; return JSON.stringify([P.gear, P.mates, P.guest]) !== was; } // true: something else on, or somebody else along
 export function hear(P, m, now, period) { if (m.d !== undefined) { const d = cleanDoing(m.d); if (d) does(P, d); } if (!Array.isArray(m.f)) return;
   P.room = Math.min(12, (P.room ?? 12) + (now - (P.spoke ?? now)) / 120); P.spoke = now; if (P.room < 1) return; P.room--; for (const f of m.f.slice(0, 4)) P.tale?.hear(f, now, period); // a phone that shouts is not heard; a line that stood still may bring a few at once
 }
