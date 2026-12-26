@@ -27,7 +27,7 @@ export function pick(g, size) { const l = g.userData.lite; if (!l || !l.forms.le
 // The triangles are put in order, square after square; for every picture we say which squares are in view, and how coarse each may be. It stays one drawing with one paint.
 //   sort(all, lists, P)      (in small pieces) lists: [{ start, count }] in `all`, the whole form first, then the simpler ones (lighter.js) -> squares [{ box, from: [], count: [] }]
 //   createSlicer(renderer)   .view(camera) .draw(object, geometry, unit, whole, () => the ordinary drawing)     unit: how many metres one dot is, for each metre away; 0: always the whole form
-export const WIDE = 9, HEAVY = 2400, ROWS = 8, PAD = .8, GAP = 240, NEAR = 6; // metres across and triangles from which it is worth it; squares each way at most; metres round a square, for what sways; corners that may be drawn for nothing if that saves a stroke; metres in which nothing gets a simpler form
+export const WIDE = 9, HEAVY = 1200, ROWS = 8, PAD = .8, GAP = 240, NEAR = 6; // metres across and triangles from which it is worth it; squares each way at most; metres round a square, for what sways; corners that may be drawn for nothing if that saves a stroke; metres in which nothing gets a simpler form
 export const wide = (g, scale = 1) => { const n = (g.index?.count || g.attributes.position.count) / 3; if (n < HEAVY) return false; if (!g.boundingSphere) g.computeBoundingSphere(); return g.boundingSphere.radius * 2 * scale > WIDE; }; // scale: metres in one unit of the model
 
 export function* sort(all, lists, P, scale = 1, step = 2000) {

@@ -8,6 +8,7 @@
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { BY_ID } from './rules/species.js';
 import { bytes, once } from '../fetch.js';
+import { coarse } from '../herd.js';
 import { createSkin, shapeOf } from './beasts/_skin.js';
 import { CH, Frame, compile, createMover, rigOf, sample } from './beasts/_move.js';
 import { ACTS } from './beasts/_acts.js';
@@ -58,13 +59,18 @@ const BIG = [1.35, 1.1]; // they are what you come for, and a phone is small: a 
 export async function createBeasts(look, { hold = HOLD, now = () => performance.now() } = {}) {
   const skin = createSkin(look), kinds = new Map(), gone = new Map(), live = [], pool = new Map(), U = look.U || {}, wind = U.wind?.value, eye = new THREE.Vector3(), quat = new THREE.Quaternion(), turn = new THREE.Quaternion(), E3 = new THREE.Euler(0, 0, 0, 'YXZ'), piv = new THREE.Vector3(), pic = new THREE.Vector2(); let count = 0, frame = 0, swept = now();
 
+  // Ten points tall on the screen, an animal on the carousel seen from the gate: its lightest form once more, with corners less than a point apart joined. Behind the others in the list
+  function dots(o) {
+    const g = o.geometry, r = o.ranges.at(-1), I = g.index.array; if (r[1] < 1500) return r; const v = new THREE.BufferGeometry(); v.setAttribute('position', g.attributes.position); v.setIndex(new THREE.BufferAttribute(I.slice(r[0], r[0] + r[1]), 1));
+    const f = coarse(v, [o.h * 0.08], false, 300).pop(); if (!f) return r; const all = new I.constructor(I.length + f.list.length); all.set(I); all.set(f.list, I.length); g.setIndex(new THREE.BufferAttribute(all, 1)); return [I.length, f.list.length, f.list.length];
+  }
   // ---------------------------------------------------------------- one form, ready to be made: shape, bones, actions
   function build(id, stage, f, own) {
     const s = BY_ID[id], st = s.stages[stage], [gait, set] = RIG[s.rig][stage], mine = merge(own || {}, own?.[stage ? 'grown' : 'young']);
     if (f.stand) { delete mine.face; delete mine.loose; delete mine.pad; delete mine.turn; } const o = { ...f, id, stage, picture: f.stand ? rowOf(f.paint) : f.picture, size: st.size, r: st.r, h: f.h ?? st.size * 1.1, gait: { type: gait, ...f.gait, ...mine.gait }, face: merge(f.face, mine.face) };
     for (const k of ['loose', 'breath', 'puff', 'stance', 'knee', 'pad', 'fold', 'glow', 'line', 'flicker', 'wag', 'soul', 'arm', 'turn', 'horde', 'both']) if (mine[k] !== undefined) o[k] = mine[k];
     if (mine.wag !== undefined) o.gait.wag = mine.wag; const base = ACTS[f.stand ? f.acts : mine.acts || set]; o.acts = { ...base, ...mine.do }; for (const k in o.acts) if (k !== 'idles') o.acts[k] = compile({ ...o.acts[k] }); o.idles = Object.values({ ...base.idles, ...mine.idles }).filter(Boolean).map(a => compile({ ...a })); // a copy: the one in the file stays as it was written, both forms are made from it
-    o.rig = rigOf(o); o.geometry = shapeOf({ ...o.geo, h: o.h, r: o.r }); o.ranges = o.geometry.userData.ranges; o.geo = null; return o;
+    o.rig = rigOf(o); o.geometry = shapeOf({ ...o.geo, h: o.h, r: o.r }); o.ranges = o.geometry.userData.ranges; o.geo = null; o.dots = dots(o); return o;
   }
   const stand = (id, stage) => { const s = BY_ID[id], st = s.stages[stage]; return build(id, stage, standIn(id, s.rig, stage, st.size, st.r), null); };
   function load(id) {
@@ -88,7 +94,7 @@ export async function createBeasts(look, { hold = HOLD, now = () => performance.
     const old = pool.get(form)?.pop(); if (old) { skin.setHue(old.mat, hue); old.move.reset(); return old; }
     const mat = skin.make(form, hue), mesh = new THREE.SkinnedMesh(form.geometry, mat), frame = new Frame(form.rig.n); mesh.bindMode = THREE.DetachedBindMode; mesh.bind(frame, new THREE.Matrix4()); mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, form.h * 0.5, 0), form.h * 0.85 + form.r); mesh.receiveShadow = true; mesh.matrixAutoUpdate = false;
     const b = { mesh, mat, frame, form, move: createMover(form, form.rig, ++count), level: 0, line: true }, g = form.geometry, last = form.ranges.length - 1, F = form.face, rest = F.lid || {};
-    mesh.onBeforeRender = () => { const r = form.ranges[Math.min(b.level, last)]; g.setDrawRange(r[0], b.line ? r[2] : r[1]); }; mesh.onBeforeShadow = () => { const r = form.ranges[last]; g.setDrawRange(r[0], r[1]); };
+    mesh.onBeforeRender = () => { const r = b.level > 1 && b.tiny ? form.dots : form.ranges[Math.min(b.level, last)]; g.setDrawRange(r[0], b.line ? r[2] : r[1]); }; mesh.onBeforeShadow = () => { const r = form.ranges[last]; g.setDrawRange(r[0], r[1]); };
     b.calm = MOODS.calm.slice(); if (rest.top !== undefined) b.calm[0] = rest.top; if (rest.slant !== undefined) b.calm[1] = rest.slant; if (rest.bow !== undefined) b.calm[2] = rest.bow; if (rest.low !== undefined) b.calm[3] = rest.low; return b;
   }
 
@@ -160,7 +166,7 @@ export async function createBeasts(look, { hold = HOLD, now = () => performance.
     for (let i = 0; i < live.length; i++) { const b = live[i]; if (!b.body || !b.root.parent) continue; const d = camera ? eye.distanceTo(b.root.position) : 5; b.big = b.h * b.size / b.tall / Math.max(0.3, d) * half; b.dist = d; order.push(b); }
     for (let i = 1; i < order.length; i++) { const b = order[i]; let j = i - 1; while (j >= 0 && order[j].big < b.big) { order[j + 1] = order[j]; j--; } order[j + 1] = b; }
     for (let i = 0; i < order.length; i++) {
-      const b = order[i], o = b.body, was = o.level, k = look.fighting ? i < 1 ? 1 : 2.2 : i < 5 ? 1 : 1.6; /* LIGHT: in a fight only the largest in the picture carries every hair */ o.level = b.big > (was === 0 ? 0.075 : 0.09) * k ? 0 : b.big > (was <= 1 ? 0.034 : 0.042) ? 1 : 2; if (o.form.horde && i > 5) o.level = Math.max(o.level, i > 11 ? 2 : 1); o.line = Q.outline !== false && o.level < 2 && !o.form.horde; o.mesh.castShadow = !!Q.shadow && !o.form.horde && b.dist < Math.min(24, (Q.box || 20) * 0.9);
+      const b = order[i], o = b.body, was = o.level, k = look.fighting ? i < 1 ? 1 : 2.2 : i < 5 ? 1 : 1.6; /* LIGHT: in a fight only the largest in the picture carries every hair */ o.level = b.big > (was === 0 ? 0.075 : 0.09) * k ? 0 : b.big > (was <= 1 ? 0.034 : 0.042) ? 1 : 2; if (o.form.horde && i > 5) o.level = Math.max(o.level, i > 11 ? 2 : 1); o.tiny = b.big < (o.tiny ? 0.029 : 0.026); o.line = Q.outline !== false && o.level < 2 && !o.form.horde; o.mesh.castShadow = !!Q.shadow && !o.form.horde && b.dist < Math.min(24, (Q.box || 20) * 0.9);
       b.rest += dt; const every = o.form.horde && i > 5 ? i > 11 ? 3 : 2 : o.level < 2 ? 1 : b.big > 0.02 ? 2 : 3; if (every > 1 && (frame + b.skip) % every) continue; b.tick(Math.min(b.rest, 0.12), i === 0, o.level === 2 && b.big < 0.025); b.rest = 0;
     }
   }
