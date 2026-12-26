@@ -52,10 +52,10 @@ export const KITS = {
 // The five giants: a list of strings for each of their three parts. Same words. Their light blows are 1.6 times as long.
 const g = (keep, gait, ...parts) => parts.map(p => { const q = k('close', keep, gait, ...p); for (const s of q.strings) s.steps = parse(s.line, 0); return q; });
 export const GIANTS = {
-  nian: g(3.4, 2.4,
+  nian: g(3.4, 2.4, // PERIL: act 1 teaches, act 2 burns behind its run and under its stones, act 3 has fire all round and its great blow (rt_peril.js)
     [[0, 5, '', 'claw30 20 back28', 52], [0, 5.5, 'H', 'nip30 22 sweep!', 62], [4, 14, 'C', 'dash32 26 horns!', 60], [2, 8, 'L', 'nip30 20 flare!84', 60]],
-    [[0, 5, '', 'claw30 18 back28 26 claw28', 56], [0, 8, 'H', 'puff30 24 furnace!', 84], [4, 14, 'C', 'pounce32 24 horns!', 60], [2, 14, 'S', 'lob30 26 flames!', 66]],
-    [[0, 5, '', 'claw28 18 back28 34 thump30', 58], [4, 14, 'C', 'dash30 24 dash30 28 horns!', 75], [0, 8, 'H', 'nip28 22 quake!', 66], [2, 14, 'L', 'puff30 22 flames!92', 66]]),
+    [[0, 5, '', 'claw28 18 back26 24 claw28', 52], [0, 8, 'H', 'sweep! 30 horns!', 70], [4, 14, 'C', 'pounce30 22 horns!', 60], [2, 14, 'S', 'lob28 24 flames!', 62], [2, 12, 'L', 'over! 26 sweep!', 66], [0, 8, 'H', 'puff30 24 furnace!', 80]],
+    [[0, 5, '', 'claw26 16 back26 30 thump28', 54], [4, 14, 'C', 'dash28 24 horns! 32 flare!', 78], [0, 8, 'H', 'quake! 30 sweep!', 70], [2, 14, 'L', 'over! 28 quake!', 70], [2, 14, 'S', 'leap! 26 leap!', 66]]),
   krakel: g(3.6, 2,
     [[0, 5.4, '', 'back30 22 claw30', 56], [0, 6, 'H', 'nip30 24 sweep!', 66], [2, 9, 'C', 'ripple32 28 tremor!', 60], [0, 5, 'L', 'back30 22 quake!92', 66]],
     [[3, 14, 'C', 'dash32 24 claw30', 58], [2, 14, 'S', 'lob30 24 lob28 28 hail!', 66], [0, 6, 'H', 'back30 22 rush!', 66], [2, 12, 'L', 'spit30 26 poison!', 60]],
@@ -64,10 +64,10 @@ export const GIANTS = {
     [[0, 5.4, '', 'nip30 22 back28', 54], [0, 6, 'H', 'nip30 24 lashes!', 60], [2, 9, 'C', 'puff32 24 tide!', 60], [3, 14, 'S', 'spit30 22 spit28', 50]],
     [[3, 14, 'S', 'spit30 22 spit28 30 dart!', 60], [2, 12, 'L', 'nip30 24 flood!', 62], [3, 12, 'C', 'dash32 24 rush!', 64], [0, 5.4, '', 'nip28 18 nip28 28 back28', 56]],
     [[2, 9, 'C', 'ripple30 26 tide!', 62], [0, 6, 'H', 'nip28 22 scythe!', 66], [0, 6, 'L', 'thump30 24 crush!92', 66], [3, 12, '', 'pounce32 28 plunge!', 66]]),
-  donderwiek: g(5, 3.4,
+  donderwiek: g(5, 3.4, // PERIL: act 2 leaves charged floor where it comes down, act 3 has a storm cloud that wanders and the turning star
     [[2, 12, 'C', 'pounce32 24 swoop!', 60], [0, 5.4, '', 'claw30 20 back28', 52], [3, 14, 'S', 'spit30 24 gale!', 58], [3, 14, 'L', 'lob30 26 hail!', 62]],
-    [[2, 14, 'S', 'line30 22 line28 28 flash!', 60], [2, 12, 'C', 'pounce30 28 plunge!', 68], [3, 14, 'H', 'lob30 24 storm!', 66], [0, 5.4, '', 'claw28 18 back28 26 thump28', 54]],
-    [[2, 14, 'H', 'line30 26 thunder!', 66], [2, 12, 'C', 'pounce30 26 pounce30 30 plunge!', 72], [3, 14, 'S', 'lob28 24 hail!', 62], [0, 8, 'L', 'thump30 26 final!', 78]]),
+    [[2, 14, 'S', 'line28 20 line26 26 flash!', 60], [2, 12, 'C', 'pounce28 26 plunge!', 66], [3, 14, 'H', 'storm! 30 swoop!', 70], [0, 9, 'L', 'gale! 28 plunge!', 70], [0, 5.4, '', 'claw26 16 back26 24 thump28', 52]],
+    [[2, 14, 'H', 'thunder! 30 swoop!', 70], [2, 12, 'C', 'pounce28 24 pounce28 28 plunge!', 72], [3, 14, 'S', 'hail! 28 flash!', 66], [0, 9, 'L', 'final! 34 over!', 78], [0, 5.4, '', 'claw26 16 back24 22 claw26', 50]]),
   holle: g(3.6, 2.2,
     [[0, 6, '', 'claw30 22 back28', 54], [0, 6.5, 'H', 'claw30 24 scythe!', 66], [3, 14, 'S', 'line32 26 ray!', 58], [0, 5, 'L', 'shove32 24 quake!88', 64]],
     [[3, 14, 'S', 'spit30 24 lance!', 60], [0, 6, 'L', 'claw30 24 void!88', 74], [0, 6, 'H', 'back30 24 crush!', 66], [3, 12, 'C', 'dash32 24 claw30', 56]],

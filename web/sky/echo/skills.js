@@ -18,7 +18,7 @@ import { RANKS, SPELLS, opensAt, ownsSpell, needOf as chargeOf, storeOf, usesOf,
 
 // Where everything hangs: two rows of four under the root.
 export const GRID = {
-  dance: [[21, 40, 51, 49, 'hand'], [15, 41, 52, 'wrist', 'swing']], storm: [[1, 39, 8, 'spark'], [38, 48, 37, 'staff']], guard: [[23, 50, 'tough', 'stand'], [29, null, 'arm', 'thick']],
+  dance: [[21, 40, 51, 49, 'hand'], [15, 41, 52, 'wrist', 'swing']], storm: [[1, 39, 8, 'spark'], [38, 48, 58, 37, 'staff']], guard: [[23, 50, 'tough', 'stand'], [29, null, 'arm', 'thick']],
   shade: [[16, 45, 'eye', 'gap'], [42, 54, 57, 'string', 'calm']], wind: [[19, 9, 28, 56, 'feet'], [20, 47, 33, 'start']], life: [[25, 46, 'skin', 55], [43, 53, 'drink', 'long']],
 };
 const X = { 4: [13, 38, 63, 88], 5: [8, 29, 50, 71, 92] }, Y = [53, 87], ROOT = [50, 17], HUE = { dance: '#d9822e', storm: '#3f8fd0', guard: '#c39a2c', shade: '#8a66c4', wind: '#2f9f7c', life: '#d0605c' };
@@ -42,7 +42,7 @@ export function rolesOf(set) { const out = []; for (const c of CLASSES) { const 
 export const inOrder = set => { const R = rolesOf(set); return CLASSES.map(c => set[R.indexOf(c)]); };
 export const fill = (set, id) => inOrder(put(set, rolesOf(set).indexOf(classOf(id)), id)); // the set with `id` in the place of its class
 // How hard one whole use hits the one you aim at, by the rules, before your weapon. 0: it does something else
-export function powerOf(id, rank = 1) { const at = v => (Array.isArray(v) ? v[Math.min(v.length, rank) - 1] : v), s = SPELLS[id], p = at(s.power) || 0, last = at(s.last) || 0, n = s.strokes || s.turns || (last && s.beats ? s.beats - 1 : at(s.beats)) || at(s.copies) || at(s.clouds) || at(s.shots) || (s.blades ? at(s.blades) * s.blows : s.lives && s.every ? Math.floor(at(s.lasts) / s.every) : 1); return Math.round(p * n + last); }
+export function powerOf(id, rank = 1) { const at = v => (Array.isArray(v) ? v[Math.min(v.length, rank) - 1] : v), s = SPELLS[id], p = at(s.power) || 0, last = at(s.last) || 0, n = s.strokes || s.turns || (last && s.beats ? s.beats - 1 : at(s.beats)) || at(s.copies) || at(s.clouds) || at(s.shots) || (s.blades ? at(s.blades) * s.blows : s.lives && s.every ? Math.floor(at(s.lasts) / s.every) : 1); return Math.round(s.after ? p + s.beats * at(s.after) : s.burns ? at(s.slam) + p * 3 + s.burns * at(s.burn) : p * n + last); } // one stroke and its aftershocks (58); a slam, three of the beam and what burns on (57)
 export function createSkills(ctx) {
   const { t, zh, icon, audio, say } = ctx, H = ctx.hero, of = q => t.of(q), nl = s => s, stage = () => ctx.stage;
   const nameOf = key => (key === 'root' ? of(SPECS[spec()].name) : GIFTS[key] ? of(GIFTS[key].name) : zh ? SKILLS[key].zh : SKILLS[key].name), kind = k => say('kind.' + k);

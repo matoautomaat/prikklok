@@ -11,9 +11,11 @@ import { Vector3 } from '../../vendor/three-0.188.0/three-wok.min.js';
 import { TIMING } from '../combat/rt_hero.js';
 import { bladeTrail } from '../combat/view_blade.js';
 import { armory } from '../combat/view_carry.js';
+import { createWyrms } from './mates_wyrm.js';
 import { createInk } from '../combat/view_ink.js';
 import { createPose } from '../combat/view_pose.js';
 import { regalia } from '../combat/view_regalia.js';
+import { wornOn } from '../combat/view_worn.js'; // WORN
 import { createMagic, elementOf } from './mates_magic.js';
 import { createHounds } from './mates_hound.js';
 import { createMirrors } from './mates_mirror.js';
@@ -32,19 +34,19 @@ export function aside(at, eye, me, foe, room = 1.35) {
 }
 
 export function createShow({ w, C, me, audio, beasts = () => null, arms = () => true, calm = false }) {
-  const all = new Map(), a = new Vector3(), b = new Vector3(), hand = new Vector3(), from = new Vector3(), walk = createWalk({ C, w, beasts }), ears = createMateSound(audio, w), list = []; let ink = null, magic = null, mirrors = null, hounds = null, time = 0, own = false, broken = 0;
+  const all = new Map(), a = new Vector3(), b = new Vector3(), hand = new Vector3(), from = new Vector3(), walk = createWalk({ C, w, beasts }), ears = createMateSound(audio, w), list = []; let ink = null, magic = null, mirrors = null, hounds = null, wyrms = null, time = 0, own = false, broken = 0;
   const real = F => !!F.c?.bones?.hand_r && !!F.c.motion;
   function of(F) {
     let S = all.get(F); if (S) return S; const hero = { action: null, dodge: 0, direction: 0, hover: 0, flight: '', hidden: 0, rage: 0, ward: 0, cloud: 0, still: 0, hp: 1, max: 1 };
     S = { F, f: { hero, player: F.p, target: null, primary: null, result: null, enemies: [], fields: [], companions: [], events: [] }, pose: null, gear: null, suit: null, trail: null, spells: [], worn: undefined, stats: null, begun: 0, dodged: -1e9, fell: null, full: false, rank: 9, yaw: 0, n: 0 }; all.set(F, S); return S;
   }
-  const when = F => F.P.track?.when ?? 0, tools = () => { if (!ink) { ink = createInk(w.scene, w.camera); magic = createMagic(ink); mirrors = createMirrors(w, ink, F => all.get(F)?.stats); hounds = createHounds(w, ink); } };
+  const when = F => F.P.track?.when ?? 0, tools = () => { if (!ink) { ink = createInk(w.scene, w.camera); magic = createMagic(ink); mirrors = createMirrors(w, ink, F => all.get(F)?.stats); hounds = createHounds(w, ink); wyrms = createWyrms(w, ink); } };
   function spirit(S, F, dt, seen) { // 40 Bear heart: the bear of light behind a friend; thinner than your own, thinnest while you fight yourself
     const h = S.f.hero, on = seen && !!h.rage && !h.hidden; if (!on && !S.bear?.on) return; const B = S.bear ||= createSpirit(w.scene, { low: true }), foe = S.f.target; if (!seen) return B.clear(); S.roar = on ? (S.raged ? Math.max(0, S.roar - dt) : 0.75) : 0; S.raged = on;
     B.step(dt, { x: F.x, y: F.y, z: F.z, yaw: S.yaw }, { on, act: h.action, roar: Math.min(1, S.roar / 0.3) }); B.look(w.camera, foe ? { x: foe.x, y: foe.y, z: foe.z, tall: 1.2, broad: 0.6 } : null, own ? 0.5 : 0.8);
   }
-  function put(S) { S.gear?.dispose(); S.suit?.dispose(); S.gear = S.suit = null; }
-  function drop(F) { const S = all.get(F); if (!S) return; put(S); S.bear?.dispose(); if (F.X) F.X.body = null; ears.drop(F.P.id); mirrors?.drop(F); hounds?.drop(F); all.delete(F); }
+  function put(S) { S.gear?.dispose(); S.suit?.dispose(); S.armour?.dispose(); S.gear = S.suit = S.armour = null; }
+  function drop(F) { const S = all.get(F); if (!S) return; put(S); S.bear?.dispose(); if (F.X) F.X.body = null; ears.drop(F.P.id); mirrors?.drop(F); hounds?.drop(F); wyrms?.drop(F); all.delete(F); }
 
   // ------------------------------------------------------------ what happened since the last picture
   function hear(S, F, f, now) {
@@ -54,7 +56,7 @@ export function createShow({ w, C, me, audio, beasts = () => null, arms = () => 
       else if (t === 'stop') { if (h.action?.kind !== 'swing') h.action = null; } else if (t === 'dodge') { S.dodged = e.t; h.direction = e.yaw; h.action = null; }
       else if (t === 'hurt') S.pose?.hurt(foe ? { from: foe } : null); else if (t === 'fallen') S.fell ??= e.t; else if (t === 'hit' && e.combo) S.pose?.hit(e.tier === 'light' ? 0.05 : 0.09);
       if (t === 'spell' && e.skill === 19) S.ride = e.stage === 'start' ? e.t + 8000 : e.stage === 'peak' || e.stage === 'end' ? 0 : S.ride; // he rides a cloud
-      if (t === 'spell' && e.skill === 55) mirrors?.event(F, e, foe); /* MIRROR: his reflection */ if (t === 'spell' && e.skill === 57) hounds?.event(F, e, f.foes); /* his lava hound */ if (!S.full) continue; if (magic && !(t === 'spell' && (e.skill === 55 || e.skill === 57))) magic.event(S, e, now, from);
+      if (t === 'spell' && e.skill === 55) mirrors?.event(F, e, foe); /* MIRROR: his reflection */ if (t === 'spell' && e.skill === 57) hounds?.event(F, e, f.foes); /* his lava hound */ if (!S.full) continue; if (t === 'spell' && e.skill === 58) wyrms?.event(F, e); /* THUNDER: his dragon */ if (magic && !(t === 'spell' && (e.skill === 55 || e.skill === 57))) magic.event(S, e, now, from);
       if (t === 'swing' || t === 'dodge' || t === 'perfect' || t === 'heal') ears.cue(F.P.id, { type: t, combo: e.combo }); else if (t === 'block') ears.cue(F.P.id, { type: 'shield' }); else if (t === 'cast') ears.cue(F.P.id, { type: 'cast', skill: 0, element: elementOf(e.skill) });
       else if (t === 'hit' || t === 'hurt') ears.cue(F.P.id, { type: t, element: e.element, combo: e.combo, heavy: e.tier === 'third' || e.tier === 'heavy' }); else if (t === 'spell' && (e.stage === 'land' || e.stage === 'peak')) ears.cue(F.P.id, { type: 'impact', element: elementOf(e.skill), heavy: true }); else if (t === 'death') ears.cue(F.P.id, { type: 'death' });
     }
@@ -76,7 +78,7 @@ export function createShow({ w, C, me, audio, beasts = () => null, arms = () => 
       if (!real(F)) return; const busy = S.fell != null ? !!S.f.result : !!f && !f.over || !!S.f.hero.action; S.yaw = F.X.yaw; S.busy = busy; if (busy) S.pose ||= createPose(); S.pose?.pose(busy ? S.f : null, F.X, dt, { stats: S.stats || {}, alpha: 1, reduced: calm });
     }); if (broken > 4 && F.X.body) F.X.body = null; },
     after(F, dt) { guard(() => {
-      const S = of(F); if (!real(F)) return; const s = S.stats, near = F.d < (S.gear || S.suit ? HELD + 5 : HELD) && arms(); if (!s || !near) { if (S.gear || S.suit) put(S); return; }
+      const S = of(F); if (!real(F)) return; const s = S.stats, near = F.d < (S.gear || S.suit || S.armour ? HELD + 5 : HELD) && arms(); if (!s || !near) { if (S.gear || S.suit || S.armour) put(S); return; } if (s.gear) (S.armour ||= wornOn(F.c)).show(s, false); /* WORN */
       if (s.form) (S.suit ||= regalia(w, F.c, () => null)).show(null, time, s); else if (S.suit) { S.suit.dispose(); S.suit = null; } if (!s.armed) { S.gear?.dispose(); S.gear = null; } else { const m = (S.gear ||= armory(F.c)).update(S.busy ? S.f : null, { stats: s }, time); S.blade = m; }
       
     }); },
@@ -91,8 +93,8 @@ export function createShow({ w, C, me, audio, beasts = () => null, arms = () => 
         else if (m && S.busy) magic.ranged(m, fam, A, hand, S.f.target, thin, low || own, F.P.look?.who);
         const f = F.fight; if (f || S.spells.length) magic.draw(S, now, { x: F.x, y: F.y, z: F.z, yaw: S.yaw, hero: f && !f.over ? { ...f.hero, dodge: h.dodge > 0, channel: (f.hero.channel || A?.kind === 'channel') && !(A?.t < A?.contact) } : {}, hand, foe: S.f.target, skill: A?.skill || 0, load: A?.skill && A.t < A.contact ? Math.min(1, A.t / A.contact) : 0, thin, low: low || own });
       }
-      mirrors?.draw(dt, F => !!all.get(F)?.full && real(F), low || own); hounds?.draw(dt, F => !!all.get(F)?.full && real(F), low || own); if (ink) ink.finish(dt); walk.update(list, dt, own);
+      mirrors?.draw(dt, F => !!all.get(F)?.full && real(F), low || own); hounds?.draw(dt, F => !!all.get(F)?.full && real(F), low || own); wyrms?.draw(dt, F => !!all.get(F)?.full && real(F)); if (ink) ink.finish(dt); walk.update(list, dt, own);
     }); },
-    hide() { ink?.clear(); for (const S of all.values()) S.bear?.clear(); mirrors?.hide(); hounds?.hide(); walk.hide(); for (const F of all.keys()) ears.drop(F.P.id); }, drop, dispose() { for (const F of [...all.keys()]) drop(F); walk.dispose(); ears.dispose(); mirrors?.dispose(); hounds?.dispose(); ink?.dispose(); ink = magic = mirrors = hounds = null; },
+    hide() { ink?.clear(); for (const S of all.values()) S.bear?.clear(); mirrors?.hide(); hounds?.hide(); wyrms?.hide(); walk.hide(); for (const F of all.keys()) ears.drop(F.P.id); }, drop, dispose() { for (const F of [...all.keys()]) drop(F); walk.dispose(); ears.dispose(); mirrors?.dispose(); hounds?.dispose(); wyrms?.dispose(); ink?.dispose(); ink = magic = mirrors = hounds = wyrms = null; },
   };
 }

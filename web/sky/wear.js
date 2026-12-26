@@ -94,16 +94,16 @@ export function createWear(look, { info, geo }) {
     }
     g = new THREE.BufferGeometry(); for (const k in from.attributes) g.setAttribute(k, from.attributes[k]); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('skinIndex', new THREE.BufferAttribute(J, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(W, 4)); g.setIndex(from.index); g.boundingSphere = from.boundingSphere; flat.set(name, g); if (own_) { const gone = () => { from.removeEventListener('dispose', gone); flat.delete(name); g.dispose(); }; from.addEventListener('dispose', gone); } return g;
   }
-  const hairTo = (c, near, far) => { c.hair.geometry = near; if (c.hair.userData.edge) c.hair.userData.edge.geometry = near; c.away.geometry = far; c.away.traverse(o => { if (o !== c.away && o.isSkinnedMesh) o.geometry = far; }); };
+  const hairTo = (c, near, far) => { if (c.press) { near = c.press(near); far = c.press(far, true); } c.hair.geometry = near; if (c.hair.userData.edge) c.hair.userData.edge.geometry = near; c.away.geometry = far; c.away.traverse(o => { if (o !== c.away && o.isSkinnedMesh) o.geometry = far; }); };
 
   const free = c => (c.own ? hairTo(c, c.ownHair, c.ownFar) : hairTo(c, geo[`${c.who}_hair`], geo[`${c.who}_far`])), under = (c, ids) => (c.own ? hairTo(c, pressed(c.who, ids, false, c.ownHair), c.ownFar) : hairTo(c, pressed(c.who, ids, false), pressed(c.who, ids, true)));
 
   // users of a shape: who takes something off gives it back; a few stay for when it goes on again
   function off(c) { const k = kept.get(c.wearKey); if (c.wear) c.wear.visible = false; if (k && --k.users < 1 && kept.size > 6) { k.g.dispose(); kept.delete(c.wearKey); } c.wearKey = ''; }
-  const idsOf = c => (c.mist ? [] : SLOTS.map(s => c.look[s]).filter((k, i) => WEAR_ID[k]?.slot === SLOTS[i] && !LEFT_OUT[c.who]?.includes(SLOTS[i])));
+  const idsOf = c => (c.mist ? [] : SLOTS.map(s => (s === 'head' && c.press ? '' : c.look[s])).filter((k, i) => WEAR_ID[k]?.slot === SLOTS[i] && !LEFT_OUT[c.who]?.includes(SLOTS[i])));
   function dress(c) {
     const ids = idsOf(c), sign = l => `${c.who}${c.own ? '+' : ''}|${l.join()}`, key = ids.length ? sign(ids) : ''; c.aside = ids.some(k => WEAR_ID[k].slot === 'back'); if (c.bones.x_lid) c.bones.x_lid.scale.setScalar(c.aside ? 0.0001 : 1); // two things on one back do not fit
-    if (key === (c.wearKey || '') && (!key || c.wear?.parent === c.model)) { if (key && c.own) under(c, ids); c.wearing = null; return; } if (!key) { off(c); free(c); c.wearing = null; return; }
+    if (key === (c.wearKey || '') && (!key || c.wear?.parent === c.model)) { if (key && (c.own || c.press)) under(c, ids); else if (c.press) free(c); c.wearing = null; return; } if (!key) { off(c); free(c); c.wearing = null; return; }
     c.wearing = get().then(() => {
       if (c.gone || !idsOf(c).length || sign(idsOf(c)) !== key) return; off(c); let k = kept.get(key); if (!k) kept.set(key, k = { g: build(c.who, ids, false, !!c.own), users: 0 }); k.users++; c.wearKey = key;
       const back = ids.find(i => WEAR_ID[i].slot === 'back'), h = S.hinge[back] || [], all = info[c.who].bones, ch = all.find(b => b[0] === 'chest'), f = fitOf(c.who, c.own).back; const hd = all.find(b => b[0] === 'head'), H = fitOf(c.who, c.own).hat; c.brim = BRIM[ids[0]] || null; c.fold = [0, 0]; LOOSE.forEach((b, i) => { const o = h[i] || [0, 0, 0], q = c.bones[b], up = i > 1, to = up ? hd : ch, x = up ? H[0] + (i === 2 ? 1 : -1) * BRIM.straw[0] * H[3] : f[0] + o[0], y = up ? H[1] : f[1] + o[1], z = up ? H[2] : f[2] + o[2]; q.position.set(x - to[2], y - to[3], z - to[4]); q.quaternion.identity(); q.scale.setScalar(1); c.skeleton.boneInverses[all.length + i].makeTranslation(-x, -y, -z); });
@@ -111,7 +111,9 @@ export function createWear(look, { info, geo }) {
       c.wear.geometry = k.g; if (c.wear.userData.edge) c.wear.userData.edge.geometry = k.g; c.wear.visible = true; far(c); under(c, ids); c.sway = { x: 0, z: 0, vx: 0, vz: 0 };
     }).catch(e => { console.warn('sky: without clothes', e?.message || e); });
   }
-  const far = c => { const l = c.wear?.userData.edge; if (l) l.visible = !c.isFar && look.tier !== 'low'; };
+  // WORN (combat/view_worn.js): a helmet on: the hat waits, the hair goes flat (f makes flat hair of hair); f null: as it was
+  function helmet(c, f) { c.press = f; if (c.gone || !c.model) return; if (idsOf(c).length) { dress(c); if (c.wear?.visible) under(c, idsOf(c)); } else { dress(c); free(c); } }
+  const far = c => { for (const m of [c.wear, c.armour]) { const l = m?.userData.edge; if (l) l.visible = !c.isFar && look.tier !== 'low'; } };
   // ---------------------------------------------------------------- what moves by itself
   function flutter(back, a, b, t, w) { // w: { speed, fall, glide }
     if (back === 'kitten') { const k = 1 + 0.018 * Math.sin(t * 1.6); a.scale.set(1 + (k - 1) * 0.6, k, k); }
@@ -152,5 +154,5 @@ export function createWear(look, { info, geo }) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals(); const m = new THREE.Mesh(g, look.toon({ kind: 'cloth', map, side: THREE.DoubleSide })), rod = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.48, 12).rotateZ(Math.PI / 2), look.toon({ kind: 'wood', color: '#9a6a3c' })), group = new THREE.Group(), turn = new THREE.Group(); rod.position.y = 0.36; turn.rotation.y = Math.PI; m.castShadow = rod.castShadow = true; turn.add(m, rod); group.add(turn); look.outline?.(rod, 0.8);
     return { group, h: 0.45, r: 0.25, update() {}, dispose() { group.removeFromParent(); g.dispose(); rod.geometry.dispose(); map.dispose(); } };
   }
-  return { dress, move, set land(C) { land = C; }, far, show, off, get, get sheet() { return S; }, dispose() { for (const k of kept.values()) k.g.dispose(); for (const g of flat.values()) g.dispose(); S?.mat.dispose(); S?.map.dispose(); } };
+  return { dress, move, helmet, set land(C) { land = C; }, far, show, off, get, get sheet() { return S; }, dispose() { for (const k of kept.values()) k.g.dispose(); for (const g of flat.values()) g.dispose(); S?.mat.dispose(); S?.map.dispose(); } };
 }

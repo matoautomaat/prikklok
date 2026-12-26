@@ -75,6 +75,13 @@ test('always basic, medium, ultimate: a missing class is an open place, and the 
   P.tap({ choose: '53' }); P.tap({ do: 'put' }); await soon(); assert.deepEqual(h.skills.slice(0, 3).map(classOf), ['basic', 'medium', 'ultimate']); assert.doesNotMatch(P.html(), /is-open/); P.open(); assert.equal(P.cls, 'basic');
   const n = make({ level: 1 }); n.P.open(); assert.equal(n.P.cls, 'basic'); assert.doesNotMatch(n.P.html(), /Choose your ultimate/, 'nothing to choose yet');
 });
+test('the damage on the card of an ultimate is what one animal really loses, so they can be compared', async () => {
+  const { createCombat } = await import('../../web/sky/combat/rules.js'), { needOf } = await import('../../web/sky/combat/rt_spells.js'), L = Object.keys(SPELLS).map(Number).filter(id => classOf(id) === 'ultimate' && powerOf(id)); assert.ok(L.length > 7);
+  for (const id of L) for (const rank of [1, 4]) {
+    const F = createCombat({ player: { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, ground: true }, floor: () => 0, enemies: [{ species: 'dakko', id: 'e0', level: 1, x: 0, y: 0, z: 2.4, yaw: Math.PI }], stats: { hp: 1000, crit: 0, skills: [id], ranks: { [id]: rank } } }), e = F.enemies[0]; e.hp = e.max = 50000; e.rest = 99999; F.hero.charge[id] = needOf(id, F.stats.cdr);
+    for (let i = 0; i < 700; i++) F.step({ x: 0, z: 0, skill: i ? 0 : id, held: i < 3 ? id : 0 }, 1 / 60); const k = (e.max - e.hp) / powerOf(id, rank); assert.ok(k > .9 && k < 1.3, id + ' rank ' + rank + ': ' + k.toFixed(2));
+  }
+});
 test('two that change places stay different', () => { assert.deepEqual(put([1, 2, 3], 0, 3), [3, 2, 1]); assert.deepEqual(put([1, 2, 3], 1, 9), [1, 9, 3]); });
 test('the weapon that a skill asks for: one tap to it, on the page Equipment', async () => {
   const { P, h, went } = make({ level: 60 }); h.gear.weapon = 'staff2'; P.open({ skill: 21 }); assert.match(P.html(), /data-arm="sword"/); P.tap({ arm: 'sword' }); await soon(); assert.deepEqual(went, [['you', { place: 'weapon', kind: 'sword' }]]); assert.equal(h.gear.weapon, 'staff2', 'nothing changes here'); assert.equal(bestOf(h, 'staff'), 'staff2'); assert.equal(kindsOf(h)[0], 'staff');
