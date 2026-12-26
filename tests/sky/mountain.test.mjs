@@ -1,0 +1,71 @@
+// WOLKENTUIN: the blows the giants of the dark mountain only have since they fight in three acts (combat/rt_mountain.js), in whole fights by the real rules,
+// and what a friend beside the fight sees of them. How it looks and feels on a phone is not judged here.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { load } from './tools/hunt-giants.mjs';
+import { CAVE, REEL, ROWS, SIGN, marksOf } from '../../web/sky/combat/rt_mountain.js';
+import { contains, offGap, spot } from '../../web/sky/combat/rt_space.js';
+import { CLIPS } from '../../web/sky/combat/view_mountain.js';
+import { createTale, createTeller } from '../../web/sky/echo/mates_say.js';
+
+const H = await load(), OURS = { krakel: ['rows', 'reel', 'cavein'] }, whole = s => ({ ...s, ...(s.full || {}) });
+const eachCue = (id, seeds, start, step) => { for (let seed = 1; seed <= seeds; seed++) { let cue = null; H.fight(id, 'good', { seed, watch: F => { const c = F.primary.cue; if (c && c !== cue && OURS[id].includes(c.id)) start(c, F.primary, F); cue = c; if (c && OURS[id].includes(c.id)) step?.(c, F.primary, F); } }); } };
+const at = (e, yaw, r) => { const q = spot(e, yaw, r); return { ...q, y: e.y }; };
+
+test('every mark shows itself at least a second before it lands; every blow has a picture of its own', () => {
+  const n = {}; for (const id in OURS) { for (const k of OURS[id]) assert.ok(CLIPS[id][k], k); eachCue(id, 8, c => { n[c.id] = (n[c.id] || 0) + 1; assert.ok(c.duration >= SIGN, c.id + ' ' + c.duration); let was = 0; for (const s of c.marks) { assert.ok(s.at - (s.wait || 0) >= SIGN - 1e-9, c.id); assert.ok(s.at >= was, c.id); was = s.at; } }); }
+  for (const id of Object.values(OURS).flat()) assert.ok(n[id] >= 5, id + ' ' + n[id]);
+});
+
+test('KRAKEL, the rows: what is hit now was free a moment ago, and one step aside is always enough', () => {
+  let n = 0; const first = new Set(); eachCue('krakel', 10, (c, e) => {
+    if (c.id !== 'rows') return; n++; first.add(c.first); const l = c.marks.map(whole), times = [...new Set(l.map(s => s.at))]; assert.equal(times.length, ROWS.times);
+    for (let x = -4.6; x < 4.7; x += .3) { const p = at(at(e, c.yaw, 5), c.yaw + Math.PI / 2, x), hit = times.map(t => l.some(s => s.at === t && contains(s, p))); for (let i = 1; i < 3; i++) assert.ok(!(hit[i] && hit[i - 1]), 'never twice behind each other at ' + x); }
+    for (let i = 1; i < 3; i++) assert.ok(times[i] - times[i - 1] >= .9);
+  }); assert.ok(n >= 5, n + ' times'); assert.equal(first.size, 2, 'it begins in your row, or beside it');
+});
+
+test('KRAKEL, the reel: four quarters that cover everything once, one after another in one direction, from where you stand; it looks where it strikes', () => {
+  let n = 0, off = 0, seen = 0; const ways = new Set(); eachCue('krakel', 10, (c, e, F) => {
+    if (c.id !== 'reel') return; n++; ways.add(c.first); const l = c.marks.map(whole); assert.equal(l.length, 4); assert.ok(contains(l[0], F.player) || Math.hypot(F.player.x - e.x, F.player.z - e.z) > REEL.range - .1);
+    for (let i = 0; i < 24; i++) { const p = at(e, i * Math.PI / 12 + .07, 5), hits = l.filter(s => contains(s, p)).length; assert.ok(hits >= 1 && hits <= 2, 'everywhere once: ' + hits); }
+    const gone = at(e, l[0].yaw - c.first * Math.PI / 4 * 1.15, 4); assert.ok(!contains(l[0], gone) && !contains(l[1], gone), 'against its turning you are safe until the last quarter'); assert.ok(l[3].at - l[0].at > 2);
+  }, (c, e) => { if (c.id !== 'reel') return; const s = c.marks.map(whole).find(m => m.at > c.t && m.at - c.t < .02); if (s && s.at > c.duration) { seen++; off = Math.max(off, Math.abs(offGap({ yaw: s.yaw }, e.yaw))); } });
+  assert.ok(n >= 5, n + ' times'); assert.equal(ways.size, 2); assert.ok(seen > 5 && off < .4, 'looks ' + off.toFixed(2) + ' beside it');
+});
+
+test('KRAKEL, the roof: under the beams it is dry, and what the beams hit is dry everywhere else', () => {
+  let n = 0; eachCue('krakel', 10, (c, e) => {
+    if (c.id !== 'cavein') return; n++; const [roof, ...beams] = c.marks.map(whole); assert.equal(beams.length, 3); assert.equal(beams[0].at, roof.at + CAVE.again);
+    for (let i = 0; i < 72; i++) for (const r of [2.5, 6, 11]) { const p = at(e, i * Math.PI / 36, r), a = contains(roof, p), b = beams.some(s => contains(s, p)); assert.ok(a || b); if (i % 6 === 0 && a && b) assert.ok(Math.abs(offGap(roof.gap, i * Math.PI / 36)) < roof.gap.angle / 2 + .1); }
+    const way = (roof.gap.angle / 2 + .1) * 4; assert.ok(way < 4.6 * CAVE.again * .7, 'out again in ' + way.toFixed(1) + ' m at four metres');
+  }); assert.ok(n >= 5, n + ' times');
+});
+
+test('KRAKEL, the loose roof: a tile falls where you stood a second and a half ago, one at a time', () => {
+  let n = 0; const seen = new Set(); for (let seed = 1; seed <= 3; seed++) H.fight('krakel', 'good', { seed, watch: F => { const l = F.warnings.filter(s => s.id === 'loose'); assert.ok(l.length < 2); for (const s of l) if (!seen.has(s)) { seen.add(s); n++; assert.ok(s.at >= 1.4); assert.ok(Math.hypot(s.x - F.player.x, s.z - F.player.z) < .4); } } }); assert.ok(n > 12, n + ' tiles');
+});
+
+test('a friend beside the fight sees every mark of the new blows, and whose floor it is', () => {
+  const seen = {}, all = {}; let floors = 0;
+  for (const id in OURS) for (let seed = 1; seed <= 6; seed++) {
+    const S = createTeller(), T = createTale(), past = [], LATE = .6; let now = 0, said = -9; S.start(() => now * 1000);
+    H.fight(id, 'good', { seed, watch: F => {
+      now = F.frame / 60; S.watch({ F, kind: 'giant', on: true }); S.tick(250); const c = F.primary.cue;
+      past.push({ t: now, id: c?.id, sure: c && c.t > .5 && c.t < c.duration, marks: c?.set ? c.marks.map(whole) : null });
+      if (S.waits && now - said >= .25) { said = now; const m = JSON.stringify(S.show()); S.sent(); assert.ok(m.length < 4000, 'small: ' + m.length); for (const f of JSON.parse(m).f || []) T.hear(f, now * 1000, 250); }
+      if (now <= LATE) return; const f = T.at((now - LATE) * 1000, now * 1000); while (past[1]?.t <= now - LATE + 1e-9) past.shift(); const q = past[0]; if (!f) return; if (f.foes[0].lies.some(s => s.started)) floors++;
+      if (q.marks && q.sure && OURS[id].includes(q.id)) { all[q.id] = (all[q.id] || 0) + 1; const o = f.foes[0].cue; if (o?.id === q.id && o.set) { seen[q.id] = (seen[q.id] || 0) + 1; assert.equal(o.marks.length, q.marks.length, q.id);
+        o.marks.map(whole).forEach((m, i) => { const w = q.marks[i]; assert.equal(m.kind, w.kind); assert.ok(Math.abs(m.at - w.at) < .03); assert.ok(Math.abs(m.range - w.range) < .06, q.id + ' range'); assert.ok(Math.hypot(m.x - w.x, m.z - w.z) < .6, q.id + ' place'); if (w.gap) assert.ok(Math.abs(offGap(m.gap, w.gap.yaw)) < .03, q.id + ' free'); else if (w.kind !== 'disc') assert.ok(Math.abs(Math.sin(m.yaw - w.yaw)) < .03, q.id + ' way'); }); } }
+    } });
+  }
+  for (const id of Object.values(OURS).flat()) assert.ok(seen[id] > .85 * all[id], `${id}: ${seen[id]} of ${all[id]}`); assert.ok(floors > 200, 'floor ' + floors);
+});
+
+// The owner, 25-12: "I want the giants to be hard, it is way too easy". Measured as the game does it: the animal and the strength from the ticket of the service.
+test('hard, but to be won alone: a good player mostly, an ordinary one about half the time, a careless one hardly ever; no blow takes more than two fifths', () => {
+  for (const id of Object.keys(OURS)) for (const gear of [1, 3]) { const won = {}, t = []; let most = 0; for (const who of ['good', 'normal', 'careless']) { won[who] = 0; for (let seed = 1; seed <= 24; seed++) { const r = H.fight(id, who, { seed, gear, live: true, watch: F => { for (const v of F.events) if (v.type === 'hurt') most = Math.max(most, v.amount / F.hero.max); } }); if (r.result === 'win') { won[who] += 100 / 24; if (who === 'good') t.push(r.seconds); } } }
+    const mid = t.sort((a, b) => a - b)[t.length >> 1], say = `${id}, gear ${gear}: ${JSON.stringify(won)} ${mid} s, most ${most}`; assert.ok(won.good >= 75, say); assert.ok(won.normal >= 30 && won.normal <= 82, say); assert.ok(won.careless <= 20, say); assert.ok(mid > 85 && mid < 140, say); assert.ok(most <= .42, say); }
+});
+
+test('only what is known is laid for a friend', () => { assert.equal(marksOf('quake', { x: 0, y: 0, z: 0, yaw: 0, duration: 1, phase: 1 }), null); });
