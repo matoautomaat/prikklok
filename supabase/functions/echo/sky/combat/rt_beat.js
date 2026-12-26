@@ -52,7 +52,7 @@ export const mostBy = (F, e) => e.life === undefined && MOST[e.boss] ? MOST[e.bo
 const SMALL = { krakel: .55, diepbek: .55, holle: .6 }; // MOUNTAIN
 export const LORDS = { knell: 1.22, ozmarel: .87, vhorrak: .53, vesper: .82 }; // in the open, without the gifts of a run, as hard as the other giants (measured with one and the same clumsy player)
 // The yards of the demon castle, by level: [level, so many times the life of a small one, of a big one, so many times as hard]. Between two of them it goes evenly. Not for who a lord calls.
-export const YARD = { at: [[9, 30, 4, 9.5], [11, 28, 5, 12], [16, 20, 8, 9.5], [22, 20, 6, 9.2], [28, 16, 5.8, 9], [33, 9, 5, 5.5]], most: .35 }; // most: one blow of a yard never takes a greater share of your life
+export const YARD = { at: [[9, 30, 4, 9.5], [11, 28, 5, 12], [16, 20, 8, 9.5], [19, 23, 7, 11.8], [22, 20, 6, 9.2], [23, 20, 6, 9.2], [27, 17, 4, 10], [28, 16, 5.8, 9], [29, 16, 5.8, 9], [33, 9, 5, 5.5], [34, 9, 5, 5.5], [35, 9, 8, 9], [36, 9, 8, 9], [41, 8, 4.2, 4.6]], most: .35 }; // most: one blow of a yard never takes a greater share of your life
 export function yardOf(level) {
   const l = YARD.at, n = Math.max(1, l.findIndex(q => level <= q[0])), i = level > l.at(-1)[0] ? l.length - 1 : n, a = l[i - 1], b = l[i], k = Math.max(0, Math.min(1, (level - a[0]) / (b[0] - a[0])));
   return { small: a[1] + (b[1] - a[1]) * k, big: a[2] + (b[2] - a[2]) * k, hard: a[3] + (b[3] - a[3]) * k };
