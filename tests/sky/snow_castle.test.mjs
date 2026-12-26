@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createFar, buildFar } from '../../web/sky/echo/snow/far.js';
+import { planes, pick } from '../../web/sky/echo/snow/seen.js';
 import { MARKS } from '../../web/sky/echo/snow/ice.js';
 import * as THREE from '../../web/vendor/three-0.188.0/three-wok.min.js';
 import { makeCourse } from '../../web/sky/places/skerry.js';
@@ -55,4 +56,10 @@ test('time is pure, the disc rises with the song, nothing stays behind', async (
 test('from far away: light, as high as the real one, and it goes away clean', () => {
   const g = buildFar(), top = n => { let y = 0; const P = n.attributes.position; for (let i = 0; i < P.count; i++) { assert.ok(Number.isFinite(P.getX(i) + P.getY(i) + P.getZ(i))); y = Math.max(y, P.getY(i)); } return y; }; assert.ok(g.index.count / 3 <= 6000, g.index.count / 3); assert.ok(Math.abs(top(g) - Math.max(...NAMES.map(n => top(G[n])))) < 1);
   const scene = new THREE.Scene(), F = createFar({ w: { scene }, look: { toon: () => new THREE.MeshLambertMaterial({ vertexColors: true }) }, places: { H } }); assert.equal(F.calls, 0); F.lit(1); F.show(1); assert.ok(F.calls > 0 && F.calls <= 3); F.melt(1); F.show(0); assert.equal(F.calls, 0); F.dispose(); assert.equal(scene.children.length, 0);
+});
+test('what is left out looks away from every place you can reach before it is sorted again', () => {
+  let all = 0, kept = 0; for (const [x, y, z] of [[0, 1.7, 24], [-30, 22, -46], [40, 12, 10], [0, 19, 3], [0, 6, 0]]) for (const n of ['foot', 'rock', 'front', 'roofs', 'crown']) {
+    const I = G[n].index.array, O = planes(G[n]), to = new I.constructor(I.length), k = pick(I, O, to, x, y, z), in_ = new Set(); for (let i = 0; i < k; i += 3) in_.add(`${to[i]} ${to[i + 1]} ${to[i + 2]}`); all += I.length; kept += k;
+    for (const [a, b, c] of [[0, 0, 0], [5, 5, 5], [-5, 5, -5], [5, -5, -5], [-5, -5, 5]]) for (let i = 0; i < O.length / 4; i++) if (O[i * 4] * (x + a) + O[i * 4 + 1] * (y + b) + O[i * 4 + 2] * (z + c) - O[i * 4 + 3] > 0) assert.ok(in_.has(`${I[i * 3]} ${I[i * 3 + 1]} ${I[i * 3 + 2]}`), n); }
+  assert.ok(kept < all * .8, 'and it helps ' + kept / all); console.log('kept', (kept / all).toFixed(2));
 });

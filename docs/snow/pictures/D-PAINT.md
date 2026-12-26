@@ -15,3 +15,9 @@ From behind it is above the aim of 130k on low, below the limit of 220k.
 Computer without graphics card, evening and night, no real phone. Speed was not measured.
 
 Files: `castle.js` outside, `castle_inside.js` inside (another builder), `castle_kit.js` paint and shapes for both, `ice.js` material, `halo.js` lights in the air, `far.js` far form, `castle_plan.js` heights and solids.
+
+## With the inside joined (f857b229)
+
+`d_joined_low.jpg`: front, hall, sky terrace, noon and night. `d_melt_low.jpg`: melting at 15, 45, 62, 76, 88 and 93 %.
+`seen.js` leaves out triangles that look away from the camera, once the palace stands. Low, everything together: gate 56 calls / 97k (box of 8 m), beach 62 / 114k, hall 53 / 108k, sky terrace 66 / 123k (box of 8 m), film T 96 59 / 124k, from behind 72 / 134k (aim 130k; about 104k of it is the world around it).
+Medium not measured again after the join. Melting was looked at in still pictures, not as it runs.
