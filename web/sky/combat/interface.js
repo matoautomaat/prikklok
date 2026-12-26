@@ -174,8 +174,8 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
       const all = shared?.(q) || q; fill(el.lastChild.firstChild, all.hp, all.max); fill(el.lastChild.lastChild, all.hp, all.max); /* TOGETHER */
       const mark = selected ? F.locked ? '◎ ' : '▾ ' : q === after ? '▹ ' : ''; // CAMERA: the open one is the next if you choose another
       const rarity = BY_ID[q.species]?.rarity;
-      if (el.firstChild.style) el.firstChild.style.color = q.level > F.stats?.level + 4 ? '#ff9a88' : q.level > F.stats?.level ? '#ffcb7a' : '';
-      write(el.firstChild, mark + (q.elder || rarity !== 'common' && rarity !== 'uncommon' ? '✦ ' : '') + (q.lives ?? q.level) + (q.wet ? '  ◉' : '') + (q.burn ? '  ♨' : ''));
+      if (el.firstChild.style) el.firstChild.style.color = q.level >= F.stats?.level + 8 ? '#ff4b3e' : q.level > F.stats?.level + 4 ? '#ff9a88' : q.level > F.stats?.level ? '#ffcb7a' : '';
+      write(el.firstChild, mark + (q.level >= F.stats?.level + 8 && !q.dummy ? '☠ ' : '') /* WALL: not for you yet */ + (q.elder || rarity !== 'common' && rarity !== 'uncommon' ? '✦ ' : '') + (q.lives ?? q.level) + (q.wet ? '  ◉' : '') + (q.burn ? '  ♨' : ''));
     }
   }
   return { name, explore, begin, update, project, notice, pick, won: card.show, card, end() { card.hold(false); spots.length = 0; diamond.end(); hints.end(); for (const el of labels.values()) el.remove(); labels.clear(); numbers.clear(); clearTimeout(timer); note.classList.remove('on'); }, dispose() { root.classList.remove('rt-arms', 'rt-near', 'is-pad'); diamond.dispose(); hints.dispose(); observer.disconnect(); twoThumbs(); clearTimeout(timer); card.dispose(); box.remove(); } };

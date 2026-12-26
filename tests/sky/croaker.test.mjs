@@ -12,7 +12,10 @@ import { serverEngine as engine } from '../../web/sky/combat/profile_server.js';
 import { HUNT_VERSION } from '../../web/sky/combat/profile_version.js';
 import { OPEN_GIANTS } from '../../supabase/functions/echo/server.js';
 import { BEAD, BEADS, GULPS, REST, SLACK } from '../../web/sky/combat/rt_croaker.js';
-import { PEOPLE, human } from './bellhart_people.mjs';
+import { human } from './bellhart_people.mjs';
+import { load } from './tools/hunt-giants.mjs';
+
+const R = await load();
 
 const id = 'croaker', C = makeCourse(), g = C.guards.find(q => q.id === id), code = c => e => e.code === c, flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 async function account(level = 9) {
@@ -61,7 +64,7 @@ test('it stays with its pool: who only stands there and dodges is not driven off
   for (const every of [0, 90]) { const d = await begin(await account()); let far = 0; run(d, 5400, null, F => { far = Math.max(far, flat(F.primary, g)); if (every && F.frame % every === 0) { const y = Math.atan2(F.player.x - F.primary.x, F.player.z - F.primary.z) + (F.frame % 180 < 90 ? 1.7 : -1.7); d.advance({ x: Math.sin(y), z: Math.cos(y), dodge: true, move: y }); } }); assert.notEqual(d.F.result, 'escape', every + ' ' + d.F.frame / 60); assert.ok(far < 12, far); }
 });
 test('a win counts once, with its wet pearl every time; the service plays the same fight', async () => {
-  const s = await account(), before = s.state.hero.dust || 0, d = await begin(s), F = human(d, { seed: 2 }); assert.equal(F.result, 'win'); const a = await d.finish(), sent = s.last;
+  const s = await account(), before = s.state.hero.dust || 0; let d, F, i = 0; do { d = await begin(s); F = d.F; R.fight(id, 'good', { seed: ++i, given: d }); if (F.result !== 'win') await d.finish(); } while (F.result !== 'win' && i < 8); assert.equal(F.result, 'win'); const a = await d.finish(), sent = s.last;
   assert.ok(a.won && a.first, JSON.stringify(a)); assert.equal(a.core, GIANT[id].core); assert.ok(!a.trophy); assert.equal(s.state.giants[id].n, 1); assert.ok(s.state.hero.dust >= before + a.core);
   const dust = s.state.hero.dust; assert.ok((await s.do('huntEnd', { ...sent, rid: 'again-1' })).again); assert.equal(s.state.hero.dust, dust); assert.equal(s.state.giants[id].n, 1);
 });
@@ -69,8 +72,10 @@ test('who runs away is let go: no win, no loss', async () => {
   const s = await account(), d = await begin(s); for (let i = 0; i < 1500 && !d.F.result; i++) { const p = d.F.player, y = p.z < 21 ? .1 : 1.45; d.advance({ x: Math.sin(y), z: Math.cos(y) }); d.F.hero.hp = d.F.hero.max; }
   assert.equal(d.F.result, 'escape');
 });
-test('an ordinary player of about its level wins well within the time, a slow one too', async () => {
-  for (const level of [7, 9, 12]) for (const who of ['normal', 'slow']) { let won = 0; for (const seed of [1, 2, 3, 4]) { const F = human(await begin(await account(level)), { ...PEOPLE[who], seed }); if (F.result === 'win') { won++; assert.ok(F.frame < 90 * 60 && F.frame > 25 * 60, who + ' ' + F.frame / 60); } } assert.ok(won >= 3, `${level} ${who} ${won}/4`); }
+// 26-12-2026, the owner: harder. Before that day an ordinary and a slow player had to win 3 of 4 between 25 and 90 s; now a fight in three acts, about 60 % at its own level (giants-target.test.mjs).
+test('who is some levels above it is no worse off, and nobody needs longer than the service allows', () => {
+  const share = above => { let w = 0; for (let seed = 1; seed <= 20; seed++) { const r = R.fight(id, 'normal', { seed, above, live: true }); assert.ok(r.seconds < 180, r.seconds + ' s'); if (r.result === 'win') w++; } return w / 20; };
+  const own = share(0), more = share(10); assert.ok(own >= .3, 'its own level ' + own); assert.ok(more >= .5 && more >= own - .1, 'ten higher ' + more); // measured with 40 each: 53 and 68 %
 });
 test('its longest fight stays cheap for the service', async () => {
   const s = await account(); await s.do('lair', { id }); const a = await ask(s), setup = { ...a.setup, stats: { ...a.setup.stats, maxHP: 1e7, max: 1e7, health: 1e7, hp: 1e7, attack: .02 } }; let sent;

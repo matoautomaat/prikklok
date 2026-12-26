@@ -346,6 +346,7 @@ test('Raijin is beaten, never caught, and can be challenged again', async () => 
   const s = await account(), boss = { x: 54, y: 2.4, z: -20, yaw: 0, id: 'raijin', boss: 'raijin' };
   const challenge = () => beginCombat(s, { C, player: avatar(boss), enemies: [boss] });
   for (const choice of [{ equip: 'offhand0' }, { equip: 'bow0' }, { load: 1 }, { spec: 5 }]) await s.do('hero', choice);
+  await s.db.tx('me', async q => { const o = await q.player(); o.hero.level = Math.max(o.hero.level, 12); await q.savePlayer(o); }); // WALL: Raijin is of level 12
   const duel = await challenge(); fightBoss(duel);
   const win = await duel.finish(), body = s.request;
   assert.equal(win.loot, 'thunder'); assert.equal(win.hero.quest, 1); assert.equal(win.hero.bosses.raijin, 1);
@@ -366,7 +367,7 @@ test('all seven bosses on their own maps award the correct equipment and unlock 
     if (land === 'isles') await assert.rejects(battle(challengers[1]), code('locked'));
     for (const g of challengers) {
       if (land === 'peak') await s.do('lair', { id: g.id });
-      if (ACTS[g.id]) await s.db.tx('me', async q => { const o = await q.player(); o.hero.level = Math.max(o.hero.level, 40); await q.savePlayer(o); }); // PERIL: this program is no match for three acts at a low level (the owner's wish, 26-12-2026)
+      if (ACTS[g.id] || land === 'isles') await s.db.tx('me', async q => { const o = await q.player(); o.hero.level = Math.max(o.hero.level, 40); await q.savePlayer(o); }); // PERIL: this program is no match for three acts at a low level (the owner's wish, 26-12-2026)
       const duel = await battle(g);
       assert.ok(!duel.F.primary.capturable && !duel.F.nonlethal);
       if (MOST[g.id]) (await load()).fight(g.id, 'good', { given: duel, seed: 3 }); else fightBoss(duel); // chains and a turning star: this test is about what you win, so the good player of the tool fights

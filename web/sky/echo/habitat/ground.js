@@ -21,5 +21,5 @@ export function bareOf(land, rows = HABITATS) {
   return out;
 }
 
-// The hidden princesses are there for everybody (26-12). One switch, should they ever have to wait again.
-export const TALES_ON = true;
+// The hidden princesses: open for everybody.
+export const TALES_ON = !/[?&]notales/.test(globalThis.location?.search || ''); // for everybody since release 42; ?notales looks without
