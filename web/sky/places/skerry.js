@@ -52,7 +52,7 @@ export function makeCourse({ level = 2 } = {}) {
   const home = (n, area, x, z, r, slots, kind) => C.homes.push({ id: 'sk_' + n, area, x, y: at(x, z), z, r, slots, kind, busy: 1 }); // busy: never empty, and always back (echo/rules/wilds.js)
   home('dune', 'meadow', -34, 28, 2.6, 2, 'grass'); home('pools', 'falls', 35, 28, 2.6, 2, 'grass'); home('stones', 'crags', -44, 9, 2.6, 2, 'grass');
   home('palms', 'meadow', 21, 34, 2.6, 2, 'grass'); home('hill', 'falls', 50, 17, 2.6, 2, 'grass'); home('east', 'falls', 46, 8, 2.6, 2, 'grass'); home('wharf', 'meadow', 14, 22, 2.6, 1, 'grass');
-  home('rime1', 'rime', -53, -21, 3, 1, 'grass'); home('rime2', 'rime', -38, -31, 3, 1, 'grass'); // the Rime Flats: only the Sleet Crane (levels: echo/rules/wilds.js)
+  home('rime1', 'rime', -62, -8, 3, 1, 'grass'); home('rime2', 'rime', -34, -18, 3, 1, 'grass'); // the Rime Flats: only the Sleet Crane, away from the headland of the snow quest (levels: echo/rules/wilds.js)
   [['dumpling', 11, 37], ['shard', 28, 15.4], ['crystal', -35, -7], ['dumpling', -47, 0], ['crystal', 40, -11]].forEach(([kind, x, z], i) => C.finds.push({ id: 'sk_f' + (i + 1), area: 'camp', kind, x, y: at(x, z) + .05, z }));
 
   // ---- Skerrok. notice, begins: metres at which it opens its eyes, and at which it comes (combat/lair.js)
