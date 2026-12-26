@@ -20,6 +20,7 @@ import { createBag } from './bag.js';
 import { createSettings, styles } from './settings.js';
 import { say as words } from './words_you.js';
 import { stateOf } from './dex.js';
+import { TALES, isDone } from './rules/tales.js'; // the story book: only a line here, once you have a page
 import { createMap } from './map.js';
 
 const RAIL = [['you', 'armour'], ['skills', 'spark'], ['bag', 'bag'], ['friends', 'friend'], ['twelve', 'twelve'], ['map', 'map'], ['set', 'gear']], TABS = RAIL.map(q => q[0]), LIVE = ['you', 'skills', 'set'];
@@ -62,7 +63,7 @@ export async function createBook({ w, C, me, p, you, beasts, ui, audio, store, s
       const s = S(), c = mine(pick) || list()[0]; if (!c) return `<p class="sky-empty">${esc(t('noFriends'))}</p>`; pick = c.id; const k = BY_ID[c.species], f = FAMILIES[k.family], m = meal(c), ready = canGrow(c, s.bag.shards), q_ = peace(c, s, t), miss = k.grows.shards - (s.bag.shards[k.family] | 0);
       const more = c.stage ? '' : ready ? `<button type="button" class="sky-bar is-main" data-grow><span>${esc(t('grow'))}</span></button>` : `<p class="sky-soon">${icon('grow')}${esc(c.level < k.grows.level ? t('growAt', { k: k.grows.level }) : t('growNeed', { k: miss }))}</p>`;
       return `<div class="sky-name"><h1>${esc(nameOf(c, zh))}</h1>${ring(c.level, c.level >= MAX_LEVEL ? 1 : c.xp / xpFor(c.level), f.color, t('level', { k: c.level }))}</div><p class="sky-sub"><i class="sky-dot-f" style="--c:${f.color}"></i>${esc([t.of(f.name), t.of(TEMPERS[c.temper]?.name), c.hue !== 'plain' && t.of(HUES[c.hue]?.name)].filter(Boolean).join(' · '))}${hearts(c.hearts | 0)}</p>
-        ${q_.go}<div class="sky-two-b">${c.level < MAX_LEVEL ? `<button type="button" class="sky-bar" data-feed ${m ? '' : 'disabled'}><span>${icon('dumpling')}${esc(t('feed'))}${m ? `<small>${m}</small>` : ''}</span></button>` : ''}${more}</div>${q_.skill}${q_.next}`;
+        ${q_.go}<div class="sky-two-b">${c.level < MAX_LEVEL ? `<button type="button" class="sky-bar" data-feed ${m ? '' : 'disabled'}><span>${icon('dumpling')}${esc(t('feed'))}${m ? `<small>${m}</small>` : ''}</span></button>` : ''}${more}</div>${q_.skill}${q_.next}${TALES.some(o => isDone(s.tales, o.id, k => save.told(k))) ? `<button type="button" class="sky-link" data-story>${esc(t('tl.book'))}</button>` : ''}`;
     },
     twelve: () => dex.html(),
     map() {
@@ -123,7 +124,7 @@ export async function createBook({ w, C, me, p, you, beasts, ui, audio, store, s
   }
   const step = by => { const i = TABS.indexOf(tab); turnTo(TABS[(i + by + TABS.length) % TABS.length]); audio.play?.('tap'); };
   listen(el, 'click', e => {
-    const b = e.target.closest('button'), d = b?.dataset; if (!b || d.do === 'close' || !on) return; if ('tab' in d) { audio.play?.('tap'); turnTo(d.tab); } else if ('photo' in d) hooks.photo(); else if (page()) { if (page().tap(d, e)) draw(false); } else if (d.dex || tab === 'twelve' && !d.c) { if (dex.tap(d, e)) draw(); } else if (d.pal === 'help') hooks.help?.(); else if (d.pal) { tapPage(d, mine(pick), store); audio.play?.('tap'); draw(); } else if (d.c) { pick = d.c; if (tab === 'twelve') tab = 'friends'; audio.play?.('tap'); draw(); now.B?.do('hop'); }
+    const b = e.target.closest('button'), d = b?.dataset; if (!b || d.do === 'close' || !on) return; if ('tab' in d) { audio.play?.('tap'); turnTo(d.tab); } else if ('photo' in d) hooks.photo(); else if ('story' in d) hooks.story?.(); else if (page()) { if (page().tap(d, e)) draw(false); } else if (d.dex || tab === 'twelve' && !d.c) { if (dex.tap(d, e)) draw(); } else if (d.pal === 'help') hooks.help?.(); else if (d.pal) { tapPage(d, mine(pick), store); audio.play?.('tap'); draw(); } else if (d.c) { pick = d.c; if (tab === 'twelve') tab = 'friends'; audio.play?.('tap'); draw(); now.B?.do('hop'); }
     else if ('feed' in d) { const c = mine(pick), n = c && meal(c); if (n) { act('feed', { id: c.id, n }); now.B?.do('eat', { then: () => now.B?.do('happy') }); audio.play?.('gem'); } } else if ('grow' in d) hooks.grow(mine(pick));
     else if (d.area) { audio.play?.('check'); hooks.goto(d.area); }
   });

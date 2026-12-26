@@ -181,7 +181,7 @@ export function hit(F, e, amount, element = 'physical', skill = 0, flags = {}) {
   }
   if (e.boss && !e.broken && !e.demon) scale *= .78;
   scale *= lighter(e, secondary); // SKYHOLD
-  scale *= e.demon && e.boss ? F.horde?.worth?.(e) ?? 1 : worth(e, secondary); // GIANT: its weak place. WICKS: x1.5 while a boss stands open
+  scale *= e.demon ? F.horde?.worth?.(e, from) ?? 1 : worth(e, secondary); // GIANT: its weak place. WICKS: x1.5 while a boss stands open
   const boots = boost(F, e, from === F.player ? combo : 0, secondary); scale *= boots; // REWARD
   const now = worthNow(F, e, flags, !!heavy || combo === 3, boots); scale *= now.k; // BEAT: the answer, an opening, its armour
   const plate = secondary ? 1 : guarded(F, e, from, combo);
