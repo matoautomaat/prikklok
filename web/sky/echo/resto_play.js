@@ -161,7 +161,7 @@ export function createRestoPlay(env) {
   let pend = null; const stand = (x, z, yaw, v, then) => { pend = { x, z, yaw, v, then }; }; // your runner goes on from there: set within a step of the rules, so nothing flickers
   function land() { const { x, z, yaw, v, then } = pend; pend = null; world(x, v ? v.y : 0.03, z, O); p.x = O.x; p.y = O.y; p.z = O.z; p.yaw = wrap(yaw + at.yaw); p.vx = p.vy = p.vz = 0; p.ground = null; if (v) { p.vx = sin(p.yaw) * v.f; p.vz = cos(p.yaw) * v.f; p.vy = v.up; p.jumps = 1; p.kick = 0.9; } then(); }
 
-  const T = createTable({ P, ahead, world, F, S, H, prop, hide, cue, noCue, glow: k => { ringGlow = k; }, buzz, burst, crowd, cam, w, ui, t, you, me, out, wrap, at, look });
+  const T = createTable({ P, ahead, world, site: v => { const x = v.x - at.x, z = v.z - at.z; return { x: x * co - z * si, y: v.y - at.y, z: x * si + z * co }; }, F, S, H, prop, hide, cue, noCue, glow: k => { ringGlow = k; }, buzz, burst, crowd, cam, w, ui, t, you, me, out, wrap, at, look });
   const DO = {
     // ---------------------------------------------------------- a chair, and what comes to the table
     sit: {
@@ -284,6 +284,7 @@ export function createRestoPlay(env) {
     here(); let b = null, bd = 9; const free = p.ground && !(p.dead > 0) && !p.swim && hypot(p.vx, p.vz) < 7; if (!free) return null;
     if (site.x < plan.SITE.x0 - 4 || site.x > plan.SITE.x1 + 4 || site.z < plan.SITE.z0 - 4 || site.z > plan.SITE.z1 + 4) return null; const room = plan.inRoom(site.x, site.z);
     for (const s of spots) {
+      if (s.kind === 'pong' && !T.free(s)) continue;
       let d; if (s.pond) { const q = s.pond; if (room) continue; d = hypot(max(q[0] - site.x, 0, site.x - q[2]), max(q[1] - site.z, 0, site.z - q[3])); world(clamp(site.x, q[0], q[2]), 0, clamp(site.z, q[1], q[3]), s); }
       else { d = hypot(s.sx - site.x, s.sz - site.z); if (abs(s.sy - site.y) > 1.3 || s.seat && (s.seat.room === 'garden' ? !!room : !room) && d > 0.6) continue; }
       if (d > s.r || d - s.plus >= bd || s.seat && crowd?.taken?.(s.seat.id)) continue; b = s; bd = d - s.plus; b.d = max(0.1, bd);
@@ -295,7 +296,7 @@ export function createRestoPlay(env) {
     get near() { return near; }, get busy() { return A ? A.kind : ''; }, get view() { return A ? DO[A.kind].view || null : null; }, spots, sound: S, get state() { return A; }, table: T,
     hands(r) { if (pend) land(); const j = !!r.jump; if (j && !H.held) H.tap = true; if (!j && H.hold) H.up = true; H.hold = j && !(H.held && !H.hold); H.held = j; H.x = r.x; H.z = r.z; },
     update(dt, n = night) {
-      night = n; here(); S.update?.(dt, site, plan.inRoom(site.x, site.z), night, cam ? cam.yaw - at.yaw : 0); ringGlow = max(0, ringGlow - dt * 3.5);
+      night = n; here(); T.listen(dt); S.update?.(dt, site, plan.inRoom(site.x, site.z), night, cam ? cam.yaw - at.yaw : 0); ringGlow = max(0, ringGlow - dt * 3.5);
       if (loose) { const q = loose; stepSwing(q, dt, q.L); q.w *= 1 - dt * 0.5; if (A?.kind === 'swing' && A.s.i === q.i || abs(q.a) + abs(q.w) < 0.02) { if (A?.kind !== 'swing') hang(q.i, 0); loose = null; } else hang(q.i, q.a); }
       if (A && hypot(p.x - A.s.x, p.z - A.s.z) > 9) done(); // carried off to somewhere else
       if (!A) { if ((lookT -= dt) < 0) { lookT = 0.12; near = seek(); } return; }

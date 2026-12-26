@@ -84,7 +84,7 @@ export function createMatch({ foe = 'easy', roll = Math.random, first = 0, to = 
   function theirs() { if (!plan.ok && !plan.bad) { lost = true; say('air', { who: 1 }); return; } const s = strike(here(1), plan.sw || { dir: 0, power: 0.4, lift: 0 }, { k: plan.late_ > 0.6 ? 'late' : 'good', pull: 0, clean: 0.95 }, { far: plan.late_ || 0, rally: m.rally, roll: plan.bad ? () => 0.5 : () => 0.99 }); if (plan.bad) { s.bad = plan.bad; if (s.bad === 1) s.f = 1.56; s.smash = false; } launch(1, s, { k: 'good', power: plan.sw?.power || 0.4 }); }
   const walk = (q, dt, v) => { if (q.wait > 0) { q.wait -= dt; return; } const d = q.want - q.x; q.v = clamp(d * 9, -v, v); q.x += abs(q.v * dt) > abs(d) ? d : q.v * dt; };
 
-  Object.assign(m, {
+  Object.defineProperties(m, Object.getOwnPropertyDescriptors({ // not assign: lag, tossing and lost are read anew every time
     swing(s) {
       const late = (s.late || 0) / 1000; if (m.phase === 'serve') { if (m.server === 0 && !toss && m.ph > 0.25) serveNow(0, s); return; }
       if (m.phase !== 'fly' || m.to !== 0 || !m.L.meet || m.held || lost) return; if (m.rest > 0) return; const e = (m.ph - late - m.L.meet) * 1000;
@@ -115,7 +115,7 @@ export function createMatch({ foe = 'easy', roll = Math.random, first = 0, to = 
       else if (K) { if (!plan && m.ph >= L.meet - 0.16) his(); if (!lost && m.ph >= L.meet + (plan?.late_ || 0) * 0.05) theirs(); else if (lost && m.ph > L.meet + 0.3) point(0, 'miss'); }
       return take();
     },
-  });
+  }));
   const weak = () => !!m.last && (m.last.k === 'early' || m.last.k === 'late'); // your last stroke was a poor one: you are out of balance for a moment
   const tight = () => (m.phase === 'fly' && m.to === 0 && m.L.meet && !m.s.serve ? clamp(0.55 + (m.L.meet - 0.5) * 0.9, 0.62, 1) * (weak() ? 0.74 : 1) * (1 - min(0.42, max(0, m.rally - 6) * 0.024)) : 1); // a hard ball asks for a better moment
   const TIME_EDGE = () => 280 * m.wide;

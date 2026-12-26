@@ -2,6 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { FOES, TABLE, createMatch, fly, pack, robot, strike, unpack, where } from '../../web/sky/echo/ball/pong.js';
+import { agree, createDuo, first } from '../../web/sky/echo/ball/duo.js';
+import { gameWord } from '../../web/sky/echo/games/word.js';
 import { judge } from '../../web/sky/echo/ball/swing.js';
 const DT = 1 / 60, rng = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const play = (foe, kind, seed) => { const r = rng(seed), m = createMatch({ foe, roll: r, first: seed & 1 }), b = robot(kind, r), seen = []; for (let i = 0; i < 60 * 900 && m.phase !== 'end'; i++) { b(m, DT); for (const e of m.step(DT)) seen.push(e); } return { m, seen }; };
@@ -25,3 +27,15 @@ test('three opponents: who plays normally wins about six in ten against the easy
 test('rallies are real, net and out are rare, and nobody waits', () => { let pts = 0, strokes = 0, bad = 0, T = 0, long = 0; for (let i = 0; i < 40; i++) { const { m, seen } = play('good', 'normal', i * 7 + 1); T += m.t; for (const e of seen) if (e.e === 'point') { pts++; strokes += e.rally; bad += e.why !== 'miss'; long = Math.max(long, e.rally); } } assert.ok(strokes / pts > 5, 'long enough'); assert.ok(long >= 15); assert.ok(bad / pts < 0.33, `${bad / pts}`); assert.ok(T / 40 > 50 && T / 40 < 150, `${T / 40} s`); });
 test('one swing for one ball, and nothing is struck before it is there', () => { const m = createMatch({ foe: 'easy', roll: () => 0.5, first: 1 }); let i = 0; while (!(m.phase === 'fly' && m.to === 0) && i++ < 600) m.step(DT); m.step(0.2); m.swing({ dir: 0, power: 0.5, lift: 0 }); assert.equal(m.step(DT)[0].e, 'air'); m.swing({ dir: 0, power: 0.5, lift: 0 }); assert.equal(m.step(DT).length ? m.phase : 'fly', 'fly'); while (m.phase === 'fly' && m.to === 0 && m.due > 0.1) m.step(DT); m.rest = 0; m.swing({ dir: 1, power: 0.5, lift: 0 }); assert.ok(m.held); let hit = null; for (let k = 0; k < 20 && !hit; k++) hit = m.step(DT).find(e => e.e === 'hit'); assert.ok(hit && hit.who === 0 && m.s.x > 0.5); });
 test('a stroke as numbers for another phone: the same flight there, and rubbish is refused', () => { const s = swing({ dir: 0.7, power: 0.8, lift: 0.4 }), u = unpack(pack(s, 3)), A = fly(unpack(pack(s, 3))), B = fly(u); assert.equal(A.meet, B.meet); assert.ok(Math.abs(fly(s).meet - A.meet) < 0.01); for (const w of [null, [], [1, 2], pack(s, 3).map(String), pack(s, 3).map((v, i) => (i === 4 ? 9e6 : v)), pack(s, 3).map((v, i) => (i === 1 ? NaN : v))]) assert.equal(unpack(w), null); });
+test('two phones, 150 ms apart: one match, the same score on both, and who leaves or falls silent is let go', () => {
+  let T = 0; const q = []; for (const lag of [0.15, 0.3]) for (let seed = 1; seed < 9; seed++) {
+    q.length = 0; const r = rng(seed), P = [0, 1].map(i => { const id = 'aaaa' + i, D = createDuo({ me: () => id, now: () => T, send: m => { const w = gameWord(JSON.parse(JSON.stringify(m))); assert.ok(w, JSON.stringify(m)); q.push({ t: T + lag, to: 1 - i, w }); } }), o = { id, D, m: createMatch({ foe: 'friend', roll: rng(seed * 7 + i), first: first(i, 0) }), b: robot('normal', r), met: 0, air: 0 };
+      D.on.here = () => o.met++; D.on.hit = (w, s) => { assert.ok(o.m.hear(w), 'heard'); agree(o.m, s, 0, 0, i); }; D.on.miss = s => { o.m.miss(); agree(o.m, s, 0, 0, i); }; D.on.away = () => { o.gone = T; }; return o; });
+    P[0].D.stand(0); P[1].D.stand(1); let i = 0;
+    for (; i < 60 * 900 && P.some(o => o.m.phase !== 'end'); i++) { T += DT; for (let k = 0; k < q.length; k++) if (q[k].t <= T) { const [e] = q.splice(k--, 1); P[e.to].D.hear({ id: P[1 - e.to].id, name: 'N' }, e.w); }
+      for (const o of P) { o.D.update(DT); if (o.D.other) { o.b(o.m, DT); for (const e of o.m.step(DT)) { if (e.e === 'hit' && e.who === 0) { o.D.now(0, o.m.score); o.D.hit(e.word); } if (e.e === 'miss') o.missed = true; if (e.e === 'point') { o.D.now(0, o.m.score); if (o.missed) { o.missed = false; o.D.miss(); } } } } } }
+    assert.ok(P.every(o => o.met === 1 && o.m.phase === 'end'), `over (${lag}, ${seed}): ${P.map(o => o.m.phase + o.m.score)}`); assert.deepEqual(P[0].m.score, P[1].m.score.slice().reverse()); assert.ok(Math.max(...P[0].m.score) >= 7);
+    if (seed % 2) { P[1].D.stand(null); P[0].D.hear({ id: 'aaaa1' }, q.at(-1).w); assert.ok(P[0].gone, 'left'); } else { const t = T; while (!P[0].gone && T < t + 9) { T += DT; P[0].D.update(DT); } assert.ok(P[0].gone - t < 6.3, 'silent'); }
+  }
+  const A = createDuo({ me: () => 'aaaa1', now: () => T, send() {} }); let moved = null; A.on.move = e => { moved = e; }; A.stand(0); A.hear({ id: 'aaaa0', name: 'N' }, { k: 't', id: 'pingpong', e: 0, g: 0, s: [0, 0] }); assert.equal(moved, 1, 'both at one end: one walks round'); assert.equal(A.other.id, 'aaaa0');
+});
