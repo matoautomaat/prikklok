@@ -93,3 +93,6 @@
 @keyframes rt-burn { from { box-shadow:inset 0 0 0 2.5px #fff3c4,0 0 14px 2px var(--glow,#ffe4a0) } to { box-shadow:inset 0 0 0 2.5px #fff,0 0 30px 9px var(--glow,#ffe4a0) } }
 .sky .rt-scene span { left:0; right:0; margin:auto; transform:none; width:44px; height:44px; bottom:calc(9% + env(safe-area-inset-bottom,0px) - 46px) }
 @media (prefers-reduced-motion: reduce) { .rt-diamond .is-full[data-class=ultimate] { animation:none } }
+/* BAG: basic round, medium six corners, ultimate a star (class_art.js); the sign of the class sits low in the middle */
+.rt-diamond .rt-class { position:absolute; inset:0; pointer-events:none; z-index:2; text-decoration:none } .rt-class .cl-frame { position:absolute; inset:-15.5%; width:131%; height:131% } .rt-class .cl-sign { position:absolute; left:50%; bottom:-9px; width:19px; height:19px; margin-left:-9.5px }
+.rt-spell:not(.is-full) .cl-frame { opacity:.6 }

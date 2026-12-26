@@ -38,8 +38,8 @@ export function createDoubles(kit, most = 8) {
   const one = i => list[i] ||= make();
   return {
     warm() { if (!list.some(Boolean) && ready()) one(most); }, // made before it is needed: a new thing is only shown when its paint is ready
-    leave({ life = .8, color = 0x7fd4ff, k = 1, dx = 0, dy = 0, dz = 0 } = {}) { if (!ready()) return; const d = one(next++ % (kit.low ? Math.min(5, most) : most)); take(d, dx, dy, dz); d.left = d.life = life; d.k = k; d.m.material.uniforms.color.value.set(color); },
-    beside(dx, dy, dz, color, k, round) { if (!ready()) return; const d = one(most); take(d, dx, dy, dz, round); d.left = d.life = .001; d.now = true; d.k = k; d.m.material.uniforms.color.value.set(color); },
+    leave({ life = .8, color = 0x7fd4ff, k = 1, dx = 0, dy = 0, dz = 0 } = {}) { if (!ready()) return; const d = one(next++ % (kit.low ? Math.min(5, most) : most)); take(d, dx, dy, dz); d.left = d.life = life; d.k = k; d.m.material.uniforms.color.value.set(kit.dye ? kit.dye(color) : color); },
+    beside(dx, dy, dz, color, k, round) { if (!ready()) return; const d = one(most); take(d, dx, dy, dz, round); d.left = d.life = .001; d.now = true; d.k = k; d.m.material.uniforms.color.value.set(kit.dye ? kit.dye(color) : color); },
     step(dt) { for (const d of list) { if (!d) continue; const on = d.now || d.left > 0; d.m.visible = on && d.k > .01; d.m.material.uniforms.k.value = d.now ? d.k : d.k * Math.min(1, d.left / d.life * 1.6); if (d.now) { d.now = false; d.left = 0; } else d.left -= dt; } },
     clear() { for (const d of list) if (d) { d.left = 0; d.now = false; d.m.visible = false; } },
     dispose() { for (const d of list) if (d) { d.m.removeFromParent(); d.m.skeleton?.dispose?.(); d.m.material.dispose(); } list.length = 0; },

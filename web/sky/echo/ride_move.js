@@ -1,7 +1,7 @@
 // WOLKENTUIN: how an animal goes when somebody sits on it. The body itself (beasts/_move.js) walks, trots and gallops with feet that stand still on the ground;
-// here is what it could not do: jump, kick once more in the air, skid, leap forward, hang under an umbrella, land, stand on a slope and keep its nose out of a wall.
+// here is what it could not do: jump, kick once more in the air, sprint, leap far, hang under an umbrella, land, stand on a slope and keep its nose out of a wall.
 //   const go = createGait(C);  go.on(B, x, y, z, yaw)   go.move(at, p, dt)   go.off()
-//   go.air (0..1), go.glide (0..1), go.how ('ground' 'jump' 'kick' 'fall' 'glide' 'skid' 'leap' 'climb'), go.landed (how hard, one picture long), go.kicked
+//   go.air (0..1), go.glide (0..1), go.how ('ground' 'jump' 'kick' 'fall' 'glide' 'leap' 'climb'), go.landed (how hard, one picture long), go.kicked
 // Only to look at: the runner (sim.js) decides where you are and how fast. Nothing is made anew while it runs.
 import { floorAt } from '../sim.js';
 import { CH } from './beasts/_move.js';
@@ -15,7 +15,6 @@ const POSE = {
   kick: [0.05, 0.22, -0.36, 0.16, 0.05, 9, -12, -18, 34], // once more in the air: both hind feet at once
   gather: [-0.02, 0.24, 0.14, 0.26, 0, -6, 6, -6, 6], // and just before that
   dash: [0.36, 0.25, -0.36, 0.2, 0, 2, -8, -26, 8], // a leap forward, as long as it can
-  skid: [0.24, 0, 0.1, 0, -0.085, -7, -7, -14, 16], // sitting back on its heels
   hang: [0.03, 0.05, -0.03, 0.03, 0.035, -7, -4, 14, 24], // under the umbrella
   climb: [0.2, 0.26, -0.1, 0.03, 0.02, -22, -6, 6, 10],
   none: [0, 0, 0, 0, 0, 0, 0, 0, 0],
@@ -41,7 +40,7 @@ export function shove(C, x, z, y, r) {
 
 export function createGait(C = null) {
   let B = null; const now = new Float32Array(N), v = new Float32Array(N), h = new Float32Array(4);
-  const S = { how: 'ground', t: 0, air: 0, glide: 0, landed: 0, kicked: false, pitch: 0, roll: 0, step: 0, sx: 0, sz: 0, sy: 0, sway: 0, swing: 0, swingV: 0, y0: 0, first: true, press: 0, pressV: 0, vf: 0, turn: 0, head: 0, flip: 0, ground: true, vy: 0, keep: 0, x: 0, z: 0, gone: 0 };
+  const S = { how: 'ground', t: 0, air: 0, glide: 0, landed: 0, kicked: false, pitch: 0, roll: 0, step: 0, sx: 0, sz: 0, sy: 0, sway: 0, swing: 0, swingV: 0, y0: 0, first: true, press: 0, pressV: 0, vf: 0, turn: 0, head: 0, flip: 0, ground: true, vy: 0, keep: 0, x: 0, z: 0, gone: 0, rush: 0, beat: false, was: 0 };
   function touch(M, dt) { // called by the animal itself, once a picture, before its bones are worked out
     const a = M.act, k = B.e, free = S.how !== 'ground', f = M.feet, t = S.t;
     if (free) { // its feet are off the ground: they do not walk
@@ -49,7 +48,8 @@ export function createGait(C = null) {
     } else if (S.gone) { S.gone = 0; M.vz = S.vf / B.size; M.v = M.vz; M.going = Math.max(M.going, S.keep * 0.4); } // down: it runs on at once
     if (!free && S.vf < 0.2) { const e = M.v < 0.6 ? 0 : Math.exp(-dt * 22); M.vx *= e; M.vz *= e; } // you stand: so does it, no foot waits in the air
     if (!free) { const most = (B.body.form.rig.leg * 0.72) ** 2; for (let i = 0; i < f.length; i++) { const q = f[i]; if (q.sw < 0 && q.x * q.x + q.z * q.z > most) { q.sw = 0; q.sx = q.x; q.sz = q.z; } } } // a foot that stayed behind (just landed, a sudden start) steps at once: no leg is longer than it is
-    if (!free && M.going > 0.02) { const h = B.body.form.rig.leg, g = clamp((M.v * M.v / (9.8 * h) - 2.2) / 1.8, 0, 1) * M.going, u = M.phase * 2 * PI; a[I.y] -= Math.sin(u - 0.9) * 0.021 * g; a[I.pitch] -= Math.sin(u + 0.4) * 3.6 * g; } // a gallop that carries somebody rocks a little less
+    if (!free && M.going > 0.02) { const h = B.body.form.rig.leg, g = clamp((M.v * M.v / (9.8 * h) - 2.2) / 1.8, 0, 1) * M.going, u = M.phase * 2 * PI; a[I.y] -= Math.sin(u - 0.9) * 0.021 * g; a[I.pitch] -= Math.sin(u + 0.4) * 1.2 * g; if (M.phase < S.was) S.beat = true; S.was = M.phase; /* once in every stride: the push of its hind feet */
+      const r = S.rush * g; a[I.np] += r * (13 + Math.sin(u - 0.6) * 7); a[I.y] -= r * 0.025; a[I.tail] += r * 22; a[I.taily] += r * Math.sin(u) * 15; a[I.ear] -= r * 26; a[I.flz] += r * 0.05; a[I.frz] += r * 0.05; a[I.hlz] -= r * 0.06; a[I.hrz] -= r * 0.06; } // a sprint: long and low, its neck forward, its tail flat behind it // a gallop that carries somebody rocks a little less
     const w = S.glide, fall = S.air * (1 - w), n = now;
     // small things of its own in every foot, or four legs move like one
     const pad = w * 0.045, q = t * 4.6;
@@ -62,28 +62,29 @@ export function createGait(C = null) {
   const ground = (x, z, y) => { if (!C) return y; const g = floorAt(C, x, z, y + 0.25); return g > y - 0.75 && g < y + 0.75 ? g : y; };
   return Object.assign(S, {
     touch,
-    on(b, at) { B = b; b.touch = touch; now.fill(0); v.fill(0); Object.assign(S, { how: 'ground', t: 0, air: 0, glide: 0, landed: 0, pitch: 0, roll: 0, step: 0, sx: 0, sz: 0, sy: 0, swing: 0, swingV: 0, first: true, press: 0, pressV: 0, vf: 0, turn: 0, head: 0, flip: 0, ground: true, vy: 0, gone: 0 }); S.yaw = at.yaw; },
+    on(b, at) { B = b; b.touch = touch; now.fill(0); v.fill(0); Object.assign(S, { how: 'ground', t: 0, air: 0, glide: 0, landed: 0, pitch: 0, roll: 0, step: 0, sx: 0, sz: 0, sy: 0, swing: 0, swingV: 0, first: true, press: 0, pressV: 0, vf: 0, turn: 0, head: 0, flip: 0, ground: true, vy: 0, gone: 0, rush: 0, was: 0 }); S.yaw = at.yaw; },
+    level: (x, z, y) => ground(x, z, y),
     room(x, z, y) { const o = shove(C, x, z, y, 0.45); return !o.x && !o.z && (!C || Math.abs(floorAt(C, x, z, y + 0.25) - y) < 0.3); },
     off() { if (!B) return; if (B.touch === touch) B.touch = null; B.root.rotation.x = B.root.rotation.z = 0; B = null; },
     // at: where you are and how fast; p: the runner (or a friend's, with the same words)
     move(at, p, dt, legs) {
-      if (!B) return; const d = Math.min(Math.max(dt, 0), 0.05), R = B.root, on = !!p.ground, vy = p.vy || 0, vf = Math.hypot(at.vx, at.vz), size = B.size, form = B.body.form; S.landed = 0; S.kicked = false;
+      if (!B) return; const d = Math.min(Math.max(dt, 0), 0.05), R = B.root, on = !!p.ground, vy = p.vy || 0, vf = Math.hypot(at.vx, at.vz), size = B.size, form = B.body.form; S.landed = 0; S.kicked = false; S.beat = false; S.rush += (clamp((vf - 11.6) / 3, 0, 1) - S.rush) * (1 - Math.exp(-d * 9)); /* from how fast it goes, so a friend's animal does it too */
       if (S.first) { S.yaw = at.yaw; S.y0 = at.y; }
       // it turns with you, and never slower than you would: only the last bit is soft
       const was = S.yaw; S.yaw = wrap(S.yaw + wrap(at.yaw - S.yaw) * (1 - Math.exp(-d * 20))); const om = d > 0 ? wrap(S.yaw - was) / d : 0; S.turn += (clamp(om, -6, 6) - S.turn) * (1 - Math.exp(-d * 10)); S.head += (clamp(wrap(at.yaw - S.yaw) * 1.6 + S.turn * 0.05, -0.6, 0.6) - S.head) * (1 - Math.exp(-d * 14));
       // ---- what it does
       const flip = (p.flip || 0) > S.flip + 0.05; S.flip = p.flip || 0; let how = S.how;
-      if (p.climb > 0 || p.mantle > 0) how = 'climb'; else if (p.glide && !on) how = 'glide'; else if (p.dive && !on) how = 'leap'; else if (on) how = p.slide > 0 ? 'skid' : 'ground';
-      else if (flip) { how = 'kick'; S.kicked = true; } else if (how === 'ground' || how === 'skid' || how === 'climb') how = vy > 1 ? 'jump' : 'fall'; else if (how === 'glide' || how === 'leap') how = 'fall'; else if (how === 'kick' && S.t > 0.42) how = 'jump';
+      if (p.climb > 0 || p.mantle > 0) how = 'climb'; else if (p.glide && !on) how = 'glide'; else if (!on && (p.dive || S.rush > 0.4) && !flip && S.how !== 'kick') how = 'leap'; else if (on) how = 'ground';
+      else if (flip) { how = 'kick'; S.kicked = true; } else if (how === 'ground' || how === 'climb') how = vy > 1 ? 'jump' : 'fall'; else if (how === 'glide' || how === 'leap') how = 'fall'; else if (how === 'kick' && S.t > 0.42) how = 'jump';
       if (how !== S.how || S.kicked) { S.how = how; S.t = 0; } S.t += d;
       if (on && !S.ground && !S.first) { S.landed = clamp(-S.vy / 12, 0.25, 1.4); S.pressV -= 1.1 + S.landed * 1.5; } else if (!on && S.ground && vy > 2 && !S.first) S.pressV -= 1.7; // off: a short press while it is already going up, so the jump itself never waits
       S.ground = on; S.vy = vy; S.vf = on ? vf : S.vf + (vf - S.vf) * Math.min(1, d * 8);
       for (let i = 0; i < 2; i++) { S.pressV += (-S.press * 420 - S.pressV * 24) * d / 2; S.press = clamp(S.press + S.pressV * d / 2, -0.13, 0.05); }
-      const off = how === 'ground' || how === 'skid' ? 0 : 1; S.air += (off - S.air) * (1 - Math.exp(-d * (off ? 22 : 26))); S.glide += ((how === 'glide' ? 1 : 0) - S.glide) * (1 - Math.exp(-d * 9));
+      const off = how === 'ground' ? 0 : 1; S.air += (off - S.air) * (1 - Math.exp(-d * (off ? 22 : 26))); S.glide += ((how === 'glide' ? 1 : 0) - S.glide) * (1 - Math.exp(-d * 9));
       // ---- the pose it goes to: between two of them while it flies
       let P = POSE.none, Q = P, k = 0;
       if (how === 'jump' || how === 'fall') { if (vy > 0) { P = POSE.tuck; Q = POSE.leap; k = clamp(vy / 8, 0, 1); } else { P = POSE.tuck; Q = POSE.reach; k = clamp(-vy / 7, 0, 1); } }
-      else if (how === 'kick') { P = Q = S.t < 0.11 ? POSE.gather : POSE.kick; if (S.t > 0.26) { Q = POSE.tuck; k = clamp((S.t - 0.26) / 0.16, 0, 1); } } else if (how !== 'ground') P = Q = POSE[{ glide: 'hang', leap: 'dash', skid: 'skid', climb: 'climb' }[how]];
+      else if (how === 'kick') { P = Q = S.t < 0.11 ? POSE.gather : POSE.kick; if (S.t > 0.26) { Q = POSE.tuck; k = clamp((S.t - 0.26) / 0.16, 0, 1); } } else if (how !== 'ground') P = Q = POSE[{ glide: 'hang', leap: 'dash', climb: 'climb' }[how]];
       const w0 = how === 'ground' ? 30 : how === 'kick' ? 34 : how === 'glide' ? 9 : 22; for (let i = 0; i < N; i++) { const to = P[i] + (Q[i] - P[i]) * k, x = now[i] - to, b = v[i] + w0 * x, e = Math.exp(-w0 * d); now[i] = to + (x + b * d) * e; v[i] = (v[i] - b * w0 * d) * e; }
       // ---- room for its nose and its tail: the runner is as wide as a person, the animal is longer. What is in the way pushes it back, and turns it along
       const sn = Math.sin(S.yaw), cs = Math.cos(S.yaw), lf = Math.min(1.05, legs.front * size) - 0.22, lb = Math.min(0.85, -legs.tail * size); let gx = 0, gz = 0, tw = 0;

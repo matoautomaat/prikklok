@@ -10,11 +10,12 @@ import { Math } from './rt_exact.js';
 import { DT, clamp, dist, emit, spot, trace, turn, yawTo } from './rt_space.js';
 import { hit, runFields } from './rt_hits.js';
 import { flight } from './rt_magic.js';
+import { lightOf } from './rt_wand.js';
 import { classOf } from '../echo/rules/spells.js';
 
 export const HALF = .5, LATE = 14, WAITS = 3; // how strong a copied spell is · ticks after you · how many can wait their turn
 const ONLY_YOU = new Set([23, 25, 46]); // a shield, a globe of life, making friends: there is nothing to strike, it only makes the gesture
-const FAR = { bow: 5.5, staff: 5, book: 4.5 }, CUT = [0, 14, 16.5, 25], TIME = [0, .32, .34, .48], AT = [0, .1, .11, .17]; // the rhythm of your own three cuts
+const FAR = { bow: 5.5, staff: 5, book: 4.5, wand: 5 }, CUT = [0, 14, 16.5, 25], TIME = [0, .32, .34, .48], AT = [0, .1, .11, .17]; // the rhythm of your own three cuts
 const TO_ANIMAL = new Set(['hit', 'death', 'reaction', 'stagger', 'interrupt', 'spring', 'mend', 'call', 'phase', 'guard', 'seam', 'shaken', 'bonk', 'trick', 'glance', 'protected']);
 const CLOSE = 4, ALONE = .8; // ticks after you that it winds up with you · seconds without a blow of yours before it strikes by itself
 const SPEED = 6.4, STUCK = 36, WIDE = 1.9, GIANT = .75;
@@ -80,7 +81,7 @@ function walk(F, m) {
 const reach = (F, m, e) => dist(m.p, e) < (FAR[F.stats.family] ? 9 : 2.5) + (e.boss ? WIDE + .4 : 0) && Math.abs(e.y - m.p.y) < 3 && F.visible(m.p, e);
 
 function strike(F, m, T) {
-  const a = m.h.action, e = m.foe, s = m.s, fam = F.stats.family, element = fam === 'book' ? 'shadow' : fam === 'staff' ? 'lightning' : 'physical';
+  const a = m.h.action, e = m.foe, s = m.s, fam = F.stats.family, element = fam === 'book' ? 'shadow' : fam === 'staff' ? 'lightning' : fam === 'wand' ? lightOf(F.stats) : 'physical';
   a.pulses = 1; const edge = m.h.edge?.harder || 1;
   tell55(F, m, 'pulse', { targets: alive(e) && reach(F, m, e) ? [e.id] : [], n: a.combo, both: !!a.both });
   if (!alive(e) || !reach(F, m, e)) return;

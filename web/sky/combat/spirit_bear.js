@@ -4,6 +4,7 @@
 // enemy stand in the picture (two windows), so it hides neither them nor a mark on the ground.
 //   const B = createSpirit(scene, { low })     B.step(dt, at { x, y, z, yaw }, { on, act, roar, big: its size, 1 })     B.look(camera, foe | null, k)
 // Also for a friend (echo/mates_show.js). Nothing here touches a fight.
+import { paint } from './own_paint.js';
 import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
 const { sin, cos, min, max, PI, exp, abs, sqrt, hypot } = Math, clamp = (x, a = 0, b = 1) => min(b, max(a, x)), smooth = x => { x = clamp(x); return x * x * (3 - 2 * x); }, mix = (a, b, k) => a + (b - a) * k;
 const noise = n => { const x = sin(n * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x); };
@@ -77,11 +78,12 @@ void main(){
 export function createSpirit(scene, { low = false } = {}) {
   shared ||= shape(); users++;
   const uniforms = { k: { value: 0 }, time: { value: 0 }, foot: { value: 0 }, size: { value: 1 }, thin: { value: 1 }, airy: { value: 0 }, clear: { value: .84 }, me: { value: new T.Vector4() }, foe: { value: new T.Vector4() } };
-  const paint = new T.ShaderMaterial({ uniforms, vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, toneMapped: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor });
+  const skin = new T.ShaderMaterial({ uniforms, vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, toneMapped: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor });
+  const own = paint(skin);
   const first = new T.ShaderMaterial({ uniforms, vertexShader: VERT, fragmentShader: 'void main(){ gl_FragColor = vec4(0.); }', transparent: true, depthWrite: true, colorWrite: false });
   const root = new T.Group(), J = JOINTS.map(([name, , x, y, z]) => { const b = new T.Bone(); b.name = 'bear_' + name; b.position.set(x, y, z); return b; }), by = {}; JOINTS.forEach(([name, p], i) => { by[name] = J[i]; (p < 0 ? root : J[p]).add(J[i]); });
   const bones = new T.Skeleton(J, shared.at.map(v => new T.Matrix4().makeTranslation(-v.x, -v.y, -v.z))), none = new T.Matrix4();
-  const parts = [first, paint].map((m, i) => { const o = new T.SkinnedMesh(shared.g, m); o.name = i ? 'spirit-bear' : 'spirit-bear-first'; o.bindMode = T.DetachedBindMode; o.bind(bones, none); o.frustumCulled = false; o.boundingSphere = new T.Sphere(); o.renderOrder = 8 + i * .1; o.userData.first = true; o.visible = false; scene.add(o); return o; });
+  const parts = [first, skin].map((m, i) => { const o = new T.SkinnedMesh(shared.g, m); o.name = i ? 'spirit-bear' : 'spirit-bear-first'; o.bindMode = T.DetachedBindMode; o.bind(bones, none); o.frustumCulled = false; o.boundingSphere = new T.Sphere(); o.renderOrder = 8 + i * .1; o.userData.first = true; o.visible = false; scene.add(o); return o; });
   root.name = 'spirit-bear-joints'; scene.add(root);
   const now = { al: [-.5, .5, -.8], ar: [-.5, .5, -.8], lean: 0, twist: 0, nod: 0, look: 0, jaw: 0 }, P = { x: 0, y: 0, z: 0 }, q = new T.Vector3(), w = new T.Vector3(); let size = 0, on = false, t = 0, blow = null, side = 1, sink = 0;
   const to = (o, k, v, s) => { o[k] += (v - o[k]) * s; };
@@ -110,6 +112,7 @@ export function createSpirit(scene, { low = false } = {}) {
     paw(out, s) { return by[s > 0 ? 'fore_l' : 'fore_r'].localToWorld(out.set(0, -.95, .5)); },
     look(camera, foe = null, k = 1) { uniforms.thin.value = k; if (!on) return; spot(camera, uniforms.me.value, P.x, P.y, P.z, 1.8, .55, .6); uniforms.clear.value = foe?.tall > 3 ? .42 : .84; if (foe) spot(camera, uniforms.foe.value, foe.x, foe.y, foe.z, min(3.2, foe.tall * 1.15), clamp(foe.broad * 1.2, .5, 1.5), foe.tall > 3 ? .3 : .75); else uniforms.foe.value.set(0, 0, 0, 0); },
     clear() { on = false; size = 0; blow = null; for (const o of parts) o.visible = false; },
-    dispose() { for (const o of parts) o.removeFromParent(); root.removeFromParent(); bones.dispose(); paint.dispose(); first.dispose(); if (!--users) { shared.g.dispose(); shared = null; } },
+    colour: ramp => own.set(ramp), // whose bear it is: own_colour.js
+    dispose() { for (const o of parts) o.removeFromParent(); root.removeFromParent(); bones.dispose(); skin.dispose(); first.dispose(); if (!--users) { shared.g.dispose(); shared = null; } },
   };
 }

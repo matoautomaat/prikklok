@@ -31,7 +31,7 @@ export function createWalk({ C, w, beasts }) {
   }
   function mount(F, at, dt) { // before his figure is drawn
     const o = F.P.mates?.length ? all.get(key(F.P, 0)) : null; if (!F.ride || !o?.B?.body || w.look?.isWaiting?.(o.B.root)) { if (o) down(o); return false; }
-    if (!o.seat) { const c = { id: 'mate', ...F.P.mates[0] }; o.seat = createRide({ store: { state: { creatures: [c], team: { walk: [c.id] } } }, p: F.p, X: F.X, C, pack: () => ({ at: () => o.B, ride: () => true }) }); if (!o.seat.start()) { down(o); return false; } }
+    if (!o.seat) { const c = { id: 'mate', ...F.P.mates[0] }; o.seat = createRide({ store: { state: { creatures: [c], team: { walk: [c.id] } } }, p: F.p, X: F.X, C, fx: w.fx, pack: () => ({ at: () => o.B, ride: () => true }) }); if (!o.seat.start()) { down(o); return false; } }
     o.x = at.x; o.y = at.y; o.z = at.z; o.yaw = at.yaw; o.v = 0; o.go = false; o.lazy = 0; o.say = ''; o.B.lookAt(null); o.seat.pose(at, dt); return o.seat.on;
   }
   return {

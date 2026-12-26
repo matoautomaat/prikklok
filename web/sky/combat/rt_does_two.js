@@ -12,7 +12,7 @@ const ease = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
 export function refusedTwo(F, id, s, within) {
   if (id < 47) return '';
   const h = F.hero, p = F.player;
-  if (s.gear === 'shield' && !F.stats.shield && F.stats.who !== 'bo' /* he throws his wok */ || s.gear === 'close' && !CLOSE.has(F.stats.family)) return 'gear';
+  if (s.gear === 'close' && !CLOSE.has(F.stats.family)) return 'gear';
   if (id === 50 && h.thrown || id === 52 && h.edge) return 'again';
   if (s.whole && (h.hover || p.ground === false || p.ground === null)) return 'air';
   if (s.whole && !within(F, disc(p, s.reach), 1).length) return 'far';

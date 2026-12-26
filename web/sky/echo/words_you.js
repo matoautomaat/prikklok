@@ -1,6 +1,6 @@
 // ECHO ISLES: the words of the pages Jij, Krachten and Tas. One list, so nobody writes a word twice. [English, Chinese]
 export const WORDS = {
-  'tab.you': ['You', '角色'], 'tab.skills': ['Skills', '技能'], 'tab.bag': ['Bag', '背包'], 'tab.set': ['Settings', '设置'],
+  'tab.you': ['Equipment', '装备'], 'tab.skills': ['Skills', '技能'], 'tab.bag': ['Bag', '背包'], 'tab.set': ['Settings', '设置'],
   'you.gear': ['Gear', '装备'], 'you.wear': ['Clothes', '服装'], 'you.hands': ['In your hands', '手持'], 'you.four': ['Your three skills with {w}', '{w}的三个技能'],
   'you.empty': ['Still empty', '空'], 'you.rest': ['in bag', '在包里'], 'you.two': ['Two hands', '双手'], 'you.one': ['One hand', '单手'],
   'you.twoShield': ['Two hands · your shield rests in your bag', '双手 · 盾牌收在包里'], 'you.oneShield': ['One hand · goes with a shield', '单手 · 可持盾'],
@@ -13,7 +13,7 @@ export const WORDS = {
   'sk.hold': ['Take {w}', '换上{w}'], 'sk.wait': ['Opens soon', '稍后开放'], 'sk.again': ['Once more', '重播'], 'sk.try': ['Try it on the straw figure', '去稻草人处试试'],
   'need.magic': ['Staff or book', '需法杖或书'], 'need.blade': ['Sword, katana or two blades', '需剑、武士刀或双刃'], 'need.melee': ['For close combat', '需近战武器'], 'need.shield': ['Sword and shield', '需剑与盾'], 'need.bow': ['With a bow', '需弓'],
   'need.any': ['With any weapon', '任何武器'], 'bag.stuff': ['Materials', '材料'], 'bag.use': ['To use', '消耗品'], 'bag.dear': ['Special', '特别'], 'bag.light': ['Light it', '点亮'], 'bag.give': ['Give to a friend', '喂给伙伴'],
-  'kind.sword': ['sword', '剑'], 'kind.greatsword': ['great sword', '巨剑'], 'kind.dual': ['two blades', '双刃'], 'kind.katana': ['katana', '武士刀'], 'kind.spear': ['spear', '长枪'], 'kind.staff': ['staff', '法杖'], 'kind.bow': ['bow', '弓'], 'kind.hammer': ['hammer', '战锤'], 'kind.gauntlets': ['gauntlets', '拳套'], 'kind.book': ['book', '魔法书'],
+  'kind.sword': ['sword', '剑'], 'kind.greatsword': ['great sword', '巨剑'], 'kind.dual': ['two blades', '双刃'], 'kind.katana': ['katana', '武士刀'], 'kind.spear': ['spear', '长枪'], 'kind.staff': ['staff', '法杖'], 'kind.bow': ['bow', '弓'], 'kind.hammer': ['hammer', '战锤'], 'kind.gauntlets': ['gauntlets', '拳套'], 'kind.book': ['book', '魔法书'], 'kind.wand': ['wand', '魔杖'],
   'up.level': ['Level {n} · 1 point', '{n} 级 · 1 点'],
   // the page Krachten (TREE)
   'sk.level': ['Level {n}', '{n} 级'],
@@ -22,7 +22,7 @@ export const WORDS = {
   'sk.one': ['You carry one ultimate at most.', '终极技能最多带一个。'], 'up.go': ['Improve', '强化'], 'up.c': ['Charges', '储存次数'], 'up.c.now': ['{n} at once', '同时 {n} 次'], 'up.r': ['Stronger', '威力'], 'up.f': ['Faster', '充能'], 'up.f.now': ['ready after {n} hits', '命中 {n} 次充满'],
   'up.e': ['Added element', '附加元素'], 'up.e.none': ['Choose fire or lightning', '选择火或雷'], 'up.e.one.fire': ['Add fire to it', '附加火'], 'up.e.one.lightning': ['Add lightning to it', '附加雷'], 'up.fire': ['Fire', '火'], 'up.lightning': ['Lightning', '雷'], 'up.e.fire': ['Fire: whom you hit keeps burning', '火：命中后持续灼烧'], 'up.e.lightning': ['Lightning: jumps to a second animal', '雷：跳向第二只'],
   'up.e.ward.fire': ['Fire shield: who strikes you burns', '火盾：攻击你的会燃烧'], 'up.e.ward.lightning': ['Lightning shield: strikes back', '雷盾：反击攻击者'],
-  'sk.win1': ['Or win once more with this skill', '或用它再胜 1 次'], 'sk.sets': ['Saved sets', '已存方案'], 'sk.set': ['Set {n}', '方案 {n}'],
+  'sk.win1': ['Or win once more with this skill', '或用它再胜 1 次'], 'sk.sets': ['Each weapon keeps its own bar. Ready-made ones:', '每种武器各有自己的技能栏。现成方案：'], 'sk.set': ['Set {n}', '方案 {n}'],
   'need.heavy': ['With a great sword, spear or hammer', '需巨剑、长枪或战锤'], 'need.light': ['With a sword, katana, two blades or fists', '需剑、武士刀、双刃或拳套'],
   'stat.charge': ['Charge from striking', '攻击充能'], 'stat.guard': ['Shield', '护盾'], 'stat.calm': ['Charge after a perfect dodge', '完美闪避充能'], 'stat.start': ['Charge at the start', '开场充能'],
   'gift.hand': ['Every strike lands harder.', '每次攻击更有力。'], 'gift.wrist': ['You strike faster in a row.', '连击更快。'], 'gift.swing': ['Critical hits are heavier and you stagger less.', '暴击更重，也更不易被打断。'],
@@ -47,7 +47,15 @@ export const WORDS = {
   'how.touch1': ['The big button jumps, and strikes when there is something to fight. The round one beside it slides or dodges, the way you walk. It is grey until you can dodge again; keep it pressed for a high jump. Drag to turn the view. Tap an animal to choose it.', '大按钮平时跳跃，附近有对手时变为攻击。旁边的圆按钮滑行，或朝行走方向闪避；变灰时要稍等才能再次闪避，按住可高跳。拖动旋转视角，点动物可选为目标。'],
   'how.touch2': ['Your blows charge your spells. Sparkling is ready: tap, or drag to aim and further to cancel.', '每次命中都会为技能充能，闪亮即可使用：点击施放，拖动瞄准，拖得更远则取消。'],
   'how.keys1': ['WASD walks · left click, J or space strikes · 1 2 3 spells · Shift with a direction dodges, kept pressed it jumps high · drag right turns the view. Nothing to fight: space jumps, Shift slides.', 'WASD 移动 · 左键、J 或空格攻击 · 1 2 3 技能 · Shift 加方向闪避，按住可高跳 · 按住右键拖动旋转视角。附近没有对手时，空格跳跃，Shift 滑行。'],
-  'how.keys2': ['Tab chooses another target · Q holds it · I opens You, K your skills.', 'Tab 切换目标 · Q 锁定 · I 打开角色，K 打开技能。'],
+  'how.keys2': ['Tab chooses another target · Q holds it · I opens Equipment, K your skills.', 'Tab 切换目标 · Q 锁定 · I 打开角色，K 打开技能。'],
   'quest.0': ['Defeat Raijin, north-west of the crystal temple.', '击败水晶神殿西北的雷神。'], 'quest.1': ['Challenge the Iron Sovereign in the same place.', '在同一地点挑战钢铁君主。'], 'quest.3': ['You have defeated the Iron Sovereign. His powers are yours too now.', '你战胜了钢铁君主，他的力量也属于你了。'],
+  // the two pages apart: Equipment and Skills
+  'you.hint': ['Tap a place beside you to change what you wear.', '点击两侧的格子更换装备。'], 'you.kinds': ['Show one kind of weapon', '只看一种武器'],
+  'sk.bar': ['Your three skills in a fight', '战斗中的三个技能'], 'sk.pick.basic': ['Basic skills', '基础技能'], 'sk.pick.medium': ['Medium skills', '进阶技能'], 'sk.pick.ultimate': ['Ultimate skills', '终极技能'],
+  'sk.tree': ['Skill tree', '技能树'], 'sk.lv': ['Lv {n}', '{n}级'], 'sk.in': ['in your bar', '已装入'], 'sk.here': ['Put here', '放在这里'], 'sk.out': ['Take out', '取下'], 'sk.look': ['See this skill', '查看技能'],
+  'sk.odd': ['{w} fills this place for now.', '目前由{w}暂代此格。'], 'sk.odd1': ['Your first one comes at level {n}. {w} fills this place until then.', '{n} 级解锁第一个，在此之前由{w}暂代。'],
+  'sk.put.ok': ['{w} is in your bar.', '{w}已装入。'], 'sk.instead': ['{w} takes its place: you always carry three.', '{w}已补上：始终携带三个技能。'], 'sk.dmg': ['Damage', '伤害'], 'sk.charges': ['Charges', '储存'],
+  'sk.own': ['Own colour with {w}', '{w}使用时有专属色彩'], 'sk.own.you': ['Your own colour', '你的专属色彩'],
+  'el.lightning': ['Lightning', '雷'], 'el.fire': ['Fire', '火'], 'el.wind': ['Wind', '风'], 'el.ice': ['Ice', '冰'], 'el.gravity': ['Gravity', '重力'], 'el.shadow': ['Shadow', '影'], 'el.physical': ['Strength', '力'], 'el.light': ['Light', '光'], 'el.water': ['Water', '水'],
 };
 export const say = (zh, k, o = {}) => (WORDS[k]?.[zh ? 1 : 0] || k).replace(/\{(\w+)\}/g, (_, q) => o[q] ?? '');

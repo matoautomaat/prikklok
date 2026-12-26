@@ -2,7 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
-import { createYou, wearing, changes, listFor, handsArt, LEFT, RIGHT } from '../../web/sky/echo/you.js';
+import { kindSign } from '../../web/sky/echo/kind_art.js';
+import { createYou, wearing, changes, listFor, scoreOf, handsArt, LEFT, RIGHT } from '../../web/sky/echo/you.js';
 import { createBag, STUFF, SHELVES } from '../../web/sky/echo/bag.js';
 import { createSettings } from '../../web/sky/echo/settings.js';
 import { say } from '../../web/sky/echo/words_you.js';
@@ -33,7 +34,7 @@ test('one hand or two: a big weapon lets the shield rest, and the shield comes b
   const W = world(), P = createYou(W.ctx), shield = all.find(i => ITEMS[i].slot === 'offhand'), staff = all.find(i => ITEMS[i].family === 'staff'); await W.ctx.send({ equip: 'sword2' }); await W.ctx.send({ equip: shield });
   P.open({ place: 'weapon' }); P.tap({ item: staff }); assert.match(P.around(), /is-rest[^>]*data-place="offhand"/); assert.match(bare(P.html()), /Two hands/); P.tap({ do: 'wear' }); await settle(); let h = heroOf(W.S); assert.equal(h.gear.weapon, staff); assert.equal(h.gear.offhand, shield, 'kept, not lost'); assert.equal(W.ctx.save.sword, 'sword2');
   P.open({ place: 'offhand' }); assert.equal(W.figures.at(-1).stats.family, 'sword', 'looking at the shield shows you with the sword that goes with it'); assert.equal(W.figures.at(-1).stats.shield, true); assert.match(P.html(), /data-do="wear"/); P.tap({ do: 'wear' }); await settle(); h = heroOf(W.S); assert.equal(h.gear.weapon, 'sword2', 'the sword you had before'); assert.equal(h.gear.offhand, shield); assert.doesNotMatch(P.around(), /is-rest/);
-  P.open({ place: 'helmet' }); const html = P.html(); assert.ok(P.item && P.item === html.match(/data-item="(\w+)" aria-pressed="true"/)[1]); assert.notEqual(handsArt(true), handsArt(false, true)); for (const f of Object.keys(HANDS)) assert.equal(canShield(f), f === 'sword');
+  P.open({ place: 'helmet' }); const html = P.html(); assert.ok(P.item && P.item === html.match(/data-item="(\w+)" aria-pressed="true"/)[1]); assert.notEqual(handsArt(true), handsArt(false, true)); for (const f of Object.keys(HANDS)) assert.equal(canShield(f), f === 'sword' || f === 'wand');
 });
 test('new, favourite, taking apart, bringing back', async () => {
   const W = world(), P = createYou(W.ctx), id = 'staff1'; W.ctx.save.seen = all.filter(i => i !== id); assert.equal(P.dot(), true); P.open({}); assert.match(P.around(), /data-place="weapon"[^>]*>(?:(?!<button).)*you-dot/); P.open({ place: 'weapon' }); P.tap({ item: id }); assert.match(P.html(), /you-dot/); P.back(); assert.equal(P.dot(), false, 'seen');
@@ -52,6 +53,14 @@ test('the workshop: better in three steps, make what you never had, and one thin
 test('comparing: the same numbers as the rules, at most three, biggest first', () => {
   const h = world().ctx.hero(); for (const id of all) { const n = wearing(h, id), d = changes(statsOf(h), statsOf(n)); assert.ok(d.length <= 3); for (const [k, v, q] of d) assert.ok(Math.abs(v - q - statsOf(h)[k]) < 1e-9); } assert.deepEqual([...LEFT, ...RIGHT].sort(), Object.keys(SLOTS).sort()); assert.equal(h.bag.length, all.length, 'the one you look at stays as it was');
   const L = listFor(h, 'ring2'); assert.ok(L.length && L.every(i => ITEMS[i].slot === 'ring'));
+});
+test('the signs above your weapons: how many of each, one tap filters, the next shows all again; nothing about skills', () => {
+  const W = world(), P = createYou(W.ctx), ids = () => [...P.html().matchAll(/data-item="(\w+)"/g)].map(m => m[1]), kinds = [...new Set(all.filter(i => ITEMS[i].slot === 'weapon').map(i => ITEMS[i].family))]; P.open({ place: 'weapon' }); const s = P.html(), n = ids().length;
+  assert.deepEqual([...s.matchAll(/data-kind="(\w+)"/g)].map(m => m[1]).sort(), kinds.sort()); for (const k of kinds) { assert.ok(kindSign(k), k); P.tap({ kind: k }); assert.ok(ids().length && ids().every(i => ITEMS[i].family === k), k); assert.equal(ITEMS[P.item].family, k, 'you see one of that kind'); assert.match(P.html(), new RegExp(`data-kind="${k}" aria-pressed="true"[^]*?<small>${ids().length}</small>`)); P.tap({ kind: k }); assert.equal(ids().length, n); }
+  assert.equal(W.sent.length, 0); assert.equal(new Set(kinds.map(kindSign)).size, kinds.length, 'no two alike'); P.open({ place: 'weapon', kind: 'bow' }); assert.equal(P.only, 'bow'); P.open({ place: 'helmet' }); assert.doesNotMatch(P.html(), /data-kind/); P.open({}); assert.doesNotMatch(P.html() + s, /data-skill|you-four|you-with/);
+});
+test('the best first, and an arrow up or down beside what you wear', () => {
+  const W = world(), P = createYou(W.ctx), h = W.ctx.hero(), L = listFor(h, 'helmet'), G = listFor(h, 'weapon'); for (let i = 1; i < L.length; i++) assert.ok(scoreOf(h, L[i - 1]) >= scoreOf(h, L[i]) - 1e-6); for (let i = 1; i < G.length; i++) assert.ok(ITEMS[G[i - 1]].rarity >= ITEMS[G[i]].rarity); P.open({ place: 'weapon' }); assert.equal(P.html().match(/data-item="(\w+)"/)[1], h.gear.weapon, 'what you wear in front'); for (const [, id, rest] of P.html().matchAll(/data-item="(\w+)"([^]*?)<\/button>/g)) { const w = h.gear.weapon, d = ITEMS[id].family === ITEMS[w].family ? scoreOf(h, id) - scoreOf(h, w) : ITEMS[id].rarity - ITEMS[w].rarity; if (id === h.gear.weapon) assert.match(rest, /you-ok/); else if (Math.abs(d) > 1e-6) assert.match(rest, d > 0 ? /you-arrow up/ : /you-arrow down/, id); }
 });
 test('a refusal changes nothing, and an old save without the new fields opens', async () => {
   const W = world(); W.ctx.send = async () => false; const P = createYou(W.ctx), was = JSON.stringify(heroOf(W.S)); P.open({ place: 'weapon', item: 'axe1' in ITEMS ? 'axe1' : 'staff1' }); P.tap({ do: 'wear' }); await settle(); assert.equal(JSON.stringify(heroOf(W.S)), was);
