@@ -56,8 +56,8 @@ export function createRun(X, { land, busy, state, eira = her, filmOf = film_ }) 
     if (!B || doing && (f.mode === 'cage' || f.mode === 'hide')) return; if (f.mode !== 'follow') { const from = f.from; put(f, 'follow', from); f.follow.start(from); f.from = null; if (f.held) f.follow.hold(f.held); } if (left(f, s) <= TIRED) return goodbye(f); // follow.js says the words
   }
   // ------------------------------------------------------------ one button at a time
-  const N = {}; function offer(id, q, r, icon, label, name, use, up = 1.7) { const d = away(q); if (d > r || abs((q.y ?? me.y) - me.y) > up || near && near.d <= d) return; near = Object.assign(N, { id, d, x: q.x, y: q.y ?? me.y, z: q.z, icon, label, name, use: () => { if (doing || busy()) return; doing = true; Promise.resolve(use()).catch(e => console.warn('sky: snow', e?.message)).finally(() => { doing = false; }); } }); }
-  const who = () => word(isStanding(state(), now()) ? 'name' : 'cage_name'), sorry = r => ui.say(X.t(['slow', 'network'].includes(r.why) ? 'say.offline' : 'say.later'), { icon: 'offline' });
+  const N = {}; function offer(id, q, r, icon, label, name, use, up = 1.7) { const d = away(q); if (d > r || abs((q.y ?? me.y) - me.y) > up || near && near.d <= d) return; near = Object.assign(N, { id, d, soft: id.startsWith('talk_'), x: q.x, y: q.y ?? me.y, z: q.z, icon, label, name, use: () => { if (doing || busy()) return; doing = true; Promise.resolve(use()).catch(e => console.warn('sky: snow', e?.message)).finally(() => { doing = false; }); } }); }
+  const who = () => word(isStanding(state(), now()) ? 'name' : state().e ? 'girl_name' : 'cage_name'), sorry = r => ui.say(X.t(['slow', 'network'].includes(r.why) ? 'say.offline' : 'say.later'), { icon: 'offline' });
   const lines = async (B, l) => { for (const k of l) { if (gone) return; await K.say(B, k); } };
   async function along(f) { f.held = false; const yes = await K.ask(f.B, f.k === 'e' ? 'free_3' : 'pal_feather', ['b_follow', 'b_wait']); if (yes === false) { f.held = spot(f); f.follow.hold(f.held); } }
   const chat = { t: -1, i: 0 }; // what she remembers of her home, while you walk: at 0, 20 and 45 s; the place itself after 90 s
@@ -67,8 +67,8 @@ export function createRun(X, { land, busy, state, eira = her, filmOf = film_ }) 
     if (told(s.n + '.m') && !chat.here) return; const q = STEP[chat.i]; if (q && chat.t > q[0]) { chat.i++; K.say(f.B, q[1]); if (chat.i === 1) setTimeout(() => { if (!gone) note('goal_1', 'home'); }, 4500); } if (chat.t > 90 && !chat.goal) { chat.goal = true; goal(s); }
   }
   const goal = s => { tell(s.n + '.m'); tell('home'); note('goal_2', 'home'); };
-  function company(f, s) { // a word with who walks along
-    if (s[f.k] !== 1 || f.mode !== 'follow' || !f.B || f.bye || hypot(me.vx, me.vz) > .5) return;
+  let quiet = 0; function company(f, s) { // a word with who walks along: only when you stand still, and behind everything else (main.js: soft), or you could never sail with her
+    if (quiet < 1 || near && !near.soft || s[f.k] !== 1 || f.mode !== 'follow' || !f.B || f.bye) return;
     offer('talk_' + f.k, f.held || spot(f), 2.3, 'person', X.t('tl.talk'), f.k === 'e' ? who() : '', async () => { const yes = await K.ask(f.B, f.k === 'e' ? 'home_' + (chat.i % 3 + 1) : 'pal_pop', [f.held ? 'b_follow' : 'b_wait', 'b_again']); if (yes === true) { f.held = f.held ? false : spot(f); f.follow.hold(f.held || null); } else if (yes === false) { await lines(f.B, f.k === 'e' ? ['home_1', 'home_2', 'home_3'] : ['pal_feather']); if (f.k === 'e') goal(s); } });
   }
   // ------------------------------------------------------------ the mountain: the cage above the yard
@@ -76,6 +76,7 @@ export function createRun(X, { land, busy, state, eira = her, filmOf = film_ }) 
   function mountain(s, dt, still) {
     if (G.calm && !doing && away(PLACES.yard) > 40) G.calm = false; const d = away(PLACES.yard), cage = part('cage', (s.e === 0 || doing || G.open) && !isStanding(s, now()) && hold(d, 60, 'cage')), f = F.e; if (!cage) { if (f.mode === 'cage') drop(f); return; }
     if (s.key && !still && G.key === 0) { cage.fall?.(); note('key_drop', 'crystal'); setTimeout(() => { if (!gone && state().key) note('key_up', 'jump'); }, 4600); G.up = true; } if (!still || !s.key) G.key = s.key; if (!G.open) cage.set({ held: s.e === 0, key: s.key && !still ? 1 : 0, open: false }); cage.update(dt); if (s.e) return;
+    if (!still && !talk.on && d < 55 && f.mode === 'cage') part('song', true)?.far?.(d); // her hum, on the wind
     if (body(f, true) && !f.follow.on) put(f, 'cage', { ...cage.at, yaw: 1.57 }, d > 25 ? 'sit' : 'idle'); if (f.mode === 'cage' && d < 45) f.B.lookAt(me.x, me.y + 1.5, me.z);
     if (d < 34 && me.y > -3) tell('hint'); if (still) { if (!G.cry && parts.combat?.on && d < 20 && f.mode === 'cage') { G.cry = true; K.say(f.B, 'cage_fight'); } return; } G.cry = false;
     if (s.key) { if (!G.up && d < 26) { G.up = true; note('key_up', 'jump'); } } else if (!G.far && d < 30 && me.y < 6 && f.mode === 'cage') { G.far = true; K.say(f.B, 'cage_far'); }
@@ -101,23 +102,26 @@ export function createRun(X, { land, busy, state, eira = her, filmOf = film_ }) 
   function outside() { const q = PLACES.player; X.hop?.({ x: q.x, y: .05, z: q.z, yaw: Math.PI, quick: true }); }
   const within = () => Q.body && inFoot(me.x, me.z) && (me.y > 1 || K.solids.of(Q.body).some(s => s.kind === 'box' && abs(me.x - s.x) < s.hx && abs(me.z - s.z) < s.hz && me.y < s.y - .5 && me.y + 1 > s.y - s.h));
   function noCastle() { solid(false); P.castle?.dispose(); P.castle = null; Q.built = Q.making = false; }
+  async function unseen(c) { // the whole of it drawn far under the sea, so that the phone knows it before the first tower grows
+    if (!c.root) return; const y = c.root.position.y; c.root.position.y = y - 400; c.time(END); c.view('film'); for (let i = 0; i < 40 && !gone && P.castle === c; i++) { await nap(.1); if (i > 3 && !look.isWaiting?.(c.root)) break; } if (gone || P.castle !== c) return; c.time(-1); c.root.position.y = y;
+  }
   function palace(on) { // near you the whole of it, built in steps
     const c = P.castle ?? (on ? part('castle', true) : null); if (!c) return null; if (!on) { noCastle(); return null; }
-    if (!Q.making) { Q.making = true; c.time(-1); Promise.resolve(c.build()).then(() => { if (!gone && P.castle === c) Q.built = true; }).catch(e => { console.warn('sky: snow castle', e?.message); if (P.castle === c) { noCastle(); wait.castle = T + 15; } }); } return Q.built ? c : null;
+    if (!Q.making) { Q.making = true; c.time(-1); Promise.resolve(c.build()).then(() => (isStanding(state(), now()) ? 0 : unseen(c))).then(() => { if (!gone && P.castle === c) Q.built = true; }).catch(e => { console.warn('sky: snow castle', e?.message); if (P.castle === c) { noCastle(); wait.castle = T + 15; } }); } return Q.built ? c : null;
   }
   function coast(s, dt, still) {
     const up = isStanding(s, now()), d = away(H), o = away(PLACES.open), two = s.e === 2 && s.b === 2, L = part('land', true); part('far', true); if (up) Q.stood = s.until;
     if (Q.stood && !up && Q.melt < 0) { Q.stood = 0; if (P.castle || P.far) { Q.melt = 0; if (within()) outside(); solid(false); note('melt', 'home', 5200); } }
     const c = palace((up || two || Q.melt >= 0) && (hold(d, 70, 'castle') || scene)), far = P.far;
     if (Q.melt >= 0) { Q.melt += dt / MELT; c?.melt(clamp(Q.melt)); far?.melt(clamp(Q.melt)); if (Q.melt >= 1) { Q.melt = -1; far?.show(0); far?.melt(0); noCastle(); } }
-    if (c && !scene) { if (up) { c.time(END); c.lit(1); } else if (Q.melt < 0) c.time(-1); solid(up && !still); const i = up && Q.body ? c.inside(me.x, me.y, me.z) : 0; c.view(i > .5 ? 'in' : 'out'); }
-    if (far && !scene && Q.melt < 0) { const g = up ? null : friend(); far.time(END); far.lit(1); far.show(up ? (c ? 0 : 1) : g ? max(.12, clamp((d - 30) / 14)) : 0); heard(g, d, up, s); } c?.update(dt); far?.update?.(dt);
+    if (c && !scene) { if (up) { c.time(END); c.lit(1); } else if (Q.melt < 0) c.time(-1); solid(up && !still); const i = up && Q.body ? c.inside(me.x, me.y, me.z) : 0; c.view(i > .5 ? 'in' : 'out'); if (i > .5 && !still && !talk.on) part('song', true)?.far?.(hypot(me.x - H.x, me.z - H.z), 'box'); /* a music box in the hall */ }
+    if (far && !scene && Q.melt < 0) { const g = up ? null : friend(); far.time(END); far.lit(1); far.show(up ? (c ? 0 : 1) : g ? max(.12, clamp((d - 30) / 14)) : 0); heard(g, d); } far?.update?.(dt);
     L?.set({ stage: Q.melt >= 0 ? 'melt' : up ? 'castle' : 'bare', k: Q.melt >= 0 ? clamp(Q.melt) : 1 }); L?.glow(two && !up ? .8 : .16); L?.update(dt); if (L?.prints) for (const f of [F.e, F.b]) if (f.B && f.mode && d < 60) { const q = f.B.root.position; L.prints(f.k === 'e' ? 'eira' : 'pal', q.x, q.z, f.B.root.rotation.y, dt); } if (scene) return;
     for (const f of [F.e, F.b]) if (s[f.k] === 2) lives(f, s, up, c, o); else if (f.B && (f.mode === 'palace' || f.mode === 'home')) drop(f); /* gone with the ice */ if (still) return;
     if (d < 40 && s.e && !told('home')) tell('home'); const at_ = q => ({ ...q, y: undefined }), n = P.land?.figures?.tove, tv = PLACES.tove; if (!up && s.e < 2 && away(tv) < 3) offer('tove', at_(tv), 3, 'person', X.t('tl.talk'), '', async () => { tell('hint'); await talk.say(n?.P ?? voiceAt(tv), WORDS.hint_tove); });
     for (const f of [F.e, F.b]) if (s[f.k] === 1 && o < 12 && f.B && !f.home && !doing && !talk.asks) arrive(f);
     if (up) { offer('replay', at_(PLACES.lantern), 2.6, 'note', word('b_replay'), '', () => show(true)); if (Q.after >= 0) after(dt); }
-    else if (two && !talk.asks && Q.built) { if (o < 8 && Q.said < 1 && !talk.on) { Q.said = 1; lines(F.e.B, ['both_1', 'both_2']); } offer('rise', at_(PLACES.open), 8, 'note', word('b_rise'), word('cage_name'), rise); }
+    else if (two && !talk.asks && Q.built) { if (o < 8 && Q.said < 1 && !talk.on) { Q.said = 1; lines(F.e.B, ['both_1', 'both_2']); } if (o < 12 && (Q.load = (Q.load ?? 0) - dt) <= 0) { Q.load = 20; part('song', true) ? P.song.load?.() : Q.load = .5; } offer('rise', at_(PLACES.open), 8, 'note', word('b_rise'), who(), rise); }
     for (const f of [F.e, F.b]) if (s[f.k] === 2 && f.mode === 'home' && f.B && !(two && !up)) offer('home_' + f.k, f.B.root.position, 2.4, 'person', X.t('tl.talk'), f.k === 'e' ? who() : '', () => atHome(f, up));
   }
   const voiceAt = q => ({ on: true, x: q.x, y: q.y, z: q.z, at: () => ({ x: q.x, y: q.y + 1.6, z: q.z }) });
@@ -143,25 +147,27 @@ export function createRun(X, { land, busy, state, eira = her, filmOf = film_ }) 
     song ??= await ready(); if (!free_() || !Q.built || !song || !F.e.B || !F.b.B) return; const createFilm = await filmOf(); if (!free_()) return; talk.stop();
     await X.show(async () => { scene = true; parts.ride?.stop?.(); parts.pack?.aside?.(); /* nobody else in the lens */ solid(false); outside(); for (const f of [F.e, F.b]) { f.mode = 'film'; f.follow.stop(); f.B.fade(1); } rags(F.e, true); K.hush(true); X.feel?.tick?.(20); film = createFilm(K, { castle: P.castle, far: P.far?.rough ? null : P.far, land: P.land, eira: F.e.B, pal: F.b.B, cover: F.e.cover, song }); try { return await film.play({ again }); } finally { done(); } }, END + 24);
   }
-  function done() { if (!scene) return; const f = film; film = null; f?.dispose(); K.night(0); K.hush(false); scene = false; if (gone) return; for (const f of [F.e, F.b]) f.mode = ''; rags(F.e, false); Q.after = 0; }
+  function done() { if (!scene) return; const f = film; film = null; f?.dispose(); P.song?.free?.(); K.night(0); K.hush(false); scene = false; if (gone) return; for (const f of [F.e, F.b]) f.mode = ''; rags(F.e, false); Q.after = 0; }
   function after(dt) { Q.after += dt; if (Q.after > 5 && !talk.on) { Q.after = -1; note('after_2', 'home', 5200); } }
   // ------------------------------------------------------------ a friend has one: from far, and his song on the wind
   function friend() { let b = null; const t = now(); for (const [, f] of parts.friends?.figs || []) { const z = f.P?.castle; if (z && z[0] > t && (!b || z[0] > b.z[0])) b = { z, name: f.P.name }; } if (b && Q.friend !== b.name) { Q.friend = b.name; note('friend', 'home', 4200, b); } return b; }
-  function heard(g, d) { const t = g ? (now() - g.z[1]) / 1000 : END, on = t >= 0 && t < END - 1; if (on && !Q.far) { Q.far = true; const s = part('song', true); if (!s) { Q.far = false; return; } Promise.resolve(s.load()).then(() => { if (!gone && !scene && Q.far) s.play({ from: (now() - g.z[1]) / 1000 }); }).catch(() => {}); } if (Q.far) { P.song?.far(d); if (!on) { Q.far = false; P.song?.stop(); } } }
+  function heard(g, d) { const t = g ? (now() - g.z[1]) / 1000 : END, on = t >= 0 && t < END - 1; if (on && d < 90) part('song', true)?.far?.(d, 'friend', t); }
 
   function lens(dt) { // between the walls of ice
     const i = land === 'skerry' && Q.body && !scene ? P.castle.inside(me.x, me.y, me.z) : 0; if (i > .01 || indoors > .01) { indoors += (i - indoors) * min(1, dt * 4); if (indoors < .02 && !i) { indoors = 0; cam.indoors = 0; cam.walls = null; Q.own = false; } else { cam.indoors = indoors; cam.walls = Q.walls; Q.own = true; } }
     view = i > .5 ? { dist: 3, up: 1.5 } : land === 'peak' && state().key && !busy() && me.y > 1 && away(PLACES.yard) < 17 ? { dist: 7, up: 2.2 } : null;
   }
+  function sky() { const k = land === 'peak' && P.cage && !scene && !busy() ? P.cage.sky || 0 : 0; if (k || Q.sky) { cam.sky = k; Q.sky = k > 0; } } // from the road the lens looks up at her
   return {
     get near() { return near; }, get view() { return view; }, get run() { return scene || land === 'skerry' && inFoot(me.x, me.z) || land === 'peak' && state().key === 1 && away(PLACES.yard) < 18; }, get her() { return !!F.e.B && F.e.mode !== 'cage'; }, get level() { return Q.body ? me.y : 0; }, get film() { return film; }, get calm() { return G.calm; }, get parts() { return P; }, get figures() { return F; }, get solids() { return [...bodies.values()].flat(); }, K, places: PLACES,
     fell() { G.key ??= 0; P.cage?.swing?.(1); }, stop() { talk.stop(); film?.skip(); done(); },
     update(dt) {
-      if (gone) return; T += dt; near = null; const s = state(), still = !scene && busy(); talk.update(dt); if (fought && !still && within()) outside(); fought = still && !!parts.combat?.on;
+      if (gone) return; T += dt; near = null; quiet = hypot(me.vx, me.vz) > .5 ? 0 : quiet + dt; const s = state(), still = !scene && busy(); talk.update(dt); if (fought && !still && within()) outside(); fought = still && !!parts.combat?.on;
       if (land !== 'skerry' || s.e === 1) follows(F.e, s, dt, still || scene); if (land !== 'skerry' || s.b === 1) follows(F.b, s, dt, still || scene); if (land === 'peak') mountain(s, dt, still); else if (land === 'isles') wood(s, dt, still); else if (land === 'skerry') coast(s, dt, still);
       if (!scene) for (const f of [F.e, F.b]) { if (f.B && f.mode === 'follow') f.follow.update(dt); if (f.k === 'b' && f.B) f.B.quiet = !!(talk.on || talk.asks || doing); if (f.B && !f.mode && !doing && !f.coming && !(land === 'isles' && s.b === 0)) drop(f); }
-      for (const f of [F.e, F.b]) { f.B?.update(dt); f.cover?.update(dt); } memories(F.e, s, dt, still || scene); if (!still && !scene && !doing && !talk.asks) { company(F.e, s); company(F.b, s); } if (doing || talk.asks || scene || still) near = null; film?.update?.(dt); lens(dt);
+      for (const f of [F.e, F.b]) { f.B?.update(dt); f.cover?.update(dt); } memories(F.e, s, dt, still || scene); if (!still && !scene && !doing && !talk.asks) { company(F.e, s); company(F.b, s); } if (doing || talk.asks || scene || still) near = null; film?.update?.(dt); lens(dt); sky();
     },
-    dispose() { if (gone) return; for (const f of [F.e, F.b]) if (state()[f.k] === 1) count(f); film?.dispose(); if (scene) { K.night(0); K.hush(false); scene = false; } gone = true; talk.dispose(); for (const f of [F.e, F.b]) drop(f); for (const k in P) { P[k]?.dispose(); P[k] = null; } for (const id of [...bodies.keys()]) K.solids.drop(id); if (Q.own) { cam.indoors = 0; cam.walls = null; } },
+    late(dt) { if (!gone) P.castle?.update(dt); }, // after the camera has moved: what looks away from it is not drawn
+    dispose() { if (gone) return; if (Q.sky) cam.sky = 0; for (const f of [F.e, F.b]) if (state()[f.k] === 1) count(f); film?.dispose(); if (scene) { K.night(0); K.hush(false); scene = false; } gone = true; talk.dispose(); for (const f of [F.e, F.b]) drop(f); for (const k in P) { P[k]?.dispose(); P[k] = null; } for (const id of [...bodies.keys()]) K.solids.drop(id); if (Q.own) { cam.indoors = 0; cam.walls = null; } },
   };
 }

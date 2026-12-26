@@ -49,7 +49,7 @@ test('stopped in the middle of anything: nothing stays behind', async () => {
   const W = stand('skerry', HOME2, { at: [-54, 0, -20] }); assert.ok(await W.go(90, () => W.run.near?.id === 'rise')); W.run.near.use(); assert.ok(await W.go(30, () => W.run.film?.on)); W.end(); await new Promise(r => later(r, 60)); assert.equal(W.C.solids.length, W.solids); assert.equal(W.S.w.scene.children.length, W.scene);
 });
 test('a friend has one: you see it from far, never as something to stand on', async () => {
-  const figs = new Map([['x', { P: { name: 'An', castle: [T0 + DAY / 2, T0 - 200 * M] } }]]), W = stand('skerry', {}, { at: [0, 0, 40], others: { friends: { figs } } }); await W.go(4); assert.ok(W.run.parts.far.calls > 0); assert.equal(W.run.solids.length, LAND); assert.ok(W.G.said.some(q => q.includes('An'))); figs.clear(); await W.go(1); assert.equal(W.run.parts.far.calls, 0); W.end();
+  const figs = new Map([['x', { P: { name: 'An', castle: [T0 + DAY / 2, T0 - 200 * M] } }]]), W = stand('skerry', {}, { at: [0, 0, 40], others: { friends: { figs } } }); assert.ok(await W.go(20, () => W.run.parts.far?.calls > 0 && W.run.solids.length)); await W.go(1); assert.equal(W.run.solids.length, LAND); assert.ok(W.G.said.some(q => q.includes('An'))); figs.clear(); await W.go(1); assert.equal(W.run.parts.far.calls, 0); W.end();
 });
 test('what a friend says about it: two whole numbers of today, or nothing', () => {
   const n = 1.8e12, ok = [n + DAY, n]; assert.deepEqual(cleanCastle(ok, n), ok); for (const z of [null, 'x', [n], ['a', 'b'], [n + DAY, NaN], [n - 1, n - DAY], [n + 2 * DAY, n], [n + DAY, n + 9e5], [n + DAY, n - 2 * DAY], [-1, -1], [n + 1.5, n], Array(100).fill(n), { 0: n, 1: n, length: 2 }]) assert.equal(cleanCastle(z, n), null, JSON.stringify(z)?.slice(0, 60));
@@ -61,4 +61,15 @@ test('the first file is small and fetches the rest only when you are near', asyn
 test('the story book: her empty page says where to look and never her name; the others stay plain paper', async () => {
   const { createStory, HINT } = await import('../../web/sky/echo/tales/book.js'), { TALES } = await import('../../web/sky/echo/rules/tales.js'); assert.deepEqual(Object.keys(HINT), ['ice']); let page = null; const ui = { layer: () => (page = node()) }, S = createStory({ ui, t: Object.assign(k => k, { of: l => l[0] }), store: { state: {} }, told: () => false });
   for (const q of TALES) { S.open(q.id); assert.equal(page.innerHTML.includes('in a cage'), q.id === 'ice', q.id); assert.ok(!page.innerHTML.includes(q.title[0]) && !/Eira/.test(page.innerHTML), q.id); }
+});
+test('with her beside you a boat, a door or a find goes first: her word is soft, only when you stand still, and only when nothing of the story is there', async () => {
+  const W = stand('peak', { e: 1, el: 400, ea: T0, t0: T0 }, { at: [20, 0, 30] }); await W.go(4); W.me.vx = 2; await W.go(.5); assert.equal(W.run.near, null, 'not while you walk'); W.me.vx = 0; await W.go(.5); assert.equal(W.run.near, null, 'not at once'); await W.go(1.5); if (W.run.near) { assert.equal(W.run.near.id, 'talk_e'); assert.equal(W.run.near.soft, true); assert.equal(W.run.near.name, WORDS.girl_name[0], 'no longer in the cage'); } else assert.fail('no word with her'); W.end();
+  const C = stand('peak', { key: 1 }, { at: [PLACES.ledge.x, 11.3, PLACES.ledge.z] }); assert.ok(await C.go(20, () => C.run.near?.id === 'open')); assert.equal(C.run.near.soft, false); C.end();
+  const main = (await import('node:fs')).readFileSync('web/sky/main.js', 'utf8'); assert.match(main, /sn\.soft \? 2 : -2\.6/); assert.ok(main.indexOf("living_('snow')") > 0 && main.indexOf("living_('snow')") < main.indexOf('for (const k of Object.keys(FILES))'), 'the girl in the cage is there before the fight can begin');
+});
+test('from the road the lens looks up at her, never in a fight, and it lets go', async () => {
+  const W = stand('peak', {}, { at: [-34, 0, -14] }); assert.ok(await W.go(20, () => W.X.cam.sky > .2)); W.G.busy = true; await W.go(.2); assert.equal(W.X.cam.sky, 0); W.G.busy = false; await W.go(.2); assert.ok(W.X.cam.sky > .2); W.end(); assert.equal(W.X.cam.sky, 0);
+});
+test('no grass under the palace: the circle of the coast, and main.js keeps it beside the trodden earth', async () => {
+  const l = courses.skerry.bare; assert.match((await import('node:fs')).readFileSync('web/sky/main.js', 'utf8'), /c\.bare = \[\.\.\.\(c\.bare \|\| \[\]\), /); for (const [x, z] of [[-9, -10], [9, -10], [-13, 8], [13, 8], [0, 20]]) assert.ok(l.some(b => Math.hypot(H.x + x - b.x, H.z + z - b.z) < b.r), x + ',' + z);
 });

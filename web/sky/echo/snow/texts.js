@@ -5,6 +5,7 @@ export const WORDS = {
   hint_tove: ['My sister is gone. She never came back over the snow. The fishermen talk of a cage in the sky, above a bull.', '我姐姐不见了，再没从雪地回来。渔夫们说，牛将的头顶上，天上挂着一只笼子。'],
   hint_nets: ['No frost on the nets for weeks. Nobody hums on the snow any more.', '渔网好久没结霜了，雪地上也没人哼歌了。'],
   cage_name: ['The girl in the cage', '笼中的姑娘'],
+  girl_name: ['The girl', '姑娘'],
   cage_far: ['Up here! Please, be careful of him!', '我在上面！小心他！'],
   cage_fight: ['Do not look at me. Look at him!', '别看我，看着他！'],
   key_drop: ['He dropped a key of ice. It is still cold.', '他掉了一把冰钥匙，还是冷的。'],

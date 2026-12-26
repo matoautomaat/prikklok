@@ -9,6 +9,6 @@ export const PLACES = {
   yard: at('peak', -68, -14, 0, { r: 15 }), cage: at('peak', ...AT.cage, 11.5), ledge: at('peak', -77.58, -8.4, 11.3),
   hide: at('isles', ...AT.hide, -2.4), trail: [[-36, 13], [-41, 14.5], [-48, 13], [-54, 12], [-60, 14], [-65, 9], [-66, 2], [-66, -5], [-66, -10]].map(([x, z]) => at('isles', x, z, -2.4)),
 };
-export const FOOT = { x: 24, z: 26 }; // the footprint: |local x| and |local z| up to here. Nobody starts a fight in it
+export const FOOT = { x: 30, z: 26 }; // the footprint: |local x| and |local z| up to here. Nobody starts a fight in it
 export const local = (x, z) => [x - H.x, z - H.z], world = (x, z) => [x + H.x, z + H.z];
 export const inFoot = (x, z) => Math.abs(x - H.x) <= FOOT.x && Math.abs(z - H.z) <= FOOT.z;
