@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { PerspectiveCamera } from '../../web/vendor/three-0.188.0/three-wok.min.js';
+import { PerspectiveCamera, Vector3 } from '../../web/vendor/three-0.188.0/three-wok.min.js';
 import { createCamera } from '../../web/sky/camera.js';
 import { combatFraming } from '../../web/sky/combat/framing.js';
 import { giantLens, hidden } from '../../web/sky/combat/view_giant_cam.js';
@@ -29,4 +29,10 @@ for (const [name, aspect] of [['lying', 844 / 390], ['upright', 390 / 844]]) {
 test('what still stands before you opens round you, only in your own picture and only until the fight ends', () => {
   const skin = readFileSync(new URL('../../web/sky/echo/beasts/_skin.js', import.meta.url), 'utf8'), view = readFileSync(new URL('../../web/sky/combat/view_giant.js', import.meta.url), 'utf8');
   assert.match(skin, /ebHole\.w > 0\.0 && ebP\.z < ebHole\.w/); assert.match(view, /const h = cam && B\.body\.mat\.eb/); assert.match(view, /for \(const h of open_\) h\.w = 0/);
+});
+test('upright, running along a wall that keeps the lens at two metres: you stay well inside the picture', () => {
+  const camera = new PerspectiveCamera(50, 390 / 844, .2, 900), cam = createCamera(camera), lens = giantLens(camera, cam), view = combatFraming(), v = new Vector3();
+  const p = { ...me, x: 0, z: 0, vx: 5 }; let worst = 0; cam.yaw = 0;
+  for (let i = 0; i < 300; i++) { p.x += 5 * DT; lens.round(view, DT, C, p, .5, 8, false, []); lens.aim(view, DT, 8, 7, false, p); view.dist = 2; cam.yaw = 0; cam.view = view; cam.follow(p, DT, { C, still: true }); camera.updateMatrixWorld(true); v.set(p.x, .95, p.z).project(camera); if (i > 120) worst = Math.max(worst, Math.abs(v.x)); }
+  assert.ok(worst < .85, 'at ' + worst.toFixed(2) + ' of half the picture');
 });
