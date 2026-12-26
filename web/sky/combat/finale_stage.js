@@ -1,4 +1,4 @@
-// THE EMPTY STAGE of a long film (finale.js): the real giant, and you if you like, without the island round them. Used by finale_37.js, finale_40.js and finale_47.js.
+// THE EMPTY STAGE of a long film (finale.js): the real giant, and you if you like, without the island round them. Used by finale_37.js, finale_40.js and finale_59.js.
 //   const stage = openStage(S, 37, { me: true, bones(B) {} })     in make(); bones: after your pose, to lift you; stage.close() in dispose(); stage.step() first of all in step()
 // After it a shot on 'space' counts like one on 'foe' (the feet of the giant, z towards you, 1 = a seventh of its height), always with +x on the same side, and S.space
 // lies on those numbers too: what you build there stands round the giant. The giant and you are lit by the lamps of the island, so nothing is compiled anew.
@@ -7,7 +7,7 @@ import { BONES } from './spell_pose.js';
 const FAR = 1 << 21, HIGH = 400 /* the stage lies so far above the island, so no dust of the one hangs in the other */, q = new T.Quaternion(), q2 = new T.Quaternion(), e = new T.Euler(), c = new T.Vector3(), d = new T.Vector3();
 
 export function openStage(S, id, { me = false, bones = null } = {}) {
-  BONES.finale = (B, a, t, w, q) => { if (a.t < 1) a.t = 1; /* the pose of the film counts from here on: at 0 the body keeps the last one of the fight */ a.yaw = S.me.yaw; bones?.(B, a, t, w, q); };
+  BONES.finale = (B, a, t, w, q) => { a.yaw = S.me.yaw; bones?.(B, a, t, w, q); };
   const K = S.kit, to = S.to, f = S.foe, G = S.space, was = new Map(), lamps = [];
   const high = () => (S.def.shots.find(s => S.t < s.to) || S.def.shots.at(-1)).on === 'space' ? HIGH : 0; // on the island the same numbers and S.space lie round the real place
   S.to = (on, x, y, z, out) => { if (on !== 'space') return to(on, x, y, z, out); const s = S.sideways; S.sideways = -1; try { to('foe', x, y, z, out); out.y += high(); return out; } finally { S.sideways = s; } };
