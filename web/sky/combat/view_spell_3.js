@@ -1,14 +1,14 @@
-// The last six: 23 Hemels schild · 43 Maanader · 29 Krachtveld · 44 Stiltevijver · 45 Mistvos · 46 Hartlied.
-// Pictures: view_spell_3_still (44, 23), _flow (43, 29), _friends (45, 46). Here: how your body moves with them.
+// Five spells: 23 Hemels schild · 43 Maanader · 29 Krachtveld · 45 Mistvos · 46 Hartlied.
+// Pictures: view_spell_3_still (23), _flow (43, 29), _friends (45, 46). Here: how your body moves with them.
 import { drain, gust } from './view_spell_3_flow.js';
-import { still, ward } from './view_spell_3_still.js';
+import { ward } from './view_spell_3_still.js';
 import { fox, heart } from './view_spell_3_friends.js';
 import { POSE, BONES, LASTING } from './spell_pose.js';
 import { smooth, mix, clamp } from './spell_kit.js';
 const { sin, exp } = Math, T = 1 / 60;
-const PARTS = { 23: ward, 43: drain, 29: gust, 44: still, 45: fox, 46: heart };
+const PARTS = { 23: ward, 43: drain, 29: gust, 45: fox, 46: heart };
 
-export default { ids: [23, 43, 29, 44, 45, 46], make(kit) {
+export default { ids: [23, 43, 29, 45, 46], make(kit) {
   const it = {}; for (const id in PARTS) it[id] = PARTS[id](kit); const all = Object.values(it);
   return { event(ev) { it[ev.skill]?.event(ev); }, step(F, dt) { for (const p of all) p.step(dt); }, clear() { for (const p of all) p.clear(); }, dispose() { for (const p of all) p.dispose?.(); } };
 } };
@@ -38,13 +38,6 @@ POSE[29] = (row, a, t) => {
   set(row, [-1.9, .3, -1.35, .05, 1, 0, -.2, 0, 0, .2, .12, 1.35, .05, 1], smooth((t - c + 2 * T) / (3 * T)));
   set(row, REST, smooth((t - c - 5 * T) / (5 * T)));
 };
-
-// 44: a flat hand comes down as if there was water, and stays.
-POSE[44] = (row, a, t) => {
-  set(row, [-1.6, -.2, -1.2, -.6, .5, -.3, -.02, 0, 0, .02, 0, .2, .5, .9], smooth(t / (3 * T)));
-  set(row, [-1.6, -.35, -1.25, -.62, .55, -.42, .3, .02, 0, .22, .06, .16, -.42, .96], smooth((t - 2.5 * T) / (5.5 * T)));
-};
-BONES[44] = (B, a, t, w, q) => { if (B.fingers_l) q.align(B.hand_l, B.fingers_l.position, q.V.set(-.05, .12, 1), w); };
 
 // 45: you point at the ground beside you, bent over it; then your hand lifts it up.
 POSE[45] = (row, a, t) => {

@@ -1,4 +1,4 @@
-// The sounds of 23, 43, 29, 44, 45 and 46. All from formulas; tools: sound_spells.js.
+// The sounds of 23, 43, 29, 45 and 46. All from formulas; tools: sound_spells.js.
 import { wave, air, grain, fall } from './sound_spells.js';
 const { sin, exp, min, max, PI, abs } = Math, TAU = PI * 2;
 const on = (t, s = .004) => t > 0 ? min(1, t / s) : 0;
@@ -11,7 +11,7 @@ const yap = (t, f, s, r) => { if (t < 0 || t > .16) return 0; const u = t / .16,
 
 let song = null;
 export default {
-  ids: [23, 43, 29, 44, 45, 46],
+  ids: [23, 43, 29, 45, 46],
   make: {
     23: {
       draw: () => wave(.42, t =>  .4 * sin(TAU * (620 * t + 300 * t * t * t / .09)) * on(t, .03) * max(0, 1 - t / .36) + glass(1568, t - .24, 11) * .6, .34),
@@ -29,11 +29,6 @@ export default {
       gather: () => { const r = grain(292); return wave(.14, (t, s) => air(s, r, .3, .1) * (t / .14) ** 2, .3, .004); },
       thud: () => { const r = grain(293); return wave(.34, (t, s) => .9 * fall(170, 52, 22, t) * exp(-t * 14) + .5 * air(s, r, .3, .06) * exp(-t * 26), .8); },
       wall: () => { const r = grain(294); return wave(.42, (t, s) => .9 * fall(240, 74, 26, t) * exp(-t * 13) + .5 * sin(TAU * 390 * t) * exp(-t * 36) + (r() > .995 ? .35 * exp(-t * 8) : 0) + .5 * air(s, r, .5, .1) * exp(-t * 30), .9); },
-    },
-    44: { // a bell under water, a slow breath of it for as long as it lasts, a drop at the end
-      bell: () => wave(2.4, t => on(t, .012) * (.6 * sin(TAU * 196 * t + .7 * sin(TAU * .9 * t)) * exp(-t * 1.5) + .34 * sin(TAU * 294.6 * t) * exp(-t * 2.2) + .2 * sin(TAU * 523 * t) * exp(-t * 4.5) + .3 * sin(TAU * 98 * t) * exp(-t * 1.8)), .8, .2),
-      tock: () => wave(.2, t => on(t, .003) * (.7 * sin(TAU * 392 * t) * exp(-t * 30) + .25 * sin(TAU * 1046 * t) * exp(-t * 60)), .3),
-      drop: () => wave(.7, t => on(t, .003) * (.8 * sin(TAU * (520 * t + 900 * t * t * exp(-t * 9))) * exp(-t * 11)) + .4 * on(t - .16) * sin(TAU * 740 * t) * exp(-max(0, t - .16) * 14), .6),
     },
     45: {
       rings: () => { const r = grain(451); return wave(.6, (t, s) => { let v = 0; for (let i = 0; i < 3; i++) { const q = t - .1 - i * .09; v += glass([523, 659, 880][i], q, 8) * .5; } return v + .35 * air(s, r, .25 + .4 * t, .1) * sin(PI * min(1, t / .55)); }, .45); },
@@ -57,7 +52,6 @@ export default {
         if (s === 'pulse') S.play(23, 'ping', .35 + min(.3, (ev.amount || 0) / 60), { rate: .96 + .1 * Math.random() }); break;
       case 43: if (s === 'pulse') { const up = 2 ** (min(9, ev.n - 1) / 12); S.play(43, 'pull', .42, { rate: up }); S.play(43, 'drop', .5, { lag: .26, rate: up }); } if (s === 'break') S.play(43, 'snap', .5); break;
       case 29: if (s === 'wind') S.play(29, 'gather', .5); if (s === 'start') S.play(29, 'push', .48, { rate: 1.12 - .06 * r }); if (s === 'land') S.play(29, ev.wall ? 'wall' : 'thud', .38, { rate: .94 + .14 * Math.random() }); break;
-      case 44: if (s === 'start') S.play(44, 'bell', .75, { rate: 1.06 - .04 * r }); if (s === 'pulse' && ev.left > 0 && ev.left < 4) S.play(44, 'tock', .5); if (s === 'end') S.play(44, 'drop', .6); break;
       case 45: { const size = 1.22 - .11 * r; if (s === 'wind') S.play(45, 'rings', .55, { rate: .9 + size * .15 }); if (s === 'start') S.play(45, 'bark', .6, { rate: size }); if (s === 'pulse') S.play(45, 'nip', .5, { rate: size }); if (s === 'land') S.play(45, 'bark', .3, { rate: size * 1.15 }); if (s === 'peak') S.play(45, 'rings', .5, { rate: 1.2 }); if (s === 'end') S.play(45, 'far', .55, { rate: size }); break; }
       case 46: if (s === 'wind') song = { next: 0, n: 0 }; if (s === 'break') { song = null; S.play(46, 'loose', .4); } if (s === 'land') S.play(46, 'high', .18, { rate: 1.5 }); if (s === 'end') { song = null; if (!ev.calm) S.play(46, 'twice', .45, { rate: .84 }); }
         if (s === 'peak') { song = null; S.play(46, ev.no ? 'knock' : ev.calm ? 'low' : 'turn', ev.no ? .6 : .6); } break;

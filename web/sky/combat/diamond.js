@@ -32,7 +32,6 @@ export function stateOf(F, id) {
   else if (id === 1 && h.storm) { out.on = true; out.ring = left(h.storm); }
   else if (id === 19 && h.cloud) { out.on = true; out.ring = left(h.cloud); out.dots = h.cloud.left; }
   else if (id === 40 && h.rage) { out.on = true; out.ring = left(h.rage); }
-  else if (id === 44 && h.still) { out.on = true; out.ring = left(h.still); }
   else if (id === 41 || id === 45) {
     const kind = id === 41 ? 'blade' : 'fox', mine = (F.aids || []).filter(q => q.kind === kind);
     if (mine.length) {
