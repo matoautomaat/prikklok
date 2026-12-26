@@ -8,7 +8,7 @@
 //     regions [{ key, x, z, r, mood, name: [en, zh], light, sound }]      passes [{ key, from, to, x, z, r, name }]: where you go from one to the other
 //     roads   [{ from, to, w, pts }]        mark  { key, x, z, h, name }  the one thing you see from everywhere      mains [{ key, x, z }]
 //     moved   [{ key, from: [x, z], r, to: [x, z] }]   an old piece that lies somewhere else now: everything on it goes along, and so do old saves
-//   High ground of your own: K.land(...) as always; give it .vast = true when it is wider than about 60 m, then it too is light further on.
+//   High ground of your own: K.land(...) as always; pieces wider than 40 m (once C.big is set) are light further on by themselves; .vast = false keeps one whole.
 //   B.at(x, z) the ground   B.go(key, x, z) -> [x, z]  where an old spot of that piece lies   B.regionAt(x, z)   B.blend(x, z) -> [{ region, k }], together 1
 //   settle(C, was)          where somebody who was saved at `was` stands now: { x, y, z, yaw }, never in the air, in rock or in water
 import { Math } from '../combat/rt_exact.js'; // the same last digit on every phone and on the service

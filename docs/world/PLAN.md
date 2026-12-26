@@ -113,7 +113,7 @@ big.update(me);  big.dispose();
 ```
 
 When your land goes over to the big form:
-1. `places/<land>.js` calls `bigLand` instead of its own `K.land`, `turtle` and `harbour`. Move your old pieces with `B.go`. Without `mid` and `wharf` the start and quay lie 108 m further south (size 3). The rim of the shell is pressed low by itself (`rim` in `turtle()`; a land that calls `turtle()` without bigLand gives `rim: .43` at size 3), so you look out over it.
+1. `places/<land>.js` calls `bigLand` instead of its own `K.land`, `turtle` and `harbour`. Move your old pieces with `B.go`. Without `mid` and `wharf` the start and quay lie 108 m further south (size 3). The rim of the shell is pressed low by itself (`rim` in `turtle()`; a land that calls `turtle()` without bigLand gives `rim: .43` at size 3), so you look out over it. On a big land (`C.big`) every piece of ground wider than 40 m and every water wider than 24 m has a near and a far form per tile of 24 m by itself; `.vast = false` keeps a piece whole.
 2. Put `size: 3` in the line of your land in `HERD` (`places/turtle.js`): then its turtle is 1.7 times as large in the sky of the other lands.
 3. Give `C.seed` (`WORLD`) a new number, run `node tests/echo/copy.mjs`.
 4. `NODE_PATH=$(npm root -g) node tests/sky/big/page.cjs <land> low <folder> real` counts your real land along the roads of `layout.mjs`.
