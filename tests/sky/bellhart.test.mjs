@@ -14,14 +14,14 @@ import { HUNT_VERSION } from '../../web/sky/combat/profile_version.js';
 import { OPEN_GIANTS } from '../../supabase/functions/echo/server.js';
 import { GONE, KNEE, SILENT, TOLL } from '../../web/sky/combat/rt_bellhart.js';
 import { contains } from '../../web/sky/combat/rt_space.js';
-import { PEOPLE, human } from './bellhart_people.mjs';
+import { load } from './tools/hunt-giants.mjs';
 
 const id = 'bellhart', C = makeCourse(), g = C.guards.find(q => q.id === id), code = c => e => e.code === c;
 const at = (away = 0) => { const s = lairSpot(g), d = Math.hypot(g.stand.x - s.x, g.stand.z - s.z), k = away ? away / d : 1; return Object.assign(newRunner('me'), { x: s.x + (g.stand.x - s.x) * k, y: g.stand.y, z: s.z + (g.stand.z - s.z) * k, yaw: g.stand.yaw, ground: true }); };
 async function account({ level = 25, team = false } = {}) {
   const db = memoryDb(), core = createCore(db, undefined, async () => ({ ...engine })); let n = 0;
   const s = { t: 1760000000000, state: emptyState(), db, async do(action, args = {}) {
-    s.t += action === 'huntEnd' ? 121000 : 50; s.last = JSON.parse(JSON.stringify({ rid: 'hart-' + ++n, ...args }));
+    s.t += action === 'huntEnd' ? 181000 : 50 /* three acts last longer than two minutes */; s.last = JSON.parse(JSON.stringify({ rid: 'hart-' + ++n, ...args }));
     const out = await core.run({ staff: 'me', action, args: s.last, now: s.t, roll: s.roll ?? .1 }); s.state = applyAnswer(s.state, out); return out;
   } };
   await s.do('start', { species: 'porsela' }); await s.do('hero', { enter: true });
@@ -41,6 +41,8 @@ export function play(d, { fight = true, careful = .86, every = 16, skills = fals
   return d.F;
 }
 
+// HARDER (the owner, 25-12): a win takes somebody who minds the floor too. The good player of tools/hunt-giants.mjs, on the ticket of the service.
+const H = await load(), win = d => { H.fight(id, 'good', { seed: 1, given: d }); return d.F; };
 test('it is no part of the five of the dark mountain, and it only fights in real time', async () => {
   assert.ok(!GIANTS.some(q => q.id === id)); assert.equal(GIANT[id].level, 25); assert.ok(OPEN_GIANTS.includes(id));
   const s = await account(); await assert.rejects(ask(s), code('far')); await s.do('lair', { id });
@@ -49,12 +51,12 @@ test('it is no part of the five of the dark mountain, and it only fights in real
 });
 
 test('a win: the service sees the same fight, the core of the bell comes with every win, the prize once', async () => {
-  const s = await account(), before = s.state.hero.dust || 0, d = await begin(s), F = play(d); assert.equal(F.result, 'win', JSON.stringify([F.frame, F.primary.hp, F.hero.hp, F.primary.phase]));
+  const s = await account(), before = s.state.hero.dust || 0, d = await begin(s), F = win(d); assert.equal(F.result, 'win', JSON.stringify([F.frame, F.primary.hp, F.hero.hp, F.primary.phase]));
   const a = await d.finish(), sent = s.last; assert.ok(a.won && a.first && a.loot, JSON.stringify(a)); assert.equal(a.core, GIANT[id].core); assert.ok(a.dust >= a.core); assert.equal(s.state.giants[id].n, 1); assert.ok((s.state.hero.dust || 0) >= before + a.core);
   const dust = s.state.hero.dust, again = await s.do('huntEnd', { ...sent, rid: 'once-more' }); assert.ok(again.again); assert.equal(s.state.hero.dust, dust); assert.equal(s.state.giants[id].n, 1);
 });
 test('its wings: only the service gives them, once, however often the same win is sent; not for a loss', async () => {
-  const s = await account(), d = await begin(s); play(d); assert.equal(d.F.result, 'win'); s.roll = .01; const a = await d.finish(), sent = s.last; assert.equal(a.trophy, 'sundown'); assert.deepEqual(s.state.owned.wear, ['sundown']);
+  const s = await account(), d = await begin(s); win(d); assert.equal(d.F.result, 'win'); s.roll = .01; const a = await d.finish(), sent = s.last; assert.equal(a.trophy, 'sundown'); assert.deepEqual(s.state.owned.wear, ['sundown']);
   for (const rid of ['again-1', 'again-2', 'again-3']) assert.ok((await s.do('huntEnd', { ...sent, rid })).again); assert.deepEqual(s.state.owned.wear, ['sundown']);
   const l = await account(), e = await begin(l); play(e, { fight: false }); assert.equal(e.F.result, 'lose'); l.roll = 0; const b = await e.finish(); assert.ok(!b.won && !b.trophy); assert.ok(!l.state.owned?.wear?.length);
 });
@@ -77,10 +79,7 @@ test('its blows: under the raised side you are safe, the line of the rush stands
   const third = T.ids.filter(q => q[0] === 3).map(q => q[1]); third.forEach((k, i) => { if (k === 'gore' && third[i + 1]) assert.equal(third[i + 1], 'stomp', JSON.stringify(third)); });
 });
 
-test('an ordinary phone player wins well inside the two minutes, a slow one sometimes (the owner, 25-12: giants have to be hard)', async () => {
-  // 24 seeds, not 6: any change of rounding moves the luck. An ordinary player lost 2 of 24 and a slow one 12 of 24 before the skill tree came in.
-  for (const [who, most] of [['normal', 2], ['slow', 14]]) { let lost = 0; for (let seed = 1; seed <= 24; seed++) { const s = await account(); s.t += seed * 977777; const F = human(await begin(s), { ...PEOPLE[who], seed }), sec = F.frame / 60; if (F.result !== 'win') { assert.equal(F.result, 'lose'); lost++; continue; } assert.ok(sec > 45 && sec < 105, who + ' ' + sec); } assert.ok(lost <= most, who + ' lost ' + lost); }
-});
+// How hard it is: tests/sky/autumn.test.mjs (three kinds of players, on the ticket of the service).
 test('in a fight no draught carries you off, and the stag never stands in its tower', async () => {
   const s = await account(); C.risen = true; const d = await begin(s), p = d.F.player, e = d.F.primary; assert.ok(C.lifts.length > 1 && C.lifts.every(l => !l.on(0)));
   let high = 0; for (let i = 0; i < 900 && !d.F.result; i++) { const a = Math.atan2(HOIST.x - p.x, HOIST.z - p.z), far = Math.hypot(HOIST.x - p.x, HOIST.z - p.z) > .4; d.advance({ x: far ? Math.sin(a) : 0, z: far ? Math.cos(a) : 0 }); d.F.hero.hp = d.F.hero.max; high = Math.max(high, p.y); assert.ok(Math.abs(e.x - e.home.x) >= 8 || e.z >= e.home.z - 11.51); }

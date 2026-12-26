@@ -11,6 +11,7 @@
 import { Math } from './rt_exact.js';
 import { DT, disc, dist, emit, lane, spot, turn, yawTo } from './rt_space.js';
 import { hurt } from './rt_hits.js';
+import { GAP } from './rt_autumn.js'; // AUTUMN
 
 const TAU = Math.PI * 2;
 export const BEAT = 1.05; // seconds between two times that the same floor hurts you
@@ -30,10 +31,23 @@ export const ACTS = {
     great: { id: 'wheel', phase: 3, first: 5, again: 20 },
   },
   empress: { // THE EMPRESS (rt_empress.js): venom that stays where two of her lines ended, venom along the edge, a hundred legs at once
-    life: 2.4, open: 1.7,
-    pools: { of: ['venom'], phase: 2, range: 1.9, sign: .85, life: 2.4, power: 9, element: 'poison' },
-    arena: { kind: 'rim', inner: 10.5, sign: 2.4, power: 11, element: 'poison' },
+    life: 2.65, open: 1.7,
+    pools: { of: ['venom'], phase: 2, range: 1.9, sign: .85, life: 2.4, power: 14, element: 'poison' },
+    arena: { kind: 'rim', inner: 10.5, sign: 2.4, power: 15, element: 'poison' },
     great: { id: 'hundred', phase: 3, first: 6, again: 21 },
+  },
+  // AUTUMN (rt_autumn.js)
+  bellhart: { // the line it ran goes on humming; the great bell that swings over the shelf; everything rings, twice
+    life: 2.2, open: 1.6,
+    trail: { of: ['gore'], phase: 2, width: 2, sign: .4, life: 6, power: 30, element: 'lightning' },
+    arena: { kind: 'swing', range: 2.5, reach: 8.4, every: 7, sign: 2.2, power: 37, element: 'lightning' },
+    great: { id: 'knell', phase: 3, first: 6, again: 13 },
+  },
+  plough: { // the furrow it ran stays open; two of them lie across the grove; roots all round
+    life: 2.5, open: 1.6,
+    trail: { of: ['furrow'], phase: 2, width: 2.1, sign: .4, life: 4.4, power: 26, element: 'physical' },
+    arena: { kind: 'field', range: 21, width: 1.7, apart: 3.7, sign: 1.7, life: 6.5, power: 30, element: 'physical' },
+    great: { id: 'harvest', phase: 3, first: 4, again: 13 },
   },
 };
 // The slices of a great blow that stay free. n: how many, angle: how wide each, turn: radians a second while it lasts, last: seconds it lasts
@@ -41,6 +55,7 @@ export const GREAT = {
   embers: { n: 3, angle: .86 },
   wheel: { n: 3, angle: 1.24, turn: .5, last: 5.6 },
   hundred: { n: 3, angle: .84 }, // THE EMPRESS
+  knell: { n: 3, angle: GAP.knell }, harvest: { n: 4, angle: GAP.harvest }, // AUTUMN
 };
 export const actsOf = e => ACTS[e?.boss];
 export const great = id => GREAT[id];
@@ -82,13 +97,17 @@ export function act(F, e) {
 function arena(F, e) {
   const o = actsOf(e).arena, y = yardOf(e), at = { x: y.x, y: e.home.y, z: y.z };
   if (o.kind === 'rim') Object.assign(lay(F, e, { ...disc(at, 26), kind: 'ring', inner: o.inner }, { ...o, id: 'rim' }, 'arena'), { arena: true });
+  else if (o.kind === 'swing') { const s = lay(F, e, disc(spot(at, Math.PI / 2, -o.reach), o.range), { ...o, id: 'swing' }, 'arena'); Object.assign(s, { arena: true, mid: at, way: Math.PI / 2, reach: o.reach, every: o.every }); } // AUTUMN
+  else if (o.kind === 'field') { e.plot = (e.plot || 0) + 1; const yaw = (e.plot % 2) * Math.PI / 2; for (const k of [-1, 1]) Object.assign(lay(F, e, lane(spot(spot(at, yaw, -o.range / 2), yaw + Math.PI / 2, k * o.apart), yaw, o.range, o.width), { ...o, id: 'field' }, 'arena'), { arena: true }); } // AUTUMN
   else { const a = yawTo(at, F.player) + Math.PI, s = lay(F, e, disc(spot(at, a, o.round), o.range), { ...o, id: 'cloud' }, 'arena'); Object.assign(s, { arena: true, mid: at, way: a }); }
 }
+// Where the bell is that swings to and fro: it hangs still at one end until its sign is over.
+export const swung = s => spot(s.mid, s.way, -s.reach * Math.cos(TAU / s.every * Math.max(0, s.t - s.at)));
 // Is it time for the great blow? Then that one, and nothing else.
 export function greatNow(F, e) { const g = actsOf(e)?.great; return g && e.phase === g.phase && e.great <= 0 ? { from: 0, to: 30, tag: 'H', open: Math.round(actsOf(e).open * 60), great: true, steps: [{ id: g.id, heavy: true, ticks: 0, gap: 0 }] } : null; }
 // The great blow begins: the wandering cloud makes room for it. Where are its gaps? Never right where you stand, never further than half a slice away.
 export function openings(F, e, q) {
-  const g = GREAT[q.id]; if (!g) return null; e.great = actsOf(e)?.great.again ?? 20; sweep(F, e, actsOf(e)?.arena.kind === 'cloud');
+  const g = GREAT[q.id]; if (!g) return null; e.great = actsOf(e)?.great.again ?? 20; sweep(F, e, actsOf(e)?.arena.kind !== 'rim');
   const step = TAU / g.n, off = step * (.3 + .4 * F.rand()); q.side = F.rand() < .5 ? -1 : 1; q.last = g.last || 0;
   return { yaw: turn(yawTo(e, F.player) + off), angle: g.angle, n: g.n };
 }
@@ -99,12 +118,13 @@ export function perils(F, e) {
   const A = actsOf(e); if (!A) return;
   if (!e.hp || F.result) { sweep(F, e); return; }
   if (e.phase === A.great.phase && e.great > 0) e.great -= DT;
-  if (e.phase === 3 && A.arena.kind === 'cloud' && !e.lies?.length && !(e.string?.great)) arena(F, e); // it comes back after the great blow
+  if (e.phase === 3 && A.arena.kind !== 'rim' && !e.lies?.length && !(e.string?.great) && !(e.mute?.r > 0)) arena(F, e); // it comes back after the great blow. AUTUMN: not while that bell lies on the floor
   if (!e.lies?.length) return;
   const h = F.hero;
   for (const s of e.lies) {
     s.t += DT; s.progress = Math.min(1, s.t / s.at);
-    if (s.mid) { const o = A.arena, q = spot(s.mid, s.way + o.speed * s.t, o.round); s.x = q.x; s.z = q.z; }
+    if (s.reach) { const q = swung(s); s.x = q.x; s.z = q.z; } // AUTUMN
+    else if (s.mid) { const o = A.arena, q = spot(s.mid, s.way + o.speed * s.t, o.round); s.x = q.x; s.z = q.z; }
     if (s.t + 1e-8 < s.at) continue;
     s.started = true;
     if (s.t >= s.at + s.life) { out(F, s); continue; }
