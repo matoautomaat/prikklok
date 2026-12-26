@@ -10,7 +10,7 @@ import { worth } from '../../web/sky/combat/rt_demon_boss.js';
 import { dist, spot, yawTo } from '../../web/sky/combat/rt_space.js';
 import { hall, trail } from './demons_hall.mjs';
 
-const IDS = 'wickimp wickblister wickcantor wickslag wicktoller wicklamp wickpurse wickwarden wicktwin wickkite knell ozmarel vhorrak vesper'.split(' ');
+const IDS = 'wickimp wickblister wickcantor wickslag wicktoller wicklamp wickpurse wickwarden wicktwin wickkite knell ozmarel vhorrak vesper halberdier wickcrawl wickstilt'.split(' ');
 const count = (F, type) => F.seen.filter(v => v.type === type).length;
 
 test('the demons can be looked up, but nobody who goes through a list meets them', () => {
