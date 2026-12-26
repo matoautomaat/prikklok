@@ -12,6 +12,7 @@ import { Math } from './rt_exact.js';
 import { DT, disc, dist, emit, lane, spot, turn, yawTo } from './rt_space.js';
 import { hurt } from './rt_hits.js';
 import { GAP } from './rt_autumn.js'; // AUTUMN
+import { GAP as WAYS } from './rt_mountain.js'; // MOUNTAIN
 
 const TAU = Math.PI * 2;
 export const BEAT = 1.05; // seconds between two times that the same floor hurts you
@@ -49,6 +50,13 @@ export const ACTS = {
     arena: { kind: 'field', range: 21, width: 1.7, apart: 3.7, sign: 1.7, life: 6.5, power: 30, element: 'physical' },
     great: { id: 'harvest', phase: 3, first: 4, again: 13 },
   },
+  // MOUNTAIN (rt_mountain.js)
+  krakel: { // shards stay where its hail fell; the roof over you is loose; the roof comes down, and then the beams
+    life: 2.35, open: 1.6,
+    pools: { of: ['hail'], phase: 2, range: 1.7, sign: .4, life: 5, power: 14, element: 'physical' },
+    arena: { kind: 'loose', range: 1.8, sign: 1.5, life: 1.1, power: 13, element: 'physical' },
+    great: { id: 'cavein', phase: 3, first: 5, again: 13 },
+  },
 };
 // The slices of a great blow that stay free. n: how many, angle: how wide each, turn: radians a second while it lasts, last: seconds it lasts
 export const GREAT = {
@@ -56,6 +64,7 @@ export const GREAT = {
   wheel: { n: 3, angle: 1.24, turn: .5, last: 5.6 },
   hundred: { n: 3, angle: .84 }, // THE EMPRESS
   knell: { n: 3, angle: GAP.knell }, harvest: { n: 4, angle: GAP.harvest }, // AUTUMN
+  cavein: { n: 3, angle: WAYS.cavein }, // MOUNTAIN
 };
 export const actsOf = e => ACTS[e?.boss];
 export const great = id => GREAT[id];
@@ -99,6 +108,7 @@ function arena(F, e) {
   if (o.kind === 'rim') Object.assign(lay(F, e, { ...disc(at, 26), kind: 'ring', inner: o.inner }, { ...o, id: 'rim' }, 'arena'), { arena: true });
   else if (o.kind === 'swing') { const s = lay(F, e, disc(spot(at, Math.PI / 2, -o.reach), o.range), { ...o, id: 'swing' }, 'arena'); Object.assign(s, { arena: true, mid: at, way: Math.PI / 2, reach: o.reach, every: o.every }); } // AUTUMN
   else if (o.kind === 'field') { e.plot = (e.plot || 0) + 1; const yaw = (e.plot % 2) * Math.PI / 2; for (const k of [-1, 1]) Object.assign(lay(F, e, lane(spot(spot(at, yaw, -o.range / 2), yaw + Math.PI / 2, k * o.apart), yaw, o.range, o.width), { ...o, id: 'field' }, 'arena'), { arena: true }); } // AUTUMN
+  else if (o.kind === 'loose') { const p = F.player, g = F.floor(p.x, p.z, p.y); Object.assign(lay(F, e, disc({ x: p.x, y: Number.isFinite(g) ? g : p.y, z: p.z }, o.range), { ...o, id: 'loose' }, 'arena'), { arena: true }); } // MOUNTAIN
   else { const a = yawTo(at, F.player) + Math.PI, s = lay(F, e, disc(spot(at, a, o.round), o.range), { ...o, id: 'cloud' }, 'arena'); Object.assign(s, { arena: true, mid: at, way: a }); }
 }
 // Where the bell is that swings to and fro: it hangs still at one end until its sign is over.

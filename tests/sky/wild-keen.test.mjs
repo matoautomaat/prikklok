@@ -2,8 +2,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load, sum } from './tools/wild-lands.mjs';
-import { KEEN, TEMPER, LEAVE, behind, forceOn, heavyOf, keen, mostOn, paceOf, turned } from '../../web/sky/combat/rt_keen.js';
+import { KEEN, TEMPER, LEAVE, START, behind, forceOn, heavyOf, keen, mostOn, paceOf, roomFor, turned } from '../../web/sky/combat/rt_keen.js';
 import { placeOpen } from '../../web/sky/combat/profile_open.js';
+import { SPACE, clash } from '../../web/sky/combat/rt_brain.js';
 import { weightOf } from '../../web/sky/combat/rt_beat.js';
 import { wildsAt } from '../../web/sky/echo/rules/wilds.js';
 import { newRunner, floorAt } from '../../web/sky/sim.js';
@@ -18,21 +19,21 @@ test('it grows with the level; not for the first ones, giants, helpers, practice
   for (const e of [{ level: 1 }, { level: 2 }]) { assert.equal(forceOn(F(1), e), 1); assert.equal(paceOf(F(1), e), 1); assert.equal(heavyOf(F(1), e), 1); }
   for (const more of [{ boss: 'nian' }, { helper: true }, { dummy: true }, { drill: true }, { life: 1 }]) { const e = { level: 20, ...more }; assert.equal(keen(F(20), e), null); assert.equal(forceOn(F(20), e), 1); assert.equal(mostOn(F(20), e), Infinity); }
   const at = (mine, foe, more) => forceOn(F(mine), { level: foe, species: 'bambas', ...more });
-  assert.ok(at(8, 8) > at(5, 5) && at(12, 12) > at(8, 8)); assert.ok(at(12, 17) > at(12, 14) && at(12, 14) > at(12, 12)); assert.ok(at(12, 12, { pack: 3 }) < at(12, 12)); assert.ok(at(12, 5) >= 1);
+  assert.ok(at(8, 8) > at(5, 5) && at(12, 12) > at(8, 8)); for (const light of [true, false]) { const w = up => weightOf(F(12), { level: 12 + up, species: 'bambas', cue: { light } }); assert.ok(w(5) > w(2) && w(2) > w(0), 'the redder the harder, all of it together'); } assert.ok(at(12, 12, { pack: 3 }) < at(12, 12)); assert.ok(at(12, 5) >= 1);
   assert.ok(at(12, 17, { cue: { light: false } }) > at(12, 17, { cue: { light: true } }), 'the clear, heavy blow is the one to watch');
   for (const id in TEMPER) assert.ok(SPECIES.some(s => s.id === id), id);
 });
 test('one blow never takes your whole life, also not of a red one', () => {
-  assert.equal(mostOn(F(20), { level: 20 }), KEEN.blow[0] * 1000); assert.ok(mostOn(F(20), { level: 60 }) <= 751);
-  for (const above of [0, 5, 12]) { const s = row('careless', [6, 24], above, 2); assert.ok(s.most <= 77, `+${above}: ${s.most}% in one blow`); }
+  assert.equal(mostOn(F(20), { level: 20 }), KEEN.blow[0] * 1000); assert.ok(mostOn(F(20), { level: 60 }) <= 601);
+  for (const above of [0, 5, 12]) { const s = row('careless', [6, 24], above, 2); assert.ok(s.most <= 61, `+${above}: ${s.most}% in one blow`); }
 });
 test('an animal of your own level: won if you mind the signs, but it costs you something', () => {
   const first = row('normal', [3], 0), n = row('normal', [12, 20, 32], 0), g = row('good', [12, 20, 32], 0);
-  assert.ok(first.wins === 100 && first.left > 85, JSON.stringify(first)); assert.ok(n.wins >= 93 && n.left <= 80 && n.left >= 60, JSON.stringify(n)); assert.ok(g.wins >= 98 && g.left > n.left, JSON.stringify(g)); assert.ok(n.sec >= 10 && n.sec <= 20, JSON.stringify(n));
+  assert.ok(first.wins === 100 && first.left > 85, JSON.stringify(first)); assert.ok(n.wins >= 93 && n.left <= 70 && n.left >= 52, JSON.stringify(n)); assert.ok(g.wins >= 98 && g.left > n.left, JSON.stringify(g)); assert.ok(n.sec >= 10 && n.sec <= 20, JSON.stringify(n));
 });
 test('a red one, five levels above you: hard, not hopeless; careless players mostly lose', () => {
   const n = row('normal', [14, 20, 32], 5), g = row('good', [14, 20, 32], 5), c = row('careless', [14, 20, 32], 5), young = row('careless', [6, 9], 5);
-  assert.ok(n.wins >= 62 && n.wins <= 88, JSON.stringify(n)); assert.ok(g.wins >= 85, JSON.stringify(g)); assert.ok(c.wins <= 35, JSON.stringify(c)); assert.ok(young.wins <= 75, 'up to level 10 it still gives air: ' + JSON.stringify(young));
+  assert.ok(n.wins >= 62 && n.wins <= 88, JSON.stringify(n)); assert.ok(g.wins >= 85, JSON.stringify(g)); assert.ok(c.wins <= 35, JSON.stringify(c)); assert.ok(young.wins <= 85, 'up to level 10 it still gives air: ' + JSON.stringify(young));
 });
 test('whoever is losing gets air; whoever is ahead meets the whole animal', () => {
   const e = { level: 20, species: 'bambas', cue: { light: false } }, whole = forceOn(F(20), e), wait = paceOf(F(20), e);
@@ -67,4 +68,11 @@ test('walking away in a room: the stick away from it for four seconds without a 
   const b = room(); go(b, -1, 3); go(b, 1, 1); assert.equal(go(b, -1, 1.3), false); assert.equal(go(b, -1, .4), true);
   const c = room(); go(c, -1, 3.8); turned(c, { x: 0, z: -1, attack: true }); assert.equal(go(c, -1, 3.8), false);
   const d = room(); assert.equal(go(d, 0, 20), false, 'standing still is not leaving'); assert.equal(go({ ...room(), primary: { boss: 'nian', level: 14 } }, -1, 20), false, 'a giant has its own way');
+});
+test('a red one and its Echo do not end you before you saw what you met: no blow above 60 %, room between their big blows, nobody down in the first seconds', () => {
+  for (const level of [17, 25, 45]) assert.ok(mostOn({ ...F(level - 5), t: 9 }, { level }) <= 601); assert.ok(mostOn({ ...F(20, 1000, .2), t: 1 }, { level: 40 }) < 200, 'early it always leaves something'); assert.ok(mostOn({ ...F(20, 1000, .2), t: START + .1 }, { level: 40 }) > 200);
+  const a = { level: 25, hp: 9 }, b = { level: 25, hp: 9 }, G = big => ({ ...F(20), t: 5, warnings: [], blow: { e: b, t: 5, big } }); assert.ok(roomFor(F(20), a) >= .79); assert.equal(roomFor(F(20), { level: 20 }), 0); assert.equal(roomFor(F(20), { level: 25, life: 1 }), 0);
+  assert.equal(clash(G(false), a, [1]), false, 'two quick ones as always'); for (const [was, now] of [[true, false], [false, true]]) { assert.equal(clash(G(was), a, [1.1], now), true); assert.equal(clash(G(was), a, [1.25], now), false); }
+  assert.equal(clash(G(true), { level: 20, hp: 9 }, [SPACE + .1], true), false, 'at your own level nothing changes');
+  let lost = 0; for (const s of all) for (const level of [13, 20, 30]) for (const seed of [1, 2]) { const r = R.fight(s, 'clumsy', { level, above: 5, seed }); if (r.result === 'lose') { lost++; assert.ok(r.seconds >= START - .1, `${s} ${level}: ${r.seconds}`); } } assert.ok(lost > 20);
 });

@@ -8,7 +8,7 @@ import { go, rate, walk } from './rt_walk.js';
 import { notice, struck, stop } from './rt_habits.js';
 import { hart, strayed } from './rt_bellhart.js'; // BELLHART
 import { sker } from './rt_skerrok.js'; // SKERROK
-import { heavyOf, paceOf, turned } from './rt_keen.js'; // KEEN
+import { heavyOf, paceOf, roomFor, turned } from './rt_keen.js'; // KEEN
 export { rate };
 
 // drill: goes through its long moves in a fixed order (tests and measuring), as the helpers of a boss do.
@@ -44,14 +44,14 @@ export function free(F, e, s) {
   return n < 2 && (n === 0 || (far(s) || !near) && !(great && heavy(s)));
 }
 // Would this blow fall together with one of somebody else, or right after it? list: the seconds from now at which it hurts.
-export function clash(F, e, list) {
-  const was = F.blow && F.blow.e !== e && F.blow.e.hp ? F.blow.t - F.t : -9;
+export function clash(F, e, list, big = false) { // big: the blow it is about to begin is a heavy one
+  const was = F.blow && F.blow.e !== e && F.blow.e.hp ? F.blow.t - F.t : -9, more = roomFor(F, e), after = big || F.blow?.big ? SPACE + more : SPACE; // KEEN
   for (const at of list) {
-    if (Math.abs(at - was) < SPACE) return true;
+    if (Math.abs(at - was) < after) return true;
     for (const w of F.warnings) {
       if (w.source === e) continue;
-      const left = w.at - w.source.cue.t, run = w.route ? w.route.range : w.move === 'charge' ? Math.min(w.range, dist(w.source, F.player)) : 0;
-      if (!w.started && Math.abs(left - at) < SPACE || run && Math.abs(Math.max(0, left) + run / RUN - at) < SPACE) return true;
+      const room = big || !w.source.cue?.light ? SPACE + more : SPACE, left = w.at - w.source.cue.t, run = w.route ? w.route.range : w.move === 'charge' ? Math.min(w.range, dist(w.source, F.player)) : 0;
+      if (!w.started && Math.abs(left - at) < room || run && Math.abs(Math.max(0, left) + run / RUN - at) < room) return true;
     }
   }
   return false;

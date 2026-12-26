@@ -1,5 +1,5 @@
 // The sounds of 55 Mirror Self: a struck glass that opens, breaking, and small glass falling. From formulas, no recordings; tools: sound_spells.js.
-import { wave, air, grain } from './sound_spells.js';
+import { wave, air, grain } from './sound_wave.js';
 const { sin, exp, min, max, PI, abs } = Math, TAU = PI * 2;
 const glass = (f, t, k) => t > 0 ? exp(-t * k) * min(1, t / .002) * (.55 * sin(TAU * f * t) + .3 * sin(TAU * f * 2.71 * t) * exp(-t * k) + .16 * sin(TAU * f * 5.2 * t) * exp(-t * k * 2)) : 0;
 export default { ids: [55], make: { 55: {

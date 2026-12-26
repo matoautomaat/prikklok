@@ -1,5 +1,5 @@
 // The sounds of 57 Hound of the Deep: the heel, stone that breaks, a paw, the roar, the breath, the beam and the floor that closes. All from formulas; tools: sound_spells.js.
-import { wave, air, grain, fall } from './sound_spells.js';
+import { wave, air, grain, fall } from './sound_wave.js';
 const { sin, exp, min, max, PI, abs } = Math, TAU = PI * 2, swell = (t, a, b) => min(1, t / a) * min(1, max(0, b - t) / (b * .3));
 export default { ids: [57], make: { 57: {
   turn: () => { const r = grain(570); return wave(.75, (t, s) => .8 * swell(t, .35, .75) * air(s, r, .12 + .3 * t, .05) + .12 * swell(t, .4, .75) * sin(TAU * (140 + 260 * t) * t), .4, .06); },
