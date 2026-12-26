@@ -398,8 +398,9 @@ test('actual movement steps, cloud walk, dodge and lightning replay into a win i
     const db = memoryDb(), core = createCore(db, { HOMES: map.homes }, async () => engine); let t = now, n = 0;
     const s = createStore({ id: land, C: map, clock: () => now, call: (action, args) => core.run({ staff: 'me', action, args: JSON.parse(JSON.stringify({ rid: `move-${++n}`, ...args })), now: t += action === 'huntEnd' ? 90000 : 100, roll: .3 }) });
     await s.do('start', { species: 'porsela' }); await s.do('hero', { enter: true });
-    // a hero who fits the animals of the land: a beginner who never dodges loses there, and should
-    await db.tx('me', async q => { const o = await q.player(); o.hero.level = land === 'castle' ? 48 : 25; o.hero.skills = [1, 16, 19, 23]; await q.savePlayer(o); });
+    // This program dodges once and then stands still, so it wins narrowly at any level: this test is about the replay, not about the
+    // balance (that is tests/sky/tools/wild-lands.mjs). The levels are those with some life to spare.
+    await db.tx('me', async q => { const o = await q.player(); o.hero.level = land === 'castle' ? 56 : 25; o.hero.skills = [1, 16, 19, 23]; await q.savePlayer(o); });
     const e = target(map), p = newRunner('me'), W = createRace({ course: map, runners: [p], countdown: 0 });
     Object.assign(p, { x: e.x, y: e.y, z: e.z + 1.6, yaw: Math.PI });
     const I = { x: 0, z: 0, jump: false, slide: false }, hands = { me: I };
