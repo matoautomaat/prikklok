@@ -40,11 +40,11 @@ export function step(s, I) {
 export function bot(s, i) {
   const p = s.p[i], m = s.b[i], r = rider(s), b = s.p[r];
   if (i === r) { // it goes for whoever is near, a little ahead of him, and not always the right one
-    if (s.t >= m[2]) { let v = 1e9; for (let j = 0; j < s.n; j++) if (j !== i && s.t >= s.f[j] - 12) { const d = hypot(s.p[j].x - p.x, s.p[j].z - p.z) + between(s, 0, 3); if (d < v) { v = d; m[0] = j; } } m[1] = between(s, 0, 0.5); m[2] = s.t + 24 + Math.round(rnd(s) * 24); }
-    const q = s.p[Math.max(0, Math.min(s.n - 1, Math.round(m[0])))], [x, y] = toward(p, q.x + q.vx * m[1] - p.vx * 0.2, q.z + q.vz * m[1] - p.vz * 0.2, 1); return { x, y, tap: rnd(s) < 0.02 };
+    if (s.t >= m[2]) { let v = 1e9; for (let j = 0; j < s.n; j++) if (j !== i && s.t >= s.f[j] - 12) { const d = hypot(s.p[j].x - p.x, s.p[j].z - p.z) + between(s, 0, 1); if (d < v) { v = d; m[0] = j; } } m[1] = between(s, 0.25, 0.55); m[2] = s.t + 24 + Math.round(rnd(s) * 24); }
+    const q = s.p[Math.max(0, Math.min(s.n - 1, Math.round(m[0])))], [x, y] = toward(p, q.x + q.vx * m[1] - p.vx * 0.2, q.z + q.vz * m[1] - p.vz * 0.2, 1); return { x, y, tap: !p.c && hypot(q.x - p.x, q.z - p.z) < 4 && rnd(s) < 0.15 };
   }
   const x = p.x - b.x, z = p.z - b.z, d = hypot(x, z) || 1, come = -(b.vx * x + b.vz * z) / d, near = d < 5.4; // away from it, sideways, and not into the straw
   if (s.t >= m[2]) { m[0] = rnd(s) < 0.5 ? -1 : 1; m[1] = between(s, 0.5, 1.6); m[2] = s.t + 20 + Math.round(rnd(s) * 30); }
   let X = near ? x / d - z / d * m[0] * 0.8 : -p.x * 0.12 - z / d * m[0] * 0.4, Z = near ? z / d + x / d * m[0] * 0.8 : -p.z * 0.12 + x / d * m[0] * 0.4; const e = hypot(p.x, p.z); if (e > R - 1.6) { X -= p.x / e * 1.1; Z -= p.z / e * 1.1; } const l = hypot(X, Z) || 1, k = near ? 1 : 0.5;
-  return { x: X / l * k, y: Z / l * k, tap: -come > 2.5 && d < 2.6 + m[1] * 1.3 && rnd(s) < 0.3 };
+  return { x: X / l * k, y: Z / l * k, tap: -come > 2.5 && d < 2.6 + m[1] * 1.3 && rnd(s) < 0.5 };
 }

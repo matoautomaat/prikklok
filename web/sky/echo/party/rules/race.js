@@ -18,8 +18,8 @@ export function step(s, I) {
   const wild = left(s) < 8;
   for (let i = 0; i < s.n; i++) {
     const p = s.p[i], was = angle(p.x, p.z); if (s.z[i] > 0) s.z[i]--;
-    const help = first - s.q[i] > 2 ? 1.1 : first - s.q[i] > 1 ? 0.7 : 0; // who is behind rolls a little lighter
-    if (walk(p, I[i], { v: (s.z[i] ? 9.4 : 5.9) + help, acc: s.z[i] ? 0.13 : 0.085, dash: 11.5, long: 8, rest: wild ? 45 : 80 })) emit(s, 'dash', i, p.x, p.z);
+    const help = Math.min(1.6, Math.max(0, first - s.q[i] - 0.15) * 1.4); // who is behind rolls a little lighter
+    if (walk(p, I[i], { v: (s.z[i] ? 8 : 5.9) + help, acc: s.z[i] ? 0.13 : 0.085, dash: 11.5, long: 8, rest: wild ? 45 : 80 })) emit(s, 'dash', i, p.x, p.z);
     edge(p); let d = was - angle(p.x, p.z); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; s.q[i] += d;
     if (s.t >= s.w[i]) for (const q of STRIPS) { const [x, z] = spot(...q); if (hypot(p.x - x, p.z - z) < 1.05) { s.z[i] = 20; s.w[i] = s.t + 30; emit(s, 'zoom', i, p.x, p.z); } }
     const n = Math.max(s.pts[i], Math.floor(s.q[i] / PIECE)); if (n > s.pts[i]) { s.pts[i] = n; if (n % 6 === 0) emit(s, 'lap', i, p.x, p.z); }
@@ -30,5 +30,5 @@ export function step(s, I) {
 export const places = (pts, s) => rank(s.q.map(u => Math.round(u * 20)));
 export function bot(s, i) { // looks a little ahead along the road, on a lane of its own that wanders
   const p = s.p[i], m = s.b[i]; if (s.t >= m[2]) { m[0] = between(s, -0.6, 0.6); m[1] = between(s, 0.42, 0.72); m[2] = s.t + 30 + Math.round(rnd(s) * 40); }
-  const X = p.x + p.vx * 0.3, Z = p.z + p.vz * 0.3, [x, z] = spot(angle(X, Z) - m[1], m[0]), dx = x - X, dz = z - Z, d = hypot(dx, dz) || 1; return { x: dx / d * 0.96, y: dz / d * 0.96, tap: !p.c && rnd(s) < 0.012 };
+  const X = p.x + p.vx * 0.3, Z = p.z + p.vz * 0.3, [x, z] = spot(angle(X, Z) - m[1], m[0]), dx = x - X, dz = z - Z, d = hypot(dx, dz) || 1; const o = Math.max(...s.q.filter((_, j) => j !== i)), k = s.q[i] > o - 0.1 ? 0.82 : 0.94; return { x: dx / d * k, y: dz / d * k, tap: !p.c && rnd(s) < 0.012 };
 }
