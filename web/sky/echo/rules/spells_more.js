@@ -40,4 +40,8 @@ export const MORE = [
     text: ['Ultimate. Your reflection steps out of a mirror and fights beside you. It repeats your spells at half strength, never an ultimate, until its light is spent.', '终极：镜中的你走出来并肩作战，以一半威力重复你的法术，但不会重复终极技，直到光芒耗尽。'],
     ranks: [['12 s', '12 秒'], ['14 s', '14 秒'], ['16 s', '16 秒'], ['18 s', '18 秒']],
     numbers: { wind: 20, busy: 34, breaks: 0, lasts: [720, 840, 960, 1080], every: 44, share: .3, light: [210, 222, 236, 250] } },
+  { id: 59, class: 'ultimate', opens: 7, element: 'physical', name: ['Iron Courier', '铁甲快递'], // combat/rt_does_courier.js
+    text: ['Ultimate. You whistle and an old delivery van races in, stands up as a lion of iron and fights beside you with its cannon.', '终极：一声口哨，老旧的送货车疾驰而来，变身为钢铁狮卫，用巨炮与你并肩作战。'],
+    ranks: [['12 s, 2.5 m blast', '12 秒，爆炸 2.5 米'], ['13.5 s, 2.6 m', '13.5 秒，2.6 米'], ['15 s, 2.7 m', '15 秒，2.7 米'], ['16.5 s, 2.8 m', '16.5 秒，2.8 米']],
+    numbers: { wind: 8, busy: 212, free: 204, breaks: 0, whole: true, around: true, reach: 12, in: 24, post: 72, up: 156, roar: 168, loud: 7, rush: 10, shout: 6, lasts: [720, 810, 900, 990], every: 90, power: 13.5, blast: [2.5, 2.6, 2.7, 2.8], targets: [5, 6, 7, 8], feet: 2.6, stamp: 24, again: 240, tread: 14 } },
 ];

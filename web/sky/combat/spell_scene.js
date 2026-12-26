@@ -11,6 +11,8 @@ export const FILM = {
   47: [[0, { yaw: PI - .5, dist: 4.4, high: 1.1, at: 1.25 }], [22, { yaw: PI - .28, dist: 5.4, high: .7, at: 2.5 }], [58, { yaw: .5, dist: 9.6, high: 3.4, at: 1.9 }], [150, null]],
   48: [[0, { yaw: PI - .55, dist: 3.9, high: .9, at: 1.35 }], [30, { yaw: PI + .3, dist: 4.4, high: 1.2, at: 1.35 }], [60, { yaw: .55, dist: 9.4, high: 3.6, at: 1.3 }], [150, null]],
   49: [[0, { yaw: PI - .5, dist: 3.7, high: .55, at: .8 }], [30, { yaw: PI - .2, dist: 3.1, high: .5, at: .8 }], [48, { yaw: .35, dist: 7.9, high: 3.7, at: .7, hold: true }], [148, { yaw: PI - .7, dist: 4.6, high: 1, at: .85 }], [196, null]],
+  // Iron Courier: you whistle, the van races through, then low before the machine while it stands up, and close on its head for the roar. mark: round the machine instead of you.
+  59: [[0, { yaw: PI - .5, dist: 3.9, high: 1.1, at: 1.3 }], [22, { yaw: .25, dist: 8.2, high: 2.5, at: 1, hold: true }], [70, { yaw: PI - .5, dist: 6.6, high: .6, at: 1.7, mark: true }], [112, { yaw: PI - .3, dist: 6.9, high: .7, at: 2.6, mark: true }], [160, { yaw: PI - .22, dist: 3.9, high: 2.9, at: 3.9, mark: true }], [204, null]],
   // Blue River: low beside you, both you and the one before you in the picture from the first tick to the last. flank: whichever side is free;
   // ahead: it looks at a place so many metres before you. On a tall picture it stands more behind you, or one of the two would fall off the side.
   53: [[0, { yaw: 1, dist: 2.7, high: .5, at: 1, ahead: 1.05, flank: true }], [44, { yaw: .9, dist: 4.9, high: 1.25, at: .9, ahead: 2.6, flank: true }], [104, null]],
@@ -43,19 +45,19 @@ export function createFilm({ camera, C, cam, near = () => [] }) {
     give(cam) { if (now.k > .05 && cam.now && now.yaw !== null) { const d = hypot(now.dist, now.high - now.at); cam.now.yaw = turn(now.yaw + PI); cam.now.dist = d; cam.now.pitch = min(.9, max(.05, atan2(now.high - now.at, now.dist))); } film = null; now.k = 0; },
     clear() { film = null; now.k = 0; last = null; },
     step(F, dt, reduced) {
-      const a = F?.hero.action, p = F?.player;
+      const a = F?.hero.action, p = F?.player, road = F?.hero.courier?.road;
       if (a && a !== last && FILM[a.skill] && a.paid && !reduced) { last = a; film = FILM[a.skill]; front = a.yaw; aside = open(F, p, front); side = film[0][1].flank ? flank(F, p, front, C, near, film.map(f => f[1]).filter(Boolean), camera.aspect < .85) : 1; huge = F.enemies.some(e => e.boss && e.hp > 0); clock = a.t; mid.set(p.x, p.y, p.z); if (now.k < .01) { now.yaw = null; now.ahead = 0; } }
       if (!film) return; clock = a && a === last ? a.t : clock + dt; // on a slow phone the fight runs behind the clock on the wall
       if (!a && last?.skill !== 48) clock = max(clock, film.at(-1)[0] * DT); // your body is free: back (the dragon flies on by itself)
       let beat = film[0][1], fresh = 0; for (const [t, b] of film) if (clock >= t * DT) { beat = b; fresh = clock - t * DT; }
-      if (beat !== seen) { if (beat && seen?.dist > 7 && beat.dist < 7 && a) { front = a.yaw; aside = open(F, p, front); } seen = beat; } // from near again: once more the free side
+      if (beat !== seen) { if (beat && seen?.dist > 7 && beat.dist < 7 && a) { front = beat.mark && road ? road.face : a.yaw; aside = open(F, beat.mark && road ? road.post : p, front); } seen = beat; } // from near again: once more the free side
       // where the lens is by itself, as a place round you
       eye.copy(camera.position); if (beat?.flank && a) front = a.yaw; const flat = hypot(eye.x - p.x, eye.z - p.z), usual = atan2(eye.x - p.x, eye.z - p.z), own = eye.y - p.y;
       now.k += ((beat ? 1 : 0) - now.k) * (1 - exp(-(beat ? 9 : 4.2) * dt)); if (!beat && now.k < .012) { film = null; now.k = 0; return; }
       if (now.yaw === null) Object.assign(now, { yaw: usual, dist: flat, high: own, at: 1.2 });
       const ease = 1 - exp(-min(9, 3.2 + fresh * 9) * dt), tall = camera.aspect < .85, goal = !beat ? usual : beat.flank ? front + PI + side * beat.yaw * (tall ? .5 : 1) : front + PI + beat.yaw + (beat.dist < 7 ? aside : 0);
-      now.yaw += turn(goal - now.yaw) * ease; now.dist += ((beat ? beat.dist * (beat.flank ? (huge ? HUGE : 1) * (tall ? 1.2 : 1) : tall && beat.dist > 7 ? 1.15 : 1) : flat) - now.dist) * ease; now.high += ((beat?.high ?? own) - now.high) * ease; now.at += ((beat ? beat.at + (beat.flank && huge ? 1.5 : 0) : 1.2) - now.at) * ease; now.ahead += ((beat?.ahead || 0) - now.ahead) * ease;
-      if (!beat?.hold) mid.lerp(me.set(p.x, p.y, p.z), 1 - exp(-7 * dt));
+      now.yaw += turn(goal - now.yaw) * ease; now.dist += ((beat ? beat.dist * (beat.flank ? (huge ? HUGE : 1) * (tall ? 1.2 : 1) : tall && beat.dist > 7 ? 1.15 : 1) : flat) - now.dist) * ease; now.high += ((beat?.high ?? own) - now.high) * ease; now.at += ((beat ? beat.at + (beat.flank && huge ? 1.5 : 0) + (beat.mark && huge ? .3 * beat.at : 0) : 1.2) - now.at) * ease; now.ahead += ((beat?.ahead || 0) - now.ahead) * ease;
+      if (!beat?.hold) mid.lerp(beat?.mark && road ? me.set(road.post.x, road.post.y, road.post.z) : me.set(p.x, p.y, p.z), 1 - exp(-7 * dt));
       // never through a wall or a hill: the arm gets shorter, as with cam.follow
       let d = now.dist; const x = sin(now.yaw), z = cos(now.yaw);
       if (C) { clear.tight = true; const u = clear(C, mid.x, mid.y + 1.2, mid.z, mid.x + x * d, mid.y + now.high, mid.z + z * d); clear.tight = false; d = max(2, d * max(.25, u - .04)); }

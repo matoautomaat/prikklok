@@ -106,6 +106,7 @@ export function refused(F, id, aim) {
   const two = refusedTwo(F, id, s, within); if (two) return two; // SPELLS-TWO
   if ([1, 43, 46].includes(id) && !reachable(F, e, s.reach)) return 'far';
   if (id === 55 && h.mirror && !h.mirror.gone) return 'again'; // MIRROR: exactly one
+  if (id === 59 && h.courier) return 'again'; // COURIER: exactly one
   if (id === 46 && e.again > F.t || id === 19 && h.cloud || id === 1 && h.storm) return 'again';
   if ((id === 20 || id === 28 || id === 9) && h.hover) return 'again';
   return '';
