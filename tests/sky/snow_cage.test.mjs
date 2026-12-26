@@ -7,7 +7,10 @@ import { makeCourse as peak } from '../../web/sky/places/peak.js';
 import { makeCourse as skerry } from '../../web/sky/places/skerry.js';
 import { newRunner, createRace, DT } from '../../web/sky/sim.js';
 import { SHIELDS, LEDGE, FLOOR, wayUp, createCage } from '../../web/sky/echo/snow/cage.js';
-import { H, SHELF, DRIFTS, solidsOf, heightAt, createLand } from '../../web/sky/echo/snow/land.js';
+import { H, solidsOf, heightAt, createLand } from '../../web/sky/echo/snow/land.js';
+import { BAY, BED, LAND, LEVEL, shore, wet } from '../../web/sky/places/skerry_bay.js';
+import { PLUMS } from '../../web/sky/echo/snow/plants.js';
+import { PLACES } from '../../web/sky/echo/snow/places.js';
 const { hypot, sin, cos, PI } = Math;
 const world = (C, o) => { const p = newRunner('me'), W = createRace({ seed: 1, level: 1, runners: [p], countdown: 0, course: C }); W.online = true; Object.assign(p, o); return { p, step: q => W.step({ me: q }) }; };
 const LOOK = () => { const U = new Proxy({}, { get: (t, k) => t[k] ??= { value: k === 'me' ? new THREE.Vector3() : 0 } }); return { U, toon: () => new THREE.MeshLambertMaterial() }; };
@@ -38,13 +41,15 @@ test('opening: done after the turn of the key, the cage stays open; thrown away 
   let down = false, top = 0; const c = G.carry().then(() => { down = true; }); for (let i = 0; i < 30; i++) { const y = G.down.y; G.update(.05); top = Math.max(top, G.down.y - y); } await c; assert.ok(down && hypot(G.down.x + 68, G.down.z + 14) < .01 && Math.abs(G.down.y) < .01, JSON.stringify(G.down)); assert.ok(top < .3); G.dispose();
   const Q = createCage(partOf(peak())); Q.set({ key: 1 }); const q = Q.unlock(); Q.dispose(); await q;
 });
-test('the headland: from the grass to the open place and once round behind the drifts, without a gap', () => {
+test('the shore: from the grass to the open place, and along the bay to where the slide ends, without a step into the water', () => {
   const C = skerry(), K = partOf(C), L = createLand(K), walk = pts => { const { p, step } = world(C, { x: pts[0][0], y: C.ground(...pts[0]) + .05, z: pts[0][1] }); let i = 1, n = 0, low = 9; while (i < pts.length && n < 9000) { const [x, z] = pts[i], d = hypot(x - p.x, z - p.z); if (d < .8) { i++; continue; } step({ x: (x - p.x) / d, z: (z - p.z) / d }); n++; low = Math.min(low, p.y); if (p.y < -2) return { at: [p.x, p.z], low }; } return { ok: i >= pts.length, low, at: [p.x, p.z] }; };
-  const a = walk([[-83, -191], [H.x, H.z + 15], [H.x, H.z + 2]]); assert.ok(a.ok && a.low > -.4, JSON.stringify(a)); const ring = Array.from({ length: 30 }, (_, i) => { const w = (330 - i * 7) * PI / 180; return [H.x + sin(w) * (SHELF - 2.2), H.z + cos(w) * (SHELF - 2.2)]; }), b = walk([[H.x, H.z + 12], ...ring]); assert.ok(b.ok && b.low > -.4, JSON.stringify(b)); L.dispose();
+  const a = walk([[H.x + 1, H.z + 40], [H.x + 1, H.z + 21]]); assert.ok(a.ok && a.low > -.4, JSON.stringify(a)); const edge = Array.from({ length: 22 }, (_, i) => { const w = i * 4 * PI / 180, r = shore(w) + 1.4; return [H.x + sin(w) * r, H.z + cos(w) * r]; }), b = walk([[H.x + 1, H.z + 22], ...edge]); assert.ok(b.ok && b.low > -.4, JSON.stringify(b)); L.dispose();
 });
-test('the snow is low where you walk, high beyond the edge, and the open place is empty', () => {
-  const C = skerry(), g = (x, z) => C.ground(x, z); for (let a = 0; a < 360; a += 5) for (let r = 0; r < SHELF; r += 1) { const x = sin(a * PI / 180) * r, z = cos(a * PI / 180) * r, base = Math.max(0, g(x + H.x, z + H.z)); assert.ok(heightAt(g, x, z) - base < .62, `${a} ${r} ${heightAt(g, x, z)}`); }
-  for (const [m, , t] of DRIFTS) assert.ok(heightAt(g, sin(m * PI / 180) * 20.2, cos(m * PI / 180) * 20.2) > t * .85, 'a drift of ' + t); for (const s of solidsOf()) if (s.name !== 'frost shelf') assert.ok(hypot(s.x - H.x, s.z - H.z - 17) > 7 - 2.5 && !(hypot(s.x + 83, s.z + 201) < 5 - s.r), s.name);
+test('the bay: round dark water with a firm edge; who the story needs stands on the shore, and nothing else stands in the water', () => {
+  const C = skerry(), g = (x, z) => C.ground(x, z), P = (a, r) => [sin(a) * r, cos(a) * r]; assert.equal(BAY.x, H.x); assert.equal(BAY.z, H.z);
+  for (let d = -180; d < 180; d += 3) { const a = d * PI / 180, R = shore(a); assert.ok(R > 19.4 && R < 34, d + ' ' + R); for (const r of [0, R * .5, R - .8]) { const [x, z] = P(a, r); assert.ok(g(x + H.x, z + H.z) <= BED + .01 && wet(x + H.x, z + H.z), `${d} ${r}`); assert.equal(heightAt(g, x, z), LEVEL); } if (a < LAND.from || a > LAND.to) continue; const [x, z] = P(a, R + 1), y = g(x + H.x, z + H.z); assert.ok(y > -.1 && !wet(x + H.x, z + H.z), `${d} ${y}`); assert.ok(heightAt(g, x, z) - y < .5, 'the snow is low where you walk'); }
+  for (const k of ['open', 'player', 'eira', 'pal', 'lantern']) assert.ok(hypot(PLACES[k].x - H.x, PLACES[k].z - H.z) > shore(Math.atan2(PLACES[k].x - H.x, PLACES[k].z - H.z)) + .8, k);
+  for (const [x, z] of PLUMS) assert.ok(hypot(x, z) > shore(Math.atan2(x, z)) + 1, 'a plum in the water'); for (const q of [...C.homes, ...C.finds, ...C.lanterns, ...C.decor, ...C.solids.filter(s => s.kind !== 'land')]) assert.ok(!wet(q.x, q.z), q.id || q.name || 'something'); for (const s of solidsOf()) assert.ok(!wet(s.x, s.z), s.name);
 });
 test('every point of the turtle comes back, and nothing is left behind', () => {
   const C = skerry(), scene = new THREE.Scene(), turtle = new THREE.Group(), geo = []; turtle.name = 'turtle'; turtle.scale.setScalar(1.3); turtle.position.set(-29, -2, -179); scene.add(turtle); for (const n of ['lt_shell', 'lt_growth']) { const q = new THREE.Group(); q.name = n; const g = new THREE.PlaneGeometry(200, 200, 60, 60).rotateX(-PI / 2).translate(0, 4, 0); geo.push(g); q.add(new THREE.Mesh(g)); turtle.add(q); }
