@@ -77,7 +77,8 @@ export function createPeak(X) {
     },
   };
   // THE EMPRESS: her terrace comes with its own file when you walk round the mountain; what the fight asks for by her name goes to her
-  let terrace = null, fetching = false; const behind = dt => { if (!terrace && !fetching && !room && me.y < 12 && hypot(me.x - TERRACE.x, me.z - TERRACE.z) < 62) { fetching = true; import('./peak_terrace.js').then(m => { if (!gone) terrace = m.createTerrace(X, { tell, told, play }); }).catch(() => { later(8, () => { fetching = false; }); }); } terrace?.update(dt, room); };
+  let way = null; import('./peak_way.js').then(m => { if (!gone) way = m.createWay(X, { tell, told }); }).catch(() => {}); // the road there, with signs
+  let terrace = null, fetching = false; const behind = dt => { way?.update(dt, room); if (!terrace && !fetching && !room && me.y < 12 && hypot(me.x - TERRACE.x, me.z - TERRACE.z) < 62) { fetching = true; import('./peak_terrace.js').then(m => { if (!gone) terrace = m.createTerrace(X, { tell, told, play }); }).catch(() => { later(8, () => { fetching = false; }); }); } terrace?.update(dt, room); };
   for (const f of ['lend', 'lent', 'body', 'awake', 'fresh', 'heard', 'notice', 'calm', 'take', 'back', 'won']) { const own = LAIR[f]; LAIR[f] = (id, ...a) => { if (id !== 'empress') { if (f === 'heard') terrace?.lair.forget(); return own.call(LAIR, id, ...a); } if (f === 'heard') for (const k in calls) calls[k].at = -1e9, calls[k].ok = false; return terrace?.lair[f]?.(...a) ?? null; }; } // the service remembers one lair at a time
   const later = (s, f) => nap(s).then(() => { if (!gone) f(); });
   const ROOM_AT = Object.fromEntries(FIVE.map(g => [g.id, g.id === 'diepbek' ? [Q.isle.x, Q.isle.z] : [(g.x + g.stand.x) / 2, (g.z + g.stand.z) / 2]]));
@@ -243,6 +244,6 @@ export function createPeak(X) {
   return {
     get near() { return near; }, get busy() { return !!busy; }, get view() { return view; }, get room() { return room; }, get rock() { return R; }, GI, SIGNS, get giants() { return tags; }, get wish() { return wish(); }, get playing() { return playing; }, lair: LAIR, meet, sight, bowed, lights, opening, choose, update, where, first: () => ready, hands() {}, pose() {}, light: (x, y, z) => R?.light(x, y, z) || [0.4, 0.45, 0.6, 0.5], get menuOpen() { return !!sheet; }, stop() { sheet?.(); },
     sign(k) { const s = SIGNS.find(q => q.key === k); if (s) { s.t = 0; s.go = s.b = 0; } }, flash: () => R?.flash(1), get shake() { return shake; },
-    dispose() { gone = true; sheet?.(); stopLens?.(); for (const [, r] of naps.splice(0)) r(); hide(false); cam.indoors = 0; cam.walls = null; w.veil = 0; w.hush = 0; w.lampsOf(); const N = look.U?.fogN?.value; if (N) { N.z = -9; N.w = -33; } GI.dispose(); terrace?.dispose(); bird?.removeFromParent(); chain?.removeFromParent(); chain?.dispose(); css.remove(); root.remove(); R?.dispose(); },
+    dispose() { gone = true; sheet?.(); stopLens?.(); for (const [, r] of naps.splice(0)) r(); hide(false); cam.indoors = 0; cam.walls = null; w.veil = 0; w.hush = 0; w.lampsOf(); const N = look.U?.fogN?.value; if (N) { N.z = -9; N.w = -33; } GI.dispose(); way?.dispose(); terrace?.dispose(); bird?.removeFromParent(); chain?.removeFromParent(); chain?.dispose(); css.remove(); root.remove(); R?.dispose(); },
   };
 }

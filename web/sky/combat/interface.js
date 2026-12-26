@@ -75,7 +75,7 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
     return BY_ID[e.species] ? nameOf({ ...e, stage: e.stage || 0 }, t.lang === 'zh') : '';
   }
   // Whose life the bar at the top shows. In a group the next one takes the place of the fallen one, with its own name.
-  let shown = null;
+  let shown = null, spellsNow = 0;
   function plate(e) {
     const family = FAMILIES[e.family || BY_ID[e.species]?.family]; shown = e; bar.classList.toggle('boss', !!e.boss);
     bar.querySelector('strong').textContent = name(e) + (practice ? '' : '  ·  ' + (e.lives ?? e.level)) + (family && wild ? '   ' + t.of(family.name) : '');
@@ -86,7 +86,7 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
     const h = heroOf(store.state); hp.querySelector('strong').textContent = user || t('who.' + save.look.who);
     hp.querySelector('b').textContent = h.level;
     practice = n.practice || null; bar.classList.toggle('is-practice', !!practice); bar.classList.remove('is-quiet'); plate(F.primary);
-    root.classList.remove('rt-near'); diamond.size(cw, ch); diamond.begin(F); hints.begin();
+    root.classList.remove('rt-near'); diamond.size(cw, ch); diamond.begin(F); spellsNow = F.stats.skills.length; hints.begin();
   }
   // The open field. n: the animal your weapon would hit now; calm: no weapon button, because there is nothing to fight
   // around you (armed.js) or because something peaceful to do here needs the room.
@@ -110,6 +110,7 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
     const n = practice?.count(); // straw has no life to show: what your blow, your string and a second were worth
     if (practice) { bar.classList.toggle('is-quiet', !n); if (n) write(story, word(`Hit ${n.hit}  ·  combo ${n.string}  ·  per second ${n.second}`, `单次 ${n.hit}  ·  连击 ${n.string}  ·  每秒 ${n.second}`)); }
     else write(story, e.hp <= 0 ? '' : e.stun > 0 ? word('Stunned','眩晕') : tellOf(e) ? word(...tellOf(e)) : all ? all.line : !wild ? word('Phase ','阶段 ') + e.phase : e.wet > 0 ? word('Wet · use lightning','潮湿 · 可用雷击') : '');
+    if (F.horde && F.stats.skills.length !== spellsNow) { spellsNow = F.stats.skills.length; diamond.begin(F); } // WICKS: a spell you have just chosen gets its button
     diamond.size(cw, ch); diamond.update(F, events); hints.fight(F, events, dt);
     const now = F.t ?? F.frame / 60; if (now < praised) praised = -99;
     for (const ev of events) {

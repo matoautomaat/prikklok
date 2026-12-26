@@ -126,3 +126,9 @@ test('fighting along: one body for both; when your part is done his goes on from
   const all = along.bar(e).hp; e.hp = 50; R.go(0.3); assert.ok(along.bar(e).hp < all - 40, 'one bar'); e.hp = 0; assert.equal(along.mine(id), null); R.M.take(id, { x: e.x, y: e.y, z: e.z, yaw: 0 }); R.go(1); const q = R.one(); assert.ok(q.B?.body && !q.dead, 'it stands on for him'); assert.ok(q.bar.life < 56, 'the bar knows that yours is done: ' + q.bar.life);
   R.F.primary.hp = 1; let down = false; R.go(20, () => (down ||= R.one()?.dead === true)); assert.ok(down, 'then it falls'); R.mine = null; R.M.dispose();
 });
+
+test('the blows of a friend\'s giant are drawn: nothing wipes the brush between the giant and the picture', async () => {
+  const R = await rig(); R.go(1); const at = { x: R.me.x - 6, z: R.me.z }, y = floorAt(R.C, at.x, at.z, R.me.y + 4); R.fight([{ id: 'nian', boss: 'nian', species: 'nian', stage: 1, level: 12, ...at, y, yaw: 0 }], 'giant', { attack: 0.01, crit: 0 }); assert.notEqual(R.go(20, () => !!R.M.ink && !!R.one()?.B?.body), null);
+  const ink = R.M.ink; let drawn = 0, wiped = 0, all = 0; for (const k of ['stroke', 'loop', 'quad', 'bolt']) { const f = ink[k]; ink[k] = (...a) => { drawn++; return f(...a); }; } const { start } = ink; ink.start = low => { if (drawn) wiped++; drawn = 0; start(low); }; const { finish } = ink; ink.finish = dt => { all += drawn; drawn = 0; finish(dt); };
+  R.go(25); assert.equal(wiped, 0); assert.ok(all > 300, all + ' strokes in 25 seconds'); R.M.dispose();
+});
