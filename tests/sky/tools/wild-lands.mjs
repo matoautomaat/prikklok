@@ -1,6 +1,6 @@
 // The ordinary animals of every land: how hard is a fight at your own level, and five levels above it (the red number on its name)?
 //   node tests/sky/tools/wild-lands.mjs [lands, or all] [--n fights for each kind] [--at 6,12,20,30] [--above 0,5] [--group 1|2|3] [--gear rarity] [--set best|plain] [--kinds] [--leave part of your life at which you walk away (2: at once)] [--rules <folder like web/sky/>] [--keen '{"force":[1,1]}': try other numbers of rt_keen.js, --ease the same for EASE]
-// The players are those of hunt-giants.mjs (careless, normal, good) and a clumsy one with weak gear. Programs, not people: a comparison, never a promise. Flat ground, the real rules.
+// The players are those of hunt-giants.mjs (careless, normal, good) and a clumsy one with weak gear. Programs, not people: a comparison, never a promise. Flat ground, the real rules, the real animals of the service and the strength it gives you.
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import { WHO as THREE } from './hunt-giants.mjs';
 
@@ -11,18 +11,20 @@ const DT = 1 / 60, roll = s => () => (s = s * 16807 % 2147483647) / 2147483647;
 const to = (a, b) => Math.atan2(b.x - a.x, b.z - a.z), far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 export const GEAR = level => level < 6 ? 0 : level < 14 ? 1 : level < 26 ? 2 : 3; // what somebody of that level has found by then: a careful guess
 export async function load(from = new URL('../../../web/sky/', import.meta.url).href) {
-  const at = p => import(new URL(p, from).href), [rules, hero, spells, uses, evade, lands, wilds] = await Promise.all(['combat/rules.js', 'echo/rules/hero.js', 'echo/rules/spells.js', 'combat/rt_spells.js', 'combat/rt_evade.js', 'echo/rules/lands.js', 'echo/rules/wilds.js'].map(at));
+  const at = p => import(new URL(p, from).href), [rules, hero, spells, uses, evade, lands, wilds, hunt, open] = await Promise.all(['combat/rules.js', 'echo/rules/hero.js', 'echo/rules/spells.js', 'combat/rt_spells.js', 'combat/rt_evade.js', 'echo/rules/lands.js', 'echo/rules/wilds.js', 'echo/rules/hunt.js', 'combat/profile_open.js'].map(at));
   // who lives where, and at which level
-  const LIVES = {}; for (const k in lands.LANDS) { const H = lands.LANDS[k].HOMES; if (!H?.length) continue; const l = LIVES[k] = {}; for (let i = 0; i < 80; i++) for (const w of wilds.wildsAt(1.8e12 + i * 97000, H)) { const a = l[w.species] ||= [99, 0]; a[0] = Math.min(a[0], w.level); a[1] = Math.max(a[1], w.level); } }
+  const LIVES = {}, REAL = {}; for (const k in lands.LANDS) { const H = lands.LANDS[k].HOMES; if (!H?.length) continue; const l = LIVES[k] = {}; for (let i = 0; i < 80; i++) for (const w of wilds.wildsAt(1.8e12 + i * 97000, H)) { const a = l[w.species] ||= [99, 0]; a[0] = Math.min(a[0], w.level); a[1] = Math.max(a[1], w.level); (REAL[w.species] ||= []).push(w); } }
+  // the animals themselves, as the service gives them (wildsAt) and as a fight takes them (fighter): the nearest level of that kind there is, put on the level asked for
+  const real = (species, level, i) => { const l = REAL[species], best = l.filter(w => w.level === level), from = best.length ? best : l; return open.fighter({ ...from[(i * 7919) % from.length], level, capturable: false }); };
   function stats(level, gear, set) {
     const h = { ...hero.heroOf({}), level, skills: [] }, G = gear < 1 ? h.gear : { weapon: 'sword' + gear, ...Object.fromEntries(['offhand', 'helmet', 'chest', 'gloves', 'boots', 'necklace', 'ring', 'artifact'].map(k => [k, k + gear])) };
     const rows = set === 'plain' ? [[21, 1, 16], [54, 29, 23, 19], [49, 23, 19], [1, 16, 23, 19]] : [[38], [39, 23], [37, 8, 1], [1, 16, 23, 19]]; // best: near the top at every level (own-force.mjs best), and it goes with every weapon
     for (const l of rows) h.skills.push([...l, 1, 16, 19, 23].find(id => hero.unlockAt(id) <= level && !h.skills.includes(id)));
-    return hero.statsOf({ ...h, gear: G });
+    return hunt.aloneStats(hero.statsOf({ ...h, gear: G })); // as readyHunt gives them to somebody who fights alone
   }
   function fight(species, kind, { level, above = 0, seed = 1, group = 1, gear = Math.max(0, GEAR(level) - (WHO[kind].poor || 0)), set = WHO[kind].poor ? 'plain' : 'best', most = 10800, leave = 0 } = {}) {
     const q = WHO[kind], rand = roll(seed * 104729 + 7), r = (a, b) => a + (b - a) * rand(), p = { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, ground: true };
-    const F = rules.createCombat({ player: p, stats: stats(level, gear, set), seed: seed * 7919 + 11, floor: () => 0, enemies: Array.from({ length: group }, (_, i) => ({ id: 'w' + i, species, level: level + above, x: (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 2.4, y: 0, z: 5 + i, yaw: Math.PI, ...(group > 1 ? { pack: group } : {}) })) });
+    const F = rules.createCombat({ player: p, stats: stats(level, gear, set), seed: seed * 7919 + 11, floor: () => 0, enemies: Array.from({ length: group }, (_, i) => ({ ...real(species, level + above, seed + i), id: 'w' + i, x: (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 2.4, y: 0, z: 5 + i, yaw: Math.PI, ...(group > 1 ? { pack: group } : {}) })) });
     const seen = new Map(), out = { hits: {}, lost: 0, blows: 0, most: 0 }; let next = 0, way = null, till = 0, tried = 0, off = null, turnTo = rand() < .5 ? 1 : -1;
     while (!F.result && F.frame < most) {
       const h = F.hero, e = F.target?.hp > 0 ? F.target : F.enemies.find(z => z.hp > 0), dd = far(p, e), look = to(p, e), I = {}; let go = null; const mind = [];
@@ -57,7 +59,7 @@ export async function load(from = new URL('../../../web/sky/', import.meta.url).
     }
     return { ...out, result: F.result || 'open', seconds: F.frame / 60, left: Math.max(0, F.hero.hp) / F.hero.max, foe: F.enemies.reduce((n, z) => n + Math.max(0, z.hp) / z.max, 0) / group };
   }
-  return { fight, LIVES, keen: await at('combat/rt_keen.js').catch(() => null) };
+  return { fight, LIVES, real, keen: await at('combat/rt_keen.js').catch(() => null) };
 }
 export const sum = l => { const w = l.filter(q => q.result === 'win'), t = w.map(q => q.seconds).sort((a, b) => a - b), n = l.length; return { wins: Math.round(100 * w.length / n), sec: +(t[t.length >> 1] || 0).toFixed(0), left: Math.round(100 * w.reduce((a, q) => a + q.left, 0) / Math.max(1, w.length)), hits: +(l.reduce((a, q) => a + q.blows, 0) / n).toFixed(1), foe: Math.round(100 * l.reduce((a, q) => a + q.foe, 0) / n), most: Math.round(100 * Math.max(...l.map(q => q.most))), n }; };
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
