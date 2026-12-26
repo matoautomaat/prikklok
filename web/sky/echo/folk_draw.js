@@ -66,6 +66,7 @@ const GHOST = `  { float rim = pow( 1.0 - nv, 1.6 ), a = clamp( vMade, 0.0, 1.0 
 // who is fair (Eira): her face has a soft light of its own from the front, cool, warm in the cheeks, the same by day, at night and on tier low; and no orange lamp on white hair and white cloth
 const FAIR = [['col += alb * glim *', 'glim = mix( glim, dot( glim, vec3( 0.3, 0.5, 0.2 ) ) * vec3( 0.90, 0.96, 1.16 ), 0.85 ); col += alb * glim * ( 1.0 - 0.8 * skK ) *'],
   ['  vec3 outgoingLight = skFog( col, skW );', `  { float k = smoothstep( -0.05, 0.85, dot( N, normalize( E + vec3( 0.0, 0.30, 0.0 ) ) ) ); vec3 own = alb * mix( vec3( 0.80, 0.72, 0.84 ), vec3( 1.0, 0.985, 0.98 ), k ) * mix( vec3( 1.0 ), vec3( 0.80, 0.82, 0.92 ), skNight );
+    vec3 sun = skSunCol / max( dot( skSunCol, vec3( 0.3, 0.59, 0.11 ) ), 0.02 ); own *= mix( vec3( 1.0 ), sun, 0.5 * smoothstep( 0.08, 0.30, sun.r - sun.b ) ); // a golden sun: she takes half of its colour
     col = mix( col, own * mix( 1.08, 1.0, skK ), 0.88 * skK + 0.55 * ( 1.0 - skK ) ); }
   vec3 outgoingLight = skFog( col, skW );`]];
 const swap = (s, list) => { for (const [a, b] of list) { if (!s.includes(a)) { console.warn('folk: the light changed, not found: ' + a.slice(0, 40)); continue; } s = s.replace(a, b); } return s; };
