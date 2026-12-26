@@ -7,6 +7,7 @@ import { build } from './bellwater/build.js';
 import { createBells } from './beasts/bellhart_bells.js';
 import { createThroat } from './beasts/croaker_throat.js';
 import { createBristles } from './beasts/plough_bristles.js';
+import { afar, restful } from './cells.js';
 import { createWild } from './bellwater/wilds.js';
 import { createSpire } from './bellwater/spire.js';
 import { createFolk } from './folk.js';
@@ -19,12 +20,14 @@ export function createBellwater(X) {
   let gone = false, near = null, T = 0, S = null, fighting = false, lent = false, away = 0, state = 'wait', look = 0, sip = '', F = null, crew = [], heard = false, call = null, birds = 0, ringing = 6;
   C.risen = told('lift'); C.late?.(); // SPIRE: its road, now that the picture is there
   // ------------------------------------------------------------ the stag: only there when you are not far, so its pack is fetched on the way up
+  let plain = null;
   function stag(dt) {
     const d = hypot(me.x - STAG.x, me.z - STAG.z), K = crowd();
     if (!S && K && d < 74 && away <= T) { S = K.make(ID, 1, {}); S.place(STAG.x, STAG.y, STAG.z, PI); S.bells = createBells(S, w.look); w.scene.add(S.root); state = 'drink'; sip = ''; S.fade(0); S.in = 0; }
     if (!S) return; S.bells.update(dt); if (fighting) return;
-    if (d > 92 && !lent) { S.bells.dispose(); S.root.removeFromParent(); K.free(S); S = null; return; }
+    if (d > 92 && !lent) { plain?.(); plain = null; S.bells.dispose(); S.root.removeFromParent(); K.free(S); S = null; return; }
     S.root.visible = !lent && away <= T; if (away > T) return;
+    if (S.body && !plain) plain = afar(S, () => (fighting || lent || state !== 'drink' ? 0 : restful(hypot(me.x - STAG.x, me.z - STAG.z))));
     if (S.in < 1 && S.body) { S.in = min(1, S.in + dt * 1.6); S.fade(S.in); }
     if (state === 'drink') { // one ear goes with you
       const a = atan2(me.x - STAG.x, me.z - STAG.z) - PI, side = d > 34 ? 'drink' : sin(a) > 0 ? 'drinkl' : 'drinkr'; if (S.body && (S.what !== side && T > look)) { look = T + 1.6; S.do(side); sip = side; } S.lookAt(null).mood('calm');
@@ -73,6 +76,6 @@ export function createBellwater(X) {
   return {
     lair: LAIR, L, get stag() { return S; }, get toad() { return toad.body; }, get boar() { return boar.body; }, spire, get near() { return near && spire.near ? (near.d < spire.near.d ? near : spire.near) : near || spire.near; }, get busy() { return spire.busy; }, get view() { return spire.view; }, first: () => ready, where: k => (k === 'bells' ? { ...g.stand } : C.start),
     update(dt, real, now) { T += dt; spire.update(dt, now); L.update(dt, me); wharf(dt); stag(dt); toad.update(dt); boar.update(dt); road(dt); offers(); },
-    pose(at, x) { spire.pose(x); }, hands() { spire.hands(); }, stop() {}, dispose() { gone = true; spire.dispose(); toad.dispose(); boar.dispose(); F?.dispose?.(); if (S) { S.bells.dispose(); S.root.removeFromParent(); crowd()?.free?.(S); S = null; } L.dispose(); },
+    pose(at, x) { spire.pose(x); }, hands() { spire.hands(); }, stop() {}, dispose() { gone = true; spire.dispose(); toad.dispose(); boar.dispose(); F?.dispose?.(); if (S) { plain?.(); S.bells.dispose(); S.root.removeFromParent(); crowd()?.free?.(S); S = null; } L.dispose(); },
   };
 }

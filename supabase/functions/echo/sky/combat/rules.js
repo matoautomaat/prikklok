@@ -13,7 +13,7 @@ import { needOf, storeOf } from '../echo/rules/spells.js'; // BAG
 import { carryIn } from './rt_carry.js'; // CARRY
 import { tricks } from './rt_tricks.js'; // REWARD
 import { rhythm } from './rt_beat.js'; // BEAT
-import { openHorde } from './rt_horde.js'; // WICKS
+import { guests } from './rt_guests.js'; // WICKS
 import { actsOf } from './rt_peril.js'; // PERIL
 import { STARTER } from './rt_skills.js';
 import { preview, playHero } from './rt_hero.js';
@@ -71,7 +71,7 @@ export function createCombat({ player, enemies, companions = [], stats = {}, see
       return F.result;
     },
   };
-  if (horde) openHorde(F, horde); // WICKS
+  if (horde) guests.openHorde(F, horde); // WICKS
   seek(F, {});
   return F;
 }

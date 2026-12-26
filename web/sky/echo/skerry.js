@@ -6,6 +6,7 @@ import { build } from './skerry/build.js';
 import { createFolk } from './folk.js';
 import { TALES_ON } from './habitat/ground.js';
 import { clueOf } from './rules/tales.js'; // the second time you ask, they let something slip
+import { afar, restful } from './cells.js';
 import { createBeach } from './beach.js'; // Coral Beach
 const { sin, cos, hypot, atan2, min, max } = Math, ID = 'skerrok', GONE = 75, CREW = [[-9.2, 34.6, 1.3], [9.9, 43, -2.6]]; // GONE: seconds until it lies on its shore again
 const BODY = [[2.9, 1.7], [0, 2.7], [-3, 2.7], [-5.8, 1.9], [-8.4, 1.3]]; // metres along it from its middle, and how broad it is there: nobody walks through a sleeping one
@@ -14,12 +15,14 @@ export function createSkerry(X) {
   const L = build({ C, w }), sands = createBeach(X), play = (n, o) => (X.sound?.has?.(n) ? X.sound.play(n, o) : X.audio?.play?.('check', o)), at = (vol, reach = 40) => ({ vol, at: [DEN.x, 1.5, DEN.z], reach });
   let gone = false, near = null, T = 0, S = null, fighting = false, lent = false, away = 0, state = 'sleep', next = 0, F = null, crew = [], call = null, breath = 2;
   const lay = () => S.place(DEN.x, DEN.y, DEN.z, g.yaw);
+  let plain = null;
   function beast(dt) {
     const d = hypot(me.x - DEN.x, me.z - DEN.z), K = crowd();
     if (!S && K && d < 78 && away <= T) { S = K.make(ID, 1, {}); lay(); w.scene.add(S.root); state = 'sleep'; next = 0; S.fade(0); S.in = 0; }
     if (!S || fighting) return;
-    if (d > 96 && !lent) { S.root.removeFromParent(); K.free(S); S = null; return; }
+    if (d > 96 && !lent) { plain?.(); plain = null; S.root.removeFromParent(); K.free(S); S = null; return; }
     S.root.visible = !lent && away <= T; if (away > T) return;
+    if (S.body && !plain) plain = afar(S, () => (fighting || lent || state !== 'sleep' ? 0 : restful(hypot(me.x - DEN.x, me.z - DEN.z) - 5))); // it is long: 5 m more
     if (S.in < 1 && S.body) { S.in = min(1, S.in + dt * 1.6); S.fade(S.in); }
     if (state === 'sleep') { if (S.body && T > next && S.what !== 'sleep') { next = T + 1; S.do('sleep'); } S.lookAt(null).mood('closed'); if ((breath -= dt) < 0) { breath = 6.4; if (d < 34) play('shorebreath', at(.55)); if (d < 27 && !told('breath')) { tell('breath'); ui.say(t('sk.breath'), { icon: 'breeze', ms: 3000 }); } } }
     else { S.lookAt(me.x, me.y + 1.4, me.z); const a = atan2(me.x - DEN.x, me.z - DEN.z), y = S.root.rotation.y, q = atan2(sin(a - y), cos(a - y)); S.place(DEN.x, DEN.y, DEN.z, y + max(-.6 * dt, min(.6 * dt, q))); S.walk(0, Math.abs(q) > .12 ? .3 : 0); }
@@ -44,6 +47,6 @@ export function createSkerry(X) {
   return {
     lair: LAIR, L, get stag() { return S; }, get near() { return near || sands.near; }, get busy() { return sands.busy; }, get view() { return sands.view; }, get word() { return sands.word; }, sands, mate: (F, V, dt) => sands.mate?.(F, V, dt), first: () => ready, where: k => (k === 'shore' ? { ...g.stand } : C.start),
     update(dt) { T += dt; L.update(dt, me); sands.update(dt, fighting); folk(dt); beast(dt); offers(); },
-    pose(at, X) { sands.pose(at, X); }, hands(r) { sands.hands(r); }, stop() { sands.stop(); }, dispose() { gone = true; sands.dispose(); F?.dispose?.(); if (S) { S.root.removeFromParent(); crowd()?.free?.(S); S = null; } L.dispose(); },
+    pose(at, X) { sands.pose(at, X); }, hands(r) { sands.hands(r); }, stop() { sands.stop(); }, dispose() { gone = true; sands.dispose(); F?.dispose?.(); if (S) { plain?.(); S.root.removeFromParent(); crowd()?.free?.(S); S = null; } L.dispose(); },
   };
 }

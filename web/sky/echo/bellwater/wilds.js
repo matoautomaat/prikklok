@@ -2,12 +2,13 @@
 // (echo/bellwater.js), for as many as there are. The body is fetched when you are not far, and given back when you are gone.
 //   createWild(X, { id, g (its line in C.guards), rest: what it does alone, make(B), away: seconds until it is there again, notice(play, at), won(r) })
 //   -> { lair, update(dt, other: another one fights), get body, dispose }     part: what make gives: { update, reset, dispose }
+import { afar, restful } from '../cells.js';
 const { sin, cos, hypot, atan2, min, max, abs } = Math;
 export function createWild(X, { id, g, rest, key, make, away: AWAY = 75, notice, won }) {
   const { w, p, store } = X, me = X.me, crowd = () => X.crowd?.() || X.beasts || null, clock = () => performance.now() / 1000;
   let S = null, T = 0, gone = false, fighting = false, lent = false, back = 0, state = 'rest', call = { at: -1e9, ok: false, on: false };
   const calm = () => { state = 'rest'; if (!S) return; S.stop(); S.glow(0).walk(0); S.place(g.x, g.y, g.z, g.yaw); S[key]?.reset(); };
-  const drop = () => { if (!S) return; S[key]?.dispose(); S.root.removeFromParent(); crowd()?.free?.(S); S = null; };
+  let plain = null; const drop = () => { if (!S) return; plain?.(); plain = null; S[key]?.dispose(); S.root.removeFromParent(); crowd()?.free?.(S); S = null; };
   const lair = {
     lend(on) { lent = !!on; }, lent: () => (S?.body && lent && !fighting && back <= T && !gone && S.in >= 1 ? S : null), /* TOGETHER: the one that a friend fights, to join in with */ body: () => (S?.body && !lent && back <= T && !gone && S.in >= 1 ? S : null), awake: () => !fighting && !!S?.body && back <= T,
     heard() { const n = clock(); if (call.ok && n - call.at < 1500 || call.on || n - call.at < 4) return call.ok; call.at = n; call.on = true; Promise.resolve(store?.do?.('lair', { id })).then(() => { call.ok = true; }, () => { call.ok = false; }).finally(() => { call.on = false; }); return call.ok; },
@@ -24,6 +25,7 @@ export function createWild(X, { id, g, rest, key, make, away: AWAY = 75, notice,
       if (!S) return; if (!fighting) S[key].update(dt); if (fighting) return;
       if (d > 70 && !lent) return drop();
       S.root.visible = !lent && back <= T; if (back > T) return;
+      if (S.body && !plain) plain = afar(S, () => (fighting || lent || state !== 'rest' ? 0 : restful(hypot(me.x - g.x, me.z - g.z))));
       if (S.in < 1 && S.body) { S.in = min(1, S.in + dt * 1.6); S.fade(S.in); }
       if (state === 'rest') { if (S.body && S.what !== rest) S.do(rest); d < 20 ? S.lookAt(me.x, me.y + 1.4, me.z) : S.lookAt(null); S.mood('calm'); } // only its eyes go with you
       else { S.lookAt(me.x, me.y + 1.4, me.z); const y = S.root.rotation.y, a = atan2(me.x - g.x, me.z - g.z) - y, q = atan2(sin(a), cos(a)); S.place(g.x, g.y, g.z, y + max(-1.6 * dt, min(1.6 * dt, q))); S.walk(0, abs(q) > .1 ? .5 : 0); }
