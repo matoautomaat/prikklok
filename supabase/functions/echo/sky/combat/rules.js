@@ -29,7 +29,7 @@ export function createCombat({ player, enemies, companions = [], stats = {}, see
   visible = () => true, floor = (x, z, y) => y } = {}) {
   const st = { ...defaults, ...stats }, shield = st.shield ? 9 : 0;
   const hero = {
-    hp: st.hp, max: st.hp, shield, shieldMax: shield, action: null, left: null, combo: 0, comboTime: 0, dodge: 0, dodgeCd: 0,
+    hp: st.hp, max: st.hp, shield, shieldMax: shield, action: null, left: null, combo: 0, comboTime: 0, dodge: 0, dodgeCd: 0, stride: 1, slip: null, evadeStick: undefined, /* EVADE */
     protection: 0, hover: 0, flight: null, safe: 0, speed: st.speed, cd: {}, overcharge: 0, answer: 0, // DODGE
     charge: chargeStart(st.skills, st.cdr), full: {}, prime: {}, ward: null, rage: null, still: null, storm: null, cloud: null, hidden: 0, gust: 0, // SPELLS
   };

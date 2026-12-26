@@ -1,9 +1,10 @@
 // The page where you choose your three spells: the same diamond as in a fight, large, and every spell as a picture.
 // Tap a place, then a spell; or drag one there. Pointing at a spell (or keeping it down) shows its card.
-import { BECOMES, CLASSES, RANKS, SPELLS, classOf, isUltimate, needOf, playSet, rankOf, storeOf, usesOf } from '../echo/rules/spells.js';
-import { statsOf, unlockAt, unlocked } from './profile.js';
+import { BECOMES, CLASSES, RANKS, SPELLS, classOf, isUltimate, needOf, rankOf, storeOf, usesOf } from '../echo/rules/spells.js';
+import { mayUse, setFor, statsOf, unlockAt, unlocked } from './profile.js';
+import { dress, ownerOf, signOf, wordOf } from '../echo/own_spells.js';
 import { SKILLS } from './rt_skills.js';
-import { glyph, skillArt } from './glyph.js';
+import { glyph, skillArt, toneOf } from './glyph.js';
 
 export const HOLD = 350; // ms: kept down this long it shows the card and changes nothing
 // What the older spells were called, for the one time that the book says what became of them.
@@ -27,15 +28,15 @@ export function createSkillPage({ word, t, box, save, change, practice = null })
   const HOW = { press: word('One tap', '点一下'), next: word('Tap, then strike', '点击后攻击'), move: word('For yourself', '自身移动') };
   const CLASS = { basic: [word('Basic', '基础'), word('Charges fast. Up to 3 uses wait for you.', '充能快，最多可存 3 次。')], medium: [word('Medium', '进阶'), word('Charges slower, and is stronger.', '充能较慢，威力更强。')], ultimate: [word('Ultimate', '终极'), word('Takes long. Worth the wait.', '充能很久，值得等待。')] };
   let place = 0, page = 0, shown = 0, news = null, waited = false;
-  const played = h => playSet(h.skills, h.level, h.sovereign), same = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
+  const played = h => setFor(h), same = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
 
   function card(h, id) {
     const s = SKILLS[id], sp = SPELLS[id], uses = usesOf(h, id), rank = rankOf(uses), ok = unlocked(h, id), cls = classOf(id), blows = Math.ceil(needOf(id, statsOf(h).cdr));
     const steps = s.ranks?.length ? `<ol class="rt-steps">${s.ranks.map((r, i) => `<li class="${i < rank && ok ? 'is-on' : ''}">${t.of(r)}</li>`).join('')}</ol>` : '';
     const left = rank < 4 && s.ranks?.length ? RANKS[rank] - uses : 0;
-    return `<header><span class="rt-price" data-class="${cls}" style="--fill:100%" data-element="${s.element}">${skillArt(s)}</span><div><h2>${nameOf(s)}</h2><small>${CLASS[cls][0]} · ${HOW[sp.how]}</small></div></header>
+    return `<header><span class="rt-price" data-class="${cls}" style="--fill:100%" data-element="${toneOf(s)}">${skillArt(s)}</span><div><h2>${nameOf(s)}</h2><small>${CLASS[cls][0]} · ${HOW[sp.how]}</small></div></header>
       <p>${zh ? s.info : s.text}</p><p class="rt-blows">${word(`About ${blows} hits for one use`, `约命中 ${blows} 次充满一次`)}${storeOf(id) > 1 ? word(`, ${storeOf(id)} can wait`, `，最多存 ${storeOf(id)} 次`) : ''}</p>${steps}
-      ${!ok ? `<p class="rt-boost">${unlockAt(id) > 60 ? word('After the Iron Sovereign', '击败钢铁君主后') : word('From level ', '开启等级 ') + unlockAt(id)}</p>`
+      ${!mayUse(h.who, id) ? `<p class="rt-boost">${wordOf(id, zh)}</p>` : !ok ? `<p class="rt-boost">${unlockAt(id) > 60 ? word('After the Iron Sovereign', '击败钢铁君主后') : word('From level ', '开启等级 ') + unlockAt(id)}</p>`
       : left > 0 ? `<p class="rt-boost">${word(`Win ${left} more ${left === 1 ? 'fight' : 'fights'} with it: ${s.ranks[rank][0]}`, `再用它赢 ${left} 场：${s.ranks[rank][1]}`)}</p>` : ''}
       ${practice?.() && ok ? `<button type="button" data-rt="practice">${word('Try it on the training dummy', '去练习木人试试')}</button>` : ''}`;
   }
@@ -51,19 +52,21 @@ export function createSkillPage({ word, t, box, save, change, practice = null })
     if (!told('rt.charge')) { news += `<div class="rt-news"><p>${word('New: your blows charge your spells. Grey fills up, sparkling is ready.', '新变化：攻击命中为技能充能。灰色逐渐填满，闪亮即可使用。')}</p></div>`; mark('rt.charge'); }
     return news;
   }
+  const rowOf = (h, id) => (!h.who || !ownerOf(id) ? 1 : ownerOf(id) === h.who ? 0 : 2); // your own first, somebody else's last
   function html(h) {
-    const set = played(h), all = Object.keys(SPELLS).map(Number).sort((a, b) => unlockAt(a) - unlockAt(b) || a - b);
+    dress();
+    const set = played(h), all = Object.keys(SPELLS).map(Number).sort((a, b) => rowOf(h, a) - rowOf(h, b) || unlockAt(a) - unlockAt(b) || a - b);
     if (!shown || !SKILLS[shown]) shown = set[place];
-    const sets = h.sets.map((s, i) => same(playSet(s, h.level, h.sovereign).slice(0, 3), set.slice(0, 3)));
+    const sets = h.sets.map((s, i) => same(setFor(h, s).slice(0, 3), set.slice(0, 3)));
     return `${tell(h)}<div class="rt-choose"><div>
         <div class="rt-row rt-sets">${h.sets.map((s, i) => `<button type="button" data-rt="set-${i}" class="${i === page ? 'chosen' : ''}">${word('Set ', '配置 ')}${i + 1}${sets[i] ? ' ✓' : ''}</button>`).join('')}
         ${sets[page] ? '' : `<button type="button" data-rt="save-${page}">${word('Save here', '保存到此')}</button>`}</div>
-        <div class="rt-four">${PLACES.map((p, i) => `<button type="button" data-rt="slot-${i}" data-spell="${set[i]}" data-element="${SKILLS[set[i]].element}" class="is-${p} ${i === place ? 'chosen' : ''}" aria-label="${nameOf(SKILLS[set[i]])}">${skillArt(SKILLS[set[i]])}<b>${nameOf(SKILLS[set[i]])}</b></button>`).join('')}<span class="is-down">${glyph('blade')}</span></div>
+        <div class="rt-four">${PLACES.map((p, i) => `<button type="button" data-rt="slot-${i}" data-spell="${set[i]}" data-element="${toneOf(SKILLS[set[i]])}" class="is-${p} ${i === place ? 'chosen' : ''}" aria-label="${nameOf(SKILLS[set[i]])}">${skillArt(SKILLS[set[i]])}<b>${nameOf(SKILLS[set[i]])}</b></button>`).join('')}<span class="is-down">${glyph('blade')}</span></div>
       </div><article class="rt-card rt-spellcard">${card(h, shown)}</article></div>
       <p>${word('Tap a place, then a spell. Dragging works too. One ultimate at most: a new one replaces it.', '先点位置，再点技能，也可以拖动。终极技能最多带一个，新的会替换旧的。')}</p>
       ${CLASSES.map(c => `<h3 class="rt-class" data-class="${c}">${CLASS[c][0]} <small>${CLASS[c][1]}</small></h3><div class="rt-spells">${all.filter(id => classOf(id) === c).map(id => {
-        const s = SKILLS[id], ok = unlocked(h, id), at = set.indexOf(id);
-        return `<button type="button" data-rt="skill-${id}" data-spell="${id}" data-element="${s.element}" class="${id === shown ? 'chosen' : ''} ${ok ? '' : 'is-shut'} ${at >= 0 && at < 3 ? 'is-set' : ''}">${skillArt(s)}<b>${nameOf(s)}</b>${ok ? `<i>${'●'.repeat(s.ranks?.length ? rankOf(usesOf(h, id)) : 0)}</i>` : `<i>${unlockAt(id) > 60 ? '♛' : unlockAt(id)}</i>`}</button>`;
+        const s = SKILLS[id], ok = unlocked(h, id), at = set.indexOf(id), row = rowOf(h, id);
+        return `<button type="button" data-rt="skill-${id}" data-spell="${id}" data-element="${toneOf(s)}" class="${id === shown ? 'chosen' : ''} ${ok ? '' : 'is-shut'} ${at >= 0 && at < 3 ? 'is-set' : ''} ${row ? row > 1 ? 'is-other' : '' : 'is-mine'}">${skillArt(s)}${row !== 1 ? signOf(id, zh) : ''}<b>${nameOf(s)}</b>${row > 1 ? `<i>${wordOf(id, zh)}</i>` : ok ? `<i>${'●'.repeat(s.ranks?.length ? rankOf(usesOf(h, id)) : 0)}</i>` : `<i>${unlockAt(id) > 60 ? '♛' : unlockAt(id)}</i>`}</button>`;
       }).join('')}</div>`).join('')}`;
   }
   // -> what to send, or null when only the page changes

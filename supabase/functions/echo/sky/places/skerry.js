@@ -6,6 +6,7 @@ import { createKit } from '../kit.js';
 import { turtle, lawn } from './turtle.js';
 import { harbour } from './harbour.js';
 import { HUMP, HUMPS } from '../combat/rt_skerrok.js';
+import { BEACH_TEXTS, dig, layBeach, widen } from './skerry_beach.js'; // Coral Beach, in the south-west
 
 const { PI, hypot, atan2 } = Math;
 export const WORLD = 1, PACK = false, PIECES = {}; // no pack of its own: echo/skerry/build.js makes its few shapes
@@ -23,7 +24,7 @@ export function makeCourse({ level = 2 } = {}) {
   const K = createKit({ seed: 57 + (.5 - level) / 7919, level }), { C } = K, none = { look: 'none' };
   Object.assign(C, { seed: WORLD, open: true, live: ['./echo/skerry.js', 'createSkerry'], texts: TEXTS, homes: [], finds: [], stones: [], perches: [], spots: [], wonders: [], trails: [], guards: [], cats: [], treasures: [] });
   // ---- the ground: one lawn with pools and the bed of the sea in it, three humps of rock on the shore, a few dunes
-  const g = K.land({ x: 0, y: 0, z: 0, blobs: lawn(1), h: 7, ragged: .5, hills: [...POOLS.map(([x, z, r]) => [x, z, r + 3, -.95]), ...SEA.map(([x, z]) => [x, z, 8.4, -1.25]), ...ROCKS.map(q => [q.x, q.z, q.r, HUMP.h]), [-47, 24, 9, 1.3], [16, 42, 8, .9], [52, 12, 10, 1.4], [-52, -4, 10, 1.6]] }); g.area = 'sk_wharf';
+  const g = K.land({ x: 0, y: 0, z: 0, blobs: widen(lawn(1)), h: 7, ragged: .5, hills: [...POOLS.map(([x, z, r]) => [x, z, r + 3, -.95]), ...SEA.map(([x, z]) => [x, z, 8.4, -1.25]), ...ROCKS.map(q => [q.x, q.z, q.r, HUMP.h]), [-47, 24, 9, 1.3], [16, 42, 8, .9], [52, 12, 10, 1.4], [-52, -4, 10, 1.6]] }); g.area = 'sk_wharf'; dig(g);
   const at = (x, z) => g.top(x, z); C.ground = at;
   for (const [x, z, r] of POOLS) K.water(x, -.4, z, [[0, 0, r]]);
   K.water(0, -.5, 0, SEA.map(([x, z]) => [x, z, 6]));
@@ -38,16 +39,19 @@ export function makeCourse({ level = 2 } = {}) {
   for (const [x, z] of [[-8, 34], [5, 34], [-34, 26], [30, 30], [-50, 14], [44, 19]]) K.decor('flowers', x, at(x, z), z, x, 1);
   for (const [x, z, hx, hz, h] of [[-7, 45, 1.2, .8, .9], [8.4, 44.6, 1.5, .9, .8]]) K.box(x, h, z, hx, hz, { ...none, h: h + .3, name: 'crate' });
 
+  layBeach(K, C, at);
+
   // ---- where you begin, and where you stand again after a fall
   C.start = { x: 0, y: 0, z: 40, yaw: PI }; C.jetty = { x: 0, y: 0, z: 50, yaw: 0 }; harbour(C, 'skerry'); turtle(C, { x: 0, y: 0, z: 0, size: 1, yaw: 0 });
   for (const [x, z] of [[0, 40], [-29, 19], [-28, -2.6], [33, 14]]) K.checkpoint({ x, y: 0, z, hx: 3, hz: 3 });
-  C.areas = [['sk_wharf', 0, 40, 'meadow'], ['sk_pools', 30, 14, 'falls'], ['sk_stones', -33, 8, 'crags'], ['sk_shore', DEN.x, DEN.z, 'falls'], ['sk_rime', -46, -26, 'crags']].map(([key, x, z, mood]) => ({ key, x, y: 0, z, r: 24, mood, name: 'area_' + key }));
+  C.areas = [['sk_wharf', 0, 40, 'meadow'], ['sk_pools', 30, 14, 'falls'], ['sk_stones', -33, 8, 'crags'], ['sk_shore', DEN.x, DEN.z, 'falls'], ['sk_rime', -46, -26, 'crags'], ['sk_beach', -60, 55, 'meadow']].map(([key, x, z, mood]) => ({ key, x, y: 0, z, r: 24, mood, name: 'area_' + key }));
   C.areaAt = (x, z) => { let b = C.areas[0], d = 1e9; for (const a of C.areas) { const e = hypot(a.x - x, a.z - z); if (e < d) { d = e; b = a; } } return b; };
   C.trails.push({ from: 'sk_wharf', to: 'sk_shore', w: 3.4, pts: WEST.map(([x, z]) => [x, at(x, z), z]) });
 
   // ---- three small meetings beside the ways, and a few things the sea left
-  const home = (n, area, x, z, r, slots, kind) => C.homes.push({ id: 'sk_' + n, area, x, y: at(x, z), z, r, slots, kind });
+  const home = (n, area, x, z, r, slots, kind) => C.homes.push({ id: 'sk_' + n, area, x, y: at(x, z), z, r, slots, kind, busy: 1 }); // busy: never empty, and always back (echo/rules/wilds.js)
   home('dune', 'meadow', -34, 28, 2.6, 2, 'grass'); home('pools', 'falls', 35, 28, 2.6, 2, 'grass'); home('stones', 'crags', -44, 9, 2.6, 2, 'grass');
+  home('palms', 'meadow', 21, 34, 2.6, 2, 'grass'); home('hill', 'falls', 50, 17, 2.6, 2, 'grass'); home('east', 'falls', 46, 8, 2.6, 2, 'grass'); home('wharf', 'meadow', -20, 40, 2.6, 1, 'grass');
   home('rime1', 'rime', -53, -21, 3, 1, 'grass'); home('rime2', 'rime', -38, -31, 3, 1, 'grass'); // the Rime Flats: only the Sleet Crane, level 17 to 19 (LEVELS in rules/wilds.js)
   [['dumpling', 11, 37], ['shard', 28, 15.4], ['crystal', -35, -7], ['dumpling', -47, 0], ['crystal', 40, -11]].forEach(([kind, x, z], i) => C.finds.push({ id: 'sk_f' + (i + 1), area: 'camp', kind, x, y: at(x, z) + .05, z }));
 
@@ -59,6 +63,7 @@ export function makeCourse({ level = 2 } = {}) {
 
 // ------------------------------------------------------------------ the words: English and Chinese
 export const TEXTS = {
+  ...BEACH_TEXTS,
   'area.sk_wharf': ['Ebbstone Wharf', '退潮码头'], 'area.sk_pools': ['Tide Pools', '潮池'], 'area.sk_stones': ['Basalt Field', '玄武石林'], 'area.sk_shore': ['Sleeping Shore', '沉睡海岸'], 'area.sk_rime': ['Rime Flats', '霜滩'],
   'sk.prints': ['Five deep pits in the sand. No, footprints.', '沙地上五个深坑……不，是脚印。'], 'sk.breath': ['The shore is breathing', '海岸在呼吸'],
   'sk.talk': ['Talk', '聊聊'], 'sk.crewname': ['Net mender', '补网人'], 'sk.crew': ['The sea went out three days ago. It has not come back.', '海水三天前退了，一直没回来。'], 'sk.crew2': ['That row of rocks was not there last year.', '那排石头去年还没有呢。'],
