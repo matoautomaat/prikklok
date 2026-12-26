@@ -127,7 +127,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
       case 'glance': impact.glance(e.to, prev.enemies.find(q => q.index === 1) || prev.player); break; // its Echo is gone: it looks there, and forgets you for half a second
       case 'help': { const B = helper(e.by, prev.player); if (B) { if (!B.busy) B.do('call'); spark(e, .5); } break; } // whom you asked, and for which animal
       case 'hold': spark(e, .45); break;
-      case 'hurt': player.hurt(e); impact.hurt(e); ink.burst(a, 0xff613a, reduced ? 4 : 12); break;
+      case 'hurt': player.hurt(e); if (!e.plain) impact.hurt(e); ink.burst(a, 0xff613a, e.plain ? 4 : reduced ? 4 : 12); break; // PLAIN: a normal attack is a tap, not a shock
       case 'swing': if (e.echo) spark(e, .213); break;
       case 'splash':
         ink.burst(a, INK.water, e.lead ? 24 : 17, e.lead ? 1.3 : 1);
