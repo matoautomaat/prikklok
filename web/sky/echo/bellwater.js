@@ -8,6 +8,7 @@ import { createBells } from './beasts/bellhart_bells.js';
 import { createThroat } from './beasts/croaker_throat.js';
 import { createBristles } from './beasts/plough_bristles.js';
 import { createWild } from './bellwater/wilds.js';
+import { createSpire } from './bellwater/spire.js';
 import { createFolk } from './folk.js';
 import { TALES_ON } from './habitat/ground.js';
 import { clueOf } from './rules/tales.js'; // the second time you ask, they let something slip
@@ -16,7 +17,7 @@ export function createBellwater(X) {
   const { C, w, p, ui, t, save, store } = X, me = X.me, g = C.guards[0], told = k => !!save.told('bw.' + k), tell = k => save.tell('bw.' + k), crowd = () => X.crowd?.() || X.beasts || null, clock = () => performance.now() / 1000;
   const L = build({ C, w }), play = (n, o) => (X.sound?.has?.(n) ? X.sound.play(n, o) : X.audio?.play?.('check', o)), at = (vol, reach = 60) => ({ vol, at: [STAG.x, BELLS + 6, STAG.z], reach });
   let gone = false, near = null, T = 0, S = null, fighting = false, lent = false, away = 0, state = 'wait', look = 0, sip = '', F = null, crew = [], heard = false, call = null, birds = 0, ringing = 6;
-  C.risen = told('lift');
+  C.risen = told('lift'); C.late?.(); // SPIRE: its road, now that the picture is there
   // ------------------------------------------------------------ the stag: only there when you are not far, so its pack is fetched on the way up
   function stag(dt) {
     const d = hypot(me.x - STAG.x, me.z - STAG.z), K = crowd();
@@ -50,9 +51,10 @@ export function createBellwater(X) {
     if (f === 'take') near = null; if (f === 'back' || f === 'won') C.still = false;
     return WILD[id] ? WILD[id].lair[f](...a) : HART[f](id, ...a);
   };
+  const spire = createSpire(X, { L, busy: () => busy(), play }); // SPIRE
   // ------------------------------------------------------------ the crew at the mast
   const ready = createFolk({ w, look: w.look, kinds: ['visitor'] }).then(f => { if (gone) return f.dispose(); F = f; crew = CREW.map(([x, z, yaw], i) => { const a = f.make('visitor', { variant: 3 + i * 5 }); a.set(x, C.ground(x, z), z, yaw); return { a, x, z, yaw }; }); }, () => {});
-  function wharf(dt) { const u = (T % 26) / 26, k = u < .55 ? u / .55 : u < .85 ? 1 : 1 - (u - .85) / .15, pull = u < .55 ? .5 + .5 * sin(T * 3.4) : 0; L.hoist = .16 + .84 * min(1, max(0, k + pull * .015)); if (F) { crew.forEach((c, i) => { c.a.set(c.x, C.ground(c.x, c.z), c.z + .1 * pull * (i ? 1 : -1), c.yaw); const d = hypot(me.x - c.x, me.z - c.z); d < 5 ? c.a.look(me.x, me.y + 1.5, me.z) : c.a.look(-6.6, 4 + 3 * k, 48.5); }); if (hypot(me.x, me.z - 44) < 45) F.update(dt); } }
+  function wharf(dt) { const u = (T % 26) / 26, k = u < .55 ? u / .55 : u < .85 ? 1 : 1 - (u - .85) / .15, pull = u < .55 ? .5 + .5 * sin(T * 3.4) : 0; L.hoist = .16 + .84 * min(1, max(0, k + pull * .015)); if (F) F.group.visible = hypot(me.x + 6.6, me.z - 47) < 46; /* two people that far away are a few dots */ if (F?.group.visible) { crew.forEach((c, i) => { c.a.set(c.x, C.ground(c.x, c.z), c.z + .1 * pull * (i ? 1 : -1), c.yaw); const d = hypot(me.x - c.x, me.z - c.z); d < 5 ? c.a.look(me.x, me.y + 1.5, me.z) : c.a.look(-6.6, 4 + 3 * k, 48.5); }); if (hypot(me.x, me.z - 44) < 45) F.update(dt); } }
   // ------------------------------------------------------------ what you see and hear on the way
   function road(dt) {
     if ((ringing -= dt) < 0) { ringing = 24 + random() * 16; if (!fighting && away <= T && hypot(me.x - STAG.x, me.z - STAG.z) > 22) play('bigbell', at(.5, 150)); }
@@ -69,8 +71,8 @@ export function createBellwater(X) {
     for (const c of crew) { const e = hypot(me.x - c.x, me.z - c.z); if (e < 2.6 && (!near || e < near.d)) near = { id: 'crew', d: e, x: c.x, z: c.z, icon: 'person', label: t('bw.talk'), name: t('bw.crewname'), use() { c.a.play?.('wave', { once: true }); const l = TALES_ON ? clueOf('bellwater', store?.state.tales) : [], n = asked++; ui.say(l.length && n % 2 ? t.of(l[(n >> 1) % l.length]) : t(c === crew[0] ? 'bw.crew' : 'bw.crew2'), { icon: 'person', ms: 3600 }); } }; }
   }
   return {
-    lair: LAIR, L, get stag() { return S; }, get toad() { return toad.body; }, get boar() { return boar.body; }, get near() { return near; }, get busy() { return false; }, get view() { return null; }, first: () => ready, where: k => (k === 'bells' ? { ...g.stand } : C.start),
-    update(dt) { T += dt; L.update(dt, me); wharf(dt); stag(dt); toad.update(dt); boar.update(dt); road(dt); offers(); },
-    pose() {}, hands() {}, stop() {}, dispose() { gone = true; toad.dispose(); boar.dispose(); F?.dispose?.(); if (S) { S.bells.dispose(); S.root.removeFromParent(); crowd()?.free?.(S); S = null; } L.dispose(); },
+    lair: LAIR, L, get stag() { return S; }, get toad() { return toad.body; }, get boar() { return boar.body; }, spire, get near() { return near && spire.near ? (near.d < spire.near.d ? near : spire.near) : near || spire.near; }, get busy() { return spire.busy; }, get view() { return spire.view; }, first: () => ready, where: k => (k === 'bells' ? { ...g.stand } : C.start),
+    update(dt, real, now) { T += dt; spire.update(dt, now); L.update(dt, me); wharf(dt); stag(dt); toad.update(dt); boar.update(dt); road(dt); offers(); },
+    pose(at, x) { spire.pose(x); }, hands() { spire.hands(); }, stop() {}, dispose() { gone = true; spire.dispose(); toad.dispose(); boar.dispose(); F?.dispose?.(); if (S) { S.bells.dispose(); S.root.removeFromParent(); crowd()?.free?.(S); S = null; } L.dispose(); },
   };
 }
