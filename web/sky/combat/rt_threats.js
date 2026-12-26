@@ -96,6 +96,10 @@ const patterns = {
   knell: ['burst', 'lightning', 3.2, 38.5, 26, 0, 1.5, { open: 1.6, lock: .02 }],
   acre: ['set', 'physical', 1.45, 36, 9, 0, 1.4, { open: 1.2, lock: .02 }],
   harvest: ['burst', 'physical', 3.1, 37, 26, 0, 1.5, { open: 1.6, lock: .02 }],
+  // MOUNTAIN (rt_mountain.js). KRAKEL: rows of tiles, its body a quarter at a time, the roof and then the beams
+  rows: ['set', 'physical', 1.2, 19, 15, 0, 1.4, { open: 1.1, lock: .02 }],
+  reel: ['set', 'physical', 1.15, 20, 9, 0, 1.4, { open: 1.2, lock: .02 }],
+  cavein: ['burst', 'physical', 2.9, 22, 26, 0, 1.5, { open: 1.6, lock: .02 }],
   // SKERROK. A bite ahead, its weight round itself (get out), its tail all round but not at its chest (get in), its belly over the shore (rt_skerrok.js)
   maw: ['tail', 'physical', .86, 18, 5.6, 1.45, 1.3, { open: .85, lock: .6 }],
   flop: ['slam', 'physical', 1.08, 20, 4.8, 0, 1.4, { open: .85 }],
