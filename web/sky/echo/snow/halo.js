@@ -3,13 +3,14 @@
 import * as THREE from '../../../vendor/three-0.188.0/three-wok.min.js';
 import { lights } from '../habitat/shapes_b.js';
 import { clamp } from './shapes.js';
+import { meltTop } from './ice.js';
 
 const units = look => look.U ?? { time: { value: 0 }, night: { value: 0 }, fogFar: { value: 120 } };
 export function halos(K, root, L, far = false) {
   const kept = [], U = units(K.look), B = { G: root, keep: o => (kept.push(o), o) }, l = lights(B, far ? { time: U.time, night: U.night, fogFar: { value: 420 } } : U, L.length); l.mesh.userData.always = true; l.mesh.visible = false; let was = ''; // far: they shine through the haze
   const o = root.position; // the light of a home knows only the world
   L.forEach(([x, y, z, s], i) => l.set(i, { x: o.x + x, y: o.y + y, z: o.z + z, s, c: i ? '#ffc46e' : '#ffe2ae', a: 0, kind: 0, yaw: 0, w: 1 }));
-  return { get on() { return l.mesh.visible ? 1 : 0; }, set(up, melt, k) { const now = `${up.toFixed(1)} ${melt.toFixed(3)} ${k.toFixed(2)}`; if (now === was) return; was = now; const top = melt > 0 ? 66 - 67 * melt : 99; l.mesh.visible = up > .5 && k > .01 && melt < .95; L.forEach(([, y, , , a], i) => l.set(i, { a: a * k * clamp((up - y) / 2.5) * clamp((top - y) / 3) })); }, dispose() { l.mesh.removeFromParent(); for (const o of kept) o.dispose?.(); } };
+  return { get on() { return l.mesh.visible ? 1 : 0; }, set(up, melt, k) { const now = `${up.toFixed(1)} ${melt.toFixed(3)} ${k.toFixed(2)}`; if (now === was) return; was = now; const top = melt > 0 ? meltTop(melt) : 99; l.mesh.visible = up > .5 && k > .01 && melt < .95; L.forEach(([, y, , , a], i) => l.set(i, { a: a * k * clamp((up - y) / 2.5) * clamp((top - y) / 3) })); }, dispose() { l.mesh.removeFromParent(); for (const o of kept) o.dispose?.(); } };
 }
 export function breath(K, root) {
   const U = units(K.look), g = new THREE.PlaneGeometry(7, 7), m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { t: U.time, night: U.night, k: { value: 0 } }, vertexShader: 'varying vec2 q; varying float d; void main() { q = position.xy / 2.6; vec4 p = modelViewMatrix * vec4( position, 1. ); d = smoothstep( 3., 9., - p.z ); gl_Position = projectionMatrix * p; }',
