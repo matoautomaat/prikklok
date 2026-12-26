@@ -144,7 +144,18 @@ export function kit(X){
   const bounds=new T.Box3(),view=new T.Frustum(),projection=new T.Matrix4(),point=new T.Vector3();
   // Less than a point or so of the screen: only a flicker, so it is not drawn. Per metre it is away: how large a thing must be.
   const least=mobile?.0018:.0014;
-  // The shadow map reaches no further than some metres round you, so only what lies in it is drawn there. They come first in the buffer.
+  // The shadow map reaches no further than some metres round you, so only what lies in it is drawn there: all copies of one shape together,
+  // whatever their cloth, in the simpler form. These drawings are for the light alone, in the picture they count nothing.
+  const darks=new Map();
+  function dark(b){
+    const id=b.type+b.m.side;let d=darks.get(id);
+    if(!d){
+      let size=0;for(const o of buckets.values())if(o.type+o.m.side===id&&[...o.cells.values()].some(q=>q.casts))size+=o.size;
+      const m=new T.InstancedMesh(far[b.type]||geo[b.type],b.m,size);m.name='shadow of '+b.type;m.castShadow=true;m.frustumCulled=false;m.count=0;root.add(m);
+      darks.set(id,d={m,n:0,dirty:true,from:[]});m.onBeforeShadow=()=>{m.count=d.n;};m.onAfterShadow=()=>{m.count=0;};
+    }
+    if(!d.from.includes(b))d.from.push(b);return d;
+  }
   const sun=w.look.sun,sunView=new T.Frustum(),sunAt=new T.Vector3(),sunWas=new T.Vector3();
   const lights=()=>!!sun?.castShadow&&w.tier!=='low'&&!!sun.shadow?.camera;
   function sent(m,n){
@@ -178,11 +189,9 @@ export function kit(X){
       if(!b.mesh){
         for(const cell of b.cells.values())cell.items.sort((p,q)=>q.r-p.r);
         b.mesh=new T.InstancedMesh(geo[b.type],b.m,b.size);
-        b.mesh.receiveShadow=true;b.mesh.castShadow=[...b.cells.values()].some(q=>q.casts);
+        b.mesh.receiveShadow=true;if([...b.cells.values()].some(q=>q.casts))b.dark=dark(b);
         root.add(b.mesh);b.mesh.frustumCulled=false;
         if(far[b.type]&&b.size>3){b.away=new T.InstancedMesh(far[b.type],b.m,b.size);b.away.receiveShadow=true;b.away.frustumCulled=false;root.add(b.away);}
-        const m=b.mesh;let all=0;m.userData.near=0;
-        m.onBeforeShadow=()=>{all=m.count;m.count=Math.min(all,m.userData.near);};m.onAfterShadow=()=>{m.count=all;};
       }
       for(const cell of b.cells.values()){
         const on=(!cell.range||cell.box.distanceToPoint(point)<cell.range)&&(!c||view.intersectsBox(cell.box));
@@ -190,25 +199,27 @@ export function kit(X){
         if(on){k=cell.items.length;if(c){const small=Math.floor(cell.box.distanceToPoint(c.position)/6)*6*least;while(k&&cell.items[k-1].r<small)k--;}}
         const lit=k>0&&cell.casts&&(!known||sunView.intersectsBox(cell.box));
         if(lit&&known&&(moved||!cell.lit)){
-          for(const q of cell.items){const now=sunView.intersectsSphere(q.ball);if(now!==q.lit){q.lit=now;dirty=true;}}
+          for(const q of cell.items){const now=sunView.intersectsSphere(q.ball);if(now!==q.lit){q.lit=now;b.dark.dirty=true;}}
         }
-        if(k!==cell.shown||lit!==cell.lit){cell.shown=k;cell.lit=lit;dirty=true;}
+        if(k!==cell.shown||lit!==cell.lit){if(b.dark&&(lit||cell.lit))b.dark.dirty=true;dirty||=k!==cell.shown;cell.shown=k;cell.lit=lit;}
         if(b.away&&c)for(let i=0;i<k;i++){
-          const q=cell.items[i],now=!(lit&&q.lit)&&q.wide<limit[b.type]*(q.small?1.12:1)*q.ball.center.distanceTo(c.position);
+          const q=cell.items[i],now=q.wide<limit[b.type]*(q.small?1.12:1)*q.ball.center.distanceTo(c.position);
           if(now!==q.small){q.small=now;dirty=true;}
         }
       }
       if(!dirty)continue;
       const m=b.mesh,a=b.away;let n=0,few=0;
-      for(let turn=0;turn<2;turn++){
-        for(const cell of b.cells.values())if(cell.shown&&(turn||cell.lit))for(let k=0;k<cell.shown;k++){
-          const q=cell.items[k];if((cell.lit&&q.lit)!==!turn)continue;
-          if(a&&q.small){a.setMatrixAt(few,q.mat);a.setColorAt(few++,q.color);}
-          else{m.setMatrixAt(n,q.mat);m.setColorAt(n++,q.color);}
-        }
-        if(!turn)m.userData.near=n;
+      for(const cell of b.cells.values())for(let k=0;k<cell.shown;k++){
+        const q=cell.items[k];
+        if(a&&q.small){a.setMatrixAt(few,q.mat);a.setColorAt(few++,q.color);}
+        else{m.setMatrixAt(n,q.mat);m.setColorAt(n++,q.color);}
       }
       sent(m,n);if(a)sent(a,few);
+    }
+    for(const d of darks.values())if(d.dirty){
+      d.dirty=false;let n=0;
+      for(const b of d.from)for(const cell of b.cells.values())if(cell.lit)for(let k=0;k<cell.shown;k++)if(cell.items[k].lit)d.m.setMatrixAt(n++,cell.items[k].mat);
+      d.n=n;d.m.visible=n>0;if(n){const attr=d.m.instanceMatrix;attr.clearUpdateRanges();attr.addUpdateRange(0,n*16);attr.needsUpdate=true;}
     }
     // Every sign has two faces: the one that looks away from you is no drawing.
     // A sign immediately in front of the lens can cover the entire path.
@@ -235,7 +246,7 @@ export function kit(X){
   }
   function dispose(){
     shadows?.dispose();
-    root.removeFromParent();for(const b of buckets.values()){b.mesh?.dispose();b.away?.dispose();}
+    root.removeFromParent();for(const b of buckets.values()){b.mesh?.dispose();b.away?.dispose();}for(const d of darks.values())d.m.dispose();darks.clear();
     for(const o of [...Object.values(geo),...Object.values(far),...textures,...materials,...mobileGeometry])o.dispose();
     buckets.clear();labels.length=0;
   }
