@@ -12,6 +12,7 @@ import { Math } from './rt_exact.js'; // SPEED: the same last digit on every pho
 import { DT, dist, emit, spot, turn, trace, yawTo } from './rt_space.js';
 import { PARTS, bells, hart, hush as quiet, onNeck, stomped } from './rt_bellhart.js'; // BELLHART
 import { WILDS, wild } from './rt_wilds.js'; // WILDS
+import { hurt } from './rt_hits.js'; // THE EMPRESS
 import { onThroat, sker, tides } from './rt_skerrok.js'; // SKERROK
 import { great, perils } from './rt_peril.js'; // PERIL
 
@@ -38,7 +39,7 @@ export function joints(F, e) {
   if (!giant(e)) return;
   perils(F, e); // PERIL
   if (hart(e)) bells(F, e); // BELLHART
-  wild(e)?.step(F, e, bare); // WILDS
+  wild(e)?.step(F, e, bare, hurt); // WILDS
   if (sker(e)) { const time = tides(F, e); if (time) { e.open = Math.max(e.open, time); e.rest = Math.max(e.rest, time); bare(F, e, time); } } // SKERROK: the wave is over, it is out of breath
   if (!e.hp) { e.weak = e.stuck = 0; return; }
   if (e.part !== e.phase) { if (e.part && e.weak > 0) { e.weak = 0; emit(F, 'shut', e, { place: PLACE[e.boss] }); } e.part = e.phase; } // another part: it closes itself
@@ -54,7 +55,7 @@ export function joints(F, e) {
 // Nobody stands inside a giant: you step out, it does not move for you. Rolling and leaping through stays free.
 function aside(F, e) {
   const p = F.player, h = F.hero, d = dist(e, p);
-  if (d >= ROOM || !h.hp || h.dodge || h.flight || h.hidden || h.hover || !p.ground || Math.abs(p.y - e.y) > 2) return;
+  if (e.under || d >= ROOM || !h.hp || h.dodge || h.flight || h.hidden || h.hover || !p.ground || Math.abs(p.y - e.y) > 2) return;
   const q = trace(F, p, d < .05 ? e.yaw : yawTo(e, p), Math.min(ROOM - d, STEP * DT));
   p.x = q.x; p.z = q.z; p.y = q.y;
 }

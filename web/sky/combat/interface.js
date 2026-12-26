@@ -70,6 +70,7 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
     if (e.dummy) return word('Training dummy','练习木人');
     if (e.boss === 'raijin') return word('Raijin · Primal Storm','雷神 · 远古风暴');
     if (e.boss === 'sovereign') return word('Iron Sovereign','钢铁君主');
+    if (e.species === 'skitter') return word('Skitterling','小千足');
     if (GIANT[e.boss]) return t.of(GIANT[e.boss].name);
     return BY_ID[e.species] ? nameOf({ ...e, stage: e.stage || 0 }, t.lang === 'zh') : '';
   }

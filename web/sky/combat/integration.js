@@ -2,6 +2,7 @@
 // encounter. The story, map, inventory and friend animations stay in their owners.
 import { floorAt } from '../sim.js';
 import { heading, clear, turn } from '../camera.js';
+import { createSmall } from './view_giant_empress.js'; // THE EMPRESS
 import { BY_ID } from '../echo/rules/species.js';
 import { MATERIALS } from '../echo/rules/catch.js';
 import { heroOf, statsOf, ITEMS } from './profile.js';
@@ -269,7 +270,7 @@ export function createHunt(context) {
     if (!loose || !now) return;
     // DEATHS: who is still dying finishes that by itself, also while you already fight the next one.
     if (loose.fallen) for (const id of loose.fallen) if (!view.keep(models.get(id), () => parts.wild?.fell(id))) parts.wild?.fell(id);
-    for (const B of owned) if (!view.keep(B, () => beasts.free(B))) beasts.free(B);
+    for (const B of owned) if (B.put) B.put(); else if (!view.keep(B, () => beasts.free(B))) beasts.free(B);
     owned.clear(); models.clear(); prev.clear(); high.clear(); F = loose = null;
   }
   // Out of the fight at once: you run on in the same step.
@@ -411,6 +412,7 @@ export function createHunt(context) {
     }
   }
   function createBody(e) {
+    if (e.species === 'skitter') { const B = createSmall(w.look, w.scene); owned.add(B); models.set(e.id, B); return B; } // THE EMPRESS: her small ones
     const id = BY_ID[e.species] ? e.species : 'inkra', stage = e.stage || e.id === 'echo' && BY_ID[id].wild || 0 /* its Echo is as grown as it is itself, never its young */, mine = !stage && !e.boss && spare?.species === id && spare, B = mine ? spare.B : beasts.make(id, stage);
     if (mine) { spare = null; B.root.visible = true; }
     owned.add(B); models.set(e.id, B); w.scene.add(B.root);
@@ -479,7 +481,7 @@ export function createHunt(context) {
         n.B.fade(1).glow(0).walk(0).lookAt(null);
         if (n.giant) n.B.place(n.x, n.y, n.z, n.yaw);
       }
-      for (const B of owned) if (!view.keep(B, () => beasts.free(B))) beasts.free(B); // DEATHS
+      for (const B of owned) if (B.put) B.put(); else if (!view.keep(B, () => beasts.free(B))) beasts.free(B); // DEATHS
       owned.clear(); models.clear(); prev.clear(); events.length = 0;
       F = duel = encounter = resolve = null; ending = active = false; cooldown = .9; training = null;
       if (!disposed) {
@@ -554,6 +556,7 @@ export function createHunt(context) {
       const more = event.type === 'death' && open && !open.giant && passes(event.to); if (!more) events.push(event); /* TOGETHER: your part of it is done, a friend's is not: it does not fall yet */ if (active && worth(event) && !FILM[event.skill] /* SPELLS-TWO: these have their front view in the spell itself */) scene.begin(event.skill, event.skill === 55 ? door(F, event.yaw) : null, F.stats.who);
       if (event.type === 'perfect' || event.type === 'hurt') input.tick(18);
       if (open && event.type === 'death' && event.to?.id !== 'echo' && F.pack && !F.result) hud.notice(hud.name(event.to) + '  ·  +' + Math.round((35 + event.to.level * 2) * shareOf(open.list.length) * (event.to.leads ? 1.5 : 1)) + ' XP');
+      if (event.type === 'caught' && !event.guest) hud.notice(word('Dodge to break free!', '闪避，挣脱出来！')); // THE EMPRESS
       if (event.type === 'splash' || event.type === 'heal' || event.type === 'reaction') parts.pack?.greet?.();
     }
     if (F.frame === stepsOf(F) - LAST && !F.result && !open?.practice) hud.notice(word('Twenty more seconds, then the creature moves on', '还有二十秒，它就要走了'));

@@ -221,7 +221,8 @@ test('actual map homes and lairs resolve on the same maps as the client', async 
     const d = await beginCombat(store, { land, C: map, player: avatar(e), enemies: [e] });
     assert.equal(d.F.primary.id, e.id);
     if (land === 'peak') {
-      for (const g of map.guards.filter(g => g.giant)) {
+      for (const g of map.guards.filter(g => g.wild)) await assert.rejects(beginCombat(store, { land, C: map, player: avatar(g), enemies: [{ ...g, boss: g.id }] }), code('bad')); // who lives out in a land is only met with a ticket (readyHunt)
+      for (const g of map.guards.filter(g => g.giant && !g.wild)) {
         const challenge = () => beginCombat(store, { land, C: map, player: avatar(g), enemies: [{ ...g, boss: g.id }] });
         await assert.rejects(challenge(), code('far'));
         await store.do('lair', { id: g.id });
@@ -355,7 +356,7 @@ test('all seven bosses on their own maps award the correct equipment and unlock 
   for (const [map, land] of [[C, 'isles'], [P, 'peak']]) {
     const s = await account(); s.long = true; // three minutes
     for (const choice of [{ equip: 'offhand0' }, { equip: 'bow0' }, { load: 1 }, { spec: 5 }]) await s.do('hero', choice);
-    const challengers = land === 'peak' ? map.guards.filter(g => g.giant) : ['raijin', 'sovereign'].map(id => ({ x: 54, y: 2.4, z: -20, yaw: 0, id }));
+    const challengers = land === 'peak' ? map.guards.filter(g => g.giant && !g.wild) : ['raijin', 'sovereign'].map(id => ({ x: 54, y: 2.4, z: -20, yaw: 0, id }));
     const battle = e => beginCombat(s, { C: map, land, player: avatar(e), enemies: [{ ...e, boss: e.id }] });
     if (land === 'isles') await assert.rejects(battle(challengers[1]), code('locked'));
     for (const g of challengers) {

@@ -4,6 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { makeCourse, ROOM, GIANTS, M, R, rockAt } from '../../web/sky/places/peak.js';
+import { WILD_GIANTS } from '../../web/sky/echo/rules/giants.js';
 import { createRace, newRunner, floorAt, DT } from '../../web/sky/sim.js';
 import { poseCourse } from '../../web/sky/kit.js';
 import { lensAt, clearOf } from '../../web/sky/lens.js';
@@ -77,7 +78,7 @@ test('indoors the lens stays in the room: from every place where you stand it fi
   for (const c of [...C.cps.down.slice(1), ...C.guards.filter(g => g.y < 0).map(g => g.stand)]) { const r = C.inside(c.x, c.y + 0.3, c.z), w = W_[r]; assert.ok(w, `room ${r} at ` + [c.x, c.y, c.z]); for (let a = 0; a < 8; a++) { n++; const yaw = a * PI / 4, L = lensAt(w, c.x, c.y, c.z, yaw, 1.7, 4.2, {}), x = c.x - sin(yaw) * L.back, z = c.z - cos(yaw) * L.back; if (L.back < 1.1) tight++; const d = clearOf(w, x, c.y + max(1, L.rise), z, 0); assert.ok(d > 0.1, `${r}: the lens ${d.toFixed(2)} from the rock, seen from ${[c.x, c.z]} side ${a}`); } }
   assert.ok(tight / n < 0.25, `${tight} of ${n} too close`);
 });
-test('every area has its word in two languages and every giant its place', () => { for (const a of C.areas) assert.equal(C.texts['area.' + a.key].length, 2); assert.deepEqual(C.guards.map(g => g.id), GIANTS); for (const g of C.guards) { assert.ok(g.r >= 15.5, g.id); assert.ok(C.plan.lifts[g.id]); } for (const r of Object.keys(ROOM)) assert.ok(ROOM[r]); });
+test('every area has its word in two languages and every giant its place', () => { for (const a of C.areas) assert.equal(C.texts['area.' + a.key].length, 2); const five = C.guards.filter(g => !g.wild); assert.deepEqual(five.map(g => g.id), GIANTS); for (const g of C.guards) if (g.wild) assert.ok(WILD_GIANTS.some(q => q.id === g.id) && !C.plan.lifts[g.id], g.id); /* out in the open, none of the five */ for (const g of five) { assert.ok(g.r >= 15.5, g.id); assert.ok(C.plan.lifts[g.id]); } for (const r of Object.keys(ROOM)) assert.ok(ROOM[r]); });
 test('the map in the book can paint the mountain: every piece has edges', async () => { const { createMap } = await import('../../web/sky/echo/map.js'), [w, h] = createMap(C).size; assert.ok(w > 80 && w < 400 && h > 80 && h < 400, `${w} x ${h}`); });
 
 // ---- off the road: everybody falls once

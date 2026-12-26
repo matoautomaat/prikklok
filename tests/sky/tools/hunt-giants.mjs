@@ -22,12 +22,12 @@ export async function load(from = new URL('../../../web/sky/', import.meta.url).
     const pick = (...l) => l.find(id => hero.unlockAt(id) <= level && !h.skills.includes(id)); for (const l of [[21, 1, 16], [54, 29, 23, 19], [49, 23, 19], [1, 16, 23, 19]]) { const id = pick(...l, 1, 16, 19, 23); if (id) h.skills.push(id); }
     return hero.statsOf({ ...h, gear: G });
   }
-  function fight(id, kind, { seed = 1, above = 0, gear = 2, watch = null, most = 10800 } = {}) {
+  function fight(id, kind, { seed = 1, above = 0, gear = 2, watch = null, most = 10800, given = null } = {}) { // given: a fight that was opened elsewhere (with a ticket of the service)
     const { C, land: l } = place(id), g = C.guards.find(q => q.id === id), level = g.team[0][1], s = open.lairSpot(g), d = Math.hypot(g.stand.x - s.x, g.stand.z - s.z), k = 9 / d;
-    const p = Object.assign(sim.newRunner('me'), { x: s.x + (g.stand.x - s.x) * k, z: s.z + (g.stand.z - s.z) * k, y: g.stand.y, yaw: g.stand.yaw, ground: true });
+    const p = given ? given.F.player : Object.assign(sim.newRunner('me'), { x: s.x + (g.stand.x - s.x) * k, z: s.z + (g.stand.z - s.z) * k, y: g.stand.y, yaw: g.stand.yaw, ground: true });
     const setup = { version: version.HUNT_VERSION, map: C.seed, land: l, seed: seed * 7919 + 11, stats: stats(level + above, gear), charge: {}, animals: [{ id, species: id, boss: id, level, family: undefined }] };
-    const D = rec.beginOpen({ do: async () => ({}) }, { C, player: p, ticket: { hunt: 'h', at: 1760000000000, setup }, animals: [{ id, ...s }], at: 1760000000000 }), F = D.F, q = WHO[kind], rand = roll(seed * 104729 + 7), r = (a, b) => a + (b - a) * rand();
-    const seen = new Map(), out = { hits: {}, lost: 0, perfect: 0, phase: [0, 0, 0], two: 0, three: 0 }; let next = 0, way = null, till = 0, tried = 0, turnTo = rand() < .5 ? 1 : -1;
+    const D = given || rec.beginOpen({ do: async () => ({}) }, { C, player: p, ticket: { hunt: 'h', at: 1760000000000, setup }, animals: [{ id, ...s }], at: 1760000000000 }), F = D.F, q = WHO[kind], rand = roll(seed * 104729 + 7), r = (a, b) => a + (b - a) * rand();
+    const seen = new Map(), out = { hits: {}, lost: 0, perfect: 0, phase: [0, 0, 0], two: 0, three: 0 }; let next = 0, grip = 0, way = null, till = 0, tried = 0, turnTo = rand() < .5 ? 1 : -1;
     const home = F.primary.home, ground = (x, z) => { const y = F.floor(x, z, p.y); return Number.isFinite(y) && Math.abs(y - p.y) < 1.2; };
     while (!F.result && F.frame < most) {
       const h = F.hero, e = F.target?.hp ? F.target : F.primary, dd = far(p, e), look = to(p, e), I = { x: 0, z: 0 }; let go = null, mind = [];
@@ -53,6 +53,7 @@ export async function load(from = new URL('../../../web/sky/', import.meta.url).
         const id2 = dd < 5 && rand() < q.spell ? F.stats.skills.find(k => k !== tried && uses.usesNow(F, k) >= 1) : 0; next = F.t + r(.7, 1.4) / q.rate;
         if (id2 && !h.action) { I.skill = tried = id2; I.held = id2; next += .25; } else if (dd < 4) { I.attack = true; tried = 0; }
       }
+      if (!F.primary.holds) grip = 0; else { grip ||= F.t + q.react * r(1, 2.2) + (rand() < q.heed ? 0 : 1.2); if (F.t >= grip) I.dodge = true; } // THE EMPRESS: held, you roll out of it
       const was = h.hp; D.advance(I); out.phase[F.primary.phase - 1]++; watch?.(F);
       const lying = new Set(F.warnings.filter(w => w.lies).map(w => w.group || w)).size, cues = F.enemies.filter(z => z.cue && z.hp).length; if (lying + cues > 2) out.three++;
       for (const v of F.events) { if (v.type === 'hurt') { const k = v.shape?.id || v.shape?.source?.cue?.id || v.shape?.move; out.hits[k] = (out.hits[k] || 0) + 1; out.lost += v.amount; } if (v.type === 'perfect') out.perfect++; }
@@ -60,9 +61,16 @@ export async function load(from = new URL('../../../web/sky/', import.meta.url).
     }
     return { ...out, result: F.result || 'open', seconds: F.frame / 60, left: Math.max(0, F.hero.hp) / F.hero.max, boss: F.primary.hp / F.primary.max };
   }
-  return { fight, stats, GIANTS: giants.GIANTS, C: place };
+  // The same fight, moved by hand: step(yaw or null, metres a second, more of the input)
+  function walk(id, seed = 1, above = 0) {
+    const { C, land: l } = place(id), g = C.guards.find(q => q.id === id), s = open.lairSpot(g), p = Object.assign(sim.newRunner('me'), { x: g.stand.x, y: g.stand.y, z: g.stand.z, yaw: g.stand.yaw, ground: true }), level = g.team[0][1];
+    const setup = { version: version.HUNT_VERSION, map: C.seed, land: l, seed: seed * 7919 + 11, stats: stats(level + above, 2), charge: {}, animals: [{ id, species: id, boss: id, level, family: undefined }] };
+    const D = rec.beginOpen({ do: async () => ({}) }, { C, player: p, ticket: { hunt: 'h', at: 1760000000000, setup }, animals: [{ id, ...s }], at: 1760000000000 });
+    return { D, C, step(yaw, speed = 5, more = {}) { const x = p.x, z = p.z; D.advance({ x: 0, z: 0, ...more }); if (yaw != null && !D.F.primary.holds) { const q = { x: x + Math.sin(yaw) * speed / 60, z: z + Math.cos(yaw) * speed / 60 }, y = D.F.floor(q.x, q.z, p.y); if (Number.isFinite(y) && Math.abs(y - p.y) < .6) Object.assign(p, { x: q.x, z: q.z, y }); } } };
+  }
+  return { fight, walk, stats, GIANTS: giants.GIANTS, C: place };
 }
-export const ALL = ['nian', 'krakel', 'diepbek', 'donderwiek', 'holle', 'bellhart', 'croaker', 'plough', 'skerrok'];
+export const ALL = ['nian', 'krakel', 'diepbek', 'donderwiek', 'holle', 'bellhart', 'croaker', 'plough', 'skerrok', 'empress'];
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf(k); return i < 0 ? d : args.splice(i, 2)[1]; }, tell = args.includes('--tell');
   const n = +opt('--n', 20), above = opt('--above', '0').split(',').map(Number), gear = +opt('--gear', 2), from = opt('--rules', null), R = await load(from ? pathToFileURL(from + '/').href : undefined), who = opt('--who', 'good,normal,careless').split(','), list = args.filter(a => !a.startsWith('-'));

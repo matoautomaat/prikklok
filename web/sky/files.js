@@ -20,6 +20,7 @@ export const FILES = {
   'beasts/dakko.pack': '2ea55b9c094952',
   'beasts/diepbek.pack': '2a529dbb2d449x',
   'beasts/donderwiek.pack': '456dd1343a49n9',
+  'beasts/empress.pack': 'f8d7afa40d6u9d',
   'beasts/fornijl.pack': '4f817b183f468l',
   'beasts/geodor.pack': 'd24e1d341f43vr',
   'beasts/holle.pack': '189972fbf23l5l',
