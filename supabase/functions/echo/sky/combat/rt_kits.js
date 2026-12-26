@@ -74,8 +74,8 @@ export const GIANTS = {
     [[3, 14, 'S', 'line30 24 line28 28 ray!', 60], [0, 6.5, 'H', 'claw28 20 back28 28 scythe!', 70], [3, 14, 'L', 'lob30 26 orbit!', 66], [0, 6, '', 'shove30 26 void!', 74]]),
   plough: g(3.8, 2.3, // MAPLE PLOUGH: far it runs, close it cuts and stamps; from half its life on two lines, one after the other
     [[3, 20, 'C', 'furrow!', 64], [0, 5, 'H', 'gash!', 60], [0, 4.8, '', 'nip32 28 rootstomp!', 66]],
-    [[3, 20, 'C', 'furrow! 26 furrow!', 74], [0, 5, 'H', 'gash! 30 gash!', 66], [0, 5, 'L', 'nip30 26 rootstomp!', 66]],
-    [[2, 20, 'C', 'furrow! 24 furrow!', 72], [0, 5, 'L', 'rootstomp! 34 gash!', 72], [0, 6, 'H', 'gash! 30 furrow!', 74]]),
+    [[3, 20, 'C', 'furrow! 26 furrow!', 74], [0, 5, 'H', 'gash! 30 gash!', 66], [0, 5, 'L', 'nip30 26 rootstomp!', 66], [0, 12, 'S', 'acre!', 76]], // AUTUMN
+    [[0, 13, 'S', 'acre! 32 gash!', 78], [2, 20, 'C', 'furrow! 24 furrow!', 72], [0, 5, 'L', 'rootstomp! 34 gash!', 72], [0, 6, 'H', 'gash! 30 furrow!', 74]]),
   empress: g(4.2, 2.6, // THE EMPRESS: always in this order (rt_empress.js choose); act 2 has the ring and the hands, act 3 all of it in pairs
     [[2, 14, 'S', 'venom!', 66], [0, 6.6, 'H', 'shears!', 66], [0, 11, 'L', 'legs!', 70], [0, 18, 'C', 'burrow!', 88]],
     [[2, 14, 'S', 'venom!', 62], [0, 12, 'L', 'coil!', 74], [0, 6.6, 'H', 'shears!', 62], [0, 18, 'S', 'brood!', 40], [0, 18, 'C', 'burrow!', 86], [1, 9, 'H', 'clasp!', 72], [0, 11, 'L', 'legs!', 66]],
@@ -86,8 +86,8 @@ export const GIANTS = {
     [[0, 18, 'S', 'beads! 104 tongue!', 72], [0, 16, 'C', 'pondfall! 46 pondfall!', 76], [0, 18, 'H', 'tongue! 40 beads!', 70]]),
   bellhart: g(4.2, 2.6, // BELLHART: close it sweeps, far it runs, in between the hoof; at the end always run and then hoof
     [[0, 6.4, 'H', 'antlers!', 62], [0, 5.4, '', 'nip32 26 antlers!', 66], [5.5, 18, 'C', 'gore!', 70], [0, 8, 'L', 'nip32 28 stomp!', 66]],
-    [[0, 7, 'H', 'antlers! 30 stomp!', 74], [5.5, 18, 'C', 'gore! 34 antlers!', 74], [0, 9, 'L', 'stomp! 40 stomp!', 78], [0, 5.4, '', 'nip30 24 antlers!', 64]],
-    [[0, 18, 'C', 'gore! 34 stomp!', 84], [0, 6, 'H', 'antlers! 30 stomp!', 80], [7, 18, 'C', 'gore! 38 stomp! 44 antlers!', 92]]),
+    [[0, 7, 'H', 'antlers! 30 stomp!', 74], [5.5, 18, 'C', 'gore! 34 antlers!', 74], [0, 9, 'L', 'stomp! 40 stomp!', 78], [0, 5.4, '', 'nip30 24 antlers!', 64], [0, 11, 'S', 'peal!', 78]], // AUTUMN
+    [[0, 12, 'S', 'peal! 34 antlers!', 82], [0, 18, 'C', 'gore! 34 stomp!', 84], [0, 6, 'H', 'antlers! 30 stomp!', 80], [7, 18, 'C', 'gore! 38 stomp! 44 antlers!', 92]]),
   skerrok: g(4, 2.1, // SKERROK: close it bites or drops, far it slides or swings; out and then in again is its dance
     [[0, 6, 'H', 'maw!', 66], [0, 5.4, '', 'nip32 26 maw!', 68], [4.5, 12, 'S', 'lash!', 70], [7, 20, 'C', 'slide!', 76], [0, 5, 'L', 'nip32 28 flop!', 68]],
     [[0, 5.5, 'H', 'flop! 40 lash!', 80], [6, 20, 'C', 'slide! 36 maw!', 80], [0, 6, '', 'nip30 24 maw!', 66], [4, 12, 'S', 'lob30 26 lash!', 72]],

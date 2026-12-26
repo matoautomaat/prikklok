@@ -4,10 +4,12 @@
 //   root    whoever stands in front of a root (or a tree) and steps aside lets it run its tusks into the wood: it hangs there for 1,4 s with its side open
 //   gash    a quick cut upward with the tusks, in front · rootstomp  it comes down with all its weight: get out
 // Its hide is thick: a blow that is not on the open side only shakes leaves out of it (a picture, view_giant_boar.js; the numbers are those of every giant).
+//   acre, harvest, and the two furrows that lie open in the last part: rt_autumn.js, rt_peril.js
 //   keeps: its run never carries it further from its home than this. The end of its ground is no root: it simply stops there.
 // Part of what the service plays again: no clock, no chance of its own.   events: stuck { time, root: true }
 import { Math } from './rt_exact.js';
 import { dist, emit, spot, trace } from './rt_space.js';
+import { shown, sow } from './rt_autumn.js'; // AUTUMN
 
 export const ID = 'plough', HANG = 1.4, KEEPS = 13, LEAST = 4;
 // How far it may run on this line before it leaves its own ground.
@@ -18,7 +20,7 @@ export function way(e, yaw, range, keeps = KEEPS) {
 }
 export const plough = {
   place: 'flank', parts: [.5, .22], life: .85, might: 1.2, ground: 20, keeps: KEEPS,
-  begin() {}, step() {}, hush() {},
+  ...sow, begin() {}, step(F, e) { sow.runs(F, e); shown(e); }, hush() {}, // AUTUMN: three furrows at once, the great harvest
   ended: () => false,
   way,
   // The run is over. Is there something in front of its tusks? Then it hangs there.

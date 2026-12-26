@@ -1,19 +1,22 @@
 // Bellhart, the stag of Bellwater Reach: what is only true of it. Its blows stand in rt_threats.js, its strings in rt_kits.js, its body in view_bellhart.js.
 //   sweep   head down, one side of the antlers raised: under the raised side you are safe (a gap in the cone)
 //   rush    the line stands still 0,32 s before it goes · stomp: the lifted forefoot, round itself
-//   rings   from 65 % on the loose bell answers every stomp: 1,3 s later a ring on the place of that stomp. Below 30 % the other bell answers too,
-//           0,6 s after it, on the place of the stomp before. Both are shown from the moment the hoof comes down; outside them it is always safe
+//   rings   from 65 % on the loose bell answers every stomp: 1,3 s later a ring on the place of that stomp. It is shown from the moment the hoof comes down;
+//           outside it it is always safe, and nothing else begins before it has rung. Below 30 % the other bell hangs over the shelf and swings (rt_peril.js 'swing')
+//   peal, knell: rt_autumn.js
 //   bells   blows on the neck loosen a bell: the one on the side where you stand. It then says nothing for 12 s, and one knee gives way for 1,6 s
 //   ground  4 s outside it and it goes back to its water: no win, no loss
 // Part of what the service plays again: no clock, no chance of its own but F.rand.
 //   events: bell { side, time } · regrow { side } · knee { time } · toll { side, shape } (a ring is on its way)
 import { Math } from './rt_exact.js';
-import { DT, contains, disc, dist, emit, turn, yawTo } from './rt_space.js';
+import { DT, disc, dist, emit, turn, yawTo } from './rt_space.js';
 import { hurt } from './rt_hits.js';
+import { shown } from './rt_autumn.js'; // AUTUMN
+import { sweep } from './rt_peril.js';
 
 export const ID = 'bellhart';
 export const SILENT = 12, KNEE = 1.6, LOOSE = .12, FRONT = 1.15; // seconds; seconds; share of its life in blows on the neck; how far beside its nose still counts as the neck, radians
-export const TOLL = { l: 1.3, r: 1.9, range: 4.3, power: 17 }; // seconds after the stomp, metres, strength
+export const TOLL = { l: 1.3, range: 4.3, power: 17 }; // seconds after the stomp, metres, strength
 export const RAISED = { yaw: 1.12, angle: 1.05 }; // the safe side of a sweep
 export const GROUND = 20, GONE = 4; // metres from its place, seconds
 export const PARTS = [.65, .3], LIFE = 1.15; // its life against that of the other giants: measured with a slow and forgetful player (tests/sky/bellhart_people.mjs)
@@ -27,18 +30,18 @@ export function raise(F, e, q) { // which side of the antlers goes up, chosen on
 }
 // A stomp came down: the bells that still hang answer it.
 export function stomped(F, e, q) {
-  const s = q.marks[0], at = { x: s.x, y: s.y, z: s.z }, was = e.stomp; e.stomp = at;
-  if (e.phase >= 2 && !silent(e, 'l')) toll(F, e, 'l', at);
-  if (e.phase >= 3 && was && !silent(e, 'r') && dist(was, at) > 2.5) toll(F, e, 'r', was);
+  const s = q.marks[0]; if (e.phase < 2 || silent(e, 'l')) return;
+  sweep(F, e, false); toll(F, e, 'l', { x: s.x, y: s.y, z: s.z }); e.rest = Math.max(e.rest, TOLL.l); // AUTUMN: one ring at a time, and the floor it left behind makes room for it
 }
 function toll(F, e, side, at) {
   const s = { source: e, element: 'lightning', move: 'blast', damage: Math.round(TOLL.power * (1 + .014 * (e.level - 1))), progress: 0, locked: true, at: TOLL[side], t: 0, toll: side, ...disc(at, TOLL.range) };
   (e.tolls ||= []).push(s); F.warnings.push(s); emit(F, 'toll', e, { from: e, side, shape: s });
 }
 const drop = (F, s) => { const i = F.warnings.indexOf(s); if (i >= 0) F.warnings.splice(i, 1); };
-export function hush(F, e, side) { if (e.tolls?.length) e.tolls = e.tolls.filter(s => { if (side && s.toll !== side) return true; drop(F, s); return false; }); }
+export function hush(F, e, side) { if (side === 'r') sweep(F, e); if (e.tolls?.length) e.tolls = e.tolls.filter(s => { if (side && s.toll !== side) return true; drop(F, s); return false; }); }
 // Once a step, after everything else of it.
 export function bells(F, e) {
+  shown(e);
   if (!e.hp || F.result) { hush(F, e); return; }
   if (Math.abs(e.x - e.home.x) < TOWER.x && e.z < e.home.z - TOWER.z) e.z = e.home.z - TOWER.z;
   for (const side of ['l', 'r']) if (silent(e, side) && (e.mute[side] -= DT) < 1e-8) { e.mute[side] = 0; emit(F, 'regrow', e, { from: e, side }); }
