@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from '../../web/vendor/three-0.188.0/three-wok.min.js';
 import layers, { LAYERED } from '../../web/sky/combat/view_spell_open.js';
+import { createBurst } from '../../web/sky/combat/spell_burst.js';
 import { createMagic, LIFE } from '../../web/sky/echo/mates_magic.js';
 import { SPELLS } from '../../web/sky/echo/rules/spells.js';
 
@@ -23,4 +24,9 @@ test('friends see a wall of flame that ends where the rule ends, once, and a flo
   for (const stage of ['start', 'peak']) M.event(S, { type: 'spell', skill: 39, stage, rank: 2, ...at, yaw: 0 }, 0, from); assert.deepEqual(S.spells.map(q => q.form), ['crown']);
   M.draw(S, LIFE.crown * .4, { x: 0, y: 0, z: 0, yaw: 0, hero: {}, thin: 1, low: true }); const R = SPELLS[39].reach[1]; assert.ok(Math.abs(Math.max(...loops) - R) < .1); assert.ok(strokes.length >= 32 && strokes.length <= 48); assert.ok(strokes.every(([a]) => Math.abs(Math.hypot(a.x, a.z) - R) < .1));
   S.spells.length = 0; M.event(S, { type: 'spell', skill: 38, stage: 'land', rank: 1, ...at, yaw: 0 }, 0, from); M.event(S, { type: 'spell', skill: 38, stage: 'peak', rank: 1, ...at, yaw: 0 }, 0, from); assert.ok(S.spells.every(q => q.form === 'petals'));
+});
+test('the layers of your own spells have your own colour, those of anybody else the colour of what you see', () => {
+  for (const [who, own] of [['masker', [15, 43, 37]], ['asami', [25, 52, 48]], ['lan', [42, 20, 47]]]) { const { kit } = paper(); kit.stats.who = who; const B = createBurst(kit);
+    for (const id of [...LAYERED, 25, 52, 20]) assert.equal(B.el(id) === 'own', own.includes(id), `${who} ${id}`); }
+  const { kit } = paper(); kit.stats.who = 'own'; const B = createBurst(kit); assert.deepEqual([37, 53, 8, 49].map(B.el), ['light', 'water', 'fire', 'ice']);
 });
