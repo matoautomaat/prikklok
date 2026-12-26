@@ -28,3 +28,12 @@ test('a busy moment passes and the sharpness comes back; one hiccup does nothing
   const q = phone({ base: 4, px: 8 }).run(10); q.load(120, 0); q.run(0.05); q.load(4, 8); q.run(20); assert.deepEqual(q.steps, [1]);
 });
 test('without turn() in the loop it still works as before', () => { const p = phone({ base: 6, px: 13, useTurn: false }).run(90); assert.ok(Math.abs(p.end().m - 16.7) < 0.3); });
+test('a heavy way in never keeps a strong phone at 30: a minute after it has passed it draws 60 again, also when there is a hiccup now and then', () => {
+  for (const heavy of [8, 12, 20, 40]) {
+    const p = phone({ base: 4, px: 8, tier: 0 }); p.load(62, 10); p.run(heavy); p.load(4, 8);
+    for (let i = 0; i < 12; i++) { p.run(5); p.load(95, 0); p.run(0.05); p.load(4, 8); } // twelve times five seconds, each with a hiccup of 95 ms
+    p.run(3); assert.equal(p.pace.rate, 60, heavy + ' s'); assert.ok(Math.abs(p.end().m - 16.7) < 0.4, heavy + ' s: ' + p.end().m);
+  }
+});
+test('the way in does not cost the richer picture', () => { const p = phone({ base: 4, px: 8 }); p.load(62, 10); p.run(12); p.load(4, 8); p.run(60); assert.equal(p.tier, 1); assert.equal(p.pace.rate, 60); });
+test('a phone that really cannot do 60 is asked less and less often', () => { const p = phone({ base: 38, px: 8, tier: 0 }).run(60), of = s => { const n = p.log.length; p.run(s); return p.log.slice(n).filter(d => d < 31).length / (p.log.length - n); }; of(240); assert.ok(of(600) < 0.02); assert.equal(p.pace.rate, 30); });
