@@ -3,6 +3,8 @@
 .rt-moods i { position:absolute; left:-10px; top:-20px; width:20px; height:20px; filter:drop-shadow(0 1px 2px rgba(20,12,4,.55)); will-change:transform }
 .rt-moods i.is-yellow { width:15px; height:15px; left:-7.500px; top:-15px }
 .rt-moods i[hidden] { display:none }
+.rt-moods .is-fill svg { position:absolute; inset:0 }
+.rt-moods i.is-arrow { width:26px; height:26px; left:-13px; top:-13px }
 .rt-moods svg { display:block; width:100%; height:100% }
 .rt-moods .is-hot svg { width:34px; height:34px; margin:-14px 0 0 -7px; animation:rt-hot .42s cubic-bezier(.2,1.700,.4,1) }
 @keyframes rt-hot { from { transform:translateY(10px) scale(.4) } }
