@@ -16,7 +16,7 @@ import { human } from './bellhart_people.mjs';
 import { load } from './tools/hunt-giants.mjs';
 
 const id = 'plough', C = makeCourse(), g = C.guards.find(q => q.id === id), code = c => e => e.code === c, flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-async function account(level = 12) {
+async function account(level = 18) {
   const db = memoryDb(), core = createCore(db, undefined, async () => ({ ...engine })); let n = 0;
   const s = { t: 1760000000000, state: emptyState(), async do(action, args = {}) {
     s.t += action === 'huntEnd' ? 181000 : 50; s.last = JSON.parse(JSON.stringify({ rid: 'boar-' + ++n, ...args }));
@@ -34,7 +34,7 @@ async function begin(s, from = g.stand) {
 const run = (d, n, go, see = () => {}, more = {}) => { for (let i = 0; i < n && !d.F.result; i++) { const y = typeof go === 'function' ? go(d.F) : go; d.advance({ x: y == null ? 0 : Math.sin(y), z: y == null ? 0 : Math.cos(y), ...more }); d.F.hero.hp = d.F.hero.max; if (see(d.F) === false) return; } };
 
 test('it is a small hunt of the land, no part of the five, and only the player fights', async () => {
-  assert.ok(!GIANTS.some(q => q.id === id)); assert.equal(GIANT[id].level, 12); assert.ok(OPEN_GIANTS.includes(id));
+  assert.ok(!GIANTS.some(q => q.id === id)); assert.equal(GIANT[id].level, 18); assert.ok(OPEN_GIANTS.includes(id));
   const s = await account(); await assert.rejects(ask(s), code('far')); await s.do('lair', { id }); await assert.rejects(ask(s, 'peak'), code('bad')); assert.deepEqual((await ask(s)).setup.companions || [], []);
 });
 test('who keeps to the road through the grove, or to the outer road, is left alone; no root lies on either', () => {
