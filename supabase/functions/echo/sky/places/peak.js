@@ -9,6 +9,7 @@
 //   C.tend(p)       once a step: which of the two roads you are on (its resting places are C.checkpoints)
 //   C.inside(x,y,z) '' outside, or the room you are in: crack hall_a hall_b heart stairs holle descent maze krakel slide_a bowl slide_b lake
 //   C.plan          everything the picture (art/sky/peak.py) and echo/peak.js need;  C.roads.up / .down  the two ways, for tests/sky/peak.test.mjs
+import { empressWay } from './peak_way.js';
 import { Math } from '../combat/rt_exact.js'; // SPEED: the same last digit on every phone
 import { createKit } from '../kit.js';
 import { turtle, lawn } from './turtle.js';
@@ -216,6 +217,7 @@ export function makeCourse({ level = 2 } = {}) {
   { const [p, q] = WAYS.crack.p, l = hypot(p[0] - q[0], p[2] - q[2]), ox = (p[0] - q[0]) / l, oz = (p[2] - q[2]) / l; plan.mouth = { x: q[0], y: 0, z: q[2], ox, oz, out: 5 };
     for (const side of [-3.1, 3.1]) { let x = q[0] + oz * side - ox * 3, z = q[2] - ox * side - oz * 3; while (rockAt(x, z, 1) < 1.5) { x += ox * 0.1; z += oz * 0.1; } const y = top(x, z); plan.fires.push({ x, y, z }); K.cyl(x, y + 1.5, z, 0.5, { look: 'none', h: 1.8 }); }
     K.path(2.1, [3, 44], [15, 41], [28, 35], [39, 27], [44, 20.4], [38, 15.2]); post(17.5, 42.6, -0.4); post(40.6, 28.6, -0.8); }
+  empressWay(C, K, { top, post }); // the third road, along the west foot to the empress: places/peak_way.js
 
   // where am I
   const IN_ = [['heart', O('heart'), -12], ['hall_a', O('hall_a'), -5], ['hall_b', O('hall_b'), -9], ['holle', O('holle'), -24], ['krakel', O('krakel'), -20], ['maze', rect(H.maze.x, H.maze.z, H.maze.hx, H.maze.hz), -19], ['bowl', O('bowl'), -33], ['lake', O('lake'), -44], ['gap', W('gap'), -7], ['down_a', W('down_a'), -10.5], ['descent', W('descent'), -15.5], ['stairs', W('stairs'), -18], ['den', W('den'), -19.5], ['slide_a', slideA, -26], ['slide_b', slideB, -38], ['crack', W('crack'), -2.5]];
