@@ -45,7 +45,7 @@ export function lay(F, e, q) {
 }
 // While it draws breath for its great blow it goes to the middle.
 export function home(F, e) {
-  const q = e.cue; if (!q && e.boss === 'skerrok') { const d = dist(e, e.home); if (d > KEEPS) { const k = Math.max(KEEPS, d - STRIDE * DT) / d; e.x = e.home.x + (e.x - e.home.x) * k; e.z = e.home.z + (e.z - e.home.z) * k; } }
+  const q = e.cue; if (!q && e.boss === 'skerrok' && !(e.stun > 0) && !(F.hero.action?.skill > 0)) { /* not while it is stunned or in somebody's spell: it would push you along */ const d = dist(e, e.home); if (d > KEEPS) { const k = Math.max(KEEPS, d - STRIDE * DT) / d; e.x = e.home.x + (e.x - e.home.x) * k; e.z = e.home.z + (e.z - e.home.z) * k; } }
   if (q?.id !== 'springtide' && q?.id !== 'chorus' || q.t >= q.duration) return; const d = dist(e, e.home); if (d > .05) Object.assign(e, trace(F, e, yawTo(e, e.home), Math.min(d, STRIDE * DT)));
 }
 // How far Skerrok may slide on this line before it leaves its shore.
