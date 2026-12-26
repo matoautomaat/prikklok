@@ -117,7 +117,7 @@ export const LANDS = {
     { id: 'pk_crags1', area: 'crags', x: -51, y: 0, z: 4, r: 2.8, slots: 3, kind: 'grass', busy: 1 },
     { id: 'pk_crags2', area: 'crags', x: -40, y: 0.11, z: -45, r: 2.8, slots: 2, kind: 'grass', busy: 1 },
     { id: 'pk_crags3', area: 'crags', x: 43, y: 1.54, z: -38, r: 2.8, slots: 2, kind: 'grass', busy: 1 },
-    { id: 'pk_moon12', area: 'moon', x: -8, y: 0, z: -72, r: 2.8, slots: 3, kind: 'grass', busy: 1 },
+    { id: 'pk_moon12', area: 'moon', x: -21, y: 0, z: -65, r: 2.8, slots: 3, kind: 'grass', busy: 1 },
     { id: 'pk_moon13', area: 'moon', x: -5, y: 0, z: -55, r: 2.8, slots: 2, kind: 'grass', busy: 1 },
     { id: 'pk_ember2', area: 'ember', x: 27.65, y: 8.1, z: 19.02, r: 1, slots: 1, kind: 'ledge', busy: 1 },
     { id: 'pk_ember3', area: 'ember', x: 31.63, y: 20.97, z: -33.62, r: 1, slots: 1, kind: 'ledge', busy: 1 },

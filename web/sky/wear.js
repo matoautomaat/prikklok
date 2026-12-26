@@ -102,7 +102,7 @@ export function createWear(look, { info, geo }) {
   function off(c) { const k = kept.get(c.wearKey); if (c.wear) c.wear.visible = false; if (k && --k.users < 1 && kept.size > 6) { k.g.dispose(); kept.delete(c.wearKey); } c.wearKey = ''; }
   const idsOf = c => (c.mist ? [] : SLOTS.map(s => (s === 'head' && c.press ? '' : c.look[s])).filter((k, i) => WEAR_ID[k]?.slot === SLOTS[i] && !LEFT_OUT[c.who]?.includes(SLOTS[i])));
   function dress(c) {
-    const ids = idsOf(c), sign = l => `${c.who}${c.own ? '+' : ''}|${l.join()}`, key = ids.length ? sign(ids) : ''; c.aside = ids.some(k => WEAR_ID[k].slot === 'back'); if (c.bones.x_lid) c.bones.x_lid.scale.setScalar(c.aside ? 0.0001 : 1); // two things on one back do not fit
+    const ids = idsOf(c), sign = l => `${c.who}${c.own ? '+' : ''}|${l.join()}`, key = ids.length ? sign(ids) : ''; c.aside = ids.some(k => WEAR_ID[k].slot === 'back'); if (c.bones.x_lid) c.bones.x_lid.scale.setScalar(c.aside || c.caped ? 0.0001 : 1); // two things on one back do not fit
     if (key === (c.wearKey || '') && (!key || c.wear?.parent === c.model)) { if (key && (c.own || c.press)) under(c, ids); else if (c.press) free(c); c.wearing = null; return; } if (!key) { off(c); free(c); c.wearing = null; return; }
     c.wearing = get().then(() => {
       if (c.gone || !idsOf(c).length || sign(idsOf(c)) !== key) return; off(c); let k = kept.get(key); if (!k) kept.set(key, k = { g: build(c.who, ids, false, !!c.own), users: 0 }); k.users++; c.wearKey = key;

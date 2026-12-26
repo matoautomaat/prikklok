@@ -2,7 +2,7 @@
 // for a moment (never the game, never a button), the body gives way in the direction of the blow, bits of its own family
 // fly off, the lens is nudged and the phone taps. Nothing here is ever read back by the rules, so a replay stays equal.
 // Every size, time and weight stands in WEIGH: one place to tune.
-import { PALETTE, elementOf } from './view_look.js';
+import { elementOf, paintOf } from './view_look.js';
 import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
 import { HUE } from './view_wand.js';
 import { CH, compile } from '../echo/beasts/_move.js';
@@ -308,7 +308,7 @@ export function createImpact({ ink, art = null, beast, floor, you, cam, camera, 
       s.quiet = max(0, s.quiet - dt);
       if (s.shine < .3) { B.flash = s.bright * (s.shine < .03 ? 1 : exp(-(s.shine - .03) * 26)); s.shine += dt; }
       const paint = B.body.mat?.eb?.ebSoak?.value; // LOOK: the element runs over it and drains away; wet, burning or charged it keeps a trace of it
-      if (paint) { const keep = e.hp > 0 ? e.burn > 0 ? 'fire' : e.shock > 0 ? 'lightning' : e.wet > 0 ? 'water' : '' : ''; s.soak = max(0, (s.soak || 0) - dt / SOAK); const k = max(smooth(min(1, s.soak * 1.5)) * .8, keep ? .22 : 0) * (e.boss ? .4 : 1) * (reduced ? .6 : 1); if (k > 0) light.set(s.soak > .12 && s.own || PALETTE[s.soak > .12 && s.of || keep || s.of][2]), paint.set(light.r, light.g, light.b, k); else paint.w = 0; }
+      if (paint) { const keep = e.hp > 0 ? e.burn > 0 ? 'fire' : e.shock > 0 ? 'lightning' : e.wet > 0 ? 'water' : '' : ''; s.soak = max(0, (s.soak || 0) - dt / SOAK); const k = max(smooth(min(1, s.soak * 1.5)) * .8, keep ? .22 : 0) * (reduced ? .6 : 1); if (k > 0) light.set(s.soak > .12 && s.own || paintOf(s.soak > .12 && s.of || keep || s.of)), paint.set(light.r, light.g, light.b, e.boss ? -k : k); else paint.w = 0; }
       const was = s.still; s.still = max(0, s.still - dt);
       if (was > 0 && s.still > 0) { p.copy(s.hold); s.rate = .03; }
       else {

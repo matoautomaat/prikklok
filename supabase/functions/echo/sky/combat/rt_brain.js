@@ -8,6 +8,7 @@ import { go, rate, walk } from './rt_walk.js';
 import { notice, struck, stop } from './rt_habits.js';
 import { hart, strayed } from './rt_bellhart.js'; // BELLHART
 import { sker } from './rt_skerrok.js'; // SKERROK
+import { heavyOf, paceOf } from './rt_keen.js'; // KEEN
 export { rate };
 
 // drill: goes through its long moves in a fixed order (tests and measuring), as the helpers of a boss do.
@@ -77,6 +78,7 @@ export function choose(F, e, d, own) {
     if (s.tag === 'R') w *= 1 + (r.press > 2.5 ? 2 : 0);
     if (s.tag === 'H') w *= e.count % 3 === 2 ? 2 : .8;
     if (!e.met && !e.boss && e.count && s.steps.some(b => b.id === own)) w *= 2.5;
+    if (heavy(s)) w *= heavyOf(F, e); // KEEN
     list.push([s, w]); sum += w;
   }
   if (!sum) return null;
@@ -91,7 +93,7 @@ export function take(F, e, s) {
 export function finish(F, e) {
   const s = e.string; e.string = null; e.beat = 0;
   const [a, b] = kitOf(e)?.wait || WAIT;
-  e.rest = (a + F.rand() * (b - a)) * DT * (e.lost ? 1.3 : 1);
+  e.rest = (a + F.rand() * (b - a)) * DT * (e.lost ? 1.3 : 1) * paceOf(F, e); if (!e.boss) e.rest = Math.max(e.rest, Math.min(a, s.open + 14) * DT); // KEEN: never into its own opening, and first it walks
   e.wheel = F.rand() < .3 ? -(e.wheel || 1) : e.wheel || 1;
   return s;
 }

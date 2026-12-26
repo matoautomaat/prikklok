@@ -50,7 +50,16 @@ export const PLOUGH = {
   hints: [['The line on the ground is where it runs. Step aside late.', '地上的线就是它冲的路，晚一点再闪开。'], ['Stand in front of a root and step aside. Its tusks get stuck.', '站在树根前再闪开，它的獠牙会卡住。'], ['When it hangs in the root, hit its side.', '它卡在树根里时，打它的侧面。']],
   gives: { stones: { amber: 4 } },
 };
-export const WILD_GIANTS = [BELLHART, CROAKER, PLOUGH, SKERROK]; // they live out in a land: none of the five
+// ECHO ISLES: Empress Ithrassa, the centipede empress behind the dark mountain. The hardest there is out in a land; none of the five, and she opens no door.
+export const EMPRESS = {
+  id: 'empress', name: ['Empress Ithrassa', '千足女皇'], family: 'dusk', level: 45, stage: 1, temper: 'brave', moves: [], land: 'peak', realtime: true, core: 30,
+  hint: ['Behind the mountain the floor is full of old shells.', '山背后，满地都是蜕下的旧壳。'], note: ['She counts her steps out loud, and never loses count.', '她大声数着自己的脚步，从没数错过。'],
+  rig: 'serpent', like: 'inkra', size: 8.6, r: 2.6, glow: '#b06cff', life: 1, base: { health: 190, power: 300, defense: 90, speed: 66 },
+  parts: [1, 2, 3].map(() => ({ family: 'dusk', opens: {}, open: 2, dance: [] })),
+  hints: [['She always keeps the same order. Watch one round first.', '她的招式顺序永远不变，先看完一轮。'], ['When she comes up out of the floor, she lies open.', '她从地下钻出来之后，会露出破绽。'], ['Does she hold you? Dodge, and she lies open.', '被她抓住了？按闪避，她就会露出破绽。']],
+  gives: { stones: { jade: 10, star: 5 } },
+};
+export const WILD_GIANTS = [BELLHART, CROAKER, PLOUGH, SKERROK, EMPRESS]; // they live out in a land: none of the five
 export const HIDE = 0.3, OPEN = 2.6;         // what is left of a blow on its hide; and on the weak place
 export const HEAVY = 0.45;                  // a push moves somebody so big less
 const UNDER = 0.03, OVER = 0.02;            // levels. Too young: every level counts double. Stronger than it: then it gives more too, so it stays a giant
