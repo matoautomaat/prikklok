@@ -146,7 +146,7 @@ export default { ids: [55], make(kit) {
         if (dt > 0) { body.vx = mix(body.vx, m.h.action ? 0 : (body.x - ox) / dt, .3); body.vz = mix(body.vz, m.h.action ? 0 : (body.z - oz) / dt, .3); } body.vy = 0; body.ground = p.ground && !m.h.hover ? GROUND : null;
         if (of !== m) { of = m; trail.reset(); puppet = blank(F, null); } Object.assign(puppet, { hero: m.h, player: m.p, target: m.foe, primary: m.foe || F.primary, fields: m.fields, aids: m.aids, t: F.t, frame: F.frame, result: null });
         const soon = m.until - F.t, w = held = show(F, dt, body.x, body.y, body.z, body.yaw, puppet, soon < 1.2 ? .75 + .25 * sin(clock * 22) : 1, .34 + hit * .4);
-        if (w && !m.h.rage && !['bow', 'staff', 'book'].includes(kit.stats?.family)) { w.updateWorldMatrix(true, false); a.set(0, .13, 0).applyMatrix4(w.matrixWorld); b.set(0, w.userData.length || 1, 0).applyMatrix4(w.matrixWorld); trail.draw(a, b, me.root.position, m.h, clock, false, true, null); }
+        if (w && !m.h.rage && !['bow', 'staff', 'book', 'wand'].includes(kit.stats?.family)) { const w2 = w.userData.cuts === 2 && w.userData.twin || w; /* ARMS */ w2.updateWorldMatrix(true, false); a.set(0, .13, 0).applyMatrix4(w2.matrixWorld); b.set(0, w2.userData.length || 1, 0).applyMatrix4(w2.matrixWorld); trail.draw(a, b, me.root.position, m.h, clock, false, true, null); }
         shots(m, w, F); style(EDGE, WHITE, .3, .5).flat('ring', body.x, kit.ground(body.x, body.z, body.y), body.z, .55, clock * .4);
       } else if (left > 0 && me) show(F, dt, body.x, body.y, body.z, body.yaw, blank(F, null), smooth(left / .3 - .5), 1 - left / .5, left / .5); else hide();
       if (cast) { told.length = 0; for (const e of kit.events) if (e.type === 'mirror' && e.what === 'spell') told.push(e.ev); cast.draw(m && puppet ? puppet : null, dt, told, { low: kit.low, reduced: true, weapon: m ? held : null, stats: kit.stats }); }
@@ -157,7 +157,7 @@ export default { ids: [55], make(kit) {
   };
   function blank(F, act) { return { hero: { action: act, dodge: 0, hover: 0, hidden: 0, prime: {}, hp: 1, max: 1 }, player: body, target: F.target, primary: F.primary, enemies: F.enemies, companions: [], fields: [], aids: [], warnings: [], events: [], stats: F.stats, floor: F.floor, visible: F.visible, result: null, t: F.t, frame: F.frame }; }
   function shots(m, w, F) { // a bow, a staff and a book send a line of light
-    const A = m.h.action, fam = kit.stats?.family; if (!w || A?.kind !== 'swing' || !['bow', 'staff', 'book'].includes(fam) || !m.foe) return; const u = (A.t - A.contact) / .14; if (u < 0 || u > 1) return;
-    w.updateWorldMatrix(true, false); a.set(0, fam === 'staff' ? 1 : 0, 0).applyMatrix4(w.matrixWorld); kit.chest(b, m.foe); c.lerpVectors(a, b, min(1, u + .2)); a.lerpVectors(a, b, max(0, u - .25)); style(EDGE, WHITE, 1 - u * .5, .7).beam('streak', c, a, .12);
+    const A = m.h.action, fam = kit.stats?.family; if (!w || A?.kind !== 'swing' || !['bow', 'staff', 'book', 'wand'].includes(fam) || !m.foe) return; const u = (A.t - A.contact) / .14; if (u < 0 || u > 1) return;
+    w.updateWorldMatrix(true, false); a.set(0, fam === 'staff' ? 1 : fam === 'wand' ? .62 : 0, 0).applyMatrix4(w.matrixWorld); kit.chest(b, m.foe); c.lerpVectors(a, b, min(1, u + .2)); a.lerpVectors(a, b, max(0, u - .25)); style(EDGE, WHITE, 1 - u * .5, .7).beam('streak', c, a, .12);
   }
 } };

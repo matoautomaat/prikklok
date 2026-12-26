@@ -3,11 +3,12 @@
 // fly off, the lens is nudged and the phone taps. Nothing here is ever read back by the rules, so a replay stays equal.
 // Every size, time and weight stands in WEIGH: one place to tune.
 import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
+import { HUE } from './view_wand.js';
 import { CH, compile } from '../echo/beasts/_move.js';
 import { DOWN, SLIDE } from './rt_hits.js';
 import { INK } from './view_ink.js';
 import { REACT, REST } from './view_own.js';
-import { createDeaths, tossed } from './view_death.js';
+import { createDeaths, adrift, tossed } from './view_death.js';
 import { kindOf as moveOf } from './view_moves.js';
 
 const { sin, cos, PI, min, max, abs, exp, random, hypot, atan2 } = Math, TAU = PI * 2;
@@ -131,6 +132,7 @@ export function createImpact({ ink, art = null, beast, floor, you, cam, camera, 
     }
     const flung = tossed(s, A, s.B.body.form, m, dt, age, reduced); // thrown, or lying where it fell (view_death.js)
     if (flung) mood = flung;
+    else if (adrift(s, A, s.B.body.form, m, dt, age, reduced)) mood = 'worried'; // SKYHOLD: it hangs in the air
     else if (e.broken > 0) {
       // Knocked off its feet, then it sits there with its head going round; just before the end it shakes itself awake.
       const full = e.boss ? DOWN.boss : DOWN.small, gone = full - e.broken, left = e.broken, w = smooth((gone - .2) / .4) * smooth(left / .3);
@@ -232,7 +234,7 @@ export function createImpact({ ink, art = null, beast, floor, you, cam, camera, 
   function hit(e, chest) {
     const E = e.to, kind = kindOf(e), w = felt(weigh(kind, e.crit), e, kind), dir = away(E, e.from).clone(), B = beast(E), hero = e.from === player || !e.from;
     const swing = e.combo === 1 ? 1 : e.combo === 2 ? -1 : 0, col = INK[e.element] || INK.physical, at = skin(p0, B, chest, dir);
-    const took = body(E, dir, w, kind, swing, e.combo ? null : col); if (took) took.el = e.combo || kind === 'braced' || kind === 'tick' ? '' : e.element;
+    const took = body(E, dir, w, kind, swing, e.combo && !e.bolt ? null : e.bolt ? HUE[e.element] || col : col); if (took) took.el = e.combo || kind === 'braced' || kind === 'tick' ? '' : e.element;
     if (hero && kind !== 'tick') { nudge(dir, w); if (w.buzz) input?.tick?.(w.buzz); }
     if (kind === 'tick') { shed(E, at, dir, 1, .6); return w; }
     const own = B ? clamp(tallOf(B), .6, 1.3) : 1, size = w.cut * own;
@@ -298,7 +300,7 @@ export function createImpact({ ink, art = null, beast, floor, you, cam, camera, 
     for (const s of bodies.values()) {
       const e = s.e, B = s.B, p = B.root.position; if (!B.body) continue;
       s.quiet = max(0, s.quiet - dt);
-      if (s.shine < .3) { B.flash = s.bright * (s.shine < .03 ? 1 : exp(-(s.shine - .03) * 42)); s.shine += dt; }
+      if (s.shine < .3) { B.flash = s.bright * (s.shine < .03 ? 1 : exp(-(s.shine - .03) * 26)); s.shine += dt; }
       const was = s.still; s.still = max(0, s.still - dt);
       if (was > 0 && s.still > 0) { p.copy(s.hold); s.rate = .03; }
       else {

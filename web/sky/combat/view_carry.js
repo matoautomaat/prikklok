@@ -4,6 +4,7 @@
 // The axes of the body: +X its left, +Y up, +Z the way it faces (art/sky/rig.py), in metres.
 import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
 import { SHAFT } from '../moves.js';
+import { twoHanded, cutting } from './view_arms.js'; // ARMS
 import { BLADE, forge, weapon, disposeMesh } from './view_gear.js';
 import { FIST, HAND, AT } from './view_hold.js'; // ARMS
 import { edge } from './view_stance.js'; // ARMS
@@ -19,18 +20,19 @@ const BACKHAND = { l: V(.766, .6428, 0), r: V(-.766, .6428, 0) };
 
 // By figure, measured on the bodies as they stand, walk and run. hip: where the guard of a sword sits beside the left hip, in the
 // axes of the hips. lean: how far the scabbard points outward, past thigh, skirt or cloak. back: how far behind the chest something
-// can lie outside the umbrella. fore, upper: how far from the bone a shield clears the sleeve.
+// can lie outside the umbrella. fore: how far from the bone a shield clears the sleeve.
 // right: what else hangs on the right hip. wide: how much further out an arm hangs beside a hilt, radians
 export const FIT = {
-  lan: { wide: 0.2, hip: [.232, .015, .10], lean: .07, back: .235, fore: .075, upper: .084 },
-  bo: { wide: 0.16, hip: [.250, .015, .10], lean: .10, back: .245, fore: .070, upper: .095 },
-  xin: { wide: 0.2, hip: [.215, .015, .09], lean: .08, back: .215, fore: .065, upper: .080 },
-  asami: { wide: 0.24, hip: [.195, .015, .09], lean: .17, back: .250, fore: .050, upper: .058 },
-  masker: { wide: 0.16, hip: [.235, .015, .11], lean: .19, back: .300, fore: .065, upper: .110 },
+  lan: { wide: 0.2, hip: [.232, .015, .10], lean: .07, back: .235, fore: .075 },
+  bo: { wide: 0.16, hip: [.250, .015, .10], lean: .10, back: .245, fore: .070 },
+  xin: { wide: 0.2, hip: [.215, .015, .09], lean: .08, back: .215, fore: .065 },
+  asami: { wide: 0.24, hip: [.195, .015, .09], lean: .17, back: .250, fore: .050 },
+  masker: { flat: .045, wide: 0.16, hip: [.235, .015, .11], lean: .19, back: .300, fore: .065 },
 };
 // How large at rest (in the hand: view_hold.js)
-const REST = { sword: .76, katana: .76, dual: .72, greatsword: .78, spear: .70, staff: .70, hammer: .76, bow: .74, gauntlets: .66, book: .62 };
+const REST = { sword: .76, katana: .76, dual: .72, greatsword: .78, spear: .70, staff: .70, hammer: .76, bow: .74, gauntlets: .66, book: .62, wand: .86 };
 const ONBACK = { greatsword: 1, spear: 1, staff: 1, hammer: 1, bow: 1 };
+const BOTH = { greatsword: 1, katana: 1, hammer: 1, spear: 1, staff: 1, bow: 1 }; // no hand is left for a shield: it stays on your back
 const MIDDLE = { greatsword: .42, spear: .34, staff: .30, hammer: .33, bow: 0 }; // what lies on the middle of the back
 const CLOAK = ['x_cl3', 'x_cm3', 'x_cr3'];
 const LOW = { sit: 1, belly: 1, slide: 1, roll: 1, tumble: 1, flip: 1, getup: 1, hit: 0 }; // curled up, or on a seat: nothing sticks out
@@ -62,9 +64,10 @@ function shut(tint) { // the book as it hangs from a belt, its front along +Z
 
 // ------------------------------------------------------------------ on the body
 export function armory(you) {
-  let key, main, other, holder, twin, closed, last = null, tuck = 1, roll = 0, fresh = true, type = 'sword', off = '';
+  let key, main, other, holder, twin, closed, last = null, tuck = 1, fresh = true, type = 'sword', off = '';
   const rootQ = new T.Quaternion(), boneQ = new T.Quaternion(), q = new T.Quaternion(), M = new T.Matrix4();
   const x = V(), y = V(), z = V(), p = V(), n = V(), at = V(), side = V(), was = V(), speed = V(), old = V();
+  const cut = { r: { roll: 0, dir: V(), k: 0 }, l: { roll: 0, dir: V(), k: 0 } }; // how each blade is turned about its grip, and where it pointed
   const arms = { l: { bone: null, q: new T.Quaternion() }, r: { bone: null, q: new T.Quaternion() } };
   const sway = { a: 0, va: 0, b: 0, vb: 0 };
 
@@ -77,31 +80,34 @@ export function armory(you) {
   const local = (v, bone) => v.applyQuaternion(q.copy(boneQ.setFromRotationMatrix(M.extractRotation(bone.matrixWorld))).invert().multiply(rootQ)); // a direction of the whole body in the axes of a bone
   const seen = (v, bone) => v.applyQuaternion(q.copy(rootQ).invert().multiply(boneQ.setFromRotationMatrix(M.extractRotation(bone.matrixWorld)))); // and back
 
+  // how fast a blade sweeps, radians a second; `old` becomes the way it goes, in the axes of the body
+  function speedOf(C, side, bone, dt) {
+    const w = old.copy(side).applyQuaternion(rootQ), was = C.dir; if (!C.k) { was.copy(w); C.k = 1; return 0; }
+    const x = w.x - was.x, y = w.y - was.y, z = w.z - was.z; was.copy(w); if (!(dt > 0)) return 0; old.set(x, y, z).applyQuaternion(q.copy(rootQ).invert()); old.addScaledVector(side, -side.dot(old)); const v = old.length() / dt; if (v > 1e-6) old.normalize(); return v;
+  }
+
   // ---------- in the hand: the grip in the fist, the edge where the cut goes
   function wield(m, s, fight, dt, first) {
     const bone = you.bones['hand_' + s], sign = s === 'r' ? 1 : -1, f = p.copy(FIST), g = n.copy(GRIP); f.x *= sign; g.x *= sign;
     const push = -(AT[type] || 0) * HAND[type]; // ARMS: where the right fist sits on the shaft
     hang(m, bone, HAND[type]); m.position.copy(f).addScaledVector(g, push);
-    if (first) { // the edge, in the axes of the body: with the stroke. Aside for the two cuts, down for the third and in guard
+    const C = cut[s], free = !!twoHanded(type); let want = null;
+    if (first || free) { // the edge, in the axes of the body: with the stroke. Aside for the two cuts, down for the third and in guard
       side.copy(g); seen(side, bone); const A = fight.hero?.action, k = A?.kind === 'swing' ? A.combo : 0; // side: where the blade points
       at.set(0, 1, 0).cross(side).normalize(); // to its left
-      const [l, u] = edge(off === 'shield' ? 'shield' : type, k); // ARMS: every kind cuts its own way
-      if (l) { old.crossVectors(side, at); at.multiplyScalar(l).addScaledVector(old, u); } else at.crossVectors(old.set(1, 0, 0), side);
+      const fast = free ? speedOf(C, side, bone, dt) : 0, [l, u] = free ? [0, -1] : edge(off === 'shield' ? 'shield' : type, k); // ARMS: every kind cuts its own way
+      if (fast > 5) at.copy(old); // where the blade goes, its edge goes first
+      else if (l) { old.crossVectors(side, at); at.multiplyScalar(l).addScaledVector(old, u); } else at.crossVectors(old.set(1, 0, 0), side);
       if (at.lengthSq() < 1e-6) at.set(0, 0, 1); local(at, bone);
       // turn it there about the grip, the short way round
-      side.copy(BACKHAND[s]).addScaledVector(g, -g.dot(BACKHAND[s])).normalize(); old.crossVectors(g, side); const want = atan2(at.dot(old), at.dot(side)); let d = want - roll; d -= 2 * PI * Math.round(d / (2 * PI));
-      roll += d * (fresh ? 1 : 1 - exp(-dt * 26));
+      side.copy(BACKHAND[s]).addScaledVector(g, -g.dot(BACKHAND[s])).normalize(); old.crossVectors(g, side); want = atan2(at.dot(old), at.dot(side)); let d = want - C.roll; d -= 2 * PI * Math.round(d / (2 * PI));
+      C.roll += d * (fresh ? 1 : 1 - exp(-dt * (fast > 5 ? 60 : 26)));
     } else { side.copy(BACKHAND[s]).addScaledVector(g, -g.dot(BACKHAND[s])).normalize(); old.crossVectors(g, side); }
-    const r = first ? roll : -roll; at.copy(side).multiplyScalar(cos(r)).addScaledVector(old, sin(r)); // the edge
+    const r = first || free ? C.roll : -cut.r.roll; at.copy(side).multiplyScalar(cos(r)).addScaledVector(old, sin(r)); // the edge
     old.crossVectors(at, g); axes(m, g, old);
   }
   function glove(m, s, scale) { // over the knuckles, spikes on the back of the hand
     const bone = you.bones['hand_' + s]; hang(m, bone, scale); m.position.copy(ALONG[s]).multiplyScalar(.045); axes(m, ALONG[s], BACKHAND[s]);
-  }
-  // ---------- a shield lies against the outside of an arm and looks away from the body
-  function strap(m, part, along, gap, scale, fx, fy, fz) {
-    const bone = you.bones[part + '_l'], d = ALONG.l; hang(m, bone, scale); local(n.set(fx, fy, fz), bone); n.addScaledVector(d, -d.dot(n) * (part === 'forearm' ? 1 : .55)).normalize(); // hung from a shoulder it stays more upright than the arm
-    m.position.copy(d).multiplyScalar(along).addScaledVector(n, gap); local(at.set(0, 1, 0), bone); at.addScaledVector(n, -n.dot(at)); if (at.lengthSq() < .01) at.copy(d).negate(); axes(m, at, n);
   }
   // ---------- on the hip: hilt forward, point down and back, moving a little after the step
   function hip(m, sheath, s, fit, scale) {
@@ -119,6 +125,19 @@ export function armory(you) {
     hang(m, you.bones.chest, scale); y.copy(down).multiplyScalar(tip); m.position.copy(mid).addScaledVector(y, -MIDDLE[type] * scale); old.set(0, 0, -1);
     if (type === 'bow') old.set(-.785, -.62, 0); // flat against the back, the string away from the umbrella
     axes(m, down.multiplyScalar(tip), old);
+  }
+
+  // A shield you do not hold hangs upright on the middle of your back, over the umbrella and over what else lies there, and looks backwards.
+  function shoulder(m, fit, scale, over) {
+    let lift = 0; for (const k of CLOAK) { const c = you.bones[k]; if (!c) continue; you.bones.chest.worldToLocal(c.getWorldPosition(p)); if (p.y < -.2) lift = max(lift, (-p.z - fit.back + .07) / max(.2, -.13 - p.y)); }
+    lift = min(lift, .7) + clamp(sway.a, 0, .3) * .3; hang(m, you.bones.chest, scale); m.position.set(0, -.085, -fit.back - over - lift * .1); axes(m, old.set(clamp(sway.b, 0, .1) * .4, 1, lift), n.set(0, 0, -1));
+  }
+  // In the fight it is strapped to the forearm and the fist is round its grip. It looks where the chest looks, a little more to the front.
+  function guard(m, fit, scale) {
+    const bone = you.bones.forearm_l, d = ALONG.l; hang(m, bone, scale); you.bones.chest.getWorldQuaternion(boneQ); n.set(0, 0, 1).applyQuaternion(boneQ).applyQuaternion(q.copy(rootQ).invert()); n.y *= .4; n.z = max(n.z, .3) + .35; n.x += .1;
+    seen(side.copy(d), bone); const ahead = max(0, side.z - .5); if (ahead) n.set(n.x + ahead * 5, n.y, n.z * (1 - ahead)); n.normalize(); // an arm that points ahead: the shield covers its outside
+    local(n, bone); n.addScaledVector(d, -d.dot(n)).normalize(); m.position.copy(d).multiplyScalar(.152).addScaledVector(n, fit.fore + .012);
+    local(at.set(0, 1, 0), bone); at.addScaledVector(n, -n.dot(at)); if (at.lengthSq() < .01) at.copy(d).negate(); axes(m, at, n);
   }
 
   // An arm that hangs would lie in the hilt: it is carried a little wider. After people.js set the bones of this frame, and once for each
@@ -162,9 +181,10 @@ export function armory(you) {
     if (type === 'sword' || type === 'katana' || type === 'dual') { hip(holder, null, 1, fit, rest); if (twin) hip(twin, null, -1, fit, rest); }
     else if (holder) { if (holder.parent !== main) main.add(holder); holder.visible = !used; }
     if (closed) { hang(closed, b.hips, used ? 0 : rest); const [X, Yy] = fit.hip; closed.position.set(X + .005, Yy - .11, .03); axes(closed, side.set(fit.lean * -.6, 1, clamp(sway.a, -.3, .4) * .5), old.set(1, 0, 0)); }
-    if (off === 'shield') { if (used) strap(other, 'forearm', .14, fit.fore, .8, .2, .06, .97); else strap(other, 'upperarm', .11, fit.upper, .5 * s, 1, .12, .1); if (fight?.hero?.thrown && fight.stats?.who !== 'bo') other.visible = false; /* SPELLS-TWO: it is on its way */ }
+    if (off === 'shield') { if (used && (!BOTH[type] || fight.hero?.action?.skill === 50)) guard(other, fit, .84); else shoulder(other, fit, .74 * (used ? 1 : s), ONBACK[type] && !used ? .045 : -.018 - (fit.flat || 0)); if (fight?.hero?.thrown && fight.stats?.who !== 'bo') other.visible = false; /* SPELLS-TWO: it is on its way */ }
     // The final three-sided loft of the bow is its resting string. In combat a ribbon pulls back to the fingers.
     if (type === 'bow') main.geometry.setDrawRange(0, main.geometry.attributes.position.count - (used ? 18 : 0));
+    main.userData.twin = off === 'dual' && used ? other : null; main.userData.cuts = cutting(fight?.hero?.action?.combo); // ARMS: the second blade, and which of the two cuts now (1 right, 2 left, 3 both): for the trails
     fresh = false; main.updateWorldMatrix(true, false);
     return main;
   }

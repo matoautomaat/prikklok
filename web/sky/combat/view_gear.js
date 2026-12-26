@@ -1,5 +1,6 @@
 // Faceted metal and folded silk, one batch per moving piece. Distances use rig.py's metres.
 import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
+import { carve } from './view_wand.js';
 
 const { sin, cos, PI } = Math;
 const ink = 0x18223d, gold = 0xf0ac4e, glint = 0xffec98, dark = 0x293d66, white = 0xf6ffff;
@@ -125,14 +126,16 @@ export function weapon(kind, tint) {
       loft([[-w * 1.21, 0, 0, 0, z], [-.05, w * .88, .04, 0, z], [.18 * w / .27, w, .05, 0, z], [w, 0, 0, 0, z]], col);
     }
     // The inside is dark wood, with two leather bands round the forearm that carries it.
-    loft([[-.31, 0, 0, 0, .002], [-.05, .232, .02, 0, -.018], [.17, .258, .02, 0, -.024], [.258, 0, 0, 0, .002]], ink);
-    for (const x of [-.085, .075]) for (const y of [-.062, .062]) loft([[y - .012, .021, .044, x, -.05], [y + .012, .021, .044, x, -.05]], dark);
+    loft([[-.31, 0, 0, 0, .002], [-.05, .232, .02, 0, -.018], [.17, .258, .02, 0, -.024], [.258, 0, 0, 0, .002]], [0x8a5a38, 0x7a4d30]);
+    for (const y of [-.052, .052]) loft([[y - .012, .034, .012, .075, -.128], [y + .012, .034, .012, .075, -.128]], dark), loft([[y - .012, .012, .052, .108, -.076], [y + .012, .012, .052, .108, -.076]], dark), loft([[y - .012, .012, .052, .042, -.076], [y + .012, .012, .052, .042, -.076]], dark); // the band round the forearm
+    loft([[-.085, .017], [.085, .017]].map(([y, w]) => [y, w, w, -.135, -.082]), gold, 7); for (const y of [-.085, .085]) loft([[y - .014, .016, .034, -.135, -.05], [y + .014, .016, .034, -.135, -.05]], gold, 5); // the grip in the fist
     gem(0, 0, .13, .05, .13, glint); top = .26;
   } else if (kind === 'gauntlets') { // a cuff, plates over the back of the hand, four studs
     bar([[-.15, .062], [-.12, .094, .088], [-.07, .080, .076], [-.03, .076, .072]], dark, 10); ring(-.125, .098, .014, gold, .092); ring(-.032, .080, .01, gold, .076);
     bar([[-.02, .070, .068], [.03, .078, .074], [.07, .066, .062], [.088, .03, .03]], 0x4c6590, 10);
     for (let i = 0; i < 4; i++) gem((i - 1.5) * .032, .07, .050, .016, .028, gold);
     gem(0, -.075, .078, .03, .045, tint); top = .13;
+  } else if (kind === 'wand') { top = carve({ loft, gem }, tint, { gold, dark, glint });
   } else if (kind === 'book') {
     // an open book: two leather covers with golden corners, a round back, and on them two soft hills of pages
     const quad = (a, b, c, d, col, l) => { tri(a, b, c, col, l); tri(a, c, d, col, l); }, at = (d, u, y, z = 0) => [d * u * .25, y, -.052 + .115 * u + z];

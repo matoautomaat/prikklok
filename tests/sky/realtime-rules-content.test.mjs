@@ -75,9 +75,9 @@ test('a rank makes the lightning jump once more, and the bow can reach where a b
     const F = trial([1, 16, 38, 23], { ranks: { 1: rank } }, {}, { enemies: foes });
     assert.equal(play(F, 10, cast(1)).filter(e => e.type === 'arc').length, rank);
   }
-  for (const family of ['sword', 'greatsword', 'dual', 'katana', 'spear', 'hammer', 'gauntlets', 'staff', 'book', 'bow']) {
+  for (const family of ['sword', 'greatsword', 'dual', 'katana', 'spear', 'hammer', 'gauntlets', 'staff', 'book', 'bow', 'wand']) {
     const F = trial([], { family }, { z: 6.5 });
-    assert.equal(hits(play(F, 17, combo)).length, ['staff', 'book', 'bow'].includes(family) ? 1 : 0, family);
+    assert.equal(hits(play(F, 17, combo)).length, ['staff', 'book', 'bow', 'wand'].includes(family) ? 1 : 0, family);
   }
 });
 

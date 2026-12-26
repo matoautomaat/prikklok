@@ -69,5 +69,9 @@ test('it answers at once and keeps out of what is solid', () => {
 });
 
 test('down again: you are free at once, and come down beside it in a short hop', () => {
-  const R = rig('geodor', flat), { ride, X, at, p } = R, high = at.y; ride.toggle(); assert.equal(ride.on, false); assert.equal(X.anim, null); assert.equal(X.body, null); R.step(1); assert.ok(at.y > high - 0.5, 'no fall in one picture'); R.step(30); assert.ok(Math.abs(at.y - p.y) < 1e-6); assert.ok(Math.hypot(R.b.root.position.x, R.b.root.position.z) > 0.9, 'it stepped aside'); R.done();
+  const R = rig('geodor', flat), { ride, X, at, p } = R, high = at.y; ride.toggle(); assert.equal(ride.on, false); assert.equal(X.anim, null); R.step(1); assert.ok(at.y > high - 0.5, 'no fall in one picture'); R.step(40); assert.equal(X.body, null, 'on your own feet'); R.step(40); assert.ok(Math.abs(at.y - p.y) < 1e-6); assert.ok(Math.hypot(R.b.root.position.x, R.b.root.position.z) > 0.9, 'it stepped aside'); R.done();
+});
+test('down at full speed: you keep running, never more than an arm from where you are, and the animal runs on, slows down and is let go', () => {
+  const R = rig('geodor', flat), { ride, at, p, b } = R; p.vz = 9.8; R.step(40); ride.toggle(); assert.equal(ride.on, false); let most = 0; const z0 = b.root.position.z; R.step(45, () => { most = Math.max(most, Math.hypot(at.x - p.x, at.z - p.z)); }); assert.ok(most < 0.6, 'close to where the rules have you: ' + most);
+  assert.ok(Math.abs(at.x - p.x) + Math.abs(at.y - p.y) + Math.abs(at.z - p.z) < 1e-6, 'and on your feet'); const ran = b.root.position.z - z0; assert.ok(ran > 2 && ran < 7, 'it ran on: ' + ran); const v = b.body.move.v; R.step(20); assert.ok(b.body.move.v < v, 'and slows down'); R.done();
 });
