@@ -16,4 +16,7 @@
   `art/sky/kite_song.py` (numpy, scipy, ffmpeg); no recording, no sample. The steps (`web/sky/echo/dance_kite.js`) are our own too.
 - **Big Fan** (`web/sky/assets/song/fan.mp3`): the song of that dance. Tune, drums, plucked strings and the shout were written for this game and are worked out as numbers by `art/sky/fan_song.py`;
   no recording, no sample. The steps (`web/sky/echo/dance_fan.js`) are our own.
+- **Coral Nights** (`web/sky/assets/music/coral_nights.mp3`), the track of the DJ on Coral Beach: our own melody, chords, rhythm and sounds, all worked out
+  by `art/sky/music/coral_nights.py` (Python with numpy and scipy, packed with ffmpeg). No recordings, no samples and nothing of an existing song; the voices are made by the script too and sing no words.
+  `art/sky/music/listen.py` measures it: loudness, spectrum, a small speaker, the seam of the loop.
 - All other sound in Wolkentuin is made in the browser by our own code (`web/sky/audio.js`, `web/sky/combat/view_sound.js`).

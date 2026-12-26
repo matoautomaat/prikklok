@@ -71,6 +71,7 @@
 .rt-aiming .rt-hint { opacity:0 } /* while you aim, the line about aiming stands there */
 .rt-hint { right:var(--rx); bottom:calc(var(--rtop) + 12px) } /* above the five */
 .sky:not(.rt-live) .rt-hint { bottom:var(--rk) }
+.sky.has-act:not(.rt-live) .rt-hint { bottom:calc(var(--rk) + 80px) } /* over the button of what you can do here (Fight along) and its name, never on it */
 .sky:has(.rt-hint.on) .sky-hint { opacity:0 } /* one line of help at a time */
 .rt-diamond .is-told { animation:rt-told 1.1s ease-in-out infinite }
 @keyframes rt-told { 50% { box-shadow:0 0 0 5px #ffe4a066,0 0 16px #ffe4a0cc } }
