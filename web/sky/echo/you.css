@@ -121,10 +121,12 @@
 .you-two { flex: 1; min-height: 0; display: flex; flex-direction: column; } .you-two > .you-tiles { flex: 1 1 auto; } .sky .you-hint { margin: 0 0 6px; }
 @media (orientation: landscape) {
   .sky-book[data-tab=you].is-broad .sky-sheet { width: min(59vw, 510px); } .sky-book[data-tab=you].is-broad .sky-stage { right: calc(var(--r) + 50px + min(59vw, 510px)); }
+  .sky-book[data-tab=you].is-broad:has(.you-kinds.is-many) .sky-sheet { width: min(63.5vw, 560px); } .sky-book[data-tab=you].is-broad:has(.you-kinds.is-many) .sky-stage { right: calc(var(--r) + 50px + min(63.5vw, 560px)); }
   .is-broad .you-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); gap: 0 12px; grid-template-rows: minmax(0, 1fr); } .is-broad .you-card { border-top: 0; border-left: 1px solid #e3d5b4; padding: 0 0 0 12px; display: flex; flex-direction: column; min-height: 0; overflow-y: auto; scrollbar-width: none; } .is-broad .you-card > * { flex: none; } .is-broad .you-card .you-do { margin-top: auto; position: sticky; bottom: 0; background: #fbf5e6; padding-top: 4px; }
-  .is-broad .you-kinds { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(44px, 60px); gap: 1px; }
+  .is-broad .you-kinds { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(44px, 60px); gap: 1px; } .is-broad .you-kinds.is-many { gap: 0; }
+  .sky-book[data-tab=you]:has(.you-kinds.is-many) .you-col { display: none; } /* you yourself get their room */
 }
-@media (min-width: 1100px) and (min-height: 640px) { .sky-book[data-tab=you].is-broad .sky-sheet { width: 640px; } .sky-book[data-tab=you].is-broad .sky-stage { right: calc(9vw + 640px); } }
+@media (min-width: 1100px) and (min-height: 640px) { .sky-book[data-tab=you].is-broad.is-broad:has(.you-tiles) .sky-sheet { width: 640px; } .sky-book[data-tab=you].is-broad.is-broad:has(.you-tiles) .sky-stage { right: calc(9vw + 640px); } .sky-book[data-tab=you].is-broad:has(.you-kinds.is-many) .you-col { display: flex; } }
 @media (orientation: portrait) { .sky-book[data-tab=you]:has(.you-kinds.is-many) .sky-stage { height: 27%; } .sky-book[data-tab=you]:has(.you-kinds.is-many) .sky-sheet { top: 27%; } .sky-book[data-tab=you]:has(.you-kinds.is-many) .you-col { display: none; } }
 @media (orientation: portrait) and (max-height: 660px) { .sky-book[data-tab=you]:has(.you-kinds):has(.you-tiles) .sky-stage { height: 15%; } .sky-book[data-tab=you]:has(.you-kinds):has(.you-tiles) .sky-sheet { top: 15%; } .you-kinds.is-many { display: flex; overflow-x: auto; scrollbar-width: none; padding: 2px; } .sky.sky .you-kinds.is-many button { flex: 0 0 44px; } .you-two .you-card { padding-top: 3px; } .you-two .you-how { display: none; } }
 @media (prefers-reduced-motion: reduce) { .you-tile.is-glow { animation: none; } }

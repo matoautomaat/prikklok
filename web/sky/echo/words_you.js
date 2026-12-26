@@ -22,7 +22,7 @@ export const WORDS = {
   'sk.one': ['You carry one ultimate at most.', '终极技能最多带一个。'], 'up.go': ['Improve', '强化'], 'up.c': ['Charges', '储存次数'], 'up.c.now': ['{n} at once', '同时 {n} 次'], 'up.r': ['Stronger', '威力'], 'up.f': ['Faster', '充能'], 'up.f.now': ['ready after {n} hits', '命中 {n} 次充满'],
   'up.e': ['Added element', '附加元素'], 'up.e.none': ['Choose fire or lightning', '选择火或雷'], 'up.e.one.fire': ['Add fire to it', '附加火'], 'up.e.one.lightning': ['Add lightning to it', '附加雷'], 'up.fire': ['Fire', '火'], 'up.lightning': ['Lightning', '雷'], 'up.e.fire': ['Fire: whom you hit keeps burning', '火：命中后持续灼烧'], 'up.e.lightning': ['Lightning: jumps to a second animal', '雷：跳向第二只'],
   'up.e.ward.fire': ['Fire shield: who strikes you burns', '火盾：攻击你的会燃烧'], 'up.e.ward.lightning': ['Lightning shield: strikes back', '雷盾：反击攻击者'],
-  'sk.win1': ['Or win once more with this skill', '或用它再胜 1 次'], 'sk.sets': ['Ready-made bars', '现成方案'], 'sk.set': ['Set {n}', '方案 {n}'],
+  'sk.win1': ['Or win once more with this skill', '或用它再胜 1 次'], 'sk.sets': ['Each weapon keeps its own bar. Ready-made ones:', '每种武器各有自己的技能栏。现成方案：'], 'sk.set': ['Set {n}', '方案 {n}'],
   'need.heavy': ['With a great sword, spear or hammer', '需巨剑、长枪或战锤'], 'need.light': ['With a sword, katana, two blades or fists', '需剑、武士刀、双刃或拳套'],
   'stat.charge': ['Charge from striking', '攻击充能'], 'stat.guard': ['Shield', '护盾'], 'stat.calm': ['Charge after a perfect dodge', '完美闪避充能'], 'stat.start': ['Charge at the start', '开场充能'],
   'gift.hand': ['Every strike lands harder.', '每次攻击更有力。'], 'gift.wrist': ['You strike faster in a row.', '连击更快。'], 'gift.swing': ['Critical hits are heavier and you stagger less.', '暴击更重，也更不易被打断。'],
