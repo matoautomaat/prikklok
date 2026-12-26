@@ -6,7 +6,7 @@ import { sight } from './wild.js';
 import { LIFE } from './discover/life.js';
 import { STORY, WORDS } from './discover/words.js';
 
-const FETCH = 210, SIT = .42, REACH = { bench: 3, nest: 3, flock: 7, cave: 8, wreck: 8, harp: 4, ruin: 7, spring: 5, gate: 5, tree: 8 }, HIGH = { bench: 1.4, nest: .5, flock: 1, cave: 3, wreck: 4.5, harp: 2.6, ruin: 2, spring: 1, gate: 2.4, tree: 8 };
+const FETCH = 210, SIT = .42, REACH = { bench: 3, nest: 3, flock: 7, cave: 8, wreck: 8, harp: 4, ruin: 7, spring: 5, gate: 5, tree: 8, den: 9, shrine: 7 }, HIGH = { bench: 1.4, nest: .5, flock: 1, cave: 3, wreck: 4.5, harp: 2.6, ruin: 2, spring: 1, gate: 2.4, tree: 8, den: 3, shrine: 2 };
 const { sin, cos, hypot, min, max, abs, atan2 } = Math, wrap = a => atan2(sin(a), cos(a)), soft = k => { k = max(0, min(1, k)); return k * k * (3 - 2 * k); };
 
 export async function createDiscover({ w, C, me, p, X, cam, fx, audio, ui, t, store, save, input }) {
@@ -29,7 +29,7 @@ export async function createDiscover({ w, C, me, p, X, cam, fx, audio, ui, t, st
   const hang = (o, g) => { g.traverse(m => { if (m.isMesh) m.onBeforeRender = alone; }); g.traverse(m => { m.updateMatrix(); m.matrixAutoUpdate = false; }); w.scene.add(g); g.updateMatrixWorld(true); o.all.push(g); return g; };
   const place = (m, o, x, y, z, yaw = 0) => { m.position.set(...at(o, x, y, z)); m.rotation.y = o.yaw + yaw; m.scale.setScalar(o.size); m.updateMatrix(); m.matrixAutoUpdate = false; m.updateMatrixWorld(true); return m; };
   const H = {
-    low, me, look: w.look, at, local, place, seen: o => o.seen,
+    low, me, look: w.look, at, local, flat, place, seen: o => o.seen,
     ground: (x, z) => C.ground?.(x, z) ?? 0, eye: () => w.camera.position, speed: () => hypot(p.vx || 0, p.vz || 0), air: () => !p.ground, ready: () => store.state.started !== undefined && store.state.rev > 0,
     had: o => !!store.state.discovered?.includes(o.id), fade: (o, r) => max(0, 1 - o.d / r), play: (n, q) => audio?.play?.(n, q), note: (o, n, vol, on) => audio?.play?.('note', { n, on, vol: vol * max(0, 1 - o.d / 30) }),
     fx: (k, [x, y, z], q) => fx?.burst?.(k, x, y, z, q), tick: n => input?.tick?.(n), hero: null,

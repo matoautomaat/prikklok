@@ -1,8 +1,9 @@
 # Things to discover: ready building blocks
 
-![eight of the ten, day and night, on the lowest quality](discover.jpg)
+![eight of the blocks, day and night, on the lowest quality](discover.jpg)
+![the smugglers' cave and the sunken shrine, on the lowest quality](discover-large.jpg)
 
-Twenty ideas in three sizes. **Bold** = the first ten: **these are built and can be laid down**; the other ten are ideas. They give joy by themselves: no list, no timer, no pop-up, no duty. Found is found, for ever.
+Twenty ideas in three sizes. **Bold** = **built and ready to be laid down** (twelve); the other eight are ideas. The first ten the lead chose are 1, 2, 4, 5, 7, 8, 9, 10, 17 and 18; the birds (3) and the wind harp (6) were made as well and may come later. They give joy by themselves: no list, no timer, no pop-up, no duty. Found is found, for ever.
 `r` = the free, flat round piece of ground it needs, in metres. `gives` is once and for ever; "nothing" is on purpose, the thing itself is the present.
 
 ## Small (10 to 40 seconds)
@@ -32,8 +33,8 @@ Twenty ideas in three sizes. **Bold** = the first ten: **these are built and can
 | # | block | what happens | r | gives |
 |---|---|---|---|---|
 | **10** | `tree` a tree you climb from inside | A room between the roots with somebody's tea on the table, a stair of mushrooms round the outside, a balcony with a bench. | 7 | story + stone |
-| 17 | `shrine` a sunken shrine | Three bells let the water sink, step by step. Each step shows more of who sleeps down there. | 14 | to wear |
-| 18 | `den` a smugglers' cave | Two ways in, a boat on a rope inside, a wall that is only a curtain. | 16 | to wear |
+| **17** | `shrine` a sunken shrine | A round pool with a stair up to its rim. Three bells let the water sink, step by step; in every step stands the next bell. Each step shows more of who sleeps down there. You wade, you never drown. For Bellwater. | 10 | crystals + stone |
+| **18** | `den` a smugglers' cave | Two ways in, a boat with a chest high on a rope, and a wall that sways in the draught: it is only a curtain. Behind it is the winch that lets the boat down. For Ebbstone Coast. | 10.5 | dumplings + stone |
 | 19 | `bridge` a bridge you repair together | Four planks lie around it. Alone you can do it too, with two it is faster and funnier. | 14 long | the crossing |
 | 20 | `bell` a bell without a clapper | You see it high up; the clapper lies somewhere else in the land. When it rings, the whole land hears it. | 5 | the sound |
 
@@ -64,4 +65,4 @@ Keep the round piece of ground free and nearly flat: no wild home, lamp, tree or
 | gifts, and the answer of a ruin | `web/sky/echo/rules/treasures.js`, action `discover`, kept in `discovered` |
 
 Going live: the function first, then the web. A page that asks an older service gets a refusal: the place still works, only the gift does not come.
-Cost on the lowest quality, measured in the page: at most 8 drawings and 10,600 triangles near, one drawing from about 50 m on. A block shows its next form only when all of it is ready. The blocks come right after the wild animals, so what you can bump into is there early. A kind is fetched only when one of it is within 210 m.
+Cost on the lowest quality, measured in the page: at most 8 drawings and 13,600 triangles near, one drawing from about 50 m on. A block shows its next form only when all of it is ready. The blocks come right after the wild animals, so what you can bump into is there early. A kind is fetched only when one of it is within 210 m.
