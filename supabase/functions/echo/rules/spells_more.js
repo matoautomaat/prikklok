@@ -40,4 +40,8 @@ export const MORE = [
     text: ['Ultimate. Your reflection steps out of a mirror and fights beside you. It repeats your spells at half strength, never an ultimate, until its light is spent.', '终极：镜中的你走出来并肩作战，以一半威力重复你的法术，但不会重复终极技，直到光芒耗尽。'],
     ranks: [['12 s', '12 秒'], ['14 s', '14 秒'], ['16 s', '16 秒'], ['18 s', '18 秒']],
     numbers: { wind: 20, busy: 34, breaks: 0, lasts: [720, 840, 960, 1080], every: 44, share: .3, light: [210, 222, 236, 250] } },
+  { id: 57, class: 'ultimate', opens: 7, element: 'shadow', name: ['Hound of the Deep', '深渊之犬'], // combat/rt_does_hound.js
+    text: ['Ultimate. A short dance, a stamp, and a giant hound of lava breaks through the floor beside you. One beam sweeps over everyone before it, then the deep takes it back.', '终极：一段短舞，一记顿足，熔岩巨犬自你身旁破土而出，一道光束横扫前方敌人，随后重归深渊。'],
+    ranks: [['11 m, 4 animals', '11 米，4 只'], ['12 m, 5 animals', '12 米，5 只'], ['13 m, 7 animals', '13 米，7 只'], ['14 m, 9 animals', '14 米，9 只']],
+    numbers: { wind: 8, busy: 104, free: 84, breaks: 0, whole: true, around: true, reach: [11, 12, 13, 14], stamp: 42, crack: 72, paw: 84, second: 96, up: 108, breath: 138, beam: 168, over: 222, look: 228, sink: 240, gone: 276, slam: [11, 11.7, 12.4, 13.2], power: [40, 42.4, 45, 48], burn: [5.8, 6.1, 6.5, 7], burns: 4, every: 20, targets: [4, 5, 7, 9] } },
 ];

@@ -189,7 +189,7 @@ export const BRANCHES = [
   { id: 'dance', spec: 0, spells: [21, 15, 40, 41, 51, 52, 49], gifts: ['hand', 'wrist', 'swing'] },
   { id: 'storm', spec: 1, spells: [1, 38, 39, 8, 37, 48], gifts: ['spark', 'staff'] },
   { id: 'guard', spec: 2, spells: [23, 29, 50], gifts: ['tough', 'stand', 'arm', 'thick'] },
-  { id: 'shade', spec: 3, spells: [16, 42, 45, 54], gifts: ['eye', 'gap', 'string', 'calm'] },
+  { id: 'shade', spec: 3, spells: [16, 42, 45, 54, 57], gifts: ['eye', 'gap', 'string', 'calm'] },
   { id: 'wind', spec: 4, spells: [19, 9, 20, 28, 33, 47], gifts: ['feet', 'start'] },
   { id: 'life', spec: 5, spells: [25, 43, 46, 53, 55], gifts: ['skin', 'long', 'drink'] },
 ];

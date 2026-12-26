@@ -7,4 +7,5 @@ import air from './view_more_air.js';
 import river from './view_river.js';
 import first from './view_more_first.js';
 import heart from './view_bear_heart.js';
-export const PICTURES = [great, five, air, river, mirror, first, heart];
+import hound from './view_more_hound.js';
+export const PICTURES = [great, five, air, river, mirror, first, heart, hound];

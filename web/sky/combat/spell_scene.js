@@ -14,6 +14,10 @@ export const FILM = {
   // Blue River: low beside you, both you and the one before you in the picture from the first tick to the last. flank: whichever side is free;
   // ahead: it looks at a place so many metres before you. On a tall picture it stands more behind you, or one of the two would fall off the side.
   53: [[0, { yaw: 1, dist: 2.7, high: .5, at: 1, ahead: 1.05, flank: true }], [44, { yaw: .9, dist: 4.9, high: 1.25, at: .9, ahead: 2.6, flank: true }], [104, null]],
+  // Hound of the Deep: near you while you dance, a look down at the sign, then low behind you on the side away from the hound. trio: [you, the hound, who is before it], how much
+  // each of the three pulls the middle of the picture; grow: how much further off beside a giant. It goes on by itself; do you step aside, then the lens is yours again.
+  57: [[0, { yaw: .75, dist: 3.4, high: .7, at: 1, ahead: .6, flank: true, grow: 1.2 }], [40, { yaw: .45, dist: 4.8, high: 2.9, at: .3, flank: true, grow: 1.3, trio: [.4, .6, 0] }], [77, { yaw: .28, dist: 6.9, high: 1, at: 1.7, flank: true, grow: 1.25, trio: [.1, .7, .2] }],
+    [163, { yaw: .62, slim: .95, dist: 7, high: 1.8, at: 1.2, flank: true, grow: 1.35, trio: [.1, .45, .45] }], [225, { yaw: .34, dist: 6.3, high: 1.4, at: 1.7, flank: true, grow: 1.4, trio: [.15, .75, .1] }], [262, null]],
 };
 const HUGE = 1.9; // beside a giant the lens stands so much further off
 // The place beside you with the freest view of both you and what lies before you: no wall, no animal, no friend of yours in between.
@@ -37,6 +41,11 @@ function open(F, p, front) {
 }
 export function createFilm({ camera, C, cam, near = () => [] }) {
   const now = { k: 0, yaw: 0, dist: 7, high: 3, at: 1.2, ahead: 0 }, me = new Vector3(), mid = new Vector3(), eye = new Vector3(), to = new Vector3(), look = new Vector3(); let seen = null, aside = 0, film = null, last = null, front = 0, clock = 0, side = 1, huge = false;
+  const lair = { x: 0, y: 0, z: 0 }, foe = { x: 0, y: 0, z: 0 };
+  function three(F, p, [a, b, c]) { // you, the hound of 57 and who stands before it (never further than six metres)
+    const h = F.hero.hound; if (h) { Object.assign(lair, h.at); const e = h.foe, d = e ? hypot(e.x - lair.x, e.z - lair.z) : 0, k = d ? min(1, 6 / d) : 0; if (d) { foe.x = lair.x + (e.x - lair.x) * k; foe.z = lair.z + (e.z - lair.z) * k; } else { foe.x = lair.x + sin(h.yaw) * 4; foe.z = lair.z + cos(h.yaw) * 4; } }
+    return me.set(p.x * a + lair.x * b + foe.x * c, p.y, p.z * a + lair.z * b + foe.z * c);
+  }
   return {
     get on() { return now.k > .01; },
     // the fight is over in the middle of it: the usual lens glides on from here
@@ -44,18 +53,18 @@ export function createFilm({ camera, C, cam, near = () => [] }) {
     clear() { film = null; now.k = 0; last = null; },
     step(F, dt, reduced) {
       const a = F?.hero.action, p = F?.player;
-      if (a && a !== last && FILM[a.skill] && a.paid && !reduced) { last = a; film = FILM[a.skill]; front = a.yaw; aside = open(F, p, front); side = film[0][1].flank ? flank(F, p, front, C, near, film.map(f => f[1]).filter(Boolean), camera.aspect < .85) : 1; huge = F.enemies.some(e => e.boss && e.hp > 0); clock = a.t; mid.set(p.x, p.y, p.z); if (now.k < .01) { now.yaw = null; now.ahead = 0; } }
+      if (a && a !== last && FILM[a.skill] && a.paid && !reduced) { last = a; film = FILM[a.skill]; front = a.yaw; aside = open(F, p, front); side = F.hero.hound ? F.hero.hound.side : film[0][1].flank ? flank(F, p, front, C, near, film.map(f => f[1]).filter(Boolean), camera.aspect < .85) : 1; huge = F.enemies.some(e => e.boss && e.hp > 0); clock = a.t; mid.set(p.x, p.y, p.z); if (now.k < .01) { now.yaw = null; now.ahead = 0; } }
       if (!film) return; clock = a && a === last ? a.t : clock + dt; // on a slow phone the fight runs behind the clock on the wall
-      if (!a && last?.skill !== 48) clock = max(clock, film.at(-1)[0] * DT); // your body is free: back (the dragon flies on by itself)
+      if (last?.skill === 57 ? F.hero.dodge > 0 || F.result : !a && last?.skill !== 48) clock = max(clock, film.at(-1)[0] * DT); // your body is free: back (the dragon flies on by itself)
       let beat = film[0][1], fresh = 0; for (const [t, b] of film) if (clock >= t * DT) { beat = b; fresh = clock - t * DT; }
       if (beat !== seen) { if (beat && seen?.dist > 7 && beat.dist < 7 && a) { front = a.yaw; aside = open(F, p, front); } seen = beat; } // from near again: once more the free side
       // where the lens is by itself, as a place round you
-      eye.copy(camera.position); if (beat?.flank && a) front = a.yaw; const flat = hypot(eye.x - p.x, eye.z - p.z), usual = atan2(eye.x - p.x, eye.z - p.z), own = eye.y - p.y;
+      eye.copy(camera.position); if (beat?.flank && a && a === last) front = a.yaw; const flat = hypot(eye.x - p.x, eye.z - p.z), usual = atan2(eye.x - p.x, eye.z - p.z), own = eye.y - p.y;
       now.k += ((beat ? 1 : 0) - now.k) * (1 - exp(-(beat ? 9 : 4.2) * dt)); if (!beat && now.k < .012) { film = null; now.k = 0; return; }
       if (now.yaw === null) Object.assign(now, { yaw: usual, dist: flat, high: own, at: 1.2 });
-      const ease = 1 - exp(-min(9, 3.2 + fresh * 9) * dt), tall = camera.aspect < .85, goal = !beat ? usual : beat.flank ? front + PI + side * beat.yaw * (tall ? .5 : 1) : front + PI + beat.yaw + (beat.dist < 7 ? aside : 0);
-      now.yaw += turn(goal - now.yaw) * ease; now.dist += ((beat ? beat.dist * (beat.flank ? (huge ? HUGE : 1) * (tall ? 1.2 : 1) : tall && beat.dist > 7 ? 1.15 : 1) : flat) - now.dist) * ease; now.high += ((beat?.high ?? own) - now.high) * ease; now.at += ((beat ? beat.at + (beat.flank && huge ? 1.5 : 0) : 1.2) - now.at) * ease; now.ahead += ((beat?.ahead || 0) - now.ahead) * ease;
-      if (!beat?.hold) mid.lerp(me.set(p.x, p.y, p.z), 1 - exp(-7 * dt));
+      const ease = 1 - exp(-min(9, 3.2 + fresh * 9) * dt), tall = camera.aspect < .85, goal = !beat ? usual : beat.flank ? front + PI + side * beat.yaw * (tall ? beat.slim || .5 : 1) : front + PI + beat.yaw + (beat.dist < 7 ? aside : 0);
+      now.yaw += turn(goal - now.yaw) * ease; now.dist += ((beat ? beat.dist * (beat.flank ? (huge ? beat.grow || HUGE : 1) * (tall ? 1.2 : 1) : tall && beat.dist > 7 ? 1.15 : 1) : flat) - now.dist) * ease; now.high += ((beat?.high ?? own) - now.high) * ease; now.at += ((beat ? beat.at + (beat.flank && huge ? 1.5 : 0) : 1.2) - now.at) * ease; now.ahead += ((beat?.ahead || 0) - now.ahead) * ease;
+      if (!beat?.hold) mid.lerp(beat?.trio ? three(F, p, beat.trio) : me.set(p.x, p.y, p.z), 1 - exp(-(beat?.trio ? 5 : 7) * dt));
       // never through a wall or a hill: the arm gets shorter, as with cam.follow
       let d = now.dist; const x = sin(now.yaw), z = cos(now.yaw);
       if (C) { clear.tight = true; const u = clear(C, mid.x, mid.y + 1.2, mid.z, mid.x + x * d, mid.y + now.high, mid.z + z * d); clear.tight = false; d = max(2, d * max(.25, u - .04)); }
