@@ -1,0 +1,26 @@
+// ECHO ISLES: who stands between you and a hidden princess (tales.js). Ordinary animals of the land in an ordinary fight in the open (hunt.js): own
+// ticket, played again by the service, paid like any other. The only thing of their own: they are there for you alone, as long as you are at that step,
+// and who you beat stays away, for ever, also when you lose the others. Pure; the fight, the page and the server read the same places.
+//   HOMES[id]          where they live: a home as in the lands; y is the ground there (tests/echo/tales.test.mjs measures it)
+//   foesOf(land, tales) -> [wild]       who stands there now      foeOf(tales, id) -> wild or null      fell(tales, id)      allFell(tales, tale, step)
+export const FOES = {
+  apple: { 1: { land: 'bellwater', area: 'grove', at: [50.6, 0, 30.4], r: 2.6, who: [['bambas', 9], ['mosso', 9], ['lotil', 11]] } },
+  soldier: {
+    1: { land: 'peak', area: 'meadow', at: [44.8, 0, -6.6], r: 2.2, who: [['bambas', 17, 1]] },
+    2: { land: 'peak', area: 'meadow', at: [44.8, 0, -6.6], r: 2.4, who: [['snippo', 17, 1], ['vonkel', 17, 1]] },
+    3: { land: 'peak', area: 'meadow', at: [44.8, 0, -6.6], r: 2.4, who: [['zegella', 19, 1], ['trommo', 19, 1]] },
+  },
+  ice: { 1: { land: 'skerry', area: 'rime', at: [-45, 0, -28.8], r: 2, who: [['sleet', 25, 1]] } },
+};
+const AWAY = 8e15, own = (o, k) => (Object.prototype.hasOwnProperty.call(o, k) ? o[k] : null);
+export const HOMES = {}, LIST = {};
+for (const tale in FOES) for (const step in FOES[tale]) {
+  const q = FOES[tale][step], id = `t_${tale}${step}`, home = HOMES[id] = { id, area: q.area, x: q.at[0], y: q.at[1], z: q.at[2], r: q.r, slots: q.who.length, kind: 'grass', fierce: true, tale, step: +step, land: q.land };
+  q.who.forEach(([species, level, stage = 0], i) => { LIST[`${id}.${i}`] = { id: `${id}.${i}`, home: id, slot: i, area: q.area, species, stage, level, temper: 'brave', hue: 'plain', seed: 7919 * (i + 1) + 104729 * +step + tale.length, since: 0, until: AWAY, place: home, bit: 1 << i }; });
+}
+const down = (tales, h) => { const n = tales?.[`${h.tale}.f${h.step}`]; return Number.isInteger(n) ? n : 0; };
+export const allFell = (tales, tale, step) => { const q = own(FOES, tale)?.[step], h = HOMES[`t_${tale}${step}`]; return !!q && (down(tales, h) & (1 << q.who.length) - 1) === (1 << q.who.length) - 1; };
+const there = (tales, w) => (Number.isInteger(tales?.[w.place.tale]) ? tales[w.place.tale] : 0) === w.place.step && !(down(tales, w.place) & w.bit);
+export const foesOf = (land, tales) => Object.values(LIST).filter(w => w.place.land === land && there(tales, w));
+export function foeOf(tales, id) { const w = typeof id === 'string' ? own(LIST, id) : null; if (!w || !there(tales, w)) return null; const { place: _, bit: __, ...q } = w; return q; }
+export function fell(tales, id) { const w = own(LIST, id); if (w) { const k = `${w.place.tale}.f${w.place.step}`; tales[k] = down(tales, w.place) | w.bit; } return !!w; }

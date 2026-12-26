@@ -2,8 +2,14 @@
 // round each thing you touch. A row may ask for more: bare: [[x, z, r], ...]. main.js gives it to the world before the grass is sown (nature.js: chart).
 import { HABITATS } from '../rules/habitat.js';
 
+// The corners of the hidden princesses (rules/tales.js comes much later; this is all the first picture needs of them): a floor without grass.
+export const CORNERS = {
+  bellwater: [[52, 36.5, 3.6], [49.96, 34.75, 0.7], [47.9, 32.4, 0.9], [42.6, 31.4, 0.5], [43.4, 27.4, 0.5], [46.4, 24.6, 0.5], [50, 24.8, 0.5]], skerry: [[-57.2, 18, 5.9], [-49.4, 21.4, 0.6], [-51.6, 13.2, 0.6], [-52.6, 24.6, 0.6], [-46, -36.4, 5.4], [-15.4, 34.4, 1.2]], peak: [[44, -9.9, 4.4]],
+  isles: [[62.4, 20.2, 2.2], [58.4, 23.8, 0.6], [67.4, 24.4, 0.6], [69.2, 18.6, 0.6]],
+};
+
 export function bareOf(land, rows = HABITATS) {
-  const out = [];
+  const out = rows === HABITATS ? (CORNERS[land] ?? []).map(([x, z, r]) => ({ x, z, r })) : [];
   for (const row of rows) if (row.land === land) {
     for (const [x, z, r] of row.bare ?? []) out.push({ x, z, r });
     for (const s of row.steps) {
