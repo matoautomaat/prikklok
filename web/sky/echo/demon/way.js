@@ -7,6 +7,8 @@ import { createKeep } from '../keep/look.js';
 import { createDens } from './dens.js';
 import { wayOf } from '../rules/keep_groups.js';
 import { loadArt } from '../keep/stones.js';
+import { extras, spouts, VOLCANO } from './scenery.js';
+import { createEruption } from './eruption.js';
 
 const { sin, cos, PI, hypot, abs, min, max } = Math, WAIT = 0.55;
 
@@ -19,7 +21,7 @@ export function listOf(D) { // everything to draw, in the words of the pieces: y
   for (const [a, r, h] of [[-19, 2.6, 44], [19.4, 2.2, 34]]) put('kp_tower', KEEP.x + a, LAVA, KEEP.z - 17, { r, h }); put('kp_tower', KEEP.x - 21, LAVA, KEEP.z + 12, { r: 2.8, h: 50 }); put('kp_tower', KEEP.x - 17, LAVA, KEEP.z + 21, { r: 2.2, h: 38 }); put('kp_lift', lift.x, KEEP.floor, lift.z, { r: 1.5, h: 16 });
   { const W = D.wheel, q = D.jet; put('kp_crown', W.x, W.y, W.z, { s: W.arms[0], arm: W.r }); put('kp_pillar', W.x, LAVA, W.z, { r: 1.5, h: W.y - LAVA - 1.3 }); for (const a of [0, 1, 2, 3]) put('kp_posts', W.x + sin(a * PI / 2) * (W.r + 1), [W.y, W.y - .2, W.y, W.y + .2][a], W.z + cos(a * PI / 2) * (W.r + 1), { yaw: a * PI / 2 + PI, w: 2.7 }); // the turning bridge
     for (const h of D.hammers) { put('kp_hammer', h.x, h.y, h.z, { L: h.L, r: h.r, s: { x: h.x, y: h.y, z: h.z, yaw: PI / 2, roll: t => -h.ang(t) } }); put('kp_gallows', h.x, h.y - 7.95, h.z, { h: 7.95, w: 4 }); }
-    const g = D.parts.find(q => q.what === 'log').s; for (const a of [-1, 1]) put('kp_bearing', g.x + a * (g.hx + .15), LAVA, g.z, { h: g.y - g.hz - LAVA }); put('kp_round', q.x, q.y0 - .5, q.z, { r: 1.2, h: 1.2 }); put('kp_lift', q.x, q.y0 - .4, q.z, { r: 1.5, h: 6, on: q.on }); } put('kp_throne', throne.x, throne.y, throne.z, { yaw: PI / 2 });
+    const g = D.parts.find(q => q.what === 'log').s; for (const a of [-1, 1]) put('kp_bearing', g.x + a * (g.hx + .15), LAVA, g.z, { h: g.y - g.hz - LAVA, yaw: a > 0 ? PI : 0 }); put('kp_round', q.x, q.y0 - .5, q.z, { r: 1.2, h: 1.2 }); put('kp_lift', q.x, q.y0 - .4, q.z, { r: 1.5, h: 6, on: q.on }); } put('kp_throne', throne.x, throne.y, throne.z, { yaw: PI / 2 });
   for (const q of COURTS) for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const x = q.x + a * 11.6, z = q.z + b * 11.6; if (a > 0 && b > 0) continue; /* there is a ring */ put(q.n % 2 ? 'kp_brazier' : 'kp_candles', x, q.y, z, { r: .7 }); }
   for (const y of YARDS) { put('kp_candles', y.x + y.half - .7, y.y, y.z - y.half + .7, { r: .6 }); if (y.role !== 'crowd') put('kp_brazier', y.x + y.half - .7, y.y, y.z + y.half - .7); }
   for (const y of YARDS) { const { door, perch } = wayOf(y), far = y.half + 1.25; if (door) put('kp_den', y.x + door[0] * far, y.y, y.z + door[1] * far, { yaw: Math.atan2(-door[0], -door[1]) }); if (perch) put('kp_perch', y.x + perch[0] * (y.half + 4.6), y.y, y.z + perch[1] * (y.half + 4.6), { yaw: Math.atan2(-perch[0], -perch[1]) }); } // where they come from (rules/keep_groups.js)
@@ -29,29 +31,16 @@ export function listOf(D) { // everything to draw, in the words of the pieces: y
   return L;
 }
 
-// only with the painted pack: things that stand beside the way, out of reach; and the two spouts on the front of the keep, where lava falls from
-// Everything is measured from the yards and courts, so it goes along when they move; and it stands AWAY metres from every floor, so it never comes between you and the lens.
-const AWAY = 8;
-export function extras(D) {
-  const L = [], put = (look, x, y, z, o = {}) => L.push({ look, x, y, z, yaw: 0, ...o }), free = (x, z, r) => D.parts.every(({ s }) => s.r !== undefined && s.hx === undefined ? hypot(x - s.x, z - s.z) > s.r + r : abs(x - s.x) > s.hx + r || abs(z - s.z) > s.hz + r) && hypot(x - D.KEEP.x, z - D.KEEP.z) > 27;
-  const on = (look, x, y, z, yaw, r) => { if (!free(x, z, r + 3)) return; put('dk_pillar', x, y, z, { r, h: y - D.LAVA + .6 }); put(look, x, y, z, { yaw }); }, [k] = D.COURTS;
-  { const x = k.x - 17.2, z = k.z + 7.5; put('dk_bell', x, k.y - .4, z, { yaw: PI / 2 }); for (const [a, b] of [[0, 0], [1.4, 2.4], [-1.2, -2.2]]) put('kp_spike', x + a, D.LAVA - 4.6 + a * .3, z + b, { r: 3, h: 8 }); }
-  D.YARDS.slice(0, 2).forEach(y => { for (const s of [-1, 1]) on('dk_lord', y.x, y.y + .6, y.z + s * (y.half + AWAY), s < 0 ? 0 : PI, 1.5); }); // four hooded lords look at who walks to the first court
-  for (const q of D.COURTS.slice(0, 2)) for (const s of [-1, 1]) on('dk_banner', q.x - 8, q.y + .4, q.z + s * (q.half + AWAY), s < 0 ? 0 : PI, .9);
-  const z = k.z - k.half - 11; if (free(k.x, z, 4)) put('dk_wall', k.x, D.LAVA, z, { n: 4 });
-  return L;
-}
-const spouts = D => [-1, 1].map(s => { const a = s * 27 * PI / 180, { KEEP } = D; return { x: KEEP.x + cos(a) * 20.5, z: KEEP.z + sin(a) * 20.5, y: KEEP.floor + 4.7, foot: D.LAVA, a, wide: .85 }; });
-
 export async function createWay(X) {
   const art = await loadArt(X.w), { C, w, p, me, t, save, ui, store } = X, D = C.demon, ids = D.COURTS.map(q => q.id), told = k => save.told('dc.' + k), tell = k => save.tell('dc.' + k);
   const lives = id => C.guards.some(g => g.id === id), open = n => !n || (lives(ids[n - 1]) ? store?.state?.giants?.[ids[n - 1]]?.n > 0 : told('b' + n));
   const play = (n, o) => (X.sound?.has?.(n) ? X.sound.play(n, o) : X.audio?.play?.(n, o));
-  const all = listOf(D), rings = all.filter(q => q.look === 'kp_ring'), K = createKeep({ w, art, falls: art ? spouts(D) : [], list: all.filter(q => q.look !== 'kp_ring').concat(art ? extras(D) : []), lava: [{ x: D.LAKE.x, y: D.LAVA, z: D.LAKE.z, hx: D.LAKE.hx, hz: D.LAKE.hz }] });
+  const all = listOf(D), rings = all.filter(q => q.look === 'kp_ring'), K = createKeep({ w, art, falls: art ? spouts(D) : [], list: all.filter(q => q.look !== 'kp_ring' && !(art && q.look === 'kp_spike')).concat(art ? extras(D) : []), lava: [{ x: D.LAKE.x, y: D.LAVA, z: D.LAKE.z, hx: D.LAKE.hx, hz: D.LAKE.hz }] });
   const far = me.x > -44; let rise = far ? 0 : 1, still = 0, from = null, inside = null, close = null, gate = far ? 0 : 1, hot = false; K.root.position.y = far ? -26 : 0; if (!far) { K.build(); K.gate(1); } /* you are there already: the bars are up, or they would stay down behind you */ // it comes up out of the haze while you walk to it
 
   // ---- the rings: one shape for all of them
   const geo = new THREE.TorusGeometry(1.15, .1, 5, 24).rotateX(PI / 2), mat = w.look.toon({ kind: 'plain', color: '#FF9A3C', glow: .95 }), fire = new THREE.InstancedMesh(geo, mat, rings.length * 3), m4 = new THREE.Matrix4(); fire.frustumCulled = false; fire.name = 'dc_rings'; K.root.add(fire);
+  const E = art ? createEruption({ T: THREE, ...VOLCANO, low: art.low }) : null, fov = w.camera?.isPerspectiveCamera ? w.camera : null; if (E) K.root.add(E.points);
   function burn(now) { let n = 0; for (const { ring: r } of rings) { if (!open(r.open) || hypot(r.x - me.x, r.z - me.z) > 80) continue; for (let i = 0; i < 3; i++) { const k = (now * .45 + i / 3) % 1, s = 1 - .45 * k; fire.setMatrixAt(n++, m4.makeScale(s, 1 - k * .8, s).setPosition(r.x, r.y + .08 + (i ? k * 1.5 : 0), r.z)); } } fire.count = n; fire.visible = n > 0; fire.instanceMatrix.needsUpdate = true; }
 
   function step(dt) {
@@ -79,8 +68,8 @@ export async function createWay(X) {
       const d = hypot(me.x - D.gate.x, me.z - D.gate.z); if (gate < 1 && d < 13) { gate = min(1, gate + dt / 1.4); K.gate(gate); }
       const { KEEP } = D, deep = hypot(me.x - KEEP.x, me.z - KEEP.z) < KEEP.r + .3 && me.y > KEEP.floor - 1 && me.y < KEEP.roof - 2; if (deep !== inside) { inside = deep; K.inside(deep); }
       hush(deep ? 2 : me.x < -103 || away && me.x < -98 ? 1 : 0, dt);
-      K.update(dt, now, me, 1); dens.update(dt); burn(now); step(dt); lava();
+      K.update(dt, now, me, 1); dens.update(dt); E?.update(now, w.renderer?.domElement?.height || 800, fov?.fov); burn(now); step(dt); lava();
     },
-    dispose() { hush(0); fire.dispose(); geo.dispose(); dens.dispose(); K.dispose(); },
+    dispose() { hush(0); fire.dispose(); geo.dispose(); E?.dispose(); dens.dispose(); K.dispose(); },
   };
 }

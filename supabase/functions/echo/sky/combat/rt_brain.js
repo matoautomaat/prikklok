@@ -6,9 +6,10 @@ import { GIANTS, KITS } from './rt_kits.js';
 import { DT, clamp, dist, spot, turn, yawTo, emit } from './rt_space.js';
 import { go, rate, walk } from './rt_walk.js';
 import { notice, struck, stop } from './rt_habits.js';
+import { pause } from './rt_rhythm.js'; // RHYTHM
 import { hart, strayed } from './rt_bellhart.js'; // BELLHART
 import { sker } from './rt_skerrok.js'; // SKERROK
-import { heavyOf, paceOf, roomFor, turned } from './rt_keen.js'; // KEEN
+import { heavyOf, paceOf, roomFor, swarm, SWARM, turned } from './rt_keen.js'; // KEEN
 export { rate };
 
 // drill: goes through its long moves in a fixed order (tests and measuring), as the helpers of a boss do.
@@ -37,20 +38,21 @@ export function read(F) {
 const busy = e => e.cue || e.string;
 const far = s => s.tag === 'S' || s.from >= 3.5;
 const heavy = s => s.steps.some(b => b.heavy);
-// Two at a time: one close, one from afar. Never two heavy ones.
+// Two at a time: one close, one from afar. Never two heavy ones. SWARM: of three or more, three at a time and two of them close.
 export function free(F, e, s) {
   let n = 0, near = 0, great = 0;
   for (const q of F.enemies) if (q !== e && q.hp && busy(q)) { n++; if (!far(q.string || s)) near++; if (q.string && heavy(q.string)) great++; }
-  return n < 2 && (n === 0 || (far(s) || !near) && !(great && heavy(s)));
+  const more = swarm(F, e) > SWARM.at ? 1 : 0;
+  return n < 2 + more && (n === 0 || (far(s) || near < 1 + more) && !(great && heavy(s)));
 }
 // Would this blow fall together with one of somebody else, or right after it? list: the seconds from now at which it hurts.
 export function clash(F, e, list, big = false) { // big: the blow it is about to begin is a heavy one
-  const was = F.blow && F.blow.e !== e && F.blow.e.hp ? F.blow.t - F.t : -9, more = roomFor(F, e), after = big || F.blow?.big ? SPACE + more : SPACE; // KEEN
+  const was = F.blow && F.blow.e !== e && F.blow.e.hp ? F.blow.t - F.t : -9, more = roomFor(F, e), each = SPACE * (1 - SWARM.shut * swarm(F, e)), after = big || F.blow?.big ? each + more : each; // KEEN
   for (const at of list) {
     if (Math.abs(at - was) < after) return true;
     for (const w of F.warnings) {
       if (w.source === e) continue;
-      const room = big || !w.source.cue?.light ? SPACE + more : SPACE, left = w.at - w.source.cue.t, run = w.route ? w.route.range : w.move === 'charge' ? Math.min(w.range, dist(w.source, F.player)) : 0;
+      const room = big || !w.source.cue?.light ? each + more : each, left = w.at - w.source.cue.t, run = w.route ? w.route.range : w.move === 'charge' ? Math.min(w.range, dist(w.source, F.player)) : 0;
       if (!w.started && Math.abs(left - at) < room || run && Math.abs(Math.max(0, left) + run / RUN - at) < room) return true;
     }
   }
@@ -93,7 +95,7 @@ export function take(F, e, s) {
 export function finish(F, e) {
   const s = e.string; e.string = null; e.beat = 0;
   const [a, b] = kitOf(e)?.wait || WAIT;
-  e.rest = (a + F.rand() * (b - a)) * DT * (e.lost ? 1.3 : 1) * paceOf(F, e); if (!e.boss) e.rest = Math.max(e.rest, Math.min(a, s.open + 14) * DT); // KEEN: never into its own opening, and first it walks
+  e.rest = e.boss ? pause(F, e, s, [a, b]) /* RHYTHM */ : (a + F.rand() * (b - a)) * DT * (e.lost ? 1.3 : 1) * paceOf(F, e); if (!e.boss) e.rest = Math.max(e.rest, Math.min(a, s.open + 14) * DT); // KEEN: never into its own opening, and first it walks
   e.wheel = F.rand() < .3 ? -(e.wheel || 1) : e.wheel || 1;
   return s;
 }

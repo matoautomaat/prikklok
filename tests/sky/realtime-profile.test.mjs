@@ -38,7 +38,7 @@ const avatar = e => Object.assign(newRunner('me'), { x: e.id === 'diepbek' ? 30.
   y: e.id === 'diepbek' ? -44 : e.y, z: e.id === 'diepbek' ? 8 : e.z + 1.8, ground: true });
 function attack(duel) {
   const F = duel.F;
-  for (let i = 0; i < 1500 && !F.result; i++) {
+  for (let i = 0; i < 2700 && !F.result; i++) { // FORCE: a hunt lasts longer now (was 1500 steps)
     duel.step({ attack: i % 14 === 0, skill: i % 306 === 68 ? 1 : 0, held: i % 306 >= 68 && i % 306 < 131 ? 1 : 0 });
   }
   assert.equal(F.result, 'win', JSON.stringify([F.result, F.primary.hp, F.hero.hp]));
@@ -401,7 +401,7 @@ test('actual movement steps, cloud walk, dodge and lightning replay into a win i
     const s = createStore({ id: land, C: map, clock: () => now, call: (action, args) => core.run({ staff: 'me', action, args: JSON.parse(JSON.stringify({ rid: `move-${++n}`, ...args })), now: t += action === 'huntEnd' ? 90000 : 100, roll: .3 }) });
     await s.do('start', { species: 'porsela' }); await s.do('hero', { enter: true });
     // the animals of the mountain are of level 24: a beginner who never dodges loses there, and should. Somebody far above them ends it with one blow (GAP): so one level more than who stands there
-    await db.tx('me', async q => { const o = await q.player(); o.hero.level = levelOf(map, target(map)) + 1; o.hero.skills = [1, 16, 19, 23]; await q.savePlayer(o); });
+    await db.tx('me', async q => { const o = await q.player(); o.hero.level = levelOf(map, target(map)) + 1; o.charge = { id: 'before', at: now, v: { 19: 1 }, was: [] }; /* CHARGE: carried on from the fight before, as in the game */ o.hero.skills = [1, 16, 19, 23]; await q.savePlayer(o); });
     const e = target(map), p = newRunner('me'), W = createRace({ course: map, runners: [p], countdown: 0 });
     Object.assign(p, { x: e.x, y: e.y, z: e.z + 1.6, yaw: Math.PI });
     const I = { x: 0, z: 0, jump: false, slide: false }, hands = { me: I };
