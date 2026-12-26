@@ -18,6 +18,8 @@ export const FILM = {
   // and from behind for the strike, with everybody in the picture.
   58: [[0, { yaw: PI - .5, dist: 2.7, high: 1.25, at: 1.2 }], [36, { yaw: PI - .35, dist: 7.4, high: .5, at: 2.55 }], [112, { yaw: .55, dist: 9, high: 1.1, at: 2.7 }], [150, { yaw: .4, dist: 9.6, high: 3, at: 2.2, hold: true }], [236, null]],
 };
+// Before a giant there is no room in front of you: then the whole film from beside and behind.
+export const BIG = { 58: [[0, { yaw: 1.5, dist: 2.8, high: 1.2, at: 1.2 }], [36, { yaw: 1, dist: 8.2, high: .5, at: 3 }], [112, { yaw: .6, dist: 10.5, high: 1.2, at: 3.4 }], [150, { yaw: .45, dist: 11.5, high: 2.8, at: 3, hold: true }], [236, null]] };
 const HUGE = 1.9; // beside a giant the lens stands so much further off
 // The place beside you with the freest view of both you and what lies before you: no wall, no animal, no friend of yours in between.
 // -> what the yaw of the beats is multiplied by. near(): the bodies round you that are not in the fight, [{ x, z }].
@@ -47,7 +49,7 @@ export function createFilm({ camera, C, cam, near = () => [] }) {
     clear() { film = null; now.k = 0; last = null; },
     step(F, dt, reduced) {
       const a = F?.hero.action, p = F?.player;
-      if (a && a !== last && FILM[a.skill] && a.paid && !reduced) { last = a; film = FILM[a.skill]; front = a.yaw; aside = open(F, p, front); side = film[0][1].flank ? flank(F, p, front, C, near, film.map(f => f[1]).filter(Boolean), camera.aspect < .85) : 1; huge = F.enemies.some(e => e.boss && e.hp > 0); clock = a.t; mid.set(p.x, p.y, p.z); if (now.k < .01) { now.yaw = null; now.ahead = 0; } }
+      if (a && a !== last && FILM[a.skill] && a.paid && !reduced) { last = a; film = BIG[a.skill] && F.enemies.some(e => e.boss && e.hp > 0) ? BIG[a.skill] : FILM[a.skill]; front = a.yaw; aside = open(F, p, front); side = film[0][1].flank ? flank(F, p, front, C, near, film.map(f => f[1]).filter(Boolean), camera.aspect < .85) : 1; huge = F.enemies.some(e => e.boss && e.hp > 0); clock = a.t; mid.set(p.x, p.y, p.z); if (now.k < .01) { now.yaw = null; now.ahead = 0; } }
       if (!film) return; clock = a && a === last ? a.t : clock + dt; // on a slow phone the fight runs behind the clock on the wall
       if (!a && last?.skill !== 48) clock = max(clock, film.at(-1)[0] * DT); // your body is free: back (the dragon flies on by itself)
       let beat = film[0][1], fresh = 0; for (const [t, b] of film) if (clock >= t * DT) { beat = b; fresh = clock - t * DT; }
