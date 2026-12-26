@@ -108,7 +108,7 @@ export function createMover(form, rig, seed) {
       }
     });
     // the trunk goes with the feet
-    const k = M.going, f = M.phase * TAU, sq = Math.min(1.6, Math.sqrt(Fr)), o = pose, bob = (G.bob ?? 1) * k;
+    const k = M.going, f = M.phase * TAU, sq = Math.min(1.6, Math.sqrt(Fr)), o = pose, bob = (G.bob ?? 1) * k * (M.soft ?? 1); // soft: somebody sits on it, so it rocks less
     if (M.kind === 'hop' || M.kind === 'both') { // a hop: press down, fly, come down on the front feet, the hind feet swing through
       const up = Math.sin(Math.PI * clamp((M.phase - 0.2) / 0.62, 0, 1)), high = (0.12 + 0.16 * Math.min(1.5, sq)) * bob * h / S; o[C.y] += up * high * 1.5 - (1 - up) * 0.05 * bob; for (const q of feet) if (q.sw >= 0) q.y += up * high * S * 0.75;
       const tip = Math.sin(f + 0.5) * (7 + 7 * Math.min(1, sq)) * bob * (M.kind === 'hop' ? 1 : 0.45); o[C.pitch] -= tip; o[C.bend] += Math.cos(f) * 8 * bob; o[C.hp] += tip * 0.75; o[C.np] -= Math.cos(f) * 4 * bob; o[C.ear] -= (up * 16 + sq * 12) * k; o[C.sq] += (up - 0.45) * 0.06 * bob; o[C.tail] += up * 10 * k; if (M.kind === 'both') { o[C.pitch] += 8 * sq * k; }
@@ -142,7 +142,7 @@ export function createMover(form, rig, seed) {
     const vx = gx / dt, vz = gz / dt, q = Math.min(1, dt * 12), was = M.v; M.vx += (vx - M.vx) * q; M.vz += (vz - M.vz) * q; M.v = Math.sqrt(M.vx * M.vx + M.vz * M.vz); if (M.v < 0.02) M.v = 0; M.turn += (clamp(e.dyaw / dt + e.turn * 0, -5, 5) - M.turn) * Math.min(1, dt * 7);
     M.push += (clamp((M.v - was) / dt, -12, 12) - M.push) * Math.min(1, dt * 6);
     if (legs.length) walk(dt, gx, gz, e.dyaw); else fly(dt);
-    o[C.pitch] += clamp(M.push * 0.7, -7, 7); o[C.lean] += clamp(-M.turn * M.v * (legs.length ? 2.2 : M.kind === 'slide' ? 1.5 : 7), -26, 26); o[C.hy] += clamp(M.turn * 9, -24, 24) * M.going; // it leans into what comes
+    o[C.pitch] += clamp(M.push * 0.7, -7, 7); o[C.lean] += clamp(-M.turn * M.v * (legs.length ? 2.2 : M.kind === 'slide' ? 1.5 : 7), -26, 26) * (M.steep ?? 1); o[C.hy] += clamp(M.turn * 9, -24, 24) * M.going; // it leans into what comes
     // it lives: breath, weight from one leg to the other, a small twitch of an ear
     const slow = M.calmness, br = Math.sin(t * TAU * (form.breath ?? clamp(0.55 / Math.sqrt(S), 0.3, 0.8)) * slow), idle = 1 - M.going; o[C.y] += br * 0.006; o[C.bend] -= br * 0.9; o[C.np] += br * 0.8; if (legs.length) { o[C.x] += Math.sin(t * 0.9) * 0.012 * idle; o[C.lean] += Math.sin(t * 0.9) * 1.1 * idle; } o[C.taily] += Math.sin(t * 1.3 + 1) * 7 * idle * (G.wag ?? 1); o[C.tail] += Math.sin(t * 0.7) * 3;
     // where it looks: first the eyes, then the head
@@ -162,6 +162,8 @@ export function createMover(form, rig, seed) {
     if (by.pl1 !== undefined) { const m = form.arm; add('pl1', -o[C.alp] * (m ? m[0] : 1), 0, o[C.als]); add('pr1', -o[C.arp] * (m ? m[1] : 1), 0, -o[C.ars]); add('pl2', -o[C.ale]); add('pr2', -o[C.are]); }
     if (rig.wl.length) { const f = o[C.wf]; for (const [W, s] of [[rig.wl, 1], [rig.wr, -1]]) for (let i = 0; i < W.length; i++) { const b = W[i] * 3, F = form.fold?.[i]; lr[b] += o[C.wt] * (i ? 0.4 : 1); lr[b + 2] += s * o[C.w] * (i ? 0.3 : 1); if (F) { lr[b] += F[0] * f; lr[b + 1] += s * F[1] * f; lr[b + 2] += s * F[2] * f; } } }
     const br2 = 1 + br * 0.012 * (form.puff ?? 1); if (by.chest !== undefined) sc[by.chest] = br2; else if (by.spine !== undefined) sc[by.spine] = br2;
+
+    if (M.bent) for (const [k, x, y, z] of M.bent) add(k, x * M.bend, y * M.bend, z * M.bend); // RIDE: what must make room while you sit on it (ride_seat.js, bent)
 
     // the trunk turns round its middle, not round its tail
     euler(qa, lr[by0 * 3], lr[by0 * 3 + 1], lr[by0 * 3 + 2]); rot(va, qa, 0, ...rig.mid); L0[0] = P[by0 * 3] + o[C.x] * S + rig.mid[0] - va[0]; L0[1] = P[by0 * 3 + 1] + o[C.y] * S + rig.mid[1] - va[1]; L0[2] = P[by0 * 3 + 2] + o[C.z] * S + rig.mid[2] - va[2];
