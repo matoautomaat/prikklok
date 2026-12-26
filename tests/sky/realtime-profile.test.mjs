@@ -313,6 +313,7 @@ test('a retreat returns the visitor safely and a new phone still sees the same t
       s.close(); const world = JSON.parse(data.get('echo.world.traveller')), [staff] = Object.keys(world.players), me = world.players[staff], id = 'c' + world.next++;
       world.creatures[id] = { ...Object.values(world.creatures)[0], id, species: 'bambas', at: time.value, hearts: 0 };
       for (const l of [me.party, me.team.walk, me.team.fight]) l.push(id);
+      me.hero.level = 45; // the next one is met in the castle, where the ladder of levels ends (rules/wilds.js, BANDS)
       data.set('echo.world.traveller', JSON.stringify(world)); s = open(map); await s.do('hello');
     }
     const ids = s.state.creatures.map(c => c.id);
