@@ -117,7 +117,7 @@ test('a level-one defensive kit can defeat all seven bosses, while attacking in 
     for (const evade of [true, false]) {
       const F = createCombat({
         player: { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, ground: true },
-        seed: 2, stats: statsOf(h), enemies: [{ boss: id, level, species: id, x: 0, y: 0, z: 2 }],
+        seed: 3, stats: statsOf(h), enemies: [{ boss: id, level, species: id, x: 0, y: 0, z: 2 }],
         floor: () => 0, companions: [{ species: 'porsela' }],
       });
       const phases = [], moves = [];
@@ -172,7 +172,7 @@ test('one continuous body simulation on the falls terrain: attacks, evasions, la
   const ground = combatGround(C), p = newRunner('me'), W = createRace({ course: C, runners: [p], countdown: 0 });
   Object.assign(p, { x: 54, z: -13.6, y: ground.floor(54, -13.6, 2.4), yaw: Math.PI });
   const e = { id: 'raijin', species: 'inkra', boss: 'raijin', x: 54, z: -20, y: ground.floor(54, -20, 2.4), level: 12 };
-  const h = heroOf({}); h.skills = [1, 23, 16, 19]; h.gear.offhand = 'offhand0';
+  const h = heroOf({}); h.skills = [1, 19, 16, 23]; h.gear.offhand = 'offhand0';
   const F = createCombat({ ...ground, seed: 321, stats: statsOf(h), player: p, enemies: [e], companions: [{ species: 'porsela' }] });
   let contact = 0, dodges = 0, clouds = 0, landed = false;
   while (!F.result && F.frame < 7200) {

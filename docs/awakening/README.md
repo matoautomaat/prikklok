@@ -33,18 +33,16 @@ Wild hunts start with protection enabled. The target keeps its last point of hea
 | Skills | 1 lightning, 2 flaming blade, 3 breath, 4 levitation | Four buttons or LB, RB, LT, RT |
 | Target | Tab cycles, Q or right mouse toggles lock | R3 cycles, L3 toggles lock |
 | Interact or capture | E | Crystal or Y during combat |
-| Equipment and skills | I or K during exploration | Shield opens the journal |
-| Pause and retreat | Esc or P in combat | Pause icon opens settings and retreat |
+| Equipment and skills | I (you) or K (skills) during exploration | Shield opens the page about you |
+| Pause and retreat | Esc or P in combat | Pause icon opens a small sheet with the fight settings and retreat |
 
-The journal includes three saved skill sets, four slots, six specialisations and a level cap of 60. The 37 skills include 26 standard abilities and 11 Sovereign powers. Earn XP from discoveries and hunts. Using a skill in successful encounters contributes to mastery. Gear covers 11 slots, 10 main weapon families and shields. There are 144 catalogue entries, including 26 legendary items. Many pieces share a base silhouette and vary by attributes and finish. The ten named weapons have separate combat effects. Inspect the numbers, mark favourites, dismantle spare pieces or restore previously found ones using dust.
-
-![Equipment journal in landscape](gear.jpg)
+Everything you own and are is one book (`echo/book.js`) with eight signs: you, skills, bag, friends, monsters, map, camera, settings. The page about you (`echo/you.js`) shows your own figure with eleven places round it. Tapping a place shows what you have for it; tapping an item tries it on at once, with the difference in the three numbers that change most, and one button puts it on. Clothes are the second side of the same page. The bag (`echo/bag.js`) holds materials, consumables and special things. `echo/skills.js` holds the skills. During a fight only `createPause` in `echo/settings.js` opens. Gear covers 11 places, 10 weapon families and shields; there are 144 catalogue entries, 26 of them legendary. A sword leaves a hand for a shield; every other weapon takes both hands, and the shield then rests in the bag without being lost. The service decides about equipment; the page only asks.
 
 ## Boss progression
 
 The five existing Peak giants keep their lairs, allegiance rewards and story scenes. Raijin and the Iron Sovereign share the temple challenge at Isles coordinates (54, −20). Raijin has three phases, airborne attacks, summoned attackers, conductive puddles and a final storm. A one-time third-phase capture at or below 30% grants a level-12 elder Inkra. Raijin starts in lethal mode. Switch on protection if you plan to capture. Return for a separate victory to earn the thunder blade and advance the quest.
 
-Defeat Raijin, then the Iron Sovereign at the same spot. Complete a combat capture to unlock the armour, powers and transformation. The journal's path page toggles the form. Travel, peaceful interactions and existing team battles remain available.
+Defeat Raijin, then the Iron Sovereign at the same spot. Complete a combat capture to unlock the armour, powers and transformation. The page about you toggles the form. Travel, peaceful interactions and existing team battles remain available.
 
 ## Integration map for Claude
 

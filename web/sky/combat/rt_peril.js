@@ -68,10 +68,9 @@ export function ran(F, e, q) {
 }
 // A new act. -> seconds it takes
 export function act(F, e) {
-  const A = actsOf(e); if (!A) return 0; sweep(F, e); e.great = A.great.first; const o = A.arena, y = yardOf(e);
+  const A = actsOf(e); if (!A) return 0; sweep(F, e); e.great = A.great.first; const o = A.arena;
   if (e.phase === 3) arena(F, e);
-  emit(F, 'act', e, { from: e, phase: e.phase, arena: e.phase === 3 ? o.kind : '' }); return CHANGE;
-  
+  emit(F, 'act', e, { from: e, phase: e.phase, element: o.element, arena: e.phase === 3 ? o.kind : '' }); return CHANGE;
 }
 function arena(F, e) {
   const o = actsOf(e).arena, y = yardOf(e), at = { x: y.x, y: e.home.y, z: y.z };

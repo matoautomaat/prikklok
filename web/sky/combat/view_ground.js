@@ -34,6 +34,7 @@ export function groundOf(s, version = VERSION, own = false) {
   if (q.id === 'lash') return { look: 'front', power: .3 + .6 * s.progress, edge: .3 + .6 * s.progress }; // SKERROK: a ring, free in its middle
   // A giant is too large to read by its body alone: you stand under it. Everything it does shows where it lands, from the first moment on; the
   // light grows from the middle to the edge, and the edge is brightest once it can no longer turn. Its own blow in full, a quick one thinner.
+  if (move === 'star' && s.started) return { look: 'burn', power: .8, edge: 1 }; // PERIL: it is lit now
   if (s.source?.boss) return s.started && move !== 'pool' && move !== 'star' ? null : { look: 'zone', power: s.started ? 1 : quick ? .72 : 1, edge: s.locked || s.started ? 1 : .6, grown: s.started ? 1 : clamp(q.t / Math.max(.05, s.at)) };
   const t = q.t, left = s.at - t, stands = q.duration * q.lock, since = t - stands, b = version === 'b', grown = clamp(t / stands);
   // The edge comes when the line stands still, within a tenth of a second, and is brightest just before the blow.
@@ -56,7 +57,7 @@ const V = () => new T.Vector3();
 export function createGround({ marks, ink, camera, floor }) {
   const scars = Array.from({ length: 5 }, () => ({ left: 0, s: null })), p = V(), q = V(), r = V(), x = V(), y = V(), z = V(), shown = new Map();
   let next = 0;
-  const colorOf = s => s.lies && s.started ? INK[s.element] : s.source?.boss && !s.toll && s.move !== 'tide' ? DANGER : s.element === 'physical' || !INK[s.element] ? EARTH : INK[s.element];
+  const colorOf = s => (s.lies || s.move === 'star') && s.started ? INK[s.element] : s.source?.boss && !s.toll && s.move !== 'tide' ? DANGER : s.element === 'physical' || !INK[s.element] ? EARTH : INK[s.element];
   function under(v) { const h = floor(v.x, v.z, v.y + .3); if (Number.isFinite(h) && Math.abs(h - v.y) < 1.2) v.y = h; v.y += .08; return v; }
   // One small arrow of dust before its feet: this way, now.
   function arrow(s, o) {

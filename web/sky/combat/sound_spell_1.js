@@ -43,8 +43,8 @@ export default {
         if (s === 'start' || s === 'break' || s === 'end') { hiss?.stop(.04); hiss = null; } if (s === 'start') S.play(38, 'fup', .6, { rate: 1.15 - .2 * (ev.charge || 0) });
         if (s === 'peak') S.play(38, 'burst', .5 + .35 * (ev.charge || 0), { rate: 1.1 - .05 * r }); break;
       case 39: if (s === 'start') { S.play(39, 'gong', .62, { rate: 1.06 - .04 * r }); S.play(39, 'roar', .55, { rate: 1.06 - .04 * r }); } break;
-      case 37: if (s === 'wind') { rise?.stop?.(); rise = S.loop(37, 'rise', .5); } if (s === 'break') { rise?.stop(.03); rise = null; S.play(37, 'break', .4); }
-        if (s === 'peak') { rise?.stop(.02); rise = null; S.play(37, 'struck', .85, { rate: 1.03 - .02 * r }); } break;
+      case 37: if (s === 'wind') { rise?.stop?.(); rise = S.loop(37, 'swell', .8) || S.loop(37, 'rise', .5); } if (s === 'pulse') { rise?.stop(.1); rise = null; } /* a breath of silence */ if (s === 'break') { rise?.stop(.03); rise = null; S.play(37, 'break', .4); }
+        if (s === 'peak') { rise?.stop(.02); rise = null; S.play(37, 'fell', 1.05, { rate: 1.03 - .02 * r }) || S.play(37, 'struck', .85, { rate: 1.03 - .02 * r }); } break;
     }
   },
   step(F) { const a = F.hero.action; if (hiss) { if (a?.skill !== 38) { hiss.stop(.04); hiss = null; } else { const k = a.charge || 0; hiss.vol(.1 + .4 * k); hiss.rate(.75 + .75 * k); } } },

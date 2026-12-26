@@ -167,7 +167,7 @@ export function createMarks(scene, floor) {
       const px = (l / n - .5) * span, pz = (mode === 1 || narrow ? j / n : j * 2 / n - 1) * r;
       const X = x + px * sz + pz * sx, Z = z - px * sx + pz * sz;
       const h = floor(X, Z, y + Math.hypot(px, pz) * .32);
-      pos.setXYZ(i, X, (Number.isFinite(h) && h > y - 3.5 ? h : y) + .073, Z);
+      pos.setXYZ(i, X, (Number.isFinite(h) && h > y - 3.5 && !(r > 13 && h > y + 1.6) /* PERIL: a great one never climbs the rocks round the place */ ? h : y) + .073, Z);
       uv.setXY(i, px, pz);
     }
     pos.needsUpdate = uv.needsUpdate = true;

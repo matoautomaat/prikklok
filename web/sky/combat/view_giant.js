@@ -22,7 +22,7 @@ export const giantOf = e => KINDS[e?.boss];
 const clamp = x => min(1, max(0, x)), smooth = x => { x = clamp(x); return x * x * (3 - 2 * x); };
 const SEEN = .62; // how much is left of a giant that stands between the lens and you
 
-export function createGiants({ ink, camera, cam, floor, beast, audio }) {
+export function createGiants({ ink, look, camera, cam, floor, beast, audio }) {
   const habits = createHabits(), states = new Map(), sound = giantSound(audio), p = V(), q = V(), r = V(), u = V(), v = V(), w = V(), ax = V(), ay = V();
   const flakes = Array.from({ length: 72 }, () => ({ left: 0, at: V(), v: V() })), puffs = Array.from({ length: 22 }, () => ({ left: 0, at: V(), v: V() }));
   const view = [ax, ay];
@@ -53,7 +53,7 @@ export function createGiants({ ink, camera, cam, floor, beast, audio }) {
     quake(k) { if (!reduced) cam?.kick?.(13 + 12 * clamp(k)); },
   };
 
-  const perils = createPerils(K); // PERIL
+  const perils = createPerils(K, look); // PERIL
   const act = (G, name) => { const c = G.clips[name] || G.clips[G.like?.[name]] || G[name]; return c && (c.tracks ? c : compile(c)); };
   function state(B, e) {
     let s = states.get(B); if (!s) states.set(B, s = { clip: null, cue: null, open: 0, end: -1, strikes: [], x: e.x, z: e.z, walk: 0, side: 1, phase: e.phase, storm: 0, jolt: 0 }); return s;
@@ -103,7 +103,7 @@ export function createGiants({ ink, camera, cam, floor, beast, audio }) {
     if (ev.type === 'phase') s.roar = 1.7;
     if (ev.type === 'impact' && ev.from === e && ev.shape) { const k = { id: e.cue?.id, shape: ev.shape, t: 0, life: .55, seed: random() * 9, n: s.strikes.length }; s.strikes.push(k); G.lands?.(K, B, e, s, k); }
     if (ev.type === 'weakhit') s.jolt = 1;
-    G.cue?.(K, B, e, s, ev); perils.cue(ev, B); // PERIL
+    G.cue?.(K, B, e, s, ev); perils.cue(ev, e); // PERIL
     return OWN.has(ev.type);
   }
 
