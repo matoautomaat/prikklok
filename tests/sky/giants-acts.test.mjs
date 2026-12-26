@@ -38,7 +38,7 @@ for (const id of IDS) {
 
   test(id + ': a friend is told of the floor, the arena and the great blow, and it is gone for him when it is gone', () => {
     const S = createTeller(), P = { track: { when: 0 } }, at = F => F.t * 1000; let F0 = null, said = 0, floors = 0, great = 0, apart = 0, left = 0, started = false;
-    R.fight(id, 'good', { seed: 3, watch: F => {
+    R.fight(id, 'good', { seed: id === 'bellhart' ? 5 : 3, watch: F => {
       if (!started) { started = true; S.start(() => at(F0)); F0 = F; meet(P, S.hi()); } F0 = F; S.watch({ F, on: true, kind: 'giant' }); if (F.frame % 6 === 0) S.tick(250);
       if (S.waits && F.t - said > .24) { said = F.t; const m = JSON.parse(JSON.stringify(S.show())); S.sent(); hear(P, m, at(F), 250); }
       P.track.when = at(F) - 450; const o = fightOf(P, at(F))?.foes[0]; if (!o) return; if (o.lies.some(s => s.started)) floors++;

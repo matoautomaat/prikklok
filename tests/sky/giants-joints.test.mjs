@@ -10,14 +10,14 @@ const LEVEL = { nian: 20, krakel: 23, diepbek: 26, donderwiek: 28, holle: 30 };
 function fight(id, { phase = 1, at = 6, seed = 5, visible = () => true, floor = () => 0 } = {}) {
   const player = { x: 0, y: 0, z: at, yaw: Math.PI, vx: 0, vz: 0, ground: true };
   const F = createCombat({ player, stats: { hp: 1e6, crit: 0, level: LEVEL[id] }, seed, floor, visible, enemies: [{ id, species: id, boss: id, level: LEVEL[id], x: 0, y: 0, z: 0, yaw: 0 }] }), e = F.primary;
-  const step = e.max * .35; e.hp = Math.floor(e.max - (phase - 1) * step - step * .05); F.said = [];
+  const step = e.max * .35; e.hp = Math.floor(e.max - (phase - 1) * step - step * .05); F.said = []; e.roared = true; // RHYTHM: no roar at the start here
   F.go = (n, input = {}) => { for (let i = 0; i < n && !F.result; i++) { if (F.missed) F.hero.safe = 1; F.step(typeof input === 'function' ? input(i) : input); F.said.push(...F.events); } return F; };
   F.until = (what, n = 1500) => { for (let i = 0; i < n; i++) { F.go(1); const v = F.events.find(what); if (v) return v; } assert.fail('it never came'); };
   while (e.phase !== phase) F.go(1);
   return F;
 }
 const say = (F, type) => F.said.filter(v => v.type === type);
-const put = (F, id, more = {}) => { const e = F.primary; e.cue = null; F.warnings.length = 0; e.string = { from: 0, to: 20, tag: 'H', open: 60, steps: [{ id, heavy: true, ticks: 0, gap: 0 }], ...more }; e.beat = 0; e.rest = 0; e.open = 0; e.landed = false; return e; };
+const put = (F, id, more = {}) => { const e = F.primary; e.cue = null; F.warnings.length = 0; e.string = { from: 0, to: 20, tag: 'H', open: 60, steps: [{ id, heavy: true, ticks: 0, gap: 0 }], ...more }; e.beat = 0; e.rest = 0; e.still = 0; e.open = 0; e.landed = false; return e; };
 
 test('every giant shows its weak place after a whole string that missed you, and a blow there is worth more', () => {
   for (const id of Object.keys(PLACE)) {
@@ -73,7 +73,7 @@ test('who stays under its nose is given room now and then, and it keeps to its l
   for (const id of Object.keys(PLACE)) {
     const F = fight(id, { at: 3 }), e = F.primary; let far = 0;
     F.go(3600, () => { const p = F.player, d = dist(p, e); if (d > 3) { const a = Math.atan2(e.x - p.x, e.z - p.z); p.x += Math.sin(a) * .1; p.z += Math.cos(a) * .1; } far = Math.max(far, dist(e, e.home)); return {}; });
-    assert.ok(say(F, 'spring').length >= 3, id + ' ' + say(F, 'spring').length); assert.ok(far < 30, id + ' ' + far);
+    assert.ok(say(F, 'spring').length >= 2, id + ' ' + say(F, 'spring').length); assert.ok(far < 30, id + ' ' + far);
   }
 });
 

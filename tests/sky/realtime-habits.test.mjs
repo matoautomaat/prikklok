@@ -37,7 +37,7 @@ test('a blow that never comes: only after you have seen the real first blow of i
 test('a giant fights each part of its fight in another way', () => {
   for (const id in PHASES) {
     assert.equal(new Set(PHASES[id].map(h => h.id)).size, 3); assert.equal(new Set(GIANTS[id].map(p => p.keep + ' ' + p.gait)).size, 3, id);
-    const v = [1, 2, 3].map(part => { const r = watch(R, id, 'cut', 2, { boss: id, part, ticks: 1800 }); assert.ok(r.habits[PHASES[id][part - 1].id] >= 1, id + part); return shape(r); });
+    const v = [1, 2, 3].map(part => { const l = [2, 3, 4].map(seed => watch(R, id, 'cut', seed, { boss: id, part, ticks: 3000 })); assert.ok(l.some(r => r.habits[PHASES[id][part - 1].id] >= 1), id + part); return shape(l[0]); }); // RHYTHM: longer rests, so in one short fight it may not come
     for (const [a, b] of [[0, 1], [1, 2], [0, 2]]) assert.ok(v[a].some((x, j) => Math.abs(x - v[b][j]) > .25 * Math.max(Math.abs(x), Math.abs(v[b][j]), .4)), `${id} ${a + 1} and ${b + 1} look alike`);
   }
 });

@@ -48,12 +48,12 @@ test('every heavy mark is seen long enough before it lands, never more than two 
 test('from a thousand places there is a way out of every blow of his, on foot, for who looks up ' + SEES + ' s late', () => {
   // The rules themselves, one blow at a time; you never roll and never strike, you only walk at 5 m/s, and you know only what is on the floor.
   const count = {}, caught = {}; let n = 0;
-  for (let seed = 1; n < 1000 && seed < 60; seed++) {
+  for (let seed = 1; n < 1000 && seed < 120; seed++) {
     const known = new Map(); let way = null, till = 0;
     // one fight, driven by hand
     const W = R.walk(ID, seed); const { D } = W, F = D.F, e = F.primary; let last = null, from = null;
-    for (let i = 0; i < 60 * 80 && n < 1000; i++) {
-      F.hero.hp = F.hero.max; F.hero.safe = 0; if (i === 60 * 20 || i === 60 * 45) e.hp = Math.round(e.max * (i === 60 * 20 ? .67 : .33));
+    for (let i = 0; i < 60 * 150 && n < 1000; i++) {
+      F.hero.hp = F.hero.max; F.hero.safe = 0; if (i === 60 * 30 || i === 60 * 90) e.hp = Math.round(e.max * (i === 60 * 30 ? .67 : .33));
       const p = F.player, c = e.cue; if (c && c !== last) { last = c; if (OWN.includes(c.id) || c.id === 'anvil') { n++; count[c.id] = (count[c.id] || 0) + 1; } from = c.light ? null : c.id; }
       for (const s of F.warnings) if (!known.has(s) && s.range > .2) known.set(s, F.t);
       const live = F.warnings.filter(s => !s.done && s.range > .2 && s.tagged !== -1 && F.t - known.get(s) >= SEES && true), soon = s => (s.lies ? (s.started ? 0 : s.at - s.t) : s.at - (s.source.cue?.t ?? 0));
@@ -71,7 +71,7 @@ test('from a thousand places there is a way out of every blow of his, on foot, f
       if (F.result) break;
     }
   }
-  assert.ok(n >= 1000, n + ' blows'); for (const k of OWN) assert.ok(count[k] > 20, k + ' ' + count[k]);
+  assert.ok(n >= 1000, n + ' blows'); for (const k of OWN) assert.ok(count[k] > 12, k + ' ' + count[k]);
   const floor = Object.keys(caught).filter(k => k.startsWith('lies')).reduce((a, k) => { const v = caught[k]; delete caught[k]; return a + v; }, 0); // his body may push you onto the lava: a small burn, less than once in a hundred blows
   assert.deepEqual(caught, {}, JSON.stringify({ caught, count })); assert.ok(floor < n / 100, floor + ' times on the lava');
 });

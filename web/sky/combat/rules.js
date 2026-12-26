@@ -14,15 +14,15 @@ import { carryIn } from './rt_carry.js'; // CARRY
 import { tricks } from './rt_tricks.js'; // REWARD
 import { rhythm } from './rt_beat.js'; // BEAT
 import { guests } from './rt_guests.js'; // WICKS
-import { actsOf } from './rt_peril.js'; // PERIL
+import { GIANTS } from './rt_kits.js'; // PERIL
 import { STARTER } from './rt_skills.js';
 import { preview, playHero } from './rt_hero.js';
 export { TIMING } from './rt_hero.js';
 export { contains } from './rt_space.js';
 export { STARTER, SKILLS, REACTIONS } from './rt_skills.js';
 
-export const MAX_STEPS = 3 * 60 * 60, SHORT = 2 * 60 * 60; // Three active minutes with a giant that fights in three acts, two with any other animal: what the service can check quickly, also on the mountain.
-export const stepsOf = F => actsOf(F.primary) && F.primary.life === undefined ? MAX_STEPS : SHORT; // life: a room of Lantern Deep
+export const MAX_STEPS = 4 * 60 * 60, SHORT = 2 * 60 * 60; // Four active minutes with a giant that fights in three acts (RHYTHM: it rests, so it takes longer), two with any other animal: what the service can check quickly, also on the mountain.
+export const stepsOf = F => GIANTS[F.primary?.boss] && F.primary.life === undefined ? MAX_STEPS : SHORT; // life: a room of Lantern Deep
 
 const defaults = {
   hp: 100, level: 1, attack: 1, defence: 0, crit: .05, critDamage: 1.5, attackSpeed: 1, speed: 1, cdr: 0, elemental: 0,

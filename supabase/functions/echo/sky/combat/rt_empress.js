@@ -21,7 +21,7 @@ export const SHEARS = { range: 6.4, angle: 1.85, side: .8, second: 1.05 };
 export const STAMPS = { rows: 6, first: 2.9, step: 1.75, deep: 1.7, wide: 5.6, gap: 2.7, every: .3, shift: [0, 1.7, -.4, -2, .6, 2.1] };
 export const BURROW = { sink: .5, run: 1.95, speed: 7.2, range: 2.75 };
 export const COIL = { from: 5.4, step: .9, n: 7, thick: 2.8, first: 1.35, every: .23, way: 2.5 };
-export const CLASP = { range: 8.6, wide: 2, hold: 2.6, first: .9, every: .75, force: .42, away: 2.7, open: 1.7 };
+export const CLASP = { range: 8.6, wide: 2, hold: 2.6, first: .9, every: .75, force: .3, away: 2.7, open: 1.7 };
 export const BROOD = 3, RIM = 10.5; // small ones at most; where the venom along the edge begins in the last act
 const A = Math.PI / 2;
 
