@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as T from '../../web/vendor/three-0.188.0/three-wok.min.js';
 import { RIDES } from '../../web/sky/echo/rules/grow.js';
+import { seatOf } from '../../web/sky/echo/ride_seat.js';
 import { SHAFT } from '../../web/sky/moves.js';
 
 globalThis.self ??= globalThis;
@@ -35,7 +36,7 @@ const lost = (S, q) => [V().set(1, 0.013, 0.021), V().set(-1, 0.017, 0.011), V()
 test('you sit on the back of every animal that can carry you: hips, knees, feet, chest, head and hands are outside its body', () => {
   for (const k of Object.keys(RIDES)) {
     const R = rig(k), S = skin(R.b); for (const n of ['chest', 'neck', 'head', 'shin_l', 'shin_r', 'foot_l', 'foot_r', 'hand_l', 'hand_r']) assert.equal(lost(S, here(R.c.bones[n])), false, k + ': ' + n + ' is in its body');
-    const f = here(R.c.bones.foot_l), h = here(R.c.bones.hips); assert.ok(f.y > 0.05 && f.y < h.y, k + ': the feet hang: ' + f.y); assert.ok(h.y > 0.6 && Math.abs(h.x) < 0.05, k + ' in the middle'); const seat = Math.min(...S.out.filter(v => Math.hypot(v.x - h.x, v.z - h.z) < 0.09).map(v => Math.abs(h.y - v.y))); assert.ok(seat < 0.2, k + ': no air under you ' + seat); R.done();
+    const f = here(R.c.bones.foot_l), h = here(R.c.bones.hips); assert.ok(f.y > 0.05 && f.y < h.y, k + ': the feet hang: ' + f.y); assert.ok(h.y > 0.6 && Math.abs(h.x - (seatOf(k).x || 0) * R.b.size) < 0.05, k + ' where its seat is'); const seat = Math.min(...S.out.filter(v => Math.hypot(v.x - h.x, v.z - h.z) < 0.09).map(v => Math.abs(h.y - v.y))); assert.ok(seat < 0.2, k + ': no air under you ' + seat); R.done();
   }
 });
 
