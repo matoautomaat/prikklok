@@ -24,7 +24,7 @@ const at = (g, away = 0) => { // on the line from the giant to where you come in
   const s = lairSpot(g), d = Math.hypot(g.stand.x - s.x, g.stand.z - s.z), k = away ? away / d : 1;
   return Object.assign(newRunner('me'), { x: s.x + (g.stand.x - s.x) * k, y: g.stand.y, z: s.z + (g.stand.z - s.z) * k, yaw: g.stand.yaw, ground: true });
 };
-async function account({ level = 30, bosses = undefined } = {}) {
+async function account({ level = 45 /* about as high as the giants of the mountain */, bosses = undefined } = {}) {
   const db = memoryDb(), core = createCore(db, undefined, async () => ({ ...engine, bosses })); let n = 0;
   const s = { t: 1760000000000, state: emptyState(), db, async do(action, args = {}) {
     s.t += action === 'huntEnd' ? 181000 : 50; s.last = JSON.parse(JSON.stringify({ rid: 'giant-' + ++n, ...args }));
@@ -58,7 +58,7 @@ test('only who stands in the lair gets a ticket, Holle waits for the other four,
   await s.do('lair', { id: 'nian' }); await assert.rejects(ask(s, 'donderwiek'), code('far')); await assert.rejects(ask(s, 'nian'), code('asleep'));
   await s.do('lair', { id: 'holle' }); await assert.rejects(ask(s, 'holle'), code('asleep'));
   await s.do('lair', { id: 'donderwiek' }); const a = await ask(s, 'donderwiek');
-  assert.ok(a.ready && a.setup.animals.length === 1 && a.setup.animals[0].boss === 'donderwiek' && a.setup.animals[0].level === 28);
+  assert.ok(a.ready && a.setup.animals.length === 1 && a.setup.animals[0].boss === 'donderwiek' && a.setup.animals[0].level === GIANT.donderwiek.level);
   await assert.rejects(s.do('hunt', { ready: true, land: 'isles', version: HUNT_VERSION, map: C.seed, ids: ['donderwiek'] }), code('bad'));
   await assert.rejects(s.do('hunt', { ready: true, land: 'peak', version: HUNT_VERSION, map: C.seed, ids: ['donderwiek', 'nian'] }), code('bad'));
   s.t += NEAR + 1; await assert.rejects(ask(s, 'donderwiek'), code('far'));
@@ -66,7 +66,7 @@ test('only who stands in the lair gets a ticket, Holle waits for the other four,
 
 for (const { id } of GIANTS.filter(g => OPEN_GIANTS.includes(g.id))) {
   test(id + ': begins at once from where you stand, the service sees the same fight, and its trophy comes once', async () => {
-    const s = await account({ level: ACTS[id] ? 42 : 30 }); // a giant in three acts asks more than this program can at 30 (the owner's wish, 26-12-2026); how hard it is for people: tests/sky/tools/hunt-giants.mjs
+    const s = await account({ level: GIANT[id].level + 6 }); // a giant in three acts asks more than this program can at 30 (the owner's wish, 26-12-2026); how hard it is for people: tests/sky/tools/hunt-giants.mjs
     await four(s, id);
     const d = await begin(s, id, 9); assert.equal(d.F.primary.boss, id); assert.equal(d.F.enemies.length, 1);
     const F = win(d, id); assert.equal(F.result, 'win', JSON.stringify([F.frame, F.primary.hp, F.hero.hp, F.primary.phase]));
@@ -106,7 +106,7 @@ for (const { id } of GIANTS.filter(g => OPEN_GIANTS.includes(g.id))) {
 }
 
 test('it sees you when you come near and gives a clear sign first; one that bowed or is far too strong leaves the first blow to you', () => {
-  const g = guard('donderwiek'), p = at(g), said = []; let bows = false, level = 25, has = true, no = '';
+  const g = guard('donderwiek'), p = at(g), said = []; let bows = false, level = GIANT.donderwiek.level - 3, has = true, no = '';
   const L = { body: () => ({}), bowed: () => bows, heard: () => true, awake: () => true, notice: () => said.push('notice'), calm: () => said.push('calm') };
   const lair = createLair({ C, p, land: () => L, tickets: { why: () => no, get: () => has ? {} : null, want() {} }, hero: () => ({ level }), sees: () => true, reach: () => 2.75, clock: () => 0 });
   const go = d => Object.assign(p, at(g, d)), run = s => { let r = null; for (let i = 0; i < s * 60 && !r; i++) r = lair.update(1 / 60, true); return r; };
@@ -115,14 +115,14 @@ test('it sees you when you come near and gives a clear sign first; one that bowe
   lair.rest(0); go(7); run(.2); go(16); assert.equal(run(2), null); assert.equal(said.at(-1), 'calm'); // walked away in time
   lair.rest(3); go(7); assert.equal(run(2.8), null); assert.ok(run(3)); lair.rest(0); // after losing you get a breath
   bows = true; assert.equal(run(3), null); assert.equal(lair.mood('donderwiek'), 'yellow'); assert.ok(lair.hand()); bows = false;
-  level = 5; assert.equal(run(3), null); assert.equal(lair.hand(), null); go(4); assert.ok(lair.hand()); level = 25; go(7);
+  level = 5; assert.equal(run(3), null); assert.equal(lair.hand(), null); go(4); assert.ok(lair.hand()); level = GIANT.donderwiek.level - 3; go(7);
   has = false; assert.equal(run(3), null); has = true; no = 'asleep'; assert.equal(lair.mood('donderwiek'), null); assert.equal(lair.hand(), null);
 });
 
 test('a beaten one does not fight again at once: ten minutes of peace, except beside a friend who fights it', () => {
   const g = guard('donderwiek'), p = at(g, 4), B = {}; let friend = false;
   const L = { body: () => (friend ? null : B), lent: () => (friend ? B : null), bowed: () => false, heard: () => true, awake: () => true, notice() {}, calm() {} };
-  const lair = createLair({ C, p, land: () => L, tickets: { why: () => '', get: () => ({}), want() {} }, hero: () => ({ level: 25 }), sees: () => true, reach: () => 2.75, clock: () => 0 });
+  const lair = createLair({ C, p, land: () => L, tickets: { why: () => '', get: () => ({}), want() {} }, hero: () => ({ level: GIANT.donderwiek.level - 3 }), sees: () => true, reach: () => 2.75, clock: () => 0 });
   const run = s => { let r = null; for (let i = 0; i < s * 10 && !r; i++) r = lair.update(.1, true); return r; };
   assert.ok(lair.hand()); lair.won('donderwiek'); assert.equal(lair.hand(), null); assert.equal(run(AGAIN - 5), null); assert.equal(lair.hand(), null);
   friend = true; assert.ok(lair.hand(), 'beside a friend you may always join in'); friend = false; assert.ok(run(10), 'and then it is there again');

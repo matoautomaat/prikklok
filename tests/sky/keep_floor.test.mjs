@@ -10,7 +10,7 @@ import { statsOf, heroOf } from '../../web/sky/echo/rules/hero.js';
 const TOP = 30.2, LEDGE = 28.7, HALF = 12; // as at Vesper's own court (places/demon.js)
 const floor = (x, z, y) => Math.abs(x) <= HALF + .4 && Math.abs(z) <= HALF + .4 && y >= TOP - .7 ? TOP : Math.abs(x) <= HALF + 4 && Math.abs(z) <= HALF + 4 && y >= LEDGE - .7 ? LEDGE : -Infinity;
 function fight(who, move, seconds, part = 1) {
-  const p = { x: 0, y: TOP, z: 4, yaw: Math.PI, ground: true, vx: 0, vz: 0 }, boss = strong({ species: who, id: who }, 47), stats = statsOf(heroOf({}));
+  const p = { x: 0, y: TOP, z: 4, yaw: Math.PI, ground: true, vx: 0, vz: 0 }, boss = strong({ species: who, id: who }, 47), stats = { ...statsOf(heroOf({})), hp: 1e6 };
   const F = createCombat({ player: p, enemies: [{ ...boss, x: 0, y: TOP, z: -3, yaw: 0 }], stats, seed: 5, floor, keep: { at: { x: 0, y: TOP, z: 0 }, half: HALF, level: 47 } }), e = F.primary, off = new Map(), blows = new Set(); e.hp = Math.round(e.max * part);
   for (let i = 0; i < seconds * 60; i++) { F.hero.hp = F.hero.max; move(p, i / 60, e); F.step({}); if (e.cue) blows.add(e.cue.id); if (Math.abs(e.y - TOP) > .1) off.set(e.cue?.id || 'between', +(e.y - TOP).toFixed(2)); for (const g of F.horde.ghosts || []) if (Math.abs(g.y - TOP) > .1) off.set('ghost', +(g.y - TOP).toFixed(2)); for (const l of F.horde.lights || []) if (Math.abs(l.y - TOP) > .1) off.set('light', +(l.y - TOP).toFixed(2)); if (F.result) break; }
   return { off: [...off], blows, e, F };
