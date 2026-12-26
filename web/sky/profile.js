@@ -2,7 +2,7 @@
 // you already know, which places you have seen and where you stood last. Your
 // creatures are not here: those are kept by the server (echo/store.js).
 import { WEAR_ID, SLOTS, cleanOwn } from './echo/rules/wear.js'; // cleanOwn: your own hero, beside the look there was, only when you made one
-import { helm } from './echo/helm.js'; // WORN: do you see your helmet
+export const helm = { shown: true }; // WORN: do you see your helmet (echo/helm.js)
 
 const num = (v, a, b, d) => (typeof v === 'number' && isFinite(v) ? Math.min(b, Math.max(a, v)) : d);
 const bool = (v, d) => (typeof v === 'boolean' ? v : d);
