@@ -42,6 +42,11 @@ test('joining: the same animals on the same spots, those of its own home only, a
   const far = side({ at: 30 }), g = far.L.ready(far.L.hit(2)); assert.ok(g.spots.every(s => Math.hypot(s.x, s.z) <= HOME + 1e-9), 'never farther from its home than a fight may begin');
   assert.equal(side({ list: [] }).L.hit(2), null, 'beaten already by you: not again'); assert.equal(side({ floor: () => NaN }).L.ready(R.L.hit(2)), null); const busy = side(); busy.W.list.get('h.0.1').inCombat = true; assert.equal(busy.L.hit(2), null);
 });
+test('PACKS: a friend joins the whole pack of five, not four of them', () => {
+  const home = { id: 'h', x: 0, y: 0, z: 0 }, ids = [0, 1, 2, 3, 4].map(i => `h.${i}.0.1`), own = new Map(ids.map(id => [id, { wild: { id, species: 'bambas' }, home, B: { place() {}, fade() {} }, b: {}, lent: true }]));
+  const S = { L: ids.map((id, i) => ({ id, f: { id }, seen: true, E: { x: 1 + i, y: 0, z: 0, yaw: 0 }, lent: true })) }, W = { list: own, lend() {}, nav: { put() {} }, bring: () => null }, asked = [];
+  const L = createAlongside({ p: { x: 0, y: 0, z: 0 }, wilds: () => W, friends: () => ({ foes: { hit: () => ({ S, q: S.L[0], d: 1 }) }, beside: 5 }), tickets: { want: (...a) => asked.push(a) }, now: () => 7, floor: () => 0 }); assert.equal(L.ready(L.hit(2)).list.length, 5); assert.ok(L.ask()); assert.deepEqual(asked[0][1], ids);
+});
 
 const NOW = 1.8e12, C = makeCourse({}); poseCourse(C, 0);
 function phone(h, dx) {
