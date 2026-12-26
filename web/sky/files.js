@@ -340,6 +340,7 @@ export const FILES = {
   'spell/hound_roar.mp3': 'bc2a18e11fcqe',
   'spell/meteor_big.mp3': 'bec4f945ach3t',
   'spell/meteor_small.mp3': '7b001ccfe2gef',
+  'spell/palms.pack': 'bdf7248b7364hr',
   'spell/river.mp3': '3ee09b9e4eh3t',
   'spell/verdict_hit.mp3': '5646db80abh3t',
   'spell/verdict_rise.mp3': '6f2c4a5f6egto',
