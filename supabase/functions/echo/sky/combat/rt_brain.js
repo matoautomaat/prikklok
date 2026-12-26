@@ -6,6 +6,7 @@ import { GIANTS, KITS } from './rt_kits.js';
 import { DT, clamp, dist, spot, turn, yawTo, emit } from './rt_space.js';
 import { go, rate, walk } from './rt_walk.js';
 import { notice, struck, stop } from './rt_habits.js';
+import { pause } from './rt_rhythm.js'; // RHYTHM
 import { hart, strayed } from './rt_bellhart.js'; // BELLHART
 import { sker } from './rt_skerrok.js'; // SKERROK
 import { heavyOf, paceOf, roomFor, turned } from './rt_keen.js'; // KEEN
@@ -93,7 +94,7 @@ export function take(F, e, s) {
 export function finish(F, e) {
   const s = e.string; e.string = null; e.beat = 0;
   const [a, b] = kitOf(e)?.wait || WAIT;
-  e.rest = (a + F.rand() * (b - a)) * DT * (e.lost ? 1.3 : 1) * paceOf(F, e); if (!e.boss) e.rest = Math.max(e.rest, Math.min(a, s.open + 14) * DT); // KEEN: never into its own opening, and first it walks
+  e.rest = e.boss ? pause(F, e, s, [a, b]) /* RHYTHM */ : (a + F.rand() * (b - a)) * DT * (e.lost ? 1.3 : 1) * paceOf(F, e); if (!e.boss) e.rest = Math.max(e.rest, Math.min(a, s.open + 14) * DT); // KEEN: never into its own opening, and first it walks
   e.wheel = F.rand() < .3 ? -(e.wheel || 1) : e.wheel || 1;
   return s;
 }
