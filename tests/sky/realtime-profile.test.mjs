@@ -328,9 +328,10 @@ function fightBoss(duel) {
     const { player, primary, warnings, hero } = duel.F;
     const dodge = !hero.dodgeCd && warnings.some(s => s.progress > .89 && !s.started);
     const toward = Math.atan2(primary.x - player.x, primary.z - player.z);
-    const move = dodge ? toward + Math.PI / 2 : toward;
+    const dry = warnings.find(s => s.kind === 'ring' && Math.hypot(player.x - s.x, player.z - s.z) > s.inner - .6); // MOUNTAIN: what comes everywhere but in one round place: go there
+    const move = dry ? Math.atan2(dry.x - player.x, dry.z - player.z) : dodge ? toward + Math.PI / 2 : toward;
     const ahead = duel.F.floor(player.x + Math.sin(move) * 1.4, player.z + Math.cos(move) * 1.4, player.y); // not over the edge
-    const run = Number.isFinite(ahead) && (dodge || Math.hypot(player.x - primary.x, player.z - primary.z) > 3.2);
+    const run = Number.isFinite(ahead) && (dry || dodge || Math.hypot(player.x - primary.x, player.z - primary.z) > 3.2);
     const skill = hero.action?.skill ? 0 : [1, 16].find(id => usesNow(duel.F, id) > 0) || 0;
     const wait = warnings.some(s => s.progress > .67 && !s.started);
     duel.advance({ dodge, x: run ? Math.sin(move) : 0, z: run ? Math.cos(move) : 0, attack: !wait && !skill, skill: wait ? 0 : skill, held: duel.F.stats.skills.includes(1) ? 1 : 0 }); // only what you carry
