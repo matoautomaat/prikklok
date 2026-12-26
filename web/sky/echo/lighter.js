@@ -40,6 +40,24 @@ export function* sort(all, lists, P, scale = 1, step = 2000) {
   const out = [...by.values()].sort((a, c) => a.k - c.k); for (let l = 0; l < lists.length; l++) { let at = lists[l].start; for (const c of out) { c.from[l] = at; c.count[l] = c.l[l].length; all.set(c.l[l], at); at += c.l[l].length; } yield; } for (const c of out) c.l = null; return out;
 }
 
+// In a room with solid walls you see the rest of the world only through its door and windows. room: { box: [x0, y0, z0, x1, y1, z1], holes: [the same, flat in the wall] }, in metres of the world.
+//   look(room, eye) -> is the lens in that room      sees(box) may one point of a box outside it be seen through one of the holes
+export function createHoles() {
+  const cones = [], R = new THREE.Box3(), H = new THREE.Box3(), mid = new THREE.Vector3(), q = [0, 1, 2, 3].map(() => new THREE.Vector3()), near = (p, b) => { const n = p.normal; return n.x * (n.x > 0 ? b.max.x : b.min.x) + n.y * (n.y > 0 ? b.max.y : b.min.y) + n.z * (n.z > 0 ? b.max.z : b.min.z) + p.constant >= 0; }; let n = 0, on = false;
+  return {
+    look(room, eye) {
+      on = false; if (!room) return false; const b = room.box; R.min.set(b[0], b[1], b[2]); R.max.set(b[3], b[4], b[5]); if (!R.containsPoint(eye)) return false; n = 0;
+      for (const h of room.holes) {
+        H.min.set(h[0], h[1], h[2]); H.max.set(h[3], h[4], h[5]); H.expandByScalar(.15); if (H.distanceToPoint(eye) < .6) return false; /* you stand in it */ const flat = h[0] === h[3], p = (i, a, y) => (flat ? q[i].set(h[0], y, a) : q[i].set(a, y, h[2])), a0 = flat ? H.min.z : H.min.x, a1 = flat ? H.max.z : H.max.x;
+        p(0, a0, H.min.y); p(1, a1, H.min.y); p(2, a1, H.max.y); p(3, a0, H.max.y); H.getCenter(mid); const c = cones[n++] ||= [0, 1, 2, 3].map(() => new THREE.Plane()); for (let i = 0; i < 4; i++) { c[i].setFromCoplanarPoints(eye, q[i], q[(i + 1) % 4]); if (c[i].distanceToPoint(mid) < 0) c[i].negate(); }
+      }
+      R.expandByScalar(.5); return on = true;
+    },
+    get on() { return on; },
+    sees(b) { if (!on || R.intersectsBox(b)) return true; for (let i = 0; i < n; i++) if (cones[i].every(p => near(p, b))) return true; return false; },
+  };
+}
+
 export function createSlicer(renderer) {
   const gl = renderer.getContext(), old = gl.drawElements, own = Object.prototype.hasOwnProperty.call(gl, 'drawElements'), many = gl.getExtension?.('WEBGL_multi_draw'), starts = new Int32Array(ROWS * ROWS), counts = new Int32Array(ROWS * ROWS), VP = new THREE.Matrix4(), M = new THREE.Matrix4(), I = new THREE.Matrix4(), F = new THREE.Frustum(), eye = new THREE.Vector3(), e = new THREE.Vector3(), B = new THREE.Box3(); let n = 0, on = false;
   if (!old) return null;
@@ -47,14 +65,17 @@ export function createSlicer(renderer) {
     if (!on) return old.call(gl, mode, count, type, offset); const w = type === gl.UNSIGNED_INT ? 4 : 2;
     if (many && n > 1) { for (let i = 0; i < n; i++) starts[i] *= w; many.multiDrawElementsWEBGL(mode, counts, 0, type, starts, 0, n); } else for (let i = 0; i < n; i++) old.call(gl, mode, counts[i], type, starts[i] * w);
   };
+  const holes = createHoles(), W = new THREE.Box3();
   return {
-    view(c) { VP.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse); eye.setFromMatrixPosition(c.matrixWorld); },
+    room: null, // the room you are in, if its walls hide the rest (createHoles)
+    walled(at, r) { if (!holes.on) return false; W.min.copy(at).subScalar(r); W.max.copy(at).addScalar(r); return !holes.sees(W); }, // a ball in the world, wholly behind those walls
+    view(c) { VP.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse); eye.setFromMatrixPosition(c.matrixWorld); holes.look(c.isPerspectiveCamera ? this.room : null, eye); },
     // pure but for the lists it fills: how many corners it will be
     pick(o, g, unit, whole = 0) {
       const l = g.userData.lite, cut = l.cuts, scale = o.matrixWorld.getMaxScaleOnAxis() || 1; F.setFromProjectionMatrix(M.multiplyMatrices(VP, o.matrixWorld)); e.copy(eye).applyMatrix4(I.copy(o.matrixWorld).invert()); n = 0; let end = -1, sum = 0;
       const from0 = g.drawRange.start, to0 = from0 + g.drawRange.count; for (const c of cut) {
         if (c.from[0] < from0 || c.from[0] >= to0) continue; // a piece its owner does not draw now
-        B.copy(c.box).expandByScalar(PAD / scale); if (!F.intersectsBox(B)) continue; let f = 0; if (whole) { for (let i = 0; i < l.forms.length; i++) if (l.forms[i].cell <= whole) f = i + 1; } else if (unit) { const d = B.distanceToPoint(e) * scale; if (d > NEAR) for (let i = 0; i < l.forms.length; i++) if (l.forms[i].cell * scale <= d * unit) f = i + 1; }
+        B.copy(c.box).expandByScalar(PAD / scale); if (!F.intersectsBox(B) || holes.on && !holes.sees(W.copy(B).applyMatrix4(o.matrixWorld))) continue; let f = 0; if (whole) { for (let i = 0; i < l.forms.length; i++) if (l.forms[i].cell <= whole) f = i + 1; } else if (unit) { const d = B.distanceToPoint(e) * scale; if (d > NEAR) for (let i = 0; i < l.forms.length; i++) if (l.forms[i].cell * scale <= d * unit) f = i + 1; }
         const from = c.from[f], count = c.count[f]; if (!count) continue; sum += count; if (from >= end && from - end <= GAP && end >= 0) { counts[n - 1] += from - end + count; sum += from - end; } else { starts[n] = from; counts[n++] = count; } end = from + count;
       }
       return sum;
