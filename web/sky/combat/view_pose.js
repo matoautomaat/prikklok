@@ -8,7 +8,7 @@ import { DT } from './rt_space.js';
 import { TIMING } from './rt_hero.js';
 import { BY_ID } from '../echo/rules/species.js';
 import { manner } from './view_manner.js'; // DODGE
-import { POSE, BONES, LASTING } from './spell_pose.js'; // SPELLS-1
+import { POSE, BONES, LASTING, KNEEL } from './spell_pose.js'; // SPELLS-1
 import { stance, WIDE } from './view_stance.js'; // ARMS: guard, running and blows of every kind
 import { createHold, both } from './view_hold.js'; // ARMS: two hands on one shaft
 import { shoot, bowArm } from './view_shoot.js'; // SPELLS-TWO
@@ -227,7 +227,7 @@ export function createPose() {
     if (hurt > .45 || beaten > .3) c.motion.face = 'squeeze';
     else if (a || rush > .2) c.motion.face = 'firm';
     for (const side of sides) {
-      if (anchor > .001) plant(B, side, anchor, rush, beaten);
+      if (anchor > .001) plant(B, side, anchor, rush, max(beaten, fight && KNEEL.get(fight) || 0));
       const knee = hover * (side === 'l' ? .48 : .22);
       turn(B['thigh_' + side], X, -knee);
       turn(B['shin_' + side], X, knee * 1.92);

@@ -15,6 +15,7 @@ import two from '../../web/sky/combat/sound_spell_2.js';
 import three from '../../web/sky/combat/sound_spell_3.js';
 import four from '../../web/sky/combat/sound_spell_4.js';
 import air from '../../web/sky/combat/view_more_air.js';
+import * as T from '../../web/vendor/three-0.188.0/three-wok.min.js';
 
 const SETS = [one, two, three, four, ...SOUNDS], LONG = 2.6, made = {}, get = (id, n) => made[id + n] ??= SETS.find(s => s.make[id]?.[n]).make[id][n]();
 const start = id => { const F = createCombat({ player: { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, ground: true }, floor: () => 0, enemies: [[0, 2.4], [1.4, 3], [-1.6, 3.4]].map(([x, z], i) => ({ species: 'dakko', id: 'e' + i, level: 1, x, y: 0, z, yaw: Math.PI })), stats: { hp: 1000, crit: 0, skills: [id], ranks: { [id]: 2 }, shield: true } }); for (const e of F.enemies) { e.hp = e.max = 9000; e.rest = 999; } F.hero.charge[id] = 99; F.hero.hp = 600; return F; };
@@ -54,8 +55,8 @@ test('a spell stays under the shout that goes with it, and can be heard', () => 
 test('what goes on while you fly stops when you are down or the fight is over', () => { for (const id of [20, 28]) { const [open, left] = loops.get(id); assert.ok(open >= 1, id + ' has a sound that goes on'); assert.equal(left, 0, id + ' goes on for ever'); } });
 
 function paper() { // a kit that only counts
-  const drawn = [], v = () => ({ x: 0, y: 0, z: 0, set(x, y, z) { this.x = x; this.y = y; this.z = z; return this; }, setY(y) { this.y = y; return this; }, copy(q) { return this.set(q.x, q.y, q.z); }, addScaledVector(q, k) { return this.set(this.x + q.x * k, this.y + q.y * k, this.z + q.z * k); }, sub(q) { return this.addScaledVector(q, -1); }, normalize() { const l = this.length() || 1; return this.set(this.x / l, this.y / l, this.z / l); }, length() { return Math.hypot(this.x, this.y, this.z); }, lerp(q, k) { return this.set(this.x + (q.x - this.x) * k, this.y + (q.y - this.y) * k, this.z + (q.z - this.z) * k); }, multiplyScalar(k) { return this.set(this.x * k, this.y * k, this.z * k); } });
-  const spots = l => l.forEach(p => assert.ok([p.x, p.y, p.z].every(Number.isFinite), 'a mark nowhere')), kit = { V: v, drawn, age: 0, low: true, p: { x: 0, y: 0, z: 0 }, right: v().set(1, 0, 0), up: v().set(0, 1, 0), back: v().set(0, 0, 1), ground: (x, z, y) => 0, chest: (o, e) => o.set(e.x, 1, e.z), bone: o => o.set(kit.p.x, kit.p.y + 1, kit.p.z), palm: o => o.set(kit.p.x, kit.p.y + 1, kit.p.z), tall: () => 1, broad: () => .5, light() {}, tint() {}, style: () => kit, fly(o) { spots([o.at, o.v]); drawn.push('fly'); } };
+  const drawn = [], v = () => new T.Vector3();
+  const spots = l => l.forEach(p => assert.ok([p.x, p.y, p.z].every(Number.isFinite), 'a mark nowhere')), kit = { V: v, scene: new T.Scene(), you: {}, drawn, age: 0, low: true, p: { x: 0, y: 0, z: 0 }, right: v().set(1, 0, 0), up: v().set(0, 1, 0), back: v().set(0, 0, 1), ground: (x, z, y) => 0, chest: (o, e) => o.set(e.x, 1, e.z), bone: o => o.set(kit.p.x, kit.p.y + 1, kit.p.z), palm: o => o.set(kit.p.x, kit.p.y + 1, kit.p.z), tall: () => 1, broad: () => .5, light() {}, tint() {}, style: () => kit, fly(o) { spots([o.at, o.v]); drawn.push('fly'); } };
   for (const n of ['board', 'beam', 'ribbon', 'flat', 'hoop', 'stand']) kit[n] = (name, p, q) => { if (n === 'beam') spots([p, q]); if (n === 'board') spots([p]); if (n === 'ribbon') spots(p); drawn.push(n + ':' + name); return kit; }; return kit;
 }
 test('the four that carry you: something to see from the first moment until you stand again, then nothing stays', () => {
