@@ -33,6 +33,7 @@ function make(you) {
       const now = you.mist || !you.body || you.before ? '' : wornOf(stats, own);
       if (mesh && (now !== key || model !== you.model || mesh.userData.of[0] !== you.body.geometry || mesh.userData.of[1] !== you.head.geometry)) off();
       if (now && !mesh) { if (S) on(now); else shapes(); }
+      if (mesh) mesh.visible = !!(you.isFar ? you.away : you.body).layers.mask; // armour without somebody in it, while his own paint is still being made: no
       if (wait && ++seen > 2 && !you.frame().waiting()) { flats = press(wait); you.helmet?.(flats); wait = ''; } // the hair goes flat when the helmet is there to see, not before
     },
   };
