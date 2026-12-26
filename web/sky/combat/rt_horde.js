@@ -47,7 +47,7 @@
 import { Math } from './rt_exact.js';
 import { hash, pick, rng } from '../echo/rules/rand.js';
 import { XP } from '../echo/rules/wicks.js';
-import { choose, costOf, offer } from '../echo/rules/wicks_gifts.js';
+import { GIFTS, choose, costOf, offer } from '../echo/rules/wicks_gifts.js';
 import { strengthOf } from '../echo/rules/wicks.js';
 import { DT, clamp, dist, emit, turn, yawTo } from './rt_space.js';
 import { hit, hold, tickStatuses } from './rt_hits.js';
@@ -81,7 +81,7 @@ export function openHorde(F, T) {
   const kindOf = e => KINDS[e.species], living = () => { let n = 0; for (const e of F.enemies) if (e.hp > 0) n += e.role === 'elite' ? 2 : e.role === 'boss' ? 0 : 1; return n; };
   const ghost = enemy({ id: 'w0', species: 'wickimp', max: 1, hp: 0, dummy: true, ...at }, 0); // whom the bars and the lens may ask for when nobody stands
   const H = F.horde = {
-    ticket: T, load: T.load, worth: (e, from) => worth(F, e, from), border: (e, amount) => border(F, e, amount), stage: T.stage, expect: T.expect, half, at, fury: 0, clear: 0, fallen: 0, alive: 0, left: 0, time: 0, glow: [], drops: [], wax: [], doors: [], chest: null, ghost,
+    ticket: T, load: T.load, worth: (e, from) => worth(F, e, from) * (F.gifts?.heat ?? 1), border: (e, amount) => border(F, e, amount), stage: T.stage, expect: T.expect, half, at, fury: 0, clear: 0, fallen: 0, alive: 0, left: 0, time: 0, glow: [], drops: [], wax: [], doors: [], chest: null, ghost,
     // How often something may happen: what is over the limit is dropped, not kept.
     may(what) { const [most, steps] = LIMIT[what], w = Math.floor(F.frame / steps), u = used[what] ||= { w: -1, n: 0 }; if (u.w !== w) { u.w = w; u.n = 0; } return u.n < most && !!++u.n; },
     ask(e, points = 1, heavy = false, far = false) {
@@ -193,7 +193,7 @@ export function openHorde(F, T) {
     if (i === 7) { if (w.kind !== 'level' || !(run.rolls > 0)) return false; run.rolls--; run.offers++; w.cards = offer(run, run.offers); F.picks += i; return true; } // other cards
     if (i === 8) { if (w.kind !== 'level' || F.hero.hp >= F.hero.max * .4) return false; F.wait = null; F.picks += i; run.offers++; heal(.5); ask(); return true; } // a bowl of broth instead
     const c = w.cards[i]; if (!c) return false;
-    F.wait = null; F.picks += i; if (w.kind === 'level') run.offers++; choose(run, c); refresh();
+    F.wait = null; F.picks += i; if (w.kind === 'level') run.offers++; choose(run, c); refresh(); if (GIFTS[c.id]?.union) emit(F, 'union', F.player, { id: c.id });
     if (c.kind === 'spell') { const need = needOf(c.id, F.stats.cdr), h = F.hero; if (c.rank === 1) { h.charge[c.id] = classOf(c.id) === 'ultimate' ? need * .5 : need * storeOf(c.id); h.full[c.id] = classOf(c.id) === 'ultimate' ? 0 : 1; } }
     ask(); return true;
   };

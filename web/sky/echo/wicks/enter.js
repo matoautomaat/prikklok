@@ -71,7 +71,7 @@ export function createWicks(X) {
   const once = k => { if (X.save?.told?.('wk.' + k)) return ''; X.save?.tell?.('wk.' + k); return t('wk.tip.' + k); }; // one line the first time, never again
   async function choice(F) {
     if (open) return; open = F; if (line) line.hidden = true; input.reset(); input.surface('modal'); X.audio?.play?.('level');
-    while (F.wait && !gone) { const i = await cards({ layer, t, zh, wait: F.wait, over, rolls: F.run.rolls, low: F.hero.hp < F.hero.max * .4, tip: once(F.wait.kind === 'chest' ? 'chest' : 'level'), tap: () => { X.audio?.play?.('pick'); input.tick(12); } }); if (i == null) break; F.pick(i); }
+    while (F.wait && !gone) { const i = await cards({ layer, t, zh, wait: F.wait, over, held: { ...F.run.gifts }, rolls: F.run.rolls, low: F.hero.hp < F.hero.max * .4, tip: once(F.wait.kind === 'chest' ? 'chest' : 'level'), tap: () => { X.audio?.play?.('pick'); input.tick(12); } }); if (i == null) break; F.pick(i); }
     open = null; input.surface(null);
   }
   function sheet(title, line, buttons, more = '') {

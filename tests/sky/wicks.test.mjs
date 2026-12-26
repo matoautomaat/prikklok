@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { hand, playHall } from './tools/wicks-robot.mjs';
 import { after, endHall } from '../../web/sky/combat/profile_wicks.js';
 import { hallOf, newRun, strengthOf } from '../../web/sky/echo/rules/wicks.js';
-import { CAST, GIFTS, MOST, PLACES, choose, offer } from '../../web/sky/echo/rules/wicks_gifts.js';
+import { CAST, GIFTS, MOST, PLACES, ROOM, UNIONS, choose, mostOf, offer } from '../../web/sky/echo/rules/wicks_gifts.js';
 import { chestOf, doorsOf, dropOf, onward, TABLE } from '../../web/sky/echo/rules/wicks_loot.js';
 
 const choice = s => (w, F) => (F.frame + s) % w.cards.length;
@@ -59,4 +59,24 @@ test('beside a long wall the lens keeps off it; and it turns to the doors once, 
   const { place, createTurn } = await import('../../web/sky/echo/wicks/lens.js'), at = { x: 0, z: 0 }, you = { x: 11.4, y: 0, z: -2 }, o = place({ x: 11.4, y: 5, z: 6 }, at, 12, you); assert.ok(o.x < 9.9);
   const T = createTurn(); let yaw = 0, last = 0; T.begin(); for (let i = 0; i < 240; i++) { const d = -T.step(1 / 60, yaw, 2, 0) * .0046; assert.ok(Math.abs(d - last) < .03, 'soft'); last = d; yaw += d; } assert.ok(Math.abs(yaw - 2) < .15); assert.equal(T.on, false); assert.equal(T.step(1 / 60, 0, 2, 0), 0);
   T.begin(); assert.equal(T.step(1 / 60, 0, .3, 0), 0, 'they are in the picture'); T.begin(); T.step(1 / 60, 0, 2, 0); assert.equal(T.step(1 / 60, 0, 2, 5), 0); assert.equal(T.on, false);
+});
+test('every gift and every union works in a hall, at every rank, and the same recording gives the same again', () => {
+  for (const id of Object.keys(GIFTS)) for (let r = 1; r <= GIFTS[id].power.length; r++) {
+    const run = { ...newRun(11), stage: 2, hall: 2, hp: 90, gifts: { [id]: r } }; let did = 0, dodged = 0;
+    const { T, F, tape, picks } = playHall(run, { load: 'safe', act: F => { const h = hand(F); if (GIFTS[id].dodge && F.frame % 40 === 0) h.dodge = true; if (id === 'last') F.hero.hp = Math.min(F.hero.hp, 30); return h; }, choose: w => w.cards.length - 1, look: F => { for (const v of F.events) { if (v.gift === id || v.type === 'gift' && v.id === id) did++; if (v.type === 'dodge') dodged++; } } });
+    if (id === 'last') { assert.ok(F.gifts); continue; } // the robot was held low by hand: no recording to compare
+    if (id === 'furnace' && r < 3) assert.ok(F.gifts.heat >= 1); else assert.ok(did > 0, `${id} ${r} did nothing (${dodged} dodges, ${F.t} s)`);
+    const R = endHall(T, tape, picks, 7200); assert.equal(R.result, F.result, id + r); assert.equal(R.hp, F.hero.hp, id + r); assert.deepEqual(R.run, after(F), id + r);
+  }
+});
+test('unions: ready ones are offered for certain, the halves go, the place is free, and they do not come back', () => {
+  for (const u of UNIONS) for (let n = 0; n < 12; n++) {
+    const [a, b] = GIFTS[u].union, run = { ...newRun(n + 5), stage: 2, gifts: { [a]: 2, [b]: 1 }, skills: [1] }; const l = offer(run, n); assert.equal(l[0].id, u); choose(run, l[0]); assert.deepEqual(run.gifts, { [u]: 1 });
+    for (let i = 0; i < 20; i++) for (const c of offer(run, i)) assert.ok(c.id !== a && c.id !== b && c.id !== u);
+    assert.ok(offer({ ...run, gifts: { [a]: 1, [b]: 1 } }, n).every(c => c.id !== u));
+  }
+});
+test('never more than six gifts and one for the dodge; the missing half comes at every second offer', () => {
+  for (let s = 1; s < 80; s++) { const run = { ...newRun(s), stage: 2 }; for (let i = 0; i < 40; i++) { const l = offer(run, i); if (!l.length) break; choose(run, l[(s + i) % l.length]); const h = Object.keys(run.gifts); assert.ok(h.length <= ROOM); assert.ok(h.filter(id => GIFTS[id].dodge).length < 2); for (const id of h) assert.ok(run.gifts[id] <= mostOf(id)); } }
+  for (let s = 1; s < 30; s++) assert.ok(offer({ ...newRun(s), skills: [1], gifts: { ring: 1 } }, 3).some(c => c.id === 'wickblade'));
 });
