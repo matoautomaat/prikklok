@@ -31,12 +31,12 @@ export const TALES = [
     later: [['Soup is on. Eight bowls today.', '汤煮上了，今天摆八只碗。'], ['No apples, thank you. Pears are fine.', '苹果就不用了，谢谢，梨可以。'], ['They all snore in a different tune.', '他们七个打呼噜，调子都不一样。']],
   },
   {
-    id: 'sea', land: 'skerry', at: [-57, 18], r: 13, who: ['Neris', '海璃'], title: ['Spoons and Lamps', '勺子和灯'],
+    id: 'sea', land: 'skerry', at: [204, -46], r: 13, who: ['Neris', '海璃'], title: ['Spoons and Lamps', '勺子和灯'],
     clue: ['My spoons are gone again. Every full moon one. And always the shiny one.', '我的勺子又不见了。每到满月丢一把，还专挑亮的。'],
     steps: [
-      { kind: 'route', order: true, tide: true, tops: [1.45, 0.6, 0.6, 1.5, 0.6, 0.6, 1.5], points: [[-43.4, 27.2], [-45.5, 26], [-46.9, 23.9], [-45.6, 21.8], [-47.6, 20.3], [-46.4, 18], [-48.6, 16.7]], r: 0.95, keeps: 'tide', ask: ['(The sea breathes in and out here. Somebody hums between two waves.)', '（这里的海一呼一吸。两道浪之间，有人在轻轻哼唱。）'], say: ['A young woman looks out of the grotto. She opens her mouth, but no sound comes.', '石洞里探出一位年轻女子。她张了张嘴，却没有声音。'] },
-      { kind: 'place', any: true, things: [{ at: [-49.4, 21.4] }, { at: [-51.6, 13.2] }, { at: [-52.6, 24.6] }], holes: [{ at: [-58.6, 14.9], takes: 0 }, { at: [-59.3, 15.6], takes: 1 }, { at: [-59.9, 16.4], takes: 2 }], r: 2.6, keeps: 'shelf', label: ['Pick up', '捡起来'], put: ['On her shelf', '放上架子'], say: ['She claps, but there is no sound from her. She points at the spoons.', '她拍手，却发不出声音，指了指挂着的勺子。'] },
-      { kind: 'repeat', spots: [{ at: [-54.3, 21.2], note: 0 }, { at: [-55.6, 21.4], note: 2 }, { at: [-56.9, 21.4], note: 4 }, { at: [-58.2, 21.2], note: 7 }], tune: [0, 2, 1, 3], r: 1.5, keeps: 'voice', label: ['Ring the spoon', '敲勺子'], say: null },
+      { kind: 'route', order: true, tide: true, tops: [1.45, 0.6, 0.6, 1.5, 0.6, 0.6, 1.5], points: [[217.6, -36.8], [215.5, -38], [214.1, -40.1], [215.4, -42.2], [213.4, -43.7], [214.6, -46], [212.4, -47.3]], r: 0.95, keeps: 'tide', ask: ['(The sea breathes in and out here. Somebody hums between two waves.)', '（这里的海一呼一吸。两道浪之间，有人在轻轻哼唱。）'], say: ['A young woman looks out of the grotto. She opens her mouth, but no sound comes.', '石洞里探出一位年轻女子。她张了张嘴，却没有声音。'] },
+      { kind: 'place', any: true, things: [{ at: [211.6, -42.6] }, { at: [209.4, -50.8] }, { at: [208.4, -39.4] }], holes: [{ at: [202.4, -49.1], takes: 0 }, { at: [201.7, -48.4], takes: 1 }, { at: [201.1, -47.6], takes: 2 }], r: 2.6, keeps: 'shelf', label: ['Pick up', '捡起来'], put: ['On her shelf', '放上架子'], say: ['She claps, but there is no sound from her. She points at the spoons.', '她拍手，却发不出声音，指了指挂着的勺子。'] },
+      { kind: 'repeat', spots: [{ at: [206.7, -42.8], note: 0 }, { at: [205.4, -42.6], note: 2 }, { at: [204.1, -42.6], note: 4 }, { at: [202.8, -42.8], note: 7 }], tune: [0, 2, 1, 3], r: 1.5, keeps: 'voice', label: ['Ring the spoon', '敲勺子'], say: null },
     ],
     say: [['Oh! There it is. My voice was in the fourth spoon.', '啊！找到了，我的声音原来在第四把勺子里。'], ['I gave it away for two feet. Everybody said I would be sorry.', '我用它换了两只脚。大家都说我会后悔。'], ['I am not. Walking is like dancing on needles, and I love every step.', '我不后悔。走路像在针尖上跳舞，可每一步我都喜欢。']],
     text: ['She came out of the sea without a voice and collected what people lose. Four spoons gave it back, note by note.', '她从海里来，没有了声音，收集人们丢掉的东西。四把勺子，一个音一个音还给了她。'],
@@ -67,14 +67,14 @@ export const TALES = [
     away: [['A table for one, please. I am only looking. And tasting. And taking notes.', '一位，谢谢。我只是看看，顺便尝尝，顺便记笔记。'], ['His broth cooks for two days. Two days! I could kiss it.', '他的高汤熬了两天。两天！我真想亲它一口。']],
   },
   {
-    id: 'ice', land: 'skerry', at: [-46, -36.4], r: 12, lift: { r: 5.2, h: 4.4 }, far: [[-15.4, 34.6]], who: ['Eira & Tove', '霜澜与春禾'], title: ['The Snow Knows Me', '雪认得我'], closed: true, // told anew in rules/snow.js: her page comes from there. These steps stay so that old saves can be read; no new one can be done
+    id: 'ice', land: 'skerry', at: [-75, -215.4], r: 12, lift: { r: 5.2, h: 4.4 }, far: [[154.6, 28.6]], who: ['Eira & Tove', '霜澜与春禾'], title: ['The Snow Knows Me', '雪认得我'], closed: true, // told anew in rules/snow.js: her page comes from there. These steps stay so that old saves can be read; no new one can be done
     clue: ['No frost on the nets for weeks. Nobody hums on the snow any more.', '渔网好久没结霜了，雪地上也没人哼歌了。'],
     steps: [
-      { kind: 'light', spots: [{ at: [-15.4, 34.4] }], r: 3, by: 'tove', label: ['Listen', '听听'], say: ['Have you seen my sister? She lives high on the frost, and a crane guards the ledges. This is her other mitten. Will you take it up?', '你见过我姐姐吗？她住在高高的霜台上，有只冰鹤守着冰阶。这是她的另一只手套，能替我带上去吗？'] },
+      { kind: 'light', spots: [{ at: [154.6, 28.4] }], r: 3, by: 'tove', label: ['Listen', '听听'], say: ['Have you seen my sister? She lives high on the frost, and a crane guards the ledges. This is her other mitten. Will you take it up?', '你见过我姐姐吗？她住在高高的霜台上，有只冰鹤守着冰阶。这是她的另一只手套，能替我带上去吗？'] },
       { kind: 'fight', keeps: 'crane', say: ['The crane folds its wings and lets you pass.', '冰鹤收起翅膀，让出了路。'] },
-      { kind: 'route', order: true, tops: [0.95, 1.85, 2.75, 3.6, 4.4], points: [[-38.4, -31.6], [-37.9, -34.2], [-38.3, -36.9], [-39.6, -39.2], [-41.6, -38]], r: 1.1, keeps: 'climb', say: null },
-      { kind: 'turn', parts: [{ at: [-49.2, -34.6], n: 4, from: 1, goal: 0 }, { at: [-46, -32.9], n: 4, from: 2, goal: 0 }, { at: [-42.8, -34.6], n: 4, from: 3, goal: 0 }], r: 1.7, keeps: 'light', label: ['Turn the ice', '转动冰镜'], ask: ['Please go. It gets cold where I am.', '请走吧，我在的地方会变冷。'], say: ['The light reaches her. She looks up.', '光照到了她身上，她抬起了头。'] },
-      { kind: 'light', spots: [{ at: [-46, -36.4] }], r: 2.4, keeps: 'mitten', label: ['Give the mitten', '递上手套'], say: null },
+      { kind: 'route', order: true, tops: [0.95, 1.85, 2.75, 3.6, 4.4], points: [[-67.4, -210.6], [-66.9, -213.2], [-67.3, -215.9], [-68.6, -218.2], [-70.6, -217]], r: 1.1, keeps: 'climb', say: null },
+      { kind: 'turn', parts: [{ at: [-78.2, -213.6], n: 4, from: 1, goal: 0 }, { at: [-75, -211.9], n: 4, from: 2, goal: 0 }, { at: [-71.8, -213.6], n: 4, from: 3, goal: 0 }], r: 1.7, keeps: 'light', label: ['Turn the ice', '转动冰镜'], ask: ['Please go. It gets cold where I am.', '请走吧，我在的地方会变冷。'], say: ['The light reaches her. She looks up.', '光照到了她身上，她抬起了头。'] },
+      { kind: 'light', spots: [{ at: [-75, -215.4] }], r: 2.4, keeps: 'mitten', label: ['Give the mitten', '递上手套'], say: null },
     ],
     say: [['... She kept it.', '……她还留着。'], ['Everything I touched became winter. I thought it was kinder to be far away.', '我碰到的一切都会变成冬天。我以为，离远一点才是体贴。'], ['It is not. One warm hand is enough to begin.', '其实不是。有一只暖和的手，就能重新开始。']],
     text: ['She had been taken far from home and had lost her name. You opened the cage and found the one who kept her feather. Then she sang, and the snow knew her.', '她被带到离家很远的地方，连名字也丢了。你打开了笼子，找到了替她留着羽毛的伙伴。她一开口唱歌，雪就认出了她。'],
