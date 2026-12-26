@@ -1,3 +1,21 @@
-/* riding (ride.js): its button hangs under the pet buttons (pals.css) */
+/* riding (ride.js): the button to get on hangs under the pet buttons (pals.css); while you ride: jump, sprint above it, and right above that the one to get off (ride_dash.js) */
 .pl .pl-ride { white-space:nowrap }
+.sky.is-mount .pl .pl-ride { display:none }
 .sky.is-mount .rt-diamond.rt-diamond { display:none } /* nobody fights from its back */
+.sky.is-mount .sky-tb-act { opacity:1; visibility:visible; transform:none }
+.sky.is-mount .sky-tb-act.is-down { transform:scale(.92) }
+.sky.is-mount .sky-tb-act.is-dim { opacity:1 }
+.rd-ring { position:absolute; inset:-1px; border-radius:50%; display:none; pointer-events:none; background:conic-gradient(#a8ffe6 var(--rd,0deg),transparent 0); -webkit-mask:radial-gradient(closest-side,transparent 84%,#000 86%); mask:radial-gradient(closest-side,transparent 84%,#000 86%) }
+.is-mount .rd-wait .rd-ring { display:block }
+.is-mount .sky-tb-act.rd-wait { background:#171d26e0; box-shadow:inset 0 0 0 4px #3a4552,0 2px 8px #0b1d3880 }
+.is-mount .rd-wait > span { opacity:.38 }
+.is-mount .rd-no { animation:rd-no .22s ease }
+@keyframes rd-no { 30% { translate:-3px 0 } 70% { translate:3px 0 } }
+.sky .rd-off.rd-off { position:absolute; display:none; place-items:center; width:44px; height:44px; padding:0; border:0; border-radius:50%; right:calc(var(--r) + 21px); bottom:calc(var(--b) + 160px); font-size:34px; color:var(--ivory); background:radial-gradient(circle,rgba(20,44,50,.62) 55%,rgba(20,44,50,.74)); box-shadow:inset 0 0 0 1.5px rgba(255,246,220,.75); touch-action:none; pointer-events:auto; -webkit-tap-highlight-color:transparent }
+.sky.is-mount.is-playing .rd-off { display:grid }
+.sky.rt-arms .rd-off { right:calc(var(--sx) + var(--rs) / 2 - 22px); bottom:calc(var(--sy) + var(--rs) + 12px) } /* with your arms on, slide and so sprint is beside the big button: this one stays right above it */
+.sky.is-mount.is-touch .sky-act { bottom:calc(var(--b) + 214px) }
+.sky.is-mount.is-touch.rt-arms .sky-act { bottom:max(var(--rk), calc(var(--sy) + var(--rs) + 64px)) }
+.rd-off:active { transform:scale(.92) }
+.sky.is-chat .rd-off, .sky.is-quiet .rd-off { display:none !important }
+@media (prefers-reduced-motion:reduce) { .is-mount .rd-no { animation:none } }
