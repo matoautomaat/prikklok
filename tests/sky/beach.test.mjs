@@ -75,3 +75,9 @@ test('after a hard ball the two of a side come together for a high five, and the
   run(G, 240, () => { for (const p of G.players) if (p.act === 'mhigh') { p.act = ''; five++; const o = G.players.find(q => q !== p && Math.sign(q.x - COURT.x) === Math.sign(p.x - COURT.x)); close = Math.min(close, Math.hypot(o.x - p.x, o.z - p.z)); } }); assert.ok(five > 0, 'a high five'); assert.ok(close > .5 && close < 1.4, `${close}`); assert.ok(after > 10);
 });
 test('their short lines are there in both languages', () => { const l = Object.entries(BEACH_TEXTS).filter(([k]) => /^bc\.m\d/.test(k)); assert.ok(l.length >= 3); for (const [k, v] of l) assert.ok(v.length === 2 && v[0].length < 60 && /[\u4e00-\u9fff]/.test(v[1]), k); });
+test('their faces: lids and a mouth on the small bones of the face, near only, each lying right on its own face', () => {
+  const P = draw.read(gunzipSync(readFileSync(file('beachmen.pack')))), names = P.extras.bones.human.map(b => b[0]), on = (q, b) => { const l = []; for (let i = 0; i < q.v; i++) if (q.J[i * 4] === b && q.W[i * 4] === 255) l.push([q.P[i * 3], q.P[i * 3 + 1], q.P[i * 3 + 2]]); return l; };
+  for (const k of ['hunk', 'hunk1', 'hunk2']) { const L = P.extras.folk[k]; assert.equal(L.face, 'lids', k);
+    for (const [n, wide] of [['eyes', .16], ['talk', .14]]) { const b = names.indexOf(n), l = on(P.parts[k], b), r = L.rest[b]; assert.ok(l.length > 20 && l.length < 200, `${k} ${n} ${l.length}`); assert.equal(on(P.parts[k + '~'], b).length, 0, `${k} ${n} far`); for (const [x, y, z] of l) assert.ok(Math.abs(x - r[0]) < wide / 2 && Math.abs(y - r[1]) < .06 && Math.abs(z - r[2]) < .06, `${k} ${n} ${[x, y, z]} from ${r}`); }
+    assert.ok(L.rest[names.indexOf('eyes')][1] > L.rest[names.indexOf('talk')][1] + .03, 'the eyes above the mouth'); }
+});
