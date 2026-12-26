@@ -63,7 +63,7 @@ function shut(tint) { // the book as it hangs from a belt, its front along +Z
 }
 
 // ------------------------------------------------------------------ on the body
-export function armory(you) {
+export function armory(you, { bare = false } = {}) { // bare: without what a blade rests in (the copy from the mirror never puts it away)
   let key, main, other, holder, twin, closed, last = null, tuck = 1, fresh = true, type = 'sword', off = '';
   const rootQ = new T.Quaternion(), boneQ = new T.Quaternion(), q = new T.Quaternion(), M = new T.Matrix4();
   const x = V(), y = V(), z = V(), p = V(), n = V(), at = V(), side = V(), was = V(), speed = V(), old = V();
@@ -154,8 +154,8 @@ export function armory(you) {
 
   function make(tint, offTint) {
     dispose(); main = weapon(type, tint); other = off ? weapon(off, offTint) : null;
-    holder = type === 'sword' || type === 'katana' || type === 'dual' ? scabbard(type, tint) : ONBACK[type] && type !== 'bow' ? sling(type, tint) : null;
-    twin = type === 'dual' ? scabbard(type, tint) : null; closed = type === 'book' ? shut(tint) : null; fresh = true;
+    holder = bare ? null : type === 'sword' || type === 'katana' || type === 'dual' ? scabbard(type, tint) : ONBACK[type] && type !== 'bow' ? sling(type, tint) : null;
+    twin = type === 'dual' && !bare ? scabbard(type, tint) : null; closed = type === 'book' ? shut(tint) : null; fresh = true;
   }
   function update(fight, options, time) {
     const stats = options.stats || {}, tint = stats.tint || '#45f7ec'; type = stats.family || options.weapon || 'sword';
@@ -178,7 +178,7 @@ export function armory(you) {
     else if (type === 'book') { main.visible = false; if (main.parent !== b.hips) b.hips.add(main); }
     else { hip(main, null, 1, fit, rest); if (off === 'dual') hip(other, null, -1, fit, rest); }
     // what it rests in stays where it is: an empty scabbard on the hip while you fight, a band round what lies on the back
-    if (type === 'sword' || type === 'katana' || type === 'dual') { hip(holder, null, 1, fit, rest); if (twin) hip(twin, null, -1, fit, rest); }
+    if (holder && (type === 'sword' || type === 'katana' || type === 'dual')) { hip(holder, null, 1, fit, rest); if (twin) hip(twin, null, -1, fit, rest); }
     else if (holder) { if (holder.parent !== main) main.add(holder); holder.visible = !used; }
     if (closed) { hang(closed, b.hips, used ? 0 : rest); const [X, Yy] = fit.hip; closed.position.set(X + .005, Yy - .11, .03); axes(closed, side.set(fit.lean * -.6, 1, clamp(sway.a, -.3, .4) * .5), old.set(1, 0, 0)); }
     if (off === 'shield') { if (used && (!BOTH[type] || fight.hero?.action?.skill === 50)) guard(other, fit, .84); else shoulder(other, fit, .74 * (used ? 1 : s), ONBACK[type] && !used ? .045 : -.018 - (fit.flat || 0)); if (fight?.hero?.thrown && fight.stats?.who !== 'bo') other.visible = false; /* SPELLS-TWO: it is on its way */ }

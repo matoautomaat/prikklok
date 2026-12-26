@@ -291,7 +291,7 @@ export function createHunt(context) {
     if (!open.practice) lastEnd = Math.ceil(duel.open.at + F.frame * 1000 / 60);
     loose = { press: false, left: down.length || owned.size ? 1.5 : .05, fallen: down, how: how === 'win' ? 'win' : null };
     active = ending = false; scene.end(); duel = encounter = open = null; cooldown = 0;
-    cam.view = null; if (!lens.yours && lastPitch != null) cam.pitch = lastPitch; /* CAMERA */ cam.shake = previousShake; film.give(cam); /* SPELLS-TWO */ cam.glide(.9);
+    cam.view = null; if (!lens.yours && lastPitch != null) cam.pitch = lastPitch; /* CAMERA */ cam.shake = previousShake; film.give(cam); /* SPELLS-TWO */ aside(); /* COURIER */ cam.glide(.9);
     root.classList.remove('rt-live', 'rt-open', 'rt-gone'); hud.end(); controller.reset(); refresh(); live(false);
     return down;
   }
@@ -603,8 +603,11 @@ export function createHunt(context) {
     framing.room = F.hero.flight === 'dive' ? .9 : Math.max(0, (framing.room || 0) - dt * 1.8); // SPELLS: the whole bird of fire stays in the picture
     cam.view = framing; follow.lookX = L.lookX; follow.lookY = L.lookY; follow.zoom = L.zoom || 0;
     const walls = cam.walls; if (huge && !C.under) cam.walls = null; /* GIANT: it knows the rock from C and has looked for a free side; between walls camera.js would climb until it saw only your crown */
-    cam.follow(me, dt, follow); cam.walls = walls; film.step(F, dt, settings.reduced); /* SPELLS-TWO */ scene.step(dt); scene.lens(me);
+    cam.follow(me, dt, follow); cam.walls = walls; film.step(F, dt, settings.reduced); /* SPELLS-TWO */ aside(); scene.step(dt); scene.lens(me);
   }
+  // COURIER: who hangs before the machine while it changes is not drawn for that moment. Only those put away here come back here.
+  const away = new Map(), shown = id => { away.get(id).visible = true; away.delete(id); };
+  function aside() { cam.hidden = film.hidden; cam.stage = film.stage; for (const id of away.keys()) if (!film.hidden.has(id)) shown(id); for (const id of film.hidden) { const r = models.get(id)?.root; if (r) { r.visible = false; away.set(id, r); } } }
   function frame(dt, a, L) {
     cooldown = Math.max(0, cooldown - dt); rolled = Math.max(0, rolled - dt);
     // HANDS: a fight costs strokes: on a phone what stands further off takes its light form sooner as long as it lasts.
