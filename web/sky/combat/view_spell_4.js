@@ -2,6 +2,8 @@
 import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
 import { blob, cell, clamp, smooth } from './spell_kit.js';
 import { createBurst } from './spell_burst.js'; // LOOK
+import { SPELLS } from '../echo/rules/spells.js';
+import { broad } from './rt_broad.js';
 const { sin, cos, PI, min, max, random, hypot } = Math, TAU = PI * 2, AIR = 0x59d8c4, PALE = 0xf2fffb, CLOUD = 0xb9d3ea;
 
 cell('bubble', 192, 192, (g, w) => { // a ball of air as you see it: nearly nothing in the middle, bright at its edge, two windows of light
@@ -21,6 +23,7 @@ export default { ids: [25, 29], make(kit) {
       if (ev.skill === 29 && s === 'start') { bubbles.push({ t: 0, x: ev.at.x, y: ev.at.y, z: ev.at.z, r: ev.reach, rank: ev.rank }); puff(ev.at, kit.low ? 6 : 12, ev.reach * 2.4, .4); }
       if (ev.skill === 25) {
         if (s === 'start') { kit.palm(a); drops.push({ id: ev.globe, t: 0, from: a.clone(), down: false }); }
+        if (s === 'peak' && ev.by === 'you' && SPELLS[25].splash) splash(F.player, SPELLS[25].splash, F);
         if (s === 'peak') { show.open(25, ev.at, 1.15, { h: 1.5, life: 1.5, bits: 5, mark: null }); a.set(ev.at.x, ev.at.y + .2, ev.at.z); if (kit.art) for (let i = 0; i < 9; i++) { const h = i * 2.4, r = .35 + .4 * random(); kit.art.throw('drop', { x: a.x + sin(h) * r, y: a.y, z: a.z + cos(h) * r }, { x: -sin(h) * .5, y: 1.5 + random() * 1.4, z: -cos(h) * .5 }, show.el(25), .07, .2, .7 + random() * .3, { drag: .8, wait: i * .02 }); } } // drunk: it bursts, and the water goes up round you
         if (s === 'peak') for (let i = 0; i < (kit.low ? 9 : 16); i++) { const h = i * 2.4; kit.fly({ at: a.set(ev.at.x + sin(h) * .2, ev.at.y + .5, ev.at.z + cos(h) * .2), v: b.set(sin(h) * 1.6, 1.6 + random() * 1.6, cos(h) * 1.6), life: .6, size: .09, edge: 0xe01f3c, core: 0xffe3e0, add: .6, g: -1.2, drag: 2 }); }
       }
@@ -45,6 +48,11 @@ export default { ids: [25, 29], make(kit) {
     },
     clear() { bubbles = []; drops = []; show.clear(); },
   };
+  function splash(p, r, F) { // whoever drinks it throws the water off: a low wave that ends exactly where the rule ends
+    const art = kit.art; if (!art) return; const el = show.el(25), n = kit.low ? 14 : 20; b.set(p.x, kit.ground(p.x, p.z, p.y), p.z); art.ground('shock', b, r, el, .42); art.floor(b, r, el, 1.1);
+    for (let i = 0; i < n; i++) { const h = i / n * TAU, v = r * 2.6; art.throw('drop', { x: b.x + sin(h) * .5, y: b.y + .15, z: b.z + cos(h) * .5 }, { x: sin(h) * v, y: 1.5 + random(), z: cos(h) * v }, el, .08, .26, .55, { drag: 2.1, g: 6 }); }
+    for (const e of F.enemies || []) if (e.hp > 0 && hypot(e.x - p.x, e.z - p.z) <= r + broad(e)) show.mark(25, e, .8);
+  }
   function lotus(q, k, t) { // the water it floats on: leaves of it stand round the globe and open and close with its breath, two drops go round
     const art = kit.art; if (!art) return; const el = show.el(25), wake = smooth((t - .3) / .4), open = .5 + .5 * sin(kit.age * 2.1), n = kit.low ? 7 : 9;
     for (let i = 0; i < n; i++) { const h = i / n * TAU + kit.age * .25, r = .34 + .1 * open, x = sin(h), z = cos(h), side = x * kit.right.x + z * kit.right.z, y = (.5 + .06 * sin(kit.age * 3 + i * 2)) * wake; art.put('drop', b.set(q.x + x * r, q.y + y * .5, q.z + z * r), { el, w: .11, h: y, turn: -side * (.45 + .25 * open), u: .12, a: .8 * k, seed: i }); }
