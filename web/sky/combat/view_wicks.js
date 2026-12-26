@@ -61,8 +61,12 @@ export function createWicks({ hall, beast, floor = () => 0, camera, cam = null, 
       case 'phase': { const B = beast(e.to); white = { B, t: 0 }; shake(.45); for (let i = 0; i < 26; i++) { const a = random() * TAU, q = 2 + random() * 5, d = drop(e.x, ground(e) + 1 + random() * 2.5, e.z, sin(a) * q, 2 + random() * 5, cos(a) * q, .06 + random() * .1, i % 3 ? '#3a2a28' : '#ffb050', 1.2); d.hot = !(i % 3); d.base = ground(e); } B?.do('call'); voice?.phase(e); return true; }
       case 'breath': shake(.35); if (e.shape) { const s = e.shape; for (let i = 0; i < 14; i++) { const d = 1.5 + i * 1.3, x = drop(s.x + sin(s.yaw) * d, ground(s) + .4, s.z + cos(s.yaw) * d, random() - .5, 3 + random() * 4, random() - .5, .2 + random() * .2, i % 2 ? '#ff6a1a' : '#ffd890', .5); x.hot = true; x.base = ground(s); } } voice?.breath(e); return true;
       case 'arena': hall.fell?.(e.change); if (e.change === 'pillar') for (let i = 0; i < 22; i++) { const a = random() * TAU, q = 1 + random() * 4, d = drop(e.x, ground(e) + random() * 4, e.z, sin(a) * q, random() * 4, cos(a) * q, .08 + random() * .16, '#2c2838', 1.6); d.base = ground(e); } voice?.arena(e); return true;
-      case 'rise': for (let i = 0; i < (few ? 14 : 26); i++) { const a = random() * TAU, q = 2 + random() * 5, d = drop(e.x + sin(a), ground(e) + .3, e.z + cos(a), sin(a) * q, 4 + random() * 6, cos(a) * q, .09 + random() * .13, i % 3 ? '#7a1c1c' : '#ffb050', 1.3); d.hot = !(i % 3); d.base = ground(e); } shake(.35); voice?.burst(e); return true;
+      case 'rise': for (let i = 0; i < (few ? 14 : 26); i++) { const a = random() * TAU, q = 2 + random() * 5, d = drop(e.x + sin(a), ground(e) + .3, e.z + cos(a), sin(a) * q, 4 + random() * 6, cos(a) * q, .09 + random() * .13, i % 3 ? faceOf(e.to?.species).wax : HALO[faceOf(e.to?.species).color] || '#ffb050', 1.3); d.hot = !(i % 3); d.base = ground(e); } shake(.35); voice?.burst(e); return true;
       case 'stripes': voice?.stripes(e); return true;
+      case 'clang': { const B = beast(e.to), a = e.to.yaw, y = ground(e) + (B?.h || 1.9) * .5; B?.do('block'); chimes.push({ x: e.x + sin(a) * .8, y, z: e.z + cos(a) * .8, t: 0, r: 1.3 }); for (let i = 0; i < (few ? 4 : 8); i++) { const b = a + (random() - .5) * 2, q = 2 + random() * 3, d = drop(e.x + sin(a) * .8, y, e.z + cos(a) * .8, sin(b) * q, 1 + random() * 3, cos(b) * q, .04, '#ffd890', .4); d.hot = true; d.base = ground(e); } voice?.clang(e); return true; } // the front does not give way
+      case 'cry': voice?.cry(e); return true;
+      case 'split': case 'seared': { const y = ground(e), hot = e.type === 'seared'; rings.push({ x: e.x, z: e.z, y, t: 0, range: hot ? 1.2 : 1.7, color: hot ? '#ff7a1e' : '#e8d4b0', life: .35 }); for (const q of e.list || []) for (let i = 0; i < (few ? 4 : 8); i++) { const a = random() * TAU, d = drop(q.x, y + .5, q.z, sin(a) * 1.8, 2 + random() * 2, cos(a) * 1.8, .07 + random() * .06, '#d8c4a0', .7); d.base = y; } voice?.burst(e); return true; }
+      case 'dark': rings.push({ x: e.x, z: e.z, y: ground(e), t: 0, range: 18, color: '#7a4ac8', life: .5 }); shake(.3); voice?.phase(e); return true;
       case 'roar': beast(e.to)?.do('call'); shake(.3); voice?.roar(e); return true;
       case 'open': shine.set(e.to, e.seconds); voice?.open(e); return true;
       case 'dome': if (!e.up) { for (let i = 0; i < 16; i++) { const a = random() * TAU, q = 1.5 + random() * 3, d = drop(e.x + sin(a) * .8, ground(e) + .4 + random() * 1.6, e.z + cos(a) * .8, sin(a) * q, 1 + random() * 4, cos(a) * q, .06 + random() * .1, i % 3 ? '#4c5038' : '#ffc86a', 1.3); d.base = ground(e); } shake(.18); voice?.arena(e); } else voice?.bell(e); return true;
@@ -75,7 +79,20 @@ export function createWicks({ hall, beast, floor = () => 0, camera, cam = null, 
   }
   const chain = [.2, .36, .5, .62, .74, .86];
   const long = e => e.boss ? 2.6 : GOING, busy = e => gone.has(e) && gone.get(e) < long(e), shake = k => { if (cam?.shake && !calm) cam.dipV -= k * 3; }; // the camera's own spring (camera.js: kick); cam.shake is the player's setting, not a function
+  // Pale Vesper: her circles of light in the dark, and the two shapes of smoke beside her.
+  function night(F, e, y, low) {
+    const l = F.horde.lights, q = e.blow, u = q?.move === 'dark' ? min(1, q.t / q.duration) : 0; dusk = max(e.reign?.phase === 2 && !(e.reign.change > 1.4) ? .45 : 0, l ? .35 + .65 * u : 0);
+    for (const c of l || []) { const k = c.k, weak = c.ends < 90 && c.ends - (q?.t ?? 9) < .9 ? .6 + .4 * sin(age * 34) : 1, gy = ground(c); if (k <= 0) continue; // it flickers before it goes out
+flats.put(FLAT.light, c.x, gy, c.z, c.range * 1.7, '#ffd890', .55 * k * weak); flats.put(FLAT.light2, c.x, gy, c.z, c.range, '#ffdf98', k * weak); sprites.put(SPRITE.flame, c.x, gy + 1.5, c.z, .16, '#ffe0a0', k * weak); sprites.put(SPRITE.soft, c.x, gy + 1.7, c.z, .9, '#ffd890', .5 * k * weak); }
+    for (const g of F.horde.ghosts || []) { if (!g.on) continue; const gy = ground(g), f = FACES.vesper, k = 1 - g.k * .4, c = cos(g.yaw), s = sin(g.yaw), lean = g.k * .8; // as tall as she is, the mask and the eyes, but her antlers are dark
+      sprites.put(SPRITE.shade, g.x, gy + 2.35, g.z, 2.45, '#5a3f96', .95 * k, lean * .5);
+      for (const z of [-1, 1]) sprites.put(SPRITE.eye, g.x + s * .3 + c * .15 * z, gy + 3.4, g.z + c * .3 - s * .15 * z, .15, f.color, k, z * f.tilt); }
+  }
+  // Her fog: thick green breath that crawls over the floor. The circle under it is exactly as wide as it hurts.
+  function mist(p, low) { const k = p.lit ? 1 : .35, y = ground(p); flats.put(FLAT.pool, p.x, y, p.z, p.range, '#58b83a', .38 * k); flats.put(FLAT.light, p.x, y, p.z, p.range * 1.2, '#7fe060', .5 * k); for (let i = 0; i < (low ? 5 : 8); i++) { const a = i * 2.4 + age * .3, r = p.range * (.3 + .4 * ((i * .618) % 1)); sprites.put(SPRITE.soft, p.x + sin(a) * r, y + .4 + .22 * sin(age * .9 + i * 2), p.z + cos(a) * r, 1.15, '#6fc850', .34 * k); } }
+  let dusk = 0;
   function draw(F, dt, { low = false, reduced = false } = {}) {
+    dusk = 0;
     calm = reduced; voice?.update(F, dt);
     age += dt; few = low; if (F !== prev) { prev = F; births.length = stains.length = rings.length = chimes.length = 0; white = null; shine.clear(); gone.clear(); things.clear(); magic.clear(); for (const d of drops) d.left = 0; } if (!F) return;
     things.draw(F, dt, reduced); magic.draw(F, dt, { low, reduced });
@@ -87,26 +104,28 @@ export function createWicks({ hall, beast, floor = () => 0, camera, cam = null, 
     const G = F.horde?.stripes, mid = F.horde?.at; if (G && mid && (G.on || G.k > 0)) flats.put(FLAT.stripes, mid.x, ground(mid), mid.z, F.horde.half * 1.4143, G.on ? '#ff6a1a' : '#ff3a14', 1, G.on ? 1.5 : min(.99, G.k), G.side);
     for (const e of F.enemies) if (e.boss && e.hp > 0) {
       const q = e.blow, y = ground(e); if (e.species === 'ozmarel' && e.reign?.phase > 1 && !(e.reign.change > 1.2) && mid) flats.put(FLAT.verdict, mid.x, ground(mid), mid.z, F.horde.half * 1.5, '#a87a30', .55, 0, 0); // his court is cracked where the slices of the Verdict lie: it helps you
-      if (q?.id === 'sink' && (e.lift || 0) < -2) flats.put(FLAT.birth, e.x, y, e.z, 2.7, '#ff6a1e', 1, .75 + .2 * sin(age * 5)); // under the floor: it melts where he is
+      if (e.species === 'vesper') night(F, e, y, low);
+      if ((q?.id === 'sink' || e.reign?.under) && (e.lift || 0) < -2) flats.put(FLAT.birth, e.x, y, e.z, e.species === 'vesper' ? 2.1 : 2.7, e.species === 'vesper' ? '#8dff6a' : '#ff6a1e', 1, .75 + .2 * sin(age * 5)); // under the floor: it melts where he is
       if (q?.bell && q.act) { const a = q.angle, X = q.bell.x, Z = q.bell.z, r = q.bell.range; for (let i = 0; i < (low ? 5 : 9); i++) { const b = a - .16 * (i + 1), k = 1 - (i + 1) / (low ? 6 : 10); sprites.put(SPRITE.soft, e.x + sin(b) * 5, y + 1.3, e.z + cos(b) * 5, 1.5 * (.5 + .5 * k), '#ff7a28', .55 * k); }
         for (const u of chain) sprites.put(SPRITE.wax, mix(e.x, X, u), y + 2.5 - 1.1 * u, mix(e.z, Z, u), .15, '#8a6438', 1); hall.flail?.(X, y + 1.5, Z, a); sprites.put(SPRITE.soft, X, y + 1.2, Z, r * .8, '#ff9a40', .4); }
     }
-    let court = false, turned = false, five = false; for (const s of F.warnings) {
+    hall.dim?.(dusk); let court = false, turned = false, five = false; for (const s of F.warnings) {
+      if (s.ball) { const y = ground(s) + 1; sprites.put(SPRITE.soft, s.x, y, s.z, .95, '#ff4a2a', .55); sprites.put(SPRITE.wax, s.x, y, s.z, .3, '#4a2a7a', 1); sprites.put(SPRITE.soft, s.x, y, s.z, .42, '#e8b0ff', .9); flats.put(FLAT.light, s.x, ground(s), s.z, .8, '#ff3a14', .8); if (!low) for (let i = 1; i < 4; i++) sprites.put(SPRITE.soft, s.x - sin(s.yaw) * .28 * i, y, s.z - cos(s.yaw) * .28 * i, .5 - .1 * i, '#8a4ad0', .5); } // a ghost ball: red round it, as everything that hurts
       if (s.slices && !court && !s.started) { court = true; let n = 0; for (const i of s.slices) n += 1 << i; flats.put(FLAT.verdict, s.x, ground(s), s.z, s.range, '#ff2a10', 1, s.progress, n); }
       if (s.cross && !turned) { turned = true; const e = s.source; flats.put(FLAT.cross, e.x, ground(e), e.z, F.horde.half * 1.5, '#ff5a1e', 1, s.started ? 1.5 : min(.99, s.progress), s.turned ?? s.yaw); }
       if (s.star && !five) { five = true; const e = s.source; flats.put(FLAT.star, e.x, ground(e), e.z, F.horde.half * 1.5, s.started ? '#ff6a1a' : '#ff3a14', 1, s.started ? 1.5 : min(.99, s.progress), s.turned); }
       if (s.round) flats.put(FLAT.round, s.x, ground(s), s.z, 14, '#ff3a14', s.started ? .8 : .45 + .55 * s.progress, (s.source.blow?.side || 1) * max(.02, s.progress), s.yaw);
       if (s.beam) for (let i = 0; i < (low ? 20 : 32); i++) { const u = (i / (low ? 20 : 32) + age * 2.2) % 1, d = 1.6 + u * (s.range - 1.6), side = sin(i * 2.4 + age * 9) * s.width * .36 * (.4 + u); sprites.put(SPRITE.soft, s.x + sin(s.yaw) * d + cos(s.yaw) * side, ground(s) + 2.3 * (1 - u) * (1 - u) + .45, s.z + cos(s.yaw) * d - sin(s.yaw) * side, .9 + .7 * u, i % 3 ? '#ff6a1a' : '#ffe0a0', .8 * (1 - u * .5)); }
     }
-    const E = F.horde?.edge, at = F.horde?.at; if (E && at) { rim = min(1, rim + dt * .7); flats.put(FLAT.edge, at.x, ground(at), at.z, F.horde.half * 1.4143, '#ff6a1e', E.on ? 1 : .55, E.half + (1 - rim) * (F.horde.half - E.half), F.horde.half); } else rim = 0;
-    for (const p of F.horde?.pools || []) flats.put(FLAT.pool, p.x, ground(p), p.z, p.range, INK[p.element] || '#ff7a1e', min(1, (p.left ?? 1) * 2));
+    const E = F.horde?.edge, at = F.horde?.at; if (E && at) { rim = min(1, rim + dt * .7); flats.put(FLAT.edge, at.x, ground(at), at.z, F.horde.half * 1.4143, E.element === 'poison' ? '#6fd048' : '#ff6a1e', E.on ? 1 : .55, E.half + (1 - rim) * (F.horde.half - E.half), F.horde.half); } else rim = 0;
+    for (const p of F.horde?.pools || []) if (p.fog) mist(p, low); else flats.put(FLAT.pool, p.x, ground(p), p.z, p.range, INK[p.element] || '#ff7a1e', min(1, (p.left ?? 1) * 2));
     for (const [e, t] of gone) { if (t > long(e) + 1) { gone.delete(e); continue; } gone.set(e, t + dt); const B = beast(e); if (B) B.fade(1 - max(0, (t - long(e) * .7) / (long(e) * .3))); }
     for (const e of F.enemies) {
       const B = beast(e); if (!B?.body || !B.root.visible) continue; const f = faceOf(e.species), dead = !(e.hp > 0), k = dead ? max(0, 1 - (gone.get(e) ?? 1) / .4) : 1, p = B.root.position, up = e.lift || 0, big = B.size / 1.1;
       if (!(e.born > 0)) flats.put(FLAT.shadow, p.x, ground(p), p.z, (f.shadow || .5) * big * 1.5 * (1 - min(.5, up * .2)), '#000', .5 * k);
       if (!e.boss) { // dark wax on a dark floor: its own fire lights the ground round it and a little of its skin, so that you can count them from nine metres away
         flats.put(FLAT.light, p.x, ground(p), p.z, 1.1 + (f.shadow || .5) * 1.6, HALO[f.color] || '#ffa648', .3 * k); if (!dead && !(e.born > 0)) sprites.put(SPRITE.soft, p.x, ground(p) + B.h * .5, p.z, B.h * .62, HALO[f.color] || '#ffa648', .14);
-        const u = B.body.mat.eb.ebFlash.value; if (B.flash > .05 || dead) { u.x = u.y = u.z = 1; B.white = 0; } else { u.x = .66; u.y = .4; u.z = .36; B.white = .13 * min(1, 1.4 / B.h); }
+        const u = B.body.mat.eb.ebFlash.value; if (B.flash > .05 || dead) { u.x = u.y = u.z = 1; B.white = 0; } else if (e.half) { u.x = .95; u.y = .82; u.z = .62; B.white = .42; } /* half a Twincast: as pale as it was */ else { u.x = .66; u.y = .4; u.z = .36; B.white = .13 * min(1, 1.4 / B.h); }
       }
       if (!f.eyes || k <= 0) continue; const hot = 1 + (e.blow && !(e.stun > 0) ? .5 : 0), shut = e.stun > 0 ? .25 : 1; // eyes first: they are seen where the body is still dark
       const far = camera ? min(2.1, max(1, camera.position.distanceTo(p) / 9)) : 1;
