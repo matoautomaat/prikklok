@@ -12,26 +12,27 @@ import { afar, carrier, restful } from './cells.js';
 import { createWild } from './bellwater/wilds.js';
 import { createSpire } from './bellwater/spire.js';
 import { createFolk } from './folk.js';
+import { repose } from '../combat/entrance_lands.js'; // ENTRANCE: how it sleeps
 import { TALES_ON } from './habitat/ground.js';
 import { clueOf } from './rules/tales.js'; // the second time you ask, they let something slip
 const { PI, sin, cos, hypot, atan2, min, max, abs, random } = Math, ID = 'bellhart', CREW = [[-4.6, 47.2, -2.2], [-8.6, 47.4, 2.2]];
 export function createBellwater(X) {
   const { C, w, p, ui, t, save, store } = X, me = X.me, g = C.guards[0], told = k => !!save.told('bw.' + k), tell = k => save.tell('bw.' + k), crowd = () => X.crowd?.() || X.beasts || null, clock = () => performance.now() / 1000;
   const L = build({ C, w }), play = (n, o) => (X.sound?.has?.(n) ? X.sound.play(n, o) : X.audio?.play?.('check', o)), at = (vol, reach = 60) => ({ vol, at: [STAG.x, BELLS + 6, STAG.z], reach });
-  let gone = false, near = null, T = 0, S = null, fighting = false, lent = false, away = 0, state = 'wait', look = 0, sip = '', F = null, crew = [], heard = false, call = null, birds = 0, ringing = 6;
+  let gone = false, near = null, T = 0, S = null, fighting = false, lent = false, away = 0, state = 'wait', look = 0, F = null, crew = [], heard = false, call = null, birds = 0, ringing = 6;
   C.risen = told('lift'); C.late?.(); // SPIRE: its road, now that the picture is there
   // ------------------------------------------------------------ the stag: only there when you are not far, so its pack is fetched on the way up
   let plain = null; const turtle = carrier(w);
   function stag(dt) {
     const d = hypot(me.x - STAG.x, me.z - STAG.z), K = crowd();
-    if (!S && K && d < 74 && (away <= T || lent)) { S = K.make(ID, 1, {}); S.place(STAG.x, STAG.y, STAG.z, PI); S.bells = createBells(S, w.look); w.scene.add(S.root); state = 'drink'; sip = ''; S.fade(0); S.in = 0; }
+    if (!S && K && d < 74 && (away <= T || lent)) { S = K.make(ID, 1, {}); S.place(STAG.x, STAG.y, STAG.z, PI); S.bells = createBells(S, w.look); w.scene.add(S.root); state = 'drink'; S.fade(0); S.in = 0; }
     if (!S) return; S.bells.update(dt); if (fighting) return;
     if (d > 92 && !lent) { plain?.(); plain = null; S.bells.dispose(); S.root.removeFromParent(); K.free(S); S = null; return; }
     S.root.visible = !lent && away <= T; if (away > T) return;
     if (S.body && !plain) plain = afar(S, () => (fighting || lent || state !== 'drink' ? 0 : restful(hypot(me.x - STAG.x, me.z - STAG.z), w.tier === 'low')));
     if (S.in < 1 && S.body) { S.in = min(1, S.in + dt * 1.6); S.fade(S.in); }
-    if (state === 'drink') { // one ear goes with you
-      const a = atan2(me.x - STAG.x, me.z - STAG.z) - PI, side = d > 34 ? 'drink' : sin(a) > 0 ? 'drinkl' : 'drinkr'; if (S.body && (S.what !== side && T > look)) { look = T + 1.6; S.do(side); sip = side; } S.lookAt(null).mood('calm');
+    if (state === 'drink') { // asleep beside its water
+      if (S.body && S.what !== 'repose' && T > look) { look = T + 1.6; repose(S, ID); } S.lookAt(null).mood('calm');
     } else if (state === 'alert') { S.lookAt(me.x, me.y + 1.4, me.z); const a = atan2(me.x - STAG.x, me.z - STAG.z), y = S.root.rotation.y, q = atan2(sin(a - y), cos(a - y)); S.place(STAG.x, STAG.y, STAG.z, y + max(-1.1 * dt, min(1.1 * dt, q))); S.walk(0, abs(q) > .1 ? .5 : 0); }
     if (d < 2.7 && d > .01 && !p.rail) { const k = min(2.7 - d, 6 * dt); p.x += (me.x - STAG.x) / d * k; p.z += (me.z - STAG.z) / d * k; } // nobody walks through it
   }
@@ -44,10 +45,10 @@ export function createBellwater(X) {
     won(id, r) { fighting = C.still = false; away = T + (r ? AGAIN : 60); if (gone) return; calm(); if (S) { S.fade(0); S.in = 0; } if (!r) return ui.say(t('bw.later'), { icon: 'offline', ms: 3600 }); ui.say(t('bw.won', { n: r.core || 0 }), { icon: 'crystal', ms: 4200 }); if (r.trophy) setTimeout(() => { if (!gone) X.finds?.()?.reveal({ x: me.x + sin(me.yaw) * 1.6, y: me.y + .7, z: me.z + cos(me.yaw) * 1.6, id: r.trophy }); }, 7000); /* TROPHY: after the card with your equipment the wings, with a button to put them on */ if (!told('won')) { tell('won'); setTimeout(() => { if (!gone) ui.say(t('bw.home'), { icon: 'breeze', ms: 5200 }); }, 4600); } },
   };
   // ------------------------------------------------------------ Pearl Croaker in its pool, and one door for whoever fights (combat/lair.js asks by name)
-  const toad = createWild(X, { id: 'croaker', g: C.guards.find(q => q.id === 'croaker'), rest: 'sit', key: 'throat', make: B => createThroat(B, w.look), notice() { toad.body?.throat.set(.8); play('bigbell', { vol: .3, pitch: .5, at: [me.x, me.y, me.z], reach: 30 }); },
+  const toad = createWild(X, { id: 'croaker', g: C.guards.find(q => q.id === 'croaker'), key: 'throat', make: B => createThroat(B, w.look), notice() { toad.body?.throat.set(.8); play('bigbell', { vol: .3, pitch: .5, at: [me.x, me.y, me.z], reach: 30 }); },
     won(r) { ui.say(r ? t('bw.wonfrog', { n: r.core || 0 }) : t('bw.later'), { icon: r ? 'crystal' : 'offline', ms: 4200 }); } });
   // Maple Plough in its grove: the same promises (bellwater/wilds.js)
-  const boar = createWild(X, { id: 'plough', g: C.guards.find(q => q.id === 'plough'), rest: 'root', key: 'bristles', make: B => createBristles(B, w.look), notice() { boar.body?.bristles.rise(1); play('rustle', { vol: .6, pitch: .6, at: [me.x, me.y, me.z], reach: 30 }); },
+  const boar = createWild(X, { id: 'plough', g: C.guards.find(q => q.id === 'plough'), key: 'bristles', make: B => createBristles(B, w.look), notice() { boar.body?.bristles.rise(1); play('rustle', { vol: .6, pitch: .6, at: [me.x, me.y, me.z], reach: 30 }); },
     won(r) { ui.say(r ? t('bw.wonboar', { n: r.core || 0 }) : t('bw.later'), { icon: r ? 'crystal' : 'offline', ms: 4200 }); } }), WILD = { croaker: toad, plough: boar };
   const busy = () => fighting || Object.values(WILD).some(q => q.fighting), LAIR = { realtime: null, bowed: () => false, fresh: () => false };
   for (const f of ['lend', 'lent', 'body', 'awake', 'heard', 'notice', 'calm', 'take', 'back', 'won']) LAIR[f] = (id, ...a) => {

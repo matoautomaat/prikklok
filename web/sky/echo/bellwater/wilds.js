@@ -1,9 +1,10 @@
 // WOLKENTUIN, the lands: a big one that sits somewhere in Bellwater Reach until you come. The same promises to combat/lair.js as the stag keeps
 // (echo/bellwater.js), for as many as there are. The body is fetched when you are not far, and given back when you are gone.
-//   createWild(X, { id, g (its line in C.guards), rest: what it does alone, make(B), away: seconds until it is there again, notice(play, at), won(r) })
+//   createWild(X, { id, g (its line in C.guards), rest: what it does alone (none: it sleeps, combat/entrance_lands.js), make(B), away: seconds until it is there again, notice(play, at), won(r) })
 //   -> { lair, update(dt, other: another one fights), get body, dispose }     part: what make gives: { update, reset, dispose }
 import { afar, restful } from '../cells.js';
 import { AGAIN } from '../../combat/lair.js';
+import { repose } from '../../combat/entrance_lands.js'; // ENTRANCE: how it sleeps
 const { sin, cos, hypot, atan2, min, max, abs } = Math;
 export function createWild(X, { id, g, rest, key, make, away: AWAY = AGAIN, notice, won }) {
   const { w, p, store } = X, me = X.me, crowd = () => X.crowd?.() || X.beasts || null, clock = () => performance.now() / 1000;
@@ -28,7 +29,7 @@ export function createWild(X, { id, g, rest, key, make, away: AWAY = AGAIN, noti
       S.root.visible = !lent && back <= T; if (back > T) return;
       if (S.body && !plain) plain = afar(S, () => (fighting || lent || state !== 'rest' ? 0 : restful(hypot(me.x - g.x, me.z - g.z), w.tier === 'low')));
       if (S.in < 1 && S.body) { S.in = min(1, S.in + dt * 1.6); S.fade(S.in); }
-      if (state === 'rest') { if (S.body && S.what !== rest) S.do(rest); d < 20 ? S.lookAt(me.x, me.y + 1.4, me.z) : S.lookAt(null); S.mood('calm'); } // only its eyes go with you
+      if (state === 'rest') { if (S.body && S.what !== (rest || 'repose')) rest ? S.do(rest) : repose(S, id); d < 20 && rest ? S.lookAt(me.x, me.y + 1.4, me.z) : S.lookAt(null); S.mood('calm'); } // awake: only its eyes go with you
       else { S.lookAt(me.x, me.y + 1.4, me.z); const y = S.root.rotation.y, a = atan2(me.x - g.x, me.z - g.z) - y, q = atan2(sin(a), cos(a)); S.place(g.x, g.y, g.z, y + max(-1.6 * dt, min(1.6 * dt, q))); S.walk(0, abs(q) > .1 ? .5 : 0); }
       if (d < 2.2 && d > .01 && !p.rail) { const k = min(2.2 - d, 6 * dt); p.x += (me.x - g.x) / d * k; p.z += (me.z - g.z) / d * k; } // nobody walks through it
     },
