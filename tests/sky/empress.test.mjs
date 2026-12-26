@@ -9,6 +9,13 @@ import { DT, dist } from '../../web/sky/combat/rt_space.js';
 import { BROOD, BURROW, CLASP, COIL, ID, KEEPS, SIGN, SMALL } from '../../web/sky/combat/rt_empress.js';
 import { WILD_GIANTS, GIANTS, GIANT } from '../../web/sky/echo/rules/giants.js';
 import { OPEN_GIANTS } from '../../supabase/functions/echo/server.js';
+import { createCore, applyAnswer, emptyState } from '../../web/sky/echo/rules/core.js';
+import { memoryDb } from '../../web/sky/echo/rules/memory.js';
+import { HUNT_VERSION } from '../../web/sky/combat/profile_version.js';
+import { newRunner } from '../../web/sky/sim.js';
+import { beginOpen } from '../../web/sky/combat/profile_record.js';
+import { lairSpot } from '../../web/sky/combat/profile_open.js';
+import { serverEngine as engine } from '../../web/sky/combat/profile_server.js';
 
 const R = await load(), OWN = ['venom', 'shears', 'legs', 'burrow', 'coil', 'clasp', 'brood'], SPEED = 5, SEES = .3;
 const many = (n, kind, watch, more = {}) => Array.from({ length: n }, (_, i) => R.fight(ID, kind, { seed: i + 1, watch, ...more }));
@@ -102,4 +109,24 @@ test('one player alone can win, within the time there is; who only strikes loses
 
 test('no single blow takes more than three fifths of a life of her own level', () => {
   let worst = 0, what = ''; many(10, 'careless', F => { for (const v of F.events) if (v.type === 'hurt' && v.amount / F.hero.max > worst) { worst = v.amount / F.hero.max; what = v.shape?.id || F.primary.cue?.id; } }); assert.ok(worst > .1 && worst <= .6, worst.toFixed(2) + ' ' + what);
+});
+
+async function account(level) {
+  const db = memoryDb(), core = createCore(db, undefined, async () => ({ ...engine })); let n = 0;
+  const s = { t: 1760000000000, state: emptyState(), async do(action, args = {}) {
+    s.t += action === 'huntEnd' ? 181000 : 50; s.last = JSON.parse(JSON.stringify({ rid: 'queen-' + ++n, ...args }));
+    const out = await core.run({ staff: 'me', action, args: s.last, now: s.t, roll: .1 }); s.state = applyAnswer(s.state, out); return out;
+  } };
+  await s.do('start', { species: 'porsela' }); await s.do('hero', { enter: true });
+  await db.tx('me', async q => { const o = await q.player(); o.hero.level = level; await q.savePlayer(o); }); return s;
+}
+async function begin(s) {
+  const { C } = R.C(ID), g = C.guards.find(q => q.id === ID); await s.do('lair', { id: ID }); const a = await s.do('hunt', { ready: true, land: 'peak', version: HUNT_VERSION, map: C.seed, ids: [ID] });
+  return beginOpen(s, { C, player: Object.assign(newRunner('me'), { x: g.stand.x, y: 0, z: g.stand.z, yaw: g.stand.yaw, ground: true }), ticket: { hunt: a.hunt, at: a.at, setup: a.setup }, animals: [{ id: ID, ...lairSpot(g) }], at: s.t });
+}
+test('a win counts once and the service plays the same fight, small ones and all; losing takes nothing', async () => {
+  const s = await account(60), before = s.state.hero.dust || 0; let d, F, i = 0, small = 0; do { small = 0; d = await begin(s); F = d.F; R.fight(ID, 'good', { seed: ++i, given: d, watch: f => { small = Math.max(small, f.enemies.length - 1); } }); if (F.result !== 'win') await d.finish(); } while (F.result !== 'win' && i < 8); assert.equal(F.result, 'win'); assert.ok(small > 1, 'no small ones');
+  const a = await d.finish(), sent = s.last; assert.ok(a.won && a.first, JSON.stringify(a)); assert.equal(a.core, GIANT[ID].core); assert.equal(s.state.giants[ID].n, 1); assert.ok(s.state.hero.dust >= before + a.core);
+  const dust = s.state.hero.dust; assert.ok((await s.do('huntEnd', { ...sent, rid: 'again-1' })).again); assert.equal(s.state.hero.dust, dust); assert.equal(s.state.giants[ID].n, 1);
+  const w = await account(1), bag = JSON.stringify(w.state.bag), e = await begin(w); for (let k = 0; k < 9000 && !e.F.result; k++) e.advance({}); assert.equal(e.F.result, 'lose'); const b = await e.finish(); assert.ok(!b.won && !b.loot); assert.equal(JSON.stringify(w.state.bag), bag); assert.equal(w.state.giants[ID].lost, 1);
 });

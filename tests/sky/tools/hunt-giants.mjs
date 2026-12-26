@@ -22,11 +22,11 @@ export async function load(from = new URL('../../../web/sky/', import.meta.url).
     const pick = (...l) => l.find(id => hero.unlockAt(id) <= level && !h.skills.includes(id)); for (const l of [[21, 1, 16], [54, 29, 23, 19], [49, 23, 19], [1, 16, 23, 19]]) { const id = pick(...l, 1, 16, 19, 23); if (id) h.skills.push(id); }
     return hero.statsOf({ ...h, gear: G });
   }
-  function fight(id, kind, { seed = 1, above = 0, gear = 2, watch = null, most = 10800 } = {}) {
+  function fight(id, kind, { seed = 1, above = 0, gear = 2, watch = null, most = 10800, given = null } = {}) { // given: a fight that was opened elsewhere (with a ticket of the service)
     const { C, land: l } = place(id), g = C.guards.find(q => q.id === id), level = g.team[0][1], s = open.lairSpot(g), d = Math.hypot(g.stand.x - s.x, g.stand.z - s.z), k = 9 / d;
-    const p = Object.assign(sim.newRunner('me'), { x: s.x + (g.stand.x - s.x) * k, z: s.z + (g.stand.z - s.z) * k, y: g.stand.y, yaw: g.stand.yaw, ground: true });
+    const p = given ? given.F.player : Object.assign(sim.newRunner('me'), { x: s.x + (g.stand.x - s.x) * k, z: s.z + (g.stand.z - s.z) * k, y: g.stand.y, yaw: g.stand.yaw, ground: true });
     const setup = { version: version.HUNT_VERSION, map: C.seed, land: l, seed: seed * 7919 + 11, stats: stats(level + above, gear), charge: {}, animals: [{ id, species: id, boss: id, level, family: undefined }] };
-    const D = rec.beginOpen({ do: async () => ({}) }, { C, player: p, ticket: { hunt: 'h', at: 1760000000000, setup }, animals: [{ id, ...s }], at: 1760000000000 }), F = D.F, q = WHO[kind], rand = roll(seed * 104729 + 7), r = (a, b) => a + (b - a) * rand();
+    const D = given || rec.beginOpen({ do: async () => ({}) }, { C, player: p, ticket: { hunt: 'h', at: 1760000000000, setup }, animals: [{ id, ...s }], at: 1760000000000 }), F = D.F, q = WHO[kind], rand = roll(seed * 104729 + 7), r = (a, b) => a + (b - a) * rand();
     const seen = new Map(), out = { hits: {}, lost: 0, perfect: 0, phase: [0, 0, 0], two: 0, three: 0 }; let next = 0, grip = 0, way = null, till = 0, tried = 0, turnTo = rand() < .5 ? 1 : -1;
     const home = F.primary.home, ground = (x, z) => { const y = F.floor(x, z, p.y); return Number.isFinite(y) && Math.abs(y - p.y) < 1.2; };
     while (!F.result && F.frame < most) {
