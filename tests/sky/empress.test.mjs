@@ -130,3 +130,16 @@ test('a win counts once and the service plays the same fight, small ones and all
   const dust = s.state.hero.dust; assert.ok((await s.do('huntEnd', { ...sent, rid: 'again-1' })).again); assert.equal(s.state.hero.dust, dust); assert.equal(s.state.giants[ID].n, 1);
   const w = await account(1), bag = JSON.stringify(w.state.bag), e = await begin(w); for (let k = 0; k < 9000 && !e.F.result; k++) e.advance({}); assert.equal(e.F.result, 'lose'); const b = await e.finish(); assert.ok(!b.won && !b.loot); assert.equal(JSON.stringify(w.state.bag), bag); assert.equal(w.state.giants[ID].lost, 1);
 });
+
+test('the way to her terrace: from the camp to her floor over dry ground without one jump, with signs that point along it, a gate you fit through, and her page in the book', async () => {
+  const { makeCourse, TERRACE } = await import('../../web/sky/places/peak.js'), { createRace } = await import('../../web/sky/sim.js'), { giantsOf } = await import('../../web/sky/echo/dex.js'), book = await import('../../web/sky/echo/rules/giants.js');
+  const C = makeCourse({ level: 1 }); C.late(); const Y = C.empressWay, p = newRunner('me'), W = createRace({ seed: 1, level: 1, runners: [p], countdown: 0, course: C }), I = { x: 0, z: 0, jump: false, slide: false, use: false };
+  for (const back of [false, true]) {
+    const pts = back ? Y.pts.slice().reverse() : Y.pts; Object.assign(p, newRunner('me'), { x: pts[0][0], y: 1, z: pts[0][1] }); p.last = { x: p.x, y: p.y, z: p.z }; let low = 9, t = 0;
+    for (const [x, z] of pts.slice(1)) { let at = 0; while (Math.hypot(x - p.x, z - p.z) > 1) { const l = Math.hypot(x - p.x, z - p.z); I.x = (x - p.x) / l; I.z = (z - p.z) / l; W.step({ me: I }); W.ev.length = 0; C.tend(p); at += DT; low = Math.min(low, p.y); assert.ok(at < 6, `stuck at ${p.x.toFixed(1)} ${p.z.toFixed(1)} on the way to ${x} ${z}`); } t += at; }
+    assert.ok(low > -.6, 'never off the edge'); assert.ok(t < 60, 'under a minute: ' + t);
+  }
+  assert.ok(Math.hypot(Y.pts.at(-1)[0] - TERRACE.x, Y.pts.at(-1)[1] - TERRACE.z) < TERRACE.r); assert.ok(Y.signs.length >= 4);
+  for (const s of Y.signs) { const point = [-Math.cos(s.yaw), Math.sin(s.yaw)]; assert.ok(point[0] * Math.sin(s.go) + point[1] * Math.cos(s.go) > .6, 'the point of the board goes the way you go'); assert.ok(Y.pts.every(([x, z]) => Math.hypot(x - s.x, z - s.z) > 1.8)); }
+  const L = giantsOf(book, { giants: { empress: { met: 1, n: 0 } } }), q = L.find(g => g.id === ID); assert.equal(L.length, GIANTS.length + WILD_GIANTS.length); assert.equal(q.state, 1); assert.deepEqual(q.name, GIANT[ID].name); assert.equal(giantsOf(book, {}).find(g => g.id === ID).state, 0);
+});

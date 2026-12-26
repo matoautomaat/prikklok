@@ -317,3 +317,7 @@ export async function endHunt(x, { wildFor, engine, fresh, giantResult }) {
 export const newDepths = () => ({ best: 0, rooms: 0, gifts: [], run: null });
 export const showDepths = p => { const d = p.depths ?? newDepths(); if (!d.run) return d; const { fight: _, ...run } = d.run; return { ...d, run }; };
 export const isRoom = id => typeof id === 'string' && id.startsWith('deep-');
+// the Hundred Wicks (wicks_run.js), the same way
+export const newWicks = () => ({ v: 1, best: { depth: 0, kills: 0 }, prizes: [], run: null });
+export const showWicks = p => { const d = p.wicks ?? newWicks(); if (!d.run) return d; const { fight: _, ...run } = d.run; return { ...d, run }; };
+export const isWick = id => typeof id === 'string' && id.startsWith('wick-');
