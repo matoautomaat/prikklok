@@ -127,6 +127,14 @@ T('playing together: only who is signed in hears the name of today\'s channel, a
   await assert.rejects(both({ token: 'wrong', action: 'together' }), code('28000')); await assert.rejects(both({ token: 'fa', action: 'together' }), code('P0001')); assert.equal((await echo({ token: 'an', action: 'together' })).room, null); assert.equal(await count(), was);
 });
 
+T('who fights what: the animals of an open ticket of somebody else, and nothing about him', async () => {
+  const w = { id: 'meadow1.0.5', species: 'mosso', since: 1, until: 2 }, put = async (staff, near) => { await sql`insert into public.echo_players (staff_id, data) values (${staff}, ${sql.json({ near })}) on conflict (staff_id) do update set data = excluded.data, updated_at = now()`; };
+  const db = makeDb(sql), ask = (staff, ...ids) => db.tx(staff, t => t.running(ids)); await put(S.el, [{ id: 'open-1', animals: [w, { ...w, id: 'meadow1.1.5' }] }, { id: 'open-2', at: 1, out: { won: true } }]);
+  assert.deepEqual(await ask(S.di, w.id), [w]); assert.equal((await ask(S.di, w.id, 'meadow1.1.5', "x'; --")).length, 2); assert.deepEqual(await ask(S.di, 'meadow1.0.6'), []); assert.deepEqual(await ask(S.el, w.id), [], 'not your own');
+  await put(S.el, [{ id: 'open-1', animals: [w], out: { won: false } }]); assert.deepEqual(await ask(S.di, w.id), []); for (const odd of [null, {}, 'x', [{}], [{ animals: 'x' }], [null]]) { await put(S.el, odd); assert.deepEqual(await ask(S.di, w.id), []); }
+  await sql`delete from public.echo_players where staff_id in (${S.el}, ${S.di})`;
+});
+
 T('a whole visit gives the same answers on Postgres as in memory', async () => {
   const words = list => { const seen = new Map(); return JSON.parse(JSON.stringify(list).replace(/"(c\d+|d\d+|[0-9a-f]{8}-[0-9a-f-]{27})"/g, (m, id) => { if (!seen.has(id)) seen.set(id, `"#${seen.size}"`); return seen.get(id); })); };
   const A = player(memoryDb(), 'me'), B = player(makeDb(sql), S.an), t0 = performance.now(), b = await visit(B), took = (performance.now() - t0) / b.length, a = await visit(A);

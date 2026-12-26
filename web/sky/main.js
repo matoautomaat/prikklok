@@ -139,7 +139,7 @@ async function begin({ root, lang = 'en', me = {}, onExit = () => {}, opts = {},
   const homes = new Map((C.homes || []).map(h => [h.id, h])), met = new Map(), away = new Set(); let wilds = [], wildsKey = '', starters = [];
   function around() { // everybody who is out there now, and what you did to them
     if (parts.duel?.on || parts.combat?.on) return; // the one you just beat is still sitting there: it leaves when the fight is really over
-    if (!C.homes?.length || !store.state.started) { wilds = []; return; } const now = store.now(), s = store.state; let l = wildsAt(now, C.homes); for (const q of l) met.set(q.id, q);
+    if (!C.homes?.length || !store.state.started) { wilds = []; return; } const now = store.now(), s = store.state; let l = wildsAt(now, C.homes); l = parts.friends?.stay?.(l, now) ?? l; /* what a friend still fights stays */ for (const q of l) met.set(q.id, q);
     const h = s.hold; if (h && now < h.until && !l.some(q => q.id === h.id) && met.has(h.id)) l.push(met.get(h.id)); // the one that waits for you
     l = l.filter(q => !s.gone.includes(q.id) && !away.has(q.id)); for (const q of parts.tales?.foes ?? []) if (!s.gone.includes(q.id)) l.push(q); if (met.size > 400) met.clear(); const k = l.map(q => q.id).join(); if (k === wildsKey && parts.wild === G.toldWild && !parts.wild?.late) return; wildsKey = k; G.toldWild = parts.wild;
     for (const q of l) { const o = q.place ?? homes.get(q.home); q.x = o.x; q.y = o.y; q.z = o.z; } wilds = l; guard('wild', o => o.set(l));

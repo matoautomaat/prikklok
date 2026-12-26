@@ -7,7 +7,7 @@ import { GIANT, GIANTS, FIRST_FOUR, NEAR } from './giants.js';
 import { LIE, meetingStars } from './catch.js';
 import { isHard, heroOf, statsOf, reward } from './hero.js';
 import { shareOf, fallenXP, partOf, PART } from './mood.js';
-import { oneOf } from './wilds.js';
+import { oneOf, STILL } from './wilds.js';
 
 const no = code => { throw Object.assign(new Error(code), { code }); };
 // Leave room for the auth token, action, hunt UUID and request ID.
@@ -69,14 +69,22 @@ export const ALONE = { attack: 1.14, hp: 1.3 };
 export const aloneStats = s => ({ ...s, attack: Math.round(s.attack * ALONE.attack * 1000) / 1000, hp: Math.round(s.hp * ALONE.hp) });
 export const TICKET = 180000, NEAR_MAX = 4;
 const AGAIN = 60000, EARLY = 300; // so long the same question gets the same ticket; the clock of a phone may be a little behind
-export function readyHunt(x, { wildFor, engine }) {
+// TOGETHER: an animal whose visit is over, while somebody else is still fighting it. Who joins him may fight it too. Nothing a page says counts for this:
+// the ticket of the other one lies here, made by this service when the animal was there, and the animal is taken from it. Never one of a tale, that is his own.
+async function stillFought(x, ids) {
+  const l = ids.length && x.t.running ? await x.t.running(ids) : [], out = new Map();
+  for (const w of l) if (ids.includes(w?.id) && !w.tale && !w.boss && Object.hasOwn(BY_ID, w.species) && x.now >= w.since && x.now < w.until + STILL) out.set(w.id, w);
+  return out;
+}
+export async function readyHunt(x, { wildFor, engine }) {
   const { p, now, args: { land, version, map, ids } } = x;
   if (!engine?.open) no('locked');
   if (version !== engine.version || !Number.isSafeInteger(map)) no('old');
   if (typeof land !== 'string' || land.length > 20 || !Array.isArray(ids) || !ids.length || ids.length > NEAR_MAX || new Set(ids).size !== ids.length || ids.some(i => typeof i !== 'string' || i.length > 60)) no('bad');
   const big = Object.hasOwn(GIANT, ids[0]) ? giantFor(p, ids[0], now, engine) : null; // GIANT: in its lair, alone
   if (big && (ids.length > 1 || land !== (GIANT[big.id].land || 'peak'))) no('bad'); // BELLHART: it lives somewhere else
-  const animals = big ? [big] : ids.map(id => wildFor(p, id, now)).filter(w => w && !p.gone.includes(w.id)).map(w => ({ ...w, family: BY_ID[w.species].family, capturable: false }));
+  const here = big ? [] : ids.map(id => wildFor(p, id, now)), late = big ? null : await stillFought(x, ids.filter((id, i) => !here[i] && !p.gone.includes(id)));
+  const animals = big ? [big] : here.map((w, i) => w ?? late.get(ids[i])).filter(w => w && !p.gone.includes(w.id)).map(w => ({ ...w, family: BY_ID[w.species].family, capturable: false }));
   if (!animals.length) no('gone');
   if (animals.some(w => w.home !== animals[0].home) || new Set(animals.map(w => oneOf(w.id))).size < animals.length) no('bad'); // BUSY: never the same animal twice in one fight
   const hero = p.hero ??= heroOf(p), stats = aloneStats(statsOf(hero)), companions = NOBODY;
@@ -85,12 +93,12 @@ export function readyHunt(x, { wildFor, engine }) {
   if (!h) {
     const seed = Math.floor(x.roll() * 4294967296) >>> 0;
     let id = 'open-' + now.toString(36) + '-' + seed.toString(36); while (p.near?.some(q => q.id === id)) id += 'b'; // two questions in one moment
-    h = { id, at: now, land, version, map, seed, stats, companions, animals };
+    h = { id, at: now, land, version, map, seed, stats, companions, animals, ...(late?.size ? { late: [...late.keys()] } : {}) }; // late: they were given because of a friend
     const list = [...(p.near || []), h], done = list.filter(q => q.out).slice(-NEAR_MAX);
     p.near = [...done, ...list.filter(q => !q.out).slice(-NEAR_MAX - 2)];
   }
   x.part('hero', 'charge');
-  const { id: hunt, at, ...setup } = h;
+  const { id: hunt, at, late: _, ...setup } = h;
   return { hunt, ready: true, at, setup };
 }
 // GIANT: one of the five, for somebody who stands in its lair. `engine.bosses`: false = none in real time, a list = only these.
@@ -130,7 +138,7 @@ async function endOpen(x, h, { wildFor, engine, fresh, giantResult }) {
   const asked = open.animals.map(a => a?.id).filter(id => id !== 'echo');
   if (!asked.length || asked.some(id => !h.animals.some(w => w.id === id))) no('bad');
   const big = h.animals[0].boss; // GIANT
-  if (!big && asked.some(id => p.gone.includes(id) || h.dead?.includes(id) || !wildFor(p, id, open.at))) no('gone');
+  if (!big && asked.some(id => p.gone.includes(id) || h.dead?.includes(id) || !h.late?.includes(id) && !wildFor(p, id, open.at))) no('gone');
   const first = h.animals.find(w => w.id === asked[0]), out = { hunt, wild: first.id, species: first.species };
   let r;
   if (big && h.version !== engine.version) return close({ hunt, won: false, how: 'old' }); // GIANT: it opens doors, so it has to be seen
