@@ -24,7 +24,7 @@ export function builder() {
     for (let k = 0; k < 3; k++) { if (p[k] < box_[k]) box_[k] = p[k]; if (p[k] > box_[k + 3]) box_[k + 3] = p[k]; } return P.length / 3 - 1;
   };
   const m = {
-    parts, open: false, own: false, core: null, get tris() { return I.length / 3; }, get corners() { return P.length / 3; },
+    parts, roof: null, open: false, own: false, core: null, get tris() { return I.length / 3; }, get corners() { return P.length / 3; },
     piece(name, rank = 0, anchor = [0, 0, 0], time = null) { id = name; at = anchor; b = time ? [time.t0, time.sec, time.burst ? 1 : 0] : birth(name, clamp(rank)); box_ = (parts[id] ||= { box: [1e9, 1e9, 1e9, -1e9, -1e9, -1e9] }).box; return m; },
     ink(f) { ink = f; return m; }, fx(g = 0, d = 0, k = 'ice') { glow = g; deep = d; kind = KIND[k]; return m; },
     // a sheet; its front is where u x v points
@@ -66,19 +66,22 @@ export function builder() {
     eave(name, { x = 0, z = 0, ix, iz, ox, oz, y0, y1, lift = 1, n = 7, nv = 3, thick = .28, r0 = 0, r1 = 1, feathers = true, sides = 'fkrl', fl = .9, sweep = 1.8 }) {
       const Y = (u, w) => y0 + (y1 - y0) * (1 - w) ** sweep + lift * abs(u) ** 4 * w * w, up = (u, w) => 1 + .05 * abs(u) ** 5 * w;
       const S = { f: (u, w) => [x + u * mix(ix, ox, w) * up(u, w), Y(u, w), z + mix(iz, oz, w) * up(u, w)], k: (u, w) => [x - u * mix(ix, ox, w) * up(u, w), Y(u, w), z - mix(iz, oz, w) * up(u, w)], r: (u, w) => [x + mix(ix, ox, w) * up(u, w), Y(u, w), z - u * mix(iz, oz, w) * up(u, w)], l: (u, w) => [x - mix(ix, ox, w) * up(u, w), Y(u, w), z + u * mix(iz, oz, w) * up(u, w)] };
+      const { top_, edge_, under_ } = m.dress(), long = hypot(max(ox - ix, oz - iz), y1 - y0);
       for (const s of sides) { const f = S[s], L = s === 'f' || s === 'k' ? ox : oz, k = max(3, Math.round(n * L / max(ox, oz))), yaw = { f: 0, k: PI, r: PI / 2, l: -PI / 2 }[s];
         for (let i = 0; i < k; i++) { const a = i / k * 2 - 1, b_ = (i + 1) / k * 2 - 1, mid = (a + b_) / 2, top = f(mid, 0); m.piece(name, mix(r0, r1, abs(mid) * .8 + .1), top);
-          m.grid(1, nv, (u, w) => f(mix(a, b_, u), w), { flip: true, uv: (u, w) => [mix(a, b_, u) * k / 2, w] }); const e = u => f(mix(a, b_, u), 1), low = u => { const q = e(u); return [q[0], q[1] - thick, q[2]]; }, back = u => { const q = f(mix(a, b_, u), .12); return [q[0], min(q[1] - thick, y0 + thick * .4), q[2]]; };
-          m.grid(1, 1, (u, w) => between(low(u), e(u), w)); m.grid(1, 1, (u, w) => between(low(u), back(u), w), { flip: true });
+          top_(); m.grid(1, nv, (u, w) => f(mix(a, b_, u), w), { flip: true, uv: (u, w) => [mix(a, b_, u) * L, -w * long] }); edge_(); const e = u => f(mix(a, b_, u), 1), low = u => { const q = e(u); return [q[0], q[1] - thick, q[2]]; }, back = u => { const q = f(mix(a, b_, u), .12); return [q[0], min(q[1] - thick, y0 + thick * .4), q[2]]; };
+          m.grid(1, 1, (u, w) => between(low(u), e(u), w)); under_(); m.grid(1, 1, (u, w) => between(low(u), back(u), w), { flip: true }); edge_();
           if (feathers) for (const [o, g, d] of [[.27, 1, 0], [.76, .92, .07]]) { const p = e(o); m.feather([p[0], p[1] - d - .02, p[2]], yaw + mid * .22, fl * g, L * 2 / k * .62, { rise: -.42, curl: .5 }); } } }
       // the four ridges, ending in a curl
       for (const [a, b_] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { if (!sides.includes(b_ > 0 ? 'f' : 'k') || !sides.includes(a > 0 ? 'r' : 'l')) continue; m.piece(name, mix(r0, r1, .95), [x + a * ix, y1, z + b_ * iz]); m.tube(4, t => { const w = min(1, t / .86), q = [x + a * mix(ix, ox, w) * up(1, w), Y(1, w) + .1, z + b_ * mix(iz, oz, w) * up(1, w)], e = max(0, t - .86) / .14; return [q[0] + a * e * .5, q[1] + e * e * .75, q[2] + b_ * e * .5]; }, t => mix(.2, t > .9 ? .05 : .13, t), 7); }
       return m;
     },
+    dress() { const on = (c, g, d, n) => () => { if (!m.roof) return; ink = c; m.fx(g, d, n); }; return m.roof ? { top_: on(m.roof.top, 0, .1, 'feather'), edge_: on(m.roof.edge, 0, 0), under_: on(m.roof.under, m.roof.warm || 0, .35) } : { top_() {}, edge_() {}, under_() {} }; },
     // the same over a round or a star of c corners
     round(name, { x = 0, z = 0, c = 6, ri, ro, y0, y1, lift = .6, n = 4, nv = 3, thick = .2, r0 = 0, r1 = 1, feathers = true, turn = 0, fl = .6, sweep = 1.8 }) {
       const all = c * n, near = a => { const q = ((a - turn) / TAU * c % 1 + 1) % 1; return abs(q - .5) * 2; }, R = (a, w) => mix(ri, ro, w) * mix(1, 1 / cos((near(a) ** 1) * PI / c) * cos(PI / c), .8) * (1 + .1 * near(a) ** 6 * w), f = (a, w) => [x + sin(a) * R(a, w), y0 + (y1 - y0) * (1 - w) ** sweep + lift * near(a) ** 5 * w * w, z + cos(a) * R(a, w)];
-      for (let i = 0; i < all; i++) { const a = turn + i / all * TAU, b_ = turn + (i + 1) / all * TAU, mid = (a + b_) / 2; m.piece(name, mix(r0, r1, (1 - abs(((mid / TAU + .5) % 1 + 1) % 1 - .5) * 2) * .7 + .1), f(mid, 0)); m.grid(1, nv, (u, w) => f(mix(a, b_, u), w), { flip: true }); const e = u => f(mix(a, b_, u), 1), low = u => { const q = e(u); return [q[0], q[1] - thick, q[2]]; }, back = u => { const q = f(mix(a, b_, u), .1); return [q[0], y0 - thick * .2, q[2]]; }; m.grid(1, 1, (u, w) => between(low(u), e(u), w)); m.grid(1, 1, (u, w) => between(low(u), back(u), w), { flip: true }); if (feathers) { const p = e(.5); m.feather([p[0], p[1] - .03, p[2]], mid, fl, TAU * ro / all * .95, { rise: -.42, curl: .5 }); } }
+      const { top_, edge_, under_ } = m.dress(), long = hypot(ro - ri, y1 - y0);
+      for (let i = 0; i < all; i++) { const a = turn + i / all * TAU, b_ = turn + (i + 1) / all * TAU, mid = (a + b_) / 2; m.piece(name, mix(r0, r1, (1 - abs(((mid / TAU + .5) % 1 + 1) % 1 - .5) * 2) * .7 + .1), f(mid, 0)); top_(); m.grid(1, nv, (u, w) => f(mix(a, b_, u), w), { flip: true, uv: (u, w) => [mix(a, b_, u) * ro, -w * long] }); edge_(); const e = u => f(mix(a, b_, u), 1), low = u => { const q = e(u); return [q[0], q[1] - thick, q[2]]; }, back = u => { const q = f(mix(a, b_, u), .1); return [q[0], y0 - thick * .2, q[2]]; }; m.grid(1, 1, (u, w) => between(low(u), e(u), w)); under_(); m.grid(1, 1, (u, w) => between(low(u), back(u), w), { flip: true }); edge_(); if (feathers) { const p = e(.5); m.feather([p[0], p[1] - .03, p[2]], mid, fl, TAU * ro / all * .95, { rise: -.42, curl: .5 }); } }
       return m;
     },
     // a round stick along a line; it keeps its sides turned the same way
@@ -97,7 +100,7 @@ export function builder() {
       const n3 = I.length / 3, when = new Float32Array(n3), order = Array.from({ length: n3 }, (_, i) => i); for (let i = 0; i < n3; i++) when[i] = B[I[i * 3] * 3]; order.sort((a, b_) => when[a] - when[b_] || a - b_); { const J = I.slice(); order.forEach((from, to) => { for (let k = 0; k < 3; k++) I[to * 3 + k] = J[from * 3 + k]; }); } // in the order in which they are born: what is not there yet is not asked of the card at all
       const g = new THREE.BufferGeometry(), n = P.length / 3, i8 = new Int8Array(n * 4), c8 = new Uint8Array(n * 4), f8 = new Uint8Array(n * 4); for (let i = 0; i < n; i++) { for (let k = 0; k < 3; k++) { i8[i * 4 + k] = N[i * 3 + k] * 127; c8[i * 4 + k] = clamp(C[i * 3 + k]) ** 2.2 * 255; } c8[i * 4 + 3] = 255; f8[i * 4] = clamp(F[i * 2]) * 255; f8[i * 4 + 1] = clamp(F[i * 2 + 1]) * 255; f8[i * 4 + 2] = O[i] * 255; f8[i * 4 + 3] = W[i] * 85; }
       g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(P), 3)); g.setAttribute('normal', new THREE.BufferAttribute(i8, 4, true)); g.setAttribute('color', new THREE.BufferAttribute(c8, 4, true)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(U), 2)); g.setAttribute('aAnchor', new THREE.BufferAttribute(new Float32Array(A), 3)); g.setAttribute('aBirth', new THREE.BufferAttribute(new Float32Array(B), 3)); g.setAttribute('aFx', new THREE.BufferAttribute(f8, 4, true));
-      g.setIndex(new THREE.BufferAttribute(n > 65535 ? new Uint32Array(I) : new Uint16Array(I), 1)); g.userData.lite = { full: I.length, forms: [] }; g.userData.when = order.map(i => when[i]); g.userData.parts = parts; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 22, 0), 40); g.name = name; return g;
+      g.setIndex(new THREE.BufferAttribute(n > 65535 ? new Uint32Array(I) : new Uint16Array(I), 1)); g.userData.lite = { full: I.length, forms: [] }; g.userData.when = order.map(i => when[i]); g.userData.order = order; g.userData.parts = parts; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 22, 0), 40); g.name = name; return g;
     },
   };
   return m;

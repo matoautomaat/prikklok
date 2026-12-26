@@ -10,7 +10,7 @@ export function createSnow(X) {
   if (HERE[land]) import('./snow/marks.js').then(m => { if (!gone) M = m.createMarks(X, { land, state }); }).catch(() => {});
   return {
     get near() { return R?.near ?? null; }, get view() { return R?.view ?? null; }, get run() { return !!R?.run; }, get her() { return !!R?.her; }, get level() { return R?.level ?? 0; }, get conductor() { return R; },
-    holds: () => land === 'peak' && (state().key === 1 || !!R?.calm), /* and until you have left the yard with her */ fell(r) { left = r; R?.fell(r); }, stop() { R?.stop(); },
+    holds: () => land === 'peak' && (state().key === 1 || !!R?.calm), /* and until you have left the yard with her */ fell(r) { left = r; R?.fell(r); }, stop() { R?.stop(); }, late(dt) { R?.late?.(dt); },
     update(dt) { if (!R && !coming && (wait -= dt) <= 0) { wait = .5; if (wanted()) fetchIt(); } R?.update(dt); },
     dispose() { gone = true; R?.dispose(); M?.dispose(); },
   };

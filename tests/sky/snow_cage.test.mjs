@@ -34,7 +34,8 @@ test('before the key nothing of ours stands in the yard; after it goes away noth
   G.set({ key: 0 }); assert.equal(C.solids.length, before); G.set({ key: 1 }); G.dispose(); assert.equal(C.solids.length, before); assert.equal(scene.children.length, 0); G.update(.05); G.dispose();
 });
 test('opening: done after the turn of the key, the cage stays open; thrown away in the middle it still answers', async () => {
-  const C = peak(), K = partOf(C, { me: { x: LEDGE.x, y: LEDGE.y, z: LEDGE.z } }), G = createCage(K); G.set({ key: 1 }); let ok = false; const p = G.unlock().then(() => { ok = true; }); for (let i = 0; i < 80; i++) G.update(.05); await p; assert.ok(ok); assert.equal(G.near, null); G.set({ key: 2, held: false, open: true }); assert.equal(G.near, null); assert.ok(G.at.y > FLOOR.y - .2 && G.at.y < FLOOR.y + .3); G.dispose();
+  const C = peak(), K = partOf(C, { me: { x: LEDGE.x, y: LEDGE.y, z: LEDGE.z } }), G = createCage(K); G.set({ key: 1 }); let ok = false; const p = G.unlock().then(() => { ok = true; }); for (let i = 0; i < 80; i++) G.update(.05); await p; assert.ok(ok); assert.equal(G.near, null); G.set({ key: 2, held: false, open: true }); assert.equal(G.near, null); assert.ok(G.at.y > FLOOR.y - .2 && G.at.y < FLOOR.y + .3);
+  let down = false, top = 0; const c = G.carry().then(() => { down = true; }); for (let i = 0; i < 30; i++) { const y = G.down.y; G.update(.05); top = Math.max(top, G.down.y - y); } await c; assert.ok(down && hypot(G.down.x + 68, G.down.z + 14) < .01 && Math.abs(G.down.y) < .01, JSON.stringify(G.down)); assert.ok(top < .3); G.dispose();
   const Q = createCage(partOf(peak())); Q.set({ key: 1 }); const q = Q.unlock(); Q.dispose(); await q;
 });
 test('the headland: from the grass to the open place and once round behind the drifts, without a gap', () => {

@@ -47,11 +47,12 @@ export function makeCourse({ level = 2 } = {}) {
   Object.assign(C, { seed: WORLD, open: true, live: ['./echo/skerry.js', 'createSkerry'], texts: TEXTS, homes: [], finds: [], stones: [], perches: [], spots: [], wonders: [], trails: [], guards: [], cats: [], treasures: [] });
   // ---- the ground: one lawn as wide as the turtle, and Coral Beach beside it; the three humps of the giant are the only hills of the kit, all else is heightOf
   const g = K.land({ x: 0, y: 0, z: 0, blobs: widen([...lawn(TURTLE.size).map(([x, z, r]) => [x + TURTLE.x, z + TURTLE.z, r]), [-86, 24, 19], [-102, 10, 18], [-68, 26, 16]]), h: 7, ragged: .5, hills: ROCKS.map(q => [q.x, q.z, q.r, HUMP.h]) }); g.area = 'sk_wharf';
+  g.vast = true; // near and far form for each piece of 24 m (nature.js)
   { const humps = g.top; g.top = (x, z) => (x > DEN.x - 20 && x < DEN.x + 20 && z > DEN.z - 20 && z < DEN.z + 20 ? humps(x, z) : 0) + heightOf(x, z); } dig(g);
   const at = (x, z) => g.top(x, z); C.ground = at; Object.assign(C, { toneAt, tones: TONES, fields: FIELDS });
   for (const [x, z, r] of POOLS) K.water(x, -.4, z, [[0, 0, r]]);
   K.water(0, -.5, 0, SEA.map(([x, z]) => [x, z, 6])); K.water(0, -.42, 0, LAGOON);
-  C.bare = [{ x: -54 + SX, z: -43 + SZ, r: 17.5 }]; // no grass and no flowers where the palace of ice comes up (echo/snow/places.js H)
+  C.bare = [{ x: -54 + SX, z: -38 + SZ, r: 23 }]; // no grass, flowers or stones where the palace of ice comes up (echo/snow/places.js H)
   C.shore = [{ x: 0, y: 0, z: 0, blobs: [[DEN.x, DEN.z, 16.5], [DEN.x - 9, DEN.z - 5, 13], [DEN.x + 9, DEN.z - 5, 13], [DEN.x - 5, DEN.z + 8, 10], [DEN.x + 7, DEN.z + 7, 11], // sand without grass: where the sea was,
     [160, 38, 9], [178, 40, 9], [168, 24, 7], [192, 34, 8], // by the boats,
     [-90, 22, 15], [-72, 10, 13], [-88, -8, 17], [-112, -8, 15], [-124, -30, 19], [-104, -34, 16], [-84, -30, 15], [-70, -20, 13], [-108, -54, 15], [-88, -52, 13], [-68, -42, 12], // in the dunes,
@@ -75,7 +76,7 @@ export function makeCourse({ level = 2 } = {}) {
   layBeach(K, C, at);
 
   // ---- where you begin, and where you stand again after a fall
-  C.start = { x: WX, y: 0, z: 40 + WZ, yaw: PI }; C.jetty = { x: WX, y: 0, z: 52 + WZ, yaw: 0 }; harbour(C, 'skerry'); turtle(C, TURTLE);
+  C.start = { x: WX, y: 0, z: 40 + WZ, yaw: PI }; C.jetty = { x: WX, y: 0, z: 52 + WZ, yaw: 0 }; { const H = harbour(C, 'skerry'); for (const q of [H, H.gate, H.ship, ...H.signs]) { q.x += WX; q.z += WZ; } for (const q of [H, H.gate, H.ship]) q.z += 2; } turtle(C, TURTLE);
   for (const [x, z] of [[WX, 40 + WZ], [88, -39], [35, -26], [-24, 41], [-117, -32], [-102, -95], [-65, -152], [-10, -188], [61, -226], [112, -180], [174, -180], [240, -152], [268, -88], [219, 10], [80, -61.5]]) K.checkpoint({ x, y: at(x, z), z, hx: 3, hz: 3 });
   const MOOD = { sk_wharf: 'meadow', sk_salt: 'salt', sk_beach: 'meadow', sk_dunes: 'dune', sk_pines: 'pine', sk_snow: 'snow', sk_rime: 'rime', sk_shore: 'basalt', sk_stones: 'basalt', sk_cliffs: 'windy', sk_pools: 'mist', sk_lamp: 'heath' };
   // old saves (places/big.js, settle): who stood on a piece of the old coast stands on the same piece again
