@@ -261,7 +261,7 @@ export function createHunt(context) {
   }
   function drift() { // one step of that
     const g = F.enemies.find(e => e.dummy); g.x = p.x + 9; g.z = p.z; g.y = p.y - 60; g.hp = g.max; F.result = null;
-    const go = loose.dodge && Math.hypot(p.vx, p.vz) > 1 ? { x: p.vx / Math.hypot(p.vx, p.vz), z: p.vz / Math.hypot(p.vx, p.vz) } : null; // where you run
+    const v = Math.hypot(p.vx, p.vz), go = !loose.dodge ? null : v > 1 ? { x: p.vx / v, z: p.vz / v } : { x: Math.sin(p.yaw), z: Math.cos(p.yaw) }; // STRAIGHT: where you run, and standing still the way you look. Without it the dodge went away from the body of nobody at your side
     F.step({ attack: loose.press, dodge: loose.dodge, ...go, assist: 0 }); loose.press = loose.dodge = false; loose.left -= 1 / 60;
     for (const e of F.events) if (e.to !== g) events.push(e);
     const out = F.result; F.result = loose.how || null; // the farewell of the last one still plays (view_win.js)
