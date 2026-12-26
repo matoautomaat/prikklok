@@ -71,6 +71,8 @@ export const FORCE = { cut: .6, crowd: .9, soon: 1.6, claws: 1.7, basic: 2.4, me
 export const forceOf = id => (SPELLS[id] ? FORCE[classOf(id)] : 1);
 // up: what you improved about this one spell, { need: times (.8 fills faster), store: uses that can wait }. It stands in stats.up[id]; without it: as above
 export const needOf = (id, cdr = 0, up = null) => Math.round((SPELLS[id]?.need ?? CHARGE[classOf(id)].need) * (up?.need ?? 1) * (1 - Math.min(.4, cdr) / 2) * 10) / 10;
+export const CHARGES = 3; // CHARGES: what an ultimate needs comes in three equal parts, that you see fill one after the other. The whole stays the same
+export const chargesIn = (id, points, need) => (classOf(id) === 'ultimate' ? Math.max(0, Math.min(CHARGES, Math.floor(points / need * CHARGES + 1e-6))) : 0);
 export const storeOf = (id, up = null) => up?.store ?? CHARGE[classOf(id)].store;
 
 // An older spell plays as its first follower, or as the second when that one is in the set already. Saves keep the old number.
@@ -194,7 +196,7 @@ export const BRANCHES = [
   { id: 'guard', spec: 2, spells: [23, 29, 50, 59], gifts: ['tough', 'stand', 'arm', 'thick'] },
   { id: 'shade', spec: 3, spells: [16, 42, 45, 54, 57], gifts: ['eye', 'gap', 'string', 'calm'] },
   { id: 'wind', spec: 4, spells: [19, 9, 20, 28, 33, 47, 56], gifts: ['feet', 'start'] },
-  { id: 'life', spec: 5, spells: [25, 43, 46, 53, 55], gifts: ['skin', 'long', 'drink'] },
+  { id: 'life', spec: 5, spells: [25, 43, 46, 53, 55, 61], gifts: ['skin', 'long', 'drink'] },
 ];
 // what one rank adds. kinds: only with these weapons. shield: only with a shield on your arm
 export const GIFTS = {
@@ -237,7 +239,7 @@ export const wants = before;
 // In a fight it stands in stats.up[id] = { need, store, added }.
 export const UP = /^([1-9][0-9]?)([cfe])$/, FAST = [1, .9, .8, .7], MOST_USES = { basic: 4, medium: 4, ultimate: 4 }, ELEMENTS = ['fire', 'lightning'];
 // The spells that can carry one: what strikes under its own number, and the shield of light. A spell that has that element itself has only the other.
-const CARRIES = { fire: [23, 1, 15, 21, 42, 43, 29, 19, 37, 47, 48, 49, 50, 51, 53, 54, 57, 58, 59], lightning: [23, 38, 39, 8, 15, 21, 42, 43, 29, 19, 37, 47, 48, 49, 50, 51, 53, 54, 57, 59, 60] };
+const CARRIES = { fire: [23, 1, 15, 21, 42, 43, 29, 19, 37, 47, 48, 49, 50, 51, 53, 54, 57, 58, 59, 61], lightning: [23, 38, 39, 8, 15, 21, 42, 43, 29, 19, 37, 47, 48, 49, 50, 51, 53, 54, 57, 59, 60, 61] };
 export const elementsOf = id => ELEMENTS.filter(k => CARRIES[k].includes(+id));
 export const topUp = (id, line) => (line === 'c' ? MOST_USES[classOf(id)] - storeOf(id) : line === 'f' ? FAST.length - 1 : elementsOf(id).length ? 1 : 0); // steps you can buy
 export function upsOf(h, ids) {
