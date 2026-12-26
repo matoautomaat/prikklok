@@ -59,7 +59,7 @@ export function createRun(X, { land, busy, state, eira = her, filmOf = film_ }) 
   // ------------------------------------------------------------ one button at a time
   const N = {}; function offer(id, q, r, icon, label, name, use, up = 1.7) { const d = away(q); if (d > r || abs((q.y ?? me.y) - me.y) > up || near && near.d <= d) return; near = Object.assign(N, { id, d, soft: id.startsWith('talk_'), x: q.x, y: q.y ?? me.y, z: q.z, icon, label, name, use: () => { if (doing || busy()) return; doing = true; Promise.resolve(use()).catch(e => console.warn('sky: snow', e?.message)).finally(() => { doing = false; }); } }); }
   const who = () => word(isStanding(state(), now()) ? 'name' : state().e ? 'girl_name' : 'cage_name'), sorry = r => ui.say(X.t(['slow', 'network'].includes(r.why) ? 'say.offline' : 'say.later'), { icon: 'offline' });
-  const lines = async (B, l) => { for (const k of l) { if (gone) return; await K.say(B, k); } };
+  const lines = async (B, l) => { for (const k of l) { for (let i = 0; i < 40 && title && !gone; i++) await nap(.1); if (gone) return; await K.say(B, k); } };
   async function along(f) { f.held = false; const yes = await K.ask(f.B, f.k === 'e' ? 'free_3' : 'pal_feather', ['b_follow', 'b_wait']); if (yes === false) { f.held = spot(f); f.follow.hold(f.held); } }
   const chat = { t: -1, i: 0 }; // what she remembers of her home, while you walk: at 0, 20 and 45 s; the place itself after 90 s
   function memories(f, s, dt, still) {
@@ -69,7 +69,7 @@ export function createRun(X, { land, busy, state, eira = her, filmOf = film_ }) 
   }
   const goal = s => { tell(s.n + '.m'); tell('home'); note('goal_2', 'home'); };
   let quiet = 0, zone = null, title = 3.4; // the name of the area stands in the picture for a moment: nobody speaks through it
-  function named(dt) { const a = C.areaAt?.(me.x, me.z); if (a && a !== zone) { zone = a; title = 3.4; } else title = max(0, title - dt); }
+  function named(dt) { const a = C.areaAt?.(me.x, me.z); if (a && a !== zone && p.ground !== false) { zone = a; title = 3.4; } else title = max(0, title - dt); }
   function company(f, s) { // a word with who walks along: only when you stand still, and behind everything else (main.js: soft), or you could never sail with her
     if (quiet < 1 || near && !near.soft || s[f.k] !== 1 || f.mode !== 'follow' || !f.B || f.bye) return;
     offer('talk_' + f.k, f.held || spot(f), 2.3, 'person', X.t('tl.talk'), f.k === 'e' ? who() : '', async () => { const yes = await K.ask(f.B, f.k === 'e' ? 'home_' + (chat.i % 3 + 1) : 'pal_pop', [f.held ? 'b_follow' : 'b_wait', 'b_again']); if (yes === true) { f.held = f.held ? false : spot(f); f.follow.hold(f.held || null); } else if (yes === false) { await lines(f.B, f.k === 'e' ? ['home_1', 'home_2', 'home_3'] : ['pal_feather']); if (f.k === 'e') goal(s); } });

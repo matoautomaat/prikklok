@@ -7,7 +7,7 @@ import { turtle, lawn } from './turtle.js';
 import { harbour } from './harbour.js';
 import { HUMP, HUMPS } from '../combat/rt_skerrok.js';
 import { BEACH_TEXTS, dig, layBeach, widen } from './skerry_beach.js'; // Coral Beach, in the south-west
-import { layBay } from './skerry_bay.js'; // the round water of the Rime Flats, in the north-west
+import { layBay, wet as inBay } from './skerry_bay.js'; // the round water of the Rime Flats, in the north-west
 import { GIANT } from '../echo/rules/giants.js';
 
 const { PI, hypot, atan2 } = Math;
@@ -41,7 +41,7 @@ export function makeCourse({ level = 2 } = {}) {
   for (const [x, z] of [[-8, 34], [5, 34], [-34, 26], [30, 30], [-50, 14], [44, 19]]) K.decor('flowers', x, at(x, z), z, x, 1);
   for (const [x, z, hx, hz, h] of [[-7, 45, 1.2, .8, .9], [8.4, 44.6, 1.5, .9, .8]]) K.box(x, h, z, hx, hz, { ...none, h: h + .3, name: 'crate' });
 
-  layBeach(K, C, at);
+  layBeach(K, C, at); { const sea = C.bay; C.bay = (x, z) => sea(x, z) || inBay(x, z); } // two seas: the beach and the bay of the ice palace
 
   // ---- where you begin, and where you stand again after a fall
   C.start = { x: 0, y: 0, z: 40, yaw: PI }; C.jetty = { x: 0, y: 0, z: 50, yaw: 0 }; harbour(C, 'skerry'); turtle(C, { x: 0, y: 0, z: 0, size: 1, yaw: 0 });
