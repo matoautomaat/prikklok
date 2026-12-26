@@ -50,8 +50,9 @@ export const MOST = { nian: .34, donderwiek: .34, ashyoke: .34 };
 export const mostBy = (F, e) => e.life === undefined && MOST[e.boss] ? MOST[e.boss] * F.hero.max : Infinity;
 // The small ones of Lantern Deep fight with the same new blows (rt_mountain.js), and take as much of you as they did before.
 const SMALL = { krakel: .55, diepbek: .55, holle: .6 }; // MOUNTAIN
+const LORDS = { knell: .5, ozmarel: .7, vhorrak: .5, vesper: .4 }; // in the open, without the gifts of a run, as hard as the other giants (measured with one and the same clumsy player)
 export function weightOf(F, e) {
-  if (e.demon) return 1; // WICKS
+  if (e.demon) return F.horde?.keep ? theirs(F, e) * (LORDS[e.species] || 1) : 1; // WICKS; in the open castle your level counts
   const deep = e.life !== undefined; // a room of Lantern Deep
   if (e.boss && !deep) { const k = HARDER.giant[e.boss] || 1; return (Array.isArray(k) ? k[e.phase - 1] : k) * theirs(F, e); } // PERIL: one number, or one for each act: the first teaches
   if (e.boss) return SMALL[e.boss] || 1; // MOUNTAIN

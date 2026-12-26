@@ -15,7 +15,7 @@ export const GAP = {
   soft: [1, .9, .8, .7, .55, .45, .35, .28, .2, .15, .1, .07], none: .04, hurt: .02, // what its blows do: 0 to 11 below, from 12 below, more for each level above
   giant: { weak: .05, most: 2, strong: .035, least: .6, soft: .035, low: .3, hurt: .03, high: 1.4 },
 };
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), other = (F, e) => F.stage || e.helper || e.dummy || e.drill || e.demon || e.life !== undefined || !(F.stats.level > 0);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), other = (F, e) => F.stage || e.helper || e.dummy || e.drill || e.demon && !F.horde?.keep || e.life !== undefined || !(F.stats.level > 0);
 export const gapOf = (F, e) => other(F, e) ? null : Math.round(e.level - F.stats.level);
 const above = (F, g) => Math.max(0, Math.min(GAP.top, g) - GAP.gentle * clamp((GAP.grown - F.stats.level) / (GAP.grown - 1), 0, 1));
 // -> k: times what your blow does, least: at least this share of its life for a real blow (no burning, no echo), most: no blow takes more than this share

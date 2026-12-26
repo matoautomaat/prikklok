@@ -110,3 +110,17 @@ test('a lord on the real ground is paid once by the real service, and a win with
   const won = await go(false); assert.equal(won.F.result, 'win'); assert.ok(won.out.won && won.out.first && won.out.heroXP > 0 && won.out.core > 0, JSON.stringify(won.out)); assert.equal(won.me.giants.knell.n, 1); assert.ok(won.me.hero.wins === 100);
   const no = await go(true); assert.equal(no.F.result, 'win'); assert.equal(no.out.code, 'bad'); assert.equal(no.me.giants.knell.n, 0); assert.equal(no.me.hero.xp, no.xp);
 });
+test('the lava in a fight takes a third of your life, never the last bit, and brings you back; the same again gives the same', async () => {
+  const { makeCourse } = await import('../../web/sky/places/castle.js'), C = makeCourse(), { YARDS } = await import('../../web/sky/echo/rules/keep_places.js'), y = YARDS[0], l = PAGE.foesAt(T0, 'castle').filter(w => w.home === y.id);
+  const once = low => {
+    const { F, advance } = fightPath(C, openSetup(C, { version: HUNT_VERSION, map: C.seed, seed: 5, land: 'castle', animals: l, stats: { level: 45, hp: 900, attack: 1, crit: 0, critDamage: 1.5, skills: [1], ranks: {} } }, { at: T0, start: { x: y.x, y: y.y, z: y.z + 4, yaw: 0 }, animals: l.map(w => ({ id: w.id, ...w.at, yaw: 0 })) })); for (const e of F.enemies) e.rest = 99;
+    for (let i = 0; i < 20; i++) advance({ x: 0, z: 0 }); if (low) F.hero.hp = 200; const was = F.hero.hp; F.player.z = y.z + 6.5; F.player.y = y.y - 1; let least = was, back = 0; for (let i = 0; i < 240; i++) { advance({ x: 0, z: 0 }); if (!least || F.hero.hp < least) least = F.hero.hp; if (F.player.breeze?.lava) back++; } return { was, least, back, y: F.player.y, sum: JSON.stringify([F.frame, F.hero.hp, F.player.x, F.player.z]) };
+  }; const a = once(false), b = once(true); assert.equal(a.sum, once(false).sum); assert.ok(a.back > 30 && Math.abs(a.y - y.y) < .3, JSON.stringify(a)); assert.equal(a.was - a.least, 300, JSON.stringify(a)); assert.equal(b.least, 1, JSON.stringify(b));
+});
+test('who tests the game with everything open fights in the castle at its level, others at their own', async () => {
+  const { makeCourse } = await import('../../web/sky/places/castle.js'), C = makeCourse();
+  const level = async (open, land = 'castle') => { const G = { now: T0, db: memoryDb() }; G.core = createCore(G.db, undefined, async () => serverEngine); const run = (action, args = {}) => G.core.run({ staff: 'me', tester: open !== null, action, args: copy(args), now: G.now, roll: () => .4 });
+    await run('start', { species: 'porsela' }); await run('hero', { enter: true }); G.db.S.players.me.hero.level = 12; if (open) await run('hero', { open: true }); await run('lair', { id: 'knell' });
+    return (await run('hunt', { ready: true, land, version: HUNT_VERSION, map: C.seed, ids: ['knell'] })).setup.stats.level; };
+  assert.equal(await level(true), 43); assert.equal(await level(false), 12); assert.equal(await level(null), 12);
+});

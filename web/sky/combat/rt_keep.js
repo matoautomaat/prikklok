@@ -15,6 +15,7 @@ import { guests } from './rt_guests.js';
 
 const GRID = 65536, even = v => (Math.round(v * GRID) || 0) / GRID;
 export const KEEP = { group: 8, points: 5, far: 2, gap: [.15, .4], ring: [[6, 1.95], [10, 4.4]], out: 8, helpers: 6, born: .35 };
+const LAVA = 1 / 3; // so much of your life the lava takes in a fight; outside a fight nothing
 const LIMIT = { react: [2, 15], burst: [6, 60], chain: [4, 60], hit: [30, 15] };
 // How strong at a level. An animal of that level is the measure: an imp is two or three blows, the others by their own number, a boss like the giants of the world.
 const animal = level => (139 + 4 * level) * 1.45 * (1 + .03 * clamp(level - 14, 0, 30));
@@ -63,6 +64,7 @@ export function openKeep(F, { at, half, level, load = {} }) {
       if (H.boss) H.boss.phase = 1 + (H.boss.reign?.phase || 0); // for the hint afterwards
       H.alive = 0; for (const e of F.enemies) if (e.hp > 0) H.alive++;
       for (const e of F.enemies) if (e.hp > 0 && KINDS[e.species]) { const h = half - Math.min(half / 2, .4 + (e.wide || 0) / 2); e.x = Math.max(at.x - h, Math.min(at.x + h, e.x)); e.z = Math.max(at.z - h, Math.min(at.z + h, e.z)); } // the ground may go on, they do not: nobody leaves his own place
+      const hot = !!F.player.breeze?.lava; if (hot && !H.hot && F.hero.hp > 0) F.hero.hp = Math.max(1, F.hero.hp - Math.floor(F.hero.max * LAVA)); H.hot = hot; // into the lava: it throws you back (places/demon.js), and never takes the last bit
       if (F.frame % 15 === 1) seat();
       for (let i = F.enemies.length - 1; i >= 0; i--) if (F.enemies[i].called && F.enemies[i].bye && F.frame >= F.enemies[i].bye) F.enemies.splice(i, 1); // the ones that live here stay in the list: their reward is counted from it
     },
