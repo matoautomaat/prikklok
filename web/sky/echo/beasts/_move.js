@@ -163,6 +163,8 @@ export function createMover(form, rig, seed) {
     if (rig.wl.length) { const f = o[C.wf]; for (const [W, s] of [[rig.wl, 1], [rig.wr, -1]]) for (let i = 0; i < W.length; i++) { const b = W[i] * 3, F = form.fold?.[i]; lr[b] += o[C.wt] * (i ? 0.4 : 1); lr[b + 2] += s * o[C.w] * (i ? 0.3 : 1); if (F) { lr[b] += F[0] * f; lr[b + 1] += s * F[1] * f; lr[b + 2] += s * F[2] * f; } } }
     const br2 = 1 + br * 0.012 * (form.puff ?? 1); if (by.chest !== undefined) sc[by.chest] = br2; else if (by.spine !== undefined) sc[by.spine] = br2;
 
+    if (M.bent) for (const [k, x, y, z] of M.bent) add(k, x * M.bend, y * M.bend, z * M.bend); // RIDE: what must make room while you sit on it (ride_seat.js, bent)
+
     // the trunk turns round its middle, not round its tail
     euler(qa, lr[by0 * 3], lr[by0 * 3 + 1], lr[by0 * 3 + 2]); rot(va, qa, 0, ...rig.mid); L0[0] = P[by0 * 3] + o[C.x] * S + rig.mid[0] - va[0]; L0[1] = P[by0 * 3 + 1] + o[C.y] * S + rig.mid[1] - va[1]; L0[2] = P[by0 * 3 + 2] + o[C.z] * S + rig.mid[2] - va[2];
     for (let i = 0; i < n; i++) bone(i);
