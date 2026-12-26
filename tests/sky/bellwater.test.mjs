@@ -44,3 +44,9 @@ test('who was saved in the small Bellwater stands on safe ground, with the piece
   for (const m of C.moved) { const q = settle(C, { x: m.from[0], y: 0, z: m.from[1] }); assert.ok(far([q.x, q.z], m.to) < 32, `${m.key}: ${[q.x, q.y, q.z]}`); }
   for (const [x, z] of [...ROAD, ...BAY]) { const y = C.ground(x, z), q = settle(C, { x, y, z, yaw: 2, edition: 2 }); assert.ok(far([q.x, q.z], [x, z]) < 6, `saved on the road at ${x} ${z}`); }
 });
+test('who lives here is grown up, walks free of walls and off the water, and has something to say', async () => {
+  const { PEOPLE } = await import('../../web/sky/echo/bellwater/people.js'); assert.ok(PEOPLE.length >= 6);
+  for (const q of PEOPLE) { assert.notEqual(q.variant % 4, 2, q.key); for (const k of [q.key, q.key + 'b']) assert.ok(TEXTS[k], k); const l = q.way.length > 1 ? q.way : [q.way[0], q.way[0]];
+    for (let i = 1; i < l.length; i++) for (let u = 0; u <= 1; u += .05) { const x = l[i - 1][0] + (l[i][0] - l[i - 1][0]) * u, z = l[i - 1][1] + (l[i][1] - l[i - 1][1]) * u, y = q.up ?? C.ground(x, z); assert.ok(y > -.3, `${q.key} in the water at ${x} ${z}`);
+      for (const s of C.solids) if (['box', 'cyl'].includes(s.kind) && s.y > y + .5 && s.y - s.h < y + 1.5) assert.ok(s.kind === 'cyl' ? far([x, z], [s.x, s.z]) > s.r + .25 : Math.abs(x - s.x) > s.hx + .25 || Math.abs(z - s.z) > s.hz + .25, `${q.key} in ${s.name} at ${x} ${z}`); } }
+});
