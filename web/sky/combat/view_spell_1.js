@@ -5,7 +5,7 @@ import { POSE, BONES, LASTING } from './spell_pose.js';
 import storm from './view_spell_1_storm.js';
 import fire from './view_spell_1_fire.js';
 import step from './view_spell_1_step.js';
-import verdict from './view_spell_1_verdict.js';
+import verdict from './view_spell_judge.js';
 
 const PARTS = [storm, fire, step, verdict];
 export default { ids: [1, 15, 21, 38, 39, 37], make(kit) {
@@ -13,7 +13,7 @@ export default { ids: [1, 15, 21, 38, 39, 37], make(kit) {
   return {
     event(ev, F) { for (const p of list) if (p.ids.includes(ev.skill)) p.event(ev, F); },
     step(F, dt, H) { for (const p of list) p.step(F, dt, H); },
-    clear() { for (const p of list) p.clear(); }, dispose() {},
+    clear() { for (const p of list) p.clear(); }, dispose() { for (const p of list) p.dispose?.(); },
   };
 } };
 
@@ -77,8 +77,8 @@ POSE[38] = (row, a, t) => {
 BONES[38] = (B, a, t, w, q) => fingersUp(B, w * smooth(t / .16), q, a.thrown === undefined ? 1.1 : .5);
 POSE[39] = (row, a, t) => { set(row, [-1.7, -.5, -1.42, -.42, .97, 0, .12, 0, 0, .22, .03, 1.42, -.42, .97], smooth(t / (3.5 * T))); row[7] -= .2 * smooth((t - 3 * T) / (6 * T)); row[10] -= .1 * smooth((t - 3 * T) / (7 * T)); set(row, [0, .5, .3, -.5, .25, -.19, .14, .02, .012, .06, 0, .4, -.4, .26], smooth((t - 12 * T) / (8 * T))); };
 POSE[37] = (row, a, t) => {
-  const k = smooth(t / 1), tremble = Math.sin(t * 41) * .012 * smooth((t - .6) / .4), down = smooth((t - 72 * T) / (5 * T)), home = smooth((t - 80 * T) / (9 * T));
+  const c = a.contact || .8, k = smooth(t / (c * .7)), tremble = Math.sin(t * 41) * .012 * smooth((t - c * .5) / .3), down = smooth((t - c + 4 * T) / (5 * T)), home = smooth((t - c - 8 * T) / (9 * T)); // the arms come down with the swords
   set(row, [-.5, mix(-.7, 1.4, k), mix(-.95, -.8, k), mix(-.75, .92, k) + tremble, .95, 0, mix(.18, -.17, k), 0, 0, mix(.12, .02, k), 0, mix(.95, .8, k), mix(-.75, .92, k) - tremble, .97], smooth(t / .2));
   if (down > 0) set(row, [-.9, -.5, -1.05, -.5, .9, 0, .4, 0, 0, .24, .05, 1.05, -.5, .9], down); if (home > 0) set(row, [0, .5, .3, -.5, .25, -.19, .14, .02, .012, .06, 0, .4, -.4, .26], home);
 };
-BONES[37] = (B, a, t, w, q) => { const k = w * smooth(t / 1) * (1 - smooth((t - 72 * T) / (5 * T))); q.turn(B.head, q.X, -.34 * k); q.turn(B.neck, q.X, -.16 * k); };
+BONES[37] = (B, a, t, w, q) => { const c = a.contact || .8, k = w * smooth(t / (c * .7)) * (1 - smooth((t - c + 4 * T) / (5 * T))); q.turn(B.head, q.X, -.34 * k); q.turn(B.neck, q.X, -.16 * k); };
