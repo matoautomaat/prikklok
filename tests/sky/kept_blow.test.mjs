@@ -45,5 +45,5 @@ test('no ticket at all: after a while it says so, once, and the next blow is kep
 });
 test('the game uses it, and how long the world may hold a fight back is counted by the clock', () => {
   const read = f => readFileSync(new URL('../../web/sky/' + f, import.meta.url), 'utf8'), a = read('combat/integration.js'), m = read('main.js');
-  assert.match(a, /kept\.press\(big\)/); assert.match(a, /kept\.step\(\)/); assert.match(m, /performance\.now\(\) - G\.playAt > 60000/); assert.match(m, /G\.fullAt = performance\.now\(\)/); assert.match(m, /G\.playAt = performance\.now\(\)/);
+  assert.match(a, /kept\.press\(big\)/); assert.match(a, /kept\.step\(\)/); assert.match(m, /performance\.now\(\) - G\.playAt > 60000/); assert.match(m, /G\.armed \|\|= performance\.now\(\)/); assert.match(m, /G\.playAt = performance\.now\(\)/);
 });

@@ -76,6 +76,10 @@ export const GIANTS = {
     [[3, 20, 'C', 'furrow!', 64], [0, 5, 'H', 'gash!', 60], [0, 4.8, '', 'nip32 28 rootstomp!', 66]],
     [[3, 20, 'C', 'furrow! 26 furrow!', 74], [0, 5, 'H', 'gash! 30 gash!', 66], [0, 5, 'L', 'nip30 26 rootstomp!', 66]],
     [[2, 20, 'C', 'furrow! 24 furrow!', 72], [0, 5, 'L', 'rootstomp! 34 gash!', 72], [0, 6, 'H', 'gash! 30 furrow!', 74]]),
+  empress: g(4.2, 2.6, // THE EMPRESS: always in this order (rt_empress.js choose); act 2 has the ring and the hands, act 3 all of it in pairs
+    [[2, 14, 'S', 'venom!', 66], [0, 6.6, 'H', 'shears!', 66], [0, 11, 'L', 'legs!', 70], [0, 18, 'C', 'burrow!', 88]],
+    [[2, 14, 'S', 'venom!', 62], [0, 12, 'L', 'coil!', 74], [0, 6.6, 'H', 'shears!', 62], [0, 18, 'S', 'brood!', 40], [0, 18, 'C', 'burrow!', 86], [1, 9, 'H', 'clasp!', 72], [0, 11, 'L', 'legs!', 66]],
+    [[0, 18, 'C', 'burrow! 34 shears!', 84], [0, 12, 'L', 'coil! 40 legs!', 82], [1, 9, 'H', 'clasp!', 70], [2, 14, 'S', 'venom! 34 burrow!', 86], [0, 18, 'S', 'brood!', 40], [0, 11, 'H', 'legs! 32 shears!', 78]]),
   croaker: g(5, 2, // PEARL CROAKER: beads from anywhere, the tongue when you are near, a leap to get to you
     [[0, 18, 'S', 'beads!', 70], [0, 6, 'H', 'tongue!', 62], [3.5, 16, 'C', 'pondfall!', 66]],
     [[0, 18, 'S', 'beads! 104 pondfall!', 72], [0, 6, 'H', 'tongue! 34 tongue!', 66], [0, 16, 'C', 'pondfall! 40 tongue!', 66], [0, 5, '', 'thump32 28 tongue!', 60]],
@@ -97,6 +101,7 @@ const STYLE = {
   diepbek: [{ keep: 4.8, gait: 1.2, wait: [60, 92] }, { keep: 7, gait: 2.6 }, { keep: 5.6, gait: 2.8, wait: [36, 60] }],
   donderwiek: [{ keep: 6.6, gait: 3.8 }, { keep: 6, gait: 1, wait: [40, 70] }, { keep: 4.4, gait: 3.6, wait: [36, 56] }],
   plough: [{ keep: 4.6, gait: 2.3, wait: [54, 84] }, { keep: 5.2, gait: 2.6, wait: [46, 72] }, { keep: 4.4, gait: 3, wait: [38, 60] }], // MAPLE PLOUGH
+  empress: [{ keep: 4.4, gait: 2.4, wait: [50, 74] }, { keep: 5, gait: 2.8, wait: [38, 58] }, { keep: 4.4, gait: 3.2, wait: [28, 46] }], // THE EMPRESS
   croaker: [{ keep: 5.2, gait: 1.7, wait: [56, 86] }, { keep: 5.6, gait: 2, wait: [48, 76] }, { keep: 5, gait: 2.3, wait: [42, 66] }], // PEARL CROAKER
   bellhart: [{ keep: 4.6, gait: 2.6, wait: [54, 84] }, { keep: 5.4, gait: 2.8, wait: [46, 74] }, { keep: 6, gait: 3.2, wait: [40, 62] }], // BELLHART
   skerrok: [{ keep: 4.4, gait: 2.1, wait: [56, 88] }, { keep: 4.8, gait: 2.4, wait: [48, 78] }, { keep: 5, gait: 2.8, wait: [40, 64] }], // SKERROK

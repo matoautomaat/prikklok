@@ -4,7 +4,7 @@
 //   const G = createStage({ w, you, at, audio, settings, beasts, zh })
 //   G.enter(), G.leave()      the world out of the picture, and back exactly as it was
 //   G.warm()                  fetch the animals of the examples
-//   G.figure({ stats, focus, face, hold })   stand quietly; hold: weapon in your hands. focus: 'weapon' 'offhand' 'head' 'back' 'umbrella'
+//   G.figure({ stats, focus, face, hold, soon })   stand quietly; soon: skills whose model may be fetched already; hold: weapon in your hands. focus: 'weapon' 'offhand' 'head' 'back' 'umbrella'
 //   G.show(key, { stats, bare, rank, next, done })   play the example of a spell, a gift or a lesson ('root.storm'). bare: the same you
 //     without it. next: a higher rank that plays in turn with yours, in the same picture, so you see what it adds. G.rankNow: which one plays
 //   G.shine(color)            a short light round you: you learned something
@@ -24,6 +24,7 @@ const DT = 1 / 60, LIFE = 5000, ROUNDS = 3, TURNS = 4, REST = .5, LOUD = .6, RUN
 const { sin, cos, tan, min, max, PI, hypot, atan2, exp, abs, round } = Math, tenth = n => round(n * 10) / 10;
 const NEAR = { mirror: [.46, 1.37], head: [.72, 1.36], face: [.66, 1.38], back: [1.15, 1.1], umbrella: [2.1, 1.14] }; // height in the picture, middle
 const EVENING = { phase: 'dusk', k: .95, hour: .8, weather: 'clear', day: 1 }; // the lantern of the mirror
+const MODEL = { 57: 'spell-hound', 58: 'spell-wyrm' }; // spells with a model of their own that has to be fetched: the example waits for it, but not for ever
 const FAR = 60; // where the figure stands that only keeps a fight going
 
 // Which weapon is in your hands in the example of `key`: your own when it goes with the skill.
@@ -43,7 +44,7 @@ export function createStage({ w, you, at, audio, settings, beasts = null, zh = f
   if (!w?.scene || !you || !at) return empty();
   const scene = w.scene, camera = w.camera, own = new Set(), put_ = new Map(), kept = new Map(), hidden = [], worn = [], sprites = {};
   let held = 0, unseen = true /* something of ours has never been in a picture: nobody knows yet whether it has to wait (look.js) */, on = false, glow = null, view = null, still = null, body = null, stone = null, flat = null, paint = [], sign = null, disposed = false;
-  let mode = null, show = null, fitted = { stats: null, focus: null, face: 'happy', hold: false }, age = 0, rect = null;
+  let mode = null, show = null, fitted = { stats: null, focus: null, face: 'happy', hold: false, soon: [] }, age = 0, rect = null;
   const now = { turn: .35, spin: 0, tall: 1.62, mid: .78, look: null };
   const p = {}, X = { x: 0, y: 0, z: 0, yaw: 0, gx: 0, gz: 0, face: null }, straw = [], friends = new Map(), models = new Map(), events = [];
   const say = n => String(n);
@@ -110,7 +111,7 @@ export function createStage({ w, you, at, audio, settings, beasts = null, zh = f
   const range = (v, r) => typeof v === 'function' ? v(r) : v;
   function begin(half) { // the fight of this round, or of this half of it
     const s = show.s, rank = show.rank = show.ranks[show.round % show.ranks.length], two = s.two && half === 0, base = two && show.bare ? show.bare : show.stats;
-    away(); show.half = half; show.t = 0; show.left = 0; show.did.clear(); show.F = null; show.sum = show.healed = show.count = 0; show.took = null; show.works = false; show.shown = null; show.tell = null; show.acc = 0; show.back = null; events.length = 0;
+    away(); show.half = half; show.t = 0; show.go = false; show.left = 0; show.did.clear(); show.F = null; show.sum = show.healed = show.count = 0; show.took = null; show.works = false; show.shown = null; show.tell = null; show.acc = 0; show.back = null; events.length = 0;
     show.list = range(s.at, rank); if (s.foe && show.list.some((_, i) => !animal(s.foe, i)) || s.friend && !animal(s.friend, 'f')) return false; // it is still on its way: you stand ready
     show.do = range(s.do, rank); const id = show.spell = show.id || s.spell || show.do.find(q => q[1].skill)?.[1].skill || 1;
     Object.assign(p, { x: at.x, y: at.y, z: at.z, yaw: 0, vx: 0, vy: 0, vz: 0, ground: { look: 'stone' }, jumps: 0, slide: 0, act: 0, stun: 0, dead: 0, glide: false });
@@ -174,9 +175,11 @@ export function createStage({ w, you, at, audio, settings, beasts = null, zh = f
   function drive(dt) {
     if (!show.F) { if (!begin(show.half || 0)) return; }
     if (show.over) { show.idle = true; return; }
-    if (!show.t && held < 4 && (unseen || w.look.isWaiting?.(flat) || show.F.enemies.some(e => { const B = models.get(e.id); return B && w.look.isWaiting?.(B.root); }))) { held += dt; return; } // the picture is still learning whom it hits: you stand ready, never a blow at nobody
+    if (!show.go && MODEL[show.id] && (show.model ||= 0) < .8 && !scene.children.some(o => o.name === MODEL[show.id])) { show.model += dt; return; }
+    if (!show.go && held < 4 && (unseen || w.look.isWaiting?.(flat) || show.F.enemies.some(e => { const B = models.get(e.id); return B && w.look.isWaiting?.(B.root); }))) { held += dt; return; } // the picture is still learning whom it hits: you stand ready, never a blow at nobody
+    if (!show.go) { show.go = true; const s = show.s; if (show.id && !s.two && !s.foe) show.t = max(0, (show.do.find(q => q[1].skill)?.[0] || 0) - .1); } // you asked for it: no standing about before it
     const long = length();
-    if (show.t < long) { show.acc = min(show.acc + dt, 3 * DT); while (show.acc >= DT - 1e-6 && show.t < long) { step(); show.acc -= DT; } return; } // never catching up
+    if (show.t < long) { show.acc = min(show.acc + dt, 6 * DT); /* as much as one picture may last here (h): a slow phone sees it at its real speed */ while (show.acc >= DT - 1e-6 && show.t < long) { step(); show.acc -= DT; } return; } // never catching up
     // over: a short rest, and whoever went away runs back to the middle
     if (!show.left) show.end = worth(); show.left += dt; const h = show.F.hero, dx = at.x - p.x, dz = at.z - p.z, far = hypot(dx, dz);
     if (show.left < REST) { p.vx = p.vz = 0; if (p.y > at.y) p.y = max(at.y, p.y - dt * 4); if (p.y <= at.y) p.ground ||= { look: 'stone' }; return; }
@@ -229,7 +232,7 @@ export function createStage({ w, you, at, audio, settings, beasts = null, zh = f
     view.pose(F, X, dt, opts); you.root.visible = true; w.people.pose(you, p, p.x, p.y, p.z, yaw, dt, t, X);
   }
   function guard() { // a fight in which nothing happens: you hold your weapon up
-    if (!still) still = createCombat({ player: p, enemies: [{ id: 'stage-far', species: 'strawman', family: 'straw', dummy: true, x: at.x, y: at.y - 40, z: at.z + 9, yaw: PI }], floor: () => at.y, stats: fitted.stats || {} });
+    if (!still) still = createCombat({ player: p, enemies: [{ id: 'stage-far', species: 'strawman', family: 'straw', dummy: true, x: at.x, y: at.y - 40, z: at.z + 9, yaw: PI }], floor: () => at.y, stats: { ...fitted.stats, skills: [...(fitted.stats?.skills || []), ...fitted.soon] } });
     still.target = null; return still;
   }
   function bodies(dt) {
@@ -279,7 +282,7 @@ export function createStage({ w, you, at, audio, settings, beasts = null, zh = f
   return {
     get ready() { return !disposed; }, enter, leave, get on() { return on; },
     warm() { for (const k of ['theepo', 'vliero']) if (beasts && !beasts.ready(k)) beasts.load(k)?.catch?.(() => {}); }, get shown() { return show?.key ?? null; },
-    figure({ stats, focus = null, face = 'happy', hold = fitted.hold } = {}) { if (show) stop(); if (stats !== fitted.stats) still = null; fitted = { stats: stats || fitted.stats, focus, face, hold }; mode = 'figure'; if (NEAR[focus] && focus === 'back' && cos(now.turn) > 0) now.spin = 10; },
+    figure({ stats, focus = null, face = 'happy', hold = fitted.hold, soon = [] } = {}) { if (show) stop(); if (stats !== fitted.stats || soon.join() !== fitted.soon.join()) still = null; fitted = { stats: stats || fitted.stats, focus, face, hold, soon }; mode = 'figure'; if (NEAR[focus] && focus === 'back' && cos(now.turn) > 0) now.spin = 10; },
     show(key, { stats, bare = null, rank = 1, next = 0, was = 0, done = null, sound = true, chip = null } = {}) {
       const s = SHOWS[key]; if (!s || !stats) return false; if (show) { view?.frame(null, DT, [], { stats }); } events.length = 0; still = null;
       const held = handsOf(key, { kind: stats.family, shield: !!stats.shield }), fix = o => o && (o.family === held.kind && !!o.shield === held.shield ? o : { ...o, family: held.kind, shield: held.shield, hands: HANDS[held.kind], perk: null });
