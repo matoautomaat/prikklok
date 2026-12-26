@@ -10,6 +10,7 @@ import { BY_ID, SPECIES } from '../../web/sky/echo/rules/species.js';
 import { SEATS, seatOf } from '../../web/sky/echo/ride_seat.js';
 import { MORE } from '../../web/sky/echo/ride_dash.js';
 import { P } from '../../web/sky/sim.js';
+import { makeCourse as castle } from '../../web/sky/places/castle.js';
 
 globalThis.self ??= globalThis;
 globalThis.fetch = async uri => new Response(readFileSync(new URL(uri)));
@@ -24,9 +25,10 @@ await Promise.all(ALL.map(k => beasts.load(k)));
 const PARTS = { hips: [null, 0, 0.505, -0.06], spine: ['hips', 0, 0.08, 0], chest: ['spine', 0, 0.12, 0], neck: ['chest', 0, 0.16, 0], head: ['neck', 0, 0.07, 0] };
 for (const [n, s] of [['l', 1], ['r', -1]]) Object.assign(PARTS, { ['thigh_' + n]: ['hips', 0.078 * s, -0.02, 0], ['shin_' + n]: ['thigh_' + n, 0.006 * s, -0.387, 0.01], ['foot_' + n]: ['shin_' + n, 0.004 * s, -0.372, -0.028], ['shoulder_' + n]: ['chest', 0.03 * s, 0.13, 0], ['upperarm_' + n]: ['shoulder_' + n, 0.102 * s, -0.005, -0.004], ['forearm_' + n]: ['upperarm_' + n, 0.143 * s, -0.17, 0], ['hand_' + n]: ['forearm_' + n, 0.131 * s, -0.156, 0] });
 function figure(size) { const root = new T.Group(), bones = {}; root.rotation.order = 'YXZ'; for (const [n, [up, x, y, z]] of Object.entries(PARTS)) { const b = bones[n] = new T.Bone(); b.position.set(x * size, y * size, z * size); (up ? bones[up] : root).add(b); } return { root, bones, who: 'f' + size, umb: new T.Object3D() }; }
-function rig(species, size = 1) {
+const LENS = new T.PerspectiveCamera(54, 2, 0.1, 500);
+function rig(species, size = 1, C = { near: () => FLAT }) {
   const scene = new T.Scene(), stage = lastStage(species), b = beasts.make(species, stage), c = figure(size), p = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, ground: {}, glide: false, flip: 0 }, X = {}, cr = { id: 'c1', species, stage }; scene.add(b.root, c.root);
-  const ride = createRide({ store: { state: { creatures: [cr], team: { walk: ['c1'] } } }, p, X, C: { near: () => FLAT }, pack: () => ({ at: () => b, ride: () => true }) }); let t = 0; const at = {};
+  const ride = createRide({ store: { state: { creatures: [cr], team: { walk: ['c1'] } } }, p, X, w: { camera: LENS }, C, pack: () => ({ at: () => b, ride: () => true }) }); let t = 0; const at = {};
   const step = (n = 1, each = null) => { for (let i = 0; i < n; i++) { t += DT; p.x += p.vx * DT; p.y += p.vy * DT; p.z += p.vz * DT; Object.assign(at, { x: p.x, y: p.y, z: p.z, yaw: p.yaw, vx: p.vx, vy: p.vy, vz: p.vz }); ride.pose(at, DT); c.root.position.set(at.x, at.y, at.z); c.root.rotation.y = X.yaw ?? p.yaw; if (X.body) X.body(c, DT); beasts.update(DT, t, camera); scene.updateMatrixWorld(true); each?.(i); } };
   assert.ok(ride.start(), species); return { b, c, p, X, ride, step, at, scene, done() { ride.stop(); ride.dispose(); beasts.free(b); } };
 }
@@ -71,3 +73,35 @@ test('what floats goes over the ground as a walker does: never higher because it
   const s = readFileSync(new URL('../../web/sky/echo/ride_move.js', import.meta.url), 'utf8') + readFileSync(new URL('../../web/sky/echo/ride.js', import.meta.url), 'utf8'); assert.doesNotMatch(s, /\bp\.(vx|vy|vz|x|y|z|ground) = /, 'riding never moves the runner itself');
 });
 if (SHOW) process.on('exit', () => console.table(table));
+
+test('the first pictures of a jump: no jerk, whatever its feet were doing', () => {
+  const bad = []; for (const k of ALL) for (const f of [0, 1, 1.4]) for (const wait of [0, 7, 14, 21]) {
+    const R = rig(k), p = R.p, H = [], see = () => H.push(here(R.c.bones.hips).sub(V().set(p.x, p.y, p.z))); p.vz = P.RUN * RIDES[k].speed * f; R.step(90 + wait); R.step(3, see); p.vy = 10.3; p.ground = null; for (let i = 0; i < 16; i++) { R.step(1); p.vy -= 27 * DT; see(); }
+    let worst = 0; for (let i = 3; i < H.length; i++) worst = Math.max(worst, H[i].clone().add(H[i - 2]).addScaledVector(H[i - 1], -2).length()); if (!(worst < 0.07)) bad.push(`${k} ${f} ${wait}: ${worst.toFixed(3)}`); R.done();
+  } assert.deepEqual(bad, []);
+});
+test('Mosso: the little tree on its back stands beside your face, not before it, and stands up again when you are off', () => {
+  const R = rig('mosso'), form = R.b.body.form, g = form.geometry, J = g.attributes.skinIndex, no = form.rig.by.x_tree, tree = () => { const o = skin(R.b).out, n = g.attributes.position.count >> 1; return o.filter((v, i) => J.getX(i + n) === no); };
+  for (const v of [0, P.RUN * 1.2]) { R.p.vz = v; R.step(60); const h = here(R.c.bones.head), l = tree(); assert.ok(l.length > 40); assert.equal(l.filter(q => q.z > h.z && Math.abs(q.x - h.x) < 0.13 && q.y > h.y).length, 0, 'at ' + v); }
+  R.p.vz = 0; R.step(40); const low = Math.max(...tree().map(v => v.y)); R.ride.stop(); for (let i = 0; i < 90; i++) beasts.update(DT, 9 + i * DT, camera); R.scene.updateMatrixWorld(true); assert.ok(Math.max(...tree().map(v => v.y)) > low + 0.05); R.done();
+});
+test('Theepo: your legs hang down along its wings, they do not stick out level', () => {
+  const R = rig('theepo'); R.step(60); for (const n of ['l', 'r']) { const a = here(R.c.bones['thigh_' + n]), b = here(R.c.bones['shin_' + n]), c = here(R.c.bones['foot_' + n]), d = b.clone().sub(a).normalize(); assert.ok(d.y < -0.3, 'thigh ' + d.y.toFixed(2)); assert.ok(c.clone().sub(b).normalize().y < -0.9); } R.done();
+});
+test('cross-legged a cloak lies on what you sit on: it knows how high that is, and forgets it when you are off', () => {
+  for (const k of ['lotil', 'kwaki']) { const R = rig(k); R.step(60); const pad = here(R.c.bones.hips).y - R.ride.sit.up; assert.ok(Math.abs(R.c.root.position.y + R.c.sat - pad) < 0.06, k); R.done(); assert.equal(R.c.sat, 0); }
+  const R = rig('tingel'); R.step(60); assert.equal(R.c.sat, 0); R.done();
+});
+test('Tingel: its parasol is thin before your way while you glide, and whole again on the ground, off its back and for a friend', () => {
+  const R = rig('tingel'), u = R.b.body.mat.eb; LENS.position.set(0, 3, -6); LENS.lookAt(0, 1.4, 3); LENS.updateMatrixWorld(true); R.step(60); assert.equal(u.ebHole.value.w, 0);
+  Object.assign(R.p, { ground: null, glide: true, vy: -1 }); R.step(50); assert.ok(u.ebHole.value.w > 5 && u.ebLeft.value < 0.3); const mid = here(R.b.body.mesh).set(0, 1.8, 0.4).applyMatrix4(R.b.root.matrixWorld).project(LENS); assert.ok(Math.hypot(mid.x * LENS.aspect - u.ebHole.value.x, mid.y - u.ebHole.value.y) < u.ebHole.value.z * 0.5, 'round the parasol');
+  Object.assign(R.p, { ground: {}, glide: false, y: 0, vy: 0 }); R.step(60); assert.equal(u.ebHole.value.w, 0); Object.assign(R.p, { ground: null, glide: true }); R.step(40); R.ride.stop(); assert.equal(u.ebHole.value.w + u.ebLeft.value, 0); R.done();
+});
+test('through the doors of the castle: you touch no wall on any of them, and of the animal no more than the tips of what is wider than the door', () => {
+  const C = castle(), { F0, DZ } = { F0: C.plan.F0, DZ: C.plan.Z0 + 17 }, IN = (q, s) => { if (q.y > s.cy || q.y < s.cy - s.h) return 0; return Math.max(0, Math.min(s.hx - Math.abs(q.x - s.cx), s.hz - Math.abs(q.z - s.cz))); }, bad = [], table = [];
+  for (const k of ALL) for (const [name, x, z, yaw, w] of [['gate', 0, -17 + DZ, Math.PI, 3.4], ['hall', 0, -26 + DZ, Math.PI, 3], ['side', 7, -39 + DZ, Math.PI / 2, 2.4]]) {
+    const R = rig(k, 1, C), p = R.p, sx = Math.sin(yaw), cz = Math.cos(yaw), v = P.RUN * RIDES[k].speed; let you = 0, deep = 0, part = 0, broad = 0; Object.assign(p, { x: x - sx * 3, y: F0, z: z - cz * 3, yaw }); R.step(50); p.vx = sx * v; p.vz = cz * v;
+    for (let i = 0; i < 6 / v / DT; i++) { R.step(1); if (i % 3) continue; const l = C.near(p.x, p.z).filter(s => s.wall && s.kind === 'box'), S = skin(R.b).out; let n = 0; for (const q of S) { let d = 0; for (const s of l) d = Math.max(d, IN(q, s)); if (d > 0.02) n++; deep = Math.max(deep, d); } part = Math.max(part, n / S.length); for (const b of Object.values(R.c.bones)) for (const s of l) you = Math.max(you, IN(here(b), s)); const u = S.map(q => Math.abs(sx) > 0.5 ? q.z - p.z : q.x - p.x).filter(d => Math.abs(d) < 3); broad = Math.max(broad, Math.max(...u) - Math.min(...u)); }
+    table.push({ k, name, door: w, broad: +broad.toFixed(2), you: +you.toFixed(2), deep: +deep.toFixed(2), part: +part.toFixed(3) }); if (you > 0) bad.push(`${k} ${name}: you are in the wall, ${you.toFixed(2)}`); if (part > (broad > w - 0.3 ? 0.06 : 0.004)) bad.push(`${k} ${name}: ${(part * 100).toFixed(1)}% of it in the wall, ${broad.toFixed(2)} wide`); R.done();
+  } if (SHOW) console.table(table.filter(r => r.part > 0)); assert.deepEqual(bad, []);
+});
