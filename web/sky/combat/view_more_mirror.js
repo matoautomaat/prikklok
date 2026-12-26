@@ -11,7 +11,7 @@ import { regalia } from './view_regalia.js';
 import { wornOn } from './view_worn.js'; // WORN
 import { bladeTrail } from './view_blade.js';
 import { POSE } from './spell_pose.js';
-import { WAYS } from './view_look.js';
+import { WAYS, waysOf } from './view_look.js';
 import { lightOf } from './rt_wand.js';
 import { HUE, whip } from './view_wand.js';
 import { door } from './rt_does_mirror.js';
@@ -159,7 +159,7 @@ export default { ids: [55], make(kit) {
     const A = m.h.action, S = kit.stats || {}, fam = S.family, swing = A?.kind === 'swing', ink = kit.ink, fire = S.perk === 'infernal'; w.updateWorldMatrix(true, false);
     if (!['bow', 'staff', 'book', 'wand'].includes(fam)) {
       a.set(0, .13, 0).applyMatrix4(w.matrixWorld); b.set(0, w.userData.length || 1, 0).applyMatrix4(w.matrixWorld); if (fire) { ink.stroke(a, b, .16 + .038 * sin(clock * 20), 0xff6a1c, .72); ink.stroke(a, b, .05, 0xffe08a); }
-      const way = swing && WAYS[fam]?.[A.combo]; if (way && kit.art) { if (cut !== A && A.t >= A.contact - way.lead) { cut = A; kit.art.slash({ at: me.root.position, yaw: A.yaw, way, el: fire ? 'fire' : 'physical', age: min(way.lead, A.t - A.contact + way.lead) }); } }
+      const way = swing && waysOf(S)?.[A.combo]; if (way && kit.art) { if (cut !== A && A.t >= A.contact - way.lead) { cut = A; kit.art.strike({ at: me.root.position, yaw: A.yaw, way, el: fire ? 'fire' : 'physical', age: min(way.lead, A.t - A.contact + way.lead) }); } }
       else if (!WAYS[fam]) trail.draw(a, b, me.root.position, m.h, clock, fire, kit.reduced, fam === 'spear' || fam === 'gauntlets' ? fam : null);
       return;
     }
