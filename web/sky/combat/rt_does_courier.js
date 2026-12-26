@@ -36,9 +36,9 @@ function drive(F, m, a, n, s, T) {
 }
 
 const away = e => NEAR + (e.boss ? WIDE : 0);
-function place(F, m, e) { // to the side and a little past the animal, seen from you: never on the line between you, never at your back where the lens hangs
+function place(F, m, e) { // on the side where it stood up (seen from the animal that is the other sign): to the side and a little past the animal, seen from you: never on the line between you, never at your back where the lens hangs
   const you = yawTo(e, F.player), y = ground(F, e.x, e.z, e.y); let best = null, most = -1;
-  for (const k of e.boss ? GIANT : SIDES) { const q = trace(F, e, you + k * m.side, away(e), y), room = dist(q, e); if (dist(q, F.player) < 2.6) continue; if (room > most + .6) { most = room; best = { ...q, k }; } if (room > away(e) - .5) break; }
+  for (const k of e.boss ? GIANT : SIDES) { const q = trace(F, e, you - k * m.side, away(e), y), room = dist(q, e); if (dist(q, F.player) < 2.6) continue; if (room > most + .6) { most = room; best = { ...q, k }; } if (room > away(e) - .5) break; }
   return best;
 }
 function walk(F, m) {

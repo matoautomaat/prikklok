@@ -59,3 +59,9 @@ test('a friend sees it come, fight and go, two at most, and nothing stays', () =
   assert.equal(most, 2); assert.equal(forms.size, 3); assert.equal(M.all.size, 0, 'gone'); assert.ok(made.every(B => B.gone));
   M.event(friends[0], { stage: 'start', yaw: 0, x: 0, y: 0, z: 0, targets: 0 }, foe); for (let i = 0; i < (LONGEST + 4) * 60; i++) M.draw(1 / 60, () => true, true); assert.equal(M.all.size, 0, 'also when nobody told us');
 });
+test('in a cave, a passage of three metres: it stays between the walls, still fires, and leaves in time', () => {
+  const inside = (x, z) => Math.abs(x) < 1.5 && z > -5 && z < 14, floor = (x, z) => inside(x, z) ? 0 : NaN;
+  const F = world({ at: [[0, 4], [.6, 6]], floor, visible: (a, b) => inside(a.x, a.z) && inside(b.x, b.z) }); let out = 0;
+  const all = play(F, ALL, undefined, F => { const m = F.hero.courier; if (m && !(inside(m.p.x, m.p.z) && Number.isFinite(m.p.y))) out++; });
+  assert.equal(out, 0, 'never in the rock'); assert.ok(all.filter(e => e.stage === 'land').length >= 4, 'it still helps'); assert.ok(all.some(e => e.stage === 'end')); assert.equal(F.hero.courier, null);
+});
