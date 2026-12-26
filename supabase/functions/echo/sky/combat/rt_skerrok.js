@@ -12,7 +12,7 @@ import { hurt } from './rt_hits.js';
 
 export const ID = 'skerrok';
 export const INNER = 3.9; // metres: within this the tail does not come
-export const TIDE = { first: 1, again: [0, 24, 18], sign: 3.4, speed: 19, power: 17, dry: .62, far: 23, pause: 1.1, thick: 2.4 }; // seconds after each new part, and after that; metres a second; strength; metres above the shore; metres from the middle to where it begins and ends; seconds between two waves; metres of water a roll goes through
+export const TIDE = { first: 1, again: [0, 24, 18], sign: 3.4, speed: 19, power: 6, dry: .62, far: 23, pause: 1.1, thick: 2.4 }; // seconds after each new part, and after that; metres a second; strength; metres above the shore; metres from the middle to where it begins and ends; seconds between two waves; metres of water a roll goes through
 export const BREATH = { dry: 4.4, wet: 2.6 }, CHOKE = .085, DOWN = 1.8, QUIET = 20; // seconds its throat stays open; share of its life; seconds; seconds
 export const HUMPS = [[-10.5, 5.5], [11, 4], [-1, -12]], HUMP = { r: 4.3, h: 1.35 }; // seen from the middle of its shore
 export const sker = e => e?.boss === ID;
