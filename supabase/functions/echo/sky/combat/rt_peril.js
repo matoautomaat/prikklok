@@ -36,18 +36,18 @@ export const ACTS = {
     arena: { kind: 'rim', inner: 10.5, sign: 2.4, power: 11, element: 'poison' },
     great: { id: 'hundred', phase: 3, first: 6, again: 21 },
   },
-  // AUTUMN (rt_autumn.js). No life of their own: these two are as strong as they were
+  // AUTUMN (rt_autumn.js)
   bellhart: { // the line it ran goes on humming; the great bell that swings over the shelf; everything rings, twice
-    open: 1.6,
-    trail: { of: ['gore'], phase: 2, width: 2, sign: .4, life: 6, power: 16, element: 'lightning' },
-    arena: { kind: 'swing', range: 2.5, reach: 8.4, every: 7, sign: 2.2, power: 20, element: 'lightning' },
-    great: { id: 'knell', phase: 3, first: 6, again: 17 },
+    life: 2.2, open: 1.6,
+    trail: { of: ['gore'], phase: 2, width: 2, sign: .4, life: 6, power: 30, element: 'lightning' },
+    arena: { kind: 'swing', range: 2.5, reach: 8.4, every: 7, sign: 2.2, power: 39, element: 'lightning' },
+    great: { id: 'knell', phase: 3, first: 6, again: 13 },
   },
   plough: { // the furrow it ran stays open; two of them lie across the grove; roots all round
-    open: 1.6,
-    trail: { of: ['furrow'], phase: 2, width: 2.1, sign: .4, life: 4.4, power: 9, element: 'physical' },
-    arena: { kind: 'field', range: 21, width: 1.7, apart: 3.7, sign: 1.7, life: 6.5, power: 10, element: 'physical' },
-    great: { id: 'harvest', phase: 3, first: 3, again: 17 },
+    life: 2.5, open: 1.6,
+    trail: { of: ['furrow'], phase: 2, width: 2.1, sign: .4, life: 4.4, power: 26, element: 'physical' },
+    arena: { kind: 'field', range: 21, width: 1.7, apart: 3.7, sign: 1.7, life: 6.5, power: 30, element: 'physical' },
+    great: { id: 'harvest', phase: 3, first: 4, again: 13 },
   },
 };
 // The slices of a great blow that stay free. n: how many, angle: how wide each, turn: radians a second while it lasts, last: seconds it lasts

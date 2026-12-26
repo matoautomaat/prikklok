@@ -4,6 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load } from './tools/hunt-giants.mjs';
 import { SIGN, PEAL, marksOf } from '../../web/sky/combat/rt_autumn.js';
+import { weightOf } from '../../web/sky/combat/rt_beat.js';
 import { contains, offGap, spot } from '../../web/sky/combat/rt_space.js';
 import { createTale, createTeller } from '../../web/sky/echo/mates_say.js';
 
@@ -54,6 +55,15 @@ test('a friend beside the fight sees every mark of the new blows, and the great 
   }
   for (const id of Object.values(OURS).flat()) assert.ok(seen[id] > .85 * all[id], `${id}: ${seen[id]} of ${all[id]}`);
   assert.ok(swing[1] > 200 && swing[0] > .85 * swing[1], 'bell ' + swing); assert.ok(worst < 1.2, 'bell off by ' + worst.toFixed(2));
+});
+
+// The owner, 25-12: "I want the giants to be hard, it is way too easy". Measured as the game does it: the animal and the strength from the ticket of the service.
+test('hard, but to be won alone: a good player mostly, an ordinary one about half the time, a careless one hardly ever; no blow takes more than about a third', () => {
+  for (const id in OURS) for (const gear of [1, 2]) { const won = {}, t = []; let most = 0; for (const who of ['good', 'normal', 'careless']) { won[who] = 0; for (let seed = 1; seed <= 24; seed++) { const r = H.fight(id, who, { seed, gear, live: true, watch: F => { for (const v of F.events) if (v.type === 'hurt') most = Math.max(most, v.amount / F.hero.max); } }); if (r.result === 'win') { won[who] += 100 / 24; if (who === 'good') t.push(r.seconds); } } }
+    const mid = t.sort((a, b) => a - b)[t.length >> 1], say = `${id}, gear ${gear}: ${JSON.stringify(won)} ${mid} s, most ${most}`; assert.ok(won.good >= 75, say); assert.ok(won.normal >= 30 && won.normal <= 82, say); assert.ok(won.careless <= 20, say); assert.ok(mid > 85 && mid < 135, say); assert.ok(most <= .36, say); }
+});
+test('the ticket of the service makes the giant that these fights use: nothing on it changes its life or its strength', () => {
+  for (const id in OURS) { const at = live => { let F0; H.fight(id, 'good', { seed: 1, most: 2, live, watch: F => { F0 = F; } }); return F0; }, a = at(true), b = at(false); assert.equal(a.primary.max, b.primary.max); assert.equal(a.primary.level, b.primary.level); assert.equal(weightOf(a, a.primary), weightOf(b, b.primary)); assert.ok(weightOf(a, a.primary) !== 1); assert.ok(a.hero.max > b.hero.max * 1.2, 'who fights alone has more life'); }
 });
 
 test('only what is known is laid for a friend', () => { assert.equal(marksOf('gore', { x: 0, y: 0, z: 0, yaw: 0, duration: 1, phase: 1 }), null); });

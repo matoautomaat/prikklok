@@ -80,22 +80,22 @@ const patterns = {
   tassel: ['tail','water',0.9,12,3.6,1.7,1.2,{open: 0.7,lock: 0.4}],
   ram: ['charge', 'physical', 1.05, 19, 8, 1.7, 1.5, { open: .75 }],
   // BELLHART. Its line stands still 0,32 s before it goes (lock); in the sweep one side is free (rt_bellhart.js raise)
-  antlers: ['tail', 'physical', .8, 17, 5.6, 3.7, 1.3, { open: .8, lock: .5 }],
-  gore: ['charge', 'physical', 1.1, 22, 13, 2.3, 1.5, { open: .9, lock: .709 }],
-  stomp: ['slam', 'physical', 1, 19, 3.9, 0, 1.4, { open: .85 }],
+  antlers: ['tail', 'physical', .8, 13, 5.6, 3.7, 1.3, { open: .8, lock: .5 }],
+  gore: ['charge', 'physical', 1.1, 40, 13, 2.3, 1.5, { open: .9, lock: .709 }],
+  stomp: ['slam', 'physical', 1, 38, 3.9, 0, 1.4, { open: .85 }],
   // PEARL CROAKER (rt_croaker.js). beads: only the swelling of its throat, the beads come after it
   beads: ['blast', 'water', 1.3, 13, .1, 0, 1.2],
   tongue: ['beam', 'physical', .85, 13, 6.8, 1.2, 1.2, { open: .7, lock: .5 }],
   pondfall: ['dive', 'water', 1.15, 17, 2.5, 0, 1.5, { open: .9 }],
   // MAPLE PLOUGH (rt_plough.js)
-  furrow: ['charge', 'physical', 1.2, 20, 15, 2.7, 1.55, { open: .9, lock: .55 }],
-  gash: ['tail', 'physical', .86, 14, 4.4, 1.25, 1.3, { open: .7, lock: .55 }],
-  rootstomp: ['slam', 'physical', 1.02, 17, 4.3, 0, 1.5, { open: .85 }],
+  furrow: ['charge', 'physical', 1.2, 36, 15, 2.7, 1.55, { open: .9, lock: .55 }],
+  gash: ['tail', 'physical', .86, 11, 4.4, 1.25, 1.3, { open: .7, lock: .55 }],
+  rootstomp: ['slam', 'physical', 1.02, 36, 4.3, 0, 1.5, { open: .85 }],
   // AUTUMN (rt_autumn.js): the sound of two bells in bands, and twice over the whole shelf; three furrows at once, and roots all round
-  peal: ['set', 'lightning', 1.3, 42, 9.9, 0, 1.4, { open: 1, lock: .02 }],
-  knell: ['burst', 'lightning', 3.2, 96, 26, 0, 1.5, { open: 1.6, lock: .02 }],
-  acre: ['set', 'physical', 1.45, 18, 9, 0, 1.4, { open: 1.2, lock: .02 }],
-  harvest: ['burst', 'physical', 3.1, 30, 26, 0, 1.5, { open: 1.6, lock: .02 }],
+  peal: ['set', 'lightning', 1.3, 40, 9.9, 0, 1.4, { open: 1, lock: .02 }],
+  knell: ['burst', 'lightning', 3.2, 40, 26, 0, 1.5, { open: 1.6, lock: .02 }],
+  acre: ['set', 'physical', 1.45, 36, 9, 0, 1.4, { open: 1.2, lock: .02 }],
+  harvest: ['burst', 'physical', 3.1, 37, 26, 0, 1.5, { open: 1.6, lock: .02 }],
   // SKERROK. A bite ahead, its weight round itself (get out), its tail all round but not at its chest (get in), its belly over the shore (rt_skerrok.js)
   maw: ['tail', 'physical', .86, 18, 5.6, 1.45, 1.3, { open: .85, lock: .6 }],
   flop: ['slam', 'physical', 1.08, 20, 4.8, 0, 1.4, { open: .85 }],
