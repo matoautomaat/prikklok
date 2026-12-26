@@ -8,6 +8,7 @@ import { SPELLS, classOf } from '../../web/sky/echo/rules/spells.js';
 import { paceOf } from '../../web/sky/combat/rt_spells.js';
 import { WHEN, CLICKS } from '../../web/sky/combat/courier_body.js';
 import { between } from '../../web/sky/combat/fight_lens.js';
+import { under } from '../../web/sky/combat/rt_does_courier.js';
 import { createCouriers, LONGEST } from '../../web/sky/echo/mates_courier.js';
 
 const S = SPELLS[59], ALL = 1500;
@@ -90,4 +91,21 @@ test('the change and the roar: seen whole and from the front, with nobody betwee
     assert.equal(film.stage, null);
   }
   assert.ok(away > 100);
+});
+test('it drives over the one you fight: one clear hit for everybody in its lane, nobody beside it, and nobody of the giants moves', () => {
+  const hits = (F, n = S.post + 6) => { const l = []; for (let i = 0; i < n; i++) { const was = F.enemies.map(e => ({ x: e.x, z: e.z })); F.step({ skill: i ? 0 : 59 }); for (const e of F.events) { if (e.type === 'hit' && e.skill === 59) l.push({ i, id: e.to.id, amount: e.amount, tier: e.tier, was: was[F.enemies.indexOf(e.to)], van: { ...F.hero.courier.p } }); if (e.type === 'spell' && e.what === 'bump') l.push({ i, bump: e.targets[0] }); } } return l; };
+  for (const at of [[0, 1.6], [0, 4], [3, 3], [-4, 1], [0, 7.5], [0, -4]]) { // one, wherever it stands
+    const F = world({ at: [at] }), l = hits(F), h = l.filter(q => q.id); assert.equal(h.length, 1, at.join()); assert.equal(l.filter(q => q.bump).length, 1); assert.equal(h[0].tier, 'heavy', 'a number you see'); assert.equal(h[0].i, l.find(q => q.bump).i); assert.ok(h[0].i > S.in && h[0].i < S.post);
+    assert.ok(Math.hypot(h[0].van.x - h[0].was.x, h[0].van.z - h[0].was.z) < 3, 'when it is there'); assert.ok(F.enemies[0].down > 0 || F.enemies[0].fly, 'down'); }
+  const P = world({ at: [[0, 3], [1.4, 3.8], [-1.6, 4.2]] }), pack = hits(P).filter(q => q.id); assert.equal(pack.length, 3); assert.equal(new Set(pack.map(q => q.id)).size, 3, 'each once'); assert.ok(pack.find(q => q.id === P.hero.courier.road.prey.id).amount > pack.find(q => q.id !== P.hero.courier.road.prey.id).amount);
+  const B = world({ at: [[0, 4], [9, -6], [-9, -7]] }); assert.deepEqual([...new Set(hits(B).filter(q => q.id).map(q => q.id))], ['e0'], 'who stands beside the lane is not touched');
+  for (const z of [4, 5.5, 8]) { const G = world({ at: [[0, z]], boss: true }), e = G.enemies[0], h = hits(G).filter(q => q.id); assert.equal(h.length, 1, 'giant at ' + z); assert.ok(e.stagger >= 16, 'it reels: ' + e.stagger); assert.ok(!e.fly && !e.shove && !(e.down > 0), 'it is not thrown'); }
+});
+test('its lane is the van you see', () => {
+  const p = { x: 0, z: 0 }; assert.ok(under(p, 0, { x: 1.3, z: 0 })); assert.ok(!under(p, 0, { x: 1.7, z: 0 })); assert.ok(under(p, 0, { x: 0, z: 2.1 })); assert.ok(!under(p, 0, { x: 0, z: 2.5 })); assert.ok(under(p, Math.PI / 2, { x: 2.1, z: 0 }));
+});
+test('a friend sees it drive over the one he fights', () => {
+  const near = [], made = () => ({ warm() {}, show(s) { if (s.form === 0) near.push([Math.hypot(s.x - 0, s.z - 4), s.y]); return true; }, hide() {}, at: (n, o) => o.set(0, 2, 0), dispose() {} }), ink = { stroke() {}, loop() {} }, M = createCouriers({ camera: { position: { x: 0, y: 3, z: -20 } } }, ink, made), f = { fight: { over: false } }, F = world();
+  for (let i = 0; i < S.post + 4; i++) { F.step({ skill: i ? 0 : 59 }); for (const e of F.events) if (e.type === 'spell' && e.skill === 59) M.event(f, { stage: e.stage, yaw: e.yaw, x: e.at.x, y: e.at.y, z: e.at.z, targets: e.targets.length }, { x: 0, y: 0, z: 4 }); M.draw(1 / 60, () => true, true); }
+  assert.ok(Math.min(...near.map(q => q[0])) < .8, 'over it'); assert.ok(Math.max(...near.map(q => q[1])) > .2, 'and it jumps up');
 });

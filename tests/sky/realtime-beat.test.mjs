@@ -65,8 +65,8 @@ test('a stronger animal hits harder, a beginner notices nothing of it, giants ha
   assert.equal(at(1, 1), 1); assert.equal(at(1, 2), 1); assert.ok(at(3, 3) < 1.4); assert.ok(at(8, 8) > 1.5 && at(8, 8) < 3.4); assert.ok(at(8, 11) > at(8, 8) && at(8, 40) > 3); assert.ok(at(20, 20) > 1.3 && at(35, 35) > 1.8 && at(35, 35) < 6); // harder since 25-12-2026, and again 26-12 (rt_keen.js), the owner's wish
   assert.ok(at(35, 35, { pack: 3 }) < at(35, 35), 'one of a group hits less hard'); assert.equal(at(20, 20, { life: 1 }), at(20, 20, { life: 1, level: 20 })); assert.ok(at(20, 20, { life: 1 }) < at(20, 20), 'Lantern Deep has its own measure');
   for (const boss of Object.keys(HARDER.giant)) { const k = HARDER.giant[boss];
-    if (!Array.isArray(k)) { assert.equal(at(8, 40, { boss }), k); assert.ok(k > 1 && k <= 1.7); continue; }
-    assert.equal(k.length, 3); k.forEach((v, i) => { assert.equal(at(8, 40, { boss, phase: i + 1 }), v); assert.ok(v > (k[i - 1] || (MOST[boss] ? .15 : 1)) && v <= (MOST[boss] ? 7 : 3.6), /* a giant whose blows are capped (MOST) may teach mildly and press harder at the end; giants-target.test.mjs keeps the whole fight in its target */ `${boss}: each act asks more than the one before`); }); } // 26-12-2026, the owner's wish: giants in three acts
+    if (!Array.isArray(k)) { assert.equal(at(40, 40, { boss }), k); assert.ok(at(8, 40, { boss }) > k && at(60, 40, { boss }) < k, 'GAP: with your level'); assert.ok(k > 1 && k <= 1.7); continue; }
+    assert.equal(k.length, 3); k.forEach((v, i) => { assert.equal(at(40, 40, { boss, phase: i + 1 }), v); assert.ok(v > (k[i - 1] || (MOST[boss] ? .15 : 1)) && v <= (MOST[boss] ? 7 : 3.6), /* a giant whose blows are capped (MOST) may teach mildly and press harder at the end; giants-target.test.mjs keeps the whole fight in its target */ `${boss}: each act asks more than the one before`); }); } // 26-12-2026, the owner's wish: giants in three acts
 });
 
 test('things of a high grade: nothing lost against the lower one of its kind, and a whole set of the highest strikes harder than the middle one', () => {

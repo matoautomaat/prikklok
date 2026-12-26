@@ -3,11 +3,16 @@
 - **Arc Lightning** (`web/sky/assets/arc/`): recordings supplied by the owner. They contain storm audio of the U.S. National Park Service, Natural Sounds
   and Night Skies Division (<https://www.nps.gov/subjects/sound/sounds-thunder.htm>), filtered, retimed and layered with synthesized electrical sounds.
   A work of the U.S. federal government, public domain in the United States; credit as they ask. Made small by `art/sky/arc_sound.sh`.
-- **Great spells** (`web/sky/assets/spell/`: `meteor_small`, `meteor_big`, `verdict_rise`, `verdict_hit`, `river`): made with a sound generator for this game.
+- **Great spells** (`web/sky/assets/spell/`: `meteor_small`, `meteor_big`, `verdict_rise`, `verdict_hit`, `river`, `dragon_roar`, `bear_roar`, `bear_snarl`, `hound_growl`, `hound_roar`): made with a sound generator for this game.
 - **Empress Ithrassa** (`web/sky/assets/beasts/empress.pack`): the body was made with a 3D generator for this game, an original creature. Made small, given bones and packed by
   `art/sky/beasts/empress.py`; the loose rings of her body, the small ones and the shed shells are our own code.
+- **Warlord Ashyoke** (`web/sky/assets/beasts/ashyoke.pack`): the body was made with a 3D generator for this game, an original creature. Made small, given bones and packed by
+  `art/sky/beasts/ashyoke.py`; his yard, his chains and the lava are our own code.
 - **The three men of Coral Beach** (`web/sky/assets/beachmen.pack`, `beachmen.webp`, `beachmen_s.webp`): made with a 3D generator for this game; original adults, nobody real.
   Made small and put on our own skeleton by `art/sky/beach_men.py`.
 - **Thunder Wyrm** (`web/sky/assets/spell/wyrm.pack`, `wyrm.webp`): the head was made with a 3D generator for this game and then simplified and repainted
   by `art/sky/thunder_wyrm.py`, which also makes the body. Its strike also plays two recordings of Arc Lightning (above); all other sounds are worked out in the game.
+- **Coral Nights** (`web/sky/assets/music/coral_nights.mp3`), the track of the DJ on Coral Beach: our own melody, chords, rhythm and sounds, all worked out
+  by `art/sky/music/coral_nights.py` (Python with numpy and scipy, packed with ffmpeg). No recordings, no samples and nothing of an existing song; the voices are made by the script too and sing no words.
+  `art/sky/music/listen.py` measures it: loudness, spectrum, a small speaker, the seam of the loop.
 - All other sound in Wolkentuin is made in the browser by our own code (`web/sky/audio.js`, `web/sky/combat/view_sound.js`).

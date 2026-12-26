@@ -6,7 +6,7 @@ import { BY_ID } from './species.js';
 import { GIANT, GIANTS, FIRST_FOUR, NEAR } from './giants.js';
 import { LIE, meetingStars } from './catch.js';
 import { isHard, heroOf, statsOf, reward } from './hero.js';
-import { shareOf, partOf, PART } from './mood.js';
+import { shareOf, fallenXP, partOf, PART } from './mood.js';
 import { oneOf } from './wilds.js';
 
 const no = code => { throw Object.assign(new Error(code), { code }); };
@@ -165,8 +165,8 @@ async function endOpen(x, h, { wildFor, engine, fresh, giantResult }) {
   const main = down.includes(lead) ? lead : down[0], got = { shards: {}, stones: {} }; let learn = 0;
   const as = w => (open.along === true ? { ...w, level: partOf(h.stats.level, w.level), elder: w.elder && w.level <= h.stats.level + PART.up } : w); // TOGETHER: your part was of your own level, and that is what it is worth
   for (const w of [main, ...down.filter(q => q !== main)]) if (w) {
-    const a = as(w), share = shareOf(many) * (w === lead ? 1.5 : 1), plain = out.unchecked || w !== main;
-    const q = reward(p.hero ??= heroOf(p), { level: a.level, hard: isHard(a), casts: w === main ? r.casts : [], reactions: w === main ? r.reactions : [], plain, share, more: down.length - 1 }, x.roll);
+    const a = as(w), share = shareOf(many) * (w === lead ? 1.5 : 1), xp = fallenXP({ level: a.level, mine: h.stats.level, many, leads: w === lead }), plain = out.unchecked || w !== main;
+    const q = reward(p.hero ??= heroOf(p), { level: a.level, hard: isHard(a), casts: w === main ? r.casts : [], reactions: w === main ? r.reactions : [], plain, xp, more: down.length - 1 }, x.roll);
     together(out, q);
     out.fallen.push({ id: w.id, species: w.species, xp: q.heroXP });
     learn += (8 + a.level * 2) * share;

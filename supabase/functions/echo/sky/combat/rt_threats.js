@@ -11,7 +11,7 @@ import { apart, coast } from './rt_walk.js';
 import { LIFE as DEER, hart, raise } from './rt_bellhart.js'; // BELLHART
 import { WILDS, kept, laid, wild } from './rt_wilds.js'; // WILDS
 import { calls, calm, sker, wide } from './rt_skerrok.js'; // SKERROK
-import { demon } from './rt_horde.js'; // WICKS
+import { guests } from './rt_guests.js'; // WICKS
 import { act as newAct, actsOf, fell as leaves, greatNow, openings, ran, wheel, within } from './rt_peril.js'; // PERIL
 
 // The long, heavy moves. Different species share silhouettes, not timings. The quick blows are in rt_kits.js; which
@@ -85,8 +85,13 @@ const patterns = {
   stomp: ['slam', 'physical', 1, 37, 3.9, 0, 1.4, { open: .85 }],
   // PEARL CROAKER (rt_croaker.js). beads: only the swelling of its throat, the beads come after it
   beads: ['blast', 'water', 1.3, 13, .1, 0, 1.2],
-  tongue: ['beam', 'physical', .85, 13, 6.8, 1.2, 1.2, { open: .7, lock: .5 }],
-  pondfall: ['dive', 'water', 1.15, 17, 2.5, 0, 1.5, { open: .9 }],
+  tongue: ['beam', 'physical', .85, 14, 7.4, 1.5, 1.2, { open: .7, lock: .6 }],
+  pondfall: ['dive', 'water', 1.12, 17, 2.9, 0, 1.5, { open: .9 }],
+  // WATERS (rt_waters.js): what the croaker and Skerrok only have since they fight in three acts
+  pearls: ['set', 'water', 1.2, 15, 7, 0, 1.3, { open: .8, lock: .02 }],
+  chorus: ['burst', 'water', 2.5, 20, 20, 0, 1.5, { open: 1.6, lock: .02 }],
+  spouts: ['set', 'water', 1.25, 19, 7, 0, 1.35, { open: .9, lock: .02 }],
+  springtide: ['burst', 'water', 2.6, 24, 26, 0, 1.5, { open: 1.6, lock: .02 }],
   // MAPLE PLOUGH (rt_plough.js)
   furrow: ['charge', 'physical', 1.2, 36, 15, 2.7, 1.55, { open: .9, lock: .55 }],
   gash: ['tail', 'physical', .86, 11, 4.4, 1.25, 1.3, { open: .7, lock: .55 }],
@@ -104,6 +109,10 @@ const patterns = {
   lamp: ['set', 'water', 1.5, 24, 10, 0, 1.4, { open: 1.2, lock: .02 }],
   gulp: ['set', 'water', 1.55, 25, 15, 0, 1.4, { open: 1.2, lock: .02 }],
   maelstrom: ['burst', 'water', 3, 27, 26, 0, 1.5, { open: 1.6, lock: .02 }],
+  // HOLLE: a cross that turns, its moon, the eclipse
+  crosses: ['set', 'shadow', 1.25, 25, 18, 0, 1.4, { open: 1.2, lock: .02 }],
+  halves: ['set', 'shadow', 1.35, 26, 20, 0, 1.4, { open: 1.2, lock: .02 }],
+  eclipse: ['burst', 'shadow', 3, 29, 26, 0, 1.5, { open: 1.6, lock: .02 }],
   // SKERROK. A bite ahead, its weight round itself (get out), its tail all round but not at its chest (get in), its belly over the shore (rt_skerrok.js)
   maw: ['tail', 'physical', .86, 18, 5.6, 1.45, 1.3, { open: .85, lock: .6 }],
   flop: ['slam', 'physical', 1.08, 20, 4.8, 0, 1.4, { open: .85 }],
@@ -119,6 +128,13 @@ const patterns = {
   brood: ['set', 'shadow', 1.3, 0, .1, 0, 1.2],
   hundred: ['burst', 'poison', 3.2, 16.5, 26, 0, 1.5, { open: 1.6, lock: .02 }],
   nibble: ['charge', 'physical', .9, 14, 4.6, 1.1, 1.3, { open: .8 }],
+  // WARLORD ASHYOKE (rt_ashyoke.js): horns, a run, a hoof and then the ring round it, cracks that cross under you, chains that do not reach his chest, three hammer blows
+  hook: ['tail', 'physical', 1.08, 17, 5.8, 2.1, 1.3, { open: .8, lock: .3 }],
+  brunt: ['charge', 'fire', 1.2, 20, 17, 2.7, 1.5, { open: .9, lock: .55 }],
+  stamp: ['set', 'physical', 1.2, 18, 9.2, 0, 1.4, { open: 1, lock: .02 }],
+  cracks: ['set', 'fire', 1.25, 17, 9, 0, 1.4, { open: 1, lock: .02 }],
+  chains: ['set', 'physical', 1.2, 18, 10.4, 0, 1.4, { open: 1, lock: .02 }],
+  anvil: ['burst', 'fire', 3.4, 19, 26, 0, 1.5, { open: 1.6, lock: .02 }],
   // PERIL. The great blows (their free slices: rt_peril.js), and a leap over you that comes down behind you: its shadow is there first
   embers: ['burst', 'fire', 4.2, 34, 26, 0, 1.5, { open: 1.6, lock: .02 }],
   wheel: ['star', 'lightning', 2.8, 8, 26, 0, 1.5, { open: 1.6, lock: .02 }],
@@ -156,10 +172,11 @@ const bosses = {
   donderwiek: ['swoop gale hail', 'flash plunge storm', 'thunder hail plunge final'],
   holle: ['scythe ray quake', 'void lance crush', 'ray scythe orbit void'],
   plough: ['furrow gash furrow', 'furrow rootstomp furrow', 'furrow gash rootstomp'], // MAPLE PLOUGH
-  croaker: ['tongue beads pondfall', 'beads pondfall tongue', 'pondfall beads tongue'],
+  croaker: ['tongue beads pondfall', 'beads pondfall pearls tongue', 'pondfall pearls beads tongue'],
   bellhart: ['antlers gore stomp', 'stomp antlers gore', 'gore stomp antlers'],
-  skerrok: ['maw flop lash', 'slide maw lash', 'flop lash slide'], // SKERROK
+  skerrok: ['maw flop lash', 'slide spouts lash maw', 'flop lash slide spouts'], // SKERROK
   empress: ['venom shears legs burrow', 'venom coil shears burrow clasp', 'burrow coil clasp legs'], // THE EMPRESS
+  ashyoke: ['hook brunt stamp', 'cracks brunt chains', 'brunt cracks stamp'],
   raijin: ['thunder sweep horns storm', 'plunge storm live flash', 'flash horns final storm'],
   sovereign: ['lance crush ray', 'void orbit flash', 'thunder orbit crush final'],
 };
@@ -192,7 +209,7 @@ function lifeAt(raw, i, boss, level, species) {
   return plain * (second ? 1 : EXTRA) * (1 + LONGER * Math.min(1, level / 8) - .01 * clamp(level - 8, 0, 20) + (raw.life === undefined ? HIGH * (raw.pack > 1 ? .4 : 1) * clamp(level - 14, 0, 30) : 0) /* HARDER */) * (raw.pack ? SHARE[raw.pack - 1] * (raw.leads ? LEADER : 1) : 1);
 }
 // SPEED: every field an animal can ever get stands there from the beginning, so that all animals have one shape and the engine finds them quickly.
-const BLANK = { turn: undefined, turned: undefined, late: undefined, under: undefined, holds: undefined, /* THE EMPRESS */ aloft: undefined, hung: undefined, /* SKYHOLD */ lies: undefined, plot: undefined, /* AUTUMN */ great: undefined, yard: undefined, /* PERIL */ also: undefined, /* BAG */ eyed: undefined, beads: undefined, spit: undefined, gulps: undefined, /* WILDS */ known: undefined, /* JOIN */ tide: undefined, ebb: undefined, gorge: undefined, choked: undefined, /* SKERROK */ mute: undefined, neck: undefined, knee: undefined, tolls: undefined, stomp: undefined, /* BELLHART */ mood: undefined, was: undefined, /* BEAT */ habit: undefined, next: undefined, nextTill: undefined, hab: undefined, whole: undefined, done: undefined, shown: undefined, angry: undefined, chase: undefined, leaves: undefined, countTill: undefined, sips: undefined, pace: undefined, strode: undefined, head: undefined, detour: undefined, around: undefined, wide: undefined, cue: undefined, string: undefined, queue: undefined, last: undefined, fly: undefined, shove: undefined, skid: undefined, round: undefined, leap: undefined, back: undefined, weak: undefined, stuck: undefined, gap: undefined, part: undefined, bend: undefined, struck: undefined, beat: undefined, landed: undefined, soft: undefined, count: undefined, twice: undefined, wheel: undefined, mend: undefined, mendAt: undefined, calling: undefined, called: undefined, spur: undefined, sees: undefined, limp: undefined, rattle: undefined, shaken: undefined, held: undefined, glance: undefined, met: undefined, met21: undefined, lost: undefined, sprang: undefined, wary: undefined, pain: undefined, firm: undefined, nerve: undefined, gravity: undefined, wind: undefined, shadow: undefined, frost: undefined, shock: undefined, vulnerable: undefined, ember: undefined, burnSkill: undefined, drained: undefined, down: undefined, idle: undefined, rate: undefined, side: undefined, bite: undefined, again: undefined, puddle: undefined, move: undefined, leads: undefined, job: undefined, pack: undefined, temper: undefined, stationary: undefined, dummy: undefined, startled: undefined, drill: undefined, elder: undefined, home: undefined, saw: undefined };
+const BLANK = { turn: undefined, /* GAP */ tale: undefined, elder: undefined, turned: undefined, late: undefined, under: undefined, holds: undefined, /* THE EMPRESS */ aloft: undefined, hung: undefined, /* SKYHOLD */ lies: undefined, plot: undefined, /* AUTUMN */ great: undefined, yard: undefined, /* PERIL */ also: undefined, /* BAG */ eyed: undefined, beads: undefined, spit: undefined, gulps: undefined, /* WILDS */ known: undefined, /* JOIN */ tide: undefined, ebb: undefined, gorge: undefined, choked: undefined, /* SKERROK */ mute: undefined, neck: undefined, knee: undefined, tolls: undefined, stomp: undefined, /* BELLHART */ mood: undefined, was: undefined, /* BEAT */ habit: undefined, next: undefined, nextTill: undefined, hab: undefined, whole: undefined, done: undefined, shown: undefined, angry: undefined, chase: undefined, leaves: undefined, countTill: undefined, sips: undefined, pace: undefined, strode: undefined, head: undefined, detour: undefined, around: undefined, wide: undefined, cue: undefined, string: undefined, queue: undefined, last: undefined, fly: undefined, shove: undefined, skid: undefined, round: undefined, leap: undefined, back: undefined, weak: undefined, stuck: undefined, gap: undefined, part: undefined, bend: undefined, struck: undefined, beat: undefined, landed: undefined, soft: undefined, count: undefined, twice: undefined, wheel: undefined, mend: undefined, mendAt: undefined, calling: undefined, called: undefined, spur: undefined, sees: undefined, limp: undefined, rattle: undefined, shaken: undefined, held: undefined, glance: undefined, met: undefined, met21: undefined, lost: undefined, sprang: undefined, wary: undefined, pain: undefined, firm: undefined, nerve: undefined, gravity: undefined, wind: undefined, shadow: undefined, frost: undefined, shock: undefined, vulnerable: undefined, ember: undefined, burnSkill: undefined, drained: undefined, down: undefined, idle: undefined, rate: undefined, side: undefined, bite: undefined, again: undefined, puddle: undefined, move: undefined, leads: undefined, job: undefined, pack: undefined, temper: undefined, stationary: undefined, dummy: undefined, startled: undefined, drill: undefined, elder: undefined, home: undefined, saw: undefined };
 export function enemy(raw, i) {
   const { level = 1, species } = raw, kind = BY_ID[species], boss = raw.boss === true ? species : raw.boss;
   const max = raw.max || Math.round(lifeAt(raw, i, boss, level, species) * (raw.elder ? 1.35 : 1));
@@ -254,7 +271,7 @@ function track(F, e, q) {
     if (['beam', 'charge', 'bolt'].includes(move)) {
       // GIANT: a giant looks for the free way every sixth step and at the moment the line stands still, not every step
       const old = e.boss && q.marks[0].kind && Math.round(q.t / DT) % 6 && q.t + DT * 1.5 < q.duration * q.lock;
-      const most = move === 'charge' ? within(e, yaw, range) : range, length = move !== 'charge' ? range : old ? s.range : dist(e, trace(F, e, yaw, wild(e)?.way?.(e, yaw, range) ?? most)); // WILDS, PERIL
+      const most = move === 'charge' ? within(e, yaw, range) : range, length = move !== 'charge' ? range : old ? s.range : dist(e, trace(F, e, yaw, laid(e)?.way?.(e, yaw, range) ?? most)); // WILDS, PERIL
       const width = move === 'beam' ? size * Math.min(1, .14 + q.t * 4 / q.duration) : size;
       Object.assign(s, lane(e, yaw, length, width), { short: most - length });
     } else if (move === 'breath' || move === 'tail') { Object.assign(s, cone(e, yaw, range, size)); if (hart(e) && !q.light) raise(F, e, q); }
@@ -485,7 +502,7 @@ export function foes(F) {
 // Nothing else is coming. A small one of the empress does not wait for the ring that stays along the edge, or she would have none in the last act.
 const still = (F, e) => e.species !== 'skitter' ? !F.warnings.length : !F.primary.cue && !F.primary.string && !F.primary.holds && F.warnings.every(s => s.arena);
 function act(F, e) {
-  if (e.demon) return demon(F, e); // WICKS
+  if (e.demon) return guests.demon(F, e); // WICKS
   const p = F.player;
   if (e.hp) tickStatuses(F, e);
   if (!e.hp || e.peaceful || e.stun || F.result || e.dummy || e.side === 'friend') {

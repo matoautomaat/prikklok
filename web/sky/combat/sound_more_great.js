@@ -26,7 +26,7 @@ export default {
   cue(ev, F, S) {
     const s = ev.stage;
     if (ev.skill === 47) { if (s === 'start') S.play(47, 'rise', .55); if (s === 'pulse') S.play(47, 'hold', .4); if (s === 'peak') S.play(47, 'slam', .95); }
-    if (ev.skill === 48) { if (s === 'start') S.play(48, 'gather', .5); if (s === 'pulse') S.play(48, 'roar', .85, { rate: 1.06 - .04 * ev.rank }); if (s === 'land') S.play(48, 'splash', .7, { rate: .92 + .16 * Math.random() }); }
+    if (ev.skill === 48) { if (s === 'start') S.play(48, 'gather', .5); if (s === 'pulse') S.play(48, 'beast', 1, { rate: 1.04 - .03 * ev.rank }) || S.play(48, 'roar', .85, { rate: 1.06 - .04 * ev.rank }); if (s === 'land') S.play(48, 'splash', .7, { rate: .92 + .16 * Math.random() }); }
     if (ev.skill === 49) { if (s === 'start') S.play(49, 'freeze', .5); if (s === 'pulse') S.play(49, 'cut', .55, { rate: .92 + .05 * ev.n }); if (s === 'peak') { S.play(49, 'open', .9); S.play(49, 'sheathe', .5, { lag: .62 }); } }
   },
 };

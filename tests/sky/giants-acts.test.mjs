@@ -28,9 +28,9 @@ for (const id of IDS) {
     const G = GREAT[ACTS[id].great.id], step = TAU / G.n; let n = 0, open = 0, inside = 0;
     for (let seed = 1; seed <= 8; seed++) { let cue = null, end = false, from = null; R.fight(id, 'good', { seed, watch: F => {
       const e = F.primary, c = e.cue, p = F.player; if (c?.id === ACTS[id].great.id && c !== cue) { cue = c; end = false; n++; const s = c.marks[0]; assert.equal(e.phase, 3); assert.equal(s.gap.n, G.n); from = s.gap.yaw; assert.ok(c.duration > 1.8, 'time to walk: ' + c.duration);
-        const d = Math.min(9, Math.hypot(p.x - e.x, p.z - e.z)), off = Math.abs(offGap(s.gap, Math.atan2(p.x - e.x, p.z - e.z))), way = Math.max(0, off - G.angle / 2) * d; assert.ok(way < 4.6 * c.duration * .8, `${way.toFixed(1)} m in ${c.duration.toFixed(1)} s`); }
+        const d = Math.min(9, Math.hypot(p.x - s.x, p.z - s.z)), off = Math.abs(offGap(s.gap, Math.atan2(p.x - s.x, p.z - s.z))), way = Math.max(0, off - G.angle / 2) * d; assert.ok(way < 4.6 * c.duration * .8, `${way.toFixed(1)} m in ${c.duration.toFixed(1)} s`); }
       if (cue && c === cue && c.t < c.duration) assert.ok(Math.abs(offGap({ yaw: from }, c.marks[0].gap.yaw)) < 1e-9, 'it does not jump while it gathers');
-      if (c === cue && cue) { const s = c.marks[0]; for (let i = 0; i < G.n; i++) { const a = s.gap.yaw + i * step, at = r => ({ x: e.x + Math.sin(a) * r, y: s.y, z: e.z + Math.cos(a) * r }); for (const r of [2.5, 6, 11]) { inside++; assert.ok(!contains(s, at(r), 0), 'the middle of a slice is free'); } } }
+      if (c === cue && cue) { const s = c.marks[0]; for (let i = 0; i < G.n; i++) { const a = s.gap.yaw + i * step, at = r => ({ x: s.x + Math.sin(a) * r, y: s.y, z: s.z + Math.cos(a) * r }) /* round the mark itself: Ashyoke's lies in the middle of his yard, he walks there */; for (const r of [2.5, 6, 11]) { inside++; assert.ok(!contains(s, at(r), 0), 'the middle of a slice is free'); } } }
       if (cue && !c && !end) { end = true; if (e.hp > 0 && !F.result && e.open > 0) open++; }
     } }); }
     assert.ok(n >= 6, n + ' great blows'); assert.ok(inside > 100); assert.ok(open >= n * .7, `${open} of ${n} open`);

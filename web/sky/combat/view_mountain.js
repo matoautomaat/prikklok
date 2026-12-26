@@ -24,8 +24,16 @@ export const CLIPS = {
     // high up out of the water with both fins; it goes under to its eyes and turns the whole lake
     maelstrom: sign({ up: .26, pitch: -36, bend: -20, hp: -16, as: 96, ap: 30, open: 1.1, wf: .8, tail: -30, sq: .1, glow: 2.4 }, [1, { up: 0, y: -.14, pitch: 12, bend: 8, hp: 6, as: -30, ap: 0, yaw: 24, open: -.5, wf: 0, tail: 20, sq: -.1 }, 'in'], [1.7, { yaw: -10, as: 30, y: -.06 }, 'io'], [2.2, { yaw: 26, as: -30, y: -.14 }, 'in'], [2.9, { yaw: -10, as: 30, y: -.06 }, 'io'], [3.4, { yaw: 28, as: -34, y: -.15 }, 'in']),
   },
+  holle: {
+    // both arms up and crossed over its helmet; every turn of the cross it pulls them apart and crosses them again
+    crosses: sign({ sq: .17, up: .06, ap: 168, as: -34, ae: 30, pitch: -24, hp: 18, y: .08, glow: 1.6 }, [1, { ap: 60, as: 96, ae: 4, pitch: 14, hp: -8, y: -.05, sq: -.1, up: 0, glow: 1.2 }, 'in'], [1.5, { ap: 150, as: -28, ae: 30, pitch: -16, hp: 12, y: .05 }, 'io'], [1.95, { ap: 60, as: 96, ae: 4, pitch: 14, hp: -8, y: -.05 }, 'in'], [2.45, { ap: 150, as: -28, ae: 30, pitch: -16, hp: 12, y: .05 }, 'io'], [2.9, { ap: 60, as: 96, ae: 4, pitch: 16, hp: -8, y: -.06 }, 'in']),
+    // one hand lifts the moon, the body leans to that side; then the other hand takes it over
+    halves: sign({ sq: .1, up: .06, alp: 176, als: 30, ale: 8, arp: -20, ars: 40, are: 10, lean: -24, twist: -30, hp: 20, hr: 14, glow: 1.4 }, [1, { alp: 40, als: 80, ale: 2, arp: 30, ars: 40, lean: 16, twist: 26, hp: -6, hr: 0, up: 0, sq: -.08 }, 'in'], [1.5, { arp: 176, ars: 30, are: 8, alp: -20, als: 40, lean: 24, twist: 30, hp: 18, hr: -14 }, 'io'], [2, { arp: 40, ars: 80, are: 2, lean: -16, twist: -26, hp: -6, hr: 0 }, 'in'], [2.5, { alp: 176, als: 30, ale: 8, arp: -20, ars: 40, are: 10, lean: -24, twist: -30, hp: 18, hr: 14 }, 'io'], [3, { alp: 40, als: 80, ale: 2, lean: 16, twist: 26, hp: -6, hr: 0 }, 'in']),
+    // its arms wide open under the moon, its breast an empty hole; it closes over it, opens, and lets the dark go
+    eclipse: sign({ up: .24, sq: .17, as: 104, ap: 40, ae: 4, pitch: -34, bend: -18, hp: -30, open: 1.6, wf: 1.2, tail: -24, glow: 2.6 }, [1, { up: 0, as: 14, ap: 96, ae: 110, pitch: 24, bend: 16, hp: 22, y: -.12, sq: -.14, open: 0, wf: 0, tail: 18, glow: 1 }, 'in'], [2.3, { as: 10, ap: 92, ae: 118, pitch: 28, y: -.14 }], [2.5, { as: 100, ap: 20, ae: 4, pitch: -18, bend: -10, hp: -20, y: .06, sq: .12, open: 1.4, glow: 2.4 }, 'in'], [3.6, { ap: 172, as: 20, ae: 6, pitch: -34, hp: 20, y: .1 }, 'io'], [4, { ap: 34, as: 24, ae: 4, pitch: 36, hp: 10, y: -.12, sq: -.12 }, 'in']),
+  },
 };
-const OURS = { rows: 1, reel: 1, cavein: 1, lamp: 1, gulp: 1, maelstrom: 1 };
+const OURS = { rows: 1, reel: 1, cavein: 1, lamp: 1, gulp: 1, maelstrom: 1, crosses: 1, halves: 1, eclipse: 1 };
 export const ours = id => !!OURS[id];
 
 // ---- roof tiles. One of them: a bent plate with a light rim, turned as it falls
@@ -41,7 +49,7 @@ const HIGH = 9, FALL = .5, high = left => HIGH * left / FALL * (.35 + .65 * left
 
 // ---- while the blow comes
 export function see(K, B, e, s, dt, wind) {
-  const c = e.cue; if (!c || !ours(c.id) || !c.marks) return; const { p, q, r, ink } = K, id = c.id; if (id === 'lamp' || id === 'gulp' || id === 'maelstrom') return deep(K, B, e, s, dt, wind);
+  const c = e.cue; if (!c || !ours(c.id) || !c.marks) return; const { p, q, r, ink } = K, id = c.id; if (id === 'lamp' || id === 'gulp' || id === 'maelstrom') return deep(K, B, e, s, dt, wind); if (id === 'crosses' || id === 'halves' || id === 'eclipse') return moon(K, e, s, dt, wind);
   if (id === 'rows') { for (const m0 of c.marks) { const m = m0.full || m0, left = m0.at - c.t; if (left < 0 || left > FALL || !m.width) continue; const n = K.low ? 5 : 8, y = high(left); for (let i = 0; i < n; i++) { const l = 1.4 + (m.range - 1.8) * i / (n - 1), x = m.x + sin(m.yaw) * l, z = m.z + cos(m.yaw) * l; tile(K, x, K.ground(x, z, e.y) + .3 + y * (1 + .16 * sin(i * 2.6)), z, 1.15, m.yaw + i, K.age * 4 + i); } }
     if (wind < 1 && (s.rattle = (s.rattle || 0) - dt) < 0) { s.rattle = .32; K.sound.play('clank', .3, 0, 1.5); } }
   if (id === 'reel') { const n = c.marks.length; for (let i = 0; i < n; i++) { const m = c.marks[i], f = m.full || m, t = c.t - m.at; if (t > 0 || t < -SHOWN) continue; const y = K.ground(e.x, e.z, e.y) + .13, a = 1 + t / SHOWN; for (const w of [-.24, .1, .44]) { const g = f.yaw + turnOf(c) * w, R = 4 + 2.4 * ((K.age * 1.4 + w) % 1); chevron(K, e.x + sin(g) * R, y, e.z + cos(g) * R, g + turnOf(c) * PI / 2, .7, a); } } }
@@ -84,6 +92,44 @@ function lake(K, s) {
     if (s.started && !s.down) { s.down = true; if (K.fight) K.sound.play('surf', .45, 0, 1.2); } return; }
   if (!s.started) return; const x = sin(s.yaw || 0), z = cos(s.yaw || 0), n = K.low ? 7 : 12; for (let i = 0; i < n; i++) { const l = ((i + .5) / n + t * .06) % 1 * s.range, w = s.width * .36 * sin(i * 2.7 + t * .8), L = .5; p.set(s.x + x * l + z * w - x * L, y + .12, s.z + z * l - x * w - z * L); q.set(s.x + x * l + z * w + x * L, y + .12, s.z + z * l - x * w + z * L); ink.stroke(p, q, .2, i % 2 ? FOAM : SEA, .85 * on, .2); }
 }
+// ---- HOLLE
+const MOON = 0xe6efff, VEIL = 0x8f7bff, INK = 0x0b0a1c;
+// A curtain of light on the floor from p to q, so high. It fades upwards.
+function curtain(K, ax, az, bx, bz, y, h, a, n = 6) {
+  const { ink, p, q } = K; for (let i = 0; i < n; i++) { const f = i / n, g = (i + 1) / n; for (const [lo, w, col, b] of [[.12, .24, MOON, 1], [h * .5, h, VEIL, .3], [h * .28, h * .56, MOON, .34]]) { p.set(ax + (bx - ax) * f, y + lo, az + (bz - az) * f); q.set(ax + (bx - ax) * g, y + lo, az + (bz - az) * g); if (p.distanceTo(K.eye) < 3.2 || q.distanceTo(K.eye) < 3.2) continue; ink.stroke(p, q, w, col, a * b, 1); } }
+}
+// Its moon: a pale ball; shut: how far it is covered
+function ball(K, x, y, z, R, a, shut) {
+  const { p, q, view } = K; p.set(x, y, z); if (p.distanceTo(K.eye) < 5) return; K.orb(p, R * 1.9, VEIL, .28 * a, 0, 14); K.orb(p, R, MOON, a, 0, 18);
+  if (shut > 0) { q.copy(p).addScaledVector(view[0], R * 2.1 * (1 - shut)); q.addScaledVector(view[2] || q.clone().sub(K.eye).normalize().negate(), .3); K.orb(q, R * 1.06, INK, a, 0, 18); K.orb(q, R * .8, INK, a, 0, 18); }
+}
+function moon(K, e, s, dt, wind) {
+  const c = e.cue; if (!c?.marks) return; const { p, q, ink } = K, id = c.id, t = K.age, i = c.marks.findIndex(m => m.at > c.t), y = K.ground(e.x, e.z, e.y); if (i < 0) return; const m0 = c.marks[i], m = m0.full || m0, left = m0.at - c.t, k = min(1, wind * 4);
+  if (wind < 1 && (s.hum = (s.hum || 0) - dt) < 0) { s.hum = .55; K.sound.play('toll', .3, 0, id === 'eclipse' ? .5 : .8); }
+  if (id === 'crosses') for (const o of c.marks) { const f = o.full || o, l = o.at - c.t; if (l < 0 || l > 1 || f.kind !== 'lane') continue; const n = K.low ? 7 : 12, d = 1 - l, x = sin(f.yaw), z = cos(f.yaw); for (let j = 0; j < n; j++) { const at = (j + .5) / n * f.range, h = 7 * (1 - d * d), X = f.x + x * at, Z = f.z + z * at; p.set(X, y + h + .1, Z); if (p.distanceTo(K.eye) < 3) continue; q.set(X, y + h + 1.1 + d, Z); ink.stroke(p, q, .1 + .08 * d, MOON, .8 * d, .3); } } // blades of light that come down on it
+  if (id === 'halves') { const was = i ? -1 : 1, go = i ? K.smooth((1 - left) / .45) : 1, w = was + (1 - was) * go, x = e.x + sin(m.yaw) * 4.6 * w, z = e.z + cos(m.yaw) * 4.6 * w, h = 5.6 + 1.6 * (1 - w * w); // the moon hangs over the half that it will light, and goes over to the other one
+    ball(K, x, y + h, z, .95, k, 0); for (let j = 0; j < 7; j++) { const a = j * TAU / 7 + t * .3; p.set(x, y + h - .6, z); q.set(x + sin(a) * 2.6, y + .1, z + cos(a) * 2.6); if (q.distanceTo(K.eye) > 3.4) ink.stroke(p, q, .12, MOON, .4 * k * abs(w), .15); }
+    for (const o of [-1, 1]) for (let j = 0; j < 3; j++) { const l = 5 + j * 2.2, g = (t * 1.2 + j * .33) % 1, u = m.yaw + PI; chevron(K, e.x + sin(c.yaw) * o * l + sin(u) * (g * 1.6 - 1.4), y + .14, e.z + cos(c.yaw) * o * l + cos(u) * (g * 1.6 - 1.4), u, .5, .8 * k * (1 - g)); } }
+  if (id === 'eclipse') { ball(K, e.x, y + 9.4, e.z, 1.5, k, i ? 1 - .5 * K.smooth((c.t - c.marks[0].at) / 3) : .02 + .98 * K.smooth(wind));
+    if (i === 1) for (let j = 0; j < 8; j++) { const a = j * TAU / 8, r = m.inner + 2.4 - 2 * ((t * .8 + (j % 2) / 2) % 1); chevron(K, e.x + sin(a) * r, y + .14, e.z + cos(a) * r, a + PI, .6, .85); } // come close
+    if (i === 2) for (let j = 0; j < 8; j++) { const a = j * TAU / 8, r = m.range - 2 + 2 * ((t * .8 + (j % 2) / 2) % 1); chevron(K, e.x + sin(a) * r, y + .14, e.z + cos(a) * r, a, .6, .85); } } // and away
+}
+function light(K, k, u) {
+  const { ink, p, q } = K, m = k.shape, a = 1 - u, y = K.ground(m.x, m.z, m.y) + .04, h = 2.6 * min(1, u * 9) * (.35 + .65 * a);
+  if (k.ours === 'crosses') { curtain(K, m.x, m.z, m.x + sin(m.yaw) * m.range, m.z + cos(m.yaw) * m.range, y, h, a, K.low ? 6 : 9); return; }
+  if (k.ours === 'halves') { const n = K.low ? 20 : 36; for (let i = 0; i < n; i++) { const g = m.yaw + m.angle * (((i * .618) % 1) - .5) * .97, R = 1.6 + 9.5 * Math.sqrt((i + .5) / n), x = m.x + sin(g) * R, z = m.z + cos(g) * R; p.set(x, y, z); if (p.distanceTo(K.eye) < 3.4) continue; q.set(x, y + h * (.6 + .6 * ((i * .37) % 1)), z); ink.stroke(p, q, .3, VEIL, .7 * a, .05); ink.stroke(p, q, .14, MOON, a, .05); }
+    curtain(K, m.x + sin(m.yaw - PI / 2) * 11, m.z + cos(m.yaw - PI / 2) * 11, m.x + sin(m.yaw + PI / 2) * 11, m.z + cos(m.yaw + PI / 2) * 11, y, .7 * h, .7 * a, K.low ? 6 : 10); return; }
+  const n = K.low ? 40 : 64, g0 = m.gap, step = TAU / (g0?.n || 1), out = min(1, u * 1.6), rings = m.kind === 'ring' ? [m.inner + .2 + 7 * out, m.inner + .1 + 3 * out, m.inner + .1] : g0 ? [2 + 11 * out, 1.6 + 8 * out] : [m.range * out, m.range * .66 * out];
+  for (const R of rings) for (let i = 0; i < n; i++) { const b = i * TAU / n, o = g0 ? turn(b - g0.yaw) : 9; if (g0 && abs(o - step * Math.round(o / step)) < g0.angle / 2 + .03) continue; curtain(K, m.x + sin(b) * R, m.z + cos(b) * R, m.x + sin(b + TAU / n) * R, m.z + cos(b + TAU / n) * R, y, h * .7, a, 1); }
+}
+// The line of light across its hall
+function seam(K, s) {
+  const { ink, p, q } = K, y = K.ground(s.x, s.z, s.y), n = K.low ? 8 : 14, x = sin(s.yaw || 0), z = cos(s.yaw || 0), end = s.started ? min(1, (s.at + s.life - s.t) * 2) : .25 + .5 * (s.t / s.at);
+  if (s.id === 'floor') { if (!s.started) return; for (let i = 0; i < 6; i++) { const g = i * TAU / 6 + K.age * .5, r = s.range * .7; p.set(s.x + sin(g) * r, y + .1, s.z + cos(g) * r); q.copy(p); q.y += .9 + .3 * sin(K.age * 3 + i * 2); ink.stroke(p, q, .16, MOON, .85 * end, .1); } return; }
+  if (s.started) curtain(K, s.x + x * 1.5, s.z + z * 1.5, s.x + x * (s.range - 1.5), s.z + z * (s.range - 1.5), y, .95 + .12 * sin(K.age * 3), .85 * end, n);
+  else for (let i = 0; i < n; i++) { const l = ((i / n + K.age * .05) % 1) * s.range; p.set(s.x + x * l, y + .12, s.z + z * l); q.set(p.x + x * .9, p.y, p.z + z * .9); if (p.distanceTo(K.eye) > 2.6) ink.stroke(p, q, .16, MOON, end, .2); }
+  if (s.started && !s.down) { s.down = true; if (K.fight) K.sound.play('toll', .5, 0, .6); }
+}
 const SHOWN = 1, turn = a => Math.atan2(sin(a), cos(a)), turnOf = c => { const a = c.marks[0].full || c.marks[0], b = c.marks[1]?.full || c.marks[1]; return b && turn(b.yaw - a.yaw) < 0 ? -1 : 1; };
 function chevron(K, x, y, z, yaw, s, a) { const { ink, p, q } = K, u = sin(yaw), w = cos(yaw); for (const o of [-1, 1]) { p.set(x - u * s * .6 + w * s * o, y, z - w * s * .6 - u * s * o); q.set(x + u * s * .5, y, z + w * s * .5); ink.stroke(p, q, .22, PALE, .9 * a, 1); } }
 
@@ -96,10 +142,11 @@ export function lands(K, B, e, s, k) {
   if (id === 'lamp') { k.life = .55; K.quake(.4); K.sound.play('jaw', .9, 0, .75); K.sound.play('splash', .4, .05, 1.2); }
   if (id === 'gulp') { const out = m.kind === 'cone'; k.life = out ? .8 : .5; K.quake(out ? .7 : .5); K.sound.play(out ? 'splash' : 'jaw', 1, 0, .7); if (out) K.sound.play('surf', .6, 0, 1.4); }
   if (id === 'maelstrom') { k.life = .85; K.quake(.8); K.sound.play('splash', 1, 0, .6); K.sound.play('surf', .7, 0, 1.3); }
+  if (id === 'crosses' || id === 'halves' || id === 'eclipse') { k.life = id === 'eclipse' ? .85 : .6; K.quake(id === 'eclipse' ? .9 : .45); if (s.beat3 !== m.at) { s.beat3 = m.at; K.sound.play('toll', 1, 0, id === 'eclipse' ? .5 : 1); K.sound.play(id === 'eclipse' ? 'thunder' : 'swish', .7, .02, id === 'eclipse' ? .7 : .7); } }
   return true;
 }
 export function strike(K, k, u) {
-  if (!k.ours) return false; if (k.ours === 'lamp' || k.ours === 'gulp' || k.ours === 'maelstrom') { water(K, k, u); return true; }
+  if (!k.ours) return false; if (k.ours === 'lamp' || k.ours === 'gulp' || k.ours === 'maelstrom') { water(K, k, u); return true; } if (k.ours === 'crosses' || k.ours === 'halves' || k.ours === 'eclipse') { light(K, k, u); return true; }
   const { ink, p, q, r } = K, m = k.shape, a = 1 - u, y = K.ground(m.x, m.z, m.y), b = min(1, a * 2.2);
   if (k.ours === 'rows') { const n = K.low ? 5 : 8; for (let i = 0; i < n; i++) { const l = 1.4 + (m.range - 1.8) * i / (n - 1), w = .55 * sin(i * 2.3 + k.seed), h = 1.3 * sin(PI * min(1, u * 2.4)) * (.5 + (i * .37) % .5), x = m.x + sin(m.yaw) * l + cos(m.yaw) * w, z = m.z + cos(m.yaw) * l - sin(m.yaw) * w; tile(K, x, y + .16 + max(0, h), z, .95 * (.5 + .5 * b), m.yaw + i * 2 + u * 3, u < .4 ? u * 12 + i : .25, b); }
     q.set(m.x + sin(m.yaw) * 1.2, y + .1, m.z + cos(m.yaw) * 1.2); r.set(m.x + sin(m.yaw) * m.range, y + .1, m.z + cos(m.yaw) * m.range); ink.stroke(q, r, m.width * .9 * a, PALE, .4 * a * a, 1); return true; }
@@ -112,7 +159,7 @@ export function strike(K, k, u) {
 // ---- for view_peril.js: the floor that stays, by whose it is. -> true: drawn here
 const whose = s => s.source?.boss || s.who;
 export function floors(K, s) {
-  const id = whose(s); if (id === 'diepbek') { lake(K, s); return true; } if (id !== 'krakel') return false; const y = K.ground(s.x, s.z, s.y);
+  const id = whose(s); if (id === 'diepbek') { lake(K, s); return true; } if (id === 'holle') { seam(K, s); return true; } if (id !== 'krakel') return false; const y = K.ground(s.x, s.z, s.y);
   if (!s.started) { const left = s.at - s.t; if (s.id !== 'floor' && left < FALL) { tile(K, s.x, y + .4 + high(left), s.z, 1.9, K.age * 2, K.age * 5); tile(K, s.x + .5, y + 1.3 + high(left), s.z - .4, 1.3, K.age * 3 + 1, K.age * 4 + 2); } return true; }
   if (!s.down) { s.down = true; if (K.fight) { K.sound.play('land', .45, 0, 1.3); K.sound.play('clank', .35, 0, 1.2); } K.dust(K.r.set(s.x, y, s.z), 4, s.range * .6, 2, 0xa9b8b0, .7); }
   shards(K, s.x, y, s.z, s.range, K.low ? 5 : 8, s.x * 3.7 + s.z, min(1, (s.at + s.life - s.t) * 2)); return true;

@@ -31,6 +31,7 @@ export default {
     change: () => { const r = grain(593), at = CLICKS.map((c, i) => [c * CHANGE, 330 + 150 * (i % 4) + 34 * i, i % 3 === 0 ? 1 : .6]); return wave(CHANGE + .25, (t, s) => { // clicks and clanks where the parts arrive, small motors in between, steam
       let v = 0; for (const [a, f, k] of at) if (t > a && t < a + .22) v += k * (clank(f, t - a, 26) + (t - a < .012 ? .8 * r() : 0) + (k === 1 ? .8 * fall(150, 60, 40, t - a) * exp(-(t - a) * 24) : 0));
       const u = min(1, t / CHANGE), beat = t * 7 % 1; s.q = (s.q || 0) + (240 + 520 * u + 260 * beat) / HZ; const servo = saw(s.q) * .16 * sin(PI * beat) * (u < 1 ? 1 : 0); s.v = (s.v || 0) + (servo - (s.v || 0)) * .35; return v + s.v + .3 * air(s, r, .8, .5) * max(0, sin(TAU * 1.4 * t)) ** 6 * (u < 1 ? 1 : 0); }, .8, .1); },
+    bump: () => { const r = grain(589); return wave(.5, (t, s) => tanh(1.5 * (1.3 * fall(168, 42, 20, t) * exp(-t * 9) + .8 * air(s, r, .5 * exp(-t * 20) + .06, .05) * exp(-t * 14) + (t < .006 ? .8 * r() : 0))) + .4 * clank(238, t - .012, 13) + .22 * clank(421, t - .07, 18), .94, .06); }, // a body under a bumper: a dull blow, sheet iron that rattles after it
     step: () => { const r = grain(594); return wave(.6, (t, s) => 1.2 * fall(112, 34, 15, t) * exp(-t * 7) + .3 * clank(196, t, 14) + .7 * air(s, r, .25, .04) * exp(-t * 13), .9, .06); },
     roar: voice,
     fire: () => { const r = grain(595); return wave(.55, (t, s) => 1.3 * fall(230, 44, 24, t) * exp(-t * 9) + .9 * air(s, r, .6 * exp(-t * 18) + .06, .05) * exp(-t * 11) + .35 * clank(262, t - .015, 11), .92, .06); }, // a mortar: a thump out of a pipe
@@ -45,7 +46,7 @@ export default {
     if (s === 'start') { S.play(59, 'drive', .62); S.play(59, 'horn', .3, { lag: .2 }); S.play(59, 'change', .5, { lag: DRIVE }); }
     if (s === 'pulse') { if (ev.n) S.play(59, 'fire', ev.n < 0 ? .5 : .55, { rate: .94 + .04 * abs(ev.n % 4), lag: ev.n < -1 ? (-ev.n - 1) * .08 : 0 }); else S.play(59, 'lift', .3); }
     if (s === 'land') S.play(59, 'boom', ev.n < 0 ? .52 : .6, { rate: .92 + .05 * abs(ev.n % 4) });
-    if (s === 'peak') { if (ev.what === 'roar') S.play(59, 'roar', .72); else S.play(59, 'step', ev.what === 'step' ? .68 : .75); }
+    if (s === 'peak') { if (ev.what === 'roar') S.play(59, 'roar', .72); else if (ev.what === 'bump') { const n = F.hero.courier?.met.size || 1; S.play(59, 'bump', n > 1 ? .3 : .64, { rate: 1.12 - .06 * min(n, 4) }); } else S.play(59, 'step', ev.what === 'step' ? .68 : .75); }
     if (s === 'end') { S.play(59, 'fold', .45); S.play(59, 'horn', .22, { lag: 1.02, rate: 1.04 }); S.play(59, 'leave', .42, { lag: 1 }); }
   },
   step(F, dt, S) { // its feet, as often as the picture sets one down

@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { actor, live } from '../../web/sky/echo/nav.js';
-import { createAggro, REST, SIGN, noticeOf, paceOf } from '../../web/sky/combat/aggro.js';
+import { createAggro, BEGIN, REST, SIGN, noticeOf, paceOf } from '../../web/sky/combat/aggro.js';
 import { moodOf, groupOf } from '../../web/sky/echo/rules/mood.js';
 import { MARK, says } from '../../web/sky/combat/moods.js';
 
@@ -29,7 +29,7 @@ function field({ red = true, area = 'ember', temper = 'brave' } = {}) {
 }
 const redHere = () => { // a place and a level where the rules say red, found and not guessed
   for (const area of ['ember', 'crags', 'moon', 'crown', 'grove', 'falls', 'meadow']) for (const temper of ['brave', 'proud', 'curious', 'calm', 'shy']) for (let i = 0; i < 12; i++) {
-    const q = field({ area, temper }), o = q.add('w' + i, 0, 200); q.p.z = 193.8; q.aggro.calm(0); if (q.aggro.own(o) === 'red') return { area, temper, id: 'w' + i };
+    const q = field({ area, temper }), o = q.add('w' + i, 0, 200); q.p.z = 195.8; q.aggro.calm(0); if (q.aggro.own(o) === 'red') return { area, temper, id: 'w' + i };
   }
 };
 const R = redHere();
@@ -37,30 +37,34 @@ const near = (d, more) => { const q = field(R), o = q.add(R.id, 0, 200, more); q
 
 test('the rules know red ones, and a red one notices, waits its sign and comes', () => {
   assert.ok(R, 'no red animal anywhere');
-  const q = near(6.5); q.run(.6); assert.equal(q.said.length, 0); assert.ok(q.o.eye > .5, 'its sign fills');
+  const q = near(4.5); q.run(.6); assert.equal(q.said.length, 0); assert.ok(q.o.eye > .5, 'its sign fills');
   q.run(.4); assert.deepEqual(q.said, ['notice']); const z = q.o.b.z;
   q.run(SIGN - .25); assert.equal(q.o.b.z, z, 'it moved during its sign');
-  assert.equal(q.run(3), q.o); assert.ok(Math.hypot(q.o.b.x - q.p.x, q.o.b.z - q.p.z) <= 5.01); assert.deepEqual(q.said, ['notice', 'call']);
+  assert.equal(q.run(3), q.o); assert.ok(Math.hypot(q.o.b.x - q.p.x, q.o.b.z - q.p.z) <= BEGIN + .01); assert.deepEqual(q.said, ['notice', 'call']);
 });
 test('walking away during the sign costs nothing', () => {
-  const q = near(6.5); q.run(1); assert.ok(q.o.anger); q.p.z -= 6; q.run(.3); assert.equal(q.o.anger, null); assert.equal(q.o.held, false); assert.equal(q.run(4), null);
+  const q = near(4.5); q.run(1); assert.ok(q.o.anger); q.p.z -= 6; q.run(.3); assert.equal(q.o.anger, null); assert.equal(q.o.held, false); assert.equal(q.run(4), null);
 });
 test('it is slower than you, gives up and goes home', () => {
   assert.ok(paceOf({ run: 9 }) <= 4.6);
-  const q = near(6.5); q.run(1.7); const ready = q.run(8, { move: p => { p.z -= 7 * DT; } }); assert.equal(ready, null); q.run(8, { move: p => { p.z = 100; } });
+  const q = near(4.5); q.run(1.7); const ready = q.run(8, { move: p => { p.z -= 7 * DT; } }); assert.equal(ready, null); q.run(8, { move: p => { p.z = 100; } });
   assert.equal(q.o.anger, null); assert.equal(q.o.held, false); assert.ok(Math.hypot(q.o.b.x - q.o.home.x, q.o.b.z - q.o.home.z) < 5);
 });
 test('a yellow one never comes, however long you stand there', () => {
   const q = field({ red: false, area: 'camp', temper: 'calm' }), o = q.add('soft', 0, 6); assert.equal(q.aggro.own(o), 'yellow'); assert.equal(q.run(40), null); assert.equal(q.said.length, 0);
 });
-test('nobody attacks while you may not be attacked', () => { const q = near(5); assert.equal(q.run(30, { may: false }), null); assert.equal(q.said.length, 0); });
-test('a menu that opens halfway sends it home', () => { const q = near(6.5); q.run(1); assert.ok(q.o.anger); assert.equal(q.run(5, { may: false }), null); assert.equal(q.o.anger, null); });
+test('nobody attacks while you may not be attacked', () => { const q = near(4); assert.equal(q.run(30, { may: false }), null); assert.equal(q.said.length, 0); });
+test('a menu that opens halfway sends it home', () => { const q = near(4.5); q.run(1); assert.ok(q.o.anger); assert.equal(q.run(5, { may: false }), null); assert.equal(q.o.anger, null); });
 test('calm times: after a defeat a minute, for the home you ran from twenty seconds', () => {
-  const q = near(6); q.aggro.calm(REST.lost); assert.equal(q.aggro.mood(q.o), 'yellow'); assert.equal(q.run(59), null); assert.ok(q.run(6));
-  const z = near(6); z.aggro.calm(REST.fled, 'h1'); assert.equal(z.run(19), null); assert.ok(z.run(6));
+  const q = near(4.3); q.aggro.calm(REST.lost); assert.equal(q.aggro.mood(q.o), 'yellow'); assert.equal(q.run(59), null); assert.ok(q.run(6));
+  const z = near(4.3); z.aggro.calm(REST.fled, 'h1'); assert.equal(z.run(19), null); assert.ok(z.run(6));
 });
-test('without a ticket it looks but does not come', () => { const q = near(6.5); assert.equal(q.run(7, { armed: false }), null); assert.deepEqual(q.said, ['notice']); assert.ok(Math.abs(q.o.b.z - 200) < .01); });
-test('asleep it hears you only from very near', () => { assert.equal(noticeOf({ pose: 'sleep', wild: { area: 'crown' } }), 3); assert.equal(noticeOf({ pose: '', wild: { area: 'crown' } }), 9); });
+test('without a ticket it looks but does not come', () => { const q = near(4.5); assert.equal(q.run(7, { armed: false }), null); assert.deepEqual(q.said, ['notice']); assert.ok(Math.abs(q.o.b.z - 200) < .01); });
+test('only who comes close is attacked: past it at six metres nothing happens, and in a jump over it nobody notices you', () => {
+  const far = near(6); assert.equal(far.run(20), null); assert.deepEqual(far.said, []);
+  const air = near(2); air.p.ground = null; assert.equal(air.run(6), null); assert.deepEqual(air.said, []); air.p.ground = {}; assert.ok(air.run(4));
+});
+test('asleep it hears you only from very near', () => { assert.equal(noticeOf({ pose: 'sleep', wild: { area: 'crown' } }), 2.2); assert.equal(noticeOf({ pose: '', wild: { area: 'crown' } }), 5.4); });
 test('the two signs differ in shape and in words', () => {
   assert.match(MARK.red, /M10 1\.8/); assert.match(MARK.yellow, /<circle/); assert.doesNotMatch(MARK.yellow, /<path/);
   const nl = (a) => a, cn = (a, b) => b; assert.notEqual(says('red', nl), says('yellow', nl)); assert.notEqual(says('red', cn), says('yellow', cn));
@@ -76,6 +80,6 @@ test('no fight can stand where you are (the deck of the boat is not there for th
   C.more({ kind: 'box', x, y, z, hx: 2, hz: 2, h: .3 });
   const p = Object.assign(newRunner('me'), { x, y, z, yaw: 0, vx: 0, vz: 0 }), begin = () => beginOpen({ do: async () => ({}) }, { C, W: null, player: p, ticket, at, animals: [{ id: 'a', x: h.x, y: h.y, z: h.z, yaw: 0 }] });
   p.y += .4; assert.throws(begin, e => e.code === 'far'); // the floor under you is only on this phone
-  const q = near(6.5); assert.equal(q.run(4), q.o); q.aggro.home(q.o); q.aggro.calm(REST.fled, 'h1'); // what integration.js does then
+  const q = near(4.5); assert.equal(q.run(4), q.o); q.aggro.home(q.o); q.aggro.calm(REST.fled, 'h1'); // what integration.js does then
   assert.equal(q.run(19), null); assert.equal(q.o.anger, null); assert.equal(q.o.held, false);
 });
