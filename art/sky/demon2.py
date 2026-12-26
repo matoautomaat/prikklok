@@ -283,47 +283,44 @@ def dk_light(p): # a light for the dead: thorn stem, claw of bone, green fire at
     for i in range(5): a = i * TAU / 5; c, s = cos(a), sin(a); horn(p, [(0, 2.05, 0), (c * .34, 2.2, s * .34), (c * .42, 2.6, s * .42), (c * .2, 3.05, s * .2)], .08, .012, 'bone', 6, 6)
     flame(p, 0, 2.2, 0, 1.0, .24, PALE, PALE * .85, 8, 'pale')
 
-# ------------------------------------------------------------------ 5  the volcano (drawn at scale 4)
-def vol(r, t):
-    """height of the mountain: cliffs of basalt in steps, a broken rim, a breach to +z where the lava comes out"""
-    r = np.asarray(r, float); t = np.asarray(t, float); g = .55 * np.sin(5 * t + 1) + .4 * np.sin(9 * t + 2 + r * .25) + .22 * np.sin(17 * t); R = 5.2 + .5 * np.sin(3 * t + .5); br = np.exp(-((np.angle(np.exp(1j * (t - PI / 2)))) / .34) ** 2); top = 22.5 + 1.3 * np.sin(2 * t + 2) + 1.0 * np.sin(7 * t) - 6.0 * br
-    s = np.clip((r - R) / (23 + 1.5 * np.sin(4 * t) - R), 0, 1); h = top * (1 - s) ** 1.5; q = 2.7; k = h / q + .25 * g; f = np.floor(k); e = k - f; ter = (f + np.clip((e - .42) / .34, 0, 1)) * q - .25 * g * q; h = np.where(s > 0, .30 * h + .70 * ter + g * .5 * np.minimum(1, s * 4), h); inn = np.clip((R - r) / R, 0, 1); return np.where(r < R, top - np.minimum(4.6, 11 * inn), np.maximum(h, -.6))
-RIVERS = ((PI / 2, 1.35, .10, 23.5), (PI / 2 - .66, .85, .13, 19.), (PI / 2 + .72, .95, -.12, 21.5))
-@piece(ground=None, reach=5, dark=.8)
-def dk_volcano(p): # r 24, y 24 here: 96 m wide and 96 high in the game. Not a cone: a heap of giant black pillars, a broken crown, three rivers of fire that fall from step to step
-    q = np.random.default_rng(6); a = 2.0 if p.lo else 1.38; dx, dz = a * 1.732, a * 1.5; L = {}; m = int(26 / dz) + 1; i0 = len(p.f); path = lambda t0, amp, b: t0 + amp * np.sin(b * 7)
-    def base(x, z):
-        r, t = math.hypot(x, z), math.atan2(z, x); h = float(vol(r, t)); wet = 0
-        for t0, w, amp, r1 in RIVERS:
-            b = (r - 4.4) / (r1 - 4.4)
-            if -.3 < b < 1.05: wet = max(wet, 1 - abs(math.remainder(t - path(t0, amp, b), TAU)) * r / (w * 2.2))
-        return h, r, wet
-    for i in range(-m, m + 1):
-        for j in range(-m, m + 1):
-            x, z = (i + .5 * (j % 2)) * dx, j * dz; h, r, wet = base(x, z)
-            if r > 24.5 or r < 3.2: continue
-            n = q.normal(0, .95) if wet <= 0 else -.5; y = h + n + (1.9 * q.random() if 4.6 < r < 7.2 and wet <= 0 else 0)
-            if y > .3 and (r < 21 or q.random() < .7): L[(i, j)] = (x, z, y, r, wet)
-    for (i, j), (x, z, y, r, wet) in L.items():
-        A = [PI / 6 + n * PI / 3 for n in range(7)]; sl = q.uniform(-.13, .13, 2) * a; tint = q.uniform(.80, 1.10); Lu, Lv = REG['rock'][4] * 3.2, REG['rock'][5] * 3.2; T = lambda c, v, rr: (x + rr * cos(c), v + (sl[0] * cos(c) + sl[1] * sin(c)) * (v > .1), z + rr * sin(c)); b = 0
-        for n in range(6):
-            k = (A[n] + A[n + 1]) / 2; ox, oz = x + dx * cos(k), z + dx * sin(k); nb = [v[2] for v in L.values() if abs(v[0] - ox) < .3 * a and abs(v[1] - oz) < .3 * a]; y0 = max(0, min(nb[0], y) - .5) if nb else (0 if r > 8 else 12)
-            if (nb and nb[0] >= y - .05): continue
-            N = (cos(k), 0, sin(k)); c = q.random(); v = q.uniform(0, max(.01, 1 - a / Lv)); w = min(1, v + a / Lv); g = tint * np.array([.60, .60, 1.0, 1.0])[:, None] * np.ones((4, 3)); p.put('rock', [T(A[n], y0, a), T(A[n + 1], y0, a), T(A[n + 1], y - b, a), T(A[n], y - b, a)], [N] * 4, uv('rock', [c, c, c + (y - y0) / Lu, c + (y - y0) / Lu], [v, w, w, v]), BASE * g, [[0, 1, 2], [0, 2, 3]])
-            if b: p.put('rock', [T(A[n], y - b, a), T(A[n + 1], y - b, a), T(A[n + 1], y, a - b), T(A[n], y, a - b)], [(N[0], 1, N[2])] * 4, uv('rock', [c, c + .05, c + .05, c], [.4, .4, .5, .5]), 1.2, [[0, 1, 2], [0, 2, 3]])
-        p.put('rock', [T(c, y, a - b) for c in A[:6]], [(-sl[0] / a, 1, -sl[1] / a)] * 6, uv('rock', [.3 + .05 * cos(c) + .07 * x for c in A[:6]], [.5 + .35 * sin(c) for c in A[:6]]), 1.12 * tint, [[0, n, n + 1] for n in range(1, 5)])
-    def light(P):
-        r = np.hypot(P[:, 0], P[:, 2]); t = np.arctan2(P[:, 2], P[:, 0]); k = np.clip(1 - np.abs(r - 4.0) / 2.8, 0, 1) * np.clip((P[:, 1] - 12) / 5, 0, 1) + .7 * np.clip(1 - P[:, 1] / 5, 0, 1) ** 2
-        for t0, w, amp, r1 in RIVERS: b = (r - 4.4) / (r1 - 4.4); d = np.abs(np.angle(np.exp(1j * (t - path(t0, amp, b))))) * r; k = np.maximum(k, np.where((b > -.2) & (b < 1.1), np.clip(1.25 - d / (w * 3.2 + .9), 0, 1), 0))
-        return V3(.80, .76, .86) + (V3(1.30, .66, .40) - V3(.80, .76, .86)) * np.clip(k, 0, 1)[:, None]
-    shade(p, i0, light); hot(p, lambda a, b: (4.5 * (.05 + .95 * b) * np.cos(a * TAU), 18.9 - 1.2 * b, 4.5 * (.05 + .95 * b) * np.sin(a * TAU)), 14, 2, lambda a, b: 1.1 - .3 * b)
-    for i, (t0, w, amp, r1) in enumerate(RIVERS): # each river lies on the pillars under it and falls where they end
-        n = 16 if p.lo else 46; B = np.linspace(-.12, 1, n + 1); Y = []; C0 = []
-        for b in B: r = 4.4 + (r1 - 4.4) * b; t = path(t0, amp, b); x, z = r * cos(t), r * sin(t); C0.append((x, z, t)); Y.append(max([v[2] for v in L.values() if math.hypot(v[0] - x, v[1] - z) < a * 1.05 and v[4] > 0] or [float(vol(r, t))]) + .30)
-        Y = np.minimum.accumulate(np.array(Y)); P, U, K_ = [], [], []; ln = np.r_[0, np.cumsum(np.hypot(np.diff(Y), (r1 - 4.4) / n))]
-        for (x, z, t), y, b, l in zip(C0, Y, B, ln):
-            for e in (-1, -.5, .5, 1): ww = w * (.8 + .9 * max(b, 0)) * e; P.append((x - sin(t) * ww, y - (.55 if abs(e) == 1 else 0), z + cos(t) * ww)); U.append((.604 + .004 * e, .11 + .01 * (int(l * 3) % 2))); K_.append((.98 if abs(e) < 1 else .45) - .22 * max(b, 0) * (.6 + .4 * sin(l * 2.1)))
-        T = [[k * 4 + e, k * 4 + e + 1, k * 4 + e + 4] for k in range(n) for e in range(3)] + [[k * 4 + e + 1, k * 4 + e + 5, k * 4 + e + 4] for k in range(n) for e in range(3)]; U = np.array(U); p.put('coals', P, [(0, 1, 0)] * len(P), uv('coals', U[:, 0], U[:, 1]), heat(np.clip(np.array(K_)[:, None] / 1.1, 0, 1)), T)
+# ------------------------------------------------------------------ 5  the volcano (drawn at scale 5; y 0 = the lake)
+# a low black cone that built itself: a crater that broke open to +z, a river out of it with banks like heaped rope, a side arm, and a ledge where it falls into the lake
+CR, CH = 4.3, 10.2                                                           # crater, height of its rim
+def way(b): return PI / 2 + .30 * np.sin(b * 5.2) * (1 - .55 * b), 1.5 + 18.0 * b          # the river: angle and distance, b 0 (crater) .. 1 (over the ledge)
+def arm(b): return PI / 2 + .24 - .72 * b ** .8 - .06 * np.sin(b * 9), 9.0 + 7.6 * b         # the arm that left it and is nearly cold at its end
+def wide(b): return .95 + .30 * np.sin(b * 9 + 1) + .95 * b ** 1.6
+def beside(r, t, f, r0, r1, w): # how far from the middle of a river, 1 = its edge
+    b = np.clip((r - r0) / (r1 - r0), 0, 1); return np.abs(np.angle(np.exp(1j * (t - f(b)[0])))) * np.maximum(r, 1) / w(b), b
+def slope(r, t, rope=True):
+    r, t = np.broadcast_arrays(np.asarray(r, float), np.asarray(t, float)); rim = CH + .9 * np.sin(2 * t + 2.2) + .55 * np.sin(5 * t + .6) + .30 * np.sin(11 * t); br = np.exp(-(np.angle(np.exp(1j * (t - PI / 2))) / .58) ** 4); R = CR + .4 * np.sin(3 * t + 1)
+    s = np.clip((r - R) / (21.5 + 1.6 * np.sin(4 * t) + .9 * np.sin(9 * t) - R), 0, 1); h = rim * (1 - s) ** 1.30 * (1 - .40 * br * np.clip(1 - s * 1.8, 0, 1)) + .25
+    h = h + np.clip(s * 5, 0, 1) * (1 - s) * (.42 * np.sin(t * 7 + r * .5) + .30 * np.sin(t * 13 - r * .9 + 2) + .22 * np.sin(r * 2.3 + 3 * np.sin(t * 6))) # old flows that lie over each other
+    h = np.where(r < R, (rim * (1 - .40 * br)) - (R - r) * 1.35, h); h = np.where(r > 20.6, h - (r - 20.6) * 2.4, h)
+    d, b = beside(r, t, way, 1.5, 19.5, wide); on = (r > CR * .6) & (r < 20.8); bed = np.interp(b, [0, .15, .5, .84, .88, .92, 1], [5.4, 5.0, 2.9, 1.7, 1.5, -.3, -1.2]); k = np.clip((1.75 - d) / .55, 0, 1) * on; h = h * (1 - k) + bed * k + on * (b < .93) * .80 * np.exp(-((d - 1.62) / .30) ** 2) * (1 + .35 * np.sin(r * 5))
+    d, b = beside(r, t, arm, 9.0, 16.6, lambda b: .75 - .25 * b); on = (r > 9.4) & (r < 16.8); return h + on * (.45 * np.exp(-((d - 1.6) / .4) ** 2) - .30 * np.clip(1.3 - d, 0, 1))
+@piece(ground=None, reach=4, dark=.8)
+def dk_volcano(p):
+    n = 40 if p.lo else 84; u_ = np.linspace(-PI, PI, n + 1); t = PI / 2 + u_ - .72 * np.sin(u_) # more points at the side one sees
+    rr = np.array([2.4, 3.6, 4.4, 5.6, 8, 11, 14, 17, 19.2, 20.6, 22.5, 25.5]) if p.lo else np.array([2.2, 3.2, 4.0, 4.6, 5.4, 6.6, 7.9, 9.3, 10.7, 12.1, 13.5, 14.9, 16.3, 17.6, 18.7, 19.7, 20.6, 21.6, 23.2, 25.8]); m = len(rr)
+    A, B = np.meshgrid(t, rr, indexing='ij'); Y = slope(B, A); B2 = B + (B > 5) * .25 * np.sin(A * 9 + B); P = np.stack([B2 * np.cos(A), Y, B2 * np.sin(A)], -1); e = .12; hr = (slope(B + e, A) - slope(B - e, A)) / (2 * e); ht = (slope(B, A + .02) - slope(B, A - .02)) / (.04 * B)
+    N = unit(np.stack([-hr * np.cos(A) + ht * np.sin(A), np.ones_like(A), -hr * np.sin(A) - ht * np.cos(A)], -1)); lift = np.clip((Y - (np.roll(Y, 1, 1) + np.roll(Y, -1, 1)) / 2) * 1.1, -.35, .45); lift[:, [0, -1]] = 0
+    d, b = beside(B, A, way, 1.5, 19.5, wide); d2, b2 = beside(B, A, arm, 9, 16.6, lambda b: .75 + 0 * b); near = np.clip(1.6 - .62 * d, 0, 1) * (B < 21) + .7 * np.clip(1.4 - .7 * d2, 0, 1) * (B > 9) * (B < 17) * (1 - .6 * b2); mouth = np.clip(1.25 - np.abs(B - 3.4) / 2.6, 0, 1); foot = .55 * np.clip(1 - Y / 1.8, 0, 1) * (B < 23)
+    k = np.clip(np.maximum(np.maximum(near, mouth), foot), 0, 1)[..., None]; col = (V3(.56, .53, .62) * (1 + lift[..., None])) * (1 - k) + V3(1.25, .52, .30) * k * (1 + .5 * lift[..., None])
+    I = np.arange((n + 1) * m).reshape(n + 1, m); T = np.concatenate([np.stack([I[:-1, :-1], I[:-1, 1:], I[1:, 1:]], -1).reshape(-1, 3), np.stack([I[:-1, :-1], I[1:, 1:], I[1:, :-1]], -1).reshape(-1, 3)])[:, ::-1]
+    V = np.abs((np.arange(m) * .62 + .08) % 2 - 1) * .9 + .05; p.put('rock', P.reshape(-1, 3), N.reshape(-1, 3), uv('rock', (np.linspace(0, 6, n + 1)[:, None] + .05 * B).reshape(-1), (V[None] * np.ones((n + 1, 1))).reshape(-1)), BASE * np.clip(col, 0, 1.3).reshape(-1, 3), T)
+    # the fire: what stands in the crater, the river, its arm
+    hot(p, lambda a, b: (3.7 * (.04 + .96 * b) * np.cos(a * TAU), 5.9 - .3 * b + .25 * np.sin(a * TAU * 3 + b * 5), 3.7 * (.04 + .96 * b) * np.sin(a * TAU)), 16, 3, lambda a, b: 1.1 - .30 * b ** 2)
+    def river(f, w, b0, b1, y, nu, nv, cool, tile=None):
+        def at(a, b): q = b0 + (b1 - b0) * b; th, r = f(q); e = 2 * a - 1; ww = w(q) * (1 + .10 * np.sin(q * 31 + 3 * np.sign(e))) * e; x, z = r * np.cos(th) - np.sin(th) * ww, r * np.sin(th) + np.cos(th) * ww; return x, y(q) + .16 * (1 - e * e), z
+        hot(p, at, nu, nv, lambda a, b: np.clip(1.1 - .62 * np.abs(2 * a - 1) ** 2.2 - .42 * np.maximum(0, np.sin(b * 21 + 6 * a)) * np.maximum(0, np.sin(a * 9 + 5 * np.sin(b * 6))) ** 2 - cool * b, .2, 1.1), flip=False, both=True)
+        if tile: # the skin that floats on it: dark rafts with bright seams
+            for j in (-1, -2): k, X, N, U_, c, T = p.f[j]; g_ = np.linspace(0, 1, (nu if not p.lo else max(3, nu // 2)) + 1); q_ = np.linspace(0, 1, (nv if not p.lo else max(2, nv // 2)) + 1); a_, b_ = np.meshgrid(g_, q_, indexing='ij'); z_ = np.abs((b_ * 4.2 + .3) % 2 - 1); p.f[j] = (k, X, N, uv(tile, .06 + .88 * a_, .05 + .9 * z_).reshape(-1, 2), np.clip(c * 1.25, 0, 1), T)
+    Yr = lambda q: np.interp(q, [0, .15, .5, .84, .885, .93, 1], [5.9, 5.45, 3.35, 2.15, 1.95, .45, -.1]); river(way, wide, .06, .44, Yr, 6, 11, .1); river(way, wide, .44, .86, Yr, 6, 12, .05, 'coals'); river(way, wide, .86, 1.0, Yr, 8, 6, .1)
+    for j in (-1, -2): # the fall: long tongues, darker between them
+        k, X, N, U_, c, T = p.f[j]; x_ = X[:, 0] - X[:, 0].mean(); d_ = .5 + .5 * np.sin(x_ * 4.6 + .8 * np.sin(X[:, 1] * 2)); p.f[j] = (k, X, N, U_, np.clip(heat(np.clip(.30 + .62 * d_ + .12 * X[:, 1] / 2, 0, 1)[:, None]), 0, 1), T)
+    river(arm, lambda q: .72 - .22 * q, .32, 1, lambda q: slope(arm(q)[1], arm(q)[0]) + .32, 4, 12, .45, 'coals')
+    j0 = len(p.f); [flame(p, x, 5.6, z, h, w, FIRE, DEEP, 6) for x, z, h, w in ((-.2, 0, 5.4, 1.15), (1.5, -.8, 3.9, .85), (-1.7, .5, 3.3, .8), (.7, 1.3, 2.7, .6))]
+    for j in range(j0, len(p.f)): k, X, N, U_, c, T = p.f[j]; q_ = (X[:, 1:2] - 5.6) / np.ptp(X[:, 1]); p.f[j] = (k, X, N, U_, heat(np.clip(1.05 - .62 * q_ ** 1.4, 0, 1)), T) # white-yellow at its foot, red at the tip
 @piece(ground=None, reach=3, dark=.6)
 def dk_ash(p): # the cloud over it, y 0 = the crater, up to 17 and drawn at the same scale; let it turn slowly
     q = np.random.default_rng(14); B = [(0, .4, 0, 2.3), (.3, 2.9, .2, 2.6), (-.7, 5.4, .1, 3.0), (1.0, 8.0, -.2, 3.5), (-2.4, 9.6, .3, 3.0), (4.4, 10.6, .1, 3.5), (-5.4, 11.4, -.2, 3.1), (.4, 12.4, 0, 4.0), (8.0, 12.0, .2, 2.9), (-8.6, 12.7, 0, 2.4), (11.2, 13.0, 0, 2.0), (3.6, 14.6, 0, 2.9), (-3.4, 14.9, .1, 2.7)]; i0 = len(p.f); S = []
@@ -334,8 +331,7 @@ def dk_ash(p): # the cloud over it, y 0 = the crater, up to 17 and drawn at the 
         for x, y, z, r in B: d = smin(d, ball(X, (x, y, z), (r * .86, r * .74, r * .8)), .5)
         for c, r in S: d = smin(d, ball(X, c, r), .22)
         return d
-    sculpt(p, f, (-13, -2.4, -5.6), (15, 18.6, 5.6), .42, 1700, 'plain', 14, C(.92, .84, .96), .22); shade(p, i0, lambda P: V3(.95, .86, .98) + (V3(1.6, .80, .46) - V3(.95, .86, .98)) * (np.clip(1 - (P[:, 1] + 1) / 12, 0, 1) ** 1.1)[:, None])
-    hot(p, lambda a, b: ((2.0 + 1.5 * b + .35 * np.sin(a * TAU * 5 + b * 3)) * np.cos(a * TAU) + .3 * b, -1.6 + 6.2 * b * (1 + .28 * np.sin(a * TAU * 4 + 1)), (2.0 + 1.5 * b + .35 * np.sin(a * TAU * 5 + b * 3)) * np.sin(a * TAU)), 20, 4, lambda a, b: 1.05 - .95 * b, both=True) # the fire that lifts it
+    sculpt(p, f, (-13, -2.4, -5.6), (15, 18.6, 5.6), .42, 1700, 'plain', 14, C(.92, .84, .96), .22); shade(p, i0, lambda P: V3(.95, .86, .98) + (V3(2.6, .62, .28) - V3(.95, .86, .98)) * (np.clip(1 - (P[:, 1] + 1) / 13, 0, 1) ** .8)[:, None])
 
 # ------------------------------------------------------------------ 6  lava
 def plate(p, x, z, r, q, h=.34):
@@ -457,11 +453,11 @@ def dk_bones(p): # dc6: the ribs of something very big, half in the ground, 5 wi
         for s in (-1, 1): horn(p, [(s * 1.7, -.1, z), (s * 2.1, h * .45, z + .05), (s * 1.5, h * .88, z + .1), (s * .35, h, z + .12)], .2, .06, 'bone', 7, 8, tint=.95) if not (i == 2 and s > 0) else horn(p, [(s * 1.7, -.1, z), (s * 2.1, h * .4, z + .05), (s * 1.95, h * .6, z + .1)], .2, .12, 'bone', 7, 5, tint=.95)
     for i in range(6): p.box((0, 2.78 + .12 * sin(i * .7), -1.5 + i * .55), (.42, .34, .4), 'bone', b=.1, tint=.95)
 
-FINE = dict(dk_volcano=8, dk_ash=8, dk_tribune=64, dk_foundry=64, dk_kiln=64, dk_thorn=64, dk_plinth=64, dk_fall=64, dk_ram=64, dk_ribs=64, dk_skull=64)   # points per metre: what is big or far needs less
+FINE = dict(dk_volcano=16, dk_ash=8, dk_tribune=64, dk_foundry=64, dk_kiln=64, dk_thorn=64, dk_plinth=64, dk_fall=64, dk_ram=64, dk_ribs=64, dk_skull=64)   # points per metre: what is big or far needs less
 def lean(name, d):
     g = FINE.get(name, 128)
     for k, v in d.items():
-        if k == 'glow': v[3] = v[3] * np.maximum(1, .55 / np.maximum(.02, v[3].max(1, keepdims=True))) # fire stands in nobody's shadow
+        if k == 'glow': v[3] = v[3] * np.maximum(1, (.92 if name == 'dk_volcano' else .55) / np.maximum(.02, v[3].max(1, keepdims=True))) # fire stands in nobody's shadow
         v[0] = np.round(v[0] * g) / g; v[1] = np.round(unit(v[1]) * 6) / 6; v[2] = np.round(v[2] * [512, 512]) / [512, 512]; v[3] = np.round(v[3] * 8) / 8 if k != 'glow' else np.round(v[3] * 12) / 12
     return d
 def make(name, l, rays): d = ordered(half(name, build(name, l, rays))); assert far(d) < 31.9, name + ': a step of 32 m or more'; return name, l, lean(name, d)
