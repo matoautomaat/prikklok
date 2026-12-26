@@ -3,6 +3,7 @@
 //   moor(C)     once, after the picture of the land is made (nature.js would take the deck for an island)
 import { Math } from '../combat/rt_exact.js'; // the same last digit on every phone and at the service
 import { HARBOUR, OFF, RISE } from './harbour.js';
+import { rimWood } from './rim.js';
 
 const { sin, cos, min, max, abs, PI, sqrt, atan2 } = Math, clamp = (v, a = 0, b = 1) => max(a, min(b, v)), wrap = a => a - 2 * PI * Math.round(a / (2 * PI));
 export const BOW = 10.6, STERN = 9.6, WIDE = 3, UP2 = 0.7, GATE = [3, 4.8], QUAY = [-2.2, 5, -1.5, 1.5], RUN = 2.35; // UP2: how high the aft deck; GATE: the opening in the rail, starboard
@@ -44,4 +45,4 @@ export function harbourWood(C) {
   return out;
 }
 
-export const moor = C => { if (C.harbour && !C.harbour.wood) C.harbour.wood = harbourWood(C).map(q => C.more(q)); };
+export const moor = C => { if (C.harbour && !C.harbour.wood) C.harbour.wood = [...harbourWood(C), ...rimWood(C)].map(q => C.more(q)); };
