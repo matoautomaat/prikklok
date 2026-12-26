@@ -1,0 +1,66 @@
+// CLOUD GARDEN: what you do not see is not drawn. A third to half of all drawings in a view were things behind a tree, behind a hill or under the ground:
+// in the picture, so three.js draws them, and yet not one dot of them ends up on the screen. The graphics card knows that: we ask it.
+//   const N = createUnseen(renderer, { on: () => may we ask now, dots: () => how coarse a far thing may be, in points of the screen })
+//   N.begin(camera, height, calm) before the picture (height: of the screen, in points; calm: there is time to make simpler forms), N.end() after it     N.left: how many were left out in the last one
+// Every thing apart is asked now and then, together with drawing it: did one dot of you get through? No: then it is left out until you have moved a bit, and it is
+// drawn (and asked) again. What comes back into the picture is always drawn at once. The answer comes a picture or two later, never do we wait for it.
+// In the same place: what is only a speck is left out, and what is far gets its simpler form (lighter.js). Nobody who owns such a thing has to know.
+import * as THREE from '../vendor/three-0.188.0/three-wok.min.js';
+import { simplify, pick, fit } from './lighter.js';
+
+export const RULE = { near: 9, ask: 8, hide: 20, step: .6, far: .045, turn: .99996, sure: 2, speck: 5 }; // near: metres in which nothing is left out; ask: pictures between two questions; hide: most pictures left out in a row; step: metres you may move meanwhile, far: and for every metre it is away that much more; turn: cosine of what you may turn (half a degree) for what lies on the edge of the picture; sure: no's in a row before we believe it; speck: points on the screen
+const NONE = 1 << 30; // the layer in which look.js tries new things out
+const SOFT = new Set(['alive:flat', 'dragons:soft', 'home light', 'wonders:shine', 'village spots', 'finds light', 'rainbow', 'giant:veils', 'mist_up']); // light and shade that lie still: these may be asked as well
+
+// may it be asked: one plain, solid thing of the scenery. Not who moves by bones (but the turtles under the lands), not smoke and sparks (they may flash up at any moment), not the big batches (they know themselves what is in view)
+export const askable = o => (!!o.isMesh || !!o.isPoints) && (!o.isSkinnedMesh || /^lt_/.test(o.name)) && !o.isBatchedMesh && !Array.isArray(o.material) && (!o.material.transparent || SOFT.has(o.name)) && o.material.depthTest !== false && o.userData.always !== true;
+// pure: what to do with one thing in this picture. s: its state, n: the number of the picture. -> 'draw', 'ask' or 'skip'
+export function decide(s, n, moved, wait) {
+  if (s.last !== n - 1) { s.no = 0; s.gone = false; s.at = n + s.id % RULE.ask - RULE.ask; } // it was out of the picture: seen until we know better
+  s.last = n; if (wait) return 'draw'; // drawn while the answer is on its way, so it never flickers
+  if (s.gone && !moved && n - s.at < RULE.hide) return 'skip';
+  if (s.gone || s.no || n - s.at >= RULE.ask) { s.at = n; return 'ask'; } return 'draw';
+}
+
+export function createUnseen(renderer, { on = () => true, dots = () => 1.2 } = {}) {
+  const gl = renderer.getContext(), draw = renderer.renderBufferDirect, states = new WeakMap(), asked = [], free = [], V = new THREE.Vector3(), eye = new THREE.Vector3(), dir = new THREE.Vector3(), M = new THREE.Matrix4(), F = new THREE.Frustum(); let cam = null, n = 0, ids = 0, left = 0, live = false, zoom = 400, size = 1.2;
+  if (!gl.createQuery || !draw) return { begin() {}, end() {}, get left() { return 0; }, dispose() {} };
+  const ANY = gl.ANY_SAMPLES_PASSED_CONSERVATIVE, todo = [];
+  const of = o => { let s = states.get(o); if (!s || s.m !== o.material) states.set(o, s = { m: o.material, ok: askable(o), id: ids++, last: -9, at: 0, no: 0, gone: false, wait: false, eye: new THREE.Vector3(), dir: new THREE.Vector3(), d: 0, r: 0, scale: 1, t: -99, tiny: false, edge: true }); return s; };
+  function measure(o, s) { // how far off, how big. Of many of one thing: the nearest. Now and then is enough
+    if (n - s.t < 6 + s.id % 4) return; s.t = n; const g = o.geometry; s.d = 0; s.r = 99; if (o.isSkinnedMesh || o.isPoints) return; if (!g.boundingSphere) { if (!g.attributes.position?.array?.length) return; g.computeBoundingSphere(); }
+    const b = g.boundingSphere; if (!o.isInstancedMesh) { s.scale = o.matrixWorld.getMaxScaleOnAxis(); s.r = b.radius * s.scale; s.d = V.copy(b.center).applyMatrix4(o.matrixWorld).distanceTo(eye) - s.r; return; }
+    if (o.count > 64) return; s.d = 1e9; s.r = 99; for (let i = 0; i < o.count; i++) { M.fromArray(o.instanceMatrix.array, i * 16).premultiply(o.matrixWorld); const k = M.getMaxScaleOnAxis(); if (k < .001) continue; s.scale = k; s.d = Math.min(s.d, V.copy(b.center).applyMatrix4(M).distanceTo(eye) - b.radius * k); }
+  }
+  // not wholly in the picture: then turning a little may bring it in. Of what stands in many places we do not know
+  function rim(o, s) { if (!o.frustumCulled || o.isInstancedMesh || o.isSkinnedMesh || !(s.r > 0)) return true; const b = o.geometry.boundingSphere; if (!b) return true; V.copy(b.center).applyMatrix4(o.matrixWorld); for (let i = 0; i < 4; i++) if (F.planes[i].distanceToPoint(V) < s.r * 1.05) return true; return false; }
+  function put(self, c, scene, g, m, o, group, s, room) { // in the simplest form that looks the same from here
+    const f = g.userData.lite && room > 0 ? pick(g, room) : null; if (!f) return draw.call(self, c, scene, g, m, o, group);
+    const r = g.drawRange, a = r.start, b = r.count; r.start = f.start; r.count = f.count; try { draw.call(self, c, scene, g, m, o, group); } finally { r.start = a; r.count = b; }
+  }
+  renderer.renderBufferDirect = function (c, scene, g, m, o, group) {
+    if (!live || group || c.layers.mask & NONE) return draw.call(this, c, scene, g, m, o, group);
+    if (c !== cam) return put(this, c, scene, g, m, o, group, null, m.isMeshDepthMaterial && !o.isSkinnedMesh ? .1 : 0); // a shadow is coarse of itself
+    const s = m === o.material ? of(o) : null; if (!s?.ok) return draw.call(this, c, scene, g, m, o, group); measure(o, s);
+    if (s.r < 3 && s.d > 12) { const px = 2 * s.r / (s.d + s.r) * zoom; s.tiny = px < RULE.speck * (s.tiny ? 1.25 : 1); if (s.tiny) { s.last = n; left++; return; } } else s.tiny = false;
+    const room = s.d > 6 && !o.isSkinnedMesh && !o.isPoints ? s.d / zoom * size / s.scale : 0; if (room && !g.userData.lite && s.d > 14 && todo.length < 40 && !m.isShaderMaterial && !m.map && fit(g) && !todo.includes(g)) todo.push(g);
+    const what = s.d < RULE.near && s.r < 12 ? (s.last = n, s.gone = false, s.no = 0, 'draw') : decide(s, n, s.eye.distanceTo(eye) > Math.max(RULE.step, Math.min(s.r > 60 ? 3 : s.d * RULE.far, 3)) || s.edge && s.dir.dot(dir) < RULE.turn, s.wait);
+    if (what === 'skip') { left++; return; }
+    if (what === 'draw') return put(this, c, scene, g, m, o, group, s, room);
+    const q = free.pop() || gl.createQuery(); s.wait = true; s.eye.copy(eye); s.dir.copy(dir); s.edge = rim(o, s); gl.beginQuery(ANY, q); try { put(this, c, scene, g, m, o, group, s, room); } finally { gl.endQuery(ANY); } asked.push({ q, s });
+  };
+  // what may be hidden comes after what hides it
+  const late = o => (of(o).ok ? 1 : 0);
+  renderer.setOpaqueSort((a, b) => a.groupOrder - b.groupOrder || a.renderOrder - b.renderOrder || late(a.object) - late(b.object) || a.material.id - b.material.id || (a.materialVariant || 0) - (b.materialVariant || 0) || a.z - b.z || a.id - b.id);
+  let job = null; const work = () => { const end = performance.now() + 1.2; do { if (!job) { const g = todo.shift(); if (!g) return; if (!fit(g)) continue; job = simplify(g); } if (job.next().done) { job = null; return; } } while (performance.now() < end); }; // a moment a picture
+  return {
+    off: false, // to compare: everything is drawn, as before
+    get left() { return left; }, get waiting() { return todo.length + (job ? 1 : 0); },
+    begin(camera, height = 390, calm = false) {
+      let k = 0; for (const a of asked) { if (!gl.getQueryParameter(a.q, gl.QUERY_RESULT_AVAILABLE)) { asked[k++] = a; continue; } const seen = gl.getQueryParameter(a.q, gl.QUERY_RESULT), s = a.s; free.push(a.q); s.wait = false; if (seen) { s.no = 0; s.gone = false; } else if (++s.no >= RULE.sure) s.gone = true; } asked.length = k;
+      live = !this.off && on(); cam = camera; n++; left = 0; size = dots(); zoom = height / 2 / Math.tan(camera.fov * Math.PI / 360); eye.setFromMatrixPosition(camera.matrixWorld); camera.getWorldDirection(dir); F.setFromProjectionMatrix(M.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); if (live && calm && (job || todo.length)) work();
+    },
+    end() { live = false; },
+    dispose() { live = false; todo.length = 0; job = null; renderer.renderBufferDirect = draw; for (const a of asked) gl.deleteQuery(a.q); for (const q of free) gl.deleteQuery(q); asked.length = free.length = 0; },
+  };
+}

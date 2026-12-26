@@ -1,0 +1,31 @@
+// What you do not see is not drawn (web/sky/unseen.js), and what is far gets a simpler form (web/sky/lighter.js)
+import test from 'node:test'; import assert from 'node:assert/strict';
+import * as THREE from '../../web/vendor/three-0.188.0/three-wok.min.js';
+import { askable, decide, RULE, createUnseen } from '../../web/sky/unseen.js'; import { simplify, pick, fit } from '../../web/sky/lighter.js';
+
+const state = () => ({ id: 0, last: -9, at: 0, no: 0, gone: false });
+test('what is hidden is left out, asked again after a while, and at once when you moved', () => {
+  const s = state(); assert.equal(decide(s, 1, false, false), 'ask'); s.no = 1; assert.equal(decide(s, 2, false, false), 'ask', 'one no is not enough'); s.gone = true;
+  for (let n = 3; n < 2 + RULE.hide; n++) assert.equal(decide(s, n, false, false), 'skip', 'picture ' + n); assert.equal(decide(s, 2 + RULE.hide, false, false), 'ask'); assert.equal(decide(s, 3 + RULE.hide, true, false), 'ask', 'you moved');
+});
+test('while the answer is on its way it is drawn, and what comes back into the picture is always drawn', () => {
+  const s = state(); decide(s, 1, false, false); s.gone = true; assert.equal(decide(s, 2, false, true), 'draw'); assert.equal(decide(s, 3, false, false), 'skip'); assert.notEqual(decide(s, 9, false, false), 'skip', 'it had been out of the picture'); assert.equal(s.gone, false);
+});
+test('only solid things of the scenery are asked: never bones, smoke or the big batches, but the turtles under the lands are', () => {
+  const g = new THREE.BufferGeometry(), m = new THREE.MeshLambertMaterial(), o = new THREE.Mesh(g, m); assert.ok(askable(o)); assert.ok(!askable(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ transparent: true })))); const b = new THREE.SkinnedMesh(g, m); assert.ok(!askable(b)); b.name = 'lt_limbs'; assert.ok(askable(b)); o.userData.always = true; assert.ok(!askable(o));
+});
+test('the simpler forms lie behind the whole one in the same list, use its own corners, and the thing itself stays as it was', () => {
+  const g = new THREE.SphereGeometry(1, 48, 32), n = g.index.count, before = [...g.index.array]; assert.ok(fit(g)); for (const _ of simplify(g)); const l = g.userData.lite; assert.equal(l.full, n); assert.ok(l.forms.length >= 2); assert.deepEqual([...g.index.array.slice(0, n)], before); assert.equal(g.drawRange.count, n); assert.ok(!fit(g), 'only once');
+  for (const f of l.forms) { assert.ok(f.count < n * .8 && f.count % 3 === 0 && f.start + f.count <= g.index.count); for (let i = f.start; i < f.start + f.count; i++) assert.ok(g.index.array[i] < g.attributes.position.count); }
+  assert.equal(pick(g, .01), null); assert.equal(pick(g, .15), l.forms.find(f => f.cell === .14)); assert.equal(pick(g, 9), l.forms.at(-1)); g.setDrawRange(0, 30); assert.equal(pick(g, 9), null, 'its owner draws only a part of it: hands off');
+});
+test('without a list of its own too; small, changing and split things are left alone', () => {
+  const g = new THREE.SphereGeometry(1, 48, 32).toNonIndexed(), n = g.attributes.position.count; for (const _ of simplify(g)); assert.equal(g.drawRange.count, n); assert.ok(g.userData.lite.forms.length); assert.ok(!fit(new THREE.BoxGeometry(1, 1, 1))); assert.ok(!fit(new THREE.InstancedBufferGeometry())); const p = new THREE.SphereGeometry(1, 48, 32); p.addGroup(0, 9, 0); assert.ok(!fit(p));
+});
+test('the whole of it on a pretended card: hidden things go after two answers, show at once when they answer again, and all of it goes back', () => {
+  let answer = 0, drawn = []; const gl = { ANY_SAMPLES_PASSED_CONSERVATIVE: 1, QUERY_RESULT: 2, QUERY_RESULT_AVAILABLE: 3, createQuery: () => ({}), beginQuery() {}, endQuery() {}, deleteQuery() {}, getQueryParameter: (q, k) => (k === 3 ? true : answer) };
+  const r = { getContext: () => gl, renderBufferDirect: (c, s, g, m, o) => { drawn.push(o); }, setOpaqueSort() {} }, old = r.renderBufferDirect, N = createUnseen(r), cam = new THREE.PerspectiveCamera(50, 2, .1, 500); cam.updateMatrixWorld();
+  const o = new THREE.Mesh(new THREE.SphereGeometry(4, 8, 6), new THREE.MeshLambertMaterial()); o.position.z = -60; o.updateMatrixWorld(); const picture = () => { drawn = []; N.begin(cam); r.renderBufferDirect(cam, null, o.geometry, o.material, o, null); N.end(); return drawn.length; };
+  let k = 0; for (let i = 0; i < 24; i++) k += picture(); assert.ok(k < 14 && k > 2, 'drawn ' + k + ' of 24'); assert.equal(N.off, false); N.off = true; assert.equal(picture(), 1); N.off = false; answer = 1; k = 0; for (let i = 0; i < 40; i++) k += picture(); assert.ok(k > 18); assert.equal(picture(), 1);
+  r.renderBufferDirect(cam, null, o.geometry, o.material, o, null); assert.equal(drawn.length, 2, 'outside the picture of the game nothing is left out'); N.dispose(); assert.equal(r.renderBufferDirect, old);
+});
