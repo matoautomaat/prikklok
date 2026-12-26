@@ -52,7 +52,7 @@ export function setupOf({ version, map, stats, room, boons, hp, charge: had }) {
     enemies: room.foes.map(({ x: a, z: b, ...e }) => ({ ...e, x: x + a, y, z: z + b, yaw: 0, capturable: false, ...(many > 1 ? { pack: many } : {}) })) };
 }
 
-const EMBER = { every: .4, lasts: 1.6, power: 7, r: 1.5 }, SPARK = 16, FALLEN = 4 /* points of charge, about four cuts */, CRACK = 26, COLD = 1.1, AGAIN = 1; // AGAIN: seconds between two second steps
+const EMBER = { every: .4, lasts: 1.6, power: 7, r: 1.5 }, SPARK = 16, FALLEN = 9 /* points of charge, about eight cuts */, CRACK = 26, COLD = 1.1, AGAIN = 1; // AGAIN: seconds between two second steps
 export function bless(F, { boons, hp }) {
   if (F.blessed) return F; F.blessed = true;
   const n = id => { let k = 0; for (const b of boons) if (b === id) k++; return k; }, h = F.hero, p = F.player, own = F.step;

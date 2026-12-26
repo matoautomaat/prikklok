@@ -126,7 +126,7 @@ export async function createBeasts(look, { hold = HOLD, now = () => performance.
     // -------------------------------------------------------------- one picture
     tick(dt, near, simple) {
       const b = this.body, M = b.move, f = b.form, e = this.e, R = this.root, p = R.position; if (this.born < 1) { this.born = Math.min(1, this.born + dt * 2.5); this.show(); }
-      let yaw = R.rotation.y; if (f.gait.type === 'crab') { const go = M.v > 0.12 * f.size ? 1 : 0, w = (M.dir ||= M.dice() > 0.5 ? 1 : -1) * 58 * D * go; this.side += clamp(w - this.side, -dt * 3.2, dt * 3.2); yaw += this.side; } // a crab goes sideways, and keeps an eye on where
+      let yaw = R.rotation.y; if (f.gait.type === 'crab') { const go = M.v > 0.12 * f.size && !this.steady ? 1 : 0, w = (M.dir ||= M.dice() > 0.5 ? 1 : -1) * 58 * D * go; this.side += clamp(w - this.side, -dt * 3.2, dt * 3.2); yaw += this.side; } // a crab goes sideways, and keeps an eye on where
       let mx = p.x - this.px, my = p.y - this.py, mz = p.z - this.pz, dy = wrap(yaw - this.yaw); const far = mx * mx + my * my + mz * mz, jump = this.fresh || far > Math.max(1, (30 * dt) ** 2); if (jump) { mx = my = mz = dy = 0; } this.px = p.x; this.py = p.y; this.pz = p.z; this.yaw = yaw; this.fresh = false;
       const c = Math.cos(yaw), s = Math.sin(yaw), k = 1 / this.size; e.dt = dt; e.dx = (mx * c - mz * s) * k; e.dz = (mx * s + mz * c) * k; e.dyaw = dy; e.told = this.speed * k; e.jump = jump; e.simple = simple; e.mx = mx * k; e.my = my * k; e.mz = mz * k; if (wind) { e.wx = wind.x; e.wz = wind.z; }
       // what it is doing
