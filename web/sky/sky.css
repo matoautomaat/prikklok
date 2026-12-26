@@ -107,6 +107,7 @@
 .sky .fr-see { position: absolute; right: calc(var(--r) + 14px); bottom: calc(var(--b) + 84px); display: none; align-items: center; gap: 7px; height: 40px; padding: 0 15px 0 11px; border-radius: 20px; pointer-events: auto; color: var(--ivory); background: rgba(24, 52, 58, .55); box-shadow: inset 0 0 0 1.500px rgba(255, 246, 220, .6), 0 2px 8px rgba(18, 44, 52, .25); }
 .fr-see::after { content: ""; position: absolute; inset: -6px; border-radius: 26px; } .sky[data-view=play] .fr-see.is-on { display: flex; } .fr-see .sky-i { font-size: 23px; } .fr-see b { font: 500 15.500px/1 var(--serif); white-space: nowrap; } .fr-see:active { transform: scale(.96); }
 .is-ride .sky-tb { display: none; } .sky.is-ride .sky-act { right: calc(var(--r) + 14px); }
+.sky.is-acts .sky-tb, .sky.is-acts .sky-hint, .sky.is-acts .sky-stick { display: none !important; } .sky.is-acts .sky-act { right: calc(var(--r) + 14px); } /* the small acts: only Stop is left */
 
 /* ---- help: a word and a small picture at the button */
 .sky[data-view=play] .sky-hint { display: block; }
