@@ -82,3 +82,11 @@ test("Sovereign's Verdict: the swell stops for the silence, the blow has its own
     for (const stage of ['wind', 'pulse', 'peak']) s1.cue({ skill: 37, stage, rank: 2 }, {}, S); assert.deepEqual(heard, there ? ['swell', 'stop', 'fell'] : ['rise', 'stop', 'struck']);
   }
 });
+
+test('the beasts really roar: the recording when it is there, the made sound when it is not', async () => {
+  const sets = [(await import('../../web/sky/combat/sound_more_great.js')).default, (await import('../../web/sky/combat/sound_spell_2.js')).default, (await import('../../web/sky/combat/sound_more_hound.js')).default];
+  for (const [id, real, made, ev] of [[48, 'beast', 'roar', { stage: 'pulse', rank: 1 }], [40, 'bear', 'growl', { stage: 'start', rank: 1 }], [57, 'beast', 'roar', { stage: 'pulse', n: 3 }]]) for (const there of [true, false]) {
+    assert.ok(RECORDS[id][real]); const heard = [], S = { play: (i, name) => (there || !(name in RECORDS[id])) && !!heard.push(name), loop: () => null }, set = sets.find(s => s.ids.includes(id) && s.make[id]?.[made]);
+    set.cue({ type: 'spell', skill: id, ...ev }, { hero: {}, stats: { ranks: { [id]: 1 } } }, S); assert.ok(heard.includes(there ? real : made), id + ' ' + there); assert.ok(!heard.includes(there ? made : real));
+  }
+});
