@@ -142,6 +142,8 @@ export const LANDS = {
     { id: 'pk_crown12', area: 'crown', x: -52, y: -19, z: -70, r: 1.8, slots: 1, kind: 'ledge', busy: 1 },
     { id: 'pk_crown13', area: 'crown', x: -34, y: -19, z: -60, r: 1.8, slots: 1, kind: 'ledge', busy: 1 },
     { id: 'pk_crown14', area: 'crown', x: -53, y: -19, z: -36, r: 1.8, slots: 1, kind: 'ledge', busy: 1 },
+    { id: 'pk_horncamp', area: 'crags', x: -61.2, y: 0, z: 28, r: 2.6, slots: 2, kind: 'grass', busy: 1, herd: 'mooguard' },
+    { id: 'pk_horngate', area: 'crags', x: -58.32, y: 0, z: 5.45, r: 3, slots: 3, kind: 'grass', busy: 1, herd: 'mooguard' },
   ], FINDS: [
     { id: 'pk_f_peak1', area: 'camp', kind: 'dumpling', x: 40, y: 0.15, z: 6 },
     { id: 'pk_f_peak2', area: 'camp', kind: 'crystal', x: 4.6, y: -4.95, z: 4.4 },
@@ -180,7 +182,6 @@ export const LANDS = {
     { id: 'bw_shelf', area: 'crags', x: 48, y: 11, z: -38, r: 2.2, slots: 2, kind: 'grass', busy: 1 },
     { id: 'bw_north', area: 'crags', x: 2, y: 0, z: -43, r: 2.6, slots: 2, kind: 'grass', busy: 1 },
     { id: 'bw_bush', area: 'grove', x: 44, y: 0, z: 42, r: 2.6, slots: 2, kind: 'grass', busy: 1 },
-    { id: 'bw_pasture', area: 'falls', x: -50, y: 0, z: -28, r: 3.4, slots: 3, kind: 'grass', busy: 1, herd: 'mooguard' },
     { id: 'bw_spire_sand', area: 'meadow', x: 39.12, y: 6.7, z: 106.04, r: 2, slots: 2, kind: 'ledge', busy: 1 },
     { id: 'bw_spire_ledge', area: 'grove', x: 43.36, y: 20.5, z: 92.7, r: 1.6, slots: 1, kind: 'ledge', busy: 1 },
   ], FINDS: [

@@ -164,7 +164,7 @@ def models(P):
         """Four iron plates round a beam."""
         for a in (0, 90, 180, 270) if back else (0, 90, 270): R = turn @ ry(a); k = half_*2/1.04; M.put('clasp', arr(at)+R @ arr([half_*1.06, 0, half_+.02]), R @ rz(90), (size, k*1.06, 1), dull(), far)
     # ---- the gate
-    G = new('gate', light=.42)
+    G = new('gate', light=.30)
     for s in (-1, 1):
         S = np.diag([s, 1., 1.]); at = lambda x, y, z: (s*x, y, z); lean = rz(-1.2*s)
         G.put('beam', at(3.24, -.1, 0), rz(1.4*s), (1.06, .98, 1.06), dull()).put('beam', at(3.15, 3.75, 0), rz(1.4*s) @ ry(90), (.98, .90, .98), dull())
@@ -193,18 +193,18 @@ def models(P):
         if s > 0: D.put('plank', (2.66, .06, -.12), None, (.34, 1.0, .9), dull(), False)                                                         # the strip behind the gap
     B = new('gate_bell', light=.5, ground=False); B.put('bell', (0, -.16, 0), None, 1.0).put('bellin', (0, -.16, 0), None, 1.0).put('lash', (0, -.10, 0), rx(90), (.62, .9, .62)).put('bone', (0, -1.02, 0), ry(20), (1.5, -1.05, 1.5), arr([.62, .5, .42]), False)
     # ---- palisade
-    W = new('palisade', light=.36)
+    W = new('palisade', light=.28)
     for i in range(7): x = -1.29+.43*i; k = (1.02, .93, 1.08, .97, 1.05, .91, 1.0)[i]; W.put('log', (x, -.25, .05*np.sin(i*2.3)), rz((1.4, -1.2, .4, 1.8, -1.6, .8, -.5)[i]) @ ry(77*i), (.70, k, .70), dull())
     for y, s in ((1.15, 1), (2.95, -1)): W.put('beam', (-1.52*s, y, -.31), rz(-90*s), (.30, .76, .28), dull())
     for i in (0, 2, 4, 6): W.put('lash', (-1.29+.43*i, 2.95, .05*np.sin(i*2.3)-.02), None, (.76, .9, .76), 1, False)
     for x, y, s, a in ((-.86, 3.05, 1, 0), (.86, 3.0, -1, 0), (0, 3.1, 1, 0)): W.put('spike', (x, y, .20), ry(-90+14*s) @ rz(-28), .92, dull())
     W.put('slag', (-1.1, .12, .42), ry(40), (.75, .55, .6), dull()).put('slag2', (.75, .10, .45), ry(130), (.85, .5, .6), dull())
     # ---- the outer gate post
-    O = new('outpost', light=.42); O.put('beam', (0, -.1, 0), ry(8), (.92, 1.04, .92), dull()); hoop(O, (0, 1.05, 0), .41, ry(8), far=False); hoop(O, (0, 3.05, 0), .41, ry(8))
+    O = new('outpost', light=.30); O.put('beam', (0, -.1, 0), ry(8), (.92, 1.04, .92), dull()); hoop(O, (0, 1.05, 0), .41, ry(8), far=False); hoop(O, (0, 3.05, 0), .41, ry(8))
     for s in (-1, 1): O.put('spike', (s*.30, 3.75, .05), np.diag([s, 1., 1.]), (1.12, 1.12, 1.12))
     O.put('slag', (.35, .22, .38), ry(10), 1.0, dull()).put('slag2', (-.38, .2, .22), ry(80), 1.05, dull()).put('slag', (.0, .2, -.42), ry(190), .95, dull()).put('skull', (0, 3.62, .46), rx(4), .52, arr([.9, .86, .84]))
     # ---- the watch platform
-    T = new('platform', light=.36); H = 3.3
+    T = new('platform', light=.24); H = 3.3
     for x in (-1, 1):
         for z in (-1, 1): T.put('log', (x*1.42, -.2, z*1.42), rz(x*2.2) @ rx(-z*2.2) @ ry(50*x+90*z), (.52, 1.40 if z > 0 else 1.28, .52), dull())
     for z in (-1.4, 1.4): T.put('beam', (-1.72, H-.30, z), rz(-90), (.30, .86, .30), dull())
@@ -226,13 +226,13 @@ def models(P):
     A = new('brazier', light=.5); A.put('bowl', (0, .70, 0), None, 1.0).put('coals', (0, 1.27, 0), None, (.84, 1.0, .84))
     for a in (30, 150, 270): A.put('spike', ry(a) @ arr([.62, .98, 0]), ry(a) @ rz(180) @ np.diag([-1., 1, 1]) @ rz(-14) @ ry(180), (.80, .84, .80), arr([.62, .54, .52]))
     # ---- the rack
-    K = new('rack', light=.5)
+    K = new('rack', light=.45)
     for s in (-1, 1): K.put('shaft', (s*1.22, -.05, .46), rx(-16), (2.2, .44, 2.2), dull()).put('shaft', (s*1.22, -.05, -.46), rx(16), (2.2, .44, 2.2), dull()).put('lash', (s*1.22, 1.46, 0), rz(90), (.32, .6, .40), 1, False)
     K.put('shaft', (-1.45, 1.55, .03), rz(-90), (2.0, .725, 2.0), dull()).put('shaft', (-1.35, .42, .33), rz(-90), (1.6, .675, 1.6), dull())
     for i, (x, a, w) in enumerate(((-1.02, 2.5, 6), (-.10, -1.5, -5), (.74, -3.5, 10))):
         R = rx(-10.5) @ rz(a) @ ry(w); K.put('shaft', (x, .0, .56), R, (1.05, .66, 1.05), arr([1.35, 1.2, .95])); q = arr([x, .0, .56])+R @ arr([0, 2.55, 0]); K.put('blade', q, R, .84).put('cuff', q+R @ arr([0, .06, 0]), R @ rz(180), (.16, .30, .16), arr([1.2, .95, .55]), False)
     # ---- hay and bones
-    E = new('heap', light=.45); E.put('hay', (0, -.12, 0), None, (1.0, 1.45, 1.0)).put('hay', (.78, -.10, .30), ry(130), (.55, .80, .6), dull())
+    E = new('heap', light=.24); E.put('hay', (0, -.12, 0), None, (1.0, 1.45, 1.0)).put('hay', (.78, -.10, .30), ry(130), (.55, .80, .6), dull())
     for x, y, z, a, t, k in ((.70, .42, .50, 30, 25, .9), (-.72, .52, .10, 140, -20, .9), (-.10, .98, .08, 250, 0, 1.05), (.05, .42, .82, 10, 55, .95), (-.45, .42, .62, 80, 40, .9), (.35, .74, .05, 200, 10, .8), (.95, .20, -.10, 320, 0, .9), (-.95, .12, .55, 60, 10, .8), (-.4, .5, -.7, 15, -35, .9)): E.put('straw', (x, y, z), rx(t) @ ry(a), k, dull(), k > .9)
     E.put('bone', (.25, .60, .62), ry(35) @ rz(70) @ rx(20), .95).put('bone', (-.75, .10, .75), ry(-20) @ rz(86), .9, .95).put('bone', (.85, .06, .85), ry(70) @ rz(88), .8, .9, False)
     for i in range(4): E.put('rib', (-.62+.24*i, .48+.06*i, .28-.05*i), ry(75) @ rx(-14+9*i), (.80-.06*i,)*3)

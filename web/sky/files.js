@@ -139,7 +139,7 @@ export const FILES = {
   'nature/rock.webp': 'c2564bd2cbdpi',
   'nature/stone.webp': 'ca161736d85kw',
   'nature.pack': 'b2d2e65c5e303g',
-  'peak/horngate.pack': '958457b1cc67c9',
+  'peak/horngate.pack': '55bfaf174e60zh',
   'peak.pack': '0a3952178crmqe',
   'people/asami_0.webp': '97f1ccc3e2xtc',
   'people/asami_0f.webp': '7ad11d4d4c9q4',

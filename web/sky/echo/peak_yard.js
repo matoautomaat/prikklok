@@ -4,6 +4,7 @@
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { YARD } from '../places/peak.js';
 import { createWild } from './bellwater/wilds.js';
+import { createGate } from './peak_gate.js'; // THE HORNED GATE
 const { sin, cos, PI, hypot, max, min, floor } = Math, TAU = PI * 2, some = n => (n = sin(n * 127.1) * 43758.5453, n - floor(n));
 const LAVA = 0xff6a1f, HOT = 0xffc24a;
 // One mesh of coloured triangles: plates of cinder with light between them, its broken edge, the rock under it, and the heaps of slag round it.
@@ -41,12 +42,13 @@ export function createYard(X, { tell, told, play }) {
   const lord = createWild(X, { id: 'ashyoke', g, rest: 'sit', key: 'yoke', make: () => ({ update() {}, reset() {}, dispose() {} }),
     notice() { play('growl', { vol: .9, pitch: .6, at: [g.x, 4, g.z], reach: 30 }); },
     won(r) { ui.say(r ? t('pk.ashyoke', { n: r.core || 0 }) : t('pk.notyet'), { icon: r ? 'crystal' : 'offline', ms: 4200 }); } });
+  const horn = createGate(X, { tell, told, play, beaten: () => X.store?.state?.giants?.ashyoke?.n > 0, friend: () => !!lord.lair.lent(), fighting: () => lord.fighting });
   return {
-    lair: lord.lair, get fighting() { return lord.fighting; }, get body() { return lord.body; }, group,
+    horn, lair: lord.lair, get fighting() { return lord.fighting; }, get body() { return lord.body; }, group,
     update(dt, room) {
-      const d = hypot(me.x - YARD.x, me.z - YARD.z); T += dt; group.visible = !room && d < 90; dim += ((lord.fighting ? .3 : 1) - dim) * min(1, dt * 2); glow.color.setScalar(dim * (.82 + .12 * sin(T * 1.7) + .06 * sin(T * 4.3))); /* in a fight the only fire on the floor is the one that hurts */ lord.update(dt);
+      const d = hypot(me.x - YARD.x, me.z - YARD.z); T += dt; group.visible = !room && d < 90; dim += ((lord.fighting ? .3 : 1) - dim) * min(1, dt * 2); glow.color.setScalar(dim * (.82 + .12 * sin(T * 1.7) + .06 * sin(T * 4.3))); /* in a fight the only fire on the floor is the one that hurts */ lord.update(dt); horn.update(dt, room);
       if (!told('yard') && !room && d < 22 && me.y < 4 && me.y > -1) { tell('yard'); ui.say(t('pk.yard'), { icon: 'paw', ms: 3600 }); }
     },
-    dispose() { lord.dispose(); group.removeFromParent(); geo.dispose(); bed.dispose(); glow.dispose(); stone.material.dispose?.(); for (const f of rim) f(); },
+    dispose() { horn.dispose(); lord.dispose(); group.removeFromParent(); geo.dispose(); bed.dispose(); glow.dispose(); stone.material.dispose?.(); for (const f of rim) f(); },
   };
 }

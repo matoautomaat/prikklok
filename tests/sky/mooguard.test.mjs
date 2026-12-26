@@ -1,4 +1,4 @@
-// THE HERD: three Mooguards on one pasture in Bellwater. What they do to you, how you see it coming, how the herd takes turns, and that they are
+// THE HERD: the Mooguards who guard the way to Warlord Ashyoke on the dark mountain (the gate itself: horngate.test.mjs). What they do to you, how you see it coming, how the herd takes turns, and that they are
 // only a foe: nobody's friend, no page in the book, and paid once.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -12,7 +12,8 @@ import { HOMES } from '../../web/sky/echo/rules/homes.js';
 import { HABITATS } from '../../web/sky/echo/rules/habitat.js';
 import { heroOf } from '../../web/sky/echo/rules/hero.js';
 import { bandOf, wildsAt, WINDOW } from '../../web/sky/echo/rules/wilds.js';
-import { makeCourse } from '../../web/sky/places/bellwater.js';
+import { GIANT } from '../../web/sky/echo/rules/giants.js';
+import { makeCourse } from '../../web/sky/places/peak.js';
 import { newRunner, floorAt } from '../../web/sky/sim.js';
 import { clear } from '../../web/sky/camera.js';
 import { createCombat } from '../../web/sky/combat/rules.js';
@@ -20,28 +21,26 @@ import { KITS } from '../../web/sky/combat/rt_kits.js';
 import { beginOpen } from '../../web/sky/combat/profile_record.js';
 import { HUNT_VERSION } from '../../web/sky/combat/profile_version.js';
 
-const C = makeCourse(), T0 = 20000 * 86400000, OX = 'mooguard', HEAVY = ['cleave', 'reap', 'stampede'], home = C.homes.find(h => h.herd), herd = l => l.filter(w => w.species === OX);
+const C = makeCourse(); C.late(); const T0 = 20000 * 86400000, OX = 'mooguard', HEAVY = ['cleave', 'reap', 'stampede'], HERDS = C.homes.filter(h => h.herd), home = HERDS.find(h => h.id === 'pk_horngate'), herd = l => l.filter(w => w.species === OX);
 const flat = (enemies, start = 4, stats = {}) => createCombat({ player: { x: 0, y: 0, z: start, yaw: Math.PI, vx: 0, vz: 0, ground: true }, floor: () => 0, stats: { skills: [], ...stats }, seed: 5, enemies: enemies.map((e, i) => ({ species: OX, id: 'e' + i, stage: 1, level: 11, x: 0, y: 0, z: 0, ...e })) });
 
-test('three of them on the pasture, always, all grown, level 10 to 12; nowhere else, and nobody else lives there', () => {
-  assert.equal(LANDS.bellwater.HOMES.filter(h => h.herd).length, 1); assert.deepEqual(bandOf(home.id).slice(0, 2), [10, 12]);
-  for (let n = 0; n < 300; n++) {
-    const l = wildsAt(T0 + n * WINDOW / 3, LANDS.bellwater.HOMES), here = l.filter(w => w.home === home.id); assert.equal(here.length, 3); assert.equal(new Set(here.map(w => w.id)).size, 3); assert.equal(herd(l).length, 3);
-    for (const w of here) { assert.equal(w.species, OX); assert.equal(w.stage, 1); assert.ok(w.level >= 10 && w.level <= 12, 'level ' + w.level); }
+test('two in the outer camp of level 37 to 39 and three before the gate of 39 to 41, always, all grown; nowhere else, and nobody else lives there', () => {
+  assert.deepEqual(LANDS.peak.HOMES.filter(h => h.herd).map(h => [h.id, h.slots]), [['pk_horncamp', 2], ['pk_horngate', 3]]); assert.deepEqual(bandOf('pk_horncamp').slice(0, 2), [37, 39]); assert.deepEqual(bandOf('pk_horngate').slice(0, 2), [39, 41]);
+  let sum = [0, 0]; for (let n = 0; n < 300; n++) {
+    const l = wildsAt(T0 + n * WINDOW / 3, LANDS.peak.HOMES); assert.equal(herd(l).length, 5);
+    HERDS.forEach((h, i) => { const here = l.filter(w => w.home === h.id), [lo, hi] = bandOf(h.id); assert.equal(here.length, h.slots); assert.equal(new Set(here.map(w => w.id)).size, h.slots); for (const w of here) { assert.equal(w.species, OX); assert.equal(w.stage, 1); assert.ok(w.level >= lo && w.level <= hi, 'level ' + w.level); sum[i] += w.level / h.slots; } });
   }
-  for (const list of [HOMES, ...Object.entries(LANDS).filter(([k]) => k !== 'bellwater').map(([, l]) => l.HOMES)]) for (let n = 0; n < 40; n++) assert.equal(herd(wildsAt(T0 + n * WINDOW, list)).length, 0);
+  assert.ok(sum[1] / 300 > sum[0] / 300 + 1, 'they do not get stronger towards the gate'); assert.ok(GIANT.ashyoke.level > 41);
+  for (const list of [HOMES, ...Object.entries(LANDS).filter(([k]) => k !== 'peak').map(([, l]) => l.HOMES)]) for (let n = 0; n < 40; n++) assert.equal(herd(wildsAt(T0 + n * WINDOW, list)).length, 0);
 });
 
 test('nobody else moved house for the herd: without it the land is the same', () => {
-  const all = LANDS.bellwater.HOMES, rest = all.filter(h => !h.herd);
+  const all = LANDS.peak.HOMES, rest = all.filter(h => !h.herd);
   for (let n = 0; n < 60; n++) { const t = T0 + n * WINDOW / 2, key = l => l.map(w => [w.id, w.species, w.level, w.temper].join()).sort(); assert.deepEqual(key(wildsAt(t, all).filter(w => w.species !== OX)), key(wildsAt(t, rest))); }
 });
 
-test('the pasture is free, flat ground: a big body can stand and walk there, and you see it from all sides', () => {
-  for (let a = 0; a < 6.28; a += .4) for (const d of [0, 2, 4, 6]) {
-    const x = home.x + Math.sin(a) * d, z = home.z + Math.cos(a) * d, y = floorAt(C, x, z, home.y + .8);
-    assert.ok(Math.abs(y - home.y) < .8, `floor ${y} at ${x.toFixed(1)} ${z.toFixed(1)}`); assert.equal(clear(C, home.x, home.y + 1.2, home.z, x, y + 1.2, z), 1, `in the way at ${x.toFixed(1)} ${z.toFixed(1)}`);
-  }
+test('where they stand is free, flat ground with room to fight', () => {
+  for (const h of HERDS) { let ok = 0, n = 0; for (let a = 0; a < 6.28; a += .2) for (const d of [0, 1.5, 3, 4.5]) { const x = h.x + Math.sin(a) * d, z = h.z + Math.cos(a) * d, y = floorAt(C, x, z, .8); n++; if (y !== null && Math.abs(y) < .1 && clear(C, h.x, 1.2, h.z, x, 1.2, z) === 1) ok++; } assert.ok(ok / n > (h.posts ? .7 : .95), `${h.id}: ${ok} of ${n}`); }
 });
 
 const blow = (id, start, walk) => { // one heavy blow against somebody who only walks: no roll, no block
@@ -80,15 +79,15 @@ test('the herd takes turns: never more than two attack, the others walk round; w
 
 test('it is a foe and nothing else: not in the list, no page, no home to help, not to begin with, and nothing of it in the book after a look or a win', async () => {
   assert.ok(isFoe(OX) && BY_ID[OX].wild === 1); assert.deepEqual(BY_ID[OX].stages[0].name, ['Mooguard', '牛头卫']); assert.ok(!SPECIES.some(s => s.id === OX)); assert.ok(!JSON.stringify(HABITATS).includes(OX));
-  const core = createCore(memoryDb()), run = (action, args, now) => core.run({ staff: 'me', action, args, now, roll: () => .4 }), w = herd(wildsAt(T0, LANDS.bellwater.HOMES))[0];
+  const core = createCore(memoryDb()), run = (action, args, now) => core.run({ staff: 'me', action, args, now, roll: () => .4 }), w = herd(wildsAt(T0, LANDS.peak.HOMES))[0];
   await assert.rejects(run('start', { species: OX }, T0)); await run('start', { species: 'porsela' }, T0); await assert.rejects(run('scan', { wild: w.id }, T0 + 2000), e => e.code === 'bad');
 });
 
 test('beaten together: every one is paid once, gone until its next life, and leaves no friend and no page behind', async () => {
   const db = memoryDb(), core = createCore(db, undefined, async () => serverEngine), G = { now: T0 }, run = (action, args = {}) => core.run({ staff: 'me', action, args: JSON.parse(JSON.stringify(args)), now: G.now, roll: () => .4 }), m = new Map();
-  await run('start', { species: 'porsela' }); await run('hero', { enter: true }); const me = () => db.S.players.me; me().hero = Object.assign(heroOf({}), { level: 24, wins: 9 });
-  const s = createStore({ call: run, id: 'me', store: { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) }, C, clock: () => G.now, patience: [4, 8] }), l = herd(wildsAt(G.now, C.homes)), at = (x, z) => ({ x, z, y: floorAt(C, x, z, home.y + .6) });
-  const a = await s.do('hunt', { ready: true, land: 'bellwater', version: HUNT_VERSION, map: C.seed, ids: l.map(w => w.id) }), list = l.map((w, i) => ({ id: w.id, ...at(home.x + [0, 2.6, -2.6][i], home.z + (i ? 1 : 0)), yaw: 0 }));
+  await run('start', { species: 'porsela' }); await run('hero', { enter: true }); const me = () => db.S.players.me; me().hero = Object.assign(heroOf({}), { level: 60, wins: 9 });
+  const s = createStore({ call: run, id: 'me', store: { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) }, C, clock: () => G.now, patience: [4, 8] }), l = herd(wildsAt(G.now, C.homes)).filter(w => w.home === home.id), at = (x, z) => ({ x, z, y: floorAt(C, x, z, home.y + .6) });
+  const a = await s.do('hunt', { ready: true, land: 'peak', version: HUNT_VERSION, map: C.seed, ids: l.map(w => w.id) }), list = l.map((w, i) => ({ id: w.id, ...at(home.x + [0, 2.6, -2.6][i], home.z + (i ? 1 : 0)), yaw: 0 }));
   const player = Object.assign(newRunner('me'), { ...at(home.x, home.z + 3), yaw: Math.PI, vx: 0, vz: 0, ground: true }), d = beginOpen(s, { C, player, ticket: { hunt: a.hunt, setup: a.setup }, animals: list, at: G.now }), F = d.F, friends = (await run('hello')).creatures?.length ?? me().party.length;
   assert.equal(F.enemies.length, 3, 'all three, and no Echo beside them');
   for (let i = 0; i < 6000 && !F.result; i++) { const p = F.player, e = F.enemies.filter(q => q.hp > 0).sort((x, y) => Math.hypot(x.x - p.x, x.z - p.z) - Math.hypot(y.x - p.x, y.z - p.z))[0], yaw = Math.atan2(e.x - p.x, e.z - p.z), far = Math.hypot(e.x - p.x, e.z - p.z) > 1.9; d.step({ attack: i % 14 === 0, dodge: i % 90 === 45, yaw, x: far ? Math.sin(yaw) : 0, z: far ? Math.cos(yaw) : 0 }); }
