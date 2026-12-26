@@ -10,7 +10,7 @@ const RUN = { y: -.05, pitch: 30, bend: 15, np: 14, hp: -18, z: .06, alp: -24, a
 const LOWERED = { y: -.09, yaw: -12, twist: -10, pitch: 7, bend: 12, np: 10, hp: -6, hy: 12, arp: 30, ars: 6, are: 34, alp: 44, als: -4, ale: 40, clx: 62, clz: 0, cly: 90, hrz: -.1, hlz: .1, glow: .6 };
 const none = p => Object.fromEntries(Object.keys(p).map(k => [k, 0]));
 export default {
-  both: true, pole: true, stern: true,
+  both: true, pole: true, stern: true, many: true,
   grown: {
     gait: { type: 'two', stride: .74, lean: .5, arms: .3, bob: 1.35 }, breath: .34, puff: 1.8, loose: { x_club: false, x_bell: { stiff: 1.6, drag: .06, weight: .3, wind: .05, max: 24 } },
     stance: { y: -.03, bend: 5, np: -3, arp: 14, ars: 6, are: 20, alp: 12, als: 10, ale: 26, clx: 4 },
