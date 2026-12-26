@@ -53,3 +53,7 @@ test('who lives here is grown up, walks free of walls and off the water, and has
 test('every region has a light and a tune that exist', async () => {
   const { AREAS } = await import('../../web/sky/echo/music.js'), used = new Set(); for (const a of C.areas) { assert.ok(AREAS[a.tune], a.key); used.add(a.tune); } assert.ok(used.size >= 6);
 });
+test('the things to discover leave the corners of the princesses and each other alone', async () => {
+  const { TALES } = await import('../../web/sky/echo/rules/tales.js'), { ROOM } = await import('../../web/sky/places/discover.js'); assert.ok(C.discover.length >= 9);
+  for (const q of C.discover) { for (const t of TALES) if (t.land === 'bellwater') assert.ok(far([q.x, q.z], t.at) > t.r + ROOM[q.kind], `${q.id} stands in the corner of ${t.id}`); for (const o of C.discover) if (o !== q) assert.ok(far([q.x, q.z], [o.x, o.z]) > ROOM[q.kind] + ROOM[o.kind], `${q.id} ${o.id}`); }
+});

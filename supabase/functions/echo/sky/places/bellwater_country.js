@@ -16,7 +16,7 @@ const WALLS = [[-24, 6, 9, 0], [-38, -18, 7, 1], [18, -34, 8, 0], [-12, -40, 10,
 const HERDS = [[-16, -8, 5], [-34, -44, 4], [28, -50, 4], [94, -48, 3], [-168, -82, 5]]; // woolly ones that graze: x, z, how many
 
 // things to discover, off the road and in sight of it (docs/echo-isles/DISCOVER.md): kind, x, z, hue, level, and the front's turn when it does not look at the road
-export const FOUND = [['bench', -60, -236, 'basalt', 22, PI], ['nest', -136, 14, 'moss', 8], ['flock', 44, 8, 'moss', 6], ['cave', 160, -156, 'moss', 14], ['wreck', 166, -24, 'sand', 10], ['harp', -28, -232, 'basalt', 23], ['ruin', 36, -114, 'moss', 12], ['spring', 138, -206, 'basalt', 16], ['tree', -204, -144, 'moss', 13]];
+export const FOUND = [['bench', -60, -236, 'basalt', 22, PI], ['nest', -136, 14, 'moss', 8], ['flock', 44, 8, 'moss', 6], ['cave', 160, -156, 'moss', 14], ['wreck', 123, 33, 'sand', 9], ['harp', -28, -232, 'basalt', 23], ['ruin', 36, -114, 'moss', 12], ['spring', 138, -206, 'basalt', 16], ['tree', -204, -144, 'moss', 13]];
 
 export function country(K, C, { at, near }) {
   const R = dice(20261226), slopes = C.solids.filter(q => q.kind === 'ramp' || ['ledge', 'hanging', 'bridge'].includes(q.name)), things = [];

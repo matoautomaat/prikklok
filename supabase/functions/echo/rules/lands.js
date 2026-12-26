@@ -198,7 +198,7 @@ export const LANDS = {
     { id: 'bw_f13', area: 'camp', kind: 'crystal', x: 201.48, y: 15.05, z: 7.02 },
   ], DISCOVER: [
     { id: 'bw_cave', kind: 'cave', level: 14 },
-    { id: 'bw_wreck', kind: 'wreck', level: 10 },
+    { id: 'bw_wreck', kind: 'wreck', level: 9 },
     { id: 'bw_ruin', kind: 'ruin', level: 12 },
     { id: 'bw_tree', kind: 'tree', level: 13 },
   ] },
