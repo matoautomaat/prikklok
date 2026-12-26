@@ -21,10 +21,11 @@ export function createLair({ C, p, land, tickets, hero, sees, reach, clock }) {
     for (const q of all) { const k = flat(q); if (k < d && Math.abs(p.y - q.at.y) < 4) { d = k; g = q; } }
     const B = g && (!(beaten.get(g.id) > T) && L.body(g.id) || too && L.lent?.(g.id)); return B ? { g, B, d } : null;
   }
-  const mood = id => { const g = all.find(q => q.id === id), L = land(); if (!g || !L || turns(id)) return null; return !g.begins && L.bowed(id) || !g.begins && hero().level + FAR_TOO_STRONG < g.team[0][1] ? 'yellow' : 'red'; };
+  const bowed = g => !g.begins && !g.wild && land().bowed(g.id); // only the five bow and are yours; who lives outside (wild: the empress, Warlord Ashyoke) comes at you again once AGAIN is over
+  const mood = id => { const g = all.find(q => q.id === id), L = land(); if (!g || !L || turns(id)) return null; return bowed(g) || !g.begins && hero().level + FAR_TOO_STRONG < g.team[0][1] ? 'yellow' : 'red'; };
   const turns = id => tickets.why(id) === 'asleep';
   const ticket = g => tickets.get([g.id], clock());
-  const arm = g => reach() + (!g.begins && land().bowed(g.id) ? 9 : BODY); // from here your blow reaches it
+  const arm = g => reach() + (bowed(g) ? 9 : BODY); // from here your blow reaches it
   function hand() { const n = near(true); return n && !turns(n.g.id) && n.d < arm(n.g) && sees(p, n.g.at) ? n : null; }
   function update(dt, may) {
     T += dt; still = Math.max(0, still - dt);
