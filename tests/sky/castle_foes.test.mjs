@@ -39,3 +39,11 @@ test('every way in is really there: its door or perch stands on a side where no 
     for (const d of [w.door, w.perch]) { if (!d) continue; const x = y.x + d[0] * (y.half + 2), z = y.z + d[1] * (y.half + 2); for (const { what, s } of D.parts) { if (Math.hypot(s.x - y.x, s.z - y.z) < 1 || Math.abs(s.y - y.y) > 4) continue; const hx = s.hx ?? s.r, hz = s.hz ?? s.r; assert.ok(Math.abs(s.x - x) > hx + 1.2 || Math.abs(s.z - z) > hz + 1.2, `${y.id}: ${what} is in the way of its ${d === w.door ? 'door' : 'perch'}`); } }
   }
 });
+
+test('the bodies of the two made for the castle are light enough for a phone, and have every movement their blows ask for', async () => {
+  const { gunzipSync } = await import('node:zlib'), at = f => new URL('../../web/sky/' + f, import.meta.url);
+  for (const id of ['wickcrawl', 'wickstilt']) {
+    const raw = readFileSync(at(`assets/beasts/${id}.pack`)); assert.ok(raw.length < 100 * 1024, id + ' ' + raw.length); const b = gunzipSync(raw), f = JSON.parse(b.toString('utf8', 8, 8 + b.readUInt32LE(4))).forms[1]; assert.ok(f.bones.length > 8, id + ' has no bones');
+    const code = readFileSync(at(`echo/beasts/${id}.js`), 'utf8'); for (const k of KIT[id]) assert.ok(code.includes(`blow_${k}`) || code.includes(k), `${id} has no movement for ${k}`);
+  }
+});

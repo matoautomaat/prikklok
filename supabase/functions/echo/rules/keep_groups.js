@@ -25,12 +25,13 @@ export const BANDS = [
   { from: 32, packs: [{ who: ['wicktwin', 'wickkite', ...imps(3)] }, { who: ['wickstilt', 'wickcrawl', ...imps(2)], late: late('lava', ['wickcrawl', 'wickimp']) }, { who: [stone('wicktoller'), 'wickblister', 'wickcantor', ...imps(2)] }, { who: [['wickslag', ['smoulder']], ...imps(3)], late: late('gate', ['wicktwin', 'wickimp']) }, { who: ['wickwarden', 'wicklamp', ...imps(3)], late: late('drop', ['wickkite']) }, { who: ['halberdier', 'wickcantor', 'wickimp'], late: late('gate', imps(3)) }] },
   { from: 38, packs: [{ who: ['wickstilt', 'wicktwin', ...imps(2)], late: late('drop', ['wickkite', 'wickkite']) }, { who: ['halberdier', 'wickcantor', ...imps(2)], late: late('gate', ['wickblister', ...imps(2)]) }, { who: [['wickcrawl', ['smoulder']], 'wickcrawl', 'wickimp'], late: late('lava', ['wickcrawl', 'wickimp', 'wickimp']) }, { who: [stone('halberdier'), 'wickstilt', 'wickimp', 'wickimp'] }] },
 ];
-// one strong one holds a small slab alone; now and then it only seems to be a statue
+// one strong one holds a small slab; now and then it only seems to be a statue. It is alone for a few seconds, then its company comes (alone it was too easy: 9 of 10 careless ones won)
+const helps = (how, ...who) => late(how, who, 0, 5);
 export const GUARDS = [
   { from: 0, packs: [{ who: ['wicktoller'] }, { who: ['wickwarden'] }, { who: [['wickslag', ['smoulder']]] }, { who: [stone('wicktoller')] }] },
-  { from: 15, packs: [{ who: ['wicktoller'] }, { who: [stone('wickwarden')] }, { who: [['wickslag', ['smoulder']]] }, { who: ['wickstilt'] }, { who: ['halberdier'] }] },
-  { from: 20, packs: [{ who: ['wickstilt'] }, { who: [stone('wickwarden')], late: late('lava', ['wickcrawl'], 0, 20) }, { who: ['halberdier'] }] },
-  { from: 32, packs: [{ who: ['halberdier'] }, { who: [stone('halberdier')] }, { who: [['wickstilt', ['smoulder']]] }] },
+  { from: 15, packs: [{ who: ['wicktoller'], late: helps('lava', 'wickcantor', ...imps(2)) }, { who: [stone('wickwarden')], late: helps('lava', 'wickcrawl', 'wickimp') }, { who: [['wickslag', ['smoulder']]], late: helps('lava', 'wickcantor', ...imps(2)) }, { who: ['wickstilt'], late: helps('lava', ...imps(3)) }, { who: ['halberdier'], late: helps('lava', 'wickcantor', ...imps(2)) }] },
+  { from: 20, packs: [{ who: ['wickstilt'], late: helps('lava', ...imps(3)) }, { who: [stone('wickwarden')], late: helps('lava', 'wickcrawl', 'wickimp') }, { who: ['halberdier'], late: helps('lava', 'wickcantor', ...imps(2)) }] },
+  { from: 32, packs: [{ who: ['halberdier'], late: helps('drop', 'wickkite', ...imps(2)) }, { who: [stone('halberdier')], late: helps('drop', 'wickcantor', ...imps(2)) }, { who: [['wickstilt', ['smoulder']]], late: helps('drop', 'wickkite', 'wickimp') }] },
 ];
 const bandOf = (list, level) => { let best = list[0]; for (const b of list) if (level >= b.from) best = b; return best; };
 export function groupFor(y, R) {
