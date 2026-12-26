@@ -13,13 +13,14 @@ const NEAR = 5.2, WIDE = 1.9, FAR = 15, SPEED = 2.8, STUCK = 50, SIDES = [1.95, 
 const tell = (F, m, stage, more = {}) => emit(F, 'spell', more.to || m.p, { skill: 59, rank: m.rank, stage, element: 'physical', yaw: m.p.yaw, targets: [], at: { x: m.p.x, y: m.p.y, z: m.p.z }, ...more });
 const ground = (F, x, z, y) => { const f = F.floor(x, z, y); return Number.isFinite(f) && Math.abs(f - y) < 2 ? f : y; };
 
+const BESIDE = [.95, -.95, 1.3, -1.3, 1.75, -1.75, 2.4, -2.4], BEHIND = [1.75, -1.75, 2.1, -2.1, 1.4, -1.4, 2.5, -2.5, .95, -.95]; // before a giant: on your far side from it, or its body hangs before the change
 // Where it stops and which way it comes: beside you, on the side with the most room; through the animals and round to its place. Before a giant it comes from beside and behind you, never through the lens.
 export function road(F, yaw) {
   const p = F.player, y = F.hero.land ?? p.y, big = F.enemies.some(e => alive(e) && e.boss); let post = null, side = 1, most = -1;
-  for (const o of [.95, -.95, 1.3, -1.3, 1.75, -1.75, 2.4, -2.4]) { const q = trace(F, p, yaw + o, 3.9, y), room = dist(p, q); if (room > most + .3) { most = room; post = q; side = o > 0 ? 1 : -1; } if (room > 3.6) break; }
+  for (const o of big ? BEHIND : BESIDE) { const q = trace(F, p, yaw + o, 3.9, y), room = dist(p, q); if (room > most + .3) { most = room; post = q; side = o > 0 ? 1 : -1; } if (room > 3.6) break; }
   const e = alive(F.target) ? F.target : F.enemies.filter(alive).sort((a, b) => dist(p, a) - dist(p, b))[0], c = spot(p, e ? yawTo(p, e) : yaw, clamp(e ? dist(p, e) : 4, 2.9, 6));
   const from = big ? trace(F, p, yaw + side * 2.05, 13, y) : trace(F, { x: c.x, y: ground(F, c.x, c.z, y), z: c.z }, yaw - side * 1.3, 13), mid = big ? spot(p, yaw + side * 1.55, 5.2) : { x: 2 * c.x - (from.x + post.x) / 2, z: 2 * c.z - (from.z + post.z) / 2 };
-  return { from, mid, post, side, face: yawTo(post, e || spot(p, yaw, 5)), big };
+  return { from, mid, post, side, face: big ? turn(yaw) : yawTo(post, e || spot(p, yaw, 5)), big }; // before a giant it looks the way you look: so you see its face past the giant; after the roar it turns to it
 }
 export function along(r, k) { // k 0..1 of the drive: fast in, and it brakes
   const u = 1 - (1 - k) * (1 - k), v = 1 - u, x = v * v * r.from.x + 2 * v * u * r.mid.x + u * u * r.post.x, z = v * v * r.from.z + 2 * v * u * r.mid.z + u * u * r.post.z;

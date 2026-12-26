@@ -4,15 +4,16 @@
 import { Vector3 } from '../../vendor/three-0.188.0/three-wok.min.js';
 import { clear } from '../camera.js';
 import { DT } from './rt_space.js';
-const { sin, cos, atan2, hypot, exp, min, max, PI } = Math;
+const { sin, cos, tan, abs, atan2, hypot, exp, min, max, PI } = Math;
 const clamp = x => min(1, max(0, x)), smooth = x => { x = clamp(x); return x * x * (3 - 2 * x); }, turn = a => atan2(sin(a), cos(a));
 // Beats in ticks: [from, { yaw: round you, 0 = behind and PI = right in front, dist, high: metres above your feet, at: height it looks at }]
 export const FILM = {
   47: [[0, { yaw: PI - .5, dist: 4.4, high: 1.1, at: 1.25 }], [22, { yaw: PI - .28, dist: 5.4, high: .7, at: 2.5 }], [58, { yaw: .5, dist: 9.6, high: 3.4, at: 1.9 }], [150, null]],
   48: [[0, { yaw: PI - .55, dist: 3.9, high: .9, at: 1.35 }], [30, { yaw: PI + .3, dist: 4.4, high: 1.2, at: 1.35 }], [60, { yaw: .55, dist: 9.4, high: 3.6, at: 1.3 }], [150, null]],
   49: [[0, { yaw: PI - .5, dist: 3.7, high: .55, at: .8 }], [30, { yaw: PI - .2, dist: 3.1, high: .5, at: .8 }], [48, { yaw: .35, dist: 7.9, high: 3.7, at: .7, hold: true }], [148, { yaw: PI - .7, dist: 4.6, high: 1, at: .85 }], [196, null]],
-  // Iron Courier: you whistle, the van races through, then low before the machine while it stands up, and close on its head for the roar. mark: round the machine instead of you.
-  59: [[0, { yaw: PI - .5, dist: 3.9, high: 1.1, at: 1.3 }], [22, { yaw: .25, dist: 8.2, high: 2.5, at: 1, hold: true }], [70, { yaw: PI - .5, dist: 6.6, high: .6, at: 1.7, mark: true }], [112, { yaw: PI - .3, dist: 6.9, high: .7, at: 2.6, mark: true }], [160, { yaw: PI - .22, dist: 4.3, high: 3.1, at: 4.45, mark: true }], [204, null]],
+  // Iron Courier: you whistle, the van races through, then low before the machine while it stands up and roars, whole from head to foot.
+  // mark: round the machine, from the one place shot() chose, so many times as far off as it needs to be in the picture whole; yaw: how far the lens drifts round it.
+  59: [[0, { yaw: PI - .5, dist: 3.9, high: 1.1, at: 1.3 }], [22, { yaw: .25, dist: 8.2, high: 2.5, at: 1, hold: true }], [70, { yaw: .1, dist: 1, mark: true }], [112, { yaw: 0, dist: 1, mark: true }], [160, { yaw: -.08, dist: .9, mark: true }], [204, null]],
   // Blue River: low beside you, both you and the one before you in the picture from the first tick to the last. flank: whichever side is free;
   // ahead: it looks at a place so many metres before you. On a tall picture it stands more behind you, or one of the two would fall off the side.
   53: [[0, { yaw: 1, dist: 2.7, high: .5, at: 1, ahead: 1.05, flank: true }], [44, { yaw: .9, dist: 4.9, high: 1.25, at: .9, ahead: 2.6, flank: true }], [104, null]],
@@ -25,7 +26,8 @@ export const FILM = {
   58: [[0, { yaw: PI - .5, dist: 2.7, high: 1.25, at: 1.2 }], [36, { yaw: PI - .35, dist: 7.4, high: .5, at: 2.55 }], [112, { yaw: .55, dist: 9, high: 1.1, at: 2.7 }], [150, { yaw: .4, dist: 9.6, high: 3, at: 2.2, hold: true }], [236, null]],
 };
 // Before a giant there is no room in front of you: then the whole film from beside and behind, and always with you between the lens and the giant, also when it runs past you.
-export const BIG = { 58: [[0, { yaw: 1.5, dist: 2.8, high: 1.2, at: 1.2 }], [36, { yaw: 1, dist: 8.2, high: .5, at: 3 }], [112, { yaw: .6, dist: 10.5, high: 1.2, at: 3.4 }], [150, { yaw: .45, dist: 11.5, high: 2.8, at: 3, hold: true }], [236, null]] };
+export const BIG = { 58: [[0, { yaw: 1.5, dist: 2.8, high: 1.2, at: 1.2 }], [36, { yaw: 1, dist: 8.2, high: .5, at: 3 }], [112, { yaw: .6, dist: 10.5, high: 1.2, at: 3.4 }], [150, { yaw: .45, dist: 11.5, high: 2.8, at: 3, hold: true }], [236, null]],
+  59: [[0, { yaw: .7, dist: 4.4, high: 1.3, at: 1.4 }], [22, { yaw: .25, dist: 8.6, high: 2.7, at: 1.2, hold: true }], ...FILM[59].slice(2)] }; // the giant is where the front view would be
 const HUGE = 1.9; // beside a giant the lens stands so much further off
 // The place beside you with the freest view of both you and what lies before you: no wall, no animal, no friend of yours in between.
 // -> what the yaw of the beats is multiplied by. near(): the bodies round you that are not in the fight, [{ x, z }].
@@ -46,8 +48,26 @@ function open(F, p, front) {
     if (room > most + .25) { most = room; best = o; } if (room > 1.1) break; }
   return best;
 }
+// 59: from where the machine is seen whole while it changes and roars: nobody between it and the lens, no wall, and rather its front than its side.
+// -> { w: which way from the machine, far, high, at }. fov in degrees; near: bodies outside the fight, [{ x, z }]
+const TALL = 4.6, BROAD = 4; // the machine, in metres, with its arms and doors out
+const thick = e => e.boss ? e.boss === 'donderwiek' ? 5 : 3 : .6; // half as wide as it is; the bird with its wings
+export const gap = (e, ex, ez, m) => e.boss ? min(air(e, ex, ez, m), air({ boss: e.boss, x: e.x + sin(e.yaw || 0) * AHEAD, z: e.z + cos(e.yaw || 0) * AHEAD }, ex, ez, m)) : air(e, ex, ez, m); // a giant: its head too
+const AHEAD = 3.6;
+function air(e, ex, ez, m) { // metres of air between a body and the machine as the lens sees it; behind the machine: enough
+  const x = m.x - ex, z = m.z - ez, l = hypot(x, z) || 1, u = ((e.x - ex) * x + (e.z - ez) * z) / l; if (u > l + .4 || u < -thick(e)) return 9;
+  return abs((e.x - ex) * z - (e.z - ez) * x) / l - thick(e) - BROAD / 2 * (m.size || 1) * clamp(u / l);
+}
+export function shot(F, road, C, near, fov, aspect) {
+  const size = road.big ? 1.3 : 1, half = tan(fov * PI / 360), far = max(TALL * size * .64 / half, BROAD * size * .54 / (half * aspect)) + 1.1 * size, high = .7, m = { x: road.post.x, z: road.post.z, size }, list = F.enemies.filter(e => e.hp > 0).concat(near, F.player); let best = 0, least = 1e9;
+  for (let i = 0; i < 25; i++) { const o = (i + 1 >> 1) * (i & 1 ? 1 : -1) * PI / 12, w = road.face + o, ex = m.x + sin(w) * far, ez = m.z + cos(w) * far; let c = 1.1 * max(0, abs(o) - .3) + .3 * max(0, .3 - abs(o)) + (abs(o) > 1.4 ? 4 : 0); // its back only when there is a wall everywhere else
+    if (C) { clear.tight = true; c += 9 * (1 - min(1, clear(C, m.x, road.post.y + 1.2, m.z, ex, road.post.y + high, ez))); clear.tight = false; }
+    for (const e of list) c += (e.boss ? 5 : 1.2) * clamp((.4 - gap(e, ex, ez, m)) / 1.2);
+    if (c < least - .01) { least = c; best = w; } }
+  return { w: best, far, high, at: TALL * size * .57, m };
+}
 export function createFilm({ camera, C, cam, near = () => [] }) {
-  const now = { k: 0, yaw: 0, dist: 7, high: 3, at: 1.2, ahead: 0 }, me = new Vector3(), mid = new Vector3(), eye = new Vector3(), to = new Vector3(), look = new Vector3(); let seen = null, aside = 0, film = null, last = null, front = 0, clock = 0, side = 1, huge = false;
+  const now = { k: 0, yaw: 0, dist: 7, high: 3, at: 1.2, ahead: 0 }, me = new Vector3(), mid = new Vector3(), eye = new Vector3(), to = new Vector3(), look = new Vector3(); let seen = null, aside = 0, film = null, last = null, front = 0, clock = 0, side = 1, huge = false, view = null; const hidden = new Set();
   const lair = { x: 0, y: 0, z: 0 }, foe = { x: 0, y: 0, z: 0 };
   function three(F, p, [a, b, c]) { // you, the hound of 57 and who stands before it (never further than six metres)
     const h = F.hero.hound; if (h) { lair.x = h.at.x + sin(h.yaw) * 1.5 * (h.big ? 1.5 : 1); lair.z = h.at.z + cos(h.yaw) * 1.5 * (h.big ? 1.5 : 1); /* its head */ const e = h.foe, d = e ? hypot(e.x - lair.x, e.z - lair.z) : 0, k = d ? min(1, 6 / d) : 0; if (d) { foe.x = lair.x + (e.x - lair.x) * k; foe.z = lair.z + (e.z - lair.z) * k; } else { foe.x = lair.x + sin(h.yaw) * 4; foe.z = lair.z + cos(h.yaw) * 4; } }
@@ -55,28 +75,32 @@ export function createFilm({ camera, C, cam, near = () => [] }) {
   }
   return {
     get on() { return now.k > .01; },
+    get stage() { return film && view ? view.w : null; }, // from which side 59 is looked at: it turns its face there while it stands up (view_more_courier.js)
+    hidden, // who stands between the lens and the machine of 59 while it changes: not drawn until the lens goes back (its signs on the ground stay)
     // the fight is over in the middle of it: the usual lens glides on from here
-    give(cam) { if (now.k > .05 && cam.now && now.yaw !== null) { const d = hypot(now.dist, now.high - now.at); cam.now.yaw = turn(now.yaw + PI); cam.now.dist = d; cam.now.pitch = min(.9, max(.05, atan2(now.high - now.at, now.dist))); } film = null; now.k = 0; },
-    clear() { film = null; now.k = 0; last = null; },
+    give(cam) { if (now.k > .05 && cam.now && now.yaw !== null) { const d = hypot(now.dist, now.high - now.at); cam.now.yaw = turn(now.yaw + PI); cam.now.dist = d; cam.now.pitch = min(.9, max(.05, atan2(now.high - now.at, now.dist))); } hidden.clear(); film = null; now.k = 0; },
+    clear() { hidden.clear(); film = null; now.k = 0; last = null; },
     step(F, dt, reduced) {
       const a = F?.hero.action, p = F?.player, road = F?.hero.courier?.road;
-      if (a && a !== last && FILM[a.skill] && a.paid && !reduced) { last = a; film = BIG[a.skill] && F.enemies.some(e => e.boss && e.hp > 0) ? BIG[a.skill] : FILM[a.skill]; front = a.yaw; aside = open(F, p, front); side = F.hero.hound ? F.hero.hound.side : film[0][1].flank ? flank(F, p, front, C, near, film.map(f => f[1]).filter(Boolean), camera.aspect < .85) : 1; huge = F.enemies.some(e => e.boss && e.hp > 0); clock = a.t; mid.set(p.x, p.y, p.z); if (now.k < .01) { now.yaw = null; now.ahead = 0; } }
+      if (a && a !== last && FILM[a.skill] && a.paid && !reduced) { last = a; view = null; hidden.clear(); film = BIG[a.skill] && F.enemies.some(e => e.boss && e.hp > 0) ? BIG[a.skill] : FILM[a.skill]; front = a.yaw; aside = open(F, p, front); side = F.hero.hound ? F.hero.hound.side : film[0][1].flank ? flank(F, p, front, C, near, film.map(f => f[1]).filter(Boolean), camera.aspect < .85) : 1; huge = F.enemies.some(e => e.boss && e.hp > 0); clock = a.t; mid.set(p.x, p.y, p.z); if (now.k < .01) { now.yaw = null; now.ahead = 0; } }
       if (!film) return; clock = a && a === last ? a.t : clock + dt; // on a slow phone the fight runs behind the clock on the wall
       if (last?.skill === 57 ? F.hero.dodge > 0 || F.result : !a && last?.skill !== 48) clock = max(clock, film.at(-1)[0] * DT); // your body is free: back (the dragon flies on by itself)
       let beat = film[0][1], fresh = 0; for (const [t, b] of film) if (clock >= t * DT) { beat = b; fresh = clock - t * DT; }
-      if (beat !== seen) { if (beat && seen?.dist > 7 && beat.dist < 7 && a) { front = beat.mark && road ? road.face : a.yaw; aside = open(F, beat.mark && road ? road.post : p, front); } seen = beat; } // from near again: once more the free side
+      if (beat?.mark && road && !view) view = shot(F, road, C, near(), camera.fov || 50, camera.aspect);
+      if (beat !== seen) { if (beat && !beat.mark && seen?.dist > 7 && beat.dist < 7 && a) { front = a.yaw; aside = open(F, p, front); } seen = beat; } // from near again: once more the free side
       // where the lens is by itself, as a place round you
-      eye.copy(camera.position); if (beat?.flank && a && a === last) front = a.yaw; if (film === BIG[last?.skill]) { const g = F.enemies.find(e => e.boss && e.hp > 0); if (g && hypot(g.x - p.x, g.z - p.z) > 1.2) front = atan2(g.x - p.x, g.z - p.z); } const flat = hypot(eye.x - p.x, eye.z - p.z), usual = atan2(eye.x - p.x, eye.z - p.z), own = eye.y - p.y;
-      now.k += ((beat ? 1 : 0) - now.k) * (1 - exp(-(beat ? 9 : 4.2) * dt)); if (!beat && now.k < .012) { film = null; now.k = 0; return; }
+      eye.copy(camera.position); if (beat?.flank && a && a === last) front = a.yaw; if (film === BIG[58]) { const g = F.enemies.find(e => e.boss && e.hp > 0); if (g && hypot(g.x - p.x, g.z - p.z) > 1.2) front = atan2(g.x - p.x, g.z - p.z); } const flat = hypot(eye.x - p.x, eye.z - p.z), usual = atan2(eye.x - p.x, eye.z - p.z), own = eye.y - p.y;
+      now.k += ((beat ? 1 : 0) - now.k) * (1 - exp(-(beat ? 9 : 4.2) * dt)); if (!beat && now.k < .25) hidden.clear(); if (!beat && now.k < .012) { film = null; now.k = 0; return; }
       if (now.yaw === null) Object.assign(now, { yaw: usual, dist: flat, high: own, at: 1.2 });
-      const ease = 1 - exp(-min(9, 3.2 + fresh * 9) * dt), tall = camera.aspect < .85, goal = !beat ? usual : beat.flank ? front + PI + side * (huge && beat.wide || beat.yaw) * (tall ? beat.slim || .5 : 1) : front + PI + beat.yaw + (beat.dist < 7 ? aside : 0);
-      now.yaw += turn(goal - now.yaw) * ease; now.dist += ((beat ? beat.dist * (beat.flank ? (huge ? beat.grow || HUGE : 1) * (tall ? 1.2 : 1) : tall ? beat.mark ? 1.3 : beat.dist > 7 ? 1.15 : 1 : 1) : flat) - now.dist) * ease; now.high += ((beat?.high ?? own) - now.high) * ease; now.at += ((beat ? beat.at + (beat.flank && huge ? 1.5 : 0) + (beat.mark && huge ? .3 * beat.at : 0) : 1.2) - now.at) * ease; now.ahead += ((beat?.ahead || 0) - now.ahead) * ease;
+      const ease = 1 - exp(-min(9, 3.2 + fresh * 9) * dt), tall = camera.aspect < .85, mark = beat?.mark && view, goal = !beat ? usual : mark ? view.w + beat.yaw : beat.flank ? front + PI + side * (huge && beat.wide || beat.yaw) * (tall ? beat.slim || .5 : 1) : front + PI + beat.yaw + (beat.dist < 7 ? aside : 0);
+      now.yaw += turn(goal - now.yaw) * ease; now.dist += ((mark ? view.far * beat.dist : beat ? beat.dist * (beat.flank ? (huge ? beat.grow || HUGE : 1) * (tall ? 1.2 : 1) : tall ? beat.dist > 7 ? 1.15 : 1 : 1) : flat) - now.dist) * ease; now.high += ((mark ? view.high : beat?.high ?? own) - now.high) * ease; now.at += ((mark ? view.at : beat ? beat.at + (beat.flank && huge ? 1.5 : 0) : 1.2) - now.at) * ease; now.ahead += ((beat?.ahead || 0) - now.ahead) * ease;
       if (!beat?.hold) mid.lerp(beat?.mark && road ? me.set(road.post.x, road.post.y, road.post.z) : beat?.trio ? three(F, p, beat.trio) : me.set(p.x, p.y, p.z), 1 - exp(-(beat?.trio ? 5 : 7) * dt));
       // never through a wall or a hill: the arm gets shorter, as with cam.follow
       let d = now.dist; const x = sin(now.yaw), z = cos(now.yaw);
       if (C) { clear.tight = true; const u = clear(C, mid.x, mid.y + 1.2, mid.z, mid.x + x * d, mid.y + now.high, mid.z + z * d); clear.tight = false; d = max(2, d * max(.25, u - .04)); }
       to.set(mid.x + x * d, mid.y + now.high, mid.z + z * d); look.set(mid.x + sin(front) * now.ahead, mid.y + now.at, mid.z + cos(front) * now.ahead);
       if (last?.skill === 58 && d < now.dist) { const u = min(1, d / now.dist * 1.15); look.y = mid.y + 1.35 + (now.at - 1.35) * u; to.y += (1 - u) * .7; } // little room (a hill, a bush): you stay in the picture
+      if (mark) for (const e of F.enemies) if (e.hp > 0 && !hidden.has(e.id) && gap(e, to.x, to.z, view.m) < (e.boss ? .6 : 0)) hidden.add(e.id);
       if (now.k > .995) { camera.position.copy(to); camera.position.y += cam?.dip || 0; camera.lookAt(look); return; }
       // between the two: round you, never through you
       const s = smooth(now.k), q = usual + turn(now.yaw - usual) * s, r = flat + (d - flat) * s; me.set(0, 0, -1).applyQuaternion(camera.quaternion).multiplyScalar(eye.distanceTo(look)).add(eye);
