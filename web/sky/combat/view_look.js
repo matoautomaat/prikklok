@@ -7,6 +7,7 @@
 //
 // What lives by itself (ask once, it runs and fades):
 //   L.slash({ at, yaw, way, el, big })        a cut: way = one of WAYS[family][combo]; at = the hero, followed until it lands
+//   L.slash({ ..., hand: 'left', late: .04 }) the trail of a second blade: the same cut mirrored and a little smaller, or way.left when that blow has its own; late = seconds after the first
 //   L.hit(at, dir, size, el, { roll })        star, long sparks, small ring. size 0 light, 1 heavy, 2 great
 //   L.release(at, dir, el, size)              the one bright picture in which a spell leaves the hand
 //   L.burst(el, at, { n, r, up, dir })        what the element throws: tongues, drops, facets, leaves, petals, ink, stones, dust
@@ -45,6 +46,9 @@ export const elementOf = e => PALETTE[e] ? e : e === 'energy' ? 'lightning' : e 
 // The cut of every blow. roll: how far the plane leans (its left side down), from/to: where the edge starts and ends, radians from
 // straight ahead, + is your left. r: metres, w: how wide the tail is (part of r), lead: seconds it needs to grow, it is whole at the moment of contact.
 const cut = (roll, from, to, r, w, lead, fade, more) => ({ roll, from, to, r, w, lead, fade, ...more });
+// The other hand: left and right change places, height stays. Kept, so a blow makes no new object.
+const others = new WeakMap();
+export function leftOf(way) { if (way.left) return way.left; let o = others.get(way); if (!o) others.set(way, o = { ...way, roll: -way.roll, from: -way.from, to: -way.to, r: way.r * .92 }); return o; }
 export const WAYS = {
   sword: [null, cut(.34, -1.95, 1.35, 2.1, .5, .066, .19), cut(.66, 1.9, -1.6, 2.2, .54, .072, .2), cut(1.02, -2.35, 1.35, 2.7, .66, .092, .27, { big: true })],
 };
@@ -213,8 +217,9 @@ export function createLook({ scene, camera, floor = (x, z, y) => y }) {
   const few = n => reduced ? Math.ceil(n * .35) : low ? Math.ceil(n * .62) : n;
 
   // ---- a cut
-  function slash({ at, yaw, way, el = 'physical', age: gone = 0, height = 1.02 }) {
-    const s = cuts[nc++ % CUTS]; s.on = true; s.root = at; s.at.copy(at); s.at.y += height; s.height = height; s.way = way; s.el = id(el); s.t = gone; s.seed = random() * 40; s.stay = way.big ? .05 : .02;
+  function slash({ at, yaw, way, el = 'physical', age: gone = 0, height = 1.02, hand = 'right', late = 0 }) {
+    if (hand === 'left') way = leftOf(way);
+    const s = cuts[nc++ % CUTS]; s.on = true; s.root = at; s.at.copy(at); s.at.y += height; s.height = height; s.way = way; s.el = id(el); s.t = gone - late; s.seed = random() * 40; s.stay = way.big ? .05 : .02;
     planeOf(way, yaw, s.at, camera, s.front, s.side); return s;
   }
   function drawCut(s) {

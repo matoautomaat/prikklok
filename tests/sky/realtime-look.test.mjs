@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from '../../web/vendor/three-0.188.0/three-wok.min.js';
-import { EL, PALETTE, WAYS, createLook, elementOf, planeOf } from '../../web/sky/combat/view_look.js';
+import { EL, PALETTE, WAYS, createLook, elementOf, leftOf, planeOf } from '../../web/sky/combat/view_look.js';
 import { TIMING } from '../../web/sky/combat/rt_hero.js';
 
 const V = (...a) => new T.Vector3(...a);
@@ -37,4 +37,15 @@ test('all numbers that go to the card are numbers', () => {
 test('the cut stands still with the two who touch, and waits no longer than the chain', () => {
   const run = hold => { const { L } = setup(); let n = 0; step(L, { ask() { L.slash({ at: V(), yaw: 0, way: WAYS.sword[3] }); } }); for (let i = 0; i < 6; i++) step(L); if (hold) L.hold(hold); while (L.busy && n++ < 99) step(L); return n; };
   assert.ok(run(.1) >= run(0) + 4); assert.ok(run(.1) / 60 < TIMING.combo);
+});
+test('a second blade: mirrored, never on its side to the lens, no new object per blow, and it comes and ends by itself', () => {
+  const camera = new T.PerspectiveCamera(), at = V(0, 1, 0), F = V(), S = V();
+  for (const set of Object.values(WAYS)) for (const w of set.slice(1)) {
+    const l = leftOf(w); assert.equal(leftOf(w), l); assert.equal(l.lead, w.lead); assert.equal(l.from, -w.from);
+    for (let i = 0; i < 24; i++) { const h = i / 24 * Math.PI * 2; camera.position.set(5 * Math.sin(h), 3.6, 5 * Math.cos(h)); assert.ok(planeOf(l, .4, at, camera, F, S) > .3, 'from ' + i); }
+  }
+  const own = { ...WAYS.sword[1], left: WAYS.sword[2] }; assert.equal(leftOf(own), WAYS.sword[2]);
+  const { L } = setup(), one = step(L, { ask() { L.slash({ at: V(), yaw: 0, way: WAYS.sword[1], age: .05 }); } }); L.clear();
+  const two = step(L, { ask() { for (const hand of ['right', 'left']) L.slash({ at: V(), yaw: 0, way: WAYS.sword[1], age: .05, hand, late: hand === 'left' ? .04 : 0 }); } }); assert.equal(two, one * 2);
+  let n = 0; while (L.busy && n++ < 99) step(L); assert.ok(n < 40);
 });
