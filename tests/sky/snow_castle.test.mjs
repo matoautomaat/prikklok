@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { createFar, buildFar } from '../../web/sky/echo/snow/far.js';
 import { MARKS } from '../../web/sky/echo/snow/ice.js';
 import * as THREE from '../../web/vendor/three-0.188.0/three-wok.min.js';
 import { makeCourse } from '../../web/sky/places/skerry.js';
@@ -50,4 +51,8 @@ test('time is pure, the disc rises with the song, nothing stays behind', async (
   P.time(0); P.time(50); const a = say(); P.time(96); P.time(50); assert.equal(say(), a); P.time(20); const few = P.tris; P.time(96); assert.ok(few < P.tris * .2, 'what is not there yet costs nothing'); P.time(LIFT.t1); assert.ok(Math.abs(P.disc().y - LIFT.y1) < .01);
   assert.equal(P.inside(H.x, 5, H.z), 1); assert.equal(P.inside(H.x, 5, H.z + 12), 0); for (const n of ['door', 'hall', 'lamp', 'sky', 'eira', 'pal', 'slide']) assert.ok(Number.isFinite(P.point(n).x)); for (const [id, t0, s] of GROW) { const f = P.part(id); assert.ok(f.front(t0).y <= f.front(t0 + s).y || id === 'slide', id); }
   let freed = 0; for (const o of Object.values(P.mesh)) o.geometry.addEventListener('dispose', () => freed++); P.dispose(); assert.equal(scene.children.length, 0); assert.equal(freed, Object.keys(P.mesh).length);
+});
+test('from far away: light, as high as the real one, and it goes away clean', () => {
+  const g = buildFar(), top = n => { let y = 0; const P = n.attributes.position; for (let i = 0; i < P.count; i++) { assert.ok(Number.isFinite(P.getX(i) + P.getY(i) + P.getZ(i))); y = Math.max(y, P.getY(i)); } return y; }; assert.ok(g.index.count / 3 <= 6000, g.index.count / 3); assert.ok(Math.abs(top(g) - Math.max(...NAMES.map(n => top(G[n])))) < 1);
+  const scene = new THREE.Scene(), F = createFar({ w: { scene }, look: { toon: () => new THREE.MeshLambertMaterial({ vertexColors: true }) }, places: { H } }); assert.equal(F.calls, 0); F.lit(1); F.show(1); assert.ok(F.calls > 0 && F.calls <= 3); F.melt(1); F.show(0); assert.equal(F.calls, 0); F.dispose(); assert.equal(scene.children.length, 0);
 });
