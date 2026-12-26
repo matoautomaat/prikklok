@@ -6,13 +6,14 @@ import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
 import { SHAFT } from '../moves.js';
 import { twoHanded, cutting } from './view_arms.js'; // ARMS
 import { BLADE, forge, weapon, disposeMesh } from './view_gear.js';
+import { FIST, HAND, AT } from './view_hold.js'; // ARMS
+import { edge } from './view_stance.js'; // ARMS
 
 const { sin, cos, exp, min, max, abs, atan2, hypot, PI } = Math, V = (...a) => new T.Vector3(...a);
 const ink = 0x18223d, gold = 0xf0ac4e, dark = 0x293d66, white = 0xf6ffff, hide = 0x5a3a2c;
 const clamp = (x, a, b) => min(b, max(a, x));
 
-// The hollow of the closed right hand: the middle between palm and curled fingers. The left hand is its mirror.
-export const FIST = V(-.026, -.0655, -.001);
+export { FIST };
 const GRIP = V(...SHAFT.dir).normalize();
 const ALONG = { l: V(.6428, -.766, 0).normalize(), r: V(-.6428, -.766, 0).normalize() }; // down an arm, in the axes of all its bones
 const BACKHAND = { l: V(.766, .6428, 0), r: V(-.766, .6428, 0) };
@@ -28,13 +29,11 @@ export const FIT = {
   asami: { wide: 0.24, hip: [.195, .015, .09], lean: .17, back: .250, fore: .050 },
   masker: { flat: .045, wide: 0.16, hip: [.235, .015, .11], lean: .19, back: .300, fore: .065 },
 };
-// How large in the hand and at rest: a sword as long as a leg, a spear as tall as who carries it.
-const HAND = { sword: .9, katana: .9, dual: .92, greatsword: .95, spear: .92, staff: .92, hammer: .92, bow: .92, gauntlets: .8 };
+// How large at rest (in the hand: view_hold.js)
 const REST = { sword: .76, katana: .76, dual: .72, greatsword: .78, spear: .70, staff: .70, hammer: .76, bow: .74, gauntlets: .66, book: .62 };
 const ONBACK = { greatsword: 1, spear: 1, staff: 1, hammer: 1, bow: 1 };
 const BOTH = { greatsword: 1, katana: 1, hammer: 1, spear: 1, staff: 1, bow: 1 }; // no hand is left for a shield: it stays on your back
 const MIDDLE = { greatsword: .42, spear: .34, staff: .30, hammer: .33, bow: 0 }; // what lies on the middle of the back
-const BUTT = { spear: .16, staff: .1 }; // a long shaft is held further back, so its end stays out of the belly
 const CLOAK = ['x_cl3', 'x_cm3', 'x_cr3'];
 const LOW = { sit: 1, belly: 1, slide: 1, roll: 1, tumble: 1, flip: 1, getup: 1, hit: 0 }; // curled up, or on a seat: nothing sticks out
 
@@ -90,14 +89,15 @@ export function armory(you) {
   // ---------- in the hand: the grip in the fist, the edge where the cut goes
   function wield(m, s, fight, dt, first) {
     const bone = you.bones['hand_' + s], sign = s === 'r' ? 1 : -1, f = p.copy(FIST), g = n.copy(GRIP); f.x *= sign; g.x *= sign;
-    const push = (BUTT[type] || 0) * HAND[type]; hang(m, bone, HAND[type]); m.position.copy(f).addScaledVector(g, push);
+    const push = -(AT[type] || 0) * HAND[type]; // ARMS: where the right fist sits on the shaft
+    hang(m, bone, HAND[type]); m.position.copy(f).addScaledVector(g, push);
     const C = cut[s], free = !!twoHanded(type); let want = null;
     if (first || free) { // the edge, in the axes of the body: with the stroke. Aside for the two cuts, down for the third and in guard
       side.copy(g); seen(side, bone); const A = fight.hero?.action, k = A?.kind === 'swing' ? A.combo : 0; // side: where the blade points
       at.set(0, 1, 0).cross(side).normalize(); // to its left
-      const fast = free ? speedOf(C, side, bone, dt) : 0;
+      const fast = free ? speedOf(C, side, bone, dt) : 0, [l, u] = free ? [0, -1] : edge(off === 'shield' ? 'shield' : type, k); // ARMS: every kind cuts its own way
       if (fast > 5) at.copy(old); // where the blade goes, its edge goes first
-      else if (!free && (k === 1 || k === 2)) { old.crossVectors(side, at); at.multiplyScalar(k === 1 ? .93 : -.93).addScaledVector(old, k === 1 ? -.37 : .37); } else at.crossVectors(old.set(1, 0, 0), side);
+      else if (l) { old.crossVectors(side, at); at.multiplyScalar(l).addScaledVector(old, u); } else at.crossVectors(old.set(1, 0, 0), side);
       if (at.lengthSq() < 1e-6) at.set(0, 0, 1); local(at, bone);
       // turn it there about the grip, the short way round
       side.copy(BACKHAND[s]).addScaledVector(g, -g.dot(BACKHAND[s])).normalize(); old.crossVectors(g, side); want = atan2(at.dot(old), at.dot(side)); let d = want - C.roll; d -= 2 * PI * Math.round(d / (2 * PI));

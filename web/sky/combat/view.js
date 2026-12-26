@@ -354,7 +354,6 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
     marks.finish(); knock.update(F, !dt);
     if (F) impact.look();
     spells.draw(F, dt, events, { low, reduced, weapon: m || null, stats: options.stats }); voices.update(F, dt, events, !dt); // SPELLS-1
-    if (F?.hero.rage) you.root.visible = false; // the bear stands in your place. With 15 you are seen all the way: a body that is gone for a moment looks like a fault
   }
   return { pose, frame, impact, giants, warm: k => { spells.warm(); return knock.warm(k); }, /* SCREEN */ waiting: () => ink.waiting(w.look) || spells.waiting(w.look) || marks.waiting(w.look), fading: e => e.hp <= 0 && !giants.is(e) && impact.over(e), drop: drop.show, sound: e => music.cue(e), // GROW
    

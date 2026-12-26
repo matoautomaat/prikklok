@@ -78,7 +78,8 @@ test('its blows: under the raised side you are safe, the line of the rush stands
 });
 
 test('an ordinary phone player wins well inside the two minutes, a slow one sometimes (the owner, 25-12: giants have to be hard)', async () => {
-  for (const [who, most] of [['normal', 0], ['slow', 4]]) { let lost = 0; for (let seed = 1; seed <= 6; seed++) { const s = await account(); s.t += seed * 977777; const F = human(await begin(s), { ...PEOPLE[who], seed }), sec = F.frame / 60; if (F.result !== 'win') { assert.equal(F.result, 'lose'); lost++; continue; } assert.ok(sec > 45 && sec < 105, who + ' ' + sec); } assert.ok(lost <= most, who + ' lost ' + lost); }
+  // 24 seeds, not 6: any change of rounding moves the luck. An ordinary player lost 2 of 24 and a slow one 12 of 24 before the skill tree came in.
+  for (const [who, most] of [['normal', 2], ['slow', 14]]) { let lost = 0; for (let seed = 1; seed <= 24; seed++) { const s = await account(); s.t += seed * 977777; const F = human(await begin(s), { ...PEOPLE[who], seed }), sec = F.frame / 60; if (F.result !== 'win') { assert.equal(F.result, 'lose'); lost++; continue; } assert.ok(sec > 45 && sec < 105, who + ' ' + sec); } assert.ok(lost <= most, who + ' lost ' + lost); }
 });
 test('in a fight no draught carries you off, and the stag never stands in its tower', async () => {
   const s = await account(); C.risen = true; const d = await begin(s), p = d.F.player, e = d.F.primary; assert.ok(C.lifts.length > 1 && C.lifts.every(l => !l.on(0)));
