@@ -6,6 +6,7 @@ import { caught, jolted, raged, warded, charge, POINTS } from './rt_spells.js'; 
 import { worth, daze, touched, partsOf } from './rt_joints.js'; // GIANT
 import { boost, weight } from './rt_tricks.js'; // REWARD
 import { worthNow, weightOf, shaken, answered, TORN } from './rt_beat.js'; // BEAT
+import { mostOn } from './rt_keen.js'; // KEEN
 import { lighter, juggled } from './rt_aloft.js'; // SKYHOLD
 import { DT, disc, dist, contains, beside, yawTo, tick, emit, trace } from './rt_space.js';
 import { also } from './rt_added.js'; // BAG
@@ -125,7 +126,7 @@ const MOST = .5; // no single blow takes more than half the life of a wild anima
 // All damage to enemies goes through this function, including finishing ticks, chain
 // jumps, companions and reflected attacks.
 export function hit(F, e, amount, element = 'physical', skill = 0, flags = {}) {
-  if (!e?.hp || e.peaceful || F.result || e.born > 0) return false;
+  if (!e?.hp || e.peaceful || F.result || e.under || e.born > 0) return false; // under: the empress below the floor
   const h = F.hero, st = F.stats, { secondary, heavy, combo = 0, from = F.player } = flags;
   const crit = !secondary && F.rand() < st.crit;
   let scale = st.attack * (crit ? st.critDamage : 1) * (e.vulnerable || e.broken ? 1.3 : 1);
@@ -285,7 +286,7 @@ export function hurt(F, s) {
     return true;
   }
   if (h.slip?.marks.includes(s)) return true; // EVADE: the one attack this dodge was for
-  const exact = s.damage * weightOf(F, e) /* BEAT */ * (1 - st.defence) * (s.element === 'physical' ? 1 : 1 - st.resist) * (h.rage?.more || 1) + (h.graze || 0); // BAG
+  const exact = Math.min(mostOn(F, e) /* KEEN */, s.damage * weightOf(F, e) /* BEAT */ * (1 - st.defence) * (s.element === 'physical' ? 1 : 1 - st.resist) * (h.rage?.more || 1)) + (h.graze || 0); // BAG
   let amount = Math.max(1, Math.round(exact));
   // SPELLS: blown away by 29, caught by a blade or the fox, or kept off by the line round you.
   if (h.gust > 0 && s.projectile) return true;
