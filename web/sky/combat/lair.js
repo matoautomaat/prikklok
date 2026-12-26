@@ -27,12 +27,12 @@ export function createLair({ C, p, land, tickets, hero, sees, reach, clock, ente
   const ticket = g => tickets.get([g.id], clock());
   const arm = g => reach() + (bowed(g) ? 9 : BODY); // from here your blow reaches it
   function hand() { const n = near(true); return n && !turns(n.g.id) && n.d < arm(n.g) && sees(p, n.g.at) ? n : null; }
-  function update(dt, may) {
+  function update(dt, may, busy = false) { // busy: a fight runs. No ticket is asked then: for a minute the service would give the very one you fight on (tickets.js)
     T += dt; still = Math.max(0, still - dt);
     const n = near(true), L = land();
     if (L) { L.realtime = id => !turns(id); L.enters = enters; }
     if (!n) { if (eye) { L?.calm?.(eye.g.id); eye = null; } return null; }
-    if ((asked -= dt) <= 0) { asked = .25; if (L.heard(n.g.id)) tickets.want(n.g.id, [n.g.id], clock()); }
+    if ((asked -= dt) <= 0) { asked = .25; if (!busy && L.heard(n.g.id)) tickets.want(n.g.id, [n.g.id], clock()); }
     if (eye && (eye.g !== n.g || !may || n.d > keeps(n.g))) { L.calm(eye.g.id); eye = null; } // you walked back out in time
     if (!L.body(n.g.id)) { eye = null; return null; } // a friend fights it: joining is your own choice, it never begins by itself
     if (!may || still || !ticket(n.g) || !sees(p, n.g.at)) return null;

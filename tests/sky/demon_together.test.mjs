@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { createFoes } from '../../web/sky/echo/keep/foes.js';
 import { createAlongside } from '../../web/sky/combat/along.js';
 import { createTeller } from '../../web/sky/echo/mates_say.js';
+import { createEntry } from '../../web/sky/combat/view_entry.js';
 import { createBands, lvText, tintOf } from '../../web/sky/echo/bands_show.js';
 import { foesAt, YARDS } from '../../web/sky/echo/rules/keep.js';
 import { LIFE, STILL } from '../../web/sky/echo/rules/wilds.js';
@@ -51,4 +52,10 @@ test('at the road to the demon castle you read where it begins, not the lawn bes
   const B = createBands(C, 'castle'), D = C.demon, at = (x, z) => B.at(x, 2.7, z); for (const x of [D.foot.x, D.gate.x + 10, D.gate.x, YARDS[0].x, -186]) assert.equal(at(x, D.gate.z)?.key, 'demon', String(x));
   const q = at(D.gate.x + 5, D.gate.z); assert.equal(lvText(q.band), 'Lv 9+'); assert.equal(tintOf(q.band, 10), 'right'); assert.equal(tintOf(q.band, 5), 'hard'); assert.notEqual(at(-38, 33)?.key, 'demon'); assert.notEqual(at(0, 40)?.key, 'demon');
   for (const h of C.homes) assert.notEqual(createBands(C, 'castle').at(h.x, h.y, h.z)?.key, 'demon', h.id);
+});
+
+test('a friend fights a demon: it has no place in your own list of wild ones, and its picture asks for none', () => {
+  const none = () => {}, E = createEntry({ flats: { put: none }, sprites: { put: none }, FLAT: {}, SPRITE: {}, drop: none, shake: none, ground: () => 0, beast: () => null, voice: null, rings: [], hall: null });
+  const B = { body: { mat: { eb: { ebSoak: { value: { set: none, w: 0 } } } } } }; assert.equal(E.stone({ id: 'x', species: 'wickimp', hp: 1, o: { f: { species: 'wickimp' } } }, B), false);
+  assert.equal(E.stone({ id: 'y', hp: 1, o: { wild: { statue: true } } }, B), true); assert.equal(E.stone({ id: 'y', hp: 1, o: { wild: { statue: true }, anger: 1 } }, B), false); assert.equal(B.body.grey, false);
 });
