@@ -8,7 +8,7 @@ import { TILES } from '../../web/sky/echo/demon/tiles.js';
 import { createLava } from '../../web/sky/echo/keep/lava.js';
 import { rng } from '../../web/sky/echo/rules/rand.js';
 import { unpack } from '../../web/sky/pieces.js';
-import { listOf } from '../../web/sky/echo/demon/way.js';
+import { listOf, between } from '../../web/sky/echo/demon/way.js';
 import { extras } from '../../web/sky/echo/demon/scenery.js';
 import { makeCourse } from '../../web/sky/places/castle.js';
 import { readFileSync } from 'node:fs';
@@ -49,4 +49,8 @@ test('the moving parts: the axe is as deep as what hits and hardly wider, its fr
     for (const h of L.filter(q => q.look === 'kp_hammer')) { const [, b] = box(h); assert.ok(Math.abs(b.min.y + h.L + h.r) < .15, 'depth ' + b.min.y); assert.ok(b.max.z >= h.r && b.max.z < h.r + .6, 'as wide as it hits ' + b.max.z); assert.ok(b.max.x < 1, 'thin'); }
     for (const q of L.filter(q => q.look === 'kp_gallows')) { const [g] = box(q), p = g.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) < 3) assert.ok(Math.abs(p.getX(i)) > 2.6, 'the way is free'); }
     const l = L.find(q => q.what === 'glide'), [, b] = box(l); assert.ok(Math.abs(b.max.y) < .02 && b.max.x >= l.r - .02 && b.max.x < l.r + .1, 'lift ' + b.max.x + ' ' + b.max.y); for (const q of L.filter(q => q.look === 'kp_bearing')) box(q); }
+});
+test('a mouth or a perch beside a yard steps aside only when it stands between the lens and you', () => {
+  const me = { x: 0, y: 0, z: 0 }, c = { x: 0, y: 6, z: 10 }, den = z => ({ x: 0, y: 0, z }); assert.equal(between(c, me, den(6), 2.7, 4.8), true); assert.equal(between(c, me, den(-6), 2.7, 4.8), false); assert.equal(between(c, me, { x: 5, y: 0, z: 6 }, 2.7, 4.8), false); assert.equal(between({ x: 0, y: 12, z: 10 }, me, den(8), 2.7, 4.8), false, 'you look over it');
+  const D = makeCourse().demon, l = listOf(D).filter(q => /^kp_(den|perch)$/.test(q.look)); assert.ok(l.length > 12); for (const q of l) assert.ok(q.s.show === 1 && q.s.x === q.x && q.s.yaw === q.yaw);
 });

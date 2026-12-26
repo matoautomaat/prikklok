@@ -24,12 +24,15 @@ export function listOf(D) { // everything to draw, in the words of the pieces: y
     const g = D.parts.find(q => q.what === 'log').s; for (const a of [-1, 1]) put('kp_bearing', g.x + a * (g.hx + .15), LAVA, g.z, { h: g.y - g.hz - LAVA, yaw: a > 0 ? PI : 0 }); put('kp_round', q.x, q.y0 - .5, q.z, { r: 1.2, h: 1.2 }); put('kp_lift', q.x, q.y0 - .4, q.z, { r: 1.5, h: 6, on: q.on }); } put('kp_throne', throne.x, throne.y, throne.z, { yaw: PI / 2 });
   for (const q of COURTS) for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const x = q.x + a * 11.6, z = q.z + b * 11.6; if (a > 0 && b > 0) continue; /* there is a ring */ put(q.n % 2 ? 'kp_brazier' : 'kp_candles', x, q.y, z, { r: .7 }); }
   for (const y of YARDS) { put('kp_candles', y.x + y.half - .7, y.y, y.z - y.half + .7, { r: .6 }); if (y.role !== 'crowd') put('kp_brazier', y.x + y.half - .7, y.y, y.z + y.half - .7); }
-  for (const y of YARDS) { const { door, perch } = wayOf(y), far = y.half + 1.25; if (door) put('kp_den', y.x + door[0] * far, y.y, y.z + door[1] * far, { yaw: Math.atan2(-door[0], -door[1]) }); if (perch) put('kp_perch', y.x + perch[0] * (y.half + 4.6), y.y, y.z + perch[1] * (y.half + 4.6), { yaw: Math.atan2(-perch[0], -perch[1]) }); } // where they come from (rules/keep_groups.js)
+  for (const y of YARDS) { const { door, perch } = wayOf(y), far = y.half + 1.25; for (const [look, q, d] of [['kp_den', door, far], ['kp_perch', perch, y.half + 4.6]]) if (q) { const s = { x: y.x + q[0] * d, y: y.y, z: y.z + q[1] * d, yaw: Math.atan2(-q[0], -q[1]), show: 1 }; put(look, s.x, s.y, s.z, { yaw: s.yaw, deep: 33, s }); } } // where they come from (rules/keep_groups.js)
   const g = COURTS[2]; for (const a of [-1, 1]) for (const b of [-1, 1]) put('kp_chain', g.x + a * 12, g.y, g.z + b * 12, { to: [g.x + a * 5, g.y + 26, g.z + b * 5] });
   const S = 21; for (let i = 0; i < 34; i++) { const a = i * 2.39996, k = (i * 37 % S) / S, x = D.LAKE.x + cos(a) * D.LAKE.hx * (.93 + .12 * k), z = D.LAKE.z + sin(a) * D.LAKE.hz * (.93 + .12 * k); if (x < -76 && !YARDS.some(q => hypot(q.x - x, q.z - z) < q.half + 8)) put('kp_spike', x, LAVA - .5, z, { r: 3 + 4 * k, h: 7 + 15 * (1 - k) }); }
   for (const r of D.rings) put('kp_ring', r.x, r.y, r.z, { r: 1.2, ring: r });
   return L;
 }
+
+// is a thing with its foot at s, r wide and h high, between the lens c and the head of who plays?
+export function between(c, me, s, r, h) { const x = me.x - c.x, y = me.y + 1.2 - c.y, z = me.z - c.z, l = x * x + z * z, k = l < .01 ? 0 : min(1, max(0, ((s.x - c.x) * x + (s.z - c.z) * z) / l)), at = c.y + y * k; return k < .98 && hypot(c.x + x * k - s.x, c.z + z * k - s.z) < r && at > s.y - .5 && at < s.y + h; }
 
 export async function createWay(X) {
   const art = await loadArt(X.w), { C, w, p, me, t, save, ui, store } = X, D = C.demon, ids = D.COURTS.map(q => q.id), told = k => save.told('dc.' + k), tell = k => save.tell('dc.' + k);
@@ -57,6 +60,8 @@ export async function createWay(X) {
     again -= dt; if (k === away && !(k && again < 0)) return; away = k; again = 1.5; if (!k) { for (const [q, m] of taken) q.layers.mask = m; taken.clear(); }
     for (const g of w.scene.children) for (const o of [g, ...g.children]) if (o.isGroup && (o.name === 'nature' || o.name === 'turtle')) o.visible = o.name === 'nature' ? !k : k < 2; else if (k && OVER.test(o.name)) o.traverse(take);
   }
+  const beside = all.filter(q => /^kp_(den|perch)$/.test(q.look)); // they stand close to a yard: between the lens and you they step aside
+  const aside = dt => { const c = w.camera?.position; if (!c) return; for (const { look, s } of beside) { const hide = between(c, me, s, look === 'kp_den' ? 3.4 : 1.6, look === 'kp_den' ? 7.4 : 9.4) /* higher than it is: its roof would still fill the lower half */ || look === 'kp_perch' && between(c, me, { x: s.x + sin(s.yaw) * 3.4, y: s.y + 5.4, z: s.z + cos(s.yaw) * 3.4 }, 1.5, 3); s.show = hide ? max(0, s.show - dt * 7) : min(1, s.show + dt * 4); } };
   const dens = createDens({ w, K, list: all.filter(q => q.look === 'kp_den') });
   let told_ = false; function lava() { const q = p.breeze; if (q?.bow && q.lava && !hot) { play('steam'); w.fx.burst?.('stars', q.x0, D.LAVA + .4, q.z0); w.fx.burst?.('steam', q.x0, D.LAVA + .4, q.z0); X.input?.tick?.(30); if (!told_ && !told('lava')) { tell('lava'); ui.say(t('dc.lava'), { icon: 'lantern', ms: 3000 }); } told_ = true; } hot = !!(q?.bow && q.lava); }
 
@@ -68,7 +73,7 @@ export async function createWay(X) {
       const d = hypot(me.x - D.gate.x, me.z - D.gate.z); if (gate < 1 && d < 13) { gate = min(1, gate + dt / 1.4); K.gate(gate); }
       const { KEEP } = D, deep = hypot(me.x - KEEP.x, me.z - KEEP.z) < KEEP.r + .3 && me.y > KEEP.floor - 1 && me.y < KEEP.roof - 2; if (deep !== inside) { inside = deep; K.inside(deep); }
       hush(deep ? 2 : me.x < -103 || away && me.x < -98 ? 1 : 0, dt);
-      K.lawn(me.x > D.gate.x + 4); K.update(dt, now, me, 1); dens.update(dt); E?.update(now, w.renderer?.domElement?.height || 800, fov?.fov); burn(now); step(dt); lava();
+      K.lawn(me.x > D.gate.x + 4); K.update(dt, now, me, 1); aside(dt); dens.update(dt); E?.update(now, w.renderer?.domElement?.height || 800, fov?.fov); burn(now); step(dt); lava();
     },
     dispose() { hush(0); fire.dispose(); geo.dispose(); E?.dispose(); dens.dispose(); K.dispose(); },
   };
