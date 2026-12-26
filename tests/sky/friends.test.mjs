@@ -101,3 +101,11 @@ test('while you fight yourself a friend stays in the picture, a step aside, with
   s.P.own = { x: 0, z: -6 }; await s.go(40, b); assert.ok(f.c.root.visible && f.tag.visible, 'still there'); assert.ok(Math.abs(f.x) > 1.2, 'not between you and your animal: ' + f.x); assert.ok(f.tag.material.opacity < was); assert.equal(s.F.near, null);
   s.P.own = null; await s.go(40, b); assert.ok(Math.abs(f.x - 0.3) < 0.1, 'and back where he is: ' + f.x); assert.ok(s.F.near);
 });
+
+test('one friend whose figure goes wrong: he is not seen, his name is, and the other one goes on; when it is over he stands there again', async t => {
+  const s = setup(t), was = console.error, seen = []; console.error = (...a) => seen.push(a.join(' ')); t.after(() => { console.error = was; }); s.F.set(true); const b = s.mate('Bo', { x: 2, y: 1, z: -3 }), c = s.mate('Cy', { x: -2, y: 1, z: -4 });
+  await s.till(() => [...s.F.figs.values()].filter(f => f.c && f.seen).length === 2, b, c); const B = [...s.F.figs.values()].find(f => f.P.name === 'Bo'), C = [...s.F.figs.values()].find(f => f.P.name === 'Cy'), pose = s.people.pose; let bad = true;
+  s.people.pose = function (k, ...a) { if (bad && k === B.c) throw new Error('no look yet'); return pose.call(this, k, ...a); };
+  const n = s.people.posed.length; await s.go(12, b, c); assert.equal(B.c.root.visible, false, 'never in the bare pose'); assert.equal(B.tag.visible, true); assert.equal(C.c.root.visible, true); assert.ok(s.people.posed.slice(n).filter(q => q.id === C.c.id).length > 9); assert.equal(seen.length, 1, 'said once');
+  bad = false; await s.go(2, b, c); assert.equal(B.c.root.visible, true);
+});

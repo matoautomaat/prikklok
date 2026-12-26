@@ -7,7 +7,7 @@ import { fresh } from '../dances.js';
 import { hold, pose } from '../dance_body.js';
 import { doingOf } from '../mates_say.js';
 import { ICE } from './build.js';
-import { BEDS, CART, COURT, DEEP, FLOOR, GRILL, HAMMOCK, OUT, TOWELS, TOWER, shoreOf } from '../../places/skerry_beach.js';
+import { BEDS, CART, COURT, DEEP, FLOOR, GRILL, HAMMOCK, OUT, STAGE, TOWELS, TOWER, shoreOf } from '../../places/skerry_beach.js';
 const { sin, cos, min, max, hypot, atan2, PI, abs } = Math, clamp = (v, a = 0, b = 1) => max(a, min(b, v)), soft = k => { k = clamp(k); return k * k * (3 - 2 * k); }, wrap = a => atan2(sin(a), cos(a)), put = (o, ...v) => { for (let i = 0; i < v.length; i++) o[i] = v[i]; };
 export const LIE = 'beach.lie', FOODS = ['ice0', 'ice1', 'ice2', 'stick'], SWIM = .92, MEAL = 75; // SWIM: how deep the water must be; MEAL: seconds a cone lasts
 const CSS = `.bc-ice{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);transform:translateX(-50%);display:flex;gap:10px;pointer-events:auto}.bc-ice[hidden]{display:none}.bc-ice button{display:flex;align-items:center;gap:7px;min-height:44px;padding:6px 14px 6px 8px;border:0;border-radius:24px;background:rgba(38,34,30,.62);color:#fff7e6;font:600 14px/1.1 inherit;white-space:nowrap}.bc-ice i{width:26px;height:26px;border-radius:50%;box-shadow:inset -3px -4px 0 rgba(0,0,0,.12)}@media (orientation:portrait){.bc-ice{bottom:calc(env(safe-area-inset-bottom,0px) + 190px)}.bc-ice button{padding-right:11px;font-size:13px}}`;
@@ -17,7 +17,7 @@ export function lying(P, t, h = .1, bed = 0) { const br = sin(t * 1.3) * .006; O
 export function swimming(P, t, up, go) { const k = soft(go), a = t * 3.4, f = t * 8; Object.assign(P, { x: 0, y: up - .93 * k - 1.26 * (1 - k) + .03 * sin(t * 2), z: -.25 * k, tip: 1.30 * k + .1, turn: 0, lean: .10 * k * sin(a), spin: 0, elbow: .3, knee: -.4 * k }); put(P.chest, -.12 * k, .14 * k * sin(a), 0); put(P.head, -.95 * k - .1, 0, 0); const hy = .865 + P.y;
   for (const [H, F, s, q] of [[P.L, P.l, 1, 0], [P.R, P.r, -1, PI]]) { const c = cos(a + q), d = sin(a + q); put(H, s * (.24 + .30 * (1 - k)), (hy + .06 + .30 * max(0, d) - .22 * max(0, -d)) * k + (hy + .16 + .05 * sin(t * 2.4 + q)) * (1 - k) - P.y, (.50 + .42 * c) * k + (.26 + .10 * sin(t * 2.4)) * (1 - k) - P.z); put(F, s * .1, (hy - .16 + .10 * sin(f + q)) * k + (hy - .74 + .06 * sin(t * 3 + q)) * (1 - k), -.78 * k + .10 * sin(t * 3 + q) * (1 - k) - .25 * k, 1.0 * k + .3); } return P; }
 
-export function createPlay({ X, L, S, crowd }) {
+export function createPlay({ X, L, S, crowd, dj = () => null }) {
   const { C, w, p, ui, t, me, cam, you } = X, F = X.X, g = C.ground, root = new THREE.Group(), T = { t: 0 }; root.name = 'beach-mine'; w.scene.add(root); const doc = X.root.ownerDocument;
   if (!doc.getElementById('bc-css')) { const e = doc.createElement('style'); e.id = 'bc-css'; e.textContent = CSS; doc.head.append(e); }
   const layer = ui.layer('bc-layer'), bar = doc.createElement('div'); bar.className = 'bc-ice'; bar.hidden = true; layer.append(bar); layer.style.pointerEvents = 'none'; for (let i = 0; i < 3; i++) { const b = doc.createElement('button'); b.type = 'button'; b.innerHTML = '<i></i><span></span>'; b.firstChild.style.background = ICE[i][0]; b.lastChild.textContent = t('bc.ice' + (i + 1)); b.dataset.ice = i; b.onclick = () => take('ice' + i); bar.append(b); }
@@ -43,6 +43,7 @@ export function createPlay({ X, L, S, crowd }) {
     { const d = hypot(me.x - CART.x, me.z - CART.z); if (d > 3.6) bar.open = false; if (d < 3 && !food && !bar.open) add('ice', CART.x, CART.z, 3, { icon: 'hand', label: t('bc.ice'), use() { bar.open = true; bar.hidden = false; } }); if (bar.open) return; }
     if (!food) add('stick', GRILL.x, GRILL.z, 2.5, { label: t('bc.stick'), use: () => take('stick') });
     const D = X.dance?.(); if (D && !D.dance) add('dance', FLOOR.x, FLOOR.z, FLOOR.r, { icon: 'note', far: -1, label: t('bc.dance'), use() { const n = crowd()?.danceName?.(X.same?.now?.() ?? Date.now()); drop(false); if (n) D.start(n); } });
+    { const J = dj(); if (J && !D?.dance) add('dj', STAGE.x, STAGE.z, 3.6, { icon: 'note', far: -2, label: J.label, use() { J.next(); X.audio?.play?.('tap', { vol: .5 }); ui.say(J.name, { icon: 'note', ms: 2000 }); } }); }
     const G = crowd()?.guard; if (G && abs(me.y - G.a.y) < .6) add('guard', G.x, G.z, 2.4, { icon: 'person', label: t('bc.talk'), name: t('bc.guard'), use() { ui.say(t(say++ % 2 ? 'bc.g2' : 'bc.g1'), { icon: 'person', ms: 3600 }); G.talks = 2.8; } });
     for (const b of beds) add('lie', b.x, b.z, 1.7, { at: null, icon: 'sit', label: t('bc.lie'), use: () => down(b) });
     if (!near && still > 1.1 && onSand()) near = { id: 'lie', d: 1.9, x: me.x, z: me.z, at: null, icon: 'sit', label: t('bc.lie'), use: () => down({ x: p.x, z: p.z, yaw: atan2(sin(cam.yaw) * .4, 1) * .5, h: .05 }) };
