@@ -29,7 +29,7 @@ test('one blow never takes your whole life, also not of a red one; far above you
 });
 test('an animal of your own level: won if you mind the signs, but it costs you something', () => {
   const first = row('normal', [3], 0), n = row('normal', [12, 20, 32], 0), g = row('good', [12, 20, 32], 0);
-  assert.ok(first.wins === 100 && first.left > 85, JSON.stringify(first)); assert.ok(n.wins >= 93 && n.left <= 70 && n.left >= 52, JSON.stringify(n)); assert.ok(g.wins >= 98 && g.left > n.left, JSON.stringify(g)); assert.ok(n.sec >= 10 && n.sec <= 20, JSON.stringify(n));
+  assert.ok(first.wins === 100 && first.left > 85, JSON.stringify(first)); assert.ok(n.wins >= 93 && n.left <= 80 && n.left >= 66 /* was 52 to 70: the owner, 26-12-2026, wants an animal of your own level to cost you a fifth to a third; measured 75 */, JSON.stringify(n)); assert.ok(g.wins >= 98 && g.left > n.left, JSON.stringify(g)); assert.ok(n.sec >= 10 && n.sec <= 20, JSON.stringify(n));
 });
 test('a red one, five levels above you: hard, not hopeless; careless players mostly lose', () => {
   const n = row('normal', [14, 20, 32], 5), g = row('good', [14, 20, 32], 5), c = row('careless', [14, 20, 32], 5), young = row('careless', [6, 9], 5);
