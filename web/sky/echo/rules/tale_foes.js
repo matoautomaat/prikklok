@@ -4,19 +4,19 @@
 //   HOMES[id]          where they live: a home as in the lands; y is the ground there (tests/echo/tales.test.mjs measures it)
 //   foesOf(land, tales) -> [wild]       who stands there now      foeOf(tales, id) -> wild or null      fell(tales, id)      allFell(tales, tale, step)
 export const FOES = {
-  apple: { 1: { land: 'bellwater', area: 'grove', at: [50.6, 0, 30.4], r: 2.6, who: [['bambas', 9], ['mosso', 9], ['lotil', 11]] } },
+  apple: { 1: { land: 'bellwater', area: 'grove', at: [50.6, 0, 30.4], r: 2.6, who: [['bambas', 11], ['mosso', 11], ['lotil', 13]] } },
   soldier: {
-    1: { land: 'peak', area: 'meadow', at: [44.8, 0, -6.6], r: 2.2, who: [['bambas', 17, 1]] },
-    2: { land: 'peak', area: 'meadow', at: [44.8, 0, -6.6], r: 2.4, who: [['snippo', 17, 1], ['vonkel', 17, 1]] },
-    3: { land: 'peak', area: 'meadow', at: [44.8, 0, -6.6], r: 2.4, who: [['zegella', 19, 1], ['trommo', 19, 1]] },
+    1: { land: 'peak', area: 'meadow', at: [44.8, 0, -6.6], r: 2.2, who: [['bambas', 23, 1]] },
+    2: { land: 'peak', area: 'meadow', at: [44.8, 0, -6.6], r: 2.4, who: [['snippo', 23, 1], ['vonkel', 23, 1]] },
+    3: { land: 'peak', area: 'meadow', at: [44.8, 0, -6.6], r: 2.4, who: [['zegella', 25, 1], ['trommo', 25, 1]] },
   },
-  ice: { 1: { land: 'skerry', area: 'rime', at: [-45, 0, -28.8], r: 2, who: [['sleet', 25, 1]] } },
+  ice: { 1: { land: 'skerry', area: 'rime', at: [-45, 0, -28.8], r: 2, who: [['sleet', 33, 1]] } },
 };
 const AWAY = 8e15, own = (o, k) => (Object.prototype.hasOwnProperty.call(o, k) ? o[k] : null);
 export const HOMES = {}, LIST = {};
 for (const tale in FOES) for (const step in FOES[tale]) {
   const q = FOES[tale][step], id = `t_${tale}${step}`, home = HOMES[id] = { id, area: q.area, x: q.at[0], y: q.at[1], z: q.at[2], r: q.r, slots: q.who.length, kind: 'grass', fierce: true, tale, step: +step, land: q.land };
-  q.who.forEach(([species, level, stage = 0], i) => { LIST[`${id}.${i}`] = { id: `${id}.${i}`, home: id, slot: i, area: q.area, species, stage, level, temper: 'brave', hue: 'plain', seed: 7919 * (i + 1) + 104729 * +step + tale.length, since: 0, until: AWAY, place: home, bit: 1 << i }; });
+  q.who.forEach(([species, level, stage = 0], i) => { LIST[`${id}.${i}`] = { id: `${id}.${i}`, home: id, slot: i, area: q.area, species, stage, level, tale: true, temper: 'brave', hue: 'plain', seed: 7919 * (i + 1) + 104729 * +step + tale.length, since: 0, until: AWAY, place: home, bit: 1 << i }; });
 }
 const down = (tales, h) => { const n = tales?.[`${h.tale}.f${h.step}`]; return Number.isInteger(n) ? n : 0; };
 export const allFell = (tales, tale, step) => { const q = own(FOES, tale)?.[step], h = HOMES[`t_${tale}${step}`]; return !!q && (down(tales, h) & (1 << q.who.length) - 1) === (1 << q.who.length) - 1; };
