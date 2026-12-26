@@ -51,7 +51,7 @@ export function translate(file, src) {
       if (known.has(k) || HAN.test(k) || !/[a-z]/i.test(k)) return;
       if (c !== undefined && !test) (isDutch(k) ? dutch : strange).push(`${file}:${at(t.a)} ${JSON.stringify(k)}: ""  // ${c}`);
       else if (!test && inside.has(t) && isDutch(k)) dutch.push(`${file}:${at(t.a)} plain ${JSON.stringify(k)}`);
-      else if (!test && / /.test(k) && !/;\s*\n/.test(k) && SMALL.test(k.replace(/<[^>]*>/g, m => (m.match(/(aria-label|title|placeholder|alt)="[^"]*"/g) || []).join(' ')))) dutch.push(`${file}:${at(t.a)} plain ${JSON.stringify(k.slice(0, 160))}`);
+      else if (!test && !PINYIN.test(k) && / /.test(k) && !/;\s*\n/.test(k) && SMALL.test(k.replace(/<[^>]*>/g, m => (m.match(/(aria-label|title|placeholder|alt)="[^"]*"/g) || []).join(' ')))) dutch.push(`${file}:${at(t.a)} plain ${JSON.stringify(k.slice(0, 160))}`);
     };
     const walk = (from, to) => { // the source from..to with its texts in English
       let s = '', p = from;
