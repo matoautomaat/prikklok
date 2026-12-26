@@ -1,7 +1,7 @@
 // What stands still in a land, in as few drawings as there are paints (web/sky/echo/cells.js): nothing gets lost, nothing out of sight is drawn, and a giant gets its full form back.
 import test from 'node:test'; import assert from 'node:assert/strict';
 import * as THREE from '../../web/vendor/three-0.188.0/three-wok.min.js';
-import { afar, createCells, restful, squares } from '../../web/sky/echo/cells.js';
+import { afar, carrier, coarse, createCells, restful, squares } from '../../web/sky/echo/cells.js';
 
 const piece = (x, z, n = 6, wide = 40) => { const g = new THREE.PlaneGeometry(wide, wide, n, n).rotateX(-Math.PI / 2).translate(x, 0, z); g.deleteAttribute('uv'); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(1), 3)); return g; };
 const world = () => { const camera = new THREE.PerspectiveCamera(50, 844 / 390, .1, 200); camera.position.set(0, 2, 0); camera.updateMatrixWorld(); camera.updateProjectionMatrix(); return { camera, look: { shades: new Set(), sun: { shadow: { camera: { right: 21 } } } } }; };
@@ -32,4 +32,24 @@ test('a giant that rests far away takes a simple form, and gets its own back', (
   for (const q of [0, 1, 1.5, 2]) { k = q; body.mesh.onBeforeRender(); assert.deepEqual([body.level, body.line], [0, true]); } assert.deepEqual(seen, [[0, true], [1, true], [1, false], [2, false]]); undo(); assert.equal(body.mesh.onBeforeRender, old);
   assert.doesNotThrow(() => afar({ body: {} }, () => 2)(), 'a giant without a drawing');
   assert.equal(restful(10), 0); assert.ok(restful(25) >= 1 && restful(60) === 2);
+});
+
+test('the wider net: far fewer triangles, on the same points, nothing double and nothing flat', () => {
+  const g = new THREE.SphereGeometry(10, 60, 40), P = g.attributes.position.array, I = g.index.array, l = coarse(P, I, 3); assert.ok(l.length < I.length / 4 && l.length > 60); const seen = new Set();
+  for (let i = 0; i < l.length; i += 3) { const t = l.slice(i, i + 3); assert.equal(new Set(t).size, 3); const k = [...t].sort((a, b) => a - b).join(); assert.ok(!seen.has(k)); seen.add(k); for (const v of t) assert.ok(v < P.length / 3); }
+});
+
+test('the turtle under the land: the shell only where you look, wider nets far away, nothing left out, and all of it back afterwards', () => {
+  const w = world(); w.tier = 'low'; w.scene = new THREE.Scene(); const t = new THREE.Group(), s = new THREE.Group(), m = new THREE.MeshBasicMaterial(), bones = Array.from({ length: 7 }, () => new THREE.Bone()); t.name = 'turtle'; s.name = 'lt_shell'; const shell = new THREE.Mesh(piece(0, 0, 130, 160), m), legs = new THREE.Mesh(new THREE.SphereGeometry(8, 40, 30), m), head = new THREE.SkinnedMesh(new THREE.SphereGeometry(8, 40, 30), m); legs.name = 'lt_limbs'; head.name = 'lt_head'; head.add(bones[0]); bones.slice(1).forEach(b => bones[0].add(b)); bones[5].position.set(0, 0, -90); head.bind(new THREE.Skeleton(bones)); s.add(shell); t.add(s, legs, head); w.scene.add(t); w.scene.updateMatrixWorld(true);
+  const old = [shell.geometry, head.geometry, legs.geometry], now = () => [shell.geometry, head.geometry, legs.geometry], T = carrier(w); T.update(); const n = shell.geometry.drawRange.count; assert.ok(n > 0 && n < old[0].index.count / 3, String(n)); for (const o of [head, legs]) assert.ok(o.visible && o.geometry.index.count < old[1].index.count / 2);
+  w.camera.position.set(0, 2, -80); w.camera.updateMatrixWorld(); T.update(); assert.equal(head.geometry, old[1], 'near by: the whole head'); T.dispose(); assert.deepEqual(now(), old); assert.ok(shell.visible && head.visible && legs.visible);
+  w.tier = 'medium'; const M = carrier(w); M.update(); assert.deepEqual(now(), old, 'on a stronger phone nothing changes'); M.dispose();
+});
+
+test('no gap between a square near by and one far away: together they still cover the whole land', () => {
+  const w = world(), g = piece(0, 0, 130, 160), P = g.attributes.position, m = new THREE.MeshBasicMaterial(), t = new THREE.Group(), s = new THREE.Group(), shell = new THREE.Mesh(g, m);
+  w.tier = 'low'; w.scene = new THREE.Scene(); t.name = 'turtle'; s.name = 'lt_shell'; s.add(shell); t.add(s); w.scene.add(t); const c = new THREE.PerspectiveCamera(170, 1, .1, 1000); c.position.set(0, 30, 0); c.lookAt(0, 0, .001); c.updateMatrixWorld(true); w.camera = c; const T = carrier(w); T.update();
+  const n = shell.geometry.drawRange.count, I = shell.geometry.index.array, at = v => P.getX(v) + ',' + P.getZ(v), edges = new Map(); assert.ok(n < g.index.count * .7, 'some of it in the wider net');
+  for (let i = 0; i < n; i += 3) for (let k = 0; k < 3; k++) { const a = at(I[i + k]), b = at(I[i + (k + 1) % 3]), back = b + '|' + a; if (edges.get(back) > 0) edges.set(back, edges.get(back) - 1); else edges.set(a + '|' + b, (edges.get(a + '|' + b) || 0) + 1); }
+  const loose = [...edges].filter(([k, v]) => v && k.split('|').some(q => q.split(',').every(v => Math.abs(v) < 76))); assert.deepEqual(loose, [], 'an edge with nothing beside it, away from the border'); T.dispose();
 });

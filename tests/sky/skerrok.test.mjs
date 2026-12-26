@@ -17,6 +17,8 @@ import { BREATH, CHOKE, DOWN, INNER, QUIET, TIDE, onThroat } from '../../web/sky
 import { contains } from '../../web/sky/combat/rt_space.js';
 
 const id = 'skerrok', C = makeCourse(), g = C.guards.find(q => q.id === id), code = c => e => e.code === c;
+import { load } from './tools/hunt-giants.mjs';
+const R = await load();
 const at = (away = 0) => { const s = lairSpot(g), d = Math.hypot(g.stand.x - s.x, g.stand.z - s.z), k = away ? away / d : 1; return Object.assign(newRunner('me'), { x: s.x + (g.stand.x - s.x) * k, y: g.stand.y, z: s.z + (g.stand.z - s.z) * k, yaw: g.stand.yaw, ground: true }); };
 async function account({ level = 28, team = false } = {}) {
   const db = memoryDb(), core = createCore(db, undefined, async () => ({ ...engine })); let n = 0;
@@ -49,7 +51,7 @@ test('it is no part of the five of the dark mountain, and it only fights in real
 });
 
 test('a win: the service sees the same fight, the core of the tide comes with every win, the prize once', async () => {
-  const s = await account({ level: 42 }), before = s.state.hero.dust || 0, d = await begin(s), F = play(d); assert.equal(F.result, 'win', JSON.stringify([F.frame, F.primary.hp, F.hero.hp, F.primary.phase]));
+  const s = await account(), before = s.state.hero.dust || 0, won = await (async () => { for (let i = 1; i <= 10; i++) { const d = await begin(s); R.fight(id, 'good', { seed: i, given: d }); if (d.F.result === 'win') return d; await d.finish().catch(() => {}); } })(), d = won; assert.ok(won, 'nobody won'); // since 26-12 a fight in three acts: the simple program above no longer wins it
   const a = await d.finish(), sent = s.last; assert.ok(a.won && a.first && a.loot, JSON.stringify(a)); assert.equal(a.core, GIANT[id].core); assert.ok(a.dust >= a.core); assert.equal(s.state.giants[id].n, 1); assert.ok((s.state.hero.dust || 0) >= before + a.core);
   const dust = s.state.hero.dust, again = await s.do('huntEnd', { ...sent, rid: 'once-more' }); assert.ok(again.again); assert.equal(s.state.hero.dust, dust); assert.equal(s.state.giants[id].n, 1);
 });

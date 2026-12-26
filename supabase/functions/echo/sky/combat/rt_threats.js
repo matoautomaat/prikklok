@@ -86,8 +86,13 @@ const patterns = {
   stomp: ['slam', 'physical', 1, 37, 3.9, 0, 1.4, { open: .85 }],
   // PEARL CROAKER (rt_croaker.js). beads: only the swelling of its throat, the beads come after it
   beads: ['blast', 'water', 1.3, 13, .1, 0, 1.2],
-  tongue: ['beam', 'physical', .85, 13, 6.8, 1.2, 1.2, { open: .7, lock: .5 }],
-  pondfall: ['dive', 'water', 1.15, 17, 2.5, 0, 1.5, { open: .9 }],
+  tongue: ['beam', 'physical', .85, 14, 7.4, 1.5, 1.2, { open: .7, lock: .6 }],
+  pondfall: ['dive', 'water', 1.12, 17, 2.9, 0, 1.5, { open: .9 }],
+  // WATERS (rt_waters.js): what the croaker and Skerrok only have since they fight in three acts
+  pearls: ['set', 'water', 1.2, 15, 7, 0, 1.3, { open: .8, lock: .02 }],
+  chorus: ['burst', 'water', 2.5, 20, 20, 0, 1.5, { open: 1.6, lock: .02 }],
+  spouts: ['set', 'water', 1.25, 19, 7, 0, 1.35, { open: .9, lock: .02 }],
+  springtide: ['burst', 'water', 2.6, 24, 26, 0, 1.5, { open: 1.6, lock: .02 }],
   // MAPLE PLOUGH (rt_plough.js)
   furrow: ['charge', 'physical', 1.2, 36, 15, 2.7, 1.55, { open: .9, lock: .55 }],
   gash: ['tail', 'physical', .86, 11, 4.4, 1.25, 1.3, { open: .7, lock: .55 }],
@@ -168,9 +173,9 @@ const bosses = {
   donderwiek: ['swoop gale hail', 'flash plunge storm', 'thunder hail plunge final'],
   holle: ['scythe ray quake', 'void lance crush', 'ray scythe orbit void'],
   plough: ['furrow gash furrow', 'furrow rootstomp furrow', 'furrow gash rootstomp'], // MAPLE PLOUGH
-  croaker: ['tongue beads pondfall', 'beads pondfall tongue', 'pondfall beads tongue'],
+  croaker: ['tongue beads pondfall', 'beads pondfall pearls tongue', 'pondfall pearls beads tongue'],
   bellhart: ['antlers gore stomp', 'stomp antlers gore', 'gore stomp antlers'],
-  skerrok: ['maw flop lash', 'slide maw lash', 'flop lash slide'], // SKERROK
+  skerrok: ['maw flop lash', 'slide spouts lash maw', 'flop lash slide spouts'], // SKERROK
   empress: ['venom shears legs burrow', 'venom coil shears burrow clasp', 'burrow coil clasp legs'], // THE EMPRESS
   ashyoke: ['hook brunt stamp', 'cracks brunt chains', 'brunt cracks stamp'],
   raijin: ['thunder sweep horns storm', 'plunge storm live flash', 'flash horns final storm'],
@@ -267,7 +272,7 @@ function track(F, e, q) {
     if (['beam', 'charge', 'bolt'].includes(move)) {
       // GIANT: a giant looks for the free way every sixth step and at the moment the line stands still, not every step
       const old = e.boss && q.marks[0].kind && Math.round(q.t / DT) % 6 && q.t + DT * 1.5 < q.duration * q.lock;
-      const most = move === 'charge' ? within(e, yaw, range) : range, length = move !== 'charge' ? range : old ? s.range : dist(e, trace(F, e, yaw, wild(e)?.way?.(e, yaw, range) ?? most)); // WILDS, PERIL
+      const most = move === 'charge' ? within(e, yaw, range) : range, length = move !== 'charge' ? range : old ? s.range : dist(e, trace(F, e, yaw, laid(e)?.way?.(e, yaw, range) ?? most)); // WILDS, PERIL
       const width = move === 'beam' ? size * Math.min(1, .14 + q.t * 4 / q.duration) : size;
       Object.assign(s, lane(e, yaw, length, width), { short: most - length });
     } else if (move === 'breath' || move === 'tail') { Object.assign(s, cone(e, yaw, range, size)); if (hart(e) && !q.light) raise(F, e, q); }

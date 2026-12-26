@@ -17,6 +17,7 @@ import { onThroat, sker, tides } from './rt_skerrok.js'; // SKERROK
 import { great, perils } from './rt_peril.js'; // PERIL
 import { shown } from './rt_autumn.js'; // AUTUMN
 import { mount } from './rt_mountain.js'; // MOUNTAIN
+import { home } from './rt_waters.js'; // WATERS
 
 export const PLACE = { nian: 'horns', krakel: 'bend', diepbek: 'lure', donderwiek: 'chest', holle: 'clasp', bellhart: 'neck', skerrok: 'throat', ...Object.fromEntries(Object.entries(WILDS).map(([id, W]) => [id, W.place])) };
 export const BARE = { damage: 1.5, stagger: 1.6 }; // what a blow on the bare place is worth
@@ -43,7 +44,7 @@ export function joints(F, e) {
   if (hart(e)) bells(F, e); // BELLHART
   wild(e)?.step(F, e, bare, hurt); // WILDS
   if (mount(e)) { shown(e); mount(e).step?.(e, DT, F); } // MOUNTAIN
-  if (sker(e)) { const time = tides(F, e); if (time) { e.open = Math.max(e.open, time); e.rest = Math.max(e.rest, time); bare(F, e, time); } } // SKERROK: the wave is over, it is out of breath
+  if (sker(e)) { shown(e); home(F, e); /* WATERS */ const time = tides(F, e); if (time) { e.open = Math.max(e.open, time); e.rest = Math.max(e.rest, time); bare(F, e, time); } } // SKERROK: the wave is over, it is out of breath
   if (!e.hp) { e.weak = e.stuck = 0; return; }
   if (e.part !== e.phase) { if (e.part && e.weak > 0) { e.weak = 0; emit(F, 'shut', e, { place: PLACE[e.boss] }); } e.part = e.phase; } // another part: it closes itself
   if (e.stuck > 0) e.stuck = Math.max(0, e.stuck - DT);

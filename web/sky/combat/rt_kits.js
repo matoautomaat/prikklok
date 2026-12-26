@@ -86,18 +86,18 @@ export const GIANTS = {
     [[0, 6.6, 'H', 'hook!', 112, 'the horns'], [4, 18, 'C', 'brunt!', 126, 'the run'], [0, 5.6, '', 'claw30 22 hook!', 118, 'fist and horns'], [0, 9, 'L', 'stamp!', 128, 'the hoof: out, and in']],
     [[0, 18, 'S', 'cracks! 30 brunt!', 130, 'cracks, then the run'], [0, 7, 'H', 'hook! 28 hook!', 110, 'horns twice'], [0, 12, 'L', 'chains! 32 stamp!', 136, 'to his chest, and away'], [4, 18, 'C', 'brunt! 28 hook!', 122, 'run and turn'], [0, 5.6, '', 'claw28 18 back26 24 hook!', 112, 'fists and horns']],
     [[0, 18, 'C', 'brunt! 26 brunt!', 136, 'there and back'], [0, 5.6, '', 'claw26 16 back26 22 hook!', 104, 'fists and horns'], [0, 16, 'S', 'cracks! 30 chains!', 130, 'cracks and chains'], [0, 7, 'H', 'hook! 26 hook! 28 brunt!', 128, 'horns twice, then the run'], [0, 12, 'L', 'stamp! 30 chains!', 138, 'out, in, and to his chest']]),
-  croaker: g(4.4, 2, // PEARL CROAKER: beads from anywhere, the tongue when you are near, a leap to get to you
-    [[0, 18, 'S', 'beads!', 90, 'three beads'], [0, 6, 'H', 'tongue!', 112, 'the tongue'], [0, 16, 'C', 'pondfall!', 126, 'the leap']],
-    [[0, 6, 'H', 'tongue! 34 tongue!', 116, 'the tongue twice'], [0, 18, 'S', 'beads! 104 pondfall!', 134, 'beads, then the leap'], [0, 5, '', 'thump32 28 tongue!', 112, 'belly and tongue']],
-    [[0, 16, 'C', 'pondfall! 46 pondfall!', 136, 'two leaps'], [0, 6, 'H', 'thump32 28 tongue! 34 tongue!', 118, 'belly and tongue'], [0, 18, 'S', 'beads! 104 tongue!', 128, 'beads, then the tongue']]),
+  croaker: g(4.4, 2, // PEARL CROAKER: act 1 teaches beads, tongue and leap, one at a time; act 2 pearls and pools; act 3 two and three behind each other, round the bubbles (rt_waters.js)
+    [[0, 18, 'S', 'beads!', 100, 'three beads'], [0, 6, 'H', 'tongue!', 112, 'the tongue'], [0, 16, 'C', 'pondfall!', 126, 'the leap'], [0, 5, '', 'thump32 28 tongue!', 114, 'belly and tongue']],
+    [[0, 14, 'L', 'pearls! 34 tongue!', 122, 'pearls, then the tongue'], [0, 7, 'H', 'tongue! 34 tongue!', 112, 'the tongue twice'], [0, 18, 'S', 'beads! 104 pondfall!', 130, 'beads, then the leap'], [0, 5, '', 'thump30 26 pearls!', 118, 'belly and pearls'], [0, 16, 'C', 'pondfall!', 126, 'the leap']],
+    [[0, 16, 'C', 'pondfall! 32 pearls! 26 tongue!', 136, 'leap, pearls, tongue'], [0, 7, 'H', 'tongue! 26 tongue! 28 pondfall!', 126, 'tongue twice, then the leap'], [0, 18, 'S', 'beads! 104 tongue!', 118, 'beads, then the tongue'], [0, 14, 'L', 'pearls! 28 pondfall!', 130, 'pearls, then the leap']]),
   bellhart: g(4, 2.6, // BELLHART: close it sweeps, far it runs, in between the hoof; from act 2 on always two or three behind each other (HARDER)
     [[0, 6.4, 'H', 'antlers!', 112, 'under the raised side'], [4.5, 18, 'C', 'gore!', 126, 'the run'], [0, 5.4, '', 'nip32 26 antlers!', 118, 'bite and sweep'], [0, 8, 'L', 'nip32 28 stomp!', 124, 'the hoof']],
     [[0, 9, 'L', 'stomp! 40 antlers!', 128, 'hoof, ring, sweep'], [0, 7, 'H', 'antlers! 30 antlers!', 112, 'left and right'], [0, 18, 'C', 'gore! 32 antlers!', 126, 'run and turn'], [0, 11, 'S', 'peal!', 132, 'two bells']], // AUTUMN
     [[0, 18, 'C', 'gore! 34 stomp!', 132, 'run and hoof'], [0, 6, 'H', 'antlers! 28 antlers!', 106, 'left and right'], [0, 12, 'S', 'peal! 34 antlers!', 134, 'two bells and a sweep'], [0, 18, 'L', 'stomp! 44 gore!', 132, 'ring, then the run']]),
-  skerrok: g(3.8, 2.1, // SKERROK: close it bites or drops, far it slides or swings; out and then in again is its dance
+  skerrok: g(3.8, 2.1, // SKERROK: act 1 teaches: aside, in, out; act 2 the sea, the jets and out-and-in-again; act 3 half the shore is water (rt_waters.js)
     [[0, 6, 'H', 'maw!', 112, 'one bite'], [0, 12, 'S', 'lash!', 122, 'the tail: go in'], [3.4, 20, 'C', 'slide!', 130, 'the slide'], [0, 5, 'L', 'nip32 28 flop!', 126, 'the weight: go out']],
-    [[0, 6, 'H', 'flop! 40 lash!', 134, 'out, and in'], [0, 6, '', 'nip30 24 maw!', 110, 'two bites'], [5, 20, 'C', 'slide! 36 maw!', 130, 'slide and bite'], [0, 12, 'S', 'lob30 26 lash!', 120, 'stone and tail']],
-    [[0, 6, 'H', 'flop! 38 lash!', 130, 'out, and in'], [0, 6, 'L', 'maw! 30 maw!', 114, 'two bites'], [0, 20, 'C', 'slide! 34 flop! 42 lash!', 144, 'slide, out, in'], [0, 14, 'S', 'lash! 36 slide!', 132, 'tail, then slide']]),
+    [[0, 14, 'S', 'spouts! 32 lash!', 124, 'the jets, then the tail'], [0, 6, 'H', 'flop! 38 lash!', 130, 'out, and in'], [0, 20, 'C', 'slide! 34 maw!', 128, 'slide and bite'], [0, 6, '', 'nip30 24 maw!', 110, 'two bites'], [0, 14, 'L', 'lob30 26 lash!', 118, 'stone and tail']],
+    [[0, 20, 'C', 'slide! 32 flop! 38 lash!', 144, 'slide, out, in'], [0, 6, 'L', 'maw! 28 maw! 32 spouts!', 126, 'two bites and the jets'], [0, 6, 'H', 'flop! 36 lash!', 126, 'out, and in'], [0, 14, 'S', 'spouts! 30 slide!', 132, 'the jets, then the slide']]),
 };
 // Each part of a giant's fight is another fight: how far it stays, how fast it walks, how long it walks (ticks) after its rest before the next pattern.
 // What it does in between stands in rt_habits.js (PHASES). Nobody keeps far from you: it always comes closer.
