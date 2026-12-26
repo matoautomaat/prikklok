@@ -19,8 +19,8 @@ export const GRACE = 90000; // so long after it left you can still finish befrie
 // ------------------------------------------------------------------ how strong the animals of an area are
 // (in this file and not in one of its own: the first picture may ask for no more scripts, tests/sky/files.test.mjs) One ladder over all lands: every area has ONE narrow band, and inside a land every next area
 // is stronger than the one before it (the owner, 26-12-2026: "you should know you're progressing, you go into a harder level").
-// About thirty areas of three levels do not fit in sixty levels one after another, so some lands lie side by side: from 2 to 60 every level has a
-// place, and never more than three lands at once. In step with the giants of a land (giants.js), whose own levels are not here.
+// About thirty areas of three levels do not fit in sixty levels one after another, so some lands lie side by side: from 2 to 50 every level has a
+// place, and never more than three lands at once. Above that comes the open Demon Castle (38-58, on its own path, not in this list). In step with the giants of a land (giants.js), whose own levels are not here.
 //   BANDS[land] = { area: [low, high, name or null (then the words of the place itself), homes] }     bandOf(home id) -> [low, high] or null
 //   homes: the ids without the first letters of the land, separated by spaces; `meadow*` is every meadow home. tests/sky/bands.test.mjs: every home has exactly one
 //   landBand(land) -> [low, high] or null      areaOf(home id) -> { land, key, lo, hi, name } or null
@@ -47,9 +47,9 @@ export const BANDS = {
   },
   skerry: { sk_wharf: [23, 25, null, 'wharf palms dune'], sk_pools: [26, 28, null, 'pools hill east'], sk_stones: [29, 31, null, 'stones'], sk_rime: [32, 34, null, 'rime*'] },
   castle: {
-    village: [40, 42, ['Castle Village', '城堡村'], 'meadow1 meadow2 meadow4 meadow5 meadow6 meadow7 meadow8'], fields: [43, 45, ['The Side Fields', '两侧原野'], 'meadow3 grove1 grove2 grove3 grove4'],
-    yards: [46, 48, ['The Yards', '城堡庭院'], 'falls1 falls2 falls7 falls8 falls9'], behind: [49, 51, ['Behind the Castle', '城堡后'], 'ember4 ember5 ember6 ember7 ember8'],
-    hall: [52, 54, ['The Great Hall', '大厅'], 'falls3 falls4 falls5 falls6'], upstairs: [55, 57, ['Upstairs', '楼上'], 'ember1 ember2 ember3'], terrace: [58, 60, ['The Terrace', '天台'], 'crags1 crags2'],
+    village: [36, 38, ['Castle Village', '城堡村'], 'meadow1 meadow2 meadow4 meadow5 meadow6 meadow7 meadow8'], fields: [38, 40, ['The Side Fields', '两侧原野'], 'meadow3 grove1 grove2 grove3 grove4'],
+    yards: [40, 42, ['The Yards', '城堡庭院'], 'falls1 falls2 falls7 falls8 falls9'], behind: [42, 44, ['Behind the Castle', '城堡后'], 'ember4 ember5 ember6 ember7 ember8'],
+    hall: [44, 46, ['The Great Hall', '大厅'], 'falls3 falls4 falls5 falls6'], upstairs: [46, 48, ['Upstairs', '楼上'], 'ember1 ember2 ember3'], terrace: [48, 50, ['The Terrace', '天台'], 'crags1 crags2'],
   },
 };
 const HOME = new Map(), ALL = [];
