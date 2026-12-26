@@ -53,8 +53,8 @@ const print = hue => new T.ShaderMaterial({ transparent: true, side: T.DoubleSid
   #include <colorspace_fragment>
   float a=k*max(dark,min(1.,line+crack)*heat*.5);gl_FragColor=vec4(gl_FragColor.rgb*k,a);}` });
 
-// A tall picture is taken from 1.35 times as far off (finale.js): on an island full of trees that is among the trees. Here the lens stays where it is and sees wider.
-let aspect = 2; const close = shots => shots.map(s => s.on !== 'foe' ? s : { ...s, get keys() { return aspect > .85 ? s.keys : s.keys.map(([t, e, l, fov, roll]) => [t, e.map((x, i) => l[i] + (x - l[i]) / 1.35), l, min(74, fov * 1.17), roll]); } });
+// A tall picture is taken from 1.35 times as far off (finale.js), above the clouds 1.6 times: that is among the trees, and inside a cloud. Here the lens stays where it is, and on the island sees wider.
+let aspect = 2; const close = shots => shots.map(s => s.on === 'me' ? s : { ...s, get keys() { return aspect > .85 ? s.keys : s.keys.map(([t, e, l, fov, roll]) => [t, e.map((x, i) => l[i] + (x - l[i]) / (s.on === 'space' ? 1.6 : 1.35)), l, s.on === 'space' ? fov : min(74, fov * 1.17), roll]); } });
 export default { id: 47, long: LONG, late: DIVE,
   sounds: { ...own.make[47],
     tear: () => { const r = grain(4701); return wave(1.7, (t, s) => { const u = min(1, t / 1.2), z = air(s, r, .12 + .2 * u, .02); return (z * (1.1 + 1.6 * (abs(sin(t * 31) * sin(t * 7.3)) > .55 ? 1 : 0)) + .5 * sin(TAU * (38 + 16 * u) * t)) * min(1, t / .12) * exp(-max(0, t - 1) * 5); }, .8, .1); },
@@ -82,7 +82,7 @@ export default { id: 47, long: LONG, late: DIVE,
     sky.frustumCulled = clouds.frustumCulled = bits.frustumCulled = false; sky.renderOrder = -9; S.space.add(sky, clouds); hand.mesh.layers.enableAll(); hand.look.hue.copy(hue);
     const grid = new T.PlaneGeometry(1, 1, 22, 22), mark = new T.Mesh(grid, print({ value: hue })); mark.frustumCulled = false; mark.renderOrder = 6; { const at = grid.attributes.position, uv = grid.attributes.uv; for (let i = 0; i < at.count; i++) { const x = (uv.getX(i) - .5) * 3.6, y = (uv.getY(i) - .5) * 3.6; S.to('foe', -x * 5.4, 0, y * 5.4 + .5, a); at.setXYZ(i, a.x, S.ground(a.x, a.z) + .06, a.z); } }
     lid.rotation.x = -PI / 2; lid.scale.setScalar(27 * u); lid.position.copy(O); lid.position.y += ceiling; lid.renderOrder = 5; lid.frustumCulled = false; clod.scale.set(2.9 * u, 2.6 * u, 2.9 * u);
-    const round = [V(1), V(0, 0, 1)], mine = [hand.mesh, lid, clod, bits, mark]; for (const m of mine) { m.userData.first = true; world.add(m); }
+    const round = [V(1), V(0, 0, 1)], mine = [hand.mesh, lid, clod, bits, mark]; for (const m of mine) { m.userData.first = true; m.frustumCulled = false; /* so that echo/quiet.js lets it stand */ world.add(m); }
     S.to('foe', 1, 0, 0, side).sub(O).normalize(); S.to('foe', 0, 0, 1, front).sub(O).normalize(); const dir = (x, y, z, out) => out.copy(side).multiplyScalar(x).addScaledVector(front, z).setY(y).normalize(), sun = rock.uniforms.sun.value;
     const lift = t => high(t) * top;
     function stones(t) { // what was loose comes up too; it falls when the hand falls

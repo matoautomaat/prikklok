@@ -22,9 +22,9 @@ export function skin(x, y, z) {
   for (let f = 0; f < 5; f++) { let d = 9; for (const m of RODS) if (m[8] >= 2 + f * 3 && m[8] < 5 + f * 3) { const q = far(m, x, y, z), h = max(0, .05 - abs(d - q)) / .05; d = min(d, q) - h * h * .0125; } const near = y < 1.32 || f === 4 ? k : k * max(.12, 1 - (y - 1.32) * 6), h = max(0, near - abs(all - d)) / near; all = min(all, d) - h * h * near * .25; }
   const hollow = hypot(x - .02, (y - .7) * .85, z - .56) - .4, h = max(0, .12 - abs(all + hollow)) / .12; return max(all, -hollow) + h * h * .03;
 }
-const STEP = .062, BOX = [-.72, -2.05, -.42, 1.12, 2.62, .6];
+const STEP = .062, BOX = [-.72, -2.05, -.48, 1.12, 2.62, .6];
 // The skin as triangles: one point in every box of the grid that the skin goes through, pulled onto it.
-function* building() {
+export function* build() {
   const nx = Math.ceil((BOX[3] - BOX[0]) / STEP) + 1, ny = Math.ceil((BOX[4] - BOX[1]) / STEP) + 1, nz = Math.ceil((BOX[5] - BOX[2]) / STEP) + 1, f = new Float32Array(nx * ny * nz), id = (i, j, k) => i + nx * (j + ny * k), at = new Int32Array(f.length).fill(-1), P = [], N = [], I = [];
   for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) { for (let i = 0; i < nx; i++) f[id(i, j, k)] = skin(BOX[0] + i * STEP, BOX[1] + j * STEP, BOX[2] + k * STEP); if (j % 8 === 7) yield; }
   const C = [0, 1, nx, nx + 1, nx * ny, nx * ny + 1, nx * ny + nx, nx * ny + nx + 1], E = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]], g = [0, 0, 0];
@@ -36,13 +36,13 @@ function* building() {
   for (let k = 1; k < nz - 1; k++) for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) { const o = id(i, j, k), s = f[o] < 0; if (s !== f[o + 1] < 0) side(at[o - nx - nx * ny], at[o - nx * ny], at[o - nx], at[o], !s); if (s !== f[o + nx] < 0) side(at[o - 1 - nx * ny], at[o - nx * ny], at[o - 1], at[o], s); if (s !== f[o + nx * ny] < 0) side(at[o - 1 - nx], at[o - nx], at[o - 1], at[o], !s); }
   const n = P.length / 3, bone = new Uint8Array(n * 4), full = new Float32Array(n * 4);
   for (let v = 0; v < n; v++) { if (v % 300 === 299) yield; const d = new Array(JOINTS.length).fill(9); for (const m of RODS) d[m[8]] = min(d[m[8]], far(m, P[v * 3], P[v * 3 + 1], P[v * 3 + 2])); const l = d.map((q, i) => [i, q]).sort((a, b) => a[1] - b[1]).slice(0, 4), w = l.map(q => exp((l[0][1] - q[1]) * 26)), sum = w.reduce((a, b) => a + b); l.forEach((q, i) => { bone[v * 4 + i] = q[0]; full[v * 4 + i] = w[i] / sum; }); }
-  for (let v = 0; v < n; v++) { const y = P[v * 3 + 1] + .7; if (y < 0) { P[v * 3 + 1] = -.7 + y * 4; P[v * 3] *= 1 - y * .12; P[v * 3 + 2] *= 1 - y * .12; } } // the arm is long: it comes out of the clouds
+  for (let v = 0; v < n; v++) { const y = P[v * 3 + 1] + .7; if (y < 0) { P[v * 3 + 1] = -.7 + y * 6; P[v * 3] *= 1 - y * .16; P[v * 3 + 2] *= 1 - y * .16; } } // the arm is long: it comes out of the clouds
   const G = new T.BufferGeometry(); G.setAttribute('position', new T.BufferAttribute(new Float32Array(P), 3)); G.setAttribute('normal', new T.BufferAttribute(new Float32Array(N), 3)); G.setAttribute('skinIndex', new T.BufferAttribute(bone, 4)); G.setAttribute('skinWeight', new T.BufferAttribute(full, 4)); G.setIndex(I); return G;
 }
 let made = null, work = null; // once, kept: the film can come more than once in an evening
-const shape = () => { if (!made) { work ||= building(); let q; do q = work.next(); while (!q.done); made = q.value; } return made; };
+const shape = () => { if (!made) { work ||= build(); let q; do q = work.next(); while (!q.done); made = q.value; } return made; };
 // Made in bites of a few thousandths of a second while you still fight, so that nothing stands still.
-export function ready() { if (made) return; work ||= building(); const end = performance.now() + 3; let q; do q = work.next(); while (!q.done && performance.now() < end); if (q.done) made = q.value; else setTimeout(ready, 24); }
+export function ready() { if (made) return; work ||= build(); const end = performance.now() + 3; let q; do q = work.next(); while (!q.done && performance.now() < end); if (q.done) made = q.value; else setTimeout(ready, 24); }
 const vertexShader = `
 #include <common>
 #include <skinning_pars_vertex>
@@ -61,7 +61,7 @@ float n(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); ret
 float ring(float r, float at, float w){ return smoothstep(w, w * .35, abs(r - at)); }
 void main(){
   vec3 N = normalize(vN), E = normalize(cameraPosition - vP), L = normalize(sun); float q = n(vB * 3.2 + vec3(0., -t * .35, 0.)), z = n(vB * 9. + vec3(q * 2., -t * .6, 0.));
-  float gone = max(melt * 1.25 - .12, smoothstep(-3., -5.8, vB.y) * 1.1); float rest = q * .65 + z * .35 - gone; if (rest < 0.) discard;
+  float gone = max(melt * 1.25 - .12, smoothstep(-5.2, -8.4, vB.y) * 1.1); float rest = q * .65 + z * .35 - gone; if (rest < 0.) discard;
   N = normalize(N + (vec3(n(vB * 6.), n(vB * 6. + 7.), n(vB * 6. + 13.)) - .5) * .28);
   float d = dot(N, L), lit = smoothstep(-.25, .95, d), rim = pow(1. - max(dot(N, E), 0.), 2.6);
   vec3 c = mix(vec3(.055, .045, .10), vec3(.74, .47, .20), lit); c = mix(c, vec3(1., .86, .60), smoothstep(.5, 1., d) * .8); c *= .72 + .45 * q;
