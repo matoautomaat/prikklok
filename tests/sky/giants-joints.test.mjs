@@ -5,6 +5,7 @@ import { createCombat } from '../../web/sky/combat/rules.js';
 import { PLACE, BARE, STUCK, BEND, LANDED, CLASP, VEIL, DRY, dry } from '../../web/sky/combat/rt_joints.js';
 import { contains, dist } from '../../web/sky/combat/rt_space.js';
 import { hit } from '../../web/sky/combat/rt_hits.js';
+import { FORCE } from '../../web/sky/echo/rules/spells.js';
 
 const LEVEL = { nian: 20, krakel: 23, diepbek: 26, donderwiek: 28, holle: 30 };
 function fight(id, { phase = 1, at = 6, seed = 5, visible = () => true, floor = () => 0 } = {}) {
@@ -64,7 +65,7 @@ test('Donderwiek: where it comes down is fixed from the moment its mark stands s
 
 test('Holle: an ordinary cut does little to the shield, the bare clasp breaks half of it off, once in each opening', () => {
   const F = fight('holle', { phase: 2 }), e = F.primary, whole = Math.round(e.max * .08); assert.equal(e.shield, whole);
-  const cut = () => { const n = e.shield; hit(F, e, 40, 'physical', 0, { combo: 1 }); return n - e.shield; }, plain = cut(); e.weak = 1; F.events.length = 0; const life = e.hp, first = cut();
+  const cut = () => { const n = e.shield; hit(F, e, 40 / FORCE.cut, 'physical', 0, { combo: 1 }); return n - e.shield; }, plain = cut(); e.weak = 1; F.events.length = 0; const life = e.hp, first = cut();
   assert.ok(first > whole * CLASP && F.events.some(v => v.type === 'clasp' && v.left < whole * CLASP + 1)); const second = cut(); assert.ok(second < first && !F.events.slice(-1).some(v => v.type === 'clasp'));
   assert.ok(Math.abs(second / plain - BARE.damage / VEIL) < .35, second + ' ' + plain); assert.equal(e.hp, life);
 });

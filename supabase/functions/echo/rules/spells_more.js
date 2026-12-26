@@ -26,8 +26,8 @@ export const MORE = [
     numbers: { gear: 'close', wind: 8, busy: 104, breaks: 0, around: true, reach: [2.6, 2.8, 3, 3.3], every: 18, turns: 4, power: [7.6, 8, 8.4, 9], last: [14, 15, 16, 18], targets: [4, 5, 6, 8] } },
   { id: 52, class: 'medium', opens: 6, element: 'water', name: ['Long Blue Blade', '苍蓝长刃'],
     text: ['Only with a close weapon. A great blade of light grows from your grip: wider and stronger blows.', '需要近战武器：光之巨刃自手中生长，攻击更广更强。'],
-    ranks: [['7 s, 30% stronger', '7 秒，强 30%'], ['7.7 s, 34%', '7.7 秒，强 34%'], ['8.3 s, 38%', '8.3 秒，强 38%'], ['9.3 s, 44%', '9.3 秒，强 44%']],
-    numbers: { gear: 'close', wind: 18, busy: 30, breaks: 0, lasts: [420, 460, 500, 560], longer: 1.5, wider: 3.6, others: .2, harder: [1.3, 1.34, 1.38, 1.44] } },
+    ranks: [['7 s, blows twice as strong', '7 秒，攻击威力 2 倍'], ['7.7 s, 2.1 times', '7.7 秒，2.1 倍'], ['8.3 s, 2.2 times', '8.3 秒，2.2 倍'], ['9.3 s, 2.35 times', '9.3 秒，2.35 倍']],
+    numbers: { gear: 'close', wind: 18, busy: 30, breaks: 0, lasts: [420, 460, 500, 560], longer: 1.5, wider: 3.6, others: .3, harder: [2, 2.1, 2.2, 2.35] } },
   { id: 53, class: 'ultimate', opens: 5, element: 'light', name: ['Blue River', '沧澜光'],
     text: ['Ultimate. Gather light at your hip, then push a huge blue beam through everyone before you.', '终极：在腰间聚光，双手推出巨大的蓝色光河，贯穿前方所有敌人。'],
     ranks: [['13 m far, 4 animals', '13 米，4 只'], ['14 m, 5 animals', '14 米，5 只'], ['15 m, 7 animals', '15 米，7 只'], ['16 m, 9 animals', '16 米，9 只']],
@@ -39,7 +39,7 @@ export const MORE = [
   { id: 55, class: 'ultimate', opens: 6, element: 'light', name: ['Mirror Self', '镜中我'], // combat/rt_does_mirror.js
     text: ['Ultimate. Three copies who look exactly like you step out of mirrors and fight beside you. One after another they repeat your spells, each at a fifth of the strength, never an ultimate, until their light is spent.', '终极：三个和你一模一样的分身走出镜子，与你并肩作战。它们依次重复你的法术，每个分身的威力为五分之一，但不会重复终极技，直到光芒耗尽。'],
     ranks: [['17 s', '17 秒'], ['20 s', '20 秒'], ['23 s', '23 秒'], ['26 s', '26 秒']],
-    numbers: { need: 66, wind: 20, busy: 34, breaks: 0, lasts: [1020, 1200, 1380, 1560], every: 44, share: .12, light: [396, 420, 446, 473] } },
+    numbers: { need: 260, wind: 20, busy: 34, breaks: 0, lasts: [1020, 1200, 1380, 1560], every: 44, share: .12, light: [1780, 1890, 2010, 2130] } },
   { id: 56, class: 'medium', opens: 5, element: 'gravity', name: ['Skyhold', '悬空咒'], // combat/rt_does_sky.js, rt_aloft.js
     text: ['Up to two animals hang in the air, cannot act and take harder hits. Fire, ice and lightning do something extra to them. Heavy ones and giants are only shaken.', '让最多两只动物悬在空中，无法行动，受到的伤害更高。火、冰、雷法术会触发额外效果。沉重的动物和巨兽只会被短暂掀起。'],
     ranks: [['3.5 s, 25% harder', '3.5 秒，伤害 +25%'], ['3.8 s, 28%', '3.8 秒，+28%'], ['4.1 s, 31%', '4.1 秒，+31%'], ['4.5 s, 35%', '4.5 秒，+35%']],
@@ -49,9 +49,9 @@ export const MORE = [
     ranks: [['11 m, 4 animals', '11 米，4 只'], ['12 m, 5 animals', '12 米，5 只'], ['13 m, 7 animals', '13 米，7 只'], ['14 m, 9 animals', '14 米，9 只']],
     numbers: { wind: 8, busy: 104, free: 84, breaks: 0, whole: true, around: true, reach: [11, 12, 13, 14], stamp: 42, crack: 72, paw: 84, second: 96, up: 108, breath: 138, beam: 168, over: 222, look: 228, sink: 240, gone: 276, slam: [11, 11.7, 12.4, 13.2], power: [40, 42.4, 45, 48], burn: [5.8, 6.1, 6.5, 7], burns: 4, every: 20, targets: [4, 5, 7, 9] } },
   { id: 58, class: 'ultimate', opens: 9, element: 'lightning', name: ['Thunder Wyrm', '天雷龙'], // combat/rt_does_thunder.js
-    text: ['Ultimate. A hand sign turns the sky black and wakes a storm dragon above you. Bring your arm down and it strikes everyone at once.', '终极：结印之后，天色骤黑，雷龙在云中睁眼。挥臂落下，天雷同时劈中所有敌人。'],
+    text: ['Ultimate. A hand sign turns the sky black and wakes a storm dragon above you. Bring your arm down and it dives, rams its prey into the ground and strikes everyone at once.', '终极：结印之后，天色骤黑，雷龙在云中睁眼。挥臂落下，雷龙俯冲而下，将敌人撞入大地，天雷同时劈中所有敌人。'],
     ranks: [['12 m around, 10 animals', '12 米，10 只'], ['13 m, 12 animals', '13 米，12 只'], ['14 m, 14 animals', '14 米，14 只'], ['15 m, 16 animals', '15 米，16 只']],
-    numbers: { wind: 8, busy: 288, free: 182, breaks: 0, whole: true, around: true, reach: [12, 13, 14, 15], quiet: 156, strike: 177, stun: .9, every: 14, beats: 3, after: [7, 7.4, 7.8, 8.3], power: [166, 176, 187, 199], targets: [10, 12, 14, 16] } },
+    numbers: { wind: 8, busy: 312, free: 214, breaks: 0, whole: true, around: true, reach: [12, 13, 14, 15], quiet: 156, dive: 184, strike: 209, stun: .9, every: 14, beats: 3, after: [7, 7.4, 7.8, 8.3], power: [166, 176, 187, 199], targets: [10, 12, 14, 16] } },
   { id: 59, class: 'ultimate', opens: 7, element: 'physical', name: ['Iron Courier', '铁甲快递'], // combat/rt_does_courier.js
     text: ['Ultimate. You whistle and an old delivery truck races in, right over your enemies, stands up as a lion of iron and fights beside you with its cannon.', '终极：一声口哨，老旧的送货车疾驰而来，碾过敌人，变身为钢铁狮卫，用巨炮与你并肩作战。'],
     ranks: [['12 s, 2.5 m blast', '12 秒，爆炸 2.5 米'], ['13.5 s, 2.6 m', '13.5 秒，2.6 米'], ['15 s, 2.7 m', '15 秒，2.7 米'], ['16.5 s, 2.8 m', '16.5 秒，2.8 米']],

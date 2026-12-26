@@ -58,7 +58,7 @@ test('a charge locks early, misses just outside, rewards a last-instant dodge an
 
 test('Cloud walk lasts a while and no dodge on it carries you over an edge', () => {
   const F = make({ floor: x => x >= 2 ? -Infinity : 0 });
-  F.stats.skills = [19]; F.hero.charge[19] = 99; F.step({ skill: 19 }); steps(F, 12); assert.ok(F.hero.cloud);
+  F.stats.skills = [19]; F.hero.charge[19] = 400; F.step({ skill: 19 }); steps(F, 12); assert.ok(F.hero.cloud);
   steps(F, 120, i => { assert.ok(F.player.x < 2 && F.player.y === 0); return { dodge: i % 20 === 0, move: Math.PI / 2 }; });
   steps(F, 600); assert.equal(F.hero.cloud, null); assert.equal(F.player.y, 0);
 });
@@ -124,7 +124,7 @@ test('a press just before it is charged waits for it, never fires twice, and a s
   const queued = steps(F, 20);
   assert.equal(queued.filter(e => e.type === 'cast').length, 1);
   assert.ok(F.hero.prime[16]);
-  F.hero.charge[1] = 99; F.step({ dodge: true });
+  F.hero.charge[1] = 400; F.step({ dodge: true });
   const response = steps(F, 22, i => ({ skill: i === 9 ? 1 : 0 }));
   assert.ok(response.some(e => e.type === 'arc'));
 });
