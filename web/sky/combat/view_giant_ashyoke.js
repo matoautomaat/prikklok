@@ -31,7 +31,7 @@ function crack(K, m, wide, a, seed) {
 }
 // A chain that lies in the air from his head to R metres away on yaw: links, one flat and the next on its side
 function chain(K, from, yaw, R, e, a, back) {
-  const { ink, q, r } = K, n = K.low ? 9 : 14; for (let i = 0; i < n; i++) { const f = i / n, g = (i + .8) / n, put = (o, k) => { const y = yaw - back * k * k; return o.set(from.x + (e.x + sin(y) * R * k - from.x) * min(1, k * 2.2), from.y + (K.ground(e.x, e.z, e.y) + 1.05 - from.y) * ease(k * 1.7), from.z + (e.z + cos(y) * R * k - from.z) * min(1, k * 2.2)); }; put(q, f); put(r, g); if (q.distanceTo(K.eye) < 2.4) continue; ink.stroke(q, r, i % 2 ? .42 : .2, IRON, a, 1); ink.stroke(q, r, .07, f > .6 ? GOLD : EDGE, .9 * a, 1); }
+  const { ink, q, r } = K, n = K.low ? 9 : 14; for (let i = 0; i < n; i++) { const f = i / n, g = (i + .8) / n, put = (o, k) => { const y = yaw - back * k * k; return o.set(from.x + (e.x + sin(y) * R * k - from.x) * min(1, k * 2.2), from.y + (K.ground(e.x, e.z, e.y) + 1.05 - from.y) * ease(k * 1.7), from.z + (e.z + cos(y) * R * k - from.z) * min(1, k * 2.2)); }; put(q, f); put(r, g); if (q.distanceTo(K.eye) < 2.4) continue; ink.stroke(q, r, i % 2 ? .6 : .3, IRON, a, 1); ink.stroke(q, r, .12, f > .6 ? GOLD : EDGE, .9 * a, 1); }
   q.set(e.x + sin(yaw - back) * R, K.ground(e.x, e.z, e.y) + 1.05, e.z + cos(yaw - back) * R); if (q.distanceTo(K.eye) > 2.4) { K.orb(q, .62, IRON, a, .9 * a, 8); K.orb(q, .34, LAVA, .8 * a, 0, 8); }
 }
 export default { ashyoke: { ...base,

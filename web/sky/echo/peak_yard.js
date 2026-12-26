@@ -30,21 +30,21 @@ function lower(scene) {
   for (const name of ['lt_shell', 'lt_growth']) for (const m of turtle.getObjectByName(name)?.children || []) {
     const P = m.geometry?.attributes.position; if (!P) continue; const was = []; back.copy(m.matrixWorld).invert();
     for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(m.matrixWorld); const d = hypot(v.x - YARD.x, v.z - YARD.z), k = 1 - min(1, max(0, d - YARD.r - 1.5) / 6); if (!k || v.x > -52.5 || v.y < -1.6) continue; was.push(i, P.getX(i), P.getY(i), P.getZ(i)); v.y += (-1.6 - v.y) * k * k * (3 - 2 * k); v.applyMatrix4(back); P.setXYZ(i, v.x, v.y, v.z); }
-    if (!was.length) continue; const g = m.geometry; P.needsUpdate = true; own.push(() => { for (let i = 0; i < was.length; i += 4) P.setXYZ(was[i], was[i + 1], was[i + 2], was[i + 3]); P.needsUpdate = true; if (m.geometry !== g) return; });
+    if (!was.length) continue; P.needsUpdate = true; own.push(() => { for (let i = 0; i < was.length; i += 4) P.setXYZ(was[i], was[i + 1], was[i + 2], was[i + 3]); P.needsUpdate = true; });
   }
   return own;
 }
 export function createYard(X, { tell, told, play }) {
   const { C, w, ui, t } = X, me = X.me, g = C.guards.find(q => q.id === 'ashyoke'), group = new THREE.Group(); group.position.set(YARD.x, 0, YARD.z); group.name = 'yard';
   const geo = yardOf(), bed = bedOf(), stone = new THREE.Mesh(geo, w.look.toon({ kind: 'stone', vertexColors: true, side: THREE.DoubleSide })), glow = new THREE.MeshBasicMaterial({ vertexColors: true, fog: true }), fire = new THREE.Mesh(bed, glow); stone.receiveShadow = true; group.add(stone, fire); w.scene.add(group);
-  const rim = lower(w.scene); let T = 0;
+  const rim = lower(w.scene); let T = 0, dim = 1;
   const lord = createWild(X, { id: 'ashyoke', g, rest: 'sit', key: 'yoke', make: () => ({ update() {}, reset() {}, dispose() {} }),
     notice() { play('growl', { vol: .9, pitch: .6, at: [g.x, 4, g.z], reach: 30 }); },
     won(r) { ui.say(r ? t('pk.ashyoke', { n: r.core || 0 }) : t('pk.notyet'), { icon: r ? 'crystal' : 'offline', ms: 4200 }); } });
   return {
     lair: lord.lair, get fighting() { return lord.fighting; }, get body() { return lord.body; }, group,
     update(dt, room) {
-      const d = hypot(me.x - YARD.x, me.z - YARD.z); T += dt; group.visible = !room && d < 90; glow.color.setScalar(.82 + .12 * sin(T * 1.7) + .06 * sin(T * 4.3)); lord.update(dt);
+      const d = hypot(me.x - YARD.x, me.z - YARD.z); T += dt; group.visible = !room && d < 90; dim += ((lord.fighting ? .3 : 1) - dim) * min(1, dt * 2); glow.color.setScalar(dim * (.82 + .12 * sin(T * 1.7) + .06 * sin(T * 4.3))); /* in a fight the only fire on the floor is the one that hurts */ lord.update(dt);
       if (!told('yard') && !room && d < 22 && me.y < 4 && me.y > -1) { tell('yard'); ui.say(t('pk.yard'), { icon: 'paw', ms: 3600 }); }
     },
     dispose() { lord.dispose(); group.removeFromParent(); geo.dispose(); bed.dispose(); glow.dispose(); stone.material.dispose?.(); for (const f of rim) f(); },

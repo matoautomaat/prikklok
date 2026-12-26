@@ -30,6 +30,7 @@ export function createPerils(K, look, others = false) { // others: a friend's fi
       const n = K.low ? 34 : 56, up = smooth((s.t - s.at) * 1.5); for (let i = 0; i < n; i++) { const a = i * TAU / n + .3 * (i % 2), R = s.inner + .5 + (i % 2) * 1.5, x = s.x + sin(a) * R, z = s.z + cos(a) * R; tongue(x, K.ground(x, z, s.y), z, (1.9 + .7 * sin(i * 2.7) + (i % 2) * .5) * up, 1.7, i, .92 * k, el); } return;
     }
     if (s.kind === 'lane') { const n = max(4, min(K.low ? 10 : 16, floor(s.range * 1.2))); for (let i = 0; i < n; i++) { const l = (i + .5) / n * s.range, w = s.width * .3 * sin(i * 2.3), x = s.x + sin(s.yaw) * l + cos(s.yaw) * w, z = s.z + cos(s.yaw) * l - sin(s.yaw) * w; fire ? tongue(x, y, z, 1.15, .8, i, .9 * k, el) : spark(x, y, z, .9, i, col, .8 * k); } return; }
+    if (s.kind === 'cone') { const n = K.low ? 12 : 20; for (let i = 0; i < n; i++) { const a = s.yaw + s.angle * .9 * (((i * .618) % 1) - .5), R = 2 + (s.range - 2.6) * sqrt((i + .5) / n), x = s.x + sin(a) * R, z = s.z + cos(a) * R; fire ? tongue(x, y, z, 1.3, .9, i, .9 * k, el) : spark(x, y, z, 1.1, i, col, .9 * k); } return; } // WARLORD ASHYOKE: a slab of his yard
     const n = K.low ? 5 : 8; for (let i = 0; i < n; i++) { const a = i * 2.4 + 1, R = s.range * .8 * sqrt((i + .5) / n), x = s.x + sin(a) * R, z = s.z + cos(a) * R; fire ? tongue(x, y, z, 1.1, .8, i, .9 * k, el) : spark(x, y, z, 1.1, i, col, .9 * k); }
   }
   // A small black storm above its own round of floor.
@@ -66,6 +67,7 @@ export function createPerils(K, look, others = false) { // others: a friend's fi
     for (let i = 0; i < n; i++) { const b = i * TAU / n; if (s.gap && abs(offGap(s.gap, b)) <= s.gap.angle / 2) continue; for (const d of K.low ? [0] : [0, 2.6]) { const l = R - d; if (l < from) continue; const x = s.x + sin(b) * l, z = s.z + cos(b) * l; tongue(x, y, z, (3.6 - d * .5) * a + .4, .5 + l * .22, i, a, s.element); } }
   }
   function edge(s, col, a) {
+    if (s.kind === 'cone') { const at = (o, w, r) => { o.set(s.x + sin(s.yaw + w) * r, 0, s.z + cos(s.yaw + w) * r); o.y = K.ground(o.x, o.z, s.y) + .08; return o; }; for (const w of [-1, 1]) ink.stroke(at(p, w * s.angle / 2, .4), at(q, w * s.angle / 2, s.range), .12, col, a); return; }
     if (s.kind !== 'lane') { ink.loop(q.set(s.x, K.ground(s.x, s.z, s.y) + .08, s.z), 0, s.kind === 'ring' ? s.inner : s.range, .14, col, a); return; }
     for (const w of [-1, 1]) { const x = s.x + cos(s.yaw) * w * s.width / 2, z = s.z - sin(s.yaw) * w * s.width / 2, X = x + sin(s.yaw) * s.range, Z = z + cos(s.yaw) * s.range; p.set(x, K.ground(x, z, s.y) + .08, z); q.set(X, K.ground(X, Z, s.y) + .08, Z); ink.stroke(p, q, .12, col, a); }
   }
