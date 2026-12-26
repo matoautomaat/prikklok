@@ -118,15 +118,20 @@ export function createRun(X, { land, busy, state, eira = her, filmOf = film_ }) 
     const c = P.castle ?? (on ? part('castle', true) : null); if (!c) return null; if (!on) { noCastle(); return null; }
     if (!Q.making) { Q.making = true; c.time(-1); Promise.resolve(c.build()).then(() => (isStanding(state(), now()) ? 0 : unseen(c))).then(() => { if (!gone && P.castle === c) Q.built = true; }).catch(e => { console.warn('sky: snow castle', e?.message); if (P.castle === c) { noCastle(); wait.castle = T + 15; } }); } return Q.built ? c : null;
   }
+  // what of the palace is drawn goes by the lens, not by your feet: from outside the front always stands there; at the door you see the front and the hall
+  function seenAs(c, i) { const e = w.camera.position, z = me.z - H.z; return !Q.body ? 'out' : c.inside(e.x, e.y, e.z) > .05 ? 'in' : i > 0 || z > 0 && z < 11 && abs(me.x - H.x) < 5 && me.y > 3.5 ? 'door' : 'out'; }
+  function together(L, far, up) { // you arrive and it stands already: the bay and the palace are there in the same picture (until then far under the sea, so that the phone knows them)
+    if (Q.shown || !L) return; const l = [L.group, far?.root].filter(Boolean); Q.n = far ? (Q.n || 0) + 1 : 0; Q.since ??= T; Q.shown = !up || T - Q.since > 8 || Q.n > 5 && !l.some(o => look.isWaiting?.(o)); for (const o of l) { o.userData.y ??= o.position.y; o.position.y = o.userData.y - (Q.shown ? 0 : 400); }
+  }
   function coast(s, dt, still) {
     const up = isStanding(s, now()), d = away(H), o = away(PLACES.open), two = s.e === 2 && s.b === 2, L = part('land', true); part('far', true); if (up) Q.stood = s.until;
     if (Q.stood && !up && Q.melt < 0) { Q.stood = 0; if (P.castle || P.far) { Q.melt = 0; if (within()) outside(); solid(false); note('melt', 'home', 5200); } }
-    if (Q.melt >= 0 && Q.melt < .3 && !still && !scene) see(dt, d); else Q.turned = null;
+    if (Q.melt >= 0 && Q.melt < .55 && !still && !scene) see(dt, d); else Q.turned = null;
     const c = palace((up || two || Q.melt >= 0) && (hold(d, 70, 'castle') || scene)), far = P.far;
     if (Q.melt >= 0) { Q.melt += dt / MELT; c?.melt(clamp(Q.melt)); far?.melt(clamp(Q.melt)); if (Q.melt >= 1) { Q.melt = -1; far?.show(0); far?.melt(0); noCastle(); } }
-    if (c && !scene) { if (up) { c.time(END); c.lit(1); } else if (Q.melt < 0) c.time(-1); solid(up && !still); const i = up && Q.body ? c.inside(me.x, me.y, me.z) : 0; c.view(i > .5 ? 'in' : 'out'); if (i > .5 && !still && !talk.on) part('song', true)?.far?.(hypot(me.x - H.x, me.z - H.z), 'box'); /* a music box in the hall */ }
-    if (far && !scene && Q.melt < 0) { const g = up ? null : friend(); far.time(END); far.lit(1); far.show(up ? (c ? 0 : 1) : g ? max(.12, clamp((d - 30) / 14)) : 0); heard(g, d); } far?.update?.(dt);
-    L?.set({ stage: Q.melt >= 0 ? 'melt' : up ? 'castle' : 'bare', k: Q.melt >= 0 ? clamp(Q.melt) : 1 }); L?.grown?.(up || Q.melt >= 0 ? c ? c.grown() : P.far?.calls ? 61 : 0 : 0); L?.glow(two && !up ? .8 : .16); L?.update(dt); if (L?.prints) for (const f of [F.e, F.b]) if (f.B && f.mode && d < 60) { const q = f.B.root.position; L.prints(f.k === 'e' ? 'eira' : 'pal', q.x, q.z, f.B.root.rotation.y, dt); } if (scene) return;
+    if (c && !scene) { if (up) { c.time(END); c.lit(1); } else if (Q.melt < 0) c.time(-1); solid(up && !still); const i = up && Q.body ? c.inside(me.x, me.y, me.z) : 0; c.view(seenAs(c, i)); if (i > .5 && !still && !talk.on) part('song', true)?.far?.(hypot(me.x - H.x, me.z - H.z), 'box'); /* a music box in the hall */ }
+    if (far && !scene && Q.melt < 0) { const g = up ? null : friend(); far.time(END); far.lit(1); Q.real = c && !(Q.real > 4) ? (look.isWaiting?.(c.root) ? 0 : (Q.real || 0) + 1) : c ? Q.real : 0; far.show(up ? (Q.shown && Q.real > 4 ? 0 : 1) /* until the near one is really drawn */ : g ? max(.12, clamp((d - 30) / 14)) : 0); heard(g, d); } far?.update?.(dt);
+    L?.set({ stage: Q.melt >= 0 ? 'melt' : up ? 'castle' : 'bare', k: Q.melt >= 0 ? clamp(Q.melt) : 1 }); L?.grown?.(up || Q.melt >= 0 ? c ? c.grown() : P.far?.calls ? 61 : 0 : 0); L?.glow(two && !up ? .8 : .16); L?.update(dt); if (L?.prints) for (const f of [F.e, F.b]) if (f.B && f.mode && d < 60) { const q = f.B.root.position; L.prints(f.k === 'e' ? 'eira' : 'pal', q.x, q.z, f.B.root.rotation.y, dt); } together(L, far, up); if (scene) return;
     for (const f of [F.e, F.b]) if (s[f.k] === 2) lives(f, s, up, c, o); else if (f.B && (f.mode === 'palace' || f.mode === 'home')) drop(f); /* gone with the ice */ if (still) return;
     if (d < 40 && s.e && !told('home')) tell('home'); const at_ = q => ({ ...q, y: undefined }), n = P.land?.figures?.tove, tv = PLACES.tove; if (!up && s.e < 2 && away(tv) < 3) offer('tove', at_(tv), 3, 'person', X.t('tl.talk'), '', async () => { tell('hint'); await talk.say(n?.P ?? voiceAt(tv), WORDS.hint_tove); });
     for (const f of [F.e, F.b]) if (s[f.k] === 1 && o < 12 && f.B && !f.home && !doing && !title && !talk.asks) arrive(f);
@@ -173,7 +178,7 @@ export function createRun(X, { land, busy, state, eira = her, filmOf = film_ }) 
   }
   function lens(dt) { // between the walls of ice
     const i = land === 'skerry' && Q.body && !scene ? P.castle.inside(me.x, me.y, me.z) : 0; if (i > .01 || indoors > .01) { indoors += (i - indoors) * min(1, dt * 4); if (indoors < .02 && !i) { indoors = 0; cam.indoors = 0; cam.walls = null; Q.own = false; } else { cam.indoors = indoors; cam.walls = Q.walls; Q.own = true; } }
-    view = i > .5 ? { dist: 3, up: 1.5 } : land === 'peak' && !busy() && P.cage?.view || (land === 'peak' && state().key && !busy() && me.y > 1 && away(PLACES.yard) < 17 ? { dist: 7, up: 2.2 } : null);
+    view = i > .5 ? { dist: 3, up: 1.5 } : Q.melt >= 0 && Q.melt < .55 && Q.turned ? { dist: 13, up: 2.4, look: 6 * clamp((.55 - Q.melt) * 5) } : /* step back and look up: it melts from the top down */ land === 'peak' && !busy() && P.cage?.view || (land === 'peak' && state().key && !busy() && me.y > 1 && away(PLACES.yard) < 17 ? { dist: 7, up: 2.2 } : null);
   }
   function sky() { const k = land === 'peak' && P.cage && !scene && !busy() ? P.cage.sky || 0 : 0; if (k || Q.sky) { cam.sky = k; Q.sky = k > 0; } } // from the road the lens looks up at her
   return {

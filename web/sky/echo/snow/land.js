@@ -9,7 +9,7 @@ import { bench, clearing } from '../habitat/shapes_a.js';
 import { plumsOf } from './plants.js';
 import { H as MID } from './places.js';
 import { createBay, FALL } from './bay.js';
-import { LAND, LEVEL, WIDE, shore } from '../../places/skerry_bay.js';
+import { LAND, LEVEL, brim, shore } from '../../places/skerry_bay.js';
 const { sin, cos, PI, min, max, hypot, abs, atan2, sqrt, floor } = Math, TAU = PI * 2, RAD = PI / 180;
 export const H = { x: MID.x, z: MID.z }, CLEAR = { x: 0, z: 24, r: 5 }; // the open place, where she kneels
 const V = (x, y, z) => new THREE.Vector3(x, y, z), step = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); }, some = n => (n = sin(n * 127.1) * 43758.5453, n - floor(n)), turn = a => atan2(sin(a), cos(a));
@@ -101,7 +101,7 @@ function lower(scene) {
   if (!turtle) return own; turtle.updateMatrixWorld(true);
   for (const name of ['lt_shell', 'lt_growth']) for (const m of turtle.getObjectByName(name)?.children || []) {
     const P = m.geometry?.attributes.position; if (!P) continue; const was = []; back.copy(m.matrixWorld).invert();
-    for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(m.matrixWorld); const x = v.x - H.x, z = v.z - H.z, d = hypot(x, z), a = (atan2(x, z) + TAU) % TAU, in_ = d < shore(a) + (a < LAND.to || a > TAU + LAND.from ? 7 : .3), k = in_ ? 1 : a > LAND.to - .1 && a < TAU + LAND.from + .06 ? 1 - clamp((d - WIDE - 4) / 11) : 0; if (!k || v.y < (in_ ? -3.2 : -1.6)) continue; was.push(i, P.getX(i), P.getY(i), P.getZ(i)); v.y += (-3.2 - v.y) * k * k * (3 - 2 * k); v.applyMatrix4(back); P.setXYZ(i, v.x, v.y, v.z); }
+    for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(m.matrixWorld); const x = v.x - H.x, z = v.z - H.z, d = hypot(x, z), a = (atan2(x, z) + TAU) % TAU, in_ = d < shore(a) + (a < LAND.to || a > TAU + LAND.from ? 7 : .3), k = in_ ? 1 : a > LAND.to - .1 && a < TAU + LAND.from + .06 ? 1 - clamp((d - brim(a) - 3) / 9) : 0; if (!k || v.y < (in_ ? -3.2 : -1.6)) continue; was.push(i, P.getX(i), P.getY(i), P.getZ(i)); v.y += (-3.2 - v.y) * k * k * (3 - 2 * k); v.applyMatrix4(back); P.setXYZ(i, v.x, v.y, v.z); }
     if (!was.length) continue; P.needsUpdate = true; own.push(() => { for (let i = 0; i < was.length; i += 4) P.setXYZ(was[i], was[i + 1], was[i + 2], was[i + 3]); P.needsUpdate = true; });
   }
   return own;
@@ -150,7 +150,7 @@ export function createLand(K) {
       // lights: the cold flame, two columns that still drip, mist at the foot of the fall
       let j = 0; const put = q => L.set(j++, q), fx = at.x - H.x, fz = at.z - H.z, f = lit * (.8 + .12 * sin(T * 5.3) + .08 * sin(T * 8.1)); L.mesh.visible = d < 75; put({ x: fx, y: 1.12, z: fz, s: .55, c: '#dff6ff', kind: 0, a: f }); put({ x: fx, y: 1.1, z: fz, s: 1.9, c: '#7fcfff', kind: 0, a: f * (.32 + .3 * night) }); put({ x: fx, y: .12, z: fz, s: 2.6, c: '#8fd8ff', kind: 2, a: f * (.16 + .42 * night) });
       for (let i = 0; i < 3; i++) { const u = (T * .5 + i / 3) % 1; put({ x: fx + .1 * sin(T * 3 + i * 2), y: 1.1 + u * .5, z: fz + .1 * cos(T * 2.6 + i), s: .13 * (1 - u), c: '#e8fbff', kind: 0, a: f * .8 * (1 - u) }); }
-      for (let i = 0; i < 4; i++) { const a = FALL.from + (FALL.to - FALL.from) * (i < 2 ? .3 : .72), u = (T * .62 + i * .5 + (i > 1 ? .23 : 0)) % 1; put({ x: sin(a) * (WIDE + 3.6), y: -3 - 9 * u * u, z: cos(a) * (WIDE + 3.6), s: .2, c: '#e6fbff', kind: 0, a: .9 * (1 - u) }); } for (let i = 0; i < 4; i++) { const a = FALL.from + (FALL.to - FALL.from) * (i + .5) / 4; put({ x: sin(a) * (WIDE + 3.8), y: -13.5 + .5 * sin(T * .4 + i), z: cos(a) * (WIDE + 3.8), s: 4.2 + .5 * sin(T * .3 + i * 2), c: '#e4f4fb', kind: 0, a: .2 }); }
+      for (let i = 0; i < 4; i++) { const a = FALL.from + (FALL.to - FALL.from) * (i < 2 ? .3 : .72), u = (T * .62 + i * .5 + (i > 1 ? .23 : 0)) % 1; put({ x: sin(a) * (brim(a) + 1.6), y: -3 - 9 * u * u, z: cos(a) * (brim(a) + 1.6), s: .2, c: '#e6fbff', kind: 0, a: .9 * (1 - u) }); } for (let i = 0; i < 4; i++) { const a = FALL.from + (FALL.to - FALL.from) * (i + .5) / 4; put({ x: sin(a) * (brim(a) + 2.2), y: -13.5 + .5 * sin(T * .4 + i), z: cos(a) * (brim(a) + 2.2), s: 4.2 + .5 * sin(T * .3 + i * 2), c: '#e4f4fb', kind: 0, a: .2 }); }
       while (j < N) put({ a: 0 });
       if (dT < 44 && !figures.tove && !coming) coming = people().catch(e => { console.warn('sky: snow, she is not there', e?.message); }); const v = figures.tove; if (v) { v.show(dT < 50); if (dT < 50) { if (dT < 9) v.look(me.x, me.y + 1.5, me.z); else v.look(null); if ((wave_ -= dt) < 0) { wave_ = stage === 'castle' ? 7 : 24; if (dT < 22 || stage === 'castle') v.play('wave', { once: true }); } folk.update(dt); } }
       if (count-- > 0) return; count = 20; let c = 0, t = 0; G.traverseVisible(o => { if (o.isMesh || o.isPoints) { c++; if (o.isMesh) t += (o.geometry.index?.count ?? 0) / 3 * (o.geometry.isInstancedBufferGeometry ? o.geometry.instanceCount : 1); } }); A.calls = c; A.tris = t; void calls;

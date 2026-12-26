@@ -81,7 +81,7 @@ const ZONES = { ...INSIDE,
 };
 export function build(zone) { const m = builder(); for (const f of ZONES[zone](m)) f(); const g = m.done('snow ' + zone); m.finish?.(g); return g; } // all at once: for the test
 export const NAMES = Object.keys(ZONES);
-const SHOW = { out: ['foot', 'rock', 'front', 'roofs', 'deck', 'spiral', 'crown'], in: ['foot', 'floor', 'mirror', 'hall', 'halo', 'spiral'], film: [...NAMES, 'mirror', 'halo'] };
+const SHOW = { out: ['foot', 'rock', 'front', 'roofs', 'deck', 'spiral', 'crown'], in: ['foot', 'floor', 'mirror', 'hall', 'halo', 'spiral'], film: [...NAMES, 'mirror', 'halo'] }; SHOW.door = SHOW.film.filter(n => n !== 'deck');
 
 // where the light hangs in the air: [x, y, z, size, strength]
 const HALO = [[0, 60, -4.3, 4, .8], [0, 24.1, -1.5, 2.6, .6], ...SIDES.flatMap(s => [[s * 11.6, 13.7, 8.6, 1.3, .5], [s * 6.4, 13, 9.3, 1.3, .5], [s * 11.9, 13, -1.5, 1.3, .5], [s * 4.6, 8.7, 8.6, 1.2, .55], [s * 6.75, 6.9, 7.1, 2.7, .34], [s * 13.5, 5.6, 8.4, 2.2, .26], [s * 13.5, 11.8, 8, 2, .26]]), [0, 36, -2.3, 3.2, .3], [0, 40.6, -2.6, 2.8, .3], [0, 44.4, -3, 2.4, .3], [0, 47.8, -3.4, 2, .3]];
