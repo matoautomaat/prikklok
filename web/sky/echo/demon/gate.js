@@ -10,6 +10,7 @@ export function demonGate(X) {
     get near() { return way?.near || null; }, get way() { return way; },
     where(n) { const q = HERE[n]; return q && { x: q.x, y: q.y, z: q.z, yaw: q.yaw ?? -Math.PI / 2 }; },
     update(dt, t) { wait -= dt; if (!asked && wait <= 0 && me.x < NEAR && me.y < LOW) fetch_(); way?.update(dt, t); },
+    first(at) { return at && at.x < -40 && !asked ? fetch_() : null; }, // you were out there when you left: it is part of the loading then
     dispose() { gone = true; way?.dispose(); way = null; },
   };
 }

@@ -240,6 +240,7 @@ export function createCastle(X) {
   get({ foes: () => N.foes, lair: () => N.lair });
   S.extra.push({ ...D.lamp, power: 0.9 });
   return Object.assign(L, {
+    first: at => Promise.all([S.first(at), V.first(at)]),
     race: G, cannon: K, rope: H, cards: D, demon: V, keep: N,
     update(dt, now) { S.update(dt, now); N.update(dt); G.update(dt); K.update(dt); D.update(dt, now); H.update(dt, X.W?.t ?? now); V.update(dt, X.W?.t ?? now); }, pose(at, x) { S.pose(at, x); K.pose(x); }, hands(r) { if (S.busy) S.hands(r); else if (K.busy) K.hands(r); },
     stop() { S.stop(); K.stop(); }, where: n => (n === 'gong' ? G.where() : n === 'cannon' ? K.where() : V.where(n) || S.where(n)), dispose() { N.dispose(); V.dispose(); D.dispose(); G.dispose(); K.dispose(); H.dispose(); S.dispose(); },
