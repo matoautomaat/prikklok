@@ -38,5 +38,5 @@ export function bot(s, i) { // three or four pearls, then home; sometimes it wan
     else { let best = null, v = -1e9; for (const q of s.q) { if (q[5] === i) continue; const k = (q[4] ? 5 : 0) - (q[5] >= 0 ? 6 : 0) - hypot(q[0] - p.x, q[1] - p.z) + between(s, 0, 4); if (k > v) { v = k; best = q; } } m[0] = best ? best[0] : between(s, -4, 4); m[1] = best ? best[1] : between(s, -4, 4); m[2] = s.t + 18 + Math.round(rnd(s) * 24); }
   }
   let tap = false; if (!p.c && rnd(s) < 0.09) { let k = 0; for (const q of s.q) if (q[5] !== i && s.t >= q[6] && hypot(q[0] - p.x, q[1] - p.z) < PULL) k += q[5] >= 0 ? 0.7 : 1; tap = k >= 2; }
-  const [x, y] = toward(p, m[0], m[1], 0.8); return { x, y, tap };
+  const [x, y] = toward(p, m[0], m[1], 0.95); return { x, y, tap };
 }

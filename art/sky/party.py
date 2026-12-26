@@ -354,7 +354,7 @@ def ic_tile(p):
 ICON = [('steamer', ic_steamer, hue('#e2472f'), None), ('pond', ic_leaf, hue('#2f8fb8'), None), ('fizz', ic_lantern, hue('#3b4f9a'), None), ('sleep', ic_sleep, hue('#3a5fa8'), None), ('wok', ic_wok, hue('#ffb93a'), None), ('cloud', ic_cloud, hue('#4aa8e8'), None),
         ('photo', ic_camera, hue('#f58fa8'), None), ('count', ic_chicken, hue('#46a860'), None), ('pearl', ic_magnet, hue('#7a4fa8'), None), ('ride', ic_ride, hue('#f0a03a'), None), ('night', ic_torch, hue('#2c3566'), None), ('tiles', ic_tile, hue('#d9503f'), None)]
 # where the gates stand in the park, from the middle of the square (0, 0, 26): x, z, and the point they look at. Two arms beside the roads; the street, the four roads, both stands and the bell show stay free
-GATE = [(-13.4, 23.5), (-13.2, 14.4), (-15.2, 7.4), (-27.2, -3.8), (-21.2, -14.4), (-12.8, -13.8), (12.8, -13.8), (21.2, -14.4), (25.0, -3.2), (15.2, 8.3), (13.2, 14.4), (13.4, 23.5)]
+GATE = [(-13.4, 23.5), (-13.2, 14.4), (-15.2, 7.4), (-27.2, -3.8), (-21.2, -14.4), (-12.8, -13.8), (15.8, -14.0), (23.6, -16.2), (25.0, -3.2), (15.2, 8.3), (13.2, 14.4), (13.4, 23.5)]
 LOOK = [(-4, 34), (-3, 26), (-2, 18), (0, 4), (-4, 12), (-1, 8), (1, 8), (4, 12), (0, 4), (2, 18), (3, 26), (4, 34)]
 def gateyaw(i): (x, z), (a, b) = GATE[i], LOOK[i]; return math.atan2(a - x, b - z)
 def gate(p, i): # 3.2 wide, 3.7 high, open 2.4 wide and 2.1 high; faces +z
@@ -368,7 +368,7 @@ def gate(p, i): # 3.2 wide, 3.7 high, open 2.4 wide and 2.1 high; faces +z
     with p.at(0, 2.86, .02):
         with p.at(rx=PI / 2): p.lathe([(0, .142), (.87, .142)], 24 if p.lo else 18, 'lamp', b=0, tint=bg * .62); p.lathe([(.86, .14), (.90, .21, 'plaster', {'tint': GOLD}), (.99, .17, 'plaster', {'tint': GOLD}), (1.01, 0, 'plaster', {'tint': GOLD * .9}), (.99, -.14, 'plaster', {'tint': GOLD * .8}), (0, -.14, 'plaster', {'tint': bg})], 24 if p.lo else 18, 'plaster', b=0, soft=40, tint=1.)
         with p.at(0, 0, .12, k=.86): pic(p)
-STAGE, WHEEL = (0, -7.0), (0, 4.1, -13.0)      # in the same measure: the stage's middle; the wheel's hub
+STAGE, WHEEL = (6.5, -7.0), (6.5, 4.1, -13.0)      # in the same measure: the stage's middle; the wheel's hub
 def pointer(p, x, y, z): p.put('plaster', [(x - .34, y + .62, z), (x + .34, y + .62, z), (x, y - .12, z)], [(0, 0, 1)] * 3, uv('plaster', [.1, .15, .12], [.1, .1, .3]), BASE * WHITE * np.ones((3, 3)), [[0, 2, 1]])
 @part('plaza', reach=1.2)
 def pt_plaza(p): # everything that stands still: gates, stage, the wheel's stand, drums to sit on, poles with lanterns. Put its origin on the middle of the square, foot y 0
@@ -382,12 +382,12 @@ def pt_plaza(p): # everything that stands still: gates, stage, the wheel's stand
             a = PI / 4 + k * PI / 2; p.put('plaster', [(cos(a - .22) * 1.2, .372, sin(a - .22) * 1.2), (cos(a + .22) * 1.2, .372, sin(a + .22) * 1.2), (cos(a) * 2.8, .372, sin(a) * 2.8)], [(0, 1, 0)] * 3, uv('plaster', [.1, .15, .12], [.1, .1, .3]), BASE * P4[k] * np.ones((3, 3)), [[0, 1, 2]])
         for k in range(12 if p.lo else 16): a = k * TAU / (12 if p.lo else 16); blob(p, (cos(a) * 6.02, .27, sin(a) * 6.02), (.10, .09, .10), (GOLD, WHITE)[k % 2], 6, 'lamp', 4) # lamps round the edge
     x, y, z = WHEEL
-    for s in (-1, 1): pole(p, (s * 2.1, 0, z - .55), (s * .25, y + .1, z - .45), .20, 'plaster', 8, tint=RED); p.box((s * 2.1, .16, z - .5), (.9, .32, 1.3), 'plaster', b=.06, tint=GOLD)
-    p.sweep([(sin(a) * 3.75, y + cos(a) * 3.75, z - .5) for a in np.linspace(-.5, .5, 5)], [(-.13, -.1), (.13, -.1), (.13, .1), (-.13, .1)], 'plaster', soft=40, tint=RED); pole(p, (0, y, z - .5), (0, y + 3.75, z - .5), .13, 'plaster', 6, tint=RED); p.box((0, y + 3.72, z - .1), (.24, .24, .9), 'plaster', b=.04, tint=RED); pointer(p, 0, y + 3.2, z + .42)
+    for s in (-1, 1): pole(p, (x + s * 2.1, 0, z - .55), (x + s * .25, y + .1, z - .45), .20, 'plaster', 8, tint=RED); p.box((x + s * 2.1, .16, z - .5), (.9, .32, 1.3), 'plaster', b=.06, tint=GOLD)
+    p.sweep([(x + sin(a) * 3.75, y + cos(a) * 3.75, z - .5) for a in np.linspace(-.5, .5, 5)], [(-.13, -.1), (.13, -.1), (.13, .1), (-.13, .1)], 'plaster', soft=40, tint=RED); pole(p, (x, y, z - .5), (x, y + 3.75, z - .5), .13, 'plaster', 6, tint=RED); p.box((x, y + 3.72, z - .1), (.24, .24, .9), 'plaster', b=.04, tint=RED); pointer(p, x, y + 3.2, z + .42)
     for s in (-1, 1): # poles with lanterns to the wheel, drums for who looks on
-        pole(p, (s * 7.6, 0, -10.6), (s * 7.6, 5.0, -10.6), .12, 'plaster', 7, tint=RED); blob(p, (s * 7.6, 5.12, -10.6), (.22, .22, .22), GOLD, 7, n=4); garland(p, (s * 7.6, 4.9, -10.6), (s * 1.7, y + 3.3, z - .45), 3, .6, .36)
-        for i, (a, c) in enumerate(((-.10, P4[0]), (.17, P4[1]), (.44, P4[2]))):
-            with p.at(s * cos(a) * 8.0, 0, STAGE[1] + sin(a) * 8.0): p.lathe([(0, .55), (.40, .55, 'plaster', {'tint': CREAM}), (.46, .50), (.52, .28), (.46, .06), (.40, 0)], 18 if p.lo else 10, 'plaster', b=0, soft=60, tint=c)
+        pole(p, (x + s * 4.1, 0, z - .6), (x + s * 4.1, 5.0, z - .6), .12, 'plaster', 7, tint=RED); blob(p, (x + s * 4.1, 5.12, z - .6), (.22, .22, .22), GOLD, 7, n=4); garland(p, (x + s * 4.1, 4.9, z - .6), (x + s * 1.7, y + 3.3, z - .6), 2, .3, .32)
+    for i, a in enumerate((-.42, -.66, -.90)):
+        with p.at(STAGE[0] + cos(a) * 7.4, 0, STAGE[1] + sin(a) * 7.4): p.lathe([(0, .55), (.40, .55, 'plaster', {'tint': CREAM}), (.46, .50), (.52, .28), (.46, .06), (.40, 0)], 18 if p.lo else 10, 'plaster', b=0, soft=60, tint=P4[i])
     for i in range(6, 12):
         with p.at(GATE[i][0], 0, GATE[i][1], ry=gateyaw(i)): gate(p, i)
 @part('plaza', lo=False, reach=.8)

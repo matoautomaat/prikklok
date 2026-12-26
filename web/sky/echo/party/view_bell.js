@@ -9,7 +9,7 @@ export function create(St, env) {
   const beast = [-1, 1].map(side => { const g = new THREE.Group(); g.position.set(side * (END + 0.85), 1, 0); g.rotation.y = -side * 0.5; St.root.add(g); for (const n of ['pt_roll_ball', 'pt_roll_head']) for (const m of St.put(n, [[0, 0, 0]], { lo: env.low, cast: true, to: g })) m.frustumCulled = false; return g; });
   let gold = 0;
   return {
-    box: { x: 7.4, back: -3.2, front: 2.6, high: 3.9 }, tilt: 0.42, above: 2.1,
+    box: { x: 7.4, back: -3.2, front: 2.6, high: 3.9 }, tilt: 0.42, tall: 0.5, above: 2.1,
     draw(s, t, dt, act) {
       const back = s.t - t, a = s.a - s.v * back, w = a * Math.PI * 2; rope.rotation.x = w; gold += ((s.g ? 1 : 0) - gold) * Math.min(1, dt * 12); mat.color.set(s.g ? '#ffd23c' : '#e8452f'); rope.scale.set(1, 1 + gold * 0.02, 1);
       const y = MID - Math.cos(w) * WIDE; shade.position.z = -Math.sin(w) * WIDE; shade.material.opacity = 0.34 * Math.max(0.15, 1 - y / 3.8); shade.scale.z = 1 + y * 0.6;

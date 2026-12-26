@@ -29,6 +29,6 @@ export function step(s, I) {
   if (s.t >= s.end) s.over = 1;
 }
 export function bot(s, i) { // looks when the rope will be there, and is wrong by a step or three; a sudden change fools it more
-  const m = s.b[i]; if (m[0] !== s.k + 1 && s.a > 0.5) { m[0] = s.k + 1; const wrong = s.v > 1 / 30 ? 6.4 : 5; m[1] = AIR / 2 + between(s, -wrong, wrong) + (rnd(s) < 0.15 ? between(s, -8, 8) : 0); m[2] = 1; }
+  const m = s.b[i]; if (m[0] !== s.k + 1 && s.a > 0.5) { m[0] = s.k + 1; const wrong = s.v > 1 / 30 ? 6.4 : 5; m[1] = AIR / 2 + 3.5 + between(s, -wrong, wrong) + (rnd(s) < 0.15 ? between(s, -8, 8) : 0); m[2] = 1; }
   const tap = m[2] === 1 && s.a > 0.5 && (1 - s.a) / s.v <= m[1]; if (tap) m[2] = 0; return { x: 0, y: 0, tap };
 }

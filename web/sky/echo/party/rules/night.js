@@ -4,7 +4,7 @@
 import { HZ, base, rnd, between, emit, walk, crash, hypot, max, min, places as rank } from './kit.js';
 export const POST = [[-9.2, -6.2], [-7, -6.2], [-4.8, -6.2], [-2.4, -6.2], [0, -6.2], [2.4, -6.2], [4.8, -6.2], [7, -6.2], [9.2, -6.2], [-9.2, -4], [9.2, -4], [-9.2, -1.8], [9.2, -1.8], [-9.2, 1.8], [9.2, 1.8], [-9.2, 4], [9.2, 4], [-9.2, 6.2], [-7, 6.2], [-4.8, 6.2], [-2.4, 6.2], [0, 6.2], [2.4, 6.2], [4.8, 6.2], [7, 6.2], [9.2, 6.2], [-6.4, -1.4], [-6.2, 1.2], [6.4, 1.4], [6.2, -1.2], [-3.8, -3.6], [3.8, 3.6], [-3.8, 2.4], [3.8, -2.4], [-1.9, -2.6], [1.9, 2.6], [-1.9, 2.6], [1.9, -2.6], [-4.9, 0.2], [4.9, -0.2]];
 export const HEDGE = [[-6.6, -3.6, 3.4, 0.9], [6.6, -3.6, 3.4, 0.9], [-6.6, 3.4, 3.4, 0.9], [6.6, 3.4, 3.4, 0.9], [-3.4, -1, 0.9, 3], [3.4, 1, 0.9, 3], [0, -4.4, 3.2, 0.9], [0, 4.4, 3.2, 0.9], [-8, 0, 0.9, 2.4], [8, 0, 0.9, 2.4]]; // x, z, wide, deep: the same as the model (docs/party/places.json)
-export const FULL = 3, GUST = 9, WARN = 45, WIDE = 1.5, X = 9.75, Z = 6.85;
+export const FULL = 3, GUST = 8, WARN = 45, WIDE = 1.5, X = 9.75, Z = 6.85;
 const REACH = 1.15, BURST = 3.6, HEARTH = 2.15, BODY = 0.38, WINDS = [5,10,15,20,25,30,35,40];
 export const secs = 45, hands = 'stick';
 export const lit = s => { let n = 0; for (const v of s.l) if (v) n++; return n; };
@@ -38,5 +38,5 @@ export function bot(s, i) { // each looks after his own side first; no fire left
   const p = s.p[i], m = s.b[i];
   if (s.t >= m[2] || s.f[i] && m[0] >= 0 && s.l[m[0]] || !s.f[i] && m[0] >= 0) { let best = -1, v = 1e9; if (s.f[i]) for (let k = 0; k < POST.length; k++) if (!s.l[k]) { const q = POST[k], c = hypot(q[0] - p.x, q[1] - p.z) + between(s, 0, 2.6) + (s.p.some((o, j) => j !== i && s.b[j][0] === k) ? 5 : 0); if (c < v) { v = c; best = k; } } m[0] = best; m[2] = s.t + 60; }
   const q = m[0] >= 0 ? POST[m[0]] : [0, 0], [x, z] = way(p, q[0], q[1]), dx = x - p.x, dz = z - p.z, d = hypot(dx, dz) || 1; let near = 0; for (let k = 0; k < POST.length; k++) if (!s.l[k] && hypot(POST[k][0] - p.x, POST[k][1] - p.z) < BURST) near++;
-  return { x: dx / d * 0.7, y: dz / d * 0.7, tap: s.f[i] > 0 && near >= s.f[i] && s.f[i] < 3 && rnd(s) < 0.05 };
+  return { x: dx / d * 0.92, y: dz / d * 0.92, tap: s.f[i] > 0 && near >= s.f[i] && s.f[i] < 3 && rnd(s) < 0.05 };
 }
