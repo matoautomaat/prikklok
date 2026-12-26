@@ -10,7 +10,7 @@ import { TICKET } from './profile_open.js';
 
 const FRESH = 110000, SPARE = 4000, EACH = 5000, KEEP = 3; // so old it is asked anew; so long before its end it no longer begins a fight; one question per home per 5 s; so many homes
 export function createTickets({ store, land, map, me, old = () => {}, clock = () => performance.now() }) {
-  const homes = new Map(), waiting = new Set(); let failed = 0, outdated = false; // outdated: this page is older than the service
+  const homes = new Map(), waiting = new Set(), spent = new Set(); let failed = 0, outdated = false; // outdated: this page is older than the service
   const age = (t, now) => now - t.at;
   const good = (h, ids, now, max) => h?.ticket && h.ticket.me === me() && age(h.ticket, now) < max && ids.every(id => h.ticket.ids.includes(id)) ? h.ticket : null;
   function want(home, ids, now) {
@@ -22,6 +22,9 @@ export function createTickets({ store, land, map, me, old = () => {}, clock = ()
     h.next = clock() + EACH; const mine = me();
     h.asking = store.do('hunt', { ready: true, land, version: HUNT_VERSION, map, ids: ids.slice(0, ids[0].startsWith('keep.') ? 8 : 5) }).then(a => {
       if (!a?.ready || a.setup?.version !== HUNT_VERSION || a.setup.map !== map) throw Object.assign(new Error('old'), { code: 'old' });
+      // The service gives the same ticket to the same question for a minute. Asked twice, the second answer can come when the fight already runs on it: a win after
+      // a loss was then sent under the ticket of that loss, and did not count. One ticket is one fight.
+      if (spent.has(a.hunt)) { h.no = ''; h.next = clock() + 1500; return; }
       h.ticket = { hunt: a.hunt, at: a.at, setup: a.setup, charge: a.charge, me: mine, ids: a.setup.animals.map(w => w.id) };
       h.no = ''; outdated = false;
     }).catch(e => { h.no = e?.code || 'network'; /* GIANT: why not */ if (e?.code === 'old') { outdated = true; failed = clock() + 60000; old(); } else if (e?.code === 'locked') failed = clock() + 60000; })
@@ -30,7 +33,7 @@ export function createTickets({ store, land, map, me, old = () => {}, clock = ()
   const get = (ids, now) => { for (const h of homes.values()) { const t = good(h, ids, now, TICKET - SPARE); if (t) return t; } return null; };
   return {
     want, get, why: home => outdated ? 'old' : homes.get(home)?.no || '', // GIANT
-    used(t) { for (const h of homes.values()) if (h.ticket === t) { h.ticket = null; h.next = 0; } },
+    used(t) { spent.add(t.hunt); if (spent.size > 40) spent.delete(spent.values().next().value); for (const h of homes.values()) if (h.ticket && h.ticket.hunt === t.hunt) { h.ticket = null; h.next = 0; } },
     soon: (ids, ms, now = store.now) => new Promise(done => {
       const look = () => { const t = get(ids, now()); if (t) end(t); }, end = t => { clearTimeout(timer); waiting.delete(look); done(t); }, timer = setTimeout(() => end(null), ms);
       waiting.add(look); look();
