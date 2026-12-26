@@ -35,7 +35,7 @@ export const MORE = [
   { id: 54, class: 'medium', opens: 7, element: 'light', name: ['Twin Star', '双影星'],
     text: ['You and your double of light carry a turning star to your target. It bursts wide.', '你与光之分身托着旋转的星冲向目标，星光炸开。'],
     ranks: [['2.6 m wide, 3 animals', '2.6 米，3 只'], ['2.9 m, 4 animals', '2.9 米，4 只'], ['3.2 m, 5 animals', '3.2 米，5 只'], ['3.6 m, 6 animals', '3.6 米，6 只']],
-    numbers: { wind: 30, busy: 70, breaks: .1, reach: [8, 9, 10, 11], run: 26, blast: [2.6, 2.9, 3.2, 3.6], power: [70, 73, 76, 80], targets: [3, 4, 5, 6], others: .75, down: .9 } },
+    numbers: { wind: 28, busy: 66, breaks: .1, reach: [8, 9, 10, 11], run: 26, blast: [2.6, 2.9, 3.2, 3.6], power: [88, 91, 95, 99], targets: [3, 4, 5, 6], others: .75, down: .9 } },
   { id: 55, class: 'ultimate', opens: 6, element: 'light', name: ['Mirror Self', '镜中我'], // combat/rt_does_mirror.js
     text: ['Ultimate. Somebody who looks exactly like you steps out of a mirror and fights beside you. The copy repeats your spells at half strength, never an ultimate, until its light is spent.', '终极：一个和你一模一样的分身走出镜子，与你并肩作战，以一半威力重复你的法术，但不会重复终极技，直到光芒耗尽。'],
     ranks: [['17 s', '17 秒'], ['20 s', '20 秒'], ['23 s', '23 秒'], ['26 s', '26 秒']],
@@ -52,4 +52,8 @@ export const MORE = [
     text: ['Ultimate. A hand sign turns the sky black and wakes a storm dragon above you. Bring your arm down and it strikes everyone at once.', '终极：结印之后，天色骤黑，雷龙在云中睁眼。挥臂落下，天雷同时劈中所有敌人。'],
     ranks: [['12 m around, 10 animals', '12 米，10 只'], ['13 m, 12 animals', '13 米，12 只'], ['14 m, 14 animals', '14 米，14 只'], ['15 m, 16 animals', '15 米，16 只']],
     numbers: { wind: 8, busy: 288, free: 182, breaks: 0, whole: true, around: true, reach: [12, 13, 14, 15], quiet: 156, strike: 177, stun: .9, every: 14, beats: 3, after: [7, 7.4, 7.8, 8.3], power: [166, 176, 187, 199], targets: [10, 12, 14, 16] } },
+  { id: 59, class: 'ultimate', opens: 7, element: 'physical', name: ['Iron Courier', '铁甲快递'], // combat/rt_does_courier.js
+    text: ['Ultimate. You whistle and an old delivery truck races in, stands up as a lion of iron and fights beside you with its cannon.', '终极：一声口哨，老旧的送货车疾驰而来，变身为钢铁狮卫，用巨炮与你并肩作战。'],
+    ranks: [['12 s, 2.5 m blast', '12 秒，爆炸 2.5 米'], ['13.5 s, 2.6 m', '13.5 秒，2.6 米'], ['15 s, 2.7 m', '15 秒，2.7 米'], ['16.5 s, 2.8 m', '16.5 秒，2.8 米']],
+    numbers: { wind: 8, busy: 212, free: 204, breaks: 0, whole: true, around: true, reach: 12, in: 24, post: 72, up: 156, roar: 168, loud: 7, rush: 10, shout: 6, lasts: [720, 810, 900, 990], every: 90, power: 13.5, blast: [2.5, 2.6, 2.7, 2.8], targets: [5, 6, 7, 8], feet: 2.6, stamp: 24, again: 240, tread: 14 } },
 ];

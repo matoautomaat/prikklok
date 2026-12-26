@@ -29,6 +29,11 @@ const SIDES = 24, WAY = 2 * PI / SIDES, DOWN = .36; // places round you of which
 const size = e => { const s = BY_ID[e.species]?.stages[0]; return s ? { w: s.r * GROWN, h: s.size * GROWN } : e.boss ? { w: 1.7, h: 3.6 } : { w: .4, h: .8 }; };
 
 // How much of the animal is behind you (0..1), seen from the eye. Two upright shapes, so it goes from one to the other without steps.
+// COURIER: how much a big helper (59 Iron Courier: q, r wide, h tall) stands between the eye and p, 0..1.
+export function between(eye, p, q, r = 1.5, h = 4.4) {
+  const x = p.x - eye.x, z = p.z - eye.z, l = x * x + z * z || 1, u = ((q.x - eye.x) * x + (q.z - eye.z) * z) / l; if (u > .97 || u < -.25) return 0;
+  const k = max(0, u), off = hypot(eye.x + x * k - q.x, eye.z + z * k - q.z), y = eye.y + (p.y + 1 - eye.y) * k - q.y; return clamp((r + .6 - off) / .8, 0, 1) * clamp((h + .5 - y) / .8, 0, 1);
+}
 export function covered(eye, me, e, w, h) {
   const ax = e.x - eye.x, az = e.z - eye.z, a = hypot(ax, az), bx = me.x - eye.x, bz = me.z - eye.z, b = hypot(bx, bz); if (b >= a || b < .2) return 0;
   const side = (ax * bz - az * bx) / a, along = (ax * bx + az * bz) / a; if (along <= .1) return 0;
@@ -75,6 +80,7 @@ export function createFightLens({ C, cam, camera, view }) {
       spot(o, me, q.x, q.y + h * .5, q.z, at); const gone = max(over(at.x, .5, .95), at.y > 0 ? over(at.y, .72, .95) : over(at.y, .6, .9), s.touch ? (camera.aspect >= .85 ? .6 : main || hot ? LENS.under : .3) * thumbs(at.x, at.y, camera.aspect < .85) : 0);
       sum += w * gone; if (main || hot) lost = max(lost, gone); else other = max(other, gone); if (!calm) sum += w * max(0, covered(eye, me, q, wide, h) - .08);
     }
+    const c = s.F.hero?.courier?.p; if (c && !(own > 0)) { sum += 2.6 * between(eye, me, c) + (e ? 1.6 * between(eye, e, c) : 0); spot(o, me, c.x, c.y + 2.4, c.z, at); sum += .3 * over(at.x, .7, 1.2); } // COURIER: the lens goes where the machine is not in the way, and still in the picture
     price.lost = lost; price.other = other; return sum;
   }
   function begin(wait = 0) { begun = false; first = wait; view.steep = LENS.steep; view.slide = 0; }
