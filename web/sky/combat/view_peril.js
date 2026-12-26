@@ -5,6 +5,7 @@
 import { offGap } from './rt_space.js';
 import { great, yardOf } from './rt_peril.js';
 import { root, sound, swinging } from './view_autumn.js'; // AUTUMN
+import { floors, ours } from './view_mountain.js'; // MOUNTAIN
 const { sin, cos, PI, min, max, floor, sqrt, abs } = Math, TAU = PI * 2;
 const HOT = { fire: [0xff5a14, 0xffc24a, 0xfff3c4], lightning: [0x2f7dff, 0x8fdcff, 0xf2fbff], poison: [0x7cc832, 0xc9f25a, 0xfcffd2], physical: [0xb5622c, 0xf2a93b, 0xffe9b8] }, of = s => HOT[s.element] || HOT.fire, FREE = 0xb8ffd9;
 const warm = c => c.element === 'physical' ? 'fire' : c.element; // AUTUMN: the light of leaves
@@ -22,6 +23,7 @@ export function createPerils(K, look, others = false) { // others: a friend's fi
   // The floor that burns or crackles: it dies down in its last second
   function lying(s) {
     if (s.id === 'cloud') return cloud(s); if (s.id === 'swing') return swinging(K, s); // AUTUMN
+    if (floors(K, s)) return; // MOUNTAIN
     if (!s.started) return;
     const col = of(s), k = min(1, (s.at + s.life - s.t) * 1.4) * min(1, (s.t - s.at) * 5 + .3), y = K.ground(s.x, s.z, s.y) + .04, fire = s.element !== 'lightning', el = s.element; if (k <= 0) return; // venom stands like small flames, in its own colour
     if (s.kind === 'ring') { // a wall of fire along the edge, two rows deep
@@ -59,7 +61,7 @@ export function createPerils(K, look, others = false) { // others: a friend's fi
   }
   // The great burst: a wall of fire runs outwards over everything that was not free.
   function wave(o, dt) {
-    o.t += dt; if (o.id === 'knell') return sound(K, o, b => o.s.gap && abs(offGap(o.s.gap, b)) <= o.s.gap.angle / 2); // AUTUMN
+    o.t += dt; if (ours(o.id)) return; /* MOUNTAIN: drawn there */ if (o.id === 'knell') return sound(K, o, b => o.s.gap && abs(offGap(o.s.gap, b)) <= o.s.gap.angle / 2); // AUTUMN
     const s = o.s, f = o.t / o.life, a = 1 - f * f, from = s.inner || 1.5, R = from + ((s.range < 18 ? s.range : 18.5) - from) * (1 - (1 - f) * (1 - f)), n = K.low ? 34 : 56, y = K.ground(s.x, s.z, s.y);
     for (let i = 0; i < n; i++) { const b = i * TAU / n; if (s.gap && abs(offGap(s.gap, b)) <= s.gap.angle / 2) continue; for (const d of K.low ? [0] : [0, 2.6]) { const l = R - d; if (l < from) continue; const x = s.x + sin(b) * l, z = s.z + cos(b) * l; tongue(x, y, z, (3.6 - d * .5) * a + .4, .5 + l * .22, i, a, s.element); } }
   }
@@ -71,7 +73,7 @@ export function createPerils(K, look, others = false) { // others: a friend's fi
     frame(F, dt, beast) {
       for (const s of F.warnings || []) if (s.lies) { if (others) edge(s, s.started ? of(s)[1] : 0xff6a3c, s.started ? .7 : .35 + .4 * s.progress); lying(s); }
       for (const e of F.enemies) {
-        const c = e.cue; if (!(e.hp > 0) || !c || c.move !== 'burst' && c.move !== 'star') continue; const s = c.marks.find(m => c.t < m.at) || c.marks[0], g = s?.gap || c.gap; if (!s) continue; // AUTUMN: it may come twice
+        const c = e.cue; if (!(e.hp > 0) || !c || c.move !== 'burst' && c.move !== 'star') continue; const s = c.marks.find(m => c.t < m.at) || c.marks[0], g = s?.gap || (s?.wait ? null : c.gap); /* MOUNTAIN: what comes later may have no free way */ if (!s) continue; // AUTUMN: it may come twice
         if (g?.n && !others) free(e, g, c.t < s.at ? .9 * smooth((c.t - (s.wait || 0)) * 3) : c.move === 'star' ? .9 : 0);
         if (c.t < c.duration) gather(e, c, beast(e)); else if (c.move === 'star' && g) star(e, s);
       }

@@ -29,6 +29,7 @@ export function heading(yaw, x, z, o) { const fx = Math.sin(yaw), fz = Math.cos(
 
 // A spring that never overshoots, exact for any length of step. w: how quick.
 export const spring = x => ({ x, v: 0 });
+const slip = (v, most) => Math.max(-most, Math.min(most, v));
 export function follow1(s, to, w, dt) { const d = s.x - to, b = s.v + w * d, e = Math.exp(-w * dt); s.x = to + (d + b * dt) * e; s.v = (s.v - b * w * dt) * e; return s.x; }
 
 // ------------------------------------------------------------ what is in the way
@@ -177,7 +178,7 @@ export function createCamera(camera) {
     const x = follow1(S.x, p.x + (p.vx || 0) * lag, w, dt), z = follow1(S.z, p.z + (p.vz || 0) * lag, w, dt), sink = follow1(S.sink, snap ? 0 : air ? clamp((cam.base - was) / dt, C?.fall ? -20 : -14, 12) * (cam.base < was ? 0.2 : 0.15) : Math.min(0, clamp((cam.base - was) / dt, -12, 0) * 0.13), 9, dt), y = follow1(S.y, cam.base + sink, p.breeze || tight ? 16 : cam.view?.room ? 14 : S.y.x > cam.base + 1.2 || S.y.x < cam.base - 1.2 ? 9 : 5.5, dt); // in a fall, in steam and off a drum it goes along sooner
     let yw = follow1(S.yaw, S.yaw.x + turn(cam.yaw - S.yaw.x), 26, dt); // the short way round
     const pi = follow1(S.pitch, cam.pitch, 22, dt), ti = follow1(S.tilt, tilt, 3.2, dt), fov = follow1(S.fov, F.fov + fast * 4, 2.6, dt); let want = follow1(S.dist, cam.view?.dist ?? F.dist * cam.zoom + fast * (1.1 - cam.indoors) - (friend ? 2 - cam.indoors * 1.4 : open ? 0.5 : 0) * Math.min(1, cam.zoom), friend ? 1.9 : 2.6, dt);
-    let pitch = pi - (cam.sky || S.sky.x ? follow1(S.sky, cam.sky || 0, 2.4, dt) : 0) + ti * (1 - clamp((pi - 0.5) / 0.4, 0, 1)); const ahead = C?.fall ? clamp((S.free.x - 1.8) / 4, 0, 1) : 1; let X = x + lx * ahead, Z = z + lz * ahead, gaze = 0; /* the sky castle: with a tower close behind the lens it does not look ahead of you, or you would be out of the picture */ const park = !cam.view && C?.park;
+    let pitch = pi - (cam.sky || S.sky.x ? follow1(S.sky, cam.sky || 0, 2.4, dt) : 0) + ti * (1 - clamp((pi - 0.5) / 0.4, 0, 1)); const ahead = C?.fall || cam.view?.slim ? clamp((S.free.x - 1.8) / 4, 0, 1) : 1; /* also beside a giant in an upright picture */ let X = x + lx * ahead, Z = z + lz * ahead, gaze = 0; /* the sky castle: with a tower close behind the lens it does not look ahead of you, or you would be out of the picture */ const park = !cam.view && C?.park;
     const walls = cam.walls || park?.lens, indoors = cam.indoors;
     // Looking along the boulevard, leave room for the arch and the palace.
     // Fade back to the usual framing on side streets and near a wall.
@@ -231,7 +232,7 @@ export function createCamera(camera) {
       if (Math.abs(cam.dip) + Math.abs(cam.dipV) < 1e-5) cam.dip = cam.dipV = 0;
     }
     const skyRoom = vista * smooth(clamp((want-3)/3,0,1));
-    take(dt, X, y, Z, yw, pitch, want, fov + (park && camera.aspect >= .85 ? 9 : 0), follow1(S.slide, cam.view?.slide || 0, 8, dt), /* a group: a little aside (combat/fight_lens.js); softly back when you walk away */ F.up, F.look + skyRoom * .43 + (cam.view?.look || 0), /* GIANT: look up along something high (combat/view_giant_cam.js) */ 0, gaze, walls ? indoors : 0);
+    take(dt, X, y, Z, yw, pitch, want, fov + (park && camera.aspect >= .85 ? 9 : 0), slip(follow1(S.slide, cam.view?.slide || 0, 8, dt), want * (cam.view?.slim || 99)), /* never more than fits at this distance (combat/view_giant_cam.js) */ /* a group: a little aside (combat/fight_lens.js); softly back when you walk away */ F.up, F.look + skyRoom * .43 + (cam.view?.look || 0), /* GIANT: look up along something high (combat/view_giant_cam.js) */ 0, gaze, walls ? indoors : 0);
     const avenue = C?.park && !cam.view
       ? smooth(clamp(Math.min(p.z - 62, 211 - p.z, 14 - Math.abs(p.x)) / 4, 0, 1))
       : 0;

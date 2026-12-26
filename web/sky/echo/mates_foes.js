@@ -153,7 +153,7 @@ export function createFoes({ w, C, me, crowd = () => null, wild = () => null, la
   }
 
   // PERIL: the floor that burns in his fight and the great blow of his giant, as he sees them; nothing of it is meant for you.
-  function perils() { const o = { warnings: [], enemies: [] }; for (const S of all.values()) for (const q of S.L) if (q.giant && q.seen && !q.dead && !q.over && q.B?.body) { if (q.E.lies) o.warnings.push(...q.E.lies); o.enemies.push(q.E); } return o; }
+  function perils() { const o = { warnings: [], enemies: [] }; for (const S of all.values()) for (const q of S.L) if (q.giant && q.seen && !q.dead && !q.over && q.B?.body) { if (q.E.lies) for (const s of q.E.lies) { s.who = q.id; /* MOUNTAIN: whose floor */ o.warnings.push(s); } o.enemies.push(q.E); } return o; }
 
   // Two bars on one spot of the screen say nothing: the one further away goes up, until both can be read.
   function apart(dt) {
