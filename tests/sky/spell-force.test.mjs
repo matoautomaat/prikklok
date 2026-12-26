@@ -40,6 +40,6 @@ test('an animal of your own level: a real fight you win, and it costs you someth
 });
 
 test('the picture grows with the spell: a cut is no great thing, an ultimate the greatest', () => { const hit = (skill, tier, amount) => ({ type: 'hit', skill, tier, amount, to: { max: 100 } });
-  assert.equal(greatOf(hit(0, 'heavy', 100)), 0); assert.equal(greatOf(hit(1, 'spell', 15)), 0); assert.equal(greatOf(hit(54, 'spell', 20)), 1); assert.equal(greatOf(hit(8, 'spell', 60)), 2);
+  assert.equal(greatOf(hit(0, 'heavy', 100)), 0); assert.equal(greatOf(hit(1, 'spell', 15)), 0); assert.equal(greatOf(hit(54, 'spell', 20)), 1); assert.equal(greatOf(hit(8, 'spell', 60)), 2); assert.equal(greatOf({ ...hit(8, 'spell', 60), braced: true }), 2, 'also in the middle of its own blow');
   for (const k of ['still', 'push']) assert.ok(GREAT[2][k] > GREAT[1][k], k);
 });

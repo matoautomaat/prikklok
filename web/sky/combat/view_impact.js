@@ -37,7 +37,7 @@ export const WEIGH = {
   last:      { still: .11,  amp: 1.6, cut: 2.2,  push: .06, zoom: .06,  bits: 24, buzz: [40, 34, 70] },
 };
 const CRIT = { still: .02, amp: .14, push: .02, zoom: .008, bits: 3 };
-export const kindOf = e => e.answer && !e.braced && e.tier !== 'tick' ? 'answer' : e.broke ? 'interrupt' : e.braced ? 'braced' : WEIGH[e.tier] ? e.tier : e.heavy ? 'heavy' : e.combo ? 'light' : 'spell';
+export const kindOf = e => e.answer && !e.braced && e.tier !== 'tick' ? 'answer' : e.broke ? 'interrupt' : e.braced && !greatOf(e) ? 'braced' : WEIGH[e.tier] ? e.tier : e.heavy ? 'heavy' : e.combo ? 'light' : 'spell';
 export function weigh(kind, crit) {
   const w = WEIGH[kind]; if (!crit || kind === 'tick') return w;
   return { ...w, still: min(LONGEST, w.still + CRIT.still), amp: w.amp + CRIT.amp, push: min(PUSH, w.push + CRIT.push), zoom: w.zoom + CRIT.zoom, bits: w.bits + CRIT.bits };

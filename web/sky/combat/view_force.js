@@ -4,8 +4,9 @@
 import { classOf } from '../echo/rules/spells.js';
 const PART = { medium: .1, ultimate: .1, any: .35 }, GIANT = 5; // from this share of its life on; a giant has so many times as much
 // -> 0: an ordinary blow · 1: a strong one · 2: an ultimate that counts
+// Also when it holds on (braced: in the middle of its own blow): a giant is that half of the time, and a great spell is felt all the same.
 export function greatOf(e) {
-  if (e.type !== 'hit' || !e.skill || e.braced || e.gift || e.tier !== 'spell' && e.tier !== 'heavy' || !(e.to?.max > 0)) return 0;
+  if (e.type !== 'hit' || !e.skill || e.gift || e.tier !== 'spell' && e.tier !== 'heavy' || !(e.to?.max > 0)) return 0;
   const c = classOf(e.skill), part = e.amount / e.to.max * (e.to.boss ? GIANT : 1);
   return c === 'ultimate' && part >= PART.ultimate ? 2 : c === 'medium' && part >= PART.medium || part >= PART.any ? 1 : 0;
 }
