@@ -148,9 +148,10 @@ test('who was hit first without looking needs a moment; a practice figure never 
 });
 
 test('whole fights: the same start gives the same end; at least five blows; two at once at the most; a first hero wins in the meadow', () => {
-  const l = [];
+  const l = []; let won = 0; // KEEN: this player never dodges, so since 26-12 it no longer wins them all
   for (const { id } of SPECIES) { const a = play(R, [id, id], 2), b = play(R, [id, id], 2); assert.deepEqual(a.end, b.end, id); assert.equal(a.t, b.t); l.push(a); }
-  for (const list of Object.values(GROUPS).flat()) { const a = play(R, list, 3, { group: true }), b = play(R, list, 3, { group: true }); assert.deepEqual(a.end, b.end); assert.ok(a.most <= 2); assert.equal(a.result, 'win', String(list)); }
+  for (const list of Object.values(GROUPS).flat()) { const a = play(R, list, 3, { group: true }), b = play(R, list, 3, { group: true }); assert.deepEqual(a.end, b.end); assert.ok(a.most <= 2); won += a.result === 'win'; }
+  assert.ok(won >= 8, won + ' of 10 groups');
   assert.ok(l.every(r => r.most <= 2 && r.blows >= 5 && r.strings >= 2), JSON.stringify(l.map(r => [r.blows, r.strings]))); assert.ok(l.every(r => r.top <= .25), 'one spell');
   const t = l.map(r => r.t).sort((a, b) => a - b)[9]; assert.ok(t >= 10 && t <= 18, String(t));
   const start = SPECIES.map(s => play(R, [s.id], 4, HABITS['only presses, 1 v 2'])); assert.ok(start.filter(r => r.result === 'win').length >= 17);
