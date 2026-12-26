@@ -1,0 +1,84 @@
+// WOLKENTUIN, the snow quest: the film of 96 seconds in the game itself. Eira sings, and her hands pull a palace of ice out of the earth.
+// One clock: song.T. Camera, places, hands, light and air are functions of T alone; pose(T) puts everything in the state of T, from whatever state it comes.
+//   const F = createFilm(K, { castle, far, land, eira, pal, cover, song })     F.play({ again }) -> 'end' | 'skip'     F.update(dt)  after the figures, camera last
+//   F.pose(T)   F.release()  gives everybody back to himself   F.on  F.T  F.skip()  F.dispose()
+import { END, GROW, LIFT, LIT, LINES } from './cues.js';
+import { teach, keys, turnOf } from './moves.js';
+import { createAir } from './fx.js';
+const { sin, cos, min, max, abs, atan2, hypot, PI } = Math;
+const clamp = (v, a = 0, b = 1) => min(b, max(a, v)), ease = k => (k = clamp(k)) * k * (3 - 2 * k), mix = (a, b, k) => a + (b - a) * k, mix3 = (a, b, k) => a.map((v, i) => mix(v, b[i], k));
+export const discY = T => LIFT.y0 + (LIFT.y1 - LIFT.y0) * ease((T - LIFT.t0) / (LIFT.t1 - LIFT.t0));
+// along marks [T, x, y, z, yaw]; a mark with a sixth number is a cut: nobody walks to it
+function along(marks, T) { let i = 0; while (i < marks.length - 1 && T >= marks[i + 1][0]) i++; const a = marks[i], b = marks[i + 1]; if (!b || b[5]) return a.slice(1, 5); const k = ease((T - a[0]) / (b[0] - a[0])), turn = Math.atan2(sin(b[4] - a[4]), cos(b[4] - a[4])); return [mix(a[1], b[1], k), mix(a[2], b[2], k), mix(a[3], b[3], k), a[4] + turn * k]; }
+const HER = [[0, 0, 0, 21, .55], [11.6, 0, 0, 21, .55], [13.6, -.3, 0, 21, -1.2], [15, -.9, 0, 20.9, -1.5], [20, -5.6, 0, 19.2, -1.75], [22, -6.0, 0, 18.9, -.75], [24, -.6, 0, 18, 2.5, 1], [26.2, -.6, 0, 18, -2.9], [35, 0, 0, 17.4, PI], [36, 0, 0, 18.4, -1.15, 1], [36.6, 0, 0, 18.4, -1.15], [37.4, 0, 0, 18.4, 1.0], [38.4, 0, 0, 18.4, 1.0], [39.4, 0, 0, 18.4, .5], [46, 0, 0, 18.4, .3], [47.6, 0, 0, 18.4, .15], [48, 0, 0, 17, PI, 1], [54, 0, 4.2, 5.0, -.35, 1], [54.9, 0, 4.2, 4.5, -.5], [55.7, 0, 4.2, 3.9, -2.4], [59.1, -.35, 4.2, -1.5, 2.3], [59.9, -.35, 4.2, -1.5, 1.55], [62, -.35, 4.2, -1.5, 1.0], [66, -.35, 4.2, -1.5, .7], [72, -.35, 4.2, -1.5, .75], [77, -.35, 4.2, -1.5, .5], [78, -.35, 4.2, -1.5, .15], [82, -.35, 4.2, -1.5, .35], [88, -.35, 4.2, -1.3, .55], [92, 0, 4.2, 1.6, .05], [96, 0, 4.2, 1.6, .05]];
+const HIM = [[0, 1.3, 0, 14.75, .1], [12, 1.3, 0, 14.75, .1], [21, 1.3, 4.2, 8.1, -.2], [24, 1.3, 4.2, 7.4, 0], [36, 1.75, 0, 18.7, -.3, 1], [47.6, 1.75, 0, 18.7, .1], [48, 1.75, 0, 17.3, PI, 1], [54, 1.5, 4.2, 5.9, -2.6, 1], [58.6, .68, 4.2, -2.0, -.6], [60, .68, 4.2, -2.0, .6], [70, .68, 4.2, -2.0, -.6], [71, .68, 4.2, -2.0, -1.35], [77, .68, 4.2, -2.0, -1.2], [78, .68, 4.2, -2.0, .2], [90, .68, 4.2, -2.0, .4], [91, 7.6, 17.6, -6, PI / 2, 1], [92.6, 16, 13.2, -6, PI / 2], [93, 17.1, 13.1, -5.6, 0], [94.9, 17.1, .3, 14, 0], [95.95, 4.4, 0, 23.4, -1.3], [96, 4.4, 0, 23.4, -1.3]];
+const onDisc = (p, T) => { if (T >= LIFT.t0) p[1] += discY(T) - LIFT.y0; return p; };
+export const herAt = T => { const p = onDisc(along(HER, T), T); return p; };
+export const himAt = T => { const p = along(HIM, T); if (T >= 12 && T < 21) { const k = clamp((T - 12) / 8); p[1] = 4.2 * ease(k); p[2] = 14.75 - 6.65 * ease(k); } return T < 90.99 ? onDisc(p, T) : p; };
+export const YOU = [1.8, 0, 24.5, PI], NIGHT = T => ease(T / 3) * (1 - ease((T - 93) / 3));
+// ---- the shots: [from, to, still time inside, (k, T) => { e: eye, l: look, f: fov }]
+const poly = (l, k) => { const q = clamp(k) * (l.length - 1), i = min(l.length - 2, Math.floor(q)); return mix3(l[i], l[i + 1], q - i); }, head = (T, up = 1.45) => { const p = herAt(T); return [p[0], p[1] + up, p[2]]; }, SHAKE = [48, 49.5, 51];
+export const SHOTS = [
+  [0, 12, 9.4, k => ({ e: mix3([5.5, 2.1, 27.7], [2.6, 1.15, 23.6], ease(k * 1.12)), l: mix3([.3, .95, 21], [.12, .72, 21.05], ease(k * 1.2 - .1)), f: mix(40, 30, ease(k)) })],
+  [12, 24, 15.2, (k, T, tall) => { const h = head(T, 1.05), up = ease((T - 19.5) / 3); return { e: mix3([-6.2, .9, 23.2], [-10.2, 2.3, 19.6], ease(k)), l: mix3(h, [-1.2, 2.3, 11.8], (tall ? .4 : 1) * (.2 * ease((T - 14.5) / 3) + .12 * up)), f: 34 }; }],
+  [24, 36, 28, (k, T, tall) => ({ e: mix3([24, 9, 36], [15, 6, 29], ease(k)), l: tall ? [-.5, 4, 11] : [0, 5, 0], f: 46 })],
+  [36, 48, 42, k => ({ e: mix3([.3, 1.1, 26], [.7, 1.45, 24], ease(k)), l: mix3([0, 5.3, 6], [.1, 4.3, 6], ease(k)), f: mix(42, 39, ease(k)) })],
+  [48, 54, 51.4, (k, T) => { const s = SHAKE.reduce((a, t) => a + (T >= t && T < t + .35 ? .12 * (1 - (T - t) / .35) * sin((T - t) * 75) : 0), 0); return { e: mix3([-3, .9, 30], [-3.4, .8, 31.5], ease(k)), l: [0, 13, -4], f: 54, s }; }],
+  [54, 62, 60.6, (k, T) => { const q = clamp((T - 54) / 3), r = clamp((T - 57) / 5), a = ease(r) * 2.05, R = 6.52 - 2.1 * ease(r * 1.6); return { e: r > 0 ? [R * sin(a), 6.4 + .2 * r, -1.5 + R * cos(a)] : mix3([0, 6.2, 12], [0, 6.4, 5.02], ease(q)), l: head(T, 1.2 + .25 * ease((T - 59.4) / 1.4)), f: 44 }; }],
+  [62, 66, 64.8, (k, T) => ({ e: [4.5, mix(5.2, discY(T) + .5, ease(k * 2.5)), 3.3], l: head(T, 1.7 + .5 * ease(k * 2)), f: 50 })],
+  [66, 72, 69.4, (k, T) => ({ e: mix3([6, 20, 15], [4, 30, 8], ease(k)), l: (h => [h[0], max(h[1], 18.6), h[2]])(head(T, 1.2)), f: mix(48, 40, k) })],
+  [72, 78, 74.6, (k, T) => ({ e: [2.2, 27.7, 2.9], l: head(T, 1.12), f: 26 })],
+  [78, 90, 79.6, (k, T) => { const h = head(T, .92); if (T < 80.5) return { e: [1, 27.5, 6.8], l: h, f: 30 }; const q = ease((T - 80.5) / 9.5); return { e: poly([[1, 27.5, 6.8], [5, 28, 5], [14, 33, 20], [36, 27, 52]], q), l: mix3(h, [0, 25, -2], ease(q * 1.3)), f: mix(30, 46, q) }; }],
+  [90, 93, 91.5, () => ({ e: [30, 7, 78], l: [0, 20, 0], f: 38 })],
+  [93, 96, 94.4, k => { const q = ease(k); return { e: poly([[15, 21, 41], [7, 15.5, 38.5], [2.6, 7, 34], [1.8, 2.75, 29.6]], q), l: mix3([.5, 21, 0], [1.8, 1.75, 20], ease(k * 1.15 - .15)), f: mix(46, 50, q) }; }],
+];
+export const shotAt = T => SHOTS.find(s => T < s[1]) || SHOTS.at(-1);
+export function eyeAt(T, still = false, tall = false) { const s = shotAt(clamp(T, 0, END)), t = still ? s[2] : clamp(T, s[0], s[1]); return s[3]((t - s[0]) / (s[1] - s[0]), t, tall); }
+
+const CSS = `.snowfilm{position:absolute;inset:0;pointer-events:none;z-index:60;font-family:inherit;color:#f6fbff;user-select:none}.snowfilm p{position:absolute;left:6%;right:6%;bottom:max(3.2%,env(safe-area-inset-bottom));margin:0;text-align:center;text-shadow:0 1px 3px #0a1c38,0 0 12px #0a1c38cc;transition:none}.snowfilm b{display:block;font:600 clamp(17px,5.6vmin,30px)/1.2 "PingFang SC","Noto Sans SC","Microsoft YaHei",serif;letter-spacing:.12em}.snowfilm i{display:block;font:italic 400 clamp(11px,3.4vmin,17px)/1.35 Georgia,serif;opacity:.88}.snowfilm button{position:absolute;pointer-events:auto;top:max(10px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));min-width:44px;height:34px;padding:0 12px;border:1px solid #ffffff55;border-radius:17px;background:#0c203c88;color:#eef6ff;font:500 13px/1 inherit}.snowfilm s{position:absolute;inset:0;background:#050c18;opacity:0}`;
+export function createFilm(K, { castle, far, land, eira, pal, cover, song }) {
+  teach(); const { x: Hx, z: Hz } = K.places.H, w = K.w, cam = w.camera, P = eira.P, own = { tick: P.tick, fov: cam.fov, near: cam.near, move: P.move }, air = createAir(K), nop = () => {}, still = !!K.still;
+  let on = false, held = false, last = null, done = null, box = null, heavy = 0, gone = 0, shown = '', lean = 0;
+  const world = p => [p[0] + Hx, p[1], p[2] + Hz, p[3]];
+  function hold() { if (held) return; held = true; own.fov = cam.fov; own.near = cam.near; own.move = P.move; own.torch = w.look.torch; if (own.torch) w.look.torch = nop; P.tick = nop; P.play('snowfilm'); P.look(null); }
+  // her body has springs and feet that step. She lives on a fixed grid of 1/60 s, so the same moment is the same pose at every speed of the pictures and from wherever you come;
+  // from the last point of the grid to T goes a small step that is forgotten again. After a jump, and at a cut, she begins 1.6 s earlier, standing in the first pose of the shot
+  const GRID = 1 / 60, WARM = 96, saved = []; let grid = null;
+  const parts = () => [P, P.sleeve, P.hang, ...P.F], keep = () => { let n = 0; for (const o of parts()) for (const k in o) { const v = o[k]; if (typeof v === 'number' || typeof v === 'boolean') { const s = saved[n] ||= {}; s.o = o; s.k = k; s.v = v; s.a = null; n++; } else if (v?.length && typeof v[0] === 'number') { const s = saved[n] ||= {}; if (!s.a || s.a.length !== v.length) s.a = new Float64Array(v.length); s.a.set(v); s.o = o; s.k = k; n++; } } saved.length = n; }, back = () => { for (const s of saved) if (s.a) for (let i = 0; i < s.a.length; i++) s.o[s.k][i] = s.a[i]; else s.o[s.k] = s.v; };
+  function tick(t, dt, cut) { const q = max(t, cut), p = world(herAt(q)), b = world(herAt(max(q - .02, cut))); if (hypot(p[0] - P.x, p[2] - P.z) > .6 || abs(p[1] - P.y) > .9) P.born = true; for (const f of P.F) f.y += p[1] - P.y; /* the moon under her feet carries them along */ P.set(...p); P.vx = (p[0] - b[0]) / .02; P.vz = (p[2] - b[2]) / .02; P.film = t; const e = sees(t + .42); P.look(...(e ? world(e) : [null])); own.tick(dt); }
+  function body(T) {
+    const n = Math.floor(T / GRID + 1e-6), cut = HER.findLast(m => m[5] && m[0] <= T + 1e-5)?.[0] ?? -9, from = Math.ceil(cut / GRID - 1e-6); // she never walks over a cut
+    if (grid === null || n < grid || n - grid > 18 || grid < from) { grid = (from > n - 240 ? from : n) - WARM; saved.length = 0; P.life = grid * GRID + 20; P.t = 0; P.fresh = true; P.hy = undefined; P.beat = P.fw = 0; P.mien = null; P.blink = 1.2; for (const o of [P.sleeve, P.hang]) { o.p.fill(0); o.v.fill(0); } P.sleeve.h[0] = P.sleeve.h[1] = 0; P.born = true; } else back();
+    while (grid < n) tick(++grid * GRID, GRID, cut); keep(); const rest = T - n * GRID; if (rest > 1e-4) tick(T, rest, cut); last = T;
+  }
+  // where she looks: to what she calls, to him, to us
+  const PART = [[7.6, 11.4, () => [.25, 0, 21.6]], [11.4, 24, 'stair'], [24, 26.6, 'plinth'], [26.6, 30, 'falls'], [35.4, 37, 'queL'], [37, 38.7, 'queR'], [38.7, 46, 'cols'], [47.5, 53.4, () => [0, 13, -6]], [53.4, 55.6, () => [1.4, 5, 11]], [56, 58.6, 'gallery'], [59.4, 62, () => [0, 9, -1.5]], [62, 71, T => { const p = herAt(T); return [p[0] + 1.5, p[1] + 6, p[2] + 2.5]; }], [71, 73, T => { const p = himAt(T); return [p[0], p[1] + .8, p[2]]; }], [77.4, 82.4, T => { const e = eyeAt(min(T, 80.4)).e; return e; }], [82.5, 85.8, () => [0, 44, -3]], [85.9, 89.5, () => [14, 18, 2]], [90, 96, () => [1.8, 1, 24.5]]];
+  function sees(T) { const q = PART.find(o => T >= o[0] && T < o[1]); if (!q) return null; if (typeof q[2] === 'function') return q[2](T); const f = castle.part(q[2])?.front(T); return f ? [f.x - Hx, f.y, f.z - Hz] : null; }
+  const him = T => { const p = world(himAt(T)), b = world(himAt(T - .05)); pal.place(...p); pal.sad?.(0); pal.bowl?.(T > 46.4 && T < 47.6 ? 0 : keys(T, [69.6, 0], [70.4, 1], [73, 1], [74.4, 0])); pal.give?.(keys(T, [70.6, 0], [71.4, 1], [72.3, 1], [72.9, 0])); pal.sing?.(T > 84 && T < 93 ? 1 : 0); const e = T < 12 || T > 54 && T < 90 ? herAt(T) : [0, T > 48 ? 14 : 3, T > 48 ? 0 : 12]; pal.lookAt?.(...world([e[0], e[1] + 1.3, e[2]])); pal.film?.(T, hypot(p[0] - b[0], p[2] - b[2]) / .05); };
+  function words(T, dark = 0) {
+    if (!box) return; const l = LINES.find(q => T >= q[0] - .1 && T < q[1] - .1), id = l ? l[2] + l[0] : ''; if (id !== shown) { shown = id; box.b.textContent = l ? l[2] : ''; box.i.textContent = l ? l[4] : ''; } box.p.style.opacity = l ? clamp((T - l[0] + .1) / .4) * clamp((l[1] - .1 - T) / .4) : 0;
+    if (still) { const s = shotAt(T); dark = max(dark, 1 - clamp(min(T - s[0], s[1] - T) / .35)); if (T < .35 || T > END - .35) dark = 0; } box.s.style.opacity = dark;
+  }
+  function pose(T) {
+    T = clamp(T, 0, END); hold(); body(T); him(T); K.night(NIGHT(T)); const hood = keys(T, [73.9, 1], [75, 0]); cover?.shown(T < 78.4 ? 1 : 0); cover?.hood(hood); cover?.fray(clamp((T - 75) / 3));
+    const wide = T >= 90 && T < 93; castle.time(T); castle.lit(clamp((T - LIT.t0) / (LIT.t1 - LIT.t0))); castle.view('film'); far?.time(T); far?.lit(clamp((T - LIT.t0) / (LIT.t1 - LIT.t0))); far?.show(wide ? 1 : 0); castle.show?.(!wide || !far); land?.glow(clamp((T - 10.4) / 1.5) * (1 - clamp((T - 40) / 8))); land?.aurora(keys(T, [84, 0], [86, 1], [93, 1], [96, .25])); land?.light(T < 90 && !lean);
+    const tall = cam.aspect < .85, c = eyeAt(T, still, tall), e = world(c.e), l = world(c.l); cam.position.set(e[0], e[1] + (still ? 0 : c.s || 0), e[2]); const fov = c.f * (tall ? mix(1.25, 1, ease((T - 93) / 3)) : 1); if (abs(cam.fov - fov) > 1e-6) cam.fov = fov; cam.updateProjectionMatrix(); cam.lookAt(l[0], l[1] + (tall ? .4 * (1 - ease((T - 93) / 3)) : 0), l[2]); cam.updateMatrixWorld();
+    eira.update(0); pal.update(0); cover?.update(0); // seen with the camera of this moment: after a cut nobody stands where he was
+    const h = P.at('face'), dx = cam.position.x - h.x, dz = cam.position.z - h.z, q = max(.1, hypot(dx, dz)), sd = .5; own.torch?.(h.x + (dx + dz * sd) / q * 1.15, h.y + .35, h.z + (dz - dx * sd) / q * 1.15, keys(T, [0, .1], [3, .32], [9, .46], [93, .46], [96, .1])); // one warm light goes with her, between her and the lens
+    air.pose(T, { hand: [P.at('handR'), P.at('handL')], front: (id, t) => castle.part(id)?.front(t), eye: cam.position, her: { ...h, fx: sin(P.yaw), fz: cos(P.yaw) }, still }); words(T);
+  }
+  function release() { if (!held) return; held = false; last = grid = null; P.tick = own.tick; if (own.torch) { w.look.torch = own.torch; own.torch(0, -99, 0, 0); } P.play(own.move === 'snowfilm' ? 'idle' : own.move); P.look(null); cam.fov = own.fov; cam.near = own.near; cam.updateProjectionMatrix(); K.night(0); air.hide(); far?.show(0); castle.show?.(true); castle.view('out'); }
+  function curtain() { const d = document.createElement('div'); d.className = 'snowfilm'; d.innerHTML = `<style>${CSS}</style><s></s><p><b lang="zh"></b><i lang="en"></i></p><button type="button"></button>`; box = { d, p: d.querySelector('p'), b: d.querySelector('b'), i: d.querySelector('i'), s: d.querySelector('s') }; const b = d.querySelector('button'); b.textContent = K.t('skip'); b.addEventListener('click', () => F.skip()); (K.X.root || document.body).append(d); shown = ''; }
+  function stop(how) { on = false; box?.d.remove(); box = null; song.stop(how === 'skip' ? .6 : 0); release(); K.hush(false, 'film'); castle.time(END); castle.lit(1); const f = done; done = null; gone = 0; f?.(how); }
+  const F = {
+    get on() { return on; }, get T() { return on ? song.T : last ?? 0; }, get calls() { return air.calls; }, get tris() { return air.tris; }, air,
+    async play() { if (on) return 'skip'; on = true; heavy = lean = gone = 0; air.share = 1; K.hush(true, 'film'); curtain(); const end = new Promise(f => { done = f; }); await song.load(); if (on) song.play({ from: 0 }); return end; },
+    words(k) { if (k && !box) curtain(); else if (!k && !on) { box?.d.remove(); box = null; } }, // the words without the clock, for a picture of one moment
+    skip() { if (on && !gone) gone = 1e-6; },
+    update(dt) {
+      if (!on) return; const T = song.T; if (gone) { gone += dt; if (gone < .4) { pose(T); box.s.style.opacity = gone / .4; } else { pose(END); stop('skip'); } return; } if (T >= END) { pose(END); stop('end'); return; }
+      heavy = dt > .028 ? heavy + dt : max(0, heavy - dt * 2); if (heavy > 2 && lean < 2) { heavy = 0; lean++; air.share = .5; } pose(T); // too slow for two seconds: half the points, then the guests on the beach rest. Never a shot, never the time
+    },
+    pose, release, dispose() { if (on) stop('skip'); release(); air.dispose(); },
+  }; return F;
+}
