@@ -7,6 +7,8 @@ import { createRace } from '../../web/sky/echo/race.js';
 import { createTogether, raceWord } from '../../web/sky/echo/together.js';
 import { createProfile } from '../../web/sky/profile.js';
 import { texts } from '../../web/sky/texts.js';
+import { wildsAt } from '../../web/sky/echo/rules/wilds.js';
+import { makeCourse } from '../../web/sky/places/peak.js';
 
 const ROOM = 'sky-0123456789abcdef', nap = ms => new Promise(r => setTimeout(r, ms));
 function setup(t_, make = createFriends) {
@@ -108,4 +110,10 @@ test('one friend whose figure goes wrong: he is not seen, his name is, and the o
   s.people.pose = function (k, ...a) { if (bad && k === B.c) throw new Error('no look yet'); return pose.call(this, k, ...a); };
   const n = s.people.posed.length; await s.go(12, b, c); assert.equal(B.c.root.visible, false, 'never in the bare pose'); assert.equal(B.tag.visible, true); assert.equal(C.c.root.visible, true); assert.ok(s.people.posed.slice(n).filter(q => q.id === C.c.id).length > 9); assert.equal(seen.length, 1, 'said once');
   bad = false; await s.go(2, b, c); assert.equal(B.c.root.visible, true);
+});
+
+test('the animal a friend is fighting stays in your land after its visit, through the friends part itself, and main.js asks for it', async t => {
+  const C = makeCourse(), s = setup(t, o => createFriends({ ...o, C: Object.assign(C, { near: () => [] }) })), w = wildsAt(1.8e12, C.homes)[0], now = w.until + 1000, l = wildsAt(now, C.homes); assert.equal(s.F.stay(l, now), l);
+  s.F.foes.all.set('b', { kind: 'wild', over: null, P: { id: 'b', name: 'Bo' }, L: [{ id: w.id, seen: true, f: {} }] }); assert.ok(s.F.stay(l, now).some(q => q.id === w.id)); assert.equal(s.F.stay(l, now).length, l.length); s.F.foes.all.clear(); assert.equal(s.F.stay(l, now), l);
+  assert.match((await import('node:fs')).readFileSync(new URL('../../web/sky/main.js', import.meta.url), 'utf8'), /parts\.friends\?\.stay\?\.\(l, now\)/);
 });

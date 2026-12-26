@@ -20,4 +20,8 @@ test('a thing with a picture on it: only corners that are close in that picture 
 test('the far shape of the restaurant on a weak phone only, with a margin so it does not flicker, and never indoors; no rooms are drawn under the roof you stand on', () => {
   const s = text('echo/resto.js'); assert.match(s, /simple = look\.tier === 'low'/); const [, inn, out] = /afar = simple && there && wants > \(afar \? (\d+) : (\d+)\)/.exec(s); assert.ok(+out > +inn && +inn > 34, 'the guests are gone by then'); assert.match(s, /distant\(\(!there \|\| afar\) && k < 0\.5\)/); assert.match(s, /see = k > 0 \|\| q\.y < CEIL/);
 });
-test('effects: a finished strip gives its place back, so only the living ones are drawn', () => { const s = text('fx.js'); assert.match(s, /until\[i\] > time/); assert.match(s, /while \(bTop > LIFT && until\[bTop - 1\] <= time\) bTop--;/); assert.match(s, /instanceCount = warm \? M : bTop/); });
+test('effects: a finished strip gives its place back, so only the living ones are drawn', () => { const s = text('fx.js'); assert.match(s, /until\[i\] > time/); assert.match(s, /while \(bTop > LIFT && until\[bTop - 1\] <= time\) bTop--;/); assert.match(s, /instanceCount = warm \? M : bTop > LIFT \? bTop : high/); });
+test('heavy loose pieces are not gathered into one drawing: alone they get a simpler form from afar', async () => {
+  const { paintOf, HEAVY } = await import('../../web/sky/echo/gather.js'), m = new THREE.MeshLambertMaterial(), at = n => new THREE.Mesh(new THREE.PlaneGeometry(1, 1, n, n), m); assert.ok(paintOf(at(10)), 'a small one goes with the others'); const big = at(40); assert.ok(big.geometry.index.count / 3 >= HEAVY); assert.equal(paintOf(big), null);
+  const leaf = new THREE.Mesh(big.geometry, new THREE.MeshLambertMaterial({ alphaTest: .5 })); assert.ok(paintOf(leaf), 'cut-out leaves never get a simpler form, so they may be gathered');
+});

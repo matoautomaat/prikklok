@@ -48,6 +48,7 @@ export function createWild({ W, C, w, beasts, me, sky = null, say = null, help =
   // BUSY: the next life of an animal that nobody beat: it stays where it is and only gets its new id. While it fights, or you are close to it (the ticket
   // of the service is for the old id, which is good for another 90 seconds), that waits. -> true: nobody new is needed
   function follow(o, q) {
+    if (q.since < o.wild.since) { if (o.inCombat) return false; list.delete(o.wild.id); o.wild = q; o.here = true; o.won = false; if (!o.lent) o.bye = false; list.set(q.id, o); return true; } // TOGETHER: a friend still fights the life before this one (same_fight.js)
     const over = clock() - o.wild.until, near = o.near2 < 16; if (!o.bye && !o.out && (o.inCombat || o.held && !o.lent || o.lent && !o.won && over < LIFE * 0.9 || near && o.B && !o.lent && !same?.with /* with friends everybody gets the next one at the same moment */ && over < LIFE * 0.6)) { o.here = true; late = true; return true; }
     if (o.lent || o.bye || o.gift || o.inCombat) { if (o.lent) { vanish(o); list.delete(o.wild.id); if (!o.won) fallen.set(oneOf(q.id), T); } return false; }
     list.delete(o.wild.id); o.wild = q; o.here = true; list.set(q.id, o); return true;
@@ -55,7 +56,7 @@ export function createWild({ W, C, w, beasts, me, sky = null, say = null, help =
   // TOGETHER: a phone shows only a few at once. Friends who stand together count from the middle of their group, so they get the same few; else each from himself
   const hub = { x: 0, y: 0, z: 0, on: false }, GROUP = 26;
   function middle() { hub.on = false; if (!same?.with) return; let n = 1, x = me.x, y = me.y, z = me.z; for (const f of same.folk) if (Math.hypot(f.x - me.x, f.z - me.z) < GROUP) { n++; x += f.x; y += f.y; z += f.z; } if (n < 2) return; hub.on = true; hub.x = x / n; hub.y = y / n; hub.z = z / n; }
-  const turnFor = (o, d, dy) => { if (hub.on) { const h = o.home; d = Math.hypot(h.x - hub.x, h.y - hub.y, h.z - hub.z); dy = h.y - hub.y; } return o.back ? d + Math.abs(dy) * ABOVE + o.wild.slot * LATER : d; }; // BUSY
+  const turnFor = (o, d, dy) => { if (hub.on) { const h = o.home; d = Math.hypot(h.x - hub.x, h.y - hub.y, h.z - hub.z); dy = h.y - hub.y; } return o.back ? d + Math.abs(dy) * ABOVE + o.wild.slot * (o.wild.demon ? .01 /* a group is whole before the next one comes */ : LATER) : d; }; // BUSY
   const clock = () => (same?.now ? same.now() : Date.now());
   const find = id => list.get(id) || (typeof id === 'string' && [...list.values()].find(o => o.wild.life != null && oneOf(o.wild.id) === oneOf(id))) || null; // whoever it is, in whatever life
   // BUSY: you stand on its own place, or nearly. It comes from a few steps off, on your floor, with an open way home, out of the picture when that can be

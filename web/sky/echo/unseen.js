@@ -13,8 +13,8 @@ const TURTLE = /^lt_/; // the turtles under the lands: they hardly move, so how 
 const NONE = 1 << 30; // the layer in which look.js tries new things out
 const SOFT = new Set(['alive:flat', 'dragons:soft', 'home light', 'wonders:shine', 'village spots', 'finds light', 'rainbow', 'giant:veils', 'mist_up']); // light and shade that lie still: these may be asked as well
 
-// may it be asked: one plain, solid thing of the scenery. Not who moves by bones (but the turtles under the lands), not smoke and sparks (they may flash up at any moment), not the big batches (they know themselves what is in view)
-export const askable = o => (!!o.isMesh || !!o.isPoints) && (!o.isSkinnedMesh || TURTLE.test(o.name)) && !o.isBatchedMesh && !Array.isArray(o.material) && (!o.material.transparent || SOFT.has(o.name)) && o.material.depthTest !== false && o.userData.always !== true;
+// may it be asked: one plain, solid thing of the scenery. Not who moves by bones (but the turtles under the lands), not smoke and sparks (they may flash up at any moment), not the big batches and the meadow (they know themselves what is in view, and what is in them changes as you turn)
+export const askable = o => (!!o.isMesh || !!o.isPoints) && (!o.isSkinnedMesh || TURTLE.test(o.name)) && !o.isBatchedMesh && !Array.isArray(o.material) && (!o.material.transparent && !o.geometry.isInstancedBufferGeometry || SOFT.has(o.name)) && o.material.depthTest !== false && o.userData.always !== true;
 // pure: what to do with one thing in this picture. s: its state, n: the number of the picture. -> 'draw', 'ask' or 'skip'
 export function decide(s, n, moved, wait) {
   if (s.last !== n - 1) { s.no = 0; s.gone = false; s.at = n + s.id % RULE.ask - RULE.ask; } // it was out of the picture: seen until we know better
@@ -27,12 +27,14 @@ export function createUnseen(renderer, { on = () => true, dots = () => 1.2 } = {
   const gl = renderer.getContext(), draw = renderer.renderBufferDirect, states = new WeakMap(), asked = [], free = [], V = new THREE.Vector3(), eye = new THREE.Vector3(), dir = new THREE.Vector3(), M = new THREE.Matrix4(), F = new THREE.Frustum(); let cam = null, n = 0, ids = 0, left = 0, live = false, zoom = 400, size = 1.2;
   if (!gl.createQuery || !draw) return { begin() {}, end() {}, get left() { return 0; }, dispose() {} };
   const ANY = gl.ANY_SAMPLES_PASSED_CONSERVATIVE, todo = [], painted = new WeakSet();
-  const of = o => { let s = states.get(o); if (!s || s.m !== o.material) states.set(o, s = { m: o.material, ok: askable(o), id: ids++, last: -9, at: 0, no: 0, gone: false, wait: false, eye: new THREE.Vector3(), dir: new THREE.Vector3(), d: 0, r: 0, scale: 1, t: -99, tiny: false, edge: true }); return s; };
+  const of = o => { let s = states.get(o); if (!s || s.m !== o.material) states.set(o, s = { m: o.material, ok: askable(o), id: ids++, last: -9, at: 0, no: 0, gone: false, wait: false, eye: new THREE.Vector3(), dir: new THREE.Vector3(), own: new THREE.Vector3(), d: 0, r: 0, scale: 1, t: -99, tiny: false, edge: true }); return s; };
   function measure(o, s) { // how far off, how big. Of many of one thing: the nearest. Now and then is enough
     if (n - s.t < 6 + s.id % 4) return; s.t = n; const g = o.geometry; s.d = 0; s.r = 99; if (o.isSkinnedMesh && !TURTLE.test(o.name) || o.isPoints) return; if (!g.boundingSphere) { if (!g.attributes.position?.array?.length) return; g.computeBoundingSphere(); }
     const b = g.boundingSphere; if (!o.isInstancedMesh) { s.scale = o.matrixWorld.getMaxScaleOnAxis(); s.r = b.radius * s.scale; s.d = V.copy(b.center).applyMatrix4(o.matrixWorld).distanceTo(eye) - s.r; return; }
     if (o.count > 64) return; s.d = 1e9; s.r = 99; for (let i = 0; i < o.count; i++) { M.fromArray(o.instanceMatrix.array, i * 16).premultiply(o.matrixWorld); const k = M.getMaxScaleOnAxis(); if (k < .001) continue; s.scale = k; s.d = Math.min(s.d, V.copy(b.center).applyMatrix4(M).distanceTo(eye) - b.radius * k); }
   }
+  // it went somewhere itself, a train that comes from behind a house
+  const went = (o, s) => { const e = o.matrixWorld.elements; return Math.abs(e[12] - s.own.x) + Math.abs(e[13] - s.own.y) + Math.abs(e[14] - s.own.z) > .5; };
   // not wholly in the picture: then turning a little may bring it in. Of what stands in many places we do not know
   function rim(o, s) { if (!o.frustumCulled || o.isInstancedMesh || o.isSkinnedMesh || !(s.r > 0)) return true; const b = o.geometry.boundingSphere; if (!b) return true; V.copy(b.center).applyMatrix4(o.matrixWorld); for (let i = 0; i < 4; i++) if (F.planes[i].distanceToPoint(V) < s.r * 1.05) return true; return false; }
   function put(self, c, scene, g, m, o, group, s, room) { // in the simplest form that looks the same from here
@@ -45,10 +47,10 @@ export function createUnseen(renderer, { on = () => true, dots = () => 1.2 } = {
     const s = m === o.material ? of(o) : null; if (!s?.ok) return draw.call(this, c, scene, g, m, o, group); measure(o, s);
     if (s.r < 3 && s.d > 12) { const px = 2 * s.r / (s.d + s.r) * zoom; s.tiny = px < RULE.speck * (s.tiny ? 1.25 : 1); if (s.tiny) { s.last = n; left++; return; } } else s.tiny = false;
     const room = s.d > 6 && (!o.isSkinnedMesh || TURTLE.test(o.name)) && !o.isPoints ? s.d / zoom * size / s.scale : 0; if (room && !g.userData.lite && s.d > 14 && todo.length < 40 && !m.isShaderMaterial && (!m.map || g.attributes.uv && !m.transparent && !m.alphaTest) && fit(g) && !todo.includes(g)) { todo.push(g); if (m.map) painted.add(g); }
-    const what = s.d < RULE.near && s.r < 12 ? (s.last = n, s.gone = false, s.no = 0, 'draw') : decide(s, n, s.eye.distanceTo(eye) > Math.max(RULE.step, Math.min(s.r > 60 ? 3 : s.d * RULE.far, 3)) || s.edge && s.dir.dot(dir) < RULE.turn, s.wait);
+    const what = s.d < RULE.near && s.r < 12 ? (s.last = n, s.gone = false, s.no = 0, 'draw') : decide(s, n, s.eye.distanceTo(eye) > Math.max(RULE.step, Math.min(s.r > 60 ? 3 : s.d * RULE.far, 3)) || s.edge && s.dir.dot(dir) < RULE.turn || went(o, s), s.wait);
     if (what === 'skip') { left++; return; }
     if (what === 'draw') return put(this, c, scene, g, m, o, group, s, room);
-    const q = free.pop() || gl.createQuery(); s.wait = true; s.eye.copy(eye); s.dir.copy(dir); s.edge = rim(o, s); gl.beginQuery(ANY, q); try { put(this, c, scene, g, m, o, group, s, room); } finally { gl.endQuery(ANY); } asked.push({ q, s });
+    const q = free.pop() || gl.createQuery(); s.wait = true; s.eye.copy(eye); s.dir.copy(dir); s.edge = rim(o, s); s.own.setFromMatrixPosition(o.matrixWorld); gl.beginQuery(ANY, q); try { put(this, c, scene, g, m, o, group, s, room); } finally { gl.endQuery(ANY); } asked.push({ q, s });
   };
   // what may be hidden comes after what hides it
   const late = o => (of(o).ok ? 1 : 0);
