@@ -11,7 +11,7 @@
 //   statsFor(P.gear)                what the drawing of a weapon, a shield and armour asks for (combat/view_carry.js: options.stats)
 import { ITEMS } from './rules/hero.js';
 import { BY_ID, HUES } from './rules/species.js';
-import { isSpell, LAST } from './rules/spells.js';
+import { canShield, isSpell, LAST } from './rules/spells.js';
 import { rideOf } from './rules/grow.js';
 
 const isObj = o => !!o && typeof o === 'object' && !Array.isArray(o), num = (v, a, b) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : null), whole = (v, a, b) => (Number.isInteger(v) && v >= a && v <= b ? v : null);
@@ -27,7 +27,7 @@ export function cleanGear(v) { // -> { weapon: id, offhand: id ..., form } or nu
   if (!Array.isArray(v) || !v.length) return null; const o = { form: false }; let n = 0;
   for (const id of v.slice(0, 12)) { if (id === 1) { o.form = true; continue; } if (!has(ITEMS, id)) continue; let k = ITEMS[id].slot; if (k === 'ring' && o.ring) k = 'ring2'; if (!o[k]) { o[k] = id; n++; } } return n ? o : null;
 }
-export function statsFor(g) { const a = ITEMS[g?.weapon], b = ITEMS[g?.offhand], c = ITEMS[g?.cloak]; return { family: a?.family || 'sword', perk: a?.perk || null, tint: a?.tint || null, shield: !!b, shieldTint: b?.tint ?? null, wing: !!c, wingTint: c?.tint ?? null, form: !!g?.form, armed: !!a, gear: g || {} }; }
+export function statsFor(g) { const a = ITEMS[g?.weapon], b = ITEMS[g?.offhand], c = ITEMS[g?.cloak]; return { family: a?.family || 'sword', perk: a?.perk || null, tint: a?.tint || null, shield: !!b && canShield(a?.family || 'sword'), shieldTint: b?.tint ?? null /* BAG: it rests in the bag with every other weapon */, wing: !!c, wingTint: c?.tint ?? null, form: !!g?.form, armed: !!a, gear: g || {} }; }
 export const packMates = s => (s?.team?.walk || []).map(id => s.creatures?.find(c => c.id === id)).filter(c => c && has(BY_ID, c.species)).slice(0, 3).map(c => [c.species, c.stage ? 1 : 0, has(HUES, c.hue) ? c.hue : 'plain']);
 export const cleanMates = v => (Array.isArray(v) ? v.slice(0, 3) : []).map(c => (Array.isArray(c) && has(BY_ID, c[0]) ? { species: c[0], stage: c[1] === 1 ? 1 : 0, hue: has(HUES, c[2]) ? c[2] : 'plain' } : null)).filter(Boolean);
 const WORD = /^[a-z][a-z0-9_.-]{0,23}$/i, word = v => (typeof v === 'string' && WORD.test(v) ? v : '');

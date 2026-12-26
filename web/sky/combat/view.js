@@ -271,7 +271,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
       ink.stroke(a, b, .05, sun);
       ink.speck(c.lerpVectors(a, b, random()), d.set(random() - .5, 1.63, random() - .5), 0xffb827, .32, .114);
     }
-    if (H.rage) return; // a bear has no blade
+    if (H.rage) return; // the bear strikes with its claws: no ribbon of a blade through them (view_bear_heart.js)
     trail.draw(a, b, you.root.position, H, age, fire, reduced, stats?.family === 'spear' || stats?.family === 'gauntlets' ? stats.family : null); // DODGE
   }
   function courier(F, m, options) {
@@ -352,7 +352,6 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
     marks.finish(); knock.update(F, !dt);
     if (F) impact.look();
     spells.draw(F, dt, events, { low, reduced, weapon: m || null, stats: options.stats }); voices.update(F, dt, events, !dt); // SPELLS-1
-    if (F?.hero.rage) you.root.visible = false; // the bear stands in your place. With 15 you are seen all the way: a body that is gone for a moment looks like a fault
   }
   return { pose, frame, impact, giants, warm: k => { spells.warm(); return knock.warm(k); }, /* SCREEN */ waiting: () => ink.waiting(w.look) || spells.waiting(w.look) || marks.waiting(w.look), fading: e => e.hp <= 0 && !giants.is(e) && impact.over(e), drop: drop.show, sound: e => music.cue(e), // GROW
    

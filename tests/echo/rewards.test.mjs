@@ -112,7 +112,7 @@ test('three cuts: one after a real last-moment dodge lands harder with the boots
   const plain = run(null), a = run(['spring']), b = run(['tailwind']);
   // BEAT 24-12-2026: the answer itself is now twice as hard for everybody; together with the boots at most 2.2 times (DESIGN.md part 2). Was: a third on top.
   const { ANSWERED } = await import('../../web/sky/combat/rt_beat.js'), more = Math.min(ANSWERED.power * TRICKS.boots.power, ANSWERED.most) / ANSWERED.power;
-  assert.ok(more > 1.09 && a.cuts[0] > plain.cuts[0]); assert.ok(Math.abs(a.cuts[0] / plain.cuts[0] - more) < .07, a.cuts + ' ' + plain.cuts); assert.equal(a.cuts[1], plain.cuts[1]); assert.deepEqual(a.tricks, ['spring']);
+  assert.ok(more > 1.09 && a.cuts[0] > plain.cuts[0]); assert.ok(Math.abs(a.cuts[0] / plain.cuts[0] - more) < .07, a.cuts + ' ' + plain.cuts); assert.ok(Math.abs(a.cuts[1] - plain.cuts[1]) <= 1, 'BAG: what rounding cut off the first goes with the second, never more than one'); assert.deepEqual(a.tricks, ['spring']);
   assert.deepEqual(b.cuts, plain.cuts); assert.deepEqual(b.tricks, ['tailwind']); assert.ok(b.fast > 0);
 });
 test('a friend’s hit, a reaction and a dazed animal each do their one thing', () => {

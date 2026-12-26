@@ -156,6 +156,6 @@ export default { id: 55, stays: true, always, step(F, a, n, s, T) {
   const time = s.lasts * DT, stats = Object.create(F.stats, { attack: { value: F.stats.attack * HALF }, leech: { value: 0 }, perk: { value: null }, shield: { value: F.stats.shield } });
   h.mirror = { rank: a.rank, s, stats, side: at.side, until: F.t + time, most: time, next: F.t + .5, stuck: 0, goal: null, foe: null, wait: [], dealt: new Map(), saw: null, cue: null, last: -9, fields: [], aids: [], events: [], gone: false, spent: false,
     p: { x: even(at.x), y: at.y, z: even(at.z), yaw: a.yaw, vx: 0, vz: 0, ground: true },
-    h: { hp: h.max, max: h.max, shield: 0, shieldMax: 0, action: null, combo: 0, comboTime: 0, dodge: 0, dodgeCd: 0, protection: 0, hover: 0, flight: null, safe: 0, speed: 1, cd: {}, overcharge: 0, answer: 0, charge: {}, full: {}, prime: {}, ward: null, rage: null, still: null, storm: null, cloud: null, hidden: 0, gust: 0 } };
+    h: { copy: true, /* BAG: its crumbs are not yours */ hp: h.max, max: h.max, shield: 0, shieldMax: 0, action: null, combo: 0, comboTime: 0, dodge: 0, dodgeCd: 0, protection: 0, hover: 0, flight: null, safe: 0, speed: 1, cd: {}, overcharge: 0, answer: 0, charge: {}, full: {}, prime: {}, ward: null, rage: null, still: null, storm: null, cloud: null, hidden: 0, gust: 0 } };
   tell55(F, h.mirror, 'start', { time });
 } };

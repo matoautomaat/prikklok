@@ -11,7 +11,9 @@ import { SPECIES } from '../../web/sky/echo/rules/species.js';
 import { rng } from '../../web/sky/echo/rules/rand.js';
 import { MIN } from '../../web/sky/echo/rules/clock.js';
 import { HOMES, FINDS } from '../../web/sky/echo/rules/homes.js';
-import { orderOf, mayMake, createMake, KINDS } from '../../web/sky/echo/book_make.js';
+import { orderOf, mayMake, KINDS } from '../../web/sky/echo/book_make.js';
+import { createBag } from '../../web/sky/echo/bag.js';
+import { say } from '../../web/sky/echo/words_you.js';
 import { helper } from '../../web/sky/echo/craft.js';
 import { spotOf, aheadOf, createLight } from '../../web/sky/echo/light.js';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -84,13 +86,20 @@ test('nobody is ever stuck: with nothing at all there is still a way to a lanter
 });
 
 // ------------------------------------------------------------------------------------------------ the page
+const bagOf = (store, lang, light) => createBag({ store, t: Object.assign((k, o) => texts(lang)(k, o), { of: a => a[lang === 'nl' ? 0 : 1], lang }), zh: lang === 'zh', icon: () => '', audio: {}, hooks: { light }, save: { settings: {} }, again() {}, go() {}, C: { spots: [] }, hero: () => ({ dust: 0 }), say: (k, o) => say(lang === 'zh', k, o) });
 const bagWith = (o = {}) => ({ crystals: 0, dumplings: 0, shards: {}, ...o, stones: { reed: 0, quartz: 0, jade: 0, amber: 0, star: 0, ...o.stones }, lanterns: { paper: 0, jade: 0, gold: 0, sky: 0, ...o.lanterns } });
 test('the page: what you can make stands first, in words and numbers, and never more than fits', () => {
   assert.deepEqual(orderOf(bagWith()), KINDS); assert.deepEqual(orderOf(bagWith({ stones: { jade: 2 }, lanterns: { paper: 1 } })), ['jade', 'paper', 'gold', 'sky']); assert.equal(mayMake('paper', bagWith({ stones: { reed: 300, quartz: 300 } })), 20); assert.equal(mayMake('paper', bagWith({ stones: { reed: 9, quartz: 9 }, lanterns: { paper: 97 } })), 2); assert.equal(mayMake('sky', bagWith()), 0);
-  const ago = globalThis.navigator; for (const lang of ['nl', 'zh']) { const t = texts(lang), sent = [], store = { state: { bag: bagWith({ stones: { reed: 4, quartz: 1 }, crystals: 2 }) }, do(q, a) { sent.push([q, a]); store.state = { bag: make(a.make, store.state.bag, a.n) }; return Promise.resolve({}); } }, m = createMake({ store, t, icon: () => '', audio: {} }); m.open();
-    const plain = h => h.replace(/<svg.*?<\/svg>/g, '').replace(/<[^>]*>/g, ' '), html = m.html(); assert.equal(m.kind, 'paper'); assert.match(plain(html), /4\/2/); assert.match(plain(html), /1\/1/); assert.doesNotMatch(html, /undefined|NaN|\[object/); if (lang === 'zh') assert.doesNotMatch(plain(html), /[a-z]{3}/i);
-    m.tap({ make: 'paper' }); assert.deepEqual(sent, [['craft', { make: 'paper', n: 1 }]]); m.tap({ make: 'paper' }); assert.equal(sent.length, 2, 'the second of two crystals'); m.tap({ make: 'paper' }); assert.equal(sent.length, 2, 'and then there is nothing left to make it of'); assert.match(plain(m.html()), lang === 'nl' ? /You still need 1× quartz/ : /还缺石英×1/); m.tap({ make: 'gold' }); assert.match(plain(m.html()), lang === 'nl' ? /1× jade lantern, 2× amber/ : /玉灯笼×1、琥珀×2/); assert.equal(m.kind, 'gold');
-    for (const k of [...Object.keys(MATERIALS), 'crystal']) { m.tap({ stuff: k }); assert.ok(plain(m.html()).includes(k === 'crystal' ? t('make.crystal.of') : t('make.at.' + k)), k); } m.leave(); } assert.equal(globalThis.navigator, ago);
+  const ago = globalThis.navigator, plain = h => h.replace(/<svg.*?<\/svg>/g, '').replace(/<canvas[^>]*><\/canvas>/g, '').replace(/<[^>]*>/g, ' ');
+  for (const lang of ['nl', 'zh']) { const t = texts(lang);
+    // making itself still works for who comes back to it: one tap, one lantern, and never more than there is
+    const sent = [], store = { state: { creatures: [], things: [], spots: {}, coins: 7, bag: bagWith({ stones: { reed: 4, quartz: 1 }, crystals: 2 }) }, do(q, a) { sent.push([q, a]); store.state = { ...store.state, bag: make(a.make, store.state.bag, a.n) }; return Promise.resolve({}); } }, m = bagOf(store, lang), M = m.make; M.pick('paper');
+    M.tap({ make: 'paper' }); assert.deepEqual(sent, [['craft', { make: 'paper', n: 1 }]]); M.tap({ make: 'paper' }); assert.equal(sent.length, 2, 'the second of two crystals'); M.tap({ make: 'paper' }); assert.equal(sent.length, 2, 'and then there is nothing left to make it of'); assert.match(M.note, lang === 'nl' ? /You still need 1× quartz/ : /还缺石英×1/); assert.match(M.less('gold'), lang === 'nl' ? /1× jade lantern, 2× amber/ : /玉灯笼×1、琥珀×2/);
+    // the bag: what you have, never a button to make one (out of sight since everybody has a house)
+    m.open({ shelf: 'use' }); let html = m.html(); assert.doesNotMatch(html, /data-make|data-plan|undefined|NaN|\[object/); assert.match(html, /data-kind="paper"/); assert.doesNotMatch(html, /data-kind="gold"/); if (lang === 'zh') assert.doesNotMatch(plain(html), /[a-z]{3}/i);
+    m.tap({ shelf: 'stuff' }); for (const k of Object.keys(MATERIALS)) { m.tap({ kind: k }); assert.ok(plain(m.html()).includes(t('make.at.' + k)), k); } m.tap({ kind: 'coins' }); assert.ok(plain(m.html()).includes(say(lang === 'zh', 'bag.have', { n: 7 })));
+    m.tap({ shelf: 'dear' }); assert.ok(m.html().includes(say(lang === 'zh', 'bag.nodear'))); store.state = { ...store.state, things: ['swing', 'koi'] }; html = m.html(); assert.match(html, /data-thing="swing"/); assert.match(html, /data-thing="koi"/); assert.ok(html.includes(say(lang === 'zh', 'bag.ready'))); m.leave();
+  } assert.equal(globalThis.navigator, ago);
 });
 test('who walks along may bring one more, when he knows the material', () => {
   const of = f => SPECIES.find(s => s.family === f).id, s = { team: { walk: ['a', 'b'] }, creatures: [{ id: 'a', species: of('ember') }, { id: 'b', species: of('bloom') }, { id: 'c', species: of('stone') }] }; assert.equal(helper('reed', s), 'b'); assert.equal(helper('amber', s), 'a'); assert.equal(helper('quartz', s), undefined, 'he is at home'); assert.equal(helper('reed', { team: { walk: ['x'] }, creatures: [] }), undefined);
@@ -128,8 +137,10 @@ test('followed: it stays a few metres before you, brings you to the door, and is
   G.p.x = G.S.to.x - 2000; assert.equal(G.L.lead('paper'), true); let far = 0; for (let i = 0; i < 3000 && G.L.fly && !G.L.fly.end; i++) { G.p.x += 0.4; far += 0.4; G.L.update(1 / 30); } assert.ok(Math.abs(far - LANTERNS.paper.lead) < 6, 'a simple one goes ' + far.toFixed(0) + ' m'); G.go(1); G.S.to = null; G.go(4); assert.equal(G.L.fly, null); G.L.dispose();
 });
 test('the page says what one is for, and shows the way only when there is one', () => {
-  for (const lang of ['nl', 'zh']) { const t = texts(lang), did = []; let to = null; const store = { state: { bag: bagWith({ lanterns: { paper: 2, gold: 1 } }) }, do: () => Promise.resolve({}) }, m = createMake({ store, audio: {}, t: Object.assign((k, o) => t(k, o), { of: a => a[lang === 'nl' ? 0 : 1] }), icon: () => '', again() {}, light: () => ({ way: () => to, use: (h, k) => did.push([h, k]) }) });
-    let h = m.html(); assert.ok(h.includes(t('light.set'))); assert.ok(!h.includes(t('light.lead'))); to = { x: 0, z: 0 }; h = m.html(); assert.ok(h.includes(t('light.lead'))); m.tap({ lamp: 'set' }); m.tap({ lamp: 'lead' }); assert.deepEqual(did.map(q => q[0]), ['set', 'lead']); assert.ok(did.every(q => store.state.bag.lanterns[q[1]] > 0)); store.state = { bag: bagWith() }; assert.doesNotMatch(m.html(), /data-lamp/); m.leave(); }
+  for (const lang of ['nl', 'zh']) {
+    const t = texts(lang), did = []; let to = null; const store = { state: { creatures: [], things: [], spots: {}, bag: bagWith({ lanterns: { paper: 2, gold: 1 } }) }, do: () => Promise.resolve({}) }, m = bagOf(store, lang, () => ({ way: () => to, use: (h, k) => did.push([h, k]) })); m.open('paper');
+    let h = m.html(); assert.ok(h.includes(t('light.set'))); assert.ok(!h.includes(t('light.lead'))); to = { x: 0, z: 0 }; h = m.html(); assert.ok(h.includes(t('light.lead'))); m.tap({ lamp: 'set' }); m.tap({ lamp: 'lead' }); assert.deepEqual(did, [['set', 'paper'], ['lead', 'paper']]); store.state = { ...store.state, bag: bagWith() }; assert.doesNotMatch(m.html(), /data-lamp/); m.leave();
+  }
 });
 test('nobody speaks of catching any more: not in a text, not in a hint, not in the book, the guide or a picture', () => {
   const dir = new URL('../../web/sky/', import.meta.url), files = readdirSync(dir, { recursive: true }).filter(f => /\.js$/.test(f) && !f.includes('vendor')), bad = [], FINE = /Catch the parcels|I never catch anything/; for (const f of files) { const s = readFileSync(new URL(f, dir), 'utf8').replace(/\/\*[^]*?\*\/|(^|[\s;])\/\/.*$/gm, ''); for (const m of s.matchAll(/(['"`])((?:(?!\1)[^\\\n]|\\.)*)\1/g)) if (!FINE.test(m[2]) && /\b(catch|caught) (it|them|an?)\b|throw [^'"]*(lantern|lamp)|lantern[^'"]*throw|sneak|收服|捕捉|捕获|扔灯|抛灯|灯笼结交|水晶结交/i.test(m[2])) bad.push(f + ': ' + m[2].slice(0, 80)); } assert.deepEqual(bad, []);
