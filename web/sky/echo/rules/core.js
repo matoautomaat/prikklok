@@ -68,13 +68,14 @@ export const newPlayer = now => ({
   v: 2, party: [], pages: {}, temples: {}, roads: ['meadow'], trials: {}, beat: null, woke: [], fight: null, fought: 0, giants: {}, lair: null, lamps: [], // lamps: lanterns you put down somewhere (`light`). giants: { nian: { met, n: times it bowed, at, lost } }; lair: the one you stand in
   // fight: the one that is going on; only that one counts. fought: when the last one ended
   cats: [], treasures: [], owned: { wear: [], people: [] }, // found once, kept for ever (treasures.js)
+  tales: {}, // the hidden princesses: how far you are with each (tales.js)
   favs: [], homes: {}, // who you helped at home, and how far you are (habitat.js)
   helped: 0, nine: true, pace: { n: 60, d: 12, g: 30, t: 10, u: 4, at: now }, done: [],
 });
 // A save from before the lanterns and the temples: what it had stays as it was, the new things come beside it.
 function renew(p, list) {
   Object.assign(p, found(p)); // from before the lucky cats
-  p.homes ??= {}; // from before the visitors
+  p.homes ??= {}; p.tales ??= {}; // from before the visitors, and the princesses
   onePal(p, list);
   p.guards ??= {}; // from before the lands on the other turtles
   if (!p.nine) { // from when a study page had ten stars, one of them for a won fight
@@ -101,7 +102,7 @@ const PARTS = {
   bag: p => p.bag, team: p => p.team, trust: p => p.trust, spar: p => p.spar, book: p => p.book, gone: p => p.gone, hold: p => p.hold,
   back: (p, W) => Object.fromEntries(Object.entries(p.got).map(([id, at]) => [id, at + W.backOf(id)])), // a find's id -> when it is there again
   keepers: p => p.keepers, things: p => p.things, spots: p => p.spots, wonders: p => p.wonders, share: p => p.share, started: p => p.started,
-  helped: p => p.helped ?? 0, favs: p => p.favs ?? [], party: p => p.party, pages: p => p.pages, temples: p => p.temples, guards: p => p.guards ?? {}, roads: p => p.roads, trials: p => p.trials, giants: p => p.giants ?? {}, woke: p => p.woke, lamps: p => p.lamps ?? [], cats: p => p.cats, treasures: p => p.treasures, owned: p => p.owned, homes: p => p.homes ?? {}, beat: p => p.beat && { id: p.beat.id, until: p.beat.until },
+  helped: p => p.helped ?? 0, favs: p => p.favs ?? [], party: p => p.party, pages: p => p.pages, temples: p => p.temples, guards: p => p.guards ?? {}, roads: p => p.roads, trials: p => p.trials, giants: p => p.giants ?? {}, woke: p => p.woke, lamps: p => p.lamps ?? [], cats: p => p.cats, treasures: p => p.treasures, owned: p => p.owned, homes: p => p.homes ?? {}, tales: p => p.tales ?? {}, beat: p => p.beat && { id: p.beat.id, until: p.beat.until },
 };
 export const emptyState = () => ({ rev: 0, creatures: [], ...Object.fromEntries(Object.keys(PARTS).map(k => [k, PARTS[k](newPlayer(0), { backOf: () => 0 })])) });
 // puts an answer in the state (a new state; the old one is not touched). `creatures` holds only who changed, `left` who went.
@@ -136,10 +137,10 @@ export function createCore(db, world = WORLD, realtime = null, { turns = false }
       x.part('hero');
       return {};
     },
-    async hunt(x) { return beginHunt(x, { wildFor, engine: await realtime?.() }); },
+    async hunt(x) { return beginHunt(x, { wildFor: await withTales(), engine: await realtime?.() }); },
     async deep(x) { return (await import('./depths.js')).goDeep(x, await realtime?.()); },
     async wicks(x) { return (await import('./wicks_run.js')).goWicks(x, await realtime?.()); },
-    async huntEnd(x) { if (isWick(x.args.hunt)) return (await import('./wicks_run.js')).endWick(x, await realtime?.(), { gather }); if (isRoom(x.args.hunt)) return (await import('./depths.js')).endRoom(x, await realtime?.(), { gather }); return endHunt(x, { wildFor, engine: await realtime?.(), fresh, giantResult }); },
+    async huntEnd(x) { if (isWick(x.args.hunt)) return (await import('./wicks_run.js')).endWick(x, await realtime?.(), { gather }); if (isRoom(x.args.hunt)) return (await import('./depths.js')).endRoom(x, await realtime?.(), { gather }); const out = await endHunt(x, { wildFor: await withTales(), engine: await realtime?.(), fresh, giantResult }); if (out.fallen && !out.again) { const T = await import('./tale_foes.js'); for (const q of out.fallen) if (T.fell(x.p.tales ??= {}, q.id)) x.part('tales'); } return out; },
     async start(x) {
       const { p } = x, species = x.args.species;
       if (p.started) no('started');
@@ -151,6 +152,7 @@ export function createCore(db, world = WORLD, realtime = null, { turns = false }
       return { creature: c };
     },
     habitat(x) { return helpHome(x, no, MAX_CREATURES); }, // somebody at home, somewhere in the world: help, and it asks to come along
+    async tale(x) { return (await import('./tales.js')).helpTale(x, no); }, // a hidden princess: one small kind thing, one page in the story book
     befriend() { no('gone'); }, // the old song with a crystal, from a page that was still open. Nobody comes along like that any more: habitat.js
     gather(x) {
       const { p, now } = x, ids = x.args.ids, sent = x.args.by === undefined ? null : x.mine(x.args.by), by = sent && BY_ID[sent.species].family; // by: the companion you sent
@@ -485,7 +487,7 @@ export function createCore(db, world = WORLD, realtime = null, { turns = false }
       if (r.lamps) { p.lamps = r.lamps; x.part('lamps'); }
       return { ...(use === 'lead' && take === undefined ? { lit: lantern } : { id: r.id }), ...(r.back ? { back: r.back } : {}) };
     },
-    scan(x) { // { wild } or { id } (one of your own): a look at it, for its study page
+    async scan(x) { // { wild } or { id } (one of your own): a look at it, for its study page
       const { p, now } = x;
       if (x.args.id !== undefined) {
         const c = x.mine(x.args.id);
@@ -493,7 +495,7 @@ export function createCore(db, world = WORLD, realtime = null, { turns = false }
         return { species: c.species };
       }
       if (!isId(x.args.wild)) no('bad');
-      const w = wildFor(p, x.args.wild, now), was = w ? null : among(l => wildThen(x.args.wild, now, l)); // was: met without a connection, told later
+      const w = (await withTales())(p, x.args.wild, now), was = w ? null : among(l => wildThen(x.args.wild, now, l)); // was: met without a connection, told later
       if (!w && !was) no('gone');
       x.star((w ?? was).species, 'seen', ...meetingStars(w ? now : was.since), ...((w ?? was).stage ? ['big'] : []));
       return { species: (w ?? was).species };
@@ -577,6 +579,7 @@ export function createCore(db, world = WORLD, realtime = null, { turns = false }
   const isWorn = c => c.left !== undefined || c.used !== undefined;
   const worn = ({ left: _, used: __, ...c }, left = 1, used = {}) => ({ ...c, ...(left < 1 ? { left: left > 0 ? Math.max(0.001, round(left)) : 0 } : {}), ...(Object.keys(used).length ? { used } : {}) }); // how it came out of a fight
   const among = f => { for (const l of PLACES) { const w = f(l); if (w) return w; } return null; }; // the isles first, then every land on its own
+  const withTales = async () => { const T = await import('./tale_foes.js'); return (p, id, now) => T.foeOf(p.tales, id) ?? wildFor(p, id, now); }; // who stands before a hidden princess: only to fight, never to befriend
   const wildFor = (p, id, now) => among(l => wildById(id, now, l) ?? elderById(id, now, l)) ?? (p.hold?.id === id && now < p.hold.until ? heldWild(id, now) : null);
   function heldWild(id, now) { // one that waited for you after sparring, though its window is over
     for (let k = 1; k <= 2; k++) { const w = among(l => wildsAt(now - k * 5 * MIN, l).find(v => v.id === id)); if (w) return w; }

@@ -9,6 +9,7 @@ import { combatGround } from './profile_ground.js';
 import { bad } from './profile_path.js';
 import { poseCourse } from '../kit.js';
 import { groupOf, partOf } from '../echo/rules/mood.js';
+import { HOMES } from '../echo/rules/tale_foes.js'; // who stands before a hidden princess lives nowhere else
 import { yardAt } from './rt_peril.js'; // PERIL
 
 export const TICKET = 180000; // so long a ticket is good, ms
@@ -54,7 +55,7 @@ export function placeOpen(C, { animals, stats, land }, open) {
     return { start, enemies: [{ ...lead, ...at, yard: yardAt(lead.boss, at, g.stand), yaw: Math.atan2(start.x - at.x, start.z - at.z) }], clock };
   }
   for (const a of real) {
-    const w = animals.find(q => q.id === a.id), home = w && C.homes.find(h => h.id === w.home);
+    const w = animals.find(q => q.id === a.id), home = w && (C.homes.find(h => h.id === w.home) ?? HOMES[w.home]);
     if (!w || !home || w.home !== lead.home) bad();
     const at = grounded(position(a)), first = enemies[0] || at;
     if (distance(home, at) > REACH.home || distance(first, at) > REACH.first || !visible(first, at)) bad('far');
