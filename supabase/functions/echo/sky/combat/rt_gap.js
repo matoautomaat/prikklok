@@ -19,7 +19,7 @@ export const GAP = {
   wall: { mine: [1, 1, 1, 1, .97, .87, .64, .46, .31, .2, .12, .07, .045, .03, .02], theirs: [0, 0, 0, 0, 0, 0, .12, .2, .3, .4, .5, .65, .8, .9, 1] }, // for 0 to 14 levels above you, and further the same as 14
   giant: { weak: .05, most: 2, strong: .035, least: .6, soft: .035, low: .3, hurt: .03, high: 1.4 },
 };
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), other = (F, e) => F.stage || e.helper || e.dummy || e.drill || e.demon || e.life !== undefined || !(F.stats.level > 0);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), other = (F, e) => F.stage || e.helper || e.dummy || e.drill || e.demon && !F.horde?.keep || e.life !== undefined || !(F.stats.level > 0);
 export const gapOf = (F, e) => other(F, e) ? null : Math.round(e.level - F.stats.level);
 const above = (F, g) => Math.max(0, Math.min(GAP.top, g) - GAP.gentle * clamp((GAP.grown - F.stats.level) / (GAP.grown - 1), 0, 1));
 const wall = (F, g, l) => { const n = above(F, g), i = Math.floor(n), a = l[i], b = l[Math.min(l.length - 1, i + 1)]; return a + (b - a) * (n - i); };
