@@ -23,3 +23,11 @@ test('a phone that gets warm: first 30 a second, and the picture stays as beauti
   let hot = 0, lower = 0; const pace = createPace({ sharp() {}, lower: () => { lower++; return true; }, hot: () => { hot++; pace.calm(2); return true; } }); run(pace, { s: 420, ms: t => 9 + Math.min(15, Math.max(0, t - 200) * 0.12) }); assert.equal(hot, 1); assert.equal(lower, 0); assert.equal(pace.rate, 30);
 });
 test('too heavy from the first minute is not warmth: then the picture gets simpler', () => { let hot = 0, lower = 0; const pace = createPace({ sharp() {}, lower: () => ++lower < 2, hot: () => { hot++; return true; } }); run(pace, { s: 60, ms: 25 }); assert.equal(hot, 0); assert.ok(lower >= 1); });
+
+test('a lap tells how smooth the last minute was and nothing about who plays', async () => {
+  const { createMeter, forget } = await import('../../web/sky/echo/meter.js'), { speedOf } = await import('../../supabase/functions/echo/server.js'); forget();
+  const m = createMeter({ about: () => ({ tier: 'medium', step: 2, px: 1700 }) }); assert.equal(m.lap(), null);
+  for (let i = 0; i < 120; i++) { m.frame(1 / 60, 'play'); m.work(6); } const a = m.lap(); assert.equal(a.fps, 60); assert.equal(a.js, 6); assert.equal(a.late, 0); assert.equal(m.lap(), null, 'nothing new since');
+  for (let i = 0; i < 60; i++) { m.frame(.05, 'fight'); m.work(20); } const b = m.lap(); assert.equal(b.fps, 20); assert.equal(b.js, 20); assert.equal(b.late, 1);
+  assert.deepEqual(JSON.parse(speedOf({ ...b, land: 'isles', name: 'Somebody', token: 'abc', ph: 'fight', staff: 12 })), { fps: 20, late: 1, js: 20, long: 50, step: 2, tier: 'medium', px: 1700, sec: 5, land: 'isles', ph: 'fight' }); forget();
+});

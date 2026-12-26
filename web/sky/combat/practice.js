@@ -1,12 +1,12 @@
 // The practice place on the isles, a few steps from where you begin: one big straw figure and two smaller ones beside it.
 // Walk up and hit it, that is all. The same rules as a real fight, but only on this phone: no ticket, no reward, nothing
-// saved, and it never falls. Breath comes back fast here, so that a new spell can be tried again and again.
+// saved, and it never falls. Spells charge by themselves here, so that a new spell can be tried again and again.
 import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
 import { fightPath, HUNT_VERSION } from './profile_path.js';
-import { BREATH } from '../echo/rules/spells.js';
+import { charge } from './rt_spells.js';
 
 export const SPOTS = [{ id: 'straw-1', x: 5.6, z: 7, k: 1 }, { id: 'straw-2', x: 7.5, z: 6.1, k: .72 }, { id: 'straw-3', x: 7, z: 8.8, k: .72 }];
-export const LIFE = 5000, QUICK = 50; // breath per second on top of what the rules give
+export const LIFE = 5000, QUICK = 8; // points of charge per second, on top of what your blows give
 const DT = 1 / 60, WALK = 7.5, STAY = .8; // so far away, so long: you are done
 const FRIEND = 3; // seconds that a figure stays on your side, then you can try again
 const GAP = 1.2, SPAN = 5, SHOW = 3.4; // seconds: a string ends, what counts for "per second", how long the numbers stay
@@ -46,7 +46,7 @@ export function beginPractice({ C, W, player, stats, spots, at }) {
   function before(input) {
     const d = Math.min(...near.map(q => Math.hypot(q.x - p.x, q.z - p.z)));
     far = d > WALK ? far + DT : 0;
-    F.hero.breath = Math.min(BREATH.most, F.hero.breath + QUICK * DT); F.hero.dodgeCd = Math.max(0, F.hero.dodgeCd - DT);
+    charge(F, QUICK * DT); F.hero.dodgeCd = Math.max(0, F.hero.dodgeCd - DT);
     whole = F.hero.hp < F.hero.max ? 0 : whole + DT; if (heals && whole > 2.5) F.hero.hp = Math.round(F.hero.max * .7);
     return far > STAY ? { ...input, escape: true } : input;
   }
@@ -75,7 +75,7 @@ function join(parts) { // one body of many pieces, each with its own colour: one
   return out;
 }
 const put = (x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx) => new T.Matrix4().compose(new T.Vector3(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz)), new T.Vector3(sx, sy, sz));
-function figure() {
+export function figure() { // BAG: the living stage has the same straw figures
   const parts = [], add = (g, c, ...a) => parts.push([g, c, put(...a)]), tuft = (y, r, long, n, c, tip) => {
     for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, w = .8 + (i * 7 % 5) * .1; add(new T.ConeGeometry(.05, long * w, 4), i % 3 ? c : PALE, Math.sin(a) * r, y - long * w / 2, Math.cos(a) * r, 0, a, 0); parts.at(-1)[2].multiply(put(0, 0, 0, Math.PI + tip, 0, 0)); }
   };
@@ -103,14 +103,14 @@ function board() { // the sign: a target on a plank, no letters, so it says the 
   for (const s of [-1, 1]) add(new T.BoxGeometry(.42, .035, .02), INK, 0, 1.05, .062, 0, 0, s * .8);
   return join(parts);
 }
-class Straw { // what the fight picture asks of a body (echo/beasts.js), for something that stands on a post
+export class Straw { // what the fight picture asks of a body (echo/beasts.js), for something that stands on a post
   constructor(geometry, material, q) {
     this.root = new T.Object3D(); this.swing = new T.Object3D(); this.mesh = new T.Mesh(geometry, material); this.mesh.castShadow = this.mesh.receiveShadow = true;
     this.root.add(this.swing); this.swing.add(this.mesh); this.root.position.set(q.x, q.y, q.z); this.root.rotation.y = q.yaw; this.root.scale.setScalar(q.k);
     this.h = 1.7 * q.k; this.size = this.tall = this.veil = 1; this.r = .42 * q.k; this.body = null; this.busy = false; this.material = material; this.what = '';
     this.x = this.z = this.vx = this.vz = this.t = this.sq = this.vs = 0; this.el = ''; this.age = 9; this.tint = new T.Color(1, 1, 1); this.on = false;
   }
-  place() { return this; } walk() { return this; } lookAt() { return this; } glow() { return this; } fade() { return this; } mood() { return this; } scale() { return this; } do() { return this; } tick() {} ink() {}
+  rise(h) { this.mesh.position.y = h / this.root.scale.y; } place() { return this; } walk() { return this; } lookAt() { return this; } glow() { return this; } fade() { return this; } mood() { return this; } scale() { return this; } do() { return this; } tick() {} ink() {}
   hit(ev, small) {
     const f = ev.from || {}, dx = this.root.position.x - (f.x ?? this.root.position.x), dz = this.root.position.z - (f.z ?? this.root.position.z - 1), l = Math.hypot(dx, dz) || 1, a = this.root.rotation.y;
     const k = (ev.tier === 'tick' ? .5 : ev.heavy || ev.tier === 'heavy' ? 7.5 : ev.combo === 3 ? 6 : 3.8) * (small ? 1.25 : 1), x = dx / l, z = dz / l;
@@ -128,11 +128,12 @@ class Straw { // what the fight picture asks of a body (echo/beasts.js), for som
     if (Math.abs(this.x) + Math.abs(this.z) + Math.abs(this.vx) + Math.abs(this.vz) < .004 && this.age > 1) { this.on = false; this.swing.rotation.set(0, 0, 0); this.swing.scale.setScalar(1); }
   }
 }
+export { figure as strawBody }; // BAG: the same figures on the living stage (stage.js)
 export function createPractice({ C, w, floor, settings }) {
   const group = new T.Group(), toon = o => w.look?.toon ? w.look.toon(o) : new T.MeshLambertMaterial({ vertexColors: true }), start = C.start || { x: 1, z: 13 };
   const spots = SPOTS.map(q => ({ ...q, y: floor(q.x, q.z, 3), yaw: Math.atan2(start.x - q.x, start.z - q.z) })), body = figure();
-  const list = spots.map((q, i) => { const m = toon({ kind: 'cloth', vertexColors: true, color: ['#ffffff', '#fffffe', '#fffffd'][i] }), B = new Straw(body, m, q); w.look?.outline?.(B.mesh, 1); group.add(B.root); return B; });
-  const sign = new T.Mesh(board(), toon({ kind: 'wood', vertexColors: true, color: '#fffffc' })); sign.position.set(4, floor(4, 6, 3), 6); sign.rotation.y = Math.atan2(start.x - 4, start.z - 6); sign.castShadow = true; w.look?.outline?.(sign, 1); group.add(sign);
+  const list = spots.map((q, i) => { const m = toon({ kind: 'cloth', vertexColors: true, color: ['#ffffff', '#fffffe', '#fffffd'][i] }), B = new Straw(body, m, q); w.look?.outline?.(B.mesh, 1); w.opens?.(B.root); group.add(B.root); return B; });
+  const sign = new T.Mesh(board(), toon({ kind: 'wood', vertexColors: true, color: '#fffffc' })); sign.position.set(4, floor(4, 6, 3), 6); sign.rotation.y = Math.atan2(start.x - 4, start.z - 6); sign.castShadow = true; w.look?.outline?.(sign, 1); w.opens?.(sign); /* CLEAR */ group.add(sign);
   group.name = 'practice'; w.scene.add(group);
   return {
     spots, list, group, body: id => list[spots.findIndex(q => q.id === id)],

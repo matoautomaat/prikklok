@@ -12,12 +12,15 @@ export const PIECES = Object.fromEntries(['arch', 'stall_rings', 'stall_lanterns
 // the stalls: kind, x, z. Left ones look east, right ones look west
 export const STALLS = [['rings', -7.4, 23.6], ['noodles', -7.4, 17.2], ['fish', -7.4, 10.8], ['lanterns', 7.4, 23.6], ['buns', 7.4, 17.2], ['gifts', 7.4, 10.8]];
 
+// the little pond beside the stalls, and its two jetties for the water games (echo/games): the pond x, z, r; a jetty stands on its edge
+export const POOL = [18.5, 20.5, 5.5], JETTIES = Object.fromEntries([['bell', -0.95, 0.32], ['wake', -0.18, 0.98]].map(([k, x, z]) => [k, [POOL[0] + x * (POOL[2] + 0.5), POOL[1] + z * (POOL[2] + 0.5), Math.atan2(x, z)]]));
+
 export function makeCourse({ level = 2 } = {}) {
   const K = createKit({ seed: 1, level }), { C, decor } = K; C.seed = WORLD; C.open = true;
   C.homes = []; C.finds = []; C.stones = []; C.perches = []; C.spots = []; C.wonders = []; C.trails = []; C.guards = [];
-  C.live = ['./echo/fair.js', 'createFair']; C.organ = [CAROUSEL.x, 4, CAROUSEL.z]; C.texts = TEXTS;
+  C.live = ['./echo/games/fair.js', 'createFairGames']; C.organ = [CAROUSEL.x, 4, CAROUSEL.z]; C.texts = TEXTS;
   turtle(C, { x: 0, y: 0, z: 0, size: 1, yaw: PI }); // the head in the west: from the top of the coaster you look it in the eye
-  const [px, pz] = AT.pond, ground = K.land({ x: 0, y: 0, z: 0, blobs: lawn(1), hills: [[px, pz, 14.6, -1.5], [-63, 12, 9, 1.3], [66, -8, 8, 1.1], [18, -46, 7, 0.9]], h: 8 }); ground.area = 'fair';
+  const [px, pz] = AT.pond, ground = K.land({ x: 0, y: 0, z: 0, blobs: lawn(1), hills: [[px, pz, 14.6, -1.5], [-63, 12, 9, 1.3], [66, -8, 8, 1.1], [18, -46, 7, 0.9], [POOL[0], POOL[1], 7.6, -1.1]], h: 8 }); ground.area = 'fair';
   const top = (x, z) => ground.top(x, z), body = (x, y, z, r, h) => K.cyl(x, y, z, r, { look: 'none', h }), block = (x, y, z, hx, hz, h, o = {}) => K.box(x, y, z, hx, hz, { look: 'none', h, ...o });
   const tree = (name, x, z, s = 1.4) => { const y = top(x, z); decor(name, x, y, z, x * 7 + z, s); body(x, y + 2.2 * s, z, 0.26 * s, 2.2 * s + 0.3); };
   const grow = (name, l) => { for (const [x, z, s = 1] of l) decor(name, x, top(x, z), z, x * 5 + z * 3, s); };
@@ -42,6 +45,7 @@ export function makeCourse({ level = 2 } = {}) {
   decor('fair_swing_mast', SWING.x, 0, SWING.z); body(SWING.x, 0.5, SWING.z, 2.6, 0.5); body(SWING.x, 8, SWING.z, 1.05, 8);
   decor('fair_tower', TOWER.x, 0, TOWER.z); body(TOWER.x, 0.35, TOWER.z, 3.6, 0.35); body(TOWER.x, 30, TOWER.z, 1.15, 30);
   { const a = Math.atan2(POND.dock[0], POND.dock[1]), r = POND.r + 0.4; decor('fair_dock', px + Math.sin(a) * r, 0, pz + Math.cos(a) * r, a); block(px + Math.sin(a) * r, 0.12, pz + Math.cos(a) * r, 1.4, 1.4, 0.4, { yaw: a }); K.water(px, POND.y, pz, [[0, 0, POND.r + 0.6]]); K.cyl(px, POND.y - 0.12, pz, POND.r - 0.4, { look: 'none', h: 0.6 }); }
+  K.water(POOL[0], -0.42, POOL[1], [[0, 0, POOL[2] + 0.5]]); for (const k in JETTIES) { const [x, z, a] = JETTIES[k]; decor('fair_dock', x, 0, z, a); block(x, 0.12, z, 1.4, 1.4, 0.4, { yaw: a }); } // water games
   block(GHOST.x, 7.5, GHOST.z + (GHOST.z0 + GHOST.z1) / 2, GHOST.hx, (GHOST.z1 - GHOST.z0) / 2, 7.5, { wall: true });
   block(COASTER.x + 3.2, 0.95, COASTER.z - 1, 1.9, 7, 0.95); ramp(COASTER.x + 8.4, 0, COASTER.z - 1, COASTER.x + 5.1, 0.95, COASTER.z - 1, 1.7); block(COASTER.x, 4.6, COASTER.z + 13, 3.2, 6, 4.6);
   decor('fair_booth', -5.4, 0, 35.4, 0.5); body(-5.4, 3, 35.4, 1.1, 3);

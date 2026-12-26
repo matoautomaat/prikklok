@@ -1,0 +1,37 @@
+// SMALL GAMES: BELL SKIP. You stand at the end of a jetty; ripples of light come over the water on a beat, and you hop over each one as it reaches your feet.
+// Everything you need to see: the next ripple is gold, the one behind it pale, the third only comes when the first has gone by. The camera never moves.
+import { heap, scene, clear, THREE } from './low.js';
+import { start, step, hop, shown, HOP, SPEED, rival } from './rules/bell.js';
+import { rng } from '../rules/rand.js';
+
+const LOOK = [{ sky: '#2c4470', water: '#24617f', wood: '#a8774b', far: '#1d3557', glow: '#ffcb62', coat: '#d65a48' }, { sky: '#a6cbd0', water: '#4c97a0', wood: '#8f7a5a', far: '#6fa29d', glow: '#fff0b0', coat: '#3f8f78' }];
+export function createRipple(v, root, { X, say, notes }) {
+  const L = LOOK[v] || LOOK[0], S = scene(L.sky, 26, 74), camera = new THREE.PerspectiveCamera(50, 1, 0.2, 120), h = heap(), R = rng(9 + v);
+  h.quad([-90, -0.14, 20], [90, -0.14, 20], [90, -0.14, -90], [-90, -0.14, -90], L.water, 1); for (let i = 0; i < 7; i++) h.box(0, -0.1, 0.35 + i * 0.72, 3.8, 0.12, 0.62, i % 2 ? L.wood : '#b98757'); for (const x of [-1.75, 1.75]) for (const z of [0.2, 3.4]) h.tube(x, -0.5, z, 0.13, 0.11, 1.3, 6, '#6e4c34').ball(x, 0.98, z, 0.25, L.glow, 7, 1.15);
+  h.box(0, 0.025, -0.02, 3.5, 0.02, 0.09, '#fffaea'); for (const s of [-1, 1]) for (let i = 0; i < 7; i++) { const x = s * (4.4 + i * 0.5 + R()), z = -4 - i * 6.6; h.tube(x, -0.12, z, 0.5, 0.42, 0.12, 7, '#4f9a75').tube(x, 0, z, 0.24, 0.28, 0.44, 6, L.glow).tube(x, 0.44, z, 0.32, 0, 0.18, 6, '#c2513a'); } // two rows of floating lanterns: the lane
+  for (let i = 0; i < 16; i++) h.tube(-60 + i * 8 + R() * 4, -0.2, -62 - R() * 8, 5 + R() * 5, 0, 5 + R() * 9, 6, L.far, R()); for (let i = 0; i < 26; i++) { const x = (R() - 0.5) * 60, z = -6 - R() * 44; if (Math.abs(x) > 9) h.tube(x, -0.13, z, 0.6 + R() * 0.7, 0.6, 0.03, 7, '#57a081'); } S.add(h.mesh());
+  const wave = col => { const g = heap(), n = 14, W = 3.3; for (let i = 0; i < n; i++) { const p = k => { const x = -W + 2 * W * k / n; return [x, -0.05 * x * x * 0.5]; }, [a, za] = p(i), [b, zb] = p(i + 1), y = 0.42; g.quad([a, -0.1, za + 0.42], [b, -0.1, zb + 0.42], [b, y, zb], [a, y, za], col, 1).quad([a, y, za], [b, y, zb], [b, -0.1, zb - 0.55], [a, -0.1, za - 0.55], '#ffffff', 0.92); } return g.mesh({ transparent: true, fog: false }); };
+  const near = wave('#ffc648'), next = wave('#bfe3ea'); S.add(near, next); // which one is next is in the colour and in the size
+  const b = heap(); b.tube(0, 0.42, 0, 0.42, 0.2, 0.72, 9, L.coat).tube(0, 0.42, 0, 0.44, 0.41, 0.1, 9, '#ffe7ad').ball(0, 1.42, 0, 0.36, '#f7d7b5', 9).tube(0, 1.52, 0, 0.62, 0, 0.42, 9, '#e7b04d').ball(0, 1.98, 0, 0.09, '#c2513a', 6).tube(-0.15, 0, 0, 0.1, 0.1, 0.44, 5, '#37545a').tube(0.15, 0, 0, 0.1, 0.1, 0.44, 5, '#37545a').ball(-0.4, 0.85, -0.05, 0.12, '#f7d7b5', 6).ball(0.4, 0.85, -0.05, 0.12, '#f7d7b5', 6).ball(0, 0.62, 0.42, 0.13, '#ffd45e', 7); const you = b.mesh(); S.add(you);
+  const spot = new THREE.Mesh(new THREE.RingGeometry(0.62, 0.76, 28), new THREE.MeshBasicMaterial({ color: '#fffaea', transparent: true, opacity: 0.8, depthWrite: false, toneMapped: false })), shade = new THREE.Mesh(new THREE.CircleGeometry(0.46, 16), new THREE.MeshBasicMaterial({ color: '#10272e', transparent: true, opacity: 0.35, depthWrite: false, toneMapped: false })); spot.rotation.x = shade.rotation.x = -Math.PI / 2; spot.position.y = 0.05; shade.position.y = 0.055; S.add(spot, shade);
+  const D = 14, drops = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ color: '#eaffff', size: 0.17, transparent: true, depthWrite: false, toneMapped: false })), dp = new Float32Array(D * 3), dv = new Float32Array(D * 3); drops.geometry.setAttribute('position', new THREE.BufferAttribute(dp, 3)); drops.frustumCulled = false; drops.visible = false; S.add(drops); let wet = 9;
+  const tag = document.createElement('div'); tag.className = 'gm-verdict'; root.append(tag); const P = new THREE.Vector3(); let g = null, r = null, T = -3, over = false, pop = 0;
+  const word = v => { tag.textContent = say(v === 'late' ? 'late_' : v); tag.style.color = { fine: '#ffe08a', good: '#eafff2' }[v] || '#ffc7b0'; tag.classList.remove('is-on'); void tag.offsetWidth; tag.classList.add('is-on'); };
+  const splash = () => { wet = 0; drops.visible = true; for (let i = 0; i < D; i++) { dp[i * 3] = (Math.random() - 0.5) * 0.8; dp[i * 3 + 1] = 0.1; dp[i * 3 + 2] = (Math.random() - 0.5) * 0.5; dv[i * 3] = (Math.random() - 0.5) * 2.4; dv[i * 3 + 1] = 2 + Math.random() * 2; dv[i * 3 + 2] = Math.random() * 1.6; } };
+  const jump = () => { if (!g || over || T < 0) return; const i = g.i, v = hop(g, T); if (!v) return; word(v); if (v === 'fine' || v === 'good') { notes.note(i % 4 + (g.row > 8 ? 4 : 0) + (v === 'fine' ? 1 : 0), 0.24, 0.6); X.input?.tick?.(8); pop = v === 'fine' ? 1 : 0.5; } else { splash(); notes.low(0.15); } };
+  const down = e => { if (e.target.closest?.('button, .gm-end, .gm-ask')) return; e.preventDefault(); jump(); }, key = e => { if (e.repeat || !['Space', 'ArrowUp', 'KeyW', 'KeyE', 'Enter'].includes(e.code) || document.activeElement?.closest?.('.gm button') && e.code === 'Enter') return; e.preventDefault(); jump(); }; root.addEventListener('pointerdown', down); window.addEventListener('keydown', key);
+  return {
+    scene: S, camera, get state() { return g; }, jump, get at() { return T; },
+    begin(q) { r = q; g = start(q.seed); over = false; T = -3; wet = 9; drops.visible = false; },
+    frame(dt, t) {
+      if (!g) return; T = t; const was = g.i, w = step(g, t); if (w) { word(w); splash(); notes.low(0.12); } void was;
+      const tall = camera.aspect < 0.8; camera.fov = tall ? 60 : 44; camera.position.set(0, tall ? 4.5 : 3.7, tall ? 6.6 : 6.2); camera.lookAt(0, tall ? 0.2 : 0.5, tall ? -5.5 : -5); camera.updateProjectionMatrix();
+      const l = t < -0.01 ? [] : shown(g), put = (m, i, big) => { m.visible = i != null; if (i == null) return; const z = -(g.at[i] - t) * SPEED, k = Math.min(1, Math.max(0.05, (46 + z) / 12)); m.position.set(0, 0, z); m.scale.set(1, big * k, big); m.material.opacity = z > 0 ? Math.max(0, 1 - z / 1.6) : k; }; put(near, l[0], 1.15); put(next, l[1], 0.72);
+      const u = (t - g.hop) / HOP, y = u >= 0 && u < 1 ? 4 * u * (1 - u) * 1.05 : 0, sq = u >= 1 && u < 1.4 ? 1 - 0.18 * Math.sin((u - 1) / 0.4 * Math.PI) : 1; you.position.y = y + 0.03; you.scale.set(1 / Math.sqrt(sq), sq, 1 / Math.sqrt(sq)); shade.scale.setScalar(1 - y * 0.35); pop = Math.max(0, pop - dt * 3); const due = g.at[g.i] - t; spot.scale.setScalar(1 + pop * 0.35 + (due > 0 && due < 0.5 ? due * 1.6 : 0)); spot.material.color.set(due < 0.5 ? '#ffd45e' : '#fffaea'); // the ring closes round your feet: now
+      if (wet < 1) { wet += dt; for (let i = 0; i < D; i++) { dv[i * 3 + 1] -= 9 * dt; for (let k = 0; k < 3; k++) dp[i * 3 + k] += dv[i * 3 + k] * dt; } drops.geometry.attributes.position.needsUpdate = true; if (wet >= 0.8) drops.visible = false; }
+      P.set(0, 0, 0.9).project(camera); tag.style.left = (P.x * 0.5 + 0.5) * 100 + '%'; tag.style.top = (0.5 - P.y * 0.5) * 100 + '%'; if (g.over && !over) { over = true; notes.win(); r.done({ p: g.points, row: g.long }); }
+    },
+    word() {}, text() { return g ? `${g.points} · ${g.row} ${say('row')}` : ''; }, rival: () => rival(r.seed),
+    stop() { root.removeEventListener('pointerdown', down); window.removeEventListener('keydown', key); tag.remove(); clear(S); },
+  };
+}

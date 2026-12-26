@@ -3,6 +3,7 @@
 // put on the clock of the rules: 0 .. .74 is the sign, 1 is the blow, after that the weight comes to rest. What is drawn round them is their own.
 import { crack, heart, ringTo, bow as arc } from './view_giant_wing.js';
 import { staged } from './view_giant_pose.js'; // what each blow shows before it lands
+import * as M from './view_mountain.js'; // MOUNTAIN: the blows of the three acts
 const { sin, cos, min, max, PI, random } = Math, TAU = PI * 2;
 const copy = a => a.keys.map(([t, p, e]) => [t, { ...p }, e]), all = keys => { const s = new Set(); for (const [, p] of keys) for (const k in p) s.add(k); return s; };
 // a sign and the blow that belongs to it, as one movement
@@ -23,7 +24,7 @@ const FIRE = [0xff6a1f, 0xffd36a, 0x4a2a20], LEAF = [0x2fd6a0, 0xd9ffe6, 0x51655
 const kinds = {
   nian: { room: 5, h: 5.9, tall: 7.3, tint: FIRE, heart: ['chest', 0, -.045, .42], size: 1.5, low: .8, steps: true, voice: .78, down: 2.0,
     map: A => { const claw = one(A.attack), wide = join(A.sign_wide, A.great_wide), slam = join(A.sign_heavy, A.great_heavy), bite = join(A.sign_aim, A.great_aim), ram = one(A.special, 1.1);
-      return { claw, back: mirror(claw), nip: one(A.great_aim), dash: ram, shove: ram, rush: ram, horns: join(A.sign_aim, A.special, 1), pounce: leap(A.great_heavy, .5), puff: one(A.great_wide), sweep: big(claw, 1.35), scythe: big(claw, 1.35), quake: slam, thump: one(A.great_heavy), lob: one(A.call, 1), flare: wide, furnace: wide, flames: wide, plunge: leap(A.great_heavy, .8), bite }; } },
+      return { claw, back: mirror(claw), nip: one(A.great_aim), dash: ram, shove: ram, rush: ram, horns: join(A.sign_aim, A.special, 1), pounce: leap(A.great_heavy, .5), puff: one(A.great_wide), sweep: big(claw, 1.35), scythe: big(claw, 1.35), quake: slam, thump: one(A.great_heavy), lob: one(A.call, 1), over: leap(A.great_heavy, .75), leap: leap(A.great_heavy, .6), embers: slam, /* PERIL */ flare: wide, furnace: wide, flames: wide, plunge: leap(A.great_heavy, .8), bite }; } },
   krakel: { room: 4.4, h: 6.6, tall: 7.6, tint: LEAF, heart: ['pl1', 0, -.05, .05], size: 1.5, voice: .9, down: 2.3,
     map: A => { const hook = one(A.attack), swing = join(A.sign_wide, A.special, 1.1), slam = join(A.sign_heavy, A.great_heavy), aim = one(A.great_aim), wide = join(A.sign_wide, A.great_wide);
       return { claw: hook, back: mirror(hook), nip: aim, dash: aim, sweep: swing, scythe: mirror(swing), rush: join(A.sign_aim, A.great_aim), ripple: one(A.great_heavy), thump: one(A.great_heavy), tremor: slam, quake: slam, crush: slam, lob: one(A.great_wide), spit: one(A.great_wide), hail: wide, poison: wide }; } },
@@ -37,14 +38,14 @@ const kinds = {
 function big(c, k) { return { ...c, tracks: undefined, dur: c.dur + .2, keys: c.keys.map(([t, p, e]) => [t, Object.fromEntries(Object.entries(p).map(([n, v]) => [n, ['fwd', 'up', 'y', 'sq', 'open'].includes(n) ? v : v * k])), e]) }; }
 const FALLS = new Set(['meteor']), LINES = new Set(['beam', 'bolt']);
 // The sort of blow, by its shape in the rules.
-function giant(id) {
-  const D = kinds[id], [deep, light, dust] = D.tint, H = D.h; const at = [D.heart[0], ...D.heart.slice(1).map(x => x * H)];
+export function giant(id, D = kinds[id]) {
+  const [deep, light, dust] = D.tint, H = D.h; const at = [D.heart[0], ...D.heart.slice(1).map(x => x * H)];
   return {
     tall: D.tall, room: D.room, heart: at, endTime: D.down + 1.9, steps: !!D.steps, clips: {},
-    build(A) { this.clips = staged(id, D.map(A)); for (const k in this.clips) for (const [, p] of this.clips[k].keys) if (p.fwd > 0) p.fwd *= .4; // it stands close: its head may come down on you, not past you
+    build(A) { this.clips = staged(id, D.map(A)); Object.assign(this.clips, M.CLIPS[id]); /* MOUNTAIN */ for (const k in this.clips) for (const [, p] of this.clips[k].keys) if (p.fwd > 0) p.fwd *= .4; // it stands close: its head may come down on you, not past you
       this.bare = { ...A.open, tracks: A.open.tracks }; this.daze = join2(A.broken, A.open); this.shut = A.shut; this.roar = A.roar; this.end = fallen(A.roar, A.faint); },
     see(K, B, e, s, dt, wind) {
-      const { ink, p, q, r } = K, c = e.cue, t = K.age, o = s.open, busy = c && wind < 1 ? wind : 0, wild = e.phase === 3 ? 1 : e.phase === 2 ? .45 : 0; K.bone(p, B, ...at);
+      const { ink, p, q, r } = K, c = e.cue, t = K.age, o = s.open, busy = c && wind < 1 ? wind : 0, wild = e.phase === 3 ? 1 : e.phase === 2 ? .45 : 0; M.see(K, B, e, s, dt, wind); /* MOUNTAIN */ K.bone(p, B, ...at);
       if (o > .05) { heart(K, p, o, t, o > .4, s.jolt, deep, light); if (o > .4) { const w = (t * 1.5) % 1; ringTo(K, p, D.size * (1.9 - 1.1 * w), .14 * w, 0xfff0a0, w * o); } }
       if (c?.move === 'dive' && c.marks[0] && !c.marks[0].started) { const m = c.marks[0], u = c.t / c.duration, n = 14, R = m.range * (.6 + .5 * u), pts = []; for (let i = 0; i < n; i++) pts.push([sin(i * TAU / n) * R, cos(i * TAU / n) * R]); K.flat(m, 0, pts, 0x0b1020, .3 + .36 * u, .2 + .3 * u); }
       if (busy && c.move !== 'tail') { K.bone(q, B, 'head', 0, -.03 * H, .1 * H); const z = K.smooth(wind), n = K.low ? 5 : 9; if (LINES.has(c.move) || c.move === 'breath') { K.orb(q, 1.1 * z, deep, .5 * z); K.orb(q, .5 * z, light, .9 * z, .4 * z); }
@@ -58,6 +59,7 @@ function giant(id) {
       if (o > .4 && (s.hum = (s.hum || 0) - dt) < 0) { s.hum = .55; K.sound.play('crackle', .26 * o, 0, D.voice); }
     },
     lands(K, B, e, s, k) {
+      if (M.lands(K, B, e, s, k)) return; // MOUNTAIN
       const m = k.shape, w = m.move, light_ = e.cue?.light; k.move = w; k.lite = light_;
       if (w === 'tail') { K.dust(m, 5, 1, 2.4, dust); K.quake(light_ ? .22 : .45); K.sound.play('land', light_ ? .4 : .7, 0, 1.2); k.life = light_ ? .34 : .5; }
       else if (['slam', 'blast', 'dive'].includes(w)) { K.dust(m, light_ ? 10 : 15, m.range * .7, light_ ? 3 : 5, dust); K.quake(light_ ? .4 : .85); K.sound.play('land', light_ ? .6 : 1, 0, .9); k.life = light_ ? .55 : .85; }
@@ -69,6 +71,7 @@ function giant(id) {
       else { k.life = .4; K.quake(.12); K.sound.play('crack', light_ ? .3 : .6, 0, .8); }
     },
     strike(K, B, e, s, k, u) {
+      if (M.strike(K, k, u)) return; // MOUNTAIN
       const { ink, p, q, r } = K, m = k.shape, a = 1 - u, w = k.move || m.move, gy = K.ground(m.x, m.z, m.y) + .1;
       if (w === 'tail') { arc(K, m, u, a, deep, light, k.id === 'back' ? -1 : 1, k.lite ? 3 : 4); return; }
       if (w === 'charge') { K.bone(p, B, 'chest'); q.set(p.x - sin(m.yaw) * 5, p.y, p.z - cos(m.yaw) * 5); ink.stroke(p, q, 1.6 * a, deep, .35 * a, .1); return; }

@@ -251,6 +251,30 @@ def isles():
     for x, y, z, r, c in ((-34, 20, -14, 8, hexc('#F0B23C')), (-20, 20, -10, 6, hexc('#7FAE4A')), (30, 34, -22, 9, hexc('#F0B23C')), (8, 1, 16, 8, hexc('#6FA048')), (-40, 1, 16, 7, hexc('#E58A6A')), (46, 1, 12, 7, hexc('#7FAE4A')), (0, 14, -36, 6, hexc('#7FAE4A')), (22, 1, 28, 5, hexc('#F0B23C'))): yield from tree(x, y, z, r, c)
     for y, r in ((1, 7), (8, 6), (14.5, 5)): yield 'skin', turn([(r, 0), (r, 4.6)], (-10, y, 6), RED * .95, 6); yield 'skin', turn([(r * 1.7, 4.4), (r * .9, 6.4), (0, 8.4)], (-10, y, 6), np.array([hexc('#2F6E6A'), hexc('#3F8A80'), hexc('#58A898')]), 6)
     yield 'glow', box((40, 1, -12), (41.5, 32, -7), A(.86, .97, 1)); yield 'glow', turn([(0, 0), (1.4, 1.2), (0, 3)], (-10, 24, 6), WARM, 5)
+def bellwater():
+    """a green isle with a river, a high shelf, the split bell tower and maples round it"""
+    CREAM, ROOF, GOLD_ = hexc('#F1DCB4'), hexc('#3F7F86'), hexc('#D9A13F'); yield from lawn(hexc('#A3BE66'))
+    for x, z, r, h in ((-24, -16, 27, 15), (32, -20, 24, 27)): yield 'skin', turn([(r * 1.05, 0), (r * .92, h * .7), (r * .8, h), (0, h + 1.2)], (x, 0, z), np.array([STONE * .74, STONE * .96, hexc('#8FB455'), hexc('#A8C868')]), 9, squash=(1, .72))
+    for s, le in ((-1, -1.5), (1, 2)):
+        x = -24 + s * 7.5; yield 'skin', box((x - 5, 15, -21), (x + 5, 62, -11), CREAM, 0, 1.0, (le, 0)); yield 'skin', box((x - 6, 34, -22), (x + 6, 37, -10), RED); yield 'skin', box((x - 6 + le, 61, -22), (x + 6 + le, 64, -10), RED)
+        for a in (-4.4, 4.4): yield 'skin', stick((x + a + le, 64, -16), (x + a + le, 75, -16), .8, RED)
+        yield 'skin', turn([(9.6, 0), (6, 1.8), (2, 6.5), (0, 10)], (x + le, 75, -16), np.array([ROOF * 1.15, ROOF, ROOF, ROOF * .9]), 6); yield 'glow', turn([(0, -6), (3.2, -5.6), (2, -2), (0, 0)], (x + le, 74, -16), GOLD_, 6); yield 'glow', box((x - 1.6, 44, -11.2), (x + 1.6, 50, -10.6), WARM)
+    for x, z, r in ((-8, 26, 9), (8, 18, 8), (18, 6, 7)): yield 'glow', turn([(r, 1.9), (0, 2.7)], (x, 0, z), hexc('#8FD3D6'), 9, squash=(1, .7))
+    for x, y, z, r, c in ((42, 1, 14, 9, hexc('#D9622F')), (30, 1, 22, 7, hexc('#E9A23B')), (54, 1, 2, 7, hexc('#C24A26')), (36, 27, -20, 7, hexc('#E9A23B')), (-46, 1, 14, 8, hexc('#7FAE4A')), (-56, 1, -6, 6, hexc('#D9622F'))): yield from tree(x, y, z, r, c)
+def skerry():
+    """a pale coast with a bay, rows of basalt columns, and between them the back of something that sleeps"""
+    ROCK, HIDE_, SEA_ = hexc('#6C7488'), hexc('#4E8C86'), hexc('#7FCBD2'); yield from lawn(hexc('#C9C08C'))
+    yield 'glow', turn([(30, 1.9), (0, 2.8)], (16, 0, 22), SEA_, 11, squash=(1, .62)); yield 'skin', turn([(33, 1.2), (30, 2.5), (0, 2.4)], (16, 0, 22), hexc('#EBDDB2'), 11, squash=(1, .66))
+    col = lambda x, z, r, h, top=hexc('#A9C07A'): turn([(r, 0), (r * .96, h), (0, h + .4)], (x, 0, z), np.array([ROCK * .7, ROCK * 1.12, top]), 6)
+    for x, z, h in ((-52, -8, 30), (-45, -14, 44), (-38, -9, 36), (-45, -3, 24), (-32, -16, 26), (52, -14, 26), (46, -20, 38), (58, -8, 16), (-58, 4, 14)): yield 'skin', col(x, z, 4.6, h)
+    for a, b, r, q in (((-20, 2, -12), (4, 11, -14), 5, 13), ((4, 11, -14), (26, 9, -12), 13, 9), ((26, 9, -12), (40, 5, -6), 9, 5), ((-36, 1, -4), (-20, 2, -12), 2, 5)): yield 'skin', cone_net(a, b, r, q, HIDE_)
+    for x, y, h in ((-8, 12, 14), (0, 16, 22), (8, 19, 28), (16, 17, 21), (23, 13, 13)): yield 'skin', turn([(3.6, 0), (3.4, h), (0, h + .5)], (x, y, -14), np.array([STONE * .8, STONE * 1.05, hexc('#CFE3C0')]), 6)
+    for x, z in ((-20, 26), (52, 14)): yield from tree(x, 1, z, 6, hexc('#7FAE4A'))
+def cone_net(a, b, ra, rb, col, seg=8):
+    """a thick round piece of a body, from a to b"""
+    a, b = A(*a), A(*b); d = unit(b - a); u = unit(np.cross(d, A(0, 1, 0))); v = np.cross(d, u); th = np.arange(seg) / seg * TAU; n = np.cos(th)[:, None] * u + np.sin(th)[:, None] * v; V = np.r_[a + n * ra, b + n * rb, [a - d * ra * .5], [b + d * rb * .5]]; N = np.r_[n, n, [-d], [d]]; T = []
+    for i in range(seg): j = (i + 1) % seg; T += [[i, j, seg + j], [i, seg + j, seg + i], [2 * seg, j, i], [2 * seg + 1, seg + i, seg + j]]
+    return V, N, np.clip(col * (0.8 + .25 * N[:, 1:2]), 0, 1), np.array(T)
 def stick(a, b, r, col, seg=4):
     a, b = A(*a), A(*b); d = unit(b - a); u = unit(np.cross(d, A(0, 0, 1) if abs(d[2]) < .9 else A(1, 0, 0))); v = np.cross(d, u); th = np.arange(seg) / seg * TAU; n = np.cos(th)[:, None] * u + np.sin(th)[:, None] * v; V = np.r_[a + n * r, b + n * r]; T = []
     for i in range(seg): j = (i + 1) % seg; T += [[i, j, seg + j], [i, seg + j, seg + i]]
@@ -296,5 +320,5 @@ def jetty():
     one('skin', stick((1.5, .9, 5.0), (1.5, 2.9, 5.0), .08, DARK, 6)); one('skin', stick((1.5, 2.85, 5.0), (2.3, 3.0, 5.0), .05, DARK, 5)); lamp(one, .28, 2.1, 2.8, (2.25, .05, 5.0)); one('skin', turn([(.12, 2.8), (.14, 2.85), (0, 2.95)], (2.25, .05, 5.0), hexc('#B4483C'), 6))
 if __name__ == '__main__':
     dst = [a for a in sys.argv[1:] if not a.startswith('--')][0]          # the shell from near is made by scute.py, the body by lion.py; head(), arm(), paw() and tail() are the old stiff ones, no longer in the pack
-    for k, tone, f in (('isles', hexc('#8FA45A'), isles), ('castle', hexc('#A9B4C8'), castle), ('haunt', hexc('#6C7488'), haunt), ('fair', hexc('#D49A7C'), fair), ('peak', hexc('#5E6878'), peak)): far(k, tone, f)
+    for k, tone, f in (('isles', hexc('#8FA45A'), isles), ('castle', hexc('#A9B4C8'), castle), ('haunt', hexc('#6C7488'), haunt), ('fair', hexc('#D49A7C'), fair), ('peak', hexc('#5E6878'), peak), ('bellwater', hexc('#93A862'), bellwater), ('skerry', hexc('#7C97A0'), skerry)): far(k, tone, f)
     boat(); jetty(); write(dst)

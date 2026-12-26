@@ -50,7 +50,7 @@ export function newsOf(s, mark, list = SPECIES) { // -> { fresh: [{ id, stage, k
 // ---- the giants, as soon as their rules are there (rules/giants.js): the last pages of the book, numbered after the others (from: how many forms there are).
 // g: that file; s: the save, giants: { id: { n: times it bowed, seen, lost } }. A field that is missing does no harm.
 export function giantsOf(g, s, from = 0) {
-  const L = Array.isArray(g?.GIANTS) ? g.GIANTS : [], G = s?.giants || {}, of = q => { const o = G[q.id]; return o?.n > 0 || o?.bowed ? CAUGHT : o ? MET : UNMET; };
+  const L = [...(Array.isArray(g?.GIANTS) ? g.GIANTS : []), ...(Array.isArray(g?.WILD_GIANTS) ? g.WILD_GIANTS : [])], /* and those who live out in a land */ G = s?.giants || {}, of = q => { const o = G[q.id]; return o?.n > 0 || o?.bowed ? CAUGHT : o ? MET : UNMET; };
   const live = L.filter(q => q?.id && q.live !== false); return live.map((q, i) => ({ id: q.id, giant: true, key: q.id, no: pad(from + i + 1, from + live.length), family: q.family || 'dusk', name: q.name || [q.id, q.id], note: q.note || null, hint: q.hint || null, level: q.level || null, state: of(q) }));
 }
 

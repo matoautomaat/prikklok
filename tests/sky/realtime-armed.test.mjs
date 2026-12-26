@@ -26,10 +26,10 @@ test('an animal that cannot be fought, or far above you, brings no button', () =
 });
 test('the straw man and a giant bring it too', () => {
   const p = { x: 0, y: 0, z: 0 };
-  assert.equal(createArmed({ p, straw: d => d >= 8 ? {} : null }).look(), true);
-  assert.equal(createArmed({ p, straw: d => d >= 11 ? {} : null }).look(), false);
-  assert.equal(createArmed({ p, giant: () => ({ d: 17 }) }).look(), true);
-  assert.equal(createArmed({ p, giant: () => ({ d: 23 }) }).look(), false);
+  assert.equal(createArmed({ p, straw: d => d >= 6 ? {} : null }).look(), true);
+  assert.equal(createArmed({ p, straw: d => d >= 6.5 ? {} : null }).look(), false);
+  assert.equal(createArmed({ p, giant: () => ({ d: 11.9 }) }).look(), true);
+  assert.equal(createArmed({ p, giant: () => ({ d: 12.1 }) }).look(), false);
 });
 test('the game asks it, and the key still works everywhere', () => {
   const code = readFileSync(new URL('../../web/sky/combat/integration.js', import.meta.url), 'utf8');

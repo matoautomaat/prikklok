@@ -8,7 +8,7 @@ import { SKILLS } from './rt_skills.js';
 export const JEWEL = ['#fffefa', '#94ef83', '#79bfff', '#d2a7ff', '#ffd776', '#ff526e', '#97ffff', '#eed4ff'];
 export const LABELS = {
   hp: ['Health', '生命'], attack: ['Attack', '攻击'], defence: ['Defense', '防御'], crit: ['Critical chance', '暴击率'], critDamage: ['Critical damage', '暴击伤害'],
-  attackSpeed: ['Attack speed', '攻击速度'], speed: ['Walking speed', '移动速度'], cdr: ['Cheaper spells', '技能消耗降低'], elemental: ['Element damage', '元素伤害'],
+  attackSpeed: ['Attack speed', '攻击速度'], speed: ['Walking speed', '移动速度'], cdr: ['Spells charge sooner', '技能充能更快'], elemental: ['Element damage', '元素伤害'],
   resist: ['Element resistance', '元素抗性'], leech: ['Life steal', '吸血'], staggerResist: ['Steadiness', '韧性'],
 };
 // How much of each is worth about the same: only to put the biggest difference first.
@@ -56,7 +56,7 @@ export function together(a, b) {
   const spells = new Map(); for (const q of [...a.mastery, ...b.mastery]) spells.set(q.id, { ...q, up: q.up || !!spells.get(q.id)?.up });
   const stuff = new Map(); for (const m of [...a.materials || [], ...b.materials || []]) stuff.set(m.id, { ...m, n: m.n + (stuff.get(m.id)?.n || 0) });
   return { ...b, xp: a.xp + b.xp, dust: a.dust + b.dust, reached: b.reached || a.reached, gained: [...a.gained, ...b.gained], levels: a.levels + b.levels, opened: [...a.opened, ...b.opened], mastery: [...spells.values()], materials: [...stuff.values()], hero: b.hero || a.hero,
-    names: [a.names, b.names].filter(Boolean).join(' + '), late: a.late && b.late };
+    names: [a.names, b.names].filter(Boolean).join(' + '), late: a.late && b.late, lost: a.lost && b.lost };
 }
 // The one spell worth a line: a new rank first, else the one that is nearest to its next rank.
 export function nearestSkill(list) {

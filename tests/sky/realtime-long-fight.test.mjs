@@ -11,17 +11,17 @@ import { makeCourse } from '../../web/sky/places/isles.js';
 import { createRace, newRunner } from '../../web/sky/sim.js';
 import { combatGround } from '../../web/sky/combat/profile_ground.js';
 import { beginCombat } from '../../web/sky/combat/profile_record.js';
-import { MAX_STEPS } from '../../web/sky/combat/rules.js';
+import { SHORT } from '../../web/sky/combat/rules.js';
 import { serverEngine } from '../../supabase/functions/echo/sky/combat/profile_server.js';
 
-const ticks = MAX_STEPS - 1; // the step after this one ends every fight
+const ticks = SHORT - 1; // the step after this one ends every fight
 function pilot(F) {
   // Circle the platform with an analog stick. Vary radius and pace, reverse
   // direction, and dodge inward as a hostile attack approaches its active frame.
   const { frame, player, primary, hero } = F;
   const dx = player.x - 53.5, dz = player.z + 19.5;
   const sign = Math.floor(frame / 1100) % 2 ? -1 : 1;
-  const radius = 3.1 + .52 * Math.cos(frame / 145);
+  const radius = 3.3 + .52 * Math.cos(frame / 145);
   const inward = Math.atan2(Math.hypot(dx, dz) - radius, 1.4);
   const w = F.warnings[0];
   const dodge = !!w && !w.started && w.progress >= .91 && w.progress < .94 && !hero.dodgeCd;
@@ -33,8 +33,7 @@ function pilot(F) {
   let skill = 0;
   if (frame % 1200 === 33 || frame % 1200 === 160) skill = 23; // the line round you, on and off again
   else if (frame % 800 === 265) skill = 19;                   // levitate
-  else if (fire && frame % 850 === 179) skill = 1;            // electrocute
-  else if (fire && frame % 1200 === 567) skill = 16;          // a cut that repeats itself
+  else if (frame % 850 === 179 || frame % 425 === 390) skill = 1; // lightning, also where the cut that repeats itself was
   return {
     x: Math.sin(angle) * strength, z: Math.cos(angle) * strength, dodge, skill,
     // Start locked on, then track the moving boss independently of the left stick.
@@ -99,9 +98,11 @@ async function run(t, noisy) {
   });
   t.after(() => store.close());
   await store.do('start', { species:'porsela' });
-  for (const choice of [{ equip:'offhand0' }, { equip:'bow0' }, { spec:5 }, { skills:[1,23,19,16] }]) {
+  for (const choice of [{ equip:'offhand0' }, { equip:'bow0' }, { spec:5 }, { skills:[1,23,19] }]) {
     await store.do('hero', choice);
   }
+  await db.tx('guest', async q => { const o = await q.player(); o.hero.level = 12; await q.savePlayer(o); }); // WALL: Raijin is of level 12
+  await store.refresh?.();
   const { floor } = combatGround(C);
   const player = newRunner('me'), I = {}, hands = { me: I };
   const W = createRace({ course: C, runners: [player], countdown: 0 });
@@ -110,10 +111,10 @@ async function run(t, noisy) {
   requests.length = 0;
   const duel = await beginCombat(store, { C, W, land:'isles', player, enemies:[raijin] });
   const { F } = duel;
-  assert.equal(F.stats.level, 1);
+  assert.equal(F.stats.level, 12);
   assert.equal(F.primary.boss, 'raijin');
   let moving = 0, distance = 0;
-  const counts = {}, casts = new Set(), reactions = new Set();
+  const counts = {}, casts = new Set(), reactions = new Set(); let helped = 0;
   for (let i=0; i<ticks; i++) {
     const { x, z } = F.player;
     const controls = pilot(F);
@@ -129,17 +130,18 @@ async function run(t, noisy) {
     if (step > .001) moving++;
     distance += step;
     for (const event of F.events) {
+      if (event.by) helped++;
+      if (event.type === 'reaction') reactions.add(event.name);
       counts[event.type] = (counts[event.type] || 0) + 1;
       if (event.type === 'cast') casts.add(event.skill);
-      if (event.type === 'reaction') reactions.add(event.name);
     }
   }
   assert.ok(F.t > 119.9 && F.t < 120);
   assert.equal(F.player.dead, 0);
   assert.ok(moving >= 6900 && distance > 500, 'continuous movement on the island');
   assert.ok(counts.swing > 35 && counts.dodge > 25 && counts.cast > 12);
-  assert.deepEqual(casts, new Set([1, 16, 19, 23]));
-  assert.ok(reactions.has('surge') && counts.phase === 2);
+  assert.deepEqual(casts, new Set([1, 19, 23])); // three of your own; the fourth waits
+  assert.equal(counts.phase, 2); assert.equal(helped, 0, 'no animal of yours does anything in the fight'); // it used to be the water friend that made the boss wet
   assert.equal(F.primary.phase, 3);
   assert.ok(F.primary.hp > 0 && F.hero.hp > 0);
   duel.prepare(pilot(F), I); W.step(hands); W.ev.length = 0; duel.step();
@@ -153,7 +155,7 @@ async function run(t, noisy) {
   else assert.equal(requests.length, 2, 'one start and one settlement, no parts');
   assert.equal(reviews.length, 1);
   const [verified] = reviews;
-  assert.equal(verified.tick, MAX_STEPS);
+  assert.equal(verified.tick, SHORT);
   assert.equal(verified.phase, F.primary.phase);
   assert.equal(verified.left, F.primary.hp / F.primary.max);
   assert.equal(verified.result, 'escape');

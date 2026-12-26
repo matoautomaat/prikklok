@@ -1,10 +1,14 @@
 // Short, pre-enveloped notes on the game's own buses. No context or timer survives a visit.
 // The storm cadence, metal ostinato and motifs for the other guardians use the same pentatonic scale.
+import { classOf } from '../echo/rules/spells.js';
 import { createArc } from './view_arc.js';
 import { ANSWER, BEHIND, EVENT_NOTES, OWN_NOTES } from './sound_own.js';
 import * as MOVES from './sound_moves.js'; // MOVES
 import { DODGE } from './sound_dodge.js'; // DODGE
 import { desk } from './sound_level.js';
+import { RISE } from './sound_grow.js'; // GROW
+import { FIND } from './sound_find.js'; // FINDS
+import { WAND_NOTES } from './sound_wand.js';
 import { trick } from './sound_tricks.js';
 import { createReady, habit } from './sound_ready.js';
 
@@ -70,11 +74,11 @@ export function sound(audio, where = null) {
     // so a dodge feint or a miss cannot sound like a successful connection.
     const action = f?.hero?.action;
     if (action !== stroke) {
-      stroke = action;
+      stroke = action; speak(action);
       if (action?.kind === 'swing' && !action.pulses) {
         if (action.answer) notes(DODGE.draw); // DODGE
         const rise = action.combo === 2;
-        play(rise ? 780 : 530, rise ? 3900 : 3200, Math.max(.055, action.contact - action.t + .04), .09, 'wind');
+        if (action.bolt) notes(WAND_NOTES.flick(action.bolt, Math.max(.02, action.contact - action.t - .11))); else play(rise ? 780 : 530, rise ? 3900 : 3200, Math.max(.055, action.contact - action.t + .04), .09, 'wind');
       }
     }
     const boss = f?.primary?.boss;
@@ -91,26 +95,37 @@ export function sound(audio, where = null) {
     if (!(beat % 2)) play(1600, 300, .185, .091, 'wind', lag, true);
     next = now + lag + .269 - .015 * (f.primary.phase || 1); beat++;
   }
+  // VOICE (echo/say.js): only a great spell is spoken, by its name. No shout or grunt with a blow, another spell, a hit or a win: the owner's wish, it hurt the ears.
+  function speak(a) {
+    if (a?.skill && !a.paid && classOf(a.skill) === 'ultimate') audio?.speak?.say(a.skill);
+  }
+  function heard(e) {
+    const V = audio?.speak, me = fight?.player; if (!V || !me) return;
+    if (e.type === 'swing' && !e.echo && !['bow', 'staff', 'book', 'wand'].includes(fight.stats?.family)) V.blade(e.combo === 3 || e.heavy);
+  }
   let warning = false;
   const notes = list => { for (const n of list) play(...n); };
   function cue(e) {
     const at = SIDE.has(e.type) && where?.(e.shape?.source || e.to || e.from) || null;
     pan = at ? at.x * (at.back ? .9 : .55) : 0; road = SIDE.has(e.type) || e.type === 'help' ? 'warn' : BLOWS.has(e.type) ? 'hit' : 'you';
     if (at?.back && e.type === 'warn') { warning = true; notes(BEHIND); warning = false; }
-    say(e); pan = 0; road = 'you';
+    heard(e); say(e); pan = 0; road = 'you';
   }
   function say(e) {
     if (arc.cue(e, fight?.player)) return;
     const pitch = tone[e.element] || 358;
     switch (e.type) {
+      case 'level': notes(RISE); break; // GROW
       case 'drop':
+        if (FIND[e.tier]) { notes(FIND[e.tier]); break; } // FINDS: a tick, a pair, a bell
         for (const [i, n] of (e.bright ? [523, 784, 987, 1175, 1568] : [659, 987]).entries()) {
           play(n, n, .7, .07, 'sine', i * .075);
           play(n * 2, n * 2, .228, .019, 'triangle', i * .075);
         }
         break;
       case 'swing':
-        if (e.combo === 3) play(1700, 146, .31, .24, 'wind');
+        if (e.bolt) notes(WAND_NOTES.land(e.bolt));
+        else if (e.combo === 3) play(1700, 146, .31, .24, 'wind');
         else if (e.combo === 2) play(3000, 590, .136, .15, 'wind');
         else play(2300, 290, .174, .15, 'wind');
         break;

@@ -1,5 +1,6 @@
 import {passengers} from './passengers.js';
 import {visitors} from './visitors.js';
+import {flies} from '../games/calm.js';
 import {createFolk} from '../folk.js';
 import {byId,districts,dist,TAU,stations,walk,ramps,arches} from '../../places/park.js';
 import {ease} from '../../places/park_rides.js';
@@ -313,7 +314,7 @@ export function festival(X,K,cars){
       b.scale.setScalar(.58+1.93*pulse);b.rotation.y=t*.66;
     });
     flock.forEach((b,i)=>{
-      b.visible=show||hypot(X.me.x,X.me.z)<95;
+      b.visible=flies(i,show)&&(show||hypot(X.me.x,X.me.z)<95);
       if(!b.visible)return;
       const a=i*TAU/flock.length+t*(show?.53:.18),r=show?42-25*ease(time/9):38;
       b.position.set(sin(a)*r,show?4+24*ease(time/23)+1.55*sin(t*3+i):8+2*sin(t*.71+i),cos(a)*r-5);

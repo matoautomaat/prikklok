@@ -1,8 +1,8 @@
-// WOLKENTUIN: the first time you see a giant. Each of the five comes in its own way, always in the same five steps: silence, a sign that it is near,
-// the first sight, the roar, and after the fight the bow. Never a flash, never louder than you set it, and it always ends with the giant on its own spot.
+// WOLKENTUIN: the first time you see a giant. Each of the five comes in its own way, always in the same steps: a sign that it is near,
+// the first sight, the roar, and after the fight the bow. Short: the owner wants few and short films. Never a flash, never louder than you set it, and it always ends with the giant on its own spot.
 //   const G = createGiants(X)      X: { C.guards, w.scene, look?, me, sound?, crowd() | beasts, bowed?(id), met?(id), film?(sec, eye, look), shake?(k) }
 //   G.show(id, on)                 its figure stands at its lair, or goes away (a giant you never met waits in its own way: under water, bent over like a statue ..)
-//   await G.first(id)              the whole scene, 10 to 14 s; true when it was played. G.hush (0..1): how silent the land has to be meanwhile
+//   await G.first(id)              the whole scene, under FILM s; true when it was played. G.hush (0..1): how silent the land has to be meanwhile
 //   await G.again(id)              you come back: a look, a growl and it is ready for you, 2.4 s      G.skip()  a tap: whatever is being played ends at once
 //   G.call(id)                     you challenge it: it looks up and growls at once, without a camera of its own
 //   await G.bow(id)                it lies down for you, and stays so. Lies it already (after a fight), then only the dust settles
@@ -10,7 +10,7 @@
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { clearOf } from '../lens.js';
 const { PI, sin, cos, min, max, random, hypot } = Math, mix = (a, b, k) => a + (b - a) * k, soft = k => { k = min(1, max(0, k)); return k * k * (3 - 2 * k); }, fall = k => min(1, max(0, k)) ** 2;
-const HEIGHT = { krakel: 15 }, MANY = 110;
+const HEIGHT = { krakel: 15 }, MANY = 110; export const FILM = 3.6;
 
 // The lens of a scene stands behind you. Is there a rock behind you (the claws round the nest), then it stops before it: from your head outward, as far as it is free.
 export function freeEye(C, head, eye, m = 0.3) {
@@ -64,42 +64,43 @@ export function createGiants(X) {
 
   // ------------------------------------------------------------ the five scenes
   const eyes = (q, a, up, k, c, wide) => { for (const s of [1, -1]) M.add(...q.out(a, up, s * wide), { size: 0.42 * k, once: true, a: 1, light: 1, c }); for (const s of [1, -1]) M.add(...q.out(a, up, s * wide), { size: 1.5 * k, once: true, a: 0.22, light: 1, c }); };
+  // SHORT: a sign, the first sight, the roar: 3.5 s at most each, and first() ends any of them after FILM seconds by the clock on the wall.
   const FIRST = {
-    // out of the smoke: first two coals, then steps, then the head
+    // out of the smoke: two coals, then steps, then the head
     async nian(o, q) {
-      const B = o.B, up = q.h * 0.62; B.fade(0); film(q, 5.2, 0.5); const smoke = over(7, () => { if (random() < 0.34) { const p = q.out(1 + random() * 3, 0.6 + random() * q.h * 0.8, (random() - 0.5) * 9); M.add(...p, { vy: 0.5, vx: (random() - 0.5) * 0.8, size: 1.7 + random() * 1.4, grow: 0.5, life: 2.6, a: 0.45, c: [0.014, 0.010, 0.012], fast: 3 }); } });
-      await nap(1.6); play('breath', 0.9, q.out(-3, 2)); let a = -5; const coals = over(4.2, k => { a = mix(-5, 0, soft(k)); const lit = soft(k * 4) * (sin(T * 1.7) > -0.94 ? 1 : 0.2); eyes(q, a + 2, up + sin(T * 1.3) * 0.12, 0.7 + lit * 0.4, [1.1 * lit, 0.32 * lit, 0.04 * lit], 0.85); });
-      for (const s of [1.1, 1.2, 1.1]) { await nap(s); play('quake', 0.5, q.out(a, 0)); shake(0.45); } B.walk(1.3); await Promise.all([coals, over(1.4, k => { B.fade(soft(k * 1.6)); place(o, ...q.out(mix(-1.8, 0, k))); })]);
-      B.walk(0); home(o); await nap(0.9); await roar(o, q, [0.020, 0.014, 0.015]); await smoke;
+      const B = o.B, up = q.h * 0.62; B.fade(0); film(q, 2.3, 0.5); over(2.6, () => { if (random() < 0.5) { const p = q.out(1 + random() * 3, 0.6 + random() * q.h * 0.8, (random() - 0.5) * 9); M.add(...p, { vy: 0.5, vx: (random() - 0.5) * 0.8, size: 1.7 + random() * 1.4, grow: 0.5, life: 1.8, a: 0.45, c: [0.014, 0.010, 0.012], fast: 4 }); } });
+      play('breath', 0.9, q.out(-3, 2)); const coals = over(1.7, k => { const lit = soft(k * 4); eyes(q, mix(-3, 2, soft(k)), up + sin(T * 1.3) * 0.12, 0.7 + lit * 0.4, [1.1 * lit, 0.32 * lit, 0.04 * lit], 0.85); });
+      await nap(0.6); play('quake', 0.5, q.out(-2, 0)); shake(0.45); await nap(0.45); play('quake', 0.6, q.out(0, 0)); shake(0.45); B.walk(1.3); await Promise.all([coals, over(0.85, k => { B.fade(soft(k * 1.6)); place(o, ...q.out(mix(-1.8, 0, k))); })]);
+      B.walk(0); home(o); await roar(o, q, [0.020, 0.014, 0.015]);
     },
     // above you: small feet, one tile, and then you look up
     async krakel(o, q) {
-      const B = o.B, top = (HEIGHT[q.g.id] || 15) - 0.6; B.fade(0); await nap(1.3); play('legs', 0.5, [q.s.x, q.s.y + 12, q.s.z]); await nap(1.7); play('legs', 0.8, q.out(3, 12)); await nap(1.1); const p = q.out(q.l - 2.4, top, 1.5); M.add(...p, { g: 9.8, vy: 0, size: 0.34, life: 1.7, a: 1, c: [0.09, 0.14, 0.12], fast: 40 }); await nap(1.65); play('tilefall', 0.9, [p[0], q.g.y, p[2]]);
-      film(q, 1.1, 1.2, 2.4, -0.4); if (!fast) X.film?.(4.6, [q.s.x + q.dx * 2.4, q.s.y + 0.9, q.s.z + q.dz * 2.4], q.out(1, top - q.h * 0.3)); B.glow(0.5); B.walk(1.6); await over(2.6, k => { B.fade(soft(k * 2)); place(o, ...q.out(mix(-4.5, 0.6, soft(k)), top), q.g.yaw, PI); }); B.walk(0); play('growl', 0.6, q.out(0, top)); await nap(1.1); // it hangs there and looks at you
-      film(q, 3.4, 0.5); await over(0.85, k => place(o, ...q.out(0.6 * (1 - k), top * (1 - fall(k))), q.g.yaw, PI * (1 - soft(k * 1.15)))); home(o); play('quake', 1, q.out(0)); shake(1); dust(q, 18, 3); act(B, 'hit'); await nap(0.8); await roar(o, q);
+      const B = o.B, top = (HEIGHT[q.g.id] || 15) - 0.6; B.fade(0); play('legs', 0.8, q.out(3, 12)); const p = q.out(q.l - 2.4, top, 1.5); M.add(...p, { g: 9.8, vy: 0, size: 0.34, life: 1.7, a: 1, c: [0.09, 0.14, 0.12], fast: 40 });
+      if (!fast) X.film?.(1.4, [q.s.x + q.dx * 2.4, q.s.y + 0.9, q.s.z + q.dz * 2.4], q.out(1, top - q.h * 0.3)); B.glow(0.5); B.walk(1.6); await over(0.95, k => { B.fade(soft(k * 2)); place(o, ...q.out(mix(-4.5, 0.6, soft(k)), top), q.g.yaw, PI); }); B.walk(0); play('growl', 0.6, q.out(0, top)); await nap(0.35); // it hangs there and looks at you
+      film(q, 0.8, 0.5); await over(0.6, k => place(o, ...q.out(0.6 * (1 - k), top * (1 - fall(k))), q.g.yaw, PI * (1 - soft(k * 1.15)))); home(o); play('quake', 1, q.out(0)); shake(1); dust(q, 18, 3); act(B, 'hit'); await nap(0.2); await roar(o, q);
     },
-    // a small light on the water, so pretty that you go and look
+    // a small light on the water, so pretty that you look; out it goes, and up it comes
     async diepbek(o, q) {
-      const B = o.B, D = q.h * 1.5; place(o, q.g.x, q.g.y - D, q.g.z); B.fade(0); film(q, 6.2, 0.12, 3.2); await nap(1.2); play('deep', 0.6, q.out(4, -2)); const lure = k => { const a = mix(1, q.l * 0.55, soft(k * 1.5)), s = sin(T * 0.7) * 2.4 * (1 - k), y = 0.5 + 0.18 * sin(T * 1.6), on = soft(k * 5); M.add(...q.out(a, y, s), { size: 0.34, once: true, a: on, light: 1, c: [1.2, 0.98, 0.62] }); M.add(...q.out(a, y, s), { size: 1.9, once: true, a: on * 0.3, light: 1, c: [0.75, 0.62, 0.30] }); M.add(...q.out(a, -0.35 - y * 0.4, s), { size: 0.9, once: true, a: on * 0.22, light: 1, c: [0.5, 0.75, 0.6] }); }; await over(5, lure); await over(1.1, k => lure(1 - k * 0.98)); // and out it goes
-      await nap(1.1); play('quake', 0.8, q.out(0)); shake(0.5); film(q, 3.2, 0.62); const rise = over(1.7, k => { B.fade(soft(k * 6)); place(o, q.g.x, q.g.y - D * (1 - k) ** 3, q.g.z); if (k < 0.8 && random() < 0.7) { const a = random() * PI * 2, r = o.B.r * 1.1; M.add(q.g.x + sin(a) * r, q.g.y + 0.3, q.g.z + cos(a) * r, { vx: sin(a) * 2.4, vz: cos(a) * 2.4, vy: 5 + random() * 4, g: 9.8, size: 0.5 + random() * 0.5, life: 1.3, a: 0.5, c: [0.050, 0.12, 0.14], fast: 12 }); } }); B.glow(0.6); await rise; home(o); await nap(0.6); await roar(o, q, [0.030, 0.075, 0.09]);
+      const B = o.B, D = q.h * 1.5; place(o, q.g.x, q.g.y - D, q.g.z); B.fade(0); film(q, 1.2, 0.12, 3.2); play('deep', 0.6, q.out(4, -2)); const lure = k => { const a = mix(1, q.l * 0.55, soft(k * 1.5)), s = sin(T * 0.7) * 1.2 * (1 - k), y = 0.5 + 0.18 * sin(T * 1.6), on = soft(k * 5); M.add(...q.out(a, y, s), { size: 0.34, once: true, a: on, light: 1, c: [1.2, 0.98, 0.62] }); M.add(...q.out(a, y, s), { size: 1.9, once: true, a: on * 0.3, light: 1, c: [0.75, 0.62, 0.30] }); M.add(...q.out(a, -0.35 - y * 0.4, s), { size: 0.9, once: true, a: on * 0.22, light: 1, c: [0.5, 0.75, 0.6] }); }; await over(1, lure); await over(0.2, k => lure(1 - k * 0.98));
+      play('quake', 0.8, q.out(0)); shake(0.5); film(q, 1.2, 0.62); B.glow(0.6); await over(0.9, k => { B.fade(soft(k * 6)); place(o, q.g.x, q.g.y - D * (1 - k) ** 3, q.g.z); if (k < 0.8) { const a = random() * PI * 2, r = o.B.r * 1.1; M.add(q.g.x + sin(a) * r, q.g.y + 0.3, q.g.z + cos(a) * r, { vx: sin(a) * 2.4, vz: cos(a) * 2.4, vy: 5 + random() * 4, g: 9.8, size: 0.5 + random() * 0.5, life: 1.3, a: 0.5, c: [0.050, 0.12, 0.14], fast: 12 }); } }); home(o); await roar(o, q, [0.030, 0.075, 0.09]);
     },
-    // the wind stops. Something as wide as the sky goes over you; nothing; and then it falls out of the clouds
+    // something as wide as the sky goes over you, and then it falls out of the clouds
     async donderwiek(o, q) {
-      const B = o.B, P = q.l + 26; B.fade(0); await nap(1.5); play('wings', 0.6); if (!fast) X.film?.(4.4, [q.s.x + q.dx * 2.6, q.s.y + 0.8, q.s.z + q.dz * 2.6], q.out(-6, 15)); act(B, 'fly'); await over(3.3, k => { B.fade(soft(k * 7) * soft((1 - k) * 5)); place(o, ...q.out(mix(P, -44, k), 15 + 13 * k * k, 2), q.g.yaw + PI); if (random() < 0.10) M.add(...q.out(q.l - 2 + random() * 6, 9, (random() - 0.5) * 8), { vy: -1.4, g: 0.15, sway: 1.6, size: 0.14, life: 6, a: 1, c: [0.015, 0.02, 0.035], fast: 9 }); }); // black feathers come down
-      B.fade(0); await nap(1.5); film(q, 5.6, 0.5); act(B, 'dive'); play('wings', 0.9, q.out(0, 20)); await over(0.95, k => { B.fade(soft(k * 5)); place(o, ...q.out(-9 * (1 - k), 46 * (1 - fall(k)))); }); home(o); B.fade(1); act(B, 'land'); play('quake', 1, q.out(0)); shake(1); dust(q, 22, 3.5, [0.060, 0.064, 0.085], 0.34); await nap(2.6); // wrapped in its wings it looks at you
+      const B = o.B, P = q.l + 26; B.fade(0); play('wings', 0.6); if (!fast) X.film?.(1.1, [q.s.x + q.dx * 2.6, q.s.y + 0.8, q.s.z + q.dz * 2.6], q.out(-6, 15)); act(B, 'fly'); await over(1, k => { B.fade(soft(k * 7) * soft((1 - k) * 5)); place(o, ...q.out(mix(P, -30, k), 15 + 13 * k * k, 2), q.g.yaw + PI); if (random() < 0.25) M.add(...q.out(q.l - 2 + random() * 6, 9, (random() - 0.5) * 8), { vy: -1.4, g: 0.15, sway: 1.6, size: 0.14, life: 3, a: 1, c: [0.015, 0.02, 0.035], fast: 9 }); }); // black feathers come down
+      film(q, 1.3, 0.5); act(B, 'dive'); play('wings', 0.9, q.out(0, 20)); await over(0.7, k => { B.fade(soft(k * 5)); place(o, ...q.out(-9 * (1 - k), 46 * (1 - fall(k)))); }); home(o); B.fade(1); act(B, 'land'); play('quake', 1, q.out(0)); shake(1); dust(q, 22, 3.5, [0.060, 0.064, 0.085], 0.34); await nap(0.4);
       play('thunder', 0.7); await roar(o, q, [0.055, 0.058, 0.078]);
     },
-    // an old statue on the steps, bent over, without any light. The helmet turns
+    // an old statue on the steps, bent over, without any light. It gets up
     async holle(o, q) {
-      const B = o.B; home(o); B.fade(1); act(B, 'heap'); B.glow(-0.4); film(q, 3.8, 0.3); await nap(2.6); play('tilefall', 0.3, q.out(1, 1), { pitch: 1.6 }); await nap(1.2); film(q, 5.6, 0.55); if (!act(B, 'rise')) B.do('idle'); play('hum4', 0.45); over(4.2, k => B.glow(mix(-0.4, 0, soft(k * 1.6)))); for (const [s, v] of [[1, 0.45], [0.8, 0.6], [0.9, 0.7]]) { await nap(s); play('tilefall', v, q.out(0, 3), { pitch: 0.7 }); shake(0.2 + v * 0.25); }
-      await nap(1.7); for (let i = 0; i < 12; i++) { const a = i / 12 * PI * 2; M.add(q.g.x + sin(a) * 2.6, q.g.y + 0.4 + random() * 3, q.g.z + cos(a) * 2.6, { vy: 0.7 + random() * 0.6, size: 0.10 + random() * 0.1, life: 3.4, a: 0.8, light: 1, c: [0.62, 0.74, 1], sway: 0.6, fast: 3 }); } await nap(0.9); await roar(o, q, [0.030, 0.036, 0.065]);
+      const B = o.B; home(o); B.fade(1); act(B, 'heap'); B.glow(-0.4); film(q, 2.3, 0.5); play('tilefall', 0.3, q.out(1, 1), { pitch: 1.6 }); await nap(0.6); if (!act(B, 'rise')) B.do('idle'); play('hum4', 0.45); over(1.5, k => B.glow(mix(-0.4, 0, soft(k * 1.6)))); for (const [s, v] of [[0.35, 0.45], [0.4, 0.6], [0.4, 0.7]]) { await nap(s); play('tilefall', v, q.out(0, 3), { pitch: 0.7 }); shake(0.2 + v * 0.25); }
+      for (let i = 0; i < 12; i++) { const a = i / 12 * PI * 2; M.add(q.g.x + sin(a) * 2.6, q.g.y + 0.4 + random() * 3, q.g.z + cos(a) * 2.6, { vy: 0.7 + random() * 0.6, size: 0.10 + random() * 0.1, life: 2.2, a: 0.8, light: 1, c: [0.62, 0.74, 1], sway: 0.6, fast: 3 }); } await nap(0.3); await roar(o, q, [0.030, 0.036, 0.065]);
     },
   };
-  async function roar(o, q, c) { const B = o.B; B.lookAt(me.x, me.y + 1.3, me.z); film(q, 2.8, 0.62, 3.2); if (!act(B, 'roar')) act(B, 'call'); await nap(0.62); play('growl', 1, q.out(1, q.h * 0.7)); shake(0.9); dust(q, 12, 2.6, c, 0.26); await nap(1.7); }
+  async function roar(o, q, c) { const B = o.B; B.lookAt(me.x, me.y + 1.3, me.z); film(q, 1.8, 0.62, 3.2); if (!act(B, 'roar')) act(B, 'call'); await nap(0.45); play('growl', 1, q.out(1, q.h * 0.7)); shake(0.9); dust(q, 12, 2.6, c, 0.26); await nap(0.95); }
   async function first(id) {
     const o = show(id); if (!o?.B || !FIRST[id]) return false; if (o.busy) return o.busy; const q = site(id); o.busy = (async () => {
       o.state = 'first'; await Promise.race([Promise.resolve(crowd()?.load?.(id)).catch(() => {}), nap(5)]); if (gone) return false; for (let i = 0; i < 60 && !o.B.body && !gone; i++) await nap(0.05); q.h = o.B.h; o.B.lookAt(me.x, me.y + 1.3, me.z);
-      try { await FIRST[id](o, q); } finally { o.seen = true; if (!gone && o.B) settle(o); } return !gone;
+      const end = setTimeout(skip, FILM * 1000); /* a slow phone plays slower than the clock */ try { await FIRST[id](o, q); } finally { clearTimeout(end); o.seen = true; if (!gone && o.B) settle(o); } return !gone;
     })(); try { return await o.busy; } finally { o.busy = null; fast = false; }
   }
   function skip() { if (![...Object.values(O)].some(o => o.busy)) return false; fast = true; for (const [, r] of naps.splice(0)) r(); for (const r of [...runs]) { runs.delete(r); r.f(1); r.r(); } return true; }

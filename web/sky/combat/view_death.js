@@ -314,3 +314,15 @@ export function tossed(s, A, form, m, dt, age, reduced) {
   }
   return 'worried';
 }
+// ---- held up in the air by Skyhold (rt_aloft.js): it turns slowly with loose legs, and every blow turns it over once more.
+export function adrift(s, A, form, m, dt, age, reduced) {
+  const q = s.e.aloft; let o = s.drift; if (!q || q.brief) { s.drift = null; return false; }
+  if (!o) o = s.drift = { turn: 0, over: 0, to: 0, bump: 0, side: s.swing || 1 };
+  const end = q.up + q.stay + q.longer - q.t, k = smooth(q.t / q.up) * smooth(end / .2 + 1), n = reduced ? .3 : 1;
+  if (q.bump > o.bump + .05 && !reduced) o.to += q.bump - o.bump > .3 ? 360 : 180; o.bump = q.bump; // turned over: half round for a small blow, all the way for a great one
+  if (end < .25) o.to = Math.round(o.to / 360) * 360; // feet down again before the ground
+  o.over += (o.to - o.over) * (1 - exp(-dt * 7)); o.turn += dt * 42 * n;
+  A[C.tip] -= o.over; A[C.spin] += o.side * o.turn * k; A[C.roll] += 13 * sin(age * 1.3) * k * n; A[C.lean] += 6 * sin(age * 1.7 + 1) * k * n;
+  legs(A, .09 * k * (1 + .4 * sin(age * 3.1))); A[C.as] += (42 + 9 * sin(age * 2.3)) * k; A[C.w] += 30 * k; A[C.hp] += (14 + 5 * sin(age * 2)) * k; A[C.hr] += 9 * sin(age * 1.6) * k; A[C.ear] -= 24 * k; A[C.tail] -= 20 * k; A[C.wide] += .6 * k;
+  return true;
+}

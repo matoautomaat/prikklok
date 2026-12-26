@@ -14,6 +14,8 @@ export const HARBOUR = {
   fair: { x: 0, y: 0, z: 53.2, yaw: 0, gate: [0, 50.2, Math.PI], signs: [[2.5, 34.9], [4.8, 16, Math.PI]] },
   peak: { x: 0, y: 0, z: 74.2, yaw: 0, gate: [0, 71.2, Math.PI], signs: [[2.5, 56, -0.34], [6.8, 43.6, 2.69]] },
   park: { x: 0, y: 0, z: 215.8, yaw: 0, gate: [0, 212.8, Math.PI], signs: [[2.6, 197.5, -0.36], [7.4, 191, 2.9]] },
+  bellwater: { x: 0, y: 0, z: 51.8, yaw: 0, gate: [0, 48.8, Math.PI], signs: [[2.5, 33], [3.4, 22.4, Math.PI]] },
+  skerry: { x: 0, y: 0, z: 51.8, yaw: 0, gate: [0, 48.8, Math.PI], signs: [[2.5, 33], [-20, 18.6, 2.2]] },
 };
 // a land without a line above gets its harbour straight behind its jetty
 const plain = ({ jetty: j, start: q }) => ({ x: j.x, y: j.y, z: j.z + 1.8, yaw: 0, gate: [j.x, j.z - 1.2, Math.PI], signs: [[q.x + 2.5, q.z - 7]] });

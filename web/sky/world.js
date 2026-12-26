@@ -13,7 +13,7 @@ import * as THREE from '../vendor/three-0.188.0/three-wok.min.js';
 import { floorAt, DT } from './sim.js';
 import { createCamera } from './camera.js';
 import { createHerds } from './herd.js';
-import { between } from './aside.js'; // PLAY
+import { inTheWay } from './aside.js'; // PLAY
 import { plainLook, plainNature, plainPeople, plainFx, plainPieces } from './plain.js';
 
 const TAU = Math.PI * 2, breath = () => new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); r(); }; c.port2.postMessage(0); }); // back at once, but whatever waits goes first
@@ -33,6 +33,7 @@ export function renderRatio(tier, width, height, dpr, sharp = 1) {
 export async function createWorld(canvas, { tier = 'medium', preloadIsles = true, lean = 0, strict = false, plan = null, onProgress = () => {} } = {}) {
   let T = Q[tier] || Q.medium, name = tier, done = 0; const step = n => { done += n; onProgress(Math.min(1, done)); };
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: !lean, /* the smooth edges are four pictures at once: a phone that lost its graphics card goes without */ powerPreference: 'high-performance' });
+  renderer.debug.checkShaderErrors = /play\.html$/.test(globalThis.location?.pathname || '') && !/[?&]live=1/.test(location.search); // asking the card for its remarks at the first use of every program costs a phone tens of ms; the test page asks (?live=1: as the players have it)
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(50, 1, 0.2, 1400), cam = createCamera(camera);
   // with your back against a hill the lens goes over it (echo/lens_hill.js): fetched a moment after the first picture, and if it does not come the plain camera stays
   const plainFollow = cam.follow; let hills = null, asked = false;
@@ -72,16 +73,22 @@ export async function createWorld(canvas, { tier = 'medium', preloadIsles = true
   }
   // Leaves and stones right before the lens go thin as well, the whole way across: you always look past them. An even veil: they cover some
   // of the four samples of a dot (alpha to coverage). Without those samples it has to be done with dots.
-  const veiled = !!renderer.getContext().getContextAttributes?.()?.antialias, NEAR = (from, to) => `{ float hn = 1.0 / gl_FragCoord.w; if (hn < ${to}) { ${veiled ? `float hk = smoothstep(${from}, ${to}, hn); if (hk < 0.03) discard; gl_FragColor.a *= hk;` : `vec2 hc = floor(mod(gl_FragCoord.xy, 4.0)); float ho = fract(dot(hc, vec2(0.25, 0.5)) + 0.5 * mod(hc.x * floor(hc.y * 0.5) + hc.y * floor(hc.x * 0.5), 2.0) + 0.03125 + fract(hc.x * 0.5) * 0.375); if (smoothstep(${from}, ${to}, hn) < ho) discard;`} } }`, thinned = new Set();
-  function thin(m, from = '1.2', to = '2.9', even = false) {
+  const veiled = !!renderer.getContext().getContextAttributes?.()?.antialias, NEAR = (from, to, above) => `{ float hn = 1.0 / gl_FragCoord.w; if (hn < ${to}${above ? ' && uFloor.x + hn * ((gl_FragCoord.y - uFloor.w) * uFloor.y + uFloor.z) > 0.0' : ''}) { ${veiled ? `float hk = smoothstep(${from}, ${to}, hn); if (hk < 0.03) discard; gl_FragColor.a *= hk;` : `vec2 hc = floor(mod(gl_FragCoord.xy, 4.0)); float ho = fract(dot(hc, vec2(0.25, 0.5)) + 0.5 * mod(hc.x * floor(hc.y * 0.5) + hc.y * floor(hc.x * 0.5), 2.0) + 0.03125 + fract(hc.x * 0.5) * 0.375); if (smoothstep(${from}, ${to}, hn) < ho) discard;`} } }`, thinned = new Set();
+  function thin(m, from = '1.2', to = '2.9', even = false, above = false) { // above: never what lies under your feet (only after dissolve, which knows the floor)
     if (thinned.has(m)) return m; thinned.add(m); const was = m.onBeforeCompile, key = m.customProgramCacheKey;
-    m.onBeforeCompile = function (s, r) { was?.call(this, s, r); const i = s.fragmentShader.lastIndexOf('}'); s.fragmentShader = s.fragmentShader.slice(0, i) + NEAR(from, to) + (even ? ' gl_FragColor.a *= hVeil;' : '') + s.fragmentShader.slice(i); };
-    m.customProgramCacheKey = function () { return (key ? key.call(this) : '') + '|thin' + to + (even ? 'e' : ''); }; if (veiled && !m.transparent) m.alphaToCoverage = true; m.needsUpdate = true; return m;
+    m.onBeforeCompile = function (s, r) { was?.call(this, s, r); const i = s.fragmentShader.lastIndexOf('}'); s.fragmentShader = s.fragmentShader.slice(0, i) + NEAR(from, to, above) + (even ? ' gl_FragColor.a *= hVeil;' : '') + s.fragmentShader.slice(i); };
+    m.customProgramCacheKey = function () { return (key ? key.call(this) : '') + '|thin' + to + (even ? 'e' : '') + (above ? 'a' : ''); }; if (veiled && !m.transparent) m.alphaToCoverage = true; m.needsUpdate = true; return m;
   }
-  function holed(m) { // the same material once more, with a hole
-    let h = holes.get(m); if (h) return h;
-    const u = m.userData; m.userData = {}; h = m.clone(); m.userData = u; h.userData = u; h.onBeforeCompile = m.onBeforeCompile; h.customProgramCacheKey = m.customProgramCacheKey; holes.set(m, h); return thin(dissolve(h, false, veiled), '1.2', '2.9', veiled);
+  const loose = new Map(); // CLEAR: for what stands alone: thin from further off
+  function holed(m, post = false) { // the same material once more, with a hole
+    const holes_ = post ? loose : holes; let h = holes_.get(m); if (h) return h;
+    const u = m.userData; m.userData = {}; h = m.clone(); m.userData = u; h.userData = u; h.onBeforeCompile = m.onBeforeCompile; h.customProgramCacheKey = m.customProgramCacheKey; holes_.set(m, h); if (post) { if (m.sk?.u && h.sk) h.sk.u = m.sk.u; if (m.color) h.color = m.color; } /* it lives with the first one: lamps that burn brighter at night, a straw figure that takes a colour */ return post ? thin(dissolve(h, false, veiled), '2.2', '4.6', veiled, true) : thin(dissolve(h, false, veiled), '1.8', '3.6', veiled);
   }
+
+  // CLEAR: a loose thing (a signpost, a gate, a wonder) opens round you like all the others; before it is drawn for the first time, so nothing is made twice
+  // posts: where the thin and tall ones stand [{ x, y, z }]: one of them between the lens and you is a reason to open, also when you just walk
+  let posts = []; const covers = (p, e) => { const x = now.x - e.x, z = now.z - e.z, l = Math.hypot(x, z) || 1, a = ((p.x - e.x) * x + (p.z - e.z) * z) / l; return a > 0.3 && a < l - 0.3 && Math.abs((p.x - e.x) * z - (p.z - e.z) * x) / l < 0.85 * Math.max(0.5, a / l) && Math.abs(p.y - now.y) < 3; };
+  function opens(root, at = null) { if (at) posts = posts.concat(at); root.traverse(o => { const m = o.material; if (o.isMesh && m && !Array.isArray(m) && !m.transparent && !m.isShaderMaterial) o.material = holed(m, true); }); return root; }
 
   // ------------------------------------------------------------ everything that is a model (herd.js)
   function dress(m) { // the same material, for a herd: the light has to know the place of every single one
@@ -93,23 +100,25 @@ export async function createWorld(canvas, { tier = 'medium', preloadIsles = true
   const many = (n, count, o = {}) => batch(pieces.parts(n), count, { ...o, lo: pieces.has(n + '_lo') ? pieces.parts(n + '_lo') : null });
   const FR = new THREE.Frustum(), PV = new THREE.Matrix4();
   const seen = (x, y, z, r) => { for (let i = 0; i < 6; i++) { const p = FR.planes[i], n = p.normal; if (n.x * x + n.y * y + n.z * z + p.constant < -r) return false; } return true; };
-  const CULL = { e: camera.position, me: now, seen, get T() { if (!hush) return T; for (const n in T) mild[n] = T[n]; mild.tiny = T.tiny * (1 + Math.max(calls, brawl * .2)); /* SPEED: a lantern may not go out of the picture because a fight begins */ mild.far = Math.max(T.far, 0.25) * (1 + 1.6 * hush); mild.sees = T.sees * (1 - 0.5 * calls); mild.base = T.far; mild.keep = brawl > calls ? 16 : 0; /* SPEED: a house beside you keeps its own shape in a fight */ if (name !== 'high') mild.near = T.near * (1 - .45 * brawl); /* SPEED: in a fight the ground round you keeps its shadows, small things further on do not */ return mild; }, get open() { return playing; }, every: false, hid: false }; let wide = 0, veil = 0, hush = 0, land = 0, duel = 0, calls = 0, brawl = 0; const mild = {}; // hush: 0..1, there is so much to draw right here that what is further away takes its light form sooner; wide: how far the hole is open, 0..1; veil: indoors it is shut, there the lens stays in the room (lens.js)
+  const CULL = { e: camera.position, me: now, seen, get T() { if (!hush) return T; for (const n in T) mild[n] = T[n]; mild.tiny = T.tiny * (1 + Math.max(calls, brawl * .2)); /* SPEED: a lantern may not go out of the picture because a fight begins */ mild.far = Math.max(T.far, 0.25) * (1 + 1.6 * hush); mild.sees = T.sees * (1 - 0.5 * calls); mild.base = T.far; mild.keep = brawl > calls ? 11 : 0; /* SPEED: a house beside you keeps its own shape in a fight */ if (name !== 'high') mild.near = T.near * (1 - .45 * brawl) * (1 - .5 * (quiet?.tight || 0)); /* SPEED: in a fight the ground round you keeps its shadows, small things further on do not */ return mild; }, get open() { return playing; }, every: false, hid: false }; let wide = 0, veil = 0, hush = 0, land = 0, duel = 0, calls = 0, brawl = 0; const mild = {}; // hush: 0..1, there is so much to draw right here that what is further away takes its light form sooner; wide: how far the hole is open, 0..1; veil: indoors it is shut, there the lens stays in the room (lens.js)
   // are you behind this falling water, seen from the lens? Then it opens too: there is something to find back there
   function behind(f, e) {
     if (now.y > f.y - 0.3 || now.y < f.y - f.drop - 2) return false; const dx = Math.sin(f.yaw || 0), dz = Math.cos(f.yaw || 0), a = (now.x - f.x) * dx + (now.z - f.z) * dz - 1, b = (e.x - f.x) * dx + (e.z - f.z) * dz - 1; if (a > 0 || b < 0) return false;
     const u = -a / (b - a), x = now.x + (e.x - now.x) * u - f.x, z = now.z + (e.z - now.z) * u - f.z; return Math.abs(x * dz - z * dx) < f.w / 2 + 0.4;
   }
-  const stands = (p, e, to, was) => brawl > .5 && between(p, e, to, was);
+  let lair = null; const inLair = g => g.giant && Math.abs(now.y - g.y) < 6 && Math.hypot(now.x - g.x, now.z - g.z) < g.r + 6; // LAIR: whose floor you fight on
   function cull(dt = 0) {
     wide += ((playing && CULL.hid && veil < 0.1 ? 1 : 0) - wide) * (1 - Math.exp(-9 * dt)); // it opens softly, and only when you are really behind something
     camera.updateMatrixWorld(); FR.setFromProjectionMatrix(PV.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); const e = camera.position;
     if (playing) { V.set(now.x, now.y + 0.9, now.z); const d = V.distanceTo(e); V.project(camera); const s = renderer.getDrawingBufferSize(size), px = s.y / (2 * Math.tan(camera.fov * Math.PI / 360) * d); hole.value.set((V.x * 0.5 + 0.5) * s.x, (V.y * 0.5 + 0.5) * s.y, wide > 0.03 ? px * 2.1 * wide : 0.01, d - 0.7); const m = camera.matrixWorld.elements, half = s.y / 2; floorOf.value.set(e.y - now.y - 0.25, m[5] * Math.tan(camera.fov * Math.PI / 360) / half, -m[9], half); } else hole.value.w = 0;
     left.value += ((playing && cam.view?.clearance ? 0 : 0.25) - left.value) * (1 - Math.exp(-6 * dt)); nature.brawl = 1 - left.value * 4; // PLAY
-    CULL.other = playing && veil < .1 && cam.view?.clearance?.(camera, hole.value, size);
+    lair = playing && cam.view?.clearance && C?.guards?.find(inLair) || null; // LAIR: a cave counts as indoors and kept the hole shut; in the lair of a giant it opens like outside, for a pillar or a crystal before you
+    CULL.other = playing && (lair || veil < .1) && cam.view?.clearance?.(camera, hole.value, size); if (lair) hole.value.w += .4; // at the edge the wall stands closer before you than 70 cm
     if (veil > 0.9 && !CULL.every) { camera.getWorldDirection(V); FR.planes[4].normal.copy(V).negate(); FR.planes[4].constant = V.dot(e) + 58; } // through a window you see the garden and the sky, not the isles far behind the hedge
     H?.cull(CULL); nature.cull?.(FR.planes, CULL.every); if (playing && !CULL.hid && C) for (const f of C.falls) if (behind(f, e)) { CULL.hid = true; break; }
+    if (playing && !CULL.hid) for (const p of posts) if (covers(p, e)) { CULL.hid = true; break; }
     for (const c of people.list.values()) { const p = c.root.position, d = Math.hypot(p.x - e.x, p.y - e.y, p.z - e.z); people.detail(c, d > (c.lightAt || (name === 'high' ? 30 : 16)));
-      if (c.aside || brawl > .5) { const b = c.root.visible || c.aside ? stands(p, e, now, c.aside) || CULL.other && stands(p, e, CULL.other, c.aside) : false; if (b) c.root.visible = false; else if (c.aside) c.root.visible = true; c.aside = !!b; } } // PLAY: a villager between the lens and your fight steps out of the picture
+      if (c !== people.list.get('me') && (c.aside || brawl > .5)) { const b = c.root.visible || c.aside ? brawl > .5 && inTheWay(p, e, now, CULL.other, c.aside) : false; if (b) c.root.visible = false; else if (c.aside) c.root.visible = true; c.aside = !!b; } } // PLAY: a villager between the lens and your fight steps out of the picture
   }
   const size = new THREE.Vector2();
 
@@ -155,7 +164,7 @@ export async function createWorld(canvas, { tier = 'medium', preloadIsles = true
   }
 
   // ------------------------------------------------------------ building
-  function clear() { if (!G) return; scene.remove(G); H.dispose(); H = null; S.own.forEach(g => g.dispose()); nature.dispose?.(); for (const b of blobs) b.m.visible = false; G = S = C = null; }
+  function clear() { if (!G) return; quiet?.clear(); gather?.clear(); scene.remove(G); H.dispose(); H = null; posts = []; for (const m of loose.values()) m.dispose(); loose.clear(); S.own.forEach(g => g.dispose()); nature.dispose?.(); for (const b of blobs) b.m.visible = false; G = S = C = null; }
 
   const spare = new Map(); // a thing without a model: a rounded block, so a mistake is seen and not felt
   function spareParts(s) { const k = s.kind === 'cyl' ? 'cyl' : 'box'; if (!spare.has(k)) spare.set(k, [{ geometry: keep(k === 'cyl' ? new THREE.CylinderGeometry(1, 0.94, 1, 28).translate(0, -0.5, 0) : new THREE.RoundedBoxGeometry(2, 1, 2, 2, 0.06).translate(0, -0.5, 0)), material: look.toon({ kind: 'stone', color: '#CFC7B4' }) }]); return spare.get(k); }
@@ -219,7 +228,7 @@ export async function createWorld(canvas, { tier = 'medium', preloadIsles = true
     if (rest.length) { const P = batch(rest, L.length, { lo: thin1?.length ? thin1 : null }); L.forEach((l, i) => P.set(i, matrix(l.x, l.y, l.z, l.yaw || 0, l.s || 1))); }
     if (glow.length) { const dark = p => ({ geometry: p.geometry, material: dim(p.material) }); o.on = batch(glow, L.length, { cast: false }); o.off = batch(glow.map(dark), L.length, { cast: false }); }
     const g = drape(at, 3.4, 5, 18, 0.045), m = new THREE.Mesh(g, poolMat); m.renderOrder = 2; G.add(m); S.own.push(g); o.pool = { g, all: g.index.array.slice(), one: g.index.count / L.length };
-    const h = new THREE.BufferGeometry(); h.setAttribute('position', new THREE.Float32BufferAttribute(at.flatMap(p => [p.x, p.h, p.z]), 3)); h.setAttribute('id', new THREE.Float32BufferAttribute(at.map((_, i) => i), 1)); const pt = new THREE.Points(h, haloMat); pt.frustumCulled = false; pt.renderOrder = 4; G.add(pt); S.own.push(h);
+    const h = new THREE.BufferGeometry(); h.setAttribute('position', new THREE.Float32BufferAttribute(at.flatMap(p => [p.x, p.h, p.z]), 3)); h.setAttribute('id', new THREE.Float32BufferAttribute(at.map((_, i) => i), 1)); const pt = new THREE.Points(h, haloMat); pt.name = 'lamp light';  pt.frustumCulled = false; pt.renderOrder = 4; G.add(pt); S.own.push(h);
     L.forEach((l, i) => light(i));
   }
   const dims = new Map(); // the paper of a lantern that is out: old cream, no light of its own
@@ -318,7 +327,7 @@ export async function createWorld(canvas, { tier = 'medium', preloadIsles = true
   }
   // In a fight small things further on throw no shadow: a reed, a flag, a pot. Every one of them is a drawing of its own, and you look at the animal.
   // SPEED: and what is only a speck in the picture (a flag at another home) is not drawn at all. By its layer, so whoever owns it may go on showing and hiding it.
-  const spared = new Set(), specks = new Map(), packs = []; let spareT = 0; const SPECK = .006;
+  const spared = new Set(), specks = new Map(), packs = []; let spareT = 0; const SPECK = .010;
   function plainer(on) {
     for (const o of spared) o.castShadow = true; spared.clear(); for (const [o, m] of specks) o.layers.mask = m; specks.clear(); packs.length = 0; if (!on) return;
     scene.traverse(o => {
@@ -330,6 +339,7 @@ export async function createWorld(canvas, { tier = 'medium', preloadIsles = true
       }
       if (!o.isMesh || !o.geometry || o.isSkinnedMesh || o.isInstancedMesh || o.isBatchedMesh || !o.frustumCulled || !o.geometry.attributes.position) return; if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
       const b = o.geometry.boundingSphere, r = b.radius * o.matrixWorld.getMaxScaleOnAxis(); V.copy(b.center).applyMatrix4(o.matrixWorld); const d = Math.hypot(V.x - now.x, V.z - now.z);
+      if (o.userData.line && name !== 'high' && d - r > 9 && o.layers.mask) { specks.set(o, o.layers.mask); o.layers.mask = 0; return; } // LIGHT: the dark edge of a thing further on is thinner than a dot, and costs as much as the thing
       if (o.castShadow && (r < 1.5 && d > 8 || name !== 'high' && d - r > 11)) { o.castShadow = false; spared.add(o); }
       if (name !== 'high' && d > 24 && r < SPECK * d && o.layers.mask) { specks.set(o, o.layers.mask); o.layers.mask = 0; } });
   }
@@ -340,15 +350,20 @@ export async function createWorld(canvas, { tier = 'medium', preloadIsles = true
         for (let i = 0; i < o.count && !on; i++) { const k = i * 16, x = a[k + 12], y = a[k + 13], z = a[k + 14]; on = seen(m[0] * x + m[4] * y + m[8] * z + m[12], m[1] * x + m[5] * y + m[9] * z + m[13], m[2] * x + m[6] * y + m[10] * z + m[14], far * Math.max(Math.hypot(a[k], a[k + 1], a[k + 2]), Math.hypot(a[k + 4], a[k + 5], a[k + 6]))); } }
       o.layers.mask = on ? specks.get(o) : 0; }
   }
-  function render(dt) { look.follow(now.x, now.y, now.z); if (brawl > .5 && (spareT -= dt) < 0) { spareT = 1; plainer(true); } cull(dt); if (packs.length) unpack(); look.render(dt); }
+  // what you do not see is not drawn (unseen.js): fetched a moment after you begin to play, and if it does not come everything is drawn as ever
+  let unseen = null, asks = false, over = false; const fetchUnseen = () => { asks = true; setTimeout(() => import('./echo/unseen.js').then(m => { if (!over) unseen = m.createUnseen(renderer, { on: () => playing && !CULL.every, dots: () => (name === 'high' ? .5 : name === 'medium' ? 1.3 : 2) }); }).catch(() => {}), 1200); };
+  function render(dt) { look.follow(now.x, now.y, now.z); if (brawl > .5 && (spareT -= dt) < 0) { spareT = 1; plainer(true); } cull(dt); if (packs.length) unpack(); if (playing && !asks) fetchUnseen(); gather?.step(dt, playing && brawl < .1); quiet?.step(dt, playing && name !== 'high' && brawl > .5 ? great ? 2 : 1 : 0, now, great); unseen?.begin(camera, H0, brawl < .5); try { look.render(dt); } finally { unseen?.end(); } }
+  let gather = null, quiet = null, great = null; // SPEED: gather: loose pieces of one paint in one stroke · quiet: the far scenery rests while you fight. They come right after the first picture, which needs neither
+  setTimeout(() => { import('./echo/gather.js').then(m => { if (!over) gather = m.createGather({ scene, renderer, camera, dress }); }).catch(() => {}); import('./echo/quiet.js').then(m => { if (!over) quiet = m.createQuiet({ scene, camera, nature, seen, calls: () => renderer.info.render.calls }); }).catch(() => {}); }, 400);
+  // great: a great spell is on its way: whose bodies stay (a Set)
 
   resize(true);
   return {
-    renderer, scene, camera, cam, look, nature, pieces, people, fx, missing, build, clear, load, warm, update, rest, shadow, resize, render, dissolve, thin, veiled, lampsOf, get veil() { return veil; }, set veil(v) { veil = v; }, set hush(v) { land = v; calls = Math.max(land, duel); hush = nature.hush = Math.max(calls, brawl); }, set duelHush(v) { duel = v; calls = Math.max(land, duel); hush = nature.hush = Math.max(calls, brawl); }, set brawl(v) { if (v === brawl) return; brawl = v; hush = nature.hush = Math.max(calls, brawl); if (v < .3 && (spared.size || specks.size)) plainer(false); }, /* hush: what the land itself asks, every picture; duelHush: a fight turn by turn; brawl: a fight in the open. The strongest counts, so one never undoes the other */ time, press, light: light_,
-    smash, get course() { return C; }, get parts() { return S; }, get herds() { return H; }, set playing(v) { playing = v; }, set still(v) { still = v; }, set calm(v) { calm = v; }, get playing() { return playing; }, get tier() { return name; },
+    renderer, scene, camera, cam, get unseen() { return unseen; }, look, nature, pieces, people, fx, missing, build, clear, load, warm, update, rest, shadow, resize, render, dissolve, opens, thin, veiled, lampsOf, get lair() { return lair; }, get veil() { return veil; }, set veil(v) { veil = v; }, set hush(v) { land = v; calls = Math.max(land, duel); hush = nature.hush = Math.max(calls, brawl); }, set duelHush(v) { duel = v; calls = Math.max(land, duel); hush = nature.hush = Math.max(calls, brawl); }, set brawl(v) { if (v === brawl) return; brawl = v; hush = nature.hush = Math.max(calls, brawl); if (v < .3 && (spared.size || specks.size)) plainer(false); }, /* hush: what the land itself asks, every picture; duelHush: a fight turn by turn; brawl: a fight in the open. The strongest counts, so one never undoes the other */ time, press, light: light_,
+    smash, get course() { return C; }, get parts() { return S; }, get herds() { return H; }, set playing(v) { playing = v; }, set still(v) { still = v; }, set great(v) { great = v; }, get quiet() { return quiet; }, get gather() { return gather; }, set calm(v) { calm = v; }, get playing() { return playing; }, get tier() { return name; },
     setTier(t) { if (!Q[t] || t === name) return false; name = t; T = Q[t]; look.setTier(t); fx.tier?.(t); resize(true); return true; },
     sharpness(v) { if (v === sharp) return; sharp = v; resize(true); },
     ring() { if (S) S.gongT = 0; },
-    dispose() { clear(); people.clear(); fx.dispose(); nature.dispose?.(); pieces.dispose?.(); for (const m of [...own, ...holes.values()]) m.dispose(); for (const b of blobs) b.m.geometry.dispose(); look.dispose(); renderer.dispose(); renderer.forceContextLoss?.(); },
+    dispose() { over = true; unseen?.dispose(); clear(); people.clear(); fx.dispose(); nature.dispose?.(); pieces.dispose?.(); for (const m of [...own, ...holes.values(), ...loose.values()]) m.dispose(); for (const b of blobs) b.m.geometry.dispose(); look.dispose(); renderer.dispose(); renderer.forceContextLoss?.(); },
   };
 }

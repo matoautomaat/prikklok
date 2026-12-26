@@ -3,7 +3,7 @@
 // pack in web/sky/assets/beasts: no other code has to know about it.
 //
 // Pure data: no three.js, no DOM, so the server can use it too.
-import { GIANT_KINDS } from './giants.js';
+import { DEMON_KINDS, GIANT_KINDS } from './giants.js';
 
 // A family is strong against the one it `beats` (x 1.25) and weak against the one
 // that beats it (x 0.8). Dusk stands outside the circle.
@@ -63,8 +63,9 @@ export const ABILITIES = {
 //   rig     which skeleton and gait beasts.js gives it: 'quad' | 'hopper' | 'bird' | 'crab' | 'float' | 'flyer' | 'serpent' | 'slide'
 //   homes   where it lives (areas of the world) and how gladly; times and weather in which it shows itself more
 //   sure    when and where one of them is there for certain (rarity is knowing where and when, never bad luck)
+//   wild    1: whoever walks about in the wild is a grown one
 //   grows   at which level it can become the grown form, and how many shards of its family that takes
-const S = (id, family, role, rarity, rig, ability, stages, more) => ({ id, family, role, rarity, rig, ability, grows: { level: 10, shards: 12 }, times: {}, weather: {}, ...more, stages });
+const S = (id, family, role, rarity, rig, ability, stages, more) => ({ id, family, role, rarity, rig, ability, grows: { level: 10, shards: 18 }, times: {}, weather: {}, ...more, stages });
 const st = (nl, zh, health, power, defense, speed, size, r) => ({ name: [nl, zh], base: { health, power, defense, speed }, size, r });
 
 export const SPECIES = [
@@ -100,10 +101,10 @@ export const SPECIES = [
     { homes: { crags: 2 }, times: { dusk: 1.3 }, note: ['Every year a new color grows in its horns.', '角里的水晶每年长出新颜色。'] }),
   S('lumi', 'dusk', 'support', 'rare', 'hopper', 'lanternhop',
     [st('Lumi', '灯跳鼠', 92, 53, 45, 71, 0.45, 0.24), st('Lumina', '月灯鼠', 136, 78, 64, 97, 0.95, 0.4)],
-    { homes: { grove: 1.6, moon: 6 }, times: { night: 3, dusk: 1.8, morning: 0.3, noon: 0.2 }, sure: [{ area: 'grove', phase: 'night' }], grows: { level: 12, shards: 16 }, note: ['Lights her lantern for whoever is lost.', '会为迷路的人点亮小灯。'] }),
+    { homes: { grove: 1.6, moon: 6 }, times: { night: 3, dusk: 1.8, morning: 0.3, noon: 0.2 }, sure: [{ area: 'grove', phase: 'night' }], grows: { level: 12, shards: 22 }, note: ['Lights her lantern for whoever is lost.', '会为迷路的人点亮小灯。'] }),
   S('inkra', 'dusk', 'attacker', 'mythic', 'serpent', 'inkstroke',
     [st('Inkra', '墨螭', 80, 52, 43, 66, 0.5, 0.35), st('Inkarion', '云墨龙', 119, 76, 61, 87, 1.1, 0.9)],
-    { homes: { moon: 3, crags: 0.3, falls: 0.2 }, weather: { mist: 3 }, times: { night: 1.8 }, sure: [{ area: 'moon', weather: 'mist' }, { area: 'falls', phase: 'night', weather: 'mist' }], grows: { level: 14, shards: 20 }, note: ['Nobody knows who drew it.', '没有人知道是谁画了它。'] }),
+    { homes: { moon: 3, crags: 0.3, falls: 0.2 }, weather: { mist: 3 }, times: { night: 1.8 }, sure: [{ area: 'moon', weather: 'mist' }, { area: 'falls', phase: 'night', weather: 'mist' }], grows: { level: 14, shards: 26 }, note: ['Nobody knows who drew it.', '没有人知道是谁画了它。'] }),
   // made here, from nothing: art/sky/beasts/_raw.py
   S('kwaki', 'tide', 'support', 'uncommon', 'quad', 'steambath',
     [st('Kwaki', '碗蛙', 95, 50, 47, 50, 0.5, 0.32), st('Kwakketel', '壶蛙', 141, 74, 68, 66, 1.05, 0.68)],
@@ -122,14 +123,18 @@ export const SPECIES = [
     { homes: { crags: 1.6, grove: 1, moon: 0.5 }, times: { dusk: 1.5, night: 1.3 }, weather: { storm: 2.4, rain: 1.3 }, note: ['When it thunders far away, it drums back.', '远处打雷时，他会敲鼓回应。'] }),
   S('oeli', 'dusk', 'support', 'rare', 'bird', 'lanternhop',
     [st('Oeli', '扇鸮', 95, 54, 47, 67, 0.5, 0.3), st('Waaieroel', '月扇鸮', 140, 78, 65, 92, 1.15, 0.48)],
-    { homes: { grove: 1.6, moon: 4, crags: 0.6 }, times: { night: 3.4, dusk: 2, morning: 0.2, noon: 0.1 }, grows: { level: 12, shards: 16 }, note: ['Opens her wings, and it is night.', '翅膀一展开，夜色就来了。'] }),
+    { homes: { grove: 1.6, moon: 4, crags: 0.6 }, times: { night: 3.4, dusk: 2, morning: 0.2, noon: 0.1 }, grows: { level: 12, shards: 22 }, note: ['Opens her wings, and it is night.', '翅膀一展开，夜色就来了。'] }),
   S('lampio', 'tide', 'support', 'rare', 'serpent', 'lanternhop',
     [st('Lampio', '灯笼鲤', 96, 54, 47, 65, 0.55, 0.36), st('Karpion', '鱼灯鲤', 141, 79, 67, 88, 1.0, 0.8)],
     { homes: { falls: 1.6, moon: 1, meadow: 0.5 }, times: { dusk: 2, night: 1.8, noon: 0.4 }, note: ['It swims through the air. Its little light never goes out.', '它在空中游来游去，肚子里的灯从不熄灭。'] }),
+  // Only on the Rime Flats of Ebbstone Coast, and there always grown (`wild`): one of the difficult ones (hero.js isHard).
+  S('sleet', 'storm', 'attacker', 'uncommon', 'bird', 'kitedive',
+    [st('Rimelet', '霜雏', 83, 51, 42, 60, 0.86, 0.3), st('Sleet Crane', '霰鹤', 120, 75, 60, 82, 2.3, 0.6)],
+    { homes: { rime: 3 }, wild: 1, times: { morning: 1.3 }, weather: { mist: 1.4 }, note: ['Its wings are ice. When they open, you hear a hundred little windows.', '翅膀是冰做的，一张开，就像一百扇小窗在响。'] }),
 ];
 
 export const BY_ID = Object.fromEntries(SPECIES.map(s => [s.id, s]));
-for (const g of GIANT_KINDS) Object.defineProperty(BY_ID, g.id, { value: g }); // the giants can be looked up here too, but whoever goes through the list does not meet them
+for (const g of [...GIANT_KINDS, ...DEMON_KINDS]) Object.defineProperty(BY_ID, g.id, { value: g }); // the giants can be looked up here too, but whoever goes through the list does not meet them
 // Colours: 'plain' as drawn; the others are only another tint of the same creature, never stronger.
 export const HUES = { plain: { weight: 100 }, dawn: { name: ['Dawn', '晨曦'], weight: 4 }, jade: { name: ['Jade', '碧玉'], weight: 3 }, moon: { name: ['Moonlight', '月光'], weight: 1.5 } };
 export const MAX_LEVEL = 30;

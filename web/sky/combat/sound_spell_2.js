@@ -1,5 +1,6 @@
 // The sounds of 8 Meteorenregen, 16 Dubbelgangers, 40 Tijgermoed, 41 Bladendans, 25 Heilbron and 42 Zwaluwpijlen. All from formulas; tools: sound_spells.js.
-import { wave, air, grain, fall, ring } from './sound_spells.js';
+import { wave, air, grain, fall, ring } from './sound_wave.js';
+import { LANDS } from './spell_records.js';
 const { sin, exp, min, max, PI, abs, random } = Math, TAU = PI * 2;
 const bell = (f, t, k) => t > 0 ? exp(-t * k) * min(1, t / .004) * (.6 * sin(TAU * f * t) + .22 * sin(TAU * f * 2.01 * t) + .14 * sin(TAU * f * 3.9 * t) * exp(-t * k * 2)) : 0;
 const glass = (f, t, k) => t > 0 ? exp(-t * k) * min(1, t / .002) * (.55 * sin(TAU * f * t) + .35 * sin(TAU * f * 2.76 * t) * exp(-t * k) + .18 * sin(TAU * f * 5.4 * t) * exp(-t * k * 2)) : 0; // a thin bar of metal
@@ -30,9 +31,9 @@ export default {
       block: () => { const r = grain(413); return wave(.4, (t, s) => glass(880, t, 10) + .5 * glass(1245, t, 13) + .5 * air(s, r, .8, .4) * exp(-t * 80), .65); },
       gone: () => wave(.8, t => .9 * bell(392, t, 5) + .35 * glass(784, t - .04, 9) + .25 * glass(1046, t - .1, 12), .5, .08),
     },
-    25: { // two notes up. The high one only when somebody was really healed.
-      low: () => wave(1.1, t => warm(392, t, 3) + .5 * warm(196, t, 3.4), .5, .1),
-      high: () => wave(1.5, t => warm(587.3, t, 2.4) + .3 * warm(1174.7, t, 4) + .14 * warm(1760, t - .06, 5), .5, .12),
+    25: { // a climb. The high end only when somebody was really healed.
+      low: () => wave(1.2, t => { let v = 0; for (const [i, f] of [392, 493.9, 587.3, 784].entries()) { const q = t - i * .13; if (q > 0) v += (.7 - .08 * i) * warm(f, q, 7.5); } return v; }, .5, .06), // a small harp that climbs
+      high: () => wave(1.5, t => { let v = 0; for (const [i, f] of [987.8, 1174.7, 1568].entries()) { const q = t - i * .13; if (q > 0) v += (.7 - .12 * i) * warm(f, q, 4.6); } return v; }, .5, .08),
       leaves: () => { const r = grain(253); return wave(.8, (t, s) => air(s, r, .7, .35) * (.45 + .55 * abs(sin(t * 47 + 4 * sin(t * 13)))) * sin(PI * t / .8) ** 1.2, .22, .05); },
     },
     42: {
@@ -47,16 +48,17 @@ export default {
     switch (ev.skill) {
       case 8:
         if (s === 'wind') { quiet(.05); S.play(8, 'fist', .55, { lag: .28 }); rumble = S.loop(8, 'rumble', .05); }
+        if (s === 'start') LANDS(r).forEach((at, i) => { const o = { lag: at - .6, rate: 1.16 - .05 * (i % 3), pan: i % 2 ? .35 : -.35 }; S.play(8, 'small', .5 + .03 * i, o) || S.play(8, 'burst', .3, { ...o, rate: 1.7 }); }); // the small rocks, one by one
         if (s === 'break') quiet(.1);
-        if (s === 'peak') { quiet(.08); S.play(8, 'burst', .9, { rate: 1.08 - .05 * r }); S.play(8, 'stones', .4 + .06 * r, { lag: .5, rate: 1.05 - .04 * r }); } break;
+        if (s === 'peak') { quiet(.08); S.play(8, 'big', 1.05, { rate: 1.04 - .03 * r }) || S.play(8, 'burst', .9, { rate: 1.08 - .05 * r }); S.play(8, 'stones', .4 + .06 * r, { lag: .5, rate: 1.05 - .04 * r }); } break;
       case 16:
         if (s === 'start') S.play(16, 'glint', .45);
         if (s === 'pulse') S.play(16, 'again', .62 * .708 ** (ev.n - 1), { rate: 1 + .09 * ev.n }); break; // 3 dB softer every time
       case 40:
-        if (s === 'start') { S.play(40, 'growl', .7, { rate: 1.06 - .05 * r }); breath = 1.5; }
+        if (s === 'start') { S.play(40, 'bear', 1, { rate: 1.04 - .03 * r }) || S.play(40, 'growl', .7, { rate: 1.06 - .05 * r }); breath = 1.5; }
         if (s === 'pulse') S.play(40, 'more', .5); break;
       case 41:
-        if (s === 'start') S.play(41, 'rise', .5);
+        if (s === 'start') S.play(41, 'rise', .75);
         if (s === 'pulse' && now - rung > .33) { rung = now; S.play(41, 'ting', .26, { rate: .97 + random() * .09 }); }
         if (s === 'land') S.play(41, 'block', .5);
         if (s === 'end') S.play(41, 'gone', .32); break;

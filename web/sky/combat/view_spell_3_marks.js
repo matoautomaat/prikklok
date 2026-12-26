@@ -1,4 +1,4 @@
-// The brush marks of the spells 23 43 29 44 45 46, for the common sheet of spell_kit.js.
+// The brush marks of the spells 23 43 29 45 46, for the common sheet of spell_kit.js.
 import { cell, blob, noise } from './spell_kit.js';
 const { sin, cos, PI, min, max, abs } = Math, TAU = PI * 2;
 const G = (a, v = 255) => `rgba(${v},${v},${v},${a})`;

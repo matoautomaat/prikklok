@@ -70,7 +70,7 @@ export function createHabitat({ C, w, p, me, beasts, ui, audio, fx, look, store,
 
   // ------------------------------------------------------------ where you are in it: the server knows, this only runs ahead of it a little
   function sync(o) {
-    const h = homeOf(store.state.homes, o.id); if (h.n !== o.visit) { o.visit = h.n; o.i = 0; o.out.length = 0; o.play = null; o.no = false; o.hail = false; } o.h = h; o.guest = guestOf(o.row, h.n); o.steps = stepsOf(o.row, h.n);
+    const h = homeOf(store.state.homes, o.id); if (h.n !== o.visit) { o.visit = h.n; o.i = 0; o.out.length = 0; o.play = null; o.no = false; o.hail = false; } o.h = h; o.guest = guestOf(o.row, h.n); o.steps = stepsOf(o.row, h.n, h);
     const s = max(h.s, o.out.length ? o.out.at(-1).step + 1 : 0); if (s !== o.i || !o.play) { o.i = s; begin(o); } o.here = !!store.state.started && isHere(store.state.homes, o.id, now());
   }
   function begin(o) { // a step starts, or starts again after a reload: from how the world is now
@@ -101,12 +101,20 @@ export function createHabitat({ C, w, p, me, beasts, ui, audio, fx, look, store,
   }
   function touch(o, i, what) {
     const s = o.step; if (!s || closed) return; stopDemo(o); const r = o.play.touch(i, what); if (r === 'no') return;
+    if (s.kind === 'think') { if (r === 'done') { finish(o); sound('gem', { vol: 0.5 }, me.x, me.z); } return; }
     if (s.kind === 'turn') { const q = s.parts[i], m = thing(o, 'turn', i); if (m) m.userData.bump = 0.6; lay(o); sound('creak', { vol: 0.5, pitch: 1.25 }, ...q.at); sound(r === 'done' ? s.sound?.done ?? 'splash' : s.sound?.name ?? 'tap', { vol: 0.5 }, ...q.at); ring(q.at[0], q.high ?? ground(...q.at, o.y + 1), q.at[1], 1.1); if (!s.sound) fx?.burst?.('water', q.at[0], ground(...q.at, o.y + 1) + 0.25, q.at[1], { n: 5, scale: 0.6 }); }
     else if (s.kind === 'place') { lay(o); sound(what === 'hole' && r !== 'wrong' ? 'pick' : 'tap', { vol: 0.5 }, me.x, me.z); if (what === 'hole' && r !== 'wrong') { const q = s.holes[i].at; ring(q[0], ground(...q, o.y + 1), q[1], 0.9, NOTE[i % 5]); } }
     else chime(o, s, i);
     if (r === 'wrong') { o.slow = min(3, o.slow + 1); o.lit = []; if (o.v) { drop(o.v); feel(o.v, 'calm'); plan(o.v, 'look', me.x, me.y + 1.2, me.z, 0.5); plan(o.v, 'do', 'look'); } o.show = 1.5; } // it only shows you once more, a little slower
     else if (r === 'done') { finish(o); sound('gem', { vol: 0.4 }, me.x, me.z); }
     else if (o.v) gaze(o.v, me.x, me.y + 1.2, me.z, 1);
+  }
+
+  // ------------------------------------------------------------ its puzzle (puzzle_view.js): solved is the whole step
+  let sheet = null;
+  async function think(o) {
+    if (sheet || o.step?.kind !== 'think') return; const s = o.step; sheet = {}; let m; try { m = await import('./puzzle_view.js'); } catch { sheet = null; return say('hab.line', { n: species(o) }, 'offline'); } if (closed || o.step !== s) { sheet = null; return; }
+    sheet = m.openPuzzle({ root: ui.root, t, game: s.game, name: species(o), face: o.id, stage: o.guest.stage, sound: (n, q) => audio.play?.(n, q), done: a => o.step === s && touch(o, a), closed: () => { sheet = null; } });
   }
 
   // ------------------------------------------------------------ the visitor
@@ -138,7 +146,7 @@ export function createHabitat({ C, w, p, me, beasts, ui, audio, fx, look, store,
     const l = o.step?.kind === 'follow' ? o.trail : null; if (l) { let k = 0, bd = 1e9; l.forEach((q, i) => { const d = hypot(q.x - me.x, q.z - me.z); if (d < bd) { bd = d; k = i; } }); o.wave = { k: max(0, k), t: 0 }; } gaze(v, b.x, b.y, b.z, 0.1);
   }
   function nextOf(o, s) { // where the next thing to do is
-    const P = o.play; if (s.kind === 'still') return s.at; if (s.kind === 'place') { if (P.held === null) return s.things.find((_, i) => !P.state.includes(i))?.at; return (s.any ? s.holes.find((_, i) => P.state[i] === null) : s.holes.find(h => h.takes === P.held))?.at; }
+    const P = o.play; if (s.kind === 'think') return null; if (s.kind === 'still') return s.at; if (s.kind === 'place') { if (P.held === null) return s.things.find((_, i) => !P.state.includes(i))?.at; return (s.any ? s.holes.find((_, i) => P.state[i] === null) : s.holes.find(h => h.takes === P.held))?.at; }
     const l = s.points ?? (s.parts ?? s.spots).map(q => q.at), i = s.kind === 'light' && !s.order || s.kind === 'route' ? l.findIndex((_, k) => !P.state.includes(k)) : P.next; return l[i];
   }
   function mind(o, dt) { // what it does next
@@ -185,7 +193,8 @@ export function createHabitat({ C, w, p, me, beasts, ui, audio, fx, look, store,
       if (!o.art || !o.v || o.joining || o.d > o.row.r + 4) continue; const s = o.step, v = o.v.b;
       if (!s) { if (o.d > o.row.r + REACH - 0.2) continue; /* further away the server says 'far' */ offer(o, 'join', v.x, v.z, v.y, stay?.o === o ? 3.6 : 2.6 /* it may take a step while it asks: the question stays */, 'friend', t('hab.yes'), species(o), () => join(o)); if (near?.id === o.id + '.join' && !o.no) wants = o; continue; }
       const r = s.r ?? 2, L = k => (s.label ? t.of(s.label) : t('hab.' + k));
-      if (s.kind === 'turn') s.parts.forEach((q, i) => { if (o.play.state[i] !== q.goal || s.parts.length === 1) offer(o, 't' + i, q.at[0], q.at[1], o.y, r, ICON.turn, L('turn'), '', () => touch(o, i)); });
+      if (s.kind === 'think') offer(o, 'think', v.x, v.z, v.y, r, 'ask', t('do.puzzle'), species(o), () => think(o));
+      else if (s.kind === 'turn') s.parts.forEach((q, i) => { if (o.play.state[i] !== q.goal || s.parts.length === 1) offer(o, 't' + i, q.at[0], q.at[1], o.y, r, ICON.turn, L('turn'), '', () => touch(o, i)); });
       else if (s.kind === 'repeat' || s.kind === 'light') { s.spots.forEach((q, i) => { if (s.kind === 'repeat' || !o.play.state.includes(i)) offer(o, 's' + i, q.at[0], q.at[1], o.y, r, ICON[s.kind], L(s.kind), '', () => touch(o, i)); }); if (!near && (s.kind === 'repeat' || s.order) && !o.demo && o.seen) offer(o, 'again', v.x, v.z, v.y, 1.9, 'again', t('hab.again'), species(o), () => { o.play.reset(); o.show = 0.05; }); }
       else if (s.kind === 'route' && s.show && !o.demo && o.seen) offer(o, 'again', v.x, v.z, v.y, 1.9, 'again', t('hab.again'), species(o), () => { o.show = 0.05; });
       else if (s.kind === 'place') { if (o.play.held === null) s.things.forEach((q, i) => { if (!o.play.state.includes(i)) offer(o, 'p' + i, q.at[0], q.at[1], o.y, r, ICON.place, L('take'), '', () => touch(o, i)); }); else s.holes.forEach((q, i) => { if (o.play.state[i] === null) offer(o, 'h' + i, q.at[0], q.at[1], o.y, r, ICON.hole, t('hab.lay'), '', () => touch(o, i, 'hole')); }); }
@@ -249,6 +258,6 @@ export function createHabitat({ C, w, p, me, beasts, ui, audio, fx, look, store,
     get near() { return near; }, get busy() { return calm > 0; }, homes, update,
     nearest() { let b = null, d = 1e9; const have = new Set(store.state.creatures?.map(c => c.species)); for (const o of homes) { if (homeOf(store.state.homes, o.id).n) continue; const e = hypot(o.x - me.x, o.z - me.z) + (have.has(o.id) ? 1e6 : 0); if (e < d) { d = e; b = o; } } /* somebody new first: your first friend may live next to the camp, and then the guide had nothing to say */ const q = b?.step?.kind === 'follow' ? b.step.marks.at(-1) : null; /* the light stands where the tracks end: there it begins */ return b && { id: b.id, x: q ? q[0] : b.x, y: b.y, z: q ? q[1] : b.z, name: t.of(b.row.name) }; },
     visitor: id => homes.find(o => o.id === id)?.v ?? null, REACH,
-    dispose() { closed = true; cam.home = false; off(); ask(null); for (const o of homes) { away(o); for (const s of [...o.bodies, ...Object.values(o.solid).flat()]) s.away(); if (o.art) { w.scene.remove(o.art.group); o.art.dispose?.(); } } marks.free(); w.scene.remove(G); },
+    dispose() { closed = true; cam.home = false; off(); ask(null); sheet?.close?.(); for (const o of homes) { away(o); for (const s of [...o.bodies, ...Object.values(o.solid).flat()]) s.away(); if (o.art) { w.scene.remove(o.art.group); o.art.dispose?.(); } } marks.free(); w.scene.remove(G); },
   };
 }

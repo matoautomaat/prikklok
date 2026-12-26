@@ -8,33 +8,40 @@ import { assist, companion } from './rt_assist.js';
 import { enemy, foes } from './rt_threats.js';
 import { away, jobs } from './rt_brain.js'; // BRAIN
 import { runFields } from './rt_hits.js';
-import { stepSpells, BREATH } from './rt_spells.js'; // SPELLS
+import { stepSpells, chargeStart } from './rt_spells.js'; // SPELLS
+import { needOf, storeOf } from '../echo/rules/spells.js'; // BAG
+import { carryIn } from './rt_carry.js'; // CARRY
 import { tricks } from './rt_tricks.js'; // REWARD
 import { rhythm } from './rt_beat.js'; // BEAT
+import { guests } from './rt_guests.js'; // WICKS
+import { actsOf } from './rt_peril.js'; // PERIL
 import { STARTER } from './rt_skills.js';
 import { preview, playHero } from './rt_hero.js';
 export { TIMING } from './rt_hero.js';
 export { contains } from './rt_space.js';
 export { STARTER, SKILLS, REACTIONS } from './rt_skills.js';
 
-export const MAX_STEPS = 2 * 60 * 60; // Two active minutes: what the service can check quickly, also on the mountain.
+export const MAX_STEPS = 3 * 60 * 60, SHORT = 2 * 60 * 60; // Three active minutes with a giant that fights in three acts, two with any other animal: what the service can check quickly, also on the mountain.
+export const stepsOf = F => F.horde?.keep && F.horde.boss ? MAX_STEPS : actsOf(F.primary) && F.primary.life === undefined ? MAX_STEPS : SHORT; // life: a room of Lantern Deep
 
 const defaults = {
   hp: 100, level: 1, attack: 1, defence: 0, crit: .05, critDamage: 1.5, attackSpeed: 1, speed: 1, cdr: 0, elemental: 0,
   resist: 0, leech: 0, staggerResist: 0, family: 'sword', perk: null, shield: false, mastery: {}, ranks: {}, skills: STARTER,
 };
 
-export function createCombat({ player, enemies, companions = [], stats = {}, seed = 1, nonlethal = false,
+export function createCombat({ player, enemies, companions = [], stats = {}, seed = 1, nonlethal = false, charge = null, horde = null /* WICKS */, keep = null /* the demon castle: rt_keep.js */,
   visible = () => true, floor = (x, z, y) => y } = {}) {
-  const st = { ...defaults, ...stats }, shield = st.shield ? 9 : 0;
+  const st = { ...defaults, ...stats }, shield = st.shield ? 9 + (st.guard || 0) : 0; // BAG
   const hero = {
-    hp: st.hp, max: st.hp, shield, shieldMax: shield, action: null, left: null, combo: 0, comboTime: 0, dodge: 0, dodgeCd: 0,
+    hp: st.hp, max: st.hp, shield, shieldMax: shield, action: null, left: null, combo: 0, comboTime: 0, dodge: 0, dodgeCd: 0, stride: 1, slip: null, evadeStick: undefined, /* EVADE */
     protection: 0, hover: 0, flight: null, safe: 0, speed: st.speed, cd: {}, overcharge: 0, answer: 0, // DODGE
-    breath: BREATH.start, full: {}, prime: {}, ward: false, rage: null, still: null, hidden: 0, gust: 0, // SPELLS
+    charge: chargeStart(st.skills, st.cdr, st.start) /* BAG */, full: {}, prime: {}, ward: null, rage: null, still: null, storm: null, cloud: null, hidden: 0, gust: 0, // SPELLS
   };
+  { const had = carryIn(st, charge); for (const id in had) had[id] = Math.min(needOf(+id, st.cdr, st.up?.[id]) * storeOf(+id, st.up?.[id]), had[id] + (st.start || 0)); Object.assign(hero.charge, had); } // CARRY: what you still had; BAG: and your head start
   const pack = enemies.some(e => e.pack); // BRAIN: real neighbours together, not an animal with its Echo
   const hostiles = (pack ? jobs(enemies) : enemies).map(enemy);
-  if (!hostiles.length || hostiles[0].peaceful) throw new Error('A confirmed opponent is required');
+  if (horde) { st.skills = st.skills.slice(); st.ranks = { ...st.ranks }; } else if (!hostiles.length || hostiles[0].peaceful) throw new Error('A confirmed opponent is required');
+  for (const id of st.skills) hero.full[id] = hero.charge[id] > 0 ? 1 : 0;
   const F = {
     player, hero, enemies: hostiles, primary: hostiles[0], target: hostiles[0], aim: player.yaw || 0, locked: false,
     companions: companions.slice(0, 3).map(companion),
@@ -42,10 +49,11 @@ export function createCombat({ player, enemies, companions = [], stats = {}, see
     t: 0, frame: 0, quiet: 0, hold: false, warnings: [], fields: [], events: [], aids: [],
     preview: (id, aim) => preview(F, id, aim),
     step(input = {}) {
+      if (F.wait) return null; // WICKS: a choice lies open, nothing moves
       F.events.length = 0;
       if (F.result) return F.result;
       F.t = ++F.frame * DT;
-      if (input.escape || F.frame >= MAX_STEPS && !F.practice || !F.practice && away(F)) { // HANDS: the practice figure (practice.js) has no end of its own
+      if (input.escape || F.frame >= stepsOf(F) && !F.practice || !F.practice && !horde && away(F, input)) { // HANDS: the practice figure (practice.js) has no end of its own
         F.warnings.length = F.fields.length = 0;
         F.result = 'escape';
         return F.result;
@@ -58,10 +66,12 @@ export function createCombat({ player, enemies, companions = [], stats = {}, see
       foes(F);
       rhythm(F); // BEAT
       tricks(F); // REWARD
+      if (horde) { F.horde.gifts(); F.horde.step(); } else if (keep) F.horde.step(); // WICKS
       if (F.result) F.warnings.length = F.fields.length = 0;
       return F.result;
     },
   };
+  if (horde) guests.openHorde(F, horde); else if (keep) guests.openKeep(F, keep); // WICKS
   seek(F, {});
   return F;
 }

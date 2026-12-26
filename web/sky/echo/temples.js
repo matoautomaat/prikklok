@@ -1,9 +1,9 @@
 // ECHO ISLES: the six temples of the home zones and the people who like to play there. Who they are, when they are there and what they
 // say stands in rules/temples.js, the places in places/isles.js (C.temples), the houses come from assets/temples.pack (art/sky/temples.py),
 // the people from assets/trainers.pack (art/sky/trainers.py), drawn by village_body.js. Nothing of it is fetched before you come near.
-//   createTemples({ w, C, me, p, store, t, ui, audio, feel, play_, duel_ }) -> { near, update(dt, eye, night), dispose() }
+//   createTemples({ w, C, me, p, store, t, ui, audio, feel, play_ }) -> { near, update(dt, eye, night), dispose() }
 //     near: { id, d, x, y, z, icon, label, name, use } or null: what the one button can do here
-//     play_({ trainer, x, y, z }) -> the fight, answers { won } or null; duel_() -> { x, z } while a fight is going on
+//     play_({ trainer, x, y, z }) -> their puzzle (echo/ask.js), answers { won } or null
 // The easy one and the master always stand at their temple, so somebody lives there; when they do not play now they say why, in one line.
 // The rare one is only there at an hour of his own. The lanterns burn from the moment the master has been beaten.
 import { createNav, wrap, clamp } from './nav.js';
@@ -25,7 +25,7 @@ export function whyNot(t, id, is) {
   return is.why === 'road' ? t('temple.road', { n: t.of(TEMPLES[i - 1].name) }) : is.why === 'first' ? t('temple.first', { n: t.of(TRAINER[`${T.area}.${T.rank === 'hard' ? 'easy' : 'hard'}`].name) }) : t('temple.rest');
 }
 
-export async function createTemples({ w, C, me, store, t, ui, audio = null, feel = null, play_, duel_ = () => null }) {
+export async function createTemples({ w, C, me, store, t, ui, audio = null, feel = null, play_ }) {
   if (!C.temples?.length) return null;
   const nav = createNav(C), seen = sight(w), list = C.temples.map(c => ({ c, d: 1e9, hi: null, lo: null, paper: null, on: false, k: lit(store.state, c.id) ? 1 : 0 })), folk = [];
   let G = null, B = null, houses = 0, people = 0, closed = false, near = null, tick = 0, T = 0, tries = 0, busy = false;
@@ -72,7 +72,7 @@ export async function createTemples({ w, C, me, store, t, ui, audio = null, feel
   }
   function offer() { // two can be within reach: the one you look at
     if (!B || busy) return null; let best = null; for (const q of folk) if (q.here) { const d = hypot(me.x - q.P.x, me.z - q.P.z); if (d > HAND || abs(me.y - q.P.y) > 1.6) continue; const v = d + 1.1 * abs(wrap(atan2(q.P.x - me.x, q.P.z - me.z) - (me.yaw || 0))); if (!best || v < best.v) best = { q, d, v }; } if (!best) return null;
-    const { q, d } = best, T_ = TRAINER[q.id], ok = trainerAt(T_, store.now(), { won: store.state.temples, roads: store.state.roads }).there; return { id: q.id + (ok ? '' : '.talk'), d, x: q.P.x, y: q.P.y + 1.2, z: q.P.z, icon: ok ? 'duel' : 'hand', label: t(ok ? 'do.duel' : 'find.talk'), name: t.of(T_.name), use: () => use(q) };
+    const { q, d } = best, T_ = TRAINER[q.id], ok = trainerAt(T_, store.now(), { won: store.state.temples, roads: store.state.roads }).there; return { id: q.id + (ok ? '' : '.talk'), d, x: q.P.x, y: q.P.y + 1.2, z: q.P.z, icon: ok ? 'ask' : 'hand', label: t(ok ? 'do.puzzle' : 'find.talk'), name: t.of(T_.name), use: () => use(q) };
   }
 
   function update(dt, eye, night = 0) {
@@ -83,10 +83,10 @@ export async function createTemples({ w, C, me, store, t, ui, audio = null, feel
       const to = lit(s, o.c.id) ? 1 : 0; if (o.k !== to && (o.d > 60 || !busy && faced(w.camera, o.c.x, o.c.y + 2.2, o.c.z))) { o.k = o.d > 60 ? to : o.k + clamp(to - o.k, -dt, dt * 0.55); shine(o); } // they come up slowly, and only while you look: after a fight you often stand with your back to them
       const v = o.d < 6 || o.d < SEE && seen(o.c.x, o.c.y + 2.6, o.c.z, 4.2); o.near = o.d < FULL + (o.near ? 3 : 0); o.hi.visible = v && o.near; o.lo.visible = v && !o.near;
     }
-    if (!B) return; const site = duel_(), now = store.now(), at = first.d < FOLK ? first.c : null; let any = false;
+    if (!B) return; const now = store.now(), at = first.d < FOLK ? first.c : null; let any = false;
     for (const q of folk) {
       const mine = q.c === at, P = q.P; if (q.rank !== 'rare') q.here = mine; else if (!mine) q.here = false; else if (!busy) { const is = trainerAt(TRAINER[q.id], now, { won: s.temples, roads: s.roads }).there; if (is !== q.here && (hypot(q.s.x - eye.x, q.s.z - eye.z) > 24 || !seen(q.s.x, q.s.y + 1, q.s.z, 1.2))) q.here = is; } // it comes and goes when nobody looks
-      P.on = q.here; P.hidden = !q.here; if (!q.here) continue; any = true; q.away = false; pose(q, dt, site && hypot(site.x - P.x, site.z - P.z) < 16 ? site : null);
+      P.on = q.here; P.hidden = !q.here; if (!q.here) continue; any = true; q.away = false; pose(q, dt, null);
     }
     B.group.visible = any; if (any) { B.light(night); B.update(dt, eye, seen, true); } if ((tick -= dt) < 0) { tick = 0.1; near = any ? offer() : null; }
   }

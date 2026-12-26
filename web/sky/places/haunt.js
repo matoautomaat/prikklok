@@ -2,6 +2,7 @@
 // dusk. This file is the plan: rooms, doors, stairs, candles, ghosts, all plain numbers. The course (what you stand on and bump into) is made from
 // it here, the picture from the same numbers in art/sky/haunt.py, and echo/haunt.js brings it to life.
 // x east, z south (the gate), y up. The front door looks to +z.
+import { Math } from '../combat/rt_exact.js'; // SPEED: the same last digit on every phone
 import { createKit } from '../kit.js';
 import { turtle, lawn } from './turtle.js';
 import { harbour } from './harbour.js'; // ship
@@ -158,6 +159,10 @@ export function makeCourse({ level = 2 } = {}) {
   C.start = { x: 0, y: 0, z: 40, yaw: Math.PI }; K.checkpoint({ x: 0, y: 0, z: 40, hx: 3, hz: 3 }); K.checkpoint({ x: 0, y: G, z: -9.6, hx: 2, hz: 1 });
   C.jetty = { x: 0, y: 0, z: 50, yaw: 0 }; harbour(C, 'haunt'); turtle(C, { x: 0, y: 0, z: 0, size: 1, yaw: 0 });
   C.areas = [{ key: 'haunt', x: 0, y: 0, z: 0, r: 60, mood: 'haunted', name: 'area_haunt' }]; C.areaAt = () => C.areas[0];
+  // MONSTERS: in the garden round the house, and one or two in the rooms, away from the doors, the candles and the table that is laid
+  const home = (n, x, z, y, r, slots, kind) => C.homes.push({ id: 'hn_' + n, area: 'haunt', x, y, z, r, slots, kind, busy: 1 }); // busy: never empty, and always back (echo/rules/wilds.js)
+  for (const [n, x, z, slots] of [['gate_w', -13, 25, 2], ['gate_e', 11, 21, 2], ['lawn_w', -6, 16, 1], ['pond', 24, 13, 2], ['hill', -27, 6, 3], ['front_w', -21, 36, 2], ['front_e', 22, 32, 2], ['side_e', 35, 0, 3], ['side_w', -30, -9, 2], ['back_w', -22, -22, 2], ['back_e', 20, -23, 2], ['back', -3, -31, 2], ['graves', 10, -36, 2], ['wood', -23, -43, 3], ['far_w', -46, 12, 2], ['far_e', 53, 14, 1]]) home(n, x, z, g.top(x, z), 2.6, slots, 'grass');
+  for (const [n, x, z, y, r, slots] of [['back_hall', 2, -22, G, 1.2, 2], ['library', 8, -13.4, G, 1.1, 1], ['music', 9.4, -21, G, 1.4, 2], ['kitchen', -12.4, -21.6, G, 1.2, 1], ['child', 9.6, -13.6, F, 1.4, 2], ['attic_w', -9.5, -14, A, 1.6, 2], ['attic_e', -0.5, -14, A, 1.6, 2], ['jars', -12.2, -21, B, 1.2, 1], ['vault', -7.4, -13.6, B, 1.4, 2]]) home(n, x, z, y, r, slots, 'wood'); // weaker by the gate, stronger beside and behind the house, strongest inside (echo/rules/wilds.js)
   C.guards.push({ id: 'haunt_butler', x: -7.0, y: G, z: -19.6, yaw: 0.6, kind: 'butler', name: ['Mister Silver', '银管家'], ring: { x: -7.7, y: G, z: -18.7, a: 1.37 } }); // his team: echo/rules/guards.js
   K.seal({ finish: { x: 0, y: 1e9, z: -500 }, sea: () => -45, wide: 200, zones: [{ key: 'haunt', z1: 200, z0: -200 }] });
   return C;

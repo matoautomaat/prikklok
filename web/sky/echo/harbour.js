@@ -35,6 +35,11 @@ function sheetOf(keys, zh, done) {
   return { t, ready };
 }
 
+// Where you stand when the ship brings you: your back to the gate, and so far past it that the lens behind you (up to 7.9 m on a phone held upright) has passed it too.
+// Nearer, and the board of the gate hangs across the whole picture
+export const PAST = 8.4;
+export const arrive = C => { const g = C.harbour.gate, x = g.x + sin(g.yaw) * PAST, z = g.z + cos(g.yaw) * PAST; return { x, z, y: floor(C, x, z), face: g.yaw }; };
+
 export function createHarbour({ C, here, lang, ship, look }) {
   const H = C.harbour, group = new THREE.Group(), zh = lang === 'zh' ? 1 : 0, keys = LANDS.filter(k => k !== here), all = plates(H, here), signs = posts(C); group.name = 'lt_jetty'; // castle.js knows it by this name
   // everything of wood in one mesh for each kind of paint

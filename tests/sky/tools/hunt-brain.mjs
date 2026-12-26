@@ -23,8 +23,8 @@ export const HABITS = {
 export const GIANTS = { nian: 20, krakel: 23, diepbek: 26, donderwiek: 28, holle: 30 };
 export const GROUPS = { 2: [['vonkel', 'porsela'], ['bambas', 'lotil'], ['kwaki', 'theepo'], ['geodor', 'vliero']], 3: [['bambas', 'kwaki', 'lotil'], ['mosso', 'zegella', 'oeli'], ['dakko', 'snippo', 'theepo'], ['geodor', 'vliero', 'tingel']], 4: [['geodor', 'trommo', 'vliero', 'tingel'], ['mosso', 'inkra', 'lumi', 'oeli']] };
 
-// The price list of the spells, when these rules have one.
-export async function rulesOf(from = HERE) { const R = await rules(from); try { R.priceOf = (await import(new URL('echo/rules/spells.js', from).href)).priceOf; } catch { /* older rules: a waiting time for each */ } return R; }
+// How many uses of a spell wait, when these rules count them.
+export async function rulesOf(from = HERE) { const R = await rules(from); try { R.usesNow = (await import(new URL('combat/rt_spells.js', from).href)).usesNow; } catch { /* older rules: a waiting time for each */ } return R; }
 
 export function play(R, kinds, seed, o = {}) {
   const { team = true, cast = true, blade = true, hero = 9, foe = 8, skills = SETS.last, beat = .25, dodge = 0, keep = 0, rolls = false, group = false, boss = null } = o;
@@ -32,7 +32,7 @@ export function play(R, kinds, seed, o = {}) {
   const F = R.createCombat({ player: p, stats: { ...R.stats(hero, skills), crit: .05 }, seed: seed * 31 + 7, floor: () => 0, companions: team ? structuredClone(TEAM) : [],
     enemies: kinds.map((species, i) => ({ id: i && !group ? 'echo' : 'w' + i, species, boss: boss || undefined, level: foe, temper: 'calm', x: PLACES[i][0], y: 0, z: PLACES[i][1], yaw: Math.PI, ...(group ? { pack: kinds.length } : {}) })) });
   const first = F.primary, fresh = first.max, out = { hurts: 0, lost: 0, blows: 0, light: 0, strings: new Set(), kinds: {}, most: 0, near: Infinity, idle: 0, calm: 0, top: 0, falls: [], calls: 0, tape: 0 };
-  const own = F.stats.skills, ready = k => R.priceOf ? F.hero.breath >= R.priceOf(k, F.stats.cdr) && !F.hero.prime[k] && !(k === 23 && F.hero.ward) && !(k === 40 && F.hero.rage) && !(k === 44 && F.hero.still) : !F.hero.cd[k];
+  const own = F.stats.skills, ready = k => R.usesNow ? R.usesNow(F, k) > 0 && !F.hero.prime[k] && !(k === 1 && F.hero.storm) && !(k === 19 && F.hero.cloud) && !(k === 23 && F.hero.ward) && !(k === 40 && F.hero.rage) && !(k === 44 && F.hero.still) : !F.hero.cd[k];
   const done = new Set(), marks = new Map(), one = {}; let next = 0, held = 0, holds = 0, quiet = 0, lastBlow = -9;
   while (!F.result && F.frame < 7200) {
     const e = F.target?.hp ? F.target : F.enemies.find(q => q.hp), d = far(p, e), I = {}; p.yaw = to(p, e);

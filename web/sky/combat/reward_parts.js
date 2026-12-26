@@ -3,6 +3,7 @@
 import { ITEMS, SLOTS, JEWEL, LABELS, amount, signed, plusOf, nearestSkill, trickOf } from './reward_words.js';
 import { RARITY } from '../echo/rules/hero.js';
 import { GIANT } from '../echo/rules/giants.js';
+import { shownOf } from '../echo/rules/mood.js'; // LEVELS
 import { SKILLS } from './rt_skills.js';
 import { glyph, skillArt } from './glyph.js';
 
@@ -46,16 +47,16 @@ export function createParts({ word, t = { lang: 'en', of: p => (Array.isArray(p)
       if (can) return `<div class="rw-next is-can"><span>${line}</span><button type="button" class="rt-won-go" data-go="${g.id}">${word('View', '查看')}</button></div>`;
       return `<div class="rw-next"${g.kind === 'win' ? '' : ` style="--k:${(g.have / g.need).toFixed(3)}"`}><span>${line}</span>${close}${g.kind === 'win' ? '' : '<u></u>'}</div>`;
     },
-    skill(list) {
+    skill(list, who) {
       const q = nearestSkill(list); if (!q) return '';
       const s = SKILLS[q.id], name = safe(zh ? s.zh : s.name), next = s.ranks?.[q.up ? q.rank - 1 : q.rank], gives = next ? safe(t.of(next)) : '';
-      return `<span class="rw-skill ${q.up ? 'is-up' : ''}">${skillArt(s)}<span>${q.up ? `<b>${name} · ${word('rank', '等阶')} ${q.rank}</b>${gives ? ' ' + gives : ''}` : `<b>${name}</b> ${word(`win ${q.left} more times for rank ${q.rank + 1}`, `再赢 ${q.left} 场升到等阶 ${q.rank + 1}`)}`}</span></span>`;
+      return `<span class="rw-skill ${q.up ? 'is-up' : ''}">${skillArt(s, who)}<span>${q.up ? `<b>${name} · ${word('rank', '等阶')} ${q.rank}</b>${gives ? ' ' + gives : ''}` : `<b>${name}</b> ${word(`win ${q.left} more times for rank ${q.rank + 1}`, `再赢 ${q.left} 场升到等阶 ${q.rank + 1}`)}`}</span></span>`;
     },
     // Your level as a thin line; the bright end is what just came in.
     level(h, xp = 0) {
       if (!h) return '';
       const full = !h.next, k = full ? 1 : Math.min(1, h.xp / h.next), was = full ? 1 : Math.max(0, (h.xp - xp) / h.next);
-      return `<span class="rw-level" style="--k:${k.toFixed(3)};--was:${was.toFixed(3)}"><b>${word('Level', '等级')} ${h.level}</b><u><i></i><i></i></u></span>`;
+      return `<span class="rw-level" style="--k:${k.toFixed(3)};--was:${was.toFixed(3)}"><b>${word('Level', '等级')} ${shownOf(h)}</b><u><i></i><i></i></u></span>`;
     },
     slot: id => safe(t.of(SLOTS[ITEMS[id].slot])), amount: (k, n) => amount(k, n, zh),
   };

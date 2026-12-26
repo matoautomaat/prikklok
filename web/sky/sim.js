@@ -25,7 +25,7 @@ export function newRunner(id, opt = {}) {
     stun: 0, safe: 0, slide: 0, slideCd: 0, climb: 0, dead: 0,
     power: null, chili: 0, shield: 0, spring: 0, sticky: 0, whirl: 0, slip: 0,
     dive: 0, dived: false, belly: 0, long: false, wall: null, wallT: 0, wnx: 0, wnz: 0, wasWall: -1, sinking: false, slid: 0, kick: 0, mantle: 0, act: 0, rail: false, vine: null, vineT: 0, roll: 0, glide: false, silk: P.GLIDE, sink: 0, down: 0,
-    cp: 0, falls: 0, fallsHere: 0, lights: 0, gems: 0, coins: 0, done: 0, place: 0, node: 0, stuck: 0, best: 0, emote: null, emoteT: 0, hits: 0,
+    cp: 0, falls: 0, fallsHere: 0, lights: 0, gems: 0, coins: 0, done: 0, place: 0, node: 0, stuck: 0, best: 0, emote: null, emoteT: 0, hits: 0, firm: null, // firm: the last slab you stood on over lava (places/demon.js)
   };
 }
 

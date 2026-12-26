@@ -79,7 +79,7 @@ export function createHaunt(X) {
       case 'face': return z === 'attic' && me.z > -15.5 && abs(me.x) < 5 && cos(eye.yaw) > 0.5 ? { in: true } : z === 'out' && me.z > -2 && me.z < 21 && abs(me.x) < 9 && cos(eye.yaw) < -0.75 ? { in: false } : null;
     } return null; };
   let G_lock = 0, dtNow = 0.016, breath = 0;
-  function caught() { if (breath > 0 || busy) return; breath = 1.6; cold.classList.add('is-on'); play('chill', { vol: 0.8 }); H.puff(me.x, me.y + 0.9, me.z, 7); X.input?.tick?.(24); const out = !inside(); ui.say(t('haunt.cold'), { ms: 3000 }); G_lock = 4; setTimeout(() => { if (!gone) X.hop?.(out ? { x: 0, y: 0, z: 13, yaw: PI } : { x: 0, y: G, z: -9.8, yaw: PI }); }, 650); }
+  function caught() { if (breath > 0 || busy || X.war?.()) return; breath = 1.6; cold.classList.add('is-on'); play('chill', { vol: 0.8 }); H.puff(me.x, me.y + 0.9, me.z, 7); X.input?.tick?.(24); const out = !inside(); ui.say(t('haunt.cold'), { ms: 3000 }); G_lock = 4; setTimeout(() => { if (!gone && !X.war?.()) X.hop?.(out ? { x: 0, y: 0, z: 13, yaw: PI } : { x: 0, y: G, z: -9.8, yaw: PI }); }, 650); }
   const drift = (a, x, y, z, yaw) => { a.set(x, y + 0.06 * sin(T * 2.1), z, yaw); return a; };
   const acts = {
     *wall(p) { // out of the wall: she looks at you, and then she comes, straight through the room. Step aside and she misses you
@@ -156,8 +156,8 @@ export function createHaunt(X) {
     near = null; if (!H || film) return; if (busy === 'sit') { near = { id: 'up', d: 0, icon: 'hand', label: t('haunt.up'), use: up }; return; } if (busy) return; let bd = 9; const put = (id, x, z, y, r, o) => { const d = dist(x, z); if (d < r && abs(me.y - y) < 1.7 && d < bd) { bd = d; near = { id, d, x, z, icon: 'hand', ...o }; } };
     put('sign', SIGN.x, SIGN.z, 0, 2.3, { label: t('haunt.choose'), name: t('haunt.sign'), use: ask }); for (const c of CANDLES) if (!S.lit.includes(c.id)) put('c.' + c.id, c.x, c.z, ROOMS[c.room].y0, 2.1, { icon: 'lantern', label: t('haunt.light'), name: t('haunt.candle'), use: () => light(c) });
     if (fed) put('sit', SEATS[0].x + 0.5, SEATS[0].z, G, 1.8, { label: t('haunt.sit'), name: t('haunt.table'), use: sit }); if (S.lit.includes('music')) /* first the candle that stands on it */ put('piano', 12.6, -22.4, G, 1.5, { label: t('haunt.play'), name: t('haunt.piano'), use: () => { tune = 0; tuneT = 0; } });
-    const g = C.guards?.[0]; if (!fed && g && A.butler?.on && X.duel && T > duelT) put('duel', g.x, g.z, g.y, 2.4, { label: t('do.duel'), name: GHOSTS[4].name[X.lang === 'zh' ? 1 : 0], use: fight }); if (S.lit.includes('child')) put('box', 12.0, -16.2, F1, 1.5, { label: t('haunt.wind'), name: t('haunt.box'), use: () => { song = 18; } }); }
-  let duelT = 0, fighting = false; async function fight() { duelT = T + 60; A.butler.play('bow', { once: true }); fighting = true; let r; try { r = await X.duel(C.guards[0]); } finally { fighting = false; } if (r?.won) { say(A.butler, 'haunt.b.eat', 2.4); A.butler.play('bow', { once: true }); } }
+    const g = C.guards?.[0]; if (!fed && g && A.butler?.on && X.ask && T > duelT) put('puzzle', g.x, g.z, g.y, 2.4, { icon: 'ask', label: t('do.puzzle'), name: GHOSTS[4].name[X.lang === 'zh' ? 1 : 0], use: fight }); if (S.lit.includes('child')) put('box', 12.0, -16.2, F1, 1.5, { label: t('haunt.wind'), name: t('haunt.box'), use: () => { song = 18; } }); }
+  let duelT = 0, fighting = false; async function fight() { duelT = T + 1.5; A.butler.play('bow', { once: true }); fighting = true; let r; try { r = await X.ask(C.guards[0]); } finally { fighting = false; } if (r?.won) { say(A.butler, 'haunt.b.eat', 2.4); A.butler.play('bow', { once: true }); } }
 
   // ------------------------------------------------------------ every picture
   function step(dt) {
@@ -176,7 +176,8 @@ export function createHaunt(X) {
     L.ra = calm(L.ra || 0, L.rock === 1 ? 1 : 0, dt, L.rock === -1 ? 60 : 1.2); L.rocker.rotation.x = L.rock === -1 ? 0.13 : 0.15 * L.ra * sin(T * 4.2); L.rocker.rotation.order = 'YXZ'; if (L.rock === 1 && sin(T * 4.2) > 0.97 && T - (L.rs || 0) > 1) { L.rs = T; play('chair', { at: [L.rocker.position.x, F1, L.rocker.position.z], vol: 0.35 }); }
     if (L.roll > 0) { L.roll = max(0, L.roll - dt * 0.42); L.ball.position.x -= dt * 2.6 * L.roll; L.ball.position.z += dt * 0.9 * L.roll; L.ball.rotation.z += dt * 15 * L.roll; } L.box.userData.on = S.lit.includes('child');
     residents(dt); if (tune >= 0 && (tuneT -= dt) <= 0) { if (tune >= TUNE.length) tune = -1; else { play('note', { pitch: 2 ** ((TUNE[tune] - 69) / 12), vol: 0.5 }); tune++; tuneT = tune % 3 ? 0.34 : 0.62; } }
-    if (!busy && !film && S.soft !== null) { const e = fear.update(dt, can); if (e?.step === 'warn') WARNS[e.id]?.(e.place); else if (e?.step === 'now') { start(e.id, e.place); } } run(dt); if (S.lit.length >= RU.COUNT && !act) fear.hush(20);
+    if (X.war?.()) { if (act) end(); fear.hush(6); } // BUSY: the house is polite, nobody jumps out while you fight
+    else if (!busy && !film && S.soft !== null) { const e = fear.update(dt, can); if (e?.step === 'warn') WARNS[e.id]?.(e.place); else if (e?.step === 'now') { start(e.id, e.place); } } run(dt); if (S.lit.length >= RU.COUNT && !act) fear.hush(20);
     if (song > 0) { song -= dt; X.sound?.song?.(song > 0 ? 'musicbox' : null, { at: [12, F1 + 0.6, -16.2] }); }
     X.sound?.loop?.('ht.clock', zone() === 'hall' ? 'clock' : null, { at: [-4.6, G + 1.6, -9.6], reach: 5 });
     F.update(dt); balloons(dt); offers(); count(dt);
