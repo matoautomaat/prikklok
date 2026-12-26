@@ -64,7 +64,9 @@ test('a stronger animal hits harder, a beginner notices nothing of it, giants ha
   const at = (mine, foe, more = {}) => weightOf({ stats: { level: mine } }, { level: foe, ...more });
   assert.equal(at(1, 1), 1); assert.equal(at(1, 4), 1); assert.ok(at(8, 8) > 1 && at(8, 8) < 1.15); assert.ok(at(8, 11) > at(8, 8) && at(8, 40) === at(8, 60)); assert.ok(at(20, 20) > 1.3 && at(35, 35) > at(20, 20) && at(35, 35) < 2.6); // harder since 25-12-2026, the owner's wish
   assert.ok(at(35, 35, { pack: 3 }) < at(35, 35), 'one of a group hits less hard'); assert.equal(at(20, 20, { life: 1 }), at(20, 20, { life: 1, level: 20 })); assert.ok(at(20, 20, { life: 1 }) < at(20, 20), 'Lantern Deep has its own measure');
-  for (const boss of Object.keys(HARDER.giant)) { assert.equal(at(8, 40, { boss }), HARDER.giant[boss]); assert.ok(HARDER.giant[boss] > 1 && HARDER.giant[boss] <= 1.7); }
+  for (const boss of Object.keys(HARDER.giant)) { const k = HARDER.giant[boss];
+    if (!Array.isArray(k)) { assert.equal(at(8, 40, { boss }), k); assert.ok(k > 1 && k <= 1.7); continue; }
+    assert.equal(k.length, 3); k.forEach((v, i) => { assert.equal(at(8, 40, { boss, phase: i + 1 }), v); assert.ok(v > (k[i - 1] || 1) && v <= 3.6, `${boss}: each act asks more than the one before`); }); } // 26-12-2026, the owner's wish: giants in three acts
 });
 
 test('things of a high grade: nothing lost against the lower one of its kind, and a whole set of the highest strikes harder than the middle one', () => {

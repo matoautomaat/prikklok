@@ -11,10 +11,10 @@ import { makeCourse } from '../../web/sky/places/isles.js';
 import { createRace, newRunner } from '../../web/sky/sim.js';
 import { combatGround } from '../../web/sky/combat/profile_ground.js';
 import { beginCombat } from '../../web/sky/combat/profile_record.js';
-import { MAX_STEPS } from '../../web/sky/combat/rules.js';
+import { SHORT } from '../../web/sky/combat/rules.js';
 import { serverEngine } from '../../supabase/functions/echo/sky/combat/profile_server.js';
 
-const ticks = MAX_STEPS - 1; // the step after this one ends every fight
+const ticks = SHORT - 1; // the step after this one ends every fight
 function pilot(F) {
   // Circle the platform with an analog stick. Vary radius and pace, reverse
   // direction, and dodge inward as a hostile attack approaches its active frame.
@@ -154,7 +154,7 @@ async function run(t, noisy) {
   else assert.equal(requests.length, 2, 'one start and one settlement, no parts');
   assert.equal(reviews.length, 1);
   const [verified] = reviews;
-  assert.equal(verified.tick, MAX_STEPS);
+  assert.equal(verified.tick, SHORT);
   assert.equal(verified.phase, F.primary.phase);
   assert.equal(verified.left, F.primary.hp / F.primary.max);
   assert.equal(verified.result, 'escape');

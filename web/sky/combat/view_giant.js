@@ -14,9 +14,10 @@ import boar from './view_giant_boar.js'; // MAPLE PLOUGH
 import sker from './view_giant_sker.js'; // SKERROK
 import { createHabits } from './view_habits.js'; // what it does between its strings
 import { before } from './view_giant_cam.js';
+import { createPerils } from './view_peril.js'; // PERIL
 
 const { sin, cos, PI, min, max, abs, random, hypot } = Math, TAU = PI * 2, V = () => new T.Vector3();
-const KINDS = { donderwiek: wing, ...four, ...hart, ...sker, ...toad, ...boar }, OWN = new Set(['phase', 'death', 'impact', 'weak', 'weakhit', 'shut', 'stuck', 'clasp', 'bonk', 'guard', 'seam', 'shaken', 'bell', 'knee', 'toll', 'regrow', 'tide', 'surge', 'ebb', 'choke', 'spit', 'gulp']);
+const KINDS = { donderwiek: wing, ...four, ...hart, ...sker, ...toad, ...boar }, OWN = new Set(['phase', 'death', 'impact', 'weak', 'weakhit', 'shut', 'stuck', 'clasp', 'bonk', 'guard', 'seam', 'shaken', 'bell', 'knee', 'toll', 'regrow', 'tide', 'surge', 'ebb', 'choke', 'spit', 'gulp', 'lies', 'act']);
 export const giantOf = e => KINDS[e?.boss];
 const clamp = x => min(1, max(0, x)), smooth = x => { x = clamp(x); return x * x * (3 - 2 * x); };
 const SEEN = .62; // how much is left of a giant that stands between the lens and you
@@ -52,6 +53,7 @@ export function createGiants({ ink, camera, cam, floor, beast, audio }) {
     quake(k) { if (!reduced) cam?.kick?.(13 + 12 * clamp(k)); },
   };
 
+  const perils = createPerils(K); // PERIL
   const act = (G, name) => { const c = G.clips[name] || G.clips[G.like?.[name]] || G[name]; return c && (c.tracks ? c : compile(c)); };
   function state(B, e) {
     let s = states.get(B); if (!s) states.set(B, s = { clip: null, cue: null, open: 0, end: -1, strikes: [], x: e.x, z: e.z, walk: 0, side: 1, phase: e.phase, storm: 0, jolt: 0 }); return s;
@@ -101,7 +103,7 @@ export function createGiants({ ink, camera, cam, floor, beast, audio }) {
     if (ev.type === 'phase') s.roar = 1.7;
     if (ev.type === 'impact' && ev.from === e && ev.shape) { const k = { id: e.cue?.id, shape: ev.shape, t: 0, life: .55, seed: random() * 9, n: s.strikes.length }; s.strikes.push(k); G.lands?.(K, B, e, s, k); }
     if (ev.type === 'weakhit') s.jolt = 1;
-    G.cue?.(K, B, e, s, ev);
+    G.cue?.(K, B, e, s, ev); perils.cue(ev, B); // PERIL
     return OWN.has(ev.type);
   }
 
@@ -118,8 +120,8 @@ export function createGiants({ ink, camera, cam, floor, beast, audio }) {
     room: e => giantOf(e).room, // never drawn closer to you than this (creature)
     // how high it reaches now, for the lens
     top(e) { const B = beast(e), h = giantOf(e).tall; if (!B?.body) return h; K.bone(r, B, 'head'); return max(h * .95, min(h * 1.5, r.y - e.y + h * .1)); },
-    frame(F, dt, o) { now = F; age += dt; habits.step(dt); ax.setFromMatrixColumn(camera.matrixWorld, 0); ay.setFromMatrixColumn(camera.matrixWorld, 1); low = !!o.low; reduced = !!o.reduced; sound.update(F, KINDS); flakesDraw(dt); },
+    frame(F, dt, o) { now = F; age += dt; habits.step(dt); ax.setFromMatrixColumn(camera.matrixWorld, 0); ay.setFromMatrixColumn(camera.matrixWorld, 1); low = !!o.low; reduced = !!o.reduced; sound.update(F, KINDS); flakesDraw(dt); perils.frame(F, dt, beast); /* PERIL */ },
     ending: e => { const s = states.get(beast(e)); return giantOf(e) && (!s || s.end < giantOf(e).endTime); },
-    clear() { habits.clear(); states.clear(); for (const f of flakes) f.left = 0; for (const f of puffs) f.left = 0; now = null; },
+    clear() { habits.clear(); perils.clear(); states.clear(); for (const f of flakes) f.left = 0; for (const f of puffs) f.left = 0; now = null; },
   };
 }

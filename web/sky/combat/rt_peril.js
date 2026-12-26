@@ -1,0 +1,108 @@
+// What makes a great giant a fight in three acts: floor that stays dangerous, an arena that changes, and one great blow of its own.
+//   act 1  its own blows, one at a time: you learn them
+//   act 2  what it does leaves something behind (a burning trail, stones that go on glowing, charged pools), and two heavy blows follow each other
+//   act 3  the arena is another one (fire along the edge, a storm cloud that wanders) and every so often it gathers itself for its great blow:
+//          'burst'  a long, bright sign, then everything at once, but for a few slices you can see from the first moment on: stand in one
+//          'star'   arms of light that turn slowly: walk along with a gap. A great blow always leaves it open afterwards
+// Never more than two dangers: what lies there counts as one, its blow as the other. New floor takes the place of the old, and all of it goes before a great blow
+// that needs the room. Everything stands in F.warnings, so the smart dodge and the picture know it as any other sign.
+// Part of what the service plays again: no clock, no chance of its own, no **.
+//   events: lies { shape } something begins to lie there · act { phase, arena }
+import { Math } from './rt_exact.js';
+import { DT, disc, dist, emit, lane, spot, turn, yawTo } from './rt_space.js';
+import { hurt } from './rt_hits.js';
+
+const TAU = Math.PI * 2;
+export const BEAT = 1.05; // seconds between two times that the same floor hurts you
+export const CHANGE = 1.15; // seconds it stands there when a new act begins
+export const ACTS = {
+  nian: {
+    life: 2.1, open: 1.6, yard: 5, keeps: 17.2,
+    trail: { of: ['horns'], phase: 2, width: 2.1, sign: .4, life: 4.6, power: 10, element: 'fire' },
+    pools: { of: ['flames', 'leap'], phase: 2, range: 1.9, sign: .3, life: 4.6, power: 10, element: 'fire' },
+    arena: { kind: 'rim', inner: 9.6, sign: 2.4, power: 11, element: 'fire' },
+    great: { id: 'embers', phase: 3, first: 5, again: 19 },
+  },
+  donderwiek: {
+    life: 2.1, open: 1.6, yard: 6,
+    pools: { of: ['plunge', 'storm'], phase: 2, range: 2, sign: .35, life: 4.6, power: 10, element: 'lightning' },
+    arena: { kind: 'cloud', range: 2.7, round: 6.2, speed: .42, sign: 2, power: 12, element: 'lightning' },
+    great: { id: 'wheel', phase: 3, first: 5, again: 20 },
+  },
+};
+// The slices of a great blow that stay free. n: how many, angle: how wide each, turn: radians a second while it lasts, last: seconds it lasts
+export const GREAT = {
+  embers: { n: 3, angle: .86 },
+  wheel: { n: 3, angle: 1.24, turn: .5, last: 5.6 },
+};
+export const actsOf = e => ACTS[e?.boss];
+export const great = id => GREAT[id];
+export const yardOf = e => e.yard || { x: e.home.x, z: e.home.z };
+// Where the middle of its place is: so many metres from where it lives, towards where you come in (profile_open.js).
+export function yardAt(id, home, stand) { const k = ACTS[id]?.yard; if (!k) return undefined; const q = spot(home, yawTo(home, stand), k); return { x: q.x, z: q.z }; }
+
+// How far a run may go: never out of its own place through the way in (keeps: metres from the middle).
+export function within(e, yaw, range) {
+  const r = actsOf(e)?.keeps, y = e.yard; if (!r || !y) return range; const x = e.x - y.x, z = e.z - y.z, b = x * Math.sin(yaw) + z * Math.cos(yaw), k = b * b - x * x - z * z + r * r;
+  return k <= 0 ? range : Math.max(1.5, Math.min(range, Math.sqrt(k) - b));
+}
+
+const out = (F, s) => { const i = F.warnings.indexOf(s); if (i >= 0) F.warnings.splice(i, 1); s.done = true; };
+export function sweep(F, e, all = true) { if (!e.lies) return; for (const s of e.lies) if (all || !s.arena) out(F, s); e.lies = all ? [] : e.lies.filter(s => !s.done); }
+function lay(F, e, shape, o, group) {
+  const s = { ...shape, source: e, lies: true, id: o.id || 'floor', group, element: o.element, move: 'pool', low: true, damage: Math.round(o.power * (1 + .014 * Math.min(60, e.level - 1))), t: 0, at: o.sign, life: o.life ?? Infinity, progress: 0, locked: true, started: false, done: false, tagged: undefined };
+  (e.lies ||= []).push(s); F.warnings.push(s); emit(F, 'lies', e, { from: e, shape: s, element: o.element }); return s;
+}
+// New floor: what lay there before it goes, the arena stays. Not while the arena itself is the danger.
+function fresh(F, e, group) { for (const s of e.lies || []) if (!s.arena && s.group !== group) out(F, s); if (e.lies) e.lies = e.lies.filter(s => !s.done); }
+
+// A blow came down there. s: its place.
+export function fell(F, e, q, s) {
+  const o = actsOf(e)?.pools; if (!o || q.light || e.phase !== o.phase || !o.of.includes(q.id)) return;
+  fresh(F, e, q); lay(F, e, disc(s, o.range), o, q);
+}
+// It ran from there to here.
+export function ran(F, e, q) {
+  const o = actsOf(e)?.trail; if (!o || e.phase !== o.phase || !o.of.includes(q.id) || !q.from) return;
+  const l = dist(q.from, e); if (l < 2) return; fresh(F, e, q); lay(F, e, lane(q.from, yawTo(q.from, e), l, o.width), o, q);
+}
+// A new act. -> seconds it takes
+export function act(F, e) {
+  const A = actsOf(e); if (!A) return 0; sweep(F, e); e.great = A.great.first; const o = A.arena, y = yardOf(e);
+  if (e.phase === 3) arena(F, e);
+  emit(F, 'act', e, { from: e, phase: e.phase, arena: e.phase === 3 ? o.kind : '' }); return CHANGE;
+  
+}
+function arena(F, e) {
+  const o = actsOf(e).arena, y = yardOf(e), at = { x: y.x, y: e.home.y, z: y.z };
+  if (o.kind === 'rim') Object.assign(lay(F, e, { ...disc(at, 26), kind: 'ring', inner: o.inner }, { ...o, id: 'rim' }, 'arena'), { arena: true });
+  else { const a = yawTo(at, F.player) + Math.PI, s = lay(F, e, disc(spot(at, a, o.round), o.range), { ...o, id: 'cloud' }, 'arena'); Object.assign(s, { arena: true, mid: at, way: a }); }
+}
+// Is it time for the great blow? Then that one, and nothing else.
+export function greatNow(F, e) { const g = actsOf(e)?.great; return g && e.phase === g.phase && e.great <= 0 ? { from: 0, to: 30, tag: 'H', open: Math.round(actsOf(e).open * 60), great: true, steps: [{ id: g.id, heavy: true, ticks: 0, gap: 0 }] } : null; }
+// The great blow begins: the wandering cloud makes room for it. Where are its gaps? Never right where you stand, never further than half a slice away.
+export function openings(F, e, q) {
+  const g = GREAT[q.id]; if (!g) return null; e.great = actsOf(e)?.great.again ?? 20; sweep(F, e, actsOf(e)?.arena.kind === 'cloud');
+  const step = TAU / g.n, off = step * (.3 + .4 * F.rand()); q.side = F.rand() < .5 ? -1 : 1; q.last = g.last || 0;
+  return { yaw: turn(yawTo(e, F.player) + off), angle: g.angle, n: g.n };
+}
+// The star turns. active: seconds since it lit up.
+export function wheel(q, s, active) { const g = GREAT[q.id]; if (s.turned === undefined) s.turned = s.gap.yaw; s.gap = { ...s.gap, yaw: turn(s.turned + q.side * g.turn * active) }; return active < g.last; }
+// Once a step, after everything else of it.
+export function perils(F, e) {
+  const A = actsOf(e); if (!A) return;
+  if (!e.hp || F.result) { sweep(F, e); return; }
+  if (e.phase === A.great.phase && e.great > 0) e.great -= DT;
+  if (e.phase === 3 && A.arena.kind === 'cloud' && !e.lies?.length && !(e.string?.great)) arena(F, e); // it comes back after the great blow
+  if (!e.lies?.length) return;
+  const h = F.hero;
+  for (const s of e.lies) {
+    s.t += DT; s.progress = Math.min(1, s.t / s.at);
+    if (s.mid) { const o = A.arena, q = spot(s.mid, s.way + o.speed * s.t, o.round); s.x = q.x; s.z = q.z; }
+    if (s.t + 1e-8 < s.at) continue;
+    s.started = true;
+    if (s.t >= s.at + s.life) { out(F, s); continue; }
+    if (!h.protection && !(h.dodge > 0) && !(s.tagged !== undefined && s.t < s.tagged + BEAT) && hurt(F, s)) s.tagged = s.t; // who rolls, rolls through it; it is no attack, so it gives no answer
+  }
+  e.lies = e.lies.filter(s => !s.done);
+}
