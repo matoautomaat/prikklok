@@ -10,7 +10,7 @@ import { SPELLS, classOf } from '../../web/sky/echo/rules/spells.js';
 import { short, LONG, state, palms, PALMS, landsAt, WHEEL, armAt } from '../../web/sky/combat/palms_when.js';
 import { at as lens, SHOTS, film } from '../../web/sky/combat/palms_film.js';
 import picture from '../../web/sky/combat/view_more_palms.js';
-import { PACK } from '../../web/sky/combat/palm_figure.js';
+import { PACKS } from '../../web/sky/combat/palm_figure.js';
 import { FILM, BIG, roomy } from '../../web/sky/combat/spell_scene.js';
 import '../../web/sky/combat/sound_spells.js';
 import { createPalms } from '../../web/sky/echo/mates_palms.js';
@@ -60,8 +60,12 @@ test('the finale has its own clock and lens, and can be looked at out of order',
   for (let i = 0; i < long * 30; i++) { P.step(F, 1 / 30, F.hero); if (!P.on) break; seen.add(P.lens(eye, look)); assert.ok([...eye.toArray(), ...look.toArray()].every(Number.isFinite)); assert.ok(eye.y > .3); } assert.equal(seen.size, SHOTS.length); P.step(F, 1, F.hero); assert.equal(P.on, null);
   const a = new T.Vector3(), b = new T.Vector3(), at = { x: 1, y: 2, z: 3, yaw: .7, far: 6 }; lens(5, at, 2, a, b); lens(9, at, 2, a, b); lens(5, at, 2, eye, look); lens(5, at, 2, a, b); assert.deepEqual(a, eye); assert.ok(film.length > LONG.end); P.dispose();
 });
+test('before a giant the lens is free: it is not drawn while the figure rises, and it is back before the first palm', async () => {
+  const { createFilm } = await import('../../web/sky/combat/spell_scene.js'), cam = new T.PerspectiveCamera(50, 844 / 390), film = createFilm({ camera: cam, C: null, cam: {} }), a = { skill: 61, paid: true, yaw: 0, t: 0 }, F = { player: { x: 0, y: 0, z: 0 }, hero: { action: a, dodge: 0 }, enemies: [{ id: 7, boss: 'nian', hp: 10, x: 0, y: 0, z: 6, yaw: Math.PI }] }; cam.position.set(0, 4, -8);
+  let gone = 0; for (; a.t < B.first; a.t += 1 / 60) { film.step(F, 1 / 60, false); if (film.hidden.has(7)) { gone++; assert.ok(a.t < B.first - .1, 'back in time'); } } assert.ok(gone > 60); assert.equal(film.hidden.size, 0); film.step(F, 1 / 60, false); film.clear(); assert.equal(film.hidden.size, 0);
+});
 test('the films end, and the model is small and only fetched by who carries the spell', () => {
-  for (const f of [FILM[61], BIG[61]]) { assert.equal(f.at(-1)[1], null); for (let i = 1; i < f.length; i++) assert.ok(f[i][0] > f[i - 1][0]); } assert.ok(existsSync(new URL(PACK)) && statSync(new URL(PACK)).size < 420e3);
+  for (const f of [FILM[61], BIG[61]]) { assert.equal(f.at(-1)[1], null); for (let i = 1; i < f.length; i++) assert.ok(f[i][0] > f[i - 1][0]); } for (const u of PACKS) assert.ok(existsSync(new URL(u)), u); assert.ok(PACKS.reduce((n, u) => n + statSync(new URL(u)).size, 0) < 420e3);
   let asked = 0; const P = picture.make(kits()), F = { stats: { skills: [1] }, hero: {}, player: {} }; P.figure.load = () => asked++; P.step(F, .1, F.hero); assert.equal(asked, 0); F.stats.skills = [61]; P.step(F, .1, F.hero); assert.equal(asked, 1); P.dispose();
 });
 test('every sound is whole, and it is silent before the first palm, short and long', () => {

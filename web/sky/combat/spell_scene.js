@@ -31,7 +31,7 @@ export const FILM = {
   58: [[0, { yaw: PI - .5, dist: 2.7, high: 1.25, at: 1.2 }], [36, { yaw: PI - .35, dist: 7.4, high: .5, at: 2.55 }], [112, { yaw: .55, dist: 9, high: 1.1, at: 2.7 }], [150, { yaw: .5, dist: 10.6, high: 2.2, at: 3.2, hold: true }], [190, { yaw: .42, dist: 10.8, high: 3.2, at: 2, hold: true }], [268, null]],
 };
 // Before a giant there is no room in front of you: then the whole film from beside and behind, and always with you between the lens and the giant, also when it runs past you.
-export const BIG = { 61: [[0, { yaw: 1.7, dist: 2.7, high: 1.15, at: 1.25 }], [30, { yaw: PI - .5, dist: 5.4, high: .5, at: 4.6 }], [122, { yaw: PI - .3, dist: 3.4, high: 8.6, at: 10.2 }], [154, { yaw: 1.95, dist: 17, high: 3.8, at: 5.8, ahead: 1, hold: true }], [262, null]],
+export const BIG = { 61: [[0, { yaw: 1.7, dist: 2.7, high: 1.15, at: 1.25 }], ...FILM[61].slice(1, 3) /* the giant is not drawn for that moment */, [154, { yaw: PI - .75, sides: [PI - .75, .75 - PI, PI - 1.1, 1.1 - PI, 1.95, -1.95], dist: 19, high: 4.8, at: 5.6, ahead: 2.5, foe: true, hold: true }], [262, null]],
   60: [[0, { yaw: 1.2, dist: 3.6, high: .7, at: .9 }], [38, { yaw: .5, dist: 10.5, high: 4.6, at: 1.6, ahead: 1.4 }], [112, { yaw: .4, dist: 10, high: 4, at: 1.7, ahead: 1.4 }], [180, null]],
   58: [[0, { yaw: 1.5, dist: 2.8, high: 1.2, at: 1.2 }], [36, { yaw: 1, dist: 8.2, high: .5, at: 3 }], [112, { yaw: .6, dist: 10.5, high: 1.2, at: 3.4 }], [150, { yaw: .5, dist: 12, high: 2.4, at: 3.8, hold: true }], [190, { yaw: .45, dist: 12, high: 3, at: 2.8, hold: true }], [268, null]],
   59: [[0, { yaw: .7, dist: 4.4, high: 1.3, at: 1.4 }], [22, { yaw: .25, dist: 8.6, high: 2.7, at: 1.2, hold: true }], ...FILM[59].slice(2)] }; // the giant is where the front view would be
@@ -86,6 +86,7 @@ export function createFilm({ camera, C, cam, near = () => [] }) {
     const h = F.hero.hound; if (h) { lair.x = h.at.x + sin(h.yaw) * 1.5 * (h.big ? 1.5 : 1); lair.z = h.at.z + cos(h.yaw) * 1.5 * (h.big ? 1.5 : 1); /* its head */ const e = h.foe, d = e ? hypot(e.x - lair.x, e.z - lair.z) : 0, k = d ? min(1, 6 / d) : 0; if (d) { foe.x = lair.x + (e.x - lair.x) * k; foe.z = lair.z + (e.z - lair.z) * k; } else { foe.x = lair.x + sin(h.yaw) * 4; foe.z = lair.z + cos(h.yaw) * 4; } }
     return me.set(p.x * a + lair.x * b + foe.x * c, p.y, p.z * a + lair.z * b + foe.z * c);
   }
+  const toFoe = (F, p) => { const e = F.enemies.find(e => e.boss && e.hp > 0); return e ? max(0, min(11, (e.x - p.x) * sin(front) + (e.z - p.z) * cos(front))) : 2.5; }; // how far before you the giant stands
   return {
     get on() { return now.k > .01; },
     get stage() { return film && view ? view.w : null; }, // from which side 59 is looked at: it turns its face there while it stands up (view_more_courier.js)
@@ -106,7 +107,7 @@ export function createFilm({ camera, C, cam, near = () => [] }) {
       now.k += ((beat ? 1 : 0) - now.k) * (1 - exp(-(beat ? 9 : 4.2) * dt)); if (!beat && now.k < .25) hidden.clear(); if (!beat && now.k < .012) { film = null; now.k = 0; return; }
       if (now.yaw === null) Object.assign(now, { yaw: usual, dist: flat, high: own, at: 1.2 });
       const ease = 1 - exp(-min(9, 3.2 + fresh * 9) * dt), tall = camera.aspect < .85, mark = beat?.mark && view, goal = !beat ? usual : mark ? view.w + beat.yaw : beat.flank ? front + PI + side * (huge && beat.wide || beat.yaw) * (tall ? beat.slim || .5 : 1) : front + PI + (beat.sides ? way : beat.yaw) + (beat.dist < 7 ? aside : 0);
-      now.yaw += turn(goal - now.yaw) * ease; now.dist += ((mark ? view.far * beat.dist : beat ? beat.dist * (beat.flank ? (huge ? beat.grow || HUGE : 1) * (tall ? 1.2 : 1) : tall ? beat.dist > 7 ? 1.15 : 1 : 1) : flat) - now.dist) * ease; now.high += ((mark ? view.high : beat?.high ?? own) - now.high) * ease; now.at += ((mark ? view.at : beat ? beat.at + (beat.flank && huge ? beat.up ?? 1.5 : 0) : 1.2) - now.at) * ease; now.ahead += ((beat?.ahead || 0) - now.ahead) * ease;
+      now.yaw += turn(goal - now.yaw) * ease; now.dist += ((mark ? view.far * beat.dist : beat ? beat.dist * (beat.flank ? (huge ? beat.grow || HUGE : 1) * (tall ? 1.2 : 1) : tall ? beat.dist > 7 ? 1.15 : 1 : 1) : flat) - now.dist) * ease; now.high += ((mark ? view.high : beat?.high ?? own) - now.high) * ease; now.at += ((mark ? view.at : beat ? beat.at + (beat.flank && huge ? beat.up ?? 1.5 : 0) : 1.2) - now.at) * ease; now.ahead += ((beat?.foe ? toFoe(F, p) * (tall ? .95 : .7) : beat?.ahead || 0) - now.ahead) * ease;
       if (!beat?.hold) mid.lerp(beat?.mark && road ? me.set(road.post.x, road.post.y, road.post.z) : beat?.trio ? three(F, p, beat.trio) : me.set(p.x, p.y, p.z), 1 - exp(-(beat?.trio ? 5 : 7) * dt));
       // never through a wall or a hill: the arm gets shorter, as with cam.follow
       let d = now.dist; const x = sin(now.yaw), z = cos(now.yaw);
@@ -114,6 +115,7 @@ export function createFilm({ camera, C, cam, near = () => [] }) {
       to.set(mid.x + x * d, mid.y + now.high, mid.z + z * d); look.set(mid.x + sin(front) * now.ahead, mid.y + now.at, mid.z + cos(front) * now.ahead);
       if ((last?.skill === 58 || beat?.sides) && d < now.dist) { const u = min(1, d / now.dist * 1.15); look.y = mid.y + 1.35 + (now.at - 1.35) * u; to.y += (1 - u) * .7; } // little room (a hill, a bush): you stay in the picture
       if (mark) for (const e of F.enemies) if (e.hp > 0 && !hidden.has(e.id) && gap(e, to.x, to.z, view.m) < (e.boss ? .6 : 0)) hidden.add(e.id);
+      if (film === BIG[61]) { if (beat && !beat.hold) { if (clock > .3) for (const e of F.enemies) if (e.boss) hidden.add(e.id); } else hidden.clear(); } // 61 before a giant: it stands where the lens must be to see the figure; back when the palm comes
       if (now.k > .995) { camera.position.copy(to); camera.position.y += cam?.dip || 0; camera.lookAt(look); return; }
       // between the two: round you, never through you
       const s = smooth(now.k), q = usual + turn(now.yaw - usual) * s, r = flat + (d - flat) * s; me.set(0, 0, -1).applyQuaternion(camera.quaternion).multiplyScalar(eye.distanceTo(look)).add(eye);
