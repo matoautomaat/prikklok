@@ -18,7 +18,8 @@ test('it ends without a jerk: never faster down than the runner follows by itsel
   for (const [k, r] of Object.entries(RIDES)) assert.ok(P.RUN * r.speed * MORE / OUT * DT < 0.2, k); // above .2 a step sim.js takes it for a jump of speed and cuts it off at P.MOST
 });
 test('the slide of the runner is never used on an animal; both buttons have their own picture', () => {
-  const s = read('main.js'); assert.match(s, /I\.slide = r\.act && !parts\.ride\?\.on/); assert.match(s, /parts\.ride\?\.on\) parts\.ride\.sprint\(\)/); assert.match(s, /parts\.ride\?\.on \? 'sprint'/); for (const k of ['sprint', 'stepdown']) assert.ok(icon(k).includes('<path'), k); assert.notEqual(icon('sprint'), icon('slide'));
+  assert.match(read('texts.js'), /'hint\.sprint': \['Sprint', '冲刺'\]/); assert.match(read('ui.js'), /sprint: 'act'/, 'the hint stands at the button');
+  const s = read('main.js'); assert.match(s, /I\.slide = r\.act && !parts\.ride\?\.on/); assert.match(s, /parts\.ride\?\.on && parts\.ride\.sprint\(\)/); assert.match(s, /parts\.ride\?\.on \? 'sprint'/); for (const k of ['sprint', 'stepdown']) assert.ok(icon(k).includes('<path'), k); assert.notEqual(icon('sprint'), icon('slide'));
   const css = read('echo/ride.css'); assert.match(css, /\.is-mount \.pl \.pl-ride \{ display:none \}/, 'one way down, not two'); assert.match(css, /\.rd-off \{[^}]*width:44px; height:44px/);
 });
 // the real runner of sim.js on a long floor high in the air
@@ -34,4 +35,7 @@ test('with the real runner: 1.6 times as fast, never a jerk of more than the run
 test('a jump in a sprint is a long leap, not a higher one', () => {
   const leap = scale => { const F = field(); F.I.runScale = scale; for (let i = 0; i < 90; i++) F.step(); const z = F.p.z; let top = 0; F.I.jump = true; for (let i = 0; i < 90; i++) { F.step(); top = Math.max(top, F.p.y - F.Y); if (i > 20 && F.p.ground) break; } return { far: F.p.z - z, top }; };
   const foot = leap(1), ride = leap(RIDES.tingel.speed), dash = leap(RIDES.tingel.speed * (1 + MORE)); if (process.argv.includes('--show')) console.log({ foot, ride, dash }); assert.ok(Math.abs(foot.top - dash.top) < 0.05); assert.ok(dash.far > ride.far * 1.4 && ride.far > foot.far);
+});
+test('a friend who sprints has the wind too, without buttons', () => {
+  const seen = []; const d = createDash({ fx: { burst: k => seen.push(k) } }), at = { x: 0, y: 0, z: 0, vx: 0, vz: 15 }; for (let i = 0; i < 30; i++) d.wind(at, DT, 0); assert.equal(seen.length, 0); for (let i = 0; i < 30; i++) d.wind(at, DT, 1); assert.ok(seen.filter(k => k === 'lines').length > 20 && seen.includes('puff')); assert.match(read('echo/mates_walk.js'), /fx: w\.fx/);
 });

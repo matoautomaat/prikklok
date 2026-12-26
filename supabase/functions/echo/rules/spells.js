@@ -38,8 +38,9 @@ export const SPELLS = {
   29: { how: 'press', wind: 24, busy: 34, breaks: 0, reach: [4.5, 5, 5.5, 6], power: [44, 47, 50, 54], targets: 8, others: 1, throws: [3.5, 4.2, 5, 6], wall: 14, down: .9 },
   45: { how: 'press', wind: 24, busy: 26, breaks: 0, lasts: [720, 840, 1080, 1320], every: 78, lives: 4, reach: 10, power: [10, 9, 7.8, 7] },
   46: { how: 'press', wind: 0, busy: 240, breaks: .08, reach: 9, turns: [60, 80, 110], stays: [360, 480, 600, 780], again: 1200 },
-  // For so long every dodge is ready at once, and the place you leave becomes a small cloud that bursts.
-  19: { how: 'press', wind: 6, busy: 10, breaks: 0, lasts: [360, 390, 420, 480], clouds: [3, 4, 5, 6], power: [30, 25, 22, 20], blast: 2.4, fuse: 24, ready: .3 },
+  // You ride a small cloud: faster, and the next dodge is ready at once as long as you have storm clouds to leave behind. A storm cloud
+  // waits (fuse, ticks) and strikes when a body comes near; the cloud under you bursts at the end (last, wide). All together as much as before.
+  19: { how: 'press', wind: 6, busy: 10, breaks: 0, lasts: [360, 390, 420, 480], clouds: [3, 4, 5, 6], power: [22, 19, 17, 15.5], last: [24, 24, 25, 27], blast: 2.6, arm: 12, fuse: 150, ready: .3, pace: 1.35, wide: 3.4 },
   // These carry only yourself.
   9: { how: 'move', wind: 6, busy: 17, breaks: 0, reach: 7 },
   20: { how: 'move', wind: 6, busy: 17, breaks: 0, reach: 0 },

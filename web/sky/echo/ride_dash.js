@@ -2,7 +2,7 @@
 // for it, only a higher speed (runScale), let up and down so slowly that it never jerks. Here are also the two buttons you have while riding: sprint with its
 // ring, and right above it the one that sets you down. The wind is drawn with what fx.js has already: no draw call more.
 //   const dash = createDash({ root, input, fx, audio, lang, off })   off(): get down
-//   dash.go() -> it began · dash.step(dt) every step of the rules · dash.scale (1..1.6) · dash.k (0..1) · dash.tick(dt) every picture · dash.wind(at, dt) · dash.show(on)
+//   dash.go() -> it began · dash.step(dt) every step of the rules · dash.scale (1..1.6) · dash.k (0..1) · dash.tick(dt) every picture · dash.wind(at, dt, how much) · dash.show(on)
 import { icon } from '../icons.js';
 
 export const LASTS = 3, WAITS = 10, MORE = 0.6, IN = 0.15, OUT = 0.6; // s, s, so much faster, s to get there, s to go back
@@ -20,7 +20,7 @@ export function createDash({ root = null, input = null, fx = null, audio = null,
     stop() { left = 0; },
     step(dt) { if (left > 0) left = Math.max(0, left - dt); k = on && left > 0 ? Math.min(1, k + dt / IN) : on ? Math.max(0, k - dt / OUT) : 0; },
     tick(dt) { if (wait > 0) wait = Math.max(0, wait - dt); if (!ring) return; const n = Math.ceil(wait / WAITS * 120); if (n !== drawn) { drawn = n; act.classList.toggle('rd-wait', n > 0); ring.style.setProperty('--rd', `${360 - n * 3}deg`); } },
-    wind(at, dt) { // white lines past the two of you, and pale air over its back
+    wind(at, dt, k) { // white lines past the two of you, and pale air over its back
       if (!fx || k < 0.15) return; const v = Math.hypot(at.vx, at.vz); if (v < 4) return; const x = at.vx / v, z = at.vz / v; lines += dt * 80 * k; air += dt * 9 * k; o.dx = -x; o.dz = -z; o.dy = -0.06 + Math.random() * 0.16;
       while (lines > 1) { lines--; const a = Math.random() * Math.PI * 2, r = 0.55 + Math.random() * 1.5, s = Math.cos(a) * r, f = 1 + Math.random() * 3.6; fx.burst('lines', at.x + x * f + z * s, at.y + Math.max(0.2, 1.15 + Math.sin(a) * r), at.z + z * f - x * s, o); }
       while (air > 1) { air--; const s = (Math.random() - 0.5) * 0.9; fx.burst('puff', at.x + x * 0.4 + z * s, at.y + 0.9 + Math.random() * 0.9, at.z + z * 0.4 - x * s, soft); }

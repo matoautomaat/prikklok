@@ -184,7 +184,7 @@ test('a phone whose sine has another last digit still plays the same fight, also
       const list = Array.from({ length: 1 + n % 3 }, (_, i) => ({ species: SPECIES[(n * 5 + i * 7) % 19].id, x: [0, 2, -2.2][i], z: [4, 6, 5.6][i], ...(n % 3 && n % 2 ? { pack: 1 + n % 3 } : {}) }));
       const A = fight(structuredClone(list), { seed: n + 9 }), B = fight(structuredClone(list), { seed: n + 9 });
       for (let i = 0; i < 1500; i++) {
-        for (const F of [A, B]) { on = F === A; if (n % 4 === 1 && i % 200 < 80) { F.player.x += Math.sin(i) * .08; F.player.z += Math.cos(i) * .08; } F.step({ attack: n % 2 && i % 25 === 0, dodge: n % 4 === 1 && i % 90 === 0, move: i }); on = false; }
+        for (const F of [A, B]) { on = F === A; if (n % 4 === 1 && i % 200 < 80) { F.player.x += real.sin(i) * .08; F.player.z += real.cos(i) * .08; /* where you walk is written down in the fight: the same for both */ } F.step({ attack: n % 2 && i % 25 === 0, dodge: n % 4 === 1 && i % 90 === 0, move: i }); on = false; }
         for (const [j, e] of A.enemies.entries()) assert.ok(e.x === B.enemies[j].x && e.z === B.enemies[j].z && e.hp === B.enemies[j].hp && A.hero.hp === B.hero.hp, `${list.map(q => q.species)} fight ${n} step ${i}`);
       }
     }

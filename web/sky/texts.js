@@ -464,6 +464,7 @@ const S = {
   'hint.jump2': ['Once more', '再跳一次'],
   'hint.glide': ['Keep pressed', '按住不放'],
   'hint.slide': ['Slide', '滑铲'],
+  'hint.sprint': ['Sprint', '冲刺'],
   'hint.dive': ['Dive', '飞扑'],
   'hint.smash': ['Slide through', '滑过去撞开'],
   'hint.wall': ['Kick off', '蹬墙跳'],

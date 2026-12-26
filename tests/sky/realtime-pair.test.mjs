@@ -27,7 +27,7 @@ test('never two warnings at once, 33 ticks between two attacks, the Echo in fron
       for (const v of saw(F, 'warn')) {
         warnings++; assert.ok(F.frame - ended >= 33, `${id} ${F.frame - ended}`);
         if (v.from !== F.enemies[1]) continue;
-        echo++; if (Math.abs(turn(yaw(p, v.from) - yaw(p, F.primary))) >= 1.4) { behind++; assert.ok(waited < -2.45, id + ' waited ' + waited); }
+        echo++; if (F.target !== v.from && far(p, v.from) > .05 /* on the very spot where you stand there is no behind */ && Math.abs(turn(yaw(p, v.from) - yaw(p, F.target || F.primary))) >= 1.4) { behind++; assert.ok(waited < -2.45, id + ' waited ' + waited); }
       }
       const now = F.enemies.find(e => e.cue)?.cue || null;
       if (busy && !now && busy.t >= busy.duration) ended = F.frame;

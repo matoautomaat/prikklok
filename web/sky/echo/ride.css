@@ -16,6 +16,8 @@
 .sky.rt-arms .rd-off { right:calc(var(--sx) + var(--rs) / 2 - 22px); bottom:calc(var(--sy) + var(--rs) + 12px) } /* with your arms on, slide and so sprint is beside the big button: this one stays right above it */
 .sky.is-mount.is-touch .sky-act { bottom:calc(var(--b) + 214px) }
 .sky.is-mount.is-touch.rt-arms .sky-act { bottom:max(var(--rk), calc(var(--sy) + var(--rs) + 64px)) }
+.sky.is-mount.is-playing:not(.is-touch) .sky-btns { display:block } /* with a mouse too: the ring says when you can again */
+.sky.is-mount:not(.is-touch) .sky-tb-jump { display:none }
 .rd-off:active { transform:scale(.92) }
 .sky.is-chat .rd-off, .sky.is-quiet .rd-off { display:none !important }
 @media (prefers-reduced-motion:reduce) { .is-mount .rd-no { animation:none } }
