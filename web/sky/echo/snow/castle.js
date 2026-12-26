@@ -8,7 +8,7 @@ import { builder, mix, clamp, smooth, dice, EXTRA } from './shapes.js';
 import { TAU, D, SIDES, FINE, PALE, RAW, FLOOR, WARM, GOLD, holed, gateWall, lotus, lanterns, ROOF, side, windowed, pagoda } from './castle_kit.js';
 import { halos, breath } from './halo.js';
 import { createSeen } from './seen.js';
-import { INSIDE, discZone, createInside } from './castle_inside.js';
+import { INSIDE, SKYLAMPS, discZone, createInside } from './castle_inside.js';
 import { createIce } from './ice.js';
 import { solids, place, AXIS, WELL, GATE, SLIDE, POINTS, LEVEL } from './castle_plan.js';
 
@@ -80,7 +80,7 @@ const ZONES = { ...INSIDE,
 };
 export function build(zone) { const m = builder(); for (const f of ZONES[zone](m)) f(); const g = m.done('snow ' + zone); m.finish?.(g); return g; } // all at once: for the test
 export const NAMES = Object.keys(ZONES);
-const SHOW = { out: ['foot', 'rock', 'front', 'roofs', 'deck', 'halo', 'spiral', 'crown'], in: ['foot', 'front', 'floor', 'mirror', 'hall', 'halo', 'spiral'], film: [...NAMES, 'mirror', 'halo'] };
+const SHOW = { out: ['foot', 'rock', 'front', 'roofs', 'deck', 'spiral', 'crown'], in: ['foot', 'floor', 'mirror', 'hall', 'halo', 'spiral'], film: [...NAMES, 'mirror', 'halo'] };
 
 // where the light hangs in the air: [x, y, z, size, strength]
 const HALO = [[0, 60, -4.3, 4, .8], [0, 24.1, -1.5, 2.6, .6], ...SIDES.flatMap(s => [[s * 11.6, 13.7, 8.6, 1.3, .5], [s * 6.4, 13, 9.3, 1.3, .5], [s * 11.9, 13, -1.5, 1.3, .5], [s * 4.6, 8.7, 8.6, 1.2, .55], [s * 6.75, 6.9, 7.1, 2.7, .34], [s * 13.5, 5.6, 8.4, 2.2, .26], [s * 13.5, 11.8, 8, 2, .26]]), [0, 36, -2.3, 3.2, .3], [0, 40.6, -2.6, 2.8, .3], [0, 44.4, -3, 2.4, .3], [0, 47.8, -3.4, 2, .3]];
@@ -92,7 +92,7 @@ export function createCastle(K) {
     for (const name of NAMES) { const m = builder(); let t = performance.now(); for (const f of ZONES[name](m)) { f(); if (performance.now() - t > 4) { await wait(); t = performance.now(); if (gone) return; } } const g = m.done('snow ' + name); m.finish?.(g); for (const [id, p] of Object.entries(m.parts)) { const b = (parts[id] ||= { box: p.box.slice() }).box; for (let k = 0; k < 3; k++) { b[k] = min(b[k], p.box[k]); b[k + 3] = max(b[k + 3], p.box[k + 3]); } } hang(name, g).visible = false; await wait(); if (gone) return; }
     { const m = builder(); discZone(m); const g = m.done('snow disc'); m.finish(g); disc = hang('disc', g); disc.position.z = AXIS.z; } inside.after(mesh, hang);
     if (!K.low) { const m = builder(); m.piece('shell', 0, [0, 0, 0]); m.box(-13, 0, -13, 13, 4.2, 8); m.box(-10.4, 4, -10, 10.4, 13.5, 6.4); m.box(-7, 13, -9.3, 7, 17.5, 5); for (const s of SIDES) { m.lathe(s * 13.5, 6, 6, [[1.7, 0], [1.4, 20], [0, 21]]); m.lathe(s * 12, -10, 6, [[2.2, 0], [1.6, 26], [0, 27]]); } casts = hang('casts', m.done('snow shadow')); casts.castShadow = true; casts.receiveShadow = false; casts.material = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }); }
-    await ice.ready; await inside.ready; if (gone) return; for (const n of ['foot', 'rock', 'front', 'roofs', 'crown']) { seen.add(mesh[n]); await wait(); if (gone) return; } glow.push(halos(K, root, HALO), breath(K, root)); K.w.scene.add(root); time(T); view(mode);
+    await ice.ready; await inside.ready; if (gone) return; for (const n of ['foot', 'rock', 'front', 'roofs', 'crown']) { seen.add(mesh[n]); await wait(); if (gone) return; } glow.push(halos(K, root, [...HALO, ...SKYLAMPS]), breath(K, root)); K.w.scene.add(root); time(T); view(mode);
   }
   // how much of a zone is there yet: the triangles stand in the order of their birth
   const upTo = (g, t) => { const w = g.userData.when; let a = 0, b = w.length; while (a < b) { const m = (a + b) >> 1; if (w[m] < t) a = m + 1; else b = m; } return a; };
