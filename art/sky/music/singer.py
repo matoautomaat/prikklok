@@ -84,7 +84,7 @@ def line(syl,score,voice,bpm=80,tr=0,lead=.35,tail=.5,tones=None,energy=1.,vib=.
         for i in range(len(syl)):
             a0,e0=on[i]*2,min(end[i],on[i+1]-cl[i+1] if i+1<len(syl) else end[i])*2; L_=e0-a0; pk=np.clip(nn[a0:a0+min(L_,16)].max(),4.6,HOLD+.8); u=np.arange(L_)/max(1,L_); w=pk+(HOLD-pk)*np.clip(np.arange(L_)/24,0,1); w=w-(1.6*np.clip((u-.82)/.18,0,1) if L_>56 else 0); at=np.clip((np.arange(L_)+1)/7,0,1); nn[a0:e0]=np.where(np.arange(L_)<7,nn[a0:e0]*(1-at)+w*at,w)
         N=torch.tensor(nn,dtype=torch.float32)[None]
-    audio=m.decoder(asr,F,N*energy,ref[:,:128]).squeeze().numpy(); return audio.astype(float),dict(F=F.numpy()[0],f0p=f0p.numpy()[0],N=N.numpy().reshape(-1),notes=notes,par=par,curve=c,lead=lead,dur=dur,nat=nat.numpy())
+    torch.manual_seed(seed); audio=m.decoder(asr,F,N*energy,ref[:,:128]).squeeze().numpy(); return audio.astype(float),dict(F=F.numpy()[0],f0p=f0p.numpy()[0],N=N.numpy().reshape(-1),notes=notes,par=par,curve=c,lead=lead,dur=dur,nat=nat.numpy())
 import pyworld as pw
 from scipy.signal import resample_poly, butter, sosfiltfilt
 from scipy.ndimage import gaussian_filter1d
