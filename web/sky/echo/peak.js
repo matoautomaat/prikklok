@@ -78,7 +78,7 @@ export function createPeak(X) {
   };
   // THE EMPRESS: her terrace comes with its own file when you walk round the mountain; what the fight asks for by her name goes to her
   let way = null; import('./peak_way.js').then(m => { if (!gone) way = m.createWay(X, { tell, told }); }).catch(() => {}); // the road there, with signs
-  let terrace = null, fetching = false; const behind = dt => { way?.update(dt, room); if (!terrace && !fetching && !room && me.y < 12 && hypot(me.x - TERRACE.x, me.z - TERRACE.z) < 62) { fetching = true; import('./peak_terrace.js').then(m => { if (!gone) terrace = m.createTerrace(X, { tell, told, play }); }).catch(() => { later(8, () => { fetching = false; }); }); } terrace?.update(dt, room); west(dt); };
+  let terrace = null, fetching = false; const behind = dt => { way?.update(dt, room, !!terrace?.fighting); if (!terrace && !fetching && !room && me.y < 12 && hypot(me.x - TERRACE.x, me.z - TERRACE.z) < 62) { fetching = true; import('./peak_terrace.js').then(m => { if (!gone) terrace = m.createTerrace(X, { tell, told, play }); }).catch(() => { later(8, () => { fetching = false; }); }); } terrace?.update(dt, room); west(dt); };
   // WARLORD ASHYOKE: his yard on the west side comes the same way (echo/peak_yard.js)
   let yard = null, asking = false; const west = dt => { if (!yard && !asking && !room && me.y < 12 && hypot(me.x - YARD.x, me.z - YARD.z) < 58) { asking = true; import('./peak_yard.js').then(m => { if (!gone) yard = m.createYard(X, { tell, told, play }); }).catch(() => { later(8, () => { asking = false; }); }); } yard?.update(dt, room); };
   const OUT = { empress: () => terrace, ashyoke: () => yard }; // who lives out here; the service remembers one lair at a time: asking for one forgets the others
