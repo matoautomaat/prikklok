@@ -11,6 +11,7 @@ import { createGong } from './race_look.js';
 import { createCannon } from './cannon.js';
 import { createRopeGuide } from './castle_guide.js';
 import { createDoor } from './cards/door.js'; // the card castle: only its door
+import { demonGate } from './demon/gate.js'; // DEMON: fetches the demon castle when you walk towards its gate
 
 const { sin, cos, abs, min, max, PI, hypot, atan2 } = Math, TAU = PI * 2;
 const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x), mix = (a, b, k) => a + (b - a) * k, ease = k => { k = clamp(k); return k * k * (3 - 2 * k); }, calm = (a, b, dt, w) => a + (b - a) * (1 - Math.exp(-w * dt));
@@ -229,15 +230,15 @@ function createStory(X) {
 // ------------------------------------------------------------ the story above, and beside it the race (race.js, race_look.js) and the cannon before the gate (cannon.js).
 // Each has its own button; while one of them has your hands the others wait. L.race and L.cannon are for the tests and for Samen spelen.
 export function createCastle(X) {
-  const S = createStory(X), G = createGong(X, S.gaze && { gaze: s => S.gaze(s) }), K = createCannon(X), D = createDoor(X, { F0: X.C.plan.F0, DZ: X.C.plan.DZ, relight: S.relight }), H = createRopeGuide(X, { say: (k, sec) => X.ui.say(X.t(k), { icon: 'rope', ms: sec * 1000 }) }), L = Object.defineProperties({}, Object.getOwnPropertyDescriptors(S)), get = o => { for (const k in o) Object.defineProperty(L, k, { get: o[k], configurable: true, enumerable: true }); };
+  const S = createStory(X), G = createGong(X, S.gaze && { gaze: s => S.gaze(s) }), K = createCannon(X), D = createDoor(X, { F0: X.C.plan.F0, DZ: X.C.plan.DZ, relight: S.relight }), V = demonGate(X), H = createRopeGuide(X, { say: (k, sec) => X.ui.say(X.t(k), { icon: 'rope', ms: sec * 1000 }) }), L = Object.defineProperties({}, Object.getOwnPropertyDescriptors(S)), get = o => { for (const k in o) Object.defineProperty(L, k, { get: o[k], configurable: true, enumerable: true }); };
   get({
-    busy: () => S.busy || K.busy || (G.busy ? 'race' : ''), view: () => K.view || S.view, wish: () => G.wish || (D.near ? null : S.wish), /* the little pointer to the knight behind you would lie over the button of the door */
-    near: () => { if (S.busy || G.busy) return null; if (K.busy) return K.near; let b = null; for (const o of [S.near, G.near, K.near, D.near]) if (o && !(b && b.d <= o.d)) b = o; return b; },
+    busy: () => S.busy || K.busy || (G.busy ? 'race' : ''), view: () => K.view || S.view, wish: () => G.wish || (D.near || X.me.x < -58 /* DEMON: no knight out there */ ? null : S.wish), /* the little pointer to the knight behind you would lie over the button of the door */
+    near: () => { if (S.busy || G.busy) return null; if (K.busy) return K.near; let b = null; for (const o of [S.near, G.near, K.near, D.near, V.near]) if (o && !(b && b.d <= o.d)) b = o; return b; },
   });
   S.extra.push({ ...D.lamp, power: 0.9 });
   return Object.assign(L, {
-    race: G, cannon: K, rope: H, cards: D,
-    update(dt, now) { S.update(dt, now); G.update(dt); K.update(dt); D.update(dt, now); H.update(dt, X.W?.t ?? now); }, pose(at, x) { S.pose(at, x); K.pose(x); }, hands(r) { if (S.busy) S.hands(r); else if (K.busy) K.hands(r); },
-    stop() { S.stop(); K.stop(); }, where: n => (n === 'gong' ? G.where() : n === 'cannon' ? K.where() : S.where(n)), dispose() { D.dispose(); G.dispose(); K.dispose(); H.dispose(); S.dispose(); },
+    race: G, cannon: K, rope: H, cards: D, demon: V,
+    update(dt, now) { S.update(dt, now); G.update(dt); K.update(dt); D.update(dt, now); H.update(dt, X.W?.t ?? now); V.update(dt, X.W?.t ?? now); }, pose(at, x) { S.pose(at, x); K.pose(x); }, hands(r) { if (S.busy) S.hands(r); else if (K.busy) K.hands(r); },
+    stop() { S.stop(); K.stop(); }, where: n => (n === 'gong' ? G.where() : n === 'cannon' ? K.where() : V.where(n) || S.where(n)), dispose() { V.dispose(); D.dispose(); G.dispose(); K.dispose(); H.dispose(); S.dispose(); },
   });
 }
