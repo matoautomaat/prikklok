@@ -28,7 +28,7 @@ export function createParty({ X, L, S, crowd }) {
     let near = 0; crabs.forEach((c, i) => {
       const dx = c.x - me.x, dz = c.z - me.z, d = hypot(dx, dz); if (d < 3.4 && !(c.run > 0)) { c.run = 1.3; const a = atan2(dx, dz) + (i % 2 ? .5 : -.5); c.tx = c.x + sin(a) * 4.5; c.tz = c.z + cos(a) * 4.5; } if (c.run > 0) c.run -= dt; if ((c.wait -= dt) < 0) { c.wait = 3 + 4 * abs(sin(T + i)); if (!(c.run > 0)) { c.tx = c.x + 2.4 * sin(T * 3 + i * 2); c.tz = c.z + 1.0 * cos(T * 2 + i); } }
       c.tx = max(-86, min(-36, c.tx)); c.tz = max(48, min(shoreOf(c.tx) + .3, c.tz)); const ex = c.tx - c.x, ez = c.tz - c.z, l = hypot(ex, ez), v = c.run > 0 ? 3.6 : .8, go = l > .06; if (go) { const s = min(l, v * dt); c.x += ex / l * s; c.z += ez / l * s; const w0 = atan2(ex, ez) + PI / 2, q = atan2(sin(w0 - c.yaw), cos(w0 - c.yaw)); c.yaw += q * min(1, dt * 9); }
-      o.position.set(c.x, g(c.x, c.z) + .05 + (go ? .015 * abs(sin(T * 26)) : 0), c.z); o.rotation.set(0, c.yaw, go ? .06 * sin(T * 26) : 0, 'YXZ'); o.scale.setScalar(1); o.updateMatrix(); if (d < 14) K.setMatrixAt(near++, o.matrix); // farther they are a dot
+      o.position.set(c.x, g(c.x, c.z) + .05 + (go ? .015 * abs(sin(T * 26)) : 0), c.z); o.rotation.set(0, c.yaw, go ? .06 * sin(T * 26) : 0, 'YXZ'); o.scale.setScalar(1); o.updateMatrix(); if (d < 12) K.setMatrixAt(near++, o.matrix); // farther they are a dot
     }); K.count = near; K.instanceMatrix.needsUpdate = true;
   }
   // ---- gulls over the bay
