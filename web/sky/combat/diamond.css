@@ -97,3 +97,12 @@
 /* BAG: basic round, medium six corners, ultimate a star (class_art.js); the sign of the class sits low in the middle */
 .rt-diamond .rt-class { position:absolute; inset:0; pointer-events:none; z-index:2; text-decoration:none } .rt-class .cl-frame { position:absolute; inset:-15.5%; width:131%; height:131% } .rt-class .cl-sign { position:absolute; left:50%; bottom:-9px; width:19px; height:19px; margin-left:-9.5px }
 .rt-spell:not(.is-full) .cl-frame { opacity:.6 }
+/* The long film of the last blow (finale.js): two bars, the white of a flash, and a small way out. */
+.rt-finale { position:absolute; inset:0; z-index:30; display:none; pointer-events:auto; overflow:hidden; touch-action:none }
+.rt-finale.on { display:block }
+.rt-finale i { position:absolute; left:0; right:0; height:7.5%; background:#02040a; animation:rt-bar .35s ease-out both } .rt-finale i:first-child { top:0; transform-origin:top } .rt-finale i:nth-child(2) { bottom:0; transform-origin:bottom }
+@keyframes rt-bar { from { transform:scaleY(0) } }
+.rt-finale u { position:absolute; inset:0; opacity:0; background:#fff }
+.rt-finale button { position:absolute; right:calc(14px + env(safe-area-inset-right,0px)); bottom:calc(10px + env(safe-area-inset-bottom,0px)); min-width:64px; height:44px; padding:0 16px; border:1px solid #ffffff52; border-radius:22px; background:#0a1024a6; color:#f4f8ff; font:600 14px/1 var(--sans,inherit); opacity:0; pointer-events:none; transition:opacity .3s }
+.rt-finale.may button { opacity:.85; pointer-events:auto }
+.sky.rt-film > :not(canvas):not(.rt-finale):not(.sky-world):not(.rt-pause) { opacity:0 !important; pointer-events:none !important }
