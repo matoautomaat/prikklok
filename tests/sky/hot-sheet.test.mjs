@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from '../../web/vendor/three-0.188.0/three-wok.min.js';
-import { createSheet } from '../../web/sky/combat/view_sheet.js';
+import { createSheet, covers } from '../../web/sky/combat/view_sheet.js';
 import { dyeOf, hueOf, OWN_COLOUR } from '../../web/sky/combat/own_colour.js';
 
 const LOOK = { deep: 1, high: 2, rim: 3, hot: 4, white: 5 };
@@ -14,11 +14,17 @@ const seen = (P, o) => { P.scene.onBeforeRender(P.gl, P.scene, P.camera); const 
 
 test('while the night is whole only you, the lamps and the night are drawn; before and after it everything is', () => {
   const P = place(), all = [P.body, P.rock, P.sun, P.S.mesh], on = add => add(P.you), mask = P.camera.layers.mask;
-  P.S.step({ cover: .5, burn: -1, look: LOOK }, on); assert.deepEqual(seen(P, all), [true, true, true, true, true]);
+  P.S.step({ cover: .4, burn: -1, look: LOOK }, on); assert.deepEqual(seen(P, all), [true, true, true, true, true]);
   P.S.step({ cover: 1, burn: -1, look: LOOK }, on); assert.deepEqual(seen(P, all), [true, false, true, true, false]);
   assert.deepEqual(seen(P, [P.away, P.other]), [false, false, false], 'who was hidden, or lit another room, stays so');
   assert.equal(P.camera.layers.mask, mask); assert.deepEqual(P.gl.shadowMap, { autoUpdate: true, needsUpdate: true }, 'nobody finds the lens or the shadows changed');
   P.S.step({ cover: 1, burn: .01, look: LOOK }, on); assert.deepEqual(seen(P, all), [true, true, true, true, true]);
+});
+
+test('the world is let be as soon as the last corner is under the ink, and never sooner', () => {
+  for (const wide of [390 / 844, 1, 844 / 390]) for (const from of [{ x: .5, y: .3 }, { x: .05, y: .05 }, { x: .95, y: .6 }]) { let first = 0; for (let c = 0; c <= 1; c += .005) if (covers(c, from, wide)) { first = c; break; }
+    assert.ok(first > .3 && first < 1, `${wide} ${first}`); for (const [x, y] of [[0, 0], [1, 0], [0, 1], [1, 1]]) assert.ok(first * (Math.hypot(wide, 1) + .5) - Math.hypot((x - from.x) * wide, y - from.y) - .17 >= .05, 'the roughest edge and its glow are past the corner'); }
+  const P = place(); P.S.step({ cover: .9, burn: -1, look: LOOK }, add => add(P.you)); assert.deepEqual(seen(P, [P.body, P.rock]), [true, false, false]);
 });
 
 test('whoever stands on it is let go: when they leave, when it ends, and when the fight is gone', () => {

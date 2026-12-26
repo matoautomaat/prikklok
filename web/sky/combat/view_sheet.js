@@ -23,6 +23,8 @@ void main(){
   gl_FragColor = vec4(c, 1.);
   #include <colorspace_fragment>
 }`;
+// Is the last corner under the ink? The same sum as `run` in the shader, with its roughest edge (.17) and its glowing rim (.05): from there on nobody sees the world, long before cover is 1.
+export const covers = (cover, from, wide) => cover >= 1 || cover * (Math.hypot(wide, 1) + .5) > Math.hypot(Math.max(from.x, 1 - from.x) * wide, Math.max(from.y, 1 - from.y)) + .22;
 const ONLY = 1 << 29; // the layer of what can still be seen while the sheet is whole
 const FRONT = 60; // painted last of all that is solid
 export function createSheet(kit) {
@@ -57,7 +59,7 @@ export function createSheet(kit) {
     step(o, bodies = null) {
       if (!o || o.cover <= 0) { if (mesh.visible) { mesh.visible = whole = lamps = false; free(); } return; }
       mesh.visible = true; U.cover.value = o.cover; U.burn.value = o.burn ?? -1; U.wide.value = kit.camera.aspect || 1; if (o.from) U.from.value.copy(o.from); for (const k of ['deep', 'high', 'rim', 'hot', 'white']) U[k].value.set(o.look[k]);
-      whole = o.cover >= 1 && !(o.burn >= 0); if (whole && !lamps) { lamps = true; kit.scene.traverse(q => { if (q.isLight) q.layers.mask = q.layers.test(kit.camera.layers) ? q.layers.mask | ONLY : q.layers.mask & ~ONLY; }); }
+      whole = !(o.burn >= 0) && covers(o.cover, U.from.value, U.wide.value); if (whole && !lamps) { lamps = true; kit.scene.traverse(q => { if (q.isLight) q.layers.mask = q.layers.test(kit.camera.layers) ? q.layers.mask | ONLY : q.layers.mask & ~ONLY; }); }
       mark++; bodies?.(b => b?.traverseVisible ? b.traverse(hold) : null); for (const [q, w] of held) if (w.mark !== mark) letGo(q, w);
     },
     clear() { mesh.visible = whole = lamps = false; free(); }, dispose() { free(); if (kit.scene.onBeforeRender === before) kit.scene.onBeforeRender = own.before; if (kit.scene.onAfterRender === after) kit.scene.onAfterRender = own.after; mesh.removeFromParent(); mesh.geometry.dispose(); mat.dispose(); hour.dispose(); },

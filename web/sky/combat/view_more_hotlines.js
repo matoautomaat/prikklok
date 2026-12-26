@@ -9,7 +9,7 @@ import { createSheet } from './view_sheet.js';
 import { beats } from './hotlines_when.js';
 import { SPELLS } from '../echo/rules/spells.js';
 const { sin, cos, PI, min, max, hypot, floor } = Math, K = 1 / 60, R = SPELLS[60], { over: OVER, clench: CLENCH, peak: PEAK } = beats(R);
-const DARK = 0x1c0703, RED = 0xb01c04, EDGE = 0xf0480a, HOT = 0xffa030, WHITE = 0xfff4d8, SOOT = 0x0c0605;
+const DARK = 0x1c0703, RED = 0xb01c04, EDGE = 0xf0480a, HOT = 0xffa030, WHITE = 0xfff4d8;
 const set = (row, l, k = 1) => { for (let i = 0; i < 14; i++) row[i + 1] = mix(row[i + 1], l[i], k); }, span = (n, a, b) => smooth((n - a) / (b - a));
 export const snapAt = i => (CLENCH + i * R.snap) * K; // seconds from the first tick
 const blend = (a, b, k) => { let o = 0; for (const s of [16, 8, 0]) o |= Math.round(mix(a >> s & 255, b >> s & 255, clamp(k))) << s; return o; };
