@@ -33,6 +33,7 @@ export function renderRatio(tier, width, height, dpr, sharp = 1) {
 export async function createWorld(canvas, { tier = 'medium', preloadIsles = true, lean = 0, strict = false, plan = null, onProgress = () => {} } = {}) {
   let T = Q[tier] || Q.medium, name = tier, done = 0; const step = n => { done += n; onProgress(Math.min(1, done)); };
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: !lean, /* the smooth edges are four pictures at once: a phone that lost its graphics card goes without */ powerPreference: 'high-performance' });
+  renderer.debug.checkShaderErrors = /play\.html$/.test(globalThis.location?.pathname || '') && !/[?&]live=1/.test(location.search); // asking the card for its remarks at the first use of every program costs a phone tens of ms; the test page asks (?live=1: as the players have it)
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(50, 1, 0.2, 1400), cam = createCamera(camera);
   // with your back against a hill the lens goes over it (echo/lens_hill.js): fetched a moment after the first picture, and if it does not come the plain camera stays
   const plainFollow = cam.follow; let hills = null, asked = false;

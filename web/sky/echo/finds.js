@@ -32,7 +32,7 @@ export function createFinds({ w, C, me, p, fx, audio, ui, t, lang, store, save, 
 
   // ------------------------------------------------------------ the cats
   const known = new Set(CATS.map(c => c.id)), cats = C.cats.filter(c => known.has(c.id)).map((c, i) => ({ ...c, i, took: 0, vis: 0, tint: new THREE.Color(TINTS[i % TINTS.length]), rung: 0 }));
-  const cg = catShape(), cm = waving(look.toon({ vertexColors: true, kind: 'plain', glow: 0.16, gloss: 6 })), catM = crowd(cg, cm, MOST, true); own.push(cg, cm); catM.name = 'cats';
+  const cg = catShape(), cm = waving(look.toon({ vertexColors: true, kind: 'plain', glow: 0.16, gloss: 6 })), catM = crowd(cg, cm, MOST, true); own.push(cg, cm); catM.name = 'cats'; const catF = crowd(cg, cm, MOST, false); catF.name = 'cats far'; // apart, so that unseen.js can give those a simpler form
   for (const c of cats) { if (c.yaw == null) { const a = (C.areas || []).find(q => q.key === c.area); c.yaw = a ? Math.atan2(a.x - c.x, a.z - c.z) : 0; } }
   async function take(c) {
     c.took = 0.001; audio.play?.('find'); audio.play?.('note', { n: 7, on: 'bl', vol: 0.8 }); fx.burst?.('sparkle', c.x, c.y + 0.5, c.z);
@@ -117,15 +117,15 @@ export function createFinds({ w, C, me, p, fx, audio, ui, t, lang, store, save, 
   function update(dt, cam, night = 0) {
     T += dt; near = null; nd = 0; px.value = w.renderer.getDrawingBufferSize(size).y; if ((tick -= dt) < 0) { tick = 0.7; mine = has(); } quiet -= dt;
     const flash = 0.55 + 0.45 * night, ground = !!p.ground; cam.getWorldDirection(F); camX = cam.position.x; camY = cam.position.y; camZ = cam.position.z;
-    let n = 0, close = 99; for (const c of cats) {
+    let n = 0, m = 0, close = 99; for (const c of cats) {
       const dx = c.x - me.x, dz = c.z - me.z, dy = c.y - me.y, d = Math.hypot(dx, dz); if (d > SEE || (!c.took && mine.cats.includes(c.id))) { c.vis = 0; continue; }
       if (c.took) { c.took += dt; if (c.took > 1.15) { c.vis = 0; if (mine.cats.includes(c.id)) c.took = 0; continue; } } else if (d < HAND && Math.abs(dy) < 1.5 && !(T < c.wait)) take(c);
       c.vis = Math.min(1, c.vis + dt * 2.5); const j = c.took ? clamp(c.took / 0.42) : 0, f = c.took ? ease(clamp((c.took - 0.42) / 0.6)) : 0, s = c.vis * clamp((SEE - d) / 6) * (1 - f * 0.82);
       const x = c.x + (me.x - c.x) * f, z = c.z + (me.z - c.z) * f, y = c.y + Math.sin(j * Math.PI * 0.5) * 0.75 * (1 - f) + (me.y + 1.05 - c.y) * f, look2 = d < 9 && !c.took ? Math.atan2(-dx, -dz) : c.yaw; let q = look2 - (c.a ??= c.yaw); while (q > Math.PI) q -= Math.PI * 2; while (q < -Math.PI) q += Math.PI * 2; c.a += q * Math.min(1, dt * 2.4); if (c.took) c.a += dt * 9;
       const gl = Math.max(0, Math.sin(T * 1.3 + c.i * 2.4)) ** 8; dot(x + 0.1, y + 0.34, z, PALE, (0.12 + 0.55 * gl) * flash * s, 0.5 + gl * 0.35); dot(x, y + 0.35, z, WARM, (0.13 + 0.22 * night) * s, 1.7);
       if (!c.took && d < 8 && Math.abs(dy) < 6 && T > c.rung && quiet < 0) { c.rung = T + 3.2 + Math.random() * 2.5; quiet = 0.8; const v = 0.32 * (1 - d / 9); audio.play?.('note', { n: 9 + (c.i % 3), on: 'bl', vol: v }); setTimeout(() => { if (!closed) audio.play?.('note', { n: 11 + (c.i % 3), on: 'bl', vol: v * 0.7 }); }, 170); }
-      if (n >= MOST || d > BODY || !seen(c, d)) continue; close = Math.min(close, d); const hop = c.took ? 0 : Math.max(0, Math.sin(T * 2.2 + c.i)) ** 12 * 0.05; catM.setMatrixAt(n, put(x, y + hop, z, c.a, Math.max(0.001, s * clamp((BODY - d) / 4)))); catM.setColorAt(n++, c.tint);
-    } done(catM, n, close); if (n) catM.instanceColor.needsUpdate = true;
+      if (n + m >= MOST || d > BODY || !seen(c, d)) continue; close = Math.min(close, d); const hop = c.took ? 0 : Math.max(0, Math.sin(T * 2.2 + c.i)) ** 12 * 0.05; const o = d > 16 ? catF : catM, i = d > 16 ? m++ : n++; o.setMatrixAt(i, put(x, y + hop, z, c.a, Math.max(0.001, s * clamp((BODY - d) / 4)))); o.setColorAt(i, c.tint);
+    } done(catM, n, close); done(catF, m); if (n) catM.instanceColor.needsUpdate = true; if (m) catF.instanceColor.needsUpdate = true;
     // chests: shut they glimmer, a taken one stays open
     n = 0; close = 99; an[0] = an[1] = 0; for (const c of chests) {
       const d = Math.hypot(c.x - me.x, c.z - me.z); if (d > BIG) continue; const got = mine.treasures.includes(c.id); c.open += ((got ? 1 : 0) - c.open) * Math.min(1, dt * (c.on && T - c.on < 4 ? 1.7 : 6)); const q = c.on ? T - c.on : 99, wob = !got && d < 5 ? Math.max(0, Math.sin(T * 2.6)) ** 10 * 0.03 : 0;
