@@ -3,13 +3,16 @@ import * as THREE from '../../../vendor/three-0.188.0/three-wok.min.js';
 import '../dance.js'; // brings the tune `dance_beat`
 import { DANCES } from '../dances.js';
 import { FLOOR, GRILL, shoreOf } from '../../places/skerry_beach.js';
+import { OWN, createDJ } from './dj.js';
 const { sin, cos, min, max, hypot, atan2, PI, abs } = Math, HEARD = 27;
 export function createParty({ X, L, S, crowd }) {
   const { C, w, me, p, ui, t } = X, g = C.ground, root = new THREE.Group(), o = new THREE.Object3D(), clock = () => X.same?.now?.() ?? Date.now(); root.name = 'beach-party'; w.scene.add(root); let beat = -1, tune = '', on = false, wave = 0, hiss = 0, T = 0;
   const sound = (n, q) => X.sound?.has?.(n) && X.sound.play(n, q);
-  function music() { // two eighths ahead is enough: a slow picture does not make it stumble
-    const D = X.dance?.(), d = hypot(me.x - FLOOR.x, me.z - FLOOR.z), own = D?.dance || D?.tune, k = d < HEARD && !own ? crowd()?.danceName(clock()) || '' : ''; if (own) { on = false; tune = ''; return; }
-    if (k && !on) { on = true; X.audio?.music?.('off'); } else if (!k && on) { on = false; X.audio?.music?.('walk'); } if (k !== tune) { tune = k; beat = -1; } if (!k) return;
+  const dj = createDJ({ X });
+  function music(dt, fighting) { // two eighths ahead is enough: a slow picture does not make it stumble
+    if (dj.update(dt, fighting)) { tune = ''; return dj.hold(on = dj.far < OWN + (on ? 4 : 0), fighting); } if (fighting) { tune = ''; return; }
+    const D = X.dance?.(), d = hypot(me.x - FLOOR.x, me.z - FLOOR.z), own = D?.dance || D?.tune, k = d < HEARD && !own && dj.pick ? crowd()?.danceName(clock()) || '' : ''; if (own) { on = false; tune = ''; X.audio && (X.audio.quiet = false); return; }
+    on = !!k; dj.hold(on); if (k !== tune) { tune = k; beat = -1; } if (!k) return;
     const q = DANCES[k], len = 30000 / q.bpm, i = Math.floor((clock() + 160) / len); if (i === beat) return; const late = beat < 0 || i - beat > 2 || i < beat; beat = i; if (late) return; const n = q.beats * 2; X.audio?.play?.('dance_beat', { dance: k, i: ((i % n) + n) % n, at: max(0, (i * len - clock()) / 1000), vol: .75 * max(0, 1 - d / HEARD) ** 1.3 });
   }
   // ---- balls
@@ -35,9 +38,9 @@ export function createParty({ X, L, S, crowd }) {
   const wing = new THREE.BufferGeometry(); wing.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, .16, 0, 0, -.16, .8, .04, -.1], 3)); wing.setIndex([0, 1, 2, 0, 2, 1]); wing.computeVertexNormals(); const n = 4, wm = w.look.toon({ kind: 'plain', color: 0xf7f7f0, side: THREE.DoubleSide }), W = new THREE.InstancedMesh(wing, wm, n * 2); W.frustumCulled = false; W.name = 'beach-gulls'; root.add(W); L.zones.push([W, new THREE.Box3(new THREE.Vector3(-94, 7, 57), new THREE.Vector3(-26, 15, 91))]);
   function gulls() { for (let i = 0; i < n; i++) { const a = T * (.15 + .02 * i) + i * 1.7, r = 11 + i * 4, x = -60 + sin(a) * r * 1.4, z = 74 + cos(a) * r * .7, y = 8.5 + i * 1.3 + sin(T * .5 + i), f = .2 + .45 * max(0, sin(T * .7 + i * 2)) * sin(T * 9 + i); for (const e of [0, 1]) { o.position.set(x, y, z); o.rotation.set(0, a + PI / 2 + (e ? PI : 0), e ? -f : f, 'YXZ'); o.scale.setScalar(1); o.updateMatrix(); W.setMatrixAt(i * 2 + e, o.matrix); } } W.instanceMatrix.needsUpdate = true; }
   return {
-    balls, crabs, get tune() { return tune; },
+    balls, crabs, dj, get tune() { return tune; },
     join(c) { const Q = c.game.on; Q.touch = (k, b) => { const d = hypot(b.x - me.x, b.z - me.z); if (d < 32) sound('volley', { vol: k === 'me' ? .9 : .5, pitch: k === 'bspike' ? 1.25 : k === 'bset' ? 1.1 : .95, at: [b.x, b.y, b.z] }); if (k === 'me') X.input?.tick?.(16); if (k[0] === 'g') { const F = c.mates?.[+k.slice(1)]?.F; if (F?.beach) F.beach.hit = .55; } if (k === 'bdive' || k === 'save') w.fx?.burst?.('dust', b.x, g(b.x, b.z) + .1, b.z, { n: 4, scale: .7 }); }; Q.row = v => { ui.say(t('bc.row', { n: v }), { icon: 'heart', ms: 1900 }); X.audio?.play?.('check', { vol: .5 }); }; let told = false; Q.join = v => { if (v && !told) { told = true; ui.say(t('bc.court'), { icon: 'hand', ms: 3400 }); } }; },
-    update(dt) { T += dt; music(); kick(dt); scuttle(dt); gulls(); if ((wave -= dt) < 0) { wave = 5.0 + sin(T) * .6; const x = max(-86, min(-34, me.x)); sound('surf', { vol: .7, at: [x, 0, shoreOf(x) + 2], reach: 13 }); } if ((hiss -= dt) < 0) { hiss = 2.3; if (hypot(me.x - GRILL.x, me.z - GRILL.z) < 9) sound('sizzle', { vol: .6, at: [GRILL.x, 1, GRILL.z], reach: 4 }); } },
-    rest() { if (on) { on = false; tune = ''; X.audio?.music?.('walk'); } }, dispose() { this.rest(); root.removeFromParent(); wing.dispose(); B.dispose(); K.dispose(); W.dispose(); },
+    update(dt, night, fighting = false) { T += dt; dj.near(); music(dt, fighting); L.shine = dj.beat(clock()); kick(dt); scuttle(dt); gulls(); if ((wave -= dt) < 0) { wave = 5.0 + sin(T) * .6; const x = max(-86, min(-34, me.x)); sound('surf', { vol: .7, at: [x, 0, shoreOf(x) + 2], reach: 13 }); } if ((hiss -= dt) < 0) { hiss = 2.3; if (hypot(me.x - GRILL.x, me.z - GRILL.z) < 9) sound('sizzle', { vol: .6, at: [GRILL.x, 1, GRILL.z], reach: 4 }); } },
+    rest(dt = 0) { on = false; tune = ''; dj.leave(dt); }, dispose() { this.rest(); dj.dispose(); root.removeFromParent(); wing.dispose(); B.dispose(); K.dispose(); W.dispose(); },
   };
 }
