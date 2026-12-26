@@ -5,6 +5,7 @@
 //   K.near(x, z, lx, lz)          the swing door gives way for who stands at x, z and for the lens
 //   K.action                      what you can do here, or null: { id, d, x, z, icon, label, use }. Two things: toss the wok, fold dumplings
 //   K.busy, K.hands(r), K.pose(at, X), K.stop(), K.view   while you do it, the same as in resto_play.js      K.crowd = the people: a server takes your dish away
+//   K.cut(o), K.layers(n, on)   for the kitchen game (kitchen/index.js): what of the room is left out (CUT of kitchen/plan.js, null: nothing), and the room in a layer of its own
 //   K.solids, K.lights, K.fades, K.stations   plain data, K.dispose()
 // Shapes, sheet and light: art/sky/resto_kitchen.py. Every point carries its light by day, in the evening and from the fire, and what it is
 // made of; the shader gives copper, glaze and lacquer something to mirror. Flames and steam are flat cards that turn to you, all in one call.
@@ -38,10 +39,12 @@ void main() {
   vec4 p = modelMatrix * vec4(q / k, 1.0); vW = p.xyz; vN = mat3(modelMatrix) * n; vS = (uSite * p).xyz; gl_Position = projectionMatrix * viewMatrix * p; }`;
 const n1 = v => (+v).toFixed(3);
 const FRAG = pars => `${pars}
-uniform sampler2D map; uniform vec3 uDay, uEve, uFire, uWin, uBulb, uSky; uniform float uGive, uBreath; uniform mat4 uSite; uniform vec4 uRF, uRD, uRN, uRB; uniform vec4 uGlow;
+uniform sampler2D map; uniform vec3 uDay, uEve, uFire, uWin, uBulb, uSky; uniform float uGive, uBreath; uniform vec4 uCut, uTop[5]; uniform float uTopY[5]; uniform mat4 uSite; uniform vec4 uRF, uRD, uRN, uRB; uniform vec4 uGlow;
 varying vec3 vDay, vEve, vW, vN, vS; varying float vFire, vKind, vLev; varying vec2 vU;
 float sg(float x, float a, float b, float s) { return smoothstep(a - s, a + s, x) * smoothstep(b + s, b - s, x); }
 vec3 sq(vec3 c) { return c * c * 2.0; }
+// the kitchen game looks in from above: no hoods and lamps, no wall in front of the lens, nothing on the counters
+bool gone(vec3 p) { if (p.y > uCut.x || p.x > uCut.y || p.z > uCut.z && p.y > uCut.w) return true; for (int i = 0; i < 5; i++) { vec4 b = uTop[i]; if (p.y > uTopY[i] && p.x > b.x && p.x < b.z && p.z > b.y && p.z < b.w) return true; } return false; }
 // what a polished thing at p mirrors in the direction r: the four walls, the bright window and door, the fires, the lamps
 vec3 mirror(vec3 p, vec3 r, float s) {
   vec3 i = 1.0 / (abs(r) + 1e-4), t = (mix(vec3(${n1(X0)}, ${n1(F0)}, ${n1(Z0)}), vec3(${n1(X1)}, 3.6, ${n1(Z1)}), step(0.0, r)) - p) * sign(r) * i; float d = max(min(t.x, min(t.y, t.z)), 0.0); vec3 h = p + r * d; s += 0.03 * d;
@@ -53,6 +56,7 @@ vec3 mirror(vec3 p, vec3 r, float s) {
   return c;
 }
 void main() {
+  if (uCut.x > 0.0 && gone(vS)) discard;
   vec3 E = normalize(cameraPosition - vW), N = normalize(vN + E * 1e-4), day = vDay, eve = vEve; float fire = vFire, kind = floor(vKind + 0.5), lev = vLev; vec4 tx = texture2D(map, vU); vec3 alb = tx.rgb;
   if (kind > 14.5) { vec2 m = vS.xz / 1.6, l = clamp((vS.xz - uRB.xy) / uRB.zw, 0.004, 0.996); alb = textureGrad(map, uRF.xy + (0.004 + 0.992 * fract(m)) * uRF.zw, dFdx(m) * uRF.zw, dFdy(m) * uRF.zw).rgb; day = sq(pow(texture2D(map, uRD.xy + l * uRD.zw).rgb, vec3(0.4545))); eve = sq(pow(texture2D(map, uRN.xy + l * uRN.zw).rgb, vec3(0.4545))); fire = sq(pow(texture2D(map, uRL2).rgb, vec3(0.4545))).r; kind = 1.0; lev = 0.75; }
   #ifdef GLASS
@@ -73,9 +77,10 @@ void main() {
 }`.replace('uRL2)', 'uRL.xy + l * uRL.zw)').replace('uRB; ', 'uRB, uRL; ');
 
 // fire, steam and soft light: cards that turn to the lens. aA: where they start and what they are; aB: wide, high, phase, whose fire
-const FV = `attribute vec4 aA, aB; uniform float uT; uniform vec4 uPow, uHot; varying vec2 vC; varying float vK, vP, vA; varying vec3 vW;
+const FV = `attribute vec4 aA, aB; uniform float uT; uniform vec4 uPow, uHot, uCut; varying vec2 vC; varying float vK, vP, vA; varying vec3 vW;
 void main() {
   vK = floor(aA.w); vP = aB.z; vec2 c = position.xy; vec3 o = aA.xyz; float w = aB.x, h = aB.y, age = 0.0; vA = 1.0; int who = int(aB.w + 0.5); float pow_ = who == 0 ? uPow.x : who == 1 ? uPow.y : who == 2 ? uPow.z : who == 3 ? uPow.w : who == 4 ? uHot.x : 1.0;
+  if (uCut.x > 0.0 && (o.y > 0.9 || vK > 0.5)) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; } // the kitchen game: only the fire below, in the hearths
   vec3 O = (modelMatrix * vec4(o, 1.0)).xyz, to = cameraPosition - O; vec3 side, up = vec3(0.0, 1.0, 0.0);
   if (vK < 0.5) { h *= (0.80 + 0.20 * sin(uT * (4.2 + 2.0 * fract(vP * 3.7)) + vP * 9.0)) * pow_; w *= 0.8 + 0.2 * pow_; side = normalize(vec3(to.z, 0.0, -to.x)); vA = min(1.0, pow_ * 1.5); }
   else if (vK < 1.5) { age = fract(uT * (0.16 + 0.05 * fract(vP * 5.1)) + vP); O += vec3(0.10 * sin(vP * 40.0 + uT * 0.7) * age, age * h * 2.6, 0.10 * cos(vP * 31.0 + uT * 0.6) * age); w *= 0.45 + 1.2 * age; h = w; vA = smoothstep(0.0, 0.16, age) * (1.0 - age) * (1.0 - age) * 1.5 * pow_; side = normalize(vec3(to.z, 0.0, -to.x)); up = normalize(cross(to, side)); }
@@ -110,7 +115,7 @@ async function shapes(look) {
 export async function createRestoKitchen(env) {
   const { w, look, at } = env, { geo, map, info } = await shapes(look), group = new THREE.Group(), garden = new THREE.Group(), own = []; group.name = 'resto_kitchen'; garden.name = 'resto_herbs';
   const [SW, SH] = info.size, reg = r => new THREE.Vector4(r[0] / SW, r[1] / SH, (r[2] - r[0]) / SW, (r[3] - r[1]) / SH), v3 = () => ({ value: new THREE.Vector3() }), v4 = (...a) => ({ value: new THREE.Vector4(...a) }), piv = Array.from({ length: 48 }, (_, i) => new THREE.Vector4(...(info.pivots[i] || [0, 0, 0, 0])));
-  const U = { map: { value: map }, uPiv: { value: piv }, uT: { value: 0 }, uWok: v4(0, 0, 0, 0), uFood: { value: 1 }, uDoor: { value: new THREE.Vector2() }, uSite: { value: new THREE.Matrix4() }, uDay: v3(), uEve: v3(), uFire: v3(), uWin: v3(), uBulb: v3(), uSky: v3(), uGive: { value: 1 }, uBreath: { value: 1 }, uRF: { value: reg(info.regions.floor) }, uRD: { value: reg(info.regions.day) }, uRN: { value: reg(info.regions.night) }, uRL: { value: reg(info.regions.fire) }, uRB: v4(X0, Z0, X1 - X0, Z1 - Z0), uPow: v4(1, 1, 1, 1), uHot: v4(0, 0, 0, 0), uNight: { value: 0 }, uSteam: v3() };
+  const U = { map: { value: map }, uPiv: { value: piv }, uT: { value: 0 }, uWok: v4(0, 0, 0, 0), uFood: { value: 1 }, uDoor: { value: new THREE.Vector2() }, uSite: { value: new THREE.Matrix4() }, uDay: v3(), uEve: v3(), uFire: v3(), uWin: v3(), uBulb: v3(), uSky: v3(), uGive: { value: 1 }, uBreath: { value: 1 }, uRF: { value: reg(info.regions.floor) }, uRD: { value: reg(info.regions.day) }, uRN: { value: reg(info.regions.night) }, uRL: { value: reg(info.regions.fire) }, uRB: v4(X0, Z0, X1 - X0, Z1 - Z0), uPow: v4(1, 1, 1, 1), uHot: v4(0, 0, 0, 0), uNight: { value: 0 }, uSteam: v3(), uCut: v4(0, 0, 0, 0), uTop: { value: Array.from({ length: 5 }, () => new THREE.Vector4()) }, uTopY: { value: [9, 9, 9, 9] } };
   const mat = (name, defines = {}, more = {}) => { const m = new THREE.ShaderMaterial({ name: 'kitchen:' + name, vertexShader: VERT, fragmentShader: FRAG(look.glsl.pars), uniforms: { ...look.glsl.uniforms, ...U }, defines, ...more }); own.push(m); return m; };
   const paint = mat('paint'), out = mat('herbs', {}, { side: THREE.DoubleSide }), glass = mat('glass', { GLASS: 1 }, { transparent: true, depthWrite: false }); paint.userData.whole = false;
   const BIG = 4 / 8192, SMALL = 0.25 / 8192, add = (n, m, to) => { const o = new THREE.Mesh(geo[n], m); o.name = n; o.scale.setScalar(BIG); o.position.fromArray(info.off); o.matrixAutoUpdate = false; o.updateMatrix(); to.add(o); return o; };
@@ -125,7 +130,7 @@ export async function createRestoKitchen(env) {
   for (const [x, y, z] of info.steam) for (let j = 0; j < (low ? 3 : 5); j++) card(x + 0.13 * cos(j * 2.4), y + 0.02, z + 0.13 * sin(j * 2.4), 1, 0.34, 0.30);
   for (const [x, y, z] of LAMPS) card(x, y, z, 3, 1.5, 1.5); const COVER = cards.length; for (let j = 0; j < 4; j++) card(0, -9, 0, 1, 0.32, 0.3); // the last ones: over what you make yourself
   const fireG = new THREE.InstancedBufferGeometry(), A = new THREE.InstancedBufferAttribute(new Float32Array(cards.length * 4), 4), B = new THREE.InstancedBufferAttribute(new Float32Array(cards.length * 4), 4); fireG.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0], 3)); fireG.setIndex([0, 1, 2, 0, 2, 3]); cards.forEach((c, i) => { A.setXYZW(i, c[0], c[1], c[2], c[3] + 0.1); B.setXYZW(i, c[4], c[5], c[6], c[7]); }); fireG.setAttribute('aA', A); fireG.setAttribute('aB', B); fireG.instanceCount = cards.length; fireG.boundingSphere = new THREE.Sphere(new THREE.Vector3((X0 + X1) / 2, 1.6, (Z0 + Z1) / 2), 6.6); fireG.boundingBox = new THREE.Box3(new THREE.Vector3(X0, 0, Z0), new THREE.Vector3(X1, 3.6, Z1));
-  const fireM = new THREE.ShaderMaterial({ name: 'kitchen:fire', vertexShader: FV, fragmentShader: FF(look.glsl.pars), uniforms: { ...look.glsl.uniforms, uT: U.uT, uPow: U.uPow, uHot: U.uHot, uNight: U.uNight, uSteam: U.uSteam }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }); fireM.userData.whole = true; const flames = new THREE.Mesh(fireG, fireM); flames.name = 'fire'; flames.renderOrder = 3; flames.frustumCulled = false; /* resto.js looks at the points, and these stand elsewhere */ group.add(flames); own.push(fireM, fireG);
+  const fireM = new THREE.ShaderMaterial({ name: 'kitchen:fire', vertexShader: FV, fragmentShader: FF(look.glsl.pars), uniforms: { ...look.glsl.uniforms, uT: U.uT, uPow: U.uPow, uHot: U.uHot, uNight: U.uNight, uSteam: U.uSteam, uCut: U.uCut }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }); fireM.userData.whole = true; const flames = new THREE.Mesh(fireG, fireM); flames.name = 'fire'; flames.renderOrder = 3; flames.frustumCulled = false; /* resto.js looks at the points, and these stand elsewhere */ group.add(flames); own.push(fireM, fireG);
 
   // ------------------------------------------------------------ day and evening, the swing door
   let on = true, lit = -1, time = 0; const door = { a: 0, v: 0, to: 0, side: 1 }, D = DOORS.kitchen, DZ = (D[1] + D[3]) / 2, set = (o, a, b, k) => o.value.set(mix(a[0], b[0], k), mix(a[1], b[1], k), mix(a[2], b[2], k));
@@ -219,6 +224,8 @@ export async function createRestoKitchen(env) {
     group, update, near, pose, solids: SOLIDS, lights: LIGHTS, fades: FADES, stations: KITCHEN.stations, crowd: null, show(v) { on = !!v; group.visible = on; if (on) lit = -1; else if (act.on) done(); },
     get action() { return act.on ? (act.on.out ? null : OUT) : action; }, get busy() { return act.on ? act.on.kind : ''; }, get view() { return act.on ? VIEW[act.on.kind] : null; }, get state() { return act.on; },
     hands(r) { const j = !!r.jump; if (j && !H.held) H.tap = true; H.held = j; }, use() { (act.on ? OUT : action)?.use(); }, stop() { if (act.on) done(); },
+    cut(o) { if (!o) { U.uCut.value.set(0, 0, 0, 0); return; } U.uCut.value.set(o.y, o.east, ...o.south); for (let i = 0; i < 5; i++) { const b = o.tops[i]; U.uTopY.value[i] = b ? b[4] : 99; if (b) U.uTop.value[i].set(b[0], b[1], b[2], b[3]); } },
+    layers(n, v) { const b = 1 << n; for (const o of group.children) if (o.name === 'room' || o.name === 'move' || o.name === 'fire') { const u = o.userData; /* mask: resto.js put it aside while the mesh is out of the picture */ if (u.mask) u.mask = v ? u.mask | b : u.mask & ~b; if (o.layers.mask) o.layers.mask = v ? o.layers.mask | b : o.layers.mask & ~b; } },
     dispose() { api.stop(); if (follow) held.follow = follow; group.removeFromParent(); garden.removeFromParent(); for (const n in geo) geo[n].dispose(); for (const o of own) o.dispose(); map.dispose(); },
   };
   update(0, w?.camera, look.U?.night?.value || 0); return api;
