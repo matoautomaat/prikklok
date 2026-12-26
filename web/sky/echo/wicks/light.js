@@ -100,7 +100,7 @@ void main() {
     a = bad * ( 0.16 + 0.5 * step( r, grown ) + 0.6 * front ) + line * 0.9; c = mix( c, vec3( 1.0, 0.82, 0.42 ), line ); cover = bad * 0.35; a += ( 1.0 - bad ) * 0.03;
   } else { // the Death Knell: two slices stay free, opposite each other. grown below 0: only where it will come; else the front that runs, grown = its inside
     float to = atan( v.x, - v.y ), off = abs( atan( sin( 2.0 * ( to - way ) ), cos( 2.0 * ( to - way ) ) ) ) * 0.5 - 0.3927, m = off * r * size, dry = step( off, 0.0 ), line = smoothstep( 0.1, 0.02, abs( m ) ) * step( 1.0 / size, r );
-    if ( grown < 0.0 ) { float k = - grown, w = smoothstep( 0.05, 0.0, abs( r - fract( k * 3.0 ) * k ) ); a = ( 1.0 - dry ) * ( 0.2 * k + 0.22 * w * k ) + line * 0.95; c = mix( c, vec3( 1.0, 0.86, 0.74 ), line * 0.8 ); cover = ( 1.0 - dry ) * 0.25 + dry * 0.0; a += dry * 0.05; }
+    if ( grown < 0.0 ) { float k = - grown, w = smoothstep( 0.05, 0.0, abs( r - fract( k * 3.0 ) * k ) ); a = ( 1.0 - dry ) * ( 0.12 + 0.3 * k + 0.22 * w * k ) + line * 0.95; c = mix( c, vec3( 1.0, 0.86, 0.74 ), line * 0.8 ); cover = ( 1.0 - dry ) * 0.25 + dry * 0.0; a += dry * 0.05; }
     else { if ( dry > 0.5 || r < grown ) discard; float u = ( r - grown ) / max( 0.001, 1.0 - grown ); a = 0.35 + 0.95 * u * u; c = mix( c, vec3( 1.0, 0.95, 0.85 ), smoothstep( 0.7, 1.0, u ) ); cover = 0.4; }
   }
   gl_FragColor = vec4( c, 1.0 );
