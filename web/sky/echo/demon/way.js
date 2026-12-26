@@ -5,7 +5,8 @@
 import * as THREE from '../../../vendor/three-0.188.0/three-wok.min.js';
 import { createKeep } from '../keep/look.js';
 import { loadArt } from '../keep/stones.js';
-import { extras, spouts } from './scenery.js';
+import { extras, spouts, VOLCANO } from './scenery.js';
+import { createEruption } from './eruption.js';
 
 const { sin, cos, PI, hypot, abs, min, max } = Math, WAIT = 0.55;
 
@@ -36,6 +37,7 @@ export async function createWay(X) {
 
   // ---- the rings: one shape for all of them
   const geo = new THREE.TorusGeometry(1.15, .1, 5, 24).rotateX(PI / 2), mat = w.look.toon({ kind: 'plain', color: '#FF9A3C', glow: .95 }), fire = new THREE.InstancedMesh(geo, mat, rings.length * 3), m4 = new THREE.Matrix4(); fire.frustumCulled = false; fire.name = 'dc_rings'; K.root.add(fire);
+  const E = art ? createEruption({ T: THREE, ...VOLCANO, low: art.low }) : null, fov = w.camera?.isPerspectiveCamera ? w.camera : null; if (E) K.root.add(E.points);
   function burn(now) { let n = 0; for (const { ring: r } of rings) { if (!open(r.open) || hypot(r.x - me.x, r.z - me.z) > 80) continue; for (let i = 0; i < 3; i++) { const k = (now * .45 + i / 3) % 1, s = 1 - .45 * k; fire.setMatrixAt(n++, m4.makeScale(s, 1 - k * .8, s).setPosition(r.x, r.y + .08 + (i ? k * 1.5 : 0), r.z)); } } fire.count = n; fire.visible = n > 0; fire.instanceMatrix.needsUpdate = true; }
 
   function step(dt) {
@@ -62,8 +64,8 @@ export async function createWay(X) {
       const d = hypot(me.x - D.gate.x, me.z - D.gate.z); if (gate < 1 && d < 13) { gate = min(1, gate + dt / 1.4); K.gate(gate); }
       const { KEEP } = D, deep = hypot(me.x - KEEP.x, me.z - KEEP.z) < KEEP.r + .3 && me.y > KEEP.floor - 1 && me.y < KEEP.roof - 2; if (deep !== inside) { inside = deep; K.inside(deep); }
       hush(deep ? 2 : me.x < -103 || away && me.x < -98 ? 1 : 0, dt);
-      K.update(dt, now, me, 1); burn(now); step(dt); lava();
+      K.update(dt, now, me, 1); E?.update(now, w.renderer?.domElement?.height || 800, fov?.fov); burn(now); step(dt); lava();
     },
-    dispose() { hush(0); fire.dispose(); geo.dispose(); K.dispose(); },
+    dispose() { hush(0); fire.dispose(); geo.dispose(); E?.dispose(); K.dispose(); },
   };
 }

@@ -15,19 +15,19 @@ const { PI, min, max, floor, hypot, abs, sin } = Math, CELL = 44, SLICE = 3, TRE
 const seed = o => rng(floor(abs(o.x * 131.7 + o.z * 71.3 + (o.y || 0) * 17.1)) + 7), clock = () => performance.now();
 
 // Stone of the look, and what is brighter than white in its colour shines by itself, slowly up and down as coals do.
-function burning(look, tag, o = {}) {
-  const m = look.toon({ kind: 'stone', vertexColors: true, ...o }).clone(); if (m.sk) m.sk.brush = false; /* the painted brush makes slanting stripes on an upright wall in low light */ const first = m.onBeforeCompile, key = m.customProgramCacheKey;
+function burning(look, tag, { clear = false, ...o } = {}) { // clear: the haze does not take it (the fire of the mountain)
+  const m = look.toon({ kind: 'stone', vertexColors: true, ...o }).clone(); if (clear) m.fog = false; if (m.sk) m.sk.brush = false; /* the painted brush makes slanting stripes on an upright wall in low light */ const first = m.onBeforeCompile, key = m.customProgramCacheKey;
   m.onBeforeCompile = function (s, r) { first.call(this, s, r); s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
   ${o.map ? 'vec3 kpT = pow( sampledDiffuseColor.rgb, vec3( 0.4545 ) ); float kpS = max( smoothstep( 0.55, 0.70, kpT.r - kpT.b ), smoothstep( 0.30, 0.45, kpT.g - kpT.r ) ); /* fire, or the pale green of Vesper */' : ''}
   if ( vColor.r > ${o.map ? '8.0' : '1.0'} ) { diffuseColor.rgb = vec3( 0.0 ); totalEmissiveRadiance += ( vColor.rgb - vec3( ${o.map ? '9.0' : '1.0'}, 1.0, 1.0 ) ) * ( 0.84 + 0.16 * sin( skTime * 1.1 + skW.x * 0.33 + skW.z * 0.27 ) ); }${o.map ? '\n  else if ( kpS > 0.0 ) { diffuseColor.rgb *= 1.0 - kpS; totalEmissiveRadiance += sampledDiffuseColor.rgb * min( vColor.rgb, vec3( 1.3 ) ) * kpS * ( 1.25 + 0.16 * sin( skTime * 1.1 + skW.x * 0.33 + skW.z * 0.27 ) ); }' : ''}`); };
-  m.customProgramCacheKey = function () { return key.call(this) + (o.map ? '|keepart' : '|keep'); }; m.name = tag; return m;
+  m.customProgramCacheKey = function () { return key.call(this) + (o.map ? '|keepart' : '|keep') + (clear ? '|clear' : ''); }; m.name = tag; return m;
 }
 export function createKeep({ w, list, lava = [], art = null, falls = [] }) { // art: the painted sheet and its models (stones.js), or null
   const maker = () => make(!!art), draw = (M, o, R) => dress(M, o, R, art) || plain(M, o, R);
   const root = new THREE.Group(), stone = burning(w.look, 'keep', art ? { map: art.map } : {}), L = lava.length ? createLava(w.look, lava, falls) : null, S = createSprites(w.scene, FIRES + 40), fires = [], sets = new Map(), made = [], treads = []; root.name = 'keep'; if (L) root.add(L.mesh); w.scene.add(root); S.mesh.name = 'keep-fire'; S.mesh.userData.first = false;
   const deep = o => { let y = null; for (const q of lava) if (abs(o.x - q.x) <= q.hx + 6 && abs(o.z - q.z) <= q.hz + 6 && q.y < (o.y || 0) + 1) y = max(y ?? -1e9, q.y); return y; };
   // ---- what stands still, area by area; what moves, by look and size
-  const cells = new Map(), jobs = [], fine = []; let leaf = null, up = 0, was = -1, over = false, ready = false;
+  const cells = new Map(), jobs = [], fine = []; let clear = null; let leaf = null, up = 0, was = -1, over = false, ready = false;
   const keeps = [], lifts = list.filter(o => o.look === 'kp_lift');
   for (const o of list) {
     if (o.look === 'kp_keep') { keeps.push(o); continue; } if (o.look === 'kp_gate') leaf = o; if (o.look === 'kp_belt') { const n = max(2, Math.round(o.hz * 2 / TREAD)); treads.push({ o, n, t: o.hz * 2 / n }); }
@@ -35,7 +35,7 @@ export function createKeep({ w, list, lava = [], art = null, falls = [] }) { // 
     else { const k = o.own || floor(o.x / CELL) + ',' + floor(o.z / CELL); /* own: seen from everywhere, so a stroke of its own */ cells.get(k)?.push(o) || cells.set(k, [o]); }
   }
   const put = (g, n, name) => { const q = n ? new THREE.InstancedMesh(g, stone, n) : new THREE.Mesh(g, stone); q.name = name; q.castShadow = false; q.receiveShadow = true; root.add(q); made.push(q); return q; };
-  for (const l of cells.values()) { let M = null; l.forEach((o, i) => jobs.push(() => { if (!M) { M = maker(); if (art) M.fine = maker(); } for (const q of [M, M.fine]) q?.at(o.x, o.y || 0, o.z, o.look === 'kp_stair' ? 0 : o.yaw || 0); draw(M, o.deep || deep(o) === null ? o : { ...o, deep: (o.y || 0) - (o.h || 1) - deep(o) }, seed(o)); if (i === l.length - 1) { const h = lava.length ? min(...l.map(q => deep(q) ?? 1e9)) : 1e9; fires.push(...M.fires); const lit = h < 1e9 ? h : null, q = put(M.done(lit), 0, 'keep-stone'); q.matrixAutoUpdate = false; if (M.fine?.size) { const f = put(M.fine.done(lit), 0, 'keep-fine'); f.matrixAutoUpdate = false; fine.push(f); } M = null; } })); }
+  for (const l of cells.values()) { let M = null; l.forEach((o, i) => jobs.push(() => { if (!M) { M = maker(); if (art) M.fine = maker(); if (art && o.own === 'volcano') M.clear = maker(); } for (const q of [M, M.fine, M.clear]) q?.at(o.x, o.y || 0, o.z, o.look === 'kp_stair' ? 0 : o.yaw || 0); draw(M, o.deep || deep(o) === null ? o : { ...o, deep: (o.y || 0) - (o.h || 1) - deep(o) }, seed(o)); if (i === l.length - 1) { const h = lava.length ? min(...l.map(q => deep(q) ?? 1e9)) : 1e9; fires.push(...M.fires); const lit = h < 1e9 ? h : null, q = put(M.done(lit), 0, 'keep-stone'); q.matrixAutoUpdate = false; if (M.fine?.size) { const f = put(M.fine.done(lit), 0, 'keep-fine'); f.matrixAutoUpdate = false; fine.push(f); } if (M.clear?.size) { const f = put(M.clear.done(null), 0, 'keep-fire-far'); f.material = clear = burning(w.look, 'keep-clear', { map: art.map, clear: true }); f.matrixAutoUpdate = f.receiveShadow = false; } M = null; } })); }
   const moving = (g, n, name) => { const q = put(g, n, name); q.frustumCulled = false; q.instanceMatrix.setUsage(THREE.DynamicDrawUsage); q.setColorAt(0, white); q.instanceColor.setUsage(THREE.DynamicDrawUsage); return q; }, white = new THREE.Color(1, 1, 1);
   for (const q of sets.values()) jobs.push(() => { const M = maker(), h = deep(q.o), a = { ...q.o, cap: true }; M.at(0, 0, 0, 0); draw(M, a, seed(q.o)); q.mesh = moving(M.done(h === null ? null : h - q.o.y, 1.75), q.all.length, 'keep-move'); q.warn = q.all.map(() => -1); });
   for (const T of treads) { const k = T.o.hx.toFixed(2) + T.t.toFixed(2), q = treads.find(q => q.key === k); T.key = k; if (q) (q.more ||= [q]).push(T); else T.more = [T]; }
@@ -66,6 +66,6 @@ export function createKeep({ w, list, lava = [], art = null, falls = [] }) { // 
     root, stone, get ready() { return ready; }, get count() { let n = 0; for (const q of made) n += q.geometry.attributes.position.count / 3 * (q.count ?? 1); return { meshes: made.length + (L ? 1 : 0) + 1, triangles: n + lava.length * 2 }; },
     build() { work(1e9); return this; }, inside(on) { inside = !!on; for (const q of outer) q.visible = !inside; }, gate(k) { up = max(0, min(1, k)); },
     update(dt, t, me, alpha = 1) { if (over) return; if (!ready) work(SLICE); L?.update(t); for (const f of fine) { const b = f.geometry.boundingSphere; f.visible = hypot(b.center.x - me.x, b.center.z - me.z) < b.radius + 62; } for (const [q, o] of inner) q.visible = hypot(o.x - me.x, o.z - me.z) < (art ? 45 : 90); /* from far off you see nothing through its door */ move(alpha, t); if (leaf?.isMesh && was !== up) { was = up; leaf.position.y = leaf.userData.y + up * 5.4; } burn(dt, t, me); },
-    dispose() { over = true; jobs.length = 0; for (const q of made) { q.geometry.dispose(); q.dispose?.(); } root.removeFromParent(); stone.dispose(); L?.dispose(); S.dispose(); },
+    dispose() { over = true; jobs.length = 0; for (const q of made) { q.geometry.dispose(); q.dispose?.(); } root.removeFromParent(); stone.dispose(); clear?.dispose(); L?.dispose(); S.dispose(); },
   };
 }

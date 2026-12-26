@@ -13,7 +13,7 @@ export async function loadArt(w) {
 }
 const TOPS = [[0, 0, .98, .13], [.28, .1, .64, .11], [-.26, .16, .72, .12], [.08, -.32, .52, .11], [-.2, -.24, .38, .1], [.36, -.25, .3, .09], [.05, .38, .36, .1], [-.46, -.02, .26, .09]]; // the candles of kp_candles: x, z, height, radius (art/sky/demon.py)
 const FINE = /^(dk_edge|dk_light|dk_skull|dk_thorn|dk_lord|dk_cage|dk_ribs|dk_ram|dk_flag|dk_kennel|dk_armoury|dk_chapel|dk_kitchen|dk_bones|dk_bellows|dk_pots|dk_sign|kp_candles|kp_brazier)/; // small things: a stroke of their own beside the walls, so from far off they are not drawn (look.js)
-const model = (M, A, name, o = {}, lo) => { const to = M.fine && FINE.test(name) ? M.fine : M; for (const p of A.parts(name, lo)) to.model(p.geometry, o); };
+const model = (M, A, name, o = {}, lo) => { const to = M.fine && FINE.test(name) ? M.fine : M; for (const p of A.parts(name, lo)) (M.clear && p.name === 'glow' ? M.clear : to).model(p.geometry, o); };
 
 // ---- floors: strips of the sheet beside each other; along a strip the picture goes on for ever, and a strip begins and ends in a joint
 const uv = (T, s, u, v, shift = 0) => [T[0] + (T[2] - T[0]) * (u / (T[4] * s) + shift), T[1] + (T[3] - T[1]) * min(.995, max(.005, v))];
