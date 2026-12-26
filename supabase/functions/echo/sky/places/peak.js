@@ -234,7 +234,7 @@ export function makeCourse({ level = 2 } = {}) {
   // THE EMPRESS: a round floor of old stone that hangs over the edge behind the mountain. wild: she is none of the five (echo/peak.js, echo/peak_terrace.js)
   { const { x, z, r } = TERRACE, edge = (a, n, h) => K.cyl(x + n * sin(a), h, z + n * cos(a), 1.35, { look: 'none', h: h + 1 }); K.cyl(x, 0, z, r, { look: 'none', h: 2.6 });
     for (let i = 0; i < TERRACE.shells.length; i++) { const a = TERRACE.shells[i]; edge(a, r - .5, 1.5 + .5 * sin(i * 2.3)); }
-    C.guards.push({ id: 'empress', giant: true, wild: true, x, y: 0, z, yaw: 0, stand: { x, y: 0, z: z + 8.4, yaw: PI }, r, name: ['Empress Ithrassa', '千足女皇'], team: [['empress', 45]], notice: 12 }); }
+    C.guards.push({ id: 'empress', giant: true, wild: true, x, y: 0, z, yaw: 0, stand: { x, y: 0, z: z + 8.4, yaw: PI }, r, name: ['Empress Ithrassa', '千足女皇'], team: [['empress', 45]], notice: 8.5 }); }
   // ---------------------------------------------------------- off the road: springs that throw you up to a shelf, ten small cats, two chests. Only the places; echo/finds.js makes what stands there
   plan.pads = []; plan.shelves = []; C.cats = []; C.treasures = []; C.roads.pads = []; const nq = C.guards[0], qx = ROOM.quarry.x, qz = ROOM.quarry.z, vx = sin(nq.stand.yaw), vz = cos(nq.stand.yaw);
   const spring = (x, y, z, sx, sy, sz, v, inn, r = 1.5) => { const s = K.cyl(x, y + 0.55, z, 1.05, { look: 'none', h: 0.7, bounce: v }), q = K.cyl(sx, sy, sz, r, { look: 'none', h: sy - y + 0.4 }); plan.pads.push({ x, y: y + 0.55, z, r: 1.05, inn }); plan.shelves.push({ x: sx, y: sy, z: sz, r, h: sy - y + 0.4, inn }); C.roads.pads.push({ from: [x, y + 0.55, z], to: [sx, sy, sz], s, q }); };

@@ -103,8 +103,8 @@ test('it lifts its head within 14 m and only comes within 8 m; a blow of yours b
   const p = at(), said = [], L = { body: () => ({}), bowed: () => true, heard: () => true, awake: () => true, notice: () => said.push('notice'), calm: () => said.push('calm') };
   const lair = createLair({ C, p, land: () => L, tickets: { why: () => '', get: () => ({}), want() {} }, hero: () => ({ level: 3 }), sees: () => true, reach: () => 2.75, clock: () => 0 });
   const go = r => Object.assign(p, at(r)), run = t => { let r = null; for (let i = 0; i < t * 60 && !r; i++) r = lair.update(1 / 60, true); return r; };
-  go(15); assert.equal(run(2), null); assert.deepEqual(said, []); go(13); assert.equal(run(4), null); assert.deepEqual(said, ['notice']); go(7.5); assert.equal(run(1).g.id, id);
-  lair.rest(0); go(13); run(1); go(18); run(.2); assert.equal(said.at(-1), 'calm'); go(5); assert.ok(lair.hand());
+  go(11); assert.equal(run(2), null); assert.deepEqual(said, []); go(9); assert.equal(run(4), null); assert.deepEqual(said, ['notice']); go(5.5); assert.equal(run(1).g.id, id);
+  lair.rest(0); go(9); run(1); go(18); run(.2); assert.equal(said.at(-1), 'calm'); go(5); assert.ok(lair.hand());
 });
 
 test('the longest fight there can be costs the service less than a second', async () => {

@@ -3,21 +3,23 @@
 // The land (echo/peak.js) has the body and knows who bowed; this only says who begins, and when.
 //   const L = createLair({ C, p, land: () => parts.resto?.lair, tickets, hero, sees, reach, clock })
 //   L.near() -> { g, B, d } | null     L.hand() -> the one your blow reaches     L.update(dt, may) -> the one that begins now
+//   L.won(id) -> beaten: AGAIN seconds without a new fight, except beside a friend who fights it
 //   L.mood(id) -> 'red' | 'yellow' | null (not in real time)     L.rest(seconds)     L.turns(id) -> true: this one still fights turn by turn
 import { lairSpot } from './profile_open.js';
 
-export const NOTICE = 10.5, SIGN = .9, KEEPS = 15, ASK = 24, BODY = 2.8; // metres it sees you; seconds of its sign; you are out of it again; a ticket is asked; half of its body
+export const NOTICE = 7.5, SIGN = .9, KEEPS = 11, ASK = 24, BODY = 2.8; // metres it sees you; seconds of its sign; you are out of it again; a ticket is asked; half of its body
+export const AGAIN = 600; // seconds a beaten one stays away or leaves you alone; whoever sails off and comes back finds it there again
 export const FAR_TOO_STRONG = 10; // so many levels above you it leaves the first blow to you
 export function createLair({ C, p, land, tickets, hero, sees, reach, clock }) {
   const all = (C.guards || []).filter(g => g.giant).map(g => ({ ...g, at: lairSpot(g) }));
-  let eye = null, still = 0, asked = 0;
+  let eye = null, still = 0, asked = 0, T = 0; const beaten = new Map(); // id -> when it may fight again
   const keeps = g => g.notice ? g.notice + 3 : KEEPS; // a guard of a land can bring its own notice and begins (places/bellwater.js)
   const flat = g => Math.hypot(p.x - g.at.x, p.z - g.at.z);
   function near(too = false) { // too: also the one that a friend fights now (echo/mates_pack.js)
     const L = land(); if (!L) return null;
     let g = null, d = ASK;
     for (const q of all) { const k = flat(q); if (k < d && Math.abs(p.y - q.at.y) < 4) { d = k; g = q; } }
-    const B = g && (L.body(g.id) || too && L.lent?.(g.id)); return B ? { g, B, d } : null;
+    const B = g && (!(beaten.get(g.id) > T) && L.body(g.id) || too && L.lent?.(g.id)); return B ? { g, B, d } : null;
   }
   const mood = id => { const g = all.find(q => q.id === id), L = land(); if (!g || !L || turns(id)) return null; return !g.begins && L.bowed(id) || !g.begins && hero().level + FAR_TOO_STRONG < g.team[0][1] ? 'yellow' : 'red'; };
   const turns = id => tickets.why(id) === 'asleep';
@@ -25,7 +27,7 @@ export function createLair({ C, p, land, tickets, hero, sees, reach, clock }) {
   const arm = g => reach() + (!g.begins && land().bowed(g.id) ? 9 : BODY); // from here your blow reaches it
   function hand() { const n = near(true); return n && !turns(n.g.id) && n.d < arm(n.g) && sees(p, n.g.at) ? n : null; }
   function update(dt, may) {
-    still = Math.max(0, still - dt);
+    T += dt; still = Math.max(0, still - dt);
     const n = near(true), L = land();
     if (L) L.realtime = id => !turns(id);
     if (!n) { if (eye) { L?.calm?.(eye.g.id); eye = null; } return null; }
@@ -36,7 +38,7 @@ export function createLair({ C, p, land, tickets, hero, sees, reach, clock }) {
     if (!eye) { if (n.d < (L.fresh?.(n.g.id) ? keeps(n.g) : n.g.notice || NOTICE) && L.awake(n.g.id) && mood(n.g.id) === 'red') { eye = { g: n.g, t: 0 }; L.notice(n.g.id); } return null; }
     return (eye.t += dt) >= SIGN && !(n.g.begins && n.d > n.g.begins) ? n : null; // BELLHART: it only looks until you come this near
   }
-  return { near, hand, arm, update, mood, turns, ticket, rest(s) { still = Math.max(still, s); eye = null; }, begun() { eye = null; }, get eye() { return eye?.g.id || null; }, all };
+  return { near, hand, arm, update, mood, turns, ticket, won(id) { beaten.set(id, T + AGAIN); eye = null; }, rest(s) { still = Math.max(still, s); eye = null; }, begun() { eye = null; }, get eye() { return eye?.g.id || null; }, all };
 }
 
 // After a win the giant lies down on its own place again. Are you standing there, or so close that the lens would be inside it?
