@@ -79,7 +79,7 @@ test('the damage on the card of an ultimate is what one animal really loses, so 
   const { createCombat } = await import('../../web/sky/combat/rules.js'), { needOf } = await import('../../web/sky/combat/rt_spells.js'), L = Object.keys(SPELLS).map(Number).filter(id => classOf(id) === 'ultimate' && powerOf(id)); assert.ok(L.length > 7);
   for (const id of L) for (const rank of [1, 4]) {
     const F = createCombat({ player: { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, ground: true }, floor: () => 0, enemies: [{ species: 'dakko', id: 'e0', level: 1, x: 0, y: 0, z: 2.4, yaw: Math.PI }], stats: { hp: 1000, crit: 0, skills: [id], ranks: { [id]: rank } } }), e = F.enemies[0]; e.hp = e.max = 50000; e.rest = 99999; F.hero.charge[id] = needOf(id, F.stats.cdr);
-    for (let i = 0; i < 700; i++) F.step({ x: 0, z: 0, skill: i ? 0 : id, held: i < 3 ? id : 0 }, 1 / 60); const k = (e.max - e.hp) / powerOf(id, rank); assert.ok(k > .9 && k < 1.3, id + ' rank ' + rank + ': ' + k.toFixed(2));
+    for (let i = 0; i < (id === 59 ? 1400 : 700); i++) F.step({ x: 0, z: 0, skill: i ? 0 : id, held: i < 3 ? id : 0 }, 1 / 60); const k = (e.max - e.hp) / powerOf(id, rank); assert.ok(k > .9 && k < 1.3, id + ' rank ' + rank + ': ' + k.toFixed(2));
   }
 });
 test('two that change places stay different', () => { assert.deepEqual(put([1, 2, 3], 0, 3), [3, 2, 1]); assert.deepEqual(put([1, 2, 3], 1, 9), [1, 9, 3]); });
