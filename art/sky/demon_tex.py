@@ -11,7 +11,7 @@ H2 = 2560
 # name: height, metres along U, material
 ROWS = [('basalt', 384, 10.24, 'stone'), ('rock', 256, 10.24, 'stone'), ('frieze', 128, 5.12, 'stone'), ('flag', 256, 10.24, 'stone'), ('ember', 256, 10.24, 'stone'), ('bronze', 96, 5.12, 'metal'), ('iron', 64, 5.12, 'metal'), ('bone', 64, 5.12, 'stone'),
         ('oak', 96, 5.12, 'wood'), ('cloth', 48, 5.12, 'cloth'), ('plain', 96, 10.24, 'stone'), ('crust', 176, 10.24, 'stone'), ('slate', 144, 10.24, 'roof'), ('trim', 64, 5.12, 'stone')]
-CELLS = [('lancet', 0, 0, 224, 432, 'glow'), ('rose', 224, 0, 432, 432, 'glow'), ('banner', 656, 0, 240, 432, 'cloth'), ('sigil', 896, 0, 432, 432, 'stone'), ('bannerb', 1328, 0, 240, 432, 'cloth'), ('slit', 1568, 0, 96, 256, 'glow'), ('coals', 1664, 0, 192, 192, 'glow'), ('dark', 1856, 0, 192, 192, 'stone'), ('panel', 1664, 192, 240, 240, 'stone')]
+CELLS = [('lancet', 0, 0, 224, 432, 'glow'), ('rose', 224, 0, 432, 432, 'glow'), ('banner', 656, 0, 240, 432, 'cloth'), ('sigil', 896, 0, 432, 432, 'stone'), ('mask', 1328, 0, 240, 216, 'stone'), ('brick', 1328, 216, 240, 216, 'stone'), ('pale', 1568, 256, 96, 176, 'glow'), ('slit', 1568, 0, 96, 256, 'glow'), ('coals', 1664, 0, 192, 192, 'glow'), ('dark', 1856, 0, 192, 192, 'stone'), ('panel', 1664, 192, 240, 240, 'stone')]
 PX, _y = {}, 0
 for _n, _h, _m, _k in ROWS: PX[_n] = (0, _y, W, _h); _y += _h
 Y0 = _y; assert Y0 + 432 <= H2, Y0
@@ -34,9 +34,9 @@ def p_basalt(h, w): # big black blocks in four courses, no two alike: light worn
     r = np.random.default_rng(5); n, m = 4, 11; y, x = xy(h, w); y2 = y + fbm(h, w, 70, 6, 3) * 2.6; x2 = x + fbm(h, w, 70, 9, 3) * 3; ch, bw = h / n, w / m; c = np.floor(y2 / ch).astype(int); fy = y2 - c * ch; c %= n
     off = np.array([0, .55, .2, .7])[c] * bw; cut = r.uniform(-.24, .24, (n, m + 1)) * bw; cut[:, m] = cut[:, 0]; u = (x2 - off) % w; b = np.clip((u / bw).astype(int), 0, m - 1); fx = u - b * bw
     left = fx < cut[c, b]; right = fx > bw + cut[c, b + 1]; b2 = (b - left + right) % m; l0 = np.where(left, u - ((b - 1) * bw + cut[c, (b - 1) % m]), np.where(right, u - ((b + 1) * bw + cut[c, (b + 1) % (m + 1)]), u - (b * bw + cut[c, b]))); r0 = np.where(left, b * bw + cut[c, b] - u, np.where(right, bw, (b + 1) * bw + cut[c, b + 1] - u))
-    d = np.minimum(np.minimum(l0, r0), np.minimum(fy, ch - fy)); up = sm(1.5, 8, d + fbm(h, w, 13, 8, 2) * 2.0); T = np.array([hexc(s) for s in ('#6c657b', '#7d7489', '#5d5870', '#8d8290', '#73677a', '#85737c', '#625f7a', '#786d80')]); t = T[r.integers(0, 8, (n, m))[c, b2]] * r.uniform(.92, 1.08, (n, m))[c, b2][..., None]
-    v = fbm(h, w, 80, 13, 4, 1.5); t = t * (1 + .15 * v[..., None]); t = mix(t, hexc('#7d6a66'), sm(.7, 1.3, fbm(h, w, 150, 17, 3)) * .4); j = hexc('#191722') * np.ones((h, w, 3)); g = mix(j, t, up); g = brush(g, [(50, 16, 45), (22, 9, 80)], 14, True, lambda yy, xx: .35 * v[yy, xx], .05); g = mix(g, mix(j, t, up), .3)
-    g = carve(g, up, dark='#0d0b13', lite='#c9bfc6', deep=.95); soot = np.clip(fftn(h, w, 160, 26, 19) - .1, 0, 1); g = g * (1 - .30 * soot[..., None]); return calm(np.clip(scars(g, 36, 7, 130, 34), 0, 1), .2)
+    d = np.minimum(np.minimum(l0, r0), np.minimum(fy, ch - fy)); up = sm(1.5, 8, d + fbm(h, w, 13, 8, 2) * 2.0); T = np.array([hexc(s) for s in ('#67646f', '#7f7a84', '#53505f', '#938b92', '#6d6470', '#87706c', '#5a5b6e', '#77656a')]); t = T[r.integers(0, 8, (n, m))[c, b2]] * r.uniform(.92, 1.08, (n, m))[c, b2][..., None]
+    v = fbm(h, w, 80, 13, 4, 1.5); t = t * (1 + .15 * v[..., None]); t = mix(t, hexc('#7d6a66'), sm(.5, 1.2, fbm(h, w, 150, 17, 3)) * .5); j = hexc('#191722') * np.ones((h, w, 3)); g = mix(j, t, up); g = brush(g, [(50, 16, 45), (22, 9, 80)], 14, True, lambda yy, xx: .35 * v[yy, xx], .05); g = mix(g, mix(j, t, up), .3)
+    g = carve(g, up, dark='#0d0b12', lite='#ddd2cf', deep=1.1); soot = np.clip(fftn(h, w, 160, 26, 19) - .1, 0, 1); g = g * (1 - .42 * soot[..., None]); return calm(np.clip(scars(g, 36, 7, 130, 34), 0, 1), .2)
 def chips(h, w, seed, n, sx=1., sy=1.):
     """broken faces: every chip a flat plane with its own slope. Gives light (-1..1) and how far from its edge"""
     r = np.random.default_rng(seed); y, x = xy(h, w); x2, y2 = x + fbm(h, w, 40, seed + 1, 3) * 9, y + fbm(h, w, 40, seed + 2, 3) * 9; X, Y = r.uniform(0, w, n), r.uniform(0, h, n); I = np.zeros((2, h, w)) + 1e9; k = np.zeros((h, w), int)
@@ -45,11 +45,11 @@ def chips(h, w, seed, n, sx=1., sy=1.):
     g = r.normal(0, .5, (n, 2)); dx, dy = (x2 - X[k] + w / 2) % w - w / 2, (y2 - Y[k] + h / 2) % h - h / 2; return np.clip(r.uniform(-.75, .75, n)[k] + (g[k, 0] * dx + g[k, 1] * dy) / 40, -1.2, 1.2), I[1] - I[0]
 @paint
 def p_rock(h, w): # basalt that broke: big chipped faces, small ones in them, light on every upper edge
-    a, e = chips(h, w, 52, 90, 1, .8); b, e2 = chips(h, w, 57, 420); v = fbm(h, w, 130, 55, 4); g = ramp(.50 + .20 * a + .09 * b + .12 * v, ('#37323f', '#4d4757', '#625b6c', '#7a7180', '#988e98')); g = brush(g, [(44, 14, 40), (20, 7, 70)], 56, True, .5, .04, .8); hh = .55 * sm(0, 7, e) + .25 * sm(0, 4, e2) + .10 * a
+    a, e = chips(h, w, 52, 90, 1, .8); b, e2 = chips(h, w, 57, 420); v = fbm(h, w, 130, 55, 4); g = ramp(.50 + .20 * a + .09 * b + .12 * v, ('#35313b', '#4a4550', '#605963', '#7a7178', '#9d9290')); g = brush(g, [(44, 14, 40), (20, 7, 70)], 56, True, .5, .04, .8); hh = .55 * sm(0, 7, e) + .25 * sm(0, 4, e2) + .10 * a
     return calm(scars(carve(g, np.clip(hh + .15, 0, 1), dark='#15111b', lite='#cfc4c8', deep=.8), 57, 6, 150, 20), .2)
 @paint
 def p_plain(h, w): # one stone without joints, for everything that is a single block: hewn, worn
-    a, e = chips(h, w, 71, 60, .5, 1); v = fbm(h, w, 90, 72, 4, 2); g = ramp(.52 + .10 * a + .20 * v, ('#4e485a', '#635b6d', '#786f80', '#938996')); g = brush(g, [(50, 14, 45), (22, 7, 80)], 73, True, .1, .05, .5); return calm(scars(carve(g, .5 + .2 * a * sm(0, 6, e), dark='#2a2532', lite='#dcd0d2', deep=.6), 74, 5, 110, 40), .2)
+    a, e = chips(h, w, 71, 60, .5, 1); v = fbm(h, w, 90, 72, 4, 2); g = ramp(.52 + .10 * a + .20 * v, ('#4b4752', '#615b66', '#787079', '#978d90')); g = brush(g, [(50, 14, 45), (22, 7, 80)], 73, True, .1, .05, .5); return calm(scars(carve(g, .5 + .2 * a * sm(0, 6, e), dark='#2a2532', lite='#dcd0d2', deep=.6), 74, 5, 110, 40), .2)
 @paint
 def p_frieze(h, w): # a carved band: horned heads without a mouth between two flames
     g = flat(h, w, 141, ('#5f576b', '#776d80', '#91869a'), 80, 1.6); s, c = Sign(w, h), Sign(w, h); n = 8; u = w / n
@@ -116,7 +116,14 @@ def cloak(h, w, seed, base, dark, ink):
 @paint
 def p_banner(h, w): return cloak(h, w, 181, '#94262a', '#5d131d', '#d0a35c')
 @paint
-def p_bannerb(h, w): return cloak(h, w, 186, '#3b3450', '#242036', '#b9a58c')
+def p_mask(h, w): # the face nobody looked under: white, two slits, a crack that burns green
+    y, x = xy(h, w); g = flat(h, w, 241, ('#a59c98', '#cfc6bc', '#ece4d6'), 70, 1); u, v = (x / w - .5) * 2, y / h; s = Sign(w, h); [s.poly([(w * (.5 + f * .09), h * .47), (w * (.5 + f * .33), h * .40), (w * (.5 + f * .30), h * .47), (w * (.5 + f * .12), h * .52)]) for f in (-1, 1)]; m = s.get(.7); g = g * (1.02 - .28 * np.abs(u) ** 2.5 - .12 * v)[..., None]; g = mix(g, hexc('#17131c'), m); c = Sign(w, h); c.line([(w * .66, 0), (w * .60, h * .14), (w * .69, h * .26), (w * .63, h * .38)], 4, taper=True); c.line([(w * .32, h * .55), (w * .30, h * .74), (w * .33, h * .88)], 3, taper=True); return calm(mix(g, hexc('#3b4a3e'), c.get(.6)), .3)
+@paint
+def p_brick(h, w): # burnt bricks of the kiln, round and round
+    r = np.random.default_rng(251); n, m = 6, 4; y, x = xy(h, w); y2, x2 = y + fbm(h, w, 40, 252, 3) * 1.6, x + fbm(h, w, 40, 253, 3) * 1.6; c = np.floor(y2 / (h / n)).astype(int) % n; fy = y2 % (h / n); u = (x2 + (c % 2) * w / m / 2) % w; b = np.floor(u / (w / m)).astype(int) % m; fx = u % (w / m); d = np.minimum(np.minimum(fx, w / m - fx), np.minimum(fy, h / n - fy)); T = np.array([hexc(q) for q in ('#9a5140', '#b0624a', '#7f4238', '#c27a58', '#6a3a36', '#a85a42')]); t = T[r.integers(0, 6, (n, m))[c, b]] * (1 + .12 * fbm(h, w, 30, 254, 3))[..., None]; up = sm(1, 5, d); return calm(carve(mix(hexc('#2a1a1c') * np.ones((h, w, 3)), brush(t, [(18, 7, 80)], 255), up), up, dark='#1a0f12', lite='#f0c09a', deep=.8), .42)
+@paint
+def p_pale(h, w): # corpse light: green that shines by itself where green - red > 0.35
+    y, x = xy(h, w); q = np.hypot((x / w - .5) * 2, (y / h - .5) * 2); return ramp(1 - q * .8, ('#2e9a62', '#5fe08e', '#93f7ad', '#97f9b2'))
 @paint
 def p_sigil(h, w): # the great sign in the floor of a court: dull bronze in dark stone, calm enough to fight on
     q, a = polar(h); g = flat(h, w, 191, ('#625b6e', '#6d6578', '#797082'), 100, 1); s = Sign(w, h); c = w / 2; R = w / 2; at = lambda k, t: (c + R * k * math.sin(t), c - R * k * math.cos(t)); ring = lambda k, d: s.line([at(k, t) for t in np.linspace(0, 6.2832, 120)], d); ring(.95, 9); ring(.70, 6); ring(.30, 6)
