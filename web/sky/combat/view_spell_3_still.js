@@ -4,7 +4,7 @@ import './view_spell_3_marks.js';
 import { clamp, smooth, mix, noise } from './spell_kit.js';
 import { createSkin } from './view_spell_3_rim.js';
 const { sin, cos, PI, min, max, random } = Math, TAU = PI * 2;
-const BLUE = 0x2f95ff, GLASS = 0xe6f7ff;
+const BLUE = 0xf09a14, GLASS = 0xfff4c8;
 
 export function ward(kit) {
   const { V, style } = kit, A = V(), B = V(), C = V(), P = Array.from({ length: 21 }, V), skin = createSkin(kit.scene, 'spell-ward'), one = new T.Matrix4();
@@ -23,14 +23,14 @@ export function ward(kit) {
       if (!on && kit.H?.ward) { on = true; t = 9; } if (on && !kit.H?.ward) on = false; t += dt; flash = max(0, flash - dt * 6); const a = kit.H?.action, wind = a?.skill === 23 && a.t < a.contact ? clamp(a.t / a.contact) : 0;
       k = on || wind ? min(1, max(k, wind * .5) + dt * 7) : max(0, k - dt * 5); const p = kit.p, seen = k > .01 && kit.hidden <= 0; wear(); skin.mesh.visible = seen && !!skin.of; const breath = .5 + .5 * sin(kit.age * 2.2);
       U.base.value = p.y; U.tall.value = 1.72; U.time.value = kit.age; U.fill.value = k >= 1 ? 2.5 : k * 1.08; U.soft.value = .04; U.line.value = k < 1 ? 1.4 : 0; U.strength.value = (k < 1 ? .9 : .42 + .1 * rank + .08 * breath) * (1 + flash); U.cover.value = .05; U.hit.value = flash * 2.2; U.from.value.set(sin(side), .12, cos(side)).normalize();
-      if (seen) { style(0x1f7fe0, 0x8fd0ff, .3 * k, .2); kit.flat('glow', p.x, p.y, p.z, .85); style(0x2f95ff, GLASS, .6 * k, .3); kit.flat('ring', p.x, p.y, p.z, .56 + .03 * breath, 0, .05); if (rank > 1) { style(BLUE, GLASS, .5 * k, .5); kit.flat('ring', p.x, p.y, p.z, .7 + .03 * breath, 0, .05); }
+      if (seen) { style(0xe08a10, 0xffe08a, .3 * k, .2); kit.flat('glow', p.x, p.y, p.z, .85); style(0xf09a14, GLASS, .6 * k, .3); kit.flat('ring', p.x, p.y, p.z, .56 + .03 * breath, 0, .05); if (rank > 1) { style(BLUE, GLASS, .5 * k, .5); kit.flat('ring', p.x, p.y, p.z, .7 + .03 * breath, 0, .05); }
         if (t < .3) { const u = smooth(t / .22); thread(t * 9, 0, 1.75 * u, .62, .1, 1 - clamp((t - .16) / .14)); thread(t * 9 + PI, 0, 1.75 * u, .62, .1, 1 - clamp((t - .16) / .14)); } // the line that draws itself, from your feet up
         for (let j = 0; j < (rank > 2 ? 2 : 1); j++) { const u = (kit.age * .42 + j * .5) % 1, y = mix(-.1, 1.5, u); thread(kit.age * 1.6 + j * PI, y, y + .32, .52 + .05 * j, .05 + .008 * rank, .95 * k * sin(u * PI)); } // and then one that keeps going round
         if (rank > 3) for (let i = 0; i < 9; i++) { const q = i / 9 * TAU + kit.age * .35, l = .34 + .05 * sin(kit.age * 2 + i); A.set(p.x + sin(q) * .58, p.y + .05, p.z + cos(q) * .58); B.set(p.x + sin(q) * .8, p.y + .05 + l, p.z + cos(q) * .8); style(BLUE, 0xffffff, .8 * k, .5); kit.beam('petal3', A, B, .2, .2); } // a flower of light round your feet
       }
       for (const w of panes) { w.t += dt; const u = w.t / .24, o = (1 - u) ** 1.2, r = .72 * w.big * (.7 + .3 * smooth(u * 4)), m = 5; // a curved pane between you and who struck
         for (let i = 0; i < m; i++) { const q = v => w.yaw + (v / m - .5) * 1.7, s = (v, y, out) => out.set(p.x + sin(q(v)) * .78, p.y + .95 + y * r * 1.15, p.z + cos(q(v)) * .78); style(BLUE, 0xffffff, w.k * o, .5, u * .25); kit.quad('pane', s(i, -1, A), s(i + 1, -1, B), s(i + 1, 1, C), s(i, 1, D), 0, 1, 1, 1, i / m, (i + 1) / m); }
-        kit.light(0x8fd2ff, 1.3 * o, A.set(p.x + sin(w.yaw) * 1.1, p.y + 1.2, p.z + cos(w.yaw) * 1.1)); }
+        kit.light(0xffe08a, 1.3 * o, A.set(p.x + sin(w.yaw) * 1.1, p.y + 1.2, p.z + cos(w.yaw) * 1.1)); }
       panes = panes.filter(w => w.t < .24);
     },
     clear() { on = false; k = 0; panes = []; flash = 0; skin.mesh.visible = false; skin.on(null); own = null; },

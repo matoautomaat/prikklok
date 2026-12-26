@@ -1,5 +1,6 @@
 // 50 Returning Shield · 51 Whirl · 52 Long Blue Blade · 54 Twin Star in the picture. When and where: rt_does_two.js;
 // tools and marks: spell_kit.js; see-through doubles: spell_doubles.js.
+import { createBurst } from './spell_burst.js'; // LOOK
 import { paint } from './own_paint.js';
 import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
 import { clamp, smooth, mix, noise } from './spell_kit.js';
@@ -68,7 +69,7 @@ function blade() {
 
 export default { ids: [50, 51, 52, 54], make(kit) {
   const V = kit.V, a = V(), b = V(), c = V(), d = V(), grip = V(), tip = V(), Y = V(0, 1, 0), doubles = createDoubles(kit, 1), path = Array.from({ length: 24 }, V);
-  const tips = [], pool = [], sweep = []; let rings = [], thrown = null, plate = null, spin = 0, big = null, long = 0, melt = 0, orb = 0, burst = null, caught = 0, own = null;
+  const show = createBurst(kit), tips = [], pool = [], sweep = []; let cut = 0, rings = [], thrown = null, plate = null, spin = 0, big = null, long = 0, melt = 0, orb = 0, burst = null, caught = 0, own = null;
   const mark = (x, y, z, r, edge, core, life = .7) => rings.push({ id: kit.now, x, y, z, r, edge, core, life, t: 0 });
   const put = (l, p, most) => { l.unshift((pool.pop() || V()).copy(p)); while (l.length > most) pool.push(l.pop()); }, empty = l => { while (l.length) pool.push(l.pop()); };
   const sparks = (p, n, v, edge, core, cell = 'dot', size = .14) => { for (let i = 0; i < n; i++) { const q = i * 2.399; kit.fly({ cell, at: p, v: b.set(sin(q) * v, 1 + noise(i) * v, cos(q) * v), life: .45 + .2 * noise(i + 2), size, to: .03, edge, core, add: .6, g: 7, long: cell === 'dot' ? .05 : 0 }); } };
@@ -106,7 +107,7 @@ export default { ids: [50, 51, 52, 54], make(kit) {
     big.visible = true; big.matrix.makeRotationFromQuaternion(kit.weapon.getWorldQuaternion(kit.q52 ||= new T.Quaternion())); big.matrix.setPosition(grip); big.matrixWorldNeedsUpdate = true; const u = big.material.uniforms; u.grow.value = smooth(long) * 1.02; u.melt.value = melt; u.time.value = kit.age;
     a.copy(tip).sub(grip).normalize(); b.copy(grip).addScaledVector(a, 3.2 * smooth(long) * (1 - melt));
     kit.style(0x1c6cf0, 0xc8f0ff, .4 * (1 - melt), .8).beam('glow', grip, b, .9, .7); if (long < 1 || melt > 0) { kit.style(0x3a9cff, 0xffffff, .9, .6).board('star', b, .9, undefined, kit.age * 3); if (noise(kit.age * 71) > .4) kit.fly({ cell: 'dot', at: b, v: c.set(noise(kit.age) - .5, 1.2, noise(kit.age * 3) - .5), life: .6, size: .13, to: .02, edge: 0x3a9cff, core: 0xffffff, add: .7 }); }
-    const s = act?.kind === 'swing'; if (s) { put(sweep, b, 13); kit.style(0x1c6cf0, 0xe8fbff, .9 * (1 - melt), .5).ribbon('silk', sweep, sweep.length, v => 2 * (1 - v * .7), v => 1 - v); } else if (act?.skill !== 51) empty(sweep);
+    const s = act?.kind === 'swing'; if (s) { put(sweep, b, 13); kit.style(0x1c6cf0, 0xe8fbff, .9 * (1 - melt), .5).ribbon('silk', sweep, sweep.length, v => 2 * (1 - v * .7), v => 1 - v); cut += dt; if (kit.art && cut > .03 && sweep.length > 2) { cut = 0; const w = c.copy(sweep[0]).sub(sweep[2]).multiplyScalar(5).clampLength(0, 6); kit.art.throw('drop', b, { x: w.x + noise(kit.age) - .5, y: w.y + 1.4, z: w.z + noise(kit.age * 7) - .5 }, show.el(52), .06, .17, .42, { g: 9, drag: 1.4 }); } } else if (act?.skill !== 51) empty(sweep);
   }
   // ---- 54
   function star(act, t, dt) {
@@ -124,11 +125,11 @@ export default { ids: [50, 51, 52, 54], make(kit) {
       const s = ev.stage, y = kit.ground(ev.at.x, ev.at.z, ev.at.y), e = ev.targets?.length ? kit.byId(ev.targets[0]) : null;
       if (ev.skill === 50) { if (s === 'pulse') { if (e) kit.chest(d, e); else d.set(ev.at.x, ev.at.y + .8, ev.at.z); kit.fly({ cell: 'star', at: d, life: .2, size: 1.2, to: 1.7, edge: 0xffb040, core: 0xffffff, add: .7 }); sparks(d, kit.low ? 5 : 9, 3.4, 0xffa830, 0xffffff); mark(ev.at.x, y, ev.at.z, 1.1, 0xe09028, 0xfff2c8, .4); } if (s === 'land') caught = .2; }
       if (ev.skill === 51) { if (ev.reach) kit.reach51 = ev.reach; if (s === 'peak') mark(ev.at.x, y, ev.at.z, ev.reach * 1.15, 0x24b8a0, 0xf4fffa, .7); if (s === 'pulse' || s === 'peak') for (const id of ev.targets) { const q = kit.byId(id); if (q) { kit.chest(d, q); kit.fly({ cell: 'star', at: d, life: .16, size: .9, to: 1.3, edge: 0x48c8b0, core: 0xffffff, add: .6 }); } } }
-      if (ev.skill === 52 && s === 'start') { mark(ev.at.x, y, ev.at.z, 2.4, 0x1c6cf0, 0xe8fbff, .8); long = .001; melt = 0; }
+      if (ev.skill === 52 && s === 'start') { show.open(52, ev.at, 2.3, { h: 2.7, life: 2.2, bits: 8 }); if (kit.art) for (let i = 0; i < 12; i++) { const q = i * TAU / 12; kit.art.throw('drop', { x: ev.at.x + sin(q) * .8, y: y + .15, z: ev.at.z + cos(q) * .8 }, { x: sin(q) * 2.6, y: 3.2 + noise(i) * 1.6, z: cos(q) * 2.6 }, show.el(52), .075, .24, .6, { g: 8, drag: .6, wait: .05 }); } long = .001; melt = 0; }
       if (ev.skill === 54 && s === 'peak') { burst = { x: ev.at.x, y, z: ev.at.z, r: ev.radius, t: 0 }; mark(ev.at.x, y, ev.at.z, ev.radius, 0xff9a20, 0xffffff, .9); d.set(ev.at.x, y + .9, ev.at.z); sparks(d, kit.low ? 9 : 16, 5, 0xffa830, 0xffffff, 'star', .26); if (!kit.reduced) kit.cam?.kick?.(18); }
     },
-    step(F, dt, H) { if (!big && F.stats.skills?.includes(52)) forge(); if (F.stats.skills?.includes(54)) doubles.warm(); const act = H.action, t = act ? act.t : 0; kit.as(50); shield(F, dt); kit.as(51); if (act?.skill === 51) whirl(act, t); else if (act?.kind !== 'swing') empty(sweep); kit.as(52); edge(F, act, dt); kit.as(54); star(act, t, dt); ground(dt); kit.as(54); doubles.step(dt); },
-    clear() { rings = []; burst = null; long = melt = caught = 0; empty(tips); empty(sweep); if (plate) plate.visible = false; if (big) big.visible = false; doubles.clear(); },
+    step(F, dt, H) { show.step(dt); if (!big && F.stats.skills?.includes(52)) forge(); if (F.stats.skills?.includes(54)) doubles.warm(); const act = H.action, t = act ? act.t : 0; kit.as(50); shield(F, dt); kit.as(51); if (act?.skill === 51) whirl(act, t); else if (act?.kind !== 'swing') empty(sweep); kit.as(52); edge(F, act, dt); kit.as(54); star(act, t, dt); ground(dt); kit.as(54); doubles.step(dt); },
+    clear() { show.clear(); rings = []; burst = null; long = melt = caught = 0; empty(tips); empty(sweep); if (plate) plate.visible = false; if (big) big.visible = false; doubles.clear(); },
     dispose() { if (plate) disposeMesh(plate); if (big) { big.removeFromParent(); big.geometry.dispose(); big.material.dispose(); } doubles.dispose(); },
   };
 } };
