@@ -11,5 +11,6 @@ export const LAID = [
   ['cave', 'cave_cliffs', 284, -86, 0, 'basalt', 30], ['bench', 'bench_cliffs', 274, -118, PI / 2, 'moss', 30], ['wreck', 'wreck_shore', 287, -62, 0, 'sand', 30],
   ['den', 'den_cliffs', 287, -120, 0, 'basalt', 30], // on the shore below the cliffs: where else would they land
   ['flock', 'flock_reef', 168, -58, 0, 'moss', 26], ['bench', 'bench_lamp', 66, -96, -PI / 2, 'moss', 27], ['spring', 'spring_heath', 132, -122, 0, 'basalt', 28],
+  ['shrine', 'shrine_ebb', 270, 28, -2.2, 'basalt', 28, .9], ['cave', 'cave_ebb', 246, 60, 2.5, 'moss', 28, .95], // on the Ebb Rocks: when the sea is out, or with the glider
 ];
 export const layFinds = (K, C) => { for (const [kind, id, x, z, yaw, hue, level, size = 1] of LAID) lay(K, C, kind, { id: 'sk_' + id, x, z, yaw, hue, level, size }); };

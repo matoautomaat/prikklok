@@ -15,13 +15,13 @@ const ground = (lawnBlobs, [x, z], f) => { for (const [a, b, r] of lawnBlobs) c(
 const sea = (dx, dz) => { const l = []; for (let x = -92; x <= -30; x += 4) l.push([x + dx, shoreOf(x) + dz]); out.push(`<polygon points="${[...l, [-30 + dx, 87 + dz], [-92 + dx, 87 + dz]].map(q => q.join()).join(' ')}" fill="#7fc3cf"/>`); };
 // after
 ground(lawn(T.size), [T.x, T.z], '#cbd39c'); for (const [a, b, r] of BLOBS) c(a, b, r, '#efe0b4'); sea(0, 0);
-const TINT = { sk_wharf: '#d9c08a', sk_salt: '#b9c98b', sk_beach: '#f1dfae', sk_dunes: '#ecd59c', sk_pines: '#7f9c78', sk_snow: '#f4f8fd', sk_rime: '#cfe2ec', sk_shore: '#a59a86', sk_stones: '#8f8f93', sk_cliffs: '#b8b3a2', sk_pools: '#9fc6c0', sk_lamp: '#b79bb0' };
+const TINT = { sk_wharf: '#d9c08a', sk_salt: '#b9c98b', sk_beach: '#f1dfae', sk_dunes: '#ecd59c', sk_pines: '#7f9c78', sk_snow: '#f4f8fd', sk_rime: '#cfe2ec', sk_shore: '#a59a86', sk_stones: '#8f8f93', sk_cliffs: '#b8b3a2', sk_pools: '#9fc6c0', sk_lamp: '#b79bb0', sk_ebb: '#9ec4a4' };
 out.push('<g filter="url(#soft)">'); for (const [k, x, z, r] of P.REGIONS) c(x, z, r * .95, TINT[k], .85); out.push('</g>');
 for (const w of P.WALLS) { line(w.pts, '#4d5146', w.w + 2); line(w.pts, '#7f8a66', w.w - 2); } // the ridges
 for (const l of [...Object.values(P.WAYS), ...Object.values(P.SPOKES)]) { line(l, '#7d6a42', 4.4, 'opacity=".5"'); line(l, '#fbeec4', 3); }
 for (const [k, , x, z] of F.LAID) c(x, z, 2.6, '#c65f3f', 1, 'stroke="#fff" stroke-width=".8"');
 for (const [n, x, z] of P.MAIN) c(x, z, 5, '#2c5f73', 1, 'stroke="#fff" stroke-width="1.4"');
-const names = { sk_wharf: 'Ebbstone Wharf', sk_salt: 'Saltgrass', sk_beach: 'Coral Beach', sk_dunes: 'Wreck Dunes', sk_pines: 'Hush Pines', sk_snow: 'Snow headland', sk_rime: 'Rime Flats', sk_shore: 'Sleeping Shore', sk_stones: 'Basalt Field', sk_cliffs: 'Gull Cliffs', sk_pools: 'Tide-pool Maze', sk_lamp: 'Lamp Hill' };
+const names = { sk_wharf: 'Ebbstone Wharf', sk_salt: 'Saltgrass', sk_beach: 'Coral Beach', sk_dunes: 'Wreck Dunes', sk_pines: 'Hush Pines', sk_snow: 'Snow headland', sk_rime: 'Rime Flats', sk_shore: 'Sleeping Shore', sk_stones: 'Basalt Field', sk_cliffs: 'Gull Cliffs', sk_pools: 'Tide-pool Maze', sk_lamp: 'Lamp Hill', sk_ebb: 'Ebb Rocks' };
 for (const [k, x, z] of P.REGIONS) text(x, z + (k === 'sk_beach' ? 14 : k === 'sk_wharf' ? 22 : k === 'sk_snow' ? -26 : 12), names[k], 9);
 const mid = l => l[l.length >> 1], tm = times(); for (const k in P.WAYS) { const [x, z] = mid(P.WAYS[k]); text(x, z - 7, `${tm[k][0]} m, ${tm[k][1]} s`, 7, '#7a2f1c'); } text(80, -148, `up ${tm.climb[1]} s`, 7, '#7a2f1c');
 // before, on the same scale

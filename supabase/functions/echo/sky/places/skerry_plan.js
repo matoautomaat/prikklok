@@ -11,8 +11,11 @@ export const LAMP = { x: 80, z: -100, r: 46, h: 13 }; // the hill in the middle,
 // what you travel through: [key, x, z, r]. The nearest one tells its name, and gives light, sound and animals
 export const REGIONS = [
   ['sk_wharf', 170, 26, 46], ['sk_salt', 72, 8, 50], ['sk_beach', -60, 55, 40], ['sk_dunes', -98, -32, 52], ['sk_pines', -86, -122, 48], ['sk_snow', -83, -206, 44], ['sk_rime', 22, -214, 54],
-  ['sk_shore', 205, -190, 44], ['sk_stones', 142, -192, 34], ['sk_cliffs', 262, -108, 48], ['sk_pools', 226, -26, 44], ['sk_lamp', 80, -100, 52],
+  ['sk_shore', 205, -190, 44], ['sk_stones', 142, -192, 34], ['sk_cliffs', 262, -108, 48], ['sk_pools', 226, -26, 44], ['sk_lamp', 80, -100, 52], ['sk_ebb', 262, 46, 30],
 ];
+// the Ebb Rocks before the coast: two rocks and three low ways. The sea lies over the ways and draws back, again and again (echo/skerry/tide.js); with the glider you are
+// there any time. rocks: [x, z, r]. ways: from the shore out, or from rock to rock. low, high: how the sea stands; floor: the ways
+export const EBB = { rocks: [[270, 28, 14], [246, 60, 14]], ways: [[[238, 9], [248, 10.5], [256, 18], [263, 24]], [[219, 27], [225, 36], [233, 46], [240, 54]], [[266, 36], [262, 44], [254, 51], [250, 55]]], floor: -1.3, low: -1.75, high: -.3 };
 // the great round. From one main place to the next; every way bends, so what comes next is seen late
 export const WAYS = {
   salt: [[170, 34], [160, 21], [143, 15], [128, 1], [121, -18], [106, -36], [88, -39], [77, -27], [71, -11], [66, 3], [56, 11], [46, 3], [42, -12], [35, -26], [24, -29], [15, -18], [9, 0], [5, 20], [2, 33], [-8, 38], [-24, 41], [-41, 45], [-60, 43]],

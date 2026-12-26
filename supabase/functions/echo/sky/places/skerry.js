@@ -8,8 +8,8 @@ import { harbour } from './harbour.js';
 import { beads } from './big.js';
 import { HUMP, HUMPS } from '../combat/rt_skerrok.js';
 import { BEACH_TEXTS, dig, layBeach, widen } from './skerry_beach.js'; // Coral Beach, in the south-west
-import { LAMP, MOVE, REGIONS, SKIN, SPOKES, TURTLE, WALLS, WAYS, moved } from './skerry_plan.js';
-import { FIELDS, LAGOON, POOLS, SEA, TONES, heightOf, toneAt } from './skerry_ground.js';
+import { EBB, LAMP, MOVE, REGIONS, SKIN, SPOKES, TURTLE, WALLS, WAYS, moved } from './skerry_plan.js';
+import { FIELDS, LAGOON, POOLS, SEA, TONES, ebbAt, heightOf, toneAt } from './skerry_ground.js';
 import { layFinds } from './skerry_discover.js';
 import { layBay, wet as inBay } from './skerry_bay.js'; // the round water of the Rime Flats, in the north-west
 import { GIANT } from '../echo/rules/giants.js';
@@ -23,7 +23,8 @@ export const ROCKS = HUMPS.map(([x, z]) => ({ x: DEN.x + x, z: DEN.z + z, r: HUM
 // columns of basalt: [x, z, half width of the group, how high, how many]
 export const STACKS = [...moved('den', [[-15.5, -14.5, 2.6, 7.2, 9], [-17, .6, 2, 4.6, 6], [-23, -23, 3.4, 9, 11], [27, -14.5, 2.2, 5.6, 7], [31.5, -22, 3, 8.4, 10], [-28, -38, 3, 7, 9], [40, 6, 3, 8, 10]]),
   [118, -196, 3, 5.4, 9], [126, -200, 3.4, 9.4, 12], [130, -170, 3, 7.4, 10], [144, -190, 3, 8.4, 10], [152, -170, 2.6, 6.2, 8], [148, -206, 3.2, 10, 12], [164, -198, 3, 8, 10], [168, -168, 2.6, 6.6, 8], [118, -218, 2.6, 5, 7], [100, -200, 2, 3.4, 6], // the Basalt Field
-  [216, -138, 2.6, 6, 8], [232, -162, 3, 7.4, 9], [250, -160, 2.6, 5.4, 8], [200, 4, 1.8, 2.6, 5], [236, -26, 2, 3.6, 7], [252, -18, 2.6, 4.4, 7], [190, -2, 2, 2.4, 5], [220, -28, 1.8, 2.6, 5], [180, -48, 2.4, 3.4, 6], [164, -2, 2, 2.4, 5]];
+  [216, -138, 2.6, 6, 8], [232, -162, 3, 7.4, 9], [250, -160, 2.6, 5.4, 8], [200, 4, 1.8, 2.6, 5], [236, -26, 2, 3.6, 7], [252, -18, 2.6, 4.4, 7], [190, -2, 2, 2.4, 5], [220, -28, 1.8, 2.6, 5], [180, -48, 2.4, 3.4, 6], [164, -2, 2, 2.4, 5],
+  [281, 34, 2.2, 5.2, 7], [276, 17.5, 1.7, 3.2, 5], [236, 68, 2.2, 5.8, 7], [254, 70.5, 1.7, 3, 5]]; // and on the Ebb Rocks
 export const PRINTS = [[126, -181], [131.4, -178.4], [136.8, -177], [142.6, -179.4], [148.4, -183]]; // where it once walked: five feet deep in the sand of the Basalt Field
 export const HUTS = [[150, 30, .5], [143, 39, .2], [192, 30, -.4], [200, 18, -.9], [186, 41, -.1], [156, 8, 1.2]]; // the fishing huts: x, z, yaw (the door looks that way: 0 is +z)
 export const HOUSE = { x: LAMP.x, z: LAMP.z, r: 3.1, h: 24 }; // the lighthouse
@@ -48,7 +49,7 @@ export function makeCourse({ level = 2 } = {}) {
   const K = createKit({ seed: 57 + (.5 - level) / 7919, level }), { C } = K, none = { look: 'none' };
   Object.assign(C, { seed: WORLD, open: true, live: ['./echo/skerry.js', 'createSkerry'], texts: TEXTS, homes: [], finds: [], stones: [], perches: [], spots: [], wonders: [], trails: [], guards: [], cats: [], treasures: [] });
   // ---- the ground: one lawn as wide as the turtle, and Coral Beach beside it; the three humps of the giant are the only hills of the kit, all else is heightOf
-  const g = K.land({ x: 0, y: 0, z: 0, blobs: widen([...lawn(TURTLE.size).map(([x, z, r]) => [x + TURTLE.x, z + TURTLE.z, r]), [-86, 24, 19], [-102, 10, 18], [-68, 26, 16]]), h: 7, ragged: .5, hills: ROCKS.map(q => [q.x, q.z, q.r, HUMP.h]) }); g.area = 'sk_wharf';
+  const g = K.land({ x: 0, y: 0, z: 0, blobs: widen([...lawn(TURTLE.size).map(([x, z, r]) => [x + TURTLE.x, z + TURTLE.z, r]), [-86, 24, 19], [-102, 10, 18], [-68, 26, 16], ...EBB.rocks, ...EBB.ways.flatMap(w => beads(w, 2.4).map(([x, z]) => [x, z, 2.7]))]), h: 7, ragged: .5, hills: ROCKS.map(q => [q.x, q.z, q.r, HUMP.h]) }); g.area = 'sk_wharf';
   C.big = { key: 'skerry', size: TURTLE.size }; g.vast = true; // near and far form for each piece of 24 m (nature.js)
   { const humps = g.top; g.top = (x, z) => (x > DEN.x - 20 && x < DEN.x + 20 && z > DEN.z - 20 && z < DEN.z + 20 ? humps(x, z) : 0) + heightOf(x, z); } dig(g);
   const at = (x, z) => g.top(x, z); C.ground = at; Object.assign(C, { toneAt, tones: TONES, fields: FIELDS });
@@ -58,7 +59,7 @@ export function makeCourse({ level = 2 } = {}) {
   C.shore = [{ x: 0, y: 0, z: 0, blobs: [[DEN.x, DEN.z, 16.5], [DEN.x - 9, DEN.z - 5, 13], [DEN.x + 9, DEN.z - 5, 13], [DEN.x - 5, DEN.z + 8, 10], [DEN.x + 7, DEN.z + 7, 11], // sand without grass: where the sea was,
     [160, 38, 9], [178, 40, 9], [168, 24, 7], [192, 34, 8], // by the boats,
     [-90, 22, 15], [-72, 10, 13], [-88, -8, 17], [-112, -8, 15], [-124, -30, 19], [-104, -34, 16], [-84, -30, 15], [-70, -20, 13], [-108, -54, 15], [-88, -52, 13], [-68, -42, 12], // in the dunes,
-    [292, -128, 9], [290, -114, 9], [291, -100, 9], [290, -86, 9], [289, -72, 8], [286, -58, 8], [284, -142, 7]] }]; // and at the foot of the cliffs
+    [292, -128, 9], [290, -114, 9], [291, -100, 9], [290, -86, 9], [289, -72, 8], [286, -58, 8], [284, -142, 7], ...EBB.ways.flatMap(w => w.map(([x, z]) => [x, z, 4]))] }]; // and at the foot of the cliffs
   for (const l of Object.values(WAYS)) K.path(3.4, ...l); K.path(2.6, ...SPOKES.lampSouth); K.path(2.6, ...SPOKES.lampWest); K.path(2.6, ...SPOKES.lampNorth); K.path(2.6, ...SPOKES.lampEast); K.path(2.4, ...SPOKES.ring); K.path(2.2, ...SPOKES.climb);
   // ---- what stands in the way
   const post = (x, z, r, h, name) => K.cyl(x, at(x, z) + h, z, r, { ...none, h: h + .4, name });
@@ -76,12 +77,14 @@ export function makeCourse({ level = 2 } = {}) {
   post(HOUSE.x, HOUSE.z, HOUSE.r, HOUSE.h, 'lighthouse');
   { const { x0, z0, x1, z1, w, y } = WALK, l = hypot(x1 - x0, z1 - z0); K.box((x0 + x1) / 2, y, (z0 + z1) / 2, w, l / 2, { ...none, yaw: atan2(x1 - x0, z1 - z0), h: .3, name: 'planks' }); }
 
-  layBeach(K, C, at); { const sea = C.bay; C.bay = (x, z) => sea(x, z) || inBay(x, z); } // two seas: the beach and the bay of the ice palace
+  // the surf before the two ways to the Ebb Rocks: it stands in your way only while the sea is in and you are not out there (echo/skerry/tide.js)
+  C.surf = EBB.ways.slice(0, 2).map(w => { const [a, b] = w[1], [c, d] = w[2], yaw = atan2(c - a, d - b); return Object.assign(K.box(a, 3.2, b, 4, .5, { h: 6, yaw, turns: true, look: 'none', name: 'surf' }), { gone: true }); });
+  layBeach(K, C, at); { const sea = C.bay; C.bay = (x, z) => sea(x, z) || inBay(x, z) || ebbAt(x, z)?.way > .3 && at(x, z) < -.6; } // two seas: the beach and the bay of the ice palace
 
   // ---- where you begin, and where you stand again after a fall
   C.start = { x: 0, z: 40 }; { const H = harbour(C, 'skerry'); /* a signpost looks at where you start: worked out in the old numbers, then moved as a whole */ for (const q of [H, H.gate, H.ship, ...H.signs]) { q.x += WX; q.z += WZ; } for (const q of [H, H.gate, H.ship]) q.z += 2; } C.start = { x: WX, y: 0, z: 40 + WZ, yaw: PI }; C.jetty = { x: WX, y: 0, z: 52 + WZ, yaw: 0 }; turtle(C, { ...TURTLE, rim: .43 }); // a low rim: the land looks out over it
   for (const [x, z] of [[WX, 40 + WZ], [88, -39], [35, -26], [-24, 41], [-117, -32], [-102, -95], [-65, -152], [-10, -188], [61, -226], [112, -180], [174, -180], [240, -152], [268, -88], [219, 10], [80, -61.5]]) K.checkpoint({ x, y: at(x, z), z, hx: 3, hz: 3 });
-  const MOOD = { sk_wharf: 'meadow', sk_salt: 'salt', sk_beach: 'meadow', sk_dunes: 'dune', sk_pines: 'pine', sk_snow: 'snow', sk_rime: 'rime', sk_shore: 'basalt', sk_stones: 'basalt', sk_cliffs: 'windy', sk_pools: 'mist', sk_lamp: 'heath' };
+  const MOOD = { sk_wharf: 'meadow', sk_salt: 'salt', sk_beach: 'meadow', sk_dunes: 'dune', sk_pines: 'pine', sk_snow: 'snow', sk_rime: 'rime', sk_shore: 'basalt', sk_stones: 'basalt', sk_cliffs: 'windy', sk_pools: 'mist', sk_lamp: 'heath', sk_ebb: 'windy' };
   // old saves (places/big.js, settle): who stood on a piece of the old coast stands on the same piece again
   C.edition = WORLD; C.moved = [['wharf', 0, 40, 26], ['den', 6, -23, 24], ['snow', -54, -40, 22], ['sea', -57, 18, 14], ['beach', -60, 55, 32]].map(([key, x, z, r]) => ({ key, from: [x, z], r, to: moved(key, [[x, z]])[0] }));
   C.areas = REGIONS.map(([key, x, z, r]) => ({ key, x, y: at(x, z), z, r, mood: MOOD[key], name: 'area_' + key }));
@@ -108,7 +111,8 @@ export function makeCourse({ level = 2 } = {}) {
 export const TEXTS = {
   ...BEACH_TEXTS,
   'area.sk_wharf': ['Ebbstone Wharf', '退潮码头'], 'area.sk_pools': ['Tide-pool Maze', '潮池迷宫'], 'area.sk_stones': ['Basalt Field', '玄武石林'], 'area.sk_shore': ['Sleeping Shore', '沉睡海岸'], 'area.sk_rime': ['Rime Flats', '霜滩'],
-  'area.sk_salt': ['Saltgrass', '盐草滩'], 'area.sk_dunes': ['Wreck Dunes', '沉船沙丘'], 'area.sk_pines': ['Hush Pines', '静松林'], 'area.sk_snow': ['Snow Headland', '雪岬'], 'area.sk_cliffs': ['Gull Cliffs', '鸥崖'], 'area.sk_lamp': ['Lamp Hill', '灯塔山'],
+  'area.sk_salt': ['Saltgrass', '盐草滩'], 'area.sk_dunes': ['Wreck Dunes', '沉船沙丘'], 'area.sk_pines': ['Hush Pines', '静松林'], 'area.sk_snow': ['Snow Headland', '雪岬'], 'area.sk_cliffs': ['Gull Cliffs', '鸥崖'], 'area.sk_lamp': ['Lamp Hill', '灯塔山'], 'area.sk_ebb': ['Ebb Rocks', '落潮礁'],
+  'sk.ebb': ['The sea draws back. A path lies bare.', '海水退去，露出一条小路。'], 'sk.flood': ['The path is under water. The sea will draw back.', '小路被海水淹没了，等潮水退去吧。'],
   'sk.prints': ['Five deep pits in the sand. No, footprints.', '沙地上五个深坑……不，是脚印。'], 'sk.breath': ['The shore is breathing', '海岸在呼吸'],
   'sk.talk': ['Talk', '聊聊'], 'sk.crewname': ['Net mender', '补网人'], 'sk.crew': ['The sea went out three days ago. It has not come back.', '海水三天前退了，一直没回来。'], 'sk.crew2': ['That row of rocks was not there last year.', '那排石头去年还没有呢。'],
   'sk.won': ['The sea comes back to the coast. Tide core: +{n} dust', '海水回到岸边了。潮心：+{n} 星尘'], 'sk.later': ['Not counted yet. It is waiting for the connection.', '还没有记录，正在等待网络。'],

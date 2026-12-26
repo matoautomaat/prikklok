@@ -241,5 +241,7 @@ export const LANDS = {
     { id: 'sk_cave_cliffs', kind: 'cave', level: 30 },
     { id: 'sk_wreck_shore', kind: 'wreck', level: 30 },
     { id: 'sk_den_cliffs', kind: 'den', level: 30 },
+    { id: 'sk_shrine_ebb', kind: 'shrine', level: 28 },
+    { id: 'sk_cave_ebb', kind: 'cave', level: 28 },
   ] },
 };
