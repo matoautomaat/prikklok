@@ -42,7 +42,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
     const p = prev?.player, off = p ? Math.abs(Math.atan2(sin(Math.atan2(e.x - p.x, e.z - p.z) - p.yaw), cos(Math.atan2(e.x - p.x, e.z - p.z) - p.yaw))) : 0;
     return { x: max(-1, min(1, x * 1.6)), back: far < .35 || off > 1.75 && Math.abs(x) > .3 };
   }
-  const trail = bladeTrail(ink), tells = createTells(ink, music, floor, w.camera), ground = createGround({ marks, ink, camera: w.camera, floor }) /* MARKS */, farewell = createFarewell(ink);
+  const trail = bladeTrail(ink), trail2 = bladeTrail(ink) /* ARMS: the left blade */, tells = createTells(ink, music, floor, w.camera), ground = createGround({ marks, ink, camera: w.camera, floor }) /* MARKS */, farewell = createFarewell(ink);
   const impact = createImpact({ ink, beast, floor, you, cam, input, camera: w.camera }), knock = hits(audio);
   const giants = createGiants({ ink, camera: w.camera, cam, floor, beast, audio }); // GIANT: the five of the dark mountain have their own bodies, signs and end
   const spells = createSpells({ w, look: w.look, scene: w.scene, camera: w.camera, you, beast, floor, ink, cam, input }), voices = createSpellSound(audio); // SPELLS-1
@@ -272,7 +272,9 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
       ink.speck(c.lerpVectors(a, b, random()), d.set(random() - .5, 1.63, random() - .5), 0xffb827, .32, .114);
     }
     if (H.rage) return; // a bear has no blade
-    trail.draw(a, b, you.root.position, H, age, fire, reduced, stats?.family === 'spear' || stats?.family === 'gauntlets' ? stats.family : null); // DODGE
+    const two = m.userData.twin, cuts = two ? m.userData.cuts : 1; // ARMS: only the blade that cuts leaves a line, in the third blow both
+    if (cuts & 1) trail.draw(a, b, you.root.position, H, age, fire, reduced, stats?.family === 'spear' || stats?.family === 'gauntlets' ? stats.family : null); // DODGE
+    if (two && cuts & 2) { two.updateWorldMatrix(true, false); a.set(0, .13, 0).applyMatrix4(two.matrixWorld); b.set(0, two.userData.length || 1, 0).applyMatrix4(two.matrixWorld); trail2.draw(a, b, you.root.position, H, age, fire, reduced, null); }
   }
   function courier(F, m, options) {
     const h = F.hero, p = F.player, A = h.action;
@@ -323,7 +325,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
     if (prev !== F) {
       for (const f of flashes) f.event = null;
       steps.reset(); judge.reset(); // DODGE
-      trail.reset(); ground.clear(); tells.clear(); tells.rest(); ink.clear(); impact.clear(); giants.clear(); tricks.clear(); prev = F; knock.ready(F);
+      trail.reset(); trail2.reset(); ground.clear(); tells.clear(); tells.rest(); ink.clear(); impact.clear(); giants.clear(); tricks.clear(); prev = F; knock.ready(F);
     }
     marks.start();
     if (F || drop.active || dying) ink.start(low);

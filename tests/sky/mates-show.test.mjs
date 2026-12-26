@@ -46,8 +46,8 @@ async function rig({ tier = 'medium', state = STATE, friends = 1 } = {}) {
 }
 
 test('he carries his own weapon and shield: at rest on hip and arm, in a fight in the hand, and another one when he changes', async () => {
-  const R = await rig(), q = R.L[0], B = q.F.c.bones; R.go(0.5); assert.equal(R.named('scabbard')[0].parent, B.hips); assert.equal(R.named('shield')[0].parent, B.upperarm_l); assert.equal(R.named('katana')[0].parent, B.hips);
-  R.fight(q); R.go(1.5); assert.equal(R.named('katana')[0].parent, B.hand_r); assert.equal(R.named('shield')[0].parent, B.forearm_l); q.G = null; R.go(5); assert.equal(R.named('katana')[0].parent, B.hips, 'and back again');
+  const R = await rig(), q = R.L[0], B = q.F.c.bones; R.go(0.5); assert.equal(R.named('scabbard')[0].parent, B.hips); assert.equal(R.named('shield')[0].parent.name, 'chest', 'on the back'); assert.equal(R.named('katana')[0].parent, B.hips);
+  R.fight(q); R.go(1.5); assert.equal(R.named('katana')[0].parent, B.hand_r); assert.equal(R.named('shield')[0].parent.name, 'chest', 'a katana takes both hands'); q.S.wear({ ...STATE, hero: { ...HERO, gear: { ...HERO.gear, weapon: 'sword3' } } }); meet(q.F.P, q.S.hi()); R.go(.3); assert.equal(R.named('shield')[0].parent.name, 'forearm_l', 'beside a sword it is on the arm'); q.S.wear(STATE); meet(q.F.P, q.S.hi()); q.G = null; R.go(5); assert.equal(R.named('katana')[0].parent, B.hips, 'and back again');
   q.S.wear({ ...STATE, hero: { ...HERO, gear: { weapon: 'bow2' } } }); meet(q.F.P, q.S.hi()); R.go(0.5); assert.equal(R.named('katana').length + R.named('shield').length, 0); assert.equal(R.named('bow')[0].parent, B.chest); q.F.P.gear = null; R.go(0.1); assert.equal(R.named('bow').length, 0, 'an old page says nothing: empty hands');
   R.V.dispose();
 });
