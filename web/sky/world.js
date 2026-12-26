@@ -105,12 +105,14 @@ export async function createWorld(canvas, { tier = 'medium', preloadIsles = true
     if (now.y > f.y - 0.3 || now.y < f.y - f.drop - 2) return false; const dx = Math.sin(f.yaw || 0), dz = Math.cos(f.yaw || 0), a = (now.x - f.x) * dx + (now.z - f.z) * dz - 1, b = (e.x - f.x) * dx + (e.z - f.z) * dz - 1; if (a > 0 || b < 0) return false;
     const u = -a / (b - a), x = now.x + (e.x - now.x) * u - f.x, z = now.z + (e.z - now.z) * u - f.z; return Math.abs(x * dz - z * dx) < f.w / 2 + 0.4;
   }
+  let lair = null; const inLair = g => g.giant && Math.abs(now.y - g.y) < 6 && Math.hypot(now.x - g.x, now.z - g.z) < g.r + 6; // LAIR: whose floor you fight on
   function cull(dt = 0) {
     wide += ((playing && CULL.hid && veil < 0.1 ? 1 : 0) - wide) * (1 - Math.exp(-9 * dt)); // it opens softly, and only when you are really behind something
     camera.updateMatrixWorld(); FR.setFromProjectionMatrix(PV.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); const e = camera.position;
     if (playing) { V.set(now.x, now.y + 0.9, now.z); const d = V.distanceTo(e); V.project(camera); const s = renderer.getDrawingBufferSize(size), px = s.y / (2 * Math.tan(camera.fov * Math.PI / 360) * d); hole.value.set((V.x * 0.5 + 0.5) * s.x, (V.y * 0.5 + 0.5) * s.y, wide > 0.03 ? px * 2.1 * wide : 0.01, d - 0.7); const m = camera.matrixWorld.elements, half = s.y / 2; floorOf.value.set(e.y - now.y - 0.25, m[5] * Math.tan(camera.fov * Math.PI / 360) / half, -m[9], half); } else hole.value.w = 0;
     left.value += ((playing && cam.view?.clearance ? 0 : 0.25) - left.value) * (1 - Math.exp(-6 * dt)); nature.brawl = 1 - left.value * 4; // PLAY
-    CULL.other = playing && veil < .1 && cam.view?.clearance?.(camera, hole.value, size);
+    lair = playing && cam.view?.clearance && C?.guards?.find(inLair) || null; // LAIR: a cave counts as indoors and kept the hole shut; in the lair of a giant it opens like outside, for a pillar or a crystal before you
+    CULL.other = playing && (lair || veil < .1) && cam.view?.clearance?.(camera, hole.value, size); if (lair) hole.value.w += .4; // at the edge the wall stands closer before you than 70 cm
     if (veil > 0.9 && !CULL.every) { camera.getWorldDirection(V); FR.planes[4].normal.copy(V).negate(); FR.planes[4].constant = V.dot(e) + 58; } // through a window you see the garden and the sky, not the isles far behind the hedge
     H?.cull(CULL); nature.cull?.(FR.planes, CULL.every); if (playing && !CULL.hid && C) for (const f of C.falls) if (behind(f, e)) { CULL.hid = true; break; }
     if (playing && !CULL.hid) for (const p of posts) if (covers(p, e)) { CULL.hid = true; break; }
@@ -350,7 +352,7 @@ export async function createWorld(canvas, { tier = 'medium', preloadIsles = true
 
   resize(true);
   return {
-    renderer, scene, camera, cam, look, nature, pieces, people, fx, missing, build, clear, load, warm, update, rest, shadow, resize, render, dissolve, opens, thin, veiled, lampsOf, get veil() { return veil; }, set veil(v) { veil = v; }, set hush(v) { land = v; calls = Math.max(land, duel); hush = nature.hush = Math.max(calls, brawl); }, set duelHush(v) { duel = v; calls = Math.max(land, duel); hush = nature.hush = Math.max(calls, brawl); }, set brawl(v) { if (v === brawl) return; brawl = v; hush = nature.hush = Math.max(calls, brawl); if (v < .3 && (spared.size || specks.size)) plainer(false); }, /* hush: what the land itself asks, every picture; duelHush: a fight turn by turn; brawl: a fight in the open. The strongest counts, so one never undoes the other */ time, press, light: light_,
+    renderer, scene, camera, cam, look, nature, pieces, people, fx, missing, build, clear, load, warm, update, rest, shadow, resize, render, dissolve, opens, thin, veiled, lampsOf, get lair() { return lair; }, get veil() { return veil; }, set veil(v) { veil = v; }, set hush(v) { land = v; calls = Math.max(land, duel); hush = nature.hush = Math.max(calls, brawl); }, set duelHush(v) { duel = v; calls = Math.max(land, duel); hush = nature.hush = Math.max(calls, brawl); }, set brawl(v) { if (v === brawl) return; brawl = v; hush = nature.hush = Math.max(calls, brawl); if (v < .3 && (spared.size || specks.size)) plainer(false); }, /* hush: what the land itself asks, every picture; duelHush: a fight turn by turn; brawl: a fight in the open. The strongest counts, so one never undoes the other */ time, press, light: light_,
     smash, get course() { return C; }, get parts() { return S; }, get herds() { return H; }, set playing(v) { playing = v; }, set still(v) { still = v; }, set calm(v) { calm = v; }, get playing() { return playing; }, get tier() { return name; },
     setTier(t) { if (!Q[t] || t === name) return false; name = t; T = Q[t]; look.setTier(t); fx.tier?.(t); resize(true); return true; },
     sharpness(v) { if (v === sharp) return; sharp = v; resize(true); },
