@@ -6,7 +6,7 @@ import { createSmall } from './view_giant_empress.js'; // THE EMPRESS
 import { BY_ID } from '../echo/rules/species.js';
 import { MATERIALS } from '../echo/rules/catch.js';
 import { heroOf, statsOf, ITEMS } from './profile.js';
-import { beginCombat, beginOpen } from './profile_record.js';
+import { beginCombat, beginHall, beginOpen } from './profile_record.js';
 import { createCombatView } from './view.js';
 import { createController } from './controller.js';
 import { ready } from './view_ready.js';
@@ -61,7 +61,7 @@ export function createHunt(context) {
   const floor = (x, z, y) => floorAt(C, x, z, y + .15);
   const visible = (a, b) => clear(C, a.x, a.y + 1, a.z, b.x, b.y + 1, b.z) === 1;
   const models = new Map(), high = new Map(), prev = new Map(), events = [], owned = new Set();
-  const view = createCombatView({ ...context, floor, beast: e => models.get(e.id) || parts.pack?.at(e.id) || undefined }); // who walks with you helps with its own body
+  const view = createCombatView({ ...context, floor, beast: e => e && (models.get(e.id) || parts.pack?.at(e.id)) || undefined }); // who walks with you helps with its own body
   let preparing = false, began = 0, brawl = 0, spin = 0, previousPriority;
   let F = null, duel, encounter, active = false, disposed = false, ending = false, resolve, checkpoint, lastPitch, previousShake;
   let next, cursor = null, options, slow = 0, cooldown = 0, intro = 0, training, quiet = 0, lone = 0;
@@ -105,6 +105,7 @@ export function createHunt(context) {
   const fighting = () => active ? F : null; // not a swing in the air and not the moment after the last blow
   // BAG: your things, your skills and the settings are pages of the book. In a fight only a small sheet lies over the field.
   const menu = (tab, id) => {
+    if (F?.wait) return; // WICKS
     if (active) { if (tab === 'settings') { input.surface('modal'); controller.reset(); pause.show(); } return; }
     if (available()) { controller.reset(); context.openBook?.(tab === 'settings' ? 'set' : tab, id); }
   };
@@ -417,10 +418,11 @@ export function createHunt(context) {
   }
   function createBody(e) {
     if (e.species === 'skitter') { const B = createSmall(w.look, w.scene); owned.add(B); models.set(e.id, B); return B; } // THE EMPRESS: her small ones
-    const id = BY_ID[e.species] ? e.species : 'inkra', stage = e.stage || e.id === 'echo' && BY_ID[id].wild || 0 /* its Echo is as grown as it is itself, never its young */, mine = !stage && !e.boss && spare?.species === id && spare, B = mine ? spare.B : beasts.make(id, stage);
+    const id = BY_ID[e.species] ? e.species : 'inkra', stage = e.demon ? 1 : e.stage || e.id === 'echo' && BY_ID[id].wild || 0 /* its Echo is as grown as it is itself, never its young */, mine = !stage && !e.boss && spare?.species === id && spare, B = mine ? spare.B : beasts.make(id, stage);
     if (mine) { spare = null; B.root.visible = true; }
     owned.add(B); models.set(e.id, B); w.scene.add(B.root);
     if (e.boss === 'raijin') B.scale(1.75);
+    if (e.demon) { if (e.role === 'elite') B.scale(1.35); B.root.visible = true; } // WICKS
     if (e.id === 'echo') B.scale(.84).glow(.35);
     return B;
   }
@@ -494,6 +496,26 @@ export function createHunt(context) {
       }
     }
   }
+  // WICKS: one hall. Nobody is asked first and nobody stands there yet: they come up out of the floor. -> { how: 'won' | 'lost' | 'left', F, duel }
+  async function swarm({ setup, hunt, kinds = [] }) {
+    if (active || disposed) return null;
+    settle(true); await Promise.all(kinds.map(id => beasts.load(id))); if (disposed) return null;
+    active = true; encounter = { horde: true }; lastPitch = cam.pitch; previousShake = cam.shake; cam.near = null; checkpoint = { ...setup.start };
+    try {
+      duel = beginHall(store, { C, W: context.W, player: p, setup, hunt });
+      F = duel.F; next = null; intro = spin = 0; framing.clear(); ending = false; quiet = lone = 0; options.stats = F.stats;
+      input.reset(); controller.reset(); hud.begin(F, encounter); root.classList.add('rt-live', 'rt-horde'); p.slide = p.act = p.stun = p.buffer = 0; live(true);
+      return await new Promise(ok => { resolve = ok; });
+    } finally {
+      for (const B of owned) if (!view.keep(B, () => beasts.free(B))) beasts.free(B);
+      owned.clear(); models.clear(); prev.clear(); events.length = 0; F = duel = encounter = resolve = null; ending = active = false; cooldown = .4;
+      if (!disposed) { cam.view = null; cam.pitch = lastPitch; cam.shake = previousShake; cam.glide(.55); root.classList.remove('rt-live', 'rt-gone', 'rt-horde'); hud.end(); if (pause.open) back(); controller.reset(); refresh(); live(false); }
+    }
+  }
+  // The fallen are gone from the list after a second: their bodies finish the fall by themselves and go back.
+  function sweepFallen() {
+    for (const [id, B] of models) if (!F.enemies.some(e => e.id === id)) { models.delete(id); prev.delete(id); owned.delete(B); if (!view.keep(B, () => beasts.free(B))) beasts.free(B); }
+  }
   function restore() {
     const v = checkpoint, c = v && valid(floor(v.x, v.z, v.y)) ? v : C.start;
     Object.assign(p, { dead: 0, safe: 2, stun: 0, dive: 0, slide: 0, rail: false, vine: null, glide: false, jumps: 0, buffer: 0 });
@@ -501,6 +523,7 @@ export function createHunt(context) {
   }
   async function finish(result) {
     ending = true; controller.reset(); input.reset();
+    if (F.horde) { const got = { how: result === 'win' ? 'won' : result === 'lose' ? 'lost' : 'left', F, duel }; if (result === 'lose') await wait(900); return resolve?.(got); } // WICKS
     if (result === 'escape') {
       if (F.frame >= stepsOf(F)) ui.say(word('The creature goes on its way. Try again in a bit', '它悠闲地走开了，待会儿再试试吧'), { icon: 'paw' });
       return resolve({ how: 'left' });
@@ -582,7 +605,7 @@ export function createHunt(context) {
     const way = flick(L.lookX, dt); if (way && !input.touch && F.locked && F.enemies.length > 1) { const q = nextOf(F, way); if (q && q !== F.target) controller.choose(q.id); } // CAMERA: a flick of the view, while you hold one: the next on that side. Not on glass: a drag there only turns the view
     intro += dt;
     if (L.lookX || L.lookY) quiet = 1.2; else quiet = Math.max(0, quiet - dt);
-    if (small) lens.step(dt, { me, F, turned: !!(L.lookX || L.lookY), reduced: settings.reduced, touch: input.touch }); // CAMERA: a little aside, so that you see both (fight_lens.js)
+    if (small) lens.step(dt, { me, F, turned: !!(L.lookX || L.lookY), reduced: settings.reduced, touch: input.touch }), F.horde && (framing.dist += .7); // WICKS: a crowd needs room · CAMERA: a little aside, so that you see both (fight_lens.js)
     else {
     if (huge) tallLens.round(framing, dt, C, me, Math.atan2(e.x - me.x, e.z - me.z), Math.max(d, view.giants.room(F.primary)), quiet > 0); // GIANT: rock or a pillar behind you: round you to a side where there is room
     if (!quiet) {
@@ -620,6 +643,7 @@ export function createHunt(context) {
       const near = yard?.near(p, DRAW[options.stats.family] || WEAPON) || lair?.hand() || beside.hit(blow()) || /* GIANT, TOGETHER */ cursor && (cursor.boss || distance(p, cursor.b) < reach(cursor)); hud.explore(!blocked(), near ? cursor || near : null, !(armed.on || cursor || near) || !cursor && !near && root.classList.contains('has-act'), rolled / TIMING.dodgeCd); controller.idle();
     }
     if (F) {
+      if (F.horde) sweepFallen(); // WICKS
       for (const e of F.enemies) {
         if (e.dummy) { models.get(e.id)?.rise?.(e.lift || 0); continue; } // SPELLS-TWO: a straw figure in the air
         const B = models.get(e.id) || createBody(e), b = prev.get(e.id) || e;
@@ -651,7 +675,7 @@ export function createHunt(context) {
     preparing = false; controller.latest();
   }
   older();
-  return { menu, practice: yard && toYard /* BAG */, joining, join, along, meet, move, step, frame, presented, train, challenge, back, bosses, get on() { return active; }, get live() { return active || !!loose; }, get paused() { return preparing || pause.open || ending || scene.on; },
+  return { menu, practice: yard && toYard /* BAG */, joining, join, along, meet, swarm, move, step, frame, presented, train, challenge, back, bosses, get on() { return active; }, get live() { return active || !!loose; }, get paused() { return preparing || pause.open || ending || scene.on || !!F?.wait; },
     get fight() { return fighting(); }, get tale() { return F && { F, on: active, kind: !active ? 'air' : open?.giant || encounter?.giant ? 'giant' : open?.practice ? 'yard' : F.primary.boss ? 'boss' : 'wild' }; } /* for who plays along (echo/mates_say.js): to look at, never to touch */, get open() { return !!open; }, mood: o => o?.giant ? lair?.mood(o.id.replace('giant.', '')) ?? null : aggro.mood(o), lair, aggro, tickets, get settings() { return settings; }, card: hud.card,
     pose(X, dt, alpha) {
       options.alpha = alpha;

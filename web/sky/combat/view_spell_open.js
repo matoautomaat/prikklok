@@ -1,11 +1,11 @@
-// WOLKENTUIN: the layers round the basic and medium spells of wind, light, shadow, gravity and physical. What makes each spell itself (the whirl, the panes, the moon vein,
+// WOLKENTUIN: the layers round the basic and medium spells of wind, light, shadow, gravity and physical, and round the great 47, 48 and 49. What makes each spell itself (the whirl, the panes, the moon vein,
 // the fox, the shield) is drawn in its own file; here is what goes round it, in the order of spell_burst.js (floor -> ring -> column -> glitter), the few large pieces that
 // fly in the shape of the element, what gathers in the hand first, and the enemy that wears the element for a moment. Picture only: where and when say the events of the rules.
 import { createBurst } from './spell_burst.js';
 const { sin, cos, min, max, PI, random } = Math, TAU = PI * 2;
-const PIECE = { wind: 'leaf', light: 'star', shadow: 'ink', gravity: 'stone', physical: 'shard' }; // the large pieces
-const OF = { 15: 'shadow', 16: 'physical', 21: 'wind', 23: 'light', 28: 'gravity', 29: 'wind', 33: 'shadow', 41: 'physical', 42: 'wind', 43: 'shadow', 45: 'shadow', 46: 'light', 50: 'physical', 51: 'wind', 54: 'light' };
-const HANDS = new Set([23, 28, 29, 41, 42, 43, 45, 50, 54]); // it gathers in the hand first
+const PIECE = { wind: 'leaf', light: 'star', shadow: 'ink', gravity: 'stone', physical: 'shard', water: 'drop', ice: 'shard' }; // the large pieces
+const OF = { 15: 'shadow', 16: 'physical', 21: 'wind', 23: 'light', 28: 'gravity', 29: 'wind', 33: 'shadow', 41: 'physical', 42: 'wind', 43: 'shadow', 45: 'shadow', 46: 'light', 50: 'physical', 51: 'wind', 54: 'light', 47: 'gravity', 48: 'water', 49: 'ice' };
+const HANDS = new Set([23, 28, 29, 41, 42, 43, 45, 49, 50, 54]); // it gathers in the hand first
 export const LAYERED = Object.keys(OF).map(Number);
 
 export default { ids: LAYERED, make(kit) {
@@ -37,6 +37,10 @@ export default { ids: LAYERED, make(kit) {
     45(ev, s) { if (s === 'start') { show.open(45, ev.at, 1.4, { h: 1.7, life: 1.8, bits: 6 }); pieces(45, ev.at, 1.2, 9, { v: 1.7, swirl: 1.6, up: 2.1, g: 0, w: .18, h: .36, life: .8 }); } else if (s === 'peak') for (const e of foe(ev)) struck(45, e, { h: 1.2 }); },
     // ---- gravity
     28(ev, s) { if (s === 'wind') { show.open(28, ev.to || ev.at, 1.6, { h: 1.9, life: 2.4, bits: 5 }); pieces(28, ev.to || ev.at, 1.5, 10, { v: .5, swirl: 1.5, up: 2.7, g: 2.4, w: .13, h: .13, life: .95, from: .9, y: .05 }); } },
+    // ---- the great ones: the same order, larger, and most of it at the last beat
+    47(ev, s) { if (s === 'start') { show.open(47, ev.at, 2, { h: 0, bits: 0, mark: null, life: 1.4 }); pieces(47, ev.at, 1.8, 10, { v: .4, swirl: 2, up: 3, g: 2.2, w: .14, h: .14, life: 1.1, from: .9, y: .05 }); } else if (s === 'pulse') { for (const e of foe(ev)) { pieces(47, under(e), 1.2, 5, { v: .5, swirl: 1.2, up: 3.2, g: 2, w: .15, h: .15, life: 1, y: .05 }); show.mark(47, e, 1.4); } } else if (s === 'land') { const e = foe(ev)[0], r = e ? wide(e) * 1.5 : 2; show.open(47, ev.at, r, { h: 2.8, life: 2.8, bits: 7 }); pieces(47, ev.at, r, 11, { v: 3.6, up: 4.2, g: 11, w: .19, h: .19, life: .9 }); if (e) show.mark(47, e, 1.3); } },
+    48(ev, s) { if (s === 'pulse') { show.open(48, ev.at, 3.3, { h: 1.3, inner: .5, flash: .17, life: 2.4, bits: 8 }); pieces(48, ev.at, 3, 16, { v: 3.6, up: 4.4, g: 9, w: .08, h: .3, life: .9 }); } else if (s === 'land') { const e = foe(ev)[0]; show.open(48, ev.at, e ? wide(e) * 1.35 : 1.8, { h: 2.6, life: 2.4, bits: 6 }); pieces(48, ev.at, 1.6, 12, { v: 3.4, up: 5, g: 10, w: .08, h: .3, life: .9 }); if (e) show.mark(48, e, 1.3); } },
+    49(ev, s) { if (s === 'start') show.open(49, ev.at, 2.4, { h: 0, bits: 0, life: 1.6 }); else if (s === 'pulse') wear(49, foe(ev), 1); else if (s === 'peak') { show.open(49, ev.at, 4.2, { h: 0, bits: 0, mark: null, life: 2.6 }); let n = 0; for (const e of foe(ev)) { if (n++ < 3) show.open(49, under(e), wide(e) * 1.3, { h: 3, life: 3, bits: 7 }); pieces(49, under(e), 1.4, n < 4 ? 8 : 3, { v: 4.4, up: 3.6, g: 9, w: .11, h: .34, life: .9, y: .6 }); show.mark(49, e, 1.8); } } },
     // ---- physical
     16(ev, s) { if (s === 'pulse') for (const e of foe(ev)) { kit.chest(a, e); const y = ev.yaw || 0; kit.art?.hit?.(a, { x: sin(y), y: 0, z: cos(y) }, show.el(16), 1); struck(16, e, { n: 4, s: .45 }); } },
     41(ev, s) { if (s === 'start') { show.open(41, ev.at, 1.9, { h: 2, inner: .6, life: 1.9, bits: 6 }); pieces(41, ev.at, 1.6, 10, { swirl: 2, v: 2.4, up: 1.8, w: .1, h: .34 }); } },

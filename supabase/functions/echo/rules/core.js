@@ -26,7 +26,7 @@ import { found, settle, takeCat, openChest, meetSomebody, isCat, isChest, strong
 import { GUARD, guardAgain, guardTeam } from './guards.js';
 import { LANDS } from './lands.js';
 import { heroOf, changeHero, gain, befriended, mendHero } from './hero.js';
-import { beginHunt, endHunt, gather, isRoom, leaves, shelve, showCharge, showDepths, tidyHunts } from './hunt.js';
+import { beginHunt, endHunt, gather, isRoom, isWick, leaves, shelve, showCharge, showDepths, showWicks, tidyHunts } from './hunt.js';
 import { askerOf, helpHome, puzzleBy, solved, solvedBy } from './habitat.js';
 import { FIRST, PURSE, newHouse, deco, buy, shown, tally, earned, roomOf } from './house.js'; // HOUSE
 import { follow, onePal, palHelp } from './grow.js'; // one goes with you, the others are at hand
@@ -97,7 +97,7 @@ function renew(p, list) {
 // what a phone gets to see of it
 const PARTS = {
   coins: p => p.coins | 0, house: p => p.house ?? null, // HOUSE
-  depths: showDepths, charge: showCharge,
+  depths: showDepths, wicks: showWicks, charge: showCharge,
   hero: p => (p.hero ? { ...p.hero, v: 2 } : null), // BAG: v says that learning works here, also to a save of before
   bag: p => p.bag, team: p => p.team, trust: p => p.trust, spar: p => p.spar, book: p => p.book, gone: p => p.gone, hold: p => p.hold,
   back: (p, W) => Object.fromEntries(Object.entries(p.got).map(([id, at]) => [id, at + W.backOf(id)])), // a find's id -> when it is there again
@@ -139,7 +139,8 @@ export function createCore(db, world = WORLD, realtime = null, { turns = false }
     },
     async hunt(x) { return beginHunt(x, { wildFor: await withTales(), engine: await realtime?.() }); },
     async deep(x) { return (await import('./depths.js')).goDeep(x, await realtime?.()); },
-    async huntEnd(x) { if (isRoom(x.args.hunt)) return (await import('./depths.js')).endRoom(x, await realtime?.(), { gather }); const out = await endHunt(x, { wildFor: await withTales(), engine: await realtime?.(), fresh, giantResult }); if (out.fallen && !out.again) { const T = await import('./tale_foes.js'); for (const q of out.fallen) if (T.fell(x.p.tales ??= {}, q.id)) x.part('tales'); } return out; },
+    async wicks(x) { return (await import('./wicks_run.js')).goWicks(x, await realtime?.()); },
+    async huntEnd(x) { if (isWick(x.args.hunt)) return (await import('./wicks_run.js')).endWick(x, await realtime?.(), { gather }); if (isRoom(x.args.hunt)) return (await import('./depths.js')).endRoom(x, await realtime?.(), { gather }); const out = await endHunt(x, { wildFor: await withTales(), engine: await realtime?.(), fresh, giantResult }); if (out.fallen && !out.again) { const T = await import('./tale_foes.js'); for (const q of out.fallen) if (T.fell(x.p.tales ??= {}, q.id)) x.part('tales'); } return out; },
     async start(x) {
       const { p } = x, species = x.args.species;
       if (p.started) no('started');
@@ -679,7 +680,7 @@ export function createCore(db, world = WORLD, realtime = null, { turns = false }
         if (e.rare.length) out.rareWon = e.rare;
         // Only a traveller who opted in has this page. Derive XP from actual finds and
         // new discoveries, never an amount supplied by the browser or a repeated claim.
-        if (p.hero && !['hunt', 'huntEnd', 'deep'].includes(action)) {
+        if (p.hero && !['hunt', 'huntEnd', 'deep', 'wicks'].includes(action)) {
           const n = (action === 'gather' ? out.found.length * 3 : 0)
             + (['wonder', 'trial'].includes(action) && out.first ? 25 : 0)
             + x.stars.reduce((sum, s) => sum + s.fresh.length * 4, 0)
