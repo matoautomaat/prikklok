@@ -40,7 +40,7 @@ const wait = t => new Promise(ok => setTimeout(ok, t));
 const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const valid = y => Number.isFinite(y) && y > -1e5;
 const locate = (a, b) => Math.atan2(b.x - a.x, b.z - a.z);
-const DRAW = { bow: 10, staff: 8, book: 7 }, WEAPON = 2.75; // metres a first blow reaches
+const DRAW = { bow: 10, staff: 8, book: 7, wand: 8 }, WEAPON = 2.75; // metres a first blow reaches
 const SOFT = 10, BRAWL = .8; // HANDS: how quickly the lens takes up a turn; how much further things are simplified in a fight (world.js)
 const IDLE = 10, AWAY = 4; // seconds without a hand on the game: a fight ends, and no red one begins
 const LAST = 20 * 60; // the last twenty seconds are announced

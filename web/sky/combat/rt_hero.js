@@ -1,7 +1,8 @@
 import { Math } from './rt_exact.js'; // SPEED: the same last digit on every phone
 import { DT, clamp, disc, cone, lane, yawTo, turn, dist, trace, emit, tick, contains } from './rt_space.js';
 import { ANSWER, field, strikeArea, hit, heal, chain } from './rt_hits.js';
-import { isSpell, nearly, sum, refused, openSpell, castSpell, stopSpell, paceOf, followed, clouded } from './rt_spells.js';
+import { WAND, comboOf, lightOf, lunge, wandOf } from './rt_wand.js';
+import { send, isSpell, nearly, sum, refused, openSpell, castSpell, stopSpell, paceOf, followed, clouded } from './rt_spells.js';
 import { flight } from './rt_magic.js';
 import { order } from './rt_nature.js';
 import { dodged } from './rt_beat.js'; // BEAT
@@ -14,12 +15,12 @@ export const TIMING = {
 };
 const timers = ['dodgeCd', 'dodge', 'protection', 'safe', 'overcharge', 'flinch', 'comboTime', 'answer'];
 const melee = { sword: 2.75, greatsword: 3.1, dual: 2.5, katana: 3, spear: 3.8, hammer: 2.75, gauntlets: 2.4 };
-const ranged = { bow: 10, staff: 8, book: 7 };
+const ranged = { bow: 10, staff: 8, book: 7, wand: WAND.reach };
 const AROUND = [25, 29, 37, 39]; // a circle with you in the middle
 const BODY = .35; // DODGE: metres of floor there must be in front of you while you dodge
 const HOPE = .2; // so long a press waits for the last bit of its charge
 
-const nextCombo = h => h.comboTime ? h.combo % 3 + 1 : 1;
+const nextCombo = (h, long = 3) => h.comboTime ? h.combo % long + 1 : 1;
 // The outline of what a blow or a spell would reach from here: the mark on the ground and the test are one shape.
 export function preview(F, id, yaw = F.aim, combo = nextCombo(F.hero)) {
   const p = F.player, e = F.target, k = F.stats.family;
@@ -36,21 +37,24 @@ export function preview(F, id, yaw = F.aim, combo = nextCombo(F.hero)) {
 // A blow of your weapon is the small, quick thing; it charges the spells, and those are clearly stronger.
 export const WEAPON = [0, 14, 16.5, 25];
 function strike(F, a) {
-  const st = F.stats, h = F.hero, p = F.player, combo = a.combo, power = WEAPON[combo];
+  const st = F.stats, h = F.hero, p = F.player, combo = a.combo, power = a.bolt ? WAND.power[a.bolt] * (lightOf(st) === 'fire' ? WAND.fire : 1) : WEAPON[combo];
   const heavy = combo === 3, shape = preview(F, 0, a.yaw, combo), lit = st.perk === 'infernal';
-  const element = h.rage ? 'physical' : lit ? 'fire' : st.family === 'book' ? 'shadow' : st.family === 'staff' ? 'lightning' : 'physical';
-  emit(F, 'swing', p, { shape, combo, element, heavy, ...(a.answer && { answer: true }) });
-  const targets = F.enemies.filter(e => e.hp && !e.peaceful && contains(shape, e) && F.visible(p, e));
+  const element = h.rage ? 'physical' : lit ? 'fire' : st.family === 'book' ? 'shadow' : st.family === 'staff' ? 'lightning' : a.bolt ? lightOf(st) : 'physical';
+  emit(F, 'swing', p, { shape, combo, element, heavy, ...(a.bolt && { bolt: a.bolt }), ...(a.answer && { answer: true }) });
+  let targets = F.enemies.filter(e => e.hp && !e.peaceful && contains(shape, e) && F.visible(p, e));
+  if (a.bolt && a.bolt < 4 && targets.length > 1) targets = [targets.includes(F.target) ? F.target : targets.reduce((a, b) => (dist(p, b) < dist(p, a) ? b : a))]; // a small bolt finds one, the great one goes through all
   const dmg = power * (lit ? 1.22 : 1) * (a.air || a.sprint ? 1.16 : 1) * (h.edge?.harder || 1); // SPELLS-TWO: the long blue sword
   if (a.answer) h.answer = 0; // DODGE: one blow only, and only when it is really struck
   const first = h.edge && targets.length > 1 ? targets.reduce((a, b) => (Math.hypot(b.x - p.x, b.z - p.z) < Math.hypot(a.x - p.x, a.z - p.z) ? b : a)) : null; // the wide blade: the nearest gets it all
   for (const e of targets) {
-    if (ranged[st.family] && !h.rage) emit(F, 'arc', e, { element, combo });
-    hit(F, e, first && e !== first ? dmg * h.edge.others : dmg, element, 0, { heavy, combo, ...(a.answer && { answer: true }) });
+    if (ranged[st.family] && !h.rage) emit(F, 'arc', e, { element, combo, ...(a.bolt && { bolt: a.bolt }) });
+    hit(F, e, first && e !== first ? dmg * h.edge.others : dmg, element, 0, { heavy, combo, ...(a.answer && { answer: true }), ...(a.bolt && { bolt: a.bolt }) });
   }
+  if (a.bolt === 4) for (const e of targets) if (!e.aloft && !e.dummy) send(F, e, 0, a.yaw, WAND.up.far, WAND.up);
   followed(F, a, targets);
   if (targets.length && heavy) {
     if (st.perk === 'blood') heal(F, h.max * .08);
+    if (st.perk === 'comet' && a.bolt === 4) { const from = targets[0]; for (const e of F.enemies.filter(e => e.hp && !e.peaceful && !targets.includes(e) && dist(from, e) < 5.5 && F.visible(from, e)).sort((a, b) => dist(from, a) - dist(from, b)).slice(0, 2)) { emit(F, 'arc', e, { from, element, combo: 0 }); hit(F, e, 15, element, 0, { secondary: true, from }); } }
     if (st.perk === 'thunder') chain(F, targets.find(e => e.hp), 0, 15);
   }
   if (a.air && st.perk === 'celestial') {
@@ -75,10 +79,10 @@ function start(F, key, aim) {
   if (h.action?.skill) stopSpell(F);
   if (key) { openSpell(F, key, aim); return; }
   // DODGE: the first blow after a perfect dodge is at once the strong third one, with a longer step to the animal.
-  const answer = h.answer > 0, chain = answer ? 3 : nextCombo(h), speed = st.attackSpeed * (h.overcharge ? 1.3 : 1);
-  const contact = Math.max(answer ? ANSWER.contact : 0, [0, .083, .1, .166][chain] / speed), duration = [0, .32, .34, .48][chain] / speed, was = answer ? h.combo : chain - 1;
+  const answer = h.answer > 0, wand = wandOf(F), chain = answer ? wand ? WAND.chain : 3 : nextCombo(h, wand ? WAND.chain : 3), speed = st.attackSpeed * (h.overcharge ? 1.3 : 1);
+  const contact = Math.max(answer ? ANSWER.contact : 0, (wand ? answer ? WAND.quick : WAND.contact[chain] : [0, .083, .1, .166][chain]) / speed), duration = (wand ? WAND.time : [0, .32, .34, .48])[chain] / speed, was = answer ? h.combo : chain - 1;
   h.action = { kind: 'swing', skill: 0, t: 0, duration, contact, yaw: aim, answer, was,
-    combo: chain, next: contact, pulses: 0, air: !!(h.hover || p.ground === false || p.ground === null), sprint: Math.hypot(p.vx, p.vz) > 5 };
+    combo: wand ? comboOf(chain) : chain, bolt: wand ? chain : 0, next: contact, pulses: 0, air: !!(h.hover || p.ground === false || p.ground === null), sprint: Math.hypot(p.vx, p.vz) > 5 };
   h.combo = chain; h.comboTime = duration + TIMING.combo;
 }
 
@@ -87,6 +91,7 @@ function action(F, input) {
   if (a.skill) return castSpell(F, input);
   a.t += DT;
   p.yaw = a.yaw;
+  if (a.bolt) lunge(F, a);
   if (a.t <= a.contact && p.ground && !ranged[F.stats.family] && F.target) {
     // A soft step brings the blade just into reach. Do not follow a retreating target
     // over a ledge or turn a missed swing into a teleport.

@@ -8,6 +8,7 @@ import { DT, clamp, contains, disc, dist, emit, lane, spot, tick, trace, turn, y
 import { field, heal, hit, hold } from './rt_hits.js';
 import { blink, takeOff } from './rt_magic.js';
 import { DOES } from './rt_more.js';
+import { WAND } from './rt_wand.js';
 import { refusedTwo } from './rt_does_two.js'; // SPELLS-TWO
 export * from '../echo/rules/spells.js';
 
@@ -60,7 +61,7 @@ function blow(F, e, id, power, flags = {}) {
 // ---- falling, flying ----
 // A body goes some way over the ground, step by step: never over an edge, never through a wall. An animal that was held a
 // moment ago stands firm: it goes less far and does not fall; so does one that has waited too long for its turn. Whoever has chosen its line already is not moved out of it.
-function send(F, e, id, yaw, far, { down = 0, high = 0, wall = 0 } = {}) {
+export function send(F, e, id, yaw, far, { down = 0, high = 0, wall = 0 } = {}) {
   if (!alive(e)) return false;
   const wild = e.idle > PATIENCE, fell = down > 0 && !wild && hold(e, down), chosen = e.cue && e.cue.t >= e.cue.duration * e.cue.lock;
   let way = far;
@@ -502,7 +503,7 @@ const spent = (F, id, used) => { delete F.hero.prime[id]; tell(F, id, 'end', F.p
 // Every swing and shot of your weapon comes past here at the moment it cuts. targets: whom it touched.
 export function followed(F, a, targets) {
   const h = F.hero, twin = h.prime[16], birds = h.prime[42];
-  if (targets.length) charge(F, (a.combo === 3 ? POINTS.third : POINTS.cut) + Math.min(POINTS.extra, targets.length - 1) * POINTS.more);
+  if (targets.length) charge(F, (a.bolt ? WAND.points[a.bolt] : a.combo === 3 ? POINTS.third : POINTS.cut) + Math.min(POINTS.extra, targets.length - 1) * POINTS.more);
   const e = targets.find(alive) || null;
   if (twin && e) {
     let n = 0; const from = { x: F.player.x, y: F.player.y, z: F.player.z };

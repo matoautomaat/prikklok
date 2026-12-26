@@ -28,8 +28,8 @@ export const FIT = {
   masker: { wide: 0.16, hip: [.235, .015, .11], lean: .19, back: .300, fore: .065, upper: .110 },
 };
 // How large in the hand and at rest: a sword as long as a leg, a spear as tall as who carries it.
-const HAND = { sword: .9, katana: .9, dual: .92, greatsword: .95, spear: .92, staff: .92, hammer: .92, bow: .92, gauntlets: .8 };
-const REST = { sword: .76, katana: .76, dual: .72, greatsword: .78, spear: .70, staff: .70, hammer: .76, bow: .74, gauntlets: .66, book: .62 };
+const HAND = { sword: .9, katana: .9, dual: .92, greatsword: .95, spear: .92, staff: .92, hammer: .92, bow: .92, gauntlets: .8, wand: .9 };
+const REST = { sword: .76, katana: .76, dual: .72, greatsword: .78, spear: .70, staff: .70, hammer: .76, bow: .74, gauntlets: .66, book: .62, wand: .86 };
 const ONBACK = { greatsword: 1, spear: 1, staff: 1, hammer: 1, bow: 1 };
 const MIDDLE = { greatsword: .42, spear: .34, staff: .30, hammer: .33, bow: 0 }; // what lies on the middle of the back
 const BUTT = { spear: .16, staff: .1 }; // a long shaft is held further back, so its end stays out of the belly
