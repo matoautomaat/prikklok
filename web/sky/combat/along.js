@@ -18,7 +18,8 @@ export function createAlongside({ p, wilds, friends, tickets, now, floor }) {
     const y = floor(x, z, E.y); return Number.isFinite(y) && Math.abs(y - E.y) < 1.5 ? { id: o.wild.id, x, y, z, yaw: E.yaw, species: o.wild.species } : null;
   }
   return {
-    hit, near: () => hit(8),
+    hit, near: () => foes()?.hit?.(p, 8) || null, // also when your own part of it is done: near a living enemy the weapon is there
+    done: (reach, gone) => { const h = foes()?.hit?.(p, reach); return h && gone.includes(h.q.id) ? h : null; }, // you had beaten this one already: his name, for a line
     beside: () => (friends()?.beside ?? 99) < BESIDE,
     ask() { const h = hit(NEAR), l = h && group(h); if (l?.length) tickets.want(l[0].o.home.id, l.map(e => e.o.wild.id), now()); return !!l?.length; },
     ids: h => group(h).map(e => e.o.wild.id), home: h => group(h)[0]?.o.home.id,
