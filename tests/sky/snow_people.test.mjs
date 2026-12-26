@@ -1,0 +1,76 @@
+// The snow palace quest, the people of it: the cover over Eira (echo/snow/people.js), the trail through the warm wood (trail.js) and who walks with you (follow.js).
+// She herself may not change: her three files are the ones from before the quest. Tuantuan has his own test, snow_pal.test.mjs; here only what they are together.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import * as THREE from '../../web/vendor/three-0.188.0/three-wok.min.js';
+import { makeCourse } from '../../web/sky/places/isles.js';
+import { createNav } from '../../web/sky/echo/nav.js';
+import { createFollow, NEAR, WAIT } from '../../web/sky/echo/snow/follow.js';
+import { createTrail, steps, caps, grounds, WAY } from '../../web/sky/echo/snow/trail.js';
+import { openRags, createCover } from '../../web/sky/echo/snow/people.js';
+const SKY = new URL('../../web/sky/', import.meta.url), A = n => new URL('assets/' + n, SKY), raw = readFileSync(A('snow_rags.pack')), DT = 1 / 60, C = makeCourse({ level: 2 }), nav = createNav(C);
+const look = { toon: () => new THREE.MeshLambertMaterial(), Q: { outline: true, shadow: true }, U: {} }, wait = ms => new Promise(ok => setTimeout(ok, ms));
+const ROW = 720, NB = 41;
+function her() { const row = new Float32Array(ROW); for (let b = 0; b < NB; b++) for (const i of [0, 5, 10, 15]) row[b * 16 + i] = 1; row[NB * 16 + 3] = 1; return { root: new THREE.Group(), r: .3, h: 1.62, P: { row: () => row, on: true, seen: true, d: 3, shown: 1, x: 0, y: 0, z: 0, yaw: 0, slot: 0, vx: 0, vz: 0 } }; }
+function person(more = {}) { const f = { root: { position: { x: 0, y: 0, z: 0 }, rotation: { y: 0 } }, r: .3, h: 1.6, k: 1, place(x, y, z, a) { Object.assign(f.root.position, { x, y, z }); f.root.rotation.y = a; return f; }, fade(k) { f.k = k; return f; }, lookAt(...a) { f.eyes = a; return f; }, ...more }; return f; }
+
+test('Eira herself is byte for byte who she was', () => {
+  const was = { 'tales_eira.pack': 'a9dac41f5f6742a5e93f36cf519bf32d9b2bf442e29293aa8b4f1da0202e2385', 'tales_eira.webp': 'e9d096c12704cab5b8124f06ef67a088a5d5d0628a09fd0382bcd2b639fc8536', 'tales_eira_s.webp': 'b73294d025479dfcf088cbac9b9e23b903ffd628ee1ff6571c126562c268d6ab' }; for (const [n, sha] of Object.entries(was)) assert.equal(createHash('sha256').update(readFileSync(A(n))).digest('hex'), sha, n);
+});
+test('the cover: light, whole, and every point hangs on her bones', async () => {
+  assert.ok(raw.length <= 90000, raw.length); const o = await openRags(raw), { index: I, position, skinIndex, skinWeight } = o.at, n = position.length / 3; assert.ok(I.length / 3 <= 2600, I.length / 3); assert.ok(o.strips >= 30 && o.strips <= 48, o.strips);
+  for (const i of I) assert.ok(i < n); for (const v of position) assert.ok(Number.isFinite(v) && Math.abs(v) < 2.2); for (let i = 0; i < n; i++) { let s = 0; for (let k = 0; k < 4; k++) { s += skinWeight[i * 4 + k]; assert.ok(skinIndex[i * 4 + k] < NB); } assert.ok(Math.abs(s - 255) <= 2, String(s)); }
+});
+test('fray 0 is all of it, fray 1 is nothing of it, hood and shown follow, and nothing is left behind', async () => {
+  const scene = new THREE.Scene(), figure = her(), K = { THREE, w: { scene, look }, look, tier: 'low', low: true, still: false, now: () => 0 }, cover = createCover(K, figure, { get: async () => raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length) }); await cover.ready; const before = scene.children.length;
+  cover.shown(1); cover.hood(1); cover.fray(0); cover.update(DT); assert.ok(cover.calls === 1 && cover.tris > 1500 && cover.tris <= 2600, [cover.calls, cover.tris].join()); for (const k of [.25, .5, .75]) { cover.fray(k); cover.hood(1 - k); cover.update(DT); assert.ok(cover.calls >= 1); }
+  cover.fray(1); cover.update(DT); assert.equal(cover.calls, 0); assert.equal(cover.tris, 0); cover.fray(0); cover.update(DT); assert.equal(cover.calls, 1, 'the film can be played again'); cover.shown(0); cover.update(DT); assert.equal(cover.calls, 0); for (const v of figure.P.row()) assert.ok(Number.isFinite(v)); cover.dispose(); assert.ok(scene.children.length < before || before === 0); let m = 0; scene.traverse(x => { if (x.isMesh) m++; }); assert.equal(m, 0);
+});
+
+test('the trail lies on the ground, close enough to follow, away from wild homes', () => {
+  const l = steps(), y = grounds(C, l); assert.ok(l.length >= 12 && l.length <= 18, l.length); y.forEach((h, i) => assert.ok(h !== null, l[i].join())); for (let i = 1; i < l.length; i++) assert.ok(Math.hypot(l[i][0] - l[i - 1][0], l[i][1] - l[i - 1][1]) < 4.6); for (const [x, z] of WAY) for (const h of C.homes) assert.ok(Math.hypot(h.x - x, h.z - z) >= 8, h.id);
+  const c = caps(); for (let i = 1; i < 3; i++) assert.ok(Math.abs(Math.hypot(c[i][0] - c[i - 1][0], c[i][1] - c[i - 1][1]) - 1.2) < .05); for (const [x, z] of c) assert.ok(nav.free(x, -2.3, z, .3), 'he needs room to come up');
+});
+test('the trail: the next three flowers wait, the wrong cap only says pof, the odd one is he; the service has the last word', async () => {
+  const scene = new THREE.Scene(), said = [], asked = [], done = [], me = { x: -36, y: .4, z: 13, yaw: 0 }; let good = false; const pal = person({ pops: 0, pop: async () => { pal.pops++; }, offer: id => { pal.gives = id; }, voice: n => { pal.sang = n; }, stop() {} });
+  const T = createTrail({ THREE, C, w: { scene }, look, me, tier: 'low', low: true, still: false, t: k => k, say: (who, key) => { said.push(key); }, ask: async (who, key, b) => { asked.push([key, ...b].join()); return true; }, call: async k => ({ ok: good && k === 'pal' }) }), run = s => { for (let i = 0; i < s * 60; i++) T.update(DT); };
+  assert.equal(T.calls, 0); T.set({ on: true, n: 4, pal, done: r => done.push(r) }); run(1); assert.ok(T.calls <= 5 && T.tris <= 5000, [T.calls, T.tris].join()); const up = T.flowers.filter(f => f.k > .5).length; assert.ok(up >= 3 && up <= 6, up); assert.ok(T.flowers[0].lit > .8 && T.flowers.at(-1).lit < .1);
+  for (const [i, k] of [[2, 'trail_1'], [4, 'trail_2'], [6, 'trail_3']]) { me.x = WAY[i][0]; me.z = WAY[i][1]; me.y = i > 3 ? -2.4 : 0; run(.4); assert.ok(said.includes(k), k); } assert.equal(pal.sang, 'la'); assert.equal(T.near, null);
+  const c = T.caps; me.x = c[0][0]; me.z = c[0][1] + 1.1; run(.1); assert.equal(T.near.id, 'cap'); assert.equal(T.near.label, 'b_pal'); T.near.use(); await wait(1); assert.equal(pal.pops, 0); assert.equal(T.found, false); run(1.5);
+  me.x = c[1][0]; run(.1); T.near.use(); await wait(5); assert.equal(T.found, false, 'refused: he is back under his bowl'); assert.equal(pal.k, 0); good = true; run(.1); T.near.use(); await wait(5); assert.equal(T.found, true); assert.equal(pal.k, 1); assert.equal(pal.gives, 'feather'); assert.deepEqual(asked, ['pal_feather,b_follow,b_wait']); assert.deepEqual(done, [{ follow: true }]); assert.equal(T.near, null);
+  assert.ok(T.calls <= 5); T.dispose(); assert.equal(scene.children.length, 0);
+});
+
+const sides = () => [person(), person()], DOWN = .06;
+function walk(points, V, { after = 4, check = null } = {}) { // you, along these points, with both of them behind you
+  const me = { x: points[0][0], y: 0, z: points[0].at(-1), yaw: 0, vx: 0, vz: 0, ground: true }; me.y = nav.floor(me.x, me.z, (points[0].length > 2 ? points[0][1] : 0) + 1); const K = { C, me, w: null, say() {} }, [a, b] = sides(), E = createFollow(K, a, { r: 1.7, side: -1 }), T = createFollow(K, b, { r: 1.7, side: 1 }); E.start({ x: me.x + .9, y: me.y, z: me.z }); T.start({ x: me.x - .9, y: me.y, z: me.z });
+  const step = () => { for (const F of [E, T]) { F.update(DT); if (!F.b || F.hidden) continue; const p = F.b, d = Math.hypot(p.x - me.x, p.z - me.z); if (Math.abs(p.y - me.y) < 1.5) assert.ok(d >= NEAR, `${F.who} at ${d.toFixed(2)} m`); assert.ok(nav.free(p.x, p.y + .2, p.z, .2, p), `${F.who} in something at ${p.x.toFixed(1)}, ${p.z.toFixed(1)}`); assert.ok(Math.abs(nav.floor(p.x, p.z, p.y + .1) - p.y) < .45 + DOWN, 'feet on the ground'); } check?.(E, T, me); };
+  for (const q of points.slice(1)) for (let i = 0; i < 5000; i++) { const dx = q[0] - me.x, dz = q.at(-1) - me.z, d = Math.hypot(dx, dz); if (d < .2) break; me.yaw = Math.atan2(dx, dz); me.vx = dx / d * V; me.vz = dz / d * V; me.x += me.vx * DT; me.z += me.vz * DT; const f = nav.floor(me.x, me.z, me.y + .3); if (f > -1e8) me.y = f; step(); }
+  me.vx = me.vz = 0; for (let i = 0; i < after * 60; i++) step(); return { E, T, me, a, b, K, step };
+}
+test('along every road of the isles, walking and running: never within .6 m of you, never in a wall, and there when you stop', () => {
+  for (const V of [2, 6.5]) for (const r of C.trails) { const { E, T, me, a } = walk(r.pts, V, { after: 6 }); for (const F of [E, T]) { assert.equal(F.hidden, false, `${F.who} ${r.from} ${r.to} ${V} ${me.x} ${me.y} ${me.z}`); assert.ok(Math.hypot(F.b.x - me.x, F.b.z - me.z) < 8.5, `${r.from} ${r.to} ${V}: ${Math.hypot(F.b.x - me.x, F.b.z - me.z).toFixed(1)}`); } assert.equal(a.k, 1); E.dispose(); T.dispose(); }
+});
+test('she keeps to your left, he to your right, and standing still they look where you look', () => {
+  const { E, T, me, a } = walk([[-60, 14], [-65, 9], [-66, 2], [-66, -4]], 2.4), l = F => (F.b.x - me.x) * Math.cos(me.yaw) - (F.b.z - me.z) * Math.sin(me.yaw); // + is your left when you look along +z
+  assert.ok(l(E) * l(T) < 0, [l(E), l(T)].join()); assert.ok(l(E) > 0, 'she is on the left'); assert.ok(a.eyes[0] !== null && Math.abs(Math.atan2(a.eyes[0] - me.x, a.eyes[2] - me.z) - me.yaw) < .1); E.dispose(); T.dispose();
+});
+test('you run into her: she makes room at once', () => {
+  const { E, T, me, step } = walk([[-60, 14], [-65, 9], [-66, 2]], 2); for (let k = 0; k < 6; k++) { const b = (k % 2 ? T : E).b; for (let i = 0; i < 90; i++) { const dx = b.x - me.x, dz = b.z - me.z, d = Math.hypot(dx, dz) || 1, x = me.x + dx / d * 7 * DT, z = me.z + dz / d * 7 * DT; if (!nav.free(x, me.y + .2, z, .3)) break; me.yaw = Math.atan2(dx, dz); me.vx = dx / d * 7; me.vz = dz / d * 7; me.x = x; me.z = z; step(); } } E.dispose(); T.dispose();
+});
+test('a jump of forty metres: they are with you again, and they do not pop up in the picture', () => {
+  const { E, T, me, step } = walk([[-60, 14], [-65, 9], [-66, 2]], 2); me.x = 0; me.z = 6; me.y = nav.floor(0, 6, 3); for (let i = 0; i < 60 * 6; i++) step(); for (const F of [E, T]) { assert.equal(F.hidden, false); assert.ok(Math.hypot(F.b.x - me.x, F.b.z - me.z) < 5); assert.equal(F.shown, 1); } E.dispose(); T.dispose();
+});
+test('wait a moment: she stays, at most three minutes; in a fight they are gone; afterwards they are back', () => {
+  const { E, T, me, step, K } = walk([[-60, 14], [-65, 9], [-66, 2]], 2); E.hold(); const x = E.b.x, z = E.b.z; me.z -= 9; for (let i = 0; i < 600; i++) step(); assert.equal(E.state, 'hold'); assert.ok(Math.hypot(E.b.x - x, E.b.z - z) < .8); for (let i = 0; i < 60 * WAIT; i++) E.update(DT); assert.equal(E.state, 'follow'); for (let i = 0; i < 400; i++) step(); assert.ok(Math.hypot(E.b.x - me.x, E.b.z - me.z) < 5);
+  K.fight = () => true; for (let i = 0; i < 240; i++) step(); assert.ok(E.hidden && T.hidden); K.fight = () => false; for (let i = 0; i < 300; i++) step(); assert.ok(!E.hidden && !T.hidden); E.dispose(); T.dispose();
+});
+test('goodbye: a word, some steps toward home, and out of sight at the end; nothing of them stays in the world', async () => {
+  const was = nav.bodies.length, { E, T, me, a, b, K, step } = walk([[-60, 14], [-65, 9], [-66, 2]], 2), said = []; K.say = (who, key) => said.push(who + ' ' + key); const from = { x: E.b.x, z: E.b.z }, out = [E.leave([-66, -40]), T.leave([-66, -40])]; let far = 0; for (let i = 0; i < 60 * 12 && (E.on || T.on); i++) { step(); if (E.b) far = Math.max(far, Math.hypot(E.b.x - from.x, E.b.z - from.z)); }
+  assert.deepEqual(await Promise.all(out), [true, true]); assert.deepEqual(said, ['eira tired_e', 'pal tired_b']); assert.ok(far > 4 && far < 7.5, far); assert.equal(a.k, 0); assert.equal(b.k, 0); assert.equal(E.on, false); assert.ok(me); assert.equal(nav.bodies.length, was); E.start({ x: -66, y: -2.4, z: 2 }); assert.equal(E.on, true); E.dispose(); T.dispose(); assert.equal(nav.bodies.length, was);
+});
+test('together they stay small', { skip: !existsSync(A('snow_pal.pack')) }, async () => {
+  const pal = statSync(A('snow_pal.pack')).size; assert.ok(pal <= 150000, pal); const { readPack } = await import('../../web/sky/echo/beasts.js'), { gunzipSync } = await import('node:zlib'), f = readPack(new Uint8Array(gunzipSync(readFileSync(A('snow_pal.pack'))))).find(Boolean); assert.ok(f.ranges[0][1] / 3 <= 4500);
+});
