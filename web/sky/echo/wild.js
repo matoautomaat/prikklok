@@ -39,9 +39,9 @@ export function createWild({ W, C, w, beasts, me, sky = null, say = null, help =
 
   function set(l) {
     for (const o of list.values()) o.here = false; late = false; const slots = new Map(); for (const o of list.values()) if (o.wild.life != null) slots.set(oneOf(o.wild.id), o);
-    for (const q of l) { const o = list.get(q.id); if (o) { o.here = true; o.wild = q; continue; } const home = homes.get(q.home); if (!home || !BY_ID[q.species]) continue;
+    for (const q of l) { const o = list.get(q.id); if (o) { o.here = true; o.wild = q; continue; } const home = q.place ?? homes.get(q.home); if (!home || !BY_ID[q.species]) continue;
       const old = q.life != null && slots.get(oneOf(q.id)); if (old && follow(old, q)) continue;
-      list.set(q.id, actor({ wild: q, home, here: true, B: null, b: null, R: dice(q.seed ^ 0x51ab), aware: 0, trust: 0, calm: 0, next: 0, back: q.life != null, rest: q.life == null ? 0 : Math.max(0, REST - (T - (fallen.get(oneOf(q.id)) ?? -99))), mode: '', mt: 0, mate: null, bug: -1, run: 0, met: false, dt: 0, tick: 0, wait: 0, bye: false, told: 0, temper: TEMPERS[q.temper] || TEMPERS.calm })); }
+      list.set(q.id, actor({ wild: q, home, here: true, B: null, b: null, R: dice(q.seed ^ 0x51ab), aware: 0, trust: 0, calm: 0, next: 0, back: q.life != null || !!q.place /* of a tale: you stand there already, so it walks in */, rest: q.place ? 2 - SHOW : q.life == null ? 0 : Math.max(0, REST - (T - (fallen.get(oneOf(q.id)) ?? -99))), mode: '', mt: 0, mate: null, bug: -1, run: 0, met: false, dt: 0, tick: 0, wait: 0, bye: false, told: 0, temper: TEMPERS[q.temper] || TEMPERS.calm })); }
     for (const [id, o] of list) if (!o.here && !o.bye && (!o.held || o.won && o.lent)) { /* never out of a fight or a song: it goes at the next round, when you are done */ if (!o.B) list.delete(id); else leave(o); }
   }
   // BUSY: the next life of an animal that nobody beat: it stays where it is and only gets its new id. While it fights, or you are close to it (the ticket

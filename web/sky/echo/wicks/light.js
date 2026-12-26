@@ -5,7 +5,7 @@
 //   const N = createNight(w, layer)       N.set(theme, lamps) N.on() N.off()
 import * as THREE from '../../../vendor/three-0.188.0/three-wok.min.js';
 
-export const SPRITE = { soft: 0, flame: 1, eye: 2, wax: 3, star: 4, column: 5, mark: 6, bolt: 7 }, FLAT = { shadow: 0, birth: 1, pool: 2, stain: 3, light: 4, knell: 5, verdict: 6, cross: 7, edge: 8, front: 9, stripes: 10, star: 11, round: 12 };
+export const SPRITE = { soft: 0, flame: 1, eye: 2, wax: 3, star: 4, column: 5, mark: 6, bolt: 7, shade: 8 }, FLAT = { shadow: 0, birth: 1, pool: 2, stain: 3, light: 4, knell: 5, verdict: 6, cross: 7, edge: 8, front: 9, stripes: 10, star: 11, round: 12, light2: 13 };
 const colors = new Map(), rgb = c => { let v = colors.get(c); if (!v) colors.set(c, v = new THREE.Color(c)); return v; };
 
 function batch(scene, max, order, vertexShader, fragmentShader, name) {
@@ -25,7 +25,7 @@ export const createSprites = (scene, max = 220) => batch(scene, max, 8, `
 attribute vec4 iAt, iInk; attribute vec3 iHow; uniform float time; varying vec2 v; varying vec4 ink; varying float kind, own, turn;
 void main() {
   kind = iHow.x; turn = iHow.y; ink = iInk; own = fract( dot( iAt.xz, vec2( 12.98, 78.23 ) ) ); vec2 q = position.xy; vec4 p = modelViewMatrix * vec4( iAt.xyz, 1.0 );
-  if ( kind > 4.5 && kind < 5.5 || kind > 6.5 ) { v = q; vec4 u = modelViewMatrix * vec4( iAt.xyz + vec3( 0.0, ( q.y * 0.5 + 0.5 ) * iAt.w * 5.0, 0.0 ), 1.0 ); u.x += q.x * iAt.w; gl_Position = projectionMatrix * u; return; } // a column of light stands upright
+  if ( kind > 4.5 && kind < 5.5 || kind > 6.5 && kind < 7.5 ) { v = q; vec4 u = modelViewMatrix * vec4( iAt.xyz + vec3( 0.0, ( q.y * 0.5 + 0.5 ) * iAt.w * 5.0, 0.0 ), 1.0 ); u.x += q.x * iAt.w; gl_Position = projectionMatrix * u; return; } // a column of light stands upright
   v = q; if ( kind > 1.5 && kind < 2.5 ) { float c = cos( turn ), s = sin( turn ); q = vec2( c * q.x - s * q.y, s * q.x + c * q.y ); } if ( kind > 0.5 && kind < 1.5 ) { q.y = q.y * 1.7 + 0.9; }
   p.xy += q * iAt.w; p.z += kind > 1.5 && kind < 2.5 ? 0.14 : 0.03; gl_Position = projectionMatrix * p;
 }`, `
@@ -41,6 +41,13 @@ void main() {
   } else if ( kind < 3.5 ) { // a drop of wax: solid
     if ( r > 1.0 ) discard; float up = sqrt( 1.0 - r * r ), l = 0.45 + 0.75 * max( 0.0, dot( vec3( v, up ), vec3( 0.35, 0.7, 0.62 ) ) ); c *= l; c += pow( max( 0.0, dot( vec3( v, up ), normalize( vec3( 0.3, 0.75, 0.6 ) ) ) ), 24.0 ) * 0.5; solid = a = smoothstep( 1.0, 0.86, r );
   } else if ( kind < 4.5 ) { float s = max( 0.0, 1.0 - abs( v.x ) * 9.0 * ( abs( v.y ) + 0.12 ) ) * max( 0.0, 1.0 - abs( v.y ) ) + max( 0.0, 1.0 - abs( v.y ) * 9.0 * ( abs( v.x ) + 0.12 ) ) * max( 0.0, 1.0 - abs( v.x ) ); a = s + 0.5 * pow( max( 0.0, 1.0 - r ), 3.0 ); }
+  else if ( kind > 7.5 ) { // a tall priest of smoke: robe, hood, a pale cracked mask, dead antlers. turn = how far it leans
+    float t = time * 1.4 + own * 30.0, y = v.y, x = v.x - turn * 0.3 * ( y + 1.0 ), u = ( 0.42 - y ) / 1.4, wave = sin( t + y * 5.0 ) * 0.03 + sin( x * 17.0 + t ) * 0.04;
+    float robe = abs( x + wave * u ) - ( 0.13 + 0.3 * u * u + 0.05 * sin( u * 9.0 ) ), d = max( robe, max( y - 0.42, - y - 0.86 - 0.12 * sin( x * 21.0 + t * 0.7 ) ) ); d = min( d, length( vec2( x, ( y - 0.42 ) * 0.8 ) ) - 0.15 );
+    float ax = abs( x ), h = 0.55 + 0.75 * ( ax - 0.06 ) - 0.35 * ax * ax, horn = max( abs( y - h ) - 0.022 * ( 1.15 - ax ), ax - 0.8 ); for ( float i = 0.0; i < 3.0; i++ ) { float b = 0.28 + i * 0.19, yb = 0.55 + 0.75 * ( b - 0.06 ) - 0.35 * b * b; horn = min( horn, max( abs( ax - b - ( y - yb ) * 0.25 ) - 0.014, max( yb - y, y - yb - 0.2 ) ) ); }
+    d = min( d, horn ); float body = smoothstep( 0.02, -0.02, d ), rim = smoothstep( 0.07, 0.0, abs( d + 0.01 ) ), mask = smoothstep( 0.01, -0.01, length( vec2( x * 1.5, y - 0.41 ) ) - 0.125 ), slit = smoothstep( 0.012, 0.0, abs( x - 0.02 * sin( y * 60.0 ) ) ) * mask;
+    c = mix( ink.rgb * ( 0.35 + 0.5 * ( y + 1.0 ) * 0.5 ), vec3( 0.62, 0.6, 0.55 ) * ( 1.0 - 0.7 * slit ), mask ); c += ink.rgb * rim * 0.9 * ( 1.0 - mask ); solid = a = max( body, rim * 0.35 ) * smoothstep( -1.0, -0.62, y ) * ( 0.88 + 0.12 * sin( t * 2.0 + y * 7.0 ) );
+  }
   else if ( kind > 6.5 ) { // lightning that comes down: a crooked line that jumps, turn = its seed, with one side branch
     float h = ( v.y * 0.5 + 0.5 ) * 7.0 + 0.001, i = floor( h ), f = h - i; vec2 s = fract( sin( vec2( i, i + 1.0 ) * 12.9898 + floor( turn + 0.5 ) * 7.13 ) * 43758.5453 ) - 0.5; s *= min( vec2( 1.0 ), vec2( i, i + 1.0 ) * 0.6 ); float line = mix( s.x, s.y, f ) * 0.9, d = abs( v.x - line );
     float side = i > 2.5 && i < 4.5 ? abs( v.x - line - ( h - 3.0 ) * 0.28 * sign( s.x ) ) : 9.0; a = smoothstep( 0.1, 0.03, d ) * 1.2 + 0.6 * smoothstep( 0.06, 0.01, side ) + 0.35 * max( 0.0, 1.0 - d * 2.2 ) * ( 1.0 - abs( v.x ) ); c = mix( c, vec3( 1.0 ), 0.8 * smoothstep( 0.07, 0.02, d ) );
@@ -75,7 +82,9 @@ void main() {
   } else if ( kind < 3.5 ) { // cold wax that stays lying
     float k = edge * grown, in1 = smoothstep( k, k - 0.05, r ); cover = in1 * 0.75; a = in1 * ( 0.5 + 0.5 * smoothstep( 0.2, 0.0, abs( r - k + 0.11 ) ) ) * 0.5;
   } else if ( kind < 4.5 ) { a = pow( 1.0 - r, 2.0 ); }
-  else if ( kind > 11.5 ) { // the breath that goes all the way round. way = where its line lies, the sign of grown = which way it turns: bright where it comes, dark behind it
+  else if ( kind > 12.5 ) { // a circle of candle light that keeps you safe: warm and even, a clear rim, a second ring that turns
+    float t2 = atan( v.y, v.x ), rim = smoothstep( 0.93, 0.965, r ) * smoothstep( 1.0, 0.985, r ), ring = smoothstep( 0.03, 0.0, abs( r - 0.84 ) ) * step( 0.35, fract( t2 * 1.9099 + time * 0.12 ) ); a = 0.34 + 0.3 * ( 1.0 - r ) + rim * 0.9 + ring * 0.45; c = mix( c, vec3( 1.0, 0.97, 0.86 ), rim * 0.6 ); cover = 0.12;
+  } else if ( kind > 11.5 ) { // the breath that goes all the way round. way = where its line lies, the sign of grown = which way it turns: bright where it comes, dark behind it
     float side = sign( grown ), to = atan( v.x, - v.y ), an = mod( side * ( to - way ) + 6.283185, 6.283185 ), d = r * size, sd = abs( d * sin( to - way ) ), on = step( cos( to - way ), 0.0 ), beam = ( 1.0 - on ) * step( sd, 1.75 ), line = ( 1.0 - on ) * smoothstep( 0.12, 0.03, abs( sd - 1.75 ) );
     float u = 1.0 - an / 6.283185, run = smoothstep( 0.45, 0.0, abs( fract( an * 1.9 - time * 0.9 + r * 0.6 ) - 0.5 ) - 0.02 ), rim = smoothstep( 0.965, 0.99, r ), late = smoothstep( 0.24, 0.42, u ); a = late * ( 0.12 + 0.3 * u * u + 0.2 * run * u ) + beam * ( 0.25 + 0.5 * step( r, abs( grown ) ) ) + line * 0.9 + rim * 0.5 * late; c = mix( c, vec3( 1.0, 0.82, 0.6 ), line * 0.6 ); cover = late * 0.25;
   } else if ( kind > 10.5 ) { // the star: five arms from him outward. grown below 1: where they turn already, pale; else coals that run along them
