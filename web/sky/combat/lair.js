@@ -22,7 +22,8 @@ export function createLair({ C, p, land, tickets, hero, sees, reach, clock }) {
   const mood = id => { const g = all.find(q => q.id === id), L = land(); if (!g || !L || turns(id)) return null; return !g.begins && L.bowed(id) || !g.begins && hero().level + FAR_TOO_STRONG < g.team[0][1] ? 'yellow' : 'red'; };
   const turns = id => tickets.why(id) === 'asleep';
   const ticket = g => tickets.get([g.id], clock());
-  function hand() { const n = near(true); return n && !turns(n.g.id) && n.d < reach() + (!n.g.begins && land().bowed(n.g.id) ? 9 : BODY) && sees(p, n.g.at) ? n : null; }
+  const arm = g => reach() + (!g.begins && land().bowed(g.id) ? 9 : BODY); // from here your blow reaches it
+  function hand() { const n = near(true); return n && !turns(n.g.id) && n.d < arm(n.g) && sees(p, n.g.at) ? n : null; }
   function update(dt, may) {
     still = Math.max(0, still - dt);
     const n = near(true), L = land();
@@ -35,7 +36,7 @@ export function createLair({ C, p, land, tickets, hero, sees, reach, clock }) {
     if (!eye) { if (n.d < (L.fresh?.(n.g.id) ? keeps(n.g) : n.g.notice || NOTICE) && L.awake(n.g.id) && mood(n.g.id) === 'red') { eye = { g: n.g, t: 0 }; L.notice(n.g.id); } return null; }
     return (eye.t += dt) >= SIGN && !(n.g.begins && n.d > n.g.begins) ? n : null; // BELLHART: it only looks until you come this near
   }
-  return { near, hand, update, mood, turns, ticket, rest(s) { still = Math.max(still, s); eye = null; }, begun() { eye = null; }, get eye() { return eye?.g.id || null; }, all };
+  return { near, hand, arm, update, mood, turns, ticket, rest(s) { still = Math.max(still, s); eye = null; }, begun() { eye = null; }, get eye() { return eye?.g.id || null; }, all };
 }
 
 // After a win the giant lies down on its own place again. Are you standing there, or so close that the lens would be inside it?

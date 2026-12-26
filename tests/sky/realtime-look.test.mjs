@@ -74,3 +74,7 @@ test('every weapon has its own three blows, each draws something, and all of it 
     const { L } = setup(); let n = 0, top = 0; step(L, { ask() { L.strike({ at: V(), yaw: .4, way: WAYS[family][c], el: 'ice' }); } }); while (L.busy && n++ < 99) top = Math.max(top, step(L)); assert.ok(top > 0, family + c); assert.ok(n < 45, family + c + ' takes ' + n);
   }
 });
+test('on an upright phone a wide cut stays inside the picture, on a lying one it keeps its size', () => {
+  const wide = aspect => { const scene = new T.Scene(), camera = new T.PerspectiveCamera(50, aspect, .1, 100); camera.position.set(0, 4, -7); camera.lookAt(0, 1, 1); camera.updateMatrixWorld(true); const L = createLook({ scene, camera, floor: () => 0 }); return L.slash({ at: V(), yaw: 0, way: WAYS.greatsword[3] }).fit; };
+  assert.equal(wide(844 / 390), 1); assert.ok(wide(390 / 844) < .9 && wide(390 / 844) >= .6);
+});
