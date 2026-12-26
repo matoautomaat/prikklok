@@ -9,9 +9,10 @@ import { Math } from './rt_exact.js';
 import { DT, clamp, cone, disc, dist, emit, lane, spot, trace, turn, yawTo } from './rt_space.js';
 import { hurt } from './rt_hits.js';
 import { go, rate, walk } from './rt_walk.js';
-import { KINDS, after, circle, harm, lands, later, mark, pool, ring, sweep, think, wipe } from './rt_demons.js';
+import { KINDS, after, circle, harm, lands, later, mark, past, pool, ring, sweep, think, wipe } from './rt_demons.js';
 import { COURT, JUDGES, edge, middle } from './rt_demon_court.js';
 import { LAST, stripes } from './rt_demon_last.js';
+import { PRIEST, VESPER } from './rt_demon_vesper.js';
 
 export const OPEN = 1.6, WORTH = 1.5, CHANGE = 2.2, ENTER = 1.2, FAR = { from: 9, time: 3 }, GAP = .7854; // GAP: a slice of 45 degrees that stays free
 const BELLS = { speed: 8, wide: .9, apart: 1.1, further: .61 }; // the rings of the Death Knell; the next gap at most 35 degrees further
@@ -30,7 +31,7 @@ export const BLOWS = {
   slam2: { ...slam, tell: 1.1 }, farring: { move: 'wave', element: 'physical', tell: 1.1, share: .15, rest: 1, range: 6, lock: 0, bell: true, shape: (F, e) => ({ ...disc(e, 6), kind: 'ring', inner: 3 }) },
   step1: { ...slam, tell: 1, next: 1.1, share: .18, range: 3.2, lock: .55, step: 2.4, shape: round(3.2), land: bronze }, step2: { ...slam, tell: 1.1, next: 1.1, share: .18, range: 3.2, lock: .55, step: 2.4, shape: round(3.2), land: bronze },
   step3: { ...slam, tell: 1.1, share: .18, rest: 2.4, range: 3.2, lock: .55, step: 2.4, shape: round(3.2), land: bronze },
-  ...COURT, ...LAST,
+  ...COURT, ...LAST, ...PRIEST,
 };
 export const BOSSES = {
   knell: { speed: 2.4, near: 2.4, far: 'rush', call: 'wickimp', phases: [
@@ -38,7 +39,7 @@ export const BOSSES = {
     { until: .35, bells: 2, arena: 'bell', row: [['slamring'], ['knell'], ['rush1', 'rush2'], ['swing', 'slam2'], ['step1', 'step2', 'step3']] },
     { until: 0, bells: 3, arena: 'last', less: 2, share: .06, quick: 1.15, row: [['whirl'], ['knell'], ['step1', 'step2', 'step3'], ['rush1', 'rush2']] },
   ] },
-  ...JUDGES,
+  ...JUDGES, ...VESPER,
 };
 const state = e => e.reign ||= { phase: 0, i: 0, move: null, step: 0, enter: ENTER, change: 0, far: 0, wide: 0, bells: 0, sank: false, left: 0, guilty: null };
 
@@ -104,15 +105,16 @@ export function bossStep(F, e) {
   const S = state(e), p = F.player, dt = rate(e), d = dist(e, p); after(F, e); e.nerve = 1; e.stun = 0; /* nothing breaks off its blow */
   if (S.due) { S.due = false; change(F, e, S, D); }
   if (S.change > 0) {
-    S.change -= DT; if (!S.sank && S.change < 1.4) { S.sank = true; const P = D.phases[S.phase]; if (P.arena === 'bell') fallen(F, e); if (P.arena === 'edge') { edge(F, e, P.less, P.share); emit(F, 'arena', middle(F), { change: 'edge', element: 'fire' }); }
+    S.change -= DT; if (!S.sank && S.change < 1.4) { S.sank = true; const P = D.phases[S.phase]; if (P.arena === 'bell') fallen(F, e); if (P.arena === 'edge') { edge(F, e, P.less, P.share, P.element); emit(F, 'arena', middle(F), { change: 'edge', element: P.element || 'fire' }); }
+      if (P.arena === 'dark') { edge(F, e, P.less, P.share, P.element); emit(F, 'arena', middle(F), { change: 'dark', element: 'shadow' }); }
       if (P.arena === 'last') { if (P.less) edge(F, e, P.less, P.share); if (P.stripes) stripes(F, e); emit(F, 'arena', middle(F), { change: 'last', element: 'fire' }); } }
-    if (S.change <= 0) { clump(F, e, S, D); e.rest = 1; } return;
+    if (S.change <= 0) { clump(F, e, S, D); D.begin?.(F, e, S.phase); e.rest = 1; } return;
   }
   S.far = d > FAR.from ? S.far + DT : 0; S.wide = Math.max(0, S.wide - dt);
   if (e.blow) { blow(F, e, S, dt); return; }
   if (e.open > 0) { e.open = Math.max(0, e.open - dt); return; }
   const to = yawTo(e, p); e.yaw = turn(e.yaw + clamp(turn(to - e.yaw), -.07, .07));
-  if (S.enter > 0) { S.enter -= DT; walk(F, e, to, 1.4); if (S.enter <= 0) emit(F, 'roar', e, { from: e }); return; }
+  if (S.enter > 0) { S.enter -= DT; walk(F, e, to, 1.4); if (S.enter <= 0) { D.begin?.(F, e, S.phase); emit(F, 'roar', e, { from: e }); } return; }
   const first = BLOWS[head(D, S)], reach = first.signature || first.run ? 99 : D.near + 1.4;
   if (!(e.rest > 0) && F.hero.hp > 0 && (d < reach || S.far >= FAR.time)) { next(F, e, S, D); return; }
   if (d > D.near) walk(F, e, to, D.speed * (D.phases[S.phase].quick || 1) * (d > 6 ? 1.7 : 1) * (F.horde.fury > 0 ? 1.25 : 1)); else e.pace = 0;
@@ -123,7 +125,7 @@ function blow(F, e, S, dt) {
   const q = e.blow, B = BLOWS[q.id], s = q.marks[0], was = q.t; q.t += dt; e.windup = clamp(q.t / q.duration, 0, 1);
   if (s && !s.started) { s.progress = Math.min(1, q.t / s.at); s.t = q.t; }
   if (q.act) { if (B.act(F, e, q, dt)) done(F, e, S); return; }
-  B.during?.(F, e, q, dt); if (q.t < q.duration * q.lock) {
+  B.during?.(F, e, q, dt); if (q.broke) { emit(F, 'interrupt', e, { from: F.player, element: 'physical' }); done(F, e, S, q.broke); return; } if (q.t < q.duration * q.lock) {
     const d = dist(e, F.player), to = yawTo(e, F.player); e.yaw = q.yaw = turn(q.yaw + clamp(turn(to - q.yaw), -.06, .06));
     if (q.step && d > 2) go(F, e, q.yaw, Math.min(q.step / (q.duration * q.lock), (d - 2) / dt)); if (s) Object.assign(s, B.shape(F, e, q));
   } else if (s) s.locked = true;
@@ -137,7 +139,7 @@ function blow(F, e, S, dt) {
 function run(F, e, S, q, B, s, dt) {
   if (!s.started) { s.started = true; q.left = s.range; q.short = q.range - s.range; s.route = lane(e, q.yaw, s.range, s.width); emit(F, 'dash', s, { shape: { ...s }, element: q.element, from: e }); }
   F.blow = { e, t: F.t }; B.wake?.(F, e, q); const step = Math.min(q.left, B.speed * dt), n = trace(F, e, q.yaw, step), gone = dist(e, n);
-  Object.assign(s, { x: e.x, y: e.y, z: e.z, range: gone + 1 }); e.x = n.x; e.y = n.y; e.z = n.z; q.left -= step; Object.assign(s.route, { x: e.x, y: e.y, z: e.z, range: Math.max(0, q.left) });
+  Object.assign(s, { x: e.x, y: e.y, z: e.z, range: Math.min(gone + 1, q.left + .05) }); /* never past the end of the red */ e.x = n.x; e.y = n.y; e.z = n.z; q.left -= step; Object.assign(s.route, { x: e.x, y: e.y, z: e.z, range: Math.max(0, q.left) });
   if (!s.tagged && hurt(F, s)) { s.tagged = q.t; emit(F, 'impact', F.player, { shape: { ...s }, element: q.element, from: e }); }
   if (B.fly && gone < step - 1e-6) { done(F, e, S); return; }
   if (gone < step - 1e-6 || !B.fly && q.left <= 1e-6 && q.short > .4) { const at = spot(e, q.yaw, 1.6); emit(F, 'bonk', e, { shape: { ...s }, at }); if (F.horde.shatter?.(at, e)) emit(F, 'arena', at, { change: 'pillar' }); if (S.move && S.step < S.move.length - 1) done(F, e, S); else done(F, e, S, 3); }
@@ -145,7 +147,7 @@ function run(F, e, S, q, B, s, dt) {
 }
 
 // ------------------------------------------------------------------ what the rules ask
-export const worth = (F, e) => { e = e || F; const S = e.reign; return !S ? 1 : S.change > 0 || S.due || S.under ? 0 : S.wide > 0 ? WORTH : 1; }; // worth(e), and worth(F, e) as well
+export const worth = (F, e, from) => { if (e?.species === 'wickwarden') return past(F, e, from || F.player); e = e?.species ? e : F; const S = e.reign; return !S ? 1 : S.change > 0 || S.due || S.under ? 0 : S.wide > 0 ? WORTH : 1; }; // worth(e), and worth(F, e) as well
 export function border(F, e, amount) { // what goes beyond the border of a phase is lost
   const D = BOSSES[e.species]; if (!D) return amount; const S = state(e); if (S.change > 0 || S.due || S.under) return 0;
   const P = D.phases[S.phase], floor = Math.ceil(e.max * P.until); if (!(P.until > 0) || e.hp - amount > floor) return amount;
