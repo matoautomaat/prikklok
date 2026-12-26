@@ -192,7 +192,7 @@ export async function createCrowd({ look, at, seats = [], food = () => {}, plan,
   }
   function stream(P, cup) { const e = B.spout(P, 'teapot', 0, 0.092, 0.122); if (!e) return; const [x, y, z] = e, h = max(0.02, y - cup[1] - 0.045); P.put('tea', [x + (cup[0] - x) * 0.15, y, z + (cup[2] - z) * 0.15, 0]); P.things.tea.ky = h; }
   function pick(P) { // what now?
-    const q = P.party, left = dishOf.get(P.at.id)?.[1] || 0; if (P.want) { const f = P.want; P.want = null; if (f(P)) return; } const mine = q.talker === P;
+    const q = P.party, left = dishOf.get(P.at.id)?.[1] || 0; if (P.gift) { const f = P.gift; P.gift = null; f(P); if (P.steps) return; } if (P.want) { const f = P.want; P.want = null; if (f(P)) return; } const mine = q.talker === P;
     if (mine) return start(P, 'tell', tell(P), true); const r = R(); if (q.talker && r < 0.35) return start(P, 'rest', rest(P), true); if (left > 0.03 && r < 0.72) return start(P, 'eat', eat(P)); if (r < 0.86) return start(P, 'drink', drink(P)); start(P, 'rest', rest(P), true);
   }
   function dine(P, dt) {
@@ -334,6 +334,12 @@ export async function createCrowd({ look, at, seats = [], food = () => {}, plan,
   // ---------------------------------------------------------------- what the others ask
   const canHello = P => P.on && P.act !== 'wave' && P.act !== 'toast' && P.act !== 'pour' && !P.rival;
   const hello = P => { if (!canHello(P)) return; P.cool = rnd(24, 50); if (P.party) { if (P.at) soon(P, p => start(p, 'wave', wave(p, true))); } else if (P === chef || P === junior && P.todo.length) return; else if (P === junior || bars.includes(P)) { for (const n of P.r.with) P.put(n, null); start(P, 'wave', wave(P, false)); } else if (!P.busy) start(P, 'wave', wave(P, false)); };
+  // something you made and bring yourself (acts/index.js): he looks up, eats or drinks, and thanks you. It is drawn there: here only his hands and his plate know of it
+  function give(id, thing, how, ok) {
+    const P = used.get(id); if (!P?.at || P.busy || !P.party) return false; P.cool = 30; const g = P.g, now = f => { if (P.soft || !P.steps) f(P); else P.gift = f; };
+    if (how === 'eat') dish(id, 'mine.' + thing); else P.things[P.r.drink].k = 0.01;
+    now(p => { if (p.at?.id !== id) return; start(p, how, [[0.9, () => { home(P, 'L'); home(P, 'R'); eyesMe(P); smile(P, 1.6); g[G.brow] = 0.9; g[G.lean] = 0.08; }], ...(how === 'drink' ? drink(p) : eat(p))]); p.gift = q => { if (q.at?.id !== id) return; ok?.(); start(q, 'wave', wave(q, true)); }; }); return true;
+  }
   const lookedAt = ([x, z]) => hypot(e.x - x, e.z - z) < 40 && seen(x, 1.1, z, 1.2) && plan.inRoom(x, z) === plan.inRoom(e.x, e.z);
   function serve(id, kind) {
     if (!seat.has(id)) return Promise.resolve(false); return new Promise(ok => {
@@ -368,6 +374,7 @@ export async function createCrowd({ look, at, seats = [], food = () => {}, plan,
   function apart(P) { const off = (x, z, r) => { const dx = P.x - x, dz = P.z - z, l = hypot(dx, dz); if (l >= r || l < 1e-4) return; const m = (r - l) * 0.12, nx = P.x + dx / l * m, nz = P.z + dz / l * m; if (P.lane) { P.z = clamp(nz, P.lane.z0, P.lane.z1); return; } if (way.free(nx, nz)) { P.x = nx; P.z = nz; } }; for (const Q of all) if (Q !== P && Q.on && !Q.at && abs(Q.x - P.x) < 0.5 && abs(Q.z - P.z) < 0.5) off(Q.x, Q.z, P.thin > 0 || Q.thin > 0 ? 0.30 : 0.46); if (abs(me.y - P.y) < 1) off(me.x, me.z, 0.50); }
   for (const P of all) { P.d = 99; P.room = zone(P.x, P.z) === 'o' ? 0 : 1; } for (const q of parties) { if (!open(q, true)) { q.state = 'gone'; q.gone = 20; for (const P of q.who) P.on = false; } for (const P of q.who) P.room = zone(P.x, P.z) === 'o' ? 0 : 1; }
   return {
+    give, chair: id => seat.get(id), plate: id => (seat.has(id) ? plateAt(seat.get(id)) : null), held: P => (P && !P.busy && P.at && P.spot ? [B.spout(P, P.r.drink, 0, 0, 0), P.spot.drink, P.things[P.r.drink].at === 'R'] : null), back(P) { const q = P?.things[P.r.drink]; if (q) q.k = 1; }, // back: his own glass again
     group: B.group, update, serve, rival, swing() { swung = 0; }, taken: id => used.has(id) || held.has(id), hold(id, on) { if (on) held.add(id); else { held.delete(id); if (dishOf.has(id) && !used.has(id)) jobs.push({ clear: true, id, age: 0 }); } },
     greet() { let n = 0; for (const P of [...all].sort((a, b) => me.close(a) - me.close(b))) if (P.on && !P.busy && n < 7 && me.close(P) < 9) { n++; P.cool = 0; hello(P); } }, get near() { return near; }, folk: () => folk, play() {},
     // for who tests: let a party do something now
