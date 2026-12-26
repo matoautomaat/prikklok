@@ -8,8 +8,9 @@ import { harbour } from './harbour.js';
 import { beads } from './big.js';
 import { HUMP, HUMPS } from '../combat/rt_skerrok.js';
 import { BEACH_TEXTS, dig, layBeach, widen } from './skerry_beach.js'; // Coral Beach, in the south-west
-import { LAMP, MOVE, REGIONS, SPOKES, TURTLE, WALLS, WAYS, moved } from './skerry_plan.js';
+import { LAMP, MOVE, REGIONS, SKIN, SPOKES, TURTLE, WALLS, WAYS, moved } from './skerry_plan.js';
 import { FIELDS, LAGOON, POOLS, SEA, TONES, heightOf, toneAt } from './skerry_ground.js';
+import { layFinds } from './skerry_discover.js';
 import { GIANT } from '../echo/rules/giants.js';
 
 const { PI, hypot, atan2 } = Math;
@@ -61,7 +62,8 @@ export function makeCourse({ level = 2 } = {}) {
   // ---- what stands in the way
   const post = (x, z, r, h, name) => K.cyl(x, at(x, z) + h, z, r, { ...none, h: h + .4, name });
   // the ridges: each a row of round pieces that melt together (as bigLand makes them), its top a little up and down and its foot in the ground
-  C.ridges = WALLS.map(({ key, pts, w, h, look }) => { const l = beads(pts, w * .42).filter(p => K.C.solids[0].sd(...p) < .5), [x, z] = l[l.length >> 1], low = Math.min(...l.map(p => at(...p))), top = Math.max(low + h, Math.max(...l.map(p => at(...p))) + h * .6); return Object.assign(K.land({ x, y: top, z, h: top - low + 1.5, blobs: l.map(([a, b], i) => [a - x, b - z, w * (.5 + .07 * Math.sin(i * 2.3))]), ragged: .6, look: look || 'grass', hills: l.filter((_, i) => i % 5 === 2).map(([a, b], i) => [a - x, b - z, w * .7, i % 2 ? .9 : .4]) }), { ridge: true, name: 'ridge ' + key }); });
+  C.ridges = WALLS.map(({ key, pts, w, h, look }) => { const l = beads(pts, w * .42).filter(p => K.C.solids[0].sd(...p) < .5), [x, z] = l[l.length >> 1], low = Math.min(...l.map(p => at(...p))), top = Math.max(low + h, Math.max(...l.map(p => at(...p))) + h * .6); return Object.assign(K.land({ x, y: top, z, h: top - low + 1.5, blobs: l.map(([a, b], i) => [a - x, b - z, w * (.5 + .07 * Math.sin(i * 2.3))]), ragged: .6, look: look || 'grass', hills: l.filter((_, i) => i % 5 === 2).map(([a, b], i) => [a - x, b - z, w * .7, i % 2 ? .9 : .4]) }), { ridge: true, name: 'ridge ' + key }, SKIN[key]); });
+  C.ridges.push(Object.assign(K.land({ x: 27, y: 7.6, z: 10, h: 3.1, blobs: [[0, -3.4, 3], [0, 0, 2.7], [0, 3.4, 3]], ragged: .4, look: 'grass' }), { ridge: true, name: 'ridge arch' })); // the arch over the barred gate (skerry_discover.js)
   for (const [x, z, r, h] of STACKS) post(x, z, r, h * .72, 'basalt');
   for (const [name, x, z, s, a] of TREES) { K.decor(name, x, at(x, z) - .05, z, a, s); post(x, z, .36 * s, 3, 'tree'); }
   for (const [x, z, s] of PINES) post(x, z, .34 * s, 3.4, 'tree');
@@ -90,12 +92,13 @@ export function makeCourse({ level = 2 } = {}) {
   home('dune', 'meadow', -72, -42, 2.6, 2); home('pools', 'falls', 220, 18, 2.6, 2); home('stones', 'crags', 134, -192, 2.6, 2);
   home('palms', 'meadow', 36, -40, 2.6, 2); home('hill', 'falls', -118, -120, 2.6, 2); home('east', 'falls', 238, -104, 2.6, 2); home('wharf', 'meadow', 142, 28, 2.6, 2);
   home('rime1', 'rime', -12, -236, 3, 1); home('rime2', 'rime', 34, -252, 3, 1); // the Rime Flats: only the Sleet Crane, away from the headland of the snow quest (levels: echo/rules/wilds.js)
-  home('salt1', 'meadow', 130, 18, 2.6, 2); home('salt2', 'meadow', 14, 6, 2.6, 2); home('dune2', 'ember', -106, -2, 2.6, 2); home('dune3', 'ember', -124, -60, 2.6, 2); home('pine1', 'grove', -80, -96, 2.6, 2); home('pine2', 'grove', -46, -118, 2.6, 2);
+  home('salt1', 'meadow', 130, 18, 2.6, 2); home('salt2', 'meadow', 15, 29, 2.6, 2); home('dune2', 'ember', -106, -2, 2.6, 2); home('dune3', 'ember', -124, -60, 2.6, 2); home('pine1', 'grove', -80, -96, 2.6, 2); home('pine2', 'grove', -46, -118, 2.6, 2);
   home('stones2', 'crags', 158, -208, 2.6, 2); home('stones3', 'crags', 122, -168, 2.6, 2); home('cliff1', 'crags', 264, -66, 2.6, 2); home('cliff2', 'crags', 216, -110, 2.6, 2); home('pools2', 'falls', 186, -52, 2.6, 2); home('heath1', 'meadow', 24, -100, 2.6, 2); home('heath2', 'meadow', 142, -112, 2.6, 2); home('heath3', 'meadow', 120, -60, 2.6, 2);
   [['dumpling', 184, 22], ['shard', 242, -38], ['crystal', 160, -192], ['dumpling', -134, -22], ['crystal', 236, -168], ['dumpling', 70, -4], ['shard', -94, -140], ['crystal', 40, -204], ['dumpling', 270, -100], ['shard', 74, -92], ['crystal', -52, -50], ['shard', 176, -112]].forEach(([kind, x, z], i) => C.finds.push({ id: 'sk_f' + (i + 1), area: 'camp', kind, x, y: at(x, z) + .05, z }));
 
   // ---- Skerrok. notice, begins: metres at which it opens its eyes, and at which it comes (combat/lair.js)
   C.guards.push({ id: 'skerrok', giant: true, x: DEN.x, y: 0, z: DEN.z, yaw: atan2(STAND.x - DEN.x, STAND.z - DEN.z), stand: { ...STAND, yaw: atan2(DEN.x - STAND.x, DEN.z - STAND.z) }, r: DEN.r, name: ['Skerrok', '礁古蜥'], team: [['skerrok', GIANT.skerrok.level]], notice: 12.5, begins: 9 });
+  layFinds(K, C); // what there is to discover on the way
   K.seal({ finish: { x: 0, y: 1e9, z: -500 }, sea: () => -45, wide: 320, zones: [{ key: 'skerry', z1: 200, z0: -300 }] });
   return C;
 }

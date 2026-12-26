@@ -29,21 +29,13 @@ export const SPOKES = {
   ring: Array.from({ length: 25 }, (_, i) => [80 + 39.5 * sin(i / 24 * 6.2832), -100 + 39.5 * cos(i / 24 * 6.2832)]),
   climb: Array.from({ length: 21 }, (_, i) => { const a = i / 20 * 8.4, r = 38.5 - 28 * (i / 20); return [80 + r * sin(a), -100 + r * cos(a)]; }),
 };
-// what there is to find on the way, for echo/discover: [kind, x, z, free round, region]
-export const SPOTS = [
-  ['bench', 192, 12, 3], ['bottle', 128, 14, 1], ['flock', 92, 4, 6], ['nest', 48, -46, 7], ['stones', 10, -14, 2],
-  ['wreck', -126, -30, 13], ['bottle', -96, 8, 1], ['cat', -100, -62, 1], ['tree', -110, -84, 9], ['nest', -44, -138, 7], ['spring', -48, -160, 7],
-  ['ruin', -14, -166, 9], ['bench', 60, -236, 3], ['flock', 80, -174, 6], ['harp', 134, -218, 5], ['stones', 172, -158, 2],
-  ['bell', 246, -168, 5], ['gate', 150, -120, 5], ['cave', 284, -86, 11], ['bench', 276, -118, 3], ['bottle', 254, -8, 1], ['cat', 200, 26, 1], ['flock', 168, -58, 6],
-  ['slide', 80, -100, 2], ['bench', 66, -96, 3], ['spring', 132, -122, 7], ['harp', -8, -70, 5],
-];
 // the ridges: rock you go round, never over. They hang in from the sides in turn, so the straight line from one main place to the next is closed, and what comes
 // next is seen at the last bend. { pts, w: how wide, h: how high }; ends and starts lie against the rim, the sea or the hill of the light
 export const WALLS = [
   // between the wharf and the beach: the way goes north round the first, south round the second, north round the third, south round the last
   { key: 'comb', w: 9, h: 7, pts: [[112, 66], [112, 40], [113, 18], [110, -2], [101, -20], [97, -28]] },
   { key: 'finger', w: 7, h: 6, pts: [[62, -57], [62, -40], [59, -22], [57, -8], [56, 2]] },
-  { key: 'chimney', w: 8, h: 7, pts: [[22, 66], [23, 44], [27, 24], [27, 4], [28, -18]] },
+  { key: 'chimney', w: 8, h: 7, pts: [[22, 66], [23, 44], [27, 24], [27, 15.7]] }, { key: 'chimney', w: 8, h: 7, pts: [[27, 4.3], [27, -4], [28, -18]] }, // between the two: a barred gate, that opens from the beach side
   { key: 'saddle', w: 7, h: 5.5, pts: [[-6, -46], [-3, -26], [-6, -8], [-7, 8], [-6, 24]] },
   // the dunes and the pines
   { key: 'bank', w: 9, h: 6, pts: [[-4, -32], [-20, -27], [-44, -20], [-72, -28], [-107, -32]] },
@@ -64,3 +56,7 @@ export const WALLS = [
   { key: 'crest', w: 8, h: 6, pts: [[238, -129], [248, -131], [259, -130]] },
 ];
 export const MAIN = [['Ebbstone Wharf', 170, 34], ['Coral Beach', -60, 43], ['Ice palace', -83, -201], ['Skerrok', 194.5, -177.5], ['Lighthouse', 89.1, -105.4]];
+
+// what a ridge is made of: snow and ice in the north, dark basalt round the giant, wet rock by the pools. The others: green, as everywhere (nature.js: tint, bald)
+const SNOWY = { tint: [.88, .98, 1.16], bald: true }, DARK = { tint: [.56, .62, .8], bald: true };
+export const SKIN = { tooth: SNOWY, fang: SNOWY, molar: SNOWY, horn: { tint: [.68, .78, .98], bald: true }, hush: SNOWY, anvil: DARK, heel: DARK, crest: DARK, weir: { tint: [.68, .78, .84], bald: true }, bank: { bald: true } };

@@ -39,7 +39,12 @@ function cliff(x, z) {
 // the hill of the light: a flat top, and a shelf that winds round it once, so the way up never gets steep
 export function lamp(x, z) { const d = hypot(x - LAMP.x, z - LAMP.z); return d >= LAMP.r ? 0 : LAMP.h * step((LAMP.r - d) / (LAMP.r - 9)); }
 
+// level floors under what stands there (places/skerry_discover.js): [x, z, how wide, how high]
+const FLOORS = [[-110, -84, 8, 2.1], [-44, -138, 7, 1.9]];
 export function heightOf(x, z) {
+  let v = rough(x, z); for (const [a, b, r, h] of FLOORS) { const u = 1 - max(0, hypot(x - a, z - b) - r) / 9; if (u > 0) { const k = min(1, u); v += (h - v) * k * k * (3 - 2 * k); } } return v;
+}
+function rough(x, z) {
   const i = floor((x - X0) / CELL), j = floor((z - Z0) / CELL); let v = cliff(x, z) + lamp(x, z); if (i < 0 || j < 0 || i >= NX || j >= NX) return v;
   const l = near[j * NX + i]; for (let n = 0; n < l.length; n++) { const [a, b, c, d, r, h] = l[n], dx = c - a, dz = d - b, L = dx * dx + dz * dz, t = L ? max(0, min(1, ((x - a) * dx + (z - b) * dz) / L)) : 0, px = x - a - dx * t, pz = z - b - dz * t, u = 1 - (px * px + pz * pz) / (r * r); if (u > 0) v += h * u * u * (3 - 2 * u); }
   return v;
@@ -54,7 +59,7 @@ export function toneAt(x, z) {
   if (b === 'sk_pines' || b === 'sk_snow' || b === 'sk_rime') return snow > 34 ? (b === 'sk_rime' && x + w > 8 ? 'ice' : 'snow') : snow > 12 ? 'thin' : b === 'sk_rime' ? 'frost' : 'sk_pines';
   return b;
 }
-export const TONES = { sand: ['#E6CF9A', .96], snow: ['#EEF4FB', .99], thin: ['#C9D6CE', .92], frost: ['#B9C6B4', .86], ice: ['#A9CBDD', .98], sk_wharf: ['#C3BE72', .7], sk_salt: ['#B4BE74', .86], sk_beach: ['#DCCB8A', .85], sk_dunes: ['#E8D6A6', .95], sk_pines: ['#7E8752', .92], sk_shore: ['#9A8D6A', .9], sk_stones: ['#7F8478', .9], sk_cliffs: ['#86B056', .75], sk_pools: ['#8FB59A', .82], sk_lamp: ['#A488A6', .6] };
+export const TONES = { sand: ['#E6CF9A', .96], snow: ['#EEF4FB', .99], thin: ['#C9D6CE', .92], frost: ['#B9C6B4', .86], ice: ['#A9CBDD', .98], sk_wharf: ['#C3BE72', .7], sk_salt: ['#B4BE74', .86], sk_beach: ['#DCCB8A', .85], sk_dunes: ['#E8D6A6', .95], sk_pines: ['#7E8752', .92], sk_shore: ['#9A8D6A', .9], sk_stones: ['#7F8478', .9], sk_cliffs: ['#86B056', .75], sk_pools: ['#8FB59A', .82], sk_lamp: ['#A57FC0', .94] };
 const WHITE = [255, 252, 244, 255], HEATH = [[196, 120, 190, 255], [170, 104, 186, 255], [222, 150, 200, 255], WHITE];
 export const FIELDS = { sand: { tall: .8, thin: .93, rich: -1 }, snow: { tall: .6, thin: .985, rich: -1 }, thin: { tall: .7, thin: .7, rich: -.2 }, frost: { tall: .8, thin: .5, rich: -.05 }, ice: { tall: .5, thin: .985, rich: -1 },
   sk_wharf: { tall: .9, thin: .35, rich: .02, heads: [WHITE, [255, 214, 70, 255]] }, sk_salt: { tall: 1.45, thin: .1, rich: .04, heads: [[214, 170, 220, 255], WHITE] }, sk_beach: { tall: .9, thin: .6, rich: 0 }, sk_dunes: { tall: 1.5, thin: .82, rich: -.1, heads: [[255, 222, 92, 255]] }, sk_pines: { tall: .6, thin: .62, rich: -.04, heads: [WHITE, [150, 190, 255, 255]] },

@@ -5,6 +5,7 @@ import { AGAIN } from '../combat/lair.js'; // seconds until a beaten one is ther
 import { DEN, PRINTS } from '../places/skerry.js';
 import { build } from './skerry/build.js';
 import { press } from './skerry/rim.js';
+import { createHear } from './skerry/sound.js'; // what each region sounds like
 import { createFolk } from './folk.js';
 import { TALES_ON } from './habitat/ground.js';
 import { snowClue } from './rules/snow.js';
@@ -17,7 +18,7 @@ const BODY = [[2.9, 1.7], [0, 2.7], [-3, 2.7], [-5.8, 1.9], [-8.4, 1.3]]; // met
 export function createSkerry(X) {
   const { C, w, p, ui, t, save, store } = X, me = X.me, g = C.guards[0], told = k => !!save.told('sk.' + k), tell = k => save.tell('sk.' + k), crowd = () => X.crowd?.() || X.beasts || null, clock = () => performance.now() / 1000;
   const L = build({ C, w }), sands = createBeach(X), play = (n, o) => (X.sound?.has?.(n) ? X.sound.play(n, o) : X.audio?.play?.('check', o)), at = (vol, reach = 40) => ({ vol, at: [DEN.x, 1.5, DEN.z], reach });
-  let rim = null; // the rim of the great turtle, pressed down as soon as it is there
+  const hear = createHear(X, () => state === 'sleep' && !fighting && away <= T); let rim = null; // the rim of the great turtle, pressed down as soon as it is there
   let gone = false, near = null, T = 0, S = null, fighting = false, lent = false, away = 0, state = 'sleep', next = 0, F = null, crew = [], call = null, breath = 2;
   const lay = () => S.place(DEN.x, DEN.y, DEN.z, g.yaw);
   let plain = null;
@@ -51,7 +52,7 @@ export function createSkerry(X) {
   }
   return {
     lair: LAIR, L, get stag() { return S; }, get near() { return near || sands.near; }, get busy() { return sands.busy; }, get view() { return sands.view; }, get word() { return sands.word; }, sands, mate: (F, V, dt) => sands.mate?.(F, V, dt), first: () => ready, where: k => (k === 'shore' ? { ...g.stand } : C.start),
-    update(dt) { T += dt; rim ||= press(w.scene, C.turtle, C.solids[0]); L.update(dt, me); sands.update(dt, fighting); folk(dt); beast(dt); offers(); },
-    pose(at, X) { sands.pose(at, X); }, hands(r) { sands.hands(r); }, stop() { sands.stop(); }, dispose() { gone = true; rim?.(); sands.dispose(); F?.dispose?.(); if (S) { plain?.(); S.root.removeFromParent(); crowd()?.free?.(S); S = null; } L.dispose(); },
+    update(dt) { T += dt; rim ||= press(w.scene, C.turtle, C.solids[0]); L.update(dt, me); hear.update(dt); sands.update(dt, fighting); folk(dt); beast(dt); offers(); },
+    pose(at, X) { sands.pose(at, X); }, hands(r) { sands.hands(r); }, stop() { sands.stop(); }, dispose() { gone = true; rim?.(); hear.dispose(); sands.dispose(); F?.dispose?.(); if (S) { plain?.(); S.root.removeFromParent(); crowd()?.free?.(S); S = null; } L.dispose(); },
   };
 }

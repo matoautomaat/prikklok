@@ -23,7 +23,7 @@ test('whoever cuts every corner still needs 45 seconds from one main place to th
   for (let i = 0; i < l.length - 1; i++) { const W = measure(C, P[l[i]]); for (let j = i + 1; j < l.length; j++) { const s = W.to(P[l[j]], 1.5) / 7; assert.ok(s >= 45 && s < 90, `${l[i]} to ${l[j]}: ${s} s`); } }
 });
 test('no ridge lies on a way, on a home or on a find', () => {
-  const free = (x, z, m, n) => { for (const r of C.ridges) assert.ok(r.sd(x, z) > m, `${n} ${x} ${z}: ${r.name} ${r.sd(x, z)}`); }; assert.equal(C.ridges.length, WALLS.length);
+  const free = (x, z, m, n) => { for (const r of C.ridges) assert.ok(r.sd(x, z) > m, `${n} ${x} ${z}: ${r.name} ${r.sd(x, z)}`); }; assert.equal(C.ridges.length, WALLS.length + 1);
   for (const [k, w] of [...Object.entries(WAYS), ...Object.entries(SPOKES)]) for (let i = 1; i < w.length; i++) for (let t = 0; t < 1; t += .25) free(w[i - 1][0] + (w[i][0] - w[i - 1][0]) * t, w[i - 1][1] + (w[i][1] - w[i - 1][1]) * t, 1.6, k); for (const h of C.homes) free(h.x, h.z, 3.4, h.id); for (const f of C.finds) free(f.x, f.z, 1, f.id);
 });
 test('the shore: flat, three humps high enough for the wave, each reached on foot well before it comes', () => {

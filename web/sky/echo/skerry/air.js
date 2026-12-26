@@ -2,13 +2,13 @@
 // drawings, each only there where you can see it. Nothing here is a rule.
 import * as T from '../../../vendor/three-0.188.0/three-wok.min.js';
 import { HOUSE } from '../../places/skerry.js';
-const { PI, sin, cos, hypot, min, max, exp } = Math, TAU = PI * 2, BOX = 26, NESTS = [[277, -98, 13, 17], [268, -72, 12, 22], [HOUSE.x, HOUSE.z, 33, 13], [196, 44, 11, 15]]; // where they circle: x, z, height, how wide
+const { PI, sin, cos, hypot, min, max, exp } = Math, TAU = PI * 2, BOX = 18, NESTS = [[277, -98, 13, 17], [268, -72, 12, 22], [HOUSE.x, HOUSE.z, 33, 13], [196, 44, 11, 15]]; // where they circle: x, z, height, how wide
 export function createAir({ C, w, root }) {
   const U = w.look.U, low = w.tier === 'low', some = n => { const q = sin(n * 91.7 + 4.1) * 43758.5453; return q - Math.floor(q); }, own = [], mesh = (g, m, name, order = 0) => { const o = new T.Mesh(g, m); o.name = name; o.frustumCulled = false; o.visible = false; o.renderOrder = order; root.add(o); own.push(g, m); return o; };
   // ---- snow: flakes in a box round the lens, that come in again on the other side
-  const N = low ? 170 : 420, at = new Float32Array(N * 3), seed = Float32Array.from({ length: N * 3 }, (_, i) => some(i) * BOX), G = new T.BufferGeometry(); G.setAttribute('position', new T.BufferAttribute(at, 3).setUsage(T.DynamicDrawUsage));
+  const N = low ? 260 : 520, at = new Float32Array(N * 3), seed = Float32Array.from({ length: N * 3 }, (_, i) => some(i) * BOX), G = new T.BufferGeometry(); G.setAttribute('position', new T.BufferAttribute(at, 3).setUsage(T.DynamicDrawUsage));
   const dot = (() => { const n = 16, d = new Uint8Array(n * n * 4); for (let i = 0; i < n * n; i++) { const r = hypot(i % n - 7.5, (i / n | 0) - 7.5) / 7.5; d.set([255, 255, 255, 255 * max(0, 1 - r * r)], i * 4); } const t = new T.DataTexture(d, n, n); t.magFilter = T.LinearFilter; t.needsUpdate = true; return t; })();
-  const snowMat = new T.PointsMaterial({ map: dot, color: '#ffffff', size: low ? .15 : .12, transparent: true, depthWrite: false, opacity: 0 }), snow = new T.Points(G, snowMat); snow.name = 'snow in the air'; snow.frustumCulled = false; snow.visible = false; snow.renderOrder = 5; root.add(snow); own.push(G, snowMat, dot);
+  const snowMat = new T.PointsMaterial({ map: dot, color: '#ffffff', size: low ? .16 : .13, transparent: true, depthWrite: false, opacity: 0 }), snow = new T.Points(G, snowMat); snow.name = 'snow in the air'; snow.frustumCulled = false; snow.visible = false; snow.renderOrder = 5; root.add(snow); own.push(G, snowMat, dot);
   let k = 0, T0 = 0; const cold = (x, z) => { const t = C.toneAt(x, z); return t === 'snow' ? 1 : t === 'thin' ? .45 : t === 'ice' || t === 'frost' ? .3 : 0; };
   // ---- gulls: two wings of two pieces each, all in one drawing
   const B = low ? 9 : 16, V = 6 * 3, wing = new Float32Array(B * V * 3), WG = new T.BufferGeometry(); WG.setAttribute('position', new T.BufferAttribute(wing, 3).setUsage(T.DynamicDrawUsage));
@@ -26,7 +26,7 @@ export function createAir({ C, w, root }) {
     get snowing() { return k; },
     update(dt, me) {
       T0 += dt; const night = U.night?.value ?? 0, c = w.camera.position; k += (cold(me.x, me.z) - k) * (1 - exp(-dt / 1.6)); snow.visible = k > .02;
-      if (snow.visible) { snowMat.opacity = .95 * k; const g = .75 - .45 * night; snowMat.color.setRGB(g + .25 * (1 - night), g + .25 * (1 - night), g + .3); const wr = v => v - Math.floor(v / BOX) * BOX - BOX / 2; for (let i = 0; i < N; i++) { const a = i * 3, s = seed[a] / BOX; at[a] = c.x + wr(seed[a] + T0 * (.9 + s * .6) + .5 * sin(T0 * .8 + i) - c.x); at[a + 1] = c.y + wr(seed[a + 1] - T0 * (1.1 + s) - c.y); at[a + 2] = c.z + wr(seed[a + 2] + T0 * .35 + .4 * cos(T0 * .7 + i) - c.z); } G.setDrawRange(0, Math.ceil(N * min(1, k * 1.2))); G.attributes.position.needsUpdate = true; }
+      if (snow.visible) { snowMat.opacity = .95 * k; snowMat.color.setRGB(.8 - .4 * night, .88 - .4 * night, 1 - .3 * night); /* a little blue: white on white is not seen */ const wr = v => v - Math.floor(v / BOX) * BOX - BOX / 2; for (let i = 0; i < N; i++) { const a = i * 3, s = seed[a] / BOX; at[a] = c.x + wr(seed[a] + T0 * (.9 + s * .6) + .5 * sin(T0 * .8 + i) - c.x); at[a + 1] = c.y + wr(seed[a + 1] - T0 * (1.1 + s) - c.y); at[a + 2] = c.z + wr(seed[a + 2] + T0 * .35 + .4 * cos(T0 * .7 + i) - c.z); } G.setDrawRange(0, Math.ceil(N * min(1, k * 1.2))); G.attributes.position.needsUpdate = true; }
       gulls.visible = night < .8 && NESTS.some(([x, z]) => hypot(me.x - x, me.z - z) < 120); if (gulls.visible) { const g = 1 - .75 * night; gullMat.color.setRGB(g, g, min(1, g * 1.04)); flock(); }
       beam.visible = night > .15; if (beam.visible) { beamMat.opacity = .5 * min(1, (night - .15) / .5); beam.rotation.y = T0 * .42; }
     },

@@ -2,6 +2,7 @@
 import { lawn } from '../../../web/sky/places/turtle.js';
 import { BLOBS, shoreOf } from '../../../web/sky/places/skerry_beach.js';
 import * as P from '../../../web/sky/places/skerry_plan.js';
+import * as F from '../../../web/sky/places/skerry_discover.js';
 import { PACE } from '../../../web/sky/kit.js';
 const len = l => l.slice(1).reduce((s, q, i) => s + Math.hypot(q[0] - l[i][0], q[1] - l[i][1]), 0), T = P.TURTLE;
 export const times = () => Object.fromEntries([...Object.entries(P.WAYS), ...Object.entries(P.SPOKES)].map(([k, l]) => [k, [Math.round(len(l)), Math.round(len(l) / PACE)]]));
@@ -18,7 +19,7 @@ const TINT = { sk_wharf: '#d9c08a', sk_salt: '#b9c98b', sk_beach: '#f1dfae', sk_
 out.push('<g filter="url(#soft)">'); for (const [k, x, z, r] of P.REGIONS) c(x, z, r * .95, TINT[k], .85); out.push('</g>');
 for (const w of P.WALLS) { line(w.pts, '#4d5146', w.w + 2); line(w.pts, '#7f8a66', w.w - 2); } // the ridges
 for (const l of [...Object.values(P.WAYS), ...Object.values(P.SPOKES)]) { line(l, '#7d6a42', 4.4, 'opacity=".5"'); line(l, '#fbeec4', 3); }
-for (const [k, x, z] of P.SPOTS) c(x, z, 2.6, '#c65f3f', 1, 'stroke="#fff" stroke-width=".8"');
+for (const [k, , x, z] of F.LAID) c(x, z, 2.6, '#c65f3f', 1, 'stroke="#fff" stroke-width=".8"');
 for (const [n, x, z] of P.MAIN) c(x, z, 5, '#2c5f73', 1, 'stroke="#fff" stroke-width="1.4"');
 const names = { sk_wharf: 'Ebbstone Wharf', sk_salt: 'Saltgrass', sk_beach: 'Coral Beach', sk_dunes: 'Wreck Dunes', sk_pines: 'Hush Pines', sk_snow: 'Snow headland', sk_rime: 'Rime Flats', sk_shore: 'Sleeping Shore', sk_stones: 'Basalt Field', sk_cliffs: 'Gull Cliffs', sk_pools: 'Tide-pool Maze', sk_lamp: 'Lamp Hill' };
 for (const [k, x, z] of P.REGIONS) text(x, z + (k === 'sk_beach' ? 14 : k === 'sk_wharf' ? 22 : k === 'sk_snow' ? -26 : 12), names[k], 9);
