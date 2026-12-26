@@ -1,7 +1,7 @@
 // The sounds of 61 Summon Enlightenment, all worked out here: a deep temple bell when the palms meet, a low choir that hums under the unfolding of the arms, then nothing at all for a breath; the first
 // palm like thunder in the earth; the storm; and one more bell that rings out over the silence. A phone cannot make the deepest tones, so each has something above 200 Hz in it.
 import { wave, air, grain, fall } from './sound_wave.js';
-import { short, LONG } from './palms_when.js';
+import { short, LONG } from './hotlines_when.js';
 import { SPELLS } from '../echo/rules/spells.js';
 const { sin, exp, min, max, PI, tanh } = Math, TAU = PI * 2, R = SPELLS[61], B = short(R), W = R.wind / 60;
 // a great bell: its hum a third below, the strike tone, a minor third, a fifth and an octave that slowly beat against each other

@@ -1,11 +1,10 @@
-// The beats of Summon Enlightenment (61). No imports: the rules' numbers go in, picture, lens and sound all read the same moments (the thread that makes the sounds too).
-// short(s): in a fight, seconds from the first tick, from the numbers in spells_more.js. LONG: the finale, seconds from its first picture.
+// The scene of Summon Enlightenment (61) as a function of time: the storm, the wheel of arms, how everything stands. Its beats, `short` for a fight and `LONG` for the finale, stand in hotlines_when.js:
+// the thread that makes the sounds reads them too, and has no room for a file more.
 //   join: the palms meet · sky: it gets quiet and violet · open: the cloud parts · arms: [the first pair unfolds, the last one stands] · hush: nothing moves · first: one heavy palm ·
 //   rain: [the first of the storm lands, the last one] · all: every arm open, light over everything · end: the figure is gone again
-const { sin, cos, min, max, PI, floor, sqrt } = Math, K = 1 / 60, clamp = x => min(1, max(0, x)), noise = n => { const x = sin(n * 91.3 + 4.7) * 15731.743; return x - floor(x); };
+export { short, LONG } from './hotlines_when.js';
+const { sin, cos, min, max, PI, floor, sqrt } = Math, clamp = x => min(1, max(0, x)), noise = n => { const x = sin(n * 91.3 + 4.7) * 15731.743; return x - floor(x); };
 export const span = (t, a, b) => { const x = clamp((t - a) / (b - a)); return x * x * (3 - 2 * x); };
-export const short = s => { const rain = s.first + s.wait, over = rain + s.beats * s.every; return { join: .12, sky: .3, open: .75, arms: [1.05, 2.25], hush: s.quiet * K, first: s.first * K, rain: [rain * K, (over - s.every) * K], all: s.last * K, end: s.last * K + 1.5 }; };
-export const LONG = { join: .5, sky: 1.5, open: 2.5, arms: [3.4, 5.6], hush: 7.05, first: 7.8, rain: [8.45, 10.1], all: 10.55, end: 12.4 };
 
 // The storm: so many palms, each with its place (in radii of the crater), its moment and its size; faster and faster. The same list every time.
 export const PALMS = 100, FALL = .34, GONE = .42; // how many, seconds from the sky to the ground, seconds until its light is spent

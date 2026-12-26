@@ -101,7 +101,7 @@ export function createFinale({ root, w, C, zh = false, audio, floor, beast, cam,
   function veil(on, S) { if (on) { for (const o of w.scene.children) if (o !== S.mesh && MARKS.test(o.name) && !hidden.has(o)) { hidden.set(o, o.layers.mask); o.layers.mask = 0; } } else { for (const [o, m] of hidden) if (!o.layers.mask) o.layers.mask = m; hidden.clear(); } }
   function finish() {
     if (!going) return; const { S, it, done, o } = going; root.classList.remove('rt-film'); try { it?.dispose?.(); } catch (e) { console.error('sky: a film', e); } for (const v of put.splice(0)) try { v.g.gain.setTargetAtTime(0, v.ctx.currentTime, .12); v.s.stop(v.ctx.currentTime + .6); } catch { /* already over */ }
-    veil(false); S.kit.dispose(); S.space.traverse(m => { m.geometry?.dispose(); for (const x of [].concat(m.material || [])) x.dispose(); }); S.space.removeFromParent(); space.visible = false; const c = w.camera; c.layers.mask = lens.layers; c.fov = lens.fov; c.updateProjectionMatrix(); if (o.e && o.back) o.back();
+    veil(false); S.kit.dispose(); S.space.traverse(m => { m.geometry?.dispose(); for (const x of [].concat(m.material || [])) x.dispose(); }); S.space.removeFromParent(); space.visible = false; const c = w.camera; c.layers.mask = lens.layers; c.fov = lens.fov; c.updateProjectionMatrix(); const body = beast(o.e); if (body?.root) body.root.visible = true; if (o.e && o.back) o.back();
     root.classList.remove('rt-film'); box.classList.remove('on', 'may'); white.style.opacity = 0; audio?.hush?.(1, .8); going = now = null; done?.();
   }
   const skip = e => { if (!going) return; e?.preventDefault?.(); e?.stopImmediatePropagation?.(); if (going.real > SKIP) finish(); };
@@ -125,6 +125,7 @@ export function createFinale({ root, w, C, zh = false, audio, floor, beast, cam,
       shoot(S, shot, dt); const K = S.kit; K.dt = min(.1, dt); K.age += dt; K.low = S.low; K.reduced = S.reduced; K.start(); K.as?.(typeof S.def.id === 'number' ? S.def.id : 0); S.dark(shot.dark || 0, shot.hot || 0);
       try { g.it?.step?.(S.t, dt); } catch (e) { if (!g.told) { g.told = true; console.error('sky: a film', e); } } K.finish(min(.1, dt)); w.look.eclipse?.(S.veil[0], S.veil[1]); white.style.opacity = min(1, S.white).toFixed(3); const B = beast(S.foe.e); if (B?.root && S.foe.back) { const f = S.foe.back; B.root.position.x += sin(S.me.yaw) * f; B.root.position.z += cos(S.me.yaw) * f; }
       const h = shot.hide || ''; if (h === 'me' || h === 'both') g.o.me.root.visible = false;
+      if (B?.root) { B.root.visible = h !== 'foe' && h !== 'both'; const u = B.body?.mat?.eb; if (u?.ebHole) u.ebHole.value.w = 0; if (u?.ebCut) u.ebCut.value = 0; if (S.foe.e.hp > 0 && B.veil < 1) B.fade(1); } // in a film the giant never opens round you or goes thin: view_giant.js did that a moment ago for the lens of a fight
     },
     // How the giant stands in the film: for the one moment that it is drawn. -> gives everything back
     foe() { const e = going?.S.foe.e, m = going?.S.foe.now; if (!e || m === 'stand') return () => {}; const was = [e.broken, e.weak, e.cue]; if (m === 'daze') { e.broken = max(e.broken || 0, 1); e.cue = null; } else if (m === 'hit') e.weak = max(e.weak || 0, 1); return () => { [e.broken, e.weak, e.cue] = was; }; },

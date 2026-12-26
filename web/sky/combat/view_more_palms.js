@@ -18,14 +18,17 @@ cell('p_crater', 160, 160, (g, w) => { g.translate(w / 2, w / 2); blob(g, 0, 0, 
 cell('p_lotus', 160, 160, (g, w) => { g.translate(w / 2, w / 2); g.lineWidth = 1.6; for (const [n, a, b, o] of [[8, .10, .24, 0], [12, .22, .37, .5], [16, .34, .47, 0]]) for (let i = 0; i < n; i++) { g.save(); g.rotate((i + o) / n * TAU); const p = w * a, q = w * b, s = w * .5 * PI * (a + b) / n; g.beginPath(); g.moveTo(0, p); g.quadraticCurveTo(s, (p + q) / 2, 0, q); g.quadraticCurveTo(-s, (p + q) / 2, 0, p); g.stroke(); g.restore(); } g.beginPath(); g.arc(0, 0, w * .085, 0, TAU); g.stroke(); });
 
 // ------------------------------------------------------------ the body
-const HOME = [0, .5, .3, -.5, .25, -.19, .14, .02, .012, .06, 0, .4, -.4, .26], CALM = [0, .3, .1, -.2, .3, 0, .02, 0, 0, .02, 0, -.1, -.2, .3], set = (row, l, k) => { for (let i = 0; i < 14; i++) row[i + 1] = mix(row[i + 1], l[i], k); };
-POSE[61] = (row, a, t) => { set(row, CALM, span(t, 0, .3)); row[7] += .012 * sin(t * 1.7); set(row, [0, .1, -.05, -.55, .85, .1, .12, 0, 0, .12, .04, -.1, -.2, .3], span(t, B.first - .26, B.first + .02)); set(row, HOME, span(t, END - .3, END)); };
+export const CALM = [0, .3, .1, -.2, .3, 0, .02, 0, 0, .02, 0, -.1, -.2, .3];
+const HOME = [0, .5, .3, -.5, .25, -.19, .14, .02, .012, .06, 0, .4, -.4, .26], set = (row, l, k) => { for (let i = 0; i < 14; i++) row[i + 1] = mix(row[i + 1], l[i], k); };
+export const PRESS = [0, .1, -.05, -.55, .85, .1, .12, 0, 0, .12, .04, -.1, -.2, .3];
+POSE[61] = (row, a, t) => { set(row, CALM, span(t, 0, .3)); row[7] += .012 * sin(t * 1.7); set(row, PRESS, span(t, B.first - .26, B.first + .02)); set(row, HOME, span(t, END - .3, END)); };
 let v1, v2, v3;
-BONES[61] = (Q, a, t, w, q) => { // both hands before the breast, very slowly; the head bows a little. For the first palm the right hand goes down, flat and calm, the left one stays
+export const handsAt = (Q, t, w, q, B, END) => { // both hands before the breast, very slowly; the head bows a little. For the first palm the right hand goes down, flat and calm, the left one stays
   v1 ||= q.V.clone(); v2 ||= q.V.clone(); v3 ||= q.V.clone(); const k = w * span(t, 0, .32) * (1 - span(t, END - .32, END - .04)), press = span(t, B.first - .26, B.first + .02); if (k < .01) return; const open = .30 * (1 - span(t, .1, B.join + .45));
   v1.set(0, 0, 0); for (let b = Q.chest; b?.isBone; b = b.parent) v1.applyQuaternion(b.quaternion).add(b.position); const y = v1.y + .10, z = v1.z + .27;
   reach(Q, 'l', v2.set(v1.x + .032 + open, y - open * .3, z), k, q, v3.set(-.10 - open * .5, .98, .10)); reach(Q, 'r', v2.set(v1.x - .032 - open - .10 * press, y - open * .3 - .22 * press, z + .20 * press), k, q, v3.set(.10 + open * .5 - .1 * press, mix(.98, .15, press), mix(.10, .98, press))); q.turn(Q.head, q.X, (.16 - .10 * press) * k);
 };
+BONES[61] = (Q, a, t, w, q) => handsAt(Q, t, w, q, B, END);
 
 export default { ids: [61], make(kit) {
   const V = (...l) => new kit.T.Vector3(...l), a = V(), b = V(), c = V(), d = V(), X = V(), up = V(0, 1, 0); let G = null, on = null, step0 = 0, steps = 0;
@@ -33,6 +36,7 @@ export default { ids: [61], make(kit) {
   const pull = (p, more = .2) => { const e = kit.camera.position, l = max(.5, (p.x - e.x) * -kit.back.x + (p.y - e.y) * -kit.back.y + (p.z - e.z) * -kit.back.z), n = G.near; /* depth, as the shader counts it */ const u = l <= n ? (more > 0 ? 1 + 5 * on.size / l : 1) : (n + (l - n) * .012 + more) / l; p.sub(e).multiplyScalar(u).add(e); return u; }; // what glows round the figure lies as near as the figure seems to
   // o: { t, B, me, foe, yaw, reach, size, big } : who calls, what it comes down on, the way from one to the other
   const press = (at, L, lean, turn, y, solid, k, heat = 0) => pressPalm(G, at, on.yaw + turn, L, lean, y, solid, k, heat);
+  function empty() { for (const n of ['hand_l', 'hand_r']) for (const m of kit.you?.bones?.[n]?.children || []) if (!m.isBone) m.visible = false; } // nobody prays with a blade in the hand; view_carry.js shows it again in the next picture
   function hands(s, t, B) { // round your own hands: slow gold that stays behind them
     const k = max(0, s.join * .6 + .4 * span(t, B.join - .1, B.join)) * (1 - s.gone) * (1 - span(t, B.first - .2, B.first + .5)); kit.palm(a, 'r'); kit.palm(b, 'l'); c.copy(a).lerp(b, .5); if (kit.dt && (on.mark = (on.mark || 0) - kit.dt) <= 0 && t < B.open + .4) { on.mark = .045; for (const p of [a, b]) kit.fly({ cell: 'glow', at: p, v: d.set(0, .05, 0), life: .7, size: .22, to: .05, edge: GOLD, core: PALE, add: .8, alpha: .55 }); }
     if (k < .02) return; const beat = 1 + .06 * sin(t * 2.2); kit.style(GOLD, PALE, .55 * k, .85).board('glow', c, .95 * beat); kit.style(GOLD, PALE, .5 * k * span(t, B.join + .3, B.join + .6), .9).board('star', c, .5 * beat, undefined, 0); kit.light(0xffc766, .8 * k, d.copy(c).addScaledVector(up, .2), .05);
@@ -64,8 +68,8 @@ export default { ids: [61], make(kit) {
     on.struck = true; const S = o.size; if (!kit.reduced) kit.cam?.kick?.(26); kit.input?.tick?.(45); for (let i = 0; i < (kit.low ? 10 : 18); i++) { const h = i * 2.399, r = o.reach * .8; dust(c.set(o.foe.x + sin(h) * r, o.foe.y + .3, o.foe.z + cos(h) * r), h, 1.3, S); if (i % 2) kit.fly({ cell: 'b_rock', at: c, v: b.set(sin(h) * 4 * S, (3 + 5 * noise(i)) * S, cos(h) * 4 * S), life: 1.1, size: (.18 + .3 * noise(i + 3)) * S, to: .1, edge: 0x2a1c18, core: 0xb08a62, add: 0, g: 13, spin: 5, floor: o.foe.y + .06 }); } }
   function draw(dt) {
     const o = on, B = o.B, t = o.t, s = o.s = state(t, B); figure(); o.dx = sin(o.yaw); o.dz = cos(o.yaw); const E = kit.camera.position, S = o.size, away = p => hypot(E.x - p.x, E.y - p.y, E.z - p.z);
-    G.near = max(away(o.me), away(o.foe) + (o.big ? 4 : 1)) + 1.6 * S; G.show({ x: o.me.x - o.dx * BACK * S, y: o.me.y - .9 * S, z: o.me.z - o.dz * BACK * S, yaw: o.yaw, size: TALL * S, k: s.k, lit: s.lit, sky: s.sky, plain: t > B.first - .2 && t < (o.long ? B.all - .15 : 1e9), glow: s.k * (.35 + .65 * s.lit) + .5 * s.cloud, time: t });
-    kit.look?.eclipse?.(.72 * s.sky * (1 - .55 * s.all), 0); kit.as(0); clouds(s, t); halo(s, t); turnWheel(G, s, t, B, on.yaw, kit.low ? 4 : 2); if (t >= B.first && !o.struck) struck(o); if (t >= B.all && !o.ring) { o.ring = true; ring(o); } storm(s, t, o); ground(s, t, o); kit.as(61); hands(s, t, B); G.done();
+    G.near = o.near || max(away(o.me), away(o.foe) + (o.big ? 4 : 1)) + 1.6 * S; G.show({ x: o.me.x - o.dx * BACK * S, y: o.me.y - .9 * S, z: o.me.z - o.dz * BACK * S, yaw: o.yaw, size: TALL * S, k: s.k, lit: s.lit, sky: s.sky, plain: t > (o.long ? B.hush - .1 : B.first - .2) && t < (o.long ? B.all - .15 : 1e9), glow: s.k * (.35 + .65 * s.lit) + .5 * s.cloud, time: t });
+    kit.look?.eclipse?.(.72 * s.sky * (1 - .55 * s.all), 0); kit.as(0); clouds(s, t); halo(s, t); turnWheel(G, s, t, B, on.yaw, kit.low ? 4 : 2); if (t >= B.first && !o.struck) struck(o); if (t >= B.all && !o.ring) { o.ring = true; ring(o); } storm(s, t, o); ground(s, t, o); kit.as(61); if (t < B.end - .3) empty(); hands(s, t, B); G.done();
     if (s.all > .02 && o.big !== null) for (const e of o.list || []) if (e.hp > 0) kit.tint(e, 0xffdf9a, .4 * s.all);
   }
   const place = p => V(p.x, p.y || 0, p.z);
@@ -82,7 +86,7 @@ export default { ids: [61], make(kit) {
       if (on.t > on.B.end + (on.long ? .2 : 1.3)) { on = null; G.hide(); return; } draw(dt);
     },
     // THE FINALE: from here the scene has a clock of its own. o: { me: who called it, foe: where the fallen one lies, yaw, reach, size, big }
-    finale(o) { const yaw = o.yaw ?? atan2(o.foe.x - o.me.x, o.foe.z - o.me.z); on = { long: true, B: LONG, t: 0, me: place(o.me), foe: place(o.foe), yaw, reach: o.reach || 6, size: o.size || 1, big: !!o.big, top: 0, list: [] }; return film.length; },
+    finale(o) { const yaw = o.yaw ?? atan2(o.foe.x - o.me.x, o.foe.z - o.me.z); on = { long: true, B: LONG, t: 0, me: place(o.me), foe: place(o.foe), yaw, reach: o.reach || 6, size: o.size || 1, big: !!o.big, top: o.top || 0, list: o.list || [] }; return film.length; },
     seek(t) { if (on) { on.t = t; on.struck = t > on.B.first + .05; } }, lens(eye, look) { return on?.long ? lens(on.t, { ...on.me, yaw: on.yaw, far: hypot(on.foe.x - on.me.x, on.foe.z - on.me.z) }, kit.camera.aspect, eye, look) : -1; },
     clear() { on = null; G?.hide(); }, dispose() { G?.dispose(); G = null; on = null; }, get figure() { return figure(); }, get on() { return on; },
   };

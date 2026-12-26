@@ -84,3 +84,8 @@ test('a hundred palms are one number, and it jumps out big at the last', () => {
 test('the lens of the falling palms goes to the side that has room', () => {
   const b = FILM[61].map(f => f[1]).find(q => q?.sides), p = { x: 0, y: 0, z: 0 }; assert.ok(b); assert.equal(roomy(null, p, 0, b), b.sides[0]); assert.ok(b.sides.includes(b.yaw));
 });
+test('the long film: its shots follow each other without a gap, and every sound it plays is made', async () => {
+  const { default: D } = await import('../../web/sky/combat/finale_61.js'), { default: M } = await import('../../web/sky/combat/sound_more_palms.js'); assert.equal(D.id, 61); assert.ok(D.long >= 7 && D.long <= 13); assert.equal(D.shots[0].from, 0); assert.equal(D.shots.at(-1).to, D.long);
+  D.shots.forEach((s, i) => { if (i) assert.equal(s.from, D.shots[i - 1].to); assert.equal(s.keys[0][0], s.from); assert.ok(Math.abs(s.keys.at(-1)[0] - s.to) < 1e-9); }); assert.ok(D.late < LONG.first && D.late > LONG.hush);
+  for (const [, name, , r] of M.finale) { const d = D.sounds[name + Math.round(r * 100)]?.(); assert.ok(d?.length > 3000 && d.every(Number.isFinite), name); }
+});
