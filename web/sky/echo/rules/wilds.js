@@ -160,7 +160,7 @@ function windowOf(A, n) {
 // PACKS
 const PACK = { bambas: [3, 5], vonkel: [3, 5], snippo: [2, 5], vliero: [2, 5], porsela: [2, 4], kwaki: [2, 4], trommo: [2, 4], sleet: [2, 4], oeli: [2, 4], lumi: [2, 4], lotil: [2, 3], mosso: [1, 3], dakko: [1, 3], zegella: [1, 3], lampio: [1, 3], tingel: [1, 3], theepo: [1, 2], zijdra: [1, 2], geodor: [1, 2], inkra: [1, 1] };
 export const PACK_MOST = 5, ROOMY = 2, TIGHT = 1.4; // metres round a home: below the first at most three, below the second two
-const mostAt = hi => (hi <= 4 ? 2 : hi <= 7 ? 3 : hi <= 13 ? 4 : PACK_MOST);
+const mostAt = hi => (hi <= 7 ? 2 /* where somebody below level six comes first */ : hi <= 13 ? 4 : PACK_MOST);
 // How many live at this home in window n. 0: no pack rule here, every slot is dealt by itself.
 function packAt(s, sp, n) {
   const a = areaOf(s.home.id); if (!a || a.land === 'castle' || s.near || !s.home.busy) return 0;

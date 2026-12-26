@@ -30,7 +30,7 @@ test('one kind, one leader, one to five; the demon castle and the camp have none
     const now = T0 + i * 371000, l = wildsAt(now, H); assert.deepEqual(onServer(now, H), l);
     for (const w of l) if (!w.slot) sizes[w.herd || 1] = (sizes[w.herd || 1] || 0) + 1;
     for (const [home, q] of Map.groupBy(l.filter(w => w.herd), w => w.home)) {
-      const w = q[0]; assert.ok(k !== 'castle' && w.area !== 'camp', home); assert.ok(w.herd >= 2 && w.herd <= PACK_MOST); assert.equal(q.length, w.herd); assert.deepEqual(q.map(o => o.id), packIds(w)); assert.ok(w.chief && w.stage === 1 && q.slice(1).every(o => !o.chief));
+      const w = q[0]; assert.ok(k !== 'castle' && w.area !== 'camp', home); if (w.level < 8) assert.equal(w.herd, 2, `${home}: at most two where somebody below level six comes`); assert.ok(w.herd >= 2 && w.herd <= PACK_MOST); assert.equal(q.length, w.herd); assert.deepEqual(q.map(o => o.id), packIds(w)); assert.ok(w.chief && w.stage === 1 && q.slice(1).every(o => !o.chief));
       for (const o of q.slice(1)) { assert.equal(o.species, w.species); assert.equal(o.temper, w.temper); assert.equal(o.level, q[1].level); assert.ok(w.level - o.level >= 0 && w.level - o.level <= 1); assert.equal(o.until, w.until, 'they come and go together'); assert.deepEqual(wildById(o.id, now, H), o); }
     }
   }
