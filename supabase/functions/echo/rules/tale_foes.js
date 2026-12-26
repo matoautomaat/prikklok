@@ -10,6 +10,8 @@ export const FOES = {
     2: { land: 'peak', area: 'meadow', at: [44.8, 0, -6.6], r: 2.4, who: [['snippo', 23, 1], ['vonkel', 23, 1]] },
     3: { land: 'peak', area: 'meadow', at: [44.8, 0, -6.6], r: 2.4, who: [['zegella', 25, 1], ['trommo', 25, 1]] },
   },
+  carpet: { 1: { land: 'bellwater', area: 'meadow', at: [12.6, 0, 37.2], r: 2, who: [['snippo', 7], ['vonkel', 7]] } }, // the levels of the land around them (BANDS in wilds.js)
+  archer: { 0: { land: 'peak', area: 'moon', at: [-5, 0, -66], r: 2.2, who: [['trommo', 38, 1], ['sleet', 39, 1]] } },
   ice: { 1: { land: 'skerry', area: 'rime', at: [-45, 0, -28.8], r: 2, who: [['sleet', 33, 1]] } },
 };
 const AWAY = 8e15, own = (o, k) => (Object.prototype.hasOwnProperty.call(o, k) ? o[k] : null);

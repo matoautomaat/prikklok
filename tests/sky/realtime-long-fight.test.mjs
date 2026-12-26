@@ -101,6 +101,8 @@ async function run(t, noisy) {
   for (const choice of [{ equip:'offhand0' }, { equip:'bow0' }, { spec:5 }, { skills:[1,23,19] }]) {
     await store.do('hero', choice);
   }
+  await db.tx('guest', async q => { const o = await q.player(); o.hero.level = 12; await q.savePlayer(o); }); // WALL: Raijin is of level 12
+  await store.refresh?.();
   const { floor } = combatGround(C);
   const player = newRunner('me'), I = {}, hands = { me: I };
   const W = createRace({ course: C, runners: [player], countdown: 0 });
@@ -109,7 +111,7 @@ async function run(t, noisy) {
   requests.length = 0;
   const duel = await beginCombat(store, { C, W, land:'isles', player, enemies:[raijin] });
   const { F } = duel;
-  assert.equal(F.stats.level, 1);
+  assert.equal(F.stats.level, 12);
   assert.equal(F.primary.boss, 'raijin');
   let moving = 0, distance = 0;
   const counts = {}, casts = new Set(), reactions = new Set(); let helped = 0;

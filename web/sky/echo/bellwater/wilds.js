@@ -26,7 +26,7 @@ export function createWild(X, { id, g, rest, key, make, away: AWAY = AGAIN, noti
       if (!S) return; if (!fighting) S[key].update(dt); if (fighting) return;
       if (d > 70 && !lent) return drop();
       S.root.visible = !lent && back <= T; if (back > T) return;
-      if (S.body && !plain) plain = afar(S, () => (fighting || lent || state !== 'rest' ? 0 : restful(hypot(me.x - g.x, me.z - g.z))));
+      if (S.body && !plain) plain = afar(S, () => (fighting || lent || state !== 'rest' ? 0 : restful(hypot(me.x - g.x, me.z - g.z), w.tier === 'low')));
       if (S.in < 1 && S.body) { S.in = min(1, S.in + dt * 1.6); S.fade(S.in); }
       if (state === 'rest') { if (S.body && S.what !== rest) S.do(rest); d < 20 ? S.lookAt(me.x, me.y + 1.4, me.z) : S.lookAt(null); S.mood('calm'); } // only its eyes go with you
       else { S.lookAt(me.x, me.y + 1.4, me.z); const y = S.root.rotation.y, a = atan2(me.x - g.x, me.z - g.z) - y, q = atan2(sin(a), cos(a)); S.place(g.x, g.y, g.z, y + max(-1.6 * dt, min(1.6 * dt, q))); S.walk(0, abs(q) > .1 ? .5 : 0); }

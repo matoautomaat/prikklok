@@ -7,7 +7,7 @@ import { worth, daze, touched, partsOf } from './rt_joints.js'; // GIANT
 import { boost, weight } from './rt_tricks.js'; // REWARD
 import { mostBy, worthNow, weightOf, shaken, answered, TORN } from './rt_beat.js'; // BEAT
 import { mostOn } from './rt_keen.js'; // KEEN
-import { mine } from './rt_gap.js'; // GAP: what your level is worth against its level
+import { mine, leastBy } from './rt_gap.js'; // GAP: what your level is worth against its level
 import { lighter, juggled } from './rt_aloft.js'; // SKYHOLD
 import { DT, disc, dist, contains, beside, yawTo, tick, emit, trace } from './rt_space.js';
 import { also } from './rt_added.js'; // BAG
@@ -287,7 +287,7 @@ export function hurt(F, s) {
     return true;
   }
   if (h.slip?.marks.includes(s)) return true; // EVADE: the one attack this dodge was for
-  const exact = Math.min(mostOn(F, e) /* KEEN */, mostBy(F, e) /* PERIL */, s.damage * weightOf(F, e) /* BEAT */ * (1 - st.defence) * (s.element === 'physical' ? 1 : 1 - st.resist) * (h.rage?.more || 1)) + (h.graze || 0); // BAG
+  const exact0 = Math.min(mostOn(F, e) /* KEEN */, mostBy(F, e) /* PERIL */, s.damage * weightOf(F, e) /* BEAT */ * (1 - st.defence) * (s.element === 'physical' ? 1 : 1 - st.resist) * (h.rage?.more || 1)), exact = Math.max(exact0, leastBy(F, e) * h.max) /* WALL */ + (h.graze || 0); // BAG
   let amount = Math.max(1, Math.round(exact));
   // SPELLS: blown away by 29, caught by a blade or the fox, or kept off by the line round you.
   if (h.gust > 0 && s.projectile) return true;
