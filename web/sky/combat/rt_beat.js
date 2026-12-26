@@ -44,7 +44,7 @@ export function dodged(F) {
 // How hard a wild animal hits you, on top of what stands in rt_threats.js. Soft for who begins; harder when it is of a higher level than you.
 const FULL = [4, 8], MORE = 1.08, ABOVE = .09, TOP = 8;
 // HARDER (the owner, 25-12: "way too easy"): from level 8 to 32 a wild animal comes to hit so much harder, and the giants too. Lantern Deep has its own measure (depths.js).
-export const HARDER = { from: 8, to: 32, wild: .9, pack: .5, giant: { nian: [.4, 2.15, 9], krakel: [1.2, 2, 2.75], diepbek: [1.2, 2.5, 3.4], donderwiek: [.4, 1.8, 5.1], holle: [1.75, 3.5, 4.7], bellhart: [1.65, 2.3, 2.4], plough: [1.12, 1.46, 1.65], empress: [3.6, 5.8, 6.8], ashyoke: [.35, 2.95, 7.8], croaker: [.9, 5.4, 9.4], skerrok: [3, 4.9, 5.2] } };
+export const HARDER = { from: 8, to: 32, wild: .9, pack: .5, giant: { nian: [.4, 2.15, 9], krakel: [1.2, 2, 2.75], diepbek: [1.2, 2.5, 3.4], donderwiek: [.3, 1.7, 4.6], holle: [1.75, 3.5, 4.7], bellhart: [1.65, 2.3, 2.4], plough: [1.12, 1.5, 1.7], empress: [3.6, 5.8, 6.8], ashyoke: [.35, 2.7, 7.4], croaker: [.9, 5.4, 9.4], skerrok: [2.2, 4.7, 5.2] } };
 // One blow of these giants never takes a greater share of your life than this, whatever you wear: the fight is lost by many mistakes, not by one.
 export const MOST = { nian: .34, donderwiek: .34, ashyoke: .34, croaker: .34, skerrok: .34, bellhart: .35, diepbek: .41, holle: .41, empress: .355 };
 export const mostBy = (F, e) => e.life === undefined && MOST[e.boss] ? MOST[e.boss] * F.hero.max : Infinity;

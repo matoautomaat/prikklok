@@ -11,7 +11,7 @@ export const LATE = 1.3, KEPT_OFF = 1.6, SKIP = .2; // seconds it walks on for a
 export const STAND = { start: 1.7, act: 2 }; // seconds it stands and calls
 export const REST = [1.5, 3];
 // It rests more, so it has more life: at your own level a fight lasts about two minutes and more. Not in Lantern Deep: that has its own measure.
-export const LIFE = { nian: 1.28, krakel: 1.25, diepbek: 1.27, donderwiek: 1.3, holle: 1.25, plough: 1.4, empress: 1.08, ashyoke: 1.12, croaker: 1.36, bellhart: 1.25, skerrok: 1.2 };
+export const LIFE = { nian: 1.28, krakel: 1.25, diepbek: 1.27, donderwiek: 1.34, holle: 1.25, plough: 1.5, empress: 1.08, ashyoke: 1.22, croaker: 1.36, bellhart: 1.25, skerrok: 1.24 };
 
 // The next pattern of its row, or null: it has to come closer first. It only counts once it has begun (began).
 export function next(F, e, d, strings) {
