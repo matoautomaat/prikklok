@@ -14,7 +14,7 @@ import { HOT, target, wants, job, nextOf, isReady, isBurnt, canThrow, dishOf } f
 
 const { svg, RINGS } = icons, esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), clamp = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
 const SHOW = ['dumplings', 'wok', 'plate', 'cart', 'duckroll'], WHAT = { take: 'hand', put: 'put', plate: 'plate', serve: 'bell', bin: 'bin', throw: 'toss' }, JOB = { cut: 'cut', wash: 'wash', spray: 'spray' };
-const DEAD = 0.12, FULL = 46, BUTTONS = ['take', 'work', 'dash', 'toss', 'swap'];
+const DEAD = 0.12, FULL = 46, EARLY = 0.24, BUTTONS = ['take', 'work', 'dash', 'toss', 'swap'];
 const KEYS = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', Space: 'take', KeyE: 'work', ShiftLeft: 'dash', ShiftRight: 'dash', KeyQ: 'toss', Tab: 'swap', KeyC: 'swap' };
 const KIND = { knife: 'w_cut', plates: 'w_washed', fire: 'w_fires', server: 'w_served', thrower: 'w_threw', steady: 'w_steady' }, SIGN = { knife: 'cut', plates: 'plate', fire: 'fire', server: 'bell', thrower: 'toss', steady: 'hat' };
 
@@ -59,16 +59,18 @@ export function createHud(X) {
   const sized = () => { if (dead) return; free(); place(); };
 
   // ---------------------------------------------------------------- the thumbs and the keys
-  const fingers = new Map(), held = new Set(), queue = { take: 0, work: 0, dash: 0, toss: 0, swap: 0 }, dir = { x: 0, y: 0 }, out = { sx: 0, sy: 0, take: 0, work: 0, dash: 0, toss: 0, aim: 0, swap: 0 }; let st = null, aim = null, walked = 0, S0 = null, c0 = 0;
+  const fingers = new Map(), held = new Set(), queue = { take: 0, work: 0, dash: 0, toss: 0, swap: 0 }, dir = { x: 0, y: 0 }, out = { sx: 0, sy: 0, take: 0, work: 0, dash: 0, toss: 0, aim: 0, swap: 0 }; let st = null, aim = null, early = null, walked = 0, S0 = null, c0 = 0;
   const press = k => { if (queue[k] < 2) queue[k]++; };
   function down_(k, id) { // id: the finger or the key
     const b = B[k]; again_(b.e, 'is-down'); b.e.classList.remove('is-hit'); X.input?.tick?.(8);
     if (k === 'toss') { if (!aim && S0?.cooks[c0] && canThrow(S0.cooks[c0].hold)) aim = { id, k }; return; }
-    if (k === 'take' && !aim && S0?.cooks[c0] && S0.ph === 'play' && wants(S0, c0) === 'throw') { aim = { id, k }; return; }
+    if (k === 'take' && !aim && S0?.cooks[c0] && S0.ph === 'play') { const q = wants(S0, c0); if (!q || q === 'throw') { early = { id, t: 0, held: true }; return; } }
     press(k);
   }
-  function up_(k, id, lost) { const b = B[k]; b.e.classList.remove('is-down'); if (!lost) again_(b.e, 'is-hit'); if (aim?.id === id) { aim = null; if (!lost) press('toss'); } }
-  function free() { for (const [id, q] of fingers) if (q.b) up_(q.b, id, true); for (const c of held) if (B[KEYS[c]]) up_(KEYS[c], c, true); fingers.clear(); held.clear(); aim = null; st = null; dir.x = dir.y = 0; for (const k in queue) queue[k] = 0; rest(); }
+  // Pressed a step before the counter was lit: the press waits for it a moment. Only who keeps holding raw food in the open floor aims, and throws by letting go
+  function wait_(S, c, dt) { if (!early) return; const q = wants(S, c); early.t += dt; if (q && q !== 'throw') { early = null; press('take'); } else if (early.t > EARLY) { const { id, held: on_ } = early; early = null; if (q !== 'throw') press('take'); else if (on_) aim = { id, k: 'take' }; } }
+  function up_(k, id, lost) { const b = B[k]; b.e.classList.remove('is-down'); if (!lost) again_(b.e, 'is-hit'); if (early?.id === id) { early.held = false; if (lost) early = null; } if (aim?.id === id) { aim = null; if (!lost) press('toss'); } }
+  function free() { for (const [id, q] of fingers) if (q.b) up_(q.b, id, true); for (const c of held) if (B[KEYS[c]]) up_(KEYS[c], c, true); fingers.clear(); held.clear(); aim = early = null; st = null; dir.x = dir.y = 0; for (const k in queue) queue[k] = 0; rest(); }
   function lean(x, y) { let dx = x - st.x, dy = y - st.y; const l = Math.hypot(dx, dy); if (l > FULL) { const k = 1 - FULL / l; st.x += dx * k; st.y += dy * k; dx *= FULL / l; dy *= FULL / l; } const m = Math.min(l, FULL) / FULL, v = m <= DEAD ? 0 : (m - DEAD) / (1 - DEAD); dir.x = m ? dx / FULL / m * v : 0; dir.y = m ? -dy / FULL / m * v : 0; stick.style.transform = `translate(${st.x}px,${st.y}px)`; knob.style.transform = `translate(${dx.toFixed(1)}px,${dy.toFixed(1)}px)`; }
   const where = e => { const r = layer.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
   function pointerdown(e) {
@@ -142,19 +144,22 @@ export function createHud(X) {
     if (comboNow !== S.combo) { comboNow = S.combo; combo.hidden = S.combo < 2; comboN.textContent = 'x' + S.combo; combo.classList.toggle('is-hot', S.combo > 3); }
     const h = C.hold, live = S.ph === 'play', w_ = live ? wants(S, c) : '', j = live ? job(S, c) : '', s = w_ === 'take' ? target(S, c) : -1, raw = canThrow(h);
     if (aim && !raw) aim = null; // it has already gone
-    button('take', aim ? 'toss' : WHAT[w_] || 'hand', w_ || aim ? '' : 'off', w_ === 'take' ? lies(S, s) : w_ === 'throw' || w_ === 'put' || w_ === 'plate' || w_ === 'serve' ? thing(h) : ''); button('work', JOB[j] || 'cut', j ? '' : 'none'); part('work', C.busy && S.pl[C.s] ? (j === 'cut' ? S.st[C.s].it?.t || 0 : j === 'wash' ? S.st[C.s].h / T.wash : 0) : 0);
+    if (live) wait_(S, c, dt); else early = null;
+    button('take', aim ? 'toss' : w_ === 'throw' ? 'put' : WHAT[w_] || 'hand', aim || w_ && w_ !== 'throw' ? '' : 'off', w_ === 'take' ? lies(S, s) : w_ === 'throw' || w_ === 'put' || w_ === 'plate' || w_ === 'serve' ? thing(h) : ''); button('work', JOB[j] || 'cut', j ? '' : 'none'); part('work', C.busy && S.pl[C.s] ? (j === 'cut' ? S.st[C.s].it?.t || 0 : j === 'wash' ? S.st[C.s].h / T.wash : 0) : 0);
     button('toss', 'toss', raw ? '' : 'none'); button('dash', 'dash', C.rest > 0 ? 'off' : ''); part('dash', C.rest > 0 ? 1 - C.rest / T.dashRest : 0); button('swap', 'swap', two ? '' : 'none'); guide(S, c, dt);
   }
   function float(html, at, sad) { if (!L0?.scale) return; const [x, y] = seen(L0, W, H, at), e = pops[pop++ % pops.length]; e.innerHTML = html; e.classList.toggle('is-sad', !!sad); const n = e.offsetWidth; put(e, clamp(x - n / 2, 6, W - Math.max(edge.r, 6) - n), clamp(y - 34, 40, H - 40)); again_(e, 'is-on'); }
   const HATCH = [SPOTS.hatch.at[0], 1.5, SPOTS.hatch.at[1]];
+  // who has done it needs no line about it any more
+  const DID = { cutDone: ['cut'], plated: ['fill', 'dish'], serve: ['serve'], swap: ['swap'], dash: ['dash'], throw: ['toss'], washDone: ['wash'], bin: ['burnt'], out: ['fire', 'spray'] };
+  function did(e, S) { const k = S.pl[e.s]?.kind; if (e.e === 'take' && k === 'crate') learn('take'); else if (e.e === 'put' && k === 'board') learn('board'); else if (e.e === 'cook' && HOT[k]) learn(HOT[k]); else for (const q of DID[e.e] || []) learn(q); }
   function event(ev, S) {
     for (const e of Array.isArray(ev) ? ev : [ev]) {
-      if (!e || dead) continue;
+      if (!e || dead) continue; if (S && e.c >= 0 && S.cooks[e.c]?.by === S.cooks[c0]?.by) did(e, S);
       if (e.e === 'count') count(e.n); else if (e.e === 'go') count(0); else if (e.e === 'missed') { ends.set(e.id, 'missed'); again_(ptsEl, 'is-up'); if (!news) tellAll(w('missed'), 'clock', 2, false); }
       else if (e.e === 'serve') { again_(ptsEl, 'is-up'); float(`+${e.pay}${e.tip ? `<small>+${e.tip}</small>` : ''}`, HATCH); } else if (e.e === 'wrong') { if (e.c === c0) tellAll(w('wrong'), 'bell', 2.2); }
       else if (e.e === 'last') tellAll(w('last'), 'clock'); else if (e.e === 'rollSoon') tellAll(w('rollsoon'), 'cart', T.rollWarn + T.roll); else if (e.e === 'rolled') tellAll(w('rolled'), 'cart', 2.6); else if (e.e === 'over') { free(); word_(w('over'), 1.6); }
     }
-    void S;
   }
   let countT = 0; const word_ = (text, sec_ = 0.8) => { clearTimeout(countT); count_.textContent = text; count_.hidden = false; count_.classList.toggle('is-word', String(text).length > 1); again_(count_, 'is-on'); countT = setTimeout(() => { count_.hidden = true; }, sec_ * 1000); };
   function count(n) { if (mode !== 'play') enter(null); if (n === 3) for (const k in queue) queue[k] = 0; word_(n > 0 ? n : w('go'), n > 0 ? 0.92 : 0.8); }
@@ -178,7 +183,7 @@ export function createHud(X) {
   let O = null, looking = -1; // looking: a closed shift you asked about
   function sheet(o) {
     if (!o) { if (mode === 'sheet') hide(); return; } if (o !== O) looking = -1; O = o; const st_ = o.stars || {}, i = looking >= 0 ? looking : o.shift, ok = opens(i, st_), s = SHIFTS[i];
-    sheet_('sheet', 'kt-sheet', head(w('title'), 'hat') + `<div class="kt-shifts">${SHIFTS.map((q, k) => { const open = opens(k, st_); return `<button type="button" data-k="shift" data-v="${k}" class="${k === i ? 'is-on ' : ''}${open ? '' : 'is-shut'}" aria-pressed="${k === i}" aria-label="${k + 1}. ${name(q.name)}"><span class="pl">${svg(open ? SHOW[k] : 'lock')}</span>${stars_(st_[q.id] | 0)}</button>`; }).join('')}</div>
+    sheet_('sheet', 'kt-sheet', head(w('title'), 'hat') + `<div class="kt-shifts">${SHIFTS.map((q, k) => { const open = opens(k, st_); return `<button type="button" data-k="shift" data-v="${k}" class="${k === i ? 'is-on ' : ''}${open ? '' : 'is-shut'}" aria-pressed="${k === i}" aria-label="${k + 1}. ${name(q.name)}"><span class="kt-pl">${svg(open ? SHOW[k] : 'lock')}</span>${stars_(st_[q.id] | 0)}</button>`; }).join('')}</div>
       <div class="kt-about"><h3>${i + 1}. ${name(s.name)}</h3><p>${ok ? name(s.tip) : w('locked')}</p>${dishes(i)}</div>
       <div class="kt-two">${btn('friends', `${w('friends')}<small>${w('friends2')}</small>`, 'kt-go', ok && o.line !== false ? '' : 'disabled')}${btn('alone', `${w('alone')}<small>${w('alone2')}</small>`, 'kt-go is-hot', ok ? 'data-main' : 'disabled')}</div>`, JSON.stringify([o, looking]));
   }

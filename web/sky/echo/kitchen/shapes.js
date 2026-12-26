@@ -72,7 +72,7 @@ const FOOD = {
     ready: S => { S.ball(0.2, 0.17, 0.2, '#e9e4d8', MATT, 12, 5, { half: true, top: '#ffffff', lump: 0.03 }); spots(16, 0.17, (x, z, i, a) => S.at(x, 0.165 * sqrt(max(0, 1 - (x * x + z * z) / 0.04)) - 0.008, z, { yaw: a * 3 }, q => q.ball(0.032, 0.012, 0.016, '#ffffff', GLOSS, 4, 2))); },
   },
   egg: {
-    raw: S => { for (const [x, z, a, c] of [[-0.09, 0.02, 0.5, '#e0a873'], [0.1, -0.05, -0.6, '#efc696'], [0.06, 0.14, 1.2, '#e8b684']]) S.at(x, 0, z, { yaw: a }, q => q.ball(0.115, 0.085, 0.085, c, GLOSS, 9, 6, { top: '#ffe6c8' })); },
+    raw: S => { for (const [x, z, a, c] of [[-0.09, 0.02, 0.5, '#e0a873'], [0.1, -0.05, -0.6, '#efc696'], [0.06, 0.14, 1.2, '#e8b684']]) S.at(x, 0, z, { yaw: a }, q => q.ball(0.115, 0.085, 0.085, c, GLOSS, 9, 6, { top: '#ffcf9e' })); },
     ready: S => { S.turn([[0.235, 0], [0.24, 0.018], [0.2, 0.036], [0, 0.04]], 14, '#ffffff', GLOSS, { wave: 0.09, waves: 5 }); for (const [x, z, r] of [[-0.06, -0.03, 0.095], [0.095, 0.06, 0.075]]) S.at(x, 0.03, z, {}, q => q.ball(r, r * 0.75, r, '#ffb300', GLOSS, 9, 3, { half: true, top: '#ffd83a' })); },
   },
   chicken: {
