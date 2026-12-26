@@ -52,7 +52,7 @@ export function createSkerry(X) {
   }
   return {
     lair: LAIR, L, get stag() { return S; }, get near() { return near || sands.near; }, get busy() { return sands.busy; }, get view() { return sands.view; }, get word() { return sands.word; }, sands, mate: (F, V, dt) => sands.mate?.(F, V, dt), first: () => ready, where: k => (k === 'shore' ? { ...g.stand } : C.start),
-    update(dt) { T += dt; rim ||= press(w.scene, C.turtle, C.solids[0]); L.update(dt, me); hear.update(dt); sands.update(dt, fighting); folk(dt); beast(dt); offers(); },
+    update(dt) { T += dt; rim ||= press(w.scene, C.turtle, C.solids[0]); L.air.asleep = state === 'sleep' && !fighting && away <= T; L.update(dt, me); hear.update(dt); sands.update(dt, fighting); folk(dt); beast(dt); offers(); },
     pose(at, X) { sands.pose(at, X); }, hands(r) { sands.hands(r); }, stop() { sands.stop(); }, dispose() { gone = true; rim?.(); hear.dispose(); sands.dispose(); F?.dispose?.(); if (S) { plain?.(); S.root.removeFromParent(); crowd()?.free?.(S); S = null; } L.dispose(); },
   };
 }
