@@ -13,7 +13,7 @@ export function createInk(scene, camera) {
   const mat = new T.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: T.DoubleSide, toneMapped: false });
   mat.forceSinglePass = true;
   const mesh = new T.Mesh(geo, mat);
-  mesh.name = 'combat-ribbons'; mesh.userData.first = true; mesh.renderOrder = 6; mesh.frustumCulled = false; scene.add(mesh);
+  mesh.name = 'combat-ribbons'; mesh.userData.first = true; mesh.renderOrder = 6; mesh.frustumCulled = false; geo.setDrawRange(0, 0); /* nothing yet: until the first fight it was sent whole */ scene.add(mesh);
   const fx = Array.from({ length: 164 }, () => ({ at: V(), v: V(), left: 0 }));
   let index = 0, count = 0, density = 1;
   function vertex(v, color, alpha) {
