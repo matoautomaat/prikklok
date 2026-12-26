@@ -1,7 +1,7 @@
 // The things to discover: what stands in your way is what you see, you can get in, up and through, and the service keeps a find once and for ever.
 import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync, statSync } from 'node:fs'; import { gunzipSync } from 'node:zlib';
 import { createKit } from '../../web/sky/kit.js'; import { createRace, newRunner, floorAt, DT } from '../../web/sky/sim.js'; import { clear } from '../../web/sky/camera.js';
-import { HUES, KINDS, ROOM, TREE, WRECK, lay, stair } from '../../web/sky/places/discover.js'; import { KEEPS, answerOf, giftOf } from '../../web/sky/echo/rules/treasures.js';
+import { DEN, HUES, KINDS, ROOM, TREE, WRECK, lay, stair } from '../../web/sky/places/discover.js'; import { KEEPS, answerOf, giftOf } from '../../web/sky/echo/rules/treasures.js';
 import { STORY, WORDS } from '../../web/sky/echo/discover/words.js'; import { createCore, applyAnswer, emptyState } from '../../web/sky/echo/rules/core.js'; import { memoryDb } from '../../web/sky/echo/rules/memory.js';
 import { LANDS } from '../../web/sky/echo/rules/lands.js'; import { makeCourse as skerry } from '../../web/sky/places/skerry.js'; import { makeCourse as bellwater } from '../../web/sky/places/bellwater.js';
 const { sin, cos, hypot, PI } = Math;
@@ -16,7 +16,7 @@ function go({ C, q, w }, a, points, sec = 6) {
 
 test('every kind can be laid down, at any size and turn, and says what is wrong', () => {
   for (const kind of KINDS) for (const size of [.8, 1, 1.25]) { const { C, q } = land(kind, { size, hue: 'basalt' }); assert.equal(C.discover.length, 1); assert.equal(q.hue, HUES.basalt); assert.ok(ROOM[kind] > 0); for (const s of C.solids) if (s.name === 'discover') { assert.ok(Number.isFinite(s.x + s.y + s.z + s.h)); const r = hypot(s.x - q.x, s.z - q.z); assert.ok(r + (s.r || 0) < (ROOM[kind] + .6) * size, `${kind}: something stands ${r} m away`); } }
-  assert.throws(() => land('castle')); assert.throws(() => land('cave', { id: '' })); assert.equal(KINDS.length, 10);
+  assert.throws(() => land('castle')); assert.throws(() => land('cave', { id: '' })); assert.equal(KINDS.length, 12);
 });
 test('the cave, the hollow tree and the hot spring: you walk in at the front, not through the wall', () => {
   assert.ok(go(land('cave'), [0, 0, 11], [[0, 0, 1]]) < .4); assert.ok(go(land('cave'), [11, 0, 0], [[0, 0, 0]], 3) > 4); assert.ok(go(land('tree'), [0, 0, 8], [[0, 0, 1.3]]) < .4); assert.ok(go(land('tree'), [-8, 0, 0], [[0, 0, 0]], 3) > 2.4); assert.ok(go(land('spring'), [0, 0, 6], [[0, 0, 0]]) < .4);
@@ -28,6 +28,16 @@ test('the stair of the tree goes up to the bench among the leaves, also a small 
 test('the ship: over the bow, up the deck and up the yards to the crow\'s nest; and to the log on the stern', () => {
   const Y = [0, 1, 2, 3].map(i => { const q = WRECK.yard(i); return [sin(q.a) * q.r, q.y, cos(q.a) * q.r - 1]; }), deck = z => [0, WRECK.deck(z), z];
   assert.ok(go(land('wreck'), [0, 0, 10], [[0, .95, 6], deck(3.5), [1.2, WRECK.deck(0), 0], ...Y, [.5, 8.15, -.6]], 5) < .5); assert.ok(go(land('wreck'), [0, 0, 10], [[0, .95, 6], deck(3.5), [1.2, WRECK.deck(-2.6), -2.6], [1.35, 2.97, -3.75], [.3, 3.52, -5]], 5) < .5);
+});
+test('the smugglers\' cave: in at the front, out at the back, and through the wall that is a curtain', () => {
+  const P = (a, r) => [sin(a) * r, 0, cos(a) * r]; for (const size of [.8, 1, 1.25]) { const L = land('den', { size }); assert.ok(L.q.door.gone, 'the boat hangs high');
+    assert.ok(go(L, P(0, 11), [P(0, 3), [0, 0, 0], P(DEN.niche, 3.5), P(DEN.niche, 6.8)]) < .4, 'to the winch ' + size); assert.ok(go(L, P(0, 11), [P(0, 3), [0, 0, 1], P(DEN.back, 3.5), P(DEN.back, 9.5)]) < .4, 'out at the back ' + size);
+    for (const a of [1.15, 3.1, 5.2]) assert.ok(go(L, P(a, 10.5), [P(a, 3)], 3) > 3, `through the wall at ${a}`); }
+});
+test('the sunken shrine: up the stair, wade first, and with every bell a step deeper; and out again', () => {
+  for (const size of [.8, 1, 1.25]) { const L = land('shrine', { size });
+    assert.ok(go(L, [0, 0, 11], [[0, 2.8, 5.35], [0, 1.9, 0]]) < .5, 'the water carries you'); assert.ok(go(L, [0, 0, 11], [[0, 2.8, 5.3], [0, 1.9, 4.2], [1.3, 1.9, -4.0], [1.6, 2.8, -5.1]]) < .5, 'to the first bell ' + size);
+    L.q.door.gone = true; assert.ok(go(L, [0, 2.8, 5.35], [[0, 1.9, 4.2], [0, 1, 1]]) < .5, 'a step lower ' + size); L.q.below.gone = true; assert.ok(go(L, [0, 2.8, 5.35], [[0, 1.9, 4.2], [0, 1, 3.1], [0, .1, 2]]) < .5, 'to the bottom ' + size); assert.ok(go(L, [0, .1, 2], [[0, 1, 3.1], [0, 1.9, 4.2], [0, 2.8, 5.35], [0, 0, 11]]) < .5, 'and out ' + size); }
 });
 test('the ruin and the gate are shut until their door is gone', () => {
   for (const [kind, a, b] of [['ruin', [0, 0, -1.4], [0, 0, -4.4]], ['gate', [0, 0, 4], [0, 0, -4]]]) { const L = land(kind), n = go(L, a, [b], 2.5); assert.ok(n > 1, `${kind} ${n}`); L.q.door.gone = true; assert.ok(go(L, a, [b]) < .4, kind); }
@@ -52,7 +62,7 @@ test('words: English and Chinese, short', () => {
 });
 test('light enough: near at most 15000 triangles in 8 drawings, the far one a single drawing', () => {
   for (const kind of KINDS) if (kind !== 'flock') {
-    const f = new URL(`../../web/sky/assets/discover/${kind}.pack`, import.meta.url), b = gunzipSync(readFileSync(f)), P = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString()).nodes[0].extras.pieces, tris = l => l.reduce((a, q) => a + q[2] / 3, 0), loose = { ruin: ['d_turn', 'd_door', 'd_mural_sun'], gate: ['d_leaf', 'd_leaf', 'd_bar'], nest: ['d_chick'] }[kind] ?? [], own = { nest: 1, cave: 2, harp: 1, spring: 1 }[kind] ?? 0, times = { d_turn: 3, d_chick: 3 };
+    const f = new URL(`../../web/sky/assets/discover/${kind}.pack`, import.meta.url), b = gunzipSync(readFileSync(f)), P = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString()).nodes[0].extras.pieces, tris = l => l.reduce((a, q) => a + q[2] / 3, 0), loose = { ruin: ['d_turn', 'd_door', 'd_mural_sun'], gate: ['d_leaf', 'd_leaf', 'd_bar'], nest: ['d_chick'], den: ['d_drape', 'd_dinghy'], shrine: ['d_bell', 'd_pool'] }[kind] ?? [], own = { nest: 1, cave: 2, harp: 1, spring: 1, den: 1 }[kind] ?? 0, times = { d_turn: 3, d_chick: 3, d_bell: 3 };
     assert.ok(statSync(f).size < 420000, `${kind} is ${statSync(f).size} bytes`); assert.equal(P[`d_${kind}_far`].length, 1); assert.ok(tris(P[`d_${kind}_far`]) < 4500);
     const calls = P['d_' + kind].length + loose.reduce((a, n) => a + P[n + '_lo'].length, 0) + own, all = tris(P['d_' + kind]) + loose.reduce((a, n) => a + tris(P[n + '_lo']) * (times[n] ?? 1), 0); assert.ok(calls <= 8, `${kind}: ${calls} calls`); assert.ok(all < 15000, `${kind}: ${all} triangles`);
   }

@@ -6,11 +6,13 @@
 // models: art/sky/discover.py; the measures below are those of the models. The gifts: echo/rules/treasures.js.
 import { Math } from '../combat/rt_exact.js';
 
-const { sin, cos, PI, min } = Math, TAU = PI * 2;
+const { sin, cos, tan, PI, min } = Math, TAU = PI * 2;
 export const HUES = { basalt: [.62, .62, .74], moss: [1, 1, 1], sand: [1.12, 1, .84] }; // the colour of its stone
-export const ROOM = { bench: 3, nest: 3, flock: 6, cave: 11, wreck: 9, harp: 5, ruin: 8, spring: 5, gate: 5.5, tree: 7 }; // metres round it that must be free and about level (the nest has a track of 14 m in front besides)
+export const ROOM = { bench: 3, nest: 3, flock: 6, cave: 11, wreck: 9, harp: 5, ruin: 8, spring: 5, gate: 5.5, tree: 7, den: 10.5, shrine: 10 }; // metres round it that must be free and about level (the nest has a track of 14 m in front besides)
 export const TREE = { steps: 8, y0: .85, rise: .80, turn: .62, a0: .98 }; // the stair of the hollow tree
 export const WRECK = { yard: i => ({ r: 1.78, a: i * PI / 2 + .6, y: 2.95 + i * 1.30 }), deck: z => .45 + (5.2 - z) / 10.4 * 1.9 };
+export const DEN = { front: 0, back: 2.15, niche: 4.10, boat: [1.2, -.9, .4] }; // where its two doors and its curtain are
+export const SHRINE = { rings: [[5.9, 4.8, 2.8], [4.8, 3.7, 1.9], [3.7, 2.6, 1.0]], floor: .1, bells: [[PI, 5.35, 2.8], [.95, 3.15, 1.0], [4.55, 2.0, .1]], water: [2.35, 1.45, .55, -.3] }; // rings: out, in, top
 const steps = [[0, 3.5], [1.6, 3], [3.6, 2.6], [6, 2.15], [8.5, 1.8]];
 const thick = y => { for (let i = 1; i < steps.length; i++) if (y <= steps[i][0]) { const [a, r] = steps[i - 1], [b, q] = steps[i]; return r + (q - r) * (y - a) / (b - a); } return 1.8; };
 export const stair = i => ({ a: TREE.a0 + i * TREE.turn, y: TREE.y0 + i * TREE.rise, r: thick(TREE.y0 + i * TREE.rise) + .72 });
@@ -57,6 +59,20 @@ const BUILD = {
     const a = TREE.a0 + TREE.steps * TREE.turn + .12, y = TREE.y0 + TREE.steps * TREE.rise, B = L.at(sin(a) * 3.05, cos(a) * 3.05, a);
     B.box(0, y, -.08, 1.65, 1.45, .2); B.box(0, y + .3, .95, .65, .21, .3); B.box(0, y + .92, 1.42, 1.65, .06, .92); B.box(1.68, y + .92, .33, .06, 1.05, .92);
   },
+  den(L) {
+    const S = DEN.niche, nx = sin(S) * 6.75, nz = cos(S) * 6.75;
+    for (const a of [.62, .96, 1.30, 1.65, 2.65, 2.97, 3.28, 3.60, 4.60, 4.96, 5.32, 5.66]) L.cyl(sin(a) * 6.65, 3.5, cos(a) * 6.65, 1.3, 4.5, { lens: true });
+    for (let i = 0; i < 9; i++) { const a = .2 + i / 9 * TAU; L.cyl(sin(a) * 4.9, 5.0, cos(a) * 4.9, 1.8, 1); } for (let i = 0; i < 6; i++) { const a = .5 + i / 6 * TAU; L.cyl(sin(a) * 2.7, 5.9, cos(a) * 2.7, 1.5, .9); } L.cyl(0, 6.2, 0, 1.6, .9);
+    for (const u of [0, .8, -.8, 1.5, -1.5]) L.cyl(nx + sin(S + u) * 2.7, 3.4, nz + cos(S + u) * 2.7, .85, 4.4, { lens: true }); L.cyl(nx, 4.0, nz, 2.2, .7); L.at(sin(S) * 7.75, cos(S) * 7.75, S).box(0, 1.2, 0, .65, .2, 1.6);
+    for (const [x, top, z, w, v] of [[.55, .86, -4.25, .43, .1], [-.42, .85, -4.45, .42, -.2], [.1, 1.64, -4.35, .39, .35], [3.75, .76, .95, .38, .5]]) L.at(x, z, v).box(0, top, 0, w, w, w * 2); for (const [x, z, k] of [[1.75, -4.25, 1], [3.95, 2, .9], [-4.15, 1.4, 1.05], [-3.5, 2.55, .85]]) L.cyl(x, k, z, .43 * k, k + .3);
+    const [x, z, v] = DEN.boat, door = L.at(x, z, v).box(0, .78, 0, 1.25, .48, 1); door.gone = true; return { door }; // the boat hangs in the air at first
+  },
+  shrine(L) {
+    for (const [i, [o, n, top]] of SHRINE.rings.entries()) { const m = [14, 12, 12][i], r = (o + n) / 2; for (let j = 0; j < m; j++) { const a = (j + .5) / m * TAU; L.at(sin(a) * r, cos(a) * r, a).box(0, top, 0, tan(PI / m) * o + .02, (o - n) / 2, top + .8); } }
+    L.cyl(0, SHRINE.floor, 0, 2.8, .8); L.ramp(0, 7.9, 1.62, 1.98, 0, 2.8, 1); for (const s of [-1, 1]) { L.cyl(s * 2, 4.6, 5.75, .25, 1.9); L.ramp(s * 1.98, 7.9, .17, 1.98, .3, 3.1, 1.2); }
+    for (const [a, h] of [[1.25, 1.5], [2.2, .7], [4.1, 1.7], [5.05, .5]]) L.cyl(sin(a) * 5.4, 2.8 + h, cos(a) * 5.4, .3, h + .2); for (const [a, r, y] of SHRINE.bells) L.at(sin(a) * r, cos(a) * r, a).box(0, y + 1.68, 0, .6, .1, 1.7); L.cyl(0, .62, 0, 1.3, .7);
+    return { door: L.cyl(0, 1.9, 0, 3.75, .85), below: L.cyl(0, 1.0, 0, 2.65, .85) }; // under the water, as long as it stands: you wade, you never drown
+  },
 };
 export const KINDS = Object.keys(BUILD);
 
@@ -70,6 +86,6 @@ export function lay(K, C, kind, { id, x, z, y = C.ground(x, z), yaw = 0, size = 
     at(a, b, v) { const [q, u] = p(a, b); return from(q, u, w + v); },
   }; };
   const r = min(ROOM[kind], 9) * size, q = { id, kind, x, y, z, yaw, size, hue: HUES[hue] ?? hue, level, ...more, ...BUILD[kind](from(x, z, yaw)) };
-  q.bare = kind === 'flock' ? [] : [{ x, z, r: (kind === 'cave' ? 7.4 : kind === 'wreck' ? 3.4 : kind === 'ruin' ? 5 : kind === 'tree' ? 4 : kind === 'spring' ? 3.2 : r * .55) * size }]; // no tall grass through its floor (nature.js)
+  q.bare = kind === 'flock' ? [] : [{ x, z, r: (kind === 'cave' ? 7.4 : kind === 'den' ? 7.2 : kind === 'shrine' ? 6.4 : kind === 'wreck' ? 3.4 : kind === 'ruin' ? 5 : kind === 'tree' ? 4 : kind === 'spring' ? 3.2 : r * .55) * size }]; // no tall grass through its floor (nature.js)
   (C.discover ||= []).push(q); return q;
 }

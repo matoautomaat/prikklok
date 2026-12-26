@@ -3,7 +3,7 @@
 // Measures are those of the models (art/sky/discover.py): x to the right, z to the front. H.at(o, x, y, z) gives the place in the world.
 import * as THREE from '../../../vendor/three-0.188.0/three-wok.min.js';
 import { answerOf } from '../rules/treasures.js';
-import { TREE } from '../../places/discover.js';
+import { DEN, SHRINE, TREE } from '../../places/discover.js';
 const { sin, cos, atan2, hypot, min, max, PI, abs, round, floor } = Math, TAU = PI * 2, clamp = (v, a = 0, b = 1) => max(a, min(b, v)), soft = k => { k = clamp(k); return k * k * (3 - 2 * k); };
 const rnd = n => abs(sin(n * 127.1 + 11.7) * 43758.5) % 1, M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3();
 const set = (m, i, x, y, z, yaw, sx = 1, sy = sx, sz = sx, rx = 0, rz = 0) => { m.setMatrixAt(i, M.compose(P.set(x, y, z), Q.setFromEuler(E.set(rx, yaw, rz, 'YXZ')), S.set(sx, sy, sz))); };
@@ -156,5 +156,40 @@ export const LIFE = {
     const a = TREE.a0 + TREE.steps * TREE.turn + .12, y = TREE.y0 + TREE.steps * TREE.rise, L = (x, z) => [sin(a) * 3.05 + x * cos(a) + z * sin(a), cos(a) * 3.05 + z * cos(a) - x * sin(a)], [sx, sz] = L(0, .95), seat = { x: sx, z: sz, y: y + .30, yaw: a, view: { dist: 4.8, up: .5 } }; let T = 0, leaf = 3;
     return { update(dt, d, night) { T += dt; H.glow(o, 'glow', .3 + night * .9); if (d < 22 && (leaf -= dt) < 0) { leaf = 2 + rnd(T) * 3; H.fx('leaves', H.at(o, (rnd(T + 1) - .5) * 7, 10.5, (rnd(T + 2) - .5) * 7), { n: 1 }); } },
       offer: () => H.spot(o, sx, y + .4, sz, 1.9, { id: 'seat', icon: 'sit', label: 'sit', name: 'tree', use: () => H.sit(o, seat) }, 1.5) || H.spot(o, 0, .7, 0, 1.9, { id: 'table', icon: 'book', label: 'look', name: 'tree', use() { H.fx('sparkle', H.at(o, 0, .9, 0)); H.keep(o, 'tree'); } }, 1.5) };
+  },
+
+  // ---- a wall that sways in the draught; behind it the winch, and the boat with the chest comes down
+  den(o, H) {
+    const S = DEN.niche, ux = sin(S), uz = cos(S), [bx, bz, ba] = DEN.boat, wx = ux * 7.35, wz = uz * 7.35; let drape = null, boat = null, rope = null, T = 0, a = 0, va = 0, side = 1, was = 9, gust = 3, k = 0, down = false, start = true, creak = 0, side_ = 0;
+    return {
+      build() { drape = H.make(o, 'd_drape', ux * 5.18, 2.98, uz * 5.18, S); drape.rotation.order = 'YXZ'; boat = H.make(o, 'd_dinghy', bx, 2.35, bz, ba); boat.rotation.order = 'YXZ'; const g = new THREE.CylinderGeometry(.028, .028, 1, 5); g.translate(0, .5, 0); rope = H.mesh(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0x6b5236 })), o); H.place(rope, o, bx, 4, bz); },
+      update(dt, d, night) {
+        T += dt; H.glow(o, 'glow', .55 + night * .6 + .05 * sin(T * 7)); if (start && H.ready()) { start = false; if (H.had(o)) { down = true; k = 1; o.door.gone = false; } } if (!drape) return; const seen = o.show === 'hi' || o.show === 'lo'; drape.visible = boat.visible = rope.visible = seen; if (!seen || d > 40) return;
+        const l = H.local(o), r = l[0] * ux + l[2] * uz - 5.18, w = abs(l[0] * uz - l[2] * ux), at_ = w < 1.7 && l[1] < 2.8 && abs(r) < .9; if (at_ && was < 9 && abs(r - was) > 1e-4) side = r > was ? 1 : -1; if (at_ && was < 9 && (was < 0) !== (r < 0)) { H.play('rustle', { vol: .6 }); H.once(o, 'drape', 'star'); } was = at_ ? r : 9;
+        if ((gust -= dt) < 0) { gust = 3.5 + rnd(T) * 4; va -= .55; if (d < 12) H.play('rustle', { vol: .16 * H.fade(o, 14) }); } const want = at_ ? -side * .62 * (1 - abs(r) / .9) : -.02 - .02 * sin(T * 1.3); va += ((want - a) * 26 - va * 4.5) * min(dt, .05); a += va * min(dt, .05); const in_ = r > -.25 && r < 3.4 && w < 1.9 && l[1] < 2.8; side_ = clamp(side_ + (in_ ? dt : -dt) * 2.4); const e = soft(side_), t = 1.62 * e, q = H.at(o, ux * 5.18 + uz * t, 2.98, uz * 5.18 - ux * t); drape.position.set(...q); drape.scale.x = o.size * (1 - .84 * e); /* drawn aside as long as you are behind it, or nobody would see you */ drape.rotation.x = clamp(a, -.8, .8) * (1 - e); drape.updateMatrix(); drape.updateMatrixWorld(true);
+        if (down && k < 1) { k = min(1, k + dt / 3.2); if ((creak -= dt) < 0) { creak = .8; H.play('creak', { vol: .45 }); } if (k >= 1) { o.door.gone = false; H.play('land_wood', { vol: .8 }); H.fx('dust', H.at(o, bx, 0, bz)); H.tick(12); } }
+        const y = 2.35 - 2.30 * soft(k), sw = (1 - k) * .045 * sin(T * .9); boat.position.y = o.y + y * o.size; boat.rotation.x = sw; boat.rotation.y = o.yaw + ba + (1 - k) * .16 * sin(T * .37); boat.updateMatrix(); boat.updateMatrixWorld(true); rope.position.y = o.y + (y + 1.72) * o.size; rope.scale.y = max(.1, 5.0 - y - 1.72) * o.size; rope.updateMatrix(); rope.updateMatrixWorld(true);
+      },
+      offer: () => !down ? H.spot(o, wx, 1.1, wz, 1.7, { id: 'winch', icon: 'hand', label: 'wind', name: 'winch', use() { down = true; H.play('scrape', { vol: .4 }); H.tick(10); } })
+        : k < 1 ? null : H.spot(o, bx, .9, bz, 2.2, { id: 'chest', icon: 'chest', label: H.had(o) ? 'look' : 'open', name: 'den', use() { H.play('creak', { vol: .5 }); H.fx('sparkle', H.at(o, bx, 1.0, bz)); H.keep(o, 'den'); } }),
+    };
+  },
+
+  // ---- every bell lets the water sink a step, and in the step stands the next bell
+  shrine(o, H) {
+    const B = SHRINE.bells.map(([a, r, y]) => ({ x: sin(a) * r, z: cos(a) * r, y, a: a + PI, s: 0 })), W = SHRINE.water; let bells = null, pool = null, n = 0, lv = W[0], T = 0, start = true, soon = 0;
+    const solid = () => { o.door.gone = n > 0; o.below.gone = n > 1; };
+    function ring(i) { const b = B[i]; b.s = 1; H.play('gong', { vol: .45 }); H.note(o, 7 - i * 3, .7, 'bl'); H.fx('glow', H.at(o, b.x, b.y + 1.3, b.z)); H.tick(10); if (i !== n) return; n++; solid(); H.play('splash', { vol: .5 }); soon = 1.6; }
+    return {
+      build() { bells = H.many(o, 'd_bell', 3, true); pool = H.make(o, 'd_pool', 0, lv, 0); for (const m of pool.children) { m.material = m.material.clone(); m.material.transparent = true; m.material.opacity = .86; m.renderOrder = 2; } },
+      update(dt, d, night) {
+        T += dt; H.glow(o, 'glow', .15 + night); if (start && H.ready()) { start = false; if (H.had(o)) { n = 3; lv = W[3]; solid(); } } if (!pool) return; const seen = o.show === 'hi' || o.show === 'lo'; bells.show(seen); pool.visible = seen && o.seen && lv > SHRINE.floor + .02; if (d > 70) return;
+        if (lv > W[n]) lv = max(W[n], lv - dt * .42); const R = lv > 1.9 ? 4.82 : lv > 1.0 ? 3.72 : 2.62; pool.position.y = o.y + (lv + .012 * sin(T * 1.4)) * o.size; pool.rotation.y = T * .02; pool.scale.set(R * o.size, o.size, R * o.size); pool.updateMatrix(); pool.updateMatrixWorld(true);
+        if (soon > 0 && (soon -= dt) <= 0) { if (n < 3) H.say('sinks', 'note', 3200); else { H.say('dry', 'heart', 3400); H.fx('fireflies', H.at(o, 0, .8, 0)); } }
+        for (const [i, b] of B.entries()) { b.s = max(0, b.s - dt * .4); const p = H.at(o, b.x, b.y + 1.56, b.z); bells.each(m => set(m, i, p[0], p[1], p[2], o.yaw + b.a, o.size, o.size, o.size, 0, .5 * b.s * sin(T * 7))); } bells.done();
+      },
+      offer: () => { const bowl = n === 3 && lv < .3 ? H.spot(o, 0, .7, 0, 2.5, { id: 'bowl', icon: H.had(o) ? 'book' : 'star', label: H.had(o) ? 'look' : 'take', name: 'sleeper', use() { H.fx('stars', H.at(o, 0, .8, 0)); H.keep(o, 'shrine'); } }) : null; if (bowl && (!H.had(o) || H.flat(o, 0, 0) < 1.7)) return bowl;
+        const i = B.findIndex(b => H.flat(o, b.x, b.z) < 1.9 && abs(H.local(o)[1] - b.y) < 1.3); return i >= 0 && i <= n ? H.spot(o, B[i].x, B[i].y + 1.2, B[i].z, 1.9, { id: i, icon: 'note', label: 'ring', name: 'shrine', use: () => ring(i) }) : bowl; },
+    };
   },
 };
