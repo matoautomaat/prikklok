@@ -44,6 +44,8 @@ export const PALETTE = {
   poison:    [0xfcffd2, 0xc9f25a, 0x6cb428, 0x26561a],
   own:       [0xffffff, 0xdff3fa, 0x62a9d2, 0x1c4568], // the colour of the last spell of a character: L.own(ramp of own_colour.js)
 };
+// The colour an animal takes on: ice paler than water, shadow light enough to be seen on a dark coat.
+export const paintOf = el => el === 'ice' ? 0xc9efff : el === 'shadow' ? 0x8446d8 : PALETTE[elementOf(el)][2];
 export const elementOf = e => PALETTE[e] ? e : e === 'energy' ? 'lightning' : e === 'life' ? 'light' : 'physical';
 // The cut of every blow. roll: how far the plane leans (its left side down), from/to: where the edge starts and ends, radians from
 // straight ahead, + is your left. r: metres, w: how wide the tail is (part of r), lead: seconds it needs to grow, it is whole at the moment of contact.

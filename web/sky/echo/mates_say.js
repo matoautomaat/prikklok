@@ -69,7 +69,7 @@ export function createTeller() {
   let clock = () => 0, gear = [], mates = [], doing = ['', '', 0], fresh = false, N = 0, A = null, seen = -1, act = null, old = null, wild = null; let laid = 0; const floors = new Map(), cues = new Map(), foes = [], rows = [], hero = [], ev = [], end = [], held = [], last = [];
   const share = (v, m) => (v > 0 ? Math.max(1, Math.round(100 * Math.min(1, v / (m || 1)))) : 0), note = (type, who, o) => { ev.push(packEvent(type, clock(), who, o)); if (ev.length > 60) ev.shift(); };
   function begin(F, kind, group = '') { if (A) finish('away'); A = { F, n: ++N, kind, group: word(group), at: clock(), told: -1e9, sent: -1e9, said: false }; foes.length = rows.length = hero.length = ev.length = held.length = last.length = 0; cues.clear(); floors.clear(); act = null; old = null; wild = {}; if (kind !== 'air') join(F); }
-  function join(F) { for (const e of F.enemies) if (!e.dummy || A.kind === 'yard') if (!foes.includes(e) && foes.length < FOES) { foes.push(e); A.told = -1e9; } }
+  function join(F) { for (const e of F.enemies) if (!e.dummy || A.kind === 'yard') if (!foes.includes(e) && foes.length < FOES && e.species !== 'skitter') { foes.push(e); A.told = -1e9; } }
   function finish(how) { if (!A) return; end.push({ n: A.n, k: A.kind, z: [Math.round(clock()), Math.max(0, ENDS.indexOf(how))], f: body(!A.said), times: 2 }); if (end.length > 2) end.shift(); act = A.F.hero.action; A = null; hero.length = rows.length = ev.length = 0; }
   function events(F) {
     const a = F.hero.action; if (a !== act) {

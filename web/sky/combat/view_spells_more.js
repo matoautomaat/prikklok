@@ -11,4 +11,5 @@ import ride from './view_cloud_ride.js';
 import hound from './view_more_hound.js';
 import river from './view_river.js';
 import sky from './view_more_sky.js';
-export const PICTURES = [great, five, air, first, heart, ride, river, mirror, sky, hound, thunder];
+import courier from './view_more_courier.js';
+export const PICTURES = [great, five, air, first, heart, ride, river, mirror, sky, hound, thunder, courier];

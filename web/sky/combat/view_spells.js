@@ -20,7 +20,7 @@ export function createSpells(o) {
     kit, added,
     draw(F, dt, events, { low, reduced, weapon, stats, glow }) {
       if (F !== fight) { kit.clear(); added.clear(); for (const s of sets) safe(() => s.it.clear?.()); fight = F; }
-      if (!F) { if (!asleep) { kit.start(); for (const s of sets) safe(() => s.it.clear?.()); kit.finish(0); asleep = true; } return; } asleep = false;
+      if (!F) { if (!asleep) { kit.start(); for (const s of sets) safe(() => s.it.clear?.()); kit.finish(0); asleep = true; } /* COURIER: who still drives off when the fight is over */ if (sets.some(s => s.it.busy)) { kit.dt = dt; kit.age += dt; kit.low = low; kit.reduced = reduced; kit.start(); for (const s of sets) if (s.it.busy) safe(() => s.it.after(dt)); kit.finish(dt); } return; } asleep = false;
       kit.F = F; kit.H = F.hero; kit.p = F.player; kit.dt = dt; kit.age += dt; kit.low = low; kit.reduced = reduced; kit.weapon = weapon; kit.stats = stats; kit.events = events; kit.hidden = F.hero.hidden || 0;
       kit.start(); if (glow?.k > .03) kit.light(PALETTE[glow.el][1], glow.k * (reduced ? .5 : 1)); // LOOK: the light of an ordinary blow on you
       for (const ev of events) if (ev.type === 'spell') for (const s of sets) if (s.ids.has(ev.skill)) safe(() => { kit.as(ev.skill); s.it.event?.(ev, F); });
