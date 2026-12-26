@@ -73,7 +73,7 @@ const S = {
   // a quiet line that goes away by itself
   'star.turtle': ['Constellation found: the turtle', '找到星座：海龟'], 'star.wok': ['Constellation found: the wok', '找到星座：炒锅'], 'star.dragon': ['Constellation found: the dragon', '找到星座：龙'],
   'say.friend': ['{n} comes with you', '{n}跟你走了'],
-  'say.levels': ['Levels were rebalanced: you start again at level 10. Everything you own is still yours.', '等级已重新调整：你从10级重新开始，拥有的一切都还是你的。'],
+  'say.levels': ['Levels are counted anew: every fight is fair again. You start at 10, all you own is still yours, higher areas await you.', '等级已重新计算，每场战斗重新公平。你从10级开始，拥有的一切仍是你的，更高的区域等着你。'],
   'say.crown': ['You can now become the Iron Sovereign, with all his powers', '你现在可以化身钢铁君主，使出他的全部招式'],
   'say.old': ['The game was updated. Your last fight does not count, and you lost nothing', '游戏已更新，上一场战斗不计入，你什么都没少'],
   'say.newFriend': ['New friend: {n}', '新朋友：{n}'],
