@@ -16,7 +16,7 @@ const AWAY = 8e15, own = (o, k) => (Object.prototype.hasOwnProperty.call(o, k) ?
 export const HOMES = {}, LIST = {};
 for (const tale in FOES) for (const step in FOES[tale]) {
   const q = FOES[tale][step], id = `t_${tale}${step}`, home = HOMES[id] = { id, area: q.area, x: q.at[0], y: q.at[1], z: q.at[2], r: q.r, slots: q.who.length, kind: 'grass', fierce: true, tale, step: +step, land: q.land };
-  q.who.forEach(([species, level, stage = 0], i) => { LIST[`${id}.${i}`] = { id: `${id}.${i}`, home: id, slot: i, area: q.area, species, stage, level, temper: 'brave', hue: 'plain', seed: 7919 * (i + 1) + 104729 * +step + tale.length, since: 0, until: AWAY, place: home, bit: 1 << i }; });
+  q.who.forEach(([species, level, stage = 0], i) => { LIST[`${id}.${i}`] = { id: `${id}.${i}`, home: id, slot: i, area: q.area, species, stage, level, tale: true, temper: 'brave', hue: 'plain', seed: 7919 * (i + 1) + 104729 * +step + tale.length, since: 0, until: AWAY, place: home, bit: 1 << i }; });
 }
 const down = (tales, h) => { const n = tales?.[`${h.tale}.f${h.step}`]; return Number.isInteger(n) ? n : 0; };
 export const allFell = (tales, tale, step) => { const q = own(FOES, tale)?.[step], h = HOMES[`t_${tale}${step}`]; return !!q && (down(tales, h) & (1 << q.who.length) - 1) === (1 << q.who.length) - 1; };

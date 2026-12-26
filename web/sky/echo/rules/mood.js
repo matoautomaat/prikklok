@@ -31,6 +31,8 @@ export const PART = { up: 2 };
 export const partOf = (level, wild) => Math.max(1, Math.min(level + PART.up, wild));
 const SHARE = [1, .7, .55, .45];
 export const shareOf = n => SHARE[Math.max(1, Math.min(4, n)) - 1];
+// One that fell, of so many you fought together: what it is worth. The service pays it and the screen says it (combat/integration.js): `mine` is the level you began the fight with.
+export const fallenXP = ({ level, mine, many = 1, leads = false }) => worthOf({ level, mine, share: shareOf(many) * (leads ? 1.5 : 1) });
 
 // ================ LEVELS
 // (Here and not in a file of its own: the first picture has a fixed number of scripts, tests/sky/files.test.mjs.)
@@ -61,26 +63,31 @@ export const WORN = { attack: .45, elemental: .5, crit: .42, critDamage: .3, cdr
 const roomOf = (level, k) => !(level > 0) || level >= FREE ? Infinity : (WORN[k] ?? Infinity) * (1 + Math.max(0, level - 10) / 13);
 export const heldOf = (level, sum) => Object.fromEntries(Object.entries(sum).map(([k, v]) => [k, (v - roomOf(level, k)) * (1 - REST)]).filter(([, v]) => v > 1e-9)); // what comes off
 
-// ---- once. h.lv: 2, this save has been looked at. h.before: what it was, so it can be put back: { level, xp, tree, per: { who: tree } }
+// ---- once. h.lv: 2, this save has been looked at. h.before: what it was, so it can be put back: { level, xp, who, tree, per: { who: tree } } (who: whose tree it is)
 export const START = 10, START_SHOWN = 12, MARK = 2;
 export const reachOf = h => Math.max(h.level, h.before?.level || 0); // the spells you had opened stay yours
-// shown: one player (known to the service only by a mark, server.js) starts at 12, and her own screen goes on counting from her old level: h.ahead is the
-// difference. It is for the eye alone: only shownOf and the pages read it, no rule does (tests/echo/levels.test.mjs).
-export const shownOf = (h, level = h.level) => level + (h?.ahead > 0 ? h.ahead : 0);
+// h.ahead: a number for the screen only. No rule reads it (tests/echo/levels.test.mjs). It melts away towards the top, where the screen and the level are one.
+export const shownOf = (h, level = h.level) => h?.ahead > 0 && level < TOP_LEVEL ? Math.max(level, Math.min(TOP_LEVEL - 1, level + Math.ceil(h.ahead * Math.min(1, (TOP_LEVEL - level) / (TOP_LEVEL - START_SHOWN))))) : level;
+const filled = tree => !!tree && Object.keys(tree).length > 0;
+const treesOf = h => Object.fromEntries(Object.entries(h.per || {}).filter(([, q]) => filled(q?.tree)).map(([who, q]) => [who, q.tree]));
+const asItIs = h => { const per = treesOf(h); return { level: h.level, xp: h.xp || 0, ...(h.who && { who: h.who }), tree: h.tree || {}, ...(filled(per) && { per }) }; };
 export function rebase(h, shown = false) {
   if (!h || h.lv >= MARK) return false;
   const start = shown ? START_SHOWN : START; h.lv = MARK; if (!(h.level > start)) return false;
-  const per = Object.fromEntries(Object.entries(h.per || {}).filter(([, q]) => q?.tree && Object.keys(q.tree).length).map(([who, q]) => [who, q.tree]));
-  h.before = { level: h.level, xp: h.xp || 0, tree: h.tree || {}, ...(Object.keys(per).length && { per }) };
+  h.before = asItIs(h);
   if (shown) h.ahead = h.level - start;
   h.level = start; h.xp = 0; h.next = nextXP(start); h.tree = {};
   if (h.per) h.per = Object.fromEntries(Object.entries(h.per).map(([who, q]) => [who, q?.tree ? { ...q, tree: {} } : q]));
   return true;
 }
-// The way back, for the one who looks after the saves. Nobody calls it by himself.
+// The way back, for the one who looks after the saves. Nobody calls it by himself. Everybody you can be gets the own points of before; what stood there until
+// now goes to h.undone. Who has climbed past the old level already keeps the new one, and the points given out since then.
 export function undoRebase(h) {
   const b = h?.before; if (!b) return false;
-  h.level = b.level; h.xp = b.xp; h.next = nextXP(b.level); h.tree = { ...b.tree };
-  for (const who in b.per || {}) if (h.per?.[who]) h.per[who] = { ...h.per[who], tree: { ...b.per[who] } };
-  delete h.before; delete h.ahead; return true;
+  const now = asItIs(h), past = h.level > b.level || h.level === b.level && now.xp >= b.xp, had = { ...b.per }; had[b.who || h.who || ''] = b.tree;
+  const back = (who, tree) => (had[who] && !(past && filled(tree)) ? { ...had[who] } : tree);
+  if (!past) { h.level = b.level; h.xp = b.xp; } h.next = nextXP(h.level);
+  h.tree = back(h.who || '', h.tree) || {};
+  if (h.per) h.per = Object.fromEntries(Object.entries(h.per).map(([who, q]) => { const tree = back(who, q?.tree); return [who, tree ? { ...q, tree } : q]; }));
+  h.undone = now; delete h.before; delete h.ahead; return true;
 }

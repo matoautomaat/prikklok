@@ -29,7 +29,7 @@ for (const level of [11, 37, 40, 60]) test(`a save of level ${level} starts agai
   for (const id of Object.keys(SPELLS).map(Number)) assert.equal(ownsSpell(h, id), !!h.open || level >= opensAt(id), 'spell ' + id);
   const once = structuredClone(h); mendHero(h); mendHero(h); assert.deepEqual(h, once);
   const s = JSON.parse(JSON.stringify(h)); mendHero(s); assert.deepEqual(s, once, 'and through the store');
-  undoRebase(s); mendHero(s); assert.equal(s.level, level); assert.equal(s.xp, 33); assert.deepEqual(s.tree, was.tree); assert.deepEqual(s.per, was.per); assert.equal(s.before, undefined);
+  undoRebase(s); assert.equal(s.undone.level, START); delete s.undone; mendHero(s); assert.equal(s.level, level); assert.equal(s.xp, 33); assert.deepEqual(s.tree, was.tree); assert.deepEqual(s.per, was.per); assert.equal(s.before, undefined);
 });
 test('who climbs again after it is never set back, and nothing is given twice', () => {
   const h = old(37); mendHero(h); const dust = h.dust; let opened = [], gained = [];
@@ -59,7 +59,7 @@ test('far below you: next to nothing. A giant of your level: a third of a level.
   for (const l of [5, 10, 20, 30, 45]) assert.ok(Math.abs(worthOf({ level: l, mine: l, boss: 'nian' }) / nextXP(l) - 1 / 3) < .01);
   for (const l of [1, 5, 10, 20]) { const h = heroOf({}); h.level = l; h.next = nextXP(l); reward(h, { level: 45, boss: 'empress', casts: [], reactions: [] }, () => .5); assert.ok(h.level - l <= (l < 5 ? 5 : 2), l + ' -> ' + h.level); }
 });
-test('one player, by a flag of the service: 40 is really 12 and she sees 40; a level later 13 and 41; without the flag 40 is 10 and nothing is shown', async () => {
+test('with the flag of the service: 40 becomes 12, the screen goes on from 40; without it 40 becomes 10 and nothing is added', async () => {
   const game = async flag => { const db = memoryDb(), core = createCore(db); let now = 1.8e12, n = 0; const run = (action, args = {}, shown = flag) => core.run({ staff: 'me', shown, action, args: { rid: `shown-${n++}`, ...args }, now: now += 5000, roll: () => .4 });
     await run('start', { species: 'vonkel' }); await db.tx('me', async t => { const p = await t.player(); p.hero = old(40); await t.savePlayer(p); }); return { run, db }; };
   const A = await game(true), h = (await A.run('hello')).hero; assert.equal(h.level, 12); assert.equal(h.xp, 0); assert.equal(shownOf(h), 40); assert.equal(h.before.level, 40); assert.equal(costOf(h), 0); assert.equal(freeOf(h), 12);
@@ -69,9 +69,32 @@ test('one player, by a flag of the service: 40 is really 12 and she sees 40; a l
   for (const level of [4, 10, 12]) { const q = old(level); mendHero(q, true); assert.equal(q.level, level); assert.equal(q.ahead, undefined); }
   assert.equal(SHOWN.length, 1); assert.match(SHOWN[0], /^[0-9a-f]{64}$/); assert.equal(await isShown('00000000-0000-0000-0000-000000000000'), false);
 });
-test('the number she sees never reaches a rule', () => {
+test('the number on the screen never reaches a rule', () => {
   const h = old(40); mendHero(h, true); const plain = structuredClone(h); delete plain.ahead; assert.deepEqual(statsOf(h), statsOf(plain)); assert.deepEqual([freeOf(h), reachOf(h), fullFrom(h), titleOf(h)], [freeOf(plain), reachOf(plain), fullFrom(plain), titleOf(plain)]);
   const a = structuredClone(h), b = structuredClone(plain); for (const q of [a, b]) reward(q, { level: 12, casts: [], reactions: [] }, () => .5); assert.equal(a.xp, b.xp); assert.equal(a.level, b.level);
   const all = d => readdirSync(new URL(d, import.meta.url)).filter(f => f.endsWith('.js')).map(f => [f, readFileSync(new URL(d + f, import.meta.url), 'utf8')]);
   for (const [f, text] of all('../../web/sky/echo/rules/')) if (f !== 'mood.js') assert.ok(!/\bshownOf\b|\.ahead\b/.test(text), f); for (const [f, text] of all('../../web/sky/combat/')) if (/^(rt_|profile)/.test(f)) assert.ok(!/\bshownOf\b|\bh\.ahead\b|\bhero\??\.ahead\b|\bstats\.ahead\b/.test(text), f);
+});
+
+test('the number on the screen goes up with the level, is never below it, and at 60 both are 60', () => {
+  for (const from of [13, 20, 40, 41, 59, 60]) { const h = old(from); mendHero(h, true); let was = 0; assert.equal(shownOf(h), Math.min(59, from)); assert.ok(shownOf(h, 13) > shownOf(h, 12) || from >= 59);
+    for (let l = 12; l <= TOP_LEVEL; l++) { const n = shownOf(h, l); assert.ok(n >= was && n >= l && n <= TOP_LEVEL, `${from}: ${l} says ${n}`); if (l < TOP_LEVEL) assert.ok(n < TOP_LEVEL); was = n; } assert.equal(shownOf(h, TOP_LEVEL), TOP_LEVEL); assert.equal(shownOf(h, 61), 61); }
+});
+test('put back after another character was chosen: everybody the own points of before, nobody loses any, and what stood there is kept', () => {
+  for (const next of ['lan', 'bo', 'own']) { // one with points of before, one without, one never played
+    const h = old(37), was = structuredClone(h); mendHero(h); assert.equal(h.before.who, 'xin'); changeHero(h, { tree: { feet: 2 } }); changeHero(h, { who: next }); const own = structuredClone(h.tree);
+    const now = structuredClone(h); assert.ok(undoRebase(h)); assert.equal(h.who, next); assert.equal(h.level, 37); assert.equal(h.xp, 33);
+    assert.deepEqual(h.per.xin.tree, was.tree, next); assert.deepEqual(next === 'lan' ? h.tree : h.per.lan.tree, was.per.lan.tree, next); if (next !== 'lan') assert.deepEqual(h.tree, own, next);
+    assert.equal(h.undone.level, 10); assert.equal(h.undone.who, next); assert.deepEqual(h.undone.per.xin, { feet: 2 }); assert.deepEqual(h.undone.tree, now.tree); assert.equal(h.before, undefined); for (const q of [h.tree, ...Object.values(h.per).map(p => p.tree || {})]) assert.ok(costOf(h, q) <= 37);
+    changeHero(h, { who: 'xin' }); assert.deepEqual(h.tree, was.tree); const once = structuredClone(h); mendHero(h); assert.deepEqual(h, once); assert.equal(undoRebase(h), false);
+  }
+});
+test('put back when somebody has climbed past the old level: the new level and the new points stay', () => {
+  const h = old(13), was = structuredClone(h); mendHero(h); for (let i = 0; i < 5; i++) gain(h, h.next); h.xp = 7; changeHero(h, { tree: { feet: 2 } }); assert.equal(h.level, 15);
+  undoRebase(h); assert.equal(h.level, 15); assert.equal(h.xp, 7); assert.equal(h.next, nextXP(15)); assert.deepEqual(h.tree, { feet: 2 }); assert.deepEqual(h.per.lan.tree, was.per.lan.tree, 'who has given out nothing since gets the own ones back');
+});
+test('an animal 12 levels below you gives nothing better than green and one dust, also an old or a strong one', () => {
+  for (const [level, wild] of [[60, 48], [60, 18], [37, 20], [29, 17]]) for (let i = 0; i < 60; i++) { const h = heroOf({}); h.level = level; h.next = nextXP(level); h.wins = 9; let n = i; const dust = h.dust;
+    const out = reward(h, { level: wild, hard: true, casts: [], reactions: [], more: 3 }, () => (n = (n * 7919 + 13) % 997) / 997); for (const g of out.gained || []) assert.ok(ITEMS[g.id].rarity <= 1, g.id); assert.equal(h.dust - dust, 1 + (out.gained || []).reduce((s, g) => s + (g.dust || 0), 0)); }
+  let blue = 0; for (let i = 0; i < 60; i++) { const h = heroOf({}); h.level = 28; h.wins = 9; let n = i; const out = reward(h, { level: 17, hard: true, casts: [], reactions: [] }, () => (n = (n * 7919 + 13) % 997) / 997); blue += (out.gained || []).filter(g => ITEMS[g.id].rarity > 1).length; } assert.ok(blue > 0, 'eleven below: as it was');
 });

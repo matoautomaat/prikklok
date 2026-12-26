@@ -17,3 +17,11 @@ test('what has a measure of its own keeps it: the lantern rooms, the wicks, prac
   for (const e of [{ level: 1, life: 1 }, { level: 1, demon: 'x' }, { level: 1, dummy: true }, { level: 1, helper: true }]) { assert.equal(gapOf(F(50), e), null); assert.equal(mine(F(50), e).k, 1); assert.equal(mine(F(50), e).least, 0); assert.equal(theirs(F(50), e), 1); }
   assert.equal(gapOf({ stats: { level: 50 }, stage: true }, { level: 1 }), null);
 });
+
+test('who stands before a hidden princess, and an old one: quick when far below you, never in one blow, about five', async () => {
+  const { LIST, foeOf } = await import('../../web/sky/echo/rules/tale_foes.js'), all = Object.values(LIST); assert.ok(all.length >= 9 && all.every(w => w.tale === true));
+  for (const w of all) assert.equal(foeOf({ [w.place.tale]: w.place.step }, w.id)?.tale, true, w.id + ' says so on the ticket too');
+  for (const far of [12, 20, 40]) for (const own of [{ elder: true }, { tale: true }]) for (const [species, level] of [['bambas', 11], ['zegella', 20], ['trommo', 14]]) { const q = R.one(level + far, level, species, 7, { ...own }); assert.ok(q.hits >= 4 && q.hits <= 6, `${JSON.stringify(own)} ${species} ${far}: ${q.hits}`); }
+  assert.equal(R.one(32, 20, 'zegella', 7).hits, 1, 'an ordinary one does fall');
+  for (const own of [{ elder: true }, { tale: true }]) for (const g of [0, 4, 7]) assert.deepEqual(mine(F(30), { level: 30 - g, ...own }), mine(F(30), { level: 30 - g }), 'near your level nothing is different');
+});

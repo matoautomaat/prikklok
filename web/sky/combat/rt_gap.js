@@ -10,6 +10,7 @@ export const GAP = {
   weak: [1, 1.15, 1.3, 1.5, 1.7, 1.9, 2.2, 2.6],     // 0 to 7 below: so much more your blows do
   strong: .1667, top: 14,                           // each level above: so much longer it lasts
   even: { from: 12, to: 40, more: .04 },             // the life of the animals grows faster than your arm: this keeps a fight with an equal about ten seconds
+  firm: { one: .2, few: .1, most: .25 },             // an old one (elder) and who stands before a hidden princess (tale): quick when far below you, never in one blow: about five
   gentle: 3, grown: 7,                              // somebody new: the first three levels above you cost nothing extra, less and less so until level seven
   soft: [1, .9, .8, .7, .55, .45, .35, .28, .2, .15, .1, .07], none: .04, hurt: .02, // what its blows do: 0 to 11 below, from 12 below, more for each level above
   giant: { weak: .05, most: 2, strong: .035, least: .6, soft: .035, low: .3, hurt: .03, high: 1.4 },
@@ -25,6 +26,7 @@ export function mine(F, e) {
   const even = 1 + GAP.even.more * clamp(e.level - GAP.even.from, 0, GAP.even.to - GAP.even.from);
   if (g > 0) return { k: even / (1 + GAP.strong * above(F, g)), least: 0, most: .5 };
   const n = -g, k = even * GAP.weak[Math.min(n, GAP.weak.length - 1)];
+  if ((e.elder || e.tale) && n >= GAP.few) return { k, least: n >= GAP.one ? GAP.firm.one : GAP.firm.few, most: GAP.firm.most };
   return n >= GAP.one ? { k, least: 1, most: 1 } : n >= GAP.few ? { k, least: .5, most: 1 } : { k, least: 0, most: .5 };
 }
 export function theirs(F, e) {

@@ -292,6 +292,7 @@ const pools = TIERS.map((_, i) => Object.keys(ITEMS).filter(id => ITEMS[id].rari
 // Who drops what (the owner, 25-12). An ordinary animal: now and then something green, never better. A difficult one: more often, and from blue up.
 // A giant: always, from the high kinds. Your very first win gives something green for certain.
 export const DROP = { normal: 1 / 6, hard: 1 / 3 };
+export const EASY = 12; // so far below you nothing is difficult: green at the best, and one dust
 export const HARD = 17; // from this level, and every old one (elder), an animal is difficult
 export const isHard = w => !!w && (!!w.elder || w.level >= HARD);
 const drops = (h, boss, hard, roll) => !!boss || h.wins <= 1 || roll() < (hard ? DROP.hard : DROP.normal);
@@ -308,8 +309,9 @@ function loot(h, boss, hard, roll) {
 }
 // Called once, only after the outcome and casts have been recomputed from the fight.
 // plain: a fight from before an update that nobody can recompute: experience, no equipment.
-export function reward(h, { boss, level, hard = false, casts, reactions, plain, share = 1, more = 0 }, roll) {
-  const out = { heroXP: worthOf({ level, boss, mine: h.level, share }) }; // OPEN: share, one of several beaten together
+export function reward(h, { boss, level, hard = false, casts, reactions, plain, xp, more = 0 }, roll) { // xp: counted already, one of several beaten together (fallenXP)
+  const far = !boss && h.level - level >= EASY; if (far) hard = false;
+  const out = { heroXP: xp ?? worthOf({ level, boss, mine: h.level }) };
   const was = h.level; // before this win
   Object.assign(out, gain(h, out.heroXP));
   const mastery = [];
@@ -326,7 +328,7 @@ export function reward(h, { boss, level, hard = false, casts, reactions, plain, 
   let dust = 0; // all of this win together
   if (!plain) {
     const wish = h.goal, thing = drops(h, boss, hard, roll) ? give(h, loot(h, boss, hard, roll)) : null;
-    h.dust += dust = SPOILS[boss] && !h.bosses[boss] ? 0 : winDust(level, was, boss, more); // the first time a giant gives its own thing, that is the gift
+    h.dust += dust = SPOILS[boss] && !h.bosses[boss] ? 0 : far ? 1 : winDust(level, was, boss, more); // the first time a giant gives its own thing, that is the gift
     if (thing) out.gained = [...(out.gained || []), thing];
     // loot is what a page from before shows as a new thing. A double is no new thing, so that page hears nothing of it.
     if (thing && !thing.dust) out.loot = thing.id;

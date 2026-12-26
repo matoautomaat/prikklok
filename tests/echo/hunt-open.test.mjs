@@ -7,7 +7,7 @@ import { memoryDb } from '../../web/sky/echo/rules/memory.js';
 import { createStore } from '../../web/sky/echo/store.js';
 import { wildsAt } from '../../web/sky/echo/rules/wilds.js';
 import { heroOf } from '../../web/sky/echo/rules/hero.js';
-import { worthOf, moodOf, groupOf } from '../../web/sky/echo/rules/mood.js';
+import { worthOf, moodOf, groupOf, fallenXP, nextXP } from '../../web/sky/echo/rules/mood.js';
 import { makeCourse } from '../../web/sky/places/isles.js';
 import { newRunner, floorAt } from '../../web/sky/sim.js';
 import { clear } from '../../web/sky/camera.js';
@@ -71,6 +71,13 @@ test('two neighbours together: both fall, both are paid, the group is not twice 
   const G = await world(), s = G.phone(), spot = spots(G.now, 2)[0]; assert.ok(spot, 'somebody lives together'); const a = await ask(s, spot), d = begin(G, s, a, spot);
   assert.ok(d.F.pack && d.F.enemies.length === 2); assert.equal(fight(G, d), 'win'); const out = await d.finish();
   assert.equal(out.fallen.length, 2); for (const e of spot.list) assert.ok(G.me().gone.includes(e.id)); const lone = worthOf({ level: d.F.enemies[0].level, mine: 9 }); assert.ok(out.fallen[0].xp < lone && out.heroXP > lone, JSON.stringify(out.fallen)); s.close();
+});
+test('what the screen says when one of a group falls is what the service pays, also when you go up a level in between', async () => {
+  for (const [many, level, xp] of [[2, 9, 0], [2, 9, -1], [3, 20, 0], [3, 20, -1]]) {
+    const G = await world({ level }), s = G.phone(), spot = spots(G.now, many).find(q => groupOf(level, C.homes.find(o => o.id === q.home).area, 'isles') >= many); assert.ok(spot, 'a group of ' + many); const h = G.me().hero; h.next = nextXP(level); if (xp) h.xp = h.next + xp;
+    const a = await ask(s, spot), d = begin(G, s, a, spot), said = new Map(), step = d.step; d.step = (...q) => { const r = step.apply(d, q); for (const v of d.F.events) if (v.type === 'death') said.set(v.to.id, fallenXP({ level: v.to.level, mine: d.F.stats.level, many: spot.list.length, leads: v.to.leads })); return r; }; // as in integration.js
+    fight(G, d); const out = await d.finish(); assert.ok(out.fallen.length); for (const q of out.fallen) assert.equal(said.get(q.id), q.xp, `${many} ${q.id}`); if (xp) assert.ok(G.me().hero.level > level); s.close();
+  }
 });
 test('you run off after one has fallen: that one is paid', async () => {
   const G = await world(), s = G.phone(), spot = spots(G.now, 2)[0], a = await ask(s, spot), d = begin(G, s, a, spot), { F } = d;

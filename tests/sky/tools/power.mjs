@@ -7,9 +7,9 @@ export async function load(from = new URL('../../../web/sky/', import.meta.url).
   const at = p => import(new URL(p, from).href), [rules, hero, hunt] = await Promise.all(['combat/rules.js', 'echo/rules/hero.js', 'echo/rules/hunt.js'].map(at));
   const gearOf = l => (l < 5 ? 0 : l < 15 ? 1 : l < 30 ? 2 : 3); // what somebody of that level wears
   const statsAt = (level, gear = gearOf(level), family = 'sword') => hunt.aloneStats(hero.statsOf({ ...hero.heroOf({}), level, gear: { weapon: family + gear, ...Object.fromEntries(['offhand', 'helmet', 'chest', 'gloves', 'boots', 'necklace', 'ring', 'artifact'].map(k => [k, k + gear])) } }));
-  function one(level, foe, species, seed, { elder = false, gear, family, echo = false } = {}) {
+  function one(level, foe, species, seed, { elder = false, tale, gear, family, echo = false } = {}) {
     const stats = statsAt(level, gear, family), p = { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, ground: true };
-    const F = rules.createCombat({ player: p, floor: () => 0, seed, stats, enemies: [{ id: 'a', species, level: foe, x: 0, y: 0, z: 2.2, yaw: Math.PI, elder }, ...(echo ? [{ id: 'echo', species, level: foe, x: 1, y: 0, z: 3, yaw: Math.PI }] : [])] });
+    const F = rules.createCombat({ player: p, floor: () => 0, seed, stats, enemies: [{ id: 'a', species, level: foe, x: 0, y: 0, z: 2.2, yaw: Math.PI, elder, tale }, ...(echo ? [{ id: 'echo', species, level: foe, x: 1, y: 0, z: 3, yaw: Math.PI }] : [])] });
     let first = null, hits = 0, lost = 0, big = 0, i = 0;
     for (; i < 60 * 180 && !F.result; i++) {
       const e = F.primary, d = Math.hypot(e.x - p.x, e.z - p.z); if (d > 1.9 && !F.hero.dodge) { p.x += (e.x - p.x) / d * .09; p.z += (e.z - p.z) / d * .09; } p.yaw = Math.atan2(e.x - p.x, e.z - p.z);
