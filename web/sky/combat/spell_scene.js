@@ -65,6 +65,7 @@ export function createFilm({ camera, C, cam, near = () => [] }) {
       let d = now.dist; const x = sin(now.yaw), z = cos(now.yaw);
       if (C) { clear.tight = true; const u = clear(C, mid.x, mid.y + 1.2, mid.z, mid.x + x * d, mid.y + now.high, mid.z + z * d); clear.tight = false; d = max(2, d * max(.25, u - .04)); }
       to.set(mid.x + x * d, mid.y + now.high, mid.z + z * d); look.set(mid.x + sin(front) * now.ahead, mid.y + now.at, mid.z + cos(front) * now.ahead);
+      if (last?.skill === 58 && d < now.dist) { const u = min(1, d / now.dist * 1.15); look.y = mid.y + 1.35 + (now.at - 1.35) * u; to.y += (1 - u) * .7; } // little room (a hill, a bush): you stay in the picture
       if (now.k > .995) { camera.position.copy(to); camera.position.y += cam?.dip || 0; camera.lookAt(look); return; }
       // between the two: round you, never through you
       const s = smooth(now.k), q = usual + turn(now.yaw - usual) * s, r = flat + (d - flat) * s; me.set(0, 0, -1).applyQuaternion(camera.quaternion).multiplyScalar(eye.distanceTo(look)).add(eye);

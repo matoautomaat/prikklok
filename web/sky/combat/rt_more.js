@@ -3,4 +3,5 @@
 import { DOES_TWO } from './rt_does_two.js';
 import mirror from './rt_does_mirror.js';
 import thunder from './rt_does_thunder.js';
-export const DOES = [...DOES_TWO, mirror, thunder];
+import sky from './rt_does_sky.js';
+export const DOES = [...DOES_TWO, mirror, sky, thunder];

@@ -9,4 +9,5 @@ import heart from './view_bear_heart.js';
 import thunder from './view_more_thunder.js';
 import ride from './view_cloud_ride.js';
 import river from './view_river.js';
-export const PICTURES = [great, five, air, first, heart, ride, river, mirror, thunder];
+import sky from './view_more_sky.js';
+export const PICTURES = [great, five, air, first, heart, ride, river, mirror, sky, thunder];
