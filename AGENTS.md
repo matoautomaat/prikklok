@@ -32,6 +32,7 @@ python3 -m http.server 8080 -d web            # then open http://localhost:8080/
 #   ?place=castle|haunt|fair|peak|park  &tier=low|medium|high  &hour=0..1  &weather=clear|breeze|rain|mist|storm  &lang=nl|zh  &fresh=1  &friends=1&me=a
 for f in tests/sky/*.test.mjs tests/echo/*.test.mjs; do node --test "$f" || echo "FAILED $f"; done
 ```
+Before every handover at least `node --test tests/sky/names.test.mjs` (two seconds): it finds names that nobody made.
 The browser tests need Playwright (`NODE_PATH=$(npm root -g)`). In the page `window.__sky` shows the state (`state`, `set(x, y, z, yaw)`, `parts`, `store`, `w`, `cam`).
 A test that only fails on a busy machine: run that one again alone before you call it broken.
 

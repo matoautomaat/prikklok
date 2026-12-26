@@ -37,7 +37,7 @@ export const MORE = [
     ranks: [['2.6 m wide, 3 animals', '2.6 米，3 只'], ['2.9 m, 4 animals', '2.9 米，4 只'], ['3.2 m, 5 animals', '3.2 米，5 只'], ['3.6 m, 6 animals', '3.6 米，6 只']],
     numbers: { wind: 28, busy: 66, breaks: .1, reach: [8, 9, 10, 11], run: 26, blast: [2.6, 2.9, 3.2, 3.6], power: [88, 91, 95, 99], targets: [3, 4, 5, 6], others: .75, down: .9 } },
   { id: 55, class: 'ultimate', opens: 6, element: 'light', name: ['Mirror Self', '镜中我'], // combat/rt_does_mirror.js
-    text: ['Ultimate. Three copies who look exactly like you step out of mirrors and fight beside you. One after another they repeat your spells, each at a fifth of the strength, never an ultimate, until their light is spent.', '终极：三个和你一模一样的分身走出镜子，与你并肩作战。它们依次重复你的法术，每个分身的威力为五分之一，但不会重复终极技，直到光芒耗尽。'],
+    text: ['Ultimate. Three copies who look exactly like you step out of mirrors and fight beside you. One after another they repeat your spells, each at a fifth of the strength, never an ultimate, until their light is spent. After a fight they stay with you until their time is over.', '终极：三个和你一模一样的分身走出镜子，与你并肩作战。它们依次重复你的法术，每个分身的威力为五分之一，但不会重复终极技，直到光芒耗尽。战斗结束后，它们会一直陪着你，直到时间结束。'],
     ranks: [['17 s', '17 秒'], ['20 s', '20 秒'], ['23 s', '23 秒'], ['26 s', '26 秒']],
     numbers: { need: 66, wind: 20, busy: 34, breaks: 0, lasts: [1020, 1200, 1380, 1560], every: 44, share: .12, light: [396, 420, 446, 473] } },
   { id: 56, class: 'medium', opens: 5, element: 'gravity', name: ['Skyhold', '悬空咒'], // combat/rt_does_sky.js, rt_aloft.js
@@ -49,9 +49,9 @@ export const MORE = [
     ranks: [['11 m, 4 animals', '11 米，4 只'], ['12 m, 5 animals', '12 米，5 只'], ['13 m, 7 animals', '13 米，7 只'], ['14 m, 9 animals', '14 米，9 只']],
     numbers: { wind: 8, busy: 104, free: 84, breaks: 0, whole: true, around: true, reach: [11, 12, 13, 14], stamp: 42, crack: 72, paw: 84, second: 96, up: 108, breath: 138, beam: 168, over: 222, look: 228, sink: 240, gone: 276, slam: [11, 11.7, 12.4, 13.2], power: [40, 42.4, 45, 48], burn: [5.8, 6.1, 6.5, 7], burns: 4, every: 20, targets: [4, 5, 7, 9] } },
   { id: 58, class: 'ultimate', opens: 9, element: 'lightning', name: ['Thunder Wyrm', '天雷龙'], // combat/rt_does_thunder.js
-    text: ['Ultimate. A hand sign turns the sky black and wakes a storm dragon above you. Bring your arm down and it strikes everyone at once.', '终极：结印之后，天色骤黑，雷龙在云中睁眼。挥臂落下，天雷同时劈中所有敌人。'],
+    text: ['Ultimate. A hand sign turns the sky black and wakes a storm dragon above you. Bring your arm down and it dives, rams its prey into the ground and strikes everyone at once.', '终极：结印之后，天色骤黑，雷龙在云中睁眼。挥臂落下，雷龙俯冲而下，将敌人撞入大地，天雷同时劈中所有敌人。'],
     ranks: [['12 m around, 10 animals', '12 米，10 只'], ['13 m, 12 animals', '13 米，12 只'], ['14 m, 14 animals', '14 米，14 只'], ['15 m, 16 animals', '15 米，16 只']],
-    numbers: { wind: 8, busy: 288, free: 182, breaks: 0, whole: true, around: true, reach: [12, 13, 14, 15], quiet: 156, strike: 177, stun: .9, every: 14, beats: 3, after: [7, 7.4, 7.8, 8.3], power: [166, 176, 187, 199], targets: [10, 12, 14, 16] } },
+    numbers: { wind: 8, busy: 312, free: 214, breaks: 0, whole: true, around: true, reach: [12, 13, 14, 15], quiet: 156, dive: 184, strike: 209, stun: .9, every: 14, beats: 3, after: [7, 7.4, 7.8, 8.3], power: [166, 176, 187, 199], targets: [10, 12, 14, 16] } },
   { id: 59, class: 'ultimate', opens: 7, element: 'physical', name: ['Iron Courier', '铁甲快递'], // combat/rt_does_courier.js
     text: ['Ultimate. You whistle and an old delivery truck races in, right over your enemies, stands up as a lion of iron and fights beside you with its cannon.', '终极：一声口哨，老旧的送货车疾驰而来，碾过敌人，变身为钢铁狮卫，用巨炮与你并肩作战。'],
     ranks: [['12 s, 2.5 m blast', '12 秒，爆炸 2.5 米'], ['13.5 s, 2.6 m', '13.5 秒，2.6 米'], ['15 s, 2.7 m', '15 秒，2.7 米'], ['16.5 s, 2.8 m', '16.5 秒，2.8 米']],
