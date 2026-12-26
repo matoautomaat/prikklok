@@ -20,7 +20,7 @@ export function sizes(w, h, touch = true) {
 //   dots / most: extra cuts or releases that still come
 const ring01 = v => Math.max(0, Math.min(1, v));
 // The pause after a dodge, 1 to 0.
-export const pauseOf = F => ring01(F.hero.dodgeCd / (F.hero.cloud ? F.hero.cloud.s.ready : TIMING.dodgeCd));
+export const pauseOf = F => ring01(F.hero.dodgeCd / (F.hero.cloud?.left ? F.hero.cloud.s.ready : TIMING.dodgeCd));
 export function stateOf(F, id) {
   const h = F.hero, sp = SPELLS[id] || {}, out = { full: 1, uses: 1, store: storeOf(id, F.stats.up?.[id]), shut: !!h.rage && id !== 40, ring: -1, held: false, on: false, dots: 0, most: 0 };
   const need = needOf(id, F.stats.cdr, F.stats.up?.[id]), a = h.action, left = o => Math.max(0, Math.min(1, (o.until - F.t) / (o.most || 1)));
