@@ -12,6 +12,8 @@ const { sin, cos, hypot, min, max, abs, atan2 } = Math, wrap = a => atan2(sin(a)
 export async function createDiscover({ w, C, me, p, X, cam, fx, audio, ui, t, store, save, input }) {
   if (!C.discover?.length) return null;
   t.add(Object.fromEntries(Object.entries(WORDS).map(([k, v]) => ['ds.' + k, v])));
+  const alone = () => {}; // gather.js leaves a piece with its own onBeforeRender by itself: a batch that is made anew is away for a moment, and with it the crown of the tree
+  const ready = g => !g || g.children.every(m => m.layers.mask); // look.js keeps a new part unseen until the graphics card has it: the next form comes only when all of it is there, never a tree without its crown
   const low = w.tier === 'low', NEAR = low ? 15 : w.tier === 'high' ? 34 : 26, LIGHT = low ? 46 : 70, FAR = low ? 190 : 260, seen = sight(w), packs = new Map(), stones = new Map(), farMats = new Map(), own = [], joined = [], list = [];
   let T = 0, near = null, tick = 0, closed = false, seat = null, pull = 0, making = false;
 
@@ -24,7 +26,7 @@ export async function createDiscover({ w, C, me, p, X, cam, fx, audio, ui, t, st
   function dress(o, g, shade) { // the stone in the colour of the land; its lights are its own
     for (const m of g.children) { if (!m.isMesh) continue; if (m.name === 'stone') m.material = stoneOf(m.material, o.hue); else if (m.name === 'glow' || m.name === 'crystal') { o.lit[m.name] ||= m.material.clone(); m.material = o.lit[m.name]; } if (!shade) m.castShadow = false; else if (m.name === 'glow') m.castShadow = false; } return g;
   }
-  const hang = (o, g) => { g.traverse(m => { m.updateMatrix(); m.matrixAutoUpdate = false; }); w.scene.add(g); g.updateMatrixWorld(true); o.all.push(g); return g; };
+  const hang = (o, g) => { g.traverse(m => { if (m.isMesh) m.onBeforeRender = alone; }); g.traverse(m => { m.updateMatrix(); m.matrixAutoUpdate = false; }); w.scene.add(g); g.updateMatrixWorld(true); o.all.push(g); return g; };
   const place = (m, o, x, y, z, yaw = 0) => { m.position.set(...at(o, x, y, z)); m.rotation.y = o.yaw + yaw; m.scale.setScalar(o.size); m.updateMatrix(); m.matrixAutoUpdate = false; m.updateMatrixWorld(true); return m; };
   const H = {
     low, me, look: w.look, at, local, place, seen: o => o.seen,
@@ -62,7 +64,7 @@ export async function createDiscover({ w, C, me, p, X, cam, fx, audio, ui, t, st
   async function make(o) {
     making = true; try {
       if (o.kind !== 'flock') { if (!await pack(o.kind) || closed) { o.wait = T + 8; return; }
-        for (const [k, name] of [['hi', 'd_' + o.kind], ['lo', `d_${o.kind}_lo`], ['far', `d_${o.kind}_far`]]) { if (k === 'hi' && low && o.kind === 'cave') { o.hi = null; } const g = w.pieces.make(name); if (k === 'far') for (const m of g.children) { m.material = farOf(o.hue); m.castShadow = false; } else dress(o, g, k === 'hi' && !low); g.position.set(o.x, o.y, o.z); g.rotation.y = o.yaw; g.scale.setScalar(o.size); g.visible = false; o[k] = hang(o, g); } }
+        for (const [k, name] of [['hi', 'd_' + o.kind], ['lo', `d_${o.kind}_lo`], ['far', `d_${o.kind}_far`]]) { const g = w.pieces.make(name); if (k === 'far') for (const m of g.children) { m.material = farOf(o.hue); m.castShadow = false; } else dress(o, g, k === 'hi' && !low); g.position.set(o.x, o.y, o.z); g.rotation.y = o.yaw; g.scale.setScalar(o.size); g.visible = false; o[k] = hang(o, g); } }
       o.life.build?.(); o.made = true;
     } catch (e) { console.warn('sky: discover ' + o.kind, e?.message); o.wait = 1e9; } finally { making = false; }
   }
@@ -75,7 +77,7 @@ export async function createDiscover({ w, C, me, p, X, cam, fx, audio, ui, t, st
       for (const o of list) {
         o.d = hypot(o.x - me.x, o.z - me.z); const r = hypot(o.x - e.x, o.z - e.z), k = o.size; if (!o.made) { if (r < FETCH && !(o.wait > T) && (!next || r < next.r)) next = { o, r }; continue; }
         o.seen = r < REACH[o.kind] * k + 4 || seen(o.x, o.y + HIGH[o.kind] * k, o.z, REACH[o.kind] * k * 1.25); const g = REACH[o.kind] * k * .5, s = r < NEAR + g + (o.show === 'hi' ? 2 : 0) ? 'hi' : r < LIGHT + g + (o.show === 'lo' ? 3 : 0) ? 'lo' : r < FAR ? 'far' : ''; o.show = s;
-        if (o.hi) { o.hi.visible = o.seen && s === 'hi'; o.lo.visible = o.seen && s === 'lo'; o.far.visible = o.seen && s === 'far'; } o.life.update(dt, o.d, night);
+        if (o.hi) { if (!s || !o[o.on] || ready(o[s])) o.on = s; for (const k of ['hi', 'lo', 'far']) if (o[k]) o[k].visible = false; if (o[o.on]) o[o.on].visible = o.seen; } o.life.update(dt, o.d, night);
       }
       if (next && !making && (T > 5 || next.r < 30)) make(next.o); // the start of the land goes first
       if (seat) { seat.u = max(0, min(1, seat.u + (seat.out ? -dt * 2.2 : dt * 1.7))); if (seat.out && seat.u <= 0) { seat = null; X.anim = null; X.face = undefined; } }

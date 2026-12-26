@@ -64,4 +64,4 @@ Keep the round piece of ground free and nearly flat: no wild home, lamp, tree or
 | gifts, and the answer of a ruin | `web/sky/echo/rules/treasures.js`, action `discover`, kept in `discovered` |
 
 Going live: the function first, then the web. A page that asks an older service gets a refusal: the place still works, only the gift does not come.
-Cost on the lowest quality, measured in the page: at most 8 drawings and 10,600 triangles near, one drawing from 46 m on. A kind is fetched only when one of it is within 210 m.
+Cost on the lowest quality, measured in the page: at most 8 drawings and 10,600 triangles near, one drawing from about 50 m on. A block shows its next form only when all of it is ready. The blocks come right after the wild animals, so what you can bump into is there early. A kind is fetched only when one of it is within 210 m.
