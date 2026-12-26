@@ -226,9 +226,9 @@ export function createFx(scene, look = null) {
         vS = vec3(kind == 0.0 || kind == 6.0 ? u * 6.0 : u * 2.0 - (kind == 4.0 ? 0.0 : k), v, worn); vC = bC; vI = vec4(r, lit, soft, rough);
       }` }));
   strips.frustumCulled = false; strips.renderOrder = 5; strips.name = 'fx_strips'; scene.add(strips);
-  let bHead = LIFT, bFrom = LIFT, bNew = 0, bEnd = 0;
+  let bHead = LIFT, bFrom = LIFT, bNew = 0, bEnd = 0, bTop = LIFT; const until = new Float64Array(M); // until: when each strip is over; bTop: up to here there are strips that still live, only those are drawn
   function strip(d, x, y, z, dx, dy, dz, scale = 1, delay = 0, col = d.col, at = -1, chance = Math.random()) {
-    let i = at; if (i < 0) { i = bHead; if (++bHead >= M) bHead = LIFT; if (bNew < M - LIFT) bNew++; }
+    let i = at; if (i < 0) { i = LIFT; while (i < M && until[i] > time) i++; /* the first free place, so there are few to draw */ if (i === bHead || i === M) { i = bHead; if (++bHead >= M) bHead = LIFT; if (bNew < M - LIFT) bNew++; } else dirty = true; until[i] = time + delay + Math.min(d.life, 60); bTop = Math.max(bTop, i + 1); }
     const c = col[(Math.random() * col.length) | 0], g = d.glow;
     bP.setXYZW(i, x, y, z, time + delay); bD.setXYZW(i, dx, dy, dz, d.life); bC.setXYZW(i, c.r * g, c.g * g, c.b * g, d.alpha); bS.setXYZW(i, d.kind + chance * 0.99, d.r0 * scale, d.r1 * scale, d.w * scale); bT.setXYZW(i, d.turns, d.h * scale, d.speed, Math.round(d.lit * 100) + d.rough * 0.99);
     bEnd = Math.max(bEnd, time + delay + Math.min(d.life, 60));
@@ -468,7 +468,7 @@ export function createFx(scene, look = null) {
       if (!fixed && taker && camera) { V.set(taker.x, taker.y + 0.95, taker.z).project(camera); if (V.z < 1) U.hud.value.set(clamp(V.x, -1, 1), clamp(V.y, -1, 1)); }
       if (sNew) { send(S, 0, sFrom, sNew, N); sFrom = head; sNew = 0; }
       if (dirty || bNew) { send(B, LIFT, bFrom, dirty ? -1 : bNew, M); dirty = false; bFrom = bHead; bNew = 0; }
-      const warm = time < 0.5; sprites.visible = warm || time < sEnd; strips.visible = warm || time < bEnd || steaming > 0; qg.instanceCount = warm || time < bEnd ? M : high; // nothing to draw: no draw call. The first half second always, so the shaders are ready
+      const warm = time < 0.5; sprites.visible = warm || time < sEnd; strips.visible = warm || time < bEnd || steaming > 0; while (bTop > LIFT && until[bTop - 1] <= time) bTop--; qg.instanceCount = warm ? M : bTop > LIFT ? bTop : high; // nothing to draw: no draw call. The first half second always, so the shaders are ready
     },
     dispose() { for (const m of [sprites, strips, ribbons]) { scene.remove(m); m.geometry.dispose(); m.material.dispose(); } quad.dispose(); map.dispose(); runners.clear(); },
   };
