@@ -5,7 +5,7 @@ import * as THREE from '../../../vendor/three-0.188.0/three-wok.min.js';
 import { FENCES, PIER, RESCUE, STALLS } from '../../places/skerry_beach.js';
 const { PI, sin, cos, min, max } = Math, TAU = PI * 2, soft = (a, b, v) => { v = max(0, min(1, (v - a) / (b - a))); return v * v * (3 - 2 * v); };
 
-const tri = (a, b, c) => { const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute([...a, ...b, ...c], 3)); q.setIndex([0, 1, 2]); q.computeVertexNormals(); q.setIndex([0, 1, 2, 0, 2, 1]); return q; };
+const tri = (a, b, c) => { const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute([...a, ...b, ...c], 3)); q.setIndex([0, 1, 2]); q.computeVertexNormals(); return q; };
 export function pierWood(M, { g, COL, spot }) {
   const P = PIER, y = P.y, long = P.z1 - P.z0, n = Math.round(long / .55), step = long / n;
   for (let i = 0; i < n; i++) M.box(i % 3 ? COL.plank : COL.pale, P.x, y - .06, P.z0 + (i + .5) * step, P.hx * 2, .12, step - .05);

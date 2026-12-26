@@ -7,6 +7,7 @@ export const SHORT = {
   45: ['A fox of mist fights along', '雾狐与你并肩作战'], 46: ['A wild animal joins you', '野兽暂时与你同战'], 28: ['Float behind a thin shield', '护盾之下漂浮'],
   56: ['Hang two in the air, helpless', '让两只悬空，无法行动'],
   57: ['A lava hound burns a line', '熔岩猎犬喷出火线'],
+  58: ['A storm dragon strikes all', '雷龙一击，劈中众敌'],
   8: ['Burning rocks fall from above', '燃烧的陨石从天而降'], 53: ['A river of light sweeps all', '光之河席卷一切'], 55: ['Your mirror copy fights along', '镜中分身与你同战'], 47: ['Lift all, throw them down', '托起众敌，重重摔下'], 40: ['Become a mighty bear', '化身巨熊'],
   37: ['Swords of light fall together', '光剑齐落'], 48: ['A sea dragon flies through all', '海龙贯穿众敌'], 49: ['Eight cuts in one blink', '一瞬八斩'],
 };

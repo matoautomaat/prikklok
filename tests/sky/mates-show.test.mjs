@@ -117,3 +117,9 @@ test('your own copy: the same body, clothes and weapon, solid while it fights', 
   }
   assert.ok(seen > 400, 'seen ' + seen); assert.ok(R.named('katana').length === 1, 'it holds what you hold'); S.dispose();
 });
+
+test('Phoenix Dive: a friend is the same bird while he flies, himself again when he is down, and it goes with him', async () => {
+  const R = await rig({ tier: 'low' }), q = R.L[0], bird = () => R.w.scene.getObjectByName('spirit-phoenix'); let up = 0, both = 0; R.fight(q, { skills: [9], ranks: { 9: 1 } }, (n, G) => { if (n === 1) G.hero.charge[9] = 999; return { skill: n === 20 ? 9 : 0 }; });
+  R.go(4, () => { if (!bird()?.visible) return; if (!q.F.c.root.visible) up++; else both++; }); assert.ok(up > 10, 'seen ' + up); assert.ok(both < up, 'it is gone soon: ' + both); assert.ok(q.F.c.root.visible && !bird().visible);
+  R.V.drop(q.F); assert.ok(!bird(), 'gone with him'); R.V.dispose();
+});
