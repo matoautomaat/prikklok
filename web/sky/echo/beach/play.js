@@ -17,7 +17,7 @@ export function lying(P, t, h = .1, bed = 0) { const br = sin(t * 1.3) * .006; O
 export function swimming(P, t, up, go) { const k = soft(go), a = t * 3.4, f = t * 8; Object.assign(P, { x: 0, y: up - .93 * k - 1.26 * (1 - k) + .03 * sin(t * 2), z: -.25 * k, tip: 1.30 * k + .1, turn: 0, lean: .10 * k * sin(a), spin: 0, elbow: .3, knee: -.4 * k }); put(P.chest, -.12 * k, .14 * k * sin(a), 0); put(P.head, -.95 * k - .1, 0, 0); const hy = .865 + P.y;
   for (const [H, F, s, q] of [[P.L, P.l, 1, 0], [P.R, P.r, -1, PI]]) { const c = cos(a + q), d = sin(a + q); put(H, s * (.24 + .30 * (1 - k)), (hy + .06 + .30 * max(0, d) - .22 * max(0, -d)) * k + (hy + .16 + .05 * sin(t * 2.4 + q)) * (1 - k) - P.y, (.50 + .42 * c) * k + (.26 + .10 * sin(t * 2.4)) * (1 - k) - P.z); put(F, s * .1, (hy - .16 + .10 * sin(f + q)) * k + (hy - .74 + .06 * sin(t * 3 + q)) * (1 - k), -.78 * k + .10 * sin(t * 3 + q) * (1 - k) - .25 * k, 1.0 * k + .3); } return P; }
 
-export function createPlay({ X, L, S, crowd, dj = () => null }) {
+export function createPlay({ X, L, S, crowd, dj = () => null, match = () => null }) {
   const { C, w, p, ui, t, me, cam, you } = X, F = X.X, g = C.ground, root = new THREE.Group(), T = { t: 0 }; root.name = 'beach-mine'; w.scene.add(root); const doc = X.root.ownerDocument;
   if (!doc.getElementById('bc-css')) { const e = doc.createElement('style'); e.id = 'bc-css'; e.textContent = CSS; doc.head.append(e); }
   const layer = ui.layer('bc-layer'), bar = doc.createElement('div'); bar.className = 'bc-ice'; bar.hidden = true; layer.append(bar); layer.style.pointerEvents = 'none'; for (let i = 0; i < 3; i++) { const b = doc.createElement('button'); b.type = 'button'; b.innerHTML = '<i></i><span></span>'; b.firstChild.style.background = ICE[i][0]; b.lastChild.textContent = t('bc.ice' + (i + 1)); b.dataset.ice = i; b.onclick = () => take('ice' + i); bar.append(b); }
@@ -38,7 +38,7 @@ export function createPlay({ X, L, S, crowd, dj = () => null }) {
   function offers() {
     near = null; bar.hidden = !(bar.open && !food); if (!p.ground || p.dead > 0) { bar.open = false; bar.hidden = true; return; }
     const add = (id, x, z, r, o) => { const d = hypot(me.x - x, me.z - z); if (d < r && (!near || d + (o.far || 0) < near.d)) near = { id, d: d + (o.far || 0), x, z, icon: 'hand', ...o }; };
-    if (lie) { near = null; return; } const Q = crowd()?.game;
+    if (lie || match()?.busy) { near = null; return; } const Q = crowd()?.game; { const o = match()?.offer(); if (o) { near = o; return; } }
     if (Q?.inside) { if (Q.mine >= 0) near = { id: 'hit', d: .1, at: null, icon: 'hand', label: t('bc.hit'), use() { if (Q.hit()) bump = .55; } }; return; }
     { const d = hypot(me.x - CART.x, me.z - CART.z); if (d > 3.6) bar.open = false; if (d < 3 && !food && !bar.open) add('ice', CART.x, CART.z, 3, { icon: 'hand', label: t('bc.ice'), use() { bar.open = true; bar.hidden = false; } }); if (bar.open) return; }
     if (!food) add('stick', GRILL.x, GRILL.z, 2.5, { label: t('bc.stick'), use: () => take('stick') });
@@ -64,14 +64,14 @@ export function createPlay({ X, L, S, crowd, dj = () => null }) {
   // your animals swim: they stay with their backs above the water (after they walked, before the picture)
   const end = ui.each(() => { for (const o of X.pack?.()?.list || []) { const q = o.B?.root; if (!q || o.taken || q.position.x > -20 || q.position.z < 58) continue; const h = (o.B.size?.h || o.B.h || .8) * .55, y = S.level() - h; if (q.position.y < y) q.position.y = y + .04 * sin(T.t * 2.2 + q.position.x); } });
   const Y = {
-    get near() { return near; }, get busy() { return lie ? LIE : ''; }, get view() { return lie ? VIEW : null; }, get word() { return lie ? LIE : food ? 'beach.' + food : ''; }, get lie() { return lie; }, get food() { return food; }, get swim() { return swim; }, beds, down, up, take,
+    get near() { return near; }, get busy() { return lie ? LIE : match()?.busy || ''; }, get view() { return lie ? VIEW : null; }, get word() { return lie ? LIE : match()?.busy ? match().busy : food ? 'beach.' + food : ''; }, get lie() { return lie; }, get food() { return food; }, get swim() { return swim; }, beds, down, up, take,
     update(dt, sea) {
       T.t += dt; still = hypot(p.vx, p.vz) < .3 ? still + dt : 0; if (bump > 0) bump -= dt; if (cool > 0) cool -= dt; if (food) { meal -= dt * (lick() > .5 ? 2 : 1); cone.scale.setScalar(.8 + .7 * clamp(meal / MEAL)); if (meal <= 0) drop(true); } if (lie) { lie.t += dt; Object.assign(p, { x: lie.x, z: lie.z, y: g(lie.x, lie.z), vx: 0, vy: 0, vz: 0 }); if (X.quiet?.()) up(); } water(dt, sea); offers();
       const Q = crowd()?.game; if (Q?.inside && still > .25 && !lie) { const d = wrap(Q.dir - p.yaw); if (abs(d) > .5) p.yaw = wrap(p.yaw + d * min(1, dt * 4)); } if (Q && Q.mine >= 0) { const [x, , z] = Q.spot, s = max(.12, Q.left / 1.6) + .5; ring.visible = true; ring.position.set(x, g(x, z) + .09, z); ring.scale.setScalar(s); ring.material.color.set(Q.left < .85 ? 0xffd34d : 0xffffff); } else ring.visible = false;
     },
     pose(at, x) { const on = lie || swim > .02 || bump > 0 || food; if (on && (!x.body || x.body === body)) { x.body = body; if (lie) { x.anim = 'idle'; x.face = T.t % 11 < 7 && lie.t > 1.5 ? 'shut' : 'smile'; x.yaw = lie.yaw; } } else if (!on && x.body === body) x.body = null; if (lie) x.yaw = at.yaw = lie.yaw; },
     late() { if (food) hand(you, cone, me.yaw); cone.visible = !!food && you.root.visible !== false; },
-    hands(r) { if (!lie) return; if (lie.t > .6 && (hypot(r.x, r.z) > .4 || r.jump)) up(); }, stop() { up(); drop(false); },
+    hands(r) { if (match()?.busy) return match().hands(r); if (!lie) return; if (lie.t > .6 && (hypot(r.x, r.z) > .4 || r.jump)) up(); }, stop() { up(); drop(false); match()?.stop(); },
     // a friend, before he is drawn
     mate(E, V, dt) {
       const o = E.o; if (!o) return; const what = E.P?.tale && E.P.track ? doingOf(E.P).what : E.P?.doing?.what || '', deep = o.x < -20 && o.z > 50 ? S.level() - o.y : 0, B = E.beach ||= { P: fresh(), k: 0, s: 0, g: 0, body: null, cone: null, word: '' }, L1 = what === LIE, f = what.startsWith('beach.') && FOODS.includes(what.slice(6)) ? what.slice(6) : '';
