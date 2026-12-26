@@ -4,13 +4,13 @@
 //   HOMES[id]          where they live: a home as in the lands; y is the ground there (tests/echo/tales.test.mjs measures it)
 //   foesOf(land, tales) -> [wild]       who stands there now      foeOf(tales, id) -> wild or null      fell(tales, id)      allFell(tales, tale, step)
 export const FOES = {
-  apple: { 1: { land: 'bellwater', area: 'grove', at: [50.6, 0, 30.4], r: 2.6, who: [['bambas', 9], ['mosso', 9], ['lotil', 11]] } },
+  apple: { 1: { land: 'bellwater', area: 'grove', at: [50.6, 0, 30.4], r: 2.6, who: [['bambas', 11], ['mosso', 11], ['lotil', 13]] } },
   soldier: {
-    1: { land: 'peak', area: 'meadow', at: [44.8, 0, -6.6], r: 2.2, who: [['bambas', 17, 1]] },
-    2: { land: 'peak', area: 'meadow', at: [44.8, 0, -6.6], r: 2.4, who: [['snippo', 17, 1], ['vonkel', 17, 1]] },
-    3: { land: 'peak', area: 'meadow', at: [44.8, 0, -6.6], r: 2.4, who: [['zegella', 19, 1], ['trommo', 19, 1]] },
+    1: { land: 'peak', area: 'meadow', at: [44.8, 0, -6.6], r: 2.2, who: [['bambas', 23, 1]] },
+    2: { land: 'peak', area: 'meadow', at: [44.8, 0, -6.6], r: 2.4, who: [['snippo', 23, 1], ['vonkel', 23, 1]] },
+    3: { land: 'peak', area: 'meadow', at: [44.8, 0, -6.6], r: 2.4, who: [['zegella', 25, 1], ['trommo', 25, 1]] },
   },
-  ice: { 1: { land: 'skerry', area: 'rime', at: [-45, 0, -28.8], r: 2, who: [['sleet', 25, 1]] } },
+  ice: { 1: { land: 'skerry', area: 'rime', at: [-45, 0, -28.8], r: 2, who: [['sleet', 33, 1]] } },
 };
 const AWAY = 8e15, own = (o, k) => (Object.prototype.hasOwnProperty.call(o, k) ? o[k] : null);
 export const HOMES = {}, LIST = {};
