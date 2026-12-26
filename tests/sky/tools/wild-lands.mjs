@@ -50,6 +50,7 @@ export async function load(from = new URL('../../../web/sky/', import.meta.url).
         const id = dd < 5 && rand() < q.spell ? F.stats.skills.find(k => k !== tried && uses.usesNow(F, k) >= 1) : 0; next = F.t + r(.7, 1.4) / q.rate;
         if (id && !h.action && !h.rage) { I.skill = tried = id; I.held = id; next += .25; } else if (dd < 3.8) { I.attack = true; tried = 0; }
       }
+      if (go != null) { I.x = Math.sin(go); I.z = Math.cos(go); } // the stick, for who walks away
       F.step(I); if (!h.flight && !h.dodge) p.ground = true;
       for (const v of F.events) if (v.type === 'hurt') { const k = v.shape?.source?.cue?.id || v.shape?.id || v.shape?.move; out.hits[k] = (out.hits[k] || 0) + 1; out.lost += v.amount; out.blows++; out.most = Math.max(out.most, v.amount / F.hero.max); }
       if (F.frame % 300 === 0) for (const k of seen.keys()) if (k.done || !F.warnings.includes(k) && !F.enemies.some(z => z.cue === k)) seen.delete(k);

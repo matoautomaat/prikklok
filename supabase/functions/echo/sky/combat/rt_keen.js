@@ -10,8 +10,8 @@ export const KEEN = { from: 2, full: 12, red: 5, new: 6, most: 1.6, group: .5,
 // EASE: whoever is losing gets air. When you have lost more of your life than the animals of theirs (FROM to FULL, as a share), they wait longer
 // between two strings (REST) and strike softer: LESS of what this file adds, and SOFT of the whole blow. With little life left (LOW) it comes NEAR sooner,
 // or two at half life would end in one blow. Who is ahead with a good part of his life never meets it: the fight of somebody who plays well stays as it was.
-// Red stays red: against an animal five levels above you it fades out between your own levels LAST[0] and LAST[1]; after that a red number means it.
-export const EASE = { from: .04, full: .24, rest: 1, less: 1, soft: .6, low: [.7, .4], near: [.25, -.02], last: [10, 14] }; // near: at your own level, and so much more (less) when it is red
+// Red stays red: against an animal five levels above you it fades out, slowly at first, between your own levels LAST[0] and LAST[1]; after that a red number means it.
+export const EASE = { from: .04, full: .24, rest: 1, less: 1, soft: .6, low: [.7, .4], near: [.25, -.02], last: [10, 16] }; // near: at your own level, and so much more (less) when it is red
 // Some kinds are easy to walk away from, some are always at your heels.
 export const TEMPER = {
   theepo: 2.6, geodor: 1.8, kwaki: 1.2, lumi: 1.5, dakko: 1.5, tingel: 1.25, zijdra: 1.2, trommo: 1.3, mosso: 1.25, zegella: 1.15, porsela: 1, bambas: 1.05,
@@ -25,7 +25,7 @@ export const keen = (F, e) => {
 };
 export const behind = (F, e) => {
   if (!keen(F, e)) return 0; let has = 0, had = 0; for (const x of F.enemies) if (x.max && !x.peaceful) { has += Math.max(0, x.hp); had += x.max; }
-  const life = F.hero.hp / F.hero.max, [a, b] = EASE.low, [m, n] = EASE.last, red = clamp((e.level - F.stats.level) / KEEN.red, 0, 1), air = 1 - red * clamp((F.stats.level - m) / (n - m), 0, 1);
+  const life = F.hero.hp / F.hero.max, [a, b] = EASE.low, [m, n] = EASE.last, red = clamp((e.level - F.stats.level) / KEEN.red, 0, 1), gone = clamp((F.stats.level - m) / (n - m), 0, 1), air = 1 - red * gone * gone;
   return clamp((has / had - life + (EASE.near[0] + EASE.near[1] * red) * clamp((a - life) / (a - b), 0, 1) - EASE.from) / (EASE.full - EASE.from), 0, 1) * air;
 };
 const of = (F, e, [a, b]) => { const q = keen(F, e); return q ? a * q.k + b * q.up : 0; };
@@ -33,7 +33,16 @@ export const paceOf = (F, e) => (1 + EASE.rest * behind(F, e)) / (1 + of(F, e, K
 export const heavyOf = (F, e) => 1 + of(F, e, KEEN.heavy);
 export const forceOn = (F, e) => {
   const q = keen(F, e); if (!q) return 1; const u = behind(F, e), [a, b] = e.cue && !e.cue.light ? KEEN.great : KEEN.quick, [x, y] = KEEN.till;
-  return (1 + (a * q.k + b * q.up) * (1 - KEEN.less * clamp((e.level - x) / (y - x), 0, 1)) * (TEMPER[e.species] || 1) * (1 - EASE.less * u)) * (1 - EASE.soft * u);
+  return (1 + (a * q.k + b * q.up) * (1 - KEEN.less * clamp((e.level - x) / (y - x), 0, 1)) * (TEMPER[e.species] || 1) * (1 - EASE.less * u)) * (1 - EASE.soft * u) * ((F.leaving || 0) > 1 ? .5 : 1);
 };
 // One blow never takes more of your life than this: at your own level the third one is too many, of a red one the second.
 export const mostOn = (F, e) => { const q = keen(F, e); return q ? (KEEN.blow[0] + KEEN.blow[1] * Math.min(1, q.up)) * F.hero.max : Infinity; };
+// Walking away works in a room too, where no animal is ever sixteen metres behind you: push the stick away from the nearest one for LEAVE seconds
+// without a blow or a spell and it lets you go; after the first second its blows are half. Along a wall the count waits, past the animal to the door it goes back slowly; one blow and you are fighting again.
+export const LEAVE = 4;
+export function turned(F, input = {}) {
+  if (!keen(F, F.primary)) return false; if (input.attack || input.skill) { F.leaving = 0; return false; }
+  const x = input.x || 0, z = input.z || 0, m = Math.hypot(x, z), p = F.player; if (m < .4) return false;
+  let e = null, near = 1e9; for (const q of F.enemies) if (q.hp > 0 && !q.helper && q.side !== 'friend') { const d = Math.hypot(q.x - p.x, q.z - p.z); if (d < near) { near = d; e = q; } } if (!e) return false;
+  const off = ((p.x - e.x) * x + (p.z - e.z) * z) / (m * Math.max(.01, near)); if (off < -.5) F.leaving = Math.max(0, (F.leaving || 0) - .5 / 60); else if (off > .1) F.leaving = (F.leaving || 0) + 1 / 60; return F.leaving >= LEAVE;
+}
