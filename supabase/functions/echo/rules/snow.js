@@ -18,7 +18,7 @@ export function fresh(s, now) {
 export const isStanding = (s, now) => whole(s?.until) > now;
 export function snowClue(s, now) { const q = fresh(s, now); return isStanding(q, now) ? null : q.e === 0 ? 'cage' : q.b === 0 ? 'pal' : null; }
 
-const near = (at, [x, z], r) => Array.isArray(at) && at.length === 2 && at.every(Number.isFinite) && (at[0] - x) ** 2 + (at[1] - z) ** 2 <= r * r;
+const near = (at, [x, z], r) => Array.isArray(at) && at.length === 2 && at.every(Number.isFinite) && (at[0] - x) * (at[0] - x) + (at[1] - z) * (at[1] - z) <= r * r;
 // The key falls with him: only after a win that was played again, only for who has nobody and nothing yet.
 export function keyFell(x, out) {
   if (!out?.won || out.again || out.giant !== 'ashyoke') return false; const T = x.p.tales ??= {}, s = fresh(T.snow, x.now); if (s.e || s.key || isStanding(s, x.now)) return false;
