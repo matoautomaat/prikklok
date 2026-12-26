@@ -2,7 +2,7 @@
 //   createSelves(you, most)     many of you in one stroke: they hang on your own bones, so every one of them does exactly what you do. at(n, matrix, k), step(), hue, real, melt
 //   createTwin(you)             one reflection with your real clothes and weapon. show(matrix | null)
 //   createPanes(most)           tall mirrors with a round top: set(n, matrix, wide, high, open), ripple. What is behind the glass (up to `back` metres) stands in front of its dark
-//   createPicture(w)            the last picture on the screen as a texture: take() in the picture that you want, has, map
+//   createPicture(w)            the last picture on the screen as a texture: take() in the picture that you want, stop() after it, has, map
 //   createFold(P) createBreak(P, seed)   that picture folded by three mirrors, and that picture in pieces
 // A copy of the screen needs no new programs on the graphics card. The best quality (light that spills) draws to a texture of its own, there the picture is drawn once more.
 import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
@@ -83,10 +83,10 @@ export function createPanes(scene, most = 8) {
 
 export function createPicture(w) {
   const size = new T.Vector2(), g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(new Float32Array(9), 3)); let map = null, rt = null, post = null, want = false;
-  const P = { raw: true, has: false, map: { value: null }, take() { const R = w.renderer; if (!R) return; if (post && R.render && !P.busy) { R.getDrawingBufferSize(size); rt ||= new T.WebGLRenderTarget(size.x, size.y, { type: T.HalfFloatType, generateMipmaps: false }); if (rt.width !== size.x || rt.height !== size.y) rt.setSize(size.x, size.y); const was = R.getRenderTarget(); P.busy = true; try { R.setRenderTarget(rt); R.render(w.scene, w.camera); } finally { R.setRenderTarget(was); P.busy = false; } P.raw = false; P.has = true; P.map.value = rt.texture; } else want = true; },
+  const P = { raw: true, has: false, map: { value: null }, take() { const R = w.renderer; if (!R) return; if (post && R.render && !P.busy) { R.getDrawingBufferSize(size); rt ||= new T.WebGLRenderTarget(size.x, size.y, { type: T.HalfFloatType, generateMipmaps: false }); if (rt.width !== size.x || rt.height !== size.y) rt.setSize(size.x, size.y); const was = R.getRenderTarget(); P.busy = true; try { R.setRenderTarget(rt); R.render(w.scene, w.camera); } finally { R.setRenderTarget(was); P.busy = false; } P.raw = false; P.has = true; P.map.value = rt.texture; } else want = true; }, stop() { want = false; },
     dispose() { eye.removeFromParent(); g.dispose(); eye.material.dispose(); map?.dispose(); rt?.dispose(); P.map.value = null; P.has = false; } };
   const eye = always(new T.Mesh(g, new T.ShaderMaterial({ colorWrite: false, depthWrite: false, depthTest: false, transparent: true })), 99); eye.name = 'mirror-eye'; // the last thing drawn: after it the picture is complete
-  eye.onAfterRender = R => { if (P.busy) return; post = !!R.getRenderTarget(); if (!want || post) return; want = false; R.getDrawingBufferSize(size); if (!map || map.image.width !== size.x || map.image.height !== size.y) { map?.dispose(); map = new T.FramebufferTexture(size.x, size.y); map.minFilter = map.magFilter = T.LinearFilter; } R.copyFramebufferToTexture(map); P.raw = P.has = true; P.map.value = map; };
+  eye.onAfterRender = (R, _, lens) => { if (P.busy || !(lens.layers.mask & 1)) return; /* now and then only the far-away layer is drawn on its own: a black picture */ post = !!R.getRenderTarget(); if (!want || post) return; want = false; R.getDrawingBufferSize(size); if (!map || map.image.width !== size.x || map.image.height !== size.y) { map?.dispose(); map = new T.FramebufferTexture(size.x, size.y); map.minFilter = map.magFilter = T.LinearFilter; } R.copyFramebufferToTexture(map); P.raw = P.has = true; P.map.value = map; };
   w.scene.add(eye); return P;
 }
 const END = `if(raw<.5){
@@ -107,9 +107,10 @@ export function createFold(P, w) {
 }
 // The picture is a sheet of glass before the lens. A blow at `hit` (x, y: -1..1) runs through it, and then the pieces come loose, those near the blow first.
 export function pieces(seed = 1, hit = [.12, .02]) {
+  const turn = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]); /* cut a hollow one along the side that stays inside */
   const rings = [0, .13, .32, .62, 1.05, 1.7, 3.4], M = 13, pos = [], mid = [], edge = [], row = [], pt = (r, s) => { const j = ((s % M) + M) % M, a = (j + .5 * (r % 2) + (r && r < 6 ? (rnd(seed + r * 31 + j) - .5) * .75 : 0)) / M * TAU, l = rings[r] * (r && r < 6 ? .8 + .4 * rnd(seed + r * 17 + j * 3) : 1); return [hit[0] + cos(a) * l, hit[1] + sin(a) * l]; };
   const put = c => { const x = c.reduce((s, q) => s + q[0], 0) / c.length, y = c.reduce((s, q) => s + q[1], 0) / c.length, z = rnd(seed + x * 7 + y * 13); for (let i = 0; i < c.length; i++) { const a = c[i], b = c[(i + 1) % c.length], h = abs((b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0])) / (hypot(b[0] - a[0], b[1] - a[1]) || 1); pos.push(...a, 0, ...b, 0, x, y, 0); edge.push(0, 0, h); for (let k = 0; k < 3; k++) mid.push(x, y, z); } row.push([x, y]); };
-  for (let r = 0; r < 6; r++) for (let s = 0; s < M; s++) { const a = pt(r, s), b = pt(r, s + 1), c = pt(r + 1, s + 1), d = pt(r + 1, s); if (!r) put([a, c, d]); else if (rnd(seed + r * 5 + s) < .5) { put([a, b, d]); put([b, c, d]); } else { put([a, b, c]); put([a, c, d]); } } return { pos, mid, edge, count: row.length };
+  for (let r = 0; r < 6; r++) for (let s = 0; s < M; s++) { const a = pt(r, s), b = pt(r, s + 1), c = pt(r + 1, s + 1), d = pt(r + 1, s); if (!r) put([a, c, d]); else if (turn(a, b, d) * turn(b, c, d) > 0 && (rnd(seed + r * 5 + s) < .5 || turn(a, b, c) * turn(a, c, d) < 0)) { put([a, b, d]); put([b, c, d]); } else { put([a, b, c]); put([a, c, d]); } } return { pos, mid, edge, count: row.length };
 }
 export function createBreak(P, w, seed = 1, hit = [.12, .02]) {
   const p = pieces(seed, hit), g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p.pos, 3)); g.setAttribute('aM', new T.Float32BufferAttribute(p.mid, 3)); g.setAttribute('aE', new T.Float32BufferAttribute(p.edge, 1));
@@ -118,6 +119,6 @@ export function createBreak(P, w, seed = 1, hit = [.12, .02]) {
     void main(){vec2 c=aM.xy,d=c-hit;float r=length(d),q=max(0.,fly-r*.13-aM.z*.10),z=aM.z;vec3 ax=normalize(vec3(sin(z*40.),cos(z*57.),.5*sin(z*91.)));float a=q*(2.+5.*fract(z*7.3));vec3 l=rot(ax,a)*vec3(position.xy-c,0.);vA=position.xy;vE=aE;vF=q;float sh=smoothstep(r,r+.1,crack*4.);
       vL=.5+.5*sin(z*50.+a*2.);vec2 u=position.xy+sh*(vec2(fract(z*13.),fract(z*29.))-.5)*.05;vU=u/vec2(wide,1.)*.5+.5;vec3 o=vec3(c,0.)+l+vec3(d*q*(.5+z*.9),0.)+vec3(0.,q*.5-q*q*2.3,q*(.25+1.1*fract(z*3.7)));float e=1.7/max(.2,1.7-o.z);gl_Position=vec4(o.xy/vec2(wide,1.)*e,0.,1.);}`,
   `uniform float crack,fly;uniform vec2 hit;varying vec2 vU,vA;varying float vE,vL,vF;void main(){float r=length(vA-hit),on=smoothstep(0.,.06,crack*4.-r);vec2 uv=clamp(vU,.002,.998);vec3 o=mix(mix(vec3(.10,.17,.28),vec3(.6,.75,.9),vL),texture2D(map,uv).rgb,has);if(gl_FrontFacing)o=mix(o,hue*.6+.25,.55);
-    o*=mix(1.,.80+.42*vL,on);float line=smoothstep(.008,.002,vE),soft=exp(-vE*60.);o+=on*(vec3(.95,.99,1.)*line*.9+mix(hue,vec3(1.),.4)*soft*.28);o+=vec3(1.)*pow(vL,14.)*min(1.,vF*5.)*.5;gl_FragColor=vec4(o,smoothstep(1.5,1.1,vF));${END}}`)), 98); m.material.side = T.DoubleSide; m.name = 'mirror-break'; m.visible = false;
+    o*=mix(1.,.80+.42*vL,on);float line=smoothstep(.008,.002,vE),soft=exp(-vE*60.);o+=on*(vec3(.95,.99,1.)*line*.9+mix(hue,vec3(1.),.4)*soft*.28);o+=vec3(1.)*pow(vL,14.)*min(1.,vF*5.)*.2;gl_FragColor=vec4(o,smoothstep(1.5,1.1,vF));${END}}`)), 98); m.material.side = T.DoubleSide; m.name = 'mirror-break'; m.visible = false;
   return { m, count: p.count, set(crack, fly) { const u = tell(m, P, w); u.crack.value = crack; u.fly.value = fly; m.visible = true; }, dispose() { g.dispose(); m.material.dispose(); m.removeFromParent(); } };
 }

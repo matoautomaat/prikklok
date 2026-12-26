@@ -4,6 +4,7 @@
 import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
 import { clamp, smooth, mix, noise } from './spell_kit.js';
 import { createSelves, createTwin, createPanes, createPicture, createFold, createBreak, mirror } from './finale_glass.js';
+import { createFall } from './finale_fall.js';
 import { wave, air, grain, fall } from './sound_wave.js';
 import own from './sound_more_mirror.js';
 const { sin, cos, PI, min, max, exp, abs, atan2 } = Math, TAU = PI * 2, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), EDGE = 0x7fb2dc, SILVER = 0xdcecfa, WHITE = 0xffffff;
@@ -15,24 +16,25 @@ const glass = (f, t, k) => t > 0 ? exp(-t * k) * min(1, t / .002) * (.55 * sin(T
 export const open = (t, i) => smooth((t - RING - .12 - .11 * i) / .55) * (1 - smooth((t - CRACK) / .1));
 export const out = t => t < SWING ? 0 : smooth((t - SWING) / .5) * .35 + .65 * smooth((t - STRIKE + .2) / .25);
 
+let aspect = 2; const back = shots => shots.map(s => s.on !== 'foe' ? s : { ...s, get keys() { return aspect > .85 ? s.keys : s.keys.map(([t, e, l, fov, roll]) => [t, e.map((x, i) => l[i] + (x - l[i]) * (i === 1 ? 1.2 : 1.42)), l, fov, roll]); } }); // a tall picture: further back, or he hides everybody round him
 export default { id: 55, long: LONG, late: 0, /* it always comes at a blow of one of the three (rt_finale.js): the whole film then */
   sounds: { ...own.make[55],
     rise: () => { const r = grain(5501); return wave(1.9, (t, s) => { let o = 0; for (let i = 0; i < 7; i++) o += .3 * glass([392, 466.2, 523.3, 587.3, 698.5, 784, 932.3][i], t - .1 - i * .11, 2.2); return o + .5 * air(s, r, .25, .04) * min(1, t / .2) * exp(-t * 1.4) + .35 * sin(TAU * (52 + 14 * t) * t) * min(1, t / .1) * exp(-t * 1.5); }, .75, .1); },
     fold: () => { const r = grain(5502); return wave(2, (t, s) => { const u = t / 2, e = min(1, t / .25) * min(1, (2 - t) / .15); let o = 0; for (const [f, k] of [[261.6, .4], [392, .35], [587.3, .3], [880, .2], [1318.5, .14]]) o += k * sin(TAU * f * (1 + .06 * u * u) * t + 1.6 * u * sin(TAU * 6.2 * t + f)); return e * (o * (.45 + .55 * u) + .6 * air(s, r, .1 + .7 * u, .05) * u * u); }, .6, .08); },
     strike: () => { const r = grain(5503); return wave(1.3, (t, s) => { let o = 1.2 * fall(170, 40, 14, max(0, t - .3)) * (t > .3 ? exp(-(t - .3) * 5) : 0); const z = air(s, r, .7, .22); for (let i = 0; i < 7; i++) { const q = t - i * .05; if (q > 0) o += .55 * z * min(1, q / .02) * exp(-q * 22) + .22 * glass(1175 + 140 * i, q, 9); } return o; }, .9, .08); },
     shatter: () => { const r = grain(5504), at = Array.from({ length: 34 }, (_, i) => .03 + i * .042 + .04 * abs(r())), f = at.map(() => 1100 + 3000 * abs(r())); return wave(2.2, (t, s) => 1.5 * air(s, r, .95, .25) * min(1, t / .002) * exp(-t * 11) + .9 * fall(120, 38, 10, t) * exp(-t * 6) + .5 * glass(740, t, 5) + at.reduce((o, q, i) => o + .34 * exp(-q * .7) * glass(f[i], t - q, 11), 0), .9, .12); } },
-  shots: [
+  shots: back([
     { from: 0, to: RING, on: 'me', dark: .4, ease: 'soft', keys: [[0, [2.1, 1.55, -1.9], [.1, 1.25, .7], 46, .03], [TOUCH, [1.6, 1.5, -1.3], [.05, 1.3, .8], 42, 0], [RING, [1.05, 1.45, -.95], [-.1, 1.36, 1.1], 40, -.03]] },
     { from: RING, to: FOLD, on: 'foe', dark: .55, hot: .15, ease: 'soft', keys: [[RING, [5.5, .9, 11], [0, 3.2, 0], 60, .04], [FOLD, [7.5, 3.4, 14.5], [0, 4.6, 0], 62, 0]] },
     { from: FOLD, to: SWING, on: 'space', ease: 'line', keys: [[FOLD, [0, 0, 20], [0, 0, 0], 50], [SWING, [0, 0, 20], [0, 0, 0], 50]] },
     { from: SWING, to: CLOSE, on: 'foe', dark: .6, hot: .2, ease: 'soft', keys: [[SWING, [6, 7.5, 13.5], [0, 4.2, 0], 60, -.05], [STRIKE, [4.6, 5.2, 11.5], [0, 4.4, 0], 60, 0], [CLOSE, [6.4, 3.6, 13.5], [0, 4.2, 0], 60, .03]] },
-    { from: CLOSE, to: CRACK, on: 'me', dark: .5, ease: 'in', keys: [[CLOSE, [.95, 1.42, 1.75], [0, 1.42, 0], 40], [CRACK, [.65, 1.48, 1.3], [-.02, 1.5, 0], 36, -.03]] },
-    { from: CRACK, to: LONG, on: 'me', dark: .35, ease: 'soft', keys: [[CRACK, [1.5, .75, -3.9], [.1, 2.2, 3], 60], [LEAVE, [1.9, .95, -4.5], [.1, 2.3, 3], 60], [LONG, [2.3, 1.5, -5.6], [.1, 2.2, 3], 60]] },
-  ],
+    { from: CLOSE, to: CRACK, on: 'me', dark: .5, ease: 'in', keys: [[CLOSE, [.95, 1.3, 1.75], [0, 1.12, 0], 40], [CRACK, [.65, 1.34, 1.35], [-.02, 1.2, 0], 38, -.03]] },
+    { from: CRACK, to: LONG, on: 'me', dark: .35, ease: 'soft', keys: [[CRACK, [1.6, 1.5, -3.9], [.2, 1.35, 3], 58], [LEAVE, [2, 2, -4.6], [.2, 1.25, 3], 58], [LONG, [2.5, 3, -5.6], [.2, 1, 3], 58]] },
+  ]),
   pose(row, t, set, S) { const k = S.span; set(row, READY, k(0, .3)); set(row, PALM, k(.35, TOUCH) * (1 - k(RING - .05, RING + .3))); set(row, HIGH, k(SWING - .1, STRIKE - .18)); set(row, CUT, smooth((t - STRIKE + .1) / .16)); set(row, FIST, k(CLOSE - .1, CLOSE + .25)); row[13] += .02 * sin(t * 40) * k(CRACK - .4, CRACK); set(row, REST, k(CRACK + .1, BREAK + .5)); },
   make(S) {
     const f = S.foe, u = f.k, K = S.kit, w = S.w, scene = w.scene, you = K.you, a = V(), b = V(), c = V(), d = V(), n = V(), M = new T.Matrix4(), N = new T.Matrix4(), Q = new T.Quaternion(), O = S.to('foe', 0, 0, 0, V()), Y = V(0, 1, 0), me = S.me.p, ahead = V(sin(S.me.yaw), 0, cos(S.me.yaw)), side = V(ahead.z, 0, -ahead.x);
-    K.as?.(55); const hue = new T.Color(K.dye ? K.dye(0x8fc4f4) : 0x8fc4f4), selves = createSelves(scene, you, 12), twin = createTwin(scene, you), panes = createPanes(scene, MANY), picture = createPicture(w), folded = createFold(picture, w), broken = createBreak(picture, w, 3); scene.add(folded.m, broken.m);
+    K.as?.(55); const hue = new T.Color(K.dye ? K.dye(0x8fc4f4) : 0x8fc4f4), selves = createSelves(scene, you, 12), twin = createTwin(scene, you), panes = createPanes(scene, MANY), picture = createPicture(w), folded = createFold(picture, w), broken = createBreak(picture, w, 3); scene.add(folded.m, broken.m); const fallen = createFall(S), signs = new Map(); aspect = w.camera.aspect;
     for (const l of [selves.look.hue, panes.look.hue]) l.value.copy(hue); for (const m of [folded.m, broken.m]) m.material.uniforms.hue.value.copy(hue);
     // under a roof the mirrors stay lower
     let roof = 99; { const ray = new T.Raycaster(), all = []; ray.far = 40; scene.traverseVisible(o => { if (o.isMesh && !o.isSkinnedMesh && !o.userData.first) all.push(o); }); for (const [x, z] of [[0, 0], [5, -5], [-5, -5]]) { ray.set(S.to('foe', x, 4, z, V()), Y); const h = ray.intersectObjects(all, false)[0]; if (h) roof = min(roof, h.distance / u + 4); } }
@@ -48,7 +50,9 @@ export default { id: 55, long: LONG, late: 0, /* it always comes at a blow of on
     return { step(t, dt) {
       const lite = S.low, still = S.reduced; twin.show(null); folded.m.visible = broken.m.visible = false; panes.look.rip.value.z = -9; panes.look.k.value = 1; panes.look.back.value = 2.2; selves.look.real.value = 0; you.root?.updateMatrixWorld?.(true);
       for (let i = 0; i < 3; i++) { const q = w.people?.list?.get?.('mirror' + (i ? i + 1 : '')); if (q?.root) { q.root.visible = false; w.shadow?.(1 + i, 0, 0, 0, false); } } // the three of the fight wait outside the picture
-      if (t < RING) { const B = K.beast?.(f.e)?.root; if (B) { B.position.y -= 900; B.updateMatrixWorld(true); } } // and so does the giant, as long as there is only you and you
+      if (t < RING || t >= CLOSE && t < CRACK) f.gone = true; aspect = w.camera.aspect; // and so does the giant, as long as there is only you
+      if (!f.gone) { const B = K.beast?.(f.e)?.root; if (B) { const g = S.ground(B.position.x, B.position.z); if (B.position.y > g) { B.position.y = g; B.updateMatrixWorld(true); } } } fallen.land = 1; // he died in the middle of a jump: here he stands
+      for (const m of scene.children) if (m.name === 'combat-mark' && m.layers.mask) { signs.set(m, m.layers.mask); m.layers.mask = 0; } // the signs on the ground that he still gave
       for (const [at, name, loud] of [[.12, 'open', .6], [TOUCH, 'step', .7], [RING, 'rise', .8], [FOLD, 'fold', .75], [STRIKE - .08, 'strike', .95], [CRACK - .34, 'step', .6], [CRACK, 'crack', .8], [BREAK, 'shatter', 1]]) if (S.at(at)) S.play(name, loud);
 
       if (t < RING) { // ---- palm to palm
@@ -63,6 +67,7 @@ export default { id: 55, long: LONG, late: 0, /* it always comes at a blow of on
         ring(t); for (let i = 0; i < MANY; i++) if (S.at(RING + .12 + .11 * i)) { const [x, z] = stand(i); S.dust(S.to('foe', x * 7.8, 0, z * 7.8, a), 6, 1.8 * u, 0xc8d4e0); S.shake(.05 * u); }
         const q = S.lin(RING, FOLD); K.style(EDGE, SILVER, .8 * sin(q * PI), .6).hoop('line', O.x, O.y, O.z, 6.9 * u, 7.15 * u, { times: 4, from: t * .4 }); if (t > 3.1) f.mood('hit'); f.tint(0xbfe0ff, .25 * S.span(3, 3.6)); if (t > FOLD - .45) picture.take();
       }
+      if (t >= FOLD && t < SWING || t >= CLOSE) picture.stop();
       if (t >= FOLD && t < SWING) { // ---- the kaleidoscope: it begins as the picture that you were looking at
         const q = S.lin(FOLD, SWING), e = q * q * (3 - 2 * q); folded.set({ t, zoom: mix(.5, 2.7, smooth(q * 1.25)), turn: 1.9 * e * (still ? .4 : 1), k: smooth(q * 4) }); folded.m.material.uniforms.mid.value.set(.5 + .05 * sin(t * 1.7) * q, .5 + .07 * sin(t * 1.3 + 1) * q); const o = S.to('space', 0, 0, 0, b);
         for (let i = 0; i < 6; i++) { const g = i / 6 * TAU + 1.5 * e + .5, near = smooth((q - .12 - .02 * i) / .7), r = 4.6 - 1.2 * near, s = 1.15 + .5 * near; M.makeTranslation(o.x, o.y, o.z - 26 + 33 * near ** 1.6).multiply(N.makeRotationZ(g)).multiply(N.makeTranslation(0, r, 0)).multiply(N.makeRotationZ(PI)).multiply(N.makeScale(i % 2 ? -s : s, s, s)).multiply(N.makeRotationY(-S.me.yaw)); foot.copy(bones ? bones.position : me); M.multiply(N.makeTranslation(-foot.x, -foot.y - .9, -foot.z)); selves.at(M, min(1, near * 5)); }
@@ -71,17 +76,17 @@ export default { id: 55, long: LONG, late: 0, /* it always comes at a blow of on
       if (t >= SWING && t < CLOSE) { // ---- all of you, in one moment
         ring(t); f.mood(t < STRIKE ? 'stand' : t < STRIKE + .35 ? 'hit' : 'daze'); S.to('foe', 0, 3.7, 0, c); if (t > STRIKE - .12 && t < STRIKE + .04) S.slow(.4);
         for (let i = 0; i < MANY; i++) { const s = STRIKE - .02 + .045 * i, q = (t - s) / .5; if (q <= 0 || q >= 1) continue; const [x, z] = stand(i), l = smooth(q * 4), r = 7.2, up = (noise(i * 3) - .5) * 4.5; S.to('foe', x * r, 3.7 + up, z * r, a); S.to('foe', -x * r * .9, 3.7 - up, -z * r * .9, b); b.lerpVectors(a, b, l); a.lerpVectors(a, b, smooth((q - .3) / .7)); S.beam(a, b, .42 * u * (1 - q), 1 - q * q, [EDGE, SILVER, WHITE]); if (S.at(s)) { S.sparks(c, lite ? 5 : 12, 7 * u, EDGE, .6, .2 * u); f.tint(WHITE, .8); S.shake(.12 * u); } }
-        if (S.at(STRIKE)) S.flash(.45, '#eaf6ff'); if (S.at(STRIKE + .3)) { S.flash(.6, '#ffffff'); S.shake(.4 * u); S.dust(O, 16, 3.6 * u, 0xc8d4e0); } const h = t - STRIKE - .3; if (h > 0) { f.push(.7 * u * smooth(h / .3)); f.tint(0xd8ecff, .8 * exp(-h * 2)); if (h < .7) { S.ring(c, (1.5 + 11 * smooth(h / .7)) * u, .5 * u * (1 - h / .7), EDGE, 1 - h / .7); K.style(SILVER, WHITE, 1 - h / .7, .9).board('star', c, 7 * u * (1 - h / .9), undefined, .4); } }
+        if (S.at(STRIKE)) S.flash(.45, '#eaf6ff'); if (S.at(STRIKE + .3)) { S.flash(.6, '#ffffff'); S.shake(.4 * u); S.dust(O, 16, 3.6 * u, 0xc8d4e0); } const h = t - STRIKE - .3; fallen.hang = .8 * S.span(STRIKE, STRIKE + .12) * (1 - S.span(STRIKE + .45, STRIKE + .7)); fallen.down = .62 * S.span(STRIKE + .4, CLOSE); if (h > 0) { f.push(.7 * u * smooth(h / .3)); f.tint(0xd8ecff, .8 * exp(-h * 2)); if (h < .7) { S.ring(c, (1.5 + 11 * smooth(h / .7)) * u, .5 * u * (1 - h / .7), EDGE, 1 - h / .7); K.style(SILVER, WHITE, 1 - h / .7, .9).board('star', c, 7 * u * (1 - h / .9), undefined, .4); } }
         if (t > CLOSE - .4) picture.take();
       }
       if (t >= CLOSE && t < CRACK) { // ---- you close your hand on it
         S.me.hand(a, 'l'); const q = S.lin(CLOSE, CRACK - .3); S.glow(a, .5 * (1 - q) + .12, EDGE, .9); K.light(0xbfe0ff, .7, a, .2); for (let i = 0; i < 3; i++) { const v = (t * 1.6 + i / 3) % 1; S.ring(a, .7 * (1 - v), .035, EDGE, v * (1 - q * .6)); } if (S.at(CRACK - .34)) { S.sparks(a, lite ? 8 : 16, 2.6, EDGE, .6, .06); S.flash(.2, '#e6f4ff'); }
       }
       if (t >= CRACK) { // ---- the picture was a mirror too
-        f.push(.7 * u); f.mood('daze'); if (t < BREAK + 1.55) broken.set(S.lin(CRACK, CRACK + .5) ** .7, max(0, t - BREAK) * (still ? .8 : 1.15)); if (S.at(CRACK)) S.shake(.05); if (S.at(BREAK)) { S.flash(.4, '#ffffff'); S.shake(.25); }
+        f.push(.7 * u); f.mood('daze'); fallen.down = 1; fallen.crush = .15; if (t < BREAK + 1.55) broken.set(S.lin(CRACK, CRACK + .5) ** .7, max(0, t - BREAK) * (still ? .8 : 1.15)); if (S.at(CRACK)) S.shake(.05); if (S.at(BREAK)) { S.flash(.4, '#ffffff'); S.shake(.25); }
         selves.look.real.value = .94; for (let i = 0; i < 3; i++) { const x = [1.25, -1.25, 2.5][i], z = [-.15, -.15, .15][i]; b.copy(me).addScaledVector(side, x).addScaledVector(ahead, z); b.y = S.ground(b.x, b.z); selves.at(place(b, S.me.yaw, 1, i % 2 === 0), 1); K.style(SILVER, WHITE, .6, .8).hoop('line', b.x, b.y, b.z, .43, .5, { fine: 2 }); // the ring that says: not you
           const q = (t - LEAVE - .14 * i) / .6; if (q > 0 && q < 1) { c.copy(b); c.y += 2 * q; K.style(EDGE, WHITE, sin(q * PI), .8).hoop('line', c.x, c.y, c.z, .5, .6, { h0: 2 * q, h1: 2 * q + .05 }); if (dt && !still) S.sparks(c, 1, 1.2, SILVER, .7, .06); } }
       }
       panes.step(t); selves.step(t);
-    }, dispose() { for (const q of [selves, twin, panes, picture, folded, broken]) q.dispose(); } };
+    }, dispose() { fallen.dispose(); for (const [m, k] of signs) m.layers.mask = k; for (const q of [selves, twin, panes, picture, folded, broken]) q.dispose(); } };
   } };

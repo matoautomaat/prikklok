@@ -1,6 +1,7 @@
 // 58 THUNDER WYRM, the long film: bolts from a black sky come to one point and become the beast itself; it roars, goes round its prey and falls on it. All of it is finale_wyrm.js,
 // a function of time with a lens of its own; this file only hands it to the director (finale.js): every shot gives, picture by picture, the place where that lens stands.
 import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
+import { createFall } from './finale_fall.js';
 import { createFinale, sceneOf, roomOf, lens, dark, CUES, CUTS, LONG, HIT, SKIN, EYES, RIDE, TOP } from './finale_wyrm.js';
 import sound from './sound_more_thunder.js';
 const { sin, cos, tan, atan, min, PI, exp } = Math, V = () => new T.Vector3(), eye = V(), to = V(), way = V(), across = V();
@@ -20,12 +21,13 @@ export default { id: 58, long: LONG, late: RIDE + .1, files: sound.files[58], so
   shots: CUTS.map((from, i) => ({ from, to: CUTS[i + 1] ?? LONG, on: 'foe', ease: 'line', get keys() { return [key()]; } })),
   pose(row, t, set, S) { set(row, RISE, S.span(.2, .9)); if (t > 1) { row[4] += .02 * sin(t * 37); row[7] += .012 * sin(t * 29); } set(row, DOWN, S.span(TOP + .1, TOP + .3)); set(row, REST, S.span(HIT + .7, HIT + 1.3)); },
   make(S) {
-    const f = S.foe, foe = { x: f.p.x, y: f.p.y, z: f.p.z, r: 2.5 * f.tall / 4.6, h: f.tall }, others = S.w.scene.children.filter(m => m.name === 'spell-wyrm').map(m => [m, m.layers.mask]), /* the dragon of the spell itself, when it was on its way already */ C = S.C, scene = sceneOf({ foe, me: S.me.p, ground: (x, z) => S.ground(x, z), ...(C ? roomOf({ C, scene: S.w.scene, foe }) : {}) }), film = createFinale(S.kit, scene), a = V();
+    const f = S.foe, foe = { x: f.p.x, y: f.p.y, z: f.p.z, r: 2.5 * f.tall / 4.6, h: f.tall }, others = S.w.scene.children.filter(m => m.name === 'spell-wyrm').map(m => [m, m.layers.mask]), /* the dragon of the spell itself, when it was on its way already */ C = S.C, scene = sceneOf({ foe, me: S.me.p, ground: (x, z) => S.ground(x, z), ...(C ? roomOf({ C, scene: S.w.scene, foe }) : {}) }), film = createFinale(S.kit, scene), fallen = createFall(S), a = V();
     for (const [m] of others) m.layers.mask = 0;
     const mine = live = { S, scene };
     return { step(t, dt) {
       const [k, hot] = dark(t, S.reduced); S.dark(k, hot); for (const [at, name, loud] of CUES) if (S.at(at)) S.play(name, loud); film.draw(t);
       if (t > SKIN) S.wind(.3, .5, -1, S.span(SKIN, RIDE)); if (t > EYES && t < HIT) S.kit.light(0x74c4ff, .35, a.set(foe.x, foe.y + 12, foe.z), .1);
-      if (S.at(HIT)) S.flash(.55, '#e6f6ff'); if (t < HIT) return; const q = t - HIT; f.mood(q < .3 ? 'hit' : 'daze'); f.push(min(1.6, f.tall * .25) * S.span(HIT, HIT + .5)); f.tint(0xbfeaff, .9 * exp(-q * 2.2)); if (dt && S.at(HIT + .05)) S.dust(f.p, 12, f.tall * .5, 0x55729c);
-    }, dispose() { film.dispose(); for (const [m, l] of others) m.layers.mask = l; if (live === mine) live = null; } };
+      if (S.at(HIT)) S.flash(.55, '#e6f6ff'); if (t < HIT) return; const q = t - HIT; fallen.down = S.span(HIT, HIT + .55); fallen.crush = .5 * fallen.down; // he goes down under it and does not get up
+      f.mood(q < .3 ? 'hit' : 'daze'); f.push(min(1.6, f.tall * .25) * S.span(HIT, HIT + .5)); f.tint(0xbfeaff, .9 * exp(-q * 2.2)); if (dt && S.at(HIT + .05)) S.dust(f.p, 12, f.tall * .5, 0x55729c);
+    }, dispose() { fallen.dispose(); film.dispose(); for (const [m, l] of others) m.layers.mask = l; if (live === mine) live = null; } };
   } };

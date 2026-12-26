@@ -4,15 +4,16 @@
 import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
 import { clamp, smooth, mix, noise } from './spell_kit.js';
 import { createHand, ready } from './sky_hand.js';
+import { createFall } from './finale_fall.js';
 import { wave, air, grain, fall } from './sound_wave.js';
 import own from './sound_more_great.js';
 const { sin, cos, PI, min, max, exp, abs, floor, hypot } = Math, TAU = PI * 2, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), GOLD = 0xffb030, WARM = 0xffd27a, PALE = 0xfff4cc;
-export const TEAR = 1.55, ABOVE = 3.05, TURN = 4.7, DIVE = 5.4, CLENCH = 6.75, GRIP = 7.3, FALL = 8.5, HIT = 8.86, LONG = 11.2;
+export const TEAR = 1.55, ABOVE = 3.05, TURN = 4.7, DIVE = 5.4, CLENCH = 6.95, GRIP = 7.5, SQUEEZE = 8.15, FALL = 8.89, HIT = 9.25, LONG = 11.8;
 const OPEN = [-1.7, -.5, -1.5, -.4, .8, .28, -.16, .04, 0, 0, 0, .25, -.15, .85], LIFT = [-1.8, -.45, -1.55, -.35, .8, .1, -.26, .05, 0, 0, 0, .18, 1.32, 1], HOLD = [-1.2, .2, -1.1, .1, .7, .45, -.3, .1, 0, 0, 0, .5, 1.5, .8], DOWN = [-1.6, -.4, -.9, -.6, .8, -.5, .62, 0, -.03, .5, .1, .1, -.35, .3], REST = [-.8, .1, -.4, -.3, .5, -.25, .3, 0, 0, .26, .08, .25, -.3, .3];
 // How high the giant hangs (1 = as high as it goes), and how far the hand is from it (1: still in the clouds).
 export const high = t => t < TEAR ? 0 : t < FALL ? .62 * smooth((t - TEAR) / 1.3) + .04 * sin((t - TEAR) * 2.4) * smooth((t - 2.6) / .5) * (1 - smooth((t - GRIP + .3) / .3)) + .38 * smooth((t - GRIP - .25) / .8) : max(0, 1 - ((t - FALL) / (HIT - FALL)) ** 2);
-export const reach = t => 1 - smooth((t - DIVE - .05) / (CLENCH - DIVE - .1));
-export const grip = t => t < DIVE ? 0 : mix(.1 + .04 * sin(t * 3), .56, smooth((t - GRIP) / .22));
+export const reach = t => 1 - smooth((t - DIVE - .45) / (CLENCH - DIVE - .5)); // its shadow comes first
+export const grip = t => t < DIVE ? 0 : mix(mix(.12 + .04 * sin(t * 3), .54, smooth((t - GRIP) / .2)) + .13 * smooth((t - SQUEEZE) / .08) * (1 - .5 * smooth((t - SQUEEZE - .3) / .2)), .03, smooth((t - HIT + .13) / .15));
 
 const fbm = `float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);} float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);} float f(vec2 p){return n(p)*.55+n(p*2.1+3.)*.28+n(p*4.3+7.)*.17;}`;
 const plain = 'varying vec3 vP;varying vec2 vU;void main(){vP=position;vU=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';
@@ -47,14 +48,14 @@ const STONE = `varying vec3 vN;varying float vY;`, stone = hue => new T.ShaderMa
 const broken = () => { const g = new T.ConeGeometry(1, 1, 11, 3).rotateX(PI).toNonIndexed(), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), q = noise(Math.round(x * 40) * 1.3 + Math.round(y * 40) * 7.1 + Math.round(z * 40) * 3.7), k = 1 + (q - .5) * .5; p.setXYZ(i, x * k, y > .49 ? 0 : (y - .5) * (.75 + q * .6), z * k); } g.computeVertexNormals(); return g; };
 const PRINT = `float seg(vec2 p,vec2 a,vec2 b,float r,float s){vec2 u=b-a,v=p-a;float k=clamp(dot(v,u)/dot(u,u),0.,1.);return length(v-u*k)-mix(r,s,k);}
   float hand(vec2 p){float d=seg(p,vec2(-.14,.22),vec2(-.24,.86),.3,.22);d=min(d,seg(p,vec2(.14,.22),vec2(.24,.95),.3,.22));d=min(d,seg(p,vec2(.4,1.2),vec2(.5,2.1),.14,.115));d=min(d,seg(p,vec2(.13,1.3),vec2(.15,2.35),.145,.115));d=min(d,seg(p,vec2(-.14,1.24),vec2(-.24,2.2),.14,.11));d=min(d,seg(p,vec2(-.39,1.05),vec2(-.6,1.82),.12,.1));d=min(d,seg(p,vec2(.36,.45),vec2(.98,1.2),.2,.12));return d;}`;
-const print = hue => new T.ShaderMaterial({ transparent: true, side: T.DoubleSide, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, uniforms: { hue, k: { value: 0 }, heat: { value: 0 }, t: { value: 0 } }, vertexShader: plain,
-  fragmentShader: `uniform vec3 hue;uniform float k,heat,t;varying vec3 vP;varying vec2 vU;${fbm}${PRINT} void main(){vec2 p=(vU-.5)*3.6+vec2(.1,1.1);float w=f(p*5.),d=hand(p)+(w-.5)*.05,in_=smoothstep(.03,-.05,d),crack=smoothstep(.045,0.,abs(n(p*3.2)-.5))*smoothstep(1.0,.1,d)*smoothstep(1.7,1.1,length((vU-.5)*3.6)),r=length(p-vec2(0.,.68));
+const print = hue => new T.ShaderMaterial({ transparent: true, side: T.DoubleSide, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, uniforms: { hue, k: { value: 0 }, heat: { value: 0 }, t: { value: 0 }, big: { value: 1 } }, vertexShader: plain,
+  fragmentShader: `uniform vec3 hue;uniform float k,heat,t,big;varying vec3 vP;varying vec2 vU;${fbm}${PRINT} void main(){vec2 p=((vU-.5)*3.6)/big+vec2(.1,1.1);float w=f(p*5.),d=hand(p)+(w-.5)*.05,in_=smoothstep(.03,-.05,d),crack=smoothstep(.045,0.,abs(n(p*3.2)-.5))*smoothstep(1.0,.1,d)*smoothstep(1.7,1.1,length((vU-.5)*3.6)),r=length(p-vec2(0.,.68));
   float line=smoothstep(.05,0.,abs(d));float sign=smoothstep(.03,.01,abs(r-.3))+smoothstep(.02,.006,abs(r-.22));vec3 fire=hue*(line*1.25+in_*(.32+.5*w)+crack*.8+in_*sign*.9)+vec3(1.,.9,.65)*line*heat*.8;float dark=in_*.72+crack*.35;gl_FragColor=vec4(fire*heat,1.);
   #include <colorspace_fragment>
   float a=k*max(dark,min(1.,line+crack)*heat*.5);gl_FragColor=vec4(gl_FragColor.rgb*k,a);}` });
 
 // A tall picture is taken from 1.35 times as far off (finale.js), above the clouds 1.6 times: that is among the trees, and inside a cloud. Here the lens stays where it is, and on the island sees wider.
-let aspect = 2; const close = shots => shots.map(s => s.on === 'me' ? s : { ...s, get keys() { return aspect > .85 ? s.keys : s.keys.map(([t, e, l, fov, roll]) => [t, e.map((x, i) => l[i] + (x - l[i]) / (s.on === 'space' ? 1.6 : 1.35)), l, s.on === 'space' ? fov : min(74, fov * 1.17), roll]); } });
+let aspect = 2; const close = shots => shots.map(s => s.on === 'me' || s.from > CLENCH ? s : { ...s, get keys() { return aspect > .85 ? s.keys : s.keys.map(([t, e, l, fov, roll]) => [t, e.map((x, i) => l[i] + (x - l[i]) / (s.on === 'space' ? 1.6 : 1.35)), l, s.on === 'space' ? fov : min(74, fov * 1.17), roll]); } });
 export default { id: 47, long: LONG, late: DIVE,
   sounds: { ...own.make[47],
     tear: () => { const r = grain(4701); return wave(1.7, (t, s) => { const u = min(1, t / 1.2), z = air(s, r, .12 + .2 * u, .02); return (z * (1.1 + 1.6 * (abs(sin(t * 31) * sin(t * 7.3)) > .55 ? 1 : 0)) + .5 * sin(TAU * (38 + 16 * u) * t)) * min(1, t / .12) * exp(-max(0, t - 1) * 5); }, .8, .1); },
@@ -65,15 +66,15 @@ export default { id: 47, long: LONG, late: DIVE,
     { from: 0, to: TEAR, on: 'me', dark: .45, hot: 0, ease: 'soft', keys: [[0, [1.9, .6, 3.1], [0, 1.2, 0], 44], [TEAR, [1.2, .55, 2.5], [0, 2.05, 0], 42, -.03]] },
     { from: TEAR, to: ABOVE, on: 'foe', dark: .55, ease: 'out', keys: [[TEAR, [6.5, 1.1, 9.5], [0, 4.2, 0], 56, .03], [ABOVE, [8, .9, 11.5], [0, 7.2, 0], 54, -.02]] },
     { from: ABOVE, to: DIVE, on: 'space', ease: 'soft', keys: [[ABOVE, [-9, 7, 37], [0, 5.5, 0], 50, .04], [TURN, [5, 5.5, 33], [0, 13, 0], 52, 0], [DIVE, [8, 11, 34], [0, 8, 0], 54, -.03]] },
-    { from: DIVE, to: CLENCH, on: 'foe', dark: .62, ease: 'soft', keys: [[DIVE, [7, .9, 13], [0, 13, -1], 62, .04], [CLENCH, [8.5, 2, 14.5], [0, 9, -1], 58, 0]] },
+    { from: DIVE, to: CLENCH, on: 'foe', dark: .62, ease: 'soft', keys: [[DIVE, [7, 8.5, 17], [0, 4.5, 0], 60, .04], [DIVE + .6, [7.5, 7, 19], [0, 7.5, -1], 62, .02], [CLENCH, [8.5, 2.6, 20], [0, 10.5, -1], 64, 0]] },
     { from: CLENCH, to: GRIP - .03, on: 'me', dark: .6, ease: 'in', keys: [[CLENCH, [2.3, 1.75, 1.7], [0, 2.3, .15], 40], [GRIP - .03, [1.9, 1.85, 1.35], [-.05, 2.4, .2], 36, .05]] },
-    { from: GRIP - .03, to: FALL, on: 'foe', dark: .62, ease: 'out', keys: [[GRIP - .03, [6.5, 6.5, 13.5], [0, 8, -1], 54, -.04], [FALL, [9, 3.4, 16], [0, 10, -1], 56, 0]] },
-    { from: FALL, to: LONG, on: 'foe', dark: .55, ease: 'soft', keys: [[FALL, [10.5, 1.4, 16], [0, 7.4, 0], 56, 0], [HIT, [10.5, 1.6, 16], [0, 4.2, 0], 56, .02], [9.7, [10, 5, 16.5], [0, 2.6, 0], 54, 0], [LONG, [7.5, 11, 17], [0, 1.2, 1.5], 52, 0]] },
+    { from: GRIP - .03, to: FALL, on: 'foe', dark: .62, ease: 'out', keys: [[GRIP - .03, [6.5, 6.5, 16.5], [0, 9.2, 0], 58, -.04], [SQUEEZE, [6, 7.4, 15.5], [0, 9.8, 0], 56, 0], [FALL, [9, 4, 18], [0, 10, 0], 58, 0]] },
+    { from: FALL, to: LONG, on: 'foe', dark: .55, ease: 'soft', keys: [[FALL, [10.5, 1.4, 16], [0, 7.4, 0], 56, 0], [HIT, [10.5, 1.8, 16], [0, 4.2, 0], 58, .02], [HIT + .85, [9.5, 6, 16], [0, 1.8, 0], 54, 0], [LONG, [6, 12.5, 14.5], [0, .8, 1.5], 52, 0]] },
   ]),
   pose(row, t, set, S) { const k = S.span; set(row, OPEN, k(.15, .8)); set(row, LIFT, k(TEAR - .35, TEAR + .15)); row[4] += .02 * sin(t * 23) * k(TEAR, TEAR + .3); row[13] += .03 * sin(t * 23); set(row, HOLD, k(GRIP - .28, GRIP)); set(row, DOWN, k(FALL - .04, FALL + .16)); set(row, REST, k(HIT + .6, HIT + 1.3)); },
   make(S) {
     aspect = S.w.camera.aspect;
-    const f = S.foe, u = f.k, K = S.kit, tall = f.tall, world = S.w.scene, size = 6.1 * u, B = K.beast?.(f.e), a = V(), b = V(), c = V(), d = V(), p = V(), n = V(), tips = V(), O = S.to('foe', 0, 0, 0, V()), side = V(), front = V(), body = B?.root, turned = body ? [body.rotation.x, body.rotation.z] : null;
+    const f = S.foe, u = f.k, K = S.kit, tall = f.tall, world = S.w.scene, size = 8.4 * u, B = K.beast?.(f.e), a = V(), b = V(), c = V(), d = V(), p = V(), n = V(), tips = V(), O = S.to('foe', 0, 0, 0, V()), side = V(), front = V(), body = B?.root, turned = body ? [body.rotation.x, body.rotation.z] : null;
     // how much air there is above it (a cave): it hangs lower there, and there are no clouds
     let roof = 99; { const ray = new T.Raycaster(), all = []; ray.far = 40; world.traverseVisible(o => { if (o.isMesh && !o.isSkinnedMesh && !o.userData.first) all.push(o); }); for (const [x, z] of [[0, 0], [4, 0], [-4, 0], [0, 5]]) { ray.set(S.to('foe', x, 5 / u, z, V()), V(0, 1, 0)); const h = ray.intersectObjects(all, false)[0]; if (h) roof = min(roof, h.distance + 5); } }
     const top = clamp(roof - tall * 1.05, .8 * u, 6 * u), ceiling = 21 * u, open = roof > ceiling;
@@ -84,7 +85,7 @@ export default { id: 47, long: LONG, late: DIVE,
     lid.rotation.x = -PI / 2; lid.scale.setScalar(27 * u); lid.position.copy(O); lid.position.y += ceiling; lid.renderOrder = 5; lid.frustumCulled = false; clod.scale.set(2.9 * u, 2.6 * u, 2.9 * u);
     const round = [V(1), V(0, 0, 1)], mine = [hand.mesh, lid, clod, bits, mark]; for (const m of mine) { m.userData.first = true; m.frustumCulled = false; /* so that echo/quiet.js lets it stand */ world.add(m); }
     S.to('foe', 1, 0, 0, side).sub(O).normalize(); S.to('foe', 0, 0, 1, front).sub(O).normalize(); const dir = (x, y, z, out) => out.copy(side).multiplyScalar(x).addScaledVector(front, z).setY(y).normalize(), sun = rock.uniforms.sun.value;
-    const lift = t => high(t) * top;
+    const lift = t => high(t) * top, fallen = createFall(S), tip = V(), pn = V();
     function stones(t) { // what was loose comes up too; it falls when the hand falls
       const n = bits.count, h = high(min(t, FALL)), back = t > FALL ? max(0, 1 - ((t - FALL) / .5) ** 2) : 1; for (let i = 0; i < n; i++) { const q = i * 2.399 + t * (.18 + .2 * noise(i)), r = (2.6 + 4.6 * noise(i + 5)) * u, y = max(0, h * (.35 + 1.1 * noise(i + 9)) - .1 * noise(i + 3)) * top * back, z = (.13 + .3 * noise(i + 2) ** 2) * u * (y > .02 ? 1 : 0); a.set(O.x + sin(q) * r, 0, O.z + cos(q) * r); a.y = S.ground(a.x, a.z) + y; M.compose(a, Q.setFromEuler(E.set(t * (noise(i) - .3) * 2, i, t * (noise(i + 1) - .5) * 2)), b.setScalar(z)); bits.setMatrixAt(i, M); } bits.instanceMatrix.needsUpdate = true; bits.visible = t > TEAR && back > 0; }
     return { step(t, dt) {
@@ -100,10 +101,10 @@ export default { id: 47, long: LONG, late: DIVE,
 
       // ---- the giant
       if (body) { body.position.y += up; const rock_ = high(t) * (t < GRIP ? 1 : .35); body.rotation.x = turned[0] + .13 * sin(t * 1.9) * rock_; body.rotation.z = turned[1] + .16 * sin(t * 1.4 + 1) * rock_; body.updateMatrixWorld(true); }
-      if (t > TEAR && !above) { f.mood(t < TEAR + .35 ? 'hit' : 'daze'); }
+      if (t > TEAR && !above) f.mood(t < TEAR + .35 ? 'hit' : 'daze'); fallen.hang = t > TEAR && t < HIT ? (.35 + .65 * S.span(GRIP, GRIP + .2)) * (1 - .8 * S.span(SQUEEZE, SQUEEZE + .1)) : 0; fallen.down = S.lin(HIT - .13, HIT); fallen.crush = t < HIT - .1 ? .45 * S.span(SQUEEZE, SQUEEZE + .08) * (1 - S.span(SQUEEZE + .25, SQUEEZE + .5)) : mix(1, .8, S.span(HIT + .9, HIT + 1.7)); // pressed flat, and he stays there
       if (t > TEAR - .5 && t < ABOVE) { const q = S.lin(TEAR - .5, TEAR), s = 1 - S.span(TEAR + .9, ABOVE); K.style(GOLD, PALE, .9 * q * s, .6).hoop('wave', O.x, O.y, O.z, 2.7 * u * q, 3.7 * u * q, { times: 6, from: t * .6 }); K.style(GOLD, PALE, .8 * q * s, .6).hoop('line', O.x, O.y, O.z, 4.4 * u * q, 4.7 * u * q, { times: 3, from: -t }); }
       if (S.at(TEAR)) { S.shake(.22 * u); S.dust(O, 18, 3.4 * u); S.flash(.25, '#ffe9b8'); } if (dt && t > TEAR && t < TEAR + 1.1 && Math.random() < .5) S.dust(O, 3, 2.6 * u);
-      if (t > TEAR && t < FALL && !above) { clod.visible = true; clod.position.copy(O); clod.position.y += up + .12 * u; clod.rotation.y = 1; dir(.5, .8, .5, sun); rock.uniforms.heat.value = .25 + .5 * S.span(DIVE, CLENCH); for (let i = 0; i < 2; i++) S.ring(a.set(O.x, O.y + up + tall * (.12 + .5 * i) + .3 * u * sin(t * 2 + i * 2), O.z), (3.5 + .2 * sin(t * 3 + i)) * u, .22 * u, GOLD, .75 * (1 - S.span(GRIP - .1, GRIP + .2)), round);
+      if (t > TEAR && t < SQUEEZE && !above) { clod.visible = true; clod.position.copy(O); clod.position.y += up + .12 * u; clod.rotation.y = 1; dir(.5, .8, .5, sun); rock.uniforms.heat.value = .25 + .5 * S.span(DIVE, CLENCH); for (let i = 0; i < 2; i++) S.ring(a.set(O.x, O.y + up + tall * (.12 + .5 * i) + .3 * u * sin(t * 2 + i * 2), O.z), (3.5 + .2 * sin(t * 3 + i)) * u, .22 * u, GOLD, .75 * (1 - S.span(GRIP - .1, GRIP + .2)), round);
         if (dt && !S.reduced && Math.random() < .5) { const q = Math.random() * TAU; K.fly({ cell: 'puff', at: a.set(O.x + sin(q) * 2 * u, O.y + up - .5 * u, O.z + cos(q) * 2 * u), v: b.set(0, -.5, 0), g: 5, life: .8, size: .3 * u, to: .7 * u, edge: 0x8a7458, core: 0xd8c4a0, add: 0, alpha: .4 }); } }
 
       // ---- above the clouds
@@ -116,16 +117,17 @@ export default { id: 47, long: LONG, late: DIVE,
       const far = reach(t), held = S.span(GRIP, GRIP + .25), gone = S.span(HIT + .12, HIT + .95); hand.mesh.visible = false;
       if (open && t > ABOVE) { const k = S.span(DIVE - .1, DIVE + .2) * (1 - S.span(HIT + .3, HIT + 1.6)); lid.visible = k > .01; const q = lid.material.uniforms; q.t.value = t; q.k.value = k * .95; q.open.value = S.span(DIVE - .2, DIVE + .5) * (1 - .8 * S.span(HIT, HIT + 1.2)); if (lid.visible) { a.copy(O); a.y += ceiling; b.copy(O); b.y += up; a.y += 5 * u; b.y -= 1.5 * u; a.addScaledVector(front, -6 * u); b.addScaledVector(front, -6 * u); /* behind the hand */ K.style(GOLD, PALE, .3 * q.open.value * (1 - S.span(HIT, HIT + .8)), .7).beam('line', b, a, 17 * u, 10 * u, 0, 1, 0, 1); } }
       if (t >= DIVE && gone < 1) {
-        const y = up / u + 3.7 + far * 19 - .8 * S.span(HIT - .05, HIT), z = mix(-3.4, -2.5, held); S.to('foe', 0, y, z, p); dir(.12 * (1 - held), -.12, 1, n); dir(.1 + .25 * far, -1, .1, tips); hand.curl(grip(t), mix(.05, .5, S.span(GRIP, GRIP + .22)), 1 - .5 * held); hand.wrist(.1 * sin(t * 2.2) * far - .12 * S.span(FALL, HIT)); hand.place(p, n, tips, size); dir(.55, .7, .55, L.sun); L.melt = max(gone, .25 * far * (open ? 0 : 1)); L.dim = .62; L.glow = .5 + .5 * held; hand.step(t);
+        const flat = S.span(HIT - .13, HIT + .02), lean = mix(.55, .02, flat); dir(.1 * far, -lean, 1, tips); dir(0, -1, -lean, n); S.to('foe', 0, mix(up / u + 7.1, 1.1, flat), mix(-1.6, -3.2, flat), p); p.addScaledVector(tips, -far * 13 * u); p.y += 7 * u * far; /* from above and behind him: the fingers come down before his chest */ hand.curl(grip(t), mix(mix(.05, .55, S.span(GRIP, GRIP + .22)), 0, flat), 1 - .45 * held * (1 - flat)); hand.wrist(.1 * sin(t * 2.2) * far - .12 * S.span(FALL, HIT)); hand.place(p, n, tips, size * (1 + .55 * far)); dir(.55, .7, .55, L.sun); L.melt = max(gone, .25 * far * (open ? 0 : 1)); L.dim = .62; L.glow = .5 + .5 * held; hand.step(t);
         if (t < GRIP) { b.copy(p).addScaledVector(n, .4 * size); K.style(GOLD, 0xffffff, .35, .8).board('glow', b, size * 1.3); } }
+      if (S.at(SQUEEZE)) { S.flash(.55, '#fff0cc'); S.shake(.3 * u); S.to('foe', 0, up / u + 3.6, 1.5, a); S.sparks(a, lite ? 10 : 22, 8 * u, GOLD, .7, .2 * u); a.copy(O); a.y += up; S.dust(a, 14, 2.6 * u); } if (t > SQUEEZE && t < SQUEEZE + .09) S.slow(.16); /* one breath */ if (t >= DIVE && t < HIT) { const m = mark.material.uniforms, k = S.span(DIVE, DIVE + .35) * (1 - .55 * S.span(DIVE + .8, GRIP)); mark.visible = true; m.k.value = k; m.heat.value = 0; m.big.value = 1.25 + .9 * far; S.dark(.62 + .3 * S.span(DIVE, DIVE + .4) * (1 - S.span(CLENCH, GRIP))); } /* its shadow, before you see it */
       if (S.at(GRIP)) { S.shake(.25 * u); S.flash(.4, '#ffe9b8'); } if (t > GRIP && t < HIT) { f.tint(WARM, .55 * (1 - S.lin(GRIP, GRIP + .9)) + .15); if (t < GRIP + .6) { S.to('foe', 0, up / u + 3.6, 1.5, a); const q = S.lin(GRIP, GRIP + .6); S.ring(a, (2 + 9 * q) * u, .5 * u * (1 - q), WARM, 1 - q); } }
       if (t > FALL && t < HIT) { for (let i = 0; i < 7; i++) { const q = i * 2.399, r = (2.5 + 3.5 * noise(i)) * u; a.set(O.x + sin(q) * r, O.y + up + tall * .4, O.z + cos(q) * r); b.copy(a); b.y += 9 * u; K.style(GOLD, PALE, .6, .7).beam('streak', a, b, .7 * u, .15 * u); } S.slow(t > HIT - .07 ? .5 : 1); }
       if (S.at(HIT)) { S.flash(.95, '#fff0cc'); S.shake(.55 * u); S.dust(O, 22, 4.6 * u); S.dust(O, 14, 2.4 * u); if (dt) { a.copy(O); a.y += .6 * u; S.sparks(a, lite ? 14 : 30, 10 * u, GOLD, .9, .22 * u); } }
-      if (t > HIT) { const q = t - HIT, m = mark.material.uniforms; m.k.value = min(1, q * 8); m.heat.value = .5 + .8 * exp(-q * 1.1); m.t.value = t;
+      if (t > HIT) { const q = t - HIT, m = mark.material.uniforms; m.big.value = 1; m.k.value = min(1, q * 8); m.heat.value = .5 + .8 * exp(-q * 1.1); m.t.value = t;
         for (let i = 0; i < 3; i++) { const w = q * 1.5 - i * .16; if (w <= 0 || w >= 1) continue; const r = 16 * u * (1 - (1 - w) ** 2); K.style(GOLD, PALE, (1 - w) * .95, .6).hoop('wave', O.x, O.y, O.z, r * .82, r, { times: 9, h0: .05, h1: 1.8 * u * (1 - w) }); }
-        const s = exp(-q * 2); K.style(GOLD, PALE, .9 * s, .6).hoop('streak', O.x, O.y, O.z, 2.4 * u, 3.6 * u, { times: 16, h0: .1, h1: 7 * u * min(1, q * 7) * (1 - .3 * q) }); f.tint(WARM, .8 * s); f.push(.6 * u * S.span(HIT, HIT + .3));
+        const s = exp(-q * 2); K.style(GOLD, PALE, .9 * s, .6).hoop('streak', O.x, O.y, O.z, 2.4 * u, 3.6 * u, { times: 16, h0: .1, h1: 7 * u * min(1, q * 7) * (1 - .3 * q) }); f.tint(WARM, .8 * s); 
         if (dt && !S.reduced && q < 1.6) for (let i = 0; i < (lite ? 2 : 5); i++) { const w = Math.random() * TAU, r = Math.random() * 4.5 * u; K.fly({ cell: Math.random() < .4 ? 'star' : 'leafy', at: a.set(O.x + sin(w) * r, O.y + (1 + Math.random() * 12 * (1 - q * .4)) * u, O.z + cos(w) * r - 1), v: b.set(sin(w) * .8, 1.4 + Math.random() * 2, cos(w) * .8), life: 1.3, size: .3 * u, to: .04, edge: GOLD, core: PALE, add: .8, spin: 4, drag: .5 }); } }
-    }, dispose() { for (const m of mine) { m.removeFromParent(); if (m !== hand.mesh) m.geometry.dispose(); } bits.dispose(); lid.material.dispose(); mark.material.dispose(); rock.dispose(); hand.dispose(); if (body) { body.rotation.x = turned[0]; body.rotation.z = turned[1]; } } };
+    }, dispose() { fallen.dispose(); for (const m of mine) { m.removeFromParent(); if (m !== hand.mesh) m.geometry.dispose(); } bits.dispose(); lid.material.dispose(); mark.material.dispose(); rock.dispose(); hand.dispose(); if (body) { body.rotation.x = turned[0]; body.rotation.z = turned[1]; } } };
   } };
 const space = S => S.space.parent.position;
 if (typeof window !== 'undefined') setTimeout(ready, 200); // the hand is made in small bites while you still fight
