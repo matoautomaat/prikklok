@@ -1,16 +1,17 @@
 // Faceted metal and folded silk, one batch per moving piece. Distances use rig.py's metres.
 import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
 import { carve } from './view_wand.js';
+import { lookOf, shaped, adorn } from './weapon_looks.js'; // LOOKS: what every level and every named weapon has of its own
 
 const { sin, cos, PI } = Math;
 const ink = 0x18223d, gold = 0xf0ac4e, glint = 0xffec98, dark = 0x293d66, white = 0xf6ffff;
 let enamel, users = 0;
 
 // Loft across elliptical sections [y,width,depth,dx,dz]. Lighting is painted per facet.
-export function forge() {
+export function forge(pal) { // pal: other colours in the place of the usual ones (weapon_looks.js)
   const pos = [], colors = [], c = new T.Color();
   function tri(a, b, d, col, lit = 1) {
-    pos.push(...a, ...b, ...d); c.set(col).multiplyScalar(lit);
+    pos.push(...a, ...b, ...d); c.set(pal?.get(col) ?? col).multiplyScalar(lit);
     for (let i = 0; i < 3; i++) colors.push(c.r, c.g, c.b);
   }
   function loft(rows, col, n = 6) {
@@ -54,7 +55,7 @@ export const BLADE = {
 const GRIPEND = { staff: -.5, spear: -.6, greatsword: -.24, katana: -.18, hammer: -.26 }; // room for both hands (view_hold.js)
 const wood = 0x7a4a36, woodDark = 0x4c2f31, leather = 0x8a4a3c, steel = 0xdfeef6, shade = 0x7f9fc0, pale = 0xb4d3ea;
 // Round things by their own light: a pipe along points [x, y, z, thick, thick in z], and rings, plates and drums made of it.
-function smith(F) {
+function smith(F, look) {
   const { tri } = F, lit = (x, z) => .66 + .34 * Math.max(0, Math.abs(z) * .75 + x * .35);
   function pipe(P, col, n = 8, close = true) {
     const rows = P.map((p, i) => {
@@ -79,6 +80,7 @@ function smith(F) {
   }
   // a blade with a ridge: four faces a side, and an edge that catches the light. rows [y, half width, thickness, bend]
   function blade(rows, tint, single) {
+    rows = shaped(look, rows, Math.max(...rows.map(r => r[1])), single);
     for (let i = 1; i < rows.length; i++) {
       const [y0, w0, d0, x0 = 0] = rows[i - 1], [y1, w1, d1, x1 = 0] = rows[i];
       for (const z of [-1, 1]) for (const s of [-1, 1]) {
@@ -119,7 +121,7 @@ const SWORDS = {
   },
 };
 export function weapon(kind, tint) {
-  const F = forge(), S = smith(F), { loft, tri, gem, build } = F, { bar, ring, sweep, drum, grip, blade } = S;
+  const look = lookOf(kind, tint), F = forge(look?.pal), S = smith(F, look), { loft, tri, gem, build } = F, { bar, ring, sweep, drum, grip, blade } = S;
   let top = (BLADE[kind] || BLADE.sword).top;
   if (kind === 'shield') {
     for (const [z, w, col] of [[.016, .27, gold], [.042, .239, dark], [.08, .125, tint]]) {
@@ -129,7 +131,7 @@ export function weapon(kind, tint) {
     loft([[-.31, 0, 0, 0, .002], [-.05, .232, .02, 0, -.018], [.17, .258, .02, 0, -.024], [.258, 0, 0, 0, .002]], [0x8a5a38, 0x7a4d30]);
     for (const y of [-.052, .052]) loft([[y - .012, .034, .012, .075, -.128], [y + .012, .034, .012, .075, -.128]], dark), loft([[y - .012, .012, .052, .108, -.076], [y + .012, .012, .052, .108, -.076]], dark), loft([[y - .012, .012, .052, .042, -.076], [y + .012, .012, .052, .042, -.076]], dark); // the band round the forearm
     loft([[-.085, .017], [.085, .017]].map(([y, w]) => [y, w, w, -.135, -.082]), gold, 7); for (const y of [-.085, .085]) loft([[y - .014, .016, .034, -.135, -.05], [y + .014, .016, .034, -.135, -.05]], gold, 5); // the grip in the fist
-    gem(0, 0, .13, .05, .13, glint); top = .26;
+    if (!look) gem(0, 0, .13, .05, .13, glint); top = .26;
   } else if (kind === 'gauntlets') { // a cuff, plates over the back of the hand, four studs
     bar([[-.15, .062], [-.12, .094, .088], [-.07, .080, .076], [-.03, .076, .072]], dark, 10); ring(-.125, .098, .014, gold, .092); ring(-.032, .080, .01, gold, .076);
     bar([[-.02, .070, .068], [.03, .078, .074], [.07, .066, .062], [.088, .03, .03]], 0x4c6590, 10);
@@ -160,7 +162,7 @@ export function weapon(kind, tint) {
       for (const [k, w] of [[.14, .032], [.5, .025], [.88, .017]]) { const y = s * (.08 + .63 * k), z = .118 * sin(PI * Math.min(1, k * 1.25)) - .19 * k * k; bar([[y - .011, w, w, 0, z], [y + .011, w, w, 0, z]], gold, 8); }
       gem(0, s * .30, .118, .02, .06, tint);
     }
-    loft([[-.71, .006, .006, 0, -.19], [.71, .006, .006, 0, -.19]], glint, 3); top = .7; // last: the string at rest (view_carry.js hides it in a fight)
+    adorn(F, look, kind); loft([[-.71, .006, .006, 0, -.19], [.71, .006, .006, 0, -.19]], glint, 3); top = .7; // last: the string at rest (view_carry.js hides it in a fight)
   } else if (kind === 'hammer') { // a drum of iron between golden bands; its two faces strike
     grip(GRIPEND.hammer + .04, .12, .024); bar([[.12, .024], [.45, .026], [.64, .031]], [wood, woodDark], 8); ring(.40, .034, .013, gold); ring(.545, .044, .022, gold);
     drum([[-.225, .10], [-.215, .118], [-.165, .118], [-.155, .104], [.155, .104], [.165, .118], [.215, .118], [.225, .10]], .69, [gold, gold, gold, 0x4c6590, gold, gold, gold], 12);
@@ -169,8 +171,8 @@ export function weapon(kind, tint) {
     bar([[-.5, .012], [-.485, .026], [-.45, .029], [-.43, .022]], gold, 8); bar([[-.43, .021], [-.12, .0235]], woodDark, 8); grip(-.08, .30, .024, 0x33476f);
     bar([[-.12, .024], [-.07, .024]], woodDark, 8); bar([[.30, .0245], [.55, .026], [.76, .031]], [wood, woodDark], 8); ring(-.115, .03, .011, gold); ring(.55, .034, .012, gold);
     bar([[.74, .03], [.78, .047], [.81, .040], [.86, .022]], gold, 8);
-    sweep(k => { const a = -2.62 + 5.0 * k; return [.135 * sin(a) * (1 - .06 * k), 1.0 - .142 * cos(a) * -1, 0, .008 + .021 * sin(PI * Math.min(1, k * .98 + .02)) ** .8]; }, 18, gold);
-    for (const s of [-1, 1]) sweep(k => [s * (.03 + .05 * sin(PI * k * .8)), .83 + .09 * k, 0, .011 - .008 * k], 4, glint, 5);
+    if (!look) sweep(k => { const a = -2.62 + 5.0 * k; return [.135 * sin(a) * (1 - .06 * k), 1.0 - .142 * cos(a) * -1, 0, .008 + .021 * sin(PI * Math.min(1, k * .98 + .02)) ** .8]; }, 18, gold);
+    if (!look) for (const s of [-1, 1]) sweep(k => [s * (.03 + .05 * sin(PI * k * .8)), .83 + .09 * k, 0, .011 - .008 * k], 4, glint, 5);
     gem(0, 1.0, 0, .066, .105, tint); gem(0, 1.0, .03, .026, .055, white); top = 1.2;
   } else if (kind === 'spear') {
     const { root, w } = BLADE.spear; bar([[-.6, .004], [-.56, .024], [-.53, .027], [-.50, .022]], gold, 8); bar([[-.50, .021], [-.36, .0215]], woodDark, 8); ring(-.35, .029, .010, gold);
@@ -180,6 +182,7 @@ export function weapon(kind, tint) {
     blade([[root - .01, w * .4, .018], [root + .13, w * 1.05, .024], [root + .28, w * .74, .018], [top - .08, w * .32, .010], [top, .002, .002]], tint);
     for (const s of [-1, 1]) sweep(k => [s * (.02 + .085 * sin(PI * .5 * k)), root - .02 + .12 * k * k, 0, .017 - .014 * k], 6, gold);
   } else (SWORDS[kind] || SWORDS.sword)(S, tint);
+  if (kind !== 'bow') adorn(F, look, kind);
   const m = build('combat-' + kind); m.userData.length = top;
   return m;
 }

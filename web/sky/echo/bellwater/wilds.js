@@ -9,11 +9,11 @@ export function createWild(X, { id, g, rest, key, make, away: AWAY = 75, notice,
   const calm = () => { state = 'rest'; if (!S) return; S.stop(); S.glow(0).walk(0); S.place(g.x, g.y, g.z, g.yaw); S[key]?.reset(); };
   const drop = () => { if (!S) return; S[key]?.dispose(); S.root.removeFromParent(); crowd()?.free?.(S); S = null; };
   const lair = {
-    lend(on) { lent = !!on; }, body: () => (S?.body && !lent && back <= T && !gone && S.in >= 1 ? S : null), awake: () => !fighting && !!S?.body && back <= T,
+    lend(on) { lent = !!on; }, lent: () => (S?.body && lent && !fighting && back <= T && !gone && S.in >= 1 ? S : null), /* TOGETHER: the one that a friend fights, to join in with */ body: () => (S?.body && !lent && back <= T && !gone && S.in >= 1 ? S : null), awake: () => !fighting && !!S?.body && back <= T,
     heard() { const n = clock(); if (call.ok && n - call.at < 1500 || call.on || n - call.at < 4) return call.ok; call.at = n; call.on = true; Promise.resolve(store?.do?.('lair', { id })).then(() => { call.ok = true; }, () => { call.ok = false; }).finally(() => { call.on = false; }); return call.ok; },
     forget() { call.at = -1e9; call.ok = false; }, // the service remembers one lair at a time: another one was asked for
     notice() { if (!S) return; state = 'alert'; S.do('alert'); S.mood('keen').glow(.3); notice?.(); }, calm,
-    take() { fighting = true; S.stop(); return S; }, back() { fighting = false; if (!gone) { S?.fade(1); calm(); } },
+    take() { fighting = true; lent = false; S.stop(); return S; }, back() { fighting = false; if (!gone) { S?.fade(1); calm(); } },
     won(r) { fighting = false; back = T + AWAY; if (gone) return; calm(); if (S) { S.fade(0); S.in = 0; } won?.(r); },
   };
   return {

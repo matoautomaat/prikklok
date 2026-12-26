@@ -47,14 +47,14 @@ export default { empress: { ...base,
         if ((s.dig = (s.dig || 0) - dt) < 0) { s.dig = .11; K.dust(q.set(e.x, gy, e.z), 4, .9, 1.7, STONE); K.quake(.1); } if ((s.feet = (s.feet || 0) - dt) < 0) { s.feet = .5; K.sound.play('patter', .7, 0, .7); K.sound.play('scrape', .4, 0, .6); } }
     } else if (s.path) s.path = null;
     // ---- the ring of her tail
-    if (c?.id === 'coil' && L) {
+    if (c?.id === 'coil' && L && c.marks[0]?.gap) {
       const m = c.marks[0], w = COIL.way, end = COIL.first + (COIL.n - 1) * COIL.every, u = ease(c.t / (COIL.first * .7)), gone = ease((c.t - end - .15) / .35), R = max(1.25, COIL.from + COIL.thick / 2 - COIL.step * max(0, min(COIL.n - 1, (c.t - COIL.first) / COIL.every + .5)));
       const size = 1.35, half = m.gap ? Math.asin(min(.98, (w / 2 + .55) / R)) : 0, step = 1.12 * size / R, n = floor((TAU - half * 2) / step); if (gone < 1) for (let i = 0; i <= n; i++) { const a = m.gap.yaw + half + (TAU - half * 2) * i / n, x = m.x + sin(a) * R, z = m.z + cos(a) * R, y = K.ground(x, z, m.y), k = clear(K, x, y, z), wave = sin(i * .7 - t * 7), up = min(u, ease(c.t * 2.2 - i / n)) * (1 - gone); if (up > .02 && k > .05) L.put(x, y - 1.7 * (1 - up) + .08 * wave, z, a + PI / 2, size * k * (i === n ? .7 : 1), t * 2 - i * .13, .1 * wave); }
       if ((s.feet = (s.feet || 0) - dt) < 0 && !gone) { s.feet = .45; K.sound.play('patter', .75, 0, .9); }
       if (m.gap && !gone) for (let i = 0; i < 3; i++) { const f = (t * 1.5 + i / 3) % 1, l = R - 1.4 + f * 4.4, a = m.gap.yaw; p.set(m.x + sin(a) * (l + .5), 0, m.z + cos(a) * (l + .5)); p.y = K.ground(p.x, p.z, m.y) + .12; for (const d of [-1, 1]) { q.set(m.x + sin(a) * l + cos(a) * d * .6, p.y, m.z + cos(a) * l - sin(a) * d * .6); ink.stroke(q, p, .2, 0xb8ffd9, sin(f * PI) * u, 1); } }
     }
     // ---- held: her hands round somebody, tighter and tighter, until he is out
-    const hold = e.holds; if (hold && !c && this.clips.held) { if (s.clip !== s.grip || !s.clip) { B.stop(); B.start((this.heldAt ||= K.compile(HELD)), 'g-held'); s.clip = s.grip = this.heldAt; } const me = K.fight?.player; if (me) { const u = hold.t / CLASP.hold, a = .6 + .4 * sin(t * (9 + 14 * u)); p.set(me.x, me.y + .3, me.z); for (let i = 0; i < 3; i++) { p.y = me.y + .35 + i * .45; ink.loop(p, 0, .95 - .3 * u, .13, i % 2 ? VIOLET : LIGHT, a, t * (i % 2 ? 3 : -3) + i, 4.7, .06); } } }
+    const hold = e.holds; if (hold && !c && this.clips.held) { if (s.clip !== s.grip || !s.clip) { B.stop(); B.start((this.heldAt ||= K.compile(HELD)), 'g-held'); s.clip = s.grip = this.heldAt; } const me = hold.who || K.fight?.player; if (me) { const u = hold.t / CLASP.hold, a = .6 + .4 * sin(t * (9 + 14 * u)); p.set(me.x, me.y + .3, me.z); for (let i = 0; i < 3; i++) { p.y = me.y + .35 + i * .45; ink.loop(p, 0, .95 - .3 * u, .13, i % 2 ? VIOLET : LIGHT, a, t * (i % 2 ? 3 : -3) + i, 4.7, .06); } } }
     else if (s.grip) { if (s.clip === s.grip) { B.stop(); s.clip = null; } s.grip = null; }
     L?.end();
   },
@@ -86,7 +86,7 @@ export default { empress: { ...base,
     if (ev.type === 'rise') { K.sound.play('scrape', .9, 0, .5); K.quake(.4); }
     if (ev.type === 'caught') { K.sound.play('jaw', .8, 0, 1.2); K.sound.play('hiss', .6, .1, 1.3); K.quake(.4); }
     if (ev.type === 'squeeze') { K.sound.play('crack', .6, 0, .9); K.quake(.25); }
-    if (ev.type === 'loose') { const me = K.fight?.player; if (ev.how === 'dodge') { s.jolt = 1; K.sound.play('cry', .8, 0, 1.25); K.sound.play('open', .5); if (me) { p.set(me.x, me.y + 1, me.z); K.ink.burst(p, LIGHT, 18, 1.6, 5); } } else { K.sound.play('swish', .8); K.quake(.6); } }
+    if (ev.type === 'loose') { const me = ev.who || K.fight?.player; if (ev.how === 'dodge') { s.jolt = 1; K.sound.play('cry', .8, 0, 1.25); K.sound.play('open', .5); if (me) { p.set(me.x, me.y + 1, me.z); K.ink.burst(p, LIGHT, 18, 1.6, 5); } } else { K.sound.play('swish', .8); K.quake(.6); } }
     if (ev.type === 'brood') { K.sound.play('patter', .9, 0, 1.4); K.dust(e, 8, 3, 2, STONE); }
   },
   // she lets go of her own height, plate by plate; what stays is one more empty shell, and then not even that

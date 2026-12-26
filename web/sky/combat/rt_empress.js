@@ -62,10 +62,17 @@ const SETS = {
   shears(F, e, q) { const at = q.duration, half = s => cone(e, q.yaw + s * SHEARS.side, SHEARS.range, SHEARS.angle); q.first = F.rand() < .5 ? 1 : -1; return [mark(half(q.first), at), later(half(-q.first), at + SHEARS.second, at)]; },
   legs(F, e, q) { q.first = F.rand() < .5 ? 1 : -1; return rows(e, q.yaw, q.first).map(([i, s]) => (i ? later(s, q.duration + i * STAMPS.every, i * STAMPS.every, { low: true }) : mark(s, q.duration, { low: true }))); },
   burrow(F, e, q) { q.lock = (BURROW.sink + BURROW.run) / q.duration; return [later(disc(e, BURROW.range), q.duration, BURROW.sink + BURROW.run)]; },
-  coil(F, e, q) { const at = near(e, F.player, e.phase === 3 ? 6 : 8.5), yaw = outOf(F, e, at); q.lock = .02; q.ring = { ...at, gap: yaw }; return rings(at, yaw).map((s, i) => { const t = COIL.first + i * COIL.every; return i ? later(s, t, Math.max(0, t - 1.1)) : mark(s, t); }); },
+  coil(F, e, q) { const at = near(e, F.player, e.phase === 3 ? 6 : 8.5), yaw = outOf(F, e, at); q.lock = .02; q.ring = { ...at, gap: yaw }; return coils(at, yaw); },
   clasp(F, e, q) { return [mark(lane(e, q.yaw, CLASP.range, CLASP.wide), q.duration, { clasp: true })]; },
   brood(F, e, q) { q.nests = nests(F, e); return [mark(disc(e, .1), q.duration, { tagged: -1 })]; },
 };
+// The same marks once more from a few numbers, for whoever only looks on (echo/mates_wild.js): o { x, y, z, yaw, first, phase, duration }. A coil: x, z its middle, yaw its way out.
+export function marksOf(id, o) {
+  if (!Object.hasOwn(SETS, id) || id === 'brood') return null; if (id === 'coil') return coils({ x: o.x, y: o.y, z: o.z }, o.yaw).map(whole);
+  return SETS[id]({ rand: () => (o.first < 0 ? .9 : .1) }, { x: o.x, y: o.y, z: o.z, yaw: o.yaw, phase: o.phase }, { id, yaw: o.yaw, duration: o.duration }).map(whole);
+}
+const whole = s => ({ ...s, ...s.full, full: null });
+const coils = (at, yaw) => rings(at, yaw).map((s, i) => { const t = COIL.first + i * COIL.every; return i ? later(s, t, Math.max(0, t - 1.1)) : mark(s, t); });
 const alive = F => F.enemies.filter(q => q.helper && q.hp > 0).length;
 function nests(F, e) { const l = []; for (const k of [1.3, -1.3, Math.PI]) { if (l.length + alive(F) >= Math.min(BROOD, e.phase)) break; const q = trace(F, e, e.yaw + k, 3.4); if (dist(e, q) > 2) l.push(q); } return l; }
 

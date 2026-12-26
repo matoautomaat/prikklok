@@ -31,10 +31,10 @@ export function createBellwater(X) {
   }
   const calm = () => { state = 'drink'; look = 0; if (S) { S.stop(); S.glow(0).walk(0); S.place(STAG.x, STAG.y, STAG.z, PI); S.bells.reset(); } };
   const HART = {
-    realtime: null, bowed: () => false, lend(id, on) { lent = !!on; }, body: () => (S?.body && !lent && away <= T && !gone && S.in >= 1 ? S : null), awake: () => !fighting && !!S?.body && away <= T, fresh: () => false,
+    realtime: null, bowed: () => false, lend(id, on) { lent = !!on; }, lent: () => (S?.body && lent && !fighting && away <= T && !gone && S.in >= 1 ? S : null), /* TOGETHER: to join in with */ body: () => (S?.body && !lent && away <= T && !gone && S.in >= 1 ? S : null), awake: () => !fighting && !!S?.body && away <= T, fresh: () => false,
     heard(id) { call ||= { at: -1e9, ok: false, on: false }; const n = clock(); if (call.ok && n - call.at < 1500 || call.on || n - call.at < 4) return call.ok; call.at = n; call.on = true; Promise.resolve(store?.do?.('lair', { id })).then(() => { call.ok = true; }, () => { call.ok = false; }).finally(() => { call.on = false; }); return call.ok; },
     notice() { if (!S) return; state = 'alert'; S.do('alert'); S.mood('keen').glow(.3); S.bells.ring('l'); S.bells.ring('r', .7); play('bigbell', { ...at(.45, 40), pitch: 1.25 }); }, calm() { calm(); },
-    take() { fighting = true; near = null; S.stop(); return S; }, back() { fighting = C.still = false; if (!gone) { S?.fade(1); calm(); } },
+    take() { fighting = true; lent = false; near = null; S.stop(); return S; }, back() { fighting = C.still = false; if (!gone) { S?.fade(1); calm(); } },
     won(id, r) { fighting = C.still = false; away = T + GONE; if (gone) return; calm(); if (S) { S.fade(0); S.in = 0; } if (!r) return ui.say(t('bw.later'), { icon: 'offline', ms: 3600 }); ui.say(t('bw.won', { n: r.core || 0 }), { icon: 'crystal', ms: 4200 }); if (r.trophy) setTimeout(() => { if (!gone) X.finds?.()?.reveal({ x: me.x + sin(me.yaw) * 1.6, y: me.y + .7, z: me.z + cos(me.yaw) * 1.6, id: r.trophy }); }, 7000); /* TROPHY: after the card with your equipment the wings, with a button to put them on */ if (!told('won')) { tell('won'); setTimeout(() => { if (!gone) ui.say(t('bw.home'), { icon: 'breeze', ms: 5200 }); }, 4600); } },
   };
   // ------------------------------------------------------------ Pearl Croaker in its pool, and one door for whoever fights (combat/lair.js asks by name)
@@ -44,7 +44,7 @@ export function createBellwater(X) {
   const boar = createWild(X, { id: 'plough', g: C.guards.find(q => q.id === 'plough'), rest: 'root', key: 'bristles', make: B => createBristles(B, w.look), notice() { boar.body?.bristles.rise(1); play('rustle', { vol: .6, pitch: .6, at: [me.x, me.y, me.z], reach: 30 }); },
     won(r) { ui.say(r ? t('bw.wonboar', { n: r.core || 0 }) : t('bw.later'), { icon: r ? 'crystal' : 'offline', ms: 4200 }); } }), WILD = { croaker: toad, plough: boar };
   const busy = () => fighting || Object.values(WILD).some(q => q.fighting), LAIR = { realtime: null, bowed: () => false, fresh: () => false };
-  for (const f of ['lend', 'body', 'awake', 'heard', 'notice', 'calm', 'take', 'back', 'won']) LAIR[f] = (id, ...a) => {
+  for (const f of ['lend', 'lent', 'body', 'awake', 'heard', 'notice', 'calm', 'take', 'back', 'won']) LAIR[f] = (id, ...a) => {
     if (f === 'heard') { for (const k in WILD) if (k !== id) WILD[k].lair.forget(); if (WILD[id] && call) call.at = -1e9, call.ok = false; } // the service remembers one lair at a time
     if (f === 'take') near = null; if (f === 'back' || f === 'won') C.still = false;
     return WILD[id] ? WILD[id].lair[f](...a) : HART[f](id, ...a);
