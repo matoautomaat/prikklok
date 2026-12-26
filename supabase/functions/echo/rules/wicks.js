@@ -17,9 +17,10 @@ export function strengthOf(run) {
 
 // How many come: small ones in hall 1, 2, 3 of a stage, and others. alive: at once (at most `busy` when a clump stands up).
 const SMALL = [[28, 38, 44], [40, 50, 56], [50, 60, 66], [56, 66, 72], [60, 70, 78]], OTHER = [[1, 3, 4], [3, 5, 6], [5, 7, 8], [7, 8, 9], [8, 10, 10]];
-export const LIFE = [22, 24, 27, 30, 34], EXPECT = [110, 128, 142, 155, 165], ELITE = [400, 870, 1700, 3000, 4500], BOSS = [3600, 8000, 14000, 21000, 30000];
+export const LIFE = [22, 27, 36, 48, 62], EXPECT = [110, 145, 190, 235, 280], ELITE = [400, 1000, 2300, 4200, 6500], BOSS = [3600, 8500, 17000, 28000, 42000];
 export const LOADS = { safe: { first: 8, alive: 8, busy: 10, share: .75, most: 75, helpers: 6 }, planned: { first: 10, alive: 12, busy: 12, share: 1, most: 100, helpers: 8 }, big: { first: 12, alive: 16, busy: 16, share: 2, most: 140, helpers: 8 } };
 const PLANS = 6, PROPS = ['smoulder', 'dome', 'toll'];
+export const BOSSES = ['knell', 'ozmarel', 'vhorrak']; // one a stage, then round again
 const COMPANY = [['wickblister'], ['wickblister', 'wickcantor'], ['wickcantor', 'wickslag'], ['wickblister', 'wickslag'], ['wickslag', 'wicktoller'], ['wickcantor', 'wickblister'], ['wicklamp', 'wickslag'], ['wicktoller', 'wickblister'], ['wicklamp', 'wickcantor']]; // stage 1 has the first three in order, later ones are thrown
 export function hallOf(run, load = 'big') {
   const { stage, hall } = run, L = LOADS[load], seed = hash(run.seed, stage, hall), R = rng(hash(seed, 'hall')), boss = hall === 4, n = boss ? 2 : hall - 1, first = stage === 1 && hall === 1, less = run.sign === 'drop' ? .7 : 1;
@@ -28,7 +29,7 @@ export function hallOf(run, load = 'big') {
   let more = 1; for (let i = 5; i < stage; i++) more *= 1.25;
   return {
     seed, kind: boss ? 'boss' : 'arena', stage, hall, plan: first || boss ? 0 : seed % PLANS, load: { alive: boss ? 6 : first ? L.first : L.alive, busy: boss ? 8 : first ? L.first : L.busy, total: L.most, helpers: L.helpers },
-    waves: [{ at: 0, chamber: 0, small: Math.min(L.most - other, small), other, kinds: [['wickimp', 1], ...kinds.map(id => [id, 1])], elite }], boss: boss ? { id: 'wicktoller', props: stage === 1 ? ['toll'] : ['toll', 'dome'] } : null,
+    waves: [{ at: 0, chamber: 0, small: Math.min(L.most - other, small), other, kinds: [['wickimp', 1], ...kinds.map(id => [id, 1])], elite }], boss: boss ? { id: BOSSES[(stage - 1) % BOSSES.length], props: null } : null,
     life: { small: Math.round(at(LIFE, stage) * more), other: round((1 + .15 * (stage - 1)) * more), elite: Math.round(at(ELITE, stage) * more), boss: Math.round(at(BOSS, stage) * more) }, expect: Math.round(at(EXPECT, stage) * more),
   };
 }

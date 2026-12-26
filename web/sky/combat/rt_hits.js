@@ -180,7 +180,7 @@ export function hit(F, e, amount, element = 'physical', skill = 0, flags = {}) {
   }
   if (e.boss && !e.broken && !e.demon) scale *= .78;
   scale *= lighter(e, secondary); // SKYHOLD
-  scale *= worth(e, secondary); // GIANT: its weak place
+  scale *= e.demon && e.boss ? F.horde?.worth?.(e) ?? 1 : worth(e, secondary); // GIANT: its weak place. WICKS: x1.5 while a boss stands open
   const boots = boost(F, e, from === F.player ? combo : 0, secondary); scale *= boots; // REWARD
   const now = worthNow(F, e, flags, !!heavy || combo === 3, boots); scale *= now.k; // BEAT: the answer, an opening, its armour
   const plate = secondary ? 1 : guarded(F, e, from, combo);
@@ -192,8 +192,8 @@ export function hit(F, e, amount, element = 'physical', skill = 0, flags = {}) {
     e.shield -= blocked;
     emit(F, 'shield', e, { from, element, skill, combo, amount: blocked });
   }
-  const barrier = e.boss && e.phase < 3 ? Math.floor(e.max * partsOf(e)[e.phase - 1]) : 0;
-  const dmg = Math.min(Math.max(0, e.hp - barrier), total - blocked);
+  const barrier = e.boss && !e.demon && e.phase < 3 ? Math.floor(e.max * partsOf(e)[e.phase - 1]) : 0;
+  const dmg = Math.min(Math.max(0, e.hp - barrier), e.demon && e.boss && F.horde?.border ? F.horde.border(e, total - blocked) : total - blocked);
   const added = flags.added || !secondary && skill && st.up?.[skill]?.added; // BAG
   if (flags.state === 'burn') { if (!e.burn) e.ember = .55; e.burn = 3; e.burnSkill = 0; } else if (flags.state === 'chill') { e.frost = Math.max(e.frost || 0, 1); e.slow = 2; } // WICKS: a gift sets the state and wakes nothing
   if (dmg > 0) {

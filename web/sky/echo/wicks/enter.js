@@ -1,13 +1,12 @@
 // THE HUNDRED WICKS: one run (rules: echo/rules/wicks.js, the fight: combat/profile_wicks.js, combat/rt_horde.js). Like echo/depths/enter.js it
 // borrows the fight of the world and gives it another floor, another runner and its own ticket: enter(), play() until you go out, leave().
-import * as THREE from '../../../vendor/three-0.188.0/three-wok.min.js';
 import { createRace, newRunner } from '../../sim.js';
 import { heading } from '../../camera.js';
 import { createHunt } from '../../combat/integration.js';
 import { AT, PLANS, START, courseOf, setupOf, ticketOf } from '../../combat/profile_wicks.js';
 import { BY_ID } from '../rules/species.js';
 import { TABLE } from '../rules/wicks_loot.js';
-import { SPRITE, FLAT } from './light.js';
+import { SPRITE } from './light.js';
 import { newRun } from '../rules/wicks.js';
 import { HUNT_VERSION } from '../../combat/profile_version.js';
 import { costOf } from '../rules/wicks_gifts.js';
@@ -47,24 +46,17 @@ export function createWicks(X) {
     presented() { const F = hunt?.tale?.F; light?.frame(F, hunt?.paused ? 0 : 1 / 60, flash); flash.length = 0; if (F?.horde) spoils(F); hunt?.presented(); room.finish(); }, stop() { hunt?.stop(); }, dispose() { api.leave(); },
   };
   // ---- what stands and lies in the hall: the chest, the doors, what fell
-  let age = 0, doors = null, chest = null;
+  let age = 0, doors = null;
   function scene(F) {
-    const H = F.horde; if (F !== doors?.F) { doors = null; chest?.removeFromParent(); chest = null; }
+    const H = F.horde; if (F !== doors?.F) doors = null;
     if (H.boss) room.won(1 - H.boss.hp / H.boss.max); else { const all = H.fallen + H.alive + H.left; room.won(all ? H.fallen / all : 0); }
-    if (H.clear && !doors) { doors = { F }; const T = H.ticket; room.build({ half: C.half, pillars: T.pillars, at: AT, stage: T.stage, seed: T.seed, doors: H.doors.map(d => ({ i: d.i, sign: d.sign, x: d.x - AT.x, z: d.z - AT.z, yaw: 0 })), bright: 1.45 }); room.won(1); room.gate(true); chest = box(); chest.position.set(H.chest.x, H.chest.y, H.chest.z); room.scene.add(chest); }
-    if (chest) { const lid = chest.children[1], want = H.chest.open ? -1.9 : 0; lid.rotation.x += (want - lid.rotation.x) * .16; }
-  }
-  const TINT = ['#c9c6d2', '#5aa8ff', '#c07aff', '#ffc13a'];
-  function spoils(F) {
-    const H = F.horde, S = room.sprites, L = room.flats; for (const o of H.drops) {
-      const y = o.y + .45 + .08 * Math.sin(age * 4 + o.n); if (o.item.slot === 'wax') { S.put(SPRITE.soft, o.x, y, o.z, .5, '#ff3b30', .9); S.put(SPRITE.star, o.x, y, o.z, .2, '#ffd0c0', 1); continue; }
-      const c = TINT[o.item.q]; L.put(FLAT.light, o.x, o.y, o.z, 1.1, c, .8); S.put(SPRITE.column, o.x, o.y + 1.3 + .3 * o.item.q, o.z, 1.3 + .3 * o.item.q, c, .9); S.put(SPRITE.star, o.x, y, o.z, .3, '#ffffff', 1);
+    if (H.clear && !doors) { doors = { F }; const T = H.ticket; room.build({ half: C.half, pillars: T.pillars, at: AT, stage: T.stage, seed: T.seed, doors: H.doors.map(d => ({ i: d.i, sign: d.sign, x: d.x - AT.x, z: d.z - AT.z, yaw: 0 })), bright: 1.45 }); room.won(1); room.gate(true);
     }
-    if (H.chest && !H.chest.open) { L.put(FLAT.light, H.chest.x, H.chest.y, H.chest.z, 2, '#ffc13a', .6 + .2 * Math.sin(age * 5)); S.put(SPRITE.column, H.chest.x, H.chest.y + 1.7, H.chest.z, 1.7, '#ffc13a', .7); }
   }
-  function box() { const g = new THREE.Group(), wood = new THREE.MeshBasicMaterial({ color: '#7a4422' }), gold = new THREE.MeshBasicMaterial({ color: '#e8b04a' }), lid = new THREE.Group(), put = (to, m, a, b, c, x, y, z) => { const q = new THREE.Mesh(new THREE.BoxGeometry(a, b, c), m); q.position.set(x, y, z); to.add(q); }; put(g, wood, 1.1, .5, .7, 0, .25, 0); g.add(lid); lid.position.set(0, .5, -.35); put(lid, wood, 1.1, .22, .7, 0, .11, .35); put(lid, gold, 1.14, .08, .74, 0, .02, .35); put(lid, gold, .2, .26, .08, 0, 0, .72); return g; }
+  // The columns of light, the chest and its lid: view_wicks.js and drops.js. Here only the small drops of warm wax.
+  function spoils(F) { const S = room.sprites; for (const o of F.horde.wax) { const y = o.y + .45 + .08 * Math.sin(age * 4 + o.n); S.put(SPRITE.soft, o.x, y, o.z, .5, '#ff3b30', .9); S.put(SPRITE.star, o.x, y, o.z, .2, '#ffd0c0', 1); } }
   let line = null, till = 0; function say(words) { line ||= layer.appendChild(html('wk-line', '')); line.textContent = words; line.hidden = false; const n = till = performance.now() + 1900; setTimeout(() => { if (till === n) line.hidden = true; }, 1950); }
-  function told(F) { for (const v of F.events) { if (v.type === 'take' && v.item.slot !== 'wax') { say(t('wk.took', { n: TABLE[v.item.slot][v.item.id].name[zh ? 1 : 0] })); X.audio?.play?.('pick'); } else if (v.type === 'clear') { say(t('wk.clear')); X.audio?.play?.('level'); } } const near = F.horde.drops.find(o => o.still > .1); if (near) { const o = TABLE[near.item.slot][near.item.id]; say(o.name[zh ? 1 : 0] + ' · ' + t('wk.swap')); } }
+  function told(F) { for (const v of F.events) { if (v.type === 'take') { say(t('wk.took', { n: TABLE[v.item.slot][v.item.id].name[zh ? 1 : 0] })); X.audio?.play?.('pick'); } else if (v.type === 'clear') { say(t('wk.clear')); X.audio?.play?.('level'); } } const near = F.horde.drops.find(o => o.still > .1); if (near) { const o = TABLE[near.item.slot][near.item.id]; say(o.name[zh ? 1 : 0] + ' · ' + t('wk.swap')); } }
   // ---- the glass
   const html = (cls, s, tag = 'div') => { const e = document.createElement(tag); e.className = cls; e.innerHTML = s; return e; }; let shown = '';
   function head(F) { const need = F.run.level, B = F.horde.boss, k = `${need}.${F.run.xp}.${F.run.coins}.${B ? Math.ceil(B.hp / B.max * 100) : ''}`; if (k === shown) return; shown = k; top.hidden = false; top.innerHTML = `${esc(t('wk.hall', { s: F.run.stage, h: F.run.hall }))} · <b>${esc(t('wk.level', { n: F.run.level }))}</b><span class="wk-xp"><i style="transform:scaleX(${Math.min(1, F.run.xp / costOf(F.run.level))})"></i></span>${B ? `<em>${esc(BY_ID[B.species].stages[0].name[zh ? 1 : 0])}</em><span class="wk-xp wk-boss"><i style="transform:scaleX(${Math.max(0, B.hp / B.max)})"></i></span>` : ''}`; }
@@ -103,7 +95,7 @@ export function createWicks(X) {
       still = true; const a = await call('hall'); if (!a || gone) return; let end = a.end || null, how = 'left', spent = false;
       if (!end) {
         const T = a.ticket; run = T.run; await fade(1); build(T); fade(0); still = false; sent = null;
-        const got = await hunt.swarm({ setup: setupOf(structuredClone(T)), hunt: a.hunt, kinds: ['wickimp'] }).catch(e => { console.warn('wicks', e); return null; }); if (gone || !got) return; still = true; how = got.how; api.last = { T, how, F: got.F, duel: got.duel }; spent = how === 'left' && got.F.horde.time >= 75;
+        const got = await hunt.swarm({ setup: setupOf(structuredClone(T)), hunt: a.hunt, kinds: [...new Set(['wickimp', T.boss?.id, ...T.waves.flatMap(q => [...q.kinds.map(k => k[0]), ...(q.elite || []).map(e => e.id)])].filter(Boolean))] }).catch(e => { console.warn('wicks', e); return null; }); if (gone || !got) return; still = true; how = got.how; api.last = { T, how, F: got.F, duel: got.duel }; spent = how === 'left' && got.F.horde.time >= 75;
         if (how === 'left' && !spent) return; // out by the pause: the hall waits
         let news = null, slow = setTimeout(() => say(t('wk.wait')), 900); try { news = await (sent || got.duel.finish?.()); } catch (e) { clearTimeout(slow); if (gone || await line_(e) !== 'again') return; await store.do('hello').catch(hush); continue; } clearTimeout(slow); if (gone) return;
         if (news?.won) { const words = [paid(news.got), news.prize && paid(news.prize)].filter(Boolean).join(' · '); if (words) say(words); continue; }

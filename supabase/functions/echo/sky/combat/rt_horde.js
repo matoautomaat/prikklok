@@ -38,6 +38,10 @@
 //   clear  {}  chest { open }  door { i, sign }  the quiet part
 //   phase  { from, phase }  arena { change }  open { from, seconds }  the boss
 // Lasting things the picture reads every frame instead: F.horde.glow (clumps to come), F.gifts.candles, F.horde.drops, F.horde.doors, F.horde.chest.
+// AS IT IS NOW: an elite comes along in waves[].elite and stands up after 6 fallen ones each; T.boss = { id, props } stands in the hall from the start and
+// has e.boss = its species; his fall fells the others. drops: { n, x, y, z, item: { slot, id, q: 1 to 4 }, own: the same with q 0 to 3 }, wax: small ones that
+// heal, chest: { x, y, z, open, q }, doors: [{ i, sign, x, y, z }]. F.wait = { kind: 'level'|'chest', level, cards } while a choice lies open, F.pick(i) takes it,
+// F.door = which door. load, worth(e), border(e, amount) for the hits; graves, pools and edge are M's own.
 // IDS: wickimp wickblister wickcantor wickslag wicktoller wicklamp wickpurse (wickwarden wicktwin wickkite) knell ozmarel vhorrak vesper
 // -----------------------------------------------------------------------------------------------------------------------------
 import { Math } from './rt_exact.js';
@@ -51,12 +55,12 @@ import { enemy } from './rt_threats.js';
 import { rate } from './rt_walk.js';
 import { needOf, storeOf, classOf } from './rt_spells.js';
 import { KINDS, blow, fall, think } from './rt_demons.js';
-import { bossStep } from './rt_demon_boss.js';
+import { bossStep, border, worth } from './rt_demon_boss.js';
 import { better, chestOf, coinsOf, doorsOf, dropOf, onward, wear } from '../echo/rules/wicks_loot.js';
 import { gifts } from './rt_gifts.js';
 
 export const CROWD = {
-  points: [3, 4, 5, 6, 6], far: 2, // attack points at a time in stage 1, 2 ...; how many may strike from far away
+  points: [3, 5, 7, 9, 10], far: 2, // attack points at a time in stage 1, 2 ...; how many may strike from far away
   glow: .8, born: .35, // seconds: the floor glows before a clump stands up; and then it cannot be hit or hit you yet
   clump: [6, 8], near: 5.5, // how many come together, never nearer to you than this
   gap: [.15, .4], // seconds between the beginnings of two small blows, and after a larger one
@@ -77,14 +81,14 @@ export function openHorde(F, T) {
   const kindOf = e => KINDS[e.species], living = () => { let n = 0; for (const e of F.enemies) if (e.hp > 0) n += e.role === 'elite' ? 2 : e.role === 'boss' ? 0 : 1; return n; };
   const ghost = enemy({ id: 'w0', species: 'wickimp', max: 1, hp: 0, dummy: true, ...at }, 0); // whom the bars and the lens may ask for when nobody stands
   const H = F.horde = {
-    ticket: T, stage: T.stage, expect: T.expect, half, at, fury: 0, clear: 0, fallen: 0, alive: 0, left: 0, time: 0, glow: [], drops: [], doors: [], chest: null, ghost,
+    ticket: T, load: T.load, worth: e => worth(F, e), border: (e, amount) => border(F, e, amount), stage: T.stage, expect: T.expect, half, at, fury: 0, clear: 0, fallen: 0, alive: 0, left: 0, time: 0, glow: [], drops: [], wax: [], doors: [], chest: null, ghost,
     // How often something may happen: what is over the limit is dropped, not kept.
     may(what) { const [most, steps] = LIMIT[what], w = Math.floor(F.frame / steps), u = used[what] ||= { w: -1, n: 0 }; if (u.w !== w) { u.w = w; u.n = 0; } return u.n < most && !!++u.n; },
     ask(e, points = 1, heavy = false, far = false) {
       if (e.blow || !(e.hp > 0) || F.t < ready) return false;
       let sum = 0, great = 0, away = 0;
       for (const q of F.enemies) if (q !== e && q.hp > 0 && q.points > 0) { sum += q.points; if (q.great) great++; if (q.afar) away++; }
-      if (!H.fury && sum + points > (CROWD.points[H.stage - 1] ?? 6) || heavy && great || far && away >= CROWD.far) return false;
+      if (!H.fury && sum + points > (CROWD.points[H.stage - 1] ?? 10) || heavy && great || far && away >= CROWD.far) return false;
       e.points = points; e.great = heavy; e.afar = far; ready = F.t + CROWD.gap[points > 1 ? 1 : 0]; return true;
     },
     place(e) {
@@ -100,7 +104,7 @@ export function openHorde(F, T) {
   function stand(q, called = false) {
     const K = KINDS[q.species], small = K.role === 'small', max = called ? 1 : Math.round(q.role ? life[q.role] : small ? life.small * K.life : K.life * (life[K.role] || 1)), y = F.floor(q.x, q.z, at.y);
     const e = enemy({ id: q.id, species: q.species, x: even(q.x), y: Number.isFinite(y) ? y : at.y, z: even(q.z), yaw: even(yawTo(q, F.player)), max, level: H.stage }, 0);
-    Object.assign(e, { demon: true, role: q.role || K.role, props: q.props, index: next % 8, wide: K.r, born: CROWD.born, rest: .2 + .1 * (next % 5), blow: null, points: 0, great: false, afar: false, seat: null, near: dist(q, F.player), chills: 0, open: 0, touch: 0, touch2: 0, bye: 0, called });
+    Object.assign(e, { demon: true, role: q.role || K.role, boss: K.role === 'boss' ? q.species : undefined, props: q.props, index: next % 8, wide: K.r, born: CROWD.born, rest: .2 + .1 * (next % 5), blow: null, points: 0, great: false, afar: false, seat: null, near: dist(q, F.player), chills: 0, open: 0, touch: 0, touch2: 0, bye: 0, called });
     F.enemies.push(e); return e;
   }
   // A clump comes from one side: a heap of six to eight round one place, on the floor, not in a pillar and not on top of you.
@@ -144,25 +148,27 @@ export function openHorde(F, T) {
   // ---- what falls, the chest, the doors: all of it by where you stand, so nothing new has to be recorded
   const free = (x, z) => T.pillars.every(([u, v, s]) => dist({ x: at.x + u, z: at.z + v }, { x, z }) > s + 1.2);
   function loot(e) {
-    run.coins += coinsOf(e.role); const n = ++run.fallen, d = dropOf(run, n, e.role); if (d) { const o = { n, item: d, x: e.x, y: e.y, z: e.z, t: 0, still: 0 }; H.drops.push(o); emit(F, 'drop', o, { item: d, n }); }
+    run.coins += coinsOf(e.role); const n = ++run.fallen, d = dropOf(run, n, e.role); if (!d) ; else if (d.slot === 'wax') H.wax.push({ n, x: e.x, y: e.y, z: e.z, t: 0 }); else { const o = { n, item: { ...d, q: d.q + 1 }, own: d, x: e.x, y: e.y, z: e.z, t: 0, still: 0 }; H.drops.push(o); emit(F, 'drop', o, { item: o.item, n }); }
     if (run.charm?.id === 'bell' && n % 20 === 0) { emit(F, 'ring', F.player, { range: 4, element: 'physical' }); for (const q of F.enemies) if (q.hp > 0 && !(q.born > 0) && dist(q, F.player) < 4) hold(q, q.role === 'elite' || q.role === 'boss' ? .4 : 1); }
   }
   function heal(k) { const h = F.hero, was = h.hp; h.hp = Math.min(h.max, h.hp + Math.max(1, Math.round(h.max * k))); if (h.hp > was) emit(F, 'heal', F.player, { amount: h.hp - was }); }
   function put(item) { wear(run, item.slot, item.id, item.q); refresh(); }
   function spoils() {
     const p = F.player, far = H.clear || run.charm?.id === 'moth' ? 99 : CROWD.pull, slow = Math.abs(p.vx || 0) + Math.abs(p.vz || 0) < .6;
+    const fly = (o, d, speed) => { if (d > .3) { const s = Math.min(d, speed * DT), yaw = yawTo(o, p); o.x += Math.sin(yaw) * s; o.z += Math.cos(yaw) * s; } };
+    for (let i = H.wax.length - 1; i >= 0; i--) { const o = H.wax[i], d = dist(o, p); o.t += DT; if (o.t < .35 || !(F.hero.hp < F.hero.max || H.clear)) continue; if (d < far) fly(o, d, 9); if (d <= CROWD.take) { heal(.06); H.wax.splice(i, 1); } } // a drop of warm wax: a little life
     for (let i = H.drops.length - 1; i >= 0; i--) {
-      const o = H.drops[i], d = dist(o, p), light = o.item.slot === 'wax', want = light ? F.hero.hp < F.hero.max || H.clear : better(run, o.item); o.t += DT; if (o.t < .35) continue;
-      if (want && d < far && d > .3) { const s = Math.min(d, (light ? 9 : 6) * DT), yaw = yawTo(o, p); o.x += Math.sin(yaw) * s; o.z += Math.cos(yaw) * s; }
+      const o = H.drops[i], d = dist(o, p), want = better(run, o.own); o.t += DT; if (o.t < .35) continue;
+      if (want && d < far) fly(o, d, 6);
       if (d > CROWD.take) { o.still = 0; continue; }
-      if (light) { if (!want) continue; heal(.06); } else if (want) put(o.item); else { o.still = slow ? o.still + DT : 0; if (o.still < CROWD.swap) continue; const old = run[o.item.slot]; put(o.item); run.coins += 5 * (old.q + 1); }
+      if (want) put(o.own); else { o.still = slow ? o.still + DT : 0; if (o.still < CROWD.swap) continue; const old = run[o.item.slot]; put(o.own); run.coins += 5 * (old.q + 1); }
       emit(F, 'take', o, { item: o.item, n: o.n }); H.drops.splice(i, 1);
     }
   }
   function quiet() { // the last one has fallen: a chest, and doors
     H.clear = F.t; end = F.t + CROWD.quiet; emit(F, 'clear', F.player); heal(bossy ? .5 : .05); if (run.sign === 'drop') heal(.35); if (run.weapon.id === 'stick' && run.hall > 1) run.sign = 'sword';
     let x = at.x, z = at.z; for (const [u, v] of [[0, 0], [0, 3], [3, 0], [-3, 0], [0, -4], [3, 3]]) if (free(at.x + u, at.z + v)) { x = at.x + u; z = at.z + v; break; }
-    H.chest = { x, y: at.y, z, open: false }; const l = doorsOf(run, F.hero.hp < F.hero.max * .4); H.doors = l.map((sign, i) => ({ i, sign, x: at.x + (l.length === 1 ? 0 : i ? 4.5 : -4.5), y: at.y, z: at.z - half })); emit(F, 'chest', H.chest, { open: false }); for (const d of H.doors) emit(F, 'door', d, { i: d.i, sign: d.sign });
+    H.chest = { x, y: at.y, z, open: false, q: bossy ? 4 : run.sign === 'skull' ? 3 : 2 }; const l = doorsOf(run, F.hero.hp < F.hero.max * .4); H.doors = l.map((sign, i) => ({ i, sign, x: at.x + (l.length === 1 ? 0 : i ? 4.5 : -4.5), y: at.y, z: at.z - half })); emit(F, 'chest', H.chest, { open: false }); for (const d of H.doors) emit(F, 'door', d, { i: d.i, sign: d.sign });
   }
   function walk() {
     const p = F.player, c = H.chest; if (F.wait) return;

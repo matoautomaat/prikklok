@@ -407,11 +407,11 @@ export function createHunt(context) {
     }
   }
   function createBody(e) {
-    const id = e.demon ? 'wickimp' : BY_ID[e.species] ? e.species : 'inkra', stage = e.demon ? 1 : e.stage || e.id === 'echo' && BY_ID[id].wild || 0 /* its Echo is as grown as it is itself, never its young */, mine = !stage && !e.boss && spare?.species === id && spare, B = mine ? spare.B : beasts.make(id, stage);
+    const id = BY_ID[e.species] ? e.species : 'inkra', stage = e.demon ? 1 : e.stage || e.id === 'echo' && BY_ID[id].wild || 0 /* its Echo is as grown as it is itself, never its young */, mine = !stage && !e.boss && spare?.species === id && spare, B = mine ? spare.B : beasts.make(id, stage);
     if (mine) { spare = null; B.root.visible = true; }
     owned.add(B); models.set(e.id, B); w.scene.add(B.root);
     if (e.boss === 'raijin') B.scale(1.75);
-    if (e.demon) { B.scale((BY_ID[e.species].tall || 1.05) / 1.05 * (e.role === 'elite' ? 1.35 : 1)); B.root.visible = true; } // WICKS: the others borrow the imp's body until they have their own
+    if (e.demon) { if (e.role === 'elite') B.scale(1.35); B.root.visible = true; } // WICKS
     if (e.id === 'echo') B.scale(.84).glow(.35);
     return B;
   }
