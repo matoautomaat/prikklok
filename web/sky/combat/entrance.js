@@ -49,7 +49,7 @@ export function createEntrance({ root, zh, C, camera, cam, me, K, audio, setting
   }
   function roar() {
     const { g, B, P } = S, V = voice(), said = V?.roar?.(g.id, 'start', { vol: P.kind === 'honor' ? .7 : 1 });
-    if (said) { V.came?.(g.id); V.under?.(said.words, zh, said.seconds); } else if (!voiced(audio?.tap, P.voice)) K.sound.play('roar', 1, 0, P.rate || .8);
+    V?.came?.(g.id); /* it has roared: the fight begins without a second one */ if (said) V.under?.(said.words, zh, said.seconds); else if (!voiced(audio?.tap, P.voice)) K.sound.play('roar', 1, 0, P.rate || .8);
     K.quake(1); word(K, B, [0, 'wind', P.kind === 'honor' ? .5 : 1]); if (!settings.reduced && P.kind !== 'honor') { lens.ripple(); for (const r of $.rings || []) { lit(r, 0); void r.offsetWidth; lit(r, 1); } }
   }
   function frame(dt) {
