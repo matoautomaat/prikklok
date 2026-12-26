@@ -1,6 +1,6 @@
 // The numbers and words of the spells that came later, all in this one file: it comes with the first picture, so keep it small.
 // How: docs/spells/NEW-SPELL.md.
-// gear: 'shield' (only with a shield) or 'close' (only with a weapon you hit with yourself) · around: a circle with you in the middle ·
+// gear: 'close' (only with a weapon you hit with yourself) · around: a circle with you in the middle ·
 // whole: once paid nothing breaks it off and nothing hurts you, up to tick `free` (combat/spell_scene.js).
 export const MORE = [
   // 47 to 54: combat/rt_does_two.js
@@ -17,9 +17,9 @@ export const MORE = [
     ranks: [['8 m, 4 animals', '8 米，4 只'], ['9 m, 5 animals', '9 米，5 只'], ['10 m, 6 animals', '10 米，6 只'], ['11 m, 8 animals', '11 米，8 只']],
     numbers: { wind: 8, busy: 234, free: 172, breaks: 0, whole: true, around: true, reach: [8, 9, 10, 11], rush: 50, strokes: 8, each: 8, still: 14, power: [15.5, 16.2, 17, 18], last: [44, 48, 52, 58], targets: [4, 5, 6, 8] } },
   { id: 50, class: 'basic', opens: 4, element: 'physical', name: ['Returning Shield', '回旋盾'],
-    text: ['Only with a shield. Throw it flat; it comes back to your hand.', '需要盾牌：平掷而出，再飞回你手中。'],
+    text: ['Throw a shield flat; it comes back to your hand.', '平掷一面盾牌，再飞回你手中。'],
     ranks: [['hits 1 animal', '击中 1 只'], ['bounces to a second', '弹向第 2 只'], ['bounces to a third', '弹向第 3 只'], ['bounces to a fourth', '弹向第 4 只']],
-    numbers: { gear: 'shield', wind: 14, busy: 26, breaks: 0, reach: 10, speed: 17, jump: 5, power: [42, 42, 43, 44], targets: [1, 2, 3, 4], others: .8 } },
+    numbers: { wind: 14, busy: 26, breaks: 0, reach: 10, speed: 17, jump: 5, power: [42, 42, 43, 44], targets: [1, 2, 3, 4], others: .8 } },
   { id: 51, class: 'basic', opens: 4, element: 'wind', name: ['Whirl', '旋身斩'],
     text: ['Only with a close weapon. Spin while you walk and end with a low cut.', '需要近战武器：边走边旋转，以低斩收尾。'],
     ranks: [['2.6 m around, 4 animals', '2.6 米，4 只'], ['2.8 m, 5 animals', '2.8 米，5 只'], ['3 m, 6 animals', '3 米，6 只'], ['3.3 m, 8 animals', '3.3 米，8 只']],

@@ -49,11 +49,12 @@ test('taking everything back asks twice', async () => {
 test('three places for every kind of weapon, and the others stay as they were', async () => {
   const { P, h } = make({ level: 60 }), before = structuredClone(h.skills); P.open({ kind: 'staff' }); assert.equal(P.kind, 'staff'); assert.equal((P.html().match(/data-four=/g) || []).length, PLACES);
   P.tap({ four: '0' }); P.tap({ choose: '37' }); await soon(); assert.equal(setOf(h, 'staff')[0], 37); assert.deepEqual(h.skills, before); assert.equal(h.gear.weapon, 'sword0');
-  P.tap({ kind: 'sword' }); P.tap({ choose: '37' }); await soon(); assert.deepEqual(h.skills, before, 'a sword cannot carry it');
+  const staff = setOf(h, 'staff').slice(); P.tap({ choose: '21' }); await soon(); assert.deepEqual(setOf(h, 'staff'), staff, 'a staff cannot carry it');
+  P.tap({ kind: 'sword' }); P.tap({ four: '0' }); P.tap({ choose: '37' }); await soon(); assert.equal(h.skills[0], 37, 'the spells of a character go with every weapon');
 });
 test('two that change places stay different', () => { assert.deepEqual(put([1, 2, 3], 0, 3), [3, 2, 1]); assert.deepEqual(put([1, 2, 3], 1, 9), [1, 9, 3]); });
 test('the weapon that a skill asks for is one tap away', async () => {
-  const { P, h } = make({ level: 60 }); P.open({ skill: 37 }); assert.match(P.html(), /data-hold="staff"/); P.tap({ do: 'hold', hold: 'staff' }); await soon(); assert.equal(h.gear.weapon, 'staff2'); assert.equal(bestOf(h, 'staff'), 'staff2'); assert.equal(kindsOf(h)[0], 'staff');
+  const { P, h } = make({ level: 60 }); h.gear.weapon = 'staff2'; P.open({ skill: 21 }); assert.match(P.html(), /data-hold="sword"/); P.tap({ do: 'hold', hold: 'sword' }); await soon(); assert.equal(h.gear.weapon, bestOf(h, 'sword')); assert.equal(kindsOf(h)[0], 'sword');
 });
 test('an old service: everything can be seen, nothing can be learned', async () => { const { P, sent } = make({ old: true }); P.open({ gift: 'hand' }); const s = P.html(); assert.match(s, /Opens soon/); P.tap({ do: 'learn' }); await soon(); assert.ok(!sent.some(q => q.tree)); });
 test('arrows walk over the tree', () => { const { P } = make(); P.open({ branch: 'dance' }); assert.equal(P.node, '21'); P.move(1, 0); assert.equal(P.node, '40'); P.move(0, 1); assert.equal(P.node, '41'); P.move(0, -1); P.move(0, -1); assert.equal(P.node, 'root'); });

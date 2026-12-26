@@ -22,9 +22,9 @@ export function createSpells(o) {
       if (!F) { if (!asleep) { kit.start(); for (const s of sets) safe(() => s.it.clear?.()); kit.finish(0); asleep = true; } return; } asleep = false;
       kit.F = F; kit.H = F.hero; kit.p = F.player; kit.dt = dt; kit.age += dt; kit.low = low; kit.reduced = reduced; kit.weapon = weapon; kit.stats = stats; kit.events = events; kit.hidden = F.hero.hidden || 0;
       kit.start(); if (glow?.k > .03) kit.light(PALETTE[glow.el][1], glow.k * (reduced ? .5 : 1)); // LOOK: the light of an ordinary blow on you
-      for (const ev of events) if (ev.type === 'spell') for (const s of sets) if (s.ids.has(ev.skill)) safe(() => s.it.event?.(ev, F));
-      for (const s of sets) safe(() => s.it.step?.(F, dt, F.hero));
-      safe(() => { added.see(events); added.draw(dt); });
+      for (const ev of events) if (ev.type === 'spell') for (const s of sets) if (s.ids.has(ev.skill)) safe(() => { kit.as(ev.skill); s.it.event?.(ev, F); });
+      for (const s of sets) safe(() => { kit.as(s.ids.size === 1 ? [...s.ids][0] : 0); s.it.step?.(F, dt, F.hero); }); // a file with more than one spell says itself which: kit.as(id)
+      kit.as(0); safe(() => { added.see(events); added.draw(dt); });
       kit.finish(dt);
     },
     warm: () => kit.warm(), /* SCREEN */ waiting: look => kit.waiting(look),

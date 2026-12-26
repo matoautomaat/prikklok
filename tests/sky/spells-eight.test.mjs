@@ -46,9 +46,10 @@ test('a wall stops them all: who stands behind it feels nothing', () => {
 test('49 and 54 never carry you over an edge', () => {
   for (const id of [49, 54]) { const F = world({ id, floor: (x, z) => z > 1.2 ? NaN : 0 }); play(F, id, 300); assert.ok(F.player.z <= 1.3, id + ' z ' + F.player.z); assert.ok(Number.isFinite(F.player.y)); }
 });
-test('50 needs a shield, bounces with your rank and comes back; 51 and 52 need a weapon you hit with yourself', () => {
+test('50 needs no shield, bounces with your rank and comes back; 51 and 52 need a weapon you hit with yourself', () => {
   for (const rank of [1, 4]) { const F = world({ id: 50, rank }), all = play(F, 50, 300); assert.equal(told(all, 50, 'pulse').length, Math.min(3, SPELLS[50].targets[rank - 1])); assert.equal(told(all, 50, 'land').length, 1); assert.equal(F.hero.thrown, false); }
-  for (const [id, stats] of [[50, { shield: false }], [51, { family: 'staff' }], [51, { family: 'bow' }], [52, { family: 'book' }]]) { const F = world({ id, stats }), all = play(F, id, 30); assert.ok(!all.some(e => e.type === 'cast'), id + JSON.stringify(stats)); assert.equal(F.hero.charge[id], 99); }
+  for (const [id, stats] of [[51, { family: 'staff' }], [51, { family: 'bow' }], [52, { family: 'book' }]]) { const F = world({ id, stats }), all = play(F, id, 30); assert.ok(!all.some(e => e.type === 'cast'), id + JSON.stringify(stats)); assert.equal(F.hero.charge[id], 99); }
+  assert.ok(play(world({ id: 50, stats: { shield: false } }), 50, 30).some(e => e.type === 'cast'), 'it is made of light: everybody throws it');
 });
 test('51 lets you walk on while you turn', () => { const F = world({ id: 51, at: [[0, 9]] }); play(F, 51, 90, () => {}, { x: 1, z: 0 }); const G = world({ id: 47, at: [[0, 3]] }); play(G, 47, 90, () => {}, { x: 1, z: 0 }); assert.equal(paceOfAction(F) > .5, true); assert.equal(paceOfAction(G) < .1, true); });
 const paceOfAction = F => F.hero.action?.pace ?? 1;
