@@ -56,7 +56,7 @@ export function makeCourse({ level = 2 } = {}) {
   [['dumpling', 11, 37], ['shard', 28, 15.4], ['crystal', -35, -7], ['dumpling', -47, 0], ['crystal', 40, -11]].forEach(([kind, x, z], i) => C.finds.push({ id: 'sk_f' + (i + 1), area: 'camp', kind, x, y: at(x, z) + .05, z }));
 
   // ---- Skerrok. notice, begins: metres at which it opens its eyes, and at which it comes (combat/lair.js)
-  C.guards.push({ id: 'skerrok', giant: true, x: DEN.x, y: 0, z: DEN.z, yaw: atan2(STAND.x - DEN.x, STAND.z - DEN.z), stand: { ...STAND, yaw: atan2(DEN.x - STAND.x, DEN.z - STAND.z) }, r: DEN.r, name: ['Skerrok', '礁古蜥'], team: [['skerrok', 28]], notice: 15, begins: 10.5 });
+  C.guards.push({ id: 'skerrok', giant: true, x: DEN.x, y: 0, z: DEN.z, yaw: atan2(STAND.x - DEN.x, STAND.z - DEN.z), stand: { ...STAND, yaw: atan2(DEN.x - STAND.x, DEN.z - STAND.z) }, r: DEN.r, name: ['Skerrok', '礁古蜥'], team: [['skerrok', 28]], notice: 12.5, begins: 9 });
   K.seal({ finish: { x: 0, y: 1e9, z: -500 }, sea: () => -45, wide: 200, zones: [{ key: 'skerry', z1: 200, z0: -200 }] });
   return C;
 }
