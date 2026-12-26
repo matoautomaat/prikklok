@@ -9,5 +9,5 @@ export const SHORT = {
   57: ['A lava hound burns a line', '熔岩猎犬喷出火线'],
   58: ['A storm dragon strikes all', '雷龙一击，劈中众敌'], 59: ['A truck stands up and fights', '货车变身，并肩作战'],
   8: ['Burning rocks fall from above', '燃烧的陨石从天而降'], 53: ['A huge blue beam of light', '巨大的蓝色光束'], 55: ['Three mirror copies fight along', '三个镜中分身与你同战'], 47: ['Lift all, throw them down', '托起众敌，重重摔下'], 40: ['Become a mighty bear', '化身巨熊'],
-  37: ['Swords of light fall together', '光剑齐落'], 48: ['A sea dragon flies through all', '海龙贯穿众敌'], 49: ['Eight cuts in one blink', '一瞬八斩'],
+  37: ['Swords of light fall together', '光剑齐落'], 48: ['A sea dragon flies through all', '海龙贯穿众敌'], 49: ['Eight cuts in one blink', '一瞬八斩'], 60: ['Eight burning lines snap', '八道炽线，逐一绷断'],
 };

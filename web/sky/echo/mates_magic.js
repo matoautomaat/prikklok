@@ -12,8 +12,8 @@ import { SKILLS } from '../combat/rt_skills.js';
 import { inkOf } from '../combat/own_colour.js';
 import { SPELLS } from './rules/spells.js';
 
-export const MOST = 5, LIFE = { throw: 260, burst: 520, ring: 620, fall: 420, gust: 380, bolt: 900, crown: 760, petals: 620 }; // spells of one friend at once; ms each shape stays
-const FORM = { 58: 'bolt', 1: 'beam', 43: 'beam', 8: 'fall', 9: 'ring', 45: 'fall', 37: 'fall', 38: 'throw', 41: 'throw', 42: 'throw', 21: 'gust', 29: 'ring', 25: 'ring', 39: 'ring', 44: 'ring', 46: 'ring', 23: 'ring', 40: 'ring', 56: 'ring' }; // everything else: a throw when it goes somewhere, a ring when it stays with him
+export const MOST = 5, LIFE = { throw: 260, burst: 520, ring: 620, fall: 420, gust: 380, bolt: 900, crown: 760, petals: 620, wire: 1900 }; // spells of one friend at once; ms each shape stays
+const FORM = { 58: 'bolt', 60: 'ring', 1: 'beam', 43: 'beam', 8: 'fall', 9: 'ring', 45: 'fall', 37: 'fall', 38: 'throw', 41: 'throw', 42: 'throw', 21: 'gust', 29: 'ring', 25: 'ring', 39: 'ring', 44: 'ring', 46: 'ring', 23: 'ring', 40: 'ring', 56: 'ring' }; // everything else: a throw when it goes somewhere, a ring when it stays with him
 const TINT = { ...INK, light: 0xffefad }, WHITE = 0xf6fffb, { sin, cos, max, min, PI, hypot } = Math, a = new Vector3(), b = new Vector3(), c = new Vector3(), up = new Vector3();
 // whose spell it is: his own colour (combat/own_colour.js), else that of the element
 const inkFor = (S, id, element) => (id ? inkOf(S.who, id) : null) ?? tintOf(element ?? elementOf(id));
@@ -25,6 +25,7 @@ export function createMagic(ink) {
     if (e.type === 'spell') {
       if (e.skill === 39 && e.stage === 'peak') return; // LOOK: his wall of flame stands already
       const col = inkFor(S, e.skill), size = 0.75 + 0.2 * e.rank, far = hypot(e.x - from.x, e.z - from.z); if (far > 45) return; const form = formOf(e.skill, far); if (e.skill === 39 && e.stage === 'start') { const l = SPELLS[39].reach; put(S, 'crown', now, col, l[max(0, min(l.length, e.rank || 1) - 1)], from, e, e.yaw); return; } if (e.skill === 38 && (e.stage === 'peak' || e.stage === 'land')) { put(S, 'petals', now, col, size * 1.5, from, e, e.yaw); return; } if (form === 'bolt') { if (e.stage === 'peak') put(S, form, now, col, 1, from, e, e.yaw); return; } // never a stroke right across the island, whatever came in
+      if (e.skill === 60 && e.stage !== 'start') { if (e.stage === 'pulse') put(S, 'wire', now, col, size, from, { x: e.x, y: e.y + 0.7, z: e.z }, (e.yaw || 0) + 0.7 + S.spells.length * 2.4); if (e.stage === 'peak') { for (const q of S.spells) if (q.form === 'wire') q.at = Math.min(q.at, now - LIFE.wire * 0.88); put(S, 'burst', now, col, size * 1.25, from, e, e.yaw); } return; } // his hot lines hang until his blade is home
       if (e.stage === 'start' && form !== 'beam') put(S, form, now, col, size, from, e, e.yaw); else if (e.stage === 'peak' || e.stage === 'land') { if (form !== 'beam') put(S, form === 'ring' ? 'ring' : 'burst', now, col, size * 1.25, from, e, e.yaw); }
       else if (e.stage === 'pulse' && form !== 'beam') put(S, 'ring', now, col, size * 0.8, from, e, e.yaw); else if (e.stage === 'break') put(S, 'burst', now, WHITE, size * 0.7, from, e, e.yaw);
     } else if (e.type === 'hit' && e.foe) put(S, 'burst', now, inkFor(S, e.combo ? 0 : e.skill, e.element), e.tier === 'light' ? 0.5 : e.crit ? 1 : 0.75, from, { x: e.foe.x, y: e.foe.y + 0.6 + (e.foe.lift || 0), z: e.foe.z });
@@ -41,8 +42,13 @@ export function createMagic(ink) {
     b.set(q.x, q.y, q.z); for (let i = 0; i < n; i++) { const t = i / n * PI * 2 + (wall ? 0 : q.yaw), h = tall * (0.66 + 0.34 * sin(q.at * 0.02 + u * 26 + i * 2.3)); a.set(b.x + sin(t) * R, b.y + 0.04, b.z + cos(t) * R); c.set(b.x + sin(t) * (R + lean), b.y + h, b.z + cos(t) * (R + lean)); ink.stroke(a, c, (wall ? q.size * 0.36 : 0.34 * q.size) * f, q.col, 0.8 * f * k, 0.12); if (!low || i % 2) { c.lerp(a, 0.4); ink.stroke(a, c, (wall ? 0.3 : 0.12) * f, 0xffd060, 0.9 * f * k, 0.12); } }
     ink.loop(b, 0.06, R + 0.05, 0.2 * f + 0.03, q.col, 0.8 * f * k); if (wall) ink.loop(b, 0.08, R * 0.62, 0.06, 0xfff0b0, 0.6 * f * k, u * 2);
   }
+  // HOT LINES (60): one bent stroke of molten light through the place, drawn, then hanging; at the end it goes white and whips apart
+  function wire(q, u, k, low) {
+    const n = low ? 6 : 9, seen = min(1, u * 14), snap = max(0, (u - 0.88) / 0.12), X = sin(q.yaw), Z = cos(q.yaw), s = q.yaw * 5 % 2 > 1 ? 1 : -1, at = (i, out) => { const v = i / n * 2 - 1, w = v * v; return out.set(q.x + X * v * (2.6 + 1.6 * snap) - Z * s * w * (1.1 + snap), q.y + w * 0.75 * s + 0.35 * v + snap * w, q.z + Z * v * (2.6 + 1.6 * snap) + X * s * w * (1.1 + snap)); }, f = (1 - snap) * k;
+    for (let i = 0; i < n * seen; i++) { if (snap && Math.abs(i / n - 0.45) < snap * 0.4) continue; at(i, a); at(i + 1, c); ink.stroke(a, c, 0.16, q.col, 0.85 * f, 1); ink.stroke(a, c, 0.06, snap || u < 0.12 ? WHITE : 0xffc060, f, 1); }
+  }
   function one(q, u, k, low) { // u: 0 at its beginning, 1 when it is over; k: how strong
-    a.set(q.ax, q.ay, q.az); b.set(q.x, q.y, q.z); const f = 1 - u; if (q.form === 'bolt') { storm(q, u, k); return; } if (q.form === 'crown' || q.form === 'petals') { flames(q, u, k, low); return; }
+    a.set(q.ax, q.ay, q.az); b.set(q.x, q.y, q.z); const f = 1 - u; if (q.form === 'bolt') { storm(q, u, k); return; } if (q.form === 'wire') { wire(q, u, k, low); return; } if (q.form === 'crown' || q.form === 'petals') { flames(q, u, k, low); return; }
     if (q.form === 'throw') { const v = min(1, u * 1.15); b.y += 0.5; c.lerpVectors(a, b, v); up.lerpVectors(a, b, max(0, v - 0.28)); ink.stroke(up, c, 0.2 * q.size, q.col, 0.75 * k, 1); ink.stroke(up, c, 0.07 * q.size, WHITE, 0.9 * k, 1); }
     else if (q.form === 'fall') { const v = min(1, u * 1.1); c.set(b.x + 1.2 * (1 - v), b.y + 7 * (1 - v), b.z); up.set(b.x + 1.2 * min(1, 1.35 - v), b.y + 7 * min(1, 1.35 - v), b.z); ink.stroke(c, up, 0.5 * q.size, q.col, 0.7 * k, 0.1); ink.stroke(c, up, 0.17 * q.size, WHITE, 0.85 * k, 0.1); ink.loop(b, 0.06, q.size * (0.5 + 0.7 * v), 0.12, q.col, 0.6 * k * v); }
     else if (q.form === 'ring') { const R = q.size * (0.5 + 1.9 * u ** 0.6); ink.loop(b, 0.08, R, 0.28 * f + 0.04, q.col, 0.85 * f * k); if (!low) ink.loop(b, 0.12, R * 0.82, 0.07, WHITE, 0.7 * f * k, u * 2, 4.4); }
