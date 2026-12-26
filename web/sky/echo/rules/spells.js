@@ -67,7 +67,7 @@ export const CHARGE = { basic: { need: 26, store: 3, start: 1 }, medium: { need:
 // FORCE: what a blow counts for, times the power in the tables: a cut of your weapon, and a spell of each class. claws: the cuts of the bear (40), its whole force.
 // crowd, soon: in the Hundred Wicks, where hundreds come at you, a cut keeps nearly all it had and a spell fills so much sooner.
 // tests/sky/tools/spell-force.mjs measures it: six or seven tenths of what you do comes from spells.
-export const FORCE = { cut: .6, crowd: .9, soon: 1.6, claws: 1.7, basic: 2.4, medium: 3.3, ultimate: 5 };
+export const FORCE = { cut: .6, crowd: .9, soon: 1.6, claws: 1.7, basic: 2.4, medium: 3.3, ultimate: 5.6 };
 export const forceOf = id => (SPELLS[id] ? FORCE[classOf(id)] : 1);
 // up: what you improved about this one spell, { need: times (.8 fills faster), store: uses that can wait }. It stands in stats.up[id]; without it: as above
 export const needOf = (id, cdr = 0, up = null) => Math.round((SPELLS[id]?.need ?? CHARGE[classOf(id)].need) * (up?.need ?? 1) * (1 - Math.min(.4, cdr) / 2) * 10) / 10;

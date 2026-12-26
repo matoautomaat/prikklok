@@ -16,6 +16,7 @@ import { newRunner, floorAt } from '../../web/sky/sim.js';
 import { moor } from '../../web/sky/places/wharf.js';
 import { GIANT } from '../../web/sky/echo/rules/giants.js';
 import { ACTS } from '../../web/sky/combat/rt_peril.js';
+import { LIFE } from '../../web/sky/combat/rt_rhythm.js';
 import { lairSpot, placeOpen } from '../../web/sky/combat/profile_open.js';
 import { fightPath } from '../../web/sky/combat/profile_path.js';
 import { beginCombat, beginOpen } from '../../web/sky/combat/profile_record.js';
@@ -111,7 +112,7 @@ test('a giant in its lair: every harder rule of its own is on, and the rules of 
     const s = placeOpen(C, { animals: [lead], stats, land }, { at: T0, start: { x: g.stand.x, y: g.stand.y, z: g.stand.z, yaw: 0 }, animals: [{ id: g.id, ...lairSpot(g) }] });
     const { F } = fightPath(C, { version: HUNT_VERSION, map: C.seed, seed: 7, stats, companions: [], ...s }), e = F.primary; n++;
     assert.equal(e.life, undefined, g.id); assert.equal(keen(F, e), null); for (const p of [1, 2, 3]) assert.equal(weightOf(F, { ...e, phase: p }), Array.isArray(k) ? k[p - 1] : k, g.id);
-    const small = enemy({ ...lead, life: 1 }, 0).max; assert.ok(Math.abs(e.max / small - (A?.life || 1)) < .01, `${g.id}: ${e.max} of ${small}`); if (A) { assert.equal(!!e.yard, !!A.yard, g.id); assert.ok(stepsOf(F) > stepsOf({ primary: { ...e, life: 1 } }), g.id + ' may last long'); }
+    const small = enemy({ ...lead, life: 1 }, 0).max; assert.ok(Math.abs(e.max / small - (A?.life || 1) * (LIFE[g.id] || 1)) < .01, `${g.id}: ${e.max} of ${small}`); if (A) { assert.equal(!!e.yard, !!A.yard, g.id); assert.ok(stepsOf(F) > stepsOf({ primary: { ...e, life: 1 } }), g.id + ' may last long'); }
   } }
   assert.ok(n >= 7, n + ' giants');
 });
