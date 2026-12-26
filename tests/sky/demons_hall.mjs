@@ -22,7 +22,7 @@ export function hall(list, { seed = 1, half = 12, expect = 100, at = { x: 0, y: 
       for (const e of [...F.enemies]) {
         if (!(e.hp > 0)) { if (!e.down) { e.down = true; fall(F, e); } continue; }
         tickStatuses(F, e); if (!(e.hp > 0)) continue; e.near = dist(e, F.player); e.sees = true; e.rest -= DT;
-        if (e.boss) { bossStep(F, e); continue; } if (e.stun > 0) { if (e.blow) blow(F, e); continue; }
+        if (e.boss) { e.near = dist(e, F.player); bossStep(F, e); continue; } if (e.stun > 0) { if (e.blow) blow(F, e); continue; }
         if (e.blow) blow(F, e); else { const r = turn(yawTo(e, F.player) - e.yaw); e.yaw += Math.max(-.12, Math.min(.12, r)); think(F, e); }
       }
       for (const e of F.enemies) e.helper = false; apart(F); for (const e of F.enemies) e.helper = true; F.seen.push(...F.events.map(v => ({ ...v, t: F.t })));

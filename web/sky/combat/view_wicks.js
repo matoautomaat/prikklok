@@ -5,18 +5,22 @@
 import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
 import { FLAT, SPRITE } from '../echo/wicks/light.js';
 import { INK } from './view_ink.js';
+import { BY_ID } from '../echo/rules/species.js';
 
+const demon = e => !!BY_ID[e?.species]?.demon;
 const { sin, cos, PI, min, max, random, hypot } = Math, TAU = PI * 2;
 // where it glows, at rest, in the measures of its pack: [bone, x, y, z]; both eyes are mirrored. wax: what is left of it.
 export const FACES = {
   wickimp: { bone: 'head', eye: [.04, .79, .22], size: .034, tilt: .42, color: '#ff5a14', flame: [0, .86, .165, .085], wax: '#4a3a40', shadow: .42 },
+  knell: { bone: 'head', eye: [.155, 3.8, .35], size: .1, tilt: .35, color: '#ff4a10', wax: '#3a2a28', shadow: 1.7 },
+  wicktoller: { bone: 'head', eye: [.107, 2.39, .21], size: .085, tilt: .35, color: '#ff4a10', wax: '#3a2a28', shadow: 1 },
 };
-const SAME = { wickblister: 'wickimp', wickpurse: 'wickimp', wicktwin: 'wickimp' }, NONE = { shadow: .5, wax: '#4a3a40' };
+const SAME = { wickblister: 'wickimp', wickpurse: 'wickimp', wicktwin: 'wickimp', wickwarden: 'wicktoller' }, NONE = { shadow: .5, wax: '#4a3a40' };
 export const faceOf = id => FACES[id] || FACES[SAME[id]] || NONE;
 const DROPS = 90, STAINS = 14, GOING = .62;
 
-export function createWicks({ hall, beast, floor = () => 0, camera, audio = null, ink = null }) {
-  const { sprites, flats } = hall, v = new T.Vector3(), m = new T.Matrix4(), drops = Array.from({ length: DROPS }, () => ({ left: 0 })), stains = [], births = [], rings = [], gone = new Map(); let age = 0, next = 0, prev = null, few = false;
+export function createWicks({ hall, beast, floor = () => 0, camera, cam = null, audio = null, ink = null }) {
+  const { sprites, flats } = hall, v = new T.Vector3(), m = new T.Matrix4(), drops = Array.from({ length: DROPS }, () => ({ left: 0 })), stains = [], births = [], rings = [], gone = new Map(); let age = 0, next = 0, prev = null, few = false, calm = false, white = null; const chimes = [], shine = new Map();
   const voice = null;
   const ground = p => { const y = floor(p.x, p.z, p.y || 0); return Number.isFinite(y) ? y : p.y || 0; };
   // a place of the resting body, where it is now
@@ -32,20 +36,28 @@ export function createWicks({ hall, beast, floor = () => 0, camera, audio = null
   function cue(e) {
     switch (e.type) {
       case 'arrive': for (const q of e.list) births.push({ x: q.x, z: q.z, y: ground(q), t: 0, time: e.time || .8, r: q.id === 'wickimp' ? .75 : 1.15 }); voice?.arrive(e); return true;
-      case 'death': if (!e.to?.species?.startsWith?.('wick')) return false; if (!gone.has(e.to)) { gone.set(e.to, 0); pop(e.to, e.from || prev?.player); beast(e.to)?.do('faint'); voice?.pop(e); } return true;
+      case 'death': if (!demon(e.to)) return false; if (!gone.has(e.to)) { gone.set(e.to, 0); pop(e.to, e.from || prev?.player, e.to.boss ? 2.4 : 1); beast(e.to)?.do('faint'); voice?.pop(e); } return true;
       case 'burst': rings.push({ x: e.x, z: e.z, y: ground(e), t: 0, range: e.range, color: INK[e.element] || '#ff7a1e', life: .32, full: true }); voice?.burst?.(e); return true;
+      case 'bell': { const B = e.from && beast(e.to), b = B?.body?.form.rig.by.x_bell; if (b !== undefined && B?.body) { const p = B.body.mesh.localToWorld(v.fromArray(B.body.move.gp, b * 3)); chimes.push({ x: p.x, y: p.y, z: p.z, t: 0, r: e.loud ? 5 : 2.4 }); } voice?.bell(e); if (e.loud) shake(.32); return true; }
+      case 'phase': { const B = beast(e.to); white = { B, t: 0 }; shake(.45); for (let i = 0; i < 26; i++) { const a = random() * TAU, q = 2 + random() * 5, d = drop(e.x, ground(e) + 1 + random() * 2.5, e.z, sin(a) * q, 2 + random() * 5, cos(a) * q, .06 + random() * .1, i % 3 ? '#3a2a28' : '#ffb050', 1.2); d.hot = !(i % 3); d.base = ground(e); } B?.do('call'); voice?.phase(e); return true; }
+      case 'arena': hall.fell?.(e.change); if (e.change === 'pillar') for (let i = 0; i < 22; i++) { const a = random() * TAU, q = 1 + random() * 4, d = drop(e.x, ground(e) + random() * 4, e.z, sin(a) * q, random() * 4, cos(a) * q, .08 + random() * .16, '#2c2838', 1.6); d.base = ground(e); } voice?.arena(e); return true;
+      case 'roar': beast(e.to)?.do('call'); shake(.3); voice?.roar(e); return true;
+      case 'open': shine.set(e.to, e.seconds); voice?.open?.(e); return true;
       case 'ring': rings.push({ x: e.x, z: e.z, y: ground(e), t: 0, range: e.range, color: INK[e.element] || '#ff9a3c', life: .45 }); return true;
     }
     return false;
   }
-  const busy = e => gone.has(e) && gone.get(e) < GOING;
+  const long = e => e.boss ? 2.6 : GOING, busy = e => gone.has(e) && gone.get(e) < long(e), shake = k => { if (cam?.shake && !calm) cam.dipV -= k * 3; }; // the camera's own spring (camera.js: kick); cam.shake is the player's setting, not a function
   function draw(F, dt, { low = false, reduced = false } = {}) {
-    age += dt; few = low; if (F !== prev) { prev = F; births.length = stains.length = rings.length = 0; gone.clear(); for (const d of drops) d.left = 0; } if (!F) return;
+    calm = reduced;
+    age += dt; few = low; if (F !== prev) { prev = F; births.length = stains.length = rings.length = chimes.length = 0; white = null; shine.clear(); gone.clear(); for (const d of drops) d.left = 0; } if (!F) return;
     for (let i = births.length - 1; i >= 0; i--) { const b = births[i]; b.t += dt; const u = b.t / b.time; if (u > 1.7) { births.splice(i, 1); continue; } const k = u < 1 ? 1 - (1 - u) ** 3 : max(0, 1 - (u - 1) / .7); flats.put(FLAT.birth, b.x, b.y, b.z, b.r * 1.35, '#ff6a1e', min(1, k * 1.1), min(1, .25 + .75 * k)); if (u < 1 && !low) sprites.put(SPRITE.soft, b.x, b.y + .15, b.z, .8 * k, '#ff6a1e', .3 * k); }
     for (let i = stains.length - 1; i >= 0; i--) { const s = stains[i]; s.t += dt; if (s.t > 3.2) { stains.splice(i, 1); continue; } flats.put(FLAT.stain, s.x, s.y, s.z, s.r, s.color, min(1, (3.2 - s.t) * 1.6), min(1, .35 + s.t * 5)); }
     for (let i = rings.length - 1; i >= 0; i--) { const r = rings[i]; r.t += dt; const u = r.t / r.life; if (u > 1) { rings.splice(i, 1); continue; } flats.put(FLAT.pool, r.x, r.y, r.z, r.range * (1 - (1 - u) ** 3), r.color, (1 - u) * .8); if (r.full) sprites.put(SPRITE.soft, r.x, r.y + .6, r.z, r.range * .8 * (1 - u), r.color, 1 - u); }
+    for (const s of F.warnings) if (s.gaps) { const y = ground(s), first = !F.warnings.some(o => o.gaps && o.at < s.at); // the bell's rings: the floor shows the free slices from the first moment; the second ring waits, paler
+      if (!s.started) flats.put(FLAT.knell, s.x, y, s.z, s.far, '#ff3a14', first ? 1 : .34, -max(.05, s.progress), s.gaps[0]); else flats.put(FLAT.knell, s.x, y, s.z, s.range, '#ff5a1e', 1, s.inner / s.range, s.gaps[0]); }
     for (const p of F.horde?.pools || []) flats.put(FLAT.pool, p.x, ground(p), p.z, p.range, INK[p.element] || '#ff7a1e', min(1, (p.left ?? 1) * 2));
-    for (const [e, t] of gone) { if (t > GOING + 1) { gone.delete(e); continue; } gone.set(e, t + dt); const B = beast(e); if (B) B.fade(1 - max(0, (t - GOING * .55) / (GOING * .45))); }
+    for (const [e, t] of gone) { if (t > long(e) + 1) { gone.delete(e); continue; } gone.set(e, t + dt); const B = beast(e); if (B) B.fade(1 - max(0, (t - long(e) * .7) / (long(e) * .3))); }
     for (const e of F.enemies) {
       const B = beast(e); if (!B?.body || !B.root.visible) continue; const f = faceOf(e.species), dead = !(e.hp > 0), k = dead ? max(0, 1 - (gone.get(e) ?? 1) / .4) : 1, p = B.root.position, up = e.lift || 0, big = B.size / 1.1;
       if (!(e.born > 0)) flats.put(FLAT.shadow, p.x, ground(p), p.z, (f.shadow || .5) * big * 1.5 * (1 - min(.5, up * .2)), '#000', .62 * k);
@@ -54,6 +66,9 @@ export function createWicks({ hall, beast, floor = () => 0, camera, audio = null
       for (const q of [-1, 1]) { const at = spot(B, f.bone, s[0] * q, s[1], s[2]); if (at) sprites.put(SPRITE.eye, at.x, at.y, at.z, f.size * big * hot * far, f.color, k * shut, q * f.tilt * (B.facing ?? 1)); }
       if (f.flame && !dead) { const at = spot(B, f.bone, f.flame[0], f.flame[1], f.flame[2]); if (at) sprites.put(SPRITE.flame, at.x, at.y, at.z, f.flame[3] * big * (1 + (hot - 1) * .8), f.color, .95 * shut); }
     }
+    for (let i = chimes.length - 1; i >= 0; i--) { const q = chimes[i]; q.t += dt; const u = q.t / .5; if (u > 1) { chimes.splice(i, 1); continue; } sprites.put(SPRITE.star, q.x, q.y, q.z, q.r * (.3 + .7 * u), '#ffd28a', (1 - u) * 1.3); sprites.put(SPRITE.soft, q.x, q.y, q.z, q.r * .5, '#ffb050', (1 - u) * .8); }
+    for (const [e, left] of shine) { if (left <= 0 || !(e.hp > 0)) { shine.delete(e); continue; } shine.set(e, left - dt); const B = beast(e), b = B?.body?.form.rig.by, i = b?.x_bell ?? b?.chest; if (i === undefined) continue; const p = B.body.mesh.localToWorld(v.fromArray(B.body.move.gp, i * 3)); sprites.put(SPRITE.star, p.x, p.y - .2, p.z, 1.1 + .22 * sin(age * 6), '#fff0b0', .9); sprites.put(SPRITE.soft, p.x, p.y - .2, p.z, 1.3, '#ffd070', .45); } // open: strike now
+    if (white?.B?.body) { white.t += dt; const k = white.t < 2.2 ? (reduced ? .25 : .5 + .3 * cos(white.t * 9)) * min(1, (2.2 - white.t) * 3) : 0; white.B.body.mat.eb.ebFlash.value.set(1, .93, .82, k); white.B.white = k; if (!k) white = null; } // it changes: nothing hurts it now
     for (const d of drops) { if (!(d.left > 0)) continue; d.left -= dt; d.vy -= 11 * dt; d.x += d.vx * dt; d.y += d.vy * dt; d.z += d.vz * dt; if (d.y < d.base + d.size * .4) { d.y = d.base + d.size * .4; d.vx = d.vz = d.vy = 0; } sprites.put(d.hot ? SPRITE.soft : SPRITE.wax, d.x, d.y, d.z, d.size * (d.hot ? 2 : 1) * min(1, d.left * 4), d.color, 1); }
   }
   return { cue, draw, busy, spot, mine: e => gone.has(e), dispose() { gone.clear(); } };

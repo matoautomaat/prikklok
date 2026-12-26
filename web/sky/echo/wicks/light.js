@@ -5,24 +5,24 @@
 //   const N = createNight(w, layer)       N.set(theme, lamps) N.on() N.off()
 import * as THREE from '../../../vendor/three-0.188.0/three-wok.min.js';
 
-export const SPRITE = { soft: 0, flame: 1, eye: 2, wax: 3, star: 4, column: 5 }, FLAT = { shadow: 0, birth: 1, pool: 2, stain: 3, light: 4 };
+export const SPRITE = { soft: 0, flame: 1, eye: 2, wax: 3, star: 4, column: 5 }, FLAT = { shadow: 0, birth: 1, pool: 2, stain: 3, light: 4, knell: 5 };
 const colors = new Map(), rgb = c => { let v = colors.get(c); if (!v) colors.set(c, v = new THREE.Color(c)); return v; };
 
 function batch(scene, max, order, vertexShader, fragmentShader, name) {
   const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
-  const at = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4), ink = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4), how = new THREE.InstancedBufferAttribute(new Float32Array(max * 2), 2); for (const [k, a] of [['iAt', at], ['iInk', ink], ['iHow', how]]) { a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); }
+  const at = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4), ink = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4), how = new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3); for (const [k, a] of [['iAt', at], ['iInk', ink], ['iHow', how]]) { a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); }
   const uniforms = { time: { value: 0 } }, mat = new THREE.ShaderMaterial({ uniforms, vertexShader, fragmentShader, transparent: true, depthWrite: false, toneMapped: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
   const mesh = new THREE.Mesh(g, mat); mesh.name = name; mesh.frustumCulled = false; mesh.renderOrder = order; mesh.userData.first = true; mesh.visible = false; g.instanceCount = 0; scene.add(mesh); let n = 0;
   return {
     mesh, get count() { return n; }, start(t) { n = 0; uniforms.time.value = t % 1000; },
-    put(kind, x, y, z, size, color, k = 1, more = 0) { if (n >= max || !(k > 0) || !(size > 0)) return; const c = rgb(color); at.setXYZW(n, x, y, z, size); ink.setXYZW(n, c.r, c.g, c.b, k); how.setXY(n, kind, more); n++; },
+    put(kind, x, y, z, size, color, k = 1, more = 0, way = 0) { if (n >= max || !(k > 0) || !(size > 0)) return; const c = rgb(color); at.setXYZW(n, x, y, z, size); ink.setXYZW(n, c.r, c.g, c.b, k); how.setXYZ(n, kind, more, way); n++; },
     finish() { g.instanceCount = n; mesh.visible = n > 0; if (n) for (const a of [at, ink, how]) { a.clearUpdateRanges(); a.addUpdateRange(0, n * a.itemSize); a.needsUpdate = true; } },
     dispose() { mesh.removeFromParent(); g.dispose(); mat.dispose(); },
   };
 }
 
 export const createSprites = (scene, max = 220) => batch(scene, max, 8, `
-attribute vec4 iAt, iInk; attribute vec2 iHow; uniform float time; varying vec2 v; varying vec4 ink; varying float kind, own, turn;
+attribute vec4 iAt, iInk; attribute vec3 iHow; uniform float time; varying vec2 v; varying vec4 ink; varying float kind, own, turn;
 void main() {
   kind = iHow.x; turn = iHow.y; ink = iInk; own = fract( dot( iAt.xz, vec2( 12.98, 78.23 ) ) ); vec2 q = position.xy; vec4 p = modelViewMatrix * vec4( iAt.xyz, 1.0 );
   if ( kind > 4.5 ) { v = q; vec4 u = modelViewMatrix * vec4( iAt.xyz + vec3( 0.0, ( q.y * 0.5 + 0.5 ) * iAt.w * 5.0, 0.0 ), 1.0 ); u.x += q.x * iAt.w; gl_Position = projectionMatrix * u; return; } // a column of light stands upright
@@ -48,9 +48,9 @@ void main() {
 }`, 'wick-sprites');
 
 export const createFlats = (scene, max = 80) => batch(scene, max, 1, `
-attribute vec4 iAt, iInk; attribute vec2 iHow; varying vec2 v; varying vec4 ink; varying float kind, own, grown, size;
-void main() { kind = iHow.x; grown = iHow.y; ink = iInk; size = iAt.w; own = fract( dot( iAt.xz, vec2( 0.913, 0.377 ) ) ); v = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4( iAt.x + position.x * iAt.w, iAt.y + 0.012 + iHow.x * 0.003, iAt.z - position.y * iAt.w, 1.0 ); }`, `
-uniform float time; varying vec2 v; varying vec4 ink; varying float kind, own, grown, size;
+attribute vec4 iAt, iInk; attribute vec3 iHow; varying vec2 v; varying vec4 ink; varying float kind, own, grown, size, way;
+void main() { kind = iHow.x; grown = iHow.y; way = iHow.z; ink = iInk; size = iAt.w; own = fract( dot( iAt.xz, vec2( 0.913, 0.377 ) ) ); v = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4( iAt.x + position.x * iAt.w, iAt.y + 0.012 + iHow.x * 0.003, iAt.z - position.y * iAt.w, 1.0 ); }`, `
+uniform float time; varying vec2 v; varying vec4 ink; varying float kind, own, grown, size, way;
 float hash( vec2 p ) { return fract( sin( dot( p, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ); }
 float noise( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f *= f * ( 3.0 - 2.0 * f ); return mix( mix( hash( i ), hash( i + vec2( 1, 0 ) ), f.x ), mix( hash( i + vec2( 0, 1 ) ), hash( i + 1.0 ), f.x ), f.y ); }
 void main() {
@@ -64,7 +64,12 @@ void main() {
     float n = noise( v * size * 2.4 + vec2( time * 0.3, -time * 0.22 ) ), m = noise( v * size * 5.0 - time * 0.4 ), in1 = smoothstep( 1.0, 0.97, r ), rim = smoothstep( 0.9, 0.975, r ) * in1; cover = in1 * 0.62; a = in1 * ( 0.2 + 0.5 * smoothstep( 0.45, 0.75, n * 0.7 + m * 0.3 ) ) + rim * 0.85; c = mix( c, vec3( 1.0, 0.9, 0.62 ), rim * 0.55 );
   } else if ( kind < 3.5 ) { // cold wax that stays lying
     float k = edge * grown, in1 = smoothstep( k, k - 0.05, r ); cover = in1 * 0.75; a = in1 * ( 0.5 + 0.5 * smoothstep( 0.2, 0.0, abs( r - k + 0.11 ) ) ) * 0.5;
-  } else { a = pow( 1.0 - r, 2.0 ); }
+  } else if ( kind < 4.5 ) { a = pow( 1.0 - r, 2.0 ); }
+  else { // the Death Knell: two slices stay free, opposite each other. grown below 0: only where it will come; else the front that runs, grown = its inside
+    float to = atan( v.x, - v.y ), off = abs( atan( sin( 2.0 * ( to - way ) ), cos( 2.0 * ( to - way ) ) ) ) * 0.5 - 0.3927, m = off * r * size, dry = step( off, 0.0 ), line = smoothstep( 0.1, 0.02, abs( m ) ) * step( 1.0 / size, r );
+    if ( grown < 0.0 ) { float k = - grown, w = smoothstep( 0.05, 0.0, abs( r - fract( k * 3.0 ) * k ) ); a = ( 1.0 - dry ) * ( 0.2 * k + 0.22 * w * k ) + line * 0.95; c = mix( c, vec3( 1.0, 0.86, 0.74 ), line * 0.8 ); cover = ( 1.0 - dry ) * 0.25 + dry * 0.0; a += dry * 0.05; }
+    else { if ( dry > 0.5 || r < grown ) discard; float u = ( r - grown ) / max( 0.001, 1.0 - grown ); a = 0.35 + 0.95 * u * u; c = mix( c, vec3( 1.0, 0.95, 0.85 ), smoothstep( 0.7, 1.0, u ) ); cover = 0.4; }
+  }
   gl_FragColor = vec4( c, 1.0 );
   #include <colorspace_fragment>
   gl_FragColor = vec4( gl_FragColor.rgb * a * ink.a, cover * ink.a );

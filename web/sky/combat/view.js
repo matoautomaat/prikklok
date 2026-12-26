@@ -51,7 +51,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
   const spells = createSpells({ w, look: w.look, scene: w.scene, camera: w.camera, you, beast, floor, ink, cam, input }), voices = createSpellSound(audio); // SPELLS-1
   const steps = createDodge({ ink, you, floor, camera: w.camera }), judge = createReader(); let countered = -1; // DODGE
   const tricks = createTricks({ ink, camera: w.camera }); // HIT
-  const wicks = w.hall ? createWicks({ hall: w.hall, beast, floor, camera: w.camera, audio, ink }) : null; // WICKS: only in the dark halls (echo/wicks)
+  const wicks = w.hall ? createWicks({ hall: w.hall, beast, floor, camera: w.camera, cam, audio, ink }) : null; // WICKS: only in the dark halls (echo/wicks)
   const flashes = Array.from({ length: 48 }, () => ({ time: 0, event: null }));
   let age = 0, prev = null, next = 0, extra, low, reduced, signs = 'b';
   function pose(fight, X, dt, options = {}) {

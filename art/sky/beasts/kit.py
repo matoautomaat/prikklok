@@ -179,7 +179,7 @@ def form(name, tall, bones, turn=0, tip=0, eye=None, eyew=(0.04, 0.05), eyeright
     pal = np.array([np.array(__import__("colorsys").hsv_to_rgb((i*0.381) % 1, 0.62+0.3*(i % 2), 0.95-0.25*(i % 3 == 0))) for i in range(len(B))]); Dp, Dn, Dc, f, b = sh.dots(0.004); Dw = ((full[sh.FW[f]]*b[..., None]).sum(1)) @ pal; seg = [s for S in segments(B) for s in S]
     sheet = row([picture(Dp, Dn, Dw, v, 360, bones=seg) for v in ('front', 'side')]); return words, data, web, sheet
 def make(id, a=None, b=None):
-    got = [None if f is None else form(f'{id}_{s}', **f) for s, f in (('a', a), ('b', b))]; js = json.dumps({'forms': [g and g[0] for g in got]}, separators=(',', ':')).encode(); js += b' '*(-len(js) % 4)
+    got = [None if f is None else form(f"{f.pop('raw', id)}_{s}", **f) for s, f in (('a', a), ('b', b))]; js = json.dumps({'forms': [g and g[0] for g in got]}, separators=(',', ':')).encode(); js += b' '*(-len(js) % 4)
     raw = b'EIB2'+struct.pack('<I', len(js))+js+b''.join(g[1]+g[2] for g in got if g); z = gzip.compress(raw, 9, mtime=0); dst = f'{ROOT}/web/sky/assets/beasts/{id}.pack'; os.makedirs(os.path.dirname(dst), exist_ok=True); open(dst, 'wb').write(z)
     row([g[3] for g in got if g]).save(f'{OUT}/{id}_bones.jpg', quality=85); print(f'{dst} {len(z)//1024} kB', '! too big' if len(z) > 205000 else '', f'-> {OUT}/{id}_bones.jpg')
 def look(id, turn=0):
