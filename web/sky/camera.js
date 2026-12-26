@@ -131,6 +131,7 @@ export function createCamera(camera) {
   // p: where the runner is drawn, with vx vy vz ground glide lift vine rail of the rules.
   // lookX, lookY: how far the player turned it since the last picture, in px.
   function follow(p, dt, { lookX = 0, lookY = 0, zoom = 0, C = null, still = false, snap = false } = {}) {
+    if (cam.view?.orbit) { orbit(cam.view.orbit, dt, cam.view.ease); return; } // a game that sets its own lens (ball/table.js)
     const F = shape(), speed = Math.hypot(p.vx || 0, p.vz || 0), air = !p.ground && !p.rail, open = !!C?.open, friend = open && speed < 2.5 && !air ? cam.near : null;
     if (snap) { if (!open) cam.yaw = wayAt(C, p.x, p.y, p.z).yaw; cam.pitch = F.pitch; cam.hands = cam.swing = 0; cam.base = cam.stood = p.y; }
     // ---- the hands
