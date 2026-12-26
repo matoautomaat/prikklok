@@ -68,7 +68,7 @@ export async function createWay(X) {
       const d = hypot(me.x - D.gate.x, me.z - D.gate.z); if (gate < 1 && d < 13) { gate = min(1, gate + dt / 1.4); K.gate(gate); }
       const { KEEP } = D, deep = hypot(me.x - KEEP.x, me.z - KEEP.z) < KEEP.r + .3 && me.y > KEEP.floor - 1 && me.y < KEEP.roof - 2; if (deep !== inside) { inside = deep; K.inside(deep); }
       hush(deep ? 2 : me.x < -103 || away && me.x < -98 ? 1 : 0, dt);
-      K.update(dt, now, me, 1); dens.update(dt); E?.update(now, w.renderer?.domElement?.height || 800, fov?.fov); burn(now); step(dt); lava();
+      K.lawn(me.x > D.gate.x + 4); K.update(dt, now, me, 1); dens.update(dt); E?.update(now, w.renderer?.domElement?.height || 800, fov?.fov); burn(now); step(dt); lava();
     },
     dispose() { hush(0); fire.dispose(); geo.dispose(); E?.dispose(); dens.dispose(); K.dispose(); },
   };

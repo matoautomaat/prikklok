@@ -69,6 +69,9 @@ const DRESS = {
   // the hammers of the road are axes here: as deep as the ball that hits (L + r), hardly wider; they swing in their own y and z
   hammer(M, o, R, A) { if (!A.has?.('dk_axe')) return plain(M, o, R); model(M, A, 'dk_axe', { ry: PI / 2, k: [.9, (o.L + o.r) / 5.6, 1] }); },
   gallows(M, o, R, A) { if (!A.has?.('dk_axe_frame')) return plain(M, o, R); const k = o.w / 3.25; model(M, A, 'dk_axe_frame', { y: o.h, k: [k, (o.h + .5) / 7.4, .95] }); for (const s of [-1, 1]) for (const z of [-1, 1]) M.beam('#3a3340', [s * o.w, -4.5, z * 1.1], [s * o.w, -.3, z * 1.1], .5); },
+  perch(M, o, R) { // the broken pillar they let themselves fall from: the same iron arm and ledge as in pieces_den.js
+    const d = o.deep || 5, ring = (q, y, wild = 0) => circle(q, 7).map(([x, z]) => [x, y - R() * wild, z]); rock(M, [ring(.62, 9.2, 2.2), ring(.66, 6.6), ring(.74, 5.05)], TILES.basalt, 2.4, SIDE); rock(M, [ring(.98, 5.05), ring(.98, 4.75)], TILES.plain, 1, RIM); rock(M, [ring(.76, 4.75), ring(.95, 0), ring(1.7, -d - .8)], TILES.basalt, 2.4, SIDE);
+    M.box('#2b2731', 0, 7.7, 2.2, .22, .22, 4.6); M.beam('#2b2731', [0, 5.9, .5], [0, 7.6, 3.2], .13); M.box('#4d4757', 0, 7.85, 3.9, 1.5, .14, 1.1); for (const s of [-1, 1]) M.beam('#3a3543', [s * .6, 7.8, 4.3], [s * .6, 5.9 - s * .5, 4.35], .07); },
   bearing(M, o, R, A) { if (!A.has?.('dk_roller_end')) return plain(M, o, R); const q = (k, y) => square(.55 * k, .8 * k, 9).map(([x, z]) => [x - .22, y, z]); model(M, A, 'dk_roller_end', { y: o.h }); rock(M, [q(1, o.h - 1.05), q(1.5, 0)], TILES.basalt, 2.4, SIDE); },
   spike(M, o, R, A) { const h = o.h || 8, [n, H] = h < 10.5 ? ['a', 8] : h < 17.5 ? ['b', 13] : ['c', 22], k = min(1.2, max(.85, h / H)); model(M, A, 'kp_spike_' + n, { ry: R() * TAU, k }, A.few); },
   brazier(M, o, R, A) { model(M, A, 'kp_brazier'); M.fire(0, 1.45, 0, .62); },
