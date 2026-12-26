@@ -9,13 +9,14 @@ const FAR = 1 << 21, HIGH = 400 /* the stage lies so far above the island, so no
 export function openStage(S, id, { me = false, bones = null } = {}) {
   BONES.finale = (B, a, t, w, q) => { if (a.t < 1) a.t = 1; /* the pose of the film counts from here on: at 0 the body keeps the last one of the fight */ a.yaw = S.me.yaw; bones?.(B, a, t, w, q); };
   const K = S.kit, to = S.to, f = S.foe, G = S.space, was = new Map(), lamps = [];
-  S.to = (on, x, y, z, out) => { if (on !== 'space') return to(on, x, y, z, out); const s = S.sideways; S.sideways = -1; try { to('foe', x, y, z, out); out.y += HIGH; return out; } finally { S.sideways = s; } };
-  G.position.copy(f.p).sub(G.parent.position); G.position.y += HIGH; G.rotation.y = S.me.yaw + Math.PI; G.scale.setScalar(f.k); G.updateMatrixWorld(true);
+  const high = () => (S.def.shots.find(s => S.t < s.to) || S.def.shots.at(-1)).on === 'space' ? HIGH : 0; // on the island the same numbers and S.space lie round the real place
+  S.to = (on, x, y, z, out) => { if (on !== 'space') return to(on, x, y, z, out); const s = S.sideways; S.sideways = -1; try { to('foe', x, y, z, out); out.y += high(); return out; } finally { S.sideways = s; } };
+  G.position.copy(f.p).sub(G.parent.position); const base = G.position.y; G.rotation.y = S.me.yaw + Math.PI; G.scale.setScalar(f.k); G.updateMatrixWorld(true);
   S.w.scene.traverse(o => { if (o.isLight && !(o.layers.mask & FAR)) { lamps.push(o); o.layers.mask |= FAR; } });
   const add = root => root?.traverse(o => { if (!o.layers.mask || o.layers.mask & FAR) return; if (!was.has(o)) was.set(o, 1); o.layers.mask |= FAR; });
   K.as(id); const dye = v => K.dye(v), stage = {
     dye, far: false, get body() { return K.beast(f.e); }, // dye: a colour in the own colour of who casts it
-    step() { const shot = S.def.shots.find(s => S.t < s.to) || S.def.shots.at(-1); stage.far = shot.on === 'space'; if (stage.far) { const r = stage.body?.root; add(r); if (r) { r.position.y += HIGH; r.updateMatrixWorld(true); } if (me) { K.you.root.position.y += HIGH; add(K.you.root); for (const o of S.w.scene.children) if (o.name === 'spell-body') add(o); } } return stage.far; },
+    step() { const shot = S.def.shots.find(s => S.t < s.to) || S.def.shots.at(-1); stage.far = shot.on === 'space'; G.position.y = base + high(); G.updateMatrixWorld(true); if (stage.far) { const r = stage.body?.root; add(r); if (r) { r.position.y += HIGH; r.updateMatrixWorld(true); } if (me) { K.you.root.position.y += HIGH; add(K.you.root); for (const o of S.w.scene.children) if (o.name === 'spell-body') add(o); } } return stage.far; },
     show(o, where = 'far') { o.visible = where !== 'no' && (where === 'both' || (where === 'far') === stage.far); o.layers.mask = where === 'both' ? FAR | 1 : where === 'far' ? FAR : 1; }, // 'far' the empty stage, 'near' the island, 'both', 'no'
     // the giant somewhere else than where it stands, turned round its middle (radians); every picture anew. x y z: numbers of 'foe'
     put(x, y, z, pitch = 0, yaw = 0, roll = 0) { const r = stage.body?.root; if (!r) return; S.to('space', x, y, z, d).sub(S.to('space', 0, 0, 0, c)); r.position.add(d); q.setFromEuler(e.set(pitch, yaw, roll)); q2.copy(G.quaternion); q.premultiply(q2).multiply(q2.invert()); c.set(0, f.tall * .45, 0); d.copy(c).applyQuaternion(q); r.position.add(c).sub(d); r.quaternion.premultiply(q); r.updateMatrixWorld(true); },

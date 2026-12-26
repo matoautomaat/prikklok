@@ -57,7 +57,7 @@ export default { id: 37, long: LONG, late: CAGE - .02, files: { swell: new URL('
     { from: CAGE - .02, to: BLOW - .14, on: 'foe', dark: .85, hot: .25, ease: 'out', keys: [[CAGE - .02, [10, 2, 10.5], [0, 3.6, 0], 56, .05], [BLOW - .14, [8, 1.4, 11.5], [0, 4.6, 0], 58, 0]] },
     { from: BLOW - .14, to: BLOW, on: 'space', ease: 'line', keys: [[BLOW - .14, [0, 6, 30], [0, 6, 0], 50, 0], [BLOW, [0, 6, 30], [0, 6, 0], 50, 0]] },
     { from: BLOW, to: AFTER, on: 'foe', dark: .82, hot: .5, ease: 'out', keys: [[BLOW, [4.5, .7, 13.5], [0, 9.2, -2], 74, -.06], [AFTER, [6.5, 1.1, 16], [0, 10.2, -2], 76, 0]] },
-    { from: AFTER, to: LONG, on: 'foe', dark: .7, hot: .25, ease: 'soft', keys: [[AFTER, [-9, 8, 14], [0, 4.6, 0], 56, 0], [LONG, [-6, 2.6, 15.5], [0, 11.5, -2], 68, .03]] },
+    { from: AFTER, to: LONG, on: 'foe', dark: .7, hot: .25, ease: 'soft', keys: [[AFTER, [-9, 8, 14], [0, 4.6, 0], 56, 0], [LONG, [-5, 2.4, 13], [0, 10.5, -2], 70, .03]] },
   ],
   pose(row, t, set, S) { const k = S.span; set(row, REST, k(0, .3)); set(row, RAISE, k(.35, 1.3)); row[13] += .012 * sin(t * 2.2); if (t > DROP - .02) { set(row, RAISE, 1); set(row, FALL, soft((t - DROP) / .15)); } },
   make(S) {
