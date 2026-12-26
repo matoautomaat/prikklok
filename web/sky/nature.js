@@ -488,7 +488,7 @@ float sp = texture2D(nNoise, p * 2.7 + vec2(t * 0.05, -t * 0.03)).a * texture2D(
   }
   function mists(pA, pB, name) { const g = own(new THREE.InstancedBufferGeometry()), q = new THREE.PlaneGeometry(1, 1); g.setAttribute('position', q.attributes.position); g.setAttribute('normal', q.attributes.normal); g.setIndex(q.index); g.setAttribute('aA', new THREE.InstancedBufferAttribute(new Float32Array(pA), 4)); g.setAttribute('aB', new THREE.InstancedBufferAttribute(new Float32Array(pB), 4)); g.instanceCount = pA.length / 4; const m = new THREE.Mesh(g, mist()); m.frustumCulled = false; m.renderOrder = 4; m.matrixAutoUpdate = false; m.name = name; group.add(m); }
   function breeze() { const n = T.air, R = dice(77), g = own(new THREE.InstancedBufferGeometry()), B = new Float32Array(n * 4); for (let i = 0; i < n; i++) B.set([R(), R(), R(), i % 4], i * 4); const c = CELL.single, w = 0.085, pos = [], uv = [], idx = [0, 1, 2, 0, 2, 3]; for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { pos.push(a * w, b * w, 0.02 * a * b); uv.push(c[0] + (a + 1) / 2 * c[2], c[1] + (b + 1) / 2 * c[3]); }
-    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.setAttribute('aB', new THREE.InstancedBufferAttribute(B, 4)); g.instanceCount = n; const m = new THREE.Mesh(g, drift()); m.frustumCulled = false; m.matrixAutoUpdate = false; m.name = 'drift'; group.add(m); }
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.setAttribute('aB', new THREE.InstancedBufferAttribute(B, 4)); g.instanceCount = n; const m = new THREE.Mesh(g, drift()); m.frustumCulled = false; m.matrixAutoUpdate = false; m.name = 'drift'; group.add(m); leaves = m; }
 
   // ---------------------------------------------------------------- the open world
   // One small picture over the whole world says which grass grows where; its borders are wide and soft.
@@ -554,11 +554,11 @@ float sp = texture2D(nNoise, p * 2.7 + vec2(t * 0.05, -t * 0.03)).a * texture2D(
     const n = T.air / 50, MANY = { fire: 44, seed: 30, steam: 16, dust: 40, ink: 12, rain: 260 }, R = dice(303), B = []; for (const k in MANY) for (let i = 0; i < MANY[k] * n; i++) B.push(R(), R(), R(), AIRS[k]);
     const g = own(new THREE.InstancedBufferGeometry()), q = new THREE.PlaneGeometry(1, 1); g.setAttribute('position', q.attributes.position); g.setIndex(q.index); g.setAttribute('aB', new THREE.InstancedBufferAttribute(new Float32Array(B), 4)); g.instanceCount = B.length / 4; g.userData = { dry: B.length / 4 - Math.ceil(MANY.rain * n), all: B.length / 4 }; const m = new THREE.Mesh(g, airMat()); m.frustumCulled = false; m.matrixAutoUpdate = false; m.renderOrder = 6; m.name = 'air'; group.add(m); air = m;
   }
-  let air = null, wetness = 0;
+  let air = null, leaves = null, motes = 1, wetness = 0;
   function openAir(dt) { // once a picture
-    const a = look.air, v = N.nAir.value; if (!a) return; let sum = 0; for (const k in AIRS) { v[AIRS[k]] = k === 'rain' ? N.nRain.value : a[k] || 0; if (k !== 'petal') sum += v[AIRS[k]]; } if (air) { air.visible = sum > 0.01; air.geometry.instanceCount = v[6] > 0.01 ? air.geometry.userData.all : air.geometry.userData.dry; }
+    const a = look.air, v = N.nAir.value; if (!a) return; let sum = 0; for (const k in AIRS) { v[AIRS[k]] = k === 'rain' ? N.nRain.value : a[k] || 0; if (k !== 'petal') sum += v[AIRS[k]]; } if (air) { air.visible = sum > 0.01; air.geometry.instanceCount = v[6] > 0.01 ? air.geometry.userData.all : Math.ceil(air.geometry.userData.dry * motes); }
     const rain = N.nRain.value, night = N.nNight.value; if (rain > 0.5) wetness = 1; else if (rain < 0.35) wetness = Math.max(0, wetness - dt / 100); // the far rainbow stays a minute and a half
-    bowK.value.set(0.42 * (1 - night) * (1 - rain) * (1 - 0.6 * (look.weather?.mist || 0)), 0.34 * (1 - night) * Math.min(1, wetness * 2.2) * smooth(0.45, 0.1, rain)); if (bow) bow.visible = bowK.value.x + bowK.value.y > 0.02;
+    bowK.value.set(0.42 * (1 - night) * (1 - rain) * (1 - 0.6 * (look.weather?.mist || 0)), 0.34 * (1 - night) * Math.min(1, wetness * 2.2) * smooth(0.45, 0.1, rain)); if (bow) { const p = bow.geometry.attributes.position.array, d = Math.hypot(p[0] - eye.x, p[2] - eye.z); bow.visible = bowK.value.y > 0.004 || bowK.value.x > 0.004 && d > 9 && d < 110; bow.userData.far = bowK.value.y > 0.004; } // SPEED: beyond 110 m the near one is nothing (see k in bowMat)
   }
   // Butterflies that dance over the flowers, and a few white birds far away. aA: middle and how wide they fly, aB: [dice, size, how fast, bird]
   const wing = () => dress('wing', { color: '#ffffff', vertexColors: true, kind: 'plain', side: THREE.DoubleSide }, { head: 'attribute vec4 aA, aB; varying vec3 nC;', normal: 'objectNormal = vec3(0.0, 1.0, 0.0);', vertex: `
@@ -612,7 +612,7 @@ float sp = texture2D(nNoise, p * 2.7 + vec2(t * 0.05, -t * 0.03)).a * texture2D(
   function fill(mesh, items) { let n = 0; const M = mesh.instanceMatrix.array, K = mesh.instanceColor.array; for (let i = 0; i < items.length; i++) { const o = items[i]; if (!o.at) continue; for (let j = 0; j < 16; j++) M[n * 16 + j] = o.m[j]; K[n * 3] = o.c[0]; K[n * 3 + 1] = o.c[1]; K[n * 3 + 2] = o.c[2]; n++; } mesh.instanceMatrix.needsUpdate = mesh.instanceColor.needsUpdate = true; }
 
   // ---------------------------------------------------------------- the outside
-  function clear() { look.shades?.clear(); group?.removeFromParent(); group = null; isles = []; fields = []; sown = new Map(); parts = []; cells = []; herds = []; bundles = []; s2b.clear(); rough.clear(); bow = air = null; for (const x of trash) x.dispose(); trash.length = 0; done = false; N.nPaint.value = flat0; }
+  function clear() { look.shades?.clear(); group?.removeFromParent(); group = null; isles = []; fields = []; sown = new Map(); parts = []; cells = []; herds = []; bundles = []; s2b.clear(); rough.clear(); bow = air = leaves = null; for (const x of trash) x.dispose(); trash.length = 0; done = false; N.nPaint.value = flat0; }
     return {
     build(...a) { for (const _ of this.making(...a)); },
     // the same in pieces: after every yield (0..1: how much of it stands) something else may have its turn, so it can be made while the rest is still on its way (world.js)
@@ -630,9 +630,9 @@ float sp = texture2D(nNoise, p * 2.7 + vec2(t * 0.05, -t * 0.03)).a * texture2D(
         { const light = fine && hush <= 1 && d * d + up * up < 7 ? 0 : d > (q.grass ? dozen : dozen / 2) ? 2 : 1; if (light !== q.light) { q.light = light; q.g.setDrawRange(q.cuts[light * 2], q.cuts[light * 2 + 1]); } } }
       for (const b of bundles) { const d = Math.hypot(Math.max(b.x0 - eye.x, 0, eye.x - b.x1), Math.max(b.z0 - eye.z, 0, eye.z - b.z1)) / (lod * (TIER[live].soon || 1) * (1 - 0.45 * hush)); for (const s of b.show) s.q.on = d >= s.from && d < s.to; }
       for (const q of isles) { q.far = Math.hypot(Math.max(q.x0 - eye.x, 0, eye.x - q.x1), Math.max(q.z0 - eye.z, 0, eye.z - q.z1)) > (q.far ? far * 1.2 : far * 1.3); for (const s of q.show) s.on = q.far; }
-      muster(); if (N.nOpen.value) openAir(dt || 0);
+      if (leaves) leaves.geometry.instanceCount = Math.ceil(leaves.geometry.attributes.aB.count * motes); muster(); if (N.nOpen.value) openAir(dt || 0);
     },
-    set rest(v) { rests = v; }, // SPEED: how much of the usual distance the grass keeps (quiet.js)
+    set motes(v) { motes = v; }, set rest(v) { rests = v; }, // SPEED: how much of the usual distance the grass keeps (quiet.js)
     set hush(v) { hush = v; }, set hole(v) { N.nHole = v; }, // the round hole of the world
     set brawl(v) { N.nWide.value.set(1 + 0.4 * v, 0.75 + 0.25 * v); }, // PLAY: in a fight a crown before you is gone, and further round you; a quarter of every leaf was still a wall of dots
     // once a picture, with the lens as it is now: the squares you see
