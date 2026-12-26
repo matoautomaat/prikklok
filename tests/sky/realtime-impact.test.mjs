@@ -94,7 +94,7 @@ test('the picture of a whole fight: nobody but the two who touch stands still, t
   const beasts = await createBeasts({ toon, tier: 'high' }), scene = new T.Scene(), camera = new T.PerspectiveCamera(54, 1, .05, 700); camera.position.set(3, 2, -2); camera.lookAt(0, 0, 1);
   const you = { root: new T.Object3D(), bones: null }; scene.add(you.root);
   for (const [species, reduced] of [['vonkel', false], ['porsela', false], ['vliero', true]]) {
-    await beasts.load(species); const buzz = [], F = make({ enemies: [{ id: 'one', species, x: 0, y: 0, z: 1.8, max: 210 }, { id: 'two', species, x: -2, y: 0, z: 3, max: 4000 }], stats: { attack: 2.3 } });
+    await beasts.load(species); const buzz = [], F = make({ enemies: [{ id: 'one', species, x: 0, y: 0, z: 1.8, max: 210 }, { id: 'two', species, x: -2, y: 0, z: 3, max: 4000 }], stats: { attack: 2.3 } }); // FORCE: a stronger hand, so a plain cut takes as much here as before
     const models = new Map(F.enemies.map(e => { const B = beasts.make(species, 0); scene.add(B.root); return [e.id, B]; })), B = models.get('one'), other = models.get('two'), own = B.tick;
     const view = createCombatView({ w: { scene, camera }, you, cam: { shake: true }, input: { tick: ms => buzz.push(ms) }, floor: () => 0, beast: e => models.get(e.id) });
     let touched = -99, time = 0, still = 0, held = 0, most = 0; const bare = make({ enemies: [{ id: 'one', species, x: 0, y: 0, z: 1.8, max: 210 }, { id: 'two', species, x: -2, y: 0, z: 3, max: 4000 }], stats: { attack: 2.3 } });

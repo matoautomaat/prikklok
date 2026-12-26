@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { createCombat } from '../../web/sky/combat/rules.js';
 import { hit } from '../../web/sky/combat/rt_hits.js';
 import { AWAY, SPACE, jobs } from '../../web/sky/combat/rt_brain.js';
+import { SWARM, swarm } from '../../web/sky/combat/rt_keen.js';
 import { GIANTS, KITS, LIGHT } from '../../web/sky/combat/rt_kits.js';
 import { SPECIES } from '../../web/sky/echo/rules/species.js';
 import { play, rulesOf, GROUPS, HABITS } from './tools/hunt-brain.mjs';
@@ -70,19 +71,20 @@ function watch(F, way, ticks, see) {
     p.yaw = to(p, t); const had = new Set(F.enemies.filter(e => e.cue || e.string)); F.step({ attack: way === 1 && i % 9 === 0 }); see(F, had);
   }
 }
-test('never more than two of them attack at once, one of them close; two blows of two animals never fall together; nobody starts behind you', () => {
+test('never more than two of them attack at once, one of them close (SWARM: of three neighbours three, two of them close); two blows of two animals never fall together; nobody starts behind you', () => {
   const lists = [...SPECIES.map(s => [s.id, s.id]), ...Object.values(GROUPS).flat()]; let blows = 0, both = 0;
   for (const list of lists) for (let way = 0; way < 4; way++) {
     const F = list.length === 2 && list[0] === list[1] ? fight(list.map(species => ({ species })), { seed: way + 3 }) : group(list, { seed: way + 3 }); let last = null;
+    const m = swarm(F, F.enemies[0]) > SWARM.at ? 1 : 0, room = SPACE * (1 - SWARM.shut * swarm(F, F.enemies[0])) * 60 - 1; // SWARM: the owner wants groups to be dangerous (26-12)
     for (const e of F.enemies) e.hp = e.max = 90000;
     watch(F, way, 1500, (F, had) => {
       const busy = F.enemies.filter(e => e.cue || e.string), name = `${list} ${way} ${F.frame}`; both += busy.length === 2;
-      assert.ok(busy.length <= 2, name); assert.ok(new Set(F.warnings.map(w => w.source)).size <= 2, name);
-      assert.ok(busy.filter(e => e.string && e.string.tag !== 'S' && e.string.from < 3.5).length <= 1, name + ' two close');
+      assert.ok(busy.length <= 2 + m, name); assert.ok(new Set(F.warnings.map(w => w.source)).size <= 2 + m, name);
+      assert.ok(busy.filter(e => e.string && e.string.tag !== 'S' && e.string.from < 3.5).length <= 1 + m, name + ' two close');
       for (const e of busy) if (!had.has(e) && F.target?.hp && e !== F.target) assert.ok(Math.abs(turn(to(F.player, e) - to(F.player, F.target))) < AWAY + .35, name + ' from behind');
       // four tenths of a second between two blows; a run that has to follow you may arrive up to a fifth of a second later than thought
       for (const e of falls(F)) if (last?.e !== e || F.frame - last.at > 20) {
-        blows++; if (last && last.e !== e) assert.ok(F.frame - last.at >= (last.run || F.events.some(v => v.shape?.source === e && v.shape.move === 'charge') ? 12 : SPACE * 60 - 1), `${name}: ${F.frame - last.at} ticks between two`); last = { e, at: F.frame, run: F.events.some(v => v.shape?.source === e && v.shape.move === 'charge') };
+        blows++; if (last && last.e !== e) assert.ok(F.frame - last.at >= (last.run || F.events.some(v => v.shape?.source === e && v.shape.move === 'charge') ? Math.min(12, room) : room), `${name}: ${F.frame - last.at} ticks between two`); last = { e, at: F.frame, run: F.events.some(v => v.shape?.source === e && v.shape.move === 'charge') };
       }
     });
   }
@@ -150,9 +152,9 @@ test('who was hit first without looking needs a moment; a practice figure never 
 test('whole fights: the same start gives the same end; at least five blows; two at once at the most; a first hero wins in the meadow', () => {
   const l = []; let won = 0; // KEEN: this player never dodges, so since 26-12 it no longer wins them all
   for (const { id } of SPECIES) { const a = play(R, [id, id], 2), b = play(R, [id, id], 2); assert.deepEqual(a.end, b.end, id); assert.equal(a.t, b.t); l.push(a); }
-  for (const list of Object.values(GROUPS).flat()) { const a = play(R, list, 3, { group: true }), b = play(R, list, 3, { group: true }); assert.deepEqual(a.end, b.end); assert.ok(a.most <= 2); won += a.result === 'win'; }
+  for (const list of Object.values(GROUPS).flat()) { const a = play(R, list, 3, { group: true }), b = play(R, list, 3, { group: true }); assert.deepEqual(a.end, b.end); assert.ok(a.most <= 3) /* SWARM */; won += a.result === 'win'; }
   assert.ok(won >= 8, won + ' of 10 groups');
-  assert.ok(l.every(r => r.most <= 2 && r.blows >= 5 && r.strings >= 2), JSON.stringify(l.map(r => [r.blows, r.strings]))); assert.ok(l.every(r => r.top <= .67), 'one spell') /* FORCE: spells are the great thing now, an ultimate may take two thirds of one animal */;
+  assert.ok(l.every(r => r.most <= 2 && r.blows >= 5 && r.strings >= 2), JSON.stringify(l.map(r => [r.blows, r.strings]))); assert.ok(l.every(r => r.top <= .25), 'one spell');
   const t = l.map(r => r.t).sort((a, b) => a - b)[9]; assert.ok(t >= 10 && t <= 18, String(t));
   const start = SPECIES.map(s => play(R, [s.id], 4, HABITS['only presses, 1 v 2'])); assert.ok(start.filter(r => r.result === 'win').length >= 17);
 });

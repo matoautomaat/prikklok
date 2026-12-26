@@ -38,7 +38,7 @@ const avatar = e => Object.assign(newRunner('me'), { x: e.id === 'diepbek' ? 30.
   y: e.id === 'diepbek' ? -44 : e.y, z: e.id === 'diepbek' ? 8 : e.z + 1.8, ground: true });
 function attack(duel) {
   const F = duel.F;
-  for (let i = 0; i < 2700 && !F.result; i++) {
+  for (let i = 0; i < 2700 && !F.result; i++) { // FORCE: a hunt lasts longer now (was 1500 steps)
     duel.step({ attack: i % 14 === 0, skill: i % 306 === 68 ? 1 : 0, held: i % 306 >= 68 && i % 306 < 131 ? 1 : 0 });
   }
   assert.equal(F.result, 'win', JSON.stringify([F.result, F.primary.hp, F.hero.hp]));
