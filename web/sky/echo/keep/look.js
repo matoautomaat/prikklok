@@ -18,8 +18,8 @@ const seed = o => rng(floor(abs(o.x * 131.7 + o.z * 71.3 + (o.y || 0) * 17.1)) +
 function burning(look, tag, o = {}) {
   const m = look.toon({ kind: 'stone', vertexColors: true, ...o }).clone(); if (m.sk) m.sk.brush = false; /* the painted brush makes slanting stripes on an upright wall in low light */ const first = m.onBeforeCompile, key = m.customProgramCacheKey;
   m.onBeforeCompile = function (s, r) { first.call(this, s, r); s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-  ${o.map ? 'vec3 kpT = pow( sampledDiffuseColor.rgb, vec3( 0.4545 ) ); float kpS = smoothstep( 0.55, 0.70, kpT.r - kpT.b );' : ''}
-  if ( vColor.r > ${o.map ? '8.0' : '1.0'} ) { diffuseColor.rgb = vec3( 0.0 ); totalEmissiveRadiance += ( vColor.rgb - vec3( ${o.map ? '9.0' : '1.0'}, 1.0, 1.0 ) ) * ( 0.84 + 0.16 * sin( skTime * 1.1 + skW.x * 0.33 + skW.z * 0.27 ) ); }${o.map ? '\n  else if ( kpS > 0.0 ) { diffuseColor.rgb *= 1.0 - kpS; totalEmissiveRadiance += sampledDiffuseColor.rgb * kpS * ( 1.25 + 0.16 * sin( skTime * 1.1 + skW.x * 0.33 + skW.z * 0.27 ) ); }' : ''}`); };
+  ${o.map ? 'vec3 kpT = pow( sampledDiffuseColor.rgb, vec3( 0.4545 ) ); float kpS = max( smoothstep( 0.55, 0.70, kpT.r - kpT.b ), smoothstep( 0.30, 0.45, kpT.g - kpT.r ) ); /* fire, or the pale green of Vesper */' : ''}
+  if ( vColor.r > ${o.map ? '8.0' : '1.0'} ) { diffuseColor.rgb = vec3( 0.0 ); totalEmissiveRadiance += ( vColor.rgb - vec3( ${o.map ? '9.0' : '1.0'}, 1.0, 1.0 ) ) * ( 0.84 + 0.16 * sin( skTime * 1.1 + skW.x * 0.33 + skW.z * 0.27 ) ); }${o.map ? '\n  else if ( kpS > 0.0 ) { diffuseColor.rgb *= 1.0 - kpS; totalEmissiveRadiance += sampledDiffuseColor.rgb * min( vColor.rgb, vec3( 1.3 ) ) * kpS * ( 1.25 + 0.16 * sin( skTime * 1.1 + skW.x * 0.33 + skW.z * 0.27 ) ); }' : ''}`); };
   m.customProgramCacheKey = function () { return key.call(this) + (o.map ? '|keepart' : '|keep'); }; m.name = tag; return m;
 }
 export function createKeep({ w, list, lava = [], art = null, falls = [] }) { // art: the painted sheet and its models (stones.js), or null

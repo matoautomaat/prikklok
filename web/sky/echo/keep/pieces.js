@@ -28,9 +28,9 @@ export function maker(painted = false) {
     },
     // with a picture: corners { p: [x, y, z], uv: [u, v] } in the order of tri, ink: how light. And a model of the pack, k: its size, one number or three
     face(l, ink) { const q = l.map(o => new THREE.Vector3(...o.p).applyMatrix4(base)); for (let i = 1; i + 1 < l.length; i++) { n.subVectors(q[i], q[0]).cross(v.subVectors(q[i + 1], q[0])); if (n.lengthSq() < 1e-10) continue; n.normalize(); for (const j of [0, i, i + 1]) point(q[j], n, ink, l[j].uv); } },
-    model(g, { x = 0, y = 0, z = 0, ry = 0, k = 1, ink = 1 } = {}) {
-      m.compose(v.set(x, y, z), q.setFromEuler(e.set(0, ry, 0)), Array.isArray(k) ? s.set(...k) : s.setScalar(k)).premultiply(base); n3.getNormalMatrix(m); const { position: p, normal: r, color: c, uv: t } = g.attributes, I = g.index?.array, k_ = I ? I.length : p.count;
-      for (let j = 0; j < k_; j++) { const i = I ? I[j] : j; point(a.fromBufferAttribute(p, i).applyMatrix4(m), b.fromBufferAttribute(r, i).applyNormalMatrix(n3), [c.getX(i) * ink, c.getY(i) * ink, c.getZ(i) * ink], [t.getX(i), t.getY(i)]); }
+    model(g, { x = 0, y = 0, z = 0, ry = 0, k = 1, ink = 1, not = null } = {}) { // not(x, y, z): leave out the triangles whose middle is there (in the piece's own measure)
+      m.compose(v.set(x, y, z), q.setFromEuler(e.set(0, ry, 0)), Array.isArray(k) ? s.set(...k) : s.setScalar(k)).premultiply(base); n3.getNormalMatrix(m); const { position: p, normal: r, color: c, uv: t } = g.attributes, I = g.index?.array, k_ = I ? I.length : p.count, back = not && base.clone().invert();
+      for (let j = 0; j < k_; j++) { const i = I ? I[j] : j; if (not && j % 3 === 0) { a.set(0, 0, 0); for (let c = 0; c < 3; c++) a.add(b.fromBufferAttribute(p, I ? I[j + c] : j + c)); a.divideScalar(3).applyMatrix4(m).applyMatrix4(back); if (not(a.x, a.y, a.z)) { j += 2; continue; } } point(a.fromBufferAttribute(p, i).applyMatrix4(m), b.fromBufferAttribute(r, i).applyNormalMatrix(n3), [c.getX(i) * ink, c.getY(i) * ink, c.getZ(i) * ink], [t.getX(i), t.getY(i)]); }
     },
     box(col, x, y, z, w, h, d, o) { return M.put(new THREE.BoxGeometry(w, h, d), col, x, y, z, o); }, // its middle
     cone(col, x, y, z, r, h, k = 5, o) { return M.put(new THREE.ConeGeometry(r, h, k), col, x, y, z, o); },

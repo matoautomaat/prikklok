@@ -10,6 +10,7 @@ export async function loadArt(w) {
   const map = w.pieces.parts('kp_gate')[0]?.material.map, tier = w.look.tier?.name || w.look.tier, low = tier === 'low', few = tier !== 'high'; if (!map) return null;
   return { map, low, few /* what there is a lot of, or stands far off, in its light form */, parts: (name, lo = low) => w.pieces.parts(lo && w.pieces.has(name + '_lo') ? name + '_lo' : name) };
 }
+const TOPS = [[0, 0, .98, .13], [.28, .1, .64, .11], [-.26, .16, .72, .12], [.08, -.32, .52, .11], [-.2, -.24, .38, .1], [.36, -.25, .3, .09], [.05, .38, .36, .1], [-.46, -.02, .26, .09]]; // the candles of kp_candles: x, z, height, radius (art/sky/demon.py)
 const model = (M, A, name, o = {}, lo) => { for (const p of A.parts(name, lo)) M.model(p.geometry, o); };
 
 // ---- floors: strips of the sheet beside each other; along a strip the picture goes on for ever, and a strip begins and ends in a joint
@@ -43,13 +44,17 @@ const DRESS = {
   round(M, o, R, A) { const { r, h = 1 } = o, n = r > 6 ? 48 : 24; strips(M, r > 6 ? TILES.flag : TILES.ember, r > 6 ? 1.9 : 1.35, -r, r, z => sqrt(max(0, r * r - z * z)), R, r > 6 ? CALM : WHITE, 0, r > 6 ? 5 : 6); if (r > 6 && o.what) sigil(M, r * .62); under(M, circle(r, n), h, R, .16); },
   sink(M, o, R) { const { r, h = 1 } = o, T = TILES.coals; strips(M, TILES.ember, 1.35, -r, r, z => sqrt(max(0, r * r - z * z)), R, WHITE, 0, 6); under(M, circle(r, 24), h, R, .16);
     for (let i = 0; i < 24; i++) { const at = (q, k) => ({ p: [cos(k / 24 * TAU) * r * q, .02, -sin(k / 24 * TAU) * r * q], uv: [T[0] + (T[2] - T[0]) * (.1 + (k % 2) * .8), T[1] + (T[3] - T[1]) * (q < .75 ? .3 : .6)] }); if (i % 4 < 3) M.face([at(.7, i), at(.79, i), at(.79, i + 1), at(.7, i + 1)], WHITE); } },
-  way(M, o, R, A) { const { hx, hz, h = 1 } = o, long = hz >= hx, L = long ? hz : hx, W = long ? hx : hz, down = max(1.2, o.deep || 3); strips(M, TILES.ember, 1.45, -hz, hz, () => hx, R); under(M, square(hx, hz), h, R);
+  way(M, o, R, A) { const { hx, hz, h = 1 } = o, long = hz >= hx, L = long ? hz : hx, W = long ? hx : hz;
+    if (W < 1.7) { const n = max(1, round(L * 2 / 5.1)), k = L * 2 / n / 5.1; for (let i = 0; i < n; i++) { const u = -L + (i + .5) * L * 2 / n; model(M, A, 'dk_bridge', { x: long ? 0 : u, z: long ? u : 0, ry: long ? PI / 2 : 0, k: [k, 1, W / 1.3], not: o.free }, A.few); } return; } const down = max(1.2, o.deep || 3); strips(M, TILES.ember, 1.45, -hz, hz, () => hx, R); under(M, square(hx, hz), h, R);
     for (let i = 0, k = max(1, round(L / 4)); i < k; i++) { const u = -L + (i + .5) * L * 2 / k, s = W * .62; const ring = (q, y) => square(long ? q : q * .6, long ? q * .6 : q, 9).map(([x, z]) => [x + (long ? 0 : u), y, z + (long ? u : 0)]); rock(M, [ring(s, -h * .6), ring(s * .86, -h - down * .4), ring(s * 1.3, -h - down)], TILES.basalt, 2.4, SIDE); }
     for (const s of [-1, 1]) for (let i = 0, n = max(1, round(L * 2 / 2.5)); i < n; i++) { const k = L / n, u = -L + (i * 2 + 1) * k; model(M, A, R() < .2 ? 'dk_edge_b' : 'dk_edge', long ? { x: s * W, z: u, ry: s * PI / 2, k: [k, .7, 1] } : { x: u, z: s * W, ry: s > 0 ? 0 : PI, k: [k, .7, 1] }, true); } },
   gate(M, o, R, A) { model(M, A, 'kp_gate'); },
   leaf(M, o, R, A) { model(M, A, 'kp_leaf'); },
   keepout(M, o, R, A) { model(M, A, 'kp_keep', { k: 2, ink: 1.35 }); },
-  tower(M, o, R, A) { model(M, A, 'kp_tower', { k: [o.r * 2 / 2.6, o.h * 2 / 44, o.r * 2 / 2.6], ry: floor(R() * 4) * PI / 2, ink: 1.3 }, A.few); },
+  tower(M, o, R, A) { const [n, r, h] = o.r < 2.4 ? ['kp_tower_b', 2.2, 36] : o.r > 2.7 ? ['kp_tower_c', 2.8, 50] : ['kp_tower', 2.6, 44]; model(M, A, n, { k: [o.r * 2 / r, o.h * 2 / h, o.r * 2 / r], ry: floor(R() * 4) * PI / 2, ink: 1.3 }, A.few); }, // half size in the pack
+  candles(M, o, R, A) { const k = (o.r || .7) / .7; model(M, A, 'kp_candles', { k }); for (const [x, z, h, r] of TOPS) M.fire(x * k, h * k + .04, z * k, r * 1.9 * k); },
+  lord(M, o, R, A) { model(M, A, 'dk_lord', {}, A.few); }, banner(M, o, R, A) { model(M, A, 'dk_banner', {}, A.few); }, wall(M, o, R, A) { for (let i = 0; i < o.n; i++) model(M, A, 'dk_wall', { x: (i - (o.n - 1) / 2) * 8 }, true); },
+  pillar(M, o, R) { const q = (k, y) => square(o.r * k, o.r * k, 9).map(([x, z]) => [x, y, z]), T = TILES.plain; rock(M, [q(1.12, 0), q(1.12, -.35)], T, 1, RIM); rock(M, [q(1.12, -.35), q(1, -.5)], T, 1, LOW); rock(M, [q(1, -.5), q(1, -o.h * .5), q(1.35, -o.h)], TILES.basalt, 2.4, SIDE); strips(M, TILES.flag, 1.2, -o.r * 1.12, o.r * 1.12, () => o.r * 1.12, R); },
   spike(M, o, R, A) { const h = o.h || 8, [n, H] = h < 10.5 ? ['a', 8] : h < 17.5 ? ['b', 13] : ['c', 22], k = min(1.2, max(.85, h / H)); model(M, A, 'kp_spike_' + n, { ry: R() * TAU, k }, A.few); },
   brazier(M, o, R, A) { model(M, A, 'kp_brazier'); M.fire(0, 1.45, 0, .62); },
   bell(M, o, R, A) { model(M, A, 'dk_bell'); },

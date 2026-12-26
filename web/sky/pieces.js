@@ -163,7 +163,7 @@ async function picture(f, look) { // on a phone the small one; if that is not th
 }
 // The pack holds steps between points, low and high bytes apart (see glb() in garden.py): add them up again.
 // most: after so many ms something else has its turn (what comes while you walk must not be felt)
-async function unpack(info, bytes, most) { let t0 = performance.now();
+export async function unpack(info, bytes, most) { let t0 = performance.now();
   const [P, N, U, C, I] = bytes, at = [0, 0, 0, 0, 0], out = new Map(), zz = v => (v >>> 1) ^ -(v & 1), hue = Float32Array.from({ length: 256 }, (_, i) => Math.pow(Math.min(48, i) / 48, 2.2));
   const twos = (b, o, n, k, d) => { const a = new Float32Array(n * k); for (let c = 0; c < k; c++) { let v = 0; const lo = o + c * 2 * n, hi = lo + n; for (let i = 0; i < n; i++) a[i * k + c] = (v += zz(b[lo + i] | b[hi + i] << 8)) / d[c]; } return a; };
   for (const [name, l] of Object.entries(info)) { if (performance.now() - t0 > most) { await new Promise(ok => setTimeout(ok, 0)); t0 = performance.now(); } out.set(name, l.map(([kind, n, m]) => {

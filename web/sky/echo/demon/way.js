@@ -11,6 +11,7 @@ const { sin, cos, PI, hypot, abs, min, max } = Math, WAIT = 0.55;
 export function listOf(D) { // everything to draw, in the words of the pieces: y is the top of what you stand on, the foot of the rest
   const L = [], LOOK = { pier: 'kp_slab', step: 'kp_slab', slab: 'kp_slab', yard: 'kp_slab', court: 'kp_slab', throne: 'kp_slab', walk: 'kp_way', sink: 'kp_sink', glide: 'kp_round', ledge: 'kp_round', stair: 'kp_round', hall: 'kp_round', grate: 'kp_grate', tile: 'kp_tile', log: 'kp_log', belt: 'kp_belt' };
   for (const { what, s } of D.parts) L.push({ look: LOOK[what], what, x: s.x, y: s.y, z: s.z, hx: s.hx, hz: s.hz, r: s.r, h: s.h, yaw: 0, ...(what === 'belt' ? { yaw: -PI / 2, hx: s.hz, hz: s.hx, v: abs(s.conv[0]) } : what === 'log' ? { r: s.hz, s: Object.assign(s, { roll: t => t * .87 % (PI * 2) }) } : s.move ? { s } : {}) });
+  for (const q of L) if (q.what === 'walk') q.free = (x, y, z) => y > .02 && D.parts.some(({ s }) => s.x !== q.x || s.z !== q.z ? s.hx === undefined ? hypot(q.x + x - s.x, q.z + z - s.z) < s.r + .1 : abs(q.x + x - s.x) < s.hx + .1 && abs(q.z + z - s.z) < s.hz + .1 : false); // where a bridge meets the next floor it has no posts and no chain
   const put = (look, x, y, z, o = {}) => L.push({ look, x, y, z, yaw: 0, ...o }), { KEEP, COURTS, YARDS, gate, lift, throne, LAVA } = D;
   put('kp_gate', gate.x, gate.y, gate.z, { yaw: PI / 2 }); put('kp_keep', KEEP.x, KEEP.floor, KEEP.z, { r: KEEP.r, R: KEEP.out, h: KEEP.roof - 1.2 - KEEP.floor }); put('kp_round', KEEP.x, KEEP.floor - .3, KEEP.z, { r: KEEP.out + .5, h: 6 });
   for (const [a, r, h] of [[-19, 2.6, 44], [19.4, 2.2, 34]]) put('kp_tower', KEEP.x + a, LAVA, KEEP.z - 17, { r, h }); put('kp_tower', KEEP.x - 21, LAVA, KEEP.z + 12, { r: 2.8, h: 50 }); put('kp_tower', KEEP.x - 17, LAVA, KEEP.z + 21, { r: 2.2, h: 38 }); put('kp_lift', lift.x, KEEP.floor, lift.z, { r: 1.5, h: 21 }); put('kp_throne', throne.x, throne.y, throne.z, { yaw: PI / 2 });
@@ -23,7 +24,17 @@ export function listOf(D) { // everything to draw, in the words of the pieces: y
 }
 
 // only with the painted pack: things that stand beside the way, out of reach; and the two spouts on the front of the keep, where lava falls from
-const extras = D => { const q = D.COURTS[0], x = q.x - 17.2, z = q.z + 7.5; return [{ look: 'dk_bell', x, y: q.y - .4, z, yaw: PI / 2 }, ...[[0, 0], [1.4, 2.4], [-1.2, -2.2]].map(([a, b]) => ({ look: 'kp_spike', x: x + a, y: D.LAVA - 4.6 + a * .3, z: z + b, yaw: 0, r: 3, h: 8 }))]; };
+// Everything is measured from the yards and courts, so it goes along when they move; and it stands AWAY metres from every floor, so it never comes between you and the lens.
+const AWAY = 8;
+export function extras(D) {
+  const L = [], put = (look, x, y, z, o = {}) => L.push({ look, x, y, z, yaw: 0, ...o }), free = (x, z, r) => D.parts.every(({ s }) => s.r !== undefined && s.hx === undefined ? hypot(x - s.x, z - s.z) > s.r + r : abs(x - s.x) > s.hx + r || abs(z - s.z) > s.hz + r) && hypot(x - D.KEEP.x, z - D.KEEP.z) > 27;
+  const on = (look, x, y, z, yaw, r) => { if (!free(x, z, r + 3)) return; put('dk_pillar', x, y, z, { r, h: y - D.LAVA + .6 }); put(look, x, y, z, { yaw }); }, [k] = D.COURTS;
+  { const x = k.x - 17.2, z = k.z + 7.5; put('dk_bell', x, k.y - .4, z, { yaw: PI / 2 }); for (const [a, b] of [[0, 0], [1.4, 2.4], [-1.2, -2.2]]) put('kp_spike', x + a, D.LAVA - 4.6 + a * .3, z + b, { r: 3, h: 8 }); }
+  D.YARDS.slice(0, 2).forEach(y => { for (const s of [-1, 1]) on('dk_lord', y.x, y.y + .6, y.z + s * (y.half + AWAY), s < 0 ? 0 : PI, 1.5); }); // four hooded lords look at who walks to the first court
+  for (const q of D.COURTS.slice(0, 2)) for (const s of [-1, 1]) on('dk_banner', q.x - 8, q.y + .4, q.z + s * (q.half + AWAY), s < 0 ? 0 : PI, .9);
+  const z = k.z - k.half - 11; if (free(k.x, z, 4)) put('dk_wall', k.x, D.LAVA, z, { n: 4 });
+  return L;
+}
 const spouts = D => [-1, 1].map(s => { const a = s * 27 * PI / 180, { KEEP } = D; return { x: KEEP.x + cos(a) * 20.5, z: KEEP.z + sin(a) * 20.5, y: KEEP.floor + 4.7, foot: D.LAVA, a, wide: .85 }; });
 
 export async function createWay(X) {
