@@ -5,12 +5,11 @@ import { DT } from './rt_space.js';
 import { still } from './rt_does_two.js';
 
 const ids = l => l.map(e => e.id);
-export const beats = s => { const over = s.draw + s.strokes * s.each, clench = over + s.still; return { over, clench, peak: clench + (s.strokes - 1) * s.snap }; };
 // How many more a stroke goes through beside the one it is for: with n of them about half of the others.
 export const through = (n, i) => n > 6 ? 3 + i % 2 : Math.min(n - 1, Math.floor(n / 2));
 
 export default { id: 60, step(F, a, n, s, T) {
-  const h = F.hero, p = F.player, { peak } = beats(s);
+  const h = F.hero, p = F.player, peak = s.draw + s.strokes * s.each + s.still + (s.strokes - 1) * s.snap; // the same as in hotlines_when.js, for picture and sound
   if (n === s.wind) { T.works(F, a); T.tell(F, 60, 'start', p, { yaw: a.yaw, reach: s.reach, time: s.draw * DT }); }
   if (a.paid && n < s.free) h.safe = Math.max(h.safe, 2 * DT);
   if (n < s.free) { p.vx = p.vz = 0; a.pace = 0; } else { a.pace = .6; if (h.pending) return T.done(F, a); }

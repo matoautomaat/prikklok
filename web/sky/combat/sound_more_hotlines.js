@@ -1,7 +1,7 @@
 // The sounds of 60 Hot Lines. All worked out from formulas, no recordings; tools: sound_wave.js. Heat: low and grainy, where Cold Lines rings like glass.
 //   drag: the point over the ground, it starts to burn · stroke: one stroke, a hiss that bends · hang: the wire · tight: it is pulled · snap: one line goes · last: the heavy one · cool: the ground
 import { wave, air, grain, fall } from './sound_wave.js';
-import { beats } from './rt_does_hotlines.js';
+import { beats } from './hotlines_when.js';
 import { SPELLS } from '../echo/rules/spells.js';
 const { sin, exp, PI, min, max } = Math, TAU = PI * 2, S60 = SPELLS[60], K = 1 / 60, { clench: CLENCH } = beats(S60);
 const pops = (s, r, often, keep) => { if ((r() + 1) / 2 < often) s.q = r(); s.q = (s.q || 0) * keep; return s.q; }; // crackling: now and then a tick that dies away

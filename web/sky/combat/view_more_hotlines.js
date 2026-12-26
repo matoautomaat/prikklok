@@ -6,7 +6,7 @@ import { clamp, smooth, mix, noise } from './spell_kit.js';
 import { POSE, BONES } from './spell_pose.js';
 import { createBurst } from './spell_burst.js';
 import { warned } from './spell_sky.js';
-import { beats } from './rt_does_hotlines.js';
+import { beats } from './hotlines_when.js';
 import { SPELLS } from '../echo/rules/spells.js';
 const { sin, cos, PI, min, max, exp, hypot, floor, sqrt } = Math, TAU = PI * 2, K = 1 / 60, R = SPELLS[60], { over: OVER, clench: CLENCH, peak: PEAK } = beats(R);
 const DARK = 0x1c0703, RED = 0xb01c04, EDGE = 0xf0480a, HOT = 0xffa030, WHITE = 0xfff4d8, SOOT = 0x0c0605;

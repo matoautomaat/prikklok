@@ -6,7 +6,7 @@ import { stub } from './great-spells.test.mjs';
 import { createCombat } from '../../web/sky/combat/rules.js';
 import * as server from '../../supabase/functions/echo/sky/combat/rules.js';
 import { SPELLS, classOf, needOf, storeOf, opensAt } from '../../web/sky/echo/rules/spells.js';
-import { beats } from '../../web/sky/combat/rt_does_hotlines.js';
+import { beats } from '../../web/sky/combat/hotlines_when.js';
 import picture, { snapAt } from '../../web/sky/combat/view_more_hotlines.js';
 import '../../web/sky/combat/view_more_great.js';
 import { FILM, BIG } from '../../web/sky/combat/spell_scene.js';
