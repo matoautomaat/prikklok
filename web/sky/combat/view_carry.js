@@ -185,9 +185,10 @@ export function armory(you) {
     // The final three-sided loft of the bow is its resting string. In combat a ribbon pulls back to the fingers.
     if (type === 'bow') main.geometry.setDrawRange(0, main.geometry.attributes.position.count - (used ? 18 : 0));
     main.userData.twin = off === 'dual' && used ? other : null; main.userData.cuts = cutting(fight?.hero?.action?.combo); // ARMS: the second blade, and which of the two cuts now (1 right, 2 left, 3 both): for the trails
+    you.load = !used && ONBACK[type] || off === 'shield' && other.parent === b.chest ? { back: fit.back - .035, low: -.52, wide: .3 } : null; // WORN: a cloak lies flat under it
     fresh = false; main.updateWorldMatrix(true, false);
     return main;
   }
-  function dispose() { holder?.removeFromParent(); for (const m of [main, other, holder, twin, closed]) if (m) disposeMesh(m); main = other = holder = twin = closed = key = null; }
+  function dispose() { holder?.removeFromParent(); for (const m of [main, other, holder, twin, closed]) if (m) disposeMesh(m); main = other = holder = twin = closed = key = null; you.load = null; }
   return { update, dispose };
 }
