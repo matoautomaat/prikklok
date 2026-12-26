@@ -37,8 +37,9 @@ export function bigLand(C, K, o) {
   const blend = (x, z) => { let d = 1e9; for (const a of C.areas) d = min(d, away(a, x, z)); const l = []; let sum = 0; for (const a of C.areas) { const k = smooth(1 - (away(a, x, z) - d) / SOFT); if (k > 0) { l.push({ region: a, k }); sum += k; } } for (const q of l) q.k /= sum; return l; };
 
   // ---- where the ship lies: as it was, at the new rim
-  C.start = { x: wx, y: at(wx, wz), z: wz, yaw: PI }; C.jetty = { x: wx, y: 0, z: wz + 10, yaw: 0 };
+  C.start = { x: 0, z: 40 }; C.jetty = { x: 0, y: 0, z: 50 }; // everything is worked out where it always lay (a signpost looks at where you start), and then moved as a whole
   { const H = harbour(C, key); for (const q of [H, H.gate, H.ship, ...H.signs]) { q.x += wx; q.z += wz - 40; } }
+  C.start = { x: wx, y: at(wx, wz), z: wz, yaw: PI }; C.jetty = { x: wx, y: 0, z: wz + 10, yaw: 0 };
   turtle(C, { x: mx, y: 0, z: mz, size, yaw, rim: 1.3 / size }); // a low rim: the land looks out over it
 
   const go = (k, x, z) => { const m = moved.find(q => q.key === k); return [x + m.to[0] - m.from[0], z + m.to[1] - m.from[1]]; };
@@ -65,6 +66,7 @@ const drowned = (C, x, z, y) => { if (C.bay?.(x, z)) return true; for (const w o
 // a floor at about y where you can stand: not in something, not in water, level enough, and not in the den of a giant
 export function safe(C, x, z, y, most = 3) {
   const f = floorAt(C, x, z, y + most); if (!(f > y - most) || f <= (C.sea?.(z) ?? -1e9)) return null; if (inside(C, x, z, f) || drowned(C, x, z, f)) return null;
+  for (const s of C.ridges || []) if (x > s.x0 && x < s.x1 && z > s.z0 && z < s.z1 && s.sd(x, z) < .6) return null; // nobody wakes up on top of a ridge
   for (const [a, b] of [[.7, 0], [-.7, 0], [0, .7], [0, -.7]]) if (!(abs(floorAt(C, x + a, z + b, f + .6) - f) < .8)) return null;
   for (const g of C.guards || []) if (g.giant && abs(g.y - f) < 6 && hypot(g.x - x, g.z - z) < (g.r || 8)) return null; return f;
 }

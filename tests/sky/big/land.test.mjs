@@ -38,3 +38,10 @@ test('a turtle with its middle and its wharf elsewhere; who was saved where high
   const b = make({ mid: [0, -108] }); assert.equal(b.C.start.z, 40); assert.ok(Math.abs(b.C.harbour.z - 51.8) < 1e-9, 'the southern rim stays where it was');
   for (const edition of [1, 2]) { const p = settle(b.C, { x: 20, y: 0, z: -100, yaw: 0, edition }); assert.equal(safe(b.C, p.x, p.z, p.y), p.y); assert.ok(p.y === 21 || b.high.sd(p.x, p.z) > 0, 'not in the rock'); assert.ok(Math.hypot(p.x - 20, p.z + 100) < 40); }
 });
+
+test('a signpost looks at where you start, also with the wharf elsewhere; nobody wakes up on top of a ridge', () => {
+  const make = o => { const K = createKit({ seed: 5, level: 2 }), { C } = K; Object.assign(C, { seed: 1, open: true, texts: {}, trails: [], guards: [] }); const B = bigLand(C, K, { key: 'skerry', size: 3, regions: [{ key: 'a', x: 0, z: 0, r: 40, name: ['A', 'A'] }], moved: [], ...o }); K.seal({ finish: { x: 0, y: 1e9, z: -900 }, sea: () => -45, wide: 400, zones: [{ key: 'skerry', z1: 400, z0: -400 }] }); return { C, B }; };
+  const { C } = make({ mid: [75, -99], wharf: [170, 34], ridges: [{ pts: [[40, -120], [40, -60]], w: 9, h: 5 }] }), s = C.harbour.signs[0];
+  assert.ok(Math.abs(s.yaw - Math.atan2(C.start.x - s.x, C.start.z - s.z)) < 1e-9);
+  const top = C.ridges[0].top(40, -90), p = settle(C, { x: 40, y: top, z: -90, yaw: 0, edition: 1 }); assert.ok(C.ridges[0].sd(p.x, p.z) >= .6); assert.equal(safe(C, p.x, p.z, p.y), p.y);
+});

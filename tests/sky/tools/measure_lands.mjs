@@ -11,7 +11,7 @@ export const open = async key => (key === 'isles' ? import('../../../web/sky/pla
 
 // is there something at (x, z) that a body standing at y bumps into?
 function walled(C, x, z, y) {
-  for (const s of C.near(x, z)) { if (s.gone) continue; if (s.kind === 'land') { const top = s.top(x, z); if (s.sd(x, z, s.face ? y + .6 : undefined) < 0 && top > y + UP && top - s.h < y + P.H) return true; continue; } // the cliff of a higher piece of land
+  for (const s of C.near(x, z)) { if (s.gone) continue; if (s.kind === 'land') { const top = s.top(x, z); if (s.sd(x, z, s.face ? y + .6 : undefined) < (s.ridge ? .2 : 0) && top > y + (s.ridge ? P.STEP : UP) && top - s.h < y + P.H) return true; continue; } // the cliff of a higher piece of land, and every ridge
     const top = s.kind === 'ramp' ? Math.min(s.y0, s.y1) : s.cy, foot = s.cy - s.h; if (top <= y + P.STEP || foot >= y + P.H) continue;
     const dx = x - s.cx, dz = z - s.cz; if (s.kind === 'cyl' ? Math.hypot(dx, dz) < s.r + .2 : Math.abs(dx * Math.cos(s.cyaw || 0) - dz * Math.sin(s.cyaw || 0)) < s.hx + .2 && Math.abs(dx * Math.sin(s.cyaw || 0) + dz * Math.cos(s.cyaw || 0)) < s.hz + .2) return true; }
   return false;
