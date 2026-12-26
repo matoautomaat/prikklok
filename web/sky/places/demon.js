@@ -28,6 +28,7 @@ export function demonCastle(K, { C, top }) {
 
   // ---- 1  the gate and the causeway: broad slabs, one easy jump each
   const y0 = 2.7, pier = box('pier', -3.25, 0, y0, 11.75, 5, { h: 4 }); D.pier = pier; D.gate = { x: at(5.4, 0).x, y: y0, z: Z0 }; // from the hill, over the rim of the shell, between two plates
+  for (const v of [-1, 1]) K.box(D.gate.x, y0 + 11, Z0 + v * 4, 1.5, 1.5, { ...none, h: 11, wall: true }); // the towers of the gate
   box('step', -15.5, 0, y0 - .36, .6, 3.4, { h: 2 }); D.foot = { x: at(-19, 0).x, z: Z0 };
   go(pier, '1 causeway', { stroll: true, aim: [at(0, 0).x, Z0] });
   go(box('slab', 13.2, 0, .8, 2.6, 3.4), '1 causeway'); yard('dc1', '1 causeway'); yard('dc2', '1 causeway');

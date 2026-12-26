@@ -3,7 +3,7 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
 import { walk, C, W, p, I, step, place, run, seen, DT } from './castle_walker.mjs';
 import { YARDS, COURTS } from '../../web/sky/echo/rules/keep_places.js';
-import { floorAt } from '../../web/sky/sim.js';
+import { floorAt, newRunner } from '../../web/sky/sim.js';
 import { listOf } from '../../web/sky/echo/demon/way.js';
 const D = C.demon, gate = [D.foot.x, 3.5, D.foot.z], SHOW = process.argv.includes('--show');
 
@@ -36,4 +36,14 @@ test('two courses are the same to the last digit, and the texts are English and 
   const { makeCourse } = await import('../../web/sky/places/castle.js'), E = makeCourse({ level: 1 }), o = () => ({ x: 0, y: 0, z: 0 }); D.parts.forEach(({ s }, i) => { const q = E.demon.parts[i].s; assert.deepEqual([q.x, q.y, q.z], [s.x, s.y, s.z]); if (s.move) { const a = o(), b = o(); s.move(77.7, a); q.move(77.7, b); assert.deepEqual(a, b); } });
   for (const k of ['area.demon', 'dc.lava', 'dc.short']) { assert.match(C.texts[k][0], /^[A-Z]/); assert.match(C.texts[k][1], /[\u4e00-\u9fff]/); }
   assert.ok(listOf(D).length > 60); assert.ok(C.finds.some(f => f.id === 'dc_f1' && f.kind === 'chest'));
+});
+test('nowhere you get stuck: dropped anywhere over the place you come down, and from there you can walk on', () => {
+  const bad = [], x0 = D.LAKE.x - 60, x1 = D.pier.x + 8; let n = 0; const drop = (x, y, z) => {
+    Object.assign(p, newRunner('me'), { x, y, z, breeze: null }); p.firm = { x: D.pier.x, y: D.pier.y, z: D.pier.z }; for (let i = 0; i < 600 && (!p.ground || p.breeze); i++) { I.x = I.z = 0; I.jump = false; step(); } n++; if (p.vine || p.lift) return; /* you hang on the rope: a jump lets go; the warm air carries you: steer and you are out */ if (!p.ground) return bad.push(['never down', x, y, z]); const at = [p.x, p.y, p.z]; let far = 0;
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { place(...at); p.firm ||= { x: at[0], y: at[1], z: at[2] }; let hop = 0; for (let i = 0; i < 70 && !p.breeze; i++) { run(dx, dz); I.jump = i > 20 && i < 40; step(); hop = Math.max(hop, Math.hypot(p.x - at[0], p.z - at[2])); } far = Math.max(far, hop); }
+    if (far < 2.5) bad.push(['stuck', ...at.map(v => +v.toFixed(1))]);
+  };
+  for (let x = x0; x < x1; x += 2.3) for (let z = D.LAKE.z - 55; z < D.LAKE.z + 60; z += 2.3) drop(x, 45, z);
+  for (let a = 0; a < 6.28; a += .2) for (const r of [2, 6, 9, 11, 13, 14, 15, 16]) for (const y of [3, 12, 19, 27]) drop(D.KEEP.x + r * Math.sin(a), y, D.KEEP.z + r * Math.cos(a));
+  assert.ok(n > 3000, String(n)); assert.deepEqual(bad.slice(0, 12), [], bad.length + ' spots');
 });
