@@ -36,7 +36,7 @@ PACK = dict(tall=3.35, near=8900, middle=4100, far=2300, size=1024, quality=78, 
     hl1 hips {t(L_['hip'])}\nhl2 hl1 {t(L_['knee'])}\nhl3 hl2 {t(L_['hock'])} > {t(L_['hoof'])}
     tail1 hips {t(TAIL[0])}\ntail2 tail1 {t(TAIL[2])} > {t(TAIL[4])}
     x_bell chest 0 .650 .225 > 0 .51 .255
-    x_apron hips 0 .460 .125\nx_apron2 x_apron 0 .345 .160 > 0 .22 .17""")
+    x_apron hips 0 .460 .125 > 0 .22 .17\nx_apron2 hips 0 .450 -.150 > 0 .30 -.21""")
 
 # ------------------------------------------------------------------ the body: a cow that stood up
 def limbs(K, hip=True):
