@@ -6,7 +6,7 @@ const { PI, sin, cos, min, max, hypot, atan2, sqrt } = Math, TAU = PI * 2;
 export const COL = { rock: 0x5f6472, rock2: 0x747a87, dark: 0x3f4450, top: 0x8fae66, pool: 0x7fd0cf, sand: 0xdcc793, wet: 0xa9a184, damp: 0xb59c6c, silt: 0x8d8c78, weed: 0x6f8a3c, rust: 0xa8713a, wood: 0x9a6242, plank: 0xc08a5a, net: 0xd8b98a, red: 0xc4513d, cream: 0xf4e2bf, shell: 0xf3e6da, coral: 0xe88a72 };
 const rand = s => () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
 
-function maker() {
+export function maker() {
   const P = [], N = [], K = [], I = [], m = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(0, 0, 0, 'YXZ'), v = new T.Vector3(), n3 = new T.Matrix3(), c = new T.Color(), UP = new T.Vector3(0, 1, 0);
   const cube = new T.BoxGeometry(1, 1, 1), ball = new T.SphereGeometry(1, 8, 6), pole = new T.CylinderGeometry(1, 1, 1, 7), six = new T.CylinderGeometry(.94, 1, 1, 6, 1).toNonIndexed(); six.computeVertexNormals();
   function put(g, col, x, y, z, { yaw = 0, rx = 0, rz = 0, s = 1, quat = null, shade = null } = {}) {
@@ -26,6 +26,7 @@ function maker() {
     done() { const g = new T.BufferGeometry(); g.setIndex(I); for (const [k, a] of [['position', P], ['normal', N], ['color', K]]) g.setAttribute(k, new T.Float32BufferAttribute(a, 3)); g.computeBoundingSphere(); return g; },
   };
 }
+const blade = new T.ConeGeometry(1, 1, 4);
 const mixed = (a, b, k) => new T.Color(a).lerp(new T.Color(b), min(1, max(0, k)));
 
 export function build({ C, w }) {
@@ -59,6 +60,13 @@ export function build({ C, w }) {
     const P = [[-8.6, 32.6], [-10.6, 36], [-12.4, 39.4]]; P.forEach(([x, z], i) => { const y = g(x, z); M.beam(COL.wood, [x, y - .2, z], [x, y + 2.5, z], .1); M.ball(COL.red, x, y + 2.55, z, .16); if (!i) return; const [a, b] = P[i - 1]; for (let k = 0; k < 5; k++) { const h = 2.3 - k * .42, sag = .35; const m = [(a + x) / 2, y + h - sag, (b + z) / 2]; M.beam(COL.net, [a, y + h, b], m, .028); M.beam(COL.net, m, [x, y + h, z], .028); } for (let k = 1; k < 7; k++) { const u = k / 7, X = a + (x - a) * u, Z = b + (z - b) * u, s = .35 * (1 - Math.abs(2 * u - 1)); M.beam(COL.net, [X, y + 2.3 - s, Z], [X, y + .62 - s, Z], .024); if (k % 3 === 1) M.ball(COL.cream, X, y + 2.3 - s, Z, .1); } });
     M.box(COL.plank, 9.1, .87, 44.6, .5, .12, 1.2); for (let i = 0; i < 4; i++) M.ball(i % 2 ? COL.coral : COL.shell, 7.4 + i * .5, .9, 44.4 + .2 * (i % 2), [.2, .12, .3], { yaw: i });
   }, wood);
+  // ---- the Rime Flats in the far west, where the Sleet Crane walks: white frost on the grass and thin blades of ice, all in one drawing
+  part('rime', M => {
+    for (const [hx, hz] of C.homes.filter(h => h.area === 'rime').map(h => [h.x, h.z])) {
+      for (let i = 0; i < 9; i++) { const a = i * 2.4, r = i ? 2.2 + i * .62 : 0, x = hx + sin(a) * r, z = hz + cos(a) * r, s = i ? .9 + .5 * R() : 2.4; M.sheet(low ? 24 : 30, 3, (u, v) => { const b = -u * TAU, q = s * v * (1 + .12 * sin(b * 3 + i) + .08 * sin(b * 7 + i * 2)); return [x + sin(b) * q, z + cos(b) * q, v > .9 ? mixed(0xcfe9d8, 0xb7d78a, .5) : mixed(0xe2f1f6, 0xc4e4ec, v * v), .06 - .03 * v]; }, g); }
+      for (let i = 0; i < 15; i++) { const a = i * 2.4 + 1, r = 4.2 + (i % 5) * .8, x = hx + sin(a) * r, z = hz + cos(a) * r, h = .3 + .5 * R(); for (let k = 0; k < 3; k++) M.put(blade, k ? 0xa8d9ee : 0xe9f8ff, x + (k - 1) * .13, g(x, z) + h * (k ? .3 : .45), z + .06 * k, { yaw: a, rz: (k - 1) * .35, s: [.07, h * (k ? .7 : 1), .07] }); }
+    }
+  }, flat, false);
   // ---- the sea far out, that comes back after a win; gulls over it
   const wing = new T.BufferGeometry(); wing.setAttribute('position', new T.Float32BufferAttribute([0, 0, .16, 0, 0, -.16, .8, .04, -.1], 3)); wing.setIndex([0, 1, 2, 0, 2, 1]); wing.computeVertexNormals(); const n = low ? 5 : 8, gulls = new T.InstancedMesh(wing, look.toon({ kind: 'plain', color: 0xf7f7f0, side: T.DoubleSide }), n * 2), o = new T.Object3D(); gulls.frustumCulled = false; gulls.name = 'sk-gulls'; root.add(gulls);
   const foam = new T.Mesh(new T.PlaneGeometry(1, 1, low ? 22 : 40, 1).rotateX(-PI / 2), new T.MeshBasicMaterial({ color: 0xf4fffb, transparent: true, opacity: .5, depthWrite: false })), fp = foam.geometry.attributes.position; foam.name = 'sk-foam'; foam.frustumCulled = false; root.add(foam); // the edge of the sea, that comes and goes

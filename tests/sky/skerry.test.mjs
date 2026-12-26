@@ -24,6 +24,6 @@ test('nothing stands on the shore but the giant, and its slide is free', () => {
   for (const [x, z, r] of [...STACKS, ...POOLS]) assert.ok(Math.hypot(x - DEN.x, z - DEN.z) - r > 15.5, `${x} ${z}`); assert.ok(C.checkpoints.every(c => Math.hypot(c.x - DEN.x, c.z - DEN.z) > 15)); assert.ok(Math.hypot(STAND.x - DEN.x, STAND.z - DEN.z) > 15);
 });
 test('homes and finds lie on solid ground beside the ways; every text is there twice', () => {
-  for (const q of [...C.homes, ...C.finds]) { assert.ok(Math.abs(C.ground(q.x, q.z) + .05 - q.y) < .12, q.id); assert.ok([...POOLS].every(([x, z, r]) => Math.hypot(q.x - x, q.z - z) > r), q.id); assert.ok(STACKS.every(([x, z, r]) => Math.hypot(q.x - x, q.z - z) > r + .8), q.id); assert.ok(Math.hypot(q.x - DEN.x, q.z - DEN.z) > 18, q.id); } assert.equal(C.homes.length, 3); assert.equal(C.finds.length, 5);
+  for (const q of [...C.homes, ...C.finds]) { assert.ok(Math.abs(C.ground(q.x, q.z) + .05 - q.y) < .12, q.id); assert.ok([...POOLS].every(([x, z, r]) => Math.hypot(q.x - x, q.z - z) > r), q.id); assert.ok(STACKS.every(([x, z, r]) => Math.hypot(q.x - x, q.z - z) > r + .8), q.id); assert.ok(Math.hypot(q.x - DEN.x, q.z - DEN.z) > 18, q.id); } assert.ok(C.homes.length >= 9); assert.equal(C.finds.length, 5);
   for (const [k, v] of Object.entries(TEXTS)) assert.ok(v.length === 2 && /[一-鿿]/.test(v[1]), k);
 });
