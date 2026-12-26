@@ -3,15 +3,19 @@
 //   const M = maker(); M.at(x, y, z, yaw); draw(M, item, R); M.done(lavaY) -> BufferGeometry (position, normal, color), M.fires -> [[x, y, z, size], ...]
 // A colour above 1 is light: look.js of this folder shines it (color - 1) without lamp or shadow. So stone, iron and light are one stroke.
 import * as THREE from '../../../vendor/three-0.188.0/three-wok.min.js';
+import { TILES } from '../demon/tiles.js';
 const { PI, sin, cos, abs, min, max, hypot, round, floor, ceil, atan2, sqrt } = Math, TAU = PI * 2;
 export const INK = { top: ['#3e3c4c', '#353443', '#474555'], side: '#343142', low: '#201d2a', joint: '#110f16', edge: '#77707c', iron: '#4a4550', iron2: '#6b6168', wax: '#c2a88a', cloth: '#94201f', cloth2: '#5c1218', gold: '#a8783a', dial: '#6a5140', rust: '#5e2a26' };
 const tones = new Map(), ink = c => { if (c.isColor) return c; let v = tones.get(c); if (!v) tones.set(c, v = new THREE.Color(c)); return v; };
 const light = (hex, k = 1) => { const c = new THREE.Color(hex); return Object.assign(new THREE.Color(), { r: 1 + c.r * k, g: 1 + c.g * k, b: 1 + c.b * k }); };
 export const LIT = { ember: light('#ff4a14', .95), hot: light('#ff8a30', 1.05), dim: light('#c82a10', .55), window: light('#ff5a22', .8), window2: light('#ffa648', .9), eye: light('#ffb040', 1.3) };
 
-export function maker() {
-  const P = [], N = [], C = [], fires = [], base = new THREE.Matrix4(), m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YXZ'), v = new THREE.Vector3(), s = new THREE.Vector3(), n3 = new THREE.Matrix3(), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), n = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
+// painted: there is a sheet (stones.js). Then every point also says where it lies in it; what has no picture of its own gets plain stone in its own colour
+const PLAIN = [.144, .132, .163], tile = TILES.plain;
+export function maker(painted = false) {
+  const P = [], N = [], C = [], U = [], fires = [], base = new THREE.Matrix4(), m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YXZ'), v = new THREE.Vector3(), s = new THREE.Vector3(), n3 = new THREE.Matrix3(), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), n = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
   const tri = (p0, p1, p2, col) => { a.set(...p0).applyMatrix4(base); b.set(...p1).applyMatrix4(base); c.set(...p2).applyMatrix4(base); n.subVectors(b, a).cross(v.subVectors(c, a)); if (n.lengthSq() < 1e-10) return; n.normalize(); col = ink(col); for (const t of [a, b, c]) { P.push(t.x, t.y, t.z); N.push(n.x, n.y, n.z); C.push(col.r, col.g, col.b); } };
+  const point = (p, r, col, t) => { while (U.length / 2 < P.length / 3) U.push(-9, 0); P.push(p.x, p.y, p.z); N.push(r.x, r.y, r.z); C.push(...col); U.push(...t); };
   const M = {
     fires, get size() { return P.length / 9; },
     at(x, y, z, yaw = 0) { base.makeRotationY(yaw).setPosition(x, y, z); return M; },
@@ -22,6 +26,12 @@ export function maker() {
       for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(m); P.push(v.x, v.y, v.z); v.fromBufferAttribute(r, i).applyNormalMatrix(n3); N.push(v.x, v.y, v.z); C.push(col.r, col.g, col.b); }
       if (o !== g) o.dispose(); g.dispose(); return M;
     },
+    // with a picture: corners { p: [x, y, z], uv: [u, v] } in the order of tri, ink: how light. And a model of the pack, k: its size, one number or three
+    face(l, ink) { const q = l.map(o => new THREE.Vector3(...o.p).applyMatrix4(base)); for (let i = 1; i + 1 < l.length; i++) { n.subVectors(q[i], q[0]).cross(v.subVectors(q[i + 1], q[0])); if (n.lengthSq() < 1e-10) continue; n.normalize(); for (const j of [0, i, i + 1]) point(q[j], n, ink, l[j].uv); } },
+    model(g, { x = 0, y = 0, z = 0, ry = 0, k = 1, ink = 1 } = {}) {
+      m.compose(v.set(x, y, z), q.setFromEuler(e.set(0, ry, 0)), Array.isArray(k) ? s.set(...k) : s.setScalar(k)).premultiply(base); n3.getNormalMatrix(m); const { position: p, normal: r, color: c, uv: t } = g.attributes, I = g.index?.array, k_ = I ? I.length : p.count;
+      for (let j = 0; j < k_; j++) { const i = I ? I[j] : j; point(a.fromBufferAttribute(p, i).applyMatrix4(m), b.fromBufferAttribute(r, i).applyNormalMatrix(n3), [c.getX(i) * ink, c.getY(i) * ink, c.getZ(i) * ink], [t.getX(i), t.getY(i)]); }
+    },
     box(col, x, y, z, w, h, d, o) { return M.put(new THREE.BoxGeometry(w, h, d), col, x, y, z, o); }, // its middle
     cone(col, x, y, z, r, h, k = 5, o) { return M.put(new THREE.ConeGeometry(r, h, k), col, x, y, z, o); },
     tube(col, x, y, z, r1, r2, h, k = 6, o) { return M.put(new THREE.CylinderGeometry(r1, r2, h, k, 1, o?.open), col, x, y, z, o); },
@@ -31,11 +41,20 @@ export function maker() {
     // the light of the lava from below, painted into the colour: near it, and on what looks down or aside. lava: its height, or null
     // tops: how much lighter the upper face is (a stone that moves must be found at once)
     done(lava = null, tops = 1) {
+      if (painted) return sheeted(lava, tops);
       if (tops !== 1) for (let i = 0; i < P.length; i += 3) if (N[i + 1] > .9 && C[i] <= 1) for (let j = i; j < i + 3; j++) C[j] = min(.9, C[j] * tops);
       if (lava !== null) for (let i = 0; i < P.length; i += 3) { if (C[i] > 1) continue; const h = P[i + 1] - lava, k = Math.exp(-max(0, h) / 2.6) * (.55 - .45 * N[i + 1]) * .62; if (k < .01) continue; C[i] = min(.98, C[i] + .62 * k); C[i + 1] = min(.98, C[i + 1] + .11 * k); C[i + 2] = min(.98, C[i + 2] + .025 * k); }
       const g = new THREE.BufferGeometry(); for (const [k, l] of [['position', P], ['normal', N], ['color', C]]) g.setAttribute(k, new THREE.Float32BufferAttribute(l, 3)); g.computeBoundingSphere(); return g;
     },
   };
+  function sheeted(lava, tops) { // a colour above 8 is light here: a picture in plain stone may need a colour above 1
+    while (U.length / 2 < P.length / 3) U.push(-9, 0);
+    for (let i = 0, j = 0; i < P.length; i += 3, j += 2) {
+      const own = U[j] > -9, up = N[i + 1]; if (!own) { const flat = abs(up) > .6, side = abs(N[i]) > abs(N[i + 2]), x = flat || !side ? P[i] : P[i + 2], y = flat ? P[i + 2] : P[i + 1]; U[j] = x / (tile[4] * 1.5); U[j + 1] = tile[1] + (tile[3] - tile[1]) * (.5 + .42 * sin(y * 1.1)); if (C[i] > 1) { C[i] += 8; continue; } for (let c = 0; c < 3; c++) C[i + c] /= PLAIN[c]; }
+      const t = tops !== 1 && up > .9 ? min(tops, 1.5) : 1, k = lava === null ? 0 : Math.exp(-max(0, P[i + 1] - lava) / 3.4) * (.55 - .45 * up) * .5 + (lava === null || up > .5 ? 0 : .13 * Math.exp(-max(0, P[i + 1] - lava) / 15)); /* the glow of the lake climbs high up a wall */ C[i] = min(7, C[i] * t + .62 * k / PLAIN[0]); C[i + 1] = min(7, C[i + 1] * t + .13 * k / PLAIN[1]); C[i + 2] = min(7, C[i + 2] * t + .025 * k / PLAIN[2]);
+    }
+    const g = new THREE.BufferGeometry(); for (const [k, l, n] of [['position', P, 3], ['normal', N, 3], ['color', C, 3], ['uv', U, 2]]) g.setAttribute(k, new THREE.Float32BufferAttribute(l, n)); g.computeBoundingSphere(); return g;
+  }
   return M;
 }
 

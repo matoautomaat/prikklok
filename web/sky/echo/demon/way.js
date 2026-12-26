@@ -4,6 +4,7 @@
 // (store.state.giants, as echo/peak.js); while nobody lives there yet, when you have been there.
 import * as THREE from '../../../vendor/three-0.188.0/three-wok.min.js';
 import { createKeep } from '../keep/look.js';
+import { loadArt } from '../keep/stones.js';
 
 const { sin, cos, PI, hypot, abs, min, max } = Math, WAIT = 0.55;
 
@@ -21,11 +22,15 @@ export function listOf(D) { // everything to draw, in the words of the pieces: y
   return L;
 }
 
+// only with the painted pack: things that stand beside the way, out of reach; and the two spouts on the front of the keep, where lava falls from
+const extras = D => { const q = D.COURTS[0], x = q.x - 17.2, z = q.z + 7.5; return [{ look: 'dk_bell', x, y: q.y - .4, z, yaw: PI / 2 }, ...[[0, 0], [1.4, 2.4], [-1.2, -2.2]].map(([a, b]) => ({ look: 'kp_spike', x: x + a, y: D.LAVA - 4.6 + a * .3, z: z + b, yaw: 0, r: 3, h: 8 }))]; };
+const spouts = D => [-1, 1].map(s => { const a = s * 27 * PI / 180, { KEEP } = D; return { x: KEEP.x + cos(a) * 20.5, z: KEEP.z + sin(a) * 20.5, y: KEEP.floor + 4.7, foot: D.LAVA, a, wide: .85 }; });
+
 export async function createWay(X) {
-  const { C, w, p, me, t, save, ui, store } = X, D = C.demon, ids = D.COURTS.map(q => q.id), told = k => save.told('dc.' + k), tell = k => save.tell('dc.' + k);
+  const art = await loadArt(X.w), { C, w, p, me, t, save, ui, store } = X, D = C.demon, ids = D.COURTS.map(q => q.id), told = k => save.told('dc.' + k), tell = k => save.tell('dc.' + k);
   const lives = id => C.guards.some(g => g.id === id), open = n => !n || (lives(ids[n - 1]) ? store?.state?.giants?.[ids[n - 1]]?.n > 0 : told('b' + n));
   const play = (n, o) => (X.sound?.has?.(n) ? X.sound.play(n, o) : X.audio?.play?.(n, o));
-  const all = listOf(D), rings = all.filter(q => q.look === 'kp_ring'), K = createKeep({ w, list: all.filter(q => q.look !== 'kp_ring'), lava: [{ x: D.LAKE.x, y: D.LAVA, z: D.LAKE.z, hx: D.LAKE.hx, hz: D.LAKE.hz }] });
+  const all = listOf(D), rings = all.filter(q => q.look === 'kp_ring'), K = createKeep({ w, art, falls: art ? spouts(D) : [], list: all.filter(q => q.look !== 'kp_ring').concat(art ? extras(D) : []), lava: [{ x: D.LAKE.x, y: D.LAVA, z: D.LAKE.z, hx: D.LAKE.hx, hz: D.LAKE.hz }] });
   const far = me.x > -44; let rise = far ? 0 : 1, still = 0, from = null, inside = null, close = null, gate = far ? 0 : 1, hot = false; K.root.position.y = far ? -26 : 0; if (!far) { K.build(); K.gate(1); } /* you are there already: the bars are up, or they would stay down behind you */ // it comes up out of the haze while you walk to it
 
   // ---- the rings: one shape for all of them
