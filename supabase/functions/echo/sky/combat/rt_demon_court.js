@@ -41,8 +41,8 @@ function cross(F, e, q) {
   } }); o.marks = l;
 }
 // The edge of the hall is no longer to be trusted: from `edge` metres on it burns, for the rest of the fight.
-export function edge(F, e, less, share) {
-  const h = F.horde, m = h.at; h.edge = { half: h.half - less, on: false, element: 'fire' }; let t = 0; const s = { source: e, element: 'fire', move: 'pool', damage: harm(F, e, share), low: true, sea: true, projectile: false, kind: 'disc', x: 0, y: 0, z: 0, range: .6, inner: 0 };
+export function edge(F, e, less, share, element = 'fire') {
+  const h = F.horde, m = h.at; h.edge = { half: h.half - less, on: false, element }; let t = 0; const s = { source: e, element, move: 'pool', damage: harm(F, e, share), low: true, sea: true, projectile: false, kind: 'disc', x: 0, y: 0, z: 0, range: .6, inner: 0 };
   later(e, { edge: true, tick() { t += DT; if (t < 1.6) return false; h.edge.on = true; const p = F.player; if (Math.max(Math.abs(p.x - m.x), Math.abs(p.z - m.z)) > h.edge.half && !(F.hero.protection > 0)) { s.x = p.x; s.y = p.y; s.z = p.z; hurt(F, s); } return false; } });
 }
 
