@@ -40,4 +40,8 @@ export const MORE = [
     text: ['Ultimate. Your reflection steps out of a mirror and fights beside you. It repeats your spells at half strength, never an ultimate, until its light is spent.', '终极：镜中的你走出来并肩作战，以一半威力重复你的法术，但不会重复终极技，直到光芒耗尽。'],
     ranks: [['12 s', '12 秒'], ['14 s', '14 秒'], ['16 s', '16 秒'], ['18 s', '18 秒']],
     numbers: { wind: 20, busy: 34, breaks: 0, lasts: [720, 840, 960, 1080], every: 44, share: .3, light: [210, 222, 236, 250] } },
+  { id: 58, class: 'ultimate', opens: 9, element: 'lightning', name: ['Thunder Wyrm', '天雷龙'], // combat/rt_does_thunder.js
+    text: ['Ultimate. A hand sign turns the sky black and wakes a storm dragon above you. Bring your arm down and it strikes everyone at once.', '终极：结印之后，天色骤黑，雷龙在云中睁眼。挥臂落下，天雷同时劈中所有敌人。'],
+    ranks: [['12 m around, 10 animals', '12 米，10 只'], ['13 m, 12 animals', '13 米，12 只'], ['14 m, 14 animals', '14 米，14 只'], ['15 m, 16 animals', '15 米，16 只']],
+    numbers: { wind: 8, busy: 288, free: 182, breaks: 0, whole: true, around: true, reach: [12, 13, 14, 15], quiet: 156, strike: 177, stun: .9, every: 14, beats: 3, after: [7, 7.4, 7.8, 8.3], power: [166, 176, 187, 199], targets: [10, 12, 14, 16] } },
 ];

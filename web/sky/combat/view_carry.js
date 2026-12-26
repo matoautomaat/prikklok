@@ -142,7 +142,7 @@ export function armory(you) {
     const stats = options.stats || {}, tint = stats.tint || '#45f7ec'; type = stats.family || options.weapon || 'sword';
     off = type === 'dual' || type === 'gauntlets' ? type : stats.shield || options.offhand === 'shield' ? 'shield' : ''; const offTint = off === 'shield' ? stats.shieldTint || tint : tint;
     const k = type + off + tint + offTint; if (k !== key) { make(tint, offTint); key = k; }
-    const b = you.bones, fit = FIT[you.who] || FIT.lan, used = !!fight && !(you.hand > .25), dt = last == null ? 1 / 60 : clamp(time - last, 0, .1); last = time;
+    const b = you.bones, fit = FIT[you.who] || FIT.lan, used = !!fight && !(you.hand > .25) && fight.hero?.action?.skill !== 58 /* THUNDER: a hand sign asks for two free hands */, dt = last == null ? 1 / 60 : clamp(time - last, 0, .1); last = time;
     you.root.getWorldQuaternion(rootQ); sense(dt);
     if (!used && !ONBACK[type] && type !== 'gauntlets' && tuck > .01) { wider('l', fit.wide * tuck); if (type === 'dual') wider('r', -fit.wide * tuck); }
     if (holder && holder.parent === main) holder.visible = false;

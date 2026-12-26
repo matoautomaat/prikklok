@@ -297,6 +297,7 @@ export const FILES = {
   'spell/river.mp3': '3ee09b9e4eh3t',
   'spell/verdict_hit.mp3': '5646db80abh3t',
   'spell/verdict_rise.mp3': '6f2c4a5f6egto',
+  'spell/wyrm.pack': '8c9140d6f1x7n',
   'temples.pack': '4fe2ce88524su5',
   'trainers.pack': 'f558a3619c8ikg',
   'trainers.webp': '3181eb683e6xme',

@@ -14,6 +14,9 @@ export const FILM = {
   // Blue River: low beside you, both you and the one before you in the picture from the first tick to the last. flank: whichever side is free;
   // ahead: it looks at a place so many metres before you. On a tall picture it stands more behind you, or one of the two would fall off the side.
   53: [[0, { yaw: 1, dist: 2.7, high: .5, at: 1, ahead: 1.05, flank: true }], [44, { yaw: .9, dist: 4.9, high: 1.25, at: .9, ahead: 2.6, flank: true }], [104, null]],
+  // Thunder Wyrm: close for the two signs; then low before you, so that you stand small under a black sky and it opens its eyes behind you; round you while it winds over the field;
+  // and from behind for the strike, with everybody in the picture.
+  58: [[0, { yaw: PI - .5, dist: 2.7, high: 1.25, at: 1.2 }], [36, { yaw: PI - .35, dist: 7.4, high: .5, at: 2.55 }], [112, { yaw: .55, dist: 9, high: 1.1, at: 2.7 }], [150, { yaw: .4, dist: 9.6, high: 3, at: 2.2, hold: true }], [236, null]],
 };
 const HUGE = 1.9; // beside a giant the lens stands so much further off
 // The place beside you with the freest view of both you and what lies before you: no wall, no animal, no friend of yours in between.
