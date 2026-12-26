@@ -53,8 +53,8 @@ export function createPack({ zh = false, tell = () => {} } = {}) {
 }
 
 // Puts a friend, and what he aims at, around your giant as he stands around his. at: { x, z } of yours or null; F keeps how far, so that nobody jumps. stands(x, z, y): there is ground for him
-export function gather(F, at, dt, stands = () => true) {
-  const g = at && giantOf(F.fight); let x = 0, z = 0;
+export function gather(F, at, dt, stands = () => true, of = giantOf(F.fight)) { // of: the animal of his that stands at `at` for you
+  const g = at && of; let x = 0, z = 0;
   if (g?.seen && !F.fight.over) { x = at.x - g.x; z = at.z - g.z; const d = Math.hypot(x, z); if (d > SHIFT) { x *= SHIFT / d; z *= SHIFT / d; }
     if (F.o.ground) for (let i = 0; i < 4 && !stands(F.o.x + x, F.o.z + z, F.o.y); i++) { const q = i < 3 ? 0.5 : 0; x *= q; z *= q; } } // never over an edge
   const k = Math.min(1, dt * 5); F.gx = (F.gx || 0) + (x - (F.gx || 0)) * k; F.gz = (F.gz || 0) + (z - (F.gz || 0)) * k; if (Math.abs(F.gx) + Math.abs(F.gz) < 0.01) { F.gx = F.gz = 0; return; }
