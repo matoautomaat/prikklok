@@ -25,7 +25,7 @@ export function createFoes(X) {
       } };
     } };
   }
-  const place = new Map(yards.map(y => [y.id, { id: y.id, area: 'keep', x: y.x, y: y.y, z: y.z, r: min(2.4, max(1, y.half - 2)), kind: 'grass', busy: 1, fierce: true }]));
+  const place = new Map(yards.map(y => [y.id, { id: y.id, area: 'keep', x: y.x, y: y.y, z: y.z, r: min(2.4, max(1, y.half - 2)), kind: 'grass', busy: 1, fierce: true, enter: y.enter, half: y.half }]));
   // ---- the lords: the same promises to combat/lair.js as the big ones of Bellwater Reach
   const lords = new Map(courts.map(g => [g.id, createWild(X, { id: g.id, g, rest: 'idle', key: 'still', make: () => still, won(r) { ui.say(r ? (zh ? `${GIANT[g.id].name[1]}倒下了 · +${r.core || 0}星屑` : `${GIANT[g.id].name[0]} has fallen · +${r.core || 0} dust`) : zh ? '奖励稍后送到' : 'Your reward follows a little later', { icon: r ? 'crystal' : 'offline', ms: 4200 }); } })]));
   const lair = { realtime: null, bowed: () => false, fresh: () => false };

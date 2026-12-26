@@ -10,7 +10,7 @@ export const course = ({ INK, LIT, slab, disc, crack }) => {
     const { hx, hz } = o, h = o.h || .7, n = max(4, round(hx * 2 / 1.15)), d = hx * 2 / n;
     for (let i = 0; i < n; i++) { const x = -hx + (i + .5) * d; M.box(INK.top[i % 3], x, -.07, 0, d - .07, .14, hz * 2 - .34); }
     for (const s of [-1, 1]) { M.box(INK.iron2, 0, -.1, s * (hz - .085), hx * 2, .2, .17); M.box(INK.iron, 0, -h * .62, s * (hz - .3), hx * 1.94, h * .7, .2); line(M, -hx + .1, s * (hz - .24), hx - .1, s * (hz - .24), .045, .012, LIT.ember); }
-    M.box(INK.low, 0, -.2, 0, hx * 2 - .1, .08, hz * 2 - .5);
+    M.box(INK.low, 0, -.115, 0, hx * 2 - .1, .1, hz * 2 - .4);
     for (let i = 0, k = max(2, round(hx * 2 / 2.4)); i <= k; i++) M.box(INK.iron, -hx * .95 + i * hx * 1.9 / k, -h * .6, 0, .16, h * .5, hz * 2 - .5);
     for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { const x = s * (hx - 1 - i * 1.1); line(M, x - s * .5, -.5, x, 0, .07, .014, LIT.hot); line(M, x - s * .5, .5, x, 0, .07, .014, LIT.hot); }
     for (const s of [-1, 1]) for (const q of [-1, 1]) M.cone(INK.iron2, s * (hx - .25), -h * .75, q * (hz - .3), .2, .8, 4, { rx: PI }); // claws that hang under its ends

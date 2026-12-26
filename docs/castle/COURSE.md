@@ -35,6 +35,10 @@ Each new thing is shown first where little can go wrong, then on a beat, then to
 - **You never lose much**: the lava throws you back to the last firm stone. High up you no longer fall all the way down: after 5.5 m in the keep, 12 m outside, the hot air throws you back to that same stone.
 - The rings of embers are where they were.
 
+| in the keep: ledge, coal, crust | the last road: bar, coals, dc12 |
+|---|---|
+| ![keep](keep-ledges.webp) | ![last road](last-road.webp) |
+
 ## The yards
 Old ids kept. dc2 moved to the north; the others stand where they stood.
 
@@ -51,5 +55,7 @@ Old ids kept. dc2 moved to the north; the others stand where they stood.
 | dc5 | 33 | as before | from the wall |
 | **dc11** | 35 | a guard | from the wall |
 | **dc12** | 41 | twin, warden, kite, cantor | from above |
+
+Who climbs or drops waits until you are within 30 m, so you see it; with friends they are there from 60 m, as before. Nobody can be fought on the way in.
 
 A yard comes back every 90 seconds, as before. A phone still shows at most as many bodies at once as in every other land (6 on low). No yard lies on a stone where you have to jump.
