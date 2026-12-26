@@ -58,6 +58,7 @@ import { KINDS, blow, fall, think } from './rt_demons.js';
 import { bossStep, border, worth } from './rt_demon_boss.js';
 import { better, chestOf, coinsOf, doorsOf, dropOf, onward, wear } from '../echo/rules/wicks_loot.js';
 import { gifts } from './rt_gifts.js';
+import './rt_keep.js'; // one step of one demon stands there; it puts itself in rt_guests.js
 import { guests } from './rt_guests.js';
 
 export const CROWD = {
@@ -225,16 +226,4 @@ export function openHorde(F, T) {
   return H;
 }
 
-// One demon, once a step (rt_threats.js act). Everything that all of them share happens here; what it wants is M's.
-export function demon(F, e) {
-  const H = F.horde, p = F.player;
-  if (e.hp > 0) tickStatuses(F, e);
-  if (!(e.hp > 0) || F.result) return;
-  if (e.born > 0) { e.born = Math.max(0, e.born - DT); return; }
-  const k = !H.left && H.alive < 4 && KINDS[e.species].far ? .5 /* the last ones do not run round for long */ : H.fury ? CROWD.fast : 1; e.rate = k; e.rest -= rate(e); e.near = even(dist(p, e));
-  if (!e.blow && !(e.stun > 0) && !(e.open > 0)) { const round = turn(yawTo(e, p) - e.yaw); e.yaw += round < 1e-6 - Math.PI ? .12 : clamp(round, -.12, .12); }
-  if (e.sees === undefined || (F.frame + e.index) % 8 === 0) e.sees = F.visible(e, p, true);
-  if (KINDS[e.species].role === 'boss') bossStep(F, e); else if (e.blow) blow(F, e); else think(F, e);
-  if (!e.blow) e.points = 0;
-}
-guests.openHorde = openHorde; guests.demon = demon;
+guests.openHorde = openHorde;
