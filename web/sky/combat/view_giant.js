@@ -13,12 +13,13 @@ import toad from './view_giant_toad.js'; // PEARL CROAKER
 import boar from './view_giant_boar.js'; // MAPLE PLOUGH
 import sker from './view_giant_sker.js'; // SKERROK
 import queen from './view_giant_empress.js'; // THE EMPRESS
+import lord from './view_giant_ashyoke.js'; // WARLORD ASHYOKE
 import { createHabits } from './view_habits.js'; // what it does between its strings
-import { before } from './view_giant_cam.js';
+import { before, cutDepth } from './view_giant_cam.js';
 import { createPerils } from './view_peril.js'; // PERIL
 
 const { sin, cos, PI, min, max, abs, random, hypot } = Math, TAU = PI * 2, V = () => new T.Vector3();
-const KINDS = { donderwiek: wing, ...four, ...hart, ...sker, ...toad, ...boar, ...queen }, OWN = new Set(['phase', 'death', 'impact', 'weak', 'weakhit', 'shut', 'stuck', 'clasp', 'bonk', 'guard', 'seam', 'shaken', 'bell', 'knee', 'toll', 'regrow', 'tide', 'surge', 'ebb', 'choke', 'spit', 'gulp', 'lies', 'act', 'under', 'rise', 'caught', 'squeeze', 'loose', 'brood']);
+const KINDS = { donderwiek: wing, ...four, ...hart, ...sker, ...toad, ...boar, ...queen, ...lord }, OWN = new Set(['phase', 'death', 'impact', 'weak', 'weakhit', 'shut', 'stuck', 'clasp', 'bonk', 'guard', 'seam', 'shaken', 'bell', 'knee', 'toll', 'regrow', 'tide', 'surge', 'ebb', 'choke', 'spit', 'gulp', 'lies', 'act', 'under', 'rise', 'caught', 'squeeze', 'loose', 'brood']);
 export const giantOf = e => KINDS[e?.boss];
 const clamp = x => min(1, max(0, x)), smooth = x => { x = clamp(x); return x * x * (3 - 2 * x); };
 export const HOLE = { r: 1.3, up: .95, near: .45 }; // the opening round you in what stands before you: metres wide, its middle above your feet, how far in front of you it ends
@@ -92,8 +93,9 @@ export function createGiants({ ink, look, camera, cam, floor, beast, audio }) {
     // it ran or fell right over you and the lens is inside it: then it is a thin shape until it is past, and you still see yourself
     let near = 99; for (const n of ['head', 'chest', 'hips']) near = min(near, K.bone(p, B, n).distanceTo(camera.position)); let thin = SEEN + (1 - SEEN) * smooth((near - G.tall * .36) / (G.tall * .24));
     K.bone(p, B, 'head'); let hid = before(p, camera.position, to, G.tall * (G.cover ?? .3)); p.x += sin(e.yaw) * G.tall * (G.ahead ?? .35); p.z += cos(e.yaw) * G.tall * (G.ahead ?? .35); hid = max(hid, before(p, camera.position, to, G.tall * (G.cover ?? .3))); thin = min(thin, 1 - (1 - SEEN) * hid); // never thinner than this: whom you fight you always see
+    if (cam && B.body.mat.eb?.ebCut) thin = 1; // your own lens: the nearest part goes away whole (cut), no grain all over it
     s.veil = (s.veil ?? 1) + (thin - (s.veil ?? 1)) * (1 - Math.exp(-(thin < (s.veil ?? 1) ? 16 : 6) * dt)); if (abs(s.veil - B.veil) > .01) B.fade(s.veil > .985 ? 1 : s.veil);
-    hole(B, to);
+    hole(B, to); cut(B, e, s, to, dt);
     if (cam?.hidden?.has(e.id)) return; // COURIER: it is not drawn now, then its lights are not either
     G.see(K, B, e, s, dt, wind);
     draw(G, B, e, s, dt);
@@ -111,6 +113,11 @@ export function createGiants({ ink, look, camera, cam, floor, beast, audio }) {
     const h = cam && B.body.mat.eb?.ebHole?.value; if (!h) return; const P = camera.projectionMatrix.elements; p.set(me.x, me.y + HOLE.up, me.z).applyMatrix4(camera.matrixWorldInverse); const d = -p.z;
     if (d > 1.5) { h.set(p.x * P[5] / d, p.y * P[5] / d, HOLE.r * P[5] / d, d - HOLE.near); open_.add(h); } else h.w = 0;
   }
+  const cuts = new Set(); // whose nearest part is away now (view_giant_cam.js, cutDepth). It goes at once and comes back softly
+  function cut(B, e, s, me, dt) {
+    const u = cam && B.body.mat.eb?.ebCut; if (!u) return; const S = body(e), want = S ? cutDepth(S, camera, me, s.cut > .5) : 0; s.cut ||= 0;
+    s.cut += (want - s.cut) * (1 - Math.exp(-(want > s.cut ? 16 : 5) * dt)); u.value = s.cut > .3 ? s.cut : 0; cuts.add(u);
+  }
   // The body as balls, spread over its skin: the lens looks past them (view_giant_cam.js). Horns, jaws and wings count as they are.
   const shapes = new WeakMap(), balls = [];
   function shape(B) {
@@ -126,7 +133,7 @@ export function createGiants({ ink, look, camera, cam, floor, beast, audio }) {
   }
 
   function dying(G, s, B, e, dt) {
-    hole(B, now.player);
+    hole(B, now.player); cut(B, e, s, now.player, dt);
     if (s.end < 0) { s.end = 0; s.beat = 0; s.strikes.length = 0; play(B, s, act(G, 'end'), 'g-end'); B.time = 0; }
     s.end += dt; s.open = max(0, s.open - dt * .5); if (B.veil < 1) B.fade(min(1, B.veil + dt * 3)); B.mood(s.end > 1.6 ? 'closed' : 'worried'); stay(B, dt); G.last(K, B, e, s, dt); draw(G, B, e, s, dt);
   }
@@ -158,6 +165,6 @@ export function createGiants({ ink, look, camera, cam, floor, beast, audio }) {
     top(e) { const B = beast(e), h = giantOf(e).tall; if (!B?.body) return h; K.bone(r, B, 'head'); return max(h * .95, min(h * 1.5, r.y - e.y + h * .1)); },
     frame(F, dt, o) { now = F; age += dt; habits.step(dt); ax.setFromMatrixColumn(camera.matrixWorld, 0); ay.setFromMatrixColumn(camera.matrixWorld, 1); low = !!o.low; reduced = !!o.reduced; sound.update(F, KINDS); flakesDraw(dt); perils.frame(o.others || F, dt, beast); /* PERIL */ },
     ending: e => { const s = states.get(beast(e)); return giantOf(e) && (!s || s.end < giantOf(e).endTime); },
-    clear() { for (const h of open_) h.w = 0; open_.clear(); habits.clear(); perils.clear(); states.clear(); for (const f of flakes) f.left = 0; for (const f of puffs) f.left = 0; now = null; },
+    clear() { for (const h of open_) h.w = 0; open_.clear(); for (const u of cuts) u.value = 0; cuts.clear(); habits.clear(); perils.clear(); states.clear(); for (const f of flakes) f.left = 0; for (const f of puffs) f.left = 0; now = null; },
   };
 }

@@ -10,9 +10,9 @@ import { notice as startle, threat } from './view_moves.js'; // MOVES
 import { ALARM, LOOK, attend, senses, warn } from './notice.js'; // NOTICE
 
 export const REST = { lost: 60, won: 6, enter: 10, fled: 20 }; // seconds without red ones
-const NOTICE = { grove: 7, falls: 7, meadow: 7, camp: 7, ember: 8, crags: 8, moon: 9, crown: 9, rime: 9 };
-export const SIGN = .6, BEGIN = 5, LOST = { you: 14, home: 18, time: 6 };
-export const noticeOf = o => o.pose === 'sleep' ? 3 : NOTICE[o.wild.area] ?? 7;
+const NOTICE = { ember: 5, crags: 5, moon: 5.4, crown: 5.4, rime: 5.4 }, ELSE = 4.6; // metres (the owner, 26-12: only when you come close)
+export const SIGN = .8, BEGIN = 3.2, LOST = { you: 9, home: 14, time: 4 };
+export const noticeOf = o => o.pose === 'sleep' ? 2.2 : NOTICE[o.wild.area] ?? ELSE;
 export const paceOf = b => Math.max(2.6, Math.min(4.6, (b.run || 4) * .8));
 
 export function createAggro({ C, p, wilds, hero, sees, say = () => {} }) {
@@ -46,12 +46,12 @@ export function createAggro({ C, p, wilds, hero, sees, say = () => {} }) {
         const q = o.alarm;
         if (q && !may) { if (q.till) calm(o); else o.alarm = null; }
         else if (q && clock >= q.at) {
-          if (mood(o) === 'red' && d < ALARM.reach && Math.abs((b.base ?? b.y) - p.y) < 2.5 && sees(p, b)) { calm(o); notice(o); continue; }
+          if (mood(o) === 'red' && d < noticeOf(o) + 1.5 && Math.abs((b.base ?? b.y) - p.y) < 2.5 && sees(p, b)) { calm(o); notice(o); continue; }
           if (!q.till) { q.till = clock + ALARM.stare; W.hold(o.wild.id, true); drop(o); if (o.pose) act(o, 'wake'); plan(o, 'turn', p.x, 0, p.z, .6); o.B.mood?.('keen'); say(o, 'call'); }
           gaze(o, p.x, p.y + 1.1, p.z); if (clock > q.till) { calm(o); o.next = 1; }
           continue;
         }
-        const red = may && mood(o) === 'red', range = red ? senses(o, p, noticeOf(o)) : 0;
+        const red = may && p.ground && mood(o) === 'red' /* in a jump over it nobody notices you */, range = red ? senses(o, p, noticeOf(o)) : 0;
         attend(o, red && d < range && Math.abs((b.base ?? b.y) - p.y) < 2.5 && sees(p, b), d, range, dt);
         if (o.eye > LOOK && o.pose !== 'sleep') gaze(o, p.x, p.y + 1.1, p.z); // the head first
         if (o.eye >= 1) notice(o);

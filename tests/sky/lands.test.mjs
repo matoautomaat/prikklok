@@ -31,7 +31,7 @@ const n2 = v => +v.toFixed(2), row = o => '    { ' + Object.entries(o).map(([k, 
 const facts = () => ['// ECHO ISLES: who lives in the lands on the other turtles and what lies there, as plain data, for the server (it cannot load a land itself).',
   '// Written by `node tests/sky/lands.test.mjs --write` from places/: change it there, never here. Every land has a list of its own: who is where',
   '// is worked out per list (wilds.js), so a new home here never changes who you meet on the isles.', 'export const LANDS = {',
-  ...Object.entries({ ...LANDS, park: park(), bellwater: bellwater(), skerry: skerry() }).map(([k, C]) => `  ${k}: { HOMES: ${list(C.homes.map(({ id, area, x, y, z, r, slots, kind, lv, busy }) => ({ id, area, x, y, z, r, slots, kind, ...(lv && { lv }), ...(busy && { busy }) })))}, FINDS: ${list(C.finds.map(({ id, area, kind, x, y, z }) => ({ id, area, kind, x, y, z })))} },`), '};', ''].join('\n');
+  ...Object.entries({ ...LANDS, park: park(), bellwater: bellwater(), skerry: skerry() }).map(([k, C]) => `  ${k}: { HOMES: ${list(C.homes.map(({ id, area, x, y, z, r, slots, kind, busy }) => ({ id, area, x, y, z, r, slots, kind, ...(busy && { busy }) })))}, FINDS: ${list(C.finds.map(({ id, area, kind, x, y, z }) => ({ id, area, kind, x, y, z })))} },`), '};', ''].join('\n');
 if (process.argv.includes('--write')) { writeFileSync(FILE, facts()); console.log('written', FILE.pathname); }
 
 test('the facts for the server are those of the lands', () => { assert.equal(readFileSync(FILE, 'utf8'), facts(), 'run: node tests/sky/lands.test.mjs --write'); });

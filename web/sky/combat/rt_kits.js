@@ -80,18 +80,22 @@ export const GIANTS = {
     [[2, 14, 'S', 'venom!', 66], [0, 6.6, 'H', 'shears!', 66], [0, 11, 'L', 'legs!', 70], [0, 18, 'C', 'burrow!', 88]],
     [[2, 14, 'S', 'venom!', 62], [0, 12, 'L', 'coil!', 74], [0, 6.6, 'H', 'shears!', 62], [0, 18, 'S', 'brood!', 40], [0, 18, 'C', 'burrow!', 86], [1, 9, 'H', 'clasp!', 72], [0, 11, 'L', 'legs!', 66]],
     [[0, 18, 'C', 'burrow! 34 shears!', 84], [0, 12, 'L', 'coil! 40 legs!', 82], [1, 9, 'H', 'clasp!', 70], [2, 14, 'S', 'venom! 34 burrow!', 86], [0, 18, 'S', 'brood!', 40], [0, 11, 'H', 'legs! 32 shears!', 78]]),
-  croaker: g(5, 2, // PEARL CROAKER: beads from anywhere, the tongue when you are near, a leap to get to you
-    [[0, 18, 'S', 'beads!', 70], [0, 6, 'H', 'tongue!', 62], [3.5, 16, 'C', 'pondfall!', 66]],
-    [[0, 18, 'S', 'beads! 104 pondfall!', 72], [0, 6, 'H', 'tongue! 34 tongue!', 66], [0, 16, 'C', 'pondfall! 40 tongue!', 66], [0, 5, '', 'thump32 28 tongue!', 60]],
-    [[0, 18, 'S', 'beads! 104 tongue!', 72], [0, 16, 'C', 'pondfall! 46 pondfall!', 76], [0, 18, 'H', 'tongue! 40 beads!', 70]]),
+  ashyoke: g(4.2, 2.4, // WARLORD ASHYOKE: act 1 one thing at a time; act 2 out to the chains and in again, cracks and then the run; act 3 the run comes twice
+    [[0, 6.6, 'H', 'hook!', 64], [4.5, 18, 'C', 'brunt!', 66], [0, 9, 'L', 'stamp!', 70], [0, 5.6, '', 'claw30 22 hook!', 62]],
+    [[2, 18, 'S', 'cracks! 30 brunt!', 64], [0, 7, 'H', 'hook! 28 hook! 32 stamp!', 62], [0, 12, 'L', 'chains! 32 stamp!', 66], [4, 18, 'C', 'brunt! 28 hook! 30 chains!', 66], [0, 5.6, '', 'claw28 18 back26 24 hook!', 50]],
+    [[0, 18, 'C', 'brunt! 26 brunt! 30 stamp!', 66], [0, 16, 'S', 'cracks! 30 chains! 28 hook!', 66], [0, 7, 'H', 'hook! 26 hook! 28 brunt!', 60], [0, 12, 'L', 'stamp! 30 chains! 30 cracks!', 70], [0, 5.6, '', 'claw26 16 back26 22 hook! 28 stamp!', 52]]),
+  croaker: g(5, 2, // PEARL CROAKER: act 1 teaches beads, tongue and leap, one at a time; act 2 pearls and pools; act 3 everything behind each other, round the bubbles (rt_waters.js)
+    [[0, 18, 'S', 'beads!', 66], [0, 6, 'H', 'tongue!', 58], [3.5, 16, 'C', 'pondfall!', 62], [0, 5, '', 'thump32 28 tongue!', 60]],
+    [[0, 18, 'S', 'beads! 104 pondfall!', 66], [0, 7, 'H', 'tongue! 30 tongue!', 60], [0, 16, 'C', 'pondfall! 36 tongue!', 62], [0, 14, 'L', 'pearls! 34 tongue!', 62], [0, 5, '', 'thump30 26 pearls!', 58]],
+    [[0, 18, 'S', 'beads! 104 tongue! 24 pondfall! 30 tongue!', 58], [0, 16, 'C', 'pondfall! 32 pearls! 26 tongue!', 56], [0, 7, 'H', 'tongue! 22 tongue! 24 pondfall!', 54], [0, 14, 'L', 'pearls! 28 pondfall! 28 tongue!', 58], [0, 5, '', 'thump28 24 tongue! 24 pondfall! 32 pearls!', 56]]),
   bellhart: g(4.2, 2.6, // BELLHART: close it sweeps, far it runs, in between the hoof; from act 2 on always two or three behind each other (HARDER)
     [[0, 6.4, 'H', 'antlers! 34 antlers!', 66], [0, 5.4, '', 'nip32 26 antlers!', 62], [5.5, 18, 'C', 'gore!', 66], [0, 8, 'L', 'nip32 28 stomp!', 64]],
     [[0, 7, 'H', 'antlers! 30 antlers! 32 stomp!', 76], [0, 18, 'C', 'gore! 32 antlers! 30 stomp!', 76], [0, 9, 'L', 'stomp! 40 stomp! 44 gore!', 80], [0, 5.4, '', 'nip30 24 antlers! 30 antlers!', 66], [0, 11, 'S', 'peal! 34 antlers!', 78]], // AUTUMN
     [[0, 12, 'S', 'peal! 34 antlers! 32 stomp!', 82], [0, 18, 'C', 'gore! 34 stomp! 44 antlers!', 84], [0, 6, 'H', 'antlers! 28 antlers! 30 stomp!', 78], [7, 18, 'C', 'gore! 38 stomp! 44 antlers! 30 antlers!', 90], [0, 11, 'S', 'stomp! 44 peal!', 80]]),
-  skerrok: g(4, 2.1, // SKERROK: close it bites or drops, far it slides or swings; out and then in again is its dance
-    [[0, 6, 'H', 'maw!', 66], [0, 5.4, '', 'nip32 26 maw!', 68], [4.5, 12, 'S', 'lash!', 70], [7, 20, 'C', 'slide!', 76], [0, 5, 'L', 'nip32 28 flop!', 68]],
-    [[0, 5.5, 'H', 'flop! 40 lash!', 80], [6, 20, 'C', 'slide! 36 maw!', 80], [0, 6, '', 'nip30 24 maw!', 66], [4, 12, 'S', 'lob30 26 lash!', 72]],
-    [[0, 6, 'H', 'flop! 38 lash!', 84], [0, 20, 'C', 'slide! 34 flop! 42 lash!', 96], [0, 6, 'L', 'maw! 30 maw!', 80], [5, 14, 'S', 'lash! 36 slide!', 86]]),
+  skerrok: g(4, 2.1, // SKERROK: act 1 teaches: aside, out, in; act 2 the sea, the jets and out-and-in-again; act 3 half the shore is water and it hardly stops (rt_waters.js)
+    [[0, 6, 'H', 'maw!', 62], [0, 5.4, '', 'nip32 26 maw!', 64], [4.5, 12, 'S', 'lash!', 66], [7, 20, 'C', 'slide!', 70], [0, 5, 'L', 'nip32 28 flop!', 64]],
+    [[0, 6, 'H', 'flop! 38 lash!', 74], [5, 20, 'C', 'slide! 34 maw!', 72], [0, 6, '', 'nip30 24 maw! 30 flop!', 66], [0, 14, 'S', 'spouts! 32 lash!', 72], [4, 14, 'L', 'lob30 26 lash!', 68]],
+    [[0, 6, 'H', 'flop! 36 lash! 34 maw!', 76], [0, 20, 'C', 'slide! 32 flop! 38 lash!', 80], [0, 6, 'L', 'maw! 28 maw! 32 spouts!', 72], [0, 14, 'S', 'spouts! 30 slide!', 74], [0, 7, '', 'nip28 22 lash! 34 slide!', 70]]),
 };
 // Each part of a giant's fight is another fight: how far it stays, how fast it walks, how long it waits (ticks) between two strings.
 // What it does in between stands in rt_habits.js (PHASES).
@@ -102,9 +106,10 @@ const STYLE = {
   donderwiek: [{ keep: 6.6, gait: 3.8 }, { keep: 6, gait: 1, wait: [30, 48] }, { keep: 4.4, gait: 3.6, wait: [12, 24] }],
   plough: [{ keep: 4.6, gait: 2.4, wait: [46, 70] }, { keep: 5.2, gait: 2.8, wait: [28, 46] }, { keep: 4.4, gait: 3.3, wait: [18, 34] }], // MAPLE PLOUGH
   empress: [{ keep: 4.4, gait: 2.5, wait: [40, 60] }, { keep: 5, gait: 2.9, wait: [28, 44] }, { keep: 4.4, gait: 3.3, wait: [18, 34] }], // THE EMPRESS
-  croaker: [{ keep: 5.2, gait: 1.7, wait: [56, 86] }, { keep: 5.6, gait: 2, wait: [48, 76] }, { keep: 5, gait: 2.3, wait: [42, 66] }], // PEARL CROAKER
+  ashyoke: [{ keep: 4.6, gait: 2.3, wait: [48, 74] }, { keep: 5.4, gait: 2.6, wait: [30, 48] }, { keep: 4.2, gait: 3.2, wait: [14, 28] }], // WARLORD ASHYOKE
+  croaker: [{ keep: 5, gait: 1.8, wait: [50, 76] }, { keep: 5.4, gait: 2.2, wait: [30, 48] }, { keep: 4.2, gait: 3, wait: [8, 18] }], // PEARL CROAKER
   bellhart: [{ keep: 4.6, gait: 2.7, wait: [46, 70] }, { keep: 5.4, gait: 3, wait: [28, 46] }, { keep: 6, gait: 3.4, wait: [18, 34] }], // BELLHART
-  skerrok: [{ keep: 4.4, gait: 2.1, wait: [56, 88] }, { keep: 4.8, gait: 2.4, wait: [48, 78] }, { keep: 5, gait: 2.8, wait: [40, 64] }], // SKERROK
+  skerrok: [{ keep: 4.4, gait: 2.2, wait: [48, 74] }, { keep: 4.8, gait: 2.6, wait: [30, 48] }, { keep: 4.4, gait: 3.1, wait: [14, 28] }], // SKERROK
   holle: [{ keep: 3.4, gait: 1.8, wait: [44, 68] }, { keep: 4.6, gait: 2.8, wait: [26, 42] }, { keep: 3.4, gait: 2.8, wait: [14, 26] }],
 };
 for (const [id, l] of Object.entries(STYLE)) l.forEach((s, i) => Object.assign(GIANTS[id][i], s));

@@ -26,14 +26,18 @@ export async function togetherToday({ secret, name, now, staff = null }) {
 // An explicit null provider is the server rollback switch.
 // bosses: which of the big ones fight in real time (rules/hunt.js). Each only after its longest fight was measured (tests/sky/giants-open.test.mjs);
 // who is not in the list stays turn by turn (duel.js).
-export const OPEN_GIANTS = ['nian', 'krakel', 'diepbek', 'donderwiek', 'holle', 'bellhart', 'skerrok', 'croaker', 'plough', 'empress'];
+export const OPEN_GIANTS = ['nian', 'krakel', 'diepbek', 'donderwiek', 'holle', 'bellhart', 'skerrok', 'croaker', 'plough', 'empress', 'ashyoke'];
 // How smooth the game runs on a phone (web/sky/main.js, every minute): only these numbers and two small words, never who it is.
 export const speedOf = a => JSON.stringify(Object.fromEntries(['fps', 'late', 'js', 'long', 'step', 'tier', 'px', 'sec', 'land', 'ph', 'calls', 'tri', 'geo', 'tex', 'prog', 'lean', 'mode', 'rate', 'saves'].map(k => [k, a?.[k]]).filter(([, v]) => Number.isFinite(v) || typeof v === 'string' && /^[a-z]{1,12}$/.test(v))));
 export const verifiedHunts = async () => ({ ...(await import('./sky/combat/profile_server.js')).serverEngine, bosses: OPEN_GIANTS });
 /** @param {{sql: import('npm:postgres@3.4.5').Sql, roll?: typeof dice, secret?: string, realtime?: typeof verifiedHunts | null}} options */
 // Who may open every spell to try it out (the switch in the settings): a mark that cannot be turned back into a staff number.
 export const TESTERS = ['2363b1fc6023f7745d99677efad87a355c3c008f2d204c032f665187390a5498'];
-export const isTester = async staff => TESTERS.includes([...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('sky-tester/' + staff)))].map(b => b.toString(16).padStart(2, '0')).join(''));
+const markOf = async (word, staff) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(word + staff)))].map(b => b.toString(16).padStart(2, '0')).join('');
+export const isTester = async staff => TESTERS.includes(await markOf('sky-tester/', staff));
+// LEVELS: whose own screen goes on counting from the level of before the great levelling (rebase in rules/mood.js). For the eye only.
+export const SHOWN = ['34ac566030d4bb75f0c8b62c2811b2e066160ec1a97ba44ebfab3daceff2b3c3'];
+export const isShown = async staff => SHOWN.includes(await markOf('sky-shown/', staff));
 export function makeEcho({ sql, roll = dice, secret = '', realtime = verifiedHunts }) {
   const core = createCore(makeDb(sql), undefined, realtime);
   return async function run({ token, action, args } = {}) {
@@ -42,7 +46,7 @@ export function makeEcho({ sql, roll = dice, secret = '', realtime = verifiedHun
     if (action === 'together') return togetherToday({ secret, name: me.name, now: Math.floor(me.now), staff: me.id });
     if (action === 'trouble') { console.log('echo trouble', troubleOf(args)); return {}; }
     if (action === 'speed') { console.log('echo speed', speedOf(args)); return {}; }
-    return core.run({ staff: me.id, tester: await isTester(me.id), action, args: args ?? {}, now: Math.floor(me.now), roll });
+    return core.run({ staff: me.id, tester: await isTester(me.id), shown: await isShown(me.id), action, args: args ?? {}, now: Math.floor(me.now), roll });
   };
 }
 
