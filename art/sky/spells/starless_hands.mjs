@@ -42,10 +42,10 @@ function nets({ field, paint, lo, hi }, s) { // surface nets: one point in every
   return { P, N, C, I };
 }
 export const POSES = {
-  cross: { i: [-3, 9, 7, 5], m: [17, -13, 27, 13], r: [2, 74, 92, 52], p: [4, 70, 90, 50], t: [[37, 54, 26], [23, 75, 53], [-1, 83, 62]], n: [.1, .3, 1] },
+  cross: { i: [-11, 11, 8, 5], m: [22, -14, 25, 13], r: [2, 74, 92, 52], p: [4, 70, 90, 50], t: [[37, 54, 26], [23, 75, 53], [-1, 83, 62]], n: [.1, .3, 1] },
   palm: { i: [7, 13, 12, 8], m: [1, 9, 12, 8], r: [-5, 12, 14, 9], p: [-13, 15, 17, 11], t: [[54, 47, 14], [74, 74, 21], [84, 98, 25]], n: [.75, -.5, .5] },
   hook: { i: [1, 16, 52, 36], m: [0, 62, 78, 44], r: [-2, 72, 84, 46], p: [-5, 72, 84, 44], t: [[42, 54, 22], [42, 84, 42], [27, 101, 56]], n: [.75, .1, .6] },
 };
 const names = Object.keys(POSES), out = [], head = []; let at = 0;
-for (const k of names) { const m = nets(build(POSES[k]), +process.env.CELL || .0025), n = m.P.length / 3; const b = Buffer.alloc(n * 14 + m.I.length * 2); for (let i = 0; i < n; i++) { for (let j = 0; j < 3; j++) { b.writeInt16LE(Math.round(m.P[i * 3 + j] * 1e5), i * 6 + j * 2); b.writeInt8(Math.round(clamp(m.N[i * 3 + j], -1, 1) * 127), n * 6 + i * 4 + j); } for (let j = 0; j < 4; j++) b.writeUInt8(Math.round(m.C[i * 4 + j] * 255), n * 10 + i * 4 + j); } m.I.forEach((v, i) => b.writeUInt16LE(v, n * 14 + i * 2)); head.push(n, m.I.length); out.push(b); at += b.length; console.log(k, n, 'points', m.I.length / 3, 'triangles'); }
+for (const k of names) { const m = nets(build(POSES[k]), +process.env.CELL || .0034), n = m.P.length / 3; const b = Buffer.alloc(n * 14 + m.I.length * 2); for (let i = 0; i < n; i++) { for (let j = 0; j < 3; j++) { b.writeInt16LE(Math.round(m.P[i * 3 + j] * 1e5), i * 6 + j * 2); b.writeInt8(Math.round(clamp(m.N[i * 3 + j], -1, 1) * 127), n * 6 + i * 4 + j); } for (let j = 0; j < 4; j++) b.writeUInt8(Math.round(m.C[i * 4 + j] * 255), n * 10 + i * 4 + j); } m.I.forEach((v, i) => b.writeUInt16LE(v, n * 14 + i * 2)); head.push(n, m.I.length); out.push(b); at += b.length; console.log(k, n, 'points', m.I.length / 3, 'triangles'); }
 const h = Buffer.alloc(24); head.forEach((v, i) => h.writeUInt32LE(v, i * 4)); const all = Buffer.concat([h, ...out]), z = gzipSync(all, { level: 9 }); writeFileSync(new URL('../../../web/sky/assets/spell/starless_hands.bin', import.meta.url), z); console.log(at, 'bytes,', z.length, 'packed');
