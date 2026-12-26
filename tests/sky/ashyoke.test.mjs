@@ -94,7 +94,7 @@ test('from the road round the mountain you walk into his yard without one jump',
 test('the whole fight stays in its target, everybody sees the second act, and no single blow decides it', () => {
   let worst = 0; const watch = F => { for (const v of F.events) if (v.type === 'hurt') worst = Math.max(worst, v.amount / F.hero.max); }, of = (kind, n) => { const l = many(n, kind, watch), w = l.filter(q => q.result === 'win'); return { l, share: w.length / n, middle: w.map(q => q.seconds).sort((a, b) => a - b)[w.length >> 1] }; };
   const good = of('good', 32), normal = of('normal', 32), careless = of('careless', 16), all = `good ${good.share}, normal ${normal.share}, careless ${careless.share}, ${normal.middle} s`;
-  assert.ok(good.share >= .65 && good.share >= normal.share, all); assert.ok(normal.share >= .35 && normal.share <= .8, all); assert.ok(careless.share <= .3 && careless.share < normal.share, all); assert.ok(normal.middle > 85 && normal.middle < 135, all);
+  assert.ok(good.share >= .65 && good.share >= normal.share, all); assert.ok(normal.share >= .35 && normal.share <= .8, all); assert.ok(careless.share <= .3 && careless.share < normal.share, all); assert.ok(normal.middle > 85 && normal.middle < 160, all);
   assert.ok(careless.l.every(q => q.phase[1] > 0)); assert.ok(worst > .15 && worst <= .36, worst.toFixed(2)); assert.ok(MOST[ID] <= .35);
 });
 

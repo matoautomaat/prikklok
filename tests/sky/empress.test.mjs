@@ -104,7 +104,7 @@ test('a border of an act cannot be skipped, she stays on her own floor, and ever
 
 test('one player alone can win, within the time there is; who only strikes loses; she is harder than the Old Nian', () => {
   const good = many(16, 'good'), wild = many(8, 'careless'), wins = good.filter(r => r.result === 'win'); assert.ok(wins.length >= 11, wins.length + ' of 16'); assert.ok(wins.every(r => r.seconds < 200), wins.map(r => r.seconds | 0).join()); assert.ok(wild.filter(r => r.result === 'win').length <= 2);
-  const normal = many(24, 'normal').filter(r => r.result === 'win').length, nian = Array.from({ length: 24 }, (_, i) => R.fight('nian', 'normal', { seed: i + 1 })).filter(r => r.result === 'win').length; assert.ok(normal >= 5, 'possible: ' + normal); assert.ok(normal < nian + 5 /* both about half since 26-12: each at its own level */, `${normal} against ${nian}`);
+  const normal = many(24, 'normal', undefined, { live: true }).filter(r => r.result === 'win').length, nian = Array.from({ length: 24 }, (_, i) => R.fight('nian', 'normal', { seed: i + 1, live: true })).filter(r => r.result === 'win').length; assert.ok(normal >= 5, 'possible: ' + normal); assert.ok(normal < nian + 5 /* both about half since 26-12: each at its own level */, `${normal} against ${nian}`);
 });
 
 test('no single blow takes more than three fifths of a life of her own level', () => {
