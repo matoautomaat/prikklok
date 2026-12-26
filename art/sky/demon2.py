@@ -298,6 +298,16 @@ def slope(r, t, rope=True):
     h = np.where(r < R, (rim * (1 - .40 * br)) - (R - r) * 1.35, h); h = np.where(r > 20.6, h - (r - 20.6) * 2.4, h)
     d, b = beside(r, t, way, 1.5, 19.5, wide); on = (r > CR * .6) & (r < 20.8); bed = np.interp(b, [0, .15, .5, .84, .88, .92, 1], [5.4, 5.0, 2.9, 1.7, 1.5, -.3, -1.2]); k = np.clip((1.75 - d) / .55, 0, 1) * on; h = h * (1 - k) + bed * k + on * (b < .93) * .80 * np.exp(-((d - 1.62) / .30) ** 2) * (1 + .35 * np.sin(r * 5))
     d, b = beside(r, t, arm, 9.0, 16.6, lambda b: .75 - .25 * b); on = (r > 9.4) & (r < 16.8); return h + on * (.45 * np.exp(-((d - 1.6) / .4) ** 2) - .30 * np.clip(1.3 - d, 0, 1))
+def river(p, f, w, b0, b1, y, nu, nv, cool, tile=None):
+    def at(a, b): q = b0 + (b1 - b0) * b; th, r = f(q); e = 2 * a - 1; ww = w(q) * (1 + .10 * np.sin(q * 31 + 3 * np.sign(e))) * e; x, z = r * np.cos(th) - np.sin(th) * ww, r * np.sin(th) + np.cos(th) * ww; return x, y(q) + .16 * (1 - e * e), z
+    hot(p, at, nu, nv, lambda a, b: np.clip(1.1 - .62 * np.abs(2 * a - 1) ** 2.2 - .42 * np.maximum(0, np.sin(b * 21 + 6 * a)) * np.maximum(0, np.sin(a * 9 + 5 * np.sin(b * 6))) ** 2 - cool * b, .2, 1.1), flip=False, both=True)
+    if tile: # the skin that floats on it: dark rafts with bright seams
+        for j in (-1, -2): k, X, N, U_, c, T = p.f[j]; g_ = np.linspace(0, 1, (nu if not p.lo else max(3, nu // 2)) + 1); q_ = np.linspace(0, 1, (nv if not p.lo else max(2, nv // 2)) + 1); a_, b_ = np.meshgrid(g_, q_, indexing='ij'); z_ = np.abs((b_ * 4.2 + .3) % 2 - 1); p.f[j] = (k, X, N, uv(tile, .06 + .88 * a_, .05 + .9 * z_).reshape(-1, 2), np.clip(c * 1.25, 0, 1), T)
+@piece(ground=None, reach=1)
+def dk_river(p): # the river of dk_volcano by itself, same origin and scale: leave it out where flowing lava lies in the bed
+    Yr = lambda q: np.interp(q, [0, .15, .5, .84, .885, .93, 1], [5.9, 5.45, 3.35, 2.15, 1.95, .45, -.1]); river(p, way, wide, .06, .44, Yr, 6, 11, .1); river(p, way, wide, .44, .86, Yr, 6, 12, .05, 'coals'); river(p, way, wide, .86, 1.0, Yr, 8, 6, .1)
+    for j in (-1, -2): # the fall: long tongues, darker between them
+        k, X, N, U_, c, T = p.f[j]; x_ = X[:, 0] - X[:, 0].mean(); d_ = .5 + .5 * np.sin(x_ * 4.6 + .8 * np.sin(X[:, 1] * 2)); p.f[j] = (k, X, N, U_, np.clip(heat(np.clip(.30 + .62 * d_ + .12 * X[:, 1] / 2, 0, 1)[:, None]), 0, 1), T)
 @piece(ground=None, reach=4, dark=.8)
 def dk_volcano(p):
     n = 40 if p.lo else 84; u_ = np.linspace(-PI, PI, n + 1); t = PI / 2 + u_ - .72 * np.sin(u_) # more points at the side one sees
@@ -310,15 +320,7 @@ def dk_volcano(p):
     V = np.abs((np.arange(m) * .62 + .08) % 2 - 1) * .9 + .05; p.put('rock', P.reshape(-1, 3), N.reshape(-1, 3), uv('rock', (np.linspace(0, 6, n + 1)[:, None] + .05 * B).reshape(-1), (V[None] * np.ones((n + 1, 1))).reshape(-1)), BASE * np.clip(col, 0, 1.3).reshape(-1, 3), T)
     # the fire: what stands in the crater, the river, its arm
     hot(p, lambda a, b: (3.7 * (.04 + .96 * b) * np.cos(a * TAU), 5.9 - .3 * b + .25 * np.sin(a * TAU * 3 + b * 5), 3.7 * (.04 + .96 * b) * np.sin(a * TAU)), 16, 3, lambda a, b: 1.1 - .30 * b ** 2)
-    def river(f, w, b0, b1, y, nu, nv, cool, tile=None):
-        def at(a, b): q = b0 + (b1 - b0) * b; th, r = f(q); e = 2 * a - 1; ww = w(q) * (1 + .10 * np.sin(q * 31 + 3 * np.sign(e))) * e; x, z = r * np.cos(th) - np.sin(th) * ww, r * np.sin(th) + np.cos(th) * ww; return x, y(q) + .16 * (1 - e * e), z
-        hot(p, at, nu, nv, lambda a, b: np.clip(1.1 - .62 * np.abs(2 * a - 1) ** 2.2 - .42 * np.maximum(0, np.sin(b * 21 + 6 * a)) * np.maximum(0, np.sin(a * 9 + 5 * np.sin(b * 6))) ** 2 - cool * b, .2, 1.1), flip=False, both=True)
-        if tile: # the skin that floats on it: dark rafts with bright seams
-            for j in (-1, -2): k, X, N, U_, c, T = p.f[j]; g_ = np.linspace(0, 1, (nu if not p.lo else max(3, nu // 2)) + 1); q_ = np.linspace(0, 1, (nv if not p.lo else max(2, nv // 2)) + 1); a_, b_ = np.meshgrid(g_, q_, indexing='ij'); z_ = np.abs((b_ * 4.2 + .3) % 2 - 1); p.f[j] = (k, X, N, uv(tile, .06 + .88 * a_, .05 + .9 * z_).reshape(-1, 2), np.clip(c * 1.25, 0, 1), T)
-    Yr = lambda q: np.interp(q, [0, .15, .5, .84, .885, .93, 1], [5.9, 5.45, 3.35, 2.15, 1.95, .45, -.1]); river(way, wide, .06, .44, Yr, 6, 11, .1); river(way, wide, .44, .86, Yr, 6, 12, .05, 'coals'); river(way, wide, .86, 1.0, Yr, 8, 6, .1)
-    for j in (-1, -2): # the fall: long tongues, darker between them
-        k, X, N, U_, c, T = p.f[j]; x_ = X[:, 0] - X[:, 0].mean(); d_ = .5 + .5 * np.sin(x_ * 4.6 + .8 * np.sin(X[:, 1] * 2)); p.f[j] = (k, X, N, U_, np.clip(heat(np.clip(.30 + .62 * d_ + .12 * X[:, 1] / 2, 0, 1)[:, None]), 0, 1), T)
-    river(arm, lambda q: .72 - .22 * q, .32, 1, lambda q: slope(arm(q)[1], arm(q)[0]) + .32, 4, 12, .45, 'coals')
+    river(p, arm, lambda q: .72 - .22 * q, .32, 1, lambda q: slope(arm(q)[1], arm(q)[0]) + .32, 4, 12, .45, 'coals')
     j0 = len(p.f); [flame(p, x, 5.6, z, h, w, FIRE, DEEP, 6) for x, z, h, w in ((-.2, 0, 5.4, 1.15), (1.5, -.8, 3.9, .85), (-1.7, .5, 3.3, .8), (.7, 1.3, 2.7, .6))]
     for j in range(j0, len(p.f)): k, X, N, U_, c, T = p.f[j]; q_ = (X[:, 1:2] - 5.6) / np.ptp(X[:, 1]); p.f[j] = (k, X, N, U_, heat(np.clip(1.05 - .62 * q_ ** 1.4, 0, 1)), T) # white-yellow at its foot, red at the tip
 @piece(ground=None, reach=3, dark=.6)
@@ -453,11 +455,11 @@ def dk_bones(p): # dc6: the ribs of something very big, half in the ground, 5 wi
         for s in (-1, 1): horn(p, [(s * 1.7, -.1, z), (s * 2.1, h * .45, z + .05), (s * 1.5, h * .88, z + .1), (s * .35, h, z + .12)], .2, .06, 'bone', 7, 8, tint=.95) if not (i == 2 and s > 0) else horn(p, [(s * 1.7, -.1, z), (s * 2.1, h * .4, z + .05), (s * 1.95, h * .6, z + .1)], .2, .12, 'bone', 7, 5, tint=.95)
     for i in range(6): p.box((0, 2.78 + .12 * sin(i * .7), -1.5 + i * .55), (.42, .34, .4), 'bone', b=.1, tint=.95)
 
-FINE = dict(dk_volcano=16, dk_ash=8, dk_tribune=64, dk_foundry=64, dk_kiln=64, dk_thorn=64, dk_plinth=64, dk_fall=64, dk_ram=64, dk_ribs=64, dk_skull=64)   # points per metre: what is big or far needs less
+FINE = dict(dk_river=16, dk_volcano=16, dk_ash=8, dk_tribune=64, dk_foundry=64, dk_kiln=64, dk_thorn=64, dk_plinth=64, dk_fall=64, dk_ram=64, dk_ribs=64, dk_skull=64)   # points per metre: what is big or far needs less
 def lean(name, d):
     g = FINE.get(name, 128)
     for k, v in d.items():
-        if k == 'glow': v[3] = v[3] * np.maximum(1, (.92 if name == 'dk_volcano' else .55) / np.maximum(.02, v[3].max(1, keepdims=True))) # fire stands in nobody's shadow
+        if k == 'glow': v[3] = v[3] * np.maximum(1, (.92 if name in ('dk_volcano', 'dk_river') else .55) / np.maximum(.02, v[3].max(1, keepdims=True))) # fire stands in nobody's shadow
         v[0] = np.round(v[0] * g) / g; v[1] = np.round(unit(v[1]) * 6) / 6; v[2] = np.round(v[2] * [512, 512]) / [512, 512]; v[3] = np.round(v[3] * 8) / 8 if k != 'glow' else np.round(v[3] * 12) / 12
     return d
 def make(name, l, rays): d = ordered(half(name, build(name, l, rays))); assert far(d) < 31.9, name + ': a step of 32 m or more'; return name, l, lean(name, d)

@@ -7,7 +7,7 @@ export function createDens({ w, K, list }) {
   const set = i => { const o = list[i], s = Math.sin(o.yaw || 0), c = Math.cos(o.yaw || 0); m.makeRotationY(o.yaw || 0).setPosition(o.x + s * .62, o.y + 2.5 * up[i], o.z + c * .62); mesh.setMatrixAt(i, m); };
   return { get mesh() { return mesh; }, up,
     update(dt) {
-      if (!list.length || !K.ready) return; if (!mesh) { const M = maker(); draw(M, { look: 'kp_denleaf' }, null); mesh = new THREE.InstancedMesh(M.done(), K.stone, list.length); mesh.name = 'keep-den'; mesh.frustumCulled = false; mesh.receiveShadow = true; for (let i = 0; i < list.length; i++) set(i); K.root.add(mesh); }
+      if (!list.length || !K.ready) return; if (!mesh) { const M = maker(K.painted); draw(M, { look: 'kp_denleaf' }, null); mesh = new THREE.InstancedMesh(M.done(), K.stone, list.length); mesh.name = 'keep-den'; mesh.frustumCulled = false; mesh.receiveShadow = true; for (let i = 0; i < list.length; i++) set(i); K.root.add(mesh); }
       const g = w.hall?.gate; let moved = false; list.forEach((o, i) => { const on = g?.open > 0 && Math.hypot(o.x - g.x, o.z - g.z) < 9, want = on ? Math.min(1, up[i] + dt * 3) : Math.max(0, up[i] - dt * 1.6); if (want !== up[i]) { up[i] = want; set(i); moved = true; } }); if (moved) mesh.instanceMatrix.needsUpdate = true;
     },
     dispose() { mesh?.geometry.dispose(); mesh?.dispose(); },

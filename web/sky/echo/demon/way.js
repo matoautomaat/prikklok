@@ -7,7 +7,7 @@ import { createKeep } from '../keep/look.js';
 import { createDens } from './dens.js';
 import { wayOf } from '../rules/keep_groups.js';
 import { loadArt } from '../keep/stones.js';
-import { extras, spouts, VOLCANO } from './scenery.js';
+import { extras, spouts, VOLCANO, RIVER } from './scenery.js';
 import { createEruption } from './eruption.js';
 
 const { sin, cos, PI, hypot, abs, min, max } = Math, WAIT = 0.55;
@@ -35,7 +35,7 @@ export async function createWay(X) {
   const art = await loadArt(X.w), { C, w, p, me, t, save, ui, store } = X, D = C.demon, ids = D.COURTS.map(q => q.id), told = k => save.told('dc.' + k), tell = k => save.tell('dc.' + k);
   const lives = id => C.guards.some(g => g.id === id), open = n => !n || (lives(ids[n - 1]) ? store?.state?.giants?.[ids[n - 1]]?.n > 0 : told('b' + n));
   const play = (n, o) => (X.sound?.has?.(n) ? X.sound.play(n, o) : X.audio?.play?.(n, o));
-  const all = listOf(D), rings = all.filter(q => q.look === 'kp_ring'), K = createKeep({ w, art, falls: art ? spouts(D) : [], list: all.filter(q => q.look !== 'kp_ring' && !(art && q.look === 'kp_spike')).concat(art ? extras(D) : []), lava: [{ x: D.LAKE.x, y: D.LAVA, z: D.LAKE.z, hx: D.LAKE.hx, hz: D.LAKE.hz }] });
+  const all = listOf(D), rings = all.filter(q => q.look === 'kp_ring'), K = createKeep({ w, art, falls: art ? spouts(D) : [], springs: art ? [RIVER] : [], edge: 13, list: all.filter(q => q.look !== 'kp_ring' && !(art && q.look === 'kp_spike')).concat(art ? extras(D) : []), lava: [{ x: D.LAKE.x, y: D.LAVA, z: D.LAKE.z, hx: D.LAKE.hx, hz: D.LAKE.hz }] });
   const far = me.x > -44; let rise = far ? 0 : 1, still = 0, from = null, inside = null, close = null, gate = far ? 0 : 1, hot = false; K.root.position.y = far ? -26 : 0; if (!far) { K.build(); K.gate(1); } /* you are there already: the bars are up, or they would stay down behind you */ // it comes up out of the haze while you walk to it
 
   // ---- the rings: one shape for all of them
@@ -68,7 +68,7 @@ export async function createWay(X) {
       const d = hypot(me.x - D.gate.x, me.z - D.gate.z); if (gate < 1 && d < 13) { gate = min(1, gate + dt / 1.4); K.gate(gate); }
       const { KEEP } = D, deep = hypot(me.x - KEEP.x, me.z - KEEP.z) < KEEP.r + .3 && me.y > KEEP.floor - 1 && me.y < KEEP.roof - 2; if (deep !== inside) { inside = deep; K.inside(deep); }
       hush(deep ? 2 : me.x < -103 || away && me.x < -98 ? 1 : 0, dt);
-      K.update(dt, now, me, 1); dens.update(dt); E?.update(now, w.renderer?.domElement?.height || 800, fov?.fov); burn(now); step(dt); lava();
+      K.lawn(me.x > D.gate.x + 4); K.update(dt, now, me, 1); dens.update(dt); E?.update(now, w.renderer?.domElement?.height || 800, fov?.fov); burn(now); step(dt); lava();
     },
     dispose() { hush(0); fire.dispose(); geo.dispose(); E?.dispose(); dens.dispose(); K.dispose(); },
   };

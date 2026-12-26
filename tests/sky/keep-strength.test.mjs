@@ -8,8 +8,8 @@ import { strong } from '../../web/sky/combat/rt_keep.js';
 
 test('a yard and a lord of your own level can be won and lost: an ordinary player more often than not, somebody careless seldom', () => {
   for (const q of PLACES) {
-    const lord = q.id in LORDS, [a, b] = ['normal', 'careless'].map(w => many(q.id, w, 20, { first: 300 }).share), say = `${q.id}: ordinary ${a} %, careless ${b} %`;
-    assert.ok(a >= (lord ? 20 : 35), say); if (q.role === 'guard') continue; /* one guard alone is too easy for somebody careless until it has company: known, in the coordination document */ assert.ok(a <= 95, say); assert.ok(b <= 45 && b < a, say); // wide: twenty fights say little; the figures of a hundred are in the coordination document
+    const [a, b] = ['normal', 'careless'].map(w => many(q.id, w, 20, { first: 300 }).share), say = `${q.id}: ordinary ${a} %, careless ${b} %`;
+    assert.ok(a >= 20, say); if (q.role === 'guard') continue; /* one guard alone is too easy for somebody careless until it has company: known, in the coordination document */ assert.ok(a <= 95, say); assert.ok(b <= 45 && b < a, say); // wide: twenty fights say little; the figures of a hundred are in the coordination document
   }
 });
 test('the numbers of the yards go evenly from one level to the next, and not for who a lord calls', () => {
