@@ -285,7 +285,8 @@ test('each signature item carries its own effect into a real combat step', () =>
   assert.ok(check('echo').events.some(e => e.echo));
 });
 
-test('a retreat returns the visitor safely and a new phone still sees the same travellers after fights and new friends', async () => {
+test('a retreat returns the visitor safely and a new phone still sees the same travellers after fights and new friends', async t => {
+  const dice = rng(7); t.mock.method(Math, 'random', () => dice()); // here the store rolls by itself. Whoever cuts below stands still, and about one seed in 250 the animal was driven off or outlasted it: the seed, not the save
   const data = new Map(), box = { getItem: k => data.get(k), setItem: (k, v) => data.set(k, v) };
   const time = { value: now };
   const open = map => createStore({ id: 'traveller', store: box, C: map, clock: () => time.value });
