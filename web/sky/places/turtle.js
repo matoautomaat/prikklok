@@ -10,6 +10,8 @@ export const lawn = (size = 1) => [[0, 0, 54], [-22, 0, 50], [22, 0, 50], [-41, 
 export function turtle(C, { x = 0, y = 0, z = 0, size = 1, yaw = 0 } = {}) { C.turtle = { x, y, z, size, yaw }; return C.turtle; }
 // every turtle in the sky, for the map, the veil and the far view. Its far look is `lt_far_<key>` in assets/turtle.pack (art/sky/turtle.py), its
 // picture assets/lands/<key>.webp. at: the middle of its picture on the map in % (at5: with five or more); veil: the sky while you fly there (top, middle, low, clouds); note: a soft line under the name
+// size: how large the land is (as in turtle()), when it is a big one (places/big.js): then it is larger in the sky of the others too
+export const grown = (size = 1) => 1 + Math.max(0, size - 1) * 0.35; // at 3: 1.7 times. All of it would fill half the sky
 export const HERD = {
   isles: { name: ['Cloud Islands', '云上群岛'], at: [50, 80], at5: [27, 80], veil: ['#5FA8E6', '#BFE0F6', '#FFF4DC', '#FFFFFF'] },
   castle: { name: ['Sky Castle', '天空城堡'], at: [50, 27], at5: [50, 25], veil: ['#3F86D8', '#A9D0F4', '#FBEAD8', '#FFFFFF'] },

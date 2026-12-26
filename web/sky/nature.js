@@ -226,7 +226,7 @@ float sp = texture2D(nNoise, p * 2.7 + vec2(t * 0.05, -t * 0.03)).a * texture2D(
 
   // The ground of an island: big triangles where it is flat, small ones on hills and along the edge.
   function topOf(s, F = T.rim, bend = 0.024, far = false) {
-    const ROOT = 8, nx = Math.ceil((s.x1 - s.x0) / (F * ROOT)) * ROOT + 2 * ROOT, nz = Math.ceil((s.z1 - s.z0) / (F * ROOT)) * ROOT + 2 * ROOT, ox = (s.x0 + s.x1) / 2 - nx * F / 2, oz = (s.z0 + s.z1) / 2 - nz * F / 2;
+    const ROOT = 8, V = s.vast, lay = (a, b) => (V ? (Math.ceil(b / TILE) - Math.floor(a / TILE) + 2) * TILE / F : Math.ceil((b - a) / (F * ROOT)) * ROOT + 2 * ROOT), nx = lay(s.x0, s.x1), nz = lay(s.z0, s.z1), ox = V ? (Math.floor(s.x0 / TILE) - 1) * TILE : (s.x0 + s.x1) / 2 - nx * F / 2, oz = V ? (Math.floor(s.z0 / TILE) - 1) * TILE : (s.z0 + s.z1) / 2 - nz * F / 2; // a vast land: no triangle over the border of a tile
     const size = new Uint8Array(nx * nz), X = i => ox + i * F, Z = j => oz + j * F, W = nx + 1, tops = new Float32Array(W * (nz + 1)).fill(NaN), H = (i, j) => { const k = j * W + i; let v = tops[k]; if (v !== v) v = tops[k] = s.top(X(i), Z(j)); return v; };
     const sdv = new Float32Array(W * (nz + 1)); for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) sdv[j * W + i] = s.sd(X(i), Z(j));
     const mark = (i, j, n) => { for (let b = 0; b < n; b++) for (let a = 0; a < n; a++) size[(j + b) * nx + i + a] = n; };
@@ -275,11 +275,15 @@ float sp = texture2D(nNoise, p * 2.7 + vec2(t * 0.05, -t * 0.03)).a * texture2D(
     return [...all.values()]; }
   function gather(lands, open) { const out = []; if (open) { const q = { x0: -1e3, x1: 1e3, z0: -1e3, z1: 1e3, buf: {}, open: true }; for (const s of lands) s2b.set(s, q); return [q]; } let b = null; for (const s of [...lands].sort((a, c) => c.z1 - a.z1)) { if (!b || Math.max(b.z1, s.z1) - Math.min(b.z0, s.z0) > 50) out.push(b = { x0: 1e9, x1: -1e9, z0: 1e9, z1: -1e9, buf: {} }); b.x0 = Math.min(b.x0, s.x0); b.x1 = Math.max(b.x1, s.x1); b.z0 = Math.min(b.z0, s.z0); b.z1 = Math.max(b.z1, s.z1); s2b.set(s, b); } return out; }
   function add(b, name, pos, nor, idx, extra = {}) { const o = b.buf[name] ||= { pos: [], nor: [], idx: [], extra: {} }, n = o.pos.length / 3; const put = (to, l) => { for (let i = 0, m = l.length; i < m; i++) to.push(l[i]); }; put(o.pos, pos); put(o.nor, nor); if (idx) for (let i = 0, m = idx.length; i < m; i++) o.idx.push(idx[i] + n); else for (let i = 0; i < pos.length / 3; i++) o.idx.push(n + i); for (const k in extra) put(o.extra[k] ||= [], extra[k]); }
-  function lay(b, open) { b.show = []; for (const tag in b.buf) { const [name, i] = tag.split('@'), o = b.buf[tag], ex = {}; for (const k in o.extra) ex[k] = [o.extra[k], WIDTH[k]]; const q = strew(PAINT[name](), o, ex, { name }); q.isle = i ? isles[i] : null; const [from, to0] = SHOW[name], to = open && FAR_OUT[name] || to0; b.show.push({ q, from: name === 'path_lo' && !b.buf.path ? 0 : from, to }); } b.buf = null; }
+  function lay(b, open) { b.show = []; for (const tag in b.buf) { const [name, i] = tag.split('@'), o = b.buf[tag], ex = {}; for (const k in o.extra) ex[k] = [o.extra[k], WIDTH[k]]; const v = i && isles[i].vast, q = strew(PAINT[name](), o, ex, { name, side: v ? TILE : 16 }); if (v) tiled(q, false); q.isle = i && !v ? isles[i] : null; const [from, to0] = SHOW[name], to = open && FAR_OUT[name] || to0; b.show.push({ q, from: name === 'path_lo' && !b.buf.path ? 0 : from, to }); } b.buf = null; }
   // everything of one paint becomes one object (herd.js: Field), cut into small squares so that little is drawn beside the picture
   // In the open world an isle that is far away (all of it) has a simpler form: isles: [{ x0, x1, z0, z1, far, show: what it is made of then }]
+  // A vast land (places/big.js) has both forms for each tile of its own: tiles by place. The far form hangs down a little along the border of a tile, so no light comes through where the two meet
+  const TILE = 24; let tiles = new Map(); const tileOf = (x, z) => { const i = Math.floor(x / TILE), j = Math.floor(z / TILE), k = i * 4096 + j; let t = tiles.get(k); if (!t) tiles.set(k, t = { x0: i * TILE, x1: (i + 1) * TILE, z0: j * TILE, z1: (j + 1) * TILE, far: false }); return t; };
+  const tiled = (q, away) => { q.away = away; for (const c of q.cuts) c.tile = tileOf((c.i + 0.5) * TILE, (c.j + 0.5) * TILE); return q; };
+  function skirt({ pos, nor, idx }) { const on = v => v === Math.round(v / TILE) * TILE, n = idx.length; for (let i = 0; i < n; i += 3) for (let k = 0; k < 3; k++) { const a = idx[i + k], b = idx[i + (k + 1) % 3]; for (const c of [0, 2]) if (pos[a * 3 + c] === pos[b * 3 + c] && on(pos[a * 3 + c])) { const m = pos.length / 3; for (const v of [a, b]) { pos.push(pos[v * 3], pos[v * 3 + 1] - 0.5, pos[v * 3 + 2]); nor.push(nor[v * 3], nor[v * 3 + 1], nor[v * 3 + 2]); } idx.push(a, m, b, b, m, m + 1); } } }
   let isles = [], fields = [], sown = new Map(); const LEAFY = { fringe: 1.6, plant: 2.5, small: 1.6, water: 0.6, fall: 1.6, up: 3.5 };
-  function strew(mat, o, ex, { name, order = 0, runs = null }) { const pad = LEAFY[name] || 0.4, cuts = runs ? runs.map(([a, b]) => ({ from: a, count: b - a, box: boxOf(o.pos, o.idx, a, b, pad) })) : chop(o.pos, o.idx, 16, pad), q = { geo: geom(o.pos, o.nor, o.idx, ex), cuts, on: true }; let l = sown.get(mat); if (!l) sown.set(mat, l = { name, order, list: [] }); l.list.push(q); return q; }
+  function strew(mat, o, ex, { name, order = 0, runs = null, side = 16 }) { const pad = LEAFY[name] || 0.4, cuts = runs ? runs.map(([a, b]) => ({ from: a, count: b - a, box: boxOf(o.pos, o.idx, a, b, pad) })) : chop(o.pos, o.idx, side, pad), q = { geo: geom(o.pos, o.nor, o.idx, ex), cuts, on: true }; let l = sown.get(mat); if (!l) sown.set(mat, l = { name, order, list: [] }); l.list.push(q); return q; }
   function settle() { for (const [mat, l] of sown) { const f = new Field(mat, l.list); f.name = l.name; f.renderOrder = l.order; f.receiveShadow = l.name !== 'plant' && l.name !== 'small'; group.add(f); fields.push(f); trash.push(f); } sown = new Map(); }
 
   // A large flat turtle deck has no hills to triangulate. Keep the same
@@ -287,7 +291,7 @@ float sp = texture2D(nNoise, p * 2.7 + vec2(t * 0.05, -t * 0.03)).a * texture2D(
   const broadDeck = s => s.flat && !s.ragged && !s.hills?.length && s.x1 - s.x0 > 400;
   function island(s, lands) {
     const R = dice(s.id * 977 + 5), { pos, nor, idx, loops } = topOf(s, broadDeck(s) ? (T.blades ? 1.5 : 2) : T.rim), open = s2b.get(s).open, tag = open ? '@' + isles.length : '';
-    if (open) { const f = topOf(s, broadDeck(s) ? 4 : 1.5, 0.06, true); for (let i = 1; i < f.pos.length; i += 3) f.pos[i] -= 0.05; isles.push({ x0: s.x0, x1: s.x1, z0: s.z0, z1: s.z1, far: false, show: [strew(ground(), f, {}, { name: 'land' })] }); } // a little lower, so what lies on it stays on it
+    if (open) { const f = topOf(s, s.vast ? 3 : broadDeck(s) ? 4 : 1.5, s.vast ? 0.1 : 0.06, true); for (let i = 1; i < f.pos.length; i += 3) f.pos[i] -= s.vast ? 0.08 : 0.05; if (s.vast) skirt(f); const q = strew(ground(), f, {}, { name: 'land', side: s.vast ? TILE : 16 }); if (s.vast) tiled(q, true); isles.push({ x0: s.x0, x1: s.x1, z0: s.z0, z1: s.z1, far: false, vast: s.vast, show: s.vast ? [] : [q] }); } // a little lower, so what lies on it stays on it
     // the turf hangs over the edge a little: a soft lip under the grass
     add(s2b.get(s), 'land' + tag, pos, nor, idx); pos.length = nor.length = idx.length = 0;
     for (const l of loops) { const base = pos.length / 3, n = l.length; for (const [x, z] of l) { const [ox, oz] = outward(s, x, z, 0.4), y = s.top(x, z); pos.push(x, y, z, x + ox * 0.07, y - 0.09, z + oz * 0.07, x - ox * 0.10, y - 0.30, z - oz * 0.10); const c = 0.55; nor.push(0, 1, 0, ox * 0.8, c, oz * 0.8, ox * 0.9, -0.4, oz * 0.9); }
@@ -325,7 +329,7 @@ float sp = texture2D(nNoise, p * 2.7 + vec2(t * 0.05, -t * 0.03)).a * texture2D(
         if (name) add(s2b.get(s), name + tag, pos, nor, idx, { color: col, uv }); else add({ buf: { away } }, 'away', pos, nor, idx, { color: col, uv }); };
       if (T.blades) make(model.cliff, 'cliff'); make(model.cliff_lo, T.blades ? 'cliff_lo' : 'cliff_only'); if (tag) make(farCloth(), '');
     }
-    if (away.idx.length) isles[isles.length - 1].show.push(strew(cliff(), away, { color: [away.extra.color, 3], uv: [away.extra.uv, 2] }, { name: 'cliff' }));
+    if (away.idx.length) { const q = strew(cliff(), away, { color: [away.extra.color, 3], uv: [away.extra.uv, 2] }, { name: 'cliff', side: s.vast ? TILE : 16 }); if (s.vast) tiled(q, true); else isles[isles.length - 1].show.push(q); }
   }
   // which corner of a cloth is the first one on that spot with that place in the picture
   const welded = new Map(); function weld(g) { let l = welded.get(g); if (l) return l; const p = g.attributes.position, u = g.attributes.uv, seen = new Map(); l = new Uint32Array(p.count); for (let i = 0; i < p.count; i++) { const k = [p.getX(i), p.getY(i), p.getZ(i), u.getX(i), u.getY(i)].map(v => Math.round(v * 2048)).join(); if (!seen.has(k)) seen.set(k, i); l[i] = seen.get(k); } welded.set(g, l); return l; }
@@ -466,10 +470,15 @@ float sp = texture2D(nNoise, p * 2.7 + vec2(t * 0.05, -t * 0.03)).a * texture2D(
   // ---------------------------------------------------------------- water, falls, mist
   function pools(C) {
     const all = { buf: {} };
-    for (const v of C.water) { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const [bx, bz, r] of v.blobs) { x0 = Math.min(x0, v.x + bx - r); x1 = Math.max(x1, v.x + bx + r); z0 = Math.min(z0, v.z + bz - r); z1 = Math.max(z1, v.z + bz + r); } x0 -= 1; z0 -= 1; x1 += 1; z1 += 1; const F = 0.5, nx = Math.ceil((x1 - x0) / F), nz = Math.ceil((z1 - z0) / F), pos = [], nor = [], aW = [], idx = [], ink = C.open && C.areaAt?.(v.x, v.z)?.key === 'moon' ? 1 : 0, id = new Int32Array((nx + 1) * (nz + 1)).fill(-1), sh = new Float32Array((nx + 1) * (nz + 1));
+    for (const v of C.water) { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const [bx, bz, r] of v.blobs) { x0 = Math.min(x0, v.x + bx - r); x1 = Math.max(x1, v.x + bx + r); z0 = Math.min(z0, v.z + bz - r); z1 = Math.max(z1, v.z + bz + r); } x0 -= 1; z0 -= 1; x1 += 1; z1 += 1; const wide = x1 - x0 > 24, F = wide ? 1 : 0.5, nx = Math.ceil((x1 - x0) / F), nz = Math.ceil((z1 - z0) / F), pos = [], nor = [], aW = [], idx = [], ink = C.open && C.areaAt?.(v.x, v.z)?.key === 'moon' ? 1 : 0, id = new Int32Array((nx + 1) * (nz + 1)).fill(-1), sh = new Float32Array((nx + 1) * (nz + 1));
       for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) sh[j * (nx + 1) + i] = shoreOf(v, x0 + i * F, z0 + j * F);
       const V = (i, j) => { const k = j * (nx + 1) + i; if (id[k] < 0) { const x = x0 + i * F, z = z0 + j * F, deep = v.land ? v.y - v.land.top(x, z) : 1; id[k] = pos.length / 3; pos.push(x, v.y, z); nor.push(0, 1, 0); aW.push(Math.max(deep, Math.min(0.55, Math.max(0, sh[k]) * 0.35)), sh[k], ink); } return id[k]; };
-      for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const k = j * (nx + 1) + i; if (Math.max(sh[k], sh[k + 1], sh[k + nx + 1], sh[k + nx + 2]) < -0.02) continue; const a = V(i, j), b = V(i, j + 1), c = V(i + 1, j + 1), d = V(i + 1, j); idx.push(a, b, c, a, c, d); }
+      // a wide water: far from its shore squares of four metres, along it the fine ones
+      const G = 4, gx = Math.floor(nx / G), whole = new Uint8Array(gx * Math.floor(nz / G)), at = (i, j) => (i >= 0 && j >= 0 && i < gx && j * gx + i < whole.length ? whole[j * gx + i] : 0);
+      if (wide) for (let b = 0; b < whole.length; b++) { const i = b % gx * G, j = Math.floor(b / gx) * G; let lo = 9; for (let y = 0; y <= G; y++) for (let x = 0; x <= G; x++) lo = Math.min(lo, sh[(j + y) * (nx + 1) + i + x]); whole[b] = lo > 3 ? 1 : 0; }
+      for (let b = 0; b < whole.length; b++) if (whole[b]) { const u = b % gx, w = Math.floor(b / gx), i = u * G, j = w * G, ring = []; for (const [x, y, dx, dy, ox, oy] of [[0, 0, 0, 1, -1, 0], [0, G, 1, 0, 0, 1], [G, G, 0, -1, 1, 0], [G, 0, -1, 0, 0, -1]]) { const step = at(u + ox, w + oy) ? G : 1; for (let k = 0; k < G; k += step) ring.push(V(i + x + dx * k, j + y + dy * k)); }
+        if (ring.length === 4) idx.push(ring[0], ring[1], ring[2], ring[0], ring[2], ring[3]); else { const c = V(i + G / 2, j + G / 2); for (let k = 0; k < ring.length; k++) idx.push(c, ring[k], ring[(k + 1) % ring.length]); } }
+      for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { if (at(Math.floor(i / G), Math.floor(j / G))) continue; const k = j * (nx + 1) + i; if (Math.max(sh[k], sh[k + 1], sh[k + nx + 1], sh[k + nx + 2]) < -0.02) continue; const a = V(i, j), b = V(i, j + 1), c = V(i + 1, j + 1), d = V(i + 1, j); idx.push(a, b, c, a, c, d); }
       if (idx.length) add(all, 'water', pos, nor, idx, { aW }); }
     const o = all.buf.water; if (o) strew(water(), o, { aW: [o.extra.aW, 3] }, { name: 'water', order: 2 });
   }
@@ -610,7 +619,7 @@ float sp = texture2D(nNoise, p * 2.7 + vec2(t * 0.05, -t * 0.03)).a * texture2D(
   function fill(mesh, items) { let n = 0; const M = mesh.instanceMatrix.array, K = mesh.instanceColor.array; for (let i = 0; i < items.length; i++) { const o = items[i]; if (!o.at) continue; for (let j = 0; j < 16; j++) M[n * 16 + j] = o.m[j]; K[n * 3] = o.c[0]; K[n * 3 + 1] = o.c[1]; K[n * 3 + 2] = o.c[2]; n++; } mesh.instanceMatrix.needsUpdate = mesh.instanceColor.needsUpdate = true; }
 
   // ---------------------------------------------------------------- the outside
-  function clear() { look.shades?.clear(); group?.removeFromParent(); group = null; isles = []; fields = []; sown = new Map(); parts = []; cells = []; meadows = []; herds = []; bundles = []; s2b.clear(); rough.clear(); bow = air = leaves = null; for (const x of trash) x.dispose(); trash.length = 0; done = false; N.nPaint.value = flat0; }
+  function clear() { look.shades?.clear(); group?.removeFromParent(); group = null; isles = []; tiles = new Map(); fields = []; sown = new Map(); parts = []; cells = []; meadows = []; herds = []; bundles = []; s2b.clear(); rough.clear(); bow = air = leaves = null; for (const x of trash) x.dispose(); trash.length = 0; done = false; N.nPaint.value = flat0; }
     return {
     build(...a) { for (const _ of this.making(...a)); },
     // the same in pieces: after every yield (0..1: how much of it stands) something else may have its turn, so it can be made while the rest is still on its way (world.js)
@@ -628,6 +637,7 @@ float sp = texture2D(nNoise, p * 2.7 + vec2(t * 0.05, -t * 0.03)).a * texture2D(
         { const light = fine && hush <= 1 && d * d + up * up < 7 ? 0 : d > (q.grass ? dozen : dozen / 2) ? 2 : 1; q.light = light; } }
       for (const b of bundles) { const d = Math.hypot(Math.max(b.x0 - eye.x, 0, eye.x - b.x1), Math.max(b.z0 - eye.z, 0, eye.z - b.z1)) / (lod * (TIER[live].soon || 1) * (1 - 0.45 * hush)); for (const s of b.show) s.q.on = d >= s.from && d < s.to; }
       for (const q of isles) { q.far = Math.hypot(Math.max(q.x0 - eye.x, 0, eye.x - q.x1), Math.max(q.z0 - eye.z, 0, eye.z - q.z1)) > (q.far ? far * 1.2 : far * 1.3); for (const s of q.show) s.on = q.far; }
+      for (const q of tiles.values()) q.far = Math.hypot(Math.max(q.x0 - eye.x, 0, eye.x - q.x1), Math.max(q.z0 - eye.z, 0, eye.z - q.z1)) > Math.max(30, far) * (q.far ? 1.2 : 1.3);
       if (leaves) leaves.geometry.instanceCount = Math.ceil(leaves.geometry.attributes.aB.count * motes); muster(); if (N.nOpen.value) openAir(dt || 0);
     },
     set motes(v) { motes = v; }, set rest(v) { rests = v; }, // SPEED: how much of the usual distance the grass keeps (quiet.js)
