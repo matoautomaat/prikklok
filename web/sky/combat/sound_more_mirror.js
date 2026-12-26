@@ -8,6 +8,6 @@ export default { ids: [55], make: { 55: {
   gone: () => { const r = grain(553), at = Array.from({ length: 10 }, (_, i) => i * .055 + .03 * abs(r())); return wave(1.1, t => at.reduce((o, q, i) => o + .3 * glass(2400 - i * 130, t - q, 10), 0), .45, .08); },
   step: () => wave(.35, t => glass(1480, t, 13) + .5 * glass(1976, t - .05, 14), .35, .05),
 } }, cue(ev, F, S) {
-  const s = ev.stage; if (ev.copy) { if (s === 'peak') S.play(55, 'step', .12, { rate: 1 + .09 * ev.copy }); return; } // three copies, one sound of glass: the others only a small answer when they cast
+  const s = ev.stage; if (ev.again) return; if (ev.copy) { if (s === 'peak') S.play(55, 'step', .12, { rate: 1 + .09 * ev.copy }); return; } // three copies, one sound of glass: the others only a small answer when they cast
   if (s === 'wind') S.play(55, 'open', .55); if (s === 'start') S.play(55, 'crack', .75); if (s === 'end') S.play(55, 'gone', .5); if (s === 'peak') S.play(55, 'step', .28, { rate: .94 + .12 * Math.random() }); if (s === 'land') S.play(55, 'step', .3, { rate: .8 });
 } };

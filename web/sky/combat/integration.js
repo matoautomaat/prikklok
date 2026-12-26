@@ -7,6 +7,7 @@ import { BY_ID } from '../echo/rules/species.js';
 import { MATERIALS } from '../echo/rules/catch.js';
 import { heroOf, statsOf, ITEMS } from './profile.js';
 import { beginCombat, beginHall, beginOpen } from './profile_record.js';
+import { createStay } from './mirror_stay.js'; // MIRROR
 import { createCombatView } from './view.js';
 import { createController } from './controller.js';
 import { ready } from './view_ready.js';
@@ -63,6 +64,7 @@ export function createHunt(context) {
   const visible = (a, b) => clear(C, a.x, a.y + 1, a.z, b.x, b.y + 1, b.z) === 1;
   const models = new Map(), high = new Map(), prev = new Map(), events = [], owned = new Set();
   const view = createCombatView({ ...context, floor, beast: e => e && (models.get(e.id) || parts.pack?.at(e.id)) || undefined }); // who walks with you helps with its own body
+  const mirror = createStay({ ...context, view, floor, visible }); // MIRROR: your three copies between two fights
   let preparing = false, began = 0, brawl = 0, spin = 0, previousPriority;
   let F = null, duel, encounter, active = false, disposed = false, ending = false, resolve, checkpoint, lastPitch, previousShake;
   let next, cursor = null, options, slow = 0, cooldown = 0, intro = 0, training, quiet = 0, lone = 0;
@@ -243,7 +245,7 @@ export function createHunt(context) {
   function exercise() {
     settle(true);
     duel = yard.begin({ W: context.W, player: p, stats: options.stats });
-    active = true; ending = false; F = duel.F; next = null; intro = spin = 0; framing.clear(); quiet = 1; waitFor = 0;
+    active = true; ending = false; F = duel.F; mirror.yard(F); next = null; intro = spin = 0; framing.clear(); quiet = 1; waitFor = 0;
     lastPitch = cam.pitch; previousShake = cam.shake; cam.near = null;
     open = { list: [], home: null, practice: true }; encounter = { practice: duel };
     for (const e of F.enemies) models.set(e.id, yard.body(e.id));
@@ -278,7 +280,7 @@ export function createHunt(context) {
   }
   // Out of the fight at once: you run on in the same step.
   function leave(how) {
-    const down = F.enemies.filter(e => e.hp <= 0 && e.id !== 'echo').map(e => e.id); if (!open.giant && !open.practice) for (const id of down) parts.friends?.told?.(id); const stood = open.list.filter(o => !down.includes(o.wild.id));
+    mirror.after(F, how, open.practice); const down = F.enemies.filter(e => e.hp <= 0 && e.id !== 'echo').map(e => e.id); if (!open.giant && !open.practice) for (const id of down) parts.friends?.told?.(id); const stood = open.list.filter(o => !down.includes(o.wild.id));
     C.apart?.(false);
     for (const o of open.list) {
       const e = F.enemies.find(q => q.id === o.wild.id); if (o.b) o.b.off = false;
@@ -472,7 +474,7 @@ export function createHunt(context) {
       line.renew(); result = { how: 'left' };
       return result;
     } finally {
-      C.apart?.(false); clearTimeout(slowly); line.busy(false);
+      C.apart?.(false); clearTimeout(slowly); line.busy(false); if (F) mirror.after(F, F.result);
       // Not awaited: without a line it waits in the queue behind the fight itself, and you walk on.
       if (duel && !result?.won && result?.how !== 'lost') duel.retreat().catch(() => {});
       if (n.B && F) n.B.root.userData.first = previousPriority;
@@ -664,7 +666,7 @@ export function createHunt(context) {
     yard?.push(p); yard?.frame(pause.open ? 0 : dt, events, p); // HANDS
     options.low = settings.particles === 'low' || settings.particles === 'auto' && w.tier === 'low';
     options.reduced = settings.reduced; options.signs = signsOf(settings) /* MARKS */; options.aim = active && F ? controller.preview : null;
-    posed(() => view.frame(F, pause.open ? 0 : dt, events, options));
+    mirror.step(pause.open ? 0 : dt, active && !!F, options.stats.skills); posed(() => view.frame(F, pause.open ? 0 : dt, events, options));
     events.length = 0;
   }
   // Called after the renderer has updated both projection and layer masks.
@@ -681,7 +683,7 @@ export function createHunt(context) {
     preparing = false; controller.latest();
   }
   older();
-  return { menu, practice: yard && toYard /* BAG */, joining, join, along, meet, swarm, move, step, frame, presented, train, challenge, back, bosses, get on() { return active; }, get live() { return active || !!loose; }, get paused() { return preparing || pause.open || ending || scene.on || !!F?.wait; },
+  return { menu, mirror: mirror.walk, practice: yard && toYard /* BAG */, joining, join, along, meet, swarm, move, step, frame, presented, train, challenge, back, bosses, get on() { return active; }, get live() { return active || !!loose; }, get paused() { return preparing || pause.open || ending || scene.on || !!F?.wait; },
     get fight() { return fighting(); }, get tale() { return F && { F, on: active, kind: !active ? 'air' : open?.giant || encounter?.giant ? 'giant' : open?.practice ? 'yard' : F.primary.boss ? 'boss' : 'wild' }; } /* for who plays along (echo/mates_say.js): to look at, never to touch */, get open() { return !!open; }, mood: o => o?.giant ? lair?.mood(o.id.replace('giant.', '')) ?? null : aggro.mood(o), lair, aggro, tickets, get settings() { return settings; }, card: hud.card,
     pose(X, dt, alpha) {
       options.alpha = alpha;

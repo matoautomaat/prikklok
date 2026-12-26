@@ -7,6 +7,11 @@ import { Math } from './rt_exact.js'; // SPEED: the same last digit on every pho
 import { isSpell, needOf, storeOf } from '../echo/rules/spells.js';
 
 const need = (st, id) => needOf(id, st.cdr, st.up?.[id]), store = (st, id) => storeOf(id, st.up?.[id]);
+// MIRROR: how many seconds your three copies still have. Whoever loses, loses them too; and until when that is, ms in the time of the world (0: they are not there).
+export const staying = F => { const m = F.hero.mirror; return m && F.result !== 'lose' && m.all.some(q => !q.gone) ? Math.max(0, m.pool.until - F.t) : 0; };
+export const leftOf = F => { const s = staying(F); return s > 0 ? Math.round(F.at + (F.t + s) * 1000) : 0; };
+// Beside the charges stands `mirror`: that moment. -> seconds, for a fight that begins at `at`
+export const mirrorIn = (uses, at) => { const until = uses?.mirror; return Number.isFinite(until) && Number.isFinite(at) ? Math.max(0, (until - at) / 1000) : 0; };
 export function carryIn(stats, uses) {
   const out = {};
   for (const id of stats.skills) { const n = uses?.[id]; if (isSpell(id) && Number.isFinite(n)) out[id] = Math.min(store(stats, id), Math.max(0, n)) * need(stats, id); }
@@ -15,6 +20,7 @@ export function carryIn(stats, uses) {
 export function carryOut(F) {
   const out = {}, st = F.stats;
   for (const id of st.skills) if (isSpell(id)) out[id] = Math.min(store(st, id), Math.round((F.hero.charge[id] || 0) / need(st, id) * 10000) / 10000);
+  if (Number.isFinite(F.at) && st.skills.includes(55)) out.mirror = leftOf(F);
   return out;
 }
 // ---- the phone only
