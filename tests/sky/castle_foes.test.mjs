@@ -52,3 +52,9 @@ test('no door or perch stands in the scenery beside the way', async () => {
   const { listOf } = await import('../../web/sky/echo/demon/way.js'), { extras } = await import('../../web/sky/echo/demon/scenery.js'), { makeCourse } = await import('../../web/sky/places/castle.js'), D = makeCourse().demon, l = listOf(D), mine = l.filter(q => /_(den|perch)$/.test(q.look)); assert.ok(mine.length > 8);
   for (const m of mine) for (const o of [...l, ...extras(D)]) if (!mine.includes(o) && /^dk_|candles|brazier|spike/.test(o.look)) assert.ok(Math.hypot(m.x - o.x, m.z - o.z) > 2.5, `${m.look} ${m.x} ${m.z} in ${o.look} ${o.x} ${o.z}`);
 });
+
+test('nobody comes before the castle stands there, and then they stay', async () => {
+  const { createFoes } = await import('../../web/sky/echo/keep/foes.js'), { YARDS } = await import('../../web/sky/echo/rules/keep_places.js'), y = YARDS[0]; let up = false;
+  const K = createFoes({ C: { key: 'castle', guards: [] }, w: { tier: 'low', scene: { add() {}, remove() {} }, hall: null }, me: { x: y.x, y: y.y, z: y.z }, t: { lang: 'en' }, ui: {}, store: { now: () => 1.8e12 }, parts: {} }, () => up);
+  K.update(1); for (let i = 0; i < 200 && !K.ready; i++) await new Promise(r => setTimeout(r, 20)); assert.ok(K.ready); assert.equal(K.foes.length, 0); up = true; assert.ok(K.foes.length > 0); up = false; assert.ok(K.foes.length > 0, 'the castle out of sight for a moment changes nothing');
+});
