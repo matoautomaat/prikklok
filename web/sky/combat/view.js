@@ -26,7 +26,7 @@ import { createDodge } from './view_dodge.js'; // DODGE
 import { createTricks } from './view_tricks.js'; // HIT
 import { createReader } from './dodge_read.js'; // DODGE
 import { nextOf } from './rt_target.js'; // CAMERA
-import { createLook, elementOf, WAYS } from './view_look.js'; // LOOK
+import { createLook, elementOf, WAYS, waysOf } from './view_look.js'; // LOOK
 import { inkOf, rampOf } from './own_colour.js';
 
 const { sin, cos, PI, min, max, random } = Math, TAU = PI * 2;
@@ -283,7 +283,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
   // LOOK: one cut of light for every blow of the chain, whole at the moment the rules let it land. The colour: your weapon, gold for the answer, or the spell you cast just before.
   const tinted = (F, fire) => F.hero.action?.answer ? 'light' : fire ? 'fire' : charged && charged.until > age ? charged.el : 'physical';
   function cutting_(F, stats) {
-    const A = F.hero.action, way = A?.kind === 'swing' && !F.hero.rage && WAYS[stats?.family]?.[A.combo]; if (!way) return !!WAYS[stats?.family] && !F.hero.rage;
+    const A = F.hero.action, way = A?.kind === 'swing' && !F.hero.rage && waysOf(stats)?.[A.combo]; if (!way) return !!WAYS[stats?.family] && !F.hero.rage;
     if (cutting !== A && A.t >= A.contact - way.lead) { cutting = A; blow(A, way.big); look.tint = tinted(F, stats.perk === 'infernal'); shine(look.tint, way.big ? .8 : .42); look.strike({ at: you.root.position, yaw: A.yaw, way, el: look.tint, age: min(way.lead, A.t - A.contact + way.lead) }); }
     return true;
   }
