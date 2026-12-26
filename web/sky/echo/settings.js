@@ -34,7 +34,7 @@ export function createSettings(ctx) {
   return {
     html() {
       const s = save.settings, q = part();
-      return `<div class="st sky-roll"><h1>${esc(say('tab.set'))}</h1>${slide('sfx', 0, 1, s.sfx)}${slide('music', 0, 1, s.music)}<div class="sky-line"><span>${esc(t('picture'))}</span><div class="sky-two sky-seg" role="radiogroup">${['auto', 'low', 'medium', 'high'].map(k => `<button type="button" role="radio" data-quality="${k}" aria-checked="${s.quality === k}">${esc(t('picture.' + k))}</button>`).join('')}</div></div>${slide('sens', 0.4, 2, s.sens)}${flip('shake', s.shake)}${flip('haptics', s.haptics)}${flip('minimap', s.minimap !== false)}${flip('saver', s.saver)}
+      return `<div class="st sky-roll"><h1>${esc(say('tab.set'))}</h1>${slide('sfx', 0, 1, s.sfx)}${slide('music', 0, 1, s.music)}<div class="sky-line"><span>${esc(t('picture'))}</span><div class="sky-two sky-seg" role="radiogroup">${['auto', 'low', 'medium', 'high'].map(k => `<button type="button" role="radio" data-quality="${k}" aria-checked="${s.quality === k}">${esc(t('picture.' + k))}</button>`).join('')}</div></div>${slide('sens', 0.4, 2, s.sens)}${flip('shake', s.shake)}${flip('haptics', s.haptics)}${flip('minimap', s.minimap !== false)}${flip('helmet', s.helmet !== false)}${flip('saver', s.saver)}
         ${hooks.together ? `${flip('together', s.together)}<p class="sky-line sky-mates" data-mates>${esc(mates())}</p>` : ''}
         ${fold('fight', 'set.fight', q.fight)}${fold('how', 'set.how', () => q.how(ctx.touch()))}${fold('pad', 'set.pad', q.pad)}
         <p class="sky-line sky-runs"><span>${esc(t('runs'))}</span><b>${esc(hooks.runs?.() || '')}</b></p><button type="button" class="sky-link sky-leave" data-leave>${esc(t('leave'))}</button></div>`;

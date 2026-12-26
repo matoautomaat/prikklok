@@ -20,6 +20,7 @@ const GRIP = { // z = weight back above feet that stay where they are
     quake: { y: .22, z: -.12, pitch: -56, np: 26, hp: 34, fy: .62, fz: .24, fx: .06, fp: 44, hz: .06, tail: -26, open: .7, glow: .7 },
     pounce: { y: -.23, z: -.12, pitch: -6, np: -12, hp: -14, tail: 62, fz: .1, hz: .08, sq: -.08 },
     rush: { y: -.2, z: -.2, pitch: 17, np: 34, hp: 20, tail: 20, taily: 26, fz: .18, fx: .06, open: .6 },
+    embers: { y: .1, z: -.1, pitch: -34, np: -34, hp: -30, open: 1.7, wf: 1.3, sq: .16, fy: .3, fz: .3, fx: .22, tail: -44, glow: 2.4 },
     bite: { y: -.1, z: -.24, pitch: -10, np: -30, hp: -10, open: 1.8, hr: 24, tail: 40, fz: .2 },
   },
   krakel: {
@@ -73,7 +74,7 @@ const GRIP = { // z = weight back above feet that stay where they are
   },
 };
 for (const id in GRIP) { const G = GRIP[id]; if (G.claw) G.back = flip(G.claw); }
-GRIP.krakel.scythe = flip(GRIP.krakel.sweep); GRIP.nian.scythe = flip(GRIP.nian.sweep); GRIP.nian.plunge = GRIP.nian.pounce; GRIP.nian.shove = GRIP.nian.dash; GRIP.diepbek.plunge = GRIP.diepbek.pounce;
+GRIP.krakel.scythe = flip(GRIP.krakel.sweep); GRIP.nian.scythe = flip(GRIP.nian.sweep); GRIP.nian.plunge = GRIP.nian.leap = GRIP.nian.over = GRIP.nian.pounce; GRIP.nian.shove = GRIP.nian.dash; GRIP.diepbek.plunge = GRIP.diepbek.pounce;
 // Where the old great move has no word for the moment of the blow itself.
 const LANDS = {
   nian: { lob: { pitch: 12, np: 26, hp: 8, open: 1.6, z: .1, y: -.05, tail: 20 }, furnace: { wf: 1, open: 1.7, sq: -.06, np: -18, hp: -14, y: -.05, glow: 2.4 }, flames: { pitch: 8, fy: 0, np: 10, open: 1.8, wf: 1, y: -.08 }, puff: { pitch: 4, np: 4, hp: -12, open: 1.6, z: .1, sq: -.05 } },
@@ -86,7 +87,7 @@ export function staged(id, clips) {
   const G = GRIP[id]; if (!G) return clips; const out = {};
   for (const move in clips) {
     const clip = clips[move], load = G[move] && single(G[move]); if (!load) { out[move] = clip; continue; }
-    const after = clip.keys.filter(k => k[0] >= .999).map(([t, p, e]) => [t, single(p), e]), before = clip.keys.filter(k => k[0] < .999).map(([t, p, e]) => [t, single(p), e]), high = Math.max(0, ...before.map(k => k[1].up || 0)), air = move === 'pounce' || move === 'plunge';
+    const after = clip.keys.filter(k => k[0] >= .999).map(([t, p, e]) => [t, single(p), e]), before = clip.keys.filter(k => k[0] < .999).map(([t, p, e]) => [t, single(p), e]), high = Math.max(0, ...before.map(k => k[1].up || 0)), air = move === 'pounce' || move === 'plunge' || move === 'over' || move === 'leap';
     const pose = (k, more = {}) => ({ ...Object.fromEntries(Object.entries(load).map(([n, v]) => [n, v * k])), ...more }), last = {}; for (const [, p] of before) Object.assign(last, p);
     if (after[0][0] > 1.001) after.unshift([1, { ...last }]); // its largest moment came a little early: now it falls together with the blow
     const hit = Object.assign(after[0][1], single(LANDS[id]?.[move] || {}));
