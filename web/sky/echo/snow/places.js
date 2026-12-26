@@ -6,7 +6,7 @@ export const H = at('skerry', -54, -43); // the middle of the castle; its front 
 export const PLACES = {
   H, open: at('skerry', ...AT.open), player: at('skerry', -52.2, -18.5), eira: at('skerry', -52, -20.5), pal: at('skerry', -49, -21), lantern: at('skerry', -58.5, -22),
   tove: at('skerry', -15.4, 34.6), beachview: at('skerry', H.x + 30, H.z + 78, 7),
-  yard: at('peak', -68, -14, 0, { r: 15 }), cage: at('peak', ...AT.cage, 11.5), ledge: at('peak', -78.5, -15.48, 11.3),
+  yard: at('peak', -68, -14, 0, { r: 15 }), cage: at('peak', ...AT.cage, 11.5), ledge: at('peak', -77.58, -8.4, 11.3),
   hide: at('isles', ...AT.hide, -2.4), trail: [[-36, 13], [-41, 14.5], [-48, 13], [-54, 12], [-60, 14], [-65, 9], [-66, 2], [-66, -5], [-66, -10]].map(([x, z]) => at('isles', x, z, -2.4)),
 };
 export const FOOT = { x: 30, z: 26 }; // the footprint: |local x| and |local z| up to here. Nobody starts a fight in it
