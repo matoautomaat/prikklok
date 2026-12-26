@@ -81,8 +81,8 @@ const patterns = {
   ram: ['charge', 'physical', 1.05, 19, 8, 1.7, 1.5, { open: .75 }],
   // BELLHART. Its line stands still 0,32 s before it goes (lock); in the sweep one side is free (rt_bellhart.js raise)
   antlers: ['tail', 'physical', .8, 13, 5.6, 3.7, 1.3, { open: .8, lock: .5 }],
-  gore: ['charge', 'physical', 1.1, 40, 13, 2.3, 1.5, { open: .9, lock: .709 }],
-  stomp: ['slam', 'physical', 1, 38, 3.9, 0, 1.4, { open: .85 }],
+  gore: ['charge', 'physical', 1.1, 38, 13, 2.3, 1.5, { open: .9, lock: .709 }],
+  stomp: ['slam', 'physical', 1, 37, 3.9, 0, 1.4, { open: .85 }],
   // PEARL CROAKER (rt_croaker.js). beads: only the swelling of its throat, the beads come after it
   beads: ['blast', 'water', 1.3, 13, .1, 0, 1.2],
   tongue: ['beam', 'physical', .85, 13, 6.8, 1.2, 1.2, { open: .7, lock: .5 }],
@@ -92,8 +92,8 @@ const patterns = {
   gash: ['tail', 'physical', .86, 11, 4.4, 1.25, 1.3, { open: .7, lock: .55 }],
   rootstomp: ['slam', 'physical', 1.02, 36, 4.3, 0, 1.5, { open: .85 }],
   // AUTUMN (rt_autumn.js): the sound of two bells in bands, and twice over the whole shelf; three furrows at once, and roots all round
-  peal: ['set', 'lightning', 1.3, 40, 9.9, 0, 1.4, { open: 1, lock: .02 }],
-  knell: ['burst', 'lightning', 3.2, 40, 26, 0, 1.5, { open: 1.6, lock: .02 }],
+  peal: ['set', 'lightning', 1.3, 38, 9.9, 0, 1.4, { open: 1, lock: .02 }],
+  knell: ['burst', 'lightning', 3.2, 38.5, 26, 0, 1.5, { open: 1.6, lock: .02 }],
   acre: ['set', 'physical', 1.45, 36, 9, 0, 1.4, { open: 1.2, lock: .02 }],
   harvest: ['burst', 'physical', 3.1, 37, 26, 0, 1.5, { open: 1.6, lock: .02 }],
   // SKERROK. A bite ahead, its weight round itself (get out), its tail all round but not at its chest (get in), its belly over the shore (rt_skerrok.js)
@@ -102,15 +102,15 @@ const patterns = {
   lash: ['slam', 'physical', 1.12, 18, 9.6, 0, 1.4, { open: .95 }],
   slide: ['charge', 'physical', 1.16, 22, 14, 3, 1.5, { open: 1, lock: .68 }],
   // THE EMPRESS (rt_empress.js). A 'set' lays its own marks: here only when the first lands, how strong, how far
-  venom: ['set', 'poison', 1, 15, 13, 0, 1.3, { open: .8, lock: .45 }],
-  shears: ['set', 'physical', .95, 18, 6.4, 0, 1.3, { open: .85, lock: .5 }],
+  venom: ['set', 'poison', 1.1, 16, 13, 0, 1.3, { open: .8, lock: .45 }],
+  shears: ['set', 'physical', .95, 16.5, 6.4, 0, 1.3, { open: .85, lock: .5 }],
   legs: ['set', 'physical', 1, 16, 12, 0, 1.3, { open: .8, lock: .4 }],
-  burrow: ['set', 'physical', 3.5, 21, 2.75, 0, 1.5, { open: 1.4 }],
-  coil: ['set', 'physical', 1.35, 13, 8.2, 0, 1.4, { open: 1.1 }],
+  burrow: ['set', 'physical', 3.5, 16, 2.75, 0, 1.5, { open: 1.4 }],
+  coil: ['set', 'physical', 1.35, 16, 8.2, 0, 1.4, { open: 1.1 }],
   clasp: ['set', 'physical', 1.05, 12, 8.6, 0, 1.4, { open: 1, lock: .5 }],
   brood: ['set', 'shadow', 1.3, 0, .1, 0, 1.2],
-  hundred: ['burst', 'poison', 3.2, 34, 26, 0, 1.5, { open: 1.6, lock: .02 }],
-  nibble: ['charge', 'physical', .9, 7, 4.6, 1.1, 1.3, { open: .8 }],
+  hundred: ['burst', 'poison', 3.2, 16.5, 26, 0, 1.5, { open: 1.6, lock: .02 }],
+  nibble: ['charge', 'physical', .9, 14, 4.6, 1.1, 1.3, { open: .8 }],
   // PERIL. The great blows (their free slices: rt_peril.js), and a leap over you that comes down behind you: its shadow is there first
   embers: ['burst', 'fire', 3.4, 34, 26, 0, 1.5, { open: 1.6, lock: .02 }],
   wheel: ['star', 'lightning', 1.9, 8, 26, 0, 1.5, { open: 1.6, lock: .02 }],

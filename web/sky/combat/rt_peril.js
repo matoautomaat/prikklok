@@ -31,16 +31,16 @@ export const ACTS = {
     great: { id: 'wheel', phase: 3, first: 5, again: 20 },
   },
   empress: { // THE EMPRESS (rt_empress.js): venom that stays where two of her lines ended, venom along the edge, a hundred legs at once
-    life: 2.4, open: 1.7,
-    pools: { of: ['venom'], phase: 2, range: 1.9, sign: .85, life: 2.4, power: 9, element: 'poison' },
-    arena: { kind: 'rim', inner: 10.5, sign: 2.4, power: 11, element: 'poison' },
+    life: 2.65, open: 1.7,
+    pools: { of: ['venom'], phase: 2, range: 1.9, sign: .85, life: 2.4, power: 14, element: 'poison' },
+    arena: { kind: 'rim', inner: 10.5, sign: 2.4, power: 15, element: 'poison' },
     great: { id: 'hundred', phase: 3, first: 6, again: 21 },
   },
   // AUTUMN (rt_autumn.js)
   bellhart: { // the line it ran goes on humming; the great bell that swings over the shelf; everything rings, twice
     life: 2.2, open: 1.6,
     trail: { of: ['gore'], phase: 2, width: 2, sign: .4, life: 6, power: 30, element: 'lightning' },
-    arena: { kind: 'swing', range: 2.5, reach: 8.4, every: 7, sign: 2.2, power: 39, element: 'lightning' },
+    arena: { kind: 'swing', range: 2.5, reach: 8.4, every: 7, sign: 2.2, power: 37, element: 'lightning' },
     great: { id: 'knell', phase: 3, first: 6, again: 13 },
   },
   plough: { // the furrow it ran stays open; two of them lie across the grove; roots all round

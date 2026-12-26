@@ -101,7 +101,7 @@ const STYLE = {
   diepbek: [{ keep: 4.8, gait: 1.2, wait: [60, 92] }, { keep: 7, gait: 2.6 }, { keep: 5.6, gait: 2.8, wait: [36, 60] }],
   donderwiek: [{ keep: 6.6, gait: 3.8 }, { keep: 6, gait: 1, wait: [40, 70] }, { keep: 4.4, gait: 3.6, wait: [36, 56] }],
   plough: [{ keep: 4.6, gait: 2.4, wait: [46, 70] }, { keep: 5.2, gait: 2.8, wait: [28, 46] }, { keep: 4.4, gait: 3.3, wait: [18, 34] }], // MAPLE PLOUGH
-  empress: [{ keep: 4.4, gait: 2.4, wait: [50, 74] }, { keep: 5, gait: 2.8, wait: [38, 58] }, { keep: 4.4, gait: 3.2, wait: [28, 46] }], // THE EMPRESS
+  empress: [{ keep: 4.4, gait: 2.5, wait: [40, 60] }, { keep: 5, gait: 2.9, wait: [28, 44] }, { keep: 4.4, gait: 3.3, wait: [18, 34] }], // THE EMPRESS
   croaker: [{ keep: 5.2, gait: 1.7, wait: [56, 86] }, { keep: 5.6, gait: 2, wait: [48, 76] }, { keep: 5, gait: 2.3, wait: [42, 66] }], // PEARL CROAKER
   bellhart: [{ keep: 4.6, gait: 2.7, wait: [46, 70] }, { keep: 5.4, gait: 3, wait: [28, 46] }, { keep: 6, gait: 3.4, wait: [18, 34] }], // BELLHART
   skerrok: [{ keep: 4.4, gait: 2.1, wait: [56, 88] }, { keep: 4.8, gait: 2.4, wait: [48, 78] }, { keep: 5, gait: 2.8, wait: [40, 64] }], // SKERROK
