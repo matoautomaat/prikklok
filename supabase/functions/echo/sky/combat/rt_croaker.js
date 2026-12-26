@@ -23,7 +23,7 @@ function fly(F, e, damage) {
   e.beads.push(s); F.warnings.push(s); emit(F, 'spit', e, { from: e, shape: s, n: s.bead });
 }
 export const croaker = {
-  place: 'throat', parts: [.6, .25], life: 1, might: 2.3, ground: 20, keeps: 8.5,
+  place: 'throat', parts: [.6, .25], life: .93, might: 2, ground: 20, keeps: 8.5,
   // the swelling itself hurts nobody
   begin(F, e, q) { if (q.id === 'beads') { q.marks[0].tagged = -1; e.gulps = 0; } },
   // a blow is over. -> true: its opening is settled here

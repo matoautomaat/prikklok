@@ -102,10 +102,10 @@ test('every kind has a nature and a life; the first animals hit softly; bosses k
   assert.equal(COUNTER, .55);
 });
 
-test('whoever fights normally meets the first attack, and a hunt of your own level takes 8 to 23 seconds', async () => {
+test('whoever fights normally meets the first attack, and a hunt of your own level takes 8 to 29 seconds, also for who hardly casts', async () => {
   const R = await rules(), all = (kind, hero, foe, gear) => R.species.flatMap(species => [1, 2, 3, 4].map(seed => hunt(R, { species, kind, hero, foe, gear, seed })));
   for (const [hero, foe, gear] of [[1, 3, -1], [8, 8, 0], [20, 20, 2]]) {
-    const l = all('normal', hero, foe, gear), s = sums(l); assert.ok(s['sees first %'] >= 90, JSON.stringify(s)); assert.ok(s['win %'] >= (hero < 20 ? 96 : 65) && s['8-20 s %'] >= 65, JSON.stringify(s)); /* KEEN: this one hardly casts; with your spells: wild-keen.test.mjs */ assert.ok(s.median >= 10 && s.median <= 19 && s.p90 <= 23.5, JSON.stringify(s)); assert.ok(s.attacks >= 7);
+    const l = all('normal', hero, foe, gear), s = sums(l); assert.ok(s['sees first %'] >= 90, JSON.stringify(s)); assert.ok(s['win %'] >= (hero < 20 ? 96 : 65) && s.p10 >= 8, JSON.stringify(s)); /* KEEN: this one hardly casts; with your spells: wild-keen.test.mjs */ assert.ok(s.median >= 10 && s.median <= 23 && s.p90 <= 29 /* FORCE: who hardly casts takes longer, that is the point (the owner, 26-12-2026) */, JSON.stringify(s)); assert.ok(s.attacks >= 7);
   }
   // Only pressing, in the meadow, against three levels more: nearly always still won.
   const s = sums(all('press', 1, 4)); assert.ok(s['win %'] >= 75 && s['life left'] > .15 && s['sees first %'] >= 90, JSON.stringify(s));

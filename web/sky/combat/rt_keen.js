@@ -7,7 +7,7 @@
 // Not for giants, helpers, practice, the examples of the skill page and Lantern Deep: they have their own measure. No clock, no chance of its own.
 import { Math } from './rt_exact.js';
 export const KEEN = { from: 2, full: 12, red: 5, new: 6, most: 1.6, group: .5,
-  pace: [.1, .3], heavy: [.6, 6], quick: [3.2, .3], great: [6.4, 6.5], less: .6, till: [14, 36], mild: e => 1 - (e.pack > 1 ? .25 : .42) * clamp((e.level - 4) / 5, 0, 1), blow: [.55, .05] }; // each: at your own level, and so much more when it is red
+  pace: [.1, .3], heavy: [.6, 6], quick: [3.2, .3], great: [6.4, 6.5], less: .6, till: [14, 36], mild: e => 1 - (e.pack > 1 ? .25 : .5) * clamp((e.level - 4) / 5, 0, 1), blow: [.55, .05] }; // each: at your own level, and so much more when it is red
 // EASE: whoever is losing gets air. When you have lost more of your life than the animals of theirs (FROM to FULL, as a share), they wait longer
 // between two strings (REST) and strike softer: LESS of what this file adds, and SOFT of the whole blow. With little life left (LOW) it comes NEAR sooner,
 // or two at half life would end in one blow. Who is ahead with a good part of his life never meets it: the fight of somebody who plays well stays as it was.
@@ -30,7 +30,7 @@ export const behind = (F, e) => {
   return clamp((has / had - life + (EASE.near[0] + EASE.near[1] * red) * clamp((a - life) / (a - b), 0, 1) - EASE.from) / (EASE.full - EASE.from), 0, 1) * air;
 };
 // firm: from your own level 5 to 12 the softness for who is losing goes down to so much: whoever only presses a button can lose there.
-const softFor = F => { const [a, b, to] = EASE.firm; return EASE.soft + (to - EASE.soft) * clamp((F.stats.level - a) / (b - a), 0, 1); };
+const softFor = F => { const [a, b, to] = EASE.firm; return EASE.soft + (to - EASE.soft) * clamp(((F.stats.level || 1) - a) / (b - a), 0, 1); };
 const of = (F, e, [a, b]) => { const q = keen(F, e); return q ? a * q.k + b * q.up : 0; };
 export const paceOf = (F, e) => (1 + EASE.rest * softFor(F) / EASE.soft * behind(F, e)) / (1 + of(F, e, KEEN.pace));
 export const heavyOf = (F, e) => 1 + of(F, e, KEEN.heavy);

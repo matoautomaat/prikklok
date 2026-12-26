@@ -44,7 +44,7 @@ export function play(R, kinds, seed, o = {}) {
     }
     if (rolls && !F.hero.dodgeCd) { I.dodge = true; I.move = p.yaw + (rand() < .5 ? 1.57 : -1.57); }
     if (F.t >= next) {
-      next = F.t + beat * (.7 + .7 * rand()); const k = cast && !F.hero.action && own.find(ready);
+      next = F.t + beat * (.7 + .7 * rand()); const k = cast && !F.hero.action?.skill && own.find(ready); // during a strike too, as somebody at a screen does: the spell waits for the end of it
       if (k && d < (keep ? 11 : 6)) { I.skill = holds = k; held = F.t + 1.6; } else if (blade && d < (e.boss ? 3.7 : 3.6)) I.attack = true;
     }
     if (F.t < held) I.held = holds;

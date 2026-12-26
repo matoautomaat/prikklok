@@ -121,10 +121,10 @@ export const STARTER_SETS = [[1, 38, 23, 16], [38, 16, 19, 1], [16, 1, 19, 23]];
 // that are his own: basic, medium, ultimate. Cast by himself they have his own colour (combat/own_colour.js) and count as his element, cast by anybody else
 // the plain colour. A traveller you made yourself ('own') has no element. Who you play stands in the save (h.who); a save from before has none.
 export const PERSONS = {
-  lan: { of: ['wind'], spells: [42, 20, 47], force: { 47: 1.3, 42: 1.1 }, name: ['Wind', '风'] },
-  asami: { of: ['water', 'ice'], spells: [25, 52, 48], force: { 48: .7 }, name: ['Water', '水'] },
+  lan: { of: ['wind'], spells: [42, 20, 47], force: { 47: 1.6, 42: 1.35 }, name: ['Wind', '风'] },
+  asami: { of: ['water', 'ice'], spells: [25, 52, 48], force: { 48: 1.3 }, name: ['Water', '水'] },
   xin: { of: ['fire'], spells: [38, 39, 8], name: ['Fire', '火'] },
-  bo: { of: ['physical', 'gravity'], spells: [50, 41, 40], force: { 50: 1.4, 41: 1.8 }, name: ['Earth', '土'] },
+  bo: { of: ['physical', 'gravity'], spells: [50, 41, 40], force: { 50: 1.2, 41: 1.4 }, name: ['Earth', '土'] },
   masker: { of: ['shadow'], spells: [15, 43, 37], force: { 15: 1.1, 43: 1.16, 37: 1.2 }, name: ['Shadow', '影'] },
 };
 // force: what a spell of his does more or less, so that nobody is much stronger than somebody else (tests/sky/tools/own-force.mjs measures it).
