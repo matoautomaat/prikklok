@@ -18,7 +18,8 @@ const own = (o, k) => (o && Object.hasOwn(o, k) ? o[k] : undefined), split = s =
 const english = new Set([...Object.values(T.words), ...Object.values(T.by)].flatMap(split)), DUTCH = new Set(Object.keys(T.words).filter(k => T.words[k] !== k).flatMap(split).filter(w => w.length > 2 && !english.has(w)));
 const SMALL = /(^|[\s>'"(])(de|het|een|je|jij|jouw|niet|van|naar|voor|deze|nog|maar|wordt|geen|kan|hier|daar|terug|klaar|wacht|kies|tik|houd)(?=[\s.,!?:<'")]|$)/i;
 const known = new Set([...Object.values(T.words), ...Object.values(T.by), ...Object.values(T.plain).flatMap(o => Object.values(o))]);
-export const isDutch = s => split(s.replace(/\{\w+\}/g, ' ')).some(w => DUTCH.has(w)) || SMALL.test(s);
+const PINYIN = /[āēīōūǎěǐǒǔǖǘǚǜ]/; // how Chinese is spoken: Dutch has none of these letters
+export const isDutch = s => !PINYIN.test(s) && (split(s.replace(/\{\w+\}/g, ' ')).some(w => DUTCH.has(w)) || SMALL.test(s));
 
 const clean = s => s.replace(/\\(['"`])/g, '$1');
 export function files() {
@@ -50,7 +51,7 @@ export function translate(file, src) {
       if (known.has(k) || HAN.test(k) || !/[a-z]/i.test(k)) return;
       if (c !== undefined && !test) (isDutch(k) ? dutch : strange).push(`${file}:${at(t.a)} ${JSON.stringify(k)}: ""  // ${c}`);
       else if (!test && inside.has(t) && isDutch(k)) dutch.push(`${file}:${at(t.a)} plain ${JSON.stringify(k)}`);
-      else if (!test && / /.test(k) && !/;\s*\n/.test(k) && SMALL.test(k.replace(/<[^>]*>/g, m => (m.match(/(aria-label|title|placeholder|alt)="[^"]*"/g) || []).join(' ')))) dutch.push(`${file}:${at(t.a)} plain ${JSON.stringify(k.slice(0, 160))}`);
+      else if (!test && !PINYIN.test(k) && / /.test(k) && !/;\s*\n/.test(k) && SMALL.test(k.replace(/<[^>]*>/g, m => (m.match(/(aria-label|title|placeholder|alt)="[^"]*"/g) || []).join(' ')))) dutch.push(`${file}:${at(t.a)} plain ${JSON.stringify(k.slice(0, 160))}`);
     };
     const walk = (from, to) => { // the source from..to with its texts in English
       let s = '', p = from;
