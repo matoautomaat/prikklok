@@ -53,6 +53,7 @@ export function placeOpen(C, { animals, stats, land }, open) {
     if (!g || real.length > 1 || echo || distance(g, a) > 6) bad('far');
     const at = grounded(lairSpot(g));
     if (distance(start, at) > REACH.lair || !visible(start, at)) bad('far');
+    if (lead.demon) return { start, enemies: [{ ...guests.strong(lead, lead.level), ...at, yard: { x: at.x, z: at.z }, yaw: Math.atan2(start.x - at.x, start.z - at.z) }], clock, keep: { at, half: g.half || 12, level: lead.level } }; // the demon castle: a lord in the middle of its court
     return { start, enemies: [{ ...lead, ...at, yard: yardAt(lead.boss, at, g.stand), yaw: Math.atan2(start.x - at.x, start.z - at.z) }], clock };
   }
   if (lead.demon) { // the demon castle: a group in its own yard (echo/rules/keep.js); the yard came with the ticket

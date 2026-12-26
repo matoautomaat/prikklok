@@ -56,3 +56,31 @@ test('who cheats gets nothing: a demon that is not there, from far away, or some
   const a = await ask(G, foes); await assert.rejects(G.run('huntEnd', { hunt: a.hunt, open: { at: G.now, start: { x: spot.x + 60, y: spot.y, z: spot.z, yaw: 0 }, animals: foes.map(w => ({ id: w.id, ...w.at, yaw: 0 })) }, tape: 'AAAA' }));
   await assert.rejects(G.run('huntEnd', { hunt: a.hunt, open: { at: G.now, start: { ...spot, yaw: 0 }, animals: [...foes.map(w => ({ id: w.id, ...w.at, yaw: 0 })), { id: 'keep.try.9.9.9', ...spot, yaw: 0 }] }, tape: 'AAAA' }), code('bad')); G.store.close();
 });
+
+// ---- the four lords. The castle has no ground yet, so their court is a flat square made here; the ticket is the real one.
+import { GIANT, GIANTS, KEEP_LORDS, WILD_GIANTS } from '../../web/sky/echo/rules/giants.js';
+import { giantFor } from '../../web/sky/echo/rules/hunt.js';
+import { openSetup } from '../../web/sky/combat/profile_open.js';
+import { fightPath } from '../../web/sky/combat/profile_path.js';
+import { createKit } from '../../web/sky/kit.js';
+function court(id) {
+  const K = createKit({ seed: 77 }), floor = K.box(0, 20, 0, 12, 12, { h: 2, look: 'none', surf: 'normal' }); K.checkpoint(floor, 9);
+  const C = K.seal({ finish: { x: 0, y: 20, z: -9999 }, sea: () => -20, wide: 60 }); C.seed = 77; C.open = true; C.key = 'court'; C.start = { x: 0, y: 20, z: 9, yaw: Math.PI }; C.homes = [];
+  C.guards = [{ id, giant: true, x: 0, y: 20, z: 0, yaw: 0, stand: { x: 0, y: 20, z: 9, yaw: Math.PI }, half: 12 }]; return C;
+}
+test('the lords are giants of their own: in no list of the five, and only from their lair', () => {
+  for (const g of KEEP_LORDS) {
+    assert.equal(GIANT[g.id], g); assert.ok(![...GIANTS, ...WILD_GIANTS].some(q => q.id === g.id)); for (const l of [g.name, g.hint, g.note, ...g.hints]) assert.equal(l.length, 2);
+    assert.throws(() => giantFor({ lair: null, giants: {} }, g.id, T0, {}), code('far')); const w = giantFor({ lair: { id: g.id, at: T0 }, giants: {} }, g.id, T0, {}); assert.ok(w.demon && w.boss === g.id && w.level === g.level);
+  }
+});
+test('every lord fights in its court with an ordinary ticket, and the same again gives the same', () => {
+  for (const g of KEEP_LORDS) {
+    const once = () => {
+      const C = court(g.id), w = giantFor({ lair: { id: g.id, at: T0 }, giants: {} }, g.id, T0, {}), ticket = { version: HUNT_VERSION, map: C.seed, seed: 5, land: 'castle', animals: [w], stats: { level: g.level, hp: 4000 /* it stands in everything */, attack: 6, crit: .1, critDamage: 1.5, skills: [1], ranks: {} } };
+      const { F, advance } = fightPath(C, openSetup(C, ticket, { at: T0, start: { x: 0, y: 20, z: 6, yaw: Math.PI }, animals: [{ id: g.id, x: 0, y: 20, z: 0, yaw: 0 }] })), acts = new Set(); let far = 0;
+      for (let i = 0; i < 60 * 100 && !F.result; i++) { const p = F.player, e = F.horde.boss, yaw = Math.atan2(e.x - p.x, e.z - p.z), d = Math.hypot(e.x - p.x, e.z - p.z), near = d < 2.6; advance({ x: near ? 0 : Math.sin(yaw), z: near ? 0 : Math.cos(yaw), aim: yaw, attack: i % 9 === 0, dodge: i % 80 === 0 }); for (const v of F.events) acts.add(v.type); for (const q of F.enemies) if (q.hp > 0) far = Math.max(far, Math.abs(q.x), Math.abs(q.z)); }
+      return { result: F.result, t: Math.round(F.t), far, phase: F.primary.phase, acts, sum: JSON.stringify([F.frame, F.hero.hp, F.player.x, F.enemies.map(e => [e.id, e.x, e.z, e.hp])]) };
+    }; const a = once(), b = once(); assert.equal(a.sum, b.sum, g.id); assert.ok(a.acts.has('phase'), g.id + ' never changed ' + a.t); assert.ok(a.far <= 12.5, g.id + ' left its court: ' + a.far); assert.ok(a.result, g.id); if (process.env.TELL) console.log(g.id, a.result, a.t, 'phase', a.phase, 'far', a.far.toFixed(1));
+  }
+});

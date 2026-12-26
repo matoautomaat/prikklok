@@ -100,7 +100,7 @@ export function giantFor(p, id, now, engine) {
   if (engine.bosses === false || Array.isArray(engine.bosses) && !engine.bosses.includes(id)) no('asleep');
   if (p.lair?.id !== id || now - p.lair.at > NEAR) no('far');
   if (id === GIANTS[4].id && FIRST_FOUR.some(k => !p.giants[k]?.n)) no('asleep');
-  return { id, boss: id, home: id, species: id, family: GIANT[id].family, level: GIANT[id].level, stage: 1, temper: 'brave', capturable: false };
+  return { id, boss: id, home: id, species: id, family: GIANT[id].family, level: GIANT[id].level, stage: 1, temper: 'brave', capturable: false, ...(GIANT[id].demon && { demon: true }) };
 }
 // The parts of a long recording, laid down in order -> the whole text, or { received } while there is more to come.
 export function gather(h, a, now) {

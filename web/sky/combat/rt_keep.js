@@ -60,6 +60,7 @@ export function openKeep(F, { at, half, level, load = {} }) {
       if (dead === F.primary) F.primary = H.boss?.hp > 0 ? H.boss : F.enemies.find(q => q.hp > 0) || dead;
     },
     step() {
+      if (H.boss) H.boss.phase = 1 + (H.boss.reign?.phase || 0); // for the hint afterwards
       H.alive = 0; for (const e of F.enemies) if (e.hp > 0) H.alive++;
       if (F.frame % 15 === 1) seat();
       for (let i = F.enemies.length - 1; i >= 0; i--) if (F.enemies[i].called && F.enemies[i].bye && F.frame >= F.enemies[i].bye) F.enemies.splice(i, 1); // the ones that live here stay in the list: their reward is counted from it
