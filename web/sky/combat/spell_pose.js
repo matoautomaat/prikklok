@@ -5,4 +5,5 @@
 // a = hero.action {t, contact, duration, kind, charge, pulses, rank}; t = its time in seconds, smooth between two steps.
 // BONES[id] = (bones, a, t, w, { turn, align, smooth, clamp, X, Y, Z }) => {} : last hand on the bones themselves, w = how much.
 // LASTING = [(F, row, t, dt) => {}] : for a spell that stays on you when your hands are free (row only, small changes).
-export const POSE = {}, BONES = {}, LASTING = [];
+// KNEEL: fight -> 0..1, how far you are down on your right knee.
+export const POSE = {}, BONES = {}, LASTING = [], KNEEL = new WeakMap();

@@ -12,7 +12,7 @@ import { SKILLS } from '../combat/rt_skills.js';
 import { inkOf } from '../combat/own_colour.js';
 
 export const MOST = 5, LIFE = { throw: 260, burst: 520, ring: 620, fall: 420, gust: 380, bolt: 900 }; // spells of one friend at once; ms each shape stays
-const FORM = { 58: 'bolt', 1: 'beam', 43: 'beam', 8: 'fall', 9: 'fall', 45: 'fall', 37: 'fall', 38: 'throw', 41: 'throw', 42: 'throw', 21: 'gust', 29: 'ring', 25: 'ring', 39: 'ring', 44: 'ring', 46: 'ring', 23: 'ring', 40: 'ring', 56: 'ring' }; // everything else: a throw when it goes somewhere, a ring when it stays with him
+const FORM = { 58: 'bolt', 1: 'beam', 43: 'beam', 8: 'fall', 9: 'ring', 45: 'fall', 37: 'fall', 38: 'throw', 41: 'throw', 42: 'throw', 21: 'gust', 29: 'ring', 25: 'ring', 39: 'ring', 44: 'ring', 46: 'ring', 23: 'ring', 40: 'ring', 56: 'ring' }; // everything else: a throw when it goes somewhere, a ring when it stays with him
 const TINT = { ...INK, light: 0xffefad }, WHITE = 0xf6fffb, { sin, cos, max, min, PI, hypot } = Math, a = new Vector3(), b = new Vector3(), c = new Vector3(), up = new Vector3();
 // whose spell it is: his own colour (combat/own_colour.js), else that of the element
 const inkFor = (S, id, element) => (id ? inkOf(S.who, id) : null) ?? tintOf(element ?? elementOf(id));
