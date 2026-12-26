@@ -15,7 +15,7 @@ import { ITEMS, SPECS, statsOf } from './rules/hero.js';
 import { dress, signOf, ownerOf, nameOf as personOf } from './own_spells.js';
 import { KINDS, NEEDS, GROUP, PLACES, canShield, holds, fits, keep, playKit } from './rules/spells.js';
 import { BRANCHES, GIFTS, TOP, CLASSES, CLASS_NAMES, branchOf, classOf, costOf, earned, freeOf, judge, less, more, rankIn, mineOf, setFor } from './rules/spells.js';
-import { RANKS, SPELLS, opensAt, ownsSpell, needOf as chargeOf, storeOf, usesOf, ELEMENTS, FAST, isUltimate, elementsOf, topUp, upsOf } from './rules/spells.js';
+import { RANKS, forceOf, SPELLS, opensAt, ownsSpell, needOf as chargeOf, storeOf, usesOf, ELEMENTS, FAST, isUltimate, elementsOf, topUp, upsOf } from './rules/spells.js';
 
 // Where everything hangs: two rows of four under the root.
 export const GRID = {
@@ -42,8 +42,8 @@ export function rolesOf(set) { const out = []; for (const c of CLASSES) { const 
 // Basic, medium, ultimate: the page always shows them so, and every change saves them so, for the fight too.
 export const inOrder = set => { const R = rolesOf(set); return CLASSES.map(c => set[R.indexOf(c)]); };
 export const fill = (set, id) => inOrder(put(set, rolesOf(set).indexOf(classOf(id)), id)); // the set with `id` in the place of its class
-// How hard one whole use hits the one you aim at, by the rules, before your weapon. 0: it does something else
-export function powerOf(id, rank = 1) { const at = v => (Array.isArray(v) ? v[Math.min(v.length, rank) - 1] : v), s = SPELLS[id], p = at(s.power) || 0, last = at(s.last) || 0, n = s.strokes || s.turns || (last && s.beats ? s.beats - 1 : at(s.beats)) || at(s.copies) || at(s.clouds) || at(s.shots) || (s.blades ? at(s.blades) * s.blows : (s.lives || s.blast) && s.every ? Math.floor(at(s.lasts) / s.every) + (s.blast ? 3 : 0) : 1); return Math.round(s.after ? p + s.beats * at(s.after) : s.burns ? at(s.slam) + p * 3 + s.burns * at(s.burn) : p * n + last + (s.blast && s.every && s.rush || 0)); } // one stroke and its aftershocks (58); a slam, three of the beam and what burns on (57); its shells and whom it drives over (59)
+// How hard one whole use hits the one you aim at, by the rules, before your weapon, with the force of its class (FORCE). 0: it does something else
+export function powerOf(id, rank = 1) { const at = v => (Array.isArray(v) ? v[Math.min(v.length, rank) - 1] : v), s = SPELLS[id], p = at(s.power) || 0, last = at(s.last) || 0, n = s.strokes || s.turns || (last && s.beats ? s.beats - 1 : at(s.beats)) || at(s.copies) || at(s.clouds) || at(s.shots) || (s.blades ? at(s.blades) * s.blows : (s.lives || s.blast) && s.every ? Math.floor(at(s.lasts) / s.every) + (s.blast ? 3 : 0) : 1); return Math.round((id === 40 ? 1 : forceOf(id)) * (s.after ? p + s.beats * at(s.after) : s.burns ? at(s.slam) + p * 3 + s.burns * at(s.burn) : p * n + last + (s.blast && s.every && s.rush || 0))); } // one stroke and its aftershocks (58); a slam, three of the beam and what burns on (57); its shells and whom it drives over (59)
 export function createSkills(ctx) {
   const { t, zh, icon, audio, say } = ctx, H = ctx.hero, of = q => t.of(q), nl = s => s, stage = () => ctx.stage;
   const nameOf = key => (key === 'root' ? of(SPECS[spec()].name) : GIFTS[key] ? of(GIFTS[key].name) : zh ? SKILLS[key].zh : SKILLS[key].name), kind = k => say('kind.' + k);

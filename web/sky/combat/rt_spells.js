@@ -2,7 +2,7 @@
 // calls replay on the server, every choice comes from the fight itself. Every beat of every spell is one event, `spell`:
 // {skill, rank, stage, yaw, targets: [ids], at}. stage: wind, start, pulse, peak, land, break, end.
 import { Math } from './rt_exact.js'; // SPEED: the same last digit on every phone
-import { SPELLS, POINTS, CHARGE, needOf, storeOf } from '../echo/rules/spells.js';
+import { SPELLS, FORCE, forceOf, POINTS, CHARGE, needOf, storeOf } from '../echo/rules/spells.js';
 import { SKILLS } from './rt_skills.js';
 import { DT, clamp, contains, disc, dist, emit, follow, lane, spot, tick, trace, turn, yawTo } from './rt_space.js';
 import { field, heal, hit, hold } from './rt_hits.js';
@@ -38,7 +38,7 @@ function tell(F, id, stage, to, more = {}) {
 // h.charge[id]: points. Only a blow of your weapon and a perfect dodge fill it (POINTS), whichever spells you carry: each fills by itself.
 const even = v => (Math.round(v * 65536) || 0) / 65536;
 export const usesNow = (F, id) => Math.floor((F.hero.charge[id] || 0) / needOf(id, F.stats.cdr, F.stats.up?.[id]) + 1e-6);
-export function charge(F, points) {
+export function charge(F, points) { if (F.horde) points *= FORCE.soon; // WICKS
   const h = F.hero;
   for (const id of F.stats.skills) if (SPELLS[id]) h.charge[id] = Math.min(needOf(id, F.stats.cdr, F.stats.up?.[id]) * storeOf(id, F.stats.up?.[id]), (h.charge[id] || 0) + points);
 }
