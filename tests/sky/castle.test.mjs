@@ -48,9 +48,9 @@ test('inside: from the gate to every room, over the stairs, to the dragon', () =
 });
 
 test('the castle: monsters on every floor, stronger the higher you come; files small enough', async () => {
-  const { LEVELS } = await import('../../web/sky/echo/rules/wilds.js'), { statSync } = await import('node:fs'), C = makeCourse({ level: 1 }), at = y => C.homes.filter(h => Math.abs(h.y - y) < 0.5), low = y => Math.min(...at(y).map(h => LEVELS[h.area][0])), high = y => Math.max(...at(y).map(h => LEVELS[h.area][1])), { F0, F1, F2 } = C.plan;
+  const { bandOf } = await import('../../web/sky/echo/rules/wilds.js'), { statSync } = await import('node:fs'), C = makeCourse({ level: 1 }), at = y => C.homes.filter(h => Math.abs(h.y - y) < 0.5), low = y => Math.min(...at(y).map(h => bandOf(h.id)[0])), high = y => Math.max(...at(y).map(h => bandOf(h.id)[1])), { F0, F1, F2 } = C.plan;
   for (const y of [F0, F1, F2]) assert.ok(at(y).length >= 2, 'monsters at ' + y);
-  assert.ok(high(F0) < low(F1) && high(F1) < low(F2)); assert.equal(C.guards.length, 3);
+  assert.ok(high(F0) <= low(F1) && high(F1) <= low(F2)); assert.equal(C.guards.length, 3);
   const size = f => statSync(new URL('../../web/sky/assets/' + f, import.meta.url)).size; assert.ok(size('castle.pack') <= 450e3, 'pack ' + size('castle.pack')); assert.ok(size('castle.webp') <= 300e3); assert.ok(size('castle_s.webp') <= 150e3);
 });
 

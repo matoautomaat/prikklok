@@ -56,14 +56,14 @@ export function coarse(pos, idx, size, stay = null) {
 // The great turtle that carries the land, seen from the land, for the weakest phones: of its shell only the squares you see are drawn, and far away shell and head
 // take the wider net. Its legs hang under the land, a paw now and then past the edge: they always have the wider net. Nothing is left out. Stronger phones: all as it was.
 //   const T = carrier(w)     T.update()  once a picture     T.dispose()  all as it was
-const NET = 2.2, HEADNET = 3, LEGNET = 3, FARNET = 24; // metres
+const NET = 2.2, OWNNET = 1.8, HEADNET = 3, LEGNET = 5, FARNET = 24; // metres
 export function carrier(w) {
   let legs = null, head = null, shell = null, o = null, looked = 0; const others = new Map(); const eye = new THREE.Frustum(), pv = new THREE.Matrix4(), p = new THREE.Vector3(), low = w.tier === 'low';
   const swap = (m, index) => { const g = m.geometry, n = new THREE.BufferGeometry(); for (const k in g.attributes) n.setAttribute(k, g.attributes[k]); n.setIndex(index); n.boundingBox = g.boundingBox; n.boundingSphere = g.boundingSphere; return { m, old: g, mine: n }; };
   function find() {
     const t = w.scene.getObjectByName('turtle'); if (!t) return; o = t; t.updateWorldMatrix(true, true);
     const l = t.getObjectByName('lt_limbs'); if (l?.geometry.index) { const g = l.geometry; legs = swap(l, coarse(g.attributes.position.array, g.index.array, LEGNET)); l.geometry = legs.mine; }
-    const h = t.getObjectByName('lt_head'); if (h?.geometry.index) { const g = h.geometry; head = swap(h, coarse(g.attributes.position.array, g.index.array, HEADNET)); }
+    const h = t.getObjectByName('lt_head'); if (h?.geometry.index) { const g = h.geometry; head = swap(h, coarse(g.attributes.position.array, g.index.array, OWNNET)); }
     const s = t.getObjectByName('lt_shell')?.children.find(q => q.isMesh && q.geometry.index && !q.isInstancedMesh); if (s) { const g = s.geometry, P = g.attributes.position.array, k = s.matrixWorld.getMaxScaleOnAxis(), side = SIDE / k;
       const near = squares(P, g.index.array, 0, g.index.count, side), of = new Map(); near.forEach((c, n) => { for (const v of c.l) { const q = spot(P, v), was = of.get(q); of.set(q, was === undefined || was === n ? n : -1); } }); let all = 0;
       const cells = near.flatMap(c => { const b = c.box.applyMatrix4(s.matrixWorld), at = { box: b, x: (b.min.x + b.max.x) / 2, z: (b.min.z + b.max.z) / 2 }, l = coarse(P, c.l, NET / k, v => of.get(spot(P, v)) === -1); all += Math.max(l.length, c.l.length); return [{ ...at, l: c.l, near: true }, { ...at, l, near: false }]; });

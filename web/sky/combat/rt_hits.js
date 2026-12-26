@@ -7,6 +7,7 @@ import { worth, daze, touched, partsOf } from './rt_joints.js'; // GIANT
 import { boost, weight } from './rt_tricks.js'; // REWARD
 import { mostBy, worthNow, weightOf, shaken, answered, TORN } from './rt_beat.js'; // BEAT
 import { mostOn } from './rt_keen.js'; // KEEN
+import { mine } from './rt_gap.js'; // GAP: what your level is worth against its level
 import { lighter, juggled } from './rt_aloft.js'; // SKYHOLD
 import { DT, disc, dist, contains, beside, yawTo, tick, emit, trace } from './rt_space.js';
 import { also } from './rt_added.js'; // BAG
@@ -122,7 +123,6 @@ function slide(F, e) {
 // DODGE: the one blow after a perfect dodge (rt_hero.js). lunge: metres beyond its reach from where it still comes ·
 // step: metres a tick · contact: it never lands sooner than this, so you see it come · open: seconds in which you may give it.
 export const ANSWER = { lunge: 2, step: .3, contact: .1, open: 1.4 };
-const MOST = .5; // no single blow takes more than half the life of a wild animal: nobody falls at once, whatever you wear (its Echo did, by 8 and 37)
 // All damage to enemies goes through this function, including finishing ticks, chain
 // jumps, companions and reflected attacks.
 export function hit(F, e, amount, element = 'physical', skill = 0, flags = {}) {
@@ -186,7 +186,8 @@ export function hit(F, e, amount, element = 'physical', skill = 0, flags = {}) {
   const now = worthNow(F, e, flags, !!heavy || combo === 3, boots); scale *= now.k; // BEAT: the answer, an opening, its armour
   const plate = secondary ? 1 : guarded(F, e, from, combo);
   scale *= plate;
-  const exact = Math.min(amount * scale + (h.copy ? 0 : e.crumb || 0), e.boss || e.dummy || e.helper || e.demon ? Infinity : e.max * MOST), total = Math.max(1, Math.round(exact)); if (!h.copy) e.crumb = rest(exact - total); // BAG
+  const gap = mine(F, e); // GAP: no single blow takes more than half the life of a wild animal near your level: nobody falls at once, whatever you wear. Far below you it does
+  const exact = Math.min(Math.max(amount * scale * gap.k, secondary ? 0 : e.max * gap.least) + (h.copy ? 0 : e.crumb || 0), e.max * gap.most), total = Math.max(1, Math.round(exact)); if (!h.copy) e.crumb = rest(exact - total); // BAG
   touched(F, e, total, secondary); /* GIANT */
   const blocked = Math.min(e.shield, total);
   if (blocked) {
