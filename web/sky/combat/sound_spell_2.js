@@ -55,7 +55,7 @@ export default {
         if (s === 'start') S.play(16, 'glint', .45);
         if (s === 'pulse') S.play(16, 'again', .62 * .708 ** (ev.n - 1), { rate: 1 + .09 * ev.n }); break; // 3 dB softer every time
       case 40:
-        if (s === 'start') { S.play(40, 'growl', .7, { rate: 1.06 - .05 * r }); breath = 1.5; }
+        if (s === 'start') { S.play(40, 'bear', 1, { rate: 1.04 - .03 * r }) || S.play(40, 'growl', .7, { rate: 1.06 - .05 * r }); breath = 1.5; }
         if (s === 'pulse') S.play(40, 'more', .5); break;
       case 41:
         if (s === 'start') S.play(41, 'rise', .75);
