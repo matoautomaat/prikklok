@@ -32,6 +32,7 @@ const target = (map, skip = []) => {
   const { x, y, z } = map.homes.find(h => h.id === wild.home);
   return { id: wild.id, x, y, z, yaw: 0 };
 };
+const levelOf = (map, e) => wildsAt(now, map.homes).find(w => w.id === e.id).level;
 // The lake guardian floats over open water. The player starts on the bank.
 const avatar = e => Object.assign(newRunner('me'), { x: e.id === 'diepbek' ? 30.7 : e.x,
   y: e.id === 'diepbek' ? -44 : e.y, z: e.id === 'diepbek' ? 8 : e.z + 1.8, ground: true });
@@ -312,6 +313,7 @@ test('a retreat returns the visitor safely and a new phone still sees the same t
       s.close(); const world = JSON.parse(data.get('echo.world.traveller')), [staff] = Object.keys(world.players), me = world.players[staff], id = 'c' + world.next++;
       world.creatures[id] = { ...Object.values(world.creatures)[0], id, species: 'bambas', at: time.value, hearts: 0 };
       for (const l of [me.party, me.team.walk, me.team.fight]) l.push(id);
+      me.hero.level = 45; // the next one is met in the castle, the last land of the ladder of levels (rules/wilds.js, BANDS)
       data.set('echo.world.traveller', JSON.stringify(world)); s = open(map); await s.do('hello');
     }
     const ids = s.state.creatures.map(c => c.id);
@@ -344,6 +346,7 @@ test('Raijin is beaten, never caught, and can be challenged again', async () => 
   const s = await account(), boss = { x: 54, y: 2.4, z: -20, yaw: 0, id: 'raijin', boss: 'raijin' };
   const challenge = () => beginCombat(s, { C, player: avatar(boss), enemies: [boss] });
   for (const choice of [{ equip: 'offhand0' }, { equip: 'bow0' }, { load: 1 }, { spec: 5 }]) await s.do('hero', choice);
+  await s.db.tx('me', async q => { const o = await q.player(); o.hero.level = Math.max(o.hero.level, 12); await q.savePlayer(o); }); // WALL: Raijin is of level 12
   const duel = await challenge(); fightBoss(duel);
   const win = await duel.finish(), body = s.request;
   assert.equal(win.loot, 'thunder'); assert.equal(win.hero.quest, 1); assert.equal(win.hero.bosses.raijin, 1);
@@ -364,7 +367,7 @@ test('all seven bosses on their own maps award the correct equipment and unlock 
     if (land === 'isles') await assert.rejects(battle(challengers[1]), code('locked'));
     for (const g of challengers) {
       if (land === 'peak') await s.do('lair', { id: g.id });
-      if (ACTS[g.id]) await s.db.tx('me', async q => { const o = await q.player(); o.hero.level = Math.max(o.hero.level, 40); await q.savePlayer(o); }); // PERIL: this program is no match for three acts at a low level (the owner's wish, 26-12-2026)
+      if (ACTS[g.id] || land === 'isles') await s.db.tx('me', async q => { const o = await q.player(); o.hero.level = Math.max(o.hero.level, 40); await q.savePlayer(o); }); // PERIL: this program is no match for three acts at a low level (the owner's wish, 26-12-2026)
       const duel = await battle(g);
       assert.ok(!duel.F.primary.capturable && !duel.F.nonlethal);
       if (MOST[g.id]) (await load()).fight(g.id, 'good', { given: duel, seed: 3 }); else fightBoss(duel); // chains and a turning star: this test is about what you win, so the good player of the tool fights
@@ -397,8 +400,8 @@ test('actual movement steps, cloud walk, dodge and lightning replay into a win i
     const db = memoryDb(), core = createCore(db, { HOMES: map.homes }, async () => engine); let t = now, n = 0;
     const s = createStore({ id: land, C: map, clock: () => now, call: (action, args) => core.run({ staff: 'me', action, args: JSON.parse(JSON.stringify({ rid: `move-${++n}`, ...args })), now: t += action === 'huntEnd' ? 90000 : 100, roll: .3 }) });
     await s.do('start', { species: 'porsela' }); await s.do('hero', { enter: true });
-    // the animals of the mountain are of level 24: a beginner who never dodges loses there, and should
-    await db.tx('me', async q => { const o = await q.player(); o.hero.level = 25; o.hero.skills = [1, 16, 19, 23]; await q.savePlayer(o); });
+    // the animals of the mountain are of level 24: a beginner who never dodges loses there, and should. Somebody far above them ends it with one blow (GAP): so one level more than who stands there
+    await db.tx('me', async q => { const o = await q.player(); o.hero.level = levelOf(map, target(map)) + 1; o.hero.skills = [1, 16, 19, 23]; await q.savePlayer(o); });
     const e = target(map), p = newRunner('me'), W = createRace({ course: map, runners: [p], countdown: 0 });
     Object.assign(p, { x: e.x, y: e.y, z: e.z + 1.6, yaw: Math.PI });
     const I = { x: 0, z: 0, jump: false, slide: false }, hands = { me: I };

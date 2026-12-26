@@ -16,8 +16,8 @@ const { hypot, sin, cos, min, max, abs, PI } = Math, clamp = (x, a, b) => (x < a
 const createPlay = s => (s.kind === 'fight' ? { state: [], touch: () => 'no', answer: () => null } : playOf(s));
 
 export function createTales(X) {
-  const { C, w, me, p, ui, fx, look, store, save, t, land = 'isles', busy = () => false } = X, low = look.tier === 'low', told = k => save.told(k), rows = TALES.filter(q => q.land === land && q.steps.length);
-  const all = rows.map(row => ({ id: row.id, row, places: [row.at, ...(row.far ?? [])], art: null, F: null, A: {}, coming: false, out: [], wait: 0, k: {}, held: -1, talk: 0, hi: 0, solids: [], shown: false })); let near = null, closed = false, T = 0, story_ = null; const talk = createTalk({ ui, t, w, me }), guest = () => X.parts?.guest ?? null, walks = o => guest()?.id === o.id;
+  const { C, w, me, p, ui, fx, look, store, save, t, land = 'isles', busy = () => false } = X, low = look.tier === 'low', told = k => save.told(k), rows = TALES.filter(q => q.land === land && q.steps.length && !q.closed);
+  const all = rows.map(row => ({ id: row.id, row, places: [row.at, ...(row.far ?? [])], art: null, F: null, A: {}, coming: false, out: [], wait: 0, k: {}, held: -1, talk: 0, hi: 0, solids: [], shown: false })); let near = null, closed = false, T = 0, story_ = null; const talk = createTalk({ ui, t, w, me }), guest = () => X.parts?.guest ?? null, walks = o => guest()?.out === o.id;
   const bare = (x, z) => { if (C.ground) return C.ground(x, z); let y = -99; for (const s of C.near(x, z)) if (s.kind === 'land' && !s.gone && s.sd(x, z) < 0) { const h = s.top(x, z); if (h < 9 && h > y) y = h; } return y > -50 ? y : 0; }; // the bare ground: what stands on it does not count
   const ground = (x, z) => { const y = bare(x, z); for (const r of rows) if (r.lift && hypot(x - r.at[0], z - r.at[1]) < r.lift.r) return y + r.lift.h; return y; };
   const sound = (n, o, x, z) => { const d = hypot(x - me.x, z - me.z); if (d < 40) X.audio?.play?.(n, { ...o, vol: (o?.vol ?? .7) * clamp(1.1 - d / 40, 0, 1) }); };
@@ -67,14 +67,14 @@ export function createTales(X) {
     else if (s.kind === 'place') { if (o.held < 0) s.things.forEach((q, i) => { if (!o.play.state.includes(i)) offer(o, 'p' + i, q.at[0], q.at[1], y(q.at), r, ICON.place, L(s, 'label'), '', () => touch(o, i)); }); else s.holes.forEach((q, i) => { if (o.play.state[i] === null) offer(o, 'h' + i, q.at[0], q.at[1], y(q.at), r + .3, ICON.hole, L(s, 'put'), '', () => touch(o, i, 'hole')); }); }
   }
   function asks(o) { // what she says before you did anything: once when you come close, and again when you were away
-    const s = o.step; if (!s?.ask || o.ending || talk.on) return; const e = hypot(o.row.at[0] - me.x, o.row.at[1] - me.z), q = (o.said ??= {})[o.i] ??= { t: -99, gone: true }; if (e > 14) q.gone = true; if (e < 6 && q.gone && T - q.t > 20) { q.t = T; q.gone = false; say(o, o.art.voice?.() ?? lead(o), s.ask, 4.6); }
+    const s = o.step; if (!s?.ask || o.ending || talk.on) return; const at = s.at ?? o.row.at, e = hypot(at[0] - me.x, at[1] - me.z) + (s.at && abs(ground(...at) - me.y) > 3 ? 99 : 0) /* under the rock is not on it */, q = (o.said ??= {})[o.i] ??= { t: -99, gone: true }; if (e > 14) q.gone = true; if (e < 6 && q.gone && T - q.t > 20) { q.t = T; q.gone = false; say(o, o.art.voice?.() ?? lead(o), s.ask, 4.6); }
   }
   function washed(o) { // the sea comes in: who stands low goes back to the last dry stone, or to the beach
     const s = o.step, P = o.art.path; if (!s.tide || !P || !o.play.state.length || !(tideAt(T) > .8) || !P.inSea(me.x, me.z) || me.y > bare(me.x, me.z) + HIGH + .05) return; let i = o.play.state.length - 1; while (i > 0 && s.tops[i] < HIGH) i--; const q = s.points[i];
     fx?.burst?.('splash', me.x, me.y + .4, me.z); sound('splash', { vol: .7 }, me.x, me.z); Object.assign(p, { x: q[0], y: P.y[i] + .1, z: q[1], vx: 0, vy: 0, vz: 0, ground: null }); X.feel?.tick?.(12); o.play = createPlay(s); for (let k = 0; k <= i; k++) o.play.touch(k);
   }
   function late(o) { // against the clock: from the first stone on
-    const s = o.step; if (!s.clock || !o.play.state.length) return void (o.t0 = null); o.t0 ??= T; if (T - o.t0 < s.clock) return; o.play = createPlay(s); o.t0 = null; sound('splash', { vol: .5 }, ...s.points[0]); say(o, o.art.voice?.() ?? lead(o), ['Ribbit! (Too slow. Once more, from the first leaf.)', '呱！（太慢了。从第一片荷叶再来一次。）'], 2.6);
+    const s = o.step; if (!s.clock || !o.play.state.length) return void (o.t0 = null); o.t0 ??= T; if (T - o.t0 < s.clock) return; o.play = createPlay(s); o.t0 = null; sound('splash', { vol: .5 }, ...s.points[0]); say(o, o.art.voice?.() ?? lead(o), s.late ?? ['Ribbit! (Too slow. Once more, from the first leaf.)', '呱！（太慢了。从第一片荷叶再来一次。）'], 2.6);
   }
   function route(o) { washed(o); late(o); const s = o.step, i = o.play.state.length, q = s.points[i]; if (!q || !p.ground || hypot(q[0] - me.x, q[1] - me.z) > s.r || s.tops && me.y < (o.art.path?.y[i] ?? ground(...q) + s.tops[i]) - .25) return; const r = o.play.touch(i); if (r === 'no') return; sound('note', { n: i * 2, on: 'gz', vol: .7 }, ...q); fx?.burst?.('dust', q[0], me.y + .05, q[1]); (o.bump ??= {})[i] = 1; if (r === 'done') over(o, [q[0], q[1], me.y]); }
   function demo(o, dt) { // she shows the tune: by itself when you come near, and again after a wrong one

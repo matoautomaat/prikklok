@@ -94,7 +94,7 @@ export async function createDrawing({ w, look = w.look, kinds, pack = 'folk' }) 
   const list = (g, n) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(n), 1); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aSlot', a); g.instanceCount = 0; return g; };
   function put(g, m, name, order = 0) { const o = new THREE.SkinnedMesh(g, m); o.bind(skeleton, one); o.bindMode = THREE.DetachedBindMode; o.frustumCulled = false; o.boundingSphere = far_; o.matrixAutoUpdate = false; o.name = name; o.renderOrder = order; o.visible = false; o.raycast = () => {}; group.add(o); return o; }
   function lot(kind) {
-    let L = lots.get(kind); if (L) return L; const ghost = !!extras.folk[kind].ghost, near = list(geometry(kind), 8), far = list(geometry(kind + '~'), 8), M = []; L = { kind, ghost, near: [], far: [], shade: [], pen: [], room: 8, tris: [parts[kind].f, parts[kind + '~'].f] };
+    let L = lots.get(kind); if (L) return L; const ghost = !!extras.folk[kind].ghost, near = list(geometry(kind), 8), far = list(geometry(kind + '~'), 8), M = []; L = { kind, ghost, own: kind === 'princess' || !!extras.folk[kind].lids, near: [], far: [], shade: [], pen: [], room: 8, tris: [parts[kind].f, parts[kind + '~'].f] };
     for (const [g, k] of [[near, 'near'], [far, 'far']]) if (ghost) M.push([put(g, veil, 'folk veil', 3), k, g], [put(g, mist, 'folk ghost', 4), k, g]); else { const o = put(g, solid, 'folk'); o.receiveShadow = true; M.push([o, k, g]); }
     if (!ghost) {
       const g = share(far, 8), o = put(g, solid, 'folk shade'); o.castShadow = true; o.receiveShadow = true; o.customDepthMaterial = dark; o.count = 0; look.shades?.add(o); M.push([o, 'shade', g]);
@@ -111,7 +111,7 @@ export async function createDrawing({ w, look = w.look, kinds, pack = 'folk' }) 
     const [d0, d1, d2] = LOD[look.tier] || LOD.medium; for (const L of lots.values()) { L.near.length = L.far.length = L.shade.length = L.pen.length = 0; } stat.tris = stat.calls = stat.near = stat.far = 0;
     for (const a of all) {
       const L = lots.get(a.kindKey); if (!L || !a.on || a.shown < 0.015) continue; const k = a.reach || 1;
-      if (a.seen) { a.close = a.d < d0 * k + (a.close ? 0.7 : 0); (a.close ? L.near : L.far).push(a.slot); if (a.close && a.d < d1 * k && a.shown > 0.99) L.pen.push(a.slot); }
+      if (a.seen) { a.close = a.d < (L.own ? (look.tier === 'low' ? 8 : 11) : d0) * k /* a princess: one or two at a time, her face stays */ + (a.close ? 0.7 : 0); (a.close ? L.near : L.far).push(a.slot); if (a.close && a.d < d1 * k && a.shown > 0.99) L.pen.push(a.slot); }
       if (!L.ghost && a.d < d2 * 2 * k && a.shown > 0.5 && !a.indoors) L.shade.push(a.slot);
     }
     for (const L of lots.values()) for (const [o, k, g] of L.meshes) {

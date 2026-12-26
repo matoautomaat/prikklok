@@ -2,7 +2,7 @@
 // page of every kind. The phone shows it, the server decides with it: both read this file.
 // A lantern is a light, nothing else. Nobody is caught with it: an animal comes along when you helped it at home (habitat.js).
 import { SPECIES, TEMPERS, HUES } from './species.js';
-import { LEVELS, WINDOW, GRACE, fit, likes } from './wilds.js';
+import { bandOf, LEVELS, WINDOW, GRACE, fit, likes } from './wilds.js';
 import { MIN, skyAt } from './clock.js';
 import { hash, rng, pick } from './rand.js';
 
@@ -87,7 +87,7 @@ export const leadLamp = ({ bag }, lantern) => (!Object.hasOwn(LANTERNS, lantern)
 // ------------------------------------------------------------------------------------------------ elders
 // Each zone has one home that belongs to an elder: always the same one, so you can learn where. Now and then he is there, for a
 // quarter of an hour, the same for everybody. Twice as large, grown, stronger than anybody around, and he does not run away.
-export const ELDER = { every: 48 * MIN, stays: 15 * MIN, chance: 0.5, above: 5, size: 2 };
+export const ELDER = { every: 48 * MIN, stays: 15 * MIN, chance: 0.5, above: 2, size: 2 }; // above: 2, not 5: with narrow bands five would be the animals of two areas further on
 export function elderHome(area, homes) {
   const l = homes.filter(h => h.area === area && !h.near && h.kind !== 'air');
   return l.length ? l[hash('elder home', area) % l.length] : null;
@@ -102,7 +102,7 @@ export function eldersAt(ms, homes) { // like wildsAt, with elder: true
     const s = pick(R, SPECIES, s => (s.rarity === 'mythic' ? 0 : likes(s, area) * fit(home.kind, s.rig)));
     if (!s) continue;
     const until = since + ELDER.stays, tempers = Object.keys(TEMPERS);
-    out.push({ id: `elder.${home.id}.${Math.floor(until / WINDOW)}`, home: home.id, slot: 0, area, species: s.id, stage: 1, level: (LEVELS[area] ?? LEVELS.meadow)[1] + ELDER.above, temper: tempers[Math.floor(R() * tempers.length)], hue: pick(R, Object.keys(HUES), h => HUES[h].weight * (h === 'moon' ? 0 : 1)), seed, since, until, elder: true });
+    out.push({ id: `elder.${home.id}.${Math.floor(until / WINDOW)}`, home: home.id, slot: 0, area, species: s.id, stage: 1, level: Math.min(60, (bandOf(home.id) ?? LEVELS[area] ?? LEVELS.meadow)[1] + ELDER.above), temper: tempers[Math.floor(R() * tempers.length)], hue: pick(R, Object.keys(HUES), h => HUES[h].weight * (h === 'moon' ? 0 : 1)), seed, since, until, elder: true });
   }
   return out;
 }

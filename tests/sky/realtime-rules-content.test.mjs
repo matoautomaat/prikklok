@@ -110,7 +110,7 @@ test('all species and seven boss rotations warn before impact, staggered marks n
   assert.equal(patterns.size, 57);
 });
 
-test('a level-one defensive kit can defeat the old bosses, a giant in three acts asks more (the owner, 26-12-2026), while attacking in place is risky', async () => {
+test('a simple defensive kit of its own level (GAP: at level one a giant is out of reach since 26-12-2026) can defeat the old bosses, a giant in three acts asks more (the owner, 26-12-2026), while attacking in place is risky', async () => {
   const { heroOf, statsOf } = await import('../../web/sky/echo/rules/hero.js');
   const h = heroOf({}); h.skills = [1, 16, 38, 23]; h.gear.weapon = 'bow0'; h.gear.offhand = 'offhand0';
   let losses = 0;
@@ -118,7 +118,7 @@ test('a level-one defensive kit can defeat the old bosses, a giant in three acts
     for (const evade of [true, false]) {
       const F = createCombat({
         player: { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, ground: true },
-        seed: 3, stats: ACTS[id] && evade ? { ...statsOf({ ...h, level: 45 }), hp: 20000 } : statsOf(h) /* PERIL: this program walks through fire; here only that it can be beaten and what it does */, enemies: [{ boss: id, level, species: id, x: 0, y: 0, z: 2 }],
+        seed: 3, stats: ACTS[id] && evade ? { ...statsOf({ ...h, level: 45 }), hp: 20000 } : statsOf({ ...h, level }) /* PERIL: this program walks through fire; here only that it can be beaten and what it does */, enemies: [{ boss: id, level, species: id, x: 0, y: 0, z: 2 }],
         floor: () => 0, companions: [{ species: 'porsela' }],
       });
       const phases = [], moves = [];
@@ -174,7 +174,7 @@ test('one continuous body simulation on the falls terrain: attacks, evasions, la
   Object.assign(p, { x: 54, z: -13.6, y: ground.floor(54, -13.6, 2.4), yaw: Math.PI });
   const e = { id: 'raijin', species: 'inkra', boss: 'raijin', x: 54, z: -20, y: ground.floor(54, -20, 2.4), level: 12 };
   const h = heroOf({}); h.skills = [1, 19, 16, 23]; h.gear.offhand = 'offhand0';
-  const F = createCombat({ ...ground, seed: 321, stats: statsOf(h), player: p, enemies: [e], companions: [{ species: 'porsela' }] });
+  const F = createCombat({ ...ground, seed: 321, stats: statsOf({ ...h, level: 12 }), player: p, enemies: [e], companions: [{ species: 'porsela' }] });
   let contact = 0, dodges = 0, clouds = 0, landed = false;
   while (!F.result && F.frame < 7200) {
     const s = F.warnings[0], e = F.primary, a = F.hero;

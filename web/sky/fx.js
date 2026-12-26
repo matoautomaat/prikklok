@@ -226,9 +226,9 @@ export function createFx(scene, look = null) {
         vS = vec3(kind == 0.0 || kind == 6.0 ? u * 6.0 : u * 2.0 - (kind == 4.0 ? 0.0 : k), v, worn); vC = bC; vI = vec4(r, lit, soft, rough);
       }` }));
   strips.frustumCulled = false; strips.renderOrder = 5; strips.name = 'fx_strips'; scene.add(strips);
-  let bHead = LIFT, bFrom = LIFT, bNew = 0, bEnd = 0;
+  let bHead = LIFT, bFrom = LIFT, bNew = 0, bEnd = 0, bTop = LIFT; const until = new Float64Array(M); // until: when each strip is over; bTop: up to here there are strips that still live, only those are drawn
   function strip(d, x, y, z, dx, dy, dz, scale = 1, delay = 0, col = d.col, at = -1, chance = Math.random()) {
-    let i = at; if (i < 0) { i = bHead; if (++bHead >= M) bHead = LIFT; if (bNew < M - LIFT) bNew++; }
+    let i = at; if (i < 0) { i = LIFT; while (i < M && until[i] > time) i++; /* the first free place, so there are few to draw */ if (i === bHead || i === M) { i = bHead; if (++bHead >= M) bHead = LIFT; if (bNew < M - LIFT) bNew++; } else dirty = true; until[i] = time + delay + Math.min(d.life, 60); bTop = Math.max(bTop, i + 1); }
     const c = col[(Math.random() * col.length) | 0], g = d.glow;
     bP.setXYZW(i, x, y, z, time + delay); bD.setXYZW(i, dx, dy, dz, d.life); bC.setXYZW(i, c.r * g, c.g * g, c.b * g, d.alpha); bS.setXYZW(i, d.kind + chance * 0.99, d.r0 * scale, d.r1 * scale, d.w * scale); bT.setXYZW(i, d.turns, d.h * scale, d.speed, Math.round(d.lit * 100) + d.rough * 0.99);
     bEnd = Math.max(bEnd, time + delay + Math.min(d.life, 60));
@@ -429,15 +429,15 @@ export function createFx(scene, look = null) {
   // ------------------------------------------------------------ the world itself: columns of steam, fireflies at lit lanterns
   const slots = Array.from({ length: 5 }, () => ({ l: null, a: 0, t: 0 })), EACH = LIFT / 5; let look4 = 0, amb = 0, taker = null, fixed = false; const V = new THREE.Vector3(); // taker: who took the last coin
   function columns(dt, cx, cy, cz) {
-    steaming = 0; if (!C?.lifts?.length) return; look4 -= dt;
+    steaming = 0; high = 0; if (!C?.lifts?.length) return; look4 -= dt;
     if (look4 <= 0) { look4 = 0.5; for (const s of slots) if (s.l && Math.abs(s.l.z - cz) > 72) s.l = null, clear(s); for (const l of C.lifts) if (Math.abs(l.z - cz) < 62 && !slots.some(s => s.l === l)) { const s = slots.find(q => !q.l); if (s) { s.l = l; s.a = -1; } } }
     for (let j = 0; j < slots.length; j++) { const s = slots[j], l = s.l; if (!l) continue;
       const on = !l.on || l.on(WW ? WW.t : time) ? 1 : 0, was = s.a; s.a = s.a < 0 ? on : clamp(s.a + (on ? dt * 5 : -dt * 3), 0, 1);
       if (was !== s.a) { const n = much > 0.9 ? EACH : EACH - 1; for (let i = 0; i < EACH; i++) { const q = j * EACH + i; if (was < 0) { ST.strand.r0 = l.r * (0.55 + 0.42 * (i % 2)); ST.strand.h = l.y1 - l.y0; ST.strand.turns = 0.10 * (l.y1 - l.y0) + 0.5; ST.strand.speed = 0.055 * l.v / Math.max(0.6, (l.y1 - l.y0) / 9); ST.strand.w = 0.09 + l.r * 0.04; strip(ST.strand, l.x, l.y0, l.z, 0, 1, 0, 1, -10, ST.strand.col, q, (i + 0.3) / EACH); } bC.array[q * 4 + 3] = i < n ? s.a * ST.strand.alpha : 0; } dirty = true; }
-      if (s.a > 0) steaming++;
+      if (s.a > 0) { steaming++; high = (j + 1) * EACH; }
       if (s.a > 0.4 && Math.abs(l.z - cz) < 46) { s.t += dt * much; while (s.t > 0.055) { s.t -= 0.055; const h = l.y1 - l.y0, q = Math.random(); if (q < 0.3) put(FX.upLeaf, l.x, l.y0 + Math.random() * h * 0.4, l.z, l.r * rnd(0.4, 0.95), rnd(3, 5), l.v * rnd(0.45, 0.8), rnd(0.8, 1.2)); else if (q < 0.9) put(FX.puff, l.x + R(l.r * 0.6), l.y0 + 0.15, l.z + R(l.r * 0.6), R(0.4), l.v * rnd(0.35, 0.7), R(0.4), rnd(0.9, 1.5), 0, WHITE); else strip(ST.ring, l.x, l.y0 + rnd(0.2, h * 0.7), l.z, 0, 1, 0, l.r * 0.75); } } }
   }
-  let steaming = 0;
+  let steaming = 0, high = 0; // high: up to which strip there is steam
   const clear = s => { const j = slots.indexOf(s); for (let i = 0; i < EACH; i++) bC.array[(j * EACH + i) * 4 + 3] = 0; dirty = true; };
   let dirty = false;
 
@@ -468,7 +468,7 @@ export function createFx(scene, look = null) {
       if (!fixed && taker && camera) { V.set(taker.x, taker.y + 0.95, taker.z).project(camera); if (V.z < 1) U.hud.value.set(clamp(V.x, -1, 1), clamp(V.y, -1, 1)); }
       if (sNew) { send(S, 0, sFrom, sNew, N); sFrom = head; sNew = 0; }
       if (dirty || bNew) { send(B, LIFT, bFrom, dirty ? -1 : bNew, M); dirty = false; bFrom = bHead; bNew = 0; }
-      const warm = time < 0.5; sprites.visible = warm || time < sEnd; strips.visible = warm || time < bEnd || steaming > 0; qg.instanceCount = warm || time < bEnd ? M : LIFT; // nothing to draw: no draw call. The first half second always, so the shaders are ready
+      const warm = time < 0.5; sprites.visible = warm || time < sEnd; strips.visible = warm || time < bEnd || steaming > 0; while (bTop > LIFT && until[bTop - 1] <= time) bTop--; qg.instanceCount = warm ? M : bTop > LIFT ? bTop : high; // nothing to draw: no draw call. The first half second always, so the shaders are ready
     },
     dispose() { for (const m of [sprites, strips, ribbons]) { scene.remove(m); m.geometry.dispose(); m.material.dispose(); } quad.dispose(); map.dispose(); runners.clear(); },
   };

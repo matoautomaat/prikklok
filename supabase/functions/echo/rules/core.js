@@ -26,7 +26,7 @@ import { found, settle, takeCat, openChest, meetSomebody, isCat, isChest, strong
 import { GUARD, guardAgain, guardTeam } from './guards.js';
 import { LANDS } from './lands.js';
 import { heroOf, changeHero, gain, befriended, mendHero } from './hero.js';
-import { beginHunt, endHunt, gather, isRoom, isWick, leaves, shelve, showCharge, showDepths, showWicks, tidyHunts } from './hunt.js';
+import { beginHunt, endHunt, gather, isKeep, isRoom, isWick, leaves, shelve, showCharge, showDepths, showWicks, tidyHunts } from './hunt.js';
 import { askerOf, helpHome, puzzleBy, solved, solvedBy } from './habitat.js';
 import { FIRST, PURSE, newHouse, deco, buy, shown, tally, earned, roomOf } from './house.js'; // HOUSE
 import { follow, onePal, palHelp } from './grow.js'; // one goes with you, the others are at hand
@@ -73,7 +73,7 @@ export const newPlayer = now => ({
   helped: 0, nine: true, pace: { n: 60, d: 12, g: 30, t: 10, u: 4, at: now }, done: [],
 });
 // A save from before the lanterns and the temples: what it had stays as it was, the new things come beside it.
-function renew(p, list) {
+function renew(p, list, shown) {
   Object.assign(p, found(p)); // from before the lucky cats
   p.homes ??= {}; p.tales ??= {}; // from before the visitors, and the princesses
   onePal(p, list);
@@ -83,7 +83,8 @@ function renew(p, list) {
     const n = fullByNow(p.pages) * PAGE_GIFT.lanterns.gold;
     if (n) { p.bag.lanterns.gold = Math.min(LIMIT.lanterns, (p.bag.lanterns.gold | 0) + n); p.present = { lanterns: { gold: n } }; }
   }
-  const mended = mendHero(p.hero); // before the line below: this one is for every save, also one that is up to date. true: tell the phone
+  const mended = mendHero(p.hero, shown); // before the line below: this one is for every save, also one that is up to date. true: tell the phone
+  if (p.hero?.before && p.depths?.run?.base > p.hero.level) Object.assign(p.depths.run, { base: p.hero.level, fight: null }); // LEVELS: a walk below that was begun before goes on at your level now, the same room once more
   if (p.v >= 2) return mended;
   const n = newPlayer(p.at);
   p.bag = { ...n.bag, ...p.bag };
@@ -139,10 +140,10 @@ export function createCore(db, world = WORLD, realtime = null, { turns = false }
       x.part('hero');
       return {};
     },
-    async hunt(x) { return beginHunt(x, { wildFor: await withTales(), engine: await realtime?.() }); },
+    async hunt(x) { return beginHunt(x, { wildFor: await withTales(x.args.ids), engine: await realtime?.() }); },
     async deep(x) { return (await import('./depths.js')).goDeep(x, await realtime?.()); },
     async wicks(x) { return (await import('./wicks_run.js')).goWicks(x, await realtime?.()); },
-    async huntEnd(x) { if (isWick(x.args.hunt)) return (await import('./wicks_run.js')).endWick(x, await realtime?.(), { gather }); if (isRoom(x.args.hunt)) return (await import('./depths.js')).endRoom(x, await realtime?.(), { gather }); const out = await endHunt(x, { wildFor: await withTales(), engine: await realtime?.(), fresh, giantResult }); if (out.fallen && !out.again) { const T = await import('./tale_foes.js'); for (const q of out.fallen) if (T.fell(x.p.tales ??= {}, q.id)) x.part('tales'); } return out; },
+    async huntEnd(x) { if (isWick(x.args.hunt)) return (await import('./wicks_run.js')).endWick(x, await realtime?.(), { gather }); if (isRoom(x.args.hunt)) return (await import('./depths.js')).endRoom(x, await realtime?.(), { gather }); const out = await endHunt(x, { wildFor: await withTales(x.args.open?.animals?.map?.(a => a?.id)), engine: await realtime?.(), fresh, giantResult }); if (out.fallen && !out.again) { const T = await import('./tale_foes.js'); for (const q of out.fallen) if (T.fell(x.p.tales ??= {}, q.id)) x.part('tales'); } if (out.giant === 'ashyoke') (await import('./snow.js')).keyFell(x, out); return out; },
     async start(x) {
       const { p } = x, species = x.args.species;
       if (p.started) no('started');
@@ -154,6 +155,7 @@ export function createCore(db, world = WORLD, realtime = null, { turns = false }
       return { creature: c };
     },
     habitat(x) { return helpHome(x, no, MAX_CREATURES); }, // somebody at home, somewhere in the world: help, and it asks to come along
+    async snow(x) { return (await import('./snow.js')).goSnow(x, no); }, // the girl in the cage, her snowman and the palace of ice
     async tale(x) { return (await import('./tales.js')).helpTale(x, no); }, // a hidden princess: one small kind thing, one page in the story book
     befriend() { no('gone'); }, // the old song with a crystal, from a page that was still open. Nobody comes along like that any more: habitat.js
     gather(x) {
@@ -581,14 +583,14 @@ export function createCore(db, world = WORLD, realtime = null, { turns = false }
   const isWorn = c => c.left !== undefined || c.used !== undefined;
   const worn = ({ left: _, used: __, ...c }, left = 1, used = {}) => ({ ...c, ...(left < 1 ? { left: left > 0 ? Math.max(0.001, round(left)) : 0 } : {}), ...(Object.keys(used).length ? { used } : {}) }); // how it came out of a fight
   const among = f => { for (const l of PLACES) { const w = f(l); if (w) return w; } return null; }; // the isles first, then every land on its own
-  const withTales = async () => { const T = await import('./tale_foes.js'); return (p, id, now) => T.foeOf(p.tales, id) ?? wildFor(p, id, now); }; // who stands before a hidden princess: only to fight, never to befriend
+  const withTales = async ids => { const T = await import('./tale_foes.js'), K = isKeep(ids?.[0]) ? await import('./keep.js') : null; /* the demon castle: nobody else needs its list */ return (p, id, now) => K ? K.foeById(id, now) : T.foeOf(p.tales, id) ?? wildFor(p, id, now); }; // who stands before a hidden princess: only to fight, never to befriend
   const wildFor = (p, id, now) => among(l => wildById(id, now, l) ?? elderById(id, now, l)) ?? (p.hold?.id === id && now < p.hold.until ? heldWild(id, now) : null);
   function heldWild(id, now) { // one that waited for you after sparring, though its window is over
     for (let k = 1; k <= 2; k++) { const w = among(l => wildsAt(now - k * 5 * MIN, l).find(v => v.id === id)); if (w) return w; }
     return among(l => wildThen(id, now, l)); // BUSY: a short life
   }
 
-  async function run({ staff, tester = false, name = '', action, args = {}, now, roll = Math.random }) {
+  async function run({ staff, tester = false, shown = false, name = '', action, args = {}, now, roll = Math.random }) {
     if (typeof action !== 'string' || (action !== 'hello' && !own(act, action))) no('bad', 'Unknown action.');
     if (!args || typeof args !== 'object' || Array.isArray(args)) no('bad');
     const rid = args.rid;
@@ -596,11 +598,11 @@ export function createCore(db, world = WORLD, realtime = null, { turns = false }
     const dice = typeof roll === 'function' ? roll : () => roll;
     return db.tx(staff, async t => {
       const p = await t.player() ?? newPlayer(now), list = await t.creatures(), x = { t, p, list, now, args, staff, tester, roll: dice, left: [], stars: [] };
-      const mended = renew(p, list);
+      const mended = renew(p, list, shown); // shown: LEVELS, rebase in mood.js
       // the same call again: the same answer, with everything as it is now
       const before = rid && p.done.find(d => d.rid === rid);
       if (before && mended) await t.savePlayer(p);
-      if (before) return answer(x, mended ? { ...before.out, crown: true } : before.out, Object.keys(PARTS), list, true);
+      if (before) return answer(x, mended === true ? { ...before.out, crown: true } : before.out, Object.keys(PARTS), list, true);
       if (!pace(p, now, action)) no('slow');
       const parts = new Set(), touched = new Map();
       x.part = (...names) => { for (const n of names) parts.add(n); };
@@ -691,7 +693,7 @@ export function createCore(db, world = WORLD, realtime = null, { turns = false }
           if (n) { Object.assign(out, gain(p.hero, n)); out.heroXP = n; x.part('hero'); }
         }
       }
-      if (mended) out.crown = true; // the same word as after beating the Sovereign (hero.js): the phone tells it once
+      if (mended === true) out.crown = true; // the same word as after beating the Sovereign (hero.js): the phone tells it once
       if (x.stars.length) out.stars = x.stars;
       p.rev++;
       if (rid && action !== 'hello') p.done = [...p.done, { rid, out }].slice(-12);

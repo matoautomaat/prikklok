@@ -32,9 +32,9 @@ export const signOf = (id, zh) => { const who = ownerOf(id); return who ? `<span
 export const wordOf = (id, zh) => { const who = ownerOf(id); return who ? nameOf(who, zh) + (zh ? '的专属颜色' : '\'s own colour') : ''; };
 
 // Under the people you can be: your element in words and your three spells. art(id): the picture of a spell, name(id): what it is called
-export function personCard(look, { zh, level = 1, sovereign = false, art, name }) {
+export function personCard(look, { zh, level = 1, sovereign = false, art, name, shown = n => n }) {
   const who = whoOf(look), q = PERSONS[who], pc = Math.round(AFFINITY * 100);
   if (!q) return `<p class="os-none">${zh ? '自创角色：可用所有技能，没有专属元素与颜色。' : 'Your own hero: every spell is yours, without an element or a colour of its own.'}</p>`;
-  const row = id => { const open = sovereign || opensAt(id) <= level; return `<li class="${open ? '' : 'is-shut'}">${art(id)}<span><b>${esc(name(id))}</b>${esc(pick(SAYS[id], zh))}</span>${open ? '' : `<i>${zh ? opensAt(id) + '级' : 'Lv ' + opensAt(id)}</i>`}</li>`; };
+  const row = id => { const open = sovereign || opensAt(id) <= level; return `<li class="${open ? '' : 'is-shut'}">${art(id)}<span><b>${esc(name(id))}</b>${esc(pick(SAYS[id], zh))}</span>${open ? '' : `<i>${zh ? shown(opensAt(id)) + '级' : 'Lv ' + shown(opensAt(id))}</i>`}</li>`; };
   return `<div class="os-card"><p>${elementSign(who)}<b>${esc(pick(q.name, zh))}</b><span>${zh ? `本元素技能伤害 +${pc}%，这三个技能有专属颜色` : `Spells of this element hit ${pc}% harder. These three have a colour of their own.`}</span></p><ul>${q.spells.map(row).join('')}</ul></div>`;
 }

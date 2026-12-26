@@ -9,7 +9,7 @@ import { hit } from '../../web/sky/combat/rt_hits.js';
 const LEVEL = { nian: 20, krakel: 23, diepbek: 26, donderwiek: 28, holle: 30 };
 function fight(id, { phase = 1, at = 6, seed = 5, visible = () => true, floor = () => 0 } = {}) {
   const player = { x: 0, y: 0, z: at, yaw: Math.PI, vx: 0, vz: 0, ground: true };
-  const F = createCombat({ player, stats: { hp: 1e6, crit: 0 }, seed, floor, visible, enemies: [{ id, species: id, boss: id, level: LEVEL[id], x: 0, y: 0, z: 0, yaw: 0 }] }), e = F.primary;
+  const F = createCombat({ player, stats: { hp: 1e6, crit: 0, level: LEVEL[id] }, seed, floor, visible, enemies: [{ id, species: id, boss: id, level: LEVEL[id], x: 0, y: 0, z: 0, yaw: 0 }] }), e = F.primary;
   const step = e.max * .35; e.hp = Math.floor(e.max - (phase - 1) * step - step * .05); F.said = [];
   F.go = (n, input = {}) => { for (let i = 0; i < n && !F.result; i++) { if (F.missed) F.hero.safe = 1; F.step(typeof input === 'function' ? input(i) : input); F.said.push(...F.events); } return F; };
   F.until = (what, n = 1500) => { for (let i = 0; i < n; i++) { F.go(1); const v = F.events.find(what); if (v) return v; } assert.fail('it never came'); };
@@ -85,7 +85,7 @@ test('nobody stands inside a giant: you step out, it stays where it is, and the 
   const { createCombat } = await import('../../web/sky/combat/rules.js');
   const { ROOM } = await import('../../web/sky/combat/rt_joints.js');
   for (const boss of ['nian', 'krakel', 'diepbek', 'donderwiek', 'holle']) {
-    const F = createCombat({ player: { x: 0, y: 0, z: 0, yaw: 0, ground: true }, enemies: [{ id: boss, boss, species: boss, level: 20, x: 0, y: 0, z: .3, stationary: true }], seed: 5 });
+    const F = createCombat({ player: { x: 0, y: 0, z: 0, yaw: 0, ground: true }, enemies: [{ id: boss, boss, species: boss, level: 20, x: 0, y: 0, z: .3, stationary: true }], stats: { level: 20 }, seed: 5 });
     const e = F.primary; for (let i = 0; i < 40; i++) { F.hero.hp = F.hero.max; F.step({}); }
     assert.ok(Math.hypot(F.player.x - e.x, F.player.z - e.z) > ROOM - .05, boss);
     const had = e.hp + (e.shield || 0); for (let i = 0; i < 40; i++) { F.hero.hp = F.hero.max; F.step({ attack: i === 0 }); }

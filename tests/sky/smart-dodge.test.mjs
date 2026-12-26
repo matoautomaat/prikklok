@@ -8,7 +8,7 @@ import { SPECIES } from '../../web/sky/echo/rules/species.js';
 const TAU = Math.PI * 2, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 function fight({ foes = [{ species: 'mosso', z: 4 }], seed = 1, floor = () => 0, level = 12 } = {}) {
   return createCombat({ player: { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, ground: true }, seed, floor,
-    enemies: foes.map((e, i) => ({ id: 'e' + i, x: 0, y: 0, level, ...e })), stats: { hp: 90000, skills: [1, 16, 38, 23] } });
+    enemies: foes.map((e, i) => ({ id: 'e' + i, x: 0, y: 0, level, ...e })), stats: { hp: 90000, level: foes[0].level ?? level, skills: [1, 16, 38, 23] } });
 }
 // an attack that lies there: the animal stands at z 4, you at 0. Left of you is +x.
 function under(shape, more = {}) {

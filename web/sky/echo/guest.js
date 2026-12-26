@@ -74,7 +74,8 @@ export function createGuest(X) {
   function tell(k = 0) { if (spent < 1 || !want()) return; const s = Math.round(spent); spent = k; store.do('tale', { spent: s }).catch(() => { spent += s; }); }
   let every = 30;
   return {
-    get id() { return G && !G.bye ? G.id : null; }, get near() { return near; }, get busy() { return !!hold || talk.asks || asking && !fighting; }, get view() { return view; }, get figure() { return G?.B ?? null; }, get left() { const g = want(); return g ? max(0, g.left - spent) : 0; }, visit, goodbye, talk,
+    get id() { return G && !G.bye ? G.id : null; }, get out() { return G?.id ?? null; }, // out: also while she waves and flies home, so there are never two of her
+    get near() { return near; }, get busy() { return !!hold || talk.asks || asking && !fighting; }, get view() { return view; }, get figure() { return G?.B ?? null; }, get left() { const g = want(); return g ? max(0, g.left - spent) : 0; }, visit, goodbye, talk,
     set tight(v) { inside = v; if (G) G.pack.tight = v; },
     calm(on) { fighting = on; cheer = 1.5; if (on) talk.stop(); if (G && !G.air) G.pack.calm(on); },
     update(dt, now) {

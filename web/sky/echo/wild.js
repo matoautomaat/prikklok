@@ -17,6 +17,7 @@ import { charms } from './befriend.js';
 import { BY_ID, TEMPERS } from './rules/species.js';
 import { skyAt } from './rules/clock.js';
 import { oneOf, LIFE } from './rules/wilds.js';
+import { createOff } from './bands_show.js';
 import { turnOf, diceFor, napOf, nearest, LONG } from './same_wild.js';
 
 const SOON = 86, COME = 60, GONE = 74, FAR = 30, MOST = { high: 10, medium: 8, low: 6 }; // metres: get the model, appear, disappear; how many at once
@@ -31,7 +32,7 @@ export function sight(w) {
 }
 
 export function createWild({ W, C, w, beasts, me, sky = null, say = null, help = null, same = null }) {
-  const nav = createNav(C), list = new Map(), homes = new Map((C.homes || []).map(h => [h.id, h])), tell = voice(W, say), now = heaven(sky), seen = sight(w), charm = charms(w, nav), cid = charm.join(), Y = { wild: null, B: null, d: 0 }; // Y: the answer of `near`
+  const nav = createNav(C), off_road = createOff(C, nav), list = new Map(), homes = new Map((C.homes || []).map(h => [h.id, h])), tell = voice(W, say), now = heaven(sky), seen = sight(w), charm = charms(w, nav), cid = charm.join(), Y = { wild: null, B: null, d: 0 }; // Y: the answer of `near`
   let who = me, whoStill = 0, whoPace = 0; // the person an animal looks at: you, or a friend who is nearer (same_wild.js)
   const fallen = new Map(), REST = 15, SHOW = 14, ROOM = 7, SOFT = 17, LATER = 7, ABOVE = 2; let late = false; // BUSY: when who fell; so many seconds nobody comes back there; after so many more also while you look; never nearer to you than this; from here on it may come softly while you look; who comes first: one of every home before the second of any, and who is on your own floor
   let close = null, still = 0, pace = 0, turn = 0, T = 0, alive = 0;
@@ -47,6 +48,7 @@ export function createWild({ W, C, w, beasts, me, sky = null, say = null, help =
   // BUSY: the next life of an animal that nobody beat: it stays where it is and only gets its new id. While it fights, or you are close to it (the ticket
   // of the service is for the old id, which is good for another 90 seconds), that waits. -> true: nobody new is needed
   function follow(o, q) {
+    if (q.since < o.wild.since) { if (o.inCombat) return false; list.delete(o.wild.id); o.wild = q; o.here = true; o.won = false; if (!o.lent) o.bye = false; list.set(q.id, o); return true; } // TOGETHER: a friend still fights the life before this one (same_fight.js)
     const over = clock() - o.wild.until, near = o.near2 < 16; if (!o.bye && !o.out && (o.inCombat || o.held && !o.lent || o.lent && !o.won && over < LIFE * 0.9 || near && o.B && !o.lent && !same?.with /* with friends everybody gets the next one at the same moment */ && over < LIFE * 0.6)) { o.here = true; late = true; return true; }
     if (o.lent || o.bye || o.gift || o.inCombat) { if (o.lent) { vanish(o); list.delete(o.wild.id); if (!o.won) fallen.set(oneOf(q.id), T); } return false; }
     list.delete(o.wild.id); o.wild = q; o.here = true; list.set(q.id, o); return true;
@@ -54,7 +56,7 @@ export function createWild({ W, C, w, beasts, me, sky = null, say = null, help =
   // TOGETHER: a phone shows only a few at once. Friends who stand together count from the middle of their group, so they get the same few; else each from himself
   const hub = { x: 0, y: 0, z: 0, on: false }, GROUP = 26;
   function middle() { hub.on = false; if (!same?.with) return; let n = 1, x = me.x, y = me.y, z = me.z; for (const f of same.folk) if (Math.hypot(f.x - me.x, f.z - me.z) < GROUP) { n++; x += f.x; y += f.y; z += f.z; } if (n < 2) return; hub.on = true; hub.x = x / n; hub.y = y / n; hub.z = z / n; }
-  const turnFor = (o, d, dy) => { if (hub.on) { const h = o.home; d = Math.hypot(h.x - hub.x, h.y - hub.y, h.z - hub.z); dy = h.y - hub.y; } return o.back ? d + Math.abs(dy) * ABOVE + o.wild.slot * LATER : d; }; // BUSY
+  const turnFor = (o, d, dy) => { if (hub.on) { const h = o.home; d = Math.hypot(h.x - hub.x, h.y - hub.y, h.z - hub.z); dy = h.y - hub.y; } return o.back ? d + Math.abs(dy) * ABOVE + o.wild.slot * (o.wild.demon ? .01 /* a group is whole before the next one comes */ : LATER) : d; }; // BUSY
   const clock = () => (same?.now ? same.now() : Date.now());
   const find = id => list.get(id) || (typeof id === 'string' && [...list.values()].find(o => o.wild.life != null && oneOf(o.wild.id) === oneOf(id))) || null; // whoever it is, in whatever life
   // BUSY: you stand on its own place, or nearly. It comes from a few steps off, on your floor, with an open way home, out of the picture when that can be
@@ -66,7 +68,7 @@ export function createWild({ W, C, w, beasts, me, sky = null, say = null, help =
   }
   function appear(o) {
     const h = o.home, q = o.wild, B = beasts.make(q.species, q.stage || 0, { hue: q.hue || 'plain' }); if (!B) return; const f = bodyOf(q.species, q.stage); f.r = B.r || f.r; f.h = B.h || f.h;
-    const b = nav.join({ ...f, tag: 'wild', x: h.x, y: h.y, z: h.z, yaw: o.R() * TAU }), a = (q.slot || 0) * 2.3 + o.R(); let P = nav.find(h.x + Math.sin(a) * h.r * 0.5, h.y, h.z + Math.cos(a) * h.r * 0.5, b.r, 0, h.r, o.R, b, 24) || nav.find(h.x, h.y, h.z, b.r, 0, h.r * 2.4, o.R, b, 40), near = P && o.back && off(P.x, P.y, P.z) < room(o) + 0.5; if (near) P = besides(o, b);
+    const b = nav.join({ ...f, tag: 'wild', x: h.x, y: h.y, z: h.z, yaw: o.R() * TAU }), a = (q.slot || 0) * 2.3 + o.R(); let P = off_road(h.x + Math.sin(a) * h.r * 0.5, h.y, h.z + Math.cos(a) * h.r * 0.5, b.r, 0, h.r, o.R, b, 24) || nav.find(h.x, h.y, h.z, b.r, 0, h.r * 2.4, o.R, b, 40), near = P && o.back && off(P.x, P.y, P.z) < room(o) + 0.5; if (near) P = besides(o, b);
     if (!P) { nav.leave(b); beasts.free(B); o.wait = near ? 2 : 5; return; }
     let at = P; if (same?.with) { at = { ...P }; o.b = b; const q = spot(o, true); if (q && !(o.back && off(q.x, q.y, q.z) < ROOM)) at = q; o.turn = null; } nav.put(b, at.x, at.y, at.z); o.b = b; o.B = B; b.o = o; o.fade = 0; o.want = 1; o.shown = -1; o.pose = ''; o.mood = ''; w.scene?.add(B.root); alive++; if (B.root) B.root.visible = false; drop(o); o.next = 0; o.mode = ''; if (near) plan(o, 'go', h.x, f.walk, h.z);
     if (h.kind === 'air' && b.wing) { b.up = 1.2; b.lift = 1.2; }
@@ -75,9 +77,9 @@ export function createWild({ W, C, w, beasts, me, sky = null, say = null, help =
 
   // ---------------------------------------------------------- by itself
   const roam = o => o.home.r * 1.7 + 1.5;
-  function wander(o, far = 1, k = 1) { const h = o.home, P = nav.find(h.x, h.y, h.z, o.b.r, 0, roam(o) * far, o.R, o.b); if (!P) return false; plan(o, 'look', P.x, P.y + o.b.h * 0.5, P.z, 0.35 + o.R() * 0.5); plan(o, 'go', P.x, o.b.walk * k * (0.85 + o.R() * 0.3), P.z); return true; }
+  function wander(o, far = 1, k = 1) { const h = o.home, P = off_road(h.x, h.y, h.z, o.b.r, 0, roam(o) * far, o.R, o.b); if (!P) return false; plan(o, 'look', P.x, P.y + o.b.h * 0.5, P.z, 0.35 + o.R() * 0.5); plan(o, 'go', P.x, o.b.walk * k * (0.85 + o.R() * 0.3), P.z); return true; }
   const DOES = { // what it may do when nobody disturbs it, and how gladly
-    graze: { p: (o, s) => (o.kind === 'float' || o.kind === 'serpent' ? 0.3 : 3) * (s.phase === 'morning' ? 1.6 : 1), go(o) { const b = o.b; for (let i = 0; i < 2 + o.R() * 2; i++) { const P = nav.find(b.x, b.y, b.z, b.r, 0.5, 1.8, o.R, b); if (P && Math.hypot(P.x - o.home.x, P.z - o.home.z) < roam(o)) plan(o, 'go', P.x, b.walk * 0.7, P.z); plan(o, 'do', 'eat', 1.8 + o.R() * 2); plan(o, 'run', q => { if (q.near2 < 14) sound(q, 'eat', 0.5); }); plan(o, 'wait', 0.3 + o.R() * 0.8); } } },
+    graze: { p: (o, s) => (o.kind === 'float' || o.kind === 'serpent' ? 0.3 : 3) * (s.phase === 'morning' ? 1.6 : 1), go(o) { const b = o.b; for (let i = 0; i < 2 + o.R() * 2; i++) { const P = off_road(b.x, b.y, b.z, b.r, 0.5, 1.8, o.R, b); if (P && Math.hypot(P.x - o.home.x, P.z - o.home.z) < roam(o)) plan(o, 'go', P.x, b.walk * 0.7, P.z); plan(o, 'do', 'eat', 1.8 + o.R() * 2); plan(o, 'run', q => { if (q.near2 < 14) sound(q, 'eat', 0.5); }); plan(o, 'wait', 0.3 + o.R() * 0.8); } } },
     stroll: { p: () => 2, go(o) { wander(o); plan(o, 'do', 'look', 0); } },
     gaze: { p: () => 1, go(o) { const a = o.R() * TAU; plan(o, 'look', o.b.x + Math.sin(a) * 6, o.b.y + 0.4 + o.R() * 2, o.b.z + Math.cos(a) * 6, 1.4 + o.R()); plan(o, 'do', 'look', 0); } },
     sit: { p: (o, s) => (s.phase === 'dusk' ? 1.6 : 0.8), go(o) { plan(o, 'do', 'sit', 5 + o.R() * 7); } },
@@ -100,7 +102,7 @@ export function createWild({ W, C, w, beasts, me, sky = null, say = null, help =
   const napping = (o, k) => { const s = now(T), n = DOES.nap.p(o, s) * 1.6; return !(s.weather === 'rain' || s.weather === 'storm') && napOf(o.wild.seed, k, n / (n + 6)); };
   function spot(o, only = false) {
     const k = turnOf(o.wild.seed, same.now()), nap = napping(o, k), h = o.home; o.R = diceFor(o.wild.seed, nap ? Math.floor(k / LONG) : k); const c = nap && nav.cover(h.x, h.z, h.r * 2 + 4), a = c ? Math.atan2(h.x - c.x, h.z - c.z) + (o.R() - 0.5) : 0;
-    const P = c && nav.find(c.x + Math.sin(a) * 1.7, h.y, c.z + Math.cos(a) * 1.7, o.b.r, 0, 1, o.R, o.b) || nav.find(h.x, h.y, h.z, o.b.r, 0, roam(o), o.R, o.b, 24); if (only || !P) return P && { x: P.x, y: P.y, z: P.z };
+    const P = c && nav.find(c.x + Math.sin(a) * 1.7, h.y, c.z + Math.cos(a) * 1.7, o.b.r, 0, 1, o.R, o.b) || off_road(h.x, h.y, h.z, o.b.r, 0, roam(o), o.R, o.b, 24); if (only || !P) return P && { x: P.x, y: P.y, z: P.z };
     const x = P.x, z = P.z, d = Math.hypot(x - o.b.x, z - o.b.z); if (nap && o.pose === 'sleep' && d < 1.5) return null; if (o.mode) quit(o); else drop(o); o.last = -1; o.next = 0;
     if (d > 0.4) plan(o, 'go', x, d > 7 ? o.b.run * 0.6 : o.b.walk, z); if (nap) { plan(o, 'do', 'sit', 1.6); plan(o, 'do', 'sleep', 70); } return null;
   }
