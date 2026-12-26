@@ -23,7 +23,7 @@ import { stateOf } from './dex.js';
 import { TALES, isDone } from './rules/tales.js'; // the story book: only a line here, once you have a page
 import { createMap } from './map.js';
 
-const RAIL = [['you', 'person'], ['skills', 'spark'], ['bag', 'bag'], ['friends', 'friend'], ['twelve', 'twelve'], ['map', 'map'], ['set', 'gear']], TABS = RAIL.map(q => q[0]), LIVE = ['you', 'skills', 'set'];
+const RAIL = [['you', 'armour'], ['skills', 'spark'], ['bag', 'bag'], ['friends', 'friend'], ['twelve', 'twelve'], ['map', 'map'], ['set', 'gear']], TABS = RAIL.map(q => q[0]), LIVE = ['you', 'skills', 'set'];
 const OLD = { me: f => ['you', f || 'wear'] /* also 'mirror' */, gear: f => ['you', f], path: f => ['skills', f], make: f => ['bag', { shelf: 'use', kind: f }], home: () => ['bag', { shelf: 'dear' }] }; // the names of before keep working
 const NEAR = { head: [0.66, 1.38], face: [0.66, 1.38], back: [1.0, 1.12], umbrella: [2.1, 1.14, 0.42] }; // how much of you is in the picture: height, middle, seen from how high
 

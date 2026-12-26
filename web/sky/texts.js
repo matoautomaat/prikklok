@@ -446,7 +446,7 @@ const S = {
   // ---- end of chat
   runs: ['This is how the game runs on your phone', '游戏在你手机上的运行情况'],
   'runs.now': ['{fps} frames per second, {mb} MB loaded', '每秒 {fps} 帧，已下载 {mb} MB'],
-  minimap: ['Show the small map', '显示小地图'],
+  minimap: ['Show the small map', '显示小地图'], helmet: ['Show my helmet', '显示头盔'],
   shake: ['Camera shakes along', '镜头震动'],
   sens: ['Look speed', '视角速度'],
   leave: ['Back to the app', '返回应用'],

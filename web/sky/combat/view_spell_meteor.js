@@ -1,6 +1,7 @@
 // 8 Meteor Rain: your fist strikes the ground and a flame shoots up into the air. Far away the sky turns dark red. Then rocks fall, one after
 // the other, round the place: a dark crust that glows in its cracks, a tail of fire and smoke. The last one is the biggest and falls when the
 // blow counts (stage `peak`). The small ones are only a picture: the rules (rt_spells.js) know one blow.
+import { paint } from './own_paint.js';
 import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
 import { clamp, mix, noise, smooth } from './spell_kit.js';
 import { createFire } from './view_fire.js';
@@ -36,7 +37,7 @@ function rockShape() {
 export function meteor(kit) {
   const V = kit.V, a = V(), b = V(), c = V(), q = V(), up = V(), fire = createFire(kit), air = createAir(kit);
   const geo = rockShape(), heat = new T.InstancedBufferAttribute(new Float32Array(MOST), 1).setUsage(T.DynamicDrawUsage); geo.setAttribute('heat', heat);
-  const mat = new T.ShaderMaterial({ vertexShader, fragmentShader }), mesh = new T.InstancedMesh(geo, mat, MOST); mesh.name = 'spell-rocks'; mesh.count = 0; mesh.visible = false; mesh.frustumCulled = false; mesh.userData.first = true; kit.scene.add(mesh);
+  const mat = new T.ShaderMaterial({ vertexShader, fragmentShader }), own = paint(mat), mesh = new T.InstancedMesh(geo, mat, MOST); mesh.name = 'spell-rocks'; mesh.count = 0; mesh.visible = false; mesh.frustumCulled = false; mesh.userData.first = true; kit.scene.add(mesh);
   const M = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler(), S = V(); let n = 0, warm = 0, calm = 1;
   const rock = (p, r, hot, t, i) => { if (n >= MOST || r < .01) return; M.compose(p, Q.setFromEuler(E.set(t * 5 + i, t * 3.2 + i * 2, i * 1.3)), S.setScalar(r)); mesh.setMatrixAt(n, M); heat.setX(n++, hot); };
   const shake = k => { if (!kit.reduced) kit.cam?.kick?.(13 + k); };
@@ -101,7 +102,7 @@ export function meteor(kit) {
     for (let i = bits.length; i--;) { const o = bits[i]; o.t += dt; if (o.t > 1.25) { bits.splice(i, 1); continue; } o.v.y -= 17 * dt; o.p.addScaledVector(o.v, dt); const gy = o.y + o.r * .4; if (o.p.y < gy) { o.p.y = gy; o.v.multiplyScalar(.45); o.v.y = Math.abs(o.v.y) > .8 ? -o.v.y : 0; } rock(o.p, o.r * (1 - smooth((o.t - .9) / .35)), max(0, 1 - o.t * .9), min(o.t, .8) * 2, o.i); }
     for (let i = hurt.length; i--;) { const o = hurt[i]; o.t += dt; if (o.t > .55) hurt.splice(i, 1); else kit.tint(o.e, 0xff5a18, .62 * (1 - o.t / .55) ** 2); }
     mesh.count = n; mesh.visible = n > 0; if (n) { mesh.instanceMatrix.needsUpdate = heat.needsUpdate = true; }
-    if (!n && ours && warm < 40) { warm++; M.makeScale(0, 0, 0); mesh.setMatrixAt(0, M); mesh.count = 1; mesh.visible = true; } // its paint is made ready before you use it
+    own.set(kit.ramp); if (!n && ours && warm < 40) { warm++; M.makeScale(0, 0, 0); mesh.setMatrixAt(0, M); mesh.count = 1; mesh.visible = true; } // its paint is made ready before you use it
   }
   return {
     event(ev, F) {

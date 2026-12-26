@@ -9,17 +9,17 @@ const lineOf = x => shoreOf(clamp(x, -96, -24));
 export const level = t => SEA_Y + .085 * sin(t * .62) + .02 * sin(t * 1.7);
 
 export function createSea({ C, w }) {
-  const look = w.look, low = w.tier === 'low', land = C.solids.find(s => s.kind === 'land'), root = new THREE.Group(), own = []; root.name = 'beach-sea';
+  const look = w.look, rich = w.tier === 'high', land = C.solids.find(s => s.kind === 'land'), root = new THREE.Group(), own = []; root.name = 'beach-sea';
   // ---- the sand: white, with ripples of the wind, darker where the water has been
   const M = maker(), c = new THREE.Color(), a = new THREE.Color(), dry = new THREE.Color(0xfbeccb), warm = new THREE.Color(0xf1dcae), wet = new THREE.Color(0xcfb283), under = new THREE.Color(0x9fd8c4);
-  M.sheet(low ? 46 : 58, low ? 24 : 30, (u, v) => {
+  M.sheet(rich ? 58 : 46, rich ? 30 : 24, (u, v) => {
     const x = mix(BOX.x1 + 5, BOX.x0 - 3, u) + 1.7 * sin(v * 9 + 1) * soft(.16, 0, u), far = lineOf(x) + 16, wave = sin(x * .55) * .5 + sin(x * .23 + 1) * .8, near = 44.2 + wave + 3 * soft(-86, -96, x) + 9 * soft(-41, -29, x), z = mix(near, far, v), d = z - lineOf(x);
     const r = .5 + .5 * sin(d * 1.9 + sin(x * .5) * 1.6), spots = .5 + .5 * sin(x * .37 + z * .21) * sin(z * .33 - x * .11); a.copy(dry).lerp(warm, .30 * r + .35 * spots); a.lerp(wet, soft(-3.6, -.8, d) * .85); a.lerp(under, soft(.5, 6, d) * .6);
     return [x, z, a, v < .01 || land.sd(x, z) > -.6 ? -.25 : .055];
   }, C.ground);
   const sand = new THREE.Mesh(M.done(), look.toon({ kind: 'plain', vertexColors: true })); sand.name = 'beach-sand'; sand.receiveShadow = true; sand.matrixAutoUpdate = false; root.add(sand); own.push(sand.geometry);
   // ---- the water
-  const nx = low ? 44 : 58, nz = low ? 30 : 38, P = [], D = [], I = []; for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const d = -5 + 175 * (j / nz) ** 2.3, k = i / nx * 2 - 1, x = -60 + (k * 46 + k * abs(k) * (30 + d * .9)), z = lineOf(x) + d; P.push(x, SEA_Y, z); D.push(d, abs(k), land.sd(x, z) < 0 ? C.ground(x, z) : -3); }
+  const nx = rich ? 58 : 44, nz = rich ? 38 : 28, P = [], D = [], I = []; for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const d = -5 + 175 * (j / nz) ** 2.3, k = i / nx * 2 - 1, x = -60 + (k * 46 + k * abs(k) * (30 + d * .9)), z = lineOf(x) + d; P.push(x, SEA_Y, z); D.push(d, abs(k), land.sd(x, z) < 0 ? C.ground(x, z) : -3); }
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const p = j * (nx + 1) + i; I.push(p, p + nx + 1, p + 1, p + 1, p + nx + 1, p + nx + 2); }
   const g = new THREE.BufferGeometry(); g.setIndex(I); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aD', new THREE.Float32BufferAttribute(D, 3)); g.computeBoundingSphere(); own.push(g);
   const N = 64, px = new Uint8Array(N * N * 4); { let s = 77; const R = () => (s = s * 16807 % 2147483647) / 2147483647, layer = (n, o) => { const q = Array.from({ length: n * n }, R); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const u = x / N * n, v = y / N * n, i = u | 0, j = v | 0, f = u - i, h = v - j, F = f * f * (3 - 2 * f), H = h * h * (3 - 2 * h), at = (a, b) => q[(b % n) * n + a % n]; px[(y * N + x) * 4 + o] = 255 * mix(mix(at(i, j), at(i + 1, j), F), mix(at(i, j + 1), at(i + 1, j + 1), F), H); } }; layer(8, 0); layer(16, 1); layer(8, 2); layer(32, 3); }
@@ -42,7 +42,7 @@ export function createSea({ C, w }) {
         float eve = length(uEve); if (eve > 0.01) { float way = max(dot(normalize(p - cameraPosition.xz), uEve.xz / eve), 0.0); c = mix(c, c * vec3(1.12, 0.78, 0.80) + vec3(0.16, 0.05, 0.02), eve * 0.55); c += vec3(1.0, 0.52, 0.20) * eve * (pow(way, 14.0) * 0.16 + pow(way, 150.0) * (0.22 + 1.1 * smoothstep(0.30, 0.50, sp + (e.g - 0.5) * 0.25))); } // the road of the evening sun
         c = mix(c, vec3(1.0, 1.0, 0.98) * mix(1.0, 0.42, skNight), foam); float al = mix(0.42, 0.94, smoothstep(0.02, 1.0, deep)); al = max(al, foam); al *= 1.0 - smoothstep(0.80, 0.99, vD.y); al *= 1.0 - smoothstep(95.0, 165.0, d);
         gl_FragColor = vec4(skFog(c, vec3(vW.x, max(vW.y, 0.0), vW.z)), al); ${look.glsl.end} }` });
-  const sea = new THREE.Mesh(g, m); sea.name = 'beach-water'; sea.renderOrder = 2; sea.matrixAutoUpdate = false; root.add(sea); w.scene.add(root); own.push(m); let t = 0, cut = 0;
+  const sea = new THREE.Mesh(g, m); sea.name = 'beach-water'; sea.renderOrder = 2; sea.matrixAutoUpdate = sea.frustumCulled = false; const all = [[-190, -92], [-92, -28], [-28, 80]].map(([a, b]) => new THREE.Box3(new THREE.Vector3(a, SEA_Y - 1, 60), new THREE.Vector3(b, SEA_Y + 1, 260))), eye = new THREE.Frustum(), pv = new THREE.Matrix4(); root.add(sea); w.scene.add(root); own.push(m); let t = 0, cut = 0;
   // the old rim of the turtle is worn away in the bay: here the land runs into the water
   function rim() {
     if (cut) return true; const T = w.scene.getObjectByName('turtle'); if (!T) return false; T.updateMatrixWorld(true); const V = new THREE.Vector3(), back = new THREE.Matrix4(); cut = 1;
@@ -51,5 +51,5 @@ export function createSea({ C, w }) {
       if (any) { o.geometry = q; own.push(q); } else q.dispose(); });
     return true;
   }
-  return { eve(k, d) { U.uEve.value.set(d.x * k, 0, d.y * k); }, root, sand, sea, rim, level: () => U.uLevel.value, get t() { return t; }, update(dt) { t += dt; U.uT.value = t; U.uLevel.value = level(t); }, dispose() { root.removeFromParent(); for (const o of own) o.dispose(); } };
+  return { eve(k, d) { U.uEve.value.set(d.x * k, 0, d.y * k); }, root, sand, sea, rim, level: () => U.uLevel.value, get t() { return t; }, update(dt) { t += dt; U.uT.value = t; U.uLevel.value = level(t); eye.setFromProjectionMatrix(pv.multiplyMatrices(w.camera.projectionMatrix, w.camera.matrixWorldInverse)); sea.visible = all.some(b => eye.intersectsBox(b)); }, dispose() { root.removeFromParent(); for (const o of own) o.dispose(); } };
 }

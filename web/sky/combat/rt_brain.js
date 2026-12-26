@@ -182,7 +182,7 @@ export function away(F) {
   if (F.blind > LOST) return true;
   if (wild(F.primary)) return gone(F, wild(F.primary)); // WILDS
   if (hart(F.primary) || sker(F.primary)) return strayed(F); // BELLHART, SKERROK: four seconds outside its ground
-  if (F.primary.boss) return dist(F.player, F.primary) > 24;
+  if (F.primary.boss) return dist(F.player, F.primary.yard || F.primary) > 24; // PERIL: from the middle of its place; a giant that runs one way while you jump the other did not end it
   let near = 99, level = false; for (const e of F.enemies) if (e.hp) { near = Math.min(near, dist(F.player, e)); if (Math.abs(e.y - F.player.y) < 3) level = true; }
   F.apart = level ? 0 : (F.apart || 0) + DT; if (F.apart > APART) return true; // SPEED: you stand on a cliff and they below it, or the other way round
   F.gone = near > 16 ? (F.gone || 0) + DT : 0;

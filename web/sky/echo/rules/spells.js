@@ -27,7 +27,7 @@ export const SPELLS = {
     power: [165, 173, 181, 190], targets: [3, 4, 5, 6], others: 1, down: 1 },
   16: { how: 'next', wind: 8, busy: 8, breaks: 0, lasts: 360, copies: [1, 2, 3, 4], power: [46, 25, 18, 14.5] },
   // The bear: your blows become claws, wide and heavy, and you feel more. Other spells wait until you are yourself again.
-  40: { how: 'press', wind: 12, busy: 20, breaks: 0, lasts: [600, 660, 720, 840], harder: [1.7, 1.78, 1.86, 1.95], more: 1.25, claws: 3.3 },
+  40: { how: 'press', wind: 12, busy: 20, breaks: 0, lasts: [600, 660, 720, 840], harder: [1.5, 1.57, 1.64, 1.72], more: 1.25, claws: 3.3 },
   41: { how: 'press', wind: 14, busy: 14, breaks: 0, blades: [1, 2, 3, 4], blows: 9, every: 60, lives: 2, reach: 9, power: [9.4, 5.2, 3.8, 3.1] },
   // A red globe of life on the ground: whoever walks over it and needs it, takes it.
   25: { how: 'press', wind: 8, busy: 16, breaks: 0, reach: 1.7, heals: [.1, .11, .12, .13], lasts: [720, 840, 960, 1200], near: 1.15, most: 3 },
@@ -110,9 +110,9 @@ export const rankOf = uses => uses >= 20 ? 4 : uses >= 10 ? 3 : uses >= 4 ? 2 : 
 // What a new traveller begins with. Everything in it opens at level 1.
 export const STARTER_SETS = [[1, 38, 23, 16], [38, 16, 19, 1], [16, 1, 19, 23]];
 
-// ---- OWN SPELLS. Each of the drawn travellers has an element and three spells nobody else can choose or cast: basic, medium, ultimate.
-// What is not in here is for everybody. A traveller you made yourself ('own') has no element and no spells of its own.
-// Who you play stands in the save (h.who). A save from before has none: until the phone has said who it is, everything stays as it was.
+// ---- OWN SPELLS. Everybody may learn, choose and cast every spell (the owner, 26-12). Each of the drawn travellers has an element and three spells
+// that are his own: basic, medium, ultimate. Cast by himself they have his own colour (combat/own_colour.js) and count as his element, cast by anybody else
+// the plain colour. A traveller you made yourself ('own') has no element. Who you play stands in the save (h.who); a save from before has none.
 export const PERSONS = {
   lan: { of: ['wind'], spells: [42, 20, 47], force: { 47: 1.3, 42: 1.1 }, name: ['Wind', '风'] },
   asami: { of: ['water', 'ice'], spells: [25, 52, 48], force: { 48: .7 }, name: ['Water', '水'] },
@@ -124,21 +124,15 @@ export const PERSONS = {
 export const AFFINITY = .15; // so much more a spell of your own element does; your own three always count as yours
 const OWNER = Object.fromEntries(Object.entries(PERSONS).flatMap(([who, q]) => q.spells.map(id => [id, who])));
 export const ownerOf = id => OWNER[id] ?? null; // null: for everybody
-export const mayUse = (who, id) => !who || !OWNER[id] || OWNER[id] === who;
-// For everybody, the best first. The last list is open at level 1, so there are always four.
-const FREE = { basic: [21, 1, 16], medium: [54, 53, 29, 23, 19], ultimate: [49, 53] }, REST = [1, 16, 23, 19];
-// A saved set -> the four this person plays: another person's spell becomes your own of that class, else the best free one of that class.
-export function setFor(h, set = h.skills) {
-  const all = playSet(set, h.level, h.sovereign); if (!h.who) return all;
-  const used = new Set(all.filter(id => mayUse(h.who, id)));
-  return all.map(id => {
-    if (mayUse(h.who, id)) return id;
-    const c = classOf(id), same = FREE[c].filter(k => classOf(k) === c), mine = PERSONS[h.who]?.spells[CLASSES.indexOf(c)];
-    const k = [mine, ...same, ...REST].find(k => k && !used.has(k) && ownsSpell(h, k)); used.add(k); return k;
-  });
+export const mayUse = () => true; // nobody is refused for who he is. Only for pages from before 26-12 that still ask
+// The four that play. h: the save, set: four saved numbers
+export const setFor = (h, set = h.skills) => playSet(set, h.level, h.sovereign);
+// The first time you are somebody: what is another person's own makes place for your own of that class, so you see your own colour at once.
+// A start and no rule: choose what you like after it.
+export function startFor(h, set = h.skills) {
+  const all = setFor(h, set), mine = PERSONS[h.who]?.spells; if (!mine) return all;
+  return all.map(id => { const k = mine[CLASSES.indexOf(classOf(id))]; return OWNER[id] && OWNER[id] !== h.who && !all.includes(k) && ownsSpell(h, k) ? k : id; });
 }
-// What somebody learned, without what only another person can use.
-export const forWho = (who, tree) => Object.fromEntries(Object.entries(tree).filter(([k]) => mayUse(who, parseInt(k, 10) || 0)));
 
 // ---------- what your hands hold. One hand or two, who can carry a shield, which skill asks for which weapon,
 // and an own set of skills for every kind of weapon. Data and small sums only: the server and the tests read it too.
@@ -150,7 +144,8 @@ export const TWO = { defence: .05 }; // both hands on the weapon: what you get f
 // with everything you can learn for it, still gives a real fight. Measured with tests/sky/tools/tree-force.mjs, never guessed.
 export const HEAVY = { staff: .09, hammer: .02, greatsword: .03, gauntlets: .08, book: .04, bow: .03 };
 // What a skill asks for. Not in this list: goes with every weapon.
-export const NEEDS = { 37: 'magic', 39: 'magic', 15: 'blade', 41: 'blade', 21: 'melee', 40: 'melee', 29: 'shield', 42: 'bow', 50: 'shield', 51: 'melee', 52: 'melee' };
+// The fifteen of the travellers went with every weapon for their owner, so now they do for everybody; only the blue blade wants something to strike with.
+export const NEEDS = { 21: 'melee', 29: 'shield', 51: 'melee', 52: 'melee' };
 export const GROUP = {
   magic: ['staff', 'book', 'wand'], blade: ['sword', 'katana', 'dual'], bow: ['bow'], shield: ['sword', 'wand'],
   melee: ['sword', 'greatsword', 'dual', 'katana', 'spear', 'hammer', 'gauntlets'],
@@ -159,12 +154,12 @@ export const PLACES = 3; // so many skills go into a fight. A save holds four nu
 const STANDBY = [1, 16, 38, 23, 19]; // open at level 1 and good with everything: they fill an empty place
 
 export const canShield = kind => HANDS[kind] === 1;
-export const mineOf = h => PERSONS[h.who]?.spells || []; // your own three go with every weapon; only the blue blade wants something to strike with
-export const holds = (h, items) => { const kind = items[h.gear.weapon]?.family || 'sword'; return { kind, shield: canShield(kind) && !!h.gear.offhand, mine: mineOf(h) }; };
-export const fits = (id, { kind, shield, mine }) => { const n = NEEDS[id]; return !n || mine?.includes(id) && SPELLS[id].gear !== 'close' || GROUP[n].includes(kind) && (n !== 'shield' || shield); };
+export const mineOf = h => PERSONS[h.who]?.spells || []; // your own three: your own colour
+export const holds = (h, items) => { const kind = items[h.gear.weapon]?.family || 'sword'; return { kind, shield: canShield(kind) && !!h.gear.offhand }; };
+export const fits = (id, { kind, shield }) => { const n = NEEDS[id]; return !n || GROUP[n].includes(kind) && (n !== 'shield' || shield); };
 
 // Your choice of three as a save keeps it: four numbers, so a page or a service from before this can read it too.
-export const keep = (set, old = [], who) => set.length > PLACES ? set.slice() : [...set, [old[PLACES], ...old, ...STANDBY].find(id => id && mayUse(who, id) && !set.includes(id) && !(isUltimate(id) && set.some(isUltimate)))];
+export const keep = (set, old = []) => set.length > PLACES ? set.slice() : [...set, [old[PLACES], ...old, ...STANDBY].find(id => id && !set.includes(id) && !(isUltimate(id) && set.some(isUltimate)))];
 
 // The three that really go into the fight, in the same places. What does not go with this weapon waits in the set.
 // What does not go with your weapon: your saved fourth, else a free one. A person first gets one of the same class, or one that strikes.
@@ -172,7 +167,7 @@ export function playKit(set, h, held) {
   const all = setFor(h, set), out = all.slice(0, PLACES), used = new Set(out.filter(id => fits(id, held))), spare = [...all.slice(PLACES), ...STANDBY];
   return out.map(id => {
     if (fits(id, held)) return id;
-    const c = classOf(id), k = (h.who ? [...all.slice(PLACES).filter(k => classOf(k) === c), 54, 21, ...spare] : spare).find(k => !used.has(k) && (!isUltimate(k) || c === 'ultimate') && fits(k, held) && ownsSpell(h, k) && mayUse(h.who, k)); used.add(k); return k;
+    const c = classOf(id), k = (h.who ? [...all.slice(PLACES).filter(k => classOf(k) === c), 54, 21, ...spare] : spare).find(k => !used.has(k) && (!isUltimate(k) || c === 'ultimate') && fits(k, held) && ownsSpell(h, k)); used.add(k); return k;
   }).filter(Boolean);
 }
 // h.skills is always the set of the weapon you hold. The others wait here.
@@ -188,9 +183,9 @@ export function swapKit(h, was, now) {
 // spec: the number of the lesson in hero.js that is the root of the branch. spells and gifts in the order in which they hang.
 export const BRANCHES = [
   { id: 'dance', spec: 0, spells: [21, 15, 40, 41, 51, 52, 49], gifts: ['hand', 'wrist', 'swing'] },
-  { id: 'storm', spec: 1, spells: [1, 38, 39, 8, 37, 48], gifts: ['spark', 'staff'] },
+  { id: 'storm', spec: 1, spells: [1, 38, 39, 8, 37, 48, 58], gifts: ['spark', 'staff'] },
   { id: 'guard', spec: 2, spells: [23, 29, 50], gifts: ['tough', 'stand', 'arm', 'thick'] },
-  { id: 'shade', spec: 3, spells: [16, 42, 45, 54], gifts: ['eye', 'gap', 'string', 'calm'] },
+  { id: 'shade', spec: 3, spells: [16, 42, 45, 54, 57], gifts: ['eye', 'gap', 'string', 'calm'] },
   { id: 'wind', spec: 4, spells: [19, 9, 20, 28, 33, 47, 56], gifts: ['feet', 'start'] },
   { id: 'life', spec: 5, spells: [25, 43, 46, 53, 55], gifts: ['skin', 'long', 'drink'] },
 ];
@@ -235,7 +230,7 @@ export const wants = before;
 // In a fight it stands in stats.up[id] = { need, store, added }.
 export const UP = /^([1-9][0-9]?)([cfe])$/, FAST = [1, .9, .8, .7], MOST_USES = { basic: 4, medium: 4, ultimate: 4 }, ELEMENTS = ['fire', 'lightning'];
 // The spells that can carry one: what strikes under its own number, and the shield of light. A spell that has that element itself has only the other.
-const CARRIES = { fire: [23, 1, 15, 21, 42, 43, 29, 19, 37, 47, 48, 49, 50, 51, 53, 54], lightning: [23, 38, 39, 8, 15, 21, 42, 43, 29, 19, 37, 47, 48, 49, 50, 51, 53, 54] };
+const CARRIES = { fire: [23, 1, 15, 21, 42, 43, 29, 19, 37, 47, 48, 49, 50, 51, 53, 54, 57, 58], lightning: [23, 38, 39, 8, 15, 21, 42, 43, 29, 19, 37, 47, 48, 49, 50, 51, 53, 54, 57] };
 export const elementsOf = id => ELEMENTS.filter(k => CARRIES[k].includes(+id));
 export const topUp = (id, line) => (line === 'c' ? MOST_USES[classOf(id)] - storeOf(id) : line === 'f' ? FAST.length - 1 : elementsOf(id).length ? 1 : 0); // steps you can buy
 export function upsOf(h, ids) {
@@ -254,11 +249,11 @@ export function judge(h, tree) {
     const up = UP.exec(k);
     if (up) {
       const id = +up[1]; if (!isSpell(id) || !Number.isInteger(r) || r < 1 || (up[2] === 'e' ? !elementsOf(id).includes(ELEMENTS[r - 1]) : r > topUp(id, up[2]))) return 'bad';
-      if (!ownsSpell(h, id) || !mayUse(h.who, id)) return 'locked'; continue;
+      if (!ownsSpell(h, id)) return 'locked'; continue;
     }
     const gift = Object.hasOwn(GIFTS, k), spell = !gift && Object.hasOwn(SPELLS, k);
     if (!gift && !spell || !Number.isInteger(r) || r < (gift ? 1 : 2) || r > (gift ? TOP.gift : topOf(k))) return 'bad';
-    if (spell && !(ownsSpell(h, +k) && mayUse(h.who, +k))) return 'locked';
+    if (spell && !ownsSpell(h, +k)) return 'locked';
     if (gift && before(k) && !tree[before(k)]) return 'locked';
   }
   return costOf(h, tree) > pointsOf(h) ? 'not_ready' : '';

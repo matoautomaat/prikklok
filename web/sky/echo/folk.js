@@ -155,7 +155,7 @@ async function folk_({ w, look = w.look, kinds = KINDS, pack }) {
       tick(dt) { pose(P, dt); P.spot = [...X[I.head]]; },
     }); P.set(0, 0, 0, 0); P.born = true; all.push(P); return P;
   }
-  const dragons = D.extras.bones.dragon ? createDragons({ D, w, look }) : { make() { return null; }, update() {}, dispose() {} };
+  const dragons = D.extras.folk.dragon ? createDragons({ D, w, look }) : { make() { return null; }, update() {}, frame() {}, dispose() {} }; // a pack of its own may have no dragon
 
   // ---------------------------------------------------------------- the long braid that carries you
   const braids = new Set();

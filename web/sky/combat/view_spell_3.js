@@ -10,7 +10,7 @@ const PARTS = { 23: ward, 43: drain, 29: gust, 45: fox, 46: heart };
 
 export default { ids: [23, 43, 29, 45, 46], make(kit) {
   const it = {}; for (const id in PARTS) it[id] = PARTS[id](kit); const all = Object.values(it);
-  return { event(ev) { it[ev.skill]?.event(ev); }, step(F, dt) { for (const p of all) p.step(dt); }, clear() { for (const p of all) p.clear(); }, dispose() { for (const p of all) p.dispose?.(); } };
+  return { event(ev) { it[ev.skill]?.event(ev); }, step(F, dt) { for (const id in it) { kit.as(+id); it[id].step(dt); } }, clear() { for (const p of all) p.clear(); }, dispose() { for (const p of all) p.dispose?.(); } };
 } };
 
 // ------------------------------------------------------------ the body. Numbers: see spell_pose.js.
