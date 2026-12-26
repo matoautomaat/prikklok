@@ -145,10 +145,40 @@ function shoulder(F, B, k, s, L) {
   if (k === 'titan') { F.bar([dome(0.35, -PI / 2), dome(0.4, -PI / 2, 0.05), add(dome(0.3, -PI / 2, 0.1), [0, 0.03, 0])], [0.026, 0.019, 0.003], L.edge, w); F.gem(dome(0.75, 0.0, 0.002), 0.018, 0.026, L.gem, w); F.gem(dome(0.75, PI, 0.002), 0.018, 0.026, L.gem, w); }
 }
 
+// ------------------------------------------------------------------ gloves and boots: a cuff round the limb, a plate over hand or foot, one thing of the set
+// top: how the open end of a cuff runs round the limb (leaves, shell, spikes, a point in front)
+const TOP = { 0: i => (i % 2 ? 0.11 : 0), 1: i => (i % 2 ? 0.05 : 0), 2: () => 0, 3: i => (i % 2 ? 0.09 : -0.02), 4: i => (i === 0 ? 0.12 : 0), 5: i => (i % 2 ? 0.07 : 0.02), 6: i => (i === 0 ? 0.13 : i === 1 || i === 7 ? 0.05 : 0) };
+function cuff(F, M, k, w, t0, t1, flare, most, up = 0) {
+  const L = LOOKS[k], n = 8, at = (t, i, up) => { const a = i / n * TAU; return M.on(t, a, min(most, M.thick(clamp(t, 0.05, 0.97), a)) + up); }, row = (t, up, zig = 0) => Array.from({ length: n }, (_, i) => at(t - (zig ? TOP[k](i) : 0), i, up));
+  const A = row(t0, flare, 1), B = row(t0 + 0.07, flare * 0.8), C = row(mix(t0, t1, 0.55), 0.008 + up), D = row(t1 - 0.05, 0.007 + up / 2), E = row(t1, 0.011 + up / 2);
+  F.grid([A, B], L.edge, w, true); F.grid([B, C, D], (i, j) => (k === 3 ? tone((i + j) % 2 ? L.main : L.dark, (i + j) % 2 ? 1 : 1.55) : k === 5 ? tone(j ? L.dark : L.main, j ? 1.25 : 1) : k === 0 || k === 1 ? tone(L.main, i % 2 ? 1 : 0.8) : k === 6 ? tone(j ? L.dark : L.main, j ? 1.25 : 1) : L.main), w, true); F.grid([D, E], L.edge, w, true);
+  const y = unit(sub(B[0], C[0])), f = M.f, q = f[0] * y[0] + f[1] * y[1] + f[2] * y[2], z = unit(add(f, y, -q)); return big => sign(F, k, add(add(C[0], sub(B[0], C[0]), 0.42), z, 0.003), z, y, w, big); // on the cuff itself, however the limb gets thinner
+}
+// the thing of the set, on the front of a cuff: m its middle, z out of it, y toward its open end
+function sign(F, k, m, z, y, w, big = 1) {
+  const L = LOOKS[k], x = unit(cross(y, z));
+  if (k === 0) { F.quad(m, add(add(m, y, 0.03 * big), x, 0.014 * big), add(add(m, y, 0.062 * big), z, 0.008), add(add(m, y, 0.03 * big), x, -0.014 * big), tone(L.main, 1.25), w); return; }
+  if (k === 3) { F.spike(add(m, z, -0.006), add(z, y, 0.7), 0.013 * big, 0.05 * big, tone(L.main, 1.2), w, 3); return; }
+  if (k === 1) { for (let i = 0; i < 4; i++) { const p = q => add(add(add(m, y, cos(q) * 0.03 * big), x, sin(q) * 0.028 * big), z, 0.003), a = -1.2 + i * 0.6; F.tri(add(m, z, 0.006), p(a + 0.6), p(a), tone(L.edge, i % 2 ? 1 : 0.82), w); } return; }
+  if (k === 5) { for (let i = -1; i <= 1; i++) { const d = unit(add(y, x, i * 0.75)), o = unit(cross(d, z)); F.tri(add(add(m, o, 0.009 * big), z, 0.004), add(add(m, o, -0.009 * big), z, 0.004), add(add(m, d, (i ? 0.042 : 0.056) * big), z, 0.012), tone(L.edge, i ? 0.85 : 1), w); } return; }
+  if (k === 4) { for (let i = 0; i < 4; i++) { const a = i * PI / 2, p = (q, l) => add(add(add(m, y, cos(q) * l), x, sin(q) * l), z, 0.003); F.quad(add(m, z, 0.011), p(a + 0.7, 0.01 * big), p(a, 0.03 * big), p(a - 0.7, 0.01 * big), tone(L.edge, i % 2 ? 0.86 : 1), w); } return; }
+  F.gem(add(m, z, 0.002), 0.015 * big, 0.02 * big, k === 2 ? L.gem : L.edge, w, y);
+}
+function glove(F, B, k, s) {
+  const q = s > 0 ? 'l' : 'r', a = B.at('forearm_' + q), b = B.at('hand_' + q), c = B.at('fingers_' + q), out = [s * 0.766, 0.643, 0], L = LOOKS[k], w = [[B.no['forearm_' + q], 1]], h = [[B.no['hand_' + q], 1]], M = B.limb(['forearm_' + q], a, b, out), H = B.limb(['hand_' + q], b, c, out);
+  cuff(F, M, k, w, 0.45, 0.99, 0.016, 0.075)(1);
+  F.grid([0.02, 0.5, 1].map(t => [-1.1, -0.4, 0.4, 1.1].map(an => H.on(t, an, min(0.04, H.thick(t, an, 0.3)) + 0.005))), (i, j) => (j ? tone(L.dark, 1.3) : L.main), h);
+}
+function boot(F, B, k, s) {
+  const q = s > 0 ? 'l' : 'r', a = B.at('shin_' + q), b = B.at('foot_' + q), L = LOOKS[k], w = [[B.no['shin_' + q], 1]], foot = B.no['foot_' + q], toe = B.no['toe_' + q], M = B.limb(['shin_' + q], a, b, [0, 0, 1]), G = B.limb(['foot_' + q, 'toe_' + q], add(b, [0, -0.052, -0.035]), add(B.at('toe_' + q), [s * 0.012, 0.012, 0.072]), [0, 1, 0]);
+  cuff(F, M, k, w, 0.3, 0.97, 0.016, 0.095, 0.007)(1.25);
+  F.grid([0.28, 0.56, 0.76, 0.92].map((t, j) => [-1.75, -0.95, 0, 0.95, 1.75].map(an => G.on(t, an, min(0.075, G.thick(t, an, 0.1)) + (j === 3 ? 0.004 : 0.008)))), (i, j) => (j === 2 ? L.edge : j ? L.main : tone(L.dark, 1.3)), p => [[p[2] > B.at('toe_' + q)[2] ? toe : foot, 1]]);
+}
+
 // ------------------------------------------------------------------ all of it in one shape
 export function build(B, on, { max: most = 2500 } = {}) {
-  const F = forge(), h = styleOf(on.helmet), c = styleOf(on.chest);
-  if (h !== null && h !== 'titan') helmet(F, B, h); if (c !== null) chest(F, B, c);
+  const F = forge(), h = styleOf(on.helmet), c = styleOf(on.chest), g = styleOf(on.gloves), b = styleOf(on.boots);
+  if (h !== null && h !== 'titan') helmet(F, B, h); if (c !== null) chest(F, B, c); for (const s of [1, -1]) { if (g !== null && g !== 'titan') glove(F, B, g, s); if (b !== null && b !== 'titan') boot(F, B, b, s); }
   const n = F.P.length, position = new Float32Array(n * 3), normal = new Float32Array(n * 3), color = new Float32Array(n * 3), skinIndex = new Uint8Array(n * 4), skinWeight = new Float32Array(n * 4), at = new Map(), face = [];
   for (let i = 0; i < n; i += 3) { const v = cross(sub(F.P[i + 1], F.P[i]), sub(F.P[i + 2], F.P[i])); face.push(v); for (let j = 0; j < 3; j++) { const p = F.P[i + j], k = p.map(x => round(x * 5000)).join(); (at.get(k) || at.set(k, []).get(k)).push(i / 3); } }
   const dir = face.map(unit);
