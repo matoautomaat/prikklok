@@ -12,6 +12,7 @@ import { WAND } from './rt_wand.js';
 import { broad } from './rt_broad.js';
 import { answer } from './rt_added.js'; // BAG
 import { refusedTwo } from './rt_does_two.js'; // SPELLS-TWO
+import { foresee, end } from './rt_finale.js'; // FINALE
 export * from '../echo/rules/spells.js';
 
 const BODY = .35, BIG = .95; // floor there must be behind a body; how much wider a boss is
@@ -124,8 +125,10 @@ export function openSpell(F, id, aim) {
   if (id === 45) a.at = more.at = beside(F, aim + 1.1, 1.2);
   if (id === 46) { a.need = needs(F, a.target); more.time = a.need * DT; more.targets = [a.target.id]; }
   tell(F, id, 'wind', p, more);
+  foresee(F, a, s, within); // FINALE
   return a;
 }
+export const finish = F => end(F, works); // FINALE: the first thing of the step after its film
 // It really works from here on: one use is gone, and it counts for your rank.
 function works(F, a) {
   a.paid = true; a.pulses++;
