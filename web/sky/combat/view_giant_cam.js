@@ -39,7 +39,7 @@ export function cutDepth(body, camera, me, on) {
   order.sort((a, b) => a - b); return order[order.length - 1 - Math.floor(FULL.most * N)] + .5;
 }
 // how far beside the line to the giant it may stand (radians), and what it costs: no room behind it, the giant at the edge, being aside at all
-export const COVER = { price: 1, spin: 2.7 /* rad/s: it ran past you, and the lens comes after it */, slow: 2.5, rest: 1.4, much: 1.7 }; // its body before you: what that costs, and how soon it counts (a claw that passes by does not turn the lens). rest: so long it keeps a side it has chosen, unless another one is so much better
+export const COVER = { price: 1, spin: 2.7, calm: 1.7 /* rad/s the lens turns at the most: it ran past you and strikes; nobody strikes */, slow: 2.5, rest: 1.4, much: 1.7 }; // its body before you: what that costs, and how soon it counts (a claw that passes by does not turn the lens). rest: so long it keeps a side it has chosen, unless another one is so much better
 export const ASIDE = { at: [0, .35, -.35, .7, -.7, 1.05, -1.05, 1.4, -1.4, 1.75, -1.75, 2.1, -2.1, 2.45, -2.45], room: 5, body: 3.6, edge: 5, wide: 16, turn: .22, better: .3, slide: 3.2, speed: 2.2, haste: 4.6 };
 export const LOW = .84; // lower than this in the picture your feet never come, whatever a blow, a step or a rock did to the lens
 export function giantLens(camera, cam) {
