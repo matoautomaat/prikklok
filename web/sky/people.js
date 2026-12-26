@@ -188,7 +188,7 @@ export async function createPeople(scene, look) {
 
   // everybody has their own window on the sheet of faces; it is one picture for the graphics chip
   function faceOf(who) { const t = free[who].pop() || base[who].clone(); t.repeat.set(0.25, 0.5); t.offset.set(0, 0); t.needsUpdate = t.version === 0; return t; }
-  const worn = createWear(look, { info, geo }); let mine = null, making = null; const need = L => (!L.own || mine?.ready() ? null : (making ||= import('./own/figure.js').then(m => { mine ||= m.createOwn(look, { info, geo, unpack }); }).catch(e => { making = null; console.warn('sky: no hero of your own', e?.message || e); })).then(() => mine?.need(L)));
+  const worn = createWear(look, { info, geo }); let armour = null, mine = null, making = null; const need = L => (!L.own || mine?.ready() ? null : (making ||= import('./own/figure.js').then(m => { mine ||= m.createOwn(look, { info, geo, unpack }); }).catch(e => { making = null; console.warn('sky: no hero of your own', e?.message || e); })).then(() => mine?.need(L)));
   const sight = who => ({ skEye: { value: EYE[who] }, skEyes: { value: new THREE.Vector4(...EYES[who]) }, skMouth: { value: EYES[who][4] }, skCell: { value: new THREE.Vector4(0, 0, 0, 0) }, skLook: { value: new THREE.Vector2() } });
   const setFace = (c, k, m = k) => { if (c.cell === k && c.lips === m) return; c.cell = k; c.lips = m; c.face.offset.set((k & 3) * 0.25, k > 3 ? 0.5 : 0); c.sight.skCell.value.set(k & 3, k >> 2, ((m & 3) - (k & 3)) * 0.25, ((m >> 2) - (k >> 2)) * 0.5); };
 
@@ -336,7 +336,7 @@ export async function createPeople(scene, look) {
   // ---------------------------------------------------------------- the contract
   function make(id, l = {}, { label = null, me = false } = {}) {
     remove(id);
-    const c = { id, me, root: new THREE.Group(), tilt: new THREE.Group(), look: null, isFar: false, clip: null, fade: 0.2, squash: 0, squashV: 0, label: null, blink: 2, eyes: 0, lid2: 0, gaze: { x: 0, y: 0, wx: 0, wy: 0, t: 1 }, seed: 7 + list.size * 911, gone: false, mist: id === 'ghost' }; // 'ghost': your best run, drawn thin (main.js fades it); the light shape is enough
+    const c = { id, me, root: new THREE.Group(), tilt: new THREE.Group(), look: null, isFar: false, clip: null, fade: 0.2, squash: 0, squashV: 0, label: null, blink: 2, eyes: 0, lid2: 0, gaze: { x: 0, y: 0, wx: 0, wy: 0, t: 1 }, seed: 7 + list.size * 911, gone: false, mist: id === 'ghost', frame: () => ({ bones: info[c.who].bones, eye: c.sight.skEye.value, paint: armour ||= look.toon({ kind: 'metal', vertexColors: true, side: THREE.DoubleSide, rim: 0.8 }), outline: look.outline, waiting: () => !!look.isWaiting?.(c.root), far: () => worn.far(c) }), helmet: f => worn.helmet(c, f) }; // 'ghost': your best run, drawn thin (main.js fades it); the light shape is enough
     c.root.userData.first = !!c.me; c.root.add(c.tilt); scene.add(c.root); dress(c, l); // first: look.js makes the paint of this one before any other
     if (label) { c.label = nameTag(label); c.root.add(c.label); }
     list.set(id, c); return c;

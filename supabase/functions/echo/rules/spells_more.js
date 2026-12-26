@@ -1,6 +1,6 @@
 // The numbers and words of the spells that came later, all in this one file: it comes with the first picture, so keep it small.
 // How: docs/spells/NEW-SPELL.md.
-// gear: 'shield' (only with a shield) or 'close' (only with a weapon you hit with yourself) · around: a circle with you in the middle ·
+// gear: 'close' (only with a weapon you hit with yourself) · around: a circle with you in the middle ·
 // whole: once paid nothing breaks it off and nothing hurts you, up to tick `free` (combat/spell_scene.js).
 export const MORE = [
   // 47 to 54: combat/rt_does_two.js
@@ -17,9 +17,9 @@ export const MORE = [
     ranks: [['8 m, 4 animals', '8 米，4 只'], ['9 m, 5 animals', '9 米，5 只'], ['10 m, 6 animals', '10 米，6 只'], ['11 m, 8 animals', '11 米，8 只']],
     numbers: { wind: 8, busy: 234, free: 172, breaks: 0, whole: true, around: true, reach: [8, 9, 10, 11], rush: 50, strokes: 8, each: 8, still: 14, power: [15.5, 16.2, 17, 18], last: [44, 48, 52, 58], targets: [4, 5, 6, 8] } },
   { id: 50, class: 'basic', opens: 4, element: 'physical', name: ['Returning Shield', '回旋盾'],
-    text: ['Only with a shield. Throw it flat; it comes back to your hand.', '需要盾牌：平掷而出，再飞回你手中。'],
+    text: ['Throw a shield flat; it comes back to your hand.', '平掷一面盾牌，再飞回你手中。'],
     ranks: [['hits 1 animal', '击中 1 只'], ['bounces to a second', '弹向第 2 只'], ['bounces to a third', '弹向第 3 只'], ['bounces to a fourth', '弹向第 4 只']],
-    numbers: { gear: 'shield', wind: 14, busy: 26, breaks: 0, reach: 10, speed: 17, jump: 5, power: [42, 42, 43, 44], targets: [1, 2, 3, 4], others: .8 } },
+    numbers: { wind: 14, busy: 26, breaks: 0, reach: 10, speed: 17, jump: 5, power: [42, 42, 43, 44], targets: [1, 2, 3, 4], others: .8 } },
   { id: 51, class: 'basic', opens: 4, element: 'wind', name: ['Whirl', '旋身斩'],
     text: ['Only with a close weapon. Spin while you walk and end with a low cut.', '需要近战武器：边走边旋转，以低斩收尾。'],
     ranks: [['2.6 m around, 4 animals', '2.6 米，4 只'], ['2.8 m, 5 animals', '2.8 米，5 只'], ['3 m, 6 animals', '3 米，6 只'], ['3.3 m, 8 animals', '3.3 米，8 只']],
@@ -37,13 +37,21 @@ export const MORE = [
     ranks: [['2.6 m wide, 3 animals', '2.6 米，3 只'], ['2.9 m, 4 animals', '2.9 米，4 只'], ['3.2 m, 5 animals', '3.2 米，5 只'], ['3.6 m, 6 animals', '3.6 米，6 只']],
     numbers: { wind: 30, busy: 70, breaks: .1, reach: [8, 9, 10, 11], run: 26, blast: [2.6, 2.9, 3.2, 3.6], power: [70, 73, 76, 80], targets: [3, 4, 5, 6], others: .75, down: .9 } },
   { id: 55, class: 'ultimate', opens: 6, element: 'light', name: ['Mirror Self', '镜中我'], // combat/rt_does_mirror.js
-    text: ['Ultimate. Your reflection steps out of a mirror and fights beside you. It repeats your spells at half strength, never an ultimate, until its light is spent.', '终极：镜中的你走出来并肩作战，以一半威力重复你的法术，但不会重复终极技，直到光芒耗尽。'],
-    ranks: [['12 s', '12 秒'], ['14 s', '14 秒'], ['16 s', '16 秒'], ['18 s', '18 秒']],
-    numbers: { wind: 20, busy: 34, breaks: 0, lasts: [720, 840, 960, 1080], every: 44, share: .3, light: [210, 222, 236, 250] } },
+    text: ['Ultimate. Somebody who looks exactly like you steps out of a mirror and fights beside you. The copy repeats your spells at half strength, never an ultimate, until its light is spent.', '终极：一个和你一模一样的分身走出镜子，与你并肩作战，以一半威力重复你的法术，但不会重复终极技，直到光芒耗尽。'],
+    ranks: [['17 s', '17 秒'], ['20 s', '20 秒'], ['23 s', '23 秒'], ['26 s', '26 秒']],
+    numbers: { need: 66, wind: 20, busy: 34, breaks: 0, lasts: [1020, 1200, 1380, 1560], every: 44, share: .3, light: [330, 350, 372, 394] } },
   { id: 56, class: 'medium', opens: 5, element: 'gravity', name: ['Skyhold', '悬空咒'], // combat/rt_does_sky.js, rt_aloft.js
     text: ['Up to two animals hang in the air, cannot act and take harder hits. Fire, ice and lightning do something extra to them. Heavy ones and giants are only shaken.', '让最多两只动物悬在空中，无法行动，受到的伤害更高。火、冰、雷法术会触发额外效果。沉重的动物和巨兽只会被短暂掀起。'],
     ranks: [['3.5 s, 25% harder', '3.5 秒，伤害 +25%'], ['3.8 s, 28%', '3.8 秒，+28%'], ['4.1 s, 31%', '4.1 秒，+31%'], ['4.5 s, 35%', '4.5 秒，+35%']],
     numbers: { wind: 18, busy: 24, breaks: 0, around: true, reach: 9, lasts: [210, 228, 246, 270], harder: [1.25, 1.28, 1.31, 1.35], power: [18, 19, 20, 22], targets: 2 } },
+  { id: 57, class: 'ultimate', opens: 7, element: 'shadow', name: ['Hound of the Deep', '深渊之犬'], // combat/rt_does_hound.js
+    text: ['Ultimate. A short dance, a stamp, and a giant hound of lava breaks through the floor beside you. One beam sweeps over everyone before it, then the deep takes it back.', '终极：一段短舞，一记顿足，熔岩巨犬自你身旁破土而出，一道光束横扫前方敌人，随后重归深渊。'],
+    ranks: [['11 m, 4 animals', '11 米，4 只'], ['12 m, 5 animals', '12 米，5 只'], ['13 m, 7 animals', '13 米，7 只'], ['14 m, 9 animals', '14 米，9 只']],
+    numbers: { wind: 8, busy: 104, free: 84, breaks: 0, whole: true, around: true, reach: [11, 12, 13, 14], stamp: 42, crack: 72, paw: 84, second: 96, up: 108, breath: 138, beam: 168, over: 222, look: 228, sink: 240, gone: 276, slam: [11, 11.7, 12.4, 13.2], power: [40, 42.4, 45, 48], burn: [5.8, 6.1, 6.5, 7], burns: 4, every: 20, targets: [4, 5, 7, 9] } },
+  { id: 58, class: 'ultimate', opens: 9, element: 'lightning', name: ['Thunder Wyrm', '天雷龙'], // combat/rt_does_thunder.js
+    text: ['Ultimate. A hand sign turns the sky black and wakes a storm dragon above you. Bring your arm down and it strikes everyone at once.', '终极：结印之后，天色骤黑，雷龙在云中睁眼。挥臂落下，天雷同时劈中所有敌人。'],
+    ranks: [['12 m around, 10 animals', '12 米，10 只'], ['13 m, 12 animals', '13 米，12 只'], ['14 m, 14 animals', '14 米，14 只'], ['15 m, 16 animals', '15 米，16 只']],
+    numbers: { wind: 8, busy: 288, free: 182, breaks: 0, whole: true, around: true, reach: [12, 13, 14, 15], quiet: 156, strike: 177, stun: .9, every: 14, beats: 3, after: [7, 7.4, 7.8, 8.3], power: [166, 176, 187, 199], targets: [10, 12, 14, 16] } },
   { id: 59, class: 'ultimate', opens: 7, element: 'physical', name: ['Iron Courier', '铁甲快递'], // combat/rt_does_courier.js
     text: ['Ultimate. You whistle and an old delivery truck races in, stands up as a lion of iron and fights beside you with its cannon.', '终极：一声口哨，老旧的送货车疾驰而来，变身为钢铁狮卫，用巨炮与你并肩作战。'],
     ranks: [['12 s, 2.5 m blast', '12 秒，爆炸 2.5 米'], ['13.5 s, 2.6 m', '13.5 秒，2.6 米'], ['15 s, 2.7 m', '15 秒，2.7 米'], ['16.5 s, 2.8 m', '16.5 秒，2.8 米']],

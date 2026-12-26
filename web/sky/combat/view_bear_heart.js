@@ -23,7 +23,7 @@ export default { ids: [40], make(kit) {
     step(F, dt, H) {
       if (!bear && !F.stats?.skills?.includes(40)) return; bear ||= createSpirit(kit.scene, { low: kit.low }); // look.js makes its paint ready while the fight begins
       const p = kit.p, r = H.rage, act = H.action, wind = act?.skill === 40 && act.t < act.contact ? smooth(act.t / act.contact) : 0, T = kit.age, seen = !!r && kit.hidden <= 0; roar = r ? max(0, roar - dt) : 0; ring += dt; gone += dt; if (was && !r && gone > 1) gone = 0; was = !!r;
-      bear.step(dt, p, { on: seen, act, big: F.primary?.boss ? .92 : 1, roar: smooth(roar / .3) * smooth((ROAR - roar) / .12) });
+      bear.colour(kit.ramp); bear.step(dt, p, { on: seen, act, big: F.primary?.boss ? .92 : 1, roar: smooth(roar / .3) * smooth((ROAR - roar) / .12) });
       const e = F.target; if (e && e.hp > 0) { shown.x = e.x; shown.y = (e.y || 0) + (e.lift || 0); shown.z = e.z; shown.tall = kit.tall(e); shown.broad = kit.broad(e); } bear.look(kit.camera, e ? shown : null, r && r.until - F.t < 1.2 ? .62 + .38 * sin(T * 13) : 1); // it flickers when it is nearly over
       if (wind) { kit.bone(a, 'chest'); style(GOLD, PALE, .9 * wind, .6).board('glow', a, .5 + .7 * wind); for (let i = 0; i < 6; i++) { const h = i / 6 * TAU + T * 3, l = 1.5 * (1 - wind) + .25; b.copy(a).addScaledVector(kit.right, sin(h) * l).addScaledVector(kit.up, cos(h) * l); style(EMBER, PALE, wind, .5).beam('streak', a, b, .12, .02); } kit.light(GOLD, .8 * wind, a); }
       if (r && kit.hidden <= 0) { const k = min(1, (r.until - F.t) * 2), y = kit.ground(p.x, p.z, p.y); style(EMBER, GOLD, .42 * k, .45).flat('glow', p.x, y, p.z, 1.15); kit.light(0xffa040, .55 * k, a.set(p.x + kit.back.x, p.y + 2.4, p.z + kit.back.z)); }

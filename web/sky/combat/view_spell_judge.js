@@ -2,6 +2,7 @@
 // still, point down, above everybody they have chosen, under one great seal. A breath of silence. Then they all fall in one beat: a pillar of light,
 // a ring over the ground, cracks full of light, and what is left goes up slowly in small pieces. The swords stand behind who they hit, seen from
 // the lens: you keep seeing the animal. All moments are those of rt_spells.js (`pulse`: who, `peak`: the blow).
+import { paint } from './own_paint.js';
 import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
 import { clamp, mix, noise, smooth } from './spell_kit.js';
 import { createAir, warned } from './spell_sky.js';
@@ -45,7 +46,7 @@ function swordShape() {
 export default kit => {
   const V = kit.V, a = V(), b = V(), c = V(), d = V(), at = V(), tmp = V(), air = createAir(kit), MOST = 20;
   const geo = swordShape(), light = new T.InstancedBufferAttribute(new Float32Array(MOST * 3), 3).setUsage(T.DynamicDrawUsage); geo.setAttribute('light', light);
-  const mat = new T.ShaderMaterial({ vertexShader, fragmentShader, transparent: true, depthWrite: false, side: T.DoubleSide }), mesh = new T.InstancedMesh(geo, mat, MOST); mesh.name = 'spell-swords'; mesh.count = 0; mesh.visible = false; mesh.frustumCulled = false; mesh.renderOrder = 40; /* after the marks: they do not write how deep they are, so the dark air would lie over them */ mesh.userData.first = true; kit.scene.add(mesh);
+  const mat = new T.ShaderMaterial({ vertexShader, fragmentShader, transparent: true, depthWrite: false, side: T.DoubleSide }), own = paint(mat), mesh = new T.InstancedMesh(geo, mat, MOST); mesh.name = 'spell-swords'; mesh.count = 0; mesh.visible = false; mesh.frustumCulled = false; mesh.renderOrder = 40; /* after the marks: they do not write how deep they are, so the dark air would lie over them */ mesh.userData.first = true; kit.scene.add(mesh);
   const M = new T.Matrix4(), Q = new T.Quaternion(), R = new T.Quaternion(), S = V(), X = V(), Y = V(), Z = V(); let n = 0, warm = 0, calm = 1, cast = null; const marks = [];
   // p: where the point is. up: from the point to the pommel. flat: the side that shows.
   const sword = (p, up, face, l, k, form = 1, white = 0) => { if (n >= MOST || k < .01) return; Y.copy(up).normalize(); X.crossVectors(Y, face).normalize(); Z.crossVectors(X, Y); M.makeBasis(X, Y, Z); Q.setFromRotationMatrix(M); M.compose(p, Q, S.set(l * 1.25, l, l * 1.25)); mesh.setMatrixAt(n, M); light.setXYZ(n++, k, form, white); };
@@ -118,7 +119,7 @@ export default kit => {
         if (o.on) { court(o, o.mine, o.out); if (!held && !o.hit) above(o, o.t); if (!held && !o.hit) { const g = min(1, o.t / .4) * o.r; kit.style(GOLD, PALE, .7 * (1 - smooth((o.t - .5) / .25)), .45).hoop('line', o.x, o.y, o.z, max(.05, g - .07), g + .07, { times: 1, fine: .8 }); } } // how far it reaches
       }
       for (let i = marks.length; i--;) { const o = marks[i]; o.t += dt; if (o.t > 1.75) marks.splice(i, 1); else mark(o); }
-      mesh.count = n; mesh.visible = n > 0; if (n) mesh.instanceMatrix.needsUpdate = light.needsUpdate = true; else if (warm < 40 && F.stats.skills?.includes(37)) { warm++; M.makeScale(0, 0, 0); mesh.setMatrixAt(0, M); mesh.count = 1; mesh.visible = true; } // its paint is made ready before you use it
+      own.set(kit.ramp); mesh.count = n; mesh.visible = n > 0; if (n) mesh.instanceMatrix.needsUpdate = light.needsUpdate = true; else if (warm < 40 && F.stats.skills?.includes(37)) { warm++; M.makeScale(0, 0, 0); mesh.setMatrixAt(0, M); mesh.count = 1; mesh.visible = true; } // its paint is made ready before you use it
     },
     clear() { cast = null; marks.length = 0; mesh.visible = false; mesh.count = 0; },
     dispose() { mesh.removeFromParent(); geo.dispose(); mat.dispose(); mesh.dispose(); },

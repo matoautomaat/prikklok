@@ -4,6 +4,8 @@ import { SPELLS, classOf, needOf, storeOf } from '../echo/rules/spells.js';
 import { SKILLS } from './rt_skills.js';
 import { TIMING } from './rt_hero.js';
 import { glyph, skillArt, toneOf } from './glyph.js';
+import { hueOf } from './own_colour.js';
+import { frameArt, classSign } from './class_art.js'; // BAG
 
 export const FOLD = 90; // ticks after the last foe before the spells go back into the weapon
 const PLACES = ['left', 'up', 'right'];
@@ -48,7 +50,7 @@ export function createDiamond({ root, parent = root, word, zh = false, settings 
   const box = document.createElement('div');
   const ring = '<svg class="rt-ring" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29.500" pathLength="100"/></svg>';
   box.className = 'rt-diamond';
-  box.innerHTML = PLACES.map((p, i) => `<button type="button" data-rt-key="skill${i}" class="rt-spell is-${p}"><span class="rt-dull"></span><span class="rt-lit"></span>${ring}<i></i><em></em><b class="rt-n"></b><kbd></kbd></button>`).join('')
+  box.innerHTML = PLACES.map((p, i) => `<button type="button" data-rt-key="skill${i}" class="rt-spell is-${p}"><span class="rt-dull"></span><span class="rt-lit"></span>${ring}<i></i><em></em><b class="rt-n"></b><s class="rt-class"></s><kbd></kbd></button>`).join('')
     + `<button type="button" data-rt-key="dodge" class="rt-dodge" aria-label="${word('Dodge', '闪避')}">${glyph('dodge', '#9fe6d2')}${ring}<kbd></kbd></button>`
     + `<button type="button" data-rt-key="attack" class="rt-weapon" aria-label="${word('Attack', '攻击')}">${glyph('blade')}<kbd></kbd></button>`;
   parent.append(box);
@@ -66,12 +68,14 @@ export function createDiamond({ root, parent = root, word, zh = false, settings 
     hand = now; box.classList.toggle('has-keys', now !== 't');
     ['attack', 'skill0', 'skill1', 'skill2', 'dodge'].forEach((k, i) => { tags[i].textContent = now === 't' ? '' : pad ? PADS[settings.pad[k]] || '' : ['J', '1', '2', '3', '⇧'][i]; });
   }
+  let held = 'sword'; const hold = (kind = 'sword') => { if (kind === held) return; held = kind; weapon.dataset.kind = kind; weapon.querySelector('.rt-art').outerHTML = glyph(kind); }; // the button shows what you hold
   function begin(F) {
+    hold(F.stats.family);
     calm = 0; ids = F.stats.skills.slice(0, 3);
     spells.forEach((b, i) => {
-      const s = SKILLS[ids[i]], art = s ? skillArt(s) : ''; last[i] = {};
+      const s = SKILLS[ids[i]], art = s ? skillArt(s, F.stats.who) : '', glow = s && hueOf(F.stats.who, ids[i]); last[i] = {};
       b.hidden = !s; if (!s) return;
-      b.children[0].innerHTML = b.children[1].innerHTML = art; b.dataset.element = toneOf(s); b.dataset.class = classOf(ids[i]);
+      b.children[0].innerHTML = b.children[1].innerHTML = art; b.dataset.element = toneOf(s); if (glow) b.style.setProperty('--glow', glow); else b.style.removeProperty('--glow'); b.dataset.class = classOf(ids[i]); b.querySelector('.rt-class').innerHTML = frameArt(classOf(ids[i])) + classSign(classOf(ids[i])); // BAG: the frame and sign of its class, as on the page of your skills
       b.setAttribute('aria-label', (zh ? s.zh : s.name));
       b.className = 'rt-spell is-' + PLACES[i];
     });
@@ -106,7 +110,7 @@ export function createDiamond({ root, parent = root, word, zh = false, settings 
     box.classList.toggle('is-open', calm < FOLD);
   }
   return {
-    el: box, size, begin, update, shake: i => shake(spells[i]),
+    el: box, size, begin, hold, update, shake: i => shake(spells[i]),
     // on: the open field; calm: nothing to fight here, or something peaceful to do and no wild animal within your blow
     rest(on, calmNow = false, pauseNow = 0) { const foe = on && !calmNow; box.classList.remove('is-open'); box.classList.toggle('is-ready', foe); root.classList.toggle('rt-foe', foe); if (foe) rests(pauseNow); },
     end() { box.classList.remove('is-open'); },

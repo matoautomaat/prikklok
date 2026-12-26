@@ -1,3 +1,4 @@
+import { ACTS } from '../../web/sky/combat/rt_peril.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createStore } from '../../web/sky/echo/store.js';
@@ -45,7 +46,7 @@ async function account(simulation = engine) {
   const store = {
     state: emptyState(), roll: .1, db,
     async do(action, args = {}) {
-      t += action === 'huntEnd' ? 121000 : 100;
+      t += action === 'huntEnd' ? store.long ? 181000 : 121000 : 100;
       const body = JSON.parse(JSON.stringify({ rid: 'game-' + (++serial), ...args }));
       store.request = body;
       const out = await core.run({ staff: 'me', action, args: body, now: t, roll: store.roll });
@@ -321,7 +322,7 @@ test('a retreat returns the visitor safely and a new phone still sees the same t
 });
 
 function fightBoss(duel) {
-  for (let i = 1; i < 7100 && !duel.F.result; i++) {
+  for (let i = 1; i < 10700 && !duel.F.result; i++) {
     const { player, primary, warnings, hero } = duel.F;
     const dodge = !hero.dodgeCd && warnings.some(s => s.progress > .89 && !s.started);
     const toward = Math.atan2(primary.x - player.x, primary.z - player.z);
@@ -351,13 +352,14 @@ test('Raijin is beaten, never caught, and can be challenged again', async () => 
 test('all seven bosses on their own maps award the correct equipment and unlock the Sovereign only after the quest', async () => {
   const P = peak(); P.late();
   for (const [map, land] of [[C, 'isles'], [P, 'peak']]) {
-    const s = await account();
+    const s = await account(); s.long = true; // three minutes
     for (const choice of [{ equip: 'offhand0' }, { equip: 'bow0' }, { load: 1 }, { spec: 5 }]) await s.do('hero', choice);
     const challengers = land === 'peak' ? map.guards.filter(g => g.giant) : ['raijin', 'sovereign'].map(id => ({ x: 54, y: 2.4, z: -20, yaw: 0, id }));
     const battle = e => beginCombat(s, { C: map, land, player: avatar(e), enemies: [{ ...e, boss: e.id }] });
     if (land === 'isles') await assert.rejects(battle(challengers[1]), code('locked'));
     for (const g of challengers) {
       if (land === 'peak') await s.do('lair', { id: g.id });
+      if (ACTS[g.id]) await s.db.tx('me', async q => { const o = await q.player(); o.hero.level = Math.max(o.hero.level, 40); await q.savePlayer(o); }); // PERIL: this program is no match for three acts at a low level (the owner's wish, 26-12-2026)
       const duel = await battle(g);
       assert.ok(!duel.F.primary.capturable && !duel.F.nonlethal);
       fightBoss(duel);

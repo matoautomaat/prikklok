@@ -24,15 +24,17 @@ import sky from '../../web/sky/combat/view_more_sky.js';
 import s10 from '../../web/sky/combat/sound_more_sky.js';
 import s9 from '../../web/sky/combat/sound_more_mirror.js';
 import s6 from '../../web/sky/combat/sound_more_great.js';
+import thunder from '../../web/sky/combat/view_more_thunder.js';
 import river from '../../web/sky/combat/view_river.js';
 import s8 from '../../web/sky/combat/sound_river.js';
 import courier from '../../web/sky/combat/view_more_courier.js';
 import s11 from '../../web/sky/combat/sound_more_courier.js';
+import hound from '../../web/sky/combat/view_more_hound.js';
 import { POSE, LASTING } from '../../web/sky/combat/spell_pose.js';
 
-const LIST = [1, 8, 9, 15, 16, 19, 20, 21, 23, 25, 28, 29, 33, 37, 38, 39, 40, 41, 42, 43, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 59];
+const LIST = [1, 8, 9, 15, 16, 19, 20, 21, 23, 25, 28, 29, 33, 37, 38, 39, 40, 41, 42, 43, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59];
 test('each of the spells has a picture (some a second one), a sound and a movement of the body', () => {
-  assert.deepEqual([...new Set([one, two, three, four, great, five, air, first, heart, ride, river, mirror, sky, courier].flatMap(s => s.ids))].sort((a, b) => a - b), LIST);
+  assert.deepEqual([...new Set([one, two, three, four, great, five, air, first, heart, ride, river, mirror, sky, hound, thunder, courier].flatMap(s => s.ids))].sort((a, b) => a - b), LIST);
   assert.equal(OWN.size, LIST.length);
   const bare = []; for (const id of LIST) { assert.ok(HEARD.has(id) || id === 1, 'sound ' + id); if (!POSE[id]) bare.push(id); }
   assert.ok(bare.length <= LASTING.length, 'no movement: ' + bare);
