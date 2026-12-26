@@ -513,7 +513,7 @@ export function createHunt(context) {
     }
   }
   // The fallen are gone from the list after a second: their bodies finish the fall by themselves and go back.
-  function away() {
+  function sweepFallen() {
     for (const [id, B] of models) if (!F.enemies.some(e => e.id === id)) { models.delete(id); prev.delete(id); owned.delete(B); if (!view.keep(B, () => beasts.free(B))) beasts.free(B); }
   }
   function restore() {
@@ -643,7 +643,7 @@ export function createHunt(context) {
       const near = yard?.near(p, DRAW[options.stats.family] || WEAPON) || lair?.hand() || beside.hit(blow()) || /* GIANT, TOGETHER */ cursor && (cursor.boss || distance(p, cursor.b) < reach(cursor)); hud.explore(!blocked(), near ? cursor || near : null, !(armed.on || cursor || near) || !cursor && !near && root.classList.contains('has-act'), rolled / TIMING.dodgeCd); controller.idle();
     }
     if (F) {
-      if (F.horde) away(); // WICKS
+      if (F.horde) sweepFallen(); // WICKS
       for (const e of F.enemies) {
         if (e.dummy) { models.get(e.id)?.rise?.(e.lift || 0); continue; } // SPELLS-TWO: a straw figure in the air
         const B = models.get(e.id) || createBody(e), b = prev.get(e.id) || e;

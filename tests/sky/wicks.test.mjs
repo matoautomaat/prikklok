@@ -50,3 +50,8 @@ test('every door has a word, and every card a picture of the game', async () => 
   for (const k of ['sword', 'coat', 'skull', 'drop', 'book', 'flame', 'bell', 'down']) assert.equal(WORDS['wk.door.' + k].length, 2);
   for (const c of [...Object.keys(CAST).map(id => ({ kind: 'spell', id: +id })), ...Object.keys(GIFTS).map(id => ({ kind: 'gift', id })), ...Object.entries(TABLE).flatMap(([kind, l]) => Object.keys(l).map(id => ({ kind, id, q: 1 })))]) assert.match(artOf(c), /^<svg/, c.id);
 });
+test('new demons come from their own stage on; the second boss is Pale Vesper, the fifth Old Knell again', () => {
+  const FROM = { wickwarden: 2, wicktwin: 3, wickkite: 3 }, first = {}, boss = {};
+  for (let seed = 1; seed < 60; seed++) for (let stage = 1; stage < 6; stage++) for (let hall = 1; hall < 5; hall++) { const H = hallOf({ ...newRun(seed), stage, hall }); if (H.boss) boss[stage] = H.boss.id; for (const w of H.waves) for (const [id] of w.kinds) if (FROM[id]) first[id] = Math.min(first[id] || 9, stage); }
+  assert.deepEqual(first, FROM); assert.deepEqual(boss, { 1: 'knell', 2: 'vesper', 3: 'ozmarel', 4: 'vhorrak', 5: 'knell' });
+});
