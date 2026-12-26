@@ -63,12 +63,12 @@ export function createFinale({ root, w, C, zh = false, audio, floor, beast, cam,
   function stage(def, o) { // o: { me: { root, bones, skeleton, away }, p, e, B, yaw, late, F }
     const kit = createKit({ scene: w.scene, camera: w.camera, you: o.me, beast: at_, floor, cam, input }), mesh = w.scene.children.findLast(m => m.name === 'spell-marks'); mesh.layers.enable(LAYER); mesh.renderOrder = 9; kit.warm(); kit.F = o.F; kit.H = o.F?.hero; kit.p = o.p; kit.stats = o.stats; kit.age = 0; kit.events = [];
     const group = new T.Group(); space.add(group); const S = {
-      def, kit, brush: mesh, space: group, late: !!o.late, long: def.long, t: 0, was: 0, low: false, reduced: false, dist: 5, sideways: 1, speed: 1, rock: 0, veil: [0, 0], w,
+      def, kit, brush: mesh, space: group, late: !!o.late, long: def.long, t: 0, was: 0, low: false, reduced: false, dist: 5, sideways: 1, speed: 1, rock: 0, veil: [0, 0], w, C,
       at: s => S.was < s && S.t >= s, lin: (a, b) => clamp((S.t - a) / (b - a || 1)), span: (a, b) => smooth((S.t - a) / (b - a || 1)),
       dark(k, hot = 0) { S.veil[0] = max(S.veil[0], k); S.veil[1] = max(S.veil[1], hot); }, flash(k, colour = '#fff') { S.white = max(S.white || 0, k * (S.reduced ? .35 : 1)); white.style.background = typeof colour === 'number' ? '#' + colour.toString(16).padStart(6, '0') : colour; }, shake(m) { S.rock = max(S.rock, m); }, slow(k) { S.speed = k; },
       me: { p: o.p, yaw: o.yaw, bones: o.me.bones, hand: (out, l = 'l') => kit.palm(out, l), chest: out => kit.chest(out, null) },
       wind(x, y, z, k = 1) { const h = o.me.whip ||= { x: 0, y: 0, z: 0, k: 0 }; const X = cos(o.yaw) * S.sideways, Z = -sin(o.yaw) * S.sideways; h.x = X * x + sin(o.yaw) * z; h.z = Z * x + cos(o.yaw) * z; h.y = y; h.k = max(h.k, k); },
-      foe: { e: o.e, p: V().set(o.e.x, o.e.y, o.e.z), tall: 5, k: 1, now: 'stand', back: 0, chest(out) { const B = at_(o.e); kit.chest(out, o.e); if (!B?.body) out.set(o.e.x, o.e.y + S.foe.tall * .55, o.e.z); return out; }, mood(m) { S.foe.now = m; }, push(m) { S.foe.back = m; }, tint(c, k) { kit.tint(o.e, c, min(1, k)); } },
+      foe: { e: o.e, p: V().set(o.e.x, o.e.y, o.e.z), tall: 5, k: 1, now: 'stand', back: 0, chest(out) { const B = at_(o.e); kit.chest(out, o.e); if (!B?.body) out.set(o.e.x, o.e.y + S.foe.tall * .55, o.e.z); const f = S.foe.moved || 0; out.x += sin(S.me.yaw) * f; out.z += cos(S.me.yaw) * f; /* where push() has him by now */ return out; }, mood(m) { S.foe.now = m; }, push(m) { S.foe.back = m; }, tint(c, k) { kit.tint(o.e, c, min(1, k)); } },
       ground: (x, z) => { const y = floor(x, z, o.p.y + 1); return Number.isFinite(y) && abs(y - o.p.y) < 6 ? y : o.p.y; },
       to(on, x, y, z, out = V()) {
         if (on === 'space') return out.set(x, y, z).add(space.position); const fx = sin(o.yaw), fz = cos(o.yaw), s = S.sideways, rx = fz * s, rz = -fx * s;
@@ -121,7 +121,7 @@ export function createFinale({ root, w, C, zh = false, audio, floor, beast, cam,
     // once a picture, after the bodies have their place. hold: the pause menu is open
     frame(hold = false) {
       if (!going) return; const g = going, S = g.S, at = performance.now(), dt = hold ? 0 : min(1, max(0, (at - g.clock) / 1000)); g.clock = at; g.real += dt; if (g.real > SKIP) box.classList.add('may');
-      S.low = w.tier === 'low' || settings.particles === 'low'; S.reduced = !!settings.reduced; S.was = S.t; S.t += dt * S.speed + g.ahead; g.ahead = 0; S.speed = 1; S.white = (S.white || 0) * Math.exp(-dt * 7.5); S.veil[0] = S.veil[1] = 0; S.foe.back = 0; S.foe.now = 'stand';
+      S.low = w.tier === 'low' || settings.particles === 'low'; S.reduced = !!settings.reduced; S.was = S.t; S.t += dt * S.speed + g.ahead; g.ahead = 0; S.speed = 1; S.white = (S.white || 0) * Math.exp(-dt * 7.5); S.veil[0] = S.veil[1] = 0; S.foe.moved = S.foe.back; S.foe.back = 0; S.foe.now = 'stand';
       if (S.t >= S.def.long) return finish(); const shot = S.def.shots.find(s => S.t < s.to) || S.def.shots.at(-1); if (shot !== g.shot) { g.shot = shot; choose(S, shot); }
       shoot(S, shot, dt); const K = S.kit; K.dt = min(.1, dt); K.age += dt; K.low = S.low; K.reduced = S.reduced; K.start(); K.as?.(typeof S.def.id === 'number' ? S.def.id : 0); S.dark(shot.dark || 0, shot.hot || 0);
       try { g.it?.step?.(S.t, dt); } catch (e) { if (!g.told) { g.told = true; console.error('sky: a film', e); } } K.finish(min(.1, dt)); w.look.eclipse?.(S.veil[0], S.veil[1]); white.style.opacity = min(1, S.white).toFixed(3); const B = at_(S.foe.e); if (B?.root && S.foe.back) { const f = S.foe.back; B.root.position.x += sin(S.me.yaw) * f; B.root.position.z += cos(S.me.yaw) * f; }
