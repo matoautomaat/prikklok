@@ -317,8 +317,10 @@ export async function createWorld(canvas, { tier = 'medium', preloadIsles = true
   function rest(i, on, dt) { bellOn[i] += ((on ? 1 : 0) - bellOn[i]) * Math.min(1, dt * 3); }
 
   // ------------------------------------------------------------ the size, and the drawing
-  let W0 = 0, H0 = 0, D0 = 0, sharp = 1;
+  let W0 = 0, H0 = 0, D0 = 0, sharp = 1, stale = true;
+  const sized = typeof ResizeObserver === 'function' ? new ResizeObserver(() => { stale = true; }) : null; sized?.observe(canvas); // SPEED: asking how large it is makes the phone lay out the whole page again, so only when it changed
   function resize(force = false) {
+    if (sized && !force && !stale && (window.devicePixelRatio || 1) === D0) return; stale = false;
     const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight, dpr = window.devicePixelRatio || 1;
     if (!force && w === W0 && h === H0 && dpr === D0) return;
     W0 = w; H0 = h; D0 = dpr; camera.aspect = w / h;
@@ -364,6 +366,6 @@ export async function createWorld(canvas, { tier = 'medium', preloadIsles = true
     setTier(t) { if (!Q[t] || t === name) return false; name = t; T = Q[t]; look.setTier(t); fx.tier?.(t); resize(true); return true; },
     sharpness(v) { if (v === sharp) return; sharp = v; resize(true); },
     ring() { if (S) S.gongT = 0; },
-    dispose() { over = true; unseen?.dispose(); clear(); people.clear(); fx.dispose(); nature.dispose?.(); pieces.dispose?.(); for (const m of [...own, ...holes.values(), ...loose.values()]) m.dispose(); for (const b of blobs) b.m.geometry.dispose(); look.dispose(); renderer.dispose(); renderer.forceContextLoss?.(); },
+    dispose() { over = true; sized?.disconnect(); unseen?.dispose(); clear(); people.clear(); fx.dispose(); nature.dispose?.(); pieces.dispose?.(); for (const m of [...own, ...holes.values(), ...loose.values()]) m.dispose(); for (const b of blobs) b.m.geometry.dispose(); look.dispose(); renderer.dispose(); renderer.forceContextLoss?.(); },
   };
 }

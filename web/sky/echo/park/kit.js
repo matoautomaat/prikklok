@@ -54,14 +54,15 @@ export function kit(X){
     const bucket=buckets.get(key),cellId=Math.floor(x/32)*1024+Math.floor(z/32);
     let cell=bucket.cells.get(cellId);
     if(!cell){
-      cell={box:new T.Box3(),items:[],shown:false};
+      cell={box:new T.Box3(),items:[],shown:0};
       bucket.cells.set(cellId,cell);
     }
     // Transform the actual bounds, including long diagonals and rotated roofs.
     const geometry=geo[type];
     if(!geometry.boundingBox)geometry.computeBoundingBox();
     cell.box.union(bounds.copy(geometry.boundingBox).applyMatrix4(marker.matrix));
-    cell.items.push({mat:marker.matrix.clone(),color:new T.Color(c)});bucket.size++;
+    if(!geometry.boundingSphere)geometry.computeBoundingSphere();
+    cell.items.push({mat:marker.matrix.clone(),color:new T.Color(c),r:geometry.boundingSphere.radius*marker.matrix.getMaxScaleOnAxis()});bucket.size++;
   }
   const box=(...a)=>shape('box',...a),post=(c,x,y,z,r,h)=>shape(r<.13?'pole':'post',c,x,y,z,r,h,r);
   function beam(c,a,b,r=.1,width=0){
@@ -135,6 +136,8 @@ export function kit(X){
   // Classify small groups of nearby scenery against the final camera. Keep
   // one draw per material/shape and upload only batches whose members changed.
   const bounds=new T.Box3(),view=new T.Frustum(),projection=new T.Matrix4(),point=new T.Vector3();
+  // Less than a point or so of the screen: only a flicker, so it is not drawn. Per metre it is away: how large a thing must be.
+  const least=mobile?.0018:.001;
   const lastEye=new T.Vector3(),lastAngle=new T.Quaternion();
   let cx=Infinity,cz=Infinity,prevFov=0,prevAspect=0;
   function refresh(x,z,camera){
@@ -152,27 +155,32 @@ export function kit(X){
     for(const b of buckets.values()){
       let dirty=!b.mesh;
       if(!b.mesh){
+        for(const cell of b.cells.values())cell.items.sort((p,q)=>q.r-p.r);
         b.mesh=new T.InstancedMesh(geo[b.type],b.m,b.size);
         b.mesh.receiveShadow=true;b.mesh.castShadow=b.type!=='shade'&&b.range>0&&b.range<160&&w.tier!=='low';
         root.add(b.mesh);b.mesh.frustumCulled=false;
       }
       for(const cell of b.cells.values()){
         const on=(!b.range||cell.box.distanceToPoint(point)<b.range)&&(!c||view.intersectsBox(cell.box));
-        if(on!==cell.shown){cell.shown=on;dirty=true;}
+        let k=0;
+        if(on){k=cell.items.length;if(c){const small=Math.floor(cell.box.distanceToPoint(c.position)/6)*6*least;while(k&&cell.items[k-1].r<small)k--;}}
+        if(k!==cell.shown){cell.shown=k;dirty=true;}
       }
       if(!dirty)continue;
       const m=b.mesh;let n=0;
-      for(const cell of b.cells.values())if(cell.shown)for(const q of cell.items){
-        m.setMatrixAt(n,q.mat);m.setColorAt(n++,q.color);
+      for(const cell of b.cells.values())for(let k=0;k<cell.shown;k++){
+        const q=cell.items[k];m.setMatrixAt(n,q.mat);m.setColorAt(n++,q.color);
       }
       m.count=n;m.visible=!!n;
       if(n)for(const attr of [m.instanceMatrix,m.instanceColor]){
         attr.clearUpdateRanges();attr.addUpdateRange(0,n*attr.itemSize);attr.needsUpdate=true;
       }
     }
+    // Every sign has two faces: the one that looks away from you is no drawing.
     // A sign immediately in front of the lens can cover the entire path.
     for(const o of labels)o.visible=(o.position.x-x)**2+(o.position.z-z)**2<95*95&&
-      (!camera||o.position.distanceToSquared(camera.position)>12);
+      (!camera||o.position.distanceToSquared(camera.position)>12&&
+        (camera.position.x-o.position.x)*sin(o.rotation.y)+(camera.position.z-o.position.z)*cos(o.rotation.y)>-1.5);
   }
   // One reusable draw for all the guests' soft shadows, including phones
   // where the live shadow map is disabled.

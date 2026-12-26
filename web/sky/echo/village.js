@@ -9,6 +9,7 @@
 // Everybody has one story, a row of steps that goes on when a picture comes (function* below). `yield` waits for the next picture and gives its dt.
 // Q.fast: nobody sees it, so all steps up to the first real pose happen at once: that is how the world is already going when you arrive.
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
+import { hypot } from '../quick.js'; // SPEED
 import { createNav, wrap, clamp, dice } from './nav.js';
 import { createBodies, G } from './village_body.js';
 import { breather } from './crowd_pack.js';
@@ -16,7 +17,7 @@ import { FURNITURE, furniture } from './village_things.js';
 import { PEOPLE, IDS, PLACES, VIEWS, ROUND, FIRESIDE, EAT, behindWall, dayOf, createRoads } from './village_who.js';
 import { sight } from './wild.js';
 import { AT } from '../places/resto_plan.js';
-const { sin, cos, PI, hypot, atan2, max, min, abs, floor } = Math, TAU = PI * 2, ease = u => { u = clamp(u); return u * u * (3 - 2 * u); }, bump = u => { u = clamp(u); return sin(u * PI) ** 2; };
+const { sin, cos, PI, atan2, max, min, abs, floor } = Math, TAU = PI * 2, ease = u => { u = clamp(u); return u * u * (3 - 2 * u); }, bump = u => { u = clamp(u); return sin(u * PI) ** 2; };
 const SIT = 0.42; // how high the edge is in your own pose 'sit' (people.js)
 
 export async function createVillage({ w, C, look = w.look, me, X = {}, p = me, sky = null, audio = null, t = null, resto = null }) {

@@ -76,9 +76,9 @@ const tris = l => l.reduce((a, p) => a + (p.geometry.index?.count || p.geometry.
 
 // Far away even the light model has more corners than dots on the screen: a tent at 80 metres. So every model gets a few coarser forms of itself (its own corners, a shorter list), and cull() takes the coarsest that stays under so many dots
 export const DOT = { low: 1.6, medium: 1.1, high: .5 };
-export const FORMS = [.08, .16, .34];
+export const FORMS = [.11, .3], LEAST = 200; // metres; triangles from which it is worth it
 function formed(g, m) { // the same model with those forms behind its list
-  const l = m.alphaTest || m.transparent ? [] : coarse(g, FORMS, !!m.map); if (!l.length) return null; const n = g.index.count, all = new Uint32Array(l.reduce((a, q) => a + q.list.length, n)); all.set(g.index.array.subarray(0, n)); let at = n; for (const q of l) { all.set(q.list, at); q.start = at; q.count = q.list.length; q.list = null; at += q.count; }
+  const l = m.alphaTest || m.transparent ? [] : coarse(g, FORMS, !!m.map, LEAST); if (!l.length) return null; const n = g.index.count, all = new Uint32Array(l.reduce((a, q) => a + q.list.length, n)); all.set(g.index.array.subarray(0, n)); let at = n; for (const q of l) { all.set(q.list, at); q.start = at; q.count = q.list.length; q.list = null; at += q.count; }
   const o = new THREE.BufferGeometry(); for (const k in g.attributes) o.setAttribute(k, g.attributes[k]); o.setIndex(new THREE.BufferAttribute(all, 1)); o.forms = l; return o;
 }
 export function createHerds(group, { dress, holed }) {
@@ -90,7 +90,7 @@ export function createHerds(group, { dress, holed }) {
   function add(parts, n, { cast = true, lo = null, solid = false } = {}) {
     const box = new THREE.Box3(); for (const p of parts) { p.geometry.boundingBox || p.geometry.computeBoundingBox(); box.union(p.geometry.boundingBox); }
     const c = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3()), r = size.length() / 2, at = N; N += n; if (N * 16 > data.length) { const d = new Float32Array(N * 32); d.set(data); data = d; }
-    const near = parts.map(range), far = lo ? lo.map(range) : null; for (const l of [near, far]) if (l) for (const q of l) q.b.most += n;
+    const near = parts.map(range), far = lo ? lo.map(range) : null; for (const l of [near, far]) if (l) for (const q of l) { q.b.most += n; if (l === far || !far) q.away = true; } // away: the one that is seen from afar
     // a heavy model may change to the light one sooner than a light one
     const P = { n, at, near, far, cast, solid, r, sph: new Float32Array(n * 4), half: size.multiplyScalar(0.5), heavy: Math.min(2.4, Math.max(0.6, Math.sqrt(tris(parts) / 1500))) };
     P.set = (i, m) => {
@@ -103,7 +103,7 @@ export function createHerds(group, { dress, holed }) {
   function finish() {
     const w = Math.max(4, Math.ceil(Math.sqrt(N * 4) / 4) * 4), d = new Float32Array(w * w * 4); d.set(data.subarray(0, N * 16)); M = new THREE.DataTexture(d, w, w, THREE.RGBAFormat, THREE.FloatType); M.needsUpdate = true; data = null;
     for (const b of flock.values()) {
-      for (const [g, r] of b.geo) { const o = formed(g, b.m); if (o) { r.with = o; r.forms = o.forms; b.idx += o.index.count - g.index.count; } }
+      for (const [g, r] of b.geo) { const o = r.away ? formed(g, b.m) : null; if (o) { r.with = o; r.forms = o.forms; b.idx += o.index.count - g.index.count; } }
       const make = (m, src) => { const h = new Herd(1, src ? 1 : b.verts, src ? 1 : b.idx, m); if (src) h.geometry = src.geometry; h._matricesTexture = M; h.frustumCulled = false; h.receiveShadow = true; h.visible = false; group.add(h); return h; };
       const h = b.near = make(dress(b.m)); h.name = 'herd'; h.castShadow = true;
       const wide = [...b.geo.keys()].some(bright); for (const [g, r] of b.geo) { r.start = h._geometryInfo[h.addGeometry(slim(r.with || g, wide))].start; if (r.forms) for (const f of r.forms) f.start += r.start; r.with = null; } handOver(h.geometry); const bytes = h.geometry.index.array.BYTES_PER_ELEMENT; for (const r of b.geo.values()) { r.start *= bytes; if (r.forms) for (const f of r.forms) f.start *= bytes; }

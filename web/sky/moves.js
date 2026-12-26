@@ -17,7 +17,8 @@ export const SHAFT = { bone: 'hand_r', at: [-0.045, -0.052, 0.012], dir: [-0.463
 const N = BONES.length, N4 = N * 4, N3 = N * 3, IX = Object.fromEntries(BONES.map((b, i) => [b, i]));
 const OTHER = Int8Array.from(BONES, b => IX[b.endsWith('_l') ? b.slice(0, -1) + 'r' : b.endsWith('_r') ? b.slice(0, -1) + 'l' : b]);
 const HIPS = 0, SPINE = 1, CHEST = 2, NECK = 3, HEAD = 4, LEG = [IX.thigh_l, IX.thigh_r], ARM = [IX.shoulder_l, IX.shoulder_r];
-const { sin, cos, sqrt, min, max, abs, PI, atan2, hypot, exp, floor, acos } = Math, TAU = PI * 2;
+import { hypot } from './quick.js'; // SPEED
+const { sin, cos, sqrt, min, max, abs, PI, atan2, exp, floor, acos } = Math, TAU = PI * 2;
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x), wrap = a => { while (a > PI) a -= TAU; while (a < -PI) a += TAU; return a; }, sm = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 
 // ---------------------------------------------------------------- the clips

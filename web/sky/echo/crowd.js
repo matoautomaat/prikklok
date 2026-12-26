@@ -11,10 +11,11 @@
 //   crowd.near        somebody to wave at, for the button: { id, d, icon, label, use }
 //   crowd.folk()      where everybody is, for who walks or looks: [{ x, z, y, h, r, sit, walk }], always the same list, metres of the site
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
+import { hypot } from '../quick.js'; // SPEED
 import { createBodies, G } from './crowd_body.js';
 import { createWay, groundOf, GATE, BOX } from './crowd_way.js';
 
-const { sin, cos, max, min, abs, PI, hypot, atan2, floor } = Math, TAU = PI * 2, R = Math.random, some = l => l[floor(R() * l.length)], wrap = a => a - TAU * Math.round(a / TAU), clamp = (x, a, b) => (x < a ? a : x > b ? b : x), ease = k => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k)), rnd = (a, b) => a + R() * (b - a), bump = k => sin(clamp(k, 0, 1) * PI);
+const { sin, cos, max, min, abs, PI, atan2, floor } = Math, TAU = PI * 2, R = Math.random, some = l => l[floor(R() * l.length)], wrap = a => a - TAU * Math.round(a / TAU), clamp = (x, a, b) => (x < a ? a : x > b ? b : x), ease = k => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k)), rnd = (a, b) => a + R() * (b - a), bump = k => sin(clamp(k, 0, 1) * PI);
 // the chairs of the terrace, when the garden does not say them itself
 export const outSeats = (plan, yard) => (yard?.OUT_TABLES || []).flatMap(([t, x, z, turn, kind]) => plan.KINDS[kind].seats.map(([a, b], i) => { const c = cos(turn), s = sin(turn), dx = a * c + b * s, dz = -a * s + b * c; return { id: `${t}.${i}`, table: t, room: 'garden', x: x + dx, y: 0, z: z + dz, yaw: plan.KINDS[kind].r ? atan2(-dx, -dz) : atan2(-b * s, -b * c) }; }));
 
