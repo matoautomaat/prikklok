@@ -9,7 +9,7 @@ import { makeCourse } from '../../web/sky/places/isles.js';
 import { createNav } from '../../web/sky/echo/nav.js';
 import { createFollow, NEAR, WAIT } from '../../web/sky/echo/snow/follow.js';
 import { createTrail, steps, caps, grounds, WAY } from '../../web/sky/echo/snow/trail.js';
-import { openRags, createCover } from '../../web/sky/echo/snow/people.js';
+import { openRags, weave, createCover } from '../../web/sky/echo/snow/people.js';
 const SKY = new URL('../../web/sky/', import.meta.url), A = n => new URL('assets/' + n, SKY), raw = readFileSync(A('snow_rags.pack')), DT = 1 / 60, C = makeCourse({ level: 2 }), nav = createNav(C);
 const look = { toon: () => new THREE.MeshLambertMaterial(), Q: { outline: true, shadow: true }, U: {} }, wait = ms => new Promise(ok => setTimeout(ok, ms));
 const ROW = 720, NB = 41;
@@ -19,9 +19,17 @@ function person(more = {}) { const f = { root: { position: { x: 0, y: 0, z: 0 },
 test('Eira herself is byte for byte who she was', () => {
   const was = { 'tales_eira.pack': 'a9dac41f5f6742a5e93f36cf519bf32d9b2bf442e29293aa8b4f1da0202e2385', 'tales_eira.webp': 'e9d096c12704cab5b8124f06ef67a088a5d5d0628a09fd0382bcd2b639fc8536', 'tales_eira_s.webp': 'b73294d025479dfcf088cbac9b9e23b903ffd628ee1ff6571c126562c268d6ab' }; for (const [n, sha] of Object.entries(was)) assert.equal(createHash('sha256').update(readFileSync(A(n))).digest('hex'), sha, n);
 });
-test('the cover: light, whole, and every point hangs on her bones', async () => {
-  assert.ok(raw.length <= 90000, raw.length); const o = await openRags(raw), { index: I, position, skinIndex, skinWeight } = o.at, n = position.length / 3; assert.ok(I.length / 3 <= 2600, I.length / 3); assert.ok(o.strips >= 30 && o.strips <= 48, o.strips);
-  for (const i of I) assert.ok(i < n); for (const v of position) assert.ok(Number.isFinite(v) && Math.abs(v) < 2.2); for (let i = 0; i < n; i++) { let s = 0; for (let k = 0; k < 4; k++) { s += skinWeight[i * 4 + k]; assert.ok(skinIndex[i * 4 + k] < NB); } assert.ok(Math.abs(s - 255) <= 2, String(s)); }
+const STAND = d => { const m = new Float32Array(NB * 16); for (let b = 0; b < NB; b++) { for (let c = 0; c < 4; c++) for (let r = 0; r < 3; r++) m[b * 16 + c * 4 + r] = d[b * 12 + c * 3 + r]; m[b * 16 + 15] = 1; } return m; };
+test('the cover: light, whole, and every knot hangs on her bones', async () => {
+  assert.ok(raw.length <= 90000, raw.length); const o = await openRags(raw), { knots, knotBone, knotWeight, under, own, ownBone, ownWeight, down, rope, ropeIndex } = o.at, n = knots.length / 3, cells = o.nets.reduce((s, [, r, c, ring]) => s + (r - 1) * (ring ? c : c - 1) * 2, 0); assert.ok(cells + ropeIndex.length / 3 <= 2600); assert.equal(n, o.nets.reduce((s, [, r, c]) => s + r * c, 0));
+  for (const l of [knots, own, down, rope]) for (const v of l) assert.ok(Number.isFinite(v) && Math.abs(v) < 2.2); for (const [B, W] of [[knotBone, knotWeight], [ownBone, ownWeight]]) for (let i = 0; i < B.length; i += 4) { let s = 0; for (let k = 0; k < 4; k++) { s += W[i + k]; assert.ok(B[i + k] < NB); } assert.ok(Math.abs(s - 255) <= 2, String(s)); } for (let i = 0; i < under.length; i += 2) { assert.ok(under[i] < n); assert.ok(under[i + 1] < 64); } for (const i of ropeIndex) assert.ok(i < rope.length / 3);
+});
+test('she stands, walks, runs, sits, bends and reaches: her own dress stays under it, and the same pose is the same cloth', async () => {
+  const o = await openRags(raw), C = weave(o), moves = JSON.parse(readFileSync(new URL('../../art/sky/snow/rags_moves.json', import.meta.url))); let first = null; for (const [name, d] of Object.entries(moves)) { const M = STAND(d); C.hang(M, 1); const l = C.bare(), out = l.filter(h => h > .015).length / l.length; for (const v of C.P) assert.ok(Number.isFinite(v), name); assert.ok(out < .02, `${name}: ${(out * 100).toFixed(1)} %`); if (!first) first = [M, C.P.slice()]; }
+  C.hang(first[0], 1); assert.deepEqual(C.P, first[1]);
+});
+test('the hood slides back beside and over her head, evenly, and never before her face', async () => {
+  const o = await openRags(raw), C = weave(o), M = STAND(o.stand), h = C.nets[2]; let was = null; for (let k = 100; k >= 0; k -= 2) { C.hang(M, k / 100); const p = C.P.slice(h.at * 3, (h.at + h.r * h.c) * 3); for (let i = 0; i < p.length; i += 3) assert.ok(!(Math.abs(p[i]) < .055 && p[i + 1] > 1.55 && p[i + 1] < 1.70 && p[i + 2] > .03), `hood ${k / 100}: ${p.slice(i, i + 3)}`); if (was) { let far = 0; for (let i = 0; i < p.length; i += 3) far = Math.max(far, Math.hypot(p[i] - was[i], p[i + 1] - was[i + 1], p[i + 2] - was[i + 2])); assert.ok(far < .06, `${k}: ${far}`); } was = p; }
 });
 test('fray 0 is all of it, fray 1 is nothing of it, hood and shown follow, and nothing is left behind', async () => {
   const scene = new THREE.Scene(), figure = her(), K = { THREE, w: { scene, look }, look, tier: 'low', low: true, still: false, now: () => 0 }, cover = createCover(K, figure, { get: async () => raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length) }); await cover.ready; const before = scene.children.length;
