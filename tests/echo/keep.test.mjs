@@ -84,3 +84,14 @@ test('every lord fights in its court with an ordinary ticket, and the same again
     }; const a = once(), b = once(); assert.equal(a.sum, b.sum, g.id); assert.ok(a.acts.has('phase'), g.id + ' never changed ' + a.t); assert.ok(a.far <= 12.5, g.id + ' left its court: ' + a.far); assert.ok(a.result, g.id); if (process.env.TELL) console.log(g.id, a.result, a.t, 'phase', a.phase, 'far', a.far.toFixed(1));
   }
 });
+test('on the real ground: every group stands whole on its slab, every lord in its court, and nobody leaves it', async () => {
+  const { makeCourse } = await import('../../web/sky/places/castle.js'), { COURTS, YARDS } = await import('../../web/sky/echo/rules/keep_places.js'), C = makeCourse();
+  for (const q of COURTS) { const g = C.guards.find(o => o.id === q.id); assert.ok(g?.giant && GIANT[q.id].level === q.level, q.id); }
+  const at = (animals, start, list) => ({ version: HUNT_VERSION, map: C.seed, seed: 5, land: 'castle', animals, stats: { level: 45, hp: 4000, attack: 6, crit: .1, critDamage: 1.5, skills: [1], ranks: {} } });
+  const run = (setup, half, m, id) => { const { F, advance } = fightPath(C, setup); let far = 0, low = 0; for (let i = 0; i < 60 * 40 && !F.result; i++) { const p = F.player, e = F.enemies.filter(q => q.hp > 0).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0]; if (!e) break; const yaw = Math.atan2(e.x - p.x, e.z - p.z), near = Math.hypot(e.x - p.x, e.z - p.z) < 2.4; advance({ x: near ? 0 : Math.sin(yaw), z: near ? 0 : Math.cos(yaw), aim: yaw, attack: i % 9 === 0 }); for (const q of F.enemies) if (q.hp > 0) { far = Math.max(far, Math.abs(q.x - m.x), Math.abs(q.z - m.z)); low = Math.min(low, q.y - m.y); } } assert.ok(far <= half + .6, id + ' left its place: ' + far); assert.ok(low > -.5, id + ' fell: ' + low); return F; };
+  for (const y of YARDS.filter(q => q.land === 'castle')) {
+    const l = PAGE.foesAt(T0, 'castle').filter(w => w.home === y.id); assert.ok(l.length, y.id); if (y.role === 'guard') assert.equal(l.length, 1);
+    const F = run(openSetup(C, at(l), { at: T0, start: { x: y.x + y.half - 1, y: y.y, z: y.z, yaw: -Math.PI / 2 }, animals: l.map(w => ({ id: w.id, ...w.at, yaw: 0 })) }), y.half, y, y.id); if (process.env.TELL) console.log(y.id, l.map(w => w.species).join(' '), F.result, Math.round(F.t));
+  }
+  for (const q of COURTS) { const w = giantFor({ lair: { id: q.id, at: T0 }, giants: {} }, q.id, T0, {}); const F = run(openSetup(C, at([w]), { at: T0, start: q.stand, animals: [{ id: q.id, x: q.x, y: q.y, z: q.z, yaw: q.yaw }] }), q.half, q, q.id); if (process.env.TELL) console.log(q.id, F.result, Math.round(F.t)); }
+});

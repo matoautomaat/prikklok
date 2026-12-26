@@ -10,8 +10,10 @@
 //   C.plan      where everything is, for echo/castle.js;  C.way  the way up, for the walker in tests/sky/castle.test.mjs
 import { Math } from '../combat/rt_exact.js'; // SPEED: the same last digit on every phone
 import { createKit } from '../kit.js';
+import { GIANT } from '../echo/rules/giants.js';
 import { turtle, lawn } from './turtle.js';
 import { harbour } from './harbour.js'; // ship
+import { demonCastle, TEXTS as DEMON, EDGE } from './demon.js'; // DEMON: the way to the demon castle, west of the island
 
 const DT = 1 / 60;
 export const WORLD = 1, PACK = 'castle';
@@ -38,7 +40,7 @@ export function makeCourse({ level = 2 } = {}) {
   const K = createKit({ seed: 11 + (0.5 - level) / 7919, level }), { C, decor, lantern } = K; C.seed = WORLD; C.open = true;
   C.homes = []; C.finds = []; C.stones = []; C.perches = []; C.spots = []; C.wonders = []; C.trails = []; C.guards = [];
   C.live = ['./echo/castle.js', 'createCastle'];
-  C.texts = TEXTS;
+  C.texts = { ...TEXTS, ...DEMON };
 
   // ---------------------------------------------------------- the lawn on the shell
   const flat = (x, z, r) => [x, z, r];
@@ -232,12 +234,15 @@ export function makeCourse({ level = 2 } = {}) {
     armour: [[-5.9, F0, -29.5, PI / 2], [5.9, F0, -29.5, -PI / 2], [-5.9, F0, -34, PI / 2], [5.9, F0, -34, -PI / 2], [8.4, F0, -30.6, PI / 2], [13.2, F0, -28, -PI / 2], [-6.9, F1, -29, PI / 2], [6.9, F1, -33, -PI / 2], [6.9, F1, -38, -PI / 2], [-6.9, F1, -38, PI / 2]].map(([x, y, z, a]) => [x, y, z + DZ, a]) };
   // the race (echo/race.js): the gong beside the path, looking to the village; you are there when you stand on the green isle before the bridge
   C.race = { start: { x: -4.2, y: top(-4.2, 12.5), z: 12.5, yaw: 0 }, finish: { x: 0, y: F0, z: RC[1] + 32.6, r: 3.8 }, line: { x: 0, z: 9 } };
-  C.areas = [{ key: 'castle', x: 0, y: 0, z: 40, r: 40, mood: 'high' }]; C.areaAt = () => C.areas[0];
+  demonCastle(K, { C, top });
+  C.guards.push(...C.demon.COURTS.map(q => ({ id: q.id, giant: true, x: q.x, y: q.y, z: q.z, yaw: q.yaw, stand: q.stand, half: q.half, r: q.half, notice: 13, begins: 9, name: GIANT[q.id].name, team: [[q.id, q.level]] }))); // the lords of the demon castle, each in its court (echo/keep/foes.js)
+  C.areas = [{ key: 'castle', x: 0, y: 0, z: 40, r: 40, mood: 'high' }, { key: 'demon', x: C.demon.LAKE.x, y: C.demon.LAVA, z: C.demon.LAKE.z, r: 60, mood: 'demon' }]; C.areaAt = x => C.areas[x < EDGE - 3 ? 1 : 0];
   K.seal({ finish: { x: 0, y: 1e9, z: -900 }, sea: () => -45, wide: 200, zones: [] }); C.zones = C.areas; C.zoneAt = () => 0;
 
   // ---------------------------------------------------------- no net: who falls, falls all the way, comes down on their feet on the lawn or in the lake and runs on.
   // Past the rim of the turtle a warm wind takes you up again and puts you on the grass. sim.js calls this after every step in place of its own water; nobody is ever `dead` here.
   C.fall = (p, emit) => {
+    if (C.demon.fall(p, emit)) return;
     if (!p.breeze) { if (p.y > -3.5 || p.ground) return; let x = p.x, z = p.z; for (let i = 0; i < 80 && g.sd(x, z) > -7; i++) { const l = Math.hypot(x, z) || 1; x -= x / l * 2; z -= z / l * 2; } p.breeze = { x, z, over: false }; emit('lift', p); }
     if (p.ground && p.y > -2) { p.breeze = null; return; }
     const q = p.breeze, d = g.sd(p.x, p.z), dx = q.x - p.x, dz = q.z - p.z, l = Math.hypot(dx, dz) || 1; if (p.y > 3.4) q.over = true; p.lift = null; p.jumps = 2;

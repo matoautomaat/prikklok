@@ -31,7 +31,7 @@ test('no resting places and no net: from everywhere you fall all the way, on you
   } if (SHOW) console.log('fell', wet, 'times into water,', dry, 'on the land'); assert.ok(dry > 5);
 });
 test('past the rim of the turtle a warm wind puts you back on the grass', () => {
-  for (let a = 0; a < 6.28; a += 0.35) for (const glide of [false, true]) { let r = 20; while (C.solids[0].sd(Math.sin(a) * r, Math.cos(a) * r) < 0 && r < 150) r += 0.5; place(Math.sin(a) * (r + 6), 14, Math.cos(a) * (r + 6)); let t = 0, still = 0; while (t < 16 && still < 0.3) { run(glide ? Math.sin(a) : 0.001, glide ? Math.cos(a) : 0); I.jump = glide && t > 0.3; step(); t += DT; assert.equal(p.dead > 0, false); assert.ok(p.y > -45, 'too deep ' + p.y); still = p.ground ? still + DT : 0; if (still) I.x = I.z = 0; } assert.ok(p.ground && p.y > -3 && C.solids[0].sd(p.x, p.z) < 0.5, `not back at ${a.toFixed(1)}: ${[p.x, p.y, p.z].map(v => v.toFixed(1))} after ${t.toFixed(1)}`); }
+  for (let a = 0; a < 6.28; a += 0.35) for (const glide of [false, true]) { let r = 20; while (C.solids[0].sd(Math.sin(a) * r, Math.cos(a) * r) < 0 && r < 150) r += 0.5; place(Math.sin(a) * (r + 6), 14, Math.cos(a) * (r + 6)); let t = 0, still = 0; while (t < 16 && still < 0.3) { run(glide ? Math.sin(a) : 0.001, glide ? Math.cos(a) : 0); I.jump = glide && t > 0.3; step(); t += DT; assert.equal(p.dead > 0, false); assert.ok(p.y > -45, 'too deep ' + p.y); still = p.ground ? still + DT : 0; if (still) I.x = I.z = 0; } assert.ok(p.ground && p.y > -3 && (p.ground.demon /* the gate of the demon castle stands out there, west */ || C.solids[0].sd(p.x, p.z) < 0.5), `not back at ${a.toFixed(1)}: ${[p.x, p.y, p.z].map(v => v.toFixed(1))} after ${t.toFixed(1)}`); }
 });
 test('nothing in the climb disappears, pushes or gives way', () => {
   const all = C.way.flatMap(q => [].concat(q.s || [], q.walls || [])).filter(Boolean); assert.ok(all.length > 35);
@@ -50,7 +50,7 @@ test('inside: from the gate to every room, over the stairs, to the dragon', () =
 test('the castle: monsters on every floor, stronger the higher you come; files small enough', async () => {
   const { LEVELS } = await import('../../web/sky/echo/rules/wilds.js'), { statSync } = await import('node:fs'), C = makeCourse({ level: 1 }), at = y => C.homes.filter(h => Math.abs(h.y - y) < 0.5), low = y => Math.min(...at(y).map(h => LEVELS[h.area][0])), high = y => Math.max(...at(y).map(h => LEVELS[h.area][1])), { F0, F1, F2 } = C.plan;
   for (const y of [F0, F1, F2]) assert.ok(at(y).length >= 2, 'monsters at ' + y);
-  assert.ok(high(F0) < low(F1) && high(F1) < low(F2)); assert.equal(C.guards.length, 3);
+  assert.ok(high(F0) < low(F1) && high(F1) < low(F2)); assert.equal(C.guards.filter(g => !g.giant).length, 3);
   const size = f => statSync(new URL('../../web/sky/assets/' + f, import.meta.url)).size; assert.ok(size('castle.pack') <= 450e3, 'pack ' + size('castle.pack')); assert.ok(size('castle.webp') <= 300e3); assert.ok(size('castle_s.webp') <= 150e3);
 });
 
