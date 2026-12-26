@@ -9,17 +9,17 @@ const lineOf = x => shoreOf(clamp(x, -96, -24));
 export const level = t => SEA_Y + .085 * sin(t * .62) + .02 * sin(t * 1.7);
 
 export function createSea({ C, w }) {
-  const look = w.look, low = w.tier === 'low', land = C.solids.find(s => s.kind === 'land'), root = new THREE.Group(), own = []; root.name = 'beach-sea';
+  const look = w.look, rich = w.tier === 'high', land = C.solids.find(s => s.kind === 'land'), root = new THREE.Group(), own = []; root.name = 'beach-sea';
   // ---- the sand: white, with ripples of the wind, darker where the water has been
   const M = maker(), c = new THREE.Color(), a = new THREE.Color(), dry = new THREE.Color(0xfbeccb), warm = new THREE.Color(0xf1dcae), wet = new THREE.Color(0xcfb283), under = new THREE.Color(0x9fd8c4);
-  M.sheet(low ? 46 : 58, low ? 24 : 30, (u, v) => {
+  M.sheet(rich ? 58 : 46, rich ? 30 : 24, (u, v) => {
     const x = mix(BOX.x1 + 5, BOX.x0 - 3, u) + 1.7 * sin(v * 9 + 1) * soft(.16, 0, u), far = lineOf(x) + 16, wave = sin(x * .55) * .5 + sin(x * .23 + 1) * .8, near = 44.2 + wave + 3 * soft(-86, -96, x) + 9 * soft(-41, -29, x), z = mix(near, far, v), d = z - lineOf(x);
     const r = .5 + .5 * sin(d * 1.9 + sin(x * .5) * 1.6), spots = .5 + .5 * sin(x * .37 + z * .21) * sin(z * .33 - x * .11); a.copy(dry).lerp(warm, .30 * r + .35 * spots); a.lerp(wet, soft(-3.6, -.8, d) * .85); a.lerp(under, soft(.5, 6, d) * .6);
     return [x, z, a, v < .01 || land.sd(x, z) > -.6 ? -.25 : .055];
   }, C.ground);
   const sand = new THREE.Mesh(M.done(), look.toon({ kind: 'plain', vertexColors: true })); sand.name = 'beach-sand'; sand.receiveShadow = true; sand.matrixAutoUpdate = false; root.add(sand); own.push(sand.geometry);
   // ---- the water
-  const nx = low ? 44 : 58, nz = low ? 30 : 38, P = [], D = [], I = []; for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const d = -5 + 175 * (j / nz) ** 2.3, k = i / nx * 2 - 1, x = -60 + (k * 46 + k * abs(k) * (30 + d * .9)), z = lineOf(x) + d; P.push(x, SEA_Y, z); D.push(d, abs(k), land.sd(x, z) < 0 ? C.ground(x, z) : -3); }
+  const nx = rich ? 58 : 44, nz = rich ? 38 : 28, P = [], D = [], I = []; for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const d = -5 + 175 * (j / nz) ** 2.3, k = i / nx * 2 - 1, x = -60 + (k * 46 + k * abs(k) * (30 + d * .9)), z = lineOf(x) + d; P.push(x, SEA_Y, z); D.push(d, abs(k), land.sd(x, z) < 0 ? C.ground(x, z) : -3); }
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const p = j * (nx + 1) + i; I.push(p, p + nx + 1, p + 1, p + 1, p + nx + 1, p + nx + 2); }
   const g = new THREE.BufferGeometry(); g.setIndex(I); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aD', new THREE.Float32BufferAttribute(D, 3)); g.computeBoundingSphere(); own.push(g);
   const N = 64, px = new Uint8Array(N * N * 4); { let s = 77; const R = () => (s = s * 16807 % 2147483647) / 2147483647, layer = (n, o) => { const q = Array.from({ length: n * n }, R); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const u = x / N * n, v = y / N * n, i = u | 0, j = v | 0, f = u - i, h = v - j, F = f * f * (3 - 2 * f), H = h * h * (3 - 2 * h), at = (a, b) => q[(b % n) * n + a % n]; px[(y * N + x) * 4 + o] = 255 * mix(mix(at(i, j), at(i + 1, j), F), mix(at(i, j + 1), at(i + 1, j + 1), F), H); } }; layer(8, 0); layer(16, 1); layer(8, 2); layer(32, 3); }

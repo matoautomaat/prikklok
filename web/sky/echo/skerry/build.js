@@ -6,9 +6,9 @@ const { PI, sin, cos, min, max, hypot, atan2, sqrt } = Math, TAU = PI * 2;
 export const COL = { rock: 0x5f6472, rock2: 0x747a87, dark: 0x3f4450, top: 0x8fae66, pool: 0x7fd0cf, sand: 0xdcc793, wet: 0xa9a184, damp: 0xb59c6c, silt: 0x8d8c78, weed: 0x6f8a3c, rust: 0xa8713a, wood: 0x9a6242, plank: 0xc08a5a, net: 0xd8b98a, red: 0xc4513d, cream: 0xf4e2bf, shell: 0xf3e6da, coral: 0xe88a72 };
 const rand = s => () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
 
-export function maker() {
+export function maker(fine = 7) { // fine: how many sides a pole has
   const P = [], N = [], K = [], I = [], m = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(0, 0, 0, 'YXZ'), v = new T.Vector3(), n3 = new T.Matrix3(), c = new T.Color(), UP = new T.Vector3(0, 1, 0);
-  const cube = new T.BoxGeometry(1, 1, 1), ball = new T.SphereGeometry(1, 8, 6), pole = new T.CylinderGeometry(1, 1, 1, 7), six = new T.CylinderGeometry(.94, 1, 1, 6, 1).toNonIndexed(); six.computeVertexNormals();
+  const cube = new T.BoxGeometry(1, 1, 1), ball = fine < 7 ? new T.SphereGeometry(1, 7, 5) : new T.SphereGeometry(1, 8, 6), pole = new T.CylinderGeometry(1, 1, 1, fine), six = new T.CylinderGeometry(.94, 1, 1, 6, 1).toNonIndexed(); six.computeVertexNormals();
   function put(g, col, x, y, z, { yaw = 0, rx = 0, rz = 0, s = 1, quat = null, shade = null } = {}) {
     m.compose(new T.Vector3(x, y, z), quat || q.setFromEuler(e.set(rx, yaw, rz)), Array.isArray(s) ? new T.Vector3(...s) : new T.Vector3(s, s, s)); n3.getNormalMatrix(m); const o = P.length / 3, A = g.attributes; c.set(col);
     for (let i = 0; i < A.position.count; i++) { v.fromBufferAttribute(A.position, i); const f = shade ? shade(v) : 1; v.applyMatrix4(m); P.push(v.x, v.y, v.z); v.fromBufferAttribute(A.normal, i).applyNormalMatrix(n3); N.push(v.x, v.y, v.z); K.push(c.r * f, c.g * f, c.b * f); }
