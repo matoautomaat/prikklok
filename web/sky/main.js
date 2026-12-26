@@ -327,7 +327,7 @@ async function begin({ root, lang = 'en', me = {}, onExit = () => {}, opts = {},
   function feels(dt) { felt.p = p; felt.who = you.who || save.look.who; felt.still = G.still; felt.idle = real - (G.sign || 0); felt.night = w.look.U.night.value; felt.busy = !!scene || !!parts.combat?.on || !!parts.resto?.busy || !!parts.village?.busy || !!parts.touch?.on; felt.lens = state === 'photo' ? w.camera.position : null; feel.update(dt, felt, X); } // feel
   let slowT = 0, lookT = 0, bad = 0;
   // how many pictures are enough: 2 the player wants to save the battery (or the phone is warm), 1 nothing moves that you would miss: you stand still, or a book is open. A finger on the glass and it is 60 again
-  const meter = G.meter = createMeter({ about: () => ({ tier: w.tier, step: pace.step, mode: pace.mode, lean: w.look.lean || 0, w: win.innerWidth, h: win.innerHeight, dpr: Math.round((win.devicePixelRatio || 1) * 100) / 100, px: w.renderer.domElement.width }) }); meter.lost(life.why);
+  const meter = G.meter = createMeter({ about: () => ({ tier: w.tier, step: pace.step, mode: pace.mode, rate: pace.rate, saves: +pace.saves, lean: w.look.lean || 0, w: win.innerWidth, h: win.innerHeight, dpr: Math.round((win.devicePixelRatio || 1) * 100) / 100, px: w.renderer.domElement.width }) }); meter.lost(life.why);
   // During a ride the physical runner stays at the station. Its speed alone
   // cannot tell us whether the camera, vehicle or controls are active.
   const ease = () => frameMode(save.settings.saver || G.warm, state, scene || parts.combat?.on || parts.resto?.busy || parts.village?.busy, p.ground?.move || p.ground?.spin || parts.resto?.race?.on ? 0 : G.still, G.push, real - (G.sign || 0));
