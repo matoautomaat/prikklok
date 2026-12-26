@@ -2,11 +2,52 @@
 The voice is a blend of four of its speakers, so it is nobody's own. No recording and no song goes in.
 Needs: pip install torch (cpu) transformers loguru attrs huggingface_hub soundfile scipy pyworld; pip install --no-deps kokoro==0.9.4; and the model in the folder KOKORO:
   huggingface-cli download hexgrad/Kokoro-82M-v1.1-zh config.json kokoro-v1_1-zh.pth --include "voices/zf*" --local-dir KOKORO
+  python3 art/sky/snow/song_voice.py --cues     writes MOUTH in web/sky/echo/snow/cues.js (needs nothing but python)
   sung(syllables, score, pack(BLEND), tr, bpm, up) -> sound at 24000, what was meant     syllables [(initial, final, tone)]   score [(beat, beats, midi)]
 Learnt on the way: the model lets a long vowel die away to nothing, so its loudness is written from the score; notes above b4 break, so they are sung `up` half tones lower and played faster."""
-import sys, types, numpy as np, torch, soundfile as sf
+import sys, os, re
+from pathlib import Path
+# ---------------------------------------------------------------- the song: words, sounds, notes. T (seconds) -> words, "initial final tone" of each, [beats rest or (note, beats)]
+N={'D4':62,'E4':64,'F4':66,'A4':69,'B4':71,'D5':74}  # F4 stands for F sharp
+def L(words,sounds,notes):
+    s=[tuple(x.split('.')) for x in sounds.split()]; b=0; q=[]
+    for x in notes.split():
+        n,l=x.split(':'); l=float(l)
+        if n!='r': q.append((b,l,N[n]))
+        b+=l
+    assert len(s)==len(q)==len(words),(words,len(s),len(q)); return dict(words=words,syl=[(a,f,int(t)) for a,f,t in s],score=q,beats=b)
+SONG={
+ 12:L('风里有谁在叫我','f.eng.1 l.i.3 .iou.3 sh.ei.2 z.ai.4 j.iao.4 .uo.3','D4:1 E4:1 F4:1 A4:1 F4:1 E4:1 D4:2'),
+ 18:L('脚下的雪还记得','j.iao.3 x.ia.4 d.e.5 x.ve.3 h.ai.2 j.i.4 d.e.5','E4:1 F4:1 A4:1 B4:1 A4:1 F4:1 E4:2'),
+ 24:L('我走过好长的路','.uo.3 z.ou.3 g.uo.4 h.ao.3 ch.ang.2 d.e.5 l.u.4','r:.5 F4:.5 A4:1 B4:.5 A4:1.5 F4:1 E4:.5 F4:2.5'),
+ 30:L('原来家一直等我','.van.2 l.ai.2 j.ia.1 .i.4 zh.iii.2 d.eng.3 .uo.3','A4:1 F4:1 E4:1 D4:1 E4:1 F4:1 E4:2'),
+ 36:L('手心里有一点光','sh.ou.3 x.in.1 l.i.3 .iou.3 .i.4 d.ian.3 g.uang.1','r:.5 E4:.5 F4:.5 A4:.5 F4:1 A4:.5 B4:.5 A4:3 r:1'),
+ 42:L('你陪我把它点亮','n.i.3 p.ei.2 .uo.3 b.a.3 t.a.1 d.ian.3 l.iang.4','F4:.5 F4:.5 A4:1 A4:1 B4:1 A4:.5 B4:1.5 r:2'),
+ 48:L('我回来了我的雪','.uo.3 h.uei.2 l.ai.2 l.e.5 .uo.3 d.e.5 x.ve.3','F4:.5 B4:.5 A4:1 D5:2 B4:1 A4:1 F4:2'),
+ 54:L('一片一片搭成家','.i.2 p.ian.4 .i.2 p.ian.4 d.a.1 ch.eng.2 j.ia.1','E4:.5 A4:.5 F4:1 B4:2 A4:1 F4:1 E4:2'),
+ 60:L('我是谁我知道了','.uo.3 sh.iii.4 sh.ei.2 .uo.3 zh.iii.1 d.ao.4 l.e.5','F4:1 B4:1 A4:2 B4:.5 D5:.5 B4:1 A4:2'),
+ 66:L('我回来了门开着','.uo.3 h.uei.2 l.ai.2 l.e.5 m.en.2 k.ai.1 zh.e.5','F4:.5 B4:.5 A4:1 D5:2 B4:1 D5:1 A4:2'),
+ 78:L('我回来了我的雪','.uo.3 h.uei.2 l.ai.2 l.e.5 .uo.3 d.e.5 x.ve.3','F4:.5 B4:.5 A4:1 D5:2 B4:1 A4:1 F4:2'),
+ 84:L('有你们就是家','.iou.3 n.i.3 m.en.5 j.iou.4 sh.iii.4 j.ia.1','A4:1 B4:1 D5:2 B4:1 A4:1 D5:6'),
+}
+HUM=[(0,2,69),(2,1,66),(3,1,64),(4,2,66),(6,2,69)]  # at 72
+OPEN={'a':1,'ia':.95,'ua':.95,'ai':.9,'ao':.85,'iao':.8,'ang':.9,'iang':.85,'uang':.85,'an':.8,'ian':.65,'van':.6,'e':.55,'o':.6,'uo':.6,'ve':.5,'ei':.5,'uei':.45,'ou':.55,'iou':.5,'eng':.5,'en':.45,'in':.3,'i':.25,'iii':.25,'u':.2}
+def mouth():
+    o=[]
+    for T,l in SONG.items():
+        for i,((c,f,_),(b,n,_)) in enumerate(zip(l['syl'],l['score'])):
+            a=T+b*.75; e=a+n*.75; k=OPEN[f]; shut=.0 if c in ('b','p','m','f') else .12 if c else k*.6
+            o+=[(a-.09,shut),(a+.07,k)]; last=i+1==len(l['syl']) or l['score'][i+1][0]>b+n+.01
+            if n*.75>.6: o.append((e-.22,k*.85))
+            if last: o.append((e-.12,0))
+    return o
+def cues(path=Path(__file__).resolve().parents[3]/'web/sky/echo/snow/cues.js'):
+    s=path.read_text(); i=s.index('export const MOUTH'); r=lambda v:re.sub(r'\.?0+$','',f'{v:.2f}') or '0'
+    m=[f'[{r(a)}, {r(k)}]' for a,k in mouth()]; path.write_text(s[:i]+'export const MOUTH = [\n'+''.join('  '+', '.join(m[j:j+12])+',\n' for j in range(0,len(m),12))+'];\n'); return len(m)
+if __name__=='__main__' and '--cues' in sys.argv: print('mouth:',cues(),'moments'); sys.exit()
+# ---------------------------------------------------------------- the singer
+import types, numpy as np, torch, soundfile as sf
 for n in ('misaki','misaki.en','misaki.espeak'): sys.modules.setdefault(n, types.ModuleType(n))
-import importlib.util, os
 D=os.path.join(os.path.dirname(torch.__file__),'..','kokoro'); pk=types.ModuleType('kokoro'); pk.__path__=[D]; sys.modules['kokoro']=pk
 from kokoro.model import KModel
 K=os.environ.get('KOKORO','KOKORO'); SR=24000; FR=600; HOLD=4.; LONG=22
