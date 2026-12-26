@@ -5,6 +5,8 @@ import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
 import { wave, air, grain, fall } from './sound_wave.js';
 import { paint } from './own_paint.js';
 const { sin, cos, exp, min, max, abs, PI, pow, hypot } = Math, TAU = PI * 2, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), clamp = x => min(1, max(0, x)), mix = (a, b, k) => a + (b - a) * k, smooth = x => { x = clamp(x); return x * x * (3 - 2 * x); };
+// a character's own colour is light all through; a sea is dark. So only what shines of it takes that colour
+const sea = q => q && [0x020a1e, 0x0a3478, 0x2f78d0, q[3], q[4]], skinOf = q => q && [0x061434, 0x1f57ac, 0x7fb0f0, q[3], q[4]], once = f => { let a, b = null; return q => q === a ? b : (a = q, b = f(q)); }, seaOf = once(sea), scaleOf = once(skinOf);
 const DEEP = 0x0b5fc0, SEA = 0x2ab4f0, FOAM = 0xe8ffff;
 const DROP = 1.75, LAND = 2.3, UNDER = 3.3, EYE = 4.75, HANG = 5.7, TEAR = 7.15, HIT = 8.0, OVER = 9.3, CALM = 9.75, LAST = 11.35; // the drop leaves · the sky takes it · under water · the eye · it hangs · it tears · it strikes · the wave is over you · still · the last drop
 const NOISE = `float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);} float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
@@ -69,7 +71,7 @@ function createSeaDragon(group) {
   const spine = Array.from({ length: N }, () => V()), Y = V(0, 1, 0), c = V(), side = V(), up = V(), m4 = new T.Matrix4(), hair = Array.from({ length: 12 }, () => V()), a = V(), b = V(), last = V(1);
   return { mat, spine, head, jaw, own, hide() { for (const m of all) m.visible = false; },
     // way(u, out): where it is, u = 0 its neck, 1 the end of its tail. size: metres of half its thickness. open: its jaw
-    pose(K, way, size, o = {}) { const { open = .2, k = 1, time = 0, hot = 0, dir = null, flap = 1, thin = false } = o; own.set(K.ramp); mat.uniforms.k.value = k; mat.uniforms.time.value = time; mat.uniforms.hot.value = hot; for (const m of all) m.visible = k > .01; if (k <= .01) return;
+    pose(K, way, size, o = {}) { const { open = .2, k = 1, time = 0, hot = 0, dir = null, flap = 1, thin = false } = o; own.set(scaleOf(K.ramp)); mat.uniforms.k.value = k; mat.uniforms.time.value = time; mat.uniforms.hot.value = hot; for (const m of all) m.visible = k > .01; if (k <= .01) return;
       for (let i = 0; i < N; i++) way(i / (N - 1), spine[i]); let f = 0; last.set(1, 0, 0);
       for (let i = 0; i < N; i++) { const u = i / (N - 1), p = spine[i]; c.copy(spine[max(0, i - 1)]).sub(spine[min(N - 1, i + 1)]).normalize(); side.crossVectors(Y, c); if (side.lengthSq() < .02) side.copy(last); side.normalize(); if (i && side.dot(last) < 0) side.negate(); side.lerp(last, i ? .5 : 0).addScaledVector(c, -side.dot(c)).normalize(); last.copy(side); up.crossVectors(c, side);
         const r = size * (u < .06 ? .56 : 1) * (u < .3 ? mix(.6, 1.02, smooth((u - .03) / .27)) : 1.02 * pow(1 - (u - .3) / .7, .75) + .012);
@@ -144,15 +146,15 @@ export default { id: 48, long: 12.4, late: TEAR, files: { roar: new URL('../asse
     still: () => wave(2.8, t => min(1, t / .5) * exp(-t * .9) * (.3 * sin(TAU * 293.7 * t) + .24 * sin(TAU * 440 * t) + .18 * sin(TAU * 587.3 * t + .5 * sin(t * 3)) + .1 * sin(TAU * 880 * t)), .34, .8),
   },
   shots: [
-    { from: 0, to: DROP, on: 'me', dark: .35, hot: .1, ease: 'soft', keys: [[0, [1.5, .95, 2.7], [0, 1.2, 0], 44], [1.1, [1.05, 1.15, 2.2], [-.1, 1.65, 0], 40, .03], [DROP, [.9, .95, 2.1], [-.1, 2.5, 0], 42, .06]] },
-    { from: DROP, to: UNDER, on: 'me', dark: .6, hot: .3, ease: 'soft', keys: [[DROP, [.9, .35, -1.9], [0, 5, 2.4], 62], [2.5, [.7, .3, -2.1], [0, 6, 3.4], 66, -.04], [UNDER, [.5, .35, -2.5], [0, 5, 4.4], 68, -.1]] },
+    { from: 0, to: DROP, on: 'me', dark: .35, hot: .1, ease: 'soft', keys: [[0, [1.6, .9, 3.4], [0, 1.2, 0], 46], [1.1, [1.3, .8, 3.3], [-.05, 1.6, 0], 48, .03], [DROP, [1.1, .6, 3.2], [-.05, 2.1, 0], 54, .05]] },
+    { from: DROP, to: UNDER, on: 'me', hide: 'foe', dark: .6, hot: .3, ease: 'soft', keys: [[DROP, [.9, .35, -1.9], [0, 5, 2.4], 62], [2.5, [.7, .3, -2.1], [0, 6, 3.4], 66, -.04], [UNDER, [.5, .35, -2.5], [0, 5, 4.4], 68, -.1]] },
     { from: UNDER, to: EYE, on: 'space', ease: 'line', keys: [[UNDER, [-7, -3.4, 15], [4, 1.6, 0], 56, .1], [EYE, [-4.5, -1.4, 12], [-1.5, .6, 0], 54, -.03]] },
     { from: EYE, to: HANG, on: 'space', ease: 'out', keys: [[EYE, [0, 40, 3.1], [0, 40, 0], 40, -.05], [HANG, [0, 40, 2.5], [0, 40, 0], 38, 0]] },
-    { from: HANG, to: TEAR, on: 'foe', dark: .75, hot: .3, ease: 'soft', keys: [[HANG, [5.6, .9, 11.5], [0, 6.4, 0], 60, .03], [TEAR, [4.6, .8, 10], [0, 7, 0], 57, 0]] },
-    { from: TEAR, to: HIT, on: 'foe', dark: .7, hot: .4, ease: 'in', keys: [[TEAR, [2.6, .9, 6.2], [0, 11.5, .4], 74, -.12], [HIT, [3.2, .8, 6.8], [0, 7.5, .6], 78, .02]] },
+    { from: HANG, to: TEAR, on: 'foe', dark: .75, hot: .3, ease: 'soft', keys: [[HANG, [8, 1.4, 18], [0, 7.4, 0], 58, .03], [TEAR, [6.6, 1.2, 15.5], [0, 7.8, 0], 56, 0]] },
+    { from: TEAR, to: HIT, on: 'foe', dark: .7, hot: .4, ease: 'in', keys: [[TEAR, [11, 6.5, 12.5], [0, 11.5, 0], 62, -.1], [HIT, [12.5, 4.6, 14.5], [0, 7.2, 0], 64, .02]] },
     { from: HIT, to: 8.75, on: 'both', dark: .6, hot: .4, ease: 'out', keys: [[HIT, [9.5, 1.6, -.35], [0, 4, .8], 60, -.05], [8.75, [11, 2.6, -.5], [0, 4.2, .72], 62, 0]] },
     { from: 8.75, to: CALM, on: 'me', dark: .6, hot: .4, ease: 'line', keys: [[8.75, [1.5, 1.15, -3.6], [0, 1.9, 3], 60, .04], [CALM, [1.2, 1.3, -3.1], [0, 2.4, 3], 58, 0]] },
-    { from: CALM, to: 12.4, on: 'me', dark: .8, hot: .25, ease: 'soft', keys: [[CALM, [2.1, 1.0, -3.1], [-.2, .9, 2.2], 52], [11.1, [2.9, 4.6, -4.6], [-.3, 0, 1.6], 54, .03], [12.4, [3, 5.6, -5], [-.3, 0, 1.3], 54, .05]] },
+    { from: CALM, to: 12.4, on: 'me', hide: 'foe', dark: .8, hot: .25, ease: 'soft', keys: [[CALM, [2.1, 1.0, -3.1], [-.2, .9, 2.2], 52], [11.1, [2.9, 4.6, -4.6], [-.3, 0, 1.6], 54, .03], [12.4, [3, 5.6, -5], [-.3, 0, 1.3], 54, .05]] },
   ],
   pose(row, t, set, S) { const k = S.span; set(row, REST, k(0, .5)); set(row, SKY, k(.35, 1.1)); if (t < TEAR) row[2] += .012 * sin(t * 29) * k(1, 2); set(row, BRACE, k(HANG - .3, HANG + .2)); set(row, SKY, k(6.5, 7)); set(row, CUT, k(TEAR + .35, TEAR + .62)); set(row, DOWN, k(CALM - .2, CALM + .25)); },
   make(S) {
@@ -169,7 +171,7 @@ export default { id: 48, long: 12.4, late: TEAR, files: { roar: new URL('../asse
     function clouds(p, n, w, up, size, col = DEEP) { for (let i = 0; i < n; i++) { const q = Math.random() * TAU, r = Math.random() * w; K.fly({ cell: Math.random() < .5 ? 'puff' : 'dot', at: a.set(p.x + sin(q) * r, p.y + Math.random() * up * .1, p.z + cos(q) * r), v: b.set(sin(q) * w * (1 + Math.random()), up * (.4 + Math.random()), cos(q) * w * (1 + Math.random())), life: .8 + Math.random() * .6, size: size * .5, to: size * 1.3, edge: col, core: FOAM, add: .25, alpha: .75, g: 9, cut: .35 }); } }
     function rain(up, n, wide = 7) { for (let i = 0; i < n; i++) { const q = Math.random() * TAU, r = .5 + Math.random() * wide; a.set(me.x + fwd.x * 3 + sin(q) * r, 0, me.z + fwd.z * 3 + cos(q) * r); a.y = up > 0 ? me.y + .1 : me.y + 5 + Math.random() * 3; K.fly({ cell: 'dot', at: a, v: b.set(0, up, 0), life: up > 0 ? 1.3 : .9, size: .1, to: .05, edge: SEA, core: 0xffffff, add: .7, long: .045 }); } }
     return { step(t, dt) {
-      for (const o of own) o.set(K.ramp); const far = t >= UNDER && t < HANG; dragon.hide(); for (const m of [sky, flood, crown, surge, pillar]) m.visible = false; deep.visible = far && t < EYE; eye.visible = far && t >= EYE;
+      for (const o of own) o.set(seaOf(K.ramp)); const far = t >= UNDER && t < HANG; dragon.hide(); for (const m of [sky, flood, crown, surge, pillar]) m.visible = false; deep.visible = far && t < EYE; eye.visible = far && t >= EYE;
       if (S.at(.05)) S.play('drop', .25); if (S.at(DROP)) S.play('drop', .5); if (S.at(LAND)) { S.play('drop', .85); S.flash(.3, '#bff2ff'); } if (S.at(LAND + .15)) S.play('deep', .8); if (S.at(EYE + .1)) S.play('groan', .55); if (S.at(6.15)) S.play('drop', .3); if (S.at(TEAR)) { S.play('tear', .9); S.play('roar', .95); S.flash(.45, '#c8f6ff'); S.shake(.25); } if (S.at(HIT)) { S.play('crash', 1); S.flash(.85, '#e8fdff'); S.shake(.55); } if (S.at(CALM + .1)) S.play('still', .6); if (S.at(LAST)) S.play('drop', .5);
 
       if (far) { // under water
@@ -196,7 +198,7 @@ export default { id: 48, long: 12.4, late: TEAR, files: { roar: new URL('../asse
         const o = crown.material.uniforms; crown.visible = p > 0; crown.position.copy(pillar.position); o.time.value = t; o.r.value = (1.8 + 5.4 * (1 - exp(-max(0, p) * 2.6))) * F.k; o.tall.value = max(.01, 6.4 * F.k * sin(PI * clamp(p / 1.25 + .04))); o.lean.value = .75; o.k.value = 1 - S.span(8.9, 9.3);
         const s = surge.material.uniforms, reach = S.dist + 9; surge.visible = p > .12; surge.position.copy(pillar.position); s.time.value = t * .8; s.r.value = 2 + reach * pow(S.lin(HIT + .1, CALM - .1), 1.15); s.tall.value = (2.2 + 1.7 * S.span(HIT, 9)) * (1 - .35 * S.span(9.1, CALM)); s.lean.value = .55; s.k.value = S.span(HIT + .1, HIT + .3);
         F.mood('daze'); F.push(1.1 * F.k * S.span(HIT, 8.6)); F.tint(0x9fe8ff, .8 * (1 - S.lin(HIT, 9.2))); if (S.at(HIT + .02)) clouds(F.p, lite ? 16 : 30, 3 * F.k, 12 * F.k, 2.2 * F.k); if (dt && t < 9) clouds(F.p, 1, 3 * F.k, 9, 1.6 * F.k); S.ring(F.chest(a), F.tall * (.3 + p * 1.7), F.tall * .08, SEA, exp(-max(0, p) * 2.4) * (p > 0)); S.wind(0, .3, -1.6, S.span(HIT, 9)); if (p > 0) S.shake(.05 * exp(-p)); if (t < 8.75) S.slow(p < .3 ? .55 : 1); }
-      if (t > OVER - .15 && t < CALM + .5) S.flash(.92 * S.span(OVER - .1, OVER + .3) * (1 - S.span(CALM - .02, CALM + .5)), '#9fdcf4');
+      if (t > OVER - .15 && t < CALM + .5) S.flash(.92 * S.span(OVER - .1, OVER + .3) * (1 - S.span(CALM - .02, CALM + .5)), '#04204a');
       if (t >= CALM - .25) { // still
         const u = flood.material.uniforms; flood.visible = true; flood.position.set(me.x, max(me.y, F.p.y) + .16, me.z); u.time.value = t; u.k.value = 1; u.here.value.copy(me); u.foe.value.copy(F.p); u.glow.value = S.span(10.1, 11); u.ring.value = t > LAST ? t - LAST : -1; const go = t * 1.05; sideV.set(fwd.z, 0, -fwd.x); bodyOn(u.body, (q, o) => { const w = go - q * 2.9, r = 3.1 + .5 * sin(q * 7 - t * 2); o.set(me.x + fwd.x * 1.7 + sin(w) * r, 0, me.z + fwd.z * 1.7 + cos(w) * r); }, .62);
         F.mood('daze'); F.push(1.1 * F.k); F.tint(0x4a90c0, .3); if (dt && t < 11 && Math.random() < .5 * (1 - S.lin(CALM, 11))) rain(-7, 1); K.light(0x4ad4ff, .35 * u.glow.value, a.set(me.x, me.y - .3, me.z)); if (t > LAST - .45 && t < LAST) { const q = (t - LAST + .45) / .45; a.copy(tip).setY(mix(max(tip.y, me.y + .9), me.y + .16, q * q)); a.x = me.x + fwd.x * .4; a.z = me.z + fwd.z * .4; K.style(SEA, 0xffffff, 1, .9).board('dot', a, .16); } }
