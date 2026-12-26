@@ -34,7 +34,7 @@ export function createSettings(ctx) {
   return {
     html() {
       const s = save.settings, q = part();
-      return `<div class="st sky-roll"><h1>${esc(say('tab.set'))}</h1>${slide('sfx', 0, 1, s.sfx)}${slide('music', 0, 1, s.music)}<div class="sky-line"><span>${esc(t('picture'))}</span><div class="sky-two sky-seg" role="radiogroup">${['auto', 'low', 'medium', 'high'].map(k => `<button type="button" role="radio" data-quality="${k}" aria-checked="${s.quality === k}">${esc(t('picture.' + k))}</button>`).join('')}</div></div>${slide('sens', 0.4, 2, s.sens)}${flip('shake', s.shake)}${flip('haptics', s.haptics)}${flip('minimap', s.minimap !== false)}${flip('helmet', s.helmet !== false)}${flip('saver', s.saver)}
+      return `<div class="st sky-roll"><h1>${esc(say('tab.set'))}</h1>${ctx.hero()?.tester ? `<label class="sky-line"><span>${esc(say('set.open'))}</span><input type="checkbox" role="switch" data-open-all ${ctx.hero().open ? 'checked' : ''}><i class="sky-switch"></i></label>` : ''}${slide('sfx', 0, 1, s.sfx)}${slide('music', 0, 1, s.music)}<div class="sky-line"><span>${esc(t('picture'))}</span><div class="sky-two sky-seg" role="radiogroup">${['auto', 'low', 'medium', 'high'].map(k => `<button type="button" role="radio" data-quality="${k}" aria-checked="${s.quality === k}">${esc(t('picture.' + k))}</button>`).join('')}</div></div>${slide('sens', 0.4, 2, s.sens)}${flip('shake', s.shake)}${flip('haptics', s.haptics)}${flip('minimap', s.minimap !== false)}${flip('helmet', s.helmet !== false)}${flip('saver', s.saver)}
         ${hooks.together ? `${flip('together', s.together)}<p class="sky-line sky-mates" data-mates>${esc(mates())}</p>` : ''}
         ${fold('fight', 'set.fight', q.fight)}${fold('how', 'set.how', () => q.how(ctx.touch()))}${fold('pad', 'set.pad', q.pad)}
         <p class="sky-line sky-runs"><span>${esc(t('runs'))}</span><b>${esc(hooks.runs?.() || '')}</b></p><button type="button" class="sky-link sky-leave" data-leave>${esc(t('leave'))}</button></div>`;
@@ -47,6 +47,7 @@ export function createSettings(ctx) {
       if ('leave' in d) hooks.leave(); return false;
     },
     input(i) { // a slider, a switch or a button of the controller -> draw again
+      if ('openAll' in i.dataset) { ctx.send({ open: i.checked }).then(ok => { if (!ok) i.checked = !i.checked; else audio.play?.('check'); }); return false; }
       const k = i.dataset.set; if (!k) return part().set(i) && !!i.dataset.pad;
       if (i.type === 'range') { i.style.setProperty('--v', `${(i.value - i.min) / (i.max - i.min) * 100}%`); hooks.set({ [k]: +i.value }); return false; }
       hooks.set({ [k]: i.checked }); if (k === 'shake') { const p = P(); p.shake = i.checked; savePrefs(p); } return false;
