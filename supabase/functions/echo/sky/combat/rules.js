@@ -13,6 +13,7 @@ import { needOf, storeOf } from '../echo/rules/spells.js'; // BAG
 import { carryIn } from './rt_carry.js'; // CARRY
 import { tricks } from './rt_tricks.js'; // REWARD
 import { rhythm } from './rt_beat.js'; // BEAT
+import { openHorde } from './rt_horde.js'; // WICKS
 import { actsOf } from './rt_peril.js'; // PERIL
 import { STARTER } from './rt_skills.js';
 import { preview, playHero } from './rt_hero.js';
@@ -28,7 +29,7 @@ const defaults = {
   resist: 0, leech: 0, staggerResist: 0, family: 'sword', perk: null, shield: false, mastery: {}, ranks: {}, skills: STARTER,
 };
 
-export function createCombat({ player, enemies, companions = [], stats = {}, seed = 1, nonlethal = false, charge = null,
+export function createCombat({ player, enemies, companions = [], stats = {}, seed = 1, nonlethal = false, charge = null, horde = null /* WICKS */,
   visible = () => true, floor = (x, z, y) => y } = {}) {
   const st = { ...defaults, ...stats }, shield = st.shield ? 9 + (st.guard || 0) : 0; // BAG
   const hero = {
@@ -39,7 +40,7 @@ export function createCombat({ player, enemies, companions = [], stats = {}, see
   { const had = carryIn(st, charge); for (const id in had) had[id] = Math.min(needOf(+id, st.cdr, st.up?.[id]) * storeOf(+id, st.up?.[id]), had[id] + (st.start || 0)); Object.assign(hero.charge, had); } // CARRY: what you still had; BAG: and your head start
   const pack = enemies.some(e => e.pack); // BRAIN: real neighbours together, not an animal with its Echo
   const hostiles = (pack ? jobs(enemies) : enemies).map(enemy);
-  if (!hostiles.length || hostiles[0].peaceful) throw new Error('A confirmed opponent is required');
+  if (horde) { st.skills = st.skills.slice(); st.ranks = { ...st.ranks }; } else if (!hostiles.length || hostiles[0].peaceful) throw new Error('A confirmed opponent is required');
   for (const id of st.skills) hero.full[id] = hero.charge[id] > 0 ? 1 : 0;
   const F = {
     player, hero, enemies: hostiles, primary: hostiles[0], target: hostiles[0], aim: player.yaw || 0, locked: false,
@@ -48,10 +49,11 @@ export function createCombat({ player, enemies, companions = [], stats = {}, see
     t: 0, frame: 0, quiet: 0, hold: false, warnings: [], fields: [], events: [], aids: [],
     preview: (id, aim) => preview(F, id, aim),
     step(input = {}) {
+      if (F.wait) return null; // WICKS: a choice lies open, nothing moves
       F.events.length = 0;
       if (F.result) return F.result;
       F.t = ++F.frame * DT;
-      if (input.escape || F.frame >= stepsOf(F) && !F.practice || !F.practice && away(F)) { // HANDS: the practice figure (practice.js) has no end of its own
+      if (input.escape || F.frame >= stepsOf(F) && !F.practice || !F.practice && !horde && away(F)) { // HANDS: the practice figure (practice.js) has no end of its own
         F.warnings.length = F.fields.length = 0;
         F.result = 'escape';
         return F.result;
@@ -64,10 +66,12 @@ export function createCombat({ player, enemies, companions = [], stats = {}, see
       foes(F);
       rhythm(F); // BEAT
       tricks(F); // REWARD
+      if (horde) { F.horde.gifts(); F.horde.step(); } // WICKS
       if (F.result) F.warnings.length = F.fields.length = 0;
       return F.result;
     },
   };
+  if (horde) openHorde(F, horde); // WICKS
   seek(F, {});
   return F;
 }

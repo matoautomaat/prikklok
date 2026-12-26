@@ -4,7 +4,7 @@ export const WORDS = {
   'you.gear': ['Gear', '装备'], 'you.wear': ['Clothes', '服装'], 'you.hands': ['In your hands', '手持'], 'you.four': ['Your three skills with {w}', '{w}的三个技能'],
   'you.empty': ['Still empty', '空'], 'you.rest': ['in bag', '在包里'], 'you.two': ['Two hands', '双手'], 'you.one': ['One hand', '单手'],
   'you.twoShield': ['Two hands · your shield rests in your bag', '双手 · 盾牌收在包里'], 'you.oneShield': ['One hand · goes with a shield', '单手 · 可持盾'],
-  'you.cloak': ['Makes you stronger. Wings or anything else you chose for your back go before it: then the cloak stays folded, and still counts.', '提升属性。背上选了翅膀或其他饰物时，披风会收起，属性照样有效。'],
+  'you.cloak': ['Hangs from your shoulders and moves with you.', '披在肩上，随你的动作飘动。'], 'you.folded': ['You do not see it now: {w} is on your back. It still counts.', '现在看不到：背上是{w}。属性照样有效。'],
   'you.wearIt': ['Put on', '装备'], 'you.off': ['Take off', '卸下'], 'you.worn': ['Wearing it', '已装备'], 'you.back': ['Bring back · {n} dust', '找回 · {n} 尘'],
   'you.break': ['Take apart · {n} dust', '分解 · {n} 尘'], 'you.sure': ['Are you sure? Tap again', '确定吗？再点一次'], 'you.count': ['{n} in your bag', '包里 {n} 件'],
   'sk.points': ['{n} points', '{n} 点'], 'sk.point': ['1 point', '1 点'], 'sk.learn': ['Learn · 1 point', '学习 · 1 点'], 'sk.less': ['Take back', '收回'], 'sk.all': ['Take everything back', '全部收回'],
