@@ -8,6 +8,7 @@ import { twoHanded, cutting } from './view_arms.js'; // ARMS
 import { BLADE, forge, weapon, disposeMesh } from './view_gear.js';
 import { FIST, HAND, AT } from './view_hold.js'; // ARMS
 import { edge } from './view_stance.js'; // ARMS
+import { lookOf } from './weapon_looks.js';
 
 const { sin, cos, exp, min, max, abs, atan2, hypot, PI } = Math, V = (...a) => new T.Vector3(...a);
 const ink = 0x18223d, gold = 0xf0ac4e, dark = 0x293d66, white = 0xf6ffff, hide = 0x5a3a2c;
@@ -39,7 +40,7 @@ const LOW = { sit: 1, belly: 1, slide: 1, roll: 1, tumble: 1, flip: 1, getup: 1,
 
 // ------------------------------------------------------------------ what a weapon rests in
 function scabbard(kind, tint) {
-  const { loft, tri, gem, build } = forge(), { root, w, curve, top } = BLADE[kind], a = root + .075, b = top + .03, n = 8, W = w + .014, H = .036;
+  const { loft, tri, gem, build } = forge(lookOf(kind, tint)?.pal), { root, w, curve, top } = BLADE[kind], a = root + .075, b = top + .03, n = 8, W = w + .014, H = .036;
   loft([[a, W, H], [a + .02, W, H], [a + .02, W * .94, H * .9], [top - .154, w * .7 + .012, H * .8, curve * .55], [top - .03, w * .4 + .01, H * .62, curve * .94], [b, 0, 0, curve]], [ink, dark, ink, dark], n);
   loft([[a - .012, 0, 0], [a - .012, W * 1.1, H * 1.12], [a + .034, W * 1.1, H * 1.12], [a + .034, 0, 0]], gold, n); // throat
   loft([[top - .1, w * .58 + .016, H * .84, curve * .72], [top - .02, w * .36 + .014, H * .7, curve * .96], [b + .012, 0, 0, curve]], gold, n); // point
@@ -50,12 +51,12 @@ function scabbard(kind, tint) {
   return build('combat-scabbard');
 }
 function sling(kind, tint) { // on the back: a band with a buckle where the strap would hold it
-  const { loft, gem, build } = forge(), m = MIDDLE[kind], w = kind === 'greatsword' ? [.112, .036] : [.044, .044];
+  const { loft, gem, build } = forge(lookOf(kind, tint)?.pal), m = MIDDLE[kind], w = kind === 'greatsword' ? [.112, .036] : [.044, .044];
   for (const y of kind === 'greatsword' ? [m - .1, m + .2] : [m - .16, m + .16]) { loft([[y - .02, ...w], [y + .02, ...w]], hide, 8); gem(0, y, w[1], .018, .026, gold); }
   return build('combat-sling');
 }
 function shut(tint) { // the book as it hangs from a belt, its front along +Z
-  const { loft, tri, gem, build } = forge(), box = (x, y, z, X, Yy, Z, col) => { const p = [[-x, -y, z], [x, -y, z], [x, y, z], [-x, y, z]], q = p.map(([a, b]) => [a * X / x, b * Yy / y, Z]); tri(p[0], p[1], p[2], col); tri(p[0], p[2], p[3], col); tri(q[0], q[1], q[2], col); tri(q[0], q[2], q[3], col); for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; tri(p[i], p[j], q[i], col, .8); tri(p[j], q[j], q[i], col, .8); } };
+  const { loft, tri, gem, build } = forge(((L) => L && new Map(L.pal).set(ink, L.plate))(lookOf('book', tint))), box = (x, y, z, X, Yy, Z, col) => { const p = [[-x, -y, z], [x, -y, z], [x, y, z], [-x, y, z]], q = p.map(([a, b]) => [a * X / x, b * Yy / y, Z]); tri(p[0], p[1], p[2], col); tri(p[0], p[2], p[3], col); tri(q[0], q[1], q[2], col); tri(q[0], q[2], q[3], col); for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; tri(p[i], p[j], q[i], col, .8); tri(p[j], q[j], q[i], col, .8); } };
   box(.155, .21, -.046, .155, .21, -.03, ink); box(.14, .196, -.03, .14, .196, .03, white); box(.155, .21, .03, .155, .21, .046, ink);
   for (const s of [-1, 1]) for (const t of [-1, 1]) for (const z of [-.048, .048]) tri([s * .158, t * .213, z], [s * .1, t * .213, z], [s * .158, t * .15, z], gold);
   loft([[-.215, .022, .052], [.3, .022, .052]], hide, 4); gem(0, .02, .052, .045, .085, tint);
