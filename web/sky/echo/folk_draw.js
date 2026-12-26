@@ -4,17 +4,19 @@
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { bytes, picture, once, sheet } from '../fetch.js';
 import { coarse } from '../herd.js';
+import { breather } from './crowd_pack.js';
 
 const here = p => new URL(p, import.meta.url).href, { min, max, hypot } = Math;
 export const NB = 41, ROW = 180, DATA = NB * 16; // numbers of one row: 180 x 4; from DATA on the colours
 
 // ------------------------------------------------------------------ the pack (art/sky/folk.py): rows of small steps, low and high bytes apart
-export function read(b) {
+export function read(b) { const w = steps(b); let r = w.next(); while (!r.done) r = w.next(); return r.value; }
+function* steps(b) { // a piece of the work at a time
   const text = (i, n) => new TextDecoder().decode(b.subarray(i, i + n)); if (text(0, 4) !== 'FLK1') throw new Error('folk: another kind of file');
   const n = new DataView(b.buffer, b.byteOffset).getUint32(4, true), { extras, parts: list } = JSON.parse(text(8, n)), nv = list.reduce((a, p) => a + p[1], 0), nf = list.reduce((a, p) => a + p[2], 0), parts = {}; let at = 8 + n;
   const row = k => { const lo = b.subarray(at, at + k), hi = b.subarray(at + k, at + 2 * k); let i = 0; at += 2 * k; return () => { const z = lo[i] | hi[i++] << 8; return z & 1 ? -(z + 1) / 2 : z / 2; }; };
   const index = row(nf * 3), rows = Array.from({ length: 11 }, () => row(nv)), joint = row(nv * 4), weight = row(nv * 4), sum = new Int32Array(11);
-  for (const [name, v, f, scale] of list) {
+  for (const [name, v, f, scale] of list) { yield;
     const I = new Uint16Array(f * 3), P = new Float32Array(v * 3), N = new Int8Array(v * 4), U = new Uint16Array(v * 2), C = new Uint8Array(v * 4), J = new Uint8Array(v * 4), W = new Uint8Array(v * 4); let k = 0; sum.fill(0);
     for (let i = 0; i < f * 3; i++) I[i] = k += index();
     for (let i = 0; i < v; i++) {
@@ -31,7 +33,7 @@ export function read(b) {
 async function load(url) {
   let b = new Uint8Array(await bytes(url));
   if (b[0] === 0x1f && b[1] === 0x8b) b = typeof DecompressionStream === 'function' ? new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()) : THREE.gunzipSync(b);
-  return read(b);
+  const breath = breather(), w = steps(b); let r = w.next(); while (!r.done) { await breath(); r = w.next(); } return r.value;
 }
 function even(q) { // one direction per place, for the line round it
   const m = new Map(), k = i => `${Math.round(q.P[i * 3] * 4096)},${Math.round(q.P[i * 3 + 1] * 4096)},${Math.round(q.P[i * 3 + 2] * 4096)}`, o = new Int8Array(q.v * 4), id = []; for (let i = 0; i < q.v; i++) { const s = k(i); let a = m.get(s); if (!a) m.set(s, a = [0, 0, 0]); id.push(a); for (let j = 0; j < 3; j++) a[j] += q.N[i * 4 + j]; }
@@ -106,7 +108,7 @@ export async function createDrawing({ w, look = w.look, kinds, pack = 'folk' }) 
     }
     L.meshes = M; lots.set(kind, L); return L;
   }
-  for (const k of kinds) lot(k);
+  { const breath = breather(); for (const k of kinds) { await breath(); lot(k); } }
 
   // ---------------------------------------------------------------- once a picture: who is drawn how
   const LOD = { high: [11, 7, 9], medium: [6.5, 4.5, 6], low: [4, 0, 0] };

@@ -17,6 +17,7 @@ import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { KINDS } from '../places/resto_plan.js';
 import { HEDGES, PAVILION, POND, PLAY, OUT_TABLES, SOFAS, LAMPS, TREES, BUSHES, POTS } from '../places/resto_yard.js';
 import { picture, once, sheet, squeeze } from '../fetch.js';
+import { breather } from './crowd_pack.js';
 
 const TAU = Math.PI * 2, clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x), wrap = a => a - TAU * Math.round(a / TAU);
 const place = (x, z, yaw, a, b) => [x + a * Math.cos(yaw) + b * Math.sin(yaw), z - a * Math.sin(yaw) + b * Math.cos(yaw)]; // a to the side, b ahead
@@ -57,9 +58,10 @@ async function shapes(look) {
   const [g, map] = await Promise.all([import('../look.js').then(m => m.loadPack('resto_garden')), (async () => {
     const big = new URL('../assets/resto_garden.webp', import.meta.url).href, s = sheet(big, look.tier, look.lean), t = new THREE.Texture(squeeze(await picture(s.url), s.most)); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.wrapS = THREE.RepeatWrapping; t.anisotropy = look.tier === 'low' ? 2 : 6; once(t).needsUpdate = true; return t; })()]);
   let info = null; g.scene.traverse(o => { if (o.userData?.scale) info = o.userData; }); const out = {}, k = info.scale / 8192;
-  g.scene.traverse(o => { if (!o.isMesh) return; const s = o.geometry.attributes, n = s.position.count, q = new THREE.BufferGeometry(), P = new Float32Array(n * 3), U = new Float32Array(n * 2), C = new Float32Array(n * 3), G = new Float32Array(n);
-    for (let i = 0; i < n; i++) { P[i * 3] = s.position.getX(i) * k; P[i * 3 + 1] = s.position.getY(i) * k; P[i * 3 + 2] = s.position.getZ(i) * k; U[i * 2] = s.uv.getX(i) * info.turns; U[i * 2 + 1] = s.uv.getY(i); for (let c = 0; c < 3; c++) C[i * 3 + c] = Math.pow(s.color.getComponent(i, c), 2.2); G[i] = s.color.getW(i); }
-    q.setAttribute('position', new THREE.BufferAttribute(P, 3)); q.setAttribute('normal', s.normal); q.setAttribute('uv', new THREE.BufferAttribute(U, 2)); q.setAttribute('color', new THREE.BufferAttribute(C, 3)); q.setAttribute('aG', new THREE.BufferAttribute(G, 1)); q.setIndex(o.geometry.index); q.computeBoundingSphere(); q.name = o.name; out[o.name] = q; });
+  const meshes = [], breath = breather(); g.scene.traverse(o => { if (o.isMesh) meshes.push(o); });
+  for (const o of meshes) { await breath(); const s = o.geometry.attributes, n = s.position.count, q = new THREE.BufferGeometry(), P = new Float32Array(n * 3), U = new Float32Array(n * 2), C = new Float32Array(n * 3), G = new Float32Array(n);
+    for (let i = 0; i < n; i++) { if (i % 1000 === 999) await breath(); P[i * 3] = s.position.getX(i) * k; P[i * 3 + 1] = s.position.getY(i) * k; P[i * 3 + 2] = s.position.getZ(i) * k; U[i * 2] = s.uv.getX(i) * info.turns; U[i * 2 + 1] = s.uv.getY(i); for (let c = 0; c < 3; c++) C[i * 3 + c] = Math.pow(s.color.getComponent(i, c), 2.2); G[i] = s.color.getW(i); }
+    q.setAttribute('position', new THREE.BufferAttribute(P, 3)); q.setAttribute('normal', s.normal); q.setAttribute('uv', new THREE.BufferAttribute(U, 2)); q.setAttribute('color', new THREE.BufferAttribute(C, 3)); q.setAttribute('aG', new THREE.BufferAttribute(G, 1)); q.setIndex(o.geometry.index); q.computeBoundingSphere(); q.name = o.name; out[o.name] = q; }
   out.east.userData = { solid: info.solid, all: out.east.index.count }; out.east.userData.sections = [info.solid, out.east.index.count - info.solid]; out.east.setDrawRange(0, info.solid);
   return { g: out, map };
 }
