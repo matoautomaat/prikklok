@@ -11,6 +11,7 @@ import { hidden } from './peak_veil.js';
 import { Field, chop } from '../herd.js';
 
 const { min, max, abs, hypot, sin, cos, PI, exp } = Math, clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x), calm = (a, b, dt, k) => a + (b - a) * (1 - exp(-k * dt));
+const BEYOND = 22; // metres of rock round a hall: further than the lens ever stands behind you
 const VERT = `attribute vec4 aL; varying vec4 vL; varying vec3 vW, vN; varying float vI;
 void main() { vec4 p = vec4(position, 1.0); vec3 n = normal; vL = aL; vI = 0.0;
   #ifdef USE_INSTANCING
@@ -107,6 +108,13 @@ export async function createRock({ w, look, C }) {
   const walls = Object.values(ins).flatMap(g => g.children.filter(o => o.material === IN && !o.isInstancedMesh)); let bare = false;
   function open_(on) { if (on === bare) return; bare = on; face.material = on ? PIT : OUT; for (const o of walls) o.material = on ? SHELL : IN; }
 
+  // BEYOND: in a fight in a cave the lens stands in the rock behind you and looks past the round wall of the hall, where nothing is made: that was black.
+  // There is rock there now: a floor round the hall, a wall far behind the lens and a roof. One thing to draw, only then.
+  const beyond = (() => { const n = 36, L = [[0.5, 0, 0, 1], [1, 0, 0, 1], [1, 0, 1, 0], [1, 1, 1, 0], [1, 1, 0, -1], [0, 1.2, 0, -1]], P = [], N = [], A = [], I = [], g = new THREE.BufferGeometry(); // [how far out, how high, the normal: to the middle, up]
+    L.forEach(([out_, up, to_, y], j) => { for (let i = 0; i <= n; i++) { const a = i / n * PI * 2; P.push(sin(a) * out_, up, cos(a) * out_); N.push(-sin(a) * to_, y, -cos(a) * to_); A.push(0.62, 0.11 + 0.05 * sin(a * 5 + up), 0.02, 0.04); if (i < n && j % 2 === 0) { const o = j * (n + 1) + i, k = o + n + 1; I.push(o, k, o + 1, o + 1, k, k + 1); } } });
+    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('aL', new THREE.Float32BufferAttribute(A, 4)); g.setIndex(I); const o = new THREE.Mesh(g, SHELL); o.name = 'beyond'; o.visible = false; o.frustumCulled = false; group.add(o); own.push(g); return o; })();
+  let hall = ''; function round(r) { const R = bare && !Q.ROOM?.[r]?.hx && Q.ROOM?.[r]; beyond.visible = !!R; if (R) { if (hall !== r) { hall = r; const p = beyond.geometry.attributes.position, k = R.r * 0.96 / (R.r + BEYOND); for (let i = 0; i <= 36; i++) p.setXYZ(i, sin(i / 36 * PI * 2) * k, 0, cos(i / 36 * PI * 2) * k); p.needsUpdate = true; } beyond.position.set(R.x, R.y - 0.15, R.z); beyond.scale.set(R.r + BEYOND, R.h + 3, R.r + BEYOND); } }
+
   // ------------------------------------------------------------ what moves with the rules: planks, stones, tiles, doors
   const M4 = new THREE.Matrix4(), q0 = new THREE.Quaternion(), P0 = new THREE.Vector3(), S0 = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), EU = new THREE.Euler(), size = n => info.place[n][3], shift = n => info.place[n];
   function many(n, m, l, to) { const o = new THREE.InstancedMesh(geo[n], m, max(1, l.length)); o.frustumCulled = false; o.name = n; o.count = l.length; to.add(o); own.push(o); return o; }
@@ -146,7 +154,7 @@ export async function createRock({ w, look, C }) {
   let T = 0, room = '', far = ''; const V = new THREE.Vector3(), flash = { v: 0 };
   function light(x, y, z) { const d2 = (x - U.uLan.value.x) ** 2 + (y - U.uLan.value.y) ** 2 + (z - U.uLan.value.z) ** 2, d = Math.sqrt(d2), k = U.uLan.value.w / (1 + 0.1 * d + 0.13 * d2), key = SEE[room]?.[0], g = key ? glowAt(key, x, y, z) : [0, 0]; return [0.10 + 1.7 * k + 0.26 * g[0] + 0.5 * g[1], 0.13 + 1.05 * k + 0.86 * g[0] + 0.8 * g[1], 0.22 + 0.5 * k + 1.1 * g[0] + 0.42 * g[1], room ? 1 : 0.4]; }
   function update(dt, { me, eye, lan, room: r, open = 0, lit = 0, t = 0 }) {
-    T += dt; room = r; open_(!!w.lair); const inn = !!r, see = SEE[r] || []; out.visible = !inn; for (const k in ins) ins[k].visible = inn ? see.includes(k) : false; U.uLan.value.set(lan.x, lan.y, lan.z, lan.power); flash.v = max(0, flash.v - dt * 0.9); const f = sin(PI * clamp(flash.v)) * 0.55; U.uFlash.value.set(f * 0.8, f * 0.9, f * 1.15); U.uPulse.value = 0.92 + 0.08 * sin(T * 0.7);
+    T += dt; room = r; open_(!!w.lair); round(r); const inn = !!r, see = SEE[r] || []; out.visible = !inn; for (const k in ins) ins[k].visible = inn ? see.includes(k) : false; U.uLan.value.set(lan.x, lan.y, lan.z, lan.power); flash.v = max(0, flash.v - dt * 0.9); const f = sin(PI * clamp(flash.v)) * 0.55; U.uFlash.value.set(f * 0.8, f * 0.9, f * 1.15); U.uPulse.value = 0.92 + 0.08 * sin(T * 0.7);
     const dk = look.dusk || 0; DAY.set(0.86 - 0.74 * dk, 0.98 - 0.80 * dk, 1.22 - 0.84 * dk); U.uMouth.value.w = inn ? 1 : 0.62 + 0.38 * dk;
     if (out.visible) { FIRES.forEach((q, i) => { const y = 0.85 * (1 + 0.10 * sin(T * 5.1 + i * 2)); at(FIRE, i, 'flame', q.x, q.y, q.z, T * 0.3 + i, 0.85, y, 0.85); }); FIRE.instanceMatrix.needsUpdate = true; for (const { l, o } of decks) { l.forEach(({ s, b }, i) => { const k = show(s), sh = slip(s) * 0.05 * sin(T * 40); at(o, i, 'plank', s.cx + sh, s.cy, s.cz, 0, b.w * k, k, s.hz * k || 0.0001, 0, 0.05 * sin(T * 0.95 + i)); }); o.instanceMatrix.needsUpdate = true; } stones.forEach(({ s, t: q }, i) => { const k = show(s), sh = slip(s) * 0.05 * sin(T * 40); at(ST, i, 'stone', s.cx + sh, s.cy, s.cz, i * 1.3, q.r * k, max(k, 0.0001), q.r * k); }); ST.instanceMatrix.needsUpdate = true; hang(t); }
     if (ins.c.visible) { sink.forEach(({ s, t: q }, i) => { const low = s.gone ? 1.4 : slip(s) * clamp((s.trod_ = (s.trod_ || 0) + dt) / 0.95) * 0.35; if (!s.trod || s.gone) s.trod_ = 0; at(SI, i, 'stone', s.cx, s.cy - low, s.cz, i * 1.9, q.r, 0.55, q.r); }); SI.instanceMatrix.needsUpdate = true; }
