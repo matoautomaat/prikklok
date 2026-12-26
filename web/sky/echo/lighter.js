@@ -3,7 +3,7 @@
 // triangles gets a few shorter lists behind it, so it costs no second model and whoever made the thing notices nothing.
 //   for (const _ of simplify(geometry)) ...     in small pieces, a moment of work each        geometry.userData.lite = { full, forms: [{ cell, start, count }] } when it is done
 //   pick(geometry, size)     the form for boxes of at most this size (metres of the model), or null: the whole thing
-import * as THREE from '../vendor/three-0.188.0/three-wok.min.js';
+import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 
 export const CELLS = [.06, .14, .3], WORTH = 500; // metres; fewer triangles than this: leave it alone
 export const fit = g => !g.userData.lite && !g.isInstancedBufferGeometry && !g.groups.length && !Object.keys(g.morphAttributes).length && g.drawRange.start === 0 && g.drawRange.count === Infinity && g.attributes.position?.array?.length > 0 && !g.attributes.position.isInterleavedBufferAttribute

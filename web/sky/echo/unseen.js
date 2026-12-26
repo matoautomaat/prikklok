@@ -5,7 +5,7 @@
 // Every thing apart is asked now and then, together with drawing it: did one dot of you get through? No: then it is left out until you have moved a bit, and it is
 // drawn (and asked) again. What comes back into the picture is always drawn at once. The answer comes a picture or two later, never do we wait for it.
 // In the same place: what is only a speck is left out, and what is far gets its simpler form (lighter.js). Nobody who owns such a thing has to know.
-import * as THREE from '../vendor/three-0.188.0/three-wok.min.js';
+import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { simplify, pick, fit } from './lighter.js';
 
 export const RULE = { near: 9, ask: 8, hide: 20, step: .6, far: .045, turn: .99996, sure: 2, speck: 5 }; // near: metres in which nothing is left out; ask: pictures between two questions; hide: most pictures left out in a row; step: metres you may move meanwhile, far: and for every metre it is away that much more; turn: cosine of what you may turn (half a degree) for what lies on the edge of the picture; sure: no's in a row before we believe it; speck: points on the screen

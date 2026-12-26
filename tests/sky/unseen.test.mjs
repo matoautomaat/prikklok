@@ -1,7 +1,7 @@
-// What you do not see is not drawn (web/sky/unseen.js), and what is far gets a simpler form (web/sky/lighter.js)
+// What you do not see is not drawn (web/sky/echo/unseen.js), and what is far gets a simpler form (web/sky/echo/lighter.js)
 import test from 'node:test'; import assert from 'node:assert/strict';
 import * as THREE from '../../web/vendor/three-0.188.0/three-wok.min.js';
-import { askable, decide, RULE, createUnseen } from '../../web/sky/unseen.js'; import { simplify, pick, fit } from '../../web/sky/lighter.js';
+import { askable, decide, RULE, createUnseen } from '../../web/sky/echo/unseen.js'; import { simplify, pick, fit } from '../../web/sky/echo/lighter.js';
 
 const state = () => ({ id: 0, last: -9, at: 0, no: 0, gone: false });
 test('what is hidden is left out, asked again after a while, and at once when you moved', () => {
