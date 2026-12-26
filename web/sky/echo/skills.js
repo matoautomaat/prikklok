@@ -19,7 +19,7 @@ import { RANKS, SPELLS, opensAt, ownsSpell, needOf as chargeOf, storeOf, usesOf,
 
 // Where everything hangs: two rows of four under the root.
 export const GRID = {
-  dance: [[21, 40, 51, 49, 'hand'], [15, 41, 52, 'wrist', 'swing']], storm: [[1, 39, 8, 'spark'], [38, 48, 58, 37, 'staff']], guard: [[23, 50, 'tough', 'stand'], [29, 59, 'arm', 'thick']],
+  dance: [[21, 40, 51, 49, 'hand'], [15, 41, 52, 'wrist', 'swing']], storm: [[1, 39, 8, 60, 'spark'], [38, 48, 58, 37, 'staff']], guard: [[23, 50, 'tough', 'stand'], [29, 59, 'arm', 'thick']],
   shade: [[16, 45, 'eye', 'gap'], [42, 54, 57, 'string', 'calm']], wind: [[19, 9, 28, 56, 'feet'], [20, 47, 33, 'start']], life: [[25, 46, 'skin', 55], [43, 53, 'drink', 'long']],
 };
 const X = { 4: [13, 38, 63, 88], 5: [8, 29, 50, 71, 92] }, Y = [53, 87], ROOT = [50, 17], HUE = { dance: '#d9822e', storm: '#3f8fd0', guard: '#c39a2c', shade: '#8a66c4', wind: '#2f9f7c', life: '#d0605c' };

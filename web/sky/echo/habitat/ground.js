@@ -21,5 +21,5 @@ export function bareOf(land, rows = HABITATS) {
   return out;
 }
 
-// The hidden princesses are not open yet: their faces come first. With ?tales behind the address you see them, to try things out.
-export const TALES_ON = /[?&]tales/.test(globalThis.location?.search || '');
+// The hidden princesses are there for everybody (26-12). One switch, should they ever have to wait again.
+export const TALES_ON = true;
