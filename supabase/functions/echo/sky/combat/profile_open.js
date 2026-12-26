@@ -9,6 +9,7 @@ import { combatGround } from './profile_ground.js';
 import { bad } from './profile_path.js';
 import { poseCourse } from '../kit.js';
 import { groupOf, partOf } from '../echo/rules/mood.js';
+import { isFoe } from '../echo/rules/species.js';
 import { HOMES } from '../echo/rules/tale_foes.js'; // who stands before a hidden princess lives nowhere else
 import { yardAt } from './rt_peril.js'; // PERIL
 
@@ -44,7 +45,7 @@ export function placeOpen(C, { animals, stats, land }, open) {
   if (!real.length || real[0] !== open.animals[0] || new Set(real.map(a => a.id)).size !== real.length || echo && (real.length > 1 || open.animals.length > 2)) bad();
   const lead = animals.find(a => a.id === real[0].id);
   const beside = open.along === true && lead && !lead.boss;
-  if (!lead || !lead.boss && !beside && real.length > groupOf(stats.level, lead.area, land)) bad();
+  if (!lead || !lead.boss && !beside && real.length > groupOf(stats.level, lead.area, land) || echo && isFoe(lead.species)) bad();
   C.still = !!lead.boss; // BELLHART: no draught carries you off while a giant fights (places/bellwater.js); the land lets it blow again after it
   const startled = open.startled === true || undefined, enemies = [];
   if (lead.boss) { // GIANT: it lives in one place, and that is where it stands

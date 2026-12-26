@@ -9,7 +9,7 @@
 // BUSY: the homes of the other lands (busy: 1) are never empty, and one of a kind more may live there. Such a window has four lives of 90 seconds:
 // the same animal in the same place, but a new meeting with an id of its own (home.slot.life.window). So whoever you beat is back within a minute and
 // a half, for everybody the same, one reward a meeting. The page only changes the id of the ones that you did not beat (echo/wild.js).
-import { SPECIES, RARITY, TEMPERS, HUES } from './species.js';
+import { BY_ID, SPECIES, RARITY, TEMPERS, HUES } from './species.js';
 import { hash, rng, pick } from './rand.js';
 import { MIN, skyAt } from './clock.js';
 
@@ -30,7 +30,7 @@ export const BANDS = {
     meadow: [2, 4, null, 'meadow*'], grove: [5, 7, null, 'grove*'], falls: [8, 10, null, 'falls*'], ember: [11, 13, null, 'ember*'], crags: [14, 16, null, 'crags*'], moon: [17, 19, null, 'moon*'],
   },
   bellwater: {
-    bw_wharf: [5, 7, null, 'by bank bend dune weir'], bw_marsh: [8, 10, null, 'marsh reeds edge'], bw_spire: [8, 10, null, 'spire_sand spire_ledge'], bw_grove: [11, 13, null, 'maple leaves row bush'], bw_bridge: [14, 16, null, 'ford'],
+    bw_wharf: [5, 7, null, 'by bank bend dune weir'], bw_marsh: [8, 10, null, 'marsh reeds edge'], bw_spire: [8, 10, null, 'spire_sand spire_ledge'], pasture: [10, 12, ['The Quiet Pasture', '静牧场'], 'pasture'], bw_grove: [11, 13, null, 'maple leaves row bush'], bw_bridge: [14, 16, null, 'ford'],
     foot: [17, 19, ['Under the Cliff', '崖下'], 'under foot far'], bw_shelf: [20, 22, null, 'mist shelf'], bw_bells: [23, 25, null, 'north'],
   },
   haunt: {
@@ -78,6 +78,7 @@ const known = new WeakMap(); // list of homes -> its areas, worked out once
 function areasOf(homes) {
   let A = known.get(homes);
   if (A) return A;
+  const all = homes; homes = homes.filter(h => !h.herd); // THE HERD: that home is not dealt, and it changes nothing for the others
   const near = homes.filter(h => living(h.area) === 'meadow' && (h.near || h.kind === 'grass' || h.kind === 'wood')).map(h => ({ h, d: h.near ? -1 : h.x * h.x + h.z * h.z })).sort((a, b) => a.d - b.d || (a.h.id < b.h.id ? -1 : 1)).slice(0, NEAR).map(o => o.h.id);
   const by = new Map();
   for (const h of homes) { if (!by.has(h.area)) by.set(h.area, []); by.get(h.area).push(h); }
@@ -88,7 +89,7 @@ function areasOf(homes) {
     const first = i => (slots[i].near && !slots[i].k ? 0 : 1), order = slots.map((s, i) => i).sort((a, b) => first(a) - first(b) || a - b); // the homes near the camp choose first
     return { key, slots, order, cache: new Map(), busy: list.some(h => h.busy) };
   });
-  known.set(homes, A);
+  known.set(all, A);
   return A;
 }
 
@@ -151,6 +152,12 @@ function windowOf(A, n) {
   return cache.get(n);
 }
 
+// THE HERD: a home with `herd` always has that one kind, all its places full, grown and bold. It lives by the clock of a BUSY home: beaten is back with the next life.
+const herdAt = (ms, homes) => homes.filter(h => h.herd).flatMap(h => {
+  const off = hash('herd', h.id) % WINDOW, n = Math.floor((ms - off) / WINDOW), from = n * WINDOW + off, life = Math.floor((ms - from) / LIFE), [lo, hi] = bandOf(h.id) ?? LEVELS[h.area] ?? LEVELS.meadow;
+  return Array.from({ length: Math.max(1, h.slots | 0) }, (_, k) => { const seed = hash('wild', h.id, k, n), R = rng(seed); return { id: `${h.id}.${k}.${life}.${n}`, home: h.id, slot: k, area: h.area, species: h.herd, stage: BY_ID[h.herd].wild, level: lo + Math.floor(R() * (hi - lo + 1)), temper: 'brave', hue: 'plain', seed, life, since: from + life * LIFE, until: from + (life + 1) * LIFE }; });
+});
+
 // Everybody who is out there now: { id, home, slot, area, species, stage, level, temper, hue, seed, since, until }
 export function wildsAt(ms, homes) {
   const out = [];
@@ -164,7 +171,7 @@ export function wildsAt(ms, homes) {
       temper: tempers[Math.floor(R() * tempers.length)], hue: pick(R, hues, h => HUES[h].weight * (h === 'moon' ? (night ? 3 : 0) : 1)), seed, ...(life < 0 ? { since: from, until: from + WINDOW } : { life, since: from + life * LIFE, until: from + (life + 1) * LIFE }),
     });
   });
-  return out;
+  return [...out, ...herdAt(ms, homes)];
 }
 
 // One of them by its id, when it is there now or left a moment ago; else null.

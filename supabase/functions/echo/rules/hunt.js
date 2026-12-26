@@ -170,7 +170,7 @@ async function endOpen(x, h, { wildFor, engine, fresh, giantResult }) {
     together(out, q);
     out.fallen.push({ id: w.id, species: w.species, xp: q.heroXP });
     learn += (8 + a.level * 2) * share;
-    p.spar[w.species] = (p.spar[w.species] || 0) + 1;
+    if (!BY_ID[w.species].foe) p.spar[w.species] = (p.spar[w.species] || 0) + 1; // THE HERD: no count, no page
     got.shards[w.family] = (got.shards[w.family] || 0) + (a.elder ? 4 : 1);
     if (w === main) got.stones = leaves(x, w);
     x.star(w.species, 'seen', ...meetingStars(open.at));
@@ -303,7 +303,7 @@ export async function endHunt(x, { wildFor, engine, fresh, giantResult }) {
     x.part('hero');
     if (!boss) {
       p.gone = fresh([...p.gone, w.id], now);
-      p.spar[w.species] = (p.spar[w.species] || 0) + 1;
+      if (!BY_ID[w.species].foe) p.spar[w.species] = (p.spar[w.species] || 0) + 1;
       x.part('gone', 'spar');
       out.got = x.give({ shards: { [w.family]: w.elder ? 4 : 1 }, stones: leaves(x, w) });
     } else if (Object.hasOwn(VERSUS, boss)) out.got = x.give({ stones: leaves(x, { ...w, area: 'crags' }) });

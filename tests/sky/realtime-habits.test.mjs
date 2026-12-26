@@ -16,15 +16,16 @@ const fight = (enemies, o = {}) => createCombat({ player: person(), floor: () =>
 const falls = v => (v.type === 'impact' || v.type === 'dash') && v.shape?.source;
 
 test('every kind shows its own habit within half a minute, and nobody else has that one', () => {
-  assert.deepEqual(Object.keys(HABITS).sort(), [...ids].sort()); assert.equal(new Set(ids.map(s => HABITS[s].id)).size, 20);
-  for (const s of ids) {
+  const all = [...ids, 'mooguard']; // the Mooguard is only a foe: not in the list of kinds you can befriend
+  assert.deepEqual(Object.keys(HABITS).sort(), [...all].sort()); assert.equal(new Set(all.map(s => HABITS[s].id)).size, 21);
+  for (const s of all) {
     const l = [1, 2, 3].map(k => watch(R, s, 'cut', k, { ticks: 1800 }));
     assert.ok(l.filter(r => r.habits[HABITS[s].id] >= 1).length >= 2, /* REACH: you stay close, so once in a while (bambas 1 of 16) it does not get to it */ `${s}: ${JSON.stringify(l.map(r => r.habits))}`);
     for (const r of l) for (const v of r.events) if (v[1] === 'habit') assert.ok([HABITS[s].id, 'through', 'cut', 'empty', 'tired'].includes(v[2]), s + ' ' + v[2]);
   }
 });
 test('a blow that never comes: only after you have seen the real first blow of its kind', () => {
-  for (const s of ids) assert.equal(!!HABITS[s].trick, ['inkra', 'snippo'].includes(s), s);
+  for (const s of [...ids, 'mooguard']) assert.equal(!!HABITS[s].trick, ['inkra', 'snippo'].includes(s), s);
   for (const s of ['inkra', 'snippo']) for (let seed = 1; seed <= 6; seed++) {
     const F = fight([{ species: s }], { seed }), e = F.primary, p = F.player; let first = null, real = false; const own = KITS[s].strings.find(q => q.tag === 'H').steps.at(-1).id;
     for (let i = 0; i < 2400 && !first; i++) {

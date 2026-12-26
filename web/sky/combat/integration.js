@@ -163,7 +163,7 @@ export function createHunt(context) {
     const most = groupOf(options.stats.level, first.wild.area, land), l = [first];
     if (most > 1) for (const o of parts.wild.list.values()) {
       if (l.length >= most) break;
-      if (o === first || o.home !== first.home || !free(o) || o.pose === 'sleep' || o.wild.temper === 'shy' || distance(o.b, first.b) > 9 || Math.abs(foot(o) - foot(first)) > 1.5 || !visible(first.b, o.b)) continue;
+      if (o === first || o.home !== first.home || !free(o) || o.pose === 'sleep' || o.wild.temper === 'shy' || distance(o.b, first.b) > (BY_ID[o.wild.species]?.foe ? 13.5 : 9) /* THE HERD comes with everybody (profile_open.js: REACH.first) */ || Math.abs(foot(o) - foot(first)) > 1.5 || !visible(first.b, o.b)) continue;
       l.push(o);
     }
     return l;
@@ -427,6 +427,7 @@ export function createHunt(context) {
     return B;
   }
   function second(q) {
+    if (BY_ID[q.species]?.foe) return; // THE HERD: it brings its own neighbours, never an Echo
     const yaw = locate(p, q);
     for (const da of [2.26, -2.26, 1.32, -1.32]) {
       const x = q.x + Math.sin(yaw + da) * 2.7, z = q.z + Math.cos(yaw + da) * 2.7, y = floor(x, z, q.y);

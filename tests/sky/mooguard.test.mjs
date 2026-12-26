@@ -1,0 +1,98 @@
+// THE HERD: three Mooguards on one pasture in Bellwater. What they do to you, how you see it coming, how the herd takes turns, and that they are
+// only a foe: nobody's friend, no page in the book, and paid once.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createCore } from '../../supabase/functions/echo/rules/core.js';
+import { serverEngine } from '../../supabase/functions/echo/sky/combat/profile_server.js';
+import { memoryDb } from '../../web/sky/echo/rules/memory.js';
+import { createStore } from '../../web/sky/echo/store.js';
+import { BY_ID, SPECIES, isFoe } from '../../web/sky/echo/rules/species.js';
+import { LANDS } from '../../web/sky/echo/rules/lands.js';
+import { HOMES } from '../../web/sky/echo/rules/homes.js';
+import { HABITATS } from '../../web/sky/echo/rules/habitat.js';
+import { heroOf } from '../../web/sky/echo/rules/hero.js';
+import { bandOf, wildsAt, WINDOW } from '../../web/sky/echo/rules/wilds.js';
+import { makeCourse } from '../../web/sky/places/bellwater.js';
+import { newRunner, floorAt } from '../../web/sky/sim.js';
+import { clear } from '../../web/sky/camera.js';
+import { createCombat } from '../../web/sky/combat/rules.js';
+import { KITS } from '../../web/sky/combat/rt_kits.js';
+import { beginOpen } from '../../web/sky/combat/profile_record.js';
+import { HUNT_VERSION } from '../../web/sky/combat/profile_version.js';
+
+const C = makeCourse(), T0 = 20000 * 86400000, OX = 'mooguard', HEAVY = ['cleave', 'reap', 'stampede'], home = C.homes.find(h => h.herd), herd = l => l.filter(w => w.species === OX);
+const flat = (enemies, start = 4, stats = {}) => createCombat({ player: { x: 0, y: 0, z: start, yaw: Math.PI, vx: 0, vz: 0, ground: true }, floor: () => 0, stats: { skills: [], ...stats }, seed: 5, enemies: enemies.map((e, i) => ({ species: OX, id: 'e' + i, stage: 1, level: 11, x: 0, y: 0, z: 0, ...e })) });
+
+test('three of them on the pasture, always, all grown, level 10 to 12; nowhere else, and nobody else lives there', () => {
+  assert.equal(LANDS.bellwater.HOMES.filter(h => h.herd).length, 1); assert.deepEqual(bandOf(home.id).slice(0, 2), [10, 12]);
+  for (let n = 0; n < 300; n++) {
+    const l = wildsAt(T0 + n * WINDOW / 3, LANDS.bellwater.HOMES), here = l.filter(w => w.home === home.id); assert.equal(here.length, 3); assert.equal(new Set(here.map(w => w.id)).size, 3); assert.equal(herd(l).length, 3);
+    for (const w of here) { assert.equal(w.species, OX); assert.equal(w.stage, 1); assert.ok(w.level >= 10 && w.level <= 12, 'level ' + w.level); }
+  }
+  for (const list of [HOMES, ...Object.entries(LANDS).filter(([k]) => k !== 'bellwater').map(([, l]) => l.HOMES)]) for (let n = 0; n < 40; n++) assert.equal(herd(wildsAt(T0 + n * WINDOW, list)).length, 0);
+});
+
+test('nobody else moved house for the herd: without it the land is the same', () => {
+  const all = LANDS.bellwater.HOMES, rest = all.filter(h => !h.herd);
+  for (let n = 0; n < 60; n++) { const t = T0 + n * WINDOW / 2, key = l => l.map(w => [w.id, w.species, w.level, w.temper].join()).sort(); assert.deepEqual(key(wildsAt(t, all).filter(w => w.species !== OX)), key(wildsAt(t, rest))); }
+});
+
+test('the pasture is free, flat ground: a big body can stand and walk there, and you see it from all sides', () => {
+  for (let a = 0; a < 6.28; a += .4) for (const d of [0, 2, 4, 6]) {
+    const x = home.x + Math.sin(a) * d, z = home.z + Math.cos(a) * d, y = floorAt(C, x, z, home.y + .8);
+    assert.ok(Math.abs(y - home.y) < .8, `floor ${y} at ${x.toFixed(1)} ${z.toFixed(1)}`); assert.equal(clear(C, home.x, home.y + 1.2, home.z, x, y + 1.2, z), 1, `in the way at ${x.toFixed(1)} ${z.toFixed(1)}`);
+  }
+});
+
+const blow = (id, start, walk) => { // one heavy blow against somebody who only walks: no roll, no block
+  const F = flat([{ max: 90000, drill: true }], start), e = F.primary, p = F.player; e.queue = id; e.sequence = 1; let q = null, hurt = 0, open = 0, warned = 0, stumble = 0;
+  for (let i = 0; i < 500; i++) {
+    F.step({}); F.hero.hp = F.hero.max; if (!q && e.cue) { q = e.cue; assert.equal(q.id, id); } if (!q) continue;
+    if (e.cue === q && q.t < q.duration) { warned += 1 / 60; if (walk && q.t > .35) walk(p, e, 4.2 / 60); }
+    hurt += F.events.filter(v => v.type === 'hurt' && v.from === e).length; stumble += F.events.filter(v => v.type === 'stumble').length; if (e.cue !== q) { open = Math.max(open, e.open, stumble ? e.stun || 0 : 0); if (e.cue) break; }
+  }
+  assert.ok(q, id + ' never began'); return { hurt, open, warned, stumble, q };
+};
+const aside = (p, e, d) => { p.x += d; }, close = (p, e, d) => { const r = Math.hypot(p.x - e.x, p.z - e.z); if (r > 1.2) { p.x -= (p.x - e.x) / r * d; p.z -= (p.z - e.z) / r * d; } }, out = (p, e, d) => { const r = Math.hypot(p.x - e.x, p.z - e.z); p.x += (p.x - e.x) / r * d; p.z += (p.z - e.z) / r * d; };
+
+test('its three heavy blows are drawn on the ground for more than a second, hit who stays and miss who walks', () => {
+  for (const k of HEAVY) assert.ok(KITS[OX].strings.some(s => s.line.includes(k + '!')), k);
+  for (const [id, at, walks] of [['cleave', 3.4, [aside]], ['reap', 3.6, [close, out]], ['stampede', 7, [aside]]]) {
+    const stay = blow(id, at); assert.ok(stay.warned > 1, `${id}: ${stay.warned} s`); assert.ok(stay.hurt > 0, id + ' hits nobody'); assert.ok(stay.q.marks.length > 0, id + ' shows nothing on the ground');
+    for (const w of walks) { const go = blow(id, at, w); assert.equal(go.hurt, 0, `${id}: ${w.name || 'walking'} does not help`); assert.ok(go.open >= .85, `${id}: open ${go.open} s`); }
+  }
+});
+
+test('a charge that hits nothing makes it stumble, one that hits does not', () => { assert.equal(blow('stampede', 7).stumble, 0); assert.equal(blow('stampede', 7, aside).stumble, 1); });
+
+test('the herd takes turns: never more than two attack, the others walk round; when one falls the rest get angry and faster, for a while', () => {
+  let most = 0, moo = 0, ring = 0, kinds = new Set();
+  for (let seed = 1; seed < 7; seed++) {
+    const F = flat([{ pack: 3 }, { pack: 3, x: 2.7, z: 1 }, { pack: 3, x: -2.7, z: 1 }]), p = F.player; let fell = 0;
+    for (let i = 0; i < 2400 && !F.result; i++) {
+      F.hero.hp = F.hero.max; F.quiet = 0; const e = F.primary; p.yaw = Math.atan2(e.x - p.x, e.z - p.z); if (i % (60 + seed) === 0) p.x += .4; if (i === 900 && !fell) { fell = 1; F.primary.hp = 1; } F.step({ attack: i % 20 === 0 });
+      const up = F.enemies.filter(q => q.hp > 0), busy = up.filter(q => q.cue || q.string); most = Math.max(most, busy.length); if (up.some(q => q.job === 'ring')) ring++; for (const q of up) if (q.cue) kinds.add(q.cue.id);
+      for (const v of F.events) if (v.type === 'moo') { moo++; assert.ok(v.from.hp > 0 && v.from.spur > 0 && v.time >= 3 && v.time <= 10); }
+    }
+  }
+  assert.equal(most, 2); assert.ok(ring > 600, 'nobody waits'); assert.ok(moo >= 6, moo + ' angry calls'); for (const k of HEAVY) assert.ok(kinds.has(k), k);
+});
+
+test('it is a foe and nothing else: not in the list, no page, no home to help, not to begin with, and nothing of it in the book after a look or a win', async () => {
+  assert.ok(isFoe(OX) && BY_ID[OX].wild === 1); assert.deepEqual(BY_ID[OX].stages[0].name, ['Mooguard', '牛头卫']); assert.ok(!SPECIES.some(s => s.id === OX)); assert.ok(!JSON.stringify(HABITATS).includes(OX));
+  const core = createCore(memoryDb()), run = (action, args, now) => core.run({ staff: 'me', action, args, now, roll: () => .4 }), w = herd(wildsAt(T0, LANDS.bellwater.HOMES))[0];
+  await assert.rejects(run('start', { species: OX }, T0)); await run('start', { species: 'porsela' }, T0); await assert.rejects(run('scan', { wild: w.id }, T0 + 2000), e => e.code === 'bad');
+});
+
+test('beaten together: every one is paid once, gone until its next life, and leaves no friend and no page behind', async () => {
+  const db = memoryDb(), core = createCore(db, undefined, async () => serverEngine), G = { now: T0 }, run = (action, args = {}) => core.run({ staff: 'me', action, args: JSON.parse(JSON.stringify(args)), now: G.now, roll: () => .4 }), m = new Map();
+  await run('start', { species: 'porsela' }); await run('hero', { enter: true }); const me = () => db.S.players.me; me().hero = Object.assign(heroOf({}), { level: 24, wins: 9 });
+  const s = createStore({ call: run, id: 'me', store: { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) }, C, clock: () => G.now, patience: [4, 8] }), l = herd(wildsAt(G.now, C.homes)), at = (x, z) => ({ x, z, y: floorAt(C, x, z, home.y + .6) });
+  const a = await s.do('hunt', { ready: true, land: 'bellwater', version: HUNT_VERSION, map: C.seed, ids: l.map(w => w.id) }), list = l.map((w, i) => ({ id: w.id, ...at(home.x + [0, 2.6, -2.6][i], home.z + (i ? 1 : 0)), yaw: 0 }));
+  const player = Object.assign(newRunner('me'), { ...at(home.x, home.z + 3), yaw: Math.PI, vx: 0, vz: 0, ground: true }), d = beginOpen(s, { C, player, ticket: { hunt: a.hunt, setup: a.setup }, animals: list, at: G.now }), F = d.F, friends = (await run('hello')).creatures?.length ?? me().party.length;
+  assert.equal(F.enemies.length, 3, 'all three, and no Echo beside them');
+  for (let i = 0; i < 6000 && !F.result; i++) { const p = F.player, e = F.enemies.filter(q => q.hp > 0).sort((x, y) => Math.hypot(x.x - p.x, x.z - p.z) - Math.hypot(y.x - p.x, y.z - p.z))[0], yaw = Math.atan2(e.x - p.x, e.z - p.z), far = Math.hypot(e.x - p.x, e.z - p.z) > 1.9; d.step({ attack: i % 14 === 0, dodge: i % 90 === 45, yaw, x: far ? Math.sin(yaw) : 0, z: far ? Math.cos(yaw) : 0 }); }
+  assert.equal(F.result, 'win'); G.now += Math.ceil(F.frame / 60 * 1000) + 200; const paid = await d.finish(); assert.deepEqual(paid.fallen.map(q => q.id).sort(), l.map(w => w.id).sort()); assert.ok(paid.heroXP > 0);
+  for (const w of l) assert.ok(me().gone.includes(w.id)); const bag = JSON.stringify([me().bag, me().hero.wins, me().hero.xp]), again = await run('huntEnd', { hunt: a.hunt, open: d.open, tape: 'AAAA' }); assert.ok(again.again); assert.equal(JSON.stringify([me().bag, me().hero.wins, me().hero.xp]), bag);
+  assert.equal(me().spar?.[OX], undefined); assert.equal(me().pages?.[OX], undefined); assert.equal(me().book?.[OX], undefined); assert.equal((await run('hello')).creatures?.length ?? me().party.length, friends); s.close();
+});

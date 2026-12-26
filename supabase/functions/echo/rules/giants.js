@@ -206,6 +206,9 @@ export const DEMON_KINDS = [
   demon('wickkite', 'Ash Kite', '灰翼魔', 'storm', 'flyer', 1.5, .45), demon('knell', 'Old Knell', '裂钟老魔', 'stone', 'hopper', 4.6, 1.4), demon('ozmarel', 'Ozmarel, the Wax Magistrate', '蜡冠判官', 'ember', 'hopper', 5.2, 1.4),
   demon('vhorrak', 'Vhorrak, the Walking Kiln', '窑心魔', 'ember', 'hopper', 6, 1.7), demon('vesper', 'Pale Vesper', '白面祭司', 'dusk', 'float', 4.2, 1),
 ];
+// THE HERD: a wild foe and nothing else. It lives in one home that says `herd` (wilds.js) and is met and fought like any wild animal, but it is nobody's friend: no page in the
+// book, no stroking, no count of beaten ones, no Echo. `foe` says so to everybody who asks. Its name plate is that of every other animal.
+export const FOE_KINDS = [{ ...demon('mooguard', 'Mooguard', '牛头卫', 'stone', 'hopper', 2.45, .62), rarity: 'uncommon', demon: undefined, foe: true, wild: 1, note: ['It guards a pasture nobody wants. Listen for the bell.', '它守着一片没人要的草场。先听见铃声。'] }].map(k => ({ ...k, stages: k.stages.map(s => ({ ...s, base: { health: 128, power: 78, defense: 66, speed: 40 } })) }));
 export const giantTeam = id => { const g = GIANT[id]; return [{ id: `giant.${id}`, species: id, stage: 1, level: g.level, temper: g.temper, hue: 'plain' }]; }; // `theirs` for createField
 
 // ------------------------------------------------------------------------------------------------ the rules of it (used by field.js)

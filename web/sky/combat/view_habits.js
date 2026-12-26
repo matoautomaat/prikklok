@@ -60,6 +60,10 @@ const POSES = {
   'spiral.light': () => ({ sq: .14, glow: 1, np: -14, taily: 0, w: 30 }),
   spiral: (u, s, n, t) => ({ roll: -20 * s, taily: 38 * sin(t * 7), np: 6, w: 24 * sin(t * 7), glow: .5 }),
   'spiral.tail': (u, s) => ({ yaw: 40 * s, taily: 60 * s, roll: -14 * s, tail: 16 }),
+  // the Mooguard: it shakes the bell on its neck at you; walking backwards for its run it holds the horns low; out of breath it hangs on its pole and keeps looking
+  toll: (u, s, n) => ({ y: -.05, np: 8, bend: 6, hr: (n % 2 ? 22 : -22) * sin(u * TAU), arp: 10 }),
+  'toll.back': (u, s, n, t) => ({ y: -.07, pitch: 14, np: 12, hp: -14, hr: 4 * sin(t * 7), clx: 24 }),
+  'toll.tired': (u, s, n, t) => ({ y: -.1, pitch: 12, bend: 12 + 4 * sin(t * 6), np: -14, hp: -4, arp: 24, are: 30, clx: -8, open: .35 + .25 * sin(t * 6) }),
   // --- for everybody: you only run, or you strike without stopping
   sink: () => ({ y: -.2, sq: -.12, pitch: 9, np: 18, ear: -44, tail: 34, w: 30, ap: -30 }),
   dash: () => ({ y: -.07, pitch: 11, np: -6, ear: -50, tail: 40, open: .5, ap: -44 }),
