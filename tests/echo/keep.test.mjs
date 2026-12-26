@@ -122,5 +122,5 @@ test('who tests the game with everything open fights in the castle at its level,
   const level = async (open, land = 'castle') => { const G = { now: T0, db: memoryDb() }; G.core = createCore(G.db, undefined, async () => serverEngine); const run = (action, args = {}) => G.core.run({ staff: 'me', tester: open !== null, action, args: copy(args), now: G.now, roll: () => .4 });
     await run('start', { species: 'porsela' }); await run('hero', { enter: true }); G.db.S.players.me.hero.level = 10; if (open) await run('hero', { open: true }); await run('lair', { id: 'knell' });
     return (await run('hunt', { ready: true, land, version: HUNT_VERSION, map: C.seed, ids: ['knell'] })).setup.stats.level; };
-  assert.equal(await level(true), 13); assert.equal(await level(false), 10); assert.equal(await level(null), 10);
+  assert.equal(await level(true), GIANT.knell.level); assert.equal(await level(false), 10); assert.equal(await level(null), 10);
 });
