@@ -58,7 +58,7 @@ test('it is silent just before the strike, and every sound is whole', () => {
 test('a friend sees the dragon above who called it, never above himself, and the stroke; then nothing is left', () => {
   const cam = new T.PerspectiveCamera(50, .5, .1, 500); cam.position.set(0, 3, 12); cam.lookAt(0, 1, 0); cam.updateMatrixWorld(); let ink = 0; const pen = Object.fromEntries(['stroke', 'loop', 'bolt'].map(k => [k, (...a) => { ink++; for (const v of a.flatMap(q => q?.isVector3 ? q.toArray() : q)) if (typeof v === 'number') assert.ok(Number.isFinite(v)); }]));
   const D = createWyrms({ scene: new T.Scene(), camera: cam }, pen), F = { fight: { over: false } }, at = { x: 0, y: 0, z: 0, yaw: 0, skill: 58, rank: 1, type: 'spell' }; D.event(F, { ...at, stage: 'wind' }); D.wyrm.load = () => {}; D.event(F, { ...at, stage: 'start' });
-  for (let i = S.wind; i < S.strike; i++) { D.draw(1 / 60, () => true); if (i > 100) { assert.ok(D.wyrm.at.z < 4, 'over there'); assert.ok(D.wyrm.at.y > 5); } } assert.ok(ink > 100);
+  for (let i = S.wind; i < S.strike; i++) { D.draw(1 / 60, () => true); if (i > 100) { assert.ok(D.wyrm.at.z < 4, 'over there'); if (i < S.dive) assert.ok(D.wyrm.at.y > 5, 'high up until it dives'); else assert.ok(D.wyrm.at.y > 0); } } assert.ok(ink > 100);
   const M = createMagic(pen), Q = { spells: [], yaw: 0 }; M.event(Q, { ...at, stage: 'start' }, 0, at); assert.equal(Q.spells.length, 0); M.event(Q, { ...at, stage: 'peak' }, 0, at); assert.equal(Q.spells[0].form, 'bolt'); D.event(F, { ...at, stage: 'peak' }); assert.equal(D.on, null); assert.equal(D.wyrm.k, 0);
   D.event(F, { ...at, stage: 'start' }); for (let i = 0; i < 240; i++) D.draw(1 / 60, () => true); assert.equal(D.on, null, 'also when nobody told us'); D.dispose();
 });

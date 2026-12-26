@@ -50,8 +50,8 @@ function record(store, path, hunt, open, had) {
   // The store keeps the whole recording on the phone until the service has answered, and cuts a long one in parts.
   function finish() {
     if (pending) return pending;
-    pending = store.do('huntEnd', { hunt, ...(open ? { open } : {}), ...(F.horde ? { picks: F.picks } : {}), tape: recording.encode() }).catch(error => { pending = null; throw error; });
-    if (F.result && !F.horde) sent(store, pending, hunt, had, left); // CARRY
+    pending = store.do('huntEnd', { hunt, ...(open ? { open } : {}), ...(F.horde?.ticket ? { picks: F.picks } : {}), tape: recording.encode() }).catch(error => { pending = null; throw error; });
+    if (F.result && !F.horde?.ticket) sent(store, pending, hunt, had, left); // CARRY
     return pending;
   }
   // Nobody fell, so there is nothing to pay. But your spells filled, or you used one: that counts for the next fight (CARRY).

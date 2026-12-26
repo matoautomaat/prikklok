@@ -21,7 +21,7 @@ export const GAP = {
   ultimate: { gap: 2, alone: .66, pack: 1 },         // an ultimate may take so much at once from an animal up to two levels above you: it fells an ordinary group
   giant: { weak: .05, most: 2, strong: .035, least: .6, soft: .035, low: .3, hurt: .03, high: 1.4 },
 };
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), other = (F, e) => F.stage || e.helper || e.dummy || e.drill || e.demon || e.life !== undefined || !(F.stats.level > 0);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), other = (F, e) => F.stage || e.helper || e.dummy || e.drill || e.demon && !F.horde?.keep || e.life !== undefined || !(F.stats.level > 0);
 export const gapOf = (F, e) => other(F, e) ? null : Math.round(e.level - F.stats.level);
 const above = (F, g) => Math.max(0, Math.min(GAP.top, g) - GAP.gentle * clamp((GAP.grown - F.stats.level) / (GAP.grown - 1), 0, 1));
 const wall = (F, g, l) => { const n = above(F, g), i = Math.floor(n), a = l[i], b = l[Math.min(l.length - 1, i + 1)]; return a + (b - a) * (n - i); };
