@@ -15,22 +15,22 @@ const CALM = [.1, -1.1, .2, -1.1, .8, 0, -.04, 0, 0, .02, 0, .2, -1.1, .75];
 const ME = 11, FAR = 58, SHOTS = [
   { from: 0, to: CLOSE, real: 1, keys: [[0, [1.5, 1.0, 3.1], [0, 1.18, 0], 34, .03], [CLOSE, [1.15, 1.12, 2.5], [0, 1.25, 0], 32, .015]] },
   { from: CLOSE, to: SIGN, real: 1, keys: [[CLOSE, [-.5, 1.42, 1.15], [.05, 1.38, 0], 30, -.05], [SIGN, [-.28, 1.4, 1.0], [.02, 1.39, 0], 28, -.02]] },
-  { from: SIGN, to: VOID, hand: 1, keys: [[SIGN, [1.6, 1.8, 15], [0, .9, 0], 32, .05], [MEET, [.9, 1.6, 13.6], [0, 1.1, 0], 30, 0], [VOID, [.5, 1.5, 11.5], [0, 1.4, 0], 28, 0]] },
+  { from: SIGN, to: VOID, hand: 1, keys: [[SIGN, [1.8, 1.2, 18], [0, .2, 0], 32, .05], [MEET, [1.0, 1.1, 16.6], [0, .35, 0], 31, 0], [VOID, [.5, 1.3, 14], [0, .8, 0], 30, 0]] },
   { from: VOID, to: HERE, keys: [[VOID, [0, 5.2, 21], [0, 1.6, 0], 40, 0], [HERE, [0, 3.4, 17], [0, 2.2, 0], 40, 0]] },
-  { from: HERE, to: CANDLES, keys: [[HERE, [-6.2, 3.1, -13.5], [1.5, .2, 18], 52, .02], [CANDLES, [-4.4, 2.5, -12], [1.2, 1.2, 18], 50, 0]] },
-  { from: CANDLES, to: EYES, ease: 'soft', keys: [[CANDLES, [0, 1.3, 3.5], [0, 3.5, 40], 58, 0], [EYES, [0, 1.0, .5], [0, 16.5, 50], 62, 0]] },
-  { from: EYES, to: FACE, keys: [[EYES, [0, 2.4, 5], [0, .2, FAR], 21, 0], [FACE, [0, 2.7, 10], [0, 2.6, FAR], 20, 0]] },
-  { from: FACE, to: FRONT, face: 1, keys: [[FACE, [1.6, -.4, 5.2], [0, .1, 0], 36, .06], [FRONT, [1.1, -.2, 4.1], [0, .1, 0], 34, .02]] },
+  { from: HERE, to: CANDLES, keys: [[HERE, [-8.4, 7.2, -17], [1.0, .2, 14], 54, .02], [CANDLES, [-7, 7.6, -16], [1.6, -1.6, 14], 54, 0]] },
+  { from: CANDLES, to: EYES, ease: 'soft', keys: [[CANDLES, [0, 1.5, 9], [0, 3, 40], 56, 0], [EYES, [0, 1.1, 4.5], [0, 15, 48], 60, 0]] },
+  { from: EYES, to: FACE, keys: [[EYES, [0, 2.2, 3], [0, -1.2, FAR], 27, 0], [EYES + .75, [0, 2.2, 5], [0, -.6, FAR], 27, 0], [FACE, [0, 2.6, 9], [0, 4.6, FAR], 25, 0]] },
+  { from: FACE, to: FRONT, face: 1, keys: [[FACE, [1.7, -.9, 5.4], [0, -.15, 0], 40, .06], [FRONT, [1.1, -.7, 4.3], [0, -.1, 0], 38, .02]] },
   { from: FRONT, to: HE, keys: [[FRONT, [5.5, 1.5, 14.5], [0, 3.4, 0], 46, -.02], [LINE, [5.2, 1.5, 14], [0, 3.4, 0], 46, -.02], [SLIDE, [5, 1.5, 13.6], [0, 3.4, 0], 46, -.02], [HE, [2.4, 1.1, 14.6], [0, 3.3, 0], 48, .02]] },
   { from: HE, to: WALL, he: 1, keys: [[HE, [.95, 1.28, 2.3], [-.25, 1.2, 0], 40, .03], [WALL, [.75, 1.22, 2.0], [-.22, 1.2, 0], 40, .02]] },
-  { from: WALL, to: SINK, keys: [[WALL, [1.2, .9, 17.2], [0, 3.2, 4], 50, 0], [22.7, [1.4, 1.0, 19.5], [0, 4.2, 4], 52, 0], [22.72, [-30, 5.5, 42], [0, 8.5, 22], 50, 0], [SINK, [-34, 6.6, 46], [0, 9, 24], 50, 0]], ease: 'line' },
-  { from: SINK, to: BACK, keys: [[SINK, [-4.5, 2.4, 21], [0, 1.5, 8], 44, 0], [BACK, [-3.8, 1.9, 19], [0, 1.4, 8], 42, 0]] },
+  { from: WALL, to: SINK, keys: [[WALL, [1.2, .9, 17.2], [0, 3.2, 4], 50, 0], [22.7, [1.4, 1.0, 19.5], [0, 4.2, 4], 52, 0], [22.72, [-66, 8, 24], [0, 13, 32], 42, 0], [SINK, [-72, 9, 26], [0, 13.5, 32], 42, 0]], ease: 'line' },
+  { from: SINK, to: BACK, keys: [[SINK, [1.6, 1.3, 3], [0, 9, 40], 52, 0], [BACK, [1.2, 1.2, 4.5], [0, 3.5, 40], 48, 0]] },
   { from: BACK, to: LONG, real: 1, keys: [[BACK, [1.6, .8, -4.2], [.2, 1.5, 0], 46, 0], [LONG, [1.5, 1.0, -3.6], [.15, 1.4, 0], 44, 0]] },
 ];
 let model = null; const ready = altar().then(G => model = G, e => console.error('sky: the altar', e)); await ready; // the director waits for this file: then all of it is there
 
 export default { id: 63, long: LONG, late: SIGN, files: {}, sounds: {},
-  shots: [{ from: 0, to: SIGN, on: 'me', dark: .75, hot: .1, hide: '', keys: [[0, [1.5, 1, 3.1], [0, 1.2, 0], 34], [SIGN, [1, 1.3, 1.2], [0, 1.3, 0], 30]] }, { from: SIGN, to: BACK, on: 'space', keys: [[SIGN, [0, 2, 15], [0, 1, 0], 30]] }, { from: BACK, to: LONG, on: 'me', dark: .35, hot: .1, keys: [[BACK, [1.6, .8, -4.2], [.2, 1.5, 0], 46], [LONG, [1.5, 1, -3.6], [.15, 1.4, 0], 44]] }],
+  shots: [{ from: 0, to: SIGN, on: 'me', dark: .36, hot: .3, hide: 'foe', keys: [[0, [1.7, .85, 2.9], [0, 1.2, 0], 36, .03], [CLOSE, [1.25, 1.0, 2.4], [0, 1.28, 0], 33, .01], [CLOSE + .01, [-.75, 1.5, 1.7], [0, 1.4, 0], 31, -.04], [SIGN, [-.45, 1.45, 1.4], [0, 1.4, 0], 29, -.01]] }, { from: SIGN, to: BACK, on: 'space', keys: [[SIGN, [0, 2, 15], [0, 1, 0], 30]] }, { from: BACK, to: LONG, on: 'me', hide: 'foe', dark: .35, hot: .1, keys: [[BACK, [1.6, .8, -4.2], [.2, 1.5, 0], 46], [LONG, [1.5, 1, -3.6], [.15, 1.4, 0], 44]] }],
   pose(row, t, set, S) { set(row, CALM, S.span(0, .25)); if (t > .25) set(row, CALM, 1); },
   make(S) {
     const K = S.kit, F = S.foe, k = F.k, near = S.near, place = S.space, w = S.w, G = model, low = S.low, calm = S.reduced ? .3 : 1, a = V(), b = V(), c = V(), d = V(), q = new T.Quaternion(), q2 = new T.Quaternion(), m4 = new T.Matrix4(), LAYER = 21; if (!G) throw new Error('no altar');
@@ -64,8 +64,8 @@ export default { id: 63, long: LONG, late: SIGN, files: {}, sounds: {},
           K.style(VIOLET, PALE, .7 * (1 - S.span(BACK, LONG)), .6).hoop('line', p.x, p.y, p.z, 5.5 * (t - BACK) + .3, 5.5 * (t - BACK) + .5, { times: 1 }); }
         return; }
       // ---- the place
-      lens(t); w.camera.layers.set(LAYER); for (const l of lamps) l.layers.enable(LAYER); const signs = t < VOID, B = foe(), here = t >= HERE - .02;
-      heaven.mesh.position.copy(w.camera.position).sub(O); const red = S.span(HERE - .4, HERE + .3), fu = S.span(SNAP + .5, SNAP + 1.3) * (1 - S.span(SINK - .25, SINK + .45)); for (const x of [heaven.U, pond.U, tow.U, cut.U]) { if (x.red) x.red.value = red; if (x.t) x.t.value = t; if (x.fire) x.fire.value = fu * (.92 + .08 * sin(t * 17)); }
+      w.camera.layers.set(LAYER); for (const l of lamps) l.layers.enable(LAYER); const signs = t < VOID, B = foe(), here = t >= HERE - .02; if (B?.root) { B.root.position.copy(O); B.root.rotation.y = 0; B.root.updateMatrixWorld(true); } lens(t);
+      heaven.mesh.position.copy(w.camera.position).sub(O); pond.U.at.value.copy(O); const red = S.span(HERE - .4, HERE + .3), fu = S.span(SNAP + .5, SNAP + 1.3) * (1 - S.span(SINK - .25, SINK + .45)); for (const x of [heaven.U, pond.U, tow.U, cut.U]) { if (x.red) x.red.value = red; if (x.t) x.t.value = t; if (x.fire) x.fire.value = fu * (.92 + .08 * sin(t * 17)); }
       pond.mesh.visible = heaven.mesh.visible = !signs; sign.mesh.visible = signs;
       if (signs) { heaven.mesh.visible = true; const u = 1 - pow(1 - S.lin(SIGN + .1, MEET), 3), o = 1 - u; sign.right.position.set(o * 2.7, -o * .9, 0); sign.right.rotation.set(o * .25, -.12 * o, -.42 * o); sign.left.position.set(-o * 2.7, -o * .9, 0); sign.left.rotation.set(o * .25, .12 * o, .42 * o); sign.mesh.rotation.y = .32 - .1 * S.lin(SIGN, VOID); sign.U.glow.value = .25 + 1.5 * S.span(MEET - .05, MEET + .35); sign.U.t.value = t; sign.U.k.value = 1 - S.span(VOID - .35, VOID - .02);
         if (S.at(MEET)) S.shake(.05 * calm); const g = S.span(MEET - .06, MEET + .12) * (1 - S.span(VOID - .3, VOID - .05)); a.set(0, 1.35, -.6).add(O); S.glow(a, 3.2 * g, VIOLET, .5 * g); }
@@ -75,7 +75,7 @@ export default { id: 63, long: LONG, late: SIGN, files: {}, sounds: {},
       // the altar: in the water from the moment the ring has passed; above it when the candles burn
       const sink = S.span(SINK - .1, BACK); tow.mesh.position.y = -46 * sink * size; const go = S.lin(CANDLES + .1, EYES + .15); pond.show = t > HERE ? S.span(HERE + .35, HERE + 1.5) : 0; pond.lit = t < CANDLES ? -9 + 8 * S.span(HERE + 1.2, CANDLES) : mix(-1, 50, go); if (pond.show > .998) pond.show = 1; tow.lit = mix(-2, 50, S.lin(CANDLES + .15, EYES + .2)); tow.show = t < CANDLES ? 0 : t > EYES ? 1 : min(1, .06 + 1.06 * S.lin(CANDLES, EYES - .1)); pond.open = S.span(EYES + .2, EYES + .65); tow.open = S.span(EYES + .85, EYES + 1.35) * (1 - S.span(SINK, SINK + .5)); pond.ghost.after(); tow.swing.value = (.25 + .75 * S.span(CANDLES, CANDLES + .6) * (1 - S.span(FACE, STILL))) * calm;
       // the giant
-      if (B?.root) { const r = B.root; r.position.set(0, 0, 0).add(O); r.rotation.y = 0; const shake = t > EYES && t < STILL ? .05 * k * S.span(EYES, FACE) * (1 - S.lin(STILL - .15, STILL)) * calm : 0; r.position.x += sin(t * 63) * shake; r.position.z += sin(t * 51 + 1) * shake * .6; r.updateMatrixWorld(true); show(r, true); F.mood(t < FACE - .4 ? 'stand' : 'daze'); if (!here || t > STILL) F.gone = true; if (t > EYES) K.light?.(VIOLET, .5 * S.span(EYES, FACE), a.copy(O).setY(O.y + 6 * k)); }
+      if (B?.root) { const r = B.root; r.position.set(0, 0, 0).add(O); r.rotation.y = 0; const shake = t > EYES && t < STILL ? .05 * k * S.span(EYES, FACE) * (1 - S.lin(STILL - .15, STILL)) * calm : 0; r.position.x += sin(t * 63) * shake; r.position.z += sin(t * 51 + 1) * shake * .6; r.updateMatrixWorld(true); show(r, true); F.mood('stand'); if (!here || t > STILL && took || t >= CANDLES && t < FACE) F.gone = true; if (t > EYES) K.light?.(VIOLET, .5 * S.span(EYES, FACE), a.copy(O).setY(O.y + 6 * k)); }
       if (t > STILL && !took && B?.body) { took = true; globalThis.__cut = [performance.now()]; cut.take(B.body, a.set(1, .16, -.22).normalize(), k, m4.makeTranslation(-O.x, -O.y, -O.z)); globalThis.__cut = performance.now() - globalThis.__cut[0]; }
       cut.mesh.visible = took && t > STILL && t < SINK + .3;
       if (took) { const u = S.t - SLIDE, U = cut.U; U.line.value = (1 - S.span(SLIDE + .9, SLIDE + 1.6) * .6) * S.span(LINE, LINE + .1) * (t < SLIDE ? .85 + .25 * exp(-(t - LINE) * 6) : 1); U.burn.value = t > WALL ? -.1 + 1.3 * S.lin(WALL + .9, SINK + .1) : -1;

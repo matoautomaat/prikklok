@@ -71,7 +71,7 @@ def hand(p):
 S = Shape(); candles, bells = [], []
 ROOF = [(13.2, 14.6, 5.2), (10.6, 21.9, 4.4), (8.5, 28.2, 3.8), (6.7, 33.7, 3.4), (5.1, 38.6, 5.4)]                   # half its width at the eaves, height of the eaves, how high it climbs
 def roof(R, y0, H, inner, level):
-    nu, nv = 9, 21; u = np.linspace(0, 1, nu)[:, None]; v = np.linspace(-1, 1, nv)[None]; v = np.sign(v)*np.abs(v)**.8
+    nu, nv = 7, 15; u = np.linspace(0, 1, nu)[:, None]; v = np.linspace(-1, 1, nv)[None]; v = np.sign(v)*np.abs(v)**.8
     lift = R*.2*np.abs(v)**3.2*(1-u)**2; r = R+(inner-R)*u; out = r*(1+.1*np.abs(v)**4*(1-u)**2); y = y0+H*(.32*u+.68*u**2.3)+lift
     for i in range(4):
         a = i*pi/2; turn = lambda X, Y, Z: np.stack([X*cos(a)+Z*sin(a), np.broadcast_to(Y, X.shape), -X*sin(a)+Z*cos(a)], 2)
@@ -124,10 +124,10 @@ def openness(V, N, tris, n=72, size=300, bias=.25):
 def light(V, N):                                                          # what the candles give, when they burn
     o = np.zeros(len(V))
     for c in candles: d = c[:3]+[0, .35, 0]-V; r = np.linalg.norm(d, axis=1); o += c[3]*np.clip((d*N).sum(1)/(r+1e-6)*.75+.25, 0, 1)/(1+(r/1.5)**2)
-    return 1-np.exp(-o*1.15)
+    return 1-np.exp(-o*.42)
 parts = {}
 def part(name, V, N, M, X, F, ao, glow): parts[name] = (V, N, np.c_[M, np.round(ao*255), np.round(glow*255), np.clip(np.round(X), 0, 255)].astype('u1'), F)
-V, N, M, X, F = S.done(); fv, ff, fn = net(fox, (-5.2, -3.9, -1.5), (5.2, 6.9, 5.5), .185); at = lambda v: v*[1.02, .93, 1.0]*.98+[0, floor+4.35, 2.2]; fV = at(fv)
+V, N, M, X, F = S.done(); fv, ff, fn = net(fox, (-5.2, -3.9, -1.5), (5.2, 6.9, 5.5), .235); at = lambda v: v*[1.02, .93, 1.0]*.98+[0, floor+4.35, 2.2]; fV = at(fv)
 allT = np.r_[V[F], fV[ff]]; ao = openness(V, N, allT); fa = openness(fV, fn, allT, bias=.12); part('tower', V, N, M, X, F, ao, light(V, N)); part('fox', fV, fn, np.full(len(fV), STONE), 0*fV[:, 0]+99, ff, fa, light(fV, fn))
 hv, hf, hn = net(hand, (-1., -2.7, -1.5), (2.9, 4.0, 2.0), .085); ha = openness(np.r_[hv, hv*[-1, 1, 1]], np.r_[hn, hn*[-1, 1, 1]], np.r_[hv[hf], (hv*[-1, 1, 1])[hf]], bias=.06)[:len(hv)]; part('hand', hv, hn, np.full(len(hv), SKIN), 0*hv[:, 0], hf, ha, 0*ha)
 Q = Shape(); a = np.linspace(0, 2*pi, 33); t = np.linspace(0, 1, 9); P = np.array([[[1.95+1.9*k+(.75+1.0*k**.7+.09*sin(7*b)*k)*cos(b)*.62, -1.35-3.4*k-.3*cos(b)*(1-k), -.1+(.85+1.1*k**.7+.1*sin(5*b)*k)*sin(b)] for b in a] for k in t]); Q.grid(P, SILK, x=np.repeat((t*255)[:, None], 33, 1)); v, n, m, x, f = Q.done(); part('sleeve', v, n, m, x, f, np.ones(len(v)), 0*x)
