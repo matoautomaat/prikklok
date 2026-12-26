@@ -7,7 +7,7 @@ import { great, yardOf } from './rt_peril.js';
 import { root, sound, swinging } from './view_autumn.js'; // AUTUMN
 import { floors, ours } from './view_mountain.js'; // MOUNTAIN
 const { sin, cos, PI, min, max, floor, sqrt, abs } = Math, TAU = PI * 2;
-const HOT = { fire: [0xff5a14, 0xffc24a, 0xfff3c4], lightning: [0x2f7dff, 0x8fdcff, 0xf2fbff], poison: [0x7cc832, 0xc9f25a, 0xfcffd2], physical: [0xb5622c, 0xf2a93b, 0xffe9b8] }, of = s => HOT[s.element] || HOT.fire, FREE = 0xb8ffd9;
+const HOT = { fire: [0xff5a14, 0xffc24a, 0xfff3c4], lightning: [0x2f7dff, 0x8fdcff, 0xf2fbff], water: [0x2f9fe0, 0x8fe0ff, 0xf0fcff], /* MOUNTAIN */ poison: [0x7cc832, 0xc9f25a, 0xfcffd2], physical: [0xb5622c, 0xf2a93b, 0xffe9b8] }, of = s => HOT[s.element] || HOT.fire, FREE = 0xb8ffd9;
 const warm = c => c.element === 'physical' ? 'fire' : c.element; // AUTUMN: the light of leaves
 const NEAR = 3.2; // nothing burns closer to the lens than this
 

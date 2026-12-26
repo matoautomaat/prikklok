@@ -2,7 +2,7 @@
 // moment, and a fight begins as soon as the pictures come evenly. node --test tests/sky/fight_smooth.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import '../../web/sky/combat/sound_spells.js';
@@ -10,6 +10,7 @@ import { createAway, MOST, QUIET } from '../../web/sky/combat/sound_away.js';
 import { make } from '../../web/sky/combat/sound_maker.js';
 import { SAMPLES, cry } from '../../web/sky/combat/sound_hit_made.js';
 import { GIANT_SOUNDS, recipe } from '../../web/sky/combat/sound_giant.js';
+import { isScenery } from '../../web/sky/look.js';
 import { createGlance } from '../../web/sky/echo/watch.js';
 import { createSteady, LEAST } from '../../web/sky/combat/seen_first.js';
 
@@ -55,6 +56,14 @@ test('the game uses all of it', () => {
   assert.match(look, /set quiet\(f\)/); assert.match(look, /!later\(w\)/); assert.match(main, /parts\.faces\?\.busy && !parts\.combat\?\.on/); for (const f of ['hits', 'spells', 'giant']) assert.match(text(`combat/sound_${f}.js`), /away\.feed\('/);
 });
 test('who joins a fight that is going on is never taken for scenery', () => {
-  const code = text('combat/integration.js'), body = code.slice(code.indexOf('function createBody(e)'), code.indexOf('function second(q)'));
-  assert.equal(body.match(/models\.set\(/g).length, body.match(/userData\.first (\|\|)?= 2/g).length, 'each way to a body gives it its turn');
+  const root = (name, userData = {}) => ({ name, userData }), house = root('house'), land = new WeakSet([house]);
+  assert.equal(isScenery(house, true, land), true, 'it stood there already'); assert.equal(isScenery(root('ship', { scenery: true }), true, land), true, 'it says so itself');
+  for (const n of ['', 'beast-nian', 'beast-small', 'wickimp', 'princess', 'spell-new', 'hall']) assert.equal(isScenery(root(n), true, land), false, `${n || 'a thing without a name'} came with the fight, without any mark`);
+  const old = root('beast-krakel'); land.add(old); assert.equal(isScenery(old, true, land), false, 'an animal that stood there already'); assert.equal(isScenery(old, true, null), false, 'and while your first blow waits');
+  assert.equal(isScenery(root('habitat', { first: true }), true, land), true); assert.equal(isScenery(root('house'), false), true, 'outside a fight as before');
+  assert.match(text('look.js'), /land = f\?\.fight \? new WeakSet\(scene\.children\) : null/); assert.match(text('combat/integration.js'), /still\.fight = active; w\.look\.quiet = /);
+});
+test('a room of its own, built before the fight in it begins, is no scenery either', () => {
+  const dir = resolve(SKY, 'echo'), l = readdirSync(dir, { recursive: true }).filter(f => f.endsWith('.js')), rooms = l.filter(f => /Object\.create\(scene, \{ add:/.test(readFileSync(resolve(dir, f), 'utf8')));
+  assert.ok(rooms.length >= 2, rooms.join(' ')); for (const f of rooms) assert.match(readFileSync(resolve(dir, f), 'utf8'), /root\.userData\.first = true/, f);
 });
