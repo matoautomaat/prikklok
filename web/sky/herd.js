@@ -14,8 +14,8 @@ class List {
   done() { if (this.new) { this.tex.needsUpdate = true; this.new = false; } return this.n; }
 }
 // Normals and colours in bytes instead of whole numbers with a comma: 11 bytes a corner in place of 24, and nobody sees it.
-const bright = g => { const c = g.attributes.color; if (!(c?.array instanceof Float32Array)) return !!c && !c.normalized; if (c.itemSize !== 3) return true; for (const v of c.array) if (v > 1.001) return true; return false; }; // more than white, or alpha: then all of that batch keeps its numbers
-function slim(g, wide) {
+export const bright = g => { const c = g.attributes.color; if (!(c?.array instanceof Float32Array)) return !!c && !c.normalized; if (c.itemSize !== 3) return true; for (const v of c.array) if (v > 1.001) return true; return false; }; // more than white, or alpha: then all of that batch keeps its numbers
+export function slim(g, wide) {
   const { normal: n, color: c } = g.attributes; if (!(n?.array instanceof Float32Array) && !(c?.array instanceof Float32Array)) return g; const o = new THREE.BufferGeometry(); for (const k in g.attributes) o.setAttribute(k, g.attributes[k]); o.setIndex(g.index);
   if (n?.array instanceof Float32Array) { const a = new Int8Array(n.count * 4); for (let i = 0; i < n.count; i++) { a[i * 4] = n.getX(i) * 127; a[i * 4 + 1] = n.getY(i) * 127; a[i * 4 + 2] = n.getZ(i) * 127; } o.setAttribute('normal', new THREE.BufferAttribute(a, 4, true)); }
   if (c?.array instanceof Float32Array && !wide) { const a = new Uint8Array(c.count * 3); for (let i = 0; i < a.length; i++) a[i] = Math.min(255, Math.round(c.array[i] * 255)); o.setAttribute('color', new THREE.BufferAttribute(a, 3, true)); }

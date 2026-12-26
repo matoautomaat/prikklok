@@ -14,6 +14,8 @@ import { floorAt, DT } from './sim.js';
 import { createCamera } from './camera.js';
 import { createHerds } from './herd.js';
 import { inTheWay } from './aside.js'; // PLAY
+import { createGather } from './gather.js'; // SPEED: loose pieces of one paint in one stroke
+import { createQuiet } from './quiet.js'; // SPEED: the far scenery rests while you fight
 import { plainLook, plainNature, plainPeople, plainFx, plainPieces } from './plain.js';
 
 const TAU = Math.PI * 2, breath = () => new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); r(); }; c.port2.postMessage(0); }); // back at once, but whatever waits goes first
@@ -161,7 +163,7 @@ export async function createWorld(canvas, { tier = 'medium', preloadIsles = true
   }
 
   // ------------------------------------------------------------ building
-  function clear() { if (!G) return; scene.remove(G); H.dispose(); H = null; posts = []; for (const m of loose.values()) m.dispose(); loose.clear(); S.own.forEach(g => g.dispose()); nature.dispose?.(); for (const b of blobs) b.m.visible = false; G = S = C = null; }
+  function clear() { if (!G) return; quiet.clear(); gather.clear(); scene.remove(G); H.dispose(); H = null; posts = []; for (const m of loose.values()) m.dispose(); loose.clear(); S.own.forEach(g => g.dispose()); nature.dispose?.(); for (const b of blobs) b.m.visible = false; G = S = C = null; }
 
   const spare = new Map(); // a thing without a model: a rounded block, so a mistake is seen and not felt
   function spareParts(s) { const k = s.kind === 'cyl' ? 'cyl' : 'box'; if (!spare.has(k)) spare.set(k, [{ geometry: keep(k === 'cyl' ? new THREE.CylinderGeometry(1, 0.94, 1, 28).translate(0, -0.5, 0) : new THREE.RoundedBoxGeometry(2, 1, 2, 2, 0.06).translate(0, -0.5, 0)), material: look.toon({ kind: 'stone', color: '#CFC7B4' }) }]); return spare.get(k); }
@@ -346,12 +348,14 @@ export async function createWorld(canvas, { tier = 'medium', preloadIsles = true
         for (let i = 0; i < o.count && !on; i++) { const k = i * 16, x = a[k + 12], y = a[k + 13], z = a[k + 14]; on = seen(m[0] * x + m[4] * y + m[8] * z + m[12], m[1] * x + m[5] * y + m[9] * z + m[13], m[2] * x + m[6] * y + m[10] * z + m[14], far * Math.max(Math.hypot(a[k], a[k + 1], a[k + 2]), Math.hypot(a[k + 4], a[k + 5], a[k + 6]))); } }
       o.layers.mask = on ? specks.get(o) : 0; }
   }
-  function render(dt) { look.follow(now.x, now.y, now.z); if (brawl > .5 && (spareT -= dt) < 0) { spareT = 1; plainer(true); } cull(dt); if (packs.length) unpack(); look.render(dt); }
+  function render(dt) { look.follow(now.x, now.y, now.z); if (brawl > .5 && (spareT -= dt) < 0) { spareT = 1; plainer(true); } cull(dt); if (packs.length) unpack(); gather.step(dt, playing && brawl < .1); quiet.step(dt, playing && name !== 'high' && brawl > .5 ? great ? 2 : 1 : 0, now, great); look.render(dt); }
+  const gather = createGather({ scene, renderer, camera, dress });
+  const quiet = createQuiet({ scene, camera, nature, seen, calls: () => renderer.info.render.calls }); let great = null; // great: a great spell is on its way: whose bodies stay (a Set)
 
   resize(true);
   return {
     renderer, scene, camera, cam, look, nature, pieces, people, fx, missing, build, clear, load, warm, update, rest, shadow, resize, render, dissolve, opens, thin, veiled, lampsOf, get veil() { return veil; }, set veil(v) { veil = v; }, set hush(v) { land = v; calls = Math.max(land, duel); hush = nature.hush = Math.max(calls, brawl); }, set duelHush(v) { duel = v; calls = Math.max(land, duel); hush = nature.hush = Math.max(calls, brawl); }, set brawl(v) { if (v === brawl) return; brawl = v; hush = nature.hush = Math.max(calls, brawl); if (v < .3 && (spared.size || specks.size)) plainer(false); }, /* hush: what the land itself asks, every picture; duelHush: a fight turn by turn; brawl: a fight in the open. The strongest counts, so one never undoes the other */ time, press, light: light_,
-    smash, get course() { return C; }, get parts() { return S; }, get herds() { return H; }, set playing(v) { playing = v; }, set still(v) { still = v; }, set calm(v) { calm = v; }, get playing() { return playing; }, get tier() { return name; },
+    smash, get course() { return C; }, get parts() { return S; }, get herds() { return H; }, set playing(v) { playing = v; }, set still(v) { still = v; }, set great(v) { great = v; }, get quiet() { return quiet; }, get gather() { return gather; }, set calm(v) { calm = v; }, get playing() { return playing; }, get tier() { return name; },
     setTier(t) { if (!Q[t] || t === name) return false; name = t; T = Q[t]; look.setTier(t); fx.tier?.(t); resize(true); return true; },
     sharpness(v) { if (v === sharp) return; sharp = v; resize(true); },
     ring() { if (S) S.gongT = 0; },
