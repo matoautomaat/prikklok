@@ -20,7 +20,7 @@ import sound from '../../web/sky/combat/sound_more_palms.js';
 const S = SPELLS[61], B = short(S);
 const world = (at = [[0, 5], [2, 6], [-2, 5], [0, 25]], rank = 2, make = createCombat, more = {}) => {
   const F = make({ player: { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, ground: true }, floor: () => 0, enemies: at.map(([x, z], i) => ({ species: 'dakko', id: 'e' + i, level: 1, x, y: 0, z, yaw: Math.PI })), stats: { hp: 1000, crit: 0, skills: [61], ranks: { 61: rank } }, ...more });
-  for (const e of F.enemies) { e.hp = e.max = 9e4; e.rest = 9999; } F.hero.charge[61] = 99; return F;
+  for (const e of F.enemies) { e.hp = e.max = 9e4; e.rest = 9999; } F.hero.charge[61] = 400; return F;
 };
 const play = (F, each = () => {}, n = 420) => { const all = []; for (let i = 0; i < n; i++) { F.step({ skill: i ? 0 : 61 }); for (const e of F.events) if (e.type === 'spell' && e.skill === 61) all.push({ i, stage: e.stage, n: e.n, targets: e.targets }); each(F, i); } return all; };
 const lost = e => 9e4 - e.hp;
@@ -35,7 +35,7 @@ test('nothing hurts you and you stand still until just after the first palm; the
   assert.equal(when('peak') - when('start'), S.first - S.wind); assert.equal(when('land') - when('peak'), S.last - S.first); assert.ok(S.free < S.first + S.wait); assert.ok(when('peak') / 60 > 2.7 && when('peak') / 60 < 3.3, 'about three seconds');
 });
 test('nobody near, or a wall between: it costs nothing', () => {
-  const F = world([[0, 30]]); play(F, undefined, 60); assert.equal(F.hero.charge[61], 99); const G = world([[0, 5]], 2, createCombat, { visible: (a, b) => (a.z < 2) === (b.z < 2) }); play(G, undefined, 60); assert.equal(G.hero.charge[61], 99);
+  const F = world([[0, 30]]); play(F, undefined, 60); assert.equal(F.hero.charge[61], 400); const G = world([[0, 5]], 2, createCombat, { visible: (a, b) => (a.z < 2) === (b.z < 2) }); play(G, undefined, 60); assert.equal(G.hero.charge[61], 400);
 });
 test('the storm follows its target, and goes on beside it when the target is gone', () => {
   const F = world(); play(F, (F, i) => { if (i > S.first) F.enemies[0].x = 6; }); assert.ok(lost(F.enemies[0]) > 1.8 * lost(F.enemies[2])); const G = world(); const all = play(G, (F, i) => { if (i === S.first + 30) F.enemies[0].hp = 0; }); assert.equal(all.filter(e => e.stage === 'land').length, 1); assert.ok(lost(G.enemies[1]) > 0);

@@ -45,6 +45,7 @@ export const HERO = { dodge: 1, hover: 2, hidden: 4, rage: 8, channel: 16, ward:
 // each word: who it is about (0: you, 1: an animal, 2: either) and what follows. A list: one of these; [lowest, highest, how fine]: a number; 'id': a short name
 const yaw = [-4, 4, 100], ms = [0, 60000, 1], X = [-2000, 2000, 10], Y = [-500, 1500, 10], one = [0, 1, 1];
 const SHAPE = { kind: SHAPES, x: X, y: Y, z: X, yaw, range: [0, 60, 10], size: [0, 60, 100] }; // size: the width of a lane, the angle of a cone, the hole of a ring
+const STRIKES = ['bite', 'claw', 'butt', 'peck', 'slap', 'shot']; // the order of KINDS in combat/view_strike.js; new ones only at the end
 export const SAY = {
   swing: [0, { combo: [1, 3, 1], yaw, heavy: one, duration: ms, contact: ms }], dodge: [0, { yaw }],
   cast: [0, { skill: [1, LAST, 1], rank: [1, 4, 1], yaw, contact: ms, duration: ms, x: X, y: Y, z: X }], spell: [0, { skill: [1, LAST, 1], rank: [1, 4, 1], stage: STAGES, yaw, x: X, y: Y, z: X, targets: [0, 63, 1] }], // targets: one bit for each animal
@@ -57,6 +58,8 @@ export const SAY = {
   set: [1, { x: X, y: Y, z: X, yaw, first: [-1, 1, 1], phase: [1, 3, 1], duration: ms }], grip: [1, { on: [0, 2, 1] }],
   // FINALE (combat/finale.js): his great spell ends this one, its long film begins now; x, y, z: where he stands
   finale: [1, { skill: [1, LAST, 1], late: one, yaw, x: X, y: Y, z: X }],
+  // STRIKES: a plain blow of an animal (combat/view_strike.js), from its first movement on
+  strike: [1, { kind: STRIKES, side: [-1, 1, 1], wind: ms, back: ms }],
 };
 const CODES = Object.keys(SAY), ID = /^[a-z][a-z0-9]{0,15}$/;
 export function packEvent(type, t, who, o = {}) { const c = CODES.indexOf(type), l = [Math.round(t), c, who]; for (const [k, d] of Object.entries(SAY[type][1])) l.push(d === 'id' ? String(o[k]) : typeof d[0] === 'string' ? Math.max(0, d.indexOf(o[k])) : r(Math.min(d[1], Math.max(d[0], Number.isFinite(o[k]) ? o[k] : 0)), d[2])); return l; }
@@ -84,7 +87,7 @@ export function createTeller() {
       else if (a?.skill) { const q = a.at || a.target || F.target || F.player; note('cast', -1, { skill: a.skill, rank: a.rank, yaw: wrap(a.yaw || 0), contact: a.contact * 1000, duration: a.duration * 1000, x: q.x, y: q.y, z: q.z }); }
     }
     for (const e of F.events) {
-      const you = e.to === F.player, who = foes.indexOf(e.to), k = e.type;
+      const you = e.to === F.player, who = foes.indexOf(e.to), k = e.type; if (k === 'strike') { const i = foes.indexOf(e.from); if (i >= 0) note('strike', i, { kind: e.kind, side: e.side < 0 ? -1 : 1, wind: (e.wind || .25) * 1000, back: (e.back || .35) * 1000 }); continue; } // STRIKES
       if (k === 'spell') { const three = e.skill === 55 && e.copy >= 0 /* MIRROR: which of the three, in the place of the rank */, key = e.skill + e.stage + (three ? e.copy : ''), now = clock(); if (now - (wild[key] ?? -1e9) < (e.stage === 'pulse' ? 200 : 40)) continue; wild[key] = now; let m = 0; for (const id of e.targets || []) { const i = foes.findIndex(q => q.id === id); if (i >= 0) m |= 1 << i; } const q = e.at || e; note('spell', -1, { skill: e.skill, rank: three ? e.copy + 1 : e.rank, stage: e.stage, yaw: wrap(e.yaw || 0), x: q.x, y: q.y, z: q.z, targets: m }); }
       else if (you) { if (k === 'dodge') note('dodge', -1, { yaw: wrap(e.yaw || 0) }); else if (k === 'hurt') note('hurt', -1, { element: e.element }); else if (k === 'perfect') note('perfect', -1); else if (k === 'shield') note('block', -1); else if (k === 'heal' && !(clock() - wild.heal < 400)) { wild.heal = clock(); note('heal', -1); } else if (k === 'death') note('fallen', -1); }
       else if (who < 0) continue;
