@@ -371,12 +371,10 @@ const S = {
   'resto.wok': ["Wok", "颠锅"],
   'resto.wok.how': ["Tap when the fire is high", "火旺时点一下"],
   'resto.wok.done': ["Done! It goes to a table", "出锅！马上端上桌"],
-  'resto.fold': ["Fold dumplings", "包饺子"],
-  'resto.fold.how': ["Swipe your thumb along the edge", "用拇指沿着边滑动"],
-  'resto.fold.done': ["Five dumplings, nice and warm", "五个饺子，热腾腾"],
-  'do.cook': ['Cook!', '开工！'],
-  'do.cook.join': ['Cook together', '一起开工'],
-  'do.cook.wait': ['One moment', '马上就好'],
+  'act.fold': ['Fold dumplings', '包饺子'], 'act.cut': ['Cut vegetables', '切菜'], 'act.noodles': ['Cook noodles', '煮面'], 'act.wash': ['Wash plates', '洗盘子'], 'act.tea': ['Make tea', '泡茶'], 'act.bubble': ['Make bubble tea', '做珍珠奶茶'], 'act.juice': ['Press juice', '榨果汁'],
+  'act.fold.how': ['Slide your thumb: fold, then along the edge', '滑动拇指：对折，再沿着边捏'], 'act.cut.how': ['Slide up and down to cut', '上下滑动来切'], 'act.noodles.how': ['Slide in circles to stir', '画圈搅一搅'], 'act.wash.how': ['Rub in circles', '画圈擦一擦'], 'act.tea.how': ['Slide to pour', '滑动来倒茶'], 'act.bubble.how': ['Slide to pour', '滑动来倒'], 'act.juice.how': ['Rub in circles to press', '画圈来榨汁'],
+  'act.stop': ['Stop', '停下'], 'act.give': ['Give', '端给客人'], 'act.pass': ['Put it in the hatch', '放到出菜口'], 'act.carry': ['Bring it to a guest, or put it in the hatch', '端给客人，或放到出菜口'], 'act.carry.plates': ['Clean plates for the hatch', '干净的盘子放到出菜口'], 'act.thanks': ['Thank you, lovely!', '谢谢，真棒！'], 'act.plates.done': ['Nice and clean', '真干净'],
+  'act.thing.dumplings': ['Dumplings', '饺子'], 'act.thing.greens': ['Salad', '凉拌菜'], 'act.thing.noodles': ['Noodles', '汤面'], 'act.thing.plates': ['Clean plates', '干净的盘子'], 'act.thing.tea': ['Jasmine tea', '茉莉花茶'], 'act.thing.bubble': ['Bubble tea', '珍珠奶茶'], 'act.thing.juice': ['Orange juice', '橙汁'],
   'area.resto': ["Chen's Garden", '华丽宫酒楼'],
   'area.castle': ['Sky Castle', '天空城堡'], 'area.haunt': ['The Haunted House', '鬼屋'], 'area.fair': ['The Fair', '游乐园'], 'area.peak': ['Giants\' Mountain', '巨兽山'], // the lands on the other turtles, for the book
 

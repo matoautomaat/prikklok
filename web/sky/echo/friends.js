@@ -17,6 +17,7 @@ import { helm } from './helm.js'; // WORN
 import { createFoes } from './mates_foes.js';
 import { createPack, gather } from './mates_pack.js';
 import { createAlong } from './mates_along.js';
+import { stillThere, fought } from './same_fight.js';
 
 const ALONG = 8; // metres from a friend's fight at which you see the small sign to fight along
 const FAR = 85, BODIES = 5, LIGHT = 3.5, HELLO = 7, RACE = 40, BACK = 9000, NAMES = ['#fff3d6', '#dcefe2', '#f7dfd6', '#dfe6f5', '#f1e0f0']; // metres you see somebody at, figures at once, metres from where the light figure is enough, metres for a wave, metres to run along with somebody who just began, ms you can wave back
@@ -65,6 +66,7 @@ export function createFriends({ w, C, me, X, ui, audio, save, t, call = null, he
   const GROUND = { look: 'grass' }, VINE = {}, SEAT = {}; // SEAT: where his animal stands, then where he sits
 
   return {
+    stay: (l, now) => stillThere(l, fought(foes.all), now, C.homes || []), // which animals are there: also the ones that a friend is still fighting
     can, foes, pack, along, chat, get beside() { let d = 99; for (const F of figs.values()) if (F.o.x != null && Math.abs(F.o.y - me.y) < 4) d = Math.min(d, Math.hypot(F.o.x - me.x, F.o.z - me.z)); return d; }, /* metres to the nearest friend */ get on() { return on; }, get near() { return near; }, figs, get talk() { return T; },
     get state() { return !on ? 'off' : T?.state || 'wait'; }, get names() { return [...figs.values()].map(F => F.P.name); }, get dots() { return [...figs.values()].filter(F => F.o.x != null).map(F => ({ x: F.o.x, z: F.o.z, name: F.P.name, color: '#b5402f', r: 4.4 })); },
     set(v) { on = !!v; if (on) start(); else { stop(); greeted.clear(); chat?.clear(); } },
@@ -99,6 +101,7 @@ export function createFriends({ w, C, me, X, ui, audio, save, t, call = null, he
       const J = own ? null : joining(), H = own || J || !strike(true) ? null : foes.hit(me, ALONG); if (own) near = null; else if (J && pack.of(J.id).some(q => !q.done)) near = { F: L[0], id: 'pack.' + J.id, d: 1, x: J.x, y: J.y, z: J.z, icon: 'heart', label: pack.text('join'), name: pack.of(J.id).map(q => q.name).slice(0, 2).join(', '), use: join }; else if (H) near = { F: figs.get(H.S.P.id) || L[0], id: 'along.' + H.q.id, d: 1, x: H.q.E.x, y: H.q.E.y, z: H.q.E.z, icon: 'heart', label: t('together.along'), name: H.S.P.name, use: () => strike() }; else for (const F of L) { const q = F.c && F.seen && dance()?.offer(F); if (q) { near = { F, name: F.P.name, x: F.x, y: F.y, z: F.z, ...q }; break; } } show?.frame(dt, L, own, G && pack.of(G.id).length || along.any ? 3 : 0);
     },
     watch(tale, fell) { say.watch(tale, fell); }, // after every step of the rules: is there a fight, and what happened in it
+    mirror(ms) { say.mirror(ms); }, // MIRROR: your copies walk with you
     keep() { if (!T || OUT.x == null) return; say.doing('book', ''); T.update(Object.assign(OUT, { vx: 0, vy: 0, vz: 0, anim: null })); }, // a book is open: you stand where you stood, and hear who comes and goes
     told(id) { say.beat(id); }, // you beat this one: who comes in a moment finds it away as well
     get show() { return show; },

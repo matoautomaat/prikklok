@@ -49,7 +49,7 @@ export function createUI(root, t) {
   // the button that is only there when there is something to do. key: what it does (so it changes only when that changes)
   const tag = actEl.firstChild, doEl = actEl.lastElementChild; let actKey = null;
   function act(key, o = null) {
-    if (key === actKey) return; actKey = key; actEl.classList.toggle('is-on', !!key); root.classList.toggle('has-act', !!key); if (!key) return;
+    if (key === actKey) { const b = key && doEl.querySelector('b'); if (b && b.textContent !== o.label) b.textContent = o.label; return; } /* the same button with other words, as at the DJ */ actKey = key; actEl.classList.toggle('is-on', !!key); root.classList.toggle('has-act', !!key); if (!key) return;
     doEl.querySelector('.ic').innerHTML = icon(o.icon || 'hand'); doEl.querySelector('b').textContent = o.label; doEl.classList.toggle('is-dim', !!o.dim); flash(doEl, 'is-in');
     tag.style.display = o.name ? '' : 'none'; tag.querySelector('b').textContent = o.name || ''; tag.querySelector('i').style.background = o.color || 'transparent'; tag.querySelector('i').style.display = o.color ? '' : 'none'; tag.querySelector('span').textContent = o.sub || '';
   }

@@ -1,7 +1,7 @@
 // SMALL GAMES: the words two phones say to each other for a game (together.js sends them, friends.js opens the door). Nothing else gets through,
 // nothing in them is worth anything: who won is only shown, never written down for a prize.
 //   { k: 'ask', id, to, g, v }   will you play        { k: 'in' | 'no', id }        { k: 'go', id, g, v, seed, ids, at }   it begins at this common time
-//   { k: 'q', id, d }  the kitchen game: d is a line of signs, kitchen/net.js opens it and checks what is in it
+//   { k: 'q', id, d }  the kitchen game that was here until 26-12-2026: an old open page may still send it. It is let through and nobody answers it
 //   { k: 'l', id, n, l }  the moves from number n     { k: 'p', id, s, u, h }  where I drive     { k: 'd', id, s }  my result     { k: 'x', id }  I leave
 export const KEYS = ['memory', 'four', 'cards', 'race', 'bell', 'wake'];
 const obj = v => v && typeof v === 'object' && !Array.isArray(v), int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b, num = (v, a, b) => typeof v === 'number' && v >= a && v <= b, who = v => typeof v === 'string' && /^[a-z0-9]{4,16}$/.test(v);

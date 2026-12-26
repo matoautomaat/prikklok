@@ -10,7 +10,8 @@ import { away, jobs } from './rt_brain.js'; // BRAIN
 import { runFields } from './rt_hits.js';
 import { stepSpells, chargeStart } from './rt_spells.js'; // SPELLS
 import { needOf, storeOf } from '../echo/rules/spells.js'; // BAG
-import { carryIn } from './rt_carry.js'; // CARRY
+import { carryIn, mirrorIn } from './rt_carry.js'; // CARRY
+import { bring } from './rt_does_mirror.js'; // MIRROR
 import { tricks } from './rt_tricks.js'; // REWARD
 import { rhythm } from './rt_beat.js'; // BEAT
 import { guests } from './rt_guests.js'; // WICKS
@@ -22,14 +23,14 @@ export { contains } from './rt_space.js';
 export { STARTER, SKILLS, REACTIONS } from './rt_skills.js';
 
 export const MAX_STEPS = 3 * 60 * 60, SHORT = 2 * 60 * 60; // Three active minutes with a giant that fights in three acts, two with any other animal: what the service can check quickly, also on the mountain.
-export const stepsOf = F => actsOf(F.primary) && F.primary.life === undefined ? MAX_STEPS : SHORT; // life: a room of Lantern Deep
+export const stepsOf = F => F.horde?.keep && F.horde.boss ? MAX_STEPS : actsOf(F.primary) && F.primary.life === undefined ? MAX_STEPS : SHORT; // life: a room of Lantern Deep
 
 const defaults = {
   hp: 100, level: 1, attack: 1, defence: 0, crit: .05, critDamage: 1.5, attackSpeed: 1, speed: 1, cdr: 0, elemental: 0,
   resist: 0, leech: 0, staggerResist: 0, family: 'sword', perk: null, shield: false, mastery: {}, ranks: {}, skills: STARTER,
 };
 
-export function createCombat({ player, enemies, companions = [], stats = {}, seed = 1, nonlethal = false, charge = null, horde = null /* WICKS */,
+export function createCombat({ player, enemies, companions = [], stats = {}, seed = 1, nonlethal = false, charge = null, at = null /* MIRROR: when it begins, in the time of the world */, horde = null /* WICKS */, keep = null /* the demon castle: rt_keep.js */,
   visible = () => true, floor = (x, z, y) => y } = {}) {
   const st = { ...defaults, ...stats }, shield = st.shield ? 9 + (st.guard || 0) : 0; // BAG
   const hero = {
@@ -46,7 +47,7 @@ export function createCombat({ player, enemies, companions = [], stats = {}, see
     player, hero, enemies: hostiles, primary: hostiles[0], target: hostiles[0], aim: player.yaw || 0, locked: false,
     companions: companions.slice(0, 3).map(companion),
     stats: st, pack, seed, rand: rng(seed), floor, visible, nonlethal, result: null,
-    t: 0, frame: 0, quiet: 0, hold: false, warnings: [], fields: [], events: [], aids: [],
+    at, t: 0, frame: 0, quiet: 0, hold: false, warnings: [], fields: [], events: [], aids: [],
     preview: (id, aim) => preview(F, id, aim),
     step(input = {}) {
       if (F.wait) return null; // WICKS: a choice lies open, nothing moves
@@ -66,12 +67,12 @@ export function createCombat({ player, enemies, companions = [], stats = {}, see
       foes(F);
       rhythm(F); // BEAT
       tricks(F); // REWARD
-      if (horde) { F.horde.gifts(); F.horde.step(); } // WICKS
+      if (horde) { F.horde.gifts(); F.horde.step(); } else if (keep) F.horde.step(); // WICKS
       if (F.result) F.warnings.length = F.fields.length = 0;
       return F.result;
     },
   };
-  if (horde) guests.openHorde(F, horde); // WICKS
-  seek(F, {});
+  if (horde) guests.openHorde(F, horde); else if (keep) guests.openKeep(F, keep); // WICKS
+  seek(F, {}); bring(F, mirrorIn(charge, at)); // MIRROR: who still walked with you fights along
   return F;
 }

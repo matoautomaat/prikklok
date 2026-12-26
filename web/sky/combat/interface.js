@@ -111,7 +111,7 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
     const n = practice?.count(); // straw has no life to show: what your blow, your string and a second were worth
     if (practice) { bar.classList.toggle('is-quiet', !n); if (n) write(story, word(`Hit ${n.hit}  ·  combo ${n.string}  ·  per second ${n.second}`, `单次 ${n.hit}  ·  连击 ${n.string}  ·  每秒 ${n.second}`)); }
     else write(story, e.hp <= 0 ? '' : e.stun > 0 ? word('Stunned','眩晕') : tellOf(e) ? word(...tellOf(e)) : all ? all.line : !wild ? word('Phase ','阶段 ') + e.phase : e.wet > 0 ? word('Wet · use lightning','潮湿 · 可用雷击') : '');
-    if (F.horde && F.stats.skills.length !== spellsNow) { spellsNow = F.stats.skills.length; diamond.begin(F); } // WICKS: a spell you have just chosen gets its button
+    if (F.horde?.ticket && F.stats.skills.length !== spellsNow) { spellsNow = F.stats.skills.length; diamond.begin(F); } // WICKS: a spell you have just chosen gets its button
     diamond.size(cw, ch); diamond.update(F, events); hints.fight(F, events, dt);
     const now = F.t ?? F.frame / 60; if (now < praised) praised = -99;
     for (const ev of events) {

@@ -180,7 +180,7 @@ export function fell(F, dead) {
     e.leap = 0; e.spur = MOO.angry; if (!e.cue && !(e.open > 0)) e.rest = MOO.roar; emit(F, 'moo', e, { from: e, time: MOO.angry });
   }
 }
-export const last = (F, dead) => F.horde ? false : F.pack ? !F.enemies.some(q => q.hp && !q.helper) : dead === F.primary;
+export const last = (F, dead) => F.horde ? !!F.horde.last?.(dead) : F.pack ? !F.enemies.some(q => q.hp && !q.helper) : dead === F.primary;
 
 // You walked away. A giant lets you go when it is 24 m behind you. Behind a wall, where none of them has seen you for nine seconds, it is over too.
 const LOST = 9, APART = 7;

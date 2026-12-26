@@ -88,3 +88,21 @@ test('Samira hides on the top of the Bell Spire: her lamps lie on the flat terra
   const m = await import('../../web/sky/places/bellwater.js'), C = (m.makeCourse ?? m.default)({ level: 2 }), P = C.spire.princess, row = TALE.carpet; assert.deepEqual(row.far, [[P.x, P.z]]); const lamps = row.steps.at(-1); assert.deepEqual(lamps.at, [P.x, P.z], 'she asks for it up there');
   for (const q of lamps.parts) { assert.ok(Math.hypot(q.at[0] - P.x, q.at[1] - P.z) < P.r, 'within her place'); assert.ok(Math.abs(C.ground(...q.at) - P.y) < .1, 'on the terrace'); assert.ok(Math.hypot(q.at[0] - 25.15, q.at[1] - 89.2) > 2.5 && Math.hypot(q.at[0] - 30, q.at[1] - 81.6) > 5); }
 });
+test('she is open for everybody, and there is never a second one while she flies home', async () => {
+  const { readFileSync } = await import('node:fs'), read = f => readFileSync(new URL('../../web/sky/' + f, import.meta.url), 'utf8'); const { TALES_ON } = await import('../../web/sky/echo/habitat/ground.js'); assert.equal(TALES_ON, true);
+  assert.match(read('echo/guest.js'), /get out\(\) \{ return G\?\.id \?\? null; \}/); assert.match(read('echo/tales.js'), /walks = o => guest\(\)\?\.out === o\.id/, 'the one at home waits until she is gone');
+});
+test('two pages of one player: the second page hears it when the first sent her home', async () => {
+  const { createCore } = await import('../../web/sky/echo/rules/core.js'), { memoryDb } = await import('../../web/sky/echo/rules/memory.js'), db = memoryDb(), core = createCore(db), run = (args, now) => core.run({ staff: 'me', action: args.species ? 'start' : 'tale', args, now, roll: Math.random }); let now = 1.8e12; await run({ species: 'porsela' }, now);
+  await db.tx('me', async t => { const p = await t.player(); p.tales = { carpet: TALE.carpet.steps.length }; await t.savePlayer(p); });
+  assert.equal((await run({ walk: 'carpet' }, now)).walk, 'carpet'); assert.equal((await run({ walk: 'carpet' }, now += 1e3)).again, true, 'the other page asks too: the same walk'); await run({ home: true }, now += 5e3);
+  const r = await run({ spent: 5 }, now += 5e3); assert.equal(r.walk, null); assert.ok(r.tales && !r.tales.guest, 'its next report brings the news'); await assert.rejects(run({ walk: 'carpet' }, now += 1e3), e => e.code === 'tired');
+});
+test('within reach of a princess the button is for her, not for an animal beside you; out of her reach you can pet it', async () => {
+  const { readFileSync } = await import('node:fs'), main = readFileSync(new URL('../../web/sky/main.js', import.meta.url), 'utf8'), from = main.indexOf("const her = guard('tales', o => o.near)"); assert.ok(from > 0);
+  // the lines of the button itself, with a pretended game round them
+  const wild = /if \(([^()]*)\) put\(n\.d - 0\.6, 'wild\.'/.exec(main), home = /if \(([^()]*)\) \{ const c = s\.creatures\.find/.exec(main); assert.ok(wild && home && main.indexOf(wild[0]) > from && main.indexOf(home[0]) > from);
+  const may = (c, o) => !!new Function(...Object.keys(o), 'return ' + c)(...Object.values(o)), beast = { creature: {} };
+  assert.equal(may(wild[1], { k: 'pet', her: { d: 2.5 } }), false); assert.equal(may(wild[1], { k: 'pet', her: null }), true); assert.equal(may(home[1], { h: beast, her: { d: 2.5 } }), false); assert.equal(may(home[1], { h: beast, her: null }), true);
+  const tales = readFileSync(new URL('../../web/sky/echo/tales.js', import.meta.url), 'utf8'); assert.match(tales, /offer\(o, 'talk', a\.x, a\.z, a\.y, 2\.6,/, 'and her reach stays small');
+});
