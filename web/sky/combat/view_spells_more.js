@@ -5,4 +5,6 @@ import five from './view_more_five.js';
 import mirror from './view_more_mirror.js';
 import air from './view_more_air.js';
 import river from './view_river.js';
-export const PICTURES = [great, five, air, river, mirror];
+import first from './view_more_first.js';
+import heart from './view_bear_heart.js';
+export const PICTURES = [great, five, air, river, mirror, first, heart];

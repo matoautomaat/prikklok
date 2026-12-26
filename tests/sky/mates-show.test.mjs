@@ -93,3 +93,9 @@ test('every spell there is, every weapon, and one that nobody knows yet: always 
 test('it can touch no fight, no save and no line', () => {
   for (const f of ['show', 'magic', 'walk', 'sound']) { const s = readFileSync(new URL(`../../web/sky/echo/mates_${f}.js`, import.meta.url), 'utf8'), im = s.split('\n').filter(l => /^import/.test(l)).join(); for (const k of ['rules.js', 'store', 'save', 'integration', 'together.js', 'rt_hits']) assert.ok(!im.includes(k), f + ' ' + k); assert.ok(!/localStorage|\bfetch\(|W\.ev\b/.test(s), f); }
 });
+
+test('Bear heart: a friend has the same bear of light behind him as long as it lasts, one figure, and it goes with him', async () => {
+  const R = await rig({ tier: 'low' }), q = R.L[0], bear = () => R.w.scene.getObjectByName('spirit-bear'); R.go(0.3); assert.ok(!bear(), 'nothing is made before it is needed');
+  R.fight(q, { skills: [40], ranks: { 40: 1 } }, (n, G) => { if (n === 1) G.hero.charge[40] = 999; return { skill: n === 20 ? 40 : 0 }; }); let up = 0; R.go(6, () => { if (bear()?.visible && q.F.fight?.hero.rage) up++; }); assert.ok(up > 90, 'seen ' + up);
+  R.V.hide(); assert.ok(!bear().visible); R.go(0.5); assert.ok(bear().visible); R.V.drop(q.F); assert.ok(!bear(), 'gone with him'); R.V.dispose();
+});
