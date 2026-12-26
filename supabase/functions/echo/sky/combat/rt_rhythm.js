@@ -11,7 +11,7 @@ export const LATE = 1.3, KEPT_OFF = 1.6, SKIP = .2; // seconds it walks on for a
 export const STAND = { start: 1.7, act: 2 }; // seconds it stands and calls
 export const REST = [1.5, 3];
 // It rests more, so it has more life: at your own level a fight lasts about two minutes and more. Not in Lantern Deep: that has its own measure.
-export const LIFE = { nian: 1.28, krakel: 1.25, diepbek: 1.27, donderwiek: 1.3, holle: 1.25, plough: 1.4, empress: 1.08, ashyoke: 1.12, croaker: 1.36, bellhart: 1.25, skerrok: 1.2 };
+export const LIFE = { nian: 1.36, krakel: 1.25, diepbek: 1.34, donderwiek: 1.3, holle: 1.28, plough: 1.48, empress: 1.08, ashyoke: 1.12, croaker: 1.36, bellhart: 1.4, skerrok: 1.28 };
 
 // The next pattern of its row, or null: it has to come closer first. It only counts once it has begun (began).
 export function next(F, e, d, strings) {
@@ -26,6 +26,9 @@ export function next(F, e, d, strings) {
   e.turn = k; return strings[k];
 }
 export function began(F, e) { e.late = 0; if (e.aside) { e.aside = false; return; } e.turn = (e.turn || 0) + 1; if (e.phase > 1 && F.rand() < SKIP) e.turn++; }
+// The great blow is the end of a row, never the whole act: first two patterns, then it.
+export const BETWEEN = 2;
+export const tooSoon = e => !!LIFE[e.boss] && (e.since || 0) < BETWEEN;
 // After a pattern: first its rest, then it walks.
 export const pause = (F, e, s, [a, b]) => s.open * DT + (a + F.rand() * (b - a)) * DT;
 export function roar(F, e, why) { emit(F, 'roar', e, { from: e, why, phase: e.phase }); if (STAND[why]) e.still = STAND[why]; }

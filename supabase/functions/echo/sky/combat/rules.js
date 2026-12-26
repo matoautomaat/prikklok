@@ -21,15 +21,15 @@ export { TIMING } from './rt_hero.js';
 export { contains } from './rt_space.js';
 export { STARTER, SKILLS, REACTIONS } from './rt_skills.js';
 
-export const MAX_STEPS = 4 * 60 * 60, SHORT = 2 * 60 * 60; // Four active minutes with a giant that fights in three acts (RHYTHM: it rests, so it takes longer), two with any other animal: what the service can check quickly, also on the mountain.
-export const stepsOf = F => GIANTS[F.primary?.boss] && F.primary.life === undefined ? MAX_STEPS : SHORT; // life: a room of Lantern Deep
+export const MAX_STEPS = 4 * 60 * 60, SHORT = 2 * 60 * 60; // Four active minutes with a giant that fights in three acts and with a lord of the castle (RHYTHM: it rests, so it takes longer), two with any other animal: what the service can check quickly, also on the mountain.
+export const stepsOf = F => F.horde?.keep && F.horde.boss ? MAX_STEPS : GIANTS[F.primary?.boss] && F.primary.life === undefined ? MAX_STEPS : SHORT; // life: a room of Lantern Deep
 
 const defaults = {
   hp: 100, level: 1, attack: 1, defence: 0, crit: .05, critDamage: 1.5, attackSpeed: 1, speed: 1, cdr: 0, elemental: 0,
   resist: 0, leech: 0, staggerResist: 0, family: 'sword', perk: null, shield: false, mastery: {}, ranks: {}, skills: STARTER,
 };
 
-export function createCombat({ player, enemies, companions = [], stats = {}, seed = 1, nonlethal = false, charge = null, horde = null /* WICKS */,
+export function createCombat({ player, enemies, companions = [], stats = {}, seed = 1, nonlethal = false, charge = null, horde = null /* WICKS */, keep = null /* the demon castle: rt_keep.js */,
   visible = () => true, floor = (x, z, y) => y } = {}) {
   const st = { ...defaults, ...stats }, shield = st.shield ? 9 + (st.guard || 0) : 0; // BAG
   const hero = {
@@ -66,12 +66,12 @@ export function createCombat({ player, enemies, companions = [], stats = {}, see
       foes(F);
       rhythm(F); // BEAT
       tricks(F); // REWARD
-      if (horde) { F.horde.gifts(); F.horde.step(); } // WICKS
+      if (horde) { F.horde.gifts(); F.horde.step(); } else if (keep) F.horde.step(); // WICKS
       if (F.result) F.warnings.length = F.fields.length = 0;
       return F.result;
     },
   };
-  if (horde) guests.openHorde(F, horde); // WICKS
+  if (horde) guests.openHorde(F, horde); else if (keep) guests.openKeep(F, keep); // WICKS
   seek(F, {});
   return F;
 }

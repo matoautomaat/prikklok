@@ -47,9 +47,9 @@
 import { Math } from './rt_exact.js';
 import { hash, pick, rng } from '../echo/rules/rand.js';
 import { XP } from '../echo/rules/wicks.js';
-import { choose, costOf, offer } from '../echo/rules/wicks_gifts.js';
+import { GIFTS, choose, costOf, offer } from '../echo/rules/wicks_gifts.js';
 import { strengthOf } from '../echo/rules/wicks.js';
-import { DT, clamp, dist, emit, turn, yawTo } from './rt_space.js';
+import { DT, clamp, dist, emit, spot, turn, yawTo } from './rt_space.js';
 import { hit, hold, tickStatuses } from './rt_hits.js';
 import { enemy } from './rt_threats.js';
 import { rate } from './rt_walk.js';
@@ -58,6 +58,7 @@ import { KINDS, blow, fall, think } from './rt_demons.js';
 import { bossStep, border, worth } from './rt_demon_boss.js';
 import { better, chestOf, coinsOf, doorsOf, dropOf, onward, wear } from '../echo/rules/wicks_loot.js';
 import { gifts } from './rt_gifts.js';
+import './rt_keep.js'; // one step of one demon stands there; it puts itself in rt_guests.js
 import { guests } from './rt_guests.js';
 
 export const CROWD = {
@@ -69,7 +70,7 @@ export const CROWD = {
   fury: 40, worse: 60, end: 75, fast: 1.3, harder: 1.5, // seconds
   corpse: 60, quiet: 25, open: .7, // steps a fallen one stays in the list; seconds after the last one before the hall ends by itself; before the chest can be opened
   bossFury: 70, bossEnd: 94, // seconds: then he has won
-  take: 1.1, pull: 2.4, chest: 1.5, door: 1.7, swap: .8, // metres: what you pick up, what flies to you, what you open and walk through; seconds you stand still to change a thing for another
+  take: 1.1, pull: 2.4, chest: 1.5, door: 1.7, apart: 2.7, swap: .8, // metres: what you pick up, what flies to you, what you open and walk through, a door from the middle (both fit in an upright picture); seconds you stand still to change a thing for another
 };
 const LIMIT = { hit: [30, 15], burst: [6, 60], chain: [4, 60], react: [2, 15] }; // so many in so many steps
 export const FIELDS = 14;
@@ -82,7 +83,7 @@ export function openHorde(F, T) {
   const kindOf = e => KINDS[e.species], living = () => { let n = 0; for (const e of F.enemies) if (e.hp > 0) n += e.role === 'elite' ? 2 : e.role === 'boss' ? 0 : 1; return n; };
   const ghost = enemy({ id: 'w0', species: 'wickimp', max: 1, hp: 0, dummy: true, ...at }, 0); // whom the bars and the lens may ask for when nobody stands
   const H = F.horde = {
-    ticket: T, load: T.load, worth: (e, from) => worth(F, e, from), border: (e, amount) => border(F, e, amount), stage: T.stage, expect: T.expect, half, at, fury: 0, clear: 0, fallen: 0, alive: 0, left: 0, time: 0, glow: [], drops: [], wax: [], doors: [], chest: null, ghost,
+    ticket: T, load: T.load, worth: (e, from) => worth(F, e, from) * (F.gifts?.heat ?? 1), border: (e, amount) => border(F, e, amount), stage: T.stage, expect: T.expect, half, at, fury: 0, clear: 0, fallen: 0, alive: 0, left: 0, time: 0, glow: [], drops: [], wax: [], doors: [], chest: null, ghost,
     // How often something may happen: what is over the limit is dropped, not kept.
     may(what) { const [most, steps] = LIMIT[what], w = Math.floor(F.frame / steps), u = used[what] ||= { w: -1, n: 0 }; if (u.w !== w) { u.w = w; u.n = 0; } return u.n < most && !!++u.n; },
     ask(e, points = 1, heavy = false, far = false) {
@@ -93,6 +94,7 @@ export function openHorde(F, T) {
       e.points = points; e.great = heavy; e.afar = far; ready = F.t + CROWD.gap[points > 1 ? 1 : 0]; return true;
     },
     place(e) {
+      if (e.lure) { const s = spot(e.lure, (e.index || 0) * .785, 1); return { x: s.x, z: s.z }; } // an ice figure draws it (rt_gifts_two.js)
       const s = e.seat; if (!s) return { x: e.x, z: e.z };
       const p = F.player, most = half - .8; return { x: clamp(p.x + Math.sin(s.yaw) * s.far, at.x - most, at.x + most), z: clamp(p.z + Math.cos(s.yaw) * s.far, at.z - most, at.z + most) };
     },
@@ -169,7 +171,7 @@ export function openHorde(F, T) {
   function quiet() { // the last one has fallen: a chest, and doors
     H.clear = F.t; end = F.t + CROWD.quiet; emit(F, 'clear', F.player); heal(bossy ? .5 : .05); if (run.sign === 'drop') heal(.35); if (run.weapon.id === 'stick' && run.hall > 1) run.sign = 'sword';
     let x = at.x, z = at.z; for (const [u, v] of [[0, 0], [0, 3], [3, 0], [-3, 0], [0, -4], [3, 3]]) if (free(at.x + u, at.z + v)) { x = at.x + u; z = at.z + v; break; }
-    H.chest = { x, y: at.y, z, open: false, q: bossy ? 4 : run.sign === 'skull' ? 3 : 2 }; const l = doorsOf(run, F.hero.hp < F.hero.max * .4); H.doors = l.map((sign, i) => ({ i, sign, x: at.x + (l.length === 1 ? 0 : i ? 4.5 : -4.5), y: at.y, z: at.z - half })); emit(F, 'chest', H.chest, { open: false }); for (const d of H.doors) emit(F, 'door', d, { i: d.i, sign: d.sign });
+    H.chest = { x, y: at.y, z, open: false, q: bossy ? 4 : run.sign === 'skull' ? 3 : 2 }; const l = doorsOf(run, F.hero.hp < F.hero.max * .4); H.doors = l.map((sign, i) => ({ i, sign, x: at.x + (l.length === 1 ? 0 : i ? CROWD.apart : -CROWD.apart), y: at.y, z: at.z - half })); emit(F, 'chest', H.chest, { open: false }); for (const d of H.doors) emit(F, 'door', d, { i: d.i, sign: d.sign });
   }
   function walk() {
     const p = F.player, c = H.chest; if (F.wait) return;
@@ -194,7 +196,7 @@ export function openHorde(F, T) {
     if (i === 7) { if (w.kind !== 'level' || !(run.rolls > 0)) return false; run.rolls--; run.offers++; w.cards = offer(run, run.offers); F.picks += i; return true; } // other cards
     if (i === 8) { if (w.kind !== 'level' || F.hero.hp >= F.hero.max * .4) return false; F.wait = null; F.picks += i; run.offers++; heal(.5); ask(); return true; } // a bowl of broth instead
     const c = w.cards[i]; if (!c) return false;
-    F.wait = null; F.picks += i; if (w.kind === 'level') run.offers++; choose(run, c); refresh();
+    F.wait = null; F.picks += i; if (w.kind === 'level') run.offers++; choose(run, c); refresh(); if (GIFTS[c.id]?.union) emit(F, 'union', F.player, { id: c.id });
     if (c.kind === 'spell') { const need = needOf(c.id, F.stats.cdr), h = F.hero; if (c.rank === 1) { h.charge[c.id] = classOf(c.id) === 'ultimate' ? need * .5 : need * storeOf(c.id); h.full[c.id] = classOf(c.id) === 'ultimate' ? 0 : 1; } }
     ask(); return true;
   };
@@ -224,16 +226,4 @@ export function openHorde(F, T) {
   return H;
 }
 
-// One demon, once a step (rt_threats.js act). Everything that all of them share happens here; what it wants is M's.
-export function demon(F, e) {
-  const H = F.horde, p = F.player;
-  if (e.hp > 0) tickStatuses(F, e);
-  if (!(e.hp > 0) || F.result) return;
-  if (e.born > 0) { e.born = Math.max(0, e.born - DT); return; }
-  const k = !H.left && H.alive < 4 && KINDS[e.species].far ? .5 /* the last ones do not run round for long */ : H.fury ? CROWD.fast : 1; e.rate = k; e.rest -= rate(e); e.near = even(dist(p, e));
-  if (!e.blow && !(e.stun > 0) && !(e.open > 0)) { const round = turn(yawTo(e, p) - e.yaw); e.yaw += round < 1e-6 - Math.PI ? .12 : clamp(round, -.12, .12); }
-  if (e.sees === undefined || (F.frame + e.index) % 8 === 0) e.sees = F.visible(e, p, true);
-  if (KINDS[e.species].role === 'boss') bossStep(F, e); else if (e.blow) blow(F, e); else think(F, e);
-  if (!e.blow) e.points = 0;
-}
-guests.openHorde = openHorde; guests.demon = demon;
+guests.openHorde = openHorde;

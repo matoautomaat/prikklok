@@ -11,6 +11,7 @@
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { createNav, wrap, clamp, dice } from './nav.js';
 import { createBodies, G } from './village_body.js';
+import { breather } from './crowd_pack.js';
 import { FURNITURE, furniture } from './village_things.js';
 import { PEOPLE, IDS, PLACES, VIEWS, ROUND, FIRESIDE, EAT, behindWall, dayOf, createRoads } from './village_who.js';
 import { sight } from './wild.js';
@@ -22,7 +23,7 @@ export async function createVillage({ w, C, look = w.look, me, X = {}, p = me, s
   if (!C.trails?.length || !C.areas?.length) return null;
   const nav = createNav(C), roads = createRoads(C), seen = sight(w), R = dice((Date.now() / 6e4 | 0) + 7), rnd = (a, b) => a + (b - a) * R(), pick = l => l[floor(R() * l.length)];
   const ground = (x, z, y) => { const f = nav.floor(x, z, y); return f > -1e8 ? f : y; };
-  const B = await createBodies(look, IDS.map(id => ({ id, ...PEOPLE[id] })), { ground });
+  const B = await createBodies(look, IDS.map(id => ({ id, ...PEOPLE[id] })), { ground, breath: breather() });
   const word = (k, nl) => (t?.has?.(k) ? t(k) : nl);
 
   // ---------------------------------------------------------------- what stands ready: one mesh, and bodies you cannot walk through

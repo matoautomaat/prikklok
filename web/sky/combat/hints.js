@@ -31,7 +31,7 @@ export function createLessons(memory = { told: () => false, tell() {} }) {
     },
     begin() { this.end(); learn('tap'); first = !knows('swipe'); now = null; quiet = .62; hits = 0; shown = 0; dodged = cast = crowd = false; },
     fight(F, events, dt) {
-      quiet -= dt; crowd = !!F.horde;
+      quiet -= dt; crowd = !!F.horde?.ticket;
       const ids = F.stats.skills.slice(0, 3), a = F.hero.action;
       for (const e of events) {
         if (e.type === 'dodge') { dodged = true; hits = 0; learn('swipe'); }
