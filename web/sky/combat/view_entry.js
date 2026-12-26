@@ -9,16 +9,16 @@ export function entryAt(e) {
   if (how === 'lava') { far = 1.7 * (1 - soft((u - .5) / .5)); y = -2.9 * (1 - soft(u / .72)); } else if (how === 'gate') far = 2.7 * (1 - u); else y = 9 * (1 - min(1, u / LAND) ** 2);
   o.x = (out?.[0] || 0) * far; o.z = (out?.[1] || 0) * far; o.y = y; return o;
 }
-// k: what view_wicks.js draws with: { flats, sprites, FLAT, SPRITE, drop, shake, ground, beast, voice, births, rings, hall }
-export function createEntry({ flats, sprites, FLAT, SPRITE, drop, shake, ground, beast, voice, births, rings, hall }) {
+// k: what view_wicks.js draws with: { flats, sprites, FLAT, SPRITE, drop, shake, ground, beast, voice, rings, hall }
+export function createEntry({ flats, sprites, FLAT, SPRITE, drop, shake, ground, beast, voice, rings, hall }) {
   const landed = new WeakSet(), hot = (x, y, z, n, up, wide) => { for (let i = 0; i < n; i++) { const a = random() * TAU, q = wide * (.4 + random()), d = drop(x, y, z, sin(a) * q, up * (.5 + random()), cos(a) * q, .06 + random() * .09, i % 3 ? '#ff6a1e' : '#ffd890', .9); d.hot = true; d.base = y - 6; } };
   const dust = (x, y, z, n, wide, colour = '#4a4650') => { for (let i = 0; i < n; i++) { const a = i / n * TAU + random() * .4, d = drop(x + sin(a) * .3, y + .1, z + cos(a) * .3, sin(a) * wide, .8 + random() * 1.6, cos(a) * wide, .07 + random() * .1, colour, .7); d.base = y; } };
   return {
     cue(e) {
       if (e.type === 'miss') return true;
       if (e.type === 'late') {
-        const y = ground(e), [ox, oz] = e.door || [0, 1]; if (e.how === 'gate') { if (hall) hall.gate = { x: e.x, z: e.z, open: 3.2 }; shake(.2); }
-        for (const q of e.list) if (e.how === 'lava') hot(q.x + (q.out?.[0] || 0) * 1.6, y - 1.2, q.z + (q.out?.[1] || 0) * 1.6, 4, 5, .8); else if (e.how === 'gate') births.push({ x: q.x + ox * .5, z: q.z + oz * .5, y, t: 0, time: 1, r: .7 });
+        const y = ground(e); if (e.how === 'gate') { if (hall) hall.gate = { x: e.x, z: e.z, open: 3.2 }; shake(.2); }
+        for (const q of e.list) if (e.how === 'lava') hot(q.x + (q.out?.[0] || 0) * 1.6, y - 1.2, q.z + (q.out?.[1] || 0) * 1.6, 4, 5, .8);
         voice?.arrive({ ...e, list: e.list }); return true;
       }
       if (e.type === 'wake') { const y = ground(e), B = beast(e.to); dust(e.x, y + (B?.h || 1.8) * .55, e.z, 14, 2.6, '#7d7a80'); dust(e.x, y + (B?.h || 1.8) * .9, e.z, 6, 1.4, '#a19c9c'); rings.push({ x: e.x, z: e.z, y, t: 0, range: 2.2, color: '#ff8a3c', life: .5 }); B?.do('call'); shake(.35); voice?.roar(e); return true; }
@@ -33,7 +33,10 @@ export function createEntry({ flats, sprites, FLAT, SPRITE, drop, shake, ground,
         else { B?.walk?.(2.6); if (u >= .95) landed.add(e); }
       }
     },
-    // a statue: no fire in it, the colour of the floor
-    stone(e, B) { const w = e.o ? e.o.wild.statue && !e.o.anger && !e.o.inCombat : e.stone; if (!w) return false; const u = B.body.mat.eb.ebFlash.value; u.x = .30; u.y = .29; u.z = .33; B.white = .8; B.bored = 99; return true; },
+    // a statue: the colour of the floor, no light in it; light and shade stay. Its paint goes off again when it wakes, also when another one gets this body
+    stone(e, B) {
+      const b = B.body, on = !!(e.o ? e.o.wild.statue && !e.o.anger && !e.o.inCombat : e.stone); if (!on && !b.grey) return false;
+      if (b.grey = on) { b.mat.eb.ebSoak.value.set(.23, .22, .26, 1); B.white = 0; B.gl = -.9; B.bored = 99; } else { b.mat.eb.ebSoak.value.w = 0; B.gl = 0; } return on;
+    },
   };
 }

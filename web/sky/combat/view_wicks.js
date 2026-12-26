@@ -115,7 +115,7 @@ flats.put(FLAT.light, c.x, gy, c.z, c.range * 1.7, '#ffd890', .55 * k * weak); f
   }
   // Her fog: thick green breath that crawls over the floor. The circle under it is exactly as wide as it hurts.
   function mist(p, low) { const k = p.lit ? 1 : .35, y = ground(p); flats.put(FLAT.pool, p.x, y, p.z, p.range, '#58b83a', .38 * k); flats.put(FLAT.light, p.x, y, p.z, p.range * 1.2, '#7fe060', .5 * k); for (let i = 0; i < (low ? 5 : 8); i++) { const a = i * 2.4 + age * .3, r = p.range * (.3 + .4 * ((i * .618) % 1)); sprites.put(SPRITE.soft, p.x + sin(a) * r, y + .4 + .22 * sin(age * .9 + i * 2), p.z + cos(a) * r, 1.15, '#6fc850', .34 * k); } }
-  let dusk = 0; const entry = createEntry({ flats, sprites, FLAT, SPRITE, drop, shake, ground, beast, get voice() { return voice; }, births, rings, hall });
+  let dusk = 0; const entry = createEntry({ flats, sprites, FLAT, SPRITE, drop, shake, ground, beast, voice, rings, hall });
   function draw(F, dt, { low = false, reduced = false } = {}) {
     dusk = 0;
     calm = reduced; voice?.update(F, dt);

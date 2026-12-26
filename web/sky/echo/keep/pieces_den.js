@@ -11,7 +11,7 @@ export const DEN = ({ INK, LIT }) => ({
   },
   denleaf(M) { for (let i = 0; i < 6; i++) M.box(INK.iron, -1.05 + i * .42, 1.35, 0, .1, 2.7, .1); for (const y of [.45, 1.35, 2.25]) M.box(INK.iron2, 0, y, .03, 2.45, .12, .1); for (let i = 0; i < 6; i++) M.cone(INK.iron2, -1.05 + i * .42, -.02, 0, .08, .22, 4, { rx: Math.PI }); },
   perch(M, o) {
-    const d = o.deep || 5; M.tube(INK.low, 0, -d / 2 - .4, 0, 1.25, 1.7, d + .8, 7); M.tube(INK.side, 0, 2.4, 0, 1, 1.25, 4.8, 7); M.tube(INK.edge, 0, 4.9, 0, 1.2, 1.1, .35, 7); M.tube(INK.side, .08, 6.6, 0, .82, .98, 3.4, 7, { rz: -.05 }); M.cone(INK.side, .3, 8.9, .1, .75, 1.6, 5, { rz: -.3 });
-    M.box(INK.iron, 0, 7.7, 1.2, .2, .2, 2.6); M.beam(INK.iron, [0, 6.5, .7], [0, 7.65, 2.1], .12); M.box(INK.top[2], 0, 7.85, 1.9, 1.5, .14, 1.1); for (const s of [-1, 1]) M.beam(INK.iron2, [s * .6, 7.8, 2.3], [s * .6, 5.9 - s * .5, 2.35], .07); M.box(LIT.dim, 0, 3, 1.13, .16, 1.9, .05);
+    const d = o.deep || 5; M.tube(INK.low, 0, -d / 2 - .4, 0, 1.25, 1.7, d + .8, 7); M.tube(INK.side, 0, 2.4, 0, .68, .95, 4.8, 7); M.tube(INK.edge, 0, 4.9, 0, .92, .8, .35, 7); M.tube(INK.side, .08, 6.6, 0, .6, .7, 3.4, 7, { rz: -.05 }); M.cone(INK.side, .3, 8.9, .1, .55, 1.6, 5, { rz: -.3 });
+    M.box(INK.iron, 0, 7.7, 2.2, .22, .22, 4.6); M.beam(INK.iron, [0, 5.9, .5], [0, 7.6, 3.2], .13); M.box(INK.top[2], 0, 7.85, 3.9, 1.5, .14, 1.1); for (const s of [-1, 1]) M.beam(INK.iron2, [s * .6, 7.8, 4.3], [s * .6, 5.9 - s * .5, 4.35], .07); M.box(LIT.dim, 0, 3, 1.13, .16, 1.9, .05);
   },
 });

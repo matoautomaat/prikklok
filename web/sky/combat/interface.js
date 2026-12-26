@@ -160,7 +160,7 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
     for (let i = 0; i < F.enemies.length; i++) {
       const q = F.enemies[i], selected = q === F.target;
       let el = labels.get(q.id);
-      if (q.hp <= 0 || q.boss || !selected && F.enemies.length > 4 || !projectLabel(models.get(q.id))) {
+      if (q.hp <= 0 || q.boss || q.stone /* CASTLE: a statue gives nothing away */ || !selected && F.enemies.length > 4 || !projectLabel(models.get(q.id))) {
         if (el) el.hidden = true;
         continue;
       }
