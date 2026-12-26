@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { PerspectiveCamera, Vector3 } from '../../web/vendor/three-0.188.0/three-wok.min.js';
 import { createCamera } from '../../web/sky/camera.js';
 import { combatFraming } from '../../web/sky/combat/framing.js';
-import { giantLens, hidden } from '../../web/sky/combat/view_giant_cam.js';
+import { FULL, cutDepth, giantLens, hidden } from '../../web/sky/combat/view_giant_cam.js';
 
 const DT = 1 / 60, me = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, ground: {}, yaw: 0 }, C = { open: true, near: () => [] };
 const head = [[0, 2.4, -1.6, 1.2], [0, 3, 0, 1.2], [0, 3.6, 2, 1.4], [0, 3, 5, 2.2]].map(([x, y, z, r]) => ({ x, y, z, r })); // a neck that reaches over you, towards the lens
@@ -35,4 +35,12 @@ test('upright, running along a wall that keeps the lens at two metres: you stay 
   const p = { ...me, x: 0, z: 0, vx: 5 }; let worst = 0; cam.yaw = 0;
   for (let i = 0; i < 300; i++) { p.x += 5 * DT; lens.round(view, DT, C, p, .5, 8, false, []); lens.aim(view, DT, 8, 7, false, p); view.dist = 2; cam.yaw = 0; cam.view = view; cam.follow(p, DT, { C, still: true }); camera.updateMatrixWorld(true); v.set(p.x, .95, p.z).project(camera); if (i > 120) worst = Math.max(worst, Math.abs(v.x)); }
   assert.ok(worst < .85, 'at ' + worst.toFixed(2) + ' of half the picture');
+});
+test('a giant that fills the picture before you is not there from the lens on; one behind you, or a small part of it, stays', () => {
+  const camera = new PerspectiveCamera(50, 844 / 390, .2, 900); camera.position.set(0, 4, -10); camera.lookAt(0, 1, 0); camera.updateMatrixWorld(true);
+  const ball = (x, y, z, r) => ({ x, y, z, r }), wall = z => [-3, -1.5, 0, 1.5, 3].flatMap(x => [1.5, 3, 4.5].map(y => ball(x, y, z, 1.2)));
+  assert.equal(cutDepth([], camera, me, false), 0); assert.equal(cutDepth(wall(4), camera, me, false), 0, 'behind you'); assert.equal(cutDepth([ball(-2, 1, -5, .6)], camera, me, false), 0, 'a claw');
+  const near = cutDepth(wall(-6), camera, me, false); assert.ok(near > 4 && near < 11, 'all of it, never as deep as you stand: ' + near);
+  const mixed = cutDepth([...wall(-7), ...wall(5)], camera, me, false); assert.ok(mixed > 3 && mixed < 11, 'what is behind you stays');
+  assert.ok(FULL.most < FULL.back && FULL.back < FULL.from, 'it does not flicker on the edge');
 });
