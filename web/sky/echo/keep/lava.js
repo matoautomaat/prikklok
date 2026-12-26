@@ -1,6 +1,6 @@
 // THE DEMON CASTLE: the lava. It really runs: flow.js works out a small map of the current round the stones, and the pattern is carried along that map in two
 // turns that melt into each other, so it never jumps. Hot where it runs fast (yellow to white), dark skin with a net of light where it is slow. No light, no reflection.
-//   const L = createLava(look, [{ x, y, z, hx, hz }], falls, { floors, springs, edge, rich })   L.mesh   L.work() a slice of the map   L.stones(P) what goes through it
+//   const L = createLava(look, [{ x, y, z, hx, hz }], falls, { floors, springs, rivers, edge, rich })   L.mesh   L.work() a slice of the map   L.stones(P) what goes through it
 //   L.update(t, me)   L.dispose()
 // falls: [{ x, y, z, foot, a, wide, fade }]: lava that runs out of a spout; a: the way it looks (0 is +x, on to +z); fade: it thins out in the air.   edge: how deep it falls over the sides of the lake (0: not)
 // Three things to draw: the lake with its falls is one, the plates and bubbles that drift near you the other. Three looks into a picture a point; rich: two more.
@@ -26,7 +26,11 @@ const LAKE = `uniform sampler2D pic, flow; uniform float time, dim; uniform vec4
 ${COLOUR}
 void main() {
   vec3 d = w - cameraPosition; float l = length( d ); d /= l; vec3 c;
-  if ( fl.y > 0.5 ) { // a fall: long strands, torn into drops of light and dark on their way
+  if ( fl.y > 2.5 ) { // a river on a slope. fl.x: across, -1 to 1; fl.z: how many seconds this place lies behind the crater, so it runs faster where it is steep
+    float e = abs( fl.x ), s = fl.z - time; vec4 p = texture2D( pic, vec2( s * 0.115, fl.x * 0.62 ) ), r = texture2D( pic, vec2( s * 0.075 + 0.3, fl.x * 0.33 + 0.4 ) );
+    float n = p.g * 0.6 + r.g * 0.4, h = 0.92 - 0.62 * e * e + ( n - 0.5 ) * 0.7, run = smoothstep( 0.30, 0.55, h ), tear = 1.0 - smoothstep( 0.0, 0.24, p.r ), bank = smoothstep( 0.80, 0.93, e ) * ( 1.0 - smoothstep( 0.95, 1.0, e ) );
+    c = heat( mix( 0.10 + tear * 0.5, 0.36 + 0.44 * h + ( n - 0.5 ) * 0.7 + tear * 0.22 - smoothstep( 0.36, 0.75, r.r ) * 0.30, run ) + bank * 0.5 );
+  } else if ( fl.y > 0.5 ) { // a fall: long strands, torn into drops of light and dark on their way
     float s = texture2D( pic, vec2( fl.x * 0.16, w.y * 0.013 + time * 0.1 ) ).a, k = texture2D( pic, vec2( fl.x * 0.31 + 0.4, w.y * 0.030 + time * 0.2 ) ).a, side = fl.y < 1.5 ? 0.0 : 1.0;
     float t = s * 0.6 + k * 0.4; c = heat( fl.z * ( 0.40 + 0.50 * smoothstep( 0.32, 0.72, t ) ) + ( k - 0.5 ) * 0.25 - side * 0.20 );
   } else {
@@ -46,20 +50,26 @@ void main() {
     float rope = smoothstep( 0.02, 0.50, p.b ) * ( 0.55 + 0.45 * sin( p.g * 17.0 ) ); // small folded lumps, where it is cold
     c = heat( g ) + ( 1.0 - run ) * ( 1.0 - far_ * 0.7 ) * ( vec3( 0.046, 0.016, 0.014 ) * rope + vec3( 0.030, 0.006, 0.003 ) * p.g ); c *= ( 0.94 + 0.06 * sin( time * 0.6 + w.x * 0.05 ) );
   }
-  gl_FragColor = air( c * dim, d, l );
+  gl_FragColor = air( c * dim, d, fl.y > 2.5 ? min( l, fogN.x + ( l - fogN.x ) * 0.35 ) : l ); // the river shines through the haze, as the fire of its crater does
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
 
 function spout(q, P, F, I) { const n = 7, c = cos(q.a), s = sin(q.a), h = q.y - q.foot; for (let i = 0; i <= n; i++) { const u = i / n, out = .1 + 1.5 * sqrt(u), y = q.y - h * u * u * .6 - h * u * .4, w = q.wide * (q.fade ? .5 * (1 - u * u) + .03 : .5 + .22 * u + (u > .9 ? .5 : 0)); for (const [side, bulge] of [[-1, 0], [0, .3], [1, 0]]) { P.push(q.x + c * (out + bulge) - s * side * w, y, q.z + s * (out + bulge) + c * side * w); F.push(side * q.wide * 1.4 + q.x, side ? 2 : 1, q.fade ? 1.12 - .85 * u : u > .9 ? 1.25 : 1.12); if (i < n && side < 1) { const k = P.length / 3 - 1; I.push(k, k + 1, k + 3, k + 1, k + 4, k + 3); } } } }
+// a river down a slope: [[x, y, z, half as wide], ...] from high to low, rounded across; `over`: how far above those points
+function river(l, P, F, I, over = 1) {
+  const at = (i, k) => { const [a, b, c, d] = [l[max(0, i - 1)], l[i], l[min(l.length - 1, i + 1)], l[min(l.length - 1, i + 2)]]; return b.map((v, j) => .5 * (2 * v + (c[j] - a[j]) * k + (2 * a[j] - 5 * v + 4 * c[j] - d[j]) * k * k + (3 * v - a[j] - 3 * c[j] + d[j]) * k * k * k)); }, pts = [], A = [-1, -.62, 0, .62, 1]; for (let i = 0; i + 1 < l.length; i++) for (let j = 0; j < 3; j++) pts.push(at(i, j / 3)); pts.push(l.at(-1).slice());
+  let late = 0; pts.forEach((p, i) => { const a = pts[max(0, i - 1)], b = pts[min(pts.length - 1, i + 1)], dx = b[0] - a[0], dz = b[2] - a[2], q = hypot(dx, dz) || 1; if (i) { const o = pts[i - 1], s = hypot(p[0] - o[0], p[1] - o[1], p[2] - o[2]); late += s / (3.6 + 13 * min(1, max(0, o[1] - p[1]) / s)); }
+    for (const e of A) { P.push(p[0] - dz / q * p[3] * e, p[1] + (i > pts.length - 3 ? .1 - .3 * (i - pts.length + 3) : over * (1 - e * e * .9)), p[2] + dx / q * p[3] * e); F.push(e, 3, late); } if (i) for (let j = 0; j < 4; j++) { const k = P.length / 3 - 5 + j; I.push(k - 5, k + 1, k, k - 5, k - 4, k + 1); } });
+}
 const RUN = 'attribute vec3 fall; varying vec3 fl; varying vec3 w; void main() { fl = fall; vec4 p = modelMatrix * vec4( position, 1.0 ); w = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }';
 
-export function createLava(look, areas, falls = [], { floors = [], springs = [], edge = 0, rich = false } = {}) {
+export function createLava(look, areas, falls = [], { floors = [], springs = [], rivers = [], edge = 0, rich = false } = {}) {
   const P = [], I = [], F = [], lip = [], lake = areas[0], lines = []; areas.forEach(({ x, y, z, hx, hz }, i) => { P.push(x - hx, y, z + hz, x + hx, y, z + hz, x + hx, y, z - hz, x - hx, y, z - hz); for (let k = 0; k < 4; k++) F.push(0, 0, 0); I.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3); });
-  for (const q of falls) spout(q, P, F, I);
+  for (const q of falls) spout(q, P, F, I); for (const q of rivers) river(q, P, F, I);
   if (edge) { const { x, y, z, hx, hz } = lake; for (const [ax, az, bx, bz] of [[x + hx, z + hz, x + hx, z - hz], [x + hx, z - hz, x - hx, z - hz], [x - hx, z + hz, x + hx, z + hz]]) { const l = hypot(bx - ax, bz - az), n = floor(l / 2.5), nx = (az - bz) / -l, nz = (bx - ax) / -l, s = nx * (ax - x) + nz * (az - z) < 0 ? -1 : 1; for (let i = 0; i <= n; i++) { const u = i / n, px = ax + (bx - ax) * u, pz = az + (bz - az) * u; for (const [o, dy, hot] of [[0, 0, 1], [1, 1.2, .9], [2.2, edge, .42]]) { P.push(px + nx * s * o, y - dy, pz + nz * s * o); F.push(l * u * .37, 1, .4 * hot); lip.push([P.length / 3 - 1, px - nx * s * 1.5, pz - nz * s * 1.5, hot]); if (i < n && dy < edge) { const k = P.length / 3 - 1; I.push(k, k + 1, k + 3, k + 1, k + 4, k + 3); } } } } } // over the sides of the lake it falls into the air
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('fall', new THREE.Float32BufferAttribute(F, 3)); g.setIndex(I); g.computeBoundingSphere();
-  const U = look.U, pic = { value: pattern() }, flow = { value: map(new Uint8Array([200, 127, 90, 255]), 1, 1) }, time = { value: 0 }, air = { fogN: U.fogN, fogCol: U.fogCol, glow: U.glow, sun: U.sunDir }, m = new THREE.ShaderMaterial({ side: falls.length || edge ? THREE.DoubleSide : THREE.FrontSide, defines: rich ? { RICH: 1 } : {},
+  const U = look.U, pic = { value: pattern() }, flow = { value: map(new Uint8Array([200, 127, 90, 255]), 1, 1) }, time = { value: 0 }, air = { fogN: U.fogN, fogCol: U.fogCol, glow: U.glow, sun: U.sunDir }, m = new THREE.ShaderMaterial({ side: falls.length || rivers.length || edge ? THREE.DoubleSide : THREE.FrontSide, defines: rich ? { RICH: 1 } : {},
     uniforms: { pic, flow, time, dim: { value: 1 }, ...air, area: { value: new THREE.Vector4(lake.x - lake.hx, lake.z - lake.hz, 1 / (lake.hx * 2), 1 / (lake.hz * 2)) } },
     vertexShader: RUN, fragmentShader: LAKE });
   const mesh = new THREE.Mesh(g, m); mesh.name = 'lava'; mesh.renderOrder = 2; mesh.matrixAutoUpdate = false; mesh.userData.run = (t, me) => update(t, me); /* for pictures and tests */ // after the stone: what lies under a slab is not painted twice
@@ -72,7 +82,7 @@ export function createLava(look, areas, falls = [], { floors = [], springs = [],
     fragmentShader: `uniform vec4 fogN; uniform vec3 fogCol, glow, sun; varying vec3 w; varying vec4 s;
 ${COLOUR}
 void main() { vec3 d = w - cameraPosition; float l = length( d ); d /= l; float r = s.x, g; // s.y: 0 a plate, 1 a bubble, 2 the ring it leaves; s.z: how hot
-  if ( s.y < 0.5 ) g = 0.07 + 0.07 * sin( r * 13.0 + s.w * 6.0 ) + smoothstep( 0.45, 1.0, r ) * ( 0.42 + 0.26 * s.z ); else if ( s.y < 1.5 ) g = 0.30 + 0.75 * r * r + 0.3 * s.z; else { if ( r < 0.62 ) discard; g = ( 1.15 - abs( r - 0.82 ) * 4.0 ) * s.z; if ( g < 0.25 ) discard; }
+  if ( s.y < 0.5 ) g = 0.07 + 0.07 * sin( r * 13.0 + s.w * 6.0 ) + smoothstep( 0.45, 1.0, r ) * ( 0.42 + 0.26 * s.z ); else if ( s.y < 1.5 ) g = 0.26 + 0.55 * r * r + 0.22 * s.z; else { if ( r < 0.62 ) discard; g = ( 1.15 - abs( r - 0.82 ) * 4.0 ) * s.z; if ( g < 0.25 ) discard; }
   gl_FragColor = air( heat( g ), d, l );
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -80,7 +90,7 @@ void main() { vec3 d = w - cameraPosition; float l = length( d ); d /= l; float 
   const drift = new THREE.Mesh(bits, bm); drift.name = 'lava-bits'; drift.frustumCulled = false; drift.renderOrder = 3; drift.matrixAutoUpdate = false; drift.visible = false; mesh.add(drift);
   const R = rng(5), o = {}, list = Array.from({ length: N }, (_, i) => ({ kind: i % 5 === 4 ? 1 : 0, life: 0, age: 0, x: 0, z: 0, r: 1, a: 0, turn: 0, k: 0 }));
   let M = null, was = null, over = false; const spot = { x: lake.x, z: lake.z };
-  function born(q, me, early) { q.k = 0; q.life = -R() * .8; for (let i = 0; i < 5; i++) { const a = R() * PI * 2, d = 3 + sqrt(R()) * DRIFT, x = me.x + cos(a) * d, z = me.z + sin(a) * d; M.at(x, z, o); if (o.near < 2.4 || (q.kind ? o.hot < .4 : o.hot < .3)) continue; q.x = x; q.z = z; q.r = q.kind ? .35 + R() * .5 : .28 + R() * .5; q.a = R() * 6.3; q.turn = (R() - .5) * .9; q.age = 0; q.life = q.kind ? 2.2 + R() * 1.6 : 6 + R() * 9; if (early) q.age = R() * q.life * .8; return; } }
+  function born(q, me, early) { q.k = 0; q.life = -R() * .8; for (let i = 0; i < 5; i++) { const a = R() * PI * 2, d = 3 + sqrt(R()) * DRIFT, x = me.x + cos(a) * d, z = me.z + sin(a) * d; M.at(x, z, o); if (o.near < 2.4 || (q.kind ? o.hot < .4 : o.hot < .3)) continue; q.x = x; q.z = z; q.r = q.kind ? .22 + R() * .3 : .28 + R() * .5; q.a = R() * 6.3; q.turn = (R() - .5) * .9; q.age = 0; q.life = q.kind ? 2.2 + R() * 1.6 : 6 + R() * 9; if (early) q.age = R() * q.life * .8; return; } }
   function float(dt, me) { const A = at.array, S = as.array; let n = 0; const first = !drift.visible; for (const q of list) {
     if (q.life <= 0) { q.life += dt; if (first || q.life >= 0) born(q, me, first); if (q.life <= 0) continue; }
     q.age += dt; M.at(q.x, q.z, o); q.x += o.x * dt; q.z += o.z * dt; q.a += q.turn * dt; if (o.near < 1.1 || hypot(q.x - me.x, q.z - me.z) > DRIFT + 6) q.age = max(q.age, q.life - .4); if (q.age >= q.life) { q.life = -.2 - R() * (q.kind ? 4 : .6); continue; }

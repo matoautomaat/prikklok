@@ -1,6 +1,8 @@
 // The lava runs: the map of its current goes round every stone, is the same every time, and the picture stays small enough for a phone.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { RIVER, SPRING, VOLCANO } from '../../web/sky/echo/demon/scenery.js';
+import { LAKE, LAVA } from '../../web/sky/places/demon.js';
 import { createFlow, cut, SPEED } from '../../web/sky/echo/keep/flow.js';
 import { createLava } from '../../web/sky/echo/keep/lava.js';
 
@@ -26,4 +28,8 @@ test('small enough for a phone: two things to draw, under 4000 triangles, three 
   while (!L.work()); for (let i = 0; i < 200; i++) L.update(i / 20, { x: -120, z: 0 }); const drift = L.mesh.children[0], tris = L.mesh.geometry.index.count / 3 + drift.geometry.index.count / 3 * drift.geometry.instanceCount; assert.ok(drift.geometry.instanceCount > 10); assert.ok(tris < 4000, String(tris)); assert.equal(L.mesh.children.length, 1);
   const lakeText = L.mesh.material.fragmentShader.replace(/#ifdef RICH[\s\S]*?#endif/, ''), inLake = lakeText.slice(lakeText.indexOf('} else {')); assert.equal(inLake.match(/texture2D/g).length, 3);
   for (const x of drift.geometry.attributes.at.array) assert.ok(Number.isFinite(x)); const before = [...drift.geometry.attributes.at.array]; L.update(199 / 20, { x: -120, z: 0 }); assert.deepEqual([...drift.geometry.attributes.at.array], before, 'when time stands still, so does the lava'); L.dispose();
+});
+test('one stream from the crater to the lake: the river only goes down, ends in the lake where its spring is', () => {
+  for (let i = 1; i < RIVER.length; i++) assert.ok(RIVER[i][1] < RIVER[i - 1][1]); const end = RIVER.at(-1); assert.ok(end[1] < LAVA && Math.hypot(end[0] - SPRING.x, end[2] - SPRING.z) < SPRING.r && Math.abs(end[0] - LAKE.x) < LAKE.hx && Math.abs(end[2] - LAKE.z) < LAKE.hz); assert.ok(Math.hypot(RIVER[0][0] - VOLCANO.x, RIVER[0][2] - VOLCANO.z) < 20);
+  const v = { value: 0 }, L = createLava({ U: { fogN: v, fogCol: v, glow: v, sunDir: v } }, [{ ...LAKE, y: LAVA }], [], { rivers: [RIVER] }), F = L.mesh.geometry.attributes.fall; let late = 0, n = 0; for (let i = 0; i < F.count; i++) { if (F.getY(i) !== 3) continue; n++; assert.ok(F.getZ(i) >= late - 1e-6); late = F.getZ(i); } assert.ok(n > 100 && late > 10 && late < 60); L.dispose();
 });

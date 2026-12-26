@@ -38,9 +38,11 @@ export function extras(D) {
   COURTS.forEach(q => put('dk_sign', q.x, q.y, q.z, { n: q.n, yaw: q.yaw }));
   // far off: ruins on the edge of the lake, more of them behind that in the haze, and the mountain it all comes from
   const far = []; for (let i = 0; i < 40; i++) { const a = i * 2.39996, k = (i * 37 % 21) / 21, out = i % 3 === 2, d = out ? 1.22 + .22 * k : .95 + .1 * k, x = cos(a) * LAKE.hx * d, z = sin(a) * LAKE.hz * d; if (LAKE.x + x < -84 && !(LAKE.x + x < -204 && LAKE.z + z < -34 && LAKE.z + z > -92) /* there the river of the volcano comes down */ && free(LAKE.x + x, LAKE.z + z, 15)) far.push({ x, z, out, r: (out ? 3.4 : 2.1) + 1.7 * k, h: (out ? 20 : 9) + 17 * (1 - k), kind: i % 4 }); }
-  put('dk_ruins', LAKE.x, LAVA, LAKE.z, { far, own: 'far' }); put('dk_volcano', VOLCANO.x, VOLCANO.y, VOLCANO.z, { k: VOLCANO.k, yaw: VOLCANO.yaw, own: 'volcano' }); put('dk_river', VOLCANO.x, VOLCANO.y, VOLCANO.z, { k: VOLCANO.k, yaw: VOLCANO.yaw, own: 'volcano' }); put('dk_ash', -322, 42, -72, { k: 4.4, yaw: PI / 2, own: 'volcano' });
+  put('dk_ruins', LAKE.x, LAVA, LAKE.z, { far, own: 'far' }); put('dk_volcano', VOLCANO.x, VOLCANO.y, VOLCANO.z, { k: VOLCANO.k, yaw: VOLCANO.yaw, own: 'volcano' }); put('dk_ash', -322, 42, -72, { k: 4.4, yaw: PI / 2, own: 'volcano' });
   return L;
 }
 import { wayOf } from '../rules/keep_groups.js';
-export const VOLCANO = { x: -318, y: -7, z: -70, yaw: PI / 2 - .2, k: 5 }, RIVER = { x: -219, z: -62, r: 8, q: 3 }; // where its river meets the lake (keep/lava.js)
+export const VOLCANO = { x: -318, y: -7, z: -70, yaw: PI / 2 - .2, k: 5 };
+// its river, from the crater over the ledge into the lake: [x, y, z, half as wide]; and where it comes up in the lake (keep/lava.js lets it run)
+export const RIVER = [[-305.6, 21.6, -66.3, 6.3], [-297.8, 20, -61.4, 6], [-290.2, 17, -56.5, 5], [-281.7, 13.9, -53.4, 4.3], [-272.1, 11, -53.1, 4.8], [-261.9, 8.7, -55.8, 6.3], [-251.8, 6.9, -60.3, 8.1], [-242.3, 5.2, -64.4, 9.3], [-233.2, 3.3, -66.1, 9.4], [-230.9, 2.8, -65.9, 9.3], [-226.9, -4.8, -65, 9.1], [-220.8, -7.5, -62.1, 8.7]], SPRING = { x: -217, z: -61, r: 8, q: 4 };
 export const spouts = D => [-1, 1].map(s => { const a = s * 27 * PI / 180, { KEEP } = D; return { x: KEEP.x + cos(a) * 20.5, z: KEEP.z + sin(a) * 20.5, y: KEEP.floor + 4.7, foot: D.LAVA, a, wide: .85 }; });
