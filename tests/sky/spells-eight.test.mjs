@@ -58,13 +58,27 @@ test('52 makes your blows longer and stronger, and is over by itself', () => {
   const far = [[0, 3.6]], hit = on => { const F = world({ id: 52, at: far, still: true }); play(F, 52, 40, () => {}, on ? {} : { skill: 0 }); const was = F.enemies[0].hp; for (let i = 0; i < 40; i++) F.step({ attack: i === 0, assist: 0, move: Math.PI /* no leap (rt_reach.js): only the length of the blade */ }); return [was - F.enemies[0].hp, F]; };
   const [n, F] = hit(true); assert.ok(n > 0, 'reaches 3.6 m'); assert.equal(hit(false)[0], 0); for (let i = 0; i < 600; i++) F.step({}); assert.equal(F.hero.edge, null);
 });
-test('52 is for every weapon: the four that shoot reach 1.5 m further, their line stays as narrow and still goes through everybody', () => {
+test('52 is for every weapon: the four that shoot reach 1.5 m further and their line stays as narrow', () => {
   for (const [family, reach] of [['bow', 10], ['staff', 8], ['book', 7], ['wand', 8]]) {
     const F = world({ id: 52, stats: { family }, at: [[0, 3], [0, reach + 1.2], [1.6, 3]], still: true }), all = play(F, 52, 40); assert.ok(all.some(e => e.type === 'cast' && e.skill === 52), family); assert.ok(F.hero.edge, family);
     const long = preview(F, 0, 0, 1); F.hero.edge = null; const was = preview(F, 0, 0, 1); assert.equal(+(long.range - was.range).toFixed(3), 1.5, family); assert.equal(long.width, was.width, family); assert.equal(was.range, reach);
   }
-  const blow = on => { const F = world({ id: 52, stats: { family: 'bow' }, at: [[0, 3], [0, 5]], still: true }); play(F, 52, 40, () => {}, on ? {} : { skill: 0 }); const was = F.enemies.map(e => e.hp); for (let i = 0; i < 40; i++) F.step({ attack: i === 0, assist: 0, aim: 0 }); return F.enemies.map((e, i) => was[i] - e.hp); };
-  const a = blow(true), b = blow(false); assert.ok(b[0] > 0 && b[1] > 0, String(b)); for (const i of [0, 1]) assert.ok(a[i] >= b[i] * 1.25, `${i}: ${a} against ${b}`);
+});
+const KIND = ['sword', 'greatsword', 'katana', 'dual', 'spear', 'hammer', 'gauntlets', 'staff', 'wand', 'book', 'bow'];
+const wears = family => statsOf({ level: 30, xp: 0, gear: { weapon: family + '3' }, skills: [52, 1, 16], spec: 0, form: false, mastery: {}, uses: {}, sovereign: false });
+const work = (stats, at, rank = 1, aim = 0, plain = false) => { // what the whole time of the spell does to each of them, blow after blow, everybody held in place
+  const F = createCombat({ player: { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, ground: true }, floor: () => 0, seed: 7, enemies: at.map(([x, z], i) => ({ species: 'geodor', id: 'e' + i, level: 30, x, y: 0, z, yaw: Math.PI, stationary: true })), stats: { ...stats, crit: 0, perk: null, hp: 1e6, ranks: { 52: rank } } });
+  const hold = () => { F.enemies.forEach((e, i) => { [e.x, e.z] = at[i]; e.vx = e.vz = 0; e.stun = 9; e.action = null; }); F.player.x = F.player.z = F.player.vx = F.player.vz = 0; }, lock = () => { F.target = F.enemies[aim]; };
+  for (const e of F.enemies) e.hp = e.max = 1e7; F.hero.charge[52] = 9999; for (let i = 0; !F.hero.edge && i < 60; i++) { F.step({ skill: i ? 0 : 52, aim: 0 }); hold(); } assert.ok(F.hero.edge); if (plain) F.hero.edge.harder = 1; // the very same blows, only not stronger
+  const was = F.enemies.map(e => e.hp); for (let i = 0; i < SPELLS[52].lasts[rank - 1] - 1; i++) { lock(); F.step({ attack: true, aim: 0 }); hold(); } return F.enemies.map((e, i) => was[i] - e.hp);
+};
+test('52 does as much to one single foe with every weapon in its whole time, to about a tenth', () => {
+  for (const rank of [1, 2, 3, 4]) { const all = KIND.map(k => work(wears(k), [[0, 2]], rank)[0]), mean = all.reduce((a, b) => a + b) / all.length; for (const [i, v] of all.entries()) assert.ok(Math.abs(v / mean - 1) < .13 /* twin blades are 8 to 12 % above it: they strike faster, also without the spell */, `${KIND[i]} ${v} against ${mean}`);
+    for (const k of KIND) { const x = work(wears(k), [[0, 2]], rank)[0] / work(wears(k), [[0, 2]], rank, 0, true)[0], full = SPELLS[52].harder[rank - 1]; assert.ok(x <= full + .02 && x > full - (k === 'staff' ? .25 /* its own spark is not doubled */ : .02), `${k}: ${x} times, not ${full}`); } }
+});
+test('52 with every weapon: the one you aim at gets it all, also behind another, and everybody else a plain blow of that weapon, never less', () => {
+  const part = Math.max(SPELLS[52].others, 1 / SPELLS[52].harder[0]); for (const family of KIND) for (const aim of [0, 1]) { if (aim && !['bow', 'staff', 'book', 'wand'].includes(family)) continue;
+    const got = work({ ...wears('sword'), family }, [[0, 2], [.3, 3]], 1, aim), plain = work({ ...wears('sword'), family }, [[0, 2], [.3, 3]], 1, aim, true), k = got[1 - aim] / got[aim]; for (const i of [0, 1]) assert.ok(got[i] >= plain[i] * .99, `${family} ${aim}: ${got} is weaker than without the spell, ${plain}`); if (family === 'wand') assert.ok(k > 0 && k <= part + .01, `${family} ${got}`); /* only its great bolt goes through */ else if (family === 'staff') assert.ok(k > part - .02 && k < part + .12, `${family} ${got}`); /* and its own spark that jumps over, as without the spell */ else assert.ok(Math.abs(k - part) < .02, `${family} ${aim}: ${got}`); }
 });
 test('53 Blue River goes through everybody on its road and not through who stands beside it', () => {
   const F = world({ id: 53, at: [[0, 3], [0, 7], [6, 3]], still: true }), all = play(F, 53, 140);

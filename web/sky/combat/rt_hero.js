@@ -46,10 +46,11 @@ function strike(F, a) {
   if (a.bolt && a.bolt < 4 && targets.length > 1) targets = [targets.includes(F.target) ? F.target : targets.reduce((a, b) => (dist(p, b) < dist(p, a) ? b : a))]; // a small bolt finds one, the great one goes through all
   const dmg = power * (lit ? 1.22 : 1) * (a.air || a.sprint ? 1.16 : 1) * (h.edge?.harder || 1) * (a.far ? LEAP.force : 1); // SPELLS-TWO: the long blue sword; REACH
   if (a.answer) h.answer = 0; // DODGE: one blow only, and only when it is really struck
-  const first = h.edge && !(ranged[st.family] && !h.rage) /* LONG: a line went through everybody already */ && targets.length > 1 ? targets.reduce((a, b) => (Math.hypot(b.x - p.x, b.z - p.z) < Math.hypot(a.x - p.x, a.z - p.z) ? b : a)) : null; // the wide blade: the nearest gets it all
+  const first = h.edge && targets.length > 1 ? targets.includes(F.target) ? F.target : targets.reduce((a, b) => (Math.hypot(b.x - p.x, b.z - p.z) < Math.hypot(a.x - p.x, a.z - p.z) ? b : a)) : null // LONG, every weapon the same: the one you aim at gets it all, the others a part (others), but never less than a plain blow of this weapon: with the spell on nothing is weaker than without
+    , rest = first ? Math.max(dmg * h.edge.others, dmg / h.edge.harder) : dmg;
   for (const e of targets) {
     if (ranged[st.family] && !h.rage) emit(F, 'arc', e, { element, combo, ...(a.bolt && { bolt: a.bolt }) });
-    hit(F, e, first && e !== first ? dmg * h.edge.others : dmg, element, 0, { heavy, combo, ...(a.answer && { answer: true }), ...(a.bolt && { bolt: a.bolt }) });
+    hit(F, e, first && e !== first ? rest : dmg, element, 0, { heavy, combo, ...(a.answer && { answer: true }), ...(a.bolt && { bolt: a.bolt }) });
   }
   if (a.bolt === 4) for (const e of targets) if (!e.aloft && !e.dummy) send(F, e, 0, a.yaw, WAND.up.far, WAND.up);
   followed(F, a, targets);
