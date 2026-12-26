@@ -12,31 +12,22 @@ import { adds, sounds } from './added.js';
 import { bytes } from '../fetch.js';
 import { createRecords } from './spell_records.js';
 import { desk } from './sound_level.js'; // HIT
+import { RATE, air, grain, wave } from './sound_wave.js';
+import { away } from './sound_away.js';
+export { RATE };
 const SETS = [one, two, three, four, ...SOUNDS];
 export const HEARD = new Set(SETS.flatMap(s => s.ids));
 
-const { sin, exp, PI, min, max, abs } = Math, TAU = PI * 2;
-export const RATE = 32000;
-export const grain = seed => () => { seed |= 0; seed = seed + 0x6d2b79f5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t ^= t + Math.imul(t ^ t >>> 7, 61 | t); return ((t ^ t >>> 14) >>> 0) / 2147483648 - 1; };
-// fn(t, st) -> sample; st: what it wants to remember. peak: how loud its loudest point may be. fade: seconds at the end (0 for a loop).
-export function wave(seconds, fn, peak = .7, fade = .012) {
-  const n = Math.ceil(seconds * RATE), o = new Float32Array(n), st = {}; let top = 1e-6;
-  for (let i = 0; i < n; i++) { const v = fn(i / RATE, st) * (fade ? min(1, (n - i) / (fade * RATE)) : 1); o[i] = v; if (abs(v) > top) top = abs(v); }
-  for (let i = 0; i < n; i++) o[i] *= peak / top; return o;
-}
-// Air: noise between two pitches (0..1, how fast each filter follows). r = grain(seed).
-export const air = (st, r, up, down) => { const z = r(); st.a = (st.a || 0) + (z - (st.a || 0)) * up; st.b = (st.b || 0) + (st.a - (st.b || 0)) * down; return st.a - st.b; };
-export const fall = (f0, f1, k, t) => sin(TAU * (f1 * t + (f0 - f1) * (1 - exp(-t * k)) / k)); // a tone that drops from f0 to f1
-// A loop without a seam: the end is laid over the beginning.
-export function ring(seconds, fn, peak = .6, lap = .15) { const all = wave(seconds + lap, fn, peak, 0), n = Math.ceil(seconds * RATE), m = all.length - n, o = all.slice(0, n); for (let i = 0; i < m; i++) { const k = i / m; o[i] = all[i] * Math.sqrt(k) + all[n + i] * Math.sqrt(1 - k); } return o; }
+export { grain, wave, air, fall, ring } from './sound_wave.js';
+const { min, max } = Math;
 
 export function createSpellSound(audio, { get = url => bytes(url, { more: { priority: 'low' } }), records = createRecords() } = {}) {
-  const store = new Map(), queue = []; let home = null, bus = null, fight = null, known = ''; const held = new Set();
+  const store = new Map(), queue = [], out = new Set(); let home = null, bus = null, fight = null, known = ''; const held = new Set();
   const open = () => { const t = audio?.tap; if (!t?.ctx || !t.loud) return null; if (home !== t.ctx) { home = t.ctx; store.clear(); held.clear(); known = ''; bus = home.createGain(); bus.gain.value = 1; bus.connect(desk(t).small); /* HIT: one limiter for all */ } return t; };
   function buffer(id, name) {
-    const key = id + name; if (store.has(key)) return store.get(key); const f = SETS.find(s => s.make[id]?.[name])?.make[id][name]; if (!f) return null;
-    let b = null; try { const d = f(); b = home.createBuffer(1, d.length, RATE); b.getChannelData(0).set(d); } catch { b = null; } store.set(key, b); return b;
+    const key = id + name; if (store.has(key)) return store.get(key); const f = SETS.find(s => s.make[id]?.[name])?.make[id][name]; return f ? put(id, name, f) : null;
   }
+  function put(id, name, f) { let b = null; try { const d = f(); b = home.createBuffer(1, d.length, RATE); b.getChannelData(0).set(d); } catch { b = null; } store.set(id + name, b); return b; }
   const asked = new Map(); // address -> what came, still packed: it outlives a new AudioContext
   function fetchAll(id) {
     for (const s of SETS) for (const [name, url] of Object.entries(s.files?.[id] || {})) { const ctx = home; if (store.has(id + name)) continue; if (!asked.has(url)) { const p = get(url); p.catch(() => asked.delete(url)); asked.set(url, p); }
@@ -61,11 +52,11 @@ export function createSpellSound(audio, { get = url => bytes(url, { more: { prio
     update(F, dt, events, still) {
       if (F !== fight || still) { for (const h of [...held]) h.stop(.04); fight = F; } if (!F) return; if (!open()) return;
       const want = (F.stats?.skills || []).join(); if (want !== known) { known = want; queue.length = 0; const c = home; for (const id of F.stats.skills) records.want(id, c, (name, b) => store.set(id + name, b), () => home === c); for (const id of F.stats.skills) for (const s of SETS) for (const name in s.make[id] || {}) if (!store.has(id + name)) queue.push([id, name]); for (const id of F.stats.skills) fetchAll(id); }
-      if (queue.length) { const t = performance.now(); do buffer(...queue.shift()); while (queue.length && performance.now() - t < 2); }
+      if (queue.length && !away.feed('spell', queue, out, { key: q => q[0] + q[1], how: q => q, has: k => store.has(k), put: (q, d) => home && put(...q, () => d) })) { const t = performance.now(); do buffer(...queue.shift()); while (queue.length && performance.now() - t < 2); }
       for (const ev of events) if (ev.type === 'spell') for (const s of SETS) if (s.ids.includes(ev.skill)) { try { s.cue(ev, F, S); } catch (e) { console.error('spell sound', e); } }
       const more = events.find(adds); if (more) added(more); // once, however many were hit
       if (!still) for (const s of SETS) s.step?.(F, dt, S);
     },
-    stop() { for (const h of [...held]) h.stop(.04); }, get waiting() { return queue.length; }, S,
+    stop() { for (const h of [...held]) h.stop(.04); }, get waiting() { return queue.length + out.size; }, S,
   };
 }

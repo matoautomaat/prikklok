@@ -11,7 +11,7 @@ import { apart, coast } from './rt_walk.js';
 import { LIFE as DEER, hart, raise } from './rt_bellhart.js'; // BELLHART
 import { WILDS, kept, laid, wild } from './rt_wilds.js'; // WILDS
 import { calls, calm, sker, wide } from './rt_skerrok.js'; // SKERROK
-import { demon } from './rt_horde.js'; // WICKS
+import { guests } from './rt_guests.js'; // WICKS
 import { act as newAct, actsOf, fell as leaves, greatNow, openings, ran, wheel, within } from './rt_peril.js'; // PERIL
 
 // The long, heavy moves. Different species share silhouettes, not timings. The quick blows are in rt_kits.js; which
@@ -96,6 +96,18 @@ const patterns = {
   knell: ['burst', 'lightning', 3.2, 38.5, 26, 0, 1.5, { open: 1.6, lock: .02 }],
   acre: ['set', 'physical', 1.45, 36, 9, 0, 1.4, { open: 1.2, lock: .02 }],
   harvest: ['burst', 'physical', 3.1, 37, 26, 0, 1.5, { open: 1.6, lock: .02 }],
+  // MOUNTAIN (rt_mountain.js). KRAKEL: rows of tiles, its body a quarter at a time, the roof and then the beams
+  rows: ['set', 'physical', 1.2, 19, 15, 0, 1.4, { open: 1.1, lock: .02 }],
+  reel: ['set', 'physical', 1.15, 20, 9, 0, 1.4, { open: 1.2, lock: .02 }],
+  cavein: ['burst', 'physical', 2.9, 22, 26, 0, 1.5, { open: 1.6, lock: .02 }],
+  // DIEPBEK: the lamp in the dark, what it draws in, the whole lake
+  lamp: ['set', 'water', 1.5, 24, 10, 0, 1.4, { open: 1.2, lock: .02 }],
+  gulp: ['set', 'water', 1.55, 25, 15, 0, 1.4, { open: 1.2, lock: .02 }],
+  maelstrom: ['burst', 'water', 3, 27, 26, 0, 1.5, { open: 1.6, lock: .02 }],
+  // HOLLE: a cross that turns, its moon, the eclipse
+  crosses: ['set', 'shadow', 1.25, 25, 18, 0, 1.4, { open: 1.2, lock: .02 }],
+  halves: ['set', 'shadow', 1.35, 26, 20, 0, 1.4, { open: 1.2, lock: .02 }],
+  eclipse: ['burst', 'shadow', 3, 29, 26, 0, 1.5, { open: 1.6, lock: .02 }],
   // SKERROK. A bite ahead, its weight round itself (get out), its tail all round but not at its chest (get in), its belly over the shore (rt_skerrok.js)
   maw: ['tail', 'physical', .86, 18, 5.6, 1.45, 1.3, { open: .85, lock: .6 }],
   flop: ['slam', 'physical', 1.08, 20, 4.8, 0, 1.4, { open: .85 }],
@@ -112,8 +124,8 @@ const patterns = {
   hundred: ['burst', 'poison', 3.2, 16.5, 26, 0, 1.5, { open: 1.6, lock: .02 }],
   nibble: ['charge', 'physical', .9, 14, 4.6, 1.1, 1.3, { open: .8 }],
   // PERIL. The great blows (their free slices: rt_peril.js), and a leap over you that comes down behind you: its shadow is there first
-  embers: ['burst', 'fire', 3.4, 34, 26, 0, 1.5, { open: 1.6, lock: .02 }],
-  wheel: ['star', 'lightning', 1.9, 8, 26, 0, 1.5, { open: 1.6, lock: .02 }],
+  embers: ['burst', 'fire', 4.2, 34, 26, 0, 1.5, { open: 1.6, lock: .02 }],
+  wheel: ['star', 'lightning', 2.8, 8, 26, 0, 1.5, { open: 1.6, lock: .02 }],
   over: ['dive', 'physical', 1.1, 17, 2.7, 0, 1.3, { open: .7 }],
 };
 export const SHOULDER = .45, DASH = RUN; // how far the shoulder is before the middle of the body; metres a second of a charge
@@ -477,7 +489,7 @@ export function foes(F) {
 // Nothing else is coming. A small one of the empress does not wait for the ring that stays along the edge, or she would have none in the last act.
 const still = (F, e) => e.species !== 'skitter' ? !F.warnings.length : !F.primary.cue && !F.primary.string && !F.primary.holds && F.warnings.every(s => s.arena);
 function act(F, e) {
-  if (e.demon) return demon(F, e); // WICKS
+  if (e.demon) return guests.demon(F, e); // WICKS
   const p = F.player;
   if (e.hp) tickStatuses(F, e);
   if (!e.hp || e.peaceful || e.stun || F.result || e.dummy || e.side === 'friend') {

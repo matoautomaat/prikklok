@@ -1,6 +1,7 @@
 // The voice of a giant and the weight of it. Everything by formula, no recordings; made one a picture before the first blow.
 // Kept round and not too loud: a phone speaker has to carry it, so every deep sound has something above 200 Hz in it.
 import { desk } from './sound_level.js'; // HIT
+import { away } from './sound_away.js';
 const RATE = 24000, { sin, exp, min, max, abs, PI, random } = Math, TAU = PI * 2;
 const grain = s => () => { s = s * 1664525 + 1013904223 | 0; return s / 2147483648; };
 function make(d, f, peak) { const n = Math.ceil(d * RATE), o = new Float32Array(n); let m = 0; for (let i = 0; i < n; i++) { o[i] = Math.tanh(f(i / RATE, i)); m = max(m, abs(o[i])); } const e = RATE * .02; for (let i = 0; i < n; i++) o[i] *= peak / (m || 1) * min(1, i / 40, (n - i) / e); return o; }
@@ -43,11 +44,11 @@ const RECIPES = {
 };
 export const GIANT_SOUNDS = Object.keys(RECIPES), recipe = k => RECIPES[k]();
 export function giantSound(audio) {
-  const store = new Map(), queue = [], live = []; let home = null, bus = null;
+  const store = new Map(), queue = [], out = new Set(), live = []; let home = null, bus = null;
   const open = () => { const t = audio?.tap; if (!t?.ctx || !t.loud) return null; if (home !== t.ctx) { home = t.ctx; store.clear(); live.length = 0; bus = home.createGain(); bus.gain.value = .8; bus.connect(desk(t).small); /* HIT: one limiter for all */ } return t; };
-  function hold(k) { let b = store.get(k); if (b) return b; try { const d = RECIPES[k](); b = home.createBuffer(1, d.length, RATE); b.getChannelData(0).set(d); store.set(k, b); } catch { return null; } return b; }
+  function hold(k, d = null) { let b = store.get(k); if (b) return b; try { d ||= RECIPES[k](); b = home.createBuffer(1, d.length, RATE); b.getChannelData(0).set(d); store.set(k, b); } catch { return null; } return b; }
   return {
-    update(F, kinds) { if (!F?.enemies.some(e => kinds[e.boss])) return; if (!open()) return; if (!store.size && !queue.length) queue.push(...GIANT_SOUNDS); if (queue.length) hold(queue.shift()); },
+    update(F, kinds) { if (!F?.enemies.some(e => kinds[e.boss])) return; if (!open()) return; if (!store.size && !queue.length && !out.size) queue.push(...GIANT_SOUNDS); if (queue.length && !away.feed('giant', queue, out, { key: k => k, how: k => [k], has: k => store.has(k), put: (k, d) => home && hold(k, d) })) hold(queue.shift()); },
     play(k, vol = 1, lag = 0, rate = 1) {
       if (!open()) return; const b = store.get(k); if (!b) return; const now = home.currentTime; for (let i = live.length - 1; i >= 0; i--) if (live[i].end < now) live.splice(i, 1);
       if (live.length > 7) { let n = 0; live.forEach((q, i) => { if (q.vol < live[n].vol) n = i; }); if (live[n].vol >= vol) return; try { live[n].s.stop(); } catch { /* over already */ } live.splice(n, 1); }

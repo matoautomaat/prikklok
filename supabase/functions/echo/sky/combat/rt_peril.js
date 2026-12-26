@@ -12,23 +12,24 @@ import { Math } from './rt_exact.js';
 import { DT, disc, dist, emit, lane, spot, turn, yawTo } from './rt_space.js';
 import { hurt } from './rt_hits.js';
 import { GAP } from './rt_autumn.js'; // AUTUMN
+import { GAP as WAYS } from './rt_mountain.js'; // MOUNTAIN
 
 const TAU = Math.PI * 2;
 export const BEAT = 1.05; // seconds between two times that the same floor hurts you
 export const CHANGE = 1.15; // seconds it stands there when a new act begins
 export const ACTS = {
   nian: {
-    life: 2.1, open: 1.6, yard: 5, keeps: 17.2,
-    trail: { of: ['horns'], phase: 2, width: 2.1, sign: .4, life: 4.6, power: 10, element: 'fire' },
-    pools: { of: ['flames', 'leap'], phase: 2, range: 1.9, sign: .3, life: 4.6, power: 10, element: 'fire' },
-    arena: { kind: 'rim', inner: 9.6, sign: 2.4, power: 11, element: 'fire' },
-    great: { id: 'embers', phase: 3, first: 5, again: 19 },
+    life: 2.25, open: 1.6, yard: 5, keeps: 17.2,
+    trail: { of: ['horns'], phase: 2, width: 2.1, sign: .4, life: 4.6, power: 5, element: 'fire' },
+    pools: { of: ['flames', 'leap'], phase: 2, range: 1.9, sign: .3, life: 4.6, power: 5, element: 'fire' },
+    arena: { kind: 'rim', inner: 9.6, sign: 2.4, power: 3, element: 'fire' },
+    great: { id: 'embers', phase: 3, first: 5, again: 15 },
   },
   donderwiek: {
-    life: 2.1, open: 1.6, yard: 6,
-    pools: { of: ['plunge', 'storm'], phase: 2, range: 2, sign: .35, life: 4.6, power: 10, element: 'lightning' },
-    arena: { kind: 'cloud', range: 2.7, round: 6.2, speed: .42, sign: 2, power: 12, element: 'lightning' },
-    great: { id: 'wheel', phase: 3, first: 5, again: 20 },
+    life: 2.3, open: 1.6, yard: 6,
+    pools: { of: ['plunge', 'storm'], phase: 2, range: 2, sign: .35, life: 4.6, power: 8, element: 'lightning' },
+    arena: { kind: 'cloud', range: 2.7, round: 6.2, speed: .42, sign: 2, power: 6, element: 'lightning' },
+    great: { id: 'wheel', phase: 3, first: 5, again: 12 },
   },
   empress: { // THE EMPRESS (rt_empress.js): venom that stays where two of her lines ended, venom along the edge, a hundred legs at once
     life: 2.65, open: 1.7,
@@ -49,6 +50,25 @@ export const ACTS = {
     arena: { kind: 'field', range: 21, width: 1.7, apart: 3.7, sign: 1.7, life: 6.5, power: 30, element: 'physical' },
     great: { id: 'harvest', phase: 3, first: 4, again: 13 },
   },
+  // MOUNTAIN (rt_mountain.js)
+  krakel: { // shards stay where its hail fell; the roof over you is loose; the roof comes down, and then the beams
+    life: 2.35, open: 1.6,
+    pools: { of: ['hail'], phase: 2, range: 1.7, sign: .4, life: 5, power: 14, element: 'physical' },
+    arena: { kind: 'loose', range: 1.8, sign: 1.5, life: 1.1, power: 13, element: 'physical' },
+    great: { id: 'cavein', phase: 3, first: 5, again: 13 },
+  },
+  diepbek: { // cold water stays where it shot past; the lake breathes over the edge of its island; the lake turns round
+    life: 2.3, open: 1.6, yard: 8,
+    trail: { of: ['rush'], phase: 2, width: 2.2, sign: .4, life: 5, power: 18, element: 'water' },
+    arena: { kind: 'lake', inner: 7.4, less: 1.4, sign: 1.8, life: 3.6, power: 19, element: 'water' },
+    great: { id: 'maelstrom', phase: 3, first: 5, again: 14 },
+  },
+  holle: { // moonlight stays where its stars fell; one line of light across the hall; the eclipse
+    life: 2.05, open: 1.6, yard: 6,
+    pools: { of: ['orbit'], phase: 2, range: 1.8, sign: .4, life: 4.6, power: 18, element: 'shadow' },
+    arena: { kind: 'seam', range: 30, width: 1.8, sign: 1.8, life: 4, power: 20, element: 'shadow' },
+    great: { id: 'eclipse', phase: 3, first: 5, again: 14 },
+  },
 };
 // The slices of a great blow that stay free. n: how many, angle: how wide each, turn: radians a second while it lasts, last: seconds it lasts
 export const GREAT = {
@@ -56,6 +76,7 @@ export const GREAT = {
   wheel: { n: 3, angle: 1.24, turn: .5, last: 5.6 },
   hundred: { n: 3, angle: .84 }, // THE EMPRESS
   knell: { n: 3, angle: GAP.knell }, harvest: { n: 4, angle: GAP.harvest }, // AUTUMN
+  cavein: { n: 3, angle: WAYS.cavein }, maelstrom: { n: 3, angle: WAYS.maelstrom }, eclipse: { n: 3, angle: WAYS.eclipse }, // MOUNTAIN
 };
 export const actsOf = e => ACTS[e?.boss];
 export const great = id => GREAT[id];
@@ -99,6 +120,9 @@ function arena(F, e) {
   if (o.kind === 'rim') Object.assign(lay(F, e, { ...disc(at, 26), kind: 'ring', inner: o.inner }, { ...o, id: 'rim' }, 'arena'), { arena: true });
   else if (o.kind === 'swing') { const s = lay(F, e, disc(spot(at, Math.PI / 2, -o.reach), o.range), { ...o, id: 'swing' }, 'arena'); Object.assign(s, { arena: true, mid: at, way: Math.PI / 2, reach: o.reach, every: o.every }); } // AUTUMN
   else if (o.kind === 'field') { e.plot = (e.plot || 0) + 1; const yaw = (e.plot % 2) * Math.PI / 2; for (const k of [-1, 1]) Object.assign(lay(F, e, lane(spot(spot(at, yaw, -o.range / 2), yaw + Math.PI / 2, k * o.apart), yaw, o.range, o.width), { ...o, id: 'field' }, 'arena'), { arena: true }); } // AUTUMN
+  else if (o.kind === 'lake') { e.plot = (e.plot || 0) + 1; Object.assign(lay(F, e, { ...disc(at, 26), kind: 'ring', inner: o.inner - (e.plot % 2 ? 0 : o.less) }, { ...o, id: 'lake' }, 'arena'), { arena: true }); } // MOUNTAIN
+  else if (o.kind === 'seam') { e.plot = (e.plot || 0) + 1; const yaw = e.plot * TAU / 7; Object.assign(lay(F, e, lane(spot(at, yaw + TAU / 2, o.range / 2), yaw, o.range, o.width), { ...o, id: 'seam' }, 'arena'), { arena: true }); } // MOUNTAIN
+  else if (o.kind === 'loose') { const p = F.player, g = F.floor(p.x, p.z, p.y); Object.assign(lay(F, e, disc({ x: p.x, y: Number.isFinite(g) ? g : p.y, z: p.z }, o.range), { ...o, id: 'loose' }, 'arena'), { arena: true }); } // MOUNTAIN
   else { const a = yawTo(at, F.player) + Math.PI, s = lay(F, e, disc(spot(at, a, o.round), o.range), { ...o, id: 'cloud' }, 'arena'); Object.assign(s, { arena: true, mid: at, way: a }); }
 }
 // Where the bell is that swings to and fro: it hangs still at one end until its sign is over.

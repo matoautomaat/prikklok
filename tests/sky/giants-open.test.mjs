@@ -12,11 +12,13 @@ import { lairSpot } from '../../web/sky/combat/profile_open.js';
 import { createLair, inItsPlace, SIGN, NOTICE } from '../../web/sky/combat/lair.js';
 import { serverEngine as engine } from '../../web/sky/combat/profile_server.js';
 import { stepsOf } from '../../web/sky/combat/rules.js';
+import { load } from './tools/hunt-giants.mjs';
+import { MOST } from '../../web/sky/combat/rt_beat.js';
 import { ACTS } from '../../web/sky/combat/rt_peril.js';
 import { HUNT_VERSION } from '../../web/sky/combat/profile_version.js';
 import { OPEN_GIANTS } from '../../supabase/functions/echo/server.js';
 
-const C = makeCourse(); C.late();
+const C = makeCourse(), R = await load(); C.late();
 const code = c => e => e.code === c, guard = id => C.guards.find(g => g.id === id);
 const at = (g, away = 0) => { // on the line from the giant to where you come in
   const s = lairSpot(g), d = Math.hypot(g.stand.x - s.x, g.stand.z - s.z), k = away ? away / d : 1;
@@ -48,6 +50,8 @@ function play(d, { fight = true } = {}) {
   return d.F;
 }
 
+// a turning star needs somebody who walks along with its gap: the good player of the tool
+const win = (d, id) => MOST[id] ? (R.fight(id, 'good', { given: d, seed: 3 }), d.F) : play(d);
 test('only who stands in the lair gets a ticket, Holle waits for the other four, and the list of the service decides', async () => {
   const s = await account({ bosses: ['donderwiek', 'holle'] });
   await assert.rejects(ask(s, 'donderwiek'), code('far'));
@@ -65,11 +69,11 @@ for (const { id } of GIANTS.filter(g => OPEN_GIANTS.includes(g.id))) {
     const s = await account({ level: ACTS[id] ? 42 : 30 }); // a giant in three acts asks more than this program can at 30 (the owner's wish, 26-12-2026); how hard it is for people: tests/sky/tools/hunt-giants.mjs
     await four(s, id);
     const d = await begin(s, id, 9); assert.equal(d.F.primary.boss, id); assert.equal(d.F.enemies.length, 1);
-    const F = play(d); assert.equal(F.result, 'win', JSON.stringify([F.frame, F.primary.hp, F.hero.hp, F.primary.phase]));
+    const F = win(d, id); assert.equal(F.result, 'win', JSON.stringify([F.frame, F.primary.hp, F.hero.hp, F.primary.phase]));
     const a = await d.finish(), sent = s.last;
     assert.ok(a.won && a.first && a.got.thing === GIANT[id].gives.thing, JSON.stringify(a)); assert.equal(s.state.giants[id].n, 1); assert.equal(a.hero.bosses[id], 1); assert.ok(a.loot);
     const again = await s.do('huntEnd', { ...sent, rid: 'once-more' }); assert.ok(again.again); assert.equal(s.state.giants[id].n, 1); assert.equal(s.state.hero.bosses[id], 1);
-    const e = await begin(s, id, 9); play(e); assert.equal(e.F.result, 'win'); const b = await e.finish();
+    const e = await begin(s, id, 9); win(e, id); assert.equal(e.F.result, 'win'); const b = await e.finish();
     assert.ok(b.won && !b.first && !b.got?.thing); assert.equal(s.state.giants[id].n, 2);
   });
   test(id + ': losing takes nothing, counts, and gives a hint after a few times; walking away sends nothing', async () => {

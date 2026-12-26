@@ -1,5 +1,5 @@
-// The sounds of 57 Hound of the Deep: the heel, stone that breaks, a paw, the roar, the breath, the beam and the floor that closes. All from formulas; tools: sound_spells.js.
-import { wave, air, grain, fall } from './sound_spells.js';
+// The sounds of 57 Hound of the Deep: the heel, stone that breaks, a paw, the roar, the breath, the beam and the floor that closes. The growl and the roar are recordings (spell_records.js), the rest from formulas; tools: sound_spells.js.
+import { wave, air, grain, fall } from './sound_wave.js';
 const { sin, exp, min, max, PI, abs } = Math, TAU = PI * 2, swell = (t, a, b) => min(1, t / a) * min(1, max(0, b - t) / (b * .3));
 export default { ids: [57], make: { 57: {
   turn: () => { const r = grain(570); return wave(.75, (t, s) => .8 * swell(t, .35, .75) * air(s, r, .12 + .3 * t, .05) + .12 * swell(t, .4, .75) * sin(TAU * (140 + 260 * t) * t), .4, .06); },
@@ -12,7 +12,7 @@ export default { ids: [57], make: { 57: {
   shut: () => { const r = grain(577); return wave(1.5, (t, s) => .9 * swell(t, .5, 1.05) * air(s, r, .05, .012) * 2.2 + (t > .72 ? 1.1 * fall(120, 36, 16, t - .72) * exp(-(t - .72) * 5.5) : 0) + .22 * fall(95, 48, 1.6, t) * swell(t, .3, 1.5), .75, .12); },
 } }, cue(ev, F, S) {
   const s = ev.stage, big = ev.big ? .88 : 1;
-  if (s === 'start') { S.play(57, 'turn', .4); S.play(57, 'heel', .8, { lag: 34 / 60 }); S.play(57, 'crack', .75, { lag: 62 / 60 }); }
-  if (s === 'pulse') { if (ev.n === 4) S.play(57, 'shut', .75); else if (ev.n === 3) S.play(57, 'roar', .95, { rate: big }); else S.play(57, 'paw', .8, { rate: ev.n === 1 ? 1 : .9 }); if (ev.n === 3) S.play(57, 'breath', .55, { lag: 32 / 60 }); }
+  if (s === 'start') { S.play(57, 'turn', .4); S.play(57, 'heel', .8, { lag: 34 / 60 }); S.play(57, 'crack', .75, { lag: 62 / 60 }); S.play(57, 'growl', .8, { lag: 58 / 60, rate: .88 }); }
+  if (s === 'pulse') { if (ev.n === 4) S.play(57, 'shut', .75); else if (ev.n === 3) S.play(57, 'beast', 1, { rate: big * .92 }) || S.play(57, 'roar', .95, { rate: big }); else S.play(57, 'paw', .8, { rate: ev.n === 1 ? 1 : .9 }); if (ev.n === 3) S.play(57, 'breath', .55, { lag: 32 / 60 }); }
   if (s === 'peak') S.play(57, 'beam', .95);
 } };
