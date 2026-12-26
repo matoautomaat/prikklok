@@ -15,6 +15,7 @@ import { createKit } from '../kit.js';
 import { turtle, lawn } from './turtle.js';
 import { harbour } from './harbour.js'; // ship
 import { FACE, A as FA, Y as FY, STEP as FSTEP } from './peak_face.js';
+import { GIANT } from '../echo/rules/giants.js';
 
 export const WORLD = 1, PACK = 'isles', TAU = Math.PI * 2, PI = Math.PI;
 const { sin, cos, min, max, abs, hypot, atan2 } = Math, clamp = (v, a = 0, b = 1) => max(a, min(b, v)), mix = (a, b, k) => a + (b - a) * k;
@@ -227,21 +228,21 @@ export function makeCourse({ level = 2 } = {}) {
   C.inside = (x, y, z) => { if (y > 6 || C.off) return ''; if (y > -1.2 && outside(x, z) < 1.4) return ''; let b = '', bd = 1e9; for (const [k, f, fy] of IN_) { const d = max(0, f(x, z)) + max(0, abs(y - fy) - (k === 'lake' || k === 'heart' ? 9 : 7)); if (d < bd - 0.01) { bd = d; b = k; } } return bd < 4 ? b : y < -3 ? b : ''; };
 
   // ---------------------------------------------------------- the giants: x, y, z = where it stands; stand = where you stand; r = the round. See gi/SHARED.md
-  const lair = (id, lv, x, y, z, yaw, stand, r, name, first) => C.guards.push({ id, giant: true, x, y, z, yaw, stand, r, name, team: [[id, lv]], first });
+  const lair = (id, x, y, z, yaw, stand, r, name, first) => C.guards.push({ id, giant: true, x, y, z, yaw, stand, r, name, team: [[id, GIANT[id].level]], first });
   { const q = ROOM.quarry, ux = (q.x - P(5.45, 46)[0]) / 21.6, uz = (q.z - P(5.45, 46)[2]) / 21.6, l = hypot(ux, uz), X = ux / l, Z = uz / l;
-    lair('nian', 20, q.x + X * 5, 46, q.z + Z * 5, atan2(-X, -Z), { x: q.x - X * 7, y: 46, z: q.z - Z * 7, yaw: atan2(X, Z) }, q.r, ['The Old Nian', '老年兽'], { from: 'smoke', light: 'ember' });
-    lair('krakel', 23, H.krakel.x, H.krakel.y, H.krakel.z - 5, 0, { x: H.krakel.x, y: H.krakel.y, z: H.krakel.z + 7.5, yaw: PI }, H.krakel.r, ['Krakel', '瓦蜈蚣'], { from: 'ceiling', light: 'cold' });
-    lair('diepbek', 26, 37, -44.6, 8, -PI / 2, { x: 21, y: -44, z: 8, yaw: PI / 2 }, 16, ['Diepbek', '渊灯兽'], { from: 'water', light: 'lure' });
-    lair('donderwiek', 28, M[0], 126, M[1] - 6, 0, { x: M[0], y: 126, z: M[1] + 6.5, yaw: PI }, H.nest.r, ['Donderwiek', '雷鹏'], { from: 'sky', light: 'storm' });
-    lair('holle', 30, H.holle.x, H.holle.y, H.holle.z - 6, 0, { x: H.holle.x, y: H.holle.y, z: H.holle.z + 7, yaw: PI }, H.holle.r, ['The Hollow Emperor', '空甲龙'], { from: 'still', light: 'moon' }); }
+    lair('nian', q.x + X * 5, 46, q.z + Z * 5, atan2(-X, -Z), { x: q.x - X * 7, y: 46, z: q.z - Z * 7, yaw: atan2(X, Z) }, q.r, ['The Old Nian', '老年兽'], { from: 'smoke', light: 'ember' });
+    lair('krakel', H.krakel.x, H.krakel.y, H.krakel.z - 5, 0, { x: H.krakel.x, y: H.krakel.y, z: H.krakel.z + 7.5, yaw: PI }, H.krakel.r, ['Krakel', '瓦蜈蚣'], { from: 'ceiling', light: 'cold' });
+    lair('diepbek', 37, -44.6, 8, -PI / 2, { x: 21, y: -44, z: 8, yaw: PI / 2 }, 16, ['Diepbek', '渊灯兽'], { from: 'water', light: 'lure' });
+    lair('donderwiek', M[0], 126, M[1] - 6, 0, { x: M[0], y: 126, z: M[1] + 6.5, yaw: PI }, H.nest.r, ['Donderwiek', '雷鹏'], { from: 'sky', light: 'storm' });
+    lair('holle', H.holle.x, H.holle.y, H.holle.z - 6, 0, { x: H.holle.x, y: H.holle.y, z: H.holle.z + 7, yaw: PI }, H.holle.r, ['The Hollow Emperor', '空甲龙'], { from: 'still', light: 'moon' }); }
   // THE EMPRESS: a round floor of old stone that hangs over the edge behind the mountain. wild: she is none of the five (echo/peak.js, echo/peak_terrace.js)
   { const { x, z, r } = TERRACE, edge = (a, n, h) => K.cyl(x + n * sin(a), h, z + n * cos(a), 1.35, { look: 'none', h: h + 1 }); K.cyl(x, 0, z, r, { look: 'none', h: 2.6 });
     for (let i = 0; i < TERRACE.shells.length; i++) { const a = TERRACE.shells[i]; edge(a, r - .5, 1.5 + .5 * sin(i * 2.3)); }
-    C.guards.push({ id: 'empress', giant: true, wild: true, x, y: 0, z, yaw: 0, stand: { x, y: 0, z: z + 8.4, yaw: PI }, r, name: ['Empress Ithrassa', '千足女皇'], team: [['empress', 45]], notice: 8.5 }); }
+    C.guards.push({ id: 'empress', giant: true, wild: true, x, y: 0, z, yaw: 0, stand: { x, y: 0, z: z + 8.4, yaw: PI }, r, name: ['Empress Ithrassa', '千足女皇'], team: [['empress', GIANT.empress.level]], notice: 8.5 }); }
   // WARLORD ASHYOKE: the Slag Yard (echo/peak_yard.js)
   { const { x, z, r } = YARD; K.cyl(x, 0, z, r, { look: 'none', h: 2.6 }); for (const [i, a] of YARD.slag.entries()) { const h = 1.7 + .5 * sin(i * 2.7); K.cyl(x + (r - .5) * sin(a), h, z + (r - .5) * cos(a), 1.35, { look: 'none', h: h + 1 }); }
     K.path(1.7, [-49.2, -12], [-53, -13.4], [-57, -14]);
-    C.guards.push({ id: 'ashyoke', giant: true, wild: true, x, y: 0, z, yaw: PI / 2, stand: { x: x + 8.4, y: 0, z, yaw: -PI / 2 }, r, name: ['Warlord Ashyoke', '烬轭牛将'], team: [['ashyoke', 38]], notice: 8.5 }); }
+    C.guards.push({ id: 'ashyoke', giant: true, wild: true, x, y: 0, z, yaw: PI / 2, stand: { x: x + 8.4, y: 0, z, yaw: -PI / 2 }, r, name: ['Warlord Ashyoke', '烬轭牛将'], team: [['ashyoke', GIANT.ashyoke.level]], notice: 8.5 }); }
   // ---------------------------------------------------------- off the road: springs that throw you up to a shelf, ten small cats, two chests. Only the places; echo/finds.js makes what stands there
   plan.pads = []; plan.shelves = []; C.cats = []; C.treasures = []; C.roads.pads = []; const nq = C.guards[0], qx = ROOM.quarry.x, qz = ROOM.quarry.z, vx = sin(nq.stand.yaw), vz = cos(nq.stand.yaw);
   const spring = (x, y, z, sx, sy, sz, v, inn, r = 1.5) => { const s = K.cyl(x, y + 0.55, z, 1.05, { look: 'none', h: 0.7, bounce: v }), q = K.cyl(sx, sy, sz, r, { look: 'none', h: sy - y + 0.4 }); plan.pads.push({ x, y: y + 0.55, z, r: 1.05, inn }); plan.shelves.push({ x: sx, y: sy, z: sz, r, h: sy - y + 0.4, inn }); C.roads.pads.push({ from: [x, y + 0.55, z], to: [sx, sy, sz], s, q }); };
