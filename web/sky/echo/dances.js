@@ -5,10 +5,13 @@
 //   DANCES.sunny = { name, icon, bpm, beats, key, face(b), pose(b, P), lead, bass, drum }      beatOf(d, ms) -> 0..beats
 //   pose fills P, in metres, for one standard body that looks along +z; plus x is its left:
 //     hips x y z (from standing), tip turn lean (hips, radians), chest [tip, turn, lean], head [..], L R (wrists), l r (ankles: x y z, tip of the foot), spin (the whole body)
+//     own 1: also shoulders sh (left up, right up, left forward, right forward), wrists wl wr (bend, to the side, turned), grip (fingers, left and right) and the yaw of a foot (its fifth number)
+//   song: a recording (dance_song.js), gaze(b): where the eyes go. A dance with `whole` never jumps, so it is not smoothed and its feet stay where they stand
 //   lead, bass: one sign for each eighth, a step of the five notes (music.js), - holds, . rests; drum: loudness 1-9 for each eighth
+import { kite, faceOf, gazeOf } from './dance_kite.js'; // Kite Weather: a longer one with a recorded song
 const { sin, cos, abs, PI, min, max, floor } = Math, TAU = PI * 2, clamp = (v, a = 0, b = 1) => min(b, max(a, v)), soft = x => { x = clamp(x); return x * x * (3 - 2 * x); };
-const FOOT = [0.11, 0.085, 0.0, 0];
-export const fresh = () => ({ x: 0, y: 0, z: 0, tip: 0, turn: 0, lean: 0, chest: [0, 0, 0], head: [0, 0, 0], L: [0.24, 0.8, 0.06], R: [-0.24, 0.8, 0.06], l: [...FOOT], r: [-FOOT[0], FOOT[1], FOOT[2], 0], spin: 0 });
+const FOOT = [0.11, 0.085, 0.0, 0, 0];
+export const fresh = () => ({ x: 0, y: 0, z: 0, tip: 0, turn: 0, lean: 0, chest: [0, 0, 0], head: [0, 0, 0], L: [0.24, 0.8, 0.06], R: [-0.24, 0.8, 0.06], l: [...FOOT], r: [-FOOT[0], FOOT[1], FOOT[2], 0, 0], own: 0, sh: [0, 0, 0, 0], wl: [0, 0, 0], wr: [0, 0, 0], grip: [0, 0], spin: 0 });
 export function clear(P) { const o = fresh(); for (const k in o) if (Array.isArray(o[k])) for (let i = 0; i < o[k].length; i++) P[k][i] = o[k][i]; else P[k] = o[k]; return P; }
 // from place to place: on beat n you ARE in place n, and you go there quickly just before it
 const to = (out, b, list, quick = 0.5) => { const n = list.length, i = floor(b), u = b - i, a = list[((i % n) + n) % n], c = list[(((i + 1) % n) + n) % n], k = soft((u - 1 + quick) / quick); for (let j = 0; j < a.length; j++) out[j] = a[j] + (c[j] - a[j]) * k; return out; };
@@ -58,8 +61,11 @@ export const DANCES = {
   bell: { name: ['Bell Skip', '铃儿跳'], icon: 'bell', bpm: 132, beats: 8, key: 60, face: () => 'happy', pose: bell, voice: 'gz', vol: 0.30, lead: '5.7.8.7.a.8.7...', bass: '0.2.0.2.1.3.1.3.', drum: { d_fr: '6...5...6...5...', d_sh: '..4...4...4...4.' }, bell: 'a.a.a.a.c.c.c.c.', chord: '' },
   wink: { name: ['Lantern Wink', '灯笼眨眼'], icon: 'lantern', bpm: 104, beats: 8, key: 62, face: b => (b % 2 > 1.1 && b % 2 < 1.6 && b < 6 ? 'shut' : 'smile'), pose: wink, voice: 'pp', vol: 0.32, lead: '9..97.7.9..97.5.', bass: '0...3...1...2.4.', drum: { d_wd: '..5...5...5...55', d_fr: '6...4...6...4...' }, chord: '..5...7...6...7.' },
   moon: { name: ['Moon Sway', '月光慢舞'], icon: 'night', bpm: 66, beats: 16, key: 57, face: b => (b % 8 > 5 ? 'shut' : 'smile'), pose: moon, voice: 'fl', vol: 0.22, lead: '7-----8-9---7---6-----7-5-------', bass: '0-------3-------1-------0-------', drum: {}, bell: '....a.......c.......b.......a...', chord: '..5...6...7...6...5...6...5...4.' },
+  // its song is a recording; the notes here only sound when that cannot be fetched
+  kite: { name: ['Kite Weather', '风筝天'], icon: 'kite', bpm: 108, beats: 32, key: 65, whole: true, song: 'kite', face: faceOf, gaze: gazeOf, pose: kite, voice: 'pp', vol: 0.32,
+    lead: '7.6.5.677.6.4.569.7.6.7.8.7.6.5.7.8.9.7.8.a.9...c.b.a.9.c.a.8.7.', bass: '0..0.2..3..3.2..1..1.3..2..2.4..0.0.0.0.2.2.2...1.1.1..12.2.2.4.', drum: { d_ta: '7...5...7...5.3.7...5...7...5.3.', d_wd: '..6...6...6...6.', d_sh: '4.5.4.5.4.5.4.5.' }, chord: '..5...5...6...6...7...7...4...4.' },
 };
-export const NAMES = Object.keys(DANCES), WORD = 'dance.';
+export const NAMES = Object.keys(DANCES), SIX = NAMES.filter(k => !DANCES[k].song), WORD = 'dance.';
 export const danceOf = w => { const k = typeof w === 'string' && w.startsWith(WORD) ? w.slice(WORD.length) : ''; return Object.hasOwn(DANCES, k) ? k : ''; }; // what a friend's page says he does: one of ours, or nothing
 export const beatOf = (d, ms) => { const b = ms / 60000 * d.bpm % d.beats; return b < 0 ? b + d.beats : b; };
 // between two parts of a dance the hands are somewhere else: the body goes there in a twentieth of a second instead of at once. The dance is asked that much earlier, so it stays on the beat

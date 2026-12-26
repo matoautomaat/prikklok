@@ -12,4 +12,6 @@
   Made small and put on our own skeleton by `art/sky/beach_men.py`.
 - **Thunder Wyrm** (`web/sky/assets/spell/wyrm.pack`, `wyrm.webp`): the head was made with a 3D generator for this game and then simplified and repainted
   by `art/sky/thunder_wyrm.py`, which also makes the body. Its strike also plays two recordings of Arc Lightning (above); all other sounds are worked out in the game.
+- **Kite Weather** (`web/sky/assets/song/kite.mp3`): the song of the dance of that name. Melody, chords, drums and the wordless voice were written for this game and are worked out as numbers by
+  `art/sky/kite_song.py` (numpy, scipy, ffmpeg); no recording, no sample. The steps (`web/sky/echo/dance_kite.js`) are our own too.
 - All other sound in Wolkentuin is made in the browser by our own code (`web/sky/audio.js`, `web/sky/combat/view_sound.js`).

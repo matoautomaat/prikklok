@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from '../../web/vendor/three-0.188.0/three-wok.min.js';
-import { DANCES, NAMES, WORD, danceOf, beatOf, poseOf, fresh } from '../../web/sky/echo/dances.js';
+import { DANCES, NAMES, SIX, WORD, danceOf, beatOf, poseOf, fresh } from '../../web/sky/echo/dances.js';
 import { createDancer, pose } from '../../web/sky/echo/dance_body.js';
 import { eighth } from '../../web/sky/echo/dance.js';
 import { cleanDoing } from '../../web/sky/echo/mates_say.js';
@@ -10,8 +10,8 @@ import { rowsOf, beside, LAND } from '../../web/sky/echo/online.js';
 import { LANDS } from '../../web/sky/courses.js';
 
 const flat = P => Object.values(P).flat();
-test('at most six dances, each with a name in English and Chinese, whole bars, and a word that the line lets through', () => {
-  assert.ok(NAMES.length <= 6); assert.equal(NAMES[0], 'sunny');
+test('six dances with notes and one with a recorded song (dance_kite.test.mjs), each with a name in English and Chinese, whole bars, and a word that the line lets through', () => {
+  assert.ok(SIX.length <= 6); assert.deepEqual(NAMES.filter(k => !SIX.includes(k)), ['kite']); assert.equal(NAMES[0], 'sunny');
   for (const k of NAMES) { const d = DANCES[k]; assert.match(d.name[0], /^[A-Z][A-Za-z ]+$/); assert.match(d.name[1], /\p{Script=Han}/u); assert.equal(d.beats % 4, 0); for (const r of [d.lead, d.bass, d.bell, ...Object.values(d.drum)].filter(Boolean)) assert.equal(d.beats * 2 % r.length, 0, k + ' ' + r); assert.equal(cleanDoing([WORD + k, 'idle', 5]).what, WORD + k); assert.equal(danceOf(WORD + k), k); }
   for (const w of ['dance.', 'dance.constructor', 'dance.toString', 'sunny', '', null, 7, 'book']) assert.equal(danceOf(w), '');
 });

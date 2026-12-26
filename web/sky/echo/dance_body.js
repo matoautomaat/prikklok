@@ -16,12 +16,19 @@ function reach(o1, o2, end, goal) {
   a.copy(o2.position).normalize().applyQuaternion(base); q.setFromUnitVectors(a, b.copy(e).normalize()); q1.copy(q).multiply(base); o1.quaternion.copy(base).invert().multiply(q1);
   a.copy(end.position).normalize().applyQuaternion(q1); q.setFromUnitVectors(a, b.copy(d).multiplyScalar(l).sub(e).normalize()); q2.copy(q).multiply(q1); o2.quaternion.copy(q1).invert().multiply(q2); // q2: how o2 is turned in the axes of the figure
 }
+const ease = u => { u = Math.min(1, Math.max(0, u)); return u * u * (3 - 2 * u); }, Z = V(0, 0, 1), tw = Q();
+// only for a dance with P.own: a shoulder that lifts and goes forward, and fingers that close (the clip opens them again every picture, so they are not in BONES)
+function own(B, P, x, sd, w) {
+  const i = sd > 0 ? 0 : 1; turn(B[`shoulder_${x}`], 0, -sd * P.sh[i + 2], sd * P.sh[i]); const f = B[`fingers_${x}`], t = B[`thumb_${x}`]; if (f) f.quaternion.slerp(tw.setFromAxisAngle(Z, -sd * (0.12 + 1.35 * P.grip[i])), w); if (t) t.quaternion.slerp(tw.setFromAxisAngle(Z, -sd * 0.5 * P.grip[i]), w);
+}
+// a wrist: turned round the arm, then bent (plus: towards the palm) and to the side (plus: towards the thumb). The bones are drawn with the thumb in front and the palm to the body
+function wrist(o, W, sd) { a.copy(o.position).normalize(); o.quaternion.setFromAxisAngle(a, -sd * W[2]).multiply(q.setFromAxisAngle(Z, -sd * W[0])).multiply(q.setFromAxisAngle(b.crossVectors(a, Z), sd * W[1])); }
 export function pose(c, k, beat, w = 1, P = poseOf(k, beat)) { // w 0..1: how much of it, so it flows in and out of standing
   const B = c.bones, H = B.hips; for (let i = 0; i < BONES.length; i++) if (B[BONES[i]]) was[i].copy(B[BONES[i]].quaternion); at0.copy(H.position); spin.setFromAxisAngle(Y, P.spin);
   H.position.set(P.x, HIPS + P.y, P.z).applyQuaternion(spin); turn(H, P.tip, P.turn, P.lean); H.quaternion.premultiply(spin); turn(B.spine, P.chest[0] * 0.4, P.chest[1] * 0.4, P.chest[2] * 0.4); turn(B.chest, P.chest[0] * 0.6, P.chest[1] * 0.6, P.chest[2] * 0.6); turn(B.neck, P.head[0] * 0.4, P.head[1] * 0.4, P.head[2] * 0.4); turn(B.head, P.head[0] * 0.6, P.head[1] * 0.6, P.head[2] * 0.6);
   for (const [x, sd, hand, foot] of [['l', 1, P.L, P.l], ['r', -1, P.R, P.r]]) {
-    B[`shoulder_${x}`].quaternion.identity(); g.set(hand[0] + P.x * 0.8, hand[1] + P.y, hand[2] + P.z).applyQuaternion(spin); pole.set(sd * 0.9, P.elbow ?? (hand[1] > 1.4 ? 0.1 : -0.8), -0.45).applyQuaternion(spin); reach(B[`upperarm_${x}`], B[`forearm_${x}`], B[`hand_${x}`], g); B[`hand_${x}`].quaternion.identity();
-    g.set(foot[0], foot[1], foot[2]).applyQuaternion(spin); pole.set(sd * 0.18, P.knee || 0, 1).applyQuaternion(spin); reach(B[`thigh_${x}`], B[`shin_${x}`], B[`foot_${x}`], g); B[`foot_${x}`].quaternion.copy(q2.invert()).multiply(spin).multiply(up.setFromAxisAngle(X, foot[3])); B[`toe_${x}`].quaternion.setFromAxisAngle(X, -Math.max(0, foot[3]) * 0.5);
+    if (P.own) own(B, P, x, sd, w); else B[`shoulder_${x}`].quaternion.identity(); g.set(hand[0] + P.x * 0.8, hand[1] + P.y, hand[2] + P.z).applyQuaternion(spin); pole.set(sd * 0.9, P.own ? -0.8 + 0.9 * ease((hand[1] - 1.15) / 0.45) : P.elbow ?? (hand[1] > 1.4 ? 0.1 : -0.8), -0.45).applyQuaternion(spin); reach(B[`upperarm_${x}`], B[`forearm_${x}`], B[`hand_${x}`], g); if (P.own) wrist(B[`hand_${x}`], x === 'l' ? P.wl : P.wr, sd); else B[`hand_${x}`].quaternion.identity();
+    g.set(foot[0], foot[1], foot[2]).applyQuaternion(spin); pole.set(sd * 0.18 + 0.8 * Math.sin(foot[4]), P.knee || 0, 1).applyQuaternion(spin); reach(B[`thigh_${x}`], B[`shin_${x}`], B[`foot_${x}`], g); B[`foot_${x}`].quaternion.copy(q2.invert()).multiply(spin).multiply(up.setFromEuler(E.set(foot[3], foot[4], 0))); B[`toe_${x}`].quaternion.setFromAxisAngle(X, -Math.max(0, foot[3]) * (P.own ? 1 : 0.5));
   }
   if (w < 1) { H.position.lerpVectors(at0, H.position, w); for (let i = 0; i < BONES.length; i++) { const o = B[BONES[i]]; if (o) o.quaternion.slerpQuaternions(was[i], q.copy(o.quaternion), w); } }
 }
@@ -31,8 +38,10 @@ export function hold(c, x, goal, w = 1) {
 }
 export function createDancer(clock) {
   const P = fresh(); let cold = true; const D = { on: 0, P, name: '', want: '', beat: 0, set(k) { D.want = k; }, get face() { return D.on > 0.5 && D.name ? DANCES[D.name].face(D.beat) : undefined; },
+    // where the eyes go, as a place in the world: seen from somebody who stands at x y z and looks to yaw
+    look(x, y, z, yaw, o = D.eyes) { const f = D.on > 0.5 && DANCES[D.name]?.gaze; if (!f) return undefined; const [s, u] = f(D.beat), c = Math.cos(yaw), n = Math.sin(yaw); o[0] = x + 4 * n + s * c; o[1] = y + 1.45 + u; o[2] = z + 4 * c - s * n; return o; }, eyes: [0, 0, 0],
     body(c, dt) { // to another dance it goes through standing, quickly
       if (D.want !== D.name) { D.on = Math.max(0, D.on - dt * 4.5); if (!D.on) D.name = D.want; } else if (D.name) D.on = Math.min(1, D.on + dt * 4.5); if (!D.name || !D.on) { cold = true; return; }
-      const d = DANCES[D.name], k = D.on; D.beat = beatOf(d, clock()); follow(P, poseOf(D.name, beatOf(d, clock() + LAG * 1000)), cold ? 1 : dt); cold = false; pose(c, D.name, D.beat, k * k * (3 - 2 * k), P); } };
+      const d = DANCES[D.name], k = D.on; D.beat = beatOf(d, clock()); follow(P, d.whole ? poseOf(D.name, D.beat) : poseOf(D.name, beatOf(d, clock() + LAG * 1000)), cold || d.whole ? Infinity : dt); cold = false; pose(c, D.name, D.beat, k * k * (3 - 2 * k), P); } };
   return D;
 }
