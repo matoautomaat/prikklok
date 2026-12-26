@@ -3,7 +3,8 @@
 const {sin,cos,abs,PI}=Math, D=PI/180;
 export function solids(){const L=[],box=(n,x,y,z,hx,hz,h,o={})=>L.push({kind:'box',name:n,x,y,z,hx,hz,h,...o}),cyl=(n,x,y,z,r,h,o={})=>L.push({kind:'cyl',name:n,x,y,z,r,h,...o});
  const ramp=(n,x,z,hx,hz,y0,y1,ux,uz,o={})=>L.push({kind:'ramp',name:n,x,z,y:Math.max(y0,y1),y0,y1,hx,hz,ux,uz,lhx:ux?hz:hx,lhz:ux?hx:hz,h:1,...o});
- cyl('shelf',0,0,0,19,6);
+ cyl('shelf',0,0,-2,17.6,4); // its foot in the sea, and the bridge of feathers to the shore (castle_sea.js)
+ box('feathers',0,.2,17.9,2.8,2.6,.7);
  ramp('stair',0,11.5,5,3.5,0,4.2,0,-1); for(const s of[-1,1])ramp('stairrail',s*5.3,11.5,.3,3.5,.9,5.1,0,-1,{h:1.9});
  box('plinth',0,4.2,-2.5,13,10.5,4.2);
  cyl('plinthback',0,4.2,-12.5,4.4,4.2);
