@@ -5,6 +5,7 @@ import { CSS as BASE } from '../games/style.js';
 import { createRoom, SEATS } from '../games/room.js';
 import { createStage, THREE } from '../games/stage.js';
 import { CSS } from './look.js';
+import { HALL } from './plaza.js';
 import { PARTY, ORDER, NAME, COLOURS, ROUNDS, wheel, say as words } from './list.js';
 import { createMatch, advance } from './match.js';
 import { HZ, places } from './rules/kit.js';
@@ -66,7 +67,7 @@ export function createParty(X, { door = () => null, stamp = () => false } = {}) 
     return { St, v, rings, puffs, box: v.box, tilt: v.tilt, pick: v.pick, stop() { v.stop?.(); rings.stop(); puffs.stop(); St.stop(); } };
   }
   function hall(actors) { // the plaza itself: the wheel behind, the podium in front
-    const St = createStage(X, { figure: false }), h = St.heap(); actors.keep(St); h.tube(0, -0.6, 2, 60, 60, 0.58, 40, '#9ccf6a'); St.clay(h, { cast: false }); St.put('pt_plaza', [[0, 0, 7]], { lo: true }); const turn = new THREE.Group(), pod = new THREE.Group(); turn.position.set(0, 4.1, -6); pod.position.set(0, 0.36, 0.4); St.root.add(turn, pod); St.put('pt_wheel', [[0, 0, 0]], { to: turn }); St.put('pt_podium', [[0, 0, 0]], { to: pod }); const crown = St.crowd('pt_crown', 4), rings = createRings(St, 4), puffs = createPuffs(St, 140);
+    const St = createStage(X, { figure: false }), h = St.heap(); actors.keep(St); h.tube(0, -0.6, 2, 60, 60, 0.58, 40, '#9ccf6a'); St.clay(h, { cast: false }); St.put('pt_plaza', [HALL.square], { lo: true }); const turn = new THREE.Group(), pod = new THREE.Group(); turn.position.set(...HALL.hub); pod.position.set(0, 0.36, 0.4); St.root.add(turn, pod); St.put('pt_wheel', [[0, 0, 0]], { to: turn }); St.put('pt_podium', [[0, 0, 0]], { to: pod }); const crown = St.crowd('pt_crown', 4), rings = createRings(St, 4), puffs = createPuffs(St, 140);
     return { St, turn, pod, crown, rings, puffs, stop() { rings.stop(); puffs.stop(); St.stop(); } };
   }
   function again() { if (!R || !R.done) return; X.audio?.play?.('tap'); const solo = !R.net, fresh = R.party ? wheel(Math.floor(Math.random() * 4294967295)) : R.list; R.list = fresh; next({ r: Math.ceil(R.r / (R.party ? ROUNDS : 1)) * (R.party ? ROUNDS : 1) + 1, g: fresh[0], quick: !R.party, crowns: R.party ? [0, 0, 0, 0] : R.crowns, solo }); if (R.party) R.score = [0, 0, 0, 0]; }

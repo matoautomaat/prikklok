@@ -56,3 +56,9 @@ test('the still camera stands as near as it can: a slightly bigger stage never t
   const { PerspectiveCamera } = await import('../../web/vendor/three-0.188.0/three-wok.min.js'), { frame } = await import('../../web/sky/echo/party/show.js'), far = (a, box, tilt) => { const c = new PerspectiveCamera(34, a, 0.3, 400); frame(c, box, tilt); return c.position.length(); };
   for (const a of [844 / 390, 390 / 844, 1.33]) { let last = 0; for (let k = 0; k < 8; k++) { const d = far(a, { x: 6 + k * 0.3, back: -5.5 - k * 0.3, front: 6 + k * 0.3, high: 1.6 }, 0.86); assert.ok(d > last - 0.3 && (!last || d < last * 1.15), `${a} ${k}: ${last} ${d}`); last = d; } }
 });
+test('the square, the wheel and the gates stand where the artist made them, also in the picture inside a party', async () => {
+  const { readFileSync } = await import('node:fs'), M = JSON.parse(readFileSync(new URL('../../docs/party/places.json', import.meta.url))).plaza, { AT, STAGE, HUB, HALL, gates } = await import('../../web/sky/echo/party/plaza.js');
+  assert.deepEqual([AT[0], 0, AT[1]], M.pt_plaza); assert.deepEqual(STAGE, [M.stage.x, M.stage.z]); assert.deepEqual(HUB, M.pt_wheel); assert.deepEqual(gates.map(g => ({ game: g.id, x: g.x, z: g.z, yaw: g.yaw })), M.gates);
+  assert.deepEqual([M.stage.x - M.pt_plaza[0] + HALL.square[0], M.stage.z - M.pt_plaza[2] + HALL.square[2]], [0, 0], 'you stand in the middle of the stage'); assert.deepEqual(HALL.hub, [M.pt_wheel[0] - M.stage.x, M.pt_wheel[1], M.pt_wheel[2] - M.stage.z]);
+  assert.match(readFileSync(new URL('../../web/sky/echo/party/show.js', import.meta.url), 'utf8'), /HALL\.square[^]*HALL\.hub/);
+});

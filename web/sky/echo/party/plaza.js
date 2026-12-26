@@ -2,6 +2,8 @@
 import * as THREE from '../../../vendor/three-0.188.0/three-wok.min.js';
 import { ORDER, PARTY } from './list.js';
 export const AT = [0, 26], STAGE = [6.5, 19], HUB = [6.5, 4.1, 13];
+// inside a party the stage is the middle of the picture: where the square and the wheel stand, seen from there (never write these numbers a second time)
+export const HALL = { square: [AT[0] - STAGE[0], 0, AT[1] - STAGE[1]], hub: [HUB[0] - STAGE[0], HUB[1], HUB[2] - STAGE[1]] };
 const GATE = [[-13.4, 49.5, 0.73], [-13.2, 40.4, 0.721], [-15.2, 33.4, 0.894], [-27.2, 22.2, 1.292], [-21.2, 11.6, 0.577], [-12.8, 12.2, 0.496], [15.8, 12.0, -0.592], [23.6, 9.8, -0.607], [25.0, 22.8, -1.29], [15.2, 34.3, -0.937], [13.2, 40.4, -0.721], [13.4, 49.5, -0.73]]; // the same as in docs/party/places.json
 export const gates = ORDER.map((id, i) => ({ id, x: GATE[i][0], z: GATE[i][1], yaw: GATE[i][2] }));
 export const spots = [{ id: 'party', game: 'party', x: STAGE[0], z: STAGE[1], y: 0, r: 6.6, high: 3.4 }, ...gates.filter(g => PARTY[g.id].on).map(g => ({ id: 'pt_' + g.id, game: g.id, x: g.x, z: g.z, r: 3.4, high: 4.6 }))];
