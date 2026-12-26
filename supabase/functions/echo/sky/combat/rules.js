@@ -21,7 +21,7 @@ export { TIMING } from './rt_hero.js';
 export { contains } from './rt_space.js';
 export { STARTER, SKILLS, REACTIONS } from './rt_skills.js';
 
-export const MAX_STEPS = 4 * 60 * 60, SHORT = 2 * 60 * 60; // Four active minutes with a giant that fights in three acts (RHYTHM: it rests, so it takes longer), two with any other animal: what the service can check quickly, also on the mountain.
+export const MAX_STEPS = 4 * 60 * 60, SHORT = 2 * 60 * 60; // Four active minutes with a giant that fights in three acts and with a lord of the castle (RHYTHM: it rests, so it takes longer), two with any other animal: what the service can check quickly, also on the mountain.
 export const stepsOf = F => F.horde?.keep && F.horde.boss ? MAX_STEPS : GIANTS[F.primary?.boss] && F.primary.life === undefined ? MAX_STEPS : SHORT; // life: a room of Lantern Deep
 
 const defaults = {

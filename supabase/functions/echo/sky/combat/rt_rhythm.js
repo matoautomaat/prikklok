@@ -26,6 +26,9 @@ export function next(F, e, d, strings) {
   e.turn = k; return strings[k];
 }
 export function began(F, e) { e.late = 0; if (e.aside) { e.aside = false; return; } e.turn = (e.turn || 0) + 1; if (e.phase > 1 && F.rand() < SKIP) e.turn++; }
+// The great blow is the end of a row, never the whole act: first two patterns, then it.
+export const BETWEEN = 2;
+export const tooSoon = e => !!LIFE[e.boss] && (e.since || 0) < BETWEEN;
 // After a pattern: first its rest, then it walks.
 export const pause = (F, e, s, [a, b]) => s.open * DT + (a + F.rand() * (b - a)) * DT;
 export function roar(F, e, why) { emit(F, 'roar', e, { from: e, why, phase: e.phase }); if (STAND[why]) e.still = STAND[why]; }
