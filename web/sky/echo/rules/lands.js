@@ -52,6 +52,7 @@ export const LANDS = {
     { id: 'cs_f_castle15', area: 'castle', kind: 'shard', x: -26, y: 0, z: -44 },
     { id: 'cs_f_castle16', area: 'castle', kind: 'shard', x: 16, y: 6, z: 63.6 },
     { id: 'cs_f_castle17', area: 'castle', kind: 'dumpling', x: -18.4, y: 4.7, z: 5 },
+    { id: 'dc_f1', area: 'castle', kind: 'chest', x: -156, y: -2.4, z: 19.1 },
   ] },
   haunt: { HOMES: [
     { id: 'hn_gate_w', area: 'haunt', x: -13, y: 0, z: 25, r: 2.6, slots: 2, kind: 'grass', busy: 1 },

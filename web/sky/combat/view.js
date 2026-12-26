@@ -54,7 +54,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
   const spells = createSpells({ w, look: w.look, art: look, scene: w.scene, camera: w.camera, you, beast, floor, ink, cam, input }), voices = createSpellSound(audio); spells.kit.hear = (...q) => voices.S.play(...q); // SPELLS-1, MIRROR
   const steps = createDodge({ ink, you, floor, camera: w.camera }), judge = createReader(); let countered = -1; // DODGE
   const tricks = createTricks({ ink, camera: w.camera }); // HIT
-  const wicks = w.hall ? w.hall.paint({ hall: w.hall, beast, floor, camera: w.camera, cam, audio, ink }) : null; // WICKS: only in the dark halls; echo/wicks/enter.js brings combat/view_wicks.js
+  let wicks = null; const dark = () => wicks ||= w.hall ? w.hall.paint({ hall: w.hall, beast, floor, camera: w.camera, cam, audio, ink }) : null; dark(); // WICKS: only for the demons; echo/wicks/enter.js and echo/keep/foes.js bring combat/view_wicks.js, the last one when you come near
   const flashes = Array.from({ length: 48 }, () => ({ time: 0, event: null }));
   let age = 0, prev = null, next = 0, extra, low, reduced, signs = 'b';
   function pose(fight, X, dt, options = {}) {
@@ -98,7 +98,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
   const QUIET = new Set(['cast', 'arc', 'impact', 'shield', 'heal', 'dodge', 'spell']); // SPELLS-1: of a spell with its own picture (view_spells.js) the general flash is not shown
   function cue(e) {
     if (e.type === 'cast' && e.skill && (!e.from || e.from === prev.player)) { const r = rampOf(whose, e.skill); if (r) look.own(r, SKILLS[e.skill]?.element); charged = { el: r ? 'own' : elementOf(e.element || SKILLS[e.skill]?.element), until: age + 3.2 }; } // LOOK
-    if (wicks?.cue(e, prev)) return; // WICKS
+    if (dark()?.cue(e, prev)) return; // WICKS
     if (giants.cue(e)) { knock.cue(e, prev); if (e.type === 'impact') { spark(e, .22); } return; } // GIANT: it answers this itself
     steps.cue(e, prev, low, reduced); if (e.type === 'spent') { music.cue(e); return; } // DODGE
     if (tells.heard(e, prev, beast)) return; // MOVES: a quick blow has its own small sign and sound (view_signs.js)
@@ -383,12 +383,12 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
       upNext = F.target && F.enemies.length > 1 ? nextOf(F) : null; // SCREEN: once a picture, not once an animal
       for (const e of F.enemies) creature(F, e, dt);
       for (const f of flashes) after(f, dt);
-      wicks?.draw(F, dt, { low, reduced }); // WICKS
+      dark()?.draw(F, dt, { low, reduced }); // WICKS
       tells.draw(dt); tricks.draw(F, dt, { low, reduced }); // HIT
       impact.draw(F, dt, options);
       if (!giants.ending(F.primary)) farewell.draw(F, dt, { low, reduced, height, chest: to(end, F.player, .96), leaves: e => !giants.is(e) && impact.deaths.leaving(e) });
     } else if (dying) impact.linger(dt, options);
-    if (!F) wicks?.draw(null, dt || 1 / 60, { low, reduced }); // WICKS: its music fades out when nobody fights any more
+    if (!F) dark()?.draw(null, dt || 1 / 60, { low, reduced }); // WICKS: its music fades out when nobody fights any more
     if (F || drop.active || dying) {
       drop.draw(dt || (!F ? 1 / 60 : 0), ink, { low, reduced, calm: !!F && !F.result && F.enemies.some(e => !e.dummy && e.hp > 0) }); /* FINDS */ wand.step(dt, low); ink.finish(dt);
       if (!F && !drop.active && !impact.deaths.active) { ink.clear(); look.clear(); }
