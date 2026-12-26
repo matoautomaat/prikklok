@@ -16,7 +16,7 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z), step = (a, b, x) => { x = cla
 const wave = (x, z) => sin(x * .31 + z * .17) * .5 + sin(x * .13 - z * .29 + 1.7) * .5; // slow, soft, -1..1
 
 // how far the snow goes, where it runs out into the grass
-const out = a => shore(a) + 14 + 11 * max(0, cos(a)) ** 2 + 2.2 * sin(a * 5 + .6) + 1.3 * sin(a * 11), ashore = a => a >= LAND.from && a <= LAND.to;
+const out = a => shore(a) + 22 + 9 * max(0, cos(a)) ** 2 + 2.2 * sin(a * 5 + .6) + 1.3 * sin(a * 11), ashore = a => a >= LAND.from && a <= LAND.to;
 
 export function heightAt(ground, lx, lz) { // the snow under your feet and beside them, local; over the bay: the water
   const r = hypot(lx, lz), a = atan2(lx, lz), R = shore(a); if (r < R - .1) return LEVEL; if (!ashore(a) && r > R) return -.3; const open = hypot(lx - CLEAR.x, lz - CLEAR.z), hump = .16 * step(R + 1.5, R + 7, r) * (.5 + .5 * wave(lx * 1.3 + 2, lz * 1.3)) * step(CLEAR.r - 1, CLEAR.r + 4, open);
