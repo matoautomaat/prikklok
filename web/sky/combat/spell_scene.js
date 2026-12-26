@@ -16,8 +16,8 @@ export const FILM = {
   53: [[0, { yaw: 1, dist: 2.7, high: .5, at: 1, ahead: 1.05, flank: true }], [44, { yaw: .9, dist: 4.9, high: 1.25, at: .9, ahead: 2.6, flank: true }], [104, null]],
   // Hound of the Deep: near you while you dance, a look down at the sign, then low behind you on the side away from the hound. trio: [you, the hound, who is before it], how much
   // each of the three pulls the middle of the picture; grow: how much further off beside a giant. It goes on by itself; do you step aside, then the lens is yours again.
-  57: [[0, { yaw: .75, dist: 3.4, high: .7, at: 1, ahead: .6, flank: true, grow: 1.2 }], [40, { yaw: .45, dist: 4.8, high: 2.9, at: .3, flank: true, grow: 1.3, trio: [.4, .6, 0] }], [77, { yaw: .28, dist: 6.9, high: 1, at: 1.7, flank: true, grow: 1.25, trio: [.1, .7, .2] }],
-    [163, { yaw: .62, slim: .95, dist: 7, high: 1.8, at: 1.2, flank: true, grow: 1.35, trio: [.1, .45, .45] }], [225, { yaw: .34, dist: 6.3, high: 1.4, at: 1.7, flank: true, grow: 1.4, trio: [.15, .75, .1] }], [262, null]],
+  57: [[0, { yaw: .75, dist: 3.4, high: .7, at: 1, ahead: .6, flank: true, grow: 1.2 }], [40, { yaw: .45, dist: 4.8, high: 2.9, at: .3, flank: true, grow: 1.3, trio: [.4, .6, 0] }], [77, { yaw: .08, dist: 6.9, high: 1, at: 1.7, flank: true, grow: 1.25, trio: [.1, .7, .2] }],
+    [163, { yaw: .62, slim: .95, dist: 7, high: 1.8, at: 1.2, flank: true, grow: 1.35, trio: [.1, .45, .45] }], [225, { yaw: .2, dist: 6.3, high: 1.4, at: 1.7, flank: true, grow: 1.4, trio: [.15, .75, .1] }], [262, null]],
 };
 const HUGE = 1.9; // beside a giant the lens stands so much further off
 // The place beside you with the freest view of both you and what lies before you: no wall, no animal, no friend of yours in between.
@@ -43,7 +43,7 @@ export function createFilm({ camera, C, cam, near = () => [] }) {
   const now = { k: 0, yaw: 0, dist: 7, high: 3, at: 1.2, ahead: 0 }, me = new Vector3(), mid = new Vector3(), eye = new Vector3(), to = new Vector3(), look = new Vector3(); let seen = null, aside = 0, film = null, last = null, front = 0, clock = 0, side = 1, huge = false;
   const lair = { x: 0, y: 0, z: 0 }, foe = { x: 0, y: 0, z: 0 };
   function three(F, p, [a, b, c]) { // you, the hound of 57 and who stands before it (never further than six metres)
-    const h = F.hero.hound; if (h) { Object.assign(lair, h.at); const e = h.foe, d = e ? hypot(e.x - lair.x, e.z - lair.z) : 0, k = d ? min(1, 6 / d) : 0; if (d) { foe.x = lair.x + (e.x - lair.x) * k; foe.z = lair.z + (e.z - lair.z) * k; } else { foe.x = lair.x + sin(h.yaw) * 4; foe.z = lair.z + cos(h.yaw) * 4; } }
+    const h = F.hero.hound; if (h) { lair.x = h.at.x + sin(h.yaw) * 1.5 * (h.big ? 1.5 : 1); lair.z = h.at.z + cos(h.yaw) * 1.5 * (h.big ? 1.5 : 1); /* its head */ const e = h.foe, d = e ? hypot(e.x - lair.x, e.z - lair.z) : 0, k = d ? min(1, 6 / d) : 0; if (d) { foe.x = lair.x + (e.x - lair.x) * k; foe.z = lair.z + (e.z - lair.z) * k; } else { foe.x = lair.x + sin(h.yaw) * 4; foe.z = lair.z + cos(h.yaw) * 4; } }
     return me.set(p.x * a + lair.x * b + foe.x * c, p.y, p.z * a + lair.z * b + foe.z * c);
   }
   return {

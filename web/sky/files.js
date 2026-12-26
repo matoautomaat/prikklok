@@ -292,7 +292,7 @@ export const FILES = {
   'ship_sail_s.webp': 'de94b2dcecg4a',
   'ship_wood.webp': 'f7c4fdad13180',
   'ship_wood_s.webp': 'ef06426188ia',
-  'spell/hound.pack': '31338766531h1k',
+  'spell/hound.pack': '2a2147d05021la',
   'spell/meteor_big.mp3': 'bec4f945ach3t',
   'spell/meteor_small.mp3': '7b001ccfe2gef',
   'spell/river.mp3': '3ee09b9e4eh3t',
