@@ -27,7 +27,7 @@ export const SPELLS = {
     power: [165, 173, 181, 190], targets: [3, 4, 5, 6], others: 1, down: 1 },
   16: { how: 'next', wind: 8, busy: 8, breaks: 0, lasts: 360, copies: [1, 2, 3, 4], power: [46, 25, 18, 14.5] },
   // The bear: your blows become claws, wide and heavy, and you feel more. Other spells wait until you are yourself again.
-  40: { how: 'press', wind: 12, busy: 20, breaks: 0, lasts: [600, 660, 720, 840], harder: [1.7, 1.78, 1.86, 1.95], more: 1.25, claws: 3.3 },
+  40: { how: 'press', wind: 12, busy: 20, breaks: 0, lasts: [600, 660, 720, 840], harder: [1.5, 1.57, 1.64, 1.72], more: 1.25, claws: 3.3 },
   41: { how: 'press', wind: 14, busy: 14, breaks: 0, blades: [1, 2, 3, 4], blows: 9, every: 60, lives: 2, reach: 9, power: [9.4, 5.2, 3.8, 3.1] },
   // A red globe of life on the ground: whoever walks over it and needs it, takes it.
   25: { how: 'press', wind: 8, busy: 16, breaks: 0, reach: 1.7, heals: [.1, .11, .12, .13], lasts: [720, 840, 960, 1200], near: 1.15, most: 3 },

@@ -11,6 +11,7 @@ export default {
     9: {
       cry: () => wave(.5, (t, s) => { const u = t / .42, f = u < .22 ? 1150 + 4600 * u : 2160 - 900 * (u - .22) + 90 * sin(TAU * 21 * t); s.p = (s.p || 0) + f / 32000; return u > 1 ? 0 : on(t, .012) * (1 - u) ** .7 * (.6 * sin(TAU * s.p) + .3 * sin(TAU * s.p * 2) + .12 * sin(TAU * s.p * 3)); }, .5, .03),
       land: () => { const r = grain(92); return wave(1.1, (t, s) => { s.k = r() > .9975 ? 1 : (s.k || 0) * .985; return 1.1 * fall(150, 44, 14, t) * exp(-t * 6) + .9 * air(s, r, .22 * exp(-t * 3) + .05, .03) * on(t, .01) * exp(-t * 4) + .5 * s.k * r() * exp(-t * 2.5); }, .85, .08); },
+      wing: () => { const r = grain(94); return wave(.42, (t, s) => { const e = on(t, .05) * exp(-t * 9); return e * (1.5 * air(s, r, .1 + .22 * exp(-t * 7), .05) + .7 * sin(TAU * (70 - 45 * t) * t)); }, .7, .04); }, // one great beat of burning wings
       echo: () => wave(.6, (t, s) => { const f = 1500 + 500 * sin(PI * min(1, t / .5)) + 60 * sin(TAU * 17 * t); s.p = (s.p || 0) + f / 32000; return sin(PI * min(1, t / .58)) ** 1.5 * (.5 * sin(TAU * s.p) + .2 * sin(TAU * s.p * 2)); }, .3, .03),
     },
     20: {
@@ -43,6 +44,6 @@ export default {
     if (now === 'glide' && H.slam && !slam) { slam = true; S.play(20, 'drop', .42); }
     if (now === flight) return;
     if (flight === 'dive') { S.play(9, 'land', .66); S.play(9, 'echo', .3, { lag: .12 }); } if (flight === 'glide' && slam) S.play(20, 'land', .65); if (flight === 'hover' && hum) S.play(28, 'down', .4);
-    quiet(); slam = false; flight = now; if (now === 'hover') hum = S.loop(28, 'hum', .16); if (now === 'glide') wind = S.loop(20, 'wind', .14);
+    quiet(); slam = false; flight = now; if (now === 'hover') hum = S.loop(28, 'hum', .16); if (now === 'dive') S.play(9, 'wing', .55, { lag: .06 }); if (now === 'glide') wind = S.loop(20, 'wind', .14);
   },
 };
