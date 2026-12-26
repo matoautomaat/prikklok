@@ -20,6 +20,7 @@ http.createServer(async (q, s) => {
   const u = new URL(q.url, 'http://x'), me = u.searchParams.get('me') || 'me', say = (o, st = 200, type = 'application/json') => { s.writeHead(st, { 'content-type': type, 'cache-control': 'no-store' }); s.end(typeof o === 'string' ? o : JSON.stringify(o)); };
   let b = ''; if (q.method === 'POST') for await (const c of q) b += c;
   if (u.pathname === '/shift') { off += +u.searchParams.get('ms') || 0; return say({ off }); }
+  if (u.pathname === '/now') return say({ now: now() });
   if (u.pathname === '/fail') { fail = u.searchParams.get('a') || ''; return say({ fail }); }
   if (u.pathname === '/log') return say(log);
   if (u.pathname === '/state') { await ready(me); if (b) lay(db.S.players[me], JSON.parse(b)); return say(db.S.players[me]); }
