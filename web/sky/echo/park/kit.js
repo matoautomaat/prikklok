@@ -54,7 +54,7 @@ export function kit(X){
     const bucket=buckets.get(key),cellId=Math.floor(x/32)*1024+Math.floor(z/32);
     let cell=bucket.cells.get(cellId);
     if(!cell){
-      cell={box:new T.Box3(),items:[],shown:0};
+      cell={box:new T.Box3(),items:[],shown:0,lit:false};
       bucket.cells.set(cellId,cell);
     }
     // Transform the actual bounds, including long diagonals and rotated roofs.
@@ -62,7 +62,8 @@ export function kit(X){
     if(!geometry.boundingBox)geometry.computeBoundingBox();
     cell.box.union(bounds.copy(geometry.boundingBox).applyMatrix4(marker.matrix));
     if(!geometry.boundingSphere)geometry.computeBoundingSphere();
-    cell.items.push({mat:marker.matrix.clone(),color:new T.Color(c),r:geometry.boundingSphere.radius*marker.matrix.getMaxScaleOnAxis()});bucket.size++;
+    const ball=geometry.boundingSphere.clone().applyMatrix4(marker.matrix);
+    cell.items.push({mat:marker.matrix.clone(),color:new T.Color(c),r:ball.radius,ball,lit:true});bucket.size++;
   }
   const box=(...a)=>shape('box',...a),post=(c,x,y,z,r,h)=>shape(r<.13?'pole':'post',c,x,y,z,r,h,r);
   function beam(c,a,b,r=.1,width=0){
@@ -137,12 +138,16 @@ export function kit(X){
   // one draw per material/shape and upload only batches whose members changed.
   const bounds=new T.Box3(),view=new T.Frustum(),projection=new T.Matrix4(),point=new T.Vector3();
   // Less than a point or so of the screen: only a flicker, so it is not drawn. Per metre it is away: how large a thing must be.
-  const least=mobile?.0018:.001;
+  const least=mobile?.0018:.0014;
+  // The shadow map reaches no further than some metres round you, so only what lies in it is drawn there. They come first in the buffer.
+  const sun=w.look.sun,sunView=new T.Frustum(),sunAt=new T.Vector3(),sunWas=new T.Vector3();
+  const lights=()=>!!sun?.castShadow&&w.tier!=='low'&&!!sun.shadow?.camera;
   const lastEye=new T.Vector3(),lastAngle=new T.Quaternion();
   let cx=Infinity,cz=Infinity,prevFov=0,prevAspect=0;
   function refresh(x,z,camera){
     const c=camera;
-    if((cx-x)**2+(cz-z)**2<4 && (!c?!prevFov:
+    const cast=lights();if(cast)sunAt.setFromMatrixPosition(sun.shadow.camera.matrixWorld); // where the light stood for the last picture: it walks with you, a picture behind
+    if((cx-x)**2+(cz-z)**2<4 && (!cast||sunAt.distanceToSquared(sunWas)<4) && (!c?!prevFov:
       prevFov===c.fov&&prevAspect===c.aspect&&lastEye.distanceToSquared(c.position)<1&&
       Math.abs(c.quaternion.dot(lastAngle))>.99996))return;
     cx=x;cz=z;point.set(x,0,z);
@@ -152,6 +157,11 @@ export function kit(X){
       // Guard band for sway and slight movement between classifications.
       for(const plane of view.planes)plane.constant+=5;
     }else prevFov=0;
+    let known=false,moved=false;
+    if(cast){
+      const q=sun.shadow.camera;known=sunAt.lengthSq()>0;moved=known&&sunAt.distanceToSquared(sunWas)>=4;if(known&&!moved)sunAt.copy(sunWas);sunWas.copy(sunAt);
+      if(moved){sunView.setFromProjectionMatrix(projection.multiplyMatrices(q.projectionMatrix,q.matrixWorldInverse));for(const plane of sunView.planes)plane.constant+=3;}
+    }
     for(const b of buckets.values()){
       let dirty=!b.mesh;
       if(!b.mesh){
@@ -159,17 +169,26 @@ export function kit(X){
         b.mesh=new T.InstancedMesh(geo[b.type],b.m,b.size);
         b.mesh.receiveShadow=true;b.mesh.castShadow=b.type!=='shade'&&b.range>0&&b.range<160&&w.tier!=='low';
         root.add(b.mesh);b.mesh.frustumCulled=false;
+        const m=b.mesh;let all=0;m.userData.near=0;
+        m.onBeforeShadow=()=>{all=m.count;m.count=Math.min(all,m.userData.near);};m.onAfterShadow=()=>{m.count=all;};
       }
       for(const cell of b.cells.values()){
         const on=(!b.range||cell.box.distanceToPoint(point)<b.range)&&(!c||view.intersectsBox(cell.box));
         let k=0;
         if(on){k=cell.items.length;if(c){const small=Math.floor(cell.box.distanceToPoint(c.position)/6)*6*least;while(k&&cell.items[k-1].r<small)k--;}}
-        if(k!==cell.shown){cell.shown=k;dirty=true;}
+        const lit=k>0&&b.mesh.castShadow&&(!known||sunView.intersectsBox(cell.box));
+        if(lit&&known&&(moved||!cell.lit)){
+          for(const q of cell.items){const now=sunView.intersectsSphere(q.ball);if(now!==q.lit){q.lit=now;dirty=true;}}
+        }
+        if(k!==cell.shown||lit!==cell.lit){cell.shown=k;cell.lit=lit;dirty=true;}
       }
       if(!dirty)continue;
       const m=b.mesh;let n=0;
-      for(const cell of b.cells.values())for(let k=0;k<cell.shown;k++){
-        const q=cell.items[k];m.setMatrixAt(n,q.mat);m.setColorAt(n++,q.color);
+      for(let turn=0;turn<2;turn++){
+        for(const cell of b.cells.values())if(cell.shown&&(turn||cell.lit))for(let k=0;k<cell.shown;k++){
+          const q=cell.items[k];if((cell.lit&&q.lit)===!turn){m.setMatrixAt(n,q.mat);m.setColorAt(n++,q.color);}
+        }
+        if(!turn)m.userData.near=n;
       }
       m.count=n;m.visible=!!n;
       if(n)for(const attr of [m.instanceMatrix,m.instanceColor]){
