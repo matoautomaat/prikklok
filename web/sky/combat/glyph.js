@@ -16,6 +16,10 @@ const art = {
   staff: ['M32 4 43 14 33 23 23 14Z','M25 21 6 41M34 28Q19 27 19 11M10 31 16 37'],
   wand: ['M34 4 37 11 44 14 37 17 34 24 31 17 24 14 31 11Z', 'M30 18 8 40M5 37 11 43M14 12 17 15M40 28 43 31M20 6V10'],
   spear: ['M29 12 43 5 36 20 29 23 25 19Z','M27 21 6 43M20 20 29 29'],
+  greatsword: ['M11 29 32 7 45 3 41 16 19 37Z', 'M20 28 36 12M5 25 23 43M12 36 5 43M3 40 8 45'],
+  katana: ['M14 31Q34 23 43 4Q43 27 19 36Z', 'M22 30Q34 24 40 12M11 28 22 39M15 34 5 44M8 37 12 41'],
+  dual: ['M13 32 32 10 42 4 38 15 19 38ZM35 32 16 10 6 4 10 15 29 38Z', 'M9 30 21 42M39 30 27 42M14 37 8 43M34 37 40 43'],
+  gauntlets: ['M11 21Q10 12 17 12Q20 7 25 10Q30 7 33 12Q40 12 39 20L38 29Q36 34 32 35L33 44H16L17 35Q11 31 11 21Z', 'M18 13V20M25 11V20M32 13V20M11 24Q20 20 25 26L20 31M16 39H32'],
   hammer: ['M23 3 45 25 36 34 14 12Z','M25 23 7 41M20 27 12 37M20 16 29 7M33 29 41 21'],
   book: ['M5 10 21 14 24 18 27 14 43 10 43 36 26 40 22 40 5 36Z','M24 18V40M9 18 18 21M9 24 18 27M30 22 39 19M30 28 39 25'],
   ring: ['M24 4 33 12 24 19 15 12Z','M15 15A15 15 0 1 0 33 15M18 20A10 10 0 1 0 30 20'],
@@ -25,7 +29,7 @@ const art = {
 const hues = { lightning: '#80ccff', fire: '#ff9257', wind: '#76f4c7', ice: '#8ceaff', gravity: '#d3a6ff', shadow: '#cba9ff', shield: '#fadd8a', light: '#ffe996', water: '#7fe0ff', physical: '#ffc36b', defence: '#ffe398' };
 for (const [id, a] of Object.entries(SPELL_ART)) art['spell' + id] = a;
 export function glyph(k, color, decoration = 0) {
-  const [ink, line] = art[k] || art[({ offhand:'shield', dual:'blade', helmet:'helm', cloak:'wind', necklace:'ring', chest:'shield', gauntlets:'fire', boots:'wind', artifact:'gravity', gloves:'fire' })[k]] || art.blade;
+  const [ink, line] = art[k] || art[({ offhand:'shield', helmet:'helm', cloak:'wind', necklace:'ring', chest:'shield', boots:'wind', artifact:'gravity', gloves:'fire' })[k]] || art.blade;
   return `<svg class="rt-art" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="#fff9db" stroke-linecap="round" stroke-linejoin="round"><path fill="${color || hues[k] || '#f4c56f'}" stroke-width="1.15" d="${ink}"/><path stroke-width="2.4" d="${line}"/>${decoration ? '<path stroke-width="2.5" d="' + ['M5 11 9 6','M5 11 9 6M4 17 14 5','M8 4V12M4 8H12','M8 4 12 8 8 12 4 8Z'][decoration % 4] + '"/>' : ''}</svg>`;
 }
 // The colour a spell shows: that of its element, only the river of light is blue.
