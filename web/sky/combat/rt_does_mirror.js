@@ -12,7 +12,7 @@
 //   When the fight ends before their time does, they stay with you (mirror_walk.js, only a picture) and join the next fight with what is left: leftOf(F) in rt_carry.js is the
 //   moment in the time of the world at which they go, it stands beside your charges, and bring(F, seconds) sets them down again. The service counts both itself.
 import { Math } from './rt_exact.js';
-import { DT, clamp, dist, emit, spot, trace, turn, yawTo } from './rt_space.js';
+import { DT, clamp, dist, emit, spot, trace, turn, yawTo, soil } from './rt_space.js';
 import { hit, runFields } from './rt_hits.js';
 import { flight } from './rt_magic.js';
 import { lightOf } from './rt_wand.js';
@@ -53,7 +53,7 @@ const tell55 = (F, m, stage, more = {}) => emit(F, 'spell', m.p, { skill: 55, ra
 // behind you. Before a giant the lens stands behind your left shoulder, then all three open behind you. Never in a wall, over an edge or in each other, as far as there is room.
 const DOORS = [[1.75, 2.3, 1.1], [-1.75, -2.3, -1.1], [-2.35, 2.35, 2.75]], BEHIND = [[-2.2, -1.7, -2.6], [2.2, 1.7, 2.6], [2.35, -2.35, 2.75]], ROUND = [.4, -.4, 1.2, -1.2, 2, -2, 2.8, -2.8];
 export function doors(F, yaw) {
-  const p = F.player, y = F.hero.land ?? p.y, out = [], giant = F.enemies.some(e => e.boss && e.hp > 0);
+  const p = F.player, y = soil(F), out = [], giant = F.enemies.some(e => e.boss && e.hp > 0);
   for (let n = 0; n < COPIES; n++) {
     let best = null, most = -1;
     for (const [o, far] of [...(giant ? BEHIND : DOORS)[n].map(o => [o, n < 2 ? 1.3 : 2.4]), ...ROUND.map(o => [o, 1.2]), ...ROUND.map(o => [o, 2.2])]) {
@@ -90,7 +90,7 @@ function walk(F, m) {
     const d = m.goal && Math.hypot(m.goal.ex - e.x, m.goal.ez - e.z);
     if (!m.goal || m.goal.e !== e || d > .8 || dist(m.goal, F.player) < .9 || F.t > m.goal.until) { const q = place(F, m, e); m.goal = q && { ...q, e, ex: e.x, ez: e.z, until: F.t + 1.2 }; }
     goal = m.goal;
-  } else { m.goal = null; goal = trace(F, F.player, F.player.yaw + [1.75, -1.75, Math.PI][m.n], 1.5, F.hero.land ?? F.player.y); }
+  } else { m.goal = null; goal = trace(F, F.player, F.player.yaw + [1.75, -1.75, Math.PI][m.n], 1.5, soil(F)); }
   if (!goal) return;
   const left = dist(p, goal);
   if (left < .12) { m.stuck = 0; p.vx = p.vz = 0; return; }

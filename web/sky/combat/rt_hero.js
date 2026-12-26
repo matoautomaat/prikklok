@@ -1,5 +1,5 @@
 import { Math } from './rt_exact.js'; // SPEED: the same last digit on every phone
-import { DT, clamp, disc, cone, lane, yawTo, turn, dist, trace, emit, tick, contains } from './rt_space.js';
+import { DT, clamp, disc, cone, lane, yawTo, turn, dist, trace, emit, tick, contains, soil } from './rt_space.js';
 import { ANSWER, field, strikeArea, hit, heal, chain } from './rt_hits.js';
 import { WAND, comboOf, lightOf, lunge, wandOf } from './rt_wand.js';
 import { send, isSpell, nearly, sum, refused, openSpell, castSpell, stopSpell, paceOf, followed, clouded } from './rt_spells.js';
@@ -29,7 +29,7 @@ export function preview(F, id, yaw = F.aim, combo = nextCombo(F.hero)) {
   const s = sum(F, id);
   if (id === 8 || id === 9) {
     const d = e && Math.abs(turn(yaw - yawTo(p, e))) < .6 ? Math.min(s.reach, dist(p, e)) : s.reach * .7;
-    return disc(trace(F, p, yaw, d, F.hero.land ?? p.y), s.blast || 2.8);
+    return disc(trace(F, p, yaw, d, soil(F)), s.blast || 2.8);
   }
   if (AROUND.includes(id) || s.around) return disc(p, s.reach);
   return s.reach ? lane(p, yaw, s.reach, s.width || (id === 38 || id === 42 ? .8 : 1.5)) : disc(p, 1);

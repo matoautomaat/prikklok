@@ -23,7 +23,7 @@ export function swimming(P, t, up, go) { const k = soft(go), a = t * 3.4, f = t 
 // sitting on the sand: the knees up, one hand behind you, the other one free for what you eat. h: how high you sit
 export function seated(P, t, h = .05) { const br = sin(t * 1.4) * .006; Object.assign(P, { x: 0, y: h + .13 - .865 + br, z: 0, tip: -.20, turn: 0, lean: 0, spin: 0, elbow: -.4, knee: 1.1 }); put(P.chest, .16, 0, 0); put(P.head, .04, .08 * sin(t * .3), 0); put(P.L, .27, h + .10 - P.y, -.30); put(P.R, -.17, h + .47 - P.y, .36); put(P.l, .13, h + .09, .60, -.15); put(P.r, -.13, h + .09, .50, -.1); return P; }
 
-export function createPlay({ X, L, S, crowd, dj = () => null }) {
+export function createPlay({ X, L, S, crowd, dj = () => null, match = () => null }) {
   const { C, w, p, ui, t, me, cam, you } = X, F = X.X, g = C.ground, root = new THREE.Group(), T = { t: 0 }; root.name = 'beach-mine'; w.scene.add(root); const doc = X.root.ownerDocument;
   if (!doc.getElementById('bc-css')) { const e = doc.createElement('style'); e.id = 'bc-css'; e.textContent = CSS; doc.head.append(e); }
   const layer = ui.layer('bc-layer'), bar = doc.createElement('div'); bar.className = 'bc-ice'; bar.hidden = true; layer.append(bar); layer.style.pointerEvents = 'none'; for (let i = 0; i < 3; i++) { const b = doc.createElement('button'); b.type = 'button'; b.innerHTML = '<i></i><span></span>'; b.firstChild.style.background = ICE[i][0]; b.lastChild.textContent = t('bc.ice' + (i + 1)); b.dataset.ice = i; b.onclick = () => take('ice' + i); bar.append(b); }
@@ -52,7 +52,7 @@ export function createPlay({ X, L, S, crowd, dj = () => null }) {
   function offers() {
     near = null; bar.hidden = !(bar.open && !M.food); if (!p.ground || p.dead > 0) { bar.open = false; bar.hidden = true; return; }
     const add = (id, x, z, r, o) => { const d = hypot(me.x - x, me.z - z); if (d < r && (!near || d + (o.far || 0) < near.d)) near = { id, d: d + (o.far || 0), x, z, icon: 'hand', ...o }; };
-    if (lie) { near = null; return; } const Q = crowd()?.game;
+    if (lie || match()?.busy) { near = null; return; } const Q = crowd()?.game; { const o = match()?.offer(); if (o) { near = o; return; } }
     if (Q?.inside) { if (Q.mine >= 0) near = { id: 'hit', d: .1, at: null, icon: 'hand', label: t('bc.hit'), use() { if (Q.hit()) bump = .55; } }; return; }
     { const d = hypot(me.x - CART.x, me.z - CART.z); if (d > 3.6) bar.open = false; if (d < 3 && !M.food && !bar.open) add('ice', CART.x, CART.z, 3, { icon: 'hand', label: t('bc.ice'), use() { bar.open = true; bar.hidden = false; } }); if (bar.open) return; }
     if (!M.food) add('stick', GRILL.x, GRILL.z, 2.5, { label: t('bc.stick'), use: () => take('stick') });
@@ -81,16 +81,16 @@ export function createPlay({ X, L, S, crowd, dj = () => null }) {
   const end = ui.each(() => { for (const o of X.pack?.()?.list || []) { const q = o.B?.root; if (!q || o.taken || q.position.x > -20 || q.position.z < 58) continue; const h = (o.B.size?.h || o.B.h || .8) * .55, y = S.level() - h; if (q.position.y < y) q.position.y = y + .04 * sin(T.t * 2.2 + q.position.x); } });
   const word = () => (lie || M.food ? sayOf(lie ? (lie.sit ? 'sit' : 'lie') : '', M.food, M.n) : '');
   const Y = {
-    get near() { return near; }, get busy() { return lie ? word() : ''; }, get view() { return lie && !lie.sit ? VIEW : null; }, get word() { return word(); }, get lie() { return lie; }, get food() { return M.food; }, get eater() { return M; }, get eats() { return E; }, get light() { return light; },
-    get pace() { return light > 0 && !fight && !lie && me.z > 44 && me.x < -34 && me.y < 2 && me.z < shoreOf(me.x) + .5 ? PACE : 1; }, /* only the feet, only on the sand */ get swim() { return swim; }, beds, down, up, take,
+    get near() { return near; }, get busy() { return lie ? word() : match()?.busy || ''; }, get view() { return lie && !lie.sit ? VIEW : null; }, get word() { return !lie && match()?.busy || word(); }, get lie() { return lie; }, get food() { return M.food; }, get eater() { return M; }, get eats() { return E; }, get light() { return light; },
+    get pace() { return light > 0 && !fight && !lie && !match()?.busy && me.z > 44 && me.x < -34 && me.y < 2 && me.z < shoreOf(me.x) + .5 ? PACE : 1; }, /* only the feet, only on the sand */ get swim() { return swim; }, beds, down, up, take,
     away(dt) { fight = false; still = hypot(p.vx, p.vz) < .3 ? still + dt : 0; eating(dt); },
     update(dt, sea, fighting = false) {
-      T.t += dt; fight = fighting; still = hypot(p.vx, p.vz) < .3 ? still + dt : 0; if (bump > 0) bump -= dt; eating(dt); if (lie) { lie.t += dt; Object.assign(p, { x: lie.x, z: lie.z, y: g(lie.x, lie.z), vx: 0, vy: 0, vz: 0 }); if (X.quiet?.()) up(); } water(dt, sea); offers();
+      T.t += dt; fight = fighting; if (M.food && match()?.busy) drop(); /* both hands for the ball */ still = hypot(p.vx, p.vz) < .3 ? still + dt : 0; if (bump > 0) bump -= dt; eating(dt); if (lie) { lie.t += dt; Object.assign(p, { x: lie.x, z: lie.z, y: g(lie.x, lie.z), vx: 0, vy: 0, vz: 0 }); if (X.quiet?.()) up(); } water(dt, sea); offers();
       const Q = crowd()?.game; if (Q?.inside && still > .25 && !lie) { const d = wrap(Q.dir - p.yaw); if (abs(d) > .5) p.yaw = wrap(p.yaw + d * min(1, dt * 4)); } if (Q && Q.mine >= 0) { const [x, , z] = Q.spot, s = max(.12, Q.left / 1.6) + .5; ring.visible = true; ring.position.set(x, g(x, z) + .09, z); ring.scale.setScalar(s); ring.material.color.set(Q.left < .85 ? 0xffd34d : 0xffffff); } else ring.visible = false;
     },
     pose(at, x) { const on = lie || swim > .02 || bump > 0 || M.on; if (on && (!x.body || x.body === body)) { x.body = body; if (M.face) { x.face = M.face; faced = true; } else if (faced) { x.face = undefined; faced = false; } if (lie) { if (!M.face) x.anim = 'idle'; x.face = T.t % 11 < 7 && lie.t > 1.5 && !lie.sit ? 'shut' : 'smile'; x.yaw = lie.yaw; } } else if (!on && x.body === body) x.body = null; if (lie) x.yaw = at.yaw = lie.yaw; },
     late() { M.hold(you, lie ? lie.yaw : me.yaw); },
-    hands(r) { if (!lie) return; if (lie.t > .6 && (hypot(r.x, r.z) > .4 || r.jump)) up(); }, stop() { up(); drop(); },
+    hands(r) { if (match()?.busy) return match().hands(r); if (!lie) return; if (lie.t > .6 && (hypot(r.x, r.z) > .4 || r.jump)) up(); }, stop() { up(); drop(); match()?.stop(); },
     // a friend, before he is drawn
     mate(F_, V, dt) {
       const o = F_.o; if (!o) return; const what = F_.P?.tale && F_.P.track ? doingOf(F_.P).what : F_.P?.doing?.what || '', deep = o.x < -20 && o.z > 50 ? S.level() - o.y : 0, B = F_.beach ||= { P: fresh(), k: 0, s: 0, g: 0, body: null, M: null }, H = heardOf(what), L1 = !!H.rest, f = H.food; if (L1) B.sit = H.rest === 'sit';
