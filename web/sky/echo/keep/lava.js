@@ -28,8 +28,15 @@ void main() {
   vec3 d = w - cameraPosition; float l = length( d ); d /= l; vec3 c;
   if ( fl.y > 2.5 ) { // a river on a slope. fl.x: across, -1 to 1; fl.z: how many seconds this place lies behind the crater, so it runs faster where it is steep
     float e = abs( fl.x ), s = fl.z - time; vec4 p = texture2D( pic, vec2( s * 0.115, fl.x * 0.62 ) ), r = texture2D( pic, vec2( s * 0.075 + 0.3, fl.x * 0.33 + 0.4 ) );
-    float n = p.g * 0.6 + r.g * 0.4, h = 0.92 - 0.62 * e * e + ( n - 0.5 ) * 0.7, run = smoothstep( 0.30, 0.55, h ), tear = 1.0 - smoothstep( 0.0, 0.24, p.r ), bank = smoothstep( 0.80, 0.93, e ) * ( 1.0 - smoothstep( 0.95, 1.0, e ) );
+    float n = p.g * 0.6 + r.g * 0.4, h = 0.92 - 0.62 * e * e + ( n - 0.5 ) * 0.7, run = smoothstep( 0.30, 0.55, h ), tear = 1.0 - smoothstep( 0.0, 0.24, p.r ), bank = smoothstep( 0.80, 0.93, e ) * ( 1.0 - smoothstep( 0.95, 1.0, e ) ), crust = 0.0;
+    if ( fl.y < 2.99 ) { // on rock: the sides are uneven and have grown cold, and in a fall rock parts it in tongues that find each other again. This stands still while the lava runs
+      float split = ( 2.95 - fl.y ) * 2.5, q = texture2D( pic, vec2( fl.z * 0.19, fl.x * 0.21 + 0.2 ) ).g, x = fl.x + 0.10 * sin( fl.z * 2.1 ) + ( q - 0.5 ) * 0.22;
+      float gap = min( abs( x + 0.30 ) - 0.15 * split * ( 0.5 + q ), abs( x - 0.33 ) - 0.12 * split * ( 1.4 - q ) - 0.05 * split + 0.03 ); if ( split < 0.02 ) gap = 1.0;
+      float side = max( max( e + ( q - 0.5 ) * 0.62, 0.92 - gap * 3.2 ), smoothstep( 0.62, 0.97, e ) ); if ( side > 0.94 ) discard;
+      crust = smoothstep( 0.70, 0.86, side ); bank = smoothstep( 0.52, 0.70, side ) * ( 1.0 - crust ) * 0.5; h = 0.95 - 0.66 * side * side + ( n - 0.5 ) * 0.7; run = smoothstep( 0.30, 0.55, h ); }
+    float torn = fl.y - 3.0; if ( torn > 0.02 && n + 0.25 * ( 1.0 - e ) < torn * 0.95 + e * torn * 0.5 ) discard; h -= torn * 0.35; // on a long way down it breaks into drops
     c = heat( mix( 0.10 + tear * 0.5, 0.36 + 0.44 * h + ( n - 0.5 ) * 0.7 + tear * 0.22 - smoothstep( 0.36, 0.75, r.r ) * 0.30, run ) + bank * 0.5 );
+    c = mix( c, vec3( 0.030, 0.023, 0.030 ) * ( 0.6 + 0.8 * r.g ) + heat( tear * 0.42 ) * 0.5, crust );
   } else if ( fl.y > 0.5 ) { // a fall: long strands, torn into drops of light and dark on their way
     float s = texture2D( pic, vec2( fl.x * 0.16, w.y * 0.013 + time * 0.1 ) ).a, k = texture2D( pic, vec2( fl.x * 0.31 + 0.4, w.y * 0.030 + time * 0.2 ) ).a, side = fl.y < 1.5 ? 0.0 : 1.0;
     float t = s * 0.6 + k * 0.4; c = heat( fl.z * ( 0.40 + 0.50 * smoothstep( 0.32, 0.72, t ) ) + ( k - 0.5 ) * 0.25 - side * 0.20 );
@@ -50,17 +57,21 @@ void main() {
     float rope = smoothstep( 0.02, 0.50, p.b ) * ( 0.55 + 0.45 * sin( p.g * 17.0 ) ); // small folded lumps, where it is cold
     c = heat( g ) + ( 1.0 - run ) * ( 1.0 - far_ * 0.7 ) * ( vec3( 0.046, 0.016, 0.014 ) * rope + vec3( 0.030, 0.006, 0.003 ) * p.g ); c *= ( 0.94 + 0.06 * sin( time * 0.6 + w.x * 0.05 ) );
   }
-  gl_FragColor = air( c * dim, d, fl.y > 2.5 ? min( l, fogN.x + ( l - fogN.x ) * 0.35 ) : l ); // the river shines through the haze, as the fire of its crater does
+  gl_FragColor = air( c * dim, d, fl.y > 2.5 && fl.y < 3.001 ? min( l, fogN.x + ( l - fogN.x ) * 0.35 ) : l ); // the river shines through the haze, as the fire of its crater does
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
 
 function spout(q, P, F, I) { const n = 7, c = cos(q.a), s = sin(q.a), h = q.y - q.foot; for (let i = 0; i <= n; i++) { const u = i / n, out = .1 + 1.5 * sqrt(u), y = q.y - h * u * u * .6 - h * u * .4, w = q.wide * (q.fade ? .5 * (1 - u * u) + .03 : .5 + .22 * u + (u > .9 ? .5 : 0)); for (const [side, bulge] of [[-1, 0], [0, .3], [1, 0]]) { P.push(q.x + c * (out + bulge) - s * side * w, y, q.z + s * (out + bulge) + c * side * w); F.push(side * q.wide * 1.4 + q.x, side ? 2 : 1, q.fade ? 1.12 - .85 * u : u > .9 ? 1.25 : 1.12); if (i < n && side < 1) { const k = P.length / 3 - 1; I.push(k, k + 1, k + 3, k + 1, k + 4, k + 3); } } } }
-// a river down a slope: [[x, y, z, half as wide], ...] from high to low, rounded across; `over`: how far above those points
+// a river down a slope: [[x, y, z, half as wide, how far it is torn into drops, split, five heights across], ...] from high to low; `over`: how far above those points
+// split (0 to 1: rock shows between its tongues) and the heights are for a river that lies on rock: it has crust along its sides (art/sky/lava_river.py). Its middle runs ahead of its sides, so no straight line goes over an edge
 function river(l, P, F, I, over = 1) {
-  const at = (i, k) => { const [a, b, c, d] = [l[max(0, i - 1)], l[i], l[min(l.length - 1, i + 1)], l[min(l.length - 1, i + 2)]]; return b.map((v, j) => .5 * (2 * v + (c[j] - a[j]) * k + (2 * a[j] - 5 * v + 4 * c[j] - d[j]) * k * k + (3 * v - a[j] - 3 * c[j] + d[j]) * k * k * k)); }, pts = [], A = [-1, -.62, 0, .62, 1]; for (let i = 0; i + 1 < l.length; i++) for (let j = 0; j < 3; j++) pts.push(at(i, j / 3)); pts.push(l.at(-1).slice());
-  let late = 0; pts.forEach((p, i) => { const a = pts[max(0, i - 1)], b = pts[min(pts.length - 1, i + 1)], dx = b[0] - a[0], dz = b[2] - a[2], q = hypot(dx, dz) || 1; if (i) { const o = pts[i - 1], s = hypot(p[0] - o[0], p[1] - o[1], p[2] - o[2]); late += s / (3.6 + 13 * min(1, max(0, o[1] - p[1]) / s)); }
-    for (const e of A) { P.push(p[0] - dz / q * p[3] * e, p[1] + (i > pts.length - 3 ? .1 - .3 * (i - pts.length + 3) : over * (1 - e * e * .9)), p[2] + dx / q * p[3] * e); F.push(e, 3, late); } if (i) for (let j = 0; j < 4; j++) { const k = P.length / 3 - 5 + j; I.push(k - 5, k + 1, k, k - 5, k - 4, k + 1); } });
+  const bed = l[0].length > 6, A = bed ? [-1, -.7, -.35, 0, .35, .7, 1] : [-1, -.62, 0, .62, 1], N = A.length, step = 3, last = l.length - 1;
+  const at = q => { const i = max(0, min(last - 1, floor(q))), k = q - i, a = l[max(0, i - 1)], b = l[i], c = l[i + 1], d = l[min(last, i + 2)]; return b.map((v, j) => .5 * (2 * v + (c[j] - a[j]) * k + (2 * a[j] - 5 * v + 4 * c[j] - d[j]) * k * k + (3 * v - a[j] - 3 * c[j] + d[j]) * k * k * k)); };
+  let late = 0, o = null; for (let i = 0; i <= last * step; i++) { const m = at(i / step); if (o) { const s = hypot(m[0] - o[0], m[1] - o[1], m[2] - o[2]); late += s / (3.6 + 13 * min(1, max(0, o[1] - m[1]) / s)); } o = m;
+    A.forEach((e, j) => { const q = max(0, min(last, i / step + (bed ? min(1, i / 6) * (.35 - .8 * e * e + .3 * sin(e * 4 + 1)) : 0))), p = bed ? at(q) : m, a = at(max(0, q - .34)), b = at(min(last, q + .34)), dx = b[0] - a[0], dz = b[2] - a[2], w = hypot(dx, dz) || 1, u = (e + 1) * 2, k = min(3, floor(u)), h = bed ? p[6 + k] + (p[7 + k] - p[6 + k]) * (u - k) + .35 * (1 - e * e) : over * (1 - e * e * .9);
+      P.push(p[0] - dz / w * p[3] * e, p[1] + (!bed && i > last * step - 2 ? .1 - .3 * (i - last * step + 2) : h), p[2] + dx / w * p[3] * e); F.push(e, bed ? 2.95 - .4 * max(0, p[5]) : 3 + (p[4] || 0), late);
+      if (i && j) { const k = P.length / 3 - 1; I.push(k - N - 1, k, k - 1, k - N - 1, k - N, k); } }); }
 }
 const RUN = 'attribute vec3 fall; varying vec3 fl; varying vec3 w; void main() { fl = fall; vec4 p = modelMatrix * vec4( position, 1.0 ); w = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }';
 
@@ -110,9 +121,9 @@ void main() { vec3 d = w - cameraPosition; float l = length( d ); d /= l; float 
 }
 
 // A small round bed of the same lava, under a floor with joints (Ashyoke's yard): it wells up in the middle, runs out to the edge and falls from there. One thing to draw.
-//   const B = createBed(look, { x, y, z, r, falls })   B.mesh   B.update(t, dim)   B.dispose()       everything in the measure of the world
-export function createBed(look, { x, y, z, r, falls = [] }) {
-  const n = 40, P = [x, y, z], F = [0, 0, 0], I = [], Q = 32, d = new Uint8Array(Q * Q * 4); for (let i = 0; i < n; i++) { const a = i / n * PI * 2; P.push(x + sin(a) * r, y, z + cos(a) * r); F.push(0, 0, 0); I.push(0, 1 + i, 1 + (i + 1) % n); } for (const q of falls) spout(q, P, F, I);
+//   const B = createBed(look, { x, y, z, r, falls, rivers })   B.mesh   B.update(t, dim)   B.dispose()       everything in the measure of the world
+export function createBed(look, { x, y, z, r, falls = [], rivers = [] }) {
+  const n = 40, P = [x, y, z], F = [0, 0, 0], I = [], Q = 32, d = new Uint8Array(Q * Q * 4); for (let i = 0; i < n; i++) { const a = i / n * PI * 2; P.push(x + sin(a) * r, y, z + cos(a) * r); F.push(0, 0, 0); I.push(0, 1 + i, 1 + (i + 1) % n); } for (const q of falls) spout(q, P, F, I); for (const q of rivers) river(q, P, F, I, .12);
   for (let j = 0; j < Q; j++) for (let i = 0; i < Q; i++) { const u = (i + .5) / Q * 2 - 1, w = (j + .5) / Q * 2 - 1, l = hypot(u, w) || 1, k = (j * Q + i) * 4, s = 1.3 * min(1, l * 3) / SPEED; d[k] = 127.5 + (u / l - w / l * .55) * s * 127; d[k + 1] = 127.5 + (w / l + u / l * .55) * s * 127; d[k + 2] = (.86 - .22 * min(1, l)) * 255; d[k + 3] = 255; }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('fall', new THREE.Float32BufferAttribute(F, 3)); g.setIndex(I); g.computeBoundingSphere(); const U = look.U, u = { pic: { value: pattern(128) }, flow: { value: map(d, Q, Q) }, time: { value: 0 }, dim: { value: 1 }, fogN: U.fogN, fogCol: U.fogCol, glow: U.glow, sun: U.sunDir, area: { value: new THREE.Vector4(x - r, z - r, .5 / r, .5 / r) } }, m = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: u, vertexShader: RUN, fragmentShader: LAKE }), mesh = new THREE.Mesh(g, m); mesh.name = 'lava-bed'; mesh.renderOrder = 2;
   return { mesh, update(t, dim = 1) { u.time.value = t % 6120; u.dim.value = dim; }, dispose() { mesh.removeFromParent(); g.dispose(); m.dispose(); u.pic.value.dispose(); u.flow.value.dispose(); } };
