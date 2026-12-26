@@ -235,7 +235,7 @@ export function makeCourse({ level = 2 } = {}) {
   // the race (echo/race.js): the gong beside the path, looking to the village; you are there when you stand on the green isle before the bridge
   C.race = { start: { x: -4.2, y: top(-4.2, 12.5), z: 12.5, yaw: 0 }, finish: { x: 0, y: F0, z: RC[1] + 32.6, r: 3.8 }, line: { x: 0, z: 9 } };
   demonCastle(K, { C, top });
-  C.guards.push(...C.demon.COURTS.map(q => ({ id: q.id, giant: true, x: q.x, y: q.y, z: q.z, yaw: q.yaw, stand: q.stand, half: q.half, r: q.half, notice: 13, begins: 9, name: GIANT[q.id].name, team: [[q.id, q.level]] }))); // the lords of the demon castle, each in its court (echo/keep/foes.js)
+  C.guards.push(...C.demon.COURTS.map(q => ({ id: q.id, giant: true, x: q.x, y: q.y, z: q.z, yaw: q.yaw, stand: q.stand, half: q.half, r: q.half, notice: 11, begins: 7, name: GIANT[q.id].name, team: [[q.id, q.level]] }))); // the lords of the demon castle, each in its court (echo/keep/foes.js)
   C.areas = [{ key: 'castle', x: 0, y: 0, z: 40, r: 40, mood: 'high' }, { key: 'demon', x: C.demon.LAKE.x, y: C.demon.LAVA, z: C.demon.LAKE.z, r: 60, mood: 'demon' }]; C.areaAt = x => C.areas[x < EDGE + 10 ? 1 : 0];
   K.seal({ finish: { x: 0, y: 1e9, z: -900 }, sea: () => -45, wide: 200, zones: [] }); C.zones = C.areas; C.zoneAt = () => 0;
 
