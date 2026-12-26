@@ -15,6 +15,7 @@ import { ITEMS } from './rules/hero.js';
 import { BY_ID, HUES } from './rules/species.js';
 import { canShield, isSpell, LAST } from './rules/spells.js';
 import { rideOf } from './rules/grow.js';
+import { cleanSmall, marksOf, packSmall, smallAt, tellSet } from './mates_wild.js'; // WILD TOGETHER
 
 const isObj = o => !!o && typeof o === 'object' && !Array.isArray(o), num = (v, a, b) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : null), whole = (v, a, b) => (Number.isInteger(v) && v >= a && v <= b ? v : null);
 const r = (v, k) => Math.round((Number.isFinite(v) ? v : 0) * k) / k || 0, TAU = Math.PI * 2, wrap = a => a - TAU * Math.round(a / TAU), has = (o, k) => typeof k === 'string' && Object.hasOwn(o, k);
@@ -51,6 +52,8 @@ export const SAY = {
   hit: [1, { tier: TIERS, element: ELEMENTS, crit: one, combo: [0, 3, 1], skill: [0, LAST, 1] }], death: [1, { yaw, force: [0, 1, 100] }], down: [1, {}], break: [1, {}], phase: [1, { phase: [1, 3, 1] }], call: [1, {}], react: [1, { name: REACTS }], help: [1, { mate: [0, 2, 1], element: ELEMENTS }],
   // PERIL (combat/rt_peril.js): the free slices of a great blow; floor that stays dangerous (life 0: until it is gone; round: metres it wanders round mx, mz); and that it is gone. New words only at the end: an older page drops them
   gaps: [1, { n: [1, 8, 1], yaw, angle: [0, 6.3, 100], turn: [-4, 4, 100], last: ms }], lies: [1, { i: [0, 63, 1], element: ELEMENTS, sign: ms, life: ms, speed: [-4, 4, 100], round: [0, 30, 10], mx: X, mz: X, way: yaw, ...SHAPE }], gone: [1, { i: [0, 63, 1] }],
+  // WILD TOGETHER (mates_wild.js): a set of blows, every mark of it at once; and that it holds you: 1 held, 0 thrown off, 2 you broke free
+  set: [1, { x: X, y: Y, z: X, yaw, first: [-1, 1, 1], phase: [1, 3, 1], duration: ms }], grip: [1, { on: [0, 2, 1] }],
 };
 const CODES = Object.keys(SAY), ID = /^[a-z][a-z0-9]{0,15}$/;
 export function packEvent(type, t, who, o = {}) { const c = CODES.indexOf(type), l = [Math.round(t), c, who]; for (const [k, d] of Object.entries(SAY[type][1])) l.push(d === 'id' ? String(o[k]) : typeof d[0] === 'string' ? Math.max(0, d.indexOf(o[k])) : r(Math.min(d[1], Math.max(d[0], Number.isFinite(o[k]) ? o[k] : 0)), d[2])); return l; }
@@ -66,11 +69,11 @@ const drawn = o => ({ kind: o.kind, x: o.x, y: o.y, z: o.z, yaw: o.yaw, range: o
 // In a message `s` goes: d [what, anim, since]; f [{ n, k, b, h, e, v, z }, ...]: which fight, its kind, b [since, [[id, species, stage, level, 1 giant or boss, 2 its Echo, 4 leads], ...]],
 // h [[t, life, shield, marks, whom]], e [[t, who, x, y, z, yaw, lift, life, marks]], v what happened, z [t, how it ended]. Life is a share of 100, t the clock of the places.
 export function createTeller() {
-  let clock = () => 0, gear = [], mates = [], doing = ['', '', 0], fresh = false, N = 0, A = null, seen = -1, act = null, old = null, wild = null; let laid = 0; const floors = new Map(), cues = new Map(), foes = [], rows = [], hero = [], ev = [], end = [], held = [], last = [];
+  let clock = () => 0, gear = [], mates = [], doing = ['', '', 0], fresh = false, N = 0, A = null, seen = -1, act = null, old = null, wild = null; let laid = 0; const small = new Map(), brood = [], grips = new Set(), floors = new Map(), cues = new Map(), foes = [], rows = [], hero = [], ev = [], end = [], held = [], last = [];
   const share = (v, m) => (v > 0 ? Math.max(1, Math.round(100 * Math.min(1, v / (m || 1)))) : 0), note = (type, who, o) => { ev.push(packEvent(type, clock(), who, o)); if (ev.length > 60) ev.shift(); };
-  function begin(F, kind, group = '') { if (A) finish('away'); A = { F, n: ++N, kind, group: word(group), at: clock(), told: -1e9, sent: -1e9, said: false }; foes.length = rows.length = hero.length = ev.length = held.length = last.length = 0; cues.clear(); floors.clear(); act = null; old = null; wild = {}; if (kind !== 'air') join(F); }
+  function begin(F, kind, group = '') { if (A) finish('away'); A = { F, n: ++N, kind, group: word(group), at: clock(), told: -1e9, sent: -1e9, said: false }; foes.length = rows.length = hero.length = ev.length = held.length = last.length = 0; cues.clear(); floors.clear(); small.clear(); grips.clear(); brood.length = 0; act = null; old = null; wild = {}; if (kind !== 'air') join(F); }
   function join(F) { for (const e of F.enemies) if (!e.dummy || A.kind === 'yard') if (!foes.includes(e) && foes.length < FOES && e.species !== 'skitter') { foes.push(e); A.told = -1e9; } }
-  function finish(how) { if (!A) return; end.push({ n: A.n, k: A.kind, z: [Math.round(clock()), Math.max(0, ENDS.indexOf(how))], f: body(!A.said), times: 2 }); if (end.length > 2) end.shift(); act = A.F.hero.action; A = null; hero.length = rows.length = ev.length = 0; }
+  function finish(how) { if (!A) return; end.push({ n: A.n, k: A.kind, z: [Math.round(clock()), Math.max(0, ENDS.indexOf(how))], f: body(!A.said), times: 2 }); if (end.length > 2) end.shift(); act = A.F.hero.action; A = null; hero.length = rows.length = brood.length = ev.length = 0; }
   function events(F) {
     const a = F.hero.action; if (a !== act) {
       if (act?.skill && !a) note('stop', -1); act = a;
@@ -88,8 +91,9 @@ export function createTeller() {
     }
     for (const [s, v] of floors) if (s.done || !foes[v.i]?.lies?.includes(s)) { floors.delete(s); if (!(s.t >= s.at + s.life)) note('gone', v.i, { i: v.n }); }
     foes.forEach((e, i) => { // what it is busy with: the tell, where it will land once that stands still, and that it lands
-      const q = e.cue, c = cues.get(e); if (q !== c?.q) { if (c) note('calm', i); if (!q) { cues.delete(e); return; } cues.set(e, { q, lock: false, go: false }); note('warn', i, { id: q.id, move: q.move, element: q.element, duration: q.duration * 1000, lock: q.duration * q.lock * 1000, yaw: wrap(q.yaw), light: q.light ? 1 : 0, side: q.side, n: q.marks.length, ...shapeOf(q.marks[0]) }); const g = q.marks[0].gap; if (g?.n) { const G = GREAT[q.id]; note('gaps', i, { n: g.n, yaw: wrap(g.yaw), angle: g.angle, turn: (G?.turn || 0) * q.side, last: (G?.last || 0) * 1000 }); } }
-      else if (q) { if (!c.lock && q.t >= q.duration * q.lock) { c.lock = true; q.marks.slice(0, 3).forEach((s, n) => note('aim', i, { i: n, ...shapeOf(s) })); } if (!c.go && q.t + 1e-8 >= q.duration) { c.go = true; note('go', i); } }
+      const q = e.cue || null, c = cues.get(e); if (q !== (c?.q || null)) { if (c) note('calm', i); if (!q) cues.delete(e); else { cues.set(e, { q, lock: false, go: false }); note('warn', i, { id: q.id, move: q.move, element: q.element, duration: q.duration * 1000, lock: q.duration * q.lock * 1000, yaw: wrap(q.yaw), light: q.light ? 1 : 0, side: q.side, n: q.marks.length, ...shapeOf(q.marks[0]) }); const g = q.marks[0].gap; if (g?.n) { const G = GREAT[q.id]; note('gaps', i, { n: g.n, yaw: wrap(g.yaw), angle: g.angle, turn: (G?.turn || 0) * q.side, last: (G?.last || 0) * 1000 }); } } }
+      else if (q) { if (!c.lock && q.t >= q.duration * q.lock) { c.lock = true; q.marks.slice(0, 3).forEach((s, n) => note('aim', i, { i: n, ...shapeOf(s) })); } if (q.set && !c.set && c.lock && q.id !== 'brood') { c.set = true; note('set', i, { ...tellSet(e, q), duration: q.duration * 1000 }); } if (!c.go && q.t + 1e-8 >= q.duration) { c.go = true; note('go', i); } }
+      if (!e.holds === grips.has(e)) { const v = !e.holds && F.events.find(v => v.type === 'loose' && v.from === e); e.holds ? grips.add(e) : grips.delete(e); note('grip', i, { on: e.holds ? 1 : v?.how === 'dodge' ? 2 : 0 }); }
       for (const s of e.lies || []) if (!floors.has(s)) { floors.set(s, { i, n: laid = (laid + 1) % 64 }); note('lies', i, { i: laid, element: s.element, sign: (s.at - s.t) * 1000, life: s.life < 60 ? s.life * 1000 : 0, speed: s.mid ? actsOf(e)?.arena.speed : 0, round: s.mid ? actsOf(e)?.arena.round : 0, mx: s.mid?.x || 0, mz: s.mid?.z || 0, way: wrap(s.way || 0), ...shapeOf(s) }); }
     });
   }
@@ -100,9 +104,9 @@ export function createTeller() {
       let f = 0; for (const k in FOE) if (e[k] > 0) f |= FOE[k]; const q = [t, i, r(e.x, 100), r(e.y, 100), r(e.z, 100), r(wrap(e.yaw || 0), 100), r(e.lift, 100), share(e.hp, e.max), f], b = last[i];
       if (b && Math.hypot(q[2] - b[2], q[3] + q[6] - b[3] - b[6], q[4] - b[4]) < 0.04 && Math.abs(wrap(q[5] - b[5])) < 0.1 && q[7] === b[7] && q[8] === b[8]) { held[i] = q; return; }
       if (held[i] && b && t - held[i][0] < 1200) rows.push(held[i]); held[i] = null; rows.push(last[i] = q);
-    }); while (rows.length > 60) rows.shift();
+    }); while (rows.length > 60) rows.shift(); brood.push(...packSmall(F, small, t)); while (brood.length > 60) brood.shift();
   }
-  function body(all) { if (all) { last.length = held.length = 0; old = null; sample(); } const o = { n: A.n, k: KINDS.indexOf(A.kind) }; if (A.group) o.g = A.group; if (all) o.b = [Math.round(A.at), foes.map(e => [String(e.id).slice(0, 40), e.species, e.stage ? 1 : 0, Math.min(99, Math.max(1, Math.round(e.level || 1))), (e.boss ? 1 : 0) | (e.echo || e.id === 'echo' ? 2 : 0) | (e.leads ? 4 : 0)])]; if (hero.length) o.h = hero.slice(); if (rows.length) o.e = rows.slice(); if (ev.length) o.v = ev.slice(); return o; }
+  function body(all) { if (all) { last.length = held.length = 0; small.clear(); old = null; sample(); } const o = { n: A.n, k: KINDS.indexOf(A.kind) }; if (A.group) o.g = A.group; if (all) o.b = [Math.round(A.at), foes.map(e => [String(e.id).slice(0, 40), e.species, e.stage ? 1 : 0, Math.min(99, Math.max(1, Math.round(e.level || 1))), (e.boss ? 1 : 0) | (e.echo || e.id === 'echo' ? 2 : 0) | (e.leads ? 4 : 0)])]; if (hero.length) o.h = hero.slice(); if (rows.length) o.e = rows.slice(); if (brood.length) o.m = brood.slice(); if (ev.length) o.v = ev.slice(); return o; }
   let gap = 0, sent = null; const beaten = []; // [id, when]: what you beat a moment ago, for who comes now: it is away for him as well
   return {
     get fighting() { return !!A; },
@@ -113,16 +117,16 @@ export function createTeller() {
       if (F.frame === seen) return; seen = F.frame; if (A.kind !== 'air') join(F); events(F); if (F.result && tale.on) { sample(); finish({ escape: 'away' }[F.result] || F.result); }
     },
     // for together.js
-    start(f) { clock = f; ev.length = rows.length = hero.length = end.length = held.length = last.length = 0; old = null; wild = {}; gap = -1e9; fresh = true; doing[2] = 0; if (A) { A.at = 0; A.told = A.sent = -1e9; A.said = false; } }, renew() { if (A) A.told = -1e9; },
+    start(f) { clock = f; brood.length = ev.length = rows.length = hero.length = end.length = held.length = last.length = 0; old = null; wild = {}; gap = -1e9; fresh = true; doing[2] = 0; if (A) { A.at = 0; A.told = A.sent = -1e9; A.said = false; } }, renew() { if (A) A.told = -1e9; },
     get dress() { return JSON.stringify([gear, mates]); }, hi: () => { const t = Date.now(), b = beaten.filter(q => t - q[1] < BEATEN).map(q => q[0]).slice(-8); return { e: gear, m: mates, d: doing, ...(b.length && { b }) }; }, beat(id) { beaten.push([String(id).slice(0, 40), Date.now()]); if (beaten.length > 8) beaten.shift(); },
     tick(period) { if (!A) return; const t = clock(); if (t - gap >= (period > 1000 ? 480 : 230)) { gap = t; sample(); } },
-    get waits() { return fresh || end.length > 0 || !!A && (hero.length + rows.length + ev.length > 0 || clock() - Math.max(A.told, A.sent) > 1500); },
+    get waits() { return fresh || end.length > 0 || !!A && (hero.length + rows.length + brood.length + ev.length > 0 || clock() - Math.max(A.told, A.sent) > 1500); },
     show() { // what goes along with this message; sent() when it is really gone
       sent = {}; if (fresh) sent.d = doing; const f = end.map(e => ({ ...(e.f || { n: e.n, k: KINDS.indexOf(e.k) }), z: e.z }));
       if (A) f.push(body(!A.said || clock() - A.told >= TOLD)); if (f.length) sent.f = f; return sent;
     },
-    sent() { if (!sent) return; if (sent.d) fresh = false; for (const e of end) { e.times--; e.f = null; } while (end[0]?.times <= 0) end.shift(); if (A) { if (sent.f?.at(-1).b) A.told = clock(); A.sent = clock(); hero.length = rows.length = ev.length = 0; A.said = true; } sent = null; },
-    quiet() { if (!A) { end.length = 0; fresh = false; } hero.length = rows.length = ev.length = 0; old = null; last.length = held.length = 0; if (A) { A.told = -1e9; A.said = false; } }, // nobody is there
+    sent() { if (!sent) return; if (sent.d) fresh = false; for (const e of end) { e.times--; e.f = null; } while (end[0]?.times <= 0) end.shift(); if (A) { if (sent.f?.at(-1).b) A.told = clock(); A.sent = clock(); hero.length = rows.length = brood.length = ev.length = 0; A.said = true; } sent = null; },
+    quiet() { if (!A) { end.length = 0; fresh = false; } hero.length = rows.length = brood.length = ev.length = 0; old = null; last.length = held.length = 0; if (A) { A.told = -1e9; A.said = false; } }, // nobody is there
   };
 }
 
@@ -146,19 +150,21 @@ export function createTale() {
     }
     while (D.ev.length && D.ev[0].t <= when) {
       const e = D.ev.shift(), o = e.who < 0 ? null : O.foes[e.who]; if (e.who >= 0 && !o) continue; e.foe = o;
-      if (e.type === 'warn') o.cue = { id: e.id, move: e.move, element: e.element, duration: e.duration / 1000, lock: e.duration ? e.lock / e.duration : 0, light: !!e.light, side: e.side, yaw: e.yaw, n: e.n, marks: [drawn(e)], at: e.t, t: 0, gone: false, last: 0 }; else if (e.type === 'gaps') { if (o.cue) { o.cue.last = e.last / 1000; Object.assign(o.cue.marks[0], { move: o.cue.move, element: o.cue.element, gap: { n: e.n, yaw: e.yaw, angle: e.angle }, from: e.yaw, turn: e.turn }); } } else if (e.type === 'lies') { o.lies = o.lies.filter(s => s.i !== e.i).slice(-7); o.lies.push({ ...drawn(e), i: e.i, id: e.round ? 'cloud' : 'floor', lies: true, element: e.element, born: e.t, at: Math.max(.01, e.sign / 1000), life: e.life ? e.life / 1000 : Infinity, t: 0, progress: 0, started: false, way: e.way, speed: e.speed, round: e.round, mx: e.mx, mz: e.mz }); } else if (e.type === 'gone') o.lies = o.lies.filter(s => s.i !== e.i); else if (e.type === 'aim') { if (o.cue && e.i <= o.cue.marks.length) { o.cue.marks[e.i] = e.i || !o.cue.marks[0].gap ? drawn(e) : { ...o.cue.marks[0], ...drawn(e) }; if (!e.i) o.cue.yaw = e.yaw; } } else if (e.type === 'go') { if (o.cue) o.cue.gone = true; } else if (['calm', 'break', 'down', 'death'].includes(e.type)) o.cue = null;
+      if (e.type === 'warn') o.cue = { id: e.id, move: e.move, element: e.element, duration: e.duration / 1000, lock: e.duration ? e.lock / e.duration : 0, light: !!e.light, side: e.side, yaw: e.yaw, n: e.n, marks: [drawn(e)], at: e.t, t: 0, gone: false, last: 0 }; else if (e.type === 'gaps') { if (o.cue) { o.cue.last = e.last / 1000; Object.assign(o.cue.marks[0], { move: o.cue.move, element: o.cue.element, gap: { n: e.n, yaw: e.yaw, angle: e.angle }, from: e.yaw, turn: e.turn }); } } else if (e.type === 'lies') { o.lies = o.lies.filter(s => s.i !== e.i).slice(-7); o.lies.push({ ...drawn(e), i: e.i, id: e.round ? 'cloud' : 'floor', lies: true, element: e.element, born: e.t, at: Math.max(.01, e.sign / 1000), life: e.life ? e.life / 1000 : Infinity, t: 0, progress: 0, started: false, way: e.way, speed: e.speed, round: e.round, mx: e.mx, mz: e.mz }); } else if (e.type === 'set') { if (o.cue) { const l = marksOf(o.cue.id, { ...e, duration: e.duration / 1000 }); if (l) { o.cue.marks = l; o.cue.set = true; o.cue.at = e.t - o.cue.lock * o.cue.duration * 1000; /* his phone may run behind the clock: from here it counts again */ if (o.cue.id !== 'coil') o.cue.yaw = e.yaw; } } } else if (e.type === 'grip') o.holds = e.on === 1 ? { t: 0, at: e.t } : null; else if (e.type === 'gone') o.lies = o.lies.filter(s => s.i !== e.i); else if (e.type === 'aim') { if (o.cue && e.i <= o.cue.marks.length && !o.cue.set) { o.cue.marks[e.i] = e.i || !o.cue.marks[0].gap ? drawn(e) : { ...o.cue.marks[0], ...drawn(e) }; if (!e.i) o.cue.yaw = e.yaw; } } else if (e.type === 'go') { if (o.cue) { o.cue.gone = true; if (o.cue.set) o.cue.at = e.t - o.cue.duration * 1000; } } else if (['calm', 'break', 'down', 'death'].includes(e.type)) { if (o.cue) o.cue.over = e.type; o.cue = null; }
       if (when - e.t < STALE) O.events.push(e);
     }
     for (const o of O.foes) if (o.cue) { o.cue.t = (when - o.cue.at) / 1000; const s = o.cue.marks[0], on = o.cue.t - o.cue.duration; if (s.turn && on > 0) s.gap.yaw = wrap(s.from + s.turn * Math.min(on, o.cue.last)); if (on > 2.5 + o.cue.last) o.cue = null; }
+    for (const o of O.foes) if (o.holds) { o.holds.t = (when - o.holds.at) / 1000; if (o.holds.t > 6 || !o.life) o.holds = null; } if (D.z && when >= D.z.t) O.small.length = 0; else smallAt(D.small, when, O.small);
     for (const o of O.foes) if (o.lies.length) o.lies = !o.life || D.z && when >= D.z.t ? [] : o.lies.filter(s => { s.t = Math.max(0, (when - s.born) / 1000); s.progress = Math.min(1, s.t / s.at); s.started = s.t >= s.at; if (s.round) { const a = s.way + s.speed * s.t; s.x = s.mx + Math.sin(a) * s.round; s.z = s.mz + Math.cos(a) * s.round; } return s.t < s.at + s.life; });
     return O;
   }
   return {
     hear(f, now, period = 250) {
       if (!isObj(f)) return; const n = whole(f.n, 1, 1e6), kind = KINDS[whole(f.k, 0, KINDS.length - 1)]; if (n == null || !kind || n < top) return; let D = L.find(q => q.n === n);
-      if (!D) { if (!Array.isArray(f.b) || L.some(q => q.n > n)) return; const since = num(f.b[0], 0, 1e10); if (since == null) return; if (L.length > 2) L.shift(); D = { n, rows: [], hero: [], ev: [], z: null, heard: now, silent: SILENT, out: { n, kind, group: word(f.g), since, over: null, hero: { life: 1, shield: 0, target: -1 }, foes: [], events: [] } }; for (const k in HERO) D.out.hero[k] = false; L.push(D); top = n; }
-      D.heard = now; D.silent = Math.max(SILENT, 3 * period); if (Array.isArray(f.b) && Array.isArray(f.b[1])) f.b[1].slice(0, FOES).forEach((v, i) => { if (i !== D.out.foes.length) return; const q = cleanFoe(v); if (q) D.out.foes.push({ i, ...q, x: 0, y: 0, z: 0, yaw: 0, lift: 0, life: 1, seen: false, cue: null, lies: [] }); });
+      if (!D) { if (!Array.isArray(f.b) || L.some(q => q.n > n)) return; const since = num(f.b[0], 0, 1e10); if (since == null) return; if (L.length > 2) L.shift(); D = { n, rows: [], small: new Map(), hero: [], ev: [], z: null, heard: now, silent: SILENT, out: { n, kind, group: word(f.g), since, over: null, hero: { life: 1, shield: 0, target: -1 }, foes: [], small: [], events: [] } }; for (const k in HERO) D.out.hero[k] = false; L.push(D); top = n; }
+      D.heard = now; D.silent = Math.max(SILENT, 3 * period); if (Array.isArray(f.b) && Array.isArray(f.b[1])) f.b[1].slice(0, FOES).forEach((v, i) => { if (i !== D.out.foes.length) return; const q = cleanFoe(v); if (q) D.out.foes.push({ i, ...q, x: 0, y: 0, z: 0, yaw: 0, lift: 0, life: 1, seen: false, cue: null, holds: null, lies: [] }); });
       for (const q of list(f.h, 30, youOf)) if (q.t > (D.hero.at(-1)?.t ?? -1)) D.hero.push(q); for (const q of list(f.e, 80, rowOf)) { const l = D.rows[q.i] ||= []; if (q.t > (l.at(-1)?.t ?? -1)) l.push(q); while (l.length > 40) l.shift(); }
+      for (const q of list(f.m, 60, cleanSmall)) { let l = D.small.get(q.i); if (!l) { if (D.small.size >= 12) continue; D.small.set(q.i, l = []); } if (q.t > (l.at(-1)?.t ?? -1)) l.push(q); while (l.length > 20) l.shift(); }
       for (const e of list(f.v, 60, unpackEvent)) if (e.t >= (D.ev.at(-1)?.t ?? D.past ?? 0)) { D.ev.push(e); D.past = e.t; } while (D.hero.length > 60) D.hero.shift(); while (D.ev.length > 150) D.ev.shift();
       if (Array.isArray(f.z) && !D.z) { const t = num(f.z[0], 0, 1e10), how = ENDS[whole(f.z[1], 0, ENDS.length - 1)]; if (t != null && how) D.z = { t, how }; }
     },

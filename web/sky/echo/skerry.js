@@ -25,10 +25,10 @@ export function createSkerry(X) {
   }
   const calm = () => { state = 'sleep'; next = 0; if (S) { S.stop(); S.glow(0).walk(0); lay(); } };
   const LAIR = {
-    realtime: null, bowed: () => false, lend(id, on) { lent = !!on; }, body: () => (S?.body && !lent && away <= T && !gone && S.in >= 1 ? S : null), awake: () => !fighting && !!S?.body && away <= T, fresh: () => false,
+    realtime: null, bowed: () => false, lend(id, on) { lent = !!on; }, lent: () => (S?.body && lent && !fighting && away <= T && !gone && S.in >= 1 ? S : null), /* TOGETHER: to join in with */ body: () => (S?.body && !lent && away <= T && !gone && S.in >= 1 ? S : null), awake: () => !fighting && !!S?.body && away <= T, fresh: () => false,
     heard(id) { call ||= { at: -1e9, ok: false, on: false }; const n = clock(); if (call.ok && n - call.at < 1500 || call.on || n - call.at < 4) return call.ok; call.at = n; call.on = true; Promise.resolve(store?.do?.('lair', { id })).then(() => { call.ok = true; }, () => { call.ok = false; }).finally(() => { call.on = false; }); return call.ok; },
     notice() { if (!S) return; state = 'alert'; S.do('alert'); S.mood('keen').glow(.4); play('roar', { ...at(.6), pitch: .6 }); play('quake', at(.5)); X.fx?.burst?.('dust', DEN.x, .4, DEN.z); }, calm() { calm(); },
-    take() { fighting = true; near = null; S.stop(); return S; }, back() { fighting = false; if (!gone) { S?.fade(1); calm(); } },
+    take() { fighting = true; lent = false; near = null; S.stop(); return S; }, back() { fighting = false; if (!gone) { S?.fade(1); calm(); } },
     won(id, r) { fighting = false; away = T + GONE; if (gone) return; calm(); if (S) { S.fade(0); S.in = 0; } if (!r) return ui.say(t('sk.later'), { icon: 'offline', ms: 3600 }); ui.say(t('sk.won', { n: r.core || 0 }), { icon: 'crystal', ms: 4200 }); },
   };
   const ready = createFolk({ w, look: w.look, kinds: ['visitor'] }).then(f => { if (gone) return f.dispose(); F = f; crew = CREW.map(([x, z, yaw], i) => { const a = f.make('visitor', { variant: 7 + i * 4 }); a.set(x, C.ground(x, z), z, yaw); return { a, x, z, yaw }; }); }, () => {});
