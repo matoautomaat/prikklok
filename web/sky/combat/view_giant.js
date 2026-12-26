@@ -159,6 +159,7 @@ export function createGiants({ ink, look, camera, cam, floor, beast, audio }) {
     spot(out, e, me, B = beast(e)) { const s = B && states.get(B), G = giantOf(e); if (s?.open > .5 && B.body) { K.bone(out, B, ...G.heart); out.y = min(out.y, e.y + 3.4); return out; } const d = me ? hypot(me.x - e.x, me.z - e.z) || 1 : 1; out.set(e.x + (me ? (me.x - e.x) / d * min(d, 1.3) : 0), e.y + (e.lift || 0) + 1.7, e.z + (me ? (me.z - e.z) / d * min(d, 1.3) : 0)); return out; },
     at: e => beast(e)?.root.position || e, // where you see it: never right on top of you
     body, // the balls of its body now, in the world
+    away: (e, me) => { const s = states.get(beast(e)); return hypot(e.x + (s?.sx || 0) - me.x, e.z + (s?.sz || 0) - me.z); }, // from you to where it is drawn: at() can still be without its step back
     room: e => states.get(beast(e))?.room || giantOf(e).room, // never drawn closer to you than this (creature)
     // how high it reaches now, for the lens
     top(e) { const B = beast(e), h = giantOf(e).tall; if (!B?.body) return h; K.bone(r, B, 'head'); return max(h * .95, min(h * 1.5, r.y - e.y + h * .1)); },

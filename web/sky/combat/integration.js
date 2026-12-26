@@ -607,12 +607,13 @@ export function createHunt(context) {
     if (L.lookX || L.lookY) quiet = 1.2; else quiet = Math.max(0, quiet - dt);
     if (small) lens.step(dt, { me, F, turned: !!(L.lookX || L.lookY), reduced: settings.reduced, touch: input.touch }), F.horde && (framing.dist += .7); // WICKS: a crowd needs room · CAMERA: a little aside, so that you see both (fight_lens.js)
     else {
-    if (huge) tallLens.round(framing, dt, C, me, Math.atan2(drawn.x - me.x, drawn.z - me.z), Math.max(d, view.giants.room(F.primary)), quiet > 0, view.giants.body(F.primary)); // GIANT: rock or a pillar behind you: round you to a side where there is room
+    const mid = huge && w.camera.aspect < .85 ? view.giants.away(F.primary, me) : d; // upright a metre counts: how far away you really see it
+    if (huge) tallLens.round(framing, dt, C, me, tallLens.ahead(drawn, me, dt), Math.max(d, view.giants.room(F.primary)), quiet > 0, view.giants.body(F.primary), mid); // GIANT: rock or a pillar behind you: round you to a side where there is room
     if (!quiet) {
-      const it = drawn === e ? e : { ...e, x: drawn.x, z: drawn.z }, adjust = steer({ e: it, danger: intro > 1 && (danger === e ? it : danger), me, yaw: cam.yaw - (huge ? tallLens.side : 0), now: cam.now, fov: w.camera.fov, aspect: w.camera.aspect, tight: F.locked || intro < 1 || e.boss && d > 5 });
+      const it = huge && w.camera.aspect < .85 || huge && mid < 1.6 ? { ...e, x: me.x + Math.sin(tallLens.line) * 2, z: me.z + Math.cos(tallLens.line) * 2 } : drawn === e ? e : { ...e, x: drawn.x, z: drawn.z }, adjust = steer({ e: it, danger: intro > 1 && (danger === e ? it : danger), me, yaw: cam.yaw - (huge ? tallLens.side : 0), now: cam.now, fov: w.camera.fov, aspect: w.camera.aspect, tight: huge && w.camera.aspect < .85 /* GIANT: half the slack is out of a narrow picture */ || F.locked || intro < 1 || e.boss && d > 5 });
       const limit = huge && Math.abs(Math.sin((Math.atan2(drawn.x - me.x, drawn.z - me.z) + tallLens.side - cam.yaw) / 2)) > .6 ? danger ? COVER.spin : 2.2 /* GIANT: it ran past you and stands behind you now */ : huge && !danger ? COVER.calm /* it is in sight and nobody strikes: no need for a quick turn */ : e.boss && d > 6 ? 3 : danger && danger !== e ? 2.8 : 2.2;
       // It sets off and stops softly, never with a jerk.
-      spin += ((d > 1.6 || danger && danger !== e ? Math.max(-limit, Math.min(limit, adjust * 4)) : 0) - spin) * (1 - Math.exp(-SOFT * dt));
+      spin += ((d > 1.6 || huge || danger && danger !== e ? Math.max(-limit, Math.min(limit, adjust * 4)) : 0) - spin) * (1 - Math.exp(-SOFT * dt));
       cam.yaw = turn(cam.yaw + spin * dt);
       if (!huge) cam.pitch += ((F.primary.boss ? .62 : .65) - cam.pitch) * (1 - Math.exp(-4 * dt));
     } else spin = 0;
@@ -621,7 +622,7 @@ export function createHunt(context) {
     // The bosses of the temple; for a small animal fight_lens.js has done it. Your own zoom counts.
     if (!small) framing.dist = ((F.primary.boss ? 12 : 6) + Math.min(d, 12) * .46 + (w.camera.aspect < .85 ? 2 : 0)) * Math.max(.8, Math.min(1.35, cam.zoom || 1));
     framing.watch(seen && models.get(seen.id)?.root.position, seen?.yaw || 0, danger ? .45 * (danger.size || 1) : 0, !!seen?.boss, dt);
-    if (huge) tallLens.aim(framing, dt, d, view.giants.top(F.primary), quiet > 0, me); else framing.look = framing.slim = 0; // GIANT: you and the whole giant in one picture
+    if (huge) tallLens.aim(framing, dt, d, view.giants.top(F.primary), quiet > 0, me); else framing.look = framing.slim = framing.fov = 0; // GIANT: you and the whole giant in one picture
     framing.through = huge && !!C.under; // GIANT: in a cave the lens may stand in the rock behind you (camera.js)
     framing.room = F.hero.flight === 'dive' ? .9 : Math.max(0, (framing.room || 0) - dt * 1.8); // SPELLS: the whole bird of fire stays in the picture
     cam.view = framing; follow.lookX = L.lookX; follow.lookY = L.lookY; follow.zoom = L.zoom || 0;

@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { PerspectiveCamera, Vector3 } from '../../web/vendor/three-0.188.0/three-wok.min.js';
 import { createCamera } from '../../web/sky/camera.js';
 import { combatFraming } from '../../web/sky/combat/framing.js';
-import { FULL, cutDepth, giantLens, hidden } from '../../web/sky/combat/view_giant_cam.js';
+import { ASIDE, FULL, LENS, TALL, cutDepth, giantLens, hidden } from '../../web/sky/combat/view_giant_cam.js';
 
 const DT = 1 / 60, me = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, ground: {}, yaw: 0 }, C = { open: true, near: () => [] };
 const head = [[0, 2.4, -1.6, 1.2], [0, 3, 0, 1.2], [0, 3.6, 2, 1.4], [0, 3, 5, 2.2]].map(([x, y, z, r]) => ({ x, y, z, r })); // a neck that reaches over you, towards the lens
@@ -43,4 +43,27 @@ test('a giant that fills the picture before you is not there from the lens on; o
   const near = cutDepth(wall(-6), camera, me, false); assert.ok(near > 4 && near < 11, 'all of it, never as deep as you stand: ' + near);
   const mixed = cutDepth([...wall(-7), ...wall(5)], camera, me, false); assert.ok(mixed > 3 && mixed < 11, 'what is behind you stays');
   assert.ok(FULL.most < FULL.back && FULL.back < FULL.from, 'it does not flicker on the edge');
+});
+// ---- upright there is no width: a giant that runs past you left the picture for long (the lead, 26-12)
+function passing(aspect, look = true) { // it runs past you, 14 m in just over a second, and stands there
+  const camera = new PerspectiveCamera(50, aspect, .2, 900), cam = createCamera(camera), lens = giantLens(camera, cam), view = combatFraming(), at = { x: 2, z: 7 }, v = new Vector3(); let spin = 0, out = 0, fast = 0, n = 0; cam.yaw = 0;
+  for (let i = 0; i < 360; i++) {
+    if (i > 120 && at.z > -7) at.z -= 12 * DT; const d = Math.hypot(at.x, at.z), line = look ? lens.ahead(at, me, DT) : Math.atan2(at.x, at.z); lens.round(view, DT, C, me, line, d, false, [], d);
+    const e = Math.atan2(Math.sin(line + lens.side - cam.yaw), Math.cos(line + lens.side - cam.yaw)); spin += (Math.max(-2.2, Math.min(2.2, e * 4)) - spin) * (1 - Math.exp(-6 * DT)); cam.yaw += spin * DT; fast = Math.max(fast, Math.abs(spin));
+    lens.aim(view, DT, d, 7, false, me); cam.view = view; cam.follow(me, DT, { C, still: true }); camera.updateMatrixWorld(true); if (i > 120) { v.set(at.x, 2.5, at.z).project(camera); n++; if (!(v.z < 1 && Math.abs(v.x) < 1.15)) out++; } v.set(me.x, .9, me.z).project(camera); assert.ok(Math.abs(v.x) < .95, `picture ${i}: you are at ${v.x.toFixed(2)}`);
+  }
+  return { out: out / n, fast, fov: camera.fov };
+}
+test('upright, a giant that runs past you is back in the picture within half a second, and the lens turns no faster for it', () => {
+  const a = passing(390 / 844), b = passing(390 / 844, false); assert.ok(a.out < .13, 'out of the picture: ' + a.out.toFixed(3)); assert.ok(a.out < b.out, 'it looks ahead: ' + b.out.toFixed(3) + ' without'); assert.ok(a.fast <= 2.2);
+});
+test('the picture gets wider only upright, never more than a little, and only for a giant beside you', () => {
+  const at = aspect => { const camera = new PerspectiveCamera(50, aspect, .2, 900), cam = createCamera(camera), lens = giantLens(camera, cam), view = combatFraming(); cam.yaw = 0; const go = (line, d) => { lens.round(view, DT, C, me, line, d, true, [], d); lens.aim(view, DT, d, 7, true, me); return view.fov; }; return [go(0, 5), go(1.3, 8)]; };
+  assert.equal(at(844 / 390)[1], 0); const [on, aside] = at(390 / 844); assert.ok(on < 50, 'right before you: ' + on); assert.ok(aside > 70 && aside <= TALL.fov, 'beside you: ' + aside);
+});
+test('right under it there is no direction: the lens keeps the last one', () => {
+  const camera = new PerspectiveCamera(50, 390 / 844, .2, 900), cam = createCamera(camera), lens = giantLens(camera, cam), view = combatFraming(); lens.round(view, DT, C, me, .4, 5, false, [], 5); lens.round(view, DT, C, me, -2.8, .5, false, [], .5); assert.equal(lens.line, .4); lens.round(view, DT, C, me, -2.8, 3, false, [], 3); assert.equal(lens.line, -2.8);
+});
+test('in a cave there is rock beyond the hall, so the lens never looks into black', () => {
+  const rock = readFileSync(new URL('../../web/sky/echo/peak_rock.js', import.meta.url), 'utf8'), far = +/const BEYOND = (\d+)/.exec(rock)[1]; assert.ok(far > LENS.wide.far + 2 && far > ASIDE.wide + TALL.step + 1, 'it reaches ' + far + ' m behind you'); assert.match(rock, /beyond\.visible = !!R/); assert.match(rock, /const R = bare &&/);
 });
