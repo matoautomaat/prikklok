@@ -13,7 +13,7 @@ const STILTS = [[-85.6, 7, 1, -1], [-142, -62, 1, 1], [-144.4, -23, 1, 1], [-183
 const DECKS = [[[-94.4, 18], [-96, 8], [-92.5, -11.5]], [[-119, -61.7], [-131, -56], [-134.8, -42]], [[-133.9, -32], [-132, -16], [-137.6, -.5]], [[-162.5, -2.3], [-168, -6], [-174, -26], [-176.5, -32]], [[-97.7, -38], [-98, -40], [-108, -58], [-112.5, -59.5]]];
 const GATES = [[-64, -160.6, .42], [-61, -120, 2.4], [-33, -103, .1]]; // round gates in the orchard: x, z, turn of the road through it
 const WALLS = [[-24, 6, 9, 0], [-38, -18, 7, 1], [18, -34, 8, 0], [-12, -40, 10, 0], [36, 16, 6, 1], [84, -58, 7, 0], [92, 34, 6, 0]]; // low walls in the pastures: x, z, half long, turned
-const HERDS = [[-16, -8, 5], [-34, -44, 4], [28, -50, 4], [94, -48, 3]]; // woolly ones that graze: x, z, how many
+const HERDS = [[-16, -8, 5], [-34, -44, 4], [28, -50, 4], [94, -48, 3], [-168, -82, 5]]; // woolly ones that graze: x, z, how many
 
 // things to discover, off the road and in sight of it (docs/echo-isles/DISCOVER.md): kind, x, z, hue, level, and the front's turn when it does not look at the road
 export const FOUND = [['bench', -60, -236, 'basalt', 22, PI], ['nest', -136, 14, 'moss', 8], ['flock', 44, 8, 'moss', 6], ['cave', 160, -156, 'moss', 14], ['wreck', 166, -24, 'sand', 10], ['harp', -28, -232, 'basalt', 23], ['ruin', 36, -114, 'moss', 12], ['spring', 138, -206, 'basalt', 16], ['tree', -204, -144, 'moss', 13]];
@@ -59,6 +59,7 @@ export function country(K, C, { at, near }) {
 
   // ---- pastures, lakes and bay: trees in groups, hay, bushes, flowers
   O.hay = strew(9, [[-20, -14, 26], [22, -46, 20], [86, -56, 14], [-50, -48, 14]], 1.1, 1.4, (x, z) => post(x, z, .95, 1.3, 'hay'));
+  O.hay.push(...strew(7, [[-162, -82, 20], [-186, -78, 12]], 1.1, 1.4, (x, z) => post(x, z, .95, 1.3, 'hay'))); strew(6, [[-160, -84, 24]], 1.5, 2, tree('tree_gold', .9, .4));
   strew(16, [[-30, 10, 34], [30, -30, 34], [-46, -40, 22], [90, 0, 22]], 1.5, 2, tree('tree_round', 1, .5)); strew(10, [[-154, -54, 24], [-106, -14, 26], [-190, -30, 14], [-158, 8, 14]], 1.5, 2, tree('tree_round', .9, .4)); strew(10, [[-184, -112, 22], [-150, -190, 22], [-152, -112, 20], [-196, -140, 14]], 1.4, 1.6, tree('tree_gold', .9, .4)); strew(10, [[176, -36, 16], [130, -40, 18], [130, 16, 14], [156, -56, 14]], 1.5, 2, tree('tree_maple', 1, .4));
   strew(12, [[150, -20, 40], [70, 10, 26]], .8, 1.2, small('bush', .8, .6)); strew(20, [[-20, -10, 40], [-30, -130, 40], [150, -30, 40], [-150, -30, 40]], .6, .6, small('flowers', .9, .5));
   O.shells = strew(9, [[176, -30, 14], [168, -12, 10]], .6, 1); O.lakes = LAKES;

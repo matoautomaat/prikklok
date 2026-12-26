@@ -11,7 +11,8 @@ function gable(w, d, h) { const P = [[-w, 0, d], [w, 0, d], [w, h, 0], [-w, h, 0
 // a row of barley or rice: thin leaves that lean both ways
 function crop(l, n, h) { const a = [], N = []; for (let i = 0; i < n; i++) { const x = -l / 2 + (i + .5) * l / n, z = (i % 5 - 2) * .13, u = i % 2 ? .085 : -.085, t = (i % 3 - 1) * .16, H = h * (.72 + (i * 7 % 5) * .09); a.push(x - u, 0, z, x + u, 0, z, x + t, H, z + (i % 2 ? .1 : -.1)); for (let k = 0; k < 3; k++) N.push(0, .92, .4); } const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(a, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); return g; }
 
-export function country({ C, w, look, low, part, glow, COL, root, lathe }) {
+export function country({ C, w, look, low, part: lay, glow, COL, root, lathe }) {
+  const BIG = ['house', 'stilt', 'temple'], part = (name, f, far) => lay(name, f, low && !BIG.includes(name) ? far * .62 : far); // on a phone only what stands out against the sky is drawn from far
   const O = C.country, g = C.ground, blob = low ? new T.IcosahedronGeometry(1, 1) : new T.IcosahedronGeometry(1, 2);
   const put = (M, c, x, y, z, s, yaw = 0) => M.put(blob, c, x, y, z, { s, yaw });
   // ---- the village: cream walls on a stone foot, dark beams, roofs of clay, a porch
@@ -56,7 +57,7 @@ export function country({ C, w, look, low, part, glow, COL, root, lathe }) {
   part('shells', M => O.shells.forEach(([x, z, s, a], i) => { if (i % 3) M.put(lathe([[0, .3], [.3, .24], [.5, 0]], 7), i % 2 ? 0xf6d2c4 : 0xf3e6d2, x, g(x, z) - .02, z, { yaw: a, rz: .2, s: .7 + s * .5 }); else M.slab(0xd9cfbb, x, g(x, z) + .5 + s * .5, z, 1.6, 1, 1.1, { yaw: a, r: .4 }); }), 60);
 
   // ---- the woolly ones: they walk a little, stop, and graze. Whoever comes close is looked at, and they step aside
-  const M = part.maker(); for (const [x, y, z, s] of [[0, .86, 0, [.5, .42, .7]], [0, 1.02, -.3, [.42, .36, .4]], [0, 1, .34, [.4, .34, .38]]]) put(M, WOOL, x, y, z, s); for (const a of [-.24, .24]) for (const b of [-.36, .36]) M.beam(0x5b4a42, [a, 0, b], [a, .6, b], .07); M.ball(0x5b4a42, 0, 1, .86, [.19, .22, .29]); for (const a of [-1, 1]) M.ball(0x5b4a42, a * .24, 1.1, .76, [.13, .06, .07]); put(M, WOOL, 0, 1.2, .72, [.2, .13, .18]); M.ball(COL.bronze, 0, .72, .8, .09);
+  const M = lay.maker(); for (const [x, y, z, s] of [[0, .86, 0, [.5, .42, .7]], [0, 1.02, -.3, [.42, .36, .4]], [0, 1, .34, [.4, .34, .38]]]) put(M, WOOL, x, y, z, s); for (const a of [-.24, .24]) for (const b of [-.36, .36]) M.beam(0x5b4a42, [a, 0, b], [a, .6, b], .07); M.ball(0x5b4a42, 0, 1, .86, [.19, .22, .29]); for (const a of [-1, 1]) M.ball(0x5b4a42, a * .24, 1.1, .76, [.13, .06, .07]); put(M, WOOL, 0, 1.2, .72, [.2, .13, .18]); M.ball(COL.bronze, 0, .72, .8, .09);
   const flock = O.herds.flatMap(([x, z, n]) => Array.from({ length: n }, (_, i) => ({ cx: x, cz: z, x: x + sin(i * 2.1) * (2 + i), z: z + cos(i * 2.1) * (2 + i), a: i * 1.7, t: i * 1.3, go: 0, s: .9 + (i * 3 % 4) * .08, tx: x, tz: z }))), sheep = new T.InstancedMesh(M.done(), look.toon({ kind: 'cloth', vertexColors: true }), flock.length), o = new T.Object3D(); o.rotation.order = 'YXZ'; sheep.name = 'bw-herd'; sheep.castShadow = sheep.receiveShadow = true; sheep.frustumCulled = sheep.visible = false; root.add(sheep); let time = 0;
   return {
     update(dt, me) {

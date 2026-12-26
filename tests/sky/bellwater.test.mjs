@@ -50,3 +50,6 @@ test('who lives here is grown up, walks free of walls and off the water, and has
     for (let i = 1; i < l.length; i++) for (let u = 0; u <= 1; u += .05) { const x = l[i - 1][0] + (l[i][0] - l[i - 1][0]) * u, z = l[i - 1][1] + (l[i][1] - l[i - 1][1]) * u, y = q.up ?? C.ground(x, z); assert.ok(y > -.3, `${q.key} in the water at ${x} ${z}`);
       for (const s of C.solids) if (['box', 'cyl'].includes(s.kind) && s.y > y + .5 && s.y - s.h < y + 1.5) assert.ok(s.kind === 'cyl' ? far([x, z], [s.x, s.z]) > s.r + .25 : Math.abs(x - s.x) > s.hx + .25 || Math.abs(z - s.z) > s.hz + .25, `${q.key} in ${s.name} at ${x} ${z}`); } }
 });
+test('every region has a light and a tune that exist', async () => {
+  const { AREAS } = await import('../../web/sky/echo/music.js'), used = new Set(); for (const a of C.areas) { assert.ok(AREAS[a.tune], a.key); used.add(a.tune); } assert.ok(used.size >= 6);
+});

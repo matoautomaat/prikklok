@@ -37,6 +37,10 @@ Going back is quicker, because you may jump down: Bellhart → wharf 111 s on fo
 Every 15 to 20 s something small. Spots kept free for the building blocks of `docs/echo-isles/DISCOVER.md`: `bench` Heron Ridge, `flock` pastures and lakes, `wreck` lakes, `nest` reed bank, `scarecrow` fields, `gate` orchard, `shrine` Drowned Temple, `tree` mossy wood, `cave` behind the waterfall, `spring` and `harp` moor.
 
 ## Regions
+![the regions at noon, in the evening and at night](bellwater-regions.webp)
+
+Each row one region, at noon, in the evening and at night, at the low setting: village, orchards, lakes, old wood, moor, drowned temple, hay meadow, hanging bridge.
+
 | region | ground | light and sound | animals |
 |---|---|---|---|
 | Wharf and pastures | short grass, low stone walls, river | clear, bells of the herd, water | woolly grazers, larks |
