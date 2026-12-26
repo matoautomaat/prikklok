@@ -12,9 +12,10 @@ import { createDash } from './ride_dash.js';
 import { createGait } from './ride_move.js';
 import { seatOf } from './ride_seat.js';
 import { HIGH, createSit } from './ride_sit.js';
+import { Matrix4, Vector3 } from '../../vendor/three-0.188.0/three-wok.min.js';
 
 const UP = 0.68, DOWN = 0.6, LAST = 1.25, ease = k => k * k * (3 - 2 * k), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)); // getting on, getting off, and until the animal has slowed down and is its own again, s
-export function createRide({ root = null, store, p, X, C = null, pack = () => null, audio = null, fx = null, free = () => true, input = null, lang = 'en' }) {
+export function createRide({ root = null, store, p, X, C = null, pack = () => null, audio = null, fx = null, free = () => true, input = null, lang = 'en', w = null }) {
   const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = new URL('./ride.css', import.meta.url).href; document.head.append(css);
   const go = createGait(C), sit = createSit(), seat = { x: 0, y: 0, z: 0 }, from = { x: 0, z: 0, yaw: 0 }, foot = { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0 }, end = { t: 0, B: null, side: 0, dx: 0, dy: 0, dz: 0, x: 0, z: 0, y: 0, vx: 0, vz: 0, yaw: 0 };
   const SOME = { sit: 'astride' }, small = new Map(); let B = null, id = null, up = 0, eyeY = NaN; const dash = createDash({ root, input, fx, audio, lang, off: () => ride.toggle() }), leave = c => sit.leave(c, end.t, DOWN), grass = { n: 3, scale: 0.6 }, earth = { n: 2, scale: 0.7 };
@@ -27,9 +28,16 @@ export function createRide({ root = null, store, p, X, C = null, pack = () => nu
   }
   // It grows while you get on and is its own size again when you are off, softly: no jump in one picture
   const grow = (b, k) => b.scale(1 + ((sit.fitted?.seat.big || 1) - 1) * k), shrink = dt => { for (const [b, k] of small) { const n = k - (k - 1) * (1 - Math.exp(-dt * 7)); if (b.body && n > 1.004) { small.set(b, n); b.scale(n); } else { small.delete(b); b.scale(1); } } };
+  // What it carries on its head stands before your way while you glide: for your own lens it becomes thin there, softly. The next one to wear this body gets it whole
+  const spot = new Vector3(), bone = new Matrix4(), whole = b => { const u = b?.body?.mat?.eb; if (u?.ebHole) { u.ebHole.value.w = 0; u.ebLeft.value = 0; } };
+  function thin(b, k) {
+    const T = sit.fitted?.seat.thin, u = b.body.mat?.eb, cam = w?.camera; if (!T || !cam || !u?.ebHole) return; if (k < 0.02) { if (u.ebHole.value.w) whole(b); return; }
+    bone.fromArray(b.body.frame.boneMatrices, b.body.form.rig.by[T.bone] * 16); spot.fromArray(T.at).applyMatrix4(bone).applyMatrix4(b.body.mesh.matrix).applyMatrix4(b.root.matrixWorld).applyMatrix4(cam.matrixWorldInverse); const d = -spot.z, f = cam.projectionMatrix.elements[5] / d;
+    if (d < 1) return whole(b); u.ebHole.value.set(spot.x * f, spot.y * f, T.r * b.size * f, d + T.r * b.size); u.ebLeft.value = 1 - (1 - T.left) * k;
+  }
   function settle() { if (!end.B) return; end.B = null; if (X.body === leave) X.body = null; pack()?.ride(null); } // it is its own master again
   function stop(soft = false) {
-    if (!B) return; const b = B, r = b.root; root?.classList.remove('is-mount'); dash.show(false); B = null; go.off(); sit.off(); if (b.size !== b.tall) small.set(b, b.size / b.tall); X.anim = null; X.body = null; X.face = undefined; b.walk(0); audio?.play?.(soft ? 'jump' : 'tap', { vol: 0.5 }); id = null;
+    if (!B) return; const b = B, r = b.root; root?.classList.remove('is-mount'); dash.show(false); whole(b); B = null; go.off(); sit.off(); if (b.size !== b.tall) small.set(b, b.size / b.tall); X.anim = null; X.body = null; X.face = undefined; b.walk(0); audio?.play?.(soft ? 'jump' : 'tap', { vol: 0.5 }); id = null;
     if (soft && up > 0.5) Object.assign(end, { B: b, t: 0, dx: seat.x - foot.x, dy: seat.y + HIGH - 0.5 - foot.y, dz: seat.z - foot.z, x: r.position.x, y: r.position.y, z: r.position.z, vx: foot.vx, vz: foot.vz, yaw: r.rotation.y, side: aside(r) }), X.body = leave; else pack()?.ride(null);
   }
   function aside(r) { // to which side it goes on, so that you come down beside it: where there is room
@@ -55,7 +63,7 @@ export function createRide({ root = null, store, p, X, C = null, pack = () => nu
       sit.fast += (Math.min(1, vf / 10) - sit.fast) * (1 - Math.exp(-d * 6)); sit.lean += (Math.max(-0.4, Math.min(0.4, -go.turn * vf * 0.012)) - sit.lean) * (1 - Math.exp(-d * 8)); sit.head = go.head * 0.6; sit.air = go.air; sit.rush = go.rush; sit.on = up; dash.wind(at, d, root ? dash.k : go.rush); /* a friend's animal: from how fast it goes */ sit.umb = go.glide; sit.sway = go.swing;
       sit.place(seat, d, vy, !p.ground, go.soon); const x = at.x, y = at.y, z = at.z, hop = Math.sin(up * Math.PI) * 0.34 * (up < 1 ? 1 : 0); at.x = x + (seat.x - x) * k; at.z = z + (seat.z - z) * k; at.y = y + (seat.y - y) * k + hop;
       if (go.landed) { fx?.burst?.('puff', go.x, y + 0.08, go.z, { n: 3 + Math.round(go.landed * 4) }); audio?.play?.('tap', { vol: 0.3 + go.landed * 0.3 }); } if (go.kicked) fx?.burst?.('puff', go.x - Math.sin(at.yaw) * 0.5, y + 0.15, go.z - Math.cos(at.yaw) * 0.5, { n: 5 }); if (go.beat && vf > go.base * 0.8 && !sit.fitted.seat.hover && p.ground) { const sx = Math.sin(at.yaw) * 0.75, cz = Math.cos(at.yaw) * 0.75; fx?.burst?.('dust', go.x - sx, y, go.z - cz, earth); if (go.rush > 0.3) fx?.burst?.('leaves', go.x - sx, y + 0.1, go.z - cz, grass); }
-      X.x = at.x; X.y = at.y; X.z = at.z; X.yaw = go.yaw + go.sway; X.anim = 'sit'; X.face = 'happy'; X.body = sit.body;
+      X.x = at.x; X.y = at.y; X.z = at.z; X.yaw = go.yaw + go.sway; X.anim = 'sit'; X.face = 'happy'; X.body = sit.body; thin(B, go.glide);
     },
     eye(at) { if (!B) { eyeY = NaN; return; } const f = sit.fitted, to = (f.y + f.lift + go.up * f.size * go.on) * B.size - 0.35; eyeY = Number.isNaN(eyeY) ? 0 : eyeY + (to - eyeY) * 0.08; at.x = foot.x; at.y = foot.y + eyeY; at.z = foot.z; },
     dispose() { stop(); settle(); for (const b of small.keys()) b.scale(1); small.clear(); dash.dispose(); css.remove(); },
