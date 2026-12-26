@@ -84,7 +84,7 @@ export function createSkills(ctx) {
   function home(h) {
     const now = plays(h), i = rolesOf(now).indexOf(cls), L = BRANCHES.flatMap(b => b.spells).filter(id => classOf(id) === cls).sort((a, b) => !opens(h, a) - !opens(h, b) || !suitsNow(h, a) - !suitsNow(h, b) || opensAt(a) - opensAt(b)), odd = classOf(now[i]) !== cls, first = L.find(id => !opens(h, id)), mine = seen(h) === held(h), same = mine ? h.sets.findIndex(q => setFor(h, q).slice(0, PLACES).join() === set(h).join()) : -1;
     return `${bar(h)}<div class="sk-class-h" style="--c:${lookOf(cls).color}"><h1>${classSign(cls)}${esc(say('sk.pick.' + cls))}</h1><button type="button" class="sk-tree-b" data-do="tree">${esc(say('sk.tree'))}${points(h, true)}</button></div>
-      <div class="sk-list sky-roll">${odd ? `<p class="you-small">${esc(L.some(id => opens(h, id)) ? say('sk.odd', { w: nameOf(now[i]) }) : say('sk.odd1', { w: nameOf(now[i]), n: opensAt(first) }))}</p>` : ''}${L.map(id => { const lock = lockOf(h, id), on = now.includes(id), open = opens(h, id); return `<button type="button" class="sk-c${lock ? ' is-shut' : ''}${on ? ' is-set' : ''}" data-choose="${id}" style="--c:${lookOf(cls).color}" aria-label="${esc([nameOf(id), word(cls), lock || SHORT[id][zh ? 1 : 0], on && say('sk.in')].filter(Boolean).join(', '))}">${pic(id, signOf(id, zh))}<span><b>${esc(nameOf(id))}</b><small>${esc(SHORT[id][zh ? 1 : 0]).replace(zh ? /..$/ : /\S+$/, '<span class="sk-end">$& ' + element(id) + '</span>')}</small></span>${on ? `<em class="is-on">${icon('check')}</em>` : lock ? `<em>${open ? needArt(NEEDS[id]) : opensAt(id) > 60 ? '♛' : ownsSpell(h, id) ? '…' : esc(say('sk.lv', { n: opensAt(id) }))}</em>` : ''}</button>`; }).join('')}
+      <div class="sk-list sky-roll">${odd ? `<p class="you-small">${esc(L.some(id => opens(h, id)) ? say('sk.odd', { w: nameOf(now[i]) }) : say('sk.odd1', { w: nameOf(now[i]), n: opensAt(first) }))}</p>` : ''}${L.map(id => { const lock = lockOf(h, id), on = now.includes(id), open = opens(h, id); return `<button type="button" class="sk-c${lock ? ' is-shut' : ''}${on ? ' is-set' : ''}" data-choose="${id}" style="--c:${lookOf(cls).color}" aria-label="${esc([nameOf(id), word(cls), lock || SHORT[id][zh ? 1 : 0], on && say('sk.in')].filter(Boolean).join(', '))}">${pic(id)}<span><b>${esc(nameOf(id))}</b><small>${esc(SHORT[id][zh ? 1 : 0]).replace(zh ? /..$/ : /\S+$/, '<span class="sk-end">$& ' + element(id) + signOf(id, zh) + '</span>')}</small></span>${on ? `<em class="is-on">${icon('check')}</em>` : lock ? `<em>${open ? needArt(NEEDS[id]) : opensAt(id) > 60 ? '♛' : ownsSpell(h, id) ? '…' : esc(say('sk.lv', { n: opensAt(id) }))}</em>` : ''}</button>`; }).join('')}
       ${mine ? `<div class="sk-row"><p class="you-small">${esc(say('sk.sets'))}</p><div class="sk-sets" role="radiogroup" aria-label="${esc(say('sk.sets'))}">${[0, 1, 2].map(i => `<button type="button" role="radio" data-set="${i}" aria-checked="${same === i}" aria-label="${esc(say('sk.set', { n: i + 1 }))}">${i + 1}</button>`).join('')}</div></div>` : ''}</div>${news ? `<p class="sk-news" role="status">${esc(news)}</p>` : ''}`;
   }
   // ------------------------------------------------------------ one skill: what it does, and one big button
@@ -156,7 +156,9 @@ export function createSkills(ctx) {
     const at = Math.max(1, r); G.show(key, { stats: statsOf(y), bare: statsOf(y), rank: was ? r : at, next: !was && state(h, key) === 'on' && next > at ? next : 0, was, sound });
   }
   const plain = h => { const s = statsOf({ ...h, spec: 0 }); for (const [k, v] of Object.entries(SPECS[0].stats)) s[k] -= v; return s; }; // you without any lesson
-  const stand = () => ctx.figure({ stats: statsOf(asKind(H(), seen(H()))), focus: null, hold: true });
+  const stand = () => { const h = H(); ctx.figure({ stats: statsOf(asKind(h, seen(h))), focus: null, hold: true, soon: view === 'home' ? ofClass(cls).filter(id => opens(h, id)) : [] }); };
+  // a list with more below fades out at the bottom
+  const fade = sheet => { for (const e of sheet?.querySelectorAll?.('.sky-roll') || []) e.classList.toggle('is-more', e.scrollHeight - e.scrollTop - e.clientHeight > 6); }; let tick = 0;
 
   // ------------------------------------------------------------ doing
   const act = async f => { if (busy) return; busy = true; news = ''; try { await f(); } finally { busy = false; ctx.again(); } };
@@ -177,7 +179,7 @@ export function createSkills(ctx) {
   return {
     html() { dress(); const h = H(); return view === 'tree' ? branchPage(h) : view === 'up' && SPELLS[node] && state(h, node) === 'on' ? rows(h) : view === 'roots' ? roots(h) : (view === 'detail' || view === 'up') && SPELLS[node] ? detail(h) : home(h); },
     around: () => `<div class="sk-over"><button type="button" class="sky-round is-plain sk-again" data-do="again" aria-label="${esc(say('sk.again'))}" ${stage()?.playing ? '' : 'hidden'}>${icon('again')}</button></div>`,
-    after(sheet, root) { sheet.classList.toggle('is-branch', view === 'tree'); shining = fresh = null; if (moved) { moved = false; sheet.querySelector('.sk-node[aria-pressed=true]')?.focus({ preventScroll: true }); } if (H().v == null && !asked) { asked = true; ctx.send({ enter: true })?.then?.(ok => { if (ok) ctx.again(); }); } },
+    after(sheet, root) { sheet.classList.toggle('is-branch', view === 'tree'); shining = fresh = null; fade(sheet); if (moved) { moved = false; sheet.querySelector('.sk-node[aria-pressed=true]')?.focus({ preventScroll: true }); } if (H().v == null && !asked) { asked = true; ctx.send({ enter: true })?.then?.(ok => { if (ok) ctx.again(); }); } },
     tap(d) {
       const h = H(), was = sure; sure = false; if (d.do !== 'less') news = '';
       if (d.up) { improve(d.up, more(h, d.up), true); return false; }
@@ -211,6 +213,7 @@ export function createSkills(ctx) {
     changed() { if (view === 'home' || view === 'roots') stand(); },
     // the rank that plays at this moment lights up on the card
     frame(dt, sheet, root) {
+      if (++tick % 8 === 0) fade(sheet);
       const G = stage(); if (!G) return; const r = G.playing ? G.rankNow ?? 0 : 0; if (r !== this.lit && sheet) { this.lit = r; for (const e of sheet.querySelectorAll('[data-rank]')) e.classList.toggle('is-playing', +e.dataset.rank === r); }
       const b = root?.querySelector?.('.sk-again'), on = !!G.playing; if (b && b.hidden === on) b.hidden = !on; if (b) b.classList.toggle('is-calling', !!G.resting);
     },
