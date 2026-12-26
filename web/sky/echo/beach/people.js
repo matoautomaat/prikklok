@@ -5,7 +5,7 @@ import * as THREE from '../../../vendor/three-0.188.0/three-wok.min.js';
 import { createFolk } from '../folk.js';
 import { DATA, ROW, NB } from '../folk_draw.js';
 import { G, LONG, MOVES } from '../folk_moves.js';
-import { DANCES, NAMES, beatOf, fresh, poseOf, tempo } from '../dances.js';
+import { DANCES, SIX, beatOf, fresh, poseOf, tempo } from '../dances.js';
 import { danceAt } from './dj.js';
 import { BEDS, CART, COURT, FLOOR, GRILL, STAGE, TOWELS, TOWER, shoreOf } from '../../places/skerry_beach.js';
 import { createRally } from './rally.js';
@@ -100,7 +100,7 @@ export async function createPeople({ C, w, L, now, t, ui, quiet = () => false })
   let idle = 9; const this_ = { name: '', beat: 0 }, surf = t => { const u = (t * .95) % 68, back = u > 34, x = -44 - (back ? 68 - u : u), s = (x + 60) * 8 / 784; return { x, z: shoreOf(x) - 1.5, yaw: back ? atan2(1, s) : atan2(-1, -s) }; };
   return {
     F, M, strong, root, list, game, items, guard, cook, vendor, dj, dancers, swim, get count() { return F.D.stat.near + F.D.stat.far + M.F.D.stat.near + M.F.D.stat.far; },
-    danceName(ms) { return tempo.bpm ? danceAt(ms) : NAMES[Math.floor(ms / 64000) % NAMES.length]; },
+    danceName(ms) { return tempo.bpm ? danceAt(ms) : SIX[Math.floor(ms / 64000) % SIX.length]; },
     update(dt, t, { me, night = 0, dance = '', sea = -.5, mates = [], hour = .4 }) {
       game.update(dt, me, mates); for (const q of team) { const p = q.play; q.x = p.x; q.z = p.z; q.yaw = p.yaw; q.tip = p.dive > 0 ? 1.35 * soft((1.4 - p.dive) / .3) * soft(p.dive / .4) : 0; q.lift = q.tip ? .12 : 0; if (p.act) { q.a.play(p.act, { once: true }); p.act = ''; } }
       { const b = game.ball; ball.position.set(b.x, b.y, b.z); ball.rotation.set(t * 5, t * 3, 0); }

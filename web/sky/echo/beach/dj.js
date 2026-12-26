@@ -5,7 +5,7 @@
 // `dance` are the tunes of the dances, as before (party.js). The file comes when you walk up to the beach, and leaves the memory when you are far away for a while.
 import * as THREE from '../../../vendor/three-0.188.0/three-wok.min.js';
 import { bytes } from '../../fetch.js';
-import { tempo } from '../dances.js';
+import { DANCES, tempo } from '../dances.js';
 import { STAGE } from '../../places/skerry_beach.js';
 const { min, max, hypot, sin, cos, exp, floor, PI } = Math, URL_ = new URL('../../assets/music/coral_nights.mp3', import.meta.url).href;
 export const SAY = { // English and Chinese; here and not in places/skerry_beach.js, because the server has a copy of that one and has nothing to do with music
@@ -55,7 +55,7 @@ export function createDJ({ X, get = bytes }) {
     update(dt, fighting = false) {
       const A = X.audio?.tap || null, d = hypot(me.x - STAGE.x, me.z - STAGE.z), loud = !!A && A.music > 0; far = d; if (wait > 0) wait -= dt; if (fighting) rest = 2.5; else if (rest > 0) rest -= dt;
       if (pick === 'night' && loud && !buf && !job && !(wait > 0)) fetch_(A.ctx);
-      const mine = pick === 'night' && (!!buf || !loud), want = mine && loud && !fighting && !(rest > 0) && d < HEARD; tempo.bpm = mine ? TRACK.bpm : 0; // the guests, you and your friends dance on this beat
+      const mine = pick === 'night' && (!!buf || !loud), want = mine && loud && !fighting && !(rest > 0) && d < HEARD && !DANCES[X.dance?.()?.tune]?.song; /* a dance with a song of its own: the record waits */ tempo.bpm = mine ? TRACK.bpm : 0; // the guests, you and your friends dance on this beat
       { const ms = clock(), k = this.beat(ms), s = floor(barAt(ms) * 16); for (let i = 0; i < n; i++) bulbs.setColorAt(i, col.copy(tint[i % 4]).multiplyScalar(pick ? .42 + .75 * k * ((i + s) % 4 < 2 ? 1 : .35) : .4)); bulbs.instanceColor.needsUpdate = true; }
       if (src && (!A || G.ctx !== A.ctx || pick !== 'night')) stop(); if (!want) { if (src) stop(fighting ? .25 : .5); return mine; } if (!src) start(A);
       if ((look -= dt) < 0) { // four times a second: is there a rock in between, and do we still run with the shared clock?

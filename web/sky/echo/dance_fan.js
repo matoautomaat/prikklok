@@ -1,0 +1,72 @@
+// WOLKENTUIN: the dance Big Fan, 大开扇. Made for this game, steps, order and song (art/sky/fan_song.py). Low, strong and a little proud of itself:
+//   beats 0-8 the great drum: fists on it in the middle, on your left, on your right · 8-16 the gate: a stamp and you push it open, to the left, to the right, a slap on the thighs
+//   16-24 the boss: fists on the hips, the knees go in and out on the toes, then you fan yourself some air, and your neighbour too · 24-28 everything folds up small, and a jump
+//   28-31 THE FAN: your arms open like one, all of you together. Who dance it near each other are one fan: who stands in front is low, who stands behind is high,
+//   and everybody's arms go out to his own side (places). In the jump they all turn to you who look, in the next one back. Alone you are a whole fan by yourself.
+// Tracks and feet as in dance_kite.js: a foot on the floor stays where it is, only the heel swings round the ball of it.
+import { track, foot, plant, hand, soft } from './dance_kite.js';
+const { sin, cos, PI, min, max, abs, hypot, atan2 } = Math, TAU = PI * 2, clamp = (v, a = 0, b = 1) => min(b, max(a, v));
+
+// ---- who is what in the fan. list: [{ id, x, z, yaw }], everybody who dances it; eye { x, z }: from where you look. Every phone works it out by itself from where they all stand, so nobody has to
+// send anything, and on every phone the fan opens towards who looks: each of you sees all of it from the front. Without an eye they turn to where most of them look
+export const ALONE = { turn: 0, level: 0.45, side: 0.5, n: 1 }, BESIDE = 4.5; // metres: who is nearer than this to one of a fan is in it. level 0 low in front .. 1 high at the back; side -1 its right .. 1 its left
+const wrap = a => atan2(sin(a), cos(a)), rough = v => Math.round(v / 0.6), byId = (a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+export function places(list, eye) {
+  const out = new Map(), left = [...list].sort(byId);
+  while (left.length) {
+    const G = [left.shift()]; for (let i = 0; i < G.length; i++) for (let j = left.length - 1; j >= 0; j--) if (hypot(left[j].x - G[i].x, left[j].z - G[i].z) < BESIDE) G.push(...left.splice(j, 1));
+    const n = G.length; if (n === 1) { out.set(G[0].id, ALONE); continue; } G.sort(byId); let a = 0, b = 0; for (const q of G) { a += sin(q.yaw); b += cos(q.yaw); }
+    const mx = eye && eye.x - G.reduce((s, q) => s + q.x, 0) / n, mz = eye && eye.z - G.reduce((s, q) => s + q.z, 0) / n, yaw = eye && hypot(mx, mz) > 0.5 ? atan2(mx, mz) : hypot(a, b) > 0.25 * n ? atan2(a, b) : G[0].yaw, s = sin(yaw), c = cos(yaw), front = q => rough(q.x * s + q.z * c), side = q => rough(q.x * c - q.z * s); // they look at each other: then all look where the first one does
+    const rank = f => new Map([...G].sort((p, q) => f(p) - f(q) || byId(p, q)).map((q, i) => [q.id, i / (n - 1)])), F = rank(front), S = rank(side);
+    for (const q of G) out.set(q.id, { turn: wrap(yaw - q.yaw), level: 1 - F.get(q.id), side: S.get(q.id) * 2 - 1, n });
+  }
+  return out;
+}
+
+// ---- the feet
+const W = 0.33, Z = 0.10, LEFT = [[10.25, 11, W, Z, 0.45, 0.17], [24.2, 25, 0.17, Z, 0.2, 0.06], [31.25, 31.9, W, Z, 0.45, 0]], RIGHT = [[8.25, 9, -W, Z, -0.45, 0.17], [12.25, 13, -W, Z, -0.45, 0.10], [25.2, 26, -0.17, Z, -0.2, 0.06], [31.25, 31.9, -W, Z, -0.45, 0]];
+const HEEL_L = [[0, 0, .3], [4.6, .1, .4], [7, .45, .5], [8, 0, .4], [11.4, 0, .4], [12, .5, .6], [13, 0, .5], [20, 0, .4], [21, .4, .6], [22.4, 0, .6], [26, 0, .4]], HEEL_R = [[0, 0, .3], [5, .45, .5], [6.4, .45, .4], [7, 0, .4], [9.3, 0, .3], [10, .5, .6], [11, .3, .5], [12, 0, .5], [20.6, 0, .4], [22.8, .45, .6], [24, 0, .5], [27, 0, .4]];
+// ---- the weight and the body, as in Kite Weather
+const HIPS = [[0, 0, -.06, 0, .4], [1, -.05, -.02, 0, .5], [2, .05, -.02, 0, .5], [3, -.05, -.02, 0, .5], [4, 0, -.07, 0, .4], [5, .14, -.03, 0, .6], [6, .17, -.06, 0, .5], [7, -.17, -.05, 0, .6], [7.5, -.17, -.07, 0, .3], [8.6, .12, .02, 0, .5], [9.3, -.02, -.06, 0, .5], [10, .20, -.07, .02, .5], [10.8, -.10, .02, 0, .6], [11.3, .02, -.06, 0, .5], [12, -.20, -.07, .02, .5], [12.7, .10, 0, 0, .6], [14, 0, .02, -.02, .8], [15, 0, -.10, -.03, .5], [15.5, 0, -.10, -.03, .3], [16, 0, -.02, 0, .5],
+  [17, .07, 0, 0, .6], [18, -.07, 0, 0, .6], [19, .07, 0, 0, .6], [20, -.04, 0, 0, .6], [21, -.13, -.01, -.03, .8], [22, -.13, -.01, -.03, .5], [23, .14, -.02, 0, .8], [24, .02, 0, 0, .7], [25, -.05, .0, 0, .6], [26, 0, .02, 0, .6], [27.1, 0, -.17, -.04, .9]];
+const PELVIS = [[0, .05, 0, 0, .4], [1, .03, .10, 0, .5], [2, .03, -.10, 0, .5], [3, .03, .10, 0, .5], [4, .06, 0, 0, .4], [5, .03, .24, 0, .6], [6, .03, .30, .05, .5], [7, .03, -.30, -.05, .6], [8.6, 0, 0, -.08, .6], [9.4, 0, -.2, 0, .5], [10, .02, .34, -.06, .5], [10.8, 0, 0, .08, .6], [11.4, 0, .2, 0, .5], [12, .02, -.34, .06, .5], [14, 0, 0, 0, .8], [15, .16, 0, 0, .5], [16, -.02, 0, 0, .6], [17, -.03, .1, -.08, .5], [18, -.03, -.1, .08, .5], [19, -.03, .1, -.08, .5], [20, 0, 0, 0, .5], [21, -.04, -.12, .06, .8], [23, 0, .2, -.06, .8], [24.4, 0, 0, 0, .8], [27.1, .20, 0, 0, .9]];
+const CHEST = [[0, .24, 0, 0, .3], [.6, .02, -.16, 0, .5], [1, .20, .16, .03, .3], [1.5, .04, .14, 0, .5], [2, .20, -.16, -.03, .3], [2.6, .02, -.16, 0, .5], [3, .20, .16, .03, .3], [3.6, .02, 0, 0, .5], [4, .26, 0, 0, .3], [4.6, .02, 0, 0, .5], [5, .18, .34, .04, .35], [5.5, .04, .1, 0, .4], [6, .20, .30, -.08, .35], [6.6, .0, 0, 0, .5], [7, .20, -.30, .07, .35], [7.6, .20, -.30, .07, .3], [8.4, -.04, 0, 0, .6], [9.3, .04, -.34, .08, .6], [10.05, .08, .30, -.22, .5], [10.8, .08, .30, -.22, .4], [11.3, .04, .34, -.08, .5], [12.05, .08, -.30, .22, .5], [12.8, .08, -.30, .22, .4], [14, -.12, 0, 0, .9], [15, .26, 0, 0, .4], [15.5, .28, 0, 0, .3], [16, -.10, 0, 0, .5],
+  [17, -.12, .08, .10, .5], [18, -.12, -.08, -.10, .5], [19, -.12, .08, .10, .5], [20, -.14, 0, 0, .5], [21, -.20, .10, .10, .8], [22, -.20, .10, .10, .5], [23, -.06, .36, -.10, .8], [24.4, .02, 0, 0, .8], [25, .16, 0, 0, .5], [26, -.02, 0, 0, .6], [27.1, .40, 0, 0, .9]];
+const HEAD = [[0, .02, 0, 0, .3], [1.1, -.02, -.12, -.06, .4], [2.1, -.02, .12, .06, .4], [3.1, -.02, -.12, -.06, .4], [4.1, .06, 0, 0, .3], [5.1, .02, .20, 0, .5], [6.1, .04, .34, .08, .5], [7.1, .04, -.34, -.08, .5], [8.4, -.08, 0, 0, .6], [9.3, 0, .2, 0, .5], [10.15, -.04, .40, .12, .5], [11, -.04, .40, .12, .5], [12.15, -.04, -.40, -.12, .5], [13, -.04, -.40, -.12, .5], [14, -.08, 0, 0, .8], [15.1, .02, 0, 0, .4], [16.1, -.04, 0, 0, .5],
+  [17.1, 0, .40, -.10, .4], [18, 0, .40, -.10, .4], [19.1, 0, -.40, .10, .4], [20, 0, -.40, .10, .4], [21.1, -.10, .06, -.14, .8], [22, -.10, .06, -.14, .5], [23, .04, .44, .10, .6], [24.2, .04, .44, .10, .3], [25.1, .12, 0, 0, .6], [26, -.04, 0, 0, .6], [27.2, .22, 0, 0, .9]];
+const both = rows => [rows, rows.map(([b, x, ...r]) => [b, -x, ...r])], [GL, GR] = both([[8.4, .24, .98, .06, .6]]), [PL, PR] = both([[14, .23, 1.02, .08, .8], [15, .19, .76, .20, .35], [15.25, .21, .92, .22, .22], [15.5, .19, .76, .20, .22], [16, .25, .97, .05, .45], [20, .25, .97, .05, .4]]), [EL, ER] = both([[25, .04, .82, .32, .7], [26, .12, 1.04, .30, .7], [27.1, .04, .96, .30, .9]]);
+const L = [[0, .19, 1.0, .34, .28], [1.5, .20, 1.27, .24, .7], [2, .13, 1.0, .36, .28], [3.5, .19, 1.30, .24, .8], [4, .15, .98, .36, .3], [5.5, .33, 1.28, .20, .8], [6, .37, .98, .28, .28], [6.6, .08, 1.18, .30, .5], [7, -.12, .98, .36, .28], [7.6, -.12, .99, .36, .3], ...GL, [9.3, -.02, 1.02, .28, .7], [10, .55, 1.22, .16, .42], [10.9, .56, 1.23, .15, .8], [11.3, .28, 1.02, .15, .4], [12, -.30, 1.06, .36, .45], [12.9, -.32, 1.07, .36, .8], ...PL, [22, .25, .97, .05, .4], [22.8, .40, 1.27, .26, .7], [24.2, .40, 1.27, .26, .4], ...EL];
+const R = [[0, -.19, 1.0, .34, .28], [.6, -.20, 1.27, .24, .5], [1, -.13, 1.0, .36, .28], [2.6, -.20, 1.27, .24, .8], [3, -.13, 1.0, .36, .28], [3.6, -.19, 1.30, .24, .55], [4, -.15, .98, .36, .3], [4.6, -.08, 1.20, .30, .5], [5, .13, 1.0, .36, .28], [6, -.06, 1.12, .30, .7], [6.6, -.33, 1.28, .20, .5], [7, -.37, .97, .28, .28], [7.6, -.37, .98, .28, .3], ...GR, [9.3, -.28, 1.02, .15, .7], [10, .30, 1.06, .36, .42], [10.9, .32, 1.07, .36, .8], [11.3, .02, 1.02, .28, .4], [12, -.55, 1.22, .16, .45], [12.9, -.56, 1.23, .15, .8], ...PR, [20.8, -.27, 1.26, .27, .7], [22.4, -.27, 1.26, .27, .4], [23, -.25, .97, .05, .6], [24.2, -.25, .97, .05, .4], ...ER];
+// wrists (bend, to the side, turned) and fingers
+const WL = [[0, 0, 0, .5, .3], [7.5, 0, 0, .5, .3], [8.4, .1, 0, .3, .6], [9.3, -.5, 0, -.6, .6], [10, -1.0, 0, -.7, .7], [11.3, -.5, 0, -.6, .5], [12, -1.0, 0, -.5, .7], [14, .1, 0, .4, .7], [15, -.2, 0, 1.2, .4], [16, .5, 0, .5, .4], [22, .5, 0, .5, .4], [22.8, -.1, 0, .9, .6], [24.2, -.1, 0, .9, .4], [25, .1, 0, .9, .6], [27, .1, 0, .7, .6], [31.7, 0, 0, .5, .4]], WR = [...WL.slice(0, 10).map(r => [...r]), [20.8, .2, 0, .3, .6], [22.4, .2, 0, .3, .4], [23, .5, 0, .5, .5], ...WL.slice(12).map(r => [...r])];
+const GRIP = [[0, .95, .95, .3], [8.4, .9, .9, .4], [9.3, .1, .1, .5], [12.9, .0, .0, .4], [14, .9, .9, .5], [14.7, .1, .1, .4], [15.6, .1, .1, .2], [16, .9, .9, .3], [20, .9, .9, .3], [20.8, .9, .0, .5], [22, .9, .0, .4], [22.8, .0, .9, .5], [24.2, .0, .9, .4], [25, .1, .1, .5], [27, .1, .1, .4], [31.8, .95, .95, .4]];
+
+// no way may begin before the one before it has arrived
+for (const rows of [HEEL_L, HEEL_R, HIPS, PELVIS, CHEST, HEAD, L, R, WL, WR, GRIP]) rows.forEach((r, i) => { const n = r.length - 1; r[n] = min(r[n], r[0] - (i ? rows[i - 1][0] : rows.at(-1)[0] - 32)); });
+const o = [0, 0, 0, 0], mix = (a, b, k) => a + (b - a) * k, arch = (b, at, long) => { const u = (b - at) / long; return u > 0 && u < 1 ? sin(PI * u) : 0; };
+const JUMP = 27.25, BACK = 31.22, LONG = 0.7;
+function open(P, k, b, G) { // the fan, k 0..1: how far it has taken over from the rest of the dance
+  const { turn, level, side } = G, low = 1 - level, at = soft((b - 28.0) / 0.7), beat = arch(b, 29.86, 0.55), sway = 0.02 * sin(PI * (b - 28)); P.spin = turn * k;
+  const wide = 0.20 + 0.22 * low, toe = 0.42 * clamp((level - 0.6) / 0.4) * at, up = 0.13 * max(arch(b, JUMP, LONG), arch(b, BACK, LONG)); // both feet are in the air when they go anywhere
+  for (const [f, s] of [[P.l, 1], [P.r, -1]]) { const t = f === P.l ? T1 : T2; for (let i = 0; i < 5; i++) t[i] = f[i]; plant(f, s * wide + 0.05 * side, 0.10 + 0.05 * s * side * low, s * (0.25 + 0.4 * low), toe + 0.35 * min(1, up * 9), 0); for (let i = 0; i < 5; i++) f[i] = mix(t[i], f[i], k); f[1] += up; }
+  const land = 0.07 * arch(b, 27.95, 0.7); P.x = mix(P.x, 0.05 * side + 0.05 * side * at + sway, k); P.y = mix(P.y, -0.04 - 0.33 * low + 0.05 * level * at - land - 0.05 * beat, k) + up * 0.9; P.z = mix(P.z, 0, k); P.tip = mix(P.tip, 0.04 * low, k); P.turn = mix(P.turn, 0, k); P.lean = mix(P.lean, -0.10 * side * at, k);
+  const c = [mix(0.10, -0.10, at) + 0.08 * beat, 0.10 * side * at, -0.16 * side * at], h = [mix(0.12, -0.10, at) + 0.06 * beat, 0.16 * side * at, 0.16 * side * at]; for (let i = 0; i < 3; i++) { P.chest[i] = mix(P.chest[i], c[i], k); P.head[i] = mix(P.head[i], h[i], k); }
+  const deg = PI / 180, all = abs(side), spread = 14 * low - 6 * level, long = 0.40 + 0.03 * beat, shut = 16 * side; // where an arm points: 0 straight up, plus to its left
+  for (const [H, w, s] of [[P.L, P.wl, 1], [P.R, P.wr, -1]]) { const out = s * side, a = mix(shut, s * (34 + 48 * out + 22 * (1 - all) + spread * (out > -0.3 ? 1 : 0)), at) * deg; H[0] = mix(H[0], s * mix(0.05, 0.17, at) + 0.05 * side + long * sin(a), k); H[1] = mix(H[1], 1.35 + long * cos(a), k); H[2] = mix(H[2], mix(0.24, 0.10, at), k); w[0] = mix(w[0], -0.25 * at, k); w[1] = mix(w[1], 0, k); w[2] = mix(w[2], mix(0.8, -0.5, at), k); }
+  P.grip[0] = mix(P.grip[0], 0, k); P.grip[1] = mix(P.grip[1], 0, k); P.sh[0] = mix(P.sh[0], 0.14 * at, k); P.sh[1] = mix(P.sh[1], 0.14 * at, k);
+}
+const T1 = [0, 0, 0, 0, 0], T2 = [0, 0, 0, 0, 0];
+export function fan(b, P, G = ALONE) {
+  P.own = 1; const boss = soft((b - 16) / 0.4) * (1 - soft((b - 20) / 0.6)), drum = b < 7.8 ? 1 : 1 - soft((b - 7.8) / 0.6), swing = sin(PI * b) * boss; // the knees: in and out, once in two beats: it is heavy
+  foot(P.l, LEFT, HEEL_L, b, -0.50 * swing, 0.30 * abs(swing)); foot(P.r, RIGHT, HEEL_R, b, 0.50 * swing, 0.30 * abs(swing));
+  const d = b - 0.03, still = b > 26.4 || b > 9.4 && b < 10.6 || b > 11.4 && b < 12.8 ? 0.35 : 1, one = (0.5 + 0.5 * cos(TAU * d)) ** 1.3, two = 0.5 + 0.5 * cos(PI * d), dip = 0.35 * one + 0.65 * two, home = b > 24.2 && b < 27.3 ? soft((b - 24.2) / 1.6) : 0; // the great bounce goes once in two beats, a small one on every beat
+  track(HIPS, b, o); P.x = o[0]; P.y = -0.13 + 0.07 * home + o[1] - 0.09 * dip * still; P.z = o[2]; track(PELVIS, b, o); P.tip = o[0]; P.turn = o[1]; P.lean = o[2];
+  track(CHEST, b, o); P.chest[0] = o[0] + 0.05 * dip * still; P.chest[1] = o[1]; P.chest[2] = o[2]; track(HEAD, b, o); P.head[0] = o[0] + 0.07 * (0.5 + 0.5 * cos(TAU * (d - 0.12))) * still - 0.05 - 0.13 * dip * still; P.head[1] = o[1]; P.head[2] = o[2];
+  hand(P.L, P.wl, L, WL, b, 1); hand(P.R, P.wr, R, WR, b, -1); track(GRIP, b, o); P.grip[0] = o[0]; P.grip[1] = o[1];
+  const own = soft((b - 20.7) / 0.4) * (1 - soft((b - 22.2) / 0.4)), you = soft((b - 22.7) / 0.4) * (1 - soft((b - 24) / 0.4)), wave = sin(1.5 * TAU * b); P.wr[0] += 0.45 * wave * own; P.R[2] += 0.035 * wave * own; P.wl[0] += 0.45 * wave * you; P.L[0] += 0.035 * wave * you; // a hand as a fan
+  const roll = sin(PI * b); P.sh[0] = 0.10 * boss * (0.5 + 0.5 * roll) + 0.05 * drum * max(0, P.L[1] - 1.2); P.sh[1] = 0.10 * boss * (0.5 - 0.5 * roll) + 0.05 * drum * max(0, P.R[1] - 1.2); P.sh[2] = -0.12 * boss + 0.10 * boss * roll; P.sh[3] = -0.12 * boss - 0.10 * boss * roll; P.L[0] += 0.03 * boss * roll; P.R[0] += 0.03 * boss * roll;
+  const k = soft((b - JUMP) / LONG) * (1 - soft((b - BACK) / LONG)); if (b > JUMP) open(P, k, b, G);
+}
+export const faceOf = b => (b >= 4 && b < 4.6 || b >= 27.2 && b < 28 ? 'wow' : b >= 20.9 && b < 22.3 ? 'shut' : b >= 28 && b < 31.4 || b >= 22.8 && b < 24.4 || b >= 15 && b < 16 ? 'happy' : 'smile');
+const EYES = [[0, 0, -1, .3], [4.5, 0, 0, .3], [5, 1.2, -1, .3], [6.5, 1.5, -.8, .3], [7, -1.5, -.8, .3], [8.4, 0, 0, .3], [10, 2.4, .1, .6], [11.2, 2.4, .1, .3], [12, -2.4, .1, .6], [13.2, -2.4, .1, .3], [14, 0, 0, .4], [17, 2, 0, .3], [18.5, 2, 0, .3], [19, -2, 0, .3], [20.4, 0, 0, .3], [22.6, 0, 0, .3], [23, 2.4, 0, .3], [24.4, 2, 0, .3], [25, 0, -1, .4], [27.9, 0, 0, .4], [31.6, 0, 0, .3]], eye = [0, 0, 0, 0];
+export const gazeOf = b => track(EYES, b, eye);
