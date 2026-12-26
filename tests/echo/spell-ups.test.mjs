@@ -31,13 +31,13 @@ test('Mirror Self and Swift Cuts can be improved too', () => {
   const h = hero(); for (const id of [53, 55]) assert.equal(judge(h, { [id + 'c']: topUp(id, 'c'), [id + 'f']: 3 }), '', id);
   assert.deepEqual(elementsOf(55), []); assert.equal(elementsOf(53).length, 2); assert.equal(judge(h, { '55e': 1 }), 'bad');
 });
-test('everybody keeps an own tree, own sets and own spells for every weapon; a point in a spell of somebody else comes back', () => {
+test('everybody keeps an own tree, own sets and own spells for every weapon; somebody new begins with what you had, and may use all of it', () => {
   const h = hero({ skills: [38, 39, 8, 16], tree: { 38: 2, '38c': 1, '16f': 2, hand: 1 } }); h.kits = { staff: [39, 38, 1, 8] };
   changeHero(h, { who: 'xin' }); assert.deepEqual(h.tree, { 38: 2, '38c': 1, '16f': 2, hand: 1 }); const was = JSON.stringify([h.skills, h.sets, h.kits, h.tree]), cost = costOf(h);
-  changeHero(h, { who: 'bo' }); assert.deepEqual(h.tree, { '16f': 2, hand: 1 }); assert.ok(costOf(h) < cost); assert.ok([h.skills, ...h.sets, ...Object.values(h.kits)].flat().every(id => unlocked(h, id)));
-  assert.throws(() => changeHero(h, { tree: { '38c': 1 } })); assert.throws(() => changeHero(h, { kit: 'staff', skills: [39, 1, 16, 23] })); assert.throws(() => changeHero(h, { skills: [38, 1, 16, 23] }));
-  changeHero(h, { tree: { '50f': 1 } }); changeHero(h, { who: 'xin' }); assert.equal(JSON.stringify([h.skills, h.sets, h.kits, h.tree]), was, 'as you left it');
-  changeHero(h, { who: 'bo' }); assert.deepEqual(h.tree, { '50f': 1 });
+  changeHero(h, { who: 'bo' }); assert.deepEqual(h.tree, { 38: 2, '38c': 1, '16f': 2, hand: 1 }); assert.equal(costOf(h), cost); assert.ok([h.skills, ...h.sets, ...Object.values(h.kits)].flat().every(id => unlocked(h, id)));
+  changeHero(h, { tree: { '38c': 1, '50f': 1 } }); changeHero(h, { kit: 'staff', skills: [39, 1, 16, 23] }); changeHero(h, { skills: [38, 1, 16, 23] }); const his = JSON.stringify([h.skills, h.tree]);
+  changeHero(h, { who: 'xin' }); assert.equal(JSON.stringify([h.skills, h.sets, h.kits, h.tree]), was, 'as you left it');
+  changeHero(h, { who: 'bo' }); assert.equal(JSON.stringify([h.skills, h.tree]), his);
 });
 test('whoever you are and whatever you hold: three spells you may use, one ultimate at most, and the wok needs no shield', () => {
   for (const who of [...Object.keys(PERSONS), 'own']) for (const kind of ['sword', 'greatsword', 'dual', 'katana', 'spear', 'staff', 'bow', 'hammer', 'gauntlets', 'book']) for (const level of [1, 5, 12, 30, 60]) for (const set of [[37, 40, 8, 47], [15, 38, 42, 50], [29, 52, 41, 21], [1, 38, 23, 16]]) {

@@ -16,12 +16,12 @@ const world = (skills, { rank = 1, at = [[0, 2.4]], make = createCombat, stats =
 const play = (F, n, input = () => ({}), each = () => {}) => { const all = []; for (let i = 0; i < n; i++) { F.step(input(i)); all.push(...F.events); each(F, i, F.events); } return all; };
 const two = (id, o) => { const F = world([55, id], o); return [F, i => ({ skill: i === 0 ? 55 : i === 90 ? id : 0 })]; };
 
-test('one copy, about 12 to 18 seconds, never a second one, and it is gone when its time is over or the fight ends', () => {
+test('one copy, about 17 to 26 seconds, never a second one, and it is gone when its time is over or the fight ends', () => {
   for (const rank of [1, 2, 3, 4]) {
-    const F = world([55], { rank }); const at = []; let there = false; play(F, 2600, () => ({ skill: 55 }), (F, i, ev) => { const before = there; there = !!F.hero.mirror && !F.hero.mirror.gone; F.hero.charge[55] = 99; for (const e of ev) if (e.type === 'spell' && e.skill === 55 && e.stage === 'start') { assert.ok(!before, 'a second one beside it'); at.push(i); } });
+    const F = world([55], { rank }); const at = []; let there = false; play(F, 3600, () => ({ skill: 55 }), (F, i, ev) => { const before = there; there = !!F.hero.mirror && !F.hero.mirror.gone; F.hero.charge[55] = 99; for (const e of ev) if (e.type === 'spell' && e.skill === 55 && e.stage === 'start') { assert.ok(!before, 'a second one beside it'); at.push(i); } });
     assert.ok(at.length >= 2); for (let k = 1; k < at.length; k++) assert.ok(at[k] - at[k - 1] >= S.lasts[rank - 1], 'only after the first is gone');
   }
-  const F = world([55]); let long = 0; play(F, 1000, i => ({ skill: i ? 0 : 55 }), F => { long += !!F.hero.mirror && !F.hero.mirror.gone; }); assert.ok(long / 60 >= 11.5 && long / 60 <= 12.6, long / 60 + ' s'); assert.equal(F.hero.mirror, null);
+  const F = world([55]); let long = 0; play(F, 1400, i => ({ skill: i ? 0 : 55 }), F => { long += !!F.hero.mirror && !F.hero.mirror.gone; }); assert.ok(long / 60 >= 16.5 && long / 60 <= 17.6, long / 60 + ' s'); assert.equal(F.hero.mirror, null);
   const G = world([55], { hp: 40 }); play(G, 600, i => ({ skill: i ? 0 : 55 })); assert.equal(G.result, 'win'); const at = JSON.stringify(G.hero.mirror?.p); play(G, 30); assert.equal(JSON.stringify(G.hero.mirror?.p), at, 'it stops with the fight');
   const T = world([55]); T.hero.charge[55] = 99; const more = play(T, 300, i => ({ skill: i === 0 || i === 120 || i === 200 ? 55 : 0 })); assert.equal(more.filter(e => e.type === 'cast' && e.skill === 55).length, 1);
 });
@@ -61,12 +61,12 @@ test('do you strike, then it strikes with you: the same blow, at once after your
 
 test('no animal looks at it or hits it, and what would multiply does not', () => {
   const F = world([55]); for (const e of F.enemies) e.rest = .5; let hurt = 0; play(F, 700, i => ({ skill: i ? 0 : 55 }), (F, i, ev) => { for (const e of ev) if (e.type !== 'mirror' && !(e.type === 'spell' && e.skill === 55) && F.hero.mirror && e.to === F.hero.mirror.p) hurt++; assert.ok(!F.enemies.includes(F.hero.mirror?.p) && F.enemies.every(e => !F.hero.mirror || e.target !== F.hero.mirror.p)); }); assert.equal(hurt, 0);
-  for (const id of [16, 42, 45]) { const F = world([55, id], { rank: 4 }); let most = 0; play(F, 1500, i => ({ skill: i ? (i % 70 === 0 ? id : 0) : 55, attack: i % 24 === 0 }), F => { most = Math.max(most, F.aids.length + (F.hero.mirror?.aids.length || 0)); F.hero.charge[id] = 99; });
+  for (const id of [16, 42, 45]) { const F = world([55, id], { rank: 4 }); let most = 0; play(F, 2100, i => ({ skill: i ? (i % 70 === 0 ? id : 0) : 55, attack: i % 24 === 0 }), F => { most = Math.max(most, F.aids.length + (F.hero.mirror?.aids.length || 0)); F.hero.charge[id] = 99; });
     assert.ok(most <= 8, id + ' helpers ' + most); assert.equal(F.hero.mirror, null); }
 });
 
 test('its light: however fast you cast it is never worth more than about one and a half other ultimates on one body', () => {
-  for (const rank of [1, 4]) for (const id of [38, 43, 16, 41]) { const F = world([55, id], { rank }); const all = play(F, 1300, i => ({ skill: i ? id : 55 }), F => { F.hero.charge[id] = 99; }); const sum = all.filter(e => e.type === 'hit' && e.mirror).reduce((n, e) => n + e.amount, 0); assert.ok(sum <= S.light[rank - 1] + 95, `${id} rank ${rank}: ${sum}`); }
+  for (const rank of [1, 4]) for (const id of [38, 43, 16, 41]) { const F = world([55, id], { rank }); const all = play(F, 1800, i => ({ skill: i ? id : 55 }), F => { F.hero.charge[id] = 99; }); const sum = all.filter(e => e.type === 'hit' && e.mirror).reduce((n, e) => n + e.amount, 0); assert.ok(sum <= S.light[rank - 1] + 95, `${id} rank ${rank}: ${sum}`); }
 });
 
 test('it finds a free place: never inside you, in a wall or over the edge, also when it steps out', () => {

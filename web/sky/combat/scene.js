@@ -4,6 +4,7 @@
 import { classOf } from '../echo/rules/spells.js';
 import { SKILLS } from './rt_skills.js';
 import { skillArt } from './glyph.js';
+import { hueOf } from './own_colour.js';
 
 export const LONG = 1.6, AGAIN = 1.2, IN = .16, OUT = .22; // seconds: the first time, later, how fast the lens gets there and back
 const smooth = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
@@ -25,9 +26,9 @@ export function createScene({ root, zh = false, memory = null, camera, free = ()
   root.addEventListener('pointerdown', press, true); win?.addEventListener('keydown', press, true);
   return {
     get on() { return !!now; }, get part() { return now ? smooth(now.t / (now.long * .72)) : 0; }, skip, end,
-    begin(id, beside = null) { // beside: a place next to you that has to be in the picture as well (55, the mirror)
+    begin(id, beside = null, who = null) { // beside: a place next to you that has to be in the picture as well (55, the mirror)
       const s = SKILLS[id]; if (!s || !camera) return; const k = known(id); now = { id, t: 0, long: k ? AGAIN : LONG, known: k, beside };
-      box.dataset.element = s.element; box.firstChild.innerHTML = skillArt(s); box.lastChild.textContent = zh ? s.zh : s.name; aside = giant() ? [] : bodies().filter(o => o?.visible); side = giant() ? beside ? 2.45 : 1.45 : 0; for (const o of aside) o.visible = false; root.classList.add('rt-casting'); box.classList.add('on');
+      box.dataset.element = s.element; const glow = hueOf(who, id); if (glow) box.style.setProperty('--glow', glow); else box.style.removeProperty('--glow'); box.firstChild.innerHTML = skillArt(s, who); box.lastChild.textContent = zh ? s.zh : s.name; aside = giant() ? [] : bodies().filter(o => o?.visible); side = giant() ? beside ? 2.45 : 1.45 : 0; for (const o of aside) o.visible = false; root.classList.add('rt-casting'); box.classList.add('on');
     },
     step(dt) { if (now && (now.t += dt) >= now.long) end(); },
     // After the lens of the fight has its place: in front of you, a little below your eyes, slowly coming nearer.
