@@ -87,7 +87,7 @@ for (const who of Object.keys(PEOPLE)) {
       if (family !== 'gauntlets') assert.ok(items.length, family);
       for (const m of items) { const d = outside(m, m.parent === chest); assert.ok(d > -.012, `${family} ${m.name} ${m.parent.name} speed ${vz}: ${d}`); }
       if (family === 'dual') { assert.equal(named(c, 'dual').length, 2); assert.equal(named(c, 'shield').length, 0); }
-      else if (family !== 'gauntlets') { const [m] = named(c, 'shield'); assert.equal(m.parent, c.bones.upperarm_l); assert.ok(axis(m, 0, 0, 1).x > .7, 'looks sideways: ' + axis(m, 0, 0, 1).x); assert.ok(outside(m) > -.012, 'shield ' + outside(m)); }
+      else if (family !== 'gauntlets') { const [m] = named(c, 'shield'); assert.equal(m.parent, chest, 'on the back, not on the arm (the owner, 25-12)'); assert.ok(axis(m, 0, 0, 1).z < -.7, 'looks backwards: ' + axis(m, 0, 0, 1).z); assert.ok(axis(m, 0, 1, 0).y > .75 && Math.abs(axis(m, 0, 1, 0).x) < .15, 'upright'); assert.ok(outside(m, true) > -.012, 'shield ' + outside(m, true)); }
       s.gear.dispose();
     }
   });
