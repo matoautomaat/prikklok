@@ -56,10 +56,10 @@ export const GIANTS = {
     [[0, 5, '', 'claw30 20 back28', 52], [0, 5.5, 'H', 'nip30 22 sweep!', 62], [4, 14, 'C', 'dash32 26 horns!', 60], [2, 8, 'L', 'nip30 20 flare!84', 60]],
     [[0, 5, '', 'claw28 18 back26 24 claw28', 52], [0, 8, 'H', 'sweep! 30 horns!', 70], [4, 14, 'C', 'pounce30 22 horns!', 60], [2, 14, 'S', 'lob28 24 flames!', 62], [2, 12, 'L', 'over! 26 sweep!', 66], [0, 8, 'H', 'puff30 24 furnace!', 80]],
     [[0, 5, '', 'claw26 16 back26 30 thump28', 54], [4, 14, 'C', 'dash28 24 horns! 32 flare!', 78], [0, 8, 'H', 'quake! 30 sweep!', 70], [2, 14, 'L', 'over! 28 quake!', 70], [2, 14, 'S', 'leap! 26 leap!', 66]]),
-  krakel: g(3.6, 2,
+  krakel: g(3.6, 2, // MOUNTAIN: act 1 teaches the dry curve; act 2 rains, and the rows change over; act 3 hunts, and its body goes round (rt_mountain.js)
     [[0, 5.4, '', 'back30 22 claw30', 56], [0, 6, 'H', 'nip30 24 sweep!', 66], [2, 9, 'C', 'ripple32 28 tremor!', 60], [0, 5, 'L', 'back30 22 quake!92', 66]],
-    [[3, 14, 'C', 'dash32 24 claw30', 58], [2, 14, 'S', 'lob30 24 lob28 28 hail!', 66], [0, 6, 'H', 'back30 22 rush!', 66], [2, 12, 'L', 'spit30 26 poison!', 60]],
-    [[0, 6, '', 'back28 20 claw28 34 back28', 58], [0, 7, 'H', 'nip28 24 scythe!', 66], [0, 6, 'L', 'thump30 24 crush!96', 66], [2, 14, 'S', 'lob30 26 hail!', 66]]),
+    [[0, 14, 'S', 'rows! 30 back26 18 claw26', 72], [2, 14, 'S', 'lob30 24 hail!', 66], [0, 6, 'H', 'claw28 18 back26 18 claw26 28 scythe!', 72], [2, 12, 'L', 'spit30 26 poison! 30 tremor!', 72], [3, 14, 'C', 'rush! 28 quake!', 70]],
+    [[0, 9, 'H', 'reel! 28 back26 18 claw26', 74], [0, 6, 'H', 'claw26 16 back24 16 claw24 26 scythe!', 78], [2, 14, 'C', 'rush! 24 scythe! 28 quake!', 78], [0, 14, 'S', 'rows! 28 dash26 18 claw24 18 back24', 76], [0, 6, 'L', 'back26 18 claw26 18 back24 28 crush!', 76]]),
   diepbek: g(3.8, 2.2,
     [[0, 5.4, '', 'nip30 22 back28', 54], [0, 6, 'H', 'nip30 24 lashes!', 60], [2, 9, 'C', 'puff32 24 tide!', 60], [3, 14, 'S', 'spit30 22 spit28', 50]],
     [[3, 14, 'S', 'spit30 22 spit28 30 dart!', 60], [2, 12, 'L', 'nip30 24 flood!', 62], [3, 12, 'C', 'dash32 24 rush!', 64], [0, 5.4, '', 'nip28 18 nip28 28 back28', 56]],
@@ -72,10 +72,10 @@ export const GIANTS = {
     [[0, 6, '', 'claw30 22 back28', 54], [0, 6.5, 'H', 'claw30 24 scythe!', 66], [3, 14, 'S', 'line32 26 ray!', 58], [0, 5, 'L', 'shove32 24 quake!88', 64]],
     [[3, 14, 'S', 'spit30 24 lance!', 60], [0, 6, 'L', 'claw30 24 void!88', 74], [0, 6, 'H', 'back30 24 crush!', 66], [3, 12, 'C', 'dash32 24 claw30', 56]],
     [[3, 14, 'S', 'line30 24 line28 28 ray!', 60], [0, 6.5, 'H', 'claw28 20 back28 28 scythe!', 70], [3, 14, 'L', 'lob30 26 orbit!', 66], [0, 6, '', 'shove30 26 void!', 74]]),
-  plough: g(3.8, 2.3, // MAPLE PLOUGH: far it runs, close it cuts and stamps; from half its life on two lines, one after the other
-    [[3, 20, 'C', 'furrow!', 64], [0, 5, 'H', 'gash!', 60], [0, 4.8, '', 'nip32 28 rootstomp!', 66]],
-    [[3, 20, 'C', 'furrow! 26 furrow!', 74], [0, 5, 'H', 'gash! 30 gash!', 66], [0, 5, 'L', 'nip30 26 rootstomp!', 66]],
-    [[2, 20, 'C', 'furrow! 24 furrow!', 72], [0, 5, 'L', 'rootstomp! 34 gash!', 72], [0, 6, 'H', 'gash! 30 furrow!', 74]]),
+  plough: g(3.8, 2.3, // MAPLE PLOUGH: far it runs, close it cuts and stamps; from act 2 on every blow brings the next one with it (HARDER)
+    [[3, 20, 'C', 'furrow!', 62], [0, 5, 'H', 'gash! 32 gash!', 62], [0, 4.8, '', 'nip32 28 rootstomp!', 64], [2, 14, 'L', 'furrow! 34 rootstomp!', 72]],
+    [[3, 20, 'C', 'furrow! 26 furrow! 30 gash!', 74], [0, 5, 'H', 'gash! 28 gash! 32 rootstomp!', 68], [0, 6, 'L', 'nip30 24 rootstomp! 32 furrow!', 70], [0, 12, 'S', 'acre! 34 gash!', 74]], // AUTUMN
+    [[0, 13, 'S', 'acre! 30 gash! 28 rootstomp!', 78], [2, 20, 'C', 'furrow! 24 furrow! 24 furrow!', 74], [0, 5, 'L', 'rootstomp! 30 gash! 28 gash!', 70], [0, 6, 'H', 'gash! 28 furrow! 28 rootstomp!', 74]]),
   empress: g(4.2, 2.6, // THE EMPRESS: always in this order (rt_empress.js choose); act 2 has the ring and the hands, act 3 all of it in pairs
     [[2, 14, 'S', 'venom!', 66], [0, 6.6, 'H', 'shears!', 66], [0, 11, 'L', 'legs!', 70], [0, 18, 'C', 'burrow!', 88]],
     [[2, 14, 'S', 'venom!', 62], [0, 12, 'L', 'coil!', 74], [0, 6.6, 'H', 'shears!', 62], [0, 18, 'S', 'brood!', 40], [0, 18, 'C', 'burrow!', 86], [1, 9, 'H', 'clasp!', 72], [0, 11, 'L', 'legs!', 66]],
@@ -84,10 +84,10 @@ export const GIANTS = {
     [[0, 18, 'S', 'beads!', 70], [0, 6, 'H', 'tongue!', 62], [3.5, 16, 'C', 'pondfall!', 66]],
     [[0, 18, 'S', 'beads! 104 pondfall!', 72], [0, 6, 'H', 'tongue! 34 tongue!', 66], [0, 16, 'C', 'pondfall! 40 tongue!', 66], [0, 5, '', 'thump32 28 tongue!', 60]],
     [[0, 18, 'S', 'beads! 104 tongue!', 72], [0, 16, 'C', 'pondfall! 46 pondfall!', 76], [0, 18, 'H', 'tongue! 40 beads!', 70]]),
-  bellhart: g(4.2, 2.6, // BELLHART: close it sweeps, far it runs, in between the hoof; at the end always run and then hoof
-    [[0, 6.4, 'H', 'antlers!', 62], [0, 5.4, '', 'nip32 26 antlers!', 66], [5.5, 18, 'C', 'gore!', 70], [0, 8, 'L', 'nip32 28 stomp!', 66]],
-    [[0, 7, 'H', 'antlers! 30 stomp!', 74], [5.5, 18, 'C', 'gore! 34 antlers!', 74], [0, 9, 'L', 'stomp! 40 stomp!', 78], [0, 5.4, '', 'nip30 24 antlers!', 64]],
-    [[0, 18, 'C', 'gore! 34 stomp!', 84], [0, 6, 'H', 'antlers! 30 stomp!', 80], [7, 18, 'C', 'gore! 38 stomp! 44 antlers!', 92]]),
+  bellhart: g(4.2, 2.6, // BELLHART: close it sweeps, far it runs, in between the hoof; from act 2 on always two or three behind each other (HARDER)
+    [[0, 6.4, 'H', 'antlers! 34 antlers!', 66], [0, 5.4, '', 'nip32 26 antlers!', 62], [5.5, 18, 'C', 'gore!', 66], [0, 8, 'L', 'nip32 28 stomp!', 64]],
+    [[0, 7, 'H', 'antlers! 30 antlers! 32 stomp!', 76], [0, 18, 'C', 'gore! 32 antlers! 30 stomp!', 76], [0, 9, 'L', 'stomp! 40 stomp! 44 gore!', 80], [0, 5.4, '', 'nip30 24 antlers! 30 antlers!', 66], [0, 11, 'S', 'peal! 34 antlers!', 78]], // AUTUMN
+    [[0, 12, 'S', 'peal! 34 antlers! 32 stomp!', 82], [0, 18, 'C', 'gore! 34 stomp! 44 antlers!', 84], [0, 6, 'H', 'antlers! 28 antlers! 30 stomp!', 78], [7, 18, 'C', 'gore! 38 stomp! 44 antlers! 30 antlers!', 90], [0, 11, 'S', 'stomp! 44 peal!', 80]]),
   skerrok: g(4, 2.1, // SKERROK: close it bites or drops, far it slides or swings; out and then in again is its dance
     [[0, 6, 'H', 'maw!', 66], [0, 5.4, '', 'nip32 26 maw!', 68], [4.5, 12, 'S', 'lash!', 70], [7, 20, 'C', 'slide!', 76], [0, 5, 'L', 'nip32 28 flop!', 68]],
     [[0, 5.5, 'H', 'flop! 40 lash!', 80], [6, 20, 'C', 'slide! 36 maw!', 80], [0, 6, '', 'nip30 24 maw!', 66], [4, 12, 'S', 'lob30 26 lash!', 72]],
@@ -97,13 +97,13 @@ export const GIANTS = {
 // What it does in between stands in rt_habits.js (PHASES).
 const STYLE = {
   nian: [{ keep: 5, gait: 2.4, wait: [56, 88] }, { keep: 6.4, gait: 2.7 }, { keep: 3.2, gait: 3.3, wait: [24, 44] }],
-  krakel: [{ keep: 3.8, gait: 2.6 }, { keep: 5, gait: .5, wait: [40, 70] }, { keep: 3.2, gait: 3.2, wait: [36, 60] }],
+  krakel: [{ keep: 3.8, gait: 2.6, wait: [44, 68] }, { keep: 5, gait: .5, wait: [26, 42] }, { keep: 3.4, gait: 3.3, wait: [14, 26] }],
   diepbek: [{ keep: 4.8, gait: 1.2, wait: [60, 92] }, { keep: 7, gait: 2.6 }, { keep: 5.6, gait: 2.8, wait: [36, 60] }],
   donderwiek: [{ keep: 6.6, gait: 3.8 }, { keep: 6, gait: 1, wait: [40, 70] }, { keep: 4.4, gait: 3.6, wait: [36, 56] }],
-  plough: [{ keep: 4.6, gait: 2.3, wait: [54, 84] }, { keep: 5.2, gait: 2.6, wait: [46, 72] }, { keep: 4.4, gait: 3, wait: [38, 60] }], // MAPLE PLOUGH
-  empress: [{ keep: 4.4, gait: 2.4, wait: [50, 74] }, { keep: 5, gait: 2.8, wait: [38, 58] }, { keep: 4.4, gait: 3.2, wait: [28, 46] }], // THE EMPRESS
+  plough: [{ keep: 4.6, gait: 2.4, wait: [46, 70] }, { keep: 5.2, gait: 2.8, wait: [28, 46] }, { keep: 4.4, gait: 3.3, wait: [18, 34] }], // MAPLE PLOUGH
+  empress: [{ keep: 4.4, gait: 2.5, wait: [40, 60] }, { keep: 5, gait: 2.9, wait: [28, 44] }, { keep: 4.4, gait: 3.3, wait: [18, 34] }], // THE EMPRESS
   croaker: [{ keep: 5.2, gait: 1.7, wait: [56, 86] }, { keep: 5.6, gait: 2, wait: [48, 76] }, { keep: 5, gait: 2.3, wait: [42, 66] }], // PEARL CROAKER
-  bellhart: [{ keep: 4.6, gait: 2.6, wait: [54, 84] }, { keep: 5.4, gait: 2.8, wait: [46, 74] }, { keep: 6, gait: 3.2, wait: [40, 62] }], // BELLHART
+  bellhart: [{ keep: 4.6, gait: 2.7, wait: [46, 70] }, { keep: 5.4, gait: 3, wait: [28, 46] }, { keep: 6, gait: 3.4, wait: [18, 34] }], // BELLHART
   skerrok: [{ keep: 4.4, gait: 2.1, wait: [56, 88] }, { keep: 4.8, gait: 2.4, wait: [48, 78] }, { keep: 5, gait: 2.8, wait: [40, 64] }], // SKERROK
   holle: [{ keep: 3.4, gait: 1.8, wait: [56, 88] }, { keep: 5.4, gait: 2.8 }, { keep: 3.4, gait: 2.2, wait: [40, 66] }],
 };

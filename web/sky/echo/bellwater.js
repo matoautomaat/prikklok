@@ -9,6 +9,8 @@ import { createThroat } from './beasts/croaker_throat.js';
 import { createBristles } from './beasts/plough_bristles.js';
 import { createWild } from './bellwater/wilds.js';
 import { createFolk } from './folk.js';
+import { TALES_ON } from './habitat/ground.js';
+import { clueOf } from './rules/tales.js'; // the second time you ask, they let something slip
 const { PI, sin, cos, hypot, atan2, min, max, abs, random } = Math, ID = 'bellhart', GONE = 75, CREW = [[-4.6, 47.2, -2.2], [-8.6, 47.4, 2.2]]; // GONE: seconds until it stands at its water again
 export function createBellwater(X) {
   const { C, w, p, ui, t, save, store } = X, me = X.me, g = C.guards[0], told = k => !!save.told('bw.' + k), tell = k => save.tell('bw.' + k), crowd = () => X.crowd?.() || X.beasts || null, clock = () => performance.now() / 1000;
@@ -60,10 +62,11 @@ export function createBellwater(X) {
     const d = hypot(me.x - GROVE.x, me.z - GROVE.z); if (d < 15 && birds < T) { birds = T + 90; L.fly(); play('wings', { vol: .3 }); }
     if (d > 15 && d < 30 && me.x < 32 && me.x > 12 && !told('grove')) { tell('grove'); ui.say(t('bw.grove'), { icon: 'paw', ms: 3000 }); }
   }
+  let asked = 0;
   function offers() {
     near = null; if (busy() || !p.ground) return; const [cx, cz] = LIFT.chime, d = hypot(me.x - cx, me.z - cz);
     if (d < 2.6 && abs(me.y - BELLS) < 1.5) { near = { id: 'chime', d, x: cx, z: cz, icon: 'bell', label: t('bw.ring'), name: t('bw.chime'), use() { play('bigbell', { vol: .4, pitch: 2 }); X.fx?.burst?.('sparkle', cx, BELLS + 2, cz); if (!C.risen) { C.risen = true; tell('lift'); X.fx?.burst?.('glow', LIFT.x, 1, LIFT.z); ui.say(t('bw.lift'), { icon: 'breeze', ms: 4200 }); } } }; return; }
-    for (const c of crew) { const e = hypot(me.x - c.x, me.z - c.z); if (e < 2.6 && (!near || e < near.d)) near = { id: 'crew', d: e, x: c.x, z: c.z, icon: 'person', label: t('bw.talk'), name: t('bw.crewname'), use() { c.a.play?.('wave', { once: true }); ui.say(t(c === crew[0] ? 'bw.crew' : 'bw.crew2'), { icon: 'person', ms: 3600 }); } }; }
+    for (const c of crew) { const e = hypot(me.x - c.x, me.z - c.z); if (e < 2.6 && (!near || e < near.d)) near = { id: 'crew', d: e, x: c.x, z: c.z, icon: 'person', label: t('bw.talk'), name: t('bw.crewname'), use() { c.a.play?.('wave', { once: true }); const l = TALES_ON ? clueOf('bellwater', store?.state.tales) : [], n = asked++; ui.say(l.length && n % 2 ? t.of(l[(n >> 1) % l.length]) : t(c === crew[0] ? 'bw.crew' : 'bw.crew2'), { icon: 'person', ms: 3600 }); } }; }
   }
   return {
     lair: LAIR, L, get stag() { return S; }, get toad() { return toad.body; }, get boar() { return boar.body; }, get near() { return near; }, get busy() { return false; }, get view() { return null; }, first: () => ready, where: k => (k === 'bells' ? { ...g.stand } : C.start),

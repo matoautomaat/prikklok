@@ -398,7 +398,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
     if (F) impact.look();
     spells.draw(F, dt, events, { low, reduced, weapon: m || null, stats: options.stats, glow }); if (F || drop.active || dying) look.finish(); /* after the spells: they draw with it too */ glow.k = glow.k > .03 ? glow.k * Math.exp(-dt * 11) : 0; voices.update(F, dt, events, !dt); // SPELLS-1
   }
-  return { pose, frame, impact, giants, warm: k => { spells.warm(); return knock.warm(k); }, /* SCREEN */ waiting: () => ink.waiting(w.look) || look.waiting(w.look) || spells.waiting(w.look) || marks.waiting(w.look), fading: e => wicks?.mine(e) ? !wicks.busy(e) : e.hp <= 0 && !giants.is(e) && impact.over(e), drop: drop.show, sound: e => music.cue(e), // GROW
+  return { pose, frame, impact, giants, mine: spells.mine, warm: k => { spells.warm(); return knock.warm(k); }, /* SCREEN */ waiting: () => ink.waiting(w.look) || look.waiting(w.look) || spells.waiting(w.look) || marks.waiting(w.look), fading: e => wicks?.mine(e) ? !wicks.busy(e) : e.hp <= 0 && !giants.is(e) && impact.over(e), drop: drop.show, sound: e => music.cue(e), // GROW
    
     keep: impact.deaths.keep, get lasting() { return impact.deaths.left; }, // DEATHS: a body that is still dying stays until it is done; seconds still to go
     dispose() {

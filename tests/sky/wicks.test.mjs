@@ -50,3 +50,13 @@ test('every door has a word, and every card a picture of the game', async () => 
   for (const k of ['sword', 'coat', 'skull', 'drop', 'book', 'flame', 'bell', 'down']) assert.equal(WORDS['wk.door.' + k].length, 2);
   for (const c of [...Object.keys(CAST).map(id => ({ kind: 'spell', id: +id })), ...Object.keys(GIFTS).map(id => ({ kind: 'gift', id })), ...Object.entries(TABLE).flatMap(([kind, l]) => Object.keys(l).map(id => ({ kind, id, q: 1 })))]) assert.match(artOf(c), /^<svg/, c.id);
 });
+test('new demons come from their own stage on; the second boss is Pale Vesper, the fifth Old Knell again', () => {
+  const FROM = { wickwarden: 2, wicktwin: 3, wickkite: 3 }, first = {}, boss = {};
+  for (let seed = 1; seed < 60; seed++) for (let stage = 1; stage < 6; stage++) for (let hall = 1; hall < 5; hall++) { const H = hallOf({ ...newRun(seed), stage, hall }); if (H.boss) boss[stage] = H.boss.id; for (const w of H.waves) for (const [id] of w.kinds) if (FROM[id]) first[id] = Math.min(first[id] || 9, stage); }
+  assert.deepEqual(first, FROM); assert.deepEqual(boss, { 1: 'knell', 2: 'vesper', 3: 'ozmarel', 4: 'vhorrak', 5: 'knell' });
+});
+test('beside a long wall the lens keeps off it; and it turns to the doors once, never against your finger', async () => {
+  const { place, createTurn } = await import('../../web/sky/echo/wicks/lens.js'), at = { x: 0, z: 0 }, you = { x: 11.4, y: 0, z: -2 }, o = place({ x: 11.4, y: 5, z: 6 }, at, 12, you); assert.ok(o.x < 9.9);
+  const T = createTurn(); let yaw = 0, last = 0; T.begin(); for (let i = 0; i < 240; i++) { const d = -T.step(1 / 60, yaw, 2, 0) * .0046; assert.ok(Math.abs(d - last) < .03, 'soft'); last = d; yaw += d; } assert.ok(Math.abs(yaw - 2) < .15); assert.equal(T.on, false); assert.equal(T.step(1 / 60, 0, 2, 0), 0);
+  T.begin(); assert.equal(T.step(1 / 60, 0, .3, 0), 0, 'they are in the picture'); T.begin(); T.step(1 / 60, 0, 2, 0); assert.equal(T.step(1 / 60, 0, 2, 5), 0); assert.equal(T.on, false);
+});

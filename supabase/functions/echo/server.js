@@ -2,6 +2,7 @@
 // index.ts puts this behind a web address; tests/echo/server.test.mjs runs it on a Postgres of its own.
 import { createCore, ALL_REFUSALS } from './rules/core.js';
 import { makeDb } from './db.js';
+import './rules/tale_foes.js'; import './rules/tales.js'; // core.js asks for it when it is needed; named here so that it always goes along
 
 export const MAX_BODY = 24000; // entire request, including the token and any combat recording
 const dice = () => crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296;
@@ -28,6 +29,9 @@ export async function togetherToday({ secret, name, now, staff = null }) {
 export const OPEN_GIANTS = ['nian', 'krakel', 'diepbek', 'donderwiek', 'holle', 'bellhart', 'skerrok', 'croaker', 'plough', 'empress'];
 export const verifiedHunts = async () => ({ ...(await import('./sky/combat/profile_server.js')).serverEngine, bosses: OPEN_GIANTS });
 /** @param {{sql: import('npm:postgres@3.4.5').Sql, roll?: typeof dice, secret?: string, realtime?: typeof verifiedHunts | null}} options */
+// Who may open every spell to try it out (the switch in the settings): a mark that cannot be turned back into a staff number.
+export const TESTERS = ['2363b1fc6023f7745d99677efad87a355c3c008f2d204c032f665187390a5498'];
+export const isTester = async staff => TESTERS.includes([...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('sky-tester/' + staff)))].map(b => b.toString(16).padStart(2, '0')).join(''));
 export function makeEcho({ sql, roll = dice, secret = '', realtime = verifiedHunts }) {
   const core = createCore(makeDb(sql), undefined, realtime);
   return async function run({ token, action, args } = {}) {
@@ -35,7 +39,7 @@ export function makeEcho({ sql, roll = dice, secret = '', realtime = verifiedHun
     const [me] = await sql`select s.id, s.name, (extract(epoch from clock_timestamp()) * 1000)::float8 as now from app_private.current_staff(${typeof token === 'string' ? token : ''}) s`;
     if (action === 'together') return togetherToday({ secret, name: me.name, now: Math.floor(me.now), staff: me.id });
     if (action === 'trouble') { console.log('echo trouble', troubleOf(args)); return {}; }
-    return core.run({ staff: me.id, action, args: args ?? {}, now: Math.floor(me.now), roll });
+    return core.run({ staff: me.id, tester: await isTester(me.id), action, args: args ?? {}, now: Math.floor(me.now), roll });
   };
 }
 

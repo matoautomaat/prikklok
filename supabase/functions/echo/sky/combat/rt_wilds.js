@@ -5,8 +5,11 @@ import { DT, dist } from './rt_space.js';
 import { croaker } from './rt_croaker.js';
 import { plough } from './rt_plough.js';
 import { empress } from './rt_empress.js';
+import { stag } from './rt_autumn.js'; // AUTUMN
+import { mount } from './rt_mountain.js'; // MOUNTAIN
 export const WILDS = { croaker, plough, empress }, GONE = 4;
 export const wild = e => WILDS[e?.boss];
+export const laid = e => wild(e) || (e?.boss === 'bellhart' ? stag : mount(e) /* MOUNTAIN */); // AUTUMN: who lays marks of its own
 // Nearer to its home, on the line from there: a leap does not carry the fight away.
 export function kept(e, q, far) { const d = dist(q, e.home); return !far || d <= far ? q : { x: e.home.x + (q.x - e.home.x) * far / d, y: q.y, z: e.home.z + (q.z - e.home.z) * far / d }; }
 export function strayed(F, W) {

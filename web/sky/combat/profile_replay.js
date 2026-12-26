@@ -11,7 +11,7 @@ import { poseCourse } from '../kit.js';
 import { moor } from '../places/wharf.js';
 import { MAX_STEPS } from './rules.js';
 import { order } from './rt_nature.js';
-import { openSetup } from './profile_open.js';
+import { fighter, openSetup } from './profile_open.js';
 import { carryOut } from './rt_carry.js';
 export { MAX_STEPS };
 
@@ -73,7 +73,7 @@ export async function spawn({ land, player, enemies, version, map, open }, targe
   const at = grounded(first);
   if (distance(start, at) > (home.giant ? 24 : 10.5) || !visible(start, at)) bad('far');
   at.yaw = Math.atan2(start.x - at.x, start.z - at.z);
-  const list = [{ ...target, ...at }];
+  const list = [{ ...fighter(target), ...at }];
   if (enemies.length > 1) {
     const echo = grounded(position(enemies[1]));
     if (target.boss || enemies[1].id !== 'echo' || distance(at, echo) > 3.5 || !visible(at, echo)) bad();

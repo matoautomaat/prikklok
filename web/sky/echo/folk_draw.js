@@ -70,7 +70,7 @@ function wrap(m, key, vert, frag) { // m: a clone of a material of look.js, with
 }
 const END = '  vec3 outgoingLight = skFog( col, skW );';
 
-export async function createDrawing({ w, look = w.look, kinds, pack = 'folk' }) {
+export async function createDrawing({ w, look = w.look, kinds, pack = 'folk' }) { // pack: another box of people with the same bones (tales: the hidden princesses)
   const pic = sheet(here(`../assets/${pack}.webp`), look.tier), [{ extras, parts }, img] = await Promise.all([load(here(`../assets/${pack}.pack`)), picture(pic.url)]), group = new THREE.Group(); group.name = 'folk'; group.userData.world = true; group.matrixAutoUpdate = false;
   const map = new THREE.Texture(img); map.colorSpace = THREE.SRGBColorSpace; map.flipY = false; map.anisotropy = 4; map.needsUpdate = true; once(map);
   // the picture with all bones

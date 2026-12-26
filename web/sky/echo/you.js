@@ -14,6 +14,7 @@ import { recentFinds } from '../combat/recent.js'; // FINDS
 import { GIANT } from './rules/giants.js';
 import { HANDS, KINDS, canShield } from './rules/spells.js';
 import { SKILLS, REACTIONS } from '../combat/rt_skills.js';
+import { bestOf } from './best.js'; // BEST: the green arrows round you
 import { skillArt } from '../combat/glyph.js';
 import { kindSign } from './kind_art.js';
 import { itemArt, paintItems, warmItems } from './item_art.js';
@@ -38,7 +39,9 @@ export function changes(before, after, most = 3) {
 }
 const weight = ([k, , d]) => Math.abs(d) / (k === 'hp' ? 100 : k === 'critDamage' ? 1.5 : 1);
 // One number for how good a thing is, by what it adds. Only for the order and the small arrows
-export const scoreOf = (h, id) => Object.entries(statsOfItem(h, id)).reduce((n, [k, v]) => n + (STATS.includes(k) ? v / (k === 'hp' ? 100 : k === 'critDamage' ? 1.5 : 1) : 0), 0);
+// What a point is worth beside a point of defence: attack counts in every blow, life back in every hit, an element only in spells. So a higher level is always worth more, and what you improved counts too
+const WORTH = { hp: 0.01, critDamage: 2 / 3, attack: 2.5, leech: 3, resist: 1.6, crit: 1.5, elemental: 0.72 };
+export const scoreOf = (h, id) => Object.entries(statsOfItem(h, id)).reduce((n, [k, v]) => n + (STATS.includes(k) ? v * (WORTH[k] ?? 1) : 0), 0);
 // Is this one better than that one? The same kind: by what it adds. A bow beside a sword cannot be measured like that: there by how rare it is
 export const better = (h, a, b) => (ITEMS[a].family === ITEMS[b].family ? scoreOf(h, a) - scoreOf(h, b) : ITEMS[a].rarity - ITEMS[b].rarity);
 // the best first; what was taken apart at the end
@@ -50,7 +53,7 @@ export function listFor(h, place) {
 export function createYou(ctx) {
   const { store, save, t, zh, icon, audio, hooks, say } = ctx, S = () => store.state, H = ctx.hero, of = q => t.of(q), nl = s => s;
   const num = (k, n) => (k === 'hp' ? String(Math.round(n)) : nl(String(Math.round(n * 1000) / 10)) + '%'), kind = f => say('kind.' + f);
-  let side = 'gear', place = null, item = null, more = false, sure = false, busy = false, ask = '', shut = '', back = 0, glow = '', keepSeen = false, making = false, turned = 0, only = '';
+  let side = 'gear', place = null, item = null, more = false, sure = false, busy = false, ask = '', shut = '', back = 0, glow = '', ups = null /* BEST: the places with something better in the bag */, keepSeen = false, making = false, turned = 0, only = '';
   const can = h => h.v >= 2, makes = (h, k) => (can(h) ? Object.keys(ITEMS).filter(id => ITEMS[id].slot === kindOf(k) && !h.found.includes(id) && !h.bag.includes(id) && goalFor(h, id)).sort((a, b) => ITEMS[a].rarity - ITEMS[b].rarity) : []); // what you never had and can work towards
   if (!save.seen) save.see?.(H().found); // who played before this page was there does not get a red dot on everything he has
   const fresh = id => !!save.seen && !save.seen.includes(id), worn = (h, id) => Object.keys(h.gear).find(k => h.gear[k] === id), both = h => HANDS[ITEMS[h.gear.weapon]?.family] === 2;
@@ -61,11 +64,11 @@ export function createYou(ctx) {
   // ------------------------------------------------------------ the places round you
   const tile = (id, cls, data, extra = '', label = '') => { const i = ITEMS[id]; return `<button type="button" class="you-tile r${i.rarity} ${cls}" ${data} aria-label="${esc(label || of(i.name) + ', ' + of(RARITY[i.rarity]))}">${itemArt(id)}${extra}</button>`; };
   function spot(k) {
-    const h = shown(H()), id = h.gear[k], on = place === k, rest = k === 'offhand' && both(h), isNew = H().bag.some(q => ITEMS[q]?.slot === kindOf(k) && fresh(q)), dot = isNew && !on ? '<u class="you-dot"></u>' : '', name = of(SLOTS[k]);
+    const h = shown(H()), id = h.gear[k], on = place === k, rest = k === 'offhand' && both(h), isNew = H().bag.some(q => ITEMS[q]?.slot === kindOf(k) && fresh(q)), up = !!ups?.has(k), dot = (isNew && !on ? '<u class="you-dot"></u>' : '') + (up ? '<i class="you-arrow up">▲</i>' : ''), name = of(SLOTS[k]) + (up ? ` (${say('you.arrow')})` : '');
     if (!id) return `<button type="button" class="you-tile is-empty${on ? ' is-on' : ''}${rest ? ' is-rest' : ''}" data-place="${k}" aria-pressed="${on}" aria-label="${esc(name + ', ' + say(rest ? 'you.closed' : 'you.empty'))}">${itemArt(EMPTY[k] || k + 0)}${dot}</button>`;
-    return tile(id, (on ? 'is-on' : '') + (rest ? ' is-rest' : '') + (glow === k ? ' is-glow' : ''), `data-place="${k}" aria-pressed="${on}"`, (rest ? `<small>${esc(say('you.rest'))}</small>` : '') + dot, `${name}: ${of(ITEMS[id].name)}${rest ? ', ' + say('you.rest') : ''}`);
+    return tile(id, (on ? 'is-on' : '') + (rest ? ' is-rest' : '') + ([].concat(glow).includes(k) ? ' is-glow' : ''), `data-place="${k}" aria-pressed="${on}"`, (rest ? `<small>${esc(say('you.rest'))}</small>` : '') + dot, `${name}: ${of(ITEMS[id].name)}${rest ? ', ' + say('you.rest') : ''}`);
   }
-  const around = () => (side !== 'gear' ? '' : `<div class="you-col is-left" role="group" aria-label="${esc(say('you.places'))}">${LEFT.map(spot).join('')}</div><div class="you-col is-right" role="group">${RIGHT.map(spot).join('')}</div>`);
+  const best = () => bestOf(H(), better), around = () => (ups = new Set(best().map(q => q.slot)), side !== 'gear' ? '' : `<div class="you-col is-left" role="group" aria-label="${esc(say('you.places'))}">${LEFT.map(spot).join('')}</div><div class="you-col is-right" role="group">${RIGHT.map(spot).join('')}</div>`);
 
   // ------------------------------------------------------------ the paper
   const line = (k, v, d) => `<p class="you-line"><span>${esc(say('stat.' + k))}</span><b>${esc(v)}</b>${d == null ? '' : `<em class="${d > 0 ? 'up' : 'down'}">${d > 0 ? '▲' : '▼'} ${esc(num(k, Math.abs(d)))}</em>`}</p>`;
@@ -123,7 +126,7 @@ export function createYou(ctx) {
     }).join('');
   }
   const people = () => `<div class="sky-two" role="radiogroup">${Object.keys(PEOPLE).filter(k => !PERSON[k] || (PERSON[k].live && heardOf(k))).map(k => mayBe(k) ? `<button type="button" role="radio" data-look="who" data-v="${k}" class="${ctx.coming?.() === k ? 'is-coming' : ''}" aria-checked="${save.look.who === k}">${esc(t('who.' + k))}</button>` : `<button type="button" class="is-shut" data-shut="${k}" aria-expanded="${shut === k}" aria-label="?">${PERSON[k].secret ? '<b>???</b>' : bustOf(k)}</button>`).join('')}</div>${shut && !mayBe(shut) && MEET[shut] ? `<p class="sky-hid">${esc(of(MEET[shut]))}</p>` : ''}`;
-  const person = () => { dress(); const h = H(); return personCard(save.look, { zh: ctx.zh, level: h.level, sovereign: h.sovereign, art: id => skillArt(SKILLS[id], h.who), name: id => (ctx.zh ? SKILLS[id].zh : SKILLS[id].name) }); };
+  const person = () => { dress(); const h = H(); return personCard(save.look, { zh: ctx.zh, level: h.level, sovereign: h.sovereign || h.open, art: id => skillArt(SKILLS[id], h.who), name: id => (ctx.zh ? SKILLS[id].zh : SKILLS[id].name) }); };
   function putOn(id) { const q = WEAR_ID[id]; if (!has(id)) { ask = ask === id ? '' : id; return; } ask = ''; const on = wears(q), k = q.slot === 'cloth' ? 'palette' : q.slot; hooks.look({ [k]: q.n ? (on ? 0 : q.n) : on ? '' : q.id }); near(on ? null : q.slot); } // it turns so that you see what you put on
   // Your own hero: the mirror stands here, with the clothes. Nothing is kept until you say so
   const mirror = createMirror({ t, icon, esc, save, audio: k => audio.play?.(k), show: own => hooks.look({}, { ...save.look, own }), turn(to, close) { back = 0; ctx.figure({ focus: close ? 'mirror' : null, hold: false, face: 'open' }); ctx.stage.face?.(to); }, light: k => ctx.stage.light?.(k), again() {} });
