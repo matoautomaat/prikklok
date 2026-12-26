@@ -137,8 +137,8 @@ export function startFor(h, set = h.skills) {
 // ---------- what your hands hold. One hand or two, who can carry a shield, which skill asks for which weapon,
 // and an own set of skills for every kind of weapon. Data and small sums only: the server and the tests read it too.
 
-export const KINDS = ['sword', 'greatsword', 'dual', 'katana', 'spear', 'staff', 'bow', 'hammer', 'gauntlets', 'book'];
-export const HANDS = { sword: 1, greatsword: 2, dual: 2, katana: 2, spear: 2, staff: 2, bow: 2, hammer: 2, gauntlets: 2, book: 2 };
+export const KINDS = ['sword', 'greatsword', 'dual', 'katana', 'spear', 'staff', 'bow', 'hammer', 'gauntlets', 'book', 'wand'];
+export const HANDS = { sword: 1, greatsword: 2, dual: 2, katana: 2, spear: 2, staff: 2, bow: 2, hammer: 2, gauntlets: 2, book: 2, wand: 1 };
 export const TWO = { defence: .05 }; // both hands on the weapon: what you get for the shield you leave at home
 // Some kinds are done much sooner than others with the same traveller. This part of the force comes off, so that every kind,
 // with everything you can learn for it, still gives a real fight. Measured with tests/sky/tools/tree-force.mjs, never guessed.
@@ -147,7 +147,7 @@ export const HEAVY = { staff: .09, hammer: .02, greatsword: .03, gauntlets: .08,
 // The fifteen of the travellers went with every weapon for their owner, so now they do for everybody; only the blue blade wants something to strike with.
 export const NEEDS = { 21: 'melee', 29: 'shield', 51: 'melee', 52: 'melee' };
 export const GROUP = {
-  magic: ['staff', 'book'], blade: ['sword', 'katana', 'dual'], bow: ['bow'], shield: ['sword'],
+  magic: ['staff', 'book', 'wand'], blade: ['sword', 'katana', 'dual'], bow: ['bow'], shield: ['sword', 'wand'],
   melee: ['sword', 'greatsword', 'dual', 'katana', 'spear', 'hammer', 'gauntlets'],
 };
 export const PLACES = 3; // so many skills go into a fight. A save holds four numbers, as it always did: the fourth is the first to fill in
@@ -186,7 +186,7 @@ export const BRANCHES = [
   { id: 'storm', spec: 1, spells: [1, 38, 39, 8, 37, 48], gifts: ['spark', 'staff'] },
   { id: 'guard', spec: 2, spells: [23, 29, 50], gifts: ['tough', 'stand', 'arm', 'thick'] },
   { id: 'shade', spec: 3, spells: [16, 42, 45, 54], gifts: ['eye', 'gap', 'string', 'calm'] },
-  { id: 'wind', spec: 4, spells: [19, 9, 20, 28, 33, 47], gifts: ['feet', 'start'] },
+  { id: 'wind', spec: 4, spells: [19, 9, 20, 28, 33, 47, 56], gifts: ['feet', 'start'] },
   { id: 'life', spec: 5, spells: [25, 43, 46, 53, 55], gifts: ['skin', 'long', 'drink'] },
 ];
 // what one rank adds. kinds: only with these weapons. shield: only with a shield on your arm
@@ -195,7 +195,7 @@ export const GIFTS = {
   wrist: { after: 'hand', name: ['Loose wrist', '灵腕'], add: { attackSpeed: .02 }, kinds: ['sword', 'dual', 'katana', 'gauntlets'] },
   swing: { after: 'hand', name: ['Full swing', '满势'], add: { critDamage: .05, staggerResist: .04 }, kinds: ['greatsword', 'spear', 'hammer'] },
   spark: { name: ['Spark', '星火'], add: { elemental: .03 } },
-  staff: { after: 'spark', name: ['Old staff', '法杖心得'], add: { elemental: .025, charge: .06 }, kinds: ['staff', 'book'] },
+  staff: { after: 'spark', name: ['Old staff', '法杖心得'], add: { elemental: .025, charge: .06 }, kinds: ['staff', 'book', 'wand'] },
   tough: { name: ['Tough', '坚韧'], add: { hp: 6 } },
   arm: { after: 'tough', name: ['Shield arm', '盾臂'], add: { guard: 3, defence: .01 }, shield: true },
   stand: { after: 'tough', name: ['Stand firm', '站稳'], add: { defence: .01, staggerResist: .08 } },
