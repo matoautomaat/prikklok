@@ -15,7 +15,7 @@ export const FLOOR = { x: -78.4, z: 51.2, r: 4.2 }; // where people dance
 export const BEDS = [[-46.4, 59.4, .1], [-44, 59.7, .06], [-39.6, 60, -.1], [-66.4, 59.2, 0], [-68.9, 59.3, .05]]; // x, z, yaw: the foot end looks at the sea
 export const TOWELS = [[-55.2, 57.6, .15, 0], [-63.4, 58.7, -.12, 1], [-71.8, 60.2, .1, 2], [-34.8, 58.8, .12, 1], [-47.6, 54.4, .25, 0], [-42.6, 51.8, -.2, 3], [-70.2, 52.6, .1, 4], [-73.6, 60.9, -.1, 0], [-60.4, 58.9, .2, 2]];
 export const PIER = { x: -81.4, hx: 1.1, ramp: 60.6, z0: 63, z1: 75, end: 1.7, y: .3 }; // from the sand over the water, a square with a roof at its end
-export const STALLS = [[-56.2, 40.6, 0], [-77.4, 40.7, .1]], FENCES = [[-57.5, 46.1, -52.6, 46.1], [-68.4, 45.9, -63.8, 45.9]], RESCUE = [-48.6, 58.2, .5]; // stalls and fences: [x, z, yaw], [x0, z0, x1, z1]
+export const STALLS = [[-56.2, 40.6, 0], [-77.4, 40.7, .1]], FENCES = [[-57.5, 46.1, -52.6, 46.1], [-68.4, 45.9, -63.8, 45.9]], RESCUE = [-48.6, 58.2, .5], BAR = { x: -48.9, z: 56, hx: .8, y: 2.14 }; // stalls and fences: [x, z, yaw], [x0, z0, x1, z1]
 export const HAMMOCK = { x: -39.2, z: 55.6, yaw: .1, hx: 1.9 }, PALMS = [['tree_round', -37.3, 55.4], ['tree_round', -41.1, 55.8], ['tree_round', -88, 55], ['tree_round', -86.5, 44.5], ['tree_round', -35.5, 46.4], ['tree_round', -66.5, 42], ['tree_round', -53, 41.6]];
 const smooth = k => { k = max(0, min(1, k)); return k * k * (3 - 2 * k); };
 // how much lower the ground lies than the grass: from the boulevard softly down to the water, and on down to the bed
@@ -40,7 +40,7 @@ export function layBeach(K, C, at) {
   { const P = PIER; Object.assign(K.ramp(P.x, (P.ramp + P.z0) / 2, P.hx, (P.z0 - P.ramp) / 2, at(P.x, P.ramp), P.y, { ...none, h: .3, name: 'pier' }), { ux: 0, uz: 1 }); K.box(P.x, P.y, (P.z0 + P.z1) / 2, P.hx, (P.z1 - P.z0) / 2, { ...none, h: .2, name: 'pier' }); K.box(P.x, P.y, P.z1 + P.end, P.end, P.end, { ...none, h: .2, name: 'pier' }); }
   for (const [x, z, yaw] of STALLS) K.box(x, at(x, z) + 1.1, z, 1.35, .75, { ...none, yaw, h: 1.4, name: 'stall' });
   for (const [x0, z0, x1, z1] of FENCES) K.box((x0 + x1) / 2, at((x0 + x1) / 2, z0) + .6, z0 - .2, (x1 - x0) / 2, .3, { ...none, h: .9, name: 'fence' });
-  post(RESCUE[0], RESCUE[1], .3, 1.5, 'rescue');
+  post(RESCUE[0], RESCUE[1], .3, 1.5, 'rescue'); for (const s of [-1, 1]) post(BAR.x + s * BAR.hx, BAR.z, .1, 2.1, 'bar');
   post(SIGN.x, SIGN.z, .12, 1.8, 'sign');
   // the tower: a floor on legs, and a broad stair behind it
   K.box(TOWER.x, TOWER.y + at(TOWER.x, TOWER.z), TOWER.z, 1.35, 1.35, { ...none, h: .3, name: 'tower' }); C.towerY = TOWER.y + at(TOWER.x, TOWER.z);
@@ -51,4 +51,5 @@ export const BEACH_TEXTS = {
   'bc.ice': ['Ice cream', '冰淇淋'], 'bc.ice1': ['Strawberry', '草莓'], 'bc.ice2': ['Mango', '芒果'], 'bc.ice3': ['Coconut', '椰子'], 'bc.stick': ['Take a skewer', '拿一串烤串'], 'bc.lie': ['Lie down', '躺下'], 'bc.up': ['Get up', '起来'],
   'bc.dance': ['Dance along', '一起跳'], 'bc.hit': ['Hit!', '击球！'], 'bc.row': ['{n} in a row!', '连续 {n} 球！'], 'bc.court': ['The ball comes to you: tap when it is there', '球会飞向你，到了就点一下'], 'bc.back': ['Far enough! The waves bring you back.', '够远啦！海浪把你送回来。'],
   'bc.yum': ['Mmm!', '真好吃！'], 'bc.guard': ['Lifeguard', '救生员'], 'bc.talk': ['Talk', '聊聊'], 'bc.g1': ['The sea is warm today. Up to the buoys is fine!', '今天海水很暖，游到浮标那里没问题！'], 'bc.g2': ['Best view of the beach is up here.', '这里看海滩最美。'],
+  'bc.m0': ['Hey! Enjoy the sun!', '嗨！好好晒太阳！'], 'bc.m1': ['Come and play with us!', '来跟我们一起打球吧！'], 'bc.m2': ['Hungry? The skewers are ready!', '饿了吗？烤串好啦！'], 'bc.m3': ['What a sunset, right?', '夕阳真美，对吧？'], 'bc.m4': ['Dance with us!', '一起跳舞吧！'],
 };

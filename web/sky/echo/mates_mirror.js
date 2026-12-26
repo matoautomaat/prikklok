@@ -7,12 +7,13 @@ import { Vector3 } from '../../vendor/three-0.188.0/three-wok.min.js';
 import { armory } from '../combat/view_carry.js';
 import { createPose } from '../combat/view_pose.js';
 import { regalia } from '../combat/view_regalia.js';
+import { wornOn } from '../combat/view_worn.js';
 const { sin, cos, atan2, exp, min, max, hypot, PI } = Math, TAU = PI * 2, EDGE = 0x8fc4ee, WHITE = 0xf6fbff, a = new Vector3(), b = new Vector3(), x = new Vector3();
 export const LONGEST = 29; // seconds: so long after its beginning it is gone, also when nobody told us
 const GROUND = { look: 'grass' }, CUT = [0, .32, .34, .48]; let count = 0;
 export function createMirrors(w, ink, worn = () => null) {
   const all = new Map(), people = w.people;
-  const undress = q => { q.gear?.dispose(); q.suit?.dispose(); q.gear = q.suit = null; };
+  const undress = q => { q.gear?.dispose(); q.suit?.dispose(); q.armour?.dispose(); q.gear = q.suit = q.armour = null; };
   function drop(F) { const q = all.get(F); if (!q) return; undress(q); if (q.c) people.remove(q.c.id); all.delete(F); }
   function event(F, e, foe) {
     let q = all.get(F); const s = e.stage; if (!q) { if (s !== 'wind' && s !== 'start' && s !== 'pulse' && s !== 'peak') return;
@@ -28,7 +29,7 @@ export function createMirrors(w, ink, worn = () => null) {
     const vx = dt > 0 ? (q.x - b.x) / dt : 0, vz = dt > 0 ? (q.z - b.z) / dt : 0; b.vx += ((A ? 0 : vx) - b.vx) * .3; b.vz += ((A ? 0 : vz) - b.vz) * .3; b.x = q.x; b.y = q.y; b.z = q.z; b.yaw = q.yaw;
     const X = Object.assign(q.X, { x: q.x, y: q.y, z: q.z, yaw: q.yaw, still: true }); q.pose.pose(q.f, X, dt, { stats: s || {}, alpha: 1, reduced: false }); people.pose(c, b, q.x, q.y, q.z, q.yaw, dt, q.age += dt, X);
     c.root.visible = q.on && !(q.gone && q.left < .3) && c.model?.visible !== false && hypot(w.camera.position.x - q.x, w.camera.position.y - q.y - 1, w.camera.position.z - q.z) > .9;
-    if (!s) return undress(q); if (s.form) (q.suit ||= regalia(w, c, () => null)).show(null, q.age, s); else if (q.suit) { q.suit.dispose(); q.suit = null; } if (s.armed) (q.gear ||= armory(c)).update(q.f, { stats: s }, q.age); else { q.gear?.dispose(); q.gear = null; }
+    if (!s) return undress(q); if (s.gear) (q.armour ||= wornOn(c)).show(s, false); /* WORN */ if (s.form) (q.suit ||= regalia(w, c, () => null)).show(null, q.age, s); else if (q.suit) { q.suit.dispose(); q.suit = null; } if (s.armed) (q.gear ||= armory(c)).update(q.f, { stats: s }, q.age); else { q.gear?.dispose(); q.gear = null; }
   }
   function draw(dt, shown, low) {
     for (const [F, q] of all) {

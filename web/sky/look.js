@@ -656,6 +656,13 @@ export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0 
   // ---- who walks in the grass: said again in every picture, the nearest count
   let pressed = 0; function press(x, y, z, r = 0.5) { const m = U.me.value, d = (x - m.x) ** 2 + (z - m.z) ** 2; if (d > 900) return; const l = U.bodies.value; let i = pressed; if (i < BODIES) pressed++; else { let far = d; i = -1; for (let j = 0; j < BODIES; j++) { const q = (l[j].x - m.x) ** 2 + (l[j].z - m.z) ** 2; if (q > far) { far = q; i = j; } } if (i < 0) return; } l[i].set(x, y, z, r); }
   const dirOf = (az, el, o) => { const a = az * Math.PI / 180, b = el * Math.PI / 180; return o.set(Math.sin(a) * Math.cos(b), Math.sin(b), -Math.cos(a) * Math.cos(b)); };
+  // THUNDER (spell 58): for as long as somebody says it, every picture anew: the sky and all daylight go black (k 0..1), hot: cold light from above (0..1). It stands on top of every mood and leaves nothing behind.
+  const veil = { k: 0, hot: 0 }, NIGHT = new Color('#04060c'), eclipse = (k, hot = 0) => { veil.k = Math.max(veil.k, clamp(k)); veil.hot = Math.max(veil.hot, clamp(hot)); };
+  function veiled() {
+    const k = veil.k, d = 1 - k; for (const u of [U.skyTop, U.skyMid, U.skyLow, U.fogCol, U.cloudLit, U.cloudMid, U.cloudShade, U.cloudEdge, U.seaLit, U.seaShade]) u.value.lerp(NIGHT, k); for (const u of [U.glow, U.sunCol, U.rim]) u.value.multiplyScalar(1 - 0.94 * k); for (const u of [U.shade, U.up, U.down]) u.value.multiplyScalar(1 - 0.8 * k);
+    U.sunny.value *= d; U.moon.value *= d; U.stars.value *= d; U.rays.value *= d; scene.fog.color.lerp(NIGHT, k); sun.intensity *= d; hemi.intensity *= 1 - 0.8 * k;
+    if (veil.hot > 0.004) { const h = veil.hot; for (const [u, a] of [[U.skyTop, 0.16], [U.skyMid, 0.34], [U.cloudLit, 0.8], [U.cloudMid, 0.55], [U.cloudEdge, 0.7], [U.seaLit, 0.5], [U.up, 0.75], [U.shade, 0.35], [U.rim, 0.7]]) { u.value.r += h * a * 0.62; u.value.g += h * a * 0.86; u.value.b += h * a; } hemi.intensity += 1.2 * h; }
+  }
   function apply() {
     const m = now; if (open) heavens(); else { dirOf(m.az, m.li, U.sunDir.value); dirOf(m.az, m.el, U.disc.value); }
     U.sunCol.value.copy(m.sun).multiplyScalar(m.pow); U.shade.value.copy(m.shade); U.up.value.copy(m.up); U.down.value.copy(m.down); U.rim.value.copy(m.rim);
@@ -663,7 +670,7 @@ export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0 
     U.cloudLit.value.copy(m.cl); U.cloudMid.value.copy(m.cm); U.cloudShade.value.copy(m.cs); U.cloudEdge.value.copy(m.ce); U.seaLit.value.copy(m.sl); U.seaShade.value.copy(m.ss); U.rays.value = m.rays; U.stars.value = m.stars; U.moon.value = m.moon; U.sunny.value = m.disc; U.wind.value.z = m.wind; U.dark.value = m.dark; U.eve.value = clamp((m.dark - 0.10) / 0.5) * m.lamp / 1.2;
     scene.fog.color.copy(m.fog); scene.fog.near = m.near; scene.fog.far = m.far; renderer.toneMappingExposure = m.expo;
     sun.color.copy(m.sun); if (flash > 0.004) { const k = flash * 0.55; U.cloudLit.value.multiplyScalar(1 + k); U.cloudMid.value.multiplyScalar(1 + k * 1.4); U.seaLit.value.multiplyScalar(1 + k); U.skyMid.value.multiplyScalar(1 + k * 0.8); if (m.dark > 0.02) { const d = m.dark * flash; for (const [u, a] of [[U.cloudMid, 0.17], [U.cloudLit, 0.22], [U.seaLit, 0.10], [U.skyMid, 0.05], [U.up, 0.10]]) { u.value.r += d * a * 0.72; u.value.g += d * a * 0.82; u.value.b += d * a; } } } // lightning far away: the clouds glow from inside, slowly, and never a hard flash
-    sun.intensity = m.pow * 2.2; hemi.color.copy(m.up); hemi.groundColor.copy(m.down); hemi.intensity = 1.5;
+    sun.intensity = m.pow * 2.2; hemi.color.copy(m.up); hemi.groundColor.copy(m.down); hemi.intensity = 1.5; if (veil.k > 0 || veil.hot > 0) veiled();
   }
 
   // ---------------------------------------------------------------- shadows and lamps
@@ -721,7 +728,7 @@ export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0 
   }
 
   function render(dt = 0.016) {
-    U.time.value += dt; if (open) live(dt); for (let i = pressed; i < BODIES; i++) U.bodies.value[i].set(0, -999, 0, 0); pressed = 0; blend(now, now, want, 1 - Math.exp(-dt * 1.6)); apply();
+    U.time.value += dt; if (open) live(dt); for (let i = pressed; i < BODIES; i++) U.bodies.value[i].set(0, -999, 0, 0); pressed = 0; blend(now, now, want, 1 - Math.exp(-dt * 1.6)); apply(); veil.k = veil.hot = 0;
     S.update(camera.getWorldPosition(eye), U.me.value, dt); stars.update(dt, camera, H * renderer.getPixelRatio(), hour); if ((lampT -= dt) < 0) { lampT = 0.25; nearLamps(); } if ((shineT -= dt) < 0) { shineMap(0.2 - Math.min(0, shineT)); shineT = 0.2; }
     meet();
     if (T.shadow) { sun.shadow.autoUpdate = T.name === 'high'; sun.shadow.needsUpdate = true; } // every picture: taking turns made light and heavy pictures, and that you feel
@@ -761,5 +768,5 @@ export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0 
   }
   shadows(); mood(0, 1, true);
   const glsl = { pars: PARS, uniforms: shared.u, end: '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n' };
-  return { U, toon, outline, sky, sun, hemi, places, time, tint, press, air, share, get hour() { return hour; }, get weather() { return wet; }, get open() { return !!open; }, mood, daylight, sink, part: S.part, follow, setTier, resize, render, compile, isWaiting: root => waits.some(q => q.root === root), dispose, glsl, lamps, glows, torch, stars, get dusk() { return open ? day.dark ?? 0 : 0; }, rays: S.rays, ready: S.ready, shades, set figures(v) { figures = v; }, meet, paint, get waiting() { return waits.length; }, get tier() { return T.name; }, get post() { return !!post; }, lean, get Q() { return T; } };
+  return { U, toon, outline, sky, sun, hemi, places, time, tint, press, air, share, get hour() { return hour; }, get weather() { return wet; }, get open() { return !!open; }, mood, daylight, eclipse, sink, part: S.part, follow, setTier, resize, render, compile, isWaiting: root => waits.some(q => q.root === root), dispose, glsl, lamps, glows, torch, stars, get dusk() { return open ? day.dark ?? 0 : 0; }, rays: S.rays, ready: S.ready, shades, set figures(v) { figures = v; }, meet, paint, get waiting() { return waits.length; }, get tier() { return T.name; }, get post() { return !!post; }, lean, get Q() { return T; } };
 }

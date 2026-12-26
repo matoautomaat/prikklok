@@ -7,6 +7,7 @@ import { bladeTrail } from './view_blade.js';
 import { createPose } from './view_pose.js';
 import { regalia } from './view_regalia.js';
 import { armory } from './view_carry.js';
+import { wornOn } from './view_worn.js'; // WORN
 import { createInk, INK } from './view_ink.js';
 import { createMarks } from './view_marks.js';
 import { createGround, signsOf } from './view_ground.js'; // MARKS
@@ -35,7 +36,7 @@ const heat = 0xff5415, ice = 0xa2e7ff, sun = 0xfff8ba;
 const STRIKES = [1, .62, .78, .56, .86]; // held lightning: the crack, then every strike its own size
 export function createCombatView({ w, you, audio, cam, input, beast = () => null, floor = (x, z, y) => y }) {
   const ink = createInk(w.scene, w.camera), marks = createMarks(w.scene, floor);
-  const player = createPose(), gear = armory(you), music = sound(audio, side), costume = regalia(w, you, beast);
+  const player = createPose(), gear = armory(you), music = sound(audio, side), costume = regalia(w, you, beast), worn = wornOn(you);
   const drop = createDrop(w.scene, music), magic = magicView(w.scene, you, ink);
   const muzzle = V(), wand = createWand(ink, w.camera, floor);
   // Which side of the picture somebody is on. Behind: outside your half of the world, and not in the picture either.
@@ -283,15 +284,20 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
   const tinted = (F, fire) => F.hero.action?.answer ? 'light' : fire ? 'fire' : charged && charged.until > age ? charged.el : 'physical';
   function cutting_(F, stats) {
     const A = F.hero.action, way = A?.kind === 'swing' && !F.hero.rage && WAYS[stats?.family]?.[A.combo]; if (!way) return !!WAYS[stats?.family] && !F.hero.rage;
-    if (cutting !== A && A.t >= A.contact - way.lead) { cutting = A; look.tint = tinted(F, stats.perk === 'infernal'); shine(look.tint, way.big ? .8 : .42); look.strike({ at: you.root.position, yaw: A.yaw, way, el: look.tint, age: min(way.lead, A.t - A.contact + way.lead) }); }
+    if (cutting !== A && A.t >= A.contact - way.lead) { cutting = A; blow(A, way.big); look.tint = tinted(F, stats.perk === 'infernal'); shine(look.tint, way.big ? .8 : .42); look.strike({ at: you.root.position, yaw: A.yaw, way, el: look.tint, age: min(way.lead, A.t - A.contact + way.lead) }); }
     return true;
+  }
+  // LOOK: hair, sleeves and cloth go after the blade: to the side it went, up and forward for the great one (people.js swing).
+  function blow(A, big) {
+    const q = you.whip ||= { x: 0, y: 0, z: 0, k: 0 }, s = A.combo === 2 ? -1 : 1, on = big ? .45 : 1, f = big ? .8 : .15; if (reduced) return;
+    q.x = cos(A.yaw) * s * on + sin(A.yaw) * f; q.z = -sin(A.yaw) * s * on + cos(A.yaw) * f; q.y = big ? .7 : .25; q.k = big ? 2.4 : 1.3;
   }
   const shine = (el, k) => { glow.el = el; glow.k = max(glow.k, k); }; // LOOK: your own light on you, a moment
   // LOOK: a shot leaves the string, the staff or the page on the same moment it lands.
   function shot(F, stats) {
     const A = F.hero.action; if (A?.kind !== 'swing' || cutting === A || A.t < A.contact - .03 || F.hero.rage) return;
     cutting = A; const own = tinted(F, stats?.perk === 'infernal'), big = A.combo === 3; look.tint = own !== 'physical' ? own : stats?.family === 'staff' ? 'lightning' : stats?.family === 'book' ? 'shadow' : 'physical';
-    look.release(muzzle, d.set(sin(A.yaw), 0, cos(A.yaw)), look.tint, big ? .95 : A.combo === 2 ? .6 : .5); shine(look.tint, big ? .7 : .35);
+    look.release(muzzle, d.set(sin(A.yaw), 0, cos(A.yaw)), look.tint, big ? .95 : A.combo === 2 ? .6 : .5); shine(look.tint, big ? .7 : .35); if (big) blow(A, true);
   }
   function sword(F, m, stats) {
     const H = F.hero, fire = stats?.perk === 'infernal';
@@ -353,7 +359,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
     if (!dt && F === prev && !events.length && !drop.active) { music.update(F, true); return; }
     whose = (F?.stats || options.stats)?.who || null; age += dt; low = !!options.low; reduced = !!options.reduced; signs = options.signs || 'b';
     const m = you.bones && gear.update(F, options, age);
-    music.update(F, !dt); costume.show(F, age, options.stats);
+    music.update(F, !dt); costume.show(F, age, options.stats); worn.show(options.stats);
     if (prev !== F) {
       for (const f of flashes) f.event = null;
       steps.reset(); judge.reset(); // DODGE
