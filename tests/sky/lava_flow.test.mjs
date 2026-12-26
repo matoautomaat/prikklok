@@ -31,7 +31,7 @@ test('small enough for a phone: two things to draw, under 4000 triangles, three 
 });
 test('one stream from the crater to the lake: the river only goes down, ends in the lake where its spring is', () => {
   for (let i = 1; i < RIVER.length; i++) assert.ok(RIVER[i][1] < RIVER[i - 1][1]); const end = RIVER.at(-1); assert.ok(end[1] < LAVA && Math.hypot(end[0] - SPRING.x, end[2] - SPRING.z) < SPRING.r && Math.abs(end[0] - LAKE.x) < LAKE.hx && Math.abs(end[2] - LAKE.z) < LAKE.hz); assert.ok(Math.hypot(RIVER[0][0] - VOLCANO.x, RIVER[0][2] - VOLCANO.z) < 20);
-  const v = { value: 0 }, L = createLava({ U: { fogN: v, fogCol: v, glow: v, sunDir: v } }, [{ ...LAKE, y: LAVA }], [], { rivers: [RIVER] }), F = L.mesh.geometry.attributes.fall; let late = 0, n = 0; for (let i = 0; i < F.count; i++) { if (F.getY(i) !== 3) continue; n++; assert.ok(F.getZ(i) >= late - 1e-6); late = F.getZ(i); } assert.ok(n > 100 && late > 10 && late < 60); L.dispose();
+  const v = { value: 0 }, L = createLava({ U: { fogN: v, fogCol: v, glow: v, sunDir: v } }, [{ ...LAKE, y: LAVA }], [], { rivers: [RIVER] }), F = L.mesh.geometry.attributes.fall; let late = 0, n = 0; for (let i = 0; i < F.count; i++) { if (F.getY(i) < 2.4 || F.getY(i) > 3) continue; n++; assert.ok(F.getZ(i) >= late - 1e-6); late = F.getZ(i); } assert.ok(n > 100 && late > 10 && late < 60); L.dispose();
 });
 
 test('the Slag Yard: a flat floor to stand on, lava between the slabs, and every stream begins inside the rock', async () => {
