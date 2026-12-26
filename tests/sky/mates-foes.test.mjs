@@ -132,3 +132,14 @@ test('the blows of a friend\'s giant are drawn: nothing wipes the brush between 
   const ink = R.M.ink; let drawn = 0, wiped = 0, all = 0; for (const k of ['stroke', 'loop', 'quad', 'bolt']) { const f = ink[k]; ink[k] = (...a) => { drawn++; return f(...a); }; } const { start } = ink; ink.start = low => { if (drawn) wiped++; drawn = 0; start(low); }; const { finish } = ink; ink.finish = dt => { all += drawn; drawn = 0; finish(dt); };
   R.go(25); assert.equal(wiped, 0); assert.ok(all > 300, all + ' strokes in 25 seconds'); R.M.dispose();
 });
+
+test('a lord of the demon castle that a friend fights: told and drawn without a fault, until it lies down', async () => { // it is no giant of the lake, so nothing of view_giant.js may be asked for it
+  const R = await rig(), h = R.me; for (const id of ['knell', 'vesper']) {
+    await R.beasts.load(id); R.fight([{ id, species: id, boss: id, level: 13, stage: 0, x: h.x + 5, y: h.y, z: h.z, yaw: 0 }], 'giant'); let blows = 0, seen = false; R.go(20, () => { const q = R.one(); if (q?.B?.body) seen = true; if (q?.E.cue) blows++; assert.ok(!q || q.giant && !q.big, id); }); assert.ok(seen, id + ' is drawn'); assert.ok(blows > 0, id + ' strikes');
+    const e = R.F.enemies[0]; e.hp = 1; R.go(20, () => R.F.result === 'win'); assert.equal(R.F.result, 'win'); R.go(1); R.F = null; R.go(6); assert.equal(R.M.all.size, 0, id + ' is gone');
+  } R.M.dispose();
+});
+test('a blow that begins without a mark on the ground is told like any other', () => {
+  const A = createTeller(), e = { id: 'knell', species: 'knell', boss: 'knell', level: 13, x: 1, y: 0, z: 2, yaw: 0, hp: 5, max: 9, cue: { id: 'toll', move: 'wave', element: 'physical', duration: 1, t: 0, yaw: 0, marks: [] } };
+  const F = { t: 0, frame: 1, enemies: [e], companions: [], primary: e, target: e, events: [], player: { x: 0, y: 0, z: 0 }, hero: { hp: 5, max: 9, shield: 0 } }; A.start(() => 1000); A.watch({ F, kind: 'giant', on: true }); assert.ok(A.show().f.at(-1).v.some(v => v.includes('toll')));
+});
