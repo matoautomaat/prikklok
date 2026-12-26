@@ -363,7 +363,7 @@ export function createAudio(testCtx) {
 
   /* ----- sounds that go on: hold(name, how loud, speed, cut); at 0 it fades and stops ----- */
   const hold = (name, v, rate = 1, cut = 0, tau = 0.08) => {
-    let l = loops.get(name); if (!l) { if (v < 0.01) return; if (!awake()) return; const e = buffer(name); if (!e) return; const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = gain(0, G.amb); f.type = 'lowpass'; f.frequency.value = cut || 15000; f.Q.value = 0.5; s.buffer = e.buf; s.loop = true; s.connect(f); f.connect(g); if (name === 'hum' || name === 'flap') g.connect(gain(0.12, G.sfxWet)); s.start(ctx.currentTime, rnd(LEN)); loops.set(name, l = { s, f, g, v: -1, r: 0, c: 0, off: 0 }); }
+    let l = loops.get(name); if (!l) { if (v < 0.01) return; if (!awake() || live(ctx.currentTime, 0.5) >= TOP) return; /* full: it is asked for again every picture and comes in softly, so it waits for a place */ const e = buffer(name); if (!e) return; const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = gain(0, G.amb); f.type = 'lowpass'; f.frequency.value = cut || 15000; f.Q.value = 0.5; s.buffer = e.buf; s.loop = true; s.connect(f); f.connect(g); if (name === 'hum' || name === 'flap') g.connect(gain(0.12, G.sfxWet)); s.start(ctx.currentTime, rnd(LEN)); loops.set(name, l = { s, f, g, v: -1, r: 0, c: 0, off: 0 }); }
     const t = ctx.currentTime; if (Math.abs(v - l.v) > 0.015 || (v === 0 && l.v)) { l.v = v; glide(l.g.gain, v, tau); } if (Math.abs(rate - l.r) > 0.01) { l.r = rate; glide(l.s.playbackRate, rate, 0.1); } if (cut && Math.abs(cut - l.c) > 40) { l.c = cut; glide(l.f.frequency, cut, 0.12); }
     if (v < 0.01) { l.off ||= t; if (t - l.off > tau * 6 + 0.6) { try { l.s.stop(); } catch { /* over */ } l.g.disconnect(); loops.delete(name); } } else l.off = 0; // silent loops cost nothing
   };
@@ -380,10 +380,18 @@ export function createAudio(testCtx) {
     s.connect(g); g.connect(G.grp[group]); if (held) { s.loop = true; s.start(t, rnd(PADL)); } else s.start(t); const stop = t + Math.max(len, up) + off * 7; if (len || held) s.stop(stop);
     const n = { s, g, t, vol, own, held, end: Math.min(held ? 1e9 : t + e.buf.duration / r, len || held ? stop - off * 3 : 1e9) }; notes.push(n); s.onended = () => { const i = notes.indexOf(n); if (i >= 0) notes.splice(i, 1); g.disconnect(); };
   };
+  // A tune is written ahead: what started since then did not count on its notes. Just before they begin the quietest thing that is sounding makes room, never the pads or the tune itself.
+  const room = () => {
+    const t = ctx.currentTime; for (let over = live(t, 0.15) - TOP; over > 0; over--) {
+      let v = null, n = null, lo = 9; for (const q of voices) { const l = loud(q, t); if (l < lo) { lo = l; v = q; } }
+      for (const q of notes) if (!q.own && !q.held && q.t < t && q.end > t + 0.05) { const l = q.vol * Math.exp(-2.2 * (t - q.t)); if (l < lo) { lo = l; n = q; } }
+      if (n) drop(n, t, 0.01); else if (v) steal(v); else return;
+    }
+  };
   const say = (what, midi, vol, len, o, t) => { t += o?.at || 0; const to = o?.to || 'hand'; if (Object.hasOwn(S, what)) return emit(what + ':' + (rnd(variants(what)) | 0), t, vol, rnd(0.985, 1.015), to); const bs = INS[what][1]; let b = bs[0]; for (const x of bs) if (Math.abs(x - midi) < Math.abs(b - midi)) b = x; emit(what + b, t, vol, hz(midi), to, len, o || NONE); };
   const write = (what, midi, vol, len, o) => say(what, midi, vol, len, o, M.at), hush = (f) => { const t = ctx.currentTime; for (const n of [...notes]) if (!n.own) drop(n, t, f); };
   const pump = (until) => {
-    if (!M.on || !G) return; const now = ctx.currentTime;
+    if (G) room(); if (!M.on || !G) return; const now = ctx.currentTime;
     if (!M.ready) { if (!offline && [...jobs.keys()].some((id) => /^(gz|st\d)/.test(id))) return; M.ready = true; M.at = Math.max(M.at, now + 0.1); echoTime(); }
     WISH.full = now - fullAt < 3 ? full : 0.4; band.want(WISH); if (M.at < now) M.at = now + 0.05; // after a long hang: go on from here
     while (M.at < until) { const a = band.area, m = band.mode; M.at += band.tick(write); if (a !== band.area || m !== band.mode) echoTime(); }

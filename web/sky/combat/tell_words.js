@@ -19,6 +19,7 @@ export const TELLS = {
   stamps: [['Folded mane', '折起鬃毛'], ['Three stamps. Walk to the spot that was hit already.', '三个脚印，走向已经踩过的那个。']],
   offbeat: [['Two taps', '两下轻敲'], ['Two taps do nothing. The third one does.', '前两下没事，第三下才危险。']],
   eyes: [['Eyes closed', '闭上眼睛'], ['When its eyes close, step aside.', '它一闭眼，就往旁边走。']],
+  lunge: [['Drawn bill', '收紧长喙'], ['Bill back: step aside, and strike while it is stuck.', '长喙一收就闪开，等喙卡住时再出手。']],
   tassel: [['Swinging lamp', '摇晃的灯穗'], ['When the lamp swings, step back at an angle.', '灯穗一摆，就往斜后方退。']],
 };
 // The name of the first move that is being made right now, or nothing.

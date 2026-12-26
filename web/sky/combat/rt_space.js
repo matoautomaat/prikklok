@@ -13,6 +13,8 @@ export const spot = (p, yaw, n) => ({ x: p.x + Math.sin(yaw) * n, z: p.z + Math.
 export const disc = (p, range) => ({ x: p.x, y: p.y, z: p.z, kind: 'disc', range });
 export const lane = (p, yaw, range, width) => ({ ...disc(p, range), kind: 'lane', yaw, width });
 export const cone = (p, yaw, range, angle) => ({ ...disc(p, range), kind: 'cone', yaw, angle });
+// Which way from the middle of the nearest free slice. gap: { yaw, angle, n? } n of them, evenly round
+export function offGap(g, yaw) { const o = turn(yaw - g.yaw); if (!(g.n > 1)) return o; const k = 6.283185307179586 / g.n; return o - k * Math.floor(o / k + .5); }
 export function contains(s, p) {
   if (!(s.range > 0)) return false;
   const x = p.x - s.x, z = p.z - s.z, d2 = x * x + z * z;
@@ -21,7 +23,7 @@ export function contains(s, p) {
     return along >= 0 && along <= s.range && Math.abs(x * v - z * u) <= s.width / 2;
   }
   if (d2 > s.range * s.range) return false;
-  if (s.gap && d2 > 1 && Math.abs(turn(Math.atan2(x, z) - s.gap.yaw)) <= s.gap.angle / 2) return false; // GIANT: krakel's dry curve
+  if (s.gap && d2 > 1 && Math.abs(offGap(s.gap, Math.atan2(x, z))) <= s.gap.angle / 2) return false; // GIANT: krakel's dry curve, the free slices of a great blow
   if (s.kind === 'cone' && d2 > 0) return Math.abs(turn(Math.atan2(x, z) - s.yaw)) <= s.angle / 2;
   return s.kind !== 'ring' || d2 >= s.inner * s.inner;
 }
@@ -48,6 +50,14 @@ export function trace(F, p, yaw, length, ground = p.y) {
     prev = q;
   }
   return prev;
+}
+
+// A spell carried you in one step from `was` to where you are now: over the ground, never straight through it. A line under a hump of rock would leave you
+// inside it, and the walking then puts you out at the edge of the land. low: the ground you were on -> the ground you are on
+export function follow(F, p, was, low) {
+  const n = Math.ceil(dist(was, p) / .25);
+  for (let i = 1; i <= n; i++) { const y = F.floor(was.x + (p.x - was.x) * i / n, was.z + (p.z - was.z) * i / n, low); if (Number.isFinite(y)) low = y; }
+  p.y = p.ground ? low : Math.max(p.y, low); return low;
 }
 
 export function emit(F, type, to, meta = {}) {

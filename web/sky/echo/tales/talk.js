@@ -1,0 +1,29 @@
+// WOLKENTUIN: how the hidden princesses talk with you: one balloon at a time, and now and then a question with two small answers. No page, nothing stops.
+//   const K = createTalk({ ui, t, w, me })     await K.say(who, [en, zh], sec)     await K.ask(who, line, [yes, no]) -> true, false, or null when you walk on     K.update(dt)
+import * as THREE from '../../../vendor/three-0.188.0/three-wok.min.js';
+const { hypot, abs } = Math, clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
+const CSS = '.tl-b{position:absolute;left:0;top:0;max-width:min(66vw,300px);padding:8px 14px 9px;border-radius:18px;background:rgba(255,252,243,.95);color:#3b3344;font:500 15.5px/1.38 var(--serif,serif);text-align:center;box-shadow:0 3px 14px rgba(40,40,80,.22);opacity:0;transition:opacity .25s;will-change:transform;pointer-events:none}.tl-b.is-on{opacity:1}.tl-b::after{content:"";position:absolute;left:50%;bottom:-6px;width:13px;height:13px;margin-left:-6px;background:inherit;transform:rotate(45deg);border-radius:3px}'
+  + '.tl-q{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 25%);transform:translateX(-50%);display:flex;gap:10px;pointer-events:none}.tl-q button{pointer-events:auto;min-height:44px;padding:9px 18px;border:0;border-radius:22px;background:rgba(255,252,243,.96);color:#3b3344;font:600 15px/1.2 var(--sans,sans-serif);white-space:nowrap;box-shadow:0 3px 14px rgba(40,40,80,.25)}.tl-q button:first-child{background:#e8738f;color:#fff}.tl-q button:focus-visible{outline:3px solid #ffd978}@media (orientation:landscape){.tl-q{bottom:calc(env(safe-area-inset-bottom,0px) + 14%)}}';
+let css = 0, sheet = null;
+export const lasts = (t, l) => clamp(1.8 + t.of(l).length * (t.lang === 'zh' ? .17 : .055), 2.6, 6.5);
+export function createTalk({ ui, t, w, me }) {
+  const V = new THREE.Vector3(), nap = s => new Promise(r => setTimeout(r, s * 1000)); let layer = null, b = null, q = null;
+  function open() { if (layer) return; if (!css++) { sheet = document.createElement('style'); sheet.textContent = CSS; document.head.append(sheet); } layer = ui.layer('tl-layer'); }
+  function hush() { if (b) { b.who?.talk?.(false); b.e.remove(); b = null; } }
+  function say(who, line, sec = lasts(t, line)) { open(); hush(); const e = document.createElement('div'); e.className = 'tl-b'; e.textContent = t.of(line); layer.append(e); b = { e, who, T: sec }; if (who?.talk && who.on) who.talk(true); return nap(sec + .1); }
+  function ask(who, line, answers) {
+    open(); q?.end(null); say(who, line, 60); return new Promise(done => {
+      const e = document.createElement('div'); e.className = 'tl-q'; const end = v => { if (!q || q.e !== e) return; e.remove(); q = null; hush(); done(v); }; q = { e, who, end };
+      answers.forEach((a, i) => { const k = document.createElement('button'); k.type = 'button'; k.textContent = t.of(a); k.onclick = ev => { ev.stopPropagation(); end(i === 0); }; e.append(k); }); layer.append(e);
+    });
+  }
+  return {
+    say, ask, hush, get on() { return !!b; }, get asks() { return !!q; }, stop() { q?.end(null); hush(); },
+    update(dt) {
+      const far = o => hypot((o.x ?? me.x) - me.x, (o.z ?? me.z) - me.z); if (q && far(q.who ?? me) > 7) q.end(null);
+      if (!b) return; if ((b.T -= dt) < 0) return hush(); const h = b.who?.at?.('head') ?? b.who, W = innerWidth, H = innerHeight; if (!h) return; V.set(h.x, h.y + (b.who?.aloft ? 1.25 : .22), h.z).project(w.camera); const on = V.z < 1 && abs(V.x) < 1.1 && far(h) < 16, hw = b.e.offsetWidth / 2 + 8; b.e.classList.toggle('is-on', on);
+      if (on) b.e.style.transform = `translate(${clamp((V.x + 1) / 2 * W, hw, W - hw).toFixed(1)}px,${clamp((1 - V.y) / 2 * H - 12, b.e.offsetHeight + 56, H - 150).toFixed(1)}px) translate(-50%,-100%)`;
+    },
+    dispose() { q?.end(null); hush(); if (layer) { layer.remove(); layer = null; if (!--css) sheet.remove(); } },
+  };
+}

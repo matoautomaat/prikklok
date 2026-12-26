@@ -4,6 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, statSync, existsSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
+import { TROPHIES } from '../../web/sky/echo/rules/wear.js';
 import { WEAR, WEAR_ID, SLOTS, FREE, allowed, wearAt } from '../../web/sky/echo/rules/wear.js';
 import { LANDS, MILESTONES, PEOPLE_FOUND } from '../../web/sky/echo/rules/treasures.js';
 import { shapeOf } from '../../web/sky/echo/finds_hints.js';
@@ -14,12 +15,12 @@ const web = f => new URL('../../web/sky/' + f, import.meta.url), size = f => sta
 const glb = gunzipSync(readFileSync(web('assets/wear.pack'))), json = JSON.parse(glb.subarray(20, 20 + glb.readUInt32LE(12)).toString()), names = json.meshes.map(m => m.name), extras = json.scenes[0].extras;
 const who = [...code('people.js').match(/export const PEOPLE = \{([\s\S]*?)\n\};/)[1].matchAll(/^ {2}(\w+): \{ name/gm)].map(m => m[1]);
 
-test('the list: fourteen things, six umbrellas, two cloths, each with an English and a Chinese name', () => {
-  assert.equal(WEAR.filter(q => SLOTS.includes(q.slot)).length, 14); assert.deepEqual(WEAR.filter(q => q.slot === 'umbrella').map(q => q.n), [6, 7, 8, 9, 10, 11]); assert.deepEqual(WEAR.filter(q => q.slot === 'cloth').map(q => q.n), [6, 7]);
+test('the list: fifteen things, six umbrellas, two cloths, each with an English and a Chinese name', () => {
+  assert.equal(WEAR.filter(q => SLOTS.includes(q.slot)).length, 15); assert.deepEqual(WEAR.filter(q => q.slot === 'umbrella').map(q => q.n), [6, 7, 8, 9, 10, 11]); assert.deepEqual(WEAR.filter(q => q.slot === 'cloth').map(q => q.n), [6, 7]);
   assert.equal(new Set(WEAR.map(q => q.id)).size, WEAR.length); for (const q of WEAR) { assert.ok(q.name[0].length > 2 && /[\u4e00-\u9fff]/.test(q.name[1]), q.id); assert.ok(!shapeOf(q.id).includes('r="10"'), `${q.id}: no dark shape`); }
 });
 test('every thing can be found, and at one place only', () => {
-  const from = [...LANDS.flatMap(l => l.chests.map(c => c.gives)), ...MILESTONES.map(m => m.gives), ...PEOPLE_FOUND.map(q => q.gives)].filter(Boolean);
+  const from = [...LANDS.flatMap(l => l.chests.map(c => c.gives)), ...MILESTONES.map(m => m.gives), ...PEOPLE_FOUND.map(q => q.gives), ...TROPHIES.map(q => q.id)].filter(Boolean);
   assert.deepEqual(from.slice().sort(), WEAR.map(q => q.id).sort());
 });
 test('the shapes: one file under 300 kB, one mesh each, small enough, a fit for everybody', () => {

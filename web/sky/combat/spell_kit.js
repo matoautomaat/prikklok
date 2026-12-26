@@ -5,6 +5,7 @@
 // So a flame has a pale heart and a red edge without a second layer. `cut` eats a mark away from its thin parts: fire breaks up
 // instead of fading. Set the colours with style(), then lay marks down: nothing is made anew, nothing is compiled in a fight.
 import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
+import { dye, dyeOf } from './own_colour.js';
 
 const { sin, cos, min, max, PI, sqrt, floor, ceil } = Math, TAU = PI * 2, V = () => new T.Vector3();
 export const clamp = (x, a = 0, b = 1) => min(b, max(a, x)), smooth = x => { x = clamp(x); return x * x * (3 - 2 * x); }, mix = (a, b, k) => a + (b - a) * k;
@@ -107,7 +108,9 @@ export function createKit({ scene, camera, you, beast = () => null, floor = (x, 
   const a = V(), b = V(), c = V(), d = V(), side = V(), X = V(), Y = V(), Z = V(), last = V(), q1 = V(), q2 = V();
   const heights = new Map(), tints = new Map();
 
-  function style(e, c = e, alpha = 1, add = .5, cutoff = 0) { // edge colour, heart colour (0xrrggbb as you see it), how full, light (1) or paint (0), how far eaten away
+  // OWN COLOUR: whose spell is this? Say as(id) before you draw something of it: from there every colour is turned to that of the one who casts it (own_colour.js).
+  let ramp = null; const as = id => { ramp = id ? dyeOf((kit.F?.stats || kit.stats)?.who, id) : null; kit.now = id; return kit; }, turned = v => dye(ramp, v);
+  function style(e, c = e, alpha = 1, add = .5, cutoff = 0) { if (ramp) { e = dye(ramp, e); c = dye(ramp, c); } // edge colour, heart colour (0xrrggbb as you see it), how full, light (1) or paint (0), how far eaten away
     E[0] = e >> 16; E[1] = e >> 8 & 255; E[2] = e & 255; E[3] = clamp(alpha) * 255; C[0] = c >> 16; C[1] = c >> 8 & 255; C[2] = c & 255; C[3] = clamp(add) * 255; bite = cutoff; return kit;
   }
   function vert(p, u, v, alpha) { const i = count++; pos[i * 3] = p.x; pos[i * 3 + 1] = p.y; pos[i * 3 + 2] = p.z; uv[i * 2] = u; uv[i * 2 + 1] = v; edge[i * 4] = E[0]; edge[i * 4 + 1] = E[1]; edge[i * 4 + 2] = E[2]; edge[i * 4 + 3] = E[3] * alpha; core.set(C, i * 4); cut[i] = bite; }
@@ -135,10 +138,11 @@ export function createKit({ scene, camera, you, beast = () => null, floor = (x, 
   }
   // The height of the ground, remembered for as long as the fight lasts.
   function ground(x, z, y) { const k = Math.round(x * 4) * 8192 + Math.round(z * 4); let g = heights.get(k); if (g === undefined) { g = floor(x, z, y + .6); if (!Number.isFinite(g) || Math.abs(g - y) > 1.6) g = null; heights.set(k, g); } return g ?? y; }
+  const solid = (x, z, y) => { ground(x, z, y); return heights.get(Math.round(x * 4) * 8192 + Math.round(z * 4)) !== null; }; // is there ground at about that height? Not over a ravine
   // Flat on the ground, middle on x z. Large ones follow the ground.
   function flat(name, x, y, z, r, spin = 0, lift = .05) {
-    const m = r > 1.1 ? min(6, ceil(r * 1.4)) : 1, s = sin(spin), k = cos(spin), at = (i, j, out) => { const u = (i / m * 2 - 1) * r, v = (j / m * 2 - 1) * r, px = x + u * k + v * s, pz = z - u * s + v * k; return out.set(px, (m > 1 ? ground(px, pz, y) : y) + lift, pz); };
-    for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) quad(name, at(i, j, q1), at(i + 1, j, q2), at(i + 1, j + 1, c), at(i, j + 1, d), j / m, (j + 1) / m, 1, 1, i / m, (i + 1) / m);
+    const m = r > 1.1 ? min(r > 5 ? 9 : 6, ceil(r * 1.4)) : 1, s = sin(spin), k = cos(spin), at = (i, j, out) => { const u = (i / m * 2 - 1) * r, v = (j / m * 2 - 1) * r, px = x + u * k + v * s, pz = z - u * s + v * k; return out.set(px, (m > 1 ? ground(px, pz, y) : y) + lift, pz); };
+    for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) { at(i, j, q1); at(i + 1, j, q2); at(i + 1, j + 1, c); at(i, j + 1, d); if (m < 2 || solid(q1.x, q1.z, y) || solid(q2.x, q2.z, y) || solid(c.x, c.z, y) || solid(d.x, d.z, y)) quad(name, q1, q2, c, d, j / m, (j + 1) / m, 1, 1, i / m, (i + 1) / m); } // nothing hangs in the air over a ravine
   }
   // A band on the ground round x z: from radius r0 to r1 (a mark lies with its top at r1), with heights h0 and h1 above the ground; the mark repeats `times`.
   function hoop(name, x, y, z, r0, r1, { h0 = .05, h1 = .05, times = 4, from = 0, arc = TAU, full = null, fine = 1 } = {}) {
@@ -154,7 +158,7 @@ export function createKit({ scene, camera, you, beast = () => null, floor = (x, 
 
   // Loose bits. o: { cell, at, v, life, size, to (size at the end), edge, core, add, alpha, g (falls), drag, long (stretches along its way: seconds), spin, cut (how far eaten away at the end), wait, bounce }
   function fly(o) {
-    const f = bits[next = (next + 1) % 260] ||= { at: V(), v: V() }; f.at.copy(o.at); f.v.copy(o.v || last.set(0, 0, 0)); f.cell = o.cell || 'dot'; f.life = f.left = o.life || .4; f.size = o.size || .1; f.to = o.to ?? 0; f.edge = o.edge ?? 0xffffff; f.core = o.core ?? 0xffffff;
+    const f = bits[next = (next + 1) % 260] ||= { at: V(), v: V() }; f.at.copy(o.at); f.v.copy(o.v || last.set(0, 0, 0)); f.cell = o.cell || 'dot'; f.life = f.left = o.life || .4; f.size = o.size || .1; f.to = o.to ?? 0; f.edge = turned(o.edge ?? 0xffffff); f.core = turned(o.core ?? 0xffffff);
     f.add = o.add ?? .6; f.alpha = o.alpha ?? 1; f.g = o.g ?? 0; f.drag = o.drag ?? 0; f.long = o.long || 0; f.turn = o.turn ?? Math.random() * TAU; f.spin = o.spin || 0; f.cut = o.cut || 0; f.wait = o.wait || 0; f.base = o.floor ?? -1e9; f.swirl = o.swirl || 0;
   }
   function flying(dt) {
@@ -180,15 +184,15 @@ export function createKit({ scene, camera, you, beast = () => null, floor = (x, 
 
   // ---- light. On yourself: from a point (world), so the side that looks at it lights up; shade: how dark the rest gets (0..1).
   let glowK = 0, shadeK = 0;
-  function light(color, power, at, shade = 0) { if (power + shade <= .01 || power <= glowK && shade <= shadeK) return; glowK = max(glowK, power); shadeK = max(shadeK, shade); rimMat.uniforms.color.value.set(color); if (at) rimMat.uniforms.at.value.copy(at); }
+  function light(color, power, at, shade = 0) { if (power + shade <= .01 || power <= glowK && shade <= shadeK) return; glowK = max(glowK, power); shadeK = max(shadeK, shade); rimMat.uniforms.color.value.set(turned(color)); if (at) rimMat.uniforms.at.value.copy(at); }
   // On an animal: call it every picture you want it; strongest wins. 0..1, keep it under .5 when it stays longer than a tenth.
-  function tint(e, color, k) { const o = tints.get(e); if (!o) tints.set(e, { color, k }); else if (k > o.k) { o.color = color; o.k = k; } }
+  function tint(e, color, k) { color = turned(color); const o = tints.get(e); if (!o) tints.set(e, { color, k }); else if (k > o.k) { o.color = color; o.k = k; } }
   const col = new T.Color();
   function shine() { // after the bodies had their own flash
     for (const [e, o] of tints) {
       const B = beast(e), u = B?.body?.mat?.eb?.ebFlash?.value; if (!o.k) { B?.ink?.(); tints.delete(e); continue; }
       const k = o.k * (e.boss ? .3 : 1); // a giant fills the picture: at full strength it became one flat pale shape
-      if (u && !B.dark && k > u.w) { col.set(o.color); u.set(col.r, col.g, col.b, min(.9, k)); } o.k = 0;
+      if (u && !B.dark && k > u.w) { col.set(o.color); u.set(col.r, col.g, col.b, min(.9, k)); const g = B.body.mat.eb.ebEdge; if (g) g.value = 0; } o.k = 0;
     }
   }
   function body() { // the rim figure follows whoever you are
@@ -199,13 +203,13 @@ export function createKit({ scene, camera, you, beast = () => null, floor = (x, 
   }
 
   const kit = { T, V, scene, camera, you, beast, floor, ink, cam, input, F: null, p: { x: 0, y: 0, z: 0 }, H: null, dt: 0, age: 0, low: false, reduced: false, hidden: 0, weapon: null,
-    style, quad, board, beam, ribbon, flat, hoop, stand, fly, ground, hand, palm, bone, chest, tall, broad, byId, light, tint,
+    as, now: 0, dye: turned, get ramp() { return ramp; }, style, quad, board, beam, ribbon, flat, hoop, stand, fly, ground, solid, hand, palm, bone, chest, tall, broad, byId, light, tint,
     // two ends of what you hold: grip and point. false when there is nothing in your hand.
     blade(grip, tip) { const m = kit.weapon; if (!m?.parent) return false; m.updateWorldMatrix(true, false); const l = m.userData.length || 1; grip.set(0, .13, 0).applyMatrix4(m.matrixWorld); tip.set(0, l, 0).applyMatrix4(m.matrixWorld); return true; },
     get marks() { return count / 4; }, get right() { return X; }, get up() { return Y; }, get back() { return Z; },
-    start() { count = 0; glowK = shadeK = 0; X.setFromMatrixColumn(camera.matrixWorld, 0); Y.setFromMatrixColumn(camera.matrixWorld, 1); Z.setFromMatrixColumn(camera.matrixWorld, 2); body(); },
+    start() { as(0); count = 0; glowK = shadeK = 0; X.setFromMatrixColumn(camera.matrixWorld, 0); Y.setFromMatrixColumn(camera.matrixWorld, 1); Z.setFromMatrixColumn(camera.matrixWorld, 2); body(); },
     finish(dt) {
-      flying(dt); body(); shine(); mesh.visible = count > 0; geo.setDrawRange(0, count / 4 * 6);
+      as(0); flying(dt); body(); shine(); mesh.visible = count > 0; geo.setDrawRange(0, count / 4 * 6);
       if (count) for (const q of all) { q.clearUpdateRanges(); q.addUpdateRange(0, count * q.itemSize); q.needsUpdate = true; }
     },
     clear() { for (const f of bits) if (f) f.left = 0; heights.clear(); for (const e of tints.keys()) beast(e)?.ink?.(); tints.clear(); count = 0; mesh.visible = false; if (rim) rim.visible = false; },

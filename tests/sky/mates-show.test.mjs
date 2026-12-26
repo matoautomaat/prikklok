@@ -16,7 +16,7 @@ globalThis.createImageBitmap = async () => ({ width: 4, height: 4, close() {} })
 const { createPeople } = await import('../../web/sky/people.js'), { createBeasts } = await import('../../web/sky/echo/beasts.js'), { createShow, aside, most, LIE } = await import('../../web/sky/echo/mates_show.js');
 const { heard, LOUD, EAR } = await import('../../web/sky/echo/mates_sound.js'), { createMagic, MOST } = await import('../../web/sky/echo/mates_magic.js');
 function toon() { const m = new T.MeshBasicMaterial(); m.sk = { u: { skQ: { value: new T.Vector4() } } }; m.clone = toon; return m; }
-const HERO = { level: 30, xp: 0, gear: { weapon: 'katana3', offhand: 'offhand2', chest: 'chest1' }, skills: [1, 16, 38, 23], spec: 0, form: false, mastery: {}, uses: {}, sovereign: false };
+const HERO = { level: 12, xp: 0, gear: { weapon: 'katana3', offhand: 'offhand2', chest: 'chest1' }, skills: [1, 16, 38, 23], spec: 0, form: false, mastery: {}, uses: {}, sovereign: false };
 const STATE = { hero: HERO, creatures: [{ id: 'c1', species: 'vonkel', stage: 1, hue: 'jade' }, { id: 'c2', species: 'theepo', stage: 0 }], team: { walk: ['c1', 'c2'] } };
 const C = { near: () => [], homes: [] }; const { floorAt } = await import('../../web/sky/sim.js'); assert.ok(floorAt(C, 0, 0, 1) < -1e8, 'no ground here: everybody stays at the height he says');
 
@@ -46,8 +46,9 @@ async function rig({ tier = 'medium', state = STATE, friends = 1 } = {}) {
 }
 
 test('he carries his own weapon and shield: at rest on hip and arm, in a fight in the hand, and another one when he changes', async () => {
-  const R = await rig(), q = R.L[0], B = q.F.c.bones; R.go(0.5); assert.equal(R.named('scabbard')[0].parent, B.hips); assert.equal(R.named('shield')[0].parent, B.upperarm_l); assert.equal(R.named('katana')[0].parent, B.hips);
-  R.fight(q); R.go(1.5); assert.equal(R.named('katana')[0].parent, B.hand_r); assert.equal(R.named('shield')[0].parent, B.forearm_l); q.G = null; R.go(5); assert.equal(R.named('katana')[0].parent, B.hips, 'and back again');
+  const R = await rig({ state: { ...STATE, hero: { ...HERO, gear: { ...HERO.gear, weapon: 'sword3' } } } }), q = R.L[0], B = q.F.c.bones; R.go(0.5); assert.equal(R.named('scabbard')[0].parent, B.hips); assert.equal(R.named('shield')[0].parent.name, 'chest', 'on the back'); assert.equal(R.named('sword')[0].parent, B.hips);
+  R.fight(q); R.go(1.5); assert.equal(R.named('sword')[0].parent, B.hand_r); assert.equal(R.named('shield')[0].parent.name, 'forearm_l'); q.G = null; R.go(5); assert.equal(R.named('sword')[0].parent, B.hips, 'and back again');
+  q.S.wear(STATE); meet(q.F.P, q.S.hi()); R.go(0.5); assert.equal(R.named('katana')[0].parent, B.hips); assert.equal(R.named('shield').length, 0, 'BAG: a katana needs both hands, his shield rests in his bag');
   q.S.wear({ ...STATE, hero: { ...HERO, gear: { weapon: 'bow2' } } }); meet(q.F.P, q.S.hi()); R.go(0.5); assert.equal(R.named('katana').length + R.named('shield').length, 0); assert.equal(R.named('bow')[0].parent, B.chest); q.F.P.gear = null; R.go(0.1); assert.equal(R.named('bow').length, 0, 'an old page says nothing: empty hands');
   R.V.dispose();
 });
@@ -83,12 +84,42 @@ test('while you fight yourself he stands aside, is thinner and softer', async ()
 });
 
 test('every spell there is, every weapon, and one that nobody knows yet: always something to see, never a fault', async () => {
-  const fam = ['sword', 'greatsword', 'dual', 'katana', 'spear', 'staff', 'bow', 'hammer', 'gauntlets', 'book'], R = await rig(), q = R.L[0], bad = []; const err = console.error; console.error = (...a) => bad.push(a.map(String).join(' ')); try {
+  const fam = ['sword', 'greatsword', 'dual', 'katana', 'spear', 'staff', 'bow', 'hammer', 'gauntlets', 'book', 'wand'], R = await rig(), q = R.L[0], bad = []; const err = console.error; console.error = (...a) => bad.push(a.map(String).join(' ')); try {
     R.fight(q); R.go(1); for (const f of fam) { const S = R.V.all.get(q.F); S.stats = { ...S.stats, family: f }; R.go(1.2); }
-    let calls = 0; const ink = Object.fromEntries(['stroke', 'loop', 'bolt', 'quad'].map(k => [k, () => { calls++; }])), M = createMagic(ink); for (const id of [...Object.keys(SPELLS).map(Number), 47]) for (const stage of ['start', 'pulse', 'peak', 'land', 'break', 'end']) { const S = { spells: [], yaw: 0 }; M.event(S, { type: 'spell', skill: id, rank: 4, stage, yaw: 1, x: 3, y: 1, z: 2 }, 1000, { x: 0, y: 1, z: 0 }); calls = 0; M.draw(S, 1100, { x: 0, y: 1, z: 0, hero: { channel: true }, hand: null, foe: { x: 3, y: 1, z: 2 }, skill: id, load: 0.5, thin: 1, low: false }); assert.ok(calls > 0, id + ' ' + stage); }
+    let calls = 0; const ink = Object.fromEntries(['stroke', 'loop', 'bolt', 'quad'].map(k => [k, () => { calls++; }])), M = createMagic(ink); for (const id of [...Object.keys(SPELLS).map(Number), 99]) for (const stage of ['start', 'pulse', 'peak', 'land', 'break', 'end']) { const S = { spells: [], yaw: 0 }; M.event(S, { type: 'spell', skill: id, rank: 4, stage, yaw: 1, x: 3, y: 1, z: 2 }, 1000, { x: 0, y: 1, z: 0 }); calls = 0; M.draw(S, 1100, { x: 0, y: 1, z: 0, hero: { channel: true }, hand: null, foe: { x: 3, y: 1, z: 2 }, skill: id, load: 0.5, thin: 1, low: false }); assert.ok(calls > 0, id + ' ' + stage); }
   } finally { console.error = err; } assert.deepEqual(bad, []); R.V.dispose(); assert.ok(packEvent);
 });
 
 test('it can touch no fight, no save and no line', () => {
   for (const f of ['show', 'magic', 'walk', 'sound']) { const s = readFileSync(new URL(`../../web/sky/echo/mates_${f}.js`, import.meta.url), 'utf8'), im = s.split('\n').filter(l => /^import/.test(l)).join(); for (const k of ['rules.js', 'store', 'save', 'integration', 'together.js', 'rt_hits']) assert.ok(!im.includes(k), f + ' ' + k); assert.ok(!/localStorage|\bfetch\(|W\.ev\b/.test(s), f); }
+});
+
+test('Bear heart: a friend has the same bear of light behind him as long as it lasts, one figure, and it goes with him', async () => {
+  const R = await rig({ tier: 'low' }), q = R.L[0], bear = () => R.w.scene.getObjectByName('spirit-bear'); R.go(0.3); assert.ok(!bear(), 'nothing is made before it is needed');
+  R.fight(q, { skills: [40], ranks: { 40: 1 } }, (n, G) => { if (n === 1) G.hero.charge[40] = 999; return { skill: n === 20 ? 40 : 0 }; }); let up = 0; R.go(6, () => { if (bear()?.visible && q.F.fight?.hero.rage) up++; }); assert.ok(up > 90, 'seen ' + up);
+  R.V.hide(); assert.ok(!bear().visible); R.go(0.5); assert.ok(bear().visible); R.V.drop(q.F); assert.ok(!bear(), 'gone with him'); R.V.dispose();
+});
+
+// 55 Mirror Self: the copy looks exactly like the one it is a copy of, solid, beside you and beside a friend. (The mirror itself, and the light at the end, are not looked at here.)
+const same = (one, two, say) => { for (const k of ['body', 'hair', 'head', 'away']) { const a = one[k], b = two[k]; assert.equal(a.geometry, b.geometry, say + ' ' + k); assert.equal(a.visible, b.visible, say + ' ' + k); assert.ok(!b.material.transparent && b.material.opacity === 1, say + ' ' + k + ' is solid'); if (k !== 'head') assert.equal(a.material, b.material, say + ' ' + k + ': the same paint'); } assert.deepEqual(two.look, one.look, say); };
+test('the three copies of a friend have his own body, clothes and weapon, solid, and go when the fight is over', async () => {
+  const R = await rig({ state: { ...STATE, hero: { ...HERO, level: 60, sovereign: true, skills: [55, 16, 38, 23] } } }), q = R.L[0]; let seen = 0, both = 0, near = 9; R.fight(q, { skills: [55, 16, 38, 23], level: 12, attack: 4 }, (n, G) => { G.hero.charge[55] = 999; for (const e of G.enemies) e.hp = e.max; return { skill: n === 20 ? 55 : 0 }; }); // (attack .01 would spend their light at once: a hit is at least 1)
+  R.go(8, () => { const l = [...R.w.people.list.values()].filter(c => String(c.id).startsWith('mirror-')); assert.ok(l.length <= 3); if (l.length < 3 || !l.every(m => m.root.visible)) return; seen++; for (const m of l) same(q.F.c, m, 'friend'); for (const a of l) for (const b of l) if (a !== b) near = Math.min(near, a.root.position.distanceTo(b.root.position)); both = Math.max(both, R.named('katana').length); }); assert.ok(seen > 90, 'seen ' + seen); assert.equal(both, 4, 'all hold it'); assert.ok(near > .5, 'not in each other ' + near);
+  q.G = null; R.go(7); assert.ok(![...R.w.people.list.keys()].some(k => String(k).startsWith('mirror-'))); assert.equal(R.named('katana').length, 1); R.V.dispose();
+});
+test('your own three copies: the same body, clothes and weapon, solid while it fights', async () => {
+  const { createSpells } = await import('../../web/sky/combat/view_spells.js'), { createInk } = await import('../../web/sky/combat/view_ink.js'), R = await rig({ friends: 0 }), { people, scene, camera } = R.w, you = people.make('me', { who: 'bo' }, { me: true }); for (let k = 0; k < 3; k++) await Promise.all(you.pics.map(p => p.ready));
+  const p = { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vy: 0, vz: 0, ground: { look: 'grass' }, dead: 0, stun: 0 }, stats = { ...statsOf({ ...HERO, level: 60, sovereign: true, skills: [55, 38, 16, 23] }), hp: 1e6, crit: 0, skills: [55, 38, 16, 23] }, F = createCombat({ player: p, floor: () => 0, enemies: [{ id: 'home.1.77', species: 'geodor', level: 60, x: 0, y: 0, z: 3 }], stats, seed: 4 });
+  const ink = createInk(scene, camera), S = createSpells({ w: R.w, look: { ...R.w.look, camera }, scene, camera, you, floor: () => 0, ink }); F.hero.charge[55] = 999; let seen = 0;
+  for (let i = 0; i < 700; i++) {
+    F.enemies[0].hp = F.enemies[0].max; F.step({ skill: i === 60 ? 55 : i === 300 ? 38 : 0, attack: i > 120 && i % 20 === 0 }); people.pose(you, p, p.x, p.y, p.z, p.yaw, 1 / 60, i / 60, { still: true }); ink.start?.(true); S.draw(F, 1 / 60, F.events, { low: true, reduced: false, weapon: null, stats }); ink.finish?.(1 / 60);
+    const l = ['mirror', 'mirror2', 'mirror3'].map(k => people.list.get(k)); if (i === 58) for (let k = 0; k < 3; k++) await Promise.all(l.flatMap(m => m.pics.map(p => p.ready))); if (!F.hero.mirror || !l.every(m => m?.root.visible)) continue; seen++; for (const m of l) same(you, m, 'you'); if (i > 200 && F.hero.mirror) assert.ok(!scene.getObjectByName('mirror-glass')?.visible, 'nothing over it in the fight');
+  }
+  assert.ok(seen > 400, 'seen ' + seen); assert.equal(R.named('katana').length, 3, 'they hold what you hold'); S.dispose();
+});
+
+test('Phoenix Dive: a friend is the same bird while he flies, himself again when he is down, and it goes with him', async () => {
+  const R = await rig({ tier: 'low' }), q = R.L[0], bird = () => R.w.scene.getObjectByName('spirit-phoenix'); let up = 0, both = 0; R.fight(q, { skills: [9], ranks: { 9: 1 } }, (n, G) => { if (n === 1) G.hero.charge[9] = 999; return { skill: n === 20 ? 9 : 0 }; });
+  R.go(4, () => { if (!bird()?.visible) return; if (!q.F.c.root.visible) up++; else both++; }); assert.ok(up > 10, 'seen ' + up); assert.ok(both < up, 'it is gone soon: ' + both); assert.ok(q.F.c.root.visible && !bird().visible);
+  R.V.drop(q.F); assert.ok(!bird(), 'gone with him'); R.V.dispose();
 });

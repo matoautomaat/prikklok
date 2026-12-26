@@ -48,7 +48,7 @@ export const PAL_SKILLS = {
   bambas: K('dig', 'Bamboo Paws', '刨笋爪'), mosso: K('dig', 'Moss Paws', '苔爪'), vliero: K('lift', 'Kite Wind', '鸢风'), tingel: K('find', 'Chime Call', '风铃指路'),
   dakko: K('warm', 'Warm Roof', '暖瓦'), geodor: K('dig', 'Crystal Horn', '晶角掘'), lumi: K('light', 'Lantern Light', '灯火'), inkra: K('find', 'Ink Trail', '墨迹寻踪'),
   kwaki: K('warm', 'Hot Soup', '热汤'), zegella: K('dig', 'Jade Shovel', '玉铲'), lotil: K('lift', 'Lily Leaf', '荷叶托'), snippo: K('find', 'Paper Nose', '纸鼻子'),
-  trommo: K('lift', 'Drum Bounce', '鼓面弹'), oeli: K('lift', 'Fan Wind', '扇风'), lampio: K('light', 'Carp Lamp', '鲤鱼灯'),
+  trommo: K('lift', 'Drum Bounce', '鼓面弹'), oeli: K('lift', 'Fan Wind', '扇风'), lampio: K('light', 'Carp Lamp', '鲤鱼灯'), sleet: K('find', 'Long Look', '远望'),
 };
 const NONE = K('find', 'Good Nose', '好鼻子');
 export const skillOf = species => PAL_SKILLS[species] || NONE;
@@ -62,6 +62,12 @@ export function palHelp(x, no) {
   p.helped = now; x.part('helped'); x.star(c.species, 'shown'); // the star for its talent
   return { id: c.id, kind, got: x.give(kind === 'warm' ? { dumplings: 1 } : x.roll() < 0.5 ? { shards: { [BY_ID[c.species].family]: 1 } } : { stones: { quartz: 1 } }) };
 }
+
+// ---- RIDING: a grown one with a broad back carries you, only to look around (echo/ride.js). speed: times your own run; at: where you sit, in
+// heights of the animal before (+) or behind (-) the middle of its body
+const R = (speed, at = 0) => ({ speed, at });
+export const RIDES = { tingel: R(1.5, -0.24), geodor: R(1.4), snippo: R(1.4, -0.22), mosso: R(1.35, -0.22), dakko: R(1.3) };
+export const rideOf = c => (c?.stage && Object.prototype.hasOwnProperty.call(RIDES, c.species) ? RIDES[c.species] : null);
 
 // An old save had three that walked along. The first one stays with you, all of them are at hand; nobody goes away.
 export function onePal(p, list) {

@@ -65,6 +65,8 @@ export const HABITS = {
   // It fans its feathers and stares. Strike and it answers; wait and it blinks.
   oeli: H('stare', { to: 7 }, [[P('fan', 12), P('stare', 74, 'still', { bait: 3.8 }), P('blink', 62, 'still', { open: true })], S(0, 9, 'R', 'puff24 18 claw20', 40)]),
   // Its light goes round you, closer every time. When the tail turns, it strikes.
+  // It lifts one leg and stands like a reed. Strike and its bill answers; wait and it nods off for a moment.
+  sleet: H('heron', { to: 8 }, [[P('lift', 14), P('poise', 70, 'still', { bait: 3.8 }), P('blink', 60, 'still', { open: true })], S(0, 9, 'R', 'nip26 18 back20', 42)]),
   lampio: H('spiral', { to: 8 }, [[P('light', 12), P('spiral', 62, 'spiral', { v: 6.4, r: 2.2 }), P('tail', 12)], S(0, 5, '', 'back24 16 claw20', 44)]),
 };
 // The giants: one for each part of the fight, so that each part is another fight.
@@ -92,7 +94,7 @@ export const PHASES = {
 };
 export const habitOf = e => e.helper || e.dummy || e.drill ? null : e.boss ? PHASES[e.boss]?.[e.phase - 1] : HABITS[e.species];
 // How each kind answers somebody who strikes without stopping. Who is not here has its own habit for it.
-export const HAMMER = { zijdra: 'back', theepo: 'back', bambas: 'back', vliero: 'back', tingel: 'back', lumi: 'back', oeli: 'back', lampio: 'back',
+export const HAMMER = { zijdra: 'back', theepo: 'back', bambas: 'back', vliero: 'back', tingel: 'back', lumi: 'back', oeli: 'back', lampio: 'back', sleet: 'back',
   vonkel: 'through', mosso: 'through', geodor: 'through', inkra: 'through', kwaki: 'through', snippo: 'through', trommo: 'through' };
 const CUT = H('cut', {}, [[P('sink', 14), P('dash', 58, 'ahead', { v: 19, free: true }), P('block', 18)], null]);
 const THROUGH = H('through', {}, [[P('brace', 12)], null]);

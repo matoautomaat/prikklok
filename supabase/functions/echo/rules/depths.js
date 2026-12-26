@@ -8,7 +8,7 @@
 import { heroOf, statsOf, gain } from './hero.js';
 import { BY_ID } from './species.js';
 import { hash, rng, shuffle } from './rand.js';
-import { newDepths } from './hunt.js';
+import { carry, newDepths } from './hunt.js';
 export { isRoom, newDepths, showDepths } from './hunt.js';
 
 const no = code => { throw Object.assign(new Error(code), { code }); };
@@ -37,7 +37,7 @@ const round = (v, n = 1000) => Math.round(v * n) / n;
 
 export const levelOf = (floor, base) => Math.min(60, Math.max(1, Math.round(base * .5 + floor * 1.5)));
 export const toughness = floor => { const n = floor - 1; return round(Math.min(7, .72 + .055 * n + .0035 * n * n)); }; // how much life they have, next to one of the same level outside
-export const fierceness = floor => { const n = floor - 1; return round(1 + .06 * n + .01 * n * n); }; // and how much harder they hit. It has no end, so in the end it is too much for everybody
+export const fierceness = floor => { const n = floor - 1; return round(1 + .07 * n + .038 * n * n); }; // and how much harder they hit (steeper since blows charge the spells and the charges go along from room to room: who never dodges ends about floor 9). It has no end, so in the end it is too much for everybody
 // Which room this is: always the same for the same seed. -> { floor, room, rooms, boss, mix, layout, seed, level, foes }
 export function roomAt({ seed, base, floor, room }) {
   const s = hash(`${seed}.${floor}.${room}`), R = rng(s), rooms = roomsOf(floor), last = floor % EVERY === 0 && room === rooms - 1, level = levelOf(floor, base), life = toughness(floor);
@@ -58,7 +58,7 @@ export const BOONS = [
   { id: 'eye', most: 3, icon: 'eye', name: ['Sharp eye', '锐眼'], text: ['10% more chance of a critical hit.', '暴击率提高10%。'], stats: { crit: .1 } },
   { id: 'weight', most: 3, icon: 'star', name: ['Heavy hand', '重手'], text: ['Critical hits do 40% more.', '暴击伤害提高40%。'], stats: { critDamage: .4 } },
   { id: 'spell', most: 3, icon: 'sparkle', name: ['Bright lantern', '明灯'], text: ['Your spells are 20% stronger.', '技能伤害提高20%。'], stats: { elemental: .2 } },
-  { id: 'calm', most: 2, icon: 'moon', name: ['Calm breath', '静息'], text: ['Spells cost less breath.', '技能消耗的灵息减少。'], stats: { cdr: .2 } },
+  { id: 'calm', most: 2, icon: 'moon', name: ['Calm mind', '静心'], text: ['Your spells charge faster.', '技能充能加快。'], stats: { cdr: .2 } },
   { id: 'hide', most: 4, icon: 'shield', name: ['Padded coat', '厚棉衣'], text: ['You take 8% less damage.', '受到的伤害减少8%。'], stats: { defence: .08 } },
   { id: 'feet', most: 2, icon: 'boot', name: ['Light feet', '轻足'], text: ['You run 7% faster.', '移动速度加快7%。'], stats: { speed: .07 } },
   { id: 'heart', most: 4, icon: 'heart', name: ['Big heart', '大心脏'], text: ['25 more life, also right now.', '生命上限增加25，立即生效。'], stats: { hp: 25 } },
@@ -70,8 +70,8 @@ export const BOONS = [
   { id: 'spark', most: 2, icon: 'bolt', name: ['Third drum', '第三鼓'], text: ['Every third blow calls lightning.', '每第三击召来闪电。'] },
   { id: 'frost', most: 1, icon: 'snow', name: ['Cold skin', '寒肤'], text: ['Who hurts you freezes for a moment.', '伤到你的对手会被短暂冻住。'] },
   { id: 'burst', most: 2, icon: 'flame', name: ['Firecracker', '爆竹'], text: ['Who falls bursts and hits the others.', '倒下的对手会炸开，波及其他对手。'] },
-  { id: 'lungs', most: 1, icon: 'moon', name: ['Full lungs', '满腹灵息'], text: ['Begin every room with full breath.', '每个房间开始时灵息全满。'] },
-  { id: 'gulp', most: 2, icon: 'leaf', name: ['Fresh air', '清气'], text: ['Every one that falls gives you breath.', '每击倒一个对手，恢复灵息。'] },
+  { id: 'lungs', most: 1, icon: 'moon', name: ['Lit wick', '点亮的灯芯'], text: ['Spells start charged, an ultimate half full.', '每个房间开始时技能已充满，终极技能充一半。'] },
+  { id: 'gulp', most: 2, icon: 'leaf', name: ['Fresh oil', '新添灯油'], text: ['Every one that falls charges your spells.', '每击倒一个对手，为技能充能。'] },
   { id: 'paper', most: 3, icon: 'shield', name: ['Paper armour', '纸甲'], text: ['Begin every room with a shield of 15.', '每个房间开始时获得15点护盾。'] },
   { id: 'last', most: 1, icon: 'flame', name: ['Last candle', '残烛'], text: ['With little life left you hit 40% harder.', '生命不多时，攻击威力提高40%。'] },
   { id: 'rest', most: 2, icon: 'home', name: ['Warm cushion', '暖垫'], text: ['Rest better: 10% more life after every room.', '每个房间后多恢复10%生命。'] },
@@ -123,8 +123,8 @@ export async function goDeep(x, engine) {
   if (run.pick) no('bad');
   if (x.args.version !== engine.version || !Number.isSafeInteger(x.args.map)) no('old');
   const r = roomAt(run), stats = strengthOf(statsOf(hero), run.boons, run.floor), hp = Math.max(1, Math.min(run.hp, stats.hp));
-  const same = JSON.stringify([engine.version, x.args.map, stats, run.boons]);
-  if (!run.fight || run.fight.same !== same) run.fight = { id: `deep-${run.id}-${run.floor}-${run.room}-${now.toString(36)}`, at: now, same, version: engine.version, map: x.args.map, stats, hp };
+  const same = JSON.stringify([engine.version, x.args.map, stats, run.boons, p.charge?.id || '']);
+  if (!run.fight || run.fight.same !== same) run.fight = { id: `deep-${run.id}-${run.floor}-${run.room}-${now.toString(36)}`, at: now, same, version: engine.version, map: x.args.map, stats, hp, from: p.charge?.id || '', charge: p.charge?.v || {} };
   return { hunt: run.fight.id, setup: engine.room(ticketOf(run)) };
 }
 const lifeOf = (hero, run) => strengthOf(statsOf(hero), run.boons).hp;
@@ -132,7 +132,7 @@ function begin(x, hero) {
   const seed = Math.floor(x.roll() * 4294967296) >>> 0, run = { id: seed.toString(36), seed, base: hero.level, floor: 1, room: 0, boons: [], pick: null, got: { dust: 0, crystals: 0, rooms: 0 }, at: x.now, fight: null };
   run.hp = lifeOf(hero, run); return run;
 }
-const ticketOf = run => ({ version: run.fight.version, map: run.fight.map, stats: run.fight.stats, hp: run.fight.hp, boons: run.boons, room: roomAt(run) });
+const ticketOf = run => ({ version: run.fight.version, map: run.fight.map, stats: run.fight.stats, hp: run.fight.hp, charge: run.fight.charge, boons: run.boons, room: roomAt(run) });
 
 // The end of a room: played again from the recording, then paid.
 export async function endRoom(x, engine, { gather }) {
@@ -145,7 +145,7 @@ export async function endRoom(x, engine, { gather }) {
   if (now - f.at > KEEP) no('gone');
   const tape = gather(f, x.args, now); if (typeof tape !== 'string') return { hunt, ...tape };
   const r = roomAt(run), was = await engine.endRoom(ticketOf(run), tape, engine.practice ? Infinity : 60 + Math.floor((now - f.at) * .06));
-  delete f.parts; delete f.sent;
+  delete f.parts; delete f.sent; if (was.result) carry(x, hunt, f.from ?? '', was.charge); // the charges go along to the next room, and out of the door
   if (was.result === 'escape' || !was.result) return { hunt, won: false, how: 'left' };
   const out = { hunt, won: was.result === 'win', how: was.result, floor: run.floor, room: run.room };
   if (!out.won) { out.end = { ...run.got, floor: run.floor, best: d.best }; d.run = null; return out; }

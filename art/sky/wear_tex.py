@@ -1,11 +1,11 @@
 """ECHO ISLES - the painted sheet of everything you can put on (web/sky/assets/wear.webp, 1024 x 1024): straw, fur, felt, quilt, basket work, the
-wing, the mask of the fox, the lantern, the drum, the face of the sleeping kitten. Most cells are light and nearly without colour: the shapes tint them.
+painted scroll, the mask of the fox, the lantern, the drum, the face of the sleeping kitten. Most cells are light and nearly without colour: the shapes tint them.
 The fourth channel says what it is made of, for web/sky/wear.js: 1 cloth, .8 brass, .5 paper that glows in the dark, .65 glass."""
 import math, numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 SIZE, K = 1024, 2
 CELL = {'felt': (0, 0, 256, 128), 'wood': (0, 128, 128, 128), 'gold': (128, 128, 128, 128), 'fur': (256, 0, 256, 256), 'straw': (512, 0, 256, 256), 'weave': (768, 0, 256, 256), 'quilt': (0, 256, 256, 128), 'leaf': (0, 384, 128, 128), 'scale': (128, 384, 128, 128), 'dump': (256, 256, 256, 256), 'lant': (512, 256, 256, 256),
-        'drumhead': (768, 256, 256, 256), 'wing': (0, 512, 512, 512), 'mask': (512, 512, 384, 256), 'lens': (896, 512, 128, 128), 'petal': (896, 640, 128, 128), 'cat': (512, 768, 256, 256), 'fold': (768, 768, 256, 256)}
+        'drumhead': (768, 256, 256, 256), 'scroll': (0, 512, 512, 512), 'mask': (512, 512, 384, 256), 'lens': (896, 512, 128, 128), 'petal': (896, 640, 128, 128), 'cat': (512, 768, 256, 256), 'fold': (768, 768, 256, 256)}
 ALPHA = {'gold': .8, 'lant': .5, 'lens': .65}
 rgb = lambda h: np.array([int(h[i:i + 2], 16) for i in (1, 3, 5)], float)
 def noise(w, h, n, seed, m=None):
@@ -59,12 +59,12 @@ def drumhead(w, h):
     p = Paint(w, h, '#f6e7c4').times(.90 + .12 * strokes(w, h, 500, w * .12, 8, 16, .3, 1.2, .3, 1.)); p.dot(.5, .5, .40, .40, '#b5842f', .9); p.dot(.5, .5, .375, .375, '#f8ecce'); 
     for i in range(3): a = i / 3 * math.tau + .5; q = lambda r, t: (.5 + r * math.cos(t), .5 + r * math.sin(t)); p.poly(np.r_[curve([q(.31, a), q(.29, a + .75), q(.20, a + 1.35), q(.06, a + 1.8)], 30), curve([q(.06, a + 1.8), q(.10, a + 1.1), q(.17, a + .55), q(.31, a)], 30)], ('#c8392c', '#2f7a63', '#e0a23a')[i])
     p.dot(.5, .5, .05, .05, '#c8392c'); return p.im
-def wing(w, h): # root at the left, feathers to the right; painted like cut and coloured paper
-    p = Paint(w, h, '#fdf5e2'); p.times(.93 + .08 * strokes(w, h, 900, w * .10, 8, 17, -.5, .5, .2, 1.)); O = (.0, .50); R = lambda r, a: (O[0] + r * math.cos(a), O[1] + r * math.sin(a) * 1.0)
-    for r0, r1, c, k in ((.98, 1.30, '#d2453a', .92), (.90, .955, '#e9b352', .95), (.60, .74, '#4f9a90', .75), (.55, .585, '#e9b352', .9), (.0, .27, '#d2453a', .85), (.29, .315, '#e9b352', .9)): a = np.linspace(-1.5, 1.5, 90); wob = lambda r: r * (1 + .025 * np.sin(a * 21)); p.poly(np.r_[np.c_[O[0] + wob(r0) * np.cos(a), O[1] + wob(r0) * np.sin(a)], np.c_[O[0] + wob(r1) * np.cos(a), O[1] + wob(r1) * np.sin(a)][::-1]], c, k)
-    for a in np.linspace(-1.2, 1.2, 19): p.line([R(.32, a), R(.53, a)], 5, '#d99a86', .55); p.line([R(.76, a + .03), R(.89, a + .03)], 6, '#b9d2c4', .8)
-    for a in (-.85, -.45, -.05, .38, .80): x, y = R(.67, a); cloud(p, x, y, .062, '#fdf5e2', 6)
-    for a in (-1.0, -.6, -.2, .2, .62): x, y = R(.83, a); [p.dot(x + .022 * math.cos(q), y + .022 * math.sin(q), .015, .015, '#ee9a92') for q in np.arange(5) * math.tau / 5]; p.dot(x, y, .010, .010, '#e9b352')
+def scroll(w, h): # once round the roll from left to right, along it from below: hills in mist between two bands of silk
+    p = Paint(w, h, '#f7ebce'); p.times(.93 + .08 * strokes(w, h, 900, w * .10, 8, 17, 0., .4, .2, 1.)); x = np.linspace(0, 1, 90); hill = lambda y, a, q: y - a * (.55 + .45 * np.sin(x * math.tau + q)) * (.7 + .3 * np.sin(x * math.tau * 3 + q * 2))
+    p.dot(.62, .27, .055, .055, '#d2453a', .9)
+    for y, a, q, c, k in ((.60, .26, .4, '#b9cfc6', .8), (.70, .24, 2.6, '#86b0a4', .85), (.80, .16, 4.6, '#4f8a80', .9)): p.poly(np.r_[np.c_[x, hill(y, a, q)], [(1, y + .02), (0, y + .02)]], c, k, 2); p.poly([(0, y - .03), (1, y - .03), (1, y + .06), (0, y + .06)], '#f7ebce', .7, 14)
+    for x0, y0, s in ((.18, .30, .05), (.80, .42, .045), (.42, .50, .04)): cloud(p, x0, y0, s, '#4a5560', 4)
+    for b in (0, 1): f = (lambda y: 1 - y) if b else (lambda y: y); p.poly([(0, f(0)), (1, f(0)), (1, f(.15)), (0, f(.15))], '#2f6f78'); p.poly([(0, f(.15)), (1, f(.15)), (1, f(.168)), (0, f(.168))], '#e9b352'); [p.dot((i + .5) / 8, f(.075), .024, .024, '#e9b352', .85) for i in range(8)]; [p.dot((i + .5) / 8, f(.075), .012, .012, '#2f6f78') for i in range(8)]
     return p.im
 def mask(w, h): # x -.112...112, y .149...-.075 (from above)
     X, Y = lambda x: (x + .112) / .224, lambda y: (.149 - y) / .224; q = lambda P, s=1: [(X(x * s), Y(y)) for x, y in P]; p = Paint(w, h, '#fdf6e8'); o = '#e2763a'

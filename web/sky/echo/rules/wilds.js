@@ -5,13 +5,60 @@
 // the sort of place, the time of day and the weather. At any moment at most two of one kind in an
 // area (one of a rare kind); the homes nearest to the camp always have common ones, even if that makes a third. A few rare
 // kinds are there for certain when it is their hour (`sure` in species.js).
+//
+// BUSY: the homes of the other lands (busy: 1) are never empty, and one of a kind more may live there. Such a window has four lives of 90 seconds:
+// the same animal in the same place, but a new meeting with an id of its own (home.slot.life.window). So whoever you beat is back within a minute and
+// a half, for everybody the same, one reward a meeting. The page only changes the id of the ones that you did not beat (echo/wild.js).
 import { SPECIES, RARITY, TEMPERS, HUES } from './species.js';
 import { hash, rng, pick } from './rand.js';
 import { MIN, skyAt } from './clock.js';
 
 export const WINDOW = 6 * MIN;
+export const LIVES = 4, LIFE = WINDOW / LIVES; // BUSY
+export const STILL = 300000; // TOGETHER: so long after its visit you can still join a friend who is fighting it (hunt.js). Less than a window: what you have beaten is remembered longer (core.js, fresh)
 export const GRACE = 90000; // so long after it left you can still finish befriending one
-export const LEVELS = { camp: [2, 3], meadow: [2, 4], grove: [5, 7], falls: [8, 10], ember: [11, 13], crags: [14, 16], moon: [17, 20], crown: [21, 25] }; // every zone a little stronger than the one before, in step with its temple (temples.js)
+// ------------------------------------------------------------------ how strong the animals of an area are
+// (in this file and not in one of its own: the first picture may ask for no more scripts, tests/sky/files.test.mjs) One ladder over all lands: every area has ONE narrow band, and inside a land every next area
+// is stronger than the one before it (the owner, 26-12-2026: "you should know you're progressing, you go into a harder level").
+// About thirty areas of three levels do not fit in sixty levels one after another, so some lands lie side by side: from 2 to 50 every level has a
+// place, and never more than three lands at once. Above that comes the open Demon Castle (38-58, on its own path, not in this list). In step with the giants of a land (giants.js), whose own levels are not here.
+//   BANDS[land] = { area: [low, high, name or null (then the words of the place itself), homes] }     bandOf(home id) -> [low, high] or null
+//   homes: the ids without the first letters of the land, separated by spaces; `meadow*` is every meadow home. tests/sky/bands.test.mjs: every home has exactly one
+//   landBand(land) -> [low, high] or null      areaOf(home id) -> { land, key, lo, hi, name } or null
+const FIRST = { isles: '', bellwater: 'bw_', haunt: 'hn_', peak: 'pk_', skerry: 'sk_', castle: 'cs_' };
+export const BANDS = {
+  isles: {
+    meadow: [2, 4, null, 'meadow*'], grove: [5, 7, null, 'grove*'], falls: [8, 10, null, 'falls*'], ember: [11, 13, null, 'ember*'], crags: [14, 16, null, 'crags*'], moon: [17, 19, null, 'moon*'],
+  },
+  bellwater: {
+    bw_wharf: [5, 7, null, 'by bank bend dune weir'], bw_marsh: [8, 10, null, 'marsh reeds edge'], bw_spire: [8, 10, null, 'spire_sand spire_ledge'], bw_grove: [11, 13, null, 'maple leaves row bush'], bw_bridge: [14, 16, null, 'ford'],
+    foot: [17, 19, ['Under the Cliff', '崖下'], 'under foot far'], bw_shelf: [20, 22, null, 'mist shelf'], bw_bells: [23, 25, null, 'north'],
+  },
+  haunt: {
+    front: [11, 13, ['The Front Garden', '前院'], 'gate_w gate_e lawn_w front_w front_e pond'], sides: [14, 16, ['The Side Gardens', '侧院'], 'hill side_e side_w far_w far_e'],
+    back: [17, 19, ['Behind the House', '屋后墓园'], 'back_w back_e back graves wood'], house: [20, 22, ['Inside the House', '老宅里'], 'back_hall library music kitchen child attic_w attic_e jars vault'],
+  },
+  peak: {
+    foot: [20, 22, ['Foot of the Mountain', '山脚'], 'meadow1 meadow2 meadow3 meadow4 meadow5 meadow6 meadow8 meadow9 meadow10 meadow11'],
+    flanks: [23, 25, ['The Flanks', '山腰两侧'], 'grove1 grove2 grove3 meadow7 crags1 ember1'], path: [23, 25, ['The Lower Path', '下山道'], 'ember2 ember3 moon6 crags4 moon7 crags5'],
+    shoulder: [26, 28, ['The Far Slopes', '后坡'], 'moon3 moon4 crags3'], halls: [26, 28, ['The First Halls', '前洞'], 'moon8 moon9 moon10 crags7 crags8'],
+    high: [29, 31, ['The Upper Path', '上山道'], 'crags6 moon14 moon15 moon16 moon17 crown1 crown7 crown8 crown9 crown10'], heart: [32, 34, ['Heart of the Mountain', '山心'], 'moon11 moon18 moon19 moon20'],
+    maze: [35, 37, ['The Maze', '迷宫'], 'crown2 crown3 crown4 crown5 crown11 crown12 crown13 crown14'], bowl: [38, 40, ['The Deep Bowl', '深谷'], 'crown6'],
+    hollow: [38, 40, ['The Hollow of the Empress', '女皇谷'], 'moon1 moon2 moon5 moon12 moon13 crags2'],
+  },
+  skerry: { sk_wharf: [23, 25, null, 'wharf palms dune'], sk_pools: [26, 28, null, 'pools hill east'], sk_stones: [29, 31, null, 'stones'], sk_rime: [32, 34, null, 'rime*'] },
+  castle: {
+    village: [36, 38, ['Castle Village', '城堡村'], 'meadow1 meadow2 meadow4 meadow5 meadow6 meadow7 meadow8'], fields: [38, 40, ['The Side Fields', '两侧原野'], 'meadow3 grove1 grove2 grove3 grove4'],
+    yards: [40, 42, ['The Yards', '城堡庭院'], 'falls1 falls2 falls7 falls8 falls9'], behind: [42, 44, ['Behind the Castle', '城堡后'], 'ember4 ember5 ember6 ember7 ember8'],
+    hall: [44, 46, ['The Great Hall', '大厅'], 'falls3 falls4 falls5 falls6'], upstairs: [46, 48, ['Upstairs', '楼上'], 'ember1 ember2 ember3'], terrace: [48, 50, ['The Terrace', '天台'], 'crags1 crags2'],
+  },
+};
+const HOME = new Map(), ALL = [];
+for (const land in BANDS) for (const key in BANDS[land]) { const [lo, hi, name, homes] = BANDS[land][key], a = { land, key, lo, hi, band: [lo, hi], name }; for (const h of homes.split(' ')) if (h.endsWith('*')) ALL.push([FIRST[land] + h.slice(0, -1), a]); else HOME.set(FIRST[land] + h, a); }
+export const areaOf = id => HOME.get(id) ?? ALL.find(([k]) => id.startsWith(k) && /^\d+$/.test(id.slice(k.length)))?.[1] ?? null;
+export const bandOf = id => areaOf(id)?.band ?? null;
+export const landBand = land => { const l = Object.values(BANDS[land] || {}); return l.length ? [Math.min(...l.map(a => a[0])), Math.max(...l.map(a => a[1]))] : null; };
+export const LEVELS = { camp: [2, 3], ...Object.fromEntries(Object.entries(BANDS.isles).map(([k, [lo, hi]]) => [k, [lo, hi]])) }; // of the home isles; every home of every land has its own band in bands.js
 const NEAR = 4; // so many homes round the camp are always taken, by common ones (on dry land, where they all like it)
 const GROUP = 10; // every tenth window starts afresh, so no phone has to look back further than an hour
 const FIT = { // which body feels at home in which sort of place (missing = 1)
@@ -22,9 +69,10 @@ const FIT = { // which body feels at home in which sort of place (missing = 1)
   wood: { crab: 0.4, float: 0.6, flyer: 0.8, serpent: 0.5 },
 };
 export const fit = (kind, rig) => FIT[kind]?.[rig] ?? 1;
-const cap = s => (s.rarity === 'rare' || s.rarity === 'mythic' ? 1 : 2);
+const cap = (s, A) => { const rare = s.rarity === 'rare' || s.rarity === 'mythic'; return !A?.busy ? (rare ? 1 : 2) : s.rarity === 'mythic' ? 1 : Math.max(rare ? 1 : 2, Math.ceil(A.slots.length / (rare ? 7 : 4))); };
+const OLD_HOUSE = { oeli: 14, lumi: 14, lampio: 10, inkra: 5, tingel: 1.4, trommo: 1.2, zegella: 1.2, dakko: 1, vonkel: 0.6, vliero: 0.2 }; // BUSY: who likes an old house where it is always dusk
 const living = area => (area === 'camp' ? 'meadow' : area);
-export const likes = (sp, area) => sp.homes[living(area)] ?? (area === 'crown' ? 0.6 : 0); // how gladly it lives there; on the crown, high on the shell, everybody comes to look now and then
+export const likes = (sp, area) => area === 'haunt' ? OLD_HOUSE[sp.id] ?? 0 : sp.homes[living(area)] ?? (area === 'crown' && !sp.wild ? 0.6 : 0); // how gladly it lives there; on the crown, high on the shell, everybody comes to look now and then (not who has one place of its own)
 const tempers = Object.keys(TEMPERS), hues = Object.keys(HUES);
 
 const known = new WeakMap(); // list of homes -> its areas, worked out once
@@ -39,7 +87,7 @@ function areasOf(homes) {
     const slots = [];
     list.forEach((h, i) => { for (let k = 0; k < Math.max(1, h.slots | 0); k++) slots.push({ home: h, k, near: near.includes(h.id), off: Math.floor(i / list.length * WINDOW) }); });
     const first = i => (slots[i].near && !slots[i].k ? 0 : 1), order = slots.map((s, i) => i).sort((a, b) => first(a) - first(b) || a - b); // the homes near the camp choose first
-    return { key, slots, order, cache: new Map() };
+    return { key, slots, order, cache: new Map(), busy: list.some(h => h.busy) };
   });
   known.set(homes, A);
   return A;
@@ -52,7 +100,7 @@ function deal(A, n, before, after) {
   const { slots, order } = A, len = slots.length, out = new Array(slots.length).fill(null), skies = slots.map(s => skyAt(n * WINDOW + s.off + WINDOW / 2));
   const is = (list, i, sp) => (list[i]?.id === sp.id ? 1 : 0);
   const fits = (sp, i) => { // with one more of this kind in slot i: never too many, also while the homes change one after another
-    const most = cap(sp) - 1; let all = 0;
+    const most = cap(sp, A) - 1; let all = 0;
     for (let j = 0; j < len; j++) all += is(out, j, sp);
     if (all > most) return false;
     if (before) { // up to slot j the new ones, after it still the old ones
@@ -74,8 +122,8 @@ function deal(A, n, before, after) {
     const s = slots[i];
     if (out[i]) continue;
     const R = rng(hash('who', s.home.id, s.k, n)), sky = skies[i], full = R(), twin = R(), mate = s.k ? out[i - s.k] : null;
-    if (!s.near && full > (s.k ? 0.62 : 0.86)) continue; // nobody home: that too
-    if (s.near && s.k && full > 0.7) continue;
+    if (!s.home.busy && !s.near && full > (s.k ? 0.62 : 0.86)) continue; // nobody home: that too
+    if (!s.home.busy && s.near && s.k && full > 0.7) continue;
     if (mate && twin < 0.5 && fits(mate, i)) { out[i] = mate; continue; } // two of a kind play together
     const weigh = (sp, easy) => {
       const w = likes(sp, A.key);
@@ -85,9 +133,11 @@ function deal(A, n, before, after) {
     };
     // first by weight alone, so a rare one stays rare; is that kind here already, then one of the others that still fits
     const one = pick(R, SPECIES, sp => weigh(sp, true));
-    out[i] = one && fits(one, i) ? one : pick(R, SPECIES, sp => (cap(sp) > 1 ? weigh(sp, false) : 0));
+    out[i] = one && fits(one, i) ? one : pick(R, SPECIES, sp => (cap(sp, A) > 1 ? weigh(sp, false) : 0));
     // nobody fits? the first homes near the camp are never empty: then for a moment one more of a kind that is not at the others
     if (!out[i] && s.near && !s.k) out[i] = pick(R, SPECIES, sp => (order.some(j => j !== i && slots[j].near && out[j]?.id === sp.id) ? 0 : weigh(sp, true)));
+    if (!out[i] && s.home.busy) out[i] = pick(R, SPECIES, sp => (cap(sp) > 1 ? weigh(sp, true) : 0)); // BUSY: rather one more of a kind than nobody
+    if (!out[i] && s.home.busy) out[i] = pick(R, SPECIES, sp => (sp.rarity === 'rare' || sp.rarity === 'mythic' ? 0 : likes(sp, A.key) / (1 + out.filter(q => q?.id === sp.id).length * out.filter(q => q?.id === sp.id).length))); // and where nobody of this land likes the ground (a pool in a wood) somebody of this land all the same
   }
   return out;
 }
@@ -108,10 +158,11 @@ export function wildsAt(ms, homes) {
   for (const A of areasOf(homes)) A.slots.forEach((s, i) => {
     const n = Math.floor((ms - s.off) / WINDOW), sp = windowOf(A, n)[i];
     if (!sp) return;
-    const seed = hash('wild', s.home.id, s.k, n), R = rng(seed), [lo, hi] = s.near ? LEVELS.camp : LEVELS[A.key] ?? LEVELS.meadow, night = skyAt(n * WINDOW + s.off + WINDOW / 2).phase === 'night';
+    const seed = hash('wild', s.home.id, s.k, n), R = rng(seed), own = bandOf(s.home.id), [lo, hi] = s.near && !(own?.[0] > LEVELS.camp[0]) ? LEVELS.camp : own ?? LEVELS[A.key] ?? LEVELS.meadow, night = skyAt(n * WINDOW + s.off + WINDOW / 2).phase === 'night';
+    const from = n * WINDOW + s.off, life = s.home.busy ? Math.floor((ms - from) / LIFE) : -1;
     out.push({
-      id: `${s.home.id}.${s.k}.${n}`, home: s.home.id, slot: s.k, area: A.key, species: sp.id, stage: 0, level: lo + Math.floor(R() * (hi - lo + 1)),
-      temper: tempers[Math.floor(R() * tempers.length)], hue: pick(R, hues, h => HUES[h].weight * (h === 'moon' ? (night ? 3 : 0) : 1)), seed, since: n * WINDOW + s.off, until: (n + 1) * WINDOW + s.off,
+      id: life < 0 ? `${s.home.id}.${s.k}.${n}` : `${s.home.id}.${s.k}.${life}.${n}`, home: s.home.id, slot: s.k, area: A.key, species: sp.id, stage: sp.wild || 0, level: lo + Math.floor(R() * (hi - lo + 1)),
+      temper: tempers[Math.floor(R() * tempers.length)], hue: pick(R, hues, h => HUES[h].weight * (h === 'moon' ? (night ? 3 : 0) : 1)), seed, ...(life < 0 ? { since: from, until: from + WINDOW } : { life, since: from + life * LIFE, until: from + (life + 1) * LIFE }),
     });
   });
   return out;
@@ -126,6 +177,9 @@ export function wildById(id, ms, homes) {
 // Somebody you met while there was no connection: who that was, up to three days later. Only for the study page, never to catch it.
 export const LATE = 3 * 24 * 60 * MIN;
 export function wildThen(id, ms, homes) {
-  const [, home, k, n] = (typeof id === 'string' && id.length <= 60 && id.match(/^(.+)\.(\d+)\.(\d+)$/)) || [], A = home && areasOf(homes).find(a => a.slots.some(s => s.home.id === home && s.k === +k)); if (!A) return null;
-  const at = +n * WINDOW + A.slots.find(s => s.home.id === home && s.k === +k).off + 1; return at <= ms && at > ms - LATE ? wildsAt(at, homes).find(w => w.id === id) ?? null : null;
+  const [, home, k, life = 0, n] = (typeof id === 'string' && id.length <= 60 && id.match(/^([^.]+)\.(\d+)(?:\.(\d+))?\.(\d+)$/)) || [], A = home && areasOf(homes).find(a => a.slots.some(s => s.home.id === home && s.k === +k)); if (!A) return null;
+  const at = +n * WINDOW + A.slots.find(s => s.home.id === home && s.k === +k).off + life * LIFE + 1; return at <= ms && at > ms - LATE ? wildsAt(at, homes).find(w => w.id === id) ?? null : null;
 }
+
+// BUSY: which animal it is, whatever its life: the id without it. Two ids of one animal never stand in one fight (hunt.js).
+export const oneOf = id => String(id).replace(/^([^.]+\.\d+)\.\d+(\.\d+)$/, '$1$2');

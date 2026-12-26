@@ -26,7 +26,7 @@ function setup(companions = [{ id: 'a', species: 'vonkel' }, { id: 'b', species:
 }
 
 test('no key and no button asks an animal of yours for anything in a fight', () => {
-  for (const f of ['interface.js', 'controller.js', 'journal.js']) assert.doesNotMatch(readFileSync(new URL('../../web/sky/combat/' + f, import.meta.url), 'utf8'), /data-rt-key=.?mate|KeyE: 'mate'|Vriend helpt|Vrienden wachten/, f);
+  for (const f of ['interface.js', 'controller.js', '../echo/settings.js']) assert.doesNotMatch(readFileSync(new URL('../../web/sky/combat/' + f, import.meta.url), 'utf8'), /data-rt-key=.?mate|KeyE: 'mate'|Vriend helpt|Vrienden wachten/, f);
   assert.ok(!('mate' in PAD));
   const s = setup(); s.wait(5); s.key('KeyE'); const got = s.run(40); s.key('KeyE', false); got.push(...s.run(5));
   assert.deepEqual(got.filter(n => [HELP, HOLD, 'hold', 'nohelp'].includes(n)), []);

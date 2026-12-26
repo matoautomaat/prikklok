@@ -2,11 +2,15 @@ import { Math } from './rt_exact.js'; // SPEED: the same last digit on every pho
 import { BY_ID } from '../echo/rules/species.js';
 import { broken, firm, guarded, opened, zap } from './rt_nature.js';
 import { smart, fell, last } from './rt_brain.js'; // BRAIN
-import { caught, jolted, raged, warded, breathe, BREATH } from './rt_spells.js'; // SPELLS
+import { caught, jolted, raged, warded, charge, POINTS } from './rt_spells.js'; // SPELLS
 import { worth, daze, touched, partsOf } from './rt_joints.js'; // GIANT
 import { boost, weight } from './rt_tricks.js'; // REWARD
-import { worthNow, weightOf, shaken, answered, TORN } from './rt_beat.js'; // BEAT
+import { mostBy, worthNow, weightOf, shaken, answered, TORN } from './rt_beat.js'; // BEAT
+import { mostOn } from './rt_keen.js'; // KEEN
+import { mine, leastBy } from './rt_gap.js'; // GAP: what your level is worth against its level
+import { lighter, juggled } from './rt_aloft.js'; // SKYHOLD
 import { DT, disc, dist, contains, beside, yawTo, tick, emit, trace } from './rt_space.js';
+import { also } from './rt_added.js'; // BAG
 
 // Player fields have an explicit lifetime and pulse interval. The engine can also use
 // these for delayed cuts, echoes and travelling attacks. No timers survive an encounter.
@@ -31,8 +35,11 @@ export function runFields(F) {
     if (s.remaining < 1e-8) F.fields.splice(i, 1);
   }
 }
+// BAG. What rounding cuts off is kept for the next one, so a small gift counts too: h.sip healing, e.crumb a hit, h.graze a blow on you.
+const rest = n => Math.max(-.5, Math.min(.5, n));
 export function heal(F, amount, skill) { // SPELLS-3: skill, only for the picture
-  const h = F.hero, gain = Math.min(h.max - h.hp, Math.round(amount));
+  const h = F.hero, all = amount + (h.sip || 0), gain = Math.min(h.max - h.hp, Math.round(all));
+  h.sip = h.hp < h.max ? rest(all - Math.round(all)) : 0; // BAG: small sips add up
   if (gain <= 0 || !h.hp) return;
   h.hp += gain; emit(F, 'heal', F.player, { amount: gain, element: 'water', ...(skill && { skill }) });
 }
@@ -45,7 +52,7 @@ export function strikeArea(F, shape, amount, element, skill, flags = {}) {
 }
 
 function react(F, e, name, element, skill) {
-  if (e.reacts[name] > F.t) return;
+  if (e.reacts[name] > F.t || F.horde && !F.horde.may('react')) return; // WICKS
   e.reacts[name] = F.t + 2;
   emit(F, 'reaction', e, { name, element, skill });
   const splash = (s, n, k) => strikeArea(F, s, n, k, skill, { secondary: true });
@@ -80,12 +87,12 @@ export const FIRM = 5;
 // -> whether it took.
 export function hold(e, seconds) {
   if (e.boss || e.firm > 0) return false;
-  e.stun = Math.max(e.stun, seconds); if (!e.helper) e.firm = seconds + FIRM;
+  e.stun = Math.max(e.stun, seconds); if (!e.helper) e.firm = seconds + (e.demon ? e.role === 'elite' ? 4 : 1.5 : FIRM); // WICKS
   return true;
 }
 export const NERVE = 5; // after an attack that was broken off it holds on for this long
 const BODY = .35; // metres of floor there must be behind it
-const tierOf = (f, skill) => f.secondary ? 'tick' : f.answer ? 'heavy' : f.combo === 3 ? 'third' : f.heavy ? 'heavy' : skill || !f.combo ? 'spell' : 'light';
+const tierOf = (f, skill) => f.gift ? f.still ? 'light' : 'spell' : f.secondary ? 'tick' : f.answer ? 'heavy' : f.combo === 3 ? 'third' : f.heavy ? 'heavy' : skill || !f.combo ? 'spell' : 'light';
 const mass = e => { const s = BY_ID[e.species]?.stages[e.stage ? 1 : 0]?.size || .6; return e.boss ? .27 : Math.max(.4, Math.min(1, .62 / s)); };
 
 // It is moved by its own steps on the ground, never over an edge or through a wall, and never out of an attack that has
@@ -116,16 +123,16 @@ function slide(F, e) {
 // DODGE: the one blow after a perfect dodge (rt_hero.js). lunge: metres beyond its reach from where it still comes ·
 // step: metres a tick · contact: it never lands sooner than this, so you see it come · open: seconds in which you may give it.
 export const ANSWER = { lunge: 2, step: .3, contact: .1, open: 1.4 };
-const MOST = .5; // no single blow takes more than half the life of a wild animal: nobody falls at once, whatever you wear (its Echo did, by 8 and 37)
 // All damage to enemies goes through this function, including finishing ticks, chain
 // jumps, companions and reflected attacks.
 export function hit(F, e, amount, element = 'physical', skill = 0, flags = {}) {
-  if (!e?.hp || e.peaceful || F.result) return false;
+  if (!e?.hp || e.peaceful || F.result || e.under || e.born > 0) return false; // under: the empress below the floor
   const h = F.hero, st = F.stats, { secondary, heavy, combo = 0, from = F.player } = flags;
   const crit = !secondary && F.rand() < st.crit;
   let scale = st.attack * (crit ? st.critDamage : 1) * (e.vulnerable || e.broken ? 1.3 : 1);
   if (h.rage && (skill || from === F.player)) scale *= h.rage.k; // SPELLS: how strong a spell is stands in its table, echo/rules/spells.js
   if (element !== 'physical') scale *= 1 + st.elemental * (skill ? 1 : .35); // SPEED: things that make an element stronger are for spells; a cut of a staff, a book or fire gets a third of it
+  if (skill && st.affinity) { const own = st.affinity.own[skill]; if (own || st.affinity.of.includes(element)) scale *= (1 + st.affinity.more) * (own || 1); } // your own element
   if (element === 'lightning') scale *= (e.wet ? skill ? 1.45 : 1.1 : 1) * /* SPEED: a cut gets little of it: with a water friend a staff was done in half the time of every other weapon */ (h.overcharge ? 1.3 : 1);
   if (!secondary) {
     const trigger = name => react(F, e, name, element, skill);
@@ -172,20 +179,25 @@ export function hit(F, e, amount, element = 'physical', skill = 0, flags = {}) {
       });
     }
   }
-  if (e.boss && !e.broken) scale *= .78;
-  scale *= worth(e, secondary); // GIANT: its weak place
+  if (e.boss && !e.broken && !e.demon) scale *= .78;
+  scale *= lighter(e, secondary); // SKYHOLD
+  scale *= e.demon ? F.horde?.worth?.(e, from) ?? 1 : worth(e, secondary); // GIANT: its weak place. WICKS: x1.5 while a boss stands open
   const boots = boost(F, e, from === F.player ? combo : 0, secondary); scale *= boots; // REWARD
   const now = worthNow(F, e, flags, !!heavy || combo === 3, boots); scale *= now.k; // BEAT: the answer, an opening, its armour
   const plate = secondary ? 1 : guarded(F, e, from, combo);
   scale *= plate;
-  const total = Math.max(1, Math.round(Math.min(amount * scale, e.boss || e.dummy || e.helper ? Infinity : e.max * MOST))); touched(F, e, total, secondary); /* GIANT */
+  const gap = mine(F, e); // GAP: no single blow takes more than half the life of a wild animal near your level: nobody falls at once, whatever you wear. Far below you it does
+  const exact = Math.min(Math.max(amount * scale * gap.k, secondary ? 0 : e.max * gap.least) + (h.copy ? 0 : e.crumb || 0), e.max * gap.most), total = Math.max(1, Math.round(exact)); if (!h.copy) e.crumb = rest(exact - total); // BAG
+  touched(F, e, total, secondary); /* GIANT */
   const blocked = Math.min(e.shield, total);
   if (blocked) {
     e.shield -= blocked;
     emit(F, 'shield', e, { from, element, skill, combo, amount: blocked });
   }
-  const barrier = e.boss && e.phase < 3 ? Math.floor(e.max * partsOf(e)[e.phase - 1]) : 0;
-  const dmg = Math.min(Math.max(0, e.hp - barrier), total - blocked);
+  const barrier = e.boss && !e.demon && e.phase < 3 ? Math.floor(e.max * partsOf(e)[e.phase - 1]) : 0;
+  const dmg = Math.min(Math.max(0, e.hp - barrier), e.demon && e.boss && F.horde?.border ? F.horde.border(e, total - blocked) : total - blocked);
+  const added = flags.added || !secondary && skill && st.up?.[skill]?.added; // BAG
+  if (flags.state === 'burn') { if (!e.burn) e.ember = .55; e.burn = 3; e.burnSkill = 0; } else if (flags.state === 'chill') { e.frost = Math.max(e.frost || 0, 1); e.slow = 2; } // WICKS: a gift sets the state and wakes nothing
   if (dmg > 0) {
     e.hp -= dmg;
     e.flinch = heavy ? .19 : .11;
@@ -193,23 +205,25 @@ export function hit(F, e, amount, element = 'physical', skill = 0, flags = {}) {
     const tier = tierOf(flags, skill), q = e.cue, busy = !!q && q.t >= q.duration * .5 && q.t < q.duration && !e.stun;
     const strong = tier === 'third' || tier === 'heavy', tears = !!q?.light && (flags.tear || h.rage && combo > 0) && q.t < q.duration && !e.stun, // SPELLS: 1 and 40 stop a light blow
       broke = (tears || busy && strong && !q.light && !firm(e, from, tier === 'heavy')) && !e.boss && e.hp > 0 && !(e.nerve > 0);
-    emit(F, 'hit', e, { amount: dmg, from, element, skill, combo, crit, heavy: !!heavy, tier, braced: (busy || now.kind === 'armour') && !broke, broke, ...(flags.answer && { answer: true }), ...(now.kind && now.kind !== 'answer' && { [now.kind]: true }) });
+    emit(F, 'hit', e, { amount: dmg, from, element, skill, combo, ...(flags.bolt && { bolt: flags.bolt }), crit, heavy: !!heavy, tier, braced: (busy || now.kind === 'armour') && !broke, broke, ...(added && { added }), ...(flags.gift && { gift: flags.gift }), ...(flags.answer && { answer: true }), ...(now.kind && now.kind !== 'answer' && { [now.kind]: true }) });
     if (broke) {
       e.nerve = NERVE; e.stun = Math.max(e.stun, tears ? .3 : .55);
       emit(F, 'interrupt', e, { from, element, skill, combo });
     }
     if (flags.answer) answered(F, e); // BEAT
+    if (e.aloft && e.hp > 0) juggled(F, e, element, skill, flags); // SKYHOLD
     smart(F, e, dmg, strong); // BRAIN
     shove(F, e, from, tier, crit, broke);
     if (st.leech) heal(F, dmg * st.leech);
+    if (added && !secondary) also(F, e, skill, added); // BAG
     if (!e.hp) {
       // BRAIN. How it was felled: yaw = the way of the blow, force 0..1, leads = the strongest of its group, last = the hunt is over.
-      emit(F, 'death', e, { from, element, skill, combo, heavy: !!heavy, yaw: dist(from, e) > .05 ? yawTo(from, e) : e.yaw + Math.PI, force: Math.min(1, total / (e.max * .2)), leads: !!e.leads, last: last(F, e) });
+      emit(F, 'death', e, { from, element, skill, combo, heavy: !!heavy, yaw: dist(from, e) > .05 ? yawTo(from, e) : e.yaw + Math.PI, force: Math.min(1, total / (e.max * .2)), leads: !!e.leads, last: last(F, e), ...(flags.gift && { gift: flags.gift, again: !!flags.again }) });
       if (st.perk === 'void') well(F, e, 3, 0, 1.3);
       fell(F, e); // BRAIN
     } else if (!e.broken) {
       const force = (secondary ? 1 : heavy ? 26 : flags.stagger || 9) * plate * now.bar + now.plus + (broke && !tears ? TORN : 0), soft = opened(F, e, from, strong, combo); // BRAIN: the soft side counts in full
-      e.stagger = Math.min(100, e.stagger + force * (e.boss ? .48 * daze(e, secondary) : e.helper ? 1 : e.firm > 0 ? .3 : .6) + soft + weight(F, e)); // REWARD: weight
+      e.stagger = Math.min(e.cue?.string?.great || e.string?.great ? 98 : 100, e.stagger + force * (e.boss ? .48 * daze(e, secondary) : e.helper ? 1 : e.firm > 0 ? .3 : .6) + soft + weight(F, e)); // REWARD: weight PERIL: its great blow it finishes; the next hit after that brings it down
       if (e.stagger >= 100) {
         e.stun = e.broken = e.boss ? DOWN.boss : DOWN.small; if (!e.boss && !e.helper) e.firm = DOWN.small + FIRM; emit(F, 'stagger', e, { from, element, combo }); broken(e);
       } else if (flags.stun) hold(e, flags.stun);
@@ -266,16 +280,18 @@ export function hurt(F, s) {
   const meta = { from: e, element: s.element, shape: s };
   if (h.protection) {
     if (!h.perfect) {
-      h.perfect = h.saved = true; h.dodgeCd *= .36; h.overcharge = Math.max(h.overcharge, 1.4); h.answer = ANSWER.open; breathe(F, BREATH.perfect);
+      h.perfect = h.saved = true; h.dodgeCd *= .36; h.overcharge = Math.max(h.overcharge, 1.4); h.answer = ANSWER.open; charge(F, POINTS.perfect + (F.stats.calm || 0)); // BAG
       const all = e.cue?.marks || [s];
       emit(F, 'perfect', p, { ...meta, part: all.indexOf(s) + 1, left: all.filter(m => !m.started).length });
     }
     return true;
   }
-  let amount = Math.max(1, Math.round(s.damage * weightOf(F, e) /* BEAT */ * (1 - st.defence) * (s.element === 'physical' ? 1 : 1 - st.resist) * (h.rage?.more || 1)));
-  // SPELLS: blown away by 29, caught by a blade or the fox, or paid with Adem by the line round you.
+  if (h.slip?.marks.includes(s)) return true; // EVADE: the one attack this dodge was for
+  const exact0 = Math.min(mostOn(F, e) /* KEEN */, mostBy(F, e) /* PERIL */, s.damage * weightOf(F, e) /* BEAT */ * (1 - st.defence) * (s.element === 'physical' ? 1 : 1 - st.resist) * (h.rage?.more || 1)), exact = Math.max(exact0, leastBy(F, e) * h.max) /* WALL */ + (h.graze || 0); // BAG
+  let amount = Math.max(1, Math.round(exact));
+  // SPELLS: blown away by 29, caught by a blade or the fox, or kept off by the line round you.
   if (h.gust > 0 && s.projectile) return true;
-  h.safe = .48;
+  h.safe = .48; h.graze = rest(exact - amount);
   if (e.cue?.light && caught(F, amount)) return true;
   raged(F);
   if (!(amount = warded(F, amount, e))) return true;

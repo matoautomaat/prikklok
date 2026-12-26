@@ -34,7 +34,7 @@ function shield() {
       }`, transparent: true, depthWrite: false,
   });
   const shell = new T.Mesh(new T.SphereGeometry(1, 24, 16), mat);
-  shell.name = 'combat-aegis'; shell.renderOrder = 7; shell.visible = false;
+  shell.name = 'combat-aegis'; shell.userData.first = true; shell.renderOrder = 7; shell.visible = false;
   return shell;
 }
 
@@ -129,7 +129,7 @@ export function magicView(scene, you, ink) {
       shell.position.set(p.x, p.y + .89, p.z);
       shell.scale.setScalar(1.07 + wave * .08); wave = max(0, wave - dt * 2);
     }
-    const dash = !!events.find(e => e.type === 'dodge' && e.skill && e.skill !== 15 && e.skill !== 21);
+    const dash = !!events.find(e => e.type === 'dodge' && e.skill && e.skill !== 15 && e.skill !== 21 && e.skill !== 33);
     if (dash) fading = .24;
     fading = F ? max(0, fading - dt) : 0;
     for (let i = 0; i < 2; i++) {
@@ -146,7 +146,7 @@ export function magicView(scene, you, ink) {
     }
     if (!F) return;
     for (const s of F.warnings) if (!giantOf(s.source) /* GIANT */ && (!s.source?.cue?.light || s.move === 'wave' && s.started)) drawField(s, t, low); // MOVES: quick blows have their own small signs
-    for (const s of F.fields) if (!s.kind2) drawField(s, t, low); // SPELLS-1: those have their own picture
+    for (const s of F.fields) if (!s.kind2 && !s.gift) drawField(s, t, low); // SPELLS-1: those have their own picture
     if (h.overcharge && !(h.answer > 0) && h.action?.kind !== 'swing') { // DODGE: while you may strike back only your weapon is lit
       point.set(p.x, p.y + .16, p.z);
       top.set(p.x + sin(t * 15) * .48, p.y + 1.67, p.z + cos(t * 15) * .48);

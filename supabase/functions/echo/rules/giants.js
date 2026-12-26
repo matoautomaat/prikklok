@@ -13,16 +13,79 @@
 //   it does the same dance every time, and there is no luck in what it does. Who has seen it knows it.
 //   nobody waits for ever: after `LONG` turns everything hits harder and harder.
 
+// THE DEMON CASTLE: its four lords, as data. Like Bellhart they are no part of the five of the dark mountain: they open no door there, count for no
+// "all five" and only fight in real time, each in its own square court. What they do stands in combat/rt_demon_*.js, their bodies in giants.js
+// (DEMON_KINDS), how strong they are in combat/rt_keep.js. core: the dust that is always in it, with every win.
+const lord = (id, name, family, level, core, size, r, hint, note, hints, stones) => ({
+  id, name, family, level, stage: 1, temper: 'proud', moves: [], land: 'castle', realtime: true, demon: true, core, hint, note, rig: 'hopper', like: 'mosso', size, r, glow: '#ff9a4a', life: 1,
+  base: { health: 146, power: 210, defense: 74, speed: 64 }, parts: [1, 2, 3].map(() => ({ family, opens: {}, open: 2, dance: [] })), hints, gives: { stones },
+});
+export const KEEP_LORDS = [
+  lord('knell', ['Old Knell', '裂钟老魔'], 'stone', 16, 16, 4.6, 1.4, ['A cracked bell, somewhere over the lava.', '熔岩那边，传来裂钟的声音。'], ['He rings for a town that is gone.', '他还在为一座消失的小城敲钟。'],
+    [['When the ring comes over the floor, jump through it with a dodge.', '钟波扫过地面时，用闪避穿过去。'], ['After his heavy blow he stands still. Then it is your turn.', '重击之后他会停住，那时轮到你。'], ['Clear his helpers first, then him.', '先清掉他的帮手，再打他。']], { amber: 6, star: 3 }),
+  lord('ozmarel', ['Ozmarel, the Wax Magistrate', '蜡冠判官'], 'ember', 30, 18, 5.2, 1.4, ['In the halls of ash somebody still gives judgement.', '灰烬大厅里，还有人在宣判。'], ['His crown melts a little every night.', '他的王冠每晚都会融化一点。'],
+    [['The floor shows which part he judges. Stand in the other.', '地面会亮出他要审判的那几块，站到别处去。'], ['Stay close to him when the cracks light up: the way out is short there.', '裂缝亮起时靠近他，那里最容易走开。'], ['Do not run far. Walk one step aside.', '不用跑远，往旁边走一步就好。']], { amber: 6, star: 3 }),
+  lord('vhorrak', ['Vhorrak, the Walking Kiln', '窑心魔'], 'ember', 43, 20, 6, 1.7, ['High on the hanging gallery something is baking.', '高高的悬廊上，有什么东西在烧。'], ['Whoever built him never let the fire go out.', '造他的人，从没让炉火熄灭。'],
+    [['His cross of fire turns. Walk along with it.', '他的火十字会转，跟着它走。'], ['Hit him while his door stands open.', '炉门打开时，正是打他的时候。'], ['The floor burns in stripes. The dark ones are safe.', '地面会一条条燃起来，暗的那条是安全的。']], { jade: 6, star: 4 }),
+  lord('vesper', ['Pale Vesper', '白面祭司'], 'dusk', 47, 26, 4.2, 1, ['At the very top somebody sings very softly.', '最高的地方，有人在轻轻地唱。'], ['Nobody has seen what is under the mask. She neither.', '没人见过面具下是什么，她自己也没有。'],
+    [['When it gets dark, go to the lights.', '变暗的时候，走到光里去。'], ['Only one of them is real: the one with light in her horns.', '只有一个是真的：角上有光的那个。'], ['Do not chase her. She comes to you.', '不用追她，她会来找你。']], { jade: 6, star: 8 }),
+];
 // ECHO ISLES: Bellhart, the stag of Bellwater Reach, as data. It is no part of the five of the dark mountain (giants.js: GIANTS): it opens no door
 // there, does not count for "all five", and only fights in real time. land: where it lives. core: the dust in its bell, with every win.
 export const BELLHART = {
-  id: 'bellhart', name: ['Bellhart', '钟鹿'], family: 'storm', level: 25, stage: 1, temper: 'brave', moves: [], land: 'bellwater', realtime: true, core: 12,
+  id: 'bellhart', name: ['Bellhart', '钟鹿'], family: 'storm', level: 32, stage: 1, temper: 'brave', moves: [], land: 'bellwater', realtime: true, core: 12,
   hint: ['Listen for a bell behind the cliffs.', '听，崖后有钟声。'], note: ['It carries the bells of a tower that fell.', '它角上挂着倒塌钟塔的两口钟。'],
   rig: 'quad', like: 'mosso', size: 7.3, r: 2.4, glow: '#ffd98a', life: 1.6, base: { health: 142, power: 210, defense: 70, speed: 68 },
   parts: [1, 2, 3].map(() => ({ family: 'storm', opens: {}, open: 2, dance: [] })),
   hints: [['It lifts one side of its antlers. Go there.', '它会抬起一边的角，往那边躲。'], ['Remember where the hoof came down. The bell rings there next.', '记住蹄子落下的地方，钟声会在那里响起。'], ['Hit its neck and a bell goes quiet for a while.', '攻击它的脖子，能让一口钟安静一阵。']],
   gives: { stones: { amber: 6, star: 2 } },
 };
+// ECHO ISLES: Pearl Croaker, the old frog of the marsh in the same land. A small hunt: the first big one you meet there.
+export const CROAKER = {
+  id: 'croaker', name: ['Pearl Croaker', '珠蟾'], family: 'tide', level: 12, stage: 1, temper: 'calm', moves: [], land: 'bellwater', realtime: true, core: 5,
+  hint: ['The pool in the marsh is deeper than it looks.', '沼泽里的水潭比看起来深。'], note: ['Every pearl on its brow took ten years.', '它额上的每颗珍珠都养了十年。'],
+  rig: 'quad', like: 'kwaki', size: 3.6, r: 1.9, glow: '#d8f3ff', life: 1.2, base: { health: 120, power: 120, defense: 60, speed: 50 },
+  parts: [1, 2, 3].map(() => ({ family: 'tide', opens: {}, open: 2, dance: [] })),
+  hints: [['Its throat swells twice, then it spits. Keep walking sideways.', '它的喉咙鼓两次就会吐珠，一直往旁边走。'], ['A heavy blow while it swells makes it swallow a pearl.', '它鼓气时重击，会让它把珍珠吞回去。'], ['After the last pearl its throat hangs slack. Hit it there.', '吐完最后一颗，喉咙会松下来，打那里。']],
+  gives: { stones: { jade: 3 } },
+};
+// ECHO ISLES: Skerrok, the oldest animal of Ebbstone Coast. As Bellhart: none of the five, only in real time (combat/rt_skerrok.js).
+export const SKERROK = {
+  id: 'skerrok', name: ['Skerrok', '礁古蜥'], family: 'tide', level: 38, stage: 1, temper: 'brave', moves: [], land: 'skerry', realtime: true, core: 14,
+  hint: ['Some rocks on the coast breathe.', '海岸上有些石头会呼吸。'], note: ['It slept so long that the shore grew over it.', '它睡得太久，海岸都长到了它身上。'],
+  rig: 'quad', like: 'dakko', size: 6.4, r: 2.6, glow: '#ffb84a', life: 1.7, base: { health: 160, power: 205, defense: 84, speed: 52 },
+  parts: [1, 2, 3].map(() => ({ family: 'tide', opens: {}, open: 2, dance: [] })),
+  hints: [['When its tail swings, run in close to its chest.', '它甩尾时，快跑到它胸前。'], ['When it calls the sea, stand on a hump of rock.', '它呼唤海水时，站到石丘上。'], ['After the wave its throat glows. Hit it there.', '海浪过后它的喉咙会发光，攻击那里。']],
+  gives: { stones: { jade: 6, star: 2 } },
+};
+// ECHO ISLES: Maple Plough, the boar of the maple grove in Bellwater Reach. The second small hunt there; the outer road goes round it.
+export const PLOUGH = {
+  id: 'plough', name: ['Maple Plough', '枫犁'], family: 'bloom', level: 18, stage: 1, temper: 'brave', moves: [], land: 'bellwater', realtime: true, core: 7,
+  hint: ['Somebody ploughs the maple grove every night.', '每天夜里，都有谁在枫林里犁地。'], note: ['Its tusks are red like old lacquer.', '它的獠牙红得像旧漆。'],
+  rig: 'quad', like: 'mosso', size: 4.3, r: 2, glow: '#ffb060', life: 1.3, base: { health: 130, power: 140, defense: 70, speed: 60 },
+  parts: [1, 2, 3].map(() => ({ family: 'bloom', opens: {}, open: 2, dance: [] })),
+  hints: [['The line on the ground is where it runs. Step aside late.', '地上的线就是它冲的路，晚一点再闪开。'], ['Stand in front of a root and step aside. Its tusks get stuck.', '站在树根前再闪开，它的獠牙会卡住。'], ['When it hangs in the root, hit its side.', '它卡在树根里时，打它的侧面。']],
+  gives: { stones: { amber: 4 } },
+};
+// ECHO ISLES: Empress Ithrassa, the centipede empress behind the dark mountain. The hardest there is out in a land; none of the five, and she opens no door.
+export const EMPRESS = {
+  id: 'empress', name: ['Empress Ithrassa', '千足女皇'], family: 'dusk', level: 48, stage: 1, temper: 'brave', moves: [], land: 'peak', realtime: true, core: 30,
+  hint: ['Behind the mountain the floor is full of old shells.', '山背后，满地都是蜕下的旧壳。'], note: ['She counts her steps out loud, and never loses count.', '她大声数着自己的脚步，从没数错过。'],
+  rig: 'serpent', like: 'inkra', size: 8.6, r: 2.6, glow: '#b06cff', life: 1, base: { health: 190, power: 300, defense: 90, speed: 66 },
+  parts: [1, 2, 3].map(() => ({ family: 'dusk', opens: {}, open: 2, dance: [] })),
+  hints: [['She always keeps the same order. Watch one round first.', '她的招式顺序永远不变，先看完一轮。'], ['When she comes up out of the floor, she lies open.', '她从地下钻出来之后，会露出破绽。'], ['Does she hold you? Dodge, and she lies open.', '被她抓住了？按闪避，她就会露出破绽。']],
+  gives: { stones: { jade: 10, star: 5 } },
+};
+// ECHO ISLES: Warlord Ashyoke, the lava ox of the Slag Yard on the west side of the dark mountain. Between the Hollow Emperor and the empress; none of the five, and he opens no door.
+export const ASHYOKE = {
+  id: 'ashyoke', name: ['Warlord Ashyoke', '烬轭牛将'], family: 'ember', level: 43, stage: 1, temper: 'brave', moves: [], land: 'peak', realtime: true, core: 24,
+  hint: ['West of the mountain somebody beats on iron.', '山的西边，有谁在敲打铁砧。'], note: ['He forged the chains on his horns himself.', '他角上的锁链，是他自己打的。'],
+  rig: 'hopper', like: 'trommo', size: 9.2, r: 2.5, glow: '#ff6a1f', life: 1, base: { health: 180, power: 270, defense: 95, speed: 58 },
+  parts: [1, 2, 3].map(() => ({ family: 'ember', opens: {}, open: 2, dance: [] })),
+  hints: [['After his hoof the floor bursts further out. Get out, then in again.', '他跺脚之后，外圈地面会炸开。先出去，再回来。'], ['The chains do not reach his chest. Run in.', '锁链甩不到他胸前，快跑进去。'], ['Three hammer blows. Walk along with the free path.', '三次重锤，跟着安全的路一起走。']],
+  gives: { stones: { amber: 8, star: 4 } },
+};
+export const WILD_GIANTS = [BELLHART, CROAKER, PLOUGH, SKERROK, EMPRESS, ASHYOKE]; // they live out in a land: none of the five
 export const HIDE = 0.3, OPEN = 2.6;         // what is left of a blow on its hide; and on the weak place
 export const HEAVY = 0.45;                  // a push moves somebody so big less
 const UNDER = 0.03, OVER = 0.02;            // levels. Too young: every level counts double. Stronger than it: then it gives more too, so it stays a giant
@@ -89,7 +152,7 @@ export const GIANT_MOVES = Object.values(MOVES_OF).flat();
 //   gives: the first time it bows · hints: after three times losing, about the part where you were
 const G = (id, name, family, level, more) => ({ id, name, family, level, stage: 1, temper: 'brave', moves: MOVES_OF[id].map(m => m.id), ...more });
 export const GIANTS = [
-  G('nian', ['The Old Nian', '老年兽'], 'ember', 20, {
+  G('nian', ['The Old Nian', '老年兽'], 'ember', 34, {
     hint: ['It sleeps where people once cut stone.', '它睡在从前采石的地方。'], note: ['So old that the red paper was named after it, or so it says.', '它说，红纸是因它而来的。'],
     rig: 'quad', like: 'mosso', size: 5.4, r: 2.6, glow: '#ff7a2c', life: 1.75, base: { health: 138, power: 272, defense: 68, speed: 62 },
     parts: [
@@ -99,7 +162,7 @@ export const GIANTS = [
     ],
     hints: [['Water puts out its coals. A deep breath? Shield up.', '水能浇灭他的炭火。他深吸气时，举盾。'], ['Now it is stone. Does it look at one? Switch.', '现在他是石头。他盯住一个时，换人。'], ['Watch its chest and its eyes. Each needs its own answer.', '看他的胸口和眼睛，应对各不相同。']],
     gives: { thing: 'nianbell', stones: { amber: 6, star: 2 } } }),
-  G('krakel', ['Krakel', '瓦蜈蚣'], 'stone', 23, {
+  G('krakel', ['Krakel', '瓦蜈蚣'], 'stone', 36, {
     hint: ['Listen for the ticking, deep under the mountain.', '听，山底下哪里在哒哒响。'], note: ['Every tile on its back comes from another roof.', '背上每片瓦都来自不同的屋顶。'],
     rig: 'serpent', like: 'dakko', size: 6, r: 3.2, glow: '#7ff0b4', life: 2.1, base: { health: 142, power: 295, defense: 76, speed: 60 },
     parts: [
@@ -109,7 +172,7 @@ export const GIANTS = [
     ],
     hints: [['Its tiles are loose. Give it a push.', '他的瓦片松了，推他一把。'], ['Does it rear up? Push, or make it nod off.', '他立起来时，推他，或让他犯困。'], ['Tiles wear down. Rearing up means push, looking means switch.', '瓦片会磨薄。立起就推，盯住就换。']],
     gives: { thing: 'tiledrum', stones: { jade: 8, star: 2 } } }),
-  G('diepbek', ['Diepbek', '渊灯兽'], 'tide', 26, {
+  G('diepbek', ['Diepbek', '渊灯兽'], 'tide', 38, {
     hint: ['A little lamp, far away on black water.', '黑水上，远远一盏小灯。'], note: ['It collects little lights, because it is afraid of the dark.', '它收集灯光，因为它怕黑。'],
     rig: 'float', like: 'zijdra', size: 6, r: 3.2, glow: '#ffd9a0', life: 1.5, base: { health: 146, power: 250, defense: 72, speed: 63 },
     parts: [
@@ -119,7 +182,7 @@ export const GIANTS = [
     ],
     hints: [['It lives by its little lamp. Blind it.', '他靠那盏小灯。让他眼花。'], ['The whole lake is coming. Shield up, and hold it down.', '整片湖水要来了。举盾，再缠住他。'], ['You can stop the whirlpool: push, or make it stiff.', '漩涡可以打断：推他，或让他僵硬。']],
     gives: { thing: 'deeplamp', stones: { jade: 6, star: 3 } } }),
-  G('donderwiek', ['Donderwiek', '雷鹏'], 'storm', 28, {
+  G('donderwiek', ['Donderwiek', '雷鹏'], 'storm', 40, {
     hint: ['Climb until the weather is below you.', '一直爬，爬到天气在你脚下。'], note: ['Where it sleeps it is always quiet.', '它睡觉的地方，总是很安静。'],
     rig: 'flyer', like: 'vliero', size: 8, r: 4, glow: '#ffe98a', life: 1.55, hide: 0.25, base: { health: 144, power: 184, defense: 70, speed: 70 },
     parts: [
@@ -129,7 +192,7 @@ export const GIANTS = [
     ],
     hints: [['Heavy wings fall. Make it stiff.', '翅膀一重就掉下来。让他僵硬。'], ['Now it is rain. Tie it down, storm hits hard.', '现在他是雨。缠住他，用风打他。'], ['Three signs: aside, shield, stop. Not in that order.', '三种征兆：躲开、举盾、打断，但顺序会变。']],
     gives: { thing: 'thundervane', stones: { amber: 6, star: 4 } } }),
-  G('holle', ['The Hollow Emperor', '空甲龙'], 'dusk', 30, {
+  G('holle', ['The Hollow Emperor', '空甲龙'], 'dusk', 42, {
     hint: ['Four lights, one door.', '四盏灯，一扇门。'], note: ['A suit of armor waiting for its emperor.', '一副等着皇帝归来的盔甲。'],
     rig: 'serpent', like: 'inkra', size: 9, r: 3.6, glow: '#cfe0ff', life: 1.75, base: { health: 146, power: 199, defense: 78, speed: 68 },
     parts: [
@@ -140,7 +203,7 @@ export const GIANTS = [
     hints: [['Armor wears down. Grind it, or shine right through it.', '盔甲会磨损。磨它，或用光穿过去。'], ['Inside it is quiet. Sing.', '里面很安静。唱歌吧。'], ['Only the right answer opens him now.', '现在只有正确的应对能打开他。']],
     gives: { thing: 'moonhelm', stones: { star: 8 } } }),
 ];
-export const GIANT = Object.fromEntries([...GIANTS, BELLHART].map(g => [g.id, g])); // BELLHART: to be looked up here, but none of the five
+export const GIANT = Object.fromEntries([...GIANTS, ...WILD_GIANTS, ...KEEP_LORDS].map(g => [g.id, g])); // WILD_GIANTS: to be looked up here, but none of the five
 export const GIANT_THINGS = GIANTS.map(g => g.gives.thing); // for the camp, besides THINGS in core.js
 export const AGAIN = { stones: { amber: 2, jade: 2 } }, AGAIN_AFTER = 20 * 36e5; // it may be played again as often as you like; that brings something once in so long
 export const ALL_FIVE = { people: 'masker' }; // when the last of the five has bowed: who comes to you then (core.js puts it in `owned.people`)
@@ -149,7 +212,17 @@ export const HINT_ORDER = ['Try another friend in front. That changes everything
 export const NEAR = 60 * 6e4; // so long after you stepped into its lair you may begin
 export const FIRST_FOUR = GIANTS.slice(0, 4).map(g => g.id); // these have to bow before the last one wakes
 // as species.js wants it. Not in SPECIES: they live in no meadow and stand in no book
-export const GIANT_KINDS = [...GIANTS, BELLHART].map(g => ({ id: g.id, family: g.family, role: 'attacker', rarity: 'mythic', rig: g.rig, ability: null, grows: { level: 99, shards: 999 }, times: {}, weather: {}, homes: {}, giant: true, hint: g.hint, note: g.note, stages: [0, 1].map(() => ({ name: g.name, base: g.base, size: g.size, r: g.r })) }));
+export const GIANT_KINDS = [...GIANTS, ...WILD_GIANTS].map(g => ({ id: g.id, family: g.family, role: 'attacker', rarity: 'mythic', rig: g.rig, ability: null, grows: { level: 99, shards: 999 }, times: {}, weather: {}, homes: {}, giant: true, hint: g.hint, note: g.note, stages: [0, 1].map(() => ({ name: g.name, base: g.base, size: g.size, r: g.r })) }));
+// THE HUNDRED WICKS: the demons of the castle mode. Only their bodies: what they do stands in combat/rt_demons.js and rt_demon_boss.js. In no list, book or wild place.
+// id, name, family, how the stand-in moves, height in metres, half its width
+const demon = (id, en, zh, family, rig, tall, r) => ({ id, family, role: 'attacker', rarity: 'mythic', rig, ability: null, grows: { level: 99, shards: 999 }, times: {}, weather: {}, homes: {}, demon: true, tall, stages: [0, 1].map(() => ({ name: [en, zh], base: { health: 100, power: 100, defense: 60, speed: 60 }, size: tall / 1.21, r })) });
+export const DEMON_KINDS = [
+  demon('wickimp', 'Tallow Imp', '烛油小鬼', 'ember', 'hopper', 1.25, .3), demon('wickblister', 'Blister Wick', '胀烛鬼', 'ember', 'hopper', 1.4, .45), demon('wickcantor', 'Hollow Cantor', '空面咏者', 'dusk', 'float', 1.8, .36),
+  demon('wickslag', 'Slaghorn', '熔渣角魔', 'stone', 'hopper', 1.9, .55), demon('wicktoller', 'Bronze Toller', '铜钟巨汉', 'stone', 'hopper', 2.9, .8), demon('wicklamp', 'Gravelamp', '提灯唤骨者', 'dusk', 'float', 2.3, .42),
+  demon('wickpurse', 'Purse Gremlin', '吞金小鬼', 'ember', 'hopper', 1.2, .34), demon('wickwarden', 'Bell Warden', '钟盾卫', 'stone', 'hopper', 1.9, .55), demon('wicktwin', 'Twincast', '双生蜡魔', 'ember', 'hopper', 2, .45),
+  demon('wickkite', 'Ash Kite', '灰翼魔', 'storm', 'flyer', 1.5, .45), demon('knell', 'Old Knell', '裂钟老魔', 'stone', 'hopper', 4.6, 1.4), demon('ozmarel', 'Ozmarel, the Wax Magistrate', '蜡冠判官', 'ember', 'hopper', 5.2, 1.4),
+  demon('vhorrak', 'Vhorrak, the Walking Kiln', '窑心魔', 'ember', 'hopper', 6, 1.7), demon('vesper', 'Pale Vesper', '白面祭司', 'dusk', 'float', 4.2, 1),
+];
 export const giantTeam = id => { const g = GIANT[id]; return [{ id: `giant.${id}`, species: id, stage: 1, level: g.level, temper: g.temper, hue: 'plain' }]; }; // `theirs` for createField
 
 // ------------------------------------------------------------------------------------------------ the rules of it (used by field.js)

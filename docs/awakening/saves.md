@@ -8,6 +8,27 @@ Serve `web/` and open `/sky/play.html` for solo combat. Use `?combat=0` to retur
 - `web/sky/echo/store.js` writes the solo world to `localStorage["echo.world." + id]` through `memoryDb`. Full or private storage can prevent persistence. Close other tabs and back up that key before testing. Restore it on the same origin and reload. Never import solo data or the signed-in `echo.state.<id>` cache as authoritative state.
 - Existing saves gain an optional `hero` on entry. `echo/rules/hero.js` owns progression, inventory, skills, mastery and quest flags. `statsOf` derives combat stats. Preserve item and skill IDs. Turning off combat retains the hero, creatures, teams, bag and giant progress.
 
+## Points, hands and spells per weapon
+
+Rules: `web/sky/echo/rules/spells.js`, used by `statsOf` and `changeHero` in `hero.js`. No change of the database: three fields are added inside `hero`.
+
+| Field | Missing in an older save | Holds |
+|---|---|---|
+| `tree` | `{}` | gift key: 1 to 3, spell number: bought rank 2 to 4 |
+| `kits` | `{}` | kind of weapon: its spells, only for kinds you do not hold |
+| `v` | an older service | 2 after any `hero` action on this service: the page may offer learning |
+
+- **Points are never saved.** Free points = level minus the price of the tree. A bought rank that is won later by using the spell gives its point back.
+- `{tree}` sends the whole tree, for learning and for taking back, so a request sent twice does no harm. The answers `bad`, `locked` and `not_ready` change nothing.
+- `{kit, skills}` keeps the choice for one kind of weapon. `{skills}` is the old action and still works.
+- **Three spells play, a save keeps four numbers.** Older pages and services need the four. `keep(three, h.skills)` makes them. The fourth fills in when one of the three does not go with the weapon.
+- A shield counts only with a one-handed sword. `gear.offhand` is never cleared: it waits. A spell that does not go with the weapon also stays in the set. Reading a save never rewrites it.
+- What rounding cuts off a blow, a healing or a wound is carried to the next one (`e.crumb`, `h.sip`, `h.graze`), so one point always counts.
+- `HEAVY` in `spells.js` takes a part of the force off the kinds of weapon that ended a fight much sooner than the others. Nothing is saved about it. Check after every change: `tests/sky/realtime-kinds.test.mjs`.
+- `charge` is what a gift adds to the charging by hits. `class` in `SPELLS` (basic, medium, ultimate) is read by `classOf` and is still empty.
+
+Order: **service first, then the page.** Checks: `tests/echo/tree.test.mjs`, the last test of `tests/echo/server.test.mjs` (a real Postgres), strength: `tests/sky/tools/tree-force.mjs`.
+
 ## How the server checks a fight
 
 The branch wires `verifiedHunts` into `supabase/functions/echo/index.ts`. It loads the shared, renderer-free simulation on demand. The application still requires local play for the real-time interface. No schema change is needed.

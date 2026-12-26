@@ -128,4 +128,17 @@ export const HOMES_B = [
     ],
     again: [[{ ...lamps([3, 0, 2]), say: null }], [{ ...lamps([0, 3, 2]), say: null }]],
   },
+  // ---------------------------------------------------------------------------------------------- Ebbstone Coast, the grass in the east behind the tide pools
+  {
+    id: 'sleet', land: 'skerry', area: 'rime', at: [52, 24.6], r: 9, wait: [53.4, 25], print: { kind: 'bird', color: '#e3f4ff', size: 0.3 }, call: { name: 'note', n: 7, on: 'fl', vol: 0.45 },
+    name: ['The Ring of Reeds', '芦苇圈'],
+    find: ['Long thin bird prints lead east from the tide pools of Ebbstone Coast.', '退潮石岸的潮池边，有一串细长的鸟爪印通向东边。'],
+    line: ['You closed the ring of reeds and stood as still as a crane. Then it came to stand next to you.', '你补好了芦苇圈，像鹤一样静静站着，它就走过来站在你身旁。'],
+    steps: [
+      { kind: 'follow', marks: [[36.6, 21.6], [41, 23.5], [45.2, 24.8], [48.8, 25.6]], r: 2.5, say: null },
+      { kind: 'place', any: true, things: [{ at: [48.4, 28.2] }, { at: [56, 29.4] }], holes: [{ at: [51.2, 22], takes: 0, y: 0.12 }, { at: [54.6, 22], takes: 1, y: 0.12 }], r: 1.8, keeps: 'ring', say: ['The wind blew two bundles of reeds away. The ring is open.', '风吹走了两捆芦苇，圈缺了口。'] },
+      { kind: 'still', at: [51.6, 26], r: 1.8, s: 4, say: ['It stands like a reed and looks at you. Stand still too.', '它单脚站着看你。你也静静站一会儿。'] },
+    ],
+    again: [[{ kind: 'still', at: [51.6, 26], r: 1.8, s: 4, say: null }]],
+  },
 ];

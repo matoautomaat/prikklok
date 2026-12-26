@@ -1,7 +1,7 @@
 // The outline, arrows and advancing colour all use the same local metres as contains().
 // Sample the ground only when a mark moves, and keep the rim independent of particle settings.
 // look 0 is the big filled shape: only for who asked for clear signs (view_ground.js decides). The others are ground you believe:
-//   1 a thin edge   2 cracks   3 the shadow of what falls   4 water, poison, a charged floor   5 the front that runs over the ground
+//   6 the whole place of a giant's blow, filling up   1 a thin edge   2 cracks   3 the shadow of what falls   4 water, poison, a charged floor   5 the front that runs over the ground
 import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
 
 const vertexShader = `
@@ -17,7 +17,7 @@ uniform vec3 ink;
 uniform float time, fill;
 uniform int shape, signet, side, look;
 uniform vec4 how;       // strength, edge, how far it has grown, from where a lane fades (0: never)
-uniform vec2 gap;       // the slice that stays free: middle, width
+uniform vec3 gap;       // the slices that stay free: middle of one, width, how many
 float hash(float n){ return fract(sin(n*12.9898)*43758.5453); }
 float zig(float x){ return abs(fract(x)-.5)*4.-1.; }
 float band(float v,float w,float aa){ return 1.-smoothstep(w,w+aa,abs(v)); }
@@ -46,6 +46,12 @@ vec4 believable(float d,float edge,float u,float aa){
     float far=how.w>0.?1.-smoothstep(how.w*.35,how.w,point.y):1.; if(shape==2) far*=smoothstep(.5,1.4,d);
     c=mix(vec3(.05,.03,.05),mix(ink,vec3(1.),.62),bright); a=max(bright*.95,dark*.55)*how.x*far; return vec4(c,a);
   }
+  if(look==6){
+    // RED: really red on grass, sand and snow: a red floor you can not miss, a front that runs outwards, a bright line where it ends.
+    float v=shape==1?clamp(point.y/r,0.,1.):u, front=1.-smoothstep(0.,.05+aa/r,abs(v-how.z)), in6=1.-smoothstep(how.z-.02,how.z+.02,v), wide=.05+aa*.7;
+    float rim=1.-smoothstep(wide,wide+aa+.03,edge), dim=smoothstep(wide*2.6+aa,wide+aa,edge);
+    a=max(max(.4+.2*in6*(.55+.45*v),.62*front),max(rim*.95*how.y,dim*.4*how.y))*how.x; c=mix(ink,vec3(1.,.93,.8),max(rim*.18,front*.22)); c=mix(c,vec3(.16,.02,.01),clamp(dim-rim,0.,1.)*.6); return vec4(c,a);
+  }
   if(look==2){
     float q=t*max(4.,r*2.6), nick=.42+.58*smoothstep(.25,.75,mix(hash(floor(q)),hash(floor(q)+1.),smoothstep(0.,1.,fract(q)))); bright*=nick; dark*=nick; // the edge crumbles, but stands exactly where it ends
     float deep, k=cracks(d,t,r,how.z,deep), open=1.-smoothstep(0.,.012+aa*.8,k), glow=exp(-max(0.,k)*7.)*fill*(.35+.65*deep)*step(k,8.);
@@ -55,6 +61,10 @@ vec4 believable(float d,float edge,float u,float aa){
   } else if(look==3){
     float core=r*(.34+.66*fill);
     a=.14+.4*(1.-smoothstep(core*.72,core,d))*(.45+.55*fill); c=vec3(.03,.035,.07);
+  } else if(look==7){
+    // Floor that burns or crackles: dark and hot veins that wander, a bright edge. It says: not here, now.
+    vec2 g7=point*1.5; float w7=sin(g7.x*2.1+time*1.3+sin(g7.y*1.7-time))+sin(g7.y*2.3-time*1.1+sin(g7.x*1.9+time*.7)), vein=1.-smoothstep(.0,.55,abs(w7)), low=smoothstep(0.,.5,edge);
+    c=mix(ink*.2,mix(ink,vec3(1.,.95,.8),vein*vein*.7),.3+.7*vein); a=(.42+.42*vein)*(.55+.45*low);
   } else if(look==4){
     float w=sin(d*9.-time*3.+sin(t*3.)*.8)*.5+.5, foam=smoothstep(.86,1.,w)*(.35+.65*u);
     a=(.3+.16*fill)*smoothstep(how.z,how.z-.12,u); c=mix(ink*.38,mix(ink,vec3(1.),.6),foam); a+=.32*foam*step(u,how.z);
@@ -81,7 +91,7 @@ void main(){
   if(shape==4) edge=min(edge,length(point+vec2(0.,.62*r))-.9*r); // a crescent, its back towards the attacker
   float aa=clamp(fwidth(edge),.009,.095), width=.045+aa*.65;
   if(gap.y>0.&&d>1.){ // a slice of a blow along the ground that stays dry
-    float off=abs(atan(sin(atan(point.x,point.y)-gap.x),cos(atan(point.x,point.y)-gap.x)))-gap.y*.5;
+    float each=6.2831853/max(1.,gap.z), way=atan(point.x,point.y)-gap.x, off=abs(way-each*floor(way/each+.5))-gap.y*.5;
     edge=min(edge,d*sin(clamp(off,-1.57,1.57)));
   }
   if(edge<0.) discard;
@@ -115,13 +125,13 @@ void main(){
   gl_FragColor=vec4(c,clamp(alpha,0.,1.));
   #include <colorspace_fragment>
 }`;
-export const LOOKS = { edge: 1, cracks: 2, shadow: 3, water: 4, front: 5 };
+export const LOOKS = { edge: 1, cracks: 2, shadow: 3, water: 4, front: 5, zone: 6, burn: 7 };
 const turn = a => Math.atan2(Math.sin(a), Math.cos(a));
 const kinds = { lane: 1, cone: 2, ring: 3, moon: 4 };
 function stamp(scene, n) {
   const geo = new T.PlaneGeometry(1, 1, n, n), pos = geo.attributes.position, uv = geo.attributes.uv;
   const u = { shape: { value: 0 }, signet: { value: 0 }, ink: { value: new T.Color() }, fill: { value: 0 }, side: { value: 0 }, time: { value: 0 }, measure: { value: new T.Vector4() },
-    look: { value: 0 }, how: { value: new T.Vector4(1, 1, 1, 0) }, gap: { value: new T.Vector2() } };
+    look: { value: 0 }, how: { value: new T.Vector4(1, 1, 1, 0) }, gap: { value: new T.Vector3() } };
   const mat = new T.ShaderMaterial({ uniforms: u, vertexShader, fragmentShader, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2, side: T.DoubleSide });
   mat.forceSinglePass = true;
   const mesh = new T.Mesh(geo, mat);
@@ -143,7 +153,7 @@ export function createMarks(scene, floor) {
     const { x, z, y = s.source?.y || 0, yaw = 0, range: r, width = 1, angle = 0, inner = 0 } = s;
     const mode = kinds[s.kind] || 0;
     u.look.value = o ? LOOKS[o.look] : 0; if (o) u.how.value.set(o.power ?? 1, o.edge ?? 1, o.grown ?? 1, o.fade || 0);
-    u.gap.value.set(s.gap ? turn(s.gap.yaw - yaw) : 0, s.gap?.angle || 0); // a disc is laid out along the world, not along its own yaw
+    u.gap.value.set(s.gap ? turn(s.gap.yaw - yaw) : 0, s.gap?.angle || 0, s.gap?.n || 1); // a disc is laid out along the world, not along its own yaw
     mesh.visible = true; mesh.renderOrder = side ? 4 : 5;
     u.shape.value = mode; u.time.value = t; u.ink.value.set(color);
     u.signet.value = o?.glow ? 5 : s.move === 'charge' ? 1 : s.move === 'pool' ? 2 : mode === 0 ? 3 : mode === 1 ? 4 : 0;
@@ -151,13 +161,14 @@ export function createMarks(scene, floor) {
     if (k.x === x && k.z === z && k.y === y && k.yaw === yaw && k.r === r && k.width === width && k.mode === mode && k.angle === angle) return;
     Object.assign(k, { x, z, y, yaw, r, width, mode, angle });
     const sx = Math.sin(yaw), sz = Math.cos(yaw), narrow = mode === 2 && angle < Math.PI;
+    const wet = s.source?.boss === 'croaker' && s.source.home ? s.source.home.y + .42 : -Infinity; // PEARL CROAKER: on its water, not on the bottom of its pool
     const span = mode === 1 ? width : 2 * r * (narrow ? Math.sin(angle / 2) : 1);
     // Sampling from the origin's level stops a warning jumping to a bridge far above it.
     for (let j = 0, i = 0; j <= n; j++) for (let l = 0; l <= n; l++, i++) {
       const px = (l / n - .5) * span, pz = (mode === 1 || narrow ? j / n : j * 2 / n - 1) * r;
       const X = x + px * sz + pz * sx, Z = z - px * sx + pz * sz;
       const h = floor(X, Z, y + Math.hypot(px, pz) * .32);
-      pos.setXYZ(i, X, (Number.isFinite(h) && h > y - 3.5 ? h : y) + .073, Z);
+      pos.setXYZ(i, X, (Number.isFinite(h) && h > y - 3.5 && !(r > 13 && h > y + 1.6) /* PERIL: a great one never climbs the rocks round the place */ ? Math.max(h, wet) : Math.max(y, wet)) + .073, Z);
       uv.setXY(i, px, pz);
     }
     pos.needsUpdate = uv.needsUpdate = true;

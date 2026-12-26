@@ -53,12 +53,12 @@ test('who plays now, and one true line from who does not', () => {
   for (const q of TRAINERS.filter(q => q.rank === 'hard')) assert.ok(!/gate|bridge is|门开|桥是给/.test(q.after.join()), `${q.id} promises a road that was open all the time`);
 });
 
-test('all nineteen kinds can win: the easy one mostly, the master about half the time, and everybody within a few tries', () => {
-  let r = 5; const R = () => (r = r * 16807 % 2147483647) / 2147483647, mean = t => t.team.reduce((n, c) => n + c[2], 0) / t.team.length, TEMPER = ['calm', 'playful', 'brave', 'shy', 'proud'], kinds = {}; assert.equal(SPECIES.length, 19);
+test('all twenty kinds can win: the easy one mostly, the master about half the time, and everybody within a few tries', () => {
+  let r = 5; const R = () => (r = r * 16807 % 2147483647) / 2147483647, mean = t => t.team.reduce((n, c) => n + c[2], 0) / t.team.length, TEMPER = ['calm', 'playful', 'brave', 'shy', 'proud'], kinds = {}; assert.equal(SPECIES.length, 20);
   const team = (l, level) => l.map((s, i) => ({ id: 'm' + i, species: s.id, stage: level >= BY_ID[s.id].grows.level ? 1 : 0, level, temper: TEMPER[i % 5], hue: 'plain' })), won = (t, mine, seed, lost) => { const F = createField({ seed, mine, theirs: trainerTeam(t, lost), kind: 'trainer', skill: t.skill }); while (!F.done) F.act(F.advice()); return F.result.won; };
   for (const t of TRAINERS.filter(q => q.area !== 'crown')) {
     const n = 80; let first = 0, most = 0; for (let k = 0; k < n; k++) { const l = [...SPECIES].sort(() => R() - 0.5).slice(0, Math.max(3, t.team.length)), mine = team(l, Math.round(mean(t))); let tries = 1; while (!won(t, mine, k * 91 + tries * 7, Math.min(EASE, tries - 1)) && tries < 12) tries++; first += tries === 1; most = Math.max(most, tries); for (const s of l) { const q = kinds[s.id] ||= [0, 0]; q[0] += tries === 1; q[1]++; } }
     assert.ok(most <= EASE, `${t.id}: ${most} tries`); if (t.rank === 'easy') assert.ok(first / n > 0.45, `${t.id} ${first} of ${n}`); if (t.rank === 'hard') assert.ok(first / n > 0.3 && first / n < 0.97, `${t.id} ${first} of ${n}`);
   }
-  const p = Object.entries(kinds).map(([k, [a, b]]) => [k, a / b]), all = p.reduce((a, q) => a + q[1], 0) / p.length; assert.equal(p.length, 19); for (const [k, v] of p) assert.ok(v > all * 0.55 && v < all * 1.5, `${k}: ${v.toFixed(2)} beside ${all.toFixed(2)}`); // no kind is a mistake to bring, and none wins by itself
+  const p = Object.entries(kinds).map(([k, [a, b]]) => [k, a / b]), all = p.reduce((a, q) => a + q[1], 0) / p.length; assert.equal(p.length, 20); for (const [k, v] of p) assert.ok(v > all * 0.55 && v < all * 1.5, `${k}: ${v.toFixed(2)} beside ${all.toFixed(2)}`); // no kind is a mistake to bring, and none wins by itself
 });

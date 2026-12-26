@@ -1,10 +1,9 @@
 @import url("./diamond.css");
-@import url("./skillpage.css");
 @import url("./reward.css");
 @import url("./grow.css");
 /* Ink, celadon and gold. Keep the centre clear even in portrait orientation. */
-.sky .rt [hidden], .sky .rt-journal[hidden] { display:none !important }
-.rt, .rt-journal { position:absolute; inset:0; pointer-events:none; color:var(--ivory); text-shadow:0 1px 3px #16252a; --night:#132635ed; --line:#f6daa1; --green:#77efc8; --edge:rgba(251,218,156,.7); }
+.sky .rt [hidden] { display:none !important }
+.rt { position:absolute; inset:0; pointer-events:none; color:var(--ivory); text-shadow:0 1px 3px #16252a; --night:#132635ed; --line:#f6daa1; --green:#77efc8; --edge:rgba(251,218,156,.7); }
 .sky .rt button { pointer-events:auto; touch-action:none; -webkit-user-select:none; display:grid; place-items:center; background:var(--night); box-shadow:inset 0 0 0 1px var(--edge),0 2px 6px #00131866; text-shadow:inherit; border-radius:32px; transition:transform .1s,filter .1s }
 .rt button:active { transform:scale(.92); filter:brightness(1.3) }
 .rt-art { width:68%; height:68%; filter:drop-shadow(0 1px 3px #06141c75) }
@@ -42,15 +41,15 @@
 .rt-label div { position:relative; width:45px; height:5px; background:#001627c4; border-radius:6px; overflow:hidden }
 .rt-label.picked div { width:66px; box-shadow:0 0 0 1px var(--line) }
 .rt-label.picked { color:#fff9b8 }
-.rt-number { position:absolute; top:0; left:0; font:800 24px/1 var(--sans); color:#fffbdf; text-shadow:0 2px 0 #2a1a20,0 0 5px #122639,0 0 9px #122639; font-variant-numeric:tabular-nums; will-change:transform }
-.rt-number.tick { font-size:15px; opacity:.9; color:#ffd9b0 }
-.rt-number.braced { font-size:15px; color:#cbd5d8 }
-.rt-number.third { font-size:28px; color:#fff1bd }
-.rt-number.heavy { font-size:33px; color:#ffe37b }
-.rt-number.crit { font-size:37px; color:#ffd23f; -webkit-text-stroke:1.2px #6b2a10; text-shadow:0 2px 0 #7a3414,0 0 10px #ffb52ecc,0 2px 6px #1b0c06 }
+.rt-number { position:absolute; top:0; left:0; font:800 18px/1 var(--sans); color:#fffbdf; text-shadow:0 2px 0 #2a1a20,0 0 5px #122639,0 0 9px #122639; font-variant-numeric:tabular-nums; will-change:transform }
+.rt-number.tick { font-size:14px; opacity:.9; color:#ffd9b0 }
+.rt-number.braced { font-size:14px; color:#cbd5d8 }
+.rt-number.third { font-size:21px; color:#fff1bd }
+.rt-number.heavy { font-size:26px; color:#ffe37b }
+.rt-number.crit { font-size:36px; color:#ffd23f; -webkit-text-stroke:1.2px #6b2a10; text-shadow:0 2px 0 #7a3414,0 0 10px #ffb52ecc,0 2px 6px #1b0c06 }
 /* HIT: the two best moments, the answer and the last blow */
-.rt-number.answer { font-size:39px; color:#fff6d0; -webkit-text-stroke:1.2px #7a4a08; text-shadow:0 2px 0 #8a5a12,0 0 12px #ffcf4acc,0 2px 6px #1b0c06 }
-.rt-number.last { font-size:44px; color:#fff; -webkit-text-stroke:1.4px #6b2a10; text-shadow:0 2px 0 #7a3414,0 0 14px #ffd76acc,0 2px 7px #1b0c06 }
+.rt-number.answer { font-size:36px; color:#fff6d0; -webkit-text-stroke:1.2px #7a4a08; text-shadow:0 2px 0 #8a5a12,0 0 12px #ffcf4acc,0 2px 6px #1b0c06 }
+.rt-number.last { font-size:38px; color:#fff; -webkit-text-stroke:1.4px #6b2a10; text-shadow:0 2px 0 #7a3414,0 0 14px #ffd76acc,0 2px 7px #1b0c06 }
 /* what one blow took: stays a moment, then runs after the bar */
 .rt-life u,.rt-label u { position:absolute; inset:0; display:block; transform-origin:left; background:#ffeec4; transition:transform .42s cubic-bezier(.5,0,.4,1) .26s }
 .rt-enemy.dazed .rt-stun i { background:#ffcf4a; box-shadow:0 0 6px #ffcf4a }
@@ -74,58 +73,6 @@
   .rt-enemy { left:50%; top:calc(var(--t) + 102px); transform:translateX(-50%); width:60vw }
   .rt-note { top:max(26%,calc(var(--t) + 168px)); white-space:normal; text-wrap:balance; text-align:center; font-size:15px }
 }
-/* A field journal over the paused island. */
-.sky .rt-journal { z-index:12; display:grid; place-items:center; background:#0b1c2a80; pointer-events:auto; padding:var(--t) var(--r) var(--b) var(--l); touch-action:pan-y; font-size:14px; text-shadow:none }
-.rt-sheet { display:flex; flex-direction:column; width:min(780px,100%); max-height:100%; min-height:0; overflow:hidden; border-radius:20px; background:radial-gradient(ellipse at 30% 0,#223f47,#102331 72%); border:1px solid var(--edge); box-shadow:inset 0 0 0 4px #0e222e, inset 0 0 0 5px #f4df9b44,0 12px 70px #081c2e61 }
-.rt-sheet nav,.rt-row,.rt-sheet header { display:flex; align-items:center; flex-wrap:wrap; gap:8px }
-.rt-sheet nav { padding:12px 16px; border-bottom:1px solid #fffcdf26; flex:none }
-.rt-sheet main { overflow:auto; min-height:0; padding:16px 21px 22px; scrollbar-color:var(--line) transparent; overscroll-behavior:contain; touch-action:pan-y }
-.sky .rt-sheet button,.sky .rt-sheet select { border-radius:10px; min-height:38px; padding:7px 12px; color:inherit; border:1px solid #e8dda63b; background:#fdf2d809; font:600 14px/1.35 var(--sans); cursor:pointer; touch-action:manipulation }
-.sky .rt-sheet select { background:#173341; padding-right:4px; max-width:100% }
-.sky .rt-sheet button:disabled { opacity:.55; cursor:default }
-.sky .rt-sheet button.active { background:var(--line); color:#172a2c; border-color:var(--line) }
-.sky .rt-sheet button.danger { color:#ffa994; border-color:#ffb4a1 }
-.sky .rt-sheet button.chosen, .sky .rt-sheet button:not(:disabled):hover { border-color:var(--line); background:#33716a52; color:var(--line) }
-.sky .rt-sheet .rt-close { margin-left:auto; font-size:24px; padding:0; line-height:1; width:38px; border-radius:50% }
-.rt-columns { display:grid; grid-template-columns: minmax(0,1fr) minmax(0,1.12fr); gap:18px }
-.rt-sheet .rt-card { padding:16px; border-radius:14px; border:1px solid #f8d7a645; background:#0b1e2c70 }
-.sky .rt-sheet h2 { font:500 24px/1.15 var(--serif); color:var(--line) }
-.sky .rt-sheet p { font:400 14px/1.55 var(--sans); margin:9px 0; color:#d5e6e9 }
-.sky .rt-sheet .rt-boost { color:var(--green) }
-.rt-sheet small { font-size:12px; color:#b0dacc }
-.rt-sheet details { margin-top:14px; border-top:1px solid #fffcdf33; padding:10px 0 }
-.rt-sheet summary { cursor:pointer; color:var(--line); padding:4px 0 }
-.rt-sheet details b { float:right }
-.rt-sheet .rt-grid { display:grid; margin:12px 0; grid-template-columns:repeat(auto-fill,minmax(85px,1fr)); gap:7px; max-height:44vh; overflow:auto }
-.sky .rt-sheet .rt-grid button { position:relative; font-size:12px; font-weight:500; text-align:center; padding:8px 3px; word-wrap:anywhere }
-.rt-rune { margin:0 auto 6px; width:46px; height:46px; border-radius:14px; background:radial-gradient(ellipse at 50% 110%,color-mix(in srgb,var(--jewel) 43%,#193649),#172638 89%); display:grid; place-items:center; border:1px solid var(--jewel) }
-.rt-rune.r5 { animation:rt-pulse 2s infinite alternate }
-@keyframes rt-pulse { to { box-shadow:0 0 14px #fb355baa } }
-.rt-rune.r6 { background:linear-gradient(125deg,#a4edf77d,#9276c695,#71dca490) }
-.rt-rune.r7 { border-radius:50% 10% }
-.rt-sheet header .rt-rune { width:68px; height:68px; margin:0; flex:none }
-.rt-sheet header div { flex:1 }
-.sky .rt-sheet .rt-star { font-size:20px; color:var(--line); line-height:1 }
-.rt-catalog,.rt-prefs { display:grid; gap:8px; grid-template-columns:repeat(2,minmax(0,1fr)); margin-top:14px }
-.sky .rt-catalog button { display:flex; align-items:center; gap:8px; padding:10px; text-align:left; font-size:13px; font-weight:400 }
-.rt-catalog b { display:block }
-.rt-prefs label { display:flex; flex-direction:column; gap:5px }
-@media(max-width:640px) {
-  .rt-columns,.rt-catalog { grid-template-columns:1fr; gap:8px }
-  .rt-sheet nav { gap:3px; padding:9px }
-  .sky .rt-sheet nav button { font-size:12px; padding:5px; border-color:transparent }
-  .rt-sheet main { padding:10px 14px }
-  .rt-sheet .rt-grid { max-height:24vh }
-  .sky .rt-sheet .rt-close { width:31px; min-height:31px }
-  .sky .rt-sheet .rt-card { padding:12px }
-}
-@media (prefers-reduced-motion: reduce) { .rt-rune.r5 { animation:none } }
-/* inside the staff app: its own look of labels, lists and buttons (styles.css) must not come through */
-.sky .rt-prefs label { color:var(--ivory); font:600 13px/1.35 var(--sans); margin:0 }
-.sky .rt-sheet select { color:var(--ivory); width:100% }
-.sky .rt-sheet select option { color:#f5efdc; background:#173341 }
-.sky .rt-sheet .rt-grid button { display:block }
-.sky .rt-catalog button { justify-content:flex-start }
 /* waiting.js: a finished fight that waits for a line, or a page older than the service */
 .sky .rt-wait { position:absolute; z-index:6; top:calc(var(--t) + 48px); left:50%; transform:translateX(-50%); display:flex; text-wrap:balance; align-items:center; gap:10px; max-width:min(78%,520px); padding:5px 14px; border-radius:18px; background:#142c34b8; color:var(--ivory); font:500 14px/1.3 var(--serif); text-align:center; text-shadow:0 1px 3px #16252a; pointer-events:none }
 .sky .rt-wait[hidden], .sky .rt-wait button[hidden], .sky.rt-live .rt-wait, .sky:not([data-view=play]) .rt-wait { display:none }
@@ -134,5 +81,3 @@
 /* The straw figure: no life to show, only what your blows were worth; that line goes away by itself. */
 .rt-enemy.is-practice .rt-life,.rt-enemy.is-practice .rt-stun { display:none }
 .rt-enemy.is-practice small { font-size:13px; font-weight:600; transition:opacity .5s } .rt-enemy.is-practice.is-quiet small { opacity:0 }
-/* fingers: every button of the sheet is big enough to hit */
-@media (pointer:coarse) { .sky .rt-sheet button, .sky .rt-sheet select, .sky .rt-sheet .rt-close { min-height:44px; min-width:44px } }

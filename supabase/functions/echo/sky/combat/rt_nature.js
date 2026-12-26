@@ -17,13 +17,13 @@ export const NATURE = {
   bambas: { strong: 'longer' }, mosso: { strong: 'longer' }, vliero: { strong: 'skip' }, tingel: { cut: [.5, .75] },
   dakko: { guard: .5, seam: true, skid: .6 }, geodor: { wall: 1.6, strong: 'longer' }, lumi: { strong: 'skip' }, inkra: { strong: 'longer' },
   kwaki: { strong: 'skip' }, zegella: { guard: .5, strong: 'skip' }, lotil: { strong: 'longer' }, snippo: { strong: 'longer' },
-  trommo: { cut: [.62, .85] }, oeli: { strong: 'skip' }, lampio: { cut: [.66, .86], strong: 'longer' },
+  trommo: { cut: [.62, .85] }, oeli: { strong: 'skip' }, lampio: { cut: [.66, .86], strong: 'longer' }, sleet: { strong: 'longer' },
 };
 // How long one of its kind lasts: quick ones little, heavy ones much. Long enough that whoever fights normally meets its first
 // moves; a hunt of your own level is over in about ten to fifteen seconds. Its Echo is only there to make you look twice.
 const LIFE = {
   zijdra: 3.6, bambas: 3.6, lumi: 3.6, oeli: 3.6, theepo: 3.6, tingel: 3.6, inkra: 3.6, vliero: 3.7, snippo: 3.7, vonkel: 3.9, lampio: 3.9,
-  kwaki: 3.9, lotil: 3.9, porsela: 3.7, dakko: 3.8, zegella: 4, mosso: 4.3, trommo: 4.1, geodor: 3.8, // BEAT: the last three a little less: their armour makes them last longer by itself
+  kwaki: 3.9, lotil: 3.9, porsela: 3.7, dakko: 3.8, zegella: 4, mosso: 4.3, trommo: 4.1, geodor: 3.8, sleet: 4.2, // BEAT: the last three a little less: their armour makes them last longer by itself
 };
 export const lifeOf = (species, second) => second ? 1.5 : LIFE[species] || 3.7;
 // The first animals you meet hit softly: full force from level 9 on.

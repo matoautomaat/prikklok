@@ -23,6 +23,7 @@ import { wildsAt } from '../../web/sky/echo/rules/wilds.js';
 import { rng } from '../../web/sky/echo/rules/rand.js';
 import { HOMES, FINDS, SPOTS } from '../../web/sky/echo/rules/homes.js';
 import { createField } from '../../web/sky/echo/rules/field.js';
+import { freeOf } from '../../web/sky/echo/rules/spells.js';
 import { joinIn } from './friends.mjs';
 
 const LIB = '/usr/lib/postgresql', BIN = process.env.POSTGRES_BIN || (existsSync(LIB) ? join(LIB, readdirSync(LIB).sort((a, b) => b - a)[0], 'bin') : '');
@@ -124,6 +125,14 @@ T('playing together: only who is signed in hears the name of today\'s channel, a
   const both = makeEcho({ sql, secret: 'only-the-server-knows' }), count = async () => (await sql`select (select count(*) from public.echo_players)::int + (select count(*) from public.echo_creatures)::int as n`)[0].n, was = await count();
   const a = await both({ token: 'an', action: 'together' }), b = await both({ token: 'bo', action: 'together' }); assert.match(a.room, /^sky-[0-9a-f]{32}$/); assert.equal(a.room, b.room); assert.deepEqual([a.name, b.name], ['An', 'Bo']); assert.ok(a.until > a.now && a.until - a.now <= 864e5); assert.deepEqual(Object.keys(a).sort(), ['name', 'now', 'room', 'until', 'who']); assert.match(a.who, /^[0-9a-f]{12}$/); assert.notEqual(a.who, b.who); assert.equal((await both({ token: 'an', action: 'together' })).who, a.who);
   await assert.rejects(both({ token: 'wrong', action: 'together' }), code('28000')); await assert.rejects(both({ token: 'fa', action: 'together' }), code('P0001')); assert.equal((await echo({ token: 'an', action: 'together' })).room, null); assert.equal(await count(), was);
+});
+
+T('who fights what: the animals of an open ticket of somebody else, and nothing about him', async () => {
+  const w = { id: 'meadow1.0.5', species: 'mosso', since: 1, until: 2 }, put = async (staff, near) => { await sql`insert into public.echo_players (staff_id, data) values (${staff}, ${sql.json({ near })}) on conflict (staff_id) do update set data = excluded.data, updated_at = now()`; };
+  const db = makeDb(sql), ask = (staff, ...ids) => db.tx(staff, t => t.running(ids)); await put(S.el, [{ id: 'open-1', animals: [w, { ...w, id: 'meadow1.1.5' }] }, { id: 'open-2', at: 1, out: { won: true } }]);
+  assert.deepEqual(await ask(S.di, w.id), [w]); assert.equal((await ask(S.di, w.id, 'meadow1.1.5', "x'; --")).length, 2); assert.deepEqual(await ask(S.di, 'meadow1.0.6'), []); assert.deepEqual(await ask(S.el, w.id), [], 'not your own');
+  await put(S.el, [{ id: 'open-1', animals: [w], out: { won: false } }]); assert.deepEqual(await ask(S.di, w.id), []); for (const odd of [null, {}, 'x', [{}], [{ animals: 'x' }], [null]]) { await put(S.el, odd); assert.deepEqual(await ask(S.di, w.id), []); }
+  await sql`delete from public.echo_players where staff_id in (${S.el}, ${S.di})`;
 });
 
 T('a whole visit gives the same answers on Postgres as in memory', async () => {
@@ -295,5 +304,17 @@ T('real-time ledger: concurrent claims for one won fight, cross-player ownership
     assert.ok(Object.values(result.got.stones).reduce((a, b) => a + b) <= 2);
     assert.deepEqual(result.hero, hello.hero);
     assert.ok(hello.gone.includes(wild.id));
+  }
+});
+
+T('the skill tree on Postgres: two phones learn at the same moment, a request sent twice, and one that asks too much', async () => {
+  const engine = async () => (await import('../../supabase/functions/echo/sky/combat/profile_server.js')).serverEngine, core = createCore(makeDb(sql), undefined, engine), P = player(makeDb(sql), S.el); await P.do('hello'); let n = 0;
+  const go = (args, rid = 'tree-pg-' + ++n) => core.run({ staff: S.el, action: 'hero', args: { rid, ...args }, now: P.now += 100, roll: () => .5 });
+  await go({ enter: true });
+  for (let round = 0; round < 6; round++) {
+    const all = await Promise.allSettled([go({ tree: { hand: 1 } }), go({ tree: { tough: 1 } }), go({ tree: { hand: 1, tough: 1 } }), go({ equip: round % 2 ? 'staff0' : 'bow0' }), go({ skills: [16, 1, 19] }), go({ tree: { 1: 2 } }, 'tree-pg-same' + round), go({ tree: { 1: 2 } }, 'tree-pg-same' + round)]);
+    assert.deepEqual(all.map(q => q.status === 'fulfilled'), [true, true, false, true, true, true, true]); assert.equal(all[2].reason.code, 'not_ready');
+    const h = (await go({ enter: true })).hero; assert.equal(freeOf(h), 0, 'one point at level 1, whoever was first'); assert.equal(Object.keys(h.tree).length, 1); assert.equal(h.gear.weapon, round % 2 ? 'staff0' : 'bow0'); assert.equal(h.skills.length, 4); assert.equal(h.v, 2);
+    assert.deepEqual((await go({ tree: {} })).hero.tree, {});
   }
 });

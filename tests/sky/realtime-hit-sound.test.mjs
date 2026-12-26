@@ -10,7 +10,7 @@ function carries(a) { let lp = 0, hi = 0, all = 0; const k = 1 - Math.exp(-2 * M
 // Where the weight of the sound lies, in Hz (a small spectrum, 40 places from 120 to 7600).
 const middle = a => { let E = 0, S = 0; for (let j = 0; j < 40; j++) { const f = 120 * 1.112 ** j, c = 2 * Math.cos(2 * Math.PI * f / RATE); let e = 0; for (let o = 0; o + 512 <= a.length; o += 512) { let p = 0, q = 0; for (let i = 0; i < 512; i++) { const v = a[o + i] + c * p - q; q = p; p = v; } e += p * p + q * q - c * p * q; } E += e * f; S += e * f * f; } return S / E; };
 
-test('all 19 kinds and the giants have their own cry for hit, hurt, surprise, dizzy and goodbye', () => {
+test('all 20 kinds and the giants have their own cry for hit, hurt, surprise, dizzy and goodbye', () => {
   const seen = new Map();
   for (const id of [...SPECIES.map(s => s.id), 'nian', 'krakel', 'diepbek', 'donderwiek', 'holle']) {
     assert.ok(VOICE[id] && MATTER[id] && BODY[MATTER[id][0]], id);
@@ -43,11 +43,12 @@ function speakers() {
     createBuffer: (c, n, r) => { const d = new Float32Array(n); return { duration: n / r, getChannelData: () => d }; }, createBufferSource: () => ({ playbackRate: {}, connect() {}, start(t) { played.push({ b: this.buffer, t, s: this }); }, stop() { this.cut = true; } }) };
   return { ctx, played, tap: { ctx, sfx: {}, loud: 1 } };
 }
-test('ready before the first blow, never the same cry twice in a row, at most so many at once, silent when muted', () => {
+test('ready before the first blow, no cry with a blow (the owner: it hurt the ears), one when its move is broken, at most so many at once, silent when muted', () => {
   const { ctx, played, tap } = speakers(), audio = { tap }, s = hits(audio), one = { id: 'a', species: 'vonkel', hp: 90, max: 100 }, player = {}, F = { enemies: [one], player, t: 0 };
   s.ready(F); let pictures = 0; while (s.waiting) { s.update(F); pictures++; } assert.ok(pictures < 45, pictures + ' pictures'); const made = s.made;
-  const cries = []; for (let i = 0; i < 24; i++) { ctx.currentTime += .4; played.length = 0; assert.equal(s.cue({ type: 'hit', to: one, combo: 1 + i % 2, tier: 'light', element: 'physical' }, F), true); assert.equal(played.length, 3); cries.push(played[2].b); }
-  for (let i = 1; i < cries.length; i++) assert.notEqual(cries[i], cries[i - 1]); assert.equal(new Set(cries).size, CALLS.hit);
+  const cries = []; for (let i = 0; i < 24; i++) { ctx.currentTime += .4; played.length = 0; assert.equal(s.cue({ type: 'hit', to: one, combo: 1 + i % 2, tier: 'light', element: 'physical' }, F), true); assert.equal(played.length, 2, 'the blow and its ring, no cry'); }
+  for (let i = 0; i < 24; i++) { ctx.currentTime += 1; played.length = 0; s.cue({ type: 'interrupt', to: one }, F); assert.equal(played.length, 2); cries.push(played[1].b); }
+  assert.equal(new Set(cries).size, CALLS.wow);
   for (const element of Object.keys(ELEMENTS)) for (const tier of Object.keys(WEIGH)) if (MIX[tier]) s.cue({ type: 'hit', to: one, combo: 3, tier, element, crit: true, heavy: true }, F);
   assert.ok(s.voices <= AT_ONCE); assert.equal(s.made, made, 'nothing has to be made during a blow');
   for (const type of ['interrupt', 'stagger', 'death']) { ctx.currentTime += 3; played.length = 0; assert.equal(s.cue({ type, to: one }, F), true); assert.ok(played.length >= 2, type); }

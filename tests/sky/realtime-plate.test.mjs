@@ -33,5 +33,5 @@ test('one line of help at a time: while you aim a spell, the hint makes room', (
 
 test('the sword stays beside "Aaien" when a giant that bowed is in reach: only a button with nothing to strike hides it', () => {
   const code = readFileSync(new URL('../../web/sky/combat/integration.js', import.meta.url), 'utf8');
-  assert.match(code, /const near = [^;]*lair\?\.hand\(\)[^;]*;\s*hud\.explore\([^;]*!cursor && !near && root\.classList\.contains\('has-act'\)\)/);
+  assert.match(code, /const near = [^;]*lair\?\.hand\(\)[^;]*;\s*hud\.explore\([^;]*!cursor && !near && root\.classList\.contains\('has-act'\)/);
 });

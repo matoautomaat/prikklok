@@ -61,6 +61,7 @@ const KIND = {
   snippo: { breath: [{ pitch: -30, np: -36, hr: 30, open: .5, tail: 66, fz: .18, fy: .08, sq: .18 }, { hr: -8, np: 28, tail: 10 }] },
   trommo: { wave: [{ ap: 164, as: 34, ae: 20, pitch: -24, y: .1, sq: .13, np: -20 }, { ap: 26, as: 10, ae: 0, pitch: 28, sq: -.18 }] }, // both arms above its head
   oeli: { beam: [{ w: 58, wf: -1, sq: .16, np: -10, hp: 0, pitch: -14, y: .03, lid: 0, wide: 1, hr: 0 }, { w: 20, wf: -.9, np: 6, wide: .8 }] }, // spreads its wings and only looks
+  sleet: { meteor: [{ np: -34, hp: -44, jaw: 18, wf: -.55, w: 30, y: .03, pitch: -6, glow: .8 }, { np: 20, hp: 0, jaw: 0, wf: -.8, w: -26, pitch: 8 }], breath: [{ wf: -1, w: 58, np: -26, hp: 8, pitch: -16, y: .04, glow: 1.2 }, { wf: -.95, w: -44, np: 14, pitch: 18, y: -.04, jaw: 10 }] }, // calls the sky down; its wings become a wall
   lampio: { wave: [{ up: .3, pitch: -30, sq: .16, taily: 50, yaw: -20, w: 70, wf: -.3 }, { up: -.08, taily: -20, yaw: 6, sq: -.14, pitch: 18 }] },
 };
 const WHOLE = new Set(['spin', 'tip', 'roll', 'lid', 'open', 'glow', 'wide', 'wf']);

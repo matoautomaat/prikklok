@@ -8,7 +8,7 @@ import { SKILLS } from './rt_skills.js';
 export const JEWEL = ['#fffefa', '#94ef83', '#79bfff', '#d2a7ff', '#ffd776', '#ff526e', '#97ffff', '#eed4ff'];
 export const LABELS = {
   hp: ['Health', '生命'], attack: ['Attack', '攻击'], defence: ['Defense', '防御'], crit: ['Critical chance', '暴击率'], critDamage: ['Critical damage', '暴击伤害'],
-  attackSpeed: ['Attack speed', '攻击速度'], speed: ['Walking speed', '移动速度'], cdr: ['Cheaper spells', '技能消耗降低'], elemental: ['Element damage', '元素伤害'],
+  attackSpeed: ['Attack speed', '攻击速度'], speed: ['Walking speed', '移动速度'], cdr: ['Spells charge sooner', '技能充能更快'], elemental: ['Element damage', '元素伤害'],
   resist: ['Element resistance', '元素抗性'], leech: ['Life steal', '吸血'], staggerResist: ['Steadiness', '韧性'],
 };
 // How much of each is worth about the same: only to put the biggest difference first.

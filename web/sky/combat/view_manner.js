@@ -3,7 +3,7 @@
 // blade: how wide the point travels · arm: the arm · turn, lean, sink, step: the body · two: the left hand helps on the grip ·
 // off: the left hand strikes along (1) or by itself in the second blow (2) · flat: the point stays towards the animal: a thrust
 const MANNER = {
-  sword:      {},
+  sword:      { turn: 1.18, lean: 1.2, sink: 1.2, step: 1.5 }, // LOOK: the whole body goes into it, on a phone you see the lean before the blade
   katana:     { blade: 1.08, turn: 1.2, lean: .82, sink: 1.15, step: 1.1, two: .8 },
   greatsword: { blade: 1.04, arm: 1.04, turn: 1.34, lean: 1.22, sink: 1.3, step: 1.35, two: 1 },
   hammer:     { blade: .98, arm: 1.02, turn: 1.28, lean: 1.36, sink: 1.45, step: 1.2, two: 1 },

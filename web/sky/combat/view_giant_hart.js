@@ -2,6 +2,7 @@
 // The bows, cracks, dust and light round a blow are those of the other giants (view_giant_four.js: giant). Rules: rt_bellhart.js.
 import { giant } from './view_giant_four.js';
 import { TOLL } from './rt_bellhart.js';
+import { HART, lands, strike } from './view_autumn.js'; // AUTUMN
 const { sin, cos, min, max, PI, random } = Math, TAU = PI * 2, GOLD = 0xffc24a, PALE = 0xfff1c0, LEAF = [0xe2742c, 0xf2a93b, 0xc24a26, 0xf7d27a];
 const FLIP = new Set(['yaw', 'lean', 'ny', 'nr', 'hy', 'hr', 'twist', 'taily']), other = keys => keys.map(([t, p, e]) => [t, Object.fromEntries(Object.entries(p).map(([k, v]) => [k, FLIP.has(k) ? -v : v])), e]);
 const clip = (dur, keys, blend = .16) => { const o = {}; for (const [, p] of keys) for (const k in p) o[k] = 0; return { dur, at: 1, blend, mood: 'keen', keys: [...keys, [dur, o, 'io']] }; };
@@ -13,10 +14,11 @@ const CLIPS = {
   gore: clip(2.3, [[.14, { np: -14, hp: -8, y: .02 }, 'out'], [.34, { np: 30, hp: 30, fry: .14, frz: .1, frp: 40, y: -.04, pitch: 4, tail: 30 }, 'io'], [.44, { fry: 0, frz: -.14 }, 'in'], [.54, { fry: .12, frz: .06 }], [.66, { fry: 0, frz: -.12, z: -.12, y: -.11, pitch: 11, np: 40, hp: 34, ear: -34 }, 'in'], [.98, { z: -.13 }], [1, { frz: 0, z: 0, y: -.02, pitch: 3 }, 'in'], [1.9, { np: 36, hp: 28 }]]),
   // the forefoot goes up, high, and stays there
   stomp: clip(1.95, [[.3, { np: 8, fry: .12, frp: 24, lean: -3 }, 'io'], [.62, { pitch: -19, fry: .46, frz: .17, frp: 64, np: 4, hp: 14, y: .05, lean: -5, tail: -12, ear: 20 }, 'io'], [.88, { fry: .49, pitch: -21 }], [1, { pitch: 8, fry: 0, frz: .12, frp: 0, np: 16, y: -.08, lean: 0, sq: -.05 }, 'in'], [1.2, { y: -.05, sq: 0 }, 'out']]),
+  ...HART, // AUTUMN
   nip: clip(1.6, [[.5, { np: 18, hp: 22, z: -.06, y: -.03, ear: -20 }, 'io'], [.85, { np: 22 }], [1, { np: 6, hp: -8, fwd: .06, y: 0 }, 'in'], [1.2, { np: -2 }, 'out']], .12),
 };
 const base = giant('bellhart', { room: 3.6, h: 7.4, tall: 8, tint: [GOLD, PALE, 0xcdbb95], heart: ['neck', 0, .02, .16], size: 1.35, voice: 1.12, down: 2.2, steps: true, map: () => CLIPS });
-const say = { antlers: ['swish', .8], gore: ['scrape', .8], stomp: ['hoof', .4], nip: ['snort', .35] };
+const say = { antlers: ['swish', .8], gore: ['scrape', .8], stomp: ['hoof', .4], peal: ['snort', .5], knell: ['scrape', .9], nip: ['snort', .35] };
 export default { bellhart: { ...base,
   build(A) { base.build.call(this, A); this.clips = CLIPS; this.end = { dur: 3.9, blend: .3, hold: true, mood: 'closed', keys: [[.35, { np: -14, hp: -8, y: .02, hr: 6 }, 'out'], [1.0, { np: 10, hr: -3, pitch: 5, y: -.08, fz: .08 }, 'io'], [2.2, { y: -.24, pitch: 10, np: 46, hp: 24, hr: 0, fz: .12, hz: .05, tail: -14 }, 'io'], [3.9, { y: -.27, np: 50, hp: 26 }]] }; },
   cover: .13, ahead: .08, // a narrow head: it only goes thin when it is really before you, the crown is what you read
@@ -31,8 +33,8 @@ export default { bellhart: { ...base,
     for (const t of e.tolls || []) { const u = K.clamp(t.t / t.at), n = K.low ? 20 : 30, y = K.ground(t.x, t.z, t.y) + .1; q.set(t.x, y, t.z); ink.loop(q, .06, t.range, .16 + .12 * u, GOLD, .55 + .45 * u); ink.loop(q, .06, t.range * (1 - u) + .1, .5, PALE, .5 + .4 * u); for (let i = 0; i < n; i += 2) { const a = i * TAU / n + K.age * .6; p.set(t.x + sin(a) * t.range, y + .1 + .5 * u, t.z + cos(a) * t.range); K.orb(p, .13 + .1 * u, GOLD, .7, 0, 6); } b.at(p, t.toll); q.y += .3; ink.stroke(p, q, .08 + .1 * u, GOLD, .25 + .35 * u, .3); K.orb(p, .5 + .7 * u, GOLD, .7 * u); if (u > .8 && !t.rung) { t.rung = true; b.ring(t.toll, 1.4); } }
     if (e.knee > 0) { K.bone(p, B, 'fl2'); if (p.y < e.y + 3) { const w = (K.age * 1.6) % 1; ink.loop(q.set(p.x, e.y, p.z), .1, .5 + 1.3 * w, .3 * (1 - w), PALE, .8 * (1 - w)); } }
   },
-  lands(K, B, e, s, k) { if (k.shape.toll) { k.id = 'toll'; k.toll = true; k.life = .8; k.move = 'blast'; K.sound.play('toll', 1, 0, k.shape.toll === 'l' ? 1 : .8); K.quake(.5); B.bells?.ring(k.shape.toll, 1); return; } base.lands(K, B, e, s, k); if (e.cue?.id === 'stomp') { K.sound.play('hoof', 1, 0, .9); B.bells?.ring('l', 1.2); } },
-  strike(K, B, e, s, k, u) { if (!k.toll) return base.strike(K, B, e, s, k, u); const { ink, q } = K, m = k.shape, a = 1 - u, y = K.ground(m.x, m.z, m.y); for (let i = 0; i < 3; i++) { const v = K.clamp(u * 1.4 - i * .16); q.set(m.x, y, m.z); if (v > 0) ink.loop(q, .15 + i * .7 + u, TOLL.range * (.3 + .75 * v), .5 * a, i % 2 ? PALE : GOLD, a * (1 - i * .22)); } q.set(m.x, y + .6, m.z); K.orb(q, TOLL.range * .6 * (1 + u), PALE, .5 * a * a); },
+  lands(K, B, e, s, k) { if (!k.shape.toll && lands(K, B, e, s, k)) return; if (k.shape.toll) { k.id = 'toll'; k.toll = true; k.life = .8; k.move = 'blast'; K.sound.play('toll', 1, 0, k.shape.toll === 'l' ? 1 : .8); K.quake(.5); B.bells?.ring(k.shape.toll, 1); return; } base.lands(K, B, e, s, k); if (e.cue?.id === 'stomp') { K.sound.play('hoof', 1, 0, .9); B.bells?.ring('l', 1.2); } },
+  strike(K, B, e, s, k, u) { if (strike(K, k, u)) return; if (!k.toll) return base.strike(K, B, e, s, k, u); const { ink, q } = K, m = k.shape, a = 1 - u, y = K.ground(m.x, m.z, m.y); for (let i = 0; i < 3; i++) { const v = K.clamp(u * 1.4 - i * .16); q.set(m.x, y, m.z); if (v > 0) ink.loop(q, .15 + i * .7 + u, TOLL.range * (.3 + .75 * v), .5 * a, i % 2 ? PALE : GOLD, a * (1 - i * .22)); } q.set(m.x, y + .6, m.z); K.orb(q, TOLL.range * .6 * (1 + u), PALE, .5 * a * a); },
   cue(K, B, e, s, ev) {
     base.cue(K, B, e, s, ev); const b = B.bells, { p } = K;
     if (ev.type === 'bell') { b?.at(p, ev.side); K.ink.burst(p, GOLD, 16, 2, 6); b?.loose(ev.side, e.y, () => K.sound.play('toll', .35, 0, 1.6)); K.sound.play('clank', 1); K.quake(.4); }

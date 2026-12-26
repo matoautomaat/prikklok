@@ -9,12 +9,12 @@ globalThis.fetch = async uri => new Response(readFileSync(new URL(uri)));
 globalThis.createImageBitmap = async () => ({ width: 4, height: 4, close() {} });
 const { createBeasts } = await import('../../web/sky/echo/beasts.js');
 const beasts = await createBeasts({ toon: () => new MeshBasicMaterial(), tier: 'high' });
-const KINDS = 'vonkel theepo porsela zijdra bambas lumi mosso vliero tingel dakko geodor inkra kwaki zegella lotil snippo trommo oeli lampio'.split(' ');
+const KINDS = 'vonkel theepo porsela zijdra bambas lumi mosso vliero tingel dakko geodor inkra kwaki zegella lotil snippo trommo oeli lampio sleet'.split(' ');
 const BLOWS = 'nip claw back shove dash pounce spit puff line thump lob ripple'.split(' ');
 await Promise.all(KINDS.map(k => beasts.load(k)));
 const sound = B => B.body.frame.boneMatrices.every(Number.isFinite);
 
-test('19 kinds, 12 quick blows: each has its own movement and the bones stay whole', () => {
+test('20 kinds, 12 quick blows: each has its own movement and the bones stay whole', () => {
   for (const kind of KINDS) {
     const B = beasts.make(kind, 1), seen = new Map();
     for (const id of BLOWS) {
