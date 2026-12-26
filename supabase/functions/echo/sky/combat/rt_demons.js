@@ -125,7 +125,7 @@ export function pool(F, e, at, { share, range, time, wait = .5, element = 'fire'
 }
 // Everything it left behind goes with it.
 export function sweep(F, e) {
-  for (const o of e.after || []) { if (o.mark) wipe(F, o.mark); for (const s of o.marks || []) wipe(F, s); if (o.edge) F.horde.edge = null; if (o.pool) { const i = F.horde.pools.indexOf(o.pool); if (i >= 0) F.horde.pools.splice(i, 1); } }
+  for (const o of e.after || []) { if (o.mark) wipe(F, o.mark); for (const s of o.marks || []) wipe(F, s); if (o.edge) F.horde.edge = null; if (o.stripes) F.horde.stripes = null; if (o.pool) { const i = F.horde.pools.indexOf(o.pool); if (i >= 0) F.horde.pools.splice(i, 1); } }
   if (e.after) e.after.length = 0;
 }
 

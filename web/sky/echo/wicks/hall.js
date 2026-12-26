@@ -63,13 +63,14 @@ export function shapes({ half: h, pillars = [], doors = [], seed = 1, stage = 1 
 const HUGE = [[-3.2, 0], [-3, 2.6], [-2.4, 3.7], [-1.5, 4.2], [-1, 4.1], [-.8, 4.6], [-1.15, 5.2], [-1.05, 6.1], [-.55, 5.3], [-.1, 5.2], [.35, 5.35], [1, 6.1], [.95, 5.1], [.62, 4.6], [.8, 4.1], [1.7, 4.1], [2.7, 3.5], [3.3, 2.3], [3.5, .6], [3.9, 0]];
 export function createHall(X) {
   const { w } = X, scene = w.scene, look = w.look, camera = w.camera, root = new THREE.Group(), mark = new Set([root]), kept = [], night = createNight(w, LAYER); root.name = 'wick_hall';
+  const hot = new THREE.Color('#ff5a1c'), warm = new THREE.Color('#ffb894');
   const plain = o => new THREE.MeshBasicMaterial({ fog: false, toneMapped: false, ...o }), M = { stone: look.toon({ kind: 'stone', vertexColors: true }), leaf: look.toon({ kind: 'stone', vertexColors: true }), window: plain({ color: '#40547e' }), huge: plain({ color: '#04040a', side: THREE.DoubleSide }) };
   const back = new THREE.Mesh(new THREE.SphereGeometry(70, 12, 8), plain({ color: '#08070c', side: THREE.BackSide })); back.frustumCulled = false; root.add(back);
   const huge = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(HUGE.map(p => new THREE.Vector2(...p)))), M.huge); huge.visible = false; root.add(huge); const own = Object.create(scene, { add: { value: (...l) => { for (const o of l) mark.add(o); scene.add(...l); return own; } }, remove: { value: (...l) => { for (const o of l) mark.delete(o); scene.remove(...l); return own; } } });
   const sprites = createSprites(own, 480), flats = createFlats(own, 150); let made = null, on = false, gone = false, fallen = 0, shown = 0, pass = null, at = { x: 0, y: 0, z: 0 };
   const mine = o => { if (o.layers.mask === 1) o.layers.mask = MASK; }, yours = o => { if (o.layers.mask === MASK) o.layers.mask = 1; }; // look.js hides what is new until its paint is ready and then gives back what it found: so ask again in every picture
   // The bell of the roof: it comes down in half a second, cracked, and melts.
-  let bell = null; function roofBell(T) {
+  let bell = null, swung = null, held = 0; function roofBell(T) {
     const pts = [[.05, 2.75], [.5, 2.7], [.86, 2.3], [1.02, 1.5], [1.2, .7], [1.62, .12], [1.7, 0], [1.5, 0], [1.02, .7], [.86, 1.5]].map(q => new THREE.Vector2(...q)), l = [[new THREE.LatheGeometry(pts, 14), '#4c5038', [0, 0, 0]], [new THREE.TorusGeometry(.34, .1, 5, 10), T.trim, [0, 2.95, 0]]];
     for (const y of [.55, 1.35, 2.1]) l.push([new THREE.TorusGeometry(y < 1 ? 1.3 : y < 2 ? 1.08 : .96, .05, 4, 14).rotateX(PI / 2), T.trim, [0, y, 0]]); for (let i = 0; i < 4; i++) { const g = box(.07, .5, .06); g.rotateZ(i % 2 ? .5 : -.5); l.push([g, '#ffb050', [.1 * (i % 2), 2.2 - i * .45, .92 + i * .085]]); }
     return fuse(l);
@@ -84,7 +85,7 @@ export function createHall(X) {
     }
     const q = box0; q.k += ((o.open ? 1 : 0) - q.k) * min(1, dt * 7); q.g.position.set(o.x - at.x, (o.y || 0) - (at.y || 0), o.z - at.z); q.g.rotation.y = o.yaw || 0; q.b.rotation.x = -1.9 * q.k; if (q.k > .1) sprites.put(SPRITE.soft, o.x, (o.y || 0) + .7, o.z, 1.3 * q.k, '#ffcf7a', .8 * q.k);
   }
-  function drop() { chest(null); if (bell) { bell.removeFromParent(); bell.geometry.dispose(); bell = null; } if (!made) return; for (const m of made.list) { m.removeFromParent(); m.geometry.dispose(); } for (const d of made.doors) { d.sign?.material.map?.dispose(); d.sign?.material.dispose(); } made = null; }
+  function drop() { chest(null); if (bell) { bell.removeFromParent(); bell.geometry.dispose(); bell = null; } if (swung) { swung.removeFromParent(); swung.geometry.dispose(); swung = null; } if (!made) return; for (const m of made.list) { m.removeFromParent(); m.geometry.dispose(); } for (const d of made.doors) { d.sign?.material.map?.dispose(); d.sign?.material.dispose(); } made = null; }
   function leaf(T) { const l = [[box(WIDE, HIGH, .16), T.low, [0, HIGH / 2, 0]]]; for (const y of [.5, 1.8, 3.1]) l.push([box(WIDE - .06, .14, .2), T.trim, [0, y, 0]]); for (const x of [-.45, 0, .45]) l.push([box(.05, HIGH, .19), T.beam, [x, HIGH / 2, 0]]); return fuse(l); }
   // The lens stands behind you, often outside the hall: the wall it looks through is not drawn, and a pillar right between you and it sinks away.
   function open(dt, you) {
@@ -102,16 +103,18 @@ export function createHall(X) {
       // the light behind the windows: one band all round, three metres outside
       M.window.color.set(T.window); back.material.color.set(T.back); M.window.vertexColors = true; for (const [x, z, ry] of [[-1, 0, PI / 2], [1, 0, -PI / 2], [0, -1, 0], [0, 1, PI]]) { const g = fuse([quad(h * 2 + 6, 4.4, [x * (h + 3), 4.2, z * (h + 3)], ry, '#ffffff')]), y = g.attributes.position, c = g.attributes.color; for (let i = 0; i < y.count; i++) { const k = y.getY(i) > 4 ? .22 : 1; c.setXYZ(i, k, k, k); } const q = add(g, M.window, 'window'); q.userData.side = x ? (x < 0 ? 0 : 1) : z < 0 ? 2 : 3; walls.push(q); }
       const doors = (o.doors || []).map((d, i) => { const g = leaf(T), l = [-1, 1].map(k => { const q = add(g, M.leaf, 'leaf'); q.rotation.y = d.yaw; q.userData.k = k; return q; }), s = signOf(d.sign, T), sign = s && add(new THREE.PlaneGeometry(1.7, 1.7), s, 'sign'); if (sign) { sign.position.set(d.x + sin(d.yaw) * .7, HIGH + 1.7, d.z + cos(d.yaw) * .7); sign.rotation.y = d.yaw; } return { ...d, i: d.i ?? i, l, sign, now: 0, want: 0 }; });
-      made = { T, list, walls, shafts, doors, fires: S.fires, half: h }; // the far candles go out first, those near the doors last
+      made = { T, list, walls, shafts, doors, fires: S.fires, half: h, bright: o.bright ?? 1, last: 0 }; // the far candles go out first, those near the doors last
       const near = f => doors.length ? min(...doors.map(d => hypot(d.x - f[0], d.z - f[2]))) : -f[2]; made.fires.sort((a, b) => near(b) - near(a)); made.life = made.fires.map(() => 1); fallen = shown = 0; pass = null; huge.visible = false; night.set(T, o.bright ?? 1);
       const c = [[-h + 1, 1, -h + 1], [h - 1, 1, -h + 1], doors[0] ? [doors[0].x, 2, doors[0].z] : [0, 1, h - 1]]; c.forEach((q, i) => night.L.lamps[i].set(at.x + q[0], (at.y || 0) + q[1], at.z + q[2], 1.1));
     },
     won(k) { fallen = max(0, min(1, k)); }, gate(open, i) { for (const d of made?.doors || []) if (i === undefined || d.i === i) d.want = open ? 1 : 0; },
     shadow(side = 1) { if (made && !pass) pass = { side, t: 0 }; },
-    chest, fell(kind) { if (kind !== 'bell' || bell || !made) return; bell = new THREE.Mesh(roofBell(made.T), M.stone); bell.name = 'bell'; bell.userData.t = 0; root.add(bell); },
+    chest, fell(kind) { if (kind === 'last' && made) made.last ||= 1e-3; if (kind !== 'bell' || bell || !made) return; bell = new THREE.Mesh(roofBell(made.T), M.stone); bell.name = 'bell'; bell.userData.t = 0; root.add(bell); },
+    // the bell of Old Knell on its chain: only in the pictures in which this is asked for
+    flail(x, y, z, yaw) { if (!made) return; if (!swung) { swung = new THREE.Mesh(roofBell(made.T), M.stone); swung.name = 'flail'; swung.scale.setScalar(.62); root.add(swung); } swung.visible = true; swung.position.set(x - at.x, y - (at.y || 0), z - at.z); swung.rotation.set(0, yaw, 0); swung.rotateX(-1.15); held = 2; },
     // before what the fight puts on the floor and in the air: starts the two batches. finish() after it.
     update(dt, t, you) {
-      open(dt, you);
+      open(dt, you); if (swung) { held--; if (held < 0) swung.visible = false; }
       if (!made) return; const { T, fires, life, doors, half: h } = made, y0 = at.y || 0; shown += (fallen - shown) * min(1, dt * 2.5); sprites.start(t); flats.start(t);
       const out = shown * fires.length * .82; for (let i = 0; i < fires.length; i++) { const f = fires[i], want = i < out ? 0 : 1, was = life[i]; life[i] += (want - was) * min(1, dt * (want ? 2 : 5)); const x = at.x + f[0], y = y0 + f[1], z = at.z + f[2]; if (life[i] > .03) sprites.put(SPRITE.flame, x, y, z, .1 * (.5 + .5 * life[i]) + f[3] * .3, T.fire, .95 * life[i]); if (!want && life[i] > .03 && life[i] < .9) sprites.put(SPRITE.soft, x, y + .5 * (1 - life[i]) + .1, z, .22, '#8a8494', .25 * life[i]); }
       for (let i = 0; i < 4; i++) { const a = life[fires.length - 1 - i * 9] ?? 1; if (a) flats.put(FLAT.light, at.x + (i & 1 ? 1 : -1) * (h - 1.2), y0, at.z + (i & 2 ? 1 : -1) * (h - 1.2), 3.6, T.fire, .13 * (1 - shown * .7)); } night.L.lamps.forEach((l, i) => { l.w = (i === 2 && doors[0]?.want ? 1.7 : 1.1 * (1 - .65 * shown)) * (1 + .06 * sin(t * 7 + i * 2) + .04 * sin(t * 17 + i)); });
@@ -121,7 +124,8 @@ export function createHall(X) {
       if (bell) { // it strikes the floor, rocks, and melts into the bronze it has let loose: nothing stays standing where you walk
         const T = bell.userData.t += dt, u = min(1, T / .55), v = max(0, T - .55), m = min(1, max(0, v - .5) / 1.1), k = Math.exp(-v * 3);
         bell.position.y = (1 - u * u) * 9 - .25 * u - .3 * m; bell.rotation.set(.2 * u + .16 * sin(v * 13) * k, .6, -.16 * u + .1 * cos(v * 11) * k - .1); bell.scale.set(1 + .3 * m, 1 - .97 * m * m, 1 + .3 * m); bell.visible = m < 1;
-        if (v > 0) sprites.put(SPRITE.soft, at.x, y0 + .7 - .4 * m, at.z, 2.6 + m, '#ff7a28', .3 + .06 * sin(t * 4) + Math.exp(-v * 2) + .5 * m * (1 - m)); }
+        if (v > 0 && !made.last) sprites.put(SPRITE.soft, at.x, y0 + .7 - .4 * m, at.z, 2.6 + m, '#ff7a28', .3 + .06 * sin(t * 4) + Math.exp(-v * 2) + .5 * m * (1 - m)); }
+      if (made.last && made.last < 1) { made.last = min(1, made.last + dt * .8); const k = made.last; M.window.color.set(T.window).lerp(hot, k); night.L.sunCol.set(T.sun).multiplyScalar(.92 * made.bright).lerp(warm, .45 * k); } // the last act: all windows burn
       if (you) night.torch(you.x, (you.y || 0) + 1.7, you.z, .95 + .05 * sin(t * 6.3) + .03 * sin(t * 15.1));
     },
     finish() { sprites.finish(); flats.finish(); for (const o of mark) o.traverse?.(mine); if (on) camera.layers.mask = MASK; },

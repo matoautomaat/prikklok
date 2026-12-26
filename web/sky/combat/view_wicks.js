@@ -11,7 +11,7 @@ import { createWicksSound } from './sound_wicks.js';
 import { BY_ID } from '../echo/rules/species.js';
 
 const demon = e => !!BY_ID[e?.species]?.demon;
-const { sin, cos, PI, min, max, random, hypot } = Math, TAU = PI * 2;
+const { sin, cos, PI, min, max, random, hypot } = Math, TAU = PI * 2, mix = (a, b, u) => a + (b - a) * u;
 // where it glows, at rest, in the measures of its pack: [bone, x, y, z]; both eyes are mirrored. wax: what is left of it.
 export const FACES = {
   wickimp: { bone: 'head', eye: [.04, .79, .22], size: .034, tilt: .42, color: '#ff5a14', flame: [0, .86, .165, .085], wax: '#4a3a40', shadow: .42 },
@@ -55,6 +55,8 @@ export function createWicks({ hall, beast, floor = () => 0, camera, cam = null, 
       case 'phase': { const B = beast(e.to); white = { B, t: 0 }; shake(.45); for (let i = 0; i < 26; i++) { const a = random() * TAU, q = 2 + random() * 5, d = drop(e.x, ground(e) + 1 + random() * 2.5, e.z, sin(a) * q, 2 + random() * 5, cos(a) * q, .06 + random() * .1, i % 3 ? '#3a2a28' : '#ffb050', 1.2); d.hot = !(i % 3); d.base = ground(e); } B?.do('call'); voice?.phase(e); return true; }
       case 'breath': shake(.35); if (e.shape) { const s = e.shape; for (let i = 0; i < 14; i++) { const d = 1.5 + i * 1.3, x = drop(s.x + sin(s.yaw) * d, ground(s) + .4, s.z + cos(s.yaw) * d, random() - .5, 3 + random() * 4, random() - .5, .2 + random() * .2, i % 2 ? '#ff6a1a' : '#ffd890', .5); x.hot = true; x.base = ground(s); } } voice?.breath(e); return true;
       case 'arena': hall.fell?.(e.change); if (e.change === 'pillar') for (let i = 0; i < 22; i++) { const a = random() * TAU, q = 1 + random() * 4, d = drop(e.x, ground(e) + random() * 4, e.z, sin(a) * q, random() * 4, cos(a) * q, .08 + random() * .16, '#2c2838', 1.6); d.base = ground(e); } voice?.arena(e); return true;
+      case 'rise': for (let i = 0; i < (few ? 14 : 26); i++) { const a = random() * TAU, q = 2 + random() * 5, d = drop(e.x + sin(a), ground(e) + .3, e.z + cos(a), sin(a) * q, 4 + random() * 6, cos(a) * q, .09 + random() * .13, i % 3 ? '#7a1c1c' : '#ffb050', 1.3); d.hot = !(i % 3); d.base = ground(e); } shake(.35); voice?.burst(e); return true;
+      case 'stripes': voice?.stripes(e); return true;
       case 'roar': beast(e.to)?.do('call'); shake(.3); voice?.roar(e); return true;
       case 'open': shine.set(e.to, e.seconds); voice?.open(e); return true;
       case 'dome': if (!e.up) { for (let i = 0; i < 16; i++) { const a = random() * TAU, q = 1.5 + random() * 3, d = drop(e.x + sin(a) * .8, ground(e) + .4 + random() * 1.6, e.z + cos(a) * .8, sin(a) * q, 1 + random() * 4, cos(a) * q, .06 + random() * .1, i % 3 ? '#4c5038' : '#ffc86a', 1.3); d.base = ground(e); } shake(.18); voice?.arena(e); } else voice?.bell(e); return true;
@@ -65,6 +67,7 @@ export function createWicks({ hall, beast, floor = () => 0, camera, cam = null, 
     }
     return false;
   }
+  const chain = [.2, .36, .5, .62, .74, .86];
   const long = e => e.boss ? 2.6 : GOING, busy = e => gone.has(e) && gone.get(e) < long(e), shake = k => { if (cam?.shake && !calm) cam.dipV -= k * 3; }; // the camera's own spring (camera.js: kick); cam.shake is the player's setting, not a function
   function draw(F, dt, { low = false, reduced = false } = {}) {
     calm = reduced; voice?.update(F, dt);
@@ -73,11 +76,20 @@ export function createWicks({ hall, beast, floor = () => 0, camera, cam = null, 
     for (let i = births.length - 1; i >= 0; i--) { const b = births[i]; b.t += dt; const u = b.t / b.time; if (u > 1.7) { births.splice(i, 1); continue; } const k = u < 1 ? 1 - (1 - u) ** 3 : max(0, 1 - (u - 1) / .7); flats.put(FLAT.birth, b.x, b.y, b.z, b.r * 1.35, '#ff6a1e', min(1, k * 1.1), min(1, .25 + .75 * k)); if (u < 1 && !low) sprites.put(SPRITE.soft, b.x, b.y + .15, b.z, .8 * k, '#ff6a1e', .3 * k); }
     for (let i = stains.length - 1; i >= 0; i--) { const s = stains[i]; s.t += dt; if (s.t > 3.2) { stains.splice(i, 1); continue; } flats.put(FLAT.stain, s.x, s.y, s.z, s.r, s.color, min(1, (3.2 - s.t) * 1.6), min(1, .35 + s.t * 5)); }
     for (let i = rings.length - 1; i >= 0; i--) { const r = rings[i]; r.t += dt; const u = r.t / r.life; if (u > 1) { rings.splice(i, 1); continue; } flats.put(FLAT.pool, r.x, r.y, r.z, r.range * (1 - (1 - u) ** 3), r.color, (1 - u) * .8); if (r.full) sprites.put(SPRITE.soft, r.x, r.y + .6, r.z, r.range * .8 * (1 - u), r.color, 1 - u); }
-    for (const s of F.warnings) if (s.gaps) { const y = ground(s), first = !F.warnings.some(o => o.gaps && o.at < s.at); // the bell's rings: the floor shows the free slices from the first moment; the second ring waits, paler
-      if (!s.started) flats.put(FLAT.knell, s.x, y, s.z, s.far, '#ff3a14', first ? 1 : .34, -max(.05, s.progress), s.gaps[0]); else flats.put(FLAT.knell, s.x, y, s.z, s.range, '#ff5a1e', 1, s.inner / s.range, s.gaps[0]); }
-    let court = false, turned = false; for (const s of F.warnings) {
+    for (const s of F.warnings) if (s.gaps) { const y = ground(s), wait = F.warnings.filter(o => o.gaps && !o.started && o.at < s.at).length; if (!s.started && wait > 1) continue; // the bell's rings: the floor shows the free slices of the next one from the first moment; the one after it waits, paler; a third is not shown yet
+      if (!s.started) flats.put(FLAT.knell, s.x, y, s.z, s.far, '#ff3a14', wait ? .22 : 1, -max(.05, s.progress), s.gaps[0]); else flats.put(FLAT.knell, s.x, y, s.z, s.range, '#ff5a1e', 1, s.inner / s.range, s.gaps[0]); }
+    const G = F.horde?.stripes, mid = F.horde?.at; if (G && mid && (G.on || G.k > 0)) flats.put(FLAT.stripes, mid.x, ground(mid), mid.z, F.horde.half * 1.4143, G.on ? '#ff6a1a' : '#ff3a14', 1, G.on ? 1.5 : min(.99, G.k), G.side);
+    for (const e of F.enemies) if (e.boss && e.hp > 0) {
+      const q = e.blow, y = ground(e); if (e.species === 'ozmarel' && e.reign?.phase > 1 && !(e.reign.change > 1.2) && mid) flats.put(FLAT.verdict, mid.x, ground(mid), mid.z, F.horde.half * 1.5, '#a87a30', .55, 0, 0); // his court is cracked where the slices of the Verdict lie: it helps you
+      if (q?.id === 'sink' && (e.lift || 0) < -2) flats.put(FLAT.birth, e.x, y, e.z, 2.7, '#ff6a1e', 1, .75 + .2 * sin(age * 5)); // under the floor: it melts where he is
+      if (q?.bell && q.act) { const a = q.angle, X = q.bell.x, Z = q.bell.z, r = q.bell.range; for (let i = 0; i < (low ? 5 : 9); i++) { const b = a - .16 * (i + 1), k = 1 - (i + 1) / (low ? 6 : 10); sprites.put(SPRITE.soft, e.x + sin(b) * 5, y + 1.3, e.z + cos(b) * 5, 1.5 * (.5 + .5 * k), '#ff7a28', .55 * k); }
+        for (const u of chain) sprites.put(SPRITE.wax, mix(e.x, X, u), y + 2.5 - 1.1 * u, mix(e.z, Z, u), .15, '#8a6438', 1); hall.flail?.(X, y + 1.5, Z, a); sprites.put(SPRITE.soft, X, y + 1.2, Z, r * .8, '#ff9a40', .4); }
+    }
+    let court = false, turned = false, five = false; for (const s of F.warnings) {
       if (s.slices && !court && !s.started) { court = true; let n = 0; for (const i of s.slices) n += 1 << i; flats.put(FLAT.verdict, s.x, ground(s), s.z, s.range, '#ff2a10', 1, s.progress, n); }
-      if (s.cross && !turned) { turned = true; const e = s.source; flats.put(FLAT.cross, e.x, ground(e), e.z, F.horde.half * 1.5, '#ff5a1e', 1, s.started ? 1 : min(.99, s.progress), s.turned ?? s.yaw); }
+      if (s.cross && !turned) { turned = true; const e = s.source; flats.put(FLAT.cross, e.x, ground(e), e.z, F.horde.half * 1.5, '#ff5a1e', 1, s.started ? 1.5 : min(.99, s.progress), s.turned ?? s.yaw); }
+      if (s.star && !five) { five = true; const e = s.source; flats.put(FLAT.star, e.x, ground(e), e.z, F.horde.half * 1.5, s.started ? '#ff6a1a' : '#ff3a14', 1, s.started ? 1.5 : min(.99, s.progress), s.turned); }
+      if (s.round) flats.put(FLAT.round, s.x, ground(s), s.z, 14, '#ff3a14', s.started ? .8 : .45 + .55 * s.progress, (s.source.blow?.side || 1) * max(.02, s.progress), s.yaw);
       if (s.beam) for (let i = 0; i < (low ? 20 : 32); i++) { const u = (i / (low ? 20 : 32) + age * 2.2) % 1, d = 1.6 + u * (s.range - 1.6), side = sin(i * 2.4 + age * 9) * s.width * .36 * (.4 + u); sprites.put(SPRITE.soft, s.x + sin(s.yaw) * d + cos(s.yaw) * side, ground(s) + 2.3 * (1 - u) * (1 - u) + .45, s.z + cos(s.yaw) * d - sin(s.yaw) * side, .9 + .7 * u, i % 3 ? '#ff6a1a' : '#ffe0a0', .8 * (1 - u * .5)); }
     }
     const E = F.horde?.edge, at = F.horde?.at; if (E && at) { rim = min(1, rim + dt * .7); flats.put(FLAT.edge, at.x, ground(at), at.z, F.horde.half * 1.4143, '#ff6a1e', E.on ? 1 : .55, E.half + (1 - rim) * (F.horde.half - E.half), F.horde.half); } else rim = 0;

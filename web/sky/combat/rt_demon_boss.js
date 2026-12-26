@@ -11,6 +11,7 @@ import { hurt } from './rt_hits.js';
 import { go, rate, walk } from './rt_walk.js';
 import { KINDS, after, circle, harm, lands, later, mark, pool, ring, sweep, think, wipe } from './rt_demons.js';
 import { COURT, JUDGES, edge, middle } from './rt_demon_court.js';
+import { LAST, stripes } from './rt_demon_last.js';
 
 export const OPEN = 1.6, WORTH = 1.5, CHANGE = 2.2, ENTER = 1.2, FAR = { from: 9, time: 3 }, GAP = .7854; // GAP: a slice of 45 degrees that stays free
 const BELLS = { speed: 8, wide: .9, apart: 1.1, further: .61 }; // the rings of the Death Knell; the next gap at most 35 degrees further
@@ -29,12 +30,13 @@ export const BLOWS = {
   slam2: { ...slam, tell: 1.1 }, farring: { move: 'wave', element: 'physical', tell: 1.1, share: .15, rest: 1, range: 6, lock: 0, bell: true, shape: (F, e) => ({ ...disc(e, 6), kind: 'ring', inner: 3 }) },
   step1: { ...slam, tell: 1, next: 1.1, share: .18, range: 3.2, lock: .55, step: 2.4, shape: round(3.2), land: bronze }, step2: { ...slam, tell: 1.1, next: 1.1, share: .18, range: 3.2, lock: .55, step: 2.4, shape: round(3.2), land: bronze },
   step3: { ...slam, tell: 1.1, share: .18, rest: 2.4, range: 3.2, lock: .55, step: 2.4, shape: round(3.2), land: bronze },
-  ...COURT,
+  ...COURT, ...LAST,
 };
 export const BOSSES = {
   knell: { speed: 2.4, near: 2.4, far: 'rush', call: 'wickimp', phases: [
-    { until: .5, bells: 1, row: [['fistl', 'fistr'], ['knell'], ['rush'], [['slam'], ['swing'], '?'], ['farring']] },
-    { until: 0, bells: 2, arena: 'bell', row: [['slamring'], ['knell'], ['rush1', 'rush2'], ['swing', 'slam2'], ['step1', 'step2', 'step3']] },
+    { until: .7, bells: 1, row: [['fistl', 'fistr'], ['knell'], ['rush'], [['slam'], ['swing'], '?'], ['farring']] },
+    { until: .35, bells: 2, arena: 'bell', row: [['slamring'], ['knell'], ['rush1', 'rush2'], ['swing', 'slam2'], ['step1', 'step2', 'step3']] },
+    { until: 0, bells: 3, arena: 'last', less: 2, share: .06, quick: 1.15, row: [['whirl'], ['knell'], ['step1', 'step2', 'step3'], ['rush1', 'rush2']] },
   ] },
   ...JUDGES,
 };
@@ -44,7 +46,7 @@ const state = e => e.reign ||= { phase: 0, i: 0, move: null, step: 0, enter: ENT
 // The gaps hang on the floor from the first moment of the sign: you see where to go before the bell sounds. Two of them, opposite.
 function hang(F, e, q) {
   const B = BOSSES[e.species].phases[state(e).phase], n = B.bells || 1; let yaw = yawTo(e, F.player) + (F.rand() < .5 ? 1 : -1) * (.5 + .7 * F.rand()); const side = F.rand() < .5 ? 1 : -1;
-  for (let i = 0; i < n; i++) { bell(F, e, turn(yaw), q.duration + i * BELLS.apart, i); yaw += side * BELLS.further; }
+  for (let i = 0; i < n; i++) { bell(F, e, turn(yaw), q.duration + i * BELLS.apart, i); yaw += side * (n > 2 ? .5 : BELLS.further); }
 }
 function bell(F, e, yaw, wait, nth) {
   const from = 1.2, far = F.horde.half * 1.5, s = mark(F, e, { ...disc(e, from), kind: 'ring', inner: 0 }, { move: 'wave', element: 'physical' }, wait, { damage: harm(F, e, .16), locked: true, low: true, free: true, own: true, gaps: [yaw, turn(yaw + Math.PI)], angle: GAP, far, nth });
@@ -59,7 +61,7 @@ function bell(F, e, yaw, wait, nth) {
 }
 function toll(F, e) { state(e).bells++; } // the rings themselves run by the clock of their marks
 function bronze(F, e) { // molten bronze where the blow came down, at most five
-  if (state(e).phase < 1) return; const l = (F.horde.pools || []).filter(p => p.source === e && !p.sea); if (l.length >= 5) return;
+  if (state(e).phase !== 1) return; /* in the third act the bronze has run to the walls */ const l = (F.horde.pools || []).filter(p => p.source === e && !p.sea); if (l.length >= 5) return;
   pool(F, e, spot(e, e.yaw, 1.4), { share: .05, range: 1.6, time: 5, element: 'fire', wait: .7 });
 }
 // The bell of the roof falls into the middle: the floor there glows for the rest of the fight.
@@ -88,7 +90,7 @@ function next(F, e, S, D) {
   S.move = m; S.step = 0; strike(F, e, m[0]);
 }
 function change(F, e, S, D) {
-  const from = S.phase; stop(F, e); sweep(F, e); S.phase++; S.i = 0; S.move = null; S.far = 0; S.wide = 0; S.change = CHANGE; S.sank = false; S.left = 0; e.open = 0; e.rest = 0; e.stun = 0;
+  const from = S.phase; stop(F, e); sweep(F, e); S.phase++; S.i = 0; S.move = null; S.far = 0; S.wide = 0; S.change = CHANGE; S.sank = false; S.left = 0; S.under = false; e.lift = 0; e.open = 0; e.rest = 0; e.stun = 0;
   emit(F, 'phase', e, { from: e, phase: S.phase, was: from }); F.horde.phase?.(e, S.phase);
 }
 function clump(F, e, S, D) { // six or eight with one blow of life, on the far side of the hall from you
@@ -102,7 +104,8 @@ export function bossStep(F, e) {
   const S = state(e), p = F.player, dt = rate(e), d = dist(e, p); after(F, e); e.nerve = 1; e.stun = 0; /* nothing breaks off its blow */
   if (S.due) { S.due = false; change(F, e, S, D); }
   if (S.change > 0) {
-    S.change -= DT; if (!S.sank && S.change < 1.4) { S.sank = true; const P = D.phases[S.phase]; if (P.arena === 'bell') fallen(F, e); if (P.arena === 'edge') { edge(F, e, P.less, P.share); emit(F, 'arena', middle(F), { change: 'edge', element: 'fire' }); } }
+    S.change -= DT; if (!S.sank && S.change < 1.4) { S.sank = true; const P = D.phases[S.phase]; if (P.arena === 'bell') fallen(F, e); if (P.arena === 'edge') { edge(F, e, P.less, P.share); emit(F, 'arena', middle(F), { change: 'edge', element: 'fire' }); }
+      if (P.arena === 'last') { if (P.less) edge(F, e, P.less, P.share); if (P.stripes) stripes(F, e); emit(F, 'arena', middle(F), { change: 'last', element: 'fire' }); } }
     if (S.change <= 0) { clump(F, e, S, D); e.rest = 1; } return;
   }
   S.far = d > FAR.from ? S.far + DT : 0; S.wide = Math.max(0, S.wide - dt);
@@ -112,7 +115,7 @@ export function bossStep(F, e) {
   if (S.enter > 0) { S.enter -= DT; walk(F, e, to, 1.4); if (S.enter <= 0) emit(F, 'roar', e, { from: e }); return; }
   const first = BLOWS[head(D, S)], reach = first.signature || first.run ? 99 : D.near + 1.4;
   if (!(e.rest > 0) && F.hero.hp > 0 && (d < reach || S.far >= FAR.time)) { next(F, e, S, D); return; }
-  if (d > D.near) walk(F, e, to, D.speed * (d > 6 ? 1.7 : 1) * (F.horde.fury > 0 ? 1.25 : 1)); else e.pace = 0;
+  if (d > D.near) walk(F, e, to, D.speed * (D.phases[S.phase].quick || 1) * (d > 6 ? 1.7 : 1) * (F.horde.fury > 0 ? 1.25 : 1)); else e.pace = 0;
 }
 const head = (D, S) => { const r = D.phases[S.phase].row, m = r[S.i % r.length]; return m[2] === '?' ? m[0][0] : m[0]; };
 
@@ -142,9 +145,9 @@ function run(F, e, S, q, B, s, dt) {
 }
 
 // ------------------------------------------------------------------ what the rules ask
-export const worth = (F, e) => { e = e || F; const S = e.reign; return !S ? 1 : S.change > 0 || S.due ? 0 : S.wide > 0 ? WORTH : 1; }; // worth(e), and worth(F, e) as well
+export const worth = (F, e) => { e = e || F; const S = e.reign; return !S ? 1 : S.change > 0 || S.due || S.under ? 0 : S.wide > 0 ? WORTH : 1; }; // worth(e), and worth(F, e) as well
 export function border(F, e, amount) { // what goes beyond the border of a phase is lost
-  const D = BOSSES[e.species]; if (!D) return amount; const S = state(e); if (S.change > 0 || S.due) return 0;
+  const D = BOSSES[e.species]; if (!D) return amount; const S = state(e); if (S.change > 0 || S.due || S.under) return 0;
   const P = D.phases[S.phase], floor = Math.ceil(e.max * P.until); if (!(P.until > 0) || e.hp - amount > floor) return amount;
   S.due = true; return Math.max(0, e.hp - floor);
 }
