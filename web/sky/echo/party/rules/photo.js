@@ -14,6 +14,6 @@ export function step(s, I) {
   if (s.t >= s.end) s.over = 1;
 }
 export function bot(s, i) { // it walks to the light, a little beside it, looks up late, and gives a push when somebody is in the way
-  const q = s.p[i], m = s.b[i], c = s.c; if (s.t >= m[2]) { m[0] = between(s, -0.8, 0.8) + c[4]; m[1] = between(s, -0.8, 0.8) + c[5]; m[2] = s.t + 12 + Math.round(rnd(s) * 22); }
-  const [j, d] = nearest(s, i); if (j >= 0 && d < 2 && !q.c && c[6] - s.t < 40 && rnd(s) < 0.035) { const [x, y] = toward(q, s.p[j].x, s.p[j].z); return { x, y, tap: true }; } const [x, y] = toward(q, m[0], m[1], 0.85); return { x, y, tap: false };
+  const q = s.p[i], m = s.b[i], c = s.c; if (s.t >= m[2]) { m[0] = between(s, -0.6, 0.6) + c[4]; m[1] = between(s, -0.6, 0.6) + c[5]; m[2] = s.t + 8 + Math.round(rnd(s) * 16); }
+  const [j, d] = nearest(s, i); if (j >= 0 && d < 2 && !q.c && c[6] - s.t < 40 && rnd(s) < 0.035) { const [x, y] = toward(q, s.p[j].x, s.p[j].z); return { x, y, tap: true }; } const [x, y] = toward(q, m[0], m[1], 0.95); return { x, y, tap: false };
 }

@@ -4,7 +4,7 @@
 //   s.pts[i]: the points   s.b[i]: what a computer player has in mind   s.ev: what just happened, for the ear and the eye   s.over: 1 when it is done
 export const HZ = 30, DT = 1 / HZ, SPOTS = [[-2.6, 1.8], [2.6, 1.8], [-2.6, -1.8], [2.6, -1.8]];
 const { hypot, atan2, max, min, sin, cos, floor, sqrt } = Math;
-export function base(seed, n, secs, more = {}) { return { t: 0, end: secs * HZ, r: seed >>> 0, n, over: 0, pts: Array(n).fill(0), p: Array.from({ length: n }, (_, i) => ({ x: SPOTS[i][0], z: SPOTS[i][1], vx: 0, vz: 0, a: atan2(-SPOTS[i][0], -SPOTS[i][1]), d: 0, c: 0, h: 0 })), b: Array.from({ length: n }, () => [0, 0, 0]), ev: [], ...more }; }
+export function base(seed, n, secs, more = {}) { return { t: 0, end: secs * HZ, r: seed >>> 0, n, over: 0, pts: Array(n).fill(0), p: Array.from({ length: n }, (_, i) => ({ x: SPOTS[i][0], z: SPOTS[i][1], vx: 0, vz: 0, a: atan2(-SPOTS[i][0], -SPOTS[i][1]), d: 0, c: 0, h: 0 })), b: Array.from({ length: n }, () => [0, 0, 0]), u: Array.from({ length: n }, () => [0, 0, 0, 0, 0]), ev: [], ...more }; }
 export function rnd(s) { s.r = (s.r + 0x6d2b79f5) >>> 0; let t = s.r; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
 export const between = (s, a, b) => a + (b - a) * rnd(s);
 export function emit(s, k, i = -1, x = 0, z = 0) { s.ev.push([s.t, k, i, x, z]); if (s.ev.length > 6) s.ev.shift(); } // k: a short word. The eye sees each one once

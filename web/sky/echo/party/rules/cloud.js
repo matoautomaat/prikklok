@@ -18,5 +18,5 @@ export function step(s, I) {
   if (s.t >= s.end) s.over = 1;
 }
 export function bot(s, i) { // the more there lies, the more it wants it, but it is afraid of company
-  const m = s.b[i]; if (s.f || s.to[i] >= 0 || s.t < m[0]) return { x: 0, y: 0, tap: false, c: -1 }; let sum = 0; for (const v of s.g) sum += v ? v + 0.6 : 0.12; let r = rnd(s) * sum, c = 0; for (let k = 0; k < 9; k++) { r -= s.g[k] ? s.g[k] + 0.6 : 0.12; if (r <= 0) { c = k; break; } } return { x: 0, y: 0, tap: true, c };
+  const m = s.b[i]; if (s.f || m[2] === s.k + 1 || s.t < m[0]) return { x: 0, y: 0, tap: false, c: m[1] }; let sum = 0; for (const v of s.g) sum += v ? v + 0.6 : 0.12; let r = rnd(s) * sum, c = 0; for (let k = 0; k < 9; k++) { r -= s.g[k] ? s.g[k] + 0.6 : 0.12; if (r <= 0) { c = k; break; } } m[1] = c; m[2] = s.k + 1; return { x: 0, y: 0, tap: true, c };
 }

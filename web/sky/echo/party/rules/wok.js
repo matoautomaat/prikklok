@@ -23,6 +23,6 @@ export function step(s, I) {
 }
 const WAY = [, [1, 0], [-1, 0], [0, 1], [0, -1]];
 export function bot(s, i) { // it waits until it smells good (sometimes too long), then looks for a pale side, and sometimes picks the wrong one
-  const q = s.q[i], a = s.a[i], m = s.b[i]; if (a[0] || a[4]) { m[0] = 0; return { x: 0, y: 0 }; } if (!m[0]) m[0] = GOLD + Math.round(rnd(s) < 0.12 ? between(s, 30, 62) : between(s, 3, 26)); if (q[0] < m[0] || s.t < m[1]) return { x: 0, y: 0 };
-  const pale = [1, 2, 3, 4].filter(d => over(q, d)[0] < GOLD), d = pale.length && rnd(s) > 0.16 ? pale[Math.floor(rnd(s) * pale.length)] : 1 + Math.floor(rnd(s) * 4); m[0] = 0; m[1] = s.t + 3; return { x: WAY[d][0], y: WAY[d][1] };
+  const q = s.q[i], a = s.a[i], m = s.b[i]; if (a[0] || a[4]) { m[0] = m[1] = 0; return { x: 0, y: 0 }; } if (m[1]) return { x: WAY[m[1]][0], y: WAY[m[1]][1] }; /* it holds its thumb there until the tofu flies */ if (!m[0]) m[0] = GOLD + Math.round(rnd(s) < 0.05 ? between(s, 30, 62) : between(s, -8, 3)); if (q[0] < m[0]) return { x: 0, y: 0 };
+  const pale = [1, 2, 3, 4].filter(d => over(q, d)[0] < GOLD), d = pale.length && rnd(s) > 0.04 ? pale[Math.floor(rnd(s) * pale.length)] : 1 + Math.floor(rnd(s) * 4); m[1] = d; return { x: WAY[d][0], y: WAY[d][1] };
 }
