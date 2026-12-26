@@ -48,7 +48,7 @@ test('only a ticket of somebody else counts, that is still open, and not for eve
 });
 test('never one of a tale, and what you have beaten is remembered for longer than you can join', async () => {
   const G = await world(); G.now = w.until - 5000; await G.ask('an', [w.id]); const t = G.db.S.players.an.near.at(-1); t.animals[0].tale = true; G.now = w.until + GRACE + 1000; await assert.rejects(G.ask('bo', [w.id]), code('gone'));
-  delete t.animals[0].tale; G.db.S.players.bo.gone = [w.id]; await assert.rejects(G.ask('bo', [w.id]), code('gone')); assert.ok(STILL < WINDOW);
+  delete t.animals[0].tale; t.animals[0].demon = true; await assert.rejects(G.ask('bo', [w.id]), code('gone'), 'the castle has its own rules'); delete t.animals[0].demon; G.db.S.players.bo.gone = [w.id]; await assert.rejects(G.ask('bo', [w.id]), code('gone')); assert.ok(STILL < WINDOW);
   for (let i = 0; i < 40; i++) for (const q of wildsAt(T0 + i * 97000, C.homes)) assert.ok(!(Number(q.id.split('.').pop()) < (q.until + STILL) / WINDOW - 3), q.id);
 });
 
