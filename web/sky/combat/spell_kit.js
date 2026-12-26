@@ -5,6 +5,7 @@
 // So a flame has a pale heart and a red edge without a second layer. `cut` eats a mark away from its thin parts: fire breaks up
 // instead of fading. Set the colours with style(), then lay marks down: nothing is made anew, nothing is compiled in a fight.
 import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
+import { dye, dyeOf } from './own_colour.js';
 
 const { sin, cos, min, max, PI, sqrt, floor, ceil } = Math, TAU = PI * 2, V = () => new T.Vector3();
 export const clamp = (x, a = 0, b = 1) => min(b, max(a, x)), smooth = x => { x = clamp(x); return x * x * (3 - 2 * x); }, mix = (a, b, k) => a + (b - a) * k;
@@ -108,7 +109,9 @@ export function createKit({ scene, camera, you, beast = () => null, floor = (x, 
   const heights = new Map(), tints = new Map();
 
   const silver = v => { const r = v >> 16, g = v >> 8 & 255, b = v & 255, l = min(255, .35 * r + .5 * g + .15 * b + 46); return (r * .45 + l * .5 | 0) << 16 | (g * .45 + l * .54 | 0) << 8 | min(255, b * .45 + l * .6) | 0; }; // MIRROR: how your reflection casts
-  function style(e, c = e, alpha = 1, add = .5, cutoff = 0) { if (kit.pale) { e = silver(e); c = silver(c); alpha *= .75; } // edge colour, heart colour (0xrrggbb as you see it), how full, light (1) or paint (0), how far eaten away
+  // OWN COLOUR: whose spell is this? Say as(id) before you draw something of it: from there every colour is turned to that of the one who casts it (own_colour.js).
+  let ramp = null; const as = id => { ramp = id ? dyeOf((kit.F?.stats || kit.stats)?.who, id) : null; kit.now = id; return kit; }, turned = v => dye(ramp, v);
+  function style(e, c = e, alpha = 1, add = .5, cutoff = 0) { if (ramp) { e = dye(ramp, e); c = dye(ramp, c); } if (kit.pale) { e = silver(e); c = silver(c); alpha *= .75; } // edge colour, heart colour (0xrrggbb as you see it), how full, light (1) or paint (0), how far eaten away
     E[0] = e >> 16; E[1] = e >> 8 & 255; E[2] = e & 255; E[3] = clamp(alpha) * 255; C[0] = c >> 16; C[1] = c >> 8 & 255; C[2] = c & 255; C[3] = clamp(add) * 255; bite = cutoff; return kit;
   }
   function vert(p, u, v, alpha) { const i = count++; pos[i * 3] = p.x; pos[i * 3 + 1] = p.y; pos[i * 3 + 2] = p.z; uv[i * 2] = u; uv[i * 2 + 1] = v; edge[i * 4] = E[0]; edge[i * 4 + 1] = E[1]; edge[i * 4 + 2] = E[2]; edge[i * 4 + 3] = E[3] * alpha; core.set(C, i * 4); cut[i] = bite; }
@@ -156,7 +159,7 @@ export function createKit({ scene, camera, you, beast = () => null, floor = (x, 
 
   // Loose bits. o: { cell, at, v, life, size, to (size at the end), edge, core, add, alpha, g (falls), drag, long (stretches along its way: seconds), spin, cut (how far eaten away at the end), wait, bounce }
   function fly(o) {
-    const f = bits[next = (next + 1) % 260] ||= { at: V(), v: V() }; f.at.copy(o.at); f.v.copy(o.v || last.set(0, 0, 0)); f.cell = o.cell || 'dot'; f.life = f.left = o.life || .4; f.size = o.size || .1; f.to = o.to ?? 0; f.edge = o.edge ?? 0xffffff; f.core = o.core ?? 0xffffff;
+    const f = bits[next = (next + 1) % 260] ||= { at: V(), v: V() }; f.at.copy(o.at); f.v.copy(o.v || last.set(0, 0, 0)); f.cell = o.cell || 'dot'; f.life = f.left = o.life || .4; f.size = o.size || .1; f.to = o.to ?? 0; f.edge = turned(o.edge ?? 0xffffff); f.core = turned(o.core ?? 0xffffff);
     f.add = o.add ?? .6; f.alpha = o.alpha ?? 1; f.g = o.g ?? 0; f.drag = o.drag ?? 0; f.long = o.long || 0; f.turn = o.turn ?? Math.random() * TAU; f.spin = o.spin || 0; f.cut = o.cut || 0; f.wait = o.wait || 0; f.base = o.floor ?? -1e9; f.swirl = o.swirl || 0;
   }
   function flying(dt) {
@@ -182,9 +185,9 @@ export function createKit({ scene, camera, you, beast = () => null, floor = (x, 
 
   // ---- light. On yourself: from a point (world), so the side that looks at it lights up; shade: how dark the rest gets (0..1).
   let glowK = 0, shadeK = 0;
-  function light(color, power, at, shade = 0) { if (power + shade <= .01 || power <= glowK && shade <= shadeK) return; glowK = max(glowK, power); shadeK = max(shadeK, shade); rimMat.uniforms.color.value.set(color); if (at) rimMat.uniforms.at.value.copy(at); }
+  function light(color, power, at, shade = 0) { if (power + shade <= .01 || power <= glowK && shade <= shadeK) return; glowK = max(glowK, power); shadeK = max(shadeK, shade); rimMat.uniforms.color.value.set(turned(color)); if (at) rimMat.uniforms.at.value.copy(at); }
   // On an animal: call it every picture you want it; strongest wins. 0..1, keep it under .5 when it stays longer than a tenth.
-  function tint(e, color, k) { const o = tints.get(e); if (!o) tints.set(e, { color, k }); else if (k > o.k) { o.color = color; o.k = k; } }
+  function tint(e, color, k) { color = turned(color); const o = tints.get(e); if (!o) tints.set(e, { color, k }); else if (k > o.k) { o.color = color; o.k = k; } }
   const col = new T.Color();
   function shine() { // after the bodies had their own flash
     for (const [e, o] of tints) {
@@ -201,13 +204,13 @@ export function createKit({ scene, camera, you, beast = () => null, floor = (x, 
   }
 
   const kit = { T, V, scene, camera, you, beast, floor, ink, cam, input, F: null, p: { x: 0, y: 0, z: 0 }, H: null, dt: 0, age: 0, low: false, reduced: false, hidden: 0, weapon: null,
-    style, quad, board, beam, ribbon, flat, hoop, stand, fly, ground, solid, hand, palm, bone, chest, tall, broad, byId, light, tint,
+    as, now: 0, dye: turned, get ramp() { return ramp; }, style, quad, board, beam, ribbon, flat, hoop, stand, fly, ground, solid, hand, palm, bone, chest, tall, broad, byId, light, tint,
     // two ends of what you hold: grip and point. false when there is nothing in your hand.
     blade(grip, tip) { const m = kit.weapon; if (!m?.parent) return false; m.updateWorldMatrix(true, false); const l = m.userData.length || 1; grip.set(0, .13, 0).applyMatrix4(m.matrixWorld); tip.set(0, l, 0).applyMatrix4(m.matrixWorld); return true; },
     get marks() { return count / 4; }, get right() { return X; }, get up() { return Y; }, get back() { return Z; },
-    start() { count = 0; glowK = shadeK = 0; X.setFromMatrixColumn(camera.matrixWorld, 0); Y.setFromMatrixColumn(camera.matrixWorld, 1); Z.setFromMatrixColumn(camera.matrixWorld, 2); body(); },
+    start() { as(0); count = 0; glowK = shadeK = 0; X.setFromMatrixColumn(camera.matrixWorld, 0); Y.setFromMatrixColumn(camera.matrixWorld, 1); Z.setFromMatrixColumn(camera.matrixWorld, 2); body(); },
     finish(dt) {
-      flying(dt); body(); shine(); mesh.visible = count > 0; geo.setDrawRange(0, count / 4 * 6);
+      as(0); flying(dt); body(); shine(); mesh.visible = count > 0; geo.setDrawRange(0, count / 4 * 6);
       if (count) for (const q of all) { q.clearUpdateRanges(); q.addUpdateRange(0, count * q.itemSize); q.needsUpdate = true; }
     },
     clear() { for (const f of bits) if (f) f.left = 0; heights.clear(); for (const e of tints.keys()) beast(e)?.ink?.(); tints.clear(); count = 0; mesh.visible = false; if (rim) rim.visible = false; },

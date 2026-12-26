@@ -6,11 +6,12 @@ import { brings, nextUp, lineOf } from '../../web/sky/echo/level_up.js';
 import { MORE_ART } from '../../web/sky/combat/glyph_spells_more.js';
 import { BRANCHES, GIFTS, SPELLS, classOf, freeOf } from '../../web/sky/echo/rules/spells.js';
 import { heroOf, changeHero, statsOf } from '../../web/sky/echo/rules/hero.js';
-import { PLACES } from '../../web/sky/echo/rules/spells.js';
+import { PLACES, fits } from '../../web/sky/echo/rules/spells.js';
 import { SKILLS } from '../../web/sky/combat/rt_skills.js';
 import { SPELL_ART } from '../../web/sky/combat/glyph_spells.js';
 import { GIFT_ART, ROOT_ART } from '../../web/sky/combat/glyph_gifts.js';
 import { SHOWS } from '../../web/sky/combat/stage_shows.js';
+import { opensAt } from '../../web/sky/echo/rules/spells.js';
 import { WORDS, say } from '../../web/sky/echo/words_you.js';
 
 const ALL = BRANCHES.flatMap(b => [...b.spells, ...b.gifts].map(String)), soon = () => new Promise(r => setTimeout(r, 0));
@@ -49,7 +50,8 @@ test('taking everything back asks twice', async () => {
 test('three places for every kind of weapon, nothing changes before the button, and the others stay as they were', async () => {
   const { P, h, sent } = make({ level: 60 }), before = structuredClone(h.skills), old = structuredClone(setOf(h, 'staff')); P.open({ kind: 'staff' }); assert.equal(P.kind, 'staff'); assert.equal((P.html().match(/data-four=/g) || []).length, PLACES);
   P.tap({ choose: '37' }); await soon(); assert.equal(sent.length, 0, 'looking asks nothing'); assert.deepEqual(setOf(h, 'staff'), old); assert.match(P.html(), /data-do="put"/); P.tap({ do: 'put' }); await soon(); assert.ok(setOf(h, 'staff').slice(0, 3).includes(37)); assert.deepEqual(h.skills, before); assert.equal(h.gear.weapon, 'sword0');
-  P.open(); P.tap({ choose: '37' }); assert.doesNotMatch(P.html(), /data-do="put"/); P.tap({ do: 'put' }); await soon(); assert.deepEqual(h.skills, before, 'a sword cannot carry it');
+  const staff = structuredClone(setOf(h, 'staff')); P.tap({ choose: '21' }); assert.doesNotMatch(P.html(), /data-do="put"/); P.tap({ do: 'put' }); await soon(); assert.deepEqual(setOf(h, 'staff'), staff, 'a staff cannot carry it');
+  P.open({ kind: 'sword' }); P.tap({ choose: '37' }); P.tap({ do: 'put' }); await soon(); assert.ok(h.skills.slice(0, 3).includes(37), 'the spells of a character go with every weapon');
 });
 test('one place for each class: a list holds only skills of that class, and each place says which', () => {
   const { P, h } = make({ level: 60 }); P.open(); const R = rolesOf(h.skills.slice(0, 3)); assert.deepEqual([...R].sort(), ['basic', 'medium', 'ultimate']);
@@ -64,9 +66,12 @@ test('a set of old keeps its order, and the bar becomes whole when the missing c
 test('taking out: the bar always keeps three, and the page says who came', async () => {
   const { P, h } = make({ level: 60 }); P.open({ skill: 53 }); P.tap({ do: 'put' }); await soon(); assert.ok(h.skills.slice(0, 3).includes(53)); assert.match(P.html(), /data-do="out"/); P.tap({ do: 'out' }); await soon(); assert.ok(!h.skills.slice(0, 3).includes(53)); assert.equal(new Set(h.skills.slice(0, 3)).size, 3); assert.match(P.html(), /takes its place/); assert.match(P.html(), /data-do="put"/);
 });
+test('every skill is for everybody: with the level nothing is shut, whoever you are, and no name stands on a lock', () => {
+  for (const who of ['lan', 'bo', 'xin', 'asami', 'masker']) { const { P, h } = make({ level: 60 }); h.who = who; P.open(); for (let i = 0; i < 3; i++) { P.tap({ four: String(i) }); const s = P.html(); assert.doesNotMatch(s, /Opens soon|Only /); for (const [, c, id] of s.matchAll(/class="(sk-c[^"]*)" data-choose="(\d+)"/g)) assert.equal(/is-shut/.test(c), opensAt(+id) > 60 || !fits(+id, { kind: 'sword', shield: !!h.gear.offhand }), who + ' ' + id); } }
+});
 test('two that change places stay different', () => { assert.deepEqual(put([1, 2, 3], 0, 3), [3, 2, 1]); assert.deepEqual(put([1, 2, 3], 1, 9), [1, 9, 3]); });
 test('the weapon that a skill asks for: one tap to it, on the page Equipment', async () => {
-  const { P, h, went } = make({ level: 60 }); P.open({ skill: 37 }); assert.match(P.html(), /data-arm="staff"/); P.tap({ arm: 'staff' }); await soon(); assert.deepEqual(went, [['you', { place: 'weapon', kind: 'staff' }]]); assert.equal(h.gear.weapon, 'sword0', 'nothing changes here'); assert.equal(bestOf(h, 'staff'), 'staff2'); assert.equal(kindsOf(h)[0], 'sword');
+  const { P, h, went } = make({ level: 60 }); h.gear.weapon = 'staff2'; P.open({ skill: 21 }); assert.match(P.html(), /data-arm="sword"/); P.tap({ arm: 'sword' }); await soon(); assert.deepEqual(went, [['you', { place: 'weapon', kind: 'sword' }]]); assert.equal(h.gear.weapon, 'staff2', 'nothing changes here'); assert.equal(bestOf(h, 'staff'), 'staff2'); assert.equal(kindsOf(h)[0], 'staff');
 });
 test('an old service: everything can be seen, nothing can be learned', async () => { const { P, sent } = make({ old: true }); P.open({ gift: 'hand' }); const s = P.html(); assert.match(s, /Opens soon/); P.tap({ do: 'learn' }); await soon(); assert.ok(!sent.some(q => q.tree)); });
 test('arrows walk over the tree', () => { const { P } = make(); P.open({ branch: 'dance' }); assert.equal(P.node, '21'); P.move(1, 0); assert.equal(P.node, '40'); P.move(0, 1); assert.equal(P.node, '41'); P.move(0, -1); P.move(0, -1); assert.equal(P.node, 'root'); });

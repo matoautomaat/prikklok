@@ -53,10 +53,10 @@ export default { ids: [47, 48, 49], make(kit) {
   let rings = [], lines = [], field = null, held = null, flash = 0, burst = 0, cold = 0, was = 0;
   const wind = [], path = Array.from({ length: 15 }, V);
   const shake = k => { if (!kit.reduced) kit.cam?.kick?.(13 + k); };
-  const mark = (x, y, z, r, edge, core, life = 1.5) => rings.push({ x, y, z, r, edge, core, life, t: 0 });
+  const mark = (x, y, z, r, edge, core, life = 1.5) => rings.push({ id: kit.now, x, y, z, r, edge, core, life, t: 0 });
   // A ring that runs out fast and then stays on the ground until it has cooled.
   function ground(dt) {
-    for (let i = rings.length; i--;) { const m = rings[i]; m.t += dt; if (m.t > m.life) { rings.splice(i, 1); continue; }
+    for (let i = rings.length; i--;) { const m = rings[i]; m.t += dt; if (m.t > m.life) { rings.splice(i, 1); continue; } kit.as(m.id);
       const out = 1 - exp(-m.t * 9), k = 1 - smooth((m.t - m.life * .45) / (m.life * .55)), r = m.r * out;
       kit.style(m.edge, m.core, .95 * k, .45, .25 * (1 - k)).hoop('wave', m.x, m.y, m.z, r * .74, r, { times: 5, h0: .04, h1: .06 + .35 * max(0, 1 - m.t * 5) });
       kit.style(m.edge, m.core, .5 * k, .5).hoop('line', m.x, m.y, m.z, r * .4, r * .46, { times: 3 }); if (m.t < .5) kit.style(m.edge, m.core, .6 * (1 - m.t / .5), .5).flat('glow', m.x, m.y, m.z, m.r * .8); }
@@ -133,11 +133,11 @@ export default { ids: [47, 48, 49], make(kit) {
     step(F, dt, H) {
       if (F.stats.skills?.includes(49)) doubles.warm();
       const act = H.action, t = act ? act.t : 0;
-      if (act?.skill === 47) sky(F, act, t, dt); if (act?.skill === 48) tide(act, t); if (act?.skill === 49) frost(F, act, t, dt);
-      if (wind.length > 1) { kit.style(0x0b7fc0, 0xf0ffff, .95, .5).ribbon('b_cut', wind, wind.length, u => 1.1 * sin(u * PI) + .1); } if (act?.skill !== 48 || t > 72 * K) wind.length = 0;
+      kit.as(act?.skill || 0); if (act?.skill === 47) sky(F, act, t, dt); if (act?.skill === 48) tide(act, t); if (act?.skill === 49) frost(F, act, t, dt);
+      kit.as(48); if (wind.length > 1) { kit.style(0x0b7fc0, 0xf0ffff, .95, .5).ribbon('b_cut', wind, wind.length, u => 1.1 * sin(u * PI) + .1); } if (act?.skill !== 48 || t > 72 * K) wind.length = 0;
       if (held && !F.fields.includes(held)) { held = null; dragon.leave(); } dragon.step(dt, held, kit.low);
       if (dragon.on && H.action?.skill === 48) kit.light(0x4ad4ff, .7, dragon.at);
-      strokes(dt); ground(dt); doubles.step(dt);
+      kit.as(49); strokes(dt); ground(dt); kit.as(49); doubles.step(dt);
     },
     clear() { rings = []; lines = []; wind.length = 0; held = null; flash = 0; dragon.clear(); doubles.clear(); },
     dispose() { dragon.dispose(); doubles.dispose(); },

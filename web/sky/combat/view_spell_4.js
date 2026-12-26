@@ -25,12 +25,12 @@ export default { ids: [25, 29], make(kit) {
     },
     step(F, dt, H) {
       const p = kit.p, act = H.action;
-      // 29: it swells round you with your hands, stands for a moment as one clear ball, and bursts into rings
+      kit.as(29); // it swells round you with your hands, stands for a moment as one clear ball, and bursts into rings
       if (act?.skill === 29 && act.t < act.contact) { const u = clamp(act.t / act.contact), r = .5 + .75 * smooth(u), w = 1 + .05 * sin(kit.age * 24); style(AIR, PALE, .75 * u, .5).board('bubble', a.set(p.x, p.y + .95, p.z), r * 2 * w, r * 2 / w, sin(kit.age * 5) * .3); }
       for (const o of bubbles) { o.t += dt; const u = o.t / .55, r = o.r * (1 - (1 - min(1, o.t / .22)) ** 2.4) + .8, f = 1 - smooth((u - .35) / .65), k = 1 - smooth(o.t / .3), w = min(2.6, r); // a dome that stands on the ground and fades into it: a whole ball was cut off there in one hard line
         a.set(kit.right.x, 0, kit.right.z).normalize().multiplyScalar(w); b.set(o.x, o.y + .05, o.z); style(AIR, PALE, k, .5, u * .6); kit.quad('bubble', dome[0].copy(b).sub(a), dome[1].copy(b).add(a), dome[2].copy(b).add(a).setY(b.y + w), dome[3].copy(b).sub(a).setY(b.y + w), .5, 1, 0, 1); style(0x2aa892, PALE, f * .8, .3).flat('ring', o.x, o.y, o.z, r, o.t, .08); }
       bubbles = bubbles.filter(o => o.t < .55);
-      // 25: a red globe that breathes above the grass, with a small cross of light in it
+      kit.as(25); // a red globe that breathes above the grass, with a small cross of light in it
       for (const q of F.fields) if (q.kind2 === 'globe') {
         const o = drops.find(d => d.id === q.globe) || { t: 9 }; o.t += dt; const u = smooth(o.t / .3), left = q.remaining, k = left < 3 ? .55 + .45 * sin(kit.age * 11) : 1, beat = 1 + .07 * sin(kit.age * 4.2);
         a.set(q.x, q.y + .58 + .07 * sin(kit.age * 2.1), q.z); if (u < 1 && o.from) { a.lerpVectors(o.from, a, u); a.y += sin(u * PI) * .7; }

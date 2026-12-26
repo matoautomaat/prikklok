@@ -5,6 +5,7 @@ import { SKILLS } from './rt_skills.js';
 import { TIMING } from './rt_hero.js';
 import { glyph, skillArt, toneOf } from './glyph.js';
 import { frameArt, classSign } from './class_art.js'; // BAG
+import { hueOf } from './own_colour.js';
 
 export const FOLD = 90; // ticks after the last foe before the spells go back into the weapon
 const PLACES = ['left', 'up', 'right'];
@@ -70,9 +71,9 @@ export function createDiamond({ root, parent = root, word, zh = false, settings 
   function begin(F) {
     calm = 0; ids = F.stats.skills.slice(0, 3);
     spells.forEach((b, i) => {
-      const s = SKILLS[ids[i]], art = s ? skillArt(s) : ''; last[i] = {};
+      const s = SKILLS[ids[i]], art = s ? skillArt(s, F.stats.who) : '', glow = s && hueOf(F.stats.who, ids[i]); last[i] = {};
       b.hidden = !s; if (!s) return;
-      b.children[0].innerHTML = b.children[1].innerHTML = art; b.dataset.element = toneOf(s); b.dataset.class = classOf(ids[i]); b.querySelector('.rt-class').innerHTML = frameArt(classOf(ids[i])) + classSign(classOf(ids[i])); // BAG: the frame and sign of its class, as on the page of your skills
+      b.children[0].innerHTML = b.children[1].innerHTML = art; b.dataset.element = toneOf(s); if (glow) b.style.setProperty('--glow', glow); else b.style.removeProperty('--glow'); b.dataset.class = classOf(ids[i]); b.querySelector('.rt-class').innerHTML = frameArt(classOf(ids[i])) + classSign(classOf(ids[i])); // BAG: the frame and sign of its class, as on the page of your skills
       b.setAttribute('aria-label', (zh ? s.zh : s.name));
       b.className = 'rt-spell is-' + PLACES[i];
     });

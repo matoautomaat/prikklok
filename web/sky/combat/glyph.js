@@ -1,5 +1,6 @@
 import { SPELL_ART as OLD_ART } from './glyph_spells.js';
 import { MORE_ART } from './glyph_spells_more.js';
+import { hueOf } from './own_colour.js';
 const SPELL_ART = { ...OLD_ART, ...MORE_ART };
 // Painted in two inks so the silhouette survives a small button or a dark cooldown.
 const art = {
@@ -31,4 +32,5 @@ export function glyph(k, color, decoration = 0) {
 }
 // The colour a spell shows: that of its element, only the river of light is blue.
 export const toneOf = s => s.id === 53 ? 'water' : s.element;
-export const skillArt = s => glyph(SPELL_ART[s.id] ? 'spell' + s.id : s.element, hues[toneOf(s)]);
+// who: who casts it. The three of a character have his own colour in his own hands (own_colour.js).
+export const skillArt = (s, who) => glyph(SPELL_ART[s.id] ? 'spell' + s.id : s.element, hueOf(who, s.id) || hues[toneOf(s)]);
