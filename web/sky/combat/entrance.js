@@ -28,7 +28,7 @@ const CSS = `.en{position:absolute;inset:0;z-index:6;pointer-events:none;overflo
 .en b{display:block;font:700 clamp(29px,6.2vmax,58px)/1.06 var(--serif,serif);letter-spacing:.02em;text-wrap:balance;text-shadow:0 2px 5px #000d,0 0 26px #0009}.en span{display:block;margin-top:5px;font:600 clamp(14px,2.2vmax,20px)/1.2 var(--serif,serif);color:#ffd98f;text-shadow:0 1px 4px #000d}
 .en u{position:absolute;left:50%;top:46%;width:30vmax;height:30vmax;margin:-15vmax;border-radius:50%;border:1.6vmax solid #fff3;opacity:0}.en u.is-on{animation:en-ring .75s ease-out}.en u+u.is-on{animation-delay:.14s}@keyframes en-ring{0%{opacity:.75;transform:scale(.12)}100%{opacity:0;transform:scale(3.4)}}
 @media (orientation:portrait){.en i{height:7%}.en p{bottom:calc(7% + 18px)}.en div{bottom:calc(7% + 26px)}}
-.rt-film .sky-hud,.rt-film .sky-btns,.rt-film .sky-pad,.rt-film .sky-hint,.rt-film .sky-turn,.rt-film .rt-diamond,.rt-film .rt-journey,.rt-film .sky-mini{visibility:hidden!important;pointer-events:none!important}.rt-film .rt-diamond,.rt-film .sky-tb{display:none!important}`;
+.rt-film .sky-hud,.rt-film .sky-hud>*,.rt-film .sky-btns,.rt-film .sky-pad,.rt-film .sky-hint,.rt-film .sky-turn,.rt-film .rt-diamond,.rt-film .rt-journey,.rt-film .sky-mini{visibility:hidden!important;pointer-events:none!important}.rt-film .rt-diamond,.rt-film .sky-tb{display:none!important}`;
 
 export function createEntrance({ root, zh, C, camera, cam, me, K, audio, settings = {}, voice = () => null, doc = globalThis.document, win = globalThis.window }) {
   const lens = createLens({ C, camera, cam, me, K }), seen = new Set(), $ = {}; let S = null;
@@ -76,3 +76,6 @@ export function createEntrance({ root, zh, C, camera, cam, me, K, audio, setting
 export function rising(B, id, kind, t) {
   const P = ALL[id] && planOf(id, kind === 'quick', kind === 'honor'); if (!B?.body || !P || t >= P.end - .2 || B.what === 'enter') return false; begin(B, P.clip, 'enter', Math.max(0, t)); return true;
 }
+// It is up there and the word of the fight is still on its way: it stands, and does not lie down for half a second first.
+const STAND = { dur: 2.5, blend: .25, mood: 'keen', keys: [[0, { y: 0 }], [2.5, { y: 0 }]] };
+export const stands = B => { if (B?.body) begin(B, STAND, 'enter'); };
