@@ -52,7 +52,7 @@ const patterns = {
   live: ['pool', 'lightning', 1.04, 14, 2.24, 0, 1.35],
   tide: ['wave', 'water', 1.12, 16, 8, .85, 1.35],
   tremor: ['wave', 'physical', .89, 15, 7, .82, 1.24],
-  final: ['wave', 'lightning', 1.5, 28, 12, 1.17, 1.84],
+  final: ['wave', 'lightning', 1.5, 30, 12, 1.17, 1.84],
   // Openings of one kind only. lock: the part of the wind-up after which the line stands still. arc: metres it walks
   // around you before that. open: seconds afterwards in which it looks the wrong way.
   wick: ['charge', 'physical', .9, 15, 5, 1.42, 1.32, { lock: .5556, arc: 1.5, open: .7 }],
@@ -107,8 +107,8 @@ const patterns = {
   hundred: ['burst', 'poison', 3.2, 34, 26, 0, 1.5, { open: 1.6, lock: .02 }],
   nibble: ['charge', 'physical', .9, 7, 4.6, 1.1, 1.3, { open: .8 }],
   // PERIL. The great blows (their free slices: rt_peril.js), and a leap over you that comes down behind you: its shadow is there first
-  embers: ['burst', 'fire', 4.2, 27, 26, 0, 1.5, { open: 1.6, lock: .02 }],
-  wheel: ['star', 'lightning', 2.8, 8, 26, 0, 1.5, { open: 1.6, lock: .02 }],
+  embers: ['burst', 'fire', 3.4, 34, 26, 0, 1.5, { open: 1.6, lock: .02 }],
+  wheel: ['star', 'lightning', 1.9, 8, 26, 0, 1.5, { open: 1.6, lock: .02 }],
   over: ['dive', 'physical', 1.1, 17, 2.7, 0, 1.3, { open: .7 }],
 };
 export const SHOULDER = .45, DASH = RUN; // how far the shoulder is before the middle of the body; metres a second of a charge

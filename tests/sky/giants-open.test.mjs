@@ -12,7 +12,6 @@ import { lairSpot } from '../../web/sky/combat/profile_open.js';
 import { createLair, inItsPlace, SIGN, NOTICE } from '../../web/sky/combat/lair.js';
 import { serverEngine as engine } from '../../web/sky/combat/profile_server.js';
 import { stepsOf } from '../../web/sky/combat/rules.js';
-import { reached } from '../../web/sky/combat/rt_evade.js';
 import { ACTS } from '../../web/sky/combat/rt_peril.js';
 import { HUNT_VERSION } from '../../web/sky/combat/profile_version.js';
 import { OPEN_GIANTS } from '../../supabase/functions/echo/server.js';
@@ -39,11 +38,11 @@ async function begin(s, id, away) {
   return beginOpen(s, { C, player: at(g, away), ticket: { hunt: a.hunt, at: a.at, setup: a.setup }, animals: [{ id, ...lairSpot(g) }], at: s.t });
 }
 const four = (s, id) => id === 'holle' && s.db.tx('me', async q => { const o = await q.player(); for (const k of ['nian', 'krakel', 'diepbek', 'donderwiek']) o.giants[k] = { n: 1, at: 1, lost: 0 }; await q.savePlayer(o); }); // Holle only wakes after the other four
-// A simple program, not a person: walks up, steps aside for what comes, does not stay in a fire (since the last act of a giant, 26-12), and cuts.
+// A simple program, not a person: walks up, steps aside for what comes, and cuts.
 function play(d, { fight = true } = {}) {
   for (let i = 0; i < 11000 && !d.F.result; i++) {
     const { player: p, primary: e, warnings, hero } = d.F, to = Math.atan2(e.x - p.x, e.z - p.z), soon = fight && !hero.dodgeCd && warnings.some(w => w.progress > .86 && !w.started);
-    const burns = !soon && warnings.some(w => w.lies && w.started && reached(w, p, .2)), y = e.yard || e.home, way = soon ? to + Math.PI / 2 : burns ? Math.atan2(y.x - p.x, y.z - p.z) : to, go = fight && (soon || burns || Math.hypot(p.x - e.x, p.z - e.z) > 2.9) && Number.isFinite(d.F.floor(p.x + Math.sin(way), p.z + Math.cos(way), p.y));
+    const way = soon ? to + Math.PI / 2 : to, go = fight && (soon || Math.hypot(p.x - e.x, p.z - e.z) > 2.9) && Number.isFinite(d.F.floor(p.x + Math.sin(way), p.z + Math.cos(way), p.y));
     d.advance({ x: go ? Math.sin(way) : 0, z: go ? Math.cos(way) : 0, dodge: soon, move: way, attack: fight && i % 14 === 0 });
   }
   return d.F;
@@ -63,7 +62,7 @@ test('only who stands in the lair gets a ticket, Holle waits for the other four,
 
 for (const { id } of GIANTS.filter(g => OPEN_GIANTS.includes(g.id))) {
   test(id + ': begins at once from where you stand, the service sees the same fight, and its trophy comes once', async () => {
-    const s = await account({ level: ACTS[id] ? 50 : 30 }); // a giant in three acts asks more than this program can at 30 (the owner's wish, 26-12-2026); how hard it is for people: tests/sky/tools/hunt-giants.mjs
+    const s = await account({ level: ACTS[id] ? 42 : 30 }); // a giant in three acts asks more than this program can at 30 (the owner's wish, 26-12-2026); how hard it is for people: tests/sky/tools/hunt-giants.mjs
     await four(s, id);
     const d = await begin(s, id, 9); assert.equal(d.F.primary.boss, id); assert.equal(d.F.enemies.length, 1);
     const F = play(d); assert.equal(F.result, 'win', JSON.stringify([F.frame, F.primary.hp, F.hero.hp, F.primary.phase]));
