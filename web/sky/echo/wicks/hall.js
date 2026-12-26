@@ -62,7 +62,7 @@ export function shapes({ half: h, pillars = [], doors = [], seed = 1, stage = 1 
 // What passes behind the windows: only a shape. Horns, a neck that bends, shoulders, one long arm.
 const HUGE = [[-3.2, 0], [-3, 2.6], [-2.4, 3.7], [-1.5, 4.2], [-1, 4.1], [-.8, 4.6], [-1.15, 5.2], [-1.05, 6.1], [-.55, 5.3], [-.1, 5.2], [.35, 5.35], [1, 6.1], [.95, 5.1], [.62, 4.6], [.8, 4.1], [1.7, 4.1], [2.7, 3.5], [3.3, 2.3], [3.5, .6], [3.9, 0]];
 export function createHall(X) {
-  const { w } = X, scene = w.scene, look = w.look, camera = w.camera, root = new THREE.Group(), mark = new Set([root]), kept = [], night = createNight(w, LAYER); root.name = 'wick_hall';
+  const { w } = X, scene = w.scene, look = w.look, camera = w.camera, root = new THREE.Group(), mark = new Set([root]), kept = [], night = createNight(w, LAYER); root.name = 'wick_hall'; root.userData.first = true; /* what you stand in is no scenery (look.js QUIET) */
   const hot = new THREE.Color('#ff5a1c'), warm = new THREE.Color('#ffb894');
   const plain = o => new THREE.MeshBasicMaterial({ fog: false, toneMapped: false, ...o }), M = { stone: look.toon({ kind: 'stone', vertexColors: true }), leaf: look.toon({ kind: 'stone', vertexColors: true }), window: plain({ color: '#40547e' }), huge: plain({ color: '#04040a', side: THREE.DoubleSide }) };
   const back = new THREE.Mesh(new THREE.SphereGeometry(70, 12, 8), plain({ color: '#08070c', side: THREE.BackSide })); back.frustumCulled = false; root.add(back);
