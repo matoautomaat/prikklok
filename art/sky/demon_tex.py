@@ -10,7 +10,7 @@ from garden_tex import W, H, fftn, fbm, blur, ramp, brush, cracks, carve, Sign, 
 H2 = 2560
 # name: height, metres along U, material
 ROWS = [('basalt', 384, 10.24, 'stone'), ('rock', 256, 10.24, 'stone'), ('frieze', 128, 5.12, 'stone'), ('flag', 256, 10.24, 'stone'), ('ember', 256, 10.24, 'stone'), ('bronze', 96, 5.12, 'metal'), ('iron', 64, 5.12, 'metal'), ('bone', 64, 5.12, 'stone'),
-        ('oak', 128, 5.12, 'wood'), ('cloth', 80, 5.12, 'cloth'), ('crust', 208, 10.24, 'stone'), ('slate', 144, 10.24, 'roof'), ('trim', 64, 5.12, 'stone')]
+        ('oak', 96, 5.12, 'wood'), ('cloth', 48, 5.12, 'cloth'), ('plain', 96, 10.24, 'stone'), ('crust', 176, 10.24, 'stone'), ('slate', 144, 10.24, 'roof'), ('trim', 64, 5.12, 'stone')]
 CELLS = [('lancet', 0, 0, 224, 432, 'glow'), ('rose', 224, 0, 432, 432, 'glow'), ('banner', 656, 0, 240, 432, 'cloth'), ('sigil', 896, 0, 432, 432, 'stone'), ('bannerb', 1328, 0, 240, 432, 'cloth'), ('slit', 1568, 0, 96, 256, 'glow'), ('coals', 1664, 0, 192, 192, 'glow'), ('dark', 1856, 0, 192, 192, 'stone'), ('panel', 1664, 192, 240, 240, 'stone')]
 PX, _y = {}, 0
 for _n, _h, _m, _k in ROWS: PX[_n] = (0, _y, W, _h); _y += _h
@@ -47,6 +47,9 @@ def chips(h, w, seed, n, sx=1., sy=1.):
 def p_rock(h, w): # basalt that broke: big chipped faces, small ones in them, light on every upper edge
     a, e = chips(h, w, 52, 90, 1, .8); b, e2 = chips(h, w, 57, 420); v = fbm(h, w, 130, 55, 4); g = ramp(.50 + .20 * a + .09 * b + .12 * v, ('#37323f', '#4d4757', '#625b6c', '#7a7180', '#988e98')); g = brush(g, [(44, 14, 40), (20, 7, 70)], 56, True, .5, .04, .8); hh = .55 * sm(0, 7, e) + .25 * sm(0, 4, e2) + .10 * a
     return calm(scars(carve(g, np.clip(hh + .15, 0, 1), dark='#15111b', lite='#cfc4c8', deep=.8), 57, 6, 150, 20), .2)
+@paint
+def p_plain(h, w): # one stone without joints, for everything that is a single block: hewn, worn
+    a, e = chips(h, w, 71, 60, .5, 1); v = fbm(h, w, 90, 72, 4, 2); g = ramp(.52 + .10 * a + .20 * v, ('#4e485a', '#635b6d', '#786f80', '#938996')); g = brush(g, [(50, 14, 45), (22, 7, 80)], 73, True, .1, .05, .5); return calm(scars(carve(g, .5 + .2 * a * sm(0, 6, e), dark='#2a2532', lite='#dcd0d2', deep=.6), 74, 5, 110, 40), .2)
 @paint
 def p_frieze(h, w): # a carved band: horned heads without a mouth between two flames
     g = flat(h, w, 141, ('#5f576b', '#776d80', '#91869a'), 80, 1.6); s, c = Sign(w, h), Sign(w, h); n = 8; u = w / n

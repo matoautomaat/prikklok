@@ -22,13 +22,13 @@ def horn(p, pts, r0, r1, tile='bone', seg=8, n=9, ribs=0, flat=1., tint=1., up=(
     if ribs and not p.lo: s = s * (1 + .10 * np.sin(t * ribs * TAU) * (1 - t))
     sg = max(5, seg - 3) if p.lo else seg; p.sweep(Y, [(cos(a), sin(a) * flat) for a in np.arange(sg) * TAU / sg], tile, up=up, scale=s, soft=70, tint=tint)
 def bend(a, b, c, d, n=5): return [tuple((1 - t) ** 3 * V3(*a) + 3 * t * (1 - t) ** 2 * V3(*b) + 3 * t * t * (1 - t) * V3(*c) + t ** 3 * V3(*d)) for t in np.linspace(0, 1, n)]
-def drum(p, r0, r1, y0, y1, a0=0., a1=TAU, seg=24, tile='basalt', k=1., tint=1.):
+def drum(p, r0, r1, y0, y1, a0=0., a1=TAU, seg=24, tile='basalt', k=1., tint=1., inn=False):
     """a round wall from a0 to a1 (angle 0 = +x, going to +z), r0 at its foot, r1 at its top, in strips as high as the picture"""
     if p.lo: seg = max(3, round(seg * (.6 if a1 - a0 > 6 else .7)))
     Lu, Lv = REG[tile][4] * k, REG[tile][5] * k * .985; m = max(1, math.ceil((y1 - y0) / Lv - .02)); A = np.linspace(a0, a1, seg + 1); c, s = np.cos(A), np.sin(A); sl = (r0 - r1) / (y1 - y0)
     for i in range(m):
         q0, q1 = i / m, (i + 1) / m; h = min(1, (y1 - y0) / m / Lv); P = np.concatenate([np.stack([c * (r0 + (r1 - r0) * q), np.full(seg + 1, y0 + (y1 - y0) * q), s * (r0 + (r1 - r0) * q)], 1) for q in (q0, q1)]); N = np.tile(np.stack([c, np.full(seg + 1, sl), s], 1), (2, 1)); a = (A - a0) * max(r0, r1) / Lu; w = max(1, round((A[-1] - A[0]) * max(r0, r1) / Lu * 2)) / 2 / ((A[-1] - A[0]) * max(r0, r1) / Lu) if a1 - a0 > 6.2 else 1
-        U = np.concatenate([uv(tile, a * w + .5 * (i % 2), np.full(seg + 1, v)) for v in (1, 1 - h)]); j = np.arange(seg); n = seg + 1; p.put(tile, P, N, U, BASE * np.asarray(tint, float) * np.ones((2 * n, 3)), np.concatenate([np.stack([j, j + 1, j + n], 1), np.stack([j + 1, j + n + 1, j + n], 1)]))
+        U = np.concatenate([uv(tile, a * w + .5 * (i % 2), np.full(seg + 1, v)) for v in (1, 1 - h)]); j = np.arange(seg); n = seg + 1; p.put(tile, P, -N if inn else N, U, BASE * np.asarray(tint, float) * np.ones((2 * n, 3)), np.concatenate([np.stack([j, j + 1, j + n], 1), np.stack([j + 1, j + n + 1, j + n], 1)]))
 def out(p, t, r=0., y=0.): return p.at(cos(t) * r, y, sin(t) * r, ry=PI / 2 - t)       # stand at angle t of a round thing and look outward (+z)
 def arch(w, h, n=9, foot=0.):
     """the line of a pointed arch as the picture 'lancet' has it; y = 0 at the sill"""
@@ -37,13 +37,13 @@ def niche(p, w, h, d=.5, tile='lancet', t=.22, tint=1.05, sill=True):
     """a deep window: the light lies back, a carved arch stands round it. origin = middle of the sill on the wall, looks to +z"""
     pic(p, (0, h / 2, .03), (1, 0, 0), (0, 1, 0), w, h, tile)
     if p.lo:
-        for s in (-1, 1): p.box((s * (w / 2 + t / 2), h * .34, d / 2), (t, h * .68, d), 'basalt', b=0, faces='xXZ', tint=tint)
+        for s in (-1, 1): p.box((s * (w / 2 + t / 2), h * .34, d / 2), (t, h * .68, d), 'plain', b=0, faces='xXZ', tint=tint)
         X = [(-w / 2, h * .66, d / 2), (0, h + .05, d / 2), (w / 2, h * .66, d / 2)]
     else:
-        for s in (-1, 1): p.box((s * (w / 2 + t / 2), h * .33, d / 2), (t, h * .66 + .1, d), 'basalt', b=.045, faces='xXZ', tint=tint, scale=1.4); p.box((s * (w / 2 + t / 2), h * .66 + .06, d / 2 + .04), (t + .14, .2, d + .1), 'basalt', b=.05, faces='xXyYZ', tint=tint * 1.08)
+        for s in (-1, 1): p.box((s * (w / 2 + t / 2), h * .33, d / 2), (t, h * .66 + .1, d), 'plain', b=.045, faces='xXZ', tint=tint, scale=1.4); p.box((s * (w / 2 + t / 2), h * .66 + .06, d / 2 + .04), (t + .14, .2, d + .1), 'plain', b=.05, faces='xXyYZ', tint=tint * 1.08)
         X = [(a, b, d / 2) for a, b in arch(w + t, h + t * .6, 9, None)]
-    p.sweep(X, [(-t / 2, -d / 2), (t / 2, -d / 2), (t / 2, d / 2 * .8), (0, d / 2 * 1.15), (-t / 2, d / 2 * .8)] if not p.lo else [(-t / 2, -d / 2), (t / 2, -d / 2), (t / 2, d / 2), (-t / 2, d / 2)], 'basalt', up=(0, 0, 1), cap=False, soft=30, tint=tint * 1.06)
-    if sill: p.box((0, -.14, d / 2 + .06), (w + t * 2 + .3, .28, d + .2), 'basalt', b=.06, faces='xXyYZ', tint=tint * 1.1)
+    p.sweep(X, [(-t / 2, -d / 2), (t / 2, -d / 2), (t / 2, d / 2 * .8), (0, d / 2 * 1.15), (-t / 2, d / 2 * .8)] if not p.lo else [(-t / 2, -d / 2), (t / 2, -d / 2), (t / 2, d / 2), (-t / 2, d / 2)], 'plain', up=(0, 0, 1), cap=False, soft=30, tint=tint * 1.06)
+    if sill: p.box((0, -.14, d / 2 + .06), (w + t * 2 + .3, .28, d + .2), 'plain', b=.06, faces='xXyYZ', tint=tint * 1.1)
 def banner(p, w, h, tile='banner', torn=True):
     """hangs from y = 0 down, looks to +z, with a rod and iron ends"""
     n, m = (2, 3) if p.lo else (6, 8); p.skin(lambda a, b: (-(w / 2) + a * w, -b * h * (1 - (.06 * np.abs(np.sin(a * 9.4)) * (b > .97))), .10 + .05 * np.sin(a * 7 + b * 2) * b), n, m, tile, lambda a, b: (a, b), tint=1.1, both=True)
@@ -86,35 +86,35 @@ def wob(X, f, a): return a * np.sin(X[..., 0] * f + 1.3 * np.sin(X[..., 1] * f *
 def beast(X0):
     """the head over the way in: a bull of the deep without a lower jaw; you walk in under its palate"""
     X = both(X0); y = X[..., 1]; z = X[..., 2]; d = ball(X, (0, 9.0, .1), (3.0, 2.35, 1.9)); sn = smax(ball(X, (0, 7.75, 1.7), (1.95, 1.5, 2.6)), 6.2 - y, .25); d = smin(d, sn, .6)
-    d = smin(d, cap(X, (3.05, 8.0, .2), (1.55, 6.95, 2.9), .75, .5), .45); d = smin(d, cap(X, (.3, 9.05, 2.75), (2.75, 10.15, 1.35), .42, .52), .22); d = smin(d, cap(X, (0, 10.9, .9), (0, 8.4, 3.75), .5, .36), .4)
-    d = smax(d, -ball(X, (1.42, 8.72, 2.35), (.72, .42, .8)), .14); d = smax(d, -ball(X, (.62, 7.62, 4.15), (.34, .3, .55)), .14); d = smin(d, cap(X, (.25, 8.05, 4.05), (1.05, 7.75, 3.85), .2, .16), .16)
-    for i in range(4): a = 8.55 + i * .33; d = smin(d, cap(X, (0, a + .1, 3.55 - i * .38), (.95 + .1 * i, a - .25, 3.0 - i * .3), .15, .1), .1)      # wrinkles over the nose
-    d = smin(d, cap(X, (.0, 6.55, 4.05), (1.5, 6.32, 2.95), .3, .34), .2); d = smax(d, -ball(X, (0, 5.4, .9), (2.05, 1.75, 3.0)), .2); d = smin(d, cap(X, (2.2, 10.3, .5), (3.1, 10.9, .9), .85, .7), .3); return smax(d, -(z + 1.35), .05) + wob(X, 5, .02)
+    d = smin(d, cap(X, (3.05, 8.0, .2), (1.55, 6.95, 2.9), .75, .5), .45); d = smin(d, cap(X, (.32, 8.92, 3.05), (2.85, 10.05, 1.5), .36, .56), .14); d = smin(d, cap(X, (0, 10.9, .9), (0, 8.4, 3.75), .5, .36), .4)
+    d = smax(d, -cap(X, (.88, 8.42, 3.05), (2.05, 8.98, 1.95), .33, .30), .1); d = smin(d, cap(X, (.62, 8.02, 3.2), (2.2, 8.32, 2.2), .22, .26), .12); d = smax(d, -ball(X, (.62, 7.62, 4.15), (.34, .3, .55)), .14); d = smin(d, cap(X, (.25, 8.05, 4.05), (1.05, 7.75, 3.85), .2, .16), .16)
+    for i in range(4): a = 8.55 + i * .33; d = smin(d, cap(X, (0, a + .1, 3.55 - i * .38), (1.0 + .1 * i, a - .28, 3.05 - i * .3), .17, .10), .05)      # wrinkles over the nose
+    d = smin(d, cap(X, (.0, 6.55, 4.05), (1.5, 6.32, 2.95), .3, .34), .2); d = smax(d, -ball(X, (0, 5.4, .9), (2.05, 1.75, 3.0)), .2); d = smin(d, cap(X, (2.2, 10.3, .5), (3.1, 10.9, .9), .85, .7), .3); return smax(d, -(z + .9), .05) + wob(X, 5, .03)
 def crownwork(p, w, d, y, n=(3, 3), broken=(), h=.95, tint=1.):
     """what sits on a square tower: fangs of stone, a carved rim and teeth"""
-    p.box((0, y + .22, 0), (w - .1, .5, d - .1), 'basalt', side='trim', b=0, faces='xXzZ', fit=(5, 5), tint=tint * 1.1); p.box((0, y + .62, 0), (w + .16, .3, d + .16), 'basalt', b=.07, faces='xXyYzZ', tint=tint * 1.15, scale=1.4); p.box((0, y + .98, 0), (w, .44, d), 'basalt', b=.05, faces='xXYzZ', tint=tint)
+    p.box((0, y + .22, 0), (w - .1, .5, d - .1), 'plain', side='trim', b=0, faces='xXzZ', fit=(5, 5), tint=tint * 1.1); p.box((0, y + .62, 0), (w + .16, .3, d + .16), 'plain', b=.07, faces='xXyYzZ', tint=tint * 1.15, scale=1.4); p.box((0, y + .98, 0), (w, .44, d), 'basalt', b=.05, faces='xXYzZ', tint=tint)
     q = 0; r = p.r
     for a in (-1, 1):
         for i in range(n[0]):
-            q += 1; e = h * (.45 if q in broken else 1); x = (i + .5) / n[0] * w - w / 2; p.box((x, y + 1.2 + e / 2, a * (d / 2 - .22)), (w / n[0] * .62, e, .44), 'basalt', b=.07, faces='xXYzZ', tint=tint * 1.05, scale=1.3, taper=None)
-        for i in range(1, n[1] - 1): q += 1; e = h * (.4 if q in broken else 1); p.box((a * (w / 2 - .22), y + 1.2 + e / 2, (i + .5) / n[1] * d - d / 2), (.44, e, d / n[1] * .62), 'basalt', b=.07, faces='xXYzZ', tint=tint * 1.05, scale=1.3)
+            q += 1; e = h * (.45 if q in broken else 1); x = (i + .5) / n[0] * w - w / 2; p.box((x, y + 1.2 + e / 2, a * (d / 2 - .22)), (w / n[0] * .62, e, .44), 'plain', b=.07, faces='xXYzZ', tint=tint * 1.05, scale=1.3, taper=None)
+        for i in range(1, n[1] - 1): q += 1; e = h * (.4 if q in broken else 1); p.box((a * (w / 2 - .22), y + 1.2 + e / 2, (i + .5) / n[1] * d - d / 2), (.44, e, d / n[1] * .62), 'plain', b=.07, faces='xXYzZ', tint=tint * 1.05, scale=1.3)
 def gtower(p, s, H, foot=3.):
     """one tower of the gate: s its side, H the height of its rim"""
     with p.at(s * 4.05):
-        p.box((0, .55, 0), (3.46, 1.1, 3.46), 'basalt', b=.12, faces='xXYzZ', scale=1.7); p.box((0, 1.22, 0), (3.2, .26, 3.2), 'basalt', b=.1, faces='xXYzZ', scale=1.5, tint=1.12)
+        p.box((0, .55, 0), (3.46, 1.1, 3.46), 'basalt', b=.12, faces='xXYzZ', scale=1.7); p.box((0, 1.22, 0), (3.2, .26, 3.2), 'plain', b=.1, faces='xXYzZ', scale=1.5, tint=1.12)
         p.box((s * 1.32, -foot / 2 - .02, 0), (.72, foot, 3.0), 'basalt', b=.06, faces='xXyzZ', scale=1.7, taper=(.6, .8), tint=SOOT)
         for q in range(4):
             with p.at(ry=q * PI / 2): rect(p, (-1.4, 1.3, 1.4), (1, 0, 0), (0, 1, 0), 2.8, H - 1.3, 'basalt', (0, 0, 1), step=2.8, off=.13 * q + .3 * (s > 0), k=1.7)
         for a in (-1, 1):
             for b in (-1, 1): shaft(p, a * 1.36, b * 1.36, .3, .9, H - .2, (6.0, 9.4) if H > 11 else (6.0,), 0)
-        p.box((0, 6.3, 0), (3.06, .62, 3.06), 'basalt', side='frieze', b=0, faces='xXzZ', fit=(3, 3), tint=1.12); [p.box((0, y, 0), (3.2, .16, 3.2), 'basalt', b=.05, faces='xXyYzZ', tint=1.15) for y in (5.93, 6.68)]
+        p.box((0, 6.3, 0), (3.06, .62, 3.06), 'plain', side='frieze', b=0, faces='xXzZ', fit=(3, 3), tint=1.12); [p.box((0, y, 0), (3.2, .16, 3.2), 'plain', b=.05, faces='xXyYzZ', tint=1.15) for y in (5.93, 6.68)]
         for a in (0, PI):
             with p.at(ry=a):
                 with p.at(0, 7.6 if H > 11 else 7.3, 1.42): niche(p, .85, 2.5 if H > 11 else 1.7, .3, 'slit', .16)
         with p.at(ry=s * PI / 2):
             with p.at(0, 2.4, 1.42): niche(p, .95, 2.7, .3, 'slit', .18)
             with p.at(0, 7.5, 1.42): niche(p, .85, 2.0, .3, 'slit', .16)
-@piece(ground=0, reach=1.8)
+@piece(ground=0, reach=1.8, dark=.72)
 def kp_gate(p): # foot = the pier; +z looks to where you come from. Free: x -2.5 .. 2.5, y 0 .. 6
     gtower(p, -1, 12.0); gtower(p, 1, 9.8)
     with p.at(-4.05): # the high one still has its roof: a bent spire of slates, eight sides
@@ -122,18 +122,18 @@ def kp_gate(p): # foot = the pier; +z looks to where you come from. Free: x -2.5
         spire(p, 1.62, 12.9, 4.6, (.35, 0, -.25), 8, dormer=False)
     with p.at(4.05): crownwork(p, 3.7, 3.7, 9.7, (4, 4), (1, 5, 6), 1.05); p.lathe([(0, 10.9), (1.0, 10.95, 'coals', {'flat': 2.2}), (1.12, 11.3, 'iron'), (1.24, 11.3, 'iron'), (.9, 10.5, 'iron')], 12, 'iron', b=0, soft=30); [horn(p, bend((1.0 * cos(a), 10.6, 1.0 * sin(a)), (1.7 * cos(a), 10.9, 1.7 * sin(a)), (1.6 * cos(a), 11.7, 1.6 * sin(a)), (1.0 * cos(a), 12.1, 1.0 * sin(a))), .15, .02, 'iron', 6, 6, tint=1.2) for a in np.arange(5) * TAU / 5 + .3] # a fire basket held by claws
     for z, n in ((1.05, 1), (-1.05, -1)): rect(p, (-2.7 * n, 5.9, z), (n, 0, 0), (0, 1, 0), 5.4, 5.3, 'basalt', (0, 0, n), step=2.7, k=1.7)
-    rect(p, (-2.6, 6.0, 1.05), (1, 0, 0), (0, 0, -1), 5.2, 2.1, 'basalt', (0, -1, 0), tint=.6); p.box((0, 11.35, 0), (5.2, .34, 2.4), 'basalt', b=.07, faces='yYzZ', tint=1.12, scale=1.5); [p.box((-2 + i, 11.9, b * .95), (.6, .8 if (i + b) % 4 else .45, .4), 'basalt', b=.07, faces='xXYzZ', tint=1.05) for i in range(5) for b in (-1, 1)]
+    rect(p, (-2.6, 6.0, 1.05), (1, 0, 0), (0, 0, -1), 5.2, 2.1, 'basalt', (0, -1, 0), tint=.6); p.box((0, 11.35, 0), (5.2, .34, 2.4), 'plain', b=.07, faces='yYzZ', tint=1.12, scale=1.5); [p.box((-2 + i, 11.9, b * .95), (.6, .8 if (i + b) % 4 else .45, .4), 'plain', b=.07, faces='xXYzZ', tint=1.05) for i in range(5) for b in (-1, 1)]
     sculpt(p, beast, (-4.4, 5.6, -1.5), (4.4, 12.2, 4.9), .125, 5200, 'rock', 1.7, C(1.1, 1.06, 1.08), .2)
     for s in (-1, 1):
         horn(p, [(s * 2.6, 10.5, .7), (s * 3.9, 10.75, 1.7), (s * 5.35, 11.6, 2.35), (s * 6.0, 13.1, 2.0), (s * 5.5, 14.6, 1.2)], .74, .04, 'bone', 10, 16, 7, tint=C(.80, .74, .74))
-        with p.at(s * 1.42, 8.70, 2.5, ry=s * .32, rz=-s * -.30): p.lathe([(0, .0), (.36, -.05, 'coals', {'flat': 1.3}), (.40, -.2, 'iron')], 10, 'coals', b=0, squash=(1, 1)) if False else p.skin(lambda a, b: (.44 * (a * 2 - 1), .20 * (b * 2 - 1) * np.sqrt(np.maximum(0, 1 - (a * 2 - 1) ** 2)), .12 * (1 - (a * 2 - 1) ** 2)), 6, 3, 'coals', lambda a, b: (.3 + .4 * a, .3 + .3 * b), tint=1.15)
+        q, w = V3(.95, 8.44, 2.93), V3(1.98, 8.93, 1.98); p.skin(lambda a, b: (s * (q[0] + (w[0] - q[0]) * a), q[1] + (w[1] - q[1]) * a + (b - .5) * .52 * np.sin(PI * np.clip(a, 0, 1)) ** .6, q[2] + (w[2] - q[2]) * a + .13 * np.sin(PI * a) * (1 - (2 * b - 1) ** 2)), 5 if p.lo else 9, 3, 'coals', lambda a, b: (0.604 + .03 * a, 0.104 + .03 * b), tint=lambda a, b: .8 + .4 * np.sin(PI * a), flip=s < 0)
         for x, z, l, r in ((1.62, 3.0, 1.55, .27), (.98, 3.72, .75, .17), (.5, 3.95, .55, .14), (2.05, 2.2, .85, .2), (2.3, 1.45, .7, .18)): horn(p, [(s * x, 6.5, z), (s * (x + .04), 6.35 - l * .5, z + .12), (s * (x - .06), 6.35 - l, z - .02)], r, .02, 'bone', 7, 5)
         with p.at(s * 4.05, 5.55, 1.75): banner(p, 1.25, 3.6)
     # behind: the same house sign, flat, over the way out
-    with p.at(0, 8.6, -1.08, ry=PI): p.box((0, 0, .1), (3.0, 3.0, .3), 'basalt', b=.08, faces='xXyYZ', tint=1.1, scale=1.5); pic(p, (0, 0, .27), (1, 0, 0), (0, 1, 0), 2.6, 2.6, 'panel')
+    with p.at(0, 8.6, -1.08, ry=PI): p.box((0, 0, .1), (3.0, 3.0, .3), 'plain', b=.08, faces='xXyYZ', tint=1.1, scale=1.5); pic(p, (0, 0, .27), (1, 0, 0), (0, 1, 0), 2.6, 2.6, 'panel')
     with p.at(0, 0, 0):
         X = [(x, y, 0) for x, y in ((-2.62, 4.6), (-2.3, 5.5), (-1.3, 6.2), (0, 6.5), (1.3, 6.2), (2.3, 5.5), (2.62, 4.6))]
-        for z in (-1.0,): p.sweep([(x, y, z) for x, y, _ in X], [(-.2, -.25), (.2, -.25), (.2, .25), (-.2, .25)], 'basalt', up=(0, 0, 1), cap=False, tint=1.12)
+        for z in (-1.0,): p.sweep([(x, y, z) for x, y, _ in X], [(-.2, -.25), (.2, -.25), (.2, .25), (-.2, .25)], 'plain', up=(0, 0, 1), cap=False, tint=1.12)
 def spire(p, r, y, h, lean=(0, 0, 0), seg=8, kick=.24, dormer=True, tint=1.):
     """a steep roof of slates with ribs of iron: it curves in, leans and ends in a horned iron flower. No plain cone"""
     n = 4 if p.lo else 9; t = np.linspace(0, 1, n + 1); A = (np.arange(seg + 1) + .5) * TAU / seg; Lu, Lv = REG['slate'][4] * 1.5, REG['slate'][5] * 1.5 * .985; prof = lambda t: r * ((1 - t) ** 1.25 * (1 - kick) + kick * (1 - t) ** 7) + .05; mid = lambda t: V3(lean[0] * t ** 1.8, y + h * t, lean[2] * t ** 1.8 if len(lean) > 2 else 0); R = [mid(a) + np.stack([prof(a) * np.cos(A), 0 * A, prof(a) * np.sin(A)], 1) for a in t]
@@ -180,15 +180,15 @@ def kp_spike_c(p): columns(p, 7, 22, 23, .04)
 
 # ------------------------------------------------------------------ the edge of what you stand on: 2 m, outer face z = 0, looks to +z, top y = 0
 def corbel(p, x, w=.34, d=.5, h=.75, y=-.62, z=0, tint=1.):
-    p.sweep([(x, y, z - .02), (x, y - .02, z + d * .75), (x, y - h * .45, z + d * .55), (x, y - h, z + .02)], [(-w / 2, -.02), (w / 2, -.02), (w / 2, .1), (-w / 2, .1)], 'basalt') if False else None
     q = [(z - .1, y), (z + d, y), (z + d, y - h * .26), (z + d * .72, y - h * .36), (z + d * .62, y - h * .62), (z + d * .30, y - h * .72), (z + d * .2, y - h), (z - .1, y - h)] if not p.lo else [(z - .1, y), (z + d, y), (z + d, y - h * .3), (z - .1, y - h)]; n = len(q)
-    for s in (-1, 1): P = [(x + s * w / 2, b, a) for a, b in q]; p.put('basalt', P, [(s, 0, 0)] * n, uv('basalt', [a / 6 for a, _ in q], [.02 + .2 * (y - b) / h for _, b in q]), BASE * tint, [[0, i, i + 1] for i in range(1, n - 1)] if p.lo else [[0, 1, 2], [0, 2, 3], [0, 3, 4], [0, 4, 5], [0, 5, 6], [0, 6, 7]])
-    for (a, b), (c, e) in zip(q[1:-1], q[2:]): N = (0, -(c - a) * -1 if False else (c - a), (b - e)); p.put('basalt', [(x - w / 2, b, a), (x + w / 2, b, a), (x + w / 2, e, c), (x - w / 2, e, c)], [(0, -abs(a - c), abs(b - e) + 1e-6)] * 4, uv('basalt', [0, w / 6, w / 6, 0], [.05, .05, .18, .18]), 1.05 * tint, [[0, 1, 2], [0, 2, 3]])
+    for s in (-1, 1): P = [(x + s * w / 2, b, a) for a, b in q]; p.put('plain', P, [(s, 0, 0)] * n, uv('plain', [(a - z) / 9 + x for a, _ in q], [.03 + .94 * (y - b) / h for _, b in q]), BASE * tint, [[0, i, i + 1] for i in range(1, n - 1)] if p.lo else [[0, 1, 2], [0, 2, 3], [0, 3, 4], [0, 4, 5], [0, 5, 6], [0, 6, 7]])
+    for j, ((a, b), (c, e)) in enumerate(zip(q[1:-1], q[2:])):
+        ln = math.hypot(a - c, b - e); u = .37 * j + x; p.put('plain', [(x - w / 2, b, a), (x + w / 2, b, a), (x + w / 2, e, c), (x - w / 2, e, c)], [(0, -abs(a - c), abs(b - e) + 1e-6)] * 4, uv('plain', [u, u + w / 9, u + w / 9, u], [.04, .04, .04 + min(.9, ln / .48), .04 + min(.9, ln / .48)]), 1.05 * tint, [[0, 1, 2], [0, 2, 3]])
 def edge(p, broken=False, seed=1):
     r = np.random.default_rng(seed); x = -1.; W = [.72, .58, .70] if not broken else [.60, .82, .58]
     for i, w in enumerate(W): # the kerb: loose heavy stones, each a little different
-        d = -r.uniform(0, .03); e = .30 if not (broken and i == 1) else .16; t = r.uniform(.98, 1.14); p.box((x + w / 2, -.15 - (.10 if e < .2 else 0), -.12 + d), (w - .015, e, .62), 'basalt', b=.06, faces='yYZ' if p.lo else 'xXyYZ', scale=1.5, tint=t, off=(r.random(), .1)); x += w
-    p.box((0, -.48, -.12), (2, .36, .36), 'basalt', side='frieze', b=0, faces='Z', fit=2, tint=1.0); [corbel(p, x, tint=1.05) for x in (-.5, .5)]
+        d = -r.uniform(0, .03); e = .30 if not (broken and i == 1) else .16; t = r.uniform(.98, 1.14); p.box((x + w / 2, -.15 - (.10 if e < .2 else 0), -.12 + d), (w - .015, e, .62), 'plain', b=.06, faces='yYZ' if p.lo else 'xXyYZ', scale=1.5, tint=t, off=(r.random(), .1)); x += w
+    p.box((0, -.48, -.12), (2, .36, .36), 'plain', side='frieze', b=0, faces='Z', fit=2, tint=1.0); [corbel(p, x, tint=1.05) for x in (-.5, .5)]
     rect(p, (-1, -1.55, .0), (1, 0, 0), (0, 1, 0), 2, .9, 'basalt', (0, 0, 1), step=2, k=1.6, tint=np.array(SOOT) * .9)
 @piece(reach=.9)
 def dk_edge(p): edge(p)
@@ -196,14 +196,14 @@ def dk_edge(p): edge(p)
 def dk_edge_b(p):
     edge(p, True, 5); 
     if not p.lo: p.box((.12, -.52, .16), (.2, .2, .12), 'iron', b=.03, tint=1.2)
-    chain(p, (.12, -.55, .3), (.16, -3.1, .34), .055, .5); p.box((-.75, -1.5, .12), (.4, .5, .3), 'basalt', b=.07, tint=.9)
+    chain(p, (.12, -.55, .3), (.16, -3.1, .34), .055, .5); p.box((-.75, -1.5, .12), (.4, .5, .3), 'plain', b=.07, tint=.9)
 @piece(reach=.9)
 def dk_edge_c(p): # outer corner; origin on the corner itself, looks to +x and +z
-    p.box((-.32, -.13, -.32), (.86, .42, .86), 'basalt', b=.08, tint=1.12, scale=1.5); p.box((-.3, -.95, -.3), (.74, 1.3, .74), 'basalt', b=.06, faces='xXyzZ', tint=.95, taper=(.8, .8), scale=1.5); horn(p, [(.02, -.55, .02), (.42, -.75, .42), (.52, -1.25, .52)], .2, .03, 'bone', 7, 5, tint=.75)
+    p.box((-.32, -.13, -.32), (.86, .42, .86), 'plain', b=.08, tint=1.12, scale=1.5); p.box((-.3, -.95, -.3), (.74, 1.3, .74), 'plain', b=.06, faces='xXyzZ', tint=.95, taper=(.8, .8), scale=1.5); horn(p, [(.02, -.55, .02), (.42, -.75, .42), (.52, -1.25, .52)], .2, .03, 'bone', 7, 5, tint=.75)
 # ------------------------------------------------------------------ small things
 @piece(ground=0, reach=.7)
 def kp_brazier(p): # a claw that holds coals; coals at y 1.45, r .7
-    p.lathe([(.16, .34), (.34, .26), (.42, .12), (.62, .08), (.62, 0)], 8, 'basalt', b=.03, tint=1.1); p.lathe([(.13, 1.02), (.10, .8), (.17, .62), (.11, .46), (.17, .3)], 8, 'bronze', b=0, soft=50, tint=1.05)
+    p.lathe([(.16, .34), (.34, .26), (.42, .12), (.62, .08), (.62, 0)], 8, 'plain', b=.03, tint=1.1); p.lathe([(.13, 1.02), (.10, .8), (.17, .62), (.11, .46), (.17, .3)], 8, 'bronze', b=0, soft=50, tint=1.05)
     p.lathe([(0, 1.47), (.46, 1.43, 'coals', {'flat': 1.0}), (.56, 1.5, 'iron'), (.60, 1.48, 'iron'), (.56, 1.24, 'iron'), (.34, 1.04, 'iron'), (.12, .96, 'iron')], 12, 'iron', b=0, soft=35, tint=1.15)
     for i in range(5):
         a = i * TAU / 5 + .3; c, s = cos(a), sin(a); horn(p, [(c * .1, .82, s * .1), (c * .44, .93, s * .44), (c * .69, 1.2, s * .69), (c * .70, 1.6, s * .70), (c * .5, 1.88, s * .5)], .105, .015, 'bronze', 7, 9, 5, tint=1.1)
@@ -214,8 +214,10 @@ def dk_bell(p): # the great bell that burst; it hangs in its own frame. x 5, z 3
     def shell(inn):
         Q = [(r - (.13 if inn else 0), y) for r, y in prof]; k = len(Q); T = np.linspace(0, 1, n + 1); G_ = np.zeros((k, n + 1, 3)); U = np.zeros((k, n + 1, 2)); ln = np.r_[0, np.cumsum([math.dist(a, b) for a, b in zip(Q, Q[1:])])]
         for i, (r, y) in enumerate(Q):
-            o = max(0, .115 * (1 - y / 2.9)) if y < 2.9 else 0; w = J[i] * 2.2 if 0 < y < 2.9 else 0; A = mid + w + o + T * (TAU - 2 * o); dy = 0; G_[i] = np.stack([r * np.cos(A), np.full(n + 1, y0 + y), r * np.sin(A)], 1); U[i] = uv('bronze', T * TAU * 1.3 / 5.12, np.full(n + 1, .04 + .92 * abs((ln[i] / .28) % 2 - 1)))
-        N = np.stack([np.gradient(G_, axis=0), np.gradient(G_, axis=1)]); N = unit(np.cross(N[0], N[1])); c = G_ * [1, 0, 1]; N = N * np.sign((N * c).sum(-1).mean()) * (-1 if inn else 1); I = np.arange(k * (n + 1)).reshape(k, n + 1); F = np.concatenate([np.stack([I[:-1, :-1], I[1:, :-1], I[1:, 1:]], -1).reshape(-1, 3), np.stack([I[:-1, :-1], I[1:, 1:], I[:-1, 1:]], -1).reshape(-1, 3)]); p.put('bronze', G_.reshape(-1, 3), N.reshape(-1, 3), U.reshape(-1, 2), BASE * (.55 if inn else 1.12), F); return G_
+            o = max(0, .115 * (1 - y / 2.9)) if y < 2.9 else 0; w = J[i] * 2.2 if 0 < y < 2.9 else 0; A = mid + w + o + T * (TAU - 2 * o); dy = 0; G_[i] = np.stack([r * np.cos(A), np.full(n + 1, y0 + y), r * np.sin(A)], 1)
+        N = np.stack([np.gradient(G_, axis=0), np.gradient(G_, axis=1)]); N = unit(np.cross(N[0], N[1])); c = G_ * [1, 0, 1]; N = N * np.sign((N * c).sum(-1).mean()) * (-1 if inn else 1); I = np.arange(n)
+        for i in range(k - 1): e = min(.96, (ln[i + 1] - ln[i]) / .5); u = T * TAU * 1.4 / 10.24 + .23 * i; p.put('bronze', np.r_[G_[i], G_[i + 1]], np.r_[N[i], N[i + 1]], np.r_[uv('bronze', u, np.full(n + 1, .02)), uv('bronze', u, np.full(n + 1, .02 + e))], BASE * (.5 if inn else 1.05 + .08 * (i % 2)), np.concatenate([np.stack([I, I + 1, I + n + 1], 1), np.stack([I + 1, I + n + 2, I + n + 1], 1)]))
+        return G_
     a, b = shell(False), shell(True)
     for j in (0, n): L = [0] ; P = np.concatenate([a[:, j], b[:, j]]); m = len(prof); I = np.arange(2, m - 1); d = V3(-sin(mid), 0, cos(mid)) * (1 if j else -1); p.put('bronze', P, np.tile(-d, (2 * m, 1)), uv('bronze', np.r_[np.arange(m), np.arange(m)] * .04, np.r_[np.full(m, .3), np.full(m, .36)]), 1.35, np.concatenate([np.stack([I, I + 1, I + m], 1), np.stack([I + 1, I + m + 1, I + m], 1)]))
     P = np.concatenate([a[-1], b[-1]]); I = np.arange(n); p.put('bronze', P, np.tile([0, -1, 0], (2 * n + 2, 1)), uv('bronze', np.r_[I, n, I, n] * .05, np.r_[np.full(n + 1, .3), np.full(n + 1, .4)]), 1.1, np.concatenate([np.stack([I, I + 1, I + n + 1], 1), np.stack([I + 1, I + n + 2, I + n + 1], 1)]))
@@ -227,24 +229,24 @@ def dk_bell(p): # the great bell that burst; it hangs in its own frame. x 5, z 3
     p.tube([(0, y0 + 3.3, 0), (.25, y0 + .7, .3)], .07, 'iron', 6); p.lathe([(0, y0 + .75), (.24, y0 + .6), (.3, y0 + .35), (.18, y0 + .1), (0, y0 + .02)], 9, 'iron', b=0, soft=70, tint=1.1, squash=(1, 1))
     with p.at(0, 5.55): p.box((0, 0, 0), (4.9, .52, .56), 'oak', b=.06, tint=1.05, scale=1.3); [p.box((x, 0, 0), (.24, .62, .66), 'iron', b=.05, tint=1.15) for x in (-1.9, -.55, .55, 1.9)]; [p.sweep([(x, .05, -.42), (x, -.75, -.3), (x * .55, -.98, 0), (x, -.75, .3), (x, .05, .42)], [(-.06, -.06), (.06, -.06), (.06, .06), (-.06, .06)], 'iron', up=(1, 0, 0), tint=1.2) for x in (-.38, .38)]
     for s in (-1, 1):
-        for z in (-1, 1): p.sweep([(s * 2.2, .3, z * 1.28), (s * 2.0, 5.6, z * .16)], [(-.21, -.19), (.21, -.19), (.21, .19), (-.21, .19)], 'oak', up=(0, 0, 1), soft=20, tint=1.0); p.box((s * 2.2, .28, z * 1.25), (.86, .56, .78), 'basalt', b=.08, faces='xXYzZ', tint=1.08, scale=1.5)
+        for z in (-1, 1): p.sweep([(s * 2.2, .3, z * 1.28), (s * 2.0, 5.6, z * .16)], [(-.21, -.19), (.21, -.19), (.21, .19), (-.21, .19)], 'oak', up=(0, 0, 1), soft=20, tint=1.0); p.box((s * 2.2, .28, z * 1.25), (.86, .56, .78), 'plain', b=.08, faces='xXYzZ', tint=1.08, scale=1.5)
         p.box((s * 2.13, 2.3, 0), (.24, .3, 1.7), 'oak', b=.04, grain=2); p.sweep([(s * 2.05, 4.0, 0), (s * .95, 5.4, 0)], [(-.13, -.13), (.13, -.13), (.13, .13), (-.13, .13)], 'oak', up=(0, 0, 1), soft=20)
         horn(p, [(s * 2.3, 5.6, 0), (s * 2.75, 5.75, 0), (s * 2.85, 6.45, 0)], .27, .03, 'bone', 8, 7, 4, tint=.85); 
         if not p.lo: chain(p, (s * 2.1, 4.9, .45), (s * 2.35, 2.6, .8), .05, .42)
 # ------------------------------------------------------------------ a tower out of the lava: r 2.6, 44 to its rim
-@piece(ground=None, reach=2.4)
+@piece(ground=None, reach=2.4, dark=.72)
 def kp_tower(p):
     r, h = 2.6, 44; k = 2.3; n = 12
-    drum(p, 3.5, 2.95, 0, 5.2, 0, TAU, n, 'basalt', k, SOOT); drum(p, 2.95, r, 5.2, 7.4, 0, TAU, n, 'basalt', k); drum(p, r, r * .95, 7.4, 21, 0, TAU, n, 'basalt', k); drum(p, r * .95, r * .92, 21, 38.6, 0, TAU, n, 'basalt', k); ring = lambda y, a, hh=.4, t=1.15: p.lathe([(a - .1, y + hh), (a + .24, y + hh * .7), (a + .24, y + hh * .2), (a - .1, y - .25)], n, 'basalt', b=0, soft=25, tint=t)
+    drum(p, 3.5, 2.95, 0, 5.2, 0, TAU, n, 'basalt', k, SOOT); drum(p, 2.95, r, 5.2, 7.4, 0, TAU, n, 'basalt', k); drum(p, r, r * .95, 7.4, 21, 0, TAU, n, 'basalt', k); drum(p, r * .95, r * .92, 21, 38.6, 0, TAU, n, 'basalt', k); ring = lambda y, a, hh=.4, t=1.15: p.lathe([(a - .1, y + hh), (a + .24, y + hh * .7), (a + .24, y + hh * .2), (a - .1, y - .25)], n, 'plain', b=0, soft=25, tint=t)
     ring(7.3, 2.62, .5); ring(20.4, 2.5); ring(33.6, 2.44)
     drum(p, 2.62, 2.62, 21.0, 22.2, 0, TAU, n, 'frieze', 1.9, 1.15); ring(22.2, 2.5)
     for i in range(4): # four ribs climb up to the head
-        with out(p, i * PI / 2 + PI / 4): p.sweep([(0, 5, 3.05), (0, 9, 2.7), (0, 30, 2.55), (0, 36.5, 2.75), (0, 39.4, 3.35)], [(-.32, -.35), (.32, -.35), (.32, .22), (-.32, .22)], 'basalt', up=(0, 0, 1), cap=False, soft=20, us=.55, tint=1.08)
+        with out(p, i * PI / 2 + PI / 4): p.sweep([(0, 5, 3.05), (0, 9, 2.7), (0, 30, 2.55), (0, 36.5, 2.75), (0, 39.4, 3.35)], [(-.32, -.35), (.32, -.35), (.32, .22), (-.32, .22)], 'plain', up=(0, 0, 1), cap=False, soft=20, us=.55, tint=1.08)
     for t, y, w, hh in ((0, 24.5, 1.5, 5.2), (PI, 24.5, 1.5, 5.2), (PI / 2, 24.5, 1.5, 5.2), (-PI / 2, 24.5, 1.5, 5.2), (0, 11.5, .9, 2.8), (PI / 2, 14.2, .9, 2.8), (PI, 11.8, .9, 2.8), (-PI / 2, 14.6, .9, 2.8)):
         with out(p, t, 2.34 if y > 20 else 2.5, y): niche(p, w, hh, .5, 'lancet' if w > 1 else 'slit', .24)
     drum(p, 2.4, 3.35, 38.6, 40.2, 0, TAU, n, 'trim', 3.2, 1.1); drum(p, 3.35, 3.35, 40.2, 42.6, 0, TAU, n, 'basalt', k * .7); ring(40.1, 3.35, .5); ring(42.4, 3.32, .5, 1.2); p.lathe([(0, 42.7), (3.35, 42.7, 'flag', {'v': 0.})], n, 'flag', b=0)
     for i in range(12):
-        with out(p, i * TAU / 12, 3.2, 42.8): e = 1.35 if i not in (2, 7, 8) else .6; p.box((0, e / 2, 0), (.95, e, .55), 'basalt', b=.08, faces='xXYzZ', scale=1.4, tint=1.06)
+        with out(p, i * TAU / 12, 3.2, 42.8): e = 1.35 if i not in (2, 7, 8) else .6; p.box((0, e / 2, 0), (.95, e, .55), 'plain', b=.08, faces='xXYzZ', scale=1.4, tint=1.06)
     for i in range(6):
         with out(p, i * TAU / 6 + .26, 3.36, 40.9): pic(p, (0, .55, .02), (1, 0, 0), (0, 1, 0), .5, 1.35, 'slit')
     drum(p, 2.35, 2.2, 42.7, 45.6, 0, TAU, 8, 'basalt', 1.6); spire(p, 2.95, 45.3, 11.5, (1.0, 0, .7), 8)
@@ -257,36 +259,51 @@ def kp_tower(p):
 
 # ------------------------------------------------------------------ the keep, its outside. origin: the middle of its floor. Angle 0 = +x = the side of the gate
 KR = 15.2; HOLE = math.asin(2.15 / KR)
-@piece(ground=None, reach=3.2)
+def spoutform(X0):
+    X = both(X0); d = ball(X, (0, .3, .1), (1.02, 1.05, 1.1)); d = smin(d, smax(cap(X, (0, .2, .6), (0, .05, 2.0), .72, .52), -X[..., 1] - .28, .1), .25); d = smin(d, cap(X, (.1, .72, 1.35), (1.05, 1.15, .6), .17, .24), .1); d = smax(d, -cap(X, (.3, .5, 1.62), (.85, .7, 1.05), .15), .05)
+    d = smin(d, smax(cap(X, (0, -.85, .3), (0, -.72, 1.9), .62, .48), X[..., 1] + .72, .08), .12); d = smin(d, cap(X, (.9, .1, .3), (.72, -.75, .7), .3, .26), .2); return smax(d, -cap(X, (0, -.38, -.2), (0, -.42, 2.6), .44, .42), .08)
+def spout(p, y, z): # a beast that lets the lava out: the stream leaves its mouth at y - .5, z + 2.1
+    with p.at(0, y, z):
+        sculpt(p, spoutform, (-1.6, -1.6, -.6), (1.6, 1.7, 2.8), .085, 1500, 'rock', 1.1, C(1.1, 1.06, 1.08), .2); p.skin(lambda a, b: (.40 * (2 * a - 1), -.62 + .12 * (2 * a - 1) ** 2, .1 + 2.0 * b), 3, 4, 'coals', lambda a, b: (.2 + .5 * a, .2 + .6 * b), tint=1.2, flip=True)
+        for s in (-1, 1): horn(p, [(s * .75, 1.0, .3), (s * 1.35, 1.25, .5), (s * 1.55, 1.9, .6)], .24, .02, 'bone', 7, 6, 4, tint=.8); horn(p, [(s * .36, -.08, 1.95), (s * .38, -.3, 2.05), (s * .34, -.55, 2.0)], .1, .01, 'bone', 6, 3)
+@piece(ground=None, reach=3.2, dark=.72)
 def kp_keep(p):
     k = 2.9; n = 40; R = KR; NO, SO = -PI / 2, PI / 2
     drum(p, 17.6, 16.2, -6.6, -1.2, 0, TAU, 30, 'rock', 4, SOOT); drum(p, 16.2, R, -1.2, 0, 0, TAU, 30, 'basalt', k)
     drum(p, R, R, 0, 4.2, NO + HOLE, NO + TAU - HOLE, n, 'basalt', k); drum(p, R, R - .1, 4.2, 22.4, 0, TAU, n, 'basalt', k); drum(p, R - .1, R - .1, 22.4, 27.1, SO + HOLE, SO + TAU - HOLE, n, 'basalt', k); drum(p, R - .1, R - .1, 27.1, 27.6, SO - HOLE, SO + HOLE, 3, 'basalt', k)
     lat = lambda a: PI / 2 - a
-    def band(y, a, h, a0=0, a1=TAU, t=1.14, seg=n): p.lathe([(a - .3, y + h), (a + .3, y + h * .72), (a + .3, y + h * .2), (a - .2, y - h * .4)], seg, 'basalt', b=0, soft=25, tint=t, a0=a0 - (PI if a1 - a0 > 6.28 else 0), a1=a1 - (PI if a1 - a0 > 6.28 else 0))
+    def band(y, a, h, a0=0, a1=TAU, t=1.14, seg=n): p.lathe([(a - .3, y + h), (a + .3, y + h * .72), (a + .3, y + h * .2), (a - .2, y - h * .4)], seg, 'plain', b=0, soft=25, tint=t, a0=a0 - (PI if a1 - a0 > 6.28 else 0), a1=a1 - (PI if a1 - a0 > 6.28 else 0))
     band(4.5, R, .7); band(13.0, R, .6); drum(p, R + .12, R + .12, 21.0, 22.7, SO + HOLE, SO + TAU - HOLE, n, 'frieze', 3.0, 1.12); band(20.7, R, .5)
     # the buttresses: they grow out of the rock, step back twice and end in a horned head
     for i, t in enumerate(math.radians(a) for a in (-27, 27, 60, -60, 118, -118, 152, -152, 180)):
         big = i < 2; w = 2.1 if big else 1.6
         with out(p, t):
             H1, H2, H3 = (8, 16.5, 22.5) if big else (7, 14, 19.5)
-            p.box((0, (H1 - 6.6) / 2, R + 1.45), (w + .5, H1 + 6.6, 3.7), 'basalt', b=.16, faces='xXYZ', scale=k * .8, grain=0); p.box((0, H1 + .2, R + 1.35), (w + .75, .5, 3.9), 'basalt', b=.14, faces='xXyYZ', scale=k * .6, tint=1.15)
-            p.box((0, (H1 + H2) / 2, R + .95), (w, H2 - H1, 2.6), 'basalt', b=.14, faces='xXYZ', scale=k * .8, grain=0); p.box((0, H2 + .15, R + .9), (w + .3, .44, 2.8), 'basalt', b=.12, faces='xXyYZ', scale=k * .6, tint=1.15)
-            p.box((0, (H2 + H3) / 2, R + .45), (w - .35, H3 - H2, 1.5), 'basalt', b=.12, faces='xXYZ', scale=k * .8, grain=0)
-            p.sweep([(0, H2 + .2, R + 2.0), (0, H2 + 1.9, R + 1.45), (0, H2 + 3.6, R + 1.15)], [(-w * .34, -.45), (w * .34, -.45), (w * .24, .35), (-w * .24, .35)], 'basalt', up=(0, 0, 1), scale=[1, .85, .5], soft=20, tint=1.1)
+            for (lo_, hi_, ww, d0, dd) in ((-6.6, H1, w + .5, R - .4, 3.7), (H1, H2, w, R - .35, 2.6), (H2, H3, w - .35, R - .3, 1.5)): # walls in courses like the keep itself, with heavy corner stones
+                rect(p, (-ww / 2, lo_, d0 + dd), (1, 0, 0), (0, 1, 0), ww, hi_ - lo_, 'basalt', (0, 0, 1), step=9, k=1.9, off=.17 * i)
+                for q in (-1, 1): rect(p, (q * ww / 2, lo_, d0 + (dd if q > 0 else 0)), (0, 0, -q), (0, 1, 0), dd, hi_ - lo_, 'basalt', (q, 0, 0), step=9, k=1.9, off=.4 + .17 * i)
+                if not p.lo:
+                    for q in (-1, 1):
+                        y, j = max(lo_, -3) + .5, 0
+                        while y < hi_ - .4: j += 1; e = .85 if j % 2 else .55; p.box((q * (ww / 2 - e / 2 + .07), y, d0 + dd - .24), (e, .84, .64), 'plain', b=0, faces='xyYZ' if q < 0 else 'XyYZ', tint=1.12, off=(.13 * j, .1)); y += 1.75
+            p.box((0, H1 + .2, R + 1.4), (w + .85, .5, 4.05), 'plain', b=.14, faces='xXyYZ', tint=1.15); p.box((0, H2 + .15, R + .9), (w + .4, .44, 2.9), 'plain', b=.12, faces='xXyYZ', tint=1.15); p.box((0, H3 + .1, R + .4), (w, .4, 1.8), 'plain', b=.1, faces='xXyYZ', tint=1.15)
+            p.sweep([(0, H2 + .2, R + 2.0), (0, H2 + 1.9, R + 1.45), (0, H2 + 3.6, R + 1.15)], [(-w * .34, -.45), (w * .34, -.45), (w * .24, .35), (-w * .24, .35)], 'plain', up=(0, 0, 1), scale=[1, .85, .5], soft=20, tint=1.1)
             horn(p, [(0, H1 + .4, R + 2.75), (0, H1 + 1.3, R + 3.3), (0, H1 + 2.9, R + 3.05)], .42, .04, 'bone', 8, 7, 4, tint=.82)
-            pic(p, (0, H1 - 2.2, R + 3.32), (1, 0, 0), (0, 1, 0), w * .82, w * .82, 'panel', tint=1.1)
+            if big: spout(p, 5.2, R + 3.2)
+            else: pic(p, (0, H1 - 2.2, R + 3.34), (1, 0, 0), (0, 1, 0), w * .9, w * .9, 'panel', tint=1.15)
+    for a in (-.315, .315):
+        with out(p, a, R + .18, 20.2): banner(p, 1.7, 6.4)
     # the front: the great rose and three tall windows between the two big buttresses
     with out(p, 0, R - .15): 
         pic(p, (0, 16.9, .32), (1, 0, 0), (0, 1, 0), 6.0, 6.0, 'rose', tint=1.1); q = 12 if p.lo else 28; A = np.linspace(0, TAU, q + 1)[:-1]
-        p.sweep([(3.2 * cos(a), 16.9 + 3.2 * sin(a), .55) for a in A], [(-.32, -.6), (.32, -.6), (.32, .35), (0, .6), (-.32, .35)], 'basalt', up=(0, 0, 1), closed=True, soft=30, tint=1.18, us=.6)
+        p.sweep([(3.2 * cos(a), 16.9 + 3.2 * sin(a), .55) for a in A], [(-.32, -.6), (.32, -.6), (.32, .35), (0, .6), (-.32, .35)], 'plain', up=(0, 0, 1), closed=True, soft=30, tint=1.18, us=.6)
         for a in np.arange(8) * TAU / 8 + PI / 8: horn(p, [(3.3 * cos(a), 16.9 + 3.3 * sin(a), .8), (3.75 * cos(a), 16.9 + 3.75 * sin(a), 1.25), (4.15 * cos(a), 16.9 + 4.15 * sin(a), 1.0)], .24, .03, 'bone', 6, 4, tint=.85)
     for a, w, h in ((-.155, 2.0, 5.6), (0, 2.5, 7.0), (.155, 2.0, 5.6)):
         with out(p, a, R - .06, 5.5): niche(p, w, h, .95, 'lancet', .38)
     with out(p, 0, R): # a balcony under them on three heads of stone
-        p.box((0, 4.95, 1.2), (8.6, .55, 2.6), 'basalt', b=.12, faces='xXyYZ', scale=2, tint=1.14, n=(3, 1, 1)); p.box((0, 4.4, .95), (8.2, .6, 2.1), 'basalt', side='trim', b=0, faces='xXZ', fit=(9, 2), tint=1.1); [corbel(p, x, .8, 1.9, 2.6, 4.2) for x in (-3.4, -1.15, 1.15, 3.4)]
-        for i in range(9): p.box((-3.9 + i * .975, 5.72, 2.25), (.3, 1.0, .3), 'basalt', b=.05, faces='xXzZ', tint=1.0, taper=(.7, .7))
-        p.box((0, 6.32, 2.25), (8.5, .26, .5), 'basalt', b=.07, faces='xXyYzZ', tint=1.18, scale=1.6)
+        p.box((0, 4.95, 1.2), (8.6, .55, 2.6), 'plain', b=.12, faces='xXyYZ', scale=2, tint=1.14, n=(3, 1, 1)); p.box((0, 4.4, .95), (8.2, .6, 2.1), 'plain', side='trim', b=0, faces='xXZ', fit=(9, 2), tint=1.1); [corbel(p, x, .8, 1.9, 2.6, 4.2) for x in (-3.4, -1.15, 1.15, 3.4)]
+        for i in range(9): p.box((-3.9 + i * .975, 5.72, 2.25), (.3, 1.0, .3), 'plain', b=.05, faces='xXzZ', tint=1.0, taper=(.7, .7))
+        p.box((0, 6.32, 2.25), (8.5, .26, .5), 'plain', b=.07, faces='xXyYzZ', tint=1.18, scale=1.6)
     for t in (45, -43, 89.99, 135, -135, 165, -166, -77, -103):
         a = math.radians(t)
         if abs(t) in (77, 103):
@@ -297,8 +314,8 @@ def kp_keep(p):
         with out(p, a, R - .05, 14.3): niche(p, 1.7, 4.9, .75, 'lancet', .32)
     for a, y, w, h in ((NO, 0, 4.0, 4.2), (SO, 23, 4.0, 4.1)): # the two ways in: free 4 wide
         with out(p, a, R - .3, y):
-            for s in (-1, 1): p.box((s * 2.45, h / 2, .5), (.8, h, 1.5), 'basalt', b=.1, faces='xXYZ', scale=1.7, tint=1.08); p.box((s * 2.45, h + .1, .55), (1.0, .4, 1.7), 'basalt', b=.09, faces='xXyYZ', tint=1.18)
-            p.sweep([(-2.5, h + .35, .5), (-1.6, h + 1.25, .5), (0, h + 1.75, .5), (1.6, h + 1.25, .5), (2.5, h + .35, .5)], [(-.42, -.7), (.42, -.7), (.42, .7), (-.42, .7)], 'basalt', up=(0, 0, 1), soft=20, tint=1.14); pic(p, (0, h + .65, .1), (1, 0, 0), (0, 1, 0), 3.9, 1.5, 'panel', fit=(.02, .98, .1, .75)); rect(p, (-2.1, h, .75), (1, 0, 0), (0, 0, -1), 4.2, 1.3, 'dark', (0, -1, 0))
+            for s in (-1, 1): p.box((s * 2.45, h / 2, .5), (.8, h, 1.5), 'plain', b=.1, faces='xXYZ', scale=1.7, tint=1.08); p.box((s * 2.45, h + .1, .55), (1.0, .4, 1.7), 'plain', b=.09, faces='xXyYZ', tint=1.18)
+            p.sweep([(-2.5, h + .35, .5), (-1.6, h + 1.25, .5), (0, h + 1.75, .5), (1.6, h + 1.25, .5), (2.5, h + .35, .5)], [(-.42, -.7), (.42, -.7), (.42, .7), (-.42, .7)], 'plain', up=(0, 0, 1), soft=20, tint=1.14); pic(p, (0, h + .65, .1), (1, 0, 0), (0, 1, 0), 3.9, 1.5, 'panel', fit=(.02, .98, .1, .75)); rect(p, (-2.1, h, .75), (1, 0, 0), (0, 0, -1), 4.2, 1.3, 'dark', (0, -1, 0))
     # the crown. It broke off on the side of the gate, there the last stones of the stair float
     G0, G1 = math.radians(-24), math.radians(13)
     for i in range(36):
@@ -308,20 +325,20 @@ def kp_keep(p):
     p.lathe([(R - .3, 27.9), (R + 1.85, 27.9, 'flag', {'v': .1}), (R + 1.95, 27.6), (R + 1.95, 26.8), (R + 1.7, 26.35), (R - .2, 26.35)], n, 'basalt', b=0, soft=25, tint=1.1, a0=PI / 2 - (SO - HOLE - .02), a1=PI / 2 - (SO - TAU + HOLE + .02)) if False else None
     for a0, a1 in ((SO + HOLE + .03, SO + TAU - HOLE - .03),): L = [(R - .3, 27.9), (R + 1.95, 27.9, 'flag', {'v': .1}), (R + 1.95, 26.75, 'basalt', {'v': .1}), (R + 1.7, 26.4, 'basalt'), (R - .2, 26.4, 'basalt')]; p.lathe(L, n, 'basalt', b=0, soft=25, tint=1.12, a0=PI / 2 - a1, a1=PI / 2 - a0)
     p.lathe([(R - .3, 28.6), (R + 1.4, 28.6, 'flag', {'v': .1}), (R + 1.4, 27.6, 'basalt', {'v': .1})], 5, 'basalt', b=0, a0=-HOLE * 1.6, a1=HOLE * 1.6, tint=1.1)
-    a0, a1 = G1, G0 + TAU; drum(p, R + 1.75, R + 1.75, 27.9, 30.6, a0, a1, 36, 'basalt', k * .62, 1.02); drum(p, R + 1.1, R + 1.1, 27.9, 30.6, a0, a1, 36, 'basalt', k * .62, .5); L = [(R + .8, 30.9), (R + 1.95, 30.9, 'flag', {'v': .1}), (R + 1.95, 30.55, 'basalt', {'v': .1}), (R + 1.7, 30.35, 'basalt')]; p.lathe(L, 36, 'basalt', b=0, soft=25, tint=1.18, a0=PI / 2 - a1, a1=PI / 2 - a0)
+    a0, a1 = G1, G0 + TAU; drum(p, R + 1.75, R + 1.75, 27.9, 30.6, a0, a1, 36, 'basalt', k * .62, 1.02); drum(p, R + .85, R + .85, 27.9, 30.9, a0, a1, 36, 'basalt', k * .62, .95, inn=True); L = [(R + .8, 30.9), (R + 1.95, 30.9, 'flag', {'v': .1}), (R + 1.95, 30.55, 'basalt', {'v': .1}), (R + 1.7, 30.35, 'basalt')]; p.lathe(L, 36, 'basalt', b=0, soft=25, tint=1.18, a0=PI / 2 - a1, a1=PI / 2 - a0)
     for a in (a0, a1): # the broken ends, in steps
         s = 1 if a == a0 else -1
         for j, (hh, dd) in enumerate(((2.0, .03), (1.1, .075), (.5, .115))):
-            with out(p, a - s * dd, R + 1.42, 27.9): p.box((0, hh / 2, 0), (.85, hh, .72), 'basalt', b=.12, faces='xXYzZ', scale=1.7, tint=1.05)
+            with out(p, a - s * dd, R + 1.42, 27.9): p.box((0, hh / 2, 0), (.85, hh, .72), 'plain', b=.12, faces='xXYzZ', scale=1.7, tint=1.05)
     for i in range(40):
         t = (i + .5) * TAU / 40; u = (t - a0) % TAU
-        if u > a1 - a0 - .05 or u < .05: continue
+        if u > a1 - a0 - .05 or u < .05 or abs(math.remainder(t - PI / 4, PI / 2)) < .24: continue   # the corners of the throne court lie over the wall there: nothing may stand in them
         w = abs(math.remainder(t - PI, TAU)); e = .95 + (1.0 if w < 1.0 else 0); e *= .5 if i in (5, 6, 15, 31) else 1
-        with out(p, t, R + 1.42, 30.85): p.box((0, e / 2, 0), (1.45, e, .75), 'basalt', b=.1, faces='xXYzZ', scale=1.7, tint=1.08)
+        with out(p, t, R + 1.42, 30.85): p.box((0, e / 2, 0), (1.45, e, .75), 'plain', b=.1, faces='xXYzZ', scale=1.7, tint=1.08)
     # behind the throne: the two horns you know it by from afar, and three chimneys that glow
     for s in (-1, 1):
-        t = PI + s * .80; P = lambda a, r, y: (cos(t + s * a) * r, y, sin(t + s * a) * r); horn(p, [P(0, R - .3, 26), P(.04, R + 2.1, 30), P(.14, R + 5.0, 35), P(.16, R + 4.8, 41), P(.02, R + 1.0, 46.5)], 2.0, .1, 'bone', 12, 20, 9, tint=C(.62, .56, .60), up=(0, 1, .2))
-        with out(p, t + s * .0, R + .4, 27.5): p.lathe([(1.5, 3.2), (2.5, 2.4), (2.5, .8), (1.7, -.6)], 10, 'bronze', b=0, soft=30, tint=1.05)
+        t = PI + s * .52; P = lambda a, r, y: (cos(t + s * a) * r, y, sin(t + s * a) * r); horn(p, [P(.02, R + 1.35, 27.6), P(.05, R + 1.9, 30.5), P(.20, R + 4.6, 34.5), P(.27, R + 5.2, 40), P(.12, R + 1.6, 46.0)], 1.5, .08, 'bone', 12, 22, 11, tint=C(.66, .60, .64), up=(0, 1, .2))
+        with out(p, t + s * .03, R + 1.6, 27.7): p.lathe([(1.45, 3.0), (1.75, 2.6), (1.8, 1.8), (1.65, 1.4), (1.9, .6), (1.9, 0)], 10, 'bronze', b=0, soft=30, tint=.95)
     for t, hh, r in ((PI, 9.5, 1.25), (PI + .27, 6.6, 1.0), (PI - .27, 7.8, 1.0)):
         with out(p, t, R + .3, 27.8): drum(p, r, r * .8, 0, hh, 0, TAU, 8, 'basalt', 1.9); p.lathe([(r * .55, hh + .45, 'dark'), (r * .95, hh + .5), (r * 1.12, hh + .3), (r * 1.12, hh - .1), (r * .8, hh - .5)], 8, 'basalt', b=0, soft=25, tint=1.12); p.lathe([(0, hh + .3), (r * .8, hh + .3, 'coals', {'flat': r * 1.6})], 8, 'coals', b=0); pic(p, (0, hh * .62, r * .88), (1, 0, 0), (0, 1, 0), .7, 1.9, 'slit')
     # columns of basalt at its foot: the castle grew out of the rock
