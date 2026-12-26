@@ -210,7 +210,7 @@ export function createPieces(S, { seed = 7, light = 1 } = {}) {
   const on = {}, none = { list: [], on, whole: true }; const drops = dropsOf(low ? 420 : 760), pools = poolsOf(low ? 150 : 260), shards = shardsOf(low ? 44 : 90), all = [pools, drops, shards], BIG = low ? 22 : 34; for (const f of all) { f.m.uniforms.lum.value = light; scene.add(f.o); }
   const X = form ? shapeOfPieces(form) : null, G = X ? X.pieces.length : 0, torn = { value: new Float32Array(8) }, frame = X && new Frame(X.bones * G), mat = X && skinOf(B.body, torn, 60 / X.tall), mesh = X && new T.SkinnedMesh(X.G, mat);
   if (X) { mesh.bindMode = T.DetachedBindMode; mesh.bind(frame, new T.Matrix4()); mesh.frustumCulled = false; mesh.boundingSphere = new T.Sphere(new T.Vector3(), 1e3); mesh.matrixAutoUpdate = false; mesh.receiveShadow = true; mesh.castShadow = B.body.mesh.castShadow; mesh.name = 'combat-pieces'; mesh.userData.always = true; frame.boneMatrices.fill(0); scene.add(mesh); } // drawn from the first picture on, as nothing: so its program is ready before the first bite
-  const list = X ? X.pieces.map(p => ({ id: p.id, kind: p.kind, at: V(), size: 1, held: false, loose: false, down: false, gone: false, p, seam: V(), out: V(), far: V(), hull: [], c: V(), body: null, k: 1, eat: V(), mass: 1 })) : [];
+  const list = X ? X.pieces.map(p => ({ id: p.id, kind: p.kind, at: V(), size: 1, held: false, loose: false, down: false, gone: !p.tris /* a stand-in body may have no tail */, p, seam: V(), out: V(), far: V(), hull: [], c: V(), body: null, k: 1, eat: V(), mass: 1 })) : [];
   let cutAt = null, bodies = [], tick = null, now = S.t || 0, extra = []; const wounds = [], a = V(), b = V(), c = V(), d = V(), n = V(), q = new T.Quaternion(), m1 = new T.Matrix4(), m2 = new T.Matrix4(), M0 = new T.Matrix4(), I0 = new T.Matrix4(), hidden = [], under = V(), way = V();
   const ground = (x, z) => { const y = S.ground(x, z); return Number.isFinite(y) ? y : S.foe.p.y; }, rnd = (lo, hi) => lo + (hi - lo) * R();
   const slope = (x, z, out) => { const h = ground(x, z), w = .4 * u; out.set(clamp((h - ground(x + w, z)) / w, -1, 1), 1, clamp((h - ground(x, z + w)) / w, -1, 1)).normalize(); return h; };
@@ -244,7 +244,7 @@ export function createPieces(S, { seed = 7, light = 1 } = {}) {
     list.forEach((L, g) => { const s = sum[g]; L.c.copy(s[0]).divideScalar(s[1] || 1).lerp(a.copy(s[2]).add(s[3]).multiplyScalar(.5), .5); L.at.copy(L.c); L.size = max(.2, s[3].distanceTo(s[2])); b.copy(s[3]).sub(s[2]); L.mass = max(.02, b.x * b.y * b.z / u ** 3); L.hull = [...new Set(best[g].map(t => t[1]))]; skinned(near[g][1], L.seam, L.p.seam); skinned(near[g][1], L.out, L.p.out, true); if (!L.p.wound) L.seam.lerp(L.c, .1); L.far.copy(L.hull.reduce((p, x) => x.distanceTo(L.seam) > p.distanceTo(L.seam) ? x : p, L.c)); L.r = L.p.r * M0.getMaxScaleOnAxis(); });
     for (const o of [B.body.mesh]) { hidden.push([o, o.layers.mask]); o.layers.mask = 0; }
     B.root.traverse(o => { if (o.isMesh && o !== B.body.mesh && o.visible) { let at = list[0], far = 1e9; o.getWorldPosition(a); for (const L of list) for (const h of L.hull) { const l = h.distanceTo(a); if (l < far) { far = l; at = L; } } const w = new T.Mesh(o.geometry, o.material); w.matrixAutoUpdate = false; w.castShadow = o.castShadow; w.name = 'combat-pieces'; w.userData.always = true; scene.add(w); extra.push({ w, m: o.matrixWorld.clone(), L: at }); hidden.push([o, o.layers.mask]); o.layers.mask = 0; } }); // a bell that hangs on it goes along with the piece it hangs on
-    bodies = [bodyOf(list, null)]; pose(); return P;
+    bodies = [bodyOf(list.filter(L => !L.gone), null)]; pose(); return P;
   }
   // Some pieces that are together. was: the body they were in until now (its place, turn and speed go along)
   function bodyOf(l, was) {
@@ -254,7 +254,7 @@ export function createPieces(S, { seed = 7, light = 1 } = {}) {
   const place = (O, p, out) => out.copy(p).sub(O.c).applyQuaternion(O.q).add(O.x); // a point of the frozen giant, where it is now
   function seamNow(L, w, p, dir) { if (!L.body) { if (p) p.copy(L.seam); return; } if (w?.of) { place(L.body, w.of.seam, p); dir?.copy(w.of.out).multiplyScalar(w.of === L ? 1 : -1).applyQuaternion(L.body.q); } else { place(L.body, L.seam, p); dir?.copy(L.out).applyQuaternion(L.body.q); } if (L.k < 1) p.lerp(L.eat, 1 - L.k); return p; }
   function tear(L, o = {}) {
-    L = get(L); if (!L || L.gone) return L; cut(); const O = L.body, g = L.p.cut, half = L.p.kind === 'front' || L.p.kind === 'back'; if (torn.value[g] && O.l.length === 1 || half && torn.value[g]) { if (o.v) { O.v.copy(o.v); O.live = true; O.still = 0; O.stuck = false; } return L; }
+    L = get(L); if (!L || L.gone) return L; cut();  const O = L.body, g = L.p.cut, half = L.p.kind === 'front' || L.p.kind === 'back'; if (torn.value[g] && O.l.length === 1 || half && torn.value[g]) { if (o.v) { O.v.copy(o.v); O.live = true; O.still = 0; O.stuck = false; } return L; }
     torn.value[g] = 1; const kin = new Set([L]), other = half ? list.find(q => q !== L && q.p.cut === g && q.p.kind !== L.p.kind) : list[L.p.on]; let more = true; while (more) { more = false; for (const q of O.l) if (!kin.has(q) && q !== other && q.id < list.length - 2 && !torn.value[q.p.cut] && kin.has(list[q.p.on])) { kin.add(q); more = true; } }
     const mine = O.l.filter(q => kin.has(q)), rest = O.l.filter(q => !kin.has(q)), t = o.at ?? now; if (!rest.length) return L; const N = bodyOf(mine, O), Z = bodyOf(rest, O); bodies.splice(bodies.indexOf(O), 1, N, Z); N.live = Z.live = true; if (O.hold) { (O.hold.L && kin.has(O.hold.L) ? N : Z).hold = O.hold; }
     seamNow(L, null, a, n); const p = a.clone(), dir = n.clone(), share = N.m / (N.m + Z.m); // it is torn off with a jerk: the rest feels it
@@ -279,18 +279,18 @@ export function createPieces(S, { seed = 7, light = 1 } = {}) {
     O.still = touch && !O.hold && O.v.lengthSq() < .12 * u && w2 < .45 ? O.still + h : max(0, O.still - h * 2); if (O.still > .35) { O.stuck = true; O.v.set(0, 0, 0); O.w.set(0, 0, 0); }
   } const b4 = new T.Quaternion();
   function pose() { // every piece where its body is: the frozen bones, moved
-    const F = frame.boneMatrices, n = X.bones; for (const L of list) { const O = L.body; L.down = !!O.stuck; L.held = !!O.hold; if (L.gone) { F.fill(0, L.id * n * 16, (L.id + 1) * n * 16); L.at.copy(L.eat); continue; } place(O, L.c, L.at); m1.makeRotationFromQuaternion(O.q); a.copy(O.c).applyQuaternion(O.q); m1.setPosition(O.x.x - a.x, O.x.y - a.y, O.x.z - a.z);
+    const F = frame.boneMatrices, n = X.bones; for (const L of list) { const O = L.body; L.down = !!O?.stuck; L.held = !!O?.hold; if (L.gone) { F.fill(0, L.id * n * 16, (L.id + 1) * n * 16); L.at.copy(L.eat); continue; } place(O, L.c, L.at); m1.makeRotationFromQuaternion(O.q); a.copy(O.c).applyQuaternion(O.q); m1.setPosition(O.x.x - a.x, O.x.y - a.y, O.x.z - a.z);
       if (L.k < 1) { m2.makeScale(L.k, L.k, L.k); m2.setPosition(L.eat.x * (1 - L.k), L.eat.y * (1 - L.k), L.eat.z * (1 - L.k)); m1.premultiply(m2); L.at.lerp(L.eat, 1 - L.k); } L.m = (L.m || new T.Matrix4()).copy(m1); m1.premultiply(I0).multiply(M0); for (let j = 0; j < n; j++) { m2.fromArray(cutAt, j * 16).premultiply(m1); m2.toArray(F, (L.id * n + j) * 16); } }
     for (const x of extra) { x.w.visible = !x.L.gone; if (x.L.m) { x.w.matrix.copy(x.L.m).multiply(x.m); x.w.matrixWorldNeedsUpdate = true; } } frame.fresh = true;
   }
 
   const P = { list, on, cut, find, tear, get whole() { return !cutAt; }, get mesh() { return mesh; }, seed,
-    where(L, out = V()) { L = get(L); cut(); return seamNow(L, null, out); }, end(L, out = V()) { L = get(L); cut(); return place(L.body, L.far, out); },
+    where(L, out = V()) { L = get(L); cut(); return seamNow(L, null, out); }, end(L, out = V()) { L = get(L); cut(); return L.body ? place(L.body, L.far, out) : out.copy(L.far); },
     // which way it is torn off: out of the piece, towards the body it hung on
-    way(L, out = V()) { L = get(L); cut(); return out.copy(L.out).applyQuaternion(L.body.q); },
+    way(L, out = V()) { L = get(L); cut(); return L.body ? out.copy(L.out).applyQuaternion(L.body.q) : out.copy(L.out); },
     hold(L, point, quat = null) { L = get(L); if (!L || L.gone) return; cut(); const O = L.body, H = O.hold ||= { p: V() }; H.L = L; H.p.copy(point); H.q = quat ? (H.q || new T.Quaternion()).copy(quat) : null; H.fresh = true; }, // quat: how it is turned since the giant was whole
     slump(v) { cut(); for (const O of bodies) if (!O.live) { O.live = true; if (v) O.v.add(v); } },
-    swallow(L, point, k) { L = get(L); if (!L) return; cut(); L.k = clamp(1 - k, .001, 1); L.eat.copy(point); L.gone = k >= 1; },
+    swallow(L, point, k) { L = get(L); if (!L?.p.tris) return; cut(); L.k = clamp(1 - k, .001, 1); L.eat.copy(point); L.gone = k >= 1; },
     burst(p, dir, k = 1) { const w = c.copy(dir || V(0, 1, 0)).normalize().clone(), at = p.clone(); spray(at, w, k, now); splinters(at, w, k * .8, now); },
     drip(p, k = 1) { P.wet = P.wet || []; P.wet.push(p.x, p.y, p.z, k); },
     show(yes = true) { mesh && (mesh.visible = yes); for (const x of extra) x.w.visible = yes; for (const f of all) f.o.visible = yes; },
@@ -303,4 +303,19 @@ export function createPieces(S, { seed = 7, light = 1 } = {}) {
     dispose() { for (const [o, m] of hidden) o.layers.mask = m; hidden.length = 0; for (const f of all) f.dispose(); for (const x of extra) x.w.removeFromParent(); mesh?.removeFromParent(); mat?.dispose(); frame?.dispose(); },
   };
   return P;
+}
+
+// ------------------------------------------------------------------ only the cut, for a film that moves the pieces itself (finale_57.js, in the shape of its own cut())
+//   const G = cutLord(body, k)   body: of beasts.js, as it stands now · G.mesh to the scene, hide the giant yourself · G.parts[name] = { o, at, joint, out, r }, in the world: front back head tail armL armR legL legR (a wing is an arm; no hands and feet apart)
+//   G.put(name, matrix)          where it goes from where it stood, in the world; null: gone. A seam shows its flesh as soon as its two sides are not in one place · G.U: wet and glow are there, but do nothing here
+export function cutLord(body, k = 1) {
+  const X = shapeOfPieces(body.form), n = X.bones, M0 = body.mesh.matrixWorld.clone(), I0 = M0.clone().invert(), was = Float32Array.from(body.frame.boneMatrices.subarray(0, n * 16)), torn = { value: new Float32Array(8) }, frame = new Frame(n * X.pieces.length), mat = skinOf(body, torn, 60 / X.tall), mesh = new T.SkinnedMesh(X.G, mat);
+  mesh.bindMode = T.DetachedBindMode; mesh.bind(frame, new T.Matrix4()); mesh.frustumCulled = false; mesh.boundingSphere = new T.Sphere(new T.Vector3(), 1e3); mesh.matrixAutoUpdate = false; mesh.matrix.copy(M0); mesh.receiveShadow = true; mesh.castShadow = body.mesh.castShadow; mesh.name = 'spell-pieces'; mesh.userData.first = mesh.userData.always = true;
+  const skin = (i, p, one, out) => { let x = 0, y = 0, z = 0; for (let q = 0; q < 4; q++) { const w = X.W[i * 4 + q], m = X.J[i * 4 + q] * 16; if (w) { x += w * (was[m] * p[0] + was[m + 4] * p[1] + was[m + 8] * p[2] + was[m + 12] * one); y += w * (was[m + 1] * p[0] + was[m + 5] * p[1] + was[m + 9] * p[2] + was[m + 13] * one); z += w * (was[m + 2] * p[0] + was[m + 6] * p[1] + was[m + 10] * p[2] + was[m + 14] * one); } } out.set(x, y, z); return one ? out.applyMatrix4(M0) : out.transformDirection(M0); };
+  const def = splitOf(body.form.id, body.form.bones), side = b => /^[a-z]r\d/.test(b) ? 'R' : 'L', name = X.pieces.map((p, i) => p.kind === 'wing' || p.kind === 'arm' || p.kind === 'leg' ? (p.kind === 'leg' ? 'leg' : 'arm') + side(def.cut[i][1]) : p.kind), parts = {}, a = V(), far = X.pieces.map(() => [1e9, 0]), mid = X.pieces.map(() => [V(), 0]), wide = X.pieces.map(() => 0);
+  for (let i = 0; i < X.piece.length; i++) { const g = X.piece[i], r = X.pieces[g].seam, l = hypot(X.P[i * 3] - r[0], X.P[i * 3 + 1] - r[1], X.P[i * 3 + 2] - r[2]); if (l < far[g][0]) far[g] = [l, i]; mid[g][0].add(skin(i, X.P.slice(i * 3, i * 3 + 3), 1, a)); mid[g][1]++; } mid.forEach(q => q[0].divideScalar(q[1] || 1)); for (let i = 0; i < X.piece.length; i++) wide[X.piece[i]] += skin(i, X.P.slice(i * 3, i * 3 + 3), 1, a).distanceTo(mid[X.piece[i]][0]);
+  X.pieces.forEach((p, g) => { if (!p.tris) return; const old = parts[name[g]]; if (old) { old.all.push(g); return; } parts[name[g]] = { o: g, all: [g], at: mid[g][0], joint: skin(far[g][1], p.seam, 1, V()), out: skin(far[g][1], p.out, 0, V()), r: wide[g] / (mid[g][1] || 1) }; }); // two legs or tails on one side go together
+  const now = X.pieces.map(() => new T.Matrix4()), none = new T.Matrix4().makeScale(0, 0, 0), m1 = new T.Matrix4(), m2 = new T.Matrix4(), F = frame.boneMatrices, same = (x, y) => { for (let i = 0; i < 16; i++) if (abs(x.elements[i] - y.elements[i]) > 1e-4) return false; return true; };
+  const put = (id, M) => { const G = parts[id]; if (!G) return; for (const g of G.all) { now[g].copy(M || none); if (!M) F.fill(0, g * n * 16, (g + 1) * n * 16); else { m1.copy(I0).multiply(M).multiply(M0); for (let j = 0; j < n; j++) { m2.fromArray(was, j * 16).premultiply(m1); m2.toArray(F, (g * n + j) * 16); } } } X.pieces.forEach((p, g) => { if (p.cut === g) torn.value[g] = same(now[g], now[p.on]) ? 0 : 1; }); frame.fresh = true; };
+  for (const id in parts) put(id, new T.Matrix4()); return { mesh, parts, U: { wet: { value: 0 }, glow: { value: .5 }, k: { value: k } }, triangles: X.G.index.count / 3, put, dispose() { mesh.removeFromParent(); mat.dispose(); frame.dispose(); } };
 }
