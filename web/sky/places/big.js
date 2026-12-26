@@ -63,6 +63,7 @@ const drowned = (C, x, z, y) => { if (C.bay?.(x, z)) return true; for (const w o
 // a floor at about y where you can stand: not in something, not in water, level enough, and not in the den of a giant
 export function safe(C, x, z, y, most = 3) {
   const f = floorAt(C, x, z, y + most); if (!(f > y - most) || f <= (C.sea?.(z) ?? -1e9)) return null; if (inside(C, x, z, f) || drowned(C, x, z, f)) return null;
+  for (const s of C.ridges || []) if (x > s.x0 && x < s.x1 && z > s.z0 && z < s.z1 && s.sd(x, z) < .6) return null; // nobody wakes up on top of a ridge
   for (const [a, b] of [[.7, 0], [-.7, 0], [0, .7], [0, -.7]]) if (!(abs(floorAt(C, x + a, z + b, f + .6) - f) < .8)) return null;
   for (const g of C.guards || []) if (g.giant && abs(g.y - f) < 6 && hypot(g.x - x, g.z - z) < (g.r || 8)) return null; return f;
 }

@@ -8,14 +8,15 @@ import { createRally } from '../../web/sky/echo/beach/rally.js';
 import { lying, swimming } from '../../web/sky/echo/beach/play.js';
 import { fresh } from '../../web/sky/echo/dances.js';
 import { DEN } from '../../web/sky/places/skerry.js';
+import { WAYS } from '../../web/sky/places/skerry_plan.js';
 const C = makeCourse(), land = C.solids.find(s => s.kind === 'land');
 
-test('the way from the wharf to the beach is short, flat and on the ground', () => {
+test('the last bit of the salt way onto the beach is short, flat and on the ground', () => {
   let l = 0; for (let i = 1; i < WAY.length; i++) { const [a, b] = [WAY[i - 1], WAY[i]], n = 12; l += Math.hypot(b[0] - a[0], b[1] - a[1]); for (let k = 0; k <= n; k++) { const x = a[0] + (b[0] - a[0]) * k / n, z = a[1] + (b[1] - a[1]) * k / n; assert.ok(land.sd(x, z) < -1, `${x} ${z}`); assert.ok(Math.abs(C.ground(x, z)) < .35, `${x} ${z} ${C.ground(x, z)}`); } }
-  assert.ok(l < 48, `${l} metres`); assert.ok(Math.hypot(WAY[0][0] - C.start.x, WAY[0][1] - C.start.z) < 3, 'it begins where you arrive');
+  assert.ok(l < 48, `${l} metres`); assert.ok(WAYS.salt.some(([x, z]) => Math.hypot(WAY[0][0] - x, WAY[0][1] - z) < 3), 'it begins on the way from the wharf');
 });
 test('it lies far from the shore of the giant, and the area has a name in both languages', () => {
-  for (const x of [BOX.x0, BOX.x1]) for (const z of [BOX.z0, BOX.z1]) assert.ok(Math.hypot(x - DEN.x, z - DEN.z) > 60); assert.equal(C.areaAt(-60, 55).key, 'sk_beach'); assert.equal(C.areaAt(0, 40).key, 'sk_wharf');
+  for (const x of [BOX.x0, BOX.x1]) for (const z of [BOX.z0, BOX.z1]) assert.ok(Math.hypot(x - DEN.x, z - DEN.z) > 60); assert.equal(C.areaAt(-60, 55).key, 'sk_beach'); assert.equal(C.areaAt(C.start.x, C.start.z).key, 'sk_wharf');
   for (const [k, v] of Object.entries(BEACH_TEXTS)) assert.ok(v.length === 2 && v[0] && /[\u4e00-\u9fff]/.test(v[1]), k); assert.deepEqual(BEACH_TEXTS['area.sk_beach'], ['Coral Beach', '珊瑚海滩']);
 });
 test('from the sand into the sea: softly down, never a step, deep enough to swim, and there is ground as far as you may go', () => {
