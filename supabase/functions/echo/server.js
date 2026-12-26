@@ -2,7 +2,7 @@
 // index.ts puts this behind a web address; tests/echo/server.test.mjs runs it on a Postgres of its own.
 import { createCore, ALL_REFUSALS } from './rules/core.js';
 import { makeDb } from './db.js';
-import './rules/tales.js'; // core.js asks for it when it is needed; named here so that it always goes along
+import './rules/tale_foes.js'; import './rules/tales.js'; // core.js asks for it when it is needed; named here so that it always goes along
 
 export const MAX_BODY = 24000; // entire request, including the token and any combat recording
 const dice = () => crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296;

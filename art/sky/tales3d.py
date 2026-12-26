@@ -95,6 +95,9 @@ def one(src, who):
     V, F, U, tex = read(f'{src}/{who}.glb'); Q = np.stack([V[:, 0] / K, (.48 - V[:, 1]) / K, V[:, 2] / K], 1); small = np.asarray(tex.resize((512, 512), Image.BOX), float); ix = np.clip((U * 512).astype(int), 0, 511); col = small[ix[:, 1], ix[:, 0]]; J = {k: A(*v) for k, v in JOINT[who].items()}
     for b in list(J):
         if b.endswith('l') and b[:-1] + 'r' not in J: J[b[:-1] + 'r'] = J[b] * [-1, 1, 1]; JOINT[who][b[:-1] + 'r'] = tuple(J[b[:-1] + 'r'])
+    if who == 'juno': # thinner legs under the apron, so they stay under it when she runs
+        h = np.array([colorsys.rgb_to_hsv(*c) for c in col / 255]); y = Q[:, 1]; k = .34 * step(330, 360, y) * step(566, 536, y) * ((h[:, 0] * 360 < 32) & (h[:, 1] > .5) & (h[:, 2] < .42)); ax = {q: [np.interp(y, [J[b + q][1] for b in ('th', 'sh', 'ft')], [J[b + q][i] for b in ('th', 'sh', 'ft')]) for i in (0, 2)] for q in 'lr'}
+        l = np.abs(Q[:, 0] - ax['l'][0]) < np.abs(Q[:, 0] - ax['r'][0]); cx, cz = np.where(l, ax['l'][0], ax['r'][0]), np.where(l, ax['l'][1], ax['r'][1]); k *= np.abs(Q[:, 0] - cx) < 48; Q[:, 0] += (cx - Q[:, 0]) * k; Q[:, 2] += (cz - Q[:, 2]) * k
     W, skin, hair = bones(who, Q, F, col); made = np.where(skin, .6, np.where(hair, .8, 1.))
     # a lid over each eye and a mouth that opens: small pieces a hair's breadth before the face
     front = [i for i, f in enumerate(F) if Q[f, 1].mean() < 130 and Q[f, 1].mean() > 40 and Q[f, 2].mean() > J['head'][2]]; T = F[front]; a, b, c = Q[T[:, 0]], Q[T[:, 1]], Q[T[:, 2]]

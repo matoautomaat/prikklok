@@ -308,7 +308,7 @@ export const FILES = {
   'tales_eira.pack': 'd9466390b635fl',
   'tales_eira.webp': '60f2c6be89398o',
   'tales_eira_s.webp': '04433c73c11apw',
-  'tales_juno.pack': 'f05f60eed52z79',
+  'tales_juno.pack': 'fa1d25b6ae2zpq',
   'tales_juno.webp': 'decb9086041y46',
   'tales_juno_s.webp': 'df2662cc7evcu',
   'tales_neris.pack': 'fe50a6966e3bde',

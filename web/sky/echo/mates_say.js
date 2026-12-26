@@ -61,7 +61,7 @@ const drawn = o => ({ kind: o.kind, x: o.x, y: o.y, z: o.z, yaw: o.yaw, range: o
 // In a message `s` goes: d [what, anim, since]; f [{ n, k, b, h, e, v, z }, ...]: which fight, its kind, b [since, [[id, species, stage, level, 1 giant or boss, 2 its Echo, 4 leads], ...]],
 // h [[t, life, shield, marks, whom]], e [[t, who, x, y, z, yaw, lift, life, marks]], v what happened, z [t, how it ended]. Life is a share of 100, t the clock of the places.
 export function createTeller() {
-  let clock = () => 0, gear = [], mates = [], doing = ['', '', 0], fresh = false, N = 0, A = null, seen = -1, act = null, old = null, wild = null; const cues = new Map(), foes = [], rows = [], hero = [], ev = [], end = [], held = [], last = [];
+  let clock = () => 0, gear = [], mates = [], guest = '', doing = ['', '', 0], fresh = false, N = 0, A = null, seen = -1, act = null, old = null, wild = null; const cues = new Map(), foes = [], rows = [], hero = [], ev = [], end = [], held = [], last = [];
   const share = (v, m) => (v > 0 ? Math.max(1, Math.round(100 * Math.min(1, v / (m || 1)))) : 0), note = (type, who, o) => { ev.push(packEvent(type, clock(), who, o)); if (ev.length > 60) ev.shift(); };
   function begin(F, kind, group = '') { if (A) finish('away'); A = { F, n: ++N, kind, group: word(group), at: clock(), told: -1e9, sent: -1e9, said: false }; foes.length = rows.length = hero.length = ev.length = held.length = last.length = 0; cues.clear(); act = null; old = null; wild = {}; if (kind !== 'air') join(F); }
   function join(F) { for (const e of F.enemies) if (!e.dummy || A.kind === 'yard') if (!foes.includes(e) && foes.length < FOES) { foes.push(e); A.told = -1e9; } }
@@ -99,7 +99,7 @@ export function createTeller() {
   let gap = 0, sent = null;
   return {
     get fighting() { return !!A; },
-    wear(s) { gear = packGear(s?.hero); mates = packMates(s); }, doing(what, anim) { what = word(what); anim = word(anim); if (what === doing[0] && anim === doing[1]) return; doing = [what, anim, Math.round(clock())]; fresh = true; },
+    wear(s) { gear = packGear(s?.hero); mates = packMates(s); guest = word(s?.tales?.guest?.id); }, doing(what, anim) { what = word(what); anim = word(anim); if (what === doing[0] && anim === doing[1]) return; doing = [what, anim, Math.round(clock())]; fresh = true; },
     watch(tale, fell = false) {
       const F = tale?.F || null, kind = KINDS.includes(tale?.kind) ? tale.kind : 'wild'; if (A && (A.F !== F || A.kind !== 'air' && !tale.on)) { if (F === A.F && F.frame !== seen) { seen = F.frame; events(F); } if (F === A.F) sample(); finish(F === A.F && ENDS.includes({ escape: 'away' }[F.result] || F.result) ? { escape: 'away' }[F.result] || F.result : fell ? 'fall' : 'away'); }
       if (!F || F.result && tale.on && !A) return; if (!A) { if (tale.on) { begin(F, kind, tale.group); seen = -1; } else if (F.hero.action && F.hero.action !== act) { begin(F, 'air'); seen = -1; } else return; }
@@ -107,7 +107,7 @@ export function createTeller() {
     },
     // for together.js
     start(f) { clock = f; ev.length = rows.length = hero.length = end.length = held.length = last.length = 0; old = null; wild = {}; gap = -1e9; fresh = true; doing[2] = 0; if (A) { A.at = 0; A.told = A.sent = -1e9; A.said = false; } }, renew() { if (A) A.told = -1e9; },
-    get dress() { return JSON.stringify([gear, mates]); }, hi: () => ({ e: gear, m: mates, d: doing }),
+    get dress() { return JSON.stringify([gear, mates, guest]); }, hi: () => ({ e: gear, m: mates, d: doing, ...(guest ? { u: guest } : {}) }), // u: the princess who walks with you (guest.js)
     tick(period) { if (!A) return; const t = clock(); if (t - gap >= (period > 1000 ? 480 : 230)) { gap = t; sample(); } },
     get waits() { return fresh || end.length > 0 || !!A && (hero.length + rows.length + ev.length > 0 || clock() - Math.max(A.told, A.sent) > 1500); },
     show() { // what goes along with this message; sent() when it is really gone
@@ -176,7 +176,7 @@ export const RIDE = 'ride.';
 export const rides = P => { const m = P.mates?.[0]; return !!rideOf(m) && P.tale && P.track ? doingOf(P).what === RIDE + m.species : false; };
 
 // ------------------------------------------------------------ for together.js: what came in with a greeting or with the steps
-export function meet(P, m) { const was = JSON.stringify([P.gear, P.mates]); P.tale ||= createTale(); P.gear = cleanGear(m.e); P.mates = cleanMates(m.m); const d = cleanDoing(m.d); if (d) does(P, d); else P.doing ||= { what: '', anim: '', since: 0 }; return JSON.stringify([P.gear, P.mates]) !== was; } // true: something else on, or somebody else along
+export function meet(P, m) { const was = JSON.stringify([P.gear, P.mates, P.guest || '']); P.tale ||= createTale(); P.gear = cleanGear(m.e); P.mates = cleanMates(m.m); P.guest = word(m.u); const d = cleanDoing(m.d); if (d) does(P, d); else P.doing ||= { what: '', anim: '', since: 0 }; return JSON.stringify([P.gear, P.mates, P.guest]) !== was; } // true: something else on, or somebody else along
 export function hear(P, m, now, period) { if (m.d !== undefined) { const d = cleanDoing(m.d); if (d) does(P, d); } if (!Array.isArray(m.f)) return;
   P.room = Math.min(12, (P.room ?? 12) + (now - (P.spoke ?? now)) / 120); P.spoke = now; if (P.room < 1) return; P.room--; for (const f of m.f.slice(0, 4)) P.tale?.hear(f, now, period); // a phone that shouts is not heard; a line that stood still may bring a few at once
 }

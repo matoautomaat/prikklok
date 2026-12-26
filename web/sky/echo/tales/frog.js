@@ -1,9 +1,10 @@
 // WOLKENTUIN: by the warm pool of Ember Hill. A cold pot, a chopping board, and a frog with an opinion about both. ../rules/tales.js
 import * as THREE from '../../../vendor/three-0.188.0/three-wok.min.js';
+import { createPath } from './path.js';
 import { maker, spot, box, pole, ball, turned, lights, rock, hex, blend, O, PI } from './shapes.js';
 const { sin, cos, max } = Math;
 export function build({ row, U, ground, solid, B }) {
-  const pot = row.steps[0].holes[1].at, y = ground(...pot), S = spot(pot, 0, y), m = maker(), iron = '#4d5058', wood = '#a9774a'; // +z: where you come from
+  const way = row.steps[0], path = createPath({ step: way, look: 'lily', U, ground, solid, B }), pot = row.steps[1].holes[1].at, y = ground(...pot), S = spot(pot, 0, y), m = maker(), iron = '#4d5058', wood = '#a9774a'; // +z: where you come from
   for (let i = 0; i < 9; i++) { const a = i / 9 * PI * 2; rock(m, ground, pot[0] + sin(a) * .62, pot[1] + cos(a) * .62, .2, i + 1, { moss: 0 }); } for (let i = 0; i < 4; i++) pole(m, S, '#6e4a30', [sin(i * 1.6) * .45, .05, cos(i * 1.6) * .45], [-sin(i * 1.6) * .4, .14, -cos(i * 1.6) * .4], .06);
   turned(m, S, iron, [[0, .2], [.3, .22], [.46, .4], [.48, .7], [.52, .74], [.46, .74], [.42, .5], [0, .5]], [0, 0, 0], 1, 20);
   // the board on its log, the knives in a row, spices on a string: only a cook does it like this
@@ -21,7 +22,7 @@ export function build({ row, U, ground, solid, B }) {
   const things = [o1, o2, o3].map((q, i) => B.mesh(q, { name: 'food ' + i })), L = lights(B, U, 6); let soup = 0, jump = 0, T0 = 0; solid({ x: pot[0], z: pot[1], r: .55, y: y + .74, h: .9 }); { const q = S.at(1.75, 0, -.55); solid({ x: q[0], z: q[2], r: .4, y: y + .68, h: .8 }); }
   const home = S.at(.1, 0, -.95), guest = row.far?.[0], spare = S.at(1.5, 0, .85);
   return {
-    group: B.G, kinds: ['juno'], speaker: 'juno', things: { place: things }, gone: true, spare, voice: () => ({ x: frog.position.x, y: frog.position.y + .55, z: frog.position.z }), keep: { soup(k) { soup = k; } }, holeY: () => y + .7,
+    group: B.G, way, path, kinds: ['juno'], speaker: 'juno', things: { place: things }, gone: true, spare, voice: () => ({ x: frog.position.x, y: frog.position.y + .55, z: frog.position.z }), keep: { soup(k) { soup = k; } }, holeY: () => y + .7,
     cast(F, A, stage) { const w = A.juno, on = stage === 'done'; w.show(on); frog.visible = !on; if (on) { w.set(home[0], ground(home[0], home[2]), home[2], 0); w.mood('happy'); } },
     async end(F, A, { nap, fx, gone, sound }) { jump = .001; sound('jump', { vol: .6 }, ...pot); await nap(.75); if (gone()) return; frog.visible = false; jump = 0; fx?.burst?.('puff', pot[0], y + 1, pot[1]); sound('splash', { vol: .7 }, ...pot); await nap(.35); if (gone()) return; const w = A.juno; w.show(true); w.set(home[0], ground(home[0], home[2]), home[2], 0); w.mood('happy'); fx?.burst?.('sparkle', home[0], y + 1.2, home[2]); w.play('cheer', { once: true }); await nap(.8); },
     update(T, dt, { d, me, done, A }) {

@@ -1,10 +1,11 @@
 // WOLKENTUIN: a grotto on the west side of Ebbstone Coast. Somebody without a voice keeps here what people lose: spoons, lamps, combs, one shoe. ../rules/tales.js
 import * as THREE from '../../../vendor/three-0.188.0/three-wok.min.js';
+import { createPath } from './path.js';
 import { maker, spot, box, pole, ball, turned, lights, rock, stone, hex, blend, sheet, fan, fanInk, ease, O, PI } from './shapes.js';
 const { sin, cos, atan2 } = Math;
 const spoon = (m, S, c, [x, y, z], s = 1) => { pole(m, S, c, [x, y, z], [x, y + .3 * s, z], .018 * s, .012 * s, 6); ball(m, S, c, [x, y - .07 * s, z], [.075 * s, .11 * s, .03 * s], { n: 9 }); return m; };
 export function build({ row, U, ground, solid, B }) {
-  const [cx, cz] = row.at, y = ground(cx, cz), S = spot(row.at, PI / 2, y), m = maker(), R = 6.7, s0 = row.steps[0], s1 = row.steps[1]; // +z of S is east, where it opens
+  const [cx, cz] = row.at, y = ground(cx, cz), S = spot(row.at, PI / 2, y), m = maker(), R = 6.7, way = row.steps[0], s0 = row.steps[1], s1 = row.steps[2], path = createPath({ step: way, look: 'rock', U, ground, solid, B }); // +z of S is east, where it opens
   const lit = hex('#cdc4c4'), sh = hex('#918a9c'), weed = hex('#5f9a86'), wood = '#b79a78', silver = '#dfe6ee', brass = '#e6bd5a';
   // the rock over it: a shell of stone, open to the sea
   { const k = 1; m.add(sheet(48, 16, (u, v, V) => { const a = PI * .5 + (u - .5) * PI * 1.22 + PI, e = v * PI * .5, n = .5 * sin(a * 5 + v * 4) * sin(v * 7 + a * 2) + .25 * sin(a * 11 - v * 9), r = (R + (.4 * sin(e * 2)) * n) * k, q = Math.pow(cos(e), .8) * (1 - .1 * v); V.set(cx + sin(a) * r * q + .5 * v, y - .5 + (4.7 + .3 * n * cos(e)) * k * sin(e) + .3, cz + cos(a) * r * q); }), (x, h, z, r) => { const t = .5 + .3 * sin(r.y * 9 + r.x * 2.3 + sin(r.z * 3)) + .25 * sin(r.z * 7.1 + r.y * 3) * sin(r.x * 6.3); return blend(blend(sh, lit, t), weed, (.9 - (r.y - y)) * .7); });
@@ -24,13 +25,13 @@ export function build({ row, U, ground, solid, B }) {
   const things = [T0, T1, T2].map((g, i) => B.mesh(g, { name: 'lost ' + i })), L = lights(B, U, 12); let shelf = 0;
   for (let i = 0; i < 11; i++) { const a = -PI / 2 + (i / 10 - .5) * PI * 1.18, r = R + .3; solid({ x: cx + sin(a) * r, z: cz + cos(a) * r, r: .95, y: y + 3, h: 4 }); } for (const x of [-2.35, 2.35]) { const q = bar.at(x, 0, 0); solid({ x: q[0], z: q[2], r: .14, y: y + 2.4, h: 2.6 }); }
   return {
-    group: B.G, kinds: ['neris'], speaker: 'neris', things: { place: things }, holeY: () => y + .76, time: { shelf: 1.6 }, keep: { shelf(k) { shelf = k; } },
-    cast(F_, A) { const w = A.neris; w.show(true); w.set(cx - 2.2, ground(cx - 2.2, cz + .6), cz + .6, PI / 2); w.mood('happy'); },
+    group: B.G, way, path, kinds: ['neris'], speaker: 'neris', voice: () => ({ x: cx + 3, y: y + 1.4, z: cz }), things: { place: things }, holeY: () => y + .76, time: { shelf: 1.6 }, keep: { shelf(k) { shelf = k; } },
+    cast(F_, A, stage) { const w = A.neris; w.show(stage !== 0); w.set(cx - 2.2, ground(cx - 2.2, cz + .6), cz + .6, PI / 2); w.mood('happy'); },
     update(T, dt, { d, bump, i, done, ending, A, me }) {
       if (d > 45) return; bells.forEach((o, k) => { o.rotation.z = .05 * sin(T * 1.3 + k) + (bump[k] ?? 0) * .5 * sin(T * 22); o.rotation.y = .3 * sin(T * .7 + k * 2); });
       const n = U.night.value, on = .3 + .7 * ease(shelf); [-.95, .1, 1.05].forEach((x, k) => { const q = F.at(x, 1.97, -.1); L.set(k, { x: q[0], y: q[1], z: q[2], s: .55, c: '#ffd98a', kind: 0, a: on * (.5 + .4 * n) }); }); L.set(3, { x: cx - .5, y: y + .04, z: cz, s: 4.2, c: '#ffcf86', kind: 2, a: .22 * on * (.4 + .6 * n) });
       P.forEach((q, k) => L.set(4 + k, { x: q[0], y: y + 1.35, z: q[1] + .35, s: .5, c: ['#ffd98a', '#e8f2ff', '#ffb090', '#a8efe4'][k], kind: 0, a: (bump[k] ?? 0) * .9 }));
-      for (let k = 0; k < 4; k++) { const u = (T * .16 + k / 4) % 1; L.set(8 + k, { x: cx - 2.2 + sin(k * 2.4 + T * .5) * .7, y: y + 1.2 + u * 1.4, z: cz + .6 + cos(k * 2.4 + T * .5) * .7, s: .16, c: '#bff5ea', kind: 0, a: ending || done && i > 1 && d < 7 ? sin(u * PI) * .7 : 0 }); }
+      for (let k = 0; k < 4; k++) { const u = (T * .16 + k / 4) % 1; L.set(8 + k, { x: cx - 2.2 + sin(k * 2.4 + T * .5) * .7, y: y + 1.2 + u * 1.4, z: cz + .6 + cos(k * 2.4 + T * .5) * .7, s: .16, c: '#bff5ea', kind: 0, a: ending || done && d < 7 ? sin(u * PI) * .7 : 0 }); }
     },
     async end(F_, A, { nap, sound }) { A.neris.play('touched', { once: true }); for (const k of s1.tune) { sound('note', { n: s1.spots[k].note, on: 'fl', vol: .7 }, cx, cz); await nap(.32); } },
     dispose: B.dispose,

@@ -92,10 +92,10 @@ async function folk_({ w, look = w.look, kinds = KINDS, pack }) {
     // 2 it goes there like on a spring
     if (P.fresh) { k.set(g); v.fill(0); P.fresh = false; }
     const n = min(4, Math.ceil(dt / 0.02)), h = dt / n; for (let j = 0; j < n; j++) for (let i = 0; i < NG; i++) { const q = FIRM[i] * (i >= G.R || i < 3 ? P.quick : 1) * (L.heavy || 1); v[i] += ((g[i] - k[i]) * q - v[i] * 1.8 * sqrt(q)) * h; k[i] += v[i] * h; }
-    P.co = cos(P.yaw + k[G.spin]); P.si = sin(P.yaw + k[G.spin]); const sit = clamp(k[G.sit], 0, 1), st = 1 - sit, s = P.size, sp = hypot(P.vx, P.vz), legs = !L.floats, run = min(1, sp / 1.2) * st, big = k[G.big];
+    P.co = cos(P.yaw + k[G.spin]); P.si = sin(P.yaw + k[G.spin]); const sit = clamp(k[G.sit], 0, 1), st = 1 - sit, s = P.size, sp = hypot(P.vx, P.vz), legs = !L.floats, run = P.aloft ? 0 : min(1, sp / 1.2) * st, big = k[G.big];
     const fwd = (P.vx * P.si + P.vz * P.co), side = (P.vx * P.co - P.vz * P.si), gait = legs ? run : 0; // how fast ahead and to the side, seen from itself
     // 3 the feet
-    let za = 0, zb = 0, la = 0, lb = 0; const FT = P.FT; if (legs) { feet(P, dt); for (let i = 0; i < 2; i++) { const q = P.F[i], dx = (q.x - P.x) / s, dz = (q.z - P.z) / s; FT[i][0] = dx * P.co - dz * P.si; FT[i][2] = dx * P.si + dz * P.co; FT[i][1] = (q.y - P.y) / s; } za = FT[0][2]; zb = FT[1][2]; la = P.F[0].t >= 0 ? sin(PI * P.F[0].t) : 0; lb = P.F[1].t >= 0 ? sin(PI * P.F[1].t) : 0; }
+    let za = 0, zb = 0, la = 0, lb = 0; const FT = P.FT; if (legs && P.aloft) for (let i = 0; i < 2; i++) { const q = P.F[i], b = FT[i]; b[0] = (i ? -1 : 1) * 0.075; b[1] = 0.03 + i * 0.05 + sin(P.life * 1.3 + i * 1.9) * 0.02; b[2] = -0.10 - i * 0.07 + sin(P.life * 1.1 + i * 2.4) * 0.05; q.x = P.x; q.y = P.y; q.z = P.z; q.yaw = P.yaw; q.t = -1; } /* under an umbrella (tales/figure.js): they hang */ else if (legs) { feet(P, dt); for (let i = 0; i < 2; i++) { const q = P.F[i], dx = (q.x - P.x) / s, dz = (q.z - P.z) / s; FT[i][0] = dx * P.co - dz * P.si; FT[i][2] = dx * P.si + dz * P.co; FT[i][1] = (q.y - P.y) / s; } za = FT[0][2]; zb = FT[1][2]; la = P.F[0].t >= 0 ? sin(PI * P.F[0].t) : 0; lb = P.F[1].t >= 0 ? sin(PI * P.F[1].t) : 0; }
     // 4 hips, back, head
     P.beat += (max(la, lb) - P.beat) * min(1, dt * 14); const br = sin(P.life * 1.9) * 0.012 * (L.breath ?? 1), sway = (la - lb) * 0.018 * gait, hip = X[0], stepz = (za - zb) * 0.5; let hy = K.hip * st + (P.seat / s + 0.088) * sit + k[G.up] * K.up + (P.beat - 0.6) * 0.028 * gait * K.leg;
     hip[0] = k[G.side] * K.up - sway; hip[2] = k[G.fz] * K.up;

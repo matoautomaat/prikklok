@@ -25,7 +25,9 @@ const ROLES = [
 const LIKES = { playful: [3, 1, 1], brave: [2.6, 2, 0], proud: [1.4, 2.6, 1], calm: [0, 2.2, 2.4], shy: [0, 1.6, 3] }; // which temper likes which place
 const CRUMBS = 72, STEP = 0.75, LOST = 17, NEAR = 11; // the way you went: how many places, how far apart; so far away is lost; so far it smells a find
 
-export function createPack({ W, C, w, beasts, me, say = null }) {
+// person: a princess who walks with you (guest.js) follows the same way, on your other side, and does not do what only animals do
+const PERSON = { r: .3, h: 1.62, walk: 1.5, run: 8.6 }, HER = { key: 'mate', ahead: .15, more: .04, side: 1.35, every: [8, 14] };
+export function createPack({ W, C, w, beasts, me, say = null, person = false }) {
   const nav = createNav(C), R = dice(77), tell = voice(W, say), seen = sight(w), charm = charms(w, nav), cid = charm.join(), pack = [], gone = [];
   // the way you went: a ring of places where your feet were
   const cx = new Float64Array(CRUMBS), cy = new Float64Array(CRUMBS), cz = new Float64Array(CRUMBS); let cn = 0; // cn: how many ever, so the newest is cn - 1
@@ -47,6 +49,7 @@ export function createPack({ W, C, w, beasts, me, say = null }) {
   }
   // everybody gets the place that suits its temper best, and no place twice
   function cast() {
+    if (person) { for (const o of pack) { o.role = HER; o.side = 1; } return; }
     let best = -1, how = null; const n = pack.length, like = (o, r) => (LIKES[o.c.temper] || LIKES.calm)[r];
     for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) for (let c = 0; c < 3; c++) {
       if (a === b || b === c || a === c) continue; const s = (n > 0 ? like(pack[0], a) : 0) + (n > 1 ? like(pack[1], b) : 0) + (n > 2 ? like(pack[2], c) : 0); if (s > best) { best = s; how = [a, b, c]; }
@@ -54,7 +57,7 @@ export function createPack({ W, C, w, beasts, me, say = null }) {
     pack.forEach((o, i) => { o.role = ROLES[how[i]]; o.side = how[i] === 1 ? -1 : how[i] === 0 ? 1 : 1; });
   }
   function figure(o, x, y, z, yaw) {
-    const c = o.c, B = beasts.make(c.species, c.stage || 0, { hue: c.hue || 'plain' }); if (!B) return false; const f = bodyOf(c.species, c.stage || 0); f.r = B.r || f.r; f.h = B.h || f.h;
+    const c = o.c, B = beasts.make(c.species, c.stage || 0, { hue: c.hue || 'plain' }); if (!B) return false; const f = person ? { ...PERSON } : bodyOf(c.species, c.stage || 0); f.r = B.r || f.r; f.h = B.h || f.h;
     f.run = Math.max(f.run, 8.6); // it can always keep up with you
     o.B = B; o.b = nav.join({ ...f, tag: 'pack', x, y, z, yaw }); o.b.o = o; nav.put(o.b, x, y, z, yaw); o.shown = -1; o.pose = ''; o.mood = ''; o.taken = false; drop(o); w.scene?.add(B.root); if (B.root) B.root.visible = false; return true;
   }
@@ -63,7 +66,7 @@ export function createPack({ W, C, w, beasts, me, say = null }) {
     const c = o.c, g = nav.born, h = nav.hand?.get(o.id); let ok = false;
     if (g && !g.used && g.species === c.species && c.from !== 'camp') { ok = figure(o, g.x, g.y, g.z, g.yaw); if (ok) { g.used = true; o.fade = 1; plan(o, 'turn', me.x, 0, me.z, 0.8); plan(o, 'do', 'happy', 0); hello = Math.max(hello, 1.2); } }
     else if (h && T - (h.t ?? T) < 3 && Math.hypot(h.x - me.x, h.z - me.z) < LOST) { ok = figure(o, h.x, h.y, h.z, h.yaw); if (ok) { o.fade = 1; plan(o, 'do', 'happy', 0); } }
-    else { const f = bodyOf(c.species, c.stage || 0), P = spot(f.r, null); if (!P) { o.wait = 0.4; return; } ok = figure(o, P.x, P.y, P.z, Math.atan2(me.x - P.x, me.z - P.z)); if (ok) { o.fade = 0; w.fx?.burst('glow', P.x, P.y + 0.4, P.z, { scale: 0.7 }); } }
+    else { const f = person ? PERSON : bodyOf(c.species, c.stage || 0), P = spot(f.r, null); if (!P) { o.wait = 0.4; return; } ok = figure(o, P.x, P.y, P.z, Math.atan2(me.x - P.x, me.z - P.z)); if (ok) { o.fade = 0; w.fx?.burst('glow', P.x, P.y + 0.4, P.z, { scale: 0.7 }); } }
     nav.hand?.delete(o.id); if (!ok) { o.wait = 1; return; } o.want = 1; feel(o, 'happy'); o.think = 0;
   }
   function free(o) { if (!o.B) return; nav.leave(o.b); w.scene?.remove(o.B.root); beasts.free(o.B); o.B = o.b = null; }
@@ -135,7 +138,7 @@ export function createPack({ W, C, w, beasts, me, say = null }) {
   }
   // while you sing or fight: a step back when it is too close to what happens, and then it sits and looks
   function watch(o) {
-    const q = nav.song, b = o.b, x = q ? q.x : me.x, z = q ? q.z : me.z; const good = q?.good || ((px, pz) => Math.hypot(px - x, pz - z) > 2.65); /* a fight says itself where it is out of the way: beside you, out of the picture */ if (q && !good(b.x, b.z)) for (let i = 0; i < 10; i++) { const P = nav.find(me.x, me.y, me.z, b.r, 1, 2.6, R, b, 3); if (P && good(P.x, P.z)) { if (o.pose) plan(o, 'turn', P.x, 0, P.z, 0.2); plan(o, 'go', P.x, b.walk * 1.8, P.z); break; } }
+    const q = nav.song, b = o.b, x = q ? q.x : me.x, z = q ? q.z : me.z; const good = q?.good || ((px, pz) => Math.hypot(px - x, pz - z) > (person ? 3.7 : 2.65)); /* a fight says itself where it is out of the way: beside you, out of the picture */ if (q && !good(b.x, b.z)) for (let i = 0; i < 10; i++) { const P = nav.find(me.x, me.y, me.z, b.r, person ? 3.7 : 1, person ? 6 : 2.6, R, b, 3); if (P && good(P.x, P.z)) { if (o.pose) plan(o, 'turn', P.x, 0, P.z, 0.2); plan(o, 'go', P.x, b.walk * 1.8, P.z); break; } }
     if (o.pose && !o.q.length) return; plan(o, 'turn', x, 0, z, 0.7); plan(o, 'do', 'sit', 2);
   }
   // two of them meet and say hello
@@ -145,7 +148,7 @@ export function createPack({ W, C, w, beasts, me, say = null }) {
   }
   // something lies hidden near here: one of them stops, sniffs, and shows where
   function smell() {
-    const L = nav.finds; if (!L) return; let best = null, m = NEAR; for (let i = 0; i < L.length; i++) { const q = L[i]; if (q.gone) continue; const f = q.f, d = Math.hypot(f.x - me.x, f.z - me.z); if (d < m && d > 3.2 && Math.abs(f.y - me.y) < 5 && T - (told.get(f.id) ?? -99) > 45) { m = d; best = q; } }
+    const L = nav.finds; if (!L || person) return; let best = null, m = NEAR; for (let i = 0; i < L.length; i++) { const q = L[i]; if (q.gone) continue; const f = q.f, d = Math.hypot(f.x - me.x, f.z - me.z); if (d < m && d > 3.2 && Math.abs(f.y - me.y) < 5 && T - (told.get(f.id) ?? -99) > 45) { m = d; best = q; } }
     if (!best) return; let who = null, k = 9; for (const o of pack) { if (!o.B || o.mode || o.puff || o.lost > 0.3 || dist(o) > 6) continue; const s = Math.hypot(o.b.x - best.f.x, o.b.z - best.f.z) - (o.role === ROLES[0] ? 2 : 0); if (s < k + 9 && (!who || s < k)) { k = s; who = o; } }
     if (!who) return; told.set(best.f.id, T); const o = who, f = best.f, b = o.b, go = Math.max(1.6, Math.min(m - 1.3, 5)); let ok = false; quit(o); o.mode = 'point'; o.mt = 11; o.find = best; feel(o, 'keen'); plan(o, 'do', 'look', 0.7); sound(o, 'notice', 0.8);
     for (let i = 0; i < 3 && !ok; i++) { const l = go * (1 - i * 0.28), x = me.x + (f.x - me.x) / m * l, z = me.z + (f.z - me.z) / m * l; if (nav.free(x, me.y + 0.3, z, b.r, b) && nav.straight(b, x, z, 9)) { plan(o, 'go', x, b.walk * 2, z); ok = true; } }
@@ -163,7 +166,7 @@ export function createPack({ W, C, w, beasts, me, say = null }) {
     if (v > 0.8) face = wrap(face + wrap(Math.atan2(me.vx, me.vz) - face) * Math.min(1, dt * 3.2));
     const grounded = crumb(); if (!quiet) {
       if ((nose -= dt) <= 0) { nose = 0.7; if (grounded && speed < 7.5) smell(); }
-      if (still > 3 && (talk -= dt) <= 0) { talk = 13 + R() * 12; chat(); }
+      if (!person && still > 3 && (talk -= dt) <= 0) { talk = 13 + R() * 12; chat(); }
       if (hello > 0 && (hello -= dt) <= 0) all('happy');
     }
     const e = w.camera?.matrixWorld?.elements;
@@ -181,7 +184,7 @@ export function createPack({ W, C, w, beasts, me, say = null }) {
           if (go) { if (!idle(o) && (d > 5.5 || still <= 0 && o.lazy)) { drop(o); o.lazy = false; } if (idle(o) && !b.J.on) { habit(o, d); if (idle(o)) { follow(o, grounded); if (o.mood !== 'happy' && o.way !== 'none') feel(o, 'happy'); } } }
           else { if (b.going && idle(o)) nav.stop(b); o.lazy = true; if (o.way === 'none') { o.way = ''; o.lost = 0; } if (still > 1) rest(o, d); } }
       }
-      if (b.wing) { b.up = o.pose ? 0 : (d > 3 || speed > 2 ? 1.15 : 0.55) * (o.fly ||= BY_ID[o.c.species].rig === 'flyer' ? 1 : 0.4); if (!grounded && !quiet && me.y > b.base + 0.5) b.base += (me.y - 0.4 - b.base) * Math.min(1, dt * 1.6); } // who flies stays beside you in the air
+      if (b.wing) { b.up = o.pose ? 0 : (d > 3 || speed > 2 ? 1.15 : 0.55) * (o.fly ||= BY_ID[o.c.species]?.rig === 'flyer' ? 1 : 0.4); if (!grounded && !quiet && me.y > b.base + 0.5) b.base += (me.y - 0.4 - b.base) * Math.min(1, dt * 1.6); } // who flies stays beside you in the air
       live(nav, o, dt, me); nav.move(b, dt, me); if (b.landed) w.fx?.burst('puff', b.x, b.y + 0.05, b.z, { n: 3, scale: 0.5 });
       // close to the camera it becomes thin, so it never hides anything
       if (e) { const l = Math.hypot(b.x - e[12], b.y + b.h * 0.5 - e[13], b.z - e[14]); const q = tight ? Math.hypot(me.x - e[12], me.z - e[14]) || 1 : 1, u = tight ? ((b.x - e[12]) * (me.x - e[12]) + (b.z - e[14]) * (me.z - e[14])) / q : 0, off = tight && u > 0 && u < q - 0.2 ? Math.abs((b.x - e[12]) * (me.z - e[14]) - (b.z - e[14]) * (me.x - e[12])) / q : 9; o.shy += (Math.max(clamp(((tight ? 1 : 2.1) + b.r - l) / 0.9), clamp((b.r + 0.6 - off) / 0.4) * 0.8) - o.shy) * Math.min(1, dt * 8); if (o.shy < 0.01) o.shy = 0; }
@@ -199,7 +202,7 @@ export function createPack({ W, C, w, beasts, me, say = null }) {
       for (const o of pack) { o.shh = 0; if (!o.taken) continue; const p = o.B.root.position; o.taken = false; o.b.off = false; const yaw = o.B.root.rotation?.y ?? o.b.yaw; nav.put(o.b, p.x, p.y, p.z, yaw); o.shown = -1; o.fade = o.want = 1; o.pose = ''; o.mood = ''; feel(o, 'happy'); o.px = p.x; o.py = p.y; o.pz = p.z; } // back on its own feet
     },
     aside() { for (const o of pack) if (o.B && !o.taken && !o.puff) { quit(o); o.puff = 1; } }, // a fight begins: they go away in light and are back beside you when it is over (puff waits for calm(false))
-    ride(id) { const o = pack.find(q => q.id === id) || (id ? null : pack.find(q => q.ridden)); if (!o?.B || id && (quiet || o.taken || o.puff)) return false; if (id) { quit(o); nav.stop(o.b); o.ridden = o.taken = o.b.off = true; o.fade = o.want = 1; o.B.fade?.(1); o.B.root.visible = true; o.B.lookAt(null); return true; } o.ridden = o.taken = o.b.off = false; const p = o.B.root.position; nav.put(o.b, p.x, p.y, p.z, o.B.root.rotation.y); o.shown = -1; o.pose = o.mood = ''; o.px = p.x; o.py = p.y; o.pz = p.z; o.next = 3; return true; }, // it carries you (ride.js), or no more: then it walks on from there
+    ride(id) { const o = pack.find(q => q.id === id) || (id ? null : pack.find(q => q.ridden)); if (!o?.B || id && (quiet || o.taken || o.puff && !person)) return false; if (id) { o.puff = 0; o.B.glow?.(1); quit(o); nav.stop(o.b); o.ridden = o.taken = o.b.off = true; o.fade = o.want = 1; o.B.fade?.(1); o.B.root.visible = true; o.B.lookAt(null); return true; } o.ridden = o.taken = o.b.off = false; const p = o.B.root.position; nav.put(o.b, p.x, p.y, p.z, o.B.root.rotation.y); o.shown = -1; o.pose = o.mood = ''; o.px = p.x; o.py = p.y; o.pz = p.z; o.next = 3; return true; }, // it carries you (ride.js), or no more: then it walks on from there
     at(id) { const o = pack.find(q => q.id === id); return o?.B || null; }, has: id => pack.some(o => o.id === id), get list() { return pack; }, nav, set tight(v) { tight = v; }, // tight: you are indoors
     dispose() { for (const o of pack) free(o); for (const o of gone) free(o); pack.length = gone.length = 0; charm.dispose(); },
   };

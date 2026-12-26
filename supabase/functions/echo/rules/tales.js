@@ -5,18 +5,23 @@
 //   far    [[x, z], ...]     other places of the same tale                who     [name, name] (nobody hears a name before the page is there)
 //   title, text              the page, [en, zh]                            clue    [en, zh]: one line somebody of that land says, as long as you have not found her
 //   steps  in order, each as a step of a home (habitat.js: turn, repeat, place, light, route) + { say: [en, zh] | null when it is done, label, keeps, by }
-//   later  [[en, zh], ...]   what she says when you come by again
+//          route + { tops: how high each stone is, tide: true (the low ones go under now and then), clock: s from the first to the last }
+//          fight: who stands there is in tale_foes.js; the service saw them fall
+//   lift   { r, h }: so far round the middle the corner stands so high     later  [[en, zh], ...]   what she says when you come by again
 import { check, nearStep } from './habitat.js';
+import { HOMES, allFell } from './tale_foes.js';
 
 export const TALES = [
   {
     id: 'braid', land: 'castle', at: [0, 0], r: 0, told: 'cs.done', who: ['The princess', '公主'], title: ['The Long Braid', '长长的辫子'], steps: [], // she was there first: the castle keeps her (echo/castle.js)
-    text: ['A tower without stairs, and a princess who let down her braid. You climbed up. She climbed down by herself.', '没有楼梯的高塔，公主放下了长辫。你爬了上去，她自己走了下来。'], later: [],
+    text: ['A tower without stairs, and a princess who let down her braid. You climbed up. She climbed down by herself.', '没有楼梯的高塔，公主放下了长辫。你爬了上去，她自己走了下来。'], later: [['Stairs! I still count them. A hundred and four.', '楼梯！我到现在还会数，一共一百零四级。'], ['My braid is shorter now. My neck says thank you.', '辫子剪短了些，脖子可要谢谢我。']],
   },
   {
     id: 'apple', land: 'bellwater', at: [52, 36], r: 11, who: ['Sable', '乌苓'], title: ['Seven Small Beds', '七张小床'],
     clue: ['Somebody buys bread for seven, behind the hill of the maples. I never saw the seven.', '枫林那座小山后头有人总买七份面包，可我从没见过那七个人。'],
     steps: [
+      { kind: 'repeat', spots: [{ at: [42.6, 31.4], note: 0 }, { at: [43.4, 27.4], note: 2 }, { at: [46.4, 24.6], note: 4 }, { at: [50, 24.8], note: 7 }], tune: [1, 3, 0, 2, 1], r: 1.7, keeps: 'lamps', label: ['Touch the lamp', '点一下灯'], say: ['Something moved in the brambles by the cottage.', '小屋旁的荆棘丛里，有什么动了一下。'] },
+      { kind: 'fight', keeps: 'thorns', say: ['The brambles let go of the door.', '荆棘松开了门。'] },
       { kind: 'place', things: [{ at: [49.96, 34.75] }], holes: [{ at: [47.9, 32.4], takes: 0 }], r: 1.9, keeps: 'apple', label: ['Take the apple', '拿走苹果'], put: ['Throw it away', '扔掉'], say: ['One bite is gone. She still has it in her throat.', '苹果缺了一口，那一口还卡在她喉咙里。'] },
       { kind: 'light', spots: [{ at: [52, 36.5] }], r: 2, keeps: 'awake', label: ['Bump the bed', '碰一下床'], say: null },
     ],
@@ -28,6 +33,7 @@ export const TALES = [
     id: 'sea', land: 'skerry', at: [-57, 18], r: 13, who: ['Neris', '海璃'], title: ['Spoons and Lamps', '勺子和灯'],
     clue: ['My spoons are gone again. Every full moon one. And always the shiny one.', '我的勺子又不见了。每到满月丢一把，还专挑亮的。'],
     steps: [
+      { kind: 'route', order: true, tide: true, tops: [1.45, 0.6, 0.6, 1.5, 0.6, 0.6, 1.5], points: [[-43.4, 27.2], [-45.5, 26], [-46.9, 23.9], [-45.6, 21.8], [-47.6, 20.3], [-46.4, 18], [-48.6, 16.7]], r: 0.95, keeps: 'tide', ask: ['(The sea breathes in and out here. Somebody hums between two waves.)', '（这里的海一呼一吸。两道浪之间，有人在轻轻哼唱。）'], say: ['A young woman looks out of the grotto. She opens her mouth, but no sound comes.', '石洞里探出一位年轻女子。她张了张嘴，却没有声音。'] },
       { kind: 'place', any: true, things: [{ at: [-49.4, 21.4] }, { at: [-51.6, 13.2] }, { at: [-52.6, 24.6] }], holes: [{ at: [-58.6, 14.9], takes: 0 }, { at: [-59.3, 15.6], takes: 1 }, { at: [-59.9, 16.4], takes: 2 }], r: 2.6, keeps: 'shelf', label: ['Pick up', '捡起来'], put: ['On her shelf', '放上架子'], say: ['She claps, but there is no sound from her. She points at the spoons.', '她拍手，却发不出声音，指了指挂着的勺子。'] },
       { kind: 'repeat', spots: [{ at: [-54.3, 21.2], note: 0 }, { at: [-55.6, 21.4], note: 2 }, { at: [-56.9, 21.4], note: 4 }, { at: [-58.2, 21.2], note: 7 }], tune: [0, 2, 1, 3], r: 1.5, keeps: 'voice', label: ['Ring the spoon', '敲勺子'], say: null },
     ],
@@ -38,15 +44,19 @@ export const TALES = [
   {
     id: 'soldier', land: 'peak', at: [-25, 42], r: 11, who: ['Lin Shuo', '林朔'], title: ['Under the Helmet', '头盔之下'],
     steps: [
-      { kind: 'route', order: true, tops: [0.5, 0.8, 1.1, 1.4, 1.1, 1.5], points: [[-19.6, 40.9], [-21.6, 39.1], [-24, 38.3], [-26.4, 39.1], [-28.4, 40.9], [-29.4, 43.3]], r: 1.1, keeps: 'helm', ask: ['Six posts. The ground is lava, says the sergeant. Go!', '六根木桩。教头说，地上是岩浆。跑！'], say: null },
+      { kind: 'route', order: true, tops: [0.5, 0.8, 1.1, 1.4, 1.1, 1.5], points: [[-19.6, 40.9], [-21.6, 39.1], [-24, 38.3], [-26.4, 39.1], [-28.4, 40.9], [-29.4, 43.3]], r: 1.1, keeps: 'posts', ask: ['Six posts. The ground is lava, says the sergeant. Go!', '六根木桩。教头说，地上是岩浆。跑！'], say: ['Not bad. Now they come from the pass. Three waves. Ready?', '不错。现在它们从山口来了，一共三拨。准备好了吗？'] },
+      { kind: 'fight', say: ['That was only the scout. Two more waves!', '那只是探路的，还有两拨！'] },
+      { kind: 'fight', say: ['Breathe. Shoulders down. The last ones are the strong ones.', '喘口气，肩膀放松。最后来的才厉害。'] },
+      { kind: 'fight', keeps: 'helm', say: null },
     ],
-    say: [['You run light. I needed a month for that.', '你脚步真轻。我可练了一个月。'], ['My father was called up. He is old, and I have no elder brother. So I bought a horse, and a helmet that is too big.', '军帖上写着父亲的名字。他老了，我又没有兄长，就买了马，还买了顶太大的头盔。'], ['Two hares run side by side. Who can tell which is she and which is he? Keep it a secret.', '两只兔子并排跑，谁分得清哪只是雌哪只是雄？替我保密。']],
-    text: ['The best soldier on the training ground wore a helmet that was too big. You ran the posts with her, and she took it off.', '校场上最好的士兵戴着一顶太大的头盔。你和她一起跑完木桩，她摘下了头盔。'],
+    say: [['You run light and you do not run away. I needed a month for that.', '你脚步轻，胆子也不小。我可练了一个月。'], ['My father was called up. He is old, and I have no elder brother. So I bought a horse, and a helmet that is too big.', '军帖上写着父亲的名字。他老了，我又没有兄长，就买了马，还买了顶太大的头盔。'], ['Two hares run side by side. Who can tell which is she and which is he? Keep it a secret.', '两只兔子并排跑，谁分得清哪只是雌哪只是雄？替我保密。']],
+    text: ['The best soldier on the training ground wore a helmet that was too big. You ran the posts, held off three waves, and she took it off.', '校场上最好的士兵戴着一顶太大的头盔。你跑完木桩，挡住三拨来犯，她摘下了头盔。'],
     later: [['Twelve scrolls, and my father on every one. Not any more.', '军书十二卷，卷卷有爷名。以后不会了。'], ['The posts are free. Once more?', '木桩空着，再来一次？'], ['After this I go home and sit at my own window again.', '等这一切结束，我就回家，坐在自己的窗前。']],
   },
   {
     id: 'frog', land: 'isles', at: [62.6, 19.6], r: 10, far: [[4, 86]], who: ['Juno', '荷妮'], title: ['The Frog Who Could Cook', '会做菜的青蛙'],
     steps: [
+      { kind: 'route', order: true, clock: 16, tops: [0.45, 0.6, 0.6, 0.75, 0.6, 0.6, 0.75], points: [[58.4, 18.6], [60.2, 16.6], [62.2, 14.8], [64.8, 13.6], [66.6, 15.4], [65, 17.4], [66.6, 19.4]], r: 1.05, keeps: 'pads', ask: ['Ribbit! (It points at the lily pads. They sink if you dawdle.)', '呱！（它指指荷叶。磨蹭的话，荷叶就沉了。）'], say: ['Ribbit. (It nods. Whoever is that quick may help in the kitchen.)', '呱。（它点点头：手脚这么快，可以来厨房帮忙。）'] },
       { kind: 'place', any: true, things: [{ at: [58.4, 23.8] }, { at: [67.4, 24.4] }, { at: [69.2, 18.6] }], holes: [{ at: [62.3, 20.5], takes: 0 }, { at: [62.7, 20.5], takes: 1 }, { at: [63.1, 20.5], takes: 2 }], r: 1.9, keeps: 'soup', label: ['Pick up', '捡起来'], put: ['Into the pot', '放进锅里'], ask: ['Ribbit. (It looks at the empty pot, then at you.)', '呱。（它看看空锅，又看看你。）'], say: null },
     ],
     say: [['Finally! Do you know how hard it is to stir without thumbs?', '总算好了！没有拇指搅锅有多难，你知道吗？'], ['Everybody wants to kiss a frog. Nobody asks if she has eaten.', '人人都想亲青蛙，没人问她吃饭了没有。'], ['One day I open my own place. Until then I go and taste how Chen does it.', '总有一天我要开自己的店。在那之前，我先去陈家花园尝尝手艺。']],
@@ -55,10 +65,12 @@ export const TALES = [
     away: [['A table for one, please. I am only looking. And tasting. And taking notes.', '一位，谢谢。我只是看看，顺便尝尝，顺便记笔记。'], ['His broth cooks for two days. Two days! I could kiss it.', '他的高汤熬了两天。两天！我真想亲它一口。']],
   },
   {
-    id: 'ice', land: 'skerry', at: [-46, -36.4], r: 12, far: [[-15.4, 34.6]], who: ['Eira & Tove', '霜澜与春禾'], title: ['Two Sisters', '两姐妹'],
+    id: 'ice', land: 'skerry', at: [-46, -36.4], r: 12, lift: { r: 5.2, h: 4.4 }, far: [[-15.4, 34.6]], who: ['Eira & Tove', '霜澜与春禾'], title: ['Two Sisters', '两姐妹'],
     clue: ['That young woman on the dune asks everybody the same thing. Nobody goes up to the frost.', '沙丘上那位姑娘逢人就问同一件事，可谁也不往霜滩上去。'],
     steps: [
-      { kind: 'light', spots: [{ at: [-15.4, 34.4] }], r: 3, by: 'tove', label: ['Listen', '听听'], say: ['Have you seen my sister? She left with the first snow and took one mitten. This is the other. Will you give it to her?', '你见过我姐姐吗？她在初雪那天走了，只带走一只手套。这是另一只，能替我交给她吗？'] },
+      { kind: 'light', spots: [{ at: [-15.4, 34.4] }], r: 3, by: 'tove', label: ['Listen', '听听'], say: ['Have you seen my sister? She lives high on the frost, and a crane guards the ledges. This is her other mitten. Will you take it up?', '你见过我姐姐吗？她住在高高的霜台上，有只冰鹤守着冰阶。这是她的另一只手套，能替我带上去吗？'] },
+      { kind: 'fight', keeps: 'crane', say: ['The crane folds its wings and lets you pass.', '冰鹤收起翅膀，让出了路。'] },
+      { kind: 'route', order: true, tops: [0.95, 1.85, 2.75, 3.6, 4.4], points: [[-38.4, -31.6], [-37.9, -34.2], [-38.3, -36.9], [-39.6, -39.2], [-41.6, -38]], r: 1.1, keeps: 'climb', say: null },
       { kind: 'turn', parts: [{ at: [-49.2, -34.6], n: 4, from: 1, goal: 0 }, { at: [-46, -32.9], n: 4, from: 2, goal: 0 }, { at: [-42.8, -34.6], n: 4, from: 3, goal: 0 }], r: 1.7, keeps: 'light', label: ['Turn the ice', '转动冰镜'], ask: ['Please go. It gets cold where I am.', '请走吧，我在的地方会变冷。'], say: ['The light reaches her. She looks up.', '光照到了她身上，她抬起了头。'] },
       { kind: 'light', spots: [{ at: [-46, -36.4] }], r: 2.4, keeps: 'mitten', label: ['Give the mitten', '递上手套'], say: null },
     ],
@@ -71,14 +83,35 @@ export const TALE = Object.fromEntries(TALES.map(q => [q.id, q]));
 export const stepOf = (tales, id) => { const n = tales?.[id]; return Number.isInteger(n) && n > 0 ? Math.min(n, TALE[id]?.steps.length ?? 0) : 0; };
 export const isDone = (tales, id, told = null) => { const q = TALE[id]; return !!q && (q.told ? !!told?.(q.told) : stepOf(tales, id) >= q.steps.length); };
 export const clueOf = (land, tales) => TALES.filter(q => q.land === land && q.clue && !isDone(tales, q.id)).map(q => q.clue); // what somebody of that land may let slip
+// Where you have to be for a step: a fight is at its own home, the others as at the home of a visitor
+const isThere = (row, i, at) => { const h = row.steps[i].kind === 'fight' ? HOMES[`t_${row.id}${i}`] : null; return h ? Array.isArray(at) && at.every(Number.isFinite) && (at[0] - h.x) * (at[0] - h.x) + (at[1] - h.z) * (at[1] - h.z) < 1600 : nearStep(row.steps[i], at); };
+
+// ---- SHE WALKS WITH YOU. Who has a page may ask her along: about ten minutes of play (the page tells how much was played, the service lets no more pass than
+// the clock did), then she goes home and wants a moment for herself. Nobody loses anything by it, and there is no limit to how often.
+//   p.tales.guest = { id, left: s, at }     p.tales.rest = { id: until }
+export const WALK = 600, REST = 120000, SLACK = 5;
+const has = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k);
+export const guestOf = tales => { const g = tales?.guest; return g && has(TALE, g.id) && g.left > 0 ? g : null; };
+export const restOf = (tales, id, now) => Math.max(0, (Number(tales?.rest?.[id]) || 0) - now); // ms until she would like to come again
+export const isSaved = (p, id) => { const q = TALE[id]; return !!q && (q.told ? !!p.guards?.cs_dragon : stepOf(p.tales, id) >= q.steps.length); }; // the castle: you came past its dragon
+function goHome(p, id, now) { p.tales.guest = null; p.tales.rest = { ...Object.fromEntries(Object.entries(p.tales.rest || {}).filter(([k, v]) => has(TALE, k) && v > now)), [id]: now + REST }; }
+function walkTale({ p, args, now, part }, no) { // { walk: id } | { spent: s } | { home: true }
+  const T = p.tales ??= {}, g = guestOf(T); part?.('tales');
+  if (args.walk !== undefined) { const id = args.walk; if (!has(TALE, id)) no('bad'); if (g?.id === id) return { walk: id, stay: g.left, again: true }; if (!isSaved(p, id)) no('not_ready'); if (restOf(T, id, now)) no('tired'); if (g) goHome(p, g.id, now); T.guest = { id, left: WALK, at: now }; return { walk: id, stay: WALK }; }
+  if (!g) return { walk: null, again: true };
+  if (args.home === true) { goHome(p, g.id, now); return { walk: null }; }
+  const s = args.spent; if (!Number.isFinite(s) || s < 0) no('bad'); const left = Math.round(g.left - Math.min(s, Math.max(0, (now - g.at) / 1000) + SLACK)); T.guest = { id: g.id, left: Math.max(1, left), at: now }; return { walk: g.id, stay: T.guest.left }; // the last second is hers: she says goodbye herself
+}
+
 // { id, step, at: [x, z], answer }. In order, only at the place, only the right answer; done once is done for ever and nothing comes twice
 export function helpTale(x, no) {
-  const { p, args } = x, row = typeof args.id === 'string' && Object.prototype.hasOwnProperty.call(TALE, args.id) && TALE[args.id].steps.length ? TALE[args.id] : no('bad'), s = stepOf(p.tales, row.id), i = args.step;
+  const { p, args } = x; if (['walk', 'spent', 'home'].some(k => args[k] !== undefined)) return walkTale({ p, args, now: x.now, part: k => x.part(k) }, no);
+  const row = has(TALE, args.id) && TALE[args.id].steps.length ? TALE[args.id] : no('bad'), s = stepOf(p.tales, row.id), i = args.step;
   if (!Number.isInteger(i) || i < 0 || i >= row.steps.length) no('bad');
   if (i < s) { x.part('tales'); return { again: true, tale: row.id, step: s }; }
   if (i > s) no('not_ready');
-  if (!nearStep(row.steps[i], args.at)) no('far');
-  if (!check(row.steps[i], args.answer)) no('tune');
+  if (!isThere(row, i, args.at)) no('far');
+  if (row.steps[i].kind === 'fight' ? !allFell(p.tales, row.id, i) : !check(row.steps[i], args.answer)) no('tune');
   (p.tales ??= {})[row.id] = i + 1; x.part('tales');
   return { tale: row.id, step: i + 1, ...(i + 1 === row.steps.length ? { page: row.id } : {}) };
 }
