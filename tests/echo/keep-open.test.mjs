@@ -52,3 +52,8 @@ for (const { id } of COURTS) {
     console.log(id, 'longest', Math.round(worst), 'ms', told.join(', ')); assert.ok(worst < 1000, worst + ' ms');
   });
 }
+
+test('a giant has one level: the place where it lives says the same as the list of giants', async () => {
+  const { GIANT } = await import('../../web/sky/echo/rules/giants.js');
+  for (const k of ['peak', 'bellwater', 'skerry', 'castle']) for (const g of (await import(`../../web/sky/places/${k}.js`)).makeCourse().guards.filter(q => q.giant)) assert.equal(g.team[0][1], GIANT[g.id].level, g.id);
+});
