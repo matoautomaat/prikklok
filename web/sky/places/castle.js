@@ -234,7 +234,7 @@ export function makeCourse({ level = 2 } = {}) {
   // the race (echo/race.js): the gong beside the path, looking to the village; you are there when you stand on the green isle before the bridge
   C.race = { start: { x: -4.2, y: top(-4.2, 12.5), z: 12.5, yaw: 0 }, finish: { x: 0, y: F0, z: RC[1] + 32.6, r: 3.8 }, line: { x: 0, z: 9 } };
   demonCastle(K, { C, top });
-  C.areas = [{ key: 'castle', x: 0, y: 0, z: 40, r: 40, mood: 'high' }, { key: 'demon', x: C.demon.LAKE.x, y: C.demon.LAVA, z: C.demon.LAKE.z, r: 60, mood: 'demon' }]; C.areaAt = x => C.areas[x < EDGE - 3 ? 1 : 0];
+  C.areas = [{ key: 'castle', x: 0, y: 0, z: 40, r: 40, mood: 'high' }, { key: 'demon', x: C.demon.LAKE.x, y: C.demon.LAVA, z: C.demon.LAKE.z, r: 60, mood: 'demon' }]; C.areaAt = x => C.areas[x < EDGE + 10 ? 1 : 0];
   K.seal({ finish: { x: 0, y: 1e9, z: -900 }, sea: () => -45, wide: 200, zones: [] }); C.zones = C.areas; C.zoneAt = () => 0;
 
   // ---------------------------------------------------------- no net: who falls, falls all the way, comes down on their feet on the lawn or in the lake and runs on.

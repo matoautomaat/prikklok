@@ -39,19 +39,20 @@ export async function createWay(X) {
     const r = rings.find(o => open(o.ring.open) && hypot(p.x - o.x, p.z - o.z) < .95 && abs(p.y - o.y) < .6)?.ring; still = r ? still + dt : 0;
     if (r && still > WAIT) { still = 0; const l = hypot(r.to.x - p.x, r.to.z - p.z); D.throwTo(p, r.to, min(3.4, 1.5 + l / 75), D.arc(p, r.to, l)); play('lift'); w.fx.burst?.('stars', r.x, r.y + .3, r.z); X.input?.tick?.(20); }
   }
-  // the keep has a door to the north and one to the south: from inside you never see the island in the east
-  function hush(on) { for (const g of w.scene.children) for (const o of [g, ...g.children]) if (o.isGroup && (o.name === 'nature' || o.name === 'turtle')) o.visible = !on; }
+  // the island behind you is the heaviest thing in the picture. 1: far off in the red haze its trees and houses are not drawn, only the turtle; 2: from inside the keep (doors to the north and the south) you never see it
+  let away = 0; function hush(k) { if (k === away) return; away = k; for (const g of w.scene.children) for (const o of [g, ...g.children]) if (o.isGroup && (o.name === 'nature' || o.name === 'turtle')) o.visible = o.name === 'nature' ? !k : k < 2; }
   let told_ = false; function lava() { const q = p.breeze; if (q?.bow && q.lava && !hot) { play('steam'); w.fx.burst?.('stars', q.x0, D.LAVA + .4, q.z0); w.fx.burst?.('steam', q.x0, D.LAVA + .4, q.z0); X.input?.tick?.(30); if (!told_ && !told('lava')) { tell('lava'); ui.say(t('dc.lava'), { icon: 'lantern', ms: 3000 }); } told_ = true; } hot = !!(q?.bow && q.lava); }
 
   return {
     near: null, K, rings, open,
     update(dt, now) {
-      const on = me.x < 14 && me.y < 60 || me.x < -40; K.root.visible = on && K.ready; if (!on) return; if (K.ready && rise < 1) { rise = min(1, rise + dt / 2.4); K.root.position.y = -26 * (1 - rise) ** 2; }
+      const on = me.x < 14 && me.y < 60 || me.x < -40; K.root.visible = on && K.ready; if (!on) return; if (!K.ready && me.x < -40) K.build(); /* you are at the gate already: all at once, you never walk on what you cannot see */ if (K.ready && rise < 1) { rise = min(1, rise + dt / 2.4); K.root.position.y = -26 * (1 - rise) ** 2; }
       const small = me.x < -44; if (K.ready && small !== close) { close = small; for (const o of K.root.children) if (/^keep-(move|belt)|^dc_rings/.test(o.name)) o.layers.mask = small ? 1 : 0; } // from the lawn nobody sees the small things that move
       const d = hypot(me.x - D.gate.x, me.z - D.gate.z); if (gate < 1 && d < 13) { gate = min(1, gate + dt / 1.4); K.gate(gate); }
-      const { KEEP } = D, deep = hypot(me.x - KEEP.x, me.z - KEEP.z) < KEEP.r + .3 && me.y > KEEP.floor - 1 && me.y < KEEP.roof - 2; if (deep !== inside) { inside = deep; K.inside(deep); hush(deep); }
+      const { KEEP } = D, deep = hypot(me.x - KEEP.x, me.z - KEEP.z) < KEEP.r + .3 && me.y > KEEP.floor - 1 && me.y < KEEP.roof - 2; if (deep !== inside) { inside = deep; K.inside(deep); }
+      hush(deep ? 2 : me.x < -104 || away && me.x < -98 ? 1 : 0);
       K.update(dt, now, me, 1); burn(now); step(dt); lava();
     },
-    dispose() { if (inside) hush(false); fire.dispose(); geo.dispose(); K.dispose(); },
+    dispose() { hush(0); fire.dispose(); geo.dispose(); K.dispose(); },
   };
 }
