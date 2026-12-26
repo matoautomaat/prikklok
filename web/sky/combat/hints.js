@@ -9,15 +9,15 @@ export const LINES = {
   full: { at: 'spell', glass: ['Sparkling? Tap it!', '闪亮了？点它！'], keys: ['Sparkling? Press {k}', '闪亮了？按 {k}'], pad: ['Sparkling? Press {k}', '闪亮了？按 {k}'] },
   charge: { at: 'weapon', glass: ['Your blows charge your spells', '每次命中都会为技能充能'], keys: ['Your blows charge your spells', '每次命中都会为技能充能'], pad: ['Your blows charge your spells', '每次命中都会为技能充能'] },
 };
-const KEY = 'rt.', STAY = 5, REST = 1.2; // seconds: how long a line stays, and how long it is quiet after one
+const KEY = 'rt.', STAY = 5, REST = 1.2, BRIEF = 2.4; // seconds: how long a line stays, and how long it is quiet after one
 export const MOST = 3; // different lines in one fight; what was shown once is over when the fight is over
 
 // memory: { told(key), tell(key) }
 export function createLessons(memory = { told: () => false, tell() {} }) {
-  let now = null, left = 0, quiet = 0, hits = 0, shown = 0, dodged = false, first = false, cast = false;
+  let now = null, left = 0, quiet = 0, hits = 0, shown = 0, dodged = false, first = false, cast = false, crowd = false; // crowd: the halls of The Hundred Wicks, every line once and short
   const said = new Map(); // the lines of this fight, and how often each came
   const knows = k => memory.told(KEY + k), learn = k => { if (!knows(k)) memory.tell(KEY + k); if (now?.k === k) { now = null; quiet = REST; } };
-  const show = (k, i = 0) => { if (!now && quiet <= 0 && !knows(k) && (k === 'tap' || (said.get(k) || 0) < 2 && (said.has(k) || said.size < MOST))) { if (k !== 'tap') said.set(k, (said.get(k) || 0) + 1); now = { k, i }; left = STAY; return true; } return false; };
+  const show = (k, i = 0) => { if (!now && quiet <= 0 && !knows(k) && (k === 'tap' || (said.get(k) || 0) < (crowd ? 1 : 2) && (said.has(k) || said.size < MOST))) { if (k !== 'tap') said.set(k, (said.get(k) || 0) + 1); now = { k, i }; left = crowd ? BRIEF : STAY; return true; } return false; };
   return {
     get now() { return now; }, learn,
     get first() { return first; }, // this is the fight in which you learn to dodge: nobody else gives advice in it (interface.js)
@@ -29,9 +29,9 @@ export function createLessons(memory = { told: () => false, tell() {} }) {
       if (near) show('tap');
       return now;
     },
-    begin() { this.end(); learn('tap'); first = !knows('swipe'); now = null; quiet = .62; hits = 0; shown = 0; dodged = cast = false; },
+    begin() { this.end(); learn('tap'); first = !knows('swipe'); now = null; quiet = .62; hits = 0; shown = 0; dodged = cast = crowd = false; },
     fight(F, events, dt) {
-      quiet -= dt;
+      quiet -= dt; crowd = !!F.horde;
       const ids = F.stats.skills.slice(0, 3), a = F.hero.action;
       for (const e of events) {
         if (e.type === 'dodge') { dodged = true; hits = 0; learn('swipe'); }

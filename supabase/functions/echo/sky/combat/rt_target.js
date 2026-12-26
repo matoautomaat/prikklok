@@ -4,7 +4,7 @@ import { Math } from './rt_exact.js';
 import { dist, turn, yawTo } from './rt_space.js';
 
 export const PICK = { near: 3, reach: 5.2, way: .6, off: .8, better: 1.2, sign: 2.5 };
-export const fair = (F, e) => !!e && e.hp > 0 && !e.peaceful && dist(F.player, e) <= 18 && F.visible(F.player, e);
+export const fair = (F, e) => !!e && e.hp > 0 && !e.peaceful && !(e.born > 0) && dist(F.player, e) <= 18 && F.visible(F.player, e);
 const sign = (F, e) => e.cue && e.cue.duration > e.cue.t && dist(F.player, e) <= PICK.near ? PICK.sign : 0; // who is about to hit you from close by goes before
 const cost = (F, e, way) => dist(F.player, e) + (way == null ? 0 : 3.2 * Math.abs(turn(way - yawTo(F.player, e)))) - sign(F, e);
 
