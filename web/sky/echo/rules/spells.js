@@ -123,7 +123,7 @@ export const STARTER_SETS = [[1, 38, 23, 16], [38, 16, 19, 1], [16, 1, 19, 23]];
 export const PERSONS = {
   lan: { of: ['wind'], spells: [42, 20, 47], force: { 47: 1.6, 42: 1.35 }, name: ['Wind', '风'] },
   asami: { of: ['water', 'ice'], spells: [25, 52, 48], force: { 48: 1.3 }, name: ['Water', '水'] },
-  xin: { of: ['fire'], spells: [38, 39, 8], name: ['Fire', '火'] },
+  xin: { of: ['fire'], spells: [38, 39, 8], force: { 38: .93 }, name: ['Fire', '火'] },
   bo: { of: ['physical', 'gravity'], spells: [50, 41, 40], force: { 50: 1.3, 41: 1.4 }, name: ['Earth', '土'] },
   masker: { of: ['shadow'], spells: [15, 43, 37], force: { 15: 1.1, 43: 1.16, 37: 1.2 }, name: ['Shadow', '影'] },
 };
