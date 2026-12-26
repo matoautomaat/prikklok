@@ -151,7 +151,7 @@ export function createLand(K) {
   const T0 = maker(), P = spot([dune.x, dune.z], 0, ground(dune.x, dune.z)); ball(T0, P, '#a98a5a', [1, .14, -.35], [.32, .2, .26]); pole(T0, P, '#7a5a3c', [.72, .3, -.35], [1.28, .3, -.35], .02); ball(T0, P, '#7fb0c0', [1, .33, -.35], [.24, .08, .18]); box(T0, P, '#8a6a4a', [-.95, .2, -.3], [.8, .08, .36]); for (const x of [-1.25, -.65]) box(T0, P, '#7a5a3c', [x, .08, -.3], [.07, .2, .3]);
   const things = B.mesh(T0, { mat: look.toon({ kind: 'plain', vertexColors: true }), name: 'her things' }); things.position.set(-H.x, 0, -H.z); B.still(things); const figures = { tove: null }; let count = 0, folk = null, coming = null, dead = false, wave_ = 6, T = 0, lit = 1, au = 0, auTo = 1, wideTo = 0, stage = 'bare', castle = 0, wet = 0, gl = .16, calls = 0;
   const last = {}; let next = 0;
-  async function people() { const { people } = await import('../tales/looks.js'), { createFolk } = await import('../folk.js'), F = await people({ createFolk, w, look, kinds: ['tove'] }); if (dead) return F.dispose(); const p = F.make('tove'), y = ground(dune.x, dune.z); p.show(true); p.set(dune.x, y, dune.z - .3, .2); p.mood('open'); folk = F; figures.tove = p; }
+  async function people() { const { people } = await import('../tales/looks.js'), { createFolk } = await import('../folk.js'), F = await people({ createFolk, w, look, kinds: ['tove'] }); if (dead) return F.dispose(); const p = F.make('tove'), y = ground(dune.x, dune.z); p.show(true); p.set(dune.x, y, dune.z - .3, .2); p.mood('open'); folk = F; p.P = p; figures.tove = p; } // (P: so the conductor finds her voice)
 
   const A = {
     calls: 0, tris: 0, group: G, figures, H,
