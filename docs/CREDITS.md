@@ -12,6 +12,9 @@
   Made small and put on our own skeleton by `art/sky/beach_men.py`.
 - **Thunder Wyrm** (`web/sky/assets/spell/wyrm.pack`, `wyrm.webp`): the head was made with a 3D generator for this game and then simplified and repainted
   by `art/sky/thunder_wyrm.py`, which also makes the body. Its strike also plays two recordings of Arc Lightning (above); all other sounds are worked out in the game.
+- **The Snow Will Know Me 《雪会认得我》** (`web/sky/assets/snow_song.mp3`, `snow_hum.mp3`), the song of the snow quest: made with a paid music generator for this game, own words.
+  `art/sky/music/snow_song.py` cuts it to the clock of the film and adds our own soft support under the last chorus and the last chord; the untouched recording is `art/sky/music/snow_song_original.mp3`.
+  The hum is the voice of the same recording, taken out with Demucs (MIT).
 - **Coral Nights** (`web/sky/assets/music/coral_nights.mp3`), the track of the DJ on Coral Beach: our own melody, chords, rhythm and sounds, all worked out
   by `art/sky/music/coral_nights.py` (Python with numpy and scipy, packed with ffmpeg). No recordings, no samples and nothing of an existing song; the voices are made by the script too and sing no words.
   `art/sky/music/listen.py` measures it: loudness, spectrum, a small speaker, the seam of the loop.
