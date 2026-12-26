@@ -39,8 +39,8 @@ export function createGiantVoice(audio, { get = bytes, now = () => performance.n
     },
     // the words, small and low in the picture; they go by themselves
     under(words, zh = false, seconds = 3) {
-      if (!words || !page?.body) return; if (!el) { el = page.createElement('div'); el.className = 'giant-words'; el.setAttribute('aria-live', 'polite'); el.style.cssText = 'position:fixed;left:50%;top:24%;transform:translateX(-50%);max-width:min(78vw,30em);z-index:30;pointer-events:none;text-align:center;color:#fff6e4;font:600 15px/1.35 system-ui,sans-serif;text-shadow:0 1px 3px #000c,0 0 10px #0009;opacity:0;transition:opacity .25s'; }
-      if (!el.isConnected) page.body.append(el); el.textContent = words[zh ? 2 : 1]; el.lang = zh ? 'zh' : 'en'; el.style.opacity = 1; clearTimeout(off); off = setTimeout(() => { el.style.opacity = 0; }, Math.max(1.8, seconds) * 1000);
+      if (!words || !page?.body) return; if (!el) { el = page.createElement('div'); el.className = 'giant-words'; el.setAttribute('aria-live', 'polite'); el.style.cssText = 'position:fixed;left:50%;top:24%;transform:translateX(-50%);max-width:min(78vw,30em);z-index:4;pointer-events:none;text-align:center;color:#fff6e4;font:600 15px/1.35 system-ui,sans-serif;text-shadow:0 1px 3px #000c,0 0 10px #0009;opacity:0;transition:opacity .25s'; }
+      if (!el.isConnected) (page.querySelector?.('.sky') || page.body).append(el); /* inside the game: .sky lies over the page */ el.textContent = words[zh ? 2 : 1]; el.lang = zh ? 'zh' : 'en'; el.style.opacity = 1; clearTimeout(off); off = setTimeout(() => { el.style.opacity = 0; }, Math.max(1.8, seconds) * 1000);
     },
     hush() { wish = null; try { playing?.stop(); } catch { /* over already */ } playing = null; clearTimeout(off); el?.remove(); },
   };
