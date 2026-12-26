@@ -14,7 +14,7 @@ import { recentFinds } from '../combat/recent.js'; // FINDS
 import { GIANT } from './rules/giants.js';
 import { HANDS, KINDS, canShield } from './rules/spells.js';
 import { SKILLS, REACTIONS } from '../combat/rt_skills.js';
-import { bestOf } from './best.js'; // BEST: the green arrows round you and the one button
+import { bestOf } from './best.js'; // BEST: the green arrows round you
 import { skillArt } from '../combat/glyph.js';
 import { kindSign } from './kind_art.js';
 import { itemArt, paintItems, warmItems } from './item_art.js';
@@ -64,7 +64,7 @@ export function createYou(ctx) {
   // ------------------------------------------------------------ the places round you
   const tile = (id, cls, data, extra = '', label = '') => { const i = ITEMS[id]; return `<button type="button" class="you-tile r${i.rarity} ${cls}" ${data} aria-label="${esc(label || of(i.name) + ', ' + of(RARITY[i.rarity]))}">${itemArt(id)}${extra}</button>`; };
   function spot(k) {
-    const h = shown(H()), id = h.gear[k], on = place === k, rest = k === 'offhand' && both(h), isNew = H().bag.some(q => ITEMS[q]?.slot === kindOf(k) && fresh(q)), up = !!ups?.has(k), dot = (isNew && !on ? '<u class="you-dot"></u>' : '') + (up ? '<i class="you-arrow up">▲</i>' : ''), name = of(SLOTS[k]) + (up ? ` (${say('you.better')})` : '');
+    const h = shown(H()), id = h.gear[k], on = place === k, rest = k === 'offhand' && both(h), isNew = H().bag.some(q => ITEMS[q]?.slot === kindOf(k) && fresh(q)), up = !!ups?.has(k), dot = (isNew && !on ? '<u class="you-dot"></u>' : '') + (up ? '<i class="you-arrow up">▲</i>' : ''), name = of(SLOTS[k]) + (up ? ` (${say('you.arrow')})` : '');
     if (!id) return `<button type="button" class="you-tile is-empty${on ? ' is-on' : ''}${rest ? ' is-rest' : ''}" data-place="${k}" aria-pressed="${on}" aria-label="${esc(name + ', ' + say(rest ? 'you.closed' : 'you.empty'))}">${itemArt(EMPTY[k] || k + 0)}${dot}</button>`;
     return tile(id, (on ? 'is-on' : '') + (rest ? ' is-rest' : '') + ([].concat(glow).includes(k) ? ' is-glow' : ''), `data-place="${k}" aria-pressed="${on}"`, (rest ? `<small>${esc(say('you.rest'))}</small>` : '') + dot, `${name}: ${of(ITEMS[id].name)}${rest ? ', ' + say('you.rest') : ''}`);
   }
@@ -80,7 +80,7 @@ export function createYou(ctx) {
   function start() {
     const h = H(), s = statsOf(h), w = ITEMS[h.gear.weapon], q = !both(h) && ITEMS[h.gear.offhand], hand = (i, k) => `<button type="button" class="you-hand" data-place="${k}">${itemArt(i.id)}<span>${esc(of(i.name))}</span></button>`, quest = ctx.bosses?.() ? { 0: 'quest.0', 1: 'quest.1', 3: 'quest.3' }[h.quest] : null;
     return `${tabs()}<div class="you-in sky-roll"><div class="you-name"><div><h1>${esc(t('who.' + save.look.who))}</h1><p>${esc(of(titleOf(h)))}</p></div>${ring(h.level, h.level >= 60 ? 1 : h.xp / (h.next || nextXP(h.level) || 1), 'var(--jade)', t('level', { k: h.level }))}</div>
-      ${best().length ? `<button type="button" class="you-best" data-do="best"><i>▲</i>${esc(say('you.best'))}</button>` : `<p class="you-small you-hint">${esc(say('you.hint'))}</p>`}${['hp', 'attack', 'defence'].map(k => line(k, num(k, s[k]))).join('')}
+      <p class="you-small you-hint">${esc(say('you.hint'))}</p>${['hp', 'attack', 'defence'].map(k => line(k, num(k, s[k]))).join('')}
       ${aim(h)}<h2>${esc(say('you.hands'))}${handsArt(both(h), q)}<small>${esc(say(both(h) ? 'you.two' : 'you.one'))}</small></h2><div class="you-in-hands">${hand(w, 'weapon')}${q ? hand(q, 'offhand') : ''}</div>
       ${lately(h)}${h.sovereign ? `<label class="sky-line"><span>${esc(say('you.storm'))}</span><input type="checkbox" role="switch" data-form ${h.form ? 'checked' : ''}><i class="sky-switch"></i></label>` : ''}
       ${quest ? `<p class="you-small">${esc(say(quest))}</p>` : ''}${h.discoveries?.length ? `<p class="you-small">${esc(say('you.reactions'))} ${h.discoveries.length}/${Object.keys(REACTIONS).length} · ${esc(h.discoveries.filter(k => REACTIONS[k]).map(k => of(REACTIONS[k])).join(' · '))}</p>` : ''}</div>`;
@@ -126,7 +126,7 @@ export function createYou(ctx) {
     }).join('');
   }
   const people = () => `<div class="sky-two" role="radiogroup">${Object.keys(PEOPLE).filter(k => !PERSON[k] || (PERSON[k].live && heardOf(k))).map(k => mayBe(k) ? `<button type="button" role="radio" data-look="who" data-v="${k}" class="${ctx.coming?.() === k ? 'is-coming' : ''}" aria-checked="${save.look.who === k}">${esc(t('who.' + k))}</button>` : `<button type="button" class="is-shut" data-shut="${k}" aria-expanded="${shut === k}" aria-label="?">${PERSON[k].secret ? '<b>???</b>' : bustOf(k)}</button>`).join('')}</div>${shut && !mayBe(shut) && MEET[shut] ? `<p class="sky-hid">${esc(of(MEET[shut]))}</p>` : ''}`;
-  const person = () => { dress(); const h = H(); return personCard(save.look, { zh: ctx.zh, level: h.level, sovereign: h.sovereign, art: id => skillArt(SKILLS[id], h.who), name: id => (ctx.zh ? SKILLS[id].zh : SKILLS[id].name) }); };
+  const person = () => { dress(); const h = H(); return personCard(save.look, { zh: ctx.zh, level: h.level, sovereign: h.sovereign || h.open, art: id => skillArt(SKILLS[id], h.who), name: id => (ctx.zh ? SKILLS[id].zh : SKILLS[id].name) }); };
   function putOn(id) { const q = WEAR_ID[id]; if (!has(id)) { ask = ask === id ? '' : id; return; } ask = ''; const on = wears(q), k = q.slot === 'cloth' ? 'palette' : q.slot; hooks.look({ [k]: q.n ? (on ? 0 : q.n) : on ? '' : q.id }); near(on ? null : q.slot); } // it turns so that you see what you put on
   // Your own hero: the mirror stands here, with the clothes. Nothing is kept until you say so
   const mirror = createMirror({ t, icon, esc, save, audio: k => audio.play?.(k), show: own => hooks.look({}, { ...save.look, own }), turn(to, close) { back = 0; ctx.figure({ focus: close ? 'mirror' : null, hold: false, face: 'open' }); ctx.stage.face?.(to); }, light: k => ctx.stage.light?.(k), again() {} });
@@ -140,8 +140,7 @@ export function createYou(ctx) {
   async function act(what) {
     if (busy) return false; const h = H(), i = ITEMS[item]; busy = true;
     try {
-      if (what === 'best') { const on = []; for (const q of best()) { if (!await ctx.send({ equip: q.id, ...(q.slot === 'ring2' && { slot: 'ring2' }) })) break; if (ITEMS[q.id].family === 'sword') save.keepSword(q.id); on.push(q.slot); } if (on.length) { audio.play?.('check'); glow = on; } }
-      else if (what === 'wear') {
+      if (what === 'wear') {
         if (i.family === 'sword') save.keepSword(item); else if (ITEMS[h.gear.weapon].family === 'sword' && i.slot === 'weapon') save.keepSword(h.gear.weapon);
         if (i.slot === 'offhand' && both(h) && !await ctx.send({ equip: lastSword(h) })) return true;
         if (h.gear[place] === item || await ctx.send({ equip: item, ...(place === 'ring2' && { slot: 'ring2' }) })) { audio.play?.('check'); glow = place; }
