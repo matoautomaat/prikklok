@@ -23,7 +23,7 @@ import { createMirror } from '../own/mirror.js'; // your own hero
 import { personCard, dress } from './own_spells.js'; // whose spells are whose
 
 export const LEFT = ['weapon', 'offhand', 'gloves', 'necklace', 'ring', 'ring2'], RIGHT = ['helmet', 'chest', 'cloak', 'boots', 'artifact'];
-const STATS = ['hp', 'attack', 'defence', 'elemental', 'crit', 'critDamage', 'attackSpeed', 'speed', 'cdr', 'resist', 'leech', 'staggerResist'], kindOf = k => (k === 'ring2' ? 'ring' : k), EMPTY = { ring2: 'ring0', weapon: 'sword0' };
+const STATS = ['hp', 'attack', 'defence', 'elemental', 'crit', 'critDamage', 'attackSpeed', 'speed', 'cdr', 'resist', 'leech', 'staggerResist', 'cut'], kindOf = k => (k === 'ring2' ? 'ring' : k), EMPTY = { ring2: 'ring0', weapon: 'sword0' };
 const FOCUS = { weapon: 'weapon', offhand: 'offhand' };
 // a small drawing: which hand does what. One hand on the weapon and a shield on the other arm, or both hands on it
 const fist = (x, on) => `<g transform="translate(${x} 0)" class="${on ? 'is-on' : ''}"><path d="M3 9.500V7a1.500 1.500 0 0 1 3 0V6a1.500 1.500 0 0 1 3 0v1a1.500 1.500 0 0 1 3 0v1.200a1.500 1.500 0 0 1 3 0V13c0 3.300-2 5-5.500 5S3 16.500 3 13Z"/><path d="M6 7v3M9 7v3M12 8v2.500"/></g>`;
@@ -41,7 +41,7 @@ export function changes(before, after, most = 3) {
 const weight = ([k, , d]) => Math.abs(d) / (k === 'hp' ? 100 : k === 'critDamage' ? 1.5 : 1);
 // One number for how good a thing is, by what it adds. Only for the order and the small arrows
 // What a point is worth beside a point of defence: attack counts in every blow, life back in every hit, an element only in spells. So a higher level is always worth more, and what you improved counts too
-const WORTH = { hp: 0.01, critDamage: 2 / 3, attack: 2.5, leech: 3, resist: 1.6, crit: 1.5, elemental: 0.72 };
+const WORTH = { hp: 0.01, critDamage: 2 / 3, attack: 2.5, leech: 10, resist: 1.6, crit: 1.5, elemental: 1.5, cdr: 2 };
 export const scoreOf = (h, id) => Object.entries(statsOfItem(h, id)).reduce((n, [k, v]) => n + (STATS.includes(k) ? v * (WORTH[k] ?? 1) : 0), 0);
 // Is this one better than that one? The same kind: by what it adds. A bow beside a sword cannot be measured like that: there by how rare it is
 export const better = (h, a, b) => (ITEMS[a].family === ITEMS[b].family ? scoreOf(h, a) - scoreOf(h, b) : ITEMS[a].rarity - ITEMS[b].rarity);
