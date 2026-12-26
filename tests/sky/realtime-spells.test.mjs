@@ -52,7 +52,7 @@ test('the list is whole: eighteen with four ranks, two languages and a charge, a
 for (const id of Object.keys(SPELLS).map(Number)) test(`${id} ${SKILLS[id].name}: is seen from the first tick, pays once, ends, and leaves you free`, () => {
   const F = world(id, { at: [[0, 2.4], [1.4, 3]], stats: { shield: SPELLS[id].gear === 'shield' } });
   F.hero.hp = 500;
-  const all = run(F, id === 55 ? 1200 : 900 /* the copy stays 17 s */, i => ({ ...press(id, 160)(i), attack: i === 60 || i === 100 || i === 140 }));
+  const all = run(F, id === 55 ? 1200 : id === 59 ? 1100 : 900 /* the copy stays 17 s, Iron Courier 3.5 + 12 s */, i => ({ ...press(id, 160)(i), attack: i === 60 || i === 100 || i === 140 }));
   const told = of(all, 'spell', id);
   assert.equal(told[0].stage, 'wind'); assert.equal(told[0].tick, 0);
   assert.ok(told.every(e => STAGES.includes(e.stage) && e.rank === 1 && Array.isArray(e.targets) && e.at));
@@ -264,11 +264,11 @@ test('blades and the fox catch a light blow now and then, never a heavy one', ()
   }
 });
 
-test('Healing globe: it lies on the ground until somebody who needs it walks over it; a tenth of your life', () => {
+test('Healing globe: it lies on the ground until somebody who needs it walks over it; twelve in a hundred of your life, and a splash', () => {
   const F = world(25), globes = () => F.fields.filter(q => q.kind2 === 'globe').length; F.hero.hp = 300;
   run(F, 40, press(25)); assert.equal(globes(), 1); assert.equal(F.hero.hp, 300, 'not by itself');
   const g = F.fields.find(q => q.kind2 === 'globe'); Object.assign(F.player, { x: g.x, z: g.z }); const all = run(F, 5);
-  assert.equal(F.hero.hp, 400); assert.equal(globes(), 0); assert.ok(of(all, 'spell', 25).some(e => e.stage === 'peak' && e.by === 'you'));
+  assert.equal(F.hero.hp, 420); assert.equal(globes(), 0); assert.ok(of(all, 'spell', 25).some(e => e.stage === 'peak' && e.by === 'you'));
   const H = world(25); run(H, 20, press(25)); const q = H.fields.find(q => q.kind2 === 'globe'); Object.assign(H.player, { x: q.x, z: q.z }); run(H, 60); assert.ok(H.fields.includes(q), 'whole and well: it stays for later'); run(H, SPELLS[25].lasts[0]); assert.equal(H.fields.length, 0);
   const G = world(43); G.hero.hp = 300; run(G, 90, press(43));
   assert.ok(G.hero.hp > 300 && G.hero.hp - 300 < 200);

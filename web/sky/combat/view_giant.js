@@ -12,12 +12,13 @@ import hart from './view_giant_hart.js'; // BELLHART
 import toad from './view_giant_toad.js'; // PEARL CROAKER
 import boar from './view_giant_boar.js'; // MAPLE PLOUGH
 import sker from './view_giant_sker.js'; // SKERROK
+import queen from './view_giant_empress.js'; // THE EMPRESS
 import { createHabits } from './view_habits.js'; // what it does between its strings
 import { before } from './view_giant_cam.js';
 import { createPerils } from './view_peril.js'; // PERIL
 
 const { sin, cos, PI, min, max, abs, random, hypot } = Math, TAU = PI * 2, V = () => new T.Vector3();
-const KINDS = { donderwiek: wing, ...four, ...hart, ...sker, ...toad, ...boar }, OWN = new Set(['phase', 'death', 'impact', 'weak', 'weakhit', 'shut', 'stuck', 'clasp', 'bonk', 'guard', 'seam', 'shaken', 'bell', 'knee', 'toll', 'regrow', 'tide', 'surge', 'ebb', 'choke', 'spit', 'gulp', 'lies', 'act']);
+const KINDS = { donderwiek: wing, ...four, ...hart, ...sker, ...toad, ...boar, ...queen }, OWN = new Set(['phase', 'death', 'impact', 'weak', 'weakhit', 'shut', 'stuck', 'clasp', 'bonk', 'guard', 'seam', 'shaken', 'bell', 'knee', 'toll', 'regrow', 'tide', 'surge', 'ebb', 'choke', 'spit', 'gulp', 'lies', 'act', 'under', 'rise', 'caught', 'squeeze', 'loose', 'brood']);
 export const giantOf = e => KINDS[e?.boss];
 const clamp = x => min(1, max(0, x)), smooth = x => { x = clamp(x); return x * x * (3 - 2 * x); };
 const SEEN = .62; // how much is left of a giant that stands between the lens and you
@@ -30,7 +31,7 @@ export function createGiants({ ink, look, camera, cam, floor, beast, audio }) {
 
   // ---- tools for the files of the giants
   const K = {
-    ink, sound, p, q, r, u: V(), v: V(), view, smooth, clamp,
+    ink, sound, compile, p, q, r, u: V(), v: V(), view, smooth, clamp,
     get age() { return age; }, get eye() { return camera.position; }, get low() { return low; }, get reduced() { return reduced; }, get fight() { return now; },
     bone(out, B, name, x = 0, y = 0, z = 0) { // a place on the body; x y z in metres along the way it looks
       const b = B.body, i = b?.form.rig.by[name]; if (i === undefined) return out.set(B.root.position.x, B.root.position.y + 4, B.root.position.z);
@@ -76,7 +77,8 @@ export function createGiants({ ink, look, camera, cam, floor, beast, audio }) {
       if (wind < 1) { const t = min(wind, max(wind - DT / c.duration, B.time + dt / c.duration)); B.time = max(0, t - dt); } else if (B.time < 1) B.time = 1 - dt; // the blow and the picture of the blow are one
       stay(B, dt); B.mood('keen');
     } else if (s.roar > 0) { play(B, s, act(G, 'roar'), 'g-roar'); B.mood('keen'); }
-    else if (e.weak > .12) { if (s.clip === act(G, 'bare') || B.time > 1.12 || !B.now) { play(B, s, act(G, 'bare'), 'g-bare'); stay(B, dt); } B.mood('worried'); }
+    else if (e.weak > .12 && !e.holds) { if (s.clip === act(G, 'bare') || B.time > 1.12 || !B.now) { play(B, s, act(G, 'bare'), 'g-bare'); stay(B, dt); } B.mood('worried'); }
+    else if (e.holds) { /* THE EMPRESS: her hands are full (view_giant_empress.js) */ }
     else if (s.clip === act(G, 'bare') || s.clip === act(G, 'daze')) { play(B, s, act(G, 'shut'), 'g-shut'); s.clip = null; }
     if (!c) s.cue = null;
     const bare = e.weak > 0 || e.broken > 0 ? 1 : 0; s.open += (bare - s.open) * (1 - Math.exp(-(bare ? 9 : 5) * dt)); s.jolt = max(0, s.jolt - dt * 3);
