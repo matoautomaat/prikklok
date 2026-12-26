@@ -29,7 +29,7 @@ export function createFoes(X) {
       } };
     } };
   }
-  const place = new Map(yards.map(y => [y.id, { id: y.id, area: 'keep', x: y.x, y: y.y, z: y.z, r: min(2.4, max(1, y.half - 2)), kind: 'grass', busy: 1, fierce: true }]));
+  const place = new Map(yards.map(y => [y.id, { id: y.id, area: 'keep', x: y.x, y: y.y, z: y.z, r: min(2.4, max(1, y.half - 2)), kind: 'grass', busy: 1, fierce: true, enter: y.enter, half: y.half, lava: -7 }]));
   // TOGETHER: a yard is taken again every 90 seconds; while a friend still fights the ones from before, they stay for you too and the next ones wait.
   // The service gives you a ticket for them because of his (rules/hunt.js, stillFought).
   function there(now) {

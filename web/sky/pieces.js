@@ -182,7 +182,7 @@ export async function unpack(info, bytes, most) { let t0 = performance.now();
 export const stem = n => n.replace(/_\d+$/, '').replace(/_lo$/, ''); // a model, its light form and its loose bits belong together
 export function needs(C) { // which models this course cannot do without
   const l = new Set([...C.solids.map(s => s.look), ...C.decor.map(d => d.name)].filter(Boolean)); const also = (on, ...n) => { if (on) for (const k of n) l.add(k); };
-  also(C.lanterns.length, 'lantern_post'); also(l.has('rail'), 'rail_post'); also(C.vines.length, 'rope'); also(C.coins.length, 'coin'); also(C.gems.length, 'dumpling'); also(C.hazards.some(h => h.kind === 'bar'), 'sweeper'); also(C.hazards.some(h => h.kind === 'swing'), 'ladle'); also(!C.open, 'checkpoint', 'gong', 'gong_disc');
+  also(C.lanterns.length, 'lantern_post'); also(l.has('rail'), 'rail_post'); also(C.vines.length, 'rope'); also(C.coins.length, 'coin'); also(C.gems.length, 'dumpling'); also(C.hazards.some(h => h.kind === 'bar'), 'sweeper'); also(C.hazards.some(h => h.kind === 'swing' && !h.own), 'ladle'); also(!C.open, 'checkpoint', 'gong', 'gong_disc');
   for (const s of C.cracks) also(true, s.look + '_bits'); for (const k of [...l]) for (const m of PIECES[k]?.moves || []) l.add(m.name); return l;
 }
 export async function createPieces(look, { preloadIsles = true } = {}) { // preloadIsles false (the park): nothing of the isles comes by itself, only what is asked for
