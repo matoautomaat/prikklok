@@ -3,8 +3,10 @@
 //   { k: 'ask', id, to, g, v }   will you play        { k: 'in' | 'no', id }        { k: 'go', id, g, v, seed, ids, at }   it begins at this common time
 //   { k: 'q', id, d }  the kitchen game that was here until 26-12-2026: an old open page may still send it. It is let through and nobody answers it
 //   { k: 'l', id, n, l }  the moves from number n     { k: 'p', id, s, u, h }  where I drive     { k: 'd', id, s }  my result     { k: 'x', id }  I leave
-export const KEYS = ['memory', 'four', 'cards', 'race', 'bell', 'wake'];
+export const KEYS = ['memory', 'four', 'cards', 'race', 'bell', 'wake', 'party', 'steamer', 'pond', 'fizz', 'sleep', 'wok', 'cloud', 'photo', 'count', 'pearl', 'ride', 'night', 'tiles'];
+// PARTY PLAZA (echo/party/match.js):  { k: 'i', id, r, t, x, y, h, n, c }  my thumb     { k: 's', id, r, b, t, m, n, d }  how it is, from the phone that decides     { k: 'n', id, r, g, seed, at, q, c }  the next round
 const obj = v => v && typeof v === 'object' && !Array.isArray(v), int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b, num = (v, a, b) => typeof v === 'number' && v >= a && v <= b, who = v => typeof v === 'string' && /^[a-z0-9]{4,16}$/.test(v);
+const four = (l, most) => Array.isArray(l) && l.length > 0 && l.length < 5 && l.every(v => int(v, 0, most));
 export function gameWord(m) {
   if (!obj(m) || typeof m.id !== 'string' || !/^[a-z]{8}$/.test(m.id)) return null; const { k, id } = m, what = KEYS.includes(m.g) && int(m.v, 0, 9);
   if (k === 'in' || k === 'no' || k === 'x') return { k, id };
@@ -13,6 +15,9 @@ export function gameWord(m) {
   if (k === 'l') return int(m.n, 0, 400) && Array.isArray(m.l) && m.l.length < 41 && m.l.every(q => int(q, 0, 999)) ? { k, id, n: m.n, l: m.l.slice() } : null;
   if (k === 'p') return num(m.s, 0, 9999) && num(m.u, -20, 20) && num(m.h, -4, 4) ? { k, id, s: m.s, u: m.u, h: m.h } : null;
   if (k === 'q') return typeof m.d === 'string' && /^[\x20-\x7e]{2,1600}$/.test(m.d) ? { k, id, d: m.d } : null;
+  if (k === 'i') return int(m.r, 1, 999) && int(m.t, 0, 9999) && num(m.x, -3, 3) && num(m.y, -3, 3) && int(m.h, 0, 1) && int(m.n, 0, 999) && int(m.c, -1, 99) ? { k, id, r: m.r, t: m.t, x: m.x, y: m.y, h: m.h, n: m.n, c: m.c } : null;
+  if (k === 's') return int(m.r, 1, 999) && int(m.b, 0, 99) && int(m.t, 0, 9999) && int(m.m, 0, 15) && four(m.n, 1e6) && typeof m.d === 'string' && /^[\x20-\x7e]{2,1600}$/.test(m.d) ? { k, id, r: m.r, b: m.b, t: m.t, m: m.m, n: m.n.slice(), d: m.d } : null;
+  if (k === 'n') return KEYS.includes(m.g) && int(m.r, 1, 999) && int(m.q, 0, 1) && int(m.seed, 0, 4294967295) && num(m.at, 0, 1e14) && four(m.c, 999) ? { k, id, r: m.r, g: m.g, q: m.q, seed: m.seed, at: m.at, c: m.c.slice() } : null;
   if (k === 'd') return num(m.s, 0, 9999) ? { k, id, s: m.s } : null;
   return null;
 }
