@@ -89,8 +89,8 @@ def beast(X0):
     """the head over the way in: a bull of the deep without a lower jaw; you walk in under its palate"""
     X = both(X0); y = X[..., 1]; z = X[..., 2]; d = ball(X, (0, 9.0, .1), (3.0, 2.35, 1.9)); sn = smax(ball(X, (0, 7.75, 1.7), (1.95, 1.5, 2.6)), 6.2 - y, .25); d = smin(d, sn, .6)
     d = smin(d, cap(X, (3.05, 8.0, .2), (1.55, 6.95, 2.9), .75, .5), .45); d = smin(d, cap(X, (.32, 8.92, 3.05), (2.85, 10.05, 1.5), .36, .56), .14); d = smin(d, cap(X, (0, 10.9, .9), (0, 8.4, 3.75), .5, .36), .4)
-    d = smax(d, -cap(X, (.88, 8.42, 3.05), (2.05, 8.98, 1.95), .33, .30), .1); d = smin(d, cap(X, (.62, 8.02, 3.2), (2.2, 8.32, 2.2), .22, .26), .12); d = smax(d, -ball(X, (.62, 7.62, 4.15), (.34, .3, .55)), .14); d = smin(d, cap(X, (.25, 8.05, 4.05), (1.05, 7.75, 3.85), .2, .16), .16)
-    for i in range(4): a = 8.55 + i * .33; d = smin(d, cap(X, (0, a + .1, 3.55 - i * .38), (1.0 + .1 * i, a - .28, 3.05 - i * .3), .17, .10), .05)      # wrinkles over the nose
+    d = smax(d, -cap(X, (1.15, 8.42, 3.2), (2.5, 9.0, 2.2), .36, .33), .1); d = smin(d, cap(X, (.75, 7.96, 3.2), (2.5, 8.34, 2.2), .22, .26), .12); d = smax(d, -ball(X, (.62, 7.62, 4.15), (.34, .3, .55)), .14); d = smin(d, cap(X, (.25, 8.05, 4.05), (1.05, 7.75, 3.85), .2, .16), .16)
+    for i in range(4): a = 8.55 + i * .33; d = smin(d, cap(X, (0, a + .1, 3.55 - i * .38), (.66 + .13 * i, a - .24, 3.2 - i * .33), .16, .10), .05)      # wrinkles over the nose
     d = smin(d, cap(X, (.0, 6.55, 4.05), (1.5, 6.32, 2.95), .3, .34), .2); d = smax(d, -ball(X, (0, 5.4, .9), (2.05, 1.75, 3.0)), .2); d = smin(d, cap(X, (2.2, 10.3, .5), (3.1, 10.9, .9), .85, .7), .3); return smax(d, -(z + .9), .05) + wob(X, 5, .03)
 def crownwork(p, w, d, y, n=(3, 3), broken=(), h=.95, tint=1.):
     """what sits on a square tower: fangs of stone, a carved rim and teeth"""
@@ -128,7 +128,7 @@ def kp_gate(p): # foot = the pier; +z looks to where you come from. Free: x -2.5
     sculpt(p, beast, (-4.4, 5.6, -1.5), (4.4, 12.2, 4.9), .125, 5200, 'rock', 1.7, C(1.1, 1.06, 1.08), .2)
     for s in (-1, 1):
         horn(p, [(s * 2.6, 10.5, .7), (s * 3.9, 10.75, 1.7), (s * 5.35, 11.6, 2.35), (s * 6.0, 13.1, 2.0), (s * 5.5, 14.6, 1.2)], .74, .04, 'bone', 10, 16, 7, tint=C(.80, .74, .74))
-        q, w = V3(.95, 8.44, 2.72), V3(1.95, 8.92, 1.80); p.skin(lambda a, b: (s * (q[0] + (w[0] - q[0]) * a), q[1] + (w[1] - q[1]) * a + (b - .5) * .44 * np.sin(PI * np.clip(a, 0, 1)) ** .6, q[2] + (w[2] - q[2]) * a + .13 * np.sin(PI * a) * (1 - (2 * b - 1) ** 2)), 5 if p.lo else 9, 3, 'coals', lambda a, b: (0.891 + .02 * a, 0.328 + .02 * b), tint=lambda a, b: .8 + .4 * np.sin(PI * a), flip=s < 0)
+        q, w = V3(1.05, 8.42, 2.98), V3(2.42, 9.0, 2.02); p.skin(lambda a, b: (s * (q[0] + (w[0] - q[0]) * a), q[1] + (w[1] - q[1]) * a + (b - .5) * .44 * np.sin(PI * np.clip(a, 0, 1)) ** .6, q[2] + (w[2] - q[2]) * a + .13 * np.sin(PI * a) * (1 - (2 * b - 1) ** 2)), 5 if p.lo else 9, 3, 'coals', lambda a, b: (0.891 + .02 * a, 0.328 + .02 * b), tint=lambda a, b: .8 + .4 * np.sin(PI * a), flip=s < 0)
         for x, z, l, r in ((1.62, 3.0, 1.55, .27), (.98, 3.72, .75, .17), (.5, 3.95, .55, .14), (2.05, 2.2, .85, .2), (2.3, 1.45, .7, .18)): horn(p, [(s * x, 6.5, z), (s * (x + .04), 6.35 - l * .5, z + .12), (s * (x - .06), 6.35 - l, z - .02)], r, .02, 'bone', 7, 5)
         with p.at(s * 4.05, 5.55, 1.75): banner(p, 1.25, 3.6)
     # behind: the same house sign, flat, over the way out
@@ -452,15 +452,18 @@ def dk_link(p): # 2.2 m of heavy chain, hangs from y 0 down: four links
             q = 8 if p.lo else 14; A = np.arange(q) * TAU / q; p.sweep([(.17 * cos(a), .27 * sin(a) + .10 * np.sign(sin(a)) * abs(sin(a)) ** .5, 0) for a in A], [(-.05, -.05), (.05, -.05), (.05, .05), (-.05, .05)] if p.lo else [(.06 * cos(b), .06 * sin(b)) for b in np.arange(6) * TAU / 6], 'iron', up=(0, 0, 1), closed=True, tint=1.15)
 def lordform(X0):
     X = both(X0); y = X[..., 1]; d = smax(cap(X, (0, .6, 0), (0, 2.5, 0), .95, .52), .5 - y, .05); d = d + .05 * np.sin(np.arctan2(X0[..., 0], X0[..., 2]) * 11) * np.clip((2.6 - y) / 1.6, 0, 1)      # a long robe in folds
-    d = smin(d, ball(X, (0, 3.05, 0), (.68, .72, .48)), .2); d = smin(d, cap(X, (.62, 3.45, 0), (.98, 3.2, .05), .34, .28), .08); d = smin(d, cap(X, (.95, 3.15, .1), (.92, 2.45, .35), .19, .16), .1); d = smin(d, cap(X, (.92, 2.45, .38), (.16, 2.35, .82), .15, .13), .08)
+    d = smin(d, ball(X, (0, 3.05, 0), (.68, .72, .48)), .2); d = smin(d, cap(X, (.50, 3.40, 0), (.92, 3.18, .05), .32, .25), .08); d = smin(d, cap(X, (.95, 3.15, .1), (.92, 2.45, .35), .19, .16), .1); d = smin(d, cap(X, (.92, 2.45, .38), (.16, 2.35, .82), .15, .13), .08)
     d = smin(d, ball(X, (0, 4.02, -.05), (.50, .66, .50)), .10); d = smin(d, cap(X, (0, 4.5, -.1), (0, 4.82, -.34), .26, .08), .12); d = smax(d, -ball(X, (0, 3.98, .42), (.33, .47, .42)), .04); d = smin(d, cap(X, (.18, 3.42, .42), (.62, 3.62, .05), .13, .17), .06)      # a hood with a hollow, a collar
-    for y in (3.30, 3.02): d = smin(d, smax(ball(X, (.86, y + .2, 0), (.50, .34, .46)), y - X[..., 1], .03), .02)      # plates on the shoulders
+    t = .80 * X[..., 0] - .60 * X[..., 1] + 1.72; k = t / .27; saw = (k - np.floor(k)); pl = cap(X, (.42, 3.62, 0), (1.10, 3.16, .02), .24, .36) - .10 * np.where((k > 0) & (k < 4), saw, 0) + .045; d = smin(d, smax(pl, 3.02 - X[..., 1] - .25 * (X[..., 0] - .6), .03), .015)      # three plates on the shoulder, one over the other
+    d = d + .035 * np.sin((X[..., 0] * 1.0 + (3.4 - X[..., 1]) * .55) * 17) * np.clip((3.35 - X[..., 1]) * 3, 0, 1) * np.clip((X[..., 1] - 2.25) * 4, 0, 1) * (X[..., 0] < .62) * (X0[..., 2] > .1)      # the cloth is drawn together to the belt
+    for q in (((.55, 3.75, .5), (.78, 3.35, .5), (.70, 2.95, .55)), ((-.25, 1.75, 1.0), (-.42, 1.35, 1.0), (-.33, .85, 1.05)), ((-1.2, 3.55, .35), (-.95, 3.3, .45), (-1.0, 3.05, .5))):      # cracks, not the same left and right
+        for u, v in zip(q, q[1:]): d = smax(d, -cap(X0, u, v, .085, .06), .015)
     return smin(d, smax(np.abs(X[..., 1] - 2.12) - .09, cap(X, (0, 1.6, 0), (0, 2.5, 0), .80, .64), .03), .03)      # a belt
 @piece(ground=0, reach=1.2, dark=.8)
 def dk_lord(p): # a lord of old in stone, 5.4 high with his foot, both hands on his sword. Looks to +z
     p.box((0, .28, 0), (2.5, .56, 2.3), 'plain', b=.09, faces='xXYzZ', tint=1.05); p.box((0, .74, 0), (2.1, .4, 1.9), 'plain', side='frieze', b=0, faces='xXYzZ', fit=2, tint=1.05)
     with p.at(0, .42, 0):
-        sculpt(p, lordform, (-1.6, .45, -1.2), (1.6, 5.1, 1.3), .065, 2600, 'plain', 2.2, C(1.0, .98, 1.0), .22); [horn(p, [(s * .3, 4.3, 0), (s * .72, 4.42, .02), (s * .92, 4.75, .08), (s * .84, 5.2, .1)], .16, .02, 'bone', 7, 7, 5, tint=.8) for s in (-1, 1)]
+        sculpt(p, lordform, (-1.6, .45, -1.2), (1.6, 5.1, 1.3), .055, 2700, 'plain', 2.2, C(1.0, .98, 1.0), .22); [horn(p, [(s * .3, 4.3, 0), (s * .72, 4.42, .02), (s * .92, 4.75, .08), (s * .84, 5.2, .1)], .16, .02, 'bone', 7, 7, 5, tint=.8) for s in (-1, 1)]
         p.skin(lambda a, b: ((a - .5) * .50 * (1 - .45 * b), 4.22 - .66 * b, .16 + .20 * np.cos((a - .5) * 2.6) * (1 - .3 * b)), 3 if p.lo else 6, 2 if p.lo else 4, 'iron', lambda a, b: (a * .3, .2 + b * .4), tint=1.0)
         for s in (-1, 1): p.put('coals', [(s * .05, 4.02, .375), (s * .19, 4.10, .315), (s * .19, 4.02, .32), (s * .08, 3.97, .372)], [(0, 0, 1)] * 4, uv('coals', [.88, .90, .90, .88], [.33, .32, .34, .34]), BASE * np.ones((4, 3)), [[0, 2, 1], [0, 3, 2]] if s > 0 else [[0, 1, 2], [0, 2, 3]])
         p.box((0, 1.35, .92), (.26, 1.8, .07), 'iron', b=.03, faces='xXyZz', tint=1.25, taper=(.3, 1)); p.box((0, 2.3, .92), (.8, .13, .15), 'bronze', b=.03, tint=1.2); p.box((0, 2.62, .92), (.1, .55, .1), 'iron', b=.02); [horn(p, [(s * 1.0, 3.5, 0), (s * 1.3, 3.75, 0), (s * 1.35, 4.1, 0)], .13, .015, 'bone', 6, 4, tint=.8) for s in (-1, 1)]
