@@ -231,7 +231,7 @@ export const wants = before;
 // In a fight it stands in stats.up[id] = { need, store, added }.
 export const UP = /^([1-9][0-9]?)([cfe])$/, FAST = [1, .9, .8, .7], MOST_USES = { basic: 4, medium: 4, ultimate: 4 }, ELEMENTS = ['fire', 'lightning'];
 // The spells that can carry one: what strikes under its own number, and the shield of light. A spell that has that element itself has only the other.
-const CARRIES = { fire: [23, 1, 15, 21, 42, 43, 29, 19, 37, 47, 48, 49, 50, 51, 53, 54, 57, 58, 59], lightning: [23, 38, 39, 8, 15, 21, 42, 43, 29, 19, 37, 47, 48, 49, 50, 51, 53, 54, 57, 59, 60] };
+const CARRIES = { fire: [23, 1, 15, 21, 42, 43, 29, 19, 37, 47, 48, 49, 50, 51, 53, 54, 57, 58, 59, 61], lightning: [23, 38, 39, 8, 15, 21, 42, 43, 29, 19, 37, 47, 48, 49, 50, 51, 53, 54, 57, 59, 60, 61] };
 export const elementsOf = id => ELEMENTS.filter(k => CARRIES[k].includes(+id));
 export const topUp = (id, line) => (line === 'c' ? MOST_USES[classOf(id)] - storeOf(id) : line === 'f' ? FAST.length - 1 : elementsOf(id).length ? 1 : 0); // steps you can buy
 export function upsOf(h, ids) {

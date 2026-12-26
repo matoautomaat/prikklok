@@ -23,12 +23,15 @@ export const FILM = {
   // each of the three pulls the middle of the picture; grow: how much further off beside a giant, wide: and how much further aside. It goes on by itself; do you step aside, then the lens is yours again.
   57: [[0, { yaw: .75, dist: 3.4, high: .7, at: 1, ahead: .6, flank: true, grow: 1.2 }], [40, { yaw: .45, dist: 4.8, high: 2.9, at: .3, flank: true, grow: 1.3, trio: [.4, .6, 0] }], [77, { yaw: .08, wide: .5, dist: 6.9, high: 1, at: 1.7, flank: true, grow: 1.25, trio: [.1, .7, .2] }],
     [163, { yaw: .62, slim: .95, dist: 7, high: 1.8, at: 1.2, flank: true, grow: 1.35, trio: [.1, .45, .45] }], [225, { yaw: .2, dist: 6.3, high: 1.4, at: 1.7, flank: true, grow: 1.4, trio: [.15, .75, .1] }], [262, null]],
+  // Summon Enlightenment: near for the joined palms; low before you, so that the figure rises behind you and unfolds its arms; its face; then wide, you, the figure and the one it comes down on together.
+  61: [[0, { yaw: PI - .4, dist: 2.7, high: 1.15, at: 1.25 }], [30, { yaw: PI - .16, dist: 8.6, high: .5, at: 5.4 }], [122, { yaw: PI - .08, dist: 7.2, high: 8.2, at: 10.9 }], [154, { yaw: PI - .62, dist: 15, high: 3.4, at: 5.2, ahead: 1.6, hold: true }], [262, null]],
   // Thunder Wyrm: close for the two signs; then low before you, so that you stand small under a black sky and it opens its eyes behind you; round you while it winds over the field;
   // and from behind for the strike, with everybody in the picture.
   58: [[0, { yaw: PI - .5, dist: 2.7, high: 1.25, at: 1.2 }], [36, { yaw: PI - .35, dist: 7.4, high: .5, at: 2.55 }], [112, { yaw: .55, dist: 9, high: 1.1, at: 2.7 }], [150, { yaw: .4, dist: 9.6, high: 3, at: 2.2, hold: true }], [236, null]],
 };
 // Before a giant there is no room in front of you: then the whole film from beside and behind, and always with you between the lens and the giant, also when it runs past you.
-export const BIG = { 60: [[0, { yaw: 1.2, dist: 3.6, high: .7, at: .9 }], [38, { yaw: .5, dist: 10.5, high: 4.6, at: 1.6, ahead: 1.4 }], [112, { yaw: .4, dist: 10, high: 4, at: 1.7, ahead: 1.4 }], [180, null]],
+export const BIG = { 61: [[0, { yaw: 1.7, dist: 2.7, high: 1.15, at: 1.25 }], [30, { yaw: PI - .5, dist: 5.4, high: .5, at: 4.6 }], [122, { yaw: PI - .3, dist: 3.4, high: 8.6, at: 10.2 }], [154, { yaw: 1.95, dist: 17, high: 3.8, at: 5.8, ahead: 1, hold: true }], [262, null]],
+  60: [[0, { yaw: 1.2, dist: 3.6, high: .7, at: .9 }], [38, { yaw: .5, dist: 10.5, high: 4.6, at: 1.6, ahead: 1.4 }], [112, { yaw: .4, dist: 10, high: 4, at: 1.7, ahead: 1.4 }], [180, null]],
   58: [[0, { yaw: 1.5, dist: 2.8, high: 1.2, at: 1.2 }], [36, { yaw: 1, dist: 8.2, high: .5, at: 3 }], [112, { yaw: .6, dist: 10.5, high: 1.2, at: 3.4 }], [150, { yaw: .45, dist: 11.5, high: 2.8, at: 3, hold: true }], [236, null]],
   59: [[0, { yaw: .7, dist: 4.4, high: 1.3, at: 1.4 }], [22, { yaw: .25, dist: 8.6, high: 2.7, at: 1.2, hold: true }], ...FILM[59].slice(2)] }; // the giant is where the front view would be
 const HUGE = 1.9; // beside a giant the lens stands so much further off
@@ -87,7 +90,7 @@ export function createFilm({ camera, C, cam, near = () => [] }) {
       const a = F?.hero.action, p = F?.player, road = F?.hero.courier?.road;
       if (a && a !== last && FILM[a.skill] && a.paid && !reduced) { last = a; view = null; hidden.clear(); film = BIG[a.skill] && F.enemies.some(e => e.boss && e.hp > 0) ? BIG[a.skill] : FILM[a.skill]; front = a.yaw; aside = open(F, p, front); side = F.hero.hound ? F.hero.hound.side : film[0][1].flank ? flank(F, p, front, C, near, film.map(f => f[1]).filter(Boolean), camera.aspect < .85) : 1; huge = F.enemies.some(e => e.boss && e.hp > 0); clock = a.t; mid.set(p.x, p.y, p.z); if (now.k < .01) { now.yaw = null; now.ahead = 0; } }
       if (!film) return; clock = a && a === last ? a.t : clock + dt; // on a slow phone the fight runs behind the clock on the wall
-      if (last?.skill === 57 ? F.hero.dodge > 0 || F.result : !a && last?.skill !== 48) clock = max(clock, film.at(-1)[0] * DT); // your body is free: back (the dragon flies on by itself)
+      if (last?.skill === 57 || last?.skill === 61 ? F.hero.dodge > 0 || F.result : !a && last?.skill !== 48) clock = max(clock, film.at(-1)[0] * DT); // your body is free: back (the dragon flies on by itself)
       let beat = film[0][1], fresh = 0; for (const [t, b] of film) if (clock >= t * DT) { beat = b; fresh = clock - t * DT; }
       if (beat?.mark && road && !view) view = shot(F, road, C, near(), camera.fov || 50, camera.aspect);
       if (beat !== seen) { if (beat && !beat.mark && seen?.dist > 7 && beat.dist < 7 && a) { front = a.yaw; aside = open(F, p, front); } seen = beat; } // from near again: once more the free side

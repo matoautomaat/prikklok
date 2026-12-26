@@ -60,4 +60,8 @@ export const MORE = [
     text: ['Ultimate. You draw eight strokes of molten light and leave them hanging. Sheathe the blade and they snap, one after another.', '终极：挥出八道熔光，悬于空中。收刀入鞘，炽线逐一绷断。'],
     ranks: [['8 m, 4 animals', '8 米，4 只'], ['9 m, 5 animals', '9 米，5 只'], ['10 m, 6 animals', '10 米，6 只'], ['11 m, 8 animals', '11 米，8 只']],
     numbers: { wind: 8, busy: 214, free: 172, breaks: 0, whole: true, around: true, reach: [8, 9, 10, 11], draw: 52, strokes: 8, each: 8, still: 12, snap: 3, power: [17.8, 18.1, 19.4, 20.9], across: [.3, .33, .32, .37], last: [42, 52, 56, 62], targets: [4, 5, 6, 8] } },
+  { id: 61, class: 'ultimate', opens: 14, element: 'light', name: ['Summon Enlightenment', '千手菩提'], // combat/rt_does_palms.js
+    text: ['Ultimate. You join your palms. A great golden figure with a hundred arms rises behind you, and its hands come down on your target and all who stand near.', '终极：双手合十，百臂金身在你身后升起，万掌自天而降，落在目标与周围的敌人身上。'],
+    ranks: [['4.5 m wide, 4 animals', '4.5 米，4 只'], ['4.8 m, 5 animals', '4.8 米，5 只'], ['5.1 m, 6 animals', '5.1 米，6 只'], ['5.5 m, 8 animals', '5.5 米，8 只']],
+    numbers: { wind: 8, busy: 212, free: 188, breaks: 0, whole: true, reach: 13, blast: [4.5, 4.8, 5.1, 5.5], quiet: 158, first: 180, wait: 22, every: 10, beats: 8, last: 296, power: [58, 61.5, 65, 69], each: [6.5, 6.9, 7.3, 7.7], end: [74, 78.5, 83, 88], others: .5, targets: [4, 5, 6, 8] } },
 ];
