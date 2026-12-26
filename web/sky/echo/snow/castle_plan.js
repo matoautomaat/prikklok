@@ -52,4 +52,4 @@ export const place = (H, list = solids()) => list.map(s => ({ ...s, x: s.x + H.x
 // where things are, local: for the film, the figures and the lamps
 export const AXIS = { x: 0, z: -1.5 }, WELL = { x: 0, z: -12.5, r: 3.6 }, LEVEL = { hall: 4.2, gallery: 9.4, ceiling: 13.5, terrace: 17.5, sky: 26.2, top: 45 };
 export const GATE = { y: 5.73, r: 2.6, z: 6 }, SLIDE = [[6.6, 17.6, -6], [9, 16.7, -6], [13, 14.5, -6], [15.7, 13.35, -6], [16.8, 13.15, -5.5], [17.1, 13, -4.4], [17.1, 9.6, .4], [17.1, 5.2, 7], [17.1, 1.6, 12], [17.1, .3, 14.2]];
-export const POINTS = { door: [0, 4.2, 8.8, 0], hall: [0, 4.2, 2.6, Math.PI], lamp: [0, 10.8, -1.5, 0], sky: [0, 26.2, 1.4, 0], eira: [0, 4.2, -1.5, 0], pal: [1.5, 4.2, -1.1, 0], slide: [6.6, 17.5, -6, Math.PI / 2] };
+export const POINTS = { door: [0, 4.2, 8, 0], hall: [0, 4.2, 1, 0], lamp: [0, 10.8, -1.5, 0], sky: [0, 26.2, 0, 0], eira: [2.2, 4.2, 6.8, 0], pal: [-2.2, 4.2, 6.8, 0], slide: [17, 0, 15, 0] }; // slide: where you come out on the snow

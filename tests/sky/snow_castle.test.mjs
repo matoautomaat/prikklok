@@ -6,10 +6,11 @@ import { makeCourse } from '../../web/sky/places/skerry.js';
 import { newRunner, createRace, DT } from '../../web/sky/sim.js';
 import { lensAt } from '../../web/sky/lens.js';
 import { solids, place, WELL } from '../../web/sky/echo/snow/castle_plan.js';
+import { H } from '../../web/sky/echo/snow/places.js';
 import { GROW, LIFT } from '../../web/sky/echo/snow/cues.js';
 import { build, NAMES, createCastle } from '../../web/sky/echo/snow/castle.js';
 
-const H = { x: -54, z: -43 }, D = Math.PI / 180, C = makeCourse(), put = place(H).map(s => C.more(s));
+const D = Math.PI / 180, C = makeCourse(), put = place(H).map(s => C.more(s));
 const G = Object.fromEntries(NAMES.map(n => [n, build(n)]));
 function walk(pts, from, each = () => {}) { // local x, z, and the height you should have there
   const p = newRunner('me'), W = createRace({ seed: 1, level: 1, runners: [p], countdown: 0, course: C }); W.online = true; Object.assign(p, { x: H.x + from[0], y: from[1], z: H.z + from[2] }); let i = 0, n = 0, stuck = 0;

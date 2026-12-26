@@ -1,4 +1,4 @@
-// WOLKENTUIN, the snow quest: the one row of moments for song, film and palace. Stub, word for word from the plan; the song owns this file.
+// WOLKENTUIN, the snow quest: the one clock of film and song. T = seconds since the start of both. Written by who makes the song (F); this is the common stub.
 export const BPM = 80, BEAT = .75, BAR = 3, END = 96;           // T = seconds since the start of film AND song
 export const PARTS = { intro: 0, verse: 12, lift: 36, chorus: 48, quiet: 72, last: 78, outro: 90 };
 // [id, start, seconds, kind]   kind 'burst' = raw glacier shoots up hard; 'soft' = climbs and unfolds

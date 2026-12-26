@@ -3,12 +3,12 @@
 //   One mesh, one draw a zone: foot, rock, front, hall, roofs, spiral, crown. Local metres, the middle of the palace is K.places.H.
 import * as THREE from '../../../vendor/three-0.188.0/three-wok.min.js';
 import { GROW, LIFT } from './cues.js';
+import { H as MID } from './places.js';
 import { builder, mix, clamp, smooth, dice, EXTRA } from './shapes.js';
 import { createIce } from './ice.js';
 import { solids, place, AXIS, WELL, GATE, SLIDE, POINTS, LEVEL } from './castle_plan.js';
 
 const { sin, cos, PI, abs, min, max, hypot, floor, sqrt } = Math, TAU = PI * 2, D = PI / 180, SIDES = [-1, 1];
-const H0 = { x: -54, z: -43 };
 // ---------------------------------------------------------------- grey paint: what is hollow or low is darker. The real colours come after the weights are right
 const GREY = (l = .74, d = .5) => (x, y, z, ny) => { const k = clamp(mix(d, l, clamp(y / 26)) + ny * .07 + .025 * sin(x * 1.7 + y * .9) * sin(z * 1.3)); return [k * .9, k * .97, k * 1.04]; };
 const RAW = (x, y, z, ny) => { const k = .34 + clamp(y / 30) * .22 + max(0, ny) * .22; return [k * .72, k * .95, k * 1.14]; }, FINE = GREY(.86, .7), WARM = () => [.93, .86, .72], DEEP = GREY(.6, .5);
@@ -108,7 +108,7 @@ export const NAMES = Object.keys(ZONES);
 const SHOW = { out: ['foot', 'rock', 'front', 'roofs', 'spiral', 'crown'], in: ['foot', 'hall', 'spiral'], film: NAMES };
 
 export function createCastle(K) {
-  const H = K.places?.H || H0, root = new THREE.Group(), ice = createIce(K.look), mesh = {}, parts = {}; root.name = 'palace of ice'; root.position.set(H.x, 0, H.z); let T = 999, mode = 'film', gone = false, casts = null, disc = null, made = null;
+  const H = K.places?.H || MID, root = new THREE.Group(), ice = createIce(K.look), mesh = {}, parts = {}; root.name = 'palace of ice'; root.position.set(H.x, 0, H.z); let T = 999, mode = 'film', gone = false, casts = null, disc = null, made = null;
   const hang = (name, g) => { const o = new THREE.Mesh(g, ice.solid); o.name = g.name; o.frustumCulled = false; o.userData.always = true; o.castShadow = false; o.receiveShadow = !K.low; root.add(o); mesh[name] = o; return o; };
   async function make() {
     const wait = () => new Promise(r => (typeof requestAnimationFrame === 'function' ? requestAnimationFrame(() => r()) : setTimeout(r)));
