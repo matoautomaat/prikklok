@@ -10,6 +10,8 @@ export const FOES = {
     2: { land: 'peak', area: 'meadow', at: [44.8, 0, -6.6], r: 2.4, who: [['snippo', 17, 1], ['vonkel', 17, 1]] },
     3: { land: 'peak', area: 'meadow', at: [44.8, 0, -6.6], r: 2.4, who: [['zegella', 19, 1], ['trommo', 19, 1]] },
   },
+  carpet: { 1: { land: 'bellwater', area: 'meadow', at: [12.6, 0, 37.2], r: 2, who: [['snippo', 11], ['vonkel', 12]] } },
+  archer: { 0: { land: 'peak', area: 'moon', at: [-19, 0, -57.2], r: 2.2, who: [['trommo', 23, 1], ['sleet', 24, 1]] } },
   ice: { 1: { land: 'skerry', area: 'rime', at: [-45, 0, -28.8], r: 2, who: [['sleet', 25, 1]] } },
 };
 const AWAY = 8e15, own = (o, k) => (Object.prototype.hasOwnProperty.call(o, k) ? o[k] : null);

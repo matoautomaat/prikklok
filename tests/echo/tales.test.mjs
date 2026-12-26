@@ -76,3 +76,11 @@ test('the princess of the castle walks along too, also with who saved her long a
 test('the training ground lies away from every road, and somebody in another land gives the hint', async () => {
   const { WAY } = await import('../../web/sky/places/peak_way.js'), [x, z] = TALE.soldier.at; assert.ok(WAY.every(q => Math.hypot(q[0] - x, q[1] - z) > 20)); assert.ok(clueOf('bellwater', {}).includes(TALE.soldier.clue)); assert.ok(!clueOf('peak', {}).includes(TALE.soldier.clue)); assert.ok(!clueOf('bellwater', { soldier: 4 }).includes(TALE.soldier.clue));
 });
+
+test('the second four: open ground, their own steps, and a clock that a slow phone can keep', () => {
+  for (const [id, land] of [['thorn', 'haunt'], ['reader', 'castle'], ['carpet', 'bellwater'], ['archer', 'peak']]) {
+    const row = TALE[id]; assert.equal(row.land, land); assert.ok(row.steps.length >= 3, id + ' is a real challenge');
+    for (const s of row.steps) { if (s.kind === 'turn') s.parts.forEach((q, i) => { const n = s.n ?? 4; for (const k of ['from', 'goal']) assert.ok(Number.isInteger(q[k] ?? s[k]) && (q[k] ?? s[k]) >= 0 && (q[k] ?? s[k]) < n, id + ' ' + k + i); assert.notEqual(q.from, q.goal ?? s.goal, id + ': a part that is right already is no puzzle'); }); if (s.clock) { assert.ok(s.clock >= s.points.length * 2.5, id + ': time enough'); if (s.late) { assert.equal(s.late.length, 2); assert.match(s.late[1], /[\u4e00-\u9fff]/, id + ' late in Chinese'); } } }
+  }
+  assert.ok(TALE.carpet.steps.some(s => s.kind === 'fight') && TALE.archer.steps[0].kind === 'fight', 'the player fights for these two');
+});
