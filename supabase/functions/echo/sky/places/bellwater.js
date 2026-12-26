@@ -88,7 +88,7 @@ export function makeCourse({ level = 2 } = {}) {
   // MONSTERS: more of them beside the road, in the grove, on the banks and on the shelf; none on the ground of the stag
   [['by', 'meadow', 2, 24, 2.6, 2, 'grass'], ['dune', 'meadow', -29, 46, 2.6, 2, 'grass'], ['weir', 'meadow', -22, 9, 2.8, 3, 'grass'], ['bank', 'meadow', 23, 30, 2.4, 2, 'grass'], ['marsh', 'falls', -46, 22, 2.4, 2, 'grass'], ['edge', 'falls', -70, -11, 2.6, 2, 'grass'], ['ford', 'falls', 17, -6, 2.6, 3, 'grass'], ['leaves', 'grove', 44, 28, 2.6, 2, 'wood'],
     ['row', 'grove', 60, 28, 2.6, 3, 'wood'], ['foot', 'ember', 44, -22, 2.6, 2, 'grass'], ['far', 'ember', 68, -18, 2.6, 2, 'grass'], ['under', 'ember', 31, -14, 2.6, 2, 'grass'], ['shelf', 'crags', 48, -38, 2.2, 2, 'grass'], ['north', 'crags', 2, -43, 2.6, 2, 'grass'], ['bush', 'grove', 44, 42, 2.6, 2, 'grass']].forEach(q => home(...q));
-  for (const h of C.homes) h.busy = 1; // never empty, and always back (echo/rules/wilds.js)
+  for (const h of C.homes) { h.busy = 1; if (h.id === 'bw_mist' || h.id === 'bw_shelf') h.fierce = false; } // never empty, and always back (echo/rules/wilds.js); these two stand by the road up to the bells: they do not attack first
   [['dumpling', 10, 37], ['shard', -42, 3], ['crystal', -14, -4], ['dumpling', 52, 19], ['crystal', 47, -36], ['shard', -33, -38]].forEach(([kind, x, z], i) => C.finds.push({ id: 'bw_f' + (i + 1), area: 'camp', kind, x, y: at(x, z) + .05, z }));
 
   // ---- Bellhart. notice, begins: metres at which it lifts its head, and at which it comes (combat/lair.js)
