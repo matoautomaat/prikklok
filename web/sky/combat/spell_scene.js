@@ -18,7 +18,7 @@ export const FILM = {
   // and from behind for the strike, with everybody in the picture.
   58: [[0, { yaw: PI - .5, dist: 2.7, high: 1.25, at: 1.2 }], [36, { yaw: PI - .35, dist: 7.4, high: .5, at: 2.55 }], [112, { yaw: .55, dist: 9, high: 1.1, at: 2.7 }], [150, { yaw: .4, dist: 9.6, high: 3, at: 2.2, hold: true }], [236, null]],
 };
-// Before a giant there is no room in front of you: then the whole film from beside and behind.
+// Before a giant there is no room in front of you: then the whole film from beside and behind, and always with you between the lens and the giant, also when it runs past you.
 export const BIG = { 58: [[0, { yaw: 1.5, dist: 2.8, high: 1.2, at: 1.2 }], [36, { yaw: 1, dist: 8.2, high: .5, at: 3 }], [112, { yaw: .6, dist: 10.5, high: 1.2, at: 3.4 }], [150, { yaw: .45, dist: 11.5, high: 2.8, at: 3, hold: true }], [236, null]] };
 const HUGE = 1.9; // beside a giant the lens stands so much further off
 // The place beside you with the freest view of both you and what lies before you: no wall, no animal, no friend of yours in between.
@@ -55,7 +55,7 @@ export function createFilm({ camera, C, cam, near = () => [] }) {
       let beat = film[0][1], fresh = 0; for (const [t, b] of film) if (clock >= t * DT) { beat = b; fresh = clock - t * DT; }
       if (beat !== seen) { if (beat && seen?.dist > 7 && beat.dist < 7 && a) { front = a.yaw; aside = open(F, p, front); } seen = beat; } // from near again: once more the free side
       // where the lens is by itself, as a place round you
-      eye.copy(camera.position); if (beat?.flank && a) front = a.yaw; const flat = hypot(eye.x - p.x, eye.z - p.z), usual = atan2(eye.x - p.x, eye.z - p.z), own = eye.y - p.y;
+      eye.copy(camera.position); if (beat?.flank && a) front = a.yaw; if (film === BIG[last?.skill]) { const g = F.enemies.find(e => e.boss && e.hp > 0); if (g && hypot(g.x - p.x, g.z - p.z) > 1.2) front = atan2(g.x - p.x, g.z - p.z); } const flat = hypot(eye.x - p.x, eye.z - p.z), usual = atan2(eye.x - p.x, eye.z - p.z), own = eye.y - p.y;
       now.k += ((beat ? 1 : 0) - now.k) * (1 - exp(-(beat ? 9 : 4.2) * dt)); if (!beat && now.k < .012) { film = null; now.k = 0; return; }
       if (now.yaw === null) Object.assign(now, { yaw: usual, dist: flat, high: own, at: 1.2 });
       const ease = 1 - exp(-min(9, 3.2 + fresh * 9) * dt), tall = camera.aspect < .85, goal = !beat ? usual : beat.flank ? front + PI + side * beat.yaw * (tall ? .5 : 1) : front + PI + beat.yaw + (beat.dist < 7 ? aside : 0);

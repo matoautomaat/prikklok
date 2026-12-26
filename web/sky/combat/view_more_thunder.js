@@ -57,7 +57,7 @@ export default { ids: [58], make(kit) {
     for (let j = 0; j < more; j++) { const q = line[1 + Math.floor(noise(seed + j * 5) * (n - 3))], h = noise(seed * 2 + j) * TAU, r = .6 + A.distanceTo(B) * .13; b.set(q.x + sin(h) * r, q.y + (noise(seed + j) - .7) * r, q.z + cos(h) * r); a.copy(q); crook(fork, 6, a, b, seed + j, 1.3); kit.style(BLUE, SKY, .85 * k, .7).ribbon('line', fork, 6, x => w * 1.7 * (1 - x * .8)); } }
   const spark = (p, vel, size, life, g = 6) => kit.fly({ cell: 'dot', at: p, v: vel, life, size, to: .01, edge: BLUE, core: WHITE, add: .8, g, long: .05 });
   // A place in the sky by where it stands in the picture: always in view, sideways and upright, wherever the lens goes. far: metres from the lens.
-  function seen(x, y, far, out) { const C = kit.camera, m = C.projectionMatrix.elements; out.set((x + m[8]) / m[0], (y + m[9]) / m[5], -1).applyQuaternion(C.quaternion).normalize().multiplyScalar(far).add(C.position); const least = kit.p.y + 4.4 * on.size; if (out.y < least) out.y = least; return out; }
+  function seen(x, y, far, out) { const C = kit.camera, m = C.projectionMatrix.elements; if (on.page && C.aspect > 1) x = x * .4 - .68; /* the card with the words lies over the right side */ out.set((x + m[8]) / m[0], (y + m[9]) / m[5], -1).applyQuaternion(C.quaternion).normalize().multiplyScalar(far).add(C.position); const least = kit.p.y + 4.4 * on.size; if (out.y < least) out.y = least; return out; }
 
   function gather(t) { // sparks between the fingers, then one hand that carries the storm
     const sign = span(t, .1, .2) * (1 - span(t, .84, 1)), beat = Math.floor(t * 17), low = kit.low; kit.palm(hand, 'r'); kit.palm(left, 'l');
@@ -88,7 +88,7 @@ export default { ids: [58], make(kit) {
   function call(F, dt, H) {
     const act = H.action?.skill === 58 ? H.action : null; on.t = act ? act.t : on.t + dt; if (act) on.yaw = act.yaw; const t = on.t, dark = span(t, .5, 1.12); if (t > END + .6) { on = null; W.clear(); return; }
     if (!on.out) from.copy(kit.p).sub(kit.camera.position).setY(0).normalize(); on.x = kit.p.x; on.z = kit.p.z;
-    const far = kit.reduced ? 0 : .5 * max(0, 1 - Math.abs(t - .86) / .13), roar = (kit.reduced ? .25 : .6) * max(0, 1 - Math.abs(t - 1.63) / .2), after = blow ? blow.t : -1, open = after < 0 ? 1 : 1 - span(after, .75, 1.75); on.hotAt = t < 1.2 ? -.65 : .1;
+    const far = kit.reduced ? 0 : .5 * max(0, 1 - Math.abs(t - .86) / .13), roar = (kit.reduced ? .25 : .6) * max(0, 1 - Math.abs(t - 1.63) / .2), after = blow ? on.after = blow.t : on.after ?? -1, /* once struck the day stays back, also when the strike itself is over */ open = after < 0 ? 1 : 1 - span(after, .75, 1.75); on.hotAt = t < 1.2 ? -.65 : .1;
     const white = after < 0 ? 0 : exp(-after * (kit.reduced ? 5 : 8.5)) * (kit.reduced ? .3 : 1), k = dark * open; kit.look?.eclipse?.(k, max(far * .35, roar * .4, white * .9)); if (!kit.look?.eclipse) air(k, 0x05070f, 0x03050a, kit.p.x, kit.p.y, kit.p.z, 3);
     if (k > .02) clouds(t, k, max(far, roar, white)); if (kit.dt && dark > .1 && t < STILL && !kit.low) { const h = noise(t * 31) * TAU; a.set(kit.p.x + sin(h) * 3.4, kit.p.y + .2 + 1.5 * noise(t * 17), kit.p.z + cos(h) * 3.4); kit.fly({ cell: 'streak', at: a, v: b.set(from.z * -7, .4, from.x * 7), life: .4, size: .05, to: .03, edge: 0x5c7ba8, core: 0xa8c4e8, add: .5, alpha: .5, long: .09 }); }
     gather(t); if (!blow) dragon(t, dt); if (after >= 0) sleeve(t);
@@ -127,7 +127,7 @@ export default { ids: [58], make(kit) {
   return {
     event(ev, F) {
       if (ev.skill !== 58) return; const s = ev.stage;
-      if (s === 'start') { W.clear(); blow = null; on = { t: K * R.wind, yaw: ev.yaw ?? F.player.yaw, size: F.stage ? .42 : 1 /* the little stage of the skill page */, out: false, x: ev.at.x, z: ev.at.z, hotAt: 0, aim: V().set(ev.at.x + sin(F.player.yaw) * 4, ev.at.y, ev.at.z + cos(F.player.yaw) * 4) }; }
+      if (s === 'start') { W.clear(); blow = null; on = { t: K * R.wind, yaw: ev.yaw ?? F.player.yaw, size: F.stage ? .42 : 1 /* the little stage of the skill page */, page: !!F.stage, out: false, x: ev.at.x, z: ev.at.z, hotAt: 0, aim: V().set(ev.at.x + sin(F.player.yaw) * 4, ev.at.y, ev.at.z + cos(F.player.yaw) * 4) }; }
       if (s === 'pulse' && !ev.n && on) { const e = ev.targets.map(kit.byId).find(Boolean); if (e) on.aim.set(e.x, e.y || 0, e.z); }
       if (s === 'peak') strike(ev, F);
       if (s === 'pulse' && ev.n && blow) { blow.n = ev.n; blow.since = 0; for (const id of ev.targets.slice(0, 5)) { const e = kit.byId(id); if (!e) continue; kit.chest(a, e); for (let i = 0; i < (kit.low ? 2 : 5); i++) { const h = i * 2.4 + ev.n; spark(a, b.set(sin(h) * 3, 1.5 + 2 * noise(i), cos(h) * 3), .1, .35); } } }

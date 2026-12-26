@@ -27,7 +27,7 @@ export default {
     jump: () => { const r = grain(592); return wave(.3, (t, s) => { const z = air(s, r, .85, .3); return z * exp(-t * 20) + .9 * z * snaps(s, r, .004, .993) + .3 * fall(1400, 300, 22, t) * exp(-t * 18); }, .5, .06); },
   } },
   cue(ev, F, S) {
-    if (ev.stage === 'start') { S.play(58, 'signs', .42, { lag: at(.15) }); S.play(58, 'dark', .5, { lag: at(.5) }); S.play(58, 'thread', .36, { lag: at(1.08) }); S.play(58, 'eyes', .4, { lag: at(1.28) }); S.play(58, 'roar', .78, { lag: at(1.48) }); } // it is over before the silence
+    if (ev.stage === 'start') { S.play(58, 'signs', .42, { lag: at(.15) }); S.play(58, 'dark', .5, { lag: at(.5) }); S.play(58, 'thread', .36, { lag: at(1.08) }); S.play(58, 'eyes', .4, { lag: at(1.28) }); S.play(58, 'roar', .62, { lag: at(1.48) }); } // it is over before the silence
     if (ev.stage === 'peak') { S.play(58, 'crack', .85); S.play(58, 'storm', .4); S.play(58, 'roll', .72, { lag: .07 }); S.play(58, 'tail', .3, { lag: .5 }); }
     if (ev.stage === 'pulse' && ev.n) S.play(58, 'jump', .34, { rate: 1 + .12 * (ev.n % 2 ? 1 : -1), pan: (ev.n - 2) * .4 });
   },
