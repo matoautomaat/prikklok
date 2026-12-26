@@ -68,7 +68,9 @@ export function createDiamond({ root, parent = root, word, zh = false, settings 
     hand = now; box.classList.toggle('has-keys', now !== 't');
     ['attack', 'skill0', 'skill1', 'skill2', 'dodge'].forEach((k, i) => { tags[i].textContent = now === 't' ? '' : pad ? PADS[settings.pad[k]] || '' : ['J', '1', '2', '3', '⇧'][i]; });
   }
+  let held = 'sword'; const hold = (kind = 'sword') => { if (kind === held) return; held = kind; weapon.dataset.kind = kind; weapon.querySelector('.rt-art').outerHTML = glyph(kind); }; // the button shows what you hold
   function begin(F) {
+    hold(F.stats.family);
     calm = 0; ids = F.stats.skills.slice(0, 3);
     spells.forEach((b, i) => {
       const s = SKILLS[ids[i]], art = s ? skillArt(s, F.stats.who) : '', glow = s && hueOf(F.stats.who, ids[i]); last[i] = {};
@@ -108,7 +110,7 @@ export function createDiamond({ root, parent = root, word, zh = false, settings 
     box.classList.toggle('is-open', calm < FOLD);
   }
   return {
-    el: box, size, begin, update, shake: i => shake(spells[i]),
+    el: box, size, begin, hold, update, shake: i => shake(spells[i]),
     // on: the open field; calm: nothing to fight here, or something peaceful to do and no wild animal within your blow
     rest(on, calmNow = false, pauseNow = 0) { const foe = on && !calmNow; box.classList.remove('is-open'); box.classList.toggle('is-ready', foe); root.classList.toggle('rt-foe', foe); if (foe) rests(pauseNow); },
     end() { box.classList.remove('is-open'); },

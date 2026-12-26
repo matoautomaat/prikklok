@@ -14,6 +14,8 @@ const talon = s => { const a = s > 0 ? 'hl' : 'hr', o = {}; const f = (y, z, p) 
 export default {
   tall: 10.4, room: 4, heart: ['chest', 0, -.15, 1.6], endTime: 3.7,
   clips: {
+    over: air(.6, 2), // PERIL: over you, and down behind you
+    wheel: { ...still(3, [.4, { y: -.1, pitch: 12, np: 20, hp: -10, wf: .2, w: -18, glow: 1 }, 'io'], [.85, { y: .05, pitch: -26, np: -16, hp: -4, wf: -1.25, w: 30, wt: 6, open: 1, glow: 2 }, 'out'], [1, { y: -.04, pitch: -12, w: -4, wt: 0, wf: -1.3, open: 1.7, jaw: 14, glow: 2.4 }, 'in'], [1.4, { w: 10, pitch: -15 }], [2, { w: -2, pitch: -12 }], [2.6, { w: 10, pitch: -15 }]) },
     pounce: air(.32, 1.8), 'swoop': air(.45, 1.9), 'plunge': air(.68, 2.1),
     claw: talon(-1), back: talon(1),
     spit: still(1.7, [.45, { y: -.03, pitch: -8, np: -8, hp: -10, wf: -.35, open: .2, glow: .4 }, 'io'], [.86, { np: -16, hp: -16, open: .55, glow: 1 }, 'out'], [1, { fwd: .04, pitch: 12, np: 16, hp: -6, open: 1.4, jaw: 12, wf: -.7, w: 12, glow: 1.4 }, 'in'], [1.2, { np: 10, open: .7 }]),
