@@ -146,7 +146,7 @@ export async function createBeasts(look, { hold = HOLD, now = () => performance.
       u.ebEq.value.set(mix(Math.min(F[0], 1.25), SHUT[0], sh) + (sh ? 0 : F[0] > 1.25 ? 0.2 : 0), mix(F[1], 0, sh), mix(Math.max(F[3], -1.25), SHUT[3], sh * 0.92) - (sh ? 0 : F[3] < -1.25 ? 0.2 : 0), 0); u.ebEm.value.set(mix(F[2], SHUT[2], sh), mix(F[4], SHUT[4], sh), u.ebEm.value.z, 0);
       const gz = f.face.gaze ?? 0.2; u.ebEg.value.x = g.ex * gz; u.ebEg.value.y = g.ey * gz * 0.8; u.ebEm.value.z = f.face.mouth ? clamp(M.pose[OPEN], 0, 1.2) : 0;
       const t = M.t, fl = f.flicker ? 1 + f.flicker * (Math.sin(t * 9.1) * 0.5 + Math.sin(t * 23.7 + 1) * 0.3 + Math.sin(t * 4.3) * 0.2) : 1; u.ebGlow.value = ((f.glow ?? 0.5) + this.gl * 0.9 + M.pose[GLOW]) * fl;
-      this.flash = Math.max(0, this.flash - dt * 5.5); u.ebFlash.value.w = Math.max(this.flash * 0.55, this.what === 'grow' ? clamp(1 - Math.abs(this.time - 1.5) * 1.5, 0, 0.92) : 0, this.white);
+      this.flash = Math.max(0, this.flash - dt * 5.5); u.ebFlash.value.w = Math.max(this.flash * 0.55, this.what === 'grow' ? clamp(1 - Math.abs(this.time - 1.5) * 1.5, 0, 0.92) : 0, this.white); u.ebEdge.value = u.ebFlash.value.w > 0 && this.flash * 0.55 >= u.ebFlash.value.w ? 1 : 0; // only a blow lies round the edge
     }
   }
 

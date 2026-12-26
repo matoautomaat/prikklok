@@ -40,7 +40,7 @@ test('every spell hangs in one branch, every gift too, and nothing waits for som
   const known = Object.keys(statsOf(heroOf({})));
   for (const [k, g] of Object.entries(GIFTS)) { const a = g.after && GIFTS[g.after]; assert.ok(!a || !a.shield && (!a.kinds || g.kinds?.every(q => a.kinds.includes(q))), k); assert.ok(!a || branchOf(k) === branchOf(g.after), k); for (const s in g.add) assert.ok(known.includes(s), `${k}: ${s}`); }
   for (const [id, need] of Object.entries(NEEDS)) assert.ok(ids.includes(+id) && GROUP[need].every(k => KINDS.includes(k)));
-  assert.deepEqual(KINDS.filter(canShield), ['sword'], 'a shield only with the sword in one hand'); assert.deepEqual(Object.keys(HANDS).sort(), KINDS.slice().sort());
+  assert.deepEqual(KINDS.filter(canShield), ['sword', 'wand'], 'a shield only with what you hold in one hand'); assert.deepEqual(Object.keys(HANDS).sort(), KINDS.slice().sort());
   assert.deepEqual([...new Set(items.filter(i => i.slot === 'weapon').map(i => i.family))].sort(), KINDS.slice().sort());
 });
 
@@ -90,9 +90,9 @@ test('invented trees and sets are refused and change nothing', () => {
   refuse(h, { equip: 'greatsword6' }, 'not_yours');
 });
 
-test('the shield: only with a sword, waits by itself and comes back by itself, and its numbers with it', () => {
+test('the shield: only with what you hold in one hand, waits by itself and comes back by itself, and its numbers with it', () => {
   const h = all(older({ level: 30 })); changeHero(h, { equip: 'offhand3' }); const sword = statsOf(h); assert.ok(sword.shield && sword.hands === 1);
-  for (const k of KINDS.filter(k => k !== 'sword')) {
+  for (const k of KINDS.filter(k => !canShield(k))) {
     changeHero(h, { equip: k + 3 }); const st = statsOf(h), bare = statsOf({ ...h, gear: { weapon: k + 3 } });
     assert.equal(h.gear.offhand, 'offhand3', 'it stays yours and stays chosen'); assert.ok(!st.shield && st.hands === 2, k); for (const s of ['defence', 'attack', 'elemental', 'resist', 'crit']) assert.equal(st[s], bare[s], `${k}: ${s}`);
     refuse(h, { salvage: 'offhand3', confirm: true }, 'locked');
@@ -164,12 +164,12 @@ async function world() {
 }
 const animal = G => { const w = wildsAt(G.now, C.homes).find(q => q.area === 'meadow' && BY_ID[q.species].rarity === 'common' && !G.me().gone.includes(q.id)), { x, y, z } = C.homes.find(h => h.id === w.home); return { id: w.id, x, y, z, yaw: 0 }; };
 
-test('twenty kinds of old saves come through the service whole, and coming in only says that it can learn', async () => {
+test('twenty kinds of old saves come through the service whole, and coming in only says that it can learn and brings a first wand', async () => {
   const shapes = { new: older(), staff: older({ gear: { weapon: 'staff0', offhand: 'offhand0' } }), bow: older({ gear: { weapon: 'bow0', offhand: 'offhand0' }, skills: [21, 6, 9, 3], level: 9 }), owner: older({ level: 9, skills: [9, 16, 1, 8], uses: { 8: 12, 9: 20 } }),
     'worn but not in the bag': older({ level: 40, gear: { weapon: 'greatsword5', offhand: 'offhand2', cloak: 'cloak4' } }), 'story done': older({ level: 60, next: 0, quest: 3, sovereign: true, form: true, skills: [37, 33, 29, 42] }), empty: older({ gear: { weapon: 'sword0' }, bag: ['sword0'], found: ['sword0'], uses: {} }) };
   while (Object.keys(shapes).length < 20) shapes['made up ' + Object.keys(shapes).length] = random();
-  for (const [name, h] of Object.entries(shapes)) {
-    const G = await world(); G.me().hero = clone(h); const a = await G.do('hero', { enter: true }); assert.deepEqual(clone(G.me().hero), clone({ ...h, next: nextXP(h.level), v: 2 }), name); assert.equal(a.hero.v, 2);
+  for (const [name, before] of Object.entries(shapes)) {
+    const G = await world(); G.me().hero = clone(before); const gift = l => l.includes('wand0') ? l : [...l, 'wand0'], h = { ...before, ...(!before.found.includes('wand0') && { bag: gift(before.bag), found: gift(before.found) }) }; // and one present, since 26-12-2026: a first wand const a = await G.do('hero', { enter: true }); assert.deepEqual(clone(G.me().hero), clone({ ...h, next: nextXP(h.level), v: 2 }), name); assert.equal(a.hero.v, 2);
     const t = more(G.me().hero, 'tough'); await G.do('hero', { tree: t }); assert.deepEqual(G.state.hero.tree, { tough: 1 }); await G.do('hero', { tree: {} }); assert.deepEqual(clone(G.me().hero), clone({ ...h, next: nextXP(h.level), v: 2, tree: {} }), name);
   }
 });

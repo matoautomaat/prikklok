@@ -11,6 +11,8 @@ import { regalia } from './view_regalia.js';
 import { bladeTrail } from './view_blade.js';
 import { POSE } from './spell_pose.js';
 import { WAYS } from './view_look.js';
+import { lightOf } from './rt_wand.js';
+import { HUE, whip } from './view_wand.js';
 import { door } from './rt_does_mirror.js';
 const { sin, cos, exp, min, max, PI, hypot, atan2 } = Math, TAU = PI * 2;
 const RING = 0xffe9b0, EDGE = 0x7fb2dc, SILVER = 0xdcecfa, WHITE = 0xffffff, DEEP = 0x4d78b5, TALL = 1.12, WIDE = .66, SHARDS = 22, SHEEN = .5, FALL = .5;
@@ -154,13 +156,14 @@ export default { ids: [55], make(kit) {
   // What your hands make in the air (view.js), for its hands: the cut of the blade, the string of the bow, the light round a staff or a book.
   function arms(m, w, F) {
     const A = m.h.action, S = kit.stats || {}, fam = S.family, swing = A?.kind === 'swing', ink = kit.ink, fire = S.perk === 'infernal'; w.updateWorldMatrix(true, false);
-    if (fam !== 'bow' && fam !== 'staff' && fam !== 'book') {
+    if (!['bow', 'staff', 'book', 'wand'].includes(fam)) {
       a.set(0, .13, 0).applyMatrix4(w.matrixWorld); b.set(0, w.userData.length || 1, 0).applyMatrix4(w.matrixWorld); if (fire) { ink.stroke(a, b, .16 + .038 * sin(clock * 20), 0xff6a1c, .72); ink.stroke(a, b, .05, 0xffe08a); }
       const way = swing && WAYS[fam]?.[A.combo]; if (way && kit.art) { if (cut !== A && A.t >= A.contact - way.lead) { cut = A; kit.art.slash({ at: me.root.position, yaw: A.yaw, way, el: fire ? 'fire' : 'physical', age: min(way.lead, A.t - A.contact + way.lead) }); } }
       else if (!WAYS[fam]) trail.draw(a, b, me.root.position, m.h, clock, fire, kit.reduced, fam === 'spear' || fam === 'gauntlets' ? fam : null);
       return;
     }
-    a.set(0, fam === 'staff' ? 1.02 : 0, 0).applyMatrix4(w.matrixWorld);
+    a.set(0, fam === 'staff' ? 1.02 : fam === 'wand' ? .62 : 0, 0).applyMatrix4(w.matrixWorld);
+    if (fam === 'wand') { const u = swing && m.foe ? (A.t - A.contact + .11) / .11 : -1; if (u > 0 && u < 1.9) { kit.chest(b, m.foe); whip(ink, a, b, A.combo || 1, A.yaw, u, u > 1 ? 1 - (u - 1) / .9 : 1, HUE[lightOf(S)] || HUE.light, kit.low); } return; }
     if (fam === 'bow') { if (w.parent !== me.bones.hand_r) return; c.set(0, 0, -.19).applyMatrix4(w.matrixWorld); if (swing) { me.bones.hand_l.getWorldPosition(d); c.lerp(d, min(1, min(1, A.t / A.contact * 1.51) * max(0, 1 - max(0, A.t - A.contact) / .037))); } for (const q of [-1, 1]) { b.set(0, .71 * q, -.19).applyMatrix4(w.matrixWorld); ink.stroke(b, c, .014, 0xffecb5); } }
     else if (swing) { const hue = fam === 'staff' ? 0x8fdcff : 0x8b4be0; ink.loop(a, .02, .25, .099, hue, 1, clock * 10, 4.85, .09); ink.loop(a, .02, .31, .068, 0xffe08a, .86, -clock * 9, 3.61, -.08); }
     if (!swing || !m.foe) return; const u = (A.t - A.contact) / .14; if (u < 0 || u > 1) return; const hue = fam === 'staff' ? 0x8fdcff : fam === 'book' ? 0x8b4be0 : 0xffecb5; // and what flies to the animal

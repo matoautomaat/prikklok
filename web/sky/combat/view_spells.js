@@ -2,6 +2,7 @@
 //   event: every `spell` event with one of its ids (SPELL_EVENTS), in order, before step of the same picture. step: every picture of a fight.
 //   clear: another fight or none. Marks, bits and light come from the kit (spell_kit.js); extra meshes a file makes itself it also disposes itself.
 import { createKit } from './spell_kit.js';
+import { PALETTE } from './view_look.js';
 import one from './view_spell_1.js';
 import two from './view_spell_2.js';
 import three from './view_spell_3.js';
@@ -16,11 +17,11 @@ export function createSpells(o) {
   const safe = f => { try { f(); } catch (e) { console.error('spell picture', e); } }; // a picture that fails never stops a fight
   return {
     kit, added,
-    draw(F, dt, events, { low, reduced, weapon, stats }) {
+    draw(F, dt, events, { low, reduced, weapon, stats, glow }) {
       if (F !== fight) { kit.clear(); added.clear(); for (const s of sets) safe(() => s.it.clear?.()); fight = F; }
       if (!F) { if (!asleep) { kit.start(); for (const s of sets) safe(() => s.it.clear?.()); kit.finish(0); asleep = true; } return; } asleep = false;
       kit.F = F; kit.H = F.hero; kit.p = F.player; kit.dt = dt; kit.age += dt; kit.low = low; kit.reduced = reduced; kit.weapon = weapon; kit.stats = stats; kit.events = events; kit.hidden = F.hero.hidden || 0;
-      kit.start();
+      kit.start(); if (glow?.k > .03) kit.light(PALETTE[glow.el][1], glow.k * (reduced ? .5 : 1)); // LOOK: the light of an ordinary blow on you
       for (const ev of events) if (ev.type === 'spell') for (const s of sets) if (s.ids.has(ev.skill)) safe(() => s.it.event?.(ev, F));
       for (const s of sets) safe(() => s.it.step?.(F, dt, F.hero));
       safe(() => { added.see(events); added.draw(dt); });

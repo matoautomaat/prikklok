@@ -84,7 +84,7 @@ test('while you fight yourself he stands aside, is thinner and softer', async ()
 });
 
 test('every spell there is, every weapon, and one that nobody knows yet: always something to see, never a fault', async () => {
-  const fam = ['sword', 'greatsword', 'dual', 'katana', 'spear', 'staff', 'bow', 'hammer', 'gauntlets', 'book'], R = await rig(), q = R.L[0], bad = []; const err = console.error; console.error = (...a) => bad.push(a.map(String).join(' ')); try {
+  const fam = ['sword', 'greatsword', 'dual', 'katana', 'spear', 'staff', 'bow', 'hammer', 'gauntlets', 'book', 'wand'], R = await rig(), q = R.L[0], bad = []; const err = console.error; console.error = (...a) => bad.push(a.map(String).join(' ')); try {
     R.fight(q); R.go(1); for (const f of fam) { const S = R.V.all.get(q.F); S.stats = { ...S.stats, family: f }; R.go(1.2); }
     let calls = 0; const ink = Object.fromEntries(['stroke', 'loop', 'bolt', 'quad'].map(k => [k, () => { calls++; }])), M = createMagic(ink); for (const id of [...Object.keys(SPELLS).map(Number), 99]) for (const stage of ['start', 'pulse', 'peak', 'land', 'break', 'end']) { const S = { spells: [], yaw: 0 }; M.event(S, { type: 'spell', skill: id, rank: 4, stage, yaw: 1, x: 3, y: 1, z: 2 }, 1000, { x: 0, y: 1, z: 0 }); calls = 0; M.draw(S, 1100, { x: 0, y: 1, z: 0, hero: { channel: true }, hand: null, foe: { x: 3, y: 1, z: 2 }, skill: id, load: 0.5, thin: 1, low: false }); assert.ok(calls > 0, id + ' ' + stage); }
   } finally { console.error = err; } assert.deepEqual(bad, []); R.V.dispose(); assert.ok(packEvent);

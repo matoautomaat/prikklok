@@ -446,7 +446,7 @@ export function createFx(scene, look = null) {
     petals: (x, y, z, o) => petals(x, y, z, o.n || 14), leaves: (x, y, z, o) => spray(FX.leaf, x, y, z, o.n || 10, 2, 3, O(0.4, o.scale || 1, GREEN)), confetti: (x, y, z, o) => petals(x, y, z, o.n || 40, 4, 6, 1),
     stars: (x, y, z, o) => { put(FX.star, x, y, z, 0, 0, 0, o.scale || 1); spray(FX.spark, x, y, z, o.n || 9, 3, 3, O(0.1, 1, GOLD)); }, sparks: (x, y, z, o) => spray(FX.streak, x, y, z, o.n || 12, 4, 4, O(0.1, o.scale || 1, GOLD)),
     glow: (x, y, z, o) => light(x, y, z, o.scale || 1), fireflies: (x, y, z, o) => { for (let i = Q(o.n || 10); i > 0; i--) put(FX.fly, x + R(1), y + R(0.6), z + R(1), R(0.12), rnd(0.2, 0.6), R(0.12), rnd(0.7, 1.3)); }, ring: (x, y, z, o) => strip(ST.ring, x, y + 0.06, z, o.dx || 0, o.dy ?? 1, o.dz || 0, o.scale || 1),
-    lines: (x, y, z, o) => lines(x, y, z, o.dx || 0, o.dy || 0, o.dz ?? 1, o.n || 6, 0.8), water: (x, y, z, o) => splash(x, y, z, o.scale || 0.7), land: (x, y, z, o) => land(x, y, z, null, o.v || 14, o.floor || 'grass', false),
+    lines: (x, y, z, o) => lines(x, y, z, o.dx || 0, o.dy || 0, o.dz ?? 1, o.n || 6, 0.8, ST.line, o.scale || 1), water: (x, y, z, o) => splash(x, y, z, o.scale || 0.7), land: (x, y, z, o) => land(x, y, z, null, o.v || 14, o.floor || 'grass', false),
   };
   const api = {
     ready, floor,
