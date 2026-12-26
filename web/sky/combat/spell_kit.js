@@ -108,10 +108,9 @@ export function createKit({ scene, camera, you, beast = () => null, floor = (x, 
   const a = V(), b = V(), c = V(), d = V(), side = V(), X = V(), Y = V(), Z = V(), last = V(), q1 = V(), q2 = V();
   const heights = new Map(), tints = new Map();
 
-  const silver = v => { const r = v >> 16, g = v >> 8 & 255, b = v & 255, l = min(255, .35 * r + .5 * g + .15 * b + 46); return (r * .45 + l * .5 | 0) << 16 | (g * .45 + l * .54 | 0) << 8 | min(255, b * .45 + l * .6) | 0; }; // MIRROR: how your reflection casts
   // OWN COLOUR: whose spell is this? Say as(id) before you draw something of it: from there every colour is turned to that of the one who casts it (own_colour.js).
   let ramp = null; const as = id => { ramp = id ? dyeOf((kit.F?.stats || kit.stats)?.who, id) : null; kit.now = id; return kit; }, turned = v => dye(ramp, v);
-  function style(e, c = e, alpha = 1, add = .5, cutoff = 0) { if (ramp) { e = dye(ramp, e); c = dye(ramp, c); } if (kit.pale) { e = silver(e); c = silver(c); alpha *= .75; } // edge colour, heart colour (0xrrggbb as you see it), how full, light (1) or paint (0), how far eaten away
+  function style(e, c = e, alpha = 1, add = .5, cutoff = 0) { if (ramp) { e = dye(ramp, e); c = dye(ramp, c); } // edge colour, heart colour (0xrrggbb as you see it), how full, light (1) or paint (0), how far eaten away
     E[0] = e >> 16; E[1] = e >> 8 & 255; E[2] = e & 255; E[3] = clamp(alpha) * 255; C[0] = c >> 16; C[1] = c >> 8 & 255; C[2] = c & 255; C[3] = clamp(add) * 255; bite = cutoff; return kit;
   }
   function vert(p, u, v, alpha) { const i = count++; pos[i * 3] = p.x; pos[i * 3 + 1] = p.y; pos[i * 3 + 2] = p.z; uv[i * 2] = u; uv[i * 2 + 1] = v; edge[i * 4] = E[0]; edge[i * 4 + 1] = E[1]; edge[i * 4 + 2] = E[2]; edge[i * 4 + 3] = E[3] * alpha; core.set(C, i * 4); cut[i] = bite; }

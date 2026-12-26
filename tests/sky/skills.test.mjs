@@ -50,7 +50,7 @@ test('taking everything back asks twice', async () => {
 test('three places for every kind of weapon, nothing changes before the button, and the others stay as they were', async () => {
   const { P, h, sent } = make({ level: 60 }), before = structuredClone(h.skills), old = structuredClone(setOf(h, 'staff')); P.open({ kind: 'staff' }); assert.equal(P.kind, 'staff'); assert.equal((P.html().match(/data-four=/g) || []).length, PLACES);
   P.tap({ choose: '37' }); await soon(); assert.equal(sent.length, 0, 'looking asks nothing'); assert.deepEqual(setOf(h, 'staff'), old); assert.match(P.html(), /data-do="put"/); P.tap({ do: 'put' }); await soon(); assert.ok(setOf(h, 'staff').slice(0, 3).includes(37)); assert.deepEqual(h.skills, before); assert.equal(h.gear.weapon, 'sword0');
-  const staff = structuredClone(setOf(h, 'staff')); P.tap({ choose: '21' }); assert.doesNotMatch(P.html(), /data-do="put"/); P.tap({ do: 'put' }); await soon(); assert.deepEqual(setOf(h, 'staff'), staff, 'a staff cannot carry it');
+  const staff = setOf(h, 'staff').slice(); P.tap({ choose: '21' }); assert.doesNotMatch(P.html(), /data-do="put"/); P.tap({ do: 'put' }); await soon(); assert.deepEqual(setOf(h, 'staff'), staff, 'a staff cannot carry it');
   P.open({ kind: 'sword' }); P.tap({ choose: '37' }); P.tap({ do: 'put' }); await soon(); assert.ok(h.skills.slice(0, 3).includes(37), 'the spells of a character go with every weapon');
 });
 test('one place for each class: a list holds only skills of that class, and each place says which', () => {

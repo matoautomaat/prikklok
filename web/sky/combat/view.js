@@ -50,7 +50,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
   let whose = null; const inkFor = e => (e.skill && (!e.from || e.from === prev?.player) ? inkOf(whose, e.skill) : null) ?? INK[e.element]; // whose spell it is: his colour
   const impact = createImpact({ ink, art: look, beast, floor, you, cam, input, camera: w.camera, ramp: e => rampOf(whose, e.skill) }), knock = hits(audio);
   const giants = createGiants({ ink, camera: w.camera, cam, floor, beast, audio }); // GIANT: the five of the dark mountain have their own bodies, signs and end
-  const spells = createSpells({ w, look: w.look, scene: w.scene, camera: w.camera, you, beast, floor, ink, cam, input }), voices = createSpellSound(audio); // SPELLS-1
+  const spells = createSpells({ w, look: w.look, art: look, scene: w.scene, camera: w.camera, you, beast, floor, ink, cam, input }), voices = createSpellSound(audio); // SPELLS-1
   const steps = createDodge({ ink, you, floor, camera: w.camera }), judge = createReader(); let countered = -1; // DODGE
   const tricks = createTricks({ ink, camera: w.camera }); // HIT
   const flashes = Array.from({ length: 48 }, () => ({ time: 0, event: null }));

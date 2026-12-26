@@ -4,8 +4,8 @@ import { SPELLS, classOf, needOf, storeOf } from '../echo/rules/spells.js';
 import { SKILLS } from './rt_skills.js';
 import { TIMING } from './rt_hero.js';
 import { glyph, skillArt, toneOf } from './glyph.js';
-import { frameArt, classSign } from './class_art.js'; // BAG
 import { hueOf } from './own_colour.js';
+import { frameArt, classSign } from './class_art.js'; // BAG
 
 export const FOLD = 90; // ticks after the last foe before the spells go back into the weapon
 const PLACES = ['left', 'up', 'right'];
