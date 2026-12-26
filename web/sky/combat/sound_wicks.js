@@ -20,6 +20,7 @@ export const RECIPES = {
   come: () => { const a = air(4, .32), r = grain(5); let g = 0; return make(.9, t => { if (r() > .9972) g = 1; g *= .99; return (1.7 * a(.4 + t) * t * t + .8 * a(1) * g) * min(1, (.9 - t) * 9) + .3 * sin(TAU * (70 * t + 60 * t * t)) * t; }, .5); },
   burst: () => { const a = air(6, .2), b = air(7, .6); return make(.8, t => 1.2 * fall(230, 55, 13, t) * exp(-t * 7) + 4 * a(1) * exp(-t * 6) + 1.3 * b(1) * exp(-t * 20), .9); },
   bell: () => bell(196, 1.5, 8, .7), knell: () => bell(98, 3.6, 9, 1.8, SLOW.knell),
+  breath: () => { const a = air(5, .12), b = air(9, .5), c = throat(52, u => 1 + .1 * sin(u * 20), 2.5, .8, 12); return make(2.5, t => (3 * a(1) + .9 * b(1) + .5 * c(t)) * min(1, t * 9) * min(1, (2.5 - t) * 2.5), .85); },
   roar: () => { const a = throat(74, u => 1 + .5 * sin(PI * min(1, u * 1.15)) - .15 * u, 2.2, .8, 10), b = throat(187, u => .95 + .4 * sin(PI * u), 2.2, .65, 11), c = air(12, .1); return make(2.2, t => a(t) + b(t) * .55 + 2.4 * c(1) * sin(PI * min(1, t / 2.2)), .95); },
   crash: () => { const a = air(13, .13), b = air(14, .7), c = grain(15); let g = 1; return make(1.9, (t, i) => { if (i % 1100 === 0) g = .35 + .65 * abs(c()); return 1.3 * fall(150, 42, 9, t) * exp(-t * 4) + 4.6 * a(1) * g * exp(-t * 2.8) + 1.9 * b(1) * exp(-t * 14); }, .95); },
   open: () => make(1.1, t => { let s = 0; [440, 659.3, 880, 1318.5].forEach((f, i) => { const q = t - i * .06; if (q > 0) s += sin(TAU * f * q) * exp(-q * 4) * .34; }); return s; }, .42),
@@ -62,6 +63,7 @@ export function createWicksSound(audio) {
     },
     arrive() { play('come', .4, .92 + random() * .16, 'small'); }, burst() { play('burst', .7, .95 + random() * .1); },
     bell(e) { if (e?.loud) play('knell', 1, 1, 'warn'); else play('bell', .42, .97 + random() * .06, 'warn'); }, roar() { play('roar', .85); }, open() { play('open', .32); },
+    breath(e) { if (e?.seconds < 1) play('burst', .8, .7, e); else play('breath', .9, 1, e); },
     // how good it is, as one to four notes that climb
     drop(e) { const n = max(1, min(4, e?.item?.q | 0 || 1)); for (let i = 0; i < n; i++) play('note', .3, [1, 1.2, 1.5, 2][i], 'you', i * .1); }, take(e) { play('note', .34, 1.5, 'you'); play('note', .3, e?.item?.q > 2 ? 2 : 1.8, 'you', .07); },
     phase() { play('crash', .55, 1.25); play('roar', .9, .9, 'hit', .15); }, arena(e) { play('crash', .9, 1, 'hit', e?.change === 'bell' ? .5 : 0); if (e?.change === 'bell') play('knell', .7, 1.2, 'hit', .52); },

@@ -5,7 +5,7 @@
 //   const N = createNight(w, layer)       N.set(theme, lamps) N.on() N.off()
 import * as THREE from '../../../vendor/three-0.188.0/three-wok.min.js';
 
-export const SPRITE = { soft: 0, flame: 1, eye: 2, wax: 3, star: 4, column: 5, mark: 6 }, FLAT = { shadow: 0, birth: 1, pool: 2, stain: 3, light: 4, knell: 5 };
+export const SPRITE = { soft: 0, flame: 1, eye: 2, wax: 3, star: 4, column: 5, mark: 6 }, FLAT = { shadow: 0, birth: 1, pool: 2, stain: 3, light: 4, knell: 5, verdict: 6, cross: 7, edge: 8 };
 const colors = new Map(), rgb = c => { let v = colors.get(c); if (!v) colors.set(c, v = new THREE.Color(c)); return v; };
 
 function batch(scene, max, order, vertexShader, fragmentShader, name) {
@@ -71,7 +71,15 @@ void main() {
   } else if ( kind < 3.5 ) { // cold wax that stays lying
     float k = edge * grown, in1 = smoothstep( k, k - 0.05, r ); cover = in1 * 0.75; a = in1 * ( 0.5 + 0.5 * smoothstep( 0.2, 0.0, abs( r - k + 0.11 ) ) ) * 0.5;
   } else if ( kind < 4.5 ) { a = pow( 1.0 - r, 2.0 ); }
-  else { // the Death Knell: two slices stay free, opposite each other. grown below 0: only where it will come; else the front that runs, grown = its inside
+  else if ( kind > 7.5 ) { // the edge that burns: from grown metres to the wall at way metres, measured as the hall is, square
+    vec2 p = abs( v * size ); float m = max( p.x, p.y ); if ( m < grown || m > way ) discard; float n = noise( v * size * 0.9 + vec2( time * 0.25, -time * 0.2 ) ), l = smoothstep( 0.22, 0.02, m - grown ); cover = 0.7; a = 0.25 + 0.65 * smoothstep( 0.42, 0.75, n ) + l * 0.9; c = mix( c, vec3( 1.0, 0.9, 0.62 ), l * 0.6 );
+  } else if ( kind > 6.5 ) { // four walls of wax, a metre wide, open between three and five metres
+    vec2 p = vec2( v.x, - v.y ) * size; float s1 = sin( way ), c1 = cos( way ), al = p.x * s1 + p.y * c1, sd = p.x * c1 - p.y * s1, m = min( abs( al ), abs( sd ) ), d = length( p ); if ( m > 0.5 || d < 0.4 || d > 3.0 && d < 5.0 ) discard; float l = smoothstep( 0.36, 0.48, m );
+    if ( grown < 1.0 ) { a = 0.2 + 0.4 * step( d / size, grown ) + l * 0.7; cover = 0.3; } else { a = 0.7 + 0.5 * noise( p * 2.0 - time ) + l * 0.4; c = mix( c, vec3( 1.0, 0.88, 0.55 ), 1.0 - m * 1.6 ); cover = 0.6; }
+  } else if ( kind > 5.5 ) { // the Verdict: eight slices, way = which are guilty. They fill from the middle; the free ones stay dark with a pale rim
+    float to = atan( v.x, - v.y ) / 0.785398 + 0.5, i = mod( floor( to ), 8.0 ), f = fract( to ), bad = mod( floor( way / exp2( i ) + 0.001 ), 2.0 ), m = min( f, 1.0 - f ) * 0.785398 * r * size, line = smoothstep( 0.09, 0.02, m ), front = smoothstep( 0.02, 0.0, abs( r - grown ) );
+    a = bad * ( 0.16 + 0.5 * step( r, grown ) + 0.6 * front ) + line * 0.9; c = mix( c, vec3( 1.0, 0.82, 0.42 ), line ); cover = bad * 0.35; a += ( 1.0 - bad ) * 0.03;
+  } else { // the Death Knell: two slices stay free, opposite each other. grown below 0: only where it will come; else the front that runs, grown = its inside
     float to = atan( v.x, - v.y ), off = abs( atan( sin( 2.0 * ( to - way ) ), cos( 2.0 * ( to - way ) ) ) ) * 0.5 - 0.3927, m = off * r * size, dry = step( off, 0.0 ), line = smoothstep( 0.1, 0.02, abs( m ) ) * step( 1.0 / size, r );
     if ( grown < 0.0 ) { float k = - grown, w = smoothstep( 0.05, 0.0, abs( r - fract( k * 3.0 ) * k ) ); a = ( 1.0 - dry ) * ( 0.2 * k + 0.22 * w * k ) + line * 0.95; c = mix( c, vec3( 1.0, 0.86, 0.74 ), line * 0.8 ); cover = ( 1.0 - dry ) * 0.25 + dry * 0.0; a += dry * 0.05; }
     else { if ( dry > 0.5 || r < grown ) discard; float u = ( r - grown ) / max( 0.001, 1.0 - grown ); a = 0.35 + 0.95 * u * u; c = mix( c, vec3( 1.0, 0.95, 0.85 ), smoothstep( 0.7, 1.0, u ) ); cover = 0.4; }

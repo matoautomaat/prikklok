@@ -20,6 +20,9 @@ export const FACES = {
   wickpurse: { bone: 'head', eye: [.046, .9, .25], size: .045, tilt: -.3, color: '#ffe27a', flame: [0, .98, .19, .07], wax: '#a8842c', shadow: .45 },
   wickcantor: { bone: 'head', eye: [.045, 1.3, .22], size: .05, tilt: .3, color: '#8dff6a', wax: '#4a3a58', shadow: .5 },
   wicklamp: { bone: 'head', eye: [.06, 1.75, .3], size: .066, tilt: .3, color: '#8dff6a', wax: '#4a3a58', shadow: .62 },
+  // crown: his five candles, the middle one first; as many burn as there are blows still to come (e.reign.left)
+  ozmarel: { bone: 'head', eye: [.13, 4.36, .4], size: .1, tilt: .4, color: '#ff4a10', wax: '#7a1c1c', shadow: 1.5, crown: [['head', 0, 5.12, .2, .17], ['head', .32, 4.92, .18, .15], ['head', -.32, 4.92, .18, .15], ['chest', .8, 4.72, -.18, .15], ['chest', -.8, 4.72, -.18, .15]] },
+  vhorrak: { bone: 'head', eye: [.22, 4.84, .69], size: .16, tilt: .4, color: '#ffa030', wax: '#2a2426', shadow: 2 },
   wickslag: { bone: 'head', eye: [.07, 1.55, .22], size: .05, tilt: .4, color: '#ffa030', wax: '#2a2426', shadow: .8 },
 };
 const SAME = { wicktwin: 'wickimp', wickwarden: 'wicktoller', vesper: 'wicklamp' }, NONE = { shadow: .5, wax: '#4a3a40' };
@@ -27,7 +30,7 @@ export const faceOf = id => FACES[id] || FACES[SAME[id]] || NONE;
 const DROPS = 90, STAINS = 14, GOING = .62;
 
 export function createWicks({ hall, beast, floor = () => 0, camera, cam = null, audio = null, ink = null }) {
-  const { sprites, flats } = hall, v = new T.Vector3(), m = new T.Matrix4(), drops = Array.from({ length: DROPS }, () => ({ left: 0 })), stains = [], births = [], rings = [], gone = new Map(); let age = 0, next = 0, prev = null, few = false, calm = false, white = null; const chimes = [], shine = new Map();
+  const { sprites, flats } = hall, v = new T.Vector3(), m = new T.Matrix4(), drops = Array.from({ length: DROPS }, () => ({ left: 0 })), stains = [], births = [], rings = [], gone = new Map(); let rim = 0, age = 0, next = 0, prev = null, few = false, calm = false, white = null; const chimes = [], shine = new Map();
   const things = createDrops({ hall, beast, floor }), voice = audio ? createWicksSound(audio) : null;
   const ground = p => { const y = floor(p.x, p.z, p.y || 0); return Number.isFinite(y) ? y : p.y || 0; };
   // a place of the resting body, where it is now
@@ -47,6 +50,7 @@ export function createWicks({ hall, beast, floor = () => 0, camera, cam = null, 
       case 'burst': rings.push({ x: e.x, z: e.z, y: ground(e), t: 0, range: e.range, color: INK[e.element] || '#ff7a1e', life: .32, full: true }); voice?.burst(e); return true;
       case 'bell': { const B = e.from && beast(e.to), b = B?.body?.form.rig.by.x_bell; if (b !== undefined && B?.body) { const p = B.body.mesh.localToWorld(v.fromArray(B.body.move.gp, b * 3)); chimes.push({ x: p.x, y: p.y, z: p.z, t: 0, r: e.loud ? 5 : 2.4 }); } voice?.bell(e); if (e.loud) shake(.32); return true; }
       case 'phase': { const B = beast(e.to); white = { B, t: 0 }; shake(.45); for (let i = 0; i < 26; i++) { const a = random() * TAU, q = 2 + random() * 5, d = drop(e.x, ground(e) + 1 + random() * 2.5, e.z, sin(a) * q, 2 + random() * 5, cos(a) * q, .06 + random() * .1, i % 3 ? '#3a2a28' : '#ffb050', 1.2); d.hot = !(i % 3); d.base = ground(e); } B?.do('call'); voice?.phase(e); return true; }
+      case 'breath': shake(.35); if (e.shape) { const s = e.shape; for (let i = 0; i < 14; i++) { const d = 1.5 + i * 1.3, x = drop(s.x + sin(s.yaw) * d, ground(s) + .4, s.z + cos(s.yaw) * d, random() - .5, 3 + random() * 4, random() - .5, .2 + random() * .2, i % 2 ? '#ff6a1a' : '#ffd890', .5); x.hot = true; x.base = ground(s); } } voice?.breath(e); return true;
       case 'arena': hall.fell?.(e.change); if (e.change === 'pillar') for (let i = 0; i < 22; i++) { const a = random() * TAU, q = 1 + random() * 4, d = drop(e.x, ground(e) + random() * 4, e.z, sin(a) * q, random() * 4, cos(a) * q, .08 + random() * .16, '#2c2838', 1.6); d.base = ground(e); } voice?.arena(e); return true;
       case 'roar': beast(e.to)?.do('call'); shake(.3); voice?.roar(e); return true;
       case 'open': shine.set(e.to, e.seconds); voice?.open(e); return true;
@@ -68,6 +72,12 @@ export function createWicks({ hall, beast, floor = () => 0, camera, cam = null, 
     for (let i = rings.length - 1; i >= 0; i--) { const r = rings[i]; r.t += dt; const u = r.t / r.life; if (u > 1) { rings.splice(i, 1); continue; } flats.put(FLAT.pool, r.x, r.y, r.z, r.range * (1 - (1 - u) ** 3), r.color, (1 - u) * .8); if (r.full) sprites.put(SPRITE.soft, r.x, r.y + .6, r.z, r.range * .8 * (1 - u), r.color, 1 - u); }
     for (const s of F.warnings) if (s.gaps) { const y = ground(s), first = !F.warnings.some(o => o.gaps && o.at < s.at); // the bell's rings: the floor shows the free slices from the first moment; the second ring waits, paler
       if (!s.started) flats.put(FLAT.knell, s.x, y, s.z, s.far, '#ff3a14', first ? 1 : .34, -max(.05, s.progress), s.gaps[0]); else flats.put(FLAT.knell, s.x, y, s.z, s.range, '#ff5a1e', 1, s.inner / s.range, s.gaps[0]); }
+    let court = false, turned = false; for (const s of F.warnings) {
+      if (s.slices && !court && !s.started) { court = true; let n = 0; for (const i of s.slices) n += 1 << i; flats.put(FLAT.verdict, s.x, ground(s), s.z, s.range, '#ff2a10', 1, s.progress, n); }
+      if (s.cross && !turned) { turned = true; const e = s.source; flats.put(FLAT.cross, e.x, ground(e), e.z, F.horde.half * 1.5, '#ff5a1e', 1, s.started ? 1 : min(.99, s.progress), s.turned ?? s.yaw); }
+      if (s.beam) for (let i = 0; i < (low ? 20 : 32); i++) { const u = (i / (low ? 20 : 32) + age * 2.2) % 1, d = 1.6 + u * (s.range - 1.6), side = sin(i * 2.4 + age * 9) * s.width * .36 * (.4 + u); sprites.put(SPRITE.soft, s.x + sin(s.yaw) * d + cos(s.yaw) * side, ground(s) + 2.3 * (1 - u) * (1 - u) + .45, s.z + cos(s.yaw) * d - sin(s.yaw) * side, .9 + .7 * u, i % 3 ? '#ff6a1a' : '#ffe0a0', .8 * (1 - u * .5)); }
+    }
+    const E = F.horde?.edge, at = F.horde?.at; if (E && at) { rim = min(1, rim + dt * .7); flats.put(FLAT.edge, at.x, ground(at), at.z, F.horde.half * 1.4143, '#ff6a1e', E.on ? 1 : .55, E.half + (1 - rim) * (F.horde.half - E.half), F.horde.half); } else rim = 0;
     for (const p of F.horde?.pools || []) flats.put(FLAT.pool, p.x, ground(p), p.z, p.range, INK[p.element] || '#ff7a1e', min(1, (p.left ?? 1) * 2));
     for (const [e, t] of gone) { if (t > long(e) + 1) { gone.delete(e); continue; } gone.set(e, t + dt); const B = beast(e); if (B) B.fade(1 - max(0, (t - long(e) * .7) / (long(e) * .3))); }
     for (const e of F.enemies) {
@@ -76,6 +86,7 @@ export function createWicks({ hall, beast, floor = () => 0, camera, cam = null, 
       if (!f.eye || k <= 0) continue; const s = f.eye, hot = 1 + (e.blow && !(e.stun > 0) ? .5 : 0), shut = e.stun > 0 ? .25 : 1; // eyes first: they are seen where the body is still dark
       const far = camera ? min(2.1, max(1, camera.position.distanceTo(p) / 9)) : 1;
       for (const q of [-1, 1]) { const at = spot(B, f.bone, s[0] * q, s[1], s[2]); if (at) sprites.put(SPRITE.eye, at.x, at.y, at.z, f.size * big * hot * far, f.color, k * shut, q * f.tilt * (B.facing ?? 1)); }
+      if (f.crown && !dead) for (let i = 0; i < min(5, e.reign?.left || 0); i++) { const c = f.crown[i], q = spot(B, c[0], c[1], c[2], c[3]), z = c[4] * min(1.5, far); if (q) { sprites.put(SPRITE.flame, q.x, q.y, q.z, z, '#ffb050', 1); sprites.put(SPRITE.soft, q.x, q.y + .1, q.z, z * 2.4, '#ff8a30', .4); } }
       if (f.flame && !dead) { const at = spot(B, f.bone, f.flame[0], f.flame[1], f.flame[2]); if (at) sprites.put(SPRITE.flame, at.x, at.y, at.z, f.flame[3] * big * (1 + (hot - 1) * .8), f.color, .95 * shut); }
     }
     for (let i = chimes.length - 1; i >= 0; i--) { const q = chimes[i]; q.t += dt; const u = q.t / .5; if (u > 1) { chimes.splice(i, 1); continue; } sprites.put(SPRITE.star, q.x, q.y, q.z, q.r * (.3 + .7 * u), '#ffd28a', (1 - u) * 1.3); sprites.put(SPRITE.soft, q.x, q.y, q.z, q.r * .5, '#ffb050', (1 - u) * .8); }
