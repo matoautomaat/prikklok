@@ -60,12 +60,24 @@ its new middle (`moved` in layout.mjs). So fights, homes and finds stay the same
 ## 4. The technique
 
 A phone may never notice that the land is big. Goal at tier low: at most **90 drawings and 130,000 triangles**, never above **120 and 220,000**.
-Memory for one land on an iPhone: 60 MB for shapes and pictures together, of which 12 MB for the ground.
 
-- **Ground in cells** of 24 m: fine near you, light further on, with a skirt so no gap shows. Same height as the rules use, always.
-- **Things per cell**: made in small bites of time before you get there, at most 2 ms per picture, freed when you are well past.
-- **Static scenery** is merged per paint, so a cell costs as many drawings as it has paints.
-- What you see from everywhere (landmark, ridges, giants' silhouettes) has a light far form that always stays.
+**Built.** It works by itself for every land made with `bigLand`:
+- **Ground and rim** in tiles of 24 m, each with a fine and a light form (`nature.js`: `vast`, `tiles`); the light one from about 40 m on (tier low), with a skirt, so no gap shows. The rules always use the true height.
+- **Wide water** is coarse in the middle and fine along the shore.
+- **The ground stays in memory.** The first plan was to load and free it per tile. Measured, that is not needed: a whole land of 458 x 326 m is built in the usual loading time, so there is nothing that can hitch while you walk.
+- **What a builder makes himself** goes through `createBig`: made in bites of 2 ms per picture before you get there (6 ms when you are almost upon it), given back when you are well past.
+- **Clouds** under a wide land keep their heads below the shell. The small map is painted at 3 dots per metre there instead of 5.
+
+Measured with `tests/sky/big/page.cjs` (a sketch of the land with ground, ridges, water, roads and 420 trees and stones, no builder's things yet), 844 x 390, tier low, looking along every road:
+
+| Land | drawings, mean / most | triangles, mean / most |
+|---|---|---|
+| Ebbstone Coast, sketch | 36 / 47 | 86,000 / 123,000 |
+| Bellwater, sketch | 40 / 52 | 95,000 / 142,000 |
+| Ebbstone Coast as it is live (small) | 32 / 50 | 58,000 / 108,000 |
+
+So a builder has about **40 drawings and 35,000 triangles** of his own in an ordinary view. The worst view of Bellwater is above the goal of 130,000 already (below the limit): keep the way from Plough to the princess light.
+Counted in software drawing on a computer. **Frame rate, memory and heat on a real iPhone were not measured.**
 
 ## 5. Interface for the builders
 
@@ -91,23 +103,34 @@ B.regionAt(x, z)          the region you are in          B.blend(x, z)          
 
 ```js
 import { createBig } from './big/index.js';           // web/sky/echo/big/: what you see
-const big = createBig({ w, C, root });
+const big = createBig({ root });                      // root: the group your things hang in
 big.put({ x, z, r, near: 70, make(), free(o) });      // make: a function or a generator (yield = "go on in the next picture"); gives an Object3D
-big.update(me, dt);  big.dispose();
+yield* big.first(me);                                 // while loading: all that has to stand where you begin
+big.update(me);  big.dispose();
 ```
+
+When your land goes over to the big form:
+1. `places/<land>.js` calls `bigLand` instead of its own `K.land`, `turtle` and `harbour`. Move your old pieces with `B.go`. The wharf, start and quay lie 108 m further south (size 3) by themselves.
+2. Put `size: 3` in the line of your land in `HERD` (`places/turtle.js`): then its turtle is 1.7 times as large in the sky of the other lands.
+3. Give `C.seed` (`WORLD`) a new number, run `node tests/echo/copy.mjs`.
+4. `NODE_PATH=$(npm root -g) node tests/sky/big/page.cjs <land> low <folder> real` counts your real land along the roads of `layout.mjs`.
+
+Not there yet: `light` and `sound` of a region are carried along (`B.blend`) but nothing plays them. The colour of the sky does follow `mood`, as in every land.
 
 Rules: everything deterministic in `places/` (`Math` from `combat/rt_exact.js`, no `**`); English and Chinese only; at most 64 lanterns per land;
 no coordinate beyond 500; ids of homes, finds and guards never change.
 
 ## 6. Old saves and the release
 
-- A saved spot carries no layout number today. From now on it does (`edition`). A spot without one is read as the old layout: it follows the piece
-  it was on (`moved`), else the nearest safe ground; never air, rock or water.
+- **Built.** A saved spot says which layout it is from (`edition` in `save.at`; none = the old one). An old spot goes along with the piece it was on (`moved`), then to the nearest safe
+  ground: never air, rock, water or the den of a giant (`settle` in `places/big.js`). This holds in every land now: who was saved in a spot that is no longer there stands beside it, not at the start.
 - Homes, finds, chests, quests and beaten giants are kept by **id**. Ids stay, so nothing is lost.
-- The service plays every fight again on **its own copy of the land**. An old page and a new service would disagree about the ground. So the
-  service keeps both layouts for a while (`places/old/`), and the page says which one it stands on; no number means the old one.
-- Order of release: first the service (knows both), then the page. The old layout goes when no old page is left.
+- **Fights during a release: corrected.** An earlier version of this plan had the service keep both layouts (`places/old/`). That is not built, and not needed: every fight already carries the version of
+  the rules and the land. A page from before an update is refused a new fight and says that the game was updated; a giant's fight that was going on ends without loss; an ordinary fight counts by the simpler rule that exists for it.
+  So an old page can walk, but has to be opened again to fight. That is how every update of the rules goes today. Service and page should go live close together.
 
 ## 7. State
 
-Plan and maps: done. Everything in sections 4 to 6 is **not built yet**; the lead and the coordination document say what is finished.
+Done, on the branch only: plan, maps, `places/big.js`, `echo/big/index.js`, near and far ground, the larger turtle (shell, limbs, ship, harbour, seen from other lands), old saves. Tests: `tests/sky/big/*.test.mjs`.
+**No land uses it yet**: Ebbstone Coast and Bellwater are still small until their builders go over.
+Not done: light and sound per region; a landmark that shows from everywhere is the builder's to draw; no real phone, no sailing between two big lands, no two players tried.

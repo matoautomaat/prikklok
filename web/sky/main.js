@@ -31,7 +31,6 @@ import { allowed } from './echo/rules/wear.js';
 import { PERSON } from './echo/rules/treasures.js';
 import { sameGround } from './combat/same_ground.js';
 import { moor } from './places/wharf.js';
-import { settle } from './places/big.js';
 import { treadOf } from './moves.js'; // OWN MOVES
 import { createSame } from './echo/same_clock.js';
 
@@ -70,7 +69,7 @@ async function begin({ root, lang = 'en', me = {}, onExit = () => {}, opts = {},
   if (store.state.owned) save.setLook(allowed(save.look, store.state.owned.wear)); // only clothes you found
   if (PERSON[save.look.who] && !store.state.owned?.people?.includes(save.look.who)) save.setLook({ who: 'lan' }); // and only people who came along
   w.people.land = C; // where it is too low for open wings (wear.js)
-  const cam = w.cam, you = w.people.make('me', save.look, { me: true }), was = save.at, from = opts.from && C.jetty ? { x: C.start.x, y: C.start.y, z: C.start.z, yaw: C.start.yaw } : was?.place === key && store.state.started ? settle(C, was) : C.start; save.edition = C.edition; // an old spot goes along with its piece of the land, or to the nearest safe ground
+  const cam = w.cam, you = w.people.make('me', save.look, { me: true }), was = save.at, stood = was?.place === key && store.state.started && !(opts.from && C.jetty), fits = stood && !C.big && !was.edition && Math.abs(floorAt(C, was.x, was.z, was.y + 0.6) - was.y) < 1.2, from = opts.from && C.jetty ? { x: C.start.x, y: C.start.y, z: C.start.z, yaw: C.start.yaw } : fits ? was : stood ? (await import('./places/big.js')).settle(C, was) : C.start; save.edition = C.edition; // an old spot goes along with its piece of the land, or to the nearest safe ground
   if (opts.who && !(PERSON[opts.who]?.secret && !store.state.owned?.people?.includes(opts.who)) && opts.who !== save.look.who) { save.setLook({ who: opts.who }); w.people.dress(you, save.look); }
   const p = newRunner('me', { look: save.look }), W = createRace({ seed: 1, level: 1, runners: [p], countdown: 0, course: C }); W.clock = 0; W.t = store.now() % 1440000 / 1000; // the time of the isles: what flies round is in the same place for everybody
   const same = createSame({ store: () => store.now() }); // and stays so while you play together (echo/same_clock.js)

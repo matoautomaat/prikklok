@@ -21,7 +21,7 @@ const smooth = k => { k = max(0, min(1, k)); return k * k * (3 - 2 * k); };
 
 export function bigLand(C, K, o) {
   const { key, size = 3, edition = 2, extra = [], hills = [], ridges = [], regions = [], passes = [], roads = [], mains = [], moved = [], mark = null, yaw = 0, h = 7 } = o;
-  const land = K.land({ x: 0, y: 0, z: 0, blobs: [...lawn(size), ...extra], h, ragged: .5, hills: hills.map(q => [...q]) }); land.big = true; land.area = regions[0]?.key; land.top = quick(land);
+  const land = K.land({ x: 0, y: 0, z: 0, blobs: [...lawn(size), ...extra], h, ragged: .5, hills: hills.map(q => [...q]) }); land.vast = true; /* nature.js: near and far form for each piece of 24 m */ land.area = regions[0]?.key; land.top = quick(land);
   const at = (x, z) => land.top(x, z);
   // a ridge: a row of round blocks that melt together, its top a little up and down, its foot in the ground
   C.ridges = ridges.map(q => { const l = beads(q.pts, q.w * .42), [x, z] = l[l.length >> 1], low = min(...l.map(p => at(...p))), s = K.land({ x, y: low + q.h, z, h: q.h + 1.5, blobs: l.map(([a, b], i) => [a - x, b - z, q.w * (.5 + .07 * sin(i * 2.3))]), ragged: .6, look: q.look || 'grass', hills: l.filter((_, i) => i % 5 === 2).map(([a, b], i) => [a - x, b - z, q.w * .7, i % 2 ? .9 : .4]) }); s.ridge = true; s.name = 'ridge'; return s; });
@@ -70,6 +70,6 @@ export function settle(C, was) {
   const yaw = was.yaw || 0; let { x, y, z } = was, old = (was.edition || 1) < (C.edition || 1);
   if (!old && abs(floorAt(C, x, z, y + .6) - y) < 1.2 && !inside(C, x, z, y + .1, -.1)) return { x, y, z, yaw }; // nothing changed here
   if (old) { let m = null, d = 1e9; for (const q of C.moved || []) { const e = hypot(q.from[0] - x, q.from[1] - z) - q.r; if (e < d) { d = e; m = q; } } if (m) { x += m.to[0] - m.from[0]; z += m.to[1] - m.from[1]; } }
-  for (let r = 0; r <= 60; r += r < 6 ? 1 : 2) for (let i = 0, n = r ? ceil(r * 2.2) + 5 : 1; i < n; i++) { const a = i / n * 2 * PI, u = x + sin(a) * r, v = z + cos(a) * r, f = safe(C, u, v, old ? min(y, 40) : y, old ? 14 : 3); if (f != null) return { x: u, y: f, z: v, yaw }; }
+  for (const [most, wide] of old ? [[14, 60], [80, 60]] : [[3, 12], [80, 60]]) for (let r = 0; r <= wide; r += r < 6 ? 1 : 2) for (let i = 0, n = r ? ceil(r * 2.2) + 5 : 1; i < n; i++) { const a = i / n * 2 * PI, u = x + sin(a) * r, v = z + cos(a) * r, f = safe(C, u, v, min(y, 60), most); if (f != null) return { x: u, y: f, z: v, yaw }; } // first at your own height, then whatever lies below you
   const s = C.start; return { x: s.x, y: s.y, z: s.z, yaw: s.yaw };
 }

@@ -7,6 +7,8 @@ import { floorAt } from '../../../web/sky/sim.js';
 import { LANDS } from '../../../docs/world/layout.mjs';
 import { sketch } from './sketch.mjs';
 
+import { long, RUN } from '../../../docs/world/layout.mjs';
+for (const [key, L] of Object.entries(LANDS)) test(`${key}: 45 to 90 seconds on foot between two main places`, () => { for (const [a, b, pts] of L.roads) { const s = long(pts) / RUN; assert.ok(s >= 45 && s <= 90, `${a} to ${b}: ${s.toFixed(0)} s`); } });
 const all = Object.entries(LANDS).map(([k, L]) => [k, L, sketch({ createKit, bigLand }, L, k)]);
 for (const [key, L, C] of all) {
   test(`${key}: the quick ground is the same to the last digit as the sum of every hill`, () => {
@@ -24,6 +26,7 @@ for (const [key, L, C] of all) {
   });
   test(`${key}: a spot saved in the new land stays where it is; one in the air, in rock or in water does not`, () => {
     const s = C.start, was = { x: s.x, y: s.y, z: s.z, yaw: 2, edition: 2 }; assert.deepEqual(settle(C, was), { x: s.x, y: s.y, z: s.z, yaw: 2 });
+    { const p = settle(C, { x: 5, y: 50, z: s.z, edition: 2 }); assert.ok(Math.hypot(p.x - 5, p.z - s.z) < 5, 'out of the air: the ground below'); }
     const w = L.water[0], rock = C.ridges[0]; for (const q of [{ x: 900, y: 0, z: 0 }, { x: s.x, y: 300, z: s.z }, { x: w[0], y: -5, z: w[1] }, { x: rock.x, y: 1, z: rock.z }, { x: L.mark[1], y: 0, z: L.mark[2] }]) { const p = settle(C, { ...q, edition: 2 }); assert.equal(safe(C, p.x, p.z, p.y), p.y); }
   });
 }
