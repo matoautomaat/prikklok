@@ -67,6 +67,12 @@ export function makeDb(sql) {
         house: async id => { const [r] = UUID.test(id) ? await q`
           select p.staff_id as id, s.name, p.data->'house' as house from public.echo_players p join public.staff s on s.id = p.staff_id and s.active and not s.view_only
            where p.staff_id = ${id} and jsonb_typeof(p.data->'house') = 'object'` : []; return r ? { id: r.id, name: first(r.name), house: r.house } : null; },
+        // TOGETHER: the animals of these ids that somebody else holds a ticket for (rules/hunt.js, stillFought): only the animal, not who
+        running: async ids => (await q`
+          select a.w from public.echo_players p
+            cross join lateral jsonb_array_elements(case when jsonb_typeof(p.data->'near') = 'array' then p.data->'near' else '[]'::jsonb end) as h(t)
+            cross join lateral jsonb_array_elements(case when jsonb_typeof(h.t->'animals') = 'array' then h.t->'animals' else '[]'::jsonb end) as a(w)
+           where p.staff_id <> ${staff} and p.updated_at > now() - interval '15 minutes' and h.t->'out' is null and a.w->>'id' = any (string_to_array(${ids.join(',')}, ',')) limit 20`).map(r => r.w),
         visits: async (id, since) => (await q`select count(*)::int as n from public.echo_duels where kind = 'rival' and vs = ${'r:' + id} and done_at > ${when(since)}`)[0].n,
       });
     }),
