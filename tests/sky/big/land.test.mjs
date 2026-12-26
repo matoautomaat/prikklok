@@ -30,3 +30,11 @@ for (const [key, L, C] of all) {
     const w = L.water[0], rock = C.ridges[0]; for (const q of [{ x: 900, y: 0, z: 0 }, { x: s.x, y: 300, z: s.z }, { x: w[0], y: -5, z: w[1] }, { x: rock.x, y: 1, z: rock.z }, { x: L.mark[1], y: 0, z: L.mark[2] }]) { const p = settle(C, { ...q, edition: 2 }); assert.equal(safe(C, p.x, p.z, p.y), p.y); }
   });
 }
+
+test('a turtle with its middle and its wharf elsewhere; who was saved where high ground stands now comes on top of it or beside it', () => {
+  const make = o => { const K = createKit({ seed: 5, level: 2 }), { C } = K; Object.assign(C, { seed: 1, open: true, texts: {}, trails: [], guards: [] }); const B = bigLand(C, K, { key: 'skerry', size: 3, regions: [{ key: 'a', x: 0, z: 0, r: 40, name: ['A', 'A'] }], moved: [], ...o }); const high = K.land({ x: 20, y: 21, z: -100, h: 23, blobs: [[0, 0, 30]] }); K.seal({ finish: { x: 0, y: 1e9, z: -900 }, sea: () => -45, wide: 400, zones: [{ key: 'skerry', z1: 400, z0: -400 }] }); return { C, B, high }; };
+  const a = make({ mid: [75, -99], wharf: [170, 34], hills: [[60, -60, 20, 3]] }), t = a.C.turtle, H = a.C.harbour; assert.deepEqual([t.x, t.z, t.size], [75, -99, 3]); assert.deepEqual([a.C.start.x, a.C.start.z], [170, 34]); assert.ok(a.B.at(60, -60) > 2.9, 'hills are places in the world');
+  assert.ok(Math.abs(H.x - 170) < 1e-9 && Math.abs(H.gate.x - 170) < 1e-9 && Math.abs(H.ship.x - H.x) < 12 && H.z > 34 && H.z < 60, 'the harbour goes along'); assert.ok(a.B.land.sd(75 + 200, -99) < 0 && a.B.land.sd(75 - 240, -99) > 0);
+  const b = make({ mid: [0, -108] }); assert.equal(b.C.start.z, 40); assert.ok(Math.abs(b.C.harbour.z - 51.8) < 1e-9, 'the southern rim stays where it was');
+  for (const edition of [1, 2]) { const p = settle(b.C, { x: 20, y: 0, z: -100, yaw: 0, edition }); assert.equal(safe(b.C, p.x, p.z, p.y), p.y); assert.ok(p.y === 21 || b.high.sd(p.x, p.z) > 0, 'not in the rock'); assert.ok(Math.hypot(p.x - 20, p.z + 100) < 40); }
+});

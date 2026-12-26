@@ -72,14 +72,16 @@ Measured with `tests/sky/big/page.cjs` (a sketch of the land with ground, ridges
 
 | Land | drawings, mean / most | triangles, mean / most |
 |---|---|---|
-| Ebbstone Coast, sketch | 36 / 47 | 86,000 / 123,000 |
-| Bellwater, sketch | 40 / 52 | 95,000 / 142,000 |
+| Ebbstone Coast, sketch (4 runs) | 36 to 39 / 47 to 50 | 86,000 to 96,000 / 123,000 to 132,000 |
+| Bellwater, sketch (1 run) | 40 / 52 | 95,000 / 142,000 |
 | Ebbstone Coast as it is live (small) | 32 / 50 | 58,000 / 108,000 |
 
-So a builder has about **40 drawings and 35,000 triangles** of his own in an ordinary view. The worst view of Bellwater is above the goal of 130,000 already (below the limit): keep the way from Plough to the princess light.
-Counted in software drawing on a computer. **Frame rate, memory and heat on a real iPhone were not measured.**
+So a builder has about **40 drawings and 30,000 triangles** of his own in an ordinary view. The worst view of Bellwater is above the goal of 130,000 already (below the limit): keep that side light.
+Runs differ because the legs of the turtle are in view or not. Counted in software drawing on a computer. **Frame rate, memory and heat on a real iPhone were not measured.**
 
 ## 5. Interface for the builders
+
+**The builders' own maps lead for their land** (`docs/world/skerry.md` with `places/skerry_plan.js`, `docs/world/bellwater.md` with `places/bellwater_land.js`); `layout.mjs` and the maps here were the first sketch and serve to measure the technique.
 
 Version 1. New files only; what is here stays compatible, more may be added.
 
@@ -87,6 +89,7 @@ Version 1. New files only; what is here stays compatible, more may be added.
 import { bigLand } from './big.js';                   // web/sky/places/big.js: what you stand on (also runs on the service)
 const B = bigLand(C, K, {
   key: 'skerry', edition: 2, size: 3,
+  mid: [x, z], wharf: [x, z],                          // the middle of the turtle and where you start; left out: 0, 0 and the southern rim. The harbour goes along
   extra: [[x, z, r]],                                  // ground beside the turtle
   hills: [[x, z, r, h]],                               // soft hills; h below 0: a hollow
   ridges: [{ pts: [[x, z]], w: 7, h: 8 }],             // rock you go round
@@ -110,7 +113,7 @@ big.update(me);  big.dispose();
 ```
 
 When your land goes over to the big form:
-1. `places/<land>.js` calls `bigLand` instead of its own `K.land`, `turtle` and `harbour`. Move your old pieces with `B.go`. The wharf, start and quay lie 108 m further south (size 3) by themselves.
+1. `places/<land>.js` calls `bigLand` instead of its own `K.land`, `turtle` and `harbour`. Move your old pieces with `B.go`. Without `mid` and `wharf` the start and quay lie 108 m further south (size 3).
 2. Put `size: 3` in the line of your land in `HERD` (`places/turtle.js`): then its turtle is 1.7 times as large in the sky of the other lands.
 3. Give `C.seed` (`WORLD`) a new number, run `node tests/echo/copy.mjs`.
 4. `NODE_PATH=$(npm root -g) node tests/sky/big/page.cjs <land> low <folder> real` counts your real land along the roads of `layout.mjs`.
