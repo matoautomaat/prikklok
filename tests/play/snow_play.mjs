@@ -19,7 +19,7 @@ const S = f => p.evaluate(f), snow = () => S(() => { const q = window.__sky?.sto
 export async function open(place, extra = '') {
   if (p) await p.close().catch(() => {}); pts.clear(); p = await c.newPage(); p.setDefaultTimeout(240000); cdp = await c.newCDPSession(p);
   p.on('pageerror', e => errs.push('PAGE ' + e.message.slice(0, 200))); p.on('console', m => { if (['error', 'warning'].includes(m.type()) && !/GL Driver|swiftshader|AudioContext/i.test(m.text())) errs.push(m.type() + ' ' + m.text().slice(0, 200)); });
-  const t = Date.now(); await p.goto(`${BASE}/sky/snow.html?me=${O.me}&tier=${O.tier}&hour=${O.hour}&lang=${O.lang}&place=${place}${extra}`); await p.waitForFunction(() => window.__sky?.state === 'play', null, { polling: 300 }); await wait(2500); return Date.now() - t;
+  const t = Date.now(); await p.goto(`${BASE}/sky/snow.html?me=${O.me}&tier=${O.tier}&hour=${O.hour}&lang=${O.lang}&place=${place}${extra}`); await p.waitForFunction(() => window.__sky?.state === 'play', null, { polling: 300 }); const s = Date.now() - t; await p.waitForFunction(() => window.__sky?.parts?.snow, null, { polling: 300, timeout: 150000 }).catch(() => errs.push('the snow part never came')); await wait(2500); return { ready: s, story: Date.now() - t };
 }
 // ---- what stands on the glass: words, buttons, and words that lie over each other or over a button
 const glass = () => S(() => {
@@ -57,12 +57,12 @@ export async function strong(root, who = O.me) { const { heroOf } = await import
 // fight whoever is there: stay close, sword without pause, every spell that is ready; -> how it ended
 export async function fight(most = 300) {
   const t = Date.now(); let last = null, i = 0, seen = 0; while (Date.now() - t < most * 1000) {
-    const q = await S(() => { const g = __sky, F = g.parts.combat?.fight, f = F?.primary; if (!F) return null; const B = [...document.querySelectorAll('button')].filter(e => e.getClientRects().length && !/Pause|Book|Map|Dodge|Pet|Run|Leave/i.test(e.getAttribute('aria-label') || e.textContent)).map(e => { const r = e.getBoundingClientRect(); return { s: e.getAttribute('aria-label') || '', x: r.x + r.width / 2, y: r.y + r.height / 2, w: r.width }; }).filter(o => o.x > innerWidth * .45 && o.y > innerHeight * .4); return { hp: Math.round(f?.hp ?? 0), me: Math.round(F.hero?.hp ?? 0), r: F.result, x: f?.x, z: f?.z, B }; });
+    const q = await S(() => { const g = __sky, F = g.parts.combat?.fight, f = F?.primary; if (!F) return null; const B = [...document.querySelectorAll('button')].filter(e => e.getClientRects().length && !/Pause|Book|Map|Dodge|Pet|Run|Leave/i.test(e.getAttribute('aria-label') || e.textContent)).map(e => { const r = e.getBoundingClientRect(); return { s: e.getAttribute('aria-label') || '', x: r.x + r.width / 2, y: r.y + r.height / 2, w: r.width }; }).filter(o => o.x > innerWidth * .45 && o.y > innerHeight * .4); return { hp: Math.round(f?.hp ?? 0), me: Math.round(F.hero?.hp ?? 0), r: F.result, x: f?.x ?? f?.pos?.x ?? f?.p?.x ?? null, z: f?.z ?? f?.pos?.z ?? f?.p?.z ?? null, keys: f && Object.keys(f).slice(0, 30).join(), B }; });
     if (!q) { if (seen) break; const m = await me(), h = await S(() => { const l = __sky.parts.resto?.lair, o = l?.body?.('ashyoke')?.root?.position; return o ? [o.x, o.z] : null; }); if (h && Math.hypot(h[0] - m.x, h[1] - m.z) > 4.5) await steer(...h, .9); else await up(1); await tap(VW - 57, VH - 59, 40, 3); await wait(200); continue; }
-    seen = 1; last = q; if (q.r) break; if (q.x != null) { const m = await me(); if (Math.hypot(q.x - m.x, q.z - m.z) > 3.6) await steer(q.x, q.z, .9); else await up(1); }
-    const a = q.B.filter(o => o.w > 70)[0], l = q.B.filter(o => o !== a); for (let k = 0; k < 3; k++) if (a) await tap(a.x, a.y, 30, 3); if (l.length) { const o = l[i++ % l.length]; await tap(o.x, o.y, 30, 4); }
-    if (i % 25 === 1) console.log('   fight', Math.round((Date.now() - t) / 1000), 's', q.hp, 'me', q.me);
-  } await up(1); return { s: Math.round((Date.now() - t) / 1000), last: last && { hp: last.hp, me: last.me, r: last.r } };
+    seen = 1; last = q; if (q.r) break; await p.evaluate(() => 0); if (q.x != null) { const m = await me(); if (Math.hypot(q.x - m.x, q.z - m.z) > 3.6) await steer(q.x, q.z, .9); else await up(1); }
+    const a = q.B.filter(o => o.w > 70)[0], l = q.B.filter(o => o !== a); if (a && !pts.has(3)) await down(3, a.x, a.y); if (l.length) { const o = l[i++ % l.length]; await tap(o.x, o.y, 40, 4); } // the sword finger stays down: it strikes on by itself
+    if (i % 25 === 1) console.log('   fight', Math.round((Date.now() - t) / 1000), 's', q.hp, 'me', q.me, q.x == null ? q.keys : Math.round(q.x) + ',' + Math.round(q.z));
+  } await up(3); await up(1); return { s: Math.round((Date.now() - t) / 1000), last: last && { hp: last.hp, me: last.me, r: last.r } };
 }
 export { p as page, me, snow, glass, wait, tap, jump, steer, up, S, api, O, book, errs, OUT, find };
 export const close = async () => { await b.close(); };
