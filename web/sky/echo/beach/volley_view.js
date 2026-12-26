@@ -1,6 +1,7 @@
 // Coral Beach, the match: what you see of it. The lens behind your own side, the ring where the ball comes down, the trail of a hard ball, the score in two colours, the look back from the side.
 //   const W = createView({ X, L, court })    W.frame(V, dt, i)  the numbers of this moment (or of the look back) -> W.now { b, hot, s: [{ x, z, y, yaw, act, at }] }    W.lens(V, i, dt, on)    W.hud(...)
 import * as THREE from '../../../vendor/three-0.188.0/three-wok.min.js';
+import { sayer } from './volley_texts.js';
 const { sin, cos, min, max, hypot, atan2, PI, abs, tan } = Math, clamp = (v, a = 0, b = 1) => max(a, min(b, v)), mix = (a, b, k) => a + (b - a) * k, soft = k => { k = clamp(k); return k * k * (3 - 2 * k); };
 export const LOOK = 2.4, WARM = '#ff9d4d', COOL = '#59c7d6'; // seconds of a look back; your side, the other side
 const CSS = `.is-volley .sky-hud,.is-volley .sky-btns,.is-volley .sky-hint,.is-volley .sky-stick,.is-volley .on-btn,.is-volley .ch-btn{visibility:hidden!important;opacity:0!important}.vb{pointer-events:none;color:#fff9ec;font:700 15px/1.1 inherit;text-shadow:0 1px 3px rgba(20,34,44,.7)}.vb[hidden],.vb [hidden]{display:none!important}
@@ -13,7 +14,7 @@ const CSS = `.is-volley .sky-hud,.is-volley .sky-btns,.is-volley .sky-hint,.is-v
 @media (orientation:portrait){.vb-h{bottom:22%}.vb-j{bottom:calc(22% + 66px)}}@media (prefers-reduced-motion:reduce){.vb-n.is-up{animation:none}}`;
 const PATH = { up: 'M15 25V6M7 13l8-8 8 8', down: 'M15 5v19M7 17l8 8 8-8', left: 'M25 15H6M13 7l-8 8 8 8', right: 'M5 15h19M17 7l8 8-8 8', tap: 'M15 12v.1M9 15a6 6 0 0 1 12 0M5 15a10 10 0 0 1 20 0' };
 export function createView({ X, L, court: K }) {
-  const { w, C, ui, t, cam } = X, g = C.ground, doc = X.root.ownerDocument, root = new THREE.Group(), cam3 = w.camera, calm = doc.defaultView.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches; root.name = 'beach-match'; root.visible = false; w.scene.add(root);
+  const { w, C, ui, cam } = X, t = sayer(X.t), g = C.ground, doc = X.root.ownerDocument, root = new THREE.Group(), cam3 = w.camera, calm = doc.defaultView.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches; root.name = 'beach-match'; root.visible = false; w.scene.add(root);
   if (!doc.getElementById('vb-css')) { const e = doc.createElement('style'); e.id = 'vb-css'; e.textContent = CSS; doc.head.append(e); }
   const layer = ui.layer('vb'); layer.hidden = true; const mk = (tag, cls, html = '') => { const e = doc.createElement(tag); e.className = cls; e.innerHTML = html; layer.append(e); return e; };
   const na = mk('b', 'vb-n a'), nb = mk('b', 'vb-n b'), x = mk('button', 'vb-x', '✕'), word = mk('div', 'vb-w'), jd = mk('div', 'vb-j'), hint = mk('div', 'vb-h', '<i></i><i class="r"></i><svg viewBox="0 0 30 30"><path/></svg><span></span>'), end = mk('div', 'vb-e', '<button type="button"></button>'), rep = mk('div', 'vb-r'); x.type = 'button'; x.setAttribute('aria-label', t('vb.leave')); rep.textContent = t('vb.look'); end.firstChild.textContent = t('vb.again'); hint.hidden = end.hidden = rep.hidden = true;

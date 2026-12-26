@@ -49,11 +49,6 @@ export function layBeach(K, C, at) {
 export const BEACH_TEXTS = {
   'area.sk_beach': ['Coral Beach', '珊瑚海滩'], 'bc.sign': ['Coral Beach', '珊瑚海滩'],
   'bc.ice': ['Ice cream', '冰淇淋'], 'bc.ice1': ['Strawberry', '草莓'], 'bc.ice2': ['Mango', '芒果'], 'bc.ice3': ['Coconut', '椰子'], 'bc.stick': ['Take a skewer', '拿一串烤串'], 'bc.lie': ['Lie down', '躺下'], 'bc.up': ['Get up', '起来'],
-  // the match over the net (echo/beach/volley_play.js)
-  'vb.play': ['Play', '打球'], 'vb.how': ['Swipe when the ball is there: sideways aims, faster is harder', '球到了就滑动：左右定方向，越快越有力'], 'vb.full': ['All four places are taken', '四个位置都有人了'], 'vb.leave': ['Leave the court', '离开球场'], 'vb.look': ['Look back · tap to go on', '回放 · 点一下继续'], 'vb.again': ['Again', '再来一局'],
-  'vb.dig': ['Dig', '垫球'], 'vb.set': ['Set', '传球'], 'vb.jump': ['Jump', '起跳'], 'vb.smash': ['Smash', '扣球'], 'vb.block': ['Block', '拦网'], 'vb.dive': ['Dive', '鱼跃'], 'vb.serve': ['Serve', '发球'],
-  'vb.perfect': ['Perfect', '完美'], 'vb.good': ['Good', '不错'], 'vb.early': ['Early', '早了'], 'vb.late': ['Late', '晚了'], 'vb.miss': ['Missed', '没碰到'],
-  'vb.p_us': ['Our point!', '我们得分！'], 'vb.p_them': ['Their point', '对方得分'], 'vb.p_smash': ['What a smash!', '漂亮的扣杀！'], 'vb.p_block': ['Blocked!', '拦住了！'], 'vb.p_long': ['{n} strokes!', '{n} 个回合！'], 'vb.out': ['Out!', '出界！'], 'vb.net': ['Into the net', '下网了'], 'vb.win': ['You win {a}–{b}!', '{a}–{b}，你们赢了！'], 'vb.lose': ['{b}–{a}. Well played!', '{b}–{a}，打得不错！'],
   'bc.dance': ['Dance along', '一起跳'], 'bc.hit': ['Hit!', '击球！'], 'bc.row': ['{n} in a row!', '连续 {n} 球！'], 'bc.court': ['The ball comes to you: tap when it is there', '球会飞向你，到了就点一下'], 'bc.back': ['Far enough! The waves bring you back.', '够远啦！海浪把你送回来。'],
   'bc.yum': ['Mmm!', '真好吃！'], 'bc.guard': ['Lifeguard', '救生员'], 'bc.talk': ['Talk', '聊聊'], 'bc.g1': ['The sea is warm today. Up to the buoys is fine!', '今天海水很暖，游到浮标那里没问题！'], 'bc.g2': ['Best view of the beach is up here.', '这里看海滩最美。'],
   'bc.m0': ['Hey! Enjoy the sun!', '嗨！好好晒太阳！'], 'bc.m1': ['Come and play with us!', '来跟我们一起打球吧！'], 'bc.m2': ['Hungry? The skewers are ready!', '饿了吗？烤串好啦！'], 'bc.m3': ['What a sunset, right?', '夕阳真美，对吧？'], 'bc.m4': ['Dance with us!', '一起跳舞吧！'],

@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import { createVolley, judge, NET } from '../../web/sky/echo/beach/volley.js';
 import { createRoster, ID, QUIET } from '../../web/sky/echo/beach/volley_net.js';
 import { gameWord } from '../../web/sky/echo/games/word.js';
+import { readFileSync } from 'node:fs';
+import { TEXTS, sayer } from '../../web/sky/echo/beach/volley_texts.js';
 const court = { x: -60, z: 52, hx: 7, hz: 3.6 }, DT = 1 / 60, make = (seed, o = {}) => createVolley({ court, seed: seed * 97 + 3, ...o });
 // a robot: how sure its finger is (seconds), how often it is asleep, how often it looks where the others stand
 const KIND = { good: { sd: .12, miss: .03, wise: .85 }, normal: { sd: .22, miss: .1, wise: .5 } };
@@ -51,3 +53,8 @@ test('silence of six seconds, or a goodbye: a figure plays on, and the next phon
 });
 test('two who want the same place at once: both play', () => { const L = phones(2), [A, B] = L.P; A.V.start(0); B.V.start(0); A.N.sit(0); L.step(); B.N.sit(0); for (let i = 0; i < 120; i++) L.step(); assert.notEqual(A.N.mine, B.N.mine); assert.equal(A.V.seats[B.N.mine].who, 'phone1'); assert.equal(B.V.seats[A.N.mine].who, 'phone0'); });
 test('only words of the match get through', () => { const ok = { k: 'v', id: ID, w: { w: 'i', i: 1, s: 5, x: 1, z: 2, at: 9, name: 'x' } }; assert.deepEqual(gameWord(ok).w, { w: 'i', at: 9, i: 1, s: 5, x: 1, z: 2 }); for (const w of [null, { w: 'i', i: 7, s: 5, x: 1, z: 2, at: 9 }, { w: 't', f: [1, 2], n: 1, st: 1, ps: 1, at: 1 }, { w: 'zz', at: 1 }, { w: 'm', win: 3, why: 'floor', sc: [1, 1], sv: 0, n: 1, at: 1 }]) assert.equal(gameWord({ k: 'v', id: ID, w }), null); });
+test('every word of the match is there in English and Chinese', () => {
+  const src = ['view', 'play'].map(k => readFileSync(new URL(`../../web/sky/echo/beach/volley_${k}.js`, import.meta.url), 'utf8')).join(''); for (const [, k] of src.matchAll(/'(vb\.[a-z_]+)'/g)) if (k !== 'vb.') assert.ok(TEXTS[k], k); for (const k of ['perfect', 'good', 'early', 'late', 'miss']) assert.ok(TEXTS['vb.' + k]);
+  for (const [k, l] of Object.entries(TEXTS)) { assert.equal(l.length, 2, k); assert.ok(!/[\u4e00-\u9fff]/.test(l[0]) && /[\u4e00-\u9fff]/.test(l[1]), k); assert.deepEqual([...l[0].matchAll(/\{\w+\}/g)].map(String).sort(), [...l[1].matchAll(/\{\w+\}/g)].map(String).sort(), k); }
+  assert.equal(sayer({ of: l => l[0] })('vb.win', { a: 7, b: 5 }), 'You win 7–5!');
+});
