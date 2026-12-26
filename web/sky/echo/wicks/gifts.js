@@ -36,7 +36,7 @@ export function createGifts({ hall, floor = () => 0, beast = () => null }) {
     return e.type === 'gift' ? show(e.id, e, e.shape || null) : false;
   }
   function show(id, e, s) {
-    const L = LOOKS[id]; if (!L) return true; const ink = inkOf(id), at = s && s.x !== undefined ? s : e, y = ground(at), yaw = s?.yaw || 0, body = e.to && e.to !== e.from && e.to.species ? e.to : null, chest = y + (beast(body)?.h || 1.5) * .55;
+    const L = LOOKS[id]; if (!L) return true; const ink = inkOf(id), at = s && s.x !== undefined ? s : e, y = ground(at), yaw = s?.yaw || 0, body = e.to && e.to !== e.from && e.to.species ? e.to : null, chest = y + ((body && beast(body)?.h) || 1.5) * .55;
     if (L.ring && s) { const half = s.kind === 'cone' || s.angle && s.kind !== 'disc' ? min(PI, (s.angle || TAU) / 2) : PI, f = { x: at.x, y, z: at.z, r: (s.range || 1) * L.ring, t: 0, life: L.in ? .26 : .3, in: !!L.in, yaw, half, style: L.style, color: ink[0] }; fronts.push(f); if (L.again) fronts.push({ ...f, t: -L.again, in: false, life: .4 }); }
     if (L.line && s) lines.push({ x: s.x, y: y + .8, z: s.z, yaw, far: s.range || 4, t: 0, life: .22, ink });
     if (L.fall) lines.push({ x: e.x, y: y + 4.2, z: e.z, down: y + .2, t: 0, life: .24, ink });
