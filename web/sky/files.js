@@ -318,6 +318,7 @@ export const FILES = {
   'ship_wood_s.webp': 'ef06426188ia',
   'snow_hum.mp3': '3c6cff09e11ls9',
   'snow_ice.webp': '900aca90c2nns',
+  'snow_inside.webp': '9f652ea1ac3128',
   'snow_pal.pack': '98ed6726eb1hcn',
   'snow_rags.pack': 'a9f11cd4d517a6',
   'snow_song.mp3': '3820ca6eb2svw5',
