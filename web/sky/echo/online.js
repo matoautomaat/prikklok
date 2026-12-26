@@ -34,11 +34,19 @@ export function rowsOf(list, figs, here) {
   for (const F of left) if (!rows.some(r => r.name === F.P.name && r.here !== here)) rows.push({ id: F.P.id, name: F.P.name, who: F.P.look?.who || 'lan', here, doing: '', F }); // just sailed away: he is still seen here for a moment, that is not a second person
   return rows.sort((a, b) => (b.here === here) - (a.here === here) || a.name.localeCompare(b.name));
 }
-// a place beside him with a floor under it, or his own
-export function beside(o, floor) {
-  for (let i = 0; i < 8; i++) { const a = o.yaw + Math.PI / 4 * (i % 2 ? (i + 1) / 2 : -i / 2), x = o.x + Math.sin(a) * 1.6, z = o.z + Math.cos(a) * 1.6, y = floor(x, z, o.y + 0.7); if (y > -1e8 && Math.abs(y - o.y) < 0.6) return { x, y, z, yaw: Math.atan2(o.x - x, o.z - z) }; }
-  return { x: o.x, y: o.y, z: o.z, yaw: o.yaw };
+// a place beside him with a floor under it, or his own. foes: the animals he fights: then on his other side, never in one of them
+const CLEAR = 2.6;
+export function beside(o, floor, foes = []) {
+  const far = (x, z) => Math.min(...foes.map(f => Math.hypot(f.x - x, f.z - z))), first = foes.length && foes.reduce((a, f) => (Math.hypot(f.x - o.x, f.z - o.z) < Math.hypot(a.x - o.x, a.z - o.z) ? f : a)), from = first ? Math.atan2(o.x - first.x, o.z - first.z) : o.yaw; let best = null, most = -1;
+  for (let i = 0; i < 8; i++) {
+    const a = from + Math.PI / 4 * (i % 2 ? (i + 1) / 2 : -i / 2), x = o.x + Math.sin(a) * 1.6, z = o.z + Math.cos(a) * 1.6, y = floor(x, z, o.y + 0.7); if (!(y > -1e8 && Math.abs(y - o.y) < 0.6)) continue;
+    const q = { x, y, z, yaw: Math.atan2(o.x - x, o.z - z) }, d = foes.length ? far(x, z) : CLEAR; if (d >= CLEAR) return q; if (d > most) { most = d; best = q; }
+  }
+  return best || { x: o.x, y: o.y, z: o.z, yaw: o.yaw };
 }
+// where the animals of his fight stand, and whether he and they are there to see (main.js: hop keeps the cloud that long, and never longer than it did for the land)
+export const foesOf = (F, id) => [...(F?.foes?.all?.values() || [])].filter(S => S.P?.id === id && !S.over).flatMap(S => S.L.filter(q => q.seen && !q.dead).map(q => q.E));
+export function there(F, id) { const f = F?.figs?.get(id); return !f || !!f.c && !!f.seen; }
 
 export function createOnline({ root, ui, save, t, call = null, line = null, here, C, audio, mates = () => null, may = () => true, hop, sail, turn, doing = () => '' }) {
   const doc = root.ownerDocument, win = doc.defaultView, conf = win.STAFF_CONFIG || {}, talk = line || (conf.url && conf.key ? o => createLine({ url: conf.url, key: conf.key, ...o }) : null), zh = t.lang === 'zh' ? 1 : 0, w = (k, n) => WORDS[k][zh].replace('{n}', n); sheet(doc);
@@ -46,7 +54,7 @@ export function createOnline({ root, ui, save, t, call = null, line = null, here
   const pop = popOf(root, layer, btn), num = btn.lastChild; let L = null, shown = null, wait = 0, last = '', dead = false;
   const rows = () => (L ? rowsOf(L.list, mates()?.figs?.values() || [], here) : []), on = () => !!save.settings.together;
   const mk = (tag, cls, text) => { const e = doc.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; if (tag === 'button') e.type = 'button'; return e; };
-  function go(r) { pop.show(false); if (!may()) return ui.say(w('busy'), { icon: 'person' }); audio.play?.('tap'); if (r.here !== here) return sail(r.here); const o = r.F?.o; if (o?.x == null || !o.ground) return ui.say(w('busy'), { icon: 'person' }); hop(beside(o, (x, z, y) => floorAt(C, x, z, y))); }
+  function go(r) { pop.show(false); if (!may()) return ui.say(w('busy'), { icon: 'person' }); audio.play?.('tap'); if (r.here !== here) return sail(r.here); const o = r.F?.o; if (o?.x == null || !o.ground) return ui.say(w('busy'), { icon: 'person' }); const id = r.F.P.id; hop({ ...beside(o, (x, z, y) => floorAt(C, x, z, y), foesOf(mates(), id)), ready: () => there(mates(), id) }); }
   function paint() { // only when something in it is new: a list that is made again under a thumb eats the tap
     const R = rows(), n = R.length, key = JSON.stringify([on(), mates()?.state, R.map(r => [r.id, r.name, r.here, r.who, !!r.F])]); if (key === last) return; last = key; const word = w('count', n); num.textContent = on() && n ? n : ''; btn.setAttribute('aria-label', word); btn.title = word;
     const E = [], head = mk('p'); head.append(mk('b', '', w('title') + (n ? ' · ' + n : ''))); E.push(head);
