@@ -1,6 +1,8 @@
 // The palace of ice: you can really walk to the top and back, slide down, and everything grows out of what was there before it.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { MARKS } from '../../web/sky/echo/snow/ice.js';
 import * as THREE from '../../web/vendor/three-0.188.0/three-wok.min.js';
 import { makeCourse } from '../../web/sky/places/skerry.js';
 import { newRunner, createRace, DT } from '../../web/sky/sim.js';
@@ -24,14 +26,15 @@ test('on foot from the snow to the sky terrace and back down', () => {
   const up = walk(UP, [0, .3, 21]); assert.ok(up.ok, JSON.stringify(up)); assert.ok(up.s < 40, up.s + ' s'); assert.ok(Math.abs(up.y - 26.2) < .1);
   const down = walk([...UP].reverse().slice(1).concat([[0, 21]]), [0, 26.25, 1.6]); assert.ok(down.ok, JSON.stringify(down)); assert.ok(down.y < 1, 'on the snow ' + down.y);
 });
-test('along both galleries, and the slide brings you to the forecourt but never up', () => {
+test('along both galleries, and the slide brings you out beside the palace but never up', () => {
   for (const s of [-1, 1]) { const r = walk([[s * 6, -8.2, 9.4], [s * 8.4, -7.6, 9.4], [s * 8.4, 4.6, 9.4]], [0, 9.5, -8.2]); assert.ok(r.ok, JSON.stringify(r)); }
-  const r = walk([[9, -6], [16.6, -6], [17.1, -4], [17.1, 15.4]], [5, 17.6, -6]); assert.ok(r.ok, JSON.stringify(r)); assert.ok(r.s < 12, r.s + ' s'); assert.ok(r.y < 1.2, 'down ' + r.y);
-  const back = walk([[17.1, 4, 8]], [17.1, .5, 15.6]); assert.ok(!back.ok, 'nobody climbs the slide');
+  const r = walk([[9, -6], [16.6, -6], [17.1, -4], [17.1, 3.4], [18.6, 4.1], [28.6, 4.1]], [5, 17.6, -6]); assert.ok(r.ok, JSON.stringify(r)); assert.ok(r.s < 12, r.s + ' s'); assert.ok(r.y < 1.2, 'down ' + r.y);
+  const back = walk([[19, 4.1, 8]], [28.8, .5, 4.1]); assert.ok(!back.ok, 'nobody climbs the slide');
 });
 test('in the spiral the lens stays within the posts', () => {
   const walls = put.filter(s => s.wall || s.lens), O = {}; let far = 0, n = 0; walk(steps(15, 36), [step(14)[0], step(14)[2] + .1, step(14)[1]], p => { if (n++ % 6) return; const a = Math.atan2(p.vx, p.vz); lensAt(walls, p.x, p.y + 1.32, p.z, a, .5, 2.4, O); const x = p.x - Math.sin(a) * O.back - H.x, z = p.z - Math.cos(a) * O.back - H.z - WELL.z; if (Math.abs(Math.atan2(x, z)) > 34 * D) far = Math.max(far, Math.hypot(x, z)); }); /* in front the four doorways are open: there it looks out into the hall or over the terrace */ assert.ok(n > 60); assert.ok(far < 3.35, 'lens at ' + far);
 });
+test('the ice hooks into the light of the game', () => { const f = readFileSync(new URL('../../web/sky/look.js', import.meta.url), 'utf8'); for (const m of MARKS) assert.equal(f.split(m).length, 2, m); });
 test('few solids, and none of them where somebody stands or sings', () => {
   const L = solids(); assert.ok(L.length <= 180, L.length); for (const [x, z, r] of [[0, 21, 1.5], [1.8, 24.5, 1.5], [2, 22.5, 1.5], [5, 22, 1.5]]) for (const s of L) { if (s.name === 'shelf') continue; const d = s.kind === 'cyl' ? Math.hypot(x - s.x, z - s.z) - s.r : Math.hypot(Math.max(0, Math.abs(x - s.x) - s.hx), Math.max(0, Math.abs(z - s.z) - s.hz)); assert.ok(d > r, `${s.name} ${d}`); }
 });
