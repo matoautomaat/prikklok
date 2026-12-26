@@ -36,7 +36,7 @@ test('three acts: the first only teaches three blows, the floor and the chains c
 
 test('every heavy mark is seen long enough before it lands, never more than two dangers lie there at once, and after his great blow he stands open', () => {
   let n = 0, cue = null, born = new Map(), opened = 0, anvils = 0;
-  many(6, 'good', F => {
+  many(10, 'good', F => {
     const e = F.primary; for (const v of F.events) if (v.type === 'impact' && v.from === e && v.shape && !v.shape.lies && !cue?.light && v.shape.range > .2) { const seen = F.t - (born.get(v.shape.at) ?? F.t); assert.ok(seen >= .8 - 2 * DT, `${cue?.id}: ${seen.toFixed(2)} s`); n++; }
     if (e.cue && e.cue !== cue) { cue = e.cue; born = new Map(); if (cue.id === 'anvil') anvils++; } for (const s of e.cue?.marks || []) if (s.range > .2 && !born.has(s.at)) born.set(s.at, F.t);
     if (cue?.id === 'anvil' && !e.cue) { cue = null; if (e.open >= 1.2) opened++; }
@@ -81,7 +81,7 @@ test('he never leaves his yard, and his run stops before its edge', () => {
 });
 
 test('a friend who looks on can lay the same marks from a few numbers', () => {
-  const seen = new Set(); many(3, 'good', F => { const c = F.primary.cue; if (!c?.set || seen.has(c)) return; seen.add(c); const q = c.ring || F.primary, l = marksOf(c.id, { x: q.x, y: q.y, z: q.z, yaw: c.ring ? c.ring.gap : c.yaw, first: c.first, phase: F.primary.phase, duration: c.duration });
+  const seen = new Set(); many(6, 'good', F => { const c = F.primary.cue; if (!c?.set || seen.has(c)) return; seen.add(c); const q = c.ring || F.primary, l = marksOf(c.id, { x: q.x, y: q.y, z: q.z, yaw: c.ring ? c.ring.gap : c.yaw, first: c.first, phase: F.primary.phase, duration: c.duration });
     assert.equal(l.length, c.marks.length, c.id); l.forEach((s, i) => { const o = { ...c.marks[i], ...c.marks[i].full }; for (const k of ['x', 'z', 'range', 'at']) assert.ok(Math.abs(s[k] - o[k]) < .3, c.id + ' ' + k); }); }); assert.ok(seen.size > 20);
 });
 
