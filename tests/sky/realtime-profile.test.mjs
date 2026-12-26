@@ -1,6 +1,8 @@
 import { ACTS } from '../../web/sky/combat/rt_peril.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { load } from './tools/hunt-giants.mjs';
+import { MOST } from '../../web/sky/combat/rt_beat.js';
 import { createStore } from '../../web/sky/echo/store.js';
 import { createCore, applyAnswer, emptyState } from '../../web/sky/echo/rules/core.js';
 import { memoryDb } from '../../web/sky/echo/rules/memory.js';
@@ -364,7 +366,7 @@ test('all seven bosses on their own maps award the correct equipment and unlock 
       if (ACTS[g.id]) await s.db.tx('me', async q => { const o = await q.player(); o.hero.level = Math.max(o.hero.level, 40); await q.savePlayer(o); }); // PERIL: this program is no match for three acts at a low level (the owner's wish, 26-12-2026)
       const duel = await battle(g);
       assert.ok(!duel.F.primary.capturable && !duel.F.nonlethal);
-      fightBoss(duel);
+      if (MOST[g.id]) (await load()).fight(g.id, 'good', { given: duel, seed: 3 }); else fightBoss(duel); // chains and a turning star: this test is about what you win, so the good player of the tool fights
       assert.equal(duel.F.result, 'win', JSON.stringify([g.id, duel.F.frame, duel.F.primary.hp, duel.F.hero.hp]));
       const out = await duel.finish();
       assert.equal(out.hero.bosses[g.id], 1); assert.ok(ITEMS[out.loot].perk);
