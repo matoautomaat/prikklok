@@ -555,7 +555,7 @@ export function createHunt(context) {
     if (F.result) { open ? over(F.result) : finish(F.result); return; }
     if (!open?.practice && (lone = apart(F, lone)) >= APART) { lone = 0; ui.say(word('You fell too far down. The creature is still there', '你掉得太远了，它还在原地'), { icon: 'paw' }); open ? controller.escape() : resolve({ how: 'left' }); }
   }
-  const framing = combatFraming(), follow = { C, still: true, lookX: 0, lookY: 0 }, tallLens = giantLens(w.camera, cam); // GIANT
+  const framing = combatFraming(); const follow = { C, still: true, lookX: 0, lookY: 0 }, tallLens = giantLens(w.camera, cam); // GIANT
   // The moment of an ultimate: no step is taken while it stands there (scene.js).
   const scene = createScene({ root, zh, memory: context.save, camera: w.camera, bodies: () => [...models.values()].map(B => B.root), giant: () => !!F?.enemies.some(e => e.boss && e.hp > 0), free: (a, b) => clear(C, a.x, a.y, a.z, b.x, b.y, b.z) });
   // The body and the lights show how far the scene is, the fight itself has not moved: its own time goes back at once.
@@ -564,7 +564,7 @@ export function createHunt(context) {
   const film = createFilm({ camera: w.camera, C, cam, near: () => w.scene.children.filter(o => o.visible && o.name.startsWith('beast-') && !F.enemies.some(e => models.get(e.id)?.root === o)).map(o => o.position) }); // SPELLS-TWO: the front view of the greatest spells
   function camera(dt, L) {
     // HANDS: the lens turns for whoever is about to hit you, just far enough to see it (framing.js)
-    const e = F.target || F.primary, d = distance(me, e), danger = threat(F), seen = danger || F.target;
+    const e = F.target || F.primary, drawn = view.giants.is(F.primary) && e === F.primary ? view.giants.at(e) : e, d = distance(me, drawn), danger = threat(F), seen = danger || F.target;
     const huge = view.giants.is(F.primary), small = !huge && !F.primary.boss; // GIANT
     if (!intro) { tallLens.reset(); lens.begin(quiet); framing.steep = small ? framing.steep : 0; framing.through = false; }
     const way = flick(L.lookX, dt); if (way && !input.touch && F.locked && F.enemies.length > 1) { const q = nextOf(F, way); if (q && q !== F.target) controller.choose(q.id); } // CAMERA: a flick of the view, while you hold one: the next on that side. Not on glass: a drag there only turns the view
@@ -572,10 +572,10 @@ export function createHunt(context) {
     if (L.lookX || L.lookY) quiet = 1.2; else quiet = Math.max(0, quiet - dt);
     if (small) lens.step(dt, { me, F, turned: !!(L.lookX || L.lookY), reduced: settings.reduced, touch: input.touch }); // CAMERA: a little aside, so that you see both (fight_lens.js)
     else {
-    if (huge) tallLens.round(framing, dt, C, me, Math.atan2(e.x - me.x, e.z - me.z), Math.max(d, view.giants.room(F.primary)), quiet > 0); // GIANT: rock or a pillar behind you: round you to a side where there is room
+    if (huge) tallLens.round(framing, dt, C, me, Math.atan2(drawn.x - me.x, drawn.z - me.z), Math.max(d, view.giants.room(F.primary)), quiet > 0, view.giants.body(F.primary)); // GIANT: rock or a pillar behind you: round you to a side where there is room
     if (!quiet) {
-      const adjust = steer({ e, danger: intro > 1 && danger, me, yaw: cam.yaw - (huge ? tallLens.side : 0), now: cam.now, fov: w.camera.fov, aspect: w.camera.aspect, tight: F.locked || intro < 1 || e.boss && d > 5 });
-      const limit = e.boss && d > 6 ? 3 : danger && danger !== e ? 2.8 : 2.2;
+      const it = drawn === e ? e : { ...e, x: drawn.x, z: drawn.z }, adjust = steer({ e: it, danger: intro > 1 && (danger === e ? it : danger), me, yaw: cam.yaw - (huge ? tallLens.side : 0), now: cam.now, fov: w.camera.fov, aspect: w.camera.aspect, tight: F.locked || intro < 1 || e.boss && d > 5 });
+      const limit = huge && Math.abs(Math.sin((Math.atan2(drawn.x - me.x, drawn.z - me.z) + tallLens.side - cam.yaw) / 2)) > .6 ? 3.8 /* GIANT: it ran past you and stands behind you now */ : e.boss && d > 6 ? 3 : danger && danger !== e ? 2.8 : 2.2;
       // It sets off and stops softly, never with a jerk.
       spin += ((d > 1.6 || danger && danger !== e ? Math.max(-limit, Math.min(limit, adjust * 4)) : 0) - spin) * (1 - Math.exp(-SOFT * dt));
       cam.yaw = turn(cam.yaw + spin * dt);

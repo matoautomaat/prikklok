@@ -1,0 +1,32 @@
+// A giant's head that hangs over you used to hide you: the lens stood right behind you and saw only the head (the owner, 26-12).
+// node --test tests/sky/giant-cover.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { PerspectiveCamera } from '../../web/vendor/three-0.188.0/three-wok.min.js';
+import { createCamera } from '../../web/sky/camera.js';
+import { combatFraming } from '../../web/sky/combat/framing.js';
+import { giantLens, hidden } from '../../web/sky/combat/view_giant_cam.js';
+
+const DT = 1 / 60, me = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, ground: {}, yaw: 0 }, C = { open: true, near: () => [] };
+const head = [[0, 2.4, -1.6, 1.2], [0, 3, 0, 1.2], [0, 3.6, 2, 1.4], [0, 3, 5, 2.2]].map(([x, y, z, r]) => ({ x, y, z, r })); // a neck that reaches over you, towards the lens
+function rig(aspect) { const camera = new PerspectiveCamera(50, aspect, .2, 900), cam = createCamera(camera), lens = giantLens(camera, cam), view = combatFraming(); cam.yaw = 0; return { lens, step(body) { lens.round(view, DT, C, me, 0, 5, false, body); lens.aim(view, DT, 5, 7, false, me); cam.yaw = lens.side; cam.view = view; cam.follow(me, DT, { C, still: true }); camera.updateMatrixWorld(true); return hidden(body, camera.position.x, camera.position.y, camera.position.z, me); } }; }
+
+test('what stands behind you or beside the line does not hide you, what stands in it does', () => {
+  const eye = [0, 4, -10];
+  assert.equal(hidden([{ x: 0, y: 2, z: 4, r: 2 }], ...eye, me), 0); assert.equal(hidden([{ x: 5, y: 2, z: -4, r: 1 }], ...eye, me), 0);
+  assert.equal(hidden([{ x: 0, y: 2.2, z: -4, r: 1.6 }], ...eye, me), 1); assert.equal(hidden([], ...eye, me), 0);
+});
+for (const [name, aspect] of [['lying', 844 / 390], ['upright', 390 / 844]]) {
+  test(`phone ${name}: with a head over you the lens goes aside within two seconds and stays there`, () => {
+    const r = rig(aspect); let last = 1, turns = 0, was = 0; for (let i = 0; i < 600; i++) { const h = r.step(head); if (i === 120) assert.ok(h < .3, 'still hidden: ' + h); const v = Math.sign(Math.round((r.lens.side - was) * 1000)); if (v && last && v !== last) turns++; if (v) last = v; was = r.lens.side; last = v || last; if (i > 120) assert.ok(h < .3, `picture ${i}: ${h}`); }
+    assert.ok(Math.abs(r.lens.side) > .3); assert.ok(turns < 3, turns + ' times to and fro');
+  });
+  test(`phone ${name}: a claw that passes by for a moment does not turn the lens`, () => {
+    const r = rig(aspect), none = []; for (let i = 0; i < 120; i++) r.step(none); for (let i = 0; i < 6; i++) r.step(head); for (let i = 0; i < 60; i++) r.step(none); assert.ok(Math.abs(r.lens.side) < .1, 'it stands ' + r.lens.side.toFixed(2) + ' aside');
+  });
+}
+test('what still stands before you opens round you, only in your own picture and only until the fight ends', () => {
+  const skin = readFileSync(new URL('../../web/sky/echo/beasts/_skin.js', import.meta.url), 'utf8'), view = readFileSync(new URL('../../web/sky/combat/view_giant.js', import.meta.url), 'utf8');
+  assert.match(skin, /ebHole\.w > 0\.0 && ebP\.z < ebHole\.w/); assert.match(view, /const h = cam && B\.body\.mat\.eb/); assert.match(view, /for \(const h of open_\) h\.w = 0/);
+});
