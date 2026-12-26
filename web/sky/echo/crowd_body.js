@@ -12,7 +12,7 @@
 //   B.update(dt, eye, seen)      eye: the lens in metres of the site; seen(x, y, z, r): is it in the picture
 import { twin } from '../people.js'; // who you are is not there a second time
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
-import { loadCrowd, ease, loll } from './crowd_pack.js';
+import { breather, loadCrowd, ease, loll } from './crowd_pack.js';
 import { picture, once, sheet } from '../fetch.js';
 import { things, HOLD } from './crowd_things.js';
 
@@ -56,7 +56,8 @@ const T1 = mat(), T2 = mat(), T3 = mat(), HF = [mat(), mat()];
 const SLOTS = 7; // so many things somebody can have
 
 export async function createBodies(look, recipes) {
-  const pic = sheet(here('../assets/crowd.webp'), look.tier), [pack, img] = await Promise.all([loadCrowd(here('../assets/crowd.pack')), picture(pic.url)]);
+  const breath = breather();
+  const pic = sheet(here('../assets/crowd.webp'), look.tier), [pack, img] = await Promise.all([loadCrowd(here('../assets/crowd.pack'), breath), picture(pic.url)]);
   const parts = pack.parts, extra = pack.extras, BONES = extra.bones, FIRST = BONES.length, NB = FIRST + SLOTS, I = Object.fromEntries(BONES.map((b, i) => [b[0], i])), WHO = extra.people, WHITE = extra.white || [0.9625, 0.9625], has = n => I[n] !== undefined;
   const part = n => parts[n] || parts[n.replace('~', '')];
   const map = new THREE.Texture(img); map.colorSpace = THREE.SRGBColorSpace; map.flipY = false; map.anisotropy = 4; map.needsUpdate = true; once(map);
@@ -72,7 +73,7 @@ export async function createBodies(look, recipes) {
   });
   const smooth = g => { if (g.even) return g.even; const p = g.attributes.position, n = g.attributes.normal, m = new Map(), k = i => p.getX(i) + ',' + p.getY(i) + ',' + p.getZ(i); for (let i = 0; i < p.count; i++) { const q = m.get(k(i)) || [0, 0, 0]; q[0] += n.getX(i); q[1] += n.getY(i); q[2] += n.getZ(i); m.set(k(i), q); } const o = new Int8Array(p.count * 3); for (let i = 0; i < p.count; i++) { const q = m.get(k(i)), l = hypot(...q) || 1; for (let j = 0; j < 3; j++) o[i * 3 + j] = q[j] / l * 127; } return (g.even = o); };
   const pos = new Float32Array(nv * 3), even = new Int8Array(nv * 4), nor = new Int8Array(nv * 4), uv = new Uint16Array(nv * 2), col = new Uint16Array(nv * 4), sk = new Uint16Array(nv * 4), wt = new Uint8Array(nv * 4), idx = new (nv > 65535 ? Uint32Array : Uint16Array)(ni);
-  for (const q of list) {
+  for (const q of list) { await breath();
     if (q.thing) { const g = q.g, n = g.P.length / 3; for (let i = 0; i < n; i++) { const v = q.v + i; for (let j = 0; j < 3; j++) { pos[v * 3 + j] = g.P[i * 3 + j]; nor[v * 4 + j] = even[v * 4 + j] = g.N[i * 3 + j] * 127; col[v * 4 + j] = min(1, g.C[i * 4 + j]) * 65535; } col[v * 4 + 3] = g.C[i * 4 + 3] * 65535; uv[v * 2] = WHITE[0] * 65535; uv[v * 2 + 1] = WHITE[1] * 65535; sk[v * 4] = q.who * NB + q.slot; wt[v * 4] = 255; } for (let i = 0; i < q.n; i++) idx[q.i + i] = g.I[i] + q.v; continue; }
     const g = q.g, a = g.attributes, n = a.position.count, P = a.position, E = smooth(g);
     for (let i = 0; i < n; i++) {
