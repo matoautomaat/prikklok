@@ -174,6 +174,7 @@ export async function createRound(X, link) {
     else if (ask) { const t = real(); if (t > ask.till) { ask = null; hud.asked(null); } else { const f = free(); if (f !== ask.on) { ask.on = f; hud.asked(f ? { name: ask.name, shift: ask.shift } : null); if (f) X.audio?.play?.('pick'); } } }
     if (mode === 'lobby' && !link.on && (away += dt) > 6) { away = 0; net().leave?.(); sheet(); } // a phone that slept for a moment gets its line back
     if ((mode === 'sheet' || mode === 'lobby') && (tick_ -= dt) < 0) { tick_ = 0.5; if (mode === 'lobby') { if (team) gather(); lobby(); } else { const o = { shift, stars: { ...stars }, line: link.on, people: known() }; if (shown !== 'sheet' + JSON.stringify(o)) sheet(); } }
+    if (mode === 'result' && R?.net && (tick_ -= dt) < 0) { tick_ = 0.5; const o = net().tables.find(q => R.ids.includes(q.host) && q.n < 4); guard('hud', () => hud.waits(o ? { name: R.names?.[R.ids.indexOf(o.host)] || o.name || '…', shift: o.shift } : null)); } // he pressed first: say so, and "Again" brings you to him
     if (R) { try { frame(dt); bad = 0; } catch (e) { if (bad++ < 3) console.error('sky: cook', e); if (bad > 20) stop(); } } // a picture that fails is no more than that, twenty in a row and you stand in the kitchen again
   }
   wire(); let bad = 0; const seen = () => { if (doc.hidden) slept = Date.now(); else { if (slept && mode && Date.now() - slept > GONE * 1000) stop(); slept = 0; if (R) { R.last = real(); for (const k of PRESS) R.held[k] = 0; } } }, lost = () => stop();

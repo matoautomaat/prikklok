@@ -5,7 +5,7 @@ export const WORDS = {
   nobody: ['Nobody else is here now. Friends can also walk into the kitchen.', '现在没有别人。朋友走进厨房也能加入。'], ask: ['Ask', '邀请'], asked: ['Asked', '已邀请'],
   ready: ['Ready', '准备好'], notready: ['Wait', '等一下'], start: ['Start', '开始'], isnot: ['not ready yet', '还没好'], you: ['You', '你'], free: ['Free place', '空位'],
   waithost: ['{n} starts when everybody is ready', '都准备好了，{n} 就开始'], waitall: ['Everybody ready? Then start', '都准备好就开始'], waitmore: ['Waiting for friends', '等朋友加入'],
-  asks: ['{n} asks: cook together?', '{n} 邀你一起做菜'], yes: ['Yes', '好'], no: ['Not now', '先不了'],
+  asks: ['{n} asks: cook together?', '{n} 邀你一起做菜'], yes: ['Yes', '好'], no: ['Not now', '先不了'], waits: ['{n} is waiting for you: {s}', '{n} 在等你：{s}'],
   go: ['Cook!', '开工！'], stop: ['Stop', '停下'], stopq: ['Stop cooking?', '不做了吗？'], stopyes: ['Stop', '停下'], stopno: ['Cook on', '接着做'],
   over: ['Time is up!', '时间到！'], last: ['Last 30 seconds!', '最后 30 秒！'], wrong: ['Nobody ordered this', '没有人点这道菜'], missed: ['Too late. The next one!', '晚了一点，做下一道'], rollsoon: ['Careful, the carts will roll!', '小心，推车要动了！'], rolled: ['Now find the other way round', '换条路走吧'], left: ['{n} left. We cook on', '{n} 走了，我们接着做'],
   head0: ['Warm up the wok again', '热热锅再来'], head1: ['Good start!', '好的开始！'], head2: ['Well cooked!', '做得真好！'], head3: ['What a kitchen!', '厨房之光！'],

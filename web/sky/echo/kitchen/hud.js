@@ -3,7 +3,7 @@
 //   const hud = createHud(X)      X: { root, ui, input, lang, save, colors, inset(), touch }
 //   sheet({ shift, stars, people, line })      lobby({ host, shift, people: [{ id, name, ready, me, host }], others: [{ id, name, asked }] })      asked({ name, shift } | null)
 //   update(S, c, lens, dt)  c: the cook you steer      event(ev, S)      read() -> { sx, sy, take, work, dash, toss, aim, swap }  sx right, sy up on the glass
-//   result(r, { shift, names, mine, best, next, friends, host })      said(name): he left      coinAt() -> [x, y]      count(n)  0: go      hide()      dispose()
+//   result(r, { shift, names, mine, best, next, friends, host })      said(name): he left      waits({ name, shift } | null): on the result, a friend already sits at the next table      coinAt() -> [x, y]      count(n)  0: go      hide()      dispose()
 //   on: shift(i) alone() friends() ask(id) ready(v) start() join(v) again() next() stop() sound(name, n)
 import * as icons from './pictures.js';
 import { CSS } from './hud_look.js';
@@ -202,12 +202,13 @@ export function createHud(X) {
     const n = clamp(r.stars | 0, 0, 3), s = SHIFTS[o.shift] || SHIFTS[0], goal = s.stars[clamp((r.people?.length || 1) - 1, 0, 3)][n], fresh = n > (o.best | 0), names = o.names || [];
     const people = (r.people || []).map((q, i) => `<div class="kt-line" style="--c:${colors[i]}"><i></i>${svg(SIGN[q.word] || 'hat')}<b>${esc(i === (o.mine | 0) || !names[i] ? w('you') : names[i])}</b><span>${w(KIND[q.word] || 'w_steady')}</span></div>`).join('');
     sheet_('result', 'kt-end', `<header style="justify-content:center"><h2>${w('head' + n)}</h2></header><div class="kt-cols"><div><div class="kt-stars" role="img" aria-label="${n} / 3">${[1, 2, 3].map(() => `<span>${svg('star0')}${svg('star', 'on')}</span>`).join('')}</div><div class="kt-sum">${svg('coin')}<b>0</b></div><p>${fresh ? `<b class="kt-new">${w('newbest')}</b> ` : ''}${n < 3 && goal > r.points ? w('nextstar', { n: goal - r.points }) : ''}</p></div>
-      <div>${people}<p style="margin-top:8px">${r.served === 1 ? w('served1') : w('served', { n: r.served | 0 })}</p></div></div>
+      <div>${people}<p style="margin-top:8px" data-w aria-live="polite">${servedAs = r.served === 1 ? w('served1') : w('served', { n: r.served | 0 })}</p></div></div>
       <div class="kt-two">${btn('close', w('done'), 'kt-go is-soft')}${o.next ? btn('next', w('next'), 'kt-go') : ''}${btn('again', w('again'), 'kt-go is-hot', 'data-main')}</div>`, 'result' + ++rounds);
     const num = back.querySelector('.kt-sum b'), l = [...back.querySelectorAll('.kt-stars span')], t0 = win.performance.now(), LONG = calm ? 0.01 : 1.2; let lit = 0, tick = 0;
     const run = () => { if (mode !== 'result' || dead) return; const t = (win.performance.now() - t0) / 1000 - 0.35, k = clamp(t / LONG), v = Math.round(r.points * (1 - (1 - k) ** 2)); num.textContent = v; if (k > 0 && k < 1 && t > tick) { tick = t + 0.075; tell('sound', 'tick', k); } while (lit < n && t > LONG + 0.15 + lit * 0.42) { l[lit].classList.add('is-on'); lit++; tell('sound', 'star', lit); } ended = k < 1 || lit < n ? win.requestAnimationFrame(run) : 0; }; ended = win.requestAnimationFrame(run);
   }
-  let rounds = 0;
+  let rounds = 0, servedAs = '';
+  function waits(o) { const e = mode === 'result' && back.querySelector('[data-w]'); if (!e) return; const s = o ? `<b class="kt-new">${esc(w('waits', { n: o.name, s: say((SHIFTS[o.shift] || SHIFTS[0]).name, lang) }))}</b>` : servedAs; if (e.dataset.w !== s) { e.dataset.w = s; e.innerHTML = s; if (o) tell('sound', 'tap'); } }
 
   // ---------------------------------------------------------------- somebody asks you, while you walk about in the garden
   let asks = null;
@@ -223,7 +224,7 @@ export function createHud(X) {
 
   function hide() { stopResult(); shut(); shutQ(); mode_('none'); clearTimeout(countT); count_.hidden = true; clearDeck(); write(''); news = now = null; for (const e of pops) e.classList.remove('is-on'); S0 = L0 = null; }
   return {
-    root: layer, icons, on, sheet, lobby, asked, count, update, event, read, result, hide, said: n => tellAll(w('left', { n }), 'hat', 3, false), coinAt: () => (P ? [P.top[0] + 16, P.top[1] + (touch ? 34 : 45)] : [W - 60, 30]),
+    root: layer, icons, on, sheet, lobby, asked, count, update, event, read, result, waits, hide, said: n => tellAll(w('left', { n }), 'hat', 3, false), coinAt: () => (P ? [P.top[0] + 16, P.top[1] + (touch ? 34 : 45)] : [W - 60, 30]),
     get mode() { return mode; }, get screen() { return { W, H, inset: edge, touch }; }, get known() { return known; }, get aiming() { return !!aim; },
     dispose() { if (dead) return; hide(); asked(null); dead = true; for (const k of ['keydown', 'keyup']) win.removeEventListener(k, key, true); win.removeEventListener('blur', blur); win.removeEventListener('resize', sized); doc.removeEventListener('visibilitychange', blur); layer.remove(); for (const k in on) delete on[k]; },
   };
