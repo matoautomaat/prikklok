@@ -2,7 +2,7 @@
 // The track of the coaster is made here from the numbers of the ride, so the rails always lie right under the wheels.
 //   const S = await createScene(X, group)      S.update(dt, t, o): where everything is; S.draw(dt): after the lens, just before the picture
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
-import { createHerds } from '../herd.js';
+import { createHerds, DOT } from '../herd.js';
 import * as R from '../places/fair_rides.js';
 
 const { sin, cos, min, max, abs, PI, hypot, floor, round, exp, sqrt, atan2 } = Math, TAU = PI * 2, V = THREE.Vector3;
@@ -103,7 +103,7 @@ export async function createScene(X, group) {
       for (const q of seats) { const m = q.mine, p = P['rider' + q.k]; let o = O; if (m?.[0] === 'boat') { R.sailor(m[1], t, O); const b = others[m[1]]; O.x = b.px || O.x; O.z = b.pz || O.z; } else o = q.f(t); if (!o || m && ride && ride.def.key === m[0] && ride.i === m[1]) p.set(q.i, GONE); else p.set(q.i, basis(M, O, q.x, q.y, q.z).multiply(SWAY.makeRotationZ(0.08 * sin(t * (1.7 + q.i % 3 * 0.35) + q.i * 1.9)))); }
       if (B && hypot(w.camera.position.x - Ca.x, w.camera.position.z - Ca.z) < 70) { for (const b of herd) if (b) b.root.visible = true; B.update(dt, t, w.camera); for (const b of herd) if (b) b.root.traverse(o => { if (o.castShadow) o.castShadow = false; }); /* they stand under a roof */ for (const b of herd) if (b?.body && w.tier !== 'high' && b.root.position.distanceTo(w.camera.position) > 4.5) b.body.level = max(b.body.level, 1); } else for (const b of herd) if (b) b.root.visible = false;
     },
-    draw() { const c = w.camera; c.updateMatrixWorld(); FR.setFromProjectionMatrix(PV.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); CULL.T.far = S.calmer ? max(FAR, 1.4) : FAR; CULL.T.near = S.calmer ? min(NEAR, 4) : NEAR; CULL.T.tiny = S.calmer ? TINY * 2 : TINY; H.cull(CULL); },
+    draw() { const c = w.camera; c.updateMatrixWorld(); FR.setFromProjectionMatrix(PV.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); CULL.T.far = S.calmer ? max(FAR, 1.4) : FAR; CULL.T.near = S.calmer ? min(NEAR, 4) : NEAR; CULL.T.tiny = S.calmer ? TINY * 2 : TINY; CULL.dot = DOT[w.tier] * 2 * Math.tan(c.fov * Math.PI / 360) / (innerHeight || 390); H.cull(CULL); },
     dispose() { over = true; H.dispose(); B?.dispose?.(); for (const g of own) g.dispose(); track.removeFromParent(); },
   }; const AX = new V(); return S;
 }

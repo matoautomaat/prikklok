@@ -60,7 +60,7 @@ async function shapes(look) {
   g.scene.traverse(o => { if (!o.isMesh) return; const s = o.geometry.attributes, n = s.position.count, q = new THREE.BufferGeometry(), P = new Float32Array(n * 3), U = new Float32Array(n * 2), C = new Float32Array(n * 3), G = new Float32Array(n);
     for (let i = 0; i < n; i++) { P[i * 3] = s.position.getX(i) * k; P[i * 3 + 1] = s.position.getY(i) * k; P[i * 3 + 2] = s.position.getZ(i) * k; U[i * 2] = s.uv.getX(i) * info.turns; U[i * 2 + 1] = s.uv.getY(i); for (let c = 0; c < 3; c++) C[i * 3 + c] = Math.pow(s.color.getComponent(i, c), 2.2); G[i] = s.color.getW(i); }
     q.setAttribute('position', new THREE.BufferAttribute(P, 3)); q.setAttribute('normal', s.normal); q.setAttribute('uv', new THREE.BufferAttribute(U, 2)); q.setAttribute('color', new THREE.BufferAttribute(C, 3)); q.setAttribute('aG', new THREE.BufferAttribute(G, 1)); q.setIndex(o.geometry.index); q.computeBoundingSphere(); q.name = o.name; out[o.name] = q; });
-  out.east.userData = { solid: info.solid, all: out.east.index.count }; out.east.setDrawRange(0, info.solid);
+  out.east.userData = { solid: info.solid, all: out.east.index.count }; out.east.userData.sections = [info.solid, out.east.index.count - info.solid]; out.east.setDrawRange(0, info.solid);
   return { g: out, map };
 }
 // one more thing in a material of the look: what gives light by itself (aG), and whatever `more` adds
