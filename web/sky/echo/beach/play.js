@@ -43,7 +43,7 @@ export function createPlay({ X, L, S, crowd }) {
     { const d = hypot(me.x - CART.x, me.z - CART.z); if (d > 3.6) bar.open = false; if (d < 3 && !food && !bar.open) add('ice', CART.x, CART.z, 3, { icon: 'hand', label: t('bc.ice'), use() { bar.open = true; bar.hidden = false; } }); if (bar.open) return; }
     if (!food) add('stick', GRILL.x, GRILL.z, 2.5, { label: t('bc.stick'), use: () => take('stick') });
     const D = X.dance?.(); if (D && !D.dance) add('dance', FLOOR.x, FLOOR.z, FLOOR.r, { icon: 'note', far: -1, label: t('bc.dance'), use() { const n = crowd()?.danceName?.(X.same?.now?.() ?? Date.now()); drop(false); if (n) D.start(n); } });
-    const G = crowd()?.guard; if (G && abs(me.y - G.a.y) < .6) add('guard', G.x, G.z, 2.4, { icon: 'person', label: t('bc.talk'), name: t('bc.guard'), use() { ui.say(t(say++ % 2 ? 'bc.g2' : 'bc.g1'), { icon: 'person', ms: 3600 }); } });
+    const G = crowd()?.guard; if (G && abs(me.y - G.a.y) < .6) add('guard', G.x, G.z, 2.4, { icon: 'person', label: t('bc.talk'), name: t('bc.guard'), use() { ui.say(t(say++ % 2 ? 'bc.g2' : 'bc.g1'), { icon: 'person', ms: 3600 }); G.talks = 2.8; } });
     for (const b of beds) add('lie', b.x, b.z, 1.7, { at: null, icon: 'sit', label: t('bc.lie'), use: () => down(b) });
     if (!near && still > 1.1 && onSand()) near = { id: 'lie', d: 1.9, x: me.x, z: me.z, at: null, icon: 'sit', label: t('bc.lie'), use: () => down({ x: p.x, z: p.z, yaw: atan2(sin(cam.yaw) * .4, 1) * .5, h: .05 }) };
   }
