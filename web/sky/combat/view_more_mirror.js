@@ -1,7 +1,8 @@
 // The picture of 55 Mirror Self. Three tall round mirrors of light open round you, a reflection steps out of each while the glass breaks, and they fight on
 // beside you: figure() is one of them, made three times. It looks exactly like you: the same person, clothes, weapon and shield (people.js, view_carry.js), solid, in the same light, moved by the same hands
-// (view_pose.js) on a small pretend fight, with the same cuts (view_look.js) and the same spells in the same colours. Only while it steps out and when it falls apart
+// (view_pose.js) on a small pretend fight, with the same spells in the same colours. Only while it steps out and when it falls apart
 // in light lies a sheen of glass over it. Which of the four are you? Under the copy lies a thin ring of light; it blinks when its time is nearly over.
+// Is the fight over before their time is, then they walk on with you (mirror_walk.js, kit.walk) and stand in the next one from where they were.
 // The rules: rt_does_mirror.js; they live in F.hero.mirror.all. Everything is made while you still walk, one figure after the other.
 import { SkinnedMesh, ShaderMaterial, Matrix4, Sphere, DetachedBindMode, CustomBlending, OneFactor, OneMinusSrcAlphaFactor } from '../../vendor/three-0.188.0/three-wok.min.js';
 import { cell, clamp, smooth, mix, noise } from './spell_kit.js';
@@ -9,9 +10,7 @@ import { createPose } from './view_pose.js';
 import { armory } from './view_carry.js';
 import { regalia } from './view_regalia.js';
 import { wornOn } from './view_worn.js'; // WORN
-import { bladeTrail } from './view_blade.js';
 import { POSE } from './spell_pose.js';
-import { WAYS, waysOf } from './view_look.js';
 import { lightOf } from './rt_wand.js';
 import { HUE, whip } from './view_wand.js';
 import { COPIES, doors } from './rt_does_mirror.js';
@@ -55,22 +54,23 @@ export default { ids: [55], make(kit) {
   return {
     event(ev, F) { all[ev.copy || 0]?.event(ev, F); },
     step(F, dt, H) { time = F.stats.skills?.includes(55) ? time + 1 : 0; const now = H.mirror || H.action?.skill === 55; all.forEach((q, n) => q.step(F, dt, H, now || time > n * 20)); }, // a third of a second between making one and the next: no hitch
+    get busy() { return all.some(q => q.busy); }, after(dt) { all.forEach(q => q.after(dt)); }, // no fight
     clear() { for (const q of all) q.clear(); }, dispose() { for (const q of all) q.dispose(); },
   };
 } };
 function figure(kit, n) {
   const { V, style } = kit, people = kit.w?.people, a = V(), b = V(), c = V(), d = V(), X = V(), at = V(), rows = Array.from({ length: 26 }, V);
   const GROUND = { look: 'grass' }, body = { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vy: 0, vz: 0, ground: GROUND, dead: 0 };
-  let me = null, cast = null, coat = null, pose = null, gear = null, suit = null, worn = null, trail = null, extra = {}, puppet = null, of = null, clock = 0, sum = '', glass = [], burst = null, inside = null, left = 0, told = [], sheen = 0, mirror = null, held = null, held0 = '', shade = false, cut = null;
+  let me = null, cast = null, coat = null, pose = null, gear = null, suit = null, worn = null, extra = {}, puppet = null, of = null, clock = 0, sum = '', glass = [], inside = null, left = 0, told = [], sheen = 0, mirror = null, held = null, held0 = '', shade = false, roam = false, slip = 0, calm = 0, enters = 0;
 
   // ---- the figure
-  function drop() { cast?.dispose(); gear?.dispose(); suit?.dispose(); worn?.dispose(); if (coat) { coat.removeFromParent(); coat.material.dispose(); } if (me) people.remove(me.id); me = cast = coat = pose = gear = suit = worn = trail = null; sum = held0 = ''; }
+  function drop() { cast?.dispose(); gear?.dispose(); suit?.dispose(); worn?.dispose(); if (coat) { coat.removeFromParent(); coat.material.dispose(); } if (me) people.remove(me.id); me = cast = coat = pose = gear = suit = worn = null; sum = held0 = ''; }
   function ready() { // same person and clothes as you are now
     const L = kit.you?.look; if (!people?.make || !L) return false; const now = JSON.stringify([kit.you.who, L]);
     if (me && sum === now) return true;
     if (me) { people.dress(me, L); sum = now; return true; }
     sum = now; me = people.make('mirror' + (n ? n + 1 : ''), L, { me: true }); /* me: the same fine pictures as you */ me.root.visible = false; me.busy = true;
-    pose = createPose(); gear = armory(me, { bare: true }); trail = bladeTrail(kit.ink);
+    pose = createPose(); gear = armory(me);
     cast = kit.again({ you: me, cam: null, input: null, copy: true }); cast.warm();
     return true;
   }
@@ -80,9 +80,9 @@ function figure(kit, n) {
     if (!coat && me.away?.geometry && me.skeleton) { coat = new SkinnedMesh(me.away.geometry, new ShaderMaterial({ uniforms: { k: { value: 0 }, t: { value: 0 }, burst: { value: 0 }, foot: { value: 0 } }, vertexShader: shell, fragmentShader: polish, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1, blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor, toneMapped: false })); coat.name = 'mirror-glass'; coat.bindMode = DetachedBindMode; coat.bind(me.skeleton, new Matrix4()); coat.frustumCulled = false; coat.boundingSphere = new Sphere(); coat.renderOrder = 6; coat.userData.first = true; coat.visible = false; kit.scene.add(coat); }
     if (coat && coat.geometry !== me.away.geometry) coat.geometry = me.away.geometry;
   }
-  function show(F, dt, x, y, z, yaw, P, k = 0, burst = 0, whole = true) { // draws it once. P: the pretend fight it moves by. k, burst: the sheen of glass over it. whole: false, only the sheen
+  function show(F, dt, x, y, z, yaw, P, k = 0, burst = 0, whole = true, legs = body) { // draws it once. P: the pretend fight it moves by. k, burst: the sheen of glass over it. whole: false, only the sheen
     me.root.visible = true; Object.assign(extra, { x, y, z, yaw, still: true }); pose.pose(P, extra, dt, { stats: kit.stats || {}, alpha: 1, reduced: kit.reduced });
-    people.pose(me, body, x, y, z, yaw, dt, clock, extra); const seen = me.model?.visible !== false && hypot(kit.camera.position.x - x, kit.camera.position.y - y - 1, kit.camera.position.z - z) > .8; whole &&= !kit.w?.look?.isWaiting?.(me.root); /* never half a person while its paint is still being made */ me.root.visible = seen && whole; foot(seen && whole, x, y, z);
+    people.pose(me, legs, x, y, z, yaw, dt, clock, extra); const seen = me.model?.visible !== false && hypot(kit.camera.position.x - x, kit.camera.position.y - y - 1, kit.camera.position.z - z) > (legs === body ? .8 : 1.7); whole &&= !kit.w?.look?.isWaiting?.(me.root); /* never half a person while its paint is still being made */ me.root.visible = seen && whole; foot(seen && whole, x, y, z);
     const m = gear.update(P, { stats: kit.stats || {} }, clock); if (kit.stats?.form) (suit ||= regalia({ scene: kit.scene }, me, () => null)).show(null, clock, kit.stats); else if (suit) { suit.dispose(); suit = null; } (worn ||= wornOn(me)).show(kit.stats);
     if (coat) { coat.visible = seen && k > .01; const u = coat.material.uniforms; u.k.value = k; u.t.value = clock; u.burst.value = burst; u.foot.value = y; }
     return m;
@@ -116,29 +116,24 @@ function figure(kit, n) {
     }
     glass = glass.filter(g => g.left > 0);
   }
-  // You and it in the same moment: one blow of two. Wide sparks and dust along the ground, few layers, low, so that red ground stays readable.
-  function together(dt) {
-    if (!burst) return; const q = burst, u = (q.t += dt) / .4; if (u >= 1) { burst = null; return; }
-    const k = 1 - u, n = kit.low ? 7 : 12, r = q.r * (.5 + 1.5 * (1 - k * k)); a.set(q.x, q.y, q.z);
-    if (u < .5) style(EDGE, WHITE, 1 - u * 2, .9).board('star', a, q.r * (1.1 + u)); style(EDGE, WHITE, .75 * k, .7).flat('ring', q.gx, q.g, q.gz, r * 1.15);
-    for (let i = 0; i < n; i++) { const t = i / n * TAU + noise(i + q.n) * .7, e = r * (.75 + .6 * noise(i * 3 + q.n)), h = (.2 + .9 * noise(i * 7 + q.n)) * q.r; c.set(cos(t), 0, sin(t)); a.set(q.x, q.y, q.z).addScaledVector(c, e); a.y += h * u - u * u * .5; b.set(q.x, q.y, q.z).addScaledVector(c, e * .55); b.y += h * u * .5; style(i % 2 ? EDGE : 0xffc873, WHITE, k, .85).beam('streak', a, b, .11 * k + .02); }
-  }
   const across = () => X.set(kit.right.x, 0, kit.right.z).normalize(); // the glass always looks at you, the player
 
   return {
     event(ev, F) {
       const s = ev.stage, m = F.hero.mirror?.all[n];
+      if (s === 'start' && ev.again) return; // it was with you already
       if (s === 'start') { across(); const g = kit.ground(ev.at.x, ev.at.z, ev.at.y); shatter(ev.at.x, g + TALL + .05, ev.at.z, kit.low ? 14 : SHARDS, WIDE, 1); sheen = SHEEN; body.x = ev.at.x; body.y = ev.at.y; body.z = ev.at.z; body.yaw = ev.yaw; if (m) of = null; }
       if (s === 'end') { across(); left = FALL; shatter(body.x, body.y + .95, body.z, kit.low ? 12 : 18, .35, .7); }
       if (s === 'land' && ev.from) { across(); shatter(ev.from.x, ev.from.y + .95, ev.from.z, 6, .3, .5); sheen = SHEEN * .7; body.x = ev.at.x; body.y = ev.at.y; body.z = ev.at.z; }
-      if (s === 'pulse' && ev.both && ev.targets.length && m?.foe) { const e = m.foe, big = e.boss ? 1.7 : 1; kit.chest(a, e); const dx = (m.p.x + F.player.x) / 2 - e.x + kit.back.x * .3, dz = (m.p.z + F.player.z) / 2 - e.z + kit.back.z * .3, l = hypot(dx, dz) || 1, near = e.boss ? 2.5 : .45; // between the two of you, on the side you see
-        burst = { t: 0, n: F.frame % 97, r: .95 * big, x: e.x + dx / l * near, y: Math.min(a.y, e.y + 1.3), z: e.z + dz / l * near, g: kit.ground(e.x, e.z, e.y) + .05 }; burst.y += .3; burst.gx = burst.x; burst.gz = burst.z; for (const v of 'xyz') burst[v] += kit.back[v] * (e.boss ? 2 : .5); /* before its body, not in it */
-        for (let i = 0; i < (kit.low ? 4 : 7); i++) { const t = noise(i + F.frame % 31) * TAU; kit.fly({ cell: 'puff', at: d.set(burst.gx + sin(t) * .3, burst.g + .12, burst.gz + cos(t) * .3), v: c.set(sin(t) * 2.3 * big, .35, cos(t) * 2.3 * big), life: .55, size: .25, to: .95 * big, edge: 0x8fa0b0, core: 0xe6edf2, add: 0, alpha: .4, cut: .7, drag: 2.5 }); } }
+      if (s === 'pulse' && ev.both && ev.targets.length && m?.foe) { const e = m.foe, big = e.boss ? 1.7 : 1, dx = (m.p.x + F.player.x) / 2 - e.x + kit.back.x * .3, dz = (m.p.z + F.player.z) / 2 - e.z + kit.back.z * .3, l = hypot(dx, dz) || 1, near = e.boss ? 2.5 : .45; // between the two of you, on the side you see
+        const gx = e.x + dx / l * near, gz = e.z + dz / l * near, g = kit.ground(e.x, e.z, e.y) + .05; // you and it in the same moment: only dust, no light
+        for (let i = 0; i < (kit.low ? 4 : 7); i++) { const t = noise(i + F.frame % 31) * TAU; kit.fly({ cell: 'puff', at: d.set(gx + sin(t) * .3, g + .12, gz + cos(t) * .3), v: c.set(sin(t) * 2.3 * big, .35, cos(t) * 2.3 * big), life: .55, size: .25, to: .95 * big, edge: 0x8fa0b0, core: 0xe6edf2, add: 0, alpha: .4, cut: .7, drag: 2.5 }); } }
     },
     step(F, dt, H, may) {
-      clock += dt; const mine = F.stats.skills?.includes(55) && (may || !!me); if (!mine && !H.mirror?.all[n] && !glass.length && left <= 0 && !burst) { if (me) drop(); return; }
+      clock += dt; const mine = F.stats.skills?.includes(55) && (may || !!me); if (kit.walk?.on) { after(dt, F); return; } if (!mine && !H.mirror?.all[n] && !glass.length && left <= 0 && !roam) { if (me) drop(); return; }
       if (mine && ready()) { polishOn(); const arms = [kit.stats?.family, kit.stats?.tint, kit.stats?.shield, kit.stats?.shieldTint].join(); if (arms !== held0 && me.bones) { held0 = arms; gear.update(blank(F, null), { stats: kit.stats || {} }, clock); } } // (what it holds is made before you see it)
       left = max(0, left - dt); sheen = max(0, sheen - dt);
+      if (roam) { roam = false; if (me) me.busy = true; extra.anim = null; if (H.mirror?.all[n] && me) slip = 1; else gone(); }
       const A = H.action, m = H.mirror?.all[n], opening = A?.skill === 55 && !A.paid;
       if (opening) { // before it steps out: seen in the glass, coming nearer
         const u = clamp(A.t / A.contact), q = mirror?.a === A ? mirror : (mirror = { a: A, ...doors(F, A.yaw)[n] }), g = kit.ground(q.x, q.z, q.y), o = smooth((u - .2) / .25); across(); const come = smooth((u - .42) / .3); at.set(q.x - kit.back.x * .5 * come, g + TALL + .06, q.z - kit.back.z * .5 * come); // it comes to stand before the glass, nothing over its face
@@ -148,29 +143,45 @@ function figure(kit, n) {
         if (!n) kit.light(0xbfe0ff, .5 * o, at); pieces(dt); return;
       }
       if (m && !m.gone && me) {
-        const p = m.p, k = 1 - exp(-28 * dt), far = hypot(p.x - body.x, p.z - body.z) > 2.2; if (far) { body.x = p.x; body.z = p.z; body.y = p.y; }
+        const p = m.p, k = 1 - exp(-(slip > 0 ? 9 : 28) * dt), far = hypot(p.x - body.x, p.z - body.z) > (slip > 0 ? 9 : 2.2); slip = max(0, slip - dt * 2); if (far) { body.x = p.x; body.z = p.z; body.y = p.y; }
         const ox = body.x, oz = body.z; body.x = mix(body.x, p.x, k); body.y = mix(body.y, p.y, k); body.z = mix(body.z, p.z, k); const turn = atan2(sin(p.yaw - body.yaw), cos(p.yaw - body.yaw)); body.yaw += turn * (1 - exp(-18 * dt));
         if (dt > 0) { body.vx = mix(body.vx, m.h.action ? 0 : (body.x - ox) / dt, .3); body.vz = mix(body.vz, m.h.action ? 0 : (body.z - oz) / dt, .3); } body.vy = 0; body.ground = p.ground && !m.h.hover ? GROUND : null;
-        if (of !== m) { of = m; trail.reset(); puppet = blank(F, null); } Object.assign(puppet, { hero: m.h, player: m.p, target: m.foe, primary: m.foe || F.primary, fields: m.fields, aids: m.aids, t: F.t, frame: F.frame, result: null });
+        if (of !== m) { of = m; puppet = blank(F, null); } Object.assign(puppet, { hero: m.h, player: m.p, target: m.foe, primary: m.foe || F.primary, fields: m.fields, aids: m.aids, t: F.t, frame: F.frame, result: null });
         const soon = m.until - F.t, w = held = show(F, dt, body.x, body.y, body.z, body.yaw, puppet, sheen / SHEEN, .6 * sheen / SHEEN);
         if (w && !m.h.rage) arms(m, w, F);
         style(RING, WHITE, soon < 1.5 ? .35 + .35 * sin(clock * 20) : .7, .8).hoop('line', body.x, body.y, body.z, .43, .5, { fine: 2 }); // which of the four is not you
-      } else if (left > 0 && me) { const u = 1 - left / FALL; show(F, dt, body.x, body.y, body.z, body.yaw, blank(F, null), smooth((1 - u) / .55), smooth(u / .35), u < .4); } else hide(); // it turns to light, and the light goes out
+      } else if (left > 0 && me) { const u = 1 - left / FALL; show(F, dt, body.x, body.y, body.z, body.yaw, F && blank(F, null), smooth((1 - u) / .55), smooth(u / .35), u < .4); } else hide(); // it turns to light, and the light goes out
       if (cast) { told.length = 0; for (const e of kit.events) if (e.type === 'mirror' && e.copy === n && e.what === 'spell') told.push(e.ev); cast.draw(m && puppet ? puppet : null, dt, told, { low: kit.low, reduced: true, weapon: m ? held : null, stats: kit.stats }); }
-      pieces(dt); together(dt);
+      pieces(dt);
     },
-    clear() { glass = []; burst = null; left = sheen = 0; of = mirror = null; hide(); cast?.draw(null, 0, [], {}); },
+    get busy() { return !!kit.walk?.on || roam || left > 0 || glass.length > 0; }, after,
+    clear() { if (kit.walk?.on || roam) return; glass = []; left = sheen = 0; of = mirror = null; hide(); cast?.draw(null, 0, [], {}); },
     dispose() { drop(); },
   };
+  // Between two fights: it walks with you, its weapon where yours is.
+  function gone() { across(); left = FALL; shatter(body.x, body.y + .95, body.z, kit.low ? 12 : 18, .35, .7); if (!n) kit.hear?.(55, 'gone', .5); }
+  function after(dt, F = null) {
+    const W = kit.walk, q = W?.all[n]; if (F === null) clock += dt; if (W?.on) {
+      if (!roam) { roam = true; enters = me?.root.visible ? 0 : 4; calm = me && puppet?.hero.action ? .5 : 0; if (puppet) puppet.result = 'win'; } // the blow it was making comes to rest first
+      if (!me && clock < n * .3 || !ready()) return pieces(dt); polishOn(); left = 0; sheen = max(0, sheen - dt); calm = max(0, calm - dt); if (cast) cast.draw(null, dt, [], {});
+      if (W.hidden || q.none) { hide(); return pieces(dt); } if (q.fresh) enters = 1;
+      body.x = q.x; body.y = q.y; body.z = q.z; body.yaw = q.yaw; body.vx = q.p.vx; body.vz = q.p.vz; me.busy = false; extra.anim = q.anim; if (hypot(q.p.vx, q.p.vz) > 1 || !q.p.ground) calm = 0;
+      show(F, dt, q.x, q.y, q.z, q.yaw, calm > 0 ? puppet : null, sheen / SHEEN, .6 * sheen / SHEEN, true, q.p);
+      if (!me.root.visible) enters &&= 4; else if (enters && !--enters) { across(); sheen = SHEEN; shatter(q.x, q.y + TALL, q.z, kit.low ? 8 : 12, WIDE, .7); if (!n) kit.hear?.(55, 'step', .28); } // it steps out as soon as it can be seen (its paint is asked for in the first picture)
+      if (q.p.ground && me.root.visible && !enters) style(RING, WHITE, W.left < 1.5 ? .35 + .35 * sin(clock * 20) : .7, .8).hoop('line', q.x, q.y, q.z, .43, .5, { fine: 2 });
+    } else {
+      if (roam) { roam = false; gone(); } if (me) me.busy = true; extra.anim = null; left = max(0, left - dt);
+      if (left > 0 && me) { const u = 1 - left / FALL; show(F, dt, body.x, body.y, body.z, body.yaw, null, smooth((1 - u) / .55), smooth(u / .35), u < .4); } else hide();
+    }
+    pieces(dt);
+  }
   function blank(F, act) { return { hero: { action: act, dodge: 0, hover: 0, hidden: 0, prime: {}, hp: 1, max: 1 }, player: body, target: F.target, primary: F.primary, enemies: F.enemies, companions: [], fields: [], aids: [], warnings: [], events: [], stats: F.stats, floor: F.floor, visible: F.visible, result: null, t: F.t, frame: F.frame }; }
   // What your hands make in the air (view.js), for its hands: the cut of the blade, the string of the bow, the light round a staff or a book.
   function arms(m, w, F) {
     const A = m.h.action, S = kit.stats || {}, fam = S.family, swing = A?.kind === 'swing', ink = kit.ink, fire = S.perk === 'infernal'; w.updateWorldMatrix(true, false);
     if (!['bow', 'staff', 'book', 'wand'].includes(fam)) {
       a.set(0, .13, 0).applyMatrix4(w.matrixWorld); b.set(0, w.userData.length || 1, 0).applyMatrix4(w.matrixWorld); if (fire) { ink.stroke(a, b, .16 + .038 * sin(clock * 20), 0xff6a1c, .72); ink.stroke(a, b, .05, 0xffe08a); }
-      const way = swing && waysOf(S)?.[A.combo]; if (way && kit.art) { if (cut !== A && A.t >= A.contact - way.lead) { cut = A; kit.art.strike({ at: me.root.position, yaw: A.yaw, way, el: fire ? 'fire' : 'physical', age: min(way.lead, A.t - A.contact + way.lead) }); } }
-      else if (!WAYS[fam]) trail.draw(a, b, me.root.position, m.h, clock, fire, kit.reduced, fam === 'spear' || fam === 'gauntlets' ? fam : null);
-      return;
+      return; // an ordinary blow leaves no light in the air, theirs no more than yours (view.js)
     }
     a.set(0, fam === 'staff' ? 1.02 : fam === 'wand' ? .62 : 0, 0).applyMatrix4(w.matrixWorld);
     if (fam === 'wand') { const u = swing && m.foe ? (A.t - A.contact + .11) / .11 : -1; if (u > 0 && u < 1.9) { kit.chest(b, m.foe); whip(ink, a, b, A.combo || 1, A.yaw, u, u > 1 ? 1 - (u - 1) / .9 : 1, HUE[lightOf(S)] || HUE.light, kit.low); } return; }
