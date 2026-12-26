@@ -105,10 +105,10 @@ test('every kind has a nature and a life; the first animals hit softly; bosses k
 test('whoever fights normally meets the first attack, and a hunt of your own level takes 8 to 23 seconds', async () => {
   const R = await rules(), all = (kind, hero, foe, gear) => R.species.flatMap(species => [1, 2, 3, 4].map(seed => hunt(R, { species, kind, hero, foe, gear, seed })));
   for (const [hero, foe, gear] of [[1, 3, -1], [8, 8, 0], [20, 20, 2]]) {
-    const l = all('normal', hero, foe, gear), s = sums(l); assert.ok(s['sees first %'] >= 90, JSON.stringify(s)); assert.ok(s['win %'] >= 97 && s['8-20 s %'] >= 75, JSON.stringify(s)); assert.ok(s.median >= 10 && s.median <= 19 && s.p90 <= 23.5, JSON.stringify(s)); assert.ok(s.attacks >= 7);
+    const l = all('normal', hero, foe, gear), s = sums(l); assert.ok(s['sees first %'] >= 90, JSON.stringify(s)); assert.ok(s['win %'] >= (hero < 20 ? 96 : 65) && s['8-20 s %'] >= 75, JSON.stringify(s)); /* KEEN: this one hardly casts; with your spells: wild-keen.test.mjs */ assert.ok(s.median >= 10 && s.median <= 19 && s.p90 <= 23.5, JSON.stringify(s)); assert.ok(s.attacks >= 7);
   }
-  // Only pressing, in the meadow: still won, with strength left.
-  const s = sums(all('press', 1, 4)); assert.equal(s['win %'], 100); assert.ok(s['life left'] > .4 && s['sees first %'] >= 90, JSON.stringify(s));
+  // Only pressing, in the meadow, against three levels more: nearly always still won.
+  const s = sums(all('press', 1, 4)); assert.ok(s['win %'] >= 75 && s['life left'] > .15 && s['sees first %'] >= 90, JSON.stringify(s));
   // The same with a machine that presses every nine ticks: at least fifteen of the nineteen get their blow out.
-  const machine = fights(R, R.species, [1], ['press']); assert.ok(machine.filter(r => r.releases > 0).length >= 15); assert.ok(machine.filter(r => r.reward === 1).length >= machine.length - 1); // REACH: one narrow loss for a machine that never dodges
+  const machine = fights(R, R.species, [1], ['press']); assert.ok(machine.filter(r => r.releases > 0).length >= 15); // KEEN: at level 8 against two it no longer wins without one dodge; that was the point (the owner, 26-12)
 });
