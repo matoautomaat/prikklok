@@ -57,15 +57,15 @@ const ARM = 0.52, STRETCH = 0.62, FEET = 2.5, SEES = 0.13; // you: what you reac
 export function createMatch({ foe = 'easy', roll = Math.random, first = 0, to = TO } = {}) {
   const K = FOES[foe] || null, man = () => ({ x: 0.2, f: HOME, want: 0.2, side: 1, far: 0, dive: 0, wait: 0 }), men = [man(), man()];
   const m = { foe, K, men, score: [0, 0], phase: 'serve', server: first, first, t: 0, ph: 0, to: 0, rally: 0, best: 0, balls: 0, ball: { x: 0, f: -1.7, h: 1, on: true, spin: 0 }, L: null, s: null, wide: 1, due: 9, n: 0, slow: 1, smash: false, won: null, last: null, held: null, rest: 0 };
-  let out = [], free = null, toss = null, plan = null, lost = false, lag = 0; const say = (e, o) => out.push({ e, ...o }), O = {};
+  let out = [], free = null, gone = 0 /* how long the ball was on its way when the point fell: it simply flies on */, toss = null, plan = null, lost = false, lag = 0; const say = (e, o) => out.push({ e, ...o }), O = {};
   const total = () => m.score[0] + m.score[1], who = () => { const k = total(); return (m.first + (min(...m.score) >= to - 1 ? k : k >> 1)) % 2; };
   function begin() { m.last = null; m.phase = 'serve'; m.ph = 0; free = null; m.server = who(); m.L = m.s = null; m.rally = 0; m.smash = false; m.held = null; toss = plan = null; lost = false; for (const q of men) { q.want = 0.2; q.dive = q.far = 0; q.wait = 0; } }
   function launch(w, s, j) { // w strikes: s is in his own view
-    m.s = s; m.L = fly(s); free = null; if (w === 0) m.sent = m.t; m.striker = w; m.to = 1 - w; m.phase = 'fly'; m.ph = 0; m.n++; m.held = null; toss = null; if (!s.serve) m.rally++; m.best = max(m.best, m.rally); m.smash = !!s.smash; m.ball.spin = s.spin; m.slow = w === 0 && !K ? 1 + min(0.8, lag / max(0.5, m.L.end)) : 1; // a friend far away: your ball takes a little longer on your glass, so nobody sees it wait in the air
+    m.s = s; m.L = fly(s); free = null; gone = 0; if (w === 0) m.sent = m.t; m.striker = w; m.to = 1 - w; m.phase = 'fly'; m.ph = 0; m.n++; m.held = null; toss = null; if (!s.serve) m.rally++; m.best = max(m.best, m.rally); m.smash = !!s.smash; m.ball.spin = s.spin; m.slow = w === 0 && !K ? 1 + min(0.8, lag / max(0.5, m.L.end)) : 1; // a friend far away: your ball takes a little longer on your glass, so nobody sees it wait in the air
     const r = men[1 - w], h = men[w]; h.want = 0.2 + s.a.x * 0.12; h.wait = 0.22; h.dive = 0; if (m.L.meet) { const x = -m.L.x; r.side = x < -0.1 ? -1 : 1; r.goal = x - r.side * 0.36; r.wait = (w === 0 ? K?.eye ?? 0.2 : SEES); r.far = 0; if (w === 0 && K) plan = null; else if (w === 1 && m.last && (m.last.k === 'early' || m.last.k === 'late')) r.wait = 0.24; } // from his side it is mirrored
     m.down = m.over = false; m.own = !s.serve; m.done = false; say('hit', { who: w, k: j?.k || 'good', smash: !!s.smash, serve: !!s.serve, spin: s.spin, power: j?.power ?? 0.5, x: s.a.x, h: s.a.h, bad: s.bad, word: w === 0 ? pack(s, m.n) : null });
   }
-  function point(w, why) { if (m.phase === 'point' || m.phase === 'end') return; m.score[w]++; m.won = w; m.why = why; m.phase = 'point'; m.ph = 0; m.held = null; const [a, b] = m.score, end = max(a, b) >= to && abs(a - b) >= 2; m.big = m.smash && why !== 'net' && why !== 'grass' || m.rally > 12; say('point', { who: w, why, big: m.big, rally: m.rally, end }); m.over = end; }
+  function point(w, why) { if (m.phase === 'point' || m.phase === 'end') return; m.score[w]++; m.won = w; m.why = why; m.phase = 'point'; gone = m.ph; m.ph = 0; m.held = null; const [a, b] = m.score, end = max(a, b) >= to && abs(a - b) >= 2; m.big = m.smash && why !== 'net' && why !== 'grass' || m.rally > 12; say('point', { who: w, why, big: m.big, rally: m.rally, end }); m.over = end; }
   // where the ball is met, in the view of who has to strike it; and how far away that is for him
   const meet = w => { const L = m.L; return { x: -L.x, f: -L.f, h: L.h }; };
   const seen = t => (t <= m.L.meet || !m.L.meet ? t : m.L.meet + min(t - m.L.meet, 0.3) * 0.45 + max(0, t - m.L.meet - 0.3)); // past the best moment the ball hangs a little, so that a late stroke still meets it
@@ -122,7 +122,7 @@ export function createMatch({ foe = 'easy', roll = Math.random, first = 0, to = 
   function ball(dt) { // on its way as thrown; once it lies on the table or in the grass it hops until it is still
     if (!m.L) return; const B = m.ball, floor = () => (abs(O.x) < TABLE.wide && abs(O.f) < TABLE.half && O.h > TABLE.h - 0.1 ? TOP : R);
     if (free) { free.vh -= G * dt; O.x = free.x += free.vx * dt; O.f = free.f += free.vf * dt; O.h = free.h += free.vh * dt; const y = floor(); if (free.h < y) { O.h = free.h = y; free.vh = abs(free.vh) * 0.5; free.vx *= 0.7; free.vf *= 0.7; } }
-    else { const q = where(m.L, seen(m.ph - 0.01), {}); where(m.L, seen(m.ph), O); const y = floor(); if (O.h < y) { free = { x: O.x, f: O.f, h: y, vx: (O.x - q.x) * 60, vf: (O.f - q.f) * 60, vh: abs(O.h - q.h) * 50 }; O.h = y; } }
+    else { const q = where(m.L, seen(gone + m.ph - 0.01), {}); where(m.L, seen(gone + m.ph), O); const y = floor(); if (O.h < y) { free = { x: O.x, f: O.f, h: y, vx: (O.x - q.x) * 60, vf: (O.f - q.f) * 60, vh: abs(O.h - q.h) * 50 }; O.h = y; } }
     B.x = O.x; B.f = O.f; B.h = O.h; if (m.striker) mirror(B); B.on = m.phase === 'fly' || m.ph < 0.9;
   }
   const take = () => { const l = out; out = []; return l; };
