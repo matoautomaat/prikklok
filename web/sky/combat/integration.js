@@ -624,7 +624,7 @@ export function createHunt(context) {
   }
   // The page closes or you leave in the middle of it: the blow still lands, so the victory is yours.
   function struck() { if (!F?.finale || F.result || !duel) return; finale.finish(); duel.step(); }
-  function fetchFilm() { if (finale.on || !F.enemies.some(e => e.boss && e.hp > 0 && e.hp < e.max * .35)) return; for (const id of options.stats.skills) if (classOf(id) === 'ultimate') finale.load(id); }
+  function fetchFilm() { if (finale.on || !F.enemies.some(e => e.boss && e.hp > 0 && e.hp < e.max * .9)) return; /* from the first blows on: a film that is not there yet at the last one is not seen at all */ for (const id of options.stats.skills) if (classOf(id) === 'ultimate') finale.load(id); }
   // The body and the lights show how far the scene is, the fight itself has not moved: its own time goes back at once.
   function posed(draw) { if (finale.on && !finale.mine) { const back = finale.foe(); try { draw(); } finally { back(); } return; } if (finale.mine && F) { const was = F.hero.action, back = finale.foe(); F.hero.action = finale.act; try { draw(); } finally { F.hero.action = was; back(); } return; } const a = scene.on && F?.hero.action; if (!a) return draw(); const was = a.t; a.t = Math.max(was, a.contact * .97 * scene.part); try { draw(); } finally { a.t = was; } }
   const lens = createFightLens({ C, cam, camera: w.camera, view: framing }), flick = flicker(); // CAMERA
