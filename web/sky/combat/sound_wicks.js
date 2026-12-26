@@ -1,7 +1,7 @@
 // THE HUNDRED WICKS: what you hear in the dark halls. All by formula, no recordings; made one a picture before they are needed.
 // A small one that falls is a soft pop of wax in five pitches, at most MOST a picture and AT_ONCE in all: a crowd that falls stays a pleasure
 // and never becomes noise. Every deep sound has something above 200 Hz in it, so that a phone can carry it.
-//   const V = createWicksSound(audio)   V.update(F, dt)   V.pop(n) arrive(e) burst(e) bell(e) roar(e) phase(e) arena(e) open(e)   V.stop()
+//   const V = createWicksSound(audio)   V.update(F, dt)   V.pop(n) arrive(e) burst(e) bell(e) clang(e) cry(e) roar(e) phase(e) arena(e) open(e)   V.stop()
 // Under it three layers that run on: the heart (always), the choir (somebody of rank is there), low bronze (a boss from his second phase on).
 import { desk } from './sound_level.js';
 import { LOOKS } from '../echo/wicks/gifts.js';
@@ -24,6 +24,7 @@ export const RECIPES = {
   breath: () => { const a = air(5, .12), b = air(9, .5), c = throat(52, u => 1 + .1 * sin(u * 20), 2.5, .8, 12); return make(2.5, t => (3 * a(1) + .9 * b(1) + .5 * c(t)) * min(1, t * 9) * min(1, (2.5 - t) * 2.5), .85); },
   roar: () => { const a = throat(74, u => 1 + .5 * sin(PI * min(1, u * 1.15)) - .15 * u, 2.2, .8, 10), b = throat(187, u => .95 + .4 * sin(PI * u), 2.2, .65, 11), c = air(12, .1); return make(2.2, t => a(t) + b(t) * .55 + 2.4 * c(1) * sin(PI * min(1, t / 2.2)), .95); },
   crash: () => { const a = air(13, .13), b = air(14, .7), c = grain(15); let g = 1; return make(1.9, (t, i) => { if (i % 1100 === 0) g = .35 + .65 * abs(c()); return 1.3 * fall(150, 42, 9, t) * exp(-t * 4) + 4.6 * a(1) * g * exp(-t * 2.8) + 1.9 * b(1) * exp(-t * 14); }, .95); },
+  clang: () => bell(330, .7, 17, 1.6), cry: () => { const a = throat(620, u => 1.25 - .55 * u + .12 * sin(u * 40), .7, .45, 18), b = air(19, .7); return make(.7, t => a(t) + 1.1 * b(1) * exp(-t * 5), .6); },
   open: () => make(1.1, t => { let s = 0; [440, 659.3, 880, 1318.5].forEach((f, i) => { const q = t - i * .06; if (q > 0) s += sin(TAU * f * q) * exp(-q * 4) * .34; }); return s; }, .42),
   note: () => make(.8, t => (sin(TAU * 587.3 * t) + .45 * sin(TAU * 1180 * t) * exp(-t * 4) + .25 * sin(TAU * 1621 * t) * exp(-t * 9)) * exp(-t * 6) * min(1, t * 500), .5),
   // your gifts, one short sound a family
@@ -75,6 +76,7 @@ export function createWicksSound(audio) {
     // a gift works: at most one a family in a tenth of a second, softly, for it happens all the time
     gift(e) { if (e.type === 'union') return void play('union', .5, 1, 'you'); const k = LOOKS[e.type === 'burst' ? 'cinder' : e.id]?.of, n = k === 'free' ? 'fire' : k; if (!n || e.id === 'ring' || now - (heard[n] ?? -1) < .1) return; heard[n] = now; play(n, e.type === 'burst' ? .34 : .26, .94 + random() * .12, 'small'); },
     // how good it is, as one to four notes that climb
+    clang() { play('clang', .34, .95 + random() * .1, 'hit'); }, cry() { play('cry', .42, .94 + random() * .14, 'warn'); },
     drop(e) { const n = max(1, min(4, e?.item?.q | 0 || 1)); for (let i = 0; i < n; i++) play('note', .3, [1, 1.2, 1.5, 2][i], 'you', i * .1); }, take(e) { play('note', .34, 1.5, 'you'); play('note', .3, e?.item?.q > 2 ? 2 : 1.8, 'you', .07); },
     phase() { play('crash', .55, 1.25); play('roar', .9, .9, 'hit', .15); }, arena(e) { play('crash', .9, 1, 'hit', e?.change === 'bell' ? .5 : 0); if (e?.change === 'bell') play('knell', .7, 1.2, 'hit', .52); if (e?.change === 'last') { play('knell', .6, .72, 'hit', .1); play('knell', .4, .77, 'hit', .1); } }, /* the last act: a bell that is out of tune with itself */ stripes() { play('burst', .34, .6, 'small'); },
     fallen() { play('knell', .6, .8); play('crash', .6, .8, 'hit', .9); }, quiet, stop() { quiet(); pops.length = 0; try { bus?.disconnect(); under?.disconnect(); } catch { /* gone already */ } home = null; },
