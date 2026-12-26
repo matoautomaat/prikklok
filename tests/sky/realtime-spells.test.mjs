@@ -278,6 +278,16 @@ test('Cloud walk: dodge after dodge, and every place you leave bursts', () => {
   const n = SPELLS[19].clouds[0]; assert.ok(of(all, 'dodge').length > n); assert.equal(of(all, 'spell', 19).filter(e => e.stage === 'land').length, n); assert.ok(lost(F)[0] > 0);
   const G = world(1); assert.ok(of(run(G, 185, i => ({ dodge: i > 15 && i % 25 === 0, move: 0 })), 'dodge').length < of(all, 'dodge').length, 'without it you wait');
 });
+test('19 you ride a cloud: faster for its whole time, a storm cloud waits for somebody, and the last wave comes under you', () => {
+  const s = SPELLS[19], F = world(19, { at: [[0, 9]] }), plain = (run(F, 2), F.hero.speed), all = run(F, 60, i => ({ skill: i ? 0 : 19, dodge: i === 20, move: Math.PI }));
+  assert.ok(Math.abs(F.hero.speed / plain - s.pace) < 1e-6); assert.equal(of(all, 'spell', 19).filter(e => e.stage === 'land').length, 0, 'nobody near: it waits');
+  const q = F.fields.find(q => q.kind2 === 'cloud'); assert.ok(q); Object.assign(F.enemies[0], { x: q.x, z: q.z + 1 }); const then = run(F, 3);
+  assert.equal(of(then, 'spell', 19).filter(e => e.stage === 'land').length, 1, 'somebody comes near: it strikes'); assert.ok(of(then, 'hit', 19).every(e => e.element === 'lightning')); assert.ok(lost(F)[0] > 0);
+  // every cloud used up early: you still ride on, but a dodge then rests as long as always
+  const G = world(19, { at: [[0, 2]] }), told = run(G, 200, i => ({ skill: i ? 0 : 19, dodge: i > 15 && i % 25 === 0, move: i % 50 ? Math.PI / 2 : -Math.PI / 2 })); assert.equal(G.hero.cloud.left, 0); assert.equal(of(told, 'spell', 19).filter(e => e.stage === 'peak').length, 0);
+  Object.assign(G.enemies[0], { x: G.player.x + 2, z: G.player.z }); const was = lost(G)[0], end = run(G, 200); assert.equal(of(end, 'spell', 19).filter(e => e.stage === 'peak').length, 1); assert.ok(lost(G)[0] > was); assert.equal(G.hero.cloud, null); assert.ok(Math.abs(G.hero.speed / plain - 1) < 1e-6);
+  for (let r = 0; r < 4; r++) assert.equal(s.power[r] * s.clouds[r] + s.last[r], [90, 100, 110, 120][r], 'all together as much as before');
+});
 
 test('the pond is gone: who had it plays Meteor Rain, or your best other spell when an ultimate is in the set already; nobody has less', () => {
   assert.ok(!SPELLS[44]); assert.deepEqual(playSet([44, 38, 23, 16], 4), [8, 38, 23, 16]); assert.deepEqual(playSet([44, 8, 23, 16], 12).slice(1), [8, 23, 16]); assert.notEqual(SPELLS[playSet([44, 8, 23, 16], 12)[0]].class, 'ultimate');

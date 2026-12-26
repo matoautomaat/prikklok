@@ -5,4 +5,5 @@ import five from './view_more_five.js';
 import air from './view_more_air.js';
 import first from './view_more_first.js';
 import heart from './view_bear_heart.js';
-export const PICTURES = [great, five, air, first, heart];
+import ride from './view_cloud_ride.js';
+export const PICTURES = [great, five, air, first, heart, ride];
