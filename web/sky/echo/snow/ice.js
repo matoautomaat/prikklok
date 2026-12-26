@@ -18,7 +18,8 @@ export const GROWTH = `
     transformed.y = max( -.4, transformed.y - over * ( 1. - .10 * low ) - soft_ * ( .25 + run * 1.5 ) * low ); vec2 mid = abs( position.x ) > 11.2 && position.z > 2. && position.z < 10. ? vec2( sign( position.x ) * 13.5, 6. ) : vec2( 0., -2. );
     transformed.xz = mix( transformed.xz, mid, clamp( over / 26., 0., .55 ) ); vWet = soft_; }
   else vWet = 0.;
-  vEdge = smoothstep( .02, .15, gk ) * ( 1. - smoothstep( 0., .6, uT - aBirth.x - aBirth.y * .7 ) ); vFx = aFx; vY = position.y; vQ = uv;`;
+  vEdge = smoothstep( .02, .15, gk ) * ( 1. - smoothstep( 0., .6, uT - aBirth.x - aBirth.y * .7 ) ); { float size = abs( aBirth.z ), r = length( position - aAnchor ) / max( .1, size ); vEdge *= mix( 1., smoothstep( .55, 1., r ), smoothstep( .8, 3., size ) ); } // a big piece shines only where it is moving on
+  vFx = aFx; vY = position.y; vQ = uv;`;
 
 // the colour of the ice before the light falls on it: q metres on its face, see: how much you look into it instead of along it
 const BEFORE = `
