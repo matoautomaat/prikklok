@@ -97,7 +97,7 @@ export function createYou(ctx) {
     const aimed = target || mine ? `<button type="button" class="you-sq${mine ? ' is-aim' : ''}" data-do="goal" aria-pressed="${mine}" aria-label="${esc(say(mine ? 'you.goalIs' : 'you.goalSet'))}">${icon('flag')}</button>` : '';
     if (more && has) return work(h, i, plus, may, aimed);
     return `<div class="you-card"><div class="you-top"><h1>${esc(of(i.name))}${plus ? ` +${plus}` : ''}<small class="g${i.rarity}">${esc(of(RARITY[i.rarity]))}</small></h1></div>
-      ${hands ? `<p class="you-how">${handsArt(hands !== 'you.oneShield', true)}<span>${esc(say(hands))}</span></p>` : ''}<p class="you-info${i.perk || i.rarity === 7 ? ' is-own' : ''}">${esc(of(i.info))}</p>
+      ${hands ? `<p class="you-how">${handsArt(hands !== 'you.oneShield', true)}<span>${esc(say(hands))}</span></p>` : ''}<p class="you-info${i.perk || i.rarity === 7 ? ' is-own' : ''}">${esc(i.slot === 'cloak' ? say('you.cloak') : of(i.info))}</p>
       <div class="you-diff">${C.length ? C.map(([k, v, d]) => line(k, num(k, v), d)).join('') : Object.entries(statsOfItem(h, item)).slice(0, 3).map(([k, v]) => `<p class="you-line"><span>${esc(say('stat.' + k))}</span><b>${v > 0 ? '+' : '−'}${esc(num(k, Math.abs(v)))}</b></p>`).join('')}</div>
       <div class="you-do">${main}${!has ? aimed : ''}${has ? `<button type="button" class="you-sq${fav ? ' is-fav' : ''}" data-do="star" aria-pressed="${fav}" aria-label="${esc(say('you.star'))}">${icon('star')}</button>` : ''}${may || has && can(h) ? `<button type="button" class="you-sq" data-do="more" aria-expanded="${more}" aria-label="${esc(say('you.more'))}">${icon('more')}</button>` : ''}</div></div>`;
   }

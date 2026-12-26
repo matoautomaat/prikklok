@@ -29,11 +29,18 @@ export const ACTS = {
     arena: { kind: 'cloud', range: 2.7, round: 6.2, speed: .42, sign: 2, power: 12, element: 'lightning' },
     great: { id: 'wheel', phase: 3, first: 5, again: 20 },
   },
+  empress: { // THE EMPRESS (rt_empress.js): venom that stays where two of her lines ended, venom along the edge, a hundred legs at once
+    life: 2.4, open: 1.7,
+    pools: { of: ['venom'], phase: 2, range: 1.9, sign: .85, life: 2.4, power: 9, element: 'poison' },
+    arena: { kind: 'rim', inner: 10.5, sign: 2.4, power: 11, element: 'poison' },
+    great: { id: 'hundred', phase: 3, first: 6, again: 21 },
+  },
 };
 // The slices of a great blow that stay free. n: how many, angle: how wide each, turn: radians a second while it lasts, last: seconds it lasts
 export const GREAT = {
   embers: { n: 3, angle: .86 },
   wheel: { n: 3, angle: 1.24, turn: .5, last: 5.6 },
+  hundred: { n: 3, angle: .84 }, // THE EMPRESS
 };
 export const actsOf = e => ACTS[e?.boss];
 export const great = id => GREAT[id];
@@ -58,8 +65,8 @@ function fresh(F, e, group) { for (const s of e.lies || []) if (!s.arena && s.gr
 
 // A blow came down there. s: its place.
 export function fell(F, e, q, s) {
-  const o = actsOf(e)?.pools; if (!o || q.light || e.phase !== o.phase || !o.of.includes(q.id)) return;
-  fresh(F, e, q); lay(F, e, disc(s, o.range), o, q);
+  const o = actsOf(e)?.pools; if (!o || q.light || e.phase !== o.phase || !o.of.includes(q.id) || s.leave === false) return;
+  fresh(F, e, q); lay(F, e, disc(s.kind === 'lane' ? spot(s, s.yaw, s.range * .55) : s, o.range), o, q);
 }
 // It ran from there to here.
 export function ran(F, e, q) {

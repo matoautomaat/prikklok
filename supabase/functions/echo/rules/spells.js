@@ -30,11 +30,11 @@ export const SPELLS = {
   40: { how: 'press', wind: 12, busy: 20, breaks: 0, lasts: [600, 660, 720, 840], harder: [1.5, 1.57, 1.64, 1.72], more: 1.25, claws: 3.3 },
   41: { how: 'press', wind: 14, busy: 14, breaks: 0, blades: [1, 2, 3, 4], blows: 9, every: 60, lives: 2, reach: 9, power: [9.4, 5.2, 3.8, 3.1] },
   // A red globe of life on the ground: whoever walks over it and needs it, takes it.
-  25: { how: 'press', wind: 8, busy: 16, breaks: 0, reach: 1.7, heals: [.1, .11, .12, .13], lasts: [720, 840, 960, 1200], near: 1.15, most: 3 },
+  25: { how: 'press', wind: 5, busy: 8, breaks: 0, reach: 1.7, heals: [.12, .13, .14, .15], lasts: [720, 840, 960, 1200], near: 1.15, most: 3, splash: 3.4, targets: 4, power: [58, 61, 64, 68] },
   42: { how: 'next', wind: 10, busy: 10, breaks: 0, lasts: 480, shots: [1, 2, 3, 4], arrows: [2, 3, 4, 5], reach: 14, power: [46, 25, 18, 14.5] },
   23: { how: 'press', wind: 6, busy: 6, breaks: 0, lasts: [480, 540, 600, 720], holds: [.16, .19, .22, .26] },
-  43: { how: 'press', wind: 6, busy: 160, every: 15, beats: 10, breaks: 0, reach: [7, 8, 9, 10], slack: 2,
-    power: [8.4, 8.8, 9.2, 9.6], targets: [1, 1, 2, 3], others: .6, back: .6, most: .012 },
+  43: { how: 'press', wind: 6, busy: 82, every: 9, beats: 8, breaks: 0, reach: [7, 8, 9, 10], slack: 2,
+    power: [13.6, 14.2, 14.8, 15.4], targets: [1, 1, 2, 3], others: .6, back: .6, most: .015 },
   29: { how: 'press', wind: 24, busy: 34, breaks: 0, reach: [4.5, 5, 5.5, 6], power: [44, 47, 50, 54], targets: 8, others: 1, throws: [3.5, 4.2, 5, 6], wall: 14, down: .9 },
   45: { how: 'press', wind: 24, busy: 26, breaks: 0, lasts: [720, 840, 1080, 1320], every: 78, lives: 4, reach: 10, power: [10, 9, 7.8, 7] },
   46: { how: 'press', wind: 0, busy: 240, breaks: .08, reach: 9, turns: [60, 80, 110], stays: [360, 480, 600, 780], again: 1200 },
@@ -118,7 +118,7 @@ export const PERSONS = {
   asami: { of: ['water', 'ice'], spells: [25, 52, 48], force: { 48: .7 }, name: ['Water', '水'] },
   xin: { of: ['fire'], spells: [38, 39, 8], name: ['Fire', '火'] },
   bo: { of: ['physical', 'gravity'], spells: [50, 41, 40], force: { 50: 1.4, 41: 1.8 }, name: ['Earth', '土'] },
-  masker: { of: ['shadow'], spells: [15, 43, 37], force: { 15: 1.1, 43: 1.4, 37: 1.2 }, name: ['Shadow', '影'] },
+  masker: { of: ['shadow'], spells: [15, 43, 37], force: { 15: 1.1, 43: 1.16, 37: 1.2 }, name: ['Shadow', '影'] },
 };
 // force: what a spell of his does more or less, so that nobody is much stronger than somebody else (tests/sky/tools/own-force.mjs measures it).
 export const AFFINITY = .15; // so much more a spell of your own element does; your own three always count as yours

@@ -311,7 +311,7 @@ export async function createPeople(scene, look) {
       d.set(0, 1, 0).applyQuaternion(q1); const low = a.y + d.y * LONG, y = clamp((0.03 - a.y) / LONG, -0.98, 0.7), w = Math.hypot(d.x, d.z); if (low < 0.03 && w > 0.05) { const m = Math.sqrt(1 - y * y) / w; q1.premultiply(q2.setFromUnitVectors(d, b.set(d.x * m, y, d.z * m))); }
     }
     if (k > 0) { M3.multiplyMatrices(M2, c.bones[SHAFT.bone].matrixWorld); b.copy(HAND.at).applyMatrix4(M3); q2.setFromRotationMatrix(M.extractRotation(M3)).multiply(HAND.q); a.lerp(b, k); a.y += Math.sin(k * Math.PI) * 0.12; q1.slerp(q2, k); }
-    if (UNDER[c.who]) g.visible = !c.before && k > 0.04;
+    if (UNDER[c.who] || c.caped) g.visible = !c.before && k > 0.04; // caped: a cloak lies over it (combat/view_worn.js)
     g.position.copy(a); g.quaternion.copy(q1); g.morphTargetInfluences[0] = c.open;
   }
 

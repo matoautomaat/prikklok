@@ -80,7 +80,7 @@ const AFTER = `
     if ( ebM.y > 0.02 ) { float b = dot( reflect( - E, N ), normalize( L + vec3( 0.0, 0.9, 0.0 ) ) ), g = ebM.y; col += ( alb * 0.55 + 0.45 ) * sun * g * ( 0.75 * smoothstep( 0.90, 0.93, b ) + 0.16 * smoothstep( 0.45, 0.75, b ) ) * ( 0.45 + 0.55 * lit ); } // bamboo, copper, glaze: one clear stroke of light
     col = mix( col, alb * ( 1.05 + 0.75 * ebGlow ), ebM.x * ( 0.35 + 0.65 * ebGlow ) );
   }
-  if ( ebSoak.a > 0.0 ) { float l = dot( col, vec3( 0.3, 0.59, 0.11 ) ), f = 1.0 - max( dot( N, E ), 0.0 ); col = mix( col, ebSoak.rgb * ( 0.3 + 1.25 * l ) + ( 0.35 + 0.65 * ebSoak.rgb ) * f * f * f * 0.7, ebSoak.a * ( 1.0 - 0.85 * ebClear ) ); } // in the colour of an element: light and shade stay, the eyes stay clear
+  if ( ebSoak.a != 0.0 ) { float l = dot( col, vec3( 0.3, 0.59, 0.11 ) ), f = 1.0 - max( dot( N, E ), 0.0 ); col = mix( col, ebSoak.rgb * ( 0.3 + 1.25 * l ) + ( 0.35 + 0.65 * ebSoak.rgb ) * f * f * f * 0.7, ( ebSoak.a > 0.0 ? ebSoak.a : min( 0.9, - ebSoak.a * smoothstep( 0.3, 0.8, f ) ) ) * ( 1.0 - 0.85 * ebClear ) ); } // in the colour of an element: light and shade stay, the eyes stay clear; below 0 (a giant) only round the edge, or the colours mix to mud
   { float a = ebFlash.a; if ( ebEdge > 0.5 ) { float f = 1.0 - max( dot( N, E ), 0.0 ); a = min( 0.95, a * ( 0.3 + 2.2 * smoothstep( 0.3, 0.75, f ) ) ); } col = mix( col, ebFlash.rgb, a ); } // struck: the light lies round the edge, the face stays to be read
   if ( ebRim > 0.0 ) col = mix( col, ebEndC.rgb, ebRim * min( 1.0, abs( ebEndC.a ) ) );`;
 const COMPOSE = 'vec3 outgoingLight = skFog( col, skW );';

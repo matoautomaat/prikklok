@@ -7,6 +7,7 @@
 // Nobody has to dodge to win. No clock and no chance of its own: the same calls replay on the server.
 import { Math } from './rt_exact.js';
 import { DT, emit } from './rt_space.js';
+import { forceOn } from './rt_keen.js';
 
 export const ANSWERED = { power: 2, force: 30, most: 2.2, stop: .3, open: .4 }; // most: together with what your boots add (rt_tricks.js)
 export const OPENING = { power: 1.4, force: 1.8, longer: 1.35 };
@@ -42,14 +43,14 @@ export function dodged(F) {
 // How hard a wild animal hits you, on top of what stands in rt_threats.js. Soft for who begins; harder when it is of a higher level than you.
 const FULL = [4, 8], MORE = 1.08, ABOVE = .09, TOP = 8;
 // HARDER (the owner, 25-12: "way too easy"): from level 8 to 32 a wild animal comes to hit so much harder, and the giants too. Lantern Deep has its own measure (depths.js).
-export const HARDER = { from: 8, to: 32, wild: .9, pack: .5, giant: { nian: [.6, 1.3, 4.3], krakel: 1.5, diepbek: 1.4, donderwiek: [.6, 1.4, 5.4], holle: 1.1, bellhart: 1.3 } };
+export const HARDER = { from: 8, to: 32, wild: .9, pack: .5, giant: { nian: [.6, 1.3, 4.3], krakel: 1.5, diepbek: 1.4, donderwiek: [.6, 1.4, 5.4], holle: 1.1, bellhart: 1.3, empress: [2.05, 2.75, 3.6] } };
 export function weightOf(F, e) {
   const deep = e.life !== undefined; // a room of Lantern Deep
   if (e.boss && !deep) { const k = HARDER.giant[e.boss] || 1; return Array.isArray(k) ? k[e.phase - 1] : k; } // PERIL: one number, or one for each act: the first teaches
   if (!wild(e)) return 1;
   const l = Math.max(0, Math.min(1, (e.level - FULL[0]) / (FULL[1] - FULL[0])));
   const far = deep ? 0 : HARDER.wild * (e.pack ? HARDER.pack : 1) * Math.max(0, Math.min(1, (e.level - HARDER.from) / (HARDER.to - HARDER.from)));
-  return (1 + (MORE - 1) * l + far) * (1 + ABOVE * l * Math.max(0, Math.min(TOP, e.level - F.stats.level)));
+  return (1 + (MORE - 1) * l + far) * (1 + ABOVE * l * Math.max(0, Math.min(TOP, e.level - F.stats.level))) * forceOn(F, e); // KEEN
 }
 
 // A heavy blow that reaches you breaks your row of cuts: the strong third one starts again from the first. Quick blows do not.
