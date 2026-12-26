@@ -1,5 +1,5 @@
 // The sounds of 15, 21, 38, 39 and 37 (1 has the four recordings of view_arc.js). All from formulas; tools: sound_spells.js.
-import { wave, air, grain, fall, ring } from './sound_spells.js';
+import { wave, air, grain, fall, ring } from './sound_wave.js';
 const { sin, exp, min, max, PI, abs, random } = Math, TAU = PI * 2;
 const bell = (f, t, k) => t > 0 ? exp(-t * k) * min(1, t / .004) * (.6 * sin(TAU * f * t) + .22 * sin(TAU * f * 2.01 * t) + .14 * sin(TAU * f * 3.9 * t) * exp(-t * k * 2)) : 0;
 let hiss = null; // the ball that swells

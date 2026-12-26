@@ -44,7 +44,7 @@ export function shapes(layout, T, seed) {
 function leaf(T) { const l = [quad(DOOR, HIGH, [0, HIGH / 2, 0], 0, T.post), quad(DOOR - .24, HIGH - .3, [0, HIGH / 2, .01], 0, T.light)]; for (let i = 1; i < 4; i++) l.push(quad(.05, HIGH, [-DOOR / 2 + i * DOOR / 4, HIGH / 2, .02], 0, T.top)); for (let i = 1; i < 6; i++) l.push(quad(DOOR, .05, [0, i * HIGH / 6, .02], 0, T.top)); return fuse(l); }
 
 export function createRoom(X) {
-  const { w } = X, scene = w.scene, look = w.look, U = look.U, camera = w.camera, root = new THREE.Group(), mark = new Set([root]), kept = []; root.name = 'deep_room'; root.position.set(AT.x, AT.y, AT.z);
+  const { w } = X, scene = w.scene, look = w.look, U = look.U, camera = w.camera, root = new THREE.Group(), mark = new Set([root]), kept = []; root.name = 'deep_room'; root.userData.first = true; /* no scenery (look.js QUIET) */ root.position.set(AT.x, AT.y, AT.z);
   const M = { stone: look.toon({ kind: 'stone', vertexColors: true }), light: look.toon({ kind: 'plain', vertexColors: true, glow: .9 }) }, back = new THREE.Mesh(new THREE.SphereGeometry(70, 12, 8), new THREE.MeshBasicMaterial({ color: '#1d1318', side: THREE.BackSide, fog: false, toneMapped: false }));
   back.frustumCulled = false; root.add(back); let made = null, doors = [], want = 0, now = 0, on = false, gone = false;
   // the light of the room, only while its picture is drawn (as in cards/stage.js)

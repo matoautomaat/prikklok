@@ -1,5 +1,5 @@
 // The sounds of 47 Sky Hand, 48 Tide Dragon and 49 Cold Lines. All worked out from formulas, no recordings; tools: sound_spells.js.
-import { wave, air, grain, fall } from './sound_spells.js';
+import { wave, air, grain, fall } from './sound_wave.js';
 const { sin, exp, min, max, PI, abs } = Math, TAU = PI * 2;
 const glass = (f, t, k) => t > 0 ? exp(-t * k) * min(1, t / .002) * (.55 * sin(TAU * f * t) + .35 * sin(TAU * f * 2.76 * t) * exp(-t * k) + .18 * sin(TAU * f * 5.4 * t) * exp(-t * k * 2)) : 0;
 const swell = (t, a, b) => min(1, t / a) * min(1, max(0, b - t) / (b * .3));

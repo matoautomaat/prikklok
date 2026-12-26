@@ -1,6 +1,6 @@
 // The sounds of 9 Phoenix Dive, 20 Skyflight, 28 Magnet Float and 33 Short Leap. From formulas, no recordings; tools: sound_spells.js.
 // Each one begins with something no other spell has: the cry of a bird, three beats of a wing with a flute, a hum that wobbles, a zip and a pop.
-import { wave, air, grain, fall, ring } from './sound_spells.js';
+import { wave, air, grain, fall, ring } from './sound_wave.js';
 const { sin, exp, min, max, PI, abs, hypot } = Math, TAU = PI * 2, on = (t, s = .004) => t > 0 ? min(1, t / s) : 0;
 const bell = (f, t, k) => t > 0 ? on(t, .002) * exp(-t * k) * (.6 * sin(TAU * f * t) + .3 * sin(TAU * f * 2.4 * t) * exp(-t * k)) : 0;
 let hum = null, wind = null, flight = null, slam = false, leap = null, x = 0, z = 0;

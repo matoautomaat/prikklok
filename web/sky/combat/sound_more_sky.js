@@ -1,5 +1,5 @@
 // The sounds of 56 Skyhold: a swish that goes up in two steps, a soft fall, and one small answer for each spell that lands on somebody in the air.
-import { wave, air, grain, fall } from './sound_spells.js';
+import { wave, air, grain, fall } from './sound_wave.js';
 const { sin, exp, min, PI } = Math, TAU = PI * 2, on = (t, s = .004) => t > 0 ? min(1, t / s) : 0;
 const glass = (f, t, k) => t > 0 ? on(t, .003) * exp(-t * k) * (.6 * sin(TAU * f * t) + .22 * sin(TAU * f * 2.01 * t)) : 0;
 export default {
