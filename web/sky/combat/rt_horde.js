@@ -81,7 +81,7 @@ export function openHorde(F, T) {
   const kindOf = e => KINDS[e.species], living = () => { let n = 0; for (const e of F.enemies) if (e.hp > 0) n += e.role === 'elite' ? 2 : e.role === 'boss' ? 0 : 1; return n; };
   const ghost = enemy({ id: 'w0', species: 'wickimp', max: 1, hp: 0, dummy: true, ...at }, 0); // whom the bars and the lens may ask for when nobody stands
   const H = F.horde = {
-    ticket: T, load: T.load, worth: e => worth(F, e), border: (e, amount) => border(F, e, amount), stage: T.stage, expect: T.expect, half, at, fury: 0, clear: 0, fallen: 0, alive: 0, left: 0, time: 0, glow: [], drops: [], wax: [], doors: [], chest: null, ghost,
+    ticket: T, load: T.load, worth: (e, from) => worth(F, e, from), border: (e, amount) => border(F, e, amount), stage: T.stage, expect: T.expect, half, at, fury: 0, clear: 0, fallen: 0, alive: 0, left: 0, time: 0, glow: [], drops: [], wax: [], doors: [], chest: null, ghost,
     // How often something may happen: what is over the limit is dropped, not kept.
     may(what) { const [most, steps] = LIMIT[what], w = Math.floor(F.frame / steps), u = used[what] ||= { w: -1, n: 0 }; if (u.w !== w) { u.w = w; u.n = 0; } return u.n < most && !!++u.n; },
     ask(e, points = 1, heavy = false, far = false) {
