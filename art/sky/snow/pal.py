@@ -19,6 +19,7 @@ def put(m, parts):                                                              
 m = own == names.index('snow'); y = P[m, 1]; low, up = 1-ss(.47, .58, y), ss(.60, .70, y); put(m, [('chest', 1-low-up), ('hips', low), ('head', up)])
 for name, s in (('arm', 'l'), ("arm'", 'r')):
     m = own == names.index(name); x = np.abs(P[m, 0]); root, tip = .7*(1-ss(.16, .215, x)), ss(.27, .325, x); put(m, [(f'p{s}1', 1-root-tip), ('chest', root), (f'p{s}2', tip)])
+for name in ('cord', 'cord2', 'knot'): m = own == names.index(name); put(m, [('chest', 254/255), ('hips', 1/255), ('head', 0)])   # a mark nobody sees: pal.js knows by it what is his scarf
 step = lambda v: np.diff(np.r_[0, v]).astype(int) & 255
 for i in range(3): b[at+(14+i)*N:at+(15+i)*N] = step(J[:, i]).astype('u1').tobytes()
 for i in range(2): b[at+(17+i)*N:at+(18+i)*N] = step(W[:, i+1]).astype('u1').tobytes()

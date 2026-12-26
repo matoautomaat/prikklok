@@ -35,6 +35,13 @@ test('pop, sneeze and offer are promises; a cap under the snow before he comes u
 test('slow he hops, quick he rolls, and he stands up again the right way round', async () => {
   const { T } = await make(); let z = 0; const go = v => () => { z += v * DT; T.place(0, 0, z, 0); }; run(T, 1.5, go(1.6)); assert.ok(!T.rolls); run(T, 1.5, go(FAST + 1.5)); assert.ok(T.rolls); healthy(T); run(T, 1.2, go(0)); assert.ok(!T.rolls); run(T, 2, go(0)); healthy(T); T.ball(true); run(T, .5); assert.ok(T.rolls); T.ball(null); run(T, 2); assert.ok(!T.rolls); T.dispose();
 });
+test('rolled up he is a clean ball: snow on it, scarf round it, the rest inside, the hat above; boots come out only when he is nearly upright', async () => {
+  const { T } = await make(), m = T.root.getObjectByName('Tuantuan').children[0].children.find(o => o.isSkinnedMesh), g = m.geometry.attributes.pfT, seen = new Set(); let z = 0; const go = v => () => { z += v * DT; T.place(0, 0, z, 0); };
+  for (let i = 0; i < g.count; i++) { const k = g.getW(i), r = Math.hypot(g.getX(i), g.getY(i) - .30, g.getZ(i)); seen.add(k); if (k === 1) assert.ok(Math.abs(r - .335) < 1e-4, r); else if (k === 4) assert.ok(r > .3355 && r < .3655, r); else if (k) assert.ok(r < 1e-4, r); } assert.deepEqual([...seen].sort(), [0, 1, 2, 3, 4]);
+  run(T, 1, go(1.6)); const hat = new THREE.Vector3(), bone = readPack(new Uint8Array(gunzipSync(raw))).find(Boolean).bones, i = bone.findIndex(b => b[0] === 'x_bowl'), b = bone[i], M = new THREE.Matrix4();
+  const high = () => { hat.set(b[2], b[3], b[4]).applyMatrix4(M.fromArray(m.skeleton.boneMatrices, i * 16)); assert.ok(hat.y > .50, hat.y); }; for (let k = 0; k < 90; k++) { go(5.2)(); T.update(DT); high(); } assert.equal(T._.face.ball, 1); assert.equal(T._.face.boots, 1);
+  let n = 0; for (let k = 0; k < 120; k++) { T.update(DT); high(); if (T.rolls && T._.face.boots < .98) { n++; const a = T._.angle % (Math.PI * 2), off = Math.min(a, Math.PI * 2 - a); assert.ok(off < .45, off); } } assert.ok(!T.rolls); assert.equal(T._.face.boots, 0);
+});
 test('habits come every 12 to 20 seconds, and never while somebody speaks', async () => {
   const { T } = await make({ land: 'skerry' }); const saw = []; let was = '', t = 0; T.next = 1; run(T, 75, () => { t += DT; const b = ['sneeze', 'offer', 'tea'].includes(T.what) ? T.what : ''; if (b && b !== was) saw.push([b, t]); was = b; }); assert.ok(saw.length >= 3 && saw.length <= 6, saw.length); for (let i = 1; i < saw.length; i++) { assert.notEqual(saw[i][0], saw[i - 1][0]); assert.ok(saw[i][1] - saw[i - 1][1] >= 11.9); assert.notEqual(saw[i][0], 'tea', 'iced tea is for warm lands'); }
   T.next = 0; run(T, .1); assert.ok(T.busy); T.quiet = true; assert.ok(!T.busy); T.next = 0; run(T, 25); assert.ok(!T.busy); T.dispose();
