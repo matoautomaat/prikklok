@@ -5,6 +5,7 @@
 // READS: F.gifts.candles [{ x, y, z }] · F.gifts.lamps [{ x, y, z }] · F.gifts.storm { x, y, z } · F.fields with `gift` (wickblade, hotstep, pool,
 // swamp) · F.run.gifts for what shines on yourself (furnace, last)
 import { SPRITE, FLAT } from './light.js';
+import { LOOKS_TWO, bodiesTwo, lastingTwo } from './gifts_two.js';
 
 const { sin, cos, PI, min, max, random, hypot, floor: whole } = Math, TAU = PI * 2, MOST = 90;
 export const FAMILY = { fire: ['#ffb02e', '#fff0b8'], frost: ['#4fb4ff', '#d8f4ff'], thunder: ['#8a66ff', '#e6dcff'], rot: ['#7fd06a', '#d8ffb0'], bone: ['#d8b878', '#fff0d0'], free: ['#ffb070', '#ffe8c8'] };
@@ -19,9 +20,10 @@ export const LOOKS = {
   shards: { of: 'bone', shots: 3, bits: 0 }, hook: { of: 'bone', ring: 1, style: 2, in: true, bits: 6, kind: 'slit' }, heavy: { of: 'bone', ring: 1, style: 2, bits: 8, kind: 'slit', star: 1.2 }, second: { of: 'bone', ring: .8, style: 2, bits: 4, kind: 'slit' }, last: { of: 'free', bits: 8, kind: 'spark', rise: true },
   // two that became one
   crown: { of: 'fire', ring: 1, style: 0, bits: 8, kind: 'spark', star: 1.4 }, swamp: { of: 'rot', ring: 1, style: 0, bits: 9, kind: 'spark', star: 1.3 }, storm: { of: 'thunder', bits: 5, kind: 'spark', star: 1.2, fall: true }, grinder: { of: 'bone', ring: 1, style: 2, in: true, again: .28, bits: 14, kind: 'slit', star: 1.5 },
+  ...LOOKS_TWO,
 };
 export function createGifts({ hall, floor = () => 0, beast = () => null }) {
-  const { sprites, flats } = hall, bits = Array.from({ length: MOST }, () => ({ left: 0 })), fronts = [], stars = [], lines = [], unions = []; let next = 0, age = 0, few = false;
+  const bodies = bodiesTwo(hall.scene), { sprites, flats } = hall, bits = Array.from({ length: MOST }, () => ({ left: 0 })), fronts = [], stars = [], lines = [], unions = []; let next = 0, age = 0, few = false;
   const ground = p => { const y = floor(p.x, p.z, p.y || 0); return Number.isFinite(y) ? y : p.y || 0; }, inkOf = id => FAMILY[LOOKS[id]?.of] || FAMILY.free;
   function bit(x, y, z, vx, vy, vz, size, color, life, kind, base) { Object.assign(bits[next++ % MOST], { x, y, z, vx, vy, vz, size, color, left: life, life, kind, base, turn: random() * TAU }); }
   function spray(L, ink, x, y, z, n, wide, base) {
@@ -65,7 +67,7 @@ export function createGifts({ hall, floor = () => 0, beast = () => null }) {
     for (const e of F.enemies) if (e.hp > 0 && e.frost > 0 && !e.boss) { const h = (beast(e)?.h || 1) * .5, y = ground(e); for (let i = 0; i < 3; i++) { const a = i * 2.09 + (e.index || 0); sprites.put(SPRITE.mark, e.x + sin(a) * .34, y + h * (.7 + .35 * i), e.z + cos(a) * .34, .24, FAMILY.frost[0], .9, 2); } flats.put(FLAT.light, e.x, y, e.z, .8, FAMILY.frost[0], .5); }
   }
   function draw(F, dt, { low = false, reduced = false } = {}) {
-    age += dt; few = low; if (!F) return; lasting(F, dt); const calm = reduced ? .6 : 1;
+    age += dt; few = low; if (!F) return; lasting(F, dt); lastingTwo(F, { sprites, flats, ground, beast, age, few, family: FAMILY, bodies }); const calm = reduced ? .6 : 1;
     for (let i = fronts.length - 1; i >= 0; i--) { const f = fronts[i]; f.t += dt; if (f.t < 0) continue; const u = f.t / f.life; if (u >= 1) { fronts.splice(i, 1); continue; } const k = f.in ? 1 - u * .8 : 1 - (1 - u) ** 2; flats.put(FLAT.front, f.x, f.y, f.z, f.r, f.color, (f.in ? .5 + .5 * u : 1 - u * u) * .9 * calm, min(.98, k) + 2 * whole(f.half * 10) + 100 * f.style, f.yaw); }
     for (let i = stars.length - 1; i >= 0; i--) { const s = stars[i]; s.t += dt; const u = s.t / .2; if (u > 1) { stars.splice(i, 1); continue; } sprites.put(SPRITE.star, s.x, s.y, s.z, s.r * (.5 + .5 * u), s.ink[1], (1 - u) * calm); sprites.put(SPRITE.soft, s.x, s.y, s.z, s.r * .8, s.ink[0], (1 - u) * .6 * calm); }
     for (let i = lines.length - 1; i >= 0; i--) { const l = lines[i]; l.t += dt; const u = l.t / l.life; if (u > 1) { lines.splice(i, 1); continue; } if (l.down !== undefined) sprites.put(SPRITE.bolt, l.x, l.down, l.z, (l.y - l.down) / 5, l.ink[0], (1 - u * u) * calm, whole(l.t * 16) + whole(l.x * 3 + 50)); else bolt(l.x, l.y, l.z, l.x + sin(l.yaw) * l.far, l.y, l.z + cos(l.yaw) * l.far, l.ink, (1 - u * u) * calm, .34); }
@@ -75,5 +77,5 @@ export function createGifts({ hall, floor = () => 0, beast = () => null }) {
       if (b.kind === 'shot') { for (let i = 0; i < 3; i++) sprites.put(i ? SPRITE.soft : SPRITE.wax, b.x - b.vx * .014 * i, b.y, b.z - b.vz * .014 * i, i ? .15 : .1, i ? b.color : '#fffaf0', i ? .7 : 1); }
       else if (b.kind === 'ice') sprites.put(SPRITE.mark, b.x, b.y, b.z, b.size * 1.5, b.color, k, 2); else if (b.kind === 'slit') sprites.put(SPRITE.eye, b.x, b.y, b.z, b.size, b.color, k, b.turn + age * 6); else if (b.kind === 'drop') sprites.put(SPRITE.wax, b.x, b.y, b.z, b.size * .7, b.color, k); else sprites.put(SPRITE.soft, b.x, b.y, b.z, b.size * 1.9, b.color, k); }
   }
-  return { cue, draw, clear() { fronts.length = stars.length = lines.length = unions.length = 0; for (const b of bits) b.left = 0; } };
+  return { cue, draw, clear() { bodies.clear(); fronts.length = stars.length = lines.length = unions.length = 0; for (const b of bits) b.left = 0; } };
 }

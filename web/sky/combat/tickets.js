@@ -20,7 +20,7 @@ export function createTickets({ store, land, map, me, old = () => {}, clock = ()
     if (!h) homes.set(home, h = {}); else { homes.delete(home); homes.set(home, h); }
     while (homes.size > KEEP) { const k = [...homes.keys()].find(k => !homes.get(k).asking && k !== home); if (k === undefined) break; homes.delete(k); }
     h.next = clock() + EACH; const mine = me();
-    h.asking = store.do('hunt', { ready: true, land, version: HUNT_VERSION, map, ids: ids.slice(0, 4) }).then(a => {
+    h.asking = store.do('hunt', { ready: true, land, version: HUNT_VERSION, map, ids: ids.slice(0, ids[0].startsWith('keep.') ? 8 : 4) }).then(a => {
       if (!a?.ready || a.setup?.version !== HUNT_VERSION || a.setup.map !== map) throw Object.assign(new Error('old'), { code: 'old' });
       h.ticket = { hunt: a.hunt, at: a.at, setup: a.setup, charge: a.charge, me: mine, ids: a.setup.animals.map(w => w.id) };
       h.no = ''; outdated = false;
