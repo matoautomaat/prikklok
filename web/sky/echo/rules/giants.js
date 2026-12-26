@@ -222,7 +222,7 @@ export const DEMON_KINDS = [
   demon('wickpurse', 'Purse Gremlin', '吞金小鬼', 'ember', 'hopper', 1.2, .34), demon('wickwarden', 'Bell Warden', '钟盾卫', 'stone', 'hopper', 1.9, .55), demon('wicktwin', 'Twincast', '双生蜡魔', 'ember', 'hopper', 2, .45),
   demon('wickkite', 'Ash Kite', '灰翼魔', 'storm', 'flyer', 1.5, .45), demon('knell', 'Old Knell', '裂钟老魔', 'stone', 'hopper', 4.6, 1.4), demon('ozmarel', 'Ozmarel, the Wax Magistrate', '蜡冠判官', 'ember', 'hopper', 5.2, 1.4),
   demon('vhorrak', 'Vhorrak, the Walking Kiln', '窑心魔', 'ember', 'hopper', 6, 1.7), demon('vesper', 'Pale Vesper', '白面祭司', 'dusk', 'float', 4.2, 1),
-  demon('halberdier', 'Ash Halberdier', '灰烬戟卫', 'stone', 'hopper', 2.5, .55), demon('wickcrawl', 'Tallow Crawler', '蜡爬魔', 'ember', 'hopper', 1.15, .6), demon('wickstilt', 'Cage Stilter', '锁笼高跷魔', 'ember', 'hopper', 3.3, .5), // only in the castle: combat/rt_castle.js
+  demon('halberdier', 'Ash Halberdier', '灰烬戟卫', 'stone', 'hopper', 2.9, .6), demon('wickcrawl', 'Tallow Crawler', '蜡爬魔', 'ember', 'quad', 1.3, .6), demon('wickstilt', 'Cage Stilter', '锁笼高跷魔', 'ember', 'hopper', 3.3, .5), // only in the castle: combat/rt_castle.js
 ];
 export const giantTeam = id => { const g = GIANT[id]; return [{ id: `giant.${id}`, species: id, stage: 1, level: g.level, temper: g.temper, hue: 'plain' }]; }; // `theirs` for createField
 

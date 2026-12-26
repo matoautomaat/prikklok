@@ -56,6 +56,7 @@ export function openKeep(F, { at, half, level, load = {}, late = null }) {
       }
       return came;
     },
+    get waiting() { return L.waiting; },
     last: dead => H.boss ? dead === H.boss : !L.waiting && !F.enemies.some(q => q.hp > 0 && !q.called),
     felled(dead) {
       dead.points = 0; dead.bye = F.frame + 60; fall(F, dead);

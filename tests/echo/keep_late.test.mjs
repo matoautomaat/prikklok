@@ -39,3 +39,7 @@ test('a statue sleeps until the others are nearly gone; struck itself it wakes a
   const G = fight([['wicktoller', null, true], 'wickimp']); assert.ok(!G.enemies[0].stone && G.enemies[0].born <= LATE.wake);
   const H = fight(['wickwarden', ['wicktoller', null, true], 'wickimp']); const { seen: s } = play(H, LATE.sleep + 1); assert.ok(s.some(v => v.type === 'wake' && v.t > LATE.sleep - .1));
 });
+test('all of them felled at one blow: the fight waits for who still comes', () => {
+  const F = fight(['wickimp', 'wickimp'], { how: 'drop', who: ['wickslag'], left: 1, after: 14 }); let once = false; const kill = fell(F);
+  play(F, 20, (f, i) => { if (i === 90 && !once) { once = true; for (const e of f.enemies) { e.hp = 1; hit(f, e, 999, 'physical', 0, {}); } } else if (i > 200) kill(i); }); assert.equal(F.result, 'win'); assert.equal(F.enemies.some(e => e.hp > 0), false);
+});
