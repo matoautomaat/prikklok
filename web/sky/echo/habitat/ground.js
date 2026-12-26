@@ -21,5 +21,5 @@ export function bareOf(land, rows = HABITATS) {
   return out;
 }
 
-// The hidden princesses are not open yet: their faces come first. With ?tales behind the address you see them, to try things out.
+// The hidden princesses: open for everybody.
 export const TALES_ON = !/[?&]notales/.test(globalThis.location?.search || ''); // for everybody since release 42; ?notales looks without
