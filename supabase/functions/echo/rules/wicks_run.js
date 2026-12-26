@@ -1,7 +1,7 @@
 // THE HUNDRED WICKS: what the service keeps of a run, and what it is worth. The run itself: wicks.js; the halls are played again by
 // combat/profile_wicks.js (engine.wick, engine.endWick). The service fetches this file only for who goes in.
 //
-//   p.wicks = { v, best: { depth, kills }, prizes, run }      run = { id, got, tries, fight, ...what combat/profile_wicks.js after() gives }
+//   p.wicks = { v, best: { depth, kills }, prizes, run, old }   old: the run of the Lantern Deep was closed      run = { id, got, tries, fight, ...what combat/profile_wicks.js after() gives }
 //   wicks: { op: 'open' | 'hall' | 'stop', version }. A run waits as long as you like. What a hall gave is in your bag at once. Falling ends the run
 //   and takes nothing away. A hall that was handed out and never came back may be begun again TRIES times in a run: closing the page is worth nothing.
 import { heroOf, gain } from './hero.js';
@@ -18,13 +18,19 @@ const plain = ({ id: _, got: __, tries: ___, fight: ____, broken: _____, ...run 
 export async function goWicks(x, engine) {
   const { p, now, args: { op, version } } = x; if (!engine?.wick) no('locked'); if (version !== engine.version) no('old');
   const d = p.wicks ??= newWicks(); x.part('wicks');
-  if (op === 'open') { if (!d.run) { const seed = Math.floor(x.roll() * 4294967296) >>> 0; d.run = { id: seed.toString(36) + now.toString(36), got: { xp: 0, dust: 0, crystals: 0 }, tries: 0, fight: null, ...newRun(seed) }; } return {}; }
+  if (op === 'open') { const before = d.old ? null : last(x, d); if (!d.run) { const seed = Math.floor(x.roll() * 4294967296) >>> 0; d.run = { id: seed.toString(36) + now.toString(36), got: { xp: 0, dust: 0, crystals: 0 }, tries: 0, fight: null, ...newRun(seed) }; } return before ? { before } : {}; }
   const run = d.run; if (!run) no('gone');
   if (op === 'stop') return { end: close(d) };
   if (op !== 'hall') no('bad');
   if (run.fight && run.fight.version === engine.version && ++run.tries > TRIES) return { end: close(d) };
   run.fight = { id: `wick-${run.id}-${run.stage}-${run.hall}-${now.toString(36)}`, at: now, version: engine.version };
   return { hunt: run.fight.id, ticket: engine.wick(plain(run)) };
+}
+// The Lantern Deep stood behind this door before. Its rooms paid at once, so an open run there only loses its place: it closes with OLD dust, once. Its record and gifts stay.
+export const OLD = 10;
+function last(x, d) {
+  const { p } = x, o = p.depths, open = !!o?.run; d.old = true; if (!open && !o?.best) return null;
+  if (open) { o.run = null; x.part('depths'); (p.hero ??= heroOf(p)).dust += OLD; x.part('hero'); } return { floor: o.best || 0, dust: open ? OLD : 0 };
 }
 // The run is over: what it was, for the last page.
 function close(d) {

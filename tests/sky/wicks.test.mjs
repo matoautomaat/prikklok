@@ -36,3 +36,7 @@ test('chests, drops and doors', () => {
 });
 test('it grows with every stage, also far down', () => { let was = 0; for (let stage = 1; stage < 30; stage++) { const T = hallOf({ ...newRun(4), stage, hall: 2 }); assert.ok(T.life.small >= was && T.expect > 0 && T.waves[0].small + T.waves[0].other <= T.load.total); was = T.life.small; } });
 test('no clock, no chance and no power sign in the rules', () => { for (const f of ['echo/rules/wicks.js', 'echo/rules/wicks_gifts.js', 'echo/rules/wicks_loot.js', 'combat/rt_horde.js', 'combat/rt_gifts.js', 'combat/profile_wicks.js']) { const s = readFileSync(new URL('../../web/sky/' + f, import.meta.url), 'utf8').replace(/\/\/.*$/gm, ''); assert.doesNotMatch(s, /Math\.random|Date\.|performance|\*\*/, f); } });
+test('the book keeps the record of before beside the new one, and says nothing to who has neither', async () => {
+  const { createFinds } = await import('../../web/sky/echo/book_finds.js'); const page = (state, lang) => createFinds({ store: { state, now: () => 0 }, t: Object.assign(k => k, { lang, of: q => q[0] }), icon: () => '' }).html();
+  const both = { wicks: { best: { depth: 5 } }, depths: { best: 12 } }; assert.match(page(both, 'en'), /Best: stage 2, hall 2.*Before, Lantern Deep: floor 12/s); assert.match(page(both, 'zh'), /第2层第2厅.*从前，灯笼深境: 第12层/s); assert.doesNotMatch(page({}, 'en'), /Hundred Wicks/);
+});

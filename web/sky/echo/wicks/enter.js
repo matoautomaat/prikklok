@@ -18,7 +18,7 @@ import { CSS as CARDS, cards } from './cards.js';
 const nap = ms => new Promise(r => setTimeout(r, ms)), hush = () => {}, esc = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
 const CSS = CARDS + `.wicks{position:absolute;inset:0;pointer-events:none;color:var(--ivory);font:500 15px/1.35 var(--sans)}.wicks [hidden]{display:none!important}.wk-top{position:absolute;top:calc(var(--t) + 2px);left:50%;transform:translateX(-50%);text-align:center;font:600 13px/1.2 var(--sans);white-space:nowrap;text-shadow:0 1px 4px #000c}.wk-top b{font:700 15px/1 var(--serif);color:#ffd98a}.wk-xp{display:block;width:150px;height:6px;margin:5px auto 0;border-radius:3px;background:#0008;overflow:hidden}.wk-xp i{display:block;height:100%;width:100%;transform-origin:left;background:linear-gradient(90deg,#ff8a3a,#ffe08a)}
 @media (max-aspect-ratio:1/1){.rt-live .wk-top{top:calc(var(--t) + 58px)}}
-.wk-top em{display:block;margin-top:6px;font:600 14px/1 var(--serif);font-style:normal;color:#ffb27a}.wk-xp.wk-boss{width:min(46vw,300px);height:9px}.wk-boss i{background:linear-gradient(90deg,#b3121b,#ff5a3a)}.wk-line{position:absolute;top:26%;left:50%;transform:translateX(-50%);font:600 18px/1.2 var(--serif);color:#ffe2ac;text-shadow:0 2px 8px #000;white-space:nowrap}
+.wk-top em{display:block;margin-top:6px;font:600 14px/1 var(--serif);font-style:normal;color:#ffb27a}.wk-xp.wk-boss{width:min(46vw,300px);height:9px}.wk-boss i{background:linear-gradient(90deg,#b3121b,#ff5a3a)}.wk-line{position:absolute;top:26%;left:50%;transform:translateX(-50%);font:600 18px/1.2 var(--serif);color:#ffe2ac;text-shadow:0 2px 8px #000;width:max-content;max-width:min(88%,460px);text-align:center}
 .wk-sheet{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:14px;background:rgba(12,7,12,.55);pointer-events:auto;text-align:center}.wk-sheet>div{width:min(100%,380px)}.wk-sheet h2{font:600 24px/1.2 var(--serif)!important;color:#ffe2ac!important;margin:0 0 8px!important}.wk-sheet p{margin:0 0 12px}.wk-go{display:flex;gap:10px}.wk-go .sky-bar{flex:1;margin:0!important;pointer-events:auto}
 .wk-veil{position:absolute;inset:0;background:#120a10;opacity:0;transition:opacity .14s;pointer-events:none}.sky.is-deep .sky-pad{opacity:1;visibility:visible;pointer-events:auto!important}.sky.is-deep .sky-hud,.sky.is-deep .sky-btns,.sky.is-deep .rt-won,.sky.rt-horde .rt-enemy,.sky.rt-horde .rt-label strong{display:none!important}`;
 
@@ -50,7 +50,7 @@ export function createWicks(X) {
   function scene(F) {
     const H = F.horde; if (F !== doors?.F) doors = null;
     if (H.boss) room.won(1 - H.boss.hp / H.boss.max); else { const all = H.fallen + H.alive + H.left; room.won(all ? H.fallen / all : 0); }
-    if (H.clear && !doors) { doors = { F }; const T = H.ticket; room.build({ half: C.half, pillars: T.pillars, at: AT, stage: T.stage, seed: T.seed, doors: H.doors.map(d => ({ i: d.i, sign: d.sign, x: d.x - AT.x, z: d.z - AT.z, yaw: 0 })), bright: 1.45 }); room.won(1); room.gate(true);
+    if (H.clear && !doors) { doors = { F }; const T = H.ticket; room.build({ half: C.half, pillars: T.pillars, at: AT, stage: T.stage, seed: T.seed, doors: H.doors.map(d => ({ i: d.i, sign: d.sign, x: d.x - AT.x, z: d.z - AT.z, yaw: 0 })), bright: 1.45 }); room.won(1); room.gate(true); { const q = once('door'); if (q) setTimeout(() => { if (!gone && !open) say(q); }, 2000); }
     }
   }
   // The columns of light, the chest and its lid: view_wicks.js and drops.js. Here only the small drops of warm wax.
@@ -60,9 +60,10 @@ export function createWicks(X) {
   // ---- the glass
   const html = (cls, s, tag = 'div') => { const e = document.createElement(tag); e.className = cls; e.innerHTML = s; return e; }; let shown = '';
   function head(F) { const need = F.run.level, B = F.horde.boss, k = `${need}.${F.run.xp}.${F.run.coins}.${B ? Math.ceil(B.hp / B.max * 100) : ''}`; if (k === shown) return; shown = k; top.hidden = false; top.innerHTML = `${esc(t('wk.hall', { s: F.run.stage, h: F.run.hall }))} · <b>${esc(t('wk.level', { n: F.run.level }))}</b><span class="wk-xp"><i style="transform:scaleX(${Math.min(1, F.run.xp / costOf(F.run.level))})"></i></span>${B ? `<em>${esc(BY_ID[B.species].stages[0].name[zh ? 1 : 0])}</em><span class="wk-xp wk-boss"><i style="transform:scaleX(${Math.max(0, B.hp / B.max)})"></i></span>` : ''}`; }
+  const once = k => { if (X.save?.told?.('wk.' + k)) return ''; X.save?.tell?.('wk.' + k); return t('wk.tip.' + k); }; // one line the first time, never again
   async function choice(F) {
     if (open) return; open = F; if (line) line.hidden = true; input.reset(); input.surface('modal'); X.audio?.play?.('level');
-    while (F.wait && !gone) { const i = await cards({ layer, t, zh, wait: F.wait, over, rolls: F.run.rolls, low: F.hero.hp < F.hero.max * .4, tap: () => { X.audio?.play?.('pick'); input.tick(12); } }); if (i == null) break; F.pick(i); }
+    while (F.wait && !gone) { const i = await cards({ layer, t, zh, wait: F.wait, over, rolls: F.run.rolls, low: F.hero.hp < F.hero.max * .4, tip: once(F.wait.kind === 'chest' ? 'chest' : 'level'), tap: () => { X.audio?.play?.('pick'); input.tick(12); } }); if (i == null) break; F.pick(i); }
     open = null; input.surface(null);
   }
   function sheet(title, line, buttons, more = '') {
@@ -90,7 +91,7 @@ export function createWicks(X) {
   const deep = d => ({ s: Math.floor(d / 4) + 1, h: d % 4 + 1 });
   async function rounds() {
     { const d = mine(), w = d.run, best = d.best.depth ? ' · ' + t('wk.best', deep(d.best.depth)) : ''; let a = await sheet(t('wk.name'), (w ? t('wk.waits', { s: w.stage, h: w.hall, l: w.level }) : t('wk.how')) + best, w ? [['out', t('wk.out')], ['new', t('wk.new.run')], ['go', t('wk.on'), true]] : [['out', t('wk.out')], ['go', t('wk.go'), true]]);
-      if (!a || a === 'out') return; still = true; if (a === 'new' && !await call('stop')) return; if (!await call('open')) return; }
+      if (!a || a === 'out') return; still = true; if (a === 'new' && !await call('stop')) return; const o = await call('open'); if (!o) return; if (o.before) say(o.before.floor ? t('wk.before', { n: o.before.floor }) : t('wk.before.new')); if (o.before?.dust) setTimeout(() => { if (!gone) say(paid(o.before)); }, 2000); }
     while (!gone) {
       still = true; const a = await call('hall'); if (!a || gone) return; let end = a.end || null, how = 'left', spent = false;
       if (!end) {

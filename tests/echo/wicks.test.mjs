@@ -7,7 +7,7 @@ import { rng } from '../../web/sky/echo/rules/rand.js';
 import { serverEngine } from '../../web/sky/combat/profile_server.js';
 import { HUNT_VERSION } from '../../web/sky/combat/profile_version.js';
 import { HUNT_PART } from '../../web/sky/echo/rules/hunt.js';
-import { PRIZES, TRIES, depthOf, worthOf } from '../../web/sky/echo/rules/wicks_run.js';
+import { OLD, PRIZES, TRIES, depthOf, worthOf } from '../../web/sky/echo/rules/wicks_run.js';
 import { playHall } from '../sky/tools/wicks-robot.mjs';
 
 const V = { version: HUNT_VERSION }, choose = (w, F) => F.frame % w.cards.length;
@@ -54,4 +54,10 @@ test('what is not played does not count: another choice, too fast, twice, an old
 });
 test('the real character and its charges know nothing of the run', async () => {
   const w = await world(); await w.call('wicks', { op: 'open', ...V }); const was = (await w.saved()); await hall(w); const now = (await w.saved()); assert.deepEqual(now.charge, was.charge); for (const k of ['skills', 'gear', 'worn', 'equipped']) assert.deepEqual(now.hero[k], was.hero[k]);
+});
+test('an open run of the Lantern Deep closes once with its dust, and its record and gifts stay', async () => {
+  const w = await world(); await w.call('deep', { op: 'open' }); await w.call('wicks', { op: 'open', version: 'other' }).catch(() => {}); assert.ok((await w.saved()).depths.run, 'a refused question closes nothing');
+  const was = await w.saved(), a = await w.call('wicks', { op: 'open', ...V }), now = await w.saved(); assert.deepEqual(a.before, { floor: was.depths.best, dust: OLD }); assert.equal(now.depths.run, null); assert.equal(now.hero.dust, was.hero.dust + OLD); assert.deepEqual([now.depths.best, now.depths.gifts, now.depths.rooms], [was.depths.best, was.depths.gifts, was.depths.rooms]);
+  await w.call('deep', { op: 'open' }); const b = await w.call('wicks', { op: 'open', ...V }), then = await w.saved(); assert.equal(b.before, undefined); assert.equal(then.hero.dust, now.hero.dust, 'never twice'); assert.ok(then.depths.run, 'an old page keeps what it has');
+  const n = await world(); assert.equal((await n.call('wicks', { op: 'open', ...V })).before, undefined, 'who was never there hears nothing');
 });
