@@ -10,7 +10,7 @@ import { carryOut } from './rt_carry.js';
 import { hallOf, strengthOf } from '../echo/rules/wicks.js';
 
 import { AT, DOOR } from './profile_depths.js';
-export const START = 3; // the halls stand where the rooms of Lantern Deep stand
+export const START = 10; // the halls stand where the rooms of Lantern Deep stand
 // half: from the middle to a wall. pillars: [x, z, r]
 export const PLANS = [
   { half: 12, pillars: [] },
@@ -48,8 +48,8 @@ export function setupOf(T) {
 }
 // What the run is after a hall: the same words on the phone and on the service.
 export function after(F) {
-  const { seed, stage, hall, level, xp, offers, gifts, skills, ranks, weapon } = F.run;
-  return { seed, stage, hall, level, xp, offers, gifts: { ...gifts }, skills: skills.slice(), ranks: { ...ranks }, weapon, hp: F.hero.hp, charge: carryOut(F) };
+  const { seed, stage, hall, level, xp, offers, gifts, skills, ranks, weapon, coat, charm, coins, fallen, rolls, sign } = F.result === 'win' ? F.horde.next() : F.run;
+  return { seed, stage, hall, level, xp, offers, gifts: { ...gifts }, skills: skills.slice(), ranks: { ...ranks }, weapon, coat, charm, coins, fallen, rolls, sign, hp: F.hero.hp, charge: carryOut(F) };
 }
 // Played again. picks: what was chosen, in order, one figure a choice; each counts at the very moment the choice lay open.
 export function endHall(T, tape, picks, maxSteps) {

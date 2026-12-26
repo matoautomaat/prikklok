@@ -407,11 +407,11 @@ export function createHunt(context) {
     }
   }
   function createBody(e) {
-    const id = BY_ID[e.species] ? e.species : e.like || 'inkra', stage = e.stage || e.id === 'echo' && BY_ID[id].wild || 0 /* its Echo is as grown as it is itself, never its young */, mine = !stage && !e.boss && spare?.species === id && spare, B = mine ? spare.B : beasts.make(id, stage);
+    const id = e.demon ? 'wickimp' : BY_ID[e.species] ? e.species : 'inkra', stage = e.demon ? 1 : e.stage || e.id === 'echo' && BY_ID[id].wild || 0 /* its Echo is as grown as it is itself, never its young */, mine = !stage && !e.boss && spare?.species === id && spare, B = mine ? spare.B : beasts.make(id, stage);
     if (mine) { spare = null; B.root.visible = true; }
     owned.add(B); models.set(e.id, B); w.scene.add(B.root);
     if (e.boss === 'raijin') B.scale(1.75);
-    if (e.like) { B.scale(e.role === 'small' ? 1.2 : 1.5); B.root.visible = true; B.do('idle'); } // WICKS: a stand-in
+    if (e.demon) { B.scale((BY_ID[e.species].tall || 1.05) / 1.05 * (e.role === 'elite' ? 1.35 : 1)); B.root.visible = true; } // WICKS: the others borrow the imp's body until they have their own
     if (e.id === 'echo') B.scale(.84).glow(.35);
     return B;
   }
@@ -593,7 +593,7 @@ export function createHunt(context) {
     const way = flick(L.lookX, dt); if (way && !input.touch && F.locked && F.enemies.length > 1) { const q = nextOf(F, way); if (q && q !== F.target) controller.choose(q.id); } // CAMERA: a flick of the view, while you hold one: the next on that side. Not on glass: a drag there only turns the view
     intro += dt;
     if (L.lookX || L.lookY) quiet = 1.2; else quiet = Math.max(0, quiet - dt);
-    if (small) lens.step(dt, { me, F, turned: !!(L.lookX || L.lookY), reduced: settings.reduced, touch: input.touch }), F.horde && (framing.dist += 1.4); // WICKS: a crowd needs room · CAMERA: a little aside, so that you see both (fight_lens.js)
+    if (small) lens.step(dt, { me, F, turned: !!(L.lookX || L.lookY), reduced: settings.reduced, touch: input.touch }), F.horde && (framing.dist += .7); // WICKS: a crowd needs room · CAMERA: a little aside, so that you see both (fight_lens.js)
     else {
     if (huge) tallLens.round(framing, dt, C, me, Math.atan2(e.x - me.x, e.z - me.z), Math.max(d, view.giants.room(F.primary)), quiet > 0); // GIANT: rock or a pillar behind you: round you to a side where there is room
     if (!quiet) {

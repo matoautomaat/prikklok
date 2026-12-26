@@ -29,14 +29,14 @@ export const CAST = {
 const ids = Object.keys(CAST).map(Number), key = c => c.kind + c.id;
 const full = run => run.skills.length >= PLACES;
 const great = run => run.skills.some(id => CAST[id]?.great);
-export const costOf = level => level <= 1 ? 5 : 26 + 9 * (level - 2); // experience for the next level
+export const costOf = level => level <= 1 ? 5 : 26 + 13 * (level - 2); // experience for the next level
 
 // -> up to three cards { kind: 'spell' | 'gift', id, rank }
-export function offer(run, number = run.offers) {
+export function offer(run, number = run.offers, only = '') { // only: 'spell' or 'gift' (a chest)
   const R = rng(hash(run.seed, 'offer', number)), out = [];
-  if (!run.skills.length) return shuffle(R, ids.filter(id => CAST[id].first)).slice(0, 3).map(id => ({ kind: 'spell', id, rank: 1 }));
-  const spells = ids.filter(id => run.skills.includes(id) ? run.ranks[id] < RANK : !full(run) && !(CAST[id].deep && !(run.stage > 1)) && !(CAST[id].great && great(run))).map(id => ({ kind: 'spell', id, rank: (run.ranks[id] || 0) + 1, family: CAST[id].family }));
-  const gifts = Object.keys(GIFTS).filter(id => (run.gifts[id] || 0) < MOST).map(id => ({ kind: 'gift', id, rank: (run.gifts[id] || 0) + 1, family: GIFTS[id].family }));
+  if (!run.skills.length && only !== 'gift') return shuffle(R, ids.filter(id => CAST[id].first)).slice(0, 3).map(id => ({ kind: 'spell', id, rank: 1 }));
+  const spells = only === 'gift' ? [] : ids.filter(id => run.skills.includes(id) ? run.ranks[id] < RANK : !full(run) && !(CAST[id].deep && !(run.stage > 1)) && !(CAST[id].great && great(run))).map(id => ({ kind: 'spell', id, rank: (run.ranks[id] || 0) + 1, family: CAST[id].family }));
+  const gifts = only === 'spell' ? [] : Object.keys(GIFTS).filter(id => (run.gifts[id] || 0) < MOST).map(id => ({ kind: 'gift', id, rank: (run.gifts[id] || 0) + 1, family: GIFTS[id].family }));
   const have = new Set([...Object.keys(run.gifts).map(id => GIFTS[id].family)]);
   const add = (list, weight = () => 1) => { const c = pick(R, list.filter(c => !out.some(o => key(o) === key(c))), weight); if (c) out.push(c); };
   add([...gifts, ...spells].filter(c => c.rank > 1), c => c.kind === 'gift' ? 3 : 1); // better: something you hold already
@@ -45,6 +45,7 @@ export function offer(run, number = run.offers) {
   return out.map(({ kind, id, rank }) => ({ kind, id, rank }));
 }
 export function choose(run, card) {
-  if (card.kind === 'gift') run.gifts[card.id] = card.rank;
+  if (card.kind !== 'gift' && card.kind !== 'spell') run[card.kind] = { id: card.id, q: card.q };
+  else if (card.kind === 'gift') run.gifts[card.id] = card.rank;
   else { if (!run.skills.includes(card.id)) run.skills.push(card.id); run.ranks[card.id] = card.rank; }
 }

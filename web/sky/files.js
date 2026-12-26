@@ -48,6 +48,7 @@ export const FILES = {
   'beasts/vliero.pack': '0be8ddb40f42cr',
   'beasts/vonkel.pack': '15da385f4b3wzx',
   'beasts/waggelboot.pack': 'e1108eca9e3z6o',
+  'beasts/wickimp.pack': 'a6f7c0a40ey54',
   'beasts/zegella.pack': 'b53b3b41373o21',
   'beasts/zijdra.pack': '7b72f4cd713z7j',
   'captain.pack': '83dd00724enju',

@@ -19,8 +19,8 @@ export const themeOf = floor => THEMES[Math.floor((floor - 1) / 5) % THEMES.leng
 
 // w, h: size; at: middle; ry: which way it looks (0: to +z)
 const quad = (w, h, at, ry, color) => [new THREE.PlaneGeometry(w, h), color, at, ry], flat = (w, d, at, color) => [new THREE.PlaneGeometry(w, d).rotateX(-PI / 2), color, at];
-export function shapes(layout, T, seed, plans = LAYOUTS) {
-  const L = plans[layout], h = L.half, R = rng(seed), stone = [], light = [], N = Math.round(h), t = h * 2 / N;
+export function shapes(layout, T, seed) {
+  const L = LAYOUTS[layout], h = L.half, R = rng(seed), stone = [], light = [], N = Math.round(h), t = h * 2 / N;
   for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) stone.push(flat(t - .05, t - .05, [-h + (i + .5) * t, 0, -h + (j + .5) * t], T.floor[Math.floor(R() * 3)]));
   stone.push(flat(h * 2, h * 2, [0, -.02, 0], T.low));
   { const r = h * .42; stone.push([new THREE.RingGeometry(r * .82, r, 8).rotateX(-PI / 2).rotateY(PI / 8), T.trim, [0, .008, 0]], [new THREE.CircleGeometry(r * .82, 8).rotateX(-PI / 2).rotateY(PI / 8), T.rug, [0, .006, 0]], [new THREE.RingGeometry(r * .3, r * .36, 20).rotateX(-PI / 2), T.trim, [0, .01, 0]]); }
@@ -43,7 +43,7 @@ export function shapes(layout, T, seed, plans = LAYOUTS) {
 }
 function leaf(T) { const l = [quad(DOOR, HIGH, [0, HIGH / 2, 0], 0, T.post), quad(DOOR - .24, HIGH - .3, [0, HIGH / 2, .01], 0, T.light)]; for (let i = 1; i < 4; i++) l.push(quad(.05, HIGH, [-DOOR / 2 + i * DOOR / 4, HIGH / 2, .02], 0, T.top)); for (let i = 1; i < 6; i++) l.push(quad(DOOR, .05, [0, i * HIGH / 6, .02], 0, T.top)); return fuse(l); }
 
-export function createRoom(X, plans = LAYOUTS) {
+export function createRoom(X) {
   const { w } = X, scene = w.scene, look = w.look, U = look.U, camera = w.camera, root = new THREE.Group(), mark = new Set([root]), kept = []; root.name = 'deep_room'; root.position.set(AT.x, AT.y, AT.z);
   const M = { stone: look.toon({ kind: 'stone', vertexColors: true }), light: look.toon({ kind: 'plain', vertexColors: true, glow: .9 }) }, back = new THREE.Mesh(new THREE.SphereGeometry(70, 12, 8), new THREE.MeshBasicMaterial({ color: '#1d1318', side: THREE.BackSide, fog: false, toneMapped: false }));
   back.frustumCulled = false; root.add(back); let made = null, doors = [], want = 0, now = 0, on = false, gone = false;
@@ -70,7 +70,7 @@ export function createRoom(X, plans = LAYOUTS) {
       const F = X.faces; if (F?.pump) { const f = F.pump; kept.push(() => { F.pump = f; }); F.pump = function (...a) { camera.layers.mask = kept[0]; try { return f.apply(this, a); } finally { if (on) camera.layers.mask = MASK; } }; } // the round portraits are painted in the world outside, with this same camera
     },
     build(layout, floor, seed) {
-      drop(); const T = themeOf(floor), S = shapes(layout, T, seed, plans), m = {}, h = plans[layout].half; for (const k in S) { m[k] = new THREE.Mesh(S[k], M[k]); m[k].name = k; m[k].receiveShadow = k === 'stone'; root.add(m[k]); }
+      drop(); const T = themeOf(floor), S = shapes(layout, T, seed), m = {}, h = LAYOUTS[layout].half; for (const k in S) { m[k] = new THREE.Mesh(S[k], M[k]); m[k].name = k; m[k].receiveShadow = k === 'stone'; root.add(m[k]); }
       const g = leaf(T); made = { S, m, leaf: g, h }; for (const [k, z, ry] of [[-1, -h - .1, 0], [1, -h - .1, 0], [-1, h + .1, PI], [1, h + .1, PI]]) { const o = new THREE.Mesh(g, M.light); o.position.set(k * DOOR / 2, 0, z); o.rotation.y = ry; o.userData.k = k; o.name = 'leaf'; root.add(o); doors.push(o); } now = want = 0;
       for (const k of ['shade', 'up', 'down', 'rim']) L[k].set(T[k]); L.sunCol.set(T.sun).multiplyScalar(T.pow); L.fogCol.set(T.back); L.glow.set(T.low); back.material.color.set(T.back); [[-h + .75, 2.5, 0, 1], [h - .75, 2.5, 0, 1], [0, 2.7, -h + .8, 1.2]].forEach((q, i) => L.lamps[i].set(AT.x + q[0], AT.y + q[1], AT.z + q[2], q[3]));
     },

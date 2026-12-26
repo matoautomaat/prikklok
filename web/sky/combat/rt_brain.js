@@ -161,7 +161,7 @@ export function smart(F, e, amount, strong) {
 
 // One of them falls. Alone (with its Echo) the first one ends the hunt; of a group everybody has to fall.
 export function fell(F, dead) {
-  if (F.horde) return F.horde.felled(dead); // WICKS
+  if (F.horde) return F.horde.felled?.(dead); // WICKS
   if (!F.pack) { if (dead === F.primary) F.result = 'win'; else if (!dead.boss && F.primary.hp > 0) F.primary.glance = true; return; }
   const next = F.enemies.find(q => q.hp && !q.helper);
   if (!next) { F.result = 'win'; return; }

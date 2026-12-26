@@ -3,5 +3,7 @@ export const WORDS = {
   'wk.name': ['The Hundred Wicks', '百烛城'], 'wk.how': ['Start with nothing. Go as deep as you can.', '两手空空出发，看你能走多深。'], 'wk.go': ['Go in', '进去'], 'wk.out': ['Back', '返回'],
   'wk.hall': ['Stage {s} · Hall {h}', '第{s}层 · 第{h}厅'], 'wk.level': ['Level {n}', '{n}级'], 'wk.new': ['New', '新'], 'wk.rank': ['Rank {n}', '{n}阶'],
   'wk.end': ['You went out like a candle', '烛火熄灭了'], 'wk.end.how': ['Stage {s}, hall {h} · level {l} · {n} fell', '第{s}层第{h}厅 · {l}级 · 击倒{n}个'], 'wk.again': ['Once more', '再来一次'], 'wk.next': ['Next hall', '下一厅'], 'wk.clear': ['Hall cleared', '清空了'],
+  'wk.chest': ['The chest', '宝箱'], 'wk.roll': ['Other cards', '换一批'], 'wk.broth': ['A bowl of broth: half your life', '一碗热汤：恢复一半生命'], 'wk.boss': ['The bell tolls', '钟声响起'], 'wk.best': ['Best: stage {s}, hall {h}', '最佳：第{s}层第{h}厅'], 'wk.record': ['A new record!', '新纪录！'], 'wk.took': ['{n}: put on', '装备了{n}'], 'wk.swap': ['Stand still to change', '站住不动即可更换'],
+  'wk.waits': ['Your run waits: stage {s}, hall {h}, level {l}', '你的旅程在等你：第{s}层第{h}厅，{l}级'], 'wk.on': ['Go on', '继续'], 'wk.new.run': ['Begin anew', '重新开始'], 'wk.line': ['No connection. Your run is kept.', '没有网络。你的旅程已保留。'], 'wk.else': ['That did not work. Your run is kept.', '出了点问题。你的旅程已保留。'], 'wk.try': ['Try again', '再试一次'], 'wk.wait': ['One moment', '请稍候'], 'wk.once': ['This hall once more', '这一厅再来一次'],
   'wk.spell': ['Spell', '技能'], 'wk.gift': ['Gift', '赐礼'], 'wk.left': ['They have hidden', '它们躲起来了'],
 };

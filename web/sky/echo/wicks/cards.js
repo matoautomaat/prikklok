@@ -1,5 +1,6 @@
 // THE HUNDRED WICKS: the choice. Three big cards; the fight stands still behind them (F.wait). -> the number of the card you tapped.
 import { GIFTS, CAST } from '../rules/wicks_gifts.js';
+import { QUALITY, TABLE } from '../rules/wicks_loot.js';
 import { SKILLS } from '../../combat/rt_skills.js';
 
 const HUE = { fire: '#e8622c', thunder: '#7a63e8', frost: '#2c93c8', rot: '#5b8f3a', bone: '#8a7a68' }, ROMAN = ['', 'I', 'II', 'III', 'IV'];
@@ -8,14 +9,17 @@ export const CSS = `.wk-pick{position:absolute;inset:0;z-index:6;display:flex;fl
 .wk-card{position:relative;display:grid!important;grid-template-columns:52px 1fr;column-gap:12px;align-items:center;align-content:center;min-height:96px;padding:10px 14px!important;border-radius:16px;text-align:left!important;background:linear-gradient(#fff6e2,#f3dfb8)!important;color:#2b1c18!important;box-shadow:0 0 0 2px var(--hue),0 4px 0 #6b3b22,0 10px 24px #000a;pointer-events:auto}.wk-card:active{transform:translateY(2px)}
 .wk-card i{grid-row:1/3;display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff8,transparent 60%),var(--hue);color:#fff;font:700 23px/1 var(--serif);font-style:normal;box-shadow:inset 0 0 0 2px #fff5}.wk-card b{font:700 17px/1.15 var(--serif)}.wk-card span{font:500 13.5px/1.3 var(--sans);color:#5b4a42}
 .wk-card em{position:absolute;right:10px;top:8px;font:700 11px/1 var(--sans);font-style:normal;color:#fff;background:var(--hue);border-radius:9px;padding:4px 7px}
+  .wk-more{display:flex;gap:10px}.wk-more button{min-height:40px!important;padding:0 18px!important;border-radius:20px!important;background:#2a1a20e6!important;color:#ffe2ac!important;font:600 14px/1 var(--sans)!important;box-shadow:0 0 0 1.5px #c99a55!important;pointer-events:auto}
 @media (min-aspect-ratio:1/1){.wk-cards{display:flex;justify-content:center;gap:12px;width:auto}.wk-card{width:220px;height:190px;grid-template-columns:1fr;justify-items:center;text-align:center!important;row-gap:7px;padding:14px 12px!important}.wk-card i{grid-row:auto}}`;
+const TINT = ['#8d8a92', '#3f86d8', '#9a55d6', '#e0a01c'], MARK = ['●', '◆', '★', '♛'];
 export const faceOf = (c, zh) => {
-  const l = zh ? 1 : 0; if (c.kind === 'gift') { const G = GIFTS[c.id]; return { name: G.name[l], text: G.text[c.rank - 1][l], hue: HUE[G.family], letter: G.name[1][G.name[1].length - 1] }; }
+  const l = zh ? 1 : 0; if (TABLE[c.kind]) { const o = TABLE[c.kind][c.id]; return { name: o.name[l], text: o.text[l], hue: TINT[c.q], letter: o.name[1][o.name[1].length - 1], tag: MARK[c.q] + (c.kind === 'weapon' ? ' +' + Math.round(QUALITY[c.q] * 160 - 100) + '%' : '') }; } if (c.kind === 'gift') { const G = GIFTS[c.id]; return { name: G.name[l], text: G.text[c.rank - 1][l], hue: HUE[G.family], letter: G.name[1][G.name[1].length - 1] }; }
   const S = SKILLS[c.id]; return { name: zh ? S.zh : S.name, text: c.rank > 1 ? (zh ? '威力更强。' : 'It hits harder.') : CAST[c.id].text[l], hue: HUE[CAST[c.id].family], letter: S.zh[0] };
 };
-export function cards({ layer, t, zh, wait, over, tap }) {
-  const el = document.createElement('div'); el.className = 'wk-pick'; const h = document.createElement('h2'), box = document.createElement('div'); h.textContent = t('wk.level', { n: wait.level }); box.className = 'wk-cards'; el.append(h, box);
-  wait.cards.forEach((c, i) => { const f = faceOf(c, zh), b = document.createElement('button'); b.type = 'button'; b.className = 'wk-card'; b.dataset.i = i; b.style.setProperty('--hue', f.hue); for (const [tag, s] of [['i', f.letter], ['b', f.name], ['span', f.text], ['em', c.rank > 1 ? ROMAN[c.rank] : t('wk.new')]]) { const o = document.createElement(tag); o.textContent = s; b.append(o); } box.append(b); });
+export function cards({ layer, t, zh, wait, over, tap, rolls = 0, low = false }) {
+  const el = document.createElement('div'); el.className = 'wk-pick'; const h = document.createElement('h2'), box = document.createElement('div'); h.textContent = wait.kind === 'chest' ? t('wk.chest') : t('wk.level', { n: wait.level }); box.className = 'wk-cards'; el.append(h, box);
+  wait.cards.forEach((c, i) => { const f = faceOf(c, zh), b = document.createElement('button'); b.type = 'button'; b.className = 'wk-card'; b.dataset.i = i; b.style.setProperty('--hue', f.hue); for (const [tag, s] of [['i', f.letter], ['b', f.name], ['span', f.text], ['em', f.tag ? f.tag : c.rank > 1 ? ROMAN[c.rank] : t('wk.new')]]) { const o = document.createElement(tag); o.textContent = s; b.append(o); } box.append(b); });
+  const more = document.createElement('div'); more.className = 'wk-more'; for (const [i, key, on] of [[7, 'wk.roll', rolls > 0], [8, 'wk.broth', low]]) if (on && wait.kind === 'level') { const b = document.createElement('button'); b.type = 'button'; b.dataset.i = i; b.textContent = t(key); more.append(b); } if (more.children.length) el.append(more);
   layer.append(el); const born = performance.now();
   return new Promise(ok => {
     const end = i => { win.removeEventListener('keydown', key, true); el.remove(); ok(i); }, win = el.ownerDocument.defaultView, soon = () => performance.now() - born < 260; // the thumb that was still hitting

@@ -11,9 +11,7 @@ export function createStandView(scene) {
     root,
     frame(F, dt, events) {
       for (const v of events) {
-        if (v.type === 'arrive') for (const q of v.list) put(disc, '#ff6a2a', q.x, v.y, q.z, .1, .75, v.time + .25);
-        else if (v.type === 'burst') { put(disc, HUE.fire, v.x, v.y, v.z, .5, v.range, .28); put(edge, '#ffe0a0', v.x, v.y, v.z, .4, v.range * 1.1, .36); }
-        else if (v.type === 'gift' && v.id === 'wickblade') put(arc, HUE.wickblade, v.x, v.y + .5, v.z, 1, 1.5, .42, { yaw: v.shape.yaw, vx: Math.sin(v.shape.yaw) * 14, vz: Math.cos(v.shape.yaw) * 14 });
+        if (v.type === 'gift' && v.id === 'wickblade') put(arc, HUE.wickblade, v.x, v.y + .5, v.z, 1, 1.5, .42, { yaw: v.shape.yaw, vx: Math.sin(v.shape.yaw) * 14, vz: Math.cos(v.shape.yaw) * 14 });
         else if (v.type === 'gift' && v.id === 'hook') put(edge, HUE.hook, v.x, v.y, v.z, 5, .8, .24);
         else if (v.type === 'gift' && v.id !== 'ring') put(edge, HUE[v.id], v.x, v.y, v.z, .3, v.shape.range * 1.4, .34);
       }

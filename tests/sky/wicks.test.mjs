@@ -1,0 +1,38 @@
+// THE HUNDRED WICKS: the rules of a run. A robot plays (tests/sky/tools/wicks-robot.mjs); the same recording has to give the same run again.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { hand, playHall } from './tools/wicks-robot.mjs';
+import { after, endHall } from '../../web/sky/combat/profile_wicks.js';
+import { hallOf, newRun, strengthOf } from '../../web/sky/echo/rules/wicks.js';
+import { CAST, GIFTS, MOST, PLACES, choose, offer } from '../../web/sky/echo/rules/wicks_gifts.js';
+import { chestOf, doorsOf, dropOf, onward, TABLE } from '../../web/sky/echo/rules/wicks_loot.js';
+
+const choice = s => (w, F) => (F.frame + s) % w.cards.length;
+test('a run begins with nothing', () => { const r = newRun(7), s = strengthOf(r); assert.deepEqual(s.skills, []); assert.equal(s.attack, 1); assert.equal(s.hp, 100); assert.equal(s.family, 'sword'); assert.deepEqual([r.gifts, r.coat, r.charm], [{}, null, null]); });
+test('a stage of four halls, played again: the same life, the same things, the same next hall', () => {
+  for (const s of [1, 2, 3]) {
+    let run = newRun(s); const way = [];
+    for (let i = 0; i < 4; i++) {
+      const { T, F, tape, picks } = playHall(run, { choose: choice(s) }), R = endHall(T, tape, picks, 7200); way.push(run.hall);
+      assert.equal(R.result, F.result); assert.equal(R.hp, F.hero.hp); assert.deepEqual(R.run, after(F)); if (F.result !== 'win') break; assert.equal(F.warnings.length, 0, 'no red is left on the floor'); run = after(F);
+    }
+    assert.deepEqual(way, [1, 2, 3, 4].slice(0, way.length)); if (way.length === 4 && run.hall === 1) assert.equal(run.stage, 2);
+  }
+});
+test('a recording with another choice, or one too many, does not count', () => {
+  const { T, tape, picks } = playHall(newRun(5), { choose: () => 0 }); assert.throws(() => endHall(T, tape, picks + '0', 7200)); assert.throws(() => endHall(T, tape, picks.slice(1), 7200)); assert.throws(() => endHall(T, tape, '9' + picks.slice(1), 7200));
+});
+test('who stands still falls', () => { let run = { ...newRun(3), stage: 3, hp: 100 }; const { F } = playHall(run, { act: () => ({}) }); assert.equal(F.result, 'lose'); });
+test('while a choice lies open nothing moves', () => { let seen = 0; playHall(newRun(1), { act: F => { assert.ok(!F.wait); return hand(F); }, choose: (w, F) => { seen++; const t = F.frame; assert.equal(F.wait, w); assert.equal(F.frame, t); return 0; } }); assert.ok(seen > 1); });
+test('offers: three different cards, never more spells than there are places, no rank above the highest', () => {
+  for (let s = 1; s < 60; s++) { const run = { ...newRun(s), stage: 1 + s % 4 }; for (let i = 0; i < 24; i++) { const l = offer(run, i); assert.equal(new Set(l.map(c => c.kind + c.id)).size, l.length); if (i < 20) assert.ok(l.length > 0); if (!l.length) break; for (const c of l) { assert.ok(c.kind === 'gift' ? GIFTS[c.id] && c.rank <= MOST : CAST[c.id]); } choose(run, l[(s + i) % l.length]); assert.ok(run.skills.length <= PLACES); } }
+});
+test('chests, drops and doors', () => {
+  for (let s = 1; s < 80; s++) for (const sign of ['sword', 'coat', 'book', 'flame', 'skull', 'drop']) for (const hall of [1, 2, 3, 4]) {
+    const run = { ...newRun(s), sign, hall, stage: 1 + s % 5 }, l = chestOf(run); assert.ok(l.length > 1); for (const c of l) assert.ok(TABLE[c.kind]?.[c.id] || GIFTS[c.id] || CAST[c.id]); if (sign === 'skull') assert.ok(l.every(c => c.q > 0));
+    const d = doorsOf(run, true); assert.equal(d.length, hall < 3 ? 2 : 1); if (hall < 3) assert.ok(d.includes('drop')); const n = onward(run, d[0]); assert.deepEqual([n.stage, n.hall], hall < 4 ? [run.stage, hall + 1] : [run.stage + 1, 1]); assert.ok(dropOf(run, 3, 'elite').q > 0);
+  }
+});
+test('it grows with every stage, also far down', () => { let was = 0; for (let stage = 1; stage < 30; stage++) { const T = hallOf({ ...newRun(4), stage, hall: 2 }); assert.ok(T.life.small >= was && T.expect > 0 && T.waves[0].small + T.waves[0].other <= T.load.total); was = T.life.small; } });
+test('no clock, no chance and no power sign in the rules', () => { for (const f of ['echo/rules/wicks.js', 'echo/rules/wicks_gifts.js', 'echo/rules/wicks_loot.js', 'combat/rt_horde.js', 'combat/rt_gifts.js', 'combat/profile_wicks.js']) { const s = readFileSync(new URL('../../web/sky/' + f, import.meta.url), 'utf8').replace(/\/\/.*$/gm, ''); assert.doesNotMatch(s, /Math\.random|Date\.|performance|\*\*/, f); } });
