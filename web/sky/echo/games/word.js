@@ -4,6 +4,7 @@
 //   { k: 'q', id, d }  the kitchen game that was here until 26-12-2026: an old open page may still send it. It is let through and nobody answers it
 //   { k: 't' | 'b' | 'm', id, … }  table tennis: I am here, my stroke, I missed (ball/duo.js)
 //   { k: 'l', id, n, l }  the moves from number n     { k: 'p', id, s, u, h }  where I drive     { k: 'd', id, s }  my result     { k: 'x', id }  I leave
+import { volleyWord } from './volley_word.js'; // { k: 'v', id, w }: the match over the net at Coral Beach
 export const KEYS = ['memory', 'four', 'cards', 'race', 'bell', 'wake'];
 const obj = v => v && typeof v === 'object' && !Array.isArray(v), int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b, num = (v, a, b) => typeof v === 'number' && v >= a && v <= b, who = v => typeof v === 'string' && /^[a-z0-9]{4,16}$/.test(v);
 export function gameWord(m) {
@@ -17,6 +18,7 @@ export function gameWord(m) {
   const two = Array.isArray(m.s) && m.s.length === 2 && m.s.every(q => int(q, 0, 99)) && int(m.g, 0, 999); // table tennis (ball/duo.js)
   if (k === 't') return two && int(m.e, 0, 1) ? { k, id, e: m.e, g: m.g, s: m.s.slice() } : null; if (k === 'm') return two ? { k, id, g: m.g, s: m.s.slice() } : null;
   if (k === 'b') return two && Array.isArray(m.w) && m.w.length === 10 && m.w.every(q => int(q, -9999, 9999)) ? { k, id, w: m.w.slice(), g: m.g, s: m.s.slice() } : null;
+  if (k === 'v') { const w = volleyWord(m.w); return w && { k, id, w }; }
   if (k === 'd') return num(m.s, 0, 9999) ? { k, id, s: m.s } : null;
   return null;
 }
