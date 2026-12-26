@@ -3,6 +3,7 @@
 import * as T from '../../../vendor/three-0.188.0/three-wok.min.js';
 import { createCells } from '../cells.js';
 import { BASIN, BELLS, BRIDGE, FURROWS, GROVE, LIFT, HOIST, POOL, RAIL, RIVER, ROOF, ROOFS, ROOTS, SHELF, TOP, TOWER, TRACKS } from '../../places/bellwater.js';
+import { country } from './country.js';
 import { HANGING, LAKES, go } from '../../places/bellwater_land.js';
 const { PI, sin, cos, abs, max, min, hypot, atan2, sqrt } = Math, TAU = PI * 2;
 export const COL = { wood: 0x9a6242, dark: 0x6b4130, plank: 0xc08a5a, red: 0xc4513d, tile: 0x3f7f86, tile2: 0x4f949a, ridge: 0xe8b95a, cream: 0xf4e2bf, stone: 0xcfc3a8, stone2: 0xb3a68c, bronze: 0xd9a13f, glow: 0xffe3a0, rope: 0xd8b98a, earth: 0x8a6444, jade: 0x7fbf9a };
@@ -113,7 +114,8 @@ export function build({ C, w }) {
     for (const [x, z, s, a] of [[-33, -17, 1.3, .3], [-35.4, -21, .9, 1], [-31.5, -39, 1.4, 2], [-8.6, -38.6, 1, .6], [-14, -13.6, 1.1, 1.4]].map(([a, b, ...r]) => [...go('bells', a, b), ...r])) M.slab(COL.stone2, x, BELLS + .55 * s, z, 1.6 * s, .9 * s, 1.1 * s, { yaw: a, r: .3 });
     const [ex, ez] = go('eyrie', 45.5, -36); M.slab(COL.stone, ex, SHELF + .25, ez, 3.4, .5, 3.4, { r: .6 }); for (const [x, z] of [[-1.2, -1.2], [1.2, -1.2], [-1.2, 1.2], [1.2, 1.2]]) M.beam(COL.red, [ex + x, SHELF + .2, ez + z], [ex + x, SHELF + 3, ez + z], .13); M.roof(ex, SHELF + 2.9, ez, 2.3, 2.3, 1.7, { up: .6 }); M.lamp(ex, SHELF + 2.4, ez);
   });
-  const things = all.done(mat, 'things'); parts.things = things.lit.o;
+  const lit = []; const glow = (name, f, far) => lit.push([f, far]), land = country({ C, w, look, low, part: Object.assign(part, { maker: () => maker(low) }), glow, COL, root, lathe });
+  const things = all.done(mat, 'things'); for (const [f, far] of lit) { const M = maker(low); f(M); all.add(M.done(), { far, shade: false }); } all.done(warm, 'glow'); parts.things = things.lit.o;
   // ---- reeds: one drawing; they bow away from whoever walks through
   const blade = maker(); for (let i = 0; i < 6; i++) { const a = i * 2.4, r = .1 + i * .05, h = 1.1 + (i % 3) * .32; blade.put(new T.ConeGeometry(.045, h, 3, 1, true).translate(0, h / 2, 0), i % 2 ? 0x7fa05a : 0x97b567, sin(a) * r, 0, cos(a) * r, { rx: .12 * cos(a), rz: -.12 * sin(a) }); if (i % 3 === 0) blade.put(new T.CylinderGeometry(.06, .06, .3, 4, 1, true), 0x8a5a36, sin(a) * r * 1.5, h * .96, cos(a) * r * 1.5); }
   const onRoad = (x, z) => C.trails.some(t => t.pts.some((p, i) => { if (!i) return false; const a = t.pts[i - 1], dx = p[0] - a[0], dz = p[2] - a[2], k = max(0, min(1, ((x - a[0]) * dx + (z - a[2]) * dz) / (dx * dx + dz * dz || 1))); return hypot(a[0] + dx * k - x, a[2] + dz * k - z) < 2.1; })), spots = []; const WET = [[POOL.x, POOL.z, POOL.r], [POOL.x, POOL.z, POOL.r], ...LAKES, ...RIVER.slice(1, 9).map(q => [...q, 0])]; for (let i = 0; i < 4000 && spots.length < (low ? 300 : 520); i++) { const [cx, cz, big] = WET[i % WET.length], a = R() * TAU, r = big ? big - .6 + R() * 5 : 4 + R() * 1.6, x = cx + sin(a) * r, z = cz + cos(a) * r, y = g(x, z); if (y < -.75 || y > .1 || abs(z - BRIDGE.z) < 3.4 && abs(x - BRIDGE.x) < 13 || onRoad(x, z) || C.near(x, z).some(s => s.name === 'tree' && hypot(s.x - x, s.z - z) < 1)) continue; spots.push({ x, y: y - .1, z, s: .8 + R() * .7, a, k: 0, i: -1 }); }
@@ -127,7 +129,7 @@ export function build({ C, w }) {
     root, parts, reeds, sail, fly() { up = 0; birds.visible = true; },
     set hoist(k) { hoist = k; },
     update(dt, me) {
-      T0 += dt; let touched = false; all.update(me);
+      T0 += dt; let touched = false; all.update(me); land.update(dt, me);
       if (T0 > look0) { look0 = T0 + .3; ship ||= w.scene.getObjectByName('ship'); if (ship) { const d = hypot(max(-15 - me.x, 0, me.x - 7), max(55 - me.z, 0, me.z - 62)); ship.traverse(o => { if (o.name === 'line') o.visible = d < 6; else if (o.isMesh) { o.userData.shade ??= o.castShadow; o.castShadow = o.userData.shade && d < 18; } }); } } // the ink and the shadow of the ship: only where you can see them
       { const c = w.camera; eye.setFromProjectionMatrix(pv.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); let n = 0; for (const q of spots) { ball.center.set(q.x, q.y + .8, q.z); const on = hypot(q.x - me.x, q.z - me.z) < (low ? 27 : 42) && eye.intersectsSphere(ball), i = on ? n++ : -1; if (i !== q.i) { q.i = i; touched = true; if (on) set(0, q, q.k ? q.dir ?? q.a : q.a); } } reeds.count = n; reeds.visible = n > 0; }
       if (spots.some(q => abs(q.x - me.x) < 2 && abs(q.z - me.z) < 2) || bent.size) spots.forEach((q, i) => { const dx = q.x - me.x, dz = q.z - me.z, d = hypot(dx, dz), want = d < 1.7 && abs(me.y - q.y) < 1.6 ? 1 - d / 1.9 : 0; if (!want && q.k < .01) { if (bent.delete(i)) { q.k = 0; set(i, q, q.a); touched = true; } return; } bent.add(i); q.k += (want - q.k) * (1 - Math.exp(-(want ? 14 : 4) * dt)); if (want) q.dir = atan2(dx, dz); set(i, q, q.dir ?? q.a); touched = true; }); if (touched) reeds.instanceMatrix.needsUpdate = true;
@@ -135,6 +137,6 @@ export function build({ C, w }) {
       for (const q of mist) q.m.position.x = q.x + sin(T0 * .12 + q.s) * 3;
       if (up >= 0) { up += dt; for (let i = 0; i < 7; i++) { const a = i * .9 + 2, r = 1 + up * (3 + i % 3), x = GROVE.x + sin(i * 2.4) * 5 + sin(a) * r * .6, z = GROVE.z + cos(i * 2.4) * 4 - r, y = g(GROVE.x, GROVE.z) + 3.4 + up * (2.2 + (i % 4) * .4), f = sin(up * 17 + i) * .8; for (const s of [0, 1]) { o.position.set(x, y, z); o.rotation.set(0, a + (s ? PI : 0), s ? -f : f); o.scale.setScalar(1); o.updateMatrix(); birds.setMatrixAt(i * 2 + s, o.matrix); } } birds.instanceMatrix.needsUpdate = true; if (up > 7) { up = -1; birds.visible = false; } }
     },
-    dispose() { all.dispose(); root.removeFromParent(); root.traverse(q => { if (q.geometry && q.type !== 'Sprite') q.geometry.dispose(); }); tex.dispose(); fog.dispose(); },
+    dispose() { all.dispose(); land.dispose(); root.removeFromParent(); root.traverse(q => { if (q.geometry && q.type !== 'Sprite') q.geometry.dispose(); }); tex.dispose(); fog.dispose(); },
   };
 }

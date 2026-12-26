@@ -53,7 +53,7 @@ Every 15 to 20 s something small. Spots kept free for the building blocks of `do
 
 ## What stays where it was, and what moves
 Stays: harbour, start and jetty. Everything else moved as whole pieces (`MOVED`), with the same ids: giants, tower, spire, both princesses with their steps, animals, finds. Saves keep ids and steps, so nothing found or beaten is lost.
-Not solved: a save that stands on an old spot now inside a ridge or under a plateau (point 3 below).
+A save from the small land goes to the moved piece it stood on, otherwise to the ground above or the nearest safe place (`C.moved` and `settle` in `places/big.js`; tested for the whole old land).
 
 ## Asked of the world architect
 1. Turtle size 3 with its middle at z −108: far view, belly, map picture, shadow box.

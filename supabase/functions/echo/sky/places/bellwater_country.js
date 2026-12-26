@@ -1,0 +1,59 @@
+// WOLKENTUIN, Bellwater as a country: what stands in the regions, in numbers, and the part of it that you bump into or walk on.
+// echo/bellwater/country.js draws it from C.country, so you never walk through a wall you see. Nothing here stands on a road, a home, a find or a giant's ground.
+//   country(K, C, { at, near })   at(x, z): the ground, near(x, z): metres to the nearest road. After the homes and finds, before K.seal
+import { Math } from '../combat/rt_exact.js';
+import { LAKES, TEMPLE, UP } from './bellwater_land.js';
+const { PI, hypot, sin, cos, sqrt } = Math, TAU = PI * 2, none = { look: 'none' };
+const dice = s => () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+// houses: x, z, turned a quarter (1: its front looks east or west), half wide, half deep, front (+1 or -1)
+const HOUSES = [[-166, -178, 0, 3.2, 2.7, 1], [-148, -185, 0, 3.6, 2.8, 1], [-160, -194, 0, 3, 2.6, 1], [-141, -158, 0, 3.2, 2.6, -1], [-162, -152, 0, 3.4, 2.7, -1], [-180, -170, 1, 3, 2.7, 1], [-138, -188, 1, 3, 2.6, -1], [-128, -152, 0, 2.8, 2.5, -1]];
+const STILTS = [[-85.6, 7, 1, -1], [-142, -62, 1, 1], [-144.4, -23, 1, 1], [-183.5, -13, 1, 1]]; // houses over the water: x, z, turned, front
+// planks over the lakes, where the road goes through them
+const DECKS = [[[-94.4, 18], [-96, 8], [-92.5, -11.5]], [[-119, -61.7], [-131, -56], [-134.8, -42]], [[-133.9, -32], [-132, -16], [-137.6, -.5]], [[-162.5, -2.3], [-168, -6], [-174, -26], [-176.5, -32]], [[-97.7, -38], [-98, -40], [-108, -58], [-112.5, -59.5]]];
+const GATES = [[-64, -160.6, .42], [-61, -120, 2.4], [-33, -103, .1]]; // round gates in the orchard: x, z, turn of the road through it
+const WALLS = [[-24, 6, 9, 0], [-38, -18, 7, 1], [18, -34, 8, 0], [-12, -40, 10, 0], [36, 16, 6, 1], [84, -58, 7, 0], [92, 34, 6, 0]]; // low walls in the pastures: x, z, half long, turned
+const HERDS = [[-16, -8, 5], [-34, -44, 4], [28, -50, 4], [94, -48, 3]]; // woolly ones that graze: x, z, how many
+
+export function country(K, C, { at, near }) {
+  const R = dice(20261226), slopes = C.solids.filter(q => q.kind === 'ramp' || ['ledge', 'hanging', 'bridge'].includes(q.name)), things = [];
+  const wet = (x, z, r) => C.water.some(q => q.blobs.some(([a, b, e]) => hypot(q.x + a - x, q.z + b - z) < e + r));
+  const free = (x, z, r, road = 2.2) => near(x, z) > r + road && !wet(x, z, r) && C.homes.every(q => hypot(q.x - x, q.z - z) > r + q.r + 1.4) && C.finds.every(q => hypot(q.x - x, q.z - z) > r + 1.6) && C.guards.every(q => hypot(q.x - x, q.z - z) > r + (q.r || 12) + 1)
+    && C.checkpoints.every(q => hypot(q.x - x, q.z - z) > r + 4) && C.lanterns.every(q => hypot(q.x - x, q.z - z) > r + 1.2) && things.every(q => hypot(q[0] - x, q[1] - z) > r + q[2]) && slopes.every(q => hypot(Math.max(0, Math.abs(q.x - x) - q.hx), Math.max(0, Math.abs(q.z - z) - q.hz)) > r + 1)
+    && [0, 1, 2, 3, 4, 5].every(i => Math.abs(at(x + sin(i * 1.05) * (r + .8), z + cos(i * 1.05) * (r + .8)) - at(x, z)) < 1) && hypot(x + 128, z + 182) > r + 4 && hypot(x + 70, z + 118) > r + 13;
+  const keep = (x, z, r) => things.push([x, z, r]), post = (x, z, r, h, name) => K.cyl(x, at(x, z) + h, z, r, { ...none, h: h + .5, name });
+  // a few of a kind somewhere in a round: [x, z, size, turn]
+  const strew = (n, spots, r, road, f, tries = 14) => { const l = []; for (let i = 0; i < n * tries && l.length < n; i++) { const [a, b, e] = spots[i % spots.length], u = R() * TAU, k = sqrt(R()) * e, x = a + sin(u) * k, z = b + cos(u) * k; const s = R(), t = R() * TAU; if (!free(x, z, r, road)) continue; keep(x, z, r); l.push([x, z, s, t]); f?.(x, z, s, t); } return l; };
+  const tree = (name, lo, more) => (x, z, s, a) => { const k = lo + more * s; K.decor(name, x, at(x, z) - .05, z, a, k); post(x, z, .36 * k, 3, 'tree'); }, small = (name, lo, more) => (x, z, s, a) => { K.decor(name, x, at(x, z) - .04, z, a, lo + more * s); };
+  const O = C.country = { houses: [], stilts: [], decks: [], gates: [], walls: [], herds: HERDS, elders: [], blossoms: [], columns: [], stones: [], heather: [], hay: [], ferns: [], shrooms: [], shells: [] };
+
+  // ---- the village and the lakes
+  for (const [x, z, q, w, d, f] of HOUSES) { const [hx, hz] = q ? [d, w] : [w, d]; if (!free(x, z, Math.max(w, d) + .4, .4)) continue; keep(x, z, Math.max(w, d) + 1.2); K.box(x, at(x, z) + 3.5, z, hx, hz, { ...none, h: 4.2, wall: true, name: 'house' }); O.houses.push({ x, y: at(x, z), z, q, w, d, f }); }
+  { const x = -156, z = -176; if (free(x, z, 1.3, .6)) { keep(x, z, 2); post(x, z, 1.05, .9, 'well'); O.well = [x, at(x, z), z]; } }
+  for (const [x, z, q, f] of STILTS) { K.box(x, 1.3, z, 3.1, 3.1, { ...none, h: .3, name: 'deck' }); K.box(x, 4.4, z, 2.1, 2.1, { ...none, h: 3.1, wall: true, name: 'house' }); O.stilts.push({ x, y: 1.3, z, q, f }); keep(x, z, 3.6); }
+  for (const l of DECKS) { for (let i = 1; i < l.length; i++) { const [a, b] = l[i - 1], [c, e] = l[i], n = hypot(c - a, e - b), dx = c - a, dz = e - b, s = K.ramp((a + c) / 2, (b + e) / 2, Math.abs(dx) / 2 + Math.abs(dz / n) * 1.5, Math.abs(dz) / 2 + Math.abs(dx / n) * 1.5, .16, .16, { ...none, h: .3, name: 'planks' }); s.lhx = 1.5; s.lhz = n / 2; s.ux = dx / n; s.uz = dz / n; O.decks.push(s); if (i > 1) K.cyl(a, .16, b, 1.7, { ...none, h: .3, name: 'planks' }); } O.joints = (O.joints || []).concat(l.slice(1, -1)); }
+
+  // ---- the drowned temple: a court with a ring of columns, some of them broken, and a roof that still stands out of the water
+  for (let i = 0; i < 12; i++) { const a = i / 12 * TAU + .13, x = TEMPLE.x + sin(a) * 17.6, z = TEMPLE.z + cos(a) * 17.6, h = [4.6, 4.6, 1.7, 4.6, 3, 4.6][i % 6]; if (!free(x, z, .6, 1.2)) continue; keep(x, z, 1.4); post(x, z, .55, h, 'column'); O.columns.push([x, at(x, z), z, h]); }
+  K.box(TEMPLE.x, UP + .5, TEMPLE.z, 2.5, 2.5, { ...none, h: 4.4, name: 'temple' });
+
+  // ---- the orchards
+  for (const [x, z, a] of GATES) { const c = cos(a), s = sin(a); for (const e of [-1, 1]) { const u = x + c * 2.9 * e, v = z - s * 2.9 * e; K.cyl(u, at(u, v) + 3.4, v, .45, { ...none, h: 3.9, name: 'post' }); } O.gates.push([x, at(x, z), z, a]); keep(x, z, 4); }
+  O.blossoms = strew(34, [[-40, -150, 26], [-62, -90, 14], [-22, -146, 22], [22, -146, 22], [-46, -104, 16], [24, -92, 14]], 1.6, 1.6, tree('tree_blossom', 1, .45));
+  for (const [x, z, l, q] of WALLS) { if (!free(x, z, 1.2, .8) || near(x + (q ? 0 : l), z + (q ? l : 0)) < 3 || near(x - (q ? 0 : l), z - (q ? l : 0)) < 3) continue; K.box(x, at(x, z) + .75, z, q ? .35 : l, q ? l : .35, { ...none, h: 1.4, name: 'wall' }); O.walls.push([x, z, l, q]); keep(x, z, 3); }
+
+  // ---- the old wood: trees as thick as a house, and what grows between them
+  O.elders = strew(20, [[104, -146, 20], [128, -106, 13], [146, -146, 16], [172, -142, 14], [82, -84, 13], [168, -80, 10], [96, -120, 14], [196, -92, 9]], 2.6, 2, (x, z, s, a) => { K.decor('tree_elder', x, at(x, z) - .1, z, a, 3.3 + s * .7); post(x, z, 1.35 + .4 * s, 9, 'elder'); }, 30);
+  O.ferns = strew(60, [[104, -140, 24], [130, -104, 16], [160, -140, 26], [168, -84, 14], [84, -92, 16]], .5, .4); O.shrooms = strew(26, [[106, -138, 24], [130, -110, 16], [156, -144, 22], [166, -86, 14]], .4, .5);
+  strew(8, [[110, -156, 12], [92, -152, 10], [130, -194, 7]], 1, 1.4, tree('bamboo', 1.1, .5)); strew(14, [[120, -168, 14], [120, -100, 20]], .8, 1, small('bush', .8, .6));
+
+  // ---- the moor
+  for (let i = 0; i < 9; i++) { const a = i / 9 * TAU, x = -20 + sin(a) * 8.4, z = -225 + cos(a) * 8.4, h = 2.4 + (i * 5 % 4) * .7; if (!free(x, z, .9, 1.4)) continue; keep(x, z, 1.4); post(x, z, .75, h, 'stone'); O.stones.push([x, at(x, z), z, h, a]); }
+  O.heather = strew(70, [[-50, -222, 26], [-22, -224, 20], [-108, -204, 13], [-2, -226, 10]], .7, .3, small('heath', .55, .4)); strew(9, [[-52, -218, 28], [-104, -202, 12], [-20, -224, 20]], 1.2, 1.4, (x, z, s, a) => { K.decor(['rock_a', 'rock_b', 'rock_c'][Math.floor(s * 2.99)], x, at(x, z) - .1, z, a, 1 + s * .6); post(x, z, .9, .9, 'rock'); });
+
+  // ---- pastures, lakes and bay: trees in groups, hay, bushes, flowers
+  O.hay = strew(9, [[-20, -14, 26], [22, -46, 20], [86, -56, 14], [-50, -48, 14]], 1.1, 1.4, (x, z) => post(x, z, .95, 1.3, 'hay'));
+  strew(16, [[-30, 10, 34], [30, -30, 34], [-46, -40, 22], [90, 0, 22]], 1.5, 2, tree('tree_round', 1, .5)); strew(10, [[-154, -54, 24], [-106, -14, 26], [-190, -30, 14], [-158, 8, 14]], 1.5, 2, tree('tree_round', .9, .4)); strew(10, [[-184, -112, 22], [-150, -190, 22], [-152, -112, 20], [-196, -140, 14]], 1.4, 1.6, tree('tree_gold', .9, .4)); strew(10, [[176, -36, 16], [130, -40, 18], [130, 16, 14], [156, -56, 14]], 1.5, 2, tree('tree_maple', 1, .4));
+  strew(12, [[150, -20, 40], [70, 10, 26]], .8, 1.2, small('bush', .8, .6)); strew(20, [[-20, -10, 40], [-30, -130, 40], [150, -30, 40], [-150, -30, 40]], .6, .6, small('flowers', .9, .5));
+  O.shells = strew(9, [[176, -30, 14], [168, -12, 10]], .6, 1); O.lakes = LAKES;
+  return O;
+}

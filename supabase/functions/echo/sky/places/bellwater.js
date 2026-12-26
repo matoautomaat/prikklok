@@ -10,9 +10,10 @@ import { MID, TOPR, TOPY, TEXTS as SPIRE, raise, spire } from './bellspire.js'; 
 import { GIANT } from '../echo/rules/giants.js';
 import * as L from './bellwater_land.js'; // the plan in numbers: how the land lies
 import { MOVED, UP, go } from './bellwater_land.js';
+import { country } from './bellwater_country.js'; // what stands in the regions
 
 const { PI, hypot, atan2, sqrt } = Math, { GORGE } = L;
-export const WORLD = 1, PACK = false, PIECES = {}; // no pack of its own: echo/bellwater/build.js makes its few shapes, the trees are the ones everybody has
+export const WORLD = 2, PACK = false, PIECES = {}; // no pack of its own: echo/bellwater/build.js makes its few shapes, the trees are the ones everybody has
 export const SHELF = L.EYRIE, BELLS = L.MOOR; // how high the shelf lies, and the ground of the stag
 // Everything of the first, small Bellwater stands where it stood in its own piece; the pieces lie further apart now (MOVED in bellwater_land.js)
 const to = (k, x, z, ...rest) => [...go(k, x, z), ...rest], X = (k, x) => go(k, x, 0)[0], Z = (k, z) => go(k, 0, z)[1];
@@ -50,11 +51,13 @@ export function makeCourse({ level = 2 } = {}) {
   const K = createKit({ seed: 41 + (.5 - level) / 7919, level }), { C } = K, none = { look: 'none' };
   Object.assign(C, { seed: WORLD, open: true, live: ['./echo/bellwater.js', 'createBellwater'], texts: TEXTS, homes: [], finds: [], stones: [], perches: [], spots: [], wonders: [], trails: [], guards: [], cats: [], treasures: [] });
   // ---- the ground: the low country with its river and lakes, the high country on top of it, and what stands on that
-  const g = K.land({ ...L.MIDDLE, y: 0, blobs: lawn(L.SIZE), h: 7, ragged: .5, hills: [[POOL.x, POOL.z, POOL.r + 3.4, -.95], ...BED.map(hollow), ...L.LAKES.map(([x, z, r]) => [x, z, r + 4, -.9]), [-27, 44, 9, 1.1], [30, -8, 12, .9], [-34, -34, 16, 1.6], [26, 4, 14, 1.2], [84, -52, 9, .8], [-20, -2, 15, 1.1]].map(([x, z, r, h]) => [x - L.MIDDLE.x, z - L.MIDDLE.z, r, h]) }); g.area = 'bw_wharf';
+  const g = K.land({ ...L.MIDDLE, y: 0, blobs: lawn(L.SIZE), h: 7, ragged: .5, hills: [[POOL.x, POOL.z, POOL.r + 3.4, -.95], ...BED.map(hollow), ...L.LAKES.map(([x, z, r]) => [x, z, r + 4, -.9]), [-27, 44, 9, 1.1], [30, -8, 12, .9], [-34, -34, 16, 1.6], [26, 4, 14, 1.2], [84, -52, 9, .8], [-20, -2, 15, 1.1]].map(([x, z, r, h]) => [x - L.MIDDLE.x, z - L.MIDDLE.z, r, h]) }); g.area = 'bw_wharf'; g.vast = true; // near and far form for each piece of 24 m (nature.js)
   const lands = [g], plateau = (name, y, h, blobs, hills = [], o = {}) => { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const [x, z, r] of blobs) { x0 = Math.min(x0, x - r); x1 = Math.max(x1, x + r); z0 = Math.min(z0, z - r); z1 = Math.max(z1, z + r); } const x = (x0 + x1) / 2, z = (z0 + z1) / 2, s = K.land({ x, z, y, h, ragged: .3, blobs: blobs.map(([a, b, r]) => [a - x, b - z, r]), hills: hills.map(([a, b, r, v]) => [a - x, b - z, r, v]), ...o }); s.part = name; lands.push(s); return s; };
   const { TEMPLE } = L; for (const [name, [y, h, blobs]] of Object.entries(L.HIGHLAND)) plateau(name, y, h, blobs, name === 'upper' ? [...BED2.map(hollow), [TEMPLE.x, TEMPLE.z, TEMPLE.r + 3, -TEMPLE.deep], [30, -140, 14, 1.2], [-20, -152, 14, 1.4], [166, -140, 12, 1]] : []);
   for (const [name, [foot, ...pts]] of Object.entries(L.RIDGES)) { const blobs = []; for (let i = 0; i < pts.length; i++) { blobs.push([...pts[i], 7.4 + (i % 2)]); if (i + 1 < pts.length) { const [a, b] = pts[i], [c, d] = pts[i + 1], n = Math.ceil(hypot(c - a, d - b) / 8); for (let k = 1; k < n; k++) blobs.push([a + (c - a) * k / n, b + (d - b) * k / n, 7 + (k % 2) * .8]); } } plateau(name, foot + L.RIDGE, L.RIDGE + 3, blobs).ridge = true; }
-  { const part = k => lands.find(s => s.part === k); part('eyrie').area = 'bw_shelf'; part('moor').area = 'bw_bells'; }
+  // old saves go along with the piece they stood on (settle in big.js); the wharf is a piece that stays
+  C.edition = 2; C.moved = [{ key: 'wharf', from: [0, 40], r: 26, to: [0, 40] }, ...Object.entries(MOVED).map(([key, [from, r, to]]) => ({ key, from, r, to }))]; C.big = { key: 'bellwater', size: L.SIZE, passes: [], mains: L.PLACES.filter(q => q[3] !== 'main').map(([name, x, z]) => ({ key: name[0], x, z })) };
+  { const part = k => lands.find(s => s.part === k); part('upper').vast = true; part('eyrie').area = 'bw_shelf'; part('moor').area = 'bw_bells'; }
   const at = (x, z) => { let y = -1e9; for (const s of lands) if (s.sd(x, z) < 0) { const v = s.top(x, z); if (v > y) y = v; } return y > -1e8 ? y : g.top(x, z); };
   C.lands = lands; C.ground = (x, z) => (hypot(x - MID.x, z - MID.z) < TOPR ? TOPY : at(x, z)); // SPIRE: its terrace
   K.water(POOL.x, POOL.y, POOL.z, [[0, 0, POOL.r], [-4, 3, 5], [4.5, -2.5, 5]]);
@@ -97,8 +100,8 @@ export function makeCourse({ level = 2 } = {}) {
   // ---- where you begin, and where you stand again after a fall
   C.start = { x: 0, y: 0, z: 40, yaw: PI }; C.jetty = { x: 0, y: 0, z: 50, yaw: 0 }; harbour(C, 'bellwater'); turtle(C, { ...L.MIDDLE, y: 0, size: L.SIZE, yaw: 0 });
   for (const [x, z] of [[0, 40], ...L.LEGS.filter(l => l.id !== 'bay' && l.id !== 'bells').map(l => l.pts.at(-1)), [54.5, -223.5], [STAND.x, STAND.z]]) K.checkpoint({ x, y: x === L.HANGING.x ? GORGE : at(x, z), z, hx: 3, hz: 3 });
-  const AREA = [['bw_wharf', 0, 30, 'meadow'], ['bw_marsh', -134, -34, 'falls'], ['bw_village', -154, -166, 'meadow'], ['bw_orchard', -20, -112, 'meadow'], ['bw_grove', 166, -112, 'grove'], ['bw_gorge', 120, -158, 'falls'], ['bw_bridge', 122, -174, 'falls'], ['bw_shelf', 50, -228, 'falls'], ['bw_bells', STAG.x, STAG.z, 'meadow'], ['bw_spire', MID.x, MID.z - 20, 'crags']];
-  C.areas = AREA.map(([key, x, z, mood]) => ({ key, x, y: key === 'bw_bridge' ? GORGE : key === 'bw_spire' ? 4 : at(x, z), z, r: 24, mood, name: 'area_' + key }));
+  const AREA = [['bw_wharf', 0, 30, 'meadow'], ['bw_marsh', -134, -34, 'mist'], ['bw_village', -154, -166, 'golden'], ['bw_orchard', -20, -112, 'morning'], ['bw_grove', 166, -112, 'dusk'], ['bw_gorge', 120, -158, 'mist'], ['bw_bridge', 122, -174, 'windy'], ['bw_shelf', 50, -228, 'windy'], ['bw_bells', STAG.x, STAG.z, 'mist'], ['bw_spire', MID.x, MID.z - 20, 'windy']];
+  C.big.regions = C.areas = AREA.map(([key, x, z, mood]) => ({ key, x, y: key === 'bw_bridge' ? GORGE : key === 'bw_spire' ? 4 : at(x, z), z, r: 24, mood, name: 'area_' + key }));
   // a region is broader than one round spot: more middles for the same name
   const wide = C.areas.concat([['bw_wharf', -40, 0], ['bw_wharf', 30, -30], ['bw_wharf', 84, -20], ['bw_marsh', -96, -30], ['bw_marsh', -180, -40], ['bw_village', -180, -128], ['bw_village', -140, -128], ['bw_orchard', -60, -140], ['bw_orchard', 28, -112], ['bw_grove', 100, -110], ['bw_grove', 130, -100], ['bw_grove', 190, -140], ['bw_shelf', 82, -188], ['bw_bells', -20, -226], ['bw_spire', 180, -40], ['bw_spire', 130, -10], ['bw_spire', 140, -56]].map(([key, x, z]) => ({ ...C.areas.find(a => a.key === key), x, z })));
   C.areaAt = (x, z) => { let b = C.areas[0], d = 1e9; for (const a of wide) { const e = hypot(a.x - x, a.z - z); if (e < d) { d = e; b = a; } } return C.areas.find(a => a.key === b.key); };
@@ -120,6 +123,7 @@ export function makeCourse({ level = 2 } = {}) {
   { const { x, z } = TOAD, sx = x - 3, sz = z + 8.6; C.guards.push({ id: 'croaker', giant: true, x, y: at(x, z), z, yaw: 0, stand: { x: sx, y: at(sx, sz), z: sz, yaw: atan2(x - sx, z - sz) }, r: 15, name: ['Pearl Croaker', '珠蟾'], team: [['croaker', GIANT.croaker.level]], notice: 8, begins: 5.2 }); }
   // ---- Maple Plough, north of the road through the grove: who keeps to the road is left alone, and past the grove goes the outer road
   { const { x, z } = BOAR, sx = x - 4.6, sz = z + 6.6; C.guards.push({ id: 'plough', giant: true, x, y: at(x, z), z, yaw: 0, stand: { x: sx, y: at(sx, sz), z: sz, yaw: atan2(x - sx, z - sz) }, r: 15, name: ['Maple Plough', '枫犁'], team: [['plough', GIANT.plough.level]], notice: 7, begins: 4 }); }
+  country(K, C, { at, near });
   K.seal({ finish: { x: 0, y: 1e9, z: -500 }, sea: () => -45, wide: 320, zones: [{ key: 'bellwater', z1: 200, z0: -340 }] });
   return C;
 }

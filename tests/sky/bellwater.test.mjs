@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { LEGS } from '../../web/sky/places/bellwater_land.js';
 import { makeCourse, ROAD, BAY, OUTER, ROOFS, ROOF, RAIL, TOP, TOWER, HOIST, LIFT, SHELF, BELLS, STAG, TEXTS } from '../../web/sky/places/bellwater.js';
+import { safe, settle } from '../../web/sky/places/big.js';
 import { newRunner, createRace, DT, floorAt } from '../../web/sky/sim.js';
 const C = makeCourse(), far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const world = o => { const p = newRunner('me'), W = createRace({ seed: 1, level: 1, runners: [p], countdown: 0, course: C }); W.online = true; Object.assign(p, o); return { p, step: q => { W.step({ me: q }); const e = W.ev.slice(); W.ev.length = 0; return e; } }; };
@@ -37,4 +38,9 @@ test('homes, finds and the ground of the stag lie on solid ground; every text is
   assert.ok(C.homes.length >= 12, 'more to meet (the owner, 25-12)');
   for (let a = 0; a < 6.28; a += .3) for (const r of [3, 8, 14]) assert.ok(Math.abs(C.ground(STAG.x + Math.sin(a) * r, STAG.z + Math.cos(a) * r) - BELLS) < .3, `${a} ${r}`);
   for (const [k, v] of Object.entries(TEXTS)) assert.ok(v.length === 2 && /[一-鿿]/.test(v[1]), k); assert.ok(SHELF > BELLS);
+});
+test('who was saved in the small Bellwater stands on safe ground, with the piece it was on; who was saved at the wharf is still there', () => {
+  let lost = 0; for (let x = -70; x <= 70; x += 7) for (let z = -50; z <= 50; z += 7) for (const y of [0, 6, 11]) { const q = settle(C, { x, y, z, yaw: 1 }); assert.equal(safe(C, q.x, q.z, q.y), q.y, `${x} ${y} ${z}`); if (q.x === C.start.x && q.z === C.start.z && far([x, z], [0, 40]) > 8) lost++; } assert.ok(lost <= 4, lost + ' had to go to the start');
+  for (const m of C.moved) { const q = settle(C, { x: m.from[0], y: 0, z: m.from[1] }); assert.ok(far([q.x, q.z], m.to) < 32, `${m.key}: ${[q.x, q.y, q.z]}`); }
+  for (const [x, z] of [...ROAD, ...BAY]) { const y = C.ground(x, z), q = settle(C, { x, y, z, yaw: 2, edition: 2 }); assert.ok(far([q.x, q.z], [x, z]) < 6, `saved on the road at ${x} ${z}`); }
 });
