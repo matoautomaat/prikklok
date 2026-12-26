@@ -182,7 +182,7 @@ export const GIANT_KINDS = [...GIANTS, ...WILD_GIANTS].map(g => ({ id: g.id, fam
 // id, name, family, how the stand-in moves, height in metres, half its width
 const demon = (id, en, zh, family, rig, tall, r) => ({ id, family, role: 'attacker', rarity: 'mythic', rig, ability: null, grows: { level: 99, shards: 999 }, times: {}, weather: {}, homes: {}, demon: true, tall, stages: [0, 1].map(() => ({ name: [en, zh], base: { health: 100, power: 100, defense: 60, speed: 60 }, size: tall / 1.21, r })) });
 export const DEMON_KINDS = [
-  demon('wickimp', 'Tallow Imp', '烛油小鬼', 'ember', 'hopper', 1.05, .3), demon('wickblister', 'Blister Wick', '胀烛鬼', 'ember', 'hopper', 1.4, .45), demon('wickcantor', 'Hollow Cantor', '空面咏者', 'dusk', 'float', 1.8, .36),
+  demon('wickimp', 'Tallow Imp', '烛油小鬼', 'ember', 'hopper', 1.25, .3), demon('wickblister', 'Blister Wick', '胀烛鬼', 'ember', 'hopper', 1.4, .45), demon('wickcantor', 'Hollow Cantor', '空面咏者', 'dusk', 'float', 1.8, .36),
   demon('wickslag', 'Slaghorn', '熔渣角魔', 'stone', 'hopper', 1.9, .55), demon('wicktoller', 'Bronze Toller', '铜钟巨汉', 'stone', 'hopper', 2.9, .8), demon('wicklamp', 'Gravelamp', '提灯唤骨者', 'dusk', 'float', 2.3, .42),
   demon('wickpurse', 'Purse Gremlin', '吞金小鬼', 'ember', 'hopper', 1.2, .34), demon('wickwarden', 'Bell Warden', '钟盾卫', 'stone', 'hopper', 1.9, .55), demon('wicktwin', 'Twincast', '双生蜡魔', 'ember', 'hopper', 2, .45),
   demon('wickkite', 'Ash Kite', '灰翼魔', 'storm', 'flyer', 1.5, .45), demon('knell', 'Old Knell', '裂钟老魔', 'stone', 'hopper', 4.6, 1.4), demon('ozmarel', 'Ozmarel, the Wax Magistrate', '蜡冠判官', 'ember', 'hopper', 5.2, 1.4),
