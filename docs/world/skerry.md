@@ -32,7 +32,7 @@ From there you see everything, and you glide or slide down to wherever you like.
 | **Rime Flats** | a frozen sea floor with ice sheets that stand up | white wind, ice that sings | snow gets thin, dark stone shows through | 32 to 34 (Sleet Crane) |
 | **Basalt Field** | columns as high as houses, a wood of stone | grey, hollow echo | footprints as big as a boat; no bird sings any more | 29 to 31 |
 | **Sleeping Shore** | Skerrok between his rocks | low, the ground breathes | you feel each breath from 90 m, long before you see him | Skerrok 28 or as the giants' list says |
-| **Gull Cliffs** | 10 m up along the edge; below, sea caves and a path the tide opens and shuts | bright, hundreds of gulls, surf | the way climbs out of the rocks into the light | 28 to 30 |
+| **Gull Cliffs** | 10 m up along the edge; below, a shore with a wreck and one singing cave (planned, NOT built yet: more sea caves, and a path the tide opens and shuts) | bright, hundreds of gulls, surf | the way climbs out of the rocks into the light | 28 to 30 |
 | **Tide-pool Maze** | stepping stones between dozens of pools; in its heart the princess of the sea | glitter, dripping | the way comes down with a view over all pools | 26 to 28 |
 | **Lamp Hill** | heather, standing stones, and the lighthouse you see from everywhere | purple, wind; at night the beam goes round | | 25 to 27 |
 
@@ -50,3 +50,7 @@ Red dots on the map are the 27 places kept free for things to discover (`SPOTS` 
 
 ## Limits
 On the weakest phones the goal is 90 drawings and 130 000 triangles, never above 120 and 220 000. Two regions are never both near, that is what the distance is for.
+
+## Pictures
+
+Twelve spots, tier low: [noon](skerry-noon.webp) (taken before the dunes were made less steep), [evening](skerry-evening.webp), [night](skerry-night.webp) (dunes and lighthouse beam since made softer), and [things to discover](skerry-find.webp).
