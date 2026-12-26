@@ -2,6 +2,7 @@
 // echo/bellwater/country.js draws it from C.country, so you never walk through a wall you see. Nothing here stands on a road, a home, a find or a giant's ground.
 //   country(K, C, { at, near })   at(x, z): the ground, near(x, z): metres to the nearest road. After the homes and finds, before K.seal
 import { Math } from '../combat/rt_exact.js';
+import { ROOM, lay } from './discover.js';
 import { LAKES, TEMPLE, UP } from './bellwater_land.js';
 const { PI, hypot, sin, cos, sqrt } = Math, TAU = PI * 2, none = { look: 'none' };
 const dice = s => () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
@@ -14,6 +15,9 @@ const GATES = [[-64, -160.6, .42], [-61, -120, 2.4], [-33, -103, .1]]; // round 
 const WALLS = [[-24, 6, 9, 0], [-38, -18, 7, 1], [18, -34, 8, 0], [-12, -40, 10, 0], [36, 16, 6, 1], [84, -58, 7, 0], [92, 34, 6, 0]]; // low walls in the pastures: x, z, half long, turned
 const HERDS = [[-16, -8, 5], [-34, -44, 4], [28, -50, 4], [94, -48, 3]]; // woolly ones that graze: x, z, how many
 
+// things to discover, off the road and in sight of it (docs/echo-isles/DISCOVER.md): kind, x, z, hue, level, and the front's turn when it does not look at the road
+export const FOUND = [['bench', -60, -236, 'basalt', 22, PI], ['nest', -136, 14, 'moss', 8], ['flock', 44, 8, 'moss', 6], ['cave', 160, -156, 'moss', 14], ['wreck', 166, -24, 'sand', 10], ['harp', -28, -232, 'basalt', 23], ['ruin', 36, -114, 'moss', 12], ['spring', 138, -206, 'basalt', 16], ['tree', -204, -144, 'moss', 13]];
+
 export function country(K, C, { at, near }) {
   const R = dice(20261226), slopes = C.solids.filter(q => q.kind === 'ramp' || ['ledge', 'hanging', 'bridge'].includes(q.name)), things = [];
   const wet = (x, z, r) => C.water.some(q => q.blobs.some(([a, b, e]) => hypot(q.x + a - x, q.z + b - z) < e + r));
@@ -25,6 +29,9 @@ export function country(K, C, { at, near }) {
   const strew = (n, spots, r, road, f, tries = 14) => { const l = []; for (let i = 0; i < n * tries && l.length < n; i++) { const [a, b, e] = spots[i % spots.length], u = R() * TAU, k = sqrt(R()) * e, x = a + sin(u) * k, z = b + cos(u) * k; const s = R(), t = R() * TAU; if (!free(x, z, r, road)) continue; keep(x, z, r); l.push([x, z, s, t]); f?.(x, z, s, t); } return l; };
   const tree = (name, lo, more) => (x, z, s, a) => { const k = lo + more * s; K.decor(name, x, at(x, z) - .05, z, a, k); post(x, z, .36 * k, 3, 'tree'); }, small = (name, lo, more) => (x, z, s, a) => { K.decor(name, x, at(x, z) - .04, z, a, lo + more * s); };
   const O = C.country = { houses: [], stilts: [], decks: [], gates: [], walls: [], herds: HERDS, elders: [], blossoms: [], columns: [], stones: [], heather: [], hay: [], ferns: [], shrooms: [], shells: [] };
+
+  const front = (x, z) => { let best = 1e9, yaw = 0; for (let i = 0; i < 32; i++) { const a = i / 32 * TAU, d = near(x + sin(a) * 6, z + cos(a) * 6); if (d < best) { best = d; yaw = a; } } return yaw; };
+  for (const [kind, x, z, hue, level, yaw = front(x, z)] of FOUND) { lay(K, C, kind, { id: 'bw_' + kind, x, z, yaw, hue, level }); keep(x, z, ROOM[kind] + 1); if (kind === 'nest') for (const d of [5, 9, 13]) keep(x + sin(yaw) * d, z + cos(yaw) * d, 2); }
 
   // ---- the village and the lakes
   for (const [x, z, q, w, d, f] of HOUSES) { const [hx, hz] = q ? [d, w] : [w, d]; if (!free(x, z, Math.max(w, d) + .4, .4)) continue; keep(x, z, Math.max(w, d) + 1.2); K.box(x, at(x, z) + 3.5, z, hx, hz, { ...none, h: 4.2, wall: true, name: 'house' }); O.houses.push({ x, y: at(x, z), z, q, w, d, f }); }

@@ -196,6 +196,11 @@ export const LANDS = {
     { id: 'bw_f11', area: 'camp', kind: 'shard', x: 186.17, y: 28.07, z: 31.03 },
     { id: 'bw_f12', area: 'camp', kind: 'crystal', x: 190, y: 21.84, z: 16.5 },
     { id: 'bw_f13', area: 'camp', kind: 'crystal', x: 201.48, y: 15.05, z: 7.02 },
+  ], DISCOVER: [
+    { id: 'bw_cave', kind: 'cave', level: 14 },
+    { id: 'bw_wreck', kind: 'wreck', level: 10 },
+    { id: 'bw_ruin', kind: 'ruin', level: 12 },
+    { id: 'bw_tree', kind: 'tree', level: 13 },
   ] },
   skerry: { HOMES: [
     { id: 'sk_dune', area: 'meadow', x: -34, y: 0, z: 28, r: 2.6, slots: 2, kind: 'grass', busy: 1 },
