@@ -13,8 +13,10 @@ export const GROWTH = `
   transformed = mix( aAnchor, transformed, aBirth.z > .5 ? gu : gs );
   { vec2 o = position.xz - vec2( 0., -1.5 ); transformed.xz += o / max( .3, length( o ) ) * aFx.z * uOpen * 1.5 * gs; transformed.y -= aFx.z * uOpen * .35 * gs; } // the petals of the great lamp
   if ( uMelt > 0. ) { // from the top down: what is above the line runs down over what is still there, and at the end all of it goes into the ground
-    float top = mix( 66., -1., uMelt ), over = max( 0., transformed.y - top ), soft_ = smoothstep( -7., 1., transformed.y - top );
-    transformed.y = max( -.4, transformed.y - over - soft_ * ( .5 + .5 * sin( position.x * 2.3 + position.z * 1.7 ) ) * 1.1 ); transformed.xz += normalize( position.xz + .01 ) * soft_ * .35 * sin( position.y * 2.1 + position.x ); vWet = soft_; }
+    float top = 64. - 65.5 * ( 1. - pow( 1. - uMelt, 1.35 ) ), over = max( 0., transformed.y - top ), soft_ = smoothstep( -6., .5, transformed.y - top ), low = clamp( ( top + 1. ) / 9., 0., 1. ); // the thin top goes fast, the wide foot slowly
+    float run = .5 + .5 * sin( position.x * .55 + 1.3 * sin( position.z * .4 ) ) * cos( position.z * .47 ); // tongues of water, wide and round
+    transformed.y = max( -.4, transformed.y - over * ( 1. - .10 * low ) - soft_ * ( .25 + run * 1.5 ) * low ); vec2 mid = abs( position.x ) > 11.2 && position.z > 2. && position.z < 10. ? vec2( sign( position.x ) * 13.5, 6. ) : vec2( 0., -2. );
+    transformed.xz = mix( transformed.xz, mid, clamp( over / 26., 0., .55 ) ); vWet = soft_; }
   else vWet = 0.;
   vEdge = smoothstep( .02, .15, gk ) * ( 1. - smoothstep( 0., .6, uT - aBirth.x - aBirth.y * .7 ) ); vFx = aFx; vY = position.y; vQ = uv;`;
 
@@ -63,4 +65,5 @@ export function createIce(look, o = {}) {
 const FAR = `
   if ( uShow < .995 && fract( 52.98 * fract( dot( floor( gl_FragCoord.xy ), vec2( .0671, .00584 ) ) ) ) > uShow ) discard;
   { float f = smoothstep( .6, .9, vFx.x ) * smoothstep( 0., 2.5, uLit - vY ); outgoingLight = mix( outgoingLight, vec3( 1.15, .66, .26 ), f * .55 ); }`;
+export const meltTop = k => 64 - 65.5 * (1 - (1 - k) ** 1.35); // how high it still stands: the same as in GROWTH
 export const MARKS = ['br = 0.0;', 'vec3 outgoingLight = skFog( col, skW );'];
