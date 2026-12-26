@@ -27,4 +27,6 @@ export function glyph(k, color, decoration = 0) {
   const [ink, line] = art[k] || art[({ offhand:'shield', dual:'blade', helmet:'helm', cloak:'wind', necklace:'ring', chest:'shield', gauntlets:'fire', boots:'wind', artifact:'gravity', gloves:'fire' })[k]] || art.blade;
   return `<svg class="rt-art" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="#fff9db" stroke-linecap="round" stroke-linejoin="round"><path fill="${color || hues[k] || '#f4c56f'}" stroke-width="1.15" d="${ink}"/><path stroke-width="2.4" d="${line}"/>${decoration ? '<path stroke-width="2.5" d="' + ['M5 11 9 6','M5 11 9 6M4 17 14 5','M8 4V12M4 8H12','M8 4 12 8 8 12 4 8Z'][decoration % 4] + '"/>' : ''}</svg>`;
 }
-export const skillArt = s => glyph(SPELL_ART[s.id] ? 'spell' + s.id : s.element, hues[s.element]);
+// The colour a spell shows: that of its element, only the river of light is blue.
+export const toneOf = s => s.id === 53 ? 'water' : s.element;
+export const skillArt = s => glyph(SPELL_ART[s.id] ? 'spell' + s.id : s.element, hues[toneOf(s)]);

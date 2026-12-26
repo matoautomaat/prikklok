@@ -1,6 +1,6 @@
 // Red or yellow: does this animal attack first? Nothing here is saved or sent: the phone works it out again every time from who the
 // animal is, where it lives and how far you are. The first line that fits decides. Everything is yellow round the place where
-// somebody new begins, for somebody who has hardly fought, and for whoever is far stronger than the animal.
+// somebody new begins, for somebody who has hardly fought, and for whoever is far stronger than the animal (not the bold ones).
 //   moodOf(wild, home, hero, start) -> 'red' | 'yellow'     hero: { level, wins }
 //   groupOf(level, area, land) -> how many real neighbours may fight at once (jobs() of the fight says what each of them does)
 //   shareOf(n) -> what each of n beaten animals is worth in experience
@@ -10,7 +10,7 @@ export function moodOf(wild, home, hero, start) {
   if (!wild || !home) return 'yellow';
   if (start && (home.x - start.x) * (home.x - start.x) + (home.z - start.z) * (home.z - start.z) < PEACE * PEACE) return 'yellow';
   if (!(hero?.level >= NEW.level) || !(hero.wins >= NEW.wins)) return 'yellow';
-  if (hero.level - wild.level >= ABOVE) return 'yellow';
+  if (hero.level - wild.level >= ABOVE && !home.fierce && !wild.elder && wild.temper !== 'brave') return 'yellow'; // the bold ones come at anybody, however strong: a strong player also has somebody to fight
   if (home.fierce) return 'red'; // a home where somebody bad-tempered lives, whoever it is (places/peak.js)
   if (home.fierce === false) return 'yellow'; // and one where everybody leaves you alone
   const t = wild.temper;

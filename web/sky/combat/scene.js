@@ -25,15 +25,15 @@ export function createScene({ root, zh = false, memory = null, camera, free = ()
   root.addEventListener('pointerdown', press, true); win?.addEventListener('keydown', press, true);
   return {
     get on() { return !!now; }, get part() { return now ? smooth(now.t / (now.long * .72)) : 0; }, skip, end,
-    begin(id) {
-      const s = SKILLS[id]; if (!s || !camera) return; const k = known(id); now = { id, t: 0, long: k ? AGAIN : LONG, known: k };
-      box.dataset.element = s.element; box.firstChild.innerHTML = skillArt(s); box.lastChild.textContent = zh ? s.zh : s.name; aside = giant() ? [] : bodies().filter(o => o?.visible); side = giant() ? 1.45 : 0; for (const o of aside) o.visible = false; root.classList.add('rt-casting'); box.classList.add('on');
+    begin(id, beside = null) { // beside: a place next to you that has to be in the picture as well (55, the mirror)
+      const s = SKILLS[id]; if (!s || !camera) return; const k = known(id); now = { id, t: 0, long: k ? AGAIN : LONG, known: k, beside };
+      box.dataset.element = s.element; box.firstChild.innerHTML = skillArt(s); box.lastChild.textContent = zh ? s.zh : s.name; aside = giant() ? [] : bodies().filter(o => o?.visible); side = giant() ? beside ? 2.45 : 1.45 : 0; for (const o of aside) o.visible = false; root.classList.add('rt-casting'); box.classList.add('on');
     },
     step(dt) { if (now && (now.t += dt) >= now.long) end(); },
     // After the lens of the fight has its place: in front of you, a little below your eyes, slowly coming nearer.
     lens(me) {
       if (!now) return; const k = Math.min(smooth(now.t / IN), smooth((now.long - now.t) / OUT)), u = now.t / now.long, tall = camera.aspect < .8, yaw = (me.yaw || 0) + .42 - .3 * u + side;
-      spot.set(me.x, me.y + 1.12, me.z); let d = (tall ? 4.3 : 3.1) + (side ? 1.5 : 0) - .55 * u; eye.set(me.x + Math.sin(yaw) * d, me.y + .85, me.z + Math.cos(yaw) * d);
+      spot.set(me.x, me.y + 1.12, me.z); let d = (tall ? 4.3 : 3.1) + (side ? 1.5 : 0) - .55 * u; if (now.beside) { const q = .46; spot.x += (now.beside.x - me.x) * q; spot.z += (now.beside.z - me.z) * q; d += tall ? 1.1 : .3; } eye.set(spot.x + Math.sin(yaw) * d, me.y + .85, spot.z + Math.cos(yaw) * d);
       const open = Math.max(.35, free(spot, eye)); eye.lerpVectors(spot, eye, open < 1 ? open * .92 : 1);
       from.copy(camera.position); turn.copy(camera.quaternion); camera.position.copy(eye); camera.lookAt(spot); // straight there and back: no flight through your own head
       if (k < .5) { camera.position.copy(from); camera.quaternion.copy(turn); } camera.updateMatrixWorld();

@@ -2,8 +2,10 @@
 // How: docs/spells/NEW-SPELL.md.
 import great from './view_more_great.js';
 import five from './view_more_five.js';
+import mirror from './view_more_mirror.js';
 import air from './view_more_air.js';
 import first from './view_more_first.js';
 import heart from './view_bear_heart.js';
 import ride from './view_cloud_ride.js';
-export const PICTURES = [great, five, air, first, heart, ride];
+import river from './view_river.js';
+export const PICTURES = [great, five, air, first, heart, ride, river, mirror];
