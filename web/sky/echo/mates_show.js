@@ -14,6 +14,7 @@ import { armory } from '../combat/view_carry.js';
 import { createInk } from '../combat/view_ink.js';
 import { createPose } from '../combat/view_pose.js';
 import { regalia } from '../combat/view_regalia.js';
+import { wornOn } from '../combat/view_worn.js'; // WORN
 import { createMagic, elementOf } from './mates_magic.js';
 import { createMirrors } from './mates_mirror.js';
 import { statsFor } from './mates_say.js';
@@ -42,7 +43,7 @@ export function createShow({ w, C, me, audio, beasts = () => null, arms = () => 
     const h = S.f.hero, on = seen && !!h.rage && !h.hidden; if (!on && !S.bear?.on) return; const B = S.bear ||= createSpirit(w.scene, { low: true }), foe = S.f.target; if (!seen) return B.clear(); S.roar = on ? (S.raged ? Math.max(0, S.roar - dt) : 0.75) : 0; S.raged = on;
     B.step(dt, { x: F.x, y: F.y, z: F.z, yaw: S.yaw }, { on, act: h.action, roar: Math.min(1, S.roar / 0.3) }); B.look(w.camera, foe ? { x: foe.x, y: foe.y, z: foe.z, tall: 1.2, broad: 0.6 } : null, own ? 0.5 : 0.8);
   }
-  function put(S) { S.gear?.dispose(); S.suit?.dispose(); S.gear = S.suit = null; }
+  function put(S) { S.gear?.dispose(); S.suit?.dispose(); S.armour?.dispose(); S.gear = S.suit = S.armour = null; }
   function drop(F) { const S = all.get(F); if (!S) return; put(S); S.bear?.dispose(); if (F.X) F.X.body = null; ears.drop(F.P.id); mirrors?.drop(F); all.delete(F); }
 
   // ------------------------------------------------------------ what happened since the last picture
@@ -75,7 +76,7 @@ export function createShow({ w, C, me, audio, beasts = () => null, arms = () => 
       if (!real(F)) return; const busy = S.fell != null ? !!S.f.result : !!f && !f.over || !!S.f.hero.action; S.yaw = F.X.yaw; S.busy = busy; if (busy) S.pose ||= createPose(); S.pose?.pose(busy ? S.f : null, F.X, dt, { stats: S.stats || {}, alpha: 1, reduced: calm });
     }); if (broken > 4 && F.X.body) F.X.body = null; },
     after(F, dt) { guard(() => {
-      const S = of(F); if (!real(F)) return; const s = S.stats, near = F.d < (S.gear || S.suit ? HELD + 5 : HELD) && arms(); if (!s || !near) { if (S.gear || S.suit) put(S); return; }
+      const S = of(F); if (!real(F)) return; const s = S.stats, near = F.d < (S.gear || S.suit || S.armour ? HELD + 5 : HELD) && arms(); if (!s || !near) { if (S.gear || S.suit || S.armour) put(S); return; } if (s.gear) (S.armour ||= wornOn(F.c)).show(s, false); /* WORN */
       if (s.form) (S.suit ||= regalia(w, F.c, () => null)).show(null, time, s); else if (S.suit) { S.suit.dispose(); S.suit = null; } if (!s.armed) { S.gear?.dispose(); S.gear = null; } else { const m = (S.gear ||= armory(F.c)).update(S.busy ? S.f : null, { stats: s }, time); S.blade = m; }
       
     }); },

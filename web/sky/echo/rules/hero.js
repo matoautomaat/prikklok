@@ -170,6 +170,7 @@ export function statsOf(h) {
     form: h.form, mastery: { ...h.mastery }, skills, ranks: Object.fromEntries(skills.map(id => [id, rankIn(h, id)])), up: upsOf(h, skills),
   };
   if (h.who) stats.who = h.who;
+  const worn = Object.fromEntries(['helmet', 'chest', 'gloves', 'boots'].filter(k => h.gear[k]).map(k => [k, h.gear[k]])); if (Object.keys(worn).length) stats.worn = worn; // WORN: only to look at
   if (PERSONS[h.who]) stats.affinity = { of: PERSONS[h.who].of, more: AFFINITY, own: Object.fromEntries(PERSONS[h.who].spells.map(id => [id, PERSONS[h.who].force?.[id] ?? 1])) }; // combat/rt_hits.js
   const tricks = tricksOf(h); if (tricks.length) stats.tricks = tricks;
   for (const bonus of [SPECS[h.spec].stats, gifts(h, held), HANDS[held.kind] === 2 ? TWO : {}, ...Object.entries(h.gear).filter(([k]) => k !== 'offhand' || held.shield).map(([, id]) => statsOfItem(h, id))]) {

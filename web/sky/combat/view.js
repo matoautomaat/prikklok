@@ -7,6 +7,7 @@ import { bladeTrail } from './view_blade.js';
 import { createPose } from './view_pose.js';
 import { regalia } from './view_regalia.js';
 import { armory } from './view_carry.js';
+import { wornOn } from './view_worn.js'; // WORN
 import { createInk, INK } from './view_ink.js';
 import { createMarks } from './view_marks.js';
 import { createGround, signsOf } from './view_ground.js'; // MARKS
@@ -33,7 +34,7 @@ const heat = 0xff5415, ice = 0xa2e7ff, sun = 0xfff8ba;
 const STRIKES = [1, .62, .78, .56, .86]; // held lightning: the crack, then every strike its own size
 export function createCombatView({ w, you, audio, cam, input, beast = () => null, floor = (x, z, y) => y }) {
   const ink = createInk(w.scene, w.camera), marks = createMarks(w.scene, floor);
-  const player = createPose(), gear = armory(you), music = sound(audio, side), costume = regalia(w, you, beast);
+  const player = createPose(), gear = armory(you), music = sound(audio, side), costume = regalia(w, you, beast), worn = wornOn(you);
   const drop = createDrop(w.scene, music), magic = magicView(w.scene, you, ink);
   const muzzle = V();
   // Which side of the picture somebody is on. Behind: outside your half of the world, and not in the picture either.
@@ -329,7 +330,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
     if (!dt && F === prev && !events.length && !drop.active) { music.update(F, true); return; }
     age += dt; low = !!options.low; reduced = !!options.reduced; signs = options.signs || 'b';
     const m = you.bones && gear.update(F, options, age);
-    music.update(F, !dt); costume.show(F, age, options.stats);
+    music.update(F, !dt); costume.show(F, age, options.stats); worn.show(options.stats);
     if (prev !== F) {
       for (const f of flashes) f.event = null;
       steps.reset(); judge.reset(); // DODGE

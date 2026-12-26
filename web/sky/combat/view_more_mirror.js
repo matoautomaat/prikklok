@@ -7,6 +7,7 @@ import { cell, clamp, smooth, mix, noise } from './spell_kit.js';
 import { createPose } from './view_pose.js';
 import { armory } from './view_carry.js';
 import { regalia } from './view_regalia.js';
+import { wornOn } from './view_worn.js'; // WORN
 import { bladeTrail } from './view_blade.js';
 import { POSE } from './spell_pose.js';
 import { door } from './rt_does_mirror.js';
@@ -48,10 +49,10 @@ void main(){
 export default { ids: [55], make(kit) {
   const { V, style } = kit, people = kit.w?.people, a = V(), b = V(), c = V(), d = V(), X = V(), at = V(), rows = Array.from({ length: 26 }, V);
   const GROUND = { look: 'grass' }, body = { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vy: 0, vz: 0, ground: GROUND, dead: 0 };
-  let me = null, cast = null, coat = null, pose = null, gear = null, suit = null, trail = null, extra = {}, puppet = null, of = null, clock = 0, sum = '', glass = [], burst = null, inside = null, left = 0, told = [], hit = 0, mirror = null, held = null, held0 = '';
+  let me = null, cast = null, coat = null, pose = null, gear = null, suit = null, worn = null, trail = null, extra = {}, puppet = null, of = null, clock = 0, sum = '', glass = [], burst = null, inside = null, left = 0, told = [], hit = 0, mirror = null, held = null, held0 = '';
 
   // ---- the figure
-  function drop() { cast?.dispose(); gear?.dispose(); suit?.dispose(); if (coat) { coat.removeFromParent(); coat.material.dispose(); } if (me) people.remove(me.id); for (const q of thin.values()) q.paint.dispose(); thin.clear(); me = cast = coat = pose = gear = suit = trail = null; sum = held0 = ''; }
+  function drop() { cast?.dispose(); gear?.dispose(); suit?.dispose(); worn?.dispose(); if (coat) { coat.removeFromParent(); coat.material.dispose(); } if (me) people.remove(me.id); for (const q of thin.values()) q.paint.dispose(); thin.clear(); me = cast = coat = pose = gear = suit = worn = trail = null; sum = held0 = ''; }
   function ready() { // same person and clothes as you are now
     const L = kit.you?.look; if (!people?.make || !L) return false; const now = JSON.stringify([kit.you.who, L]);
     if (me && sum === now) return true;
@@ -69,7 +70,7 @@ export default { ids: [55], make(kit) {
   function show(F, dt, x, y, z, yaw, P, k, burst, full = 1) { // draws it once: P is the pretend fight it moves by
     me.root.visible = true; Object.assign(extra, { x, y, z, yaw, still: true }); pose.pose(P, extra, dt, { stats: kit.stats || {}, alpha: 1, reduced: kit.reduced });
     people.pose(me, body, x, y, z, yaw, dt, clock, extra); const seen = me.root.visible = me.model?.visible !== false && hypot(kit.camera.position.x - x, kit.camera.position.y - y - 1, kit.camera.position.z - z) > .8;
-    const m = gear.update(P, { stats: kit.stats || {} }, clock); if (kit.stats?.form) (suit ||= regalia({ scene: kit.scene }, me, () => null)).show(null, clock, kit.stats); else if (suit) { suit.dispose(); suit = null; }
+    const m = gear.update(P, { stats: kit.stats || {} }, clock); if (kit.stats?.form) (suit ||= regalia({ scene: kit.scene }, me, () => null)).show(null, clock, kit.stats); else if (suit) { suit.dispose(); suit = null; } (worn ||= wornOn(me)).show(kit.stats);
     for (const q of thin.values()) q.paint.opacity = THIN * (q.arm ? min(1, full * 2) : full); // the weapon goes last
     if (coat) { coat.visible = seen && k > .01; const u = coat.material.uniforms; u.k.value = k; u.t.value = clock; u.burst.value = burst; u.foot.value = y; }
     return m;
