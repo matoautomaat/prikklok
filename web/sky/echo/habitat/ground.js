@@ -20,3 +20,6 @@ export function bareOf(land, rows = HABITATS) {
   }
   return out;
 }
+
+// The hidden princesses are not open yet: their faces come first. With ?tales behind the address you see them, to try things out.
+export const TALES_ON = /[?&]tales/.test(globalThis.location?.search || '');

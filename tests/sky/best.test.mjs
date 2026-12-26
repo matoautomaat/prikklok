@@ -1,4 +1,4 @@
-// The green arrows round you and the one button that puts on the best of your bag (web/sky/echo/best.js), by the real rules.
+// The green arrows round you that puts on the best of your bag (web/sky/echo/best.js), by the real rules.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { heroOf, changeHero, ITEMS, statsOf } from '../../web/sky/echo/rules/hero.js';
@@ -29,4 +29,4 @@ test('of one kind a higher level is always the better one, as its colour says', 
   const h = heroOf({}), kinds = {}; for (const i of Object.values(ITEMS)) if (/^\D+[0-6]$/.test(i.id)) (kinds[i.id.slice(0, -1)] ||= []).push(i); assert.ok(Object.keys(kinds).length > 18);
   const wrong = []; for (const L of Object.values(kinds)) { L.sort((a, b) => a.rarity - b.rarity); for (let n = 1; n < L.length; n++) if (!(better(h, L[n].id, L[n - 1].id) > 0)) wrong.push(`${L[n].id} ${scoreOf(h, L[n].id).toFixed(3)} < ${scoreOf(h, L[n - 1].id).toFixed(3)}`); } assert.deepEqual(wrong, []);
 });
-test('its words are there in English and Chinese', () => { for (const k of ['you.best', 'you.better']) assert.ok(WORDS[k].length === 2 && /[a-z]/i.test(WORDS[k][0]) && /[\u4e00-\u9fff]/.test(WORDS[k][1]), k); });
+test('its words are there in English and Chinese', () => { for (const k of ['you.arrow', 'you.best', 'you.better']) assert.ok(WORDS[k].length === 2 && /[a-z]/i.test(WORDS[k][0]) && /[\u4e00-\u9fff]/.test(WORDS[k][1]), k); });
