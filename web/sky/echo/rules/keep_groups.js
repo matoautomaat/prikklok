@@ -29,8 +29,8 @@ export const BANDS = [
 const helps = (how, ...who) => late(how, who, 0, 5);
 export const GUARDS = [
   { from: 0, packs: [{ who: ['wicktoller'] }, { who: ['wickwarden'] }, { who: [['wickslag', ['smoulder']]] }, { who: [stone('wicktoller')] }] },
-  { from: 15, packs: [{ who: ['wicktoller'], late: helps('lava', ...imps(2)) }, { who: [stone('wickwarden')], late: helps('lava', 'wickcrawl') }, { who: [['wickslag', ['smoulder']]], late: helps('lava', ...imps(2)) }, { who: ['wickstilt'], late: helps('lava', ...imps(2)) }, { who: ['halberdier'], late: helps('lava', ...imps(2)) }] },
-  { from: 20, packs: [{ who: ['wickstilt'], late: helps('lava', ...imps(2)) }, { who: [stone('wickwarden')], late: helps('lava', 'wickcrawl') }, { who: ['halberdier'], late: helps('lava', ...imps(2)) }] },
+  { from: 15, packs: [{ who: ['wicktoller'], late: helps('lava', 'wickcantor', ...imps(2)) }, { who: [stone('wickwarden')], late: helps('lava', 'wickcrawl', 'wickimp') }, { who: [['wickslag', ['smoulder']]], late: helps('lava', 'wickcantor', ...imps(2)) }, { who: ['wickstilt'], late: helps('lava', ...imps(3)) }, { who: ['halberdier'], late: helps('lava', 'wickcantor', ...imps(2)) }] },
+  { from: 20, packs: [{ who: ['wickstilt'], late: helps('lava', ...imps(3)) }, { who: [stone('wickwarden')], late: helps('lava', 'wickcrawl', 'wickimp') }, { who: ['halberdier'], late: helps('lava', 'wickcantor', ...imps(2)) }] },
   { from: 32, packs: [{ who: ['halberdier'], late: helps('drop', 'wickkite', ...imps(2)) }, { who: [stone('halberdier')], late: helps('drop', 'wickcantor', ...imps(2)) }, { who: [['wickstilt', ['smoulder']]], late: helps('drop', 'wickkite', 'wickimp') }] },
 ];
 const bandOf = (list, level) => { let best = list[0]; for (const b of list) if (level >= b.from) best = b; return best; };
