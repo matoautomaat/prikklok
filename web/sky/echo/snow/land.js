@@ -128,7 +128,7 @@ function lower(scene) {
   return own;
 }
 // what you stand on and against: the shelf, and the drifts, so that nobody walks through the snow into the air
-export function solidsOf(lantern = { x: -58.5, z: -22 }) {
+export function solidsOf(lantern = { x: -87.5, z: -201 }) {
   const l = [{ kind: 'cyl', look: 'none', name: 'frost shelf', x: H.x, z: H.z, y: 0, r: SHELF, h: 6 }], put = (a, r, R, y, name) => l.push({ kind: 'cyl', look: 'none', name, x: H.x + sin(a) * r, z: H.z + cos(a) * r, y, r: R, h: y + 1 });
   for (const [m, w, t] of DRIFTS) for (let d = -w * .72; d <= w * .721; d += w * .72 / 3) put((m + d) * RAD, 20.6, 1.5, max(.9, t * .8), 'snow drift'); l.push({ kind: 'cyl', look: 'none', name: 'frost lantern', x: lantern.x, z: lantern.z, y: 1.9, r: .6, h: 2.1 }); return l;
 }

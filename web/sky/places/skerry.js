@@ -77,7 +77,7 @@ export function makeCourse({ level = 2 } = {}) {
   // ---- where you begin, and where you stand again after a fall
   C.start = { x: WX, y: 0, z: 40 + WZ, yaw: PI }; C.jetty = { x: WX, y: 0, z: 52 + WZ, yaw: 0 }; harbour(C, 'skerry'); turtle(C, TURTLE);
   for (const [x, z] of [[WX, 40 + WZ], [88, -39], [35, -26], [-24, 41], [-117, -32], [-102, -95], [-65, -152], [-10, -188], [61, -226], [112, -180], [174, -180], [240, -152], [268, -88], [219, 10], [80, -61.5]]) K.checkpoint({ x, y: at(x, z), z, hx: 3, hz: 3 });
-  const MOOD = { sk_wharf: 'meadow', sk_salt: 'meadow', sk_beach: 'meadow', sk_dunes: 'ember', sk_pines: 'grove', sk_snow: 'crags', sk_rime: 'crags', sk_shore: 'falls', sk_stones: 'crags', sk_cliffs: 'crags', sk_pools: 'falls', sk_lamp: 'meadow' };
+  const MOOD = { sk_wharf: 'meadow', sk_salt: 'salt', sk_beach: 'meadow', sk_dunes: 'dune', sk_pines: 'pine', sk_snow: 'snow', sk_rime: 'rime', sk_shore: 'basalt', sk_stones: 'basalt', sk_cliffs: 'windy', sk_pools: 'mist', sk_lamp: 'heath' };
   // old saves (places/big.js, settle): who stood on a piece of the old coast stands on the same piece again
   C.edition = WORLD; C.moved = [['wharf', 0, 40, 26], ['den', 6, -23, 24], ['snow', -54, -40, 22], ['sea', -57, 18, 14], ['beach', -60, 55, 32]].map(([key, x, z, r]) => ({ key, from: [x, z], r, to: moved(key, [[x, z]])[0] }));
   C.areas = REGIONS.map(([key, x, z, r]) => ({ key, x, y: at(x, z), z, r, mood: MOOD[key], name: 'area_' + key }));
@@ -88,7 +88,7 @@ export function makeCourse({ level = 2 } = {}) {
   const home = (n, area, x, z, r, slots, kind = 'grass') => C.homes.push({ id: 'sk_' + n, area, x, y: at(x, z), z, r, slots, kind, busy: 1 }); // busy: never empty, and always back (echo/rules/wilds.js)
   home('dune', 'meadow', -72, -42, 2.6, 2); home('pools', 'falls', 220, 18, 2.6, 2); home('stones', 'crags', 134, -192, 2.6, 2);
   home('palms', 'meadow', 36, -40, 2.6, 2); home('hill', 'falls', -118, -120, 2.6, 2); home('east', 'falls', 238, -104, 2.6, 2); home('wharf', 'meadow', 142, 28, 2.6, 2);
-  home('rime1', 'rime', -10, -236, 3, 2); home('rime2', 'rime', 78, -236, 3, 2); // the Rime Flats: only the Sleet Crane, away from the headland of the snow quest (levels: echo/rules/wilds.js)
+  home('rime1', 'rime', -12, -236, 3, 1); home('rime2', 'rime', 34, -252, 3, 1); // the Rime Flats: only the Sleet Crane, away from the headland of the snow quest (levels: echo/rules/wilds.js)
   home('salt1', 'meadow', 130, 18, 2.6, 2); home('salt2', 'meadow', 14, 6, 2.6, 2); home('dune2', 'ember', -106, -2, 2.6, 2); home('dune3', 'ember', -124, -60, 2.6, 2); home('pine1', 'grove', -80, -96, 2.6, 2); home('pine2', 'grove', -46, -118, 2.6, 2);
   home('stones2', 'crags', 158, -208, 2.6, 2); home('stones3', 'crags', 122, -168, 2.6, 2); home('cliff1', 'crags', 264, -66, 2.6, 2); home('cliff2', 'crags', 216, -110, 2.6, 2); home('pools2', 'falls', 186, -52, 2.6, 2); home('heath1', 'meadow', 24, -100, 2.6, 2); home('heath2', 'meadow', 142, -112, 2.6, 2); home('heath3', 'meadow', 120, -60, 2.6, 2);
   [['dumpling', 184, 22], ['shard', 242, -38], ['crystal', 160, -192], ['dumpling', -134, -22], ['crystal', 236, -168], ['dumpling', 70, -4], ['shard', -94, -140], ['crystal', 40, -204], ['dumpling', 270, -100], ['shard', 74, -92], ['crystal', -52, -50], ['shard', 176, -112]].forEach(([kind, x, z], i) => C.finds.push({ id: 'sk_f' + (i + 1), area: 'camp', kind, x, y: at(x, z) + .05, z }));
