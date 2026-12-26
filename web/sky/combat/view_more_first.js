@@ -5,7 +5,7 @@
 import { clamp, smooth, mix } from './spell_kit.js';
 import { createDoubles } from './spell_doubles.js';
 const { sin, cos, PI, min, max, atan2, abs } = Math, TAU = PI * 2;
-const AMBER = 0xffb43c, SKY = 0x2f86c8, SNOW = 0xf2fbff, BLUE = 0x2f95ff, GLASS = 0xe6f7ff;
+const AMBER = 0xffb43c, SKY = 0x2f86c8, SNOW = 0xf2fbff, BLUE = 0xf09a14, GLASS = 0xfff4c8;
 export const BESIDE = .74, PLATES = [3, 4, 5, 6]; // metres from you; how many at each rank
 
 export default { ids: [16, 23, 42], make(kit) {

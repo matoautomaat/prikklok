@@ -10,7 +10,7 @@ export const FILES = {
   'arc/release.mp3': 'd9529a9f389s0',
   'asami.pack': '5d97425fda4904',
   'base.pack': 'd83a42f19120sj',
-  'beachmen.pack': '24741ace4060fz',
+  'beachmen.pack': '0a4692e0f05qmn',
   'beachmen.webp': '139a6e924c3f0y',
   'beachmen_s.webp': '775f8ef1a82b22',
   'beasts/bambas.pack': '77c523734b47un',

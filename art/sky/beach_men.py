@@ -5,7 +5,7 @@ Their shapes were made with a 3D generator for this game (three GLB files, one s
 
 fewer triangles (near and far ~), the bones of the figures of the lands (folk_bones.py: the same names, so every move and every dance fits), which bone moves what,
 one sheet with three pictures beside each other. The pack is written by folk.py's own writer."""
-import ctypes, io, json, os, struct, sys
+import ctypes, io, json, math, os, struct, sys
 sys.dont_write_bytecode = True
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE]; DST = os.environ.get('MEN_OUT', os.path.join(HERE, '..', '..', 'web', 'sky', 'assets'))
 import numpy as np
@@ -16,7 +16,7 @@ from folk_bones import NAMES, REST
 import folk
 A = lambda *a: np.array(a, float); I = {n: i for i, n in enumerate(NAMES)}; unit = lambda v: v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-9)
 step = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((np.asarray(x, float) - a) / (b - a), 0, 1))
-SIZE, HEAD, CELL, NEAR, FAR = 1.92, 1.13, 768, 5000, 1100 # metres of one whole; the head a little bigger, as everybody's here; the picture; triangles
+SIZE, HEAD, CELL, NEAR, FAR = 1.92, 1.13, 768, 4600, 1100 # metres of one whole; the head a little bigger, as everybody's here; the picture; triangles
 # where the joints are in the generator's own measure (left side), and how far the hand has to turn until its palm looks at the leg
 MEN = [dict(name='hunk', sh=(.122, .238, -.030), el=(.146, .108, -.042), wr=(.156, .000, .014), hip=(.050, .000, -.006), kn=(.062, -.208, -.016), an=(.068, -.418, -.036), head=(0, .335, -.014), waist=.050, pit=.205, teeth=(.030, .350, .380), calm=.376),
        dict(name='hunk1', sh=(.110, .245, -.026), el=(.128, .118, -.040), wr=(.143, .006, .006), hip=(.047, .004, -.006), kn=(.066, -.200, -.016), an=(.074, -.415, -.036), head=(0, .332, -.012), waist=.070, pit=.215, calm=.372),
@@ -86,6 +86,34 @@ def tidyface(V, U, F, pic, m): # the generator gave noses and cheeks a burn
         y0 = m['calm']; on = (mid[:, 1] > y0) & (mid[:, 1] < m['head'][1] + .085) & (mid[:, 2] > .015) & (np.abs(mid[:, 0]) < .05); own = np.median(at(uv[(mid[:, 1] > .24) & (np.abs(mid[:, 0]) < .08) & (mid[:, 1] < .30)].mean(1)), 0); q = mask(on); r = P[..., 0] / np.maximum(P[..., 1], .05); w = (step(own[0] / own[1] * 1.03, own[0] / own[1] * 1.35, r) * q * (P[..., 0] > .4) * .72)[..., None]; w = np.asarray(Image.fromarray((w[..., 0] * 255).astype('u1')).filter(ImageFilter.GaussianBlur(4)))[..., None] / 255; light = P.sum(2, keepdims=True) / own.sum(); P = P * (1 - w) + own * np.clip(light, .8, 1.25) * w
     return Image.fromarray((np.clip(P, 0, 1) * 255 + .5).astype('u1'))
 
+# where the eyes and the mouth are painted, as seen from the front: (middle x, y, half wide, half high); mouth: middle x, half wide, the upper lip in the middle and at the corners, how far it opens
+LOOK = (dict(eyes=((-.0176, .3996, .0098, .0066), (.0180, .3996, .0098, .0066)), mouth=(0, .0222, .3690, .3722, .3560)),
+        dict(eyes=((-.0200, .3994, .0100, .0060), (.0168, .3994, .0100, .0060)), mouth=(-.0010, .0185, .3655, .3704, .3550)),
+        dict(eyes=((-.0150, .3998, .0112, .0052), (.0254, .3972, .0112, .0052)), mouth=(.0035, .0255, .3676, .3706, .3500)))
+def pieces(V, U, F, pic, i):
+    """what moves in a painted face, on the small bones that everybody has in his face: lids that come down over the eyes (bone eyes), an open mouth over the smile (bone talk). Hidden as long as they are not needed (folk.js, lids)"""
+    T = V[F]; P = np.asarray(pic.convert('RGB')).astype(float); k = P.shape[0]; low = np.asarray(pic.convert('L').filter(ImageFilter.MinFilter(15))); wj, wi = np.unravel_index(low.argmax(), low.shape); white = ((wi + .5) / k, (wj + .5) / k)
+    T0 = T[..., :2]; d = (T0[:, 1, 0] - T0[:, 0, 0]) * (T0[:, 2, 1] - T0[:, 0, 1]) - (T0[:, 2, 0] - T0[:, 0, 0]) * (T0[:, 1, 1] - T0[:, 0, 1])
+    def front(x, y): # the skin that you see there from the front: how far forward, and where in the picture
+        with np.errstate(divide='ignore', invalid='ignore'):
+            b = ((x - T0[:, 0, 0]) * (T0[:, 2, 1] - T0[:, 0, 1]) - (T0[:, 2, 0] - T0[:, 0, 0]) * (y - T0[:, 0, 1])) / d; c = ((T0[:, 1, 0] - T0[:, 0, 0]) * (y - T0[:, 0, 1]) - (x - T0[:, 0, 0]) * (T0[:, 1, 1] - T0[:, 0, 1])) / d
+        on = (d > 1e-12) & (b >= -1e-6) & (c >= -1e-6) & (b + c <= 1 + 1e-6); z = np.where(on, T[:, 0, 2] + np.nan_to_num(b) * (T[:, 1, 2] - T[:, 0, 2]) + np.nan_to_num(c) * (T[:, 2, 2] - T[:, 0, 2]), -9); j = z.argmax(); return z[j], U[F[j]].T @ A(1 - b[j] - c[j], b[j], c[j])
+    v, u, c, w, f, pin = [], [], [], [], [], {}
+    def sheet(cx, cy, hx, hy, rows, bone, lift, side): # rows: [(height from 1 above to -1 below, how wide, tone, place in the picture)]; between two rows a band in the colour of the lower one
+        n = side; e = .0022
+        def point(a, y): x, yy = cx + hx * a, cy + hy * y; return A(x, yy, max(front(x + i, yy + j)[0] for i in (-e, 0, e) for j in (-e, 0, e)) + lift) # on the skin
+        for (y0, w0, _, _), (y1, w1, tone, spot) in zip(rows, rows[1:]):
+            o = len(v)
+            for y, wide in ((y0, w0), (y1, w1)):
+                for a in np.linspace(-1, 1, n): v.append(point(a, y(a))); u.append(spot); c.append((.96, tone / 10, 0, 1 if tone == 3 else .6)); w.append(bone)
+            for a in range(n - 1): f.extend([(o + a, o + n + a, o + n + a + 1), (o + a, o + n + a + 1, o + a + 1)])
+        pin[bone] = A(cx, cy, front(cx, cy)[0])
+    arc = lambda h: (lambda a: h * math.sqrt(max(0, 1 - a * a)))
+    for x, y, hx, hy in LOOK[i]['eyes']: skin = tuple(front(x, y + hy * 1.35)[1]); sheet(x, y, hx * 1.12, hy * 1.12, [(arc(1), 1, 6, skin), (arc(.1), 1, 6, skin), (arc(-.72), 1, 6, skin), (arc(-1), 1, 3, white)], 'eyes', .0007, 9)
+    pin['eyes'][0] = np.mean([q[0] for q in LOOK[i]['eyes']]); x, hx, y, corner, low = LOOK[i]['mouth']; hy = y - low; top = lambda a: (corner - y) / hy * a * a; dip = lambda h: (lambda a: top(a) - h * math.sqrt(max(0, 1 - a * a)))
+    sheet(x, y, hx, hy, [(top, 1, 1, white), (dip(.18), 1, 6, white), (dip(.36), 1, 6, white), (dip(.56), 1, 1, white), (dip(.76), 1, 1, white), (dip(1), 1, 2, white)], 'talk', .0006, 11)
+    v = np.array(v); W = np.zeros((len(v), len(NAMES))); W[np.arange(len(v)), [I[b] for b in w]] = 1; return dict(V=v, N=np.tile([0., .05, 1.], (len(v), 1)), U=np.array(u), C=np.array(c), W=W, F=np.array(f)), pin
+
 def rest(m): # the places of all 41 bones in metres; the ones nobody of these three uses stand where everybody has them
     k = (m['hip'][1] + .475) * SIZE / .82; R = [A(*r) * k for r in REST]; P = lambda q, s=1: (A(*q) * A(s, 1, 1) + A(0, .4755, 0)) * SIZE
     for s, q in ((1, 'l'), (-1, 'r')):
@@ -94,21 +122,24 @@ def rest(m): # the places of all 41 bones in metres; the ones nobody of these th
     R[0] = P((0, m['hip'][1] + .016, -.004)); R[1] = P((0, m['waist'] + .012, -.008)); R[2] = P((0, (m['waist'] + m['pit']) / 2 + .012, -.012)); R[3] = P(m['head']); return R
 
 def man(m, i, folder):
-    V, N, U, F, pic = load(f'{folder}/m{i + 1}.glb'); V, N, U, F = teeth(V, N, U, F, pic, m) if 'teeth' in m else (V, N, U, F); W = weights(V, F, m); pic = tidyface(V, U, F, pic, m)
+    V, N, U, F, pic = load(f'{folder}/m{i + 1}.glb'); V, N, U, F = teeth(V, N, U, F, pic, m) if 'teeth' in m else (V, N, U, F); W = weights(V, F, m); pic = tidyface(V, U, F, pic, m); own, pin = pieces(V, U, F, pic, i)
     # the palms: from looking back to looking at the leg, spread over the forearm
     for s in (1, -1):
         E, H = A(*m['el']) * A(s, 1, 1), A(*m['wr']) * A(s, 1, 1); d = unit(H - E); on = (V[:, 0] * s > 0) * (W[:, [I[n + ('l' if s > 0 else 'r')] for n in ('fa', 'ha', 'fi')]].sum(1)); t = (V - E) @ d / np.linalg.norm(H - E); a = np.radians(TWIST) * s * step(.25, 1.05, t) * np.clip(on * 1.4, 0, 1); V = spin(V, H, d, a); N = spin(N, A(0, 0, 0), d, a)
     h = A(*m['head']); big = 1 + (HEAD - 1) * W[:, I['head']][:, None]; V = h + (V - h) * big # the head
-    skin = np.ones(len(V)); rgb = np.asarray(pic.resize((1024, 1024))) / 255.; c = rgb[np.clip((U[:, 1] * 1023).astype(int), 0, 1023), np.clip((U[:, 0] * 1023).astype(int), 0, 1023)]; arm = W[:, [I[a + q] for a in ('ua', 'fa', 'ha', 'fi') for q in 'lr']].sum(1) > .5; foot = V[:, 1] < m['kn'][1] + .01; own = np.median(c[arm], 0); own = own / own.sum(); far = np.abs(c / np.maximum(c.sum(1, keepdims=True), .02) - own).sum(1) + .5 * np.abs(c.sum(1) - np.median(c[arm].sum(1))); skin[(far > .34) & ~arm & ~foot] = 0; skin[(V[:, 1] < m['waist'] - .004) & (V[:, 1] > m['kn'][1] + .055) & ~arm] = 0
-    out = []
+    skin = np.ones(len(V)); rgb = np.asarray(pic.resize((1024, 1024))) / 255.; c = rgb[np.clip((U[:, 1] * 1023).astype(int), 0, 1023), np.clip((U[:, 0] * 1023).astype(int), 0, 1023)]; arm = W[:, [I[a + q] for a in ('ua', 'fa', 'ha', 'fi') for q in 'lr']].sum(1) > .5; foot = V[:, 1] < m['kn'][1] + .01; tan = np.median(c[arm], 0); tan = tan / tan.sum(); far = np.abs(c / np.maximum(c.sum(1, keepdims=True), .02) - tan).sum(1) + .5 * np.abs(c.sum(1) - np.median(c[arm].sum(1))); skin[(far > .34) & ~arm & ~foot] = 0; skin[(V[:, 1] < m['waist'] - .004) & (V[:, 1] > m['kn'][1] + .055) & ~arm] = 0
+    q = LOOK[i]['mouth']; at = (V - h) / big + h; skin[(np.abs(at[:, 0] - q[0]) < q[1] * 1.15) & (at[:, 1] > q[4] - .003) & (at[:, 1] < q[3] + .004) & (at[:, 2] > .015)] = 1 # teeth are warm in the shade too
+    own['V'] = h + (own['V'] - h) * HEAD; out = []; R = rest(m)
+    for b, q in pin.items(): R[I[b]] = (h + (q - h) * HEAD + A(0, .4755, 0)) * SIZE
     for e, tris in (('', NEAR), ('~', FAR)):
-        G = fewer(V, N, U, F, tris); C = np.c_[np.full(len(V), .96), np.full(len(V), .6), np.zeros(len(V)), np.where(skin > .5, .6, 1)]
-        out.append(folk.tidy(dict(V=(V + A(0, .4755, 0)) * SIZE, N=N, U=(U + A(i, 0)) / A(3, 1), C=C, W=W, F=G)) | dict(name=m['name'] + e)); print(m['name'] + e, len(G), 'triangles', len(out[-1]['V']), 'points')
-    return out, rest(m), pic.resize((CELL, CELL), Image.LANCZOS)
+        G = fewer(V, N, U, F, tris); C = np.c_[np.full(len(V), .96), np.full(len(V), .6), np.zeros(len(V)), np.where(skin > .5, .6, 1)]; Q = dict(V=V, N=N, U=U, C=C, W=W, F=G)
+        if not e: Q = {k: np.r_[Q[k], own[k] + (len(V) if k == 'F' else 0)] for k in Q}
+        out.append(folk.tidy(Q | dict(V=(Q['V'] + A(0, .4755, 0)) * SIZE, U=(Q['U'] + A(i, 0)) / A(3, 1))) | dict(name=m['name'] + e)); print(m['name'] + e, len(G), 'triangles', len(out[-1]['V']), 'points')
+    return out, R, pic.resize((CELL, CELL), Image.LANCZOS)
 
 def main(folder):
     parts, who, sheet = [], {}, Image.new('RGB', (CELL * 3, CELL))
-    for i, m in enumerate(MEN): p, r, pic = man(m, i, folder); parts += p; who[m['name']] = dict(rig='human', rest=[[round(float(v), 4) for v in q] for q in r]); sheet.paste(pic, (CELL * i, 0))
+    for i, m in enumerate(MEN): p, r, pic = man(m, i, folder); parts += p; who[m['name']] = dict(rig='human', face='lids', rest=[[round(float(v), 4) for v in q] for q in r]); sheet.paste(pic, (CELL * i, 0))
     up = json.loads(json.dumps([b for b in bones()])); folk.write(parts, dict(bones=dict(human=up), folk=who), f'{DST}/beachmen.pack')
     for n, k, most in (('beachmen', 1, 175), ('beachmen_s', 512 / CELL, 110)):
         for quality in (90, 86, 82, 78, 74, 70, 64):

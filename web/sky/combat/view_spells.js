@@ -9,7 +9,8 @@ import three from './view_spell_3.js';
 import four from './view_spell_4.js';
 import { PICTURES } from './view_spells_more.js';
 import { createAdded } from './added.js';
-const SETS = [one, two, three, four, ...PICTURES];
+import layers from './view_spell_open.js'; // LOOK: what goes round the basic and medium spells
+const SETS = [layers, one, two, three, four, ...PICTURES];
 export const OWN = new Set(SETS.flatMap(s => s.ids)); // these no longer use the older, shared pictures
 
 export function createSpells(o) {
