@@ -13,6 +13,7 @@ export const FILES = {
   'beachmen.pack': '0a4692e0f05qmn',
   'beachmen.webp': '139a6e924c3f0y',
   'beachmen_s.webp': '775f8ef1a82b22',
+  'beasts/ashyoke.pack': '14364703d03xdr',
   'beasts/bambas.pack': '77c523734b47un',
   'beasts/bellhart.pack': 'c693b3c47c3yyz',
   'beasts/capibak.pack': '651038d43c3t5x',

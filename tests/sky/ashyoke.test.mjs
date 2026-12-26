@@ -14,6 +14,12 @@ import { OPEN_GIANTS } from '../../supabase/functions/echo/server.js';
 import { YARD } from '../../web/sky/places/peak.js';
 import { WAY } from '../../web/sky/places/peak_way.js';
 import { createRace, newRunner } from '../../web/sky/sim.js';
+import { createCore, applyAnswer, emptyState } from '../../web/sky/echo/rules/core.js';
+import { memoryDb } from '../../web/sky/echo/rules/memory.js';
+import { HUNT_VERSION } from '../../web/sky/combat/profile_version.js';
+import { beginOpen } from '../../web/sky/combat/profile_record.js';
+import { lairSpot } from '../../web/sky/combat/profile_open.js';
+import { serverEngine as engine } from '../../web/sky/combat/profile_server.js';
 
 const R = await load(), OWN = ['hook', 'brunt', 'stamp', 'cracks', 'chains'], SPEED = 5, SEES = .3;
 const many = (n, kind, watch, more = {}) => Array.from({ length: n }, (_, i) => R.fight(ID, kind, { seed: i + 1, watch, live: true, ...more }));
@@ -90,4 +96,24 @@ test('the whole fight stays in its target, everybody sees the second act, and no
   const good = of('good', 32), normal = of('normal', 32), careless = of('careless', 16), all = `good ${good.share}, normal ${normal.share}, careless ${careless.share}, ${normal.middle} s`;
   assert.ok(good.share >= .65 && good.share >= normal.share, all); assert.ok(normal.share >= .35 && normal.share <= .8, all); assert.ok(careless.share <= .3 && careless.share < normal.share, all); assert.ok(normal.middle > 85 && normal.middle < 135, all);
   assert.ok(careless.l.every(q => q.phase[1] > 0)); assert.ok(worst > .15 && worst <= .36, worst.toFixed(2)); assert.ok(MOST[ID] <= .35);
+});
+
+async function account(level) {
+  const db = memoryDb(), core = createCore(db, undefined, async () => ({ ...engine })); let n = 0;
+  const s = { t: 1760000000000, state: emptyState(), async do(action, args = {}) {
+    s.t += action === 'huntEnd' ? 181000 : 50; s.last = JSON.parse(JSON.stringify({ rid: 'yoke-' + ++n, ...args }));
+    const out = await core.run({ staff: 'me', action, args: s.last, now: s.t, roll: .1 }); s.state = applyAnswer(s.state, out); return out;
+  } };
+  await s.do('start', { species: 'porsela' }); await s.do('hero', { enter: true });
+  await db.tx('me', async q => { const o = await q.player(); o.hero.level = level; await q.savePlayer(o); }); return s;
+}
+async function begin(s) {
+  const { C } = R.C(ID), g = C.guards.find(q => q.id === ID); await s.do('lair', { id: ID }); const a = await s.do('hunt', { ready: true, land: 'peak', version: HUNT_VERSION, map: C.seed, ids: [ID] });
+  return beginOpen(s, { C, player: Object.assign(newRunner('me'), { x: g.stand.x, y: 0, z: g.stand.z, yaw: g.stand.yaw, ground: true }), ticket: { hunt: a.hunt, at: a.at, setup: a.setup }, animals: [{ id: ID, ...lairSpot(g) }], at: s.t });
+}
+test('a win counts once and the service plays the same fight; losing takes nothing', async () => {
+  const s = await account(38), before = s.state.hero.dust || 0; let d, F, i = 0; do { d = await begin(s); F = d.F; R.fight(ID, 'good', { seed: ++i, given: d }); if (F.result !== 'win') await d.finish(); } while (F.result !== 'win' && i < 12); assert.equal(F.result, 'win', 'nobody won'); 
+  const t0 = performance.now(), a = await d.finish(), sent = s.last, ms = performance.now() - t0; assert.ok(ms < 2000, `the service took ${ms | 0} ms`); assert.ok(a.won && a.first, JSON.stringify(a)); assert.equal(a.core, GIANT[ID].core); assert.equal(s.state.giants[ID].n, 1); assert.ok(s.state.hero.dust >= before + a.core);
+  const dust = s.state.hero.dust; assert.ok((await s.do('huntEnd', { ...sent, rid: 'again-1' })).again); assert.equal(s.state.hero.dust, dust); assert.equal(s.state.giants[ID].n, 1);
+  const w = await account(1), bag = JSON.stringify(w.state.bag), e = await begin(w); for (let k = 0; k < 9000 && !e.F.result; k++) e.advance({}); assert.equal(e.F.result, 'lose'); const b = await e.finish(); assert.ok(!b.won && !b.loot); assert.equal(JSON.stringify(w.state.bag), bag); assert.equal(w.state.giants[ID].lost, 1);
 });
