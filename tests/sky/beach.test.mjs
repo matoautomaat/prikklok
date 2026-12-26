@@ -54,3 +54,24 @@ test('a tap too early does nothing, a little late still counts, and you may walk
 test('the bodies: on the back with the head low, and in the water with the head above it', () => {
   const P = lying(fresh(), 1, .1); assert.ok(P.tip < -1.4); assert.ok(P.y + .865 < .3); const Q = swimming(fresh(), 1, 1.22, 1); assert.ok(Math.abs(Q.y + .865 - 1.13) < .12, 'the back at the water'); const S = swimming(fresh(), 1, 1.22, 0); assert.ok(S.y + .865 + .5 > 1.22 && S.y + .865 < 1.22, 'shoulders out');
 });
+
+// ---- the three strong men
+const { readFileSync, statSync } = await import('node:fs'), { gunzipSync } = await import('node:zlib'), { register } = await import('node:module');
+register('data:text/javascript,' + encodeURIComponent(`export async function resolve(s, c, n) { return s.endsWith('/fetch.js') ? { url: 'data:text/javascript,' + encodeURIComponent("import { readFileSync } from 'node:fs'; export const bytes = async u => readFileSync(new URL(u)), picture = async () => ({ width: 4, height: 4 }), once = () => {}, sheet = u => ({ url: u, q: 1 });"), shortCircuit: true } : n(s, c); }`));
+const file = n => new URL('../../web/sky/assets/' + n, import.meta.url), M = await import('../../web/sky/echo/beach/men.js'), draw = await import('../../web/sky/echo/folk_draw.js');
+test('the men: small files, few triangles, the bones of everybody, and every point hangs on bones that exist', () => {
+  const one = (statSync(file('beachmen.pack')).size + statSync(file('beachmen.webp')).size) / 3; assert.ok(one <= 180e3, `${one} bytes each`);
+  const open = n => draw.read(gunzipSync(readFileSync(file(n)))), P = open('beachmen.pack'), names = p => p.extras.bones.human.map(b => b[0]); assert.deepEqual(names(P), names(open('folk.pack')));
+  for (const k of ['hunk', 'hunk1', 'hunk2']) { assert.equal(P.extras.folk[k].rest.length, draw.NB, k); const near = P.parts[k], far = P.parts[k + '~']; assert.ok(near.f <= 5000 && near.f > 3500, `${k} ${near.f}`); assert.ok(far.f <= 1500, `${k} far ${far.f}`);
+    for (const q of [near, far]) for (let i = 0; i < q.v; i++) { let w = 0; for (let j = 0; j < 4; j++) { w += q.W[i * 4 + j]; assert.ok(q.J[i * 4 + j] < draw.NB); } assert.equal(w, 255, `${k} point ${i}`); assert.ok(q.P[i * 3 + 1] > -.05 && q.P[i * 3 + 1] < 2.1); } }
+});
+test('the round of the lifeguard: the same for everybody, no jump, up and down by the stairs, and dry', () => {
+  let a = M.guardAt(0, C), high = 0, low = 9; const seen = new Set(); for (let s = .05; s < M.ROUND * 1.1; s += .05) { const b = M.guardAt(s, C); assert.ok(Math.hypot(b.x - a.x, b.z - a.z) < .09, `a jump at ${s}`); assert.ok(Math.abs(b.y - a.y) < .16, `a step of ${b.y - a.y} at ${s}`); assert.ok(b.z < shoreOf(b.x) - .5, 'dry'); assert.ok(b.y >= C.ground(b.x, b.z) - .01); seen.add(b.move); high = Math.max(high, b.floor); low = Math.min(low, b.floor); a = b; }
+  assert.ok(high > low + 2, 'on the tower and on the sand'); for (const k of ['blook', 'mhair', 'mstretch', 'mpull', 'mpush', 'idle']) assert.ok(seen.has(k), k); assert.deepEqual(M.guardAt(12.5, C), M.guardAt(12.5 + M.ROUND, C));
+});
+test('walking to a new job goes step by step and ends there', () => { const q = { x: 0, z: 0, yaw: 0 }, way = [[3, 0], [3, 4]]; let n = 0; while (!M.walkTo(q, way, .05, 1.5)) { n++; assert.ok(n < 200); } assert.deepEqual([q.x, q.z], [3, 4]); assert.ok(n > 80); });
+test('after a hard ball the two of a side come together for a high five, and the game goes on', () => {
+  const G = createRally({ court: COURT, ground: () => 0 }); let five = 0, close = 9, after = 0; G.on.touch = () => { if (five) after++; };
+  run(G, 240, () => { for (const p of G.players) if (p.act === 'mhigh') { p.act = ''; five++; const o = G.players.find(q => q !== p && Math.sign(q.x - COURT.x) === Math.sign(p.x - COURT.x)); close = Math.min(close, Math.hypot(o.x - p.x, o.z - p.z)); } }); assert.ok(five > 0, 'a high five'); assert.ok(close > .5 && close < 1.4, `${close}`); assert.ok(after > 10);
+});
+test('their short lines are there in both languages', () => { const l = Object.entries(BEACH_TEXTS).filter(([k]) => /^bc\.m\d/.test(k)); assert.ok(l.length >= 3); for (const [k, v] of l) assert.ok(v.length === 2 && v[0].length < 60 && /[\u4e00-\u9fff]/.test(v[1]), k); });
