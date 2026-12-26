@@ -30,5 +30,6 @@ test('a shadow only from what stands near, never drawn in the picture itself; a 
 test('a giant that rests far away takes a simple form, and gets its own back', () => {
   let k = 0; const seen = [], old = function () { seen.push([body.level, body.line]); }, body = { level: 0, line: true, mesh: { onBeforeRender: old } }, undo = afar({ body }, () => k);
   for (const q of [0, 1, 1.5, 2]) { k = q; body.mesh.onBeforeRender(); assert.deepEqual([body.level, body.line], [0, true]); } assert.deepEqual(seen, [[0, true], [1, true], [1, false], [2, false]]); undo(); assert.equal(body.mesh.onBeforeRender, old);
+  assert.doesNotThrow(() => afar({ body: {} }, () => 2)(), 'a giant without a drawing');
   assert.equal(restful(10), 0); assert.ok(restful(25) >= 1 && restful(60) === 2);
 });

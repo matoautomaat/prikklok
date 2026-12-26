@@ -43,7 +43,7 @@ export function createCells({ w, root, name }) {
 // A big one that rests far away, in its simple form: it is large, so for the shared rule (echo/beasts.js: how high in the picture) it stayed in its full one.
 //   const undo = afar(S, () => number)     the least simple form it may take now: 0: as the rule says, 1: middle, 1.5: middle without its outline, 2: the simplest. Undo it before the body goes back
 export function afar(S, least) {
-  const o = S.body, m = o.mesh, old = m.onBeforeRender; m.onBeforeRender = function (...a) { const was = o.level, line = o.line, k = least(); o.level = Math.max(was, k | 0); if (k > 1) o.line = false; old.apply(this, a); o.level = was; o.line = line; };
+  const o = S.body, m = o.mesh; if (!m) return () => {}; const old = m.onBeforeRender; m.onBeforeRender = function (...a) { const was = o.level, line = o.line, k = least(); o.level = Math.max(was, k | 0); if (k > 1) o.line = false; old.apply(this, a); o.level = was; o.line = line; };
   return () => { m.onBeforeRender = old; };
 }
 export const restful = d => (d > 42 ? 2 : d > 30 ? 1.5 : d > 22 ? 1 : 0); // metres
