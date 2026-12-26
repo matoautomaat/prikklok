@@ -71,7 +71,7 @@ test('from a thousand places there is a way out of every blow of his, on foot, f
       if (F.result) break;
     }
   }
-  assert.ok(n >= 1000, n + ' blows'); for (const k of OWN) assert.ok(count[k] > 12, k + ' ' + count[k]);
+  assert.ok(n >= 1000, n + ' blows'); for (const k of OWN) assert.ok(count[k] > 12 /* RHYTHM: was 20 in a shorter fight; fewer blows and longer rests */, k + ' ' + count[k]);
   const floor = Object.keys(caught).filter(k => k.startsWith('lies')).reduce((a, k) => { const v = caught[k]; delete caught[k]; return a + v; }, 0); // his body may push you onto the lava: a small burn, less than once in a hundred blows
   assert.deepEqual(caught, {}, JSON.stringify({ caught, count })); assert.ok(floor < n / 100, floor + ' times on the lava');
 });
