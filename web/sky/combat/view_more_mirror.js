@@ -18,6 +18,10 @@ const set = (row, l, k) => { for (let i = 0; i < 14; i++) if (l[i] !== null) row
 const DRAW = [null, null, -.5, -.1, .4, -.35, .05, 0, 0, .02, null, -.4, .25, .35], TOUCH = [null, null, -.7, -.35, .5, .5, -.04, 0, 0, null, null, 1.35, .3, 1];
 POSE[55] = (row, a, t) => { const u = clamp(t / max(.01, a.contact)); set(row, DRAW, smooth(u / .16) * (1 - smooth((u - .16) / .12))); set(row, TOUCH, smooth((u - .16) / .12) * (1 - smooth((t - a.contact) / .22))); }; // the open left hand strikes the air beside you, and stays there until it steps out
 
+// In the glass it is low on one knee, looks up, and stands with the weapon ready before it steps out. t: 0..1
+const LOW = [.35, -.55, .1, -.35, .55, .15, .5, .05, 0, .46, .06, .35, -.5, .7], READY = [-.35, .5, -.35, .25, .7, -.2, .08, 0, 0, .05, .05, .3, .1, .7];
+POSE.glass = (row, a, t) => { const u = clamp(t), up = smooth((u - .3) / .45); set(row, LOW, 1 - up); set(row, READY, up); };
+
 const shell = `#include <common>
 #include <skinning_pars_vertex>
 varying vec3 vN; varying vec3 vP; varying float vH; uniform float foot;
@@ -44,7 +48,7 @@ void main(){
 export default { ids: [55], make(kit) {
   const { V, style } = kit, people = kit.w?.people, a = V(), b = V(), c = V(), d = V(), X = V(), at = V(), rows = Array.from({ length: 26 }, V);
   const GROUND = { look: 'grass' }, body = { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vy: 0, vz: 0, ground: GROUND, dead: 0 };
-  let me = null, cast = null, coat = null, pose = null, gear = null, suit = null, trail = null, extra = {}, puppet = null, of = null, clock = 0, sum = '', glass = [], left = 0, told = [], hit = 0, mirror = null, held = null, held0 = '';
+  let me = null, cast = null, coat = null, pose = null, gear = null, suit = null, trail = null, extra = {}, puppet = null, of = null, clock = 0, sum = '', glass = [], burst = null, inside = null, left = 0, told = [], hit = 0, mirror = null, held = null, held0 = '';
 
   // ---- the figure
   function drop() { cast?.dispose(); gear?.dispose(); suit?.dispose(); if (coat) { coat.removeFromParent(); coat.material.dispose(); } if (me) people.remove(me.id); for (const q of thin.values()) q.paint.dispose(); thin.clear(); me = cast = coat = pose = gear = suit = trail = null; sum = held0 = ''; }
@@ -66,7 +70,7 @@ export default { ids: [55], make(kit) {
     me.root.visible = true; Object.assign(extra, { x, y, z, yaw, still: true }); pose.pose(P, extra, dt, { stats: kit.stats || {}, alpha: 1, reduced: kit.reduced });
     people.pose(me, body, x, y, z, yaw, dt, clock, extra); const seen = me.root.visible = me.model?.visible !== false && hypot(kit.camera.position.x - x, kit.camera.position.y - y - 1, kit.camera.position.z - z) > .8;
     const m = gear.update(P, { stats: kit.stats || {} }, clock); if (kit.stats?.form) (suit ||= regalia({ scene: kit.scene }, me, () => null)).show(null, clock, kit.stats); else if (suit) { suit.dispose(); suit = null; }
-    for (const q of thin.values()) q.paint.opacity = THIN * full;
+    for (const q of thin.values()) q.paint.opacity = THIN * (q.arm ? min(1, full * 2) : full); // the weapon goes last
     if (coat) { coat.visible = seen && k > .01; const u = coat.material.uniforms; u.k.value = k; u.t.value = clock; u.burst.value = burst; u.foot.value = y; }
     return m;
   }
@@ -74,7 +78,7 @@ export default { ids: [55], make(kit) {
   const thin = new Map(), clear = m => { const g = m.clone(); g.onBeforeCompile = m.onBeforeCompile; g.customProgramCacheKey = m.customProgramCacheKey; g.transparent = true; g.opacity = THIN; g.depthWrite = true; g.name = 'mirror'; return g; };
   function glassy() {
     me.model?.traverse(o => { if (!o.isMesh || !o.material || Array.isArray(o.material)) return; if (o.userData.edge) o.userData.edge.visible = false; if (o.material.side === 1 || o.material.name === 'mirror' && (!o.userData.mine || thin.get(o)?.from === o.userData.mine)) return;
-      const from = o.material.name === 'mirror' ? o.userData.mine : o.material; thin.get(o)?.paint.dispose(); const paint = clear(from); thin.set(o, { from, paint }); o.material = paint; });
+      const from = o.material.name === 'mirror' ? o.userData.mine : o.material; thin.get(o)?.paint.dispose(); const paint = clear(from); thin.set(o, { from, paint, arm: /^combat-/.test(o.name) }); o.material = paint; });
   }
   function hide() { if (me) me.root.visible = false; if (coat) coat.visible = false; }
 
@@ -104,18 +108,28 @@ export default { ids: [55], make(kit) {
     }
     glass = glass.filter(g => g.left > 0);
   }
+  // You and it in the same moment: one blow of two. Wide sparks and dust along the ground, few layers, low, so that red ground stays readable.
+  function together(dt) {
+    if (!burst) return; const q = burst, u = (q.t += dt) / .4; if (u >= 1) { burst = null; return; }
+    const k = 1 - u, n = kit.low ? 7 : 12, r = q.r * (.5 + 1.5 * (1 - k * k)); a.set(q.x, q.y, q.z);
+    if (u < .5) style(EDGE, WHITE, 1 - u * 2, .9).board('star', a, q.r * (1.1 + u)); style(EDGE, WHITE, .75 * k, .7).flat('ring', q.gx, q.g, q.gz, r * 1.15);
+    for (let i = 0; i < n; i++) { const t = i / n * TAU + noise(i + q.n) * .7, e = r * (.75 + .6 * noise(i * 3 + q.n)), h = (.2 + .9 * noise(i * 7 + q.n)) * q.r; c.set(cos(t), 0, sin(t)); a.set(q.x, q.y, q.z).addScaledVector(c, e); a.y += h * u - u * u * .5; b.set(q.x, q.y, q.z).addScaledVector(c, e * .55); b.y += h * u * .5; style(i % 2 ? EDGE : 0xffc873, WHITE, k, .85).beam('streak', a, b, .11 * k + .02); }
+  }
   const across = () => X.set(kit.right.x, 0, kit.right.z).normalize(); // the glass always looks at you, the player
 
   return {
     event(ev, F) {
       const s = ev.stage, m = F.hero.mirror;
       if (s === 'start') { across(); const g = kit.ground(ev.at.x, ev.at.z, ev.at.y); shatter(ev.at.x, g + TALL + .05, ev.at.z, kit.low ? 14 : SHARDS, WIDE, 1); hit = 1; body.x = ev.at.x; body.y = ev.at.y; body.z = ev.at.z; body.yaw = ev.yaw; if (m) of = null; }
-      if (s === 'end') { across(); left = .28; shatter(body.x, body.y + .95, body.z, kit.low ? 12 : 18, .35, .7); }
+      if (s === 'end') { across(); left = .5; shatter(body.x, body.y + .95, body.z, kit.low ? 12 : 18, .35, .7); }
       if (s === 'land' && ev.from) { across(); shatter(ev.from.x, ev.from.y + .95, ev.from.z, 6, .3, .5); hit = .8; body.x = ev.at.x; body.y = ev.at.y; body.z = ev.at.z; }
       if (s === 'peak') hit = max(hit, .45);
+      if (s === 'pulse' && ev.both && ev.targets.length && m?.foe) { const e = m.foe, big = e.boss ? 1.7 : 1; kit.chest(a, e); const dx = (m.p.x + F.player.x) / 2 - e.x + kit.back.x * .3, dz = (m.p.z + F.player.z) / 2 - e.z + kit.back.z * .3, l = hypot(dx, dz) || 1, near = e.boss ? 2.5 : .45; // between the two of you, on the side you see
+        burst = { t: 0, n: F.frame % 97, r: .95 * big, x: e.x + dx / l * near, y: Math.min(a.y, e.y + 1.3), z: e.z + dz / l * near, g: kit.ground(e.x, e.z, e.y) + .05 }; burst.y += .3; burst.gx = burst.x; burst.gz = burst.z; for (const v of 'xyz') burst[v] += kit.back[v] * (e.boss ? 2 : .5); /* before its body, not in it */ hit = max(hit, .6);
+        for (let i = 0; i < (kit.low ? 4 : 7); i++) { const t = noise(i + F.frame % 31) * TAU; kit.fly({ cell: 'puff', at: d.set(burst.gx + sin(t) * .3, burst.g + .12, burst.gz + cos(t) * .3), v: c.set(sin(t) * 2.3 * big, .35, cos(t) * 2.3 * big), life: .55, size: .25, to: .95 * big, edge: 0x8fa0b0, core: 0xe6edf2, add: 0, alpha: .4, cut: .7, drag: 2.5 }); } }
     },
     step(F, dt, H) {
-      clock += dt; const mine = F.stats.skills?.includes(55); if (!mine && !H.mirror && !glass.length && left <= 0) { if (me) drop(); return; }
+      clock += dt; const mine = F.stats.skills?.includes(55); if (!mine && !H.mirror && !glass.length && left <= 0 && !burst) { if (me) drop(); return; }
       if (mine && ready()) { polishOn(); const arms = [kit.stats?.family, kit.stats?.tint, kit.stats?.shield, kit.stats?.shieldTint].join(); if (arms !== held0 && me.bones) { held0 = arms; gear.update(blank(F, null), { stats: kit.stats || {} }, clock); } glassy(); } // (what it holds is made before you see it)
       left = max(0, left - dt); hit = max(0, hit - dt * 2.6);
       const A = H.action, m = H.mirror, opening = A?.skill === 55 && !A.paid;
@@ -123,7 +137,7 @@ export default { ids: [55], make(kit) {
         const u = clamp(A.t / A.contact), q = mirror?.a === A ? mirror : (mirror = { a: A, ...door(F, A.yaw) }), g = kit.ground(q.x, q.z, q.y), o = smooth((u - .2) / .25); across(); at.set(q.x, g + TALL + .06, q.z);
         if (u > .2) pane((u - .2) / .28, clamp((u - .84) / .16), 1); style(EDGE, WHITE, .5 * o, .5).flat('glow', q.x, g, q.z, .9);
         if (u > .16 && u < .42) { const k = 1 - Math.abs(u - .28) / .14; kit.hand(a); style(SILVER, WHITE, k, .9).board('star', a, .7 * k); style(EDGE, WHITE, .8 * k, .6).board('ring', a, .3 + (u - .16) * 4); }
-        const come = smooth((u - .42) / .42); if (me && come > 0) { Object.assign(body, { x: q.x, y: g, z: q.z, vx: 0, vz: 0 }); puppet = blank(F, A); show(F, dt, q.x - kit.back.x * .28 * (1 - come), g, q.z - kit.back.z * .28 * (1 - come), A.yaw, puppet, .55 + .45 * (1 - come), .5 * (1 - come), .15 + .85 * come); } else hide();
+        const come = smooth((u - .5) / .36), seen = smooth((u - .3) / .12); if (me && seen > 0) { Object.assign(body, { x: q.x, y: g, z: q.z, vx: 0, vz: 0 }); inside = Object.assign(inside || {}, A, { skill: 'glass', t: (u - .3) / .6 }); puppet = blank(F, inside); show(F, dt, q.x - kit.back.x * .28 * (1 - come), g, q.z - kit.back.z * .28 * (1 - come), A.yaw, puppet, .55 + .45 * (1 - come), .5 * (1 - come), .15 + .85 * seen); } else hide();
         kit.light(0xbfe0ff, .5 * o, at); pieces(dt); return;
       }
       if (m && !m.gone && me) {
@@ -134,11 +148,11 @@ export default { ids: [55], make(kit) {
         const soon = m.until - F.t, w = held = show(F, dt, body.x, body.y, body.z, body.yaw, puppet, soon < 1.2 ? .75 + .25 * sin(clock * 22) : 1, .34 + hit * .4);
         if (w && !m.h.rage && !['bow', 'staff', 'book'].includes(kit.stats?.family)) { w.updateWorldMatrix(true, false); a.set(0, .13, 0).applyMatrix4(w.matrixWorld); b.set(0, w.userData.length || 1, 0).applyMatrix4(w.matrixWorld); trail.draw(a, b, me.root.position, m.h, clock, false, true, null); }
         shots(m, w, F); style(EDGE, WHITE, .3, .5).flat('ring', body.x, kit.ground(body.x, body.z, body.y), body.z, .55, clock * .4);
-      } else if (left > 0 && me) show(F, dt, body.x, body.y, body.z, body.yaw, blank(F, null), left / .28, 1 - left / .28, left / .28); else hide();
+      } else if (left > 0 && me) show(F, dt, body.x, body.y, body.z, body.yaw, blank(F, null), smooth(left / .3 - .5), 1 - left / .5, left / .5); else hide();
       if (cast) { told.length = 0; for (const e of kit.events) if (e.type === 'mirror' && e.what === 'spell') told.push(e.ev); cast.draw(m && puppet ? puppet : null, dt, told, { low: kit.low, reduced: true, weapon: m ? held : null, stats: kit.stats }); }
-      pieces(dt);
+      pieces(dt); together(dt);
     },
-    clear() { glass = []; left = hit = 0; of = mirror = null; hide(); cast?.draw(null, 0, [], {}); },
+    clear() { glass = []; burst = null; left = hit = 0; of = mirror = null; hide(); cast?.draw(null, 0, [], {}); },
     dispose() { drop(); },
   };
   function blank(F, act) { return { hero: { action: act, dodge: 0, hover: 0, hidden: 0, prime: {}, hp: 1, max: 1 }, player: body, target: F.target, primary: F.primary, enemies: F.enemies, companions: [], fields: [], aids: [], warnings: [], events: [], stats: F.stats, floor: F.floor, visible: F.visible, result: null, t: F.t, frame: F.frame }; }

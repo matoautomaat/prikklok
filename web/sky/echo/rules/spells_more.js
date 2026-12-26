@@ -9,7 +9,7 @@ export const MORE = [
     ranks: [['9 m around, 5 animals', '9 米，5 只'], ['10 m, 6 animals', '10 米，6 只'], ['11 m, 8 animals', '11 米，8 只'], ['12 m, 10 animals', '12 米，10 只']],
     numbers: { wind: 8, busy: 168, free: 146, breaks: 0, whole: true, around: true, reach: [9, 10, 11, 12], grab: 60, slam: 112, land: 120, power: [165, 175, 186, 198], targets: [5, 6, 8, 10], down: 1 } },
   { id: 48, class: 'ultimate', opens: 10, element: 'water', name: ['Tide Dragon', '沧海游龙'],
-    text: ['Ultimate. A dragon of sea light leaves your weapon, coils around you once and flies through them all.', '终极：海光之龙自你手中跃出，绕身一周，贯穿所有敌人。'],
+    text: ['Ultimate. A dragon of sea light leaves your weapon, coils round you and flies through them all.', '终极：海光之龙自你手中跃出，绕身一周，贯穿所有敌人。'],
     ranks: [['10 m, 4 animals', '10 米，4 只'], ['11 m, 5 animals', '11 米，5 只'], ['12 m, 7 animals', '12 米，7 只'], ['13 m, 9 animals', '13 米，9 只']],
     numbers: { wind: 8, busy: 104, free: 90, breaks: 0, whole: true, around: true, reach: [10, 11, 12, 13], slash: 58, coil: 36, speed: 15, power: [165, 175, 186, 198], targets: [4, 5, 7, 9], down: 1 } },
   { id: 49, class: 'ultimate', opens: 12, element: 'ice', name: ['Cold Lines', '寒光折影'],
@@ -39,5 +39,5 @@ export const MORE = [
   { id: 55, class: 'ultimate', opens: 6, element: 'light', name: ['Mirror Self', '镜中我'], // combat/rt_does_mirror.js
     text: ['Ultimate. Your reflection steps out of a mirror and fights beside you. It repeats your spells at half strength, never an ultimate, until its light is spent.', '终极：镜中的你走出来并肩作战，以一半威力重复你的法术，但不会重复终极技，直到光芒耗尽。'],
     ranks: [['12 s', '12 秒'], ['14 s', '14 秒'], ['16 s', '16 秒'], ['18 s', '18 秒']],
-    numbers: { wind: 20, busy: 34, breaks: 0, lasts: [720, 840, 960, 1080], every: 50, share: .3, light: [210, 222, 236, 250] } },
+    numbers: { wind: 20, busy: 34, breaks: 0, lasts: [720, 840, 960, 1080], every: 44, share: .3, light: [210, 222, 236, 250] } },
 ];

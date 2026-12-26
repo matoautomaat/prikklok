@@ -39,7 +39,7 @@ const skills = [
     ['a cub, 12 s', '幼狐，12 秒'], ['a fox, 14 s', '狐狸，14 秒'], ['a big fox, 18 s', '大狐，18 秒'], ['a mighty fox, 22 s', '巨狐，22 秒']],
   [46, 'light', 9, 'Heartsong', '同心曲', 'When the ring is round, the animal fights on your side for a while. Leaders do not listen.', '光环合拢后，动物会暂时为你而战。首领不受影响。',
     ['6 s on your side', '助战 6 秒'], ['8 s', '8 秒'], ['10 s', '10 秒'], ['13 s', '13 秒']],
-  [19, 'wind', 0, 'Cloud walk', '踏云步', 'For a while you can dodge again and again. Every place you leave becomes a cloud that bursts.', '一段时间内可以连续闪避，离开的地方会化作炸开的云。',
+  [19, 'wind', 0, 'Cloud walk', '踏云步', 'Dodge again and again for a while. Each place you leave becomes a cloud that bursts.', '一段时间内可以连续闪避，离开的地方会化作炸开的云。',
     ['6 s, 3 clouds', '6 秒，3 朵云'], ['6.5 s, 4 clouds', '6.5 秒，4 朵'], ['7 s, 5 clouds', '7 秒，5 朵'], ['8 s, 6 clouds', '8 秒，6 朵']],
   [9, 'fire', 7, 'Phoenix Dive', '凤凰俯冲', 'Rise up and land in a ring of fire.', '展翅升空，俯冲落地时掀起火环。'],
   [20, 'wind', 0, 'Skyflight', '天翔', 'Glide faster and faster. Attack to dive.', '加速滑翔，攻击时俯冲。'],
