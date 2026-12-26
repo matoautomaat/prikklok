@@ -50,7 +50,7 @@ export function makeCourse({ level = 2 } = {}) {
   Object.assign(C, { seed: WORLD, open: true, live: ['./echo/skerry.js', 'createSkerry'], texts: TEXTS, homes: [], finds: [], stones: [], perches: [], spots: [], wonders: [], trails: [], guards: [], cats: [], treasures: [] });
   // ---- the ground: one lawn as wide as the turtle, and Coral Beach beside it; the three humps of the giant are the only hills of the kit, all else is heightOf
   const g = K.land({ x: 0, y: 0, z: 0, blobs: widen([...lawn(TURTLE.size).map(([x, z, r]) => [x + TURTLE.x, z + TURTLE.z, r]), [-86, 24, 19], [-102, 10, 18], [-68, 26, 16], ...EBB.rocks, ...EBB.ways.flatMap(w => beads(w, 2.4).map(([x, z]) => [x, z, 2.7]))]), h: 7, ragged: .5, hills: ROCKS.map(q => [q.x, q.z, q.r, HUMP.h]) }); g.area = 'sk_wharf';
-  C.big = { key: 'skerry', size: TURTLE.size }; g.vast = true; // near and far form for each piece of 24 m (nature.js)
+  C.big = { key: 'skerry', size: TURTLE.size }; g.vast = true; g.plain = .32; // near and far form for each piece of 24 m (nature.js)
   { const humps = g.top; g.top = (x, z) => (x > DEN.x - 20 && x < DEN.x + 20 && z > DEN.z - 20 && z < DEN.z + 20 ? humps(x, z) : 0) + heightOf(x, z); } dig(g);
   const at = (x, z) => g.top(x, z); C.ground = at; Object.assign(C, { toneAt, tones: TONES, fields: FIELDS });
   for (const [x, z, r] of POOLS) K.water(x, -.4, z, [[0, 0, r]]);
