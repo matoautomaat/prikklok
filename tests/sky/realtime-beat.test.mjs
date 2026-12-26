@@ -71,7 +71,7 @@ test('a stronger animal hits harder, a beginner notices nothing of it, giants ha
 
 test('things of a high grade: nothing lost against the lower one of its kind, and a whole set of the highest strikes harder than the middle one', () => {
   const set = g => ({ weapon: 'sword' + g, ...Object.fromEntries(['offhand', 'helmet', 'chest', 'gloves', 'boots', 'necklace', 'ring', 'artifact'].map(k => [k, k + g])) }), of = g => statsOf({ ...heroOf({}), level: 25, gear: set(g) });
-  const s = [3, 4, 5, 6].map(of), force = q => q.attack * (1 + q.crit * (q.critDamage - 1)); assert.ok(force(s[3]) > force(s[0]) && force(s[3]) > force(s[2]) && force(s[2]) > force(s[1])); assert.ok(s[3].hp > s[0].hp); assert.ok(s[2].cut > s[1].cut && s[3].cut > s[2].cut, 'FORCE: the two highest grades give back a part of a plain cut');
+  const s = [3, 4, 5, 6].map(of), force = q => q.attack * q.cut * (1 + q.crit * (q.critDamage - 1)) /* what one plain strike does */; assert.ok(force(s[3]) > force(s[0]) && force(s[3]) > force(s[2]) && force(s[2]) > force(s[1])); assert.ok(s[3].hp > s[0].hp); assert.ok(s[2].cut > s[1].cut && s[3].cut > s[2].cut, 'FORCE: the two highest grades give back a part of a plain cut');
   for (const id of ['staff6', 'book6', 'bow6', 'infernal']) assert.ok((ITEMS[id].stats.attack || 0) < .3, id + ': already the fastest');
 });
 

@@ -17,7 +17,7 @@ export const GAP = {
   firm: { one: .2, few: .1, most: .25 },             // an old one (elder) and who stands before a hidden princess (tale): quick when far below you, never in one blow: about five
   gentle: 3, grown: 7,                              // somebody new: the first three levels above you cost nothing extra, less and less so until level seven
   soft: [1, .9, .8, .7, .55, .45, .35, .28, .2, .15, .1, .07], none: .04, hurt: .02, // what its blows do: 0 to 11 below, from 12 below, more for each level above
-  wall: { mine: [1, 1, 1, 1, .95, .82, .64, .46, .31, .2, .12, .07, .045, .03, .02], theirs: [0, 0, 0, 0, 0, 0, .12, .2, .3, .4, .5, .65, .8, .9, 1] }, // for 0 to 14 levels above you, and further the same as 14
+  wall: { mine: [1, 1, 1, 1, .97, .87, .64, .46, .31, .2, .12, .07, .045, .03, .02], theirs: [0, 0, 0, 0, 0, 0, .12, .2, .3, .4, .5, .65, .8, .9, 1] }, // for 0 to 14 levels above you, and further the same as 14
   ultimate: { gap: 2, alone: .66, pack: 1 },         // an ultimate may take so much at once from an animal up to two levels above you: it fells an ordinary group
   giant: { weak: .05, most: 2, strong: .035, least: .6, soft: .035, low: .3, hurt: .03, high: 1.4 },
 };

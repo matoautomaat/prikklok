@@ -5,11 +5,12 @@ import { createCombat } from '../../web/sky/combat/rules.js';
 import { PLACE, BARE, STUCK, BEND, LANDED, CLASP, VEIL, DRY, dry } from '../../web/sky/combat/rt_joints.js';
 import { contains, dist } from '../../web/sky/combat/rt_space.js';
 import { hit } from '../../web/sky/combat/rt_hits.js';
+import { FORCE } from '../../web/sky/echo/rules/spells.js';
 
 const LEVEL = { nian: 20, krakel: 23, diepbek: 26, donderwiek: 28, holle: 30 };
 function fight(id, { phase = 1, at = 6, seed = 5, visible = () => true, floor = () => 0 } = {}) {
   const player = { x: 0, y: 0, z: at, yaw: Math.PI, vx: 0, vz: 0, ground: true };
-  const F = createCombat({ player, stats: { hp: 1e6, crit: 0 }, seed, floor, visible, enemies: [{ id, species: id, boss: id, level: LEVEL[id], x: 0, y: 0, z: 0, yaw: 0 }] }), e = F.primary;
+  const F = createCombat({ player, stats: { hp: 1e6, crit: 0, level: LEVEL[id] }, seed, floor, visible, enemies: [{ id, species: id, boss: id, level: LEVEL[id], x: 0, y: 0, z: 0, yaw: 0 }] }), e = F.primary;
   const step = e.max * .35; e.hp = Math.floor(e.max - (phase - 1) * step - step * .05); F.said = [];
   F.go = (n, input = {}) => { for (let i = 0; i < n && !F.result; i++) { if (F.missed) F.hero.safe = 1; F.step(typeof input === 'function' ? input(i) : input); F.said.push(...F.events); } return F; };
   F.until = (what, n = 1500) => { for (let i = 0; i < n; i++) { F.go(1); const v = F.events.find(what); if (v) return v; } assert.fail('it never came'); };
@@ -64,7 +65,7 @@ test('Donderwiek: where it comes down is fixed from the moment its mark stands s
 
 test('Holle: an ordinary cut does little to the shield, the bare clasp breaks half of it off, once in each opening', () => {
   const F = fight('holle', { phase: 2 }), e = F.primary, whole = Math.round(e.max * .08); assert.equal(e.shield, whole);
-  const cut = () => { const n = e.shield; hit(F, e, 40, 'physical', 0, { combo: 1 }); return n - e.shield; }, plain = cut(); e.weak = 1; F.events.length = 0; const life = e.hp, first = cut();
+  const cut = () => { const n = e.shield; hit(F, e, 40 / FORCE.cut, 'physical', 0, { combo: 1 }); return n - e.shield; }, plain = cut(); e.weak = 1; F.events.length = 0; const life = e.hp, first = cut();
   assert.ok(first > whole * CLASP && F.events.some(v => v.type === 'clasp' && v.left < whole * CLASP + 1)); const second = cut(); assert.ok(second < first && !F.events.slice(-1).some(v => v.type === 'clasp'));
   assert.ok(Math.abs(second / plain - BARE.damage / VEIL) < .35, second + ' ' + plain); assert.equal(e.hp, life);
 });
@@ -85,7 +86,7 @@ test('nobody stands inside a giant: you step out, it stays where it is, and the 
   const { createCombat } = await import('../../web/sky/combat/rules.js');
   const { ROOM } = await import('../../web/sky/combat/rt_joints.js');
   for (const boss of ['nian', 'krakel', 'diepbek', 'donderwiek', 'holle']) {
-    const F = createCombat({ player: { x: 0, y: 0, z: 0, yaw: 0, ground: true }, enemies: [{ id: boss, boss, species: boss, level: 20, x: 0, y: 0, z: .3, stationary: true }], seed: 5 });
+    const F = createCombat({ player: { x: 0, y: 0, z: 0, yaw: 0, ground: true }, enemies: [{ id: boss, boss, species: boss, level: 20, x: 0, y: 0, z: .3, stationary: true }], stats: { level: 20 }, seed: 5 });
     const e = F.primary; for (let i = 0; i < 40; i++) { F.hero.hp = F.hero.max; F.step({}); }
     assert.ok(Math.hypot(F.player.x - e.x, F.player.z - e.z) > ROOM - .05, boss);
     const had = e.hp + (e.shield || 0); for (let i = 0; i < 40; i++) { F.hero.hp = F.hero.max; F.step({ attack: i === 0 }); }

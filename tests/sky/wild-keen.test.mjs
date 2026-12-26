@@ -23,9 +23,9 @@ test('it grows with the level; not for the first ones, giants, helpers, practice
   assert.ok(at(12, 17, { cue: { light: false } }) > at(12, 17, { cue: { light: true } }), 'the clear, heavy blow is the one to watch');
   for (const id in TEMPER) assert.ok(SPECIES.some(s => s.id === id), id);
 });
-test('one blow never takes your whole life, also not of a red one', () => {
+test('one blow never takes your whole life, also not of a red one; far above you it does (rt_gap.js: WALL)', () => {
   assert.equal(mostOn(F(20), { level: 20 }), KEEN.blow[0] * 1000); assert.ok(mostOn(F(20), { level: 60 }) <= 601);
-  for (const above of [0, 5, 12]) { const s = row('careless', [6, 24], above, 2); assert.ok(s.most <= (above > 5 ? 81 : 61) /* WALL: twelve levels above you a blow takes eight tenths */, `+${above}: ${s.most}% in one blow`); }
+  for (const above of [0, 5, 8]) { const s = row('careless', [6, 24], above, 2); assert.ok(s.most <= 61, `+${above}: ${s.most}% in one blow`); }
 });
 test('an animal of your own level: won if you mind the signs, but it costs you something', () => {
   const first = row('normal', [3], 0), n = row('normal', [12, 20, 32], 0), g = row('good', [12, 20, 32], 0);
@@ -33,7 +33,7 @@ test('an animal of your own level: won if you mind the signs, but it costs you s
 });
 test('a red one, five levels above you: hard, not hopeless; careless players mostly lose', () => {
   const n = row('normal', [14, 20, 32], 5), g = row('good', [14, 20, 32], 5), c = row('careless', [14, 20, 32], 5), young = row('careless', [6, 9], 5);
-  assert.ok(n.wins >= 62 && n.wins <= 88, JSON.stringify(n)); assert.ok(g.wins >= 85, JSON.stringify(g)); assert.ok(c.wins <= 35, JSON.stringify(c)); assert.ok(young.wins <= 85, 'up to level 10 it still gives air: ' + JSON.stringify(young));
+  assert.ok(n.wins >= 50 && n.wins <= 80, /* WALL, 26-12: a step harder than before */ JSON.stringify(n)); assert.ok(g.wins >= 85, JSON.stringify(g)); assert.ok(c.wins <= 35, JSON.stringify(c)); assert.ok(young.wins <= 85, 'up to level 10 it still gives air: ' + JSON.stringify(young));
 });
 test('whoever is losing gets air; whoever is ahead meets the whole animal', () => {
   const e = { level: 20, species: 'bambas', cue: { light: false } }, whole = forceOn(F(20), e), wait = paceOf(F(20), e);

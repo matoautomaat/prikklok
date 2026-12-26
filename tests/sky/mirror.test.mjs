@@ -64,10 +64,10 @@ test('a copied spell gives you nothing: no charge, no life, no shield, no step, 
   }
 });
 
-test('their own blows: each about an eighth of yours, and they break nothing off and charge nothing', () => {
+test('their own blows: each an eighth of yours, times the force of an ultimate (FORCE), so about as hard as you strike, and they break nothing off and charge nothing', () => {
   const F = world([55, 38]); F.hero.charge[38] = 0; const all = play(F, 700, i => ({ skill: i ? 0 : 55 })), blows = all.filter(e => e.type === 'hit' && e.skill === 55);
   assert.ok(blows.length >= 30 && blows.length <= 48, blows.length + ' blows'); assert.ok(blows.every(e => e.mirror && e.tier === 'tick' && !e.broke)); assert.equal(F.hero.charge[38], 0);
-  const mine = world([38]), one = play(mine, 60, i => ({ attack: i === 0 })).find(e => e.type === 'hit').amount; assert.ok(blows[0].amount > one * .08 && blows[0].amount < one * .17, blows[0].amount + ' of ' + one);
+  const MORE = FORCE.ultimate / FORCE.cut, mine = world([38]), one = play(mine, 60, i => ({ attack: i === 0 })).find(e => e.type === 'hit').amount; assert.ok(blows[0].amount > one * .08 * MORE && blows[0].amount < one * .17 * MORE, blows[0].amount + ' of ' + one);
 });
 
 test('do you strike, then they strike with you: the same blow, one after another after yours; never in between', () => {

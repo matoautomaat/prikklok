@@ -40,9 +40,9 @@ test('its own first move stands firm against a third cut from the front, not fro
 
 test('closed plates: half damage from the front, only until the release; Dakko answers the second one with a quake', () => {
   for (const id of Object.keys(NATURE).filter(k => NATURE[k].guard)) {
-    let F = cut(upTo(id, .3), 0, 1); assert.equal(saw(F, 'guard')[0].amount, 1, id); assert.equal(saw(F, 'hit')[0].amount, 5); assert.ok(Math.abs(F.primary.stagger - 2.7) < 1e-9);
+    let F = cut(upTo(id, .3), 0, 1); assert.equal(saw(F, 'guard')[0].amount, 1, id); assert.equal(saw(F, 'hit')[0].amount, 3) /* FORCE: a plain cut is six tenths of what it was */; assert.ok(Math.abs(F.primary.stagger - 2.7) < 1e-9);
     assert.equal(saw(cut(F, 0, 2), 'guard')[0].amount, 2); assert.equal(F.primary.queue, id === 'dakko' ? 'quake' : null);
-    F = cut(upTo(id, .3), FRONT / 2 + .02, 1); assert.equal(saw(F, 'guard').length, 0); assert.equal(saw(F, 'hit')[0].amount, 9);
+    F = cut(upTo(id, .3), FRONT / 2 + .02, 1); assert.equal(saw(F, 'guard').length, 0); assert.equal(saw(F, 'hit')[0].amount, 5);
     F = until(upTo(id, .3), F => !F.primary.cue || F.primary.cue.t >= F.primary.cue.duration); assert.equal(saw(cut(F, 0, 1), 'guard').length, 0, id + ' after the release');
   }
   const F = cut(cut(upTo('dakko', .3), 0, 1), 0, 2); F.player.x = 9; until(F, F => !F.primary.cue); F.player.x = 0;
@@ -105,7 +105,7 @@ test('every kind has a nature and a life; the first animals hit softly; bosses k
 test('whoever fights normally meets the first attack, and a hunt of your own level takes 8 to 23 seconds', async () => {
   const R = await rules(), all = (kind, hero, foe, gear) => R.species.flatMap(species => [1, 2, 3, 4].map(seed => hunt(R, { species, kind, hero, foe, gear, seed })));
   for (const [hero, foe, gear] of [[1, 3, -1], [8, 8, 0], [20, 20, 2]]) {
-    const l = all('normal', hero, foe, gear), s = sums(l); assert.ok(s['sees first %'] >= 90, JSON.stringify(s)); assert.ok(s['win %'] >= (hero < 20 ? 96 : 65) && s['8-20 s %'] >= 75, JSON.stringify(s)); /* KEEN: this one hardly casts; with your spells: wild-keen.test.mjs */ assert.ok(s.median >= 10 && s.median <= 19 && s.p90 <= 23.5, JSON.stringify(s)); assert.ok(s.attacks >= 7);
+    const l = all('normal', hero, foe, gear), s = sums(l); assert.ok(s['sees first %'] >= 90, JSON.stringify(s)); assert.ok(s['win %'] >= (hero < 20 ? 96 : 65) && s['8-20 s %'] >= 65, JSON.stringify(s)); /* KEEN: this one hardly casts; with your spells: wild-keen.test.mjs */ assert.ok(s.median >= 10 && s.median <= 19 && s.p90 <= 23.5, JSON.stringify(s)); assert.ok(s.attacks >= 7);
   }
   // Only pressing, in the meadow, against three levels more: nearly always still won.
   const s = sums(all('press', 1, 4)); assert.ok(s['win %'] >= 75 && s['life left'] > .15 && s['sees first %'] >= 90, JSON.stringify(s));

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { createSkills, GRID, put, rolesOf, fill, powerOf, bestOf, kindsOf, setOf, topOf } from '../../web/sky/echo/skills.js';
 import { brings, nextUp, lineOf } from '../../web/sky/echo/level_up.js';
 import { MORE_ART } from '../../web/sky/combat/glyph_spells_more.js';
-import { BRANCHES, GIFTS, SPELLS, classOf, freeOf } from '../../web/sky/echo/rules/spells.js';
+import { BRANCHES, GIFTS, SPELLS, classOf, forceOf, freeOf } from '../../web/sky/echo/rules/spells.js';
 import { heroOf, changeHero, statsOf } from '../../web/sky/echo/rules/hero.js';
 import { PLACES, fits } from '../../web/sky/echo/rules/spells.js';
 import { SKILLS } from '../../web/sky/combat/rt_skills.js';
@@ -61,7 +61,7 @@ test('a set of old keeps its order, and the bar becomes whole when the missing c
   assert.deepEqual(rolesOf([1, 38, 23]), ['basic', 'ultimate', 'medium']); assert.deepEqual(rolesOf([8, 23, 1]), ['ultimate', 'medium', 'basic']); assert.deepEqual(rolesOf([19, 23, 9]), ['medium', 'basic', 'ultimate']);
   assert.deepEqual(fill([8, 23, 1], 9), [1, 9, 8], 'every change puts them in order'); assert.deepEqual(fill([1, 38, 23], 53), [1, 23, 53]); assert.deepEqual(fill([1, 38, 23], 16), [16, 23, 38], 'who stands in stays at the end');
   for (const c of ['basic', 'medium', 'ultimate']) for (const id of Object.keys(SPELLS).map(Number).filter(id => classOf(id) === c)) { const n = fill([1, 38, 23], id); assert.equal(new Set(n).size, 3); assert.ok(n.includes(id)); assert.ok(n.filter(q => classOf(q) === 'ultimate').length <= 1); }
-  assert.equal(powerOf(8), 165); assert.equal(powerOf(53), 165); assert.equal(powerOf(1), 51); assert.equal(powerOf(23), 0);
+  for (const [id, own] of [[8, 165], [53, 165], [1, 51]]) assert.equal(powerOf(id), Math.round(own * forceOf(id)), id + ': with the force of its class, as in the fight'); assert.equal(powerOf(23), 0);
 });
 test('taking out: the bar always keeps three, and the page says who came', async () => {
   const { P, h } = make({ level: 60 }); P.open({ skill: 53 }); P.tap({ do: 'put' }); await soon(); assert.ok(h.skills.slice(0, 3).includes(53)); assert.match(P.html(), /data-do="out"/); P.tap({ do: 'out' }); await soon(); assert.ok(!h.skills.slice(0, 3).includes(53)); assert.equal(new Set(h.skills.slice(0, 3)).size, 3); assert.match(P.html(), /takes its place/); assert.match(P.html(), /data-do="put"/);
