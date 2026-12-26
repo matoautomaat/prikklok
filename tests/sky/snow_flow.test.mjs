@@ -57,3 +57,7 @@ test('the first file is small and fetches the rest only when you are near', asyn
   const W = stand('peak', {}, { at: [60, 0, 60] }), S = createSnow({ ...W.X, land: 'peak', busy: () => false }); S.update(1); await new Promise(r => later(r, 30)); assert.equal(S.conductor, null); assert.equal(S.near, null); assert.equal(S.holds(), false); W.p.tales.snow = { key: 1 }; assert.equal(S.holds(), true); W.to({ x: -50, z: -14 }); S.update(1); await new Promise(r => later(r, 60)); assert.ok(S.conductor); S.dispose(); assert.ok(!W.C.marks?.length); W.end();
   const fs = await import('node:fs'); assert.ok(fs.statSync('web/sky/echo/snow.js').size < 6144);
 });
+test('the story book: her empty page says where to look and never her name; the others stay plain paper', async () => {
+  const { createStory, HINT } = await import('../../web/sky/echo/tales/book.js'), { TALES } = await import('../../web/sky/echo/rules/tales.js'); assert.deepEqual(Object.keys(HINT), ['ice']); let page = null; const ui = { layer: () => (page = node()) }, S = createStory({ ui, t: Object.assign(k => k, { of: l => l[0] }), store: { state: {} }, told: () => false });
+  for (const q of TALES) { S.open(q.id); assert.equal(page.innerHTML.includes('in a cage'), q.id === 'ice', q.id); assert.ok(!page.innerHTML.includes(q.title[0]) && !/Eira/.test(page.innerHTML), q.id); }
+});

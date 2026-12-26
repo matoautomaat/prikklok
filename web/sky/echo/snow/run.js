@@ -15,7 +15,7 @@ const film_ = async () => (await import('./film.js')).createFilm;
 export function createRun(X, { land, busy, state, eira = her, filmOf = film_ }) { // the last two: another figure and another film, for a test
   const { C, w, me, p, ui, store, save, cam, fx, parts = {} } = X, look = X.look ?? w.look, talk = createTalk({ ui, t: X.t, w, me }), now = () => store.now(), at = () => [+me.x.toFixed(2), +me.z.toFixed(2)], away = q => hypot(me.x - q.x, me.z - q.z);
   const P = {}, coming = {}, wait = {}, bodies = new Map(); let gone = false, T = 0, ids = 0, near = null, doing = false, film = null, scene = false, view = null, indoors = 0, fought = false;
-  const told = k => save.told('sn.' + k), tell = k => { if (!told(k)) save.tell('sn.' + k); }, word = (k, o) => X.t.of(WORDS[k]).replace('{name}', o?.name ?? ''), note = (k, icon = 'heart', ms = 4200, o) => ui.say(word(k, o), { icon, ms });
+  const told = k => save.told('sn.' + k), tell = k => { if (!told(k)) save.tell('sn.' + k); }, word = (k, o) => X.t.of(WORDS[k] ?? WORDS['b_' + k]).replace('{name}', o?.name ?? ''), note = (k, icon = 'heart', ms = 4200, o) => ui.say(word(k, o), { icon, ms });
   const K = {
     X, C, w, THREE, look, me, get audio() { return X.audio; }, get tier() { return look.tier; }, get low() { return look.tier === 'low'; }, still: !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches, places: PLACES, now, state, t: word,
     say: (who, k, sec) => talk.say(voice(who), WORDS[k], sec), ask: (who, k, l) => talk.ask(voice(who), WORDS[k], l.map(q => WORDS[q])),
@@ -141,7 +141,7 @@ export function createRun(X, { land, busy, state, eira = her, filmOf = film_ }) 
   async function ready() { const f = part('song', true); for (let i = 0; i < 80 && !gone && !(Q.built && P.song && F.e.B && F.b.B); i++) { part('song', true); await nap(.1); } await Promise.race([Promise.resolve(P.song?.load()).catch(() => false), nap(WAIT)]); return P.song ?? f; }
   async function show(again, song) {
     song ??= await ready(); if (!free_() || !Q.built || !song || !F.e.B || !F.b.B) return; const createFilm = await filmOf(); if (!free_()) return; talk.stop();
-    await X.show(async () => { scene = true; solid(false); outside(); for (const f of [F.e, F.b]) { f.mode = 'film'; f.follow.stop(); f.B.fade(1); } rags(F.e, true); K.hush(true); X.feel?.tick?.(20); film = createFilm(K, { castle: P.castle, far: P.far?.rough ? null : P.far, land: P.land, eira: F.e.B, pal: F.b.B, cover: F.e.cover, song }); try { return await film.play({ again }); } finally { done(); } }, END + 24);
+    await X.show(async () => { scene = true; parts.ride?.stop?.(); parts.pack?.aside?.(); /* nobody else in the lens */ solid(false); outside(); for (const f of [F.e, F.b]) { f.mode = 'film'; f.follow.stop(); f.B.fade(1); } rags(F.e, true); K.hush(true); X.feel?.tick?.(20); film = createFilm(K, { castle: P.castle, far: P.far?.rough ? null : P.far, land: P.land, eira: F.e.B, pal: F.b.B, cover: F.e.cover, song }); try { return await film.play({ again }); } finally { done(); } }, END + 24);
   }
   function done() { if (!scene) return; const f = film; film = null; f?.dispose(); K.night(0); K.hush(false); scene = false; if (gone) return; for (const f of [F.e, F.b]) f.mode = ''; rags(F.e, false); Q.after = 0; }
   function after(dt) { Q.after += dt; if (Q.after > 5 && !talk.on) { Q.after = -1; note('after_2', 'home', 5200); } }
