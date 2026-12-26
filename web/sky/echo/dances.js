@@ -7,8 +7,10 @@
 //     hips x y z (from standing), tip turn lean (hips, radians), chest [tip, turn, lean], head [..], L R (wrists), l r (ankles: x y z, tip of the foot), spin (the whole body)
 //     own 1: also shoulders sh (left up, right up, left forward, right forward), wrists wl wr (bend, to the side, turned), grip (fingers, left and right) and the yaw of a foot (its fifth number)
 //   song: a recording (dance_song.js), gaze(b): where the eyes go. A dance with `whole` never jumps, so it is not smoothed and its feet stay where they stand
+//   group(list, eye): who is what in the pose they make together, pose gets it as its third (dance_fan.js)
 //   lead, bass: one sign for each eighth, a step of the five notes (music.js), - holds, . rests; drum: loudness 1-9 for each eighth
 import { kite, faceOf, gazeOf } from './dance_kite.js'; // Kite Weather: a longer one with a recorded song
+import * as big from './dance_fan.js'; // Big Fan: the same, and who dance it together end in one pose
 const { sin, cos, abs, PI, min, max, floor } = Math, TAU = PI * 2, clamp = (v, a = 0, b = 1) => min(b, max(a, v)), soft = x => { x = clamp(x); return x * x * (3 - 2 * x); };
 const FOOT = [0.11, 0.085, 0.0, 0, 0];
 export const fresh = () => ({ x: 0, y: 0, z: 0, tip: 0, turn: 0, lean: 0, chest: [0, 0, 0], head: [0, 0, 0], L: [0.24, 0.8, 0.06], R: [-0.24, 0.8, 0.06], l: [...FOOT], r: [-FOOT[0], FOOT[1], FOOT[2], 0, 0], own: 0, sh: [0, 0, 0, 0], wl: [0, 0, 0], wr: [0, 0, 0], grip: [0, 0], spin: 0 });
@@ -64,10 +66,12 @@ export const DANCES = {
   // its song is a recording; the notes here only sound when that cannot be fetched
   kite: { name: ['Kite Weather', '风筝天'], icon: 'kite', bpm: 108, beats: 32, key: 65, whole: true, song: 'kite', face: faceOf, gaze: gazeOf, pose: kite, voice: 'pp', vol: 0.32,
     lead: '7.6.5.677.6.4.569.7.6.7.8.7.6.5.7.8.9.7.8.a.9...c.b.a.9.c.a.8.7.', bass: '0..0.2..3..3.2..1..1.3..2..2.4..0.0.0.0.2.2.2...1.1.1..12.2.2.4.', drum: { d_ta: '7...5...7...5.3.7...5...7...5.3.', d_wd: '..6...6...6...6.', d_sh: '4.5.4.5.4.5.4.5.' }, chord: '..5...5...6...6...7...7...4...4.' },
+  fan: { name: ['Big Fan', '大开扇'], icon: 'fan', bpm: 112, beats: 32, key: 57, whole: true, song: 'fan', group: big.places, face: big.faceOf, gaze: big.gazeOf, pose: big.fan, voice: 'gz', vol: 0.34,
+    lead: '5...5.7.5.558...5.7.8.7.5.7755..8.a.9-8.7.8.5---8.a.c-a.9.8.7.5.', bass: '0.....0.0..00...0.....0.0..00...0..0..0.3..3..3.1..1..1.0..0..0.', drum: { d_ta: '9.7.7.779.7.7.779...7...9...7.77', d_wd: '..5...5...5...55', d_fr: '..6...6...6...6.' }, chord: '' },
 };
 export const NAMES = Object.keys(DANCES), SIX = NAMES.filter(k => !DANCES[k].song), WORD = 'dance.';
 export const danceOf = w => { const k = typeof w === 'string' && w.startsWith(WORD) ? w.slice(WORD.length) : ''; return Object.hasOwn(DANCES, k) ? k : ''; }; // what a friend's page says he does: one of ours, or nothing
 export const beatOf = (d, ms) => { const b = ms / 60000 * d.bpm % d.beats; return b < 0 ? b + d.beats : b; };
 // between two parts of a dance the hands are somewhere else: the body goes there in a twentieth of a second instead of at once. The dance is asked that much earlier, so it stays on the beat
 export const LAG = 0.045; export function follow(P, to, dt) { const k = 1 - Math.exp(-dt / LAG); for (const n in P) if (n === 'spin') P.spin = to.spin; else if (Array.isArray(P[n])) for (let i = 0; i < P[n].length; i++) P[n][i] += (to[n][i] - P[n][i]) * k; else P[n] += (to[n] - P[n]) * k; return P; }
-const P0 = fresh(); export const poseOf = (k, b, P = P0) => { DANCES[k].pose(b, clear(P)); return P; };
+const P0 = fresh(); export const poseOf = (k, b, P = P0, G = undefined) => { DANCES[k].pose(b, clear(P), G); return P; };

@@ -10,7 +10,7 @@ import { popOf, sheet } from './online.js';
 import { TUNES, penta } from './music.js';
 import { createSong } from './dance_song.js';
 
-export const NEAR = 25, HEARD = 16, JOIN = 9; // metres: a friend for whom the button is there, how far you hear his music, how near to dance along by the big button
+const GROUPS = NAMES.filter(k => DANCES[k].group); export const NEAR = 25, HEARD = 16, JOIN = 9; // metres: a friend for whom the button is there, how far you hear his music, how near to dance along by the big button
 const WORDS = { dance: ['Dance', '跳舞'], along: ['Dance along', '一起跳'], stop: ['Stop dancing', '停下'] };
 // one eighth of a dance, as notes. note(what, midi, loud, seconds, { at, off, to }) as say() in music.js
 export function eighth(note, d, i) {
@@ -25,7 +25,7 @@ export function createDance({ root, ui, t, X, p, w, same, audio, mates = () => n
   const doc = root.ownerDocument, zh = t.lang === 'zh' ? 1 : 0, clock = () => same.now(), me = createDancer(clock), song = createSong({ audio, clock }), layer = ui.layer('da-layer'), btn = doc.createElement('button'); sheet(doc); btn.type = 'button'; btn.className = 'sky-round da-btn'; btn.hidden = true; layer.append(btn);
   const SVG = '<svg class="sky-i" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.500 23.500V8l12-2.500V21"/><path d="M12.500 12.500l12-2.500"/><circle cx="9" cy="23.500" r="3.500"/><circle cx="21" cy="21" r="3.500"/></svg>';
   const pop = popOf(root, layer, btn), icon = v => { btn.innerHTML = v ? ui.icon('pause') : SVG; btn.setAttribute('aria-label', WORDS[v ? 'stop' : 'dance'][zh]); btn.title = btn.getAttribute('aria-label'); }; icon(false); let dance = '', near = false, tick = 0, tune = '', beat = -1, hush = false, dead = false, body = null;
-  for (const k of [...NAMES.filter(k => DANCES[k].song), ...SIX]) /* the one with a song on top */ { const b = doc.createElement('button'); b.type = 'button'; b.className = 'da-row'; b.dataset.dance = k; b.innerHTML = ui.icon(DANCES[k].icon) + '<span></span>'; b.lastChild.textContent = DANCES[k].name[zh]; b.onclick = () => { pop.show(false); start(k); }; pop.e.append(b); }
+  for (const k of [...NAMES.filter(k => DANCES[k].song), ...SIX]) /* those with a song on top */ { const b = doc.createElement('button'); b.type = 'button'; b.className = 'da-row'; b.dataset.dance = k; b.innerHTML = ui.icon(DANCES[k].icon) + '<span></span>'; b.lastChild.textContent = DANCES[k].name[zh]; b.onclick = () => { pop.show(false); start(k); }; pop.e.append(b); }
   btn.addEventListener('click', () => { if (dance) return stop(); audio.play?.('tap', { vol: 0.5 }); pop.show(!pop.open); });
   const free = () => may() && !!p.ground && Math.hypot(p.vx, p.vz) < 1.2 && !(p.dead > 0) && !p.rail && !p.vine;
   function start(k) {
@@ -37,9 +37,12 @@ export function createDance({ root, ui, t, X, p, w, same, audio, mates = () => n
     const M = !!k; if (M !== hush) { hush = M; audio.music?.(M ? 'off' : 'walk'); } if (k !== tune) { tune = k; beat = -1; } const rec = k && DANCES[k].song && !song.failed(DANCES[k]); song.play(rec ? DANCES[k] : null, vol); if (!k || rec) return;
     const d = DANCES[k], len = 30000 / d.bpm, ahead = 160, i = Math.floor((clock() + ahead) / len); if (i === beat) return; const late = beat < 0 || i - beat > 2 || i < beat; beat = i; if (late) return; const n = d.beats * 2; audio.play?.('dance_beat', { dance: k, i: ((i % n) + n) % n, at: Math.max(0, (i * len - clock()) / 1000), vol });
   }
+  function together(figs) { // the places in a pose that they make together: everybody works it out for everybody
+    for (const k of GROUPS) { const list = []; if (dance === k) list.push({ id: mates()?.talk?.id || '', x: p.x, z: p.z, yaw: p.yaw, D: me }); for (const F of figs?.values() || []) if (F.dance === k && F.dancer && F.o?.x != null) list.push({ id: F.P.id, x: F.o.x, z: F.o.z, yaw: F.o.yaw, D: F.dancer }); if (list.length) { const at = DANCES[k].group(list, w.camera.position); for (const q of list) q.D.part = at.get(q.id); } }
+  }
   const who = F => danceOf(F.P.tale && F.P.track ? doingOf(F.P).what : F.P.doing?.what);
   const end = ui.each(dt => {
-    if (dead) return; const figs = mates()?.figs; if ((tick -= dt) <= 0) { tick = 0.3; near = false; for (const F of figs?.values() || []) if (F.o?.x != null && F.d < NEAR) near = true; const v = near && may() || !!dance; if (btn.hidden === v) { btn.hidden = !v; if (!v) pop.show(false); } for (const b of pop.e.children) b.classList.toggle('is-on', b.dataset.dance === dance); }
+    if (dead) return; const figs = mates()?.figs; if ((tick -= dt) <= 0) { tick = 0.3; near = false; for (const F of figs?.values() || []) if (F.o?.x != null && F.d < NEAR) near = true; const v = near && may() || !!dance; if (btn.hidden === v) { btn.hidden = !v; if (!v) pop.show(false); } for (const b of pop.e.children) b.classList.toggle('is-on', b.dataset.dance === dance); together(figs); }
     if (dance) { if (!free() || X.anim !== 'idle' || X.body !== body) stop(); else { X.face = me.face; X.look = me.look(p.x, p.y, p.z, X.yaw ?? p.yaw); const d = DANCES[dance]; if (d.hop) { const b = Math.floor(beatOf(d, clock())); if (b !== me.pal) { me.pal = b; if (d.hop(b)) for (const B of pals()) if (B && Math.hypot(B.root.position.x - p.x, B.root.position.z - p.z) < 7) B.do?.('hop'); } } } }
     if (!dance && body && X.body === body && !me.on) { X.body = null; body = null; }
     let k = dance, vol = 1; if (!k && may()) { let far = HEARD; for (const F of figs?.values() || []) if (F.dance && F.d < far) { far = F.d; k = F.dance; } vol = Math.max(0.12, 1 - far / HEARD); } music(k, vol);

@@ -13,7 +13,7 @@ import { ICONS } from '../../web/sky/icons.js';
 const K = DANCES.kite, STEP = 1 / 60, flat = P => Object.values(P).flat(), file = new URL('../../web/sky/assets/song/kite.mp3', import.meta.url);
 const ball = f => { const s = Math.sin(f[3]), c = Math.cos(f[3]), out = -0.05 * s + 0.12 * c; return [f[0] + out * Math.sin(f[4]), f[1] - 0.05 * c - 0.12 * s, f[2] + out * Math.cos(f[4])]; }; // where the ball of the foot is
 test('32 beats of its own: verse, climb, the kite, and home again without a jump', () => {
-  assert.equal(K.beats, 32); assert.ok(K.bpm >= 105 && K.bpm <= 112); assert.ok(lengthOf(K) > 17 && lengthOf(K) < 20); assert.deepEqual(NAMES.filter(k => DANCES[k].song), ['kite']); assert.ok(!SIX.includes('kite'));
+  assert.equal(K.beats, 32); assert.ok(K.bpm >= 105 && K.bpm <= 112); assert.ok(lengthOf(K) > 17 && lengthOf(K) < 20); assert.ok(NAMES.includes('kite')); assert.ok(!SIX.includes('kite'));
   const a = flat(poseOf('kite', 0, fresh())), z = flat(poseOf('kite', 32 - 1e-7, fresh())); a.forEach((v, i) => assert.ok(Math.abs(v - z[i]) < 1e-3, 'number ' + i));
   const top = b => Math.max(poseOf('kite', b, fresh()).L[1], poseOf('kite', b, fresh()).R[1]); assert.ok(top(4) < 1.2 && top(18) > 1.2 && top(20) > top(18) && top(22) > top(20) && top(27.2) > 1.55, 'the hands climb');
   for (const [up, down] of [[23.72, 24], [24.72, 25]]) assert.ok(poseOf('kite', up, fresh()).R[1] - poseOf('kite', down, fresh()).R[1] > 0.35, 'a pull on ' + down);

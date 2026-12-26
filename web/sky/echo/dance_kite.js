@@ -3,7 +3,7 @@
 //   16-24 hand over hand up along the string, faster and higher, and one breath in · 24-32 THE KITE: two pulls, you let it go, and then you ARE the kite: your arms are its wings and it leans on the wind, left and right
 // It moves by tracks: [beat, values...]: on that beat you ARE there, and you go there in the last `quick` beats before it (last number). A foot is given by the ball of
 // it: only a foot in the air goes somewhere, a foot on the floor turns or lifts its heel round that point, so nothing slides. P.own = 1: dance_body.js also takes wrists, fingers and shoulders.
-const { sin, cos, PI, min, max, abs, hypot } = Math, TAU = PI * 2, clamp = (v, a = 0, b = 1) => min(b, max(a, v)), soft = x => { x = clamp(x); return x * x * (3 - 2 * x); }, BEATS = 32;
+const { sin, cos, PI, min, max, abs, hypot } = Math, TAU = PI * 2, clamp = (v, a = 0, b = 1) => min(b, max(a, v)); export const soft = x => { x = clamp(x); return x * x * (3 - 2 * x); }; const BEATS = 32;
 const out = [0, 0, 0, 0];
 // where a track is on beat b. Every row ends with how long the way there takes
 export function track(rows, b, o = out) {
@@ -22,10 +22,12 @@ const RIGHT = [[1.2, 2, -0.0, Z + 0.03, -0.12, 0.05], [2.25, 3, -0.34, Z, -0.25,
 // heel up: a foot without weight rests on its ball
 const HEEL_L = [[0, .05, .4], [1, .0, .5], [2.6, .0, .5], [3.4, .3, .5], [4, .55, .4], [5, 0, .5], [7.4, .25, .5], [8, .1, .4], [9, 0, .4], [10.2, .35, .5], [11, .0, .5], [12.8, .45, .6], [13.6, .1, .6], [15.4, .3, .4], [16, 0, .4], [16.5, .4, .4], [17, 0, .35], [18.5, .4, .4], [19, 0, .35], [20.5, .45, .4], [21, 0, .35], [22.4, .0, .4], [24, .55, .35], [25, 0, .4], [26.6, .5, .8], [27.8, .05, .7], [29.3, .3, .9], [30, .0, .6], [31.9, .05, .4]];
 const HEEL_R = [[0, 0, .4], [1.3, .35, .4], [2, .55, .4], [3, 0, .5], [5.3, .3, .4], [6, .55, .4], [7, 0, .5], [8.8, .45, .6], [9.6, .1, .6], [12.2, .1, .4], [13, 0, .4], [14.2, .35, .5], [15, 0, .5], [16.45, 0, .4], [17.5, .4, .4], [18, 0, .35], [19.5, .4, .4], [20, 0, .35], [21.5, .45, .4], [22, 0, .35], [24, 0, .3], [25, .55, .35], [26.1, .1, .5], [26.8, .45, .7], [28, .5, .6], [29.3, .12, .9], [30.6, .45, .4], [31.4, 0, .4]];
-function foot(o, steps, heel, b) {
+// the ball of the foot at x z, turned and tipped round it, so many metres off the floor
+export function plant(o, x, z, yaw, tip, up) { const s = sin(tip), c = cos(tip), y = TOE[0] * c - TOE[1] * s, f = TOE[0] * s + TOE[1] * c; o[0] = x - f * sin(yaw); o[1] = 0.035 + up - y; o[2] = z - f * cos(yaw); o[3] = tip; o[4] = yaw; }
+export function foot(o, steps, heel, b, twist = 0, lift = 0) { // twist, lift: turned further, and the heel higher
   let i = steps.length - 1; while (i >= 0 && steps[i][0] > b) i--; const S = steps[(i + steps.length) % steps.length], F = steps[(i - 1 + steps.length) % steps.length], u = i < 0 ? 1 : clamp((b - S[0]) / (S[1] - S[0])), k = soft((u - 0.14) / 0.7), up = S[5] * sin(PI * u) ** 1.0;
-  const x = F[2] + (S[2] - F[2]) * k, z = F[3] + (S[3] - F[3]) * k, yaw = F[4] + (S[4] - F[4]) * k, tip = one(heel, b) + 0.25 * sin(PI * u) * (u < 1 ? 1 : 0), s = sin(tip), c = cos(tip);
-  const y = TOE[0] * c - TOE[1] * s, f = TOE[0] * s + TOE[1] * c; o[0] = x - f * sin(yaw); o[1] = 0.035 + up - y; o[2] = z - f * cos(yaw); o[3] = tip; o[4] = yaw; // the ball stands still, the ankle goes round it
+  const x = F[2] + (S[2] - F[2]) * k, z = F[3] + (S[3] - F[3]) * k, yaw = F[4] + (S[4] - F[4]) * k, tip = one(heel, b) + 0.25 * sin(PI * u) * (u < 1 ? 1 : 0);
+  plant(o, x, z, yaw + twist, tip + lift, up); // the ball stands still, the ankle goes round it
 }
 // ---- the weight: hips x, y, z
 const HIPS = [[0, -.05, -.01, 0, .6], [1, .20, -.02, 0, .8], [2, .23, 0, 0, .7], [3, -.18, -.02, 0, .8], [4, -.21, 0, 0, .7], [5, .20, -.02, 0, .8], [6, .23, 0, 0, .7], [7, -.05, -.02, 0, .8], [8, -.07, 0, 0, .6],
@@ -50,10 +52,10 @@ const GRIP = [[0, .45, .75, .5], [1, .15, .8, .5], [2, .5, .6, .5], [3, .45, .15
 // shoulders: left up, right up, left forward, right forward. The small ticks are what makes it cool: they come fast and go slowly
 const SHO = [[0, 0, 0, 0, 0, .5], [11.1, .05, 0, -.15, .1, .7], [12.6, 0, 0, .1, .1, .6], [15.1, 0, .05, .1, -.15, .7], [16, 0, 0, .05, .05, .6], [22, .16, .2, 0, 0, 3], [23.1, .1, .1, .25, .25, .8], [24, 0, -.08, 0, .1, .3], [25, 0, -.08, 0, .1, .3], [26, .05, .05, .2, .2, .7], [27.2, .02, .2, -.2, 0, .8], [28.2, -.02, .12, -.1, -.1, .7], [29.3, .12, -.02, -.1, -.1, .9], [30, 0, 0, 0, 0, .6], [31.2, 0, 0, 0, 0, .6]];
 const TICK = [[2, 0, .46], [2.5, .46, 0], [4, .46, 0], [4.5, 0, .46], [6, 0, .48], [6.5, .48, 0], [12, .34, 0], [12.5, 0, .2], [16, 0, .34], [30, 0, .54], [30.5, .54, 0]];
-const kick = u => (u < -0.16 || u > 0.7 ? 0 : u < 0 ? soft(1 + u / 0.16) : (1 - soft(u / 0.7))); // up in a sixth of a beat, away in most of one
+export const kick = u => (u < -0.16 || u > 0.7 ? 0 : u < 0 ? soft(1 + u / 0.16) : (1 - soft(u / 0.7))); // up in a sixth of a beat, away in most of one
 
 const t0 = [0, 0, 0, 0], t1 = [0, 0, 0, 0];
-function hand(o, w, rows, wrist, b, sd) { // the wrist hangs a little behind the way the hand goes: that is the follow-through
+export function hand(o, w, rows, wrist, b, sd) { // the wrist hangs a little behind the way the hand goes: that is the follow-through
   track(rows, b, t0); track(rows, b - 0.26, t1); const vy = t0[1] - t1[1], vx = (t0[0] - t1[0]) * sd; for (let i = 0; i < 3; i++) o[i] = t0[i];
   track(wrist, b, t1); w[0] = t1[0] + clamp(vy * 1.9 + vx * 0.7, -0.5, 0.5); w[1] = t1[1]; w[2] = t1[2];
 }

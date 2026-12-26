@@ -134,11 +134,14 @@ def song(gain=None):
 
 def save(path, x):
     with wave.open(path, 'wb') as w: w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((np.clip(x.T, -1, 1) * 32767).astype('<i2').tobytes())
-if __name__ == '__main__':
-    x, a = song(); L = int(LEAD * SR); out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../web/sky/assets/song'); os.makedirs(out, exist_ok=True)
-    if len(sys.argv) > 1: save(sys.argv[1], x)
+def write(x, name):  # the loop with a bit of its end before it and of its beginning after it, as mp3
+    L = int(LEAD * SR); out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../web/sky/assets/song'); os.makedirs(out, exist_ok=True)
     with tempfile.TemporaryDirectory() as d:
         save(d + '/k.wav', np.concatenate([x[:, -L:], x, x[:, :L]], 1))
-        subprocess.run(['ffmpeg', '-hide_banner', '-loglevel', 'error', '-y', '-i', d + '/k.wav', '-c:a', 'libmp3lame', '-b:a', '80k', '-ar', '44100', '-cutoff', '15000', '-map_metadata', '-1', '-id3v2_version', '0', '-write_id3v1', '0', out + '/kite.mp3'], check=True)
+        subprocess.run(['ffmpeg', '-hide_banner', '-loglevel', 'error', '-y', '-i', d + '/k.wav', '-c:a', 'libmp3lame', '-b:a', '80k', '-ar', '44100', '-cutoff', '15000', '-map_metadata', '-1', '-id3v2_version', '0', '-write_id3v1', '0', out + f'/{name}.mp3'], check=True)
+    return os.path.getsize(out + f'/{name}.mp3')
+if __name__ == '__main__':
+    x, a = song()
+    if len(sys.argv) > 1: save(sys.argv[1], x)
     r = {k: round(20 * np.log10(np.sqrt((v ** 2).mean()) + 1e-9), 1) for k, v in a.items()}
-    print(N / SR, 's, peak', round(float(np.abs(x).max()), 3), r, os.path.getsize(out + '/kite.mp3'), 'bytes')
+    print(N / SR, 's, peak', round(float(np.abs(x).max()), 3), r, write(x, 'kite'), 'bytes')

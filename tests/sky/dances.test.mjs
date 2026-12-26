@@ -10,8 +10,8 @@ import { rowsOf, beside, LAND } from '../../web/sky/echo/online.js';
 import { LANDS } from '../../web/sky/courses.js';
 
 const flat = P => Object.values(P).flat();
-test('six dances with notes and one with a recorded song (dance_kite.test.mjs), each with a name in English and Chinese, whole bars, and a word that the line lets through', () => {
-  assert.ok(SIX.length <= 6); assert.deepEqual(NAMES.filter(k => !SIX.includes(k)), ['kite']); assert.equal(NAMES[0], 'sunny');
+test('six dances with notes and two with a recorded song (dance_kite.test.mjs, dance_fan.test.mjs), each with a name in English and Chinese, whole bars, and a word that the line lets through', () => {
+  assert.ok(SIX.length <= 6); assert.deepEqual(NAMES.filter(k => !SIX.includes(k)), ['kite', 'fan']); assert.equal(NAMES[0], 'sunny');
   for (const k of NAMES) { const d = DANCES[k]; assert.match(d.name[0], /^[A-Z][A-Za-z ]+$/); assert.match(d.name[1], /\p{Script=Han}/u); assert.equal(d.beats % 4, 0); for (const r of [d.lead, d.bass, d.bell, ...Object.values(d.drum)].filter(Boolean)) assert.equal(d.beats * 2 % r.length, 0, k + ' ' + r); assert.equal(cleanDoing([WORD + k, 'idle', 5]).what, WORD + k); assert.equal(danceOf(WORD + k), k); }
   for (const w of ['dance.', 'dance.constructor', 'dance.toString', 'sunny', '', null, 7, 'book']) assert.equal(danceOf(w), '');
 });

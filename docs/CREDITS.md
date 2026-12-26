@@ -14,4 +14,6 @@
   by `art/sky/thunder_wyrm.py`, which also makes the body. Its strike also plays two recordings of Arc Lightning (above); all other sounds are worked out in the game.
 - **Kite Weather** (`web/sky/assets/song/kite.mp3`): the song of the dance of that name. Melody, chords, drums and the wordless voice were written for this game and are worked out as numbers by
   `art/sky/kite_song.py` (numpy, scipy, ffmpeg); no recording, no sample. The steps (`web/sky/echo/dance_kite.js`) are our own too.
+- **Big Fan** (`web/sky/assets/song/fan.mp3`): the song of that dance. Tune, drums, plucked strings and the shout were written for this game and are worked out as numbers by `art/sky/fan_song.py`;
+  no recording, no sample. The steps (`web/sky/echo/dance_fan.js`) are our own.
 - All other sound in Wolkentuin is made in the browser by our own code (`web/sky/audio.js`, `web/sky/combat/view_sound.js`).

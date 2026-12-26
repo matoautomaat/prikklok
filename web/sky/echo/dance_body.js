@@ -37,11 +37,11 @@ export function hold(c, x, goal, w = 1) {
   const B = c.bones, l = [B[`upperarm_${x}`], B[`forearm_${x}`], B[`hand_${x}`]]; l.forEach((o, i) => was[i].copy(o.quaternion)); g.set(goal[0], goal[1], goal[2]); pole.set(x === 'l' ? 0.7 : -0.7, -1, -0.35); reach(l[0], l[1], l[2], g); l[2].quaternion.identity(); if (w < 1) l.forEach((o, i) => o.quaternion.slerpQuaternions(was[i], q.copy(o.quaternion), w));
 }
 export function createDancer(clock) {
-  const P = fresh(); let cold = true; const D = { on: 0, P, name: '', want: '', beat: 0, set(k) { D.want = k; }, get face() { return D.on > 0.5 && D.name ? DANCES[D.name].face(D.beat) : undefined; },
+  const P = fresh(); let cold = true, G; const D = { on: 0, P, part: undefined, /* his place in the pose they make together (DANCES.*.group) */ name: '', want: '', beat: 0, set(k) { D.want = k; }, get face() { return D.on > 0.5 && D.name ? DANCES[D.name].face(D.beat) : undefined; },
     // where the eyes go, as a place in the world: seen from somebody who stands at x y z and looks to yaw
-    look(x, y, z, yaw, o = D.eyes) { const f = D.on > 0.5 && DANCES[D.name]?.gaze; if (!f) return undefined; const [s, u] = f(D.beat), c = Math.cos(yaw), n = Math.sin(yaw); o[0] = x + 4 * n + s * c; o[1] = y + 1.45 + u; o[2] = z + 4 * c - s * n; return o; }, eyes: [0, 0, 0],
+    look(x, y, z, yaw, o = D.eyes) { const f = D.on > 0.5 && DANCES[D.name]?.gaze; if (!f) return undefined; const [s, u] = f(D.beat), c = Math.cos(yaw + P.spin), n = Math.sin(yaw + P.spin); o[0] = x + 4 * n + s * c; o[1] = y + 1.45 + u; o[2] = z + 4 * c - s * n; return o; }, eyes: [0, 0, 0],
     body(c, dt) { // to another dance it goes through standing, quickly
       if (D.want !== D.name) { D.on = Math.max(0, D.on - dt * 4.5); if (!D.on) D.name = D.want; } else if (D.name) D.on = Math.min(1, D.on + dt * 4.5); if (!D.name || !D.on) { cold = true; return; }
-      const d = DANCES[D.name], k = D.on; D.beat = beatOf(d, clock()); follow(P, d.whole ? poseOf(D.name, D.beat) : poseOf(D.name, beatOf(d, clock() + LAG * 1000)), cold || d.whole ? Infinity : dt); cold = false; pose(c, D.name, D.beat, k * k * (3 - 2 * k), P); } };
+      const d = DANCES[D.name], k = D.on; D.beat = beatOf(d, clock()); if (D.beat < 26.5) G = D.part; else if (cold) G = undefined; /* nobody changes places in the middle of it */ follow(P, d.whole ? poseOf(D.name, D.beat, undefined, G) : poseOf(D.name, beatOf(d, clock() + LAG * 1000)), cold || d.whole ? Infinity : dt); cold = false; pose(c, D.name, D.beat, k * k * (3 - 2 * k), P); } };
   return D;
 }
