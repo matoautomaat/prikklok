@@ -28,8 +28,7 @@
 .sk-c.is-shut .sk-pic { filter: grayscale(1); opacity: .55; } .sk-c.is-shut b, .sk-c.is-shut small { opacity: .72; } .sk-c.is-shut .sk-elm { filter: grayscale(1); }
 .sk-det { display: flex; flex-direction: column; flex: 1; min-height: 0; } .sk-dh { display: flex; align-items: center; gap: 12px; flex: none; margin: 6px 0 2px; } .sk-dh .sk-pic { width: 46px; height: 46px; } .sk-dh > div { min-width: 0; } .sky .sk-dh h1 { margin: 0 0 3px; text-align: left; font-size: 21px; line-height: 1.1; } .sky .sk-dh p { display: flex; align-items: center; gap: 6px; font: 500 13px/1.2 var(--sans); color: var(--ink2); }
 .sk-figs { display: flex; gap: 6px; margin: 6px 0; } .sk-figs > span { flex: 1; display: grid; justify-items: center; align-content: center; gap: 3px; min-height: 46px; padding: 4px; border-radius: 12px; background: color-mix(in srgb, var(--c) 8%, #fffdf5); } .sk-figs b { min-height: 20px; display: grid; place-items: center; font: 650 18px/1 var(--sans); color: var(--ink); } .sk-figs small { font: 500 12px/1 var(--sans); color: var(--ink2); } .sk-figs .sk-dots i { width: 10px; height: 10px; }
-.sky .sk-det .you-small { margin-top: 4px; } .sky .sk-own { display: flex; align-items: center; gap: 7px; } .sk-own .os-face { width: 20px; height: 20px; border-radius: 50%; background: #1c2a38; line-height: 0; }
-.sky .sk-do .sk-up-b { flex: 0 1 38%; } .sk-up-b i { font-style: normal; font-size: 13px; color: #8a5a12; } .sk-do .sk-need { width: 20px; height: 20px; margin-right: 6px; vertical-align: -4px; } .sk-class .cl-sign { width: 16px; height: 16px; margin: -2px 5px -3px -4px; }
+.sk-det .sk-do { flex-direction: column; } .sky .sk-det .sk-do .sky-bar { flex: none; } .sk-up-b i { font-style: normal; font-size: 13px; color: #8a5a12; } .sk-do .sk-need { width: 20px; height: 20px; margin-right: 6px; vertical-align: -4px; } .sk-class .cl-sign { width: 16px; height: 16px; margin: -2px 5px -3px -4px; }
 
 /* ---- the six branches */
 .sk-six { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
@@ -106,3 +105,10 @@
 @media (prefers-reduced-motion: reduce) { .sk-dots .is-new, .sk-node.is-new > i, .sk-tree > svg path.is-new, .sk-points.is-back { animation: none; } }
 
 /* ---- after a fight: one small line, no window. It goes by itself */
+/* ---- CLEAN: one skill lies on a narrow sheet, and the example of it gets the rest of the screen */
+@media (orientation: landscape) {
+  .sky.sky .sky-book[data-tab=skills]:has(.sk-det) .sky-sheet { width: min(35vw, 300px); top: auto; bottom: calc(var(--b) + 10px); max-height: calc(100% - var(--b) - 20px); } .sky.sky .sky-book[data-tab=skills]:has(.sk-det) .sky-stage { right: calc(var(--r) + 50px + min(35vw, 300px)); }
+  .sk-det .sk-dh { gap: 9px; } .sk-det .sk-dh .you-back { margin-left: -8px; }
+}
+@media (orientation: landscape) and (min-width: 1100px) and (min-height: 640px) { .sky.sky .sky-book[data-tab=skills]:has(.sk-det) .sky-sheet { width: 340px; bottom: 9vh; } .sky.sky .sky-book[data-tab=skills]:has(.sk-det) .sky-stage { right: calc(9vw + 340px); } }
+@media (orientation: portrait) { .sky.sky .sky-book[data-tab=skills]:has(.sk-det) .sky-stage { height: calc(100% - var(--b) - 58px - 300px); } .sky.sky .sky-book[data-tab=skills]:has(.sk-det) .sky-sheet { top: auto; height: 292px; } .sk-det .sk-do { flex-direction: row-reverse; } .sky .sk-det .sk-do .sky-bar { flex: 1; } }

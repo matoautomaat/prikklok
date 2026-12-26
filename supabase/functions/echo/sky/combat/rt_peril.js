@@ -65,6 +65,18 @@ export const ACTS = {
     arena: { kind: 'loose', range: 1.8, sign: 1.5, life: 1.1, power: 13, element: 'physical' },
     great: { id: 'cavein', phase: 3, first: 5, again: 13 },
   },
+  diepbek: { // cold water stays where it shot past; the lake breathes over the edge of its island; the lake turns round
+    life: 2.3, open: 1.6, yard: 8,
+    trail: { of: ['rush'], phase: 2, width: 2.2, sign: .4, life: 5, power: 18, element: 'water' },
+    arena: { kind: 'lake', inner: 7.4, less: 1.4, sign: 1.8, life: 3.6, power: 19, element: 'water' },
+    great: { id: 'maelstrom', phase: 3, first: 5, again: 14 },
+  },
+  holle: { // moonlight stays where its stars fell; one line of light across the hall; the eclipse
+    life: 2.05, open: 1.6, yard: 6,
+    pools: { of: ['orbit'], phase: 2, range: 1.8, sign: .4, life: 4.6, power: 18, element: 'shadow' },
+    arena: { kind: 'seam', range: 30, width: 1.8, sign: 1.8, life: 4, power: 20, element: 'shadow' },
+    great: { id: 'eclipse', phase: 3, first: 5, again: 14 },
+  },
 };
 // The slices of a great blow that stay free. n: how many, angle: how wide each, turn: radians a second while it lasts, last: seconds it lasts
 export const GREAT = {
@@ -72,7 +84,7 @@ export const GREAT = {
   wheel: { n: 3, angle: 1.24, turn: .5, last: 5.6 },
   hundred: { n: 3, angle: .84 }, // THE EMPRESS
   knell: { n: 3, angle: GAP.knell }, harvest: { n: 4, angle: GAP.harvest }, // AUTUMN
-  cavein: { n: 3, angle: WAYS.cavein }, // MOUNTAIN
+  cavein: { n: 3, angle: WAYS.cavein }, maelstrom: { n: 3, angle: WAYS.maelstrom }, eclipse: { n: 3, angle: WAYS.eclipse }, // MOUNTAIN
   anvil: { n: 3, angle: BLOWS.anvil },
 };
 export const actsOf = e => ACTS[e?.boss];
@@ -117,6 +129,8 @@ function arena(F, e) {
   if (o.kind === 'rim') Object.assign(lay(F, e, { ...disc(at, 26), kind: 'ring', inner: o.inner }, { ...o, id: 'rim' }, 'arena'), { arena: true });
   else if (o.kind === 'swing') { const s = lay(F, e, disc(spot(at, Math.PI / 2, -o.reach), o.range), { ...o, id: 'swing' }, 'arena'); Object.assign(s, { arena: true, mid: at, way: Math.PI / 2, reach: o.reach, every: o.every }); } // AUTUMN
   else if (o.kind === 'field') { e.plot = (e.plot || 0) + 1; const yaw = (e.plot % 2) * Math.PI / 2; for (const k of [-1, 1]) Object.assign(lay(F, e, lane(spot(spot(at, yaw, -o.range / 2), yaw + Math.PI / 2, k * o.apart), yaw, o.range, o.width), { ...o, id: 'field' }, 'arena'), { arena: true }); } // AUTUMN
+  else if (o.kind === 'lake') { e.plot = (e.plot || 0) + 1; Object.assign(lay(F, e, { ...disc(at, 26), kind: 'ring', inner: o.inner - (e.plot % 2 ? 0 : o.less) }, { ...o, id: 'lake' }, 'arena'), { arena: true }); } // MOUNTAIN
+  else if (o.kind === 'seam') { e.plot = (e.plot || 0) + 1; const yaw = e.plot * TAU / 7; Object.assign(lay(F, e, lane(spot(at, yaw + TAU / 2, o.range / 2), yaw, o.range, o.width), { ...o, id: 'seam' }, 'arena'), { arena: true }); } // MOUNTAIN
   else if (o.kind === 'loose') { const p = F.player, g = F.floor(p.x, p.z, p.y); Object.assign(lay(F, e, disc({ x: p.x, y: Number.isFinite(g) ? g : p.y, z: p.z }, o.range), { ...o, id: 'loose' }, 'arena'), { arena: true }); } // MOUNTAIN
   else if (o.kind === 'slab') { e.plot = (e.plot || 0) + 1; Object.assign(lay(F, e, cone(at, turn(yawTo(at, F.player) + (e.plot % 3 - 1) * .9), o.range, o.angle), { ...o, id: 'slab' }, 'arena'), { arena: true }); } // the part where you are, or beside it
   else { const a = yawTo(at, F.player) + Math.PI, s = lay(F, e, disc(spot(at, a, o.round), o.range), { ...o, id: 'cloud' }, 'arena'); Object.assign(s, { arena: true, mid: at, way: a }); }
