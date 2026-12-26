@@ -101,6 +101,10 @@ test('shift 4 is cut in two; in the last shift the carts roll, nobody gets stuck
 test('the end: one last bell, stars by points, a kind word for everybody and never the same for both', () => {
   const S = create({ shift: 1, people: 2, seed: 5 }), talk = new Map(), B = [0, 1].map(p => createBot({ skill: 'okay', seed: p, talk })), ev = []; while (S.ph !== 'over') ev.push(...step(S, B.map((b, p) => b(S, p)))); assert.equal(ev.filter(e => e.e === 'last').length, 1); assert.equal(ev.filter(e => e.e === 'over').length, 1); const r = result(S); assert.equal(r.points, S.pts); assert.equal(r.stars, starsOf(1, 2, S.pts)); assert.equal(r.people.length, 2); assert.notEqual(r.people[0].word, r.people[1].word); for (const p of r.people) assert.ok(['knife', 'plates', 'fire', 'server', 'thrower', 'steady'].includes(p.word) && p.n > 0); const pts = S.pts; step(S); assert.equal(S.pts, pts); assert.deepEqual(S.ev, []); assert.equal(result(create({ shift: 0, people: 1, seed: 1 })).people[0].word, 'steady'); assert.equal(opens(1, { learn: 0 }), false); assert.equal(opens(1, { learn: 1 }), true);
 });
+test('the extinguisher turns to the fire by itself, also when it burns behind your back', () => {
+  const S = open(L.FIRE), C = S.cooks[0], i = at(S, 'w3'), q = S.pl[i]; stand(S, 0, 'w3'); C.hold = { k: 'spray' }; S.st[i].f = 1; S.st[i].b = 0; C.yaw = Math.atan2(C.x - q.x, C.z - q.z);
+  press(S, 'work'); run(S, 2.4); assert.equal(S.st[i].f, 0); assert.equal(C.n.fires, 1);
+});
 test('odd input does nothing bad', () => { const S = open(L.FIRE, 2); for (const i of [null, {}, { mx: NaN, mz: Infinity }, { mx: 'x' }, { mx: 1e9, mz: -1e9, take: 1, work: 1, dash: 1, toss: 1, swap: 1, aim: 1 }, { take: 1, s: 999 }, { take: 1, s: -999 }]) { step(S, [i, i]); for (const C of S.cooks) assert.ok(Number.isFinite(C.x + C.z + C.yaw)); } });
 
 // ---------------------------------------------------------------- the shifts, played

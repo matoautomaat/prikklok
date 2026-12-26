@@ -208,8 +208,8 @@ function flames(S, guest) {
     let best = T.spreadR + 1e-6, to = -1; for (let j = 0; j < S.pl.length; j++) { const p = S.pl[j]; if (!FUEL[p.kind] || S.st[j].f > 0) continue; const d = Math.hypot(p.x - q.x, p.z - q.z); if (d < best) { best = d; to = j; } } if (to >= 0) { light(S, to, 'spread'); S.st[to].b = -1; n++; }
   }
 }
-// the fire that the extinguisher is after: the one in front of your nose
-export function flameOf(S, c, cone = T.cone) {
+// the fire that the extinguisher is after: the nearest one, rather before you than behind you. He turns to it by himself: a thumb cannot aim that well
+export function flameOf(S, c, cone = Math.PI) {
   const C = S.cooks[c]; let best = 1e9, s = -1; for (let i = 0; i < S.pl.length; i++) if (S.st[i].f > 0) { const q = S.pl[i], d = edge(q, C.x, C.z); if (d > T.sprayFar) continue; const a = Math.abs(wrap(Math.atan2(q.x - C.x, q.z - C.z) - C.yaw)); if (a > cone && d > 0.3) continue; const cost = d + a * 0.6; if (cost < best) { best = cost; s = i; } } return s;
 }
 
