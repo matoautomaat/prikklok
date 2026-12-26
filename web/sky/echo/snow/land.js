@@ -5,7 +5,7 @@
 // "Local" is metres from the middle of the castle H, +z to the front. A direction a: x = sin a, z = cos a (0 is south, to the beach; 270 degrees is west).
 import * as THREE from '../../../vendor/three-0.188.0/three-wok.min.js';
 import { maker, spot, box, pole, ball, turned, lights, gem, hex, blend, ease, clamp, O } from '../tales/shapes.js';
-import { bench } from '../habitat/shapes_a.js';
+import { bench, clearing } from '../habitat/shapes_a.js';
 import { plumsOf } from './plants.js';
 const { sin, cos, PI, min, max, hypot, abs, atan2, sqrt, floor } = Math, TAU = PI * 2, RAD = PI / 180;
 export const H = { x: -54, z: -43 }, SHELF = 19, CLEAR = { x: 0, z: 17, r: 7 };
@@ -28,7 +28,7 @@ export function heightAt(ground, lx, lz) { // the snow under your feet and besid
   if (r > 20.4 && b > .4) y -= step(20.4, 22.6, r) * 1.1; return y;
 }
 
-const TOP = hex('#dde7f2'), WARM = hex('#efe4da'), BLUE = hex('#98b9de'), DEEP = hex('#7499cb'), PLATE = hex('#1f4d55'), PLATE2 = hex('#2f6c70'), ICE = hex('#8fcfe4'), CLEARICE = hex('#d5f1f8');
+const TOP = hex('#c3d1e2'), WARM = hex('#dcd2cb'), BLUE = hex('#84a6d2'), DEEP = hex('#6a90c4'), PLATE = hex('#1f4d55'), PLATE2 = hex('#2f6c70'), ICE = hex('#8fcfe4'), CLEARICE = hex('#d5f1f8');
 function snowOf(ground, far) {
   const nu = far ? 44 : 112, RR = far ? [0, .3, .62, .8, .885, .95, 1] : [0, .1, .2, .3, .4, .5, .59, .67, .74, .795, .835, .87, .9, .925, .948, .972, 1], pos = [], col = [], cov = [], idx = [], c = new THREE.Color(), e = .35;
   for (let j = 0; j < RR.length; j++) for (let i = 0; i < nu; i++) {
@@ -63,7 +63,7 @@ function lanternOf(at) { const m = maker(), S = spot([at.x - H.x, at.z - H.z], .
 // ---------------------------------------------------------------- paints of its own
 const NOISE = 'float n2(vec2 p) { return sin(p.x * 1.7 + 1.3 * sin(p.y * 1.1)) * sin(p.y * 1.9 + 1.1 * sin(p.x * .8 + 2.0)); }\n';
 function snowPaint(look, U) { // the snow: a coat that breaks up into patches at its edge, ripples of wind, small points of light, and what the castle throws on it
-  const m = look.toon({ kind: 'plain', vertexColors: true, gloss: .6 }).clone(), make = m.onBeforeCompile, key = m.customProgramCacheKey;
+  const m = look.toon({ kind: 'stone', vertexColors: true, gloss: .5 }).clone(), make = m.onBeforeCompile, key = m.customProgramCacheKey;
   m.onBeforeCompile = function (s, r) { make.call(this, s, r); Object.assign(s.uniforms, { uC: U.castle, uW: U.wet, uGl: U.glow, uAu: U.aurora });
     s.vertexShader = s.vertexShader.replace('void main() {', 'attribute float aCov; varying float vCov; varying vec2 vL;\nvoid main() { vCov = aCov; vL = position.xz;');
     s.fragmentShader = s.fragmentShader.replace('void main() {', `uniform float uC, uW, uGl, uAu; varying float vCov; varying vec2 vL;\n${NOISE}void main() { float sq = .5 + .30 * n2(vL * vec2(.55, .95)) + .20 * n2(vL * 2.3 + 3.0), sE = vCov - sq * .92; if (vCov < .995 && sE < 0.0) discard;`)
@@ -122,7 +122,7 @@ function lower(scene) {
   const own = [], v = V(), back = new THREE.Matrix4(); let turtle = null; scene.traverse(o => { if (o.name === 'turtle') turtle ||= o; }); if (!turtle) return own; turtle.updateMatrixWorld(true);
   for (const name of ['lt_shell', 'lt_growth']) for (const m of turtle.getObjectByName(name)?.children || []) {
     const P = m.geometry?.attributes.position; if (!P) continue; const was = []; back.copy(m.matrixWorld).invert();
-    for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(m.matrixWorld); const x = v.x - H.x, z = v.z - H.z, d = hypot(x, z), a = (atan2(x, z) + TAU) % TAU, k = 1 - clamp((d - 22 - 8 * brink(a)) / 11); if (!k || v.y < -1.6 || a < 55 * RAD || a > 345 * RAD) continue; was.push(i, P.getX(i), P.getY(i), P.getZ(i)); v.y += (-3.2 - v.y) * k * k * (3 - 2 * k); v.applyMatrix4(back); P.setXYZ(i, v.x, v.y, v.z); }
+    for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(m.matrixWorld); const x = v.x - H.x, z = v.z - H.z, d = hypot(x, z), a = (atan2(x, z) + TAU) % TAU, k = 1 - clamp((d - 24 - 9 * step(70 * RAD, 100 * RAD, a)) / 11); if (!k || v.y < -1.6 || d > 19 && (a < 55 * RAD || a > 345 * RAD)) continue; was.push(i, P.getX(i), P.getY(i), P.getZ(i)); v.y += (-3.2 - v.y) * k * k * (3 - 2 * k); v.applyMatrix4(back); P.setXYZ(i, v.x, v.y, v.z); }
     if (!was.length) continue; P.needsUpdate = true; own.push(() => { for (let i = 0; i < was.length; i += 4) P.setXYZ(was[i], was[i + 1], was[i + 2], was[i + 3]); P.needsUpdate = true; });
   }
   return own;
@@ -139,7 +139,7 @@ export function createLand(K) {
   const U = { castle: { value: 0 }, wet: { value: 0 }, glow: { value: 0 }, aurora: { value: 0 } }, own = q => (B.own.push(q), q), snowM = own(snowPaint(look, U)), iceM = own(icePaint(look, U));
   const both = (a, b, mat, name, shadow) => { const o = B.mesh(a, { mat, name, shadow }); B.own.push(b); B.still(o); return { o, a: o.geometry, b, far(f) { const g = f ? b : o.userData.near ??= this.a; if (o.geometry !== g) o.geometry = g; } }; };
   const snow = both(snowOf(ground, false), snowOf(ground, true), snowM, 'frost snow', false), side = both(sideOf(false, low), sideOf(true, low), iceM, 'frost side', false); side.o.receiveShadow = false;
-  const plums = plumsOf({ ground, H, heightAt, low }), trees = both(plums.near, plums.far, look.toon({ kind: 'plain', vertexColors: true, gloss: 1, glow: .06, side: THREE.DoubleSide }), 'ice plums', !low), stone = B.mesh(lanternOf(at), { mat: look.toon({ kind: 'plain', vertexColors: true }), name: 'frost lantern', shadow: false }); B.still(stone);
+  const plums = plumsOf({ ground, H, heightAt, low }), trees = both(plums.near, plums.far, clearing(look, look.toon({ kind: 'stone', vertexColors: true, gloss: 1, glow: .05, side: THREE.DoubleSide })), 'ice plums', !low), stone = B.mesh(lanternOf(at), { mat: look.toon({ kind: 'plain', vertexColors: true }), name: 'frost lantern', shadow: false }); B.still(stone);
   const add = (g, m, name, order) => { const o = new THREE.Mesh(own(g), own(m)); o.name = name; o.renderOrder = order; o.frustumCulled = name !== 'aurora'; G.add(o); return o; }, wide = { value: 0 }, seam = add(seamsOf(ground), glowMat(U, look, SEAM), 'frost seams', 4), sky = add(auroraOf(), glowMat({ glow: U.aurora }, look, AURORA, { wide }), 'aurora', 1);
   const drift = new THREE.Points(own(driftOf(low ? 200 : 340)), own(new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { t: LU.time, night: LU.night }, ...DRIFT }))); drift.name = 'snow drift'; drift.renderOrder = 5; G.add(drift);
   const pg = own(new THREE.InstancedBufferGeometry()); pg.setAttribute('position', new THREE.Float32BufferAttribute([-1.3, 0, -1.3, 1.3, 0, -1.3, 1.3, 0, 1.3, -1.3, 0, 1.3], 3)); pg.setIndex([0, 2, 1, 0, 3, 2]); const iP = new THREE.InstancedBufferAttribute(new Float32Array(PRINTS * 4), 4).setUsage(THREE.DynamicDrawUsage), iS = new THREE.InstancedBufferAttribute(new Float32Array(PRINTS * 3).fill(-99), 3).setUsage(THREE.DynamicDrawUsage); pg.setAttribute('iP', iP); pg.setAttribute('iS', iS); pg.instanceCount = PRINTS;
@@ -149,13 +149,13 @@ export function createLand(K) {
 
   // Tove on her dune, with the few things she has there
   const T0 = maker(), P = spot([dune.x, dune.z], 0, ground(dune.x, dune.z)); ball(T0, P, '#a98a5a', [1, .14, -.35], [.32, .2, .26]); pole(T0, P, '#7a5a3c', [.72, .3, -.35], [1.28, .3, -.35], .02); ball(T0, P, '#7fb0c0', [1, .33, -.35], [.24, .08, .18]); box(T0, P, '#8a6a4a', [-.95, .2, -.3], [.8, .08, .36]); for (const x of [-1.25, -.65]) box(T0, P, '#7a5a3c', [x, .08, -.3], [.07, .2, .3]);
-  const things = B.mesh(T0, { mat: look.toon({ kind: 'plain', vertexColors: true }), name: 'her things' }); things.position.set(-H.x, 0, -H.z); B.still(things); const figures = { tove: null }; let coming = null, dead = false, wave_ = 6, T = 0, lit = 1, au = 0, auTo = 1, wideTo = 0, stage = 'bare', castle = 0, wet = 0, gl = .16, calls = 0;
+  const things = B.mesh(T0, { mat: look.toon({ kind: 'plain', vertexColors: true }), name: 'her things' }); things.position.set(-H.x, 0, -H.z); B.still(things); const figures = { tove: null }; let count = 0, folk = null, coming = null, dead = false, wave_ = 6, T = 0, lit = 1, au = 0, auTo = 1, wideTo = 0, stage = 'bare', castle = 0, wet = 0, gl = .16, calls = 0;
   const last = {}; let next = 0;
-  async function people() { const { people } = await import('../tales/looks.js'), { createFolk } = await import('../folk.js'), F = await people({ createFolk, w, look, kinds: ['tove'] }); if (dead) return F.dispose(); const p = F.make('tove'), y = ground(dune.x, dune.z); p.show(true); p.set(dune.x, y, dune.z - .3, .2); p.mood('open'); figures.tove = { P: p, F, root: p.root, near: null }; }
+  async function people() { const { people } = await import('../tales/looks.js'), { createFolk } = await import('../folk.js'), F = await people({ createFolk, w, look, kinds: ['tove'] }); if (dead) return F.dispose(); const p = F.make('tove'), y = ground(dune.x, dune.z); p.show(true); p.set(dune.x, y, dune.z - .3, .2); p.mood('open'); folk = F; figures.tove = p; }
 
   const A = {
     calls: 0, tris: 0, group: G, figures, H,
-    set(s) { if (s.stage) { stage = s.stage; const k = s.k ?? 1; castle = stage === 'castle' ? k : 0; wet = stage === 'melt' ? sin(PI * clamp(k)) ** .7 : 0; if (figures.tove) figures.tove.P.mood(stage === 'castle' ? 'happy' : 'open'); } return A; },
+    set(s) { if (s.stage) { stage = s.stage; const k = s.k ?? 1; castle = stage === 'castle' ? k : 0; wet = stage === 'melt' ? sin(PI * clamp(k)) ** .7 : 0; if (figures.tove) figures.tove.mood(stage === 'castle' ? 'happy' : 'open'); } return A; },
     glow(k) { gl = clamp(k); return A; }, // 0..1: how far the light has run from where she kneels
     aurora(k) { wideTo = clamp(k); return A; }, // 0: over the headland, at night. 1: over the whole coast
     light(on) { lit = on === false ? 0 : +on; return A; },
@@ -174,10 +174,10 @@ export function createLand(K) {
       for (let i = 0; i < 3; i++) { const u = (T * .5 + i / 3) % 1; put({ x: fx + .1 * sin(T * 3 + i * 2), y: 1.1 + u * .5, z: fz + .1 * cos(T * 2.6 + i), s: .13 * (1 - u), c: '#e8fbff', kind: 0, a: f * .8 * (1 - u) }); }
       for (let i = 0; i < 4; i++) { const a = FALL.from + (FALL.to - FALL.from) * (i < 2 ? .3 : .72), u = (T * .62 + i * .5 + (i > 1 ? .23 : 0)) % 1; put({ x: sin(a) * 22.3, y: -3 - 9 * u * u, z: cos(a) * 22.3, s: .2, c: '#e6fbff', kind: 0, a: .9 * (1 - u) }); } for (let i = 0; i < 4; i++) { const a = FALL.from + (FALL.to - FALL.from) * (i + .5) / 4; put({ x: sin(a) * 22.5, y: -13.5 + .5 * sin(T * .4 + i), z: cos(a) * 22.5, s: 4.2 + .5 * sin(T * .3 + i * 2), c: '#e4f4fb', kind: 0, a: .2 }); }
       while (j < N) put({ a: 0 });
-      if (dT < 44 && !figures.tove && !coming) coming = people().catch(() => { coming = null; }); const v = figures.tove; if (v) { v.P.show(dT < 50); if (dT < 50) { if (dT < 9) v.P.look(me.x, me.y + 1.5, me.z); else v.P.look(null); if ((wave_ -= dt) < 0) { wave_ = stage === 'castle' ? 7 : 24; if (dT < 22 || stage === 'castle') v.P.play('wave', { once: true }); } v.F.update(dt); } }
-      let c = 0, t = 0; G.traverseVisible(o => { if (o.isMesh || o.isPoints) { c++; if (o.isMesh) t += (o.geometry.index?.count ?? 0) / 3 * (o.geometry.isInstancedBufferGeometry ? o.geometry.instanceCount : 1); } }); A.calls = c; A.tris = t; void calls;
+      if (dT < 44 && !figures.tove && !coming) coming = people().catch(e => { console.warn('sky: snow, she is not there', e?.message); }); const v = figures.tove; if (v) { v.show(dT < 50); if (dT < 50) { if (dT < 9) v.look(me.x, me.y + 1.5, me.z); else v.look(null); if ((wave_ -= dt) < 0) { wave_ = stage === 'castle' ? 7 : 24; if (dT < 22 || stage === 'castle') v.play('wave', { once: true }); } folk.update(dt); } }
+      if (count-- > 0) return; count = 20; let c = 0, t = 0; G.traverseVisible(o => { if (o.isMesh || o.isPoints) { c++; if (o.isMesh) t += (o.geometry.index?.count ?? 0) / 3 * (o.geometry.isInstancedBufferGeometry ? o.geometry.instanceCount : 1); } }); A.calls = c; A.tris = t; void calls;
     },
-    dispose() { if (dead) return; dead = true; if (solid !== undefined) K.solids.drop(solid); for (const f of rim) f(); if (figures.tove) { figures.tove.P.show(false); figures.tove.F.dispose(); figures.tove = null; } G.removeFromParent(); L.mesh.dispose?.(); B.dispose(); },
+    dispose() { if (dead) return; dead = true; if (solid !== undefined) K.solids.drop(solid); for (const f of rim) f(); if (figures.tove) { figures.tove.show(false); folk.dispose(); figures.tove = null; } G.removeFromParent(); L.mesh.dispose?.(); B.dispose(); },
   };
   A.update(0); return A;
 }
