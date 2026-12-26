@@ -11,6 +11,14 @@ export const WHO = {
 // rate: presses a second · heed: how often it does something about a sign · dodge: how much of that is the button · react: seconds before it sees one · greedy: goes on cutting although it saw it · ring: how often it minds what lies on the floor
 const roll = s => () => (s = s * 16807 % 2147483647) / 2147483647;
 const to = (a, b) => Math.atan2(b.x - a.x, b.z - a.z), far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+// THE DEMON CASTLE keeps what burns on the floor in lists of its own (F.horde): pools and fog, the edge, the stripes. Seen as places not to stand, like all that lies there.
+const lane = (x, z, range, width) => ({ kind: 'lane', x, z, yaw: 0, range, width, lies: true, floor: true });
+function floorOf(F, had) {
+  const h = F.horde; if (!h) return []; const l = [...(h.pools || [])], m = h.at, keep = (o, k, make) => { let q = had.get(o); if (q?.k !== k) had.set(o, q = { k, l: make() }); l.push(...q.l); };
+  if (h.edge) keep(h.edge, 0, () => { const w = h.half + 3 - h.edge.half, c = h.edge.half + w / 2, L = h.half + 3; return [lane(m.x - c, m.z - L, 2 * L, w), lane(m.x + c, m.z - L, 2 * L, w), { ...lane(m.x - L, m.z - c, 2 * L, w), yaw: Math.PI / 2 }, { ...lane(m.x - L, m.z + c, 2 * L, w), yaw: Math.PI / 2 }]; });
+  if (h.stripes?.k > 0) keep(h.stripes, h.stripes.side, () => { const o = h.stripes, w = h.half * 2 / o.n; return Array.from({ length: o.n }, (_, i) => i).filter(i => i % 2 === o.side).map(i => lane(m.x - h.half + (i + .5) * w, m.z - h.half, h.half * 2, w)); });
+  return l;
+}
 export async function load(from = new URL('../../../web/sky/', import.meta.url).href) {
   const at = p => import(new URL(p, from).href);
   const [peak, sim, rec, open, hero, spells, uses, evade, version, bell, sker, giants, hunt] = await Promise.all(['places/peak.js', 'sim.js', 'combat/profile_record.js', 'combat/profile_open.js', 'echo/rules/hero.js', 'echo/rules/spells.js', 'combat/rt_spells.js', 'combat/rt_evade.js', 'combat/profile_version.js', 'places/bellwater.js', 'places/skerry.js', 'echo/rules/giants.js', 'echo/rules/hunt.js'].map(at));
@@ -29,16 +37,16 @@ export async function load(from = new URL('../../../web/sky/', import.meta.url).
     const p = given ? given.F.player : Object.assign(sim.newRunner('me'), { x: s.x + (g.stand.x - s.x) * k, z: s.z + (g.stand.z - s.z) * k, y: g.stand.y, yaw: g.stand.yaw, ground: true });
     const setup = { version: version.HUNT_VERSION, map: C.seed, land: l, seed: seed * 7919 + 11, stats: (live ? hunt.aloneStats : q => q)(stats(level + above, gear)), charge: {}, animals: [live ? ticket(id) : { id, species: id, boss: id, level, family: undefined }] };
     const D = given || rec.beginOpen({ do: async () => ({}) }, { C, player: p, ticket: { hunt: 'h', at: 1760000000000, setup }, animals: [{ id, ...s }], at: 1760000000000 }), F = D.F, q = WHO[kind], rand = roll(seed * 104729 + 7), r = (a, b) => a + (b - a) * rand();
-    const seen = new Map(), out = { hits: {}, lost: 0, perfect: 0, phase: [0, 0, 0], two: 0, three: 0 }; let next = 0, grip = 0, way = null, till = 0, tried = 0, turnTo = rand() < .5 ? 1 : -1;
-    const home = F.primary.home, ground = (x, z) => { const y = F.floor(x, z, p.y); return Number.isFinite(y) && Math.abs(y - p.y) < 1.2; };
+    const seen = new Map(), burns = new Map(), lies = w => w.lies || w.move === 'pool', out = { hits: {}, lost: 0, perfect: 0, phase: [0, 0, 0], two: 0, three: 0 }; let next = 0, grip = 0, way = null, till = 0, tried = 0, turnTo = rand() < .5 ? 1 : -1;
+    const home = F.primary.home || { x: F.primary.x, z: F.primary.z }, ground = (x, z) => { const y = F.floor(x, z, p.y); return Number.isFinite(y) && Math.abs(y - p.y) < 1.2; };
     while (!F.result && F.frame < most) {
       const h = F.hero, e = F.target?.hp ? F.target : F.primary, dd = far(p, e), look = to(p, e), I = { x: 0, z: 0 }; let go = null, mind = [];
-      for (const w of F.warnings) {
-        if (w.done || w.tagged && !w.lies) continue; const cue = w.source.cue, key = w.lies ? w : cue?.marks.includes(w) ? cue : w; let o = seen.get(key);
-        if (!o) seen.set(key, o = { at: F.t + q.react * r(.8, 1.35), heed: rand() < (w.lies || w.lasts ? q.ring : q.heed), roll: rand() < q.dodge, lead: r(.06, .24), greedy: rand() < q.greedy });
+      for (const w of F.horde ? [...F.warnings, ...floorOf(F, burns)] : F.warnings) {
+        if (w.done || w.tagged && !lies(w)) continue; const cue = w.source?.cue, key = lies(w) ? w : cue?.marks.includes(w) ? cue : w; let o = seen.get(key);
+        if (!o) seen.set(key, o = { at: F.t + q.react * r(.8, 1.35), heed: rand() < (lies(w) || w.lasts ? q.ring : q.heed), roll: rand() < q.dodge, lead: r(.06, .24), greedy: rand() < q.greedy });
         if (F.t >= o.at && o.heed) mind.push([w, o]);
       }
-      const inside = (at, m) => mind.some(([w]) => reached(w, at, m)), soon = ([w]) => (w.at ?? 0) - (w.source.cue?.marks.includes(w) ? w.source.cue.t : w.t || 0);
+      const inside = (at, m) => mind.some(([w]) => reached(w, at, m)), soon = ([w]) => (w.at ?? 0) - (w.source?.cue?.marks.includes(w) ? w.source.cue.t : w.t || 0);
       const near = mind.filter(([w]) => reached(w, p, .35)).sort((a, b) => soon(a) - soon(b))[0];
       if (near && F.t >= till) { // the nearest way out: twelve sides, up to seven metres
         let best = null, cost = 1e9; for (let i = 0; i < 14; i++) { const a = look + Math.PI + turnTo * (i % 2 ? 1 : -1) * Math.ceil(i / 2) * Math.PI / 7; for (let n = .8; n < 9; n += .8) { const at = { x: p.x + Math.sin(a) * n, z: p.z + Math.cos(a) * n, y: p.y }; if (!ground(at.x, at.z)) break; if (!inside(at, .4)) { const c = n + r(0, .8) + (far(at, home) > 15 ? 4 : 0); if (c < cost) { cost = c; best = a; } break; } } }
@@ -46,7 +54,7 @@ export async function load(from = new URL('../../../web/sky/', import.meta.url).
       }
       if (near) {
         const left = soon(near), run = near[0].move === 'charge' ? Math.max(0, far(p, near[0]) - .45) / 23 : near[0].move === 'wave' ? Math.max(0, dd - 1) / 8.5 : near[0].move === 'tide' ? 1 : 0;
-        if (near[1].roll && !near[0].lies ? left + run < near[1].lead && !h.dodgeCd : !h.dodgeCd && left + run < .12 && rand() < .5) { I.dodge = true; if (way != null) I.move = way; }
+        if (near[1].roll && !lies(near[0]) ? left + run < near[1].lead && !h.dodgeCd : !h.dodgeCd && left + run < .12 && rand() < .5) { I.dodge = true; if (way != null) I.move = way; }
         else if (way != null && (!near[1].greedy || left < .5) && !(near[1].roll && dd < 4 && left > .5)) go = way;
       }
       if (go == null && !h.dodge) { if (dd > 2.9) { const a = look, at = n => ({ x: p.x + Math.sin(a) * n, z: p.z + Math.cos(a) * n }); go = !inside(at(.9), .3) || inside(p, 0) ? a : null; if (go == null) { const side = look + turnTo * 1.4, s1 = { x: p.x + Math.sin(side), z: p.z + Math.cos(side) }; if (ground(s1.x, s1.z) && !inside(s1, .3)) go = side; else if (rand() < .05) turnTo *= -1; } if (go != null && !ground(p.x + Math.sin(go), p.z + Math.cos(go))) { go += turnTo * 1.2; } } }
@@ -59,7 +67,7 @@ export async function load(from = new URL('../../../web/sky/', import.meta.url).
       const was = h.hp; D.advance(I); out.phase[F.primary.phase - 1]++; watch?.(F);
       const lying = new Set(F.warnings.filter(w => w.lies).map(w => w.group || w)).size, cues = F.enemies.filter(z => z.cue && z.hp).length; if (lying + cues > 2) out.three++;
       for (const v of F.events) { if (v.type === 'hurt') { const k = v.shape?.id || v.shape?.source?.cue?.id || v.shape?.move; out.hits[k] = (out.hits[k] || 0) + 1; out.lost += v.amount; } if (v.type === 'perfect') out.perfect++; }
-      if (F.frame % 300 === 0) for (const k of seen.keys()) if (k.done || !F.warnings.includes(k) && !(F.enemies.some(z => z.cue === k))) seen.delete(k);
+      if (F.frame % 300 === 0) for (const k of seen.keys()) if (k.done || !k.floor && k.move !== 'pool' && !F.warnings.includes(k) && !(F.enemies.some(z => z.cue === k))) seen.delete(k);
     }
     return { ...out, result: F.result || 'open', seconds: F.frame / 60, left: Math.max(0, F.hero.hp) / F.hero.max, boss: F.primary.hp / F.primary.max };
   }

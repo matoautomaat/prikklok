@@ -108,7 +108,7 @@ export function createMover(form, rig, seed) {
       }
     });
     // the trunk goes with the feet
-    const k = M.going, f = M.phase * TAU, sq = Math.min(1.6, Math.sqrt(Fr)), o = pose, bob = (G.bob ?? 1) * k;
+    const k = M.going, f = M.phase * TAU, sq = Math.min(1.6, Math.sqrt(Fr)), o = pose, bob = (G.bob ?? 1) * k * (M.soft ?? 1); // soft: somebody sits on it, so it rocks less
     if (M.kind === 'hop' || M.kind === 'both') { // a hop: press down, fly, come down on the front feet, the hind feet swing through
       const up = Math.sin(Math.PI * clamp((M.phase - 0.2) / 0.62, 0, 1)), high = (0.12 + 0.16 * Math.min(1.5, sq)) * bob * h / S; o[C.y] += up * high * 1.5 - (1 - up) * 0.05 * bob; for (const q of feet) if (q.sw >= 0) q.y += up * high * S * 0.75;
       const tip = Math.sin(f + 0.5) * (7 + 7 * Math.min(1, sq)) * bob * (M.kind === 'hop' ? 1 : 0.45); o[C.pitch] -= tip; o[C.bend] += Math.cos(f) * 8 * bob; o[C.hp] += tip * 0.75; o[C.np] -= Math.cos(f) * 4 * bob; o[C.ear] -= (up * 16 + sq * 12) * k; o[C.sq] += (up - 0.45) * 0.06 * bob; o[C.tail] += up * 10 * k; if (M.kind === 'both') { o[C.pitch] += 8 * sq * k; }
@@ -142,7 +142,7 @@ export function createMover(form, rig, seed) {
     const vx = gx / dt, vz = gz / dt, q = Math.min(1, dt * 12), was = M.v; M.vx += (vx - M.vx) * q; M.vz += (vz - M.vz) * q; M.v = Math.sqrt(M.vx * M.vx + M.vz * M.vz); if (M.v < 0.02) M.v = 0; M.turn += (clamp(e.dyaw / dt + e.turn * 0, -5, 5) - M.turn) * Math.min(1, dt * 7);
     M.push += (clamp((M.v - was) / dt, -12, 12) - M.push) * Math.min(1, dt * 6);
     if (legs.length) walk(dt, gx, gz, e.dyaw); else fly(dt);
-    o[C.pitch] += clamp(M.push * 0.7, -7, 7); o[C.lean] += clamp(-M.turn * M.v * (legs.length ? 2.2 : M.kind === 'slide' ? 1.5 : 7), -26, 26); o[C.hy] += clamp(M.turn * 9, -24, 24) * M.going; // it leans into what comes
+    o[C.pitch] += clamp(M.push * 0.7, -7, 7); o[C.lean] += clamp(-M.turn * M.v * (legs.length ? 2.2 : M.kind === 'slide' ? 1.5 : 7), -26, 26) * (M.steep ?? 1); o[C.hy] += clamp(M.turn * 9, -24, 24) * M.going; // it leans into what comes
     // it lives: breath, weight from one leg to the other, a small twitch of an ear
     const slow = M.calmness, br = Math.sin(t * TAU * (form.breath ?? clamp(0.55 / Math.sqrt(S), 0.3, 0.8)) * slow), idle = 1 - M.going; o[C.y] += br * 0.006; o[C.bend] -= br * 0.9; o[C.np] += br * 0.8; if (legs.length) { o[C.x] += Math.sin(t * 0.9) * 0.012 * idle; o[C.lean] += Math.sin(t * 0.9) * 1.1 * idle; } o[C.taily] += Math.sin(t * 1.3 + 1) * 7 * idle * (G.wag ?? 1); o[C.tail] += Math.sin(t * 0.7) * 3;
     // where it looks: first the eyes, then the head

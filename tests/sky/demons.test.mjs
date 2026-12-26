@@ -25,9 +25,9 @@ test('no clock, no loose dice, no unsafe sums in the rule files', () => {
   for (const f of ['rt_demons', 'rt_demon_boss']) { const s = readFileSync(new URL(`../../web/sky/combat/${f}.js`, import.meta.url), 'utf8').replace(/\/\/.*$/gm, ''); assert.ok(!/\*\*|Math\.random|Date|performance|Math\.pow/.test(s), f); if (/Math\./.test(s)) assert.match(s, /import \{ Math \} from '.\/rt_exact.js'/); }
 });
 test('every sign can be seen for at least half a second', () => { for (const [id, b] of Object.entries(BLOWS)) assert.ok(b.tell >= .5, id); });
-test('imps come, bite normally and hurt for 3 to 4 %, without red; whoever is out of reach in time is not hurt', () => {
+test('imps come, bite normally and hurt for just under 3 %, now and then in red for 5; whoever is out of reach in time is not hurt', () => {
   const F = hall(Array.from({ length: 8 }, (_, i) => ({ species: 'wickimp', x: 8 * Math.sin(i), z: 8 * Math.cos(i) }))); F.run(12);
-  const hurts = F.seen.filter(v => v.type === 'hurt'); assert.ok(hurts.length > 5, 'bites ' + hurts.length); assert.ok(hurts.every(v => v.plain && v.amount >= 3 && v.amount <= 4)); assert.equal(F.warnings.length, 0);
+  const hurts = F.seen.filter(v => v.type === 'hurt'); assert.ok(hurts.length > 5, 'bites ' + hurts.length); assert.ok(hurts.every(v => v.plain ? v.amount === 2 || v.amount === 3 : v.amount === 5)); const small = hurts.filter(v => v.plain); assert.ok(Math.abs(small.reduce((n, v) => n + v.amount, 0) / small.length - 2.8) < .15); assert.ok(hurts.filter(v => v.plain).length > hurts.length / 2); assert.ok(F.seen.find(v => v.type === 'warn').plain, 'never red first');
   assert.ok(F.enemies.every(e => Number.isFinite(e.x + e.z + e.yaw)));
   const G = hall([{ species: 'wickimp', z: 4 }]); G.run(6, f => { if (f.enemies[0].blow) f.player.x -= 7 / 60; }); assert.ok(count(G, 'warn') > 0); assert.equal(count(G, 'hurt'), 0);
 });

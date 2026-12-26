@@ -33,11 +33,12 @@ export const KINDS = {
 export const BLOWS = {
   // plain: the normal attack (rt_plain.js): no red, a dodge does not help, only being out of its reach. cool: seconds before a red one may come again.
   // They have the names of the quick blows of the animals, so the bodies, the small marks and the sounds of those serve them too
-  nip: { move: 'tail', element: 'physical', tell: .5, share: .035, rest: .5, pause: 1.6, range: 1.7, size: 1.9, lock: .6, step: 1.3, plain: true },
-  spit: { move: 'bolt', element: 'shadow', tell: .55, share: .035, rest: .4, pause: 1.7, range: 11, size: 1, lock: .7, step: 0, plain: true },
-  dash: { move: 'tail', element: 'physical', tell: .5, share: .05, rest: .4, pause: 1.6, range: 2.2, size: 1.9, lock: .6, step: 1, plain: true },
-  claw: { move: 'tail', element: 'physical', tell: .6, share: .075, rest: .5, pause: 1.9, range: 2.8, size: 1.9, lock: .6, step: .8, plain: true },
-  line: { move: 'bolt', element: 'physical', tell: .5, share: .035, rest: .3, pause: 1.8, range: 9, size: 1, lock: .7, step: 0, plain: true },
+  nip: { move: 'tail', element: 'physical', tell: .5, share: .028, rest: .5, pause: 1.6, range: 1.7, size: 1.9, lock: .6, step: 1.3, plain: true },
+  snap: { move: 'tail', element: 'physical', tell: .65, share: .05, rest: .8, pause: 1.6, range: 2.4, size: 1.9, lock: .6, step: 1.6, cool: 9 }, // the red one of an imp
+  spit: { move: 'bolt', element: 'shadow', tell: .55, share: .028, rest: .4, pause: 1.7, range: 11, size: 1, lock: .7, step: 0, plain: true },
+  dash: { move: 'tail', element: 'physical', tell: .5, share: .04, rest: .4, pause: 1.6, range: 2.2, size: 1.9, lock: .6, step: 1, plain: true },
+  claw: { move: 'tail', element: 'physical', tell: .6, share: .06, rest: .5, pause: 1.9, range: 2.8, size: 1.9, lock: .6, step: .8, plain: true },
+  line: { move: 'bolt', element: 'physical', tell: .5, share: .028, rest: .3, pause: 1.8, range: 9, size: 1, lock: .7, step: 0, plain: true },
   burst: { move: 'blast', element: 'fire', tell: 1.1, share: .18, rest: 0, pause: 0, range: 2.4, size: 0, lock: 0, step: 0 },
   ball: { move: 'bolt', element: 'shadow', tell: .75, share: .08, rest: .9, pause: 3, range: 12, size: 1.15, lock: .6, step: 0, cool: 8 },
   charge: { move: 'charge', element: 'fire', tell: .95, share: .14, rest: 1.1, pause: 5, range: 9, size: 1.5, lock: .6316, step: 0, cool: 9 },
@@ -52,8 +53,8 @@ const BALL = 6, RUSH = 15, WALL = 2, RING = { share: .1, range: 6, speed: 7, wid
 // The Bell Warden: its bell stops so much of what comes from the front; it turns slowly (radians a step). The Ash Kite: how high it hangs. The Twincast: life of a half.
 export const SHUT = { angle: 1.9199, left: .2, turn: .022, push: 3, quick: .25 }, HANG = 1, HALF = { life: .38, daze: .7 };
 // PLAIN: a red one never comes first and never twice in a row, and of all of them so many at a time (REDS); two normal attacks are so many seconds APART.
-export const REDS = { keep: 1, hall: 2, first: [2.2, 2.2] }, APART = { keep: .45, hall: .25 };
-const calm = (F, e) => { const m = mind(e); m.cool ??= F.t + REDS.first[0] + REDS.first[1] * F.rand(); return F.t >= m.cool && (m.hits > 0 || F.t > m.cool + 4) && few(F, e); };
+export const REDS = { keep: 1, hall: 2, first: [2.2, 2.2], after: { keep: 1.6, hall: 1.4 } /* seconds between the red ones of two */ }, APART = { keep: .45, hall: .25 };
+const calm = (F, e) => { const m = mind(e); m.cool ??= F.t + REDS.first[0] + REDS.first[1] * F.rand(); return F.t >= m.cool && (m.hits > 0 || F.t > m.cool + 4) && F.t >= (F.redAt ?? -9) + (F.horde.keep ? REDS.after.keep : REDS.after.hall) && few(F, e); };
 const few = (F, e) => { let n = 0; for (const q of F.enemies) if (q !== e && q.hp > 0 && q.blow && !q.blow.plain) n++; return n < (F.horde.keep ? REDS.keep : REDS.hall); };
 export const ELITE = 1.3; // an elite hits so much harder
 export const has = (e, prop) => !!e.props?.includes(prop);
@@ -80,7 +81,7 @@ export function begin(F, e, id) {
   e.move = B.move; e.yaw = yaw; e.windup = 0; mind(e).was = e.hp; e.pace = 0;
   if (B.share) { q.marks.push(mark(F, e, shapeOf(F, e, q), q, B.tell, { damage: q.damage })); }
   emit(F, 'warn', e, { from: e, element: B.element, shape: q.marks[0], blow: id, ...(B.plain && { plain: true }) });
-  const m = mind(e); if (B.plain) { m.hits = (m.hits || 0) + 1; F.hitAt = F.t + B.tell + (F.horde.keep ? APART.keep : APART.hall); } else { m.hits = 0; m.cool = F.t + (B.cool || 0) * (.9 + .2 * F.rand()); }
+  const m = mind(e); if (B.plain) { m.hits = (m.hits || 0) + 1; F.hitAt = F.t + B.tell + (F.horde.keep ? APART.keep : APART.hall); } else { m.hits = 0; F.redAt = F.t + B.tell; m.cool = F.t + (B.cool || 0) * (.9 + .2 * F.rand()); }
   return q;
 }
 function shapeOf(F, e, q) {
@@ -204,6 +205,7 @@ export function think(F, e) {
   const hits = (id, from) => { if (!ready || d > from || F.t + BLOWS[id].tell < (F.hitAt || 0) || !F.horde.ask(e, 1, false, K.far)) return false; begin(F, e, id); return true; };
   switch (e.species) {
     case 'wickimp':
+      if (ready && d < 3.4 && calm(F, e) && may()) { begin(F, e, 'snap'); return; }
       if (hits('nip', 2.7)) return;
       stand(F, e, K); return;
     case 'wickblister': {
@@ -218,7 +220,7 @@ export function think(F, e) {
     case 'wickslag':
       if (ready && d < 8.5 && d > 2.5 && calm(F, e) && may()) { begin(F, e, 'charge'); return; }
       if (hits('dash', 2.7)) return;
-      if (!(m.hits > 0) || F.t < (m.cool || 0) - 1.5) { if (d > 1.8) stand(F, e, { ...K, keep: 1.6 }); else e.pace = 0; } else keep(F, e, K, d); return; // it comes for its butts and steps back for its run
+      if (!(m.hits > 0) || F.t < (m.cool || 0) - 1.5) { if (d > 1.8) walk(F, e, yawTo(e, p), K.speed); else e.pace = 0; } else keep(F, e, K, d); return; // it comes for its butts and steps back for its run
     case 'wicktoller':
       if (ready && d < 3.2 && calm(F, e) && may()) { begin(F, e, 'toll'); return; }
       if (hits('claw', 3)) return;

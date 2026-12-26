@@ -79,3 +79,10 @@ test('phone and service play the same normal attacks', () => {
   for (const list of [['theepo'], ['vonkel', 'dakko', 'tingel']]) { const A = fight(list, { seed: 9 }), B = fight(list, { seed: 9 }, server.createCombat), at = F => JSON.stringify([F.hero.hp, F.hitAt, F.redAt, F.enemies.map(e => [e.x, e.z, e.rest, e.strikes, e.cools, e.cue?.id, e.cue?.t])]);
     for (let i = 0; i < 2400; i++) { const I = { attack: i % 30 === 0, dodge: i % 200 === 60, move: i }; A.step({ ...I }); B.step({ ...I }); assert.equal(at(A), at(B), `${list} ${i}`); } }
 });
+test('on the real ground of the castle too: whoever has a normal attack uses it before its first red one, and nobody stands waiting', async () => {
+  const { fight, PLACES } = await import('./tools/keep-people.mjs'), kinds = new Map();
+  for (const q of PLACES.filter(q => q.id.startsWith('dc'))) for (let seed = 1; seed <= 12; seed++) { const met = new Map();
+    fight(q.id, 'good', { seed, watch: F => { for (const v of F.events) if (v.type === 'warn' && !v.from.boss) { const k = kinds.get(v.from.species) || { plain: 0, red: 0, first: 0, n: 0 }; kinds.set(v.from.species, k); k[v.plain ? 'plain' : 'red']++; if (!met.has(v.from)) { met.set(v.from, 1); k.n++; k.first += !!v.plain; } } } }); }
+  for (const [s, k] of kinds) if (s !== 'wickblister') assert.ok(k.plain > 0 && k.first >= k.n * .6, s + ' ' + JSON.stringify(k));
+  assert.ok(kinds.size >= 6, [...kinds.keys()].join());
+});
