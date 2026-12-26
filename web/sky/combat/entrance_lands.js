@@ -5,6 +5,7 @@
 //   quick   the same roar alone, for who has seen the long one already
 //   voice   its roar (sound_entrance.js)      sees, up, roar, end: seconds in `wake` it opens its eyes, stands, roars and is done
 //   does    [[second, what, ...], ...] what else happens at that moment (stage_entrance.js knows the words)
+import { compile } from '../echo/beasts/_move.js';
 const zero = keys => { const o = {}; for (const [, p] of keys) for (const k in p) o[k] = 0; return o; };
 const REST = {
   // on his knees, his fists on the slag, his horns nearly on it too; the furnace only glimmers when he breathes
@@ -20,7 +21,7 @@ const REST = {
   // flat on the sand, a rock among the rocks, its tail round it
   skerrok: { y: -.18, np: 12, hp: 2, ny: 26, hy: 14, tail: -12, taily: 34, fx: .04, hx: .04 },
 };
-const breathe = (id, dur, there, slow = .5) => ({ dur: dur + 1, loop: [1, dur + 1], blend: .5, mood: 'closed', slow, keys: [[1, REST[id], 'io'], [1 + dur * .45, there, 'io'], [1 + dur, REST[id], 'io']] });
+const breathe = (id, dur, there, slow = .5) => ({ dur: dur + 1, loop: [1, dur + 1], blend: .5, mood: 'closed', slow, keys: [[1, { ...zero([[0, there]]), ...REST[id] }, 'io'], [1 + dur * .45, there, 'io'], [1 + dur, { ...zero([[0, there]]), ...REST[id] }, 'io']] });
 // Asleep, then awake: the clip starts in the rest (second 0) and ends in nothing.
 const wake = (id, dur, keys) => ({ dur, blend: .12, mood: 'keen', keys: [[0, REST[id]], ...keys, [dur, { ...zero(keys), ...zero([[0, REST[id]]]) }, 'io']] });
 const quick = (keys, dur = 1.5) => ({ dur, blend: .16, mood: 'keen', keys: [...keys, [dur, zero(keys), 'io']] });
@@ -94,4 +95,6 @@ const ALL = {
     does: [[1.25, 'slam', 'tail4', .8], [1.25, 'say', 'land', .8, .8], [1.8, 'sand'], [2.3, 'sand'], [2.6, 'slam', 'fl3', .5], [3.3, 'shake', 1], [3.4, 'surf'], [5.25, 'say', 'jaw', .9, .8]],
   },
 };
-export const ENTRANCE = ALL, poseOf = id => REST[id];
+export const ENTRANCE = ALL;
+// A body B lies down as this giant does, and stays so until somebody else says what it does.
+export function repose(B, id) { const A = B.body?.form.acts, E = ALL[id]; if (!A || !E) return false; A.repose ||= compile(E.rest); B.do('repose'); return true; }
