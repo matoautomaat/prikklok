@@ -54,12 +54,12 @@ test('three places for every kind of weapon, nothing changes before the button, 
   P.open({ kind: 'sword' }); P.tap({ choose: '37' }); P.tap({ do: 'put' }); await soon(); assert.ok(h.skills.slice(0, 3).includes(37), 'the spells of a character go with every weapon');
 });
 test('one place for each class: a list holds only skills of that class, and each place says which', () => {
-  const { P, h } = make({ level: 60 }); P.open(); const R = rolesOf(h.skills.slice(0, 3)); assert.deepEqual([...R].sort(), ['basic', 'medium', 'ultimate']);
+  const { P, h } = make({ level: 60 }); P.open(); const R = ['basic', 'medium', 'ultimate'];
   for (let i = 0; i < 3; i++) { P.tap({ four: String(i) }); assert.equal(P.cls, R[i]); const s = P.html(), ids = [...s.matchAll(/data-choose="(\d+)"/g)].map(m => +m[1]); assert.deepEqual([...ids].sort((a, b) => a - b), Object.keys(SPELLS).map(Number).filter(id => classOf(id) === R[i]).sort((a, b) => a - b)); assert.doesNotMatch(s, /data-kind|it-art|Only (Lan|Bo|Xin)/, 'nothing about weapons, no lock of a person'); }
 });
 test('a set of old keeps its order, and the bar becomes whole when the missing class comes in', () => {
   assert.deepEqual(rolesOf([1, 38, 23]), ['basic', 'ultimate', 'medium']); assert.deepEqual(rolesOf([8, 23, 1]), ['ultimate', 'medium', 'basic']); assert.deepEqual(rolesOf([19, 23, 9]), ['medium', 'basic', 'ultimate']);
-  assert.deepEqual(fill([8, 23, 1], 9), [8, 9, 1], 'your thumb finds it where it was'); assert.deepEqual(fill([1, 38, 23], 53), [1, 23, 53]); assert.deepEqual(fill([1, 38, 23], 16), [16, 38, 23]);
+  assert.deepEqual(fill([8, 23, 1], 9), [1, 9, 8], 'every change puts them in order'); assert.deepEqual(fill([1, 38, 23], 53), [1, 23, 53]); assert.deepEqual(fill([1, 38, 23], 16), [16, 23, 38], 'who stands in stays at the end');
   for (const c of ['basic', 'medium', 'ultimate']) for (const id of Object.keys(SPELLS).map(Number).filter(id => classOf(id) === c)) { const n = fill([1, 38, 23], id); assert.equal(new Set(n).size, 3); assert.ok(n.includes(id)); assert.ok(n.filter(q => classOf(q) === 'ultimate').length <= 1); }
   assert.equal(powerOf(8), 165); assert.equal(powerOf(53), 165); assert.equal(powerOf(1), 51); assert.equal(powerOf(23), 0);
 });
@@ -68,6 +68,12 @@ test('taking out: the bar always keeps three, and the page says who came', async
 });
 test('every skill is for everybody: with the level nothing is shut, whoever you are, and no name stands on a lock', () => {
   for (const who of ['lan', 'bo', 'xin', 'asami', 'masker']) { const { P, h } = make({ level: 60 }); h.who = who; P.open(); for (let i = 0; i < 3; i++) { P.tap({ four: String(i) }); const s = P.html(); assert.doesNotMatch(s, /Opens soon|Only /); for (const [, c, id] of s.matchAll(/class="(sk-c[^"]*)" data-choose="(\d+)"/g)) assert.equal(/is-shut/.test(c), opensAt(+id) > 60 || !fits(+id, { kind: 'sword', shield: !!h.gear.offhand }), who + ' ' + id); } }
+});
+test('always basic, medium, ultimate: a missing class is an open place, and the page starts there', async () => {
+  const { P, h } = make({ level: 60 }); h.skills = [21, 38, 23, 1]; P.open(); assert.equal(P.cls, 'ultimate'); const s = P.html(), L = [...s.matchAll(/data-four="(\d)"[^>]*aria-label="([^"]*)"/g)].map(m => m[1] + m[2].split(':')[0]); assert.deepEqual(L, ['0Basic', '1Medium', '2Ultimate']);
+  assert.match(s, /class="is-open" data-four="2"/); assert.match(s, /Choose your ultimate/); assert.equal((s.match(/is-open/g) || []).length, 1); P.tap({ four: '0' }); assert.equal(P.cls, 'basic'); P.tap({ four: '2' }); assert.equal(P.cls, 'ultimate');
+  P.tap({ choose: '53' }); P.tap({ do: 'put' }); await soon(); assert.deepEqual(h.skills.slice(0, 3).map(classOf), ['basic', 'medium', 'ultimate']); assert.doesNotMatch(P.html(), /is-open/); P.open(); assert.equal(P.cls, 'basic');
+  const n = make({ level: 1 }); n.P.open(); assert.equal(n.P.cls, 'basic'); assert.doesNotMatch(n.P.html(), /Choose your ultimate/, 'nothing to choose yet');
 });
 test('two that change places stay different', () => { assert.deepEqual(put([1, 2, 3], 0, 3), [3, 2, 1]); assert.deepEqual(put([1, 2, 3], 1, 9), [1, 9, 3]); });
 test('the weapon that a skill asks for: one tap to it, on the page Equipment', async () => {
