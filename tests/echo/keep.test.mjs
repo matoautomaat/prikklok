@@ -100,7 +100,7 @@ test('a lord on the real ground is paid once by the real service, and a win with
   const gear = Object.fromEntries(['helmet', 'chest', 'gloves', 'boots', 'necklace', 'ring', 'artifact', 'cloak', 'offhand'].map(k => [k, k + 5])); gear.weapon = 'sword5';
   const go = async cheat => {
     const G = { now: T0, db: memoryDb() }; G.core = createCore(G.db, undefined, async () => serverEngine); G.run = (action, args = {}) => G.core.run({ staff: 'me', action, args: copy(args), now: G.now, roll: () => .4 }); const m = new Map(), store = createStore({ call: G.run, id: 'me', store: { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) }, C, clock: () => G.now, patience: [4, 8] });
-    await store.do('start', { species: 'porsela' }); await store.do('hero', { enter: true }); const me = () => G.db.S.players.me; me().hero = Object.assign(heroOf({}), { level: 60, wins: 99, ...(cheat ? {} : { gear, bag: Object.values(gear), found: Object.values(gear) }) });
+    await store.do('start', { species: 'porsela' }); await store.do('hero', { enter: true }); const me = () => G.db.S.players.me; me().hero = Object.assign(heroOf({}), { level: cheat ? 46 : 60, wins: 99, ...(cheat ? {} : { gear, bag: Object.values(gear), found: Object.values(gear) }) });
     const ticket = ids => store.do('hunt', { ready: true, land: 'castle', version: HUNT_VERSION, map: C.seed, ids });
     await assert.rejects(ticket([q.id]), code('far')); await store.do('lair', { id: q.id }); const a = await ticket([q.id]);
     const d = beginOpen(store, { C, player: Object.assign(newRunner('me'), { ...q.stand, vx: 0, vz: 0, ground: true }), ticket: { hunt: a.hunt, setup: a.setup }, animals: [{ id: q.id, x: q.x, y: q.y, z: q.z, yaw: q.yaw }], at: G.now }), { F } = d;
