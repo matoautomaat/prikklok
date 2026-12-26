@@ -55,7 +55,8 @@ function fight(G, d, max = 5000) {
 }
 
 test('your part is never far above your own level; what is weak for you is weak beside a friend too', () => {
-  for (const l of [1, 5, 20, 60]) for (let w = 1; w < 60; w++) { const p = partOf(l, w); assert.ok(p <= l + PART.up && p >= 1); if (w <= l + PART.up) assert.equal(p, w, 'up to your level it is what it is'); }
+  for (const l of [1, 5, 20, 60]) for (let w = 1; w < 60; w++) { const p = partOf(l, w); assert.ok(p <= Math.max(l + PART.up, w - PART.under) && p >= 1); if (w <= l + PART.up) assert.equal(p, w, 'up to your level it is what it is'); }
+  assert.equal(partOf(1, 13), 3, 'a beginner is helped'); assert.equal(partOf(10, 38), 26, 'level 10 does not beat level 38 because somebody stands beside him');
 });
 test('somebody of level 1 fights along against a strong animal and against a group: a real fight, played again by the service, and paid for what it was', async () => {
   const G = await world({ level: 1 }), s = G.phone(), spot = spots(G.now, 2, 'crags')[0] || spots(G.now, 2, 'grove')[0]; assert.ok(spot); const wild = spot.wild[0].level; assert.ok(wild > 6);
