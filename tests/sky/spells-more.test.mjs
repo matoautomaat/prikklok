@@ -15,7 +15,7 @@ const world = (id, rank, make = createCombat) => {
   for (const e of F.enemies) { e.hp = e.max = 5000; e.rest = 999; }
   F.hero.hp = 600; for (const id of F.stats.skills) F.hero.charge[id] = 99; return F;
 };
-const play = (F, id, n = 1500) => { const all = []; for (let i = 0; i < n; i++) { F.step({ skill: i ? 0 : id, attack: i === 90 }); all.push(...F.events); } return all; };
+const play = (F, id, n = id === 55 ? 1800 : 1500 /* the copy stays 26 s at the top */) => { const all = []; for (let i = 0; i < n; i++) { F.step({ skill: i ? 0 : id, attack: i === 90 }); all.push(...F.events); } return all; };
 
 test('every spell has a class, and at least one of each class is there', () => {
   for (const id of Object.keys(SPELLS)) assert.ok(CLASSES.includes(SPELLS[id].class), 'class of ' + id);

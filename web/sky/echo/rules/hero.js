@@ -1,6 +1,6 @@
 // Wolkentuin: the traveller's own page. Equipment belongs here, never in the creatures' bag.
 // The browser and the Echo function use these same tables for comparisons and actual combat.
-import { TWO, HEAVY, HANDS, KINDS, PLACES, holds, keep, playKit, swapKit, fits, gifts, judge, rankIn, upsOf, forWho, AFFINITY, PERSONS, mayUse, setFor } from './spells.js'; // BAG
+import { TWO, HEAVY, HANDS, KINDS, PLACES, holds, keep, playKit, swapKit, fits, gifts, judge, rankIn, upsOf, AFFINITY, PERSONS, setFor, startFor } from './spells.js'; // BAG
 export { AFFINITY, PERSONS, ownerOf, mayUse, setFor } from './spells.js';
 import { SPELLS, STARTER_SETS, mayCarry, opensAt, ownsSpell, rankOf, usesOf } from './spells.js';
 import { TRICKS, STEPS, improvePrice, makePrice, winDust } from './forge.js';
@@ -109,7 +109,7 @@ special('comet', 'wand', ['Falling Star', '流星杖'], ['The big bolt breaks in
 special('titan', 'chest', ['Armor of the Sovereign', '君主战甲'], ['Forged from the ring of the Iron Sovereign.', '以钢铁君主的光环铸成。'], '#984eff', 7, { defence: 0.08, staggerResist: 0.12 });
 
 export const unlockAt = opensAt;
-export const unlocked = (h, id) => ownsSpell(h, id) && mayUse(h.who, id); // yours to choose: open, and not somebody else's own
+export const unlocked = ownsSpell; // yours to choose: open at your level, whoever you are
 export const nextXP = level => level >= 60 ? 0 : Math.round(40 + 15 * level + 1.25 * level * level); // the owner, 25-12: levelling went far too fast. About 2 wins of your own level at the start, 6 at level 10, 11 at 20, 20 at 35
 export function heroOf(state) {
   if (state?.hero) return state.hero;
@@ -147,18 +147,18 @@ export function goalFor(h, id) {
 export const goalOf = h => goalFor(h, h.goal);
 // Which small effects are awake: on what you wear, from the first step on.
 export const tricksOf = h => Object.values(h.gear).filter(id => plusOf(h, id) > 0 && TRICKS[ITEMS[id].slot]).map(id => TRICKS[ITEMS[id].slot].id).sort();
-// Everybody keeps the spells he had (h.per), so going back gives your old bar back. The first time he takes over yours.
+// Everybody keeps the spells he had (h.per), so going back gives your old bar back. The first time he takes over yours, with his own three in it (startFor).
 // How well you know a spell stays with you, whoever you are.
-// So do your sets for the other weapons and what you learned: a point in a spell that he cannot use comes back to him.
+// So do your sets for the other weapons and what you learned.
 function become(h, who) {
   if (h.who === who) return;
   const kind = ITEMS[h.gear.weapon]?.family || 'sword', mine = h.per?.[who], per = { ...h.per }; delete per[who];
   if (h.who) per[h.who] = { skills: h.skills, sets: h.sets, kind, ...(h.kits && { kits: h.kits }), ...(h.tree && { tree: h.tree }) };
   h.per = per; h.who = who;
-  const next = mine || { skills: setFor(h), sets: h.sets.map(s => setFor(h, s)) }, kits = mine ? mine.kits : h.kits && Object.fromEntries(Object.entries(h.kits).map(([k, s]) => [k, setFor(h, s)])), tree = mine?.tree || h.tree;
+  const next = mine || { skills: startFor(h), sets: h.sets.map(s => startFor(h, s)) }, kits = mine ? mine.kits : h.kits && Object.fromEntries(Object.entries(h.kits).map(([k, s]) => [k, startFor(h, s)])), tree = mine?.tree || h.tree;
   h.skills = next.skills.slice(); h.sets = next.sets.map(s => s.slice());
   if (kits) h.kits = { ...kits }; else delete h.kits;
-  if (tree) h.tree = forWho(who, tree);
+  if (tree) h.tree = { ...tree };
   if (mine?.kind) swapKit(h, mine.kind, kind);
 }
 // skills: what the saved set plays as now, ranks: how well you know each of them.
@@ -204,7 +204,7 @@ export function changeHero(h, a) {
   } else if (a.kit !== undefined) {
     if (!KINDS.includes(a.kit)) no();
     choice(a.skills); if (!a.skills.slice(0, PLACES).every(id => fits(id, { ...holds(h, ITEMS), kind: a.kit, shield: true }))) no('locked'); // the fourth only fills in
-    if (ITEMS[h.gear.weapon].family === a.kit) h.skills = keep(a.skills, h.skills, h.who); else h.kits = { ...h.kits, [a.kit]: keep(a.skills, h.kits?.[a.kit], h.who) };
+    if (ITEMS[h.gear.weapon].family === a.kit) h.skills = keep(a.skills, h.skills); else h.kits = { ...h.kits, [a.kit]: keep(a.skills, h.kits?.[a.kit]) };
   } else if (a.equip !== undefined) {
     const item = own(a.equip), k = a.slot ?? item.slot;
     if (!slot(k) || k !== item.slot && !(item.slot === 'ring' && k === 'ring2')) no();
@@ -222,7 +222,7 @@ export function changeHero(h, a) {
     h.bag = h.bag.filter(id => id !== item.id);
     h.dust += dustOf(item.id);
   } else if (a.skills !== undefined) {
-    choice(a.skills); h.skills = keep(a.skills, h.skills, h.who); // BAG
+    choice(a.skills); h.skills = keep(a.skills, h.skills); // BAG
   } else if (a.save !== undefined) h.sets[set(a.save)] = h.skills.slice();
   else if (a.load !== undefined) h.skills = h.sets[set(a.load)].slice();
   else if (a.spec !== undefined) {
@@ -267,7 +267,7 @@ export function gain(h, n) {
     if (h.level % 10 === 0) gained.push({ ...give(h, 'cloak' + h.level / 10), level: h.level });
   }
   if (!h.next) h.xp = 0;
-  const opened = Object.keys(SPELLS).map(Number).filter(id => opensAt(id) > was && opensAt(id) <= h.level && !h.sovereign && mayUse(h.who, id));
+  const opened = Object.keys(SPELLS).map(Number).filter(id => opensAt(id) > was && opensAt(id) <= h.level && !h.sovereign);
   if (h.level > was) out.levels = h.level - was;
   if (gained.length) out.gained = gained;
   if (opened.length) out.opened = opened;
