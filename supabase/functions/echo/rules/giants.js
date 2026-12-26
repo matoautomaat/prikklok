@@ -21,13 +21,13 @@ const lord = (id, name, family, level, core, size, r, hint, note, hints, stones)
   base: { health: 146, power: 210, defense: 74, speed: 64 }, parts: [1, 2, 3].map(() => ({ family, opens: {}, open: 2, dance: [] })), hints, gives: { stones },
 });
 export const KEEP_LORDS = [
-  lord('knell', ['Old Knell', '裂钟老魔'], 'stone', 43, 16, 4.6, 1.4, ['A cracked bell, somewhere over the lava.', '熔岩那边，传来裂钟的声音。'], ['He rings for a town that is gone.', '他还在为一座消失的小城敲钟。'],
+  lord('knell', ['Old Knell', '裂钟老魔'], 'stone', 13, 16, 4.6, 1.4, ['A cracked bell, somewhere over the lava.', '熔岩那边，传来裂钟的声音。'], ['He rings for a town that is gone.', '他还在为一座消失的小城敲钟。'],
     [['When the ring comes over the floor, jump through it with a dodge.', '钟波扫过地面时，用闪避穿过去。'], ['After his heavy blow he stands still. Then it is your turn.', '重击之后他会停住，那时轮到你。'], ['Clear his helpers first, then him.', '先清掉他的帮手，再打他。']], { amber: 6, star: 3 }),
-  lord('ozmarel', ['Ozmarel, the Wax Magistrate', '蜡冠判官'], 'ember', 47, 18, 5.2, 1.4, ['In the halls of ash somebody still gives judgement.', '灰烬大厅里，还有人在宣判。'], ['His crown melts a little every night.', '他的王冠每晚都会融化一点。'],
+  lord('ozmarel', ['Ozmarel, the Wax Magistrate', '蜡冠判官'], 'ember', 24, 18, 5.2, 1.4, ['In the halls of ash somebody still gives judgement.', '灰烬大厅里，还有人在宣判。'], ['His crown melts a little every night.', '他的王冠每晚都会融化一点。'],
     [['The floor shows which part he judges. Stand in the other.', '地面会亮出他要审判的那几块，站到别处去。'], ['Stay close to him when the cracks light up: the way out is short there.', '裂缝亮起时靠近他，那里最容易走开。'], ['Do not run far. Walk one step aside.', '不用跑远，往旁边走一步就好。']], { amber: 6, star: 3 }),
-  lord('vhorrak', ['Vhorrak, the Walking Kiln', '窑心魔'], 'ember', 53, 20, 6, 1.7, ['High on the hanging gallery something is baking.', '高高的悬廊上，有什么东西在烧。'], ['Whoever built him never let the fire go out.', '造他的人，从没让炉火熄灭。'],
+  lord('vhorrak', ['Vhorrak, the Walking Kiln', '窑心魔'], 'ember', 38, 20, 6, 1.7, ['High on the hanging gallery something is baking.', '高高的悬廊上，有什么东西在烧。'], ['Whoever built him never let the fire go out.', '造他的人，从没让炉火熄灭。'],
     [['His cross of fire turns. Walk along with it.', '他的火十字会转，跟着它走。'], ['Hit him while his door stands open.', '炉门打开时，正是打他的时候。'], ['The floor burns in stripes. The dark ones are safe.', '地面会一条条燃起来，暗的那条是安全的。']], { jade: 6, star: 4 }),
-  lord('vesper', ['Pale Vesper', '白面祭司'], 'dusk', 58, 26, 4.2, 1, ['At the very top somebody sings very softly.', '最高的地方，有人在轻轻地唱。'], ['Nobody has seen what is under the mask. She neither.', '没人见过面具下是什么，她自己也没有。'],
+  lord('vesper', ['Pale Vesper', '白面祭司'], 'dusk', 43, 26, 4.2, 1, ['At the very top somebody sings very softly.', '最高的地方，有人在轻轻地唱。'], ['Nobody has seen what is under the mask. She neither.', '没人见过面具下是什么，她自己也没有。'],
     [['When it gets dark, go to the lights.', '变暗的时候，走到光里去。'], ['Only one of them is real: the one with light in her horns.', '只有一个是真的：角上有光的那个。'], ['Do not chase her. She comes to you.', '不用追她，她会来找你。']], { jade: 6, star: 8 }),
 ];
 // ECHO ISLES: Bellhart, the stag of Bellwater Reach, as data. It is no part of the five of the dark mountain (giants.js: GIANTS): it opens no door

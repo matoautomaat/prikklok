@@ -8,7 +8,6 @@ import { LIE, meetingStars } from './catch.js';
 import { isHard, heroOf, statsOf, reward } from './hero.js';
 import { shareOf, fallenXP, worthOf, partOf, PART } from './mood.js';
 import { oneOf } from './wilds.js';
-import { armOf } from './keep.js';
 
 const no = code => { throw Object.assign(new Error(code), { code }); };
 // Leave room for the auth token, action, hunt UUID and request ID.
@@ -82,7 +81,7 @@ export function readyHunt(x, { wildFor, engine }) {
   const animals = big ? [big] : ids.map(id => wildFor(p, id, now)).filter(w => w && !p.gone.includes(w.id)).map(w => ({ ...w, family: BY_ID[w.species].family, capturable: false }));
   if (!animals.length) no('gone');
   if (animals.some(w => w.home !== animals[0].home) || new Set(animals.map(w => oneOf(w.id))).size < animals.length) no('bad'); // BUSY: never the same animal twice in one fight
-  const hero = p.hero ??= heroOf(p), stats = aloneStats(statsOf(animals[0].demon ? { ...hero, level: armOf(hero.level, animals) } : hero)) /* the demon castle: you never fight below the level of who stands there */, companions = NOBODY;
+  const hero = p.hero ??= heroOf(p), tries = hero.tester && hero.open && animals[0].demon && animals[0].level > hero.level, stats = aloneStats(statsOf(tries ? { ...hero, level: animals[0].level } : hero)) /* who tests the game, with everything open: in the demon castle you fight at the level of who stands there */, companions = NOBODY;
   const same = JSON.stringify([land, map, version, stats, companions, animals.map(w => w.id)]);
   let h = p.near?.find(q => !q.out && !q.parts && now - q.at < AGAIN && JSON.stringify([q.land, q.map, q.version, q.stats, q.companions, q.animals.map(w => w.id)]) === same);
   if (!h) {

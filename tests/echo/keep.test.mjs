@@ -100,7 +100,7 @@ test('a lord on the real ground is paid once by the real service, and a win with
   const gear = Object.fromEntries(['helmet', 'chest', 'gloves', 'boots', 'necklace', 'ring', 'artifact', 'cloak', 'offhand'].map(k => [k, k + 5])); gear.weapon = 'sword5';
   const go = async cheat => {
     const G = { now: T0, db: memoryDb() }; G.core = createCore(G.db, undefined, async () => serverEngine); G.run = (action, args = {}) => G.core.run({ staff: 'me', action, args: copy(args), now: G.now, roll: () => .4 }); const m = new Map(), store = createStore({ call: G.run, id: 'me', store: { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) }, C, clock: () => G.now, patience: [4, 8] });
-    await store.do('start', { species: 'porsela' }); await store.do('hero', { enter: true }); const me = () => G.db.S.players.me; me().hero = Object.assign(heroOf({}), { level: cheat ? 46 : 60, wins: 99, ...(cheat ? {} : { gear, bag: Object.values(gear), found: Object.values(gear) }) });
+    await store.do('start', { species: 'porsela' }); await store.do('hero', { enter: true }); const me = () => G.db.S.players.me; me().hero = Object.assign(heroOf({}), { level: cheat ? 12 : 60, wins: 99, ...(cheat ? {} : { gear, bag: Object.values(gear), found: Object.values(gear) }) });
     const ticket = ids => store.do('hunt', { ready: true, land: 'castle', version: HUNT_VERSION, map: C.seed, ids });
     await assert.rejects(ticket([q.id]), code('far')); await store.do('lair', { id: q.id }); const a = await ticket([q.id]);
     const d = beginOpen(store, { C, player: Object.assign(newRunner('me'), { ...q.stand, vx: 0, vz: 0, ground: true }), ticket: { hunt: a.hunt, setup: a.setup }, animals: [{ id: q.id, x: q.x, y: q.y, z: q.z, yaw: q.yaw }], at: G.now }), { F } = d;
@@ -117,11 +117,10 @@ test('the lava in a fight takes a third of your life, never the last bit, and br
     for (let i = 0; i < 20; i++) advance({ x: 0, z: 0 }); if (low) F.hero.hp = 200; const was = F.hero.hp; F.player.z = y.z + 6.5; F.player.y = y.y - 1; let least = was, back = 0; for (let i = 0; i < 240; i++) { advance({ x: 0, z: 0 }); if (!least || F.hero.hp < least) least = F.hero.hp; if (F.player.breeze?.lava) back++; } return { was, least, back, y: F.player.y, sum: JSON.stringify([F.frame, F.hero.hp, F.player.x, F.player.z]) };
   }; const a = once(false), b = once(true); assert.equal(a.sum, once(false).sum); assert.ok(a.back > 30 && Math.abs(a.y - y.y) < .3, JSON.stringify(a)); assert.equal(a.was - a.least, 300, JSON.stringify(a)); assert.equal(b.least, 1, JSON.stringify(b));
 });
-test('nobody fights in the castle below the level of who stands there; who is higher stays so', async () => {
+test('who tests the game with everything open fights in the castle at its level, others at their own', async () => {
   const { makeCourse } = await import('../../web/sky/places/castle.js'), C = makeCourse();
-  const level = async (open, mine = 12, land = 'castle') => { const G = { now: T0, db: memoryDb() }; G.core = createCore(G.db, undefined, async () => serverEngine); const run = (action, args = {}) => G.core.run({ staff: 'me', tester: open !== null, action, args: copy(args), now: G.now, roll: () => .4 });
-    await run('start', { species: 'porsela' }); await run('hero', { enter: true }); G.db.S.players.me.hero.level = mine; if (open) await run('hero', { open: true }); await run('lair', { id: 'knell' });
+  const level = async (open, land = 'castle') => { const G = { now: T0, db: memoryDb() }; G.core = createCore(G.db, undefined, async () => serverEngine); const run = (action, args = {}) => G.core.run({ staff: 'me', tester: open !== null, action, args: copy(args), now: G.now, roll: () => .4 });
+    await run('start', { species: 'porsela' }); await run('hero', { enter: true }); G.db.S.players.me.hero.level = 10; if (open) await run('hero', { open: true }); await run('lair', { id: 'knell' });
     return (await run('hunt', { ready: true, land, version: HUNT_VERSION, map: C.seed, ids: ['knell'] })).setup.stats.level; };
-  assert.equal(await level(true), 46); assert.equal(await level(false), 46); assert.equal(await level(null), 46); assert.equal(await level(null, 58), 58);
-  const { armOf } = await import('../../web/sky/echo/rules/keep.js'), arm = l => armOf(10, [{ level: l }]) - l; assert.deepEqual([38, 40, 43, 46, 49, 53, 58].map(arm), [4, 4, 3, 2, 1, 0, 0]);
+  assert.equal(await level(true), 13); assert.equal(await level(false), 10); assert.equal(await level(null), 10);
 });
