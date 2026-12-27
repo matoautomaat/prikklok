@@ -32,7 +32,7 @@ function dunes(road, B) { // the cinder road: squares of a metre and a half, its
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.computeBoundingSphere(); void B; return g;
 }
 export function createRoad(X, { tell, told, play, ride, yard = () => null }) {
-  const { C, w, ui, t, store } = X, me = X.me, p = X.p, cow = C.cow, group = new THREE.Group(), own = []; group.name = 'cowroad'; w.scene.add(group);
+  const { C, w, ui, t, store } = X, me = X.me, p = X.p, cow = C.cow, group = new THREE.Group(), own = []; group.name = 'cowroad'; group.userData.first = 1; /* what you stand on comes before what is only scenery (look.js) */ w.scene.add(group);
   const stone = w.look.toon({ kind: 'stone', vertexColors: true, side: THREE.DoubleSide }); own.push(stone); const mesh = g => { const m = new THREE.Mesh(g, stone); m.receiveShadow = true; group.add(m); own.push(g); return m; };
   const rim = lower(w.scene);
   { const B = builder(), a = { kind: 'cyl', r: FORE.r, h: 1.6 }; B.add(shape(a), FORE.x, -.8, FORE.z, 0, 0x413a41); OLDSLAG.forEach(([q, i]) => { const h = 1.7 + .5 * sin(i * 2.7); B.add(new THREE.DodecahedronGeometry(1.45, 0), FORE.x + (FORE.r - .5) * sin(q), h - 1.1, FORE.z + (FORE.r - .5) * cos(q), i, TINT.heap); }); mesh(B.done()); }
@@ -56,7 +56,7 @@ export function createRoad(X, { tell, told, play, ride, yard = () => null }) {
   }
 
   // ------------------------------------------------------------ what you did, and who else is here
-  const R = createRocks(cow), snow = () => fresh(store?.state?.tales?.snow, store?.now?.() ?? 0), mates = () => { const l = []; for (const F of X.friends?.()?.figs?.values?.() || []) if (F.o?.x != null) l.push(F.o); return l; };
+  const R = createRocks(cow), snow = () => fresh(store?.state?.tales?.snow, store?.now?.() ?? 0), mates = () => { const l = []; for (const F of X.friends?.()?.figs?.values?.() || []) if (F.o?.x != null) l.push({ id: F.P?.id, x: F.o.x, y: F.o.y, z: F.o.z }); return l; };
   const fights = () => !!yard()?.lair.lent() || !!X.friends?.()?.foes?.all?.some?.(f => f?.id === 'ashyoke' || f?.boss === 'ashyoke'); // a friend fights him: the way is open for you
   const guest = () => { const s = snow(); return s.key === 1 || s.e === 1; }; // who holds the key of the cage, or has her along, has been there already: nobody is locked in or out
   if (told('cow1')) R.open(0, true); if (told('cow2')) R.open(1, true); const lift = () => told('cow2') || guest() || fights();
@@ -85,7 +85,7 @@ export function createRoad(X, { tell, told, play, ride, yard = () => null }) {
     group, R, horn, get near() { return near; }, get pal() { return pal; }, get grip() { return grip; }, get open() { return R.done; }, lift,
     get next() { return nextOnRoad(me, lift()); }, // for a marker or a quest line
     update(dt, room) {
-      T += dt; horn.update(dt, room); group.visible = !room && me.x < 0; near = null; if (guest() || fights()) for (const g of cow.gates) g.s.gone = true; else cow.gates.forEach((g, i) => { if (!R.done[i] && g.s.gone && abs(me.x - g.x) > 3) g.s.gone = false; });
+      T += dt; if (group.userData.first && T > 2 && !w.look.isWaiting?.(group)) delete group.userData.first; horn.update(dt, room); group.visible = !room && me.x < 0; near = null; if (guest() || fights()) for (const g of cow.gates) g.s.gone = true; else cow.gates.forEach((g, i) => { if (!R.done[i] && g.s.gone && abs(me.x - g.x) > 3) g.s.gone = false; });
       if (me.x < -160 && !room) { const l = mates(); R.update(dt, p, { stick: X.stick, others: l, pet: !!pal?.ready }); trot(dt); news(); grip = R.push; const on = R.rocks.find(r => r.on); if (on && (noise -= dt) < 0) { noise = .55; play('land_stone', { vol: .35, pitch: .6, at: at(on), reach: 24 }); const q = placeOf(on); w.fx?.burst?.('dust', q.x, .08, q.z, { n: 3, scale: 1 }); }
         if (!R.done[1] && p.ground && !pal && R.how === 'pet' && hypot(me.x - cow.hall.x, me.z - cow.hall.z) < 14 && !l.some(o => hypot(o.x - cow.hall.x, o.z - cow.hall.z) < 14)) for (const r of R.rocks) if (r.duo) offer('pair', { ...behind(r) }, 2.6, 'paw', 'pk.two.pet', send);
       } else { grip = null; if (pal) home(); }
