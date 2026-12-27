@@ -84,6 +84,14 @@ test('the friendly lands come back while they are outside the picture', async ()
   const s = await stage(), ball = new THREE.Mesh(new THREE.SphereGeometry(12), new THREE.MeshBasicMaterial()); s.far.add(ball); s.far.position.set(C.demon.KEEP.x - 60, 12, C.demon.KEEP.z + 40); s.far.updateMatrixWorld(true); await s.walk(); let t = 0; while (s.A.on && !s.far.visible) { s.A.update(STEP); await null; t += STEP; }
   assert.ok(s.A.on, 'before the end'); const f = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(s.camera.projectionMatrix, s.camera.matrixWorldInverse)); assert.ok(!f.intersectsBox(new THREE.Box3().setFromObject(s.far)));
 });
+test('the way back: the skull above the gate is whole for a moment and never nearer than its own height, lying and upright', async () => {
+  const g = C.demon.gate, H = 6.4, skull = [-3, 3].flatMap(x => [5, 5 + H].flatMap(y => [0, 4.3].map(z => new THREE.Vector3(g.x + z, g.y + y, g.z + x)))), v = new THREE.Vector3(); // art/sky/demon.py, beast: without its horns
+  for (const later of [false, true]) for (const as of [wide, tall]) {
+    const s = await stage(later ? { saved: { at: Date.now() - REST * 2 } } : {}); s.camera.aspect = as; await s.walk(); let whole = 0, near = 99;
+    while (s.A.on) { s.A.update(STEP); await null; if (!s.A.on || !s.A.now.s?.home) continue; const c = s.camera, p = c.position; c.updateMatrixWorld(true); near = Math.min(near, Math.hypot(Math.max(0, p.x - g.x - 4.3, g.x - p.x), Math.max(0, p.y - g.y - 5 - H, g.y + 5 - p.y), Math.max(0, Math.abs(p.z - g.z) - 3))); if (p.x > g.x + 4.3 && skull.every(q => { v.copy(q).project(c); return v.z < 1 && Math.abs(v.x) < 1 && Math.abs(v.y) < .82; })) whole += STEP; }
+    assert.ok(near > H, `${near.toFixed(1)} m`); assert.ok(whole > .35, `${later ? 'short' : 'long'} ${as > 1 ? 'lying' : 'upright'}: ${whole.toFixed(2)} s`);
+  }
+});
 test('one tap ends it, and the lens is behind you at once', async () => {
   const s = await stage(); await s.walk(); await s.run(1); s.root.on.pointerdown({ preventDefault() {}, stopPropagation() {} }); await s.run(STEP); assert.ok(!s.A.on); await s.run(.1); assert.ok(!s.state.scene); assert.ok(Math.hypot(s.camera.position.x - s.me.x, s.camera.position.z - s.me.z) < 12);
 });

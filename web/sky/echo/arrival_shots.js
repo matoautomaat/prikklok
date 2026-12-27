@@ -18,8 +18,8 @@ export const long = shots => shots.reduce((n, s) => n + s.s, 0);
 // wait for you are far away behind the haze. At the pier you leave the grass, the iron gate stands before you, nobody can reach you yet, and all of the place is already there.
 const bosses = C => Object.fromEntries((C.guards || []).filter(g => GIANT[g.id]?.demon).map(g => [g.id, { x: g.x, y: g.y, z: g.z, yaw: g.yaw, h: GIANT[g.id].h || GIANT[g.id].size || 5 }]));
 const wide = [[['keep', 116, 40, -44], ['keep', 0, 10, 4], 50], [['keep', 92, 33, -40], ['keep', 0, 10, 3], 50], [['keep', 67, 16, -35], ['keep', 0, 13, 0], 52]];
-// back over the gate, looking down on the stone before it, and there you walk: in that moment no sky is in the picture, and the friendly lands take their places again (arrival.js, back)
-const home = [[['gate', 30, 19, 0], ['keep', 0, 16, 0], 50], [['gate', 7, 26, 0], ['gate', 31, 0, 0], 52], [['gate', -13, 17, 0], ['gate', 5, 0, 0], 54]];
+// back over the gate and well past it, so that the skull above it is whole for a moment, then down behind you: in that moment no sky is in the picture, and the friendly lands take their places again (arrival.js, back)
+const home = [[['gate', 22, 21, 0], ['keep', 0, 14, 0], 50], [['gate', -12, 25, 0], ['gate', 12, 4, 0], 52], [['gate', -30, 14, 0], ['gate', 0, 8, 0], 54]];
 const castle = {
   key: 'castle.demon', title: ['The Demon Castle', '魔王城'], line: ['Four lords wait above the lava', '四位魔主，守在熔岩之上'], bosses: ['knell', 'ozmarel', 'vhorrak', 'vesper'], sound: ['demon', 'demon_short'],
   inward: (C, me) => { const { gate } = C.demon; return Math.atan2(gate.x - 4 - me.x, gate.z - me.z); }, // the way your two steps go: through the middle of the gate
