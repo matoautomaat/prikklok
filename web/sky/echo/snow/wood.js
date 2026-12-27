@@ -13,7 +13,7 @@ export function createWood(K, R) {
   function quiet(on) {
     if (on === calm) return; calm = on; X.ui?.root?.classList?.toggle('is-song', on); if (on && !sheet && globalThis.document?.head) { sheet = document.createElement('style'); sheet.textContent = '.is-song .qu-line,.is-song .sky-wish,.is-song .qm{visibility:hidden}'; document.head.append(sheet); } /* nothing lies over the stones */ const P = X.parts || {}; if (on) { P.pack?.calm?.(true); P.pack?.aside?.(); if (!homes) { homes = (C.homes || []).filter(h => hypot(h.x - STAND[0], h.z - STAND[1]) < ROOM + (h.r || 0)); for (const h of homes) { const was = h.closed; h.closed = o => calm || !!was?.(o); } } for (const [id, o] of P.wild?.list || []) if (o.B && hypot(o.b.x - STAND[0], o.b.z - STAND[1]) < ROOM) P.wild.flee?.(id, 18); }
     else P.pack?.calm?.(false);
-    const f = F.e; if (f.B && f.mode === 'follow' && !f.held && !f.bye) { if (on) f.follow.hold({ x: STAND[0] + (tall() ? 1.5 : 2.1), y: me.y, z: STAND[1] + .9 }, 5); else if (!meets) f.follow.start(); }
+    const f = F.e; if (on && f.arms) P.carry?.drop?.(true); /* you need your hands: she stands beside you */ if (f.B && f.mode === 'follow' && !f.arms && !f.held && !f.bye) { if (on) f.follow.hold({ x: STAND[0] + (tall() ? 1.5 : 2.1), y: me.y, z: STAND[1] + .9 }, 5); else if (!meets) f.follow.start(); }
   }
   const tall = () => (K.w.camera?.aspect || 1.6) < .85;
   // you walk the last step to your place by yourself: nothing jumps
@@ -50,7 +50,7 @@ export function createWood(K, R) {
       if (!S) { if (f.mode === 'hide' && !busy) R.drop(f); if (!still && !busy) leads(s, dt); return; }
       if (mine && away(PLACES.stones) < 22 && R.body(f) && f.mode === '') { f.mode = 'hide'; f.B.place(HE[0], me.y, HE[1], 0).fade(0); }
       if (mine) freed = false; S.set(mine || busy ? { n: s.n, done: have(s), onRound: r => { for (let i = 1; i <= r; i++) R.tell(mark(s, i)); }, onAll: all, tell } : { n: hear ? hear.n : s.n, done: hear ? hear.r : ROUNDS, onRound: null, onAll: all, tell });
-      if (!still) { S.update(dt); if (mine && away(PLACES.stones) < 9) R.tell('stones'); } const q = S.near; if (q && !still && (q.id === 'hear' || f.mode === 'hide' || !mine)) R.offer(q.id, q.at, 9, q.icon, q.label, q.use, q.d); if (!still && !busy) leads(s, dt);
+      if (!still) { S.update(dt); if (mine && away(PLACES.stones) < 9) R.tell('stones'); } const q = K.up?.() ? null : S.near; /* not from an animal, not out of the air */ if (q && !still && (q.id === 'hear' || f.mode === 'hide' || !mine)) R.offer(q.id, q.at, 9, q.icon, q.label, q.use, q.d); if (!still && !busy) leads(s, dt);
     },
     stop() { S?.stop(); }, dispose() { quiet(false); dead = true; off?.(); off = null; S = null; sheet?.remove(); sheet = null; },
   };
