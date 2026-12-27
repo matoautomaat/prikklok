@@ -18,13 +18,14 @@ const UP = 0.68, DOWN = 0.6, LAST = 1.25, ease = k => k * k * (3 - 2 * k), wrap 
 export function createRide({ root = null, store, p, X, C = null, pack = () => null, audio = null, fx = null, free = () => true, input = null, lang = 'en', w = null }) {
   const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = new URL('./ride.css', import.meta.url).href; document.head.append(css);
   const go = createGait(C), sit = createSit(), seat = { x: 0, y: 0, z: 0 }, from = { x: 0, z: 0, yaw: 0 }, foot = { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0 }, end = { t: 0, B: null, side: 0, dx: 0, dy: 0, dz: 0, x: 0, z: 0, y: 0, vx: 0, vz: 0, yaw: 0 };
-  const SOME = { sit: 'astride' }, small = new Map(); let B = null, id = null, up = 0, eyeY = NaN; const dash = createDash({ root, input, fx, audio, lang, off: () => ride.toggle() }), leave = c => sit.leave(c, end.t, DOWN), grass = { n: 3, scale: 0.6 }, earth = { n: 2, scale: 0.7 };
+  const SOME = { sit: 'astride' }, small = new Map(); let kind = '', B = null, id = null, up = 0, eyeY = NaN; const dash = createDash({ root, input, fx, audio, lang, off: () => ride.toggle() }), leave = c => sit.leave(c, end.t, DOWN), grass = { n: 3, scale: 0.6 }, earth = { n: 2, scale: 0.7 };
+  let two = null; /* who rides with you: ride_along.js, fetched for your own animal only */ if (root) import('./ride_along.js').then(m => { two = m.createAlong({ ride, C, p }); }).catch(() => {});
   const mine = () => store.state.creatures?.find(c => c.id === store.state.team.walk[0]) || null;
   const can = () => { const c = mine(); return c && rideOf(c) ? c : null; };
   function start() {
     const c = can(), b = c && pack()?.at(c.id); if (!b?.body || B || p.climb > 0 || !free()) return false; settle(); const r = b.root, dx = r.position.x - p.x, dz = r.position.z - p.z, near = Math.hypot(dx, dz) < 4; if (!pack().ride(c.id)) return false;
     from.x = near ? dx : 0; from.z = near ? dz : 0; from.yaw = near ? wrap(r.rotation.y - p.yaw) : 0; const seat = seatOf(c.species) || SOME; small.delete(b); sit.fit(b, seat); const wide = b.tall * (seat.big || 1); go.mount(b, p, seat, seat.hover ? (seat.hover / wide - sit.fitted.low) / sit.fitted.size : 0, P.RUN * rideOf(c).speed * growthOf(c).fast); eyeY = NaN;
-    root?.classList.add('is-mount'); dash.show(true); X.body = null; B = b; id = c.id; up = 0; b.stop?.(); b.mood('happy'); audio?.play?.('bounce'); return true;
+    root?.classList.add('is-mount'); dash.show(true); X.body = null; B = b; id = c.id; kind = c.species; up = 0; b.stop?.(); b.mood('happy'); audio?.play?.('bounce'); return true;
   }
   // It grows while you get on and is its own size again when you are off, softly: no jump in one picture
   const grow = (b, k) => b.scale(1 + ((sit.fitted?.seat.big || 1) - 1) * k), shrink = dt => { for (const [b, k] of small) { const n = k - (k - 1) * (1 - Math.exp(-dt * 7)); if (b.body && n > 1.004) { small.set(b, n); b.scale(n); } else { small.delete(b); b.scale(1); } } };
@@ -54,7 +55,7 @@ export function createRide({ root = null, store, p, X, C = null, pack = () => nu
     if (t >= LAST) { b?.walk(0); settle(); }
   }
   const ride = {
-    get on() { return !!B; }, get free() { return !!B || !!free(); }, get id() { return id; }, get can() { return can(); }, get speed() { return B ? (rideOf(mine())?.speed ?? 1) * growthOf(mine()).fast * dash.scale : 1; }, get back() { return B; }, get lens() { return B ? 1.06 + 0.08 * dash.k : 1; }, get tip() { return B ? 0.3 * dash.k : 0; }, dash, sprint: () => !!B && up > 0.6 && dash.go(), step(dt) { dash.step(dt); }, go, sit,
+    get on() { return !!B; }, get two() { return two; }, get kind() { return kind; }, get free() { return !!B || !!free(); }, get id() { return id; }, get can() { return can(); }, get speed() { return B ? (rideOf(mine())?.speed ?? 1) * growthOf(mine()).fast * dash.scale : 1; }, get back() { return B; }, get lens() { return B ? 1.06 + 0.08 * dash.k + 0.08 * (two?.her ? two.two.k : 0) : 1; }, get tip() { return B ? Math.max(0.3 * dash.k, 0.17 * (two?.her ? two.two.k : 0)) : 0; } /* with somebody behind you a little higher and further: you still see yourself */, dash, sprint: () => !!B && up > 0.6 && dash.go(), step(dt) { dash.step(dt); }, go, sit,
     toggle: () => (B ? (stop(true), true) : start()), start, stop,
     pose(at, dt) { // it stands where your feet would be; you sit on it
       dash.tick(dt); if (small.size) shrink(dt); if (!B) { if (end.B) { if (free()) after(at, dt); else settle(); } return; } if (!free() || id !== store.state.team.walk[0] || pack()?.at(id) !== B || !B.body) return stop();
@@ -66,6 +67,6 @@ export function createRide({ root = null, store, p, X, C = null, pack = () => nu
       X.x = at.x; X.y = at.y; X.z = at.z; X.yaw = go.yaw + go.sway; X.anim = 'sit'; X.face = 'happy'; X.body = sit.body; thin(B, go.glide);
     },
     eye(at) { if (!B) { eyeY = NaN; return; } const f = sit.fitted, to = (f.y + f.lift + go.up * f.size * go.on) * B.size - 0.35; eyeY = Number.isNaN(eyeY) ? 0 : eyeY + (to - eyeY) * 0.08; at.x = foot.x; at.y = foot.y + eyeY; at.z = foot.z; },
-    dispose() { stop(); settle(); for (const b of small.keys()) b.scale(1); small.clear(); dash.dispose(); css.remove(); },
+    dispose() { stop(); settle(); two?.stop(); for (const b of small.keys()) b.scale(1); small.clear(); dash.dispose(); css.remove(); },
   }; return ride;
 }

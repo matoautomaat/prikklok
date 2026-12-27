@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { QUESTS } from '../../web/sky/echo/rules/quests.js';
 import { POINTS, WHERE, shipOf, spotOf } from '../../web/sky/echo/quest_place.js';
-import { FULL, NEAR, aside, fade, onScreen } from '../../web/sky/echo/quest_mark.js';
+import { FULL, NEAR, aside, besides, fade, onScreen } from '../../web/sky/echo/quest_mark.js';
 import { LANDS, openPlace, placeOf } from '../../web/sky/courses.js';
 import { makeCourse as isles } from '../../web/sky/places/isles.js';
 import { clearOf } from '../../web/sky/echo/tales/clear.js';
@@ -90,4 +90,13 @@ test('a place you see straight ahead keeps its drop, also low in the picture; th
   for (const [W, H] of [[844, 390], [390, 844]]) { const box = [54, H > W ? 118 : 56, 54, H > W ? H * .42 : H * .57], at = (px, py) => onScreen(px / W * 2 - 1, 1 - 2 * py / H, false, W, H, box, null, 0);
     for (const px of [.35, .5, .6]) for (const py of [.4, .45, .5, .6, .7]) { const s = at(W * px, H * py); assert.ok(Math.abs(s.x - W * px) < .01 && Math.abs(s.y - H * py) < .01 && !s.rim, `${W}x${H} ${px} ${py} ${JSON.stringify(s)}`); }
     let was = null; for (let px = 60; px < W - 60; px += 2) { const s = at(px, H * .7); if (W > H && (px < 125 || px > W - 200)) assert.ok(s.y <= H - box[3] + .01, 'over the thumbs'); assert.ok(Math.abs(s.x - px) < .01); if (was) assert.ok(Math.abs(s.y - was) < 6, 'it slides, it does not jump'); was = s.y; } }
+});
+test('at the right edge the drop and its metres stay off the small buttons there: friends online, chat, dance', () => {
+  const src = readFileSync(new URL('../../web/sky/echo/quest_mark.js', import.meta.url), 'utf8').match(/EDGE = '([^']*)'/)[1]; for (const k of ['.sky-tools button', '.rt-mini', '.on-btn', '.ch-btn.is-on', '.da-btn']) assert.ok(src.split(', ').includes(k), k);
+  const at = (W, top) => ({ left: W - 54, right: W - 14, top, bottom: top + 40 });
+  for (const [W, H] of [[844, 390], [390, 844]]) for (const tops of [[58], [58, 104], [58, 104, 150], [58, 150]]) { const boxes = tops.map(y => at(W, y)), box = [54, H > W ? 118 : 56, 54, H > W ? H * .42 : H * .57]; for (let v = -1.5; v < 1.5; v += .02) { const s = onScreen(1.8, v, false, W, H, box, null, 0), o = aside(s.x, s.y, 30, 25, 25, boxes, 8); assert.ok(s.rim); for (const b of boxes) assert.ok(o.y + 25 <= b.top || o.y - 25 >= b.bottom || o.x + 30 <= b.left, `${W} ${tops}: ${s.y} -> ${o.y}`); assert.ok(o.y - 25 >= 8 && o.y + 25 < (W > H ? 287 : H * .7) /* the jump button */, `${W} ${tops}: ${o.y}`); }
+    for (let x = 90; x < W - 20; x += 5) for (let y = 60; y < H * .5; y += 6) { const to = besides(x, y, 85, 50, boxes, W); if (!to) { assert.ok(x + 20 >= W - 56, 'only a drop that touches the buttons itself makes way'); continue; } for (const b of boxes) assert.ok(Math.min(x + 85, to) <= b.left || y <= b.top || y - 50 >= b.bottom, `${W} ${tops}: ${x}, ${y}`); } }
+});
+test('a cage high above you or a place deep below, behind you to the left, has its drop at the left, wherever it stood before', () => {
+  const f = 1.7; for (const [W, H] of [[844, 390], [390, 844]]) { const box = [54, H > W ? 118 : 56, 54, H > W ? H * .42 : H * .57]; for (const y of [-14, -3, 0, 3, 14]) for (const deg of [35, 50, 80, 89, 91, 100, 130, 145]) for (const s of [-1, 1]) for (const was of [-1, 0, 1]) { const a = deg / 57.296, X = Math.sin(a) * 12 * s, Z = Math.cos(a) * 12, back = Z < 0, q = onScreen(X / Z * f * H / W, y / Z * f, back, W, H, box, null, was); if (!q.rim) continue; assert.equal(Math.sign(q.x - W / 2), s, `${W} ${y} ${deg} ${s} ${was}: ${q.x}`); } }
 });
