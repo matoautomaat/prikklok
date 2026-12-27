@@ -107,6 +107,7 @@ export function createCage(K) {
 
   const A = {
     at, calls: 0, tris: 0, group: G, DOOR, get next() { return wayOn && !st.open ? min(N, (was >= 0 ? was : -1) + 1) : -1; }, // the shield to jump to (N: the ledge), for the camera
+    get goal() { const n = A.next, s = n < N ? SHIELDS[n] : [LEDGE.x, LEDGE.z, LEDGE.y]; return n < 0 ? null : { x: s[0], y: s[2], z: s[1] }; }, // where that is, for the light that shows the way (quest_mark.js)
     get view() { return up_ > .004 ? { look: up_ } : null; }, // the same for close by, where the ground behind you stops the lens: tilt it (cam.view = cage.view, not in a fight)
     get sky() { const d = hypot(me.x - yard.x, me.z - yard.z); return st.held && !st.open && !wayOn && me.y < 4 && me.y > -2 ? .6 * clamp((52 - d) / 14) * clamp((d - 5) / 3) : 0; }, // how far the camera should look up to see her (for cam.sky, not in a fight)
     set(s) {
