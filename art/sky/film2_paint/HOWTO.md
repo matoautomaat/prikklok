@@ -1,0 +1,61 @@
+# Film 2 painted: how to make a shot
+
+The look was chosen by the owner: `docs/style/film2-route-b.jpg`. Every shot of film 2 looks like that one.
+Needs python3 with numpy, scipy, Pillow and a C compiler (`cc`). No graphics card, nothing paid.
+
+```sh
+python3 art/sky/film2_paint/shore.py <dir with her pictures> out.png 1        # quick, 1280 x 592, about 5 s
+python3 art/sky/film2_paint/shore.py <dir with her pictures> out.png 2 101.04  # good, 2560 x 1184, about 16 s; make it half as large afterwards. Last number: the second
+```
+`shore.py` is the example (37 lines). Copy it to `<your shot>.py`; keep `kit.py`, `brushes.py` and `brush.c` as they are. If you miss something in the kit, tell castle artist 2, or put it in your own file.
+A shot without Elowen: give any directory, do not call `her`, and give `finish` a black glow: `np.zeros((H, W, 3))`.
+
+## The order in a picture (far to near)
+1. `kit.start(eye=, look=, fov=, sun=, lake=, rest=)`, then `from kit import *`. Metres, y up. `eye` and `look` may be functions of the time. `T` = seconds since `rest`.
+2. `sky()`, `far(im)`: soft layers. Colours: `low`, `high`, `clouds`, `layers`.
+3. Water: first the world upside down (`mirror(True)`, draw trees again on a copy, `mirror(False)`), then `pond(im, mir)`. See the last lines of `shore.py`.
+4. Trees: `bough(a, b, w0, w1)` for wood, `crown(C, r, n, size, ...)` for leaves. `C` = middles of leaf balls, `r` = their half sizes. **Many small overlapping balls along the branches, sizes unequal, holes between them**; never one ball on a stick. How light a leaf is follows by itself from how much leaf lies between it and the sun.
+5. `bank(z0, z1, n, h, line=)`: grass with flowers. One call behind the figure, one before it.
+6. A figure: a picture with a see-through ground, made with the same lens, laid on between the two banks. Elowen: `her(im, head, hair=)`. Another: `over(im, layer)` (colours 0..1, fourth channel = cover); lay `flat(layer, .8)` over it for paint.
+7. `sparkle(light)`: stars and circles of light, only over water. `petals(im, n, zlo, zhi, size)`.
+8. Near blur: draw on an empty `canvas()`, `blur(layer, 6.5)`, give it to `finish`. Every shot has something large and soft in front.
+9. `finish(im, light, glow, front)`: sun, beams, bloom, the last colour. `sun=0` when the sun is not in the picture. Never grade afterwards.
+
+Anything of your own: `br.lay(im, marks(P, size, colour, brush, angle, long, cover, hair))`.
+
+## The palette (do not add families)
+| for | dark to light | where the steps are (`EDGE`) |
+|---|---|---|
+| leaves near (`LEAF`) | 0c2433 143a3f 2a5f43 7fa63a e6dc6a fff3b0 | .045 .17 .40 .66 .86 |
+| the great dark wood (`WOOD`) | 08202c 0f3238 1f5342 6f9a3c dcd468 fff0a8 | the same |
+| grass (`GRASS`) | 0a2230 123c3c 2f6b3c 9dbb3e f7e87c | .24 .40 .62 .88 |
+| blossom | 3e4270 7d6a96 f0a59a ffe6cc | .12 .36 .66 |
+| wood of trees | 060c16 16212b 2b2c30 4a3a30 7a5232, edge d98a44 f0b066 | .2 .42 .66 .86 |
+| water | 0a2548 123b62 1c4f78, light ffd27a ffe6a8 ffffff | |
+| sky | ffd99a (low) to 5f92c6 (high), sun ffe9b4 | |
+| her | wine red, lilac cape, gold hair, violet wings | |
+
+About half of a picture is dark, burning light is at most a tenth. **Shade is blue-green, never grey or black; light is yellow, never white** (white only on water).
+
+## Brushes and sizes (half length in metres)
+| what | brush | size |
+|---|---|---|
+| leaves near, 3 to 6 m | `leaf` | .058 (`dense` 3.4) |
+| large wood, 12 to 25 m | `mass` | .17 (`dense` 1.15) |
+| far wood, 60 / 95 / 150 m | `mass` | .66 / 1.15 / 1.5 |
+| grass, flowers | `blade`, `petal` | grass .24 to .37 high, flowers .013 |
+| blossom on the tree, petals in the air | `petal` | .030, .017 to .022 |
+| bark | `dash` | .05 to .12 of the half width of the branch |
+| water | `dash` | made by `pond` |
+| closer than 1.5 m | the same brushes | a mark is about 1/60 to 1/25 of the height of the picture, never smaller than 3 points at 1280 |
+
+## So that the paint does not swim or boil
+- Every mark gets a place in the world. Nothing in points of the picture but the last light.
+- Roll the dice only with `G`, and as often in every picture. **Never let the number of marks depend on the time.** Never `if` on `T` around something that rolls dice.
+- Choose colours with `see0`, `nearsun` or the world, never with `see` (the moving lens).
+- Movement comes only from `T`: `wind(x, y, z)` for leaves and grass, `pulse(n)` for light on water.
+- One run of the program = one picture; several at a time: `xargs -P 4`, with `OMP_NUM_THREADS=1`.
+- Use 25 pictures a second for tests: 1/25 s is exact in two decimals of the file names.
+
+## The seven points every picture must meet
+Strong low sun and large dark masses · lens low, something soft in front · one subject · trees as overlapping masses with holes · nothing plastic · deep blue water with sparkles · few colour families.
