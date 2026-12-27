@@ -25,7 +25,7 @@ const TIERS = [
   ['Jade', '翠玉', '#52eedb', 'resist', 0.02],
   ['Crystal', '水晶', '#9dcdff', 'crit', 0.022],
   ['Stardust', '星尘', '#f7d787', 'elemental', 0.024],
-  ['Dawn', '破晓', '#ff4168', 'leech', 0.004],
+  ['Dawn', '破晓', '#ff4168', 'critDamage', 0.06], // the owner, 27-12-2026: nothing you hold or wear gives life back for a hit
   ['Moonlight', '月辉', '#8bdeff', 'cdr', 0.024],
 ];
 // Family determines handling, the forge determines the secondary stat. A bow is always a bow.
@@ -38,7 +38,7 @@ const BASES = {
   staff: ['Staff', '法杖', { elemental: 0.1, cdr: 0.025 }],
   bow: ['Bow', '长弓', { crit: 0.07 }],
   hammer: ['Hammer', '战锤', { attack: 0.12, staggerResist: 0.1, attackSpeed: -0.06 }],
-  gauntlets: ['Fists', '拳套', { leech: 0.025, attackSpeed: 0.06 }],
+  gauntlets: ['Fists', '拳套', { crit: 0.05, attackSpeed: 0.06 }],
   book: ['Spellbook', '魔典', { cdr: 0.08, elemental: 0.04 }],
   wand: ['Wand', '魔杖', { elemental: 0.05, attackSpeed: 0.03 }], // combat/rt_wand.js
   offhand: ['Shield', '盾', { defence: 0.05 }],
@@ -60,7 +60,7 @@ const HANDLING = {
   staff: ['Your strikes shoot lightning from far away.', '普通攻击会从远处射出雷电。'],
   bow: ['Hit several targets in one line, up to ten meters away.', '箭矢可同时击中十米内同一直线上的目标。'],
   hammer: ['A heavy blow up close. A blow against you shakes you less.', '近身重击，受击时不易失衡。'],
-  gauntlets: ['Fight up close and win health back with fast strikes.', '贴身快攻，命中时回复生命。'],
+  gauntlets: ['Fight up close with fast strikes that often hit twice as hard.', '贴身快攻，更容易打出暴击。'],
   book: ['Fire off shadows and use your powers again sooner.', '发射暗影，缩短技能冷却时间。'],
   wand: ['Three quick bolts, then a big one. Its light is your own element, and your other hand can carry a shield.', '三道快击后接一记重击。光芒随你的属性变化，另一只手还能持盾。'],
   offhand: ['Start with a shield. You also take less damage after it breaks.', '开战时获得护盾，护盾破碎后仍能减伤。'],
@@ -106,7 +106,7 @@ special('void', 'greatsword', ['Void Eater', '虚空收割者'], ['A beaten enem
 special('phoenix', 'gauntlets', ['Phoenix Claw', '凤凰爪'], ['Rise from the ashes once per fight.', '每场战斗可浴火重生一次。'], '#ff5c51', 5);
 special('moon', 'sword', ['Moonbreaker', '碎月'], ['A heavy strike throws a half moon forward.', '重击释放月牙波。'], '#fffab5');
 special('storm', 'dual', ['Windcaller', '唤风者'], ['Leaves a thundercloud behind when you dodge.', '闪避时留下一团雷云。'], '#7a98ff');
-special('blood', 'katana', ['Blood Moon', '血月'], ['The last strike of a combo heals you.', '完成连击可回复生命。'], '#e64564', 5);
+special('blood', 'katana', ['Blood Moon', '血月'], ['The last strike of a combo cuts twice.', '连击的最后一击会斩击两次。'], '#e64564', 5);
 special('celestial', 'spear', ['Heaven\'s Spear', '天穹枪'], ['Attack from the air and call up ghost spears.', '空中攻击召唤幻影长枪。'], '#e8ffff', 6);
 special('echo', 'sword', ['Echo Blade', '回响剑'], ['A phantom repeats your strike once.', '幻影会重复一次斩击。'], '#89f5dc');
 special('comet', 'wand', ['Falling Star', '流星杖'], ['The big bolt breaks into two sparks that find others.', '重击会裂成两点星火，追向其他敌人。'], '#ffd27a');

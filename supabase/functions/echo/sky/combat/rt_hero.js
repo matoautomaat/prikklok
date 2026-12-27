@@ -1,6 +1,6 @@
 import { Math } from './rt_exact.js'; // SPEED: the same last digit on every phone
 import { DT, clamp, disc, cone, lane, yawTo, turn, dist, trace, emit, tick, contains, soil } from './rt_space.js';
-import { ANSWER, field, strikeArea, hit, heal, chain } from './rt_hits.js';
+import { ANSWER, field, strikeArea, hit, chain } from './rt_hits.js';
 import { WAND, comboOf, lightOf, lunge, wandOf } from './rt_wand.js';
 import { send, isSpell, nearly, sum, refused, openSpell, castSpell, stopSpell, paceOf, followed, clouded } from './rt_spells.js';
 import { gait, gasping } from './rt_wrath.js'; // WRATH
@@ -57,7 +57,7 @@ function strike(F, a) {
   if (a.bolt === 4) for (const e of targets) if (!e.aloft && !e.dummy) send(F, e, 0, a.yaw, WAND.up.far, WAND.up);
   followed(F, a, targets);
   if (targets.length && heavy) {
-    if (st.perk === 'blood') heal(F, h.max * .08);
+    if (st.perk === 'blood') for (const e of targets.slice(0, 2)) if (e.hp) hit(F, e, 15, element, 0, { secondary: true });
     if (st.perk === 'comet' && a.bolt === 4) { const from = targets[0]; for (const e of F.enemies.filter(e => e.hp && !e.peaceful && !targets.includes(e) && dist(from, e) < 5.5 && F.visible(from, e)).sort((a, b) => dist(from, a) - dist(from, b)).slice(0, 2)) { emit(F, 'arc', e, { from, element, combo: 0 }); hit(F, e, 15, element, 0, { secondary: true, from }); } }
     if (st.perk === 'thunder') chain(F, targets.find(e => e.hp), 0, 15);
   }
