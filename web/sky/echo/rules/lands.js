@@ -225,6 +225,7 @@ export const LANDS = {
     { id: 'sk_cliff1', area: 'crags', x: 264, y: 10, z: -66, r: 2.6, slots: 2, kind: 'grass', busy: 1 },
     { id: 'sk_cliff2', area: 'crags', x: 216, y: 0, z: -110, r: 2.6, slots: 2, kind: 'grass', busy: 1 },
     { id: 'sk_pools2', area: 'falls', x: 186, y: 0, z: -52, r: 2.6, slots: 2, kind: 'grass', busy: 1 },
+    { id: 'sk_pools3', area: 'falls', x: 250, y: 0, z: -4, r: 2.6, slots: 1, kind: 'grass', busy: 1 },
     { id: 'sk_heath1', area: 'meadow', x: 24, y: 0, z: -100, r: 2.6, slots: 2, kind: 'grass', busy: 1 },
     { id: 'sk_heath2', area: 'meadow', x: 142, y: 0.01, z: -112, r: 2.6, slots: 2, kind: 'grass', busy: 1 },
     { id: 'sk_heath3', area: 'meadow', x: 120, y: 0, z: -60, r: 2.6, slots: 2, kind: 'grass', busy: 1 },
@@ -248,5 +249,7 @@ export const LANDS = {
     { id: 'sk_cave_cliffs', kind: 'cave', level: 30 },
     { id: 'sk_wreck_shore', kind: 'wreck', level: 30 },
     { id: 'sk_den_cliffs', kind: 'den', level: 30 },
+    { id: 'sk_shrine_ebb', kind: 'shrine', level: 28 },
+    { id: 'sk_cave_ebb', kind: 'cave', level: 28 },
   ] },
 };

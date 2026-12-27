@@ -1,7 +1,7 @@
 // WOLKENTUIN, the lands: the ground of the great Ebbstone Coast: dunes, a wood that rolls, a frozen sea floor, cliffs with a dry sea at their foot, a maze of
 // pools and the hill of the lighthouse. heightOf(x, z) is what you stand on; nothing here is a picture. x east, z south. Plan: skerry_plan.js
 import { Math } from '../combat/rt_exact.js'; // the same last digit on every phone and on the server
-import { LAMP, REGIONS, moved } from './skerry_plan.js';
+import { EBB, LAMP, REGIONS, moved } from './skerry_plan.js';
 const { sin, hypot, min, max, floor } = Math;
 const step = k => { k = max(0, min(1, k)); return k * k * (3 - 2 * k); };
 
@@ -36,6 +36,12 @@ function cliff(x, z) {
   if (x < CLIFF.in || z < CLIFF.z0 || z > CLIFF.z1) return 0; const e = edgeOf(z), k = step((x - e) / 1.6), foot = CLIFF.low * step((z - CLIFF.z0) / 14) * step((CLIFF.z1 - z) / 14);
   return cliffAt(z) * step((x - CLIFF.in) / 32) * (1 - k) + foot * k;
 }
+// the Ebb Rocks: two flat rocks, and the ways to them on the floor of the sea. -> null: not here
+export function ebbAt(x, z) {
+  if (x < 212 || z < 2) return null; let rock = 0, way = 0; for (const [a, b, r] of EBB.rocks) rock = max(rock, step((r + 1 - hypot(x - a, z - b)) / 5));
+  EBB.ways.forEach((w, n) => { let s = 0; for (let i = 1; i < w.length; i++) { const [a, b] = w[i - 1], dx = w[i][0] - a, dz = w[i][1] - b, L = hypot(dx, dz), t = max(0, min(1, ((x - a) * dx + (z - b) * dz) / (L * L))), d = hypot(x - a - dx * t, z - b - dz * t); way = max(way, step((8 - d) / 3.5) * (n === 2 ? 1 : step((s + t * L - 3) / 7))); s += L; } });
+  return { rock, way, y: .35 * rock + EBB.floor * (1 - rock) };
+}
 // the hill of the light: a flat top, and a shelf that winds round it once, so the way up never gets steep
 export function lamp(x, z) { const d = hypot(x - LAMP.x, z - LAMP.z); return d >= LAMP.r ? 0 : LAMP.h * step((LAMP.r - d) / (LAMP.r - 9)); }
 
@@ -45,22 +51,22 @@ export function heightOf(x, z) {
   let v = rough(x, z); for (const [a, b, r, h] of FLOORS) { const u = 1 - max(0, hypot(x - a, z - b) - r) / 9; if (u > 0) { const k = min(1, u); v += (h - v) * k * k * (3 - 2 * k); } } return v;
 }
 function rough(x, z) {
-  const i = floor((x - X0) / CELL), j = floor((z - Z0) / CELL); let v = cliff(x, z) + lamp(x, z); if (i < 0 || j < 0 || i >= NX || j >= NX) return v;
+  const i = floor((x - X0) / CELL), j = floor((z - Z0) / CELL); const e = ebbAt(x, z); let v = cliff(x, z) + lamp(x, z) ; if (i < 0 || j < 0 || i >= NX || j >= NX) return v;
   const l = near[j * NX + i]; for (let n = 0; n < l.length; n++) { const [a, b, c, d, r, h] = l[n], dx = c - a, dz = d - b, L = dx * dx + dz * dz, t = L ? max(0, min(1, ((x - a) * dx + (z - b) * dz) / L)) : 0, px = x - a - dx * t, pz = z - b - dz * t, u = 1 - (px * px + pz * pz) / (r * r); if (u > 0) v += h * u * u * (3 - 2 * u); }
-  return v;
+  if (e) v += (e.y - v) * max(e.way, e.rock); return v;
 }
 
 // ---- what grows where: the regions of the plan with a ragged border, and in the pines three steps from needles to snow. For the picture only (nature.js: tones, sow)
 const wave = (x, z) => 9 * sin(x * .061 + 2 * sin(z * .043)) + 7 * sin(z * .083 + 1.7 * sin(x * .057)) + 3 * sin(x * .21 + z * .17);
 export function toneAt(x, z) {
   const w = wave(x, z), snow = -z - 118 + w - max(0, x + 40) * .22 - max(0, -210 - z) * .1; // more than 0: here lies snow
-  if (cliff(x, z) < -.5) return 'sand'; if (z > 38 && x < -24) return 'sand';
+  if (cliff(x, z) < -.5) return 'sand'; { const e = ebbAt(x, z); if (e && e.way > .3 && e.y < -.35) return 'sand'; } if (z > 38 && x < -24) return 'sand';
   let b = '', d = 1e9; for (const [k, a, c, r] of REGIONS) { const e = hypot(a - x - w * .6, c - z + w * .5) - r * .35; if (e < d) { d = e; b = k; } }
   if (b === 'sk_pines' || b === 'sk_snow' || b === 'sk_rime') return snow > 34 ? (b === 'sk_rime' && x + w > 8 ? 'ice' : 'snow') : snow > 12 ? 'thin' : b === 'sk_rime' ? 'frost' : 'sk_pines';
   return b;
 }
-export const TONES = { sand: ['#E6CF9A', .96], snow: ['#EEF4FB', .99], thin: ['#C9D6CE', .92], frost: ['#B9C6B4', .86], ice: ['#A9CBDD', .98], sk_wharf: ['#C3BE72', .7], sk_salt: ['#B4BE74', .86], sk_beach: ['#DCCB8A', .85], sk_dunes: ['#E8D6A6', .95], sk_pines: ['#7E8752', .92], sk_shore: ['#9A8D6A', .9], sk_stones: ['#7F8478', .9], sk_cliffs: ['#86B056', .75], sk_pools: ['#8FB59A', .82], sk_lamp: ['#A57FC0', .94] };
+export const TONES = { sand: ['#E6CF9A', .96], snow: ['#EEF4FB', .99], thin: ['#C9D6CE', .92], frost: ['#B9C6B4', .86], ice: ['#A9CBDD', .98], sk_wharf: ['#C3BE72', .7], sk_salt: ['#B4BE74', .86], sk_beach: ['#DCCB8A', .85], sk_dunes: ['#E8D6A6', .95], sk_pines: ['#7E8752', .92], sk_shore: ['#9A8D6A', .9], sk_stones: ['#7F8478', .9], sk_cliffs: ['#86B056', .75], sk_pools: ['#8FB59A', .82], sk_lamp: ['#A57FC0', .94], sk_ebb: ['#7FB08A', .85] };
 const WHITE = [255, 252, 244, 255], HEATH = [[196, 120, 190, 255], [170, 104, 186, 255], [222, 150, 200, 255], WHITE];
 export const FIELDS = { sand: { tall: .8, thin: .93, rich: -1 }, snow: { tall: .6, thin: .985, rich: -1 }, thin: { tall: .7, thin: .7, rich: -.2 }, frost: { tall: .8, thin: .5, rich: -.05 }, ice: { tall: .5, thin: .985, rich: -1 },
   sk_wharf: { tall: .9, thin: .35, rich: .02, heads: [WHITE, [255, 214, 70, 255]] }, sk_salt: { tall: 1.45, thin: .1, rich: .04, heads: [[214, 170, 220, 255], WHITE] }, sk_beach: { tall: .9, thin: .6, rich: 0 }, sk_dunes: { tall: 1.5, thin: .82, rich: -.1, heads: [[255, 222, 92, 255]] }, sk_pines: { tall: .6, thin: .62, rich: -.04, heads: [WHITE, [150, 190, 255, 255]] },
-  sk_shore: { tall: .8, thin: .7, rich: -.1 }, sk_stones: { tall: .7, thin: .66, rich: -.06, heads: [[196, 176, 246, 255]] }, sk_cliffs: { tall: .75, thin: .15, rich: .16, heads: [[255, 170, 196, 255], WHITE, [255, 150, 180, 255]] }, sk_pools: { tall: .8, thin: .45, rich: .02 }, sk_lamp: { tall: .95, thin: .3, rich: .3, heads: HEATH } };
+  sk_shore: { tall: .8, thin: .7, rich: -.1 }, sk_stones: { tall: .7, thin: .66, rich: -.06, heads: [[196, 176, 246, 255]] }, sk_cliffs: { tall: .75, thin: .15, rich: .16, heads: [[255, 170, 196, 255], WHITE, [255, 150, 180, 255]] }, sk_pools: { tall: .8, thin: .45, rich: .02 }, sk_lamp: { tall: .95, thin: .3, rich: .3, heads: HEATH }, sk_ebb: { tall: .8, thin: .3, rich: .12, heads: [[170, 200, 255, 255], WHITE] } };

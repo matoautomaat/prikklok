@@ -4,7 +4,7 @@ import { DEN } from '../../places/skerry.js';
 const { hypot, min, max, random } = Math;
 // region: [what lives there (audio.js LIFE), high wind, waves, gulls]
 const MIX = { sk_wharf: ['camp', .05, .5, .5], sk_salt: ['meadow', .1, .15, .3], sk_beach: ['meadow', 0, 0, .15], sk_dunes: ['ember', .3, .35, .2], sk_pines: ['grove', .12, 0, 0], sk_snow: ['crags', .4, 0, 0], sk_rime: ['moon', .7, .15, 0],
-  sk_stones: ['crags', .55, .15, 0], sk_shore: ['falls', .3, .45, .1], sk_cliffs: ['crags', .45, .6, 1], sk_pools: ['falls', .1, .5, .5], sk_lamp: ['meadow', .5, 0, .35] };
+  sk_stones: ['crags', .55, .15, 0], sk_shore: ['falls', .3, .45, .1], sk_cliffs: ['crags', .45, .6, 1], sk_pools: ['falls', .1, .5, .5], sk_lamp: ['meadow', .5, 0, .35], sk_ebb: ['falls', .25, .8, .7] };
 export function createHear(X, asleep) {
   const { C, me } = X, now = [0, 0, 0]; let key = '', wave = 3, gull = 5, breath = 4;
   return {

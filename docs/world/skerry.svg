@@ -29,6 +29,7 @@
 <circle cx="262.0" cy="-108.0" r="45.599999999999994" fill="#b8b3a2" opacity="0.85" />
 <circle cx="226.0" cy="-26.0" r="41.8" fill="#9fc6c0" opacity="0.85" />
 <circle cx="80.0" cy="-100.0" r="49.4" fill="#b79bb0" opacity="0.85" />
+<circle cx="262.0" cy="46.0" r="28.5" fill="#9ec4a4" opacity="0.85" />
 </g>
 <polyline points="112.0,66.0 112.0,40.0 113.0,18.0 110.0,-2.0 101.0,-20.0 97.0,-28.0" fill="none" stroke="#4d5146" stroke-width="11" stroke-linejoin="round" stroke-linecap="round" />
 <polyline points="112.0,66.0 112.0,40.0 113.0,18.0 110.0,-2.0 101.0,-20.0 97.0,-28.0" fill="none" stroke="#7f8a66" stroke-width="7" stroke-linejoin="round" stroke-linecap="round" />
@@ -107,6 +108,8 @@
 <circle cx="168.0" cy="-58.0" r="2.6" fill="#c65f3f" opacity="1" stroke="#fff" stroke-width=".8"/>
 <circle cx="66.0" cy="-96.0" r="2.6" fill="#c65f3f" opacity="1" stroke="#fff" stroke-width=".8"/>
 <circle cx="132.0" cy="-122.0" r="2.6" fill="#c65f3f" opacity="1" stroke="#fff" stroke-width=".8"/>
+<circle cx="270.0" cy="28.0" r="2.6" fill="#c65f3f" opacity="1" stroke="#fff" stroke-width=".8"/>
+<circle cx="246.0" cy="60.0" r="2.6" fill="#c65f3f" opacity="1" stroke="#fff" stroke-width=".8"/>
 <circle cx="170.0" cy="34.0" r="5" fill="#2c5f73" opacity="1" stroke="#fff" stroke-width="1.4"/>
 <circle cx="-60.0" cy="43.0" r="5" fill="#2c5f73" opacity="1" stroke="#fff" stroke-width="1.4"/>
 <circle cx="-83.0" cy="-201.0" r="5" fill="#2c5f73" opacity="1" stroke="#fff" stroke-width="1.4"/>
@@ -124,6 +127,7 @@
 <text x="262" y="-96" font-size="9" fill="#24333a" text-anchor="middle" stroke="#fffaf0" stroke-width="1.6" paint-order="stroke">Gull Cliffs</text>
 <text x="226" y="-14" font-size="9" fill="#24333a" text-anchor="middle" stroke="#fffaf0" stroke-width="1.6" paint-order="stroke">Tide-pool Maze</text>
 <text x="80" y="-88" font-size="9" fill="#24333a" text-anchor="middle" stroke="#fffaf0" stroke-width="1.6" paint-order="stroke">Lamp Hill</text>
+<text x="262" y="58" font-size="9" fill="#24333a" text-anchor="middle" stroke="#fffaf0" stroke-width="1.6" paint-order="stroke">Ebb Rocks</text>
 <text x="46" y="-4" font-size="7" fill="#7a2f1c" text-anchor="middle" stroke="#fffaf0" stroke-width="1.6" paint-order="stroke">364 m, 52 s</text>
 <text x="-84" y="-93" font-size="7" fill="#7a2f1c" text-anchor="middle" stroke="#fffaf0" stroke-width="1.6" paint-order="stroke">401 m, 57 s</text>
 <text x="46" y="-229" font-size="7" fill="#7a2f1c" text-anchor="middle" stroke="#fffaf0" stroke-width="1.6" paint-order="stroke">363 m, 52 s</text>
