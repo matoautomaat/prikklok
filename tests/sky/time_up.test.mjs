@@ -23,6 +23,7 @@ test('not when you left, ran away, won or lost, at practice or in a castle', () 
   const G = { result: 'escape', frame: MAX_STEPS, primary: { boss: 'nian' }, enemies: [{ boss: 'nian', hp: 5 }] }; assert.ok(timeUp({ F: G, name })); assert.equal(timeUp({ F: G, own: true, name }), null);
   for (const o of [{ result: 'win' }, { result: 'lose' }, { result: null }, { practice: true }, { horde: {} }, { enemies: [{ hp: 0 }] }]) assert.equal(timeUp({ F: { ...G, ...o }, name }), null, JSON.stringify(o));
   for (const o of [{ practice: true }, { result: 'win' }]) assert.equal(minuteLeft({ ...G, result: null, frame: MAX_STEPS - MINUTE, ...o }), null);
+  const lord = { result: null, primary: {}, horde: { keep: true, boss: true } }; assert.deepEqual(minuteLeft({ ...lord, frame: stepsOf(lord) - MINUTE }), LEFT); assert.ok(stepsOf(lord) < MAX_STEPS); // a lord of the castle has a shorter time of its own
 });
 test('in the page: both ends of a fight in the open say it', () => {
   const s = readFileSync(new URL('../../web/sky/combat/integration.js', import.meta.url), 'utf8'); assert.equal(s.split('timeUp({ F, own: own === F, name: hud.name })').length, 3); assert.equal(s.split('minuteLeft(F)').length, 2);
