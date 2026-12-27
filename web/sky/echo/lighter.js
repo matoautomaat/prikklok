@@ -5,7 +5,7 @@
 //   geometry.userData.sections = [3000, 600, ...]: its owner draws only some of these pieces of the list at a time (by drawRange); each gets its own simpler forms, and only the slicer (below) draws them
 //   pick(geometry, size)     the form for boxes of at most this size (metres of the model), or null: the whole thing
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
-import { createCovered } from './covered.js'; import { coarser } from '../herd.js'; export { coarse, BIN } from '../herd.js'; // there, because the herds need it for the first picture
+import { createCovered, shut } from './covered.js'; import { coarser } from '../herd.js'; export { coarse, BIN } from '../herd.js'; // there, because the herds need it for the first picture
 
 export const CELLS = [.06, .14, .3], WORTH = 500; // metres; fewer triangles than this: leave it alone
 export const whole = g => { const I = g.index.array, n = g.userData.lite?.full; return n > 0 && n < I.length ? I.subarray(0, n) : I; }; // the triangles without the simpler forms behind them: for who makes something new out of a shape that is already drawn
@@ -68,12 +68,12 @@ export function createHoles() {
 }
 
 export function createSlicer(renderer) {
-  const gl = renderer.getContext(), old = gl.drawElements, own = Object.prototype.hasOwnProperty.call(gl, 'drawElements'), many = gl.getExtension?.('WEBGL_multi_draw'), starts = new Int32Array(ROWS * ROWS), counts = new Int32Array(ROWS * ROWS), starts2 = new Int32Array(ROWS * ROWS), counts2 = new Int32Array(ROWS * ROWS), VP = new THREE.Matrix4(), M = new THREE.Matrix4(), I = new THREE.Matrix4(), F = new THREE.Frustum(), eye = new THREE.Vector3(), e = new THREE.Vector3(), B = new THREE.Box3(); let n = 0, on = false, n2 = 0, mem = null;
+  const gl = renderer.getContext(), old = gl.drawElements, own = Object.prototype.hasOwnProperty.call(gl, 'drawElements'), many = gl.getExtension?.('WEBGL_multi_draw'), starts = new Int32Array(ROWS * ROWS), counts = new Int32Array(ROWS * ROWS), starts2 = new Int32Array(ROWS * ROWS), counts2 = new Int32Array(ROWS * ROWS), VP = new THREE.Matrix4(), M = new THREE.Matrix4(), I = new THREE.Matrix4(), F = new THREE.Frustum(), eye = new THREE.Vector3(), e = new THREE.Vector3(), B = new THREE.Box3(); let n = 0, on = false, n2 = 0, mem = null, paint = null;
   if (!old) return null; const C = gl.createQuery ? createCovered(gl) : null;
   gl.drawElements = function (mode, count, type, offset) { // three.js has put everything ready and asks for the whole list: it gets the pieces
     if (!on) return old.call(gl, mode, count, type, offset); const w = type === gl.UNSIGNED_INT ? 4 : 2;
     const lot = (S, N, n) => { if (many && n > 1) { for (let i = 0; i < n; i++) S[i] *= w; many.multiDrawElementsWEBGL(mode, N, 0, type, S, 0, n); } else for (let i = 0; i < n; i++) old.call(gl, mode, N[i], type, S[i] * w); };
-    if (n) lot(starts, counts, n); if (n2) { C.ask(mem); try { lot(starts2, counts2, n2); } finally { C.asked(); } } // last: what stands before it is there already
+    if (n) lot(starts, counts, n); if (n2) { const blind = mem.blind; if (blind) shut(gl); C.ask(mem); try { lot(starts2, counts2, n2); } finally { C.asked(); if (blind) shut(gl, paint); } } // last: what stands before it is there already
   };
   const holes = createHoles(), W = new THREE.Box3(), inside = b => { for (let i = 0; i < 4; i++) { const p = F.planes[i], a = p.normal; if (a.x * (a.x > 0 ? b.min.x : b.max.x) + a.y * (a.y > 0 ? b.min.y : b.max.y) + a.z * (a.z > 0 ? b.min.z : b.max.z) + p.constant < 0) return false; } return true; }; // wholly in the picture
   return {
@@ -88,11 +88,11 @@ export function createSlicer(renderer) {
       for (let j = 0; j < cut.length; j++) { const c = cut[j];
         if (c.from[0] < from0 || c.from[0] >= to0) continue; // a piece its owner does not draw now
         B.copy(c.box).expandByScalar(PAD / scale); if (!F.intersectsBox(B) || holes.on && !holes.sees(W.copy(B).applyMatrix4(o.matrixWorld))) continue; let f = 0; if (whole) { for (let i = 0; i < l.forms.length; i++) if (l.forms[i].cell <= whole) f = i + 1; } else if (unit) { const d = B.distanceToPoint(e) * scale; if (d > NEAR) for (let i = 0; i < l.forms.length; i++) if (l.forms[i].cell * scale <= d * unit) f = i + 1; }
-        const from = c.from[f], count = c.count[f]; if (!count) continue; if (m) { if (m.turn(j)) { sum += count; if (from === end2) counts2[n2 - 1] += count; else { starts2[n2] = from; counts2[n2++] = count; } end2 = from + count; continue; } if (m.hidden(j, B.distanceToPoint(e) * scale)) continue; } sum += count; if (from >= end && from - end <= (many ? 30 : GAP) && end >= 0) { counts[n - 1] += from - end + count; sum += from - end; } else { starts[n] = from; counts[n++] = count; } end = from + count;
+        if (m?.blind && m.turn(j)) f = l.forms.length; const from = c.from[f], count = c.count[f]; if (!count) continue; if (m) { if (m.turn(j)) { sum += count; if (from === end2) counts2[n2 - 1] += count; else { starts2[n2] = from; counts2[n2++] = count; } end2 = from + count; continue; } if (m.hidden(j, B.distanceToPoint(e) * scale)) continue; } sum += count; if (from >= end && from - end <= (many ? 30 : GAP) && end >= 0) { counts[n - 1] += from - end + count; sum += from - end; } else { starts[n] = from; counts[n++] = count; } end = from + count;
       }
       return sum;
     },
-    draw(o, g, unit, whole, plain, ask = false) { mem = ask && C ? C.of(o, g.userData.lite.cuts) : null; const sum = this.pick(o, g, unit, whole, mem); if (!sum) return; const r = renderer.info?.render, all = Math.min(g.drawRange.count, g.index.count - g.drawRange.start); on = true; try { plain(); } finally { on = false; } if (r) { r.triangles -= (all - sum) / 3; if (n && n2) r.calls++; } },
+    draw(o, g, unit, whole, plain, ask = false) { mem = ask && C ? C.of(o, g.userData.lite.cuts) : null; paint = o.material; const sum = this.pick(o, g, unit, whole, mem); if (!sum) return; const r = renderer.info?.render, all = Math.min(g.drawRange.count, g.index.count - g.drawRange.start); on = true; try { plain(); } finally { on = false; } if (r) { r.triangles -= (all - sum) / 3; if (n && n2) r.calls++; } },
     get list() { return Array.from({ length: n }, (_, i) => [starts[i], counts[i]]); },
     dispose() { C?.dispose(); if (own) gl.drawElements = old; else delete gl.drawElements; },
   };

@@ -69,3 +69,22 @@ Comparing simple with whole on those walks showed four real faults, mended for e
 - **An angular cannon and gong**: small things stay finer up to 16 metres, it was 9. The gong is still a little flatter from afar if you enlarge the picture.
 
 Not tried: a real phone, two players, quality high, the caves of the demons under the castle.
+
+## The front door of the terrace, and what stands behind a wall (27-12)
+- **Squares behind a wall are left out** (`covered.js`). Of something wide only whole things were known to be hidden: one flowerpot in the window and the entire garden was worked out. Now the graphics card is asked per handful of squares. What was hidden and is asked again from the same spot is drawn without colour and as coarse as it gets.
+- **A simpler form keeps its shade** (`shade.js`): a pot plant went pale from afar. A form whose mean colour or light shifts is not made.
+- **A full house**: guests further off may be 1.7 times as coarse while together they are over their share (`crowd_body.js`). Who sits beside you stays whole.
+
+Quality low, 844x390, eight directions standing, and 14 held moments walking on each of the two places:
+
+| | standing, day | standing, night | walking, day | walking, night |
+| --- | --- | --- | --- | --- |
+| terrace | 74 / 125k | 74 / 128k | 72 / 136k | 72 / 141k |
+| front door | 85 / 139k | 82 / 137k | 67 / 122k | 66 / 125k |
+
+**Not reached:** at the front door two of the eight directions (into the full restaurant) stay at 135 to 139k, and walking on the terrace four moments by day or night are over 130k, once 141k. It was 144k standing and 147k walking. What is left is in view: guests 15k, the bar 14k, the garden 10 to 13k, you 9k, the head of your turtle 11k.
+
+The comparison of simple with whole found a fault in the first version of this very step, before it was handed over: out of the door a bite was missing from a land far away. How far you could walk before something hidden came back grew with how far IT was, but it is the door post beside you that it comes out from behind. Now it is .6 m for everything in squares, 1.2 m at most for whole things (it was 3), and what is asked again after a step is drawn until the answer is there (`tests/sky/covered.test.mjs`).
+Still different if you enlarge the picture: the edge of the dark sail in the garden seen through a window, and the lamps of the path of lights from afar (two or three dots).
+Tried and taken out again: everything a little coarser together while the picture is too full. It gained nothing here, cost the car its window posts and went to and fro.
+Not tried: a real phone, two players, quality high, upright.

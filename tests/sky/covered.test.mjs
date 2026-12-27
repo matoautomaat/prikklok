@@ -17,3 +17,8 @@ test('no answer comes any more, or a leap to another place: then everything is s
   const m = memory(N); run(m, 0, 120, () => false); for (let n = 120; n < 120 + COVER.hide * 2; n++) m.plan(n, 0, 0, 0, false, view, dist); assert.equal(view.filter(i => m.hidden(i, 12)).length, 0);
   const k = memory(N); run(k, 0, 120, () => false); k.plan(120, 30, 0, 0, false, view, dist); assert.equal(view.filter(i => k.hidden(i, 12)).length, 0);
 });
+test('out of the door: what is far away comes back as fast as what is near, and does not blink while the answer is on its way', () => {
+  const far = new Float32Array(N).fill(300), m = memory(N); run(m, 0, 120, () => false); assert.ok(m.left > N * .9); const n0 = 120, way = []; let since = -1;
+  for (let n = n0; n < n0 + 40; n++) { for (const a of way.splice(0)) if (a.n <= n) m.answer(a.q, true); else way.push(a); const x = (n - n0) * .08; m.plan(n, x, 0, 0, way.length < COVER.most, view, far); const k = view.filter(i => !m.hidden(i, 300)).length; if (m.asking) way.push({ n: n + 3, q: m.sent() });
+    if (x > COVER.step * 2) assert.equal(k, N, 'after ' + x.toFixed(2) + ' m'); if (since >= 0) assert.ok(k >= since, 'it blinks: ' + since + ' -> ' + k); if (x > COVER.step) since = k; }
+});
