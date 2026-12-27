@@ -4,7 +4,9 @@
 //
 //   const S = createSwing({ root })      root: the element of the game (`.sky`)
 //   S.on({ from: 0.34 })                 from: where the left thumb ends (0..1 of the width). Until S.off() the touches there are strokes and do not turn the lens
+//   S.on({ quick: true })               a stroke counts when the finger comes DOWN (down: true), without waiting for what it does next; what follows is said as after: true (a swipe: where to; tap: it was let go). A new finger takes over from one that still lies there
 //   S.read()  -> null | { dir -1..1, power 0..1, lift -1..1, at, tap }      one stroke, once. at: the moment of it on the clock of performance.now()
+//   S.on({ spot })  spot(x, y) names what lies there: 'smash' makes it a stroke with smash: true      S.since  when the finger (or key) of now came down      S.patient = true  a long press counts as a tap too (the bar of a serve)
 //   S.held    a finger is down and may strike any moment: draw the arm back      S.add(o)  a stroke from somewhere else (a gamepad button: S.tap())
 //   S.hint(true)  a small hand shows a swipe until the first stroke      S.dispose()
 //
@@ -50,28 +52,28 @@ const CSS = `.is-still .sky-stick,.is-still .sky-pad .sky-hint,.is-still .sky-hi
 @keyframes sw-h{0%,22%{transform:translate(34px,16px) scale(1.15);opacity:0}32%{transform:translate(34px,16px) scale(.9);opacity:1}58%{transform:translate(-62px,-22px) scale(.9);opacity:1}72%,100%{transform:translate(-78px,-28px);opacity:0}}`;
 const AIM = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'], HARD = ['ShiftLeft', 'ShiftRight'];
 export function createSwing({ root }) {
-  const doc = root.ownerDocument, win = doc.defaultView, off = [], Q = [], held = new Set(); let area = null, id = null, F = createFinger(), hand = null;
+  const doc = root.ownerDocument, win = doc.defaultView, off = [], Q = [], held = new Set(); let area = null, id = null, kind = '', since = 0, F = createFinger(), hand = null;
   if (!doc.getElementById('sw-css')) { const e = doc.createElement('style'); e.id = 'sw-css'; e.textContent = CSS; doc.head.append(e); }
   const streak = doc.createElement('div'); streak.className = 'sw-s';
   const listen = (n, f, t = root) => { t.addEventListener(n, f, { capture: true, passive: false }); off.push(() => t.removeEventListener(n, f, { capture: true })); };
   const eat = e => { if (e.cancelable) e.preventDefault(); e.stopImmediatePropagation(); };
-  function say(s, x, y) { if (Q.length > 2) Q.shift(); Q.push(s); if (hand) { hand.remove(); hand = null; } if (x == null) return; const r = root.getBoundingClientRect(), a = Math.atan2(-s.lift, s.dir); streak.classList.toggle('is-tap', s.tap); const T = `translate(${x - r.left}px,${y - r.top}px)` + (s.tap ? '' : ` rotate(${a}rad)`); streak.animate?.(s.tap ? [{ opacity: 0.9, transform: T + ' scale(.5)' }, { opacity: 0, transform: T + ' scale(1.25)' }] : [{ opacity: 0.95, transform: T + ' scaleX(.5)' }, { opacity: 0.7, transform: T + ' scaleX(1.2)', offset: 0.4 }, { opacity: 0, transform: T + ' translateX(26px) scaleX(.7)' }], { duration: 260, easing: 'ease-out' }); }
+  function say(s, x, y) { if (kind === 'smash' && x != null) s.smash = true; if (x == null) since = s.at; if (Q.length > 2) Q.shift(); Q.push(s); if (hand) { hand.remove(); hand = null; } if (x == null) return; const r = root.getBoundingClientRect(), a = Math.atan2(-s.lift, s.dir); streak.classList.toggle('is-tap', s.tap); const T = `translate(${x - r.left}px,${y - r.top}px)` + (s.tap ? '' : ` rotate(${a}rad)`); streak.animate?.(s.tap ? [{ opacity: 0.9, transform: T + ' scale(.5)' }, { opacity: 0, transform: T + ' scale(1.25)' }] : [{ opacity: 0.95, transform: T + ' scaleX(.5)' }, { opacity: 0.7, transform: T + ' scaleX(1.2)', offset: 0.4 }, { opacity: 0, transform: T + ' translateX(26px) scaleX(.7)' }], { duration: 260, easing: 'ease-out' }); }
   const time = e => { const now = win.performance.now(), t = e.timeStamp; return t > 0 && t <= now + 5 && now - t < 400 ? t : now; }; // some phones give the time of day here
   listen('pointerdown', e => {
     if (!area || e.button > 0) return; const r = root.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, b = e.target.closest?.('button,a,input,textarea,select,[role=button],[role=dialog],.sky-act'); if (b || x < area.from) return;
-    eat(e); if (id !== null) return; id = e.pointerId; try { root.setPointerCapture(id); } catch { /* gone already */ } F = createFinger(clamp(min(r.width, r.height) / 390, 0.85, 1.5)); F.down(e.clientX, e.clientY, time(e));
+    eat(e); if (id !== null && !area.quick) return; id = e.pointerId; kind = area.spot?.(e.clientX, e.clientY) || ''; since = time(e); try { root.setPointerCapture(id); } catch { /* gone already */ } F = createFinger(clamp(min(r.width, r.height) / 390, 0.85, 1.5)); F.down(e.clientX, e.clientY, time(e)); if (area.quick) say({ ...TAP, at: time(e), tap: true, down: true }, e.clientX, e.clientY);
   });
-  listen('pointermove', e => { if (id !== e.pointerId) return; eat(e); if (e.pointerType === 'mouse' && !e.buttons) { id = null; F.drop(); return; } let l = e.getCoalescedEvents?.() || []; if (!l.length) l = [e]; for (const q of l) { const s = F.move(q.clientX, q.clientY, time(q)); if (s) { say(s, q.clientX, q.clientY); break; } } });
-  listen('pointerup', e => { if (id !== e.pointerId) return; eat(e); id = null; const s = F.up(e.clientX, e.clientY, time(e)); if (s) say(s, e.clientX, e.clientY); });
+  listen('pointermove', e => { if (id !== e.pointerId) return; eat(e); if (e.pointerType === 'mouse' && !e.buttons) { id = null; F.drop(); return; } let l = e.getCoalescedEvents?.() || []; if (!l.length) l = [e]; for (const q of l) { const s = F.move(q.clientX, q.clientY, time(q)); if (s) { say(area?.quick ? { ...s, after: true } : s, q.clientX, q.clientY); break; } } });
+  listen('pointerup', e => { if (id !== e.pointerId) return; eat(e); id = null; const open = F.on, s = F.up(e.clientX, e.clientY, time(e)); if (area?.quick) { if (open) say(s && !s.tap ? { ...s, after: true } : { ...TAP, at: time(e), tap: true, after: true }); } else { const q = s || (S.patient && open ? { ...TAP, at: since, tap: true } : null); if (q) say(q, e.clientX, e.clientY); } });
   listen('pointercancel', e => { if (id !== e.pointerId) return; eat(e); id = null; F.drop(); });
   listen('touchmove', e => { if (id !== null && e.cancelable) e.preventDefault(); });
-  listen('keydown', e => { if (!area || e.metaKey || e.ctrlKey || e.altKey || e.target?.closest?.('input,textarea,select')) return; const c = e.code; if (c === 'Space') { eat(e); if (!e.repeat) say(keyStroke(held, time(e))); } else if (AIM.includes(c) || HARD.includes(c)) { eat(e); held.add(c); } }, win);
+  listen('keydown', e => { if (!area || e.metaKey || e.ctrlKey || e.altKey || e.target?.closest?.('input,textarea,select')) return; const c = e.code; if (c === 'Space') { eat(e); if (!e.repeat) say(keyStroke(held, time(e))); } else if (c === 'KeyX' && area.spot) { eat(e); if (!e.repeat) say({ ...keyStroke(held, time(e)), smash: true }); } else if (AIM.includes(c) || HARD.includes(c)) { eat(e); held.add(c); } }, win);
   listen('keyup', e => { if (AIM.includes(e.code) || HARD.includes(e.code)) { held.delete(e.code); if (area) eat(e); } }, win);
   listen('blur', () => { held.clear(); id = null; F.drop(); }, win);
   const S = {
-    on(a = {}) { area = { from: a.from ?? 0.34 }; Q.length = 0; root.classList.add('is-swing'); root.classList.toggle('is-still', area.from <= 0); /* the whole glass is the bat: no walking stick */ root.append(streak); },
+    on(a = {}) { area = { from: a.from ?? 0.34, quick: !!a.quick, spot: a.spot }; S.patient = false; Q.length = 0; root.classList.add('is-swing'); root.classList.toggle('is-still', area.from <= 0); /* the whole glass is the bat: no walking stick */ root.append(streak); },
     off() { area = null; Q.length = 0; id = null; F.drop(); held.clear(); root.classList.remove('is-swing', 'is-still'); streak.remove(); S.hint(false); },
-    read() { return Q.shift() || null; }, clear() { Q.length = 0; }, get active() { return !!area; }, get held() { return id !== null && F.on; },
+    read() { return Q.shift() || null; }, clear() { Q.length = 0; }, get active() { return !!area; }, get held() { return id !== null && F.on; }, get since() { return since; }, get spot() { return id !== null ? kind || 'glass' : ''; }, patient: false,
     add: s => { if (area) say(s); }, tap() { S.add({ ...TAP, at: win.performance.now(), tap: true }); },
     hint(v) { if (v && !hand && area) { hand = doc.createElement('div'); hand.className = 'sw-h'; root.append(hand); } else if (!v && hand) { hand.remove(); hand = null; } },
     dispose() { S.off(); for (const f of off) f(); },
