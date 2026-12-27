@@ -12,6 +12,7 @@
 // Shapes, sheet and light: art/sky/resto_in*.py. The light is followed there from wall to wall, for the day and for the lamps apart: walls, floors, ceilings and
 // table tops have it in a picture (resto_light.webp), the rest in its points, a chair as light from six sides. Here it becomes day or evening. What polished
 // things mirror (windows, lamps, the fire of the kitchen) is worked out in the shader: it looks where the mirrored line of sight goes.
+import { piecesOf, STEPS } from './table_food.js';
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { picture, once, sheet, squeeze } from '../fetch.js';
 import { breather } from './crowd_pack.js';
@@ -156,23 +157,24 @@ export async function createRestoIn({ w, look, garden = null }) {
   const motes = new THREE.Points(dust(), new THREE.ShaderMaterial({ name: 'resto:dust', vertexShader: DUST_V, fragmentShader: DUST_F, uniforms: { uT: U.uT, uPx: { value: 900 }, uK: { value: 1 } }, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor })); motes.name = 'dust'; motes.renderOrder = 3; motes.material.userData.whole = true; own.push(motes.material, motes.geometry); if (!low) group.add(motes);
 
   // ------------------------------------------------------------ the chairs: one shape, drawn at every place; those further away in a simple shape
-  const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), P = new THREE.Vector3(), S = new THREE.Vector3(SMALL, SMALL, SMALL), shift = SEATS.map(() => [0, 0]), NEAR = look.tier === 'high' ? 8 : 4.6; let shuffle = true;
+  const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), P = new THREE.Vector3(), S = new THREE.Vector3(SMALL, SMALL, SMALL), shift = SEATS.map(() => [0, 0]), pulled = SEATS.map(() => [0, 0]) /* by who sits down there: table.js */, NEAR = look.tier === 'high' ? 8 : 4.6; let shuffle = true;
   const chairs = [['chair', 0, 0], ['armchair', 1, 0], ['chair_s', 0, 1], ['armchair_s', 1, 1]].map(([n, arms, far]) => {
     const l = info.seats.map((s, i) => [...s, i]).filter(s => s[3] === arms), o = new THREE.InstancedMesh(geo[n], seat, l.length); o.name = n; o.frustumCulled = false; o.count = 0; group.add(o); own.push(o); const at = ['iA', 'iB', 'iC'].map(k => { const a = new THREE.InstancedBufferAttribute(new Uint8Array(l.length * 4), 4, true); geo[n].setAttribute(k, a); return a; }); return { o, l, far, at };
   });
   function range(eye) { // near in full, far simple, in the order of the plan
-    shuffle = false; for (const { o, l, far, at } of chairs) { let n = 0; for (const s of l) { const i = s.at(-1), x = s[0] + shift[i][0], z = s[1] + shift[i][1]; if ((Math.hypot(x - eye.x, z - eye.z) > NEAR) !== !!far) continue; o.setMatrixAt(n, M.compose(P.set(x, FLOOR, z), Q.setFromAxisAngle(UP, s[2]), S)); const d = s.slice(4, 10), b = s.slice(10, 16); [[d[0], d[1], d[2], d[3]], [b[0], b[1], b[2], b[3]], [d[4], d[5], b[4], b[5]]].forEach((v, k) => v.forEach((c, j) => { at[k].array[n * 4 + j] = Math.min(255, c * 255); })); n++; } o.count = n; o.visible = n > 0; o.instanceMatrix.needsUpdate = true; for (const a of at) a.needsUpdate = true; }
+    shuffle = false; for (const { o, l, far, at } of chairs) { let n = 0; for (const s of l) { const i = s.at(-1), x = s[0] + shift[i][0] + pulled[i][0], z = s[1] + shift[i][1] + pulled[i][1]; if ((Math.hypot(x - eye.x, z - eye.z) > NEAR) !== !!far) continue; o.setMatrixAt(n, M.compose(P.set(x, FLOOR, z), Q.setFromAxisAngle(UP, s[2]), S)); const d = s.slice(4, 10), b = s.slice(10, 16); [[d[0], d[1], d[2], d[3]], [b[0], b[1], b[2], b[3]], [d[4], d[5], b[4], b[5]]].forEach((v, k) => v.forEach((c, j) => { at[k].array[n * 4 + j] = Math.min(255, c * 255); })); n++; } o.count = n; o.visible = n > 0; o.instanceMatrix.needsUpdate = true; for (const a of at) a.needsUpdate = true; }
   }
 
   // ------------------------------------------------------------ what stands on the tables: one mesh, made again when something changes
   const parts = {}; for (const n in geo) if (/^(plate_|food_|far_|napkin)/.test(n)) { const g = geo[n], p = g.attributes.position, a = g.attributes.normal, u = g.attributes.uv, l = g.attributes.aL, q = parts[n] = { n: p.count, P: new Float32Array(p.count * 3), N: new Float32Array(p.count * 3), U: new Float32Array(p.count * 2), L: new Float32Array(p.count * 4), I: Uint16Array.from(g.index.array) }; for (let i = 0; i < p.count; i++) { q.P.set([p.getX(i) * SMALL, p.getY(i) * SMALL, p.getZ(i) * SMALL], i * 3); q.N.set([a.getX(i), a.getY(i), a.getZ(i)], i * 3); q.U.set([u.getX(i), u.getY(i)], i * 2); q.L.set([l.getX(i), l.getY(i), l.getZ(i), l.getW(i)], i * 4); } }
+  const cut = {}, pieces = k => (parts['food_' + k] ? cut[k] ||= piecesOf(parts['food_' + k]) : null), FINE = low ? 8 : STEPS; // table_food.js: the pieces of a dish
   const spots = new Map(), served = new Map(); // where a plate stands: the middle of the place mat
   function spot(s, day = 1, lamp = 0.35) { const [t] = String(s.table || '').split('.'), T = TABLES.find(q => q[0] === t), K = T && KINDS[T[5]], d = K ? (K.r ? Math.hypot(s.x - T[2], s.z - T[3]) - K.r : 0.72 - K.hz) + 0.195 : 0.5; return { x: s.x + Math.sin(s.yaw) * d, y: s.y + TABLE_H + 0.006, z: s.z + Math.cos(s.yaw) * d, yaw: s.yaw + Math.PI, day, lamp, room: !!T }; }
   SEATS.forEach((s, i) => spots.set(s.id, spot(s, info.seats[i]?.[8], info.seats[i]?.[14])));
   const table = new THREE.Mesh(new THREE.BufferGeometry(), dish); table.name = 'dishes'; table.frustumCulled = false; group.add(table); let stale = true, roomV = 0, roomI = 0; const eye = new THREE.Vector3(), here = new THREE.Vector3();
   function lay() {
-    stale = false; const list = []; let nv = 0, ni = 0; const put = (n, s, k = 1, a = 0) => { const q = parts[n]; if (q) { list.push([q, s, k, a]); nv += q.n; ni += q.I.length; } };
-    for (const [id, s] of spots) { const f = served.get(id); if (!f) { if (s.room) put('napkin', s, 1, 0.06); continue; } if (Math.hypot(s.x - eye.x, s.y - eye.y, s.z - eye.z) > 6.5) { put('far_' + f[0], s); continue; } put('plate_' + f[0], s); if (f[1] > 0.03) put('food_' + f[0], s, 0.45 + 0.55 * f[1]); }
+    stale = false; const list = []; let nv = 0, ni = 0; const put = (n, s, k = 1, a = 0) => { const q = parts[n] || n; if (q?.n) { list.push([q, s, k, a]); nv += q.n; ni += q.I.length; } };
+    for (const [id, s] of spots) { const f = served.get(id); if (!f) { if (s.room) put('napkin', s, 1, 0.06); continue; } if (Math.hypot(s.x - eye.x, s.y - eye.y, s.z - eye.z) > 6.5) { put('far_' + f[0], s); continue; } put('plate_' + f[0], s); if (f[1] > 0.03) put(pieces(f[0])?.at(f[1]), s); }
     let g = table.geometry; if (nv > roomV || ni > roomI) { g.dispose(); g = table.geometry = new THREE.BufferGeometry(); roomV = Math.ceil(nv * 1.3); roomI = Math.ceil(ni * 1.3); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(roomV * 3), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(roomV * 4), 4, true)); g.setAttribute('uv', new THREE.BufferAttribute(new Uint16Array(roomV * 2), 2, true)); g.setAttribute('aL', new THREE.BufferAttribute(new Uint8Array(roomV * 4), 4, true)); g.setIndex(new THREE.BufferAttribute(roomV > 65535 ? new Uint32Array(roomI) : new Uint16Array(roomI), 1)); }
     const { position: { array: A }, normal: { array: B }, uv: { array: C }, aL: { array: L } } = g.attributes, X = g.index.array; let v = 0, i = 0;
     for (const [q, s, k, a] of list) {
@@ -183,7 +185,7 @@ export async function createRestoIn({ w, look, garden = null }) {
   }
   function food(seat, kind = null, left = 1) {
     const id = seat?.id ?? seat; if (!spots.has(id)) { const s = seat?.id ? seat : garden?.seats?.find?.(q => q.id === id); if (!s) return; spots.set(id, spot(s)); } // a chair of the terrace
-    const was = served.get(id), k = Math.round(Math.max(0, Math.min(1, left)) * 8) / 8; if (!kind || !parts['plate_' + kind]) { if (was) { served.delete(id); stale = true; } return; }
+    const was = served.get(id), k = Math.round(Math.max(0, Math.min(1, left)) * FINE) / FINE; if (!kind || !parts['plate_' + kind]) { if (was) { served.delete(id); stale = true; } return; }
     if (was && was[0] === kind && was[1] === k) return; served.set(id, [kind, k]); stale = true;
   }
 
@@ -199,6 +201,9 @@ export async function createRestoIn({ w, look, garden = null }) {
   update(0, w?.camera, look.U?.night?.value || 0);
   return {
     group, update, food, seats: SEATS, solids: SOLIDS, lights: LIGHTS, fades: [...info.fades.map(([x, z, hx, hz, yaw, y0, y1]) => ({ x, z, hx, hz, yaw, y0, y1 })), { x: -4.27, z: -1.51, hx: 0.13, hz: 0.89, yaw: 0, y0: 0.15, y1: 2.9, thin: true }], /* the last: the open glass door of the entrance */ kinds: FOODS, get served() { return served; },
+    // table.js: the chair goes m metres back from its table; where the next piece on this plate lies (metres of the site)
+    pull(id, m) { const i = SEATS.findIndex(s => s.id === id), s = SEATS[i], q = pulled[i]; if (!s) return false; const x = -Math.sin(s.yaw) * m, z = -Math.cos(s.yaw) * m; if (q[0] !== x || q[1] !== z) { q[0] = x; q[1] = z; shuffle = true; } return true; },
+    morsel(id) { const s = spots.get(id), f = served.get(id), D = f && pieces(f[0]); if (!s || !D) return null; const [x, y, z] = D.next(f[1]), c = Math.cos(s.yaw), n = Math.sin(s.yaw); return [s.x + x * c + z * n, s.y + y, s.z - x * n + z * c]; },
     nudge(i, dx, dz) { const s = shift[i]; if (s && (s[0] !== dx || s[1] !== dz)) { s[0] = dx; s[1] = dz; shuffle = true; } },
     bow() { if (!bowT) bowT = 3.2; }, glow() { glowT = glowT > 0 ? Math.max(glowT, 58) : 60; },
     show(v) { on = !!v; group.visible = on; if (on) lit = -1; },
