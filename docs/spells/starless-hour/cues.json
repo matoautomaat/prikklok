@@ -1,234 +1,38 @@
 {
+ "spell": 64,
  "film": "web/sky/combat/finale_64.js",
+ "long": 27.4,
+ "longReal": 27.4,
+ "late": 9.2,
+ "lateReal": 9.2,
+ "note": "t: second of the film. real: the same here, nothing runs slower. heavy: 1 soft, 5 the hardest; a silence can be a 5. The mix: art/sky/ult_sound/64.py",
  "track": "web/sky/assets/ult/f64.mp3",
- "length": 28.0,
- "shots": {
-  "side": 3.0,
-  "hook": 3.55,
-  "lift": 3.95,
-  "up": 5.45,
-  "eye": 5.75,
-  "open": 6.05,
-  "wide": 7.05,
-  "hands": 7.45,
-  "cross": 7.85,
-  "both": 8.35,
-  "still": 8.75,
-  "white": 9.2,
-  "worm": 9.95,
-  "void": 13.2,
-  "hold": 16.0,
-  "orbit": 18.0,
-  "ink": 20.3,
-  "free": 20.75,
-  "burst": 21.75,
-  "home": 22.6,
-  "pearl": 23.5,
-  "turned": 24.05,
-  "crack": 24.15,
-  "shatter": 25.1,
-  "end": 27.4
- },
- "sounds": [
-  {
-   "at": 0,
-   "sound": "low wind",
-   "for": 6.95
-  },
-  {
-   "at": 0,
-   "sound": "embers",
-   "for": 6.2
-  },
-  {
-   "at": 0.55,
-   "sound": "heart, far away",
-   "for": 6.4
-  },
-  {
-   "at": 1.25,
-   "sound": "one ember cracks",
-   "for": 0.5
-  },
-  {
-   "at": 3.5,
-   "sound": "a finger touches the silk",
-   "for": 0.55
-  },
-  {
-   "at": 3.85,
-   "sound": "silk is lifted",
-   "for": 2.0
-  },
-  {
-   "at": 5.5,
-   "sound": "a breath",
-   "for": 0.85
-  },
-  {
-   "at": 5.95,
-   "sound": "a glass sings",
-   "for": 5.08
-  },
-  {
-   "at": 6.05,
-   "sound": "one note of glass",
-   "for": 2.6
-  },
-  {
-   "at": 6.05,
-   "sound": "the deep grows",
-   "for": 2.58
-  },
-  {
-   "at": 7.05,
-   "sound": "the eyes light up",
-   "for": 1.7
-  },
-  {
-   "at": 7.4,
-   "sound": "sleeves",
-   "for": 0.6
-  },
-  {
-   "at": 7.85,
-   "sound": "the fingers cross: a shimmer of bells",
-   "for": 1.6
-  },
-  {
-   "at": 8.63,
-   "sound": "SILENCE",
-   "for": 0.57
-  },
-  {
-   "at": 9.2,
-   "sound": "deep impact",
-   "for": 2.4
-  },
-  {
-   "at": 9.2,
-   "sound": "the air is sucked in",
-   "for": 0.85
-  },
-  {
-   "at": 9.3,
-   "sound": "the white tears",
-   "for": 0.45
-  },
-  {
-   "at": 9.95,
-   "sound": "the tunnel rises",
-   "for": 3.25
-  },
-  {
-   "at": 9.95,
-   "sound": "a low choir",
-   "for": 3.25
-  },
-  {
-   "at": 9.95,
-   "sound": "dust of glass",
-   "for": 3.25
-  },
-  {
-   "at": 10.2,
-   "sound": "galaxies fly past",
-   "for": 3.0
-  },
-  {
-   "at": 13.2,
-   "sound": "out of the tunnel",
-   "for": 4.5
-  },
-  {
-   "at": 13.2,
-   "sound": "the void hums",
-   "for": 7.1
-  },
-  {
-   "at": 14.0,
-   "sound": "one far tone",
-   "for": 6.1
-  },
-  {
-   "at": 15.68,
-   "sound": "one footstep in nothing",
-   "for": 0.41
-  },
-  {
-   "at": 16.06,
-   "sound": "a hand on the head",
-   "for": 0.6
-  },
-  {
-   "at": 20.3,
-   "sound": "one cut",
-   "for": 0.3
-  },
-  {
-   "at": 20.75,
-   "sound": "cloth tears",
-   "for": 0.42
-  },
-  {
-   "at": 20.75,
-   "sound": "light comes out",
-   "for": 1.0
-  },
-  {
-   "at": 20.8,
-   "sound": "ice breaks",
-   "for": 0.85
-  },
-  {
-   "at": 21.75,
-   "sound": "a wide warm boom",
-   "for": 3.2
-  },
-  {
-   "at": 21.75,
-   "sound": "stars",
-   "for": 2.2
-  },
-  {
-   "at": 22.6,
-   "sound": "crickets",
-   "for": 5.4
-  },
-  {
-   "at": 22.6,
-   "sound": "the sphere hums",
-   "for": 2.5
-  },
-  {
-   "at": 23.5,
-   "sound": "it turns to pearl",
-   "for": 2.0
-  },
-  {
-   "at": 24.15,
-   "sound": "it cracks",
-   "for": 0.95
-  },
-  {
-   "at": 25.1,
-   "sound": "the sphere bursts",
-   "for": 2.6
-  },
-  {
-   "at": 25.1,
-   "sound": "glass",
-   "for": 1.06
-  },
-  {
-   "at": 25.2,
-   "sound": "a rain of glass",
-   "for": 2.0
-  },
-  {
-   "at": 25.3,
-   "sound": "the last low tone",
-   "for": 2.7
-  }
+ "slow": [],
+ "shots": {"side": 3.0, "hook": 3.55, "lift": 3.95, "up": 5.45, "eye": 5.75, "open": 6.05, "wide": 7.05, "hands": 7.45, "cross": 7.85, "both": 8.35, "still": 8.75, "white": 9.2, "worm": 9.95, "void": 13.2, "hold": 16.0, "orbit": 18.0, "ink": 20.3, "free": 20.75, "burst": 21.75, "home": 22.6, "pearl": 23.5, "turned": 24.05, "crack": 24.15, "shatter": 25.1, "end": 27.4},
+ "cues": [
+  {"t": 0, "real": 0, "what": "dusk: low wind, embers; he speaks until 2.75", "heavy": 1},
+  {"t": 3.5, "real": 3.5, "what": "a finger touches the silk", "heavy": 2},
+  {"t": 3.85, "real": 3.85, "what": "the silk is lifted, until 5.4", "heavy": 1},
+  {"t": 6.05, "real": 6.05, "what": "the eyes open: one note of glass", "heavy": 4},
+  {"t": 7.05, "real": 7.05, "what": "the eyes light up", "heavy": 2},
+  {"t": 7.4, "real": 7.4, "what": "sleeves come up", "heavy": 1},
+  {"t": 7.85, "real": 7.85, "what": "the fingers cross", "heavy": 3},
+  {"t": 8.75, "real": 8.75, "what": "SILENCE: everything stops until 9.2", "heavy": 5},
+  {"t": 9.2, "real": 9.2, "what": "white: the world is struck", "heavy": 5},
+  {"t": 9.3, "real": 9.3, "what": "the white tears open, until 9.95", "heavy": 3},
+  {"t": 9.95, "real": 9.95, "what": "the tunnel: he is dragged through the stars, until 13.2", "heavy": 4},
+  {"t": 13.2, "real": 13.2, "what": "out of the tunnel: the black hole. Nothing but its voice", "heavy": 4},
+  {"t": 15.68, "real": 15.68, "what": "one footstep in nothing", "heavy": 2},
+  {"t": 16.06, "real": 16.06, "what": "a hand on the head", "heavy": 3},
+  {"t": 18, "real": 18, "what": "you go round them; quiet words until 20.25", "heavy": 1},
+  {"t": 20.3, "real": 20.3, "what": "one cut", "heavy": 5},
+  {"t": 20.75, "real": 20.75, "what": "the head comes free, cloth tears, light comes out", "heavy": 4},
+  {"t": 21.75, "real": 21.75, "what": "the boom: wide and warm", "heavy": 5},
+  {"t": 22.6, "real": 22.6, "what": "home: a night with crickets, a black ball hums", "heavy": 2},
+  {"t": 23.5, "real": 23.5, "what": "it turns to pearl", "heavy": 2},
+  {"t": 24.15, "real": 24.15, "what": "it cracks, until 25.05", "heavy": 3},
+  {"t": 25.1, "real": 25.1, "what": "the ball shatters", "heavy": 5},
+  {"t": 26.3, "real": 26.3, "what": "a rain of glass; the last low tone", "heavy": 1},
+  {"t": 27.4, "real": 27.4, "what": "end", "heavy": 1}
  ]
 }
