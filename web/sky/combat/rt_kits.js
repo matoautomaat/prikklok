@@ -47,6 +47,8 @@ export const KITS = {
   trommo: k('close', 2.4, 2.3, [0, 3.2, '', 'thump26 16 thump18 28 thump18', 42], [0, 3.8, 'H', 'thump26 20 offbeat!', 50], [3, 8, 'C', 'dash28 20 thump22', 42], [2, 7, 'L', 'ripple27 18 tremor!66', 50]),
   oeli: k('help', 6, 3, [4, 10, 'S', 'spit27 18 spit22', 34], [2.5, 8, 'H', 'line27 18 eyes!', 46], [0, 3.8, 'R', 'puff25 18 claw20', 38], [3, 10, 'L', 'line26 20 ray!72', 46]),
   sleet: k('ring', 5, 2.6, [0, 3.6, 'R', 'back26 18 nip20', 40], [2.5, 8, 'H', 'spit26 20 lunge!', 56], [3, 10, 'L', 'lob27 22 sleetfall!72', 50], [0, 6, 'H', 'puff26 22 whiteout!76', 54], [3, 8, 'C', 'pounce27 18 nip20', 38]),
+  // slow feet, long rests, and nothing small about it. wait: it takes its time between two strings
+  mooguard: { ...k('close', 2.9, 1.9, [0, 3.6, '', 'shove28 26 back26', 46], [0, 5, 'H', 'cleave!', 78], [0, 4.6, 'R', 'reap!', 56], [0, 4.4, 'L', 'back28 26 reap! 40 cleave!', 84], [1.6, 11, 'S', 'stampede!', 60]), wait: [66, 104] },
   lampio: k('help', 5, 2.8, [0, 3.8, '', 'back24 16 claw20', 36], [0, 4, 'H', 'back24 18 tassel!', 48], [4, 10, 'S', 'spit27 20 spit22', 34], [2.5, 8, 'L', 'spit26 22 tide!78', 48]),
 };
 // The five giants: a list of strings for each of their three parts. Same words. Their light blows are 1.6 times as long.

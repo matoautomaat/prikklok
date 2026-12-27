@@ -23,7 +23,7 @@ export async function beginCombat(store, { C, W, land = 'isles', enemies, player
 // Throws when somebody stands where the service would not have it; then nothing has begun.
 export function beginOpen(store, { C, W, player, ticket, animals, startled, at, along = false }) {
   const p = player, v = Math.min(1, 7.9 / Math.max(.001, Math.hypot(p.vx, p.vz)));
-  const had = ahead(store, ticket.charge), open = { at, from: had.id, ...(startled ? { startled: true } : {}), ...(along ? { along: true } : {}), ...(C.door?.s?.gone ? { door: true } : {}), start: { x: p.x, y: p.y, z: p.z, yaw: p.yaw || 0, vx: p.vx * v || 0, vz: p.vz * v || 0 }, animals: animals.map(({ id, x, y, z, yaw }) => ({ id, x, y, z, yaw: yaw || 0 })) };
+  const had = ahead(store, ticket.charge), open = { at, from: had.id, ...(startled ? { startled: true } : {}), ...(along ? { along: true } : {}), ...(C.door?.s?.gone ? { door: true } : {}), ...(C.horn && !C.horn.wicket.gone ? { shut: true } : {}) /* the Horned Gate: you walk against it, so the service has to know */, start: { x: p.x, y: p.y, z: p.z, yaw: p.yaw || 0, vx: p.vx * v || 0, vz: p.vz * v || 0 }, animals: animals.map(({ id, x, y, z, yaw }) => ({ id, x, y, z, yaw: yaw || 0 })) };
   C.apart?.(true);
   try { return record(store, fightPath(C, openSetup(C, { ...ticket.setup, charge: had.v }, open), player, W), ticket.hunt, open, had); } catch (e) { C.apart?.(false); throw e; }
 }

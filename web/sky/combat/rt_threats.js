@@ -78,6 +78,11 @@ const patterns = {
   lunge: ['charge','physical',1.05,20,7.5,1.15,1.5,{lock: 0.5,open: 1}],
   sleetfall: ['meteor','ice',1.15,15,1.55,0,1.45,{open: 0.75,gap: 0.3}],
   whiteout: ['breath','ice',1.2,19,7,2,1.4,{lock: 0.45,open: 0.85}],
+  // MOOGUARD. cleave: along one line, and then the blade sticks in the ground (its string says how long). reap: low and wide, but there is nothing right under the pole (inner).
+  // stampede: it scrapes a hoof and comes; whoever it does not hit lets it stumble on (rt_nature.js stumble)
+  cleave: ['beam', 'physical', 1.25, 23, 5.4, 1.9, 1.6, { open: 1.2, lock: .6 }],
+  reap: ['tail', 'physical', 1.12, 16, 4.7, 3.3, 1.5, { open: .9, lock: .5, inner: 1.75 }],
+  stampede: ['charge', 'physical', 1.3, 19, 11, 2, 1.6, { open: 1, lock: .62 }],
   tassel: ['tail','water',0.9,12,3.6,1.7,1.2,{open: 0.7,lock: 0.4}],
   ram: ['charge', 'physical', 1.05, 19, 8, 1.7, 1.5, { open: .75 }],
   // BELLHART. Its line stands still 0,32 s before it goes (lock); in the sweep one side is free (rt_bellhart.js raise)
@@ -164,6 +169,7 @@ const dance = {
   oeli: 'eyes void ray',
   lampio: 'tassel tide dart',
   sleet: 'lunge sleetfall whiteout',
+  mooguard: 'cleave reap stampede',
   skitter: 'nibble', // THE EMPRESS: her small ones
 };
 const bosses = {
@@ -189,6 +195,7 @@ const HIGH = .03; // HARDER: outside Lantern Deep the strong ones last longer ag
 const EXTRA = 1.2, LONGER = .33, GREAT = 2, SHARE = [1, .66, .5, .42], LEADER = 1.3;
 // Damage. LIGHTLY: a quick blow. PACK: each of a group. ECHO: the second one of a pair.
 const LIGHTLY = .75, PACK = [1, .8, .74, .68], ECHO = .7;
+const HERD = { mooguard: { life: [1, 1.75, 1.4], power: [1, 1.25, .9] } }; // MOOGUARD: for one, two and three together: stronger than neighbours by chance. Three of them last less and strike softer each: at 1.75 and 1.25 the three before the gate, one to three levels above a player of level 38, could hardly be beaten
 const FAMILY = { ember: 'fire', tide: 'water', storm: 'lightning', dusk: 'shadow' };
 const OF_ITS_OWN = { sleet: 'ice' }; // light blows of another stuff than its family
 const BODILY = new Set(['nip', 'claw', 'back', 'shove', 'dash', 'pounce']);
@@ -208,7 +215,7 @@ const soonest = l => l.length === 2 ? l[1] : l[0]; // a run hurts when it arrive
 function lifeAt(raw, i, boss, level, species) {
   if (boss) return ((boss === 'raijin' ? 1350 : boss === 'sovereign' ? 1450 : 1040) + level * 24) * (GIANTS[boss] ? GREAT : 1) * (boss === 'bellhart' ? DEER : WILDS[boss]?.life || 1) * (raw.life === undefined && (actsOf({ boss })?.life || 1) * (LIFE[boss] || 1) || 1) /* PERIL, RHYTHM: Lantern Deep has its own measure */;
   const second = i && !raw.pack, plain = ((second ? 60 : 139) + 4 * level) * lifeOf(species, second);
-  return plain * (raw.life === undefined ? 1 + FIRM[0] + (FIRM[1] - FIRM[0]) * Math.max(clamp((level - 2) / 6, 0, 1), raw.pack > 1 ? 0 : clamp(level - 4, 0, 1)) : 1) * (second ? 1 : EXTRA) * (1 + LONGER * Math.min(1, level / 8) - .01 * clamp(level - 8, 0, 20) + (raw.life === undefined ? HIGH * (raw.pack > 1 ? .4 : 1) * clamp(level - (raw.pack > 1 ? 14 : 13), 0, 30) : 0) /* HARDER */) * (raw.pack ? SHARE[raw.pack - 1] * (raw.leads ? LEADER : 1) : 1);
+  return plain * (raw.life === undefined ? 1 + FIRM[0] + (FIRM[1] - FIRM[0]) * Math.max(clamp((level - 2) / 6, 0, 1), raw.pack > 1 ? 0 : clamp(level - 4, 0, 1)) : 1) * (second ? 1 : EXTRA) * (1 + LONGER * Math.min(1, level / 8) - .01 * clamp(level - 8, 0, 20) + (raw.life === undefined ? HIGH * (raw.pack > 1 ? .4 : 1) * clamp(level - (raw.pack > 1 ? 14 : 13), 0, 30) : 0) /* HARDER */) * (raw.pack ? SHARE[raw.pack - 1] * (raw.leads ? LEADER : 1) * (HERD[species]?.life[raw.pack - 1] || 1) : 1);
 }
 // SPEED: every field an animal can ever get stands there from the beginning, so that all animals have one shape and the engine finds them quickly.
 const BLANK = { since: undefined, still: undefined, roared: undefined, aside: undefined, /* RHYTHM */ turn: undefined, /* GAP */ tale: undefined, elder: undefined, turned: undefined, late: undefined, under: undefined, holds: undefined, /* THE EMPRESS */ aloft: undefined, hung: undefined, /* SKYHOLD */ lies: undefined, plot: undefined, /* AUTUMN */ great: undefined, yard: undefined, /* PERIL */ also: undefined, /* BAG */ eyed: undefined, beads: undefined, spit: undefined, gulps: undefined, /* WILDS */ known: undefined, /* JOIN */ tide: undefined, ebb: undefined, gorge: undefined, choked: undefined, /* SKERROK */ mute: undefined, neck: undefined, knee: undefined, tolls: undefined, stomp: undefined, /* BELLHART */ mood: undefined, was: undefined, /* BEAT */ habit: undefined, next: undefined, nextTill: undefined, hab: undefined, whole: undefined, done: undefined, shown: undefined, angry: undefined, chase: undefined, leaves: undefined, countTill: undefined, sips: undefined, pace: undefined, strode: undefined, head: undefined, detour: undefined, around: undefined, wide: undefined, cue: undefined, string: undefined, queue: undefined, last: undefined, fly: undefined, shove: undefined, skid: undefined, round: undefined, leap: undefined, back: undefined, weak: undefined, stuck: undefined, gap: undefined, part: undefined, bend: undefined, struck: undefined, beat: undefined, landed: undefined, soft: undefined, count: undefined, twice: undefined, wheel: undefined, mend: undefined, mendAt: undefined, calling: undefined, called: undefined, spur: undefined, sees: undefined, limp: undefined, rattle: undefined, shaken: undefined, held: undefined, glance: undefined, met: undefined, met21: undefined, lost: undefined, sprang: undefined, wary: undefined, pain: undefined, firm: undefined, nerve: undefined, gravity: undefined, wind: undefined, shadow: undefined, frost: undefined, shock: undefined, vulnerable: undefined, ember: undefined, burnSkill: undefined, drained: undefined, down: undefined, idle: undefined, rate: undefined, side: undefined, bite: undefined, again: undefined, puddle: undefined, move: undefined, leads: undefined, job: undefined, pack: undefined, temper: undefined, stationary: undefined, dummy: undefined, startled: undefined, drill: undefined, elder: undefined, home: undefined, saw: undefined };
@@ -248,9 +255,9 @@ function begin(F, e, blow) {
   if (!blow) e.queue = null;
   e.shaken = false; e.held = 0;
   const duration = blow?.ticks ? blow.ticks * DT : windup * (e.phase === 3 && !blow ? .9 : 1);
-  const damage = Math.round(power * (1 + .014 * Math.min(60, e.level - 1)) * (e.pack ? PACK[e.pack - 1] : e.index ? ECHO : 1) * (e.boss ? MIGHT[e.boss] || 1 /* GIANT */ : forceOf(e.level)));
+  const damage = Math.round(power * (1 + .014 * Math.min(60, e.level - 1)) * (e.pack ? PACK[e.pack - 1] * (HERD[e.species]?.power[e.pack - 1] || 1) : e.index ? ECHO : 1) * (e.boss ? MIGHT[e.boss] || 1 /* GIANT */ : forceOf(e.level)));
   const q = e.cue = { id, move, element, duration, damage, range, size, rest: e.boss ? rest * .68 : rest, t: 0, marks: [], yaw: yawTo(e, F.player),
-    own, light, step: light && !e.stationary ? LIGHT[id][4] : 0, lock: more?.lock || (light ? .5 : .37), arc: e.stationary ? 0 : more?.arc || 0, side: more?.arc && F.rand() < .5 ? -1 : 1, open: more?.open || 0 };
+    own, light, step: light && !e.stationary ? LIGHT[id][4] : 0, lock: more?.lock || (light ? .5 : .37), inner: more?.inner || 0, arc: e.stationary ? 0 : more?.arc || 0, side: more?.arc && F.rand() < .5 ? -1 : 1, open: more?.open || 0 };
   e.move = move;
   q.gap = openings(F, e, q) || curve(e, q); // GIANT: the dry curve. PERIL: the free slices
   const set = laid(e)?.lay?.(F, e, q); q.set = !!set; // THE EMPRESS
@@ -276,7 +283,7 @@ function track(F, e, q) {
       const most = move === 'charge' ? within(e, yaw, range) : range, length = move !== 'charge' ? range : old ? s.range : dist(e, trace(F, e, yaw, laid(e)?.way?.(e, yaw, range) ?? most)); // WILDS, PERIL
       const width = move === 'beam' ? size * Math.min(1, .14 + q.t * 4 / q.duration) : size;
       Object.assign(s, lane(e, yaw, length, width), { short: most - length });
-    } else if (move === 'breath' || move === 'tail') { Object.assign(s, cone(e, yaw, range, size)); if (hart(e) && !q.light) raise(F, e, q); }
+    } else if (move === 'breath' || move === 'tail') { Object.assign(s, cone(e, yaw, range, size)); if (q.inner) s.inner = q.inner; if (hart(e) && !q.light) raise(F, e, q); }
     else if (move === 'meteor' || move === 'pool' || move === 'dive') {
       const at = i ? spot(p, yaw + (i === 1 ? 1.48 : -1.48), range * 2.3) : p;
       const pool = q.id === 'live' && e.puddle?.remaining > 0;
@@ -304,6 +311,7 @@ function clear(F, e, q) {
     e.lift = 0;
   }
   if (q.move === 'charge') ran(F, e, q); // PERIL
+  if (q.id === 'stampede' && natureOf(e).stumble && e.hp > 0 && !q.landed && !q.stopped && q.marks[0].started) { q.stopped = natureOf(e).stumble; emit(F, 'stumble', e, { from: e, time: q.stopped, yaw: q.yaw }); } // MOOGUARD
   e.cue = e.move = null; e.windup = 0; e.rest = e.queue ? Math.max(.6, q.open) : e.boss ? q.rest : q.rest * REST;
   if (q.t + 1e-6 < q.duration) {
     if (e.string) finish(F, e);
@@ -391,7 +399,7 @@ function advance(F, e, q) {
       const next = trace(F, e, s.yaw, delta), gone = dist(e, next);
       live = left > delta + 1e-6 && gone >= delta - 1e-6; // SPEED: a last step of exactly one step ends here on every phone
       // The way was shorter than it wanted: it runs its head into what stands there.
-      if (!live && q.own && natureOf(e).wall && s.short > .2) { q.stopped = natureOf(e).wall; emit(F, 'bonk', e, { shape: { ...s } }); }
+      if (!live && (q.own || q.id === 'stampede') && natureOf(e).wall && s.short > .2) { q.stopped = natureOf(e).wall; emit(F, 'bonk', e, { shape: { ...s } }); }
       if (!live) { const time = rammed(F, e, q, s); if (time) { q.stopped = time; emit(F, 'bonk', e, { shape: { ...s } }); } } // GIANT: nian in the rock
       Object.assign(s, { x: e.x, y: e.y, z: e.z, range: Math.min(left, gone + SHOULDER) });
       Object.assign(e, next);

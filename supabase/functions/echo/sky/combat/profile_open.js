@@ -3,12 +3,13 @@
 // them down with this same function, so both begin on exactly the same spot, or not at all.
 //   placeOpen(C, ticket, open) -> { start, enemies, clock }
 //   open.along: beside a friend (echo/mates_along.js): every animal at your own level, and as many as he fights
-//   open = { at, startled, door (the great door of the mountain is open: read in profile_replay.js), start: { x, y, z, yaw, vx, vz }, animals: [{ id, x, y, z, yaw }] }   the first animal is the one it began with
+//   open = { at, startled, door (the great door of the mountain is open: read in profile_replay.js), shut (the Horned Gate before Ashyoke is shut: the same), start: { x, y, z, yaw, vx, vz }, animals: [{ id, x, y, z, yaw }] }   the first animal is the one it began with
 import { Math } from './rt_exact.js'; // SPEED: the same last digit on every phone
 import { combatGround } from './profile_ground.js';
 import { bad } from './profile_path.js';
 import { poseCourse } from '../kit.js';
 import { groupOf, partOf } from '../echo/rules/mood.js';
+import { isFoe } from '../echo/rules/species.js';
 import { HOMES } from '../echo/rules/tale_foes.js'; // who stands before a hidden princess lives nowhere else
 import { yardAt } from './rt_peril.js'; // PERIL
 import { guests } from './rt_guests.js'; // the demons' numbers, once they are loaded
@@ -45,7 +46,7 @@ export function placeOpen(C, { animals, stats, land }, open) {
   if (!real.length || real[0] !== open.animals[0] || new Set(real.map(a => a.id)).size !== real.length || echo && (real.length > 1 || open.animals.length > 2)) bad();
   const lead = animals.find(a => a.id === real[0].id);
   const beside = open.along === true && lead && !lead.boss && !lead.demon;
-  if (!lead || !lead.boss && !lead.demon && !beside && real.length > groupOf(stats.level, lead.area, land)) bad();
+  if (!lead || !lead.boss && !lead.demon && !beside && real.length > groupOf(stats.level, lead.area, land) || echo && isFoe(lead.species)) bad();
   C.still = !!lead.boss; // BELLHART: no draught carries you off while a giant fights (places/bellwater.js); the land lets it blow again after it
   const startled = open.startled === true || undefined, enemies = [];
   if (lead.boss) { // GIANT: it lives in one place, and that is where it stands
