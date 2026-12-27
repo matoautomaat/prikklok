@@ -59,12 +59,13 @@
 .sky.rt-arms .sky-tb-act.is-dim { opacity:.5 }
 .sky.rt-foe .sky-tb,.sky.rt-live .sky-tb { opacity:0 !important; visibility:hidden !important }
 .sky.rt-arms .sky-act { right:var(--rx); bottom:var(--rk) }
-.sky.rt-arms:not(.is-touch):not(.rt-foe) .sky-act { bottom:calc(var(--ry) + 4px); right:calc(var(--rx) + 4px) } /* no jump button with a mouse */
+.sky.rt-arms.is-ride .sky-act { right:calc(var(--r) + 14px); bottom:calc(var(--b) + 27px) } /* in a ride: under the button of the view (sky.css), not behind it */
+.sky.rt-arms:not(.is-touch):not(.rt-foe):not(.is-ride) .sky-act { bottom:calc(var(--ry) + 4px); right:calc(var(--rx) + 4px) } /* no jump button with a mouse */
 .sky.rt-arms .sky-hint[data-at=jump] { right:var(--rx); bottom:var(--rk) } /* above the button it is about, also where that stands now */
 .sky.rt-arms .sky-hint[data-at=act] { right:var(--sx); bottom:calc(var(--sy) + var(--rs) + 10px) }
 .sky:has(.sky-hint[data-at=keys].is-on) .sky-say { bottom:calc(var(--b) + 66px) } /* what you won stands above the line about the keys */
 @media (orientation: portrait) { .sky.is-touch:has(.sky-hint.is-on) .sky-say { bottom:calc(var(--b) + 178px) } } /* and above a word beside the stick or a button */
-@media (orientation: portrait) { .sky.is-touch.rt-arms.has-act .sky-say { left:33%; max-width:50% } } /* beside the button of what you can do here, not under it */
+@media (orientation: portrait) { .sky.is-touch.rt-arms.has-act .sky-say { left:33%; max-width:50% } } /* beside the button of what you can do here, not behind it */
 /* One line of help beside the button it is about (hints.js). */
 .rt-hint { position:absolute; pointer-events:none; opacity:0; transition:opacity .2s; font:600 15px/1.3 var(--serif); padding:5px 12px; border-radius:14px; background:#102a36d9; color:var(--ivory); width:max-content; max-width:min(46vw,230px); box-sizing:border-box; text-wrap:balance; text-align:center; z-index:4 }
 .rt-hint.on { opacity:1 }
