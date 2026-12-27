@@ -65,7 +65,33 @@ test('who falls comes back to where he last stood, in under two seconds, and nev
 test('a crooked thumb: thirty degrees off you still stay behind the rock and bring it home', () => {
   for (const off of [-.5, .5]) { const C = course(), R = createRocks(C.cow), P = player(C, -183, 34.6), c = R.rocks[0]; let t = 0; for (; t < 9 && !c.lock; t += 1 / 60) { P.stick.x = sin(off); P.stick.z = cos(off); P.step(P.stick.x, P.stick.z); R.update(1 / 60, P.u, { stick: P.stick }); } assert.ok(c.lock, `${off}: ${c.at} ${P.u.x}`); R.free(); }
 });
+test('the marker goes from stone to stone: every point it shows lies on ground, and the next one is a jump away, never the whole gulf', () => {
+  const C = course(); open(C); C.move?.(0); const me = { x: -132, z: 2.6 }; let n = 0, was = null; for (; n < 60; n++) { const q = nextOnRoad(me); if (!q) break; assert.ok(!was || was.x !== q.x || was.z !== q.z, `it stays at ${q.x},${q.z}`); const d = hypot(q.x - me.x, q.z - me.z); assert.ok(d < 13, `${d} m from ${me.x},${me.z}`); assert.ok(floorAt(C, q.x, q.z, 3) > -.5, `no ground at ${q.x},${q.z}`); was = q; me.x = q.x - (/^g/.test(q.at) ? 1.5 : 0); me.z = q.z; }
+  assert.ok(n > 18 && n < 30, String(n)); assert.equal(nextOnRoad(me), null);
+});
 test('a marker that follows nextOnRoad leads over the road, gate after gate, never past a gate that is before you', () => {
   const seen = [], me = { x: -46, z: 21 }; for (let i = 0; i < 400; i++) { const q = nextOnRoad(me); if (!q) break; if (seen.at(-1) !== q.at) seen.push(q.at); const d = hypot(q.x - me.x, q.z - me.z) || 1, k = min(1, 3 / d); me.x += (q.x - me.x) * k - (d < 3 ? .9 : 0); me.z += (q.z - me.z) * k; }
-  assert.deepEqual(seen, ['fore', 'road', 'g2', 'g3']); assert.ok(me.x < -219); assert.equal(nextOnRoad({ x: YARD.x, z: YARD.z }), null); assert.equal(nextOnRoad({ x: 0, z: 0 }, true).at, 'lift');
+  assert.deepEqual(seen, ['fore', 'road', 'stone', 'g2', 'forge', 'g3']); assert.ok(me.x < -219); assert.equal(nextOnRoad({ x: YARD.x, z: YARD.z }), null); assert.equal(nextOnRoad({ x: 0, z: 0 }, true).at, 'lift');
+});
+
+test('a rock never pushes the lens onto your head: only what is fixed or can crush you stops it', () => {
+  const C = course(), rocks = C.cow.parts.filter(q => q.what === 'rock').map(q => q.s); assert.equal(rocks.length, 5); assert.ok(C.cow.lens.length > 10); assert.ok(rocks.every(s => !C.cow.lens.includes(s)));
+});
+
+test('nobody is ever locked in: from the inside each gate opens, from the outside it asks for its rocks', async () => {
+  const { readFileSync } = await import('node:fs'), src = readFileSync(new URL('../../web/sky/echo/peak_road.js', import.meta.url), 'utf8'), within = new Function('return ' + /export const within = (.*?); \/\//.exec(src)[1])(); // the file itself needs a browser
+  const G = course().cow.gates, open = (x, z) => [0, 1].map(i => within(i, { x, z }, G));
+  assert.deepEqual(open(-68, -14), [false, false]); assert.deepEqual(open(-196.6, 35), [false, false], 'the court of the three rocks'); assert.deepEqual(open(-207, 24), [true, false], 'the forge'); assert.deepEqual(open(-199.2, -24.6), [true, false], 'behind a rock of the hall');
+  assert.deepEqual(open(-215, -30), [true, false], 'before the last gate'); assert.deepEqual(open(-222, -30), [true, true], 'where a lost fight puts you'); assert.deepEqual(open(-248, -30), [true, true]);
+});
+
+test('leaning on a rock from its side is heard, and it stays where it is', () => {
+  const C = course(), R = createRocks(C.cow);
+  for (const r of C.cow.rocks) { const c = placeOf(r), side = r.ax === 'x' ? { x: c.x, z: c.z + HALF + .4 } : { x: c.x + HALF + .4, z: c.z }, stick = r.ax === 'x' ? { x: 0, z: -1 } : { x: -1, z: 0 }; R.heard.length = 0;
+    for (let i = 0; i < 60; i++) R.update(1 / 60, { ...side, y: 0, ground: true }, { stick }); assert.equal(R.heard.filter(h => h.k === 'side').length, 1, 'once, not sixty times'); assert.equal(R.heard[0].rock, r); assert.ok(abs(r.at) < 1e-9);
+    R.heard.length = 0; for (let i = 0; i < 120; i++) R.update(1 / 60, { ...behind(r), y: 0, ground: true }, { stick: r.ax === 'x' ? { x: sign(r.to), z: 0 } : { x: 0, z: sign(r.to) } }); assert.ok(!R.heard.some(h => h.k === 'side'), 'pushing it on is no push from the side'); }
+});
+test('on the long road the picture never turns by itself for the animal beside you; elsewhere it does', async () => {
+  const { beside } = await import('../../web/sky/echo/reach.js'), C = course(), turned = x => { const cam = { yaw: 0, hands: 0 }, p = { x, y: 0, z: 0, vx: 0, vz: 0, ground: true }; for (let i = 0; i < 90; i++) beside(cam, p, 1 / 60, { x: x + .3, z: 2 }, { C }); return abs(cam.yaw); };
+  assert.equal(turned(-207), 0); assert.equal(turned(-100), 0); assert.ok(turned(-60) > .2);
 });

@@ -125,7 +125,7 @@ export const STARTER_SETS = [[1, 38, 23, 16], [38, 16, 19, 1], [16, 1, 19, 23]];
 // the plain colour. A traveller you made yourself ('own') has no element. Who you play stands in the save (h.who); a save from before has none.
 export const PERSONS = {
   lan: { of: ['wind'], spells: [42, 20, 47], force: { 47: 1.1, 42: 1.5, 20: 1.7 }, name: ['Wind', '风'] },
-  asami: { of: ['water', 'ice'], spells: [25, 52, 48], force: { 48: 1.1 }, name: ['Water', '水'] },
+  asami: { of: ['water', 'ice'], spells: [25, 52, 48], force: { 48: 1.1, 52: 1.08 }, name: ['Water', '水'] },
   xin: { of: ['fire'], spells: [38, 39, 8], force: { 38: .93 }, name: ['Fire', '火'] },
   bo: { of: ['physical', 'gravity'], spells: [50, 41, 40], force: { 50: 1.35, 41: 1.4 }, name: ['Earth', '土'] },
   masker: { of: ['shadow'], spells: [15, 43, 37], force: { 15: 1.15, 43: 1.2, 37: 1.1 }, name: ['Shadow', '影'] },

@@ -174,5 +174,5 @@ export async function createRock({ w, look, C }) {
   }
   return { group, geo, info, U, OUT, IN, OUT2, IN2, out, ins, put, halos, mist, flames, light, flash(k = 1) { flash.v = k; }, get door() { return kDoor; }, set door(v) { kDoor = v; }, update, end() { halos.end(); mist.end(); },
     ring(x, z, r, k) { U.uRing.value.set(x, z, r, k); }, puff(x, y, z, n = 5, c = [0.30, 0.32, 0.38], a = 0.4, r = 1.2) { for (let i = 0; i < n && puffs.length < 16; i++) puffs.push({ x, y, z, vx: (Math.random() - 0.5) * 1.6, vy: 0.2 + Math.random() * 0.7, vz: (Math.random() - 0.5) * 1.6, r: r * (0.7 + Math.random() * 0.6), a, c, t: 0, life: 1.4 + Math.random() }); },
-    get away() { return away; }, dispose() { away.dispose(); if (w.nature?.guest?.field === face) w.nature.guest = null; group.removeFromParent(); for (const n in geo) geo[n].dispose(); for (const o of own) o.dispose?.(); tRock.dispose(); tCliff.dispose(); } };
+    get away() { return away; }, dispose() { away.dispose(); if (w.nature?.guest && [face, away.field].includes(w.nature.guest.field)) w.nature.guest = null; group.removeFromParent(); for (const n in geo) geo[n].dispose(); for (const o of own) o.dispose?.(); tRock.dispose(); tCliff.dispose(); } };
 }

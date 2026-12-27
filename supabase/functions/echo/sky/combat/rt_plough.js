@@ -9,6 +9,7 @@
 // Part of what the service plays again: no clock, no chance of its own.   events: stuck { time, root: true }
 import { Math } from './rt_exact.js';
 import { dist, emit, spot, trace } from './rt_space.js';
+import { UNBOWED } from './rt_unbowed.js';
 import { shown, sow } from './rt_autumn.js'; // AUTUMN
 
 export const ID = 'plough', HANG = 2.4, KEEPS = 13, LEAST = 4;
@@ -26,7 +27,7 @@ export const plough = {
   // The run is over. Is there something in front of its tusks? Then it hangs there.
   rammed(F, e, q, s, bare) {
     if (q.id !== 'furrow' || dist(e, trace(F, e, s.yaw, .75)) > .6) return 0;
-    e.stuck = HANG; if (e.string) e.beat = e.string.steps.length - 1; // no second line any more
+    e.stuck = UNBOWED.shake; if (e.string) e.beat = e.string.steps.length - 1; // no second line any more
     e.open = Math.max(e.open || 0, HANG); emit(F, 'stuck', e, { time: HANG, root: true }); bare(F, e, HANG);
     return HANG;
   },

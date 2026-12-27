@@ -18,6 +18,7 @@ import { memoryDb } from '../../web/sky/echo/rules/memory.js';
 import { wildsAt } from '../../web/sky/echo/rules/wilds.js';
 import { createNav } from '../../web/sky/echo/nav.js';
 
+const moored = C => { if (C.known) C.known(() => moor(C)); else moor(C); return C; }; // the quay and its signs stand there in the real page too (main.js): since the monsters step in, this fight walks past one
 const body = (x, y, z, r = 0.9) => ({ kind: 'cyl', look: 'none', x, y: y + 1.5, z, r, h: 1.6 });
 
 test('what was put in the world later is gone during a fight and back after it', () => {
@@ -37,7 +38,7 @@ test('the walls of the mountain are known to the service and stay where they are
 });
 
 for (const kept of [true, false]) test(kept ? 'a win with a stone of a home in between counts' : 'and without this it was refused (so this test really looks at it)', async () => {
-  const C = kept ? sameGround(makeCourse()) : makeCourse(), db = memoryDb(), core = createCore(db, undefined, async () => serverEngine); let now = 1760000000000, n = 0;
+  const C = moored(kept ? sameGround(makeCourse()) : makeCourse()), db = memoryDb(), core = createCore(db, undefined, async () => serverEngine); let now = 1760000000000, n = 0;
   const store = { async do(action, args) { now += 300; return core.run({ staff: 'me', action, args: JSON.parse(JSON.stringify({ rid: 'ground-' + ++n, ...args })), now, roll: .3 }); } };
   await store.do('start', { species: 'porsela' });  await store.do('hero', { enter: true });
   const wild = wildsAt(now + 300, C.homes).find(q => q.home.startsWith('meadow')), h = C.homes.find(q => q.id === wild.home), z = h.z + 3.4, me = newRunner('me');
@@ -106,7 +107,7 @@ test('a fight in the open world through the great door: the page says that it is
 const lone = (x, y, z, r) => ({ kind: 'cyl', look: 'none', surf: 'normal', x, y: y + 1.5, z, r, h: 1.6, yaw: 0, cx: x, cy: y + 1.5, cz: z, px: x, py: y + 1.5, pz: z, cyaw: 0, pyaw: 0, gone: false, ragged: 0 });
 const slip = (C, s) => { const seen = new Set(); for (let x = -3; x <= 3; x += 3) for (let z = -3; z <= 3; z += 3) { const l = C.near(s.x + x, s.z + z); if (!seen.has(l)) { seen.add(l); if (!l.includes(s)) l.push(s); } } };
 for (const kept of [true, false]) test(kept ? 'a stone that stands only in the grid is not there in a fight either: the win counts' : 'and that one was refused too', async () => {
-  const C = kept ? sameGround(makeCourse()) : makeCourse(), db = memoryDb(), core = createCore(db, undefined, async () => serverEngine); let now = 1760000000000, n = 0;
+  const C = moored(kept ? sameGround(makeCourse()) : makeCourse()), db = memoryDb(), core = createCore(db, undefined, async () => serverEngine); let now = 1760000000000, n = 0;
   const store = { async do(action, args) { now += 300; return core.run({ staff: 'me', action, args: JSON.parse(JSON.stringify({ rid: 'stone-' + ++n, ...args })), now, roll: .3 }); } };
   await store.do('start', { species: 'porsela' }); await store.do('hero', { enter: true });
   const wild = wildsAt(now + 300, C.homes).find(q => q.home.startsWith('meadow')), h = C.homes.find(q => q.id === wild.home), z = h.z + 3.4, me = newRunner('me'), stone = lone(h.x, h.y - .5, h.z + 2.3, .5);

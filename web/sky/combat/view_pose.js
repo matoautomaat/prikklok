@@ -209,7 +209,7 @@ export function createPose() {
     const bump = sin(PI * clamp(recoil / .124)) * weight;
     const low = hover * .59 + gliding * .46;
     // Out of strength: down on one knee, the blade in the ground as a stick, head low. Read in half a second, from behind too.
-    const beaten = fight?.result === 'lose' ? smooth(after / .3) : 0, sag = beaten + .06 * beaten * sin(time * 2.6);
+    const H0 = fight?.hero, knocked = H0?.hurled ? smooth((1 - H0.hurled.t / .36) * 2.4) : H0?.winded > 0 ? smooth(H0.winded / .34) : 0 /* WRATH: thrown back, and out of breath */, beaten = fight?.result === 'lose' ? smooth(after / .3) : .82 * knocked, sag = beaten + .06 * beaten * sin(time * 2.6);
     const lean = (fold - .11 * hover + .58 * dive - .36 * hurt * push - .072 * bump + .62 * sag) * w;
     const twist = (spin - (.15 + .3 * tilt) * hurt) * w;
     const roll = (bank - .29 * drift * rush + .059 * hover * sin(time * 3.2) + .34 * tilt * hurt) * w;

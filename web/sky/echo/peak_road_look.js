@@ -19,8 +19,8 @@ const AWAY = ['yard', 'road', 'cross']; // the stretches that lie behind the wal
 const clear = (w, m) => { w.dissolve?.(m); w.thin?.(m, '3.0', '4.6', false, true); return m; };
 
 export async function dressRoad(X, { cow, group, slag = [], pack = () => null }) {
-  const { C, w } = X, me = X.me, low = w.tier === 'low', F = await createFarFortress(w.look, HIS_PLACE), G = F.models, paint = clear(w, roadPaint(G, LAVA)), own = [paint], geo = n => G.geo(n, low); group.add(F.group);
-  const lots = {}, lay = (n, x, y, z, ...m) => { (lots[stretch(x, z)] ||= []).push([geo(n), at(x, y, z, ...m)]); };
+  const { C, w } = X, me = X.me, low = w.tier === 'low', less = low || w.tier === 'medium', F = await createFarFortress(w.look, HIS_PLACE), G = F.models, paint = clear(w, roadPaint(G, LAVA)), own = [paint], geo = n => G.geo(n, low); group.add(F.group);
+  const lots = {}, lay = (n, x, y, z, ...m) => { (lots[stretch(x, z)] ||= []).push([n, at(x, y, z, ...m)]); };
   const solid = (g, p = paint) => { const m = new THREE.Mesh(g, p); m.castShadow = m.receiveShadow = true; group.add(m); if (p !== paint) w.opens?.(m); return m; };
   const many = (n, l) => { const m = new THREE.InstancedMesh(geo(n), paint, l.length); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.name = 'cow ' + n; group.add(m); own.push(m); return m; };
   // ---- what stands still
@@ -33,7 +33,7 @@ export async function dressRoad(X, { cow, group, slag = [], pack = () => null })
     if (what === 'beam') lay('beam', s.x, s.y, s.z, 0, s.hx / 1.8, 1, s.hz / 4.4);
     if (what === 'plate') { lay('tile', s.x, s.y, s.z); lay('press_frame', s.x, s.y, s.z); }
     if (what === 'ridge') lay('ridge', s.x, s.y - 11, s.z, PI / 2 + (i % 2 ? PI : 0), 1.04, 1, 1.1);
-    if (what === 'middle') lay('middle', s.x, s.y - 2.6, s.z);
+    if (what === 'middle') lay('middle', s.x, s.y - 2.6, s.z, 0, s.hx / 6.8, 1, 1);
     if (what === 'bridge') lay('bridge', s.x, s.y, s.z, 0, s.hx / 7.5, 1, 1);
     if (what === 'court' || what === 'hall') for (let a = 0; a < 4; a++) for (let b = 0; b < 3; b++) lay('tile', s.x + s.hx * (a - 1.5) / 2, 0, s.z + s.hz * (b - 1) / 1.5, 0, s.hx / 8, 1, s.hz / 5.25);
     if (what === 'wall') { // the walls beside a gate are the gate itself
@@ -48,7 +48,8 @@ export async function dressRoad(X, { cow, group, slag = [], pack = () => null })
   for (const h of C.hazards) if (h.cow) lay('hammer_frame', h.x, h.y - 8, h.z);
   const [g2, g3] = cow.gates; lay('gate2', g2.x, 0, g2.z, PI / 2); lay('gate3', g3.x, 0, g3.z, PI / 2);
   const lift = cow.lift; lay('lift', lift.low.x, .1, lift.low.z); lay('lift', lift.high.x, .1, lift.high.z);
-  const still = {}; for (const k in lots) { const g = together(lots[k]); own.push(g); still[k] = solid(g); still[k].name = 'cow look ' + k; }
+  const still = {}, afar = {}, whole = (k, light) => { const g = together(lots[k].map(([n, m]) => [G.geo(n, light), m])), m = solid(g); own.push(g); m.name = 'cow look ' + k + (light && !low ? ' afar' : ''); return m; };
+  for (const k in lots) { still[k] = whole(k, low); if (low) continue; const m = whole(k, true); m.visible = false; m.geometry.computeBoundingBox(); afar[k] = { m, b: m.geometry.boundingBox, on: false }; } // a stretch you are not near is drawn in its light form, its shadow too
   // ---- what moves
   const hung = (n, g, [x, y, z], turn = 0) => { const m = solid(geo(n)), h = new THREE.Group(); h.position.set(g.x, 0, g.z); h.rotation.y = PI / 2; h.add(m); group.add(h); m.position.set(x, y, z); m.rotation.z = turn; return m; };
   const door = hung('gate2_door', g2, G.at.gate2_door), wheel = hung('gate2_wheel', g2, G.at.gate2_wheel), up = G.at.gate2_door[1], left = hung('gate3_door', g3, [-1.35, 0, -.4]), right = hung('gate3_door', g3, [1.35, 6, -.4], PI);
@@ -62,7 +63,7 @@ export async function dressRoad(X, { cow, group, slag = [], pack = () => null })
   // ---- the sky round him: the clouds before him bow down, and in his yard no land hangs beside his head
   const lands = w.scene.children.filter(o => /^far_/.test(o.name)); w.look.part?.([...lands, ...F.calm]); let lonely = false, turned = 0;
   // on a light phone what you cannot see from here is left out: the legs of the turtle lie under the sea of lava; from his yard its head, its shell and the first stretches lie behind the walls of the hall
-  const beast = low ? ['lt_limbs', 'lt_head', 'lt_shell'].map(n => w.scene.getObjectByName('turtle')?.getObjectByName(n)) : [], rest = [false, false], hush = (i, on) => { if (on === rest[i]) return; rest[i] = on; for (const o of i ? beast.slice(1) : beast.slice(0, 1)) if (o) o.visible = !on; if (i) for (const k of AWAY) for (const m of [still[k], camped[k]]) if (m) m.visible = !on; };
+  const beast = less ? ['lt_limbs', 'lt_head', 'lt_shell'].map(n => w.scene.getObjectByName('turtle')?.getObjectByName(n)) : [], rest = [false, false], hush = (i, on) => { if (on === rest[i]) return; rest[i] = on; for (const o of i ? beast.slice(1) : beast.slice(0, 1)) if (o) o.visible = !on; if (i) for (const k of AWAY) for (const m of [still[k], camped[k]]) if (m) m.visible = !on; };
   return {
     far: F, still,
     update(t, dt, R) {
@@ -71,7 +72,8 @@ export async function dressRoad(X, { cow, group, slag = [], pack = () => null })
       for (const { m, l, f } of sets) { l.forEach((s, i) => m.setMatrixAt(i, f(s))); m.instanceMatrix.needsUpdate = true; m.visible = me.x < -120; }
       rams.forEach((h, i) => { O.position.set(h.x, h.y, h.z); O.rotation.set(0, 0, h.ang(t)); O.scale.set(1, 1, 1); O.updateMatrix(); ram.setMatrixAt(i, O.matrix); }); ram.instanceMatrix.needsUpdate = true; ram.visible = me.x < -150; chain.rotation.x = v.ang(t);
       const on = me.x < g3.x - .5; if (on !== lonely) { lonely = on; F.alone(lands, on); }
-      if (low) { hush(0, me.x < -116); hush(1, me.x < g3.x - 3); }
+      if (less) { hush(0, me.x < -116); hush(1, me.x < g3.x - 3); }
+      for (const k in afar) { const q = afar[k], d = hypot(max(q.b.min.x - me.x, 0, me.x - q.b.max.x), max(q.b.min.z - me.z, 0, me.z - q.b.max.z)), out = rest[1] && AWAY.includes(k); q.on = d > (q.on ? 5 : 7); still[k].visible = !out && !q.on; q.m.visible = !out && q.on; }
     },
     dispose() { hush(0, false); hush(1, false); if (lonely) F.alone(lands, false); w.look.part?.(lands); F.dispose(); for (const o of own) o.dispose?.(); },
   };
