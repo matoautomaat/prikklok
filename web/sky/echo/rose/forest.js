@@ -1,9 +1,14 @@
-// WOLKENTUIN, the Hundred-Year Night, a part: THE AWAKE FOREST. Owner: the forest session. This is a plain stand-in.
-//   create(K) -> { setAwake(k), k, update(dt), dispose(), ready? }
-//   setAwake(0..1): 0 the haunted dusk, 1 the summer morning. It may be called in every picture, up and down, and from any value to any other; film 2 drives it, afterwards the conductor does (1 all day, softly down in the last ten minutes)
-//   ready: true once everything may be shown (left out: at once). Until then the conductor keeps 0
-//   dispose() must give the land back exactly as it was
+// WOLKENTUIN, the Hundred-Year Night, a part: THE AWAKE FOREST. Owner: the forest session. The look itself stands in ../awake/ and hangs in the haunted land (../haunt.js); here is only its dial.
+//   create(K) -> { setAwake(k, from), k, ready, update(dt), dispose() }
+//   setAwake(0..1): 0 the haunted dusk, 1 the summer morning. It may be called in every picture, up and down, and from any value to any other
+//   from (may be left out): { x, z }, then the garden wakes up in a ring that runs out from that place, and goes to sleep the same way. Film 2: K.places.pond
+//   ready: true once the land is there to be shown; until then the wish is kept and given to it as soon as it comes
+//   dispose() gives the land back exactly as it was
 export function create(K) {
-  let k = 0;
-  return { stub: true, get k() { return k; }, setAwake(v) { k = v; }, update() { }, dispose() { k = 0; } };
+  let k = 0, from = null, given = null, gone = false; const land = () => (gone ? null : K.X.parts?.resto), give = () => { const L = land(); if (!L?.setAwake || given === L) return; given = L; L.setAwake(k, from); };
+  return {
+    get k() { return k; }, get ready() { return !!land()?.awakeReady; },
+    setAwake(v, at = null) { v = Math.max(0, Math.min(1, +v || 0)); if (gone || v === k && at?.x === from?.x && at?.z === from?.z) return; k = v; from = at ? { x: at.x, z: at.z } : null; given = null; give(); },
+    update() { give(); }, dispose() { if (gone) return; K.X.parts?.resto?.setAwake?.(0); k = 0; gone = true; },
+  };
 }
