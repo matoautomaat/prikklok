@@ -1,4 +1,4 @@
-// THE STORY FORM (web/sky/echo/rules/story_form.js): who still needs the key of the snow story meets Warlord Ashyoke and his guards a little above the own level.
+// THE STORY FORM (web/sky/echo/rules/story_form.js): who still needs the key of the snow story meets 牛肉面 and his guards a little above the own level.
 // The service decides it, a friend counts, the reward is that of the level he had, and with STORY.on false everything is as it was.
 import test from 'node:test';
 import assert from 'node:assert/strict';
