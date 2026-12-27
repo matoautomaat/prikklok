@@ -12,6 +12,11 @@ test('in a film the turtle under the land is asked at every cut, then seldom, an
   const s = { ...state(), last: 0 }; let drawn = 0; const go = (n, cut, answer) => { const d = inFilm(s, n, cut); if (d !== 'skip') drawn++; if (d === 'ask') { s.wait = true; s.due = n + 2; } if (s.wait && n >= s.due) { s.wait = false; if (answer) { s.no = 0; s.gone = false; } else if (++s.no >= RULE.sure) s.gone = true; } return d; };
   for (let n = 1; n < 9; n++) go(n, 1, false); assert.ok(s.gone); drawn = 0; for (let n = 9; n < 49; n++) go(n, 1, false); assert.ok(drawn <= 3, 'drawn ' + drawn + ' of 40, however the lens moves'); drawn = 0; assert.equal(go(49, 49, true), 'ask', 'a cut'); assert.equal(go(50, 49, true), 'draw', 'until the answer is there'); assert.equal(go(51, 49, true), 'draw'); for (let n = 52; n < 90; n++) assert.notEqual(go(n, 49, true), 'skip', 'it is seen');
 });
+test('in a film the hidden parts of the turtle are asked one in a picture, later in a heavy one, and a cut does not wait', () => {
+  const run = heavy => { const turn = { n: 0, heavy }, parts = [1, 2, 3].map(() => ({ ...state(), gone: true, no: RULE.sure, at: 1, last: 1 })), at = []; for (let n = 2; n < 200; n++) { let k = 0; for (const s of parts) { const d = inFilm(s, n, 1, turn); if (d !== 'skip') k++; if (d === 'ask') s.wait = false; } assert.ok(k <= 1, k + ' at once in picture ' + n); if (k) at.push(n); } return at; };
+  const calm = run(false), busy = run(true); assert.ok(busy.length * 2 < calm.length, busy.length + ' against ' + calm.length); assert.ok(busy.length > 5, 'but it is asked');
+  const s = { ...state(), gone: true, no: RULE.sure, at: 5, last: 9 }; assert.equal(inFilm(s, 10, 10, { n: 0, heavy: true }), 'ask', 'a cut');
+});
 test('while the answer is on its way it is drawn, and what comes back into the picture is always drawn', () => {
   const s = state(); decide(s, 1, false, false); s.gone = true; assert.equal(decide(s, 2, false, true), 'draw'); assert.equal(decide(s, 3, false, false), 'skip'); assert.notEqual(decide(s, 9, false, false), 'skip', 'it had been out of the picture'); assert.equal(s.gone, false);
 });

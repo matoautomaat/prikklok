@@ -9,6 +9,7 @@ import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { simplify, pick, fit, keep, ours, createSlicer, wide, squares, FINE } from './lighter.js'; import { request } from './thin.js'; import { createOutside } from './outside.js'; // FILM WEIGHT
 
 export const RULE = { near: 9, ask: 8, hide: 20, step: .6, far: .045, turn: .99996, sure: 2, speck: 5 }; // near: metres in which nothing is left out; ask: pictures between two questions; hide: most pictures left out in a row; step: metres you may move meanwhile, far: and for every metre it is away that much more; turn: cosine of what you may turn (half a degree) for what lies on the edge of the picture; sure: no's in a row before we believe it; speck: points on the screen
+const HEAVY = 80000; // triangles of the last picture
 const HOUSE = /^(garden|house):/; const TURTLE = /^lt_/; // the turtles under the lands: they hardly move, so how far off they are is known well enough
 const THROUGH = 2.4; const NONE = 1 << 30; // the layer in which look.js tries new things out
 const SOFT = new Set(['alive:flat', 'dragons:soft', 'home light', 'wonders:shine', 'village spots', 'finds light', 'rainbow', 'giant:veils', 'mist_up', 'glass']); // light and shade that lie still: these may be asked as well
@@ -24,13 +25,15 @@ export function decide(s, n, moved, wait) {
 }
 
 // FILM WEIGHT: the turtle under the land while a film is on. The lens never rests, so asking again after every step means: always drawn. Asked at every cut (drawn until the answer is there), and after
-// that only now and then, one picture long. cut: the picture in which the lens jumped
-export function inFilm(s, n, cut) {
-  if (s.last !== n - 1) return decide(s, n, true, s.wait); s.last = n; if (s.wait) return s.gone && s.at > cut ? 'skip' : 'draw'; if (s.gone && s.at >= cut && n - s.at < RULE.hide) return 'skip'; if (s.gone || s.no || s.at < cut || n - s.at >= RULE.ask) { s.at = n; return 'ask'; } return 'draw';
+// that only now and then, one picture long. cut: the picture in which the lens jumped.
+// turn: { n, heavy }, one for all of its parts: what was hidden comes back to be asked one part in a picture, and not in the heaviest pictures (up to two seconds later, a cut never waits)
+export function inFilm(s, n, cut, turn = {}) {
+  const free = () => turn.n === n ? false : (turn.n = n, true);
+  if (s.last !== n - 1) return decide(s, n, true, s.wait); s.last = n; if (s.wait) return s.gone && s.at > cut ? 'skip' : 'draw'; if (s.gone && s.at >= cut && n - s.at < RULE.hide * (turn.heavy ? 3 : 1)) return 'skip'; if (s.gone && !free()) return 'skip'; if (s.gone || s.no || s.at < cut || n - s.at >= RULE.ask) { s.at = n; return 'ask'; } return 'draw';
 }
 
 export function createUnseen(renderer, { on = () => true, dots = () => 1.2, ask = () => null } = {}) { // ask: the one (thin.js) that makes the simpler forms, beside the game
-  const gl = renderer.getContext(), draw = renderer.renderBufferDirect, states = new WeakMap(), asked = [], free = [], V = new THREE.Vector3(), eye = new THREE.Vector3(), dir = new THREE.Vector3(), M = new THREE.Matrix4(), F = new THREE.Frustum(); let cam = null, film = false, cut = 0, was = null, n = 0, ids = 0, left = 0, live = false, zoom = 400, size = 1.2;
+  const gl = renderer.getContext(), draw = renderer.renderBufferDirect, states = new WeakMap(), asked = [], free = [], V = new THREE.Vector3(), eye = new THREE.Vector3(), dir = new THREE.Vector3(), M = new THREE.Matrix4(), F = new THREE.Frustum(); let cam = null, film = false, cut = 0, was = null, turn = { n: 0, heavy: false }, n = 0, ids = 0, left = 0, live = false, zoom = 400, size = 1.2;
   if (!gl.createQuery || !draw) return { begin() {}, end() {}, get left() { return 0; }, dispose() {} };
   const out = createOutside(), S = createSlicer(renderer), ANY = gl.ANY_SAMPLES_PASSED_CONSERVATIVE, todo = [], painted = new WeakSet(), bare = new WeakSet(), blank = new WeakSet(), sizes = new WeakMap(); // bare: it may only be cut in squares, its corners stay
   const of = o => { let s = states.get(o); if (!s || s.m !== o.material) states.set(o, s = { m: o.material, ok: askable(o), id: ids++, last: -9, at: 0, no: 0, gone: false, wait: false, eye: new THREE.Vector3(), dir: new THREE.Vector3(), own: new THREE.Vector3(), d: 0, r: 0, scale: 1, t: -99, tiny: false, edge: true }); return s; };
@@ -70,7 +73,7 @@ export function createUnseen(renderer, { on = () => true, dots = () => 1.2, ask 
     if (S?.room && s.r > 0 && s.r < 99 && o.frustumCulled && !o.isInstancedMesh && g.boundingSphere && S.walled(V.copy(g.boundingSphere.center).applyMatrix4(o.matrixWorld), s.r)) { s.last = n; left++; return; }
     if (s.r < 3 && s.d > 12) { const px = 2 * s.r / (s.d + s.r) * zoom; s.tiny = px < RULE.speck * (s.tiny ? 1.25 : 1); if (s.tiny) { s.last = n; left++; return; } } else s.tiny = false;
     const room = s.d > (s.r < 2.5 ? 2.5 : 6) && (!o.isSkinnedMesh || TURTLE.test(o.name)) && !o.isPoints ? s.d / zoom * size * (s.d > 9 ? 1 : .6) / s.scale : 0; /* what you carry too, but finer: it is near */ if (!g.userData.lite && (room && s.d > 14 && todo.length < 40 || s.d <= 14 && !o.isSkinnedMesh && !o.isInstancedMesh && o.isMesh && todo.length < 60 && broad(g, s.scale)) && (!m.isShaderMaterial || m.userData.still) && (!m.map || g.attributes.uv && !m.transparent && !m.alphaTest || !m.transparent && broad(g, s.scale)) && fit(g) && !todo.includes(g)) { sizes.set(g, s.scale); if (o.isSkinnedMesh) whole.add(g); /* drawn in one piece, so its squares need not fit */ if (m.isShaderMaterial && !(ask() && g.attributes.aL) || m.alphaTest) bare.add(g); /* aL: the rooms of the restaurant, the light lies in their corners; thin.js looks at that too */ s.d <= 14 ? todo.unshift(g) : todo.push(g); if (m.map) painted.add(g); }
-    const what = s.d < RULE.near && s.r < 12 ? (s.last = n, s.gone = false, s.no = 0, 'draw') : film && TURTLE.test(o.name) ? inFilm(s, n, cut) : decide(s, n, s.eye.distanceTo(eye) > Math.max(RULE.step, Math.min(s.r > 60 ? 3 : s.d * RULE.far, 3)) || s.edge && s.dir.dot(dir) < RULE.turn || went(o, s), s.wait);
+    const what = s.d < RULE.near && s.r < 12 ? (s.last = n, s.gone = false, s.no = 0, 'draw') : film && TURTLE.test(o.name) ? inFilm(s, n, cut, turn) : decide(s, n, s.eye.distanceTo(eye) > Math.max(RULE.step, Math.min(s.r > 60 ? 3 : s.d * RULE.far, 3)) || s.edge && s.dir.dot(dir) < RULE.turn || went(o, s), s.wait);
     if (what === 'skip') { left++; return; }
     if (what === 'draw') return put(this, c, scene, g, m, o, group, s, room);
     const q = free.pop() || gl.createQuery(); s.wait = true; s.eye.copy(eye); s.dir.copy(dir); s.edge = rim(o, s); s.own.setFromMatrixPosition(o.matrixWorld); gl.beginQuery(ANY, q); try { put(this, c, scene, g, m, o, group, s, room); } finally { gl.endQuery(ANY); } asked.push({ q, s });
@@ -90,7 +93,7 @@ export function createUnseen(renderer, { on = () => true, dots = () => 1.2, ask 
     get left() { return left; }, get waiting() { return todo.length + ripe.length + away + (job ? 1 : 0); },
     begin(camera, height = 390, calm = false, movie = false) {
       let k = 0; for (const a of asked) { if (!gl.getQueryParameter(a.q, gl.QUERY_RESULT_AVAILABLE)) { asked[k++] = a; continue; } const seen = gl.getQueryParameter(a.q, gl.QUERY_RESULT), s = a.s; free.push(a.q); s.wait = false; if (seen) { s.no = 0; s.gone = false; } else if (++s.no >= RULE.sure) s.gone = true; } asked.length = k;
-      live = !this.off && on(); film = movie && !this.whole; cam = camera; seer = null; n++; left = 0; size = dots(); zoom = height / 2 / Math.tan(camera.fov * Math.PI / 360); eye.setFromMatrixPosition(camera.matrixWorld); camera.getWorldDirection(dir); F.setFromProjectionMatrix(M.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); if (film) { out.begin(F.planes); if (!was) was = { eye: eye.clone(), dir: dir.clone(), n: -9 }; if (was.n !== n - 1 || was.eye.distanceTo(eye) > 1.5 || was.dir.dot(dir) < .95) cut = n; was.eye.copy(eye); was.dir.copy(dir); was.n = n; } if (S?.room) S.view(seer = camera); if (live && calm && (job || todo.length || ripe.length)) work();
+      turn.heavy = renderer.info?.render.triangles > HEAVY; live = !this.off && on(); film = movie && !this.whole; cam = camera; seer = null; n++; left = 0; size = dots(); zoom = height / 2 / Math.tan(camera.fov * Math.PI / 360); eye.setFromMatrixPosition(camera.matrixWorld); camera.getWorldDirection(dir); F.setFromProjectionMatrix(M.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); if (film) { out.begin(F.planes); if (!was) was = { eye: eye.clone(), dir: dir.clone(), n: -9 }; if (was.n !== n - 1 || was.eye.distanceTo(eye) > 1.5 || was.dir.dot(dir) < .95) cut = n; was.eye.copy(eye); was.dir.copy(dir); was.n = n; } if (S?.room) S.view(seer = camera); if (live && calm && (job || todo.length || ripe.length)) work();
     },
     end() { live = false; },
     dispose() { live = false; todo.length = 0; job = null; renderer.renderBufferDirect = draw; S?.dispose(); for (const a of asked) gl.deleteQuery(a.q); for (const q of free) gl.deleteQuery(q); asked.length = free.length = 0; },
