@@ -34,7 +34,7 @@ export function createFilm(X) {
   const free = v => { v.pause(); v.removeAttribute('src'); v.load(); }; // its memory goes back at once
   const drop = () => { hide(); if (kept) free(kept.v); kept = null; };
   function fetch(id) { if (gone || film || !FILMS[id] || kept?.id === id || navigator.connection?.saveData) return; drop(); kept = screen(id); }
-  const PIECE = { 64: [14, 17.6], 65: [7.6, 11.4] }; let small = null; // which seconds the small picture shows, over and over
+  const PIECE = { 64: [19.2, 23.2], 65: [7.6, 11.4] }; let small = null; // which seconds the small picture shows, over and over
   function show(id, box) {
     hide(); fetch(id); const v = kept?.id === id ? kept.v : null; if (!v || !box) return false; const [a, b] = PIECE[id], back = () => { if (v.currentTime < a - .3 || v.currentTime > b) v.currentTime = a; };
     v.muted = true; v.style.opacity = 0; const seen = () => { if (v.currentTime >= a - .3) v.style.opacity = 1; }; v.addEventListener('timeupdate', back); v.addEventListener('timeupdate', seen); box.append(v); if (v.readyState) back(); else v.addEventListener('loadedmetadata', back, { once: true }); v.play()?.catch?.(() => {}); /* not allowed: the painted picture under it stays */
