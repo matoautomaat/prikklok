@@ -32,13 +32,13 @@ function where(n, f, C, here, t) {
 export function foodPage(c, s, t, { asks = false, here = '', C = {} } = {}) {
   const k = BY_ID[c.species], f = k.family, b = s.bag, m = snacks(c, b), full = c.level >= MAX_LEVEL, ready = canGrow(c), feasts = have(b, 'feasts', f), n = nextFor(c, s), zh = t.lang === 'zh';
   const tile = (data, art, name, count, own, off) => `<button type="button" class="fd-tile${own ? ' is-own' : ''}" ${data} ${off ? 'disabled' : ''} aria-label="${esc(name)}, ${count}">${art}<span>${esc(name)}</span><b>${count}</b>${own ? `<em aria-hidden="true">♥</em>` : ''}</button>`;
-  const others = Object.keys(FAMILIES).filter(q => q !== f && have(b, 'dishes', q)), food = full ? '' : `<div class="fd-row">${tile(`data-dish="${f}"`, bowl(f), t.of(DISH[f]), have(b, 'dishes', f), true, !have(b, 'dishes', f))}${tile('data-feed', `<i class="fd-bowl">${icon('dumpling')}</i>`, t.of(['Snack', '小点心']), b.dumplings | 0, false, !m)}${others.map(q => tile(`data-dish="${q}"`, bowl(q), t.of(DISH[q]), have(b, 'dishes', q), false, false)).join('')}</div>`;
+  const others = Object.keys(FAMILIES).filter(q => q !== f && have(b, 'dishes', q)), food = full ? '' : `<div class="fd-line">${tile(`data-dish="${f}"`, bowl(f), t.of(DISH[f]), have(b, 'dishes', f), true, !have(b, 'dishes', f))}${tile('data-feed', `<i class="fd-bowl">${icon('dumpling')}</i>`, t.of(['Snack', '小点心']), b.dumplings | 0, false, !m)}${others.map(q => tile(`data-dish="${q}"`, bowl(q), t.of(DISH[q]), have(b, 'dishes', q), false, false)).join('')}</div>`;
   let up = ''; if (!c.stage) {
     const to = k.stages[1].name[zh ? 1 : 0], me = nameOf(c, zh), meal = t.of(FEAST[f]);
     up = !ready ? `<p class="sky-soon">${icon('grow')}${esc(t('growAt', { k: k.grows.level }))}</p>`
       : !feasts ? `<p class="sky-soon">${icon('grow')}${esc(t.of([`Ready to grow up. It needs: ${meal}`, `可以长大了，还需要：${meal}`]))}</p>`
       : asks ? `<div class="fd-ask" role="group"><p>${esc(t.of([`Give the ${meal} to ${me}? It becomes ${to}.`, `把${meal}给${me}吗？它会长成${to}。`]))}</p><div class="sky-two-b"><button type="button" class="sky-bar" data-later><span>${esc(t.of(['Not yet', '先不']))}</span></button><button type="button" class="sky-bar is-main" data-grow><span>${esc(t.of(['Give it', '给它']))}</span></button></div></div>`
-      : `<button type="button" class="sky-bar is-main fd-up" data-feast><span>${bowl(f, true)}${esc(meal)}</span></button>`;
+      : `<button type="button" class="sky-bar is-main fd-up" data-feast><span>${bowl(f, true)}${esc(t.of([`Grow up: ${meal}`, `长大：${meal}`]))}</span></button>`;
   }
   const hint = !n || n.kind === 'feast' && feasts ? '' : `<p class="fd-hint">${bowl(f, n.kind === 'feast')}<span><b>${esc(t.of((n.kind === 'feast' ? FEAST : DISH)[f]))}</b> ${esc(where(n, f, C, here, t))}</span></p>`;
   return food + up + (asks ? '' : hint);

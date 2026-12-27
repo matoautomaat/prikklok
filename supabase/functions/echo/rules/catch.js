@@ -119,7 +119,7 @@ export const STARS = [
   ['weather', ['Met in rain, mist or storm', '在雨、雾或暴风中遇见过']],
   ['strong', ['Saw its own talent', '见过它的本领']],
   ['caught', ['Became your friend', '成为你的伙伴']],
-  ['fed', ['Gave a dumpling', '喂过它饺子']],
+  ['fed', ['Gave it something to eat', '喂过它']],
   ['friend', ['Five hearts', '有五颗心']],
   ['grown', ['Grew up with you', '在你身边长大了']],
 ];
