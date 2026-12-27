@@ -1,10 +1,11 @@
 // TILE STEP: how it looks.
+import { createHeaven, without } from './heaven.js';
 import { THREE } from '../games/stage.js';
 import { turned, place, moods, numbers } from './bits.js';
 import { centre, LOOK, RUN, GONE } from './rules/tiles.js';
 export const packs = ['party_tiles'], tune = 'tiles', demo = 1;
 export function create(St, env) {
-  St.put('pt_table', [[0, 0, 0]], { lo: env.low }); const tile = turned(St, 'pt_tile', 17), suit = ['dragon', 'lotus', 'bamboo', 'moon'].map(k => turned(St, 'pt_suit_' + k, 17)), mood = moods(), clock = numbers(St, 1), M = new THREE.Matrix4(); let tick = 0; const fell = [0, 0, 0, 0];
+  const heaven = createHeaven(St, false); without(St.put('pt_table', [[0, 0, 0]], { lo: env.low }), (x, y, z) => y < -4 && Math.hypot(x, z) > 8.4); /* its own clouds: heaven.js has softer ones */ const tile = turned(St, 'pt_tile', 17), suit = ['dragon', 'lotus', 'bamboo', 'moon'].map(k => turned(St, 'pt_suit_' + k, 17)), mood = moods(), clock = numbers(St, 1), M = new THREE.Matrix4(); let tick = 0; const fell = [0, 0, 0, 0];
   return {
     box: { x: 5.5, back: -5.6, front: 5.5, high: 5.1 }, tilt: 0.82, above: 1.85,
     draw(s, t, dt, act) {
@@ -19,7 +20,7 @@ export function create(St, env) {
       const S = env.sound; if (k === 'call') { S.tone(520, { len: 0.12, vol: 0.2 }); S.tone(780, { t: 0.1, len: 0.25, vol: 0.2 }); S.hiss({ f: 900, to: 2400, len: 0.2, vol: 0.12 }); } else if (k === 'leap') { S.boing(); env.puff(x, 0.2, z, '#fff6dc', 5, 0.7); } else if (k === 'first') { env.word(i, '+1'); if (i === env.mine) S.pop(3); }
       else if (k === 'drop') { S.boom(); env.shake(); } else if (k === 'stay') { env.word(i, '+2'); if (i === env.mine) S.gold(); mood.set(i, 'cheer', 1.1, 'happy'); } else if (k === 'fall') { env.voice(i, 'aah'); S.tone(700, { to: 120, len: 0.8, vol: 0.14 }); env.puff(x, 0.3, z, '#ffffff', 8); } else if (k === 'back') { S.pop(i); env.wobble(i, -0.7); }
     },
-    stop() { clock.stop(); },
+    stop() { heaven.stop(); clock.stop(); },
   };
 }
 

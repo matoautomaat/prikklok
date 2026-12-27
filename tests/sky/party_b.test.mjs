@@ -31,3 +31,12 @@ test('tiles: fewer right ones every time, always one; on a right one you stay, o
   const s = T.start(12, 2), ok = T.centre(s.g.indexOf(s.c)), no = T.centre(s.g.findIndex(v => v !== s.c)); while (s.f < 1) run(T, s, 1); [[0, ok], [1, no]].forEach(([i, [x, z]]) => Object.assign(s.p[i], { x, z, vx: 0, vz: 0 })); while (s.f < 2) run(T, s, 1); run(T, s, 3); assert.deepEqual(s.pts, [3, 0]); assert.deepEqual(s.o, [0, 1]); run(T, s, T.GONE); assert.deepEqual(s.o, [0, 0]); assert.equal(s.f, 0);
 });
 test('a sensible person who sees everything 0.2 s late (a program, see tools/party-people.mjs) wins sometimes, never nearly always and never nearly never', async () => { const { share, PEOPLE } = await import('./tools/party-people.mjs'); for (const g in PEOPLE) { const { won } = await share(g, 60); assert.ok(won >= 25 && won <= 75, `${g}: ${won} %`); } }); // sixty games say little: the figures of two hundred are in the coordination document
+test('tofu: somebody who only swings about, without looking, still fries some sides', () => {
+  let all = 0; for (let k = 0; k < 20; k++) { const s = W.start(k * 613 + 11, 4); while (!s.over) { const a = s.t * 0.35 + Math.sin(s.t * 0.05 + k) * 2; advance(W, s, () => ({ ...NO, x: Math.cos(a), y: Math.sin(a), h: 1 }), [0, 1, 1, 1]); } assert.ok(s.pts[0] > 0, `game ${k}: nothing at all`); all += s.pts[0]; } assert.ok(all / 20 > 4, `${all / 20}`);
+});
+test('picture: whoever presses while the button is lit jumps in, from anywhere, and scores in the very first picture', () => {
+  const play = (k, late) => { const s = P.start(k * 613 + 11, 4); let lit = -1; while (!s.c[7]) { if (P.now(s) && lit < 0) lit = s.t; run(P, s, 1, (q, i) => (i ? NO : { ...NO, tap: lit >= 0 && s.t === lit + late }), [0, 1, 1, 1]); } return s.pts[0]; };
+  for (const late of [8, 20, 32]) { let n = 0; for (let k = 0; k < 40; k++) n += play(k, late) > 0; assert.ok(n >= 32, `${late}: ${n} of 40`); }
+  for (let k = 0; k < 20; k++) { const s = P.start(k, 4); let was = null; while (!s.over) { run(P, s, 1, () => NO, [1, 1, 1, 1]); const at = s.c[4] + ',' + s.c[5]; if (P.now(s)) { if (was) assert.equal(at, was, 'once it is lit the light stays'); was = at; } else was = null; } }
+  assert.ok(P.LIGHT * 2 < 6 && P.NOW >= 36);
+});

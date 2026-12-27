@@ -1,11 +1,12 @@
 // CLOUD HOP: how it looks.
 import { hoops, numbers, moods } from './bits.js';
 import { HOP, PICK, AIR, SEE, seat } from './rules/cloud.js';
+import { createHeaven, flock, puff, coins } from './heaven.js';
 import { THREE } from '../games/stage.js';
-export const packs = ['party_cloud'], tune = 'cloud', demo = 2;
+export const packs = [], tune = 'cloud', demo = 2;
 const V = new THREE.Vector3();
 export function create(St, env) {
-  St.put('pt_heaven', [[0, 0, 0]], { lo: env.low }); const white = St.crowd('pt_puff', 9, true), grey = St.crowd('pt_puff_grey', 4, true), pile = [1, 2, 3, 4, 5].map(k => St.crowd('pt_pile_' + k, 9, true)), coin = St.crowd('pt_coin', 24, true), pick = hoops(St, 4, 1.02, 1.3), clock = numbers(St, 1), mood = moods(), fly = []; let tick = 0;
+  const heaven = createHeaven(St); const white = flock(St, puff(St), 9), grey = flock(St, puff(St, true), 4), pile = [1, 2, 3, 4, 5].map(k => flock(St, coins(St, k), 9)), coin = flock(St, coins(St, 1), 24), pick = hoops(St, 4, 1.02, 1.3), clock = numbers(St, 1), mood = moods(), fly = []; let tick = 0;
   return {
     box: { x: 4.5, back: -4.6, front: 4.7, high: 3.3 }, tilt: 0.84, above: 1.8,
     pick(x, y, s, cam) { if (s.f) return null; let best = null, d = 0.42; for (let k = 0; k < 9; k++) { V.set(HOP[k][0], 0.3, HOP[k][1]).project(cam); const e = Math.hypot((V.x - x) * Math.min(1, cam.aspect), (V.y - y) * Math.min(1, 1 / cam.aspect)); if (e < d) { d = e; best = k; } } return best; },
@@ -27,6 +28,6 @@ export function create(St, env) {
       else if (k.startsWith('coin')) { const v = 'abcde'.indexOf(k[4]) + 1; env.word(i, '+' + v); (v > 3 || i === env.mine ? S.gold : S.pop)(i); if (v > 3) env.voice(i, 'wee'); for (let j = 0; j < v; j++) fly.push({ i, t: 0, d: j * 0.05, a: j * 1.3 }); env.puff(x, 1.2, z, '#ffd45e', 6 + v * 2); mood.set(i, v > 2 ? 'cheer' : 'laugh', 1.1, 'happy'); }
       else if (k === 'sink') { S.bonk(); S.tone(520, { to: 130, t: 0.25, len: 0.7, vol: 0.16 }); env.puff(x, 1.4, z, '#ffffff', 8); env.voice(i, 'aah'); env.wobble(i, -0.9); mood.set(i, 'sad', 1.2, 'sad'); if (i === env.mine) env.shake(); }
     },
-    stop() { pick.stop(); clock.stop(); },
+    stop() { heaven.stop(); for (const m of [white, grey, coin, ...pile]) m.stop(); pick.stop(); clock.stop(); },
   };
 }
