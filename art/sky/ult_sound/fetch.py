@@ -30,7 +30,11 @@ def recording(row):
 
 
 def cut(name, f, row):
+<<<<<<< ours
     c = re.search(r'cut ([\d.]+)-([\d.]+)', row); hp = re.search(r'high-pass (\d+)|hp=(\d+)', row); nr = re.search(r'nr=(\d+)', row); nf = re.search(r'nf=(-\d+)', row); rate = re.search(r'rate=([\d.]+)', row); q = ['aresample=48000']
+=======
+    c = re.search(r'cut ([\d.]+)-([\d.]+)', row); hp = re.search(r'high-pass (\d+)|hp=(\d+)', row); nr = re.search(r'nr=(\d+)', row); rate = re.search(r'rate=([\d.]+)', row); q = ['aresample=48000']
+>>>>>>> theirs
     if c: q += [f'atrim={float(c[1])}:{float(c[2])}', 'asetpts=PTS-STARTPTS']
     q.append(f'highpass=f={(hp[1] or hp[2]) if hp else 30}')
     if nr: q.append(f'afftdn=nr={nr[1]}:nf={nf[1] if nf else -40}')
