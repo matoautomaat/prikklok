@@ -27,7 +27,8 @@ const LIKES = { playful: [3, 1, 1], brave: [2.6, 2, 0], proud: [1.4, 2.6, 1], ca
 const CRUMBS = 72, STEP = 0.75, LOST = 17, NEAR = 11; // the way you went: how many places, how far apart; so far away is lost; so far it smells a find
 
 // person: a princess who walks with you (guest.js) follows the same way, on your other side, and does not do what only animals do
-const PERSON = { r: .3, h: 1.62, walk: 1.5, run: 8.6 }, HER = { key: 'mate', ahead: .15, more: .04, side: 1.35, every: [8, 14] };
+// She is never further away than HERS, and she comes back beside you in a fight too: then a few steps aside
+const HERS = 14, PERSON = { r: .3, h: 1.62, walk: 1.5, run: 8.6 }, HER = { key: 'mate', ahead: .15, more: .04, side: 1.35, every: [8, 14] };
 export function createPack({ W, C, w, beasts, me, say = null, person = false }) {
   const nav = createNav(C), R = dice(77), tell = voice(W, say), seen = sight(w), charm = charms(w, nav), cid = charm.join(), pack = [], gone = [];
   // the way you went: a ring of places where your feet were
@@ -80,7 +81,7 @@ export function createPack({ W, C, w, beasts, me, say = null, person = false }) 
   // ------------------------------------------------------------ the way
   // a free place close to you, not in the picture when there is one
   const P0 = { x: 0, y: 0, z: 0 };
-  function spot(r, b) { let ok = false; for (let i = 0; i < 6; i++) { const P = nav.find(me.x, me.y, me.z, r, 1.5, 4.2, R, b, 5); if (!P || Math.abs(P.y - me.y) > 1.2) continue; P0.x = P.x; P0.y = P.y; P0.z = P.z; ok = true; if (!seen(P.x, P.y + 0.3, P.z, 0.3)) break; } return ok ? P0 : null; }
+  function spot(r, b) { let ok = false; for (let i = 0; i < 6; i++) { const P = person && quiet ? nav.find(me.x, me.y, me.z, r, 4, 7, R, b, 8) : nav.find(me.x, me.y, me.z, r, 1.5, 4.2, R, b, 5); if (!P || Math.abs(P.y - me.y) > 1.2 || person && quiet && nav.song?.good && i < 5 && !nav.song.good(P.x, P.z)) continue; P0.x = P.x; P0.y = P.y; P0.z = P.z; ok = true; if (!seen(P.x, P.y + 0.3, P.z, 0.3)) break; } return ok ? P0 : null; }
   function crumb() {
     const f = nav.floor(me.x, me.z, me.y + 0.1), foot = me.ground !== undefined ? !!me.ground : f > me.y - 0.25; air = foot ? 0 : air + 1; if (!foot) return false; const i = at(cn - 1);
     if (cn) { const d = Math.hypot(me.x - cx[i], me.z - cz[i]); if (d < STEP && Math.abs(me.y - cy[i]) < 0.5) return true; if (d > 13) { cn = 0; for (const o of pack) if (o.B && dist(o) > 8) o.lost = 9; } }
@@ -114,8 +115,8 @@ export function createPack({ W, C, w, beasts, me, say = null, person = false }) 
     o.way = 'none'; o.lost += grounded ? 0.16 : 0.05; if (idle(o)) { nav.stop(b); nav.turn(b, me.x, me.z); gaze(o, me.x, me.y + 1, me.z); if (o.lost > 0.6 && o.mood !== 'worried') { feel(o, 'worried'); sound(o, 'call', 0.6); } }
   }
   function puff(o, dt) { // lost: it goes in light and comes in light beside you
-    const b = o.b; if (o.puff === 1) { o.want = 0; o.B.glow?.(1 - o.fade); if (o.fade > 0) return; o.puff = 2; o.wait = 0.25; }
-    if ((o.wait -= dt) > 0) return; const P = quiet ? null : spot(b.r, b); if (!P || (me.ground !== undefined && !me.ground)) { o.wait = 0.3; return; }
+    const b = o.b; if (person && o.puff === 1 && dist(o) > HERS * 1.5) { o.fade = 0; o.wait = 0; } /* you are in another place at once: so is she */ if (o.puff === 1) { o.want = 0; o.B.glow?.(1 - o.fade); if (o.fade > 0) return; o.puff = 2; o.wait = person ? 0.1 : 0.25; }
+    if ((o.wait -= dt) > 0) return; const P = quiet && !person ? null : spot(b.r, b); if (!P || (me.ground !== undefined && !me.ground)) { o.wait = 0.3; return; }
     nav.put(b, P.x, P.y, P.z, Math.atan2(me.x - P.x, me.z - P.z)); drop(o); o.want = 1; o.puff = 0; o.lost = 0; o.B.glow?.(0); w.fx?.burst('glow', P.x, P.y + 0.4, P.z, { scale: 0.8 }); w.fx?.burst('puff', P.x, P.y + 0.1, P.z, { n: 4, scale: 0.6 }); feel(o, 'happy'); plan(o, 'do', 'happy', 0); sound(o, 'happy', 0.5);
   }
 
@@ -172,14 +173,15 @@ export function createPack({ W, C, w, beasts, me, say = null, person = false }) 
     }
     const e = w.camera?.matrixWorld?.elements;
     for (let i = 0; i < pack.length; i++) { const o = pack[i];
-      if (!o.B) { if ((o.wait -= dt) <= 0 && beasts.ready(o.c.species) && !quiet) appear(o); continue; }
+      if (!o.B) { if ((o.wait -= dt) <= 0 && beasts.ready(o.c.species) && (!quiet || person)) appear(o); continue; }
       const b = o.b; if (o.taken) continue;
       const p = o.B.root?.position; if (quiet && p && Math.abs(p.x - o.px) + Math.abs(p.y - o.py) + Math.abs(p.z - o.pz) > 0.02) { o.taken = true; b.off = true; drop(o); continue; } // somebody else moves it now
       const d = dist(o);
       if (o.puff) puff(o, dt);
+      else if (person && quiet && (d > HERS || b.y < me.y - 6 || b.y > me.y + 6)) { o.puff = 1; o.lost = 0; quit(o); nav.stop(b); } // the fight went on without her
       else if (quiet) { if (!o.shh || nav.song && o.shh !== nav.song) { o.shh = nav.song || 1; quit(o); o.hush = 0.8; o.asked = 0; if (d < 7) watch(o); } else if (nav.song?.good && d < 9 && o.asked < 8 && idle(o) && !nav.song.good(b.x, b.z) && (o.hush -= dt) <= 0) { o.hush = 0.6; o.asked++; watch(o); } } /* once more when the place of the fight is known, and again until it is out of the picture: you walk to your own place first */
       else {
-        o.shh = 0; if (d > LOST || o.lost > 2.4 || b.y < me.y - 14) { o.puff = 1; o.lost = 0; quit(o); nav.stop(b); w.fx?.burst('fireflies', b.x, b.y + b.h * 0.5, b.z, { n: 5 }); }
+        o.shh = 0; if (d > (person ? HERS : LOST) || o.lost > 2.4 || b.y < me.y - 14) { o.puff = 1; o.lost = 0; quit(o); nav.stop(b); w.fx?.burst('fireflies', b.x, b.y + b.h * 0.5, b.z, { n: 5 }); }
         else if (o.mode === 'point') point(o, dt);
         else if ((o.think -= dt) <= 0) { o.think = 0.15; const go = speed > 0.6 || d > 4.6 || Math.abs(b.y - me.y) > 1.7;
           if (go) { if (!idle(o) && (d > 5.5 || still <= 0 && o.lazy)) { drop(o); o.lazy = false; } if (idle(o) && !b.J.on) { habit(o, d); if (idle(o)) { follow(o, grounded); if (o.mood !== 'happy' && o.way !== 'none') feel(o, 'happy'); } } }
@@ -203,7 +205,7 @@ export function createPack({ W, C, w, beasts, me, say = null, person = false }) 
       for (const o of pack) { o.shh = 0; if (!o.taken) continue; const p = o.B.root.position; o.taken = false; o.b.off = false; const yaw = o.B.root.rotation?.y ?? o.b.yaw; nav.put(o.b, p.x, p.y, p.z, yaw); o.shown = -1; o.fade = o.want = 1; o.pose = ''; o.mood = ''; feel(o, 'happy'); o.px = p.x; o.py = p.y; o.pz = p.z; } // back on its own feet
     },
     aside() { for (const o of pack) if (o.B && !o.taken && !o.puff) { quit(o); o.puff = 1; } }, // a fight begins: they go away in light and are back beside you when it is over (puff waits for calm(false))
-    ride(id) { const o = pack.find(q => q.id === id) || (id ? null : pack.find(q => q.ridden)); if (!o?.B || id && (quiet || o.taken || o.puff && !person)) return false; if (id) { o.puff = 0; o.B.glow?.(1); quit(o); nav.stop(o.b); o.ridden = o.taken = o.b.off = true; o.fade = o.want = 1; o.B.fade?.(1); o.B.root.visible = true; o.B.lookAt(null); return true; } o.ridden = o.taken = o.b.off = false; const p = o.B.root.position; nav.put(o.b, p.x, p.y, p.z, o.B.root.rotation.y); o.shown = -1; o.pose = o.mood = ''; o.px = p.x; o.py = p.y; o.pz = p.z; o.next = 3; return true; }, // it carries you (ride.js), or no more: then it walks on from there
+    ride(id) { const o = pack.find(q => q.id === id) || (id ? null : pack.find(q => q.ridden)); if (!o?.B || id && (quiet && !person || o.taken || o.puff && !person)) return false; if (id) { o.puff = 0; o.B.glow?.(1); quit(o); nav.stop(o.b); o.ridden = o.taken = o.b.off = true; o.fade = o.want = 1; o.B.fade?.(1); o.B.root.visible = true; o.B.lookAt(null); return true; } o.ridden = o.taken = o.b.off = false; const p = o.B.root.position; nav.put(o.b, p.x, p.y, p.z, o.B.root.rotation.y); o.shown = -1; o.pose = o.mood = ''; o.px = p.x; o.py = p.y; o.pz = p.z; o.next = 3; return true; }, // it carries you (ride.js), or no more: then it walks on from there
     stay(id) { const o = pack.find(q => q.id === id); if (o?.B) o.stay = T + 0.4; }, going(id) { const o = pack.find(q => q.id === id); return !!o && (!!o.puff || !!o.mode || o.b?.going || !!o.b?.J.on); }, // going: on its way somewhere, so not yet to be asked
     at(id) { const o = pack.find(q => q.id === id); return o?.B || null; }, has: id => pack.some(o => o.id === id), get list() { return pack; }, nav, set tight(v) { tight = v; }, // tight: you are indoors
     dispose() { for (const o of pack) free(o); for (const o of gone) free(o); pack.length = gone.length = 0; charm.dispose(); },
