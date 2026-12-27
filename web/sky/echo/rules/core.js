@@ -501,6 +501,7 @@ export function createCore(db, world = WORLD, realtime = null, { turns = false }
       if (!isId(x.args.wild)) no('bad');
       const w = (await withTales())(p, x.args.wild, now), was = w ? null : among(l => wildThen(x.args.wild, now, l)); // was: met without a connection, told later
       if (!w && !was) no('gone');
+      if (BY_ID[(w ?? was).species].foe) no('bad'); // THE HERD: no page to look for
       x.star((w ?? was).species, 'seen', ...meetingStars(w ? now : was.since), ...((w ?? was).stage ? ['big'] : []));
       return { species: (w ?? was).species };
     },
@@ -627,6 +628,7 @@ export function createCore(db, world = WORLD, realtime = null, { turns = false }
       x.party = () => p.party.map(id => list.find(c => c.id === id)).filter(Boolean).map(c => ({ id: c.id, ...small(c), ...(c.moves ? { moves: c.moves } : {}), ...(c.left !== undefined ? { left: c.left } : {}), ...(c.used ? { used: c.used } : {}) }));
       x.well = l => { const ids = []; for (const c of l) if (isWorn(c)) { x.changed(worn(list.find(o => o.id === c.id))); ids.push(c.id); } return ids; };
       x.star = (species, ...stars) => { // stars on the study page of a kind; what is new goes with the answer
+        if (BY_ID[species]?.foe) return; // THE HERD: it has no page
         const was = p.pages[species] | 0, is = withStars(was, stars);
         if (is === was) return;
         p.pages[species] = is;

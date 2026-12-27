@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 
 const box = new Map(); globalThis.localStorage = { getItem: k => box.get(k) ?? null, setItem: (k, v) => box.set(k, String(v)) };
 Object.defineProperty(globalThis, 'navigator', { value: { deviceMemory: 8 }, configurable: true }); Object.assign(globalThis, { innerWidth: 844, innerHeight: 390, devicePixelRatio: 3 });
-const { deviceTier, lowerTier, keepStep, lastStep, lostCard } = await import('../../web/sky/device.js');
+const { deviceTier, lowerTier, keepStep, lastStep, lostCard, scoreOf } = await import('../../web/sky/device.js');
 const MIN = 6e4, DAY = 864e5, real = Date.now; let now = 1.8e12; Date.now = () => now; test.after(() => { Date.now = real; });
 const phone = (o = {}) => box.set('sky.device', JSON.stringify({ v: 3, tier: 'medium', sums: 900, at: now, ...o })), open = () => deviceTier(true);
 
@@ -21,4 +21,9 @@ test('a heavy moment every day is no slow phone: each time it comes back the sam
 });
 test('never richer than it was measured, and not when its memory was full', () => {
   phone({ tier: 'low', sums: 300, at: now - DAY }); assert.equal(open(), 'low'); phone({ tier: 'low', at: now - DAY }); lostCard(); assert.equal(open(), 'low'); phone(); now += DAY; assert.equal(open(), 'medium');
+});
+test('the speed report tells what this phone measured, and still nothing about who plays', async () => {
+  const { speedOf } = await import('../../supabase/functions/echo/server.js'); box.clear(); assert.equal(scoreOf(), undefined); assert.deepEqual(JSON.parse(speedOf({ fps: 50, sums: scoreOf() })), { fps: 50 }, 'not measured: left out');
+  phone({ sums: 742 }); lowerTier('medium'); assert.equal(scoreOf(), 742, 'also after a fall'); assert.deepEqual(JSON.parse(speedOf({ fps: 50, tier: 'low', sums: scoreOf(), name: 'Somebody', staff: 12 })), { fps: 50, tier: 'low', sums: 742 });
+  assert.deepEqual(JSON.parse(speedOf({ sums: 'A Name' })), {});
 });

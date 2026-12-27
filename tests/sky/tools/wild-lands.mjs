@@ -22,9 +22,9 @@ export async function load(from = new URL('../../../web/sky/', import.meta.url).
     for (const l of rows) h.skills.push([...l, 1, 16, 19, 23].find(id => hero.unlockAt(id) <= level && !h.skills.includes(id)));
     return hunt.aloneStats(hero.statsOf({ ...h, gear: G })); // as readyHunt gives them to somebody who fights alone
   }
-  function fight(species, kind, { level, above = 0, seed = 1, group = 1, gear = Math.max(0, GEAR(level) - (WHO[kind].poor || 0)), set = WHO[kind].poor ? 'plain' : 'best', most = 10800, leave = 0, echo = group === 1 } = {}) {
+  function fight(species, kind, { level, above = 0, seed = 1, group = 1, gear = Math.max(0, GEAR(level) - (WHO[kind].poor || 0)), set = WHO[kind].poor ? 'plain' : 'best', most = 10800, leave = 0, echo = group === 1, story = false } = {}) {
     const q = WHO[kind], rand = roll(seed * 104729 + 7), r = (a, b) => a + (b - a) * rand(), p = { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, ground: true };
-    const F = rules.createCombat({ player: p, stats: stats(level, gear, set), seed: seed * 7919 + 11, floor: () => 0, enemies: Array.from({ length: group }, (_, i) => ({ ...real(species, level + above, seed + i), id: 'w' + i, x: (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 2.4, y: 0, z: 5 + i, yaw: Math.PI, ...(group > 1 ? { pack: group } : {}) })).concat(echo ? [{ id: 'echo', species, level: level + above, x: 2.08, y: 0, z: 6.72, yaw: Math.PI, capturable: false }] : []) }); // echo: whoever is alone brings one, as in the open world (integration.js second)
+    const F = rules.createCombat({ player: p, stats: stats(level, gear, set), seed: seed * 7919 + 11, floor: () => 0, enemies: Array.from({ length: group }, (_, i) => ({ ...real(species, level + above, seed + i), id: 'w' + i, ...(story && { story }), x: (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 2.4, y: 0, z: 5 + i, yaw: Math.PI, ...(group > 1 ? { pack: group } : {}) })).concat(echo ? [{ id: 'echo', species, level: level + above, x: 2.08, y: 0, z: 6.72, yaw: Math.PI, capturable: false }] : []) }); // echo: whoever is alone brings one, as in the open world (integration.js second)
     const seen = new Map(), out = { hits: {}, lost: 0, blows: 0, most: 0 }; let next = 0, way = null, till = 0, tried = 0, off = null, turnTo = rand() < .5 ? 1 : -1;
     while (!F.result && F.frame < most) {
       const h = F.hero, e = F.target?.hp > 0 ? F.target : F.enemies.find(z => z.hp > 0), dd = far(p, e), look = to(p, e), I = {}; let go = null; const mind = [];
@@ -57,7 +57,7 @@ export async function load(from = new URL('../../../web/sky/', import.meta.url).
       for (const v of F.events) if (v.type === 'hurt') { const k = v.shape?.source?.cue?.id || v.shape?.id || v.shape?.move; out.hits[k] = (out.hits[k] || 0) + 1; out.lost += v.amount; out.blows++; out.most = Math.max(out.most, v.amount / F.hero.max); }
       if (F.frame % 300 === 0) for (const k of seen.keys()) if (k.done || !F.warnings.includes(k) && !F.enemies.some(z => z.cue === k)) seen.delete(k);
     }
-    return { ...out, result: F.result || 'open', seconds: F.frame / 60, left: Math.max(0, F.hero.hp) / F.hero.max, foe: F.enemies.reduce((n, z) => n + Math.max(0, z.hp) / z.max, 0) / group };
+    return { ...out, result: F.result || 'open', seconds: F.frame / 60, left: Math.max(0, F.hero.hp) / F.hero.max, dead: F.enemies.filter(z => z.hp <= 0).length, foe: F.enemies.reduce((n, z) => n + Math.max(0, z.hp) / z.max, 0) / group };
   }
   return { fight, LIVES, real, keen: await at('combat/rt_keen.js').catch(() => null) };
 }

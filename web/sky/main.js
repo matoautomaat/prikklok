@@ -12,7 +12,7 @@ import { createInput } from './input.js';
 import { createUI } from './ui.js';
 import { texts } from './texts.js';
 import { createProfile } from './profile.js';
-import { deviceTier, lowerTier, createPace, frameMode, lastStep, keepStep, lostCard, leanOf } from './device.js';
+import { deviceTier, lowerTier, createPace, frameMode, lastStep, keepStep, lostCard, leanOf, scoreOf } from './device.js';
 import { heading } from './camera.js';
 import { lasting } from './again.js';
 import { within, share, leave } from './fetch.js';
@@ -23,7 +23,7 @@ import { createLights } from './echo/lights.js';
 import { createWatch, brokeOff } from './echo/watch.js';
 import { createFeel, nearby } from './echo/feel.js'; // feel
 import { STARTERS } from './echo/rules/core.js';
-import { BY_ID, FAMILIES } from './echo/rules/species.js';
+import { BY_ID, FAMILIES, isFoe } from './echo/rules/species.js';
 import { canGrow, nameOf } from './echo/rules/grow.js';
 import { skyAt } from './echo/rules/clock.js';
 import { wildsAt } from './echo/rules/wilds.js';
@@ -55,13 +55,13 @@ async function begin({ root, lang = 'en', me = {}, onExit = () => {}, opts = {},
   // same world in mid-compile only starts that work over. Keep manual retry.
   let warming = false;
   const hangs = setInterval(() => { if (!el.isConnected) return close(false); if (state !== 'load' || doc.hidden) { came = Date.now(); return; } const s = (Date.now() - came) / 1000; if (s > 20) ui.slow(); if (s > (warming ? 120 : 45) && !life.why) life.again('slow'); }, 1000); clean.push(() => clearInterval(hangs)); // the way in: nothing new for 20 seconds, then there is a button; retry automatically once if progress stops
-  let lights = null, stand = () => {}, state = 'load'; const nap = ms => new Promise(r => setTimeout(r, ms));
+  let lights = null, stand = () => {}, state = 'load', iced = false; const nap = ms => new Promise(r => setTimeout(r, ms));
 
   const forced = opts.tier || (save.settings.quality !== 'auto' ? save.settings.quality : null), tier = forced || deviceTier(input.touch), key = opts.place || (LANDS.includes(save.at?.place) ? save.at.place : 'isles');
   let place, C; try {
     await new Promise(r => win.requestAnimationFrame(() => r()));
     if (brokeOff()) lostCard(); const plan = (key === 'isles' ? import('./places/isles.js') : openPlace(placeOf(key))).then(async m => { place = m; const c = open(sameGround(m.makeCourse({ level: 2 }))); c.bare = [...(c.bare || []), ...(await import('./echo/habitat/ground.js')).bareOf(key)]; c.key ||= key; /* map */ C = c; if (m.PACK && m.PACK !== 'isles') import('./look.js').then(l => l.loadPack(m.PACK)).catch(() => {}); /* the models of the land alongside the rest: w.load joins the same promise and handles a failure */ return { C, PIECES: m.PIECES }; }), world = createWorld(canvas, { tier, plan, preloadIsles: key !== 'park', strict: !life.why, lean: Math.max(life.lean, leanOf()), onProgress: k => loading(0.08 + k * 0.7) }); await plan; t.add(C.texts);
-    store = createStore({ call, id, C: key === 'isles' || C.homes?.length ? C : null, name: me.name || '' }); [w] = await Promise.all([world, store.open()]); if (closed) { w.dispose(); return gone; }
+    store = createStore({ call, id, C: key === 'isles' || C.homes?.length ? C : null, name: me.name || '' }); const opened = store.open().then(r => { if (key === 'skerry') import('./echo/snow.js').then(m => { if (!closed && m.standsHere(key, store.state.tales?.snow, store.now())) { iced = true; m.ahead(); } }).catch(() => {}); return r; }); [w] = await Promise.all([world, opened]); if (closed) { w.dispose(); return gone; }
     await w.load(place); if (closed) return gone; w.build(C); C.known?.(() => moor(C)); loading(0.9);
   } catch (e) { return broken(e); }
 
@@ -142,7 +142,7 @@ async function begin({ root, lang = 'en', me = {}, onExit = () => {}, opts = {},
     if (parts.duel?.on || parts.combat?.on) return; // the one you just beat is still sitting there: it leaves when the fight is really over
     if (!C.homes?.length || !store.state.started) { wilds = []; return; } const now = store.now(), s = store.state; let l = wildsAt(now, C.homes); l = parts.friends?.stay?.(l, now) ?? l; /* what a friend still fights stays */ for (const q of l) met.set(q.id, q);
     const h = s.hold; if (h && now < h.until && !l.some(q => q.id === h.id) && met.has(h.id)) l.push(met.get(h.id)); // the one that waits for you
-    l = l.filter(q => !s.gone.includes(q.id) && !away.has(q.id)); for (const q of [...parts.tales?.foes ?? [], ...parts.resto?.foes ?? [] /* the demons of the castle (echo/keep/foes.js) */]) if (!s.gone.includes(q.id)) l.push(q); if (met.size > 400) met.clear(); const k = l.map(q => q.id).join(); if (k === wildsKey && parts.wild === G.toldWild && !parts.wild?.late) return; wildsKey = k; G.toldWild = parts.wild;
+    l = l.filter(q => !s.gone.includes(q.id) && !away.has(q.id)); for (const q of [...parts.tales?.foes ?? [], ...parts.resto?.foes ?? [] /* the demons of the castle (echo/keep/foes.js) */]) if (!s.gone.includes(q.id)) l.push(q); if (met.size > 400) met.clear(); l = parts.resto?.shown?.(l) ?? l; /* STORY FORM: how strong they are for you now */ const k = l.map(q => q.id + '.' + q.level).join(); if (k === wildsKey && parts.wild === G.toldWild && !parts.wild?.late) return; wildsKey = k; G.toldWild = parts.wild;
     for (const q of l) { const o = q.place ?? homes.get(q.home); q.x = o.x; q.y = o.y; q.z = o.z; } wilds = l; guard('wild', o => o.set(l));
   }
   let mine = ''; // your creatures, given to the parts that show them; never in the middle of a scene
@@ -247,7 +247,7 @@ async function begin({ root, lang = 'en', me = {}, onExit = () => {}, opts = {},
     if (!s.started) { for (const o of starters) { const d = Math.hypot(o.x - p.x, o.z - p.z); if (d < 2.8 && o.off == null) { const sp = BY_ID[o.species]; put(d, 'start.' + o.species, { at: o, icon: 'friend', label: t('do.choose', { n: nameOf({ species: o.species, stage: 0 }, zh) }), color: FAMILIES[sp.family].color, name: t.of(FAMILIES[sp.family].name), do: () => choose(o) }); } }if (C.live) { const T = guard('travel', o => o.near); if (R) put(R.d ?? 1.2, 'resto.' + R.id, thing(R)); if (T) put(T.d ?? 1.2, 'travel.' + T.id, thing(T)); } }
     else {
       const her = guard('tales', o => o.near); // within reach of a hidden princess the button is for her, not for the animal beside you
-      const n = parts.resto?.inside > 0.5 ? null : guard('wild', o => o.near); if (n?.wild && !n.wild.demon && !away.has(n.wild.id) && settled()) { const q = n.wild, name = nameOf(q, zh), color = FAMILIES[BY_ID[q.species].family].color, sub = t('level', { k: q.level }), still = guard('wild', o => o.list.get(q.id)?.glad), k = parts.combat?.mood?.(guard('wild', o => o.list.get(q.id))) === 'red' ? '' : n.d < 2.6 && G.still > (still ? 0.8 : 2.5) && (still || !shy(q)) && real - (G.pets?.[q.id] ?? -99) > 60 ? 'pet' : ''; if (k && !her) put(n.d - 0.6, 'wild.' + q.id + k, { at: n.B?.root.position, icon: 'hand', label: t('do.pet'), name, sub, color, do: () => pet(q, n.B, 'wild') }); }
+      const n = parts.resto?.inside > 0.5 ? null : guard('wild', o => o.near); if (n?.wild && !n.wild.demon && !away.has(n.wild.id) && settled()) { const q = n.wild, name = nameOf(q, zh), color = FAMILIES[BY_ID[q.species].family].color, sub = t('level', { k: q.level }), still = guard('wild', o => o.list.get(q.id)?.glad), k = isFoe(q.species) || parts.combat?.mood?.(guard('wild', o => o.list.get(q.id))) === 'red' ? '' : n.d < 2.6 && G.still > (still ? 0.8 : 2.5) && (still || !shy(q)) && real - (G.pets?.[q.id] ?? -99) > 60 ? 'pet' : ''; if (k && !her) put(n.d - 0.6, 'wild.' + q.id + k, { at: n.B?.root.position, icon: 'hand', label: t('do.pet'), name, sub, color, do: () => pet(q, n.B, 'wild') }); }
       const cr = guard('craft', o => o.near); if (cr) put(cr.d - 0.4, 'craft.' + cr.id, { icon: cr.icon, label: cr.label, name: cr.name, do: () => { if (cr.d > 0.5) face(cr); cr.use(); } }); // something to make a lantern of, or the bench
       const hb = guard('habitat', o => o.near); if (hb) put(hb.d - 0.8, 'habitat.' + hb.id, { at: hb, icon: hb.icon, label: hb.label, name: hb.name, do: () => { face(hb); hb.use(); } }); // the home of a visitor: help, and it asks to come along
       const sn = guard('snow', o => o.near); if (sn) put(sn.d + (sn.soft ? 2 : -2.6), 'snow.' + sn.id, { at: sn, icon: sn.icon, label: sn.label, name: sn.name, do: () => { face(sn); sn.use(); } }); // the girl in the cage, her snowman, the palace of ice
@@ -273,7 +273,7 @@ async function begin({ root, lang = 'en', me = {}, onExit = () => {}, opts = {},
   // ------------------------------------------------------------ one small wish, and a light that shows the way
   const way = createWay(C), aim = { x: 0, y: 0, z: 0, far: 0 }; let wish = null, goal = null;
   let bands = null, chip = null; import('./echo/bands_show.js').then(m => { if (!closed) { chip = m.chip; bands = m.createBands(C, key); } }, () => {}); // the levels of the areas, after the first picture
-  const myLevel = () => store.state.hero?.level || 1, sayBand = q => ui.place(q.name ? t.of(q.name) : t('area.' + q.key), chip(q.band, myLevel())), // name and levels of the SAME area
+  const myLevel = () => store.state.hero?.level || 1, sayBand = q => ui.place(q.name ? t.of(q.name) : t('area.' + q.key), chip(parts.resto?.band?.(q) ?? q.band, myLevel())), // name and levels of the SAME area
      areaName = a => t('area.' + a.key), told = k => save.told(k);
   function dream(dt) {
     if ((G.wishT = (G.wishT ?? 1.5) - dt) > 0) return; G.wishT = 0.7; const s = store.state; if (goal && G.area?.key === goal) goal = null;
@@ -349,7 +349,7 @@ async function begin({ root, lang = 'en', me = {}, onExit = () => {}, opts = {},
   // The guard of the picture (echo/watch.js): gone, black or standing still, then the game is built again, lighter. What it saw goes to the server in a few words, without a name
   const trouble = o => { try { Promise.resolve(call?.('trouble', o)).catch(() => {}); } catch { /* it was only to tell */ } }, eye = createWatch({ gl: w.renderer.getContext(), seen: () => !doc.hidden && !G.rest && state !== 'load' && !G.lost && !closed, why: k => { if (closed || G.lost) return; lostCard(); stand(true); trouble({ why: k, ph: parts.duel?.on ? parts.duel.phase : state, lean: w.look.lean || 0, tier: w.tier, px: w.renderer.domElement.width, sec: Math.round(real) }); if (life.tired) { win.cancelAnimationFrame(raf); go('wrong'); } else life.again('lost'); } });
   // How smooth it really is on this phone, every minute, in numbers and without a name (server.js speedOf): only so can we repair what a computer does not show
-  let laps = 0; const lapse = setInterval(() => { if (doc.hidden || closed || state === 'load' || laps > 30) return; const o = meter.lap(); if (o) { laps++; const i = w.renderer.info; try { Promise.resolve(call?.('speed', { ...o, land: key, ph: parts.combat?.on ? 'fight' : state, calls: i.render.calls, tri: i.render.triangles, geo: i.memory.geometries, tex: i.memory.textures, prog: i.programs?.length || 0, lean: w.look.lean || 0 })).catch(() => {}); } catch { /* it was only to tell */ } } }, 60000); clean.push(() => clearInterval(lapse));
+  let laps = 0; const lapse = setInterval(() => { if (doc.hidden || closed || state === 'load' || laps > 30) return; const o = meter.lap(); if (o) { laps++; const i = w.renderer.info; try { Promise.resolve(call?.('speed', { ...o, land: key, ph: parts.combat?.on ? 'fight' : state, calls: i.render.calls, tri: i.render.triangles, geo: i.memory.geometries, tex: i.memory.textures, prog: i.programs?.length || 0, lean: w.look.lean || 0, sums: scoreOf() })).catch(() => {}); } catch { /* it was only to tell */ } } }, 60000); clean.push(() => clearInterval(lapse));
   eye.note({ land: key, tier: w.tier, lean: w.look.lean || 0, px: w.renderer.domElement.width }); if (eye.before) { trouble({ why: 'died', ...eye.before }); } const eyes = setInterval(() => eye.tick(), 1500); clean.push(() => { clearInterval(eyes); eye.close(); });
   const sign = () => { G.sign = real; }; listen(el, 'pointerdown', sign, { capture: true, passive: true }); listen(el, 'pointermove', sign, { capture: true, passive: true }); listen(win, 'keydown', sign, true);
   function one(ms) {
@@ -397,6 +397,7 @@ async function begin({ root, lang = 'en', me = {}, onExit = () => {}, opts = {},
     if (C.live || opts.from || opts.back) await ferry;
     if (closed) return gone;
     if (opts.from && !parts.travel) throw new Error('sky: missing arrival jetty');
+    if (iced) { const end = performance.now() + 3000; await Promise.race([need_('snow', './echo/snow.js', 'createSnow', { land: key, busy: () => !!scene || !!parts.duel?.on || !!parts.combat?.on }).then(o => o?.first(end)), nap(3000)]); if (closed) return gone; w.update(W, 0, 0.016, at); } // your palace of ice stands here: no bare coast, at most 3 s longer
     loading(0.98); warming = true; await w.warm(k => { came = Date.now(); drawn = k; bar(); });
   } catch (e) { return broken(e); } finally { warming = false; }
   if (closed) return gone; ui.loading(1); leave(); last = win.performance.now(); meter.loaded((Date.now() - began) / 1000); state = 'play'; G.playAt = performance.now(); raf = win.requestAnimationFrame(frame); awake(); audio.music?.('race'); await nap(60); if (closed) return gone; go('play'); const here = C.areaAt?.(at.x, at.z); if (opts.from && parts.travel) guard('travel', o => o.land()); else if (here) ui.place(areaName(here)); // you play at once: where you are is only a name at the top
