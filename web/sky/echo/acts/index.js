@@ -141,7 +141,7 @@ export async function createActs(env) {
     o.B.k = min(1, o.B.k + 0.06); V.anim = null; V.bend = o.bend; V.look = undefined; if (h.kind) V.face = o.B.face; hook(f.c);
   }
   const api = {
-    begun: null, onServed: null, wants: null, get dish() { return dish; },
+    begun: null, onServed: null, wants: null, get dish() { return dish; }, set dish(v) { dish = v; },
     group, update, pose, carry, mate, get near() { return act ? (act.out ? null : QUIT) : near; }, get busy() { return act ? word(act.kind, act.i, act.S) : ''; }, get word() { return said || (has ? 'carry.' + has : ''); }, get view() { return act ? { dist: 1.2 } : null; }, get state() { return act; }, get has() { return has; }, set has(v) { has = v; has_ = 0; }, shelf, gifts, mates, heaps: [still, live, stillW, liveW], start,
     hands(r) { const j = !!r.jump; if (act?.cook) { if (j !== H.held) { if (j && act.pad?.over) retry(); else act.G?.key('press', j); H.held = j; } const w2 = abs(r.x) > 0.6 ? (r.x > 0 ? 'right' : 'left') : abs(r.z) > 0.6 ? (r.z > 0 ? 'down' : 'up') : ''; if (w2 !== H.way) { H.way = w2; if (w2) act.G?.key(w2, true); } return; } if (j && !H.held && act && !act.out) { tap(act.S); act.idle = 0; } H.held = j; }, stop() { if (act) done(); },
     dispose() { if (dead) return; if (act) done(); dead = true; if (env.X?.bend === C.bend) env.X.bend = null; if (follow_) held.follow = follow_; if (bent) { w.camera.fov = bent; w.camera.updateProjectionMatrix(); } for (const g of gifts.values()) if (g.ok && THINGS[g.name] === 'drink') crowd()?.back?.(g.P); for (const h of [still, live, stillW, liveW]) h.dispose(); dot.geometry.dispose(); dot.material.dispose(); light.dispose(); S_.dispose(); group.removeFromParent(); mates.clear(); gifts.clear(); },
