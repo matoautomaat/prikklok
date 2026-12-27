@@ -69,6 +69,7 @@ test('what is hidden is there once, a spring fills again after 20 hours, and old
 });
 
 test('what is done gives its meal once; the first one is for the friend you began with', async () => {
+  for (const f of [p => p.treasures.push(F.TREASURES[0].id), p => { p.temples['grove.easy'] = { n: 1, at: 1 }; }, p => { p.tales.frog = 1; }]) { const h = await begin('vonkel'); assert.equal((await h.run('rest')).meal, undefined); await edit(h, f); assert.deepEqual((await h.run('rest')).meal, [{ id: 'first', dishes: { ember: 3 }, feasts: { ember: 1 } }], 'whichever comes first'); assert.equal((await h.run('rest')).meal, undefined); }
   const g = await begin('porsela'); await edit(g, p => { p.temples['meadow.easy'] = { n: 1, at: 1 }; p.tales.sea = 2; });
   const a = await g.run('rest'); assert.deepEqual(a.meal, [{ id: 'first', dishes: { tide: 3 }, feasts: { tide: 1 } }]);
   assert.equal((await g.run('rest')).meal, undefined); await edit(g, p => { p.tales.sea = 3; });
@@ -84,8 +85,8 @@ test('one more feast of a family: once in 20 hours, whichever way', () => {
 test('a save of before: levels, snacks and grown animals stay, star pieces and what is done become feasts, once', async () => {
   const g = await begin('bambas');
   await edit(g, (p, l) => { delete p.bag.dishes; delete p.bag.feasts; delete p.meals; delete p.feastAt; p.bag.dumplings = 120; p.bag.shards = { ...p.bag.shards, ember: 40, tide: 17 }; p.temples['meadow.hard'] = { n: 2, at: 1 }; p.tales.apple = 4; l[0].level = 14; l[0].stage = 1; });
-  const a = await g.run('hello'); assert.deepEqual([a.bag.feasts.ember, a.bag.feasts.tide, a.bag.feasts.storm, a.bag.feasts.bloom], [2, 0, 1, 1]);
-  assert.deepEqual([a.bag.dumplings, a.bag.shards.ember, a.creatures[0].level, a.creatures[0].stage], [120, 40, 14, 1]); assert.deepEqual(a.present.feasts, { ember: 2, storm: 1, bloom: 1 }); assert.deepEqual([a.present.dishes, a.bag.dishes.tide], [{ tide: 2 }, 2], 'seventeen pieces are not lost: two dishes');
+  const a = await g.run('hello'); assert.deepEqual([a.bag.feasts.ember, a.bag.feasts.tide, a.bag.feasts.storm, a.bag.feasts.bloom], [2, 0, 1, 2]);
+  assert.deepEqual([a.bag.dumplings, a.bag.shards.ember, a.creatures[0].level, a.creatures[0].stage], [120, 40, 14, 1]); assert.deepEqual(a.present.feasts, { ember: 2, storm: 1, bloom: 2 }, 'the story, and the first one for the friend you began with'); assert.deepEqual([a.present.dishes, a.bag.dishes.tide], [{ tide: 2 }, 2], 'seventeen pieces are not lost: two dishes');
   const b = await g.run('hello'); assert.equal(b.present, undefined); assert.deepEqual(b.bag, a.bag); assert.equal((await g.run('rest')).meal, undefined);
 });
 

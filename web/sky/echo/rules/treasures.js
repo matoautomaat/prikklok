@@ -111,9 +111,10 @@ export const FEAST = {
   storm: ['Cloud bun feast', '云包盛宴'], tide: ['Pearl river feast', '珍珠河宴'], dusk: ['Lantern night feast', '灯夜盛宴'],
 };
 const M = (id, feast, hint, by, more = {}) => ({ id, feast, hint, by, ...more });
+// any: whichever comes first, a temple, a big chest or a step of a story: so everybody has the first feast early, wherever you begin.
 // by: { temple } | { tale, steps } | { find } (a discovery). feast: a family, 'first' (that of the friend you began with) or null. `hint` is what the book says.
 export const MEALS = [
-  M('first', 'first', ['Help Shepherd Timo in the meadow.', '去草地帮帮牧人小田。'], { temple: 'meadow.easy' }, { land: 'isles', dishes: 3 }),
+  M('first', 'first', ['Help Shepherd Timo in the meadow, or open a big chest.', '去草地帮帮牧人小田，或者打开一个大宝箱。'], { temple: 'meadow.easy', any: true }, { land: 'isles', dishes: 3 }),
   M('wmeadow', 'storm', ['Help Tea picker Hanna in the meadow.', '去草地帮帮采茶人阿禾。'], { temple: 'meadow.hard' }, { land: 'isles' }),
   M('wfalls', 'tide', ['Help Bridge builder Shan at the waterfalls.', '去瀑布帮帮造桥人阿山。'], { temple: 'falls.hard' }, { land: 'isles' }),
   M('wember', 'ember', ['Help Bell maker Ilse in the fire hills.', '去火山丘帮帮铸钟人阿伊丝。'], { temple: 'ember.hard' }, { land: 'isles' }),
@@ -152,7 +153,8 @@ export const emptyFood = () => ({ dishes: none(), feasts: none() });
 export const dishXp = (family, of) => (family === of ? DISH_XP : DISH_OTHER);
 // what you give without choosing, from the button beside it: its favourite when you have it, else snacks to the next level, five at most
 export const foodFor = (family, bag, left) => (bag?.dishes?.[family] > 0 ? { dish: family } : bag?.dumplings > 0 && left > 0 ? { n: Math.min(bag.dumplings, 5, Math.max(1, Math.ceil(left / SNACK_XP))) } : null);
-export const doneMeal = (m, p) => (m.by.temple ? !!p.temples?.[m.by.temple] : m.by.tale ? (p.tales?.[m.by.tale] | 0) >= m.by.steps : (p.discovered ?? []).includes(m.by.find));
+const began = p => (p.treasures ?? []).length > 0 || Object.values(p.temples ?? {}).some(Boolean) || Object.values(p.tales ?? {}).some(n => n > 0);
+export const doneMeal = (m, p) => (m.by.any && began(p) ? true : m.by.temple ? !!p.temples?.[m.by.temple] : m.by.tale ? (p.tales?.[m.by.tale] | 0) >= m.by.steps : (p.discovered ?? []).includes(m.by.find));
 export const firstFamily = (list, BY_ID) => BY_ID[(list.find(c => c.from === 'camp') ?? list[0])?.species]?.family ?? 'bloom';
 // What this player still has to get for what is done -> [{ id, snacks, dishes: { family: n }, feasts: { family: n } }]; and it is written down as given.
 export function dueMeals(p, first, old = false) { // old: from before the food had to be found. Its snacks were given already then, the feasts were not

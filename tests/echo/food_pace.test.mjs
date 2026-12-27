@@ -14,10 +14,11 @@ const LAND = { isles: [1, 4], fair: [2, 4], castle: [12, 5], haunt: [12, 5], bel
 const add = (n, min, lv, kind, snacks, learn = 0) => { for (let i = 0; i < n; i++) src.push({ min, lv, kind, snacks, learn }); };
 for (const [land, chests] of Object.entries({ isles: 11, castle: 4, peak: 4, bellwater: 3 })) add(chests, LAND[land][1] - 1, LAND[land][0], 'explore', 4);
 add(7, 3.5, 2, 'quest', 2, 40); add(1, 6, 7, 'quest', 2, 60); add(18, 3.5, 4, 'fight', 2, 40); add(4, 5, 12, 'fight', 2, 30); add(11, 14, 34, 'fight', 5); add(3, 8, 5, 'explore', 0);
+for (const c of F.TREASURES) src.push({ any: true, min: 4, lv: (LAND[c.id.match(/^t_([a-z]+)/)[1]] ?? LAND.isles)[0], kind: 'explore', snacks: 0 }); // what is in a big chest is for you, not for them
 for (const d of F.DISHES) src.push({ id: d.id, min: LAND[d.land][1], lv: LAND[d.land][0], kind: 'explore', snacks: 0, dishes: { [d.family]: 1 } });
 for (const d of F.FEASTS_AT) src.push({ min: 10, lv: 3, kind: 'explore', snacks: 0, feast: d.family });
 const HARD = { 'meadow.easy': [1, 4], 'meadow.hard': [3, 5], 'falls.hard': [6, 6], 'ember.hard': [7, 6], 'crags.hard': [8, 6], 'moon.hard': [10, 6] };
-for (const m of F.MEALS) { const [lv, min] = m.by.temple ? HARD[m.by.temple] : [Math.max(LAND[m.land][0], 3), m.by.tale ? 15 : 9]; src.push({ id: m.id, min, lv, kind: 'quest', snacks: (m.snacks | 0) + (m.by.temple ? 2 : 0), learn: m.by.temple ? 60 : 0, feast: m.feast, dishes: m.dishes ? { [m.family ?? 'first']: m.dishes } : null }); }
+for (const m of F.MEALS) { const [lv, min] = m.by.temple ? HARD[m.by.temple] : [Math.max(LAND[m.land][0], 3), m.by.tale ? 15 : 9]; src.push({ id: m.id, any: !!(m.by.temple || m.by.tale), min, lv, kind: 'quest', snacks: (m.snacks | 0) + (m.by.temple ? 2 : 0), learn: m.by.temple ? 60 : 0, feast: m.feast, dishes: m.dishes ? { [m.family ?? 'first']: m.dishes } : null }); }
 // day: minutes of play a day (the springs count real hours); guide: how much more often you go where the book points
 export const PLAYERS = {
   explorer: { explore: 1, quest: 0.8, fight: 0.4, loss: 1.35, fights: 12, guide: 4, day: 90 }, fighter: { explore: 0.35, quest: 0.5, fight: 1, loss: 1.35, fights: 30, guide: 3, day: 90 },
@@ -35,7 +36,7 @@ function play(p, seed) {
     const full = F.SPRINGS.filter(id => day - (spring[id] ?? -99) >= 20), wait = own.find(o => !o.done && o.need <= 0 && !(bag.f[BY_ID[o.id].family] > 0)), w = ok.map(q => p[q.kind] / (1 + q.lv / 8) * (q.feast === fam || q.feast === 'first' || q.dishes?.[fam] ? p.guide : 1));
     if (wait && !left.some(q => q.feast === BY_ID[wait.id].family) && day - (again[BY_ID[wait.id].family] ?? -99) >= 20) { const f = BY_ID[wait.id].family; again[f] = day; bag.f[f] = (bag.f[f] | 0) + 1; t += 8 * p.loss; } // the temple once more
     else if (full.length && (!ok.length || r() < 0.12)) { const id = full[Math.floor(r() * full.length)]; spring[id] = day; const i = left.findIndex(q => q.id === id); if (i >= 0) left.splice(i, 1); put({ snacks: 0, dishes: { [F.familyAt(id)]: 1 } }); t += 5 * p.loss; }
-    else if (!ok.length) t += 10; else { let a = r() * w.reduce((x, y) => x + y, 0), i = 0; while ((a -= w[i]) > 0 && i < w.length - 1) i++; const q = ok[i], dt = q.min * p.loss; left.splice(left.indexOf(q), 1); if (F.SPRINGS.includes(q.id)) spring[q.id] = day; t += dt; put(q); now.need -= ((q.learn | 0) + dt / 60 * p.fights * (8 + 2 * Math.min(lv, 12)) * 0.8) * LEARN; }
+    else if (!ok.length) t += 10; else { let a = r() * w.reduce((x, y) => x + y, 0), i = 0; while ((a -= w[i]) > 0 && i < w.length - 1) i++; const q = ok[i], dt = q.min * p.loss; left.splice(left.indexOf(q), 1); if (F.SPRINGS.includes(q.id)) spring[q.id] = day; t += dt; put(q); const n = q.any ? left.findIndex(o => o.id === 'first') : -1; if (n >= 0) { put({ ...left[n], snacks: 0 }); left[n] = { ...left[n], id: '', feast: null, dishes: null }; } /* whichever comes first brings the first feast */ now.need -= ((q.learn | 0) + dt / 60 * p.fights * (8 + 2 * Math.min(lv, 12)) * 0.8) * LEARN; }
     if (own.length < come.length && t > own.length * 22 * p.loss) { own.push({ id: come[own.length], need: needOf(come[own.length]) }); t += 8 * p.loss; }
     if (p.random) { // whoever happens to stand there gets whatever is on top; also who is long done
       for (const f in bag.d) while (bag.d[f] > 0) { const o = own[Math.floor(r() * own.length)]; bag.d[f]--; o.need -= F.dishXp(f, BY_ID[o.id].family); } while (bag.s > 0) { own[Math.floor(r() * own.length)].need -= 26; bag.s--; }
@@ -54,5 +55,5 @@ if (process.argv.includes('--table')) { for (const [k, q] of Object.entries(tabl
 test('nobody gets stuck and nobody is done in an evening: five ways to play, counted', () => {
   const T = table(80), say = JSON.stringify(T);
   for (const k in T) { assert.equal(T[k].least, SPECIES.filter(s => s.grows).length, `${k} can evolve everybody: ${say}`); assert.ok(T[k].first > 0.5 && T[k].all > 12, `${k}: it stays something to look forward to ${say}`); }
-  assert.ok(T.explorer.first <= 2 && T.casual.first <= 2, `the first one within two hours ${say}`);
+  for (const k in T) { assert.ok(T[k].first <= 1.5, `${k}: the first one well within two hours ${say}`); assert.ok(T[k].slow <= (k === 'clumsy' ? 3 : 2.2), `${k}: also for nearly everybody ${say}`); }
 });
