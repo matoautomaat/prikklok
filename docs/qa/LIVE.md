@@ -40,10 +40,14 @@ thousands of random runs and jumps; what only the robot saw is marked. No real p
 | 33 | Giants' Mountain, the yard of Ashyoke | Between the basalt columns at its south-east edge are gaps you slip through while you dodge, and he does not fit. Four metres from you he presses against the stones and does nothing; after nine seconds "You got away" and the whole fight is lost, without a warning. Twice in twelve fights of my program | stand at (-55.7, -22.9), he comes to (-58.7, -20.7); the same for the ground from (-60, -26) to (-52.4, -20) | clear. Touch | repaired for release 60a (not live yet): no giant ends a fight any more because it cannot reach you; after 2.5 s it goes back to the middle and comes again. Only 24 m away counts as gone. The new yard of the long road has no such gaps |
 
 ## Release 60a, played before it goes live (27-12-2026)
-A trial join, by touch in Chromium, tier low, synthetic players; place and story were set by the test. Not tried: a real phone, the real service.
+By touch in Chromium, tier low, synthetic players; place and story were set by the test. First on a trial join, then again on the final one (60 with the ball games). Not tried: a real phone, the real service.
 - Walking out with the princess past all five guards at level 5 with nine wins: upright, lying, and upright with a friend of level 22. Nobody attacks and she stays 1 to 3 m from you. Once her eight minutes are over and she is home, they attack again.
 - Haunted house, upright, level 24: a fight with two in the vault, and one in the music room with a friend beside you. The camera stays inside, the full film plays whole, three charges become none, the service accepts the win.
+- On the final join once more: past the guards upright with a friend and lying alone; the vault, where the fight goes on into the jar cellar and is won; the Old Nian of level 34 against level 20: the full film takes 3,199 of his 10,691 points, he lives and the fight goes on.
 - Found: a great spell pressed with three saved took three uses and hit like one. In 60a it hits three times as hard, still never more than one act of a giant. Chances to win over 160 fights: the Old Nian at equal level, good player 76 to 86%, normal 34 to 40%; the bull giant at 22, 96 to 93% and 75 to 68%.
+
+## The new road to the bull giant, walked by somebody who does not know the way (branch claude/castle-course, b73bc0a1, not live)
+By touch, lying, tier low, with the animal along: from the Horned Gate to the yard in about 4 to 5 minutes of play, three falls, all before the first rock, back close by each time. Nothing stuck, no hidden wall. Told to its maker: the yellow mark points through walls while the light shows the way, the hall of three rocks says nothing when you push the wrong way, and the view turns to your animal when you stand still to time a jump. Not tried: upright, two players, a real phone.
 
 ## Numbers behind 1 and 2
 - Falling again after coming back, places the robot stood on, before and after the repair: isles 6 of 7,779 to 1, haunt 3 of 3,944 to 0, fair 4 of 3,899 to 0, Bellwater 1 of 3,840 to 0, Skerry 1 of 4,635 to 0. Park: 0 of 17,117 either way.
