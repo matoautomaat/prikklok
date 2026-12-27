@@ -47,7 +47,7 @@ export function createUI(root, t) {
   function say(text, { icon: ic = '', ms = 3200 } = {}) { sayEl.firstChild.innerHTML = ic ? icon(ic) : ''; sayEl.lastChild.textContent = text || ''; sayEl.classList.toggle('is-on', !!text); if (text) soon('say', ms, () => sayEl.classList.remove('is-on')); }
   function place(text, more = '') { placeEl.firstChild.textContent = text; placeEl.lastChild.innerHTML = more; /* its level band, our own words (echo/bands_show.js) */ placeEl.classList.add('is-on'); soon('place', 3400, () => placeEl.classList.remove('is-on')); }
   // the button that is only there when there is something to do. key: what it does (so it changes only when that changes)
-  const tag = actEl.firstChild, doEl = actEl.lastElementChild; let actKey = null;
+  const tag = actEl.firstChild, doEl = actEl.lastElementChild; let actKey = null; actEl.addEventListener('pointerdown', () => on.press?.(true)); for (const k of ['pointerup', 'pointercancel']) win.addEventListener(k, () => setTimeout(() => on.press?.(false), 60)); // the click comes just after
   function act(key, o = null) {
     if (key === actKey) { const b = key && doEl.querySelector('b'); if (b && b.textContent !== o.label) b.textContent = o.label; return; } /* the same button with other words, as at the DJ */ actKey = key; actEl.classList.toggle('is-on', !!key); root.classList.toggle('has-act', !!key); if (!key) return;
     doEl.querySelector('.ic').innerHTML = icon(o.icon || 'hand'); doEl.querySelector('b').textContent = o.label; doEl.classList.toggle('is-dim', !!o.dim); flash(doEl, 'is-in');
@@ -68,9 +68,9 @@ export function createUI(root, t) {
   // ------------------------------------------------------------ help: next to a button
   const hint = mk('sky-hint', '<div class="sky-hint-in"></div>'), hintIn = hint.firstChild; let hintNow = null, hintTouch = null;
   const PLACE = { move: 'stick', look: 'look', rope: 'jump', jump: 'jump', jump2: 'jump', glide: 'jump', wall: 'jump', long: 'jump', slide: 'act', dive: 'act', smash: 'act', sprint: 'act' };
-  function showHint(k, touch, where) { // where(name): the button itself
+  function showHint(k, touch, where, sign) { // where(name): the button itself
     if (hintNow === k && hintTouch === touch) return; hintTouch = touch; if (hintNow) where(PLACE[hintNow])?.classList.remove('is-hint', 'is-hold'); hintNow = k; hint.classList.toggle('is-on', !!k); if (!k) return;
-    const p = PLACE[k], ic = { move: 'paw', look: 'hand', glide: 'glide', wall: 'wall', rope: 'rope', jump: 'jump', jump2: 'jump2', long: 'jump', slide: 'slide', smash: 'slide', dive: 'dive', sprint: 'sprint' }[k], key = t('key.' + (p === 'stick' ? 'move' : p));
+    const p = PLACE[k], ic = { move: 'paw', look: 'hand', glide: sign || 'glide', wall: 'wall', rope: 'rope', jump: 'jump', jump2: 'jump2', long: 'jump', slide: 'slide', smash: 'slide', dive: 'dive', sprint: 'sprint' }[k], key = t('key.' + (p === 'stick' ? 'move' : p));
     hint.dataset.at = touch ? p : 'keys'; hint.dataset.k = k; hintIn.innerHTML = touch ? (p === 'stick' || p === 'look' ? `<span class="sky-swipe">${icon('hand')}</span>` : '') + `<b>${esc(t('hint.' + k))}</b>` : `<kbd>${esc(key)}</kbd>${icon(ic)}<b>${esc(t('hint.' + k))}</b>`;
     const e = touch && where(p); if (e) { e.classList.add('is-hint'); if (k === 'glide') e.classList.add('is-hold'); }
   }

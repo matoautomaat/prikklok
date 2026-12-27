@@ -487,6 +487,9 @@ const S = {
   'hint.wall': ['Kick off', '蹬墙跳'],
   'hint.rope': ['Let go', '松手'],
   'hint.long': ['Jump out of the slide', '滑铲时起跳'],
+  // the jump button in the air, for who has it read aloud
+  'do.glide': ['Glide with your parasol', '撑伞滑翔'],
+  'do.wings': ['Glide on your wings', '展翅滑翔'],
 
   // the same on a keyboard
   'key.move': ['arrow keys', '方向键'],

@@ -100,7 +100,7 @@ test('two pages of one player: the second page hears it when the first sent her 
   const r = await run({ spent: 5 }, now += 5e3); assert.equal(r.walk, null); assert.ok(r.tales && !r.tales.guest, 'its next report brings the news'); assert.equal((await run({ walk: 'carpet' }, now += 1e3)).walk, 'carpet', 'and you may ask her again at once');
 });
 test('within reach of a princess the button is for her, not for an animal beside you; out of her reach you can pet it', async () => {
-  const { readFileSync } = await import('node:fs'), main = readFileSync(new URL('../../web/sky/main.js', import.meta.url), 'utf8'), from = main.indexOf("const her = guard('tales', o => o.near)"); assert.ok(from > 0);
+  const { readFileSync } = await import('node:fs'), main = readFileSync(new URL('../../web/sky/main.js', import.meta.url), 'utf8'), from = main.indexOf("const her = near_('tales')"); assert.ok(from > 0);
   // the lines of the button itself, with a pretended game round them
   const wild = /if \(([^()]*)\) put\(n\.d - 0\.6, 'wild\.'/.exec(main), home = /if \(([^()]*)\) \{ const c = s\.creatures\.find/.exec(main); assert.ok(wild && home && main.indexOf(wild[0]) > from && main.indexOf(home[0]) > from);
   const may = (c, o) => !!new Function(...Object.keys(o), 'return ' + c)(...Object.values(o)), beast = { creature: {} };
