@@ -6,11 +6,11 @@
 // drawn (and asked) again. What comes back into the picture is always drawn at once. The answer comes a picture or two later, never do we wait for it.
 // In the same place: what is only a speck is left out, and what is far gets its simpler form (lighter.js). Nobody who owns such a thing has to know.
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
-import { simplify, pick, fit, createSlicer, wide, squares, FINE } from './lighter.js'; import { request } from './thin.js';
+import { simplify, pick, fit, keep, createSlicer, wide, squares, FINE } from './lighter.js'; import { request } from './thin.js';
 
 export const RULE = { near: 9, ask: 8, hide: 20, step: .6, far: .045, turn: .99996, sure: 2, speck: 5 }; // near: metres in which nothing is left out; ask: pictures between two questions; hide: most pictures left out in a row; step: metres you may move meanwhile, far: and for every metre it is away that much more; turn: cosine of what you may turn (half a degree) for what lies on the edge of the picture; sure: no's in a row before we believe it; speck: points on the screen
 const HOUSE = /^(garden|house):/; const TURTLE = /^lt_/; // the turtles under the lands: they hardly move, so how far off they are is known well enough
-const NONE = 1 << 30; // the layer in which look.js tries new things out
+const THROUGH = 2.4; const NONE = 1 << 30; // the layer in which look.js tries new things out
 const SOFT = new Set(['alive:flat', 'dragons:soft', 'home light', 'wonders:shine', 'village spots', 'finds light', 'rainbow', 'giant:veils', 'mist_up', 'glass']); // light and shade that lie still: these may be asked as well
 
 // may it be asked: one plain, solid thing of the scenery. Not who moves by bones (but the turtles under the lands), not smoke and sparks (they may flash up at any moment), not the big batches and the meadow (they know themselves what is in view, and what is in them changes as you turn)
@@ -42,16 +42,18 @@ export function createUnseen(renderer, { on = () => true, dots = () => 1.2, ask 
   const went = (o, s) => { const e = o.matrixWorld.elements; return Math.abs(e[12] - s.own.x) + Math.abs(e[13] - s.own.y) + Math.abs(e[14] - s.own.z) > .5; };
   // not wholly in the picture: then turning a little may bring it in. Of what stands in many places we do not know
   function rim(o, s) { if (!o.frustumCulled || o.isInstancedMesh || o.isSkinnedMesh || !(s.r > 0)) return true; const b = o.geometry.boundingSphere; if (!b) return true; V.copy(b.center).applyMatrix4(o.matrixWorld); for (let i = 0; i < 4; i++) if (F.planes[i].distanceToPoint(V) < s.r * 1.05) return true; return false; }
-  const B = new THREE.Vector3(); function alive(o, g, m, mine) { // how coarse somebody may be, in metres of the model. Finer than a thing: you look at faces
+  const B = new THREE.Vector3(), R = new THREE.Box3(); function alive(o, g, m, mine) { // how coarse somebody may be, in metres of the model. Finer than a thing: you look at faces
     if (!ask() && !g.userData.lite || Object.hasOwn(o, 'onBeforeRender') || !g.attributes.position?.array?.length) return 0; if (!g.boundingSphere) g.computeBoundingSphere(); const k = o.matrixWorld.getMaxScaleOnAxis() || 1; if (!mine) return .03 / k; B.copy(g.boundingSphere.center).applyMatrix4(o.matrixWorld); const d = B.distanceTo(eye) - 1;
     if (!g.userData.lite && ask() && todo.length < 40 && !m.isShaderMaterial && fit(g) && !todo.includes(g)) { sizes.set(g, k); todo.push(g); if (m.map) painted.add(g); if (m.alphaTest) bare.add(g); } return d > 2.5 ? d / zoom * size * .45 / k : 0; }
+  const outside = (o, g) => { if (!g.boundingBox) g.computeBoundingBox(); return R.copy(g.boundingBox).applyMatrix4(o.matrixWorld).distanceToPoint(eye) > 1.5; }; // a room you are not in: you see it through a window or a door
   let seer = null; const sliced = (g, o, m) => S && g.userData.lite?.cuts && (g.userData.sections || g.drawRange.start === 0 && g.drawRange.count === g.userData.lite.full) && o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh && !o.isBatchedMesh && o.frustumCulled && !m.wireframe && !g.isInstancedBufferGeometry;
   function put(self, c, scene, g, m, o, group, s, room) { // in the simplest form that looks the same from here
-    if (sliced(g, o, m)) { if (seer !== c || c !== cam) S.view(seer = c); return S.draw(o, g, s ? size / zoom * (g.attributes.aL || HOUSE.test(o.name) ? 1.7 : 1) /* the restaurant: small things close together, most of it behind a window or a hedge. Within six metres all of it stays whole (lighter.js: NEAR) */ : 0, s ? 0 : room, () => draw.call(self, c, scene, g, m, o, group)); } // of something wide only what is in view, and each part as fine as it is near
+    if (sliced(g, o, m)) { if (seer !== c || c !== cam) S.view(seer = c); return S.draw(o, g, s ? size / zoom * (g.attributes.aL ? outside(o, g) ? THROUGH : 1.7 : HOUSE.test(o.name) ? 1.7 : 1) /* the restaurant: small things close together, most of it behind a window or a hedge. Within six metres all of it stays whole (lighter.js: NEAR) */ : 0, s ? 0 : room, () => draw.call(self, c, scene, g, m, o, group)); } // of something wide only what is in view, and each part as fine as it is near
     const f = g.userData.lite && room > 0 ? pick(g, room) : null; if (!f) return draw.call(self, c, scene, g, m, o, group);
     const r = g.drawRange, a = r.start, b = r.count; r.start = f.start; r.count = f.count; try { draw.call(self, c, scene, g, m, o, group); } finally { r.start = a; r.count = b; }
   }
   renderer.renderBufferDirect = function (c, scene, g, m, o, group) {
+    if (!group) keep(g);
     if (live && g.drawRange.count === 0 && !group) { if (blank.has(o)) return; blank.add(o); } // nothing in it now (rain on a dry day): once, so its paint is ready, and then not until there is something
     if (!live || group || c.layers.mask & NONE) return draw.call(this, c, scene, g, m, o, group);
     if (o.isSkinnedMesh && !TURTLE.test(o.name)) return put(this, c, scene, g, m, o, group, null, alive(o, g, m, c === cam)); // who moves by bones, a person: always drawn, and in a form as fine as it is near

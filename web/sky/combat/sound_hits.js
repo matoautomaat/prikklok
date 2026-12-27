@@ -63,7 +63,7 @@ export function hits(audio) {
     if (away.feed('hit', queue, out, { key: q => q[0], how: q => q[2], has: k => store.has(k), put: (q, d) => home0 && buffer(q[0], () => d) })) return;
     const t = performance.now(); do { const [k, f] = queue.shift(); buffer(k, f); } while (queue.length && performance.now() - t < 3); // never more than one over three thousandths of a second
   }
-  let part = 1; // ABOVE: the blows of your own great spell fall softer, or they would lie over its sound (sound_above.js)
+  let part = 1, struck = -9; // ABOVE: the blows of your own great spell fall softer, or they would lie over its sound (sound_above.js)
   function sound([key, make], vol, lag = 0, rate = 1) {
     vol *= part;
     if (key[0] === 'v' && !store.has(key) && (out.has(key) || away.on && queue.some(q => q[0] === key))) return false; // its cry is still being made: one silent blow, no hiccup
@@ -88,7 +88,7 @@ export function hits(audio) {
     const tap = open(); if (!tap) return; line(tap); const kind = e.type === 'shot' ? 'fly' : KINDS.includes(e.kind) ? e.kind : KIND_OF[e.from?.species] || 'bite';
     sound(recipes.strike(kind, pick('k' + kind, 2)), (kind === 'fly' ? .3 : .55) * EVEN[kind] * (e.far || 1), 0, .95 + random() * .1);
   }
-  function cue(e, F) { part = e.type === 'hit' && e.skill && great(e.skill) ? OWN : 1; const done = tell(e, F); part = 1; return done; }
+  function cue(e, F) { const now = home0?.currentTime ?? 0, own = e.type === 'hit' && e.skill && great(e.skill); if (own) struck = now; part = own || (e.type === 'stagger' || e.type === 'interrupt') && now - struck < .1 ? OWN : 1; /* he goes down by it */ const done = tell(e, F); part = 1; return done; }
   function tell(e, F) {
     if (e.type === 'struck' || e.type === 'shot' && e.fly > 0) { plain(e); return true; } if (e.type === 'strike' || e.type === 'hurt' && e.normal) return true; // STRIKES
     if (!['hit', 'hurt', 'interrupt', 'stagger', 'death', 'mood'].includes(e.type)) return false;
