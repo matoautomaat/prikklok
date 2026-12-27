@@ -39,7 +39,7 @@ export function createMatch({ X, L, crowd }) {
   const pet = on => { const o = X.pack?.(); o?.calm?.(on); if (on) o?.aside?.(); }; // your animal is not in the way on the court; it is back beside you when you leave
   function play() {
     if (mine >= 0) return; const side = me.x < K.x ? -1 : 1, two = V.seats.filter(s => s.side === side && s.who === 'bot').sort((a, b) => hypot(a.x - me.x, a.z - me.z) - hypot(b.x - me.x, b.z - me.z)), i = two[0]?.i ?? N.free(side); if (i < 0) return ui.say(t('vb.full'), { icon: 'person', ms: 2200 }); if (X.dance?.()?.dance) X.dance().stop?.();
-    const first = !N.live; mine = i; if (first) { go(true); V.level = kept(); V.start(i); } Object.assign(V.seats[i], { x: me.x, z: me.z, vx: 0, vz: 0, yaw: p.yaw }); N.sit(i); swap(i); pet(true); S.on({ from: .42 }); W.show(true); if (first) W.sign(t('vb.rank', { n: V.rank })); if (!told.go) S.hint(true); /* a moving hand, the first time only */ hits = 0; out = 0; X.input?.reset?.(); once('go', 'vb.how');
+    const first = !N.live; mine = i; if (first) { go(true); V.level = kept(); V.start(i); } Object.assign(V.seats[i], { x: me.x, z: me.z, vx: 0, vz: 0, yaw: p.yaw }); if (first && V.server === i) { const q = V.spot(i); if (q) [V.seats[i].x, V.seats[i].z] = q; } /* the first serve is yours: on the line, as between two points */ N.sit(i); swap(i); pet(true); S.on({ from: .42, quick: true }); W.show(true); if (first) W.sign(t('vb.rank', { n: V.rank })); hits = 0; out = 0; X.input?.reset?.(); once('go', 'vb.how');
   }
   function leave(silent) {
     if (mine < 0 && !silent) return; if (mine >= 0 && !X.quiet?.()) pet(false); /* a fight has sent it aside itself */ const s = mine >= 0 ? V.seats[mine] : null; if (s) { p.x = s.x; p.z = s.z; p.y = g(p.x, p.z); p.vx = p.vz = p.vy = 0; p.yaw = s.yaw; cam.yaw = -s.side * PI / 2; cam.pitch = .22; cam.glide?.(.5); } if (!silent) N.stand(); mine = -1; stick = null; S.off(); W.show(false); cool = 1.2; F.face = undefined; F.anim = null; if (!N.live) go(false);
@@ -48,10 +48,13 @@ export function createMatch({ X, L, crowd }) {
   // what hangs on your back and at your belt waits beside the court: you play with free hands
   const laid = new Set(), lay = on => { const c = X.you; if (!on) { for (const o of laid) o.visible = true; laid.clear(); return; } const off = o => { if (o && o.visible) { laid.add(o); o.visible = false; } }; off(c.umb); for (const b of ['chest', 'spine', 'hips', 'hand_l', 'hand_r']) for (const o of c.bones?.[b]?.children || []) if (!o.isBone) off(o); };
   const end = ui.each(dt => { if (mine >= 0) lay(true); else if (laid.size) lay(false); if (mine >= 0 || W.on > 0) W.lens(V, mine, dt, mine >= 0); });
-  const GEST = { dig: ['tap', 'vb.dig'], set: ['', 'vb.set'], jump: ['up', 'vb.jump'], smash: ['down', 'vb.smash'], block: ['up', 'vb.block'], dive: ['', 'vb.dive'], serve: ['up', 'vb.serve'] };
-  // the way on the glass to a place on the court, seen through the turned lens: right, up
-  const seen = (x, z) => { const s = V.seats[mine], dx = x - s.x, dz = z - s.z, c = cos(W.yaw), v = sin(W.yaw); return [-dx * c + dz * v, dx * v + dz * c]; };
-  function gesture() { const n = V.need(mine); if (!n || V.rank > 2 || V.seats[mine].whiff || W.back > 0) return ['', '', n ? V.left(mine) : 9]; const f = V.flight; let [q, key] = GEST[n], l = n === 'serve' ? 0 : V.left(mine); if (n === 'jump') l -= .3; if (n === 'dive') { const p = V.spot(mine), [a, b] = seen(...p); q = abs(a) > abs(b) ? a > 0 ? 'right' : 'left' : b > 0 ? 'up' : 'down'; l -= .26; } if (n === 'set') { const m = V.seats[mine ^ 1]; q = seen(m.x, m.z)[0] > 0 ? 'right' : 'left'; } if (n === 'block' && (f.kind !== 'spike' && l > .7)) return ['', '', 9]; return [q, t(key), max(0, l)]; }
+  // one finger, one stroke: it counts when the finger comes down; does it go on into a swipe, then that says where to. Only a serve waits for the finger to go up, so it can be aimed
+  let wound = false; function finger(s) {
+    const n = V.need(mine), W_ = turned(s, n); if (s.after) { if (wound) { wound = false; if (n === 'serve') V.swing(W_, mine); } else if (!s.tap) V.aim(W_, mine); return; } wound = false;
+    if (W.back > 0 || V.phase === 'point' && V.T > .7) return V.skip(); if (s.down && n === 'serve') { wound = true; V.lift(mine); return; }
+    const us = V.seats[mine].side < 0 ? 0 : 1; if (V.swing(W_, mine, { ago: clamp((performance.now() - s.at) / 1000, 0, .25), wide: min(1.4, windowOf({ balls: hits, behind: V.score[1 - us] - V.score[us] - 1 })) })) { balls++; sound('vb_tap', { vol: .5 }); }
+  }
+  function gesture() { const n = V.need(mine), l = n === 'serve' ? 0 : V.left(mine); return !n || V.seats[mine].whiff || W.back > 0 || n === 'block' && (V.off(mine) > 1.6 || l > .9) ? ['', '', 9] : ['tap', t('vb.' + n), max(0, l)]; }
   // a swipe points on the glass; the court lies turned under it
   const turned = (s, n) => { if (!['dig', 'dive', 'set'].includes(n)) return s; const q = W.turn * -V.seats[mine].side, c = cos(q), v = sin(q); return { ...s, dir: s.dir * c + s.lift * v, lift: s.lift * c - s.dir * v }; };
   return {
@@ -59,11 +62,11 @@ export function createMatch({ X, L, crowd }) {
     offer() { if (mine >= 0 || cool > 0 || !inside() || !p.ground) return null; return { id: 'play', d: .1, at: null, icon: 'hand', label: t('vb.play'), use: play }; },
     update(dt) {
       T += dt; if (cool > 0) cool -= dt; N.update(dt); if (N.live !== live) go(N.live); if (!live) return; if (mine >= 0 && X.quiet?.()) { leave(); if (!live) return; }
-      if (mine >= 0) { for (let s; (s = S.read());) { if (W.back > 0) { V.skip(); continue; } if (V.phase === 'point' && V.T > .7) { V.skip(); continue; } const us = V.seats[mine].side < 0 ? 0 : 1, r = V.swing(turned(s, V.need(mine)), mine, { ago: clamp((performance.now() - s.at) / 1000, 0, .12), wide: windowOf({ balls: hits, behind: V.score[1 - us] - V.score[us] - 1 }) }); if (r) balls++; }
+      if (mine >= 0) { for (let s; (s = S.read());) finger(s);
         const q = V.seats[mine], push = stick ? hypot(stick.x, stick.z) : 0, away = push > .6 && (V.dOf(q.side, q.x) > 7.9 && stick.x * q.side > .5 || abs(q.z - K.z) > 4.3 && stick.z * sign(q.z - K.z) > .5); out = away && V.phase !== 'rally' ? out + dt : 0; if (out > .9) { leave(); if (!live) return; } }
       { const f = V.flight; if (mine >= 0 && f) { if (ball.n !== V.n) { ball.n = V.n; ball.say = ''; } ball.to = f.to; if (f.to === mine) ball.off = V.off(mine); } } if (stopped > 0) stopped -= dt; else V.update(dt, stick); if (V.phase === 'over' && mine < 0 && V.host && V.T > 6) V.again();
       const o = W.frame(V, dt, mine); V.seats.forEach((s, i) => { if (s.act === 'dive' && s.at > .16 && sand[i] !== V.n) { sand[i] = V.n; at('vb_sand', s.x, s.z, .7); dust(s.x + sin(s.yaw) * .9, s.z + cos(s.yaw) * .9, 12, 1.2); } if (air[i] && !s.air) dust(s.x, s.z, 5, .7); air[i] = s.air; });
-      if (mine >= 0) { const [q, n, l] = gesture(), next = V.next(mine); W.hud(V, mine, q, n, l, next, next && V.rank < 2 ? t('vb.h_' + next) : ''); thin = W.partner(V, mine); const s = o.s[mine]; Object.assign(p, { x: s.x, z: s.z, y: g(s.x, s.z), vx: 0, vy: 0, vz: 0, yaw: s.yaw }); }
+      if (mine >= 0) { const [q, n, l] = gesture(), next = V.next(mine); W.hud(V, mine, q, n, l, next, next && V.rank < 3 ? t('vb.h_' + next) : ''); thin = W.partner(V, mine); const s = o.s[mine]; Object.assign(p, { x: s.x, z: s.z, y: g(s.x, s.z), vx: 0, vy: 0, vz: 0, yaw: s.yaw }); }
     },
     hands(r) { if (mine < 0) return; const s = V.seats[mine]; if (hypot(r.x, r.z) < .2) { stick = null; return; } heading(W.on > .5 ? W.yaw : -s.side * PI / 2, r.x, r.z, dir); stick = dir; },
     // your own body, after its clip

@@ -4,6 +4,7 @@ const SR = 32000, { sin, exp, PI, min, abs } = Math; let s = 90210; const rnd = 
 const thud = (b, t, f, v, d, drop = .35) => { let p = 0; const i0 = t * SR | 0, n = min(b.length - i0, d * 5 * SR | 0); for (let i = 0; i < n; i++) { const u = i / SR; p += 2 * PI * f * (1 + drop * exp(-u * 60)) / SR; b[i0 + i] += v * sin(p) * exp(-u / d) * min(1, i / 40); } };
 const hiss = (b, t, lo, hi, v, d, a = .002) => { let x = 0, y = 0; const i0 = t * SR | 0, n = min(b.length - i0, d * 6 * SR | 0), h = min(.9, 2 * PI * hi / SR), l = min(.9, 2 * PI * lo / SR); for (let i = 0; i < n; i++) { const u = i / SR; x += h * (rnd() - x); y += l * (x - y); b[i0 + i] += v * (x - y) * min(1, u / a) * exp(-u / d); } };
 Object.assign(RECIPE, {
+  vb_tap: [.12, .2, b => { hiss(b, 0, 500, 2400, .5, .02, .004); }], // the arms go: at once, under your finger
   vb_dig: [.3, .42, b => { thud(b, 0, 165, .7, .05); hiss(b, 0, 300, 1500, .7, .018); }],
   vb_set: [.25, .26, b => { thud(b, 0, 250, .6, .035, .2); hiss(b, 0, 700, 2600, .35, .012); thud(b, .012, 255, .3, .03, .2); }],
   vb_smash: [.5, .62, b => { thud(b, 0, 118, 1, .07, .9); hiss(b, 0, 500, 5200, 1.5, .02); hiss(b, .02, 200, 900, .5, .08); }],
