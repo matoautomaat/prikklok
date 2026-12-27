@@ -70,9 +70,10 @@ test('the truth comes first, then she changes, then the forest; the first time w
   for (const n of [1, 2]) { globalThis.reels = []; const W = stand({ n, base: T0, until: T0 + DAY }, PLACES.meadow), over = W.run.show('all'); await W.go(60, () => globalThis.reels.length === 3 && !W.run.scene); await over; assert.deepEqual(globalThis.reels.map(q => q[0]), ['film3', 'film1', 'film2']); assert.ok(globalThis.reels.every(q => q[1].first === (n === 1) && !q[1].guest)); W.end(); }
 });
 test('a friend beside you wakes the forest: you see it with him, once, and never with your arms full or from far away', async () => {
-  const mate = (W, x, z, u) => { W.X.parts.friends = { figs: new Map([['a', { P: { rose: u, x, z } }]]) }; };
+  const mate = (W, x, z, u) => { W.X.parts.friends = { figs: new Map([['a', { P: { rose: u }, o: { x, z } }]]) }; };
   { globalThis.reels = []; const W = stand(null, PLACES.meadow); await W.go(5); mate(W, W.me.x + 3, W.me.z, W.G.now + DAY); assert.ok(await W.go(30, () => W.run.film)); assert.ok(globalThis.reels[0][1].guest && !globalThis.reels[0][1].first); await W.go(40, () => !W.run.scene); await W.go(30); assert.equal(globalThis.reels.length, 3, 'once'); W.end(); }
-  { globalThis.reels = []; const W = stand(null, PLACES.meadow); await W.go(5); mate(W, W.me.x + 80, W.me.z, W.G.now + DAY); await W.go(12); assert.equal(globalThis.reels.length, 0, 'far away'); mate(W, W.me.x, W.me.z, W.G.now + DAY - 60000); await W.go(6); assert.equal(globalThis.reels.length, 0, 'long ago'); W.end(); }
+  { globalThis.reels = []; const W = stand(null, PLACES.meadow); W.G.other = true; await W.go(5); mate(W, W.me.x + 3, W.me.z, W.G.now + DAY); await W.go(10); assert.equal(globalThis.reels.length, 0, 'you are busy'); W.G.other = false; assert.ok(await W.go(20, () => W.run.film), 'a moment later you see it'); W.end(); }
+  { globalThis.reels = []; const W = stand(null, PLACES.meadow); await W.go(5); mate(W, W.me.x + 80, W.me.z, W.G.now + DAY); await W.go(12); assert.equal(globalThis.reels.length, 0, 'far away'); mate(W, W.me.x, W.me.z, W.G.now + DAY - 120000); await W.go(6); assert.equal(globalThis.reels.length, 0, 'long ago'); W.end(); }
 });
 test('the quest tells the lie until you know better', async () => {
   const { QUESTS, questAt } = await import('../../web/sky/echo/rules/quests.js'), q = QUESTS.find(o => o.id === 'rose'), at = rose => questAt(q, { s: { started: true, ...player(rose) }, now: T0, told: () => true, areas: [], level: 9 });

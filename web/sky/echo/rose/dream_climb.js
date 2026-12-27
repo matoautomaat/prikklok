@@ -82,11 +82,12 @@ export function createDream(X) {
   }
   const V = new THREE.Vector3();
   const D = { open: start, close, update, onLeave: null, forget: () => { keep(null); seen = 0; }, to, plan: P, door, last, foot,
-    chime(n) { beat = n; beatT = 0; const m = SONG[n % SONG.length]; if (n % 4 !== 3) sound('note', { n: 5 + m, on: 'bl', vol: .2 }); },
+    chime(n) { beat = n; beatT = 0; const m = SONG[n % SONG.length]; if (n % 4 !== 3) sound('note', { n: 5 + m, on: 'bl', vol: .55 }); },
     get on() { return on; }, get top() { return top; }, get at() { return at; }, get seen() { return seen; }, get near() { return on ? near : null; }, get solids() { return H?.of; }, get group() { return G; }, get arena() { return A; }, get floor() { return floor; },
     get wish() { return { key: 'dream.' + (at >= last ? 'last' : 'go'), text: [at >= last ? 'dream.last' : 'dream.go'], icon: 'top' }; },
-    dispose() { if (gone) return; close(); gone = true; floor.away(); if (p.ground === floor) p.ground = null; G?.removeFromParent(); A.removeFromParent(); for (const o of own) o.dispose(); own = []; } };
+    dispose() { if (gone) return; close(); gone = true; if (!lands) { floor.away(); if (p.ground === floor) p.ground = null; } G?.removeFromParent(); A.removeFromParent(); for (const o of own) o.dispose(); own = []; } };
   // the floor at the top
-  floor = C.more({ look: 'none', name: 'dream', dream: -9, kind: 'cyl', x: FLOOR.x, y: FLOOR.y, z: FLOOR.z, r: FLOOR.r, h: 1 }); const A = new THREE.Mesh(SH.arena(FLOOR.r), look.toon({ vertexColors: true, kind: 'cloth', glow: .3 })); A.name = 'dream floor'; A.userData.first = 1; A.position.set(FLOOR.x, FLOOR.y - .02, FLOOR.z); A.receiveShadow = true; own.push(A.geometry); w.scene.add(A);
+  const lands = C.solids.find(q => q.kind === 'cyl' && q.x === FLOOR.x && q.z === FLOOR.z && q.y === FLOOR.y && q.r === FLOOR.r); // the land has it already (places/haunt.js: SEAT): never two floors in one place, or nobody knows that you arrived
+  floor = lands || C.more({ look: 'none', name: 'dream', dream: -9, kind: 'cyl', x: FLOOR.x, y: FLOOR.y, z: FLOOR.z, r: FLOOR.r, h: 1 }); const A = new THREE.Mesh(SH.arena(FLOOR.r), look.toon({ vertexColors: true, kind: 'cloth', glow: .3 })); A.name = 'dream floor'; A.userData.first = 1; A.position.set(FLOOR.x, FLOOR.y - .02, FLOOR.z); A.receiveShadow = true; own.push(A.geometry); w.scene.add(A);
   return D;
 }
