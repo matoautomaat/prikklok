@@ -26,6 +26,7 @@
 - **The Snow Will Know Me 《雪会认得我》** (`web/sky/assets/snow_song.mp3`, `snow_hum.mp3`), the song of the snow quest: made with a paid music generator for this game, own words.
   `art/sky/music/snow_song.py` cuts it to the clock of the film and adds our own soft support under the last chorus and the last chord; the untouched recording is `art/sky/music/snow_song_original.mp3`.
   The hum is the voice of the same recording, taken out with Demucs (MIT).
+- **The Forest Awakes 《林子醒了》** (`art/sky/music/rose_song_original.mp3`), the song of the second film of the Hundred-Year Night: made with a paid music generator for this game, own words.
 - **Kite Weather** (`web/sky/assets/song/kite.mp3`): the song of the dance of that name. Melody, chords, drums and the wordless voice were written for this game and are worked out as numbers by
   `art/sky/kite_song.py` (numpy, scipy, ffmpeg); no recording, no sample. The steps (`web/sky/echo/dance_kite.js`) are our own too.
 - **Big Fan** (`web/sky/assets/song/fan.mp3`): the song of that dance. Tune, drums, plucked strings and the shout were written for this game and are worked out as numbers by `art/sky/fan_song.py`;
