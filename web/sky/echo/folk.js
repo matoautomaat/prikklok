@@ -9,8 +9,9 @@ import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { createDrawing, NB, ROW, DATA } from './folk_draw.js';
 import { createDragons } from './folk_dragon.js';
 import { MOVES, LOOKS, FACES, MOODS, G, NG, FIRM, GRIPS, LONG } from './folk_moves.js';
+const hypot = (x, y, z = 0) => Math.sqrt(x * x + y * y + z * z); // SPEED: the one of Math is slow on every phone
 
-const { sin, cos, sqrt, min, max, abs, PI, exp, hypot, floor, atan2 } = Math, TAU = PI * 2, clamp = (x, a, b) => (x < a ? a : x > b ? b : x), near = a => ((a + PI) % TAU + TAU) % TAU - PI, ease = t => t * t * (3 - 2 * t);
+const { sin, cos, sqrt, min, max, abs, PI, exp, floor, atan2 } = Math, TAU = PI * 2, clamp = (x, a, b) => (x < a ? a : x > b ? b : x), near = a => ((a + PI) % TAU + TAU) % TAU - PI, ease = t => t * t * (3 - 2 * t);
 export const KINDS = Object.keys(LOOKS);
 // ------------------------------------------------------------------ sums with turns: nine numbers, three columns after each other
 const mat = () => new Float64Array(9);
@@ -82,11 +83,12 @@ async function folk_({ w, look = w.look, kinds = KINDS, pack }) {
   const swing = (a, i, to, firm, dt, soft = 0.55) => { a.v[i] += ((to - a.p[i]) * firm - a.v[i] * 2 * soft * sqrt(firm)) * dt; a.p[i] += a.v[i] * dt; return a.p[i]; };
   function hand(g, side, x, y, z, grip, bend) { const o = side ? G.L : G.R, m = side ? -1 : 1, q = GRIPS[grip] || GRIPS.hang; g[o] = x * m; g[o + 1] = y; g[o + 2] = z; for (let j = 0; j < 6; j++) g[o + 3 + j] = q[j] * (j % 3 ? 1 : m); g[side ? G.fL : G.fR] = bend ?? q[6]; } // x: to the middle is plus, for both
   const tool = { hand, clamp, ease, near };
+  const SIDES = [G.R, G.L], CLOSED = [[0, 0.99, 0.12, 0.1, 0.25, 0.95], [0, 0.99, 0.12, -0.1, 0.25, 0.95]];
   function pose(P, dt) {
     const g = P.g, k = P.c, v = P.v, K = P.K, L = P.L, kind = P.kind; REST = K.REST; M = D.rows; at0 = P.slot * ROW * 4; P.t += dt * P.speed; P.life += dt;
     // 1 what does it want
     g.fill(0); g[G.eyes] = 1; g[G.swing] = 1; g[G.big] = 1; const stand = MOVES[kind] || MOVES.any; (stand.base || MOVES.any.base)(P, g, P.life, tool); const f = stand[P.move] || MOVES.any[P.move]; P.quick = 1; P.face = null; if (f) f(P, g, P.t, tool); if ((P.end && P.was === 'sit') || P.seated) { g[G.sit] = 1; g[G.up] = min(g[G.up], 0.02); g[G.lean] *= 0.6; } // who sits stays seated when he waves or eats
-    { const rn = (P.move === 'idle' || P.move === 'walk') && g[G.swing] > 0.3 ? clamp((hypot(P.vx, P.vz) / P.size - 1.9) / 1.1, 0, 1) : 0; if (rn > 0) { g[G.lean] += 0.13 * rn; for (const o of [G.R, G.L]) { const c = [0, 0.99, 0.12, o === G.R ? 0.1 : -0.1, 0.25, 0.95]; for (let j = 1; j < 6; j++) g[o + j] += (c[j] - g[o + j]) * rn; } g[G.fR] += rn * 0.7; g[G.fL] += rn * 0.7; } } // running: elbows bent, hands closed
+    { const rn = (P.move === 'idle' || P.move === 'walk') && g[G.swing] > 0.3 ? clamp((hypot(P.vx, P.vz) / P.size - 1.9) / 1.1, 0, 1) : 0; if (rn > 0) { g[G.lean] += 0.13 * rn; for (const o of SIDES) { const c = o === G.R ? CLOSED[0] : CLOSED[1]; for (let j = 1; j < 6; j++) g[o + j] += (c[j] - g[o + j]) * rn; } g[G.fR] += rn * 0.7; g[G.fL] += rn * 0.7; } } // running: elbows bent, hands closed
     if (P.end && P.t > P.end) { const then = P.then, m = P.was; P.end = 0; P.then = null; P.play(m); then?.(); }
     if (P.eye) { const dx = P.eye[0] - P.x, dz = P.eye[2] - P.z, d = hypot(dx, dz), y = near(atan2(dx, dz) - P.yaw), up = atan2(P.eye[1] - (P.y + REST[I.head][1] * P.size), max(0.3, d)); if (abs(y) < 2.0) { const q = clamp(y, -1.25, 1.25); g[G.hy] = g[G.hy] * 0.3 + q * 0.72; g[G.twist] += q * 0.28; g[G.hp] = g[G.hp] * 0.5 - clamp(up, -0.6, 0.6) * 0.8; } }
     // 2 it goes there like on a spring

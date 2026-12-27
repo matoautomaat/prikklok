@@ -14,7 +14,8 @@ import { paceOf, swarm } from './rt_keen.js';
 export const HIT = {
   power: 2.75, sign: .4, far: .5, lock: .7, // its strength (times the force of its kind), seconds you see it coming, the same for a shot, the part of it in which it still steps in
   step: 3, near: 1.3, start: .85, high: 1.7, // metres a second it steps in, how close it comes, from which part of its reach it begins, how high above it you are out of reach
-  young: [.55, 4, 10], // up to this level of the monster it strikes so much softer, and from there on in full
+  grow: [[4, .55], [5, .625], [10, .85], [20, .9], [30, .9], [40, 1.8]], // so many times as strong by the level of the monster, on top of what a level gives anyway: soft for who begins, whole from ten on
+  three: [[8, 1], [10, 1.35], [20, 1.25], [30, 1.7], [40, 1.45]], // and so many times when three of them come together: whoever has the spells of these levels would sweep them away
   least: 1.6, most: 2.7, // seconds between two of one monster, whatever its mood
   room: [0, .85, .85, .75, .65], // seconds between two of different monsters, by how many there are
 };
@@ -54,9 +55,11 @@ export function may(F, e) {
 // It comes to where it can reach you; quickest when your spells kept it off for long, never after somebody who only runs away.
 export function come(F, e, d, kit) { if (d > near(e, kit) - .1) walk(F, e, yawTo(e, F.player), held(F, e) && e.firm > 0 ? 7.6 : Math.min(6.2, kit.gait * (F.read.off > 1 || F.read.fled > .25 ? 1.8 : 1.5))); }
 
+const along = (l, x) => { if (x <= l[0][0]) return l[0][1]; for (let i = 1; i < l.length; i++) if (x <= l[i][0]) return l[i - 1][1] + (l[i][1] - l[i - 1][1]) * (x - l[i - 1][0]) / (l[i][0] - l[i - 1][0]); return l.at(-1)[1]; };
+export const grown = e => along(HIT.grow, e.level) * (e.pack > 2 ? along(HIT.three, e.level) : 1);
 export function strike(F, e, kit, share, then, element = 'physical') { // what comes from its body is physical, what it shoots is of its own element
   const k = kit.plain, duration = k.far ? HIT.far : HIT.sign, yaw = yawTo(e, F.player);
-  const [low, a, b] = HIT.young, damage = HIT.power * k.force * (low + (1 - low) * clamp((e.level - a) / (b - a), 0, 1)) * (1 + .014 * Math.min(60, e.level - 1)) * share;
+  const damage = HIT.power * k.force * grown(e) * (1 + .014 * Math.min(60, e.level - 1)) * share;
   const s = { source: e, element, move: k.far ? 'bolt' : 'tail', plain: true, damage, progress: 0, locked: false, at: duration, projectile: !!k.far, low: false, ...disc(e, k.reach), yaw };
   e.cue = { id: k.id, move: s.move, element, duration, damage, range: k.reach, size: 1, rest: 1, t: 0, marks: [s], yaw, own: false, light: true, plain: true, far: !!k.far, step: 0, lock: HIT.lock, arc: 0, side: 1, open: (then?.open || 0) * DT, after: then?.after || null };
   if (held(F, e)) { e.firm = Math.max(e.firm || 0, duration + .1); e.nerve = Math.max(e.nerve || 0, duration + .1); }

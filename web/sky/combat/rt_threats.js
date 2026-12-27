@@ -187,7 +187,7 @@ const REST = .6; // the part of its rest that is really taken, outside a string
 // because a hero of a high level hits often but not so much harder. GREAT: the five giants (2.4 before a cut became smaller, FORCE). SHARE: each of a group of 1 to 4.
 const FIRM = [-.28, .25]; // since spells must be earned (FORCE in echo/rules/spells.js): the first animals have less life, from level 5 on (a group: 8) a little more
 const HIGH = .03; // HARDER: outside Lantern Deep the strong ones last longer again
-const EXTRA = 1.2, LONGER = .33, GREAT = 2, SHARE = [1, .66, .5, .42], LEADER = 1.3;
+const EXTRA = 1.2, LONGER = .28 /* PLAIN: was .33; fewer red ones to answer make a fight longer by themselves */, GREAT = 2, SHARE = [1, .66, .5, .42], LEADER = 1.3;
 // Damage. LIGHTLY: a quick blow. PACK: each of a group. ECHO: the second one of a pair.
 const LIGHTLY = .75, PACK = [1, .8, .74, .68], ECHO = .7;
 const FAMILY = { ember: 'fire', tide: 'water', storm: 'lightning', dusk: 'shadow' };

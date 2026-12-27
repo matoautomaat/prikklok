@@ -495,6 +495,7 @@ export function createAudio(testCtx) {
     on, flow, voice, grunt,
     get tap() { return awake() ? { ctx, sfx: G.amb, wet: G.sfxWet, mus: G.mus, musWet: G.musWet, loud: sfxV, music: musV } : null; }, // for the sounds of one place (echo/resto_sound.js): where they go in; null while nothing may sound
     step(surface, o) { if (G) U.foot = ctx.currentTime; U.side = -U.side; stepOn(U.p ? floorAt(U.p, surface) : floorKind(surface), { pan: U.side * 0.07, ...o }); },
+    hush(k = 1, s = .3) { if (G) { const p = G.duck.gain; p.cancelScheduledValues(ctx.currentTime); p.setTargetAtTime(.86 * k, ctx.currentTime, s); } }, // FINALE: the music steps back for a film; hush() gives it back
     quiet: false, // true: this place has a sound of its own, the calm music waits (echo/lands_sound.js); a battle still has its music
     music(mode) {
       if (mode === 'off') { M.on = false; WISH.mode = ''; if (G) hush(0.4); return; } if (mode == null && !M.on) return; const m = mode === 'battle' || mode === 'win' || mode === 'lose' ? mode : 'walk'; if (m === 'walk' && this.quiet) return this.music('off');

@@ -16,22 +16,29 @@ const SHEET = 1024, GAP = 6, cells = new Map(); let sheet = null, users = 0;
 // cell('leaf', 64, 64, (g, w, h) => ...) while your file loads. g: a 2d canvas, already black, white brush. The TOP of a picture is
 // the end of a mark (the tip of a flame), the bottom is where it starts.
 export function cell(name, w, h, draw) { if (cells.has(name)) throw new Error('mark twice: ' + name); cells.set(name, { w, h, draw, u0: 0, v0: 0, u1: 1, v1: 1 }); }
+// Where every mark lies: the first row with room, low marks fill the ends of the high rows. The sheet is as high as it has to be, so it is never full
+// (a mark without a place showed the whole sheet at once). Without a canvas, so a test can ask it (tests/sky/spell-sheet.test.mjs).
+export function layout(list = [...cells.values()]) {
+  const rows = [], at = new Map(); let end = GAP;
+  for (const c of [...list].sort((a, b) => b.h - a.h)) {
+    let r = rows.find(r => r.h >= c.h && r.x + c.w + GAP <= SHEET); if (!r) { rows.push(r = { x: GAP, y: end, h: c.h }); end += c.h + GAP; }
+    at.set(c, { x: r.x, y: r.y }); r.x += c.w + GAP;
+  }
+  return { at, wide: SHEET, high: Math.max(SHEET, Math.ceil(end / 128) * 128) };
+}
 function makeSheet() {
   if (typeof document === 'undefined') { const t = new T.DataTexture(new Uint8Array(1), 1, 1, T.RedFormat); t.needsUpdate = true; return t; } // the tests have no paper
-  const data = new Uint8Array(SHEET * SHEET), list = [...cells.values()].sort((a, b) => b.h - a.h); let x = GAP, y = GAP, row = 0;
+  const { at, high } = layout(), data = new Uint8Array(SHEET * high);
   const canvas = document.createElement('canvas'); canvas.width = canvas.height = 256; const g = canvas.getContext('2d', { willReadFrequently: true });
-  for (const c of list) {
-    if (x + c.w + GAP > SHEET) { x = GAP; y += row + GAP; row = 0; }
-    if (y + c.h + GAP > SHEET) { console.error('the sheet of the spells is full'); break; }
+  for (const [c, { x, y }] of at) {
     if (canvas.width < c.w || canvas.height < c.h) { canvas.width = max(canvas.width, c.w); canvas.height = max(canvas.height, c.h); }
     g.save(); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.fillStyle = '#000'; g.fillRect(0, 0, canvas.width, canvas.height);
     g.beginPath(); g.rect(0, 0, c.w, c.h); g.clip(); g.fillStyle = g.strokeStyle = '#fff'; g.lineCap = g.lineJoin = 'round'; c.draw(g, c.w, c.h); g.restore();
     const d = g.getImageData(0, 0, c.w, c.h).data;
     for (let j = 0; j < c.h; j++) for (let i = 0; i < c.w; i++) data[(y + c.h - 1 - j) * SHEET + x + i] = d[(j * c.w + i) * 4]; // v goes up
-    c.u0 = (x + .5) / SHEET; c.u1 = (x + c.w - .5) / SHEET; c.v0 = (y + .5) / SHEET; c.v1 = (y + c.h - .5) / SHEET;
-    x += c.w + GAP; row = max(row, c.h);
+    c.u0 = (x + .5) / SHEET; c.u1 = (x + c.w - .5) / SHEET; c.v0 = (y + .5) / high; c.v1 = (y + c.h - .5) / high;
   }
-  const t = new T.DataTexture(data, SHEET, SHEET, T.RedFormat);
+  const t = new T.DataTexture(data, SHEET, high, T.RedFormat);
   t.minFilter = T.LinearMipmapLinearFilter; t.magFilter = T.LinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
 }
 
