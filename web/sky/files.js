@@ -88,7 +88,7 @@ export const FILES = {
   'discover/ruin.pack': '66ae5a570322mx',
   'discover/shrine.pack': '7f2f7b71592ukc',
   'discover/spring.pack': '4c0910a16a3iws',
-  'discover/tree.pack': 'ad5a741b371rs0',
+  'discover/tree.pack': '94205f2ca61rz7',
   'discover/wreck.pack': '0b8f0660902cof',
   'dragons.pack': '297dbd6645jpo',
   'dragons.webp': '4e80e7ddb71v9a',
