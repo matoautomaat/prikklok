@@ -5,6 +5,7 @@
 import * as THREE from '../../../vendor/three-0.188.0/three-wok.min.js';
 import { builder, mix, smooth, clamp } from './shapes.js';
 import { createIce } from './ice.js';
+import { createSeen } from './seen.js';
 import { FINE, PALE, RAW, WARM, TAU, SIDES, ROOF, lotus } from './castle_kit.js';
 import { lights } from '../habitat/shapes_b.js';
 import { H } from './places.js';
@@ -65,14 +66,15 @@ export function buildBridge(low = false) { // one geometry a quarter of the way
 export function createBridge(K) {
   const root = new THREE.Group(), ice = createIce(K.look), gs = buildBridge(K.low), kept = []; root.name = 'ice bridge'; root.position.set(H.x, 0, H.z); root.userData.film = true;
   const U = K.look.U ?? { time: { value: 0 }, night: { value: 0 }, fogFar: { value: 120 } }, lamp = lights({ G: root, keep: o => (kept.push(o), o) }, { time: U.time, night: U.night, fogFar: { value: 300 } }, LAMPS.length), on = LAMPS.map(() => 0); lamp.mesh.name = 'lamps of the bridge'; lamp.mesh.visible = false;
-  const parts = gs.map(g => { const o = new THREE.Mesh(g, ice.solid); o.name = g.name; o.receiveShadow = !K.low; o.castShadow = false; o.matrixAutoUpdate = false; root.add(o); return o; }); let T = null, m = 0; ice.u.uLit.value = 65; K.w.scene.add(root); ice.ready.catch(() => {});
+  const parts = gs.map(g => { const o = new THREE.Mesh(g, ice.solid); o.name = g.name; o.receiveShadow = !K.low; o.castShadow = false; o.matrixAutoUpdate = false; root.add(o); return o; }); let T = null, m = 0; const seen = createSeen(), eye = new THREE.Vector3(); for (const o of parts) seen.add(o); ice.u.uLit.value = 65; K.w.scene.add(root); ice.ready.catch(() => {});
   const upTo = (g, t) => { const w = g.userData.when; let a = 0, b = w.length; while (a < b) { const k = (a + b) >> 1; if (w[k] < t) a = k + 1; else b = k; } return a; };
-  function set() { const t = m > 0 ? mix(GROWS.t1, GROWS.t0 - .1, smooth(0, .7, m)) : T; ice.u.uT.value = t; for (const o of parts) { const n = upTo(o.geometry, t); o.geometry.setDrawRange(0, n * 3); o.visible = n > 0; } lamp.mesh.visible = t > GROWS.t1 - 1; root.visible = t > GROWS.t0; }
+  function set() { seen.update(eye, false); const t = m > 0 ? mix(GROWS.t1, GROWS.t0 - .1, smooth(0, .7, m)) : T; ice.u.uT.value = t; for (const o of parts) { const n = upTo(o.geometry, t); o.geometry.setDrawRange(0, n * 3); o.visible = n > 0; } lamp.mesh.visible = t > GROWS.t1 - 1; root.visible = t > GROWS.t0; }
   const B = {
     root, parts, time(t) { if (t === T && !m) return; T = t; m = 0; set(); }, melt(k) { m = clamp(k); set(); },
-    update(dt, me) { if (!lamp.mesh.visible) return; for (let i = 0; i < LAMPS.length; i++) { const [x, y, z, s, k] = LAMPS[i], d = hypot(me.x - x, me.z - z), to = d < (k ? 20 : 13) ? 1 : k ? .34 : .2; on[i] += (to - on[i]) * min(1, dt * (to > on[i] ? 3.2 : .5)); lamp.set(i, { x, y: y + (k ? 0 : .02), z, s: s * (.72 + .28 * on[i]), c: k === 2 ? '#ffe2ae' : '#ffc46e', a: on[i] * mix(.6, 1, U.night.value), kind: 0, yaw: 0, w: 1 }); } }, // they light up as you come
+    update(dt, me) { if (K.w.camera) seen.update(eye.setFromMatrixPosition(K.w.camera.matrixWorld).sub(root.position), T >= GROWS.t1 && !m); /* what looks away from you, or lies under the roof you stand on, is left out */ if (!lamp.mesh.visible) return; for (let i = 0; i < LAMPS.length; i++) { const [x, y, z, s, k] = LAMPS[i], d = hypot(me.x - x, me.z - z), to = d < (k ? 20 : 13) ? 1 : k ? .34 : .2; on[i] += (to - on[i]) * min(1, dt * (to > on[i] ? 3.2 : .5)); lamp.set(i, { x, y: y + (k ? 0 : .02), z, s: s * (.72 + .28 * on[i]), c: k === 2 ? '#ffe2ae' : '#ffc46e', a: on[i] * mix(.6, 1, U.night.value), kind: 0, yaw: 0, w: 1 }); } }, // they light up as you come
+    whole() { seen.update(eye, false); }, // a film with a lens of its own: all of it
     get lamps() { return on; }, get calls() { return root.visible ? parts.filter(o => o.visible).length + 1 : 0; }, get tris() { return root.visible ? parts.reduce((n, o) => n + min(o.geometry.index.count, o.geometry.drawRange.count) / 3, 0) : 0; },
-    dispose() { root.removeFromParent(); for (const g of gs) g.dispose(); for (const o of kept) o.dispose?.(); ice.dispose(); },
+    dispose() { root.removeFromParent(); seen.dispose(); for (const g of gs) g.dispose(); for (const o of kept) o.dispose?.(); ice.dispose(); },
   };
   B.time(-1); return B;
 }
