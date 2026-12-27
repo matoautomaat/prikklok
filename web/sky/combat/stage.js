@@ -24,7 +24,7 @@ const DT = 1 / 60, LIFE = 5000, ROUNDS = 3, TURNS = 4, REST = .5, LOUD = .6, RUN
 const { sin, cos, tan, min, max, PI, hypot, atan2, exp, abs, round } = Math, tenth = n => round(n * 10) / 10;
 const NEAR = { mirror: [.46, 1.37], head: [.72, 1.36], face: [.66, 1.38], back: [1.15, 1.1], umbrella: [2.1, 1.14] }; // height in the picture, middle
 const EVENING = { phase: 'dusk', k: .95, hour: .8, weather: 'clear', day: 1 }; // the lantern of the mirror
-const MODEL = { 57: 'spell-hound', 58: 'spell-wyrm' }; // spells with a model of their own that has to be fetched: the example waits for it, but not for ever
+const MODEL = { 57: 'spell-hound', 58: 'spell-wyrm', 61: 'spell-palms' }; // spells with a model of their own that has to be fetched: the example waits for it, but not for ever
 const FAR = 60; // where the figure stands that only keeps a fight going
 
 // Which weapon is in your hands in the example of `key`: your own when it goes with the skill.
