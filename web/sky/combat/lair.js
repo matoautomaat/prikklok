@@ -28,6 +28,7 @@ export function createLair({ C, p, land, tickets, hero, sees, reach, clock, ente
   const ticket = g => tickets.get([g.id], clock());
   const arm = g => reach() + (bowed(g) ? 9 : BODY); // from here your blow reaches it
   function hand() { const n = near(true); return n && !turns(n.g.id) && n.d < arm(n.g) && sees(p, n.g.at) ? n : null; }
+  const sleeper = () => { const n = near(true); return n && n.g.id === 'holle' && turns('holle') && n.d < arm(n.g) ? n : null; }; // it wakes only when the other four have bowed: a blow at it says so (integration.js)
   function update(dt, may, busy = false) { // busy: a fight runs. No ticket is asked then: for a minute the service would give the very one you fight on (tickets.js)
     T += dt; still = Math.max(0, still - dt);
     const n = near(true), L = land();
@@ -40,7 +41,7 @@ export function createLair({ C, p, land, tickets, hero, sees, reach, clock, ente
     if (!eye) { if (n.d < (L.fresh?.(n.g.id) ? keeps(n.g) : n.g.notice || NOTICE) && L.awake(n.g.id) && mood(n.g.id) === 'red') { eye = { g: n.g, t: 0 }; if (enters(n.g.id)) eye.t = SIGN; else L.notice(n.g.id); } return null; }
     return (eye.t += dt) >= SIGN && !(n.g.begins && n.d > n.g.begins) ? n : null; // BELLHART: it only looks until you come this near
   }
-  return { near, hand, arm, update, mood, turns, ticket, won(id) { beaten.set(id, T + AGAIN); eye = null; }, rest(s) { still = Math.max(still, s); eye = null; }, begun() { eye = null; }, get eye() { return eye?.g.id || null; }, all };
+  return { near, hand, sleeper, arm, update, bowed, mood, turns, ticket, won(id) { beaten.set(id, T + AGAIN); eye = null; }, rest(s) { still = Math.max(still, s); eye = null; }, begun() { eye = null; }, get eye() { return eye?.g.id || null; }, all };
 }
 
 // After a win the giant lies down on its own place again. Are you standing there, or so close that the lens would be inside it?
