@@ -79,7 +79,7 @@ test('indoors the lens stays in the room: from every place where you stand it fi
   assert.ok(tight / n < 0.25, `${tight} of ${n} too close`);
 });
 test('every area has its word in two languages and every giant its place', () => { for (const a of C.areas) assert.equal(C.texts['area.' + a.key].length, 2); const five = C.guards.filter(g => !g.wild); assert.deepEqual(five.map(g => g.id), GIANTS); for (const g of C.guards) if (g.wild) assert.ok(WILD_GIANTS.some(q => q.id === g.id) && !C.plan.lifts[g.id], g.id); /* out in the open, none of the five */ for (const g of five) { assert.ok(g.r >= 15.5, g.id); assert.ok(C.plan.lifts[g.id]); } for (const r of Object.keys(ROOM)) assert.ok(ROOM[r]); });
-test('the map in the book can paint the mountain: every piece has edges', async () => { const { createMap } = await import('../../web/sky/echo/map.js'), [w, h] = createMap(C).size; assert.ok(w > 80 && w < 400 && h > 80 && h < 400, `${w} x ${h}`); });
+test('the map in the book can paint the mountain: every piece has edges', async () => { const { createMap } = await import('../../web/sky/echo/map.js'), [w, h] = createMap(C).size; assert.ok(w > 80 && w < 480 /* 431: the long road in the west and the valley in the east */ && h > 80 && h < 400, `${w} x ${h}`); });
 
 // ---- off the road: everybody falls once
 test('the rock you slide along is the rock you see: the measured outline is still that of the picture', async () => {

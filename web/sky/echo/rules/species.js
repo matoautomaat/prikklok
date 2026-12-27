@@ -51,8 +51,8 @@ export const ABILITIES = {
   kitedive: { name: ['Kite Dive', '鸢坠'], kind: 'strike', power: 1.74, haste: 0.25, note: ['Dives at one opponent and gets faster.', '俯冲攻击，然后速度提升。'] },
   chimesong: { name: ['Bell Song', '风铃曲'], kind: 'haste_all', power: 0.34, note: ['The whole team strikes faster for a while.', '全队攻击速度提升。'] },
   rooftile: { name: ['Roof Tiles', '玉瓦阵'], kind: 'guard', power: 2.53, thorns: 0.35, note: ['Takes blows and bounces some of them back.', '承受攻击并反弹部分伤害。'] },
-  geoderam: { name: ['Crystal Bash', '晶角冲撞'], kind: 'strike', power: 1.33, stun: 1.6, note: ['A heavy bash that stuns for a moment.', '沉重一撞，令对手短暂眩晕。'] },
-  skydrum: { name: ['Sky Drum', '天鼓'], kind: 'strike', power: 1.45, stun: 1.2, note: ['A drum roll that speeds up and stuns for a moment.', '鼓点越来越快，令对手短暂眩晕。'] },
+  geoderam: { name: ['Crystal Bash', '晶角冲撞'], kind: 'strike', power: 1.33, stun: 1.6, note: ['A heavy bash that stuns for a moment. It does not hold a giant.', '沉重一撞，令对手短暂眩晕，但定不住巨兽。'] },
+  skydrum: { name: ['Sky Drum', '天鼓'], kind: 'strike', power: 1.45, stun: 1.2, note: ['A drum roll that speeds up and stuns for a moment. It does not hold a giant.', '鼓点越来越快，令对手短暂眩晕，但定不住巨兽。'] },
   lanternhop: { name: ['Lantern Light', '灯火'], kind: 'charge_all', power: 21, note: ['Charges the power of the whole team.', '为全队充能。'] },
   inkstroke: { name: ['Ink Stroke', '墨痕'], kind: 'wave', power: 0.89, note: ['One brush stroke that hits all opponents.', '一笔挥出，击中所有对手。'] },
 };
