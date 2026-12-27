@@ -2,7 +2,7 @@
 a broad stair that goes down INTO the water, and in its middle a stone fox with closed eyes; and the two hands that make the sign. Own design, no pictures used.
     python3 art/sky/altar.py                 writes web/sky/assets/ult/altar.pack (gzip: one line of json, then the numbers)
 Every point has: place, direction, and four bytes: material, how open it lies (shadow in the corners), how much candle light falls on it, and a number of its own.
-Front is +z, the water is y = 0, metres. Nothing but numpy. Read by web/sky/combat/finale_63_stage.js."""
+Front is +z, the water is y = 0, metres. Nothing but numpy. Read by web/sky/combat/finale_65_stage.js."""
 import json, gzip, os, numpy as np
 from math import pi, cos, sin
 LACQ, GOLD, STONE, TILE, PANE, WAX, BRONZE, RED, SKIN, SILK = range(10)
