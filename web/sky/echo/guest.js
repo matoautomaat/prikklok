@@ -9,7 +9,7 @@ import { createNav } from './nav.js';
 import { charms } from './befriend.js';
 import { TALE, guestOf } from './rules/tales.js';
 import { isStanding } from './rules/snow.js';
-import { drift } from './tales/beside.js';
+import { drift, wide } from './tales/beside.js';
 import { createTalk, lasts } from './tales/talk.js';
 const { hypot, sin, cos, min, max, atan2, abs, PI } = Math, wrap = a => a - PI * 2 * Math.round(a / (PI * 2)), nap = s => new Promise(r => setTimeout(r, s * 1000));
 const YES = ['Will you come with me?', '你愿意和我一起走吗？'], NO = ['Another time', '下次吧'], STAY = ['Stay with me', '再陪我走走'], HOME = ['Time to go home', '该回家啦'], GO = ['Then I will go home now. Thank you for the walk!', '那我先回家啦，谢谢你陪我走走！'], ICE = ['I feel the ice calling me back ...', '我听见冰在呼唤我回去……'], ASK = ['It is a lovely day for a walk ...', '今天真适合出去走走……'];
@@ -38,7 +38,7 @@ export function createGuest(X) {
     G.air += dt; const B = G.B, down = !aloft(), A = parts.ride?.two;
     if (!G.bye && A && !(w.herSnow && !G.sat) /* that place is for Eira while she is lost */ && A.want(B, G)) { G.sat = true; return; } if (G.sat) { G.sat = false; if (down) { G.air = G.high = 0; B.place(G.x, G.y, G.z, G.yaw); G.pack.ride(null); if (fighting) G.pack.calm(true); return; } B.float(true); } // behind you on your animal (ride_along.js)
     if (G.bye) { G.bye += dt; if (G.bye < 2.4) { const k = min(1, dt * 3.2); if (B.P.move !== 'wave' && G.bye < .3) B.P.play('wave', { once: true, then: () => B.P.play('float') }); G.yaw += wrap(atan2(me.x - G.x, me.z - G.z) - G.yaw) * k; G.y += dt * .25; const e = w.camera.matrixWorld.elements, h = hypot(e[8], e[10]) || 1, fx_ = -e[8] / h, fz_ = -e[10] / h, q = min(1, dt * 2.6); G.x += (me.x + fx_ * 1.9 - fz_ * .9 - G.x) * q; G.z += (me.z + fz_ * 1.9 + fx_ * .9 - G.z) * q; } else { const u = G.bye - 2.4; G.y += dt * (.6 + u * 1.5); G.x += dt * sin(G.yaw + 2.4) * u; G.z += dt * cos(G.yaw + 2.4) * u; B.fade(max(0, 1 - (u - 1.6) / 1.2)); if (u > 2.8) return gone(); } B.place(G.x, G.y, G.z, G.yaw); return; }
-    const landed = drift(G, me, dt, { down, wide: riding() ? 2.1 : 1.6, high: riding() ? .5 : .12, nav, fx }); B.place(G.x, G.y, G.z, G.yaw); if (!down) G.high = G.air;
+    const landed = drift(G, me, dt, { down, wide: wide(w, riding()), high: riding() ? .5 : .12, nav, fx }); B.place(G.x, G.y, G.z, G.yaw); if (!down) G.high = G.air;
     if (landed || down && G.air - (G.high || 0) > 6) { B.float(false); G.air = G.high = 0; G.pack.ride(null); if (fighting) G.pack.calm(true); } // over nothing: she is beside you again in a moment (pack.js)
   }
   const riding = () => !!parts.ride?.on, aloft = () => p.glide || riding() || G.hover;

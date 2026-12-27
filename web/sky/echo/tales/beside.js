@@ -3,6 +3,7 @@
 //   down: you walk again, so she comes down      side: -1 | 1 on which side of you      wide, high: metres beside you and above your feet
 // Whoever loses her (a cannon, a lift, another land) has her beside him again in one picture, in a small puff.
 export const FAR = 14; // the owner: she is never further from you than this
+export const wide = (w, riding) => { const o = w?.people?.list?.get?.('me')?.wings?.open || 0, m = riding ? 2.1 : 1.6; return m + (3.5 - m) * o; }; // metres beside you: with wings open on your back (wings/wings.js, 3.4 m across) there is room for both
 const { hypot, sin, cos, min, max, abs, PI } = Math, wrap = a => a - PI * 2 * Math.round(a / (PI * 2));
 export function drift(q, me, dt, { down = false, side = 1, wide = 1.6, high = .12, nav, fx = null } = {}) {
   const s = me.yaw, S = sin(s), O = cos(s), far = hypot(me.x - q.x, me.z - q.z); q.t = (q.t || 0) + dt;

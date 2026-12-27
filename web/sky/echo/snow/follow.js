@@ -10,7 +10,7 @@
 //   F.on  F.state '' follow hold leave   F.shown 0..1   F.b its body in the nav   F.stop() at once, without a word   F.dispose()
 // It never pushes, never stands within .6 m of you and never in a doorway. Nothing here needs a picture, so it runs in the tests as it is.
 import { createNav, clamp } from '../nav.js';
-import { FAR, drift } from '../tales/beside.js';
+import { FAR, drift, wide } from '../tales/beside.js';
 export { FAR };
 export const NEAR = .6, LOST = 1.2, WAIT = 180, STAND = 3, RUN = 3.5;
 const { sin, cos, hypot, atan2, max, min, abs, PI } = Math;
@@ -59,7 +59,7 @@ export function createFollow(K, figure, { r = 1.7, side = -1, who = side < 0 ? '
   }
   function fly(dt) { // beside you under her umbrella
     if (!air) { air = true; hidden = false; b.off = true; want = 1; gap = 0; b.t = 0; nav.stop(b); figure.float(true); if (hypot(b.x - me.x, b.z - me.z) > 5) shown = 0; } want = 1;
-    const down = !K.up?.() && !gap, was = drift(b, me, dt, { down, side: -side, wide: K.riding?.() ? 2.1 : 1.6, high: K.riding?.() ? .5 : .12, nav, fx: w?.fx }); if (gap && (gap -= dt) <= .1) { gap = 0; if (me.ground === false || !near()) gap = .6; }
+    const down = !K.up?.() && !gap, was = drift(b, me, dt, { down, side: -side, wide: wide(w, K.riding?.()), high: K.riding?.() ? .5 : .12, nav, fx: w?.fx }); if (gap && (gap -= dt) <= .1) { gap = 0; if (me.ground === false || !near()) gap = .6; }
     if (was || down && fought) { air = false; figure.float(false); b.off = false; const y = nav.floor(b.x, b.z, b.y + .4); nav.put(b, b.x, y > -1e8 ? y : b.y, b.z, b.yaw); goal = null; lost = 0; crumbs.length = 0; if (!was) hide(); }
   }
   function seated() { // on your animal with you (ride_along.js); afterwards on its own feet, or under her umbrella

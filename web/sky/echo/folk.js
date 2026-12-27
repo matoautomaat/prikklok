@@ -103,7 +103,7 @@ async function folk_({ w, look = w.look, kinds = KINDS, pack }) {
   // long hair in two halves (tales/loose.js): bones of their own, everything else as below
   function long(P, dt, h, cr, drag, dside, tw) {
     const hd = cr ? mul(T3, cr.r, R[I.head]) : R[I.head], y0 = atan2(hd[6], hd[8]), pit = atan2(-hd[7], cr ? hypot(hd[6], hd[8]) : hd[8]), rol = atan2(hd[1], hd[4]), up = cr ? cr.up : 0, on = cr?.rides ? up : 0 /* behind you on your animal: close to her back, so that you still see yourself */, Q = P.locks ||= { p: new Float64Array(16), v: new Float64Array(16) }, n = min(4, Math.ceil(dt / 0.02));
-    for (let s = 0; s < 2; s++) for (let j = s; j < 4; j++) { const q = s ? I.t1 + j - 1 : I.h1 + j, i = (s * 4 + j) * 2, to = lock(P, j, s, drag * (1 - 0.6 * on), dside * (1 - 0.5 * on), tw, up - on), st = [0.3, 0.18, 0.08, 0][j]; let a = 0, z = 0; for (let k = 0; k < n; k++) { a = swing(Q, i, to[0] + pit * st, 44 - j * 7, h, 0.34); z = swing(Q, i + 1, to[1] + rol * st, 40 - j * 6, h, 0.32); }
+    for (let s = 0; s < 2; s++) for (let j = s; j < 4; j++) { const q = s ? I.t1 + j - 1 : I.h1 + j, i = (s * 4 + j) * 2, to = lock(P, j, s, drag * (1 - 0.6 * on), dside * (1 - 0.5 * on), tw, up - on), st = [0.3, 0.18, 0.08, 0][j]; let a = 0, z = 0; for (let k = 0; k < n; k++) { a = swing(Q, i, to[0] + pit * st, 44 - j * 7, h, 0.34); z = swing(Q, i + 1, to[1] + rol * st + 0.16 * on /* over her outer shoulder */, 40 - j * 6, h, 0.32); }
       child(q, j ? (s && j === 1 ? I.h1 : q - 1) : UP[q]); turn(R[q], 0, max(a, -0.2), z); turn(T1, y0, 0, 0); mul(T2, T1, R[q]); if (cr) mul(R[q], CI, T2); else R[q].set(T2); write(P, q, width(j, up) * (1 - 0.3 * on), 1, 1); }
   }
   function pose(P, dt) {
