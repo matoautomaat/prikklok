@@ -2,7 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createArmed, SEE, LOSE, HIGH, aloft, wants, friendly } from '../../web/sky/combat/armed.js';
+import { createArmed, SEE, LOSE, HIGH, aloft, wants } from '../../web/sky/combat/armed.js';
+import { friendly } from '../../web/sky/echo/button.js';
 
 const animal = (x, z, more = {}) => ({ b: { x, y: 0, z }, ...more });
 
@@ -68,5 +69,5 @@ test('only the words and hands of a companion wait; what you can do in the place
   for (const k of ['carry.down', 'snow.open', 'snow.key', 'snow.tea', 'home.camp', 'chest.3', 'travel.boat', 'temple.1', 'resto.door', 'village.shop']) assert.equal(friendly(k), false, k);
   for (const k of ['pack.nian', 'along.sk_falls1.0.1.7']) assert.equal(friendly(k), false, 'helping a friend never waits: ' + k);
   const read = f => readFileSync(new URL('../../web/sky/' + f, import.meta.url), 'utf8');
-  assert.match(read('combat/integration.js'), /contains\('has-act'\) && !armed\.big && !armed\.foe/); assert.match(read('main.js'), /parts\.combat\?\.waits\(key, /);
+  assert.match(read('combat/integration.js'), /contains\('has-act'\) && !armed\.big && !armed\.foe/); assert.match(read('main.js'), /parts\.combat\?\.waits\(key\)/);
 });

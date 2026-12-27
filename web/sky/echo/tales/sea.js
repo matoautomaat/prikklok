@@ -20,7 +20,7 @@ export function build({ row, U, low, ground, solid, B }) {
   // the beam with four spoons
   const P = s1.spots.map(q => q.at), bar = spot([(P[0][0] + P[3][0]) / 2, (P[0][1] + P[3][1]) / 2 + .35], 0, y); for (const x of [-2.35, 2.35]) pole(m, bar, '#8f7455', [x, -.1, 0], [x, 2.5, .05], .08, .06); pole(m, bar, wood, [-2.6, 2.4, 0], [2.6, 2.5, 0], .075, .06);
   turned(m, S, '#6f8fa8', [[.5, 0], [.55, .1], [.2, .3], [0, .3]], [.4, 0, -3.2], 1); // where she sits
-  const cave = B.mesh(m, { name: 'grotto' }), fine = low && cave.geometry.index; B.still(cave); let wide = null, far = false; // from far the same points in a wider net: nobody counts spoons across the bay
+  const cave = B.mesh(m, { name: 'grotto' }), near = cave.geometry, fine = low && near.index; B.still(cave); let wide = null, far = false; // from far the same points in a wider net: nobody counts spoons across the bay. A shape of its own: the simpler forms that lighter.js lays behind the list of the near one do not fit this one
   const bells = P.map((q, i) => { const g = maker(), s = 1.9 - i * .28; pole(g, O, '#efe6d0', [0, 0, 0], [0, -.55 - i * .06, 0], .008, .008, 4); const l = -.55 - i * .06; pole(g, O, [brass, silver, '#d98f6a', '#cfe8e4'][i], [0, l, 0], [0, l - .3 * s, 0], .02 * s, .014 * s, 6); ball(g, O, [brass, silver, '#d98f6a', '#cfe8e4'][i], [0, l - .38 * s, 0], [.085 * s, .125 * s, .035 * s]); const o = B.mesh(g, { name: 'spoon ' + i }); o.position.set(q[0], y + 2.42, q[1] + .35); return o; });
   const T0 = spoon(maker(), O, silver, [0, .2, 0], 1.6), T1 = maker(), T2 = maker(); turned(T1, O, brass, [[.13, 0], [.14, .05], [.08, .1], [.09, .3], [.04, .38], [0, .38]], [0, 0, 0], 1.1); ball(T1, O, '#ffe9a8', [0, .22, 0], [.115, .12, .115]); box(T2, O, '#e8a8a0', [0, .2, 0], [.36, .09, .05]); for (let i = 0; i < 8; i++) box(T2, O, '#e8a8a0', [-.155 + i * .044, .1, 0], [.024, .14, .035]);
   const things = [T0, T1, T2].map((g, i) => B.mesh(g, { name: 'lost ' + i })), L = lights(B, U, 12); let shelf = 0;
@@ -31,13 +31,13 @@ export function build({ row, U, low, ground, solid, B }) {
     group: B.G, way, path, kinds: ['neris'], speaker: 'neris', voice: () => ({ x: cx + 3, y: y + 1.4, z: cz }), things: { place: things }, holeY: () => y + .76, time: { shelf: 1.6 }, keep: { shelf(k) { shelf = k; } },
     cast(F_, A, stage) { const w = A.neris; w.show(stage !== 0); w.set(cx - 2.2, ground(cx - 2.2, cz + .6), cz + .6, PI / 2); w.mood('happy'); },
     update(T, dt, { d, bump, i, done, ending, A, me }) {
-      if (fine && far !== d > (far ? 26 : 28)) { far = !far; const g = cave.geometry; wide ??= new THREE.BufferAttribute(new fine.array.constructor(coarse(g.attributes.position.array, fine.array, .42)), 1); g.setIndex(far ? wide : fine); }
+      if (fine && far !== d > (far ? 26 : 28)) { far = !far; if (!wide) { wide = new THREE.BufferGeometry(); for (const k in near.attributes) wide.setAttribute(k, near.attributes[k]); wide.setIndex(new THREE.BufferAttribute(new fine.array.constructor(coarse(near.attributes.position.array, fine.array, .42)), 1)); } cave.geometry = far ? wide : near; }
       if (d > 45) return; bells.forEach((o, k) => { o.rotation.z = .05 * sin(T * 1.3 + k) + (bump[k] ?? 0) * .5 * sin(T * 22); o.rotation.y = .3 * sin(T * .7 + k * 2); });
       const n = U.night.value, on = .3 + .7 * ease(shelf); [-.95, .1, 1.05].forEach((x, k) => { const q = F.at(x, 1.97, -.1); L.set(k, { x: q[0], y: q[1], z: q[2], s: .55, c: '#ffd98a', kind: 0, a: on * (.5 + .4 * n) }); }); L.set(3, { x: cx - .5, y: y + .04, z: cz, s: 4.2, c: '#ffcf86', kind: 2, a: .22 * on * (.4 + .6 * n) });
       P.forEach((q, k) => L.set(4 + k, { x: q[0], y: y + 1.35, z: q[1] + .35, s: .5, c: ['#ffd98a', '#e8f2ff', '#ffb090', '#a8efe4'][k], kind: 0, a: (bump[k] ?? 0) * .9 }));
       for (let k = 0; k < 4; k++) { const u = (T * .16 + k / 4) % 1; L.set(8 + k, { x: cx - 2.2 + sin(k * 2.4 + T * .5) * .7, y: y + 1.2 + u * 1.4, z: cz + .6 + cos(k * 2.4 + T * .5) * .7, s: .16, c: '#bff5ea', kind: 0, a: ending || done && d < 7 ? sin(u * PI) * .7 : 0 }); }
     },
     async end(F_, A, { nap, sound }) { A.neris.play('touched', { once: true }); for (const k of s1.tune) { sound('note', { n: s1.spots[k].note, on: 'fl', vol: .7 }, cx, cz); await nap(.32); } },
-    dispose: B.dispose,
+    dispose() { wide?.dispose(); cave.geometry = near; B.dispose(); },
   };
 }

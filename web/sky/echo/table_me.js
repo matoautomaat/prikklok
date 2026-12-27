@@ -139,10 +139,10 @@ export function createTablemates(env) {
     const H = heardOf(wordOf(F)), id = F.P.id; let q = all.get(id); if (!q && !H) return; if (!q) all.set(id, q = { D: make(), id: '', gone: 0 }); const D = q.D, seat = H && env.seats().find(s => s.id === H.id); q.seen = true;
     if (seat && !H.up && q.id !== H.id && !(me.seat?.id === H.id)) { if (D.seat) free(q); q.id = H.id; const [x, z, yaw] = env.site(F.o.x, F.o.z, F.o.yaw || 0); D.start(seat, { x, z, yaw }); env.hold?.(H.id, true); }
     if (!q.id) return; if ((!seat || H.up || H.id !== q.id) && D.state !== 'out' && D.state !== 'done') D.leave(true);
-    if (H && !H.up && H.id === q.id && H.kind && D.state === 'sits') { if (H.kind !== D.kind || H.left > D.left) { D.serve(H.kind, H.left); env.food(D.seat, H.kind, H.left / 9); } else if (H.left < D.left) { D.bite(H.left); env.food(D.seat, H.kind, H.left / 9); if (!H.left) q.wipe = 1.2; } }
+    if (H && !H.up && H.id === q.id && H.kind && D.state === 'sits') { if (H.kind !== D.kind || H.left > D.left) { D.serve(H.kind, H.left); q.had = [H.kind, H.left / 9]; env.food(D.seat, H.kind, H.left / 9); } else if (H.left < D.left) { D.bite(H.left); q.had = [H.kind, H.left / 9]; env.food(D.seat, H.kind, H.left / 9); if (!H.left) q.wipe = 1.2; } }
     if (q.wipe > 0 && (q.wipe -= dt) <= 0) D.act('wipe'); if (!q.wipe || q.wipe <= 0) idle(D); D.step(dt, who(D)); if (D.state === 'done') { free(q); return; }
     const at = world(D.root.x, D.root.y, D.root.z, {}); (V.put = [at.x, at.y, at.z]); V.yaw = D.root.yaw + world.yaw; V.anim = 'idle'; V.look = undefined; if (D.face) V.face = D.face; V.body = q.body ||= (c, h) => D.body(c, h);
   }
-  function free(q) { if (q.D.seat) { env.food(q.D.seat, null, 0); env.hold?.(q.D.seat.id, false); } q.D.stop(); q.id = ''; q.D.key = ''; }
+  function free(q) { if (q.D.seat) { if (!q.had || !env.leaves?.(q.D.seat.id, ...q.had)) env.food(q.D.seat, null, 0); /* his plate stays until somebody fetches it */ q.had = null; env.hold?.(q.D.seat.id, false); } q.D.stop(); q.id = ''; q.D.key = ''; }
   return { me, who, idle, mate, rows, taken: id => [...all.values()].some(q => q.id === id), update() { for (const [id, q] of all) { if (q.seen) { q.seen = false; q.gone = 0; } else if (++q.gone > 20) { free(q); q.D.dispose(); all.delete(id); } } }, /* a friend who went away in the middle of his meal */ dispose() { me.dispose(); for (const q of all.values()) q.D.dispose(); all.clear(); } };
 }

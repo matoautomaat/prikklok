@@ -5,8 +5,6 @@ export const SEE = 8, LOSE = 10, HIGH = 5; // metres: the button comes, the butt
 export const aloft = (p, armed) => !armed && !p.ground && !p.rail;
 // One that wants to fight you: a red one, one that has seen you or comes, one a neighbour has just warned. Not one that has given up and runs home.
 export const wants = (o, mood) => o.anger ? o.anger.k !== 'home' : !!o.alarm?.till || mood === 'red';
-// The small button of a companion (Carry, Talk, Pet, a treat). It waits while such a one is near (main.js), so the big button is always your weapon. Set down stays, and so does what you can do in the place itself.
-export const friendly = key => /^(carry\.(?!down$)|tales\.|guest\.|snow\.talk_|pet\.)|^(wild|home)\..*(pet|feed)$/.test(key);
 export const GIANT = 1.5, STRAW = .75; // a giant counts from further away, the straw man from nearer by
 
 // p: you · list(): the animals of this land · free(o): it can be fought now · straw(d) / giant(): the straw man within d, the giant { d, tame, hot }
