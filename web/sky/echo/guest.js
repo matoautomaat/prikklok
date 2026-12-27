@@ -87,13 +87,7 @@ export function createGuest(X) {
     const c = castle(); if (c?.on && !hid && !c.taken) { const d = hypot(c.x - me.x, c.z - me.z); if (d < 2.6 && abs(c.y - me.y) < 1.7) put('braid', c, d, t('tl.talk'), () => { const l = TALE.braid.later; c.play('wave', { once: true }); visit({ id: 'braid', a: c, line: l[along++ % l.length] }); }); }
     if (G && !G.air && !G.held && !G.melt && seen() && calmFor > 1.2) { const q = pos(), d = hypot(q.x - me.x, q.z - me.z); if (d < 2.2 && abs(q.y - me.y) < 1.2) put(G.id, q, d + .7, t('tl.talk'), async () => { const g = G; asking = true; const r = await talk.ask(g.B.P, ALONG[along++ % ALONG.length], [STAY, HOME]); asking = false; if (r === false && G === g) goodbye(); }); }
   }
-<<<<<<< HEAD
-  const free = () => p.ground && !p.glide && !fighting && !busy() && !asking && !(p.dead > 0) && !p.rail && !p.vine && !parts.trials?.run && !parts.resto?.busy && !parts.village?.busy && !parts.discover?.busy && !parts.ride?.on && !parts.tales?.all?.some(o => o.step?.kind === 'route' && o.play?.state.length);
-  function tell(k = 0) { if (spent < 1 || !want()) return; const s = Math.round(spent); spent = k; store.do('tale', { spent: s }).catch(() => { spent += s; }); }
-  let every = 30;
-=======
-  const free = () => p.ground && !p.glide && !fighting && !busy() && !asking && !(p.dead > 0) && !p.rail && !p.vine && !parts.trials?.run && !parts.resto?.busy && !parts.village?.busy && !parts.ride?.on && !parts.tales?.all?.some(o => o.step?.kind === 'route' && o.play?.state.length);
->>>>>>> bc33d1948cff0a2907db3c6f3be1044f1fb5696a
+  const free = () => p.ground && !p.glide && !fighting && !busy() && !asking && !(p.dead > 0) && !p.rail && !p.vine && !parts.discover?.busy && !parts.trials?.run && !parts.resto?.busy && !parts.village?.busy && !parts.ride?.on && !parts.tales?.all?.some(o => o.step?.kind === 'route' && o.play?.state.length);
   return {
     get id() { return G && !G.bye && !G.melt ? G.id : null; }, get out() { return G?.id ?? null; }, // out: also while she waves and flies home, so there are never two of her
     get near() { return near; }, get busy() { return !!hold || talk.asks || asking && !fighting; }, get view() { return view; }, get figure() { return G?.B ?? null; }, get ready() { return !!G && !G.air && !G.bye && !G.melt && !G.held && !!seen(); }, get castle() { return hid ? null : castle(); }, hold: hold_, visit, goodbye, talk,
