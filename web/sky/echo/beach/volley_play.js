@@ -15,7 +15,7 @@ const { sin, cos, min, max, hypot, PI, abs, sign } = Math, clamp = (v, a = 0, b 
 export const BUSY = 'beach.volley'; const KEY = 'sky.volley'; // how good the other side is: kept on this phone
 export function createMatch({ X, L, crowd }) {
   const { C, w, p, ui, me, cam } = X, t = sayer(X.t), g = C.ground, F = X.X, V = createVolley({ court: K, ground: g, seed: 1 + (Date.now() % 1e6) }), W = createView({ X, L, court: K }), S = createSwing({ root: X.root }), P = fresh(), clock = () => X.same?.now?.() ?? Date.now(); let table = null, off = null, mine = -1, live = false, out = 0, cool = 0, balls = 0, hits = 0, body = null, thin = 1, k = 0, dir = { x: 0, z: 0 }, stick = null, told = {}, sand = [0, 0, 0, 0], air = [0, 0, 0, 0], T = 0, stopped = 0;
-  const N = createRoster({ V, id: () => table?.me || '', send: m => table?.send(m), now: clock, moved(i) { mine = i; if (i < 0) leave(true); } });
+  const N = createRoster({ V, id: () => table?.me || '', send: m => table?.send(m), now: clock, seen: () => !!table?.list?.().some(q => { const F = table.who?.(q.id); return F?.x != null && hypot(F.x - K.x, F.z - K.z) < 45; }), moved(i) { mine = i; if (i < 0) leave(true); } });
   const sound = (n, o) => X.sound?.has?.(n) && X.sound.play(n, o), at = (n, x, z, vol = 1, pitch = 1) => { const d = hypot(x - me.x, z - me.z); if (d < 34) sound(n, { vol, pitch: pitch * (.96 + .08 * sin(T * 31)), at: [x, g(x, z) + 1, z] }); }, dust = (x, z, n = 5, s = .8) => w.fx?.burst?.('dust', x, g(x, z) + .06, z, { n, scale: s });
   const inside = () => abs(me.x - K.x) < K.hx + .4 && abs(me.z - K.z) < K.hz + .5 && abs(me.y - g(me.x, me.z)) < 1.4, once = (n, key, icon = 'hand') => { if (told[n]) return; told[n] = 1; ui.say(t(key), { icon, ms: 3000 }); };
   // ---- what happens
