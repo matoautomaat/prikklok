@@ -53,3 +53,8 @@ test('no gap between a square near by and one far away: together they still cove
   for (let i = 0; i < n; i += 3) for (let k = 0; k < 3; k++) { const a = at(I[i + k]), b = at(I[i + (k + 1) % 3]), back = b + '|' + a; if (edges.get(back) > 0) edges.set(back, edges.get(back) - 1); else edges.set(a + '|' + b, (edges.get(a + '|' + b) || 0) + 1); }
   const loose = [...edges].filter(([k, v]) => v && k.split('|').some(q => q.split(',').every(v => Math.abs(v) < 76))); assert.deepEqual(loose, [], 'an edge with nothing beside it, away from the border'); T.dispose();
 });
+test('a shape that already has its simpler forms behind it counts once, not several times', async () => {
+  const { simplify, whole } = await import('../../web/sky/echo/lighter.js'), w = world(), shape = () => new THREE.SphereGeometry(6, 40, 30), put = (n, up) => { const o = new THREE.Mesh(shape(), new THREE.MeshBasicMaterial()); o.name = n; up.add(o); return o; };
+  const make = done => { const t = new THREE.Group(), s = new THREE.Group(); t.name = 'turtle'; s.name = 'lt_shell'; t.add(s); const l = [put('', s), put('lt_head', t), put('lt_limbs', t)]; if (done) for (const o of l) { for (const _ of simplify(o.geometry, [1.1, 2])); assert.ok(o.geometry.index.count > o.geometry.userData.lite.full, 'forms behind it'); } const c = new THREE.PerspectiveCamera(170, 1, .1, 1000); c.position.set(0, 30, 0); c.lookAt(0, 0, .001); c.updateMatrixWorld(true); w.tier = 'low'; w.camera = c; w.scene = new THREE.Scene(); w.scene.add(t); const bones = [0, 1, 2, 3, 4, 5].map(() => new THREE.Bone()); l[1].skeleton = { bones }; const T = carrier(w); T.update(); return [l[0].geometry.drawRange.count, l[2].geometry.index.count, whole(shape()).length]; };
+  assert.deepEqual(make(true), make(false));
+});
