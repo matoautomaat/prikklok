@@ -21,7 +21,7 @@ export function wishOf(s, o) {
   if (n < 3) { const w = nearest(o.wilds, at, q => easy(q) && !known(q.species) && !have(q.species)); if (w) return to('friend.' + w.id, ['wish.any'], 'friend', w); }
   // somebody rare shows himself: that is always the nicest thing to do
   const rare = nearest(o.wilds, at, q => !easy(q) && !have(q.species)); if (rare && !o.told('rare.' + rare.id)) return to('rare.' + rare.id, ['wish.rare', { n: nameOf(rare, o.zh) }], 'friend', rare);
-  const g = s.creatures.find(c => canGrow(c, s.bag.shards)); if (g) return { key: 'grow.' + g.id, text: ['wish.grow', { n: nameOf(g, o.zh) }], icon: 'grow', book: g.id };
+  const g = s.creatures.find(c => canGrow(c) && s.bag?.feasts?.[BY_ID[c.species].family] > 0); if (g) return { key: 'grow.' + g.id, text: ['wish.grow', { n: nameOf(g, o.zh) }], icon: 'grow', book: g.id };
   if (nest) return nest();
   if (n >= 3 && !Object.keys(s.keepers).length) { const q = nearest(C.stones || [], at); if (q) return to('stone', ['wish.stone'], 'ask', q); }
   // the restaurant is new: who already has friends is told once, and goes there when he likes
@@ -29,7 +29,7 @@ export function wishOf(s, o) {
   // a part of the isles where you have never been, the nearest first; the hidden one is not told
   const a = nearest(C.areas || [], at, q => !o.areas.includes(q.key) && q.key !== 'moon'); if (a) return to('area.' + a.key, ['wish.area', { n: o.area(a) }], 'map', a);
   const w = nearest(o.wilds, at, q => !have(q.species)); if (w) return to('friend.' + w.id, known(w.species) ? ['wish.friend', { n: nameOf(w, o.zh) }] : ['wish.any'], 'friend', w);
-  const f = nearest(C.finds || [], at, q => there(q) && q.kind !== 'dumpling'); return f ? to('find.' + f.id, ['wish.find'], 'shard', f, { soft: true }) : null;
+  const f = nearest(C.finds || [], at, q => there(q) && q.kind !== 'dumpling'); return f ? to('find.' + f.id, ['wish.find'], f.kind === 'chest' ? 'chest' : f.kind === 'crystal' ? 'crystal' : 'dumpling', f, { soft: true }) : null;
 }
 const easy = w => { const r = BY_ID[w.species].rarity; return r === 'common' || r === 'uncommon'; };
 export const rarityOf = id => RARITY[BY_ID[id].rarity];

@@ -3,7 +3,7 @@
 // x east, z south (the wharf), y up. The road: wharf, marsh, bridge, grove, shelf, twin bells. Every step of it can be walked; whoever has the
 // chime rung gets a lift straight up, and from the tower there are two quick ways home: a rail down its back, and over the roofs with the umbrella.
 import { Math } from '../combat/rt_exact.js'; // SPEED: the same last digit on every phone and on the server
-import { createKit } from '../kit.js';
+import { createKit, hideFood } from '../kit.js';
 import { turtle, lawn } from './turtle.js';
 import { harbour } from './harbour.js';
 import { MID, TOPR, TOPY, TEXTS as SPIRE, raise, spire } from './bellspire.js'; // the climbing rock beside the harbour
@@ -122,7 +122,7 @@ export function makeCourse({ level = 2 } = {}) {
     ['row', 'grove', 100, -92, 2.6, 3, 'wood'], ['foot', 'ember', 160, -178, 2.6, 2, 'grass'], ['far', 'ember', 162, -192, 2.6, 2, 'grass'], ['under', 'ember', 88, -188, 2.6, 2, 'grass'], ['shelf', 'crags', ...to('eyrie', 48, -38), 2.2, 2, 'grass'], ['north', 'crags', -8, -222, 2.6, 2, 'grass'], ['bush', 'grove', 134, -136, 2.6, 2, 'grass']].forEach(q => home(...q));
   const mine = C.finds.length; spire(K, C); const extra = C.finds.splice(mine); // SPIRE: before the seal
   for (const h of C.homes) { h.busy = 1; if (h.id === 'bw_mist' || h.id === 'bw_shelf') h.fierce = false; } // never empty, and always back (echo/rules/wilds.js); these two stand by the road up to the bells: they do not attack first
-  [['dumpling', 10, 37], ['shard', ...to('croaker', -42, 3)], ['crystal', -186, -186], ['dumpling', ...to('plough', 52, 19)], ['crystal', ...to('eyrie', 47, -36)], ['shard', ...to('bells', -33, -38)]].forEach(([kind, x, z], i) => C.finds.push({ id: 'bw_f' + (i + 1), area: 'camp', kind, x, y: at(x, z) + .05, z })); extra.forEach((f, i) => C.finds.push({ ...f, id: 'bw_f' + (7 + i) }));
+  [['', 10, 37], ['', ...to('croaker', -42, 3)], ['crystal', -186, -186], ['', ...to('plough', 52, 19)], ['crystal', ...to('eyrie', 47, -36)], ['', ...to('bells', -33, -38)]].forEach(([kind, x, z], i) => kind && C.finds.push({ id: 'bw_f' + (i + 1), area: 'camp', kind, x, y: at(x, z) + .05, z })); extra.forEach((f, i) => f.kind && C.finds.push({ ...f, id: 'bw_f' + (7 + i) })); // '': a number that is used no more
 
   // ---- Bellhart. notice, begins: metres at which it lifts its head, and at which it comes (combat/lair.js)
   C.guards.push({ id: 'bellhart', giant: true, x: STAG.x, y: STAG.y, z: STAG.z, yaw: PI, stand: { ...STAND, yaw: atan2(STAG.x - STAND.x, STAG.z - STAND.z) }, r: STAG.r, name: ['Bellhart', '钟鹿'], team: [['bellhart', GIANT.bellhart.level]], notice: 10, begins: 6 });
@@ -132,6 +132,7 @@ export function makeCourse({ level = 2 } = {}) {
   { const { x, z } = BOAR, sx = x - 4.6, sz = z + 6.6; C.guards.push({ id: 'plough', giant: true, x, y: at(x, z), z, yaw: 0, stand: { x: sx, y: at(sx, sz), z: sz, yaw: atan2(x - sx, z - sz) }, r: 15, name: ['Maple Plough', '枫犁'], team: [['plough', GIANT.plough.level]], notice: 7, begins: 4 }); }
   country(K, C, { at, near, STAG });
   K.seal({ finish: { x: 0, y: 1e9, z: -500 }, sea: () => -45, wide: 320, zones: [{ key: 'bellwater', z1: 200, z0: -340 }] });
+  hideFood(C, 'bellwater'); // FOOD
   return C;
 }
 

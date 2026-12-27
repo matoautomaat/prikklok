@@ -12,7 +12,7 @@
 import { empressWay } from './peak_way.js';
 import { hornedGate } from './peak_gate.js';
 import { Math } from '../combat/rt_exact.js'; // SPEED: the same last digit on every phone
-import { createKit } from '../kit.js';
+import { createKit, hideFood } from '../kit.js';
 import { lay } from './discover.js';
 import { turtle, lawn } from './turtle.js';
 import { harbour } from './harbour.js'; // ship
@@ -262,7 +262,7 @@ export function makeCourse({ level = 2 } = {}) {
 
   // ---------------------------------------------------------- who lives here (moon: level 17-20, crown: 21-25), and what lies about
   const onWay = a => { let b = plan.way[0]; for (const q of plan.way) if (abs(q[4] - a) < abs(b[4] - a)) b = q; return [b[0], b[1], b[2]]; };
-  const cnt = {}, id = (k, a) => { cnt[k + a] = (cnt[k + a] || 0) + 1; return 'pk_' + k + a + cnt[k + a]; }, home = (kind, area, x, y, z, r = 2.2, slots = 1) => C.homes.push({ id: id('', area), area, x, y, z, r, slots, kind }), KIND = { c: 'crystal', d: 'dumpling', s: 'shard', x: 'chest' }, find = (k, x, y, z) => C.finds.push({ id: id('f_', 'peak'), area: 'camp', kind: KIND[k], x, y, z });
+  const cnt = {}, id = (k, a) => { cnt[k + a] = (cnt[k + a] || 0) + 1; return 'pk_' + k + a + cnt[k + a]; }, home = (kind, area, x, y, z, r = 2.2, slots = 1) => C.homes.push({ id: id('', area), area, x, y, z, r, slots, kind }), KIND = { c: 'crystal', d: 'dumpling', x: 'chest' }, find = (k, x, y, z) => { const n = id('f_', 'peak'); if (k !== '-') C.finds.push({ id: n, area: 'camp', kind: KIND[k], x, y, z }); } /* '-': a number that is used no more */;
   // the strong ones live round the back; on the open ground in front, where everybody arrives, small ones to learn on (area 'meadow': level 2 to 4, almost all of them only fight back)
   for (const [x, z] of [[-18, -55], [16, -62], [46, -20], [-41, -35], [30, -50]]) home('grass', 'moon', x, top(x, z), z, 3, 2);
   for (const [x, z, n] of [[-11, 55, 2], [12, 56, 1], [-25, 54, 2], [26, 48, 2], [37, 35, 2], [-38, 37, 1], [37, 21, 2]]) home('grass', 'meadow', x, top(x, z), z, 3, n);
@@ -270,7 +270,7 @@ export function makeCourse({ level = 2 } = {}) {
   for (const [a, y] of [[2.68, 25.8], [3.78, 36], [L2 + 3.11, 86.4]]) { const q = onWay(a); home('ledge', y > 60 ? 'crown' : 'moon', q[0], q[1], q[2], 1, 1); }
   for (const [k, x, z, n] of [['hall_a', 9, -10, 2], ['hall_a', 6, 3, 1], ['hall_b', -22, -12, 2], ['heart', 8, -40, 1]]) home('ledge', 'moon', x, ROOM[k].y, z, 2.4, n);
   for (const [i, j] of [[0, 0], [1, 5], [1, 2], [3, 3]]) { const [x, z] = cell(i, j); home('ledge', 'crown', x, -19, z, 1.6, 1); } home('ledge', 'crown', -42, -33, 10, 1.4, 1);
-  for (const [k, x, y, z] of [['d', 40, 0.1, 6], ['c', 4.6, -5, 4.4], ['s', -26, -9, -8], ['x', 13.6, -8.1, -32.6], ['c', ...(q => [q[0], -19, q[1]])(cell(0, 6))], ['d', ...(q => [q[0], -19, q[1]])(cell(6, 6))], ['x', ...(q => [q[0], -19, q[1]])(cell(0, 1))], ['c', -45, -33, 7], ['x', 30, -44, 12.6], ['s', ...onWay(2.3)], ['c', ...onWay(4.6)], ['d', -3.4, 58.2, C.top3 + 4.6], ['s', ...onWay(L2 + 0.6)], ['x', -9, 126, M[1] - 6], ['c', Q.x + 1, 46, Q.z + 7]]) find(k, x, y + 0.05, z);
+  for (const [k, x, y, z] of [['-', 40, 0.1, 6], ['c', 4.6, -5, 4.4], ['-', -26, -9, -8], ['x', 13.6, -8.1, -32.6], ['c', ...(q => [q[0], -19, q[1]])(cell(0, 6))], ['-', ...(q => [q[0], -19, q[1]])(cell(6, 6))], ['x', ...(q => [q[0], -19, q[1]])(cell(0, 1))], ['c', -45, -33, 7], ['x', 30, -44, 12.6], ['-', ...onWay(2.3)], ['c', ...onWay(4.6)], ['-', -3.4, 58.2, C.top3 + 4.6], ['-', ...onWay(L2 + 0.6)], ['x', -9, 126, M[1] - 6], ['c', Q.x + 1, 46, Q.z + 7]]) find(k, x, y + 0.05, z);
 
   // MONSTERS: more of them at the foot, on the path, and in the halls between the giants; never at a resting place, a spring or a lair
   for (const [area, x, z, n] of [['meadow', -14, 37, 2], ['meadow', -37, 47, 2], ['meadow', 38, 47, 2], ['meadow', 24, 62, 1], ['grove', -26, 24, 2], ['grove', -47, 27, 3], ['grove', -37, 15, 2], ['ember', 51, 1, 3], ['crags', -48, 17, 3], ['crags', -27, -51, 2], ['crags', 43, -38, 2], ['moon', -21, -65, 3], ['moon', -5, -55, 2]]) home('grass', area, x, top(x, z), z, 2.8, n);
@@ -285,6 +285,7 @@ export function makeCourse({ level = 2 } = {}) {
   lay(K, C, 'nest', { id: 'pk_nest', x: -13, y: 0, z: 66.5, yaw: 1.5 }); lay(K, C, 'spring', { id: 'pk_spring', x: 26, y: 0, z: -59.5, yaw: -.42, size: .8, hue: 'basalt' }); lay(K, C, 'flock', { id: 'pk_birds', x: 14, y: 0, z: 66, size: .8 });
   lay(K, C, 'bench', { id: 'pk_bench', x: 36.65, y: 14.68, z: 1.67, yaw: 1.5, size: .9 }); lay(K, C, 'harp', { id: 'pk_harp', x: 23.87, y: 57.2, z: -23.77, yaw: -2.67, size: .9, hue: 'basalt' }); lay(K, C, 'bench', { id: 'pk_bench2', x: -2.5, y: 111.7, z: -28.4, yaw: 3.13, size: .9 });
   C.checkpoints.length = 0; C.checkpoints.push(...cps.up); K.seal({ finish: { x: 0, y: 1e9, z: -900 }, sea: () => -45, wide: 200, zones: [] }); C.zones = C.areas; C.zoneAt = () => 0; C.cps = cps; C.road = 'up';
+  hideFood(C, 'peak'); // FOOD
   C.late = () => { if (C.late.done) return; C.late.done = true; for (const q of wait) { const { s, ...o } = q; void s; q.s = C.more(o); if (o.storey) q.s.storey = o.storey; } C.walls = { rock: [face.s, foot.s], ring: plan.ring.s, arch: plan.arch.s, A: C.rock.A.s, A2: C.rock.A2.s, AB: C.rock.AB.s, B: C.rock.B.s, C: C.rock.C.s, door: C.door.s, maze: C.solids.filter(s => s.wall && s.kind === 'box' && s.y < -10 && s.name !== 'door'), claws: C.solids.filter(s => s.wall && s.kind === 'cyl'), pit: C.solids.filter(s => s.kind === 'cyl' && s.y < -4 && s.y > -10 && s.h >= 5 && s.x > -40) /* the pillars and the halls beside the pit: the lens down there stays before them */ }; for (const s of C.walls.pit) s.rim = true; };
 
   // ---------------------------------------------------------- no net: from every edge you fall as far as there is air, land on your feet and walk on. Only the black lake and the clouds under the turtle put you back

@@ -40,13 +40,6 @@ export function nextTime(ms, { phase, weather } = {}) {
   return null;
 }
 
-// A star falls a minute into every night and glows for ten minutes. `pick`: 0..1, which of the places it chooses.
-export const STAR = { after: 18 * MIN + MIN, glows: 10 * MIN };
-export function starAt(ms) {
-  const day = Math.floor((ms - STAR.after) / DAY), from = day * DAY + STAR.after;
-  return { day, from, until: from + STAR.glows, on: ms < from + STAR.glows, k: Math.min(1, (ms - from) / STAR.glows), pick: hash('star', day) / 4294967296 };
-}
-
 // The little tunes: the sleeping hill always wants the same three notes, the singing stones another five every day.
 // Notes are 0..4 (five stones, or five tones of one scale). Never the same note three times in a row.
 export function tuneOf(kind, id, ms) {
