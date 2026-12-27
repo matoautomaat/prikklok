@@ -182,14 +182,10 @@ export function coarse(g, cells, painted = false, least = 90) {
 // ---------------------------------------------------------------- the light on the ground under a lantern, as few triangles as it takes. It lay there whole under every lantern that burns, also behind you and beyond the mist.
 // A cloth (world.js: drape) is a middle and RINGS rings of SEGS corners. How bright a dot is comes from where it is in the circle, not from the corners: on flat ground three rings less look the same.
 //   const list = fewer(pos, i)              the triangles of cloth i with only the third ring, the edge, and every other corner, or null: there the ground is not flat enough
-//   pick(at, eye, far, seen, few, off)      off[i]: 0 whole, 1 not at all, 2 the fewer ones -> did anything change
 export const RINGS = 5, SEGS = 18, FLAT = .03, CLOSE = 12; // metres it may lie lower or higher than the whole one (that lies .045 above the ground); nearer than CLOSE it is always whole
 export function fewer(pos, i, rings = RINGS, segs = SEGS) {
   const n = 1 + rings * segs, o = i * n, mid = 3, y = (r, s) => pos[(r ? o + 1 + (r - 1) * segs + (s + segs) % segs : o) * 3 + 1];
   const want = (r, s) => { const [a, b] = r <= mid ? [0, mid] : [mid, rings], k = (r - a) / (b - a), at = q => y(a, q) * (1 - k) + y(b, q) * k; return s % 2 ? (at(s - 1) + at(s + 1)) / 2 : at(s); };
   for (let r = 1; r <= rings; r++) for (let s = 0; s < segs; s++) if (Math.abs(want(r, s) - y(r, s)) > FLAT) return null;
   const l = [], c = (r, s) => o + 1 + (r - 1) * segs + s % segs; for (let s = 0; s < segs; s += 2) { const t = s + 2; l.push(o, c(mid, t), c(mid, s), c(mid, s), c(mid, t), c(rings, s), c(rings, s), c(mid, t), c(rings, t)); } return l;
-}
-export function pick(at, eye, far, seen, few, off) {
-  let other = false; for (let i = 0; i < at.length; i++) { const p = at[i], d = Math.hypot(p.x - eye.x, p.y - eye.y, p.z - eye.z), o = d > far + 9 || !seen(p.x, p.y, p.z, 5) ? 1 : few[i] && d > CLOSE ? 2 : 0; if (o !== off[i]) { off[i] = o; other = true; } } return other;
 }

@@ -24,3 +24,19 @@ Walking, after joining 5d6a2483 (camp, trail, grove, ember, terrace, by day): 70
 Frame times on a page slowed down 4 times, drawn without a graphics card, before the joins: 77-86 ms against 81-94 ms, about as much as two runs differ; our own code 3-4 ms longer. Not tried: a real phone, quality high.
 
 Walked by night too (5 places, 70 held moments, simple against whole): no restart, no error, 0.05% of the dots differ on average. It showed one real fault, now mended: the ring of light on the old standing stone lost a part, because the simpler stone swelled over it. What lies on another part and is drawn apart (thin.js: `ornament`) keeps its shape longer, and the part below it stays behind it. The party games (tiles, cloud) and the card rooms look the same as in release 56; nothing in the game opens the card rooms any more.
+
+## The restaurant, step two (27-12)
+Left: before (061e7b96). Right: after. By night, 844x390, quality low, all simpler forms ready ([terrace.jpg](terrace.jpg)).
+
+| same spot, by night | before | after |
+| --- | --- | --- |
+| camp, towards the grove | 99 draws / 118k | 91 / 106k |
+| camp, the other way | 83 / 97k | 84 / 92k |
+| dining room, towards the bar | 85 / 131k | 82 / 121k |
+| dining room, front door | 61 / 159k | 59 / 127k |
+
+- **A fault of the simpler forms, mended.** The shiny parts of house and cars were drawn four times over (20,192 triangles instead of 6,360): the house says "draw all of it", and behind the whole form lie the simpler ones (`lighter.js`: `keep`). And "only the cars" and "only the leaves outside" are places in a list that was put in another order; now the house names those parts, as it already did for its walls.
+- A room you are not in, seen through a window or a door, is a little coarser (`unseen.js`: `THROUGH`).
+- The pools of light under the lanterns: only those that may come into view (`world.js`: `pools`), it was every burning lantern of the land.
+
+All round the terrace, four spots, eight directions each: by day at most 137k (one direction, the next 125k), by night at most 140k (two directions over 130k). It was 193k while walking. What is left there is really in view: the garden, the guests at the tables, two rooms behind the glass, you yourself. Not tried: a real phone.

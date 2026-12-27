@@ -41,16 +41,14 @@ test('the park: a turned shape has no triangles without width, and what is in th
   } assert.ok(most < spots.length * .55, 'what lies beside the picture is left out: ' + most); K.dispose();
 });
 
-test('the light under a lantern: whole near by, fewer triangles further on, nothing behind you, and never where the ground is not flat', async () => {
-  const { RINGS, SEGS, fewer, pick } = await import(new URL('../../web/sky/herd.js', import.meta.url));
+test('the light under a lantern: fewer triangles further on for the same round, and never where the ground is not flat', async () => {
+  const { RINGS, SEGS, fewer } = await import(new URL('../../web/sky/herd.js', import.meta.url));
   const cloth = high => { const p = [0, high(0, 0), 0]; for (let r = 1; r <= RINGS; r++) for (let s = 0; s < SEGS; s++) { const a = s / SEGS * Math.PI * 2, d = 3.4 * r / RINGS, x = Math.cos(a) * d, z = Math.sin(a) * d; p.push(x, high(x, z), z); } return p; };
   const flat = cloth(() => .045), two = [...cloth((x, z) => .1 * x), ...cloth(x => x > 1 ? .4 : 0)], l = fewer(flat, 0);
   assert.equal(l.length / 3, SEGS / 2 * 3, 'a sixth of the triangles');
   let area = 0; for (let i = 0; i < l.length; i += 3) { const [a, b, c] = [l[i] * 3, l[i + 1] * 3, l[i + 2] * 3], v = (flat[b + 2] - flat[a + 2]) * (flat[c] - flat[a]) - (flat[b] - flat[a]) * (flat[c + 2] - flat[a + 2]); assert.ok(v > 0, 'every triangle looks up'); area += v / 2; }
   assert.ok(area > Math.PI * 3.4 ** 2 * .9, 'it covers the same round');
   assert.ok(fewer(two, 0), 'a slope is flat too'); assert.equal(fewer(two, 1), null, 'a step keeps every corner');
-  const at = [{ x: 0, y: 0, z: 5 }, { x: 0, y: 0, z: 30 }, { x: 0, y: 0, z: 31 }, { x: 0, y: 0, z: -30 }, { x: 0, y: 0, z: 300 }], off = new Uint8Array(5), eye = { x: 0, y: 0, z: 0 }, seen = (x, y, z) => z > 0;
-  assert.equal(pick(at, eye, 100, seen, [l, l, null, l, l], off), true); assert.deepEqual([...off], [0, 2, 0, 1, 1]); assert.equal(pick(at, eye, 100, seen, [l, l, null, l, l], off), false, 'nothing changed, nothing sent');
 });
 
 test('the station of the coaster in squares: every triangle once, with its own corners and the same numbers', async () => {
