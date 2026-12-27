@@ -6,7 +6,7 @@ import { TALES, isDone } from '../echo/rules/tales.js';
 
 const done = id => s => !!s?.tales && isDone(s.tales, id) && TALES.some(q => q.id === id);
 export const WINGS = [
-  { id: 'ice', tale: 'ice', name: ['Ice Wings', '冰晶之翼'], from: ['Eira', '霜澜'], how: ['Sing her palace of ice awake with Eira', '和霜澜一起唱醒冰宫'], mine: s => (s?.snow?.n | 0) >= 1, dot: ['#EAF8FF', '#5FB6EC'] }, // her palace has risen at least once
+  { id: 'ice', tale: 'ice', name: ['Ice Wings', '冰晶之翼'], from: ['Eira', '霜澜'], how: ['Sing her palace of ice awake with Eira', '和霜澜一起唱醒冰宫'], mine: s => (s?.tales?.snow?.n | 0) >= 1, dot: ['#EAF8FF', '#5FB6EC'] }, // her palace has risen at least once
 ];
 export const mine = q => q.mine || done(q.tale);
 export const WING_ID = Object.fromEntries(WINGS.map(q => [q.id, q]));

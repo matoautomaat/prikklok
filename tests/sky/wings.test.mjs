@@ -14,15 +14,19 @@ test('every pair has two names, says how you get it, and has a drawing of its ow
   for (const q of WINGS) { for (const k of ['name', 'from', 'how']) { assert.equal(q[k].length, 2, q.id + ' ' + k); assert.match(q[k][1], /[\u4e00-\u9fff]/); } assert.ok(DRAWN[q.id], q.id); assert.ok(q.mine || TALES.some(t => t.id === q.tale), q.id); }
 });
 test('the ice wings are yours when her palace has risen once, also long ago; not before', () => {
-  for (const s of [null, {}, { snow: null }, { snow: { e: 2, b: 2 } }, { snow: { n: 0 } }]) assert.deepEqual(wingsOf(s), []);
-  for (const n of [1, 2, 9]) assert.deepEqual(wingsOf({ snow: { n } }), ['ice']);
+  for (const s of [null, {}, { tales: {} }, { tales: { snow: null } }, { tales: { snow: { e: 2, b: 2 } } }, { tales: { snow: { n: 0 } } }, { snow: { n: 1 } }]) assert.deepEqual(wingsOf(s), []);
+  for (const n of [1, 2, 9]) assert.deepEqual(wingsOf({ tales: { snow: { n } } }), ['ice']);
+});
+test('the place where the service keeps it is the place this list looks at', async () => { // real rules, a real save: the round of the palace is counted in tales.snow.n
+  const src = at('echo/rules/snow.js'); assert.match(src, /p\.tales\.snow = \{ n:/); const { createCore } = await import('../../web/sky/echo/rules/core.js'), { memoryDb } = await import('../../web/sky/echo/rules/memory.js'), db = memoryDb(), core = createCore(db), go = async (action, args) => core.run({ staff: 'v', action, args: { ...args, rid: 'wing-' + action }, now: 1.8e12, roll: .1 });
+  await go('start', { species: 'porsela' }); const D = db.dump(); (D.players.v.tales ??= {}).snow = { n: 1 }; const two = createCore(memoryDb(D)), a = await two.run({ staff: 'v', action: 'open', args: { rid: 'wing-open' }, now: 1.8e12 + 1000, roll: .1 }), s = a.state || a.view || a; assert.deepEqual(wingsOf(s.tales ? s : { tales: s.changed?.tales }), ['ice'], JSON.stringify(Object.keys(a)));
 });
 test('the page only wears what the service says is yours, and keeps your umbrella', () => {
-  const l = { who: 'lan', umbrella: 3, wing: 'ice' }; assert.deepEqual(allowedWing(l, {}), { ...l, wing: '' }); assert.equal(allowedWing(l, { snow: { n: 1 } }), l);
+  const l = { who: 'lan', umbrella: 3, wing: 'ice' }; assert.deepEqual(allowedWing(l, {}), { ...l, wing: '' }); assert.equal(allowedWing(l, { tales: { snow: { n: 1 } } }), l);
   assert.equal(cleanWing('ice'), 'ice'); for (const v of ['', null, undefined, 7, 'constructor', '__proto__', 'x'.repeat(99)]) assert.equal(cleanWing(v), '');
 });
 test('a tap: locked says how, yours goes on, again takes it off', () => {
-  const S = { snow: { n: 1 } }; assert.deepEqual(wingTap('ice', {}, {}, ''), { ask: 'w:ice' }); assert.deepEqual(wingTap('ice', {}, {}, 'w:ice'), { ask: '' });
+  const S = { tales: { snow: { n: 1 } } }; assert.deepEqual(wingTap('ice', {}, {}, ''), { ask: 'w:ice' }); assert.deepEqual(wingTap('ice', {}, {}, 'w:ice'), { ask: '' });
   assert.deepEqual(wingTap('ice', {}, S, '').look, { wing: 'ice' }); assert.deepEqual(wingTap('ice', { wing: 'ice' }, S, '').look, { wing: '' }); assert.equal(wingTap('nobody', {}, S, ''), null);
   assert.match(wingRow({ wing: 'ice' }, S, '', o => o[0], String), /aria-pressed="true"/); assert.match(wingRow({}, {}, '', o => o[0], String), /is-shut/);
 });
