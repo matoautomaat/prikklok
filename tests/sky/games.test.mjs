@@ -10,10 +10,11 @@ import * as track from '../../web/sky/echo/games/rules/track.js';
 import { gameWord, KEYS } from '../../web/sky/echo/games/word.js';
 import { createTable } from '../../web/sky/echo/games/table.js';
 import { createRoom } from '../../web/sky/echo/games/room.js';
-import { GAMES, PARK, FAIR, COURSES, WORDS } from '../../web/sky/echo/games/list.js';
+import { GAMES, PARK, COURSES, VIEWS, WORDS } from '../../web/sky/echo/games/list.js';
+import { ORDER } from '../../web/sky/echo/party/list.js';
+import { gates, STAGE } from '../../web/sky/echo/party/plaza.js';
 import { byId, makeCourse as parkCourse } from '../../web/sky/places/park.js';
 import { ROUND, LEGS, BOARD, arrows, calm, reach, strolls } from '../../web/sky/echo/games/calm.js';
-import { JETTIES, makeCourse } from '../../web/sky/places/fair.js';
 import { floorAt } from '../../web/sky/sim.js';
 
 const RULES = { memory, four, cards }, seats = { memory: 2, four: 2, cards: 3 };
@@ -70,8 +71,9 @@ test('asking a friend: yes brings both to the same seed and seats, no and silenc
   R[0].ask('aaaa1', 'cards', 0); R[0].ask('aaaa2', 'cards', 0); run(500); const l = got.filter(g => g[0] === 'asked'); assert.equal(l.length, 2); R[1].yes(l.find(g => g[1] === 1)[2]); R[2].no(l.find(g => g[1] === 2)[2]); run(1500); assert.equal(got.filter(g => g[0] === 'go').length, 2); R[0].leave(); R[1].leave(); run(500); got.length = 0; R[0].ask('aaaa1', 'race', 0); run(40000); assert.ok(got.some(g => g[0] === 'late' && g[1] === 0)); assert.ok(!got.some(g => g[0] === 'go'));
 });
 test('every game has its place, its words in English and Chinese, and you can stand there', () => {
-  assert.deepEqual(Object.keys(GAMES).sort(), [...KEYS].sort()); for (const g of Object.values(GAMES)) for (const w of [g.name, g.tip]) { assert.equal(w.length, 2); assert.match(w[1], /[\u4e00-\u9fff]/); assert.doesNotMatch(w[0], /[\u4e00-\u9fff]/); } for (const w of Object.values(WORDS)) assert.equal(w.length, 2);
-  for (const p of PARK) { assert.ok(byId[p.gate], p.gate); assert.ok(GAMES[p.game]); if (COURSES[p.game]) assert.ok(COURSES[p.game][p.v]); } assert.equal(new Set([...PARK, ...FAIR].map(p => p.game)).size, KEYS.length); const C = makeCourse(); for (const o of FAIR) { const [x, z] = JETTIES[o.id]; assert.ok(Math.abs(floorAt(C, x, z, 1, 0.2) - 0.12) < 0.01, o.id); }
+  assert.deepEqual([...Object.keys(GAMES), 'party', ...ORDER].sort(), [...KEYS].sort()); for (const g of Object.values(GAMES)) for (const w of [g.name, g.tip]) { assert.equal(w.length, 2); assert.match(w[1], /[\u4e00-\u9fff]/); assert.doesNotMatch(w[0], /[\u4e00-\u9fff]/); } for (const w of Object.values(WORDS)) assert.equal(w.length, 2);
+  for (const p of PARK) { assert.ok(byId[p.gate], p.gate); assert.ok(GAMES[p.game]); if (COURSES[p.game]) assert.ok(COURSES[p.game][p.v]); } assert.equal(new Set(PARK.map(p => p.game)).size, Object.keys(GAMES).length);
+  const C = parkCourse(); for (const g of [...gates, { id: 'stage', x: STAGE[0], z: STAGE[1] }]) { assert.ok(Math.abs(floorAt(C, g.x, g.z, 1, 0.2)) < 0.15, `${g.id}: you can stand there`); for (const p of PARK) assert.ok(Math.hypot(byId[p.gate].x - g.x, byId[p.gate].z - g.z) > 7, `${g.id} and ${p.gate}: one button at a time`); }
 });
 test('the round walk: four games in order, arrows on free ground, and the calm park still has everybody', () => {
   const C = parkCourse({ level: 0 }), L = arrows(); assert.deepEqual(ROUND, PARK.slice(0, 4).map(p => p.gate)); assert.ok(L.length > 25 && L.length < 70, String(L.length));
@@ -79,3 +81,5 @@ test('the round walk: four games in order, arrows on free ground, and the calm p
   ROUND.forEach((id, i) => { const [x, z] = LEGS[i].at(-1); assert.ok(Math.hypot(x - byId[id].x, z - byId[id].z) < 8, id); }); const long = LEGS.flat().slice(1).reduce((s, p, i) => s + Math.hypot(p[0] - LEGS.flat()[i][0], p[1] - LEGS.flat()[i][1]), 0); assert.ok(long < 220, String(long));
   const all = [...Array(14).keys()]; assert.equal(all.filter(i => strolls(i, false)).length, 7); assert.equal(all.filter(i => strolls(i, true)).length, 14); calm.on = false; assert.equal(all.filter(i => strolls(i, false)).length, 14); assert.equal(reach(), 55); calm.on = true;
 });
+
+test('every game that moves has a picture of its own that exists', async () => { const { existsSync } = await import('node:fs'); for (const [k, [file]] of Object.entries(VIEWS)) { assert.ok(GAMES[k], k); assert.ok(existsSync(new URL('../../web/sky/echo/games/' + file.slice(2), import.meta.url)), file); } for (const k of Object.keys(GAMES)) assert.ok(VIEWS[k] || RULES[k], k); });
