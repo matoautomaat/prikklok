@@ -19,6 +19,12 @@ Never for release. The long road (`0e594197`), then the great lands as they were
 | `cells.js`, `beasts.js`, `snow/*`, `rules/snow.js`, `discover.js`, `skerry.js` | both, no choice to make |
 | `tests/sky/peak.test.mjs` | the map may be 480 m wide (it is 431 x 181) |
 
+**OPEN, for whoever joins the great lands with the road**
+
+| What | Where | Done when |
+|---|---|---|
+| The lighter home isles on the lightest setting: near you the full ground, from 32 m the simpler one, from 70 m the simplest | `nature.js`: `MIX`, `LAP`, `LAST`, `isles[].last`, `.to`, `.out`; `herd.js`: `isle.to`, `from`. Only for land without tiles (`!s.vast`) | `tests/sky/far_ground.test.mjs` is green |
+
 Generated files: always make them again (`copy.mjs`, `files.mjs`). The edits by hand: `peak-join.patch`.
 
 **Nothing of this land had to move**: its first pine stands at x 63, the road lies west of -58. No home is within 20 m of the Horned Gate or 138 m of the other two.
@@ -29,3 +35,5 @@ Found on the way, in the road itself (also without this land):
 - Medium at the Horned Gate: 226,000 to 236,000, with and without this land.
 
 Triangles on low, new player, joined (road alone): ship 75,000 (75,000), Horned Gate 86,000 (87,000), first court looking back 71,000 (76,000), hall of two rocks 54,000 (58,000), yard looking back 89,000 (103,000). At most 118,000 (on the way to the Horned Gate) and 74 draws.
+
+Falling beside the top of the chain lift with a companion, low, every picture counted: at most 124,014 triangles sideways (142,264 without the simpler mountain) and 99,317 upright; at most 82 draws. The limit is 130,000.
