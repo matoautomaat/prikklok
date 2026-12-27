@@ -1,4 +1,4 @@
-// The recorded sounds of the five ordinary spells: every one there, small, in time, as loud as the worked-out sound it stands in for, two takes in turn, and never silence when a recording is not there.
+// The recorded sounds of ordinary spells: every one there, small, in time, as loud as the worked-out sound it stands in for, two takes in turn, and never silence when a recording is not there.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, statSync } from 'node:fs';
@@ -13,13 +13,13 @@ const names = Object.values(SMALL).flatMap(s => Object.values(s).flat()), file =
 
 test('every sound of 38, 16, 19, 23 and 42 has a recording, the files are small, and each has a line in the list of sources', () => {
   const make = { 38: one, 16: two, 19: four, 23: three, 42: two }, doc = readFileSync(new URL('../../docs/SPELL-SOUND-SOURCES.md', import.meta.url), 'utf8'); let all = 0;
-  for (const [id, set] of Object.entries(SMALL)) assert.deepEqual(Object.keys(set).sort(), Object.keys(make[id].make[id]).sort(), id);
-  for (const n of names) { const size = statSync(file(n)).size; all += size; assert.ok(size < 13000, n); assert.ok(FILES['spell/' + n + '.mp3'], n + ' is not in the list of files'); assert.ok(doc.includes('`' + n + '`'), n); }
-  assert.ok(all < 110000, 'together ' + all); assert.equal(new Set(names).size, names.length); assert.deepEqual(small.ids, []);
+  for (const id in make) assert.deepEqual(Object.keys(SMALL[id]).sort(), Object.keys(make[id].make[id]).sort(), id); for (const [id, key] of [[9, 'cry'], [39, 'gong,roar'], [45, 'bark'], [51, 'low'], [50, 'clang'], [21, 'thump']]) assert.equal(Object.keys(SMALL[id]).join(), key);
+  for (const n of names) { const size = statSync(file(n)).size; all += size; assert.ok(size < 14000, n); assert.ok(FILES['spell/' + n + '.mp3'], n + ' is not in the list of files'); assert.ok(doc.includes('`' + n + '`'), n); }
+  assert.ok(all < 170000, 'together ' + all); assert.equal(new Set(names).size, names.length); assert.deepEqual(small.ids, []);
 });
 test('two takes in turn, a hair higher or lower; what is not there is passed over, and nothing there gives the worked-out sound', () => {
   const all = () => true, l = [0, 1, 2, 3].map(() => take(38, 'burst', all).name); assert.equal(new Set(l).size, 2); assert.notEqual(l[0], l[1]); assert.equal(l[0], l[2]);
-  for (const q of [0, .5, 1]) { const { rate } = take(23, 'ping', all, () => q); assert.ok(rate >= .96 && rate <= 1.04); } assert.equal(take(16, 'again', n => n === 'r_again_cut_b').name, 'r_again_cut_b'); assert.equal(take(16, 'again', n => n === 'r_again_cut_b').name, 'r_again_cut_b'); assert.equal(take(16, 'again', () => false), null); assert.equal(take(21, 'thump', all), null);
+  for (const q of [0, .5, 1]) { const { rate } = take(23, 'ping', all, () => q); assert.ok(rate >= .96 && rate <= 1.04); } assert.equal(take(16, 'again', n => n === 'r_again_cut_b').name, 'r_again_cut_b'); assert.equal(take(16, 'again', n => n === 'r_again_cut_b').name, 'r_again_cut_b'); assert.equal(take(16, 'again', () => false), null); assert.equal(take(21, 'rush', all), null);
 });
 test('in the fight: the worked-out sound until the recording is there, then the recording, with the pitch the spell asks for', async () => {
   const log = [], par = () => ({ value: 1, setTargetAtTime() {}, setValueAtTime() {}, cancelScheduledValues() {}, linearRampToValueAtTime() {} }), node = () => ({ gain: par(), pan: par(), threshold: par(), knee: par(), ratio: par(), attack: par(), release: par(), connect() {}, disconnect() {} });

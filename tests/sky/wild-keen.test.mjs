@@ -9,9 +9,9 @@ import { weightOf } from '../../web/sky/combat/rt_beat.js';
 import { wildsAt } from '../../web/sky/echo/rules/wilds.js';
 import { newRunner, floorAt } from '../../web/sky/sim.js';
 import { makeCourse as peak } from '../../web/sky/places/peak.js';
-import { SPECIES } from '../../web/sky/echo/rules/species.js';
+import { SPECIES, isFoe } from '../../web/sky/echo/rules/species.js';
 
-const R = await load(), all = [...new Set(Object.values(R.LIVES).flatMap(Object.keys))];
+const R = await load(), all = [...new Set(Object.values(R.LIVES).flatMap(Object.keys))].filter(s => !isFoe(s)); // THE HERD has its own measure: horned-gate.test.mjs
 const row = (kind, levels, above, n = 4) => sum(levels.flatMap(level => all.flatMap(s => Array.from({ length: n }, (_, i) => R.fight(s, kind, { level, above, seed: i + 1 })))));
 const F = (level, hp = 1000, left = 1, foe = 1) => ({ stats: { level }, hero: { max: hp, hp: hp * left }, enemies: [{ max: 100, hp: 100 * foe }] });
 

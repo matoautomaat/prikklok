@@ -13,7 +13,8 @@ export const CH = ('up fwd side spin tip roll ' // the whole creature: up in the
   + 'np ny nr hp hy hr jaw open ear earo earl earr tail taily tailc sq ' // neck, head (down +), mouth, ears (forward +, apart +), tail (up +, aside, curl), squash
   + 'flx fly flz flp frx fry frz frp hlx hly hlz hlp hrx hry hrz hrp ' // feet against where they stand
   + 'alp als ale arp ars are w wf wt glow lid wide ' // arms (forward, out, elbow), wings (up, folded, twisted), glow, lids shut, eyes wide
-  + 'race').split(' '); // what keeps turning (`turn` of a form): so many rounds a second on top of its own pace
+  + 'race ' // what keeps turning (`turn` of a form): so many rounds a second on top of its own pace
+  + 'clx cly clz').split(' '); // what the right hand holds (the bone x_club of a form with `pole`): tipped forward, turned round its own length, tipped outward, all against the chest
 const C = Object.fromEntries(CH.map((k, i) => [k, i])), N = CH.length, D = Math.PI / 180, TAU = Math.PI * 2;
 const PAIR = { fx: ['flx', 'frx', -1], fy: ['fly', 'fry', 1], fz: ['flz', 'frz', 1], fp: ['flp', 'frp', 1], hx: ['hlx', 'hrx', -1], hfy: ['hly', 'hry', 1], hz: ['hlz', 'hrz', 1], hfp: ['hlp', 'hrp', 1], ap: ['alp', 'arp', 1], as: ['als', 'ars', 1], ae: ['ale', 'are', 1] }; // both sides at once; x = apart
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x, mix = (a, b, k) => a + (b - a) * k, soft = (x, a, b) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, frac = x => x - Math.floor(x);
@@ -159,7 +160,7 @@ export function createMover(form, rig, seed) {
     if (by.neck !== undefined) add('neck', o[C.np], o[C.ny], o[C.nr]); else add('head', o[C.np], o[C.ny], o[C.nr]); add('head', o[C.hp], o[C.hy], o[C.hr]); add('jaw', o[C.jaw] + o[C.open] * 22);
     if (rig.earl.length) { add('ear_l', o[C.ear] + o[C.earl], 0, -o[C.earo]); add('ear_r', o[C.ear] + o[C.earr], 0, o[C.earo]); }
     for (let i = 0; i < rig.tail.length; i++) { const b = rig.tail[i] * 3; lr[b] += o[C.tail] * (i ? 0.35 : 1) + o[C.tailc]; lr[b + 1] += o[C.taily] * (i ? 0.6 : 1); }
-    if (by.pl1 !== undefined) { const m = form.arm; add('pl1', -o[C.alp] * (m ? m[0] : 1), 0, o[C.als]); add('pr1', -o[C.arp] * (m ? m[1] : 1), 0, -o[C.ars]); add('pl2', -o[C.ale]); add('pr2', -o[C.are]); }
+    if (by.pl1 !== undefined) { const m = form.arm; add('pl1', -o[C.alp] * (m ? m[0] : 1), 0, o[C.als]); add('pr1', -o[C.arp] * (m ? m[1] : 1), 0, -o[C.ars]); add('pl2', -o[C.ale]); add('pr2', -o[C.are]); if (form.pole) add('x_club', o[C.arp] * (m ? m[1] : 1) + o[C.are] + o[C.clx], 0, o[C.ars] + o[C.clz]); } // the pole stays as it is while the arm goes up under it
     if (rig.wl.length) { const f = o[C.wf]; for (const [W, s] of [[rig.wl, 1], [rig.wr, -1]]) for (let i = 0; i < W.length; i++) { const b = W[i] * 3, F = form.fold?.[i]; lr[b] += o[C.wt] * (i ? 0.4 : 1); lr[b + 2] += s * o[C.w] * (i ? 0.3 : 1); if (F) { lr[b] += F[0] * f; lr[b + 1] += s * F[1] * f; lr[b + 2] += s * F[2] * f; } } }
     const br2 = 1 + br * 0.012 * (form.puff ?? 1); if (by.chest !== undefined) sc[by.chest] = br2; else if (by.spine !== undefined) sc[by.spine] = br2;
 
@@ -173,7 +174,7 @@ export function createMover(form, rig, seed) {
     const hb = (by.head ?? by.chest ?? by0) * 3; M.head[0] = gp[hb]; M.head[1] = gp[hb + 1]; M.head[2] = gp[hb + 2]; M.fresh = false;
   }
   const L0 = new Float64Array(3);
-  function bone(i) { const p = par[i]; euler(qa, lr[i * 3], lr[i * 3 + 1], lr[i * 3 + 2]); if (p < 0) { gq.set(qa, i * 4); gp[i * 3] = i === by.hips ? L0[0] : P[i * 3]; gp[i * 3 + 1] = i === by.hips ? L0[1] : P[i * 3 + 1]; gp[i * 3 + 2] = i === by.hips ? L0[2] : P[i * 3 + 2]; return; } mul(gq, i * 4, gq, p * 4, qa, 0); hang(i, p); }
+  function bone(i) { const p = par[i]; euler(qa, lr[i * 3], lr[i * 3 + 1], lr[i * 3 + 2]); if (p < 0) { gq.set(qa, i * 4); gp[i * 3] = i === by.hips ? L0[0] : P[i * 3]; gp[i * 3 + 1] = i === by.hips ? L0[1] : P[i * 3 + 1]; gp[i * 3 + 2] = i === by.hips ? L0[2] : P[i * 3 + 2]; return; } mul(gq, i * 4, gq, p * 4, qa, 0); if (form.pole && i === by.x_club && pose[C.cly]) { euler(qa, 0, pose[C.cly], 0); mul(gq, i * 4, gq, i * 4, qa, 0); } hang(i, p); }
   function hang(i, p) { rot(va, gq, p * 4, L[i * 3], L[i * 3 + 1], L[i * 3 + 2]); gp[i * 3] = gp[p * 3] + va[0]; gp[i * 3 + 1] = gp[p * 3 + 1] + va[1]; gp[i * 3 + 2] = gp[p * 3 + 2] + va[2]; }
   const point = (i, base, rest, dir) => { rot(va, gq, base * 4, rest[0], rest[1], rest[2]); unit(va); between(qa, va, dir); mul(gq, i * 4, qa, 0, gq, base * 4); }; // bone i as its base, then turned so that `rest` points along dir
   function reach(g, f, o) {

@@ -5,7 +5,7 @@
 import { BANDS, areaOf } from './rules/wilds.js';
 
 export const COLORS = { easy: '#4d7f73', right: '#a8741a', hard: '#b5402f' };
-export const lvText = b => `Lv ${b[0]}-${b[1]}`;
+export const lvText = b => (b[0] === b[1] ? `Lv ${b[0]}` : `Lv ${b[0]}-${b[1]}`);
 // hard: the weakest one there is three levels above you or more; easy: even the strongest is three or more below you
 export const tintOf = ([lo, hi], level) => (lo - level >= 3 ? 'hard' : level - hi >= 3 ? 'easy' : 'right');
 export const chip = (b, level) => `<i class="sky-lv is-${tintOf(b, level)}">${lvText(b)}</i>`;

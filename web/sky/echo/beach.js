@@ -4,7 +4,7 @@
 import { createSea } from './beach/sea.js';
 import { nameplate, wharfSign } from './beach/sign.js';
 import { BOX } from '../places/skerry_beach.js';
-const NEAR = 62, FAR = 95; // metres from the middle of the beach: from here everything comes, from there it is no longer drawn
+const NEAR = 62, FAR = 74; // metres from the middle of the beach: from here everything comes, from there it is no longer drawn (the frost side has its own things to draw)
 
 export function createBeach(X) {
   const { C, w, me } = X, S = createSea({ C, w }), cx = (BOX.x0 + BOX.x1) / 2, cz = 54, plate = nameplate(w.look), post = wharfSign({ C, w, plate }); S.land = C.solids.find(s => s.kind === 'land');
