@@ -13,14 +13,14 @@ export function createTalk({ ui, t, w, me, top = () => 56 }) {
   function say(who, line, sec = lasts(t, line), reach = 16) { /* reach: from how far you can read it; someone who calls from high up may be above the picture: then it hangs at its edge */ open(); hush(); const e = document.createElement('div'); e.className = 'tl-b'; e.textContent = t.of(line); layer.append(e); b = { e, who, T: sec, reach }; if (who?.talk && who.on) who.talk(true); return nap(sec + .1); }
   function ask(who, line, answers) {
     open(); q?.end(null); say(who, line, 60); return new Promise(done => {
-      const e = document.createElement('div'); e.className = 'tl-q'; const end = v => { if (!q || q.e !== e) return; e.remove(); q = null; hush(); done(v); }; q = { e, who, end };
+      const e = document.createElement('div'); e.className = 'tl-q'; const end = v => { if (!q || q.e !== e) return; e.remove(); q = null; hush(); done(v); }; q = { e, who, end, x: me.x, z: me.z };
       answers.forEach((a, i) => { const k = document.createElement('button'); k.type = 'button'; k.textContent = t.of(a); k.onclick = ev => { ev.stopPropagation(); end(i === 0); }; e.append(k); }); layer.append(e);
     });
   }
   return {
     say, ask, hush, get on() { return !!b; }, get asks() { return !!q; }, stop() { q?.end(null); hush(); },
     update(dt) {
-      const far = o => hypot((o.x ?? me.x) - me.x, (o.z ?? me.z) - me.z); if (q && far(q.who ?? me) > 7) q.end(null);
+      const far = o => hypot((o.x ?? me.x) - me.x, (o.z ?? me.z) - me.z); if (q && (far(q.who ?? me) > 7 || far(q) > 7)) q.end(null); /* whoever walks with you is never far: then it counts from where the question was asked */
       if (!b) return; if ((b.T -= dt) < 0) return hush(); const h = b.who?.at?.('head') ?? b.who, W = innerWidth, H = innerHeight; if (!h) return; V.set(h.x, h.y + (b.who?.aloft ? 1.25 : .22), h.z).project(w.camera); const seen = V.z < 1 && (abs(V.x) < 1.1 || b.reach > 16), on = far(h) < b.reach && (seen || b.reach <= 16), hw = b.e.offsetWidth / 2 + 8; b.e.classList.toggle('is-on', on); const sy = (1 - V.y) / 2 * H, tall = b.e.offsetHeight, high = sy - 12 < tall + top(); b.e.classList.toggle('is-high', on && high);
       b.e.classList.toggle('is-side', on && !seen); if (!on) return; const side = V.x * (V.z < 1 ? 1 : -1) < 0 ? -9 : 9, y = !seen ? tall + (H > W ? 218 : 160) /* they stand beside you or behind the camera: you did not hear a word of it. Now it hangs at their side of the picture, under the quest and the round buttons */ : high && b.reach > 16 ? tall + max(top(), sy + 44) /* under who calls, not over them */ : clamp(sy - 12, tall + top(), H - 150), free = 50 * clamp(((H > W ? 194 : 102) - y + tall) / 24, 0, 1); // as high as the round buttons on the right (with friends there are four): beside them, not over them
       b.e.style.transform = `translate(${clamp(((seen ? V.x : side) + 1) / 2 * W, hw, max(hw, W - hw - free)).toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`;
