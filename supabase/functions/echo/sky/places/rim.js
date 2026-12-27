@@ -9,6 +9,9 @@ const { sin, cos, min, max, sqrt, atan2, PI, floor } = Math, N = 120, STEP = 2 *
 const table = land => made[land] ||= RIM[land] && Array.from({ length: N }, (_, i) => { const n = k => parseInt(RIM[land].slice(i * 18 + k * 3, i * 18 + k * 3 + 3), 36) / 100, wall = n(1); return wall ? { foot: n(0), wall, crest: n(2), high: n(3) - 10, end: n(4), half: n(5) - 10 } : null; });
 const lerp = (a, b, t) => a + (b - a) * max(0, min(1, t));
 
+// the foot of the hedge, every three degrees from one direction to another: a wide lawn runs on to there, or there is a ditch before the moss (places/skerry.js)
+export const feet = (land, T, from, to) => { const l = table(land), out = []; for (let i = from / 3; i <= to / 3; i++) { const p = l[(i + N) % N]; if (p) out.push([T.x + sin(i * STEP) * (p.foot - 2), T.z + cos(i * STEP) * (p.foot - 2)]); } return out; };
+
 export function rimAt(C, x, z) {
   const T = C.turtle, l = T && table(C.harbour?.key); if (!l) return 99; const dx = x - T.x, dz = z - T.z, r = sqrt(dx * dx + dz * dz), a = atan2(dx, dz) / STEP, u = a < 0 ? a + N : a, i = floor(u) % N, p = l[i], q = l[(i + 1) % N]; if (!p || !q) return 99;
   const t = u - floor(u); return max(lerp(p.wall, q.wall, t) - r, r - lerp(p.end, q.end, t));

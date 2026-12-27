@@ -65,8 +65,7 @@ export function solids(){const L=[],box=(n,x,y,z,hx,hz,h,o={})=>L.push({kind:'bo
   box('chuterail',17.1,9.8,5.4,1.3,.12,1.6);
  ramp('chuterail',23,2.8,4.6,.12,9.5,1,1,0,{h:1.4});
  ramp('chuterail',23,5.4,4.6,.12,9.5,1,1,0,{h:1.4});
- // the snow lies over a pool of the coast there, right where the slide lets you out: a crust that carries you, or you glide on to your waist in it. It goes with the snow, not with the palace
- L.push({kind:'land',name:'crust',x:42,y:-.2,z:0,hx:12,hz:14,h:.3,sd:(x,z)=>max(30.5-x,hypot(x,z)-50.5,-z-x*.24,z-13),top:(x,z)=>-.2-1.05*max(0,min(1,(hypot(x,z)-44)/6))});
+ // the slide comes out on a wide floe of its own (FLOE in bridge_plan.js): the palace stands in the open sea
  for(const s of[-1,1])for(const x of[4.1,9.2])cyl('porch',s*x,9.2,7.35,.26,5); // columns before the face
  cyl('pillar',0,27.4,-12.5,.9,23.2);
  for(let i=1;i<=61;i++){const a=(-45+30*i)*D;

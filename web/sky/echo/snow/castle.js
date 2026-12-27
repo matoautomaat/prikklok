@@ -7,8 +7,8 @@ import { H as MID } from './places.js';
 import { builder, mix, clamp, smooth, dice, EXTRA } from './shapes.js';
 import { TAU, D, SIDES, FINE, PALE, RAW, FLOOR, WARM, GOLD, holed, gateWall, lotus, lanterns, ROOF, side, windowed, pagoda } from './castle_kit.js';
 import { halos, breath } from './halo.js';
-import { createSeen, createBeside } from './seen.js';
-import { INSIDE, SKYLAMPS, discZone, createInside } from './castle_inside.js';
+import { createSeen, createBeside, createRooms, createSlices, walled } from './seen.js';
+import { INSIDE, SKYLAMPS, discZone, createInside, GLASS } from './castle_inside.js';
 import { seaWorks } from './castle_sea.js';
 import { createIce } from './ice.js';
 import { solids, place, AXIS, WELL, GATE, SLIDE, POINTS, LEVEL } from './castle_plan.js';
@@ -94,14 +94,15 @@ export function createCastle(K) {
     for (const name of NAMES) { const m = builder(); let t = performance.now(); for (const f of ZONES[name](m)) { f(); if (performance.now() - t > 4) { await wait(); t = performance.now(); if (gone) return; } } const g = m.done('snow ' + name); m.finish?.(g); for (const [id, p] of Object.entries(m.parts)) { const b = (parts[id] ||= { box: p.box.slice() }).box; for (let k = 0; k < 3; k++) { b[k] = min(b[k], p.box[k]); b[k + 3] = max(b[k + 3], p.box[k + 3]); } } hang(name, g).visible = false; await wait(); if (gone) return; }
     { const m = builder(); discZone(m); const g = m.done('snow disc'); m.finish(g); disc = hang('disc', g); disc.position.z = AXIS.z; } inside.after(mesh, hang);
     if (!K.low) { const m = builder(); m.piece('shell', 0, [0, 0, 0]); m.box(-13, 0, -13, 13, 4.2, 8); m.box(-10.4, 4, -10, 10.4, 13.5, 6.4); m.box(-7, 13, -9.3, 7, 17.5, 5); for (const s of SIDES) { m.lathe(s * 13.5, 6, 6, [[1.7, 0], [1.4, 20], [0, 21]]); m.lathe(s * 12, -10, 6, [[2.2, 0], [1.6, 26], [0, 27]]); } casts = hang('casts', m.done('snow shadow')); casts.castShadow = true; casts.receiveShadow = false; casts.material = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }); }
-    for (const [k, r] of paint) await r.catch(e => console.warn('sky: the palace without its painted ' + k, e?.message)); if (gone) return; for (const n of ['foot', 'rock', 'front', 'roofs', 'crown']) { seen.add(mesh[n]); await wait(); if (gone) return; } glow.push(halos(K, root, [...HALO, ...SKYLAMPS]), breath(K, root)); K.w.scene.add(root); time(T); view(mode);
+    for (const [k, r] of paint) await r.catch(e => console.warn('sky: the palace without its painted ' + k, e?.message)); if (gone) return; for (const n of ['foot', 'rock', 'front', 'roofs', 'crown']) { seen.add(mesh[n]); await wait(); if (gone) return; } for (const n of ['hall', 'mirror', 'spiral']) if (mesh[n]?.geometry.index) { sliced.add(mesh[n], { tall: n === 'spiral', under: n === 'mirror' ? GLASS : null }); await wait(); if (gone) return; } glow.push(halos(K, root, [...HALO, ...SKYLAMPS]), breath(K, root)); K.w.scene.add(root); time(T); view(mode);
   }
   // how much of a zone is there yet: the triangles stand in the order of their birth
   const upTo = (g, t) => { const w = g.userData.when; let a = 0, b = w.length; while (a < b) { const m = (a + b) >> 1; if (w[m] < t) a = m + 1; else b = m; } return a; };
   function where(t) { const k = clamp((t - LIFT.t0) / (LIFT.t1 - LIFT.t0)); return LIFT.y0 + (LIFT.y1 - LIFT.y0) * k * k * (3 - 2 * k); }
-  function time(t) { T = t; ice.u.uT.value = t; ice.u.uOpen.value = smooth(63.9, 64.6, t) * (1 - smooth(66.2, 67.5, t)); seen.update(eye, false); for (const n of SHOW.film) { const o = mesh[n]; if (!o) continue; if (n === 'halo') { o.visible = t > 60 && SHOW[mode].includes(n); continue; } const c = upTo(o.geometry, t); o.geometry.setDrawRange(0, c * 3); o.visible = c > 0 && SHOW[mode].includes(n); } if (disc) { disc.position.y = where(t); disc.visible = t > 54 && t < LIFT.t1 && mode !== 'out'; } if (casts) casts.visible = t > 50; shine(); }
+  function time(t) { T = t; ice.u.uT.value = t; ice.u.uOpen.value = smooth(63.9, 64.6, t) * (1 - smooth(66.2, 67.5, t)); seen.update(eye, false); sliced.update(null, null, false); for (const n of SHOW.film) { const o = mesh[n]; if (!o) continue; if (n === 'halo') { o.visible = t > 60 && SHOW[mode].includes(n); continue; } const c = upTo(o.geometry, t); o.geometry.setDrawRange(0, c * 3); o.visible = c > 0 && SHOW[mode].includes(n); } if (disc) { disc.position.y = where(t); disc.visible = t > 54 && t < LIFT.t1 && mode !== 'out'; } if (casts) casts.visible = t > 50; shine(); }
   function shine() { for (const g of glow) g.set(up * 65, melted, mode === 'in' ? 0 : clamp((T - 76) / 3)); if (mesh.halo) mesh.halo.visible = T > 60 && melted < .3 && SHOW[mode].includes('halo'); }
   function view(v) { if (v === mode && glow.length) return; mode = v; time(T); }
+  const rooms = createRooms(root), sliced = createSlices(root), nature = K.w.nature, veil = { field: {}, above: false, get last() { return mode === 'door' && root.visible ? 110 : 0; }, /* on the doorstep hall and coast are in one picture: the coarsest ground begins sooner */ behind: (e, b) => mode !== 'film' && root.visible && T >= 91 && !melted && walled(H, e, b) }; if (nature && 'guest' in nature && !nature.guest) nature.guest = veil; // the land behind the walls is not drawn (nature.js, cull)
   const beside = createBeside(root); // from outside: what stands beside the picture is not drawn
   const at = p => ({ x: H.x + p[0], y: p[1], z: H.z + p[2], yaw: p[3] || 0 });
   return {
@@ -115,10 +116,11 @@ export function createCastle(K) {
       const low = p.y < 12, back = r < WELL.r + (low ? 4.5 : 1.5) + wide, front = low && z > -wide && z < 16 + wide && abs(p.x - H.x) < 8.5 + wide; // from the ground you look past the stair, and through the gate, into the hall
       return in_ > 0 || back || front ? 'door' : 'out';
     },
-    inside(x, y, z) { const a = x - H.x, b = z - H.z; if (hypot(a - WELL.x, b - WELL.z) < WELL.r && y > 4 && y < 26) return 1; if (y < 4 || y > 13.4 || abs(a) > 9.8) return 0; return smooth(6.6, 5.4, b) * smooth(-10.4, -9.4, b); },
+    inside(x, y, z) { const a = x - H.x, b = z - H.z; if (hypot(a - WELL.x, b - WELL.z) < WELL.r && y > 4 && y < 17.2) return 1; if (y < 4 || y > 13.4 || abs(a) > 9.8) return 0; return smooth(6.6, 5.4, b) * smooth(-10.4, -9.4, b); },
     part(id) { const p = parts[id]; if (!p) return null; const b = p.box, q = GROW.find(g => g[0] === id); return { box: { min: at(b), max: at(b.slice(3)) }, front: t => { const k = clamp((t - q[1]) / q[2]); return id === 'slide' ? at(SLIDE[Math.round(k * (SLIDE.length - 1))]) : { x: H.x + (b[0] + b[3]) / 2, y: mix(b[1], b[4], k), z: H.z + b[5] }; } }; },
     get calls() { return Object.values(mesh).filter(o => o.visible).length + glow.reduce((n, g) => n + g.on, 0); }, get tris() { return Object.values(mesh).reduce((n, o) => n + (o.visible ? min(o.geometry.index.count, o.geometry.drawRange.count) / 3 : 0), 0); }, mesh,
-    update() { if (!glow.length || !K.w.camera) return; eye.setFromMatrixPosition(K.w.camera.matrixWorld).sub(root.position); seen.update(eye, T >= 91 && !melted); beside(SHOW.out.map(n => mesh[n]), mode === 'out' ? K.w.camera : null); }, // what looks away from you is left out, once all of it stands
-    dispose() { gone = true; K.w.scene.remove(root); seen.dispose(); for (const o of Object.values(mesh)) o.geometry.dispose(); for (const g of glow) g.dispose(); casts?.material.dispose(); ice.dispose(); inside.dispose(); },
+    update() { if (!glow.length || !K.w.camera) return; eye.setFromMatrixPosition(K.w.camera.matrixWorld).sub(root.position); seen.update(eye, T >= 91 && !melted); seen.beside(mode === 'film' ? null : K.w.camera, root); beside(SHOW.out.map(n => mesh[n]), mode === 'film' ? null : K.w.camera); rooms(['hall', 'mirror', 'halo'].map(n => mesh[n]), mode === 'door' ? K.w.camera : null, eye.y > 17.8); rooms([mesh.floor], mode === 'door' && eye.y > 17.8 ? K.w.camera : null, true); if (mode === 'door' && eye.z > 6.6 && abs(eye.x) > 4) mesh.mirror?.layers.disable(0); /* past the side of the gate you see a strip of wall, no floor */ sliced.update(K.w.camera, eye, (mode === 'door' || mode === 'in') && T >= 91 && !melted, mode === 'out' && T >= 91 && !melted); }, // what looks away from you is left out, once all of it stands
+    walled: b => mode !== 'film' && T >= 91 && !melted && walled(H, K.w.camera.position, b),
+    dispose() { gone = true; if (nature?.guest === veil) nature.guest = null; K.w.scene.remove(root); seen.dispose(); sliced.dispose(); for (const o of Object.values(mesh)) o.geometry.dispose(); for (const g of glow) g.dispose(); casts?.material.dispose(); ice.dispose(); inside.dispose(); },
   };
 }

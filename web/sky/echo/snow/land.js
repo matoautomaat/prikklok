@@ -7,7 +7,7 @@ import * as THREE from '../../../vendor/three-0.188.0/three-wok.min.js';
 import { maker, spot, box, pole, ball, turned, lights, gem, hex, blend, ease, clamp, O } from '../tales/shapes.js';
 import { bench, clearing } from '../habitat/shapes_a.js';
 import { plumsOf } from './plants.js';
-import { H as MID } from './places.js';
+import { SHORE as MID } from './places.js';
 import { createBay, FALL } from './bay.js';
 import { LAND, LEVEL, brim, shore } from '../../places/skerry_bay.js';
 const { sin, cos, PI, min, max, hypot, abs, atan2, sqrt, floor } = Math, TAU = PI * 2, RAD = PI / 180;
@@ -132,7 +132,7 @@ export function createLand(K) {
 
   const A = {
     calls: 0, tris: 0, group: G, figures, H, sea: { y: LEVEL, shore, mesh: bay.water }, // for the film
-    set(s) { if (s.stage) { stage = s.stage; const k = s.k ?? 1; castle = stage === 'castle' ? k : 0; wet = stage === 'melt' ? sin(PI * clamp(k)) ** .7 : 0; if (figures.tove) figures.tove.mood(stage === 'castle' ? 'happy' : 'open'); } return A; },
+    set(s) { if (s.stage) { stage = s.stage; const k = s.k ?? 1; castle = 0 * k; /* the palace stands far out: this water does not mirror it */ wet = stage === 'melt' ? sin(PI * clamp(k)) ** .7 : 0; if (figures.tove) figures.tove.mood(stage === 'castle' ? 'happy' : 'open'); } return A; },
     grown(k) { up = k; return A; }, // metres: how high the palace stands already, for the mirror in the water
     glow(k) { gl = clamp(k); return A; }, // 0..1: how far the light has run from where she kneels
     aurora(k) { wideTo = clamp(k); return A; }, // 0: over the headland, at night. 1: over the whole coast
@@ -143,7 +143,7 @@ export function createLand(K) {
     },
     update(dt) {
       if (dead) return; T += dt; now.value = T; const x = me.x - H.x, z = me.z - H.z, d = hypot(x, z), far = d > 52, night = LU.night.value, near = d < 46, dT = hypot(me.x - dune.x, me.z - dune.z);
-      deep(d < 42 && me.y > -.5 && me.y < 26); snow.far(far); bay.update(dt, T, d); trees.far(far); stone.visible = d < 60; drift.visible = near && !K.still; feet.visible = d < 40 && next > 0; trees.o.castShadow = !low && !far; things.visible = dT < 46;
+      deep(d < 42 && me.y > -.5 && me.y < 27); snow.far(far); bay.update(dt, T, d); trees.far(far || me.y > 13 || low && me.y > 3.8 && d < 20); /* from the palace they are far below you */ stone.visible = d < 60; drift.visible = near && !K.still; feet.visible = d < 40 && next > 0; trees.o.castShadow = !low && !far; things.visible = dT < 46;
       auTo = max(wideTo, night > .35 ? 1 : 0); au += (auTo - au) * min(1, dt * .5); U.aurora.value = au * (K.still ? .8 : 1); wide.value += (wideTo - wide.value) * min(1, dt * .4); sky.visible = au * night > .02 && (d < 150 || wideTo > 0);
       U.castle.value += (castle - U.castle.value) * min(1, dt * 1.5); U.up.value = up; U.wet.value = wet; U.glow.value = gl; seam.visible = gl > .001 && d < 70;
       if (d < 38 || me.y > -3) A.prints(0, me.x, me.z, me.yaw ?? 0, dt);

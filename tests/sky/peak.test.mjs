@@ -125,3 +125,18 @@ test('the walls of the caves are closed up to the lawn: nobody jumps over them o
   }
   C.door.s.gone = was; assert.ok(n > 400); assert.deepEqual(bad, []);
 });
+// ------------------------------------------------------------ the food for the animals: up to each dish and back to the camp, by the real rules
+function net(from, { jump = false, to = null, n = 30000, G = 0.9 } = {}) { // everywhere you come from here, on foot or also with jumps; stops when it is at `to`
+  const key = () => `${Math.round(p.x / G)},${Math.round(p.y / 1.2)},${Math.round(p.z / G)}`, put = a => { Object.assign(p, newRunner('me')); p.x = a.x; p.y = a.y + 0.05; p.z = a.z; p.last = { x: a.x, y: a.y, z: a.z }; Object.assign(I, { x: 0, z: 0, jump: false }); step(); step(); }; put(from);
+  const seen = new Set([key()]), line = [{ x: p.x, y: p.y, z: p.z }], far = () => (to ? hypot(p.x - to.x, p.y - to.y, p.z - to.z) : 9);
+  for (let i = 0; i < line.length && i < n; i++) for (let k = 0; k < 8; k++) for (const J of jump ? [0, 1] : [0]) {
+    put(line[i]); for (let j = 0; j < (J ? 90 : 14); j++) { run(sin(k * PI / 4), cos(k * PI / 4)); I.jump = !!J && (j < 18 || j > 26 && j < 44); step(); if (p.dead > 0 || J && j > 6 && p.ground) break; }
+    if (!p.ground || p.dead > 0 || p.x > 56 /* the young turtle beside it: no dish needs it, and it would eat the whole search */) continue; if (far() < 1.4) return true; const id = key(); if (!seen.has(id)) { seen.add(id); line.push({ x: p.x, y: p.y, z: p.z }); } }
+  return to ? false : line;
+}
+test('every dish of the mountain can be reached, and from each you come back to the camp', () => {
+  const D = Object.fromEntries(C.finds.filter(f => f.kind === 'dish').map(f => [f.id, f])), camp = { x: 0, y: 0, z: 52 }, by = (l, q) => Math.min(...l.map(a => hypot(a.x - q.x, a.y - q.y, a.z - q.z))), track = f => { const l = [], real = W.step; W.step = a => { real.call(W, a); if (p.ground && !(p.dead > 0)) l.push({ x: p.x, y: p.y, z: p.z }); }; try { f(); } finally { W.step = real; } return l; };
+  assert.equal(Object.keys(D).length, 5); const lawn = net(camp, { G: 1 }); for (const id of ['pk_dish1', 'pk_dish3']) { assert.ok(by(lawn, D[id]) < 1.2, id + ' on foot'); assert.ok(net(D[id], { to: camp, G: 1 }), id + ' and back'); }
+  const [x, y, z] = C.roads.short[0].walk[0], short = track(() => assert.equal(play(C.roads.short, [x, y, z]).stop, null)); assert.ok(by(lawn, { x, y, z }) < 1.2); assert.ok(by(short, D.pk_dish4) < 1.4, 'on the short cut'); assert.ok(net(short.at(-1), { to: camp, G: 1 }), 'and back over the path');
+  const down = track(() => play(C.roads.down, [0, 0, 52])); for (const id of ['pk_dish2', 'pk_dish5']) { const l = net(D[id]), i = down.findIndex(q => by(l, q) < 0.8); assert.ok(i > 0, id + ' beside the road down'); assert.ok(net(down[i], { to: D[id] }), id); assert.ok(net(D[id], { to: { x: 0, y: 0, z: 40 }, jump: true, G: 1.8 }), id + ': out of the caves again'); }
+});

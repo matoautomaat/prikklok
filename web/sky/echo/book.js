@@ -10,7 +10,8 @@ import { esc, ring, hearts } from '../ui.js';
 import { BY_ID, FAMILIES, TEMPERS, HUES, MAX_LEVEL } from './rules/species.js';
 import { nameOf, xpFor, canGrow } from './rules/grow.js';
 import { heroOf } from './rules/hero.js';
-import { DUMPLING_XP } from './rules/core.js';
+import { bowlOf, bowlPaint } from './lights.js';
+import { foodPage, markOf, nextFor, snacks } from './food.js'; // FOOD
 import { glyph } from '../combat/glyph.js';
 import { next } from '../combat/pad_menu.js';
 import { faceOf, sizeOf, DAY } from './faces.js';
@@ -59,13 +60,12 @@ export async function createBook({ w, C, me, p, you, beasts, ui, audio, store, s
   const page = () => PAGES[tab] || (tab === 'skills' ? (PAGES.none ||= plain()) : null);
 
   // ------------------------------------------------------------ the three pages that have no file of their own
-  const meal = c => { const have = S().bag.dumplings; return c.level >= MAX_LEVEL ? 0 : Math.min(have, Math.max(1, Math.ceil((xpFor(c.level) - c.xp) / DUMPLING_XP))); }; // one tap: to the next level, or as far as they go
+  let asks = false; // the question whether it may have the feast is open
   const PAGE = {
     friends() {
-      const s = S(), c = mine(pick) || list()[0]; if (!c) return `<p class="sky-empty">${esc(t('noFriends'))}</p>`; pick = c.id; const k = BY_ID[c.species], f = FAMILIES[k.family], m = meal(c), ready = canGrow(c, s.bag.shards), q_ = peace(c, s, t), miss = k.grows.shards - (s.bag.shards[k.family] | 0);
-      const more = c.stage ? '' : ready ? `<button type="button" class="sky-bar is-main" data-grow><span>${esc(t('grow'))}</span></button>` : `<p class="sky-soon">${icon('grow')}${esc(c.level < k.grows.level ? t('growAt', { k: k.grows.level }) : t('growNeed', { k: miss }))}</p>`;
+      const s = S(), c = mine(pick) || list()[0]; if (!c) return `<p class="sky-empty">${esc(t('noFriends'))}</p>`; pick = c.id; const k = BY_ID[c.species], f = FAMILIES[k.family], q_ = peace(c, s, t);
       return `<div class="sky-name"><h1>${esc(nameOf(c, zh))}</h1>${ring(c.level, c.level >= MAX_LEVEL ? 1 : c.xp / xpFor(c.level), f.color, t('level', { k: c.level }))}</div><p class="sky-sub"><i class="sky-dot-f" style="--c:${f.color}"></i>${esc([t.of(f.name), t.of(TEMPERS[c.temper]?.name), c.hue !== 'plain' && t.of(HUES[c.hue]?.name)].filter(Boolean).join(' · '))}${hearts(c.hearts | 0)}</p>
-        ${q_.go}<div class="sky-two-b">${c.level < MAX_LEVEL ? `<button type="button" class="sky-bar" data-feed ${m ? '' : 'disabled'}><span>${icon('dumpling')}${esc(t('feed'))}${m ? `<small>${m}</small>` : ''}</span></button>` : ''}${more}</div>${q_.skill}${q_.next}${TALES.some(o => isDone(s.tales, o.id, k => save.told(k))) ? `<button type="button" class="sky-link" data-story>${esc(t('tl.book'))}</button>` : ''}`;
+        ${foodPage(c, s, t, { asks, here: hooks.land, C })}${q_.go}${q_.skill}${q_.next}${TALES.some(o => isDone(s.tales, o.id, k => save.told(k))) ? `<button type="button" class="sky-link" data-story>${esc(t('tl.book'))}</button>` : ''}`;
     },
     twelve: () => dex.html(),
     map() {
@@ -76,18 +76,22 @@ export async function createBook({ w, C, me, p, you, beasts, ui, audio, store, s
     dirty = false; const s = S(), P = page(), was = document.activeElement, key = el.contains(was) ? JSON.stringify({ ...was.dataset }) : '', in_ = sheet.contains(was) || around.contains(was), now_ = tab + ':' + (P?.view?.() || ''), roll = now_ === view ? sheet.querySelector('.sky-roll')?.scrollTop || 0 : 0; view = now_;
     for (const b of el.querySelectorAll('.sky-rail [data-tab]')) { b.setAttribute('aria-selected', String(b.dataset.tab === tab)); b.classList.toggle('has-dot', b.dataset.tab !== tab && !!PAGES[b.dataset.tab]?.dot?.()); }
     box.classList.toggle('is-wide', tab === 'map'); { const q = typeof P?.wide === 'function' ? P.wide() : P?.wide; el.classList.toggle('is-broad', !!q); } el.dataset.tab = sheet.dataset.tab = tab; sheet.className = 'sky-paper'; sheet.innerHTML = (P ? P.html() : PAGE[tab]()); around.innerHTML = P?.around?.() || ''; const r = sheet.querySelector('.sky-roll'); if (r) r.scrollTop = roll;
-    if (tab === 'friends') { const x = strip.scrollLeft, L = list(); strip.innerHTML = L.length < 2 ? '' : L.map(c => `<button type="button" data-c="${c.id}" aria-pressed="${c.id === pick}" aria-label="${esc(nameOf(c, zh))}">${faceOf(c)}${s.team.walk.includes(c.id) ? `<em>${icon('paw')}</em>` : ''}${canGrow(c, s.bag.shards) ? `<em class="up">${icon('grow')}</em>` : ''}</button>`).join(''); strip.scrollLeft = x; if (all) strip.querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } else strip.innerHTML = '';
+    if (tab === 'friends') { const x = strip.scrollLeft, L = list(); strip.innerHTML = L.length < 2 ? '' : L.map(c => `<button type="button" data-c="${c.id}" aria-pressed="${c.id === pick}" aria-label="${esc(nameOf(c, zh))}">${faceOf(c)}${s.team.walk.includes(c.id) ? `<em>${icon('paw')}</em>` : ''}${canGrow(c) && s.bag.feasts?.[BY_ID[c.species].family] > 0 ? `<em class="up">${icon('grow')}</em>` : ''}</button>`).join(''); strip.scrollLeft = x; if (all) strip.querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } else strip.innerHTML = '';
     if (tab === 'twelve') dex.after(sheet); P?.after(sheet, el); faces.fill(el); if (tab === 'map') chart(); cast();
     if (in_ && !el.contains(document.activeElement)) { const l = [...el.querySelectorAll('button,input,select')], same = l.find(b => JSON.stringify({ ...b.dataset }) === key) || sheet.querySelector('.sky-bar.is-main,[aria-pressed=true],[aria-selected=true]') || sheet.querySelector('button'); same?.focus({ preventScroll: true }); } // who uses keys stays where he was
     if (all) sheet.querySelector('.sky-roll [aria-pressed=true]')?.scrollIntoView({ block: 'nearest' });
   }
-  function chart() { const e = sheet.querySelector('canvas'); if (!e) return; map ||= createMap(C); const s = S(), dots = hooks.wilds().filter(q => stateOf(s, q.species) && save.areas.includes(C.areaAt(q.x, q.z)?.key)).map(q => ({ x: q.x, z: q.z, color: FAMILIES[BY_ID[q.species].family].color })).concat(hooks.friends?.()?.dots || []); map.draw(e, { areas: save.areas, me, bands: hooks.bands?.().filter(q => q.key !== 'moon' || save.areas.includes('moon')), goal: hooks.goal?.(), quest: hooks.quest?.(), dots, temples: s.temples, trials: s.trials }); }
+  const food = () => { const s = S(), c = mine(s.team.walk[0]), at = c && markOf(nextFor(c, s), C, hooks.land); return at ? { x: at.x, z: at.z, color: FAMILIES[BY_ID[c.species].family].deep } : null; };
+  function chart() { const e = sheet.querySelector('canvas'); if (!e) return; map ||= createMap(C); const s = S(), dots = hooks.wilds().filter(q => stateOf(s, q.species) && save.areas.includes(C.areaAt(q.x, q.z)?.key)).map(q => ({ x: q.x, z: q.z, color: FAMILIES[BY_ID[q.species].family].color })).concat(hooks.friends?.()?.dots || []); map.draw(e, { areas: save.areas, me, bands: hooks.bands?.().filter(q => q.key !== 'moon' || save.areas.includes('moon')), goal: hooks.goal?.(), quest: hooks.quest?.(), food: food(), dots, temples: s.temples, trials: s.trials, zh: t.lang === 'zh' }); }
 
   // ------------------------------------------------------------ who stands on the left, under the sky
   const at = faces.at, floor = new THREE.Group(), now = { key: '', B: null, thing: null, h: 1, r: 0.5, turn: 0.35, spin: 0, up: 0, slot: '', tall: 1.62, mid: 0.78, high: 0.11, stats: null };
   { const add = (r0, r1, h, y, color) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, h, 64), w.look.toon({ color })); m.position.y = y; m.receiveShadow = true; floor.add(m); }; add(1, 1, 0.06, -0.03, 0xf3ead2); add(1.05, 1.02, 0.045, -0.062, 0x3f9484); add(1, 0.72, 0.16, -0.16, 0xe6d9b8); floor.visible = false; floor.userData.first = true; w.scene.add(floor); } // a low round stone with a jade edge
   function clear() { if (now.B) { delete now.B.root.userData.first; beasts.free(now.B); now.B = null; } if (now.thing) { now.thing.dispose(); now.thing = null; } now.key = ''; large.innerHTML = ''; }
   // You yourself stand on the living stage (combat/stage.js); until it is there on the round stone of this page. It leaves when the page is about somebody else.
+  // it eats before you, on its stone: the bowl stands there as long as that takes
+  let cup = null, cupT = 0; const eats = f => { const B = now.B; if (!B) return; cup ||= Object.assign(new THREE.Mesh(bowlOf(f), bowlPaint(w)), { name: 'its bowl' }); cup.geometry = bowlOf(f); cup.userData.first = true; cupT = 2.4; w.scene.add(cup); B.do('eat', { then: () => B.do('happy') }); audio.play?.('eat'); };
+  function plate(dt) { if (!cup || cupT <= 0) return; cupT -= dt; if (cupT <= 0 || !now.B) { cupT = 0; cup.removeFromParent(); return; } const a = now.turn, r = now.B.r + 0.1; cup.position.set(at.x + Math.sin(a) * r, at.y + 0.01, at.z + Math.cos(a) * r); cup.scale.setScalar(Math.min(1, (2.4 - cupT) * 5, cupT * 5) * Math.min(1, 0.55 + now.h * 0.4)); }
   function theatre() { const want = on && LIVE.includes(tab) && !!live?.ready; if (!live || want === !!live.on) return; if (want) { clear(); floor.visible = false; live.enter(); page()?.changed(); } else live.leave(); }
   let away = []; const calm = v => { for (const o of away) o.visible = true; away = v ? w.scene.children.filter(o => o.visible && /^far_/.test(o.name)) : []; for (const o of away) o.visible = false; }; // the great turtles at the horizon do not swim behind the thing you look at
   function cast() { // the one the sheet is about
@@ -121,13 +125,13 @@ export async function createBook({ w, C, me, p, you, beasts, ui, audio, store, s
   }
   // another sign of the book, or one that somebody asks for by its old name
   function turnTo(to, focus = null, first = false) {
-    if (OLD[to]) [to, focus] = OLD[to](focus); if (!TABS.includes(to)) to = tab; if (!first) page()?.leave(); tab = to; focus_ = focus; dex.open(tab === 'twelve' ? focus : null); if (tab === 'friends' && focus && mine(focus)) pick = focus; if (!mine(pick)) pick = list()[0]?.id || null;
+    if (OLD[to]) [to, focus] = OLD[to](focus); if (!TABS.includes(to)) to = tab; if (!first) page()?.leave(); tab = to; focus_ = focus; dex.open(tab === 'twelve' ? focus : null); if (tab === 'friends' && focus && mine(focus)) pick = focus; if (!mine(pick)) pick = list()[0]?.id || null; asks = false;
     if (live?.on && !LIVE.includes(tab)) theatre(); calm(true); page()?.open(focus); draw();
   }
   const step = by => { const i = TABS.indexOf(tab); turnTo(TABS[(i + by + TABS.length) % TABS.length]); audio.play?.('tap'); };
   listen(el, 'click', e => {
-    const b = e.target.closest('button'), d = b?.dataset; if (!b || d.do === 'close' || !on) return; if ('tab' in d) { audio.play?.('tap'); turnTo(d.tab); } else if ('photo' in d) hooks.photo(); else if ('story' in d) hooks.story?.(); else if (page()) { if (page().tap(d, e)) draw(false); } else if (d.dex || tab === 'twelve' && !d.c) { if (dex.tap(d, e)) draw(); } else if (d.pal === 'help') hooks.help?.(); else if (d.pal) { tapPage(d, mine(pick), store); audio.play?.('tap'); draw(); } else if (d.c) { pick = d.c; if (tab === 'twelve') tab = 'friends'; audio.play?.('tap'); draw(); now.B?.do('hop'); }
-    else if ('feed' in d) { const c = mine(pick), n = c && meal(c); if (n) { act('feed', { id: c.id, n }); now.B?.do('eat', { then: () => now.B?.do('happy') }); audio.play?.('gem'); } } else if ('grow' in d) hooks.grow(mine(pick));
+    const b = e.target.closest('button'), d = b?.dataset; if (!b || d.do === 'close' || !on) return; if ('tab' in d) { audio.play?.('tap'); turnTo(d.tab); } else if ('photo' in d) hooks.photo(); else if ('story' in d) hooks.story?.(); else if (page()) { if (page().tap(d, e)) draw(false); } else if (d.dex || tab === 'twelve' && !d.c) { if (dex.tap(d, e)) draw(); } else if (d.pal === 'help') hooks.help?.(); else if (d.pal) { tapPage(d, mine(pick), store); audio.play?.('tap'); draw(); } else if (d.c) { asks = false; pick = d.c; if (tab === 'twelve') tab = 'friends'; audio.play?.('tap'); draw(); now.B?.do('hop'); }
+    else if ('feed' in d || d.dish) { const c = mine(pick), n = c && snacks(c, S().bag); if (d.dish || n) { act('feed', d.dish ? { id: c.id, dish: d.dish } : { id: c.id, n }); eats(d.dish || BY_ID[c.species].family); } } else if ('feast' in d || 'later' in d) { asks = 'feast' in d; audio.play?.('tap'); draw(); } else if ('grow' in d) { asks = false; hooks.grow(mine(pick)); }
     else if (d.area) { audio.play?.('check'); hooks.goto(d.area); }
   });
   // the wheel of the mouse scrolls the list, wherever it stands: also on the edge of the paper or next to it. Above the row of friends it goes sideways
@@ -158,7 +162,7 @@ export async function createBook({ w, C, me, p, you, beasts, ui, audio, store, s
     back() { const P = page(); if (!P?.back?.()) return false; audio.play?.('tap'); draw(); return true; }, // one step back in the page itself
     changed() { if (on) dirty = true; },
     frame(dt, tm) {
-      real = tm; if (dirty) { page()?.changed(); draw(false); } faces.pump(false); page()?.frame?.(dt, sheet, el);
+      plate(dt); real = tm; if (dirty) { page()?.changed(); draw(false); } faces.pump(false); page()?.frame?.(dt, sheet, el);
       if (live?.on) { const r = stage.getBoundingClientRect(), e = around.querySelector('.you-col'), side = e ? e.offsetWidth + 6 : 0; rect.left = r.left + side; rect.width = r.width - 2 * side; rect.top = r.top; rect.height = r.height; const q = hooks.fight?.()?.settings; low.low = w.tier === 'low' || q?.particles === 'low'; low.reduced = !!q?.reduced; live.frame(dt, tm, rect, low); return; }
       w.look.follow(at.x, at.y, at.z); if (!drag) { now.turn += now.spin * dt; now.spin *= Math.exp(-dt * 4); }
       if (you) you.root.visible = you_(); // on the other pages somebody else stands here
@@ -166,7 +170,7 @@ export async function createBook({ w, C, me, p, you, beasts, ui, audio, store, s
       if (now.B && !now.sized && beasts.ready(now.B.id)) { now.sized = ++now.tries > 40; beasts.update(0.02, tm, cam); const b = sizeOf(now.B.root, at.x, at.y, at.z); /* its bones may only stand a picture later */ if (b) { now.sized = true; now.h = b.hi; now.r = Math.max(b.r * 0.85, b.hi * 0.36); } }
       { const [h, m, u = 0.11] = see(), k = you_() ? 1 - Math.exp(-dt * 5) : 1; now.tall += (h - now.tall) * k; now.mid += (m - now.mid) * k; now.high += (u - now.high) * k; } aim(); cam.updateMatrixWorld(); beasts?.update(dt, tm, cam); w.look.render(dt);
     },
-    dispose() { gone = true; if (on) api.close(); live?.dispose(); PAGES.skills?.dispose?.(); clear(); for (const f of on_) f(); clearTimeout(quiet); floor.removeFromParent(); el.remove(); }, debug: { get tab() { return tab; }, get pick() { return pick; }, get stage() { return live; }, now, dex, pages: PAGES, ctx },
+    dispose() { gone = true; if (on) api.close(); live?.dispose(); PAGES.skills?.dispose?.(); clear(); cup?.removeFromParent(); for (const f of on_) f(); clearTimeout(quiet); floor.removeFromParent(); el.remove(); }, debug: { get tab() { return tab; }, get pick() { return pick; }, get stage() { return live; }, now, dex, pages: PAGES, ctx },
   };
   return api;
 }

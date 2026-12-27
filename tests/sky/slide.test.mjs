@@ -6,13 +6,15 @@ import { newRunner, createRace, P, floorAt } from '../../web/sky/sim.js';
 import { createSlide, RIDE } from '../../web/sky/echo/slide.js';
 import { place } from '../../web/sky/echo/snow/castle_plan.js';
 import { H } from '../../web/sky/echo/snow/places.js';
+import { solids as bridge } from '../../web/sky/echo/snow/bridge_plan.js';
 
 import { PerspectiveCamera, Vector3 } from '../../web/vendor/three-0.188.0/three-wok.min.js';
 
-const load = async n => (await import(`../../web/sky/places/${n}.js`)).makeCourse({ level: 2 }), palace = await load('skerry'), bell = await load('bellwater'), peak = await load('peak'); bell.late(); /* the road round the rock */ place(H).map(s => palace.more(s));
+const load = async n => (await import(`../../web/sky/places/${n}.js`)).makeCourse({ level: 2 }), palace = await load('skerry'), bell = await load('bellwater'), peak = await load('peak'); bell.late(); /* the road round the rock */ [...place(H), ...bridge()].map(s => palace.more(s)); /* the floe under the slide comes with them, as in run.js */
 const ramps = C => C.solids.filter(s => s.surf === 'slide' && s.kind === 'ramp' && !s.gone), top = s => (s.y1 > s.y0 ? 1 : -1), named = (C, n) => ramps(C).filter(s => s.name === n).sort((a, b) => Math.max(b.y0, b.y1) - Math.max(a.y0, a.y1));
 const pal = palace.near(H.x + 11.5, H.z - 6).find(s => s.surf === 'slide'); // it is put there later
-const SLIDES = [['the palace', palace, pal, .5], ['the bell tower', bell, named(bell, 'chute')[0], 6.4], ['the hole in the rock', bell, named(bell, 'tunnel')[0], 16.3], ['the first water slide', peak, ramps(peak)[0], null], ['the second water slide', peak, ramps(peak)[1], null]];
+const water = ramps(peak).filter(s => !s.name); // the two in the mountain have no name
+const SLIDES = [['the palace', palace, pal, .5], ['the bell tower', bell, named(bell, 'chute')[0], 6.4], ['the hole in the rock', bell, named(bell, 'tunnel')[0], 16.3], ['the first water slide', peak, water[0], null], ['the second water slide', peak, water[1], null], ['the snow slide on the Daughter\'s Back', peak, named(peak, 'snowslide')[0], null]];
 
 function ride(C, s, hand = () => ({}), { n = 1500, at = .8, o = {}, end = true } = {}) {
   const p = newRunner('me'), W = createRace({ seed: 1, level: 1, runners: [p], countdown: 0, course: C }), S = createSlide(C), I = { x: 0, z: 0, jump: false, slide: false, use: false }, k = top(s) * at, y = (s.y0 + s.y1) / 2 + (s.y1 - s.y0) / 2 * k; W.online = true;
@@ -46,11 +48,11 @@ test('stairs stay stairs, and no race course has a slide of this kind', async ()
   const { makeCourse } = await import('../../web/sky/places.js'); for (let seed = 1; seed < 9; seed++) for (const level of [1, 2, 3]) assert.ok(!makeCourse({ seed, level }).solids.some(s => s.surf === 'slide'));
   const p = newRunner('me'), I = { x: 1, z: 0 }, S = createSlide(palace); p.ground = { kind: 'ramp', surf: 'normal' }; S.before(p, I); assert.deepEqual(I, { x: 1, z: 0 }); assert.ok(!(p.slide > 0));
 });
-test('where the palace slide lets you out the snow carries you', () => {
+test('where the palace slide lets you out a wide floe carries you', () => {
   for (const x of [28, 31, 34, 37, 40, 43]) for (const z of [0, 4.1]) { const y = floorAt(palace, H.x + x, H.z + z, 3); assert.ok(y > -.3 && y < .2, `${x},${z}: ${y}`); }
 });
 test('walking off the bell tower you sit down on the steep slide and stay on it, also where the rock covers its first bit', () => {
-  const p = newRunner('me'), W = createRace({ seed: 1, level: 1, runners: [p], countdown: 0, course: bell }), S = createSlide(bell), I = {}; W.online = true; Object.assign(p, { x: 30, y: 45, z: 84 }); const c = named(bell, 'chute')[0]; let sat = 0;
+  const p = newRunner('me'), W = createRace({ seed: 1, level: 1, runners: [p], countdown: 0, course: bell }), S = createSlide(bell), I = {}; W.online = true; const c = named(bell, 'chute')[0]; Object.assign(p, { x: c.cx, y: 45, z: c.cz + 12.7 }); let sat = 0;
   for (let i = 0; i < 130; i++) { Object.assign(I, { x: 0, z: -1, jump: false, slide: false, runScale: 1 }); S.before(p, I); W.step({ me: I }); S.after(p); if (S.on) sat++; if (sat) { assert.ok(S.on && p.slide > 0, 'sits at ' + p.z.toFixed(1)); const k = (p.z - c.cz) * c.uz / c.lhz; if (Math.abs(k) < 1) assert.ok(p.y < (c.y0 + c.y1) / 2 + (c.y1 - c.y0) / 2 * k + .7, 'on it, not above it: ' + p.z.toFixed(1)); } } assert.ok(sat > 60);
 });
 test('you see all of yourself: the lens nods to you and goes above a steep slide, lying and upright, on every slide', () => {

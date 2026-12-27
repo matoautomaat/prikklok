@@ -87,8 +87,8 @@ test('in a fight no draught carries you off, and the stag never stands in its to
 });
 
 test('outside its ground for four seconds: it goes back, nothing won and nothing lost', async () => {
-  const s = await account(), d = await begin(s, 9), bag = JSON.stringify([s.state.bag, s.state.hero.dust]); let left = 0;
-  for (let i = 0; i < 1500 && !d.F.result; i++) { const p = d.F.player, q = { x: 1, z: -30.2 }, a = Math.atan2(q.x - p.x, q.z - p.z), far = Math.hypot(p.x - STAG.x, p.z - STAG.z) > 20.5; if (far) left++; d.advance({ x: far ? 0 : Math.sin(a), z: far ? 0 : Math.cos(a) }); d.F.hero.hp = d.F.hero.max; }
+  const s = await account(), d = await begin(s, 9), bag = JSON.stringify([s.state.bag, s.state.hero.dust]); let left = 0, inGap = false; // out by the road, through the opening in the wall
+  for (let i = 0; i < 1500 && !d.F.result; i++) { const p = d.F.player, q = (inGap ||= Math.hypot(p.x + 63.5, p.z + 207) < 1) ? { x: -56, z: -203.4 } : { x: -63.5, z: -207 }, a = Math.atan2(q.x - p.x, q.z - p.z), far = Math.hypot(p.x - STAG.x, p.z - STAG.z) > 20.5; if (far) left++; d.advance({ x: far ? 0 : Math.sin(a), z: far ? 0 : Math.cos(a) }); d.F.hero.hp = d.F.hero.max; }
   assert.equal(d.F.result, 'escape'); assert.ok(Math.abs(left / 60 - GONE) < .3, left / 60 + ' s'); assert.equal(JSON.stringify([s.state.bag, s.state.hero.dust]), bag); assert.ok(!s.state.giants?.[id]?.n);
 });
 

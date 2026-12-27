@@ -50,13 +50,13 @@ const AFTER = `
 
 // o.far: the palace from far away. No sheet; it can stand there half (uShow, a fine sieve), and its lamps shine through the haze
 export function createIce(look, o = {}) {
-  const blank = new THREE.DataTexture(new Uint8Array(o.far ? [40, 135, 150, 128] : [40, 90, 130, 128]), 1, 1), u = { uT: { value: 999 }, uLit: { value: 0 }, uMelt: { value: 0 }, uOpen: { value: 0 }, uIce: { value: blank }, uShow: { value: 1 } }; let gone = false, tex = null; blank.needsUpdate = true;
+  const blank = new THREE.DataTexture(new Uint8Array(o.far ? [40, 135, 150, 128] : [40, 90, 130, 128]), 1, 1), u = { uT: { value: 999 }, uLit: { value: 0 }, uMelt: { value: 0 }, uOpen: { value: 0 }, uIce: { value: blank }, uShow: { value: 1 }, uVista: { value: 0 } }; let gone = false, tex = null; blank.needsUpdate = true;
   const base = look.toon({ vertexColors: true, kind: 'plain', gloss: 2.6 }), solid = base.clone(); solid.name = 'snow ice'; // a clone of its own: nobody else's plain things grow
   solid.onBeforeCompile = function (s, r) {
     base.onBeforeCompile.call(this, s, r); Object.assign(s.uniforms, u); const put = (from, to) => { if (!s.fragmentShader.includes(from)) throw new Error('snow ice: look.js changed at ' + from); s.fragmentShader = s.fragmentShader.replace(from, to); };
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aAnchor, aBirth; attribute vec4 aFx; uniform float uT, uMelt, uOpen; varying float vEdge, vY, vWet; varying vec4 vFx; varying vec2 vQ;').replace('#include <begin_vertex>', '#include <begin_vertex>\n' + GROWTH);
     put('#include <common>', '#include <common>\nuniform float uLit; uniform sampler2D uIce; varying float vEdge, vY, vWet; varying vec4 vFx; varying vec2 vQ;'); put(MARKS[0], MARKS[0] + BEFORE); put(MARKS[1], AFTER + '\n' + MARKS[1] + (o.far ? FAR : ''));
-    if (o.far) { put('#include <common>', '#include <common>\nuniform float uShow;'); }
+    if (o.far) { put('#include <common>', '#include <common>\nuniform float uShow, uVista;'); }
   };
   solid.customProgramCacheKey = function () { return base.customProgramCacheKey.call(this) + (o.far ? '|ice far' : '|ice'); };
   // four grey squares on one sheet become the four channels of one texture that repeats: one read gives everything
@@ -67,6 +67,7 @@ export function createIce(look, o = {}) {
 }
 const FAR = `
   if ( uShow < .995 && fract( 52.98 * fract( dot( floor( gl_FragCoord.xy ), vec2( .0671, .00584 ) ) ) ) > uShow ) discard;
+  outgoingLight = mix( outgoingLight, col * vec3( .50, .74, 1.02 ), uVista * .62 ); // from the other end of the land it stands clear of the haze (far.js, vista)
   { float f = smoothstep( .6, .9, vFx.x ) * smoothstep( 0., 2.5, uLit - vY ); outgoingLight = mix( outgoingLight, vec3( 1.15, .66, .26 ), f * .55 ); }`;
 export const meltTop = k => 64 - 65.5 * (1 - (1 - k) ** 1.9); // how high it still stands: the same as in GROWTH
 export const MARKS = ['br = 0.0;', 'vec3 outgoingLight = skFog( col, skW );'];
