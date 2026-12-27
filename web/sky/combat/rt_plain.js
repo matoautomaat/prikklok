@@ -21,6 +21,7 @@ export const HIT = {
   room: [0, .85, .85, .75, .65], // seconds between two of different monsters, by how many there are
 };
 export const RED = {
+  inside: .7, // in a room of the haunted house all these times are this much shorter
   power: 1.04, // so much harder than when they came all the time
   first: [2.4, 5.5], spread: 1.5, // seconds before its first and its other one
   again: 4.5, alone: 8, // so long after a red one of its own at least; and never two in a row, unless it could not strike in between for so long
@@ -32,17 +33,18 @@ const alive = F => { let n = 0; for (const e of F.enemies) if (e.hp > 0 && !e.pe
 const red = q => q.hp > 0 && (q.string || q.cue && !q.cue.plain);
 
 // -> one of its two abilities, or null
+const soon = F => F.inside ? RED.inside : 1; // SIGHT: in a house a red one waits until the lens sees it, so it is ready a little earlier
 export function ability(F, e, d, kit) {
   e.cools ||= [0, 1].map(i => RED.first[i] + RED.spread * F.rand());
-  if (!(e.strikes > 0) && !(F.t > (e.redAt || 0) + (held(F, e) ? RED.again : RED.alone))) return null;
-  if (F.t < (e.redAt || 0) + RED.again || F.t < (F.redAt || 0) + RED.apart || F.enemies.some(q => q !== e && red(q))) return null;
+  if (!(e.strikes > 0) && !(F.t > (e.redAt || 0) + (held(F, e) ? RED.again : RED.alone) * soon(F))) return null;
+  if (F.t < (e.redAt || 0) + RED.again * soon(F) || F.t < (F.redAt || 0) + RED.apart * soon(F) || F.enemies.some(q => q !== e && red(q))) return null;
   const off = F.read.off > 1 ? 3 : 0, list = [];
   kit.strings.forEach((s, i) => { if (F.t >= e.cools[i] && d >= s.from && d <= s.to + (s.to > 5 ? off : 0)) list.push(i); });
   return list.length ? kit.strings[list.length > 1 && (e.met || F.rand() < .3) && F.rand() < .5 ? list[1] : list[0]] : null;
 }
 export function used(F, e, s, kit) { // it has begun one
   const i = kit.strings.indexOf(s); if (i < 0) return; e.cools ||= [0, 0];
-  e.cools[i] = F.t + s.cool * (.9 + .2 * F.rand()); e.strikes = 0; e.redAt = F.redAt = F.t;
+  e.cools[i] = F.t + s.cool * soon(F) * (.9 + .2 * F.rand()); e.strikes = 0; e.redAt = F.redAt = F.t;
 }
 export const near = (e, kit) => kit.plain.reach * (kit.plain.far ? 1 : HIT.start);
 export const held = (F, e) => F.t - (e.done || 0) > LONG;

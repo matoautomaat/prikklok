@@ -187,11 +187,11 @@ export function fell(F, dead) {
 }
 export const last = (F, dead) => F.horde ? !!F.horde.last?.(dead) : F.pack ? !F.enemies.some(q => q.hp && !q.helper) : dead === F.primary;
 
-// You walked away. A giant lets you go when it is 24 m behind you. Behind a wall, where none of them has seen you for nine seconds, it is over too.
+// You walked away. A giant lets you go when it is 24 m behind you. With animals: behind a wall, where none of them has seen you for nine seconds, it is over too.
 const LOST = 9, APART = 7;
 export function away(F, input) {
   F.blind = F.enemies.some(e => e.hp && e.sees !== false) ? 0 : (F.blind || 0) + DT;
-  if (F.blind > LOST) return true;
+  if (F.blind > LOST && !F.primary.boss) return true; // a giant that cannot reach you behind its stones does not lose you: it steps back and comes again (rt_threats.js: anew). Only distance ends that
   if (F.horde?.waiting && !F.enemies.some(e => e.hp > 0)) return false; // CASTLE: all have fallen, but more are on their way (rt_late.js)
   if (wild(F.primary)) return gone(F, wild(F.primary)); // WILDS
   if (hart(F.primary) || sker(F.primary)) return strayed(F); // BELLHART, SKERROK: four seconds outside its ground

@@ -12,6 +12,9 @@ test('the towers round the courts stop the lens, and from the middle of a court 
 test('nothing of it is ground, and no court or yard has it inside', () => {
   for (const [x, z, y, hx, hz] of D.screens) { const f = floorAt(C, x, z, y + .3); assert.ok(!(Math.abs(f - y) < .3), 'you could stand on it'); for (const q of [...COURTS, ...YARDS]) if (q.y < y && q.y > y - 14) assert.ok(Math.abs(x - q.x) > q.half + hx || Math.abs(z - q.z) > q.half + hz, q.id); }
 });
+test('and it never comes between you and whom you fight: a body for the lens also stops sight in the rules (combat/profile_ground.js), so none lies over a court or a yard', () => {
+  for (const q of [...COURTS, ...YARDS]) for (const s of S) { if (s.cy < q.y || s.cy - s.h > q.y + 6) continue; for (let u = -1; u <= 1; u += .25) for (let v = -1; v <= 1; v += .25) { const x = Math.abs(q.x + u * q.half - s.cx), z = Math.abs(q.z + v * q.half - s.cz); assert.ok(s.kind === 'cyl' ? Math.hypot(x, z) > s.r : x > s.hx || z > s.hz, `${q.id} ${s.kind} ${s.cx},${s.cz}`); } }
+});
 test('who watches a friend gets a real shape for every demon', async () => {
   const { DEMON_KINDS: l } = await import('../../web/sky/echo/rules/giants.js'), { readPack } = await import('../../web/sky/echo/beasts.js'); assert.ok(l.length > 15 && l.every(s => s.demon));
   for (const s of l) { const b = readFileSync(new URL(`../../web/sky/assets/beasts/${s.id}.pack`, import.meta.url)), f = readPack(new Uint8Array(b[0] === 31 ? gunzipSync(b) : b)); assert.ok(f[1], s.id + ' has no form 1'); }

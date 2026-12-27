@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createArmed, SEE, LOSE, HIGH } from '../../web/sky/combat/armed.js';
+import { createArmed, SEE, LOSE, HIGH, aloft } from '../../web/sky/combat/armed.js';
 
 const animal = (x, z, more = {}) => ({ b: { x, y: 0, z }, ...more });
 
@@ -49,4 +49,7 @@ test('over the lava the jump stays: who stands on a yard counts only while you a
   p.y = 0; p.x = 20; assert.equal(createArmed({ p, list: () => [animal(18, 0)], grounds: [yard] }).look(), true, 'on a meadow nothing changes');
   const lord = createArmed({ p, giant: () => ({ d: 10, g: { at: { x: 0, y: 0, z: 0 } } }), grounds: [{ ...yard, half: 12 }] }); p.x = 14; assert.equal(lord.look(), false); p.x = 8; assert.equal(lord.look(), true);
   const mate = createArmed({ p, giant: () => ({ S: {}, q: { E: { x: 2, y: 0, z: 0 } }, d: 6 }), grounds: [yard] }); assert.equal(mate.look(), false, 'a friend fights there'); p.x = 2; assert.equal(mate.look(), true);
+});
+test('in the air the big button stays what it was: a second press is your wings, not a blow; the weapon comes when you land', () => {
+  assert.equal(aloft({ ground: null }, false), true); assert.equal(aloft({ ground: null }, true), false, 'it was the weapon already: it stays'); assert.equal(aloft({ ground: {} }, false), false); assert.equal(aloft({ ground: null, rail: true }, false), false);
 });
