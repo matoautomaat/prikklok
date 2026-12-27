@@ -12,7 +12,7 @@ import { fillsOf } from '../../web/sky/combat/diamond_charges.js';
 const GREAT = Object.keys(SPELLS).map(Number).filter(isUltimate), IDLE = { x: 0, z: 0 };
 const make = (id, had = null) => createCombat({ player: { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, ground: true }, enemies: [{ id: 'dummy', species: 'porsela', element: 'fire', level: 60, x: 0, y: 0, z: 3, hp: 1e6, max: 1e6, r: .6, stationary: true, dummy: true }], stats: { hp: 1e5, skills: [id, 1, 23], level: 60 }, charge: had });
 test('the whole stays what it was (168 points, some more), in three equal parts, for every ultimate, here and on the server', () => {
-  assert.equal(CHARGES, 3); assert.equal(CHARGE.ultimate.need, 168); assert.deepEqual(GREAT, [8, 37, 40, 47, 48, 49, 53, 55, 57, 58, 59, 60, 61]);
+  assert.equal(CHARGES, 3); assert.equal(CHARGE.ultimate.need, 168); assert.deepEqual(GREAT, [8, 37, 40, 47, 48, 49, 53, 55, 57, 58, 59, 60, 61, 64, 65]);
   for (const id of GREAT) for (const cdr of [0, .2, .4]) { const need = needOf(id, cdr); for (let p = 0; p <= need; p += .7) { const n = chargesIn(id, p, need); assert.equal(n, server.chargesIn(id, p, need)); assert.equal(n === CHARGES, p / need + 1e-6 >= 1); } assert.equal(chargesIn(id, need, need), 3); }
   assert.equal(chargesIn(1, 1e3, 26), 0); assert.deepEqual(fillsOf(.5), [100, 50, 0]); assert.deepEqual(fillsOf(1), [100, 100, 100]); assert.deepEqual(fillsOf(0), [0, 0, 0]);
 });

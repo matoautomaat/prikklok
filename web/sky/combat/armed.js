@@ -8,12 +8,12 @@ export const GIANT = 1.5, STRAW = .75; // a giant counts from further away, the 
 export const RIM = 1.6;
 // p: you · list(): the animals of this land · free(o): it can be fought now · straw(d) / giant(): the straw man within d, the giant { d }
 export function createArmed({ p, list = () => [], free = () => true, straw = () => null, giant = () => null, grounds = [] }) {
-  let on = false, away = false;
+  let on = false, away = false, big = false;
   const passes = q => { if (!q) return false; const y = q.base ?? q.y, g = grounds.find(g => Math.abs(q.x - g.x) < g.half + 1 && Math.abs(q.z - g.z) < g.half + 1 && Math.abs(y - g.y) < 2.5); if (!g) return false; const in_ = g.half - (on ? RIM - .6 : RIM); return !(Math.abs(p.x - g.x) < in_ && Math.abs(p.z - g.z) < in_ && p.y > g.y - 1.5 && p.y < g.y + 4); };
   return {
-    get on() { return on; }, get away() { return away; },
+    get on() { return on; }, get away() { return away; }, get big() { return big; }, // big: it is a giant that has not bowed to you, so your own pet close to you does not take the button of the weapon away
     look() {
-      const far = on ? LOSE : SEE, g = giant(), big = !!(g && g.d < far * GIANT), by = big && passes(g.g?.at || g.g || g.q?.E); let found = big && !by || !!straw(far * STRAW), pass = by;
+      const far = on ? LOSE : SEE, g = giant(), here = !!(g && g.d < far * GIANT), by = here && passes(g.g?.at || g.g || g.q?.E); big = here && !by && !g.tame; let found = here && !by || !!straw(far * STRAW), pass = by;
       if (!found) for (const o of list()) if (free(o) && Math.hypot(o.b.x - p.x, o.b.z - p.z) < far && Math.abs((o.b.base ?? o.b.y) - p.y) < HIGH) { if (passes(o.b)) pass = true; else { found = true; break; } }
       on = found; away = pass && !on; return on;
     },

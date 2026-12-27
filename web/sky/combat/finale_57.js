@@ -24,7 +24,7 @@ const crunch = (t, s, r, k = 1) => (1.5 * fall(170, 44, 30, t) * exp(-t * 11) + 
 
 //            blade         right arm        chest          weight           left arm
 const REST = [-.3, .2, -.2, .1, .5, 0, 0, 0, 0, .06, 0, .15, -.4, .5], HEEL = [-1.3, -.2, -1.05, -.2, .85, 0, .3, -.04, 0, .14, .05, 1.05, -.2, .85], FLOOR = [-1.9, .1, -1.5, .12, .9, .3, .86, 0, 0, .36, .1, .12, -1.2, 1], UP = [-.6, .3, -.75, .25, .8, -.3, .06, 0, .02, .05, 0, .15, .35, 1], AWAY = [-.5, -.5, -.5, -.6, .7, .25, .04, 0, 0, .05, -.02, .3, -.7, .55];
-export default { id: 57, long: LONG, late: 3.9, files: { growl: new URL('../assets/spell/hound_growl.mp3', import.meta.url).href, roar: new URL('../assets/spell/hound_roar.mp3', import.meta.url).href },
+export default { id: 57, slow: [[4.63, 4.66, 0.17], [5.99, 6.02, 0.16], [7.43, 7.46, 0.16], [8.37, 8.7, 0.42], [9.09, 9.66, 0.58]], long: LONG, late: 3.9, files: { growl: new URL('../assets/spell/hound_growl.mp3', import.meta.url).href, roar: new URL('../assets/spell/hound_roar.mp3', import.meta.url).href },
   sounds: {
     hand: () => { const r = grain(5701); return wave(1.6, (t, s) => 1.2 * fall(120, 32, 14, t) * exp(-t * 3.4) + .8 * air(s, r, .06, .012) * exp(-t * 1.8) * 2, .85, .3); },
     paw: () => { const r = grain(5702); return wave(1.1, (t, s) => 1.4 * fall(150, 30, 15, t) * exp(-t * 4.6) + 1.2 * air(s, r, .34 * exp(-t * 7) + .03, .03) * exp(-t * 6), .95, .1); },
