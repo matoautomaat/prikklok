@@ -32,6 +32,11 @@ test('the straw man and a giant bring it too', () => {
   assert.equal(createArmed({ p, giant: () => ({ d: 11.9 }) }).look(), true);
   assert.equal(createArmed({ p, giant: () => ({ d: 12.1 }) }).look(), false);
 });
+test('a giant that wants to fight you counts too: Carry, Talk and Pet wait; one that has bowed, or far too strong, lets them be', () => {
+  let g = { d: 11, hot: true }; const A = createArmed({ p: { x: 0, y: 0, z: 0 }, giant: () => g }); A.look(); assert.equal(A.foe, true); g.d = 14.9; A.look(); assert.equal(A.foe, true, 'it does not blink on the border'); g.d = 15.1; A.look(); assert.equal(A.foe, false);
+  g = { d: 8, tame: true, hot: false }; A.look(); assert.equal(A.on, true); assert.equal(A.foe, false); g = null; A.look(); assert.equal(A.foe, false);
+  assert.match(readFileSync(new URL('../../web/sky/combat/integration.js', import.meta.url), 'utf8'), /tame: lair\.bowed\(n\.g\), hot: lair\.mood\(n\.g\.id\) === 'red'/);
+});
 test('before a giant the weapon keeps its button, also with your pet beside you', () => {
   let g = { d: 8 }; const A = createArmed({ p: { x: 0, y: 0, z: 0 }, giant: () => g });
   A.look(); assert.equal(A.big, true); g = { d: 8, tame: true }; assert.equal(A.look(), true); assert.equal(A.big, false, 'one that has bowed: petting it goes first'); g = null; A.look(); assert.equal(A.big, false);

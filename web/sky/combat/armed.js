@@ -9,7 +9,7 @@ export const wants = (o, mood) => o.anger ? o.anger.k !== 'home' : !!o.alarm?.ti
 export const friendly = key => /^(carry\.(?!down$)|tales\.|guest\.|snow\.talk_|pet\.)|^(wild|home)\..*(pet|feed)$/.test(key);
 export const GIANT = 1.5, STRAW = .75; // a giant counts from further away, the straw man from nearer by
 
-// p: you · list(): the animals of this land · free(o): it can be fought now · straw(d) / giant(): the straw man within d, the giant { d }
+// p: you · list(): the animals of this land · free(o): it can be fought now · straw(d) / giant(): the straw man within d, the giant { d, tame, hot }
 export function createArmed({ p, list = () => [], free = () => true, straw = () => null, giant = () => null, hot = () => false }) {
   let on = false, big = false, foe = false;
   return {
@@ -18,7 +18,7 @@ export function createArmed({ p, list = () => [], free = () => true, straw = () 
     look() {
       const far = on ? LOSE : SEE, g = giant();
       const here = !!(g && g.d < far * GIANT); big = here && !g.tame; on = here || !!straw(far * STRAW);
-      const edge = foe ? LOSE : SEE; foe = false;
+      const edge = foe ? LOSE : SEE; foe = here && !!g.hot; // a giant that will begin when you come nearer
       for (const o of list()) {
         if (on && foe) break; if (!free(o)) continue; const d = Math.hypot(o.b.x - p.x, o.b.z - p.z); if (d >= Math.max(far, edge) || Math.abs((o.b.base ?? o.b.y) - p.y) >= HIGH) continue; // free first: who is not there yet has no place
         if (d < far) on = true; if (d < edge && hot(o)) foe = on = true;
