@@ -65,7 +65,7 @@ export function createCarry({ C, w, p, X, me, you, parts, root, ui, t, store, au
     }
     for (const b of back) if (b.k < 1 && !b.out) b.a.fade(b.k = min(1, b.k + dt * 1.6));
   }
-  function second(o) { if (o === also) return; also = o; talk.classList.toggle('is-on', !!o); if (o) root?.querySelector('.sky-act')?.append(talk); else talk.remove(); }
+  function second(o) { if (o === also) return; also = o; talk.classList.toggle('is-on', !!o); if (o) { const b = talk.querySelector('b'), l = o.label || t('tl.talk'); if (b && b.textContent !== l) b.textContent = l; } /* the men in their hall: "Come with me?" */ if (o) root?.querySelector('.sky-act')?.append(talk); else talk.remove(); }
   const Y = {
     get near() { return near; }, get on() { return !!S; }, let() { if (S) { if (S.step !== 'nod') S.at ??= { ...side(S.a), yaw: S.a.yaw }; end(); } }, get arms() { return S?.step === 'arms'; }, get id() { return S?.id ?? null; }, get figure() { return S?.a ?? null; }, get back() { return back; }, get word() { return S && S.step !== 'nod' && !S.quick ? 'carry.' + S.id : ''; }, get lens() { return lens; }, hold, second,
     toggle: () => (S ? (drop(), true) : take(near?.q)), take, drop,
