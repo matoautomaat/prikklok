@@ -54,7 +54,6 @@ export function createWay(C) {
     next(from, to, o) {
       const straight = Math.hypot(to.x - from.x, to.z - from.z); o.x = to.x; o.y = to.y ?? from.y; o.z = to.z; o.far = straight; if (straight < 16 && Math.abs((to.y ?? from.y) - from.y) < 5 || !P.length) return o;
       reach(to); if (goal < 0) return o; let k = close(from, null); // the bend nearest to you, and from there the one that brings you nearer
-      if (straight < Math.hypot(P[goal].x - to.x, P[goal].z - to.z) && Math.abs(P[goal].y - from.y) < 4) return o; // you are past the end of the road already: not back to it
       if (Math.hypot(P[goal].x - from.x, P[goal].z - from.z) < 7 && Math.abs(P[goal].y - from.y) < 4) return o; // the end of the road: now straight on
       for (let n = 0; n < 2; n++) { if (Math.hypot(P[k].x - from.x, P[k].z - from.z) > 6 && n) break; let b = k; for (const [i] of E[k]) if (dist[i] < dist[b]) b = i; if (b === k) break; k = b; }
       if (dist[k] >= 1e9) return o; o.far = dist[k] + Math.hypot(P[k].x - from.x, P[k].z - from.z); o.x = P[k].x; o.y = P[k].y; o.z = P[k].z; return o;

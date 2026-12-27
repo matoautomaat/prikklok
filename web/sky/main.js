@@ -19,7 +19,6 @@ import { within, share, leave } from './fetch.js';
 import { createMeter } from './echo/meter.js';
 import { createStore } from './echo/store.js';
 import { createWay, wishOf } from './echo/guide.js';
-import { roadsOf } from './echo/quest_place.js';
 import { createLights } from './echo/lights.js';
 import { createWatch, brokeOff } from './echo/watch.js';
 import { createFeel, nearby } from './echo/feel.js'; // feel
@@ -273,7 +272,7 @@ async function begin({ root, lang = 'en', me = {}, onExit = () => {}, opts = {},
 
   // ------------------------------------------------------------ one small wish, and a light that shows the way
   const way = createWay(C), aim = { x: 0, y: 0, z: 0, far: 0 }; let wish = null, goal = null;
-  let roads = null; const road = L => { if (L === wish) return way.next(at, L, aim); (roads ||= createWay(roadsOf(C, floorAt))).next(at, L.way || L, aim); const d = Math.hypot(L.x - at.x, L.z - at.z), q = L.land + L.step; if (G.qk !== q || d < G.qd - 1) { G.qk = q; G.qd = d; G.qt = real; } else if (d > G.qd + 12) G.qd = d - 1; }; // G.qt: when you last came nearer. Straight on is not always the way: then the light shows the road
+  let roads = null; const road = L => { if (L === wish) return way.next(at, L, aim); if (!roads) { roads = 1; import('./echo/quest_road.js').then(m => { roads = m.createRoad(C); }, () => {}); } roads.next ? roads.next(at, L.way || L, aim, real) : way.next(at, L.way || L, aim); const d = aim.far, q = L.land + L.step + aim.found; if (G.qk !== q || d < G.qd - 1) { G.qk = q; G.qd = d; G.qt = real; } else if (d > G.qd + 12) G.qd = d - 1; const u = Math.atan2(aim.x - at.x, aim.z - at.z) - Math.atan2(L.x - at.x, L.z - at.z); G.qb = !!aim.found && Math.cos(u) < .8; }; // G.qt: when you last came nearer. Straight on is not always the way: then the light shows the road; G.qb: the road goes another way than the marker
   const lead = () => (wish && wish.x != null && !wish.soft ? wish : parts.questmark?.on ? parts.questmark.spot : null); // QUEST MARK: one way at a time. Where the quest is goes before a wish of the game itself (dream), only a place you chose on the map goes before the quest
   let bands = null, chip = null; import('./echo/bands_show.js').then(m => { if (!closed) { chip = m.chip; bands = m.createBands(C, key); } }, () => {}); // the levels of the areas, after the first picture
   const myLevel = () => store.state.hero?.level || 1, sayBand = q => ui.place(q.name ? t.of(q.name) : t('area.' + q.key), chip(parts.resto?.band?.(q) ?? q.band, myLevel())), // name and levels of the SAME area
@@ -281,13 +280,13 @@ async function begin({ root, lang = 'en', me = {}, onExit = () => {}, opts = {},
   function dream(dt) {
     if ((G.wishT = (G.wishT ?? 1.5) - dt) > 0) return; G.wishT = 0.7; const s = store.state; if (goal && G.area?.key === goal) goal = null;
     const R = parts.resto, q = R?.inside > 0 && !goal ? null : wishOf(s, { at, now: store.now(), C, wilds, areas: save.areas, told, goal, area: areaName, zh, first: starters[1] || C.start, home: guard('habitat', o => o.nearest()) }), n_ = C.live ? guard('resto', o => o.wish) || null : q && R?.home && /^(friend|rare|find)\./.test(q.key) ? null : q, n = parts.questmark?.spot && n_?.x != null && !n_.soft && !goal && s.creatures.length ? null : n_; // at the table nobody tells you about creatures
-    if (n?.key !== wish?.key) { wish = n; G.wishAt = real; if (n) ui.wish(t(...n.text), n.icon); else ui.wish(null); ui.news(!!n?.book); } else if (n) Object.assign(wish, n); const L = lead(); if (L) { road(L); lights.beam(Math.hypot(L.x - at.x, L.z - at.z) > 9, L.x, L.y, L.z, L === wish ? '#ffe6a0' : '#ffc53a'); } else lights.beam(false);
+    if (n?.key !== wish?.key) { wish = n; G.wishAt = real; if (n) ui.wish(t(...n.text), n.icon); else ui.wish(null); ui.news(!!n?.book); } else if (n) Object.assign(wish, n); const L = lead(); if (L) { road(L); const k = lights.spark; if (k && Math.hypot(k.x - at.x, k.z - at.z) > 30) k.a = 0; /* you fell or were carried: it begins beside you again */ lights.beam(Math.hypot(L.x - at.x, L.z - at.z) > 9, L.x, L.y, L.z, L === wish ? '#ffe6a0' : '#ffc53a'); } else lights.beam(false);
     if (wish?.key === 'area.resto' && real - G.wishAt > 90) save.tell('resto'); if (wish?.key.startsWith('rare.') && real - G.wishAt > 60) save.tell(wish.key); // seen, not taken: then it is quiet about it
   }
   const V = w.camera.position.clone();
-  function point(dt) { // the wisp flies ahead when you do not know: standing still a while, or walking away from it
+  function point(dt) { roads?.work?.(2); // the wisp flies ahead when you do not know: standing still a while, or walking away from it
     if (G.show) { const f = G.show, dx = f.x - at.x, dz = f.z - at.z, d = Math.hypot(dx, dz); if (real > f.until || d < 2.5) G.show = null; else { const k = Math.min(d, 5) / d; lights.wisp(true, at.x + dx * k, at.y + Math.max(-2, Math.min(3, (f.y - at.y) * k)) + 1.5, at.z + dz * k, at); return; } } // your animal shows you something (echo/pals.js)
-    const L = lead(); if (!L) { lights.wisp(false); ui.mark(false); return; } const dx = aim.x - at.x, dz = aim.z - at.z, d = Math.hypot(dx, dz) || 1, far = Math.hypot(L.x - at.x, L.z - at.z), on = far > 5 && (G.still > 2.2 || G.lead > 0 || L !== wish && real - G.qt > 4); G.lead = Math.max(0, (G.lead || 0) - dt); if (G.still > 2.2) G.lead = 3.5;
+    const L = lead(); if (!L) { lights.wisp(false); ui.mark(false); return; } const dx = aim.x - at.x, dz = aim.z - at.z, d = Math.hypot(dx, dz) || 1, far = Math.hypot(L.x - at.x, L.z - at.z), on = far > 5 && (G.still > 2.2 || G.lead > 0 || L !== wish && (G.qb || real - G.qt > 4)); G.lead = Math.max(0, (G.lead || 0) - dt); if (G.still > 2.2) G.lead = 3.5;
     const k = Math.min(d, 5.5) / d, x = at.x + dx * k, z = at.z + dz * k, f = floorAt(C, x, z, Math.max(at.y, aim.y) + 1.5); lights.wisp(on, x, (f > at.y - 4 ? f : at.y) + 1.5, z, at);
     if (far < 9 || L !== wish) return ui.mark(false); /* the quest has its own marker at the rim */ V.set(d < 14 ? aim.x : at.x + dx / d * 14, (d < 14 ? aim.y : at.y + (aim.y - at.y) * 14 / d) + 1.4, d < 14 ? aim.z : at.z + dz / d * 14); V.applyMatrix4(w.camera.matrixWorldInverse); const back = V.z > -0.1; V.applyMatrix4(w.camera.projectionMatrix); let u = V.x, v = V.y; if (back) { u = -u; v = -Math.abs(v) - 1; }
     if (!back && Math.abs(u) < 0.86 && Math.abs(v) < 0.86) return ui.mark(false); const W0 = canvas.clientWidth, H0 = canvas.clientHeight, m = Math.max(Math.abs(u) / 0.94, Math.abs(v) / 0.84); u /= m; v /= m; const sx = (u * 0.5 + 0.5) * W0, sy = (0.5 - v * 0.5) * H0; ui.mark(true, sx, sy, Math.atan2(-v * H0, u * W0));

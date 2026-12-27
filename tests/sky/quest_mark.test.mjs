@@ -3,12 +3,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { QUESTS } from '../../web/sky/echo/rules/quests.js';
-import { POINTS, WHERE, roadsOf, shipOf, spotOf } from '../../web/sky/echo/quest_place.js';
+import { POINTS, WHERE, shipOf, spotOf } from '../../web/sky/echo/quest_place.js';
 import { FULL, NEAR, fade, onScreen } from '../../web/sky/echo/quest_mark.js';
 import { LANDS, openPlace, placeOf } from '../../web/sky/courses.js';
 import { makeCourse as isles } from '../../web/sky/places/isles.js';
 import { floorAt } from '../../web/sky/sim.js';
-import { createWay } from '../../web/sky/echo/guide.js';
+import { createRoad, seek } from '../../web/sky/echo/quest_road.js';
 import { createNav } from '../../web/sky/echo/nav.js';
 import { createFollow } from '../../web/sky/echo/snow/follow.js';
 
@@ -33,7 +33,7 @@ test('it fades: whole from 11 m, gone at 7 m', () => { assert.equal(fade(FULL), 
 test('on the screen: over the place, else on the rim on the right side, never under the map or a thumb', () => {
   for (const [W, H, box, map] of [[844, 390, [54, 74, 54, 140], [250, 190]], [390, 844, [54, 118, 54, 287], [250, 220]]]) {
     const mid = onScreen(.2, 0, false, W, H, box, map); assert.equal(mid.rim, false); assert.ok(Math.abs(mid.x - .6 * W) < .01); assert.ok(onScreen(4, 0, false, W, H, box, map).x > W * .8); assert.ok(onScreen(-4, 0, false, W, H, box, map).x < W * .2);
-    for (let i = 0; i < 400; i++) { const u = Math.sin(i * 1.3) * i / 20, v = Math.cos(i * 2.1) * i / 20, back = i % 3 === 0, s = onScreen(u, v, back, W, H, box, map); assert.ok(s.x >= (s.rim ? box[0] - .01 : 0) && s.x <= W - box[2] + .01 && s.y <= H - box[3] + .01, JSON.stringify(s)); assert.ok(!(s.x < map[0] && s.y < map[1]), JSON.stringify([s, W])); if (back) assert.ok(s.rim); }
+    for (let i = 0; i < 400; i++) { const u = Math.sin(i * 1.3) * i / 20, v = Math.cos(i * 2.1) * i / 20, back = i % 3 === 0, s = onScreen(u, v, back, W, H, box, map); assert.ok(s.x >= (s.rim ? box[0] - .01 : 0) && s.x <= W - box[2] + .01 && s.y <= H - box[3] + .01, JSON.stringify(s)); assert.ok(!(s.x < map[0] && s.y < map[1]), JSON.stringify([s, W])); if (back) { assert.ok(s.rim); assert.ok(Math.abs(s.x - W / 2) > W * .25, 'never beside your own figure'); } }
   }
 });
 test('what she says is there for every step where she walks with you, in English and Chinese', () => {
@@ -45,9 +45,19 @@ test('she turns to it, lifts her arm and goes on with you when you walk', () => 
   const q = { x: me.x - 60, y: me.y, z: me.z + 25 }; assert.equal(F.point(q, 3), true); assert.equal(played[0][0], 'show'); go(110); const a = Math.atan2(q.x - f.x, q.z - f.z) + .5; /* her arm goes half a radian to her right (folk_moves.js: show) */ assert.ok(Math.abs(Math.atan2(Math.sin(a - f.yaw), Math.cos(a - f.yaw))) < .2, `she looks ${f.yaw}, the place is at ${a}`); assert.equal(f.eyes[0], q.x);
   me.vx = 3; go(5); me.vx = 0; go(200); assert.notEqual(f.eyes[0], q.x, 'over'); f.war = true; go(3); assert.equal(F.point(q), false, 'never in a fight'); F.dispose();
 });
-test('the little light knows the road to every step and to the ship, over ground all the way', () => {
-  for (const k of LANDS) { const C = land[k], W = createWay(roadsOf(C, floorAt)), S = C.start; for (const q of QUESTS) q.steps.forEach((s, n) => {
-    const o = spotOf(view(q, n), C, k), to = o.way || o, p = { x: S.x, y: S.y, z: S.z }, a = {}; let i = 0, air = 0; for (; i < 400 && Math.hypot(to.x - p.x, to.z - p.z) > 6; i++) { W.next(p, to, a); const d = Math.hypot(a.x - p.x, a.z - p.z) || 1, m = Math.min(1, 3 / d); p.x += (a.x - p.x) * m; p.z += (a.z - p.z) * m; p.y += (a.y - p.y) * m; if (!(floorAt(C, p.x, p.z, p.y + 3) > -90)) air++; }
-    assert.ok(i < 400, `${k} ${s.id}: it never comes there`); assert.ok(air < 5, `${k} ${s.id}: ${air} times over nothing`);
-  }); }
+test('the little light knows a road over the ground to every step and to the ship, and so also from where you got stuck', () => {
+  const find = (C, a, b) => { const j = seek(C, a, b); let r; while (!(r = j.next()).done); return r.value; };
+  for (const k of LANDS) { const C = land[k], S = C.start; for (const w of new Set(QUESTS.flatMap(q => q.steps.map((s, n) => { const o = spotOf(view(q, n), C, k), t = o.way || o; return `${t.x},${t.y},${t.z}`; })))) {
+    const [x, y, z] = w.split(',').map(Number), r = find(C, S, { x, y, z }); assert.ok(r.there, `${k} to ${w}: ends at ${r.path.at(-1)} after ${r.cells} cells`); for (let i = 1; i < r.path.length; i++) { const [a, b] = [r.path[i - 1], r.path[i]]; assert.ok(Math.hypot(a[0] - b[0], a[2] - b[2]) < 3.7 && b[1] - a[1] < 1.4, 'steps a person can take'); }
+  } }
+  const h = spotOf(view(QUESTS[0], 3), land.isles, 'isles'); for (const [x, y, z] of [[-36, 3, 5], [-20, .3, 8], [-41, 0, 1]]) assert.ok(find(land.isles, { x, y, z }, h).there, `from ${x}, ${z}`);
+});
+test('the road is looked for in small pieces, and the light goes along it', () => {
+  const C = land.peak, R = createRoad(C), o = {}, me = { ...C.start }, to = WHERE.snow.seek; R.next(me, to, o, 0); assert.equal(o.found, false); let n = 0; while (R.busy && n++ < 5000) R.work(0); assert.ok(n > 5, 'more than one piece');
+  let i = 0; for (; i < 900 && Math.hypot(me.x - to.x, me.z - to.z) > 5; i++) { R.next(me, to, o, i); const d = Math.hypot(o.x - me.x, o.z - me.z) || 1; me.x += (o.x - me.x) / d * .5; me.z += (o.z - me.z) / d * .5; me.y = o.y; while (R.busy) R.work(5); } assert.ok(i < 900, `${me.x} ${me.z}`);
+});
+test('the light does not cut a corner over the hole in the wood: from you to the light there is ground', () => {
+  const C = land.isles, R = createRoad(C), o = {}, to = spotOf(view(QUESTS[0], 3), C, 'isles'), me = { x: -39, y: .3, z: 6 }; R.next(me, to, o, 0); while (R.busy) R.work(5); let holes = 0, n = 0;
+  for (; n < 400 && Math.hypot(me.x - to.x, me.z - to.z) > 4; n++) { R.next(me, to, o, 0); const d = Math.hypot(o.x - me.x, o.z - me.z) || 1; me.x += (o.x - me.x) / d * .4; me.z += (o.z - me.z) / d * .4; const y = floorAt(C, me.x, me.z, me.y + 1.4); if (y > me.y - 3) me.y = y; else holes++; }
+  assert.ok(n < 400, 'arrives'); assert.ok(holes < 3, `${holes} steps over nothing`);
 });
