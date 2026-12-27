@@ -9,6 +9,8 @@ import { createHarbour, harbourWood, plates, arrive } from './harbour.js';
 import { harbour } from '../places/harbour.js';
 
 const { sin, cos, abs, hypot, exp } = Math, SAILS = [[-5.7, 2.4, 3.2, 2.6, 10], [-0.6, 2.8, 5, 2.8, 13.4], [8.95, 1.7, 2.6, 3, 7.4]]; // where the paper hangs: z, how far to the sides, how far along, from y to y
+// Is the picture of it made? Ask look.js itself: an empty layer mask does not say so, gather.js empties it as well (pieces it draws in one go), and then the ship was never ready and nobody could travel
+export const shown = (look, g) => !look.isWaiting?.(g);
 // the ship from the side, for the veil of clouds
 export const SHIP = `<svg viewBox="-4 0 108 97" width="180%" style="display:block;margin:-10% 0 0 -40%"><g stroke="#4b2f2a" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"><path d="M34 62V18M56 62V3M80 58V25" stroke-width="2.4"/><path d="M36 55C28 45 27 32 35 21 47 26 51 37 50 55ZM58 57C48 41 48 22 57 5 74 14 80 35 76 57ZM81 55C78 45 78 36 81 27 90 32 93 42 92 55Z" fill="#fff1d6"/><path d="M31 35C36 30 43 32 49 40 47 31 42 25 35 21ZM51 27C60 20 71 25 78 36 75 21 67 10 57 5ZM79 36C83 33 88 35 91.500 41 90 34 86 30 81 27Z" fill="#f2a184"/><path d="M29 45Q40 42 50.500 48M50.500 41Q65 37 78 46M79 45Q86 43 92.500 48" fill="none" stroke-width=".9"/><path d="M12 60C24 66 78 68 97 56 95 74 84 84 58 84 34 84 20 78 12 60Z" fill="#a8693f"/><path d="M12 60C24 66 78 68 97 56L96 62C78 73 26 72 14.500 65Z" fill="#3f8f8c"/><path d="M13.500 63C4 58 2 48 6.500 40L0 38.500C5 31 14 32 15 39 15 46 14 50 21 63Z" fill="#fdf6e4"/><path d="M88 58V50M85.500 50H90.500" fill="none"/><path d="M86.300 57.500V53.200Q88.300 51 90.300 53.200V57.500Z" fill="#2f7476"/><circle cx="88.300" cy="50.300" r="1.900" fill="#d9a074" stroke-width=".8"/><path d="M85.900 49.400H90.700L90 47.700H86.700Z" fill="#2f6e70" stroke-width=".7"/></g><g fill="#ffd877"><circle cx="30" cy="75" r="2.200"/><circle cx="44" cy="78" r="2.200"/><circle cx="58" cy="78.500" r="2.200"/><circle cx="72" cy="76" r="2.200"/><circle cx="1.500" cy="45" r="3"/><circle cx="99" cy="51" r="3"/></g><g fill="#ffd877" opacity=".3"><circle cx="1.500" cy="45" r="6.500"/><circle cx="99" cy="51" r="6.500"/></g></svg>`;
 
@@ -24,7 +26,7 @@ export function createBerth({ C, w, me, look, pieces, root, lang, here, from, wo
     } catch (e) { console.warn('sky: the ship', e?.message); if (!ship && ++tries < 4) wait = 6 * tries; }
   }
   if (from) build(); // you came with it: it is there when the clouds open. Else it comes after the first picture
-  const drawn = g => { let ok = true; g.traverse(o => { if (o.material && !o.layers.mask) ok = false; }); return ok; }; // look.js takes the layers of what is still being made
+  const drawn = g => shown(look, g);
   const aboard = () => { const [a, b] = onShip(L, me.x, me.z); return outline(a, b) < 0.3 && abs(me.y - L.y - floorOf(b)) < 1.6; };
   return {
     H, spot, sky: here === 'isles' ? -0.2 : H.yaw, notch: { yaw: H.yaw, x: L.x, z: H.z, wide: 15 }, berth: { x: L.x, y: L.y, z: L.z, yaw: L.yaw }, put, aboard,
