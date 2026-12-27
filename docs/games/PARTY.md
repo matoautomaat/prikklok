@@ -65,3 +65,12 @@ Put `on: 1` in your line of `party/list.js`. Then it has its gate, its place on 
 - **A tap that must be exact** says when it was: `pick` gives `s.t % 100`, the rules count from there (`duck.js`), so a slow line costs nothing.
 - `how: [English, Chinese]` in the list: what the finger does, when "drag anywhere" says too little.
 - Models of the newest three: `art/sky/party_more.py`. It and `party.py` need `bpy` and the tools of the demon castle (`demon.py`, `demon2.py`, `demon3.py`, `demon_tex.py` from commit `df82c142`, not on main) in the same folder.
+
+## Sounds
+- `env.sound` is the instrument of your game (`party/fx.js`): `gold()` success, `pop(n)` a small one, `bonk()` a hit, `near()` nearly. The rest (`tone`, `hiss`, `boom`, `boing` ...) is the general set of `party/sound.js`. What happens to somebody else is softer by itself.
+- A new game needs a line in `FX` (what it is made of) and one in `CLOSE` (when was it close for you: just safe, or just too late). A near miss is played by `show.js`; do not call it yourself.
+- `tests/sky/tools/party-sounds.cjs` measures them: loudest point under 0.4, about -18 dB for a hit and -20 to -25 dB for the others. It cannot say whether they are pretty.
+
+## Waiting for the stage
+- A round begins only when everything on the stage has its paint (`here()` in `show.js`; `ready` of the stage). Put everything on the stage in the first frame, hidden things too: what comes later is not waited for.
+- Testing? Never pin `Math.random` to one number for the whole page: three.js makes the ids of its textures with it, they become the same, and figures lose their clothes and turn black. Pin it only for the caller you mean.
