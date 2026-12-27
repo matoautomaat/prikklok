@@ -9,6 +9,7 @@
 //   time(sky, at once)     what rules/clock.js says ({ phase, k, weather, hour }), now and then: the picture blends by itself
 //   press(x, y, z, r)      in every picture, for every creature that walks: grass bends for it and water ripples (the nearest six)
 //   light(name, share)     one light over all others ('moon', 'golden', 'dusk' ...; null: none), for a meeting or a memory
+import { script } from './open.js';
 import * as THREE from '../vendor/three-0.188.0/three-wok.min.js';
 import { floorAt, DT } from './sim.js';
 import { createCamera, clear as clear_ } from './camera.js';
@@ -40,16 +41,16 @@ export async function createWorld(canvas, { tier = 'medium', preloadIsles = true
   cam.follow = (...a) => { if (!asked) { asked = true; setTimeout(() => import('./echo/lens_hill.js').then(m => { hills = m.overHills(cam, camera, plainFollow); }).catch(() => {}), 1500); } return (hills || plainFollow)(...a); };
   // a part that does not load is replaced by a simple one, and the game goes on
   const missing = [], part = async (what, make, plain, n) => { try { const v = await make(); if (!v) throw new Error('empty'); step(n); return v; } catch (e) { if (strict) throw e; missing.push(what); console.warn('sky: ' + what + ' is a stand-in: ' + (e?.message || e)); step(n); return plain(); } };
-  const kit = import('./pieces.js').catch(() => ({ PIECES: {} }));
-  const look = await part('look', async () => (await import('./look.js')).createLook(renderer, scene, camera, { tier, lean }), () => plainLook(renderer, scene, camera, { tier }), 0.1), U = look.U;
+  const kit = script(() => import('./pieces.js')).catch(() => ({ PIECES: {} }));
+  const look = await part('look', async () => (await script(() => import('./look.js'))).createLook(renderer, scene, camera, { tier, lean }), () => plainLook(renderer, scene, camera, { tier }), 0.1), U = look.U;
   let dressing = false; const dresser = Object.create(look, { tier: { get: () => (dressing && look.tier !== 'high' ? 'low' : look.tier) } }); // clothes: on a phone always the small picture, everything else as the tier says
-  let laid = null; const rocks = part('nature', async () => (look.veiled = !!renderer.getContext().getContextAttributes?.()?.antialias, (await import('./nature.js')).createNature(look)), () => plainNature(look), 0.1);
+  let laid = null; const rocks = part('nature', async () => (look.veiled = !!renderer.getContext().getContextAttributes?.()?.antialias, (await script(() => import('./nature.js'))).createNature(look)), () => plainNature(look), 0.1);
   const ground = (async () => { // a piece at a time, so what comes in meanwhile is not kept waiting and the bar goes on. If it goes wrong build() does it once more
     const [N, Q, k] = await Promise.all([rocks, plan, kit]); let was = 0; if (!Q || !N.making) return step(0.15); const l = { C: Q.C, G: new THREE.Group() }; let t = performance.now();
     for (const v of N.making(Q.C, l.G, Q.C.open ? { sizes: { ...k.PIECES, ...Q.PIECES } } : undefined)) { step(0.15 * (v - was)); was = v; if (performance.now() - t > 24) { await breath(); t = performance.now(); } } step(0.15 * (1 - was)); laid = l;
   })().catch(e => console.warn('sky: ground ' + (e?.message || e)));
   const [nature, pieces, people, fx] = await Promise.all([rocks, part('pieces', async () => { const K = await kit, p = await K.createPieces(look, { preloadIsles }), Q = await plan; await p.need(Q ? K.needs(Q.C) : []); return p; }, plainPieces, 0.25),
-    part('people', async () => (await import('./people.js')).createPeople(scene, dresser), () => plainPeople(scene, look), 0.25), part('fx', async () => (await import('./fx.js')).createFx(scene, look), plainFx, 0.05), ground,
+    part('people', async () => (await script(() => import('./people.js'))).createPeople(scene, dresser), () => plainPeople(scene, look), 0.25), part('fx', async () => (await script(() => import('./fx.js'))).createFx(scene, look), plainFx, 0.05), ground,
   ]);
   look.figures = people.list; for (const k of ['make', 'dress']) { const f = people[k]; if (f) people[k] = (...a) => { dressing = true; try { return f(...a); } finally { dressing = false; } }; }
   const PIECES = (await kit).PIECES || {}, wild = new Set(missing.includes('nature') ? [] : (await import('./nature.js')).NATURE); // rocks and trees are drawn by nature.js, also when you can stand on them
