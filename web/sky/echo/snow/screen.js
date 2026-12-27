@@ -20,7 +20,7 @@ export function createScreen(K) {
   pane.position.set(...S.at(0, UP + T / 2, .02)); pane.rotation.y = Q.yaw; G.add(ice, pane); w.scene.add(G);
   async function still() { asked = true; try { const { STILL } = await import('./cinema.js'), i = await picture(STILL.split('?')[0]); if (gone) return; map = new THREE.Texture(i); map.colorSpace = THREE.SRGBColorSpace; map.needsUpdate = true; dark.map = map; dark.needsUpdate = true; } catch { /* then it is only blue ice */ } }
   return {
-    group: G, at: { x: Q.x + sin(Q.yaw) * 1.5, z: Q.z + cos(Q.yaw) * 1.5 }, solids: [{ kind: 'box', name: 'snow screen', x: Q.x, z: Q.z, y: y + UP + T + .2, hx: abs(cos(Q.yaw)) * (W / 2 + .1) + .1, hz: abs(sin(Q.yaw)) * (W / 2 + .1) + .1, h: UP + T + .4 }],
+    group: G, at: { x: Q.x + sin(Q.yaw) * 1.5, z: Q.z + cos(Q.yaw) * 1.5 }, solids: [{ kind: 'box', name: 'snow screen', x: Q.x, z: Q.z, y: y + UP + T + .2, hx: W / 2 + .2, hz: .1, yaw: Q.yaw, turns: true, h: UP + T + .4 }],
     shown(on) { G.visible = on; if (on && !asked) still(); },
     update(dt) { if (!G.visible) return; k = map ? min(1, k + dt) : 0; dark.color.setRGB(.14 + .72 * k, .25 + .61 * k, .44 + .42 * k).multiplyScalar(max(.6, 1 - .35 * (look.U?.night?.value || 0))); },
     dispose() { gone = true; G.removeFromParent(); geo.dispose(); pane.geometry.dispose(); ice.material.dispose(); dark.dispose(); map?.dispose(); },
