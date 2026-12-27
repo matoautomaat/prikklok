@@ -88,11 +88,12 @@ def join(parts):  # [(v, f, c)] into one
     return V, F, C
 def moved(part, M): v, f, c = part[:3]; return [tuple(M @ Vector(p)) for p in v], f, c
 
-def light(elev=27, az=-32, power=4.6, warm='#ffd9a0', soft=1.6, sky=1., top='#4f9be8', low='#ffe6c2', ground='#5d7a3a'):
+def light(elev=27, az=-32, power=4.6, warm='#ffd9a0', soft=1.6, sky=1., top='#4f9be8', low='#ffe6c2', ground='#5d7a3a', clouds=0.):
     """az: 0 straight ahead of the lens (the light comes to you), minus: from the left. The sky is a painting: top, low at the edge, and more light round the sun"""
     s = bpy.context.scene; L = bpy.data.lights.new('sun', 'SUN'); L.energy = power; L.color = lin(warm); L.angle = math.radians(soft); o = put(L); a, e = math.radians(az), math.radians(elev); d = Vector((sin(a) * cos(e), cos(a) * cos(e), sin(e))); o.rotation_euler = d.to_track_quat('Z', 'Y').to_euler()
     w = bpy.data.worlds.new('sky'); s.world = w; w.use_nodes = True; n = Net(w.node_tree); g = n('NewGeometry').outputs['Incoming']; r = n('VectorMath', {0: g, 'Scale': -1.}, operation='SCALE').outputs[0]; z = n('SeparateXYZ', {0: r}).outputs[2]
     c = n.ramp(n.math('ADD', n.math('MULTIPLY', z, .5), .5), [(.0, lin(ground)), (.485, lin(ground)), (.505, lin(low)), (.62, tuple(mix(a, b, .55) for a, b in zip(lin(low), lin(top)))), (.86, lin(top))])
+    if clouds: x = n('SeparateXYZ', {0: r}); q = n.math('ADD', n.math('MAXIMUM', z, 0.), .16); flat = n('CombineXYZ', {0: n.math('DIVIDE', x.outputs[0], q), 1: n.math('DIVIDE', x.outputs[1], q), 2: value(n, lambda t: t * .01)}); h = n.math('ADD', n.math('MULTIPLY', n.noise(flat, .62, 7., .56), 1.), n.math('MULTIPLY', n.noise(flat, .21, 2.), .6)); c = n.col(n.math('MULTIPLY', n.math('MULTIPLY', n.math('SUBTRACT', h, .80), 4.2, clamp=True), n.math('MULTIPLY', n.math('MULTIPLY', z, 9., clamp=True), clouds)), c, n.ramp(h, [(.80, (1.05, .98, .92)), (1.15, (.78, .80, .90))]))
     near = n.math('MAXIMUM', n('VectorMath', {0: r, 1: tuple(d)}, operation='DOT_PRODUCT').outputs['Value'], 0.); hot = n.math('ADD', n.math('MULTIPLY', n.math('POWER', near, 6.), .9), n.math('MULTIPLY', n.math('POWER', near, 60.), 3.)); c = n.col(1., c, n.col(hot, (0, 0, 0), lin(warm)), 'ADD')
     n('OutputWorld', {'Surface': n('Background', {'Color': c, 'Strength': sky})}); return d
 
