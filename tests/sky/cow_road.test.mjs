@@ -95,3 +95,6 @@ test('on the long road the picture never turns by itself for the animal beside y
   const { beside } = await import('../../web/sky/echo/reach.js'), C = course(), turned = x => { const cam = { yaw: 0, hands: 0 }, p = { x, y: 0, z: 0, vx: 0, vz: 0, ground: true }; for (let i = 0; i < 90; i++) beside(cam, p, 1 / 60, { x: x + .3, z: 2 }, { C }); return abs(cam.yaw); };
   assert.equal(turned(-207), 0); assert.equal(turned(-100), 0); assert.ok(turned(-60) > .2);
 });
+test('from the old yard onto the road the marker never points back, also not in the metre between them', () => {
+  for (let x = -76; x > -90; x -= .1) { const z = -14 - (x < -83 ? (-83 - x) * .34 : 0), q = nextOnRoad({ x, z }); assert.ok(q.x < x, `${x.toFixed(1)} -> ${q.x} ${q.at}`); }
+});

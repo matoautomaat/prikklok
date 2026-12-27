@@ -8,10 +8,13 @@ export const ORDER = [
   ['give', /^resto\.act\.(give|pass)$/], // your hands are full: the guest who gets it, or the hatch
   ['cook', /^resto\.act\./], // a place to cook
   ['sit', /^resto\..*:sit$/], // a free chair
+  ['pair', /^resto\.cow\.pair$/], // the two rocks of the ember road: your animal at the second one. Who walks with you comes and stands nearer, and without it the last gate stays shut
+  ['place', /^(chest|stone|trials|temple|discover|wonder|finds|craft|travel)\.|^mirror$|^village\.(sit|tag|up)|^resto\.(?!hello$|hall\.)/], // what you walked up to in the land: she who walks with you always stands within reach, so Carry would lie over all of it (the owner wants her always beside you)
 ];
 export const REST = ORDER.length; // everything else: Carry, Talk, Pet, Wave, a chest ... the nearest
 export const rank = (key, kind = '') => { const k = kind === 'sit' ? key + ':sit' : key, i = ORDER.findIndex(q => q[1].test(k)); return i < 0 ? REST : i; };
-export const nearer = (a, b) => { const p = rank('resto.' + a.id, a.kind), q = rank('resto.' + b.id, b.kind); return p !== q ? p < q : (a.d ?? 1.4) < (b.d ?? 1.4); }; // two offers of the restaurant
+const PLACE = ORDER.findIndex(q => q[0] === 'place'), inside = o => Math.min(rank('resto.' + o.id, o.kind), PLACE); // of the restaurant's own other things simply the nearest
+export const nearer = (a, b) => { const p = inside(a), q = inside(b); return p !== q ? p < q : (a.d ?? 1.4) < (b.d ?? 1.4); }; // two offers of the restaurant
 // The small button of a companion. Set down stays, and so does what you can do in the place itself.
 export const friendly = key => /^(carry\.(?!down$)|tales\.|guest\.|snow\.talk_|pet\.)|^(wild|home)\..*(pet|feed)$/.test(key);
 
