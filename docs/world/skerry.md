@@ -77,6 +77,9 @@ The palace stands 106 m further out, on the open sea (`echo/snow/places.js`: `H`
 - When it melts while you are on it, wherever you stand: dry on the shore by its head, and who was with you is there too (`tests/play/snow_melt.mjs`). Under its four arches the lens keeps its full distance (`tests/play/snow_gates.mjs`).
 - Who has no such palace never sees a friend standing on the open sea: he fades with his first steps on the bridge (`echo/snow/haze.js`).
 
+## Along the way in the open land
+- The salt grass, the wharf and the slope of the Gull Cliffs have small things of their own (`echo/skerry/meadow.js`): sea lavender, daisies and thrift in ribbons that wind through the grass, sea thistle, reeds where the ground is low, driftwood, stones with yellow lichen, crab pots against the huts. Low, only for the eye, never on a way or in the quay's sand; full within ten metres of a way, thin beyond, gone from 42 m on a small phone. Test: `tests/sky/skerry_meadow.test.mjs`.
+
 ## What moves, and what does not
 - **Coral Beach keeps every coordinate.** So it is the middle of the land that moves: the turtle now lies at (75, -99). Who saved a game on the beach stands where they stood.
 - The wharf moves by (170, -6), Skerrok with his rocks and his sea by (199, -167), the snow quest by (-29, -179). Each group moves as a whole (`MOVE`), so within a group no distance changes: the fight, the films and the clearing stay as they were.

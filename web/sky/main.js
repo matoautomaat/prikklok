@@ -29,7 +29,7 @@ import { canGrow, nameOf, xpFor } from './echo/rules/grow.js';
 import { skyAt } from './echo/rules/clock.js';
 import { wildsAt } from './echo/rules/wilds.js';
 import { allowed } from './echo/rules/wear.js';
-import { allowedWing, wingsOf } from './profile.js'; // PRINCESS WINGS
+import { allowedWing, wingsAgain, wingsOf } from './profile.js'; // PRINCESS WINGS
 import { PERSON, foodFor, familyAt, wasSaved } from './echo/rules/treasures.js';
 import { sameGround } from './combat/same_ground.js';
 import { moor } from './places/wharf.js';
@@ -63,7 +63,7 @@ async function begin({ root, lang = 'en', me = {}, onExit = () => {}, opts = {},
   let place, C; try {
     await new Promise(r => win.requestAnimationFrame(() => r()));
     if (brokeOff()) lostCard(); const plan = script(() => (key === 'isles' ? import('./places/isles.js') : openPlace(placeOf(key)))).then(async m => { place = m; const c = open(sameGround(m.makeCourse({ level: 2 }))); c.bare = [...(c.bare || []), ...(await script(() => import('./echo/habitat/ground.js'))).bareOf(key)]; for (const q of c.discover || []) c.bare.push(...q.bare); c.key ||= key; /* map */ C = c; if (m.PACK && m.PACK !== 'isles') import('./look.js').then(l => l.loadPack(m.PACK)).catch(() => {}); /* the models of the land alongside the rest: w.load joins the same promise and handles a failure */ return { C, PIECES: m.PIECES }; }), world = createWorld(canvas, { tier, plan, preloadIsles: key !== 'park', strict: !life.why, lean: Math.max(life.lean, leanOf()), onProgress: k => loading(0.08 + k * 0.7) }); await plan; t.add(C.texts);
-    store = createStore({ call, id, C: key === 'isles' || C.homes?.length ? C : null, name: me.name || '' }); store.on((s, what) => { if (what.answer?.present?.feasts) news = what.answer.present; }); /* FOOD: told only once, and mostly in the first answer, before anybody below listens */ const opened = store.open().then(r => { if (key === 'skerry') import('./echo/snow.js').then(m => { if (!closed && m.standsHere(key, store.state.tales?.snow, store.now())) { iced = true; m.ahead(); } }).catch(() => {}); return r; }); [w] = await Promise.all([world, opened]); if (closed) { w.dispose(); return gone; }
+    store = createStore({ call, id, C: key === 'isles' || C.homes?.length ? C : null, name: me.name || '' }); store.on((s, what) => { if (what.answer?.present?.feasts) news = what.answer.present; }); /* FOOD: told only once, and mostly in the first answer, before anybody below listens */ store.on((s, what) => wingsAgain(save, s, what.answer)); /* PRINCESS WINGS: before the first answer */ const opened = store.open().then(r => { if (key === 'skerry') import('./echo/snow.js').then(m => { if (!closed && m.standsHere(key, store.state.tales?.snow, store.now())) { iced = true; m.ahead(); } }).catch(() => {}); return r; }); [w] = await Promise.all([world, opened]); if (closed) { w.dispose(); return gone; }
     await w.load(place); if (closed) return gone; w.build(C); C.known?.(() => moor(C)); loading(0.9);
   } catch (e) { return broken(e); }
 

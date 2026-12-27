@@ -1,12 +1,19 @@
-// PRINCESS WINGS on the page of your clothes (echo/you.js): one button for each pair, behind the umbrellas. Whose they are follows from the story (list.js).
+// PRINCESS WINGS on the page of your clothes (echo/you.js): one button for each pair, behind the umbrellas, in its own shape and colours. Whose they are follows from the story (list.js).
+// One you do not have has a small lock. A tap shows it on your own figure, on this page only (tryOn): nothing is kept, nobody else sees it, and outside it is gone.
 import { WINGS, WING_ID, wingsOf } from './list.js';
-export const ROW = ['Umbrella or wings', '伞或翅膀'];
-const SHAPE = 'M15.200 25C14.500 18 11 11 2.500 5.500c-.4 3 .4 5.600 1.800 7.700-.8 0-1.500.1-2.100.4.700 2.300 2.300 4.100 4.200 5.300-.6.100-1.100.4-1.500.8 2.300 3.200 6.300 5.100 10.300 5.300ZM16.800 25c.7-7 4.200-14 12.700-19.500.4 3-.4 5.600-1.800 7.700.8 0 1.500.1 2.100.4-.7 2.300-2.300 4.100-4.200 5.300.6.100 1.100.4 1.500.8-2.300 3.200-6.300 5.100-10.300 5.300Z';
-export const sign = (q, open) => `<svg viewBox="0 0 32 32" aria-hidden="true" width="${open ? 42 : 32}" height="${open ? 42 : 32}">${open ? `<defs><linearGradient id="wg-${q.id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${q.dot[0]}"/><stop offset="1" stop-color="${q.dot[1]}"/></linearGradient></defs>` : ''}<path d="${SHAPE}" fill="${open ? `url(#wg-${q.id})` : 'currentColor'}"${open ? ` stroke="${q.dot[1]}" stroke-width=".9" stroke-linejoin="round"` : ''}/></svg>`;
-export function wingRow(look, state, ask, of, esc) {
-  const got = wingsOf(state); return WINGS.map(q => got.includes(q.id) ? `<button type="button" class="sky-wear is-wing" data-wing="${q.id}" aria-pressed="${look.wing === q.id}" aria-label="${esc(of(q.name))}"><i style="background:none;display:grid;place-items:center">${sign(q, true)}</i></button>`
-    : `<button type="button" class="sky-wear is-shut" data-wing="${q.id}" aria-expanded="${ask === 'w:' + q.id}" aria-label="?">${sign(q)}</button>`).join('');
+import { DRAWN, edge } from './shape.js';
+export const ROW = ['Umbrella or wings', '伞或翅膀'], ROWS = WINGS.filter(q => DRAWN[q.id]);
+const low = s => s.replace(/^The /, 'the '), SOON = q => [`${q.name[0]}. Unlocks with the story of ${low(q.from[0])}`, `${q.name[1]}：完成${q.from[1]}的故事后解锁`], paths = {}, n = v => +v.toFixed(2);
+const path = id => (paths[id] ||= [1, 0].map(i => 'M' + edge(id, i).map(([x, y]) => `${n(x + .03)} ${n(-y)}`).join('L') + 'Z')); // the real outline, metres
+const LOCK = '<g transform="translate(1.02 .62)"><circle r=".50" fill="#3a2f28"/><path d="M-.20 -.04V-.16a.20 .20 0 0 1 .40 0V-.04" fill="none" stroke="#fff3d8" stroke-width=".10"/><rect x="-.27" y="-.05" width=".54" height=".36" rx=".07" fill="#fff3d8"/></g>';
+export function sign(q, open) {
+  const g = `<g fill="url(#wg-${q.id})" stroke="${q.dot[1]}" stroke-width=".05" stroke-linejoin="round">${path(q.id).map(d => `<path d="${d}"/>`).join('')}</g>`;
+  return `<svg viewBox="-1.84 -1.42 3.68 2.84" aria-hidden="true" style="width:42px;height:38px"><defs><radialGradient id="wg-${q.id}" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1.7"><stop offset=".1" stop-color="${q.dot[0]}"/><stop offset="1" stop-color="${q.dot[1]}"/></radialGradient></defs><g${open ? '' : ' style="filter:brightness(.9) saturate(.85)"'}>${g}<g transform="scale(-1 1)">${g}</g></g>${open ? '' : LOCK}</svg>`;
 }
-export const wingName = (look, of) => (WING_ID[look.wing] ? of(WING_ID[look.wing].name) : ''), wingHow = (ask, state, of) => { const q = ask?.startsWith('w:') && WING_ID[ask.slice(2)]; return q && !wingsOf(state).includes(q.id) ? of(q.how) : ''; };
+export function wingRow(look, state, ask, of, esc) {
+  const got = wingsOf(state); return ROWS.map(q => { const has = got.includes(q.id), lock = of([', locked', '，未解锁']); return `<button type="button" class="sky-wear is-wing${has ? '' : ' is-shut'}" data-wing="${q.id}" ${has ? `aria-pressed="${look.wing === q.id}"` : `aria-expanded="${ask === 'w:' + q.id}" style="opacity:1"`} aria-label="${esc(of(q.name) + (has ? '' : lock))}"><i style="background-image:none;display:grid;place-items:center">${sign(q, has)}</i></button>`; }).join('');
+}
+export const wingName = (look, of) => (WING_ID[look.wing] ? of(WING_ID[look.wing].name) : ''), wingHow = (ask, state, of) => { const q = ask?.startsWith('w:') && WING_ID[ask.slice(2)]; return q && !wingsOf(state).includes(q.id) ? of(q.soon ? SOON(q) : q.how.map((h, i) => q.name[i] + (i ? '：' : '. ') + h)) : ''; };
 // a tap on one -> { look, ask, near }: what changes; again on the one you wear: back to your umbrella
-export function wingTap(id, look, state, ask) { if (!WING_ID[id]) return null; if (!wingsOf(state).includes(id)) return { ask: ask === 'w:' + id ? '' : 'w:' + id }; const on = look.wing === id; return { ask: '', look: { wing: on ? '' : id }, near: on ? 'umbrella' : 'wings' }; }
+export function wingTap(id, look, state, ask) { if (!WING_ID[id]) return null; if (!wingsOf(state).includes(id)) { const open = ask !== 'w:' + id; return { ask: open ? 'w:' + id : '', near: open ? 'wings' : null }; } const on = look.wing === id; return { ask: '', look: { wing: on ? '' : id }, near: on ? 'umbrella' : 'wings' }; }
+export function tryOn(w, ask) { const c = w?.people?.list?.get?.('me'), id = ask?.startsWith?.('w:') ? ask.slice(2) : ''; if (!c || (c.trying || '') === id) return; c.trying = id; w.people.dress(c, c.look); }

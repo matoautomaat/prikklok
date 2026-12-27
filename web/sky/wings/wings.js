@@ -3,7 +3,7 @@
 //   c.wings: { open 0..1, tips: [left, right] in the world, fresh: they opened this moment, first: asked to open where you stand (the moment you get them) }
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { WING_ID } from './list.js';
-import { DRAWN, feathers, place, blade } from './shape.js';
+import { sheets, place } from './shape.js';
 import { createPaint } from './paint.js';
 
 const { Vector3, Quaternion, Matrix4 } = THREE, V = (...a) => new Vector3(...a), clamp = (x, a, b) => (x < a ? a : x > b ? b : x), soft = k => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); }, wrap = a => a - Math.PI * 2 * Math.round(a / (Math.PI * 2));
@@ -15,22 +15,16 @@ export const FIT = {
 const CAPE = ['x_cl3', 'x_cm3', 'x_cr3'], CLOAK = .075, TUCK = new Set(['sit', 'belly', 'slide', 'roll', 'tumble', 'flip', 'getup', 'dive', 'hang', 'wall_slide']), calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const a = V(), b = V(), q = new Quaternion(), q1 = new Quaternion(), q2 = new Quaternion(), M = new Matrix4(), M2 = new Matrix4(), rest = new Quaternion(), UPX = V(1, 0, 0);
 
-export function createWings(look, { colours }) {
+export function createWings(look) {
   const kinds = new Map(), made = new Set();
-  function kindOf(id) {
-    let k = kinds.get(id); if (k) return k; const D = DRAWN[id] || DRAWN.ice, F = feathers(D), { P, U, I } = blade(look.tier === 'low' ? 5 : 7), g = new THREE.BufferGeometry(), n = F.length * 2, aW = new Float32Array(n * 4);
-    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals(); for (let i = 0; i < n; i++) { const f = F[i % F.length]; aW.set([f.seed, f.kind, 0, f.at / 3], i * 4); }
-    kinds.set(id, k = { D, F, g, n, aW, paint: createPaint(look, id) }); return k;
+  function kindOf(id) { let k = kinds.get(id); if (!k) { const G = sheets(id, look.tier === 'low' ? 6 : 8), P = createPaint(look, id); kinds.set(id, k = { G, P, n: G.n, uv: new THREE.Float32BufferAttribute(G.uv, 2), index: new THREE.BufferAttribute(new Uint16Array(G.index), 1), far: G.at.filter((_, i) => i % 4 < 1).map((x, i) => Math.hypot(x, G.at[i * 4 + 1]) / G.far) }); P.ready.catch(e => { console.warn('sky: wings ' + id, e?.message || e); kinds.delete(id); }); } return k; }
+  function dress(c, id) { // -> when their picture is there
+    const w = c.wings; if (!id || !WING_ID[id]) { off(c); return; } if (w && w.id === id && w.mesh.parent === c.model) return w.k.P.ready.catch(() => {}); const was = w ? { open: w.open, v: w.v } : null; off(c);
+    const k = kindOf(id), g = new THREE.BufferGeometry(), live = (n, size) => g.setAttribute(n, new THREE.BufferAttribute(new Float32Array(k.n * size), size).setUsage(THREE.DynamicDrawUsage)); live('position', 3); live('normal', 3); live('aGlow', 1); g.setAttribute('uv', k.uv); g.setIndex(k.index); g.boundingSphere = new THREE.Sphere(V(), 2);
+    const mesh = new THREE.Mesh(g, k.P.m); mesh.customDepthMaterial = k.P.shade; mesh.name = 'wings'; mesh.frustumCulled = false; mesh.castShadow = look.tier !== 'low'; mesh.receiveShadow = false; c.model.add(mesh);
+    c.wings = { id, k, mesh, open: 0, v: 0, t: 0, glow: 0, beat: [0, 0], tuck: 0, turn: 0, yaw: null, arms: 0, armV: 0, still: '', tips: [V(), V()], local: [[0, 0, 0], [0, 0, 0]], first: false, fresh: false, seen: 0, ...was }; made.add(c); return k.P.ready.catch(() => {});
   }
-  function dress(c, id) {
-    const w = c.wings, col = colours?.(c) || '#ffffff'; if (!id || !WING_ID[id]) return off(c); if (w && w.id === id && w.mesh.parent === c.model) { tint(w, col); return; } const was = w ? { open: w.open, v: w.v } : null; off(c);
-    const k = kindOf(id), g = new THREE.BufferGeometry(); for (const n of ['position', 'normal', 'uv']) g.setAttribute(n, k.g.attributes[n]); g.setIndex(k.g.index);
-    g.setAttribute('aWing', new THREE.InstancedBufferAttribute(k.aW.slice(), 4).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('aTint', new THREE.InstancedBufferAttribute(new Float32Array(k.n * 3), 3)); g.boundingSphere = new THREE.Sphere(V(), 2);
-    const mesh = new THREE.InstancedMesh(g, k.paint, k.n); mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); mesh.name = 'wings'; mesh.frustumCulled = false; mesh.castShadow = look.tier !== 'low'; mesh.receiveShadow = false; c.model.add(mesh);
-    c.wings = { id, k, mesh, open: 0, v: 0, t: 0, glow: 0, beat: [0, 0], tuck: 0, turn: 0, yaw: null, arms: 0, armV: 0, still: '', tips: [V(), V()], local: [[0, 0, 0], [0, 0, 0]], first: false, fresh: false, seen: 0, ...was }; made.add(c); tint(c.wings, col);
-  }
-  function tint(w, col) { if (w.col === col) return; w.col = col; const t = new THREE.Color(col), l = Math.max(t.r, t.g, t.b, .05), A = w.mesh.geometry.attributes.aTint; for (let i = 0; i < A.count; i++) A.setXYZ(i, t.r / l, t.g / l, t.b / l); A.needsUpdate = true; }
-  function off(c) { const w = c.wings; if (!w) return; w.mesh.removeFromParent(); w.mesh.geometry.dispose(); w.mesh.dispose(); c.wings = null; made.delete(c); }
+  function off(c) { const w = c.wings; if (!w) return; w.mesh.removeFromParent(); w.mesh.geometry.dispose(); c.wings = null; made.delete(c); }
 
   // ---------------------------------------------------------------- open and folded. up: you glide (or somebody wants to see them)
   function step(c, up, dt, p, forced) {
@@ -48,8 +42,8 @@ export function createWings(look, { colours }) {
     w.lift = (w.lift || 0) + (clamp(lift, 0, .85) - (w.lift || 0)) * (1 - Math.exp(-dt * 14)); w.fit.fold = fit.fold + (c.caped ? .06 : 0) + w.lift;
     M.copy(c.model.matrixWorld).invert(); M2.multiplyMatrices(M, c.bones.chest.matrixWorld); w.mesh.position.setFromMatrixPosition(M2); w.mesh.quaternion.setFromRotationMatrix(M2.extractRotation(M2)); // on the chest, whatever it does
     const sign = w.open === 0 && w.glow === 0 ? `${w.tuck.toFixed(2)}${c.caped}${c.who}${w.lift.toFixed(2)}` : ''; if (!sign || sign !== w.still) { // folded they do not change: nothing is sent to the chip
-      place(w.k.D, w.k.F, { open: w.open, beat: w.beat, tuck: w.tuck, sway: calm ? 0 : .02 * Math.sin(T * 2.1) }, w.fit, w.mesh.instanceMatrix.array, w.local); w.mesh.instanceMatrix.needsUpdate = true;
-      const A = w.mesh.geometry.attributes.aWing, n = w.k.F.length; for (let i = 0; i < w.k.n; i++) { const o = w.k.F[i % n]; A.array[i * 4 + 2] = w.glow > 0 ? w.glow * soft((T * 3.2 - o.at / 3 - o.k * .3) * 2) * (1.5 - o.at / 6) : 0; } A.needsUpdate = true; w.still = sign;
+      const A = w.mesh.geometry.attributes; place(w.k.G, { open: w.open, beat: w.beat, tuck: w.tuck, sway: calm ? 0 : .02 * Math.sin(T * 2.1), t: calm ? 0 : T }, w.fit, A.position.array, A.normal.array, w.local); A.position.needsUpdate = A.normal.needsUpdate = true;
+      for (let i = 0; i < w.k.n; i++) A.aGlow.array[i] = w.glow > 0 ? w.glow * soft((T * 3.2 - w.k.far[i]) * 2) * (1.5 - w.k.far[i] * .5) : 0; A.aGlow.needsUpdate = true; w.still = sign;
     }
     w.mesh.updateMatrixWorld(true); for (let i = 0; i < 2; i++) w.tips[i].fromArray(w.local[i]).applyMatrix4(w.mesh.matrixWorld);
   }
@@ -68,5 +62,5 @@ export function createWings(look, { colours }) {
       const back = n === 'l' ? 0 : 1; over.identity(); aim(B['thigh_' + n], B['shin_' + n], s * .07, -1, back ? .30 + .04 * soft_ : .02, over, k); over.copy(B['thigh_' + n].quaternion); aim(B['shin_' + n], B['foot_' + n], s * .03, -1, back ? -.62 : -.16 - .05 * soft_, over, k); q.setFromAxisAngle(UPX, .75); B['foot_' + n].quaternion.slerp(q, k); }
     B.hips.updateMatrixWorld(true);
   }
-  return { dress, step, pose, off, kindOf, dispose() { for (const c of [...made]) off(c); for (const k of kinds.values()) { k.g.dispose(); k.paint.dispose(); } kinds.clear(); } };
+  return { dress, step, pose, off, kindOf, dispose() { for (const c of [...made]) off(c); for (const k of kinds.values()) k.P.dispose(); kinds.clear(); } };
 }
