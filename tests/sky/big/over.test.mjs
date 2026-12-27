@@ -19,3 +19,8 @@ for (const land of ['skerry', 'bellwater']) test(`${land}: the ground goes on to
   for (let i = 0; i < 360; i++) { const s = sin(i * PI / 180), c = cos(i * PI / 180); let r = 60; for (; r < 330 && rimAt(C, T.x + s * r, T.z + c * r) >= 0; r += .25); if (r >= 330 || !wall(i - 3) || !wall(i + 3)) continue; let gap = 0; for (let q = r - 30; q < r; q += .25) if (!C.near(T.x + s * q, T.z + c * q).some(o => o.kind === 'land' && !o.gone && !o.ridge && o.sd(T.x + s * q, T.z + c * q) < 0)) gap += .25; if (gap > 1) bad.push(`${i} degrees: ${gap} m`); }
   assert.deepEqual(bad, []);
 });
+test('skerry: between the lawn, the hedge and Coral Beach there is ground, down into the sea', async () => { // the hedge ends there, so the two walks above let you go; here people walk
+  const { makeCourse } = await import('../../../web/sky/places/skerry.js'), C = makeCourse({ level: 1 }); C.late?.(); moor(C); const bad = [];
+  for (let z = 42; z <= 71; z++) for (let x = -32; x <= -21; x++) if (!C.near(x, z).some(o => o.kind === 'land' && !o.gone && !o.ridge && o.sd(x, z) < 0)) bad.push([x, z].join());
+  assert.deepEqual(bad, []);
+});
