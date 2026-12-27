@@ -6,6 +6,7 @@ import { createCells } from '../cells.js';
 import { DEN, POOLS, PRINTS, ROCKS, SEA, STACKS } from '../../places/skerry.js';
 import { MOVE } from '../../places/skerry_plan.js';
 import { createAir } from './air.js'; // snow, gulls and the light in the dark
+import { layMeadow } from './meadow.js'; // the salt grass, the wharf, the slope of the cliffs
 import { laySmall } from './small.js'; // tufts, stones, ripples and ice, region by region
 import { layCoast } from './coast.js'; // all that came with the great coast
 const { PI, sin, cos, min, max, hypot, atan2, sqrt } = Math, TAU = PI * 2, [WX, WZ] = MOVE.wharf;
@@ -39,7 +40,7 @@ export function build({ C, w }) {
   const look = w.look, root = new T.Group(), g = C.ground, low = w.tier === 'low', R = rand(91); root.name = 'skerry';
   const stone = look.toon({ kind: 'stone', vertexColors: true, gloss: .5 }), wood = look.toon({ kind: 'wood', vertexColors: true, gloss: .25 }), flat = look.toon({ kind: 'plain', vertexColors: true });
   // SPEED: one drawing for each paint (echo/cells.js), with only the squares you see; far: small and low, so from there you do not see it
-  const all = createCells({ w, root, name: 'sk' }), FAR = { light: 1e9 /* you see it from everywhere */, wrack: 50, rime: 50, shore: 50, pools: 28, small: low ? 34 : 50, stones: low ? 45 : 70, ripples: low ? 26 : 36, winter: low ? 42 : 60, ...(low ? { wharf: 62, planks: 62, reeds: 48, huts: 105, wreck: 85, spires: 105, west: 125, east: 125, pines: 130, drifts: 38, shades: 26 } : {}) }, paints = new Map(), part = (name, f, m, shade = true) => { const M = maker(); f(M); const l = paints.get(m) || []; paints.set(m, l); l.push([M.done(), { shade, far: FAR[name] ?? 175 }]); };
+  const all = createCells({ w, root, name: 'sk' }), FAR = { light: 1e9 /* you see it from everywhere */, wrack: 50, rime: 50, shore: 50, pools: 28, small: low ? 34 : 50, meadow: low ? 42 : 60, pots: low ? 32 : 50, stones: low ? 45 : 70, ripples: low ? 26 : 36, winter: low ? 42 : 60, ...(low ? { wharf: 62, planks: 62, reeds: 48, huts: 105, wreck: 85, spires: 105, west: 125, east: 125, pines: 130, drifts: 38, shades: 26 } : {}) }, paints = new Map(), part = (name, f, m, shade = true) => { const M = maker(); f(M); const l = paints.get(m) || []; paints.set(m, l); l.push([M.done(), { shade, far: FAR[name] ?? 175 }]); };
   // a group of columns: the highest in the middle, each a little turned, some broken off
   const group = (M, x, z, r, h, n) => { for (let i = 0; i < n; i++) { const a = i * 2.4, d = r * .92 * sqrt(i / n), k = 1 - .55 * (d / r) - .22 * R(), s = .62 + .3 * R(), X = x + sin(a) * d, Z = z + cos(a) * d; M.column(X, g(X, Z) - .7, Z, s + .22, max(.5, h * k) + .7, { yaw: R() * 2, col: R() < .4 ? COL.rock2 : COL.rock, head: R() < .28 ? COL.pool : R() < .3 ? COL.rock2 : COL.top }); } };
   const west = STACKS.filter(q => q[0] < 176), east = STACKS.filter(q => q[0] >= 176);
@@ -75,7 +76,7 @@ export function build({ C, w }) {
     }
   }, flat, false);
   layCoast({ C, w, part, paints: { stone, wood, flat }, R, low, blade, mixed });
-  laySmall({ C, part, paints: { stone, flat }, low, mixed });
+  const help = laySmall({ C, part, paints: { stone, flat }, low, mixed }); layMeadow({ C, part, paints: { flat, wood }, low, ...help });
   for (const [m, l] of paints) { for (const q of l) all.add(...q); all.done(m); } const boughs = layBoughs({ C, w, all, low });
   // ---- the sea far out, that comes back after a win; gulls over it
   const wing = new T.BufferGeometry(); wing.setAttribute('position', new T.Float32BufferAttribute([0, 0, .16, 0, 0, -.16, .8, .04, -.1], 3)); wing.setIndex([0, 1, 2, 0, 2, 1]); wing.computeVertexNormals(); const n = low ? 5 : 8, gulls = new T.InstancedMesh(wing, look.toon({ kind: 'plain', color: 0xf7f7f0, side: T.DoubleSide }), n * 2), o = new T.Object3D(); gulls.frustumCulled = false; gulls.name = 'sk-gulls'; root.add(gulls);
