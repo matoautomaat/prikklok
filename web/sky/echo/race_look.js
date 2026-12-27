@@ -6,6 +6,7 @@
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { createRace, words, COUNT } from './race.js';
 import { maker } from './finds_shapes.js';
+import { createMates } from './race_mates.js'; // with a friend: asking, who is first, who falls, the winner
 
 const { sin, cos, exp, hypot, atan2, max, PI } = Math, wrap = a => a - PI * 2 * Math.round(a / (PI * 2)), calm = (a, b, dt, w) => a + (b - a) * (1 - exp(-w * dt));
 const TEXTS = {
@@ -21,7 +22,7 @@ const CSS = `.rc{color:var(--ivory);text-shadow:0 1px 2px rgba(18,44,52,.6)}.rc>
 .rc-end{top:calc(var(--t) + 2px);min-width:212px;max-width:min(78vw,330px);padding:13px 24px 14px;border-radius:22px;text-align:center;background:rgba(20,44,50,.66);box-shadow:inset 0 0 0 1px rgba(255,246,220,.3),0 6px 22px rgba(18,44,52,.22)}.rc-end p{font:500 17px/1.25 var(--serif)}.rc-end>b{display:block;font:600 34px/1.2 var(--sans);font-variant-numeric:tabular-nums}.rc-end>small{display:block;font:500 13.500px/1.3 var(--sans);opacity:.9}.rc-end>small.is-new{color:var(--gold2);opacity:1}
 .rc-end ol{list-style:none;margin:9px 0 0;padding:8px 0 0;border-top:1px solid rgba(255,246,220,.24);font:500 15px/1.5 var(--sans);text-align:left}.rc-end li{display:grid;grid-template-columns:20px 1fr auto;gap:8px;font-variant-numeric:tabular-nums}.rc-end li i{font-style:normal;opacity:.7}.rc-end li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rc-end li.is-me{color:var(--gold2)}.rc-end li:not(.is-there){opacity:.66}
 .sky .rc-end button{pointer-events:auto;position:absolute;right:0;top:0;width:44px;height:44px;display:grid;place-items:center;opacity:.8}.rc-end svg{width:14px;height:14px;stroke:currentColor;stroke-width:2;stroke-linecap:round;fill:none}
-.is-racing .sky-wish,.is-racing .sky-near,.is-racing .sky-mark{opacity:0!important}
+.is-racing .sky-wish,.is-racing .sky-near,.is-racing .sky-mark,.is-racing .sky-place{opacity:0!important}/* the name of the part of the land would lie on what is said in the race */
 @media (orientation:landscape){.rc-count{top:20%;font-size:76px}.rc-end{display:grid;grid-template-columns:auto auto;column-gap:18px;align-items:center;max-width:min(64vw,460px);padding:9px 44px 10px 22px;text-align:left}.rc-end>b{grid-column:2;grid-row:1/3;font-size:30px}.rc-end ol{grid-column:1/3;margin-top:6px;padding-top:6px;font-size:14px}}
 @media (orientation:portrait) and (max-width:620px){.rc>.rc-end{left:var(--l,12px);transform:none;max-width:calc(100vw - 134px)}}
 @media (prefers-reduced-motion:reduce){.rc-count.is-in{animation:none}}`;
@@ -47,23 +48,24 @@ export function createGong(X, { gaze } = {}) { // gaze(s): the land makes the le
   const play = (n, o) => { if (X.sound?.has?.(n)) X.sound.play(n, o); else X.audio?.play?.(o?.or || 'tap', o); }, el = (tag, cls = '', html = '') => { const e = doc.createElement(tag); e.className = cls; if (html) e.innerHTML = html; return e; };
   const css = el('style'); css.textContent = CSS; doc.head.append(css);
   const layer = ui.layer('rc'), clockEl = el('div', 'rc-clock'), num = el('b'), had = el('small'), cross = el('button', '', CROSS), matesEl = el('div', 'rc-mates'), count = el('div', 'rc-count'), end = el('section', 'rc-end'); cross.type = 'button'; cross.ariaLabel = tell('race.stop'); clockEl.append(num, had, cross); layer.append(clockEl, matesEl, count, end);
-  let struck = 9, word = 0, card = 0, shown = '', near = null; const on = (e, v) => e.classList.toggle('is-on', !!v), racing = () => R.phase === 'count' || R.phase === 'run';
-  const marks = () => { on(clockEl, racing()); on(count, R.phase === 'count' || word > 0); on(end, card > 0); root?.classList.toggle('is-racing', racing() || card > 0); };
+  let struck = 9, word = 0, card = 0, shown = '', near = null, open = false; const on = (e, v) => e.classList.toggle('is-on', !!v), racing = () => R.phase === 'count' || R.phase === 'run';
+  const marks = () => { on(clockEl, racing()); on(count, R.phase === 'count' || word > 0); on(end, card > 0); root?.classList.toggle('is-racing', racing() || card > 0 || M?.open); };
   const pop = (text, isWord) => { count.textContent = text; count.className = 'rc-count is-on' + (isWord ? ' is-word' : ''); void count.offsetWidth; count.classList.add('is-in'); };
 
   const R = createRace({
     start: S.start, finish: S.finish, me: p, wait: 0.5, common: () => X.store?.now?.() ?? Date.now(), free: () => X.play?.() !== false, best: () => save.best?.(K) ?? null, keep: s => save.beat?.(K, s),
     on: {
-      beat(n) { if (n === 3) { struck = 0; card = 0; word = 0; gaze?.(COUNT - 0.8); play('gong', { at: [S.start.x, S.start.y + 1.2, S.start.z], or: 'check' }); X.input?.tick?.(16); num.textContent = time(0); had.textContent = R.had == null ? '' : tell('race.best', { s: time(R.had) }); had.style.display = R.had == null ? 'none' : ''; people(); } else { play('beat'); X.input?.tick?.(8); } pop(String(n)); marks(); },
+      beat(n) { if (n === 3) { struck = 0; card = 0; word = 0; gaze?.(COUNT - 0.8); play('gong', { at: [S.start.x, S.start.y + 1.2, S.start.z], or: 'check' }); X.input?.tick?.(16); num.textContent = time(0); had.textContent = R.had == null || R.met ? '' : tell('race.best', { s: time(R.had) }); had.style.display = R.had == null || R.met ? 'none' : ''; people(); } else { play('beat'); X.input?.tick?.(8); } pop(String(n)); marks(); },
       go() { play('beat', { pitch: 1.5 }); X.input?.tick?.(20); pop(tell('race.climb'), true); word = 0.8; people(); marks(); },
-      done() { X.input?.tick?.(30); play('fanfare', { vol: 0.8, or: 'finish' }); w.fx.burst?.('finish', S.finish.x, S.finish.y, S.finish.z); card = 11; people(); marks(); },
-      stop() { word = 0; people(); marks(); },
-      mate(q) { people(); if (q.s != null && R.phase !== 'done') ui.say(tell('race.mate', { n: q.name, s: time(q.s) }), { icon: 'flag', ms: 4200 }); else if (q.s != null && card <= 0) ui.say(tell('race.mate', { n: q.name, s: time(q.s) }), { icon: 'flag', ms: 4200 }); },
+      done() { X.input?.tick?.(30); play('fanfare', { vol: 0.8, or: 'finish' }); w.fx.burst?.('finish', S.finish.x, S.finish.y, S.finish.z); card = M.over() ? 0 : 11; people(); marks(); },
+      stop() { word = 0; people(); marks(); M.stopped(); },
+      mate(q) { people(); M.told(q); if (R.met && (q.out || R.phase === 'done')) return; if (q.s != null && R.phase !== 'done') ui.say(tell('race.mate', { n: q.name, s: time(q.s) }), { icon: 'flag', ms: 4200 }); else if (q.s != null && card <= 0) ui.say(tell('race.mate', { n: q.name, s: time(q.s) }), { icon: 'flag', ms: 4200 }); },
     },
   });
+  const M = createMates(X, { R, S, time });
   // who runs along: one line under the clock, and at the top a list
   function people() {
-    const l = R.list(), others = l.filter(q => !q.me); on(matesEl, racing() && others.length); matesEl.textContent = others.map(q => q.name + (q.s != null ? ' ' + time(q.s) : q.out ? ' (' + tell('race.out') + ')' : '')).join(' · '); if (R.phase !== 'done') return;
+    const l = R.list(), others = l.filter(q => !q.me); on(matesEl, racing() && others.length && !R.met); matesEl.textContent = others.map(q => q.name + (q.s != null ? ' ' + time(q.s) : q.out ? ' (' + tell('race.out') + ')' : '')).join(' · '); if (R.phase !== 'done') return;
     const add = (e, text, cls = '') => { const q = el(e, cls); q.textContent = text; end.append(q); return q; }; end.textContent = ''; add('p', others.length ? R.place === 1 ? tell('race.first') : tell('race.place', { n: R.place }) : tell('race.top')); add('b', time(R.s)); add('small', R.better ? tell('race.new') : tell('race.best', { s: time(R.had) }), R.better ? 'is-new' : '');
     if (others.length) { const o = el('ol'); let n = 0; for (const q of l.slice(0, 5)) { const i = el('li', (q.me ? 'is-me ' : '') + (q.s != null ? 'is-there' : '')); for (const [e, v] of [['i', q.s != null ? String(++n) : '–'], ['span', q.me ? tell('race.you') : q.name], ['b', q.s != null ? time(q.s) : tell(q.out ? 'race.out' : 'race.up')]]) { const c = el(e); c.textContent = v; i.append(c); } o.append(i); } end.append(o); }
     const b = el('button', '', CROSS); b.type = 'button'; b.ariaLabel = tell('race.stop'); b.onclick = () => { card = 0; R.close(); marks(); }; end.append(b);
@@ -81,18 +83,18 @@ export function createGong(X, { gaze } = {}) { // gaze(s): the land makes the le
     cam.yaw = wrap(cam.yaw + wrap(a - cam.yaw) * (1 - exp(-4 * dt))); if (!gaze) cam.pitch = calm(cam.pitch, up ? -0.3 : 0.24, dt, up ? 3.2 : 5);
   }
   const G = {
-    run: R, join: m => R.join(m), get near() { return near; }, get busy() { return R.phase === 'count'; }, get on() { return racing(); }, place: S,
+    run: R, join: m => R.join(m), get near() { return near; }, get busy() { return R.phase === 'count' || M.busy; }, mates: M, games: { join: d => M.join(d) }, get view() { return M.view; }, get on() { return racing(); }, get along() { return R.met && racing(); }, place: S,
     get wish() { return R.phase === 'run' ? { key: 'cs.race', text: ['race.goal'], icon: 'flag', x: S.finish.x, y: S.finish.y, z: S.finish.z } : null; },
     // for friends.js of "Samen spelen", which already tells what road somebody runs: the race as such a road
     get now() { return R.phase === 'run' ? { id: 'castle_race' } : null; },
     update(dt) {
-      R.update(); if (R.phase === 'count') ready(dt); if (word > 0 && (word -= dt) <= 0) marks(); if (card > 0 && (card -= dt) <= 0) { R.close(); marks(); }
+      R.update(); M.update(dt); if (M.open !== open) { open = M.open; marks(); } if (R.phase === 'count') ready(dt); if (word > 0 && (word -= dt) <= 0) marks(); if (card > 0 && (card -= dt) <= 0) { R.close(); marks(); }
       if (R.phase === 'run') { const q = time(R.s); if (q !== shown) num.textContent = shown = q; }
       struck += dt; const far = hypot(p.x - S.start.x, p.z - S.start.z), see = far < 140 && Math.abs(p.y - S.start.y) < 130; group.visible = see; if (see) { disc.rotation.x = struck < 7 ? 0.42 * sin(struck * 5.2) * exp(-struck * 0.62) : 0; if (group.children[0]) group.children[0].castShadow = far < 40; }
-      const d = hypot(p.x - S.start.x, p.z - S.start.z), b = save.best?.(K); near = R.near && p.ground && R.phase !== 'count' && !(R.phase === 'run' && R.s < 6) ? /* just away: no button under your thumb */ { id: 'gong' + (R.phase === 'run' ? 2 : ''), d: max(0.4, d - 1), x: S.start.x, z: S.start.z, at: null, icon: 'flag', label: tell(R.phase === 'run' ? 'race.again' : 'race.go'), name: b && R.phase !== 'run' ? tell('race.best', { s: time(b) }) : undefined, use: () => R.press() } : null;
+      const d = hypot(p.x - S.start.x, p.z - S.start.z), b = save.best?.(K); near = R.near && p.ground && !M.open && R.phase !== 'count' && !(R.phase === 'run' && R.s < 6) ? /* just away: no button under your thumb */ { id: 'gong' + (R.phase === 'run' ? 2 : ''), d: max(0.4, d - 1), x: S.start.x, z: S.start.z, at: null, icon: 'flag', label: tell(R.phase === 'run' ? 'race.again' : 'race.go'), name: b && R.phase !== 'run' ? tell('race.best', { s: time(b) }) : undefined, use: () => R.press() } : null;
     },
     where: () => ({ x: S.start.x + sin(S.start.yaw || 0) * 2, y: S.start.y, z: S.start.z + cos(S.start.yaw || 0) * 2, yaw: PI + (S.start.yaw || 0) }), // for the tests: ?at=gong
-    dispose() { R.dispose(); root?.classList.remove('is-racing'); layer.remove(); css.remove(); group.removeFromParent(); for (const g of own) g.dispose?.(); },
+    dispose() { M.dispose(); R.dispose(); root?.classList.remove('is-racing'); layer.remove(); css.remove(); group.removeFromParent(); for (const g of own) g.dispose?.(); },
   };
   return G;
 }

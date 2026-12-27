@@ -148,3 +148,8 @@ test('a blow that begins without a mark on the ground is told like any other', (
   const A = createTeller(), e = { id: 'knell', species: 'knell', boss: 'knell', level: 13, x: 1, y: 0, z: 2, yaw: 0, hp: 5, max: 9, cue: { id: 'toll', move: 'wave', element: 'physical', duration: 1, t: 0, yaw: 0, marks: [] } };
   const F = { t: 0, frame: 1, enemies: [e], companions: [], primary: e, target: e, events: [], player: { x: 0, y: 0, z: 0 }, hero: { hp: 5, max: 9, shield: 0 } }; A.start(() => 1000); A.watch({ F, kind: 'giant', on: true }); assert.ok(A.show().f.at(-1).v.some(v => v.includes('toll')));
 });
+
+test('he beats it while you still fight it too, and then you go down: it is beaten for you as well, so the Horned Gate does not wait for it', async () => {
+  const R = await rig(); R.go(20); const o = R.near(), f = foeOf(o); o.inCombat = true; R.fight([f]); assert.notEqual(R.go(90, f => f?.over === 'win'), null); R.F = null; R.go(2); assert.ok(R.M.away.has(o.wild.id) && !o.lent, 'yours goes on while you fight');
+  o.inCombat = false; R.go(3); assert.ok(o.lent && !(o.fade > .01), 'gone for you too'); assert.ok(o.won, 'and it counts as fallen (peak_gate.js looks at that)'); R.M.leave(R.P); R.go(3); assert.ok(!o.lent && !o.won, 'he goes: it is yours again'); R.M.dispose();
+});

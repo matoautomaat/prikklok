@@ -44,3 +44,23 @@ test('over the drum and the rafts to the isle above the falls', () => via([18, 1
 test('up beside the carousel', () => via([-30, 0.5, -1], [-31.6, -5.4], [-33.6, 4.2, -9.6], [-29.4, 6, -13.2]));
 test('down to the isle under the edge, and back', () => { via([74, 0.5, 3], [90, -3, 5, 2.5]); assert.ok(bounce(86.8, 3.4)); assert.ok(leap(75, 0, 2.6, 2), `back: ${p.x.toFixed(1)}, ${p.y.toFixed(1)}`); });
 test('ten cats and two chests, each on the ground', () => { assert.equal(C.cats.length, 10); assert.equal(C.treasures.length, 2); for (const c of [...C.cats, ...C.treasures]) { const l = C.solids.filter(s => s.top && s.sd && s.sd(c.x, c.z) < -0.4 && abs(s.top(c.x, c.z) - c.y) < 0.5), b = C.solids.filter(s => !s.sd && abs(s.cy - c.y) < 0.2 && hypot(s.cx - c.x, s.cz - c.z) < 1.6); assert.ok(l.length + b.length, c.id); } });
+
+test('a friend in a ride has a real place in your own fair: beside you or the nearest free one, never on your lap', async () => {
+  const { places, choose, createMates } = await import('../../web/sky/echo/fair_mates.js'), THREE = await import('../../web/vendor/three-0.188.0/three-wok.min.js'), at = o => ({ x: o.x, y: o.y, z: o.z });
+  for (const key of ['wheel', 'carousel', 'swing', 'tower', 'fast', 'calm', 'ghost']) { const l = places(R, key, null); assert.ok(l.length >= 3, key); assert.equal(new Set(l.map(q => q[0])).size, l.length, key + ': two places with one name'); }
+  let T = 500; const mine = { def: { key: 'fast' }, i: 1, t0: 0 }, full = new Set(); let my = mine; R.car(fast, 0, R.COASTER.n, T, 0, O); // he is in another train on his own phone
+  const q = choose(places(R, 'fast', mine), mine, 'fast', full, at(O), T, O); assert.ok(q[0].startsWith('fast.1.'), 'your own train has room: he sits with you, not in ' + q[0]);
+  { const far = { x: at(O).x + 9, y: 1, z: at(O).z + 40 }, two = new Set(), l = places(R, 'fast', mine); for (let k = 0; k < 2; k++) { const s = choose(l, mine, 'fast', two, far, T, O); assert.ok(s[0].startsWith('fast.1.1.'), 'friend ' + k + ' sits right behind you, wherever he is on his own phone: ' + s[0]); two.add(s[0]); } }
+  const M = createMates({ R, THREE, clock: () => T, mine: () => my, full }), friend = (id, what, x, y, z, anim = 'sit') => ({ P: { id, track: { when: 100 }, doing: { what, anim, since: 0 } }, o: { x, y, z, yaw: 0, anim }, spot: null });
+  const a = friend('a', 'fast', 0, 0, 0), b = friend('b', 'calm', 0, 0, 0), V = {}; for (let i = 0; i < 60; i++) { T += 1 / 20; M.mate(a, V, 1 / 20); M.mate(b, V, 1 / 20); M.update(0.05); assert.equal(full.size, 2); }
+  for (const f of [a, b]) { let d = 1e9; for (const c of [1, 2]) { R.car(fast, 1, R.COASTER.n, T, c * R.COASTER.gap, O); d = min(d, hypot(f.spot.x - O.x, f.spot.y - O.y, f.spot.z - O.z)); } assert.ok(d < 0.8, 'he sits in a car of the train, not above the rails: ' + d); } assert.ok(hypot(a.spot.x - b.spot.x, a.spot.z - b.spot.z) > 0.4 || abs(a.spot.y - b.spot.y) > 0.4, 'two friends, two places');
+  my = { def: { key: 'calm' }, i: 0, t0: T - 9 }; M.mate(a, V, 0.05); assert.ok([...full].some(k => k.startsWith('calm.')), 'on the slow train the big ones are not there: he moves to yours');
+  my = null; const c = friend('c', 'carousel', R.CAROUSEL.x + 3, 1, R.CAROUSEL.z); M.mate(c, V, 0.05); const n = +M.on.get('c').q[4]; my = { def: { key: 'carousel' }, i: n }; M.mate(c, V, 0.05); assert.notEqual(+M.on.get('c').q[4], n, 'you took his mount: he takes another');
+  c.o.anim = ''; M.mate(c, V, 0.05); assert.equal(c.spot, null, 'he got off'); const e = friend('e', 'boats', R.POND.x, 0, R.POND.z); M.mate(e, V, 0.05); assert.equal(M.boats.length, 1); for (let i = 0; i < 20; i++) M.update(0.05); assert.equal(M.on.size + full.size, 0, 'who is gone keeps no place');
+});
+
+test('you never get off into somebody: the nearest firm ground beside it, on the lawn and not on the ride', async () => {
+  const { freeGround } = await import('../../web/sky/echo/fair_mates.js'), C = makeCourse({ level: 1 }), K = R.CAROUSEL;
+  for (let i = 0; i < 24; i++) { const a = i / 24 * 2 * PI, at = [K.x + Math.sin(a) * 8.2, 0, K.z + Math.cos(a) * 8.2, a]; assert.equal(freeGround(C, at, [[at[0] + 3, at[2]]]), at, 'nobody there: where you always got off'); const crowd = [[at[0], at[2]], [at[0] + 1, at[2] + 0.5]], to = freeGround(C, at, crowd);
+    assert.ok(crowd.every(([x, z]) => hypot(to[0] - x, to[2] - z) >= 1), 'free at ' + i); assert.ok(hypot(to[0] - at[0], to[2] - at[2]) < 2.6 && abs(to[1] - at[1]) < 0.35, 'near, on the same ground ' + i); assert.ok(hypot(to[0] - K.x, to[2] - K.z) > 7.6, 'not back on the ride'); }
+});

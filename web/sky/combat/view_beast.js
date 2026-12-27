@@ -56,6 +56,6 @@ export function express(B, e, shape, dt, own) {
     // Waves and pools remain dangerous after the creature has finished casting.
     // Land the strike on the impact frame, then let its own recovery clock run.
     B.time = Math.max(B.time, 1 - dt);
-  } else if (!e.stun && !e.cue && !e.habit && e.open > .12 && (!B.now || B.what === '' || B.what === 'anticipate' && B.time > 1.24)) begin(B, recoverOf(B), 'recover'); // the whole string is out: you come in now
+  } else if (!e.stun && !e.cue && !e.habit && e.open > .12 && !(B.now?.stay && B.time < B.now.stay) /* MOOGUARD: its blade sticks in the ground */ && (!B.now || B.what === '' || B.what === 'anticipate' && B.time > 1.24)) begin(B, recoverOf(B), 'recover'); // the whole string is out: you come in now
   else if (B.what === 'recover' && (e.stun || !(e.open > 0) || e.cue || e.habit)) B.do('idle');
 }
