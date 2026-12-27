@@ -31,11 +31,6 @@ import { createAggro, REST } from './aggro.js';
 import { createMoods } from './moods.js';
 import { entryAt } from './view_entry.js'; // CASTLE
 import { createPackSigns } from './pack_signs.js'; // PACKS
-<<<<<<< ours
-=======
-import { createWhole } from './whole_pack.js'; // WHOLE
-import { createArrive } from '../echo/keep/arrive.js';
->>>>>>> theirs
 import { groupOf, fallenXP, worthOf } from '../echo/rules/mood.js';
 import { loadPrefs } from './preferences.js';
 import { signsOf } from './view_ground.js'; // MARKS
@@ -52,6 +47,7 @@ import { door } from './rt_does_mirror.js'; // MIRROR
 import { readReward, inOrder } from './reward_words.js'; // REWARD
 import { places, FAR } from './find_spot.js'; // FINDS
 import { keepFinds } from './recent.js'; // FINDS
+import { createArrive } from '../echo/keep/arrive.js';
 const WAIT = 1.5; // FINALE: seconds that a last blow waits for a film that is not there yet
 
 const mix = (a, b, t) => a + (b - a) * t;
@@ -177,16 +173,10 @@ export function createHunt(context) {
   // Nobody may attack you now: you do something else, or your hands are not on the game.
   const mayAttack = () => !blocked() && p.ground && !p.rail && !p.vine && !(p.dead > 0) && !document.hidden && idle() < AWAY && !peace() && !racing() && settled();
   // Who fights along: real neighbours of the same home, awake, near it and in its sight. How many depends on how strong you are.
-<<<<<<< ours
+  const arrive = createArrive();
   function pack(first) {
     const all = first.wild.herd > 1; // PACKS: who strikes one has them all, also who sleeps or is shy
     const most = first.wild.demon ? 8 : all ? first.wild.herd : groupOf(options.stats.level, first.wild.area, land), l = [first]; // KEEP: demons come all together
-=======
-  const arrive = createArrive();
-  function pack(first, now) {
-    if (first.wild.herd > 1) { const t = tickets.get([first.wild.id], now); return t ? whole.ready(first, o => t.ids.includes(o.wild.id)) : [first]; } // WHOLE: who strikes one of a pack has them all, also who sleeps, is shy or is only just coming
-    const most = first.wild.demon ? 8 : groupOf(options.stats.level, first.wild.area, land), l = [first]; // KEEP: demons come all together
->>>>>>> theirs
     if (most > 1) for (const o of parts.wild.list.values()) {
       if (l.length >= most) break;
       if (o === first || o.home !== first.home || !free(o) || !first.wild.demon && (!all && (o.pose === 'sleep' || o.wild.temper === 'shy') || distance(o.b, first.b) > (all ? 13 : BY_ID[o.wild.species]?.foe ? 13.5 : 9) /* THE HERD comes with everybody (profile_open.js: REACH.first) */ || Math.abs(foot(o) - foot(first)) > 1.5 || !visible(first.b, o.b))) continue;
