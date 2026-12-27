@@ -30,12 +30,13 @@ export function create(K) {
     start(won, lost) { cb = { won, lost }; on = true; since = T; lair.forget(); },
     stop() { on = false; cb = null; }, kneel() { if (S?.body && !down && !fighting && !lent) kneel(); },
     update(dt) {
-      if (gone) return; T += dt; const s = step(), here = hypot(me.x - g.x, me.z - g.z) < 90; if (s === STEP.boss || s === STEP.chair || lent) make(); if (!S) return;
+      if (gone) return; T += dt; const s = step(), here = hypot(me.x - g.x, me.z - g.z) < 90; if (s === STEP.boss || s === STEP.chair || lent) make();
+      if (on && !fighting) { if (s === STEP.chair) over('won'); /* it counted already */ else if (T - since > PATIENCE) { X.ui?.say?.(X.t?.('say.offline'), { icon: 'offline' }); over('lost'); } }
+      if (!S) return;
       const F = X.parts?.combat?.tale?.F, she = fighting && F?.primary?.boss === ID ? F.primary : null; S.root.visible = here && !lent;
       if (fighting) { act3 = she && she.phase === 3 || act3 && she; } else act3 = 0;
       const want = act3 || down || s === STEP.chair ? 1 : 0; up += max(-dt, min(dt / 1.6, want - up)); chair.show(here ? soft(up) : 0); chair.update(dt); // the empty chair comes up out of the floor in the third act, and stays
       if (fighting || lent || !S.body) return;
-      if (on && T - since > PATIENCE) { K.X.ui?.say?.(X.t('say.offline'), { icon: 'offline' }); over('lost'); }
       if (s === STEP.chair && !down) { S.place(g.x, g.y, g.z + 3.4, 0); kneel(); }  // you come back to her later
       if (down && s === STEP.boss && T - down > 8) rests(); // the service did not count it: she mends on
       if (!down && S.what !== 'repose' && S.what !== 'enter') repose(S, ID);
