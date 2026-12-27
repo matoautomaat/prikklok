@@ -38,7 +38,7 @@ stroke = load('0135', 9.9); stroke = stroke[onset(stroke):]; bowl = load('1110')
 def bell(k, bright=5200):
     a, b, c = norm(slow(stroke, k)), norm(slow(bowl, k * .52)), norm(slow(bowl, k * .345)); n = max(len(a), len(b), len(c)); y = np.zeros(n); y[:len(a)] += edge(a, .002, 2.5); y[:len(b)] += .34 * edge(b, .03, 3); y[:len(c)] += .30 * edge(c, .08, 3); return norm(band(y, 38, bright))
 # 0 .. the hands: the loud world: fire and wind, taken away bit by bit
-fire = load('0987'); catch0 = load('1341'); loud = np.tanh(norm(band(grown(fire[int(2 * SR):int(20 * SR)], 7), 150, 5200)) * 5) + .5 * np.tanh(norm(band(grown(slow(catch0[int(4 * SR):int(20 * SR)], .8), 7), 110, 1800)) * 4); put(swell(norm(lift(loud)), [(0, 0), (.25, .55), (CLOSE, .5), (SIGN, .22), (MEET, .06), (MEET + .25, 0), (7, 0)]), 0, 3.4, 0, .1)
+fire = load('0987'); catch0 = load('1341'); loud = np.tanh(norm(band(grown(fire[int(2 * SR):int(20 * SR)], 7), 150, 5200)) * 5) + .5 * np.tanh(norm(band(grown(slow(catch0[int(4 * SR):int(20 * SR)], .8), 7), 110, 1800)) * 4); put(swell(np.tanh(norm(lift(loud)) * 5), [(0, 0), (.25, .55), (CLOSE, .5), (SIGN, .22), (MEET, .06), (MEET + .25, 0), (7, 0)]), 0, .62, 0, .1)
 stone = load('0580'); rumble = band(slow(stone[:int(6 * SR)], .42), 25, 260); put(edge(norm(rumble)[:int(5.6 * SR)], .8, .5), 0, .10, 0, .1)
 # the hands meet: a soft clap of cloth and skin, made of the air of a blade, and a low breath
 air = load('0128'); put(edge(norm(band(slow(air, .45), 80, 1500)), .05, .2), SIGN + .35, .13, -.3, .3); put(edge(norm(band(slow(air, .4), 80, 1300)), .05, .2), SIGN + .5, .13, .3, .3)
@@ -78,7 +78,10 @@ n = int(4.2 * SR); t = np.arange(n) / SR; ir = np.stack([band(rng.standard_norma
 def hall(w): m = N + n; return np.stack([np.fft.irfft(np.fft.rfft(w[:, c], m) * np.fft.rfft(ir[:, c], m), m)[:N] for c in (0, 1)], 1)
 quiet2 = np.interp(np.arange(N) / SR, [0, LINE + .40, LINE + .5, SLIDE - .012, SLIDE, LONG], [1, 1, 0, 0, 1, 1])
 mix = D1 + hall(W1) * .55 * wetgate[:, None] + (dry + hall(wet) * .55) * quiet2[:, None]
-mix[-int(.35 * SR):] *= np.linspace(1, 0, int(.35 * SR))[:, None]; mix = np.tanh(mix * 1.05) ; mix *= .93 / np.abs(mix).max()
+mix[-int(.35 * SR):] *= np.linspace(1, 0, int(.35 * SR))[:, None]; mix /= np.abs(mix).max()
+# the loudest points down a little, softly and without a click, so that all the rest may be louder on a phone
+b_ = SR // 500; pk = np.abs(mix).max(1); pk = np.pad(pk, (0, -len(pk) % b_)).reshape(-1, b_).max(1); need = np.minimum(1, .55 / (pk + 1e-9)); need = np.min([np.roll(need, z) for z in range(-4, 5)], 0); w_ = np.hanning(9)[1:-1]; need = np.minimum(np.convolve(np.pad(need, 3, 'edge'), w_ / w_.sum(), 'valid'), 1)
+mix *= np.interp(np.arange(N) / b_ - .5, np.arange(len(need)), need)[:, None]; mix *= .81 / np.abs(mix).max()
 with wave.open(out, 'wb') as f: f.setnchannels(2); f.setsampwidth(2); f.setframerate(SR); f.writeframes((mix * 32767).astype('<i2').tobytes())
 r = lambda a, b: round(float(20 * np.log10(np.sqrt((mix[int(a * SR):int(b * SR)] ** 2).mean()) + 1e-6)), 1)
 for name, a, b in [('world', .3, 4), ('hands', 4.5, 5.45), ('before the drop', 6.6, 7.45), ('drop', 7.5, 7.7), ('bell', 7.75, 9.4), ('bell later', 9.4, 11.8), ('candles', 11.9, 13.7), ('eyes', 13.8, 16.1), ('hearts', 16.2, 17), ('still', 17.35, 18.04), ('cut', 18.1, 18.4), ('nothing', 18.62, 19.18), ('apart', 19.2, 20.9), ('fingers', 21.75, 21.9), ('fire', 22.4, 25), ('sinks', 25.2, 25.9), ('end', 26.1, 27)]: print(f'{name:16}{r(a, b):7} dB')
