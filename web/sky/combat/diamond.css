@@ -58,6 +58,7 @@
 .sky.rt-arms .sky-tb-act { width:var(--rs); height:var(--rs); right:var(--sx); bottom:var(--sy); font-size:38px; opacity:1; visibility:visible; transform:none }
 .sky.rt-arms .sky-tb-act.is-dim { opacity:.5 }
 .sky.rt-foe .sky-tb,.sky.rt-live .sky-tb { opacity:0 !important; visibility:hidden !important }
+.sky.rt-foe .sky-hint:is([data-at=jump],[data-at=act]) { opacity:0 } /* the sword stands there now: a tap strikes, it does not jump */
 .sky.rt-arms .sky-act { right:var(--rx); bottom:var(--rk) }
 .sky.rt-arms.is-ride .sky-act { right:calc(var(--r) + 14px); bottom:calc(var(--b) + 27px) } /* in a ride: under the button of the view (sky.css), not behind it */
 .sky.rt-arms:not(.is-touch):not(.rt-foe):not(.is-ride) .sky-act { bottom:calc(var(--ry) + 4px); right:calc(var(--rx) + 4px) } /* no jump button with a mouse */
