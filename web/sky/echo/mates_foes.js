@@ -118,7 +118,8 @@ export function createFoes({ w, C, me, crowd = () => null, wild = () => null, la
   function drop(q) { if (q.lent && !away.has(q.id)) { q.lent = false; back(q); } strip(q, true); q.bar.dispose(); }
   const lies = q => q.big && q.dead && q.B?.body && q.fade > 0; // a giant takes longer to go down than the fight is told
   const down = q => { for (const S of all.values()) for (const o of S.L) if (o !== q && o.id === q.id && lies(o)) return true; return false; }; // the same giant is still lying down from the fight before
-  function end(S, now = false) { S.brood?.dispose(); S.brood = null; const L = S.L; S.L = now ? [] : L.filter(lies); for (const q of L) if (!S.L.includes(q)) drop(q); for (const [k, v] of all) if (v === S) all.delete(k); if (S.L.length) { S.over ||= 'win'; all.set('end.' + S.P.id + '.' + S.n, S); } }
+  let seenFilm = false; // FINALE: whose film you are watching. He left or came back meanwhile and his fight is gone: his giant is beaten, it stays for the picture and then lies down
+  function end(S, now = false) { if (!now && seenFilm === S.P.id) for (const q of S.L) if (q.big && q.B?.body && !q.dead) { q.dead = true; q.E.hp = 0; } S.brood?.dispose(); S.brood = null; const L = S.L; S.L = now ? [] : L.filter(lies); for (const q of L) if (!S.L.includes(q)) drop(q); for (const [k, v] of all) if (v === S) all.delete(k); if (S.L.length) { S.over ||= 'win'; all.set('end.' + S.P.id + '.' + S.n, S); } }
 
   // -------------------------------------------------- what happened
   const spill = (q, el, n, hard) => { const E = q.E, [kind, col, edge] = matterOf(E), h = high(q), tint = INK[el] || INK.physical; a.set(E.x, E.y + E.lift + h * 0.55, E.z); last.set(S_.x ?? E.x, a.y, S_.z ?? E.z).sub(a); const l = hypot(last.x, last.z) || 1; a.x += last.x / l * h * 0.3; a.z += last.z / l * h * 0.3;
@@ -186,7 +187,7 @@ export function createFoes({ w, C, me, crowd = () => null, wild = () => null, la
       if (F.over && !S.over) { S.over = F.over; for (const q of S.L) { const go = alive(q); q.over = true; if (!go || q.giant || mineAt(q)) continue; const next = host(q.key, q); if (next) pass(q, next); else if (felled.has(q.key)) over(q); } }
     },
     draw(dt, show = true, own = false, movie = false) {
-      tick++; if (!all.size && !away.size && !still) { if (ink && kit.busy) { ink.start(low()); kit.draw(dt); ink.finish(dt); } return; }
+      seenFilm = movie; tick++; if (!all.size && !away.size && !still) { if (ink && kit.busy) { ink.start(low()); kit.draw(dt); ink.finish(dt); } return; }
       const t = clock(); if (tick % 30 === 0) for (const [id, v] of away) { if (t && t > v.until) again(id); else { const o = mine(id); if (o && !o.lent && !o.inCombat && (o.wild.life == null || o.wild.id === id)) /* its next life is a new one, for everybody */ wild().lend(id, true); } } // also when it was put away and came again
       if (show !== shown) { shown = show; for (const S of all.values()) for (const q of S.L) { if (q.B) q.B.root.visible = show; q.bar.s.visible = false; } }
       const set = [ink, look]; ink?.start(low()); look?.start(dt, { low: low(), reduced }); // before the bodies: a giant draws its own blows while it moves
