@@ -146,7 +146,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
       case 'dash': ink.burst(to(a, e, .12), 0xe9c69a, 10, 1.1, 5); break;
       case 'stagger': impact.stagger(e, a); ink.burst(a, sun, 6); break;
       case 'death':
-        if (enemy) impact.death(e, a, prev); // DEATHS
+        if (enemy) { impact.death(e, a, prev); if (e.to.slag) { ink.burst(a, 0xff5a14, low ? 6 : 14, 1.5, 5); ink.burst(a, 0x4a3f3c, low ? 6 : 14, 1.7, 3); } } // DEATHS; one of his herd falls apart into slag
         else ink.burst(a, col, reduced ? 5 : 16, 1.32, 4);
         break;
       case 'cast': case 'reaction': case 'phase': ink.burst(a, col, 13, .77, 2); spark(e, .33); break;

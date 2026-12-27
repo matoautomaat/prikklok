@@ -11,7 +11,7 @@ import { hart, strayed } from './rt_bellhart.js'; // BELLHART
 import { sker } from './rt_skerrok.js'; // SKERROK
 import { heavyOf, paceOf, roomFor, swarm, SWARM, turned } from './rt_keen.js'; // KEEN
 import { turnsOf } from './rt_herd.js'; // PACKS
-import { crumble, lost } from './rt_slagherd.js'; // HIS HERD
+import { crowded, crumble, lost } from './rt_slagherd.js'; // HIS HERD
 export { rate };
 
 // drill: goes through its long moves in a fixed order (tests and measuring), as the helpers of a boss do.
@@ -43,6 +43,7 @@ const far = s => s.tag === 'S' || s.from >= 3.5;
 const heavy = s => s.steps.some(b => b.heavy);
 // Two at a time: one close, one from afar. Never two heavy ones. SWARM: of three or more, three at a time and two of them close.
 export function free(F, e, s) {
+  if (crowded(F, e)) return false; // HIS HERD
   let n = 0, near = 0, great = 0;
   for (const q of F.enemies) if (q !== e && q.hp && busy(q)) { n++; if (!far(q.string || s)) near++; if (q.string && heavy(q.string)) great++; }
   const turns = turnsOf(e); if (turns) return n < turns && !(great && heavy(s)); // PACKS: they take turns

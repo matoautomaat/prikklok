@@ -8,7 +8,7 @@ import { DT, disc, dist, emit, spot, turn, yawTo } from './rt_space.js';
 
 export const HERD3 = {
   at: .5, n: 3, every: .8, rise: .9, calm: 1.5, // at this share of his life · how many · seconds between two · seconds in which one climbs out · and stands before its first blow
-  life: .36, blow: .5, slower: 1.2, breath: .1, far: 8.6, clear: 4.5, deep: 1.9, // of the life of a guard at the gate; of its blows, outside the story form (which has its own measure) · seconds he waits longer after every string · of your life you get back for each that falls, as with every pack · metres from the middle · never so close to you · how deep it begins
+  life: .4, blow: .5, slower: 1, breath: .1, far: 8.6, clear: 4.5, deep: 1.9, // of the life of a guard at the gate; of its blows, outside the story form (which has its own measure) · seconds he waits longer after every string · of your life you get back for each that falls, as with every pack · metres from the middle · never so close to you · how deep it begins
 };
 const alive = F => F.enemies.filter(q => q.slag && q.hp > 0), red = q => !!q.string || !!q.cue && !q.cue.plain;
 export const herdOf = alive;
@@ -31,7 +31,10 @@ export function climb(F, e, make) {
 // It comes up out of the slag: nobody can hit it and it hits nobody. -> true: not there yet
 export function rising(e) { if (!e.slag || !(e.born > 0)) return false; e.born = Math.max(0, e.born - DT); const u = 1 - e.born / HERD3.rise; e.lift = -HERD3.deep * (1 - u) * (1 - u); if (!(e.born > 0)) e.lift = 0; return true; }
 // May he begin something now?
-export function waits(F) { let n = 0; for (const q of F.enemies) if (q.slag && q.hp > 0) { if (red(q)) return true; if (q.cue) n++; } return n >= 2; }
+export function waits(F) { let n = 0; for (const q of F.enemies) if (q.slag && q.hp > 0) { if (red(q)) return true; if (q.cue) n++; } return n > 0; } // his red ones leave something on the floor: that is the second danger
+// What burns or stands on the floor counts as a danger of its own: never more than two of all these at a time, as in every fight in three acts.
+const lying = F => { let n = 0; const seen = []; for (const s of F.warnings) if (s.lies && !seen.includes(s.group || s)) { seen.push(s.group || s); n++; } return n; };
+export function crowded(F, e) { if (!e.slag) return false; let n = lying(F); for (const q of F.enemies) if (q !== e && q.hp > 0 && (q.cue || q.string)) n += q.boss && red(q) ? 2 : 1; return n >= 2; }
 export const slower = F => (alive(F).length ? HERD3.slower : 0);
 // One of them fell: a breath for you.
 export function lost(F, dead) { const h = F.hero, n = Math.min(h.max - h.hp, Math.round(h.max * HERD3.breath)); if (dead.slag && n > 0 && h.hp > 0) { h.hp += n; emit(F, 'heal', F.player, { amount: n, element: 'water', gift: dead }); } }
