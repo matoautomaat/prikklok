@@ -5,6 +5,7 @@ import { poseCourse } from '../kit.js';
 import { createCombat } from './rules.js';
 import { combatGround } from './profile_ground.js';
 import { brink } from './rt_brink.js';
+import { rim } from './rt_rim.js'; // VESPER
 
 import { HUNT_VERSION } from './profile_version.js';
 export { HUNT_VERSION };
@@ -21,6 +22,7 @@ export function fightPath(C, setup, player = newRunner('me'), live = null) {
   for (const key of ['cp','falls','fallsHere','lights','gems','coins','hits']) runner[key] = player[key] || 0;
   Object.assign(player, runner, setup.start, { back: 0, calm: 0, trail: 0, nudge: 0, lift: null });
   const F = createCombat({ ...setup, player, ...combatGround(C) });
+  const hold = rim(C, F.enemies); hold(player); // VESPER: his court has no way down while he fights
   const way = {}, stick = {}, hands = { [player.id]: stick };
   function steer(input, I) {
     I.jump = input.up && !F.hero.hover;
@@ -32,7 +34,7 @@ export function fightPath(C, setup, player = newRunner('me'), live = null) {
   }
   function contact(input) {
     if (player.dead > 0 || !Number.isFinite(player.x + player.y + player.z)) bad('far');
-    return F.step(input);
+    if (!F.result) hold(player); const r = F.step(input); if (!F.result) hold(player); return r;
   }
   function advance(input) {
     steer(input, stick);
