@@ -28,7 +28,7 @@ export function createSit() {
     }
   }
   function measure(c) { // your own legs and arms on this back
-    S.who = c.who; const B = c.bones, f = S.fitted, T = S.tall, W = S.way, seat = f.seat; let L; if (W) L = { l: W.l, r: W.r }; else { const g = legsFor(f, T, B), m = v => [-v[0], v[1], v[2]]; L = { l: [g.thigh, g.shin], r: [m(g.thigh), m(g.shin)] }; }
+    S.who = c.who; const B = c.bones, f = S.fitted, T = S.tall, W = S.way, seat = f.seat; let L; if (W) { const h = seat.flat || 0, u = l => l.map(v => [v[0], v[1] + h, v[2]]); L = { l: u(W.l), r: u(W.r) }; } else { const g = legsFor(f, T, B), m = v => [-v[0], v[1], v[2]]; L = { l: [g.thigh, g.shin], r: [m(g.thigh), m(g.shin)] }; }
     S.legs = L; const H = S.hold, reach = seat.hold ?? 0.36, sy = f.y * T + SEAT - SOFT, knee = (n, k) => { const o = B['thigh_' + n].position, t = L[n][0], l = B['shin_' + n].position.length() * k / Math.hypot(...t); return [o.x + t[0] * l, o.y + t[1] * l + 0.1, o.z + t[2] * l]; };
     const skin = (x, z) => { const t = f.top(f.x + x / T, f.z + z / T), y = t === null ? -0.12 : t * T - sy; return [x, Math.max(-0.16, Math.min(0.17, y)) + 0.03, z]; };
     if (S.kind === 'cross' || S.kind === 'kneel' && !seat.hold) { H[0] = knee('l', 0.8); H[1] = knee('r', 0.8); } else if (S.kind === 'edge') { H[0] = [0.27, -0.03, -0.02]; H[1] = [-0.27, -0.03, -0.02]; } else if (S.kind === 'side') { H[0] = knee('l', 0.7); H[1] = skin(0.02, reach); } else { H[0] = skin(0.1, reach); H[1] = skin(-0.1, reach); }
