@@ -2,7 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createPack, gather, SHIFT, MOST } from '../../web/sky/echo/mates_pack.js';
-import { createLair } from '../../web/sky/combat/lair.js';
+import { readFileSync } from 'node:fs';
+import { createLair, JOIN } from '../../web/sky/combat/lair.js';
 
 const fight = (life, o = {}) => ({ kind: 'giant', n: 1, over: null, foes: [{ id: 'nian', boss: true, seen: true, life, x: 10, z: 0 }], events: [], ...o });
 const mine = (hp = 1000) => ({ id: 'nian', boss: 'nian', hp, max: 1000 });
@@ -48,4 +49,14 @@ test('a friend\'s giant never begins with you by itself; a blow or the button do
   const L = createLair({ C: { guards: [g] }, p, land: () => land, tickets: { why: () => '', get: () => ({}), want() {} }, hero: () => ({ level: 30 }), sees: () => true, reach: () => 3, clock: () => 0 }); Object.assign(p, { x: L.all[0].at.x, z: L.all[0].at.z + 4 });
   for (let i = 0; i < 100; i++) assert.equal(L.update(.1, true), null); assert.equal(noticed, 0); assert.equal(L.near(), null); assert.ok(L.near(true)); assert.ok(L.hand());
   lent = false; let begun = null; for (let i = 0; i < 100 && !begun; i++) begun = L.update(.1, true); assert.ok(begun); assert.equal(noticed, 1);
+});
+test('a friend has drawn the giant away: your blow counts where you see it, a kept one too; without a friend only at its own place', () => {
+  const g = { id: 'nian', giant: true, x: 0, y: 0, z: 0, yaw: 0, stand: { x: 0, y: 0, z: 9, yaw: 0 }, r: 12, team: [['nian', 20]] }, p = { x: 0, y: 0, z: 0 }, his = { id: 'nian', x: 0, z: 0 }; let lent = true;
+  const land = { body: () => (lent ? null : {}), lent: () => (lent ? {} : null), bowed: () => false, awake: () => true, heard: () => true, notice() {}, calm() {} };
+  const L = createLair({ C: { guards: [g] }, p, land: () => land, tickets: { why: () => '', get: () => ({}), want() {} }, hero: () => ({ level: 30 }), sees: () => false, reach: () => 3, clock: () => 0, friend: (r, id) => id === his.id && Math.hypot(his.x - p.x, his.z - p.z) < r });
+  const at = L.all[0].at; Object.assign(his, { x: at.x + 10, z: at.z }); Object.assign(p, { x: at.x + 12, z: at.z }); assert.ok(L.hand(), 'he fights it ten metres from its place'); assert.equal(L.span(g), JOIN);
+  his.x = at.x + 1; assert.equal(L.hand(), null, 'it is not where you strike'); assert.equal(L.span(g), L.arm(g)); his.x = p.x = at.x + JOIN + 1; assert.equal(L.hand(), null, 'too far to begin'); Object.assign(p, { x: at.x + 12 }); his.x = p.x; lent = false; assert.equal(L.hand(), null);
+});
+test('a blow at the giant of a friend begins at once, its entrance is only for who wakes it', () => {
+  const s = readFileSync(new URL('../../web/sky/combat/integration.js', import.meta.url), 'utf8'), f = s.slice(s.indexOf('  function enter(n, mine) {')), first = f.slice(0, f.indexOf('return rouse(n, mine);')); assert.match(first, /lair\?\.lent\?\.\(g\.id\)/); assert.ok(!/take\(/.test(first), 'asked before its body is taken');
 });

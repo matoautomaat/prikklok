@@ -169,7 +169,7 @@ export function createHunt(context) {
   const packs = createPackSigns({ C, w, root }); // PACKS
   const moods = createMoods({ root, w, word, name: q => hud.name(q) });
   // GIANT: the five of the dark mountain, in their own lair (lair.js)
-  const lair = C.guards?.some(g => g.giant) && land !== 'isles' ? createLair({ C, p, land: () => parts.resto?.lair, tickets, hero, sees: visible, reach: () => DRAW[options.stats.family] || WEAPON, clock: () => store.now(), enters, stands: g => parts.resto?.stands?.(g.id, g.team[0][1]) ?? g.team[0][1] }) : null; // STORY FORM
+  const lair = C.guards?.some(g => g.giant) && land !== 'isles' ? createLair({ C, p, land: () => parts.resto?.lair, tickets, hero, sees: visible, reach: () => DRAW[options.stats.family] || WEAPON, friend: (r, id) => parts.friends?.foes?.hit?.(p, r, 'giant')?.q.id === id, clock: () => store.now(), enters, stands: g => parts.resto?.stands?.(g.id, g.team[0][1]) ?? g.team[0][1] }) : null; // STORY FORM
   // The weapon button is only there with something to fight around you (armed.js).
   const racing = () => !!parts.resto?.race?.along; // the race to the castle with a friend (echo/race_mates.js): the big button jumps, and nobody attacks you
   const armed = createArmed({ p, list: () => racing() ? [] : parts.wild?.list.values() || [], free: o => free(o) && !lets(o), hot: o => wants(o, aggro.mood(o)), straw: d => racing() ? null : yard?.near(p, d), giant: () => { if (racing()) return null; const n = lair?.near(); return n ? { d: n.d, tame: lair.bowed(n.g) } : beside.near(); } });
@@ -228,7 +228,7 @@ export function createHunt(context) {
   // ENTRANCE: it rests until you come near or strike; then it rises and roars (entrance.js), and only after that the fight begins, with the blow you gave.
   const rise = lair && createEntrance({ root, zh, C, camera: w.camera, cam, me, K: view.giants.K, audio, settings, voice: () => view.giants.voice || null });
   function enter(n, mine) {
-    const g = n.g, ticket = lair.ticket(g); if (!rise || !enters(g.id)) return rouse(n, mine); if (blocked() || disposed || !p.ground || !ticket) return false;
+    const g = n.g, ticket = lair.ticket(g); if (!rise || !enters(g.id) || parts.resto?.lair?.lent?.(g.id) /* TOGETHER: a friend fights it already, so it has risen: your blow is the first one of your part */) return rouse(n, mine); if (blocked() || disposed || !p.ground || !ticket) return false;
     settle(true); const land = parts.resto.lair, bowed = !!land.bowed?.(g.id), B = land.take(g.id); if (!B?.body) { land.back(g.id); return rouse(n, mine); }
     lair.begun(); controller.reset(); p.slide = p.act = p.buffer = 0; p.yaw = locate(p, g.at); cam.near = cam.view = null; asked = 0;
     rise.start({ g, B, level: ticket.setup.animals[0]?.level || g.team?.[0]?.[1], bowed, end: () => { if (disposed || active) return; if (p.dead > 0 || !rouse(n, mine)) { land.back(g.id); lair.rest(1); if (mine && !(p.dead > 0)) kept.press(n); } } }); return true;
@@ -373,7 +373,7 @@ export function createHunt(context) {
   const seen = createSeen({ look: w.look }), giant = () => parts.resto?.lair?.body(lair?.near(true)?.g.id), close = () => { const l = [...parts.wild?.list.values() || []].filter(o => o.B && o.b && distance(p, o.b) < 16).sort((a, b) => distance(p, a.b) - distance(p, b.b)).map(o => o.B), g = giant(); return g ? [g, ...l] : l; };
   const big_ = () => settled() && seen.shown(giant());
   // GIANT: a blow that came too early for the world or for the ticket begins the fight a moment later (kept_blow.js)
-  const kept = lair && createKept({ near: () => lair.near(true), reach: lair.arm, free: () => !blocked() && !(p.dead > 0) && !lair.turns(lair.near(true)?.g.id), ready: big_, ticket: g => p.ground && lair.ticket(g), begin: n => enter(n, true), early: soon, none: id => { if (tickets.why(id) === 'old') line.renew(); else lost(); },
+  const kept = lair && createKept({ near: () => lair.near(true), reach: lair.span, free: () => !blocked() && !(p.dead > 0) && !lair.turns(lair.near(true)?.g.id), ready: big_, ticket: g => p.ground && lair.ticket(g), begin: n => enter(n, true), early: soon, none: id => { if (tickets.why(id) === 'old') line.renew(); else lost(); },
     sign: id => { if (!enters(id) && parts.resto?.lair?.body(id)) parts.resto.lair.notice(id); }, calm: id => { if (!active) parts.resto?.lair?.calm(id); } });
   function start() {
     if (blocked() || cooldown > 0) return;
