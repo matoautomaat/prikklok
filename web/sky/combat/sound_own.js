@@ -2,6 +2,8 @@
 // first beat asks you to look, the second one (the line stands still) is always the sharper of the two.
 //   one note: [from Hz, to Hz, seconds, how loud, wave, seconds later]
 const w = 'wind', t = 'triangle', s = 'sine';
+const cow = (vol, lag = 0, f = 540) => [[f, f * .985, .2, vol, t, lag], [f * 1.48, f * 1.46, .13, vol * .6, t, lag], [2300, 900, .03, vol * .5, w, lag]]; // a dull bell of beaten iron
+const moo = (f, vol, lag = 0) => [[f, f * 1.28, .2, vol * .8, 'sawtooth', lag], [f * 1.28, f * .8, .62, vol, 'sawtooth', lag + .17], [f * 2.56, f * 1.7, .5, vol * .5, t, lag + .17], [420, 260, .4, vol * .5, w, lag + .1]];
 const bell = (f, vol = .1, lag = 0) => [[f, f, .5, vol, s, lag], [f * 2.76, f * 2.74, .16, vol * .35, s, lag]];
 export const OWN_NOTES = {
   plate: i => [[1240 - i * 170, 880 - i * 130, .05, .11, t], [4300 - i * 500, 2400, .03, .13, w]], // clicks down along the back
@@ -43,15 +45,25 @@ export const OWN_NOTES = {
   drawn: () => [[1976, 988, .16, .1, t], [3900, 1500, .1, .2, w]],
   spear: () => [[900, 4200, .12, .26, w], [240, 120, .12, .13, t]],
   stuck: i => [[i ? 330 : 294, 150, .09, .13, t], [2637, 2600, .12, .04, s]],
+  heft: i => i === 2 ? [[1100, 700, .07, .16, w], [196, 150, .1, .12, t]] : i ? [[330, 262, .12, .1, t], [1900, 1300, .1, .1, w]] : [[260, 900, .3, .16, w], [98, 130, .3, .08, t]],
+  chop: () => [[2600, 300, .12, .28, w], [120, 44, .3, .3, s], [1180, 1120, .24, .06, t, .03], [300, 120, .14, .14, t]],
+  tug: i => [[i ? 262 : 220, 140, .1, .12, t], [900, 400, .08, .1, w]],
+  scythe: () => [[600, 2600, .2, .28, w], [2200, 500, .16, .18, w, .14]],
+  hoof: i => [[950 + i * 120, 340, .16, .22, w], [170, 90, .12, .12 + i * .03, t]],
+  clonk: i => cow([.13, .13, .17, .05][i] || .1, 0, [540, 505, 540, 520][i] || 540),
+  gallop: i => [[i ? 120 : 138, 52, .13, .2, s], [900, 320, .07, .12, w]],
   lash: () => [[1300, 4700, .13, .26, w], [260, 130, .1, .09, t]],
 };
 // A cut that is felt in its own way: one soft note next to the blow. Not every cut, or it would become noise.
 export const ANSWER = {
+  mooguard: n => cow(.045, .02, 520 + n % 3 * 30),
   sleet: n => [[2349 + n % 3 * 294, 2330 + n % 3 * 294, .16, .04, s], [4700, 4200, .05, .05, w]],
   tingel: n => bell([1319, 1568, 1175][n % 3], .06), theepo: n => [[1720 + n % 2 * 240, 1500, .04, .07, t, .02], [1900, 1600, .035, .05, t, .07]], trommo: n => [[[196, 233, 262][n % 3], 150, .14, .12, s]], zegella: () => [[988, 984, .22, .05, s]],
   snippo: () => [[3000, 1800, .05, .09, w, .02]], geodor: () => [[2093, 2080, .14, .035, s]], porsela: () => [[1480, 1420, .05, .07, t]], bambas: () => [[2400, 3900, .06, .07, w, .03]], lampio: n => [[1175 + n % 2 * 143, 1160, .16, .04, s]], kwaki: () => [[300, 480, .07, .07, s, .03]],
 };
 export const EVENT_NOTES = {
+  moo: e => { const i = (e.from?.index || 0) % 3; return [...moo(104 - i * 11, .17, .02 + i * .16), ...cow(.07, .55 + i * .16)]; }, // one of the herd fell
+  stumble: () => [[190, 58, .26, .22, s], [900, 260, .3, .24, w], ...cow(.12, .1), ...cow(.1, .34, 500)],
   // closed plates: dull and flat, so you hear that half of it is lost. The second time a low growl comes with it.
   guard: e => [[1180, 1080, .06, .15, t], [1770, 1700, .11, .05, s], [4600, 1900, .04, .2, w], ...(e.amount > 1 ? [[118, 96, .34, .15, 'sawtooth', .05], [236, 180, .3, .07, t, .05]] : [])],
   seam: () => [[420, 960, .12, .13, t], [1568, 1568, .3, .08, s, .05], [2349, 2349, .4, .06, s, .1], [5200, 2300, .08, .24, w]],

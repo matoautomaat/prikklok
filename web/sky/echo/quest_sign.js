@@ -1,0 +1,3 @@
+// WOLKENTUIN: the signs of the quests, drawn by hand: one for each story (rules/quests.js: sign). snow: a feather of frost under a small crown.
+const S = l => `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${l.map(([d, w]) => `<path d="${d}"${w ? ` stroke-width="${w}"` : ''}/>`).join('')}</svg>`;
+export const SIGNS = { snow: S([['M10.500 9.500 9 3.500 13 6 16 2.500 19 6 23 3.500 21.500 9.500Z', 1.8], ['M16 13V30', 2], ['M16 13C10 16 8.500 21 11 26.500M16 13C22 16 23.500 21 21 26.500', 1.8], ['M16 19 11.500 17M16 19 20.500 17M16 24 11 22M16 24 21 22', 1.5]]) };
