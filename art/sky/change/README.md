@@ -1,7 +1,7 @@
 # A princess changes into who she really is (trial)
 Trial film in the game's own engine. The live game loads nothing from here, and nothing under `web/` was changed for it.
 - `stage.js` the stage for every princess: her own model in a plain grey gown, the fronts of light (arms, hair, top, skirt, shoes), dark shape with a bright edge, shape of light, pattern behind her, sweeps that hide a cut
-- `things.js` roses, thorny stems, a ribbon, loose petals, vines and rings of light, locks of hair, the cloth of light in a pair of wings
+- `things.js` roses, thorny stems, a ribbon, loose petals, vines and rings of light, a mane of loose hair (hangs, rises as under water, winds into a braid; `S.cut` hides her own hair under it), the cloth of light in a pair of wings
 - `face.js` eyes, brows, nose and mouth drawn sharp for a very close shot (the game's own face is a small picture)
 - `elowen.js` ELOWEN: her pattern, colours, poses and list of shots. Another princess is another file like this one
 - `film.cjs` pictures: `NODE_PATH=$(npm root -g) node art/sky/change/film.cjs <dir> --at 1.2,3.4` (or without `--at` every picture; `--from` and `--to` in seconds, best on a cut)
