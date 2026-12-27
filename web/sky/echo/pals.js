@@ -19,6 +19,7 @@ export function createPals({ root, store, faces, ui, t, audio, p, C, fx, pack = 
   const lamp = { on: true, site: p }; // hangs above you as long as `bright` says
   const show = v => { open = v; el.classList.toggle('open', v); clearTimeout(shut); if (v) shut = setTimeout(() => show(false), 6000); };
   function draw() {
+    beside();
     const s = store.state, own = id => s.creatures.find(c => c.id === id), now = own(s.team.walk[0]), l = [...new Set([...(s.favs || []), ...s.team.walk])].map(own).filter(Boolean);
     const up = !!ride()?.on, may = !!ride()?.free /* not in a game, at a table or indoors: a button that does nothing only puzzles you */, k = JSON.stringify([now?.id, up, may, now?.stage, l.map(c => [c.id, c.stage, c.hue]), s.started]); if (k === key) return; key = k;
     el.classList.toggle('on', !!s.started && !!s.creatures.length);
@@ -50,7 +51,7 @@ export function createPals({ root, store, faces, ui, t, audio, p, C, fx, pack = 
   // the quest line may come, go and get a second line of text: the button for riding makes room for it at once
   let line = null, sizes = null; const room = () => { const w = line?.offsetWidth || 0; el.classList.toggle('by-line', w > 0); el.style.setProperty('--quw', w + 'px'); el.style.setProperty('--quh', (line?.offsetHeight || 0) + 'px'); };
   const beside = () => { if (line?.isConnected) return; line = root.querySelector('.qu-line'); sizes?.disconnect(); if (line && globalThis.ResizeObserver) { sizes = new ResizeObserver(room); sizes.observe(line); } room(); };
-  const off = store.on(draw), look = setInterval(() => { draw(); beside(); }, 400); draw(); beside(); // it may set you down by itself: then the button says so
+  const off = store.on(draw), look = setInterval(draw, 400); draw(); // it may set you down by itself: then the button says so
   return { get open() { return open; }, get lamp() { return Date.now() < bright ? lamp : null; }, help, el, main, dispose() { off(); sizes?.disconnect(); clearTimeout(shut); clearInterval(look); css.remove(); el.remove(); } };
 }
 
