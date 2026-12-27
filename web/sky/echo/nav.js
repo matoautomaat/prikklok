@@ -183,5 +183,5 @@ export function live(nav, o, dt, me) { // the plan, a step further
 export function show(o, dt) { // and that is how it looks
   const b = o.b, B = o.B, slow = Math.hypot(b.vx, b.vz); B.place(b.x, b.y, b.z, b.yaw, b.pitch); B.walk(b.J.on ? Math.min(b.run, slow) : Math.max(b.v, slow * 0.8), b.w);
   if (o.et > 0) { o.et -= dt; if (o.et > 0) { B.lookAt(o.ex, o.ey, o.ez); o.eyes = true; } else if (o.eyes) { B.lookAt(null); o.eyes = false; } }
-  if (o.fade !== o.want) o.fade = o.want > o.fade ? Math.min(o.want, o.fade + dt * 1.6) : Math.max(o.want, o.fade - dt * 1.9); const f = o.fade * (1 - o.shy); if (f !== o.shown) { o.shown = f; B.fade(f); B.root.visible = f > 0.01; }
+  if (o.fade !== o.want) o.fade = o.want > o.fade ? Math.min(o.want, o.fade + dt * 1.6) : Math.max(o.want, o.fade - dt * 1.9); const f = o.fade * (1 - o.shy) * (o.thin ?? 1); if (f !== o.shown) { o.shown = f; B.fade(f); B.root.visible = f > 0.01; }
 }

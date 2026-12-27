@@ -2,6 +2,7 @@
 //   const F = createFollow(K, figure, { r: 1.7, side: -1 | 1, who })      side -1: behind you on your left, 1: on your right
 //   F.start()            they come along (from where the figure stands; F.start({ x, y, z, yaw }) from another place)
 //   F.hold(at | null, pace)    pace: how fast (guide.js, the hug). "Wait a moment": it goes to `at` (or stays here) and waits, at most three minutes of play; then it comes by itself
+//   F.point({ x, y, z }, sec) -> true   you stand still and so does it: it turns to that place, looks there and shows it with its arm; you walk on and it is over
 //   F.leave(to) -> Promise   it looks toward home, says it is tired, goes 6 m that way and is gone in snow. true at the end: nobody sees it any more
 //   F.away(on)           a fight: ten metres back and out of sight; a fight that K.fight?.() tells of is seen by itself
 //   F.update(dt)         BEFORE figure.update: it only says where the figure stands, looks and how much of it is there
@@ -17,7 +18,7 @@ const eye = w => (x, y, z, r = 1.2) => {
 };
 export function createFollow(K, figure, { r = 1.7, side = -1, who = side < 0 ? 'eira' : 'pal' } = {}) {
   const { C, me, w } = K, nav = createNav(C), seen = eye(w), size = clamp(figure.r || .3, .22, .4), crumbs = [];
-  let b = null, state = '', shown = 0, want = 1, hidden = false, still = 0, lost = 0, held = 0, after = 0, t = 0, think = 0, look = 0, goal = null, end = null, slot = null, stay = null, hurry = 0, last = 0, back = 0, waits = 0, dead = false, drawn = -1, fought = false, quiet = false;
+  let b = null, state = '', shown = 0, want = 1, hidden = false, still = 0, lost = 0, held = 0, after = 0, t = 0, think = 0, look = 0, goal = null, end = null, slot = null, stay = null, hurry = 0, last = 0, back = 0, waits = 0, dead = false, drawn = -1, fought = false, quiet = false, show = null;
   const speed = () => hypot(me.vx || 0, me.vz || 0), at = (a, d) => [me.x + sin(a) * d, me.z + cos(a) * d];
   const snow = n => { if (b && shown > .2 && seen(b.x, b.y + .8, b.z)) w?.fx?.burst?.('puff', b.x, b.y + .5, b.z, { n, scale: .8 }); };
   // a place to stand: room all round it (so no doorway), as high as you, not on your way
@@ -52,7 +53,7 @@ export function createFollow(K, figure, { r = 1.7, side = -1, who = side < 0 ? '
   }
   function hide() { hidden = true; b.off = true; shown = 0; back = 0; }
   function sight(dt) { // where it looks
-    if ((look -= dt) > 0) return; look = .15; const y = me.y + 1.4;
+    if ((look -= dt) > 0) return; look = .15; if (show) return void figure.lookAt?.(show.x, show.y + 1.4, show.z); const y = me.y + 1.4;
     if (state === 'follow' && still > STAND) { const c = w?.camera?.matrixWorld?.elements, l = c ? [-c[8], -c[10]] : [sin(me.yaw), cos(me.yaw)], n = hypot(...l) || 1; figure.lookAt?.(me.x + l[0] / n * 9, y - .2, me.z + l[1] / n * 9); }
     else if (hypot(b.x - me.x, b.z - me.z) < 6 && still > .5) figure.lookAt?.(me.x, y, me.z); else figure.lookAt?.(null);
   }
@@ -62,6 +63,7 @@ export function createFollow(K, figure, { r = 1.7, side = -1, who = side < 0 ? '
     if (hidden) { if (me.ground === false || quiet || fought) return; if ((back += dt) < .25) return; const p = behind() || (back > 1.5 ? near() : null); if (p) { hidden = false; b.off = false; put(p, me.yaw); want = 1; } return; }
     if (d > FAR || dy > 6) lost = LOST; else if (still > .5 && d < 8 && dy < 3) lost = 0; else if (goal && !goal.own && (b.stuck > .6 || goal.blind)) lost += dt; else if (b.stuck > .6) lost += dt; else lost = max(0, lost - dt * 2);
     if (lost >= LOST) { want = 0; if (shown < .02 || !seen(b.x, b.y + .8, b.z)) hide(); return; } want = 1;
+    if (show) { if ((show.t -= dt) > 0 && v < .6 && d < 8) { nav.stop(b); const a = atan2(show.x - b.x, show.z - b.z) + .5; nav.turn(b, b.x + sin(a) * 4, b.z + cos(a) * 4); return; } show = null; }
     if ((think -= dt) <= 0) {
       think = .12 + (side > 0 ? .02 : 0); const g = aim(v), gx = g ? g.x - b.x : 0, gz = g ? g.z - b.z : 0, off = hypot(gx, gz);
       if (!g || off < .22 || (g.blind && still > .5 && d < 8) || (still > .4 && g.own && !(goal && b.going) && off < .9 && d > NEAR + size + .2 && roomy(b.x, b.z) && (!covers(b.x, b.z, .7) || g.clear))) { nav.stop(b); goal = g && { ...g, own: true }; }
@@ -80,6 +82,7 @@ export function createFollow(K, figure, { r = 1.7, side = -1, who = side < 0 ? '
       return F;
     },
     hold(a = null, pace = 0) { if (!b) F.start(); if (state === 'leave') return F; state = 'hold'; held = 0; hurry = pace; stay = a ? { x: a.x, y: a.y ?? me.y, z: a.z } : { x: b.x, y: b.y, z: b.z }; waits = 0; return F; },
+    point(p, sec = 3) { if (!b || state !== 'follow' || hidden || quiet || fought || b.going || still < .5) return false; show = { x: p.x, y: p.y ?? b.y, z: p.z, t: sec }; look = 0; figure.P?.play?.('show', { once: true }); return true; },
     away(on) { quiet = !!on; return F; },
     leave(to = null) {
       if (!b) { figure.fade?.(0); drawn = 0; shown = 0; return Promise.resolve(true); } if (state === 'leave') return new Promise(ok => { const f = end; end = v => { f?.(v); ok(v); }; });
@@ -106,7 +109,7 @@ export function createFollow(K, figure, { r = 1.7, side = -1, who = side < 0 ? '
       if (!hidden) { const w0 = shown; shown = clamp(shown + (want ? dt * 2.4 : -dt * (state === 'leave' ? 1.1 : 3.2))); if (w0 < .02 && shown > w0) last = 1; if (last && shown > .3) { last = 0; snow(4); } nav.move(b, dt, me); apart(); if (state !== 'leave') sight(dt); }
       draw();
     },
-    stop() { if (!b) return F; end?.(false); end = null; nav.leave(b); b = null; state = ''; F.on = false; shown = after = 0; hidden = false; figure.lookAt?.(null); return F; },
+    stop() { show = null; if (!b) return F; end?.(false); end = null; nav.leave(b); b = null; state = ''; F.on = false; shown = after = 0; hidden = false; figure.lookAt?.(null); return F; },
     dispose() { F.stop(); dead = true; crumbs.length = 0; },
   }; return F;
 }
