@@ -6,7 +6,7 @@ In the mix every recording is cut, slowed down or sped up, filtered, pressed and
 
 **Not read on the page itself:** where the table says "page itself not opened", the licence was read in the list that comes with the FSD50K dataset (made from freesound). A person should open those pages once before release. `avalanche_denali_blocks` and `ice_lake_singing` have no licence line, only the credit of the U.S. National Park Service.
 No sound was fetched from BigSoundBank: that site asks programs not to.
-`python3 art/sky/ult_sound/fetch.py <this file>` builds the folder of recordings again (seven of them tried: six the same, `lake_ice_crackle` nearly, its filter there was steeper).
+`python3 art/sky/ult_sound/fetch.py <this file>` builds the folder of recordings again (seven of them tried: five the same, `sea_lion_bull` and `lake_ice_crackle` very nearly).
 
 | recording | film | maker: title | page | licence | how it was cut |
 |---|---|---|---|---|---|
