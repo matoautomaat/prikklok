@@ -168,6 +168,9 @@ export const LANDS = {
     { id: 'pk_f_peak13', area: 'camp', kind: 'shard', x: 10.96, y: 77.42, z: 5.1 },
     { id: 'pk_f_peak14', area: 'camp', kind: 'chest', x: -9, y: 126.05, z: -18 },
     { id: 'pk_f_peak15', area: 'camp', kind: 'crystal', x: -26.01, y: 46.05, z: 19.55 },
+    { id: 'pk_f_road_chest', area: 'peak', kind: 'chest', x: -107.4, y: 0.05, z: -36.2 },
+    { id: 'pk_f_road_cart', area: 'peak', kind: 'dumpling', x: -97, y: 1.17, z: -13.8 },
+    { id: 'pk_f_road_hall', area: 'peak', kind: 'crystal', x: -198, y: 0.05, z: -38 },
   ] },
   park: { HOMES: [], FINDS: [] },
   bellwater: { HOMES: [

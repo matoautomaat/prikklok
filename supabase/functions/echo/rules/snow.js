@@ -7,7 +7,7 @@
 // `at` comes from the phone: it keeps honest pages in order and is no proof. What protects the reward: the key comes only from a fight that the service
 // played again, and one round takes at least a day. Everything may be sent twice and gives the same state.
 export const FOLLOW = 480, KEEP = 180, DAY = 86_400_000, SLACK = 5, TICK = 30, SOON = 60_000, NEAR = 8, HOME = 16, STAGE = 20;
-export const AT = { cage: [-76.27, -7.54], hide: [-66, -10], open: [-54, -22] }; // peak, isles, skerry: the other places are in ../snow/places.js
+export const AT = { cage: [-256.27, -23.54], was: [-76.27, -7.54] /* before the long road; a page of before 28-12 still says that */, hide: [-66, -10], open: [-54, -22] }; // peak, isles, skerry: the other places are in ../snow/places.js
 export const FIRST = { crystals: 12, dumplings: 4, lanterns: { sky: 1 } }, LATER = { crystals: 5 };
 const EMPTY = { n: 0, key: 0, e: 0, b: 0, el: 0, bl: 0, ea: 0, ba: 0, t0: 0, until: 0, base: 0 }, TOP = { key: 1, e: 2, b: 2, el: FOLLOW, bl: FOLLOW }, PAGE = 5;
 const whole = (v, top = 9e15) => (Number.isFinite(v) && v > 0 ? Math.min(top, Math.floor(v)) : 0);
@@ -31,7 +31,7 @@ export function goSnow(x, no) {
   const his = () => { if (who !== 'e' && who !== 'b') no('bad'); };
   switch (args.do) {
     case 'open':
-      if (s.e) return again(); if (!s.key) no('not_ready'); if (!near(args.at, AT.cage, NEAR)) no('far');
+      if (s.e) return again(); if (!s.key) no('not_ready'); if (!near(args.at, AT.cage, NEAR) && !near(args.at, AT.was, NEAR)) no('far');
       s.key = 0; return found('e');
     case 'pal':
       if (s.b) return again(); if (up) no('not_ready'); if (!near(args.at, AT.hide, NEAR)) no('far'); return found('b');
