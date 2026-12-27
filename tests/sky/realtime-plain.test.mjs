@@ -86,3 +86,18 @@ test('on the real ground of the castle too: whoever has a normal attack uses it 
   for (const [s, k] of kinds) if (s !== 'wickblister') assert.ok(k.plain > 0 && k.first >= k.n * .6, s + ' ' + JSON.stringify(k));
   assert.ok(kinds.size >= 6, [...kinds.keys()].join());
 });
+test('a normal attack grows with the monster: soft for who begins, never softer from one above you than from one of your own level, and stronger where three come', async () => {
+  const { grown } = await import('../../web/sky/combat/rt_plain.js'), { weightOf } = await import('../../web/sky/combat/rt_beat.js');
+  const whole = (level, pack) => grown({ level, pack }) * (1 + .014 * (level - 1)); assert.ok(grown({ level: 1 }) < .6 && grown({ level: 5 }) < .65);
+  for (const [a, b] of [[1, 5], [5, 10], [10, 20], [20, 30], [30, 40]]) assert.ok(whole(b) >= whole(a) && whole(b, 3) >= whole(a, 3), a + ' to ' + b); assert.equal(grown({ level: 20, pack: 2 }), grown({ level: 20 })); assert.ok(grown({ level: 20, pack: 3 }) > grown({ level: 20 }));
+  for (const mine of [12, 20, 32]) { const w = up => weightOf({ stats: { level: mine }, hero: { max: 1, hp: 1 }, enemies: [{ max: 1, hp: 1 }] }, { level: mine + up, species: 'bambas', cue: { light: true, plain: true } }); for (const up of [2, 3, 5]) assert.ok(w(up) > w(0), mine + ' +' + up); }
+});
+test('the picture is told of every normal attack: it begins, a shot leaves, it comes down; and it changes nothing in the fight', async () => {
+  const { KIND_OF, KINDS } = await import('../../web/sky/combat/rt_strike.js'); const said = {};
+  for (const species of ['vonkel', 'theepo', 'lampio']) {
+    const F = fight([species]), seen = []; for (let i = 0; i < 60 * 14 && !F.result; i++) { F.step({ x: 0, z: 0 }); for (const v of F.events) if (['strike', 'struck', 'shot'].includes(v.type) && v.from !== F.player) seen.push({ ...v, at: F.t }); }
+    const n = k => seen.filter(v => v.type === k); assert.ok(n('strike').length >= 3, species + ' ' + n('strike').length); assert.ok(n('struck').length >= 3 && n('struck').some(v => v.landed), species);
+    for (const v of n('strike')) assert.ok(KINDS.includes(v.kind) && Math.abs(v.side) === 1 && v.wind > .2, species); said[species] = [n('strike')[0].kind, n('shot').length, n('struck').length];
+  }
+  assert.equal(said.vonkel[0], KIND_OF.vonkel); assert.equal(said.vonkel[1], 0); for (const far of ['theepo', 'lampio']) { assert.equal(said[far][0], 'shot'); assert.ok(said[far][1] >= said[far][2], far); }
+});

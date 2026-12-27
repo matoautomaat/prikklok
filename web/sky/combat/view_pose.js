@@ -324,6 +324,6 @@ export function createPose() {
     if (!e?.from || !fight) return;
     // Away from where it came: over your heels from the front, forward from behind, aside from the side.
     const p = fight.player, h = atan2(e.from.x - p.x, e.from.z - p.z) - (yaw ?? 0);
-    const k = e.plain ? .45 : 1; push = cos(h) * k; tilt = sin(h) * k; // a normal attack: a small nudge
+    push = cos(h); tilt = sin(h);
   } };
 }

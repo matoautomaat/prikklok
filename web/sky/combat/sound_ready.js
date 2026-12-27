@@ -65,7 +65,7 @@ export function createReady(audio, where) {
   function begin(F) { // one a picture, the quick ones first
     fight = F; queue.length = 0; if (!F?.enemies) return; queue.push(['tick', tick]);
     const kinds = new Map(F.enemies.filter(e => e.species && !e.dummy).map(e => [e.species + (e.stage ? 1 : 0), e])), add = (e, way, long) => queue.push([name(e, way, long), () => prepare(e.species, way, long, e.stage)]);
-    for (const e of kinds.values()) if (!e.boss) for (const way of KITS[e.species]?.plain ? [LIGHTLY[KITS[e.species].plain.id]] : []) add(e, way, false);
+    for (const e of kinds.values()) if (!e.boss) for (const way of new Set((KITS[e.species]?.strings || []).flatMap(s => s.steps).filter(q => !q.heavy).map(q => LIGHTLY[q.id]))) add(e, way, false);
     for (const e of kinds.values()) if (!e.boss) for (const way of LONGS[e.species]?.split(' ') || []) add(e, way, true);
   }
   function play(b, vol, rate, from, pan, len) {
@@ -82,14 +82,14 @@ export function createReady(audio, where) {
     if (still) { for (const E of [...live.keys()]) if (!live.get(E).done) drop(E); return; }
     if (queue.length) hold(...queue.shift());
     for (const E of F.enemies) {
-      const q = E.hp > 0 && E.cue || null, h = live.get(E); if (h && h.q !== q) drop(E); if (!q) continue;
+      const q = E.hp > 0 && !E.cue?.plain /* sound_strike.js */ && E.cue || null, h = live.get(E); if (h && h.q !== q) drop(E); if (!q) continue;
       const lock = q.duration * (q.lock ?? .4);
       if (!live.has(E)) {
         live.set(E, { q, done: q.t >= lock, now: null, mute: !!E.boss || !(lock > .03) }); // a giant has its own voice (sound_giant.js); only the tick is the same
       }
       const n = live.get(E);
       if (!n.now && !n.done && !n.mute && lock - q.t > .06) {
-        const long = lock > .3 && !q.plain, way = wayOf(q), key = name(E, way, long), b = store.get(key);
+        const long = lock > .3, way = wayOf(q), key = name(E, way, long), b = store.get(key);
         if (b === null) { n.mute = true; continue; } if (!b) { if (queue[0]?.[0] !== key) queue.unshift([key, () => prepare(E.species, way, long, E.stage)]); continue; } // made now, heard one picture later
         const L = long ? LONG : SHORT, left = lock - q.t, rate = min(1.3, max(.72, L / left)), [pan, back] = side(E); // it ends when the line stands still
         n.now = play(b, (q.light ? VOL.light : VOL.heavy) * (back ? VOL.back : 1) * (.94 + random() * .12), rate, max(0, L - left * rate), pan, left);

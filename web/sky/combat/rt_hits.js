@@ -284,7 +284,7 @@ export function hurt(F, s) {
   // Contact of a charge is the moment the shoulder comes past you, not its start.
   if (!s.plain && !contains(s, p) && !(h.protection && h.escaped?.includes(s) && (!s.route || beside(s, p)))) return false;
   if (s.low && p.y - F.floor(p.x, p.z, p.y) > .65) return false;
-  const meta = { from: e, element: s.element, shape: s, ...(s.plain && { plain: true }) };
+  const meta = { from: e, element: s.element, shape: s, ...(s.plain && { plain: true, normal: true /* the same for the picture: view_strike.js */ }) };
   if (h.protection && !s.plain) {
     if (!h.perfect) {
       h.perfect = h.saved = true; h.dodgeCd *= .36; h.overcharge = Math.max(h.overcharge, 1.4); h.answer = ANSWER.open; charge(F, POINTS.perfect + (F.stats.calm || 0)); // BAG
