@@ -481,7 +481,7 @@ function plain(F, e, d, kit) {
   }
   if (seen && in_ && may(F, e) && !clash(F, e, [kit.plain.far ? .5 : .4])) { const n = e.next; e.next = null; strike(F, e, kit, shareOf(e), n, rowOf(e, kit.plain.id)[1]); return; }
   if (e.stationary) return;
-  const q = (kit.plain.far || herded(e)) && may(F, e) ? into(F, e, kit.plain.far ? kit.keep : near(e, kit) - .2) : null; if (q) { const l = dist(e, q); if (l > .25) walk(F, e, yawTo(e, q), Math.min(kit.gait * 1.7, l * 4)); return; } // SIGHT: its turn, so it walks into the picture; the others stay round you
+  const q = (kit.plain.far || herded(e)) && may(F, e) ? into(F, e, kit.plain.far ? kit.keep : near(e, kit) - .2) : null; if (q) { const l = dist(e, q); if (l > .25) walk(F, e, yawTo(e, q), Math.min(kit.gait * 1.9, l * 5)); return; } // SIGHT: its turn, so it walks into the picture; the others stay round you
   if (!in_ && may(F, e)) come(F, e, d, kit); else roam(F, e, d);
 }
 const shown = (F, e) => !pairOf(F, e) || e.rest < -2.5 || Math.abs(turn(yawTo(F.player, e) - yawTo(F.player, F.primary))) < 1.4;

@@ -56,7 +56,7 @@ export function clash(F, e, list, big = false) { // big: the blow it is about to
     for (const w of F.warnings) {
       if (w.source === e) continue;
       const room = big || !w.source.cue?.light ? each + more : each, left = w.at - w.source.cue.t, run = w.route ? w.route.range : w.move === 'charge' ? Math.min(w.range, dist(w.source, F.player)) : 0;
-      if (!w.started && Math.abs(left - at) < room || run && Math.abs(Math.max(0, left) + run / RUN - at) < room) return true;
+      if (!w.started && Math.abs(left - at) < room || run && Math.abs(Math.max(0, left) + run / RUN - at) < room + .05 /* SIGHT: you go on moving while it runs, so it comes a little sooner or later than thought */) return true;
     }
   }
   return false;
