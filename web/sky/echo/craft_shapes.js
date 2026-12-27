@@ -12,7 +12,7 @@ const { sin, cos, PI, max, min } = Math, TAU = PI * 2, V = (x, y, z) => new THRE
 const flat = g => { const o = g.index ? g.toNonIndexed() : g; if (o !== g) g.dispose(); o.computeVertexNormals(); return o; }; // hard edges
 const lathe = (l, k = 14) => new THREE.LatheGeometry(l.map(([r, y]) => new THREE.Vector2(r, y)), k), ball = (a = 8, b = 6) => new THREE.SphereGeometry(1, a, b), hoop = (r, t, a = 5, b = 16) => new THREE.TorusGeometry(r, t, a, b), rod = (r0, r1, h, k = 5) => new THREE.CylinderGeometry(r1, r0, h, k), box = (x, y, z) => new THREE.BoxGeometry(x, y, z);
 export const lanternLight = { paper: '#ffcf7a', jade: '#a6f5c9', gold: '#ffd884', sky: '#bccfff' };
-export const stoneLight = { reed: '#ffeec2', quartz: '#d9f1ff', jade: '#8ff0bd', amber: '#ffc163', star: '#aab4ff' };
+export const stoneLight = { reed: '#ffeec2', quartz: '#d9f1ff', jade: '#8ff0bd', amber: '#ffc163', star: '#e0b48c' };
 
 const STONE = {
   // a tuft at the water with silver plumes that lean in the wind
@@ -53,12 +53,11 @@ const STONE = {
     m.add(ball(6, 4), '#5a2a10', { at: [0.03, 0.17, 0.158], size: [0.028, 0.013, 0.012], turn: [0, 0.2, 0.5] }); for (const s of [-1, 1]) m.add(ball(5, 3), '#8a4a16', { at: [0.03 + s * 0.016, 0.185 + s * 0.006, 0.157], size: [0.02, 0.006, 0.006], turn: [0, 0, 0.5 + s * 0.7] });
     m.add(ball(8, 5), gold.getStyle(), { at: [0.2, 0.06, 0.1], size: [0.05, 0.045, 0.045] });
   },
-  // it came from the sky: a dark stone, open on one side, blue light inside
+  // iron that fell from the sky: heavy dark lumps with a warm vein of rust, and nothing that shines or points like a star
   star(m) {
-    const iron = C('#2d3050'), edge = C('#646a98'), blue = C('#8fa2ff'), white = C('#f3f4ff');
-    for (const s of [-1, 1]) { const g = flat(new THREE.IcosahedronGeometry(1, 1)), P = g.attributes.position; for (let i = 0; i < P.count; i++) { const k = 1 + 0.12 * sin(P.getX(i) * 7 + P.getY(i) * 5 + s) * cos(P.getZ(i) * 6); P.setXYZ(i, P.getX(i) * k, P.getY(i) * k, P.getZ(i) * k); } g.computeVertexNormals(); m.add(g, (x, y) => mix(iron, edge, (y - 0.08) * 2.4), { at: [s * 0.13, 0.13, s * -0.02], size: [0.12, 0.15 + (s > 0 ? 0.03 : 0), 0.16], turn: [0, s, s * -0.36] }); }
-    for (const [x, y, z, h, a, b] of [[0, 0.1, 0, 0.4, 0, 0], [0.03, 0.09, 0.07, 0.24, 0.5, -0.2], [-0.03, 0.09, -0.07, 0.26, -0.5, 0.2]]) m.add(flat(lathe([[0, 0], [0.042, h * 0.35], [0, h]], 4)), (X, Y) => mix(blue, white, (Y - 0.12) * 3), { at: [x, y, z], turn: [a, x * 20, b] });
-    for (let i = 0; i < 4; i++) { const a = i * TAU / 4 + 0.6; m.add(flat(new THREE.OctahedronGeometry(1, 0)), white.getStyle(), { at: [sin(a) * 0.26, 0.42 + (i % 2) * 0.12, cos(a) * 0.26], size: [0.018, 0.034, 0.018] }); }
+    const iron = C('#35312f'), edge = C('#7d736b'), rust = C('#c67b48');
+    for (const [x, y, z, a, b, c, t] of [[-0.1, 0.13, 0, 0.17, 0.15, 0.16, 0.4], [0.13, 0.1, 0.05, 0.13, 0.11, 0.14, 1.7], [0.05, 0.08, -0.13, 0.12, 0.09, 0.1, 2.9]]) { const g = flat(new THREE.IcosahedronGeometry(1, 1)), P = g.attributes.position; for (let i = 0; i < P.count; i++) { const k = 1 + 0.12 * sin(P.getX(i) * 7 + P.getY(i) * 5 + t) * cos(P.getZ(i) * 6); P.setXYZ(i, P.getX(i) * k, P.getY(i) * k, P.getZ(i) * k); } g.computeVertexNormals();
+      m.add(g, (X, Y, Z) => (Math.abs(sin(X * 13 + Y * 21 + Z * 6 + t)) < 0.2 ? rust : mix(iron, edge, (Y - 0.08) * 3.4)), { at: [x, y, z], size: [a, b, c], turn: [0, t, t * 0.1] }); }
   },
 };
 

@@ -496,7 +496,7 @@ const S = {
   'trial.back': ['One step back', '退一步'], 'trial.again': ['Put everything back', '全部还原'], 'trial.stop': ['Stop', '停下'], 'trial.done': ['Done before', '已经完成过'], 'trial.mine': ['Best time {s}', '最好成绩 {s}'],
   'trial.solved': ['Solved', '解开了'], 'trial.got': ['You did it. You get {s}', '完成了，得到{s}'], 'trial.stopped': ['Stopped', '停下了'], 'trial.time': ['Your time: {s}', '你的时间：{s}'], 'trial.best': ['New best time: {s}', '新的最好成绩：{s}'], 'trial.time2': ['{s}. Your best is {b}', '{s}，最好成绩是{b}'],
   'trial.wait': ['not done yet', '还没完成'], 'trial.list': ['Trials', '试炼'], 'trial.boards': ['Sliding stones', '推石头'], 'trial.runs': ['Jump paths', '跳跃之路'],
-  'stone.reed': ['reed', '芦苇'], 'stone.quartz': ['quartz', '石英'], 'stone.jade': ['jade', '玉'], 'stone.amber': ['amber', '琥珀'], 'stone.star': ['star stone', '星石'],
+  'stone.reed': ['reed', '芦苇'], 'stone.quartz': ['quartz', '石英'], 'stone.jade': ['jade', '玉'], 'stone.amber': ['amber', '琥珀'], 'stone.star': ['sky iron', '天铁'],
   skip: ['Skip', '跳过'],
   // the card castle (echo/cards/table.js). The words on the cards themselves stand with their numbers in echo/cards/data.js
   'cc.door': ['Card Castle', '卡牌城堡'], 'cc.out': ['Back to the door', '回到门口'], 'cc.mine': ['Your cards', '你的牌'], 'cc.close': ['Close', '关闭'], 'cc.hand': ['Cards in your hand', '手牌'], 'cc.end': ['Done', '结束'], 'cc.enter': ['Enter', '回车'], 'cc.energy': ['{n} energy', '{n}点能量'],
