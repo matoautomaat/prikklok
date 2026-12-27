@@ -147,7 +147,7 @@ export function createHunt(context) {
     return pick;
   }
   // ------------------------------------------------ the open world: a blow begins it, or a red one does. No button, no wait, no other picture.
-  const free = o => o.B && !o.out && !o.bye && !o.gift && o.here && !o.inCombat && !(o.held && !o.anger && !o.alarm?.till) && o.fade >= .45;
+  const free = o => o.B && !o.out && !o.bye && !o.gift && o.here && !o.inCombat && !(o.held && !o.anger && !o.alarm?.till) && o.fade >= .45 && !(o.come > 0);
   const wilds = () => parts.wild, team = () => (store.state.team?.walk || []).map(id => store.state.creatures?.find(c => c.id === id)).filter(Boolean);
   const strength = () => JSON.stringify([options.stats, team().map(c => [c.id, c.level])]);
   const tickets = createTickets({ store, land, map: C.seed, me: () => power, old: () => line.renew() });
@@ -597,7 +597,7 @@ export function createHunt(context) {
     const fallXP = e => { const w = open.list.find(o => o.wild.id === e.id)?.wild; return w?.demon ? worthOf({ level: e.level, mine: Math.min(F.stats.level, store.state.hero?.level || 1), share: w.pay }) : fallenXP({ level: e.level, mine: F.stats.level, many: open.list.length, leads: e.leads }); }; // as the service pays it (rules/hunt.js)
     for (const event of F.events) {
       const more = event.type === 'death' && open && !open.giant && passes(event.to); if (!more) events.push(event); /* TOGETHER: your part of it is done, a friend's is not: it does not fall yet */ if (active && worth(event) && !FILM[event.skill] /* SPELLS-TWO: these have their front view in the spell itself */) scene.begin(event.skill, event.skill === 55 ? door(F, event.yaw) : null, F.stats.who);
-      if (event.type === 'perfect' || event.type === 'hurt') input.tick(18);
+      if (event.type === 'perfect' || event.type === 'hurt') input.tick(event.normal ? 6 : 18); // STRIKES
       if (open && event.type === 'death' && event.to?.id !== 'echo' && F.pack && !F.result) hud.notice(hud.name(event.to) + '  ·  +' + fallXP(event.to) + ' XP');
       if (event.type === 'caught' && !event.guest) hud.notice(word('Dodge to break free!', '闪避，挣脱出来！')); // THE EMPRESS
       if (event.type === 'splash' || event.type === 'heal' || event.type === 'reaction') parts.pack?.greet?.();
