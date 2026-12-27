@@ -146,3 +146,11 @@ test('whoever watches the film of his ultimate does not see the same spell again
 test('a spell that had begun before the film was there makes room for it', async () => {
   const R = await rig(), q = R.L[0]; R.fight(q, {}, n => ({ skill: n === 20 ? 38 : 0 })); assert.notEqual(R.go(4, () => R.V.all.get(q.F).spells.some(s => s.form === 'petals')), null); q.F.film = { id: 38, act: { kind: 'cast', skill: 38, t: 1, contact: .3, duration: 99, yaw: 0 } }; R.go(0.1); assert.ok(!R.V.all.get(q.F).spells.some(s => s.form === 'petals')); R.V.dispose();
 });
+
+test('BRIGHT: while you only look on his spells stand up in the field; in your own fight they do not', async () => {
+  for (const own of [null, {}]) { const R = await rig(), q = R.L[0]; R.own = own; R.fight(q, {}, n => ({ skill: n === 20 ? 38 : 0 })); let most = 0; R.go(4, () => { most = Math.max(most, R.V.all.get(q.F).glow?.length || 0); }); assert.equal(most > 0, !own, own + ': ' + most); R.V.dispose(); }
+});
+
+test('BRIGHT: the cloud of 19 is under him in the picture', async () => {
+  const R = await rig(), q = R.L[0]; R.fight(q, { skills: [1, 16, 38, 19] }, (n, G) => { G.hero.charge[19] = 999; return { skill: n === 20 ? 19 : 0 }; }); assert.notEqual(R.go(5, () => R.V.all.get(q.F).puff > .9), null); R.V.dispose();
+});
